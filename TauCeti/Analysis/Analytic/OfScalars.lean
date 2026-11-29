@@ -57,7 +57,8 @@ termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power se
 every nonzero point of the disc of convergence (`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
-(`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
+(`TauCeti.analyticOnNhd_ofScalarsSum_sub`), and analyticity on any open ball `Metric.ball 0 r`
+inside the disc of convergence (`TauCeti.analyticOnNhd_ofScalarsSum_ball`).
 -/
 
 public section
@@ -507,5 +508,14 @@ theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField
   (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.comp
     (analyticOnNhd_id.sub analyticOnNhd_const) fun z hz ↦ by
       simpa [Metric.mem_eball, edist_zero_right, eDist_eq_eNorm_sub] using hz
+
+/-- A scalar power series `FormalMultilinearSeries.ofScalarsSum c` is analytic on any open ball
+`Metric.ball 0 r` contained in its disc of convergence (`ENNReal.ofReal r ≤ radius`). -/
+theorem analyticOnNhd_ofScalarsSum_ball {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] [CompleteSpace E] (c : ℕ → 𝕜) {r : ℝ}
+    (hr : ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars E c).radius) :
+    AnalyticOnNhd 𝕜 (FormalMultilinearSeries.ofScalarsSum c : E → E) (Metric.ball 0 r) :=
+  (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.mono <|
+    Metric.eball_ofReal (x := (0 : E)) (ε := r) ▸ Metric.eball_subset_eball hr
 
 end TauCeti

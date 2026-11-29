@@ -52,9 +52,6 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
   series, and `TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow`: the series
   converges absolutely there.
-* `TauCeti.ordinaryHypergeometricCoefficient_one_nonneg` and
-  `TauCeti.ordinaryHypergeometricCoefficient_self_one_nonneg`: nonnegativity of the denominator-one
-  hypergeometric coefficients `(a)ₙ (b)ₙ / (n!)²`.
 * `TauCeti.hasSum_multichoose_mul_multichoose_mul_pow`: with lower parameter `1`, the coefficients
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
@@ -123,30 +120,6 @@ theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Fi
     Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ascPochhammer_eval_one]
   ring
 
-/-- For nonnegative parameters `a, b` in an ordered field, the denominator-one hypergeometric
-coefficient `(a)ₙ (b)ₙ / (n!)²` is nonnegative. -/
-theorem ordinaryHypergeometricCoefficient_one_nonneg {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a b : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (n : ℕ) :
-    0 ≤ ordinaryHypergeometricCoefficient a b 1 n := by
-  have eval_nonneg {x : K} (hx : 0 ≤ x) : 0 ≤ (ascPochhammer K n).eval x := by
-    rcases hx.eq_or_lt with rfl | hx
-    · cases n with
-      | zero => simp
-      | succ m => rw [ascPochhammer_succ_left]; simp
-    · exact (ascPochhammer_pos n x hx).le
-  rw [ordinaryHypergeometricCoefficient, ascPochhammer_eval_one]
-  have h1 : (0 : K) ≤ ((n.factorial : ℕ) : K) := Nat.cast_nonneg _
-  exact mul_nonneg (mul_nonneg (mul_nonneg (inv_nonneg.mpr h1) (eval_nonneg ha))
-    (eval_nonneg hb)) (inv_nonneg.mpr h1)
-
-/-- For any parameter `a` in an ordered field, the diagonal denominator-one hypergeometric
-coefficient `(a)ₙ² / (n!)²` is nonnegative. -/
-theorem ordinaryHypergeometricCoefficient_self_one_nonneg {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] (a : K) (n : ℕ) :
-    0 ≤ ordinaryHypergeometricCoefficient a a 1 n := by
-  rw [ordinaryHypergeometricCoefficient_one_eq_multichoose_mul, ← sq]
-  exact sq_nonneg _
-
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- The radius of convergence of the hypergeometric series `₂F₁(a, b; c; ·)` is at least `1`, for
@@ -181,9 +154,9 @@ theorem hasFPowerSeriesOnBall_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c
 /-- The ordinary hypergeometric function `₂F₁(a, b; c; ·)` is analytic on the open unit ball, for
 all parameters. -/
 theorem analyticOnNhd_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) :
-    AnalyticOnNhd 𝕂 (₂F₁ a b c : 𝔸 → 𝔸) (Metric.ball 0 1) := fun _ hx ↦
-  (hasFPowerSeriesOnBall_ordinaryHypergeometric 𝔸 a b c).analyticAt_of_mem (by
-    simpa only [Metric.mem_eball, edist_dist, ENNReal.ofReal_lt_one, Metric.mem_ball] using hx)
+    AnalyticOnNhd 𝕂 (₂F₁ a b c : 𝔸 → 𝔸) (Metric.ball 0 1) :=
+  analyticOnNhd_ofScalarsSum_ball (ordinaryHypergeometricCoefficient a b c)
+    (ENNReal.ofReal_one.le.trans (one_le_radius_ordinaryHypergeometricSeries 𝔸 a b c))
 
 /-- Coercing the real hypergeometric coefficient `ordinaryHypergeometricCoefficient a b c n` to
 `ℂ` agrees with the complex coefficient. -/

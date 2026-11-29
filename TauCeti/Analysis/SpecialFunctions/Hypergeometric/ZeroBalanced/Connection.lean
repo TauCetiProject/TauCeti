@@ -145,6 +145,10 @@ private theorem realDigammaCoeff_recurrence {a : ℝ} (ha : 0 < a) (k : ℕ) :
 private theorem norm_le_one_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) : ‖a‖ ≤ 1 :=
   (Real.norm_of_nonneg ha.1.le).trans_le ha.2.le
 
+private theorem norm_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    ‖(x : ℂ)‖ < 1 :=
+  (Complex.norm_real x).trans_lt ((Real.norm_of_nonneg hx.1.le).trans_lt hx.2)
+
 private theorem ofReal_realDigammaCoeff (a : ℝ) (k : ℕ) :
     (realDigammaCoeff a k : ℂ) =
       ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k *
@@ -154,21 +158,14 @@ private theorem ofReal_realDigammaCoeff (a : ℝ) (k : ℕ) :
   simp only [realDigammaDiff, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_ofNat,
     ← Complex.digamma_ofReal, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
 
-private theorem hasFPowerSeriesOnBall_realV (a : ℝ) :
-    HasFPowerSeriesOnBall (realV a) (FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)) 0
-      1 := by
-  have h1 : 1 ≤ (FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)).radius :=
-    (one_le_radius_zeroBalancedDigammaSeries (a : ℂ)).trans <|
+private theorem analyticOnNhd_realV (a : ℝ) :
+    AnalyticOnNhd ℝ (realV a) (Metric.ball 0 1) :=
+  analyticOnNhd_ofScalarsSum_ball (realDigammaCoeff a) <| by
+    rw [ENNReal.ofReal_one]
+    exact (one_le_radius_zeroBalancedDigammaSeries (a : ℂ)).trans <|
       FormalMultilinearSeries.radius_le_of_le fun k ↦ le_of_eq <| by
         rw [FormalMultilinearSeries.ofScalars_norm, FormalMultilinearSeries.ofScalars_norm,
           ← ofReal_realDigammaCoeff, Complex.norm_real]
-  exact ((FormalMultilinearSeries.ofScalars ℝ (realDigammaCoeff a)).hasFPowerSeriesOnBall
-    (zero_lt_one.trans_le h1)).mono zero_lt_one h1
-
-private theorem analyticOnNhd_realV (a : ℝ) :
-    AnalyticOnNhd ℝ (realV a) (Metric.ball 0 1) := fun _ hx ↦
-  (hasFPowerSeriesOnBall_realV a).analyticAt_of_mem
-    (by rwa [← ENNReal.ofReal_one, Metric.eball_ofReal])
 
 private noncomputable def frobF (a : ℝ) (s : ℕ) : ℂ := if s = 0 then 1 else -2 * (a : ℂ)
 private noncomputable def frobG (a : ℝ) (s : ℕ) : ℂ := if s = 0 then 0 else -((a : ℂ) ^ 2)
@@ -334,19 +331,30 @@ private theorem realU2C_differentiableOn_and_ode {a : ℝ} (ha : 0 < a) :
 
 private theorem realU2C_ofReal_eq {a y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
     realU2C a (y : ℂ) = (realU2 a y : ℂ) := by
-  have hyn : ‖(y : ℂ)‖ < 1 :=
-    (Complex.norm_real y).trans_lt ((Real.norm_of_nonneg hy.1.le).trans_lt hy.2)
   have hV : ∑' s : ℕ, (realDigammaCoeff a s : ℂ) * (y : ℂ) ^ s = (realV a y : ℂ) := by
     simp only [realV, FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul,
       Complex.ofReal_tsum, Complex.ofReal_mul, Complex.ofReal_pow]
   have hF : ∑' s : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s * (y : ℂ) ^ s =
       ((₂F₁ a a 1 y : ℝ) : ℂ) := by
-    have h := (hasSum_ordinaryHypergeometric (𝔸 := ℂ) (a : ℂ) (a : ℂ) 1 hyn).tsum_eq
+    have h := (hasSum_ordinaryHypergeometric (𝔸 := ℂ) (a : ℂ) (a : ℂ) 1
+      (norm_ofReal_lt_one_of_mem_Ioo hy)).tsum_eq
     simp only [smul_eq_mul] at h
     rw [h, ofReal_ordinaryHypergeometric, Complex.ofReal_one]
   dsimp only [realU2C, realU2]
   rw [Complex.cpow_zero, one_mul, one_mul, hV, hF, ← Complex.ofReal_log hy.1.le]
   push_cast; ring
+
+private theorem one_sub_rpow_two_mul_eq {a x : ℝ} (hx : x < 1) :
+    (1 - x) ^ (2 * a) = (1 - x) ^ (2 * a - 1) * (1 - x) := by
+  simpa only [sub_add_cancel] using Real.rpow_add_one (sub_pos.mpr hx).ne' (2 * a - 1)
+
+private theorem hasDerivAt_mul_one_sub_rpow (a : ℝ) {y : ℝ} (hy : y < 1) :
+    HasDerivAt (fun t ↦ t * (1 - t) ^ (2 * a))
+      ((1 - (2 * a + 1) * y) * (1 - y) ^ (2 * a - 1)) y := by
+  have hd := (hasDerivAt_id y).mul ((Real.hasDerivAt_rpow_const (p := 2 * a)
+    (Or.inl (sub_pos.mpr hy).ne')).comp y ((hasDerivAt_id y).const_sub 1))
+  refine hd.congr_deriv ?_
+  simp only [id_eq, Function.comp_apply, one_sub_rpow_two_mul_eq hy]; ring
 
 private theorem realU2_sturmLiouville_expanded {a x : ℝ}
     (ha : a ∈ Ioo (0 : ℝ) 1) (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -358,8 +366,8 @@ private theorem realU2_sturmLiouville_expanded {a x : ℝ}
   obtain ⟨hw_diff, hw_ode⟩ := realU2C_differentiableOn_and_ode ha.1
   have hS_open : IsOpen S := Complex.isOpen_slitPlane.inter isOpen_ball
   have hy_mem {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) : (y : ℂ) ∈ S :=
-    ⟨Complex.ofReal_mem_slitPlane.mpr hy.1, mem_ball_zero_iff.mpr <|
-      (Complex.norm_real y).trans_lt ((Real.norm_of_nonneg hy.1.le).trans_lt hy.2)⟩
+    ⟨Complex.ofReal_mem_slitPlane.mpr hy.1,
+      mem_ball_zero_iff.mpr (norm_ofReal_lt_one_of_mem_Ioo hy)⟩
   have hdw {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
       HasDerivAt (realU2 a) (deriv (realU2C a) (y : ℂ)).re y ∧
         deriv (realU2C a) (y : ℂ) = ((deriv (realU2 a) y : ℝ) : ℂ) := by
@@ -389,8 +397,7 @@ private theorem realU2_sturmLiouville_expanded {a x : ℝ}
     ← hre2.deriv] at hode_re
   refine ⟨hre2.differentiableAt, ?_⟩
   have h1x : 1 - x ≠ 0 := (sub_pos.mpr hx.2).ne'
-  have hpow : (1 - x) ^ (2 * a) = (1 - x) ^ (2 * a - 1) * (1 - x) := by
-    simpa only [sub_add_cancel] using Real.rpow_add_one h1x (2 * a - 1)
+  have hpow := one_sub_rpow_two_mul_eq (a := a) hx.2
   have heq := congrArg (fun t ↦ x * (1 - x) ^ (2 * a) * t) hode_re
   rw [mul_add, mul_add, mul_zero, hpow] at heq
   rw [hpow]
@@ -505,13 +512,7 @@ private theorem sturmLiouville_expanded_of_hasDerivAt {a x : ℝ} {u : ℝ → �
   let p : ℝ → ℝ := fun y ↦ y * (1 - y) ^ (2 * a)
   have hp_ne {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) : p y ≠ 0 :=
     mul_ne_zero hy.1.ne' (Real.rpow_pos_of_pos (sub_pos.mpr hy.2) (2 * a)).ne'
-  have hp : HasDerivAt p ((1 - (2 * a + 1) * x) * (1 - x) ^ (2 * a - 1)) x := by
-    have hd := (hasDerivAt_id x).mul ((Real.hasDerivAt_rpow_const (p := 2 * a)
-      (Or.inl (sub_pos.mpr hx.2).ne')).comp x ((hasDerivAt_id x).const_sub 1))
-    refine hd.congr_deriv ?_
-    have hpow : (1 - x) ^ (2 * a) = (1 - x) ^ (2 * a - 1) * (1 - x) := by
-      simpa only [sub_add_cancel] using Real.rpow_add_one (sub_pos.mpr hx.2).ne' (2 * a - 1)
-    simp only [id_eq, Function.comp_apply, hpow]; ring
+  have hp := hasDerivAt_mul_one_sub_rpow a hx.2
   have hdiv : DifferentiableAt ℝ (fun t ↦ (p t * deriv u t) / p t) x :=
     (hpu x hx).differentiableAt.div hp.differentiableAt (hp_ne hx)
   have hdu : DifferentiableAt ℝ (deriv u) x := hdiv.congr_of_eventuallyEq <| by
@@ -519,7 +520,6 @@ private theorem sturmLiouville_expanded_of_hasDerivAt {a x : ℝ} {u : ℝ → �
     exact (mul_div_cancel_left₀ (deriv u y) (hp_ne hy)).symm
   refine ⟨hdu, ?_⟩
   have heq := (hp.mul hdu.hasDerivAt).unique (hpu x hx)
-  dsimp only [p] at heq
   linear_combination heq
 
 private theorem realWronskian_eq_const {a x : ℝ}
@@ -528,13 +528,8 @@ private theorem realWronskian_eq_const {a x : ℝ}
   let p : ℝ → ℝ := fun y ↦ y * (1 - y) ^ (2 * a)
   let p' : ℝ → ℝ := fun y ↦ (1 - (2 * a + 1) * y) * (1 - y) ^ (2 * a - 1)
   let q : ℝ → ℝ := fun y ↦ -(a ^ 2) * (1 - y) ^ (2 * a - 1)
-  have hp (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) : HasDerivAt p (p' y) y := by
-    have hd := (hasDerivAt_id y).mul ((Real.hasDerivAt_rpow_const (p := 2 * a)
-      (Or.inl (sub_pos.mpr hy.2).ne')).comp y ((hasDerivAt_id y).const_sub 1))
-    refine hd.congr_deriv ?_
-    have hpow : (1 - y) ^ (2 * a) = (1 - y) ^ (2 * a - 1) * (1 - y) := by
-      simpa only [sub_add_cancel] using Real.rpow_add_one (sub_pos.mpr hy.2).ne' (2 * a - 1)
-    simp only [id_eq, Function.comp_apply, hpow, p']; ring
+  have hp (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) : HasDerivAt p (p' y) y :=
+    hasDerivAt_mul_one_sub_rpow a hy.2
   have hu_sl {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :=
     sturmLiouville_expanded_of_hasDerivAt hy fun z hz ↦ by
       simpa only [two_mul, sq] using hasDerivAt_mul_one_sub_rpow_deriv_ordinaryHypergeometric a a
@@ -652,10 +647,6 @@ private theorem eulerZeroBalanced_eq_realU2 {a x : ℝ}
     (ordinaryHypergeometric_self_one_pos hx).ne')
 
 /-! ### Complex analytic continuation and the connection theorem -/
-
-private theorem norm_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    ‖(x : ℂ)‖ < 1 :=
-  (Complex.norm_real x).trans_lt ((Real.norm_of_nonneg hx.1.le).trans_lt hx.2)
 
 private theorem ordinaryHypergeometric_ofReal_eq_zeroBalancedSeries {a x : ℝ}
     (ha : a ∈ Ioo (0 : ℝ) 1) (hx : x ∈ Ioo (0 : ℝ) 1) :

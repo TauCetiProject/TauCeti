@@ -336,16 +336,9 @@ theorem analyticOnNhd_zeroBalancedTail_left {x : ℂ} (hx : ‖x‖ < 1) :
 theorem analyticOnNhd_zeroBalancedDigammaSeries (a : ℂ) :
     AnalyticOnNhd ℂ (fun z : ℂ ↦ ∑' k : ℕ, ordinaryHypergeometricCoefficient a a 1 k *
       (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a))) * z ^ k) (Metric.ball 0 1) := by
-  let S := FormalMultilinearSeries.ofScalars ℂ fun k : ℕ ↦
-    ordinaryHypergeometricCoefficient a a 1 k *
-      (2 * (Complex.digamma (k + 1) - Complex.digamma (k + a)))
-  have h1 := one_le_radius_zeroBalancedDigammaSeries a
-  have hp := S.hasFPowerSeriesOnBall (zero_lt_one.trans_le h1)
-  have han : AnalyticOnNhd ℂ S.sum (Metric.ball 0 1) := fun _ hz ↦
-    hp.analyticAt_of_mem <| Metric.eball_subset_eball h1 <| by
-      simpa only [Metric.mem_eball, edist_dist, ENNReal.ofReal_lt_one, Metric.mem_ball] using hz
-  simpa only [show S.sum = FormalMultilinearSeries.ofScalarsSum _ from rfl,
-    FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul] using han
+  simpa only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul] using
+    analyticOnNhd_ofScalarsSum_ball (E := ℂ) _
+      (ENNReal.ofReal_one.le.trans (one_le_radius_zeroBalancedDigammaSeries a))
 
 /-- For fixed `‖x‖ < 1`, `a ↦ zeroBalancedSeries a x` is complex analytic away from
 `2a ∈ -ℕ` (`∀ n : ℕ, 2 * a ≠ -(n : ℂ)`). -/

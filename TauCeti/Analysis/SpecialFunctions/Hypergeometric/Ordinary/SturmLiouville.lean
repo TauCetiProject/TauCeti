@@ -52,8 +52,8 @@ theorem hasDerivAt_rpow_mul_one_sub_rpow_deriv_ordinaryHypergeometric (a b c : �
   refine (hd1.mul hd2).congr_deriv ?_
   have hode := ordinaryHypergeometric_gaussEquation_of_norm_lt_one (𝕂 := ℝ) a b c
     hc (Real.norm_eq_abs x ▸ hx)
-  have hpow1 : (1 - x) ^ (a + b - c + 1) = (1 - x) ^ (a + b - c) * (1 - x) := by
-    simpa only [sub_add_cancel] using Real.rpow_add_one h1x.ne' (a + b - c)
+  have hpow1 : (1 - x) ^ (a + b - c + 1) = (1 - x) ^ (a + b - c) * (1 - x) :=
+    Real.rpow_add_one h1x.ne' (a + b - c)
   have hpow0 : x ^ c = x ^ (c - 1) * x := by
     by_cases hx_ne : x = 0
     · subst hx_ne

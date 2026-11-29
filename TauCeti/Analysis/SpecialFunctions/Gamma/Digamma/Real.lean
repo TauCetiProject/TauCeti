@@ -206,17 +206,6 @@ theorem strictMonoOn_digamma : StrictMonoOn digamma (Ioi 0) :=
     fun _ hx ↦ deriv_digamma_pos
       (TauCeti.ne_neg_natCast_of_pos (interior_subset hx))
 
-/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is strictly antitone on `(-t, ∞)`. -/
-theorem strictAntiOn_const_sub_digamma_add (d t : ℝ) :
-    StrictAntiOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) := fun _ ha₁ _ ha₂ ha ↦
-  sub_lt_sub_left (strictMonoOn_digamma (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₁]))
-    (mem_Ioi.mpr (by linarith [mem_Ioi.mp ha₂])) (by linarith)) d
-
-/-- For fixed `d` and `t`, `a ↦ d - ψ(t + a)` is antitone on `(-t, ∞)`. -/
-theorem antitoneOn_const_sub_digamma_add (d t : ℝ) :
-    AntitoneOn (fun a : ℝ ↦ d - digamma (t + a)) (Ioi (-t)) :=
-  (strictAntiOn_const_sub_digamma_add d t).antitoneOn
-
 /-- The value `ψ(1/2) = -γ - 2 log 2`. -/
 theorem digamma_one_half : digamma (1 / 2) = -eulerMascheroniConstant - 2 * log 2 := by
   apply Complex.ofReal_injective
