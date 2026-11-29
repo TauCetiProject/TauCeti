@@ -44,6 +44,8 @@ equivalence of complex vector spaces is real-linear.
   and `A * h` when `h` is self-adjoint.
 * `StarMemClass.star_mem_centralizer_centralizer`: the double commutant of a star-closed subset
   is star-closed.
+* `TauCeti.star_zero_of_starMul`: a multiplicative involution fixes the absorbing zero, by
+  `map_zero` for `starMulEquiv`.
 * `TauCeti.exists_left_identity_iff` and `TauCeti.exists_right_identity_iff`: in a magma with an
   antimultiplicative involution, a left (respectively, right) identity exists if and only if a
   two-sided identity exists.
@@ -119,6 +121,13 @@ theorem StarMemClass.star_mem_centralizer_centralizer {S A : Type*} [Mul A] [Sta
   Set.star_mem_centralizer' (fun _ ha => Set.star_mem_centralizer' (fun _ => star_mem) ha) hx
 
 namespace TauCeti
+
+/-- A multiplicative involution fixes the absorbing zero without an additive star assumption. -/
+@[simp]
+theorem star_zero_of_starMul {A : Type*} [MulZeroClass A] [StarMul A] : star (0 : A) = 0 := by
+  apply MulOpposite.op_injective
+  simpa only [starMulEquiv_apply, MulOpposite.op_zero] using
+    map_zero (starMulEquiv : A ≃* Aᵐᵒᵖ)
 
 /-- In a magma with an antimultiplicative involution, a left identity exists if and only if a
 two-sided identity exists. -/
