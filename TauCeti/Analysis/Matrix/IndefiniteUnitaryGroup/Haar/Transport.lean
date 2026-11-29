@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
-import Mathlib.Analysis.Normed.Ring.Finite
 
 /-!
 # Transport of the Cayley measure between unitary groups of congruent forms
@@ -139,11 +138,8 @@ theorem measurePreserving_transport_of_mul_self_eq_one (hA : A.IsHermitian) (hAA
     (hA'A' : A' * A' = 1) (ht : t ≠ 0) (hb : star (b : Matrix n n ℂ) * (t • A) * b = A')
     {a : GL n ℂ} (hab : a * b ∈ unitaryGroupOf A') :
     MeasurePreserving (transport ht hb hab) (cayleyMeasure A μ) (cayleyMeasure A' μ) := by
-  have h {J : Matrix n n ℂ} (hJ : J * J = 1) : ‖J.det‖ = 1 :=
-    (detMonoidHom.isOfFinOrder <|
-      (isOfFinOrder_iff_pow_eq_one (x := J)).2 ⟨2, two_pos, by rw [sq, hJ]⟩).norm_eq_one
   exact measurePreserving_transport μ hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩ ht hb hab
-    (by rw [h hAA, h hA'A'])
+    (by rw [norm_det_eq_one_of_mul_self_eq_one hAA, norm_det_eq_one_of_mul_self_eq_one hA'A'])
 
 end Measure
 

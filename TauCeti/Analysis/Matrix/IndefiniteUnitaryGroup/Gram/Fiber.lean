@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Action
 public import TauCeti.MeasureTheory.Measure.FiberMeasure
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 
 /-!
 # Appending columns in Gram fibers
 
-`Matrix.IsHermitian.gram` takes a matrix of columns to its Hermitian Gram matrix.
+`Matrix.IsHermitian.gram` takes a matrix of columns to its Hermitian Gram matrix, and
+`Matrix.unitaryGroupOf.gram_mul` records its invariance under the unitary group of the form.
 `Matrix.unitaryGroupOf.isLeFiberMeasure_gramBlocks_mconv` gives a lower bound for the
 combined Gram fiber using convolution when the second measure fixes the initial columns.
 The proof uses the two-step fiber rule `TauCeti.IsLeFiberMeasure.trans` and the Lebesgue
@@ -34,31 +37,14 @@ namespace Matrix
 
 variable {n m k : Type*} [Fintype n]
 
-/-- The Gram matrix associated with a Hermitian form, as a point of the Hermitian subspace. -/
-def IsHermitian.gram {J : Matrix n n ℂ} (hJ : J.IsHermitian) (X : Matrix n m ℂ) :
-    selfAdjoint.submodule ℝ (Matrix m m ℂ) :=
-  ⟨Xᴴ * J * X, isHermitian_conjTranspose_mul_mul X hJ⟩
-
-/-- The underlying matrix of the Hermitian Gram map is the rectangular Gram product. -/
-@[simp] theorem IsHermitian.coe_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian)
-    (X : Matrix n m ℂ) : (hJ.gram X : Matrix m m ℂ) = Xᴴ * J * X := (rfl)
-
-/-- The Hermitian Gram map is continuous. -/
-@[fun_prop] theorem IsHermitian.continuous_gram {J : Matrix n n ℂ} (hJ : J.IsHermitian) :
-    Continuous (hJ.gram : Matrix n m ℂ → _) := by
-  apply Continuous.subtype_mk
-  fun_prop
-
 namespace unitaryGroupOf
 
 variable [DecidableEq n]
 
 /-- Multiplication by an isometry preserves the Hermitian Gram matrix. -/
 @[simp] theorem gram_mul {J : Matrix n n ℂ} (g : unitaryGroupOf J) (hJ : J.IsHermitian)
-    (X : Matrix n m ℂ) : hJ.gram ((g.val : Matrix n n ℂ) * X) = hJ.gram X := by
-  apply Subtype.ext
-  simpa only [IsHermitian.coe_gram] using
-    conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := ℂ) (mem_unitaryGroupOf_iff.mp g.property) X X
+    (X : Matrix n m ℂ) : hJ.gram ((g.val : Matrix n n ℂ) * X) = hJ.gram X :=
+  hJ.gram_mul (mem_unitaryGroupOf_iff.mp g.property) X
 
 /-- Appending columns in Gram block coordinates. If the law of `g E₁` under `μ` lies below
 the first Gram fiber, and the law of `g E₂` under `η` lies below the mixed and final Gram
@@ -102,7 +88,9 @@ theorem isLeFiberMeasure_gramBlocks_mconv [Fintype m] [Fintype k]
   have hpush : (μ.prod (volume : Measure (Matrix n k ℂ))).map append =
       (μ.map act₁).prod volume :=
     (MeasurePreserving.skew_product ⟨ha₁, rfl⟩ hact
-      (Eventually.of_forall fun g ↦ (measurePreserving_mul_left_volume hJu g).map_eq)).map_eq
+      (Eventually.of_forall fun g ↦ (measurePreserving_mul_left_of_norm_det_eq_one
+        (CStarRing.norm_of_mem_unitary
+          (det_mem_unitary_of_mem_unitaryGroupOf hJu g.property))).map_eq)).map_eq
   have hsecond := h₂.map_prod (ρ := μ) happ
     (Eventually.of_forall fun g ↦ by
       dsimp only [append, act₁]
