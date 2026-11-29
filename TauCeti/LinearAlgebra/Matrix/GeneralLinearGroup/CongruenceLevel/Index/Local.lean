@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.Card
@@ -68,9 +69,7 @@ theorem GL2K1.card_residueField_sq_mul_index (hI : I ≠ ⊤) :
       Nat.card (A ⧸ I) ^ 2 * (Nat.card (ResidueField A) ^ 2 - 1) := by
   have := isLocalRing_quotient hI
   have hq := card_residueField_of_surjective (Ideal.Quotient.mk_surjective (I := I))
-  rw [Subgroup.index_eq_card,
-    ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-    Nat.card_congr (GL2K1.rightCosetEquiv I (hasStableRangeLE_one_of_isLocalRing (A ⧸ I))), ← hq]
+  rw [GL2K1.index_eq_card I, ← hq]
   exact TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular (A ⧸ I) (Fin 2)
 
 /-- **The index of `K₁(I)` in `K₀(I)`** over a local ring with finite quotient `A ⧸ I ≠ 0`:

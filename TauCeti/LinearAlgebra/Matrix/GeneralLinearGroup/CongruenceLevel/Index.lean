@@ -29,7 +29,9 @@ variable {A : Type*} [CommRing A] (I : Ideal A)
 
 open Matrix
 
-private theorem index_GL2K0_eq_zero [Infinite (A ⧸ I)] : (GL2K0 I).index = 0 := by
+/-- If the quotient is infinite, lower unipotent matrices represent infinitely many right
+cosets of `K₀(I)`, so its natural-number index is zero. -/
+theorem GL2K0.index_eq_zero_of_infinite [Infinite (A ⧸ I)] : (GL2K0 I).index = 0 := by
   let lift := Function.surjInv (Ideal.Quotient.mk_surjective (I := I))
   let g (x : A ⧸ I) := transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (lift x)
   have hrow (x : A ⧸ I) : bottomRowMod I (g x) = ![x, 1] := by
@@ -47,16 +49,19 @@ private theorem index_GL2K0_eq_zero [Infinite (A ⧸ I)] : (GL2K0 I).index = 0 :
   exact Nat.card_eq_zero_of_infinite
 
 private theorem index_GL2K1_eq_zero [Infinite (A ⧸ I)] : (GL2K1 I).index = 0 :=
-  eq_zero_of_zero_dvd (index_GL2K0_eq_zero I ▸ Subgroup.index_dvd_of_le (GL2K1.le_GL2K0 I))
+  eq_zero_of_zero_dvd
+    (GL2K0.index_eq_zero_of_infinite I ▸ Subgroup.index_dvd_of_le (GL2K1.le_GL2K0 I))
 
 /-- The index of `K₁(I)` is the `Nat.card` of the unimodular rows of `(A ⧸ I)²`.
 Both sides are zero when `A ⧸ I` is infinite. -/
 theorem GL2K1.index_eq_card :
     (GL2K1 I).index = Nat.card {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
   cases finite_or_infinite (A ⧸ I)
-  · rw [Subgroup.index_eq_card,
+  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
+    have hlift (v : Fin 2 → A ⧸ I) := exists_bottomRowMod_eq_of_hasStableRangeLE I h (v := v)
+    rw [Subgroup.index_eq_card,
       ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-      Nat.card_congr (GL2K1.rightCosetEquiv I (hasStableRangeLE_one_of_finite_maximalSpectrum _))]
+      Nat.card_congr (GL2K1.rightCosetEquiv I hlift)]
   · have := Module.infinite_orbitQuotient_unimodular_fin_two (A ⧸ I)
     have : Infinite {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
       simpa only [Module.mem_unimodularSubMulAction] using
@@ -71,16 +76,19 @@ theorem GL2K0.index_eq_card :
     (GL2K0 I).index = Nat.card (MulAction.orbitRel.Quotient (A ⧸ I)ˣ
       (Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I))) := by
   cases finite_or_infinite (A ⧸ I)
-  · rw [Subgroup.index_eq_card,
+  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
+    have hlift (v : Fin 2 → A ⧸ I) := exists_bottomRowMod_eq_of_hasStableRangeLE I h (v := v)
+    rw [Subgroup.index_eq_card,
       ← Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel _),
-      Nat.card_congr (GL2K0.rightCosetEquiv I (hasStableRangeLE_one_of_finite_maximalSpectrum _))]
+      Nat.card_congr (GL2K0.rightCosetEquiv I hlift)]
   · have := Module.infinite_orbitQuotient_unimodular_fin_two (A ⧸ I)
-    rw [index_GL2K0_eq_zero I, Nat.card_eq_zero_of_infinite]
+    rw [GL2K0.index_eq_zero_of_infinite I, Nat.card_eq_zero_of_infinite]
 
 /-- The level `K₁(I)` has finite index exactly when `A ⧸ I` is finite. -/
 theorem GL2K1.finiteIndex_iff : (GL2K1 I).FiniteIndex ↔ Finite (A ⧸ I) := by
   cases finite_or_infinite (A ⧸ I)
-  · let e := GL2K1.rightCosetEquiv I (hasStableRangeLE_one_of_finite_maximalSpectrum _)
+  · have h := hasStableRangeLE_one_of_finite_maximalSpectrum (A ⧸ I)
+    let e := GL2K1.rightCosetEquiv I fun _ ↦ exists_bottomRowMod_eq_of_hasStableRangeLE I h
     exact ⟨fun _ ↦ inferInstance, fun _ ↦ Subgroup.finiteIndex_iff_finite_quotient.mpr
       (Finite.of_equiv _ (e.symm.trans (QuotientGroup.quotientRightRelEquivQuotientLeftRel _)))⟩
   · rw [Subgroup.finiteIndex_iff, index_GL2K1_eq_zero I]
@@ -88,10 +96,13 @@ theorem GL2K1.finiteIndex_iff : (GL2K1 I).FiniteIndex ↔ Finite (A ⧸ I) := by
 
 /-- The level `K₀(I)` has finite index exactly when `A ⧸ I` is finite. -/
 theorem GL2K0.finiteIndex_iff : (GL2K0 I).FiniteIndex ↔ Finite (A ⧸ I) := by
-  refine ⟨fun h ↦ not_infinite_iff_finite.mp fun hI ↦ h.index_ne_zero (index_GL2K0_eq_zero I),
-    fun h ↦ ?_⟩
-  have := (GL2K1.finiteIndex_iff I).mpr h
-  exact Subgroup.finiteIndex_of_le (GL2K1.le_GL2K0 I)
+  constructor
+  · intro h
+    exact not_infinite_iff_finite.mp fun hI ↦
+      h.index_ne_zero (GL2K0.index_eq_zero_of_infinite I)
+  · intro h
+    have := (GL2K1.finiteIndex_iff I).mpr h
+    exact Subgroup.finiteIndex_of_le (GL2K1.le_GL2K0 I)
 
 /-- The index of `K₁(I)` is the product of the factor indices under a finite product decomposition
 of `A ⧸ I`. If the quotient ring is infinite, some factor is infinite and both sides are zero. -/
@@ -128,6 +139,7 @@ theorem GL2K0.index_eq_prod_of_quotientEquivPi {ι : Type*} [Fintype ι]
     have ⟨i, hi⟩ : ∃ i, Infinite (B i ⧸ J i) := by
       by_contra! hfin
       exact h (Finite.of_equiv _ e.symm.toEquiv)
-    rw [index_GL2K0_eq_zero I, Finset.prod_eq_zero (Finset.mem_univ i) (index_GL2K0_eq_zero (J i))]
+    rw [GL2K0.index_eq_zero_of_infinite I,
+      Finset.prod_eq_zero (Finset.mem_univ i) (GL2K0.index_eq_zero_of_infinite (J i))]
 
 end TauCeti

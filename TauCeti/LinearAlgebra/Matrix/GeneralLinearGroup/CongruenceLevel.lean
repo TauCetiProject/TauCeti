@@ -39,7 +39,7 @@ row of an invertible matrix is unimodular, and the bottom row of `γ' γ⁻¹` i
 exactly when their bottom rows agree modulo `I`, and in one right coset of `K₀(I)` exactly when
 they agree up to a unit of `A ⧸ I`. When `A ⧸ I` has Bass stable range at most one, as it does when
 it is semilocal, elementary matrices act transitively on its unimodular rows and lift to
-elementary matrices over `A`. This identifies
+elementary matrices over `A`. This supplies a lift for the coset equivalences, which identify
 
 * `K₁(I)\GL₂(A)` with the unimodular rows of `(A ⧸ I)²` (`TauCeti.GL2K1.rightCosetEquiv`), and
 * `K₀(I)\GL₂(A)` with the projective line `ℙ¹(A ⧸ I)`, the unimodular rows modulo `(A ⧸ I)ˣ`
@@ -62,9 +62,10 @@ The relative index `[K₀(I) : K₁(I)]` is the number of units of `A ⧸ I`.
 * `TauCeti.GL2K1.ker_map_le`: the kernel of reduction modulo `I` lies in `K₁(I)`.
 * `TauCeti.GL2K1.rightRel_iff`, `TauCeti.GL2K0.rightRel_iff`: right cosets are determined by the
   bottom row modulo `I`, exactly or up to a unit, over every commutative ring.
-* `TauCeti.GL2K1.rightCosetEquiv`, `TauCeti.GL2K0.rightCosetEquiv`: if the quotient has stable
-  range at most one, the right cosets are the unimodular rows of `(A ⧸ I)²` and the points
-  of `ℙ¹(A ⧸ I)`.
+* `TauCeti.GL2K1.rightCosetEquiv`, `TauCeti.GL2K0.rightCosetEquiv`: if unimodular rows lift
+  to bottom rows, the right cosets are the unimodular rows of `(A ⧸ I)²` and the points of
+  `ℙ¹(A ⧸ I)`. The lift exists when the quotient has stable range at most one
+  (`TauCeti.exists_bottomRowMod_eq_of_hasStableRangeLE`).
 
 ## References
 
@@ -306,45 +307,56 @@ theorem GL2K1.relIndex_GL2K0_eq_card_units :
 
 /-! ### Lifting over a quotient of stable range at most one -/
 
-private theorem surjective_bottomRowMod (h : HasStableRangeLE (A ⧸ I) 1) :
-    Function.Surjective (fun g : GL (Fin 2) A ↦
-      (⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩ :
-        {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v})) := by
-  intro v
+/-- Over a quotient of stable range at most one, every unimodular pair lifts to the bottom
+row of an elementary matrix. -/
+theorem exists_bottomRowMod_eq_of_hasStableRangeLE (h : HasStableRangeLE (A ⧸ I) 1)
+    {v : Fin 2 → A ⧸ I} (hv : Module.IsUnimodular (A ⧸ I) v) :
+    ∃ g : GL (Fin 2) A, bottomRowMod I g = v := by
   obtain ⟨g, -, hg⟩ := h.exists_mem_elementarySubgroup_map_row_eq
-    (by simp) (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective v.property 1
-  exact ⟨g, Subtype.ext hg⟩
+    (by simp) (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective hv 1
+  exact ⟨g, hg⟩
 
-/-- When `A ⧸ I` has stable range at most one, the bottom row modulo `I` identifies the right
-cosets of `K₁(I)` with the unimodular rows of `(A ⧸ I)²`. -/
-noncomputable def GL2K1.rightCosetEquiv (h : HasStableRangeLE (A ⧸ I) 1) :
+/-- When every unimodular row lifts to a bottom row, the bottom row modulo `I` identifies
+the right cosets of `K₁(I)` with the unimodular rows of `(A ⧸ I)²`. -/
+noncomputable def GL2K1.rightCosetEquiv
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v) :
     Quotient (QuotientGroup.rightRel (GL2K1 I)) ≃
       {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} := by
   let f (g : GL (Fin 2) A) :
       {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v} :=
     ⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩
   refine (Quotient.congrRight (r' := Setoid.ker f) fun g g' ↦ ?_).trans
-    (Setoid.quotientKerEquivOfSurjective f (surjective_bottomRowMod I h))
-  rw [Setoid.ker_def, GL2K1.rightRel_iff, Subtype.ext_iff]
+    (Setoid.quotientKerEquivOfSurjective f ?_)
+  · rw [Setoid.ker_def, GL2K1.rightRel_iff, Subtype.ext_iff]
+  · intro v
+    obtain ⟨g, hg⟩ := hlift v.val v.property
+    exact ⟨g, Subtype.ext hg⟩
 
 /-- The right coset of a matrix maps to its bundled bottom row modulo `I`. -/
 @[simp]
-theorem GL2K1.rightCosetEquiv_mk (h : HasStableRangeLE (A ⧸ I) 1) (g : GL (Fin 2) A) :
-    GL2K1.rightCosetEquiv I h (Quotient.mk _ g) =
+theorem GL2K1.rightCosetEquiv_mk
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v) (g : GL (Fin 2) A) :
+    GL2K1.rightCosetEquiv I hlift (Quotient.mk _ g) =
       ⟨bottomRowMod I g, isUnimodular_bottomRowMod I g⟩ :=
   (rfl)
 
 /-- A matrix represents the inverse image of a unimodular row exactly when its bottom row
 modulo `I` is that row. -/
 @[simp]
-theorem GL2K1.rightCosetEquiv_symm_eq_mk_iff (h : HasStableRangeLE (A ⧸ I) 1)
+theorem GL2K1.rightCosetEquiv_symm_eq_mk_iff
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v)
     (v : {v : Fin 2 → A ⧸ I // Module.IsUnimodular (A ⧸ I) v}) (g : GL (Fin 2) A) :
-    (GL2K1.rightCosetEquiv I h).symm v = Quotient.mk _ g ↔ v.val = bottomRowMod I g := by
+    (GL2K1.rightCosetEquiv I hlift).symm v = Quotient.mk _ g ↔ v.val = bottomRowMod I g := by
   rw [Equiv.symm_apply_eq, GL2K1.rightCosetEquiv_mk, Subtype.ext_iff]
 
-/-- When `A ⧸ I` has stable range at most one, the bottom row modulo `I` identifies the right
-cosets of `K₀(I)` with the points of `ℙ¹(A ⧸ I)`, the unimodular rows up to a unit of `A ⧸ I`. -/
-noncomputable def GL2K0.rightCosetEquiv (h : HasStableRangeLE (A ⧸ I) 1) :
+/-- When every unimodular row lifts to a bottom row, the bottom row modulo `I` identifies the
+right cosets of `K₀(I)` with the points of `ℙ¹(A ⧸ I)`, the rows up to a unit of `A ⧸ I`. -/
+noncomputable def GL2K0.rightCosetEquiv
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v) :
     Quotient (QuotientGroup.rightRel (GL2K0 I)) ≃
       MulAction.orbitRel.Quotient (A ⧸ I)ˣ
         (TauCeti.Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)) := by
@@ -360,15 +372,15 @@ noncomputable def GL2K0.rightCosetEquiv (h : HasStableRangeLE (A ⧸ I) 1) :
       (Quotient.eq.trans MulAction.orbitRel_apply).trans (exists_congr fun _ ↦ Subtype.ext_iff)
     exact horbit.symm.trans eq_comm
   · rintro ⟨v⟩
-    obtain ⟨g, hg⟩ := surjective_bottomRowMod I h
-      ⟨v.val, TauCeti.Module.mem_unimodularSubMulAction.mp v.property⟩
-    have hrow : bottomRowMod I g = v.val := congrArg Subtype.val hg
-    exact ⟨g, congrArg (Quotient.mk _) (Subtype.ext hrow)⟩
+    obtain ⟨g, hg⟩ := hlift v.val (TauCeti.Module.mem_unimodularSubMulAction.mp v.property)
+    exact ⟨g, congrArg (Quotient.mk _) (Subtype.ext hg)⟩
 
 /-- A matrix's right coset maps to the unit orbit of its bottom row modulo `I`. -/
 @[simp]
-theorem GL2K0.rightCosetEquiv_mk (h : HasStableRangeLE (A ⧸ I) 1) (g : GL (Fin 2) A) :
-    GL2K0.rightCosetEquiv I h (Quotient.mk _ g) =
+theorem GL2K0.rightCosetEquiv_mk
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v) (g : GL (Fin 2) A) :
+    GL2K0.rightCosetEquiv I hlift (Quotient.mk _ g) =
       Quotient.mk _ ⟨bottomRowMod I g,
         TauCeti.Module.mem_unimodularSubMulAction.mpr (isUnimodular_bottomRowMod I g)⟩ :=
   (rfl)
@@ -376,9 +388,11 @@ theorem GL2K0.rightCosetEquiv_mk (h : HasStableRangeLE (A ⧸ I) 1) (g : GL (Fin
 /-- A matrix represents the inverse image of a projective point exactly when its bottom row
 modulo `I` is a unit multiple of the chosen row of the point. -/
 @[simp]
-theorem GL2K0.rightCosetEquiv_symm_eq_mk_iff (h : HasStableRangeLE (A ⧸ I) 1)
+theorem GL2K0.rightCosetEquiv_symm_eq_mk_iff
+    (hlift : ∀ v : Fin 2 → A ⧸ I, Module.IsUnimodular (A ⧸ I) v →
+      ∃ g : GL (Fin 2) A, bottomRowMod I g = v)
     (v : TauCeti.Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)) (g : GL (Fin 2) A) :
-    (GL2K0.rightCosetEquiv I h).symm (Quotient.mk _ v) = Quotient.mk _ g ↔
+    (GL2K0.rightCosetEquiv I hlift).symm (Quotient.mk _ v) = Quotient.mk _ g ↔
       ∃ u : (A ⧸ I)ˣ, u • v.val = bottomRowMod I g := by
   rw [Equiv.symm_apply_eq, GL2K0.rightCosetEquiv_mk, eq_comm, Quotient.eq, MulAction.orbitRel_apply]
   exact exists_congr fun _ ↦ Subtype.ext_iff

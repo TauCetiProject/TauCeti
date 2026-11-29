@@ -58,8 +58,9 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
 * `Module.IsUnimodular.ringHom_comp`: applying a ring homomorphism to the coordinates preserves
   unimodularity, and `RingEquiv.isUnimodular_comp_iff`: applying a ring isomorphism leaves it
   unchanged.
-* `TauCeti.Module.isUnimodular_pi_prod_iff`: a coordinate vector over a product `R × S` is
-  unimodular exactly when both of its components are.
+* `TauCeti.Module.isUnimodular_pi_prod_iff`, `TauCeti.Module.isUnimodular_pi_pi_iff`: a
+  coordinate vector over a product `R × S`, or over a product `∀ j, R j` of a family, is
+  unimodular exactly when each of its components is.
 * `TauCeti.forall_mul_eq_mul_iff_exists_units`: two coordinate families generating the unit ideal
   are unit multiples of one another exactly when their `2 × 2` minors vanish.
 * `LinearMap.kerProdEquivOfApplyEqOne`: if a linear functional `f` takes the value `1` at `v`, then
