@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Basic
-public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Assoc
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.PairSubst
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.ThirdPoint
-import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.RingTheory.Derivation.Localization
 
 /-!
-# The invariant differential and the logarithm of the formal group of a Weierstrass curve
+# The invariant differential, logarithm, and exponential of a Weierstrass formal group
 
 In the coordinates `z = -x / y`, `w = -1 / y` at the point at infinity, the invariant differential
 `ω = dx / (2y + a₁x + a₃)` of a Weierstrass curve becomes
@@ -40,6 +37,8 @@ Over a `ℚ`-algebra the formal logarithm of `Ê` is therefore the integral of t
 (`derivative_log_formalGroup_mul_formalInvariantDifferentialDenom`), and it begins
 `log(z) = z + (a₁ / 2) z² + ((a₁² + a₂) / 3) z³ + ⋯`. Over a `ℚ`-algebra this logarithm is the
 strict isomorphism `FormalGroup.logIso` from `Ê` to the additive formal group law.
+The derivative of its inverse, the formal exponential, is the same denominator evaluated at
+the exponential (`derivative_exp_formalGroup`).
 
 ## Main definitions
 
@@ -69,6 +68,8 @@ strict isomorphism `FormalGroup.logIso` from `Ê` to the additive formal group l
   `ℚ`-algebra, the derivative of the formal logarithm of `Ê` times the denominator is `1`.
 * `WeierstrassCurve.coeff_two_log_formalGroup` and `WeierstrassCurve.coeff_three_log_formalGroup`:
   the logarithm begins `T + (a₁ / 2)T² + ((a₁² + a₂) / 3)T³`.
+* `WeierstrassCurve.derivative_exp_formalGroup`: over a `ℚ`-algebra, the derivative of the
+  formal exponential of `Ê` is the Weierstrass denominator composed with that exponential.
 
 ## Implementation notes
 
@@ -525,9 +526,9 @@ theorem coeff_two_invariantDifferential_formalGroup :
   simp [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ] at h
   linear_combination h
 
-/-! ### The formal logarithm -/
+/-! ### The formal logarithm and exponential -/
 
-section Logarithm
+section LogarithmExponential
 
 variable [Algebra ℚ R]
 
@@ -552,6 +553,14 @@ theorem coeff_three_log_formalGroup :
   rw [FormalGroup.coeff_log]
   simp
 
-end Logarithm
+/-- Over a `ℚ`-algebra, the derivative of the formal exponential of `Ê` is the invariant
+differential denominator evaluated at that exponential (Silverman, *The Arithmetic of Elliptic
+Curves*, IV.4–5). -/
+theorem derivative_exp_formalGroup (W : WeierstrassCurve R) :
+    PowerSeries.derivative (formalGroup W).exp =
+      PowerSeries.subst (formalGroup W).exp W.formalInvariantDifferentialDenom := by
+  rw [FormalGroup.derivative_exp, W.subst_pderiv_formalGroup]
+
+end LogarithmExponential
 
 end WeierstrassCurve
