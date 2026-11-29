@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Irreducible components of the zero locus of a global function
@@ -54,8 +55,6 @@ points of the total space at which the uniformizer vanishes.
   `TauCeti.AlgebraicGeometry.Scheme.maximalIdeal_mem_minimalPrimes_of_maximal`: at a point of the
   zero locus of a global function the germ of the function lies in the maximal ideal of the local
   ring, and at a maximal point of the zero locus the maximal ideal is a minimal prime over the germ;
-* `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
-  Noetherian scheme;
 * `TauCeti.AlgebraicGeometry.Scheme.genericPoint_notMem_zeroLocus`: a nonzero global function on
   an integral scheme does not vanish at the generic point;
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_le_one_of_maximal_mem_zeroLocus`: on a locally
@@ -184,12 +183,6 @@ theorem genericPoint_notMem_zeroLocus {a : Γ(X, ⊤)} (ha : a ≠ 0) :
 end Integral
 
 variable [IsLocallyNoetherian X]
-
-/-- On a locally Noetherian scheme every point has finite coheight: the coheight is the Krull
-dimension of the Noetherian local ring at the point. -/
-theorem coheight_lt_top (x : X) : coheight x < ⊤ := by
-  have h := ringKrullDim_lt_top (R := X.presheaf.stalk x)
-  rwa [ringKrullDim_stalk_eq_coheight, ← WithBot.coe_top, WithBot.coe_lt_coe] at h
 
 /-- Every point of the zero locus of a global function on a locally Noetherian scheme lies on an
 irreducible component of that zero locus: it specializes from a maximal point of the zero locus. -/
