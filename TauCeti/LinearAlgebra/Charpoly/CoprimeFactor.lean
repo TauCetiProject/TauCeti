@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.End.Aeval
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Conjugacy
 
 /-!
@@ -29,8 +29,8 @@ so `(v * B)(y)` is conjugate to the diagonal projector onto any set of `deg A` c
 
 The key input is that `p(f)` is invertible exactly when `p` is coprime to the characteristic
 polynomial of `f` (`LinearMap.isUnit_aeval_iff_isCoprime_charpoly`, for a finite free module over
-any commutative ring): otherwise the two have a common root in a residue field of `R[X]`, which is
-an eigenvalue of `f` after extension of scalars, with an eigenvector killed by `p(f)`. The kernel
+any commutative ring). This follows by expressing the determinant of `p(f)` as the resultant
+of the characteristic polynomial and `p`, which is a unit exactly when they are coprime. The kernel
 decomposition and the projection hold for any endomorphism of a module over a commutative semiring
 killed by `A * B` (`Module.End.isCompl_ker_aeval_of_isCoprime` and
 `Module.End.range_aeval_mul_eq_ker_aeval` in `TauCeti.LinearAlgebra.End.Aeval`), and the
@@ -76,46 +76,13 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 /-- `p(M)` is invertible if and only if `p` is coprime to the characteristic polynomial of `M`. -/
 theorem isUnit_aeval_iff_isCoprime_charpoly {M : Matrix n n R} {p : R[X]} :
     IsUnit (aeval M p) ↔ IsCoprime M.charpoly p := by
-  refine ⟨fun hp ↦ ?_, isUnit_aeval_of_isCoprime (aeval_self_charpoly M)⟩
-  -- Otherwise `charpoly M` and `p` lie in a maximal ideal `𝔪` of `R[X]`, so the image `a` of `X`
-  -- in the field `L = R[X] ⧸ 𝔪` is a common root, hence an eigenvalue of `M` over `L`.
-  by_contra hc
-  obtain ⟨L, _, _, a, h⟩ : ∃ (L : Type _) (_ : Field L) (_ : Algebra R L) (a : L),
-      aeval a M.charpoly = 0 ∧ aeval a p = 0 := by
-    have hne : Ideal.span {M.charpoly, p} ≠ ⊤ := fun htop ↦ hc <| by
-      obtain ⟨c, d, h⟩ := Ideal.mem_span_pair.1 (htop ▸ Submodule.mem_top : (1 : R[X]) ∈ _)
-      exact ⟨c, d, h⟩
-    obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
-    have hroot {q : R[X]} (hq : q ∈ Ideal.span {M.charpoly, p}) :
-        aeval (Ideal.Quotient.mk 𝔪 X) q = 0 := by
-      rw [← Ideal.Quotient.mkₐ_eq_mk R, aeval_algHom_apply, aeval_X_left_apply,
-        Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-      exact hle hq
-    exact ⟨R[X] ⧸ 𝔪, Ideal.Quotient.field 𝔪, inferInstance, _,
-      hroot (q := M.charpoly) (Ideal.subset_span (by simp)),
-      hroot (q := p) (Ideal.subset_span (by simp))⟩
-  set M' : Matrix n n L := M.map (algebraMap R L)
-  have hdet : (scalar n a - M').det = 0 := by
-    rw [← eval_charpoly, charpoly_map, eval_map_algebraMap, h.1]
-  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
-  have heig : Module.End.HasEigenvector (toLinAlgEquiv' M') a v := by
-    refine ⟨?_, hv0⟩
-    rw [Module.End.mem_eigenspace_iff, toLinAlgEquiv'_apply, eq_comm, ← sub_eq_zero]
-    simpa [sub_mulVec, scalar_apply, smul_eq_diagonal_mul] using hv
-  -- `p` vanishes at the eigenvalue `a`, so `p(M')` kills the eigenvector `v`.
-  have hker : aeval M' p *ᵥ v = 0 := by
-    have hE := Module.End.aeval_apply_of_hasEigenvector (p := p.map (algebraMap R L)) heig
-    rw [aeval_algHom_apply, toLinAlgEquiv'_apply, aeval_map_algebraMap] at hE
-    rwa [eval_map_algebraMap, h.2, zero_smul] at hE
-  -- But `p(M')` is the image of the invertible matrix `p(M)`.
-  have hpM' : aeval M' p = (Algebra.ofId R L).mapMatrix (aeval M p) := by
-    have hcoe : ⇑(Algebra.ofId R L) = algebraMap R L := funext fun r ↦ Algebra.ofId_apply L r
-    simpa [M', hcoe] using aeval_algHom_apply (Algebra.ofId R L).mapMatrix M p
-  obtain ⟨u, hu⟩ := hp.map (Algebra.ofId R L).mapMatrix
-  apply hv0
-  calc v = (↑u⁻¹ * ↑u : Matrix n n L) *ᵥ v := by rw [Units.inv_mul, one_mulVec]
-    _ = ↑u⁻¹ *ᵥ (aeval M' p *ᵥ v) := by rw [← mulVec_mulVec, hpM', hu]
-    _ = 0 := by rw [hker, mulVec_zero]
+  by_cases hR : Subsingleton R
+  · let := hR
+    exact iff_of_true (isUnit_of_subsingleton _) ⟨0, 0, Subsingleton.elim _ _⟩
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp hR
+  rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_aeval_eq_resultant M p le_rfl,
+    ← Matrix.charpoly_natDegree_eq_dim M]
+  exact Polynomial.isUnit_resultant_iff_isCoprime M.charpoly_monic
 
 end Matrix
 
