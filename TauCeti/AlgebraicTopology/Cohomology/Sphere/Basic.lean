@@ -199,50 +199,38 @@ variable (k : Type w) [CommRing k] (M : ModuleCat.{w} k) {X : Type w} [Topologic
 
 /-- **The cohomology of a space homotopy equivalent to the unit sphere of a real normed space of
 dimension `n + 1` vanishes in positive degrees other than `n`**, with arbitrary module coefficients
-over any commutative ring. The sphere is homeomorphic to `TopCat.sphere n`
-(`TauCeti.sphereHomeomorphTopCatSphere`). -/
+over any commutative ring. It is transported along `e.topCatSphere hF : X ≃ₕ TopCat.sphere n`
+(`ContinuousMap.HomotopyEquiv.topCatSphere`). -/
 theorem isZero_singularCohomology_of_sphere_of_ne (e : X ≃ₕ Metric.sphere (0 : F) 1) {n m : ℕ}
     (hF : Module.finrank ℝ F = n + 1) (hm₀ : m ≠ 0) (hmn : m ≠ n) :
     IsZero ((TopCat.of X).singularCohomology (ModuleCat.of k k) k M m) := by
   obtain ⟨q, rfl⟩ : ∃ q, m = q + 1 := ⟨m - 1, by omega⟩
-  exact ((isZero_singularCohomology_topCatSphere_of_ne k M n q hmn).of_iso
-    ((singularCohomologyFunctor (ModuleCat.of k k) k M (q + 1)).mapIso
-      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op)).of_iso
-    (e.singularCohomologyIso (ModuleCat.of k k) k M (q + 1)).symm
+  exact (isZero_singularCohomology_topCatSphere_of_ne k M n q hmn).of_iso
+    ((e.topCatSphere hF).singularCohomologyIso (ModuleCat.of k k) k M (q + 1)).symm
 
 /-- **The top cohomology of a space homotopy equivalent to the unit sphere of a real normed space
 of dimension `n + 2`** is the coefficient module, `Hⁿ⁺¹(X; M) ≃ M`: pullback along the homotopy
-inverse of `e`, then restriction along the homeomorphism from `TopCat.sphere (n + 1)`
-(`TauCeti.sphereHomeomorphTopCatSphere`), followed by evaluation on the standard homology
+inverse of `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)`
+(`ContinuousMap.HomotopyEquiv.topCatSphere`), followed by evaluation on the standard homology
 generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
 def singularCohomologySphereEquiv (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
     (hF : Module.finrank ℝ F = n + 1 + 1) :
     (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1) ≃ₗ[k] M :=
-  (e.singularCohomologyIso (ModuleCat.of k k) k M (n + 1)).symm.toLinearEquiv ≪≫ₗ
-    ((singularCohomologyFunctor (ModuleCat.of k k) k M (n + 1)).mapIso
-      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op).toLinearEquiv ≪≫ₗ
+  ((e.topCatSphere hF).singularCohomologyIso (ModuleCat.of k k) k M (n + 1)).symm.toLinearEquiv ≪≫ₗ
     singularCohomologyTopCatSphereEquiv k M n
 
 /-- `ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv` pulls a class back along the
-homotopy inverse of `e`, restricts it along the homeomorphism `TopCat.sphere (n + 1) ≃ₜ Sⁿ⁺¹` and
-evaluates it with `TauCeti.singularCohomologyTopCatSphereEquiv`. -/
+homotopy inverse of `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)` and evaluates it with
+`TauCeti.singularCohomologyTopCatSphereEquiv`. -/
 @[simp]
 lemma singularCohomologySphereEquiv_apply (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
     (hF : Module.finrank ℝ F = n + 1 + 1)
     (α : (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1)) :
     e.singularCohomologySphereEquiv k M hF α =
       singularCohomologyTopCatSphereEquiv k M n
-        (TopCat.singularCohomologyMap
-          (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).hom (n + 1)
-          (TopCat.singularCohomologyMap (TopCat.ofHom e.invFun) (n + 1) α)) := by
-  -- The middle object of the composite is `(singularCohomologyFunctor _ _ _ _).obj _`, which is
-  -- not reducibly the cohomology of `TopCat.sphere`, so `rw [LinearEquiv.trans_apply]` cannot match
-  -- the composite; the two evaluations are applied with `refine` instead.
-  rw [singularCohomologySphereEquiv]
-  refine (LinearEquiv.trans_apply α).trans (congrArg _ ((LinearEquiv.trans_apply α).trans ?_))
-  rw [Iso.toLinearEquiv_apply, Iso.symm_hom, singularCohomologyIso_inv]
-  exact (Iso.toLinearEquiv_apply _ _).trans (ConcreteCategory.congr_hom
-    ((Functor.mapIso_hom _ _).trans (singularCohomologyFunctor_map _ _ _ _ _)) _)
+        (TopCat.singularCohomologyMap (TopCat.ofHom (e.topCatSphere hF).invFun) (n + 1) α) := by
+  rw [singularCohomologySphereEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    Iso.symm_hom, singularCohomologyIso_inv]
 
 end ContinuousMap.HomotopyEquiv
 
