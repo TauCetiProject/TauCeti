@@ -14,7 +14,10 @@ import TauCeti.CategoryTheory.Comma.Over
 
 A morphism of schemes over `S` factors over `S` through its scheme-theoretic image, with
 structure map given by the closed immersion into the original target followed by the target's
-structure map.
+structure map. This factorization is used to construct images of group scheme homomorphisms.
+For a quasi-compact morphism, `imageOverPullbackIso` identifies the image after flat base change
+and is compatible with both maps in the factorization. This comparison is used to transfer
+geometric integrality to scheme-theoretic images.
 -/
 
 public section
@@ -62,6 +65,18 @@ lemma toImageOver_left (f : G ⟶ H) : f.toImageOver.left = f.left.toImage :=
 lemma toImageOver_imageιOver (f : G ⟶ H) : f.toImageOver ≫ f.imageιOver = f := by
   ext
   simp
+
+/-- Transporting a morphism along equalities of its source and target transports its
+scheme-theoretic image and the inclusion into the target. -/
+def imageOverCongr {G' H' : Over S} {f : G ⟶ H} {g : G' ⟶ H'}
+    (hG : G = G') (hH : H = H') (h : f = eqToHom hG ≫ g ≫ eqToHom hH.symm) :
+    Σ' hI : f.imageOver = g.imageOver,
+      f.imageιOver ≫ eqToHom hH = eqToHom hI ≫ g.imageιOver := by
+  subst G'
+  subst H'
+  have hfg : f = g := by simpa using h
+  subst g
+  exact ⟨rfl, by simp⟩
 
 /-- The image inclusion over the base is a closed immersion of underlying schemes. -/
 instance isClosedImmersion_imageιOver (f : G ⟶ H) : IsClosedImmersion f.imageιOver.left := by

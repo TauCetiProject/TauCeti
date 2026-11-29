@@ -46,7 +46,7 @@ private lemma imageιOver_ker_le_one (f : G ⟶ H) [IsMonHom f] :
 private lemma imageιOver_ker_le_mul (f : G ⟶ H) [IsMonHom f]
     [QuasiCompact f.left] [Flat G.hom] [Flat f.imageOver.hom] :
     f.imageιOver.left.ker ≤ ((f.imageιOver ⊗ₘ f.imageιOver) ≫ μ[H]).left.ker := by
-  have := f.toImageOver.isSchemeTheoreticallyDominant_tensorHom_self
+  have := f.toImageOver.isSchemeTheoreticallyDominant_tensorHom f.toImageOver
   have h : (f.toImageOver ⊗ₘ f.toImageOver) ≫ (f.imageιOver ⊗ₘ f.imageιOver) ≫ μ[H] =
       μ[G] ≫ f := by
     simp only [← Category.assoc, tensorHom_comp_tensorHom, toImageOver_imageιOver,

@@ -10,9 +10,7 @@ public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.GroupScheme.Image
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
-import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Images of homomorphisms of abelian varieties
@@ -124,16 +122,14 @@ instance isClosedImmersion_imageι (f : A ⟶ B) : IsClosedImmersion (Hom.toSche
   rw [toSchemeHom_imageι]
   infer_instance
 
-private theorem isProper_toSchemeHom (f : A ⟶ B) : IsProper (Hom.toSchemeHom f) := by
-  have : IsProper (Hom.toSchemeHom f ≫ B.toOver.hom) := by
-    rw [Hom.toSchemeHom_comp_hom]
-    infer_instance
-  exact IsProper.of_comp (Hom.toSchemeHom f) B.toOver.hom
-
 /-- For every homomorphism of abelian varieties, the canonical map onto its scheme-theoretic
 image is surjective. -/
 instance surjective_toImage (f : A ⟶ B) : Surjective (Hom.toSchemeHom (toImage f)) := by
-  have := isProper_toSchemeHom f
+  have : UniversallyClosed (Hom.toSchemeHom f ≫ B.toOver.hom) := by
+    rw [Hom.toSchemeHom_comp_hom]
+    infer_instance
+  have : UniversallyClosed (Hom.toSchemeHom f) :=
+    UniversallyClosed.of_comp_of_isSeparated (Hom.toSchemeHom f) B.toOver.hom
   rw [toSchemeHom_toImage]
   infer_instance
 
@@ -210,18 +206,6 @@ section BaseChange
 
 variable (L : Type u) [Field L] [Algebra K L]
 
-/-- The image and its inclusion transport along equalities of the source and target. -/
-private def imageOverCongr {S : Scheme.{u}} {X Y X' Y' : Over S}
-    {f : X ⟶ Y} {g : X' ⟶ Y'} (hX : X = X') (hY : Y = Y')
-    (h : f = eqToHom hX ≫ g ≫ eqToHom hY.symm) :
-    Σ' hI : f.imageOver = g.imageOver,
-      f.imageιOver ≫ eqToHom hY = eqToHom hI ≫ g.imageιOver := by
-  subst X'
-  subst Y'
-  have hfg : f = g := by simpa using h
-  subst g
-  exact ⟨rfl, by simp⟩
-
 /-- The slice comparison lifts to an isomorphism over the extended target. -/
 private def imageBaseChangeComparison (f : A ⟶ B) :
     {e : image (Hom.baseChange f L) ≅ (image f).baseChange L //
@@ -230,8 +214,7 @@ private def imageBaseChangeComparison (f : A ⟶ B) :
   let F := Over.pullback b
   let fL := Hom.baseChange f L
   let i := Hom.baseChange (imageι f) L
-  have := isProper_toSchemeHom f
-  let hf := imageOverCongr (baseChange_toOver A L) (baseChange_toOver B L)
+  let hf := Over.Hom.imageOverCongr (baseChange_toOver A L) (baseChange_toOver B L)
     (Hom.toOverHom_baseChange f L)
   let e : (image fL).toOver ≅ ((image f).baseChange L).toOver :=
     eqToIso ((image_toOver fL).trans hf.1) ≪≫
@@ -249,24 +232,13 @@ private def imageBaseChangeComparison (f : A ⟶ B) :
     exact (eqToHom_trans_assoc (image_toOver fL) hf.1 _).symm.trans
       (congrArg (eqToHom (image_toOver fL) ≫ ·) hι.symm)
   have : Mono (Hom.toOverHom i) := Over.mono_of_mono_left _
-  let l := (Hom.equivPointed (image fL) ((image f).baseChange L)).symm ⟨e.hom, by
+  have : IsMonHom e.hom := isMonHom_of_one_hom e.hom (by
     apply (cancel_mono (Hom.toOverHom i)).mp
-    simp only [Category.assoc, he, Hom.one_hom]⟩
-  have hl : Hom.toOverHom l = e.hom := Hom.toOverHom_equivPointed_symm_apply _
-  have : IsIso ((Hom.toOverFunctor (K := L)).map l) := by
-    change IsIso (Hom.toOverHom l)
-    rw [hl]
-    infer_instance
-  have : (Hom.toOverFunctor (K := L)).ReflectsIsomorphisms := by
-    unfold Hom.toOverFunctor CommGrp.forget Grp.forget
-    exact @reflectsIsomorphisms_comp _ _ _ _ _ _ _ _
-      (fullyFaithfulInducedFunctor _).reflectsIsomorphisms inferInstance
-  have : IsIso l := isIso_of_reflects_iso l Hom.toOverFunctor
-  refine ⟨asIso l, ?_⟩
-  rw [asIso_hom]
+    simp only [Category.assoc, he, Hom.one_hom])
+  refine ⟨InducedCategory.isoMk (CommGrp.mkIso' e), ?_⟩
   apply Hom.toOverHom_injective
-  rw [Hom.toOverHom_comp, hl]
-  exact he
+  -- Both isomorphism constructors preserve the underlying forward map.
+  exact (Hom.toOverHom_comp _ _).trans he
 
 /-- The image of the extended homomorphism is canonically the extension of the image,
 as an abelian subvariety of the extended target. -/

@@ -12,8 +12,8 @@ import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 # Geometrically integral scheme-theoretic images over a field
 
 The scheme-theoretic image of a quasi-compact morphism from a geometrically integral scheme over
-a field is geometrically integral. After extension of the ground field, the image is isomorphic
-to the scheme-theoretic image of the extended morphism and inherits its integrality.
+a field is geometrically integral. This gives the geometric integrality of the image of a
+homomorphism of abelian varieties.
 
 ## References
 
@@ -28,10 +28,10 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-/-- The scheme-theoretic image of a geometrically integral scheme over a field is geometrically
-integral over that field. -/
-theorem geometricallyIntegral_imageι_comp {K : Type u} [Field K] {X Y : Scheme.{u}}
-    (f : X ⟶ Y) [QuasiCompact f] (p : Y ⟶ Spec (.of K))
+/-- The scheme-theoretic image along a quasi-compact morphism preserves geometric integrality
+over an integral, subsingleton base scheme. -/
+theorem geometricallyIntegral_imageι_comp {S X Y : Scheme.{u}} [Subsingleton S] [IsIntegral S]
+    (f : X ⟶ Y) [QuasiCompact f] (p : Y ⟶ S)
     [GeometricallyIntegral (f ≫ p)] : GeometricallyIntegral (f.imageι ≫ p) := by
   constructor
   intro L _ b Z a c h
