@@ -202,6 +202,20 @@ theorem hasFiniteConjugacyOrbitUnder_one (H : Subgroup (MulAut G)) :
   rw [HasFiniteConjugacyOrbitUnder, orbit_conjugacyClass_one]
   exact Set.finite_singleton _
 
+/-- A homomorphism from a finitely generated monoid with finite image has finite conjugacy orbit. -/
+theorem hasFiniteConjugacyOrbitUnder_of_finite_range [Monoid.FG G] [Finite (MonoidHom.mrange ρ)] :
+    HasFiniteConjugacyOrbitUnder H ρ := by
+  have : Finite (G →* (MonoidHom.mrange ρ)) := inferInstance
+  let f : (G →* (MonoidHom.mrange ρ)) → (G →* K) := (MonoidHom.mrange ρ).subtype.comp
+  refine hasFiniteConjugacyOrbitUnder_iff_exists_finite.mpr
+    ⟨Set.range f, Set.finite_range f, fun φ _ ↦ ?_⟩
+  refine ⟨ρ.comp φ.toMonoidHom, ⟨ρ.mrangeRestrict.comp φ.toMonoidHom, ?_⟩, 1, ?_⟩
+  · dsimp only [f]
+    ext x
+    rfl
+  · ext x
+    simp
+
 end MonoidSource
 
 variable {G K : Type*} [Group G] [Group K] {H : Subgroup (MulAut G)} {ρ : G →* K}
@@ -243,18 +257,5 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
       exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
-
-/-- A homomorphism from a finitely generated group with finite image has finite conjugacy orbit. -/
-theorem hasFiniteConjugacyOrbitUnder_of_finite_range [Group.FG G] [Finite ρ.range] :
-    HasFiniteConjugacyOrbitUnder H ρ := by
-  have : Finite (G →* ρ.range) := inferInstance
-  let f : (G →* ρ.range) → (G →* K) := ρ.range.subtype.comp
-  refine hasFiniteConjugacyOrbitUnder_iff_exists_finite.mpr
-    ⟨Set.range f, Set.finite_range f, fun φ _ ↦ ?_⟩
-  refine ⟨ρ.comp φ.toMonoidHom, ⟨ρ.rangeRestrict.comp φ.toMonoidHom, ?_⟩, 1, ?_⟩
-  · dsimp only [f]
-    rw [← MonoidHom.comp_assoc, subtype_comp_rangeRestrict]
-  · ext x
-    simp
 
 end TauCeti
