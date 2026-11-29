@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.NumberTheory.NumberField.CMField.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMType.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
+import TauCeti.Data.SignType.Complex
 
 /-!
 # Changing the signs of an elliptic similitude by a finite adelic frame
@@ -65,19 +66,6 @@ namespace Polynomial
 
 variable {n : Type*} [Fintype n]
   {E : Type*} [Field E] [NumberField E] [IsCMField E] {P : E[X]} {ν : ℚ}
-
-private theorem sign_mul_pos {x : ℂ} (him : x.im = 0) (hx : x ≠ 0) :
-    0 < (SignType.sign x.re : ℂ) * x := by
-  have hre : x.re ≠ 0 := fun h0 ↦ hx (Complex.ext h0 him)
-  have hcast : (SignType.sign x.re : ℂ) = ((SignType.sign x.re : ℝ) : ℂ) := by
-    cases SignType.sign x.re <;> simp
-  have hxreal : x = (x.re : ℂ) := Complex.ext (Complex.ofReal_re _).symm him
-  calc
-    0 < (((SignType.sign x.re : ℝ) * x.re : ℝ) : ℂ) :=
-      Complex.zero_lt_real.2 (by rw [sign_mul_self]; exact abs_pos.2 hre)
-    _ = (SignType.sign x.re : ℂ) * x := by
-      rw [Complex.ofReal_mul, ← hcast]
-      exact congrArg (fun t : ℂ ↦ (SignType.sign x.re : ℂ) * t) hxreal.symm
 
 /-- **The polynomials of the change of signs.** Let `P` be an irreducible polynomial over the CM
 field `E` of degree `#n`, whose complex roots have rational squared norm `ν`, `Φ` a CM type
@@ -133,7 +121,7 @@ theorem exists_sign_mul_eval_pos_and_dvd (hP : Irreducible P)
       rw [← hδ, AdjoinRoot.lift_mk, eval_map]
     obtain ⟨him, hsign⟩ := ha (w, i)
     rw [hval, ← hsign]
-    exact sign_mul_pos him ((_root_.map_ne_zero (ψ w i)).2 a.ne_zero)
+    exact Complex.sign_re_mul_pos him ((_root_.map_ne_zero (ψ w i)).2 a.ne_zero)
   · -- `X * conj X = ν'` in `L`.
     rw [← AdjoinRoot.mk_eq_zero, map_sub, map_mul, AdjoinRoot.mk_X, hc, AdjoinRoot.mk_C,
       map_ratCast, mul_comm, AdjoinRoot.star_root_mul_root hν', sub_self]
@@ -182,7 +170,7 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute
   obtain ⟨δ, c, g, hδ, hc, hg⟩ := Polynomial.exists_sign_mul_eval_pos_and_dvd
     h.irreducible_charpoly (charpoly_natDegree_eq_dim y) h.star_mul_self_of_mem_roots Φ hη
   let w : InfinitePlace E := .mk (Classical.choice inferInstance)
-  have hδu : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (hδ w)
+  have hδu : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (IsAlgClosed.splits _) (hδ w)
   obtain ⟨U, hU⟩ := isUnit_aeval_map_of_dvd hδu hg
   refine ⟨U, fun ν' ε F x ↦ ?_, fun z hz ↦ ?_⟩
   · by_cases hν' : ∀ φ : E →+* ℂ, ∀ r ∈ (y.charpoly.map φ).roots, star r * r = ν'

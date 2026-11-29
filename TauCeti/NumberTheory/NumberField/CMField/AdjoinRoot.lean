@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdjoinRoot.Roots
+public import TauCeti.RingTheory.AdjoinRoot.Complex
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
@@ -35,15 +36,6 @@ open scoped NumberField.AdeleRing FiniteAdeleExtension ComplexConjugate
 namespace AdjoinRoot
 
 variable {E : Type*} [Field E] {P : E[X]}
-
-/-- If the image of the adjoined root under `φ` has squared norm `ν`, its conjugate is `ν`
-divided by that image. No irreducibility assumption is required. -/
-theorem conj_apply_root {ν : ℚ} (φ : AdjoinRoot P →+* ℂ)
-    (h : star (φ (root P)) * φ (root P) = ν) :
-    conj (φ (root P)) = ν / φ (root P) := by
-  rcases eq_or_ne (φ (root P)) 0 with h0 | h0
-  · rw [h0, map_zero, div_zero]
-  · rw [eq_div_iff h0, ← h, Complex.star_def]
 
 variable [Fact (Irreducible P)]
 

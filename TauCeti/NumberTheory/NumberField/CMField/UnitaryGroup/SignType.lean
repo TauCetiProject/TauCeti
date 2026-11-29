@@ -143,16 +143,6 @@ theorem IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff
   rw [hcomm]
   exact mul_pos_iff_of_pos_left (hη j)
 
-omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
-/-- A polynomial whose values at the numbered roots under a complex embedding have prescribed
-nonzero signs evaluates to an invertible matrix. -/
-theorem isUnit_aeval_of_sign_mul_eval_pos {φ : E →+* ℂ} {η : n → SignType} {δ : E[X]}
-    (hη : ∀ i, 0 < (η i : ℂ) * (δ.map φ).eval
-      ((y.charpoly.map φ).rootEnumeration ℂ n i)) : IsUnit (aeval y δ) := by
-  refine (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero (φ := φ)
-    (IsAlgClosed.splits _) δ).2 fun i h0 ↦ lt_irrefl (0 : ℂ) ?_
-  simpa only [h0, mul_zero] using hη i
-
 /-- **Change of signs.** Let `y` be a matrix over the CM field `E`, `η` signs at the infinite places
 and `δ` a polynomial over `E` whose value at the `i`-th complex root of the characteristic
 polynomial of `y` under the embedding `Φ_w` of the CM type above `w` has the sign `η w i`. Let `c`
@@ -173,7 +163,7 @@ theorem hasSignType_mul_iff_hasSignType_mul [StarModule E A] {Φ : TauCeti.CMTyp
     (ε : InfinitePlace E → n → SignType) (F : Set (Matrix n n A)) (x : GL n A) :
     y.HasSignType x Φ (ε * η) ν F ↔ y.HasSignType (U * x) Φ ε ν F := by
   let w : InfinitePlace E := .mk (Classical.choice inferInstance)
-  have hδ : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (hη w)
+  have hδ : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (IsAlgClosed.splits _) (hη w)
   -- The form `β` for `(y, U * x)` corresponds to the form `β * δ(y)` for `(y, x)`.
   refine (hδ.unit.mulRight.exists_congr fun β ↦ ?_).symm
   rw [Units.mulRight_apply, IsUnit.unit_spec, isEllipticSimilitude_mul_aeval_iff hδ]

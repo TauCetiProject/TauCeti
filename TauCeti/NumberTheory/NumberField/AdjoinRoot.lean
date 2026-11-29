@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Number fields obtained by adjoining a root
@@ -19,10 +20,6 @@ open Polynomial
 namespace AdjoinRoot
 
 variable {E : Type*} [Field E] {P : E[X]} [Fact (Irreducible P)]
-
-/-- An irreducible root extension of a characteristic-zero field has characteristic zero. -/
-instance instCharZero [CharZero E] : CharZero (AdjoinRoot P) :=
-  charZero_of_injective_algebraMap (algebraMap E (AdjoinRoot P)).injective
 
 /-- Adjoining a root of an irreducible polynomial to a number field gives a number field.
 Adapted from the `NumberField (AdjoinRoot P)` instance in grh-lean

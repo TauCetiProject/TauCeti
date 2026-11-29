@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Regular.RegularSequence
 
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Regular.Pair
@@ -24,7 +25,8 @@ multiplication by the root, and the annihilators of the powers of the root in th
 polynomial ring `R[X]/(X ^ n)`. It also adds the algebra maps out of `AdjoinRoot f` into any
 algebra, the `n`th-root classes in `R[X]/(X ^ n - C a)`, the degree-bounded representatives of
 classes modulo a monic relator, rank counts for quotients of `R[X]/(X ^ n)`, and the base change
-of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`.
+of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`. A nontrivial
+root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`).
 
 ## Main results
 
@@ -552,6 +554,11 @@ end TensorProduct
 end AdjoinRoot
 
 namespace AdjoinRoot
+
+/-- A nontrivial root extension of a characteristic-zero field has characteristic zero. -/
+instance instCharZero {E : Type*} [Field E] [CharZero E] {P : E[X]} [Nontrivial (AdjoinRoot P)] :
+    CharZero (AdjoinRoot P) :=
+  charZero_of_injective_algebraMap (algebraMap E (AdjoinRoot P)).injective
 
 variable {R : Type*} [CommRing R]
 
