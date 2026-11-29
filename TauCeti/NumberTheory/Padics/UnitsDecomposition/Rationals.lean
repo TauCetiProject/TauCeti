@@ -266,11 +266,19 @@ theorem padicUnitPart_comp_padicIntUnitsInclusion :
     (padicUnitPart p).comp (padicIntUnitsInclusion p) = ContinuousMonoidHom.id ℤ_[p]ˣ :=
   ContinuousMonoidHom.ext padicUnitPart_padicIntUnitsInclusion
 
+/-- The `p`-adic valuation of `(p : ℚ_[p]) ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
+@[simp]
+theorem valuation_p_zpow_mul_units (n : ℤ) (u : ℤ_[p]ˣ) :
+    ((p : ℚ_[p]) ^ n * ((u : ℤ_[p]) : ℚ_[p])).valuation = n :=
+  (_root_.Padic.valuation_p_zpow_mul (p := p) n (PadicInt.coe_ne_zero.2 u.ne_zero)).trans <| by
+    rw [PadicInt.valuation_coe, PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero,
+      add_zero]
+
 variable (p) in
 /-- The `p`-adic valuation of `p ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `n`. -/
 theorem valuation_padicPrimeUnit_zpow_mul (n : ℤ) (u : ℤ_[p]ˣ) :
-    ((padicPrimeUnit p ^ n * padicIntUnitsInclusion p u : ℚ_[p]ˣ) : ℚ_[p]).valuation = n :=
-  _root_.Padic.valuation_eq_of_coe_eq_zpow_mul (k := n) (u := u) (by simp)
+    ((padicPrimeUnit p ^ n * padicIntUnitsInclusion p u : ℚ_[p]ˣ) : ℚ_[p]).valuation = n := by
+  simp
 
 variable (p) in
 /-- The unit part of `p ^ n * u` (`n : ℤ`, `u ∈ ℤ_pˣ`) is `u`. -/

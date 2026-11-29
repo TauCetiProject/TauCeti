@@ -55,7 +55,8 @@ and this restriction respects trivial, pointwise product, and inverse characters
   `TauCeti.ClassFieldTheory.exists_galoisCharacter_mul`,
   `TauCeti.ClassFieldTheory.exists_galoisCharacter_inv`: closure of extendability under `1`, `*`,
   and `⁻¹`.
-* `TauCeti.ClassFieldTheory.lift_geometricArtinMap_eq_of_weilToAbsolute` and
+* `TauCeti.ClassFieldTheory.lift_geometricArtinMap_eq_of_weilToAbsolute`,
+  `TauCeti.ClassFieldTheory.weilToAbsolute_eq_iff_lift_geometricArtinMap_eq`, and
   `TauCeti.ClassFieldTheory.lift_artinMap_eq_inv_of_weilToAbsolute`: compatibility of continuous
   extensions with the absolute local Artin maps.
 * `TauCeti.ClassFieldTheory.inertiaSubgroup_le_ker_of_extends_unramifiedCharacter`,
@@ -318,6 +319,23 @@ theorem lift_geometricArtinMap_eq_of_weilToAbsolute {G : Type*} [CommGroup G] [T
   obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (localWeilGeometricArtinEquiv K x)
   rw [← localWeilGeometricArtinEquiv_compat K x w hw, TopologicalAbelianization.lift_mk,
     hχ w, δ.toWeilCharacter_eq_of_mk_eq_localWeilGeometricArtinEquiv x w hw]
+
+/-- **Compatibility with the geometric Artin map (equivalence).** A continuous Galois character
+`χ : G_K →ₜ* G` extends `δ.toWeilCharacter` on `W_K` if and only if its abelianization `χ^{ab}`
+satisfies `χ^{ab} (geometricArtinMap K x) = δ x` for all `x ∈ Kˣ`. -/
+theorem weilToAbsolute_eq_iff_lift_geometricArtinMap_eq
+    {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G]
+    {δ : Kˣ →ₜ* G} {χ : Field.absoluteGaloisGroup K →ₜ* G} :
+    (∀ w : WeilGroup K, χ (weilToAbsolute K w) = δ.toWeilCharacter w) ↔
+      ∀ x : Kˣ, TopologicalAbelianization.lift χ (geometricArtinMap K x) = δ x := by
+  refine ⟨lift_geometricArtinMap_eq_of_weilToAbsolute, fun h w ↦ ?_⟩
+  let x := (localWeilGeometricArtinEquiv K).symm
+    (QuotientGroup.mk w : TopologicalAbelianization (WeilGroup K))
+  have hx : (QuotientGroup.mk w : TopologicalAbelianization (WeilGroup K)) =
+      localWeilGeometricArtinEquiv K x :=
+    (ContinuousMulEquiv.apply_symm_apply _ _).symm
+  rw [← TopologicalAbelianization.lift_mk χ,
+    localWeilGeometricArtinEquiv_compat K x w hx, h x, δ.toWeilCharacter_apply w]
 
 /-- **Comparison with the arithmetic Artin map.** If `χ : G_K →ₜ* G` extends
 `δ.toWeilCharacter`, then its abelianization `χ^{ab}` satisfies
