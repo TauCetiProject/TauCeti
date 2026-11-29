@@ -98,7 +98,8 @@ theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
   exact le_of_mul_le_mul_right (le_of_add_le_add_left hlow)
     (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
 
-/-- For an initially separated approaching pair, the smaller root is the first future contact. -/
+/-- For an approaching pair initially outside or on the sphere of a nonnegative collision radius,
+with nonnegative reduced discriminant, the smaller root is the least nonnegative contact time. -/
 theorem isLeast_collisionTimes {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖)
     (happ : inner ℝ a u < 0) (hD : 0 ≤ collisionDiscriminant ε a u) :
     IsLeast {t : ℝ | 0 ≤ t ∧ ‖a + t • u‖ = ε} (collisionTime ε a u) := by
