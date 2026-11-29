@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.Integral.Deterministic
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.L2
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
+import TauCeti.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Substitution
@@ -45,11 +45,12 @@ constructs the Itô integral of `H` against `W` and proves the Itô isometry.
 * `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
   `TauCeti.Probability.IsItoIntegral.integral_sq`, `eLpNorm_sub_eq`,
   `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`,
-  `eq_predictableMeasure_withDensity_iff`: `L²(P)` membership, the Itô isometry (in `L²` norm,
-  Bochner square, polarized, `(s, t]`-increment, and elementary-strategy comparison forms) under
-  finite-horizon square integrability, and the uniqueness characterization of the finite predictable
-  measure `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` by its increment
-  energy on predictable rectangles.
+  `predictableMeasure_withDensity_Ioc_prod`, `eq_predictableMeasure_withDensity_iff`: `L²(P)`
+  membership, the Itô isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and
+  elementary-strategy comparison forms) under finite-horizon square integrability, and the
+  weighted predictable-measure rectangle formula and uniqueness characterization of
+  `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` by its increment energy on
+  predictable rectangles.
 
 The integral is the limit of the elementary integrals of bounded simple holdings approximating
 `H` in `L²` of the trimmed predictable measure on every finite horizon, identified via
@@ -473,20 +474,6 @@ theorem martingale_sq_sub_integral (hI : IsItoIntegral ℱ P W H I)
   rw [heq]
   exact eLpNorm_sub_le le_rfl
 
-private theorem isItoIntegral_indicator_Ioc_prod (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
-    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
-    BrownianIntegrable ℱ P (fun u ω ↦ (Ioc s t ×ˢ A).indicator (Function.uncurry H) (u, ω)) ∧
-      IsItoIntegral ℱ P W (fun u ω ↦ (Ioc s t ×ˢ A).indicator (Function.uncurry H) (u, ω))
-        (fun u ω ↦ (A.indicator fun _ ↦ 1) ω * (I (min t u) ω - I (min s u) ω)) := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hS : MeasurableSet[ℱ.predictable] (Ioc s t ×ˢ A) := measurableSet_predictable_Ioc_prod s t hA
-  refine ⟨brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hH hS
-    (prod_mono (Ioc_subset_Ioc_left zero_le) (subset_univ A)), ?_⟩
-  convert hI.mul_sub_min hW hst (stronglyMeasurable_const.indicator hA) using 3 with u ω
-  by_cases hu : u ∈ Ioc s t <;> by_cases hω : ω ∈ A <;> simp [hu, hω]
-
 /-- **Set-integral increment energy of the Brownian Itô integral**: for `s ≤ t` and any `ℱ s`-
 measurable event `A`, the set integral of `(I t - I s)²` over `A` equals the expected square energy
 of `H` over `(s, t] × A`, requiring square integrability only through horizon `t` and without
@@ -498,16 +485,46 @@ theorem setIntegral_sq_sub (hI : IsItoIntegral ℱ P W H I)
     ∫ ω in A, (I t ω - I s ω) ^ 2 ∂P =
       ∫ p in Ioc s t ×ˢ A, H p.1 p.2 ^ 2 ∂(timeMeasure t).prod P := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨hK_bi, hIξ⟩ := hI.isItoIntegral_indicator_Ioc_prod hW hst hH hA
-  have hsq := hIξ.integral_sq hW (hK_bi.memLp_timeMeasure t)
-  have hL : (fun ω ↦ ((A.indicator fun _ ↦ 1) ω * (I (min t t) ω - I (min s t) ω)) ^ 2) =
+  have hS : MeasurableSet[ℱ.predictable] (Ioc s t ×ˢ A) := measurableSet_predictable_Ioc_prod s t hA
+  have hK_bi := brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hH hS
+    (prod_mono (Ioc_subset_Ioc_left zero_le) (subset_univ A))
+  have hsq := (hI.indicator_Ioc_prod hW hst hA).integral_sq hW (hK_bi.memLp_timeMeasure t)
+  have hL : (fun ω ↦ A.indicator (fun ω ↦ I (min t t) ω - I (min s t) ω) ω ^ 2) =
       A.indicator (fun ω ↦ (I t ω - I s ω) ^ 2) := by
     ext ω; by_cases hω : ω ∈ A <;> simp [hω, min_eq_left hst]
   rw [hL, integral_indicator (ℱ.le s A hA)] at hsq
-  rw [hsq, ← integral_indicator
-    (ℱ.predictable_le_prod _ (measurableSet_predictable_Ioc_prod s t hA))]
+  rw [hsq, ← integral_indicator (ℱ.predictable_le_prod _ hS)]
   congr 1; ext ⟨u, ω⟩
   by_cases hp : (u, ω) ∈ Ioc s t ×ˢ A <;> simp [hp]
+
+/-- For `s ≤ t ≤ T` and any `ℱ s`-measurable event `A`, the weighted predictable measure
+`(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` assigns to the predictable
+rectangle `(s, t] ×ˢ A` the increment energy `ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P)`,
+requiring square integrability only through horizon `t` and without assuming path continuity of `W`.
+-/
+theorem predictableMeasure_withDensity_Ioc_prod (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {T s t : ℝ≥0} (hst : s ≤ t) (ht : t ≤ T)
+    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    ((ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)) (Ioc s t ×ˢ A) =
+      ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hres_time : (timeMeasure T).restrict (Ioc s t) = (timeMeasure t).restrict (Ioc s t) := by
+    rw [← timeMeasure_restrict_of_le ht,
+      Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_left zero_le)]
+  have hres : ((timeMeasure T).prod P).restrict (Ioc s t ×ˢ A) =
+      ((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A) := by
+    rw [← Measure.prod_restrict (Ioc s t) A, ← Measure.prod_restrict (Ioc s t) A, hres_time]
+  have hint : IntegrableOn (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2) (Ioc s t ×ˢ A)
+      ((timeMeasure t).prod P) :=
+    hH.integrable_sq.integrableOn
+  rw [ℱ.predictableMeasure_withDensity_apply P T (f := fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)
+    (hI.isStronglyPredictable.measurable.eNorm.pow_const 2).aemeasurable
+    (measurableSet_predictable_Ioc_prod s t hA), hres]
+  simp_rw [Real.enorm_sq_eq_ofReal_sq]
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _),
+    hI.setIntegral_sq_sub hW hst hH hA]
 
 /-- **Predictable-measure characterization of the Brownian Itô integral**: on the predictable
 σ-algebra up to horizon `T`, `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)`
@@ -540,25 +557,9 @@ theorem eq_predictableMeasure_withDensity_iff (hI : IsItoIntegral ℱ P W H I)
       (ℱ.ae_mem_Ioc_prod_predictableMeasure P T)
   obtain ⟨hν0, hνT⟩ := measure_union_null_iff.1 (hcompl ▸ hν_compl)
   have hνIoc : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → t ≤ T → ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ s] A →
-      ν (Ioc s t ×ˢ A) = ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P) := by
-    intro s t hst ht A hA
-    have hres_time : (timeMeasure T).restrict (Ioc s t) = (timeMeasure t).restrict (Ioc s t) := by
-      rw [← timeMeasure_restrict_of_le ht,
-        Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_left zero_le)]
-    have hres : ((timeMeasure T).prod P).restrict (Ioc s t ×ˢ A) =
-        ((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A) := by
-      rw [← Measure.prod_restrict (Ioc s t) A, ← Measure.prod_restrict (Ioc s t) A, hres_time]
-    have hint : IntegrableOn (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2) (Ioc s t ×ˢ A)
-        ((timeMeasure T).prod P) :=
-      hH.integrable_sq.integrableOn
-    dsimp only [ν]
-    rw [ℱ.predictableMeasure_withDensity_apply P T (f := fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)
-      (hI.isStronglyPredictable.measurable.eNorm.pow_const 2).aemeasurable
-      (measurableSet_predictable_Ioc_prod s t hA)]
-    simp_rw [Real.enorm_sq_eq_ofReal_sq]
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _),
-      hres, hI.setIntegral_sq_sub hW hst
-        (hH.mono_measure (Measure.prod_mono (timeMeasure_mono ht) le_rfl)) hA]
+      ν (Ioc s t ×ˢ A) = ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P) :=
+    fun s t hst ht A hA ↦ hI.predictableMeasure_withDensity_Ioc_prod hW hst ht
+      (hH.mono_measure (Measure.prod_mono (timeMeasure_mono ht) le_rfl)) hA
   constructor
   · rintro rfl
     exact ⟨hν0, hνT, hνIoc⟩
@@ -579,10 +580,9 @@ theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
     P[fun ω ↦ (I t ω - I s ω) ^ 2 | ℱ s] =ᵐ[P]
       P[fun ω ↦ ∫ u in Ioc s t, H u ω ^ 2 ∂timeMeasure t | ℱ s] := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨hK_bi, hI_sub⟩ := hI.isItoIntegral_indicator_Ioc_prod hW hst hH MeasurableSet.univ
-  have hI_mem : MemLp (fun ω ↦ I t ω - I s ω) 2 P := by
-    simpa only [indicator_univ, one_mul, min_self, min_eq_left hst] using
-      hI_sub.memLp hW (hK_bi.memLp_timeMeasure t)
+  have hI_mem : MemLp (fun ω ↦ I t ω - I s ω) 2 P :=
+    (hI.memLp hW hH).sub
+      (hI.memLp hW (hH.mono_measure (Measure.prod_mono (timeMeasure_mono hst) le_rfl)))
   have hprod_int : Integrable (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2)
       (((timeMeasure t).restrict (Ioc s t)).prod P) :=
     hH.integrable_sq.mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl)
@@ -595,20 +595,6 @@ theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
   rw [setIntegral_condExp (ℱ.le s) hprod_int.integral_prod_right hA,
     hI.setIntegral_sq_sub hW hst hH hA, ← Measure.prod_restrict (Ioc s t) A,
     integral_prod_symm _ hA_int]
-
-/-- **Deterministic-integrand comparison with the Wiener integral**: an Itô integral of a
-deterministic `L²(timeMeasure T)` integrand `f` agrees almost surely at time `T` with its
-deterministic Wiener integral, without assuming path continuity of `W`. -/
-theorem ae_eq_wienerIntegral {f : ℝ≥0 → ℝ}
-    (hI : IsItoIntegral ℱ P W (fun t _ ↦ f t) I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) {T : ℝ≥0} (hf : MemLp f 2 (timeMeasure T)) :
-    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
-    I T =ᵐ[P] hW.toIsPreBrownianReal.wienerIntegral T (hf.toLp f) := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  refine (hI.ae_eq_l2Integral hW (hf.comp_fst P)).trans ?_
-  rw [← hW.l2Integral_compMeasurePreserving_fst T (hf.toLp f),
-    Lp.toLp_compMeasurePreserving hf (ℱ.measurePreserving_fst_predictableMeasure P T)]
-  rfl
 
 end IsItoIntegral
 

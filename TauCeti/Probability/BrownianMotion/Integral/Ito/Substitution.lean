@@ -22,7 +22,8 @@ elementary integral of `K` against `I` is an Itô integral of `K H` against `W`:
 The heights of `K` need not be bounded or integrable, and `H` need only have an Itô integral;
 no moment condition is imposed. The case of a single interval is the **multiplier rule**
 (`TauCeti.Probability.IsItoIntegral.mul_sub_min`): for `s ≤ u` and `ξ` measurable at time `s`,
-the process `ξ (I_{u ∧ t} - I_{s ∧ t})` is an Itô integral of `1_{(s,u]} ξ H`, which extends to
+the process `ξ (I_{u ∧ t} - I_{s ∧ t})` is an Itô integral of `1_{(s,u]} ξ H`, which specializes
+to predictable rectangles (`TauCeti.Probability.IsItoIntegral.indicator_Ioc_prod`) and extends to
 the post-`s` multiplier rule `TauCeti.Probability.IsItoIntegral.indicator_Ioi_mul` (with
 `TauCeti.Probability.IsItoIntegral.indicator_Ioi` as the unit-multiplier special case).
 
@@ -174,5 +175,18 @@ theorem IsItoIntegral.indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
     ext t ω
   · by_cases ht : u < t <;> simp [ht]
   · simp
+
+/-- Restricting an integrand to a predictable rectangle `(s, t] ×ˢ A` (`s ≤ t`, `A ∈ ℱ s`)
+yields the Itô integral `u ω ↦ A.indicator (fun ω ↦ I (min t u) ω - I (min s u) ω) ω`,
+requiring no moment hypothesis on `H` or path continuity of `W`. -/
+theorem IsItoIntegral.indicator_Ioc_prod (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t)
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    IsItoIntegral ℱ P W (fun u ω ↦ (Ioc s t ×ˢ A).indicator (Function.uncurry H) (u, ω))
+      (fun u ω ↦ A.indicator (fun ω ↦ I (min t u) ω - I (min s u) ω) ω) := by
+  convert hI.mul_sub_min hW hst (ξ := A.indicator fun _ ↦ 1)
+    (stronglyMeasurable_const.indicator hA) using 1 <;> ext u ω
+  · by_cases hu : u ∈ Ioc s t <;> by_cases hω : ω ∈ A <;> simp [hu, hω]
+  · by_cases hω : ω ∈ A <;> simp [hω]
 
 end TauCeti.Probability

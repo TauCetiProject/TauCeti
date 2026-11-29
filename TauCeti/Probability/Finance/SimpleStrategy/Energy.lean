@@ -93,14 +93,19 @@ theorem integral_sq_simpleHolding_timeMeasure {τ : ℕ → ℝ≥0}
       measurable_const.indicator measurableSet_Ioc).pow_const 2).aestronglyMeasurable
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _) hm]
   simp_rw [← Real.enorm_sq_eq_ofReal_sq]
-  rw [Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc) ω,
-    ENNReal.toReal_sum fun _ _ ↦ ENNReal.mul_ne_top (by simp) (measure_ne_top _ _)]
+  rw [lintegral_enorm_sq_simpleHolding_timeMeasure hτ T ω,
+    ENNReal.toReal_sum fun _ _ ↦ ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top]
   refine sum_congr rfl fun i hi ↦ ?_
   have hstep : τ i ≤ τ (i + 1) :=
     hτ (Set.mem_Iic.mpr (mem_range.mp hi).le) (Set.mem_Iic.mpr (mem_range.mp hi)) i.le_succ
-  rw [ENNReal.toReal_mul, Real.enorm_sq_eq_ofReal_sq, ENNReal.toReal_ofReal (sq_nonneg _),
-    ← uIoc_of_le hstep, TauCeti.Probability.timeMeasure_uIoc, ENNReal.toReal_ofReal (abs_nonneg _),
-    abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast min_le_min_right T hstep))]
+  rw [ENNReal.toReal_mul, Real.enorm_sq_eq_ofReal_sq, ENNReal.toReal_ofReal (sq_nonneg _)]
+  by_cases hiT : τ i ≤ T
+  · rw [min_eq_left hiT,
+      ENNReal.toReal_ofReal (sub_nonneg.mpr (by exact_mod_cast le_min hstep hiT))]
+  · have hT : T ≤ τ i := le_of_not_ge hiT
+    rw [min_eq_right hT, min_eq_right (hT.trans hstep), sub_self, mul_zero,
+      ENNReal.ofReal_of_nonpos (sub_nonpos.mpr (by exact_mod_cast hT)), ENNReal.toReal_zero,
+      mul_zero]
 
 /-- Left-measurable `Lᵖ` heights give predictable `Lᵖ` holdings on every finite horizon.
 No order condition on the grid, boundedness, or finiteness of the sample measure is needed. -/
