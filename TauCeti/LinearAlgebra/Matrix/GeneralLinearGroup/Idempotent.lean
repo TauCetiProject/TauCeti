@@ -65,11 +65,13 @@ theorem val_cutGL (he : IsIdempotentElem e) (g : GL n A) :
   rfl
 
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
+@[simp↓]
 theorem val_cutGL_mulVec_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ (e • v) = g.val *ᵥ (e • v) := by
   simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.eq, he.mul_one_sub_self]
 
 /-- On vectors of the form `(1 - e) • v` the cut of `g` along `e` acts as the identity. -/
+@[simp↓]
 theorem val_cutGL_mulVec_one_sub_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ ((1 - e) • v) = (1 - e) • v := by
   simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.one_sub_mul_self, he.one_sub.eq]

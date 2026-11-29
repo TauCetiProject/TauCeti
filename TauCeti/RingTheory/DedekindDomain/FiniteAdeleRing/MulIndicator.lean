@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Submodule.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -155,11 +156,9 @@ theorem mem_iff_indicatorOne_smul_mem_and_indicatorOne_compl_smul_mem
     {M : Type*} [AddCommGroup M] [Module (FiniteAdeleRing R K) M]
     (S : Set (HeightOneSpectrum R)) {L : Submodule (integralAdeles R K) M} {y : M} :
     y ∈ L ↔ indicatorOne (K := K) S • y ∈ L ∧ indicatorOne (K := K) Sᶜ • y ∈ L := by
-  have hsmul (T : Set (HeightOneSpectrum R)) (hy : y ∈ L) : indicatorOne (K := K) T • y ∈ L := by
-    have := L.smul_mem (⟨_, indicatorOne_mem_integralAdeles T⟩ : integralAdeles R K) hy
-    rwa [Subalgebra.smul_def] at this
-  have hsum : indicatorOne (K := K) S • y + indicatorOne (K := K) Sᶜ • y = y := by
-    rw [← one_sub_indicatorOne, ← add_smul, add_sub_cancel, one_smul]
-  exact ⟨fun hy ↦ ⟨hsmul S hy, hsmul Sᶜ hy⟩, fun h ↦ hsum ▸ L.add_mem h.1 h.2⟩
+  simpa only [Subalgebra.smul_def, Subalgebra.coe_sub, Subalgebra.coe_one,
+    one_sub_indicatorOne] using
+    L.mem_iff_smul_mem_and_one_sub_smul_mem
+      (⟨_, indicatorOne_mem_integralAdeles S⟩ : integralAdeles R K)
 
 end IsDedekindDomain.FiniteAdeleRing
