@@ -174,7 +174,7 @@ theorem isDifferentiallyPrivate_of_forall_eq
   simp [h D D' hD]
 
 /-- A constant algorithm is `(0, 0)`-differentially private. -/
-theorem isDifferentiallyPrivate_const (ν : Measure Y) :
+theorem _root_.MeasureTheory.Measure.isDifferentiallyPrivate_const (ν : Measure Y) :
     IsDifferentiallyPrivate (fun _ : Fin n → X ↦ ν) 0 0 :=
   isDifferentiallyPrivate_of_forall_eq fun _ _ _ ↦ rfl
 
