@@ -41,8 +41,8 @@ it is shown to preserve the degree and to have trivial kernel;
 
 * `Polynomial.expDerivFactor_zero`, `Polynomial.expDerivFactor_succ`: the recursion.
 * `Polynomial.expDerivFactor_add`: `(D + c) ^ (m + n) = (D + c) ^ m ∘ (D + c) ^ n`.
-* `Polynomial.expDerivFactor_eq_sum`, `Polynomial.expDerivFactor_X_pow`,
-  `Polynomial.eval_expDerivFactor`: the binomial form, monomial expansion, and evaluation.
+* `Polynomial.expDerivFactor_eq_sum`: the binomial form
+  `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
 * `Polynomial.map_expDerivFactor`: compatibility with ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
@@ -153,24 +153,6 @@ theorem expDerivFactor_eq_sum (c : R) (m : ℕ) (P : R[X]) :
   rw [← Module.End.one_eq_id, smul_pow, one_pow]
   simp [pow_apply_eq_iterate, smul_eq_C_mul, nsmul_eq_mul]
   ring
-
-/-- Explicit binomial expansion of `expDerivFactor c m (X ^ d)`, the polynomial factor of the
-`m`-th derivative of `X ^ d exp(c X)`. -/
-theorem expDerivFactor_X_pow (c : R) (m d : ℕ) :
-    expDerivFactor c m (X ^ d) =
-      ∑ j ∈ range (m + 1),
-        C ((m.choose j : R) * c ^ (m - j) * d.descFactorial j) * X ^ (d - j) := by
-  rw [expDerivFactor_eq_sum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [iterate_derivative_X_pow_eq_C_mul, ← mul_assoc, ← C_mul]
-
-/-- Evaluating `(D + c) ^ m P` at `x` via the binomial expansion. -/
-theorem eval_expDerivFactor (c : R) (m : ℕ) (P : R[X]) (x : R) :
-    (expDerivFactor c m P).eval x =
-      ∑ j ∈ range (m + 1), (m.choose j : R) * c ^ (m - j) * (derivative^[j] P).eval x := by
-  rw [expDerivFactor_eq_sum, eval_finsetSum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [eval_mul, eval_C]
 
 /-- **The degree does not grow** under `(D + c) ^ m`. -/
 theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
