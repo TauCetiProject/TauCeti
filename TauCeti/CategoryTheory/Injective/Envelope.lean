@@ -168,8 +168,9 @@ theorem _root_.CategoryTheory.Limits.IsLimit.isEssentialMono_kernel_ι_iff
     {w : f ≫ g = 0} (hf : IsLimit (KernelFork.ofι f w)) :
     IsEssentialMono (kernel.ι g) ↔ IsEssentialMono f := by
   let e := hf.conePointUniqueUpToIso (kernelIsKernel g)
-  have he : e.hom ≫ kernel.ι g = f :=
-    IsLimit.conePointUniqueUpToIso_hom_comp hf (kernelIsKernel g) WalkingParallelPair.zero
+  have he : e.hom ≫ kernel.ι g = f := by
+    have h := IsLimit.conePointUniqueUpToIso_hom_comp hf (kernelIsKernel g) WalkingParallelPair.zero
+    rwa [Fork.app_zero_eq_ι, Fork.app_zero_eq_ι, Fork.ι_ofι, Fork.ι_ofι] at h
   rw [← he, isEssentialMono_isIso_comp_iff]
 
 section Cokernel

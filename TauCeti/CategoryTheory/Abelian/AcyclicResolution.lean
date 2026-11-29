@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
 # Right derived functors from acyclic resolutions
@@ -40,7 +40,7 @@ The proof has three steps.
 * A comparison map `φ : K ⟶ I` exists (`CategoryTheory.InjectiveResolution.descOfQuasiIso`, which
   only uses the exactness of `K` and the injectivity of the terms of `I`) and is unique up to
   homotopy (`CategoryTheory.InjectiveResolution.homotopyOfQuasiIso`); both are in
-  `TauCeti/CategoryTheory/Abelian/Injective/Resolution.lean`.
+  `TauCeti/CategoryTheory/Abelian/Injective/Resolution/Basic.lean`.
 * Adding to `I` a contractible complex `T` of injective objects with a morphism `χ : K ⟶ T` which
   is a monomorphism in positive degrees, the map `(χ, φ) : K ⟶ T ⊞ I` becomes a degreewise
   monomorphism and stays a quasi-isomorphism. Its cokernel `Q` is acyclic with terms in `P`, so

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 public import TauCeti.CategoryTheory.Injective.Envelope
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
@@ -121,36 +121,33 @@ private theorem exactAt_succ (n : ℕ) : (cochainComplex hQ X).ExactAt (n + 1) :
   rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 1 + 1) (by simp) (by simp)]
   -- Factor each differential through the adjacent cokernel projection and envelope.
   let p := presentation hQ X (n + 1)
-  have h := ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono
-    (differential_comp_differential hQ X n) (cokernel.π (presentation hQ X n).f) p.f
-    (cokernel.π p.f) (presentation hQ X (n + 2)).f rfl rfl (cokernel.condition p.f)
+  exact ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono
+    ((cochainComplex hQ X).d_comp_d n (n + 1) (n + 1 + 1))
+    (cokernel.π (presentation hQ X n).f) p.f (cokernel.π p.f) (presentation hQ X (n + 2)).f
+    (cochainComplex_d hQ X n) (cochainComplex_d hQ X (n + 1)) (cokernel.condition p.f)
     (ShortComplex.exact_cokernel p.f)
-  simpa only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor',
-    CochainComplex.of_d] using h
 
 private noncomputable def augmentation :
     (single₀ C).obj X.val ⟶ cochainComplex hQ X :=
   (fromSingle₀Equiv _ _).symm ⟨(presentation hQ X 0).f, by
     rw [cochainComplex_d, presentation_comp_differential]⟩
 
+private theorem augmentation_f_zero :
+    (augmentation hQ X).f 0 = (presentation hQ X 0).f :=
+  fromSingle₀Equiv_symm_apply_f_zero _ _
+
 private theorem quasiIso_augmentation : QuasiIso (augmentation hQ X) := by
   constructor
   intro n
   cases n with
   | zero =>
-    rw [CochainComplex.quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros]
-    · have h := ShortComplex.exact_of_f_is_kernel
-        (ShortComplex.mk _ _ (presentation_comp_differential hQ X 0))
-        (presentationIsKernel hQ X 0 rfl)
-      refine (ShortComplex.exact_and_mono_f_iff_of_iso ?_).2 ⟨h, (presentation hQ X 0).mono⟩
-      refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
-      · simpa [augmentation] using
-          (fromSingle₀Equiv_symm_apply_f_zero (C := cochainComplex hQ X)
-            (presentation hQ X 0).f _).symm
-      · simpa using (cochainComplex_d hQ X 0).symm
-    · rfl
-    · rfl
-    · rfl
+    -- In degree zero, the coaugmentation is the first envelope, a kernel of the differential.
+    have h : ∀ (f : X.val ⟶ (cochainComplex hQ X).X 0) (w : f ≫ (cochainComplex hQ X).d 0 1 = 0),
+        f = (presentation hQ X 0).f → (ShortComplex.mk f _ w).Exact ∧ Mono f := by
+      rintro f w rfl
+      exact ⟨ShortComplex.exact_of_f_is_kernel _
+        (presentationIsKernel hQ X 0 (cochainComplex_d hQ X 0)), (presentation hQ X 0).mono⟩
+    exact (quasiIsoAt_zero_iff _).2 (h _ _ (augmentation_f_zero hQ X))
   | succ n =>
     exact (quasiIsoAt_iff_exactAt _ _ (exactAt_succ_single_obj _ n)).2 (exactAt_succ hQ X n)
 
