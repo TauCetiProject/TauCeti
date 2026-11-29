@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Cone
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Manifold.MFDeriv.Inner
 
 /-!
 # The induced Riemannian metric of a spherical cone
@@ -31,27 +30,6 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- At a point where the link has unit length locally, the cone pullback
-pairs radial components with the flat real metric and link components with
-the link pullback metric multiplied by the squared radius. -/
-theorem inner_mvfderiv_parametrization
-    {f : M → F} {p : radiusDomain × M} (hf : MDifferentiableAt I 𝓘(ℝ, F) f p.2)
-    (h_unit : ∀ᶠ y in 𝓝 p.2, ‖f y‖ = 1) (v w : TangentSpace (𝓘(ℝ).prod I) p) :
-    ⟪mvfderiv (𝓘(ℝ).prod I) (parametrization f) p v,
-        mvfderiv (𝓘(ℝ).prod I) (parametrization f) p w⟫_ℝ =
-      mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 *
-        mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p w).1 +
-      (p.1 : ℝ) ^ 2 * ⟪mvfderiv I f p.2 (tangentSpaceProdEquiv p v).2,
-        mvfderiv I f p.2 (tangentSpaceProdEquiv p w).2⟫_ℝ := by
-  have hz (a : TangentSpace I p.2) : ⟪f p.2, mvfderiv I f p.2 a⟫_ℝ = 0 :=
-    inner_mvfderiv_eq_zero_of_eventually_norm_eq hf h_unit a
-  have hz' (a : TangentSpace I p.2) : ⟪mvfderiv I f p.2 a, f p.2⟫_ℝ = 0 :=
-    (real_inner_comm _ _).trans (hz a)
-  simp only [mvfderiv_parametrization_apply hf, inner_add_left, inner_add_right,
-    real_inner_smul_left, real_inner_smul_right, hz, hz', mul_zero, add_zero, zero_add,
-    real_inner_self_eq_norm_sq, h_unit.self_of_nhds, one_pow, mul_one]
-  ring
 
 section ConeMetric
 
