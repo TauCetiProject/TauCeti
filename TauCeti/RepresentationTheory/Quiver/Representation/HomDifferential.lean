@@ -23,7 +23,7 @@ between the dimensions of its kernel and cokernel is the Euler form.
 The cokernel measures the obstruction to making vertexwise splittings of extensions
 compatible with the arrows; for a quiver with finitely many vertices whose path algebra is small
 in the universe of the vertex spaces, it is `Ext¹` of the corresponding modules over the path
-algebra (`TauCeti.QuiverRep.homDifferentialCokerEquivExt`). The Hom differential is natural in
+algebra (`TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`). The Hom differential is natural in
 morphisms of both representations (`TauCeti.QuiverRep.homDifferential_naturality`), so morphisms
 `M' ⟶ M` and `N ⟶ N'` induce a map of cokernels (`TauCeti.QuiverRep.homDifferentialCokerMap`).
 Isomorphisms of the two representations identify the spaces of vertex maps and of arrow maps

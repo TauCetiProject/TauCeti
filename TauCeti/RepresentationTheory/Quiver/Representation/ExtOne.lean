@@ -48,16 +48,16 @@ stay in `ModuleCat.{t} kQ`.
   commutative ring.
 * `TauCeti.PathAlgebra.homDifferentialCokerEquivExt`: for `kQ`-modules `X` and `N`, the cokernel of
   the Hom differential between the representations they carry is `k`-linearly `Ext¹(X, N)`.
-* `TauCeti.QuiverRep.homDifferentialCokerEquivExt`: for representations `M` and `N`, the cokernel
-  of the Hom differential is `k`-linearly `Ext¹` of the corresponding modules over the path
-  algebra.
+* `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`: for representations `M` and `N`, the
+  cokernel of the Hom differential is `k`-linearly `Ext¹` of the corresponding modules over the
+  path algebra.
 
 ## Main results
 
 * `TauCeti.PathAlgebra.standardArrowTermHomEquiv_comp_standardDifferential`: precomposition with
   the differential of the standard resolution is the Hom differential.
 * `TauCeti.QuiverRep.nonempty_homDifferential_coker_linearEquiv_ext`: the existence form of
-  `TauCeti.QuiverRep.homDifferentialCokerEquivExt`.
+  `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`.
 * `TauCeti.QuiverRep.eulerForm_eq_finrank_hom_sub_finrank_ext`: for pointwise finite-dimensional
   representations of a finite quiver, the Euler form is `dim Hom(M, N) - dim Ext¹(M, N)`.
 
@@ -533,7 +533,7 @@ spaces, `HomArrow M N` modulo the image of the Hom differential `(fᵥ) ↦ (N(b
 no acyclicity hypothesis, and the vertex spaces may be infinite-dimensional. It is
 `TauCeti.PathAlgebra.homDifferentialCokerEquivExt` transported along the isomorphisms of `M` and
 `N` with the representations carried by the corresponding modules. -/
-noncomputable def homDifferentialCokerEquivExt (M N : QuiverRep.{u, v, w, t} k Q) :
+noncomputable def homDifferentialCokerEquivModuleExt (M N : QuiverRep.{u, v, w, t} k Q) :
     (HomArrow M N ⧸ (homDifferential M N).range) ≃ₗ[k]
       Ext ((quiverRepEquivalence k Q).functor.obj M)
         ((quiverRepEquivalence k Q).functor.obj N) 1 :=
@@ -543,12 +543,13 @@ noncomputable def homDifferentialCokerEquivExt (M N : QuiverRep.{u, v, w, t} k Q
 
 /-- **The cokernel of the Hom differential of two representations is isomorphic to `Ext¹`** of
 the corresponding modules over the path algebra, when the path algebra is small in the universe
-of the vertex spaces; the existence form of `TauCeti.QuiverRep.homDifferentialCokerEquivExt`. -/
+of the vertex spaces; the existence form of
+`TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`. -/
 theorem nonempty_homDifferential_coker_linearEquiv_ext (M N : QuiverRep.{u, v, w, t} k Q) :
     Nonempty ((HomArrow M N ⧸ (homDifferential M N).range) ≃ₗ[k]
       Ext ((quiverRepEquivalence k Q).functor.obj M)
         ((quiverRepEquivalence k Q).functor.obj N) 1) :=
-  ⟨homDifferentialCokerEquivExt M N⟩
+  ⟨homDifferentialCokerEquivModuleExt M N⟩
 
 /-- **The Euler form is `dim Hom - dim Ext¹`.** For pointwise finite-dimensional representations
 `M` and `N` of a finite quiver over a field, `⟨dim M, dim N⟩ = dim Hom(M, N) - dim Ext¹(M, N)`,
@@ -563,7 +564,7 @@ theorem eulerForm_eq_finrank_hom_sub_finrank_ext [Fintype Q] [∀ i j : Q, Finty
         Module.finrank k (Ext ((quiverRepEquivalence k Q).functor.obj M)
           ((quiverRepEquivalence k Q).functor.obj N) 1) := by
   rw [eulerForm_eq_finrank_hom_sub_finrank_coker M N hM hN,
-    (homDifferentialCokerEquivExt M N).finrank_eq]
+    (homDifferentialCokerEquivModuleExt M N).finrank_eq]
 
 end QuiverRep
 
