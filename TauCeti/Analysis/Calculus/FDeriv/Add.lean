@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
+public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Differentiability of sums and of linear families of functions
@@ -69,21 +70,13 @@ theorem fderiv_add_smul_sub_apply {𝕜 E F : Type*} [NontriviallyNormedField �
   simp
 
 /-- The derivative of `y ↦ f (c - y)`, the composition with the point reflection `y ↦ c - y`, is
-`-f'(c - y)`. Both sides vanish when `f` is not differentiable at `c - y`. -/
+`-f'(c - y)`; no differentiability hypothesis is needed. -/
 theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (f : E → F) (c y : E) : fderiv 𝕜 (fun y ↦ f (c - y)) y = -fderiv 𝕜 f (c - y) := by
-  by_cases hf : DifferentiableAt 𝕜 f (c - y)
-  · have h := hf.hasFDerivAt.comp y ((hasFDerivAt_id y).const_sub c)
-    rw [Function.comp_def] at h
-    rw [h.fderiv]
-    ext
-    simp
-  · have hf' : ¬ DifferentiableAt 𝕜 (fun y ↦ f (c - y)) y := fun h ↦ hf <| by
-      rw [← sub_sub_cancel c y] at h
-      have h' := h.comp (c - y) ((differentiableAt_id (x := c - y)).const_sub c)
-      simpa [Function.comp_def] using h'
-    rw [fderiv_zero_of_not_differentiableAt hf, fderiv_zero_of_not_differentiableAt hf', neg_zero]
+  have h := (ContinuousLinearEquiv.neg 𝕜 (M := E)).comp_right_fderiv (f := (f <| c + ·)) (x := y)
+  ext v
+  simpa [Function.comp_def, sub_eq_add_neg, fderiv_comp_add_left] using congr($h v)
 
 end TauCeti
 
