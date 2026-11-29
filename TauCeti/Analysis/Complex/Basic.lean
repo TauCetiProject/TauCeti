@@ -79,6 +79,9 @@ whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`). If `s + β` va
 number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 (`Complex.exists_pos_mul_le_norm_natCast_add`).
 
+The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
+than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
 (`Complex.dist_equivRealProdCLM_le`).
@@ -116,6 +119,10 @@ Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `
 
 A real linear isometry from the plane maps `i` to a unit vector (`LinearIsometry.norm_map_I`).
 
+A negation-invariant subset `S ⊆ ℂ` disjoint from the real axis decomposes as the disjoint union
+of two copies of its upper-half-plane part `{ρ ∈ S | 0 < ρ.im}`
+(`Complex.upperHalfSumEquivOfNegInvariant`).
+
 There is no ring homomorphism from `ℂ` to a semireal semiring, such as `ℝ` or any linearly
 ordered ring (`Complex.instIsEmptyRingHom`).
 
@@ -131,6 +138,20 @@ lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 public section
 
 open scoped ComplexConjugate
+
+/-- A point in a ball has imaginary part whose absolute value is greater than the absolute
+imaginary part of the center minus the radius. -/
+theorem Complex.abs_im_sub_lt_abs_im_of_mem_ball {z w : ℂ} {r : ℝ}
+    (hw : w ∈ Metric.ball z r) : |z.im| - r < |w.im| := by
+  rw [Metric.mem_ball, dist_eq_norm] at hw
+  have hdist : |w.im - z.im| < r := by
+    have h := Complex.abs_im_le_norm (w - z)
+    simp only [Complex.sub_im] at h
+    exact h.trans_lt hw
+  have hdist' : |z.im - w.im| < r := by
+    simpa [abs_sub_comm] using hdist
+  have htri := abs_sub_abs_le_abs_sub z.im w.im
+  linarith
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
@@ -660,6 +681,42 @@ theorem add_im_ne_zero_of_abs_im_lt {s μ : ℂ} (h : |μ.im| < |s.im|) : (s + �
     rw [add_im, ← eq_neg_iff_add_eq_zero] at h0
     rw [h0, abs_neg] at h
     exact h.false
+
+/-- A negation-invariant subset `S ⊆ ℂ` disjoint from the real axis decomposes as the disjoint
+union of two copies of its upper-half-plane part `{ρ ∈ S | 0 < ρ.im}`, sending `Sum.inl ρ ↦ ρ`
+and `Sum.inr ρ ↦ -ρ`. -/
+noncomputable def upperHalfSumEquivOfNegInvariant {S : Set ℂ} (hneg : ∀ {ρ}, ρ ∈ S → -ρ ∈ S)
+    (him : ∀ {ρ}, ρ ∈ S → ρ.im ≠ 0) :
+    {ρ : ℂ | ρ ∈ S ∧ 0 < ρ.im} ⊕ {ρ : ℂ | ρ ∈ S ∧ 0 < ρ.im} ≃ S :=
+  letI := Classical.propDecidable
+  let P : Set S := {ρ : S | 0 < (ρ : ℂ).im}
+  let ePos : {ρ : ℂ | ρ ∈ S ∧ 0 < ρ.im} ≃ P :=
+    (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ S) (fun ρ : ℂ ↦ 0 < ρ.im)).symm
+  let eNegS : S ≃ S :=
+    Equiv.subtypeEquiv (Equiv.neg ℂ) fun _ ↦ ⟨fun h ↦ hneg h, fun h ↦ by simpa using hneg h⟩
+  let eComp : P ≃ (Pᶜ : Set S) :=
+    Equiv.subtypeEquiv eNegS fun ρ ↦ by
+      have him_neg : ((eNegS ρ : S) : ℂ).im = -(ρ : ℂ).im := by
+        simp [eNegS]
+      simp only [P, Set.mem_compl_iff, Set.mem_ofPred_eq, him_neg, Left.neg_pos_iff, not_lt]
+      exact ⟨fun h ↦ h.le, fun h ↦ lt_of_le_of_ne h (Ne.symm (him ρ.property))⟩
+  (Equiv.sumCongr ePos (ePos.trans eComp)).trans (Equiv.Set.sumCompl P)
+
+/-- On the left summand, `Complex.upperHalfSumEquivOfNegInvariant` acts as the inclusion
+into `ℂ`. -/
+@[simp]
+theorem coe_upperHalfSumEquivOfNegInvariant_inl {S : Set ℂ} (hneg : ∀ {ρ}, ρ ∈ S → -ρ ∈ S)
+    (him : ∀ {ρ}, ρ ∈ S → ρ.im ≠ 0) (ρ : {ρ : ℂ | ρ ∈ S ∧ 0 < ρ.im}) :
+    ((upperHalfSumEquivOfNegInvariant hneg him (Sum.inl ρ) : S) : ℂ) = ρ := by
+  simp [upperHalfSumEquivOfNegInvariant, Equiv.subtypeSubtypeEquivSubtypeInter]
+
+/-- On the right summand, `Complex.upperHalfSumEquivOfNegInvariant` acts as negation
+into `ℂ`. -/
+@[simp]
+theorem coe_upperHalfSumEquivOfNegInvariant_inr {S : Set ℂ} (hneg : ∀ {ρ}, ρ ∈ S → -ρ ∈ S)
+    (him : ∀ {ρ}, ρ ∈ S → ρ.im ≠ 0) (ρ : {ρ : ℂ | ρ ∈ S ∧ 0 < ρ.im}) :
+    ((upperHalfSumEquivOfNegInvariant hneg him (Sum.inr ρ) : S) : ℂ) = -ρ := by
+  simp [upperHalfSumEquivOfNegInvariant, Equiv.subtypeSubtypeEquivSubtypeInter]
 
 /-- Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies
 `ε ≤ ‖w‖ ≤ 2 * ε`. -/
