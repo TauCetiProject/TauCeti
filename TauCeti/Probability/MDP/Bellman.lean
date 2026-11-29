@@ -35,11 +35,12 @@ whose singletons are measurable.
 
 * `MDP.contractingWith_bellmanEval`, `MDP.contractingWith_bellman`: for `γ < 1` both operators
   are `γ`-contractions of `BoundedFn S`.
-* `MDP.bellmanEval_value`, `MDP.bellman_optimalValue`: for `γ < 1` the value is the unique fixed
-  point of the evaluation operator (the policy evaluation equation) and the optimal value is the
-  unique fixed point of the optimality operator (the Bellman optimality equation);
-  `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: the iterates from any bounded
-  function converge to them.
+* `MDP.bellmanEval_value`, `MDP.bellman_optimalValue`: for `γ < 1` the value is a fixed point of
+  the evaluation operator (the policy evaluation equation) and the optimal value is a fixed point
+  of the optimality operator (the Bellman optimality equation);
+  `MDP.bellmanEval_eq_self_iff`, `MDP.bellman_eq_self_iff`: for `γ < 1` these fixed points are
+  unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: the iterates from any
+  bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
 * `MDP.le_optimalValue_of_le_bellman`: for `γ < 1` a bounded function `v` with `v ≤ T v` for the
@@ -48,9 +49,11 @@ whose singletons are measurable.
   `MDP.bellmanEval_ofDet_eq_bellman_iff`: the evaluation operator of a deterministic policy
   agrees with the optimality operator at `v` exactly when the policy is greedy for `v`.
 
-The value is defined for every `γ`, but is meaningful only for `γ < 1`, which every statement
-about it assumes: for `γ = 1` and the one-state MDP with reward `1`, the iterates `k` of `0` have
-no limit.
+Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
+whose singletons are measurable, the iterates converge, and the statements about the values in
+this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+`γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
+the iterates have no limit.
 
 ## References
 
