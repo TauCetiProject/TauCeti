@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -377,6 +378,27 @@ theorem coe_integralAdelicUnitaryGroupEquiv
     (h : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
     ((integralAdelicUnitaryGroupEquiv E ι h : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
       FiniteAdeleRing.integralGL E ι h :=
+  (rfl)
+
+/-- For an integral adelic matrix `y ∈ (integralGL E ι).range` commuting with its adjoint `star y`,
+the product `y * (star y)⁻¹` lies in `K₀`. -/
+def integralAdelicUnitaryGroup.ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) : integralAdelicUnitaryGroup E ι :=
+  letI : IsStarNormal y := ⟨hcomm.symm⟩
+  ⟨⟨y * (star y)⁻¹, Unitary.mul_star_inv_mem y⟩, by
+    obtain ⟨h, rfl⟩ := hy
+    rw [mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL]
+    exact ⟨h * (star h)⁻¹, by rw [map_mul, map_inv, integralGL_star]⟩⟩
+
+/-- The underlying matrix in `GL_n(𝔸_f)` of `ofMulStarInv hy hcomm` is `y * (star y)⁻¹`. -/
+@[simp]
+theorem integralAdelicUnitaryGroup.coe_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) :
+    ((integralAdelicUnitaryGroup.ofMulStarInv hy hcomm : finiteAdelicUnitaryGroup E ι) :
+        GL ι 𝔸ᶠ[E]) =
+      y * (star y)⁻¹ :=
   (rfl)
 
 variable (E ι) in
