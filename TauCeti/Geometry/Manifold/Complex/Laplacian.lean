@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -86,16 +87,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 local notation "cov" => CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) M
 
-private theorem hessian_extend_eq (x : M) {f : M → ℝ}
-    (hf : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f x) (v : TangentSpace 𝓘(ℝ, E) x) :
-    Manifold.hessian 𝓘(ℝ, E) f x v v =
-      criticalHessian 𝓘(ℝ, E) f x v v - mvfderiv 𝓘(ℝ, E) f x (cov (chartExtend x v) x v) := by
-  have h := Manifold.hessian_apply_eq_mvfderiv_sub x hf
-    (chartExtend x v) (chartExtend x v) (mdifferentiableAt_extend 𝓘(ℝ, E) E v)
-  have hcrit := mvfderiv_mvfderiv_extend_eq_criticalHessian hf
-    BoundarylessManifold.isInteriorPoint v v
-  simpa only [extend_apply_self, hcrit] using h
-
 private theorem leviCivita_extend_I_smul (x : M)
     (hJ : (cov).hom cov (J).toEndomorphism x = 0) (v w : TangentSpace 𝓘(ℝ, E) x) :
     cov (chartExtend x (J x v)) x w = J x (cov (chartExtend x v) x w) := by
@@ -134,7 +125,9 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
     exact congrArg (fun w : E ↦
       (criticalHessian 𝓘(ℝ, E) f x v v + criticalHessian 𝓘(ℝ, E) f x w w) / 4)
       (SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)).symm
-  rw [hlev, hessian_extend_eq x hf, hessian_extend_eq x hf, hc, map_neg]
+  rw [hlev, Manifold.hessian_eq_criticalHessian_sub hf BoundarylessManifold.isInteriorPoint v v,
+    Manifold.hessian_eq_criticalHessian_sub hf BoundarylessManifold.isInteriorPoint (J x v) (J x v),
+    hc, map_neg]
   ring
 
 omit [FiniteDimensional ℂ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
