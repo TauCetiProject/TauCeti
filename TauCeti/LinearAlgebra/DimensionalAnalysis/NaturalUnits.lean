@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Basis.Basic
@@ -32,16 +31,16 @@ namespace TauCeti.NaturalUnits
 
 open Module
 
-variable (R : Type*) [CommRing R]
+variable (R : Type*)
 
 /-- The mass, length, and time exponents of speed. -/
-def speed : Fin 3 → R := ![0, 1, -1]
+def speed [Zero R] [One R] [Neg R] : Fin 3 → R := ![0, 1, -1]
 
 /-- The mass, length, and time exponents of action. -/
-def action : Fin 3 → R := ![1, 2, -1]
+def action [One R] [OfNat R 2] [Neg R] : Fin 3 → R := ![1, 2, -1]
 
 /-- The mass, length, and time exponents of mass. -/
-def mass : Fin 3 → R := ![1, 0, 0]
+def mass [Zero R] [One R] : Fin 3 → R := ![1, 0, 0]
 
 /-- The mass, length, and time exponents of length. -/
 def length (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 1, 0]
@@ -50,13 +49,13 @@ def length (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 1, 0]
 def time (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 0, 1]
 
 /-- The coordinates of the speed exponent vector. -/
-theorem speed_def : speed R = ![0, 1, -1] := (rfl)
+theorem speed_def [Zero R] [One R] [Neg R] : speed R = ![0, 1, -1] := (rfl)
 
 /-- The coordinates of the action exponent vector. -/
-theorem action_def : action R = ![1, 2, -1] := (rfl)
+theorem action_def [One R] [OfNat R 2] [Neg R] : action R = ![1, 2, -1] := (rfl)
 
 /-- The coordinates of the mass exponent vector. -/
-theorem mass_def : mass R = ![1, 0, 0] := (rfl)
+theorem mass_def [Zero R] [One R] : mass R = ![1, 0, 0] := (rfl)
 
 /-- The coordinates of the length exponent vector. -/
 theorem length_def (R : Type*) [Zero R] [One R] : length R = ![0, 1, 0] := (rfl)
@@ -64,73 +63,95 @@ theorem length_def (R : Type*) [Zero R] [One R] : length R = ![0, 1, 0] := (rfl)
 /-- The coordinates of the time exponent vector. -/
 theorem time_def (R : Type*) [Zero R] [One R] : time R = ![0, 0, 1] := (rfl)
 
+/-- A coordinate of the speed exponent vector. -/
+@[simp] theorem speed_apply [Zero R] [One R] [Neg R] (i : Fin 3) :
+    speed R i = ![0, 1, -1] i :=
+  congrFun (speed_def R) i
+
+/-- A coordinate of the action exponent vector. -/
+@[simp] theorem action_apply [One R] [OfNat R 2] [Neg R] (i : Fin 3) :
+    action R i = ![1, 2, -1] i :=
+  congrFun (action_def R) i
+
+/-- A coordinate of the mass exponent vector. -/
+@[simp] theorem mass_apply [Zero R] [One R] (i : Fin 3) :
+    mass R i = ![1, 0, 0] i :=
+  congrFun (mass_def R) i
+
+/-- A coordinate of the length exponent vector. -/
+@[simp] theorem length_apply [Zero R] [One R] (i : Fin 3) :
+    length R i = ![0, 1, 0] i :=
+  congrFun (length_def R) i
+
+/-- A coordinate of the time exponent vector. -/
+@[simp] theorem time_apply [Zero R] [One R] (i : Fin 3) :
+    time R i = ![0, 0, 1] i :=
+  congrFun (time_def R) i
+
+variable [Ring R]
+
 /-- The basis of exponent vectors ordered as speed, action, and mass. -/
 noncomputable def unitBasis : Basis (Fin 3) R (Fin 3 → R) :=
   Basis.ofEquivFun
-    { toFun := fun x ↦ ![-x 1 - 2 * x 2, x 1 + x 2, x 0 - x 1 - x 2]
-      invFun := fun u ↦ ![u 1 + u 2, u 0 + 2 * u 1, -u 0 - u 1]
+    { toFun := fun x ↦ ![-x 1 - (x 2 + x 2), x 1 + x 2, x 0 - x 1 - x 2]
+      invFun := fun u ↦ ![u 1 + u 2, u 0 + (u 1 + u 1), -u 0 - u 1]
       map_add' := by
         intro x y
         ext i
-        fin_cases i <;> simp <;> ring
+        fin_cases i <;> simp <;> abel
       map_smul' := by
         intro a x
         ext i
-        fin_cases i <;> simp <;> ring
+        fin_cases i <;> simp [mul_add, mul_sub]
       left_inv := by
         intro x
         ext i
-        fin_cases i <;> simp <;> ring
+        fin_cases i <;> simp <;> abel
       right_inv := by
         intro u
         ext i
-        fin_cases i <;> simp <;> ring }
+        fin_cases i <;> simp <;> abel }
 
 variable {R}
 
 /-- The coordinates of an exponent vector in the speed, action, and mass basis. -/
 @[simp] theorem unitBasis_repr_apply (x : Fin 3 → R) :
     ⇑((unitBasis R).repr x) = ![-x 1 - 2 * x 2, x 1 + x 2, x 0 - x 1 - x 2] := by
-  funext i
-  simp only [unitBasis, Basis.ofEquivFun_repr_apply, LinearEquiv.coe_mk, LinearMap.coe_mk,
-    AddHom.coe_mk]
-
-/-- The exponents of speed, action, and mass representing an exponent vector `x`. -/
-theorem unitBasis_equivFun_apply (x : Fin 3 → R) :
-    (unitBasis R).equivFun x = ![-x 1 - 2 * x 2, x 1 + x 2, x 0 - x 1 - x 2] := by
-  simp
+  rw [← Basis.equivFun_apply, unitBasis, Basis.equivFun_ofEquivFun]
+  simp [two_mul]
 
 /-- The first basis vector is the dimension of speed. -/
 @[simp] theorem unitBasis_zero : unitBasis R 0 = speed R := by
   apply (unitBasis R).equivFun.injective
   ext i
-  simp only [Basis.equivFun_self, unitBasis_equivFun_apply]
-  fin_cases i <;> norm_num [speed]
+  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
+  fin_cases i <;> norm_num
 
 /-- The second basis vector is the dimension of action. -/
 @[simp] theorem unitBasis_one : unitBasis R 1 = action R := by
   apply (unitBasis R).equivFun.injective
   ext i
-  simp only [Basis.equivFun_self, unitBasis_equivFun_apply]
-  fin_cases i <;> norm_num [action]
+  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
+  fin_cases i <;> norm_num
 
 /-- The third basis vector is the dimension of mass. -/
 @[simp] theorem unitBasis_two : unitBasis R 2 = mass R := by
   apply (unitBasis R).equivFun.injective
   ext i
-  simp only [Basis.equivFun_self, unitBasis_equivFun_apply]
-  fin_cases i <;> simp [mass]
+  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
+  fin_cases i <;> simp
 
 /-- The ordered speed, action, and mass rows have determinant one. -/
-theorem det_unitBasis : (Matrix.of (unitBasis R : Fin 3 → Fin 3 → R)).det = 1 := by
+theorem det_unitBasis {R : Type*} [CommRing R] :
+    (Matrix.of (unitBasis R : Fin 3 → Fin 3 → R)).det = 1 := by
   rw [Matrix.det_fin_three]
-  norm_num [speed, action, mass]
+  norm_num
 
 /-- The unique exponents of speed, action, and mass that give a length dimension. -/
 theorem sum_smul_unitBasis_eq_length_iff (u : Fin 3 → R) :
     (∑ i, u i • unitBasis R i) = length R ↔ u = ![-1, 1, -1] := by
   have h : (unitBasis R).equivFun (length R) = ![-1, 1, -1] := by
-    rw [unitBasis_equivFun_apply, length_def]
+    simp only [Basis.equivFun_apply, unitBasis_repr_apply, length_def]
     simp
   rw [← Basis.equivFun_symm_apply, LinearEquiv.symm_apply_eq, h]
 
@@ -142,9 +163,9 @@ theorem zpow_mul_zpow_mul_zpow_eq_div_of_eq_length {G : Type*} [DivisionCommMono
     ℏ ^ a * m ^ b * c ^ d = ℏ / (m * c) := by
   have hu := (sum_smul_unitBasis_eq_length_iff ![d, a, b]).mp (by
     simpa [Fin.sum_univ_three] using h)
-  have hd : d = -1 := congrFun hu 0
-  have ha : a = 1 := congrFun hu 1
-  have hb : b = -1 := congrFun hu 2
+  have hd : d = -1 := by simpa using congrFun hu 0
+  have ha : a = 1 := by simpa using congrFun hu 1
+  have hb : b = -1 := by simpa using congrFun hu 2
   simp [hd, ha, hb, div_eq_mul_inv, mul_assoc, mul_comm m⁻¹ c⁻¹]
 
 variable (R)
@@ -162,26 +183,26 @@ variable {R}
 
 /-- The mass vector has mass dimension one. -/
 @[simp high] theorem massDimension_mass : massDimension R (mass R) = 1 := by
-  simp [mass]
+  simp
 
 /-- The length vector has mass dimension minus one. -/
 @[simp high] theorem massDimension_length : massDimension R (length R) = -1 := by
-  simp [length_def]
+  simp
 
 /-- The time vector has mass dimension minus one. -/
 @[simp high] theorem massDimension_time : massDimension R (time R) = -1 := by
-  simp [time_def]
+  simp
 
 /-- The speed vector has mass dimension zero. -/
 @[simp high] theorem massDimension_speed : massDimension R (speed R) = 0 := by
-  simp [speed]
+  simp
 
 /-- The action vector has mass dimension zero. -/
 @[simp high] theorem massDimension_action : massDimension R (action R) = 0 := by
-  norm_num [action]
+  norm_num
 
 /-- The exponent vectors identified with zero by setting `c = ℏ = 1`. -/
-def unitRelations (R : Type*) [CommRing R] : Submodule R (Fin 3 → R) :=
+def unitRelations (R : Type*) [Ring R] : Submodule R (Fin 3 → R) :=
   Submodule.span R {speed R, action R}
 
 /-- The relations are generated by the speed and action exponent vectors. -/
@@ -204,14 +225,6 @@ theorem ker_massDimension : LinearMap.ker (massDimension R) = unitRelations R :=
     x ∈ unitRelations R ↔ massDimension R x = 0 := by
   rw [← ker_massDimension, LinearMap.mem_ker]
 
-/-- Setting the speed of light to one identifies its exponent vector with zero. -/
-theorem speed_mem_unitRelations : speed R ∈ unitRelations R := by
-  simp
-
-/-- Setting the reduced Planck constant to one identifies its exponent vector with zero. -/
-theorem action_mem_unitRelations : action R ∈ unitRelations R := by
-  simp
-
 /-- Every mass dimension is represented by a multiple of the mass vector. -/
 theorem massDimension_surjective : Function.Surjective (massDimension R) := by
   intro a
@@ -221,7 +234,7 @@ theorem massDimension_surjective : Function.Surjective (massDimension R) := by
 /-- The quotient by the dimensions of speed and action is identified with the coefficient
 ring by the mass dimension. Take `R = ℤ` for integral exponents and `R = ℚ` for rational
 exponents. -/
-noncomputable def quotientEquiv (R : Type*) [CommRing R] :
+noncomputable def quotientEquiv (R : Type*) [Ring R] :
     ((Fin 3 → R) ⧸ unitRelations R) ≃ₗ[R] R :=
   (Submodule.quotEquivOfEq _ _ ker_massDimension.symm).trans
     ((massDimension R).quotKerEquivOfSurjective massDimension_surjective)
@@ -231,7 +244,7 @@ noncomputable def quotientEquiv (R : Type*) [CommRing R] :
     quotientEquiv R (Submodule.Quotient.mk x) = massDimension R x := by
   simp [quotientEquiv, Submodule.quotEquivOfEq_mk]
 
-/-- The inverse quotient equivalence represents a degree by the corresponding power of mass. -/
+/-- The inverse quotient equivalence sends `a` to the class of the exponent vector `(a, 0, 0)`. -/
 @[simp] theorem quotientEquiv_symm_apply (a : R) :
     (quotientEquiv R).symm a = Submodule.Quotient.mk (p := unitRelations R) (a • mass R) := by
   apply (quotientEquiv R).injective
@@ -239,13 +252,9 @@ noncomputable def quotientEquiv (R : Type*) [CommRing R] :
 
 /-- Coordinatewise casting from integral to rational physical exponents. -/
 def castExponents : (Fin 3 → ℤ) →ₛₗ[Int.castRingHom ℚ] (Fin 3 → ℚ) where
-  toFun x i := x i
-  map_add' x y := by
-    ext i
-    simp
+  __ := ((Int.castRingHom ℚ).compLeft (Fin 3)).toAddMonoidHom
   map_smul' a x := by
-    ext i
-    simp [Pi.smul_apply, smul_eq_mul]
+    exact ((Int.castRingHom ℚ).compLeft (Fin 3)).map_mul (fun _ ↦ a) x
 
 /-- Casting a vector of exponents casts each coordinate. -/
 @[simp] theorem castExponents_apply (x : Fin 3 → ℤ) (i : Fin 3) :
