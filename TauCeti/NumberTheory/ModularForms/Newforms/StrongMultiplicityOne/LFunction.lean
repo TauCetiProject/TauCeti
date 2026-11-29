@@ -270,14 +270,6 @@ private theorem analyticOnNhd_L_mul_prod_mul_LFunction_mul_LFunction (f : Eigenf
   · exact (differentiableAt_LFunction χ _ hz.1).comp z (by fun_prop)
   · exact (differentiableAt_LFunction ψ _ hz.2).comp z (by fun_prop)
 
-omit [NeZero N] in
-/-- A nontrivial power of a nebentypus stays nontrivial when zero-extended and raised to a
-multiple `Q` of the level. -/
-private theorem changeLevel_ofUnitHom_pow_ne_one (hN : N ∣ Q) {χ : (ZMod N)ˣ →* ℂˣ} {n : ℕ}
-    (h : χ ^ n ≠ 1) : changeLevel hN (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) ^ n ≠ 1 := by
-  rwa [← map_pow, Ne, changeLevel_eq_one_iff, MulChar.ofUnitHom_eq,
-    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
-
 /-- Every set containing the complement of the two points `w = 1` and `2w = 1`, where
 `w = 2z - k + 1`, is preconnected: that complement is connected and dense. -/
 private theorem isPreconnected_of_subset (k : ℤ) {V : Set ℂ}
@@ -346,18 +338,18 @@ theorem L_mul_prod_mul_LFunction_mul_LFunction_eq (f : Eigenform N k) (g : Eigen
       exact_mod_cast (by omega : k + 5 ≠ 1)
     · rw [show 2 * (2 * z₀ - k + 1) = ((2 * k + 10 : ℤ) : ℂ) by push_cast [z₀]; ring]
       exact_mod_cast (by omega : 2 * k + 10 ≠ 1)
-  have hne {L R : ℕ} [NeZero R] (hLR : L ∣ R) {χ : (ZMod L)ˣ →* ℂˣ} (hχ : χ ≠ 1) :
-      changeLevel hLR (MulChar.ofUnitHom χ : DirichletCharacter ℂ L) ≠ 1 := by
-    rwa [Ne, changeLevel_eq_one_iff, MulChar.ofUnitHom_eq, ← MulChar.mulEquivToUnitHom_symm_apply,
-      MulEquiv.map_eq_one_iff]
   refine (analyticOnNhd_L_mul_prod_mul_LFunction_mul_LFunction f hk _ _ |>.mono
     Set.inter_subset_left).eqOn_of_preconnected_of_eventuallyEq
     (analyticOnNhd_L_mul_prod_mul_LFunction_mul_LFunction g hk _ _ |>.mono
       Set.inter_subset_right) (z₀ := z₀) ?_ ?_ ?_
-    ⟨⟨hs₁.imp_right fun h ↦ hne hN h.1,
-        hs₂.imp_right fun h ↦ changeLevel_ofUnitHom_pow_ne_one hM h.2⟩,
-      ⟨hs₁.imp_right fun h ↦ hne hM h.2,
-        hs₂.imp_right fun h ↦ changeLevel_ofUnitHom_pow_ne_one hN h.1⟩⟩
+    ⟨⟨hs₁.imp_right fun h ↦ by
+          simpa only [pow_one] using (changeLevel_ofUnitHom_pow_eq_one_iff hN (n := 1)).not.mpr
+            (by simpa only [pow_one] using h.1),
+        hs₂.imp_right fun h ↦ (changeLevel_ofUnitHom_pow_eq_one_iff hM).not.mpr h.2⟩,
+      ⟨hs₁.imp_right fun h ↦ by
+          simpa only [pow_one] using (changeLevel_ofUnitHom_pow_eq_one_iff hM (n := 1)).not.mpr
+            (by simpa only [pow_one] using h.2),
+        hs₂.imp_right fun h ↦ (changeLevel_ofUnitHom_pow_eq_one_iff hN).not.mpr h.1⟩⟩
   · exact isPreconnected_of_subset k fun z hz ↦ ⟨⟨.inl hz.1, .inl hz.2⟩, ⟨.inl hz.1, .inl hz.2⟩⟩
   · exact ⟨⟨.inl hz₀U.1, .inl hz₀U.2⟩, ⟨.inl hz₀U.1, .inl hz₀U.2⟩⟩
   filter_upwards [(Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds hz₀] with z hz
