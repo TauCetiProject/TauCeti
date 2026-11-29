@@ -15,8 +15,9 @@ public import Mathlib.CategoryTheory.Subobject.Basic
 
 For subobjects `A ≤ B` of an object `X`, the cokernel of the inclusion `Subobject.ofLE A B h` is
 the quotient `B / A`. This file records that this quotient only depends on `A` and `B` up to
-equality (`CategoryTheory.Subobject.cokernelOfLEIsoOfEq`), and that it vanishes if and only if
-`A = B` (`CategoryTheory.Subobject.isZero_cokernel_ofLE_iff`).
+equality (`CategoryTheory.Subobject.cokernelOfLEIsoOfEq`), and that in a balanced preadditive
+category, if the cokernel exists, it vanishes if and only if `A = B`
+(`CategoryTheory.Subobject.isZero_cokernel_ofLE_iff`).
 
 ## Main definitions
 

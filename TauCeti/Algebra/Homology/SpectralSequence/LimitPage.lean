@@ -174,7 +174,7 @@ theorem isGLB_cyclesSubobject_of_forall_dFrom_eq_zero {s : ℤ} (hs : r₀ ≤ s
     IsGLB (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.cyclesSubobject pq r.val r.property)
       (E.cyclesSubobject pq s hs) :=
   ⟨fun _ ⟨⟨r, hr⟩, hEq⟩ ↦ hEq ▸ (le_total s r).elim
-      (fun hsr ↦ (E.cyclesSubobject_eq_of_forall_dFrom_eq_zero pq hs h r hsr).ge)
+      (fun hsr ↦ (E.cyclesSubobject_eq_of_dFrom_eq_zero pq hs hsr fun t hst _ ↦ h t hst).ge)
       (fun hrs ↦ E.cyclesSubobject_anti pq hr hrs),
    fun _ hM ↦ hM ⟨⟨s, hs⟩, rfl⟩⟩
 
@@ -184,7 +184,7 @@ theorem isLUB_boundariesSubobject_of_forall_dTo_eq_zero {s : ℤ} (hs : r₀ ≤
     IsLUB (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.boundariesSubobject pq r.val r.property)
       (E.boundariesSubobject pq s hs) :=
   ⟨fun _ ⟨⟨r, hr⟩, hEq⟩ ↦ hEq ▸ (le_total s r).elim
-      (fun hsr ↦ (E.boundariesSubobject_eq_of_forall_dTo_eq_zero pq hs h r hsr).le)
+      (fun hsr ↦ (E.boundariesSubobject_eq_of_dTo_eq_zero pq hs hsr fun t hst _ ↦ h t hst).le)
       (fun hrs ↦ E.boundariesSubobject_mono pq hr hrs),
    fun _ hM ↦ hM ⟨⟨s, hs⟩, rfl⟩⟩
 
@@ -328,8 +328,9 @@ noncomputable def limitPageIsoPageX (s : ℤ) (hs : r₀ ≤ s) (h : E.Stabilise
     (E.limitPagePresentation_Z_eq_pagePresentation_of_stabilisesAt pq hs h)
 
 /-- The limit-page presentation projection composed with `(limitPageIsoPageX ...).hom` is the
-page-`s` presentation projection. -/
-@[reassoc]
+page-`s` presentation projection precomposed with the canonical inclusion from the limit cycles to
+the page-`s` cycles. -/
+@[reassoc (attr := simp)]
 theorem π_limitPageIsoPageX_hom {s : ℤ} (hs : r₀ ≤ s) (h : E.StabilisesAt pq s hs) :
     (E.limitPagePresentation pq).π ≫ (E.limitPageIsoPageX pq s hs h).hom =
       Subobject.ofLE _ _
@@ -681,6 +682,18 @@ noncomputable def limitPageIsoFromPage (s : ℤ) (hs : r₀ ≤ s)
     ((E.pagePresentation pq s hs).trans ((E.fromPage s hs).limitPagePresentation pq))
     (E.limitPagePresentation_B_eq_trans_fromPage pq s hs)
     (E.limitPagePresentation_Z_eq_trans_fromPage pq s hs)
+
+/-- The limit-page presentation projection composed with `(limitPageIsoFromPage ...).hom` is the
+composite presentation's projection precomposed with the canonical inclusion from the limit cycles
+to the composite presentation's cycles. -/
+@[reassoc (attr := simp)]
+theorem π_limitPageIsoFromPage_hom (s : ℤ) (hs : r₀ ≤ s)
+    [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq]
+    [(E.fromPage s hs).HasInfiniteCyclesAt pq] [(E.fromPage s hs).HasInfiniteBoundariesAt pq] :
+    (E.limitPagePresentation pq).π ≫ (E.limitPageIsoFromPage pq s hs).hom =
+      Subobject.ofLE _ _ (E.limitPagePresentation_Z_eq_trans_fromPage pq s hs).le ≫
+        ((E.pagePresentation pq s hs).trans ((E.fromPage s hs).limitPagePresentation pq)).π :=
+  SubquotientPresentation.π_isoOfEq_hom _ _ _ _
 
 @[simp]
 theorem limitPageIsoFromPage_self [E.HasInfiniteCyclesAt pq] [E.HasInfiniteBoundariesAt pq] :

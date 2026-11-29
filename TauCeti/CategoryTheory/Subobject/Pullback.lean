@@ -30,8 +30,8 @@ below `Z`, by `Subobject.map Z.arrow` with inverse `Subobject.pullback Z.arrow` 
   `S ≤ f⁻¹ T` and `T ≤ g⁻¹ S` force `f⁻¹ T = S`.
 * `CategoryTheory.Subobject.isLimitKernelForkOfLE`: if the kernel of a morphism `g` out of `Z` is
   the pullback of `S ≤ Z`, then the inclusion `S ⟶ Z` is a kernel of `g`.
-* `CategoryTheory.Subobject.le_pullback_iff` and `CategoryTheory.Subobject.exists_le_iff`:
-  characterizations of `X' ≤ (pullback f).obj Y'` and `(exists f).obj X' ≤ Y'` via factoring.
+* `CategoryTheory.Subobject.le_pullback_iff`: characterization of `X' ≤ (pullback f).obj Y'` via
+  factoring.
 -/
 
 public section
@@ -104,7 +104,7 @@ noncomputable def isLimitKernelForkOfLE :
 
 end Kernel
 
-section PullbackExists
+section Pullback
 
 variable {X Y : C}
 
@@ -116,12 +116,6 @@ lemma le_pullback_iff (f : X ⟶ Y) (X' : Subobject X) (Y' : Subobject Y) :
     (factors_of_le X'.arrow h (factors_self X')), fun h ↦ ?_⟩
   exact le_pullback_of_comm f (Y'.factorThru (X'.arrow ≫ f) h) (Y'.factorThru_arrow _ h)
 
-/-- The direct image of `X'` along `f` lies below `Y'` if and only if `X'.arrow ≫ f` factors
-through `Y'`. -/
-lemma exists_le_iff [HasImages C] (f : X ⟶ Y) (X' : Subobject X) (Y' : Subobject Y) :
-    («exists» f).obj X' ≤ Y' ↔ Y'.Factors (X'.arrow ≫ f) :=
-  ((existsPullbackAdj f).gc X' Y').trans (le_pullback_iff f X' Y')
-
-end PullbackExists
+end Pullback
 
 end CategoryTheory.Subobject
