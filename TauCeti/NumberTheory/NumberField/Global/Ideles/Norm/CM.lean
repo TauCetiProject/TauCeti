@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
 # The norm-one ideles of a CM field
@@ -19,10 +22,19 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. Division by the conjugate
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus.
+Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
+(module) `1` (`TauCeti.GlobalNumberFields.ideleNorm_eq_one_of_mul_complexConj_smul_eq_one`).
+
+For a CM field `L`, the finite part of the norm `N_{L/L⁺}(y)` of an idele `y`, read in `L`, is
+`y_f · conj y_f`
+(`NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap`), where `conj` is the star
+structure on the finite adeles.
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
-`Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`).
+`Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`); the
+statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_unitary` in
+`Lib/Adelic/Adeles/IdeleModulus.lean` there.
 -/
 
 public section
@@ -64,6 +76,33 @@ theorem mem_cmNormOneIdeles_iff {x : IdeleGroup (𝓞 E) E} :
     rw [coe_idele_smul, adeleGaloisAction_apply]
     rfl
   rw [hone, hconj]
+
+/-- **Norm-one ideles have module one.** An idele `x` of a CM field with `x * conj(x) = 1` has
+idele norm `1`: its relative norm to the maximal real subfield is `1`, and the relative norm
+preserves the idele norm. -/
+theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E) E}
+    (hx : x * (complexConj E • x) = 1) : ideleNorm x = 1 := by
+  have h : ideleNormMap (maximalRealSubfield E) E x = 1 :=
+    mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp (mem_cmNormOneIdeles_iff.mpr hx)
+  rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
+
+/-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
+the idele norm `N_{L/L⁺}(y)`, extended to `L`, is `y_f · conj y_f`: the Galois group of `L / L⁺` is
+`{1, conj}`. -/
+theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap
+    {L : Type*} [Field L] [NumberField L] [IsCMField L] (y : IdeleGroup (𝓞 L) L) :
+    (IdeleGroup.toFiniteIdele (𝓞 L) L
+        (ideleExtension (maximalRealSubfield L) L (ideleNormMap (maximalRealSubfield L) L y)) :
+        FiniteAdeleRing (𝓞 L) L) =
+      IdeleGroup.toFiniteIdele (𝓞 L) L y *
+        star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) := by
+  classical
+  have hc := complexConj_ne_one L
+  rw [ideleExtension_ideleNormMap,
+    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
+    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul, map_mul,
+    toFiniteIdele_smul, Units.val_mul, Units.coe_map]
+  simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/

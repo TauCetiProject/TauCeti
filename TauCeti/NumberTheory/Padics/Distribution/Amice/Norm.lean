@@ -101,12 +101,6 @@ private theorem sub_one_pos : (0 : ℝ) < (p : ℝ) - 1 := sub_pos.mpr (one_lt_n
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 
-/-- The norm in `ℚ_p` of a nonzero natural number `m` is `p ^ (-v_p(m))`, as a real power. -/
-private theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
-    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
-  rw [Padic.norm_natCast_eq_zpow hm, ← Real.rpow_intCast]
-  simp
-
 /-- **Lower weight bound.** `r_hⁿ ≤ ‖⌊n / pʰ⌋!‖`: the weight `r_hⁿ` of the Gauss norm at the
 radius `r_h` is at most the weight of the dual stage norm at level `h`. -/
 theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
@@ -120,12 +114,11 @@ theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
   simpa only [div_div, mul_comm] using
     div_le_div_of_nonneg_right hdiv (sub_one_pos (p := p)).le
 
-
 /-- **Upper weight bound.** `‖⌊n / pʰ⌋!‖ ≤ p r_{h+1}ⁿ`: the weight of the dual stage norm at
 level `h` is at most `p` times the weight `r_{h+1}ⁿ` of the Gauss norm at the radius `r_{h+1}`. -/
 theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
     ‖((n / p ^ h)! : ℚ_[p])‖ ≤ p * amiceRadius p (h + 1) ^ n := by
-  rw [amiceRadius_pow, norm_natCast_eq_rpow (factorial_ne_zero _)]
+  rw [amiceRadius_pow, Padic.norm_natCast_eq_rpow (factorial_ne_zero _)]
   have hp0 := natCast_pos (p := p)
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
   -- Compare both sides through `k = ⌊n / p^(h+1)⌋`.

@@ -162,8 +162,7 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRi
     [NormOneClass L] [NormedAlgebra ℚ_[p] L] {n : ℕ} (hn : n ≠ 0) :
     amiceRadius p 0 ^ (n - 1) ≤ ‖(n ! : L)‖ := by
   rw [norm_natCast_eq_norm_padic (p := p), amiceRadius_pow,
-    Padic.norm_natCast_eq_zpow (factorial_ne_zero n), ← Real.rpow_intCast, Int.cast_neg,
-    Int.cast_natCast]
+    Padic.norm_natCast_eq_rpow (factorial_ne_zero n)]
   refine Real.rpow_le_rpow_of_exponent_le one_lt_natCast.le ?_
   -- Legendre's formula: `(p - 1) v_p(n!) = n - s_p(n) < n`.
   have hleg : (((p - 1) * padicValNat p n ! : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by

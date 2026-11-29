@@ -81,9 +81,9 @@ variable {A : Type*} [SeminormedCommRing A] [NormOneClass A] [IsUltrametricDist 
 /-- **Coefficient bound for a `p`-adic exponential polynomial.** If `‖Q.coeff j‖ * r ^ j ≤ M` for
 all `j` and `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))` (`r ≥ 0`), then the coefficients of `Q(X) exp(ψ X)`
 satisfy the same `r`-weighted bound `M`. -/
-theorem norm_coeff_coe_mul_rescale_exp_mul_pow_le (Q : A[X]) {ψ : A}
-    {r M : ℝ} (hr : 0 ≤ r) (hψ : ‖ψ‖ * r ≤ (p : ℝ) ^ (-((p : ℝ) - 1)⁻¹))
-    (hQ : ∀ j, ‖Q.coeff j‖ * r ^ j ≤ M) (k : ℕ) :
+theorem norm_coeff_coe_mul_rescale_exp_mul_pow_le {Q : A[X]} {ψ : A}
+    {r M : ℝ} (hr : 0 ≤ r) (hQ : ∀ j, ‖Q.coeff j‖ * r ^ j ≤ M)
+    (hψ : ‖ψ‖ * r ≤ (p : ℝ) ^ (-((p : ℝ) - 1)⁻¹)) (k : ℕ) :
     ‖coeff k ((Q : PowerSeries A) * rescale ψ (exp A))‖ * r ^ k ≤ M := by
   have hQ_has : (Q : PowerSeries A).HasGaussNorm norm r :=
     ⟨M, Set.forall_mem_range.mpr fun j ↦ by simpa [Polynomial.coeff_coe] using hQ j⟩
@@ -112,8 +112,8 @@ theorem norm_coeff_iterate_derivative_coe_mul_rescale_exp_mul_pow_le (Q : A[X])
     ‖coeff k ((d⁄dX)^[m] ((Q : PowerSeries A) * rescale ψ (exp A)))‖ * r ^ k ≤
       max r⁻¹ ‖ψ‖ ^ m * M := by
   rw [iterate_derivative_coe_mul_rescale_exp]
-  exact norm_coeff_coe_mul_rescale_exp_mul_pow_le (Polynomial.expDerivFactor ψ m Q) hr.le hψ
-    (Polynomial.norm_coeff_expDerivFactor_mul_pow_le ψ hr hQ m) k
+  exact norm_coeff_coe_mul_rescale_exp_mul_pow_le hr.le
+    (Polynomial.norm_coeff_expDerivFactor_mul_pow_le ψ hr hQ m) hψ k
 
 end SeminormedCommRing
 
