@@ -11,8 +11,9 @@ Given a linear coordinate map `b : V →ₗ[A] ι →₀ A` over a commutative r
 * `Submodule.exists_proportional_of_support_le`: every nonzero `w ∈ W` has a nonzero `v ∈ W`
   supported within `b w` such that every `y ∈ W` supported within `b v` is proportional to `v`
   (in the sense `b v k • y = b y k • v` for all `k`).
-* `Submodule.le_of_echelon`: if for every such minimal-support nonzero `v ∈ W` there exists
-  `u ∈ W ⊓ W'` supported within `b v` with some coordinate `b u k = 1`, then `W ≤ W'`.
+* `Submodule.le_of_echelon`: if for every nonzero `v ∈ W` satisfying `b v k • y = b y k • v`
+  for all `y ∈ W` supported within `b v` and all `k`, there exists `u ∈ W ⊓ W'` supported
+  within `b v` with some coordinate `b u k = 1`, then `W ≤ W'`.
 
 ## Provenance
 
@@ -55,9 +56,9 @@ theorem exists_proportional_of_support_le (b : V →ₗ[A] ι →₀ A) {W : Sub
       exact ⟨v, hv, hv₀, fun i hi ↦ hv_supp i (by simp [hi, h_supp i hi]), hv_prop⟩
 
 /-- Echelon elimination criterion for submodule inclusion: given a linear coordinate map
-`b : V →ₗ[A] ι →₀ A`, if every minimal-support nonzero `v ∈ W` (to which all vectors of `W`
-supported within `b v` are proportional) admits a vector `u ∈ W ⊓ W'` supported within `b v` with
-some coordinate equal to `1`, then `W ≤ W'`. -/
+`b : V →ₗ[A] ι →₀ A`, if every nonzero `v ∈ W` satisfying `b v k • y = b y k • v` for all
+`y ∈ W` supported within `b v` and all `k : ι` admits a vector `u ∈ W ⊓ W'` supported within
+`b v` with some coordinate equal to `1`, then `W ≤ W'`. -/
 theorem le_of_echelon (b : V →ₗ[A] ι →₀ A) {W W' : Submodule A V}
     (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
