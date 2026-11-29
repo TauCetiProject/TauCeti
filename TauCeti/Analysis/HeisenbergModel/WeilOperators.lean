@@ -194,6 +194,19 @@ theorem weilOp_mul (hc : ∀ g, Δ.cocycle e g 1 = 1) :
   rw [← mul_smul_one, ← weilOp_inv_mul_weilOp_mul_weilOp Δ g h, ← mul_assoc, ← mul_assoc, h_inv,
     one_mul]
 
+/-- `ω(g⁻¹)` is the adjoint of `ω(g)` for any multiplier: `⟨ω(g⁻¹) v, w⟩ = ⟨v, ω(g) w⟩`. -/
+theorem innerSL_weilOp_inv :
+    innerSL (weilOp e Δ g⁻¹ v) w = innerSL v (weilOp e Δ g w) := by
+  have h_coeff (u : ReproducingModel β μ e) (y : W) :
+      innerSL u (heisenbergRep y vacuum) = conj (u y) := by
+    rw [← conj_innerSL, innerSL_heisenbergRep_vacuum]
+  calc innerSL (weilOp e Δ g⁻¹ v) w
+    _ = conj (innerSL w (weilOp e Δ g⁻¹ v)) := (conj_innerSL _ _).symm
+    _ = Δ g * ∫ y, w (g⁻¹ • y) * conj (v y) ∂μ := by
+      simp [weilOp_apply_eq, map_integrated, h_coeff, ← integral_conj, mul_comm, Δ.map_inv]
+    _ = innerSL v (weilOp e Δ g w) := by
+      simp [weilOp_apply_eq, map_integrated_twist, h_coeff]
+
 /-- If `c g 1 = 1`, the Weil operator `ω(g)` preserves `⟨·, ·⟩`: `ω(g⁻¹)` is both a left inverse
 and an adjoint of `ω(g)`. -/
 theorem innerSL_weilOp (hc : Δ.cocycle e g 1 = 1) :
@@ -201,17 +214,7 @@ theorem innerSL_weilOp (hc : Δ.cocycle e g 1 = 1) :
   have h_inv : weilOp e Δ g⁻¹ (weilOp e Δ g v) = v := by
     simpa [weilOp_one, hc] using
       DFunLike.congr_fun (weilOp_inv_mul_weilOp_mul_weilOp (e := e) Δ g 1) v
-  have h_coeff (u : ReproducingModel β μ e) (y : W) :
-      innerSL u (heisenbergRep y vacuum) = conj (u y) := by
-    rw [← conj_innerSL, innerSL_heisenbergRep_vacuum]
-  have h_adjoint (u : ReproducingModel β μ e) :
-      innerSL u (weilOp e Δ g w) = conj (innerSL w (weilOp e Δ g⁻¹ u)) := by
-    calc innerSL u (weilOp e Δ g w)
-      _ = Δ g * ∫ y, w (g⁻¹ • y) * conj (u y) ∂μ := by
-        simp [weilOp_apply_eq, map_integrated_twist, h_coeff]
-      _ = conj (innerSL w (weilOp e Δ g⁻¹ u)) := by
-        simp [weilOp_apply_eq, map_integrated, h_coeff, ← integral_conj, mul_comm, Δ.map_inv]
-  rw [h_adjoint, h_inv, conj_innerSL]
+  rw [← innerSL_weilOp_inv, h_inv]
 
 /-- The *Heisenberg coefficients* of a Weil operator as an integral:
 `⟨u, ϱ(x) ω(g) w⟩ = Δ g * ∫ w (g⁻¹ • z) * β x z * conj (u (x + z)) dμ(z)`. -/
@@ -274,14 +277,10 @@ theorem weilRep_heisenbergRep :
 theorem innerSL_weilRep : innerSL (weilRep e Δ hc g v) (weilRep e Δ hc g w) = innerSL v w :=
   innerSL_weilOp Δ g v w (hc g 1)
 
-private theorem weilRep_mul_inv_apply :
-    weilRep e Δ hc g (weilRep e Δ hc g⁻¹ v) = v := by
-  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-
 /-- `ω(g⁻¹)` is the adjoint of `ω(g)`: `⟨ω(g⁻¹) v, w⟩ = ⟨v, ω(g) w⟩`. -/
 theorem innerSL_weilRep_inv :
-    innerSL (weilRep e Δ hc g⁻¹ v) w = innerSL v (weilRep e Δ hc g w) := by
-  rw [← innerSL_weilRep Δ g _ _ hc, weilRep_mul_inv_apply]
+    innerSL (weilRep e Δ hc g⁻¹ v) w = innerSL v (weilRep e Δ hc g w) :=
+  innerSL_weilOp_inv Δ g v w
 
 /-- `(ω(g) v) x = Δ g * ∫ v y * (β (g • y) x * e (x - g • y)) dμ(y)`. -/
 theorem weilRep_apply :
@@ -304,7 +303,9 @@ theorem conj_mul_weilRep_vacuum_apply_zero : conj (Δ g) * weilRep e Δ hc g vac
   -- `∫ e y • ϱ (g • y) e dμ(y) = conj ((ω(g) e) 0) • ω(g) e`.
   set ω := weilRep e Δ hc g with hω
   obtain ⟨u, hu⟩ : ∃ u, ω u = vacuum :=
-    ⟨weilRep e Δ hc g⁻¹ vacuum, weilRep_mul_inv_apply Δ g vacuum hc⟩
+    ⟨weilRep e Δ hc g⁻¹ vacuum,
+      (ContinuousLinearMap.homeomorphOfUnit ((weilRep e Δ hc).toHomUnits g)).apply_symm_apply
+        vacuum⟩
   have h_overlap : u 0 = conj (ω vacuum 0) := by
     rw [← innerSL_vacuum, ← innerSL_weilRep Δ g vacuum u hc, ← hω, hu, ← conj_innerSL,
       innerSL_vacuum]

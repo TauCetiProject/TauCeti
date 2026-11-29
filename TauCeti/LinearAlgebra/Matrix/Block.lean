@@ -66,7 +66,8 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
-* `Matrix.inv_apply_eq_zero_of_ne`: the inverse of a block diagonal matrix is block diagonal.
+* `Matrix.inv_apply_eq_zero_of_blockDiagonal`: the inverse of a block diagonal matrix is block
+  diagonal.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
   `Matrix.BlockTriangular.toSquareBlockProp_mul`: square blocks of products on down-closed sets.
 * `Matrix.submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular`: rectangular leading
@@ -258,9 +259,9 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
 /-- The inverse of a block diagonal matrix is block diagonal: if the entries of `M` vanish between
 indices with distinct labels `f i ≠ f j`, so do those of `M⁻¹`. The labels need not be ordered,
 and `M` need not be invertible. -/
-public theorem inv_apply_eq_zero_of_ne [Fintype m] [DecidableEq m] [CommRing R] {f : m → α}
-    (M : Matrix m m R) (hM : ∀ i j, f i ≠ f j → M i j = 0) {i j : m} (hij : f i ≠ f j) :
-    M⁻¹ i j = 0 := by
+public theorem inv_apply_eq_zero_of_blockDiagonal [Fintype m] [DecidableEq m] [CommRing R]
+    {f : m → α} (M : Matrix m m R) (hM : ∀ i j, f i ≠ f j → M i j = 0) {i j : m}
+    (hij : f i ≠ f j) : M⁻¹ i j = 0 := by
   classical
   by_cases h : IsUnit M.det
   · -- Rank the indices by whether they carry the label of `i`: then `M` and `M⁻¹` are block

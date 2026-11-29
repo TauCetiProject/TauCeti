@@ -206,13 +206,6 @@ theorem inv_complexLinearPart_submatrix (u : Matrix ι ι ℂ)
     inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ (iff_of_true h.1 h.2)]
   simp
 
-/-- The inverse substitution does not mix coordinates of opposite signs, even when the
-complex-linear part is singular (when its nonsingular inverse is zero). -/
-@[simp]
-theorem inv_complexLinearPart_apply_of_ne (u : Matrix ι ι ℂ) {i j : ι} (h : ε i ≠ ε j) :
-    (complexLinearPart ε u)⁻¹ i j = 0 :=
-  (complexLinearPart ε u).inv_apply_eq_zero_of_ne (fun _ _ ↦ complexLinearPart_apply_of_ne ε u) h
-
 /-- Between coordinates of sign `-1`, the inverse of an invertible complex-linear part is the
 inverse of the conjugate negative block. -/
 @[simp]
