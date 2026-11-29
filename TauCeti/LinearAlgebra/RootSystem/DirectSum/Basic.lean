@@ -168,14 +168,13 @@ theorem pi_root'_apply (c : κ) (i : ι c) (y : ∀ d, N d) :
 @[simp]
 theorem pi_pairing_same (c : κ) (i j : ι c) :
     (pi P).pairing ⟨c, i⟩ ⟨c, j⟩ = (P c).pairing i j := by
-  rw [← root_coroot_eq_pairing, ← root_coroot_eq_pairing, pi_toLinearMap, pi_root, pi_coroot,
-    LinearMap.piPairing_single_left, Pi.single_eq_same]
+  rw [← root_coroot'_eq_pairing, pi_coroot'_apply, pi_root, Pi.single_eq_same,
+    root_coroot'_eq_pairing]
 
 @[simp]
 theorem pi_pairing_ne {c d : κ} (hcd : c ≠ d) (i : ι c) (j : ι d) :
     (pi P).pairing ⟨c, i⟩ ⟨d, j⟩ = 0 := by
-  rw [← root_coroot_eq_pairing, pi_toLinearMap, pi_root, pi_coroot,
-    LinearMap.piPairing_single_left, Pi.single_eq_of_ne hcd, map_zero]
+  rw [← root_coroot'_eq_pairing, pi_coroot'_apply, pi_root, Pi.single_eq_of_ne hcd.symm, map_zero]
 
 @[simp]
 theorem pi_reflectionPerm_same (c : κ) (i j : ι c) :

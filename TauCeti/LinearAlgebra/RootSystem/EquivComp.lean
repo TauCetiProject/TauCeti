@@ -40,8 +40,9 @@ permutations of products and powers of automorphisms is recorded.
 ## Main results
 
 * `RootPairing.Equiv.cast_weightMap`, `RootPairing.Equiv.cast_coweightMap`,
-  `RootPairing.Equiv.cast_indexEquiv`: transporting along an equality preserves the underlying
-  weight map, coweight map, and index bijection.
+  `RootPairing.Equiv.cast_indexEquiv`, `RootPairing.Equiv.cast_rfl`,
+  `RootPairing.Equiv.cast_cast`: transporting along an equality preserves the underlying
+  weight map, coweight map, and index bijection, and respects `rfl` and transitivity.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
@@ -107,6 +108,19 @@ theorem cast_indexEquiv {P₂' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) 
     (e.cast h).indexEquiv = e.indexEquiv := by
   subst h
   rfl
+
+/-- Transporting a root-pairing equivalence along `rfl` is the identity. -/
+@[simp]
+theorem cast_rfl (e : P.Equiv Q) : e.cast rfl = e := by
+  ext x <;> simp
+
+/-- Repeatedly transporting a root-pairing equivalence along equalities collapses to a single
+transport along the composite equality. -/
+@[simp]
+theorem cast_cast {P₂' P₂'' : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q)
+    (h₁ : Q = P₂') (h₂ : P₂' = P₂'') :
+    (e.cast h₁).cast h₂ = e.cast (h₁.trans h₂) := by
+  ext x <;> simp
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]

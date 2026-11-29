@@ -321,9 +321,11 @@ theorem internalProjection_componentSpace_eq_componentProj (C : P.Component) (x 
         (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) C x =
       P.componentProj C x := by
   classical
-  exact Subtype.ext
-    (DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
-      P.isInternal_componentSpace C x).symm
+  apply Subtype.ext
+  dsimp only [componentProj]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ← DirectSum.apply_eq_component]
+  exact (DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
+    P.isInternal_componentSpace C x).symm
 
 /-- The projection of a root onto its own component space. -/
 @[simp]

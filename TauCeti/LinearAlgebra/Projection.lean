@@ -248,9 +248,12 @@ theorem internalDirectSumEquiv_symm_apply [Fintype ι] (hQi : iSupIndep Q) (hQt 
     (x : M) (i : ι) :
     (internalDirectSumEquiv hQi hQt).symm x i = internalProjection hQi hQt i x := by
   let _ : DecidableEq ι := Classical.decEq ι
-  exact Subtype.ext
-    (DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
-      (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hQi hQt) i x)
+  apply Subtype.ext
+  dsimp only [internalDirectSumEquiv]
+  rw [LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    DirectSum.linearEquivFunOnFintype_apply]
+  exact DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection
+    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hQi hQt) i x
 
 /-- The internal direct-sum equivalence sends a tuple of summand elements to their sum in `M`.
 

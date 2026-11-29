@@ -35,9 +35,11 @@ weight-space vectors.
 
 * `RootPairing.Hom.weightMap_mem_range_root_iff`: the weight map carries roots to roots and
   nothing else to a root.
-* `RootPairing.Hom.weightMap_mem_rootSpan` and `RootPairing.Hom.coweightMap_mem_corootSpan`:
-  the weight map carries the `S`-span of roots into that of the target, and the coweight map
-  carries the `S`-span of target coroots into that of the source.
+* `RootPairing.Hom.weightMap_mem_rootSpan`, `RootPairing.Hom.coweightMap_mem_corootSpan`,
+  `RootPairing.Equiv.weightMap_mem_rootSpan_iff`, and
+  `RootPairing.Equiv.coweightMap_mem_corootSpan_iff`: the weight map preserves (and for
+  equivalences, reflects) the `S`-span of roots, and the coweight map preserves (and reflects) the
+  `S`-span of coroots.
 * `RootPairing.Equiv.weightMap_mem_corootKer_iff` and `RootPairing.Equiv.map_corootKer`:
   an equivalence of root pairings maps the central kernel onto the target central kernel.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
@@ -269,6 +271,23 @@ theorem Equiv.map_corootKer (e : P.Equiv P₂) :
     exact e.weightMap_mem_corootKer_iff.mpr hx
   · rw [← e.weightMap_mem_corootKer_iff, e.weightMap_weightEquiv_symm]
     exact hy
+
+/-- An equivalence of root pairings preserves and reflects membership in the `S`-span of roots. -/
+theorem Equiv.weightMap_mem_rootSpan_iff {S : Type*} [CommRing S] [Module S M] [Module S M₂]
+    [LinearMap.CompatibleSMul M M₂ S R] [LinearMap.CompatibleSMul M₂ M S R]
+    (e : P.Equiv P₂) {x : M} :
+    e.weightMap x ∈ P₂.rootSpan S ↔ x ∈ P.rootSpan S :=
+  ⟨fun hx ↦ by simpa [Equiv.inv_weightMap] using e.symm.toHom.weightMap_mem_rootSpan hx,
+    fun hx ↦ e.toHom.weightMap_mem_rootSpan hx⟩
+
+/-- An equivalence of root pairings preserves and reflects membership in the `S`-span of
+coroots. -/
+theorem Equiv.coweightMap_mem_corootSpan_iff {S : Type*} [CommRing S] [Module S N] [Module S N₂]
+    [LinearMap.CompatibleSMul N₂ N S R] [LinearMap.CompatibleSMul N N₂ S R]
+    (e : P.Equiv P₂) {y : N₂} :
+    e.coweightMap y ∈ P.corootSpan S ↔ y ∈ P₂.corootSpan S :=
+  ⟨fun hy ↦ by simpa [Equiv.inv_coweightMap] using e.symm.toHom.coweightMap_mem_corootSpan hy,
+    fun hy ↦ e.toHom.coweightMap_mem_corootSpan hy⟩
 
 end Equiv
 

@@ -45,10 +45,9 @@ theorem linearIndepOn_single_iff {R κ : Type*} [Semiring R] [DecidableEq κ]
     ext ⟨⟨c, i⟩, h⟩ d
     dsimp only [Function.comp_apply, res]
     rw [LinearMap.pi_apply, LinearMap.proj_apply, Equiv.Set.sigma_apply]
-    by_cases hdc : d = ⟨c, h.1⟩
-    · subst hdc
-      simp
-    · simp [Pi.single_eq_of_ne (mt Subtype.ext hdc), Pi.single_eq_of_ne hdc]
+    dsimp only [Pi.single]
+    exact Function.update_apply_of_injective (0 : ∀ a, M a) Subtype.val_injective
+      ⟨c, h.1⟩ (v c i) d
 
 /-- A family of one-point vectors `Pi.single p.1 (v p.1 p.2)` is linearly independent on an
 arbitrary subset `u : Set (Σ c, ι c)` if and only if each coordinate family `v c` is linearly

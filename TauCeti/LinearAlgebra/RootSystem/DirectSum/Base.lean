@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DirectSum.Internal
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Pi
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance.Basic
 
 /-!
 # Bases, heights, and Cartan matrices for direct sums of root pairings
@@ -176,22 +177,24 @@ theorem Base.isPos_pi_iff [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι 
 
 /-- The canonical equivalence between the support of `Base.pi b` and the disjoint union of the
 summands' supports. -/
-@[expose] noncomputable def Base.supportPiEquiv (b : ∀ c, (P c).Base) :
-    (Base.pi b).support ≃ Σ c, (b c).support where
-  toFun s := ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩
-  invFun s := ⟨⟨s.1, s.2⟩, by simp⟩
-  left_inv s := by ext <;> rfl
-  right_inv s := by rcases s with ⟨c, i⟩; rfl
+noncomputable def Base.supportPiEquiv (b : ∀ c, (P c).Base) :
+    (Base.pi b).support ≃ Σ c, (b c).support :=
+  (Set.equivOfEq (show ((Base.pi b).support : Set (Σ c, ι c)) =
+      Set.univ.sigma fun c ↦ ((b c).support : Set (ι c)) by
+        rw [Base.support_pi, Finset.coe_sigma, Finset.coe_univ])).trans
+    ((_root_.Equiv.Set.sigma Set.univ fun c ↦ ((b c).support : Set (ι c))).trans
+      (_root_.Equiv.sigmaCongrLeft (β := fun c ↦ ↥((b c).support : Set (ι c)))
+        (_root_.Equiv.Set.univ κ)))
 
 @[simp]
 theorem Base.supportPiEquiv_apply (b : ∀ c, (P c).Base) (s : (Base.pi b).support) :
     Base.supportPiEquiv b s = ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩ :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem Base.coe_supportPiEquiv_symm (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
     ((Base.supportPiEquiv b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ :=
-  rfl
+  (rfl)
 
 /-- Reindexing the Cartan matrix of `Base.pi b` along `Base.supportPiEquiv b` yields the
 block-diagonal matrix of the summands' Cartan matrices. -/
@@ -288,26 +291,46 @@ theorem Base.support_internalDirectSum [Fintype κ] {hEi : iSupIndep E} {hEt : �
 
 /-- The canonical equivalence between the support of `Base.internalDirectSum hEi hEt b` and the
 disjoint union of the summands' supports. -/
-@[expose] noncomputable def Base.supportInternalDirectSumEquiv
+noncomputable def Base.supportInternalDirectSumEquiv
     (hEi : iSupIndep E) (hEt : ⨆ c, E c = ⊤) (b : ∀ c, (P c).Base) :
-    (Base.internalDirectSum hEi hEt b).support ≃ Σ c, (b c).support where
-  toFun s := ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩
-  invFun s := ⟨⟨s.1, s.2⟩, by simp⟩
-  left_inv s := by ext <;> rfl
-  right_inv s := by rcases s with ⟨c, i⟩; rfl
+    (Base.internalDirectSum hEi hEt b).support ≃ Σ c, (b c).support :=
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let _ : DecidableEq κ := Classical.decEq κ
+  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
+  ((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm.trans
+    (Base.supportPiEquiv b)
 
 @[simp]
 theorem Base.supportInternalDirectSumEquiv_apply
     (b : ∀ c, (P c).Base) (s : (Base.internalDirectSum hEi hEt b).support) :
     Base.supportInternalDirectSumEquiv hEi hEt b s =
-      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩ :=
+      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩ := by
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let _ : DecidableEq κ := Classical.decEq κ
+  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
+  have hp : s.val ∈ ((Base.pi b).map (piEquivInternalDirectSum hEi hEt P)).support := s.property
+  have hcoe : (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm
+      ⟨s.val, hp⟩ : Σ c, ι c) = s.val := by simp
+  change (Base.supportPiEquiv b)
+      (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm ⟨s.val, hp⟩) = _
+  rw [Base.supportPiEquiv_apply]
+  generalize ((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm
+      ⟨s.val, hp⟩ = x at hcoe ⊢
+  rcases x with ⟨⟨c, i⟩, hx⟩
+  rcases s with ⟨⟨d, j⟩, hs⟩
+  cases hcoe
   rfl
 
 @[simp]
 theorem Base.coe_supportInternalDirectSumEquiv_symm
     (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
-    ((Base.supportInternalDirectSumEquiv hEi hEt b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ :=
-  rfl
+    ((Base.supportInternalDirectSumEquiv hEi hEt b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ := by
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let _ : DecidableEq κ := Classical.decEq κ
+  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
+  change (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P))
+      ((Base.supportPiEquiv b).symm s) : Σ c, ι c) = _
+  simp
 
 /-- Reindexing the Cartan matrix of `Base.internalDirectSum hEi hEt b` along
 `Base.supportInternalDirectSumEquiv hEi hEt b` yields the block-diagonal matrix of the summands'
@@ -319,12 +342,24 @@ theorem Base.cartanMatrixIn_internalDirectSum [DecidableEq κ]
         (Base.supportInternalDirectSumEquiv hEi hEt b)
         (Base.supportInternalDirectSumEquiv hEi hEt b) =
       Matrix.blockDiagonal' fun c ↦ (b c).cartanMatrixIn S := by
-  ext ⟨c, i⟩ ⟨d, j⟩
-  by_cases hcd : c = d
-  · subst hcd
-    simp [Base.cartanMatrixIn_def, internalDirectSum_pairingIn_same]
-  · simp [Base.cartanMatrixIn_def, Matrix.blockDiagonal'_apply_ne _ _ _ hcd,
-      internalDirectSum_pairingIn_ne, hcd]
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let _ : DecidableEq κ := Classical.decEq κ
+  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
+  let e := piEquivInternalDirectSum hEi hEt P
+  change (((Base.pi b).map e).cartanMatrixIn S).reindex
+      (((Base.pi b).supportMapEquiv e).symm.trans (Base.supportPiEquiv b))
+      (((Base.pi b).supportMapEquiv e).symm.trans (Base.supportPiEquiv b)) = _
+  have hmap : ((Base.pi b).map e).cartanMatrixIn S =
+      ((Base.pi b).cartanMatrixIn S).reindex
+        ((Base.pi b).supportMapEquiv e) ((Base.pi b).supportMapEquiv e) := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    have hp := e.toHom.pairingIn_indexEquiv S
+      (((Base.pi b).supportMapEquiv e).symm ⟨i, hi⟩).val
+      (((Base.pi b).supportMapEquiv e).symm ⟨j, hj⟩).val
+    simpa [Base.cartanMatrixIn_def, e] using hp
+  rw [hmap, ← _root_.Equiv.trans_apply, Matrix.reindex_trans, ← _root_.Equiv.trans_assoc,
+    _root_.Equiv.self_trans_symm, _root_.Equiv.refl_trans]
+  convert Base.cartanMatrixIn_pi S b
 
 end Internal
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.DirectSum.Internal
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Irreducible component decomposition as an internal direct sum
@@ -28,7 +29,8 @@ pairing `P.flip.toPerfPair.symm`, and the index bijection tagging each root with
 
 * `RootPairing.equivInternalDirectSumComponentPairing_weightMap`,
   `RootPairing.equivInternalDirectSumComponentPairing_coweightMap`,
-  `RootPairing.equivInternalDirectSumComponentPairing_indexEquiv`: formulas for the maps of
+  `RootPairing.equivInternalDirectSumComponentPairing_indexEquiv`,
+  `RootPairing.equivInternalDirectSumComponentPairing_indexEquiv_symm`: formulas for the maps of
   `RootPairing.equivInternalDirectSumComponentPairing`.
 
 ## References
@@ -45,42 +47,42 @@ namespace RootPairing
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] (P : RootPairing ι K M N)
 
+private theorem mapDual_eq_internalDirectSumComponentPairing [NeZero (2 : K)] [Finite ι]
+    [P.IsRootSystem] :
+    P.mapDual ((_root_.Equiv.sigmaFiberEquiv P.componentOf).symm.trans
+        (_root_.Equiv.sigmaCongrRight fun C ↦
+          _root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm))
+        (LinearEquiv.refl K M) =
+      internalDirectSum P.iSupIndep_componentSpace
+        (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) P.componentPairing := by
+  refine ext_of_coroot (by simp) ?_ ?_
+  · ext ⟨C, i⟩
+    simp [coe_componentPairing_root]
+    rfl
+  · ext ⟨C, i⟩ x
+    simp
+    rfl
+
 /-- **Canonical decomposition of a finite root system into the internal direct sum of its
 irreducible component pairings** (Bourbaki, Lie VI §1, no. 2). -/
 noncomputable def equivInternalDirectSumComponentPairing [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] :
     P.Equiv (internalDirectSum P.iSupIndep_componentSpace
-      (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) P.componentPairing) where
-  weightMap := LinearMap.id
-  coweightMap := P.flip.toPerfPair.symm.toLinearMap
-  indexEquiv := (_root_.Equiv.sigmaFiberEquiv P.componentOf).symm
-  weight_coweight_transpose := by
-    refine LinearMap.ext fun f ↦ LinearMap.ext fun x ↦ ?_
-    simp
-  root_weightMap := by
-    ext i
-    exact (coe_componentPairing_root P (P.componentOf i) ⟨i, rfl⟩).symm.trans
-      (internalDirectSum_root P.iSupIndep_componentSpace
-        (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top)
-        P.componentPairing (P.componentOf i) ⟨i, rfl⟩).symm
-  coroot_coweightMap := by
-    ext ⟨C, ⟨i, hi⟩⟩
-    apply P.flip.toPerfPair.injective
-    refine LinearMap.ext fun x ↦ ?_
-    simp only [Function.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.apply_symm_apply, internalDirectSum_coroot, LinearMap.comp_apply,
-      internalProjection_componentSpace_eq_componentProj]
-    exact componentPairing_coroot'_componentProj P C ⟨i, hi⟩ x
-  bijective_weightMap := Function.bijective_id
-  bijective_coweightMap := LinearEquiv.bijective _
+      (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) P.componentPairing) :=
+  (P.equivMapDual ((_root_.Equiv.sigmaFiberEquiv P.componentOf).symm.trans
+      (_root_.Equiv.sigmaCongrRight fun C ↦
+        _root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm))
+      (LinearEquiv.refl K M)).cast
+    P.mapDual_eq_internalDirectSumComponentPairing
 
 /-- The weight map of `RootPairing.equivInternalDirectSumComponentPairing` is the identity
 `LinearMap.id : M →ₗ[K] M`. -/
 @[simp]
 theorem equivInternalDirectSumComponentPairing_weightMap [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] :
-    (P.equivInternalDirectSumComponentPairing).weightMap = LinearMap.id :=
-  (rfl)
+    (P.equivInternalDirectSumComponentPairing).weightMap = LinearMap.id := by
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_weightMap, equivMapDual_weightMap]
+  rfl
 
 /-- The contravariant coweight map of `RootPairing.equivInternalDirectSumComponentPairing` sends
 ambient functionals `Module.Dual K M` back to `N` via the inverse perfect pairing
@@ -88,15 +90,28 @@ ambient functionals `Module.Dual K M` back to `N` via the inverse perfect pairin
 @[simp]
 theorem equivInternalDirectSumComponentPairing_coweightMap [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] :
-    (P.equivInternalDirectSumComponentPairing).coweightMap = P.flip.toPerfPair.symm.toLinearMap :=
-  (rfl)
+    (P.equivInternalDirectSumComponentPairing).coweightMap =
+      P.flip.toPerfPair.symm.toLinearMap := by
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_coweightMap, equivMapDual_coweightMap]
+  ext f
+  simp
 
 /-- The index bijection of `RootPairing.equivInternalDirectSumComponentPairing` tags each root
 index `i` with its irreducible component as `⟨P.componentOf i, ⟨i, rfl⟩⟩`. -/
 @[simp]
 theorem equivInternalDirectSumComponentPairing_indexEquiv [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] (i : ι) :
-    (P.equivInternalDirectSumComponentPairing).indexEquiv i = ⟨P.componentOf i, ⟨i, rfl⟩⟩ :=
-  (rfl)
+    (P.equivInternalDirectSumComponentPairing).indexEquiv i = ⟨P.componentOf i, ⟨i, rfl⟩⟩ := by
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv]
+  rfl
+
+/-- The inverse index bijection of `RootPairing.equivInternalDirectSumComponentPairing` extracts the
+underlying root index from a component root. -/
+@[simp]
+theorem equivInternalDirectSumComponentPairing_indexEquiv_symm [NeZero (2 : K)] [Finite ι]
+    [P.IsRootSystem] (C : P.Component) (i : C.supp) :
+    (P.equivInternalDirectSumComponentPairing).indexEquiv.symm ⟨C, i⟩ = i.val := by
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv]
+  rfl
 
 end RootPairing

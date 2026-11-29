@@ -48,14 +48,16 @@ subring-valuedness, reducedness, and functoriality results for `internalDirectSu
 
 ## Main results
 
-* `RootPairing.toPerfPair_symm_internalDirectSum_coroot_comp_same`,
+* `RootPairing.coe_internalDirectSum_root`, `RootPairing.coe_internalDirectSum_coroot`,
+  `RootPairing.toPerfPair_symm_internalDirectSum_coroot_comp_same`,
   `RootPairing.range_internalDirectSum_root`,
   `RootPairing.coe_mem_range_internalDirectSum_root_iff`,
   `RootPairing.range_internalDirectSum_coroot`,
-  `RootPairing.comp_internalProjection_mem_range_internalDirectSum_coroot_iff`: coroot restriction
-  and characterization of roots and coroots of an internal direct sum inside `M` and
-  `Module.Dual R M`.
-* `RootPairing.piEquivInternalDirectSum_weightMap_apply`,
+  `RootPairing.comp_internalProjection_mem_range_internalDirectSum_coroot_iff`: root and coroot
+  evaluations, coroot restriction, and characterization of roots and coroots of an internal direct
+  sum inside `M` and `Module.Dual R M`.
+* `RootPairing.piEquivInternalDirectSum_weightEquiv`,
+  `RootPairing.piEquivInternalDirectSum_weightMap_apply`,
   `RootPairing.piEquivInternalDirectSum_weightMap_single`,
   `RootPairing.piEquivInternalDirectSum_weightEquiv_symm_apply`,
   `RootPairing.piEquivInternalDirectSum_coweightMap_apply`,
@@ -202,15 +204,26 @@ theorem internalDirectSum_root (c : κ) (i : ι c) :
   (rfl)
 
 @[simp]
+theorem coe_internalDirectSum_root :
+    ⇑(internalDirectSum hEi hEt P).root = fun s : Σ c, ι c ↦ ((P s.1).root s.2 : M) :=
+  funext fun ⟨c, i⟩ ↦ internalDirectSum_root hEi hEt P c i
+
+@[simp]
 theorem internalDirectSum_coroot (c : κ) (i : ι c) :
     (internalDirectSum hEi hEt P).coroot ⟨c, i⟩ =
       ((P c).coroot' i).comp (internalProjection hEi hEt c) :=
   (rfl)
 
+@[simp]
+theorem coe_internalDirectSum_coroot :
+    ⇑(internalDirectSum hEi hEt P).coroot =
+      fun s : Σ c, ι c ↦ ((P s.1).coroot' s.2).comp (internalProjection hEi hEt s.1) :=
+  funext fun ⟨c, i⟩ ↦ internalDirectSum_coroot hEi hEt P c i
+
 theorem internalDirectSum_coroot'_apply (c : κ) (i : ι c) (x : M) :
     (internalDirectSum hEi hEt P).coroot' ⟨c, i⟩ x =
-      (P c).coroot' i (internalProjection hEi hEt c x) :=
-  (rfl)
+      (P c).coroot' i (internalProjection hEi hEt c x) := by
+  simp [coroot', internalDirectSum_toLinearMap, internalDirectSum_coroot]
 
 /-- Restricting a coroot of `internalDirectSum` from summand `c` to `E c` recovers `(P c).coroot i`
 via the summand perfect pairing. -/
@@ -249,8 +262,8 @@ theorem internalDirectSum_reflectionPerm_ne {c d : κ} (hcd : c ≠ d) (i : ι c
 /-- Formula for the reflection of an internal direct sum at `⟨c, i⟩` on an arbitrary vector. -/
 theorem internalDirectSum_reflection_apply (c : κ) (i : ι c) (x : M) :
     (internalDirectSum hEi hEt P).reflection ⟨c, i⟩ x =
-      x - (P c).coroot' i (internalProjection hEi hEt c x) • ((P c).root i : M) :=
-  (rfl)
+      x - (P c).coroot' i (internalProjection hEi hEt c x) • ((P c).root i : M) := by
+  rw [reflection_apply, internalDirectSum_coroot'_apply, internalDirectSum_root]
 
 @[simp]
 theorem internalDirectSum_reflection_apply_coe (c : κ) (i : ι c) (x : E c) :
@@ -279,8 +292,9 @@ theorem internalProjection_internalDirectSum_reflection_ne {c d : κ} (hdc : d �
 functional. -/
 theorem internalDirectSum_coreflection_apply (c : κ) (i : ι c) (f : Module.Dual R M) :
     (internalDirectSum hEi hEt P).coreflection ⟨c, i⟩ f =
-      f - f ((P c).root i : M) • ((P c).coroot' i).comp (internalProjection hEi hEt c) :=
-  (rfl)
+      f - f ((P c).root i : M) • ((P c).coroot' i).comp (internalProjection hEi hEt c) := by
+  rw [coreflection_apply, root', internalDirectSum_toLinearMap, internalDirectSum_root,
+    Module.Dual.eval_apply, internalDirectSum_coroot]
 
 @[simp]
 theorem internalDirectSum_coreflection_comp_subtype_same (c : κ) (i : ι c)
@@ -303,9 +317,7 @@ theorem internalDirectSum_coreflection_comp_subtype_ne {c d : κ} (hdc : d ≠ c
 In particular, no sum of roots from distinct summands is a root. -/
 theorem range_internalDirectSum_root :
     range (internalDirectSum hEi hEt P).root = ⋃ c, Subtype.val '' range (P c).root := by
-  have h : ⇑(internalDirectSum hEi hEt P).root =
-      fun s : Σ c, ι c ↦ ((P s.1).root s.2 : M) := rfl
-  rw [h, Set.range_sigma_eq_iUnion_range]
+  rw [coe_internalDirectSum_root, Set.range_sigma_eq_iUnion_range]
   exact iUnion_congr fun c ↦ Set.range_comp' Subtype.val (P c).root
 
 /-- An element `(x : M)` from summand `E c` is a root of `internalDirectSum` iff `x` is a root
@@ -324,9 +336,7 @@ theorem range_internalDirectSum_coroot :
     range (internalDirectSum hEi hEt P).coroot =
       ⋃ c, (fun g : Module.Dual R (E c) ↦ g.comp (internalProjection hEi hEt c)) ''
         range (P c).coroot' := by
-  have h : ⇑(internalDirectSum hEi hEt P).coroot =
-      fun s : Σ c, ι c ↦ ((P s.1).coroot' s.2).comp (internalProjection hEi hEt s.1) := rfl
-  rw [h, Set.range_sigma_eq_iUnion_range]
+  rw [coe_internalDirectSum_coroot, Set.range_sigma_eq_iUnion_range]
   exact iUnion_congr fun c ↦
     Set.range_comp' (fun g : Module.Dual R (E c) ↦ g.comp (internalProjection hEi hEt c))
       (P c).coroot'
@@ -395,33 +405,38 @@ theorem piEquivInternalDirectSum_indexEquiv_symm [DecidableEq κ] (s : Σ c, ι 
   rw [piEquivInternalDirectSum, Equiv.cast_indexEquiv, equivMapDual_indexEquiv,
     _root_.Equiv.refl_symm, _root_.Equiv.refl_apply]
 
+/-- The weight-space linear equivalence of `RootPairing.piEquivInternalDirectSum` is
+`TauCeti.internalDirectSumEquiv`.
+
+Not a `simp` lemma: `RootPairing.piEquivInternalDirectSum_weightMap_single` and
+`RootPairing.piEquivInternalDirectSum_weightEquiv_symm_apply` are the `@[simp]` normal forms. -/
+theorem piEquivInternalDirectSum_weightEquiv [DecidableEq κ] :
+    (piEquivInternalDirectSum hEi hEt P).weightEquiv = internalDirectSumEquiv hEi hEt := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  rw [Equiv.weightEquiv_apply, piEquivInternalDirectSum, Equiv.cast_weightMap,
+    ← Equiv.weightEquiv_apply, equivMapDual_weightEquiv]
+
 /-- The weight map of `RootPairing.piEquivInternalDirectSum` sums the summand vectors in `M`.
 
 Not a `simp` lemma: `RootPairing.piEquivInternalDirectSum_weightMap_single` is the `@[simp]` normal
 form on single-coordinate inputs. -/
 theorem piEquivInternalDirectSum_weightMap_apply [DecidableEq κ] (x : ∀ c, E c) :
     (piEquivInternalDirectSum hEi hEt P).weightMap x = ∑ c, (x c : M) := by
-  rw [piEquivInternalDirectSum, Equiv.cast_weightMap, equivMapDual_weightMap, LinearEquiv.coe_coe,
-    internalDirectSumEquiv_apply]
+  rw [← Equiv.weightEquiv_apply, piEquivInternalDirectSum_weightEquiv, internalDirectSumEquiv_apply]
 
 /-- Applying the weight map of `RootPairing.piEquivInternalDirectSum` to a single-coordinate tuple
 returns the coerced vector in `M`. -/
 @[simp]
 theorem piEquivInternalDirectSum_weightMap_single [DecidableEq κ] (c : κ) (x : E c) :
     (piEquivInternalDirectSum hEi hEt P).weightMap (Pi.single c x) = (x : M) := by
-  rw [piEquivInternalDirectSum, Equiv.cast_weightMap, equivMapDual_weightMap, LinearEquiv.coe_coe,
+  rw [← Equiv.weightEquiv_apply, piEquivInternalDirectSum_weightEquiv,
     internalDirectSumEquiv_single]
 
 @[simp]
 theorem piEquivInternalDirectSum_weightEquiv_symm_apply [DecidableEq κ]
     (x : M) (c : κ) :
     (piEquivInternalDirectSum hEi hEt P).weightEquiv.symm x c = internalProjection hEi hEt c x := by
-  have h : (piEquivInternalDirectSum hEi hEt P).weightEquiv.symm x =
-      (internalDirectSumEquiv hEi hEt).symm x := by
-    rw [LinearEquiv.symm_apply_eq, Equiv.weightEquiv_apply,
-      piEquivInternalDirectSum_weightMap_apply, ← internalDirectSumEquiv_apply hEi hEt,
-      LinearEquiv.apply_symm_apply]
-  rw [h, internalDirectSumEquiv_symm_apply]
+  rw [piEquivInternalDirectSum_weightEquiv, internalDirectSumEquiv_symm_apply]
 
 @[simp]
 theorem piEquivInternalDirectSum_coweightMap_apply [DecidableEq κ]
@@ -464,16 +479,9 @@ theorem mem_rootSpan_internalDirectSum_iff (S : Type*) [CommRing S] [Algebra S R
   let _ := Fintype.ofFinite κ
   let _ := Classical.decEq κ
   let e := piEquivInternalDirectSum hEi hEt P
-  refine ⟨fun hx c ↦ ?_, fun hx ↦ ?_⟩
-  · have hmem : e.symm.weightMap x ∈ (pi P).rootSpan S :=
-      e.symm.toHom.weightMap_mem_rootSpan hx
-    rw [RootPairing.rootSpan, mem_rootSpan_pi_iff] at hmem
-    simpa [e, Equiv.inv_weightMap] using hmem c
-  · have hmem : e.weightEquiv.symm x ∈ (pi P).rootSpan S := by
-      rw [RootPairing.rootSpan, mem_rootSpan_pi_iff]
-      intro c
-      simpa [e] using hx c
-    simpa [e] using e.toHom.weightMap_mem_rootSpan hmem
+  rw [← e.weightMap_weightEquiv_symm x, e.weightMap_mem_rootSpan_iff, RootPairing.rootSpan,
+    mem_rootSpan_pi_iff]
+  simp [e, RootPairing.rootSpan]
 
 /-- Membership in the `S`-span of coroots of `internalDirectSum` (in particular, the integral coroot
 lattice `corootSpan ℤ`) decomposes by restricting dual functionals to each summand via
@@ -485,16 +493,8 @@ theorem mem_corootSpan_internalDirectSum_iff (S : Type*) [CommRing S] [Algebra S
   let _ := Fintype.ofFinite κ
   let _ := Classical.decEq κ
   let e := piEquivInternalDirectSum hEi hEt P
-  refine ⟨fun hf c ↦ ?_, fun hf ↦ ?_⟩
-  · have hmem : e.coweightMap f ∈ (pi P).corootSpan S :=
-      e.toHom.coweightMap_mem_corootSpan hf
-    rw [RootPairing.corootSpan, mem_corootSpan_pi_iff] at hmem
-    simpa [e] using hmem c
-  · have hmem : e.coweightEquiv f ∈ (pi P).corootSpan S := by
-      rw [RootPairing.corootSpan, mem_corootSpan_pi_iff]
-      intro c
-      simpa [e] using hf c
-    simpa [e] using e.symm.toHom.coweightMap_mem_corootSpan hmem
+  rw [← e.coweightMap_mem_corootSpan_iff, RootPairing.corootSpan, mem_corootSpan_pi_iff]
+  simp [e, RootPairing.corootSpan]
 
 /-- **A finite internal direct sum of root systems is a root system.** -/
 instance isRootSystem_internalDirectSum [∀ c, (P c).IsRootSystem] :
