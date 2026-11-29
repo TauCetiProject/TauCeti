@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
-public import TauCeti.Algebra.Polynomial.Lifts
-public import TauCeti.FieldTheory.RatFunc.Map
-public import TauCeti.FieldTheory.RatFunc.NumDenom
+public import TauCeti.FieldTheory.RatFunc.FixedField
 
 /-!
 # Descent of rational functions under coefficient automorphisms
@@ -37,8 +35,6 @@ of their coefficients. This is the rational-function input to descent of functio
 * `TauCeti.RatFunc.mem_lifts_of_forall_map_mapRingEquiv_eq` and
   `TauCeti.RatFunc.forall_map_mapRingEquiv_eq_iff_mem_lifts`: the same for polynomials over
   `K(X)`.
-* `RatFunc.mem_range_mapRingHom_of_forall_fixed`: descent along the canonical coefficient map
-  for a family of coefficient endomorphisms, not necessarily surjective.
 * `RatFunc.mem_range_mapRingHom_iff_fixed`: the case of a Galois extension `K / F`.
 
 ## References
@@ -60,41 +56,6 @@ open _root_.RatFunc
 variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
 variable [Algebra (RatFunc F) (RatFunc K)] [IsScalarTower F (RatFunc F) (RatFunc K)]
-
-omit [Algebra (RatFunc F) (RatFunc K)] [IsScalarTower F (RatFunc F) (RatFunc K)] in
-/-- Normalizing a fixed rational function makes the numerator and denominator separately fixed,
-so both polynomials lift along the ground-field embedding. -/
-theorem num_denom_mem_lifts_of_forall_mapRingHom_eq
-    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
-    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ σ.injective)) z = z) :
-    z.num ∈ Polynomial.lifts (algebraMap F K) ∧ z.denom ∈ Polynomial.lifts (algebraMap F K) := by
-  have hlift (p : K[X]) (hp : ∀ σ ∈ S, p.map σ = p) :
-      p ∈ Polynomial.lifts (algebraMap F K) :=
-    (Polynomial.lifts_iff_coeff_lifts p).mpr fun n ↦ hS _ fun σ hσ ↦ by
-      simpa only [Polynomial.coeff_map] using congr(($(hp σ hσ)).coeff n)
-  exact ⟨hlift z.num (fun σ hσ ↦ by
-    simpa only [num_mapRingHom] using congr(num $(hz σ hσ))),
-    hlift z.denom (fun σ hσ ↦ by
-      simpa only [denom_mapRingHom] using congr(denom $(hz σ hσ)))⟩
-
-/-- A rational function fixed by coefficient endomorphisms comes from the ground field
-if their common fixed coefficients come from the ground field. The ground-field map must
-send the rational variable to the rational variable. -/
-theorem mem_range_of_forall_mapRingHom_eq
-    (hX : algebraMap (RatFunc F) (RatFunc K) RatFunc.X = RatFunc.X)
-    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
-    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ σ.injective)) z = z) :
-    z ∈ Set.range (algebraMap (RatFunc F) (RatFunc K)) := by
-  obtain ⟨hn, hd⟩ := num_denom_mem_lifts_of_forall_mapRingHom_eq hS hz
-  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp hn
-  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp hd
-  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
-  rw [map_div₀, algebraMap_ratFunc_algebraMap_polynomial hX,
-    algebraMap_ratFunc_algebraMap_polynomial hX, hp, hq, num_div_denom]
 
 /-- **Descent of a rational function along a set of automorphisms.** Let `S` be a set of
 automorphisms of `K` whose common fixed points are the image of `F`. A rational function over `K`
@@ -158,24 +119,6 @@ namespace RatFunc
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
-/-- A rational function fixed by coefficient endomorphisms descends along the canonical
-coefficient map if their common fixed coefficients descend. -/
-theorem mem_range_mapRingHom_of_forall_fixed
-    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
-    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ σ.injective)) z = z) :
-    z ∈ Set.range (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (Polynomial.map_injective _ (algebraMap F K).injective))) := by
-  obtain ⟨hn, hd⟩ := TauCeti.RatFunc.num_denom_mem_lifts_of_forall_mapRingHom_eq hS hz
-  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp hn
-  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp hd
-  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
-  -- The coefficient map sends the lifted numerator and denominator back to those of `z`.
-  rw [map_div₀, mapRingHom_algebraMap, mapRingHom_algebraMap, Polynomial.coe_mapRingHom,
-    hp, hq, num_div_denom]
-
 variable [IsGalois F K]
 
 /-- A rational function over a Galois extension comes from the ground field exactly when all
@@ -188,22 +131,29 @@ theorem mem_range_mapRingHom_iff_fixed (z : RatFunc K) :
         mapRingHom (Polynomial.mapRingHom σ.toRingHom)
           (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
             (Polynomial.map_injective _ σ.injective)) z = z := by
-  -- Specialize the general descent theorem to `S = Gal(K/F)` and the map induced by `F → K`.
-  let : Algebra (RatFunc F) (RatFunc K) :=
-    (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
+  constructor
+  · rintro ⟨w, rfl⟩ σ
+    let : Algebra (RatFunc F) (RatFunc K) :=
+      (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
       (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
         (Polynomial.map_injective _ (algebraMap F K).injective))).toAlgebra
-  have hpoly (p : F[X]) : algebraMap (RatFunc F) (RatFunc K) (algebraMap F[X] _ p) =
-      algebraMap K[X] _ (p.map (algebraMap F K)) := by
-    rw [RingHom.algebraMap_toAlgebra, mapRingHom_algebraMap, Polynomial.coe_mapRingHom]
-  have := TauCeti.RatFunc.isScalarTower_of_algebraMap_C (F := F) (K := K) fun c ↦ by
-    rw [← algebraMap_C, ← algebraMap_C, hpoly, Polynomial.map_C]
-  have hX : algebraMap (RatFunc F) (RatFunc K) X = X := by
-    rw [← algebraMap_X, hpoly, Polynomial.map_X, algebraMap_X]
-  rw [← RingHom.algebraMap_toAlgebra (mapRingHom _ _),
-    ← TauCeti.RatFunc.forall_mapRingEquiv_eq_iff_mem_range hX (S := Set.range AlgEquiv.toRingEquiv)
-      fun c ↦ by simpa using (InfiniteGalois.mem_range_algebraMap_iff_fixed c).symm]
-  simp [TauCeti.RatFunc.coe_mapRingEquiv]
+    have hpoly (p : F[X]) : algebraMap (RatFunc F) (RatFunc K) (algebraMap F[X] _ p) =
+        algebraMap K[X] _ (p.map (algebraMap F K)) := by
+      rw [RingHom.algebraMap_toAlgebra, mapRingHom_algebraMap, Polynomial.coe_mapRingHom]
+    have := TauCeti.RatFunc.isScalarTower_of_algebraMap_C (F := F) (K := K) fun c ↦ by
+      rw [← algebraMap_C, ← algebraMap_C, hpoly, Polynomial.map_C]
+    have hX : algebraMap (RatFunc F) (RatFunc K) X = X := by
+      rw [← algebraMap_X, hpoly, Polynomial.map_X, algebraMap_X]
+    have h := mapRingEquiv_algebraMap_ratFunc hX (σ := σ.toRingEquiv) (fun c ↦ σ.commutes c) w
+    simpa only [TauCeti.RatFunc.coe_mapRingEquiv, RingHom.algebraMap_toAlgebra,
+      RingEquiv.toRingHom_eq_coe] using h
+  · intro hz
+    apply z.mem_range_mapRingHom_of_forall_fixed
+      (S := Set.range (fun σ : K ≃ₐ[F] K ↦ σ.toRingHom))
+    · intro c hc
+      exact (InfiniteGalois.mem_range_algebraMap_iff_fixed c).mpr fun σ ↦ hc _ ⟨σ, rfl⟩
+    · rintro _ ⟨σ, rfl⟩
+      exact hz σ
 
 end RatFunc
 

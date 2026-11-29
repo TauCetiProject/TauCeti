@@ -269,22 +269,25 @@ noncomputable def WeierstrassCurve.functionFieldMapBaseChange {k K L : Type*}
 
 open scoped WeierstrassCurve in
 /-- The map along a coefficient algebra homomorphism acts on constants and the two generic
-coordinates by the corresponding rules for `Affine.FunctionField.map`. -/
+coordinates and rational functions by the corresponding rules for `Affine.FunctionField.map`. -/
 private theorem WeierstrassCurve.functionFieldMapBaseChange_spec {k K L : Type*}
     [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
-    (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
-    (∀ a, W.functionFieldMapBaseChange f (algebraMap K (W⁄K).toAffine.FunctionField a) =
-      algebraMap L (W⁄L).toAffine.FunctionField (f a)) ∧
-    W.functionFieldMapBaseChange f (W⁄K).toAffine.genericX = (W⁄L).toAffine.genericX ∧
-    W.functionFieldMapBaseChange f (W⁄K).toAffine.genericY = (W⁄L).toAffine.genericY := by
-  -- Eliminate the target-curve transport before applying the equations for `FunctionField.map`.
-  unfold WeierstrassCurve.functionFieldMapBaseChange
-  generalize_proofs h
-  generalize (W⁄L).toAffine = V at h ⊢
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) (V : WeierstrassCurve.Affine L)
+    (h : (W⁄K).toAffine.map f.toRingHom = V) :
+    (fun (m : (W⁄K).toAffine.FunctionField →+* V.FunctionField) ↦
+      (∀ a, m (algebraMap K (W⁄K).toAffine.FunctionField a) = algebraMap L V.FunctionField (f a)) ∧
+      m (W⁄K).toAffine.genericX = V.genericX ∧
+      m (W⁄K).toAffine.genericY = V.genericY ∧
+      (∀ z : RatFunc K,
+        m (algebraMap (RatFunc K) (W⁄K).toAffine.FunctionField z) =
+          algebraMap (RatFunc L) V.FunctionField
+            (RatFunc.mapRingHom (Polynomial.mapRingHom f.toRingHom)
+              (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+                (Polynomial.map_injective _ f.injective)) z)))
+      (h ▸ Affine.FunctionField.map (W⁄K).toAffine f.toRingHom) := by
   subst V
-  exact ⟨WeierstrassCurve.Affine.FunctionField.map_algebraMap _ _,
-    WeierstrassCurve.Affine.FunctionField.map_genericX _ _,
-    WeierstrassCurve.Affine.FunctionField.map_genericY _ _⟩
+  exact ⟨Affine.FunctionField.map_algebraMap _ _, Affine.FunctionField.map_genericX _ _,
+    Affine.FunctionField.map_genericY _ _, Affine.FunctionField.map_algebraMap_ratFunc _ _⟩
 
 open scoped WeierstrassCurve in
 /-- The function-field map along a coefficient algebra homomorphism applies that homomorphism
@@ -295,7 +298,7 @@ theorem WeierstrassCurve.functionFieldMapBaseChange_algebraMap {k K L : Type*}
     (W : WeierstrassCurve k) (f : K →ₐ[k] L) (a : K) :
     W.functionFieldMapBaseChange f (algebraMap K (W⁄K).toAffine.FunctionField a) =
       algebraMap L (W⁄L).toAffine.FunctionField (f a) :=
-  (W.functionFieldMapBaseChange_spec f).1 a
+  (W.functionFieldMapBaseChange_spec f _ (Affine.map_baseChange W.toAffine f)).1 a
 
 open scoped WeierstrassCurve in
 /-- The function-field map along a coefficient algebra homomorphism preserves the generic
@@ -305,7 +308,7 @@ theorem WeierstrassCurve.functionFieldMapBaseChange_genericX {k K L : Type*}
     [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
     (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
     W.functionFieldMapBaseChange f (W⁄K).toAffine.genericX = (W⁄L).toAffine.genericX :=
-  (W.functionFieldMapBaseChange_spec f).2.1
+  (W.functionFieldMapBaseChange_spec f _ (Affine.map_baseChange W.toAffine f)).2.1
 
 open scoped WeierstrassCurve in
 /-- The function-field map along a coefficient algebra homomorphism preserves the generic
@@ -315,7 +318,21 @@ theorem WeierstrassCurve.functionFieldMapBaseChange_genericY {k K L : Type*}
     [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
     (W : WeierstrassCurve k) (f : K →ₐ[k] L) :
     W.functionFieldMapBaseChange f (W⁄K).toAffine.genericY = (W⁄L).toAffine.genericY :=
-  (W.functionFieldMapBaseChange_spec f).2.2
+  (W.functionFieldMapBaseChange_spec f _ (Affine.map_baseChange W.toAffine f)).2.2.1
+
+open scoped WeierstrassCurve in
+/-- Changing coefficients on a base-changed Weierstrass function field restricts to the same
+coefficient map on its rational-function subfield. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_algebraMap_ratFunc {k K L : Type*}
+    [Field k] [Field K] [Field L] [Algebra k K] [Algebra k L]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) (z : RatFunc K) :
+    W.functionFieldMapBaseChange f (algebraMap (RatFunc K) (W⁄K).toAffine.FunctionField z) =
+      algebraMap (RatFunc L) (W⁄L).toAffine.FunctionField
+        (RatFunc.mapRingHom (Polynomial.mapRingHom f.toRingHom)
+          (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+            (Polynomial.map_injective _ f.injective)) z) :=
+  (W.functionFieldMapBaseChange_spec f _ (Affine.map_baseChange W.toAffine f)).2.2.2 z
 
 open scoped WeierstrassCurve in
 /-- The identity on the coefficients induces the identity on the function field. -/

@@ -40,8 +40,9 @@ theorem geometricEndOrderEquivOfIsOrdinary_map (hW : W.IsOrdinary p)
     W.geometricEndOrderEquivOfIsOrdinary hW (f.map (algebraMap F (SeparableClosure F))) =
       TauCeti.OrdinaryEnd.orderEquiv hW ((TauCeti.OrdinaryEnd.ringEquiv hW).symm f) := by
   let g : W.GeometricEnd := f.map (algebraMap F (SeparableClosure F))
-  have hg : (W.geometricEndEquivOfIsOrdinary hW).symm g = f :=
-    W.baseChangeEndEquivOfIsOrdinary_symm_map (SeparableClosure F) hW f
+  have hg : (W.geometricEndEquivOfIsOrdinary hW).symm g = f := by
+    simpa only [baseChangeEndEquivOfIsOrdinary_apply] using
+      (W.geometricEndEquivOfIsOrdinary hW).symm_apply_apply f
   have h : W.geometricEndOrderEquivOfIsOrdinary hW g =
       TauCeti.OrdinaryEnd.orderEquiv hW ((TauCeti.OrdinaryEnd.ringEquiv hW).symm f) := by
     simp only [geometricEndOrderEquivOfIsOrdinary, RingEquiv.trans_apply, hg]

@@ -65,14 +65,6 @@ theorem baseChangeEndEquivOfIsOrdinary_apply (hW : W.IsOrdinary p)
     W.baseChangeEndEquivOfIsOrdinary K hW f = f.map (algebraMap F K) :=
   (RingEquiv.ofBijective_apply _ _ _).trans (Hom.mapRingHom_apply _ _)
 
-/-- Descending a base-changed endomorphism recovers the original endomorphism. -/
-@[simp↓] -- Cancel before simp rewrites the coefficient map for a concrete extension.
-theorem baseChangeEndEquivOfIsOrdinary_symm_map (hW : W.IsOrdinary p)
-    (f : Hom W.toAffine W.toAffine) :
-    (W.baseChangeEndEquivOfIsOrdinary K hW).symm (f.map (algebraMap F K)) = f := by
-  simpa only [baseChangeEndEquivOfIsOrdinary_apply] using
-    (W.baseChangeEndEquivOfIsOrdinary K hW).symm_apply_apply f
-
 /-- Base change identifies the rational and geometric endomorphism rings of an ordinary
 elliptic curve over a finite field (Silverman V.3). -/
 noncomputable abbrev geometricEndEquivOfIsOrdinary (hW : W.IsOrdinary p) :
