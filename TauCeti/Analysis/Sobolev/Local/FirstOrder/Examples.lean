@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.SequenceL2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Hyperplane
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
@@ -58,27 +59,6 @@ open scoped ENNReal Topology RealInnerProductSpace
 
 namespace TauCeti
 
-/-- Every continuous linear functional on `ℓ²(ℝ, ℝ)` vanishes almost everywhere when composed with
-`t ↦ lp.single 2 t 1`. -/
-theorem _root_.StrongDual.comp_lpSingle_ae_eq_zero
-    (ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2)) :
-    (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ))) =ᵐ[volume] 0 := by
-  classical
-  let H := lp (fun _ : ℝ => ℝ) 2
-  let w : H := (InnerProductSpace.toDual ℝ H).symm ℓ
-  have hw_eval : ∀ t : ℝ, ℓ (lp.single 2 t (1 : ℝ)) = w t := fun t => by
-    have h1 : ℓ (lp.single 2 t (1 : ℝ)) = ⟪w, lp.single 2 t (1 : ℝ)⟫ := by simp [w]
-    rw [h1, lp.inner_single_right]
-    simp
-  have hcnt : (Function.support fun t : ℝ => (w : ℝ → ℝ) t).Countable := by
-    have hs : Summable fun t : ℝ => ‖(w : ℝ → ℝ) t‖ ^ (2 : ℝ≥0∞).toReal :=
-      (lp.memℓp w).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
-    refine hs.countable_support.mono fun t ht => ?_
-    simp [ht]
-  filter_upwards [compl_mem_ae_iff.2 (hcnt.measure_zero _)] with t ht
-  rw [Pi.zero_apply, hw_eval]
-  exact Function.notMem_support.1 ht
-
 /-- `t ↦ lp.single 2 t 1` fails `MemLpLoc p U` for every exponent `p` (even `p = 0`) on any set
 `U ⊆ ℝ` with nonempty interior, because it sends a compact interval of positive measure inside `U`
 to pairwise `1`-separated vectors. -/
@@ -113,7 +93,7 @@ theorem forall_strongDual_memW1pLoc_and_not_memLpLoc_lpSingle (p : ℝ≥0∞) :
       MemW1pLoc p ⊤ (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ)))) ∧
     ¬ MemLpLoc p (Set.univ : Set ℝ) (fun t : ℝ => lp.single 2 t (1 : ℝ)) :=
   ⟨fun ℓ => (memW1pLoc_zero (p := p) (Ω := (⊤ : Opens ℝ)) (F := ℝ)).congr_ae
-      (ae_restrict_of_ae ℓ.comp_lpSingle_ae_eq_zero.symm),
+      (ae_restrict_of_ae (ℓ.comp_lpSingle_ae_eq_zero volume).symm),
     not_memLpLoc_lpSingle p (by simp)⟩
 
 /-- The identity map of a finite-dimensional real normed space belongs to `MemW1pLoc p Ω` on every

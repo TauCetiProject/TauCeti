@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.SequenceL2
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
@@ -688,7 +689,7 @@ theorem _root_.StrongDual.memWkpLoc_comp_lpSingle
     (ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2)) (q : ENNReal) (S : Set ℝ) (k : ℕ) :
     MemWkpLoc q S k (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ))) volume :=
   (memWkpLoc_zero_fun (μ := volume)).congr_ae
-    (ae_restrict_of_ae ℓ.comp_lpSingle_ae_eq_zero.symm)
+    (ae_restrict_of_ae (ℓ.comp_lpSingle_ae_eq_zero volume).symm)
 
 /-- `t ↦ lp.single 2 t 1` lies in no `MemWkpLoc q S k` for every exponent `q` (even `q = 0`) on
 any set `S ⊆ ℝ` with nonempty interior: weak scalar membership does not imply strong
