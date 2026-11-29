@@ -14,6 +14,8 @@ import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.AddCircle
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 import TauCeti.Topology.Homotopy.DeformationRetract
+import TauCeti.Topology.Homotopy.Homotopic.Rel
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The diffeomorphism group of the circle
@@ -34,7 +36,8 @@ straightening homotopy `AddCircle.straighteningHomotopy` deforms `Diff(ℝ / ℤ
 `θ ↦ a ± θ`, and these are exactly the diffeomorphisms that `AddCircle.diffeomorphSphere` carries to
 restrictions of orthogonal transformations: through `θ ↦ exp (2πiθ)` they are the restrictions of
 the real linear isometries `z ↦ u z` and `z ↦ u * conj z` of `ℂ`
-(`AddCircle.mem_isometryDiffeomorphs_iff_exists_linearIsometryEquiv`). Since `O(2)` is compact,
+(`TauCeti.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv`,
+`TauCeti.diffCongr_mem_range_orthogonalToDiffSphere_iff`). Since `O(2)` is compact,
 its image in `Diff(S¹)` is homeomorphic to it (`TauCeti.isClosedEmbedding_orthogonalToDiffSphere`),
 which makes the retraction `TauCeti.diffCircleToOrthogonal` continuous.
 
@@ -121,7 +124,7 @@ variable {n : ℕ∞}
 /-- Conjugating a diffeomorphism `g` of `ℝ / ℤ` to `S¹` through `AddCircle.diffeomorphSphere`
 gives the restriction of an orthogonal transformation exactly when `g` is one of the isometries
 `θ ↦ a ± θ`. -/
-private theorem diffCongr_mem_range_orthogonalToDiffSphere_iff
+theorem diffCongr_mem_range_orthogonalToDiffSphere_iff
     (g : AddCircle (1 : ℝ) ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (1 : ℝ)) :
     Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n) g ∈
         Set.range (orthogonalToDiffSphere 1 n) ↔
@@ -130,7 +133,8 @@ private theorem diffCongr_mem_range_orthogonalToDiffSphere_iff
   set b := Complex.orthonormalBasisOneI.repr
   have hψ (θ : AddCircle (1 : ℝ)) : (ψ θ : EuclideanSpace ℝ (Fin 2)) = b θ.toCircle :=
     AddCircle.coe_diffeomorphSphere_apply 1 n θ
-  rw [AddCircle.mem_isometryDiffeomorphs_iff_exists_linearIsometryEquiv]
+  rw [AddCircle.mem_isometryDiffeomorphs,
+    exists_eq_add_zsmul_iff_exists_linearIsometryEquiv one_ne_zero]
   constructor
   · -- An orthogonal `A` gives the linear isometry `b⁻¹ ∘ A ∘ b` of `ℂ`.
     rintro ⟨A, hA⟩
@@ -146,60 +150,39 @@ private theorem diffCongr_mem_range_orthogonalToDiffSphere_iff
     obtain ⟨θ, rfl⟩ := ψ.surjective x
     simp [hψ, hL]
 
-/-- The straightening of `Diff(AddCircle 1)`, transported to `Diff(S¹)` by conjugation. -/
-private noncomputable def straightenSphere (hn : n ≠ 0) (t : unitInterval)
+private theorem diffCongr_diffCongr_symm
     (f : Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n) :
-    Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n :=
-  Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)
-    (AddCircle.straightenDiffeomorph hn t
-      (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm f))
+    Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)
+      (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm f) = f := by
+  rw [← Diffeomorph.diffCongr_symm, MulEquiv.apply_symm_apply]
 
-private theorem continuous_straightenSphere (hn : n ≠ 0) :
-    Continuous fun p : unitInterval × Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n ↦
-      straightenSphere hn p.1 p.2 :=
-  (Diffeomorph.continuous_diffCongr _).comp <| (AddCircle.continuous_straightenDiffeomorph hn).comp
-    (continuous_fst.prodMk ((Diffeomorph.continuous_diffCongr _).comp continuous_snd))
-
-private theorem straightenSphere_zero (hn : n ≠ 0)
+/-- The straightening retraction `AddCircle.straighteningRetraction`, conjugated to `S¹`, lands on
+the orthogonal transformations. -/
+private theorem diffCongr_straighteningRetraction_mem_range (hn : n ≠ 0)
     (f : Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n) :
-    straightenSphere hn 0 f = f := by
-  rw [straightenSphere, AddCircle.straightenDiffeomorph_zero, ← Diffeomorph.diffCongr_symm,
-    MulEquiv.apply_symm_apply]
+    Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)
+        (AddCircle.straighteningRetraction hn
+          (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm f)) ∈
+      Set.range (orthogonalToDiffSphere 1 n) :=
+  (diffCongr_mem_range_orthogonalToDiffSphere_iff _).2 (Subtype.property _)
 
-/-- At time `1` the straightening lands on the orthogonal transformations. -/
-private theorem straightenSphere_one_mem_range (hn : n ≠ 0)
-    (f : Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n) :
-    straightenSphere hn 1 f ∈ Set.range (orthogonalToDiffSphere 1 n) := by
-  have h := (AddCircle.straighteningRetraction hn
-    (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm f)).property
-  rw [AddCircle.coe_straighteningRetraction_apply] at h
-  exact (diffCongr_mem_range_orthogonalToDiffSphere_iff _).2 h
-
-/-- The straightening fixes the orthogonal transformations at all times. -/
-private theorem straightenSphere_of_mem_range (hn : n ≠ 0) (t : unitInterval)
-    {f : Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n}
-    (hf : f ∈ Set.range (orthogonalToDiffSphere 1 n)) : straightenSphere hn t f = f := by
-  rw [← MulEquiv.apply_symm_apply (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)) f,
-    Diffeomorph.diffCongr_symm] at hf
-  obtain ⟨_, _, _, hg⟩ := AddCircle.mem_isometryDiffeomorphs.1
-    ((diffCongr_mem_range_orthogonalToDiffSphere_iff _).1 hf)
-  rw [straightenSphere, AddCircle.straightenDiffeomorph_of_forall_eq_add_zsmul hn t hg,
-    ← Diffeomorph.diffCongr_symm, MulEquiv.apply_symm_apply]
-
-open scoped TauCeti.DiffeomorphWeakWhitney in
 /-- **The straightening retraction of `Diff(S¹)` onto `O(2)`**, for `C^n` diffeomorphisms with
 `n ≠ 0`, `n ≤ ∞`, in the weak Whitney topology. Read through the parametrization
 `AddCircle.diffeomorphSphere` of `S¹` by `ℝ / ℤ`, a diffeomorphism `f` goes to the isometry
-`θ ↦ f 0 ± θ` (`AddCircle.straighteningRetraction`), which is the restriction of a unique
-orthogonal transformation (`TauCeti.orthogonalToDiffSphere_diffCircleToOrthogonal`). It is a left
-inverse of the reference inclusion (`TauCeti.diffCircleToOrthogonal_orthogonalToDiffSphere`). -/
+`θ ↦ f 0 + d • θ`, where `d = ±1` is the degree of `f`, so the sign is `+` for
+orientation-preserving `f` and `-` for orientation-reversing `f`
+(`AddCircle.straighteningRetraction`). This isometry is the restriction of a unique orthogonal
+transformation (`TauCeti.orthogonalToDiffSphere_diffCircleToOrthogonal`). It is a left inverse of
+the reference inclusion (`TauCeti.diffCircleToOrthogonal_orthogonalToDiffSphere`). -/
 noncomputable def diffCircleToOrthogonal (hn : n ≠ 0) :
     C(Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n,
       Matrix.orthogonalGroup (Fin 2) ℝ) where
   toFun f := (isClosedEmbedding_orthogonalToDiffSphere 1 n).isEmbedding.toHomeomorph.symm
-    ⟨straightenSphere hn 1 f, straightenSphere_one_mem_range hn f⟩
+    ⟨_, diffCongr_straighteningRetraction_mem_range hn f⟩
   continuous_toFun := Homeomorph.continuous_symm _ |>.comp <|
-    ((continuous_straightenSphere hn).comp (continuous_const.prodMk continuous_id)).subtype_mk _
+    ((Diffeomorph.continuous_diffCongr _).comp <| continuous_subtypeVal.comp <|
+      (AddCircle.straighteningRetraction hn).continuous.comp
+        (Diffeomorph.continuous_diffCongr _)).subtype_mk _
 
 /-- The orthogonal transformation `diffCircleToOrthogonal hn f` restricts on `S¹` to the
 conjugate, by `AddCircle.diffeomorphSphere`, of the straightened conjugate of `f`. -/
@@ -209,42 +192,69 @@ theorem orthogonalToDiffSphere_diffCircleToOrthogonal (hn : n ≠ 0)
       Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)
         (AddCircle.straighteningRetraction hn
           (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm f)) := by
-  have h := congrArg Subtype.val
+  rw [diffCircleToOrthogonal, ContinuousMap.coe_mk]
+  exact congrArg Subtype.val
     ((isClosedEmbedding_orthogonalToDiffSphere 1 n).isEmbedding.toHomeomorph.apply_symm_apply
-      ⟨straightenSphere hn 1 f, straightenSphere_one_mem_range hn f⟩)
-  rw [Topology.IsEmbedding.toHomeomorph_apply_coe] at h
-  rw [AddCircle.coe_straighteningRetraction_apply]
-  -- `diffCircleToOrthogonal hn f` is by definition the preimage of `straightenSphere hn 1 f`
-  -- under the homeomorphism onto the image, and `straightenSphere` is the conjugated straightening.
-  exact h
+      ⟨_, diffCongr_straighteningRetraction_mem_range hn f⟩)
 
 /-- **The straightening retraction is a retraction**: it is a left inverse of the reference
 inclusion `O(2) → Diff(S¹)`. -/
+@[simp]
 theorem diffCircleToOrthogonal_orthogonalToDiffSphere (hn : n ≠ 0)
     (A : Matrix.orthogonalGroup (Fin 2) ℝ) :
     diffCircleToOrthogonal hn (orthogonalToDiffSphere 1 n A) = A := by
   refine orthogonalToDiffSphere_injective 1 n ?_
-  rw [orthogonalToDiffSphere_diffCircleToOrthogonal, AddCircle.coe_straighteningRetraction_apply]
-  exact straightenSphere_of_mem_range hn 1 ⟨A, rfl⟩
+  have hA := (diffCongr_mem_range_orthogonalToDiffSphere_iff
+    (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm (orthogonalToDiffSphere 1 n A))).1
+      ((diffCongr_diffCongr_symm _).symm ▸ ⟨A, rfl⟩)
+  rw [orthogonalToDiffSphere_diffCircleToOrthogonal,
+    AddCircle.straighteningRetraction_coe hn ⟨_, hA⟩, diffCongr_diffCongr_symm]
+
+/-- The orthogonal transformations of `S¹` are the conjugates of the isometries of `ℝ / ℤ`. -/
+private theorem range_orthogonalToDiffSphere_subset_preimage :
+    Set.range (orthogonalToDiffSphere 1 n) ⊆
+      (⟨Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm,
+          Diffeomorph.continuous_diffCongr _⟩ :
+        C(Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n,
+          AddCircle (1 : ℝ) ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (1 : ℝ))) ⁻¹'
+        AddCircle.isometryDiffeomorphs 1 n := fun f hf ↦
+  (diffCongr_mem_range_orthogonalToDiffSphere_iff _).1
+    (by rwa [ContinuousMap.coe_mk, diffCongr_diffCongr_symm])
 
 /-- **`Diff(S¹)` deformation retracts onto `O(2)`.** The straightening homotopy of
-`AddCircle.straighteningHomotopy`, transported to `S¹` by `AddCircle.diffeomorphSphere`: a
-homotopy in `Diff(S¹)` from the identity to the reference inclusion composed with the retraction
-`TauCeti.diffCircleToOrthogonal`, fixing the orthogonal transformations throughout. -/
+`AddCircle.straighteningHomotopy`, transported to `S¹` by conjugation with
+`AddCircle.diffeomorphSphere`: a homotopy in `Diff(S¹)` from the identity to the reference
+inclusion composed with the retraction `TauCeti.diffCircleToOrthogonal`, fixing the orthogonal
+transformations throughout. -/
 noncomputable def diffCircleStraighteningHomotopy (hn : n ≠ 0) :
     ContinuousMap.HomotopyRel
       (ContinuousMap.id (Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n))
       ((continuousOrthogonalToDiffSphere 1 n).comp (diffCircleToOrthogonal hn))
-      (Set.range (orthogonalToDiffSphere 1 n)) where
-  toFun p := straightenSphere hn p.1 p.2
-  continuous_toFun := continuous_straightenSphere hn
-  map_zero_left := straightenSphere_zero hn
-  map_one_left f := by
-    rw [ContinuousMap.comp_apply, continuousOrthogonalToDiffSphere_apply,
-      orthogonalToDiffSphere_diffCircleToOrthogonal, AddCircle.coe_straighteningRetraction_apply]
-    -- Both sides are the conjugated straightening at time `1`, by definition of `straightenSphere`.
-    rfl
-  prop' t _ hf := straightenSphere_of_mem_range hn t hf
+      (Set.range (orthogonalToDiffSphere 1 n)) :=
+  ((((AddCircle.straighteningHomotopy hn).precomp
+    ⟨Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm,
+      Diffeomorph.continuous_diffCongr _⟩).compContinuousMap
+    ⟨Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n),
+      Diffeomorph.continuous_diffCongr _⟩).cast
+      (ContinuousMap.ext diffCongr_diffCongr_symm)
+      (ContinuousMap.ext fun f ↦ by simp [continuousOrthogonalToDiffSphere_apply,
+        orthogonalToDiffSphere_diffCircleToOrthogonal])).mono
+    range_orthogonalToDiffSphere_subset_preimage
+
+/-- The homotopy `TauCeti.diffCircleStraighteningHomotopy` at time `t` is the straightening
+`AddCircle.straightenDiffeomorph` at time `t`, conjugated to `S¹` by
+`AddCircle.diffeomorphSphere`. -/
+@[simp]
+theorem diffCircleStraighteningHomotopy_apply (hn : n ≠ 0)
+    (p : unitInterval × Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n) :
+    diffCircleStraighteningHomotopy hn p =
+      Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n)
+        (AddCircle.straightenDiffeomorph hn p.1
+          (Diffeomorph.diffCongr (AddCircle.diffeomorphSphere 1 n).symm p.2)) := by
+  rw [diffCircleStraighteningHomotopy, ContinuousMap.HomotopyRel.mono_apply,
+    ContinuousMap.HomotopyRel.cast_apply, ContinuousMap.HomotopyRel.compContinuousMap_apply,
+    ContinuousMap.HomotopyRel.precomp_apply, AddCircle.straighteningHomotopy_apply,
+    ContinuousMap.coe_mk, ContinuousMap.coe_mk]
 
 /-- **`Diff(S¹) ≃ O(2)`.** For `0 < n ≤ ∞`, the reference inclusion of the orthogonal group
 `O(2)` into the group of `C^n` diffeomorphisms of the circle `S¹ ⊆ ℝ²`, with the weak Whitney
