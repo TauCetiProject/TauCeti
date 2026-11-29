@@ -32,6 +32,8 @@ absolutely continuous with respect to `|μ|`.
   `ν (s i) → 0`.
 * `MeasureTheory.VectorMeasure.apply_sdiff_of_variation_eq_zero`: `μ (s \ t) = μ s` when
   `|μ| t = 0`.
+* `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
+  `|μ|`-almost everywhere.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_absolutelyContinuous`: `|φ ∘ μ| ≪ |μ|`.
 
@@ -78,6 +80,15 @@ theorem apply_sdiff_of_variation_eq_zero {s t : Set X} (hs : MeasurableSet s)
     (variation_apply_eq_zero ht).1 h _ Set.inter_subset_left (ht.inter hs)
   rw [← of_add_of_sdiff (ht.inter hs) hs Set.inter_subset_right, h0, zero_add,
     Set.sdiff_inter_self_eq_sdiff]
+
+/-- A vector measure takes the same value on two measurable sets that agree up to a set of zero
+variation. -/
+theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hst : s =ᵐ[μ.variation] t) : μ s = μ t := by
+  obtain ⟨hst', hts'⟩ := ae_eq_set.1 hst
+  rw [← apply_sdiff_of_variation_eq_zero hs (hs.diff ht) hst',
+    ← apply_sdiff_of_variation_eq_zero ht (ht.diff hs) hts',
+    Set.sdiff_sdiff_right_self, Set.sdiff_sdiff_right_self, Set.inter_comm]
 
 /-- **`ε`–`δ` absolute continuity of a vector measure.** A vector measure of finite variation has
 variation absolutely continuous with respect to a positive measure `ν` exactly when `‖μ s‖ₑ` is

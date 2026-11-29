@@ -47,6 +47,8 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.nullSingletonClass_map_of_injective` — an injective measurable map
   into a space whose singletons are measurable preserves the property that singletons have
   measure zero;
+* `MeasureTheory.Measure.nullSingletonClass_map_of_comap_eq` — a map pulling back the whole
+  measurable structure of its source sends a measure without atoms to one with null singletons;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
 * `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top`,
@@ -165,6 +167,32 @@ theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_injective
     simp only [mem_preimage, mem_singleton_iff] at ha hb
     exact hInj (ha.trans hb.symm)
   exact hsub.measure_zero μ
+
+/-- A map `f` pulling back the measurable structure of its target onto the whole measurable
+structure of its source sends a measure without atoms to a measure with null singletons, when the
+singletons of the target are measurable. A fibre `f ⁻¹' {y}` of positive mass would be an atom,
+since each of its measurable subsets is the trace of a preimage `f ⁻¹' B` and so is either empty
+or the whole fibre. -/
+theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_comap_eq
+    {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+    {μ : Measure α} [NoAtoms μ] {f : α → β}
+    [MeasurableSingletonClass β] (hf : mβ.comap f = mα) :
+    NullSingletonClass (Measure.map f μ) := by
+  have hfm : Measurable f := fun B hB => hf ▸ ⟨B, hB, rfl⟩
+  refine ⟨fun y => ?_⟩
+  rw [Measure.map_apply hfm (measurableSet_singleton y)]
+  by_contra hy
+  refine NoAtoms.not_isAtom (f ⁻¹' {y})
+    ⟨hfm (measurableSet_singleton y), pos_iff_ne_zero.2 hy, fun t hts ht => ?_⟩
+  obtain ⟨B, -, rfl⟩ := hf.ge t ht
+  by_cases hB : y ∈ B
+  · exact Or.inr <| congrArg μ <| hts.antisymm fun x hx => by
+      simp only [mem_preimage, mem_singleton_iff] at hx ⊢
+      rwa [hx]
+  · refine Or.inl <| measure_mono_null (fun x hx => ?_) measure_empty
+    have hx' := hts hx
+    simp only [mem_preimage, mem_singleton_iff] at hx hx'
+    exact hB (hx' ▸ hx)
 
 end MeasureTheory
 

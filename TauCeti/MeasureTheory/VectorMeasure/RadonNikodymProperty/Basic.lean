@@ -27,7 +27,9 @@ This file develops the relative property for a fixed measure. It is invariant un
 linear equivalences of the target and inherited by closed subspaces. It passes from a measure to
 its restriction to a measurable set, and to every σ-finite measure `ν ≪ μ` admitting a Lebesgue
 decomposition with respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite
-measures therefore give the same property. Scalar targets have it for every σ-finite measure, by
+measures therefore give the same property. It is also transported backwards along a
+measure-preserving map whose preimages exhaust the measurable sets of its source up to null
+sets. Scalar targets have it for every σ-finite measure, by
 the scalar Radon–Nikodým theorem.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
@@ -44,6 +46,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
+* `TauCeti.HasRNPWith.of_measurePreserving`: transport along a measure-preserving map whose
+  preimages exhaust the measurable sets of its source up to null sets.
 * `TauCeti.HasRNPWith.mono_ac`: passage to an absolutely continuous σ-finite measure with a
   Lebesgue decomposition.
 * `TauCeti.hasRNPWith_congr_ac`: equivalent σ-finite measures give the same property.
@@ -198,6 +202,30 @@ theorem HasRNPWith.restrict (h : HasRNPWith X μ) {A : Set S} (hA : MeasurableSe
   rw [← VectorMeasure.apply_sdiff_of_variation_eq_zero hB hA.compl hvar,
     withDensityᵥ_apply hf (hB.diff hA.compl), withDensityᵥ_apply hf.restrict hB,
     Measure.restrict_restrict hB, sdiff_compl]
+
+/-- **Transport of the Radon–Nikodým property along a measure-preserving map.** Let
+`F : (S, μ) → (T, ν)` be measure preserving, and suppose that every measurable set of `S` agrees
+`μ`-almost everywhere with the preimage of a measurable set of `T`. Then the Radon–Nikodým property
+with respect to `ν` gives the Radon–Nikodým property with respect to `μ`. -/
+theorem HasRNPWith.of_measurePreserving {T : Type*} [MeasurableSpace T] {ν : Measure T}
+    {F : S → T} (h : HasRNPWith X ν) (hF : MeasurePreserving F μ ν)
+    (hgen : ∀ A, MeasurableSet A → ∃ B, MeasurableSet B ∧ A =ᵐ[μ] F ⁻¹' B) :
+    HasRNPWith X μ := by
+  refine hasRNPWith_def.2 fun m _ hac => ?_
+  have hacF : (m.map F).variation ≪ ν := by
+    rw [← hF.map_eq]
+    exact (Measure.absolutelyContinuous_of_le VectorMeasure.variation_map_le).trans
+      (hac.map hF.measurable)
+  obtain ⟨g, hg, hmg⟩ := h.exists_density (m.map F) hacF
+  have hgF : Integrable (g ∘ F) μ := hF.integrable_comp_of_integrable hg
+  refine ⟨g ∘ F, hgF, ?_⟩
+  ext A hA
+  obtain ⟨B, hB, hAB⟩ := hgen A hA
+  rw [withDensityᵥ_apply hgF hA, setIntegral_congr_set hAB,
+    VectorMeasure.apply_eq_of_ae_eq hA (hF.measurable hB) (hac.ae_le hAB),
+    ← VectorMeasure.map_apply m hF.measurable hB, hmg, withDensityᵥ_apply hg hB, ← hF.map_eq,
+    setIntegral_map hB (hF.map_eq ▸ hg.aestronglyMeasurable) hF.measurable.aemeasurable,
+    Function.comp_def]
 
 /-- The Radon–Nikodým property with respect to `μ` passes to every σ-finite measure `ν ≪ μ` that
 has a Lebesgue decomposition with respect to `μ`, for instance when `μ` is σ-finite as well. A
