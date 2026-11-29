@@ -42,6 +42,8 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
 * `TauCeti.idealAlgebraicK1`: the relative `K₁(R, I) = GL_∞(R, I) / E_∞(R, I)`, a commutative
   group.
 * `TauCeti.idealAlgebraicK1.mk`: the class in `K₁(R, I)` of a matrix congruent to `1`.
+* `TauCeti.idealAlgebraicK1.lift`: a homomorphism out of `GL_∞(R, I)` trivial on `E_∞(R, I)`
+  descends to `K₁(R, I)`.
 * `TauCeti.idealAlgebraicK1.toAlgebraicK1`: the forgetful map `K₁(R, I) → K₁(R)`.
 * `TauCeti.idealAlgebraicK1.map`: functoriality in morphisms of pairs.
 
@@ -91,11 +93,9 @@ the kernel of `f`. -/
 theorem of_mem_ker_map_iff (f : R →+* S) {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ (map f).ker ↔
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ ker f := by
-  rw [MonoidHom.mem_ker, map_of, ← map_one (of S n), (of_injective n).eq_iff, Units.ext_iff,
+  rw [MonoidHom.mem_ker, map_of, (of_injective n).eq_iff' (map_one _), Units.ext_iff,
     ← Matrix.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [mem_ker, map_sub, sub_eq_zero]
-  simp [Matrix.one_apply, apply_ite f]
+  simp [mem_ker, sub_eq_zero, Matrix.one_apply, apply_ite f]
 
 /-- The **congruence subgroup** `GL_∞(R, I)` of a two-sided ideal `I`: the kernel of the reduction
 `GL_∞(R) → GL_∞(R ⧸ I)`. -/
@@ -141,7 +141,8 @@ theorem congruenceSubgroup_bot : congruenceSubgroup (⊥ : TwoSidedIdeal R) = �
   refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   obtain ⟨n, u, rfl⟩ := exists_of x
   simp only [of_mem_congruenceSubgroup_iff, mem_bot, sub_eq_zero] at hx
-  rw [show u = 1 from Units.ext (Matrix.ext hx), map_one]
+  have hu : u = 1 := Units.ext (Matrix.ext hx)
+  simp [hu]
 
 /-- Every element is congruent to the identity modulo the unit ideal. -/
 @[simp]
@@ -261,33 +262,25 @@ theorem relativeElementarySubgroup_eq_map_normalClosure :
 
 /-! ### The relative Whitehead lemma -/
 
-/-- Block unipotent matrices whose block has entries in `I` are relative elementary. -/
-private theorem ofEquiv_blockGL_mem_relativeElementarySubgroup {m k : Type*} [Fintype m]
-    [DecidableEq m] [Fintype k] [DecidableEq k] {n : ℕ} (e : m ⊕ k ≃ Fin n)
-    {X : Matrix m k R} {Y : Matrix k m R} (hX : ∀ i j, X i j ∈ I) (hY : ∀ i j, Y i j ∈ I) :
-    ofEquiv R e (upperBlockGL X) ∈ relativeElementarySubgroup I ∧
-      ofEquiv R e (lowerBlockGL Y) ∈ relativeElementarySubgroup I := by
-  have hmem {a b : m ⊕ k} (hab : a ≠ b) {c : R} (hc : c ∈ I) :
-      ofEquiv R e (transvectionUnit hab c) ∈ relativeElementarySubgroup I := by
-    rw [ofEquiv_apply, Equiv.reindexGL_transvectionUnit]
-    exact of_transvectionUnit_mem_relativeElementarySubgroup _ hc
-  constructor
-  · rw [matrix_eq_sum_single X]
-    refine Finset.sum_induction _ (fun Z ↦ ofEquiv R e (upperBlockGL Z) ∈ _)
-      (fun Z W hZ hW ↦ by simpa only [upperBlockGL_add, map_mul] using mul_mem hZ hW)
-      (by simp) fun a _ ↦ Finset.sum_induction _ (fun Z ↦ ofEquiv R e (upperBlockGL Z) ∈ _)
-      (fun Z W hZ hW ↦ by simpa only [upperBlockGL_add, map_mul] using mul_mem hZ hW)
-      (by simp) fun b _ ↦ ?_
-    rw [upperBlockGL_single]
-    exact hmem _ (hX a b)
-  · rw [matrix_eq_sum_single Y]
-    refine Finset.sum_induction _ (fun Z ↦ ofEquiv R e (lowerBlockGL Z) ∈ _)
-      (fun Z W hZ hW ↦ by simpa only [lowerBlockGL_add, map_mul] using mul_mem hZ hW)
-      (by simp) fun a _ ↦ Finset.sum_induction _ (fun Z ↦ ofEquiv R e (lowerBlockGL Z) ∈ _)
-      (fun Z W hZ hW ↦ by simpa only [lowerBlockGL_add, map_mul] using mul_mem hZ hW)
-      (by simp) fun b _ ↦ ?_
-    rw [lowerBlockGL_single]
-    exact hmem _ (hY a b)
+/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
+when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
+private theorem mem_of_forall_single_mem {G : Type*} [Group G] {H : Subgroup G} {m k : Type*}
+    [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k R → G}
+    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k R}
+    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
+  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
+  cases nonempty_fintype m
+  cases nonempty_fintype k
+  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
+  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
+    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
+
+/-- A reindexed elementary matrix with parameter in `I` lies in `E_∞(R, I)`. -/
+private theorem ofEquiv_transvectionUnit_mem_relativeElementarySubgroup {m : Type*} [Fintype m]
+    [DecidableEq m] {n : ℕ} (e : m ≃ Fin n) {a b : m} (hab : a ≠ b) {c : R} (hc : c ∈ I) :
+    ofEquiv R e (transvectionUnit hab c) ∈ relativeElementarySubgroup I := by
+  rw [ofEquiv_apply, Equiv.reindexGL_transvectionUnit]
+  exact of_transvectionUnit_mem_relativeElementarySubgroup _ hc
 
 /-- **Whitehead's matrix of a congruence matrix is relative elementary.** If `u` is congruent to
 the identity modulo `I`, then `u ⊕ u⁻¹` lies in `E_∞(R, I)`. -/
@@ -303,12 +296,20 @@ theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : G
   -- Block unipotent matrices with congruent blocks agree modulo `E_∞(R, I)`.
   have hU {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
       q (upperBlockGL X) = q (upperBlockGL Y) :=
-    hq (by simpa [sub_eq_add_neg] using
-      (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (X := X - Y) (Y := 0) h (by simp)).1)
+    hq <| by
+      simpa [sub_eq_add_neg] using mem_of_forall_single_mem (H := relativeElementarySubgroup I)
+        (φ := fun Z ↦ ofEquiv R finSumFinEquiv (upperBlockGL Z)) (by simp) (X := X - Y)
+        fun a b ↦ by
+          rw [upperBlockGL_single]
+          exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup _ _ (h a b)
   have hL {X Y : Matrix (Fin n) (Fin n) R} (h : ∀ i j, X i j - Y i j ∈ I) :
       q (lowerBlockGL X) = q (lowerBlockGL Y) :=
-    hq (by simpa [sub_eq_add_neg] using
-      (ofEquiv_blockGL_mem_relativeElementarySubgroup _ (X := 0) (Y := X - Y) (by simp) h).2)
+    hq <| by
+      simpa [sub_eq_add_neg] using mem_of_forall_single_mem (H := relativeElementarySubgroup I)
+        (φ := fun Z ↦ ofEquiv R finSumFinEquiv (lowerBlockGL Z)) (by simp) (X := X - Y)
+        fun a b ↦ by
+          rw [lowerBlockGL_single]
+          exact ofEquiv_transvectionUnit_mem_relativeElementarySubgroup _ _ (h a b)
   have hu' : of R n u⁻¹ ∈ congruenceSubgroup I := by
     rw [map_inv]
     exact inv_mem hu
@@ -383,13 +384,9 @@ namespace idealAlgebraicK1
 /-- `K₁(R, I)` is commutative: the commutator subgroup of `GL_∞(R, I)` lies in `E_∞(R, I)`. -/
 instance instCommGroup : CommGroup (idealAlgebraicK1 I) where
   __ := QuotientGroup.Quotient.group _
-  mul_comm x y := by
-    induction x using QuotientGroup.induction_on with | H x => ?_
-    induction y using QuotientGroup.induction_on with | H y => ?_
-    rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq, Subgroup.mem_subgroupOf]
-    have h := commutator_congruenceSubgroup_le (I := I)
-      (Subgroup.commutator_mem_commutator (inv_mem y.property) (inv_mem x.property))
-    simpa [commutatorElement_def, mul_assoc] using h
+  mul_comm := (Subgroup.Normal.quotient_commutative_iff_commutator_le.2
+    (Subgroup.map_le_iff_le_comap.1 ((congruenceSubgroup I).map_subtype_commutator.trans_le
+      commutator_congruenceSubgroup_le))).is_comm.comm
 
 /-- The class in `K₁(R, I)` of an element of `GL_∞(R, I)`. -/
 def mk : congruenceSubgroup I →* idealAlgebraicK1 I :=
@@ -412,6 +409,13 @@ theorem mk_eq_one_iff {g : congruenceSubgroup I} :
     mk I g = 1 ↔ (g : StableGeneralLinearGroup R) ∈ relativeElementarySubgroup I :=
   (QuotientGroup.eq_one_iff g).trans Subgroup.mem_subgroupOf
 
+/-- Two elements of `GL_∞(R, I)` have the same class in `K₁(R, I)` exactly when they differ by a
+relative elementary matrix. -/
+theorem mk_eq_mk_iff {g h : congruenceSubgroup I} :
+    mk I g = mk I h ↔
+      (g : StableGeneralLinearGroup R)⁻¹ * h ∈ relativeElementarySubgroup I :=
+  QuotientGroup.eq.trans Subgroup.mem_subgroupOf
+
 /-- Every class in `K₁(R, I)` is the class of an invertible matrix of finite size which is
 congruent to the identity modulo `I`. -/
 theorem exists_mk_of (x : idealAlgebraicK1 I) :
@@ -425,20 +429,39 @@ theorem hom_ext {G : Type*} [Monoid G] {φ ψ : idealAlgebraicK1 I →* G}
     (h : φ.comp (mk I) = ψ.comp (mk I)) : φ = ψ :=
   QuotientGroup.monoidHom_ext _ h
 
+/-- A homomorphism out of `GL_∞(R, I)` which is trivial on `E_∞(R, I)` descends to `K₁(R, I)`. -/
+def lift {G : Type*} [Monoid G] (φ : congruenceSubgroup I →* G)
+    (hφ : ∀ g : congruenceSubgroup I,
+      (g : StableGeneralLinearGroup R) ∈ relativeElementarySubgroup I → φ g = 1) :
+    idealAlgebraicK1 I →* G :=
+  QuotientGroup.lift _ φ fun g hg ↦ MonoidHom.mem_ker.2 (hφ g (Subgroup.mem_subgroupOf.1 hg))
+
+/-- The descended homomorphism sends the class of `g` to `φ g`. -/
+@[simp]
+theorem lift_mk {G : Type*} [Monoid G] (φ : congruenceSubgroup I →* G)
+    (hφ : ∀ g : congruenceSubgroup I,
+      (g : StableGeneralLinearGroup R) ∈ relativeElementarySubgroup I → φ g = 1)
+    (g : congruenceSubgroup I) : lift φ hφ (mk I g) = φ g :=
+  (rfl)
+
 variable (I) in
 /-- The forgetful homomorphism `K₁(R, I) → K₁(R)`, induced by the inclusion
 `GL_∞(R, I) ⊆ GL_∞(R)`. -/
 def toAlgebraicK1 : idealAlgebraicK1 I →* AlgebraicK1 R :=
-  QuotientGroup.lift _ (Group.Abelianization.of.comp (congruenceSubgroup I).subtype)
-    fun g hg ↦ by
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, ← MonoidHom.mem_ker, AlgebraicK1.ker_of]
-      exact relativeElementarySubgroup_le_elementarySubgroup (Subgroup.mem_subgroupOf.1 hg)
+  lift (Group.Abelianization.of.comp (congruenceSubgroup I).subtype) fun _ hg ↦
+    AlgebraicK1.of_eq_one_iff.2 (relativeElementarySubgroup_le_elementarySubgroup hg)
 
 /-- The forgetful map sends the class of `g ∈ GL_∞(R, I)` to the class of `g` in `K₁(R)`. -/
 @[simp]
 theorem toAlgebraicK1_mk (g : congruenceSubgroup I) :
     toAlgebraicK1 I (mk I g) = Group.Abelianization.of (g : StableGeneralLinearGroup R) :=
   (rfl)
+
+/-- The class of `g ∈ GL_∞(R, I)` dies in `K₁(R)` exactly when `g` is stably elementary. -/
+theorem toAlgebraicK1_mk_eq_one_iff {g : congruenceSubgroup I} :
+    toAlgebraicK1 I (mk I g) = 1 ↔
+      (g : StableGeneralLinearGroup R) ∈ StableGeneralLinearGroup.elementarySubgroup R :=
+  AlgebraicK1.of_eq_one_iff
 
 /-- **Exactness of `K₁(R, I) → K₁(R) → K₁(S)` at `K₁(R)`** for a surjective ring homomorphism
 `f` with kernel `I`: a class of `K₁(R)` dies in `K₁(S)` exactly when it comes from `K₁(R, I)`. -/
@@ -449,13 +472,12 @@ theorem mulExact_toAlgebraicK1_map {f : R →+* S} (hf : Function.Surjective f) 
   · -- The image of `x` is elementary; correct `x` by an elementary lift of that image.
     intro hy
     obtain ⟨x, rfl⟩ := Group.Abelianization.surjective_of _ y
-    rw [AlgebraicK1.map_of, ← MonoidHom.mem_ker, AlgebraicK1.ker_of,
+    rw [AlgebraicK1.map_of, AlgebraicK1.of_eq_one_iff,
       ← map_elementarySubgroup_eq_of_surjective f hf] at hy
     obtain ⟨e, he, hex⟩ := hy
     have hxe : x * e⁻¹ ∈ congruenceSubgroup (ker f) := by
       rw [← ker_map, MonoidHom.mem_ker, map_mul, map_inv, hex, mul_inv_cancel]
-    have he1 : Group.Abelianization.of e = 1 := by
-      rwa [← MonoidHom.mem_ker, AlgebraicK1.ker_of]
+    have he1 : Group.Abelianization.of e = 1 := AlgebraicK1.of_eq_one_iff.2 he
     exact ⟨mk _ ⟨_, hxe⟩, by simp [he1]⟩
   · rintro ⟨z, rfl⟩
     obtain ⟨⟨g, hg⟩, rfl⟩ := mk_surjective z
@@ -482,8 +504,7 @@ theorem toAlgebraicK1_bijective_top :
     Function.Bijective (toAlgebraicK1 (⊤ : TwoSidedIdeal R)) := by
   refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := mk_surjective x
-    rw [toAlgebraicK1_mk, ← MonoidHom.mem_ker, AlgebraicK1.ker_of,
-      ← relativeElementarySubgroup_top] at hx
+    rw [toAlgebraicK1_mk_eq_one_iff, ← relativeElementarySubgroup_top] at hx
     exact mk_eq_one_iff.2 hx
   · obtain ⟨x, rfl⟩ := Group.Abelianization.surjective_of _ y
     exact ⟨mk _ ⟨x, by simp⟩, toAlgebraicK1_mk _⟩
@@ -522,6 +543,7 @@ theorem map_comp (f : R →+* S) (g : S →+* T) (hf : I ≤ J.comap f) (hg : J 
   simp
 
 /-- The forgetful map to `K₁` is natural in morphisms of pairs. -/
+@[simp]
 theorem toAlgebraicK1_map (f : R →+* S) (h : I ≤ J.comap f) (x : idealAlgebraicK1 I) :
     toAlgebraicK1 J (map f h x) = AlgebraicK1.map f (toAlgebraicK1 I x) := by
   obtain ⟨g, rfl⟩ := mk_surjective x
