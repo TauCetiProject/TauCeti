@@ -47,7 +47,6 @@ partial-sum cancellation:
 
 ## Main results
 
-* `TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt`: right-hand real limit at a continuity point.
 * `abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn`,
   `not_hasEntireExtension_normCoeff_convolution_one`,
   `not_differentiableOn_eqOn_dedekindZeta_mul_of_lt_half`, and
@@ -264,24 +263,6 @@ theorem apply_one_ne_zero_of_eqOn_LSeries {χ : MultiplicativeIdealWeight K}
   have hne : (σ : ℂ) ≠ 1 := fun h ↦ hσ.2.ne (by exact_mod_cast h)
   simp [Function.update_of_ne hne]
 
-/-- If `Z` is continuous at `σ₀` and `L` is continuous at `σ₀ + v`, then
-`(Z σ * L (σ + v)).re` tends to `(Z σ₀ * L (σ₀ + v)).re` as real `σ → σ₀⁺`. -/
-theorem _root_.TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt {Z L : ℂ → ℂ} {σ₀ : ℝ} {v : ℂ}
-    (hZ : ContinuousAt Z (σ₀ : ℂ)) (hL : ContinuousAt L ((σ₀ : ℂ) + v)) :
-    Tendsto (fun σ : ℝ ↦ (Z σ * L ((σ : ℂ) + v)).re) (𝓝[>] σ₀)
-      (𝓝 (Z σ₀ * L ((σ₀ : ℂ) + v)).re) :=
-  (continuous_re.continuousAt.comp ((hZ.comp continuous_ofReal.continuousAt).mul
-    (ContinuousAt.comp (f := fun σ : ℝ ↦ (σ : ℂ) + v) hL
-      (continuous_ofReal.add continuous_const).continuousAt))).tendsto.mono_left nhdsWithin_le_nhds
-
-/-- If `Z` is continuous at `1 / 2` and `L` is continuous at `1 / 2 + v`, then
-`(Z σ * L (σ + v)).re` does not tend to `+∞` as real `σ → (1 / 2)⁺`. -/
-private theorem not_tendsto_re_mul_add_atTop_of_continuousAt {Z L : ℂ → ℂ} {v : ℂ}
-    (hZhalf : ContinuousAt Z (1 / 2 : ℂ)) (hLhalf : ContinuousAt L (1 / 2 + v)) :
-    ¬ Tendsto (fun σ : ℝ ↦ (Z σ * L ((σ : ℂ) + v)).re) (𝓝[>] (1 / 2 : ℝ)) atTop :=
-  not_tendsto_atTop_of_tendsto_nhds <| TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt
-    (by simpa using hZhalf) (by simpa using hLhalf)
-
 /-- **Landau's nonvanishing theorem at `s = 1`, continuous-at-`1 / 2` form.** When
 `(χ ^ 2).IsTrivialOnGood`, if `Z` and `L` continue `ζ_K` and `L(χ, ·)` holomorphically to
 `{s | 1 / 2 < s.re}` (with `1` punctured from `Z`) and both are continuous at `1 / 2`, then
@@ -294,8 +275,10 @@ theorem apply_one_ne_zero_of_continuousAt_half {χ : MultiplicativeIdealWeight K
     (hLL : EqOn L (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {s | 1 < s.re})
     (hZhalf : ContinuousAt Z (1 / 2 : ℂ)) (hLhalf : ContinuousAt L (1 / 2 : ℂ)) :
     L 1 ≠ 0 :=
-  apply_one_ne_zero_of_eqOn_LSeries hχ hZ hZζ hL hLL <| by
-    simpa using not_tendsto_re_mul_add_atTop_of_continuousAt (v := 0) hZhalf (by simpa using hLhalf)
+  apply_one_ne_zero_of_eqOn_LSeries hχ hZ hZζ hL hLL <|
+    not_tendsto_atTop_of_tendsto_nhds <| by
+      simpa using TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt (v := 0)
+        (by simpa using hZhalf) (by simpa using hLhalf)
 
 /-- **Landau's nonvanishing theorem at `s = 1`, open half-plane past `1 / 2`.** When
 `(χ ^ 2).IsTrivialOnGood`, if `σ₁ < 1 / 2` and `Z`, `L` continue `ζ_K` and `L(χ, ·)`
@@ -339,12 +322,13 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq
   have hL' : DifferentiableOn ℂ L' {s | (1 / 2 : ℝ) < s.re} :=
     hL.comp (differentiableOn_id.add_const v) fun s hs ↦ by
       simp only [mem_ofPred_eq, add_re, hv_re, add_zero]; exact hs
+  have hnorm :
+      ⇑(normCoeff K (normTwist v χ).toIdealArithmeticFunction) =
+        fun n : ℕ ↦ normCoeff K χ.toIdealArithmeticFunction n * (n : ℂ) ^ (-v) :=
+    funext (normCoeff_normTwist v χ)
   have hL'L : EqOn L' (LSeries (normCoeff K (normTwist v χ).toIdealArithmeticFunction))
       {s | 1 < s.re} := fun s hs ↦ by
-    rw [show ⇑(normCoeff K (normTwist v χ).toIdealArithmeticFunction) =
-        fun n : ℕ ↦ normCoeff K χ.toIdealArithmeticFunction n * (n : ℂ) ^ (-v) from
-        funext (normCoeff_normTwist v χ),
-      TauCeti.LSeries.LSeries_mul_natCast_cpow_neg]
+    rw [hnorm, TauCeti.LSeries.LSeries_mul_natCast_cpow_neg]
     exact hLL (by simpa [hv_re] using hs)
   simpa [L', hv_eq] using apply_one_ne_zero_of_eqOn_LSeries
     (isTrivialOnGood_sq_normTwist_of_isNormTwistOnGood_sq hχ) hZ hZζ hL' hL'L
@@ -360,8 +344,10 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq_of_continuou
     (hZhalf : ContinuousAt Z (1 / 2 : ℂ))
     (hLhalf : ContinuousAt L (1 / 2 + (u : ℂ) / 2 * I)) :
     L (1 + (u : ℂ) / 2 * I) ≠ 0 :=
-  apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq hχ hZ hZζ hL hLL
-    (not_tendsto_re_mul_add_atTop_of_continuousAt hZhalf hLhalf)
+  apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq hχ hZ hZζ hL hLL <|
+    not_tendsto_atTop_of_tendsto_nhds <|
+      TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt
+        (by simpa using hZhalf) (by simpa using hLhalf)
 
 /-! ### Full closed half-plane `Re s ≥ 1` nonvanishing -/
 
@@ -430,7 +416,9 @@ theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_of_continuo
     L s ≠ 0 :=
   ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq hχ hLL hs hLs fun hsu ↦ by
     obtain ⟨Z, hZ, hZζ, hZhalf, hL, hLhalf⟩ := hlandau hsu
-    exact ⟨Z, hZ, hZζ, hL, not_tendsto_re_mul_add_atTop_of_continuousAt hZhalf hLhalf⟩
+    exact ⟨Z, hZ, hZζ, hL, not_tendsto_atTop_of_tendsto_nhds <|
+      TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt
+        (by simpa using hZhalf) (by simpa using hLhalf)⟩
 
 /-- **Meromorphic order zero throughout `Re s ≥ 1`.** Under the branch-minimal hypotheses of
 `ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq`, requiring meromorphy and

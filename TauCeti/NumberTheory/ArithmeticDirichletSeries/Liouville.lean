@@ -61,15 +61,16 @@ noncomputable def liouville : MultiplicativeIdealWeight K where
   toMonoidWithZeroHom := liouvilleHom K
   finite_setOf_apply_eq_zero := Set.finite_empty.subset fun P hP ↦ by
     classical
-    change liouvilleHom K P.asIdeal = 0 at hP
-    simp [liouvilleHom, P.ne_bot] at hP
+    simp only [Set.mem_ofPred_eq, liouvilleHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk,
+      P.ne_bot, ↓reduceIte] at hP
+    exact pow_ne_zero _ (by norm_num) hP
 
 /-- Defining formula for `liouville K` on nonzero ideals. -/
 theorem liouville_apply {I : Ideal (𝓞 K)} (hI : I ≠ ⊥) :
     liouville K I = (-1 : ℂ) ^ (UniqueFactorizationMonoid.normalizedFactors I).card := by
   classical
-  change liouvilleHom K I = _
-  simp [liouvilleHom, hI]
+  rw [← coe_toMonoidWithZeroHom]
+  simp [liouville, liouvilleHom, hI]
 
 /-- The ideal Liouville weight takes the value `-1` at every height-one prime. -/
 @[simp]

@@ -21,6 +21,9 @@ the set of points at which the function is analytic, which is open by Mathlib's
 
 Limits at points of the closed half-plane taken within the open half-plane are well defined, since
 the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`).
+Approaching a real point `σ₀` (or shifted boundary point `σ₀ + v`) from the right along `𝓝[>] σ₀`
+preserves `(Z σ * L (σ + v)).re` at continuity points
+(`TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt`).
 -/
 
 public section
@@ -50,5 +53,17 @@ theorem exists_isOpen_differentiableOn_iff_analyticAt {F : ℂ → E} {σ : ℝ}
 theorem nhdsWithin_setOfPred_lt_re_neBot {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re) :
     (𝓝[{z : ℂ | σ < z.re}] s).NeBot :=
   mem_closure_iff_nhdsWithin_neBot.1 (by simpa using hs)
+
+/-- If `Z` is continuous at `σ₀` and `L` is continuous at `σ₀ + v`, then
+`(Z σ * L (σ + v)).re` tends to `(Z σ₀ * L (σ₀ + v)).re` as real `σ → σ₀⁺`. -/
+theorem tendsto_re_mul_add_nhdsGT_of_continuousAt {Z L : ℂ → ℂ} {σ₀ : ℝ} {v : ℂ}
+    (hZ : ContinuousAt Z (σ₀ : ℂ)) (hL : ContinuousAt L ((σ₀ : ℂ) + v)) :
+    Filter.Tendsto (fun σ : ℝ ↦ (Z σ * L ((σ : ℂ) + v)).re) (𝓝[>] σ₀)
+      (𝓝 (Z σ₀ * L ((σ₀ : ℂ) + v)).re) :=
+  (Complex.continuous_re.continuousAt.comp
+    ((hZ.comp Complex.continuous_ofReal.continuousAt).mul
+      (ContinuousAt.comp (f := fun σ : ℝ ↦ (σ : ℂ) + v) hL
+        (Complex.continuous_ofReal.add continuous_const).continuousAt))).tendsto.mono_left
+    nhdsWithin_le_nhds
 
 end TauCeti

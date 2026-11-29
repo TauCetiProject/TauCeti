@@ -800,9 +800,10 @@ trivial on its good ideals. -/
 theorem isTrivialOnGood_sq_normTwist_of_isNormTwistOnGood_sq {χ : MultiplicativeIdealWeight K}
     {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) :
     (normTwist (((u / 2 : ℝ) : ℂ) * Complex.I) χ ^ 2).IsTrivialOnGood := by
-  rw [normTwist_pow, ← isNormTwistOnGood_zero_iff,
-    show ((2 : ℕ) : ℂ) * (((u / 2 : ℝ) : ℂ) * Complex.I) = -(((-u : ℝ) : ℂ) * Complex.I) by
-      push_cast; ring]
+  have hpow :
+      ((2 : ℕ) : ℂ) * (((u / 2 : ℝ) : ℂ) * Complex.I) = -(((-u : ℝ) : ℂ) * Complex.I) := by
+    push_cast; ring
+  rw [normTwist_pow, ← isNormTwistOnGood_zero_iff, hpow]
   simpa using hχ.normTwist (-u)
 
 end Operations
