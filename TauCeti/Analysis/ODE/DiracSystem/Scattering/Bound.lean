@@ -346,9 +346,9 @@ private theorem backwardFree_eventually_norm_le (hq : IntegrableOn q (Icc 0 t)) 
       ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, ‖backwardFree q t u z‖ < ε / 2 := by
     simpa only [dist_zero_right] using
       Metric.tendsto_nhds.mp (tendsto_backwardFree hq u.property) (ε / 2) (half_pos hε)
-  filter_upwards [(eventually_all_finset S).mpr fun u _ ↦ heach u,
-    show ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, 0 ≤ z.im from
-      mem_inf_of_right (by simp)] with z hz hzim s hs
+  have hhalfPlane : ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, 0 ≤ z.im :=
+    mem_inf_of_right (by simp)
+  filter_upwards [(eventually_all_finset S).mpr fun u _ ↦ heach u, hhalfPlane] with z hz hzim s hs
   obtain ⟨u, hu, hsu, hLu⟩ := mem_iUnion₂.mp (hS (mem_univ (⟨s, hs⟩ : Icc 0 t)))
   have hsu' : s ≤ u := hsu.elim le_of_lt (fun h ↦ by simpa only [h] using hs.2)
   have hi {a b : ℝ} (ha : a ∈ Icc 0 t) (hb : b ∈ Icc 0 t) :
@@ -400,9 +400,9 @@ theorem tendsto_diracScatteringA_diracScatteringB_cocompact (hq : IntegrableOn q
   let δ := (ε / 2) / M
   have hδ : 0 < δ := div_pos (half_pos hε) hM
   have hδM : δ * M = ε / 2 := div_mul_cancel₀ _ hM.ne'
-  filter_upwards [backwardFree_eventually_norm_le hq ht hδ,
-    show ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, 0 ≤ z.im from
-      mem_inf_of_right (by simp)] with z hfree hz
+  have hhalfPlane : ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, 0 ≤ z.im :=
+    mem_inf_of_right (by simp)
+  filter_upwards [backwardFree_eventually_norm_le hq ht hδ, hhalfPlane] with z hfree hz
   have h := backwardRow_norm_le_of_free_bound hq ht hz hδ hfree ⟨le_rfl, ht⟩
   have hzero := bm_bn_zero q t z
   rw [hzero.1, hzero.2] at h
