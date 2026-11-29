@@ -21,10 +21,11 @@ of `t` and `t⁻¹` are `s` and `r⁻¹`, respectively. The construction allows 
 and either characteristic.
 
 `closedAnnulusCoeff` is the coefficient submodule, and `ClosedAnnulusRing` equips it with convergent
-convolution. Restriction to a smaller annulus is the identity on coefficients and decreases the
-norm. Finite Laurent polynomials are dense in the endpoint maximum norm.
-`RobbaRing.annulusToClosedAnnulus` restricts an open annulus to a compact window
-`[α, β]` with `r < α ≤ β < 1`, preserving all Laurent coefficients.
+convolution. Finite Laurent polynomials are dense in the endpoint maximum norm.
+When the coefficient ring is commutative, restriction to a smaller closed annulus preserves
+coefficients and decreases the norm. Over the same ring, `RobbaRing.annulusToClosedAnnulus`
+restricts an open annulus to a compact window `[α, β]` with `r < α ≤ β < 1`, preserving all
+Laurent coefficients.
 
 The convolution estimates come from `TauCeti.RingTheory.Robba.Basic`. Completeness uses the
 weighted uniform coefficient limit of `TauCeti.exists_uniform_weighted_error_le`.
@@ -105,6 +106,16 @@ instance : AddCommGroup (ClosedAnnulusRing R r s) :=
 /-- View a closed-annulus series as its Laurent coefficient family. -/
 instance : CoeOut (ClosedAnnulusRing R r s) (ℤ → R) :=
   ⟨coeffs⟩
+
+/-- Passing to the coefficient submodule preserves the Laurent coefficient family. -/
+@[simp]
+theorem coe_coeffEquiv_apply (f : ClosedAnnulusRing R r s) :
+    (coeffEquiv f : ℤ → R) = (f : ℤ → R) := (rfl)
+
+/-- The series associated to an endpoint-convergent family has the given coefficients. -/
+@[simp]
+theorem coe_coeffEquiv_symm_apply (a : closedAnnulusCoeff R r s) :
+    (coeffEquiv.symm a : ℤ → R) = (a : ℤ → R) := (rfl)
 
 @[simp]
 theorem coe_zero : ((0 : ClosedAnnulusRing R r s) : ℤ → R) = 0 := (rfl)
@@ -273,6 +284,16 @@ theorem norm_monomial (n : ℤ) (c : R) :
       max (‖c‖ * r ^ n) (‖c‖ * s ^ n) := by
   simp [norm_def, coe_monomial, laurentGaussNorm_single, hr.out.le, hs.out.le]
 
+/-- The norm of the Laurent coordinate is the outer radius. -/
+theorem norm_monomial_one_one [NormOneClass R] (hrs : r ≤ s) :
+    ‖(monomial 1 1 : ClosedAnnulusRing R r s)‖ = s := by
+  simp only [norm_monomial, norm_one, one_mul, zpow_one, max_eq_right hrs]
+
+/-- The norm of the inverse Laurent coordinate is the reciprocal of the inner radius. -/
+theorem norm_monomial_neg_one_one [NormOneClass R] (hrs : r ≤ s) :
+    ‖(monomial (-1) 1 : ClosedAnnulusRing R r s)‖ = r⁻¹ := by
+  simp only [norm_monomial, norm_one, one_mul, zpow_neg_one, max_eq_left (inv_anti₀ hr.out hrs)]
+
 /-- The norm of one is one when this holds in the coefficient ring. -/
 instance [NormOneClass R] : NormOneClass (ClosedAnnulusRing R r s) where
   norm_one := by
@@ -307,7 +328,8 @@ private theorem limit_mem (F : ℕ → ClosedAnnulusRing R r s) (a : ℤ → R)
       (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_pos hs.out n).le)
       (fun n ↦ mul_le_mul_of_nonneg_left (le_max_right _ _) (norm_nonneg _)) ha)⟩
 
-/-- Closed annuli are complete for the endpoint maximum norm over a complete coefficient ring. -/
+/-- Over a complete ultrametric normed ring, a closed annulus with positive endpoints is
+complete for the endpoint maximum norm. -/
 instance instCompleteSpace : CompleteSpace (ClosedAnnulusRing R r s) := by
   refine Metric.complete_of_cauchySeq_tendsto (α := ClosedAnnulusRing R r s) fun F hF ↦ ?_
   obtain ⟨a, hunif⟩ := exists_uniform_weighted_error_le
@@ -329,31 +351,33 @@ instance instCompleteSpace : CompleteSpace (ClosedAnnulusRing R r s) := by
     (mul_le_mul_of_nonneg_left (le_max_right _ _) (norm_nonneg _)).trans (hN k hk n)⟩
 
 /-- Truncate a closed-annulus series to a finite set of Laurent degrees. -/
-noncomputable def trunc (f : ClosedAnnulusRing R r s) (S : Finset ℤ) : ClosedAnnulusRing R r s :=
+noncomputable def truncFinset (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
+    ClosedAnnulusRing R r s :=
   ∑ n ∈ S, monomial n ((f : ℤ → R) n)
 
 /-- Truncation retains exactly the coefficients in the chosen finite set. -/
 @[simp]
-theorem coe_trunc_apply (f : ClosedAnnulusRing R r s) (S : Finset ℤ) (n : ℤ) :
-    (trunc f S : ℤ → R) n = if n ∈ S then (f : ℤ → R) n else 0 := by
+theorem coe_truncFinset_apply (f : ClosedAnnulusRing R r s) (S : Finset ℤ) (n : ℤ) :
+    (truncFinset f S : ℤ → R) n = if n ∈ S then (f : ℤ → R) n else 0 := by
   classical
   -- Bundle coefficient evaluation to apply `map_sum` before simplifying each monomial.
   change coeffAddHom n (∑ i ∈ S, monomial i ((f : ℤ → R) i)) = _
   simp [map_sum, Pi.single_apply]
 
 /-- A truncation has finite Laurent support. -/
-theorem finite_support_trunc (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
-    (Function.support (trunc f S : ℤ → R)).Finite := by
+theorem finite_support_truncFinset (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
+    (Function.support (truncFinset f S : ℤ → R)).Finite := by
   refine S.finite_toSet.subset fun n hn ↦ ?_
   have h : n ∈ S ∧ (f : ℤ → R) n ≠ 0 := by
-    simpa only [Function.mem_support, coe_trunc_apply, ne_eq, ite_eq_right_iff,
+    simpa only [Function.mem_support, coe_truncFinset_apply, ne_eq, ite_eq_right_iff,
       Classical.not_imp, not_not] using hn
   exact h.1
 
 /-- Truncating a Laurent series converges in the maximum of the two endpoint Gauss norms. -/
-theorem tendsto_trunc (f : ClosedAnnulusRing R r s) : Tendsto (trunc f) atTop (𝓝 f) := by
+theorem tendsto_truncFinset_atTop (f : ClosedAnnulusRing R r s) :
+    Tendsto (truncFinset f) atTop (𝓝 f) := by
   classical
-  refine (Metric.tendsto_atTop (u := trunc f)).2 fun ε hε ↦ ?_
+  refine (Metric.tendsto_atTop (u := truncFinset f)).2 fun ε hε ↦ ?_
   have hF : Tendsto (fun n ↦ max (‖(f : ℤ → R) n‖ * r ^ n)
       (‖(f : ℤ → R) n‖ * s ^ n)) cofinite (𝓝 0) := by
     simpa only [max_self] using Tendsto.max
@@ -362,7 +386,7 @@ theorem tendsto_trunc (f : ClosedAnnulusRing R r s) : Tendsto (trunc f) atTop (�
   refine ⟨hbad.toFinset, fun S hS ↦ ?_⟩
   rw [dist_eq_norm]
   refine (norm_le_iff.2 fun n ↦ ?_).trans_lt (half_lt_self hε)
-  simp only [coe_sub, Pi.sub_apply, coe_trunc_apply]
+  simp only [coe_sub, Pi.sub_apply, coe_truncFinset_apply]
   by_cases hn : n ∈ S
   · simp [hn, (half_pos hε).le]
   · have hsmall : max (‖(f : ℤ → R) n‖ * r ^ n)
@@ -372,12 +396,12 @@ theorem tendsto_trunc (f : ClosedAnnulusRing R r s) : Tendsto (trunc f) atTop (�
     simpa only [ite_eq_right hn, zero_sub, norm_neg] using
       ⟨(le_max_left _ _).trans hsmall.le, (le_max_right _ _).trans hsmall.le⟩
 
-/-- Finite Laurent polynomials are dense in the Banach algebra of a closed annulus. -/
+/-- Laurent series with finite support are dense in the endpoint maximum norm. -/
 theorem dense_finite_support :
     Dense {f : ClosedAnnulusRing R r s | (Function.support (f : ℤ → R)).Finite} := by
   intro f
-  exact mem_closure_of_tendsto (tendsto_trunc f)
-    (Filter.Eventually.of_forall fun S ↦ finite_support_trunc f S)
+  exact mem_closure_of_tendsto (tendsto_truncFinset_atTop f)
+    (Filter.Eventually.of_forall fun S ↦ finite_support_truncFinset f S)
 
 end ClosedAnnulusRing
 
@@ -530,6 +554,16 @@ noncomputable def annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (h�
 theorem coe_annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1)
     (f : annulus R r) :
     (annulusToClosedAnnulus hrα hαβ hβ₁ f : ℤ → R) = ((f : RobbaRing R) : ℤ → R) := (rfl)
+
+/-- Restricting through a smaller open annulus gives the same map to a compact window. -/
+@[simp]
+theorem annulusToClosedAnnulus_comp_inclusion {s : ℝ} (hrs : r ≤ s) (hsα : s < α)
+    (hαβ : α ≤ β) (hβ₁ : β < 1) :
+    (annulusToClosedAnnulus (R := R) hsα hαβ hβ₁).comp
+      (Subalgebra.inclusion (annulus_mono hrs)) =
+        annulusToClosedAnnulus (hrs.trans_lt hsα) hαβ hβ₁ := by
+  refine AlgHom.ext fun f ↦ ClosedAnnulusRing.ext fun n ↦ ?_
+  simp only [AlgHom.comp_apply, coe_annulusToClosedAnnulus, Subalgebra.coe_inclusion]
 
 /-- Restriction from an open annulus to a smaller compact window can be computed through
 any intermediate compact window. -/

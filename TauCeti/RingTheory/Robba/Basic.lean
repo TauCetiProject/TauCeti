@@ -261,7 +261,8 @@ theorem LaurentConvergesAt.of_endpoints (har : LaurentConvergesAt r a)
     (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_nonneg (hr.trans_le hrρ).le n))
     (norm_mul_zpow_le_max_endpoints hr hrρ hρs) h
 
-/-- The Gauss norm at an intermediate radius is bounded by the maximum of the endpoint norms. -/
+/-- If the weighted coefficients are bounded above at both positive endpoints, the Gauss norm
+at each intermediate radius is at most the maximum of the endpoint norms. -/
 theorem laurentGaussNorm_le_max_endpoints (har : BddAbove (Set.range fun n ↦ ‖a n‖ * r ^ n))
     (has : BddAbove (Set.range fun n ↦ ‖a n‖ * s ^ n))
     (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) :
