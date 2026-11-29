@@ -88,22 +88,22 @@ theorem toOrbitClosure_toBase (x : 𝟙_ (Over S) ⟶ X) :
     toOrbitClosure G x ≫ orbitClosureToBase G x = G.hom := by
   simp [orbitClosureToBase_def, ← Category.assoc]
 
+/-- The scheme-theoretic orbit closure is a closed subscheme. -/
+instance (x : 𝟙_ (Over S) ⟶ X) : IsClosedImmersion (orbitClosureι G x) := by
+  rw [orbitClosureι_def]
+  infer_instance
+
+/-- The orbit factorization is scheme-theoretically dominant. -/
+instance (x : 𝟙_ (Over S) ⟶ X) : IsSchemeTheoreticallyDominant (toOrbitClosure G x) := by
+  rw [toOrbitClosure_def]
+  infer_instance
+
 section QuasiCompact
 
 variable (x : 𝟙_ (Over S) ⟶ X) [QuasiCompact (orbitMap G x).left]
 
-/-- The scheme-theoretic orbit closure is a closed subscheme. -/
-instance : IsClosedImmersion (orbitClosureι G x) := by
-  rw [orbitClosureι_def]
-  infer_instance
-
 /-- The orbit factorization is quasi-compact. -/
 instance : QuasiCompact (toOrbitClosure G x) := by
-  rw [toOrbitClosure_def]
-  infer_instance
-
-/-- The orbit factorization is scheme-theoretically dominant. -/
-instance : IsSchemeTheoreticallyDominant (toOrbitClosure G x) := by
   rw [toOrbitClosure_def]
   infer_instance
 
