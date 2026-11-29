@@ -16,7 +16,9 @@ linear tensor product of `D` with `Cᵒᵖ`. It is contravariant in `D` and cova
 The tensor product over a commutative semiring `R` identifies the two actions of `R`.
 The tensor product over `ℤ` gives arbitrary preadditive bimodules.
 
-Fixing either argument restricts a bimodule to a one-sided module. The regular bimodule
+Fixing either argument restricts a bimodule to a one-sided module. These slices vary
+functorially in the fixed argument: `LinearBimod.rightSlices` and `LinearBimod.leftSlices`
+collect them into functors to one-sided modules. The regular bimodule
 of `C` is its Hom bifunctor, with the two actions given by precomposition and
 postcomposition. The regular bimodule is the ambient object for two-sided ideals of `C`.
 Its slices are representable modules on `C` and on `Cᵒᵖ`, and serve as ambient modules
@@ -161,6 +163,68 @@ instance (d : D) : (sliceRightFunctor (R := R) (C := C) d :
     LinearBimod.{w} R D C ⥤ ModCat.{w} Cᵒᵖ).Additive := by
   unfold sliceRightFunctor
   infer_instance
+
+-- Keep the object formula reducible, so that the values are the right slices themselves.
+/-- The right slices of a bimodule, as a contravariant functor of the left variable. A morphism
+`f : d ⟶ d'` of `Dᵒᵖ` acts on `M(d, c)` through the left slice at `c`. -/
+abbrev rightSlices (M : LinearBimod.{w} R D C) : Dᵒᵖ ⥤ ModCat.{w} Cᵒᵖ where
+  obj d := M.sliceRight d.unop
+  map f := ObjectProperty.homMk
+    { app c := (M.sliceLeft c.unop.unop).obj.map f
+      naturality c c' g :=
+        (M.obj_map_tmul_op_eq_sliceRight_comp_sliceLeft f.unop g.unop.unop).symm.trans
+          (M.obj_map_tmul_op_eq_sliceLeft_comp_sliceRight f.unop g.unop.unop) }
+  map_id d := by ext c : 3; exact (M.sliceLeft c.unop.unop).obj.map_id _
+  map_comp f g := by ext c : 3; exact (M.sliceLeft c.unop.unop).obj.map_comp f g
+
+/-- A morphism of bimodules induces a natural transformation between their right slices, with
+components given by `sliceRightFunctor`. -/
+@[expose]
+def rightSlicesMap {M N : LinearBimod.{w} R D C} (α : M ⟶ N) : M.rightSlices ⟶ N.rightSlices where
+  app d := (sliceRightFunctor d.unop).map α
+  naturality d d' f := by
+    ext c : 3
+    exact α.hom.naturality (LinearTensor.tmul f.unop (𝟙 c.unop)).op
+
+@[simp]
+theorem rightSlicesMap_app {M N : LinearBimod.{w} R D C} (α : M ⟶ N) (d : Dᵒᵖ) :
+    (rightSlicesMap α).app d = (sliceRightFunctor d.unop).map α := (rfl)
+
+instance (M : LinearBimod.{w} R D C) : M.rightSlices.Additive where
+  map_add {d d' f g} := by
+    ext c : 3
+    exact (M.sliceLeft c.unop.unop).obj.map_add (f := f) (g := g)
+
+-- Keep the object formula reducible, so that the values are the left slices themselves.
+/-- The left slices of a bimodule, as a covariant functor of the right variable. A morphism
+`g : c ⟶ c'` acts on `M(d, c)` through the right slice at `d`. -/
+abbrev leftSlices (M : LinearBimod.{w} R D C) : C ⥤ ModCat.{w} D where
+  obj c := M.sliceLeft c
+  map g := ObjectProperty.homMk
+    { app d := (M.sliceRight d.unop).obj.map g.op.op
+      naturality d d' f :=
+        (M.obj_map_tmul_op_eq_sliceLeft_comp_sliceRight f.unop g).symm.trans
+          (M.obj_map_tmul_op_eq_sliceRight_comp_sliceLeft f.unop g) }
+  map_id c := by ext d : 3; exact (M.sliceRight d.unop).obj.map_id _
+  map_comp f g := by ext d : 3; exact (M.sliceRight d.unop).obj.map_comp f.op.op g.op.op
+
+/-- A morphism of bimodules induces a natural transformation between their left slices, with
+components given by `sliceLeftFunctor`. -/
+@[expose]
+def leftSlicesMap {M N : LinearBimod.{w} R D C} (β : M ⟶ N) : M.leftSlices ⟶ N.leftSlices where
+  app c := (sliceLeftFunctor c).map β
+  naturality c c' g := by
+    ext d : 3
+    exact β.hom.naturality (LinearTensor.tmul (𝟙 d.unop) g.op).op
+
+@[simp]
+theorem leftSlicesMap_app {M N : LinearBimod.{w} R D C} (β : M ⟶ N) (c : C) :
+    (leftSlicesMap β).app c = (sliceLeftFunctor c).map β := (rfl)
+
+instance (M : LinearBimod.{w} R D C) : M.leftSlices.Additive where
+  map_add {c c' f g} := by
+    ext d : 3
+    exact (M.sliceRight d.unop).obj.map_add (f := f.op.op) (g := g.op.op)
 
 end LinearBimod
 

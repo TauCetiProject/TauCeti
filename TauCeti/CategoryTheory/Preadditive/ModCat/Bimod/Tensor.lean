@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.DeligneProduct.Currying
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
+public import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Tensor products of bimodules over preadditive categories
@@ -15,6 +17,10 @@ For a `(D, C)`-bimodule `M` and a `(C, E)`-bimodule `N`, the value of their tens
 `(d, e)` is the coend tensor of the slices `M(d, -)` and `N(-, e)` over `C`. The resulting
 bimodule is contravariant in `d` and covariant in `e`. When the second factor is a left
 `C`-module, `tensorLeft M` gives a left `D`-module by the same construction.
+
+More generally, `lift T` applies a biadditive bifunctor `T` to the right slices `M(d, -)` and
+the left slices `N(-, e)`, and `LinearTensor.uncurryLeft` assembles the resulting curried values
+into a bimodule.
 
 ## References
 
@@ -36,228 +42,153 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   {E : Type u₃} [Category.{v₃} E] [Preadditive E]
 
-open LinearBimod (sliceLeft sliceRight)
-
-private abbrev slices {A B L : Type*} [Category* A] [Category* B] [Category* L]
-    [Preadditive B] [Preadditive L] (K : A ⥤ B ⥤ L)
-    [∀ a, (K.obj a).Additive] (M : ModCat.{w} L) : Aᵒᵖ ⥤ ModCat.{w} B :=
-  ObjectProperty.lift _
-    (K.op ⋙ Functor.opHom B L ⋙ (Functor.whiskeringRight _ _ _).obj M.obj)
-    fun a ↦ (additiveFunctor_iff ((K.obj a.unop).op ⋙ M.obj)).2 inferInstance
-
-private abbrev slicesMap {A B L : Type*} [Category* A] [Category* B] [Category* L]
-    [Preadditive B] [Preadditive L] (K : A ⥤ B ⥤ L) [∀ a, (K.obj a).Additive]
-    {M M' : ModCat.{w} L} (α : M ⟶ M') : slices K M ⟶ slices K M' where
-  app a := ObjectProperty.homMk (whiskerLeft (K.obj a.unop).op α.hom)
-  naturality _ _ f := ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun b ↦
-    α.hom.naturality ((K.map f.unop).app b.unop).op
-
-private instance slices_additive {A B L : Type*} [Category* A] [Category* B] [Category* L]
-    [Preadditive A] [Preadditive B] [Preadditive L] (K : A ⥤ B ⥤ L) [K.Additive]
-    [∀ a, (K.obj a).Additive] (M : ModCat.{w} L) : (slices K M).Additive where
-  map_add {a a'} f g := ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun b ↦ by
-    rw [← AdditiveFunctor.forget_map _ _ ((slices K M).map f + (slices K M).map g),
-      (AdditiveFunctor.forget Bᵒᵖ AddCommGrpCat.{w}).map_add,
-      AdditiveFunctor.forget_map, AdditiveFunctor.forget_map, NatTrans.app_add]
-    dsimp [slices]
-    simp
-
-private abbrev rightSlices (M : Bimod.{w} D C) : Dᵒᵖ ⥤ ModCat.{w} Cᵒᵖ :=
-  slices (LinearTensor.bifunctor ℤ D Cᵒᵖ) M
-
-private instance (e : Eᵒᵖ) : ((LinearTensor.bifunctor ℤ C Eᵒᵖ).flip.obj e).Additive :=
-  inferInstanceAs (((LinearTensor.bifunctor ℤ C Eᵒᵖ) ⋙ (evaluation _ _).obj e).Additive)
-
-private instance : (LinearTensor.bifunctor ℤ C Eᵒᵖ).flip.Additive where
-  map_add {_ _} f g := NatTrans.ext <| funext fun c ↦
-    ((LinearTensor.bifunctor ℤ C Eᵒᵖ).obj c).map_add (f := f) (g := g)
-
-private abbrev leftSlices (N : Bimod.{w} C E) : E ⥤ ModCat.{w} C :=
-  opOp E ⋙ slices (LinearTensor.bifunctor ℤ C Eᵒᵖ).flip N
-
-private abbrev rightSlicesMap {M M' : Bimod.{w} D C} (α : M ⟶ M') :
-    rightSlices M ⟶ rightSlices M' :=
-  slicesMap (LinearTensor.bifunctor ℤ D Cᵒᵖ) α
-
-private abbrev leftSlicesMap {N N' : Bimod.{w} C E} (β : N ⟶ N') :
-    leftSlices N ⟶ leftSlices N' :=
-  whiskerLeft (opOp E) (slicesMap (LinearTensor.bifunctor ℤ C Eᵒᵖ).flip β)
-
-private theorem rightSlices_map_hom_app (M : Bimod.{w} D C) {d d' : D} (f : d ⟶ d') (X : C) :
-    ((rightSlices M).map f.op).hom.app (op (op X)) = (M.sliceLeft X).obj.map f.op :=
-  (rfl)
-
-private theorem leftSlices_map_hom_app (N : Bimod.{w} C E) {e e' : E} (g : e ⟶ e') (X : C) :
-    ((leftSlices N).map g).hom.app (op X) = (N.sliceRight X).obj.map g.op.op :=
-  (rfl)
-
 section Lift
 
-variable (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w})
+variable (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w}) [T.Additive]
+  [∀ G, (T.obj G).Additive]
 
-private abbrev liftDiagram (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
-    Dᵒᵖ ⥤ E ⥤ AddCommGrpCat.{w} :=
-  rightSlices M ⋙ T ⋙ (Functor.whiskeringLeft _ _ _).obj (leftSlices N)
+/-- `d` goes to the functor sending `e` to `T` applied to the slices `M(d, -)` and `N(-, e)`. -/
+private abbrev liftFunctor (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
+    Dᵒᵖ ⥤ Eᵒᵖᵒᵖ ⥤ AddCommGrpCat.{w} :=
+  M.rightSlices ⋙ T ⋙ (Functor.whiskeringLeft _ _ _).obj (unopUnop E ⋙ N.leftSlices)
 
-private abbrev liftDiagramMap {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
-    (α : M ⟶ M') (β : N ⟶ N') : liftDiagram T M N ⟶ liftDiagram T M' N' :=
-  whiskerRight (rightSlicesMap α)
-    (T ⋙ (Functor.whiskeringLeft _ _ _).obj (leftSlices N)) ≫
-    whiskerLeft (rightSlices M' ⋙ T)
-      ((Functor.whiskeringLeft _ _ _).map (leftSlicesMap β))
+/-- The values of `T` on the slices, as an additive functor to additive functors. -/
+private def liftDiagram (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
+    Dᵒᵖ ⥤+ (Eᵒᵖᵒᵖ ⥤+ AddCommGrpCat.{w}) :=
+  AdditiveFunctor.of <| ObjectProperty.lift _ (liftFunctor T M N) fun _ ↦
+    (additiveFunctor_iff _).2 (inferInstanceAs ((unopUnop E ⋙ N.leftSlices) ⋙ T.obj _).Additive)
 
-private abbrev liftOppositeDiagram (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
-    D ⥤ Eᵒᵖ ⥤ AddCommGrpCat.{w}ᵒᵖ :=
-  (liftDiagram T M N).rightOp ⋙ (Functor.opUnopEquiv E AddCommGrpCat.{w}).functor
-
-variable [T.Additive] [∀ G, (T.obj G).Additive]
-
-private instance (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
-    (liftOppositeDiagram T M N).Additive := by
-  let : (Functor.opUnopEquiv E AddCommGrpCat.{w}).functor.Additive :=
-    Functor.additive_of_preserves_binary_products _
-  infer_instance
-
-private instance (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) :
-    ((liftOppositeDiagram T M N).obj d).Additive := by
-  let : (opOp E).Additive := ⟨rfl⟩
-  exact inferInstanceAs (((leftSlices N ⋙ T.obj (M.sliceRight d)).op).Additive)
-
-private def liftBimodule (M : Bimod.{w} D C) (N : Bimod.{w} C E) : Bimod.{w} D E :=
-  let K := (LinearTensor.lift ℤ (liftOppositeDiagram T M N)).leftOp
-  ⟨K, (additiveFunctor_iff K).2 inferInstance⟩
-
-private def liftMap {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
-    (α : M ⟶ M') (β : N ⟶ N') : liftBimodule T M N ⟶ liftBimodule T M' N' :=
-  let K := liftOppositeDiagram T M' N'
-  let L := liftOppositeDiagram T M N
-  let η : K ⟶ L := whiskerRight (liftDiagramMap T α β).rightOp
-    (Functor.opUnopEquiv E AddCommGrpCat.{w}).functor
-  ObjectProperty.homMk <| NatTrans.leftOp <|
-    { app := fun p ↦ (η.app p.fst).app p.snd
-      naturality := fun p q t ↦ LinearTensor.naturality_of_tmul
-        (G := LinearTensor.lift ℤ K) (G' := LinearTensor.lift ℤ L)
-        (fun p ↦ (η.app p.fst).app p.snd)
-        (fun {d d'} f e ↦ by
-          rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
-          -- Use the component objects of the curried functors to simplify their identity maps.
-          change ((K.map f).app e ≫ (K.obj d').map (𝟙 e)) ≫ (η.app d').app e =
-            (η.app d).app e ≫ (L.map f).app e ≫ (L.obj d').map (𝟙 e)
-          simpa only [CategoryTheory.Functor.map_id, Category.comp_id, NatTrans.comp_app] using
-            NatTrans.congr_app (η.naturality f) e)
-        (fun d {e e'} g ↦ by
-          rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
-          -- Use the component objects of the curried functors to simplify their identity maps.
-          change ((K.map (𝟙 d)).app e ≫ (K.obj d).map g) ≫ (η.app d).app e' =
-            (η.app d).app e ≫ (L.map (𝟙 d)).app e ≫ (L.obj d).map g
-          simpa only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp] using
-            (η.app d).naturality g) t }
-
-private theorem liftMap_hom_app {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
-    (α : M ⟶ M') (β : N ⟶ N') (d : D) (e : E) :
-    (liftMap T α β).hom.app (op ⟨d, op e⟩) =
-      (T.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e) ≫
-        (T.obj (M'.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map β) := by
+@[simp]
+private theorem liftDiagram_obj_obj_obj_obj (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : Dᵒᵖ)
+    (e : Eᵒᵖᵒᵖ) :
+    ((liftDiagram T M N).obj.obj d).obj.obj e =
+      (T.obj (M.sliceRight d.unop)).obj (N.sliceLeft e.unop.unop) :=
   rfl
 
-private theorem liftMap_ext {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
-    {f g : liftBimodule T M N ⟶ liftBimodule T M' N'}
-    (h : ∀ (d : D) (e : Eᵒᵖ), f.hom.app (op ⟨d, e⟩) = g.hom.app (op ⟨d, e⟩)) :
-    f = g :=
-  ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun ⟨⟨d, e⟩⟩ ↦ h d e
+/-- The maps of the slice diagrams induced by maps of the two bimodules. -/
+private def liftDiagramMap {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
+    (α : M ⟶ M') (β : N ⟶ N') : liftDiagram T M N ⟶ liftDiagram T M' N' :=
+  let τ : liftFunctor T M N ⟶ liftFunctor T M' N' :=
+    whiskerRight (LinearBimod.rightSlicesMap α)
+        (T ⋙ (Functor.whiskeringLeft _ _ _).obj (unopUnop E ⋙ N.leftSlices)) ≫
+      whiskerLeft (M'.rightSlices ⋙ T)
+        ((Functor.whiskeringLeft _ _ _).map
+          (whiskerLeft (unopUnop E) (LinearBimod.leftSlicesMap β)))
+  ObjectProperty.homMk
+    { app d := ObjectProperty.homMk (τ.app d)
+      naturality _ _ f := ObjectProperty.hom_ext _ (τ.naturality f) }
 
-private theorem liftMap_id (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
-    liftMap T (𝟙 M) (𝟙 N) = 𝟙 (liftBimodule T M N) := by
-  apply liftMap_ext T
-  intro d e
-  have h : (T.map ((LinearBimod.sliceRightFunctor d).map (𝟙 M))).app (N.sliceLeft e.unop) ≫
-      (T.obj (M.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e.unop).map (𝟙 N)) =
-      𝟙 ((T.obj (M.sliceRight d)).obj (N.sliceLeft e.unop)) := by simp
-  exact (liftMap_hom_app T (𝟙 M) (𝟙 N) d e.unop).trans h
+private theorem liftDiagramMap_hom_app_hom_app {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
+    (α : M ⟶ M') (β : N ⟶ N') (d : Dᵒᵖ) (e : Eᵒᵖᵒᵖ) :
+    ((liftDiagramMap T α β).hom.app d).hom.app e =
+      (T.map ((LinearBimod.sliceRightFunctor d.unop).map α)).app (N.sliceLeft e.unop.unop) ≫
+        (T.obj (M'.sliceRight d.unop)).map ((LinearBimod.sliceLeftFunctor e.unop.unop).map β) :=
+  rfl
 
-private theorem liftMap_comp {M M' M'' : Bimod.{w} D C} {N N' N'' : Bimod.{w} C E}
+private theorem liftDiagram_hom_ext {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
+    {φ ψ : liftDiagram T M N ⟶ liftDiagram T M' N'}
+    (h : ∀ d e, (φ.hom.app d).hom.app e = (ψ.hom.app d).hom.app e) : φ = ψ :=
+  ObjectProperty.hom_ext _ <| NatTrans.ext <| funext fun d ↦
+    ObjectProperty.hom_ext _ <| NatTrans.ext <| funext (h d)
+
+-- Addition of morphisms of additive functors is computed componentwise.
+private theorem liftDiagram_add_hom_app_hom_app {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
+    (φ ψ : liftDiagram T M N ⟶ liftDiagram T M' N') (d : Dᵒᵖ) (e : Eᵒᵖᵒᵖ) :
+    ((φ + ψ).hom.app d).hom.app e = (φ.hom.app d).hom.app e + (ψ.hom.app d).hom.app e :=
+  rfl
+
+private theorem liftDiagramMap_id (M : Bimod.{w} D C) (N : Bimod.{w} C E) :
+    liftDiagramMap T (𝟙 M) (𝟙 N) = 𝟙 (liftDiagram T M N) :=
+  liftDiagram_hom_ext T fun d e ↦ by simp [liftDiagramMap_hom_app_hom_app]
+
+private theorem liftDiagramMap_comp {M M' M'' : Bimod.{w} D C} {N N' N'' : Bimod.{w} C E}
     (α : M ⟶ M') (α' : M' ⟶ M'') (β : N ⟶ N') (β' : N' ⟶ N'') :
-    liftMap T (α ≫ α') (β ≫ β') = liftMap T α β ≫ liftMap T α' β' := by
-  apply liftMap_ext T
-  intro d e
-  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
-  let a := (LinearBimod.sliceRightFunctor d).map α
-  let a' := (LinearBimod.sliceRightFunctor d).map α'
-  let b := (LinearBimod.sliceLeftFunctor e.unop).map β
-  let b' := (LinearBimod.sliceLeftFunctor e.unop).map β'
-  have h :
-      (T.map ((LinearBimod.sliceRightFunctor d).map (α ≫ α'))).app (N.sliceLeft e.unop) ≫
-        (T.obj (M''.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e.unop).map (β ≫ β')) =
-      ((T.map a).app (N.sliceLeft e.unop) ≫ (T.obj (M'.sliceRight d)).map b) ≫
-        (T.map a').app (N'.sliceLeft e.unop) ≫ (T.obj (M''.sliceRight d)).map b' := by
-    simp only [Functor.map_comp, NatTrans.comp_app, Category.assoc, a, a', b, b']
-    rw [← NatTrans.naturality_assoc]
-  exact (liftMap_hom_app T (α ≫ α') (β ≫ β') d e.unop).trans
-    (h.trans (congrArg₂ (· ≫ ·) (liftMap_hom_app T α β d e.unop).symm
-      (liftMap_hom_app T α' β' d e.unop).symm))
+    liftDiagramMap T (α ≫ α') (β ≫ β') = liftDiagramMap T α β ≫ liftDiagramMap T α' β' :=
+  liftDiagram_hom_ext T fun d e ↦ by simp [liftDiagramMap_hom_app_hom_app]
 
-private theorem liftMap_add_right (M : Bimod.{w} D C) {N N' : Bimod.{w} C E}
-    (β β' : N ⟶ N') : liftMap T (𝟙 M) (β + β') = liftMap T (𝟙 M) β + liftMap T (𝟙 M) β' := by
-  apply liftMap_ext T
-  intro d e
-  have h := congrArg (fun η ↦ η.app (op ⟨d, e⟩))
-    ((AdditiveFunctor.forget _ _).map_add
-      (f := liftMap T (𝟙 M) β) (g := liftMap T (𝟙 M) β'))
-  simp only [AdditiveFunctor.forget_map, NatTrans.app_add] at h
-  rw [h]
-  simp only [liftMap_hom_app T _ _ d e.unop]
-  have hβ : (T.obj (M.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e.unop).map (β + β')) =
-      (T.obj (M.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e.unop).map β) +
-      (T.obj (M.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e.unop).map β') := by
-    rw [Functor.map_add, Functor.map_add]
-  exact (congrArg (_ ≫ ·) hβ).trans (Preadditive.comp_add _ _ _ _ _ _)
+private theorem liftDiagramMap_add_right (M : Bimod.{w} D C) {N N' : Bimod.{w} C E}
+    (β β' : N ⟶ N') :
+    liftDiagramMap T (𝟙 M) (β + β') = liftDiagramMap T (𝟙 M) β + liftDiagramMap T (𝟙 M) β' :=
+  liftDiagram_hom_ext T fun d e ↦ by
+    simp [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app]
+    -- The two sums differ only in how the source and target of the components are written.
+    rfl
 
-private theorem liftMap_add_left (N : Bimod.{w} C E) {M M' : Bimod.{w} D C}
-    (α α' : M ⟶ M') : liftMap T (α + α') (𝟙 N) = liftMap T α (𝟙 N) + liftMap T α' (𝟙 N) := by
-  apply liftMap_ext T
-  intro d e
-  have h := congrArg (fun η ↦ η.app (op ⟨d, e⟩))
-    ((AdditiveFunctor.forget _ _).map_add
-      (f := liftMap T α (𝟙 N)) (g := liftMap T α' (𝟙 N)))
-  simp only [AdditiveFunctor.forget_map, NatTrans.app_add] at h
-  rw [h]
-  simp only [liftMap_hom_app T _ _ d e.unop]
-  have hα : (T.map ((LinearBimod.sliceRightFunctor d).map (α + α'))).app (N.sliceLeft e.unop) =
-      (T.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e.unop) +
-      (T.map ((LinearBimod.sliceRightFunctor d).map α')).app (N.sliceLeft e.unop) := by
-    rw [Functor.map_add, Functor.map_add, NatTrans.app_add]
-  exact (congrArg (· ≫ _) hα).trans (Preadditive.add_comp _ _ _ _ _ _)
+private theorem liftDiagramMap_add_left (N : Bimod.{w} C E) {M M' : Bimod.{w} D C}
+    (α α' : M ⟶ M') :
+    liftDiagramMap T (α + α') (𝟙 N) = liftDiagramMap T α (𝟙 N) + liftDiagramMap T α' (𝟙 N) :=
+  liftDiagram_hom_ext T fun d e ↦ by
+    simp [liftDiagram_add_hom_app_hom_app, liftDiagramMap_hom_app_hom_app]
+    -- The two sums differ only in how the source and target of the components are written.
+    rfl
 
+-- Implicitly reducible, so that its values are recognised in the sources and targets of the
+-- maps given by `LinearTensor.uncurryLeft`.
 /-- Apply a biadditive module bifunctor to the right and left slices of two bimodules. -/
+@[implicit_reducible]
 def lift : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ Bimod.{w} D E where
   obj M :=
-    { obj := liftBimodule T M
-      map := liftMap T (𝟙 M)
-      map_id := liftMap_id T M
-      map_comp := fun β β' ↦ by
-        simpa only [Category.id_comp] using liftMap_comp T (𝟙 M) (𝟙 M) β β' }
+    { obj N := (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).obj (liftDiagram T M N)
+      map β := (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map (liftDiagramMap T (𝟙 M) β)
+      map_id N := by rw [liftDiagramMap_id, CategoryTheory.Functor.map_id]
+      map_comp β β' := by
+        simp only [← CategoryTheory.Functor.map_comp, ← liftDiagramMap_comp, Category.id_comp] }
   map α :=
-    { app := fun N ↦ liftMap T α (𝟙 N)
-      naturality := fun N N' β ↦ by
-        rw [← liftMap_comp, ← liftMap_comp]
-        simp only [Category.id_comp, Category.comp_id] }
-  map_id := fun M ↦ NatTrans.ext <| funext fun N ↦ liftMap_id T M N
-  map_comp := fun α α' ↦ NatTrans.ext <| funext fun N ↦ by
-    simpa only [Category.id_comp, NatTrans.comp_app] using liftMap_comp T α α' (𝟙 N) (𝟙 N)
+    { app N := (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map (liftDiagramMap T α (𝟙 N))
+      naturality N N' β := by
+        simp only [← CategoryTheory.Functor.map_comp, ← liftDiagramMap_comp, Category.id_comp,
+          Category.comp_id] }
+  map_id M := NatTrans.ext <| funext fun N ↦ by
+    simp only [NatTrans.id_app, liftDiagramMap_id, CategoryTheory.Functor.map_id]
+  map_comp α α' := NatTrans.ext <| funext fun N ↦ by
+    simp only [NatTrans.comp_app, ← CategoryTheory.Functor.map_comp, ← liftDiagramMap_comp,
+      Category.comp_id]
 
 instance (M : Bimod.{w} D C) : ((lift (E := E) T).obj M).Additive where
-  map_add := liftMap_add_right T M _ _
+  map_add {_ _ β β'} := (congrArg (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
+    (liftDiagramMap_add_right T M β β')).trans (CategoryTheory.Functor.map_add _)
 
 instance (N : Bimod.{w} C E) : ((lift (D := D) T).flip.obj N).Additive where
-  map_add := liftMap_add_left T N _ _
+  map_add {_ _ α α'} := (congrArg (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
+    (liftDiagramMap_add_left T N α α')).trans (CategoryTheory.Functor.map_add _)
 
 instance : (lift (D := D) (E := E) T).Additive where
   map_add := NatTrans.ext <| funext fun N ↦ ((lift T).flip.obj N).map_add
 
+private theorem lift_map_app (N : Bimod.{w} C E) {M M' : Bimod.{w} D C} (α : M ⟶ M') :
+    ((lift T).map α).app N =
+      (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map (liftDiagramMap T α (𝟙 N)) :=
+  rfl
+
+private theorem lift_obj_map (M : Bimod.{w} D C) {N N' : Bimod.{w} C E} (β : N ⟶ N') :
+    ((lift T).obj M).map β =
+      (LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map (liftDiagramMap T (𝟙 M) β) :=
+  rfl
+
+/-- The value of the lifted bimodule at `(d, e)` is `T` applied to the two slices. -/
+theorem lift_obj_obj_eval (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (e : E) :
+    (((lift T).obj M).obj N).eval d e = (T.obj (M.sliceRight d)).obj (N.sliceLeft e) :=
+  LinearTensor.uncurryLeft_obj_obj (liftDiagram T M N) ⟨d, op e⟩
+
 /-- Evaluating the lifted bimodule at `(d, e)` applies the original bifunctor to the two slices. -/
 def liftObjEvalIso (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (e : E) :
     (((lift T).obj M).obj N).eval d e ≅ (T.obj (M.sliceRight d)).obj (N.sliceLeft e) :=
-  Iso.refl _
+  eqToIso (lift_obj_obj_eval T M N d e)
+
+/-- Through the evaluation comparisons, a pure tensor of outer morphisms acts by `T` on the
+induced maps of the slices: `g` acts on the left slices of `N`, and `f` on the right slices of
+`M`. -/
+@[reassoc]
+theorem lift_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) {d d' : D} {e e' : E}
+    (f : d ⟶ d') (g : e ⟶ e') :
+    (((lift T).obj M).obj N).obj.map (LinearTensor.tmul f g.op).op ≫
+        (liftObjEvalIso T M N d e').hom =
+      (liftObjEvalIso T M N d' e).hom ≫ (T.obj (M.sliceRight d')).map (N.leftSlices.map g) ≫
+        (T.map (M.rightSlices.map f.op)).app (N.sliceLeft e') := by
+  rw [liftObjEvalIso, liftObjEvalIso, eqToIso.hom, eqToIso.hom, comp_eqToHom_iff, Category.assoc,
+    Category.assoc]
+  -- After unfolding `lift` and the slice diagram, this is the action of `uncurryLeft`.
+  exact LinearTensor.uncurryLeft_obj_map_tmul (liftDiagram T M N) f g.op
 
 /-- The evaluation comparison intertwines maps of the bimodules with maps of their slices. -/
 theorem liftObjEvalIso_hom_naturality {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
@@ -267,16 +198,17 @@ theorem liftObjEvalIso_hom_naturality {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C
     (liftObjEvalIso T M N d e).hom ≫
       (T.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e) ≫
         (T.obj (M'.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map β) := by
-  have h := liftMap_comp T α (𝟙 M') (𝟙 N) β
-  rw [Category.comp_id, Category.id_comp] at h
-  have h₁ : (liftMap T α (𝟙 N)).hom.app (op ⟨d, op e⟩) ≫
-      (liftMap T (𝟙 M') β).hom.app (op ⟨d, op e⟩) ≫ 𝟙 ((liftBimodule T M' N').eval d e) =
-      (liftMap T α β).hom.app (op ⟨d, op e⟩) := by
-    rw [Category.comp_id, ← NatTrans.comp_app, ← ObjectProperty.FullSubcategory.comp_hom, ← h]
-  have h₂ := Category.id_comp
-    ((T.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e) ≫
-      (T.obj (M'.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map β))
-  exact h₁.trans ((liftMap_hom_app T α β d e).trans h₂.symm)
+  have h : (((lift T).map α).app N).hom.app (op ⟨d, op e⟩) ≫
+      (((lift T).obj M').map β).hom.app (op ⟨d, op e⟩) =
+      ((LinearTensor.uncurryLeft D Eᵒᵖ AddCommGrpCat.{w}).map
+        (liftDiagramMap T α β)).hom.app (op ⟨d, op e⟩) := by
+    rw [← NatTrans.comp_app, ← ObjectProperty.FullSubcategory.comp_hom, lift_map_app,
+      lift_obj_map, ← CategoryTheory.Functor.map_comp, ← liftDiagramMap_comp, Category.comp_id,
+      Category.id_comp]
+  rw [reassoc_of% h, liftObjEvalIso, liftObjEvalIso, eqToIso.hom, eqToIso.hom, comp_eqToHom_iff,
+    Category.assoc, Category.assoc]
+  -- After unfolding the slice diagram, this is the action of `uncurryLeft` on its maps.
+  exact LinearTensor.uncurryLeft_map_app (liftDiagramMap T α β) ⟨d, op e⟩
 
 end Lift
 
@@ -329,12 +261,13 @@ variable {M : Bimod.{w} D C} {N : Bimod.{w} C E} {d : D} {e : E}
 
 /-- Homomorphisms from the evaluated bimodule tensor are determined by pure tensors. -/
 @[ext]
-theorem tensorObj_hom_ext {A : AddCommGrpCat.{w}} {p q : (tensorObj M N).eval d e ⟶ A}
+theorem tensorObj_eval_hom_ext {A : AddCommGrpCat.{w}} {p q : (tensorObj M N).eval d e ⟶ A}
     (h : ∀ (X : C) (x : M.eval d X) (y : N.eval X e), p (tmul X x y) = q (tmul X x y)) :
     p = q := by
-  apply (cancel_epi (tensorObjEvalIso M N d e).inv).mp
-  apply ModCat.tensorObj_hom_ext
-  exact fun X x y ↦ h X x y
+  refine (cancel_epi (tensorObjEvalIso M N d e).inv).mp (ModCat.tensorObj_hom_ext fun X x y ↦ ?_)
+  simp only [ConcreteCategory.comp_apply]
+  -- By definition, `tmul` applies the inverse comparison to the slice pure tensor.
+  exact h X x y
 
 /-- A middle morphism can be moved between the two factors of a bimodule pure tensor. -/
 theorem tmul_balance {X Y : C} (f : X ⟶ Y) (x : M.eval d X) (y : N.eval Y e) :
@@ -386,64 +319,71 @@ theorem tensorObj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
     (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op (tmul X x y) =
       tmul X (M.obj.map (LinearTensor.tmul f (𝟙 (op X))).op x)
         (N.obj.map (LinearTensor.tmul (𝟙 X) g.op).op y) := by
-  -- Expand the separate actions using the tensor lift before evaluating on the pure tensor.
-  have h : (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op =
-      ((liftDiagram ModCat.tensor M N).obj (op d')).map g ≫
-        ((liftDiagram ModCat.tensor M N).map f.op).app e' := by
-    apply Quiver.Hom.op_inj
-    exact LinearTensor.lift_map_tmul (liftOppositeDiagram ModCat.tensor M N) f g.op
-  let β := (leftSlices N).map g
-  let α := (rightSlices M).map f.op
-  have h' : (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op =
-      (ModCat.tensor.obj (M.sliceRight d')).map β ≫ (ModCat.tensor.map α).app (N.sliceLeft e') := h
-  have hy := ModCat.tensor_obj_map_tmul (M.sliceRight d') β X x y
-  have hx := ModCat.tensor_map_app_tmul α (N.sliceLeft e') X x (β.hom.app (op X) y)
-  simp only [α, β, rightSlices_map_hom_app, leftSlices_map_hom_app, LinearBimod.sliceLeft_obj_map,
-    LinearBimod.sliceRight_obj_map, Quiver.Hom.unop_op] at hx hy
-  dsimp only [tmul, tensorObjEvalIso, liftObjEvalIso, Iso.refl_inv]
-  rw [h']
-  exact (congrArg ((ModCat.tensor.map α).app (N.sliceLeft e')) hy).trans hx
+  -- `tensor` is `lift ModCat.tensor`, whose evaluation comparison is `tensorObjEvalIso`.
+  have h : (tensorObj M N).obj.map (LinearTensor.tmul f g.op).op ≫
+        (tensorObjEvalIso M N d e').hom =
+      (tensorObjEvalIso M N d' e).hom ≫
+        (ModCat.tensor.obj (M.sliceRight d')).map (N.leftSlices.map g) ≫
+          (ModCat.tensor.map (M.rightSlices.map f.op)).app (N.sliceLeft e') :=
+    lift_obj_obj_map_tmul ModCat.tensor M N f g
+  have hx := ConcreteCategory.congr_hom h (tmul X x y)
+  simp only [ConcreteCategory.comp_apply] at hx
+  rw [tensorObjEvalIso_hom_tmul] at hx
+  apply (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M N d e').hom).1
+  -- The slice maps act on the entries through `M` and `N` applied to the pure tensors of the
+  -- outer morphisms with identities.
+  exact hx.trans <|
+    (congrArg _ (ModCat.tensor_obj_map_tmul (M.sliceRight d') (N.leftSlices.map g) X x y)).trans <|
+      (ModCat.tensor_map_app_tmul (M.rightSlices.map f.op) (N.sliceLeft e') X x _).trans
+        (tensorObjEvalIso_hom_tmul X _ _).symm
 
 private theorem tensorMap_tmul {M M' : Bimod.{w} D C} {N N' : Bimod.{w} C E}
     (α : M ⟶ M') (β : N ⟶ N') (d : D) (e : E)
     (X : C) (x : M.eval d X) (y : N.eval X e) :
-    (liftMap ModCat.tensor α β).hom.app (op ⟨d, op e⟩) (tmul X x y) =
+    ((tensor.obj M').map β).hom.app (op ⟨d, op e⟩)
+        (((tensor.map α).app N).hom.app (op ⟨d, op e⟩) (tmul X x y)) =
       tmul X (α.hom.app (op ⟨d, op X⟩) x) (β.hom.app (op ⟨X, op e⟩) y) := by
-  let a := (LinearBimod.sliceRightFunctor d).map α
-  let b := (LinearBimod.sliceLeftFunctor e).map β
-  have hx := ModCat.tensor_map_app_tmul a (N.sliceLeft e) X x y
-  have hy := ModCat.tensor_obj_map_tmul (M'.sliceRight d) b X (a.hom.app (op (op X)) x) y
-  simp only [a, b, LinearBimod.sliceRightFunctor_map_hom_app,
-    LinearBimod.sliceLeftFunctor_map_hom_app, Opposite.unop_op] at hx hy
-  dsimp only [tmul, tensorObjEvalIso, liftObjEvalIso, Iso.refl_inv]
-  rw [liftMap_hom_app]
-  exact (congrArg ((ModCat.tensor.obj (M'.sliceRight d)).map b) hx).trans hy
+  -- `tensor` is `lift ModCat.tensor`, whose evaluation comparison is `tensorObjEvalIso`.
+  have h : ((tensor.map α).app N).hom.app (op ⟨d, op e⟩) ≫
+        ((tensor.obj M').map β).hom.app (op ⟨d, op e⟩) ≫ (tensorObjEvalIso M' N' d e).hom =
+      (tensorObjEvalIso M N d e).hom ≫
+        (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d).map α)).app (N.sliceLeft e) ≫
+          (ModCat.tensor.obj (M'.sliceRight d)).map ((LinearBimod.sliceLeftFunctor e).map β) :=
+    liftObjEvalIso_hom_naturality ModCat.tensor α β d e
+  have hx := ConcreteCategory.congr_hom h (tmul X x y)
+  simp only [ConcreteCategory.comp_apply] at hx
+  rw [tensorObjEvalIso_hom_tmul] at hx
+  apply (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M' N' d e).hom).1
+  -- The slice maps act on the entries by the components of `α` and `β`.
+  exact hx.trans <|
+    (congrArg _ (ModCat.tensor_map_app_tmul ((LinearBimod.sliceRightFunctor d).map α)
+      (N.sliceLeft e) X x y)).trans <|
+      (ModCat.tensor_obj_map_tmul (M'.sliceRight d) ((LinearBimod.sliceLeftFunctor e).map β) X _
+        y).trans (tensorObjEvalIso_hom_tmul X _ _).symm
 
 /-- A map of the first bimodule acts on the first entry of a pure tensor. -/
 @[simp]
 theorem tensor_map_app_tmul {M M' : Bimod.{w} D C} (α : M ⟶ M') (N : Bimod.{w} C E)
     (d : D) (e : E) (X : C) (x : M.eval d X) (y : N.eval X e) :
     ((tensor.map α).app N).hom.app (op ⟨d, op e⟩) (tmul X x y) =
-      tmul X (α.hom.app (op ⟨d, op X⟩) x) y :=
-  tensorMap_tmul α (𝟙 N) d e X x y
+      tmul X (α.hom.app (op ⟨d, op X⟩) x) y := by
+  simpa using tensorMap_tmul α (𝟙 N) d e X x y
 
 /-- A map of the second bimodule acts on the second entry of a pure tensor. -/
 @[simp]
 theorem tensor_obj_map_tmul (M : Bimod.{w} D C) {N N' : Bimod.{w} C E} (β : N ⟶ N')
     (d : D) (e : E) (X : C) (x : M.eval d X) (y : N.eval X e) :
     ((tensor.obj M).map β).hom.app (op ⟨d, op e⟩) (tmul X x y) =
-      tmul X x (β.hom.app (op ⟨X, op e⟩) y) :=
-  tensorMap_tmul (𝟙 M) β d e X x y
+      tmul X x (β.hom.app (op ⟨X, op e⟩) y) := by
+  simpa using tensorMap_tmul (𝟙 M) β d e X x y
 
 /-- Tensor a `(D, C)`-bimodule with a left `C`-module, retaining the left `D`-action. -/
 def tensorLeft (M : Bimod.{w} D C) : ModCat.{w} C ⥤ ModCat.{w} D :=
   ObjectProperty.lift _
-    (ModCat.tensor.flip ⋙ (Functor.whiskeringLeft _ _ _).obj (rightSlices M))
-    fun F ↦ (additiveFunctor_iff (rightSlices M ⋙ ModCat.tensor.flip.obj F)).2 inferInstance
+    (ModCat.tensor.flip ⋙ (Functor.whiskeringLeft _ _ _).obj M.rightSlices)
+    fun F ↦ (additiveFunctor_iff (M.rightSlices ⋙ ModCat.tensor.flip.obj F)).2 inferInstance
 
 instance (M : Bimod.{w} D C) : (tensorLeft M).Additive := by
-  let : (ModCat.tensor (C := C)).flip.Additive :=
-    ⟨NatTrans.ext <| funext fun G ↦ (ModCat.tensor.obj G).map_add⟩
   unfold tensorLeft
   infer_instance
 
@@ -484,13 +424,15 @@ theorem tensorLeftCompEvaluationIso_inv_app_tmul
 
 /-- Homomorphisms from the left tensor evaluated at `d` are determined by pure tensors. -/
 @[ext]
-theorem tensorLeft_hom_ext {M : Bimod.{w} D C} {F : ModCat.{w} C} {d : D}
+theorem tensorLeft_obj_obj_hom_ext {M : Bimod.{w} D C} {F : ModCat.{w} C} {d : D}
     {A : AddCommGrpCat.{w}} {p q : ((tensorLeft M).obj F).obj.obj (op d) ⟶ A}
     (h : ∀ (X : C) (x : M.eval d X) (y : F.obj.obj (op X)),
       p (tensorLeftTmul M F d X x y) = q (tensorLeftTmul M F d X x y)) : p = q := by
-  apply (cancel_epi ((tensorLeftCompEvaluationIso M d).app F).inv).mp
-  apply ModCat.tensorObj_hom_ext
-  exact fun X x y ↦ h X x y
+  refine (cancel_epi ((tensorLeftCompEvaluationIso M d).app F).inv).mp
+    (ModCat.tensorObj_hom_ext fun X x y ↦ ?_)
+  simp only [ConcreteCategory.comp_apply, Iso.app_inv]
+  -- By definition, `tensorLeftTmul` applies the inverse comparison to the slice pure tensor.
+  exact h X x y
 
 /-- A middle morphism can be moved between the two entries of a pure tensor of the left tensor. -/
 theorem tensorLeftTmul_balance (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
@@ -552,16 +494,24 @@ theorem tensorLeft_map_hom_app_tmul (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (�
     ConcreteCategory.comp_apply, ModCat.tensor_obj_map_tmul (M.sliceRight d) φ X x y,
     tensorLeftTmul] using h.symm
 
+/-- Through the evaluation comparisons, a morphism of `Dᵒᵖ` acts on the left tensor by the
+coend tensor of the induced map of right slices. -/
+theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D} (f : d ⟶ d') :
+    ((tensorLeft M).obj F).obj.map f.op =
+      (tensorLeftCompEvaluationIso M d').hom.app F ≫
+        (ModCat.tensor.map (M.rightSlices.map f.op)).app F ≫
+          (tensorLeftCompEvaluationIso M d).inv.app F := by
+  simp [tensorLeftCompEvaluationIso, tensorLeft]
+
 /-- A morphism of `D` acts on the first entry of a pure tensor in the left tensor. -/
 @[simp]
 theorem tensorLeft_obj_map_tmul (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D}
     (f : d ⟶ d') (X : C) (x : M.eval d' X) (y : F.obj.obj (op X)) :
     ((tensorLeft M).obj F).obj.map f.op (tensorLeftTmul M F d' X x y) =
       tensorLeftTmul M F d X (M.obj.map (LinearTensor.tmul f (𝟙 (op X))).op x) y := by
-  have h := ModCat.tensor_map_app_tmul ((rightSlices M).map f.op) F X x y
-  rw [rightSlices_map_hom_app, LinearBimod.sliceLeft_obj_map, Quiver.Hom.unop_op] at h
-  dsimp only [tensorLeftTmul, tensorLeftCompEvaluationIso, NatIso.ofComponents_inv_app,
-    Iso.refl_inv]
-  exact h
+  rw [tensorLeft_obj_obj_map, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    tensorLeftCompEvaluationIso_hom_app_tmul]
+  -- The right slice map acts on the first entry by `M` applied to `f` tensored with an identity.
+  exact congrArg _ (ModCat.tensor_map_app_tmul (M.rightSlices.map f.op) F X x y)
 
 end TauCeti.ModCat.Bimod

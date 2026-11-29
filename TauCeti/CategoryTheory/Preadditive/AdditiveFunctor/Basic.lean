@@ -74,6 +74,8 @@ target is different.
   biproducts and finite coproducts of additive functors are additive.
 * `CategoryTheory.Functor.additive_of_epi`: a quotient of an additive functor
   `C ⥤ AddCommGrpCat` is additive.
+* `CategoryTheory.Functor.flip_obj_additive`, `CategoryTheory.Functor.flip_additive`: the flip
+  of a bifunctor is additive in each argument in which the original bifunctor is additive.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
   `TauCeti.additiveFunctor_isClosedUnderColimitsOfShape`: additive functors are closed under the
   limits and colimits of the target, together with instances for zero, kernels, cokernels and
@@ -138,6 +140,24 @@ theorem additive_of_epi {F G : C ⥤ AddCommGrpCat.{v}} [F.Additive] (q : F ⟶ 
     obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (q.app Z)).1 inferInstance x
     simp only [AddCommGrpCat.hom_add_apply, ← NatTrans.naturality_apply, Functor.map_add,
       _root_.map_add]
+
+end Functor
+
+namespace Functor
+
+variable {A B L : Type*} [Category* A] [Category* B] [Category* L] [Preadditive L]
+
+/-- Fixing the second argument of a bifunctor that is additive in its first argument gives an
+additive functor, since `F.flip.obj b` is `F` followed by evaluation at `b`. -/
+instance flip_obj_additive [Preadditive A] (F : A ⥤ B ⥤ L) [F.Additive] (b : B) :
+    (F.flip.obj b).Additive :=
+  inferInstanceAs (F ⋙ (evaluation B L).obj b).Additive
+
+/-- The flip of a bifunctor that is additive in its second argument is additive, since
+addition of natural transformations is computed pointwise. -/
+instance flip_additive [Preadditive B] (F : A ⥤ B ⥤ L) [∀ a, (F.obj a).Additive] :
+    F.flip.Additive where
+  map_add {_ _ f g} := NatTrans.ext <| funext fun a ↦ (F.obj a).map_add (f := f) (g := g)
 
 end Functor
 
