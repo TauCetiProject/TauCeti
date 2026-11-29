@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.LinearRecurrence.Basic
 public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import Mathlib.Data.Finsupp.Indicator
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Closed form of a linear recurrence
