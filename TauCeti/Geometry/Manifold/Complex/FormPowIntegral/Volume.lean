@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Complex.FormPowIntegral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.Geometry.Calibrated.Kahler
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
 /-!
 # Compatible top powers and Riemannian integration
