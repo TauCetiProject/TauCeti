@@ -88,6 +88,13 @@ private theorem piReflectionPerm_ne {c d : κ} (hcd : c ≠ d) (i : ι c) (j : �
   simp [piReflectionPerm, Ne.symm hcd]
 
 omit [Fintype κ] in
+private theorem pi_single_root_ne_single {c d : κ} (hdc : d ≠ c) (i : ι d) (x : M c) :
+    Pi.single d ((P d).root i) ≠ Pi.single c x := by
+  intro h
+  have h0 : (P d).root i = 0 := by simpa [Pi.single_eq_of_ne hdc] using congrFun h d
+  exact (P d).ne_zero i h0
+
+omit [Fintype κ] in
 private theorem pi_root_injective :
     Function.Injective fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).root s.2) := by
   rintro ⟨c, i⟩ ⟨d, j⟩ h
@@ -95,8 +102,7 @@ private theorem pi_root_injective :
   · subst hcd
     have hi : (P c).root i = (P c).root j := by simpa using congrFun h c
     exact congrArg (Sigma.mk c) ((P c).root.injective hi)
-  · have h0 : (P c).root i = 0 := by simpa [Pi.single_eq_of_ne hcd] using congrFun h c
-    exact ((P c).ne_zero i h0).elim
+  · exact (pi_single_root_ne_single P hcd i _ h).elim
 
 omit [Fintype κ] in
 private theorem pi_coroot_injective :
@@ -153,9 +159,19 @@ theorem pi_root (c : κ) (i : ι c) :
   (rfl)
 
 @[simp]
+theorem coe_pi_root :
+    ⇑(pi P).root = fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).root s.2) :=
+  funext fun ⟨c, i⟩ ↦ pi_root P c i
+
+@[simp]
 theorem pi_coroot (c : κ) (i : ι c) :
     (pi P).coroot ⟨c, i⟩ = Pi.single c ((P c).coroot i) :=
   (rfl)
+
+@[simp]
+theorem coe_pi_coroot :
+    ⇑(pi P).coroot = fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).coroot s.2) :=
+  funext fun ⟨c, i⟩ ↦ pi_coroot P c i
 
 theorem pi_coroot'_apply (c : κ) (i : ι c) (x : ∀ d, M d) :
     (pi P).coroot' ⟨c, i⟩ x = (P c).coroot' i (x c) := by
@@ -211,8 +227,7 @@ theorem pi_coreflection_apply_ne {c d : κ} (hdc : d ≠ c) (i : ι c) (y : ∀ 
 roots.** In particular, no sum of nonzero roots from distinct summands is a root. -/
 theorem range_pi_root :
     range (pi P).root = ⋃ c, Pi.single c '' range (P c).root := by
-  have h : ⇑(pi P).root = fun s : Σ c, ι c ↦ Pi.single s.1 ((P s.1).root s.2) := rfl
-  rw [h, Set.range_sigma_eq_iUnion_range]
+  rw [coe_pi_root, Set.range_sigma_eq_iUnion_range]
   exact iUnion_congr fun c ↦ Set.range_comp' (Pi.single c) (P c).root
 
 /-- A one-point vector `Pi.single c x` is a root of `RootPairing.pi P` iff `x` is a root of
@@ -223,9 +238,7 @@ theorem single_mem_range_pi_root_iff (c : κ) (x : M c) :
   rintro ⟨⟨d, i⟩, h⟩
   rcases eq_or_ne d c with rfl | hdc
   · exact ⟨i, by simpa [pi_root] using congrFun h d⟩
-  · have h0 : (P d).root i = 0 := by
-      simpa [pi_root, Pi.single_eq_of_ne hdc] using congrFun h d
-    exact ((P d).ne_zero i h0).elim
+  · exact (pi_single_root_ne_single P hdc i x h).elim
 
 /-- The coroots of a finite direct sum are the union of the coordinate images of the summands'
 coroots. -/
@@ -252,10 +265,8 @@ if and only if each coordinate lies in the `S`-span of `(P c).root '' s c`. -/
 theorem mem_span_pi_root_image_iff (S : Type*) [Semiring S] [∀ c, Module S (M c)]
     (s : ∀ c, Set (ι c)) (x : ∀ c, M c) :
     x ∈ span S ((pi P).root '' (Set.univ.sigma s)) ↔ ∀ c, x c ∈ span S ((P c).root '' s c) := by
-  have hfn : ⇑(pi P).root = fun p : Σ c, ι c ↦ Pi.single p.1 ((P p.1).root p.2) :=
-    funext fun ⟨c, i⟩ ↦ pi_root P c i
   have himage : (pi P).root '' (Set.univ.sigma s) = ⋃ c, Pi.single c '' ((P c).root '' s c) := by
-    rw [hfn, Pi.image_sigma_single (fun c ↦ ⇑(P c).root)]
+    rw [coe_pi_root, Pi.image_sigma_single (fun c ↦ ⇑(P c).root)]
     simp only [Set.mem_univ, Set.iUnion_true]
   rw [himage, Submodule.span_iUnion_single]
   simp

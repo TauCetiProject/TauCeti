@@ -61,46 +61,44 @@ variable {κ R : Type*} [Fintype κ] [DecidableEq κ] [CommRing R] [NeZero (2 : 
   [∀ c, AddCommGroup (N c)] [∀ c, Module R (N c)]
   (P : ∀ c, RootPairing (ι c) R (M c) (N c))
 
+private theorem single_mem_closure_pi_root_image_iff
+    {P : ∀ c, RootPairing (ι c) R (M c) (N c)} (u : Set (Σ c, ι c)) (c : κ) (x : M c) :
+    Pi.single c x ∈ AddSubmonoid.closure ((RootPairing.pi P).root '' u) ↔
+      x ∈ AddSubmonoid.closure ((P c).root '' (Sigma.mk c ⁻¹' u)) := by
+  rw [coe_pi_root]
+  exact AddSubmonoid.single_mem_closure_image_preimage_iff (fun d ↦ ⇑(P d).root) u c x
+
+private theorem single_mem_closure_pi_coroot_image_iff
+    {P : ∀ c, RootPairing (ι c) R (M c) (N c)} (u : Set (Σ c, ι c)) (c : κ) (y : N c) :
+    Pi.single c y ∈ AddSubmonoid.closure ((RootPairing.pi P).coroot '' u) ↔
+      y ∈ AddSubmonoid.closure ((P c).coroot '' (Sigma.mk c ⁻¹' u)) := by
+  rw [coe_pi_coroot]
+  exact AddSubmonoid.single_mem_closure_image_preimage_iff (fun d ↦ ⇑(P d).coroot) u c y
+
 /-- **The base of a finite direct sum of root pairings** assembled from bases of its summands.
 Its simple-root support is the disjoint union `Finset.univ.sigma fun c ↦ (b c).support`. -/
 noncomputable def Base.pi {P : ∀ c, RootPairing (ι c) R (M c) (N c)} (b : ∀ c, (P c).Base) :
     (RootPairing.pi P).Base where
   support := Finset.univ.sigma fun c ↦ (b c).support
   linearIndepOn_root := by
-    have hfn : ⇑(RootPairing.pi P).root = fun p : Σ c, ι c ↦ Pi.single p.1 ((P p.1).root p.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_root P d j
-    rw [hfn, Finset.coe_sigma, Finset.coe_univ]
+    rw [coe_pi_root, Finset.coe_sigma, Finset.coe_univ]
     exact (Pi.linearIndepOn_single_iff (fun c ↦ ⇑(P c).root)
       (t := Set.univ) (s := fun c ↦ ((b c).support : Set (ι c)))).mpr fun c _ ↦
       (b c).linearIndepOn_root
   linearIndepOn_coroot := by
-    have hfn :
-        ⇑(RootPairing.pi P).coroot = fun p : Σ c, ι c ↦ Pi.single p.1 ((P p.1).coroot p.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_coroot P d j
-    rw [hfn, Finset.coe_sigma, Finset.coe_univ]
+    rw [coe_pi_coroot, Finset.coe_sigma, Finset.coe_univ]
     exact (Pi.linearIndepOn_single_iff (fun c ↦ ⇑(P c).coroot)
       (t := Set.univ) (s := fun c ↦ ((b c).support : Set (ι c)))).mpr fun c _ ↦
       (b c).linearIndepOn_coroot
   root_mem_or_neg_mem := by
     rintro ⟨c, i⟩
-    have hfn : ⇑(RootPairing.pi P).root = fun q : Σ d, ι d ↦ Pi.single q.1 ((P q.1).root q.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_root P d j
-    rw [Finset.coe_sigma, Finset.coe_univ, pi_root, hfn, ← Pi.single_neg,
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).root)
-        (fun d ↦ ((b d).support : Set (ι d))),
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).root)
-        (fun d ↦ ((b d).support : Set (ι d)))]
+    simp only [Finset.coe_sigma, Finset.coe_univ, pi_root, ← Pi.single_neg,
+      single_mem_closure_pi_root_image_iff, Set.mk_preimage_sigma (Set.mem_univ c)]
     exact (b c).root_mem_or_neg_mem i
   coroot_mem_or_neg_mem := by
     rintro ⟨c, i⟩
-    have hfn :
-        ⇑(RootPairing.pi P).coroot = fun q : Σ d, ι d ↦ Pi.single q.1 ((P q.1).coroot q.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_coroot P d j
-    rw [Finset.coe_sigma, Finset.coe_univ, pi_coroot, hfn, ← Pi.single_neg,
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).coroot)
-        (fun d ↦ ((b d).support : Set (ι d))),
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).coroot)
-        (fun d ↦ ((b d).support : Set (ι d)))]
+    simp only [Finset.coe_sigma, Finset.coe_univ, pi_coroot, ← Pi.single_neg,
+      single_mem_closure_pi_coroot_image_iff, Set.mk_preimage_sigma (Set.mem_univ c)]
     exact (b c).coroot_mem_or_neg_mem i
 
 variable {P}
@@ -115,53 +113,21 @@ that summand. -/
 noncomputable def Base.restrictPi (b : (RootPairing.pi P).Base) (c : κ) : (P c).Base where
   support := b.support.preimage (Sigma.mk c) sigma_mk_injective.injOn
   linearIndepOn_root := by
-    have hfn : ⇑(RootPairing.pi P).root = fun p : Σ d, ι d ↦ Pi.single p.1 ((P p.1).root p.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_root P d j
     rw [Finset.coe_preimage]
     exact (Pi.linearIndepOn_single_preimage_iff (fun d ↦ ⇑(P d).root)
-      (b.support : Set (Σ d, ι d))).mp (hfn ▸ b.linearIndepOn_root) c
+      (b.support : Set (Σ d, ι d))).mp (coe_pi_root P ▸ b.linearIndepOn_root) c
   linearIndepOn_coroot := by
-    have hfn :
-        ⇑(RootPairing.pi P).coroot = fun p : Σ d, ι d ↦ Pi.single p.1 ((P p.1).coroot p.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_coroot P d j
     rw [Finset.coe_preimage]
     exact (Pi.linearIndepOn_single_preimage_iff (fun d ↦ ⇑(P d).coroot)
-      (b.support : Set (Σ d, ι d))).mp (hfn ▸ b.linearIndepOn_coroot) c
+      (b.support : Set (Σ d, ι d))).mp (coe_pi_coroot P ▸ b.linearIndepOn_coroot) c
   root_mem_or_neg_mem i := by
-    have hfn : ⇑(RootPairing.pi P).root = fun q : Σ d, ι d ↦ Pi.single q.1 ((P q.1).root q.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_root P d j
-    have hpre : (fun d ↦ Sigma.mk d ⁻¹' (b.support : Set (Σ d, ι d))) =
-        fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d)) :=
-      funext fun d ↦ (Finset.coe_preimage _ _).symm
     have hb := b.root_mem_or_neg_mem ⟨c, i⟩
-    rw [pi_root, hfn, ← Pi.single_neg,
-      ← Set.univ_sigma_preimage_mk (b.support : Set (Σ d, ι d)), hpre,
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).root)
-        (fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d))),
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).root)
-        (fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d)))] at hb
-    exact hb
+    simp only [pi_root, ← Pi.single_neg, single_mem_closure_pi_root_image_iff] at hb
+    simpa [Finset.coe_preimage] using hb
   coroot_mem_or_neg_mem i := by
-    have hfn :
-        ⇑(RootPairing.pi P).coroot = fun q : Σ d, ι d ↦ Pi.single q.1 ((P q.1).coroot q.2) :=
-      funext fun ⟨d, j⟩ ↦ pi_coroot P d j
-    have hpre : (fun d ↦ Sigma.mk d ⁻¹' (b.support : Set (Σ d, ι d))) =
-        fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d)) :=
-      funext fun d ↦ (Finset.coe_preimage _ _).symm
     have hb := b.coroot_mem_or_neg_mem ⟨c, i⟩
-    rw [pi_coroot, hfn, ← Pi.single_neg,
-      ← Set.univ_sigma_preimage_mk (b.support : Set (Σ d, ι d)), hpre,
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).coroot)
-        (fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d))),
-      AddSubmonoid.single_mem_closure_image_sigma (fun d ↦ ⇑(P d).coroot)
-        (fun d ↦ ((b.support.preimage (Sigma.mk d) sigma_mk_injective.injOn : Finset (ι d)) :
-          Set (ι d)))] at hb
-    exact hb
+    simp only [pi_coroot, ← Pi.single_neg, single_mem_closure_pi_coroot_image_iff] at hb
+    simpa [Finset.coe_preimage] using hb
 
 @[simp]
 theorem Base.mem_support_restrictPi (b : (RootPairing.pi P).Base) (c : κ) (i : ι c) :

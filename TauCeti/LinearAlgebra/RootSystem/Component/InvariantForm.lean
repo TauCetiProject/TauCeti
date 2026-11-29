@@ -112,18 +112,14 @@ theorem rootForm_eq_sum_componentPairing {ι K M N : Type*} [Field K] [AddCommGr
     P.RootForm x y =
       ∑ C : P.Component, (P.componentPairing C).RootForm (P.componentProj C x)
         (P.componentProj C y) := by
-  let e : ι ≃ Σ C : P.Component, C.supp := (_root_.Equiv.sigmaFiberEquiv P.componentOf).symm
-  rw [rootForm_apply_apply,
-    Fintype.sum_equiv e _
-      (fun s : Σ C : P.Component, C.supp ↦
-        (P.componentPairing s.1).coroot' s.2 (P.componentProj s.1 x) *
-          (P.componentPairing s.1).coroot' s.2 (P.componentProj s.1 y))
-      (fun i ↦ by
-        simp only [e, componentPairing_coroot'_componentProj]
-        rfl),
-    Fintype.sum_sigma]
+  classical
+  rw [rootForm_apply_apply, ← Fintype.sum_fiberwise P.componentOf
+    (fun i ↦ P.coroot' i x * P.coroot' i y)]
   refine Finset.sum_congr rfl fun C _ ↦ ?_
   rw [rootForm_apply_apply]
+  refine Fintype.sum_equiv (_root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm) _ _
+    fun i ↦ ?_
+  simp only [_root_.Equiv.subtypeEquivRight_apply, componentPairing_coroot'_componentProj]
 
 /-! ### Restriction and orthogonal reconstruction -/
 

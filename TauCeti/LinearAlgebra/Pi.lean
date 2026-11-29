@@ -128,8 +128,7 @@ public theorem image_sigma_single {κ : Type*} [DecidableEq κ] {ι M : κ → T
     [∀ c, Zero (M c)] (v : ∀ c, ι c → M c) (t : Set κ) (s : ∀ c, Set (ι c)) :
     (fun p : Σ c, ι c ↦ Pi.single p.1 (v p.1 p.2)) '' (t.sigma s) =
       ⋃ c ∈ t, Pi.single c '' (v c '' s c) := by
-  simp only [Set.image_sigma_eq_iUnion, Set.image_image]
-  rfl
+  simp [Set.image_sigma_eq_iUnion, Set.image_image]
 
 end Pi
 

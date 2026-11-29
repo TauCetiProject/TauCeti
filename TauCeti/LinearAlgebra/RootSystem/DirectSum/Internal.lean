@@ -91,16 +91,33 @@ variable {κ R M : Type*} [CommRing R] [NeZero (2 : R)]
   (P : ∀ c, RootPairing (ι c) R (E c) (N c))
 
 include hEi hEt in
+private theorem coe_root_ne_coe {c d : κ} (hdc : d ≠ c) (i : ι d) (x : E c) :
+    ((P d).root i : M) ≠ (x : M) := by
+  intro h
+  have h0 : (P d).root i = 0 := by
+    have := congrArg (internalProjection hEi hEt d) h
+    simpa [internalProjection_apply_of_ne hEi hEt hdc.symm] using this
+  exact (P d).ne_zero i h0
+
+include hEi hEt in
 private theorem internalDirectSum_root_injective :
     Function.Injective fun s : Σ c, ι c ↦ ((P s.1).root s.2 : M) := by
   rintro ⟨c, i⟩ ⟨d, j⟩ h
   by_cases hcd : c = d
   · subst hcd
     exact congrArg (Sigma.mk c) ((P c).root.injective (Subtype.ext h))
-  · have h0 : (P c).root i = 0 := by
-      have := congrArg (internalProjection hEi hEt c) h
-      simpa [internalProjection_apply_of_ne hEi hEt (Ne.symm hcd)] using this
-    exact ((P c).ne_zero i h0).elim
+  · exact (coe_root_ne_coe hEi hEt P hcd i ((P d).root j) h).elim
+
+include hEi hEt in
+private theorem coroot'_comp_internalProjection_ne {c d : κ} (hdc : d ≠ c) (i : ι d)
+    (g : Module.Dual R (E c)) :
+    ((P d).coroot' i).comp (internalProjection hEi hEt d) ≠
+      g.comp (internalProjection hEi hEt c) := by
+  intro h
+  have h0 : (2 : R) = 0 := by
+    have hx := LinearMap.congr_fun h ((P d).root i : M)
+    simpa [internalProjection_apply_of_ne hEi hEt hdc, root_coroot'_eq_pairing] using hx
+  exact two_ne_zero h0
 
 private theorem internalDirectSum_coroot_injective :
     Function.Injective fun s : Σ c, ι c ↦
@@ -112,10 +129,7 @@ private theorem internalDirectSum_coroot_injective :
     refine (P c).flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
     have hx := LinearMap.congr_fun h (x : M)
     simpa [coroot'] using hx
-  · have h0 : (2 : R) = 0 := by
-      have hx := LinearMap.congr_fun h ((P c).root i : M)
-      simpa [internalProjection_apply_of_ne hEi hEt hcd, root_coroot'_eq_pairing] using hx
-    exact (two_ne_zero h0).elim
+  · exact (coroot'_comp_internalProjection_ne hEi hEt P hcd i ((P d).coroot' j) h).elim
 
 /-- **The finite internal direct sum of root pairings on submodules `E c ≤ M`.**
 
@@ -300,10 +314,7 @@ theorem coe_mem_range_internalDirectSum_root_iff (c : κ) (x : E c) :
   rintro ⟨⟨d, i⟩, h⟩
   rcases eq_or_ne d c with rfl | hdc
   · exact ⟨i, Subtype.ext (by simpa [internalDirectSum_root] using h)⟩
-  · have h0 : (P d).root i = 0 := by
-      have := congrArg (internalProjection hEi hEt d) h
-      simpa [internalDirectSum_root, internalProjection_apply_of_ne hEi hEt hdc.symm] using this
-    exact ((P d).ne_zero i h0).elim
+  · exact (coe_root_ne_coe hEi hEt P hdc i x h).elim
 
 /-- **The coroots of a finite internal direct sum are the union of the summands' coroot
 functionals extended by `TauCeti.internalProjection`.** -/
@@ -329,11 +340,7 @@ theorem comp_internalProjection_mem_range_internalDirectSum_coroot_iff
   rcases eq_or_ne d c with rfl | hdc
   · refine ⟨i, LinearMap.ext fun y ↦ ?_⟩
     simpa [internalDirectSum_coroot] using LinearMap.congr_fun h (y : M)
-  · have h0 : (2 : R) = 0 := by
-      have hx := LinearMap.congr_fun h ((P d).root i : M)
-      simpa [internalDirectSum_coroot, internalProjection_apply_of_ne hEi hEt hdc,
-        root_coroot'_eq_pairing] using hx
-    exact (two_ne_zero h0).elim
+  · exact (coroot'_comp_internalProjection_ne hEi hEt P hdc i g h).elim
 
 end Evaluation
 

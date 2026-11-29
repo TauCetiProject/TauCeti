@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Sigma
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.Logic.Equiv.Sigma
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Linear independence in dependent products
@@ -43,13 +43,8 @@ theorem linearIndepOn_single_iff {R κ : Type*} [Semiring R] [DecidableEq κ]
     convert (Pi.linearIndependent_single (fun (c : t) (i : s c) ↦ v c.val i.val)
       fun c ↦ hli c.val c.property).comp (Equiv.Set.sigma t s) (Equiv.Set.sigma t s).injective
     ext ⟨⟨c, i⟩, h⟩ d
-    have hres : res (Pi.single c (v c i)) d = Pi.single c (v c i) d.val :=
-      LinearMap.congr_fun (LinearMap.proj_pi (R := R) (fun c : t ↦ LinearMap.proj c.val) d)
-        (Pi.single c (v c i))
-    dsimp only [Function.comp_apply]
-    rw [hres]
-    have heq : (Equiv.Set.sigma t s) ⟨⟨c, i⟩, h⟩ = ⟨⟨c, h.1⟩, ⟨i, h.2⟩⟩ := rfl
-    rw [heq]
+    dsimp only [Function.comp_apply, res]
+    rw [LinearMap.pi_apply, LinearMap.proj_apply, Equiv.Set.sigma_apply]
     by_cases hdc : d = ⟨c, h.1⟩
     · subst hdc
       simp

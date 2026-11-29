@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.Set
+public import Mathlib.Logic.Equiv.Sigma
 
 /-!
 # Equivalences and sets
@@ -20,13 +21,36 @@ A map `g : α → β` that agrees on `s` with an equivalence `s ≃ t` is a bije
 (`Equiv.bijOn_of_coe_eq`). This is a converse to `Set.BijOn.equiv`, which turns a bijection
 between sets into an equivalence of the subtypes.
 
-An injective map `f : α → β` identifies `β` with the sum of `α` and the complement of the range
-of `f` (`Equiv.ofInjectiveSumCompl`).
+An injective map `f : α → β` identifies `β` with the sum of `α`, sent to `β` by `f`, and the
+complement of the range of `f` (`Equiv.ofInjectiveSumCompl`).
+
+`Equiv.Set.sigma_apply` and `Equiv.Set.sigma_symm_apply` record the componentwise evaluation of
+`Equiv.Set.sigma`.
 -/
 
 public section
 
 namespace Equiv
+
+namespace Set
+
+/-- Applying `Equiv.Set.sigma` extracts the first and second components with their membership
+proofs. -/
+@[simp]
+theorem sigma_apply {α : Type*} {β : α → Type*} (s : Set α) (t : ∀ i, Set (β i))
+    (x : ↥(s.sigma t)) :
+    Equiv.Set.sigma s t x = ⟨⟨x.val.fst, x.property.1⟩, ⟨x.val.snd, x.property.2⟩⟩ :=
+  (rfl)
+
+/-- Applying `(Equiv.Set.sigma s t).symm` reassembles a sigma pair of subtypes into a subtype of
+`s.sigma t`. -/
+@[simp]
+theorem sigma_symm_apply {α : Type*} {β : α → Type*} (s : Set α) (t : ∀ i, Set (β i))
+    (x : Σ i : s, t i) :
+    (Equiv.Set.sigma s t).symm x = ⟨⟨x.fst.val, x.snd.val⟩, ⟨x.fst.property, x.snd.property⟩⟩ :=
+  (rfl)
+
+end Set
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]
