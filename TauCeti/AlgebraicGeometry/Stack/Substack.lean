@@ -112,6 +112,15 @@ lemma ι_app_obj (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
     (P.ι.app T).toFunctor.obj M = M.obj :=
   (rfl)
 
+/-- On each fibre the inclusion sends a morphism to its underlying ambient morphism,
+transported along the object equalities `ι_app_obj`. -/
+@[simp]
+lemma ι_app_map (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    {M N : P.toStackInGroupoids.toSchPseudofunctor.obj T} (f : M ⟶ N) :
+    (P.ι.app T).toFunctor.map f =
+      eqToHom (P.ι_app_obj T M) ≫ f.hom ≫ eqToHom (P.ι_app_obj T N).symm :=
+  Functor.congr_hom (show (P.ι.app T).toFunctor = (P.prop T).ι from rfl) f
+
 /-- The essential image of the inclusion on each fibre consists of the substack objects. -/
 @[simp]
 lemma essImage_ι_app (P : Substack X) (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
