@@ -42,6 +42,8 @@ An endomorphism `y` of `V` is *onto `M` modulo `p ^ n` up to colength `c`* (`p �
 * `Submodule.ColengthDvd.exists_matrix`: the condition for families indexed by any finite type, and
   `Submodule.ColengthDvd.exists_smul_mem`: each `x ∈ M` has a multiple `a • x ∈ N` with `a ∣ z`,
   so `z • M ≤ N` (`Submodule.ColengthDvd.smul_le`).
+* `Submodule.ColengthDvd.exists_matrix_det_eq`: for a nonempty family, the matrix can be chosen
+  with determinant exactly `z`.
 * `Submodule.ColengthDvd.trans`: `M ⊸_z N` and `N ⊸_a P` give `M ⊸_{z * a} P`.
 * `Submodule.ColengthDvd.comap`, `Submodule.ColengthDvd.map`: pull-back and push-forward along a
   linear map.

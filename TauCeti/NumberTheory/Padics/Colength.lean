@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
 
+import TauCeti.NumberTheory.Padics.Basic
+
 /-!
 # Prime-adic determinant bounds from colength
 
@@ -29,7 +31,7 @@ namespace Submodule.ColengthDvd
 
 /-- Colength dividing `p ^ j` supplies a matrix of row combinations with determinant of
 prime-adic norm at least `p ^ (-d)` after a coefficient map, for any real budget `d ≥ j`.
-For a nonempty family the determinant itself can be chosen to be exactly `p ^ j`. -/
+For an exact determinant on nonempty families, see `Submodule.ColengthDvd.exists_matrix_det_eq`. -/
 theorem exists_matrix_rpow_le_norm_det {O V I : Type*} [CommRing O]
     [AddCommMonoid V] [Module O V] [Fintype I] [DecidableEq I]
     {M N : Submodule O V} {p : ℕ} [Fact p.Prime] {j : ℕ} {d : ℝ}
@@ -51,9 +53,7 @@ theorem exists_matrix_rpow_le_norm_det {O V I : Type*} [CommRing O]
       (p : ℝ) ^ (-d) ≤ (p : ℝ) ^ (-(j : ℝ)) :=
         Real.rpow_le_rpow_of_exponent_le hp (by linarith)
       _ = ‖f ((p : O) ^ j)‖ := by
-        simp only [map_pow, map_natCast]
-        rw [← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), ← map_pow,
-          PadicAlgCl.norm_extends, Padic.norm_p_pow]
-        simp
+        simp only [map_pow, map_natCast, norm_pow, TauCeti.norm_natCast_p, inv_pow,
+          Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast]
 
 end Submodule.ColengthDvd
