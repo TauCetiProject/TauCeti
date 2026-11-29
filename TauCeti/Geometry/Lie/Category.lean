@@ -232,15 +232,18 @@ theorem Hom.toContinuousMonoidHom_inj {f g : G ⟶ K} :
 @[simp]
 theorem Hom.toContinuousMonoidHom_id :
     Hom.toContinuousMonoidHom (𝟙 G) = ContinuousMonoidHom.id G :=
-  ContinuousMonoidHom.ext fun x ↦
-    congrFun (ContMDiffMonoidMorphism.coe_id (I := G.modelWithCorners) (n := ∞) (G := G)) x
+  ContinuousMonoidHom.ext fun x ↦ by
+    rw [Hom.coe_toContinuousMonoidHom, hom_id]
+    simp
 
 /-- The continuous homomorphism of a composite is the composite. -/
 @[simp]
 theorem Hom.toContinuousMonoidHom_comp (f : G ⟶ K) (g : K ⟶ L) :
     Hom.toContinuousMonoidHom (f ≫ g) =
       (Hom.toContinuousMonoidHom g).comp (Hom.toContinuousMonoidHom f) :=
-  ContinuousMonoidHom.ext fun x ↦ congrFun (ContMDiffMonoidMorphism.coe_comp g.hom f.hom) x
+  ContinuousMonoidHom.ext fun x ↦ by
+    rw [Hom.coe_toContinuousMonoidHom, hom_comp]
+    simp
 
 /-- A continuous homomorphism, made a morphism by automatic smoothness, has itself as its
 continuous homomorphism. -/
@@ -248,8 +251,9 @@ continuous homomorphism. -/
 theorem Hom.toContinuousMonoidHom_ofHom_toContMDiffMonoidMorphism (f : G →ₜ* K) :
     Hom.toContinuousMonoidHom
       (ofHom (f.toContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners)) = f :=
-  ContinuousMonoidHom.ext fun x ↦ congrFun (ContinuousMonoidHom.coe_toContMDiffMonoidMorphism
-    (I := G.modelWithCorners) (I' := K.modelWithCorners) f) x
+  ContinuousMonoidHom.ext fun x ↦ by
+    rw [Hom.coe_toContinuousMonoidHom, hom_ofHom,
+      ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
 
 private theorem ofHom_comp_eq_id_of_leftInverse
     (f : ContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners ∞ G K)
