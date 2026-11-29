@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.SquareZero
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Ideal
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -147,11 +148,8 @@ theorem deformationCocycle_trans {F G H : FormalGroup A} {I : Ideal A} (hI : I *
     (hGH : ∀ d, coeff d (H.toPowerSeries - G.toPowerSeries) ∈ I) :
     F.deformationCocycle H = F.deformationCocycle G + G.deformationCocycle H := by
   set π := Ideal.Quotient.mk I
-  have hmap : G.map π = F.map π := by
-    ext d
-    rw [FormalGroup.map_toPowerSeries, FormalGroup.map_toPowerSeries, coeff_map, coeff_map,
-      ← sub_eq_zero, ← map_sub, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact hFG d
+  have hmap : G.map π = F.map π :=
+    (G.map_eq_map_iff F π).mpr fun d ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hFG d)
   have hzero : (PowerSeries.subst G.toPowerSeries G.invariantDifferential -
       PowerSeries.subst F.toPowerSeries F.invariantDifferential) *
       (H.toPowerSeries - G.toPowerSeries) = 0 :=
@@ -435,9 +433,8 @@ theorem exists_smul_eq_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ
   set δ := F.derivZeroX * g with hδ
   have hδI := PowerSeries.coeff_mul_mem_ideal_of_coeff_right_mem_ideal'
     (f := F.derivZeroX) hgI
-  have hI₂ : I ^ 2 = 0 := by rw [pow_two, hI, Ideal.zero_eq_bot]
   have hnil : IsNilpotent (PowerSeries.coeff 1 δ) :=
-    ⟨2, Ideal.pow_eq_zero_of_mem hI₂ le_rfl (hδI 1)⟩
+    Ideal.isNilpotent_of_mul_self_eq_bot hI (hδI 1)
   let φ : FormalCoordinate A :=
     ⟨PowerSeries.X + δ, by simp [δ, hg₀], by simpa using hnil.isUnit_one_add⟩
   have hφX : φ.toPowerSeries - PowerSeries.X = δ := by simp [φ]

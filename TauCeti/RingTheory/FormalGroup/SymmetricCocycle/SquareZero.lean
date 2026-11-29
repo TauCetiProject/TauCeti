@@ -121,11 +121,7 @@ private theorem assocDefect_add_𝔾ₐ_eq {G : MvPowerSeries (Fin 2) A}
         (X 0 + X 1 + G).subst ![X 0, (X 0 + X 1 + G).subst ![X 1, X 2]] =
       (G.subst ![X 0, X 1] + G.subst ![X 0 + X 1, X 2] - G.subst ![X 0, X 1 + X 2] -
         G.subst ![X 1, X 2] : MvPowerSeries (Fin 3) A) := by
-  have hI : Ideal.span (Set.range fun d ↦ coeff d G) *
-      Ideal.span (Set.range fun d ↦ coeff d G) = ⊥ := by
-    rw [Ideal.span_mul_span, Ideal.span_eq_bot]
-    rintro _ ⟨_, ⟨d, rfl⟩, _, ⟨e, rfl⟩, rfl⟩
-    exact hG d e
+  have hI := span_range_coeff_mul_self_eq_bot hG
   have h := assocDefect_add_eq hI (𝔾ₐ : FormalGroup A) G fun d ↦ Ideal.subset_span ⟨d, rfl⟩
   dsimp only at h
   have h01 : (𝔾ₐ : FormalGroup A).toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) A), X 1] =

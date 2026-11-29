@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubstInv
 
@@ -125,45 +126,46 @@ theorem homDefect_𝔾ₐ {f : PowerSeries R} :
     PowerSeries.toMvPowerSeries_eq_subst]
   ring
 
+/-- `F.homDefect 𝔾ₐ` bundled as an `R`-linear map. -/
+private noncomputable def homDefect𝔾ₐLinearMap (F : FormalGroup R) :
+    PowerSeries R →ₗ[R] MvPowerSeries (Fin 2) R :=
+  (PowerSeries.substAlgHom (.of_constantCoeff_zero F.zero_constantCoeff)).toLinearMap -
+    (PowerSeries.substAlgHom (PowerSeries.HasSubst.X 0)).toLinearMap -
+    (PowerSeries.substAlgHom (PowerSeries.HasSubst.X 1)).toLinearMap
+
+private theorem homDefect𝔾ₐLinearMap_apply (F : FormalGroup R) (g : PowerSeries R) :
+    F.homDefect𝔾ₐLinearMap g = F.homDefect 𝔾ₐ g := by
+  rw [homDefect𝔾ₐLinearMap, LinearMap.sub_apply, LinearMap.sub_apply,
+    AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
+    PowerSeries.coe_substAlgHom, PowerSeries.coe_substAlgHom, PowerSeries.coe_substAlgHom,
+    F.homDefect_𝔾ₐ]
+
 /-- The homomorphism defect towards the additive formal group law is additive in the series. -/
 theorem homDefect_𝔾ₐ_sub {g h : PowerSeries R} :
     F.homDefect 𝔾ₐ (g - h) = F.homDefect 𝔾ₐ g - F.homDefect 𝔾ₐ h := by
-  have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-  rw [F.homDefect_𝔾ₐ, F.homDefect_𝔾ₐ, F.homDefect_𝔾ₐ]
-  simp only [PowerSeries.subst_sub hF, PowerSeries.subst_sub (PowerSeries.HasSubst.X _)]
-  ring
+  simpa only [← homDefect𝔾ₐLinearMap_apply] using map_sub F.homDefect𝔾ₐLinearMap g h
 
 /-- The homomorphism defect towards the additive formal group law is additive in the series. -/
 theorem homDefect_𝔾ₐ_add {g h : PowerSeries R} :
     F.homDefect 𝔾ₐ (g + h) = F.homDefect 𝔾ₐ g + F.homDefect 𝔾ₐ h := by
-  have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-  rw [F.homDefect_𝔾ₐ, F.homDefect_𝔾ₐ, F.homDefect_𝔾ₐ]
-  simp only [PowerSeries.subst_add hF, PowerSeries.subst_add (PowerSeries.HasSubst.X _)]
-  ring
+  simpa only [← homDefect𝔾ₐLinearMap_apply] using map_add F.homDefect𝔾ₐLinearMap g h
 
 /-- The homomorphism defect towards the additive formal group law commutes with scalars. -/
 theorem homDefect_𝔾ₐ_smul (c : R) (g : PowerSeries R) :
     F.homDefect 𝔾ₐ (c • g) = c • F.homDefect 𝔾ₐ g := by
-  have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-  rw [F.homDefect_𝔾ₐ, F.homDefect_𝔾ₐ, PowerSeries.subst_smul hF,
-    PowerSeries.subst_smul (PowerSeries.HasSubst.X _),
-    PowerSeries.subst_smul (PowerSeries.HasSubst.X _), smul_sub, smul_sub]
+  simpa only [← homDefect𝔾ₐLinearMap_apply] using map_smul F.homDefect𝔾ₐLinearMap c g
 
 /-- The homomorphism defect towards the additive formal group law commutes with finite sums. -/
 theorem homDefect_𝔾ₐ_sum {ι : Type*} (s : Finset ι) (g : ι → PowerSeries R) :
     F.homDefect 𝔾ₐ (∑ i ∈ s, g i) = ∑ i ∈ s, F.homDefect 𝔾ₐ (g i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp [homDefect_𝔾ₐ]
-  | insert x s hx ih =>
-    rw [Finset.sum_insert hx, Finset.sum_insert hx, F.homDefect_𝔾ₐ_add, ih]
+  simpa only [← homDefect𝔾ₐLinearMap_apply] using map_sum F.homDefect𝔾ₐLinearMap g s
 
 /-- The homomorphism defect towards the additive formal group law commutes with finite
 `R`-linear combinations. -/
 theorem homDefect_𝔾ₐ_sum_smul {ι : Type*} (s : Finset ι) (b : ι → R) (g : ι → PowerSeries R) :
     F.homDefect 𝔾ₐ (∑ i ∈ s, b i • g i) = ∑ i ∈ s, b i • F.homDefect 𝔾ₐ (g i) := by
-  rw [F.homDefect_𝔾ₐ_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ F.homDefect_𝔾ₐ_smul (b i) (g i)
+  rw [← homDefect𝔾ₐLinearMap_apply, map_sum]
+  simp_rw [map_smul, homDefect𝔾ₐLinearMap_apply]
 
 /-- Base change along a ring homomorphism commutes with the homomorphism defect towards the
 additive formal group law. -/
@@ -251,9 +253,8 @@ theorem homDefect_𝔾ₐ_eq_of_coeff_mem {I : Ideal R} (hI : I * I = ⊥)
     subst_eq_subst_of_coeff_mem
       (PowerSeries.HasSubst.of_constantCoeff_zero G.zero_constantCoeff).const
       (PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff).const
-      (fun _ ↦ hFG) fun e x hx ↦ ?_]
-  rw [← Ideal.mem_bot, ← hI]
-  exact Ideal.mul_mem_mul (PowerSeries.mvCoeff_mem_of_coeff_mem hgI e) hx
+      (fun _ ↦ hFG) fun e _ hx ↦
+        Ideal.mul_eq_zero_of_mul_eq_bot hI (PowerSeries.mvCoeff_mem_of_coeff_mem hgI e) hx]
 
 end
 

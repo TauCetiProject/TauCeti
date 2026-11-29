@@ -33,6 +33,11 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   passes to arbitrary powers and is transitive.
 * `Ideal.mul_self_eq_bot_of_le_of_mul_eq_bot`: an ideal contained in a left annihilator of itself
   has square zero.
+* `Ideal.mul_eq_zero_of_mul_eq_bot` and `Ideal.isNilpotent_of_mul_self_eq_bot`: elements of ideals
+  multiplying to `⊥` multiply to zero; in particular, elements of a square-zero ideal are
+  nilpotent.
+* `Ideal.span_mul_span_eq_bot_iff`: two spanned ideals multiply to `⊥` iff generators pairwise
+  multiply to zero.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
   whole of the target of any surjective linear map out of it, for instance of every factor of a
@@ -154,6 +159,23 @@ theorem eq_one_of_mul_eq_one [I.IsTwoSided] (h : I * J = 1) : I = 1 := by
 /-- An ideal contained in a left annihilator of itself has square zero. -/
 theorem mul_self_eq_bot_of_le_of_mul_eq_bot (hle : I ≤ J) (h : J * I = ⊥) : I * I = ⊥ :=
   eq_bot_iff.mpr (h ▸ Ideal.mul_mono_left hle)
+
+/-- If `I * J = ⊥`, then any product `x * y` with `x ∈ I` and `y ∈ J` vanishes. -/
+theorem mul_eq_zero_of_mul_eq_bot (hIJ : I * J = ⊥) {x y : R} (hx : x ∈ I) (hy : y ∈ J) :
+    x * y = 0 :=
+  mem_bot.mp (hIJ ▸ mul_mem_mul hx hy)
+
+/-- Every element of a square-zero ideal is nilpotent. -/
+theorem isNilpotent_of_mul_self_eq_bot (hI : I * I = ⊥) {x : R} (hx : x ∈ I) :
+    IsNilpotent x :=
+  ⟨2, by rw [sq]; exact mul_eq_zero_of_mul_eq_bot hI hx hx⟩
+
+/-- Two spanned ideals multiply to `⊥` if and only if every product of a generator of the first
+with a generator of the second vanishes. -/
+theorem span_mul_span_eq_bot_iff {S T : Set R} [(span S).IsTwoSided] :
+    span S * span T = ⊥ ↔ ∀ x ∈ S, ∀ y ∈ T, x * y = 0 := by
+  rw [span_mul_span, span_eq_bot]
+  exact Set.mul_subset_iff (u := ({0} : Set R))
 
 /-- Any left multiple of the `n`-th power of an element of an ideal lies in the `n`-th power of
 the ideal. -/

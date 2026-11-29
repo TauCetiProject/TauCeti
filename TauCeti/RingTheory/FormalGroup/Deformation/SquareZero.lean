@@ -145,6 +145,14 @@ private theorem fiberToFormalGroupEquiv_apply_coe (F : FormalGroupLift π_A F₀
     (F.fiberToFormalGroupEquiv hq G).val = G.val.formalGroup :=
   (rfl)
 
+@[simp]
+private theorem formalGroup_fiberToFormalGroupEquiv_symm (F : FormalGroupLift π_A F₀) {q : A →+* B}
+    (hq : π_B.comp q = π_A)
+    (G : {G : FormalGroup A //
+      G.IsComm ∧ ∀ d, coeff d (G.toPowerSeries - F.formalGroup.toPowerSeries) ∈ RingHom.ker q}) :
+    ((F.fiberToFormalGroupEquiv hq).symm G).val.formalGroup = G.val :=
+  (rfl)
+
 /-- **Framed square-zero lifts as symmetric 2-cocycles.** Given `hq : π_B.comp q = π_A` with
 `RingHom.ker q * RingHom.ker q = ⊥` and a reference lift `F : FormalGroupLift π_A F₀`, the lifts
 `G : FormalGroupLift π_A F₀` with `G.map q hq = F.map q hq` correspond bijectively to symmetric
@@ -176,10 +184,11 @@ theorem deformationCocycleEquiv_symm_apply_coe (F : FormalGroupLift π_A F₀) {
       F.formalGroup.IsSymmetricCocycle Φ ∧ constantCoeff Φ = 0 ∧
         ∀ d, coeff d Φ ∈ RingHom.ker q}) :
     ((F.deformationCocycleEquiv hq hker).symm Φ).val =
-      F.deformByCocycle hker (RingHom.ker_le_ker_of_comp_eq hq)
+      F.deformByCocycle hker (hq ▸ RingHom.ker_le_ker_comp q π_B)
         Φ.property.1 Φ.property.2.1 Φ.property.2.2 := by
   refine FormalGroupLift.ext ?_
-  rw [deformationCocycleEquiv, Equiv.symm_trans_apply]
+  rw [deformationCocycleEquiv, Equiv.symm_trans_apply,
+    formalGroup_fiberToFormalGroupEquiv_symm, formalGroup_deformByCocycle]
   exact FormalGroup.deformationCocycleEquiv_symm_apply_coe F.formalGroup hker Φ
 
 /-- Deforming a reference lift `F : FormalGroupLift π_A F₀` along a tuple
@@ -189,7 +198,7 @@ noncomputable def deformByLubinTate (F : FormalGroupLift π_A F₀) {q : A →+*
     (hq : π_B.comp q = π_A) (hker : RingHom.ker q * RingHom.ker q = ⊥)
     (p h : ℕ) [hp : Fact p.Prime] (m : Fin (h - 1) → RingHom.ker q) :
     FormalGroupLift π_A F₀ :=
-  F.deformByCocycle hker (RingHom.ker_le_ker_of_comp_eq hq)
+  F.deformByCocycle hker (hq ▸ RingHom.ker_le_ker_comp q π_B)
     (FormalGroup.IsSymmetricCocycle.sum (s := Finset.univ) fun j _ ↦
       (F.formalGroup.isSymmetricCocycle_lubinTateCocycle (lubinTateIndex hp.out.one_lt j.val)).smul
         (m j : A))
@@ -243,8 +252,8 @@ theorem map_deformByLubinTate_of_map_ker_le {A' B' : Type*} [CommRing A'] [CommR
       (F.map f hf).deformByLubinTate hq' hker' p h
         (fun j ↦ ⟨f (m j), hfq (Ideal.mem_map_of_mem f (m j).property)⟩) := by
   rw [deformByLubinTate, deformByLubinTate,
-    F.map_deformByCocycle hker (RingHom.ker_le_ker_of_comp_eq hq) f hf hker'
-      (RingHom.ker_le_ker_of_comp_eq hq') hfq]
+    F.map_deformByCocycle hker (hq ▸ RingHom.ker_le_ker_comp q π_B) f hf hker'
+      (hq' ▸ RingHom.ker_le_ker_comp q' π_B') hfq]
   refine FormalGroupLift.ext ?_
   have hsum :
       MvPowerSeries.map f
@@ -255,7 +264,7 @@ theorem map_deformByLubinTate_of_map_ker_le {A' B' : Type*} [CommRing A'] [CommR
             (F.map f hf).formalGroup.lubinTateCocycle (lubinTateIndex hp.out.one_lt i.val) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [smul_eq_C_mul, map_mul, map_C, FormalGroup.map_lubinTateCocycle, ← smul_eq_C_mul,
+    rw [MvPowerSeries.map_smul_ringHom, FormalGroup.map_lubinTateCocycle,
       FormalGroup.lubinTateCocycle_congr (FormalGroupLift.formalGroup_map F f hf).symm]
   ext d
   simp only [formalGroup_deformByCocycle, FormalGroup.toPowerSeries_deformByCocycle,
@@ -417,13 +426,12 @@ private theorem map_sum_smul_lubinTateCocycle (hπ_A : Function.Surjective π_A)
       ∑ j : Fin (h - 1), c j • F₀.lubinTateCocycle (lubinTateIndex hp.out.one_lt j.val) := by
   rw [map_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [smul_eq_C_mul, map_mul, map_C, Function.surjInv_eq hπ_A, map_lubinTateCocycle_lift,
-      ← smul_eq_C_mul]
+    rw [MvPowerSeries.map_smul_ringHom, Function.surjInv_eq hπ_A, map_lubinTateCocycle_lift]
 
 private theorem ker_mul_ker_eq_bot {q : A →+* B} (hq : π_B.comp q = π_A)
     (hker : RingHom.ker π_A * RingHom.ker q = ⊥) :
     RingHom.ker q * RingHom.ker q = ⊥ :=
-  Ideal.mul_self_eq_bot_of_le_of_mul_eq_bot (RingHom.ker_le_ker_of_comp_eq hq) hker
+  Ideal.mul_self_eq_bot_of_le_of_mul_eq_bot (hq ▸ RingHom.ker_le_ker_comp q π_B) hker
 
 private theorem eq_zero_of_sum_lubinTateCocycle_eq_homDefect (hπ_A : Function.Surjective π_A)
     {q : A →+* B} (hFG : (RingHom.ker q).FG) (hker : RingHom.ker π_A * RingHom.ker q = ⊥)
@@ -565,12 +573,11 @@ private theorem deformByLubinTate_surjective {q : A →+* B} (hπ_B : Function.S
         map_deformByLubinTate F hq _ p h m⟩ :
         {x : FormalGroupDeformation π_A F₀ //
           FormalGroupDeformation.map q hq x = ⟦F.map q hq⟧})) := by
-  have hle : RingHom.ker q ≤ RingHom.ker π_A := RingHom.ker_le_ker_of_comp_eq hq
+  have hle : RingHom.ker q ≤ RingHom.ker π_A := hq ▸ RingHom.ker_le_ker_comp q π_B
   set hker_sq := ker_mul_ker_eq_bot hq hker
   have hπ_A : Function.Surjective π_A := hq ▸ hπ_B.comp hq_surj
-  have hker₂ : RingHom.ker q ^ 2 = 0 := by rw [pow_two, hker_sq, Ideal.zero_eq_bot]
-  have : IsLocalHom q := q.isLocalHom_of_surjective_of_isNilpotent_ker hq_surj fun y hy ↦
-    ⟨2, Ideal.pow_eq_zero_of_mem hker₂ le_rfl hy⟩
+  have : IsLocalHom q := q.isLocalHom_of_surjective_of_isNilpotent_ker hq_surj fun _ hy ↦
+    Ideal.isNilpotent_of_mul_self_eq_bot hker_sq hy
   rintro ⟨x, hx⟩
   induction x using Quotient.inductionOn with | _ G₀ =>
   -- Normalize the representative `G₀` so that `G.map q hq = F.map q hq`, then decompose
@@ -629,7 +636,7 @@ theorem squareZeroFiberEquiv_apply_coe [IsLocalRing B] [IsHausdorff (maximalIdea
     (m : Fin (h - 1) → RingHom.ker q) :
     (squareZeroFiberEquiv hπ_B hq hq_surj hFG hker hF₀ F m).val =
       deformByLubinTate F hq
-        (Ideal.mul_self_eq_bot_of_le_of_mul_eq_bot (RingHom.ker_le_ker_of_comp_eq hq) hker)
+        (Ideal.mul_self_eq_bot_of_le_of_mul_eq_bot (hq ▸ RingHom.ker_le_ker_comp q π_B) hker)
         p h m := by
   rw [squareZeroFiberEquiv]
   exact congrArg Subtype.val (congrFun (Equiv.coe_ofBijective _ _) m)

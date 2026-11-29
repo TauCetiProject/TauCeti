@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Basic
--- Proof-only: coefficients of three-variable polynomials, and quotients by an ideal.
+-- Proof-only: coefficients of three-variable polynomials, ideal operations, and quotients.
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MvPolynomial.Fin.Three
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -101,6 +102,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   is substitutable.
 * `MvPowerSeries.coeff_subst_mem_span` : the coefficients of `f(a)` lie in the ideal generated
   by the coefficients of `f`.
+* `MvPowerSeries.span_range_coeff_mul_self_eq_bot` : if the coefficients of `G` pairwise multiply
+  to zero, the ideal they span has square zero.
 * `MvPowerSeries.coeff_subst_mem_of_coeff_mem`, `PowerSeries.coeff_subst_mem_of_coeff_mem` : if
   every coefficient of `f` lies in an ideal `I`, then so does every coefficient of `f(a)`.
 * `MvPowerSeries.coeff_subst_sub_subst` : the coefficients of `H(a) - H(b)` are those of `H`
@@ -681,18 +684,27 @@ theorem subst_eq_subst_of_coeff_mem {a b : σ → MvPowerSeries τ O} (ha : HasS
   rw [smul_eq_mul, smul_eq_mul, ← sub_eq_zero, ← mul_sub]
   exact hf d _ hd
 
+/-- If the coefficients of a multivariate power series pairwise multiply to zero, then the ideal
+they generate has square zero. -/
+theorem span_range_coeff_mul_self_eq_bot {σ O : Type*} [CommSemiring O]
+    {G : MvPowerSeries σ O} (hG : ∀ d e, coeff d G * coeff e G = 0) :
+    Ideal.span (Set.range fun d ↦ coeff d G) *
+      Ideal.span (Set.range fun d ↦ coeff d G) = ⊥ := by
+  refine Ideal.span_mul_span_eq_bot_iff.mpr ?_
+  rintro _ ⟨d, rfl⟩ _ ⟨e, rfl⟩
+  exact hG d e
+
 /-- Perturbing the inputs of an `I`-valued series by an `I`-valued family leaves the substitution
 unchanged when `I * I = ⊥`. -/
 theorem subst_add_eq_of_coeff_mem [Finite σ] {I : Ideal O} (hI : I * I = ⊥)
     {a δ : σ → MvPowerSeries τ O} (ha : HasSubst a) (hδI : ∀ i d, coeff d (δ i) ∈ I)
     {Δ : MvPowerSeries σ O} (hΔI : ∀ d, coeff d Δ ∈ I) :
-    Δ.subst (a + δ) = Δ.subst a :=
-  have hI₂ : I ^ 2 = 0 := by rw [pow_two, hI, Ideal.zero_eq_bot]
-  subst_eq_subst_of_coeff_mem
+    Δ.subst (a + δ) = Δ.subst a := by
+  exact subst_eq_subst_of_coeff_mem
     (ha.add (hasSubst_of_constantCoeff_nilpotent fun i ↦
-      ⟨2, Ideal.pow_eq_zero_of_mem hI₂ le_rfl (by simpa using hδI i 0)⟩))
+      Ideal.isNilpotent_of_mul_self_eq_bot hI (by simpa using hδI i 0)))
     ha (fun s e ↦ by simpa using hδI s e)
-    fun d x hx ↦ by rw [← Ideal.mem_bot, ← hI]; exact Ideal.mul_mem_mul (hΔI d) hx
+    fun d _ hx ↦ Ideal.mul_eq_zero_of_mul_eq_bot hI (hΔI d) hx
 
 /-- For `F = X + Y + G` with the coefficients of `G` pairwise multiplying to zero, substituting
 into `F` a pair `(u', v')` that agrees with `(u, v)` modulo the coefficients of `G` gives
@@ -704,19 +716,12 @@ theorem subst_X_add_X_add_eq {G : MvPowerSeries (Fin 2) O}
     (hv : ∀ e, coeff e (v' - v) ∈ Ideal.span (Set.range fun d ↦ coeff d G)) :
     (X 0 + X 1 + G).subst ![u', v'] = u' + v' + G.subst ![u, v] := by
   -- The ideal spanned by the coefficients of `G` squares to zero, so its elements are nilpotent.
-  have hsq : Ideal.span (Set.range fun d ↦ coeff d G) *
-      Ideal.span (Set.range fun d ↦ coeff d G) = ⊥ := by
-    rw [Ideal.span_mul_span, Ideal.span_eq_bot]
-    rintro _ ⟨_, ⟨d, rfl⟩, _, ⟨e, rfl⟩, rfl⟩
-    exact hG d e
-  have hnil {x : O} (hx : x ∈ Ideal.span (Set.range fun d ↦ coeff d G)) : IsNilpotent x :=
-    ⟨2, by
-      have := Ideal.mul_mem_mul hx hx
-      rwa [hsq, Ideal.mem_bot, ← pow_two] at this⟩
+  have hsq := span_range_coeff_mul_self_eq_bot hG
   have hnil' {a b : MvPowerSeries τ O} (ha : IsNilpotent (constantCoeff a))
       (hab : ∀ e, coeff e (b - a) ∈ Ideal.span (Set.range fun d ↦ coeff d G)) :
       IsNilpotent (constantCoeff b) := by
-    have := (Commute.all _ _).isNilpotent_add ha (hnil (by simpa using hab 0))
+    have := (Commute.all _ _).isNilpotent_add ha
+      (Ideal.isNilpotent_of_mul_self_eq_bot hsq (by simpa using hab 0))
     rwa [add_sub_cancel] at this
   have h' : HasSubst ![u', v'] := hasSubst_of_constantCoeff_nilpotent fun s ↦ by
     fin_cases s

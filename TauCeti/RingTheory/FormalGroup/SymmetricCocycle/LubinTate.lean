@@ -172,6 +172,11 @@ private theorem homogeneousComponent_universalLubinTateCocycle (n : ℕ+) :
     PowerSeries.constantCoeff_subst_of_constantCoeff_zero formalGroup.zero_constantCoeff,
     homogeneousComponent_universalShiftSeries]
 
+private theorem le_order_universalLubinTateCocycle (n : ℕ+) :
+    (((n : ℕ) + 1 : ℕ) : ℕ∞) ≤ (universalLubinTateCocycle n).order := by
+  rw [universalLubinTateCocycle]
+  exact le_order_mul_of_le_right (le_order_universalShiftSeries n)
+
 /-- **Lubin–Tate, Lemma 1.3 (canonical symmetric 2-cocycle in degree `n + 1`).** For every
 commutative formal group law `F` over a commutative ring `R` and every `n : ℕ+`,
 `F.lubinTateCocycle n` is a symmetric 2-cocycle of `F` without constant term, vanishing below total
@@ -195,8 +200,9 @@ theorem isSymmetricCocycle_lubinTateCocycle {R : Type*} [CommRing R] (F : Formal
 
 /-- `F.lubinTateCocycle n` vanishes below total degree `n + 1`. -/
 theorem le_order_lubinTateCocycle {R : Type*} [CommRing R] (F : FormalGroup R) [F.IsComm]
-    (n : ℕ+) : (((n : ℕ) + 1 : ℕ) : ℕ∞) ≤ (F.lubinTateCocycle n).order :=
-  (le_order_mul_of_le_right (le_order_universalShiftSeries n)).trans (MvPowerSeries.le_order_map _)
+    (n : ℕ+) : (((n : ℕ) + 1 : ℕ) : ℕ∞) ≤ (F.lubinTateCocycle n).order := by
+  rw [lubinTateCocycle]
+  exact (le_order_universalLubinTateCocycle n).trans (MvPowerSeries.le_order_map _)
 
 /-- `F.lubinTateCocycle n` has zero constant coefficient. -/
 @[simp]
