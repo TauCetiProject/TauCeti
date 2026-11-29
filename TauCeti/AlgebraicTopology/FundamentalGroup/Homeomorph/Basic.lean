@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Category.Grp.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
@@ -38,6 +39,8 @@ unit circle `Circle ⊆ ℂ` is read off from the additive-circle computation th
 * `FundamentalGroup.homeomorphMulEquivOfEq`: `π₁(X, x) ≃* π₁(Y, y)` from `e : X ≃ₜ Y`
   with `e x = y`.
 * `FundamentalGroup.homeomorphMulEquiv`: `π₁(X, x) ≃* π₁(Y, e x)`.
+* `TauCeti.basedHomeomorphAction`: the action on the fundamental group of homeomorphisms
+  fixing its basepoint.
 * `TauCeti.FundamentalGroup.subspace_inclusion_square`: naturality for nested inclusions.
 * `TauCeti.FundamentalGroup.subspace_subtypeVal_square`: naturality for subtype inclusion.
 -/
@@ -85,6 +88,34 @@ theorem homeomorphMulEquiv_symm_apply (e : X ≃ₜ Y) (x : X) (q : FundamentalG
     (homeomorphMulEquiv e x).symm q =
       mapOfEq (e.symm : C(Y, X)) (e.symm_apply_apply x) q :=
   (rfl)
+
+/-- The fundamental group action of self-homeomorphisms fixing the basepoint. -/
+noncomputable def _root_.TauCeti.basedHomeomorphAction (x : X) :
+    MulAction.stabilizer (X ≃ₜ X) x →* MulAut (FundamentalGroup X x) where
+  toFun f := homeomorphMulEquivOfEq f.val (f.property : f.val x = x)
+  map_one' := by
+    refine MulEquiv.ext fun a ↦ ?_
+    exact (homeomorphMulEquivOfEq_apply (1 : X ≃ₜ X) (rfl : (1 : X ≃ₜ X) x = x) a).trans
+      (mapOfEq_id rfl a)
+  map_mul' f g := by
+    refine MulEquiv.ext fun a ↦ ?_
+    let F := (f.val : C(X, X))
+    let G := (g.val : C(X, X))
+    have hf : F x = x := f.property
+    have hg : G x = x := g.property
+    have hfg : (F.comp G) x = x := (congrArg F hg).trans hf
+    calc
+      _ = mapOfEq (F.comp G) hfg a := homeomorphMulEquivOfEq_apply (f.val * g.val) hfg a
+      _ = mapOfEq F hf (mapOfEq G hg a) := (mapOfEq_comp F G hg hf a).symm
+      _ = _ := ((congrArg (mapOfEq F hf)
+        (homeomorphMulEquivOfEq_apply g.val hg a).symm).trans
+        (homeomorphMulEquivOfEq_apply f.val hf _).symm)
+
+/-- The based action is the map induced on loops by the given homeomorphism. -/
+theorem _root_.TauCeti.basedHomeomorphAction_apply (x : X) (f : MulAction.stabilizer (X ≃ₜ X) x)
+    (a : FundamentalGroup X x) :
+    TauCeti.basedHomeomorphAction x f a = mapOfEq (f.val : C(X, X)) (f.property : f.val x = x) a :=
+  homeomorphMulEquivOfEq_apply _ _ _
 
 end FundamentalGroup
 
