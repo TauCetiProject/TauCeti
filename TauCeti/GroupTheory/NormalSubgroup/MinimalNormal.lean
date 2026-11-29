@@ -55,7 +55,7 @@ in `N`.
   exponent.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
 * `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
-  nontrivial `p`-subgroup of itself, namely a minimal normal subgroup of it.
+  nontrivial `p`-subgroup of itself.
 
 ## References
 
@@ -239,11 +239,12 @@ end Subgroup.IsMinimalNormal
 
 namespace Subgroup
 
-/-- A nontrivial finite solvable subgroup `H` normalizes a nontrivial `p`-subgroup of itself, for
-some prime `p`: a minimal normal subgroup of `H` is elementary abelian. -/
+/-- A nontrivial finite solvable subgroup `H` contains a nontrivial `p`-subgroup, for some prime
+`p`, that it normalizes. -/
 theorem exists_isPGroup_le_le_normalizer {H : Subgroup G} [Finite H] [Group.IsSolvable H]
     (hH : H ≠ ⊥) : ∃ p : ℕ, p.Prime ∧ ∃ Q : Subgroup G, IsPGroup p Q ∧ Q ≠ ⊥ ∧ Q ≤ H ∧
       H ≤ normalizer (Q : Set G) := by
+  -- A minimal normal subgroup of `H` is elementary abelian, hence a `p`-group.
   have : Nontrivial H := (nontrivial_iff_ne_bot H).mpr hH
   obtain ⟨Q, hQ, -⟩ := exists_isMinimalNormal_le (M := (⊤ : Subgroup H)) top_ne_bot
   have := hQ.normal
