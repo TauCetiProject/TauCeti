@@ -376,13 +376,17 @@ theorem ConnectedComponent.eq_connectedComponentOf {C : G.ConnectedComponent} {x
 from it. -/
 theorem connectedComponentOf_eq_induce_reachable {x : α} (hx : x ∈ V(G)) :
     (G.connectedComponentOf x hx).val = G.induce {y | G.Reachable x y} := by
+  have eq_induce_vertexSet (H : Graph α β) (hHG : H ≤i G) : H = G.induce V(H) := by
+    apply le_antisymm
+    · exact ⟨fun _ hy ↦ hy, fun _ _ _ h ↦
+        ⟨h.mono hHG.le, h.left_mem, h.right_mem⟩⟩
+    · exact hHG.le_of_le_subset (G.induce_le hHG.le.vertexSet_mono) (by simp)
   have hC : V((G.connectedComponentOf x hx).val) = {y | G.Reachable x y} := by
     ext y
     exact mem_vertexSet_connectedComponentOf_iff hx
   calc
-    (G.connectedComponentOf x hx).val = G.induce V((G.connectedComponentOf x hx).val) := by
-      rw [connectedComponentOf, ConnectedComponent.coe_ofSimple,
-        vertexSet_connectedComponentSubgraph, connectedComponentSubgraph]
+    (G.connectedComponentOf x hx).val = G.induce V((G.connectedComponentOf x hx).val) :=
+      eq_induce_vertexSet _ (G.connectedComponentOf x hx).property.isInducedSubgraph
     _ = G.induce {y | G.Reachable x y} := congrArg (fun S ↦ G.induce S) hC
 
 /-! ### Isolated vertices -/
