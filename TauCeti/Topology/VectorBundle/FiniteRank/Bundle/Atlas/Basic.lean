@@ -149,14 +149,12 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 
 @[simp] theorem toAtlasMap_comp (f : E ⟶ F) (g : F ⟶ G) :
     toAtlasMap E (f ≫ g) = toAtlasMap E f ≫ toAtlasMap F g :=
-  FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
-    simp only [fiberMap_toAtlasMap, fiberMap_comp, LinearEquiv.arrowCongrAddEquiv_apply,
-      LinearMap.coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
-      Function.comp_apply, FiniteRankAtlas.fiberMap_comp]
-    -- `simp` cannot evaluate the compositions at a point of `E.toAtlas.Fiber x`, which is
-    -- `Fin (E.rank x) → 𝕜` only up to the `rfl` lemma `FiniteRankAtlas.rank_ofBundles`.
-    exact congrArg (fun u ↦ G.fiberContinuousLinearEquiv x (g.fiberMap x u))
-      ((F.fiberContinuousLinearEquiv x).symm_apply_apply _).symm
+  FiniteRankAtlas.hom_ext fun x ↦
+    LinearEquiv.arrowCongr_comp
+      (E.fiberContinuousLinearEquiv x).toLinearEquiv
+      (F.fiberContinuousLinearEquiv x).toLinearEquiv
+      (G.fiberContinuousLinearEquiv x).toLinearEquiv
+      (f.fiberMap x) (g.fiberMap x)
 
 @[simp] theorem toAtlasMap_add (f g : E ⟶ F) :
     toAtlasMap E (f + g) = toAtlasMap E f + toAtlasMap E g :=

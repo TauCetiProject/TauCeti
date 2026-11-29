@@ -131,11 +131,12 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
       ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
       LinearMap.id_apply, ContinuousLinearEquiv.ulift_symm_apply]
     rw [ContinuousLinearEquiv.ulift_apply])
-  map_comp _ _ := hom_ext fun _ ↦ LinearMap.ext fun _ ↦ ULift.ext (by
-    simp only [fiberMap_comp, LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
-      ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
-      ContinuousLinearEquiv.apply_symm_apply])
+  map_comp {V W Z} f g := hom_ext fun x ↦
+    LinearEquiv.arrowCongr_comp
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearEquiv.symm
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).toLinearEquiv.symm
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (Z.Fiber x) ≃L[𝕜] Z.Fiber x).toLinearEquiv.symm
+      (f.fiberMap x) (g.fiberMap x)
 
 @[simp] theorem uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).obj V =

@@ -131,10 +131,12 @@ transported through `Shrink.continuousLinearEquiv` on the source and target fibr
           f.continuous_totalSpaceMap }
   map_id A := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun v ↦
     (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm_apply_apply v
-  map_comp {_ _ D} _ g := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun _ ↦
-    congrArg (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm
-      (congrArg (g.fiberMap x)
-        ((Shrink.continuousLinearEquiv 𝕜 _).apply_symm_apply _).symm)
+  map_comp {A B D} f g := FiniteRankBundle.hom_ext fun x ↦
+    LinearEquiv.arrowCongr_comp
+      (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).toLinearEquiv.symm
+      (Shrink.continuousLinearEquiv 𝕜 (B.Fiber x)).toLinearEquiv.symm
+      (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).toLinearEquiv.symm
+      (f.fiberMap x) (g.fiberMap x)
 
 @[simp] theorem toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X) :
     (toBundleFunctor.{w} 𝕜 X).obj A = A.toBundle := (rfl)
