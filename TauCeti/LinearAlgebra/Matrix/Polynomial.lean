@@ -103,6 +103,7 @@ theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemi
 
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
 with conjugated coefficients evaluated at the conjugate transpose of `A`. -/
+@[simp]
 theorem conjTranspose_aeval [CommSemiring R] [StarRing R] (A : Matrix n n R) (p : R[X]) :
     (aeval A p)ᴴ = aeval Aᴴ (p.map (starRingEnd R)) := by
   induction p using Polynomial.induction_on' with

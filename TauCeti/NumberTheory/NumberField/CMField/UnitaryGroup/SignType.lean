@@ -48,7 +48,8 @@ with every matrix commuting with `y` (`Matrix.aeval_mul_eq_mul_aeval`).
 
 For `A` the finite adeles, class field theory of the CM field `E[X]/(P)`, `P` the characteristic
 polynomial, supplies `δ`, `c` and `g`: `δ` and `g` represent an element `a` with the prescribed
-signs at the infinite places and a finite idele `u⁻¹` with `a * u * ū = 1`, and `c` represents the
+signs at the infinite places, provided these signs have product `1` over the infinite places of
+`E[X]/(P)`, and a finite idele `u⁻¹` with `a * u * ū = 1`, and `c` represents the
 conjugate of the root of `P`. This is how the signs of an elliptic similitude at the infinite places
 are changed by a finite adelic frame in the comparison of traces between unitary groups.
 
@@ -130,7 +131,7 @@ theorem IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff
   obtain ⟨j, hj⟩ : d i ∈ Set.range r := by
     have hroot := mem_roots_charpoly_of_mul_eq_mul_diagonal hP i
     rw [charpoly_map, mem_roots ((charpoly_monic y).map φ).ne_zero] at hroot
-    rw [(isRootEnumeration_rootEnumeration_charpoly_map φ y).range_eq_rootSet,
+    rw [(isRootEnumeration_rootEnumeration_charpoly_map (IsAlgClosed.splits _)).range_eq_rootSet,
       mem_rootSet_of_ne ((charpoly_monic y).map φ).ne_zero, coe_aeval_eq_eval]
     exact hroot
   have hsep := h.separable_charpoly
@@ -164,7 +165,8 @@ theorem hasSignType_mul_iff_hasSignType_mul [StarModule E A] {Φ : TauCeti.CMTyp
   -- `δ(y)` is invertible: by `hη`, `δ` vanishes at no root at an infinite place `w`.
   have hδ : IsUnit (aeval y δ) := by
     let w : InfinitePlace E := .mk (Classical.choice inferInstance)
-    refine (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero (Φ.embedding w) y δ).2
+    refine (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero (φ := Φ.embedding w)
+      (IsAlgClosed.splits _) δ).2
       fun i h0 ↦ lt_irrefl (0 : ℂ) ?_
     simpa only [h0, mul_zero] using hη w i
   -- The form `β` for `(y, U * x)` corresponds to the form `β * δ(y)` for `(y, x)`.

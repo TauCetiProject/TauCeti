@@ -32,6 +32,8 @@ roots are distinct and the sign polynomial takes the value `ε i` at the `i`-th 
 
 * `Matrix.eval_signPolynomial_rootEnumeration`: the sign polynomial takes the value `ε i` at the
   `i`-th root when the image of the characteristic polynomial under `φ` is separable.
+* `Matrix.degree_signPolynomial_lt`, `Matrix.eq_signPolynomial_of_eval_eq`: under the same
+  hypothesis, it is the unique polynomial of degree less than the size of `y` with these values.
 
 ## Provenance
 
@@ -62,7 +64,27 @@ polynomial of `ε` takes the value `ε i` at the `i`-th complex root under `φ`.
 theorem eval_signPolynomial_rootEnumeration {φ : R →+* ℂ} {y : Matrix n n R}
     (hy : (y.charpoly.map φ).Separable) (ε : n → SignType) (i : n) :
     (signPolynomial φ y ε).eval ((y.charpoly.map φ).rootEnumeration ℂ n i) = ε i :=
-  Lagrange.eval_interpolate_at_node _ (injective_rootEnumeration_charpoly_map hy).injOn
-    (mem_univ i)
+  Lagrange.eval_interpolate_at_node _
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy).injOn (mem_univ i)
+
+/-- The sign polynomial has degree less than the size of the matrix, when the image of the
+characteristic polynomial under `φ` is separable. -/
+theorem degree_signPolynomial_lt {φ : R →+* ℂ} {y : Matrix n n R}
+    (hy : (y.charpoly.map φ).Separable) (ε : n → SignType) :
+    (signPolynomial φ y ε).degree < Fintype.card n :=
+  card_univ (α := n) ▸ Lagrange.degree_interpolate_lt _
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy).injOn
+
+/-- **Uniqueness of the sign polynomial.** If the image of the characteristic polynomial of `y`
+under `φ` is separable, a complex polynomial of degree less than the size of `y` taking the value
+`ε i` at the `i`-th root is the sign polynomial of `ε`. -/
+theorem eq_signPolynomial_of_eval_eq {φ : R →+* ℂ} {y : Matrix n n R}
+    (hy : (y.charpoly.map φ).Separable) {ε : n → SignType} {p : ℂ[X]}
+    (hp : p.degree < Fintype.card n)
+    (hev : ∀ i, p.eval ((y.charpoly.map φ).rootEnumeration ℂ n i) = ε i) :
+    p = signPolynomial φ y ε :=
+  Lagrange.eq_interpolate_of_eval_eq _
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy).injOn
+    (card_univ (α := n) ▸ hp) fun i _ ↦ hev i
 
 end Matrix
