@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
-public import Mathlib.CategoryTheory.Equivalence
 
 /-!
 # Changing the right leg of a categorical pullback
@@ -24,8 +24,6 @@ variable {A B C D : Type*} [Category* A] [Category* B] [Category* C] [Category* 
   (F : A ⥤ B) {G' : C ⥤ B} {G : D ⥤ B} (K : C ⥤ D) (e : G' ≅ K ⋙ G)
 
 /-- Change the right leg using a functor compatible with the maps into the common target. -/
--- Exposed to compare the object and arrow maps with the site-level construction.
-@[expose, simps]
 def mapRight : CategoricalPullback F G' ⥤ CategoricalPullback F G where
   obj x := ⟨x.fst, K.obj x.snd, x.iso ≪≫ e.app x.snd⟩
   map {x y} f := ⟨f.fst, K.map f.snd, by
@@ -33,6 +31,31 @@ def mapRight : CategoricalPullback F G' ⥤ CategoricalPullback F G where
     simp only [Functor.comp_map] at h
     simp only [Iso.trans_hom, Category.assoc, f.w_assoc]
     exact congrArg (x.iso.hom ≫ ·) h⟩
+
+/-- The image object under the right-leg comparison. -/
+lemma mapRight_obj (x : CategoricalPullback F G') :
+    (mapRight F K e).obj x = ⟨x.fst, K.obj x.snd, x.iso ≪≫ e.app x.snd⟩ :=
+  (rfl)
+
+/-- The first projection of the image arrow, after identifying the endpoints by
+`mapRight_obj`. -/
+lemma mapRight_map_fst {x y : CategoricalPullback F G'} (f : x ⟶ y) :
+    (eqToHom (mapRight_obj F K e x).symm ≫ (mapRight F K e).map f ≫
+      eqToHom (mapRight_obj F K e y)).fst = f.fst := by
+  have hx : eqToHom (mapRight_obj F K e x).symm = 𝟙 _ := rfl
+  have hy : eqToHom (mapRight_obj F K e y) = 𝟙 _ := rfl
+  erw [hx, hy, Category.comp_id, Category.id_comp]
+  rfl
+
+/-- The second projection of the image arrow, after identifying the endpoints by
+`mapRight_obj`. -/
+lemma mapRight_map_snd {x y : CategoricalPullback F G'} (f : x ⟶ y) :
+    (eqToHom (mapRight_obj F K e x).symm ≫ (mapRight F K e).map f ≫
+      eqToHom (mapRight_obj F K e y)).snd = K.map f.snd := by
+  have hx : eqToHom (mapRight_obj F K e x).symm = 𝟙 _ := rfl
+  have hy : eqToHom (mapRight_obj F K e y) = 𝟙 _ := rfl
+  erw [hx, hy, Category.comp_id, Category.id_comp]
+  rfl
 
 instance faithful_mapRight [K.Faithful] : (mapRight F K e).Faithful where
   map_injective h := by
@@ -59,6 +82,8 @@ instance essSurj_mapRight [K.EssSurj] : (mapRight F K e).EssSurj where
     let y : CategoricalPullback F G' :=
       ⟨x.fst, K.objPreimage x.snd, x.iso ≪≫ (G.mapIso i).symm ≪≫ (e.app _).symm⟩
     refine ⟨y, ⟨mkIso (Iso.refl _) i ?_⟩⟩
+    -- `mkIso` asks for the square of its two components. The source structure isomorphism
+    -- reduces to the preimage object's pasted isomorphism followed by `e`.
     change F.map (𝟙 x.fst) ≫ x.iso.hom =
       ((x.iso ≪≫ (G.mapIso i).symm ≪≫ (e.app _).symm) ≪≫ e.app _).hom ≫ G.map i.hom
     simp [Category.assoc, ← Functor.map_comp]
