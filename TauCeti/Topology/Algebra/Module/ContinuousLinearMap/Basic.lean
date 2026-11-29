@@ -49,9 +49,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   unit continuous linear endomorphism and its inverse undo each other pointwise.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
-* `ContinuousLinearMap.isStrictMap_subtypeL_comp_equiv_comp_of_isQuotientMap`: a quotient map
-  composed with a continuous linear equivalence onto a submodule and the submodule inclusion is a
-  strict map.
+* `ContinuousLinearMap.isStrictMap_subtypeL_comp_equiv_comp_iff`: composing with a continuous
+  linear equivalence onto a submodule and the submodule inclusion preserves and reflects strictness.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
 -/
@@ -133,20 +132,18 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
     A * A = -1 ↔ A.comp A = -ContinuousLinearMap.id R M := by
   rw [mul_def, one_def]
 
-/-- A quotient map composed with a continuous linear equivalence onto a submodule and the
-submodule inclusion is a strict map. -/
-theorem isStrictMap_subtypeL_comp_equiv_comp_of_isQuotientMap
+/-- Composing with a continuous linear equivalence onto a submodule and the submodule inclusion
+preserves and reflects strictness. -/
+theorem isStrictMap_subtypeL_comp_equiv_comp_iff
     {R E X Y : Type*} [Semiring R]
     [TopologicalSpace E] [AddCommMonoid E] [Module R E]
     [TopologicalSpace X] [AddCommMonoid X] [Module R X]
     [TopologicalSpace Y] [AddCommMonoid Y] [Module R Y]
-    {S : Submodule R E} (e : X ≃L[R] S) {P : Y →L[R] X}
-    (hP : Topology.IsQuotientMap P) :
-    Topology.IsStrictMap (S.subtypeL ∘L (e : X →L[R] S) ∘L P) := by
+    {S : Submodule R E} (e : X ≃L[R] S) (P : Y →L[R] X) :
+    Topology.IsStrictMap (S.subtypeL ∘L (e : X →L[R] S) ∘L P) ↔ Topology.IsStrictMap P := by
   simpa only [coe_comp, Submodule.coe_subtypeL, Submodule.coe_subtype,
     ContinuousLinearEquiv.coe_coe, Function.comp_assoc] using
-    (Topology.IsEmbedding.subtypeVal.comp e.isHomeomorph.isEmbedding).isStrictMap_iff.mp
-      hP.isStrictMap
+    ((Topology.IsEmbedding.subtypeVal.comp e.isHomeomorph.isEmbedding).isStrictMap_iff).symm
 
 end ContinuousLinearMap
 

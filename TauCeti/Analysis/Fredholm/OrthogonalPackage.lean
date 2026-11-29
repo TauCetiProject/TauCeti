@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Analysis.Fredholm.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -43,10 +44,10 @@ adjoints commutes with forming the canonical orthogonal quasi-inverse.
   operator into a Hilbert space admits an orthogonal projection.
 * `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage`: the canonical `FredholmPackage`
   built from the orthogonal splittings `E = (ker T)ᗮ ⊕ ker T` and `F = range T ⊕ ker T†`.
-* `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage_decDom_proj` and
-  `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage_decCodom_proj`: the essential domain
-  and codomain projections of the orthogonal Fredholm package agree with the Hilbert-space
-  orthogonal projections.
+* `ContinuousLinearMap.IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decDom_proj` and
+  `ContinuousLinearMap.IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj`: the
+  essential domain and codomain projections of the orthogonal Fredholm package, read in the ambient
+  spaces, agree with the Hilbert-space orthogonal projections.
 * `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage_quasiInverse_comp_self`,
   `ContinuousLinearMap.IsFredholm.orthogonalFredholmPackage_quasiInverse_apply_self`,
   `ContinuousLinearMap.IsFredholm.self_comp_orthogonalFredholmPackage_quasiInverse`, and
@@ -91,11 +92,8 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
   {T : E →L[𝕜] F}
 
--- `FredholmPackage` has fields `decDom.proj`, `decCodom.proj`, and `equiv` whose types mention
--- `decDom.X₁` and `decCodom.X₁`; exposing this constructor lets those summands reduce in types.
 /-- The canonical `FredholmPackage` of a Fredholm operator `T : E →L[𝕜] F` between Hilbert spaces,
 associated to the orthogonal decompositions `E = (ker T)ᗮ ⊕ ker T` and `F = range T ⊕ ker T†`. -/
-@[expose]
 noncomputable def IsFredholm.orthogonalFredholmPackage (hT : T.IsFredholm) :
     T.FredholmPackage :=
   hT.fredholmPackage T.ker.isTopCompl_orthogonal (T.isTopCompl_range_ker_adjoint hT.isClosed_range)
@@ -124,54 +122,97 @@ theorem IsFredholm.orthogonalFredholmPackage_decCodom_X₀ (hT : T.IsFredholm) :
     hT.orthogonalFredholmPackage.decCodom.X₀ = (T†).ker :=
   (rfl)
 
-/-- The domain projection of the orthogonal Fredholm package is the orthogonal projection onto
-`(ker T)ᗮ`. -/
+/-- Read in the ambient domain `E`, the essential domain projection of the orthogonal Fredholm
+package is the orthogonal projection onto `(ker T)ᗮ`. -/
 @[simp]
-theorem IsFredholm.orthogonalFredholmPackage_decDom_proj (hT : T.IsFredholm) :
-    hT.orthogonalFredholmPackage.decDom.proj = (T.ker)ᗮ.orthogonalProjectionOnto :=
-  T.ker.projectionOntoL_orthogonal_eq_orthogonalProjectionOnto
+theorem IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decDom_proj (hT : T.IsFredholm) :
+    hT.orthogonalFredholmPackage.decDom.X₁.subtypeL ∘L
+      hT.orthogonalFredholmPackage.decDom.proj = (T.ker)ᗮ.starProjection := by
+  ext x
+  have hproj : hT.orthogonalFredholmPackage.decDom.proj = (T.ker)ᗮ.orthogonalProjectionOnto :=
+    T.ker.projectionOntoL_orthogonal_eq_orthogonalProjectionOnto
+  rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Submodule.starProjection_apply]
+  exact congrArg Subtype.val (DFunLike.congr_fun hproj x)
 
-/-- The codomain projection of the orthogonal Fredholm package is the orthogonal projection onto
-`range T`. -/
+/-- Read in the ambient codomain `F`, the essential codomain projection of the orthogonal Fredholm
+package is the orthogonal projection onto `range T`. -/
 @[simp]
-theorem IsFredholm.orthogonalFredholmPackage_decCodom_proj (hT : T.IsFredholm)
+theorem IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj (hT : T.IsFredholm)
     [T.range.HasOrthogonalProjection] :
-    hT.orthogonalFredholmPackage.decCodom.proj = T.range.orthogonalProjectionOnto :=
-  T.projectionOntoL_range_ker_adjoint_eq_orthogonalProjectionOnto hT.isClosed_range
+    hT.orthogonalFredholmPackage.decCodom.X₁.subtypeL ∘L
+      hT.orthogonalFredholmPackage.decCodom.proj = T.range.starProjection := by
+  ext y
+  have hproj : hT.orthogonalFredholmPackage.decCodom.proj = T.range.orthogonalProjectionOnto :=
+    T.projectionOntoL_range_ker_adjoint_eq_orthogonalProjectionOnto hT.isClosed_range
+  rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Submodule.starProjection_apply]
+  exact congrArg Subtype.val (DFunLike.congr_fun hproj y)
 
 /-- Read in the ambient codomain `F`, the codomain projection of the orthogonal Fredholm package is
 `id - (ker T†).starProjection`. -/
-theorem IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj (hT : T.IsFredholm) :
-    T.range.subtypeL ∘L hT.orthogonalFredholmPackage.decCodom.proj =
-      .id 𝕜 F - ((T†).ker).starProjection := by
+theorem IsFredholm.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj_eq_id_sub
+    (hT : T.IsFredholm) :
+    hT.orthogonalFredholmPackage.decCodom.X₁.subtypeL ∘L
+      hT.orthogonalFredholmPackage.decCodom.proj = .id 𝕜 F - ((T†).ker).starProjection := by
   have : T.range.HasOrthogonalProjection := hT.hasOrthogonalProjection_range
-  rw [hT.orthogonalFredholmPackage_decCodom_proj, ← Submodule.starProjection]
+  rw [hT.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj]
   simp_rw [← T.orthogonal_range, Submodule.starProjection_orthogonal, sub_sub_cancel]
 
-/-- The essential isomorphism of the orthogonal Fredholm package is
-`ContinuousLinearMap.orthogonalKerEquivRange`. -/
-@[simp]
+/-- Transported along the public summand equalities, the essential isomorphism of the orthogonal
+Fredholm package is `ContinuousLinearMap.orthogonalKerEquivRange`. -/
 theorem IsFredholm.orthogonalFredholmPackage_equiv (hT : T.IsFredholm) :
-    hT.orthogonalFredholmPackage.equiv = T.orthogonalKerEquivRange hT.isClosed_range := by
+    ((ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decDom_X₁.symm).trans
+      hT.orthogonalFredholmPackage.equiv).trans
+      (ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decCodom_X₁) =
+      T.orthogonalKerEquivRange hT.isClosed_range := by
   ext x
-  exact congrArg Subtype.val
-      (DFunLike.congr_fun hT.orthogonalFredholmPackage.equiv_eq_restrict x) |>.trans
-    (T.orthogonalKerEquivRange_apply hT.isClosed_range x).symm
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply]
+  refine (LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decCodom_X₁ _).trans ?_
+  refine (congrArg Subtype.val
+      (DFunLike.congr_fun hT.orthogonalFredholmPackage.equiv_eq_restrict _)).trans ?_
+  rw [ContinuousLinearMap.coe_restrict_apply (hf := hT.orthogonalFredholmPackage.mapsTo),
+    T.orthogonalKerEquivRange_apply]
+  exact congrArg T (LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decDom_X₁.symm x)
 
 /-! ### The orthogonal quasi-inverse and Penrose equations -/
 
-/-- Explicit formula for the canonical quasi-inverse of the orthogonal Fredholm package as
-orthogonal projection onto `range T`, followed by the inverse of `T` onto `(ker T)ᗮ`, followed by
-inclusion into `E`. -/
-theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_eq (hT : T.IsFredholm)
-    [T.range.HasOrthogonalProjection] :
-    hT.orthogonalFredholmPackage.quasiInverse =
-      (T.ker)ᗮ.subtypeL ∘L
-        ((T.orthogonalKerEquivRange hT.isClosed_range).symm : T.range →L[𝕜] (T.ker)ᗮ) ∘L
-          T.range.orthogonalProjectionOnto := by
-  rw [FredholmPackage.quasiInverse, hT.orthogonalFredholmPackage_equiv,
-    hT.orthogonalFredholmPackage_decCodom_proj]
-  rfl
+/-- The canonical quasi-inverse of the orthogonal Fredholm package agrees with the closed-range
+orthogonal quasi-inverse `ContinuousLinearMap.orthogonalQuasiInverse`. -/
+theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_eq (hT : T.IsFredholm) :
+    hT.orthogonalFredholmPackage.quasiInverse = T.orthogonalQuasiInverse hT.isClosed_range := by
+  have : T.range.HasOrthogonalProjection := hT.hasOrthogonalProjection_range
+  ext y
+  rw [FredholmPackage.quasiInverse, ContinuousLinearMap.orthogonalQuasiInverse_apply]
+  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    ContinuousLinearEquiv.coe_coe]
+  have hy :
+      ((hT.orthogonalFredholmPackage.decCodom.proj y :
+          hT.orthogonalFredholmPackage.decCodom.X₁) : F) =
+        (T.range.orthogonalProjectionOnto y : F) := by
+    have h := DFunLike.congr_fun hT.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj y
+    rwa [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      Submodule.starProjection_apply] at h
+  have hcod :
+      ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decCodom_X₁
+        (hT.orthogonalFredholmPackage.decCodom.proj y) =
+        T.range.orthogonalProjectionOnto y :=
+    Subtype.ext ((LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decCodom_X₁ _).trans hy)
+  have heq := DFunLike.congr_fun hT.orthogonalFredholmPackage_equiv
+    (ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decDom_X₁
+      (hT.orthogonalFredholmPackage.equiv.symm (hT.orthogonalFredholmPackage.decCodom.proj y)))
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply] at heq
+  have hdom :
+      (ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decDom_X₁.symm)
+        ((ContinuousLinearEquiv.ofEq _ _ hT.orthogonalFredholmPackage_decDom_X₁)
+          (hT.orthogonalFredholmPackage.equiv.symm
+            (hT.orthogonalFredholmPackage.decCodom.proj y))) =
+        hT.orthogonalFredholmPackage.equiv.symm (hT.orthogonalFredholmPackage.decCodom.proj y) :=
+    Subtype.ext <|
+      (LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decDom_X₁.symm _).trans
+        (LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decDom_X₁ _)
+  rw [hdom, ContinuousLinearEquiv.apply_symm_apply, hcod,
+    ← ContinuousLinearEquiv.symm_apply_eq] at heq
+  exact ((LinearEquiv.coe_ofEq_apply hT.orthogonalFredholmPackage_decDom_X₁ _).symm).trans
+    (congrArg Subtype.val heq.symm)
 
 /-- The canonical quasi-inverse from the orthogonal Fredholm package vanishes on `ker T†`. -/
 @[simp]
@@ -201,9 +242,8 @@ theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_apply_mem_orthogonal_k
 @[simp]
 theorem IsFredholm.orthogonalFredholmPackage_quasiInverse_comp_self (hT : T.IsFredholm) :
     hT.orthogonalFredholmPackage.quasiInverse ∘L T = (T.ker)ᗮ.starProjection := by
-  rw [FredholmPackage.quasiInverse_comp_self, hT.orthogonalFredholmPackage_decDom_proj]
-  change (T.ker)ᗮ.subtypeL ∘L (T.ker)ᗮ.orthogonalProjectionOnto = _
-  rw [← Submodule.starProjection]
+  rw [FredholmPackage.quasiInverse_comp_self,
+    hT.subtypeL_comp_orthogonalFredholmPackage_decDom_proj]
 
 /-- Pointwise form of `orthogonalFredholmPackage_quasiInverse_comp_self`. -/
 @[simp]
@@ -224,9 +264,8 @@ theorem IsFredholm.id_sub_orthogonalFredholmPackage_quasiInverse_comp_self (hT :
 theorem IsFredholm.self_comp_orthogonalFredholmPackage_quasiInverse (hT : T.IsFredholm)
     [T.range.HasOrthogonalProjection] :
     T ∘L hT.orthogonalFredholmPackage.quasiInverse = T.range.starProjection := by
-  rw [FredholmPackage.self_comp_quasiInverse, hT.orthogonalFredholmPackage_decCodom_proj]
-  change T.range.subtypeL ∘L T.range.orthogonalProjectionOnto = _
-  rw [← Submodule.starProjection]
+  rw [FredholmPackage.self_comp_quasiInverse,
+    hT.subtypeL_comp_orthogonalFredholmPackage_decCodom_proj]
 
 /-- Pointwise form of `self_comp_orthogonalFredholmPackage_quasiInverse`. -/
 @[simp]

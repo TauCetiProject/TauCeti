@@ -34,11 +34,11 @@ quotient-coordinate bounds for `dim ker T ≤ codim V` and `dim coker T ≤ dim 
 On normed spaces with complete codomain `F`, invertibility of `(T ∘L V.subtypeL).coprod W.subtypeL`
 holds whenever `V` and `W` are complete, `Disjoint V T.ker`, and `IsCompl (V.map T) W`, and
 persists on an operator-norm neighborhood of `T` (without completeness of `E` or explicit closedness
-of `V`). When `E` and `F` are Banach spaces and `V` is closed, invertibility of
-`(T ∘L V.subtypeL).coprod W.subtypeL` is equivalent to `Disjoint V T.ker ∧ IsTopCompl (V.map T) W`,
-yielding the classical Atiyah–Singer transverse-subspace lemma and Fredholm stability. On a Hilbert
-space codomain `F`, specializing `W = (V.map T₀)ᗮ` gives orthogonal transverse stability and
-canonical `V = (T₀.ker)ᗮ` stability for closed-range operators.
+of `V`). When `V` and `F` are complete, invertibility of `(T ∘L V.subtypeL).coprod W.subtypeL`
+is equivalent to `Disjoint V T.ker ∧ IsTopCompl (V.map T) W`, yielding the classical Atiyah–Singer
+transverse-subspace lemma and Fredholm stability. On a Hilbert space codomain `F`, specializing
+`W = (V.map T₀)ᗮ` gives orthogonal transverse stability and canonical `V = (T₀.ker)ᗮ` stability for
+closed-range operators.
 
 ## Main declarations
 
@@ -278,55 +278,56 @@ theorem eventually_nhds_isInvertible_comp_subtypeL_coprod [CompleteSpace V] [Com
   eventually_nhds_isInvertible_comp_subtypeL_coprod_of_isInvertible
     (isInvertible_comp_subtypeL_coprod_of_disjoint_ker_of_isCompl hker hW)
 
-/-- For a closed subspace `V` of a Banach space `E` and a subspace `W` of a Banach space `F`, the
+/-- For a complete subspace `V` of a normed space `E` and a subspace `W` of a Banach space `F`, the
 map `V × W → F`, `(v, w) ↦ T v + w`, is invertible exactly when `V` meets the kernel of `T`
 trivially and `W` is a topological complement of `T(V)`. -/
-theorem isInvertible_comp_subtypeL_coprod_iff [CompleteSpace E] (hV : IsClosed (V : Set E)) :
+theorem isInvertible_comp_subtypeL_coprod_iff [CompleteSpace V] :
     ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible ↔
       Disjoint V T.ker ∧ IsTopCompl (V.map (T : E →ₗ[𝕜] F)) W := by
   refine ⟨fun hΦ ↦ ⟨disjoint_ker_of_isInvertible_comp_subtypeL_coprod hΦ,
       isTopCompl_map_of_isInvertible_comp_subtypeL_coprod hΦ⟩, fun ⟨hker, hW⟩ ↦ ?_⟩
-  have : CompleteSpace V := hV.isComplete.completeSpace_coe
   have : CompleteSpace W := hW.isClosed'.isComplete.completeSpace_coe
   exact isInvertible_comp_subtypeL_coprod_of_disjoint_ker_of_isCompl hker hW.isCompl
 
-/-- **The transverse-subspace lemma** (Atiyah–Singer). Let `V` be a closed subspace of a Banach
+/-- **The transverse-subspace lemma** (Atiyah–Singer). Let `V` be a complete subspace of a normed
 space `E` meeting the kernel of `T₀ : E →L[𝕜] F` trivially, and `W` a topological complement of
 `T₀(V)` in the Banach space `F`. Then for every `T` close enough to `T₀` in the operator norm,
 `V` meets the kernel of `T` trivially and `W` is a topological complement of `T(V)`. -/
-theorem eventually_disjoint_ker_and_isTopCompl_map [CompleteSpace E] (hV : IsClosed (V : Set E))
+theorem eventually_disjoint_ker_and_isTopCompl_map [CompleteSpace V]
     (hker : Disjoint V T₀.ker) (hW : IsTopCompl (V.map (T₀ : E →ₗ[𝕜] F)) W) :
     ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, Disjoint V T.ker ∧ IsTopCompl (V.map (T : E →ₗ[𝕜] F)) W := by
   filter_upwards [eventually_nhds_isInvertible_comp_subtypeL_coprod_of_isInvertible
-    ((isInvertible_comp_subtypeL_coprod_iff hV).mpr ⟨hker, hW⟩)] with T hT
-  exact (isInvertible_comp_subtypeL_coprod_iff hV).mp hT
+    (isInvertible_comp_subtypeL_coprod_iff.mpr ⟨hker, hW⟩)] with T hT
+  exact isInvertible_comp_subtypeL_coprod_iff.mp hT
 
 section Fredholm
 
-variable [CompleteSpace 𝕜] [CompleteSpace E]
+variable [CompleteSpace 𝕜]
 
-/-- If `T` is injective on a closed finite-codimensional subspace `V` and `T(V)` has a
+/-- If `T` is injective on a complete finite-codimensional subspace `V` and `T(V)` has a
 finite-dimensional topological complement `W`, then `T` is Fredholm. -/
-theorem isFredholm_of_disjoint_ker_of_isTopCompl_map (hV : IsClosed (V : Set E)) [V.CoFG]
+theorem isFredholm_of_disjoint_ker_of_isTopCompl_map [CompleteSpace V] [V.CoFG]
     [FiniteDimensional 𝕜 W] (hker : Disjoint V T.ker)
     (hW : IsTopCompl (V.map (T : E →ₗ[𝕜] F)) W) :
     T.IsFredholm :=
+  have hV : IsClosed (V : Set E) := (completeSpace_coe_iff_isComplete.mp ‹_›).isClosed
   isFredholm_of_isInvertible_comp_subtypeL_coprod hV
-    ((isInvertible_comp_subtypeL_coprod_iff hV).mpr ⟨hker, hW⟩)
+    (isInvertible_comp_subtypeL_coprod_iff.mpr ⟨hker, hW⟩)
 
-/-- **The transverse-subspace lemma, Fredholm form.** Let `V` be a closed finite-codimensional
-subspace of a Banach space `E` meeting the kernel of `T₀ : E →L[𝕜] F` trivially, and `W` a
+/-- **The transverse-subspace lemma, Fredholm form.** Let `V` be a complete finite-codimensional
+subspace of a normed space `E` meeting the kernel of `T₀ : E →L[𝕜] F` trivially, and `W` a
 finite-dimensional topological complement of `T₀(V)` in the Banach space `F`. Then every `T` close
 enough to `T₀` in the operator norm is Fredholm, with `dim ker T ≤ codim V`, `dim coker T ≤ dim W`
 and index `codim V - dim W`. -/
-theorem eventually_isFredholm_and_index_eq_of_isTopCompl_map (hV : IsClosed (V : Set E)) [V.CoFG]
+theorem eventually_isFredholm_and_index_eq_of_isTopCompl_map [CompleteSpace V] [V.CoFG]
     [FiniteDimensional 𝕜 W] (hker : Disjoint V T₀.ker)
     (hW : IsTopCompl (V.map (T₀ : E →ₗ[𝕜] F)) W) :
     ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, T.IsFredholm ∧ finrank 𝕜 T.ker ≤ finrank 𝕜 (E ⧸ V) ∧
       finrank 𝕜 (F ⧸ T.range) ≤ finrank 𝕜 W ∧
       T.index = finrank 𝕜 (E ⧸ V) - finrank 𝕜 W := by
+  have hV : IsClosed (V : Set E) := (completeSpace_coe_iff_isComplete.mp ‹_›).isClosed
   filter_upwards [eventually_nhds_isInvertible_comp_subtypeL_coprod_of_isInvertible
-    ((isInvertible_comp_subtypeL_coprod_iff hV).mpr ⟨hker, hW⟩)] with T hΦ
+    (isInvertible_comp_subtypeL_coprod_iff.mpr ⟨hker, hW⟩)] with T hΦ
   exact ⟨isFredholm_of_isInvertible_comp_subtypeL_coprod hV hΦ,
     finrank_ker_le_of_isInvertible_comp_subtypeL_coprod hΦ,
     finrank_coker_le_of_isInvertible_comp_subtypeL_coprod hΦ,
@@ -338,12 +339,12 @@ omit [CompleteSpace 𝕜] in
 operator norm has the index `codim V - dim W` of `T₀`, so
 `dim ker T₀ - dim ker T = dim coker T₀ - dim coker T`. The index equality alone is Mathlib's
 `ContinuousLinearMap.IsFredholm.eventually_nhds_index_eq`. -/
-theorem eventually_finrank_ker_sub_finrank_ker_eq_of_isTopCompl_map (hV : IsClosed (V : Set E))
+theorem eventually_finrank_ker_sub_finrank_ker_eq_of_isTopCompl_map [CompleteSpace V]
     [V.CoFG] [FiniteDimensional 𝕜 W] (hker : Disjoint V T₀.ker)
     (hW : IsTopCompl (V.map (T₀ : E →ₗ[𝕜] F)) W) :
     ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, (finrank 𝕜 T₀.ker : ℤ) - finrank 𝕜 T.ker =
       finrank 𝕜 (F ⧸ T₀.range) - finrank 𝕜 (F ⧸ T.range) := by
-  have hΦ₀ := (isInvertible_comp_subtypeL_coprod_iff hV).mpr ⟨hker, hW⟩
+  have hΦ₀ := isInvertible_comp_subtypeL_coprod_iff.mpr ⟨hker, hW⟩
   filter_upwards [eventually_nhds_isInvertible_comp_subtypeL_coprod_of_isInvertible hΦ₀] with T hΦ
   exact finrank_ker_sub_eq_finrank_coker_sub_of_isInvertible_comp_subtypeL_coprod hΦ₀ hΦ
 

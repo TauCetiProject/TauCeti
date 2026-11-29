@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Fredholm block operators and their Schur complements
@@ -16,9 +15,11 @@ import TauCeti.LinearAlgebra.Prod
 Let `M = ((A.coprod B).prod (C.coprod D)) : E₁ × E₂ → F₁ × F₂` be a `2 × 2` block operator whose
 upper left block `A : E₁ ≃L[K] F₁` is invertible, with Schur complement `S = D - C A⁻¹ B`.
 Up to continuous linear equivalences of domain and codomain, `M` is the block-diagonal operator
-`A ⊕ S` (`ContinuousLinearEquiv.exists_coprod_prod_coprod_eq_comp_prodMap_comp`). Hence `M` is
-Fredholm exactly when `S` is (`ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff`), and
-their indices agree (`ContinuousLinearEquiv.index_coprod_prod_coprod`).
+`A ⊕ S`
+(`ContinuousLinearEquiv.coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv`).
+Hence `M` is Fredholm exactly when `S` is
+(`ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff`), and their indices agree
+(`ContinuousLinearEquiv.index_coprod_prod_coprod`).
 
 This is how the Fredholm theory of an operator with an invertible *fast* block is reduced to that
 of its *slow* Schur complement.
@@ -54,12 +55,14 @@ complement `D - C A⁻¹ B` is. -/
 theorem isFredholm_coprod_prod_coprod_iff :
     (((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D)).IsFredholm ↔
       ((A : E₁ →L[K] F₁).schurComplement B C D).IsFredholm := by
-  obtain ⟨L, U, h⟩ := exists_coprod_prod_coprod_eq_comp_prodMap_comp A B C D
+  have h := coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv A B C D
+  let L := (A : E₁ →L[K] F₁).schurLowerEquiv C
+  let U := (A : E₁ →L[K] F₁).schurUpperEquiv B
   have hL : (L.symm : F₁ × F₂ →L[K] F₁ × F₂) ∘L ((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D) =
       ((A : E₁ →L[K] F₁).prodMap ((A : E₁ →L[K] F₁).schurComplement B C D)) ∘L
         (U : E₁ × E₂ →L[K] E₁ × E₂) := by
     rw [h]
-    ext x <;> simp
+    ext x <;> simp [L, U]
   rw [isFredholm_iff_of_comp_eq U L.symm hL, isFredholm_prodMap_iff, and_iff_right A.isFredholm]
 
 omit [IsTopologicalAddGroup E₂] in
@@ -68,24 +71,9 @@ complement `D - C A⁻¹ B`. -/
 theorem index_coprod_prod_coprod :
     (((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D)).index =
       ((A : E₁ →L[K] F₁).schurComplement B C D).index := by
-  obtain ⟨L, U, h⟩ := exists_coprod_prod_coprod_eq_comp_prodMap_comp A B C D
-  let S := (A : E₁ →L[K] F₁).schurComplement B C D
-  have : Subsingleton (LinearMap.ker (A : E₁ →ₗ[K] F₁)) := by
-    rw [LinearMap.ker_eq_bot.mpr A.injective]
-    infer_instance
-  let : Unique (LinearMap.ker (A : E₁ →ₗ[K] F₁)) := uniqueOfSubsingleton 0
-  have : Subsingleton (F₁ ⧸ LinearMap.range (A : E₁ →ₗ[K] F₁)) := by
-    rw [LinearMap.range_eq_top.mpr A.surjective]
-    infer_instance
-  let : Unique (F₁ ⧸ LinearMap.range (A : E₁ →ₗ[K] F₁)) := uniqueOfSubsingleton 0
-  let eKer : LinearMap.ker (((A : E₁ →L[K] F₁).prodMap S) : E₁ × E₂ →ₗ[K] F₁ × F₂) ≃ₗ[K]
-      LinearMap.ker (S : E₂ →ₗ[K] F₂) :=
-    (LinearMap.kerProdMapEquiv (A : E₁ →ₗ[K] F₁) (S : E₂ →ₗ[K] F₂)).trans LinearEquiv.uniqueProd
-  let eCoker : ((F₁ × F₂) ⧸ LinearMap.range (((A : E₁ →L[K] F₁).prodMap S) :
-      E₁ × E₂ →ₗ[K] F₁ × F₂)) ≃ₗ[K] (F₂ ⧸ LinearMap.range (S : E₂ →ₗ[K] F₂)) :=
-    (LinearMap.cokerProdMapEquiv (A : E₁ →ₗ[K] F₁) (S : E₂ →ₗ[K] F₂)).trans LinearEquiv.uniqueProd
-  rw [h, index_equiv_comp, index_comp_equiv, ContinuousLinearMap.index_eq_finrank_sub,
-    ContinuousLinearMap.index_eq_finrank_sub, eKer.finrank_eq, eCoker.finrank_eq]
+  rw [ContinuousLinearMap.index_eq_finrank_sub, ContinuousLinearMap.index_eq_finrank_sub,
+    (kerCoprodProdCoprodEquiv A B C D).toLinearEquiv.finrank_eq,
+    (cokerCoprodProdCoprodEquiv A B C D).toLinearEquiv.finrank_eq]
 
 end ContinuousLinearEquiv
 

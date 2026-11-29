@@ -347,8 +347,8 @@ theorem FredholmPackage.isFredholm_quasiInverse [ContinuousSub E] [ContinuousSub
     pkg.quasiInverse.IsFredholm where
   isStrictMap := by
     rw [FredholmPackage.quasiInverse]
-    exact isStrictMap_subtypeL_comp_equiv_comp_of_isQuotientMap pkg.equiv.symm
-      (Submodule.isQuotientMap_projectionOntoL pkg.decCodom.isTopCompl)
+    exact (isStrictMap_subtypeL_comp_equiv_comp_iff pkg.equiv.symm _).mpr
+      (Submodule.isQuotientMap_projectionOntoL pkg.decCodom.isTopCompl).isStrictMap
   isClosed_range := by
     rw [pkg.range_quasiInverse]
     exact pkg.decDom.isTopCompl.isClosed

@@ -23,10 +23,11 @@ Given a `FredholmPackage` `pkg` for an operator `T₀ : E →L[𝕜] F`, the top
 $$\begin{pmatrix} A & B \\ C & D \end{pmatrix} : X₁ \times X₀ \to Y₁ \times Y₀,$$
 where at `T = T₀` the top-left block `A` is `pkg.equiv` and `B`, `C`, `D` vanish.
 
-Whenever the top-left block `A = pkg.topLeftBlock T` is invertible—which on Banach spaces holds for
-every `T` in an operator-norm neighborhood of `T₀`—block Gaussian elimination via the triangular
-coordinate equivalences `pkg.domTriangularEquiv T` and `pkg.codomTriangularEquiv T` conjugates `T`
-into the exact block-diagonal operator `A.prodMap (pkg.schurComplement T)`, where
+Whenever the top-left block `A = pkg.topLeftBlock T` is invertible—which on normed spaces with
+complete `X₁` holds for every `T` in an operator-norm neighborhood of `T₀`—block Gaussian
+elimination via the triangular coordinate equivalences `pkg.domTriangularEquiv T` and
+`pkg.codomTriangularEquiv T` conjugates `T` into the exact block-diagonal operator
+`A.prodMap (pkg.schurComplement T)`, where
 `pkg.schurComplement T = D - C ∘L A.inverse ∘L B : X₀ →L[𝕜] Y₀` acts between the finite-dimensional
 inessential summands.
 
@@ -35,9 +36,9 @@ Consequently:
   kernel and cokernel of the finite-dimensional Schur complement `pkg.schurComplement T`;
 * `T` is invertible if and only if `pkg.schurComplement T` is invertible;
 * `T` is Fredholm with `T.index = (pkg.schurComplement T).index = dim X₀ - dim Y₀ = T₀.index`;
-* on Banach spaces, `A.inverse`, `pkg.schurComplement T`, and both directions of the triangular
-  coordinate equivalences depend continuously in operator norm on `T` at every operator with
-  invertible top-left block.
+* on normed spaces with complete `X₁`, `A.inverse`, `pkg.schurComplement T`, and both directions
+  of the triangular coordinate equivalences depend continuously in operator norm on `T` at every
+  operator with invertible top-left block.
 
 ## Main declarations
 
@@ -51,8 +52,13 @@ Consequently:
 * `ContinuousLinearMap.FredholmPackage.domTriangularEquiv` and
   `ContinuousLinearMap.FredholmPackage.codomTriangularEquiv`: the column- and row-elimination
   continuous linear equivalences.
+* `ContinuousLinearMap.FredholmPackage.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv`:
+  operator-level identification of `T` in package coordinates as a `2 × 2` block operator.
 * `ContinuousLinearMap.FredholmPackage.codomTriangularEquiv_comp_self_comp_domTriangularEquiv`:
   exact block-diagonalization into `A.prodMap (pkg.schurComplement T)`.
+* `ContinuousLinearMap.FredholmPackage.domTriangularEquiv_symm_mem_ker_iff` and
+  `ContinuousLinearMap.FredholmPackage.codomTriangularEquiv_snd_mem_range_iff`: membership
+  criteria for `ker T` and `range T` in triangular coordinates.
 * `ContinuousLinearMap.FredholmPackage.kerEquivSchurComplementKer` and
   `ContinuousLinearMap.FredholmPackage.cokerEquivSchurComplementCoker`: continuous linear
   equivalences identifying `ker T` and `F ⧸ range T` with the kernel and cokernel of the Schur
@@ -68,7 +74,7 @@ Consequently:
   `ContinuousLinearMap.FredholmPackage.continuousAt_domTriangularEquiv_symm`,
   `ContinuousLinearMap.FredholmPackage.continuousAt_codomTriangularEquiv`, and
   `ContinuousLinearMap.FredholmPackage.continuousAt_codomTriangularEquiv_symm`: operator-norm
-  continuity on Banach spaces.
+  continuity when `X₁` is complete.
 
 ## References
 
@@ -90,88 +96,79 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F]
   {T₀ : E →L[𝕜] F} (pkg : T₀.FredholmPackage)
 
-/-- Common block extractor `T ↦ P ∘L T ∘L i` as a continuous linear map on operators. -/
-private noncomputable def block {X Y : Type*}
-    [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
-    [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y]
-    [IsTopologicalAddGroup Y] [ContinuousConstSMul 𝕜 Y]
-    (i : X →L[𝕜] E) (P : F →L[𝕜] Y) :
-    (E →L[𝕜] F) →L[𝕜] (X →L[𝕜] Y) :=
-  (P.postcomp X).comp (i.precomp F)
-
 /-! ### `2 × 2` blocks -/
 
 /-- Top-left (essential-to-essential) block `X₁ →L[𝕜] Y₁` of an operator `T`. -/
 noncomputable def topLeftBlock :
     (E →L[𝕜] F) →L[𝕜] (pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) :=
-  block pkg.decDom.X₁.subtypeL pkg.decCodom.proj
+  pkg.decCodom.proj.postcompPrecomp pkg.decDom.X₁.subtypeL
 
 /-- Defining formula for `topLeftBlock`. -/
 theorem topLeftBlock_def (T : E →L[𝕜] F) :
     pkg.topLeftBlock T = pkg.decCodom.proj ∘L T ∘L pkg.decDom.X₁.subtypeL :=
-  (rfl)
+  ContinuousLinearMap.postcompPrecomp_apply _ _ T
 
 /-- Pointwise formula for `topLeftBlock`. -/
 @[simp]
 theorem topLeftBlock_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₁) :
-    pkg.topLeftBlock T x = pkg.decCodom.proj (T x) :=
-  (rfl)
+    pkg.topLeftBlock T x = pkg.decCodom.proj (T x) := by
+  simp [topLeftBlock_def]
 
 /-- Top-right (inessential-to-essential) block `X₀ →L[𝕜] Y₁` of an operator `T`. -/
 noncomputable def topRightBlock :
     (E →L[𝕜] F) →L[𝕜] (pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₁) :=
-  block pkg.decDom.X₀.subtypeL pkg.decCodom.proj
+  pkg.decCodom.proj.postcompPrecomp pkg.decDom.X₀.subtypeL
 
 /-- Defining formula for `topRightBlock`. -/
 theorem topRightBlock_def (T : E →L[𝕜] F) :
     pkg.topRightBlock T = pkg.decCodom.proj ∘L T ∘L pkg.decDom.X₀.subtypeL :=
-  (rfl)
+  ContinuousLinearMap.postcompPrecomp_apply _ _ T
 
 /-- Pointwise formula for `topRightBlock`. -/
 @[simp]
 theorem topRightBlock_apply (T : E →L[𝕜] F) (k : pkg.decDom.X₀) :
-    pkg.topRightBlock T k = pkg.decCodom.proj (T k) :=
-  (rfl)
+    pkg.topRightBlock T k = pkg.decCodom.proj (T k) := by
+  simp [topRightBlock_def]
 
 /-- Bottom-left (essential-to-inessential) block `X₁ →L[𝕜] Y₀` of an operator `T`. -/
 noncomputable def botLeftBlock :
     (E →L[𝕜] F) →L[𝕜] (pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₀) :=
-  block pkg.decDom.X₁.subtypeL
-    (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm)
+  (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm).postcompPrecomp
+    pkg.decDom.X₁.subtypeL
 
 /-- Defining formula for `botLeftBlock`. -/
 theorem botLeftBlock_def (T : E →L[𝕜] F) :
     pkg.botLeftBlock T =
       (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm) ∘L
         T ∘L pkg.decDom.X₁.subtypeL :=
-  (rfl)
+  ContinuousLinearMap.postcompPrecomp_apply _ _ T
 
 /-- Pointwise formula for `botLeftBlock`. -/
 @[simp]
 theorem botLeftBlock_apply (T : E →L[𝕜] F) (x : pkg.decDom.X₁) :
     pkg.botLeftBlock T x =
-      pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T x) :=
-  (rfl)
+      pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T x) := by
+  simp [botLeftBlock_def]
 
 /-- Bottom-right (inessential-to-inessential) block `X₀ →L[𝕜] Y₀` of an operator `T`. -/
 noncomputable def botRightBlock :
     (E →L[𝕜] F) →L[𝕜] (pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₀) :=
-  block pkg.decDom.X₀.subtypeL
-    (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm)
+  (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm).postcompPrecomp
+    pkg.decDom.X₀.subtypeL
 
 /-- Defining formula for `botRightBlock`. -/
 theorem botRightBlock_def (T : E →L[𝕜] F) :
     pkg.botRightBlock T =
       (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm) ∘L
         T ∘L pkg.decDom.X₀.subtypeL :=
-  (rfl)
+  ContinuousLinearMap.postcompPrecomp_apply _ _ T
 
 /-- Pointwise formula for `botRightBlock`. -/
 @[simp]
 theorem botRightBlock_apply (T : E →L[𝕜] F) (k : pkg.decDom.X₀) :
     pkg.botRightBlock T k =
-      pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T k) :=
-  (rfl)
+      pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm (T k) := by
+  simp [botRightBlock_def]
 
 /-- At the base operator `T₀`, the top-left block is `pkg.equiv`. -/
 @[simp]
@@ -228,6 +225,7 @@ theorem schurComplement_def (T : E →L[𝕜] F) :
   ContinuousLinearMap.schurComplement_def _ _ _ _
 
 /-- Pointwise formula for `schurComplement`. -/
+@[simp]
 theorem schurComplement_apply (T : E →L[𝕜] F) (k : pkg.decDom.X₀) :
     pkg.schurComplement T k =
       pkg.botRightBlock T k -
@@ -352,7 +350,7 @@ theorem decCodom_prodEquiv_symm_apply_decDom_prodEquiv (T : E →L[𝕜] F)
   simp [Submodule.prodEquivOfIsTopCompl_apply, Submodule.prodEquivOfIsTopCompl_symm_apply, map_add]
 
 /-- In package coordinates, `T` is the `2 × 2` block operator formed by its four blocks. -/
-private theorem decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv (T : E →L[𝕜] F) :
+theorem decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv (T : E →L[𝕜] F) :
     ((pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl).symm :
         F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) ∘L T ∘L
       (pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl :
@@ -395,7 +393,7 @@ theorem codomTriangularEquiv_comp_self_comp_domTriangularEquiv {T : E →L[𝕜]
           (eDom : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] E)) ∘L
           (U.symm : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀) := by
     rw [hcodom, hdom]
-    rfl
+    simp only [ContinuousLinearMap.comp_assoc]
   rw [hassoc, hM]
   ext p <;> simp [L, U, schurComplement, ← hAe]
 
@@ -420,64 +418,41 @@ theorem eq_codomTriangularEquiv_symm_comp_prodMap_comp_domTriangularEquiv_symm {
   simp only [comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
   exact h
 
-private theorem prodEquiv_symm_mem_ker_iff {T : E →L[𝕜] F}
-    {A : pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁} (hAe : (A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) =
-      pkg.topLeftBlock T) (x : E) :
-    (pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl).symm x ∈
-        (((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
-          ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))).ker ↔
-      x ∈ T.ker := by
-  have hM := pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
-  rw [← hAe] at hM
-  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hM, comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    EmbeddingLike.map_eq_zero_iff]
-
-/-- For a kernel vector `v : T.ker`, `(pkg.domTriangularEquiv T).symm v` has zero first coordinate
-and second coordinate the `X₀`-projection of `v`, which lies in the kernel of the Schur
-complement. -/
-private theorem domTriangularEquiv_symm_apply_ker {T : E →L[𝕜] F}
-    (hA : (pkg.topLeftBlock T).IsInvertible) (v : T.ker) :
-    (pkg.domTriangularEquiv T).symm (v : E) =
-        (0, pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm (v : E)) ∧
-      pkg.schurComplement T
-          (pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm (v : E)) = 0 := by
+/-- A vector `v : E` lies in `ker T` if and only if in the column-elimination coordinates
+`pkg.domTriangularEquiv T` its first coordinate is `0` and its second coordinate lies in
+`ker (pkg.schurComplement T)`. -/
+theorem domTriangularEquiv_symm_mem_ker_iff {T : E →L[𝕜] F}
+    (hA : (pkg.topLeftBlock T).IsInvertible) (v : E) :
+    ((pkg.domTriangularEquiv T).symm v).1 = 0 ∧
+        ((pkg.domTriangularEquiv T).symm v).2 ∈ (pkg.schurComplement T).ker ↔
+      v ∈ T.ker := by
   obtain ⟨A, hAe⟩ := hA
-  obtain ⟨h1, h2⟩ := (ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff A
-    (pkg.topRightBlock T) (pkg.botLeftBlock T) (pkg.botRightBlock T)).mp
-    ((pkg.prodEquiv_symm_mem_ker_iff hAe (v : E)).mpr v.property)
-  refine ⟨Prod.ext ?_ (by simp), ?_⟩
-  · have h1' : pkg.decDom.proj (v : E) =
-        -A.symm (pkg.topRightBlock T
-          (pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm (v : E))) := by
-      simpa [Submodule.prodEquivOfIsTopCompl_symm_apply] using h1
-    simp [domTriangularEquiv_symm_apply, ← hAe, h1']
-  · simpa [schurComplement, ← hAe, Submodule.prodEquivOfIsTopCompl_symm_apply] using h2
+  have hdiag := pkg.codomTriangularEquiv_apply_domTriangularEquiv ⟨A, hAe⟩
+    ((pkg.domTriangularEquiv T).symm v)
+  rw [(pkg.domTriangularEquiv T).apply_symm_apply] at hdiag
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  have h1 : A ((pkg.domTriangularEquiv T).symm v).1 = 0 ↔
+      ((pkg.domTriangularEquiv T).symm v).1 = 0 := A.map_eq_zero_iff
+  have h2 : (pkg.codomTriangularEquiv T) (T v) = 0 ↔ T v = 0 :=
+    (pkg.codomTriangularEquiv T).map_eq_zero_iff
+  have h3 : (pkg.codomTriangularEquiv T) (T v) = 0 ↔
+      (A ((pkg.domTriangularEquiv T).symm v).1,
+        (pkg.schurComplement T) ((pkg.domTriangularEquiv T).symm v).2) = 0 := by
+    rw [hdiag, ← hAe]; rfl
+  exact ((and_congr_left' h1.symm).trans Prod.mk_eq_zero.symm).trans (h3.symm.trans h2)
 
-/-- Projecting a kernel vector of `T` onto `X₀` lands in the kernel of the Schur complement. -/
-private theorem projectionOntoL_mem_ker_schurComplement {T : E →L[𝕜] F}
-    (hA : (pkg.topLeftBlock T).IsInvertible) (v : T.ker) :
-    ((pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm) ∘L
-        T.ker.subtypeL) v ∈ (pkg.schurComplement T).ker := by
-  obtain ⟨A, hAe⟩ := hA
-  have h2 := ((ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff A
-    (pkg.topRightBlock T) (pkg.botLeftBlock T) (pkg.botRightBlock T)).mp
-    ((pkg.prodEquiv_symm_mem_ker_iff hAe (v : E)).mpr v.property)).2
-  simpa [schurComplement, ← hAe, Submodule.prodEquivOfIsTopCompl_symm_apply] using h2
+omit [IsTopologicalAddGroup E] in
+private noncomputable def topLeftBlockEquiv {T : E →L[𝕜] F}
+    (hA : (pkg.topLeftBlock T).IsInvertible) : pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁ :=
+  Classical.choose (show ∃ A : pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁,
+    (A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) = pkg.topLeftBlock T from hA)
 
-/-- Lifting a vector from the kernel of the Schur complement via `domTriangularEquiv` lands in
-`ker T`. -/
-private theorem domTriangularEquiv_inr_mem_ker {T : E →L[𝕜] F}
-    (hA : (pkg.topLeftBlock T).IsInvertible) (k : (pkg.schurComplement T).ker) :
-    ((pkg.domTriangularEquiv T : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] E) ∘L
-        .inr 𝕜 pkg.decDom.X₁ pkg.decDom.X₀ ∘L (pkg.schurComplement T).ker.subtypeL) k ∈ T.ker := by
-  obtain ⟨A, hAe⟩ := hA
-  rw [← pkg.prodEquiv_symm_mem_ker_iff hAe,
-    ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff]
-  simp only [comp_apply, inr_apply, subtypeL_apply, ContinuousLinearEquiv.coe_coe,
-    domTriangularEquiv, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply,
-    schurUpperEquiv_symm_apply, ← hAe, inverse_equiv, zero_sub]
-  simpa [schurComplement, ← hAe] using k.property
+omit [IsTopologicalAddGroup E] in
+private theorem coe_topLeftBlockEquiv {T : E →L[𝕜] F}
+    (hA : (pkg.topLeftBlock T).IsInvertible) :
+    (pkg.topLeftBlockEquiv hA : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) = pkg.topLeftBlock T :=
+  Classical.choose_spec (show ∃ A : pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁,
+    (A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) = pkg.topLeftBlock T from hA)
 
 /-- **Kernel reduction to the Schur complement.** When the top-left block of `T` is invertible,
 projection to `X₀` restricts to a continuous linear equivalence between `ker T` and the kernel of
@@ -485,25 +460,36 @@ the finite-dimensional Schur complement. -/
 noncomputable def kerEquivSchurComplementKer {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     T.ker ≃L[𝕜] (pkg.schurComplement T).ker :=
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    (((pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm ∘L
-        T.ker.subtypeL)).codRestrict (pkg.schurComplement T).ker
-      (pkg.projectionOntoL_mem_ker_schurComplement hA))
-    (((pkg.domTriangularEquiv T : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] E) ∘L
-        .inr 𝕜 pkg.decDom.X₁ pkg.decDom.X₀ ∘L (pkg.schurComplement T).ker.subtypeL).codRestrict
-      T.ker (pkg.domTriangularEquiv_inr_mem_ker hA))
-    (ContinuousLinearMap.ext fun k ↦ by
-      rw [← Subtype.coe_inj]
-      simp only [comp_apply, coe_codRestrict_apply, inr_apply, subtypeL_apply,
-        ContinuousLinearEquiv.coe_coe, domTriangularEquiv_apply, map_add,
-        pkg.decDom.X₀.projectionOntoL_apply_right pkg.decDom.isTopCompl.symm, zero_add,
-        pkg.decDom.X₀.projectionOntoL_apply_left pkg.decDom.isTopCompl.symm, id_apply])
-    (ContinuousLinearMap.ext fun v ↦ by
-      rw [← Subtype.coe_inj]
-      simp only [comp_apply, coe_codRestrict_apply, inr_apply, subtypeL_apply,
-        ContinuousLinearEquiv.coe_coe, id_apply]
-      rw [← (pkg.domTriangularEquiv_symm_apply_ker hA v).1,
-        (pkg.domTriangularEquiv T).apply_symm_apply])
+  let A := pkg.topLeftBlockEquiv hA
+  have hAe := pkg.coe_topLeftBlockEquiv hA
+  let eDom := pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl
+  let eCodom := pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl
+  let M := ((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
+    ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))
+  have hM : (eCodom.symm : F →L[𝕜] _) ∘L T ∘L (eDom : _ →L[𝕜] E) = M := by
+    rw [pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T, ← hAe]
+  have hker : T.ker.map (eDom.symm : E →ₗ[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀) = M.ker := by
+    ext p
+    simp only [Submodule.mem_map, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      have hp := congrArg (fun f : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] _ ↦ f (eDom.symm y)) hM
+      simpa [ContinuousLinearMap.comp_apply, hy] using hp.symm
+    · intro hp
+      refine ⟨eDom p, ?_, eDom.symm_apply_apply p⟩
+      have hMp := congrArg (fun f : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] _ ↦ f p) hM
+      rw [hp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe] at hMp
+      exact eCodom.symm.map_eq_zero_iff.mp hMp
+  have hS :
+      ((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).schurComplement
+          (pkg.topRightBlock T) (pkg.botLeftBlock T) (pkg.botRightBlock T)).ker =
+        (pkg.schurComplement T).ker := by
+    rw [schurComplement, hAe]
+  ((eDom.symm.ofSubmodules T.ker M.ker hker).trans
+    (ContinuousLinearEquiv.kerCoprodProdCoprodEquiv A (pkg.topRightBlock T)
+      (pkg.botLeftBlock T) (pkg.botRightBlock T))).trans
+    (ContinuousLinearEquiv.ofEq _ _ hS)
 
 /-- `kerEquivSchurComplementKer` acts by the projection onto `pkg.decDom.X₀` along
 `pkg.decDom.X₁`. -/
@@ -511,8 +497,16 @@ noncomputable def kerEquivSchurComplementKer {T : E →L[𝕜] F}
 theorem coe_kerEquivSchurComplementKer_apply {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) (v : T.ker) :
     (pkg.kerEquivSchurComplementKer hA v : pkg.decDom.X₀) =
-      pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm v :=
-  (rfl)
+      pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm v := by
+  have h_ofEq : ∀ {p q : Submodule 𝕜 pkg.decDom.X₀} (h : p = q) (x : p),
+      ((ContinuousLinearEquiv.ofEq p q h x : q) : pkg.decDom.X₀) = x := fun h x ↦ by
+    dsimp only [ContinuousLinearEquiv.ofEq]
+    exact LinearEquiv.coe_ofEq_apply h x
+  rw [kerEquivSchurComplementKer, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, h_ofEq,
+    ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_apply,
+    ContinuousLinearEquiv.ofSubmodules_apply,
+    Submodule.prodEquivOfIsTopCompl_symm_apply]
 
 /-- `kerEquivSchurComplementKer.symm` lifts a Schur-complement kernel vector via
 `domTriangularEquiv`. -/
@@ -520,55 +514,41 @@ theorem coe_kerEquivSchurComplementKer_apply {T : E →L[𝕜] F}
 theorem coe_kerEquivSchurComplementKer_symm_apply {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) (k : (pkg.schurComplement T).ker) :
     ((pkg.kerEquivSchurComplementKer hA).symm k : E) =
-      pkg.domTriangularEquiv T (0, k) :=
-  (rfl)
+      pkg.domTriangularEquiv T (0, k) := by
+  have hk : ∀ {p q : Submodule 𝕜 pkg.decDom.X₀} (h : p = q) (y : q),
+      ((ContinuousLinearEquiv.ofEq p q h).symm y : pkg.decDom.X₀) = y := fun {p q} h y ↦ by
+    have h1 : ((ContinuousLinearEquiv.ofEq p q h ((ContinuousLinearEquiv.ofEq p q h).symm y) : q) :
+        pkg.decDom.X₀) = ((ContinuousLinearEquiv.ofEq p q h).symm y : pkg.decDom.X₀) := by
+      dsimp only [ContinuousLinearEquiv.ofEq]
+      exact LinearEquiv.coe_ofEq_apply h _
+    rw [ContinuousLinearEquiv.apply_symm_apply] at h1
+    exact h1.symm
+  rw [kerEquivSchurComplementKer, ContinuousLinearEquiv.symm_trans_apply,
+    ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.ofSubmodules_symm_apply,
+    ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_symm_apply,
+    hk]
+  simp [Submodule.prodEquivOfIsTopCompl_apply, domTriangularEquiv_apply,
+    ← pkg.coe_topLeftBlockEquiv hA]
 
 /-- A vector `y : F` lies in `range T` if and only if the second coordinate of
 `pkg.codomTriangularEquiv T y` lies in `range (pkg.schurComplement T)`. -/
-private theorem codomTriangularEquiv_snd_mem_range_iff {T : E →L[𝕜] F}
+theorem codomTriangularEquiv_snd_mem_range_iff {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) (y : F) :
     (pkg.codomTriangularEquiv T y).2 ∈ (pkg.schurComplement T).range ↔ y ∈ T.range := by
   obtain ⟨A, hAe⟩ := hA
-  let eDom := pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl
-  let eCodom := pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl
-  have hM : (eCodom.symm : F →L[𝕜] _) ∘L T ∘L (eDom : _ →L[𝕜] E) =
-      ((pkg.topLeftBlock T).coprod (pkg.topRightBlock T)).prod
-        ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T)) :=
-    pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
-  rw [← hAe] at hM
-  have hrange : eCodom.symm y ∈
-      (((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
-        ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))).range ↔ y ∈ T.range := by
-    rw [← hM]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨p, hp⟩
-      exact ⟨eDom p, eCodom.symm.injective hp⟩
-    · rintro ⟨x, rfl⟩
-      refine ⟨eDom.symm x, ?_⟩
-      simp only [ContinuousLinearMap.coe_coe, comp_apply, ContinuousLinearEquiv.coe_coe,
-        eDom.apply_symm_apply]
-  rw [← hrange, ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff]
-  simp [schurComplement, ← hAe, eCodom, Submodule.prodEquivOfIsTopCompl_symm_apply]
-
-/-- Every value of the Schur complement, viewed in the ambient codomain `F`, lies in `range T`. -/
-private theorem coe_schurComplement_mem_range {T : E →L[𝕜] F}
-    (hA : (pkg.topLeftBlock T).IsInvertible) (k : pkg.decDom.X₀) :
-    ((pkg.schurComplement T k : pkg.decCodom.X₀) : F) ∈ T.range := by
-  rw [← pkg.codomTriangularEquiv_snd_mem_range_iff hA]
-  simp
-
-/-- Subtracting the second coordinate of `pkg.codomTriangularEquiv T y` from `y` lands in
-`range T`. -/
-private theorem sub_codomTriangularEquiv_snd_mem_range {T : E →L[𝕜] F}
-    (hA : (pkg.topLeftBlock T).IsInvertible) (y : F) :
-    y - ((pkg.codomTriangularEquiv T y).2 : pkg.decCodom.X₀) ∈ T.range := by
-  rw [← pkg.codomTriangularEquiv_snd_mem_range_iff hA, map_sub, codomTriangularEquiv_apply,
-    codomTriangularEquiv_apply]
-  dsimp only
-  rw [pkg.decCodom.X₁.projectionOntoL_apply_right pkg.decCodom.isTopCompl,
-    pkg.decCodom.X₀.projectionOntoL_apply_left pkg.decCodom.isTopCompl.symm,
-    map_zero, map_zero, sub_zero, Prod.snd_sub, sub_self]
-  exact zero_mem _
+  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨k, hk⟩
+    obtain ⟨x₁, hx₁⟩ := A.surjective (pkg.codomTriangularEquiv T y).1
+    refine ⟨pkg.domTriangularEquiv T (x₁, k), (pkg.codomTriangularEquiv T).injective ?_⟩
+    rw [pkg.codomTriangularEquiv_apply_domTriangularEquiv ⟨A, hAe⟩]
+    exact Prod.ext (by simpa [← hAe] using hx₁) hk
+  · rintro ⟨v, rfl⟩
+    refine ⟨((pkg.domTriangularEquiv T).symm v).2, ?_⟩
+    have hdiag := pkg.codomTriangularEquiv_apply_domTriangularEquiv ⟨A, hAe⟩
+      ((pkg.domTriangularEquiv T).symm v)
+    rw [(pkg.domTriangularEquiv T).apply_symm_apply] at hdiag
+    exact (congrArg Prod.snd hdiag).symm
 
 /-- **Cokernel reduction to the Schur complement.** When the top-left block of `T` is invertible,
 the second coordinate of `pkg.codomTriangularEquiv T` descends to a continuous linear equivalence
@@ -577,25 +557,40 @@ from `F ⧸ range T` onto `Y₀ ⧸ range (pkg.schurComplement T)`, with inverse
 noncomputable def cokerEquivSchurComplementCoker {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     (F ⧸ T.range) ≃L[𝕜] (pkg.decCodom.X₀ ⧸ (pkg.schurComplement T).range) :=
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    (T.range.liftQL
-      ((pkg.schurComplement T).range.mkQL ∘L .snd 𝕜 pkg.decCodom.X₁ pkg.decCodom.X₀ ∘L
-        (pkg.codomTriangularEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀))
-      (by
-        rintro _ ⟨u, rfl⟩
-        exact (Submodule.Quotient.mk_eq_zero _).mpr <|
-          (pkg.codomTriangularEquiv_snd_mem_range_iff hA (T u)).mpr (LinearMap.mem_range_self _ u)))
-    ((pkg.schurComplement T).range.liftQL (T.range.mkQL ∘L pkg.decCodom.X₀.subtypeL)
-      (by
-        rintro _ ⟨k, rfl⟩
-        exact (Submodule.Quotient.mk_eq_zero _).mpr (pkg.coe_schurComplement_mem_range hA k)))
-    (ContinuousLinearMap.ext fun w ↦ by
-      obtain ⟨y₀, rfl⟩ := (pkg.schurComplement T).range.mkQ_surjective w
-      simp)
-    (ContinuousLinearMap.ext fun z ↦ by
-      obtain ⟨y, rfl⟩ := T.range.mkQ_surjective z
-      simpa using ((Submodule.Quotient.eq _).mpr
-        (pkg.sub_codomTriangularEquiv_snd_mem_range hA y)).symm)
+  let A := pkg.topLeftBlockEquiv hA
+  have hAe := pkg.coe_topLeftBlockEquiv hA
+  let eDom := pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl
+  let eCodom := pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl
+  let M := ((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
+    ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))
+  have hM : (eCodom.symm : F →L[𝕜] _) ∘L T ∘L (eDom : _ →L[𝕜] E) = M := by
+    rw [pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T, ← hAe]
+  have hrange : T.range.map (eCodom.symm : F →ₗ[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) =
+      M.range := by
+    ext q
+    simp only [Submodule.mem_map, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
+      refine ⟨eDom.symm v, ?_⟩
+      have hv := congrArg (fun f : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] _ ↦ f (eDom.symm v)) hM
+      simpa [ContinuousLinearMap.comp_apply, eDom.apply_symm_apply] using hv.symm
+    · rintro ⟨p, rfl⟩
+      refine ⟨T (eDom p), ⟨eDom p, rfl⟩, ?_⟩
+      simpa [ContinuousLinearMap.comp_apply] using
+        congrArg (fun f : (pkg.decDom.X₁ × pkg.decDom.X₀) →L[𝕜] _ ↦ f p) hM
+  have hS :
+      ((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).schurComplement
+          (pkg.topRightBlock T) (pkg.botLeftBlock T) (pkg.botRightBlock T)).range =
+        (pkg.schurComplement T).range := by
+    rw [schurComplement, hAe]
+  have hid : ((ContinuousLinearEquiv.refl 𝕜 pkg.decCodom.X₀ :
+      pkg.decCodom.X₀ ≃L[𝕜] pkg.decCodom.X₀) :
+      pkg.decCodom.X₀ →ₗ[𝕜] pkg.decCodom.X₀) = LinearMap.id := rfl
+  ((eCodom.symm.quotientEquiv T.range M.range hrange).trans
+    (ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv A (pkg.topRightBlock T)
+      (pkg.botLeftBlock T) (pkg.botRightBlock T))).trans
+    ((ContinuousLinearEquiv.refl 𝕜 pkg.decCodom.X₀).quotientEquiv _ _
+      (by rw [hid, Submodule.map_id, hS]))
 
 /-- On a quotient representative `y : F`, `cokerEquivSchurComplementCoker` takes the class of the
 second coordinate of `pkg.codomTriangularEquiv T y`. -/
@@ -603,8 +598,13 @@ second coordinate of `pkg.codomTriangularEquiv T y`. -/
 theorem cokerEquivSchurComplementCoker_apply_mk {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) (y : F) :
     pkg.cokerEquivSchurComplementCoker hA (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk ((pkg.codomTriangularEquiv T y).2) :=
-  (rfl)
+      Submodule.Quotient.mk ((pkg.codomTriangularEquiv T y).2) := by
+  rw [cokerEquivSchurComplementCoker, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.quotientEquiv_mk,
+    ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_apply_mk,
+    ContinuousLinearEquiv.quotientEquiv_mk]
+  simp [codomTriangularEquiv_apply, Submodule.prodEquivOfIsTopCompl_symm_apply,
+    ← pkg.coe_topLeftBlockEquiv hA]
 
 /-- `cokerEquivSchurComplementCoker.symm` sends the class of `y₀ : Y₀` to the class of
 `(y₀ : F)`. -/
@@ -612,44 +612,32 @@ theorem cokerEquivSchurComplementCoker_apply_mk {T : E →L[𝕜] F}
 theorem cokerEquivSchurComplementCoker_symm_apply_mk {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) (y₀ : pkg.decCodom.X₀) :
     (pkg.cokerEquivSchurComplementCoker hA).symm (Submodule.Quotient.mk y₀) =
-      Submodule.Quotient.mk (y₀ : F) :=
-  (rfl)
-
-private theorem eq_prodEquiv_comp_block_comp_prodEquiv_symm {T : E →L[𝕜] F}
-    {A : pkg.decDom.X₁ ≃L[𝕜] pkg.decCodom.X₁}
-    (hAe : (A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁) = pkg.topLeftBlock T) :
-    T = ((pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl :
-        (pkg.decCodom.X₁ × pkg.decCodom.X₀) →L[𝕜] F) ∘L
-      (((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
-        ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))) ∘L
-      ((pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl).symm :
-        E →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀)) := by
-  have hM := pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
-  rw [← hAe] at hM
-  rw [← hM]
-  refine ContinuousLinearMap.ext fun x ↦ ?_
-  dsimp only [comp_apply, ContinuousLinearEquiv.coe_coe]
-  rw [ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+      Submodule.Quotient.mk (y₀ : F) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, pkg.cokerEquivSchurComplementCoker_apply_mk,
+    codomTriangularEquiv_apply]
+  have hy₀ : pkg.decCodom.proj (y₀ : F) = 0 :=
+    pkg.decCodom.X₁.projectionOntoL_apply_right pkg.decCodom.isTopCompl y₀
+  simp [hy₀]
 
 /-- **Invertibility reduction to the Schur complement.** Whenever `A = pkg.topLeftBlock T` is
 invertible, `T` is invertible if and only if its finite-dimensional Schur complement is. -/
 theorem isInvertible_iff_isInvertible_schurComplement {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     T.IsInvertible ↔ (pkg.schurComplement T).IsInvertible := by
-  obtain ⟨A, hAe⟩ := hA
-  nth_rw 1 [pkg.eq_prodEquiv_comp_block_comp_prodEquiv_symm hAe]
-  rw [ContinuousLinearMap.isInvertible_equiv_comp, ContinuousLinearMap.isInvertible_comp_equiv,
-    ContinuousLinearEquiv.isInvertible_coprod_prod_coprod_iff, schurComplement, ← hAe]
+  have h := congrArg IsInvertible
+    (pkg.codomTriangularEquiv_comp_self_comp_domTriangularEquiv hA)
+  simpa [ContinuousLinearMap.isInvertible_equiv_comp,
+    ContinuousLinearMap.isInvertible_comp_equiv,
+    ContinuousLinearMap.isInvertible_prodMap_iff, hA] using h
 
 /-- **Index reduction to the Schur complement.** Whenever the top-left block of `T` is invertible,
 `T` has the same index as its finite-dimensional Schur complement. -/
 theorem index_eq_index_schurComplement {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     T.index = (pkg.schurComplement T).index := by
-  obtain ⟨A, hAe⟩ := hA
-  nth_rw 1 [pkg.eq_prodEquiv_comp_block_comp_prodEquiv_symm hAe]
-  rw [ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv,
-    ContinuousLinearEquiv.index_coprod_prod_coprod, schurComplement, ← hAe]
+  rw [ContinuousLinearMap.index_eq_finrank_sub, ContinuousLinearMap.index_eq_finrank_sub,
+    (pkg.kerEquivSchurComplementKer hA).toLinearEquiv.finrank_eq,
+    (pkg.cokerEquivSchurComplementCoker hA).toLinearEquiv.finrank_eq]
 
 /-- Whenever the top-left block of `T` is invertible, the index of `T` is `dim X₀ - dim Y₀`. -/
 theorem index_eq_finrank_sub_of_isInvertible_topLeftBlock {T : E →L[𝕜] F}
@@ -671,24 +659,27 @@ invertible, `T` is Fredholm if and only if its finite-dimensional Schur compleme
 theorem isFredholm_iff_isFredholm_schurComplement {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
     T.IsFredholm ↔ (pkg.schurComplement T).IsFredholm := by
-  obtain ⟨A, hAe⟩ := hA
-  have hM := pkg.decCodom_prodEquiv_symm_comp_comp_decDom_prodEquiv T
-  rw [← hAe] at hM
   have hconj :
-      ((pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl).symm :
-          F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) ∘L T =
-      (((A : pkg.decDom.X₁ →L[𝕜] pkg.decCodom.X₁).coprod (pkg.topRightBlock T)).prod
-        ((pkg.botLeftBlock T).coprod (pkg.botRightBlock T))) ∘L
-        ((pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl).symm :
-          E →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀) := by
-    rw [← hM]
-    refine ContinuousLinearMap.ext fun x ↦ ?_
-    dsimp only [comp_apply, ContinuousLinearEquiv.coe_coe]
-    rw [ContinuousLinearEquiv.apply_symm_apply]
-  rw [ContinuousLinearMap.isFredholm_iff_of_comp_eq
-      (pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl).symm
-      (pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl).symm hconj,
-    ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff, schurComplement, ← hAe]
+      (pkg.codomTriangularEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) ∘L T =
+        ((pkg.topLeftBlock T).prodMap (pkg.schurComplement T)) ∘L
+          ((pkg.domTriangularEquiv T).symm : E →L[𝕜] pkg.decDom.X₁ × pkg.decDom.X₀) := by
+    have hrec := congrArg
+      ((pkg.codomTriangularEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) ∘L ·)
+      (pkg.eq_codomTriangularEquiv_symm_comp_prodMap_comp_domTriangularEquiv_symm hA)
+    have hid :
+        (pkg.codomTriangularEquiv T : F →L[𝕜] pkg.decCodom.X₁ × pkg.decCodom.X₀) ∘L
+          ((pkg.codomTriangularEquiv T).symm :
+            (pkg.decCodom.X₁ × pkg.decCodom.X₀) →L[𝕜] F) =
+          .id 𝕜 (pkg.decCodom.X₁ × pkg.decCodom.X₀) := by
+      ext q <;> simp
+    simpa only [← ContinuousLinearMap.comp_assoc, hid, ContinuousLinearMap.id_comp] using hrec
+  have hA_fred : (pkg.topLeftBlock T).IsFredholm := by
+    obtain ⟨A, hAe⟩ := hA
+    rw [← hAe]
+    exact A.isFredholm
+  rw [ContinuousLinearMap.isFredholm_iff_of_comp_eq (pkg.domTriangularEquiv T).symm
+    (pkg.codomTriangularEquiv T) hconj, ContinuousLinearMap.isFredholm_prodMap_iff,
+    and_iff_right hA_fred]
 
 /-- **Fredholmness from an invertible top-left block.** Over a complete scalar field, any operator
 whose top-left block in `pkg` is invertible is Fredholm. -/
@@ -714,15 +705,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 
 section CompleteDom
 
-variable [CompleteSpace E]
+variable [CompleteSpace pkg.decDom.X₁]
 
 /-- If `pkg.topLeftBlock T` is invertible, it stays invertible in an operator-norm neighborhood
 of `T`. -/
 theorem eventually_nhds_isInvertible_topLeftBlock_of_isInvertible {T : E →L[𝕜] F}
     (hA : (pkg.topLeftBlock T).IsInvertible) :
-    ∀ᶠ S in 𝓝 T, (pkg.topLeftBlock S).IsInvertible := by
-  have : CompleteSpace pkg.decDom.X₁ := pkg.decDom.isTopCompl.isClosed.isComplete.completeSpace_coe
-  exact pkg.topLeftBlock.continuous.continuousAt.eventually hA.eventually_nhds
+    ∀ᶠ S in 𝓝 T, (pkg.topLeftBlock S).IsInvertible :=
+  pkg.topLeftBlock.continuous.continuousAt.eventually hA.eventually_nhds
 
 /-- The inverse of the top-left block is continuous in operator norm at every operator where the
 top-left block is invertible. -/

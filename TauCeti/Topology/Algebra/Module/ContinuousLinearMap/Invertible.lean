@@ -60,7 +60,8 @@ Pairing a map with the zero map into a one-point module does not change its inve
 (`ContinuousLinearMap.isInvertible_zero_prod_iff`).
 For a continuous linear map `B : M → N`, the map `(u, l) ↦ (B u + l, u)` from `M × N` to `N × M`
 is invertible
-(`ContinuousLinearMap.isInvertible_coprod_id_prod_fst`).
+(`ContinuousLinearMap.isInvertible_coprod_id_prod_fst`), and swapping arguments of `coprod`
+preserves invertibility (`ContinuousLinearMap.isInvertible_coprod_comm`).
 
 Between uniformly topologized modules an invertible continuous linear map transfers
 completeness from the codomain to the domain, because its inverse is a uniform homeomorphism.
@@ -480,6 +481,21 @@ theorem isInvertible_zero_prod_iff [Unique M₂] {f : M₁ →L[R] M₃} :
   rw [h, isInvertible_equiv_comp]
 
 end ProdMap
+
+section Coprod
+
+variable {R M₁ M₂ M₃ : Type*} [Semiring R]
+  [TopologicalSpace M₁] [AddCommMonoid M₁] [Module R M₁]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂]
+  [TopologicalSpace M₃] [AddCommMonoid M₃] [Module R M₃] [ContinuousAdd M₃]
+
+/-- Swapping the arguments of `ContinuousLinearMap.coprod` preserves and reflects
+invertibility. -/
+theorem isInvertible_coprod_comm (f : M₁ →L[R] M₃) (g : M₂ →L[R] M₃) :
+    (f.coprod g).IsInvertible ↔ (g.coprod f).IsInvertible := by
+  rw [← coprod_comp_prodComm _ _ _ g f, isInvertible_comp_equiv]
+
+end Coprod
 
 section FstPreserving
 

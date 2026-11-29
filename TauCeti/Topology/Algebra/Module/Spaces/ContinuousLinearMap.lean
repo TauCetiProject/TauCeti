@@ -32,6 +32,8 @@ The corresponding lemmas for the normed-space operations `flip` and `bilinearCom
 * `ContinuousWithinAt.continuousLinearMapProd`, `ContinuousAt.continuousLinearMapProd`,
   `ContinuousOn.continuousLinearMapProd`, and `Continuous.continuousLinearMapProd`: `@[fun_prop]`
   continuity rules for `y ↦ (f y).prod (g y)`.
+* `ContinuousLinearMap.postcompPrecomp`, `ContinuousLinearMap.postcompPrecomp_apply`:
+  pre- and post-composition `T ↦ P ∘L T ∘L i` as a continuous linear map on operator spaces.
 * `ContinuousLinearMap.toLinearMap₁₂_comp`: precomposition in the first argument,
   `(L.comp g).toLinearMap₁₂ = L.toLinearMap₁₂.comp g`.
 * `ContinuousLinearMap.toLinearMap₁₂_smulRight`: rank-one maps, `(f.smulRight A).toLinearMap₁₂ =
@@ -102,6 +104,30 @@ theorem Continuous.continuousLinearMapProd
 end ContinuousLinearMapProd
 
 namespace ContinuousLinearMap
+
+section PostcompPrecomp
+
+variable {𝕜 X E F Y : Type*} [NormedField 𝕜]
+  [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul 𝕜 F]
+  [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+  [ContinuousConstSMul 𝕜 Y]
+
+/-- Pre- and post-composition by fixed continuous linear maps `i` and `P` as a continuous linear
+map `T ↦ P ∘L T ∘L i` on spaces of continuous linear maps. -/
+noncomputable def postcompPrecomp (P : F →L[𝕜] Y) (i : X →L[𝕜] E) :
+    (E →L[𝕜] F) →L[𝕜] (X →L[𝕜] Y) :=
+  (P.postcomp X).comp (i.precomp F)
+
+/-- Pointwise formula for `ContinuousLinearMap.postcompPrecomp`. -/
+@[simp]
+theorem postcompPrecomp_apply (P : F →L[𝕜] Y) (i : X →L[𝕜] E) (T : E →L[𝕜] F) :
+    P.postcompPrecomp i T = P ∘L T ∘L i := by
+  rw [postcompPrecomp, comp_apply, postcomp_apply, precomp_apply]
+
+end PostcompPrecomp
 
 section Comp
 

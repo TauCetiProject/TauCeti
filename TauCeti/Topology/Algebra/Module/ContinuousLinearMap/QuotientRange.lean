@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 
@@ -231,16 +232,11 @@ variable {R E F : Type*} [Semiring R]
   [TopologicalSpace E] [AddCommMonoid E] [Module R E]
   [TopologicalSpace F] [AddCommMonoid F] [Module R F] [ContinuousAdd F]
 
-private theorem isInvertible_subtypeL_coprod_comp {T : E →L[R] F} {V : Submodule R E}
-    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
-    (W.subtypeL.coprod (T ∘L V.subtypeL)).IsInvertible := by
-  rwa [← coprod_comp_prodComm _ _ _ (T ∘L V.subtypeL) W.subtypeL, isInvertible_comp_equiv]
-
 private theorem quotientRangeCoordinate_apply_comp_subtypeL {T : E →L[R] F}
     {V : Submodule R E} {W : Submodule R F}
     (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (v : V) :
     W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL) (T v) = v :=
-  quotientRangeCoordinate_apply_right (isInvertible_subtypeL_coprod_comp hΦ) v
+  quotientRangeCoordinate_apply_right ((isInvertible_coprod_comm _ _).mp hΦ) v
 
 /-- If `(T ∘L V.subtypeL).coprod W.subtypeL` is invertible, then `V` meets `ker T` trivially. -/
 theorem disjoint_ker_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V : Submodule R E}
@@ -268,19 +264,25 @@ noncomputable def restrictMapEquiv {T : E →L[R] F} {V : Submodule R E} {W : Su
     V ≃L[R] LinearMap.range ((T ∘L V.subtypeL : V →L[R] F) : V →ₗ[R] F)).trans
     (ContinuousLinearEquiv.ofEq _ _ (by simp [LinearMap.range_comp]))
 
-/-- As a continuous linear map, `restrictMapEquiv` is the restriction of `T` to `V`. -/
-theorem toContinuousLinearMap_restrictMapEquiv {T : E →L[R] F} {V : Submodule R E}
-    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
-    (restrictMapEquiv hΦ : V →L[R] V.map (T : E →ₗ[R] F)) =
-      T.restrict (q := V.map (T : E →ₗ[R] F)) fun _ ↦ Submodule.mem_map_of_mem :=
-  (rfl)
-
 /-- `restrictMapEquiv` acts on `V` by `T`. -/
 @[simp]
 theorem coe_restrictMapEquiv_apply {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
     (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) (u : V) :
-    (restrictMapEquiv hΦ u : F) = T u :=
-  (rfl)
+    (restrictMapEquiv hΦ u : F) = T u := by
+  rw [restrictMapEquiv, ContinuousLinearEquiv.trans_apply]
+  refine (LinearEquiv.coe_ofEq_apply (by simp [LinearMap.range_comp]) _).trans ?_
+  exact (LinearEquiv.ofLeftInverse_apply
+    (f := ((T ∘L V.subtypeL : V →L[R] F) : V →ₗ[R] F))
+    (quotientRangeCoordinate_apply_comp_subtypeL hΦ) u).trans (by simp)
+
+/-- As a continuous linear map, `restrictMapEquiv` is the restriction of `T` to `V`. -/
+theorem toContinuousLinearMap_restrictMapEquiv {T : E →L[R] F} {V : Submodule R E}
+    {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
+    (restrictMapEquiv hΦ : V →L[R] V.map (T : E →ₗ[R] F)) =
+      T.restrict (q := V.map (T : E →ₗ[R] F)) fun _ ↦ Submodule.mem_map_of_mem := by
+  refine ContinuousLinearMap.ext fun u ↦ Subtype.ext ?_
+  rw [ContinuousLinearEquiv.coe_coe, coe_restrictMapEquiv_apply,
+    ContinuousLinearMap.coe_restrict_apply]
 
 /-- Explicit formula for the inverse of `restrictMapEquiv`. -/
 theorem restrictMapEquiv_symm_apply {T : E →L[R] F} {V : Submodule R E} {W : Submodule R F}
@@ -312,7 +314,7 @@ of `V.map T` in `F`. -/
 theorem isTopCompl_map_of_isInvertible_comp_subtypeL_coprod {T : E →L[R] F} {V : Submodule R E}
     {W : Submodule R F} (hΦ : ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible) :
     (V.map (T : E →ₗ[R] F)).IsTopCompl W := by
-  have hBA := isInvertible_subtypeL_coprod_comp hΦ
+  have hBA := (isInvertible_coprod_comm _ _).mp hΦ
   have hrange : (T ∘L V.subtypeL).range = V.map (T : E →ₗ[R] F) := by
     simp [LinearMap.range_comp]
   have hker : (W.subtypeL.quotientRangeCoordinate (T ∘L V.subtypeL)).ker = W := by
