@@ -74,48 +74,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-section Chart
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
-
-/-- **The symbol of a chart compression has kernel near the diagonal.** The chart compression of an
-operator on `M` by cutoffs `φ` and `ψ` only sees its input on the compact support of `ψ` and is
-supported in the compact support of `φ`, so the kernel of its symbol is supported within a bounded
-distance of the diagonal. -/
-theorem exists_hasNearDiagonalKernel_of_eq_complexChartCompression {m : ℝ}
-    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : ClassicalSymbol n ℂ ℂ m}
-    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
-      quantizeSchwartzValue b.toSymbol.coefficient u y =
-        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
-    ∃ R, b.toSymbol.HasNearDiagonalKernel R := by
-  obtain ⟨C, hC⟩ := Metric.isBounded_iff.1
-    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).isBounded
-  refine ⟨C + 1, Symbol.hasNearDiagonalKernel_iff.2 fun u y hu ↦ ?_⟩
-  rw [hb, OpenPartialHomeomorph.complexChartCompression_apply]
-  by_cases hy : y ∈ tsupport φ
-  · -- The input `u` vanishes on the support of `ψ`, which lies within distance `C` of `y`.
-    have h0 : e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) = 0 := by
-      refine ContMDiffMap.ext fun p ↦ ?_
-      by_cases hp : p ∈ e.source
-      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hp,
-          ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_zero, Pi.zero_apply]
-        by_cases hψ : e p ∈ tsupport ψ
-        · have hd : dist (e p) y < C + 1 := by
-            rw [dist_comm]
-            exact (hC (Or.inl hy) (Or.inr hψ)).trans_lt (lt_add_one C)
-          rw [hu _ (Metric.mem_ball.2 hd), smul_zero]
-        · rw [image_eq_zero_of_notMem_tsupport hψ, zero_smul]
-      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hp,
-          ContMDiffMap.coe_zero, Pi.zero_apply]
-    rw [h0, map_zero, ContMDiffMap.coe_zero, Pi.zero_apply, smul_zero]
-  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
-
-end Chart
-
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
