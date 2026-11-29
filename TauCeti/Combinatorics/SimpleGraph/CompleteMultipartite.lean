@@ -19,6 +19,8 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 
 ## Main results
 
+* `SimpleGraph.commonNeighbors_comap`: the common neighbours in `G.comap f` are the preimage
+  under `f` of the common neighbours in `G`.
 * `TauCeti.commonNeighbors_comap_top`: the common neighbours of `v` and `w` in `comap f ⊤` are
   the vertices outside the parts of `v` and `w`.
 * `TauCeti.commonNeighbors_compl_comap_top`: the common neighbours of `v` and `w` in the
@@ -30,6 +32,16 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 
 public section
 
+namespace SimpleGraph
+
+/-- The common neighbours of `v` and `w` in `G.comap f` are the preimage under `f` of the common
+neighbours of `f v` and `f w` in `G`. -/
+theorem commonNeighbors_comap {V W : Type*} (G : SimpleGraph W) (f : V → W) (v w : V) :
+    (G.comap f).commonNeighbors v w = f ⁻¹' G.commonNeighbors (f v) (f w) :=
+  rfl
+
+end SimpleGraph
+
 namespace TauCeti
 
 open SimpleGraph
@@ -40,8 +52,7 @@ variable {V ι : Type*} (f : V → ι)
 vertices whose part is neither the part of `v` nor the part of `w`. -/
 theorem commonNeighbors_comap_top (v w : V) :
     (SimpleGraph.comap f ⊤).commonNeighbors v w = f ⁻¹' {f v, f w}ᶜ := by
-  ext u
-  simp [commonNeighbors, ne_comm]
+  rw [commonNeighbors_comap, commonNeighbors_top_eq, ← Set.compl_eq_univ_sdiff]
 
 /-- In the complement of the complete multipartite graph `comap f ⊤`, the common neighbours of
 `v` and `w` are the vertices other than `v` and `w` that lie in the part of `v` and in the part
@@ -57,10 +68,9 @@ size of the part of `v` minus one. -/
 theorem degree_compl_comap_top (v : V) [Fintype ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v)] :
     (SimpleGraph.comap f ⊤)ᶜ.degree v = (f ⁻¹' {f v}).ncard - 1 := by
   have h : f ⁻¹' {f v} = insert v ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v) := by
-    rw [neighborSet_compl, neighborSet_comap, neighborSet_top, Set.preimage_compl, compl_compl,
-      Set.insert_sdiff_singleton, Set.insert_eq_of_mem rfl]
-  rw [h, Set.ncard_insert_of_notMem (by simp), Nat.add_sub_cancel, ← card_neighborSet_eq_degree,
-    ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+    ext u
+    by_cases hu : v = u <;> simp [hu, eq_comm]
+  rw [h, Set.ncard_insert_of_notMem (by simp), Nat.add_sub_cancel, ncard_neighborSet]
 
 /-- Every vertex of the complement `m K_a` of `K_{m × a}` has degree `a - 1`. -/
 @[simp]

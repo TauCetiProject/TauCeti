@@ -48,7 +48,7 @@ theorem completeEquipartiteGraph_isSRGWith (m a : ℕ) :
   have hcard (v w : Fin m × Fin a) :
       Fintype.card ((completeEquipartiteGraph m a).commonNeighbors v w) =
         (m - ({v.1, w.1} : Set (Fin m)).ncard) * a := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, commonNeighbors_comap_top,
+    rw [Set.fintypeCard_eq_ncard, commonNeighbors_comap_top,
       ← Set.prod_univ, Set.ncard_prod, Set.ncard_compl]
     simp
   refine ⟨by simp, degree_completeEquipartiteGraph, fun v w h ↦ ?_, fun v w _ h ↦ ?_⟩
@@ -66,7 +66,7 @@ theorem compl_completeEquipartiteGraph_isSRGWith (m a : ℕ) :
     obtain ⟨hne, hvw⟩ : v ≠ w ∧ v.1 = w.1 := by simpa using h
     have hsub : ({v, w} : Set (Fin m × Fin a)) ⊆ Prod.fst ⁻¹' {w.1} := by
       simp [Set.insert_subset_iff, hvw]
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, commonNeighbors_compl_comap_top, hvw,
+    rw [Set.fintypeCard_eq_ncard, commonNeighbors_compl_comap_top, hvw,
       Set.inter_self, Set.ncard_sdiff hsub, Set.ncard_pair hne]
     simp [← Set.prod_univ, Set.ncard_prod]
   of_not_adj v w hne h := by
