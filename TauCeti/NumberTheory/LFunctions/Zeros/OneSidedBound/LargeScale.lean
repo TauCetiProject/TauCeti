@@ -110,8 +110,9 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
     hx₁, hx₁pos, hbpos, hleast, hlogx₁, hlogb, hlogb', hC, hb, hxx₁, hx₁b, hlogs, hH, hfit, hcard⟩
 
 /-- For `0 < ε < 1 / 100`, at each sufficiently large integer `x` the least dyadic and
-ternary ranks and the rounded cutoffs admit a family of class `-1` labels of size at least
-`towerDeg (22 * e) / log b`, sparse up to the product of the source rank and row step.
+ternary ranks and the rounded cutoffs admit a family of units modulo `P.q₁ (22 * e)` whose
+reductions modulo `P.q₀` are `-1`. The family has size at least `towerDeg (22 * e) / log b`
+and is sparse up to the product of the source rank and row step.
 The search modulus and the cutoffs use the same tower exponent `22 * e`.
 The large cutoff also satisfies `C ≤ log (log b)`.
 See `New.Parameters.exists_isSparse_of_ranks` in [lsernau/grh-lean][short-proof]
@@ -142,9 +143,8 @@ theorem eventually_exists_admissible_sparse_labels (P : Parameters) (C : ℝ) {�
   obtain ⟨S, hcard, hSparse, hclass⟩ := P.exists_large_sparse_place_labels hfit hcutoff
   have hmcast : (2 : ℝ) ^ e < 2 * √(x : ℝ) := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat] using hm'
-  have hlogb_nonneg : 0 ≤ log (b : ℝ) := log_nonneg (by exact_mod_cast hbpos)
   have hsize : (towerDeg (22 * e) : ℝ) ≤ (S.card : ℝ) * log b := by
-    exact hbudget.trans (mul_le_mul_of_nonneg_right hcard hlogb_nonneg)
+    exact hbudget.trans (mul_le_mul_of_nonneg_right hcard (Real.log_natCast_nonneg b))
   exact ⟨e, e', x₁, b, S, he, he', hm, hr, hmcast, hr', hs, hq₁, hq₂,
     hx₁, hx₁pos, hbpos, hleast, hlogx₁, hlogb, hlogb', hC, hb, hxx₁, hx₁b, hlogs,
     hSparse, hclass, hsize⟩
