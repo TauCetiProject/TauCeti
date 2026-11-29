@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Galois
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 
 /-!
 # The idele norm as a product of conjugates
@@ -30,6 +33,8 @@ formula for the ideles of `L` extended to `M`
 * `TauCeti.GlobalNumberFields.ideleExtension_ideleNormMap`: the idele norm, extended back to `L`,
   is the product of the Galois conjugates.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_ideleClassNormMap`: the same for idele classes.
+* `TauCeti.GlobalNumberFields.ideleNormMap_eq_one_iff_mul_smul_eq_one`: the norm-one criterion
+  for a quadratic extension.
 
 ## References
 
@@ -39,6 +44,7 @@ formula for the ideles of `L` extended to `M`
 public section
 
 open IsDedekindDomain NumberField
+open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
 
@@ -80,5 +86,17 @@ theorem ideleClassExtension_ideleClassNormMap (x : IdeleGroup (𝓞 L) L) :
         IdeleClassGroup (𝓞 L) L) := by
   rw [ideleClassNormMap_mk, ideleClassExtension_mk, ideleExtension_ideleNormMap,
     QuotientGroup.mk_prod]
+
+/-- In a quadratic extension, the relative idele norm is one exactly when the product of the
+idele and its conjugate is one. -/
+theorem ideleNormMap_eq_one_iff_mul_smul_eq_one {K L : Type*} [Field K] [NumberField K]
+    [Field L] [NumberField L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+    {g : L ≃ₐ[K] L} (hg : g ≠ 1) (x : IdeleGroup (𝓞 L) L) :
+    ideleNormMap K L x = 1 ↔ x * (g • x) = 1 := by
+  classical
+  have hN := ideleExtension_ideleNormMap K L x
+  rw [Algebra.IsQuadraticExtension.univ_eq_pair K L hg, Finset.prod_pair (Ne.symm hg)] at hN
+  simp only [← idele_smul_def, one_smul] at hN
+  rw [← hN, ← map_one (ideleExtension K L), (ideleExtension_injective K L).eq_iff]
 
 end TauCeti.GlobalNumberFields
