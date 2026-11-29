@@ -34,12 +34,12 @@ these algebraic consequences make sense for an endomorphism of any seminormed mo
 bounded scalar action, and are stated in that generality; only the construction below uses the
 model space.
 
-Riesz projections compress along continuous linear retracts `r ∘ i = id` of `M` through a normed
-module `N`: if `E` is a Riesz projection of the extension `i ∘ u ∘ r`, then `r ∘ E ∘ i` is one of
-`u` (`ContinuousLinearMap.IsRieszProjection.comp_comp_of_retract`). The idempotent `i ∘ r`
-commutes with the operator-norm closure of the polynomials in `i ∘ u ∘ r`, on which the
-compression `X ↦ r ∘ X ∘ i` is multiplicative and continuous, so it carries the defining identities
-and the closure condition to `M`.
+Riesz projections compress along continuous linear retracts `r ∘ i = id` of `M` through a
+seminormed module `N`: if `E` is a Riesz projection of the extension `i ∘ u ∘ r`, then
+`r ∘ E ∘ i` is one of `u` (`ContinuousLinearMap.IsRieszProjection.comp_comp_of_retract`). The
+idempotent `i ∘ r` commutes with the operator-norm closure of the polynomials in `i ∘ u ∘ r`, on
+which the compression `X ↦ r ∘ X ∘ i` is multiplicative and continuous, so it carries the defining
+identities and the closure condition to `M`.
 
 The Riesz projector is constructed from the Hasse derivatives of the Fredholm resolvent
 `V(T) = H_u(T) (1 - T u)⁻¹`: with `b = c⁻¹ • ΔʰV(a)` the differentiated resolvent identity gives
@@ -98,7 +98,9 @@ namespace ContinuousLinearMap
 
 section Projection
 
-variable [NormedCommRing R] [TauCeti.NormedRing.IsTate R]
+section
+
+variable [SeminormedCommRing R] [TauCeti.NormedRing.IsTate R]
 
 section Module
 
@@ -141,22 +143,25 @@ theorem maxGenEigenspace_eq_range (hE : IsRieszProjection u a h E) {μ : R} (hμ
     simp [smul_smul, mul_comm μ a, hμ, sub_eq_neg_add, add_comm]
   ext x
   simp only [Module.End.mem_maxGenEigenspace, hsub, smul_pow, LinearMap.smul_apply,
-    (hunit.pow _).smul_eq_zero, ← toLinearMap_pow, coe_coe]
+    (hunit.pow _).smul_eq_zero]
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hx ↦ ⟨h, ?_⟩⟩
   · -- The kernels of the powers of `1 - a • u` stabilise in the range of `E`.
     rw [(hE.toIsSpectralProjection.of_le (le_max_right k h)).range_eq_ker, LinearMap.mem_ker,
-      coe_coe, ← Nat.sub_add_cancel (le_max_left k h), pow_add, mul_apply_eq_comp, hk, map_zero]
-  · rw [hE.toIsSpectralProjection.range_eq_ker, LinearMap.mem_ker, coe_coe] at hx
+      toLinearMap_pow]
+    exact Module.End.pow_map_zero_of_le (le_max_left k h) hk
+  · rw [hE.toIsSpectralProjection.range_eq_ker, LinearMap.mem_ker, toLinearMap_pow] at hx
     exact hx
 
 end IsRieszProjection
 
 end Module
 
+end
+
 section Map
 
-variable {R₁ R₂ : Type*} [NormedCommRing R₁] [TauCeti.NormedRing.IsTate R₁]
-  [NormedCommRing R₂] [TauCeti.NormedRing.IsTate R₂]
+variable {R₁ R₂ : Type*} [SeminormedCommRing R₁] [TauCeti.NormedRing.IsTate R₁]
+  [SeminormedCommRing R₂] [TauCeti.NormedRing.IsTate R₂]
   {M₁ M₂ : Type*} [SeminormedAddCommGroup M₁] [Module R₁ M₁] [IsBoundedSMul R₁ M₁]
   [SeminormedAddCommGroup M₂] [Module R₂ M₂] [IsBoundedSMul R₂ M₂]
 
@@ -177,15 +182,17 @@ theorem IsRieszProjection.map (Φ : (M₁ →L[R₁] M₁) →+* (M₂ →L[R₂
 
 end Map
 
+variable [NormedCommRing R] [TauCeti.NormedRing.IsTate R]
+
 section Retract
 
 variable {M N : Type*} [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M]
-  [NormedAddCommGroup N] [Module R N] [IsBoundedSMul R N] {i : M →L[R] N} {r : N →L[R] M}
+  [SeminormedAddCommGroup N] [Module R N] [IsBoundedSMul R N] {i : M →L[R] N} {r : N →L[R] M}
   {u : M →L[R] M}
 
 /-- **Compression of Riesz projections along a retract.** Let `r ∘ i = id` present `M` as a
-retract of a normed module `N`. If `E` is a Riesz projection of the extension `i ∘ u ∘ r` at `a`
-of order `h`, then `r ∘ E ∘ i` is a Riesz projection of `u` at `a` of order `h`. -/
+retract of a seminormed module `N`. If `E` is a Riesz projection of the extension `i ∘ u ∘ r` at
+`a` of order `h`, then `r ∘ E ∘ i` is a Riesz projection of `u` at `a` of order `h`. -/
 theorem IsRieszProjection.comp_comp_of_retract (hri : r.comp i = .id R M) {a : R} {h : ℕ}
     {E : N →L[R] N} (hE : IsRieszProjection (i.comp (u.comp r)) a h E) :
     IsRieszProjection u a h (r.comp (E.comp i)) :=

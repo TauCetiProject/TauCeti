@@ -64,11 +64,13 @@ dividing `Q* - Q*(0)` by `X` expresses `E = u * ((-lc(Q)⁻¹) • (Q*.divX)(u) 
   `ContinuousLinearMap.IsRieszColemanProjection.comp_comp_eq_of_retract`,
   `ContinuousLinearMap.IsRieszColemanProjection.rangeEquivOfRetract`).
 
-Finally, any linear map intertwining two endomorphisms intertwines their Riesz–Coleman projections
-and complementary inverses for the same polynomial `Q` (via
-`ContinuousLinearMap.IsSpectralProjection.semiconj`), so every bounded operator commuting with
-`u` commutes with `E` and preserves both spectral summands
-(`ContinuousLinearMap.IsRieszColemanProjection.commute_of_commute`), and ring homomorphisms
+Finally, any linear map intertwining two endomorphisms intertwines their reversed-polynomial
+evaluations (`Function.Semiconj.aeval`), hence their Riesz–Coleman projections
+(`ContinuousLinearMap.IsSpectralProjection.semiconj`) and complementary inverses
+(`ContinuousLinearMap.IsSpectralProjection.semiconj_inverse`) for the same polynomial `Q`. Every
+bounded operator commuting with `u` commutes with `E` and its complementary inverse
+(`ContinuousLinearMap.IsRieszColemanProjection.commute_of_commute`,
+`ContinuousLinearMap.IsRieszColemanProjection.commute_inverse_of_commute`), and ring homomorphisms
 between endomorphism algebras matching reversed-polynomial evaluation and closure membership
 transport Riesz–Coleman projections
 (`ContinuousLinearMap.IsRieszColemanProjection.map`).
@@ -383,8 +385,8 @@ end Intertwining
 
 section Map
 
-variable {R₁ R₂ : Type*} [NormedCommRing R₁] [TauCeti.NormedRing.IsTate R₁]
-  [NormedCommRing R₂] [TauCeti.NormedRing.IsTate R₂]
+variable {R₁ R₂ : Type*} [SeminormedCommRing R₁] [TauCeti.NormedRing.IsTate R₁]
+  [SeminormedCommRing R₂] [TauCeti.NormedRing.IsTate R₂]
   {M₁ M₂ : Type*} [SeminormedAddCommGroup M₁] [Module R₁ M₁] [IsBoundedSMul R₁ M₁]
   [SeminormedAddCommGroup M₂] [Module R₂ M₂] [IsBoundedSMul R₂ M₂]
 

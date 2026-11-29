@@ -55,11 +55,11 @@ algebra yields the image of its leading coefficient
 (`Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff`,
 `Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero`). Reflection at a degree bound stays within
 that bound, also after a coefficient map, and its coefficient at the bound is the constant
-coefficient; when a
-coefficient map preserves the degree of `p` (in particular, when it does not kill the leading
-coefficient or when the leading coefficient is a unit), it commutes with reversal
-(`Polynomial.reverse_map_of_natDegree_eq`, `Polynomial.reverse_map_of_leadingCoeff_ne_zero`,
-`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
+coefficient; when a coefficient map preserves `natDegree p` (in particular, when it does not kill
+the leading coefficient, or when the leading coefficient is a unit and the target is nontrivial),
+it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
+`Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
+when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
 is nonzero.
 
@@ -218,7 +218,7 @@ theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
     (p.reflect N).coeff N = p.coeff 0 := by
   rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
 
-/-- When a ring homomorphism preserves the degree of `p`, polynomial reversal commutes with
+/-- When a ring homomorphism preserves `p.natDegree`, polynomial reversal commutes with
 `Polynomial.map f`. -/
 theorem reverse_map_of_natDegree_eq [Semiring R] [Semiring S] {p : R[X]}
     (f : R →+* S) (hf : (p.map f).natDegree = p.natDegree) :

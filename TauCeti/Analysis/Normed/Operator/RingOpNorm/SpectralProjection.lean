@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm.Banach
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import TauCeti.Algebra.Ring.SpectralIdempotent
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Spectral projections in operator-norm endomorphism algebras
@@ -29,15 +31,17 @@ properties depend only on this structure:
 
 * `E` commutes with `C` (`ContinuousLinearMap.IsSpectralProjection.commute_spectral`), splits `M`
   into the topological complements `range E = ker C ^ n` and `ker E = range C ^ n` for every
-  `n ≥ h` (`ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`), and induces a
-  continuous linear automorphism of `ker E` (`ContinuousLinearMap.IsSpectralProjection.equivKer`).
+  `n ≥ h` (`ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`), and `C` restricts
+  to a continuous linear automorphism of `ker E`
+  (`ContinuousLinearMap.IsSpectralProjection.equivKer`).
 * Spectral projections for the same `C` are unique, even across different `u` and nilpotence bounds
   (`ContinuousLinearMap.IsSpectralProjection.unique`).
 * Any linear map intertwining `C` and `D` intertwines their spectral projections and complementary
   inverses (`ContinuousLinearMap.IsSpectralProjection.semiconj`,
   `ContinuousLinearMap.IsSpectralProjection.semiconj_inverse`).
-* Spectral projections compress along continuous linear retracts
-  (`ContinuousLinearMap.IsSpectralProjection.comp_comp_of_retract`) and transport along ring
+* Spectral projections for an extended endomorphism `i ∘ u ∘ r` compress along continuous linear
+  retracts `r ∘ i = id` whenever `r` and `i` intertwine the corresponding spectral operators
+  (`ContinuousLinearMap.IsSpectralProjection.comp_comp_of_retract`), and transport along ring
   homomorphisms of endomorphism algebras preserving the polynomial closure
   (`ContinuousLinearMap.IsSpectralProjection.map`).
 
@@ -135,10 +139,8 @@ theorem zero_of_isUnit (u : M →L[R] M) {C : M →L[R] M} {h : ℕ} (hC : IsUni
 
 /-- A spectral projection remains one when its nilpotence bound is increased. -/
 theorem of_le (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
-    IsSpectralProjection u C n E := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-  refine { hE with pow_mul_eq_zero := ?_ }
-  rw [add_comm h k, pow_add, mul_assoc, hE.pow_mul_eq_zero, mul_zero]
+    IsSpectralProjection u C n E :=
+  { hE with pow_mul_eq_zero := pow_mul_eq_zero_of_le hn hE.pow_mul_eq_zero }
 
 omit [TauCeti.NormedRing.IsTate R] in
 private theorem units_smul_mul_inv (c : Rˣ) (A B : M →L[R] M) :
@@ -159,8 +161,7 @@ theorem units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ) :
   · rw [Units.smul_def, mul_smul_comm, hw₃, smul_zero]
   · rw [Units.smul_def, smul_mul_assoc, hw₄, smul_zero]
   · rw [Units.smul_def]
-    exact map_mem_closure (continuous_const_smul (↑c⁻¹ : R)) hw
-      fun y hy ↦ (Algebra.adjoin R {u} : Subalgebra R _).smul_mem hy (↑c⁻¹ : R)
+    exact (Algebra.adjoin R {u}).toSubmodule.mapsTo_smul_closure _ hw
 
 /-- Scaling the spectral operator `C` by a unit of the coefficient ring yields an equivalent
 spectral-projection predicate. -/
@@ -291,17 +292,13 @@ theorem range_eq_ker (hE : IsSpectralProjection u C h E) :
     hE.spectral_mul_inverse hE.inverse_mul_spectral
   rw [(hCw.pow_pow h h).eq] at h1
   refine le_antisymm (LinearMap.range_le_ker_iff.mpr ?_) ?_
-  · ext x
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, coe_coe, ← mul_apply_eq_comp,
-      hE.pow_mul_eq_zero, zero_apply]
+  · simpa only [toLinearMapRingHom_apply, map_mul, map_zero, Module.End.mul_eq_comp] using
+      congrArg toLinearMapRingHom hE.pow_mul_eq_zero
   · rw [LinearMap.IsIdempotentElem.range_eq_ker_one_sub
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem)]
-    have hcomp : (1 - (E : M →ₗ[R] M)) =
-        ((hE.inverse ^ h : M →L[R] M) : M →ₗ[R] M) ∘ₗ
-          ((C ^ h : M →L[R] M) : M →ₗ[R] M) := by
-      ext x
-      simpa only [LinearMap.sub_apply, LinearMap.comp_apply, coe_coe,
-        ← mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congr($h1 x)
+    have hcomp := congrArg toLinearMapRingHom h1
+    simp only [toLinearMapRingHom_apply, map_sub, map_one, map_mul, Module.End.mul_eq_comp]
+      at hcomp
     rw [hcomp]
     exact LinearMap.ker_le_ker_comp _ _
 
@@ -318,17 +315,13 @@ theorem range_pow_eq_ker (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
   have h1 := _root_.IsIdempotentElem.one_sub_eq_pow_mul_pow hE.isIdempotentElem
     (A := M →L[R] M) hEn.pow_mul_eq_zero hE.spectral_mul_inverse hE.inverse_mul_spectral
   refine le_antisymm (LinearMap.range_le_ker_iff.mpr ?_) ?_
-  · ext x
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, coe_coe, ← mul_apply_eq_comp,
-      hEn.mul_pow_eq_zero, zero_apply]
+  · simpa only [toLinearMapRingHom_apply, map_mul, map_zero, Module.End.mul_eq_comp] using
+      congrArg toLinearMapRingHom hEn.mul_pow_eq_zero
   · rw [LinearMap.IsIdempotentElem.ker_eq_range_one_sub
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem)]
-    have hcomp : (1 - (E : M →ₗ[R] M)) =
-        ((C ^ n : M →L[R] M) : M →ₗ[R] M) ∘ₗ
-          ((hE.inverse ^ n : M →L[R] M) : M →ₗ[R] M) := by
-      ext x
-      simpa only [LinearMap.sub_apply, LinearMap.comp_apply, coe_coe,
-        ← mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congr($h1 x)
+    have hcomp := congrArg toLinearMapRingHom h1
+    simp only [toLinearMapRingHom_apply, map_sub, map_one, map_mul, Module.End.mul_eq_comp]
+      at hcomp
     rw [hcomp]
     exact LinearMap.range_comp_le_range _ _
 
@@ -422,46 +415,42 @@ theorem semiconj (hE : IsSpectralProjection u C h E) (hF : IsSpectralProjection 
   have hFn := hF.of_le (Nat.le_max_right h k)
   have hfn : Function.Semiconj f (C ^ n : M →L[R] M) (D ^ n : N →L[R] N) := by
     simpa only [FunLike.coe_pow_eq_iterate] using hf.iterate_right n
+  have hcomp : f ∘ₗ ((C ^ n : M →L[R] M) : M →ₗ[R] M) =
+      ((D ^ n : N →L[R] N) : N →ₗ[R] N) ∘ₗ f :=
+    LinearMap.ext fun y ↦ hfn y
   intro x
   have hfixed : F (f (E x)) = f (E x) := by
     apply (LinearMap.IsIdempotentElem.mem_range_iff
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hF.isIdempotentElem)).mp
     rw [hFn.range_eq_ker]
-    apply LinearMap.mem_ker.mpr
-    simp only [coe_coe]
-    rw [← hfn]
-    have hz := congr($(hEn.pow_mul_eq_zero) x)
-    simpa only [mul_apply_eq_comp, zero_apply, map_zero, coe_coe] using congr(f $hz)
+    have hx_ker : E x ∈ LinearMap.ker ((C ^ n : M →L[R] M) : M →ₗ[R] M) := by
+      rw [← hEn.range_eq_ker]
+      exact ⟨x, rfl⟩
+    exact LinearMap.map_mem_ker_of_comp_eq f hcomp hx_ker
   have hzero : F (f (x - E x)) = 0 := by
     have hx : x - E x ∈ E.ker := by
       rw [LinearMap.IsIdempotentElem.ker_eq_range_one_sub
         (ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem)]
       exact ⟨x, rfl⟩
     rw [← hE.range_pow_eq_ker (Nat.le_max_left h k)] at hx
-    obtain ⟨y, hy⟩ := hx
-    simp only [coe_coe] at hy
     apply LinearMap.mem_ker.mp
     rw [← hF.range_pow_eq_ker (Nat.le_max_right h k)]
-    exact ⟨f y, by simp only [coe_coe]; rw [← hfn y, hy]⟩
+    exact LinearMap.range_le_comap_range_of_comp_eq hcomp hx
   rw [map_sub, map_sub, hfixed, sub_eq_zero] at hzero
   exact hzero.symm
 
 /-- An intertwiner of spectral operators sends the spectral summand `range E` into `range F`. -/
 theorem mapsTo_range_of_semiconj (hE : IsSpectralProjection u C h E)
     (hF : IsSpectralProjection v D k F) (f : M →ₗ[R] N) (hf : Function.Semiconj f C D) :
-    Set.MapsTo f E.range F.range := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨f x, (hE.semiconj hF f hf x).symm⟩
+    Set.MapsTo f E.range F.range :=
+  LinearMap.range_le_comap_range_of_comp_eq
+    (LinearMap.ext fun x ↦ hE.semiconj hF f hf x)
 
 /-- An intertwiner of spectral operators sends the complementary summand `ker E` into `ker F`. -/
 theorem mapsTo_ker_of_semiconj (hE : IsSpectralProjection u C h E)
     (hF : IsSpectralProjection v D k F) (f : M →ₗ[R] N) (hf : Function.Semiconj f C D) :
-    Set.MapsTo f E.ker F.ker := by
-  intro x hx
-  apply LinearMap.mem_ker.mpr
-  simp only [coe_coe]
-  have hx' : E x = 0 := LinearMap.mem_ker.mp hx
-  rw [← hE.semiconj hF f hf, hx', map_zero]
+    Set.MapsTo f E.ker F.ker := fun _ hx ↦
+  LinearMap.map_mem_ker_of_comp_eq f (LinearMap.ext fun y ↦ hE.semiconj hF f hf y) hx
 
 /-- Intertwiners of spectral operators carry their complementary inverses to one another. -/
 theorem semiconj_inverse (hE : IsSpectralProjection u C h E) (hF : IsSpectralProjection v D k F)

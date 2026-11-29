@@ -193,7 +193,7 @@ omit [IsUltrametricDist R] [CompleteSpace R] in
 -/
 private theorem exists_inverse_aeval_reverse_of_isRieszProjection
     {M : Type*} [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M]
-    {u E : M →L[R] M} {Q : R[X]}
+    {u E : M →L[R] M} {Q : R[X]} (hQ : IsUnit Q.leadingCoeff)
     (hEv : IsRieszProjection
       (Polynomial.aeval u (1 - Polynomial.C (Ring.inverse Q.leadingCoeff) * Q.reverse))
       1 Q.natDegree E)
@@ -204,18 +204,15 @@ private theorem exists_inverse_aeval_reverse_of_isRieszProjection
     ∃ w : M →L[R] M, Polynomial.aeval u Q.reverse * w = 1 - E ∧
       w * Polynomial.aeval u Q.reverse = 1 - E ∧ E * w = 0 ∧ w * E = 0 ∧
       w ∈ closure (Algebra.adjoin R {u} : Set (M →L[R] M)) := by
-  set c := Ring.inverse Q.leadingCoeff
-  have h1v : (1 - (1 : R) • Polynomial.aeval u (1 - Polynomial.C c * Q.reverse) : M →L[R] M) =
-      c • Polynomial.aeval u Q.reverse := by
-    simpa only [one_smul] using Polynomial.one_sub_aeval_one_sub_C_mul u c Q.reverse
-  have hS := hEv.toIsSpectralProjection
-  refine ⟨c • hS.inverse, ?_, ?_, ?_, ?_,
-    map_mem_closure (continuous_const_smul c) (hsub hS.inverse_mem_closure_adjoin)
-      fun _ hy ↦ (Algebra.adjoin R {u} : Subalgebra R _).smul_mem hy c⟩
-  · rw [mul_smul_comm, ← smul_mul_assoc, ← h1v, hS.spectral_mul_inverse]
-  · rw [smul_mul_assoc, ← mul_smul_comm, ← h1v, hS.inverse_mul_spectral]
-  · rw [mul_smul_comm, hS.mul_inverse_eq_zero, smul_zero]
-  · rw [smul_mul_assoc, hS.inverse_mul_eq_zero, smul_zero]
+  have h1v : hQ.unit • (1 - (1 : R) •
+      Polynomial.aeval u (1 - Polynomial.C (Ring.inverse Q.leadingCoeff) * Q.reverse) :
+        M →L[R] M) = Polynomial.aeval u Q.reverse := by
+    rw [one_smul, Polynomial.one_sub_aeval_one_sub_C_mul, Units.smul_def, smul_smul,
+      IsUnit.unit_spec, Ring.mul_inverse_cancel _ hQ, one_smul]
+  have hS := hEv.toIsSpectralProjection.units_smul_spectral hQ.unit
+  rw [h1v] at hS
+  obtain ⟨w, hw₁, hw₂, hw₃, hw₄, hw⟩ := hS.exists_inverse
+  exact ⟨w, hw₁, hw₂, hw₃, hw₄, hsub hw⟩
 
 /-- Core determinant and Cayley–Hamilton step: for `E = u.rieszColemanProjection Q`, the Fredholm
 factors satisfy `H_(uE) = Q` and `H_(u(1-E)) = S`, and `Q*(u) * E = 0`. -/
@@ -308,7 +305,7 @@ private theorem rieszColemanProjection_aux {u : C₀(I, R) →L[R] C₀(I, R)} (
     (Subalgebra.mem_centralizer_iff R).mp
       (Algebra.elemental.le_centralizer_centralizer R u (Algebra.mem_elemental_iff.mpr hE_mem)) u
       ((Subalgebra.mem_centralizer_iff R).mpr fun _ hy ↦ by rw [Set.mem_singleton_iff.mp hy])
-  have hex := exists_inverse_aeval_reverse_of_isRieszProjection hEv fun _ hx ↦ hclosure hx
+  have hex := exists_inverse_aeval_reverse_of_isRieszProjection hQ hEv fun _ hx ↦ hclosure hx
   have hunit_compl : IsUnit (Polynomial.aeval (u * (1 - E)) Q.reverse) := by
     obtain ⟨w, hw₁, hw₂, _⟩ := hex
     -- `Q*(u) * E = 0` is proved below from `hunit_compl`, so use the idempotent criterion directly.

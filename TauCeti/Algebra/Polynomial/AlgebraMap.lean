@@ -124,10 +124,7 @@ theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] 
     IsUnit (aeval (u * (1 - e)) P) := by
   have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
   have hscale := he.isUnit_one_add_sub_one_smul hP0
-  have hCE : Commute (aeval u P) e := by
-    have hCw : Commute (aeval u P) w := hw₁.trans hw₂.symm
-    have h1 : Commute (aeval u P) (1 - e) := hw₂ ▸ hCw.mul_right (Commute.refl _)
-    simpa using (Commute.one_right _).sub_right h1
+  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
   have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
     rw [← mul_assoc, ← hCE.eq, mul_assoc]
     simp [mul_sub, he.eq]

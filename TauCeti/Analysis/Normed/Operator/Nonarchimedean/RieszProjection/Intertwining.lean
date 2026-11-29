@@ -12,14 +12,19 @@ import TauCeti.Algebra.Ring.Commute
 /-!
 # Functoriality of Riesz splittings
 
-A linear map intertwining two operators also intertwines their Riesz projectors at the same
-scalar, even when the nilpotence bounds differ. It therefore carries the nilpotent spectral
-summand and its complementary summand into the corresponding summands of the target. The
-complementary inverses are intertwined as well. Continuity of the intertwiner is unnecessary.
+Functoriality of Riesz projections along arbitrary linear intertwiners—including intertwining of
+the spectral summands and complementary inverses—follows by applying
+`ContinuousLinearMap.IsSpectralProjection.semiconj`,
+`ContinuousLinearMap.IsSpectralProjection.mapsTo_range_of_semiconj`,
+`ContinuousLinearMap.IsSpectralProjection.mapsTo_ker_of_semiconj`, and
+`ContinuousLinearMap.IsSpectralProjection.semiconj_inverse` to `hE.toIsSpectralProjection` via
+`Function.Semiconj.one_sub_smul`.
 
-In particular every bounded operator commuting with an operator commutes with its Riesz
-projector and complementary inverse. These results allow commuting actions to restrict to the
-spectral splitting, without choosing bases or assuming that the coefficient ring is a field.
+This module records the specialized commutant corollaries: every bounded operator commuting
+with an operator commutes with its Riesz projector
+(`ContinuousLinearMap.IsRieszProjection.commute_of_commute`) and its complementary inverse
+(`ContinuousLinearMap.IsRieszProjection.commute_inverse_of_commute`), without choosing bases or
+assuming that the coefficient ring is a field.
 
 ## References
 
