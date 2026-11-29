@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -137,6 +138,22 @@ instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f] :
     exact (isSheaf_iff_isSheaf_of_type _ _).mp h''
 
 end Hom
+
+/-- Pullbacks of affine-source étale objects again have affine source. -/
+instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape WalkingCospan where
+  limitsOfShape_le U := by
+    rintro ⟨L⟩
+    let F := Scheme.Etale.forget X ⋙ Over.forget X
+    have (i : WalkingCospan) : IsAffine ((L.diag ⋙ F).obj i) := L.prop_diag_obj i
+    exact Scheme.isAffine_of_isLimit _ (isLimitOfPreserves F L.isLimit)
+
+/-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
+instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange := by
+  have : PreservesLimitsOfShape WalkingCospan
+      (f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι) :=
+    preservesLimitsOfShape_of_natIso f.affineEtaleSourceBaseChangeCompιIso.symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ X.affineEtaleSource.ι
 
 end AlgebraicGeometry.Scheme
 
