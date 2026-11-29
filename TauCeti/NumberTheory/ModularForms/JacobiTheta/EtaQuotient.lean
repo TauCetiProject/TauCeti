@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
 public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
+import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
 # Jacobi theta as a Dedekind eta quotient
 
-This file expresses `jacobiTheta (2 * τ)` on the upper half-plane as a level-four Dedekind eta
-quotient `ModularForm.etaQuotient 4 thetaEtaExp τ` of weight `1 / 2`.
+This file expresses `jacobiTheta (2 * τ)` on the upper half-plane as the Dedekind eta quotient
+`η(2τ)⁵ / (η(τ)² η(4τ)²)`, i.e., `ModularForm.etaQuotient 4 thetaEtaExp τ` of weight `1 / 2`,
+and establishes its holomorphy on `ℍ`.
 
 ## Main definitions
 
@@ -25,13 +29,18 @@ quotient `ModularForm.etaQuotient 4 thetaEtaExp τ` of weight `1 / 2`.
   `TauCeti.thetaEtaExp_four`: values of `thetaEtaExp`.
 * `TauCeti.sum_thetaEtaExp`, `TauCeti.prod_zpow_thetaEtaExp`: divisor-4 sum (`1`) and
   `thetaEtaExp`-weighted product expansion.
+* `TauCeti.jacobiTheta_two_mul_eq_eta_div`:
+  `jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2)` for `0 < τ.im`.
 * `TauCeti.jacobiTheta_two_mul_eq_etaQuotient`:
   `jacobiTheta (2 * τ) = ModularForm.etaQuotient 4 thetaEtaExp τ` for `0 < τ.im`.
+* `TauCeti.mdifferentiable_jacobiTheta_two_mul`:
+  `z ↦ jacobiTheta (2 * z)` is holomorphic on `ℍ`.
 -/
 
 public section
 
-open scoped ModularForm
+open Complex
+open scoped Manifold ModularForm Real UpperHalfPlane
 
 namespace TauCeti
 
@@ -76,11 +85,60 @@ theorem prod_zpow_thetaEtaExp {G : Type*} [DivisionCommMonoid G] (f : ℕ → G)
     zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_inv]
   ac_rfl
 
+/-- **Theta as a Dedekind eta quotient**: for `τ` in the upper half-plane,
+`θ(2τ) = η(2τ)⁵ / (η(τ)² η(4τ)²)`. -/
+theorem jacobiTheta_two_mul_eq_eta_div {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2) := by
+  set s := cexp (2 * π * I * τ)
+  have h2τ : 0 < (2 * τ).im := by simpa using mul_pos two_pos hτ
+  have h4τ : 0 < (4 * τ).im := by simpa using mul_pos (by norm_num : (0 : ℝ) < 4) hτ
+  have hs : ‖s‖ < 1 := by
+    simpa [s, mul_assoc, mul_left_comm] using UpperHalfPlane.norm_exp_pi_I_lt_one h2τ
+  have hpi : π * I * (2 * τ) = 2 * π * I * τ := by ring
+  have hs2 : cexp (2 * π * I * (2 * τ)) = s ^ 2 := by
+    simpa [s, hpi] using UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq (2 * τ)
+  have hθ : jacobiTheta (2 * τ) =
+      (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
+    rw [jacobiTheta_eq_tprod h2τ, hpi, hs2]
+  have hη2 : η (2 * τ) = cexp (π * I * τ / 12) * η τ *
+      ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) * ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1))) := by
+    rw [ModularForm.eta_two_mul hτ, tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hs]
+  have hη4 : η (4 * τ) =
+      cexp (π * I * τ / 6) * η (2 * τ) * ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1)) := by
+    have h4 : (4 : ℂ) * τ = 2 * (2 * τ) := by ring
+    have hpi6 : π * I * (2 * τ) / 12 = π * I * τ / 6 := by ring
+    rw [h4, ModularForm.eta_two_mul h2τ, hs2, hpi6]
+  have hη2_prod : η (2 * τ) = cexp (π * I * τ / 6) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
+    have hpi24 : 2 * π * I * (2 * τ) / 24 = π * I * τ / 6 := by ring
+    rw [ModularForm.eta_eq_exp_mul_tprod, hs2, hpi24]
+  have hexp : cexp (π * I * τ / 12) ^ 2 = cexp (π * I * τ / 6) := by
+    rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
+  refine eq_div_of_mul_eq (mul_ne_zero (pow_ne_zero 2 (_root_.ModularForm.eta_ne_zero hτ))
+    (pow_ne_zero 2 (_root_.ModularForm.eta_ne_zero h4τ))) ?_
+  calc
+    jacobiTheta (2 * τ) * (η τ ^ 2 * η (4 * τ) ^ 2)
+      = ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) *
+          (η τ ^ 2 * (cexp (π * I * τ / 6) * η (2 * τ) *
+            ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1))) ^ 2) := by rw [hθ, hη4]
+    _ = ((cexp (π * I * τ / 12) * η τ * ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) *
+            ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1)))) ^ 2 * η (2 * τ) ^ 2) *
+          (cexp (π * I * τ / 6) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) := by rw [← hexp]; ring
+    _ = η (2 * τ) ^ 5 := by rw [← hη2, ← hη2_prod]; ring
+
 /-- For `τ` in the upper half-plane, `jacobiTheta (2 * τ)` equals the level-4 eta quotient
 `ModularForm.etaQuotient 4 thetaEtaExp τ`. -/
 theorem jacobiTheta_two_mul_eq_etaQuotient {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiTheta (2 * τ) = ModularForm.etaQuotient 4 thetaEtaExp τ := by
   rw [jacobiTheta_two_mul_eq_eta_div hτ, ModularForm.etaQuotient_apply, prod_zpow_thetaEtaExp]
   simp
+
+/-- `z ↦ jacobiTheta (2 * z)` is holomorphic on the upper half-plane. -/
+theorem mdifferentiable_jacobiTheta_two_mul :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ jacobiTheta (2 * (z : ℂ))) := by
+  have h : (fun z : ℍ ↦ jacobiTheta (2 * (z : ℂ))) =
+      fun z : ℍ ↦ ModularForm.etaQuotient 4 thetaEtaExp z :=
+    funext fun z ↦ jacobiTheta_two_mul_eq_etaQuotient z.im_pos
+  rw [h]
+  exact ModularForm.mdifferentiable_etaQuotient 4 thetaEtaExp
 
 end TauCeti

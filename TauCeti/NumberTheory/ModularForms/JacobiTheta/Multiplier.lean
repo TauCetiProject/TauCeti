@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
-import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
-import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
 /-!
 # The theta multiplier on `Γ₀(4)`
@@ -44,9 +42,11 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 
 * `TauCeti.thetaEpsilon_sq`, `TauCeti.inv_thetaEpsilon_sq`:
   `ε_d² = ε_d⁻² = χ₄(d)`.
-* `TauCeti.thetaAutomorphy_ne_zero`:
-  `thetaAutomorphy γ z ≠ 0` for all `γ : SL(2, ℤ)` and `z : ℍ`.
-* `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`: Shimura's formula for `j(γ, z)` on `Γ₀(4)`.
+* `TauCeti.jacobiTheta_two_mul_smul`, `TauCeti.thetaAutomorphy_ne_zero`,
+  `TauCeti.mdifferentiable_thetaAutomorphy`: ratio elimination, nonvanishing, and holomorphy of
+  `thetaAutomorphy γ` for all `γ : SL(2, ℤ)`.
+* `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`, `TauCeti.jacobiTheta_two_mul_smul_of_mem_Gamma0`:
+  Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
 
 ## References
@@ -60,7 +60,7 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 public section
 
 open Complex CongruenceSubgroup
-open scoped Real UpperHalfPlane MatrixGroups ModularForm
+open scoped Manifold Real UpperHalfPlane MatrixGroups ModularForm
 
 namespace TauCeti
 
@@ -230,11 +230,25 @@ theorem thetaAutomorphy_def (γ : SL(2, ℤ)) (z : ℍ) :
       jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) / jacobiTheta (2 * (z : ℂ)) :=
   (rfl)
 
+/-- Transformation of `jacobiTheta (2 * z)` in terms of `TauCeti.thetaAutomorphy`. -/
+theorem jacobiTheta_two_mul_smul (γ : SL(2, ℤ)) (z : ℍ) :
+    jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) = thetaAutomorphy γ z * jacobiTheta (2 * (z : ℂ)) := by
+  rw [thetaAutomorphy_def, div_mul_cancel₀ _ (jacobiTheta_two_mul_ne_zero z)]
+
 /-- `thetaAutomorphy γ z ≠ 0` for every `γ ∈ SL(2, ℤ)` and `z ∈ ℍ`. -/
 @[simp]
 theorem thetaAutomorphy_ne_zero (γ : SL(2, ℤ)) (z : ℍ) : thetaAutomorphy γ z ≠ 0 := by
   rw [thetaAutomorphy_def]
   exact div_ne_zero (jacobiTheta_two_mul_ne_zero (γ • z)) (jacobiTheta_two_mul_ne_zero z)
+
+/-- For every `γ : SL(2, ℤ)`, `thetaAutomorphy γ` is holomorphic on `ℍ`. -/
+theorem mdifferentiable_thetaAutomorphy (γ : SL(2, ℤ)) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (thetaAutomorphy γ) := by
+  have hsmul : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ γ • z) :=
+    UpperHalfPlane.mdifferentiable_smul
+      (by simp : (0 : ℝ) < (Matrix.SpecialLinearGroup.mapGL ℝ γ).det.val)
+  exact MDifferentiable.div (mdifferentiable_jacobiTheta_two_mul.comp hsmul)
+    mdifferentiable_jacobiTheta_two_mul fun z ↦ jacobiTheta_two_mul_ne_zero z
 
 /-- At the identity matrix, `j(1, z) = 1`. -/
 @[simp]
@@ -261,14 +275,6 @@ theorem thetaAutomorphy_mul (γ₁ γ₂ : SL(2, ℤ)) (z : ℍ) :
 theorem thetaAutomorphy_inv_smul (γ : SL(2, ℤ)) (z : ℍ) :
     thetaAutomorphy γ⁻¹ (γ • z) = (thetaAutomorphy γ z)⁻¹ := by
   rw [thetaAutomorphy_def, thetaAutomorphy_def, inv_smul_smul, inv_div]
-
-private theorem sum_thetaEtaExp_mul (f : ℕ → ℤ) :
-    ∑ δ ∈ (4 : ℕ).divisors, thetaEtaExp δ * f δ = 5 * f 2 - 2 * f 1 - 2 * f 4 := by
-  have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
-  rw [h4, Nat.sum_divisors_prime_pow Nat.prime_two,
-    Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
-  simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two, thetaEtaExp_four]
-  ring
 
 private theorem kroneckerSym_two_mul_e24 {d : ℤ} (hd : Odd d) :
     (kroneckerSym 2 d : ℂ) * ModularForm.e24 (3 * d - 3) = (thetaEpsilon d)⁻¹ := by
@@ -358,8 +364,11 @@ private theorem etaQuotientMultiplier_thetaEtaExp_of_nonneg {γ : SL(2, ℤ)}
           γ 0 1 * δ * γ 1 1 * (((4 / δ : ℕ) * t) ^ 2 - 1) + 3 * γ 1 1 - 3 -
           3 * ((4 / δ : ℕ) * t) * γ 1 1) =
         3 * γ 1 1 - 3 := by
-    rw [sum_thetaEtaExp_mul]
-    simp only [Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat]
+    have h4 : (4 : ℕ) = 2 ^ 2 := by norm_num
+    rw [h4, Nat.sum_divisors_prime_pow Nat.prime_two, Finset.sum_range_succ,
+      Finset.sum_range_succ, Finset.sum_range_one]
+    simp only [pow_zero, pow_one, Nat.reducePow, thetaEtaExp_one, thetaEtaExp_two,
+      thetaEtaExp_four, Nat.reduceDiv, Nat.cast_one, Nat.cast_ofNat]
     ring
   rw [ModularForm.etaQuotientMultiplier_eq_prod thetaEtaExp ⟨γ, hγ⟩ fun δ hδ ↦
       ModularForm.etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d
@@ -424,9 +433,7 @@ theorem jacobiTheta_two_mul_smul_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ G
     jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) =
       (thetaEpsilon (γ 1 1))⁻¹ * (kroneckerSym (γ 1 0) (γ 1 1) : ℂ) *
         Complex.sqrt ((γ 1 0 : ℂ) * z + γ 1 1) * jacobiTheta (2 * (z : ℂ)) := by
-  have h := thetaAutomorphy_eq_of_mem_Gamma0 hγ z
-  rw [thetaAutomorphy_def] at h
-  exact (div_eq_iff (jacobiTheta_two_mul_ne_zero z)).mp h
+  rw [jacobiTheta_two_mul_smul, thetaAutomorphy_eq_of_mem_Gamma0 hγ z]
 
 /-- **The theta multiplier square law** on `Γ₀(4)` (Shimura (1973), (1.11)):
 `j(γ, z)² = χ₄(d) (c z + d)` for every `γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`. -/

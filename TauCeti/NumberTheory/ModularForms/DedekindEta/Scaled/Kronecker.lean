@@ -26,9 +26,8 @@ namespace TauCeti.ModularForm
 
 /-- For `γ = (a b; c d) ∈ Γ₀(N)` with `c = N t ≥ 0`, odd `d`, and `δ ∣ N`, the eta multiplier
 of the scaled matrix `γ_δ = (a, δ b; (N / δ) t, d)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`)
-is
-`((N / δ) t / d) · e(((a + d) (N / δ) t - b δ d (((N / δ) t)² - 1) + 3 d - 3 - 3 (N / δ) t d)`
-`/ 24)`. -/
+is `((N / δ) t / d) · e24(E)` where `e24(E) = exp(2 π i E / 24)` and
+`E = (a + d) (N / δ) t - b δ d (((N / δ) t)² - 1) + 3 d - 3 - 3 (N / δ) t d`. -/
 theorem etaMultiplier_conjScaleGamma0_of_c_nonneg_of_odd_d {N δ : ℕ} (hδ : δ ∣ N) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma0 N) {t : ℤ} (ht : γ 1 0 = N * t) (hc : 0 ≤ γ 1 0) (hdo : Odd (γ 1 1)) :
     etaMultiplier (conjScaleGamma0 hδ ⟨γ, hγ⟩) =

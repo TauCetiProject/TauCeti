@@ -12,7 +12,6 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
-import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # The eta-quotient criterion

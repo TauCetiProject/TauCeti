@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
 
@@ -16,9 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
 Specializing the field-general quadratic theta product formula (`TauCeti.tsum_zpow_sq`) and
 nonvanishing theorem (`TauCeti.tsum_zpow_sq_ne_zero`) from
 `TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct` to `q = e^{π i τ}` on the upper
-half-plane gives the infinite product formula and nonvanishing of Mathlib's `jacobiTheta`, together
-with the eta quotient identity `θ(2τ) = η(2τ)⁵ / (η(τ)² η(4τ)²)` for `τ` in the upper
-half-plane.
+half-plane gives the infinite product formula and nonvanishing of Mathlib's `jacobiTheta`.
 
 ## Main results
 
@@ -28,8 +25,6 @@ half-plane.
   half-plane.
 * `TauCeti.jacobiTheta_ne_zero`, `TauCeti.jacobiTheta_two_mul_ne_zero`: `jacobiTheta τ ≠ 0` and
   `jacobiTheta (2 * z) ≠ 0` on the upper half-plane.
-* `TauCeti.jacobiTheta_two_mul_eq_eta_div`:
-  `jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2)` for `0 < τ.im`.
 
 ## References
 
@@ -40,7 +35,7 @@ half-plane.
 public section
 
 open Complex
-open scoped ModularForm Real UpperHalfPlane
+open scoped Real UpperHalfPlane
 
 namespace TauCeti
 
@@ -74,45 +69,5 @@ theorem jacobiTheta_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta τ ≠ 0 
 @[simp]
 theorem jacobiTheta_two_mul_ne_zero (z : ℍ) : jacobiTheta (2 * (z : ℂ)) ≠ 0 :=
   jacobiTheta_ne_zero (by simpa using mul_pos two_pos z.im_pos)
-
-/-- **Theta as a Dedekind eta quotient**: for `τ` in the upper half-plane,
-`θ(2τ) = η(2τ)⁵ / (η(τ)² η(4τ)²)`. -/
-theorem jacobiTheta_two_mul_eq_eta_div {τ : ℂ} (hτ : 0 < τ.im) :
-    jacobiTheta (2 * τ) = η (2 * τ) ^ 5 / (η τ ^ 2 * η (4 * τ) ^ 2) := by
-  set s := cexp (2 * π * I * τ)
-  have h2τ : 0 < (2 * τ).im := by simpa using mul_pos two_pos hτ
-  have h4τ : 0 < (4 * τ).im := by simpa using mul_pos (by norm_num : (0 : ℝ) < 4) hτ
-  have hs : ‖s‖ < 1 := by
-    simpa [s, mul_assoc, mul_left_comm] using UpperHalfPlane.norm_exp_pi_I_lt_one h2τ
-  have hpi : π * I * (2 * τ) = 2 * π * I * τ := by ring
-  have hs2 : cexp (2 * π * I * (2 * τ)) = s ^ 2 := by
-    simpa [s, hpi] using UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq (2 * τ)
-  have hθ : jacobiTheta (2 * τ) =
-      (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
-    rw [jacobiTheta_eq_tprod h2τ, hpi, hs2]
-  have hη2 : η (2 * τ) = cexp (π * I * τ / 12) * η τ *
-      ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) * ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1))) := by
-    rw [ModularForm.eta_two_mul hτ, tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hs]
-  have hη4 : η (4 * τ) =
-      cexp (π * I * τ / 6) * η (2 * τ) * ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1)) := by
-    have h4 : (4 : ℂ) * τ = 2 * (2 * τ) := by ring
-    have hpi6 : π * I * (2 * τ) / 12 = π * I * τ / 6 := by ring
-    rw [h4, ModularForm.eta_two_mul h2τ, hs2, hpi6]
-  have hη2_prod : η (2 * τ) = cexp (π * I * τ / 6) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
-    have hpi24 : 2 * π * I * (2 * τ) / 24 = π * I * τ / 6 := by ring
-    rw [ModularForm.eta_eq_exp_mul_tprod, hs2, hpi24]
-  have hexp : cexp (π * I * τ / 12) ^ 2 = cexp (π * I * τ / 6) := by
-    rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
-  refine eq_div_of_mul_eq (mul_ne_zero (pow_ne_zero 2 (_root_.ModularForm.eta_ne_zero hτ))
-    (pow_ne_zero 2 (_root_.ModularForm.eta_ne_zero h4τ))) ?_
-  calc
-    jacobiTheta (2 * τ) * (η τ ^ 2 * η (4 * τ) ^ 2)
-      = ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) *
-          (η τ ^ 2 * (cexp (π * I * τ / 6) * η (2 * τ) *
-            ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1))) ^ 2) := by rw [hθ, hη4]
-    _ = ((cexp (π * I * τ / 12) * η τ * ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) *
-            ∏' n : ℕ, (1 + (s ^ 2) ^ (n + 1)))) ^ 2 * η (2 * τ) ^ 2) *
-          (cexp (π * I * τ / 6) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) := by rw [← hexp]; ring
-    _ = η (2 * τ) ^ 5 := by rw [← hη2, ← hη2_prod]; ring
 
 end TauCeti
