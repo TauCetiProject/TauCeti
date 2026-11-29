@@ -123,7 +123,7 @@ private instance : (hasPresentationLT (C := C) κ).IsClosedUnderIsomorphisms whe
   of_iso e := by
     rintro ⟨⟨I, J, X, Y, d, p, hp, hc⟩, hI, hJ⟩
     exact ⟨⟨I, J, X, Y, d, p ≫ e.hom, by simp [reassoc_of% hp],
-      IsColimit.ofIsoColimit hc (Cofork.ext e (by simp))⟩, hI, hJ⟩
+      IsCokernel.cokernelIso d (p ≫ e.hom) hc e rfl⟩, hI, hJ⟩
 
 private lemma hasPresentationLT_yoneda (X : C) :
     hasPresentationLT κ ((yoneda C).obj X) := by

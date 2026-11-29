@@ -43,9 +43,10 @@ theorem isFiniteFree_def {F : ModCat.{v} C} :
   rw [isFiniteFree, isFiniteSumOfRepresentables_def]
   constructor
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).preimageIso (e ≪≫ (ιSigmaYonedaIso Y).symm)⟩⟩
+    exact ⟨n, Y, ⟨(ι C).preimageIso
+      (e ≪≫ (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm)⟩⟩
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ ιSigmaYonedaIso Y⟩⟩
+    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)⟩⟩
 
 /-- Finite free modules are equivalently the finite biproducts of representable modules,
 up to isomorphism. -/
@@ -65,7 +66,8 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
 /-- A finite coproduct of representable modules is finite free. -/
 theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
-  (isFiniteSumOfRepresentables_sigma Y).of_iso (ιSigmaYonedaIso Y).symm
+  (isFiniteSumOfRepresentables_sigma Y).of_iso
+    (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :
@@ -104,8 +106,8 @@ theorem isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation {P : ModCa
       isFinitelyPresentedFunctor_iff_exists_isColimit.mp hP
     let U := ∐ (yoneda C).obj ∘ X
     let V := ∐ (yoneda C).obj ∘ Y
-    let eX := (ιSigmaYonedaIso X).symm
-    let eY := (ιSigmaYonedaIso Y).symm
+    let eX := (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ X)).symm
+    let eY := (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm
     let d' : U ⟶ V := (ι C).preimage (eX.inv ≫ d ≫ eY.hom)
     let p' : V ⟶ P := (ι C).preimage (eY.inv ≫ p)
     have h' : d' ≫ p' = 0 := by

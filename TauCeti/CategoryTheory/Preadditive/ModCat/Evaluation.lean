@@ -64,7 +64,8 @@ def coyonedaYonedaIsoEvaluation (X : C) :
 lemma coyonedaYonedaIsoEvaluation_hom_app_down (X : C) (F : ModCat.{v} C)
     (f : (yoneda C).obj X ⟶ F) :
     ((coyonedaYonedaIsoEvaluation X).hom.app F f).down = f.hom.app (op X) (𝟙 X) := by
-  change yonedaHomEquiv f = _
+  rw [← Iso.app_hom, coyonedaYonedaIsoEvaluation, NatIso.ofComponents.app]
+  simp only [Equiv.toIso_hom_hom_apply, Equiv.trans_apply, Equiv.ulift_symm_apply, ULift.down_up]
   exact yonedaHomEquiv_apply f
 
 /-- The inverse evaluation isomorphism sends an arrow to its action on the given element. -/
@@ -72,7 +73,8 @@ lemma coyonedaYonedaIsoEvaluation_hom_app_down (X : C) (F : ModCat.{v} C)
 lemma coyonedaYonedaIsoEvaluation_inv_app_hom_app (X : C) (F : ModCat.{v} C)
     (x : ULift.{u} (F.obj.obj (op X))) (Y : Cᵒᵖ) (a : Y.unop ⟶ X) :
     ((coyonedaYonedaIsoEvaluation X).inv.app F x).hom.app Y a = F.obj.map a.op x.down := by
-  change (yonedaHomEquiv.symm x.down).hom.app Y a = _
+  rw [← Iso.app_inv, coyonedaYonedaIsoEvaluation, NatIso.ofComponents.app]
+  simp only [Equiv.toIso_inv_hom_apply, Equiv.symm_trans_apply, Equiv.symm_symm]
   exact yonedaHomEquiv_symm_hom_app_apply x.down Y a
 
 /-- Maps from a representable module agree if their evaluations agree on the identity. -/
