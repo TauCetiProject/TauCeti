@@ -15,7 +15,8 @@ import Mathlib.Tactic.Ring
 # Signed mutation of weighted mutable lattice families
 
 A mutable family consists of vectors in a fixed submodule whose positive integer multiples
-lie in a second fixed submodule. It can contain repetitions and need not span. For an
+lie in a second fixed submodule. It can contain repetitions and need not span. Relabelling
+this family commutes with mutation. For an
 alternating rational pairing integral on the required pairs, signed mutation preserves these
 conditions. The two signs give mutually inverse transformations, and two positive
 mutations act by an integral transvection in the pivot direction. The transvection
@@ -51,6 +52,42 @@ namespace WeightedLatticeFamily
 
 variable {U L : Submodule ℤ N}
 
+/-- Relabel the vectors and their weights along an equivalence of the mutable labels. -/
+def reindex {K' : Type*} (e : K ≃ K') :
+    WeightedLatticeFamily U L K ≃ WeightedLatticeFamily U L K' where
+  toFun s :=
+    { vector := s.vector ∘ e.symm
+      weight := s.weight ∘ e.symm
+      weight_pos i := s.weight_pos (e.symm i)
+      weight_smul_mem i := s.weight_smul_mem (e.symm i) }
+  invFun s :=
+    { vector := s.vector ∘ e
+      weight := s.weight ∘ e
+      weight_pos i := s.weight_pos (e i)
+      weight_smul_mem i := s.weight_smul_mem (e i) }
+  left_inv s := by
+    apply WeightedLatticeFamily.ext <;> funext i <;> simp
+  right_inv s := by
+    apply WeightedLatticeFamily.ext <;> funext i <;> simp
+
+/-- The vector at a relabelled index is the vector at the original index. -/
+@[simp]
+theorem reindex_vector {K' : Type*} (e : K ≃ K') (s : WeightedLatticeFamily U L K)
+    (i : K') : (reindex e s).vector i = s.vector (e.symm i) :=
+  (rfl)
+
+/-- The weight at a relabelled index is the weight at the original index. -/
+@[simp]
+theorem reindex_weight {K' : Type*} (e : K ≃ K') (s : WeightedLatticeFamily U L K)
+    (i : K') : (reindex e s).weight i = s.weight (e.symm i) :=
+  (rfl)
+
+/-- The inverse family relabelling uses the inverse index equivalence. -/
+@[simp]
+theorem reindex_symm {K' : Type*} (e : K ≃ K') :
+    (reindex (U := U) (L := L) e).symm = reindex e.symm :=
+  (rfl)
+
 /-- The integral pairing entry obtained by evaluating a vector against the weighted
 mutable vector in direction `k`. -/
 noncomputable def weightedPairing (s : WeightedLatticeFamily U L K)
@@ -71,6 +108,13 @@ theorem weightedPairing_intCast (s : WeightedLatticeFamily U L K)
 
 variable (s : WeightedLatticeFamily U L K) (B : N →ₗ[ℤ] N →ₗ[ℤ] ℚ)
   (hB : ∀ x y, y ∈ U ⊓ L → ∃ n : ℤ, B x y = n)
+
+/-- Relabelling the family relabels its weighted pairing columns. -/
+@[simp]
+theorem weightedPairing_reindex {K' : Type*} (e : K ≃ K') (x : N) (k : K') :
+    (reindex e s).weightedPairing B hB x k = s.weightedPairing B hB x (e.symm k) := by
+  apply Int.cast_injective (α := ℚ)
+  simp
 
 /-- The integral functional pairing against the weighted mutable vector at `k`. -/
 noncomputable def weightedPairingHom (k : K) : N →ₗ[ℤ] ℤ where
@@ -97,6 +141,24 @@ theorem weightedPairing_self (hAlt : B.IsAlt) (k : K) :
   rw [s.weightedPairing_intCast B hB]
   simp [hAlt.self_eq_zero]
 
+/-- The zero vector pairs to zero with every weighted pivot. -/
+@[simp]
+theorem weightedPairing_zero (k : K) : s.weightedPairing B hB 0 k = 0 := by
+  simp only [← weightedPairingHom_apply, map_zero]
+
+/-- Pairing against a weighted pivot is additive in the ambient vector. -/
+@[simp]
+theorem weightedPairing_add (x y : N) (k : K) :
+    s.weightedPairing B hB (x + y) k =
+      s.weightedPairing B hB x k + s.weightedPairing B hB y k := by
+  simp only [← weightedPairingHom_apply, map_add]
+
+/-- Pairing a scaled vector multiplies the integral entry by the same scalar. -/
+@[simp]
+theorem weightedPairing_zsmul (n : ℤ) (x : N) (k : K) :
+    s.weightedPairing B hB (n • x) k = n • s.weightedPairing B hB x k := by
+  simp only [← weightedPairingHom_apply, map_smul]
+
 /-- Pairing the negative of a vector with the weighted pivot negates the integer entry. -/
 @[simp]
 theorem weightedPairing_neg (x : N) (k : K) :
@@ -104,7 +166,7 @@ theorem weightedPairing_neg (x : N) (k : K) :
   simp only [← weightedPairingHom_apply, map_neg]
 
 /-- Adding a multiple of the pivot to a vector does not change its pairing with the pivot. -/
-@[simp]
+@[simp↓]
 theorem weightedPairing_add_smul_self (hAlt : B.IsAlt) (x : N) (a : ℤ) (k : K) :
     s.weightedPairing B hB (x + a • (s.vector k : N)) k = s.weightedPairing B hB x k := by
   simp only [← weightedPairingHom_apply, map_add, map_smul]
@@ -173,6 +235,21 @@ theorem signedMutation_vector_of_ne (hAlt : B.IsAlt) (sign : ℤ) {i k : K} (hik
       s.vector i + max (sign * s.weightedPairing B hB (s.vector i) k) 0 • s.vector k := by
   simp [signedMutation, hik]
 
+/-- Relabelling commutes with signed mutation at the corresponding pivot. -/
+@[simp]
+theorem reindex_signedMutation {K' : Type*} (e : K ≃ K') (hAlt : B.IsAlt) (sign : ℤ) (k : K) :
+    reindex e (s.signedMutation B hB hAlt sign k) =
+      (reindex e s).signedMutation B hB hAlt sign (e k) := by
+  apply WeightedLatticeFamily.ext
+  · funext j
+    by_cases hj : j = e k
+    · subst j
+      simp
+    · have h : e.symm j ≠ k := fun heq ↦ hj (by simpa using congrArg e heq)
+      simp [hj, h]
+  · funext j
+    simp
+
 /-- For every ambient vector, mutation negates the pairing against the weighted pivot. -/
 @[simp]
 theorem signedMutation_weightedPairing_self_index (hAlt : B.IsAlt) (sign : ℤ) (k : K)
@@ -198,6 +275,20 @@ theorem signedMutation_weightedPairing_pivot (hAlt : B.IsAlt) (sign : ℤ) (i k 
       ((s.signedMutation B hB hAlt sign k).vector i) k =
       -s.weightedPairing B hB (s.vector i) k := by
   simp
+
+/-- The pairing row of the pivot negates under signed mutation. This is the column
+negation identity in the transposed exchange-matrix convention. -/
+@[simp↓]
+theorem signedMutation_weightedPairing_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (k i : K) :
+    (s.signedMutation B hB hAlt sign k).weightedPairing B hB
+      ((s.signedMutation B hB hAlt sign k).vector k) i =
+      -s.weightedPairing B hB (s.vector k) i := by
+  apply mul_left_cancel₀ (s.weight_pos k).ne'
+  calc
+    _ = s.weight i * s.weightedPairing B hB (s.vector i) k := by
+      simpa only [signedMutation_weight, signedMutation_weightedPairing_pivot, mul_neg, neg_neg]
+        using (s.signedMutation B hB hAlt sign k).weight_mul_weightedPairing B hB hAlt k i
+    _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k, mul_neg]
 
 /-- Applying a signed mutation and then the opposite signed mutation at the same pivot
 recovers the original weighted family. -/
@@ -225,6 +316,7 @@ theorem signedMutation_neg_signedMutation (hAlt : B.IsAlt) (sign : ℤ) (k : K) 
 
 /-- Applying two positive mutations sends each vector `x` to the transvection
 `x + B(x, dₖ eₖ) • eₖ` in the pivot direction, with the pairing read as an integer. -/
+@[simp↓]
 theorem signedMutation_one_signedMutation_one_vector (hAlt : B.IsAlt) (k i : K) :
     ((s.signedMutation B hB hAlt 1 k).signedMutation B hB hAlt 1 k).vector i =
       s.vector i + s.weightedPairing B hB (s.vector i) k • s.vector k := by
@@ -262,6 +354,7 @@ theorem mutationSquareEquiv_symm_apply (hAlt : B.IsAlt) (k : K) (x : N) :
     LinearEquiv.transvection.apply, weightedPairingHom_apply, smul_neg, sub_eq_add_neg]
 
 /-- The mutation-square transvection preserves the alternating rational pairing. -/
+@[simp↓]
 theorem pairing_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) (x y : N) :
     B (s.mutationSquareEquiv B hB hAlt k x) (s.mutationSquareEquiv B hB hAlt k y) =
       B x y := by
@@ -271,6 +364,7 @@ theorem pairing_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) (x y : N) :
   ring
 
 /-- The mutation-square transvection preserves the mutable submodule in both directions. -/
+@[simp↓]
 theorem mutationSquareEquiv_mem_mutable_iff (hAlt : B.IsAlt) (k : K) (x : N) :
     s.mutationSquareEquiv B hB hAlt k x ∈ U ↔ x ∈ U := by
   rw [mutationSquareEquiv_apply]
@@ -290,6 +384,7 @@ private theorem weightedPairing_smul_mem_integral (hAlt : B.IsAlt)
 
 /-- When the mutable and integral submodules pair integrally, the mutation-square
 transvection preserves the integral submodule in both directions. -/
+@[simp↓]
 theorem mutationSquareEquiv_mem_integral_iff (hAlt : B.IsAlt)
     (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) (x : N) :
     s.mutationSquareEquiv B hB hAlt k x ∈ L ↔ x ∈ L := by
