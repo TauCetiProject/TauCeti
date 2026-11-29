@@ -24,8 +24,7 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `∑ u ∈ s, hodgeTateJump j ρ γ u ≤ Module.finrank ℂ_[p] (T →ₛₗ[γ] ℂ_[p])`.
 * `PadicComplex.finite_support_hodgeTateJump`: only finitely many weights `u : ℤ` have nonzero
   `hodgeTateJump j ρ γ u`.
-* `PadicComplex.exists_bound_of_finite_support_hodgeTateJump` and
-  `PadicComplex.exists_bound_of_hodgeTateJump_ne_zero`: all weights with nonzero jump lie in
+* `PadicComplex.exists_bound_of_hodgeTateJump_ne_zero`: all weights with nonzero jump lie in
   `[-a, a]` for some `a : ℕ`.
 * `PadicComplex.exists_hasHodgeTateJumps`: existence of the Hodge–Tate jump multiset (which
   records every nontrivial weight space once `finite_hodgeTateMaps` holds).
@@ -35,7 +34,7 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC), files `src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`
 (`New.Period.finite_hodgeTateMaps`) and `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`
-(`New.Period.jump_eq_zero_iff`, `New.Period.exists_jump_bound`).
+(`New.Period.exists_jump_bound`).
 -/
 
 public section
@@ -48,20 +47,26 @@ variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommSemiring R] 
   [Module R T] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T}
   {γ : R →+* ℂ_[p]}
 
+private theorem linearIndependent_ofVectorSpace_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1) :
+    LinearIndependent ℂ_[p]
+      (fun x : Σ u : ℤ, Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u) ↦
+        (Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ x.fst) x.snd).val) :=
+  linearIndependent_sigma_of_hodgeTateMaps (j := j) (ρ := ρ) (γ := γ) hj
+    (f := fun u (i : Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u)) ↦
+      (Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u) i).val)
+    (fun u i ↦ (Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u) i).property)
+    (fun u ↦ (Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u)).linearIndependent.map'
+      (hodgeTateMaps j ρ γ u).subtype (Submodule.ker_subtype _))
+
 /-- If `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, then each
 Hodge–Tate weight space `hodgeTateMaps j ρ γ u` is finite-dimensional over `PadicAlgCl p`. -/
 theorem finite_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1) [Module.Finite ℂ_[p] (T →ₛₗ[γ] ℂ_[p])]
     (u : ℤ) : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ u) := by
-  let b (v : ℤ) := Module.Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ v)
-  let ι (v : ℤ) := Module.Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ v)
-  have hli := linearIndependent_sigma_of_hodgeTateMaps (j := j) (ρ := ρ) (γ := γ) hj
-    (f := fun v (i : ι v) ↦ (b v i).val)
-    (fun v i ↦ (b v i).property)
-    (fun v ↦ (b v).linearIndependent.map' (hodgeTateMaps j ρ γ v).subtype
-      (Submodule.ker_subtype _))
-  have : Finite (Σ v : ℤ, ι v) := hli.finite
+  let ι (v : ℤ) := Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ v)
+  have : Finite (Σ v : ℤ, ι v) :=
+    (linearIndependent_ofVectorSpace_hodgeTateMaps (ρ := ρ) (γ := γ) hj).finite
   have : Finite (ι u) := Finite.of_injective _ (sigma_mk_injective (β := fun v ↦ ↥(ι v)) (i := u))
-  exact Module.Finite.of_basis (b u)
+  exact Module.Finite.of_basis (Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u))
 
 /-- If `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, then the sum
 of Hodge–Tate jump multiplicities over any finite set of weights `s : Finset ℤ` is at most
@@ -69,21 +74,18 @@ of Hodge–Tate jump multiplicities over any finite set of weights `s : Finset �
 theorem sum_hodgeTateJump_le_finrank (hj : Set.range j ∈ 𝓝 1)
     [Module.Finite ℂ_[p] (T →ₛₗ[γ] ℂ_[p])] (s : Finset ℤ) :
     ∑ u ∈ s, hodgeTateJump j ρ γ u ≤ Module.finrank ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) := by
-  let b (u : ℤ) := Module.Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
-  let ι (u : ℤ) := Module.Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
-  have hli := linearIndependent_sigma_of_hodgeTateMaps (j := j) (ρ := ρ) (γ := γ) hj
-    (f := fun u (i : ι u) ↦ (b u i).val)
-    (fun u i ↦ (b u i).property)
-    (fun u ↦ (b u).linearIndependent.map' (hodgeTateMaps j ρ γ u).subtype
-      (Submodule.ker_subtype _))
-  have : Finite (Σ u : ℤ, ι u) := hli.finite
-  have (u : ℤ) : Finite (ι u) :=
-    Finite.of_injective _ (sigma_mk_injective (β := fun v ↦ ↥(ι v)) (i := u))
+  let b (u : ℤ) := Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
+  let ι (u : ℤ) := Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
+  have (u : ℤ) : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ u) :=
+    finite_hodgeTateMaps hj u
+  have (u : ℤ) : Finite (ι u) := Module.Finite.finite_basis (b u)
   let _ (u : ℤ) : Fintype (ι u) := Fintype.ofFinite (ι u)
   let e : (Σ u : s, ι u.val) → Σ u : ℤ, ι u := Sigma.map Subtype.val fun _ ↦ id
   have he : Function.Injective e :=
     Function.Injective.sigma_map Subtype.val_injective fun _ ↦ Function.injective_id
-  have hcard := (hli.comp e he).fintype_card_le_finrank
+  have hcard :=
+    ((linearIndependent_ofVectorSpace_hodgeTateMaps (ρ := ρ) (γ := γ) hj).comp e
+      he).fintype_card_le_finrank
   rw [Fintype.card_sigma, Finset.sum_coe_sort s (fun u ↦ Fintype.card (ι u))] at hcard
   simpa [hodgeTateJump_def, Module.finrank_eq_card_basis (b _)] using hcard
 
@@ -92,42 +94,31 @@ finitely many weights `u : ℤ` have nonzero `hodgeTateJump j ρ γ u`. -/
 theorem finite_support_hodgeTateJump (hj : Set.range j ∈ 𝓝 1)
     [Module.Finite ℂ_[p] (T →ₛₗ[γ] ℂ_[p])] :
     (Function.support (hodgeTateJump j ρ γ)).Finite := by
-  let b (u : ℤ) := Module.Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
-  let ι (u : ℤ) := Module.Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
-  have hli := linearIndependent_sigma_of_hodgeTateMaps (j := j) (ρ := ρ) (γ := γ) hj
-    (f := fun u (i : ι u) ↦ (b u i).val)
-    (fun u i ↦ (b u i).property)
-    (fun u ↦ (b u).linearIndependent.map' (hodgeTateMaps j ρ γ u).subtype
-      (Submodule.ker_subtype _))
-  have : Finite (Σ u : ℤ, ι u) := hli.finite
+  let b (u : ℤ) := Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
+  let ι (u : ℤ) := Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ u)
+  have : Finite (Σ u : ℤ, ι u) :=
+    (linearIndependent_ofVectorSpace_hodgeTateMaps (ρ := ρ) (γ := γ) hj).finite
   refine (Set.finite_range (Sigma.fst : (Σ u : ℤ, ι u) → ℤ)).subset fun u hu ↦ ?_
-  have hne : hodgeTateJump j ρ γ u ≠ 0 := Function.mem_support.mp hu
-  have : Finite (ι u) := Finite.of_injective _ (sigma_mk_injective (β := fun v ↦ ↥(ι v)) (i := u))
+  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ u) := finite_hodgeTateMaps hj u
+  have : Finite (ι u) := Module.Finite.finite_basis (b u)
   have : Fintype (ι u) := Fintype.ofFinite (ι u)
   have hpos : 0 < Fintype.card (ι u) := by
     rw [← Module.finrank_eq_card_basis (b u), ← hodgeTateJump_def]
-    exact Nat.pos_of_ne_zero hne
+    exact Nat.pos_of_ne_zero (Function.mem_support.mp hu)
   obtain ⟨i⟩ := Fintype.card_pos_iff.mp hpos
   exact ⟨⟨u, i⟩, rfl⟩
-
-/-- If `Function.support (hodgeTateJump j ρ γ)` is finite, then all weights `u : ℤ` with nonzero
-`hodgeTateJump j ρ γ u` lie in `[-a, a]` for some `a : ℕ`. -/
-theorem exists_bound_of_finite_support_hodgeTateJump
-    (hfin : (Function.support (hodgeTateJump j ρ γ)).Finite) :
-    ∃ a : ℕ, ∀ u : ℤ, hodgeTateJump j ρ γ u ≠ 0 → -(a : ℤ) ≤ u ∧ u ≤ (a : ℤ) := by
-  classical
-  let s : Finset ℤ := hfin.toFinset
-  refine ⟨s.sup Int.natAbs, fun u hu ↦ ?_⟩
-  have hus : u ∈ s := hfin.mem_toFinset.mpr (Function.mem_support.mpr hu)
-  have hle : u.natAbs ≤ s.sup Int.natAbs := Finset.le_sup (f := Int.natAbs) hus
-  omega
 
 /-- If `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, then all
 weights `u : ℤ` with nonzero `hodgeTateJump j ρ γ u` lie in `[-a, a]` for some `a : ℕ`. -/
 theorem exists_bound_of_hodgeTateJump_ne_zero (hj : Set.range j ∈ 𝓝 1)
     [Module.Finite ℂ_[p] (T →ₛₗ[γ] ℂ_[p])] :
-    ∃ a : ℕ, ∀ u : ℤ, hodgeTateJump j ρ γ u ≠ 0 → -(a : ℤ) ≤ u ∧ u ≤ (a : ℤ) :=
-  exists_bound_of_finite_support_hodgeTateJump (finite_support_hodgeTateJump hj)
+    ∃ a : ℕ, ∀ u : ℤ, hodgeTateJump j ρ γ u ≠ 0 → -(a : ℤ) ≤ u ∧ u ≤ (a : ℤ) := by
+  classical
+  have hfin := finite_support_hodgeTateJump (ρ := ρ) (γ := γ) hj
+  refine ⟨hfin.toFinset.sup Int.natAbs, fun u hu ↦ ?_⟩
+  have hle : u.natAbs ≤ hfin.toFinset.sup Int.natAbs :=
+    Finset.le_sup (f := Int.natAbs) (hfin.mem_toFinset.mpr (Function.mem_support.mpr hu))
+  omega
 
 /-- Whenever `Set.range j ∈ 𝓝 1` and `T →ₛₗ[γ] ℂ_[p]` is finite-dimensional over `ℂ_[p]`, there
 exists a multiset `J : Multiset ℤ` of Hodge–Tate jumps (`HasHodgeTateJumps j ρ γ J`). -/

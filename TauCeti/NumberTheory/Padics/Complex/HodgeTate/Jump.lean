@@ -54,7 +54,13 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
+* `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
+  `PadicAlgCl p`, its jump vanishes iff the weight space is `⊥`.
+* `PadicComplex.exists_hasHodgeTateJumps_iff`: a multiset recording `hodgeTateJump` exists iff the
+  jump function has finite support.
 * `PadicComplex.disjoint_hodgeTateMaps`: Hodge–Tate maps of different weights meet only in `0`.
+* `PadicComplex.linearIndependent_sigma_of_hodgeTateMaps`: `PadicAlgCl p`-linearly independent
+  families in distinct weight spaces remain jointly `ℂ_p`-linearly independent.
 * `PadicComplex.hasHodgeTateJumps_of_basis`: a finite `ℂ_p`-basis of Hodge–Tate maps computes the
   jumps.
 
@@ -66,7 +72,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.jump`,
 `New.Period.HasJumps` (`src/Lib/PadicHodge/Crystalline/Basic.lean`) and
 `New.Period.hodgeTateMaps.mem_span_same_weight`, `New.Period.hasJumps_of_basis`
-(`src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`) of grh-lean
+(`src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), and `New.Period.jump_eq_zero_iff`
+(`src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`) of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -254,11 +261,8 @@ theorem linearIndependent_sigma_of_hodgeTateMaps (hj : Set.range j ∈ 𝓝 1)
   have hsub : (fun x : ↥(Set.univ \ ({⟨u, i⟩} : Set (Σ v, ι v))) ↦ f x.val.fst x.val.snd) ''
       {x | x.val.fst = u} ⊆ f u '' (Set.univ \ {i}) := by
     rintro y ⟨⟨⟨v, k⟩, hne⟩, hv, rfl⟩
-    have hv' : v = u := Set.mem_ofPred_eq.mp hv
-    subst hv'
-    refine ⟨k, ?_, rfl⟩
-    rw [Set.mem_sdiff] at hne ⊢
-    exact ⟨Set.mem_univ k, fun hki ↦ hne.right (by rw [Set.mem_singleton_iff] at hki ⊢; rw [hki])⟩
+    obtain rfl : v = u := hv
+    exact ⟨k, by simp_all, rfl⟩
   exact linearIndependent_iff_notMem_span.mp (hli u) i (Submodule.span_mono hsub hspan)
 
 /-- Let the image of `j` be a neighbourhood of `1`. If a `ℂ_p`-basis `b` of the `γ`-semilinear maps
