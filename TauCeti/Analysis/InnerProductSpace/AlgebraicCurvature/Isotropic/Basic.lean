@@ -28,7 +28,8 @@ dimensions, `interior {q | IsPIC2FourFrame q.1}` is characterized by strict posi
 * `complexify`, `eq_complexify_iff`, `complexify_apply_four`, `pic2Expression`,
   `isotropicExpression`, `pic2Min`, `IsPICFourFrame`, `IsPIC2FourFrame`, `lipschitzWith_pic2Min`,
   `IsAlgebraicCurvature.complexify_apply_conj`, `mem_interior_isPIC2FourFrame_iff_forall_pos`,
-  `mem_interior_isPIC2FourFrame_iff_exists_pos_le`, `mem_interior_isPIC2FourFrame_iff_pic2Min_pos`.
+  `mem_interior_isPIC2FourFrame_iff_exists_pos_le`, `mem_interior_isPIC2FourFrame_iff_pic2Min_pos`,
+  `isotropicExpression_kulkarniNomizu_innerₗ`.
 
 ## References
 
@@ -202,6 +203,20 @@ theorem isotropicExpression_apply (r : FourTensor V) (f : Fin 4 → V) :
 @[simp] theorem pic2Expression_smul (c : ℝ) (r : FourTensor V) (f : Fin 4 → V) (l m : ℝ) :
     pic2Expression (c • r) f l m = c * pic2Expression r f l m := by
   simp only [pic2Expression_def, smul_apply, smul_eq_mul]; ring
+
+/-- The zero four-tensor has zero `isotropicExpression`. -/
+@[simp] theorem isotropicExpression_zero (f : Fin 4 → V) :
+    isotropicExpression (0 : FourTensor V) f = 0 := pic2Expression_zero f 1 1
+
+/-- `isotropicExpression` is additive in the four-tensor. -/
+@[simp] theorem isotropicExpression_add (r q : FourTensor V) (f : Fin 4 → V) :
+    isotropicExpression (r + q) f = isotropicExpression r f + isotropicExpression q f :=
+  pic2Expression_add r q f 1 1
+
+/-- `isotropicExpression` preserves subtraction in the four-tensor. -/
+@[simp] theorem isotropicExpression_sub (r q : FourTensor V) (f : Fin 4 → V) :
+    isotropicExpression (r - q) f = isotropicExpression r f - isotropicExpression q f :=
+  pic2Expression_sub r q f 1 1
 
 /-- `isotropicExpression` is homogeneous in the four-tensor. -/
 @[simp] theorem isotropicExpression_smul (c : ℝ) (r : FourTensor V) (f : Fin 4 → V) :
@@ -522,6 +537,15 @@ theorem pic2Expression_constantCurvature {f : Fin 4 → V} (hf : Orthonormal ℝ
 theorem isotropicExpression_constantCurvature {f : Fin 4 → V} (hf : Orthonormal ℝ f) :
     isotropicExpression (constantCurvature V) f = 4 := by
   rw [isotropicExpression_def, pic2Expression_constantCurvature hf]; norm_num
+
+/-- On an orthonormal four-frame `f`, the isotropic expression of the Ricci-type tensor `h ⊙ g`
+is `2 ∑ᵢ h(fᵢ, fᵢ)`. -/
+theorem isotropicExpression_kulkarniNomizu_innerₗ (h : LinearMap.BilinForm ℝ V) {f : Fin 4 → V}
+    (hf : Orthonormal ℝ f) :
+    isotropicExpression (kulkarniNomizu h (innerₗ V)) f = 2 * ∑ i, h (f i) (f i) := by
+  simp [isotropicExpression_apply, kulkarniNomizu_apply, innerₗ_apply_apply,
+    orthonormal_iff_ite.mp hf, hf.1, Fin.sum_univ_four]
+  ring
 
 /-- Every nonnegative multiple of `constantCurvature V` lies in `IsPIC2FourFrame`. -/
 theorem isPIC2FourFrame_smul_constantCurvature {κ : ℝ} (hκ : 0 ≤ κ) :

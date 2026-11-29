@@ -49,8 +49,8 @@ of both cones.
   interiors are the strict conditions.
 * `TauCeti.FourTensor.nonempty_interior_pic2Cone` and
   `TauCeti.FourTensor.nonempty_interior_picCone`: both cones have nonempty interior.
-* `TauCeti.FourTensor.isotropicExpression_kulkarniNomizu_innerₗ`: the isotropic expression of
-  `h ⊙ g` on an orthonormal four-frame.
+* `TauCeti.FourTensor.isotropicExpression_kulkarniNomizu_innerₗ_of_finrank_eq_four`: in dimension
+  four the isotropic expression of `h ⊙ g` on an orthonormal four-frame is `2 tr h`.
 * `TauCeti.FourTensor.not_salient_picCone`: in dimension four the cone of nonnegative isotropic
   curvature contains a line.
 
@@ -121,6 +121,12 @@ theorem mem_picCone {r : algebraicCurvatureSubmodule V} :
 theorem mem_pic2Cone {r : algebraicCurvatureSubmodule V} :
     r ∈ pic2Cone V ↔ IsPIC2FourFrame r.val := by
   simp [pic2Cone, pic2ExpressionL_apply, isPIC2FourFrame_def]
+
+/-- The carrier of the cone of nonnegative isotropic curvature is the set of algebraic curvature
+tensors satisfying `IsPICFourFrame`. -/
+theorem coe_picCone :
+    (picCone V : Set (algebraicCurvatureSubmodule V)) = {q | IsPICFourFrame q.val} :=
+  Set.ext fun _ ↦ mem_picCone
 
 /-- The carrier of the PIC2 cone is the set of algebraic curvature tensors satisfying
 `IsPIC2FourFrame`. -/
@@ -205,6 +211,7 @@ theorem mem_interior_picCone {r : algebraicCurvatureSubmodule V} :
       ∀ f : Fin 4 → V, Orthonormal ℝ f → 0 < isotropicExpression r.val f := by
   have hset : (picCone V : Set (algebraicCurvatureSubmodule V)) =
       {q | ∀ f ∈ {f : Fin 4 → V | Orthonormal ℝ f}, 0 ≤ pic2ExpressionL f 1 1 q} := by
+    rw [coe_picCone]
     ext q
     simp [pic2ExpressionL_apply, isPICFourFrame_def, isotropicExpression_def]
   rw [hset, interior_setOf_forall_mem_nonneg_apply (E := algebraicCurvatureSubmodule V)
@@ -256,15 +263,6 @@ theorem nonempty_interior_picCone :
   ⟨_, smul_constantCurvature_mem_interior_picCone one_pos⟩
 
 /-! ### Ricci-type tensors and the failure of salience in dimension four -/
-
-/-- On an orthonormal four-frame `f`, the isotropic expression of the Ricci-type tensor `h ⊙ g`
-is `2 ∑ᵢ h(fᵢ, fᵢ)`. -/
-theorem isotropicExpression_kulkarniNomizu_innerₗ (h : BilinForm ℝ V) {f : Fin 4 → V}
-    (hf : Orthonormal ℝ f) :
-    isotropicExpression (kulkarniNomizu h (innerₗ V)) f = 2 * ∑ i, h (f i) (f i) := by
-  simp [isotropicExpression_apply, kulkarniNomizu_apply, innerₗ_apply_apply,
-    orthonormal_iff_ite.mp hf, hf.1, Fin.sum_univ_four]
-  ring
 
 /-- In dimension four, the isotropic expression of the Ricci-type tensor `h ⊙ g` on every
 orthonormal four-frame is `2 tr h`. -/
