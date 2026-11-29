@@ -252,8 +252,16 @@ theorem continuousOn_floerConformalSobolevOperator_recentered_family (ω : Sympl
     ContinuousOn (fun p ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap)
       (fun z ↦ Ks (p, z)) (fun z ↦ Kt (p, z)) u) s := by
-  refine continuousOn_floerConformalSobolevOperator_family ω
-    (J := fun p y ↦ (J p y).toLinearMap.toContinuousLinearMap) (R := max R 0 + 1) hJ hKs hKt hu
+  -- The data change only over the compact truncation `S_{max R 0 + 1}`, a subset of `S`.
+  have hR := preimage_truncation_subset_thricePuncturedSphereReal (max R 0 + 1)
+  refine ω.continuousOn_floerConformalSobolevOperator_family
+    isOpen_thricePuncturedSphereReal.measurableSet (isCompact_preimage_truncation (max R 0 + 1))
+    (J := fun p y ↦ (J p y).toLinearMap.toContinuousLinearMap)
+    (fun p hp z hz ↦ hJ p hp z (hR hz)) (fun p hp z hz ↦ hKs p hp z (hR hz))
+    (fun p hp z hz ↦ hKt p hp z (hR hz)) (fun z hz ↦ hu z (hR hz))
+    (fun z hz ↦ isWeight_cylindricalWeight.continuousOn.continuousAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds (hR hz)))
+    (fun z hz ↦ isWeight_cylindricalWeight.pos _ (hR hz))
     (fun p hp p' hp' z hz hzK ↦ ?_) fun p hp ↦ ?_
   -- Off the truncation `S_{max R 0 + 1}` every member is the end data.
   · rcases exists_positiveEndChart_eq_or_positiveEndChart_inf_add_eq_of_notMem_truncation hc

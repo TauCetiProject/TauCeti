@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
+public import TauCeti.Topology.Homeomorph.FinitePunctures
+import TauCeti.Topology.Homotopy.Isotopy.Restrict
+
+/-!
+# Ambient isotopy across finite punctures
+
+An ambient isotopy of the complement extends to an ambient isotopy fixing each puncture.
+Restriction identifies ambient isotopy classes relative to the punctures with ambient isotopy
+classes on the complement. Their action on the punctures defines a permutation homomorphism.
+-/
+
+public section
+
+open Set Topology
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] {P : Set X}
+
+/-- An ambient isotopy on the complement extends uniquely to one fixing every puncture. -/
+theorem existsUnique_ambientIsotopy_extension (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (Φ : AmbientIsotopy (Pᶜ : Set X)) :
+    ∃! Ψ : AmbientIsotopy X,
+      (∀ (t : unitInterval) (y : (Pᶜ : Set X)),
+        Ψ.toContinuousMap (t, (y : X)) = (Φ.toContinuousMap (t, y) : X)) ∧
+      ∀ (t : unitInterval) (p : X), p ∈ P → Ψ.toContinuousMap (t, p) = p := by
+  obtain ⟨E, hE, ht, hEnd⟩ := exists_puncture_total_homeomorph hP hloc Φ.totalHomeomorph
+    (fun z ↦ by simp only [AmbientIsotopy.totalHomeomorph_apply])
+  have he (t : unitInterval) (y : (Pᶜ : Set X)) :
+      (E (t, y.val)).2 = (Φ.toContinuousMap (t, y) : X) :=
+    by simpa only [AmbientIsotopy.totalHomeomorph_apply]
+      using congrArg Prod.snd (hE (t, y))
+  have hzero : (fun x ↦ (E (0, x)).2) = id :=
+    (hloc.dense_compl hP).denseRange_subtypeVal.equalizer
+      (continuous_snd.comp (E.continuous.comp (continuous_const.prodMk continuous_id)))
+      continuous_id (funext fun y ↦ (he 0 y).trans (congrArg Subtype.val (Φ.map_zero_left y)))
+  let Ψ : AmbientIsotopy X :=
+    { toContinuousMap := ⟨fun z ↦ (E z).2, continuous_snd.comp E.continuous⟩
+      isHomeomorph_total' := by
+        have hEq : (fun z : unitInterval × X ↦ (z.1, (E z).2)) = E :=
+          funext fun z ↦ Prod.ext (ht z).symm rfl
+        rw [hEq]
+        exact E.isHomeomorph
+      map_zero_left' := congrFun hzero }
+  have hfix (t : unitInterval) (p : X) (hp : p ∈ P) : Ψ.toContinuousMap (t, p) = p := by
+    obtain ⟨q, -, hq⟩ := hEnd p hp
+    exact (hq t).trans ((hq 0).symm.trans (congrFun hzero p))
+  refine ⟨Ψ, ⟨he, hfix⟩, ?_⟩
+  rintro Θ ⟨hΘ, hΘP⟩
+  apply AmbientIsotopy.ext
+  rintro ⟨t, p⟩
+  by_cases hp : p ∈ P
+  · exact (hΘP t p hp).trans (hfix t p hp).symm
+  · exact (hΘ t ⟨p, hp⟩).trans (he t ⟨p, hp⟩).symm
+
+/-- Isotopy from the identity acts trivially on the punctures. -/
+theorem puncturePerm_finalHomeomorph (hP : P.Finite) (hloc : HasConnectedPunctureBasis P)
+    (Φ : AmbientIsotopy (Pᶜ : Set X)) : puncturePerm hP hloc Φ.finalHomeomorph = 1 := by
+  obtain ⟨Ψ, ⟨hΨ, hfix⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
+  have hpoint (p : X) (hp : p ∈ P) : Ψ.finalHomeomorph p = p := by
+    simpa only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hfix 1 p hp
+  have hmarked : Ψ.finalHomeomorph ∈ homeomorphPreservingSet P := by
+    rw [mem_homeomorphPreservingSet]
+    ext p
+    constructor
+    · rintro ⟨q, hq, rfl⟩
+      rwa [hpoint q hq]
+    · intro hp
+      exact ⟨p, hp, hpoint p hp⟩
+  let e : homeomorphPreservingSet P := ⟨Ψ.finalHomeomorph, hmarked⟩
+  have he : restrictComplHomeomorphEquiv hP hloc e = Φ.finalHomeomorph := by
+    apply DFunLike.ext
+    intro y
+    apply Subtype.ext
+    rw [restrictComplHomeomorphEquiv_apply, coe_restrictComplHomeomorph_apply]
+    simpa only [e, AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hΨ 1 y
+  rw [← he, puncturePerm_restrictComplHomeomorphEquiv]
+  ext y
+  rw [coe_markedSetPerm_apply]
+  exact hpoint y y.property
+
+/-- The permutation of the punctures descends to ambient isotopy classes. -/
+noncomputable def punctureMappingClassPerm (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) :
+    AmbientMappingClassGroup (Pᶜ : Set X) →* Equiv.Perm P :=
+  QuotientGroup.lift _ (puncturePerm hP hloc) fun _ hf ↦ by
+    obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.1 hf
+    exact puncturePerm_finalHomeomorph hP hloc Φ
+
+@[simp]
+theorem punctureMappingClassPerm_mk (hP : P.Finite) (hloc : HasConnectedPunctureBasis P)
+    (f : (Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) :
+    punctureMappingClassPerm hP hloc (QuotientGroup.mk f) = puncturePerm hP hloc f := by
+  rw [punctureMappingClassPerm, QuotientGroup.lift_mk']
+
+/-- A marked homeomorphism lies in the relative isotopy subgroup exactly when it is joined to
+the identity by an ambient isotopy fixing the marked set pointwise. -/
+theorem mem_ambientIsotopicToIdRelSubgroup_iff (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
+    e ∈ ambientIsotopicToIdRelSubgroup P ↔
+      ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = e.val ∧
+        ∀ (t : unitInterval) (p : X), p ∈ P → Ψ.toContinuousMap (t, p) = p := by
+  rw [mem_ambientIsotopicToIdRelSubgroup, mem_ambientIsotopicToIdSubgroup]
+  constructor
+  · rintro ⟨Φ, hΦ⟩
+    obtain ⟨Ψ, ⟨hΨ, hfix⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
+    refine ⟨Ψ, DFunLike.ext' ?_, hfix⟩
+    apply (hloc.dense_compl hP).denseRange_subtypeVal.equalizer Ψ.finalHomeomorph.continuous
+      e.val.continuous
+    funext y
+    have hy := hΨ 1 y
+    rw [← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply,
+      ← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply, hΦ,
+      coe_restrictComplHomeomorph_apply] at hy
+    exact hy
+  · rintro ⟨Ψ, hΨ, hfix⟩
+    have hkeep (t : unitInterval) (x : X) :
+        Ψ.toContinuousMap (t, x) ∈ Pᶜ ↔ x ∈ Pᶜ := by
+      apply not_congr
+      constructor
+      · intro hx
+        have hh := (Ψ.isHomeomorph_apply t).injective (hfix t _ hx)
+        exact hh ▸ hx
+      · intro hx
+        rwa [hfix t x hx]
+    refine ⟨Ψ.restrict Pᶜ hkeep, DFunLike.ext _ _ fun y ↦ Subtype.ext ?_⟩
+    rw [coe_restrictComplHomeomorph_apply, ← hΨ]
+    simp only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply,
+      AmbientIsotopy.coe_restrict_apply]
+
+/-- Restriction identifies isotopy classes relative to the marks with ambient isotopy classes of
+homeomorphisms of the punctured complement. -/
+noncomputable def restrictComplAmbientMappingClassEquiv (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) :
+    (homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P) ≃*
+      AmbientMappingClassGroup (Pᶜ : Set X) := by
+  let e := restrictComplHomeomorphEquiv hP hloc
+  apply QuotientGroup.congr _ _ e
+  rw [Subgroup.map_equiv_eq_comap_symm]
+  ext f
+  rw [Subgroup.mem_comap, mem_ambientIsotopicToIdRelSubgroup]
+  have hre : restrictComplHomeomorph P (e.symm f) = f :=
+    (restrictComplHomeomorphEquiv_apply hP hloc (e.symm f)).symm.trans (e.apply_symm_apply f)
+  exact Iff.of_eq (congrArg (fun f ↦ f ∈ ambientIsotopicToIdSubgroup (Pᶜ : Set X)) hre)
+
+/-- The mapping-class equivalence sends a representative to its restriction. -/
+@[simp]
+theorem restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
+    restrictComplAmbientMappingClassEquiv hP hloc (QuotientGroup.mk e) =
+      QuotientGroup.mk (restrictComplHomeomorph P e) := by
+  rw [restrictComplAmbientMappingClassEquiv, QuotientGroup.congr_mk,
+    restrictComplHomeomorphEquiv_apply]
+
+end TauCeti
