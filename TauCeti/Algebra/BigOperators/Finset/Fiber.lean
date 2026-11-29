@@ -171,8 +171,8 @@ theorem _root_.Finset.sum_sum_ite_eq_sum_card_filter_sq {ι κ : Type*} [Decidab
       ∑ y ∈ s, (if f x = f y then 1 else 0) = #{y ∈ s | f y = f x} := by
     rw [sum_boole, Nat.cast_id]
     exact congr_arg card (filter_congr fun _ _ ↦ eq_comm)
-  rw [sum_congr rfl hrow, ← sum_fiberwise_of_maps_to' h fun a ↦ #{y ∈ s | f y = a}]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [sum_const_nat fun _ _ ↦ rfl, sq]
+  rw [sum_congr rfl hrow]
+  simpa only [nsmul_eq_mul, Nat.cast_id, sq] using
+    (TauCeti.sum_card_filter_nsmul_eq_sum_comp h fun a ↦ #{y ∈ s | f y = a}).symm
 
 end TauCeti
