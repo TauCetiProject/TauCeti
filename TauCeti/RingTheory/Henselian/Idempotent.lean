@@ -171,11 +171,7 @@ ideal `J` with `S ⧸ J` Artinian, and whose only idempotents are `0` and `1`, i
 theorem isLocalRing_of_forall_isIdempotentElem [Nontrivial S] (J : Ideal S) [HenselianRing S J]
     [IsArtinianRing (S ⧸ J)] (h : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) :
     IsLocalRing S := by
-  have hJ : J ≠ ⊤ := fun hJ ↦ by
-    have hjac : J ≤ Ideal.jacobson ⊥ := by
-      simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J))
-    rw [hJ, top_le_iff, Ideal.jacobson_eq_top_iff] at hjac
-    exact bot_ne_top hjac
+  have hJ : J ≠ ⊤ := ((HenselianRing.jac (I := J)).trans_lt (Ring.jacobson_lt_top S)).ne
   have : IsLocalHom (Ideal.Quotient.mk J) := _root_.isLocalHom_of_le_jacobson (I :=
     J) HenselianRing.jac
   have : Nontrivial (S ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
@@ -219,18 +215,16 @@ theorem injOn_quotient_mk_map_isIdempotentElem {T : Type*} [CommRing T] [Algebra
     [Algebra.IsIntegral S T] (J : Ideal S) [HenselianRing S J] :
     Set.InjOn (Ideal.Quotient.mk (J.map (algebraMap S T))) {e | IsIdempotentElem e} :=
   Ideal.injOn_quotient_mk_isIdempotentElem <| (Ideal.map_le_jacobson_of_isIntegral bot_le
-    (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J)))).trans_eq
-      Ideal.jacobson_bot
+    ((HenselianRing.jac (I := J)).trans Ideal.jacobson_bot.ge)).trans_eq Ideal.jacobson_bot
 
 /-- If `γ` is idempotent modulo `JT` and `γ T ⊆ S γ + JT`, with `J` in the Jacobson radical,
 then `γ` together with `(1 - γ) gᵢ` spans `T` whenever the `gᵢ` do. -/
-private theorem span_range_option_elim_eq_top {J : Ideal S} (hjac : J ≤ Ideal.jacobson ⊥)
+private theorem span_range_option_elim_eq_top {J : Ideal S} (hjac : J ≤ Ring.jacobson S)
     {T : Type*} [CommRing T] [Algebra S T] [Module.Finite S T] {γ : T}
     (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) {n : ℕ} {g : Fin n → T}
     (hg : Submodule.span S (Set.range g) = ⊤) :
     Submodule.span S (Set.range fun i : Option (Fin n) ↦ i.elim γ fun j ↦ (1 - γ) * g j) = ⊤ := by
-  refine top_le_iff.mp (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-    (by simpa only [Ideal.jacobson_bot] using hjac)
+  refine top_le_iff.mp (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hjac
     fun c _ ↦ ?_)
   obtain ⟨s, hs⟩ := hcyc c
   obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun S).mp (hg ▸ Submodule.mem_top :
@@ -252,7 +246,7 @@ private theorem span_range_option_elim_eq_top {J : Ideal S} (hjac : J ≤ Ideal.
 /-- Under the hypotheses of `exists_isIdempotentElem_sub_mem_map`, `γ` is a root of a monic
 polynomial congruent to `(X - 1) Xⁿ` modulo `J`: the characteristic polynomial of a matrix
 representing multiplication by `γ` and congruent to `diag(1, 0, …, 0)` modulo `J`. -/
-private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S} (hjac : J ≤ Ideal.jacobson ⊥)
+private theorem exists_monic_aeval_eq_zero_map_eq {J : Ideal S} (hjac : J ≤ Ring.jacobson S)
     {T : Type*} [CommRing T] [Algebra S T] [Module.Finite S T] {γ : T}
     (hγ : γ * γ - γ ∈ J.map (algebraMap S T))
     (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) :
@@ -355,8 +349,7 @@ theorem exists_isIdempotentElem_sub_mem_map (J : Ideal S) [HenselianRing S J]
     (hγ : γ * γ - γ ∈ J.map (algebraMap S T))
     (hcyc : ∀ c : T, ∃ s : S, γ * c - s • γ ∈ J.map (algebraMap S T)) :
     ∃ e : T, IsIdempotentElem e ∧ e - γ ∈ J.map (algebraMap S T) := by
-  have hjac : J ≤ Ideal.jacobson ⊥ := by
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (R := S) (I := J))
+  have hjac : J ≤ Ring.jacobson S := HenselianRing.jac
   obtain ⟨p, n, hmonic, hpγ, hpmap⟩ := exists_monic_aeval_eq_zero_map_eq hjac hγ hcyc
   -- `1` is a simple root of `p` modulo `J`, so it lifts to a root `α ≡ 1` of `p`.
   have hp1 : p.eval 1 ∈ J := by
@@ -373,8 +366,7 @@ theorem exists_isIdempotentElem_sub_mem_map (J : Ideal S) [HenselianRing S J]
       rw [← Ideal.Quotient.eq, map_one] at this
       rw [this]; exact isUnit_one)
   exact exists_isIdempotentElem_sub_mem_of_isRoot hγ hpγ hα hα1
-    (Ideal.isUnit_of_sub_one_mem_jacobson _
-      (by simpa only [Ideal.jacobson_bot] using hjac (hdp α hα1)))
+    (Ideal.isUnit_of_sub_one_mem_jacobson _ (hjac (hdp α hα1)))
 
 end HenselianRing
 

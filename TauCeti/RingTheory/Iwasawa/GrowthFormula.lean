@@ -233,8 +233,8 @@ private theorem natCard_quotient_resultant_growthTransition {e : ℕ} (he : 0 < 
         Nat.card (ResidueField O) ^ (e * lambdaInvariant O M * (k - a)) := by
   have hF := isDistinguishedAt_charPoly (O := O) (M := M)
   have H := hF.isWeierstrassFactorizationAt
-  have hpJ : (p : O) ∈ (⊥ : Ideal O).jacobson := by
-    rw [jacobson_eq_maximalIdeal ⊥ bot_ne_top]
+  have hpJ : (p : O) ∈ Ring.jacobson O := by
+    rw [ringJacobson_eq_maximalIdeal]
     exact natCast_mem_maximalIdeal he hpe
   -- The norm of `ξ_{a+1} ⋯ ξ_k` on `O⟦X⟧ ⧸ (F_M)` is associated to `p ^ (λ (k - a))`.
   rw [lambdaInvariant_def] at ha

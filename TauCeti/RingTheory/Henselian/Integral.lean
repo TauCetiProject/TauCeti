@@ -173,9 +173,8 @@ an integral `R`-algebra, then `(S, IS)` is Henselian. -/
 instance henselianRing_map_of_isIntegral :
     HenselianRing S (I.map (algebraMap R S)) :=
   TauCeti.henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot
-    (by
-      rw [← jacobson_bot]
-      exact map_le_jacobson_of_isIntegral bot_le (by rw [jacobson_bot]; exact HenselianRing.jac))
+    ((map_le_jacobson_of_isIntegral bot_le (HenselianRing.jac.trans jacobson_bot.ge)).trans_eq
+      jacobson_bot)
     fun f hf s hs ↦ by
       have : Module.Finite S (AdjoinRoot f) := hf.finite_adjoinRoot
       have : Algebra.IsIntegral R (AdjoinRoot f) := Algebra.IsIntegral.trans S
@@ -275,8 +274,8 @@ theorem henselianRing_iff_forall_bijOn_isIdempotentElem {R : Type u} [CommRing R
   refine ⟨fun _ S _ _ _ ↦ HenselianRing.bijOn_quotient_mk_isIdempotentElem _,
     fun H ↦ henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot ?_ fun f hf s hs ↦ ?_⟩
   · -- If `I ⊄ 𝔪` for a maximal ideal `𝔪`, then `0` and `1` in the field `R ⧸ 𝔪` both reduce to `0`.
-    rw [← Ideal.jacobson_bot]
-    refine le_sInf fun m ⟨_, hm⟩ ↦ ?_
+    rw [Ring.jacobson_eq_sInf_isMaximal]
+    refine le_sInf fun m (hm : m.IsMaximal) ↦ ?_
     by_contra hIm
     obtain ⟨i, hi, him⟩ := Set.not_subset.mp hIm
     have : Nontrivial (R ⧸ m) := Ideal.Quotient.nontrivial_iff.mpr hm.ne_top

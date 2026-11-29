@@ -68,7 +68,7 @@ variable {O : Type*} [CommRing O] {I : Ideal O} {F : O[X]} {p e : ℕ} [hp : Fac
 class of `ξ_{n+1} = Φ_{p ^ (n + 1)}(1 + T)` in `O⟦T⟧ ⧸ (F)` is `p` times a unit. Equivalently,
 multiplication by `ξ_{n+1}` on `O⟦T⟧ ⧸ (F)` is `p` times an `O`-linear automorphism. -/
 theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDistinguishedAt I)
-    (hI : I ^ e ≤ Ideal.span {(p : O)}) (hpO : (p : O) ∈ (⊥ : Ideal O).jacobson) {n : ℕ}
+    (hI : I ^ e ≤ Ideal.span {(p : O)}) (hpO : (p : O) ∈ Ring.jacobson O) {n : ℕ}
     (hn : F.natDegree * e < n) :
     ∃ u : (PowerSeries O ⧸ Ideal.span {(F : PowerSeries O)})ˣ,
       Ideal.Quotient.mk _ ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : PowerSeries O) =
@@ -88,7 +88,7 @@ theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDist
   -- `1 + p c` is a unit of `O⟦T⟧`, since its constant coefficient `1 + p c₀` is a unit of `O`.
   have hunit : IsUnit (1 + (p : PowerSeries O) * c) := by
     rw [PowerSeries.isUnit_iff_constantCoeff, map_add, map_mul, map_one, map_natCast, add_comm]
-    exact Ring.mem_jacobson_iff.1 ((Ideal.jacobson_bot (R := O)) ▸ hpO) _
+    exact Ring.mem_jacobson_iff.1 hpO _
   refine ⟨(hunit.map (Ideal.Quotient.mk J)).unit, ?_⟩
   rw [IsUnit.unit_spec, map_add, map_mul, map_one, map_natCast, hmk, sub_eq_iff_eq_add'.1 hc]
   ring
@@ -101,7 +101,7 @@ associated to `p ^ deg F`. Over a discrete valuation ring with `p = u ϖ ^ e`, i
 `ϖ`-valuation `e deg F`. -/
 theorem associated_norm_mk_cyclotomic_prime_pow_comp_X_add_one [IsAdicComplete I O]
     (hF : F.IsDistinguishedAt I) (hI : I ^ e ≤ Ideal.span {(p : O)})
-    (hpO : (p : O) ∈ (⊥ : Ideal O).jacobson) {n : ℕ} (hn : F.natDegree * e < n) :
+    (hpO : (p : O) ∈ Ring.jacobson O) {n : ℕ} (hn : F.natDegree * e < n) :
     Associated
       (Algebra.norm O (Ideal.Quotient.mk (Ideal.span {(F : PowerSeries O)})
         ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : PowerSeries O)))
@@ -120,7 +120,7 @@ level.** Under the hypotheses of `associated_norm_mk_cyclotomic_prime_pow_comp_X
 transition `ω_n / ω_{n₀}`; for `n < n₀` it is the empty product `1` and both sides are units. -/
 theorem associated_norm_mk_prod_cyclotomic_prime_pow_comp_X_add_one [IsAdicComplete I O]
     (hF : F.IsDistinguishedAt I) (hI : I ^ e ≤ Ideal.span {(p : O)})
-    (hpO : (p : O) ∈ (⊥ : Ideal O).jacobson) {n₀ : ℕ} (hn₀ : F.natDegree * e < n₀) (n : ℕ) :
+    (hpO : (p : O) ∈ Ring.jacobson O) {n₀ : ℕ} (hn₀ : F.natDegree * e < n₀) (n : ℕ) :
     Associated
       (Algebra.norm O (Ideal.Quotient.mk (Ideal.span {(F : PowerSeries O)})
         (∏ j ∈ Finset.Ico n₀ n, ((cyclotomic (p ^ (j + 1)) O).comp (X + 1) : PowerSeries O))))
