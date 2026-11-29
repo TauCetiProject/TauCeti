@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
-import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 
 /-!
 # Boundary of the Lipschitz pushforward of a simplex
