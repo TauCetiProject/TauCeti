@@ -27,8 +27,7 @@ Both hypotheses are also necessary for `n ↦ n[A]` to be an isomorphism. If it 
 `Aᵃ`. In general every class is `[P] - n[A]` (established in
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.SplitK0.Basic`). Over a possibly
 noncommutative local ring every finitely generated projective module is free, so split `K₀` is
-torsion-free (`TauCeti.FiniteProjectiveModules.isAddTorsionFree_splitK0`), and over the zero ring
-every module is zero (`TauCeti.FiniteProjectiveModules.subsingleton_splitK0`).
+torsion-free (`TauCeti.FiniteProjectiveModules.isAddTorsionFree_splitK0`).
 
 For right-module specializations (`KZero`, including principal right-ideal domains and commutative
 PIDs), see `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
@@ -57,7 +56,6 @@ PIDs), see `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Rank`.
   `n ↦ n[A]` is bijective exactly when `A` has invariant basis number and every finitely generated
   projective module is stably free.
 * `TauCeti.FiniteProjectiveModules.rankEquiv_of`: the class of a free module goes to its rank.
-* `TauCeti.FiniteProjectiveModules.subsingleton_splitK0`: `K₀` of the zero ring is trivial.
 * `TauCeti.FiniteProjectiveModules.isAddTorsionFree_splitK0`: the split `K₀` of finitely
   generated projective modules over a possibly noncommutative local ring is torsion-free.
 
@@ -188,15 +186,19 @@ noncomputable def rankEquiv : SplitK0.{u} (finiteProjectiveModules A).FullSubcat
     ⟨zsmul_of_finiteProjectiveModulesRegular_injective A,
       fun x ↦ exists_zsmul_of_finiteProjectiveModulesRegular_eq A h x⟩).symm
 
+/-- The inverse of `TauCeti.FiniteProjectiveModules.rankEquiv` sends an integer `z` to `z • [A]`. -/
 @[simp]
 theorem rankEquiv_symm_apply (z : ℤ) :
     (rankEquiv A h).symm z = z • SplitK0.of.{u} (finiteProjectiveModulesRegular A) :=
   (rfl)
 
+/-- `TauCeti.FiniteProjectiveModules.rankEquiv` sends `z • [A]` to `z`. -/
 theorem rankEquiv_zsmul_of_finiteProjectiveModulesRegular (z : ℤ) :
     rankEquiv A h (z • SplitK0.of.{u} (finiteProjectiveModulesRegular A)) = z :=
   (rankEquiv A h).apply_symm_apply z
 
+/-- `TauCeti.FiniteProjectiveModules.rankEquiv` sends the class `[A]` of the regular module
+to `1`. -/
 @[simp]
 theorem rankEquiv_of_finiteProjectiveModulesRegular :
     rankEquiv A h (SplitK0.of.{u} (finiteProjectiveModulesRegular A)) = 1 := by
@@ -212,23 +214,6 @@ theorem rankEquiv_of [StrongRankCondition A] (P : (finiteProjectiveModules A).Fu
     rankEquiv_zsmul_of_finiteProjectiveModulesRegular]
 
 end FiniteProjectiveModules
-
-/-- Over the zero ring every module is zero, so the split `K₀` of finitely generated projective
-modules is trivial. -/
-instance FiniteProjectiveModules.subsingleton_splitK0 (A : Type u) [Ring A] [Subsingleton A] :
-    Subsingleton (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) := by
-  refine ⟨fun x y ↦ ?_⟩
-  suffices ∀ x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory, x = 0 by
-    rw [this x, this y]
-  intro x
-  induction x using SplitK0.induction_on with
-  | zero => rfl
-  | of P =>
-    have : Subsingleton ((finiteProjectiveModules A).ι.obj P) := Module.subsingleton A P.obj
-    exact SplitK0.of_eq_zero_of_isZero (IsZero.of_full_of_faithful_of_isZero
-      (finiteProjectiveModules A).ι P (ModuleCat.isZero_of_subsingleton _))
-  | neg x hx => rw [hx, neg_zero]
-  | add x y hx hy => rw [hx, hy, add_zero]
 
 /-- Over a possibly noncommutative local ring every finitely generated projective module is free,
 so the split `K₀` of finitely generated projective modules is `ℤ`

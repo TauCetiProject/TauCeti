@@ -63,11 +63,16 @@ noncomputable def finiteProjectiveModulesMatrixSplitK0Equiv :
       SplitK0.{max u v} (finiteProjectiveModules (Matrix ι ι R)).FullSubcategory :=
   SplitK0.mapEquiv.{u, max u v} (finiteProjectiveModulesToMatrixFunctor R ι).asEquivalence
 
+/-- Evaluating `finiteProjectiveModulesMatrixSplitK0Equiv` agrees with `SplitK0.map` applied to
+`finiteProjectiveModulesToMatrixFunctor`. -/
 theorem finiteProjectiveModulesMatrixSplitK0Equiv_apply (x) :
     finiteProjectiveModulesMatrixSplitK0Equiv R ι x =
       SplitK0.map.{u, max u v} (finiteProjectiveModulesToMatrixFunctor R ι) x :=
   DFunLike.congr_fun (SplitK0.mapEquiv_toAddMonoidHom.{u, max u v} _) x
 
+/-- `finiteProjectiveModulesMatrixSplitK0Equiv` sends the class `[P]` to the class of the column
+module `ι → P` with its matrix action (as the image of `P` under
+`finiteProjectiveModulesToMatrixFunctor`). -/
 @[simp] theorem finiteProjectiveModulesMatrixSplitK0Equiv_of (P) :
     finiteProjectiveModulesMatrixSplitK0Equiv R ι (SplitK0.of.{u} P) =
       SplitK0.of.{max u v} ((finiteProjectiveModulesToMatrixFunctor R ι).obj P) :=
@@ -129,8 +134,8 @@ namespace SplitK0
 
 /-- For any `i : ι`, `finiteProjectiveModulesToMatrixFunctor` induces the same map on `SplitK0` as
 `ModuleCat.matrixEquivalence R i`. -/
-theorem map_finiteProjectiveModulesToMatrixFunctor_eq_matrixEquivalence (ι : Type u) [Fintype ι]
-    [DecidableEq ι] (i : ι) :
+theorem map_finiteProjectiveModulesToMatrixFunctor_eq_toAddMonoidHom_matrixEquivalence_splitK0Equiv
+    (ι : Type u) [Fintype ι] [DecidableEq ι] (i : ι) :
     SplitK0.map.{u, u} (finiteProjectiveModulesToMatrixFunctor R ι) =
       ((ModuleCat.matrixEquivalence R (ι := ι) i).finiteProjectiveModulesSplitK0Equiv :
         SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+
@@ -147,7 +152,9 @@ equivalence induced by `ModuleCat.matrixEquivalence R i`. -/
 theorem finiteProjectiveModulesMatrixSplitK0Equiv_eq (ι : Type u) [Fintype ι] [DecidableEq ι]
     [Nonempty ι] (i : ι) : finiteProjectiveModulesMatrixSplitK0Equiv R ι =
       (ModuleCat.matrixEquivalence R (ι := ι) i).finiteProjectiveModulesSplitK0Equiv :=
-  AddEquiv.toAddMonoidHom_injective <| (SplitK0.mapEquiv_toAddMonoidHom.{u, u} _).trans
-    (SplitK0.map_finiteProjectiveModulesToMatrixFunctor_eq_matrixEquivalence R ι i)
+  open SplitK0 in
+  AddEquiv.toAddMonoidHom_injective <| (mapEquiv_toAddMonoidHom.{u, u} _).trans
+    (map_finiteProjectiveModulesToMatrixFunctor_eq_toAddMonoidHom_matrixEquivalence_splitK0Equiv
+      R ι i)
 
 end TauCeti

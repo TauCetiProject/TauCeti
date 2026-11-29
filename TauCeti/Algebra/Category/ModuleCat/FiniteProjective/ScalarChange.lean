@@ -357,26 +357,33 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
         (f₂₃.finiteProjectiveModulesExtendScalarsComp f₃₄).hom ≫
       (Functor.associator _ _ _).inv := by
   refine NatTrans.ext <| funext fun P ↦ ObjectProperty.hom_ext _ ?_
+  dsimp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_inv_app, Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_obj,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom]
+  rw [Category.comp_id]
   -- Post-compose with the three inclusion isomorphisms (for `f₃₄`, `F₃₄(f₂₃)`, and `F₃₄(F₂₃(f₁₂))`)
-  -- so both sides cancel into `BalancedExtension.functorComp_assoc` along the naturality and
+  -- so both sides cancel into `BalancedExtension.functorComp_assoc_app` along the naturality and
   -- `extendScalarsComp_hom_app_hom_comp` identities.
   rw [← cancel_mono (f₃₄.finiteProjectiveModulesExtendScalarsCompιIso.hom.app _),
     ← cancel_mono ((BalancedExtension.functor f₃₄).map
       (f₂₃.finiteProjectiveModulesExtendScalarsCompιIso.hom.app _)),
     ← cancel_mono ((BalancedExtension.functor f₃₄).map ((BalancedExtension.functor f₂₃).map
       (f₁₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)))]
-  have hcomp := congrArg (fun α ↦ α.app P.obj)
-    (BalancedExtension.functorComp_assoc.{u, u} f₁₂ f₂₃ f₃₄)
-  have hnat := ((BalancedExtension.functorComp f₂₃ f₃₄).hom.naturality
-    (f₁₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)).symm
-  dsimp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    Functor.associator_inv_app, Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_obj,
-    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom] at hcomp hnat ⊢
-  simp only [Category.comp_id, Category.assoc] at hcomp ⊢
-  simp only [extendScalars_map_hom_comp_assoc, map_extendScalarsComp_hom_app_hom_comp,
-    extendScalarsComp_hom_app_hom_comp_assoc, hnat, hcomp]
-  -- Both sides agree up to `Category.comp_id` and definitional
-  -- `((f₃₄ ∘ f₂₃) ∘ f₁₂) ≡ (f₃₄ ∘ (f₂₃ ∘ f₁₂))`.
+  have hcomp := BalancedExtension.functorComp_assoc_app.{u, u} f₁₂ f₂₃ f₃₄ P.obj
+  have hnat :
+      (BalancedExtension.functorComp f₂₃ f₃₄).hom.app
+          (f₁₂.finiteProjectiveModulesExtendScalars.obj P).obj ≫
+        (BalancedExtension.functor f₃₄).map ((BalancedExtension.functor f₂₃).map
+          (f₁₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)) =
+      (BalancedExtension.functor (f₃₄.comp f₂₃)).map
+          (f₁₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P) ≫
+        (BalancedExtension.functorComp f₂₃ f₃₄).hom.app
+          ((BalancedExtension.functor f₁₂).obj P.obj) :=
+    ((BalancedExtension.functorComp f₂₃ f₃₄).hom.naturality
+      (f₁₂.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)).symm
+  simp only [Category.assoc, extendScalars_map_hom_comp_assoc,
+    map_extendScalarsComp_hom_app_hom_comp, extendScalarsComp_hom_app_hom_comp_assoc, hnat, hcomp]
+  -- Definitional equality `((f₃₄ ∘ f₂₃) ∘ f₁₂) ≡ (f₃₄ ∘ (f₂₃ ∘ f₁₂))` across the endpoints.
   rfl
 
 /-- **Left-unit coherence** for `RingHom.finiteProjectiveModulesExtendScalars{Id,Comp}`. -/
@@ -386,14 +393,15 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
         f.finiteProjectiveModulesExtendScalars ≫
       (Functor.leftUnitor f.finiteProjectiveModulesExtendScalars).hom = 𝟙 _ := by
   refine NatTrans.ext <| funext fun P ↦ ObjectProperty.hom_ext _ ?_
-  rw [← cancel_mono (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)]
-  have hcomp := congrArg (fun α ↦ α.app P.obj) (BalancedExtension.functorComp_id_comp.{u, u} f)
   dsimp only [NatTrans.comp_app, NatTrans.id_app, Functor.whiskerRight_app,
     Functor.leftUnitor_hom_app, Functor.comp_obj, Functor.id_obj, ObjectProperty.ι_obj,
-    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom] at hcomp ⊢
-  simp only [Category.comp_id, Category.id_comp, Category.assoc] at hcomp ⊢
-  simp only [extendScalars_map_hom_comp, extendScalarsId_hom_app_hom, Functor.map_comp,
-    extendScalarsComp_hom_app_hom_comp_assoc, hcomp]; exact Category.comp_id _
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom]
+  rw [Category.comp_id, ← cancel_mono (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)]
+  have hcomp := BalancedExtension.functorComp_id_comp_app.{u, u} f P.obj
+  simp only [Category.assoc, extendScalars_map_hom_comp, extendScalarsId_hom_app_hom,
+    Functor.map_comp, extendScalarsComp_hom_app_hom_comp_assoc, hcomp, Category.id_comp]
+  -- Definitional equality `(f ∘ id) ≡ f` across the target object of `𝟙 _`.
+  exact Category.comp_id _
 
 /-- **Right-unit coherence** for `RingHom.finiteProjectiveModulesExtendScalars{Id,Comp}`. -/
 @[reassoc] theorem finiteProjectiveModulesExtendScalarsComp_comp_id :
@@ -402,17 +410,23 @@ noncomputable def finiteProjectiveModulesExtendScalarsComp {T : Type u} [Ring T]
         (finiteProjectiveModulesExtendScalarsId S).hom ≫
       (Functor.rightUnitor f.finiteProjectiveModulesExtendScalars).hom = 𝟙 _ := by
   refine NatTrans.ext <| funext fun P ↦ ObjectProperty.hom_ext _ ?_
-  rw [← cancel_mono (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)]
-  have hcomp := congrArg (fun α ↦ α.app P.obj) (BalancedExtension.functorComp_comp_id.{u, u} f)
-  have hnat := ((BalancedExtension.functorId S).hom.naturality
-    (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)).symm
   dsimp only [NatTrans.comp_app, NatTrans.id_app, Functor.whiskerLeft_app,
-    Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj, Functor.id_map,
-    ObjectProperty.ι_obj, ObjectProperty.FullSubcategory.comp_hom,
-    ObjectProperty.FullSubcategory.id_hom] at hcomp hnat ⊢
-  simp only [Category.comp_id, Category.id_comp, Category.assoc] at hcomp ⊢
-  simp only [extendScalarsId_hom_app_hom, Category.assoc, hnat,
-    extendScalarsComp_hom_app_hom_comp_assoc, hcomp]; exact Category.comp_id _
+    Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj, ObjectProperty.ι_obj,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom]
+  rw [Category.comp_id, ← cancel_mono (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)]
+  have hcomp := BalancedExtension.functorComp_comp_id_app.{u, u} f P.obj
+  have hnat :
+      (BalancedExtension.functorId S).hom.app (f.finiteProjectiveModulesExtendScalars.obj P).obj ≫
+        f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P =
+      (BalancedExtension.functor (RingHom.id S)).map
+          (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P) ≫
+        (BalancedExtension.functorId S).hom.app ((BalancedExtension.functor f).obj P.obj) :=
+    ((BalancedExtension.functorId S).hom.naturality
+      (f.finiteProjectiveModulesExtendScalarsCompιIso.hom.app P)).symm
+  simp only [Category.assoc, extendScalarsId_hom_app_hom, hnat,
+    extendScalarsComp_hom_app_hom_comp_assoc, hcomp, Category.id_comp]
+  -- Definitional equality `(id ∘ f) ≡ f` across the target object of `𝟙 _`.
+  exact Category.comp_id _
 
 section Square
 

@@ -20,6 +20,7 @@ For a possibly noncommutative ring `R`, this file develops the basic theory of `
   `TauCeti.FiniteProjectiveModules.of_freeProjective`),
 * normal form `[P] - n • [R]`
   (`TauCeti.FiniteProjectiveModules.exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq`),
+* triviality over the zero ring (`TauCeti.FiniteProjectiveModules.subsingleton_splitK0`),
 * Morita invariance (`CategoryTheory.Equivalence.finiteProjectiveModulesSplitK0Equiv`),
 * agreement of extension of scalars along a ring isomorphism with restriction of scalars along its
   inverse (`RingEquiv.splitK0Map_finiteProjectiveModulesExtendScalars_eq_restrictScalars`).
@@ -93,6 +94,23 @@ theorem exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq (A : Type u) [R
     SplitK0.of_biprod.{u}]
   abel
 
+/-- Over the zero ring every module is zero, so the split `K₀` of finitely generated projective
+modules is trivial. -/
+instance subsingleton_splitK0 (A : Type u) [Ring A] [Subsingleton A] :
+    Subsingleton (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) := by
+  refine ⟨fun x y ↦ ?_⟩
+  suffices ∀ x : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory, x = 0 by
+    rw [this x, this y]
+  intro x
+  induction x using SplitK0.induction_on with
+  | zero => rfl
+  | of P =>
+    have : Subsingleton ((finiteProjectiveModules A).ι.obj P) := Module.subsingleton A P.obj
+    exact SplitK0.of_eq_zero_of_isZero (IsZero.of_full_of_faithful_of_isZero
+      (finiteProjectiveModules A).ι P (ModuleCat.isZero_of_subsingleton _))
+  | neg x hx => rw [hx, neg_zero]
+  | add x y hx hy => rw [hx, hy, add_zero]
+
 end TauCeti.FiniteProjectiveModules
 
 namespace CategoryTheory.Equivalence
@@ -107,16 +125,23 @@ noncomputable def finiteProjectiveModulesSplitK0Equiv :
       SplitK0.{u'} (finiteProjectiveModules B).FullSubcategory :=
   SplitK0.mapEquiv.{u, u'} e.finiteProjectiveModulesEquivalence
 
+/-- Under `finiteProjectiveModulesSplitK0Equiv`, the class `[P]` maps to the class of the image of
+`P` under the restricted equivalence `e.finiteProjectiveModulesEquivalence.functor`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0Equiv_of (P) :
     e.finiteProjectiveModulesSplitK0Equiv (SplitK0.of.{u} P) =
       SplitK0.of.{u'} (e.finiteProjectiveModulesEquivalence.functor.obj P) :=
   SplitK0.mapEquiv_of.{u, u'} _ P
 
+/-- Under the inverse of `finiteProjectiveModulesSplitK0Equiv`, the class `[Q]` maps to the class
+of the image of `Q` under the restricted inverse functor
+`e.finiteProjectiveModulesEquivalence.inverse`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0Equiv_symm_of (Q) :
     e.finiteProjectiveModulesSplitK0Equiv.symm (SplitK0.of.{u'} Q) =
       SplitK0.of.{u} (e.finiteProjectiveModulesEquivalence.inverse.obj Q) :=
   SplitK0.mapEquiv_symm_of.{u, u'} _ Q
 
+/-- As an additive monoid homomorphism, `finiteProjectiveModulesSplitK0Equiv` is `SplitK0.map`
+applied to `e.finiteProjectiveModulesEquivalence.functor`. -/
 @[simp] theorem finiteProjectiveModulesSplitK0Equiv_toAddMonoidHom :
     (e.finiteProjectiveModulesSplitK0Equiv :
         SplitK0.{u} (finiteProjectiveModules A).FullSubcategory →+

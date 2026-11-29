@@ -79,10 +79,14 @@ projective right `R`-module maps to its rank, computed as `Module.finrank` over 
   have : Module.Free Rᵐᵒᵖ P.obj := Module.Free.of_projective_of_isPrincipalIdealRing
   FiniteProjectiveModules.rankEquiv_of Rᵐᵒᵖ _ P
 
+/-- `KZero.rankEquivOfIsPrincipalIdealRingOpposite` sends the class `regular R` of the free
+right module of rank one to `1`. -/
 @[simp] theorem rankEquivOfIsPrincipalIdealRingOpposite_regular :
     rankEquivOfIsPrincipalIdealRingOpposite R (regular R) = 1 :=
   regular_def R ▸ FiniteProjectiveModules.rankEquiv_of_finiteProjectiveModulesRegular Rᵐᵒᵖ _
 
+/-- The inverse of `KZero.rankEquivOfIsPrincipalIdealRingOpposite` sends an integer `n` to
+`n • regular R`. -/
 @[simp] theorem rankEquivOfIsPrincipalIdealRingOpposite_symm_apply (n : ℤ) :
     (rankEquivOfIsPrincipalIdealRingOpposite R).symm n = n • regular R :=
   regular_def R ▸ FiniteProjectiveModules.rankEquiv_symm_apply Rᵐᵒᵖ _ n
