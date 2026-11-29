@@ -52,7 +52,11 @@ continues to hold when the input family loses rank.
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
   `ContinuousAt`, `ContinuousOn` and `Continuous` variants for the normalized process.
-* `LinearIndependent.gramSchmidt_norm_sq_pos` — squared residual lengths are positive.
+* `LinearIndependent.gramSchmidt_norm_sq_pos` gives positivity when the input prefix is linearly
+  independent.
+* `TauCeti.InnerProductSpace.lllCoefficient` gives the real Gram–Schmidt coefficient. Its
+  evaluation, expansion and triangularity lemmas describe its relation to the orthogonalized
+  family.
 * `TauCeti.InnerProductSpace.norm_gramSchmidt_le_norm_sum_zsmul` bounds a residual by the norm of
   an integer combination whose last nonzero coordinate corresponds to that residual.
 * `InnerProductSpace.inner_gramSchmidt_eq_norm_sq`,
@@ -108,10 +112,11 @@ theorem inner_gramSchmidt_eq_norm_sq (f : ι → E) (j : ι) :
   · simpa only [inner_self_eq_norm_sq_to_K] using h
   · rw [gramSchmidt_orthogonal 𝕜 f (ne_of_gt (Finset.mem_Iio.mp hi)), mul_zero]
 
-/-- Every Gram–Schmidt vector of a linearly independent family has positive squared norm. -/
-theorem _root_.LinearIndependent.gramSchmidt_norm_sq_pos {f : ι → E}
-    (hf : LinearIndependent 𝕜 f) (j : ι) : 0 < ‖gramSchmidt 𝕜 f j‖ ^ 2 :=
-  pow_pos (norm_pos_iff.mpr (gramSchmidt_ne_zero j hf)) _
+/-- A Gram–Schmidt residual has positive squared norm when the input prefix ending at its
+index is linearly independent. -/
+theorem _root_.LinearIndependent.gramSchmidt_norm_sq_pos {f : ι → E} {j : ι}
+    (hf : LinearIndependent 𝕜 (f ∘ ((↑) : Set.Iic j → ι))) : 0 < ‖gramSchmidt 𝕜 f j‖ ^ 2 :=
+  pow_pos (norm_pos_iff.mpr (gramSchmidt_ne_zero_coe j hf)) _
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]
@@ -173,31 +178,91 @@ variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
 
-/-- The last nonzero coefficient of an integer combination identifies a Gram–Schmidt vector
-whose norm is bounded by the norm of the combination. -/
-theorem norm_gramSchmidt_le_norm_sum_zsmul [Fintype ι] {b : ι → E} {c : ι → ℤ} {j : ι}
+/-- If `j` is the last index with a nonzero integer coefficient, the norm of the
+`j`-th Gram–Schmidt residual is bounded by the norm of the combination.
+
+This is the residual estimate in the proof of Proposition 1.11 of Lenstra, Lenstra Jr. and Lovász,
+[*Factoring polynomials with rational coefficients*](https://doi.org/10.1007/BF01457454). -/
+theorem norm_gramSchmidt_le_norm_sum_zsmul {b : ι → E} {c : ι →₀ ℤ} {j : ι}
     (hcj : c j ≠ 0) (hc : ∀ i, j < i → c i = 0) :
-    ‖gramSchmidt 𝕜 b j‖ ≤ ‖∑ i, c i • b i‖ := by
+    ‖gramSchmidt 𝕜 b j‖ ≤ ‖c.sum (fun i a ↦ a • b i)‖ := by
   let g := gramSchmidt 𝕜 b j
-  have hinner : inner 𝕜 g (∑ i, c i • b i) = (c j : 𝕜) * (‖g‖ : 𝕜) ^ 2 := by
-    simp only [inner_sum, ← Int.cast_smul_eq_zsmul 𝕜, inner_smul_right]
-    rw [Finset.sum_eq_single j]
+  let z := c.sum (fun i a ↦ a • b i)
+  have hinner : inner 𝕜 g z = (c j : 𝕜) * (‖g‖ : 𝕜) ^ 2 := by
+    simp only [z, Finsupp.sum, inner_sum, ← Int.cast_smul_eq_zsmul 𝕜, inner_smul_right]
+    rw [Finset.sum_eq_single_of_mem j (Finsupp.mem_support_iff.mpr hcj)]
     · exact congrArg ((c j : 𝕜) * ·) (inner_gramSchmidt_eq_norm_sq b j)
     · intro i _ hij
       rcases hij.lt_or_gt with hlt | hgt
       · rw [gramSchmidt_inv_triangular 𝕜 b hlt, mul_zero]
       · simp [hc i hgt]
-    · simp
   have habs : (1 : ℝ) ≤ |(c j : ℝ)| := by exact_mod_cast Int.one_le_abs hcj
-  have hprod : ‖g‖ ^ 2 ≤ ‖g‖ * ‖∑ i, c i • b i‖ := calc
+  have hprod : ‖g‖ ^ 2 ≤ ‖g‖ * ‖z‖ := calc
     ‖g‖ ^ 2 ≤ |(c j : ℝ)| * ‖g‖ ^ 2 := le_mul_of_one_le_left (sq_nonneg _) habs
-    _ = ‖inner 𝕜 g (∑ i, c i • b i)‖ := by
-      rw [hinner, norm_mul, norm_pow, ← RCLike.ofReal_intCast (K := 𝕜) (c j),
-        RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg _)]
+    _ = ‖inner 𝕜 g z‖ := by
+      simp [hinner, norm_mul, norm_pow, norm_intCast_eq_abs_mul_norm_one,
+        RCLike.norm_of_nonneg (norm_nonneg g)]
     _ ≤ _ := norm_inner_le_norm _ _
-  by_contra! hlt
-  exact (mul_lt_mul_of_pos_left hlt ((norm_nonneg _).trans_lt hlt)).not_ge
-    (by simpa only [pow_two] using hprod)
+  rcases (norm_nonneg g).eq_or_lt with hzero | hpos
+  · rw [← hzero]
+    exact norm_nonneg z
+  · exact le_of_mul_le_mul_left (by simpa only [pow_two] using hprod) hpos
+
+section Real
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The Gram–Schmidt coefficient `μᵢⱼ = ⟪bᵢ, bⱼ*⟫ / ‖bⱼ*‖²`.
+It is zero if the `j`-th Gram–Schmidt vector vanishes. -/
+noncomputable def lllCoefficient {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    (b : ι → F) (i j : ι) : ℝ :=
+  inner ℝ (b i) (gramSchmidt ℝ b j) / ‖gramSchmidt ℝ b j‖ ^ 2
+
+/-- The Gram–Schmidt coefficient is the pairing with the residual divided by its squared norm. -/
+theorem lllCoefficient_def {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    (b : ι → F) (i j : ι) :
+    lllCoefficient b i j = inner ℝ (b i) (gramSchmidt ℝ b j) / ‖gramSchmidt ℝ b j‖ ^ 2 := (rfl)
+
+/-- The expansion `gramSchmidt_def''` in terms of `lllCoefficient`: the input vector is
+its residual plus the earlier residuals weighted by their coefficients. -/
+theorem gramSchmidt_add_sum_lllCoefficient_smul {ι : Type*} [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] (b : ι → F) (i : ι) :
+    gramSchmidt ℝ b i + ∑ j ∈ Iio i, lllCoefficient b i j • gramSchmidt ℝ b j = b i := by
+  simp_rw [lllCoefficient_def, ← real_inner_comm (b i)]
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using (gramSchmidt_def'' ℝ b i).symm
+
+/-- A vanishing residual contributes coefficient zero to every input vector. -/
+@[simp]
+theorem lllCoefficient_eq_zero_of_gramSchmidt_eq_zero {ι : Type*} [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] {b : ι → F} (i : ι) {j : ι} (hj : gramSchmidt ℝ b j = 0) :
+    lllCoefficient b i j = 0 := by
+  simp [lllCoefficient_def, hj]
+
+/-- A nonzero residual has coefficient one in its own input vector by
+`InnerProductSpace.inner_gramSchmidt_eq_norm_sq`. -/
+@[simp]
+theorem lllCoefficient_self {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    {b : ι → F} {i : ι} (hi : gramSchmidt ℝ b i ≠ 0) : lllCoefficient b i i = 1 := by
+  have hnorm : ‖gramSchmidt ℝ b i‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hi)
+  rw [lllCoefficient_def, real_inner_comm]
+  simp [RCLike.ofReal_real_eq_id, hnorm]
+
+/-- By `gramSchmidt_inv_triangular`, the residual at a later index has coefficient zero
+in an earlier input vector. -/
+@[simp]
+theorem lllCoefficient_eq_zero_of_lt {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    (b : ι → F) {i j : ι} (hij : i < j) : lllCoefficient b i j = 0 := by
+  rw [lllCoefficient_def, real_inner_comm, gramSchmidt_inv_triangular ℝ b hij, zero_div]
+
+/-- If `b j` is orthogonal to the preceding inputs and to `b i`, the coefficient at `(i, j)`
+vanishes. -/
+@[simp]
+theorem lllCoefficient_eq_zero_of_orthogonal {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
+    {b : ι → F} {i j : ι} (hprev : ∀ k < j, inner ℝ (b k) (b j) = 0)
+    (hij : inner ℝ (b i) (b j) = 0) : lllCoefficient b i j = 0 := by
+  rw [lllCoefficient_def, gramSchmidt_eq_self_of_inner_eq_zero hprev, hij, zero_div]
+
+end Real
 
 end TauCeti.InnerProductSpace
 

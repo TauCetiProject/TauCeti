@@ -47,6 +47,19 @@ theorem gramSchmidt_mem_orthogonal_span_Iio (f : ι → E) (i : ι) :
     exact gramSchmidt_inv_triangular 𝕜 f (Set.mem_Iio.mp hj)
   exact (isOrtho_iff_le.mp h) (mem_span_singleton_self _)
 
+/-- A Gram–Schmidt residual vanishes exactly when its input lies in the span of the earlier
+inputs. -/
+theorem _root_.TauCeti.InnerProductSpace.gramSchmidt_eq_zero_iff_mem_span {b : ι → E} {j : ι} :
+    gramSchmidt 𝕜 b j = 0 ↔ b j ∈ span 𝕜 (b '' Set.Iio j) := by
+  constructor
+  · intro hj
+    simpa only [hj, sub_zero] using sub_gramSchmidt_mem_span_Iio (𝕜 := 𝕜) b j
+  · intro hj
+    have hg := (span 𝕜 (b '' Set.Iio j)).sub_mem hj (sub_gramSchmidt_mem_span_Iio (𝕜 := 𝕜) b j)
+    rw [sub_sub_cancel] at hg
+    exact inner_self_eq_zero.mp
+      (inner_right_of_mem_orthogonal hg (gramSchmidt_mem_orthogonal_span_Iio b j))
+
 /-- At one index, the Gram–Schmidt residual depends only on the earlier span and the current
 vector modulo that span. -/
 theorem gramSchmidt_apply_eq_of_span_Iio_eq_of_sub_mem {f g : ι → E} {i : ι}
