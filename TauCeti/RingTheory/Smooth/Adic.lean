@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.AdicCompletion.RingHom
+import Mathlib.RingTheory.Ideal.Cotangent
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Lift
 
 /-!
@@ -27,6 +28,17 @@ Its `exists_lift_adic` theorem uses
 public section
 
 universe u v
+
+/-- A lift through `π` of `e.symm.toAlgHom.comp f` is a lift through `q` of `f`
+when `q` factors as `e.toAlgHom.comp π`. -/
+private theorem AlgEquiv.comp_lift_eq {R A B P Q : Type*} [CommSemiring R]
+    [Semiring A] [Semiring B] [Semiring P] [Semiring Q]
+    [Algebra R A] [Algebra R B] [Algebra R P] [Algebra R Q]
+    (e : Q ≃ₐ[R] P) {π : B →ₐ[R] Q} {q : B →ₐ[R] P}
+    {f : A →ₐ[R] P} {g : A →ₐ[R] B} (he : e.toAlgHom.comp π = q)
+    (hg : π.comp g = e.symm.toAlgHom.comp f) : q.comp g = f := by
+  rw [← he, AlgHom.comp_assoc, hg]
+  exact AlgHom.ext fun x ↦ e.apply_symm_apply (f x)
 
 namespace Algebra
 
@@ -73,15 +85,12 @@ private theorem exists_lift_of_sq_eq_bot (h : AdicFormallySmooth (R := R) K)
     Ideal.quotientKerAlgEquivOfSurjective hp
   have hL : L ^ 2 = ⊥ := by
     simp only [L, AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square]
-  have hr : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp r).toRingHom := fun x hx ↦ by
-    have hx₀ : r x = 0 := Quotient.eq_zero_iff_mem.mpr hx
-    exact (congrArg e.symm hx₀).trans (map_zero _)
+  have hr : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp r).toRingHom :=
+    ((RingHom.ker_equiv_comp r.toRingHom e.symm.toRingEquiv).trans (Quotient.mkₐ_ker R _)).ge
   obtain ⟨g, hg⟩ := h.exists_lift_same_universe L hL (e.symm.toAlgHom.comp r) ⟨m, hr⟩
   have he : e.toAlgHom.comp (Quotient.mkₐ R L) = p.kerSquareLift :=
     AlgHom.ext (Ideal.quotientKerAlgEquivOfSurjective_mk hp)
-  have hpg : p.kerSquareLift.comp g = r := by
-    -- Postcompose the lifted equation with `e` to cancel `e.symm`.
-    rw [← he, AlgHom.comp_assoc, hg, ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
+  have hpg : p.kerSquareLift.comp g = r := e.comp_lift_eq he hg
   -- Lift the polynomial map to `C`. Its kernel relation lands in `J`, so it kills `N ^ 2`.
   obtain ⟨a, ha⟩ := MvPolynomial.exists_comp_eq_of_surjective
     (Quotient.mkₐ_surjective R J) (f₀.comp p)
@@ -130,7 +139,7 @@ theorem exists_lift (h : AdicFormallySmooth (R := R) K) (J : Ideal C) (hJ : IsNi
       DoubleQuot.quotQuotEquivQuotOfLEₐ R hIL
     have hf' : ∃ m : ℕ, K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp f).toRingHom := by
       obtain ⟨m, hm⟩ := hf
-      exact ⟨m, fun x hx ↦ (congrArg e.symm (hm hx : f x = 0)).trans (map_zero _)⟩
+      exact ⟨m, hm.trans (RingHom.ker_equiv_comp f.toRingHom e.symm.toRingEquiv).ge⟩
     obtain ⟨g, hg, hgK⟩ := ihL (e.symm.toAlgHom.comp f) hf'
     obtain ⟨l, hl, hlK⟩ := ihI g hgK
     have he : e.toAlgHom.comp (Quotient.mkₐ R (L.map (Ideal.Quotient.mk I))) =
@@ -139,9 +148,7 @@ theorem exists_lift (h : AdicFormallySmooth (R := R) K) (J : Ideal C) (hJ : IsNi
     calc
       (Quotient.mkₐ R L).comp l = (Quotient.factorₐ R hIL).comp g := by
         rw [← hl, ← AlgHom.comp_assoc, Quotient.factorₐ_comp_mk]
-      _ = f := by
-        -- Transport the second lift through `e` to cancel `e.symm`.
-        rw [← he, AlgHom.comp_assoc, hg, ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
+      _ = f := e.comp_lift_eq he hg
 
 /-- A map that kills a power of `K` lifts along a surjection with nilpotent kernel and the lift
 also kills a power of `K`. This is the surjection form of Stacks Project, Definition 15.38.3. -/
@@ -151,18 +158,12 @@ theorem exists_lift_of_surjective (h : AdicFormallySmooth (R := R) K)
     ∃ g : S →ₐ[R] C, q.comp g = f ∧ ∃ m : ℕ, K ^ m ≤ RingHom.ker g.toRingHom := by
   obtain ⟨m, hm⟩ := hf
   let e : (C ⧸ RingHom.ker q.toRingHom) ≃ₐ[R] D := Ideal.quotientKerAlgEquivOfSurjective hq
-  have hf' : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp f).toRingHom := fun x hx ↦ by
-    have hx₀ : f x = 0 := hm hx
-    exact (congrArg e.symm hx₀).trans (map_zero _)
+  have hf' : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp f).toRingHom :=
+    hm.trans (RingHom.ker_equiv_comp f.toRingHom e.symm.toRingEquiv).ge
   obtain ⟨g, hg, hgK⟩ := h.exists_lift _ hker (e.symm.toAlgHom.comp f) ⟨m, hf'⟩
-  have heq : q.comp g = f := AlgHom.ext fun x ↦ by
-    have hmk : e (Ideal.Quotient.mk (RingHom.ker q.toRingHom) (g x)) = q (g x) :=
-      Ideal.quotientKerAlgEquivOfSurjective_mk hq (g x)
-    have hx : Ideal.Quotient.mk (RingHom.ker q.toRingHom) (g x) = e.symm (f x) := by
-      simpa only [AlgHom.comp_apply, Quotient.mkₐ_eq_mk, AlgEquiv.toAlgHom_apply] using
-        AlgHom.congr_fun hg x
-    rw [AlgHom.comp_apply, ← hmk, hx, e.apply_symm_apply]
-  exact ⟨g, heq, hgK⟩
+  have he : e.toAlgHom.comp (Quotient.mkₐ R (RingHom.ker q.toRingHom)) = q :=
+    AlgHom.ext (Ideal.quotientKerAlgEquivOfSurjective_mk hq)
+  exact ⟨g, e.comp_lift_eq he hg, hgK⟩
 
 /-- Lift a compatible pair of maps to two quotients through a nilpotent extension of their
 fiber product, provided both maps kill powers of `K`. -/
