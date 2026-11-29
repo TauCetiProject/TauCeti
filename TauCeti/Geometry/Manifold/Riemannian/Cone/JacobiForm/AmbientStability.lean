@@ -16,6 +16,15 @@ import TauCeti.Geometry.Manifold.Cone.AmbientTest
 The ambient stability and strict weighted stability inequalities are equivalent to
 nonnegativity and positivity of the lowest link Rayleigh value plus the Hardy constant.
 The tests are compactly supported smooth functions on the whole ambient space.
+
+## References
+
+* O. Chodosh, *Introduction to minimal surfaces*, Proposition 26.1, for the Hardy–Rayleigh
+  threshold of a regular cone.
+* L. Simon, *A Liouville-type theorem for stable minimal hypersurfaces*, Ars Inveniendi Analytica
+  (2021), Paper No. 5, §§1.1–1.5, for strict stability and the inverse-square weight.
+* L. Simon, *Stable minimal hypersurfaces in ℝ^(N+1+ℓ) with singular set an arbitrary closed
+  K ⊂ {0} × ℝ^ℓ*, Annals of Mathematics 197 (2023), §4.12, for the cone coercivity comparison.
 -/
 
 public section
@@ -37,13 +46,18 @@ local notation "∇₀" => leviCivitaConnection 𝓘(ℝ, F) F
 /-- The Euclidean radial weight on the ambient space. -/
 def ambientRadialWeight : C(F, ℝ≥0) := ⟨fun x ↦ ‖x‖₊, continuous_nnNorm⟩
 
+omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- The radial weight evaluates to the nonnegative Euclidean norm. -/
+@[simp]
+theorem ambientRadialWeight_apply (x : F) : ambientRadialWeight x = ‖x‖₊ := (rfl)
+
 omit [TopologicalSpace M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
   [SecondCountableTopology M] [FiniteDimensional ℝ F] in
 /-- The ambient norm at a point of the parametrized cone equals the positive radius. -/
 theorem ambientRadialWeight_parametrization (f : M → sphere (0 : F) 1)
     (p : radiusDomain × M) :
     (ambientRadialWeight (parametrization (incl ∘ f) p) : ℝ) = p.1 := by
-  change ‖parametrization (incl ∘ f) p‖ = _
+  rw [ambientRadialWeight_apply, coe_nnNorm]
   rw [parametrization_def, norm_smul, Real.norm_eq_abs, abs_of_pos (coe_radiusDomain_pos p.1)]
   simp only [Function.comp_apply, norm_eq_of_mem_sphere, mul_one]
 
@@ -98,8 +112,7 @@ theorem exists_ambientStable_iff_linkRayleigh
   let W (ζ : F → ℝ) := fun p : radiusDomain × M ↦ ((p.1 : ℝ) ^ 2)⁻¹ * ζ (χ p) ^ 2
   have hcomp (ζ : F → ℝ) : ζ ∘ χ = fun p : radiusDomain × M ↦ ζ (p.1.val • (f p.2 : F)) := by
     funext p
-    rw [Function.comp_apply, show χ = parametrization (incl ∘ f) from rfl, parametrization_def]
-    rfl
+    simp only [Function.comp_apply, χ, parametrization_def]
   have hfinite (ζ : F → ℝ) (hζ : ContDiff ℝ 1 ζ) (hc : HasCompactSupport ζ) :
       Integrable (G ζ) μ ∧ Integrable (K ζ) μ ∧ Integrable (W ζ) μ := by
     let u : ℝ × M → ℝ := fun p ↦ ζ (p.1 • (f p.2 : F))
@@ -142,8 +155,9 @@ theorem exists_ambientStable_iff_linkRayleigh
   refine ⟨lam, hlink, hStable.trans ?_, ?_⟩
   · constructor
     · intro hs
-      exact hopt'.2 (show _ from fun ζ hz ↦ by
-        simpa only [zero_mul, sub_nonneg] using hs ζ hz)
+      apply hopt'.2
+      intro ζ hz
+      simpa only [zero_mul, sub_nonneg] using hs ζ hz
     · intro ht ζ hz
       exact sub_nonneg.mp ((mul_nonneg ht (hW0 ζ)).trans (hopt'.1 ζ hz))
   · have hStrict :
@@ -164,26 +178,15 @@ theorem exists_ambientStable_iff_linkRayleigh
       have hw' : Integrable (fun x ↦
           ((ambientRadialWeight (χ x) : ℝ) ^ 2)⁻¹ * ζ (χ x) ^ 2) μ := by
         simpa only [hWt, W] using hw
-      have hweighted : ambientTestWeightedEnergy (𝓘(ℝ).prod I) χ μ ambientRadialWeight ζ =
-          ENNReal.ofReal ((∫ x, G ζ x ∂μ) + ∫ x, W ζ x ∂μ) := by
-        simpa only [hWt, W] using ambientTestWeightedEnergy_eq_ofReal_integral_add hWp hg hw'
-      have hkn : 0 ≤ᵐ[μ] K ζ := .of_forall fun x ↦
-        mul_nonneg immersionSecondFundamentalFormNormSq_nonneg (sq_nonneg _)
-      rw [ambientTestDirichletSubRicci_euclidean, hweighted,
-        ambientTestSecondFundamentalEnergy_def, ← ofReal_integral_eq_lintegral_ofReal hk hkn,
-        ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul d.coe_nonneg,
-        ← ENNReal.ofReal_add (integral_nonneg_of_ae hkn)
-          (mul_nonneg d.coe_nonneg (add_nonneg (hG0 ζ) (hW0 ζ))),
-        EReal.coe_ennreal_ofReal,
-        max_eq_left (add_nonneg (integral_nonneg_of_ae hkn)
-          (mul_nonneg d.coe_nonneg (add_nonneg (hG0 ζ) (hW0 ζ)))), EReal.coe_le_coe_iff]
-      exact le_sub_iff_add_le'.symm
+      simpa only [hWt, W] using
+        ambientTest_strictStability_inequality_iff_integral d hWp hg hk hw'
     rw [hStrict]
     constructor
     · rintro ⟨d, hd, h⟩
-      have hdt : (d : ℝ) ≤ T := hopt'.2 (show _ from fun ζ hz ↦
-        (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (hG0 ζ)) d.coe_nonneg).trans (h ζ hz))
-      exact (show 0 < (d : ℝ) from hd).trans_le hdt
+      have hdt : (d : ℝ) ≤ T := hopt'.2 fun ζ hz ↦
+        (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (hG0 ζ)) d.coe_nonneg).trans (h ζ hz)
+      have hd' : 0 < (d : ℝ) := hd
+      exact hd'.trans_le hdt
     · intro hT
       obtain ⟨C₀, hC₀⟩ := isCompact_univ.exists_bound_of_continuousOn hV.continuousOn
       let C := max 0 C₀
@@ -195,6 +198,7 @@ theorem exists_ambientStable_iff_linkRayleigh
       have hK : (∫ x, K ζ x ∂μ) ≤ C * ∫ x, W ζ x ∂μ := by
         rw [← integral_const_mul]
         refine integral_mono hk (hw.const_mul C) fun x ↦ ?_
+        -- Unfold the local curvature energy and cone map before rewriting the curvature norm.
         change immersionSecondFundamentalFormNormSq (I := 𝓘(ℝ).prod I) ∇₀
           (parametrization (incl ∘ f)) x * ζ (χ x) ^ 2 ≤ _
         rw [immersionSecondFundamentalFormNormSq_parametrization_sphere g x
@@ -206,21 +210,22 @@ theorem exists_ambientStable_iff_linkRayleigh
         simpa only [W, mul_assoc, mul_left_comm] using h
       have hwQ := hopt'.1 ζ hz
       have hW : (∫ x, W ζ x ∂μ) ≤ ((∫ x, G ζ x ∂μ) - ∫ x, K ζ x ∂μ) / T :=
-        (le_div_iff₀ (show 0 < T from hT)).2 (by simpa only [mul_comm] using hwQ)
+        (le_div_iff₀ hT).2 (by simpa only [mul_comm] using hwQ)
       have hD : (∫ x, G ζ x ∂μ) + ∫ x, W ζ x ∂μ ≤
           L * ((∫ x, G ζ x ∂μ) - ∫ x, K ζ x ∂μ) := by
         let A := ∫ x, G ζ x ∂μ
         let B := ∫ x, K ζ x ∂μ
         let D := ∫ x, W ζ x ∂μ
+        -- Use the three real integrals and expand the chosen coercivity factor.
         change A + D ≤ (1 + (C + 1) / T) * (A - B)
+        have hC : 0 ≤ C + 1 := by positivity
         calc
           A + D = (A - B) + (B + D) := by ring
           _ ≤ (A - B) + (C * D + D) := add_le_add le_rfl (add_le_add hK le_rfl)
           _ = (A - B) + (C + 1) * D := by ring
           _ ≤ (A - B) + (C + 1) * ((A - B) / T) :=
-            add_le_add le_rfl (mul_le_mul_of_nonneg_left hW (show 0 ≤ C + 1 by positivity))
+            add_le_add le_rfl (mul_le_mul_of_nonneg_left hW hC)
           _ = (1 + (C + 1) / T) * (A - B) := by ring
-      change L⁻¹ * _ ≤ _
       exact (inv_mul_le_iff₀ hL).2 hD
 
 end TauCeti.Manifold.Cone

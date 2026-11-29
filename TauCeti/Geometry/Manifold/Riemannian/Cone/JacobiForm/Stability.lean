@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.Mass
 import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.Integrability
 import TauCeti.Analysis.PDE.ConePolarStability
+import TauCeti.Geometry.Manifold.Cone.AmbientTest
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Subtype
@@ -41,40 +42,10 @@ private theorem integrable_comap_radius_prod_iff {M : Type*} [MeasurableSpace M]
   let ι : radiusDomain × M → ℝ × M := Prod.map Subtype.val id
   have hι : MeasurableEmbedding ι :=
     (MeasurableEmbedding.subtypeVal hs).prodMap MeasurableEmbedding.id
-  have hm : Measure.map ι
-      (((volume : Measure ℝ).comap (Subtype.val : radiusDomain → ℝ)).prod ν) =
-      (volume.restrict (Ioi (0 : ℝ))).prod ν := by
-    unfold ι
-    rw [← Measure.map_prod_map _ _ measurable_subtypeVal measurable_id]
-    have h_map : Measure.map (Subtype.val : radiusDomain → ℝ)
-        ((volume : Measure ℝ).comap (Subtype.val : radiusDomain → ℝ)) =
-        volume.restrict (Ioi (0 : ℝ)) := by
-      calc
-        _ = volume.restrict (radiusDomain : Set ℝ) := map_comap_subtypeVal (μ := volume) hs
-        _ = _ := congrArg (volume.restrict : Set ℝ → Measure ℝ) coe_radiusDomain
-    rw [h_map, Measure.map_id]
-  rw [← hm, hι.integrable_map_iff]
-  rfl
-
-/-- A compactly supported regular cone profile which is zero at nonpositive radii has
-compactly supported radial slices in the full real line. -/
-theorem hasCompactSupport_radialSlice_of_zero_nonpos {M : Type*} [TopologicalSpace M]
-    {u : ℝ × M → ℝ} (hc : HasCompactSupport (fun p : radiusDomain × M ↦ u (p.1, p.2)))
-    (hzero : ∀ (r : ℝ), r ≤ 0 → ∀ x : M, u (r, x) = 0) (x : M) :
-    HasCompactSupport (fun r ↦ u (r, x)) := by
-  let v : radiusDomain × M → ℝ := fun p ↦ u (p.1, p.2)
-  let proj : radiusDomain × M → ℝ := fun p ↦ p.1
-  have h_compact : IsCompact (proj '' tsupport v) :=
-    hc.image (continuous_subtypeVal.comp continuous_fst)
-  apply h_compact.of_isClosed_subset (isClosed_tsupport _)
-  apply closure_minimal _ h_compact.isClosed
-  intro r hr
-  have hr_pos : 0 < r := lt_of_not_ge fun h ↦ hr (hzero r h x)
-  have hr_mem : r ∈ radiusDomain := by
-    change r ∈ (radiusDomain : Set ℝ)
-    rw [coe_radiusDomain]
-    exact hr_pos
-  exact ⟨(⟨r, hr_mem⟩, x), subset_tsupport _ hr, rfl⟩
+  have hm := (measurePreserving_subtypeVal (μa := (volume : Measure ℝ)) hs).prod
+    (MeasurePreserving.id ν)
+  rw [← coe_radiusDomain]
+  exact hm.integrable_comp_emb hι (g := u)
 
 private theorem integrable_radial_weight_mul_sq {M : Type*}
     [TopologicalSpace M] [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
@@ -96,23 +67,6 @@ private theorem integrable_radial_weight_mul_sq {M : Type*}
   exact (integrable_comap_radius_prod_iff ν (fun p ↦ p.1 ^ m * u p ^ 2)).mp
     ((h_w.mul (h_cont.pow _)).integrable_of_hasCompactSupport (h_supp.mul_left (f := w)))
 
-/-- A product of a radially supported cutoff away from zero and a compactly supported link
-profile has compact support on the regular cone domain. -/
-theorem hasCompactSupport_radial_mul_link {M : Type*} [TopologicalSpace M]
-    {a : ℝ → ℝ} (ha : HasCompactSupport a) {ε : ℝ} (hε : 0 < ε)
-    (h0 : EqOn a 0 (Iio ε)) {φ : M → ℝ} (hφ : HasCompactSupport φ) :
-    HasCompactSupport (fun p : radiusDomain × M ↦ a p.1 * φ p.2) := by
-  have hsub : tsupport a ⊆ (radiusDomain : Set ℝ) := by
-    rw [coe_radiusDomain]
-    refine (closure_minimal ?_ isClosed_Ici).trans (fun r hr ↦ hε.trans_le hr)
-    intro r hr
-    exact le_of_not_gt fun hlt ↦ hr (h0 hlt)
-  have ha' : HasCompactSupport (fun r : radiusDomain ↦ a r) := ha.comp_subtypeVal hsub
-  refine (ha'.prod hφ).of_isClosed_subset (isClosed_tsupport _) ?_
-  have h_mul : (fun p : radiusDomain × M ↦ a p.1 * φ p.2) =
-      fun p ↦ φ p.2 • a (p.1 : ℝ) := funext fun p ↦ mul_comm _ _
-  rw [h_mul]
-  exact tsupport_snd_smul_fst_subset φ (fun r : radiusDomain ↦ a r)
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -306,6 +260,7 @@ theorem integrable_coneJacobiComponents_of_hasCompactSupport [CompactSpace M]
     (((continuous_subtypeVal.comp continuous_fst).pow _).measurable).ennreal_ofReal
   have hcompare (b : radiusDomain × M → ℝ) :
       Integrable b μ ↔ Integrable (fun p ↦ (p.1 : ℝ) ^ finrank ℝ E * b p) ρ := by
+    -- Expose the local cone volume so that its polar density formula can rewrite the measure.
     change Integrable b (riemannianVolume (𝓘(ℝ).prod I) (radiusDomain × M)) ↔ _
     rw [g.riemannianVolume_cone, integrable_withDensity_iff_integrable_smul' hdensity
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
@@ -387,6 +342,7 @@ theorem exists_coneJacobi_lt_of_linkRayleigh
   have : IsLocallyFiniteMeasure ν := isLocallyFiniteMeasure_riemannianVolume
   have hscale (c : ℝ) : Q (fun x ↦ c * ψ x) = c ^ 2 * (c_link * ∫ x, ψ x ^ 2 ∂ν) := by
     rw [← hQ]
+    -- Express pointwise multiplication as scalar multiplication to apply gradient linearity.
     change Q (c • ψ) = c ^ 2 * Q ψ
     simp only [Q, ← integral_const_mul]
     apply integral_congr_ae
