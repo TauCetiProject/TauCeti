@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.TestFunction.Convolution.Deriv
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Convolution on fixed-support spaces of Lie test functions
@@ -15,13 +14,13 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 `C * D` using Mathlib's bilinear restriction maps.
 For a left-invariant measure, `MeasureTheory.Measure.fixedSupportSeminorm_convolution_le` bounds
 each output seminorm by the corresponding left-derivative seminorm of the first factor times
-the supremum norm of the second and the measure of the first support. The proof combines
-`MeasureTheory.Measure.leftDerivWord_convolution` with
-Mathlib's `norm_setIntegral_le_of_norm_le_const`.
+the supremum norm of the second and the measure of the first support.
+`MeasureTheory.Measure.leftDerivWord_convolution` puts all derivatives on the first factor;
+Mathlib's `norm_setIntegral_le_of_norm_le_const` bounds the resulting set integral.
 
 `MeasureTheory.Measure.continuous_convolutionFixedSupport` gives joint continuity on the
-fixed-support spaces when the first support bound has finite measure. See Bernstein–Krötz,
-*Smooth Fréchet globalizations of Harish-Chandra modules*, §2.5.
+fixed-support spaces for a left-invariant measure when the first support bound has finite
+measure. See Bernstein–Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.5.
 -/
 
 public section
@@ -85,7 +84,8 @@ theorem _root_.MeasureTheory.Measure.inclusion_convolutionFixedSupport
       LieTestFunction.convolution μ (inclusion I G C a) (inclusion I G D b) := by
   rw [Measure.convolutionFixedSupport, LinearMap.codRestrict₂_apply, LinearMap.compl₁₂_apply]
 
-/-- On fixed-support spaces the convolution seminorm bound uses the measure of `C`. -/
+/-- On fixed-support spaces the convolution seminorm bound uses `μ.real C` when `μ` is
+left-invariant and `C` has finite measure. -/
 theorem _root_.MeasureTheory.Measure.seminormFamily_convolutionFixedSupport_le
     [μ.IsMulLeftInvariant] (hC : μ C ≠ ⊤) (a : FixedSupport I G C) (b : FixedSupport I G D)
     (w : List (GroupLieAlgebra I G)) :

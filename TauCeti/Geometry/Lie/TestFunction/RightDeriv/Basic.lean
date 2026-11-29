@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
 public import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
 public import TauCeti.Geometry.Lie.TestFunction.Topology
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -34,6 +35,10 @@ right-invariant vector field.
   `TauCeti.LieTestFunction.hasDerivAt_apply_mulInvariantExp_smul_mul_zero`: over a complete model
   space, right and left differentiation are the derivatives along exponential lines,
   `R(X) a (g) = d/dt|₀ a (g exp(tX))` and `L_X a (g) = d/dt|₀ a (exp(tX) g)`.
+  The proofs derive boundarylessness of the Lie group from smooth multiplication.
+* `TauCeti.LieTestFunction.hasDerivAt_apply_mul_curve`,
+  `TauCeti.LieTestFunction.hasDerivAt_apply_curve_mul`: the corresponding formulas along any
+  differentiable curve through the identity, using `Manifold.hasDerivAt_comp_curve`.
 * `TauCeti.LieTestFunction.tsupport_rightDeriv_subset`: right differentiation does not enlarge
   supports.
 * `TauCeti.LieTestFunction.rightDeriv_add`, `TauCeti.LieTestFunction.rightDeriv_smul`: `R(X)` is
@@ -148,13 +153,53 @@ theorem leftDerivWord_rightDeriv [CompleteSpace E] (w : List (GroupLieAlgebra I 
   | nil => simp
   | cons Y w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_rightDeriv]
 
+/-! ### Differentiation along curves through the identity -/
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- If a differentiable curve passes through `1` at `t` with velocity `X`, then the derivative
+of `s ↦ a (g * γ s)` at `t` is the right derivative `R(X) a (g)`. -/
+theorem hasDerivAt_apply_mul_curve (a : LieTestFunction I G) (g : G)
+    {γ : ℝ → G} {t : ℝ} {X : GroupLieAlgebra I G}
+    (hγ : MDifferentiableAt 𝓘(ℝ) I γ t) (hγ₀ : γ t = 1)
+    (hvel : Manifold.curveVelocity I γ t = X) :
+    HasDerivAt (fun s ↦ a (g * γ s)) (rightDeriv X a g) t := by
+  have hm (x : G) : MDifferentiableAt I I (g * ·) x := mdifferentiableAt_mul_left
+  have ha (x : G) : MDifferentiableAt I 𝓘(ℝ, ℂ) a x :=
+    a.contMDiff.mdifferentiableAt (by simp)
+  have hd := Manifold.hasDerivAt_comp_curve ((ha (g * γ t)).comp (γ t) (hm (γ t)))
+    (Manifold.hasMFDerivAt_curveVelocity hγ)
+  have hbase : g * (1 : G) = g := mul_one g
+  have hfield : mfderiv I I (g * ·) (1 : G) X = mulInvariantVectorField X g := by
+    have h := mfderiv_mul_left_mulInvariantVectorField g 1 X
+    rw [mulInvariantVectorField_one] at h
+    exact h.trans (congrArg (fun x : G ↦ (mulInvariantVectorField X x : E)) hbase)
+  rw [hvel, hγ₀, mvfderiv_comp_apply_of_eq 1 (ha g) (hm 1) hbase X, hfield] at hd
+  rw [rightDeriv_apply]
+  exact hd
+
+/-- If a differentiable curve passes through `1` at `t` with velocity `X`, then the derivative
+of `s ↦ a (γ s * g)` at `t` is the left derivative `L_X a (g)`. -/
+theorem hasDerivAt_apply_curve_mul (a : LieTestFunction I G) (g : G)
+    {γ : ℝ → G} {t : ℝ} {X : GroupLieAlgebra I G}
+    (hγ : MDifferentiableAt 𝓘(ℝ) I γ t) (hγ₀ : γ t = 1)
+    (hvel : Manifold.curveVelocity I γ t = X) :
+    HasDerivAt (fun s ↦ a (γ s * g)) (leftDeriv X a g) t := by
+  have hm (x : G) : MDifferentiableAt I I (· * g) x := mdifferentiableAt_mul_right
+  have ha (x : G) : MDifferentiableAt I 𝓘(ℝ, ℂ) a x :=
+    a.contMDiff.mdifferentiableAt (by simp)
+  have hd := Manifold.hasDerivAt_comp_curve ((ha (γ t * g)).comp (γ t) (hm (γ t)))
+    (Manifold.hasMFDerivAt_curveVelocity hγ)
+  have hbase : (1 : G) * g = g := one_mul g
+  rw [hvel, hγ₀, mvfderiv_comp_apply_of_eq 1 (ha g) (hm 1) hbase X] at hd
+  rw [leftDeriv_apply, mulRightInvariantVectorField_apply]
+  exact hd
+
 /-! ### Differentiation along exponential lines -/
 
 section ExponentialLine
 
 variable [CompleteSpace E]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 local instance instContMDiffMulOneLieTestFunctionRightDeriv : ContMDiffMul I 1 G :=
   ContMDiffMul.of_le (m := 1) (n := ∞) (by norm_num)
