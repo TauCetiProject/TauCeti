@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import Mathlib.RingTheory.Valuation.Integers
+import Mathlib.RingTheory.Valuation.Quotient
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
@@ -23,7 +25,9 @@ Evaluating the cyclotomic polynomial `Φ_{p ^ (k + 1)} = ∏ (X - η)`, the prod
 when `p` is; in a domain of characteristic zero integral over `ℤ`, such as a ring of integers, it
 is therefore not a unit. When `ζ` has order `p` the exponent is `p - 1`, and every valuation of
 `A` takes the value `v(ζ - 1) ^ (p - 1)` at `p`, which is how the valuation normalised by
-`v(p) = 1` is read off from one normalised by `v(ζ - 1) = 1`.
+`v(p) = 1` is read off from one normalised by `v(ζ - 1) = 1`. The same identity holds for an
+element `ζ` with `ζ ^ p = 1` of an arbitrary commutative ring and a valuation `v` with
+`v(ζ - 1) ≠ 0`, since `v` factors through the domain `A ⧸ supp v`.
 
 Mathlib proves the prime-level case for the ring of integers of a `p`-th cyclotomic field
 (`IsCyclotomicExtension.Rat.associated_zeta_sub_one_pow_prime`); here it is proved at prime-power
@@ -48,7 +52,9 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0` for a valuation `v` is a primitive `p`-th root of unity.
 * `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow`: a valuation `v ≤ 1` on `A`
   satisfies `v(p) = v(ζ - 1) ^ (p - 1)`.
-* `IsPrimitiveRoot.valuation_natCast_eq_exp`: if moreover `v` has values in `ℤᵐ⁰` and
+* `TauCeti.valuation_natCast_eq_valuation_sub_one_pow_of_pow_eq_one`: for `ζ ^ p = 1` in a
+  commutative ring and a valuation `v` with `v(ζ - 1) ≠ 0`, `v(p) = v(ζ - 1) ^ (p - 1)`.
+* `TauCeti.valuation_natCast_eq_exp_of_pow_eq_one`: if moreover `v` has values in `ℤᵐ⁰` and
   `v(ζ - 1) = exp(-1)`, then `v(p) = exp(-(p - 1))`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
@@ -118,17 +124,51 @@ theorem IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow {A : Type*} [
       _ ≤ v (u : A) := mul_le_of_le_one_right' (hv _)
   rw [← hu, map_mul, hu1, mul_one, map_pow]
 
-open scoped WithZero in
-/-- If `ζ` is a primitive `p`-th root of unity in a domain `A`, `p` is prime, and a valuation
-`v ≤ 1` with values in `ℤᵐ⁰` gives `ζ - 1` the value `exp(-1)`, then `v(p) = exp(-(p - 1))`:
-`p` has additive valuation `p - 1`. -/
-theorem IsPrimitiveRoot.valuation_natCast_eq_exp {A : Type*} [CommRing A] [IsDomain A] {p : ℕ}
-    [Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ p) (v : Valuation A ℤᵐ⁰) (hv : ∀ a, v a ≤ 1)
-    (hv1 : v (ζ - 1) = WithZero.exp (-1)) : v (p : A) = WithZero.exp (-((p - 1 : ℕ) : ℤ)) := by
-  rw [hζ.valuation_natCast_eq_valuation_sub_one_pow v hv, hv1, ← WithZero.exp_nsmul, smul_neg,
-    nsmul_one]
-
 namespace TauCeti
+
+/-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` does not vanish
+at `ζ - 1`, then `v(p) = v(ζ - 1) ^ (p - 1)`. Neither a domain nor a bound `v ≤ 1` is needed: `v`
+factors through the domain `A ⧸ supp v`, and the image of `ζ` is a primitive `p`-th root of unity
+in the subring of that domain where the valuation is at most `1`. -/
+theorem valuation_natCast_eq_valuation_sub_one_pow_of_pow_eq_one {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommGroupWithZero Γ₀] {p : ℕ} [hp : Fact p.Prime] {ζ : A}
+    (v : Valuation A Γ₀) (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) :
+    v (p : A) = v (ζ - 1) ^ (p - 1) := by
+  have : Nontrivial Γ₀ := ⟨⟨_, _, hv⟩⟩
+  set w := v.onQuot le_rfl
+  have hw (a : A) : w (Ideal.Quotient.mk v.supp a) = v a := rfl
+  -- `v ζ = 1`, since `v ζ ^ p = 1`, so the image `η` of `ζ` lies in the subring `w.integer`.
+  have hζ : Ideal.Quotient.mk v.supp ζ ∈ w.integer := by
+    rw [Valuation.mem_integer_iff, hw, ← pow_le_one_iff hp.out.ne_zero, ← map_pow, h, map_one]
+  set η : w.integer := ⟨_, hζ⟩
+  set u := w.comap w.integer.subtype
+  have hu1 : u (η - 1) = v (ζ - 1) := by
+    change w (Ideal.Quotient.mk v.supp ζ - 1) = _
+    rw [← map_one (Ideal.Quotient.mk v.supp), ← map_sub, hw]
+  have hup : u (p : w.integer) = v (p : A) := by
+    change w ((p : w.integer) : A ⧸ v.supp) = _
+    rw [Subring.coe_natCast, ← map_natCast (Ideal.Quotient.mk v.supp), hw]
+  have hη : IsPrimitiveRoot η p :=
+    IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero u
+      (Subtype.ext (by simp [η, ← map_pow, h])) (hu1 ▸ hv)
+  -- In the domain `w.integer`, `p` is `(η - 1) ^ (p - 1)` times a unit, which has valuation `1`.
+  obtain ⟨c, hc⟩ := hη.associated_sub_one_pow_prime
+  have hc1 : u (c : w.integer) = 1 := by
+    refine le_antisymm (c : w.integer).property ?_
+    calc (1 : Γ₀) = u (c : w.integer) * u (c⁻¹ : (w.integer)ˣ) := by
+          rw [← map_mul, Units.mul_inv, map_one]
+      _ ≤ u (c : w.integer) := mul_le_of_le_one_right' (c⁻¹ : (w.integer)ˣ).val.property
+  rw [← hup, ← hu1, ← hc, map_mul, hc1, mul_one, map_pow]
+
+open scoped WithZero in
+/-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` with values in
+`ℤᵐ⁰` gives `ζ - 1` the value `exp(-1)`, then `v(p) = exp(-(p - 1))`: `p` has additive valuation
+`p - 1`. -/
+theorem valuation_natCast_eq_exp_of_pow_eq_one {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime]
+    {ζ : A} (v : Valuation A ℤᵐ⁰) (h : ζ ^ p = 1) (hv : v (ζ - 1) = WithZero.exp (-1)) :
+    v (p : A) = WithZero.exp (-((p - 1 : ℕ) : ℤ)) := by
+  rw [valuation_natCast_eq_valuation_sub_one_pow_of_pow_eq_one v h (hv ▸ WithZero.exp_ne_zero),
+    hv, ← WithZero.exp_nsmul, smul_neg, nsmul_one]
 
 /-- **`ζ - 1` is a unit for a root of unity `ζ ≠ 1` of invertible order**: in a domain `A`, if
 `ζ ^ n = 1`, `ζ ≠ 1` and `n` is a unit of `A`, then `ζ - 1` is a unit, since it divides `n`. -/

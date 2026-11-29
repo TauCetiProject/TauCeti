@@ -53,6 +53,8 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
   `x = y` is expanded in the finite hypergeometric sums of Beukers, Cohen and Mellit.
 * `MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`: a character of a finite field `F` that lifts
   a ring homomorphism `f : F →+* S`, such as a Teichmüller character, has order `#F - 1`.
+* `MulChar.pow_ne_one_of_map_apply_eq`: for such a character `ω`, the powers `ω ^ a` with
+  `0 < a < #F - 1` are nontrivial.
 -/
 
 public section
@@ -197,17 +199,26 @@ end Domain
 section FiniteField
 
 /-- A character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S` along a
-function `φ` from the values of `ω` to `S`, that is `φ (ω x) = f x` for every `x`, has order
+function `φ` from the values of `ω` to `S`, that is `φ (ω u) = f u` for every unit `u`, has order
 `#F - 1`. A Teichmüller character, which lifts the identity of a residue field along the
 reduction map, is such a character. -/
 theorem orderOf_eq_card_sub_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F]
     [CommMonoidWithZero R] [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S}
-    {f : F →+* S} (hω : ∀ x, φ (ω x) = f x) : orderOf ω = Fintype.card F - 1 := by
+    {f : F →+* S} (hω : ∀ u : Fˣ, φ (ω u) = f u) : orderOf ω = Fintype.card F - 1 := by
   classical
   rw [← Fintype.card_units, ← Nat.card_eq_fintype_card]
   -- `ω` is injective on units because `f` is.
   refine orderOf_eq_card_of_injective_toUnitHom fun x y h ↦ Units.ext (f.injective ?_)
   rw [← hω, ← hω, ← coe_toUnitHom, ← coe_toUnitHom, h]
+
+/-- A character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S`, as in
+`MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`, has nontrivial powers `ω ^ a` for
+`0 < a < #F - 1`. -/
+theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S} {f : F →+* S}
+    (hω : ∀ u : Fˣ, φ (ω u) = f u) {a : ℕ} (ha0 : a ≠ 0) (ha : a < Fintype.card F - 1) :
+    ω ^ a ≠ 1 :=
+  pow_ne_one_of_lt_orderOf ha0 (by rwa [orderOf_eq_card_sub_one_of_map_apply_eq hω])
 
 end FiniteField
 

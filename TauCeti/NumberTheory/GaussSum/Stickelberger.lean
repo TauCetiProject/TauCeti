@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.AddCharacter.Trace
 import Mathlib.NumberTheory.Multiplicity
 import TauCeti.Data.Nat.Digits
 import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.NumberTheory.AddCharacter.Trace
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
 import TauCeti.RingTheory.Ideal.MaximalPow
@@ -140,17 +141,6 @@ private theorem natCast_prod_factorial_digits_not_mem (n : ℕ) :
 
 variable {ζ : R} {ψ : AddChar F R}
 
-omit [Fintype F] [P.IsMaximal] in
-/-- `ζ` is a `p`-th root of unity, since `ψ` takes the value `ζ` where the trace is `1`. -/
-private theorem zeta_pow_eq_one [Finite F]
-    (hψ : ∀ x, ψ x = ζ ^ (Algebra.trace (ZMod p) F x).val) : ζ ^ p = 1 := by
-  have : CharP F p := charP_of_injective_algebraMap' (ZMod p) p
-  obtain ⟨x, hx⟩ := Algebra.trace_surjective (ZMod p) F 1
-  -- `ζ = ψ x` for an `x` of trace `1`, so `ζ ^ p = ψ (p • x) = ψ 0`.
-  have h : ψ x = ζ := by simp [hψ, hx, ZMod.val_one]
-  rw [← h, ← AddChar.map_nsmul_eq_pow]
-  simp
-
 omit [Fintype F] in
 include f in
 /-- `ζ - 1 ∈ P`, since `ζ ^ p = 1` and `R ⧸ P` has characteristic `p`. -/
@@ -159,7 +149,7 @@ private theorem sub_one_mem [Finite F]
   have : CharP F p := charP_of_injective_algebraMap' (ZMod p) p
   have := charP_of_injective_ringHom f.injective p
   rw [← Ideal.Quotient.eq_zero_iff_mem, ← pow_eq_zero_iff hp.out.ne_zero, map_sub, sub_pow_char,
-    ← map_pow, zeta_pow_eq_one hψ]
+    ← map_pow, AddChar.pow_eq_one_of_apply_eq_pow_trace hψ]
   simp
 
 omit [Fintype F] in
@@ -171,12 +161,6 @@ private theorem mk_apply [Finite F]
   have h := Ideal.Quotient.eq_zero_iff_mem.2 (sub_one_mem (f := f) hψ)
   rw [map_sub, map_one, sub_eq_zero] at h
   rw [hψ, map_pow, h, one_pow]
-
-/-- The characters `ω⁻ᵃ` are nontrivial for `0 < a < q - 1`, since `ω` has order `q - 1`. -/
-private theorem inv_pow_ne_one (hω : ∀ x, Ideal.Quotient.mk P (ω x) = f x) {a : ℕ} (ha0 : 0 < a)
-    (ha : a < Fintype.card F - 1) : ω⁻¹ ^ a ≠ 1 :=
-  pow_ne_one_of_lt_orderOf ha0.ne'
-    (by rwa [orderOf_inv, MulChar.orderOf_eq_card_sub_one_of_map_apply_eq hω])
 
 omit [P.IsMaximal] in
 /-- `J(ω⁻¹, ω⁻ˣ) ≡ -(x + 1)` modulo `P` for `x < q - 1`. -/
@@ -217,7 +201,8 @@ private theorem neg_gaussSum_inv_sub_mem [IsDomain R] (hω : ∀ x, Ideal.Quotie
     rw [hψ, hζ, hc']
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hπ 2)
   have hsum : ∑ x, ω⁻¹ x = 0 :=
-    MulChar.sum_eq_zero_of_ne_one (by simpa using inv_pow_ne_one hω one_pos (by omega) (a := 1))
+    MulChar.sum_eq_zero_of_ne_one (by
+      simpa using MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) one_ne_zero (a := 1) (by omega))
   have hval (z : ZMod p) : Ideal.Quotient.mk P (z.val : R) = f (algebraMap (ZMod p) F z) := by
     rw [map_natCast, ← map_natCast f, ← map_natCast (algebraMap (ZMod p) F), ZMod.natCast_zmod_val]
   have hmk : ∑ x, ω⁻¹ x * t x + 1 ∈ P := by
@@ -266,8 +251,9 @@ private theorem stickelberger_aux [IsDomain R] (hω : ∀ x, Ideal.Quotient.mk P
     | succ j ihj =>
       have hjp : j + 1 < p := lt_of_le_of_lt hj (Nat.mod_lt _ hp.out.pos)
       have hq : 2 < Fintype.card F := by omega
-      have hrel := jacobiSum_mul_nontrivial (χ := ω⁻¹) (φ := ω⁻¹ ^ (j + p * y))
-        (by rw [← pow_succ']; exact inv_pow_ne_one hω (by omega) (by omega)) ψ
+      have hrel := jacobiSum_mul_nontrivial (χ := ω⁻¹) (φ := ω⁻¹ ^ (j + p * y)) (by
+        rw [← pow_succ', inv_pow, inv_ne_one]
+        exact MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) (by omega) (by omega)) ψ
       rw [← pow_succ'] at hrel
       -- `(j + p y + 1) - (j + 1) = p y` vanishes in `F`.
       have hJ : -(-(((j + p * y : ℕ) : F) + 1)) - ((j + 1 : ℕ) : F) = 0 := by
@@ -364,8 +350,7 @@ theorem intValuation_gaussSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F : 
     (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1)) {a : ℕ} (ha : a < Fintype.card F - 1) :
     v.intValuation (gaussSum (ω⁻¹ ^ a) ψ) ^ (p - 1) =
       v.intValuation (p : R) ^ (Nat.digits p a).sum := by
-  rw [(IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ (zeta_pow_eq_one hψ)
-    (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ,
+  rw [valuation_natCast_eq_exp_of_pow_eq_one _ (AddChar.pow_eq_one_of_apply_eq_pow_trace hψ) hζ,
     intValuation_gaussSum_inv_pow hω hψ hζ ha]
   -- Both sides are `exp (-(s (p - 1)))`.
   simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul, mul_comm]
@@ -407,8 +392,7 @@ theorem intValuation_gaussSum_inv_pow_div_mul_pow {p : ℕ} [Fact p.Prime] {F : 
   have key := Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul (hcard ▸ hm) ht
   rw [← hcard] at key
   rw [map_pow, intValuation_gaussSum_inv_pow hω hψ hζ ha,
-    (IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ (zeta_pow_eq_one hψ)
-      (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ]
+    valuation_natCast_eq_exp_of_pow_eq_one _ (AddChar.pow_eq_one_of_apply_eq_pow_trace hψ) hζ]
   simp only [← WithZero.exp_nsmul, smul_neg, nsmul_eq_mul]
   rw [← Nat.cast_mul, ← Nat.cast_mul, mul_comm _ (p - 1), key]
 
@@ -435,8 +419,8 @@ theorem intValuation_jacobiSum_inv_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Fie
     (hζ ▸ WithZero.exp_ne_zero)
   -- `p ∈ v` because `v(p) < 1`, so `F`, which embeds in `R ⧸ v`, has characteristic `p`.
   have hp : (p : R) ∈ v.asIdeal := by
-    rw [← v.intValuation_lt_one_iff_mem,
-      hprim.valuation_natCast_eq_exp _ v.intValuation_le_one hζ, WithZero.exp_lt_one_iff]
+    rw [← v.intValuation_lt_one_iff_mem, valuation_natCast_eq_exp_of_pow_eq_one _ hζp hζ,
+      WithZero.exp_lt_one_iff]
     have := (Fact.out : p.Prime).one_lt
     omega
   have : CharP F p := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| f.injective <| by
@@ -460,7 +444,10 @@ theorem intValuation_jacobiSum_inv_pow {p : ℕ} [Fact p.Prime] {F : Type*} [Fie
     rw [← pow_add, pow_eq_pow_mod (a + b) h1]
   -- Apply `v` to `g(ω⁻ᶜ) J(ω⁻ᵃ, ω⁻ᵇ) = g(ω⁻ᵃ) g(ω⁻ᵇ)` and cancel `v(g(ω⁻ᶜ)) ≠ 0`.
   have hrel := congrArg v.intValuation
-    (jacobiSum_mul_nontrivial (hmul ▸ inv_pow_ne_one hω hc0 hc) (AddChar.traceChar F hprim))
+    (jacobiSum_mul_nontrivial (by
+      rw [hmul, inv_pow, inv_ne_one]
+      exact MulChar.pow_ne_one_of_map_apply_eq (fun u ↦ hω u) hc0.ne' hc)
+      (AddChar.traceChar F hprim))
   rw [map_mul, map_mul, hmul, intValuation_gaussSum_inv_pow hω hψ hζ hc,
     intValuation_gaussSum_inv_pow hω hψ hζ ha, intValuation_gaussSum_inv_pow hω hψ hζ hb] at hrel
   refine mul_left_cancel₀ WithZero.exp_ne_zero (hrel.trans ?_)
@@ -485,8 +472,7 @@ theorem intValuation_jacobiSum_inv_pow_pow_sub_one {p : ℕ} [Fact p.Prime] {F :
         v.intValuation (p : R) ^ (Nat.digits p ((a + b) % (Fintype.card F - 1))).sum =
       v.intValuation (p : R) ^ ((Nat.digits p a).sum + (Nat.digits p b).sum) := by
   rw [intValuation_jacobiSum_inv_pow hω hζp hζ ha hb hab,
-    (IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero _ hζp
-      (hζ ▸ WithZero.exp_ne_zero)).valuation_natCast_eq_exp _ v.intValuation_le_one hζ]
+    valuation_natCast_eq_exp_of_pow_eq_one _ hζp hζ]
   simp only [← WithZero.exp_nsmul, ← WithZero.exp_add, nsmul_eq_mul]
   congr 1
   push_cast
