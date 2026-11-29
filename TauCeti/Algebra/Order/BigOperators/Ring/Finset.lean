@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
 # Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
@@ -121,5 +123,16 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- A finite maximum power is at most the product of truncated powers. -/
+theorem iSup_pow_le_prod_max_one_pow {ι : Type*} [Fintype ι]
+    (f : ι → ℝ) (hf : ∀ τ, 0 ≤ f τ) (A : ℕ) :
+    (⨆ τ, f τ) ^ A ≤ ∏ τ, (max 1 (f τ)) ^ A := by
+  rw [Finset.prod_pow]
+  apply pow_le_pow_left₀ (Real.iSup_nonneg hf)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [iSup_of_empty', Real.sSup_empty]
+  · exact ciSup_le fun τ ↦ by
+      simpa only [max_comm] using Finset.le_prod_max_one (Finset.mem_univ τ) f
 
 end TauCeti

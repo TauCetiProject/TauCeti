@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
 import Mathlib.Probability.HasLaw
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod
 
@@ -62,6 +63,8 @@ summing these bounds controls the difference of the product integrals.
   or all coordinates of a product measure.
 * `TauCeti.integral_pi_comp_perm`: a function invariant under a permutation of the coordinates
   has the same integral under the product measure and under the product of the permuted factors.
+* `TauCeti.integral_norm_prod_mul_pow_le`: an integral weighted by the finite supremum of
+  coordinate weights is bounded by the product of the corresponding coordinate estimates.
 * `TauCeti.ae_slice_pi_eq_zero`: for a binary kernel whose second-variable slices are a.e.
   integrable with integral zero, fixing one coordinate and integrating another against
   `Measure.pi μ` yields an a.e. integrable function with integral zero.
@@ -412,5 +415,110 @@ theorem norm_integral_pi_sub_integral_pi_le_of_ae_slice_le
   simpa [F, ρ] using h univ
 
 end Replacement
+
+/-- The weighted product is dominated by its placewise weighted majorant. -/
+theorem prod_norm_mul_iSup_pow_le {ι : Type*} [Fintype ι]
+    {G E : ι → Type*} [∀ τ, SeminormedAddCommGroup (E τ)]
+    (m' : (τ : ι) → G τ → E τ) (nrm : (τ : ι) → G τ → ℝ)
+    (hnrm : ∀ τ x, 0 ≤ nrm τ x) (A : ℕ) (h : (τ : ι) → G τ) :
+    (∏ τ, ‖m' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A ≤
+      ∏ τ, (‖m' τ (h τ)‖ * (max 1 (nrm τ (h τ))) ^ A) := by
+  rw [Finset.prod_mul_distrib]
+  apply mul_le_mul_of_nonneg_left _ (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
+  exact iSup_pow_le_prod_max_one_pow _ (fun τ ↦ hnrm τ (h τ)) A
+
+/-- Placewise integrability supplies the global weighted-product measurability. -/
+theorem aestronglyMeasurable_prod_norm_mul_iSup_pow {ι : Type*} [Fintype ι]
+    {G E : ι → Type*} [∀ τ, MeasurableSpace (G τ)] [∀ τ, SeminormedAddCommGroup (E τ)]
+    {μ : (τ : ι) → Measure (G τ)} [∀ τ, SigmaFinite (μ τ)]
+    (m' : (τ : ι) → G τ → E τ) (nrm : (τ : ι) → G τ → ℝ)
+    (hnrm_meas : ∀ τ, Measurable (nrm τ)) (A : ℕ)
+    (hint : ∀ τ, Integrable (fun x ↦ ‖m' τ x‖ * (max 1 (nrm τ x)) ^ A) (μ τ)) :
+    AEStronglyMeasurable (fun h : (τ : ι) → G τ ↦
+      (∏ τ, ‖m' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A) (Measure.pi μ) := by
+  let V (h : (τ : ι) → G τ) := ∏ τ, (max 1 (nrm τ (h τ))) ^ A
+  let Q (h : (τ : ι) → G τ) := ∏ τ, (‖m' τ (h τ)‖ * (max 1 (nrm τ (h τ))) ^ A)
+  have hQ : Integrable Q (Measure.pi μ) := Integrable.fintype_prod_dep hint
+  have hn (τ : ι) : Measurable (fun h : (σ : ι) → G σ ↦ nrm τ (h τ)) :=
+    (hnrm_meas τ).comp (measurable_pi_apply τ)
+  have hV : Measurable V := Finset.measurable_fun_prod Finset.univ fun τ _ ↦
+    (measurable_const.max (hn τ)).pow_const A
+  have hV_pos (h : (τ : ι) → G τ) : 0 < V h := Finset.prod_pos fun τ _ ↦
+    pow_pos (zero_lt_one.trans_le (le_max_left _ _)) A
+  have heq (h : (τ : ι) → G τ) :
+      (∏ τ, ‖m' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A =
+        Q h * (⨆ τ, nrm τ (h τ)) ^ A / V h := by
+    dsimp only [Q, V]
+    rw [Finset.prod_mul_distrib]
+    symm
+    rw [div_eq_mul_inv]
+    calc
+      _ = ((∏ τ, ‖m' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A) *
+          ((∏ τ, (max 1 (nrm τ (h τ))) ^ A) *
+            (∏ τ, (max 1 (nrm τ (h τ))) ^ A)⁻¹) := by ring
+      _ = _ := by rw [mul_inv_cancel₀ (hV_pos h).ne', mul_one]
+  have hfun : (fun h : (τ : ι) → G τ ↦
+      (∏ τ, ‖m' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A) =
+      (fun h ↦ Q h * (⨆ τ, nrm τ (h τ)) ^ A / V h) := funext heq
+  rw [hfun]
+  exact (hQ.aestronglyMeasurable.mul
+    ((Measurable.iSup hn).pow_const A).aestronglyMeasurable).div₀ hV.aestronglyMeasurable
+
+/-- The common-weight form of the product estimate has no cardinality loss. -/
+theorem integral_norm_prod_mul_pow_le {ι : Type*} [Fintype ι]
+    {G E E' : ι → Type*} [∀ τ, MeasurableSpace (G τ)]
+    [∀ τ, SeminormedAddCommGroup (E τ)] [∀ τ, SeminormedAddCommGroup (E' τ)]
+    {μ : (τ : ι) → Measure (G τ)} [∀ τ, SigmaFinite (μ τ)]
+    (m_u : (τ : ι) → G τ → E τ) (m_u' : (τ : ι) → G τ → E' τ)
+    (nrm : (τ : ι) → G τ → ℝ) (c : ι → ℝ) (A : ℕ)
+    (hnrm_meas : ∀ τ, Measurable (nrm τ)) (hnrm : ∀ τ x, 0 ≤ nrm τ x)
+    (hint : ∀ τ, Integrable (fun x ↦ ‖m_u' τ x‖ * (max 1 (nrm τ x)) ^ A) (μ τ))
+    (hle : ∀ τ, ∫ x, ‖m_u' τ x‖ * (max 1 (nrm τ x)) ^ A ∂μ τ ≤
+      c τ * ∫ x, ‖m_u τ x‖ ^ 2 ∂μ τ) :
+    Integrable (fun h : (τ : ι) → G τ ↦
+        (∏ τ, ‖m_u' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A) (Measure.pi μ) ∧
+      ∫ h, (∏ τ, ‖m_u' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A ∂Measure.pi μ ≤
+        (∏ τ, c τ) * ∫ h, (∏ τ, ‖m_u τ (h τ)‖) ^ 2 ∂Measure.pi μ := by
+  have hprod_int : Integrable (fun h : (τ : ι) → G τ ↦
+      ∏ τ, (‖m_u' τ (h τ)‖ * (max 1 (nrm τ (h τ))) ^ A)) (Measure.pi μ) :=
+    Integrable.fintype_prod_dep hint
+  have hbound (h : (τ : ι) → G τ) :
+      (∏ τ, ‖m_u' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A ≤
+        ∏ τ, (‖m_u' τ (h τ)‖ * (max 1 (nrm τ (h τ))) ^ A) :=
+    prod_norm_mul_iSup_pow_le m_u' nrm hnrm A h
+  have htarget_int : Integrable (fun h : (τ : ι) → G τ ↦
+      (∏ τ, ‖m_u' τ (h τ)‖) * (⨆ τ, nrm τ (h τ)) ^ A) (Measure.pi μ) := by
+    apply hprod_int.mono'
+      (aestronglyMeasurable_prod_norm_mul_iSup_pow m_u' nrm hnrm_meas A hint)
+    apply Filter.Eventually.of_forall
+    intro h
+    rw [Real.norm_of_nonneg (mul_nonneg (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
+      (pow_nonneg (Real.iSup_nonneg fun τ ↦ hnrm τ (h τ)) A))]
+    exact hbound h
+  have hsq : ∫ h, (∏ τ, ‖m_u τ (h τ)‖) ^ 2 ∂Measure.pi μ =
+      ∏ τ, ∫ x, ‖m_u τ x‖ ^ 2 ∂μ τ := by
+    calc
+      _ = ∫ h, ∏ τ, ‖m_u τ (h τ)‖ ^ 2 ∂Measure.pi μ := by
+        apply integral_congr_ae
+        exact Filter.Eventually.of_forall fun h ↦
+          (Finset.prod_pow Finset.univ 2 fun τ ↦ ‖m_u τ (h τ)‖).symm
+      _ = _ := by
+        rw [integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := μ)
+          (fun τ x ↦ ‖m_u τ x‖ ^ 2)]
+  refine ⟨htarget_int, ?_⟩
+  calc
+    _ ≤ ∫ h, ∏ τ, (‖m_u' τ (h τ)‖ * (max 1 (nrm τ (h τ))) ^ A)
+        ∂Measure.pi μ := integral_mono htarget_int hprod_int hbound
+    _ = ∏ τ, ∫ x, ‖m_u' τ x‖ * (max 1 (nrm τ x)) ^ A ∂μ τ := by
+      rw [integral_fintype_prod_eq_prod (𝕜 := ℝ) (μ := μ)
+        (fun τ x ↦ ‖m_u' τ x‖ * (max 1 (nrm τ x)) ^ A)]
+    _ ≤ ∏ τ, (c τ * ∫ x, ‖m_u τ x‖ ^ 2 ∂μ τ) := by
+      apply Finset.prod_le_prod₀
+      · intro τ _
+        exact integral_nonneg fun x ↦ mul_nonneg (norm_nonneg _)
+          (pow_nonneg (zero_le_one.trans (le_max_left _ _)) A)
+      · intro τ _
+        exact hle τ
+    _ = _ := by rw [Finset.prod_mul_distrib, hsq]
 
 end TauCeti
