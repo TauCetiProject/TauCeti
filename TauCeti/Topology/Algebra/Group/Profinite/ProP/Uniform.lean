@@ -386,7 +386,7 @@ noncomputable def IsUniform.powHomeomorph (hG : IsUniform p G) (n : ℕ) :
     have hx : ((1 : G) ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1) := by
       simpa only [one_pow, inv_one, one_mul] using x.property
     obtain ⟨y, hy, hyx⟩ := hG.isPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ
-      hp.out hG.isProP hG.isTopologicallyFinitelyGenerated hx
+      hp.out hG.isProP hx
     exact ⟨⟨y, by simpa only [inv_one, one_mul] using hy⟩, Subtype.ext hyx⟩
   letI : CompactSpace (pLowerCentralSeries p G n) :=
     isCompact_iff_compactSpace.mp (isClosed_pLowerCentralSeries n).isCompact

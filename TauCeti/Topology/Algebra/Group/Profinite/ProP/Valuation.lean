@@ -200,7 +200,7 @@ private theorem add_le_uniformWeight_commutator (hG : IsUniform p G) (x y : G) :
     split_ifs with hp'
     · subst p
       exact hG.isPowerful.commutator_mem_pLowerCentralSeries_of_two
-        hG.isProP hG.isTopologicallyFinitelyGenerated hi hj
+        hG.isProP hi hj
     · exact commutator_mem_pLowerCentralSeries hi hj
   calc
     uniformWeight p x + uniformWeight p y =

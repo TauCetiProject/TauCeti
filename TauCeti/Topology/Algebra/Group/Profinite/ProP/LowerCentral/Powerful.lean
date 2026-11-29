@@ -50,8 +50,8 @@ For torsion lifting and injectivity of `π`, modulo `λ_{j+2}` the `p`-th power 
 this uses `TauCeti.IsPowerful.gradedBracket_eq_zero_of_two` or
 `TauCeti.IsPowerful.commutator_pLowerCentralSeries_top_le_add_two`. Successive approximation then
 shows that if `x ^ p ∈ λ_{k+2}`, some `z ≡ x` modulo `λ_{k+1}` has `z ^ p = 1`
-(`TauCeti.IsPowerful.exists_pow_eq_one_of_pow_mem`), and under finite generation solves general
-power equations (`TauCeti.IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ`), so
+(`TauCeti.IsPowerful.exists_pow_eq_one_of_pow_mem`), as a special case of solving general power
+equations (`TauCeti.IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ`), so
 injectivity of `π` characterizes absence of `p`-torsion
 (`TauCeti.IsPowerful.forall_eq_one_of_pow_eq_one_iff_injective_gradedPow`) and holds in every
 torsion-free powerful pro-`p` group (`TauCeti.IsPowerful.gradedPow_injective`).
@@ -464,75 +464,26 @@ theorem IsPowerful.mk_mul_pow_of_isProP (hp : p.Prime) (hG : IsPowerful p G) (hP
         (commutator_mem_pLowerCentralSeries_succ hwy w)
         (pow_mem_pLowerCentralSeries hwy)
 
-/-- **Lifting a `p`-th power that lies too deep to an element of order dividing `p`**
-(Dixon–du Sautoy–Mann–Segal, Lemma 4.2): in a profinite powerful pro-`p` group, for a prime `p`,
-if `x ^ p ∈ λ_{k+2}` then some `z ≡ x` modulo `λ_{k+1}` has `z ^ p = 1`. No finite generation is
-needed. -/
-theorem IsPowerful.exists_pow_eq_one_of_pow_mem (hp : p.Prime) (hG : IsPowerful p G)
-    (hP : IsProP p G) {k : ℕ} {x : G}
-    (hx : x ^ p ∈ pLowerCentralSeries p G (k + 1 + 1)) :
-    ∃ z : G, x⁻¹ * z ∈ pLowerCentralSeries p G (k + 1) ∧ z ^ p = 1 := by
-  -- `C n` is the closed set of `z ≡ x` modulo `λ_{k+1}` with `z ^ p ∈ λ_{k+n+2}`. Each is nonempty,
-  -- by successive corrections `z ↦ z * w⁻¹` with `w ∈ λ_{k+n+1}`, and compactness gives a point
-  -- in all of them.
-  let C (n : ℕ) : Set G := (x⁻¹ * ·) ⁻¹' (pLowerCentralSeries p G (k + 1) : Set G) ∩
-    (· ^ p) ⁻¹' (pLowerCentralSeries p G (k + n + 1 + 1) : Set G)
-  have hclosed (n : ℕ) : IsClosed (C n) :=
-    ((isClosed_pLowerCentralSeries _).preimage (continuous_const.mul continuous_id)).inter
-      ((isClosed_pLowerCentralSeries _).preimage (continuous_pow p))
-  have hanti (n : ℕ) : C (n + 1) ⊆ C n :=
-    Set.inter_subset_inter_right _ (Set.preimage_mono (pLowerCentralSeries_antitone (by omega)))
-  have hne (n : ℕ) : (C n).Nonempty := by
-    induction n with
-    | zero => exact ⟨x, by simpa [C] using hx⟩
-    | succ n ih =>
-      obtain ⟨z, hz, hzp⟩ := ih
-      -- Correct `z` by some `w ∈ λ_{k+n+1}` with `w ^ p ≡ z ^ p` modulo `λ_{k+n+3}`.
-      obtain ⟨a, ha⟩ :=
-        hG.gradedPow_surjective_of_isProP hp hP (k + n + 1) (gradedMk p G _ ⟨z ^ p, hzp⟩)
-      obtain ⟨w, rfl⟩ := gradedMk_surjective _ a
-      rw [gradedPow_gradedMk, gradedMk_eq_gradedMk_iff, QuotientGroup.eq] at ha
-      have hmul := hG.mk_mul_pow_of_isProP hp hP z (inv_mem w.property)
-      rw [QuotientGroup.eq, inv_pow] at hmul
-      -- `ha` says `(w ^ p)⁻¹ * z ^ p ∈ λ_{k+n+3}`, hence `z ^ p * (w ^ p)⁻¹` by normality.
-      have hzw : z ^ p * ((w : G) ^ p)⁻¹ ∈ pLowerCentralSeries p G (k + n + 1 + 1 + 1) := by
-        have := (pLowerCentralSeries_normal _).conj_mem _ ha ((w : G) ^ p)
-        rwa [mul_inv_cancel_left] at this
-      refine ⟨z * (w : G)⁻¹, ?_, ?_⟩
-      · rw [Set.mem_preimage, SetLike.mem_coe, ← mul_assoc]
-        exact mul_mem hz (inv_mem (pLowerCentralSeries_antitone (by omega) w.property))
-      · have hmem := mul_mem hmul (inv_mem hzw)
-        rwa [mul_inv_cancel_right, inv_mem_iff] at hmem
-  -- Intersecting the nested compact closed sets gives a limit `z ≡ x` with `z ^ p ∈ ⋂_m λ_m = ⊥`.
-  obtain ⟨z, hz⟩ := (hclosed 0).isCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    C hanti hne hclosed
-  rw [Set.mem_iInter] at hz
-  refine ⟨z, (hz 0).1, Subgroup.mem_bot.mp ?_⟩
-  rw [← hP.iInf_pLowerCentralSeries_eq_bot hp, Subgroup.mem_iInf]
-  exact fun m ↦ pLowerCentralSeries_antitone (by omega) (hz m).2
-
 /-- A solution of the power equation modulo one term of the lower `p`-series can be
 corrected modulo the next term, by multiplying by an element of the preceding term. -/
-private theorem lift_pow (hp : p.Prime) (hG : IsPowerful p G)
-    (hfg : IsTopologicallyFinitelyGenerated G) {n : ℕ} {x y : G}
-    (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
+private theorem lift_pow (hp : p.Prime) (hG : IsPowerful p G) (hP : IsProP p G)
+    {n : ℕ} {x y : G} (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
     ∃ w : pLowerCentralSeries p G n,
       ((y * (w : G)) ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1 + 1) := by
   let z : pLowerCentralSeries p G (n + 1) := ⟨_, hxy⟩
-  obtain ⟨a, ha⟩ := hG.gradedPow_surjective hp
-    (hfg.isOpen_pLowerCentralSeries hp _) (gradedMk p G (n + 1) z)
+  obtain ⟨a, ha⟩ := hG.gradedPow_surjective_of_isProP hp hP n (gradedMk p G (n + 1) z)
   obtain ⟨w, rfl⟩ := gradedMk_surjective n a
   rw [gradedPow_gradedMk, gradedMk_eq_gradedMk_iff] at ha
-  have hyw := hG.mk_mul_pow hp (hfg.isOpen_pLowerCentralSeries hp _) y w.property
+  have hyw := hG.mk_mul_pow_of_isProP hp hP y w.property
   refine ⟨w, QuotientGroup.eq.mp ?_⟩
   simp only [← QuotientGroup.mk'_apply, z, map_mul, map_inv] at ha hyw ⊢
   rw [hyw, ha, mul_inv_cancel_left]
 
-/-- In a topologically finitely generated powerful pro-`p` group, a solution to the
-`p`-th power equation modulo `λ_{n+1}` lifts to an exact solution in the same coset of `λ_n`. -/
+/-- In a profinite powerful pro-`p` group, a solution to the `p`-th power equation modulo
+`λ_{n+1}` lifts to an exact solution in the same coset of `λ_n`. No finite generation is needed. -/
 theorem IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ (hp : p.Prime)
-    (hG : IsPowerful p G) (hP : IsProP p G) (hfg : IsTopologicallyFinitelyGenerated G)
-    {n : ℕ} {x y : G} (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
+    (hG : IsPowerful p G) (hP : IsProP p G) {n : ℕ} {x y : G}
+    (hxy : (y ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1)) :
     ∃ z : G, y⁻¹ * z ∈ pLowerCentralSeries p G n ∧ z ^ p = x := by
   -- Keep the chosen coset modulo `λ_n` while solving to higher and higher precision.
   let C (k : ℕ) : Set G := (y⁻¹ * ·) ⁻¹' (pLowerCentralSeries p G n : Set G) ∩
@@ -547,7 +498,7 @@ theorem IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ (hp : p
     | zero => exact ⟨y, by simpa [C] using hxy⟩
     | succ k ih =>
       obtain ⟨z, hz, hzx⟩ := ih
-      obtain ⟨w, hw⟩ := lift_pow hp hG hfg hzx
+      obtain ⟨w, hw⟩ := lift_pow hp hG hP hzx
       refine ⟨z * (w : G), ?_, ?_⟩
       · rw [Set.mem_preimage, SetLike.mem_coe, ← mul_assoc]
         exact mul_mem hz (pLowerCentralSeries_antitone (Nat.le_add_right n k) w.property)
@@ -559,24 +510,32 @@ theorem IsPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ (hp : p
   rw [← hP.iInf_pLowerCentralSeries_eq_bot hp, Subgroup.mem_iInf]
   exact fun k ↦ pLowerCentralSeries_antitone (by omega) (hz k).2
 
-/-- At `2`, commutators in a topologically finitely generated powerful pro-`2` group lie
+/-- **Lifting a `p`-th power that lies too deep to an element of order dividing `p`**
+(Dixon–du Sautoy–Mann–Segal, Lemma 4.2): in a profinite powerful pro-`p` group, for a prime `p`,
+if `x ^ p ∈ λ_{k+2}` then some `z ≡ x` modulo `λ_{k+1}` has `z ^ p = 1`. No finite generation is
+needed. -/
+theorem IsPowerful.exists_pow_eq_one_of_pow_mem (hp : p.Prime) (hG : IsPowerful p G)
+    (hP : IsProP p G) {k : ℕ} {x : G}
+    (hx : x ^ p ∈ pLowerCentralSeries p G (k + 1 + 1)) :
+    ∃ z : G, x⁻¹ * z ∈ pLowerCentralSeries p G (k + 1) ∧ z ^ p = 1 :=
+  hG.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ hp hP (n := k + 1) (x := 1) (y := x)
+    (by simpa only [mul_one, inv_mem_iff] using hx)
+
+/-- At `2`, commutators in a profinite powerful pro-`2` group lie
 one step deeper than the lower `p`-series estimate for general pro-`p` groups. -/
 theorem IsPowerful.commutator_mem_pLowerCentralSeries_of_two
-    (hG : IsPowerful 2 G) (hP : IsProP 2 G) (hfg : IsTopologicallyFinitelyGenerated G)
+    (hG : IsPowerful 2 G) (hP : IsProP 2 G)
     {i j : ℕ} {x y : G} (hx : x ∈ pLowerCentralSeries 2 G i) (hy : y ∈ pLowerCentralSeries 2 G j) :
     ⁅x, y⁆ ∈ pLowerCentralSeries 2 G (i + j + 2) := by
   induction j generalizing y with
   | zero =>
-    have hz := hG.gradedBracket_eq_zero_of_two
-      (hfg.isOpen_pLowerCentralSeries Nat.prime_two (i + 1))
-      (gradedMk 2 G i ⟨x, hx⟩) (gradedMkZero 2 G y)
-    rw [gradedBracket_gradedMk_gradedMkZero, gradedMk_eq_zero_iff] at hz
-    exact pLowerCentralSeries_antitone (by omega) hz
+    exact hG.commutator_pLowerCentralSeries_top_le_add_two hP i
+      (commutator_mem_commutator hx (mem_top y))
   | succ j ih =>
     have hy' : ((1 : G) ^ 2)⁻¹ * y ∈ pLowerCentralSeries 2 G (j + 1) := by
       simpa only [one_pow, inv_one, one_mul] using hy
     obtain ⟨z, hz, rfl⟩ := hG.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ
-      Nat.prime_two hP hfg hy'
+      Nat.prime_two hP hy'
     have hc := ih (by simpa only [inv_one, one_mul] using hz)
     have hcentral := commutator_mem_pLowerCentralSeries_succ hc z
     have hmem := (commutatorElement_pow_right_mem_iff hcentral 2).mpr
