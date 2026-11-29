@@ -36,8 +36,8 @@ the quiver side are the following.
   hence the `Nat.card` of each set of arrows
   (`CategoryTheory.Equivalence.card_arrows_irreducibleMorphismQuiverVertexEquiv`), and dimensions
   one and zero determine the valuation
-  (`TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_some_one_one_of_finrank_eq_one`,
-  `TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_none_of_finrank_eq_zero`).
+  (`TauCeti.irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one`,
+  `TauCeti.IrreducibleMorphismQuiver.isSome_valuationMatrix_iff`).
 * `TauCeti.IrreducibleMorphismQuiver.translate_a2VertexEquiv`, the partial translation of the
   one-arrow quiver, which is read off the almost-split sequence
   `TauCeti.isAlmostSplit_kroneckerARSequence`. The equivalence commutes with the two translations
@@ -118,8 +118,11 @@ theorem valuationMatrix_upperTriangularARVertexEquiv (i j : Fin 3) :
   rw [upperTriangularRepVertex_vertexEquiv, upperTriangularRepVertex_vertexEquiv,
     card_arrows_a2VertexEquiv, card_arrows] at h
   split_ifs at h ⊢
-  · exact valuationMatrix_eq_some_one_one_of_finrank_eq_one h.symm
-  · exact valuationMatrix_eq_none_of_finrank_eq_zero h.symm
+  · exact valuationMatrix_eq_some_iff.mpr
+      (irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one h.symm)
+  · rw [← Option.not_isSome_iff_eq_none, isSome_valuationMatrix_iff,
+      ← finrank_irreducibleMorphismSpace_pos_iff k, ← h]
+    exact lt_irrefl 0
 
 /-- The partial translation sends the source simple to the target simple and is undefined on
 the two projective vertices. -/

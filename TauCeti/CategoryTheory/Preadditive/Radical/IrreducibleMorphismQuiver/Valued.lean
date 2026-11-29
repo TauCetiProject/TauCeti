@@ -46,10 +46,6 @@ translation quiver in `TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Valued
 * `TauCeti.IrreducibleMorphismQuiver.isSome_valuationMatrix_iff`: between classes with local
   endomorphism rings and finite-dimensional `Irr(M, N)`, there is an arrow exactly when an
   irreducible morphism exists.
-* `TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_some_one_one_of_finrank_eq_one` and
-  `TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_none_of_finrank_eq_zero`: over a field,
-  a one-dimensional `Irr(M, N)` gives an arrow of valuation `(1, 1)` and a zero-dimensional one
-  gives no arrow.
 * `TauCeti.ARTranslation.isValuedTranslationQuiver_iff`: the condition of a valued translation
   quiver for the translation of `T`.
 
@@ -135,28 +131,6 @@ theorem isSome_valuationMatrix_iff {k : Type w} [CommRing k] [Linear k C]
       ∃ f : a.representative ⟶ b.representative, IsIrreducibleMorphism f := by
   rw [← not_iff_not, Option.not_isSome_iff_eq_none, valuationMatrix_eq_none_iff,
     irreducibleMorphismValuation_fst_pos_iff, irreducibleMorphismValuation_snd_pos_iff, and_self]
-
-/-- **A one-dimensional space of irreducible morphisms gives an arrow of valuation `(1, 1)`**,
-between classes whose representatives have local endomorphism rings. -/
-theorem valuationMatrix_eq_some_one_one_of_finrank_eq_one {k : Type w} [Field k] [Linear k C]
-    {a b : IrreducibleMorphismQuiver k P} [IsLocalRing (End a.representative)]
-    [IsLocalRing (End b.representative)]
-    (h : Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) = 1) :
-    valuationMatrix k P a b = some (1, 1) :=
-  valuationMatrix_eq_some_iff.mpr (irreducibleMorphismValuation_eq_one_one_of_finrank_eq_one h)
-
-/-- **A zero-dimensional space of irreducible morphisms gives no arrow**, between classes whose
-representatives have local endomorphism rings, when the space is finite-dimensional over the
-ground field. -/
-theorem valuationMatrix_eq_none_of_finrank_eq_zero {k : Type w} [Field k] [Linear k C]
-    {a b : IrreducibleMorphismQuiver k P} [IsLocalRing (End a.representative)]
-    [IsLocalRing (End b.representative)]
-    [Module.Finite k (irreducibleMorphismSpace k a.representative b.representative)]
-    (h : Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) = 0) :
-    valuationMatrix k P a b = none := by
-  rw [← Option.not_isSome_iff_eq_none, isSome_valuationMatrix_iff,
-    ← finrank_irreducibleMorphismSpace_pos_iff k, h]
-  exact lt_irrefl 0
 
 end IrreducibleMorphismQuiver
 
