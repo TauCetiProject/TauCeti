@@ -51,11 +51,6 @@ theorem trace_starProjection :
   have h := (LinearMap.IsIdempotentElem.isProj_range _ hU).trace
   rwa [hr] at h
 
-/-- The orthogonal projection onto the span of a nonzero vector has trace one. -/
-theorem trace_starProjection_span_singleton {v : E} (hv : v ≠ 0) :
-    LinearMap.trace 𝕜 E (Submodule.span 𝕜 {v}).starProjection.toLinearMap = 1 := by
-  rw [trace_starProjection, finrank_span_singleton hv, Nat.cast_one]
-
 variable {U} in
 /-- The orthogonal projection onto a proper subspace `U` has determinant zero: its kernel is
 `Uᗮ ≠ 0`. -/

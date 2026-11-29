@@ -65,7 +65,9 @@ theorem firstCoordinateNormSqSubHalf_eq_quadraticFrameFunction
         {EuclideanSpace.single (0 : Fin 3) (1 : ℂ)}).starProjection.toLinearMap -
         (1 / 2 : ℂ) • LinearMap.id).quadraticFrameFunction v := by
   have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by norm_num
-  rw [hhalf, LinearMap.quadraticFrameFunction_sub_smul_id,
+  rw [hhalf, Complex.coe_smul, LinearMap.quadraticFrameFunction_sub,
+    LinearMap.quadraticFrameFunction_smul, LinearMap.quadraticFrameFunction_id]
+  simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
     quadraticFrameFunction_firstCoordinateProjection_apply, firstCoordinateNormSqSubHalf_apply]
 
 /-- The shifted first-coordinate projection has trace `-1/2`. -/
@@ -74,8 +76,8 @@ theorem trace_firstCoordinateProjection_sub_half_id :
       ((Submodule.span ℂ
         {EuclideanSpace.single (0 : Fin 3) (1 : ℂ)}).starProjection.toLinearMap -
         (1 / 2 : ℂ) • LinearMap.id) = -(1 / 2) := by
-  rw [map_sub, map_smul, Submodule.trace_starProjection_span_singleton (by simp),
-    LinearMap.trace_id]
+  rw [map_sub, map_smul, Submodule.trace_starProjection, finrank_span_singleton (by simp),
+    Nat.cast_one, LinearMap.trace_id]
   norm_num
 
 /-- The shifted squared norm of the first coordinate has frame weight `-1/2`. -/
@@ -84,8 +86,9 @@ theorem isFrameFunction_firstCoordinateNormSqSubHalf :
       firstCoordinateNormSqSubHalf v.val) (-(1 / 2)) := by
   let P := (Submodule.span ℂ
     {EuclideanSpace.single (0 : Fin 3) (1 : ℂ)}).starProjection.toLinearMap
-  have htrace : LinearMap.trace ℂ _ P = 1 :=
-    Submodule.trace_starProjection_span_singleton (by simp)
+  have htrace : LinearMap.trace ℂ _ P = 1 := by
+    dsimp only [P]
+    rw [Submodule.trace_starProjection, finrank_span_singleton (by simp), Nat.cast_one]
   have hP : IsFrameFunction P.quadraticFrameFunction 1 := by
     simpa only [htrace, Complex.one_re] using P.isFrameFunction_quadratic
   convert hP.add_const (-(1 / 2)) using 1

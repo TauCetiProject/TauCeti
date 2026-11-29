@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.Normed.Group.Submodule
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 
 /-!
@@ -26,23 +27,6 @@ public section
 
 open scoped InnerProductSpace
 
-namespace Submodule
-
-variable {𝕜 E α : Type*} [Ring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
-
-/-- Restrict a function on the ambient unit sphere to the unit sphere of a submodule. -/
-def restrictUnitSphere (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
-    (v : {x : K // ‖x‖ = 1}) : α :=
-  f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩
-
-/-- Evaluate a restricted unit-sphere function at the corresponding ambient unit vector. -/
-@[simp] theorem restrictUnitSphere_apply (K : Submodule 𝕜 E) (f : {x : E // ‖x‖ = 1} → α)
-    (v : {x : K // ‖x‖ = 1}) :
-    K.restrictUnitSphere f v = f ⟨(v.val : E), (Submodule.norm_coe v.val).trans v.property⟩ := by
-  rw [restrictUnitSphere]
-
-end Submodule
-
 namespace TauCeti
 
 /-- The sums of a frame function over orthonormal bases of `K` and `Kᗮ` add to its weight. -/
@@ -57,7 +41,15 @@ theorem IsFrameFunction.sum_orthonormalBasis_add_sum_orthonormalBasis_orthogonal
   let d := (b.prod c).map K.orthogonalDecomposition.symm
   have hinl (i : ι) : d (Sum.inl i) = (b i : E) := by simp [d]
   have hinr (j : κ) : d (Sum.inr j) = (c j : E) := by simp [d]
-  simpa only [Fintype.sum_sum_type, hinl, hinr] using hf.sum_eq d
+  have hinl_unit (i : ι) :
+      (⟨d (Sum.inl i), d.norm_eq_one (Sum.inl i)⟩ : {x : E // ‖x‖ = 1}) =
+        ⟨(b i : E), (Submodule.norm_coe (b i)).trans (b.norm_eq_one i)⟩ :=
+    Subtype.ext (hinl i)
+  have hinr_unit (j : κ) :
+      (⟨d (Sum.inr j), d.norm_eq_one (Sum.inr j)⟩ : {x : E // ‖x‖ = 1}) =
+        ⟨(c j : E), (Submodule.norm_coe (c j)).trans (c.norm_eq_one j)⟩ :=
+    Subtype.ext (hinr j)
+  simpa only [Fintype.sum_sum_type, hinl_unit, hinr_unit] using hf.sum_eq d
 
 /-- Restriction to `K` subtracts the basis sum on its orthogonal complement from the weight. -/
 theorem IsFrameFunction.restrict_of_orthonormalBasis
