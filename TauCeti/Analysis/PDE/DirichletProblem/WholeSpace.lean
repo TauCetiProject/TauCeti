@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
+import TauCeti.Analysis.PDE.SymmetricEnergy
 import TauCeti.Analysis.Sobolev.W1p.Density
 
 /-!
@@ -30,7 +31,13 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   shifted equation is the unshifted one with the scalar datum `f - κ u`.
 * `TauCeti.PDE.forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing`: a solution against
   test functions solves the equation against all of `H¹(ℝ^ι)`, with the right side written
-  as `TauCeti.PDE.dirichletForcing` plus `TauCeti.PDE.divergenceForcing`.
+  as `TauCeti.PDE.dirichletForcing` plus `TauCeti.PDE.divergenceForcing`;
+  `TauCeti.PDE.forall_energyFormH1_eq_integral_mul_add_integral_inner` writes it as the integrals
+  `∫ f v + ∫ ⟨G, ∇v⟩`.
+* `TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose`: reciprocity between a
+  solution and a solution of the adjoint equation, whose principal coefficient is `aᵀ`. Testing
+  each equation with the other solution gives `∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`, so bounds
+  on adjoint solutions bound the solutions by duality.
 
 Regularity of the solution on `ℝ^{n+1}`, for coefficients of small mean oscillation and data
 also in `Lᵖ`, is in `TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/ZeroOrderShift.lean`.
@@ -134,6 +141,83 @@ theorem forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing
     dirichletForcing_apply, divergenceForcing_apply, inner_neg_left, neg_neg, hsubLp,
     inner_sub_left, hκint]
   ring
+
+/-- A solution of the shifted equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` on `ℝ^ι` against test
+functions solves it against every `v ∈ H¹(ℝ^ι)`:
+
+`∫ ⟨a ∇u, ∇v⟩ + κ ∫ u v = ∫ f v + ∫ ⟨G, ∇v⟩`. -/
+theorem forall_energyFormH1_eq_integral_mul_add_integral_inner
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤
+      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+        Set (EuclideanSpace ℝ ι))))
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 volume) (hG : MemLp G 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (v : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2) :
+    energyFormH1 a 0 (fun _ => κ) u v =
+      ∫ x, f x * W1p.value v x ∂volume + ∫ x, ⟪G x, W1p.gradient v x⟫_ℝ ∂volume := by
+  have hfT : MemLp f 2 (volume.restrict
+      ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hf
+  have hGT : MemLp G 2 (volume.restrict
+      ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hG
+  rw [forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing hcoeff hfT hGT
+    (forall_energyFormH1_zero_zero_eq_of_shift hcoeff hf hu)
+    ⟨v, W1p.mem_w1p0Submodule_top (by norm_num) v⟩, dirichletForcing_apply_eq_setIntegral,
+    divergenceForcing_apply_eq_neg_setIntegral, ← integral_neg]
+  have hf1 := hfT.coeFn_toLp
+  have hneg := (Lp.coeFn_neg hGT.toLp).trans hGT.coeFn_toLp.neg
+  simp only [Opens.coe_top, Measure.restrict_univ] at hf1 hneg ⊢
+  congr 1
+  · exact integral_congr_ae (hf1.mono fun x hx => by simp only [hx])
+  · exact integral_congr_ae (hneg.mono fun x hx => by
+      simp only [hx, Pi.neg_apply, inner_neg_left, neg_neg])
+
+open Matrix in
+/-- **Reciprocity for the whole-space equation with a zero-order shift.** Let `u ∈ H¹(ℝ^ι)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` and let `w ∈ H¹(ℝ^ι)` solve the adjoint equation
+`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H`, both weakly, with data in `L²(ℝ^ι)` and essentially bounded
+coefficients. Then
+
+`∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`,
+
+both sides being `∫ ⟨a ∇u, ∇w⟩ + κ ∫ u w`. Bounds on adjoint solutions in terms of `(g, H)` thus
+bound the pairings of `u` and `∇u` by duality. -/
+theorem integral_mul_add_integral_inner_eq_of_forall_transpose
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤
+      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+        Set (EuclideanSpace ℝ ι))))
+    (hcoeffT : MemLp (fun x => energyIntegrand (a x)ᵀ 0 0) ⊤
+      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+        Set (EuclideanSpace ℝ ι))))
+    {u w : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f g : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 volume) (hG : MemLp G 2 volume)
+    (hg : MemLp g 2 volume) (hH : MemLp H 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (hw : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 (fun x => (a x)ᵀ) 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, g x * φ x ∂volume +
+          ∫ x, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    ∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume =
+      ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
+  rw [← forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeffT hg hH hw u,
+    ← forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeff hf hG hu w, energyFormH1_def,
+    energyFormH1_def]
+  -- The adjoint form `aᵀ(w, u)` is `a(u, w)`.
+  exact integral_congr_ae (ae_of_all _ fun x => by
+    simpa only [Pi.zero_apply] using energyIntegrand_zero_drift_transpose_apply (a x) κ
+      (jetField w x) (jetField u x))
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
 /-- On a test function `φ`, the functional `v ↦ ∫ f v + ∫ ⟪G, ∇v⟫` of the shifted equation on
