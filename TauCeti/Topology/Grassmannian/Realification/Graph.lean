@@ -25,15 +25,15 @@ namespace finiteGrassmannian
 /-- After reindexing the ambient coordinates by distributivity, scalar forgetting sends the
 graph of `A` to the graph of its matrix realification in interleaved coordinates. The transpose
 accounts for the row-vector convention of the Grassmannian chart. -/
-@[simp] theorem realify_graph {r q : ℕ} (A : Matrix (Fin r) (Fin q) ℂ) :
+@[simp] theorem map_realify_graph {r q : ℕ} (A : Matrix (Fin r) (Fin q) ℂ) :
     let e := LinearEquiv.funCongrLeft ℝ ℝ
       (finCongr (Nat.mul_add 2 r q).symm)
     let B := Matrix.reindex (complexRealSumIndexEquiv r) (complexRealSumIndexEquiv q)
       (A.transpose.realify).transpose
     map e.toLinearMap e.injective (graph A).realify = graph B := by
   intro e B
-  let s := (splitCoords (𝕜 := ℂ) (M := ℂ) r q).toLinearEquiv
-  let t := (splitCoords (𝕜 := ℝ) (M := ℝ) (2 * r) (2 * q)).toLinearEquiv
+  let s := LinearEquiv.piFinAppend ℂ ℂ r q
+  let t := LinearEquiv.piFinAppend ℝ ℝ (2 * r) (2 * q)
   let c := (complexPiEquivRealPi r).toLinearEquiv
   let d := (complexPiEquivRealPi q).toLinearEquiv
   apply Subtype.ext
@@ -45,12 +45,12 @@ accounts for the row-vector convention of the Grassmannian chart. -/
     apply LinearMap.ext
     intro z
     simpa only [t, e, c, d, s, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.prodCongr_apply,
+      LinearEquiv.prodCongr_apply, LinearEquiv.piFinAppend_apply, splitCoords_apply,
       LinearMap.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
       splitCoords_complexPiEquivRealPi (m := r) (n := q) z
   simp only [← Submodule.map_comp, hs]
   rw [Submodule.map_comp, ← Submodule.restrictScalars_map]
-  rw [map_splitCoords_graph, map_splitCoords_graph, LinearMap.map_graph_restrictScalars]
+  rw [map_piFinAppend_graph, map_piFinAppend_graph, LinearMap.map_graph_restrictScalars]
   congr 1
   apply LinearMap.ext
   intro w

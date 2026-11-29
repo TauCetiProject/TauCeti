@@ -89,15 +89,14 @@ theorem mem_graph_iff (A : Matrix (Fin r) (Fin q) 𝕜) (v : Fin (r + q) → �
 
 /-- Splitting the ambient coordinates identifies the graph plane of a matrix with the
 linear-map graph of multiplication by that matrix on the right. -/
-theorem map_splitCoords_graph [TopologicalSpace 𝕜] (A : Matrix (Fin r) (Fin q) 𝕜) :
-    (graph A).val.map (splitCoords (𝕜 := 𝕜) r q).toLinearEquiv.toLinearMap =
+theorem map_piFinAppend_graph (A : Matrix (Fin r) (Fin q) 𝕜) :
+    (graph A).val.map (LinearEquiv.piFinAppend 𝕜 𝕜 r q).toLinearMap =
       A.transpose.toLin'.graph := by
   ext p
-  obtain ⟨v, rfl⟩ := (splitCoords (𝕜 := 𝕜) r q).surjective p
-  simp only [Submodule.mem_map_equiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
-    ContinuousLinearEquiv.symm_apply_apply]
+  obtain ⟨v, rfl⟩ := (LinearEquiv.piFinAppend 𝕜 𝕜 r q).surjective p
+  simp only [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
   simpa only [LinearMap.mem_graph_iff, Matrix.toLin'_apply, Matrix.mulVec_transpose,
-    splitCoords_apply] using mem_graph_iff A v
+    LinearEquiv.piFinAppend_apply] using mem_graph_iff A v
 
 /-- Graph coordinates determine their plane uniquely. -/
 theorem graph_injective : Function.Injective (graph : Matrix (Fin r) (Fin q) 𝕜 → _) := by

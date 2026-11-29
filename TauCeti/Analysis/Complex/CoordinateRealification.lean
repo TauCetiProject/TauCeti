@@ -156,11 +156,13 @@ theorem complexPiEquivRealPi_apply_two_mul_add_one {n : ℕ} (z : Fin n → ℂ)
 theorem complexPiEquivRealPi_apply_complexRealIndexEquiv {n : ℕ} (z : Fin n → ℂ)
     (i : Fin n) (k : Fin 2) :
     complexPiEquivRealPi n z (complexRealIndexEquiv n (i, k)) = ![(z i).re, (z i).im] k := by
-  rcases (show k = 0 ∨ k = 1 from by omega) with rfl | rfl
-  · rw [show complexRealIndexEquiv n (i, 0) = ⟨2 * i.val, by omega⟩ from Fin.ext (by simp)]
-    exact complexPiEquivRealPi_apply_two_mul z i
-  · rw [show complexRealIndexEquiv n (i, 1) = ⟨2 * i.val + 1, by omega⟩ from Fin.ext (by simp)]
-    exact complexPiEquivRealPi_apply_two_mul_add_one z i
+  fin_cases k
+  · convert complexPiEquivRealPi_apply_two_mul z i using 2
+    · exact Fin.ext (by simp)
+    · rfl
+  · convert complexPiEquivRealPi_apply_two_mul_add_one z i using 2
+    · exact Fin.ext (by simp)
+    · rfl
 
 /-- Restricting interleaved coordinates to the two consecutive complex blocks realifies each
 block separately. -/

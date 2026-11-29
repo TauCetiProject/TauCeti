@@ -17,8 +17,8 @@ import TauCeti.Topology.VectorBundle.Hom
 # Realification of the finite tautological bundle
 
 Pulling back the real tautological bundle along scalar forgetting gives the underlying
-real bundle of the complex tautological bundle. The fibrewise identification interleaves
-the real and imaginary parts of the complex coordinates.
+real bundle of the complex tautological bundle. The comparison uses `TauCeti.bundleHomeomorph`
+with the fibrewise identification that interleaves the real and imaginary coordinates.
 -/
 
 public section
@@ -32,34 +32,43 @@ variable {r N : ℕ}
 
 private theorem map_tautological_restrictScalars (V : finiteGrassmannian ℂ r N) :
     (V.toEuclidean.starProjection.range.restrictScalars ℝ).map
-        (complexEuclideanRealLinearIsometryEquiv N).toLinearEquiv.toLinearMap =
+        ((complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv :
+          EuclideanSpace ℂ (Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin (2 * N))) =
       V.realify.toEuclidean.starProjection.range := by
   rw [Submodule.range_starProjection, Submodule.range_starProjection]
   ext x
-  obtain ⟨z, rfl⟩ := (complexEuclideanRealLinearIsometryEquiv N).surjective x
-  simp only [Submodule.mem_map_equiv, LinearIsometryEquiv.coe_symm_toLinearEquiv,
-    LinearIsometryEquiv.symm_apply_apply,
+  obtain ⟨z, rfl⟩ :=
+    (complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.surjective x
+  simp only [Submodule.mem_map_equiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    ContinuousLinearEquiv.symm_apply_apply]
+  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     Submodule.restrictScalars_mem, mem_toEuclidean, ofLp_complexEuclideanRealLinearIsometryEquiv,
     mem_realify, ContinuousLinearEquiv.symm_apply_apply]
 
 /-- Interleaving coordinates identifies the underlying real vector space of the complex
 tautological fibre with the real tautological fibre over the realified plane. -/
 noncomputable def realifyTautologicalEquiv (V : finiteGrassmannian ℂ r N) :
-    Tautological ℂ r N V ≃L[ℝ] Tautological ℝ (2 * r) (2 * N) V.realify :=
-  (complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.ofSubmodules
-    (V.toEuclidean.starProjection.range.restrictScalars ℝ)
-    V.realify.toEuclidean.starProjection.range
-    (map_tautological_restrictScalars V)
+    Tautological ℂ r N V ≃L[ℝ] Tautological ℝ (2 * r) (2 * N) V.realify := by
+  let P := V.toEuclidean.starProjection.range
+  let e : Tautological ℂ r N V ≃L[ℝ] P.restrictScalars ℝ :=
+    { toLinearEquiv := (P.restrictScalarsEquiv ℝ).symm.restrictScalars ℝ
+      -- Restricting scalars preserves the underlying subtype and its topology.
+      continuous_toFun := continuous_id
+      continuous_invFun := continuous_id }
+  exact e.trans ((complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.ofSubmodules
+    (P.restrictScalars ℝ) V.realify.toEuclidean.starProjection.range
+    (map_tautological_restrictScalars V))
 
 /-- On ambient vectors the fibre equivalence is the interleaved Euclidean isometry. -/
 theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
     (v : Tautological ℂ r N V) :
     (V.realifyTautologicalEquiv v).val = complexEuclideanRealLinearIsometryEquiv N v.val := by
-  let u : V.toEuclidean.starProjection.range.restrictScalars ℝ := v
-  unfold realifyTautologicalEquiv
-  exact ContinuousLinearEquiv.ofSubmodules_apply
-    (complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv
-    (map_tautological_restrictScalars V) u
+  rw [realifyTautologicalEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.ofSubmodules_apply]
+  exact congrArg
+    (fun u : V.toEuclidean.starProjection.range.restrictScalars ℝ ↦
+      complexEuclideanRealLinearIsometryEquiv N u.val)
+    (Submodule.restrictScalarsEquiv_symm_apply ℝ ℂ _ _ v)
 
 /-- On ambient vectors the fibre equivalence splits each complex coordinate. -/
 @[simp] theorem realifyTautologicalEquiv_apply (V : finiteGrassmannian ℂ r N)
@@ -80,25 +89,23 @@ theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
 noncomputable section
 
 /-- Restrict the complex tautological atlas to real scalars. -/
-local instance : VectorBundle ℝ (Fin r → ℂ) (Tautological ℂ r N) :=
+instance : VectorBundle ℝ (Fin r → ℂ) (Tautological ℂ r N) :=
   VectorBundle.restrictScalars ℝ ℂ (Fin r → ℂ) (Tautological ℂ r N)
 
 /-- Pull back the real tautological atlas along scalar forgetting. -/
-local instance : FiberBundle (Fin (2 * r) → ℝ)
+instance : FiberBundle (Fin (2 * r) → ℝ)
     ((realify : finiteGrassmannian ℂ r N → _) *ᵖ (Tautological ℝ (2 * r) (2 * N))) :=
   FiberBundle.pullback (⟨realify, continuous_realify⟩ :
     C(finiteGrassmannian ℂ r N, finiteGrassmannian ℝ (2 * r) (2 * N)))
 
 /-- The pulled-back tautological charts are real-linear on the fibres. -/
-local instance : VectorBundle ℝ (Fin (2 * r) → ℝ)
+instance : VectorBundle ℝ (Fin (2 * r) → ℝ)
     ((realify : finiteGrassmannian ℂ r N → _) *ᵖ (Tautological ℝ (2 * r) (2 * N))) :=
   VectorBundle.pullback ℝ (⟨realify, continuous_realify⟩ :
     C(finiteGrassmannian ℂ r N, finiteGrassmannian ℝ (2 * r) (2 * N)))
 
 /-- The real tautological bundle pulls back to the underlying real bundle of the complex
-tautological bundle. The homeomorphism fixes the base and is real-linear on each fibre.
-`TauCeti.bundleHomeomorph` assembles the fibre equivalences once the forward map is continuous.
-`isEmbedding_totalSpace_range` computes that continuity in the ambient product spaces. -/
+tautological bundle. The homeomorphism fixes the base and is real-linear on each fibre. -/
 def realifyTautologicalHomeomorph :
     TotalSpace (Fin r → ℂ) (Tautological ℂ r N) ≃ₜ TotalSpace (Fin (2 * r) → ℝ)
       ((realify : finiteGrassmannian ℂ r N → _) *ᵖ (Tautological ℝ (2 * r) (2 * N))) := by
