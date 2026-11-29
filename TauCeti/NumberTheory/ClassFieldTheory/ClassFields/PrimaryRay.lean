@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 # Primary layers of ray class fields
 
 For prime `p`, `primaryRayClassField` gives Rubin's `K(q)` at the finite-only
-modulus `q` for `q ∤ p`, and `K(1)` at the trivial modulus (*Euler Systems*, IV, §1).
+modulus of a prime ideal `q` not dividing `p`, and `K(1)` at the trivial modulus
+(*Euler Systems*, IV, §1).
 Using `primarySubfield`, `le_primaryRayClassField_iff` characterizes the contained
 subfields by their `p`-power degree and `primaryRayClassField_mono` gives inclusions
 for dividing moduli. Using `finrank_rayClassField`, `finrank_primaryRayClassField`
@@ -50,6 +51,11 @@ instance finiteDimensional_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
   (primaryRayClassField_def 𝔪 p).symm ▸
     (liftAlgEquiv (primarySubfield K (rayClassField 𝔪) p)).toLinearEquiv.finiteDimensional
 
+/-- The primary ray class field is a number field. -/
+instance numberField_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
+    NumberField (primaryRayClassField 𝔪 p) :=
+  NumberField.of_module_finite K _
+
 /-- The primary ray class field is abelian Galois over the base. -/
 instance isAbelianGalois_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
     IsAbelianGalois K (primaryRayClassField 𝔪 p) :=
@@ -73,12 +79,13 @@ of `p`-power degree. -/
 theorem le_primaryRayClassField_iff {𝔪 : Modulus K} {p : ℕ} (hp : p.Prime)
     {E : IntermediateField K (SeparableClosure K)} :
     E ≤ primaryRayClassField 𝔪 p ↔ E ≤ rayClassField 𝔪 ∧ ∃ n : ℕ, Module.finrank K E = p ^ n := by
-  rw [primaryRayClassField_def, le_lift_primarySubfield_iff hp]
+  rw [primaryRayClassField_def, E.le_lift_primarySubfield_iff hp]
 
 /-- Divisibility of moduli gives inclusion of their primary ray class fields. -/
 theorem primaryRayClassField_mono {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (p : ℕ) :
     primaryRayClassField 𝔪 p ≤ primaryRayClassField 𝔫 p := by
-  simpa only [primaryRayClassField_def] using lift_primarySubfield_mono (rayClassField_mono h) p
+  simpa only [primaryRayClassField_def] using
+    (rayClassField 𝔪).lift_primarySubfield_mono (rayClassField_mono h) p
 
 /-- The degree of the primary ray class field is `ordProj[p]` of the ray class number,
 which is `1` when `p` is not prime. -/
@@ -88,7 +95,7 @@ theorem finrank_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
     ← (liftAlgEquiv (primarySubfield K (rayClassField 𝔪) p)).toLinearEquiv.finrank_eq,
     finrank_primarySubfield, finrank_rayClassField]
 
-/-- The primary ray class field is bottom exactly when the primary part of the ray class number
+/-- The primary ray class field is bottom exactly when `ordProj[p]` of the ray class number
 is one. -/
 @[simp] theorem primaryRayClassField_eq_bot_iff {𝔪 : Modulus K} {p : ℕ} :
     primaryRayClassField 𝔪 p = ⊥ ↔ ordProj[p] (Nat.card (RayClassGroup 𝔪)) = 1 := by

@@ -16,6 +16,8 @@ For finite abelian extensions and prime `p`, `le_primarySubfield_iff` identifies
 `primarySubfield` as the maximal subextension of `p`-power degree via Mathlib's Galois
 correspondence. Its `finrank` is the `ordProj` of the full `finrank`
 (`finrank_primarySubfield`). For nonprime `p` or infinite-dimensional extensions it is bottom.
+`AlgHom.map_primarySubfield_eq_inf` and `IntermediateField.lift_primarySubfield_eq_inf`
+describe restriction to subextensions using Mathlib's intermediate-field maps.
 -/
 
 public section
@@ -76,14 +78,16 @@ theorem not_dvd_finrank_over_primarySubfield [FiniteDimensional K L] {p : ℕ} (
     ¬ p ∣ Module.finrank (primarySubfield K L p) L := by
   rw [primarySubfield_def, finrank_fixedField_eq_card]
   intro hd
-  have hexp : Monoid.exponent
-      (powMonoidHom (α := Gal(L/K)) (ordProj[p] (Module.finrank K L))).range ∣
-      ordCompl[p] (Module.finrank K L) := by
+  let f := powMonoidHom (α := Gal(L/K)) (ordProj[p] (Module.finrank K L))
+  have hexp : Monoid.exponent f.range ∣ ordCompl[p] (Module.finrank K L) := by
     apply Monoid.exponent_dvd_of_forall_pow_eq_one
-    intro σ
-    obtain ⟨τ, hτ⟩ := MonoidHom.mem_range.mp σ.property
+    rw [f.rangeRestrict_surjective.forall
+      (p := fun σ ↦ σ ^ ordCompl[p] (Module.finrank K L) = 1)]
+    intro τ
     apply Subtype.ext
-    rw [Subgroup.coe_pow, Subgroup.coe_one, ← hτ, powMonoidHom_apply]
+    have hτ : (f.rangeRestrict τ : Gal(L/K)) =
+        τ ^ ordProj[p] (Module.finrank K L) := MonoidHom.coe_rangeRestrict _ _
+    rw [Subgroup.coe_pow, Subgroup.coe_one, hτ]
     -- The two successive powers combine to give the full group order.
     rw [← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, ← IsGalois.card_aut_eq_finrank K L]
     exact pow_card_eq_one'
@@ -116,7 +120,7 @@ theorem finrank_primarySubfield (p : ℕ) :
 instance finiteDimensional_primarySubfield (p : ℕ) : FiniteDimensional K (primarySubfield K L p) :=
   FiniteDimensional.of_finrank_pos (by rw [finrank_primarySubfield]; exact Nat.ordProj_pos _ _)
 
-/-- The primary subfield is bottom exactly when the primary part of the full `finrank` is one. -/
+/-- The primary subfield is bottom exactly when `ordProj[p] (Module.finrank K L) = 1`. -/
 @[simp] theorem primarySubfield_eq_bot_iff {p : ℕ} :
     primarySubfield K L p = ⊥ ↔ ordProj[p] (Module.finrank K L) = 1 := by
   rw [← finrank_primarySubfield, IntermediateField.finrank_eq_one_iff]
@@ -127,20 +131,47 @@ open TauCeti
 
 variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M]
 
+/-- In a finite abelian extension, the image of the source primary subfield is the intersection
+of the embedding's range with the target primary subfield. -/
+theorem AlgHom.map_primarySubfield_eq_inf [IsAbelianGalois K L] [IsAbelianGalois K M]
+    [FiniteDimensional K M] (f : L →ₐ[K] M) (p : ℕ) :
+    (primarySubfield K L p).map f = f.fieldRange ⊓ primarySubfield K M p := by
+  by_cases hp : p.Prime
+  · have hrange : (primarySubfield K L p).map f ≤ f.fieldRange :=
+      map_top f ▸ IntermediateField.map_mono f le_top
+    refine le_antisymm (le_inf hrange ?_) ?_
+    · refine (le_primarySubfield_iff hp).mpr ⟨(Module.finrank K L).factorization p, ?_⟩
+      rw [← ((primarySubfield K L p).equivMap f).toLinearEquiv.finrank_eq,
+        finrank_primarySubfield]
+    · let E := (primarySubfield K M p).comap f
+      have hmap : E.map f = f.fieldRange ⊓ primarySubfield K M p :=
+        (map_comap_eq f _).trans (inf_comm _ _)
+      rw [← hmap]
+      apply IntermediateField.map_mono f
+      have := FiniteDimensional.of_injective f.toLinearMap f.injective
+      apply (le_primarySubfield_iff hp).mpr
+      have hle : E.map f ≤ primarySubfield K M p := hmap.symm ▸ inf_le_right
+      have hd := finrank_dvd_of_le_right hle
+      rw [← (E.equivMap f).toLinearEquiv.finrank_eq, finrank_primarySubfield] at hd
+      obtain ⟨n, -, hn⟩ := (Nat.dvd_prime_pow hp).mp hd
+      exact ⟨n, hn⟩
+  · have hL : primarySubfield K L p = ⊥ :=
+      primarySubfield_eq_bot_iff.mpr (Nat.ordProj_of_not_prime _ _ hp)
+    have hM : primarySubfield K M p = ⊥ :=
+      primarySubfield_eq_bot_iff.mpr (Nat.ordProj_of_not_prime _ _ hp)
+    rw [hL, hM, IntermediateField.map_bot, inf_bot_eq]
+
 /-- An embedding into a finite abelian extension maps primary subfields into primary subfields. -/
 theorem AlgHom.map_primarySubfield_le [IsAbelianGalois K L] [IsAbelianGalois K M]
     [FiniteDimensional K M] (f : L →ₐ[K] M) (p : ℕ) :
     (primarySubfield K L p).map f ≤ primarySubfield K M p := by
-  by_cases hp : p.Prime
-  · refine (le_primarySubfield_iff hp).mpr ⟨(Module.finrank K L).factorization p, ?_⟩
-    rw [← ((primarySubfield K L p).equivMap f).toLinearEquiv.finrank_eq,
-      finrank_primarySubfield]
-  · rw [primarySubfield_eq_bot_iff.mpr (Nat.ordProj_of_not_prime _ _ hp), IntermediateField.map_bot]
-    exact bot_le
+  rw [f.map_primarySubfield_eq_inf p]
+  exact inf_le_right
 
 /-- For prime `p`, a subfield lies in the primary layer of a finite abelian intermediate
 field exactly when it lies in that field and has `p`-power degree. -/
-theorem IntermediateField.le_lift_primarySubfield_iff {E F : IntermediateField K L}
+theorem IntermediateField.le_lift_primarySubfield_iff (E : IntermediateField K L)
+    {F : IntermediateField K L}
     [FiniteDimensional K F] [IsAbelianGalois K F] {p : ℕ} (hp : p.Prime) :
     E ≤ lift (primarySubfield K F p) ↔ E ≤ F ∧ ∃ n : ℕ, Module.finrank K E = p ^ n := by
   have criterion (h : E ≤ F) : E ≤ lift (primarySubfield K F p) ↔
@@ -154,11 +185,25 @@ theorem IntermediateField.le_lift_primarySubfield_iff {E F : IntermediateField K
   have hEF := h.trans (lift_le _)
   exact ⟨hEF, (criterion hEF).mp h⟩
 
+/-- The primary layer of an abelian intermediate field is its intersection with the primary
+layer of a finite abelian intermediate field containing it. -/
+theorem IntermediateField.lift_primarySubfield_eq_inf (F : IntermediateField K L)
+    {G : IntermediateField K L}
+    [IsAbelianGalois K F] [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
+    lift (primarySubfield K F p) = F ⊓ lift (primarySubfield K G p) := by
+  have hcomp : G.val.comp (inclusion h) = F.val := by
+    ext x
+    exact coe_inclusion h x
+  have hmap := congrArg (fun E : IntermediateField K G ↦ E.map G.val)
+    ((inclusion h).map_primarySubfield_eq_inf p)
+  -- These maps along the subtype embeddings are the lifts to the ambient field.
+  rw [map_map, hcomp, map_inf, ← map_top, map_map, hcomp, map_top, fieldRange_val] at hmap
+  exact hmap
+
 /-- Inclusion into a finite abelian intermediate field preserves inclusion of primary layers. -/
-theorem IntermediateField.lift_primarySubfield_mono {F G : IntermediateField K L}
+theorem IntermediateField.lift_primarySubfield_mono (F : IntermediateField K L)
+    {G : IntermediateField K L}
     [IsAbelianGalois K F] [IsAbelianGalois K G] [FiniteDimensional K G] (h : F ≤ G) (p : ℕ) :
     lift (primarySubfield K F p) ≤ lift (primarySubfield K G p) := by
-  intro x hx
-  have hxF := lift_le _ hx
-  exact (mem_lift ⟨x, h hxF⟩).mpr <| (inclusion h).map_primarySubfield_le p <|
-    (map_mem_map _ _).mpr ((mem_lift ⟨x, hxF⟩).mp hx)
+  rw [F.lift_primarySubfield_eq_inf h p]
+  exact inf_le_right
