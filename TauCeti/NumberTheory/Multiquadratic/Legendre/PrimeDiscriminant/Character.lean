@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Eve
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminants
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import TauCeti.Data.Int.DivMod
 import TauCeti.NumberTheory.LegendreSymbol.NormForm
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum.LegendreSymbol
@@ -331,16 +332,6 @@ theorem exists_primeDiscriminantCharFun_eq {P : ℤ} (hP : IsPrimeDiscriminant P
 
 /-! ### Values of the character on the principal form -/
 
-/-- The base may be reduced modulo `m` before squaring. -/
-private theorem sq_emod (a m : ℤ) : a ^ 2 % m = (a % m) ^ 2 % m := by
-  rw [pow_two, pow_two, Int.mul_emod]
-
-/-- The squares modulo `8`. -/
-private theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
-  have h : a % 8 = 0 ∨ a % 8 = 1 ∨ a % 8 = 2 ∨ a % 8 = 3 ∨ a % 8 = 4 ∨ a % 8 = 5 ∨
-      a % 8 = 6 ∨ a % 8 = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> rw [sq_emod a 8, h] <;> norm_num
-
 /-- **The even half of the genus-character relation.** Let `P` be an even prime discriminant and
 `Q ≡ 1 (mod 4)`. If an odd integer `n` satisfies `4n = x² - P * Q * y²`, then the character of `P`
 is trivial at `n`.
@@ -366,20 +357,23 @@ theorem primeDiscriminantCharFun_eq_one_of_isEvenPrimeDiscriminant_of_four_mul_e
     subst hR1
     rw [primeDiscriminantCharFun_neg_four]
     refine ZMod.χ₄_int_one_mod_four ?_
-    rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
+    rcases Int.sq_emod_eight u with hu | hu | hu <;>
+      rcases Int.sq_emod_eight y with hy | hy | hy <;>
       rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
   · have hR1 : R = 2 := by omega
     subst hR1
     rw [primeDiscriminantCharFun_eight, ZMod.χ₈_int_eq_if_mod_eight]
     have hn8 : n % 8 = 1 ∨ n % 8 = 7 := by
-      rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
+      rcases Int.sq_emod_eight u with hu | hu | hu <;>
+        rcases Int.sq_emod_eight y with hy | hy | hy <;>
         rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
     rw [ite_eq_right (by omega), ite_eq_left hn8]
   · have hR1 : R = -2 := by omega
     subst hR1
     rw [primeDiscriminantCharFun_neg_eight, ZMod.χ₈'_int_eq_if_mod_eight]
     have hn8 : n % 8 = 1 ∨ n % 8 = 3 := by
-      rcases sq_emod_eight u with hu | hu | hu <;> rcases sq_emod_eight y with hy | hy | hy <;>
+      rcases Int.sq_emod_eight u with hu | hu | hu <;>
+        rcases Int.sq_emod_eight y with hy | hy | hy <;>
         rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
     rw [ite_eq_right (by omega), ite_eq_left hn8]
 
