@@ -101,24 +101,41 @@ theorem absorbingChain_map_eval (p : unitInterval) (n : ℕ) :
   rw [Measure.markovChainLaw_map_eval]
   rw [Measure.dirac_bind (absorbingChain p ^ n).measurable, absorbingChain_pow_false]
 
+/-- The mass at `false` at time `n` is the initial mass at `false` times the `n`-step
+survival probability. -/
+theorem absorbingChain_measure_apply_eq_false (p : unitInterval) (ν : Measure Bool) (n : ℕ) :
+    markovChainLaw ν (absorbingChain p) {ω | ω n = false} =
+      ν {false} * (unitInterval.toNNReal p : ℝ≥0∞) ^ n := by
+  have hkernel : (fun b => (absorbingChain p ^ n) b {false}) =
+      ({false} : Set Bool).indicator (fun _ => (unitInterval.toNNReal p : ℝ≥0∞) ^ n) := by
+    funext b
+    cases b <;> simp [Set.indicator]
+  rw [Measure.markovChainLaw_setOf_apply_eq_comp, Measure.bind_apply
+    (measurableSet_singleton _) (absorbingChain p ^ n).aemeasurable, hkernel,
+    lintegral_indicator_const (measurableSet_singleton _), mul_comm]
+
 /-- Almost every path is nondecreasing: once absorbed, the chain never leaves `true`. -/
-theorem ae_monotone_absorbingChain (p : unitInterval) (ν : Measure Bool) [SFinite ν] :
+theorem ae_monotone_absorbingChain (p : unitInterval) (ν : Measure Bool) :
     ∀ᵐ ω ∂markovChainLaw ν (absorbingChain p), Monotone ω := by
   have hstep : ∀ n, ∀ᵐ ω ∂markovChainLaw ν (absorbingChain p), ω n ≤ ω (n + 1) := by
     intro n
     have hpair : Measurable (fun ω : ℕ → Bool => (ω n, ω (n + 1))) := by fun_prop
-    rw [← ae_map_iff hpair.aemeasurable
-      (p := fun b : Bool × Bool => b.1 ≤ b.2) (Set.toFinite _).measurableSet,
-      markovChainLaw_map_pair_succ]
-    apply (Measure.ae_compProd_iff (Set.toFinite _).measurableSet).2
+    have hs : MeasurableSet {b : Bool × Bool | b.1 ≤ b.2} := (Set.toFinite _).measurableSet
+    rw [Measure.markovChainLaw_eq_comp]
+    refine Measure.ae_comp_of_ae_ae (hs.preimage hpair) ?_
     apply ae_of_all
     intro b
-    cases b <;> simp
+    rw [Kernel.markovChainKernel_apply, ← ae_map_iff hpair.aemeasurable hs,
+      markovChainLaw_map_pair_succ]
+    apply (Measure.ae_compProd_iff hs).2
+    apply ae_of_all
+    intro x
+    cases x <;> simp
   filter_upwards [ae_all_iff.2 hstep] with ω hω
   exact monotone_nat_of_le_succ hω
 
 /-- A return to `false` is either immediate or never occurs. -/
-theorem ae_hittingAfter_false_absorbingChain (p : unitInterval) (ν : Measure Bool) [SFinite ν] :
+theorem ae_hittingAfter_false_absorbingChain (p : unitInterval) (ν : Measure Bool) :
     ∀ᵐ ω ∂markovChainLaw ν (absorbingChain p),
       hittingAfter (fun n ω => ω n) {false} 1 ω =
         if ω 1 = false then 1 else ⊤ := by
@@ -143,10 +160,7 @@ theorem absorbingChain_return_probability (p : unitInterval) :
       apply measure_congr
       filter_upwards [ae_hittingAfter_false_absorbingChain p (Measure.dirac false)] with ω hω
       simp [hω]
-    _ = _ := by
-      rw [Measure.markovChainLaw_setOf_apply_eq_comp,
-        Measure.dirac_bind (absorbingChain p ^ 1).measurable]
-      simp
+    _ = _ := by simp [absorbingChain_measure_apply_eq_false]
 
 /-- Missing a return with positive probability makes the extended mean return time infinite.
 In particular this remains true when the absorption probability is arbitrarily small. -/
