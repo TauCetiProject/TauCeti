@@ -10,13 +10,16 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # High-frequency asymptotics of the Dirac transmission coefficient
 
-Along the imaginary axis the backward Volterra equation is governed by a one-sided exponential
-kernel. Its mass-normalized dilations converge strongly on `L²`. Young's inequality bounds the
-error from replacing the backward transmission entry by one, leaving the quadratic limit.
+For a square-integrable potential `q` on `[0,t]` with `t ≥ 0`, the quantity
+`y (a(t, i y) - 1)` tends to `(1/2) ∫₀ᵗ |q(r)|² dr` as `y → +∞`. This identifies the
+first inverse-frequency correction to the transmission coefficient. The proof uses strong
+`L²` convergence of the mass-normalized one-sided exponential kernels and Young's inequality
+to control the error from replacing the backward transmission entry by one.
 -/
 
 public section
@@ -88,15 +91,9 @@ variable {q : ℝ → ℂ} {t y : ℝ}
 private def volterraInput (q : ℝ → ℂ) (t y : ℝ) : ℝ → ℂ :=
   (Icc 0 t).indicator fun r ↦ q r * diracScatteringBackwardA q (y * I) t r
 
-private theorem integrableOn_of_memLp_two (hq : MemLp q 2 (volume.restrict (Icc 0 t))) :
-    IntegrableOn q (Icc 0 t) := by
-  let : IsFiniteMeasure (volume.restrict (Icc (0 : ℝ) t)) :=
-    isFiniteMeasure_restrict.mpr isCompact_Icc.measure_lt_top.ne
-  exact hq.integrable one_le_two
-
 private theorem memLp_volterraInput (hq : MemLp q 2 (volume.restrict (Icc 0 t)))
     (ht : 0 ≤ t) (hy : 0 ≤ y) : MemLp (volterraInput q t y) 2 volume := by
-  have hi := integrableOn_of_memLp_two hq
+  have hi := hq.integrableOn_of_subset one_le_two subset_rfl isCompact_Icc.measure_lt_top.ne
   have hmc := (continuousOn_diracScatteringBackward (z := y * I) hi ht).1
   let C := Real.cosh (∫ r in (0 : ℝ)..t, ‖q r‖)
   rw [volterraInput, memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet]
@@ -230,7 +227,7 @@ private theorem tendsto_backwardConvolution_volterraInput
     refine squeeze_zero_norm' ?_ hlim
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
     let hQ := memLp_volterraInput hq ht hy.le
-    have hi := integrableOn_of_memLp_two hq
+    have hi := hq.integrableOn_of_subset one_le_two subset_rfl isCompact_Icc.measure_lt_top.ne
     have hQle : ‖hQ.toLp _‖ ≤ C * ‖g‖ := norm_volterraInput_toLp_le hi ht hy.le h0 hQ
     have hM (r : ℝ) (hr : r ∈ Icc 0 t) :
         ‖diracScatteringBackwardA q (y * I) t r - 1‖ ≤ ‖g‖ * (C * ‖g‖) / (2 * y) :=
@@ -289,7 +286,8 @@ theorem tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I
     · exact indicator_of_mem hr _
     · rw [indicator_of_notMem hr, hr0, indicator_of_notMem hr, RCLike.inner_apply',
         map_zero, zero_mul]
-  have he := scaled_backward_sub_one_eq_setIntegral (integrableOn_of_memLp_two hq)
+  have he := scaled_backward_sub_one_eq_setIntegral
+    (hq.integrableOn_of_subset one_le_two subset_rfl isCompact_Icc.measure_lt_top.ne)
     ht hy h0 hQ (s := 0) ⟨le_rfl, ht⟩
   rw [Function.comp_apply, dite_eq_left hy.le, L2.inner_def, ← hint, ← he,
     (diracScatteringBackward_zero q t (y * I)).1, smul_smul]

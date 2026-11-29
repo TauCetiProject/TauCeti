@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
-import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Gronwall.CoshSinh
-import TauCeti.Analysis.ODE.Propagator
+public import TauCeti.Analysis.ODE.Propagator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -72,6 +72,33 @@ noncomputable def diracScatteringBackwardA (q : ℝ → ℂ) (z : ℂ) (t s : �
 noncomputable def diracScatteringBackwardB (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
   exp (-2 * I * (s * z)) * euclideanEntryCLM ℂ 1 0
     (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracScatteringCoeff q z r)) t s)
+
+/-- Evaluate the backward transmission entry as the bottom-right propagator entry. -/
+theorem diracScatteringBackwardA_def (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) :
+    diracScatteringBackwardA q z t s =
+      euclideanEntryCLM ℂ 1 1 (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
+        (diracScatteringCoeff q z r)) t s) := by
+  unfold diracScatteringBackwardA
+  rfl
+
+/-- Evaluate the backward reflection entry as the phase-rescaled bottom-left propagator entry. -/
+theorem diracScatteringBackwardB_def (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) :
+    diracScatteringBackwardB q z t s = exp (-2 * I * (s * z)) *
+      euclideanEntryCLM ℂ 1 0
+        (propagator (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracScatteringCoeff q z r))
+          t s) := by
+  unfold diracScatteringBackwardB
+  rfl
+
+/-- The terminal value of the backward transmission entry is one. -/
+@[simp] theorem diracScatteringBackwardA_self (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringBackwardA q z t t = 1 := by
+  simp [diracScatteringBackwardA_def, propagator_self]
+
+/-- The terminal value of the backward reflection entry is zero. -/
+@[simp] theorem diracScatteringBackwardB_self (q : ℝ → ℂ) (z : ℂ) (t : ℝ) :
+    diracScatteringBackwardB q z t t = 0 := by
+  simp [diracScatteringBackwardB_def, propagator_self]
 
 local notation "bm" => diracScatteringBackwardA
 local notation "bn" => diracScatteringBackwardB
@@ -340,8 +367,8 @@ theorem one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
     intervalIntegral.integral_nonneg ht fun _ _ ↦ by positivity
   rw [intervalIntegral.integral_neg, (diracScatteringBackward_zero q t z).1,
     (diracScatteringBackward_zero q t z).2] at hFTC
-  have hm : bm q z t t = 1 := by simp [diracScatteringBackwardA, propagator_self]
-  have hn : bn q z t t = 0 := by simp [diracScatteringBackwardB, propagator_self]
+  have hm := diracScatteringBackwardA_self q z t
+  have hn := diracScatteringBackwardB_self q z t
   rw [hm, hn, norm_one, norm_zero] at hFTC
   linarith
 
