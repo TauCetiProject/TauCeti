@@ -732,6 +732,28 @@ theorem exists_norm_deriv_inv_Gamma_vertical_strip_le (a b : ℝ) :
   simpa only [div_one] using
     Complex.norm_deriv_le_of_forall_mem_sphere_norm_le zero_lt_one hdiff hsphere
 
+/-- Shifting by `a` with `|a| ≤ m` multiplies `(1 + |y|) ^ q * exp ((π / 2) * |y|)` by at most
+`(1 + m) ^ |q| * exp ((π / 2) * m)`. -/
+private theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q y : ℝ) :
+    (1 + |a + y|) ^ q * Real.exp ((π / 2) * |a + y|) ≤
+      (1 + m) ^ |q| * Real.exp ((π / 2) * m) * (1 + |y|) ^ q * Real.exp ((π / 2) * |y|) := by
+  have hm : 0 ≤ m := (abs_nonneg a).trans ham
+  have hrp : (1 + |a + y|) ^ q ≤ (1 + |a|) ^ |q| * (1 + |y|) ^ q := by
+    simpa only [Real.norm_eq_abs] using one_add_norm_add_rpow_le_mul q a y
+  have hrp2 : (1 + |a|) ^ |q| ≤ (1 + m) ^ |q| :=
+    Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
+  have hexp : Real.exp ((π / 2) * |a + y|) ≤
+      Real.exp ((π / 2) * m) * Real.exp ((π / 2) * |y|) := by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.mpr (by have := abs_add_le a y; nlinarith [Real.pi_pos])
+  calc (1 + |a + y|) ^ q * Real.exp ((π / 2) * |a + y|)
+      ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) *
+          (Real.exp ((π / 2) * m) * Real.exp ((π / 2) * |y|)) :=
+        mul_le_mul (hrp.trans (mul_le_mul_of_nonneg_right hrp2 (by positivity))) hexp
+          (Real.exp_pos _).le (by positivity)
+    _ = (1 + m) ^ |q| * Real.exp ((π / 2) * m) * (1 + |y|) ^ q *
+          Real.exp ((π / 2) * |y|) := by ring
+
 /-- Uniform vertical-line bounds on `‖(Γ(w + i y))⁻¹‖` and `‖deriv (Γ ·)⁻¹ (w + i y)‖` for `w` in
 the open unit ball around `w₀`. -/
 theorem exists_norm_inv_Gamma_and_deriv_ball_add_I_le (w₀ : ℂ) :
@@ -747,22 +769,8 @@ theorem exists_norm_inv_Gamma_and_deriv_ball_add_I_le (w₀ : ℂ) :
   have hshift (q : ℝ) {w : ℂ} (him_le : |w.im| ≤ |w₀.im| + 1) (y : ℝ) :
       (1 + |(w + y * I).im|) ^ q * Real.exp ((π / 2) * |(w + y * I).im|) ≤
         C_im q * (1 + |y|) ^ q * Real.exp ((π / 2) * |y|) := by
-    have him_eq : (w + y * I).im = w.im + y := by simp
-    rw [him_eq]
-    have hrp : (1 + |w.im + y|) ^ q ≤ (1 + |w.im|) ^ |q| * (1 + |y|) ^ q := by
-      simpa only [Real.norm_eq_abs] using one_add_norm_add_rpow_le_mul q w.im y
-    have hrp2 : (1 + |w.im|) ^ |q| ≤ (1 + (|w₀.im| + 1)) ^ |q| :=
-      Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
-    have hexp : Real.exp ((π / 2) * |w.im + y|) ≤
-        Real.exp ((π / 2) * (|w₀.im| + 1)) * Real.exp ((π / 2) * |y|) := by
-      rw [← Real.exp_add]
-      exact Real.exp_le_exp.mpr (by have := abs_add_le w.im y; nlinarith [Real.pi_pos])
-    calc (1 + |w.im + y|) ^ q * Real.exp ((π / 2) * |w.im + y|)
-        ≤ ((1 + (|w₀.im| + 1)) ^ |q| * (1 + |y|) ^ q) *
-            (Real.exp ((π / 2) * (|w₀.im| + 1)) * Real.exp ((π / 2) * |y|)) :=
-          mul_le_mul (hrp.trans (mul_le_mul_of_nonneg_right hrp2 (by positivity))) hexp
-            (Real.exp_pos _).le (by positivity)
-      _ = C_im q * (1 + |y|) ^ q * Real.exp ((π / 2) * |y|) := by dsimp [C_im]; ring
+    rw [show (w + y * I).im = w.im + y by simp]
+    exact one_add_abs_add_rpow_mul_exp_le him_le q y
   set C : ℝ := max (Ci * C_im (3 / 2 - w₀.re)) (Cd * C_im (5 / 2 - w₀.re))
   have hC : 0 < C := lt_of_lt_of_le (mul_pos hCi (hC_im_pos _)) (le_max_left _ _)
   refine ⟨C, hC, fun w hw y ↦ ?_⟩
