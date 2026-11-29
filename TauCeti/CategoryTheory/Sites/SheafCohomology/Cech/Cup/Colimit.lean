@@ -28,10 +28,12 @@ The colimit cup product is uniquely determined by its restriction along the coli
 `TauCeti.CategoryTheory.cechCohomology_bilinear_ext`), and more generally along
 `TauCeti.CategoryTheory.toCechCohomology` for any family refined by the system
 (`TauCeti.CategoryTheory.cechCohomologyComplexCup_toCechCohomology`). It inherits associativity,
-graded commutativity, naturality in the presheaves, compatibility with comparison maps between
-directed systems (`TauCeti.CategoryTheory.cechCohomologyComparison_cechCohomologyComplexCup`), left
-and right unit laws for compatible families of sections, and compatibility with the degree-`0`
-identification `TauCeti.CategoryTheory.cechCohomologyZeroIso`.
+naturality in the presheaves, compatibility with comparison maps between directed systems
+(`TauCeti.CategoryTheory.cechCohomologyComparison_cechCohomologyComplexCup`), left and right unit
+laws for compatible families of sections, compatibility with the degree-`0` identification
+`TauCeti.CategoryTheory.cechCohomologyZeroIso`, and, when `C` is thin, graded commutativity as
+compatibility with the transposed pairing
+(`TauCeti.CategoryTheory.cechCohomologyComplexCup_comm`).
 
 Specializing to a presheaf of `R`-algebras `F : Cᵒᵖ ⥤ AlgCat R` gives the algebra cup product
 `TauCeti.CategoryTheory.cechCohomologyCup` and unit class
@@ -58,8 +60,8 @@ Specializing to a presheaf of `R`-algebras `F : Cᵒᵖ ⥤ AlgCat R` gives the 
   cup product with fixed-family insertions and structure maps of arbitrary refined families.
 * `TauCeti.CategoryTheory.cechCohomologyComplexCup_assoc`: associativity of the colimit cup
   product.
-* `TauCeti.CategoryTheory.cechCohomologyComplexCup_comm`: graded commutativity of the colimit cup
-  product.
+* `TauCeti.CategoryTheory.cechCohomologyComplexCup_comm`: for a thin category `C`, graded
+  commutativity (compatibility with the transposed pairing) of the colimit cup product.
 * `TauCeti.CategoryTheory.cechCohomologyComplexCup_naturality`: naturality in morphisms of
   presheaves.
 * `TauCeti.CategoryTheory.cechCohomologyComplexCup_unit_left`,
@@ -137,47 +139,6 @@ theorem cechCohomologyComplexCup_ι (μ : ∀ X : Cᵒᵖ, P.obj X →ₗ[R] Q.o
   simp only [cechCohomologyComplexCup, cechCohomologyι_app]
   exact TauCeti.ModuleCat.colimitMap₂_ι.{t, w} _ _ j _ _
 
-omit [IsDirectedOrder J] in
-/-- Two `R`-linear maps out of colimit Čech cohomology agree if they agree on all classes coming
-from the individual families `E j`. -/
-theorem cechCohomology_linear_ext {M : ModuleCat.{w} R} {p : ℕ}
-    {f g : (cechCohomology (ModuleCat.{w} R) E hE p).obj P →ₗ[R] M}
-    (h : ∀ j (x : ((cechComplexFunctor (E j).obj).obj P).homology p),
-      f ((cechCohomologyι E hE p j).app P x) = g ((cechCohomologyι E hE p j).app P x)) :
-    f = g :=
-  TauCeti.ModuleCat.colimit_linearMap_ext fun j x ↦ by rw [← cechCohomologyι_app]; exact h j x
-
-/-- Two `R`-bilinear maps out of colimit Čech cohomology agree if they agree on all pairs of
-classes coming from the same family `E j`. -/
-theorem cechCohomology_bilinear_ext {M : ModuleCat.{w} R} {p q : ℕ}
-    {Φ Ψ : (cechCohomology (ModuleCat.{w} R) E hE p).obj P →ₗ[R]
-      (cechCohomology (ModuleCat.{w} R) E hE q).obj Q →ₗ[R] M}
-    (h : ∀ j (x : ((cechComplexFunctor (E j).obj).obj P).homology p)
-      (y : ((cechComplexFunctor (E j).obj).obj Q).homology q),
-      Φ ((cechCohomologyι E hE p j).app P x) ((cechCohomologyι E hE q j).app Q y) =
-        Ψ ((cechCohomologyι E hE p j).app P x) ((cechCohomologyι E hE q j).app Q y)) :
-    Φ = Ψ :=
-  TauCeti.ModuleCat.colimit_bilinear_ext fun j x y ↦ by
-    rw [← cechCohomologyι_app, ← cechCohomologyι_app]; exact h j x y
-
-/-- Two `R`-trilinear maps out of colimit Čech cohomology agree if they agree on all triples of
-classes coming from the same family `E j`. -/
-theorem cechCohomology_trilinear_ext {P₁ P₂ P₃ : Cᵒᵖ ⥤ ModuleCat.{w} R}
-    {M : ModuleCat.{w} R} {p q r : ℕ}
-    {Φ Ψ : (cechCohomology (ModuleCat.{w} R) E hE p).obj P₁ →ₗ[R]
-      (cechCohomology (ModuleCat.{w} R) E hE q).obj P₂ →ₗ[R]
-        (cechCohomology (ModuleCat.{w} R) E hE r).obj P₃ →ₗ[R] M}
-    (h : ∀ j (a : ((cechComplexFunctor (E j).obj).obj P₁).homology p)
-      (b : ((cechComplexFunctor (E j).obj).obj P₂).homology q)
-      (c : ((cechComplexFunctor (E j).obj).obj P₃).homology r),
-      Φ ((cechCohomologyι E hE p j).app P₁ a) ((cechCohomologyι E hE q j).app P₂ b)
-          ((cechCohomologyι E hE r j).app P₃ c) =
-        Ψ ((cechCohomologyι E hE p j).app P₁ a) ((cechCohomologyι E hE q j).app P₂ b)
-          ((cechCohomologyι E hE r j).app P₃ c)) :
-    Φ = Ψ :=
-  TauCeti.ModuleCat.colimit_trilinear_ext fun j a b c ↦ by
-    rw [← cechCohomologyι_app, ← cechCohomologyι_app, ← cechCohomologyι_app]; exact h j a b c
-
 /-- On classes coming from any family `U` refined by the system `E`, the colimit cup product agrees
 with `cechComplexCup` for `U`. -/
 theorem cechCohomologyComplexCup_toCechCohomology
@@ -231,7 +192,8 @@ theorem cechCohomologyComplexCup_assoc {P₁ P₂ P₃ P₁₂ P₂₃ P₁₂�
       rw [cechComplexCup_assoc (E j).obj μ₁₂ μ₁₂₃ μ₂₃ μ₁₂₃' hμ₁₂ hμ₁₂₃ hμ₂₃ hμ₁₂₃' hassoc
         p q r pq qr n hpq hqr hn]
 
-/-- **Graded commutativity of the cup product on colimit Čech cohomology.** -/
+/-- **Graded commutativity of the cup product on colimit Čech cohomology** for a thin category
+`C`: compatibility with the transposed pairing `μ'` satisfying `μ' X y x = μ X x y`. -/
 theorem cechCohomologyComplexCup_comm [Quiver.IsThin C]
     (μ : ∀ X : Cᵒᵖ, P.obj X →ₗ[R] Q.obj X →ₗ[R] S.obj X)
     (μ' : ∀ X : Cᵒᵖ, Q.obj X →ₗ[R] P.obj X →ₗ[R] S.obj X)

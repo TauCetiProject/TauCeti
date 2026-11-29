@@ -53,7 +53,7 @@ universe uR w v v' u u'
 
 namespace TauCeti.CategoryTheory
 
-variable {R : Type uR} [CommRing R] {C : Type u} [Category.{v} C] [HasFiniteProducts C]
+variable {R : Type uR} [Ring R] {C : Type u} [Category.{v} C] [HasFiniteProducts C]
   {ι : Type w}
 
 /-- Two `n`-cochains in `Č(U, P)` are equal if all their tuple projections agree. -/

@@ -349,11 +349,11 @@ theorem homologyπ_moduleCatCyclesMk_cechReverse {R : Type u''} [Ring R]
 
 end Thin
 
-/-! ### The cup product -/
+/-! ### Presheaves of modules -/
 
-section Cup
+section ModuleCat
 
-variable {R : Type u''} [CommRing R] {F : Cᵒᵖ ⥤ AlgCat.{w} R}
+variable {R : Type u''} [Ring R]
 
 /-- The factor of `τ a` at `c = (c 0, …, c n)` for a presheaf of `R`-modules is
 `(-1) ^ (n (n + 1) / 2)` times the factor of `a` at `c ∘ Fin.rev`, restricted along the reversal
@@ -373,6 +373,14 @@ theorem cechComplexπ_cechReverse (P : Cᵒᵖ ⥤ ModuleCat.{w} R) (n : ℕ)
   rw [Pi.map'_id_eq_lift]
   simpa only [ModuleCat.comp_apply, ModuleCat.hom_zsmul, LinearMap.smul_apply] using
     ConcreteCategory.congr_hom hm a
+
+end ModuleCat
+
+/-! ### The cup product -/
+
+section Cup
+
+variable {R : Type u''} [CommRing R] {F : Cᵒᵖ ⥤ AlgCat.{w} R}
 
 /-- **Reversal identity for the Čech cup product on cochains.** Reversing a cup product of
 reversed cochains recovers the cup product in the opposite order with the Koszul sign

@@ -24,8 +24,8 @@ Passing the cochain cup product `TauCeti.CategoryTheory.cechCupCochain` of
 Because `d_cechCupCochain` gives the graded Leibniz rule, the cup product of cocycles is a cocycle
 and the cup product of a cocycle with a coboundary is a coboundary. The induced cohomology pairing
 inherits associativity, left and right unit laws, naturality in both the family and the presheaves,
-compatibility with the degree-`0` augmentation, and graded commutativity
-(`TauCeti.CategoryTheory.cechComplexCup_comm`) via
+compatibility with the degree-`0` augmentation, and, when `C` is thin, graded commutativity as
+compatibility with the transposed pairing (`TauCeti.CategoryTheory.cechComplexCup_comm`) via
 `TauCeti.CategoryTheory.homologyMap_cechReverse_app`.
 
 Specializing to a presheaf of `R`-algebras `F : Cᵒᵖ ⥤ AlgCat R` yields the cohomology cup product
@@ -64,7 +64,8 @@ over a directed system of covers (`TauCeti.CategoryTheory.cechCohomologyCup`).
 
 * `TauCeti.CategoryTheory.cechComplexCup_homologyπ`: evaluation on cohomology classes of cocycles.
 * `TauCeti.CategoryTheory.cechComplexCup_assoc`: associativity on fixed-family cohomology.
-* `TauCeti.CategoryTheory.cechComplexCup_comm`: graded commutativity on fixed-family cohomology.
+* `TauCeti.CategoryTheory.cechComplexCup_comm`: for a thin category `C`, graded commutativity
+  (compatibility with the transposed pairing) on fixed-family cohomology.
 * `TauCeti.CategoryTheory.cechComplexCup_cechComplexMap`: compatibility with maps induced by
   morphisms of families.
 * `TauCeti.CategoryTheory.cechComplexCup_naturality`: naturality in morphisms of presheaves.
@@ -177,7 +178,8 @@ theorem cechComplexCup_assoc {P₁ P₂ P₃ P₁₂ P₂₃ P₁₂₃ : Cᵒ�
       cechCupCochain_assoc U μ₁₂ μ₁₂₃ μ₂₃ μ₁₂₃' hμ₁₂ hμ₂₃ hassoc p q r pq qr n hpq hqr hn a b c)
     x y z
 
-/-- **Graded commutativity of the cup product on fixed-family Čech cohomology.** -/
+/-- **Graded commutativity of the cup product on fixed-family Čech cohomology** for a thin
+category `C`: compatibility with the transposed pairing `μ'` satisfying `μ' X y x = μ X x y`. -/
 theorem cechComplexCup_comm [Quiver.IsThin C]
     (μ : ∀ X : Cᵒᵖ, P.obj X →ₗ[R] Q.obj X →ₗ[R] S.obj X)
     (μ' : ∀ X : Cᵒᵖ, Q.obj X →ₗ[R] P.obj X →ₗ[R] S.obj X)
