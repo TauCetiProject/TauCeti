@@ -18,6 +18,8 @@ This file complements the `RingHom.mapMatrix` and `Matrix.prodEquiv` API of
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
+* `Matrix.smul_one_apply_mem`: the entries of the scalar matrix `x • 1` lie in every set containing
+  `0` and `x`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.mul_eq_of_map_fst_of_map_snd`: a product of matrices over `A × B` is determined by its
@@ -48,6 +50,17 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
     (A - c • (1 : Matrix n n B)).map φ = A.map φ - φ c • (1 : Matrix n n C) := by
   ext i j
   by_cases h : i = j <;> simp [h]
+
+/-- The entries of the scalar matrix `x • 1` lie in every set containing `0` and `x`, for instance
+in a subring containing `x`. -/
+theorem smul_one_apply_mem {n R S : Type*} [DecidableEq n] [MulZeroOneClass R] [SetLike S R]
+    [ZeroMemClass S R] {s : S} {x : R} (hx : x ∈ s) (i j : n) :
+    (x • (1 : Matrix n n R)) i j ∈ s := by
+  rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
+  split_ifs
+  · rwa [mul_one]
+  · rw [mul_zero]
+    exact zero_mem s
 
 /-! ### Matrices over a product -/
 
