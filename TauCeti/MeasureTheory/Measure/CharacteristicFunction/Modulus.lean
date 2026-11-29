@@ -32,12 +32,21 @@ estimated through the arithmetic structure of the `c k`. This is the conditionin
 which Rudelson and Vershynin bound the small-ball probabilities of weighted sums of independent
 identically distributed variables.
 
+The same identity gives the **doubling inequality**
+`1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`
+(`TauCeti.one_sub_norm_charFun_two_mul_sq_le`), from
+`1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)` integrated against the symmetrized
+law; on a real inner product space it holds with `(2 : ℝ) • t`
+(`TauCeti.one_sub_norm_charFun_two_smul_sq_le`), through the law of `⟪x, t⟫`.
+
 ## References
 
 * M. Rudelson and R. Vershynin, *Smallest singular value of a random rectangular matrix*,
   Comm. Pure Appl. Math. 62 (2009), §3.1, proof of Theorem 3.3, where the argument is credited
   to O. Friedland and S. Sodin; see also their *Bounds on the concentration function in terms of
   Diophantine approximation*, C. R. Math. Acad. Sci. Paris 345 (2007), 513–518.
+* V. V. Petrov, *Sums of Independent Random Variables*, Springer, 1975, Lemma I.1, p. 10
+  (the doubling inequality).
 -/
 
 public section
@@ -140,5 +149,41 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
           (Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
+
+/-- **The doubling inequality.** For a probability measure `μ` on `ℝ`,
+`1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`. -/
+theorem one_sub_norm_charFun_two_mul_sq_le (μ : Measure ℝ) [IsProbabilityMeasure μ] (t : ℝ) :
+    1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2) := by
+  set ρ := (μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2
+  have hcos₀ : ∀ u : ℝ, Integrable (fun w ↦ Real.cos (u * w)) ρ := fun u ↦
+    Integrable.of_bound (by fun_prop) 1
+      (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
+  have hcos : ∀ u : ℝ, Integrable (fun w ↦ 1 - Real.cos (u * w)) ρ := fun u ↦
+    (integrable_const 1).sub (hcos₀ u)
+  have hsub : ∀ u : ℝ, 1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - Real.cos (u * w)) ∂ρ := fun u ↦ by
+    rw [integral_sub (integrable_const 1) (hcos₀ u), integral_const, probReal_univ, smul_eq_mul,
+      mul_one, norm_charFun_sq_eq_integral_cos_mul]
+  rw [hsub, hsub, ← integral_const_mul]
+  -- `1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)`.
+  refine integral_mono (hcos _) ((hcos t).const_mul 4) fun w ↦ ?_
+  have h2 : 2 * t * w = 2 * (t * w) := by ring
+  simp only [h2, Real.cos_two_mul]
+  nlinarith [sq_nonneg (Real.cos (t * w) - 1)]
+
+/-- **The doubling inequality** on a real inner product space: for a probability measure `μ`,
+`1 - ‖charFun μ ((2 : ℝ) • t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`. It is the inequality on `ℝ`
+for the law of `⟪x, t⟫` under `μ`. -/
+theorem one_sub_norm_charFun_two_smul_sq_le {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] (μ : Measure E)
+    [IsProbabilityMeasure μ] (t : E) :
+    1 - ‖charFun μ ((2 : ℝ) • t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2) := by
+  have hm : Measurable fun x : E ↦ inner ℝ x t := (continuous_id.inner continuous_const).measurable
+  -- `charFun μ (r • t)` is the characteristic function of the law of `⟪x, t⟫` at `r`.
+  have hmap : ∀ r : ℝ, charFun μ (r • t) = charFun (μ.map fun x : E ↦ inner ℝ x t) r := fun r ↦ by
+    rw [charFun_apply, charFun_apply_real, integral_map hm.aemeasurable (by fun_prop)]
+    congr 1 with x
+    rw [inner_smul_right, ofReal_mul]
+  have h := one_sub_norm_charFun_two_mul_sq_le (μ.map fun x : E ↦ inner ℝ x t) 1
+  rwa [mul_one, ← hmap, ← hmap, one_smul] at h
 
 end TauCeti
