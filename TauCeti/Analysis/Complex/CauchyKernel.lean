@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -22,15 +22,19 @@ The complex reciprocal and its norm are locally integrable. Their integrals over
 uniform bound in terms of the radius when the pole lies in that disk, and the integral of the
 reciprocal over any set is bounded by `2π` plus the measure of the set, uniformly in the pole.
 The truncated kernel is in `L^q` for `q < 2`, and compact truncation also gives local `L¹`
-continuity as the pole varies. The Cauchy
-integral of complex data splits into the integrals of their real and imaginary parts.
+continuity as the pole varies. The Cauchy integral of complex data splits into the integrals of
+their real and imaginary parts. For a bounded plane set `Δ` and an a.e.-strongly measurable map
+`g` that is a.e. bounded on `Δ`, `z ↦ (z - ξ)⁻¹ • g z` is integrable on `Δ`
+(`TauCeti.integrableOn_sub_inv_smul_of_isBounded`), and when integrable on `Δ`, excising
+`closedBall ξ ε` changes its integral by at most `2π M ε` whenever `‖g‖ ≤ M` a.e. on
+`Δ ∩ closedBall ξ ε` (`TauCeti.norm_setIntegral_sdiff_closedBall_sub_integral_sub_inv_smul_le`).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Metric Set Filter
+open Bornology MeasureTheory Metric Set Filter
 open scoped Topology
 
 namespace Complex
@@ -94,7 +98,7 @@ theorem integral_norm_sub_inv_closedBall {R : ℝ} (hR : 0 ≤ R) (w : ℂ) :
     (∫ z in closedBall w R, ‖z - w‖⁻¹) = 2 * Real.pi * R := by
   rw [volume.restrict_closedBall_eq_restrict_ball w R]
   have h := TauCeti.integral_norm_sub_rpow_ball (mu := volume) (s := -1) (by simp) hR w
-  norm_num [Complex.finrank_real_complex, measureReal_def, Complex.volume_ball] at h
+  norm_num [Complex.finrank_real_complex, Complex.volume_real_ball 0 zero_le_one] at h
   simpa only [Real.rpow_neg_one, norm_sub_rev, Real.rpow_one, div_one] using h
 
 /-- A pole in a concentric output disk of radius `R` contributes at most `2π(r + R)`
@@ -215,5 +219,54 @@ theorem integral_sub_inv_mul_eq_re_add_I_mul_im {f : ℂ → ℂ}
       _ = _ := by ring
   simp_rw [heq]
   rw [integral_add hRe (hIm.const_mul Complex.I), integral_const_mul]
+
+/-- On a bounded plane set `Δ`, `z ↦ (z - ξ)⁻¹ • g z` is integrable whenever `g` is almost
+everywhere strongly measurable on `Δ` and `‖g z‖ ≤ M` almost everywhere with respect to
+`volume.restrict Δ`. -/
+theorem integrableOn_sub_inv_smul_of_isBounded {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {Δ : Set ℂ} (hbounded : IsBounded Δ) {g : ℂ → E}
+    (hg : AEStronglyMeasurable g (volume.restrict Δ)) {M : ℝ}
+    (hM : ∀ᵐ z ∂volume.restrict Δ, ‖g z‖ ≤ M) (ξ : ℂ) :
+    IntegrableOn (fun z ↦ (z - ξ)⁻¹ • g z) Δ := by
+  have hinv_cl : IntegrableOn (fun z : ℂ ↦ (ξ - z)⁻¹) (closure Δ) :=
+    (Complex.locallyIntegrable_sub_inv ξ).integrableOn_isCompact
+      (Metric.isCompact_of_isClosed_isBounded isClosed_closure hbounded.closure)
+  have heq : (fun z : ℂ ↦ -(ξ - z)⁻¹) = fun z ↦ (z - ξ)⁻¹ :=
+    funext fun z ↦ by rw [← inv_neg, neg_sub]
+  have hinv : IntegrableOn (fun z : ℂ ↦ (z - ξ)⁻¹) Δ :=
+    heq ▸ (hinv_cl.mono_set subset_closure).neg
+  exact hinv.smul_bdd (max M 0) hg (hM.mono fun z hz ↦ hz.trans (le_max_left _ _))
+
+/-- **Deleted-disk area bound (`2π M ε`).** Whenever `z ↦ (z - ξ)⁻¹ • g z` is integrable on `Δ`
+and `‖g z‖ ≤ M` (`M ≥ 0`) almost everywhere with respect to `volume.restrict (Δ ∩ closedBall ξ ε)`,
+excising `closedBall ξ ε` (`ε ≥ 0`) changes the set integral over `Δ` by at most `2 * π * M * ε`. -/
+theorem norm_setIntegral_sdiff_closedBall_sub_integral_sub_inv_smul_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {Δ : Set ℂ} {g : ℂ → E}
+    (ξ : ℂ) {M ε : ℝ} (hM0 : 0 ≤ M) (hε : 0 ≤ ε)
+    (hint : IntegrableOn (fun z ↦ (z - ξ)⁻¹ • g z) Δ)
+    (hM : ∀ᵐ z ∂volume.restrict (Δ ∩ closedBall ξ ε), ‖g z‖ ≤ M) :
+    ‖(∫ z in Δ \ closedBall ξ ε, (z - ξ)⁻¹ • g z) - ∫ z in Δ, (z - ξ)⁻¹ • g z‖ ≤
+      2 * Real.pi * M * ε := by
+  have hsplit : (∫ z in Δ \ closedBall ξ ε, (z - ξ)⁻¹ • g z) - ∫ z in Δ, (z - ξ)⁻¹ • g z =
+      -∫ z in Δ ∩ closedBall ξ ε, (z - ξ)⁻¹ • g z := by
+    rw [← integral_inter_add_sdiff measurableSet_closedBall hint]; abel
+  have hinv : IntegrableOn (fun z : ℂ ↦ ‖z - ξ‖⁻¹) (closedBall ξ ε) := by
+    simpa only [IntegrableOn, norm_inv, norm_sub_rev] using
+      ((Complex.locallyIntegrable_sub_inv ξ).integrableOn_isCompact
+        (isCompact_closedBall ξ ε)).norm
+  rw [hsplit, norm_neg]
+  calc
+    ‖∫ z in Δ ∩ closedBall ξ ε, (z - ξ)⁻¹ • g z‖
+        ≤ ∫ z in Δ ∩ closedBall ξ ε, ‖z - ξ‖⁻¹ * M :=
+          norm_integral_le_of_norm_le ((hinv.mono_set inter_subset_right).mul_const M)
+            (hM.mono fun z hz ↦ by
+              rw [norm_smul, norm_inv]
+              exact mul_le_mul_of_nonneg_left hz (inv_nonneg.mpr (norm_nonneg _)))
+    _ ≤ ∫ z in closedBall ξ ε, ‖z - ξ‖⁻¹ * M :=
+          setIntegral_mono_set (hinv.mul_const M)
+            (Eventually.of_forall fun _ ↦ mul_nonneg (inv_nonneg.mpr (norm_nonneg _)) hM0)
+            inter_subset_right.eventuallySubset
+    _ = 2 * Real.pi * M * ε := by
+          rw [integral_mul_const, integral_norm_sub_inv_closedBall hε ξ]; ring
 
 end TauCeti
