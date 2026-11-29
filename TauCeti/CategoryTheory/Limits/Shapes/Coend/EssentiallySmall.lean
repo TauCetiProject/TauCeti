@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.End
 
 A coend can be computed after restricting both arguments to a small model. This allows coends
 in a target category with small colimits even when the indexing category has a larger object
-universe.
+universe. The comparison `CategoryTheory.Limits.coendWhiskerEquivalenceIso` identifies the coend
+of the restricted diagram with the coend of the original one.
 -/
 
 public section
@@ -158,6 +159,29 @@ theorem hasCoend_of_equivalence (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
     [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)] :
     HasCoend F :=
   ⟨⟨_, Cowedge.isColimitOfWhiskerEquivalence (e := e) _ (colimit.isColimit _)⟩⟩
+
+/-- The coend of the restriction of a diagram along an equivalence in both arguments is the coend
+of the original diagram. -/
+noncomputable def coendWhiskerEquivalenceIso (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
+    [HasCoend F] :
+    coend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F) ≅ coend F :=
+  (Cowedge.isColimitOfWhiskerEquivalence (e := e) _
+    (colimit.isColimit _)).coconePointUniqueUpToIso (colimit.isColimit _)
+
+/-- The comparison of coends along an equivalence sends the leg at `k` to the leg at the image
+of `k`. -/
+@[reassoc (attr := simp)]
+lemma ι_coendWhiskerEquivalenceIso_hom (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
+    [HasCoend F] (k : K) :
+    coend.ι _ k ≫ (coendWhiskerEquivalenceIso F e).hom = coend.ι F (e.functor.obj k) := by
+  -- On the image of `e`, the extended legs of the colimit cowedge are its original legs.
+  refine (congrArg (· ≫ (coendWhiskerEquivalenceIso F e).hom)
+    (Cowedge.ofWhiskerEquivalence_π_obj (e := e) (colimit.cocone _) k).symm).trans ?_
+  exact (Cowedge.isColimitOfWhiskerEquivalence (e := e) _
+    (colimit.isColimit _)).comp_coconePointUniqueUpToIso_hom (colimit.isColimit _)
+      (.right (e.functor.obj k))
 
 /-- A bifunctor on an essentially small category has a coend in a category with colimits
 in the universe of the small model. -/
