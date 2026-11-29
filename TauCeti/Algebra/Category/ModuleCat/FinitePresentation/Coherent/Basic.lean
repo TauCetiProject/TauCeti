@@ -27,9 +27,9 @@ is in `TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Coherent.FinitelyPr
 
 ## Main results
 
-* `TauCeti.hasWeakKernels_finiteProjectiveModules_of_hasKernels` and
+* `TauCeti.hasWeakKernels_finiteProjectiveModules_of_hasWeakKernels` and
   `TauCeti.isCoherentRing_of_hasWeakKernels_finiteProjectiveModules`: the forward and backward steps
-  relating kernels in `finitePresentationModules R`, weak kernels in `proj R`, and
+  relating weak kernels in `finitePresentationModules R`, weak kernels in `proj R`, and
   `IsCoherentRing R`.
 * `TauCeti.hasWeakKernels_finiteProjectiveModules_iff_isCoherentRing`,
   `TauCeti.isClosedUnderKernels_finitePresentationModules_iff_isCoherentRing`,
@@ -75,12 +75,11 @@ instance [IsCoherentRing R] : (finitePresentationModules R).IsClosedUnderKernels
       hc.conePointUniqueUpToIso (ModuleCat.kernelIsLimit f)
     exact (finitePresentationModules R).prop_of_iso e.symm (finitePresentationModules_iff.mpr hK)
 
-/-- If the full subcategory of finitely presented `R`-modules has kernels (not assumed to be
-preserved by the inclusion into `ModuleCat R`), then `proj R` has weak kernels: choosing a finite
-free cover of the kernel in `(finitePresentationModules R).FullSubcategory` lifts morphisms from
-projective modules. -/
-theorem hasWeakKernels_finiteProjectiveModules_of_hasKernels
-    [HasKernels (finitePresentationModules R).FullSubcategory] :
+/-- If the full subcategory of finitely presented `R`-modules has weak kernels, then `proj R` has
+weak kernels: choosing a finite free cover of a weak kernel in
+`(finitePresentationModules R).FullSubcategory` lifts morphisms from projective modules. -/
+theorem hasWeakKernels_finiteProjectiveModules_of_hasWeakKernels
+    [HasWeakKernels (finitePresentationModules R).FullSubcategory] :
     HasWeakKernels (finiteProjectiveModules R).FullSubcategory := by
   let ι := ObjectProperty.ιOfLE (finiteProjectiveModules_le_finitePresentationModules R)
   refine ι.hasWeakKernels_of_projective_of_exists_epi (fun P ↦ ?_) fun K ↦ ?_
@@ -98,7 +97,7 @@ theorem hasWeakKernels_finiteProjectiveModules_of_hasKernels
 /-- Over a left coherent ring `R`, the category of finitely generated projective `R`-modules has
 weak kernels. -/
 instance [IsCoherentRing R] : HasWeakKernels (finiteProjectiveModules R).FullSubcategory :=
-  hasWeakKernels_finiteProjectiveModules_of_hasKernels R
+  hasWeakKernels_finiteProjectiveModules_of_hasWeakKernels R
 
 /-- If `proj R` has weak kernels, then `R` is left coherent: for every linear map `f : Rⁿ →ₗ[R] R`,
 a weak kernel `w : W ⟶ Rⁿ` in `proj R` has image equal to `LinearMap.ker f`, which is therefore
@@ -132,7 +131,7 @@ theorem isClosedUnderKernels_finitePresentationModules_iff_isCoherentRing :
     (finitePresentationModules R).IsClosedUnderKernels ↔ IsCoherentRing R :=
   ⟨fun _ ↦
     have : HasKernels (finitePresentationModules R).FullSubcategory := inferInstance
-    have := hasWeakKernels_finiteProjectiveModules_of_hasKernels R
+    have := hasWeakKernels_finiteProjectiveModules_of_hasWeakKernels R
     isCoherentRing_of_hasWeakKernels_finiteProjectiveModules R,
    fun _ ↦ inferInstance⟩
 
@@ -141,7 +140,7 @@ coherent. -/
 theorem hasKernels_finitePresentationModules_iff_isCoherentRing :
     HasKernels (finitePresentationModules R).FullSubcategory ↔ IsCoherentRing R :=
   ⟨fun _ ↦
-    have := hasWeakKernels_finiteProjectiveModules_of_hasKernels R
+    have := hasWeakKernels_finiteProjectiveModules_of_hasWeakKernels R
     isCoherentRing_of_hasWeakKernels_finiteProjectiveModules R,
    fun _ ↦ inferInstance⟩
 

@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.RestrictedYoneda
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
 # Finitely presented modules as finitely presented functors
@@ -71,21 +73,20 @@ noncomputable def finitePresentationEquivalenceModCompιIso :
       (finitePresentationModules R).ι ⋙ (finiteProjectiveModules R).restrictedPreadditiveYoneda :=
   ObjectProperty.equivalenceModCompιIso _ _
 
-private def finitePresentationEvalComp (M : (finitePresentationModules R).FullSubcategory) :
+noncomputable instance : (finitePresentationEquivalenceMod R).functor.Additive :=
+  have : ((finitePresentationEquivalenceMod R).functor ⋙
+      (isFinitelyPresentedFunctor _).ι).Additive :=
+    Functor.additive_of_iso (finitePresentationEquivalenceModCompιIso R).symm
+  Functor.additive_of_comp_faithful
+    (finitePresentationEquivalenceMod R).functor (isFinitelyPresentedFunctor _).ι
+
+private noncomputable def finitePresentationEvalComp
+    (M : (finitePresentationModules R).FullSubcategory) :
     ((finitePresentationModules R).ι ⋙
         (finiteProjectiveModules R).restrictedPreadditiveYoneda ⋙
         (evaluation _ _).obj (op (finiteProjectiveModulesRegular R))).obj M ≅
       ((finitePresentationModules R).ι ⋙ forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).obj M :=
-  (ModuleCat.homAddEquiv.trans
-    (LinearMap.ringLmapEquivSelf R ℕ M.obj).toAddEquiv).toAddCommGrpIso
-
-private theorem finitePresentationEvalComp_hom_apply
-    (M : (finitePresentationModules R).FullSubcategory)
-    (g : ((finiteProjectiveModules R).restrictedPreadditiveYoneda.obj M.obj).obj
-      (op (finiteProjectiveModulesRegular R))) :
-    (finitePresentationEvalComp R M).hom g =
-      (g : (finiteProjectiveModulesRegular R).obj ⟶ M.obj).hom (1 : R) :=
-  rfl
+  (ModuleCat.homSelfLinearEquiv ℕ M.obj).toAddEquiv.toAddCommGrpIso
 
 /-- The functor attached to a finitely presented `R`-module `M` takes the value `(R, M)` at the
 regular module, and `(R, M)` is the underlying abelian group of `M`, naturally in `M`. -/
@@ -97,12 +98,14 @@ noncomputable def finitePresentationEquivalenceModCompEvaluationIso :
     NatIso.ofComponents (finitePresentationEvalComp R) fun {M N} f ↦
       AddCommGrpCat.ext fun g ↦ by
         rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-        dsimp only [Functor.comp_obj, Functor.comp_map, ObjectProperty.ι_obj, ObjectProperty.ι_map,
-          evaluation_obj_map]
-        rw [finitePresentationEvalComp_hom_apply, finitePresentationEvalComp_hom_apply,
-          (finiteProjectiveModules R).restrictedPreadditiveYoneda_map_app_apply f.hom
-            (op (finiteProjectiveModulesRegular R)) g]
-        exact ModuleCat.comp_apply (g : (finiteProjectiveModulesRegular R).obj ⟶ M.obj) f.hom _
+        dsimp [finitePresentationEvalComp, AddEquiv.toAddCommGrpIso]
+        exact (ModuleCat.homSelfLinearEquiv_apply _).trans <|
+          (congrArg (fun k : (finiteProjectiveModulesRegular R).obj ⟶ N.obj ↦ k.hom (1 : R))
+            ((finiteProjectiveModules R).restrictedPreadditiveYoneda_map_app_apply f.hom
+              (op (finiteProjectiveModulesRegular R)) g)).trans <|
+          (ModuleCat.comp_apply (g : (finiteProjectiveModulesRegular R).obj ⟶ M.obj)
+            f.hom (1 : R)).trans <|
+          congrArg f.hom.hom (ModuleCat.homSelfLinearEquiv_apply _).symm
 
 /-- The forward comparison `TauCeti.finitePresentationEquivalenceModCompEvaluationIso` evaluates
 the Yoneda-represented morphism at `1 : R` after applying
@@ -116,23 +119,17 @@ theorem finitePresentationEquivalenceModCompEvaluationIso_hom_app_apply
       (((finitePresentationEquivalenceModCompιIso R).hom.app M).app
         (op (finiteProjectiveModulesRegular R)) x :
           (finiteProjectiveModulesRegular R).obj ⟶ M.obj).hom (1 : R) := by
-  dsimp [finitePresentationEquivalenceModCompEvaluationIso]
-  exact finitePresentationEvalComp_hom_apply R M _
+  dsimp [finitePresentationEquivalenceModCompEvaluationIso, finitePresentationEvalComp]
+  exact ModuleCat.homSelfLinearEquiv_apply _
 
 private theorem mulRight_comp_apply_one {M : ModuleCat.{u} R}
     (ψ : (finiteProjectiveModulesRegular R).obj ⟶ M) (r : R) :
     ((ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight R r)) :
         finiteProjectiveModulesRegular R ⟶ finiteProjectiveModulesRegular R).hom ≫ ψ).hom
       (1 : R) = r • ψ.hom (1 : R) := by
-  have hcomp :
-      ((ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight R r)) :
-          finiteProjectiveModulesRegular R ⟶ finiteProjectiveModulesRegular R).hom ≫ ψ).hom =
-        ψ.hom ∘ₗ LinearMap.mulRight R r :=
-    ModuleCat.hom_comp _ _
-  have h1 := LinearMap.congr_fun hcomp (1 : R)
-  have hmul : (LinearMap.mulRight R r) (1 : R) = r • (1 : R) := by
-    rw [LinearMap.mulRight_apply, one_mul, smul_eq_mul, mul_one]
-  exact h1.trans <| (congrArg ψ.hom hmul).trans (map_smul ψ.hom r (1 : R))
+  dsimp only [finiteProjectiveModulesRegular] at ψ ⊢
+  rw [ModuleCat.hom_comp, ObjectProperty.homMk_hom, ModuleCat.hom_ofHom]
+  exact LinearMap.comp_mulRight_apply_one ψ.hom r
 
 private noncomputable abbrev finitePresentationEvalModule :
     (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).FullSubcategory ⥤
@@ -171,15 +168,45 @@ private theorem finitePresentationEvalModuleCompForgetIso_hom_app_smul
       Functor.whiskerLeft_app, Functor.associator_inv_app, Functor.isoWhiskerRight_hom,
       Functor.whiskerRight_app, ObjectProperty.ιOfLECompιIso_hom_app, Category.id_comp]
     rfl
+  let eR : (finiteProjectiveModulesRegular R).obj ≃ₗ[R] R :=
+    (eqToIso (finiteProjectiveModulesRegular_obj R)).toLinearEquiv
+  have heR : eqToIso (finiteProjectiveModulesRegular_obj R) = Iso.refl (ModuleCat.of R R) :=
+    eqToIso_refl _
+  have heR_hom : (eqToIso (finiteProjectiveModulesRegular_obj R)).hom = 𝟙 (ModuleCat.of R R) :=
+    (congrArg Iso.hom heR).trans (Iso.refl_hom _)
+  have heR_inv : (eqToIso (finiteProjectiveModulesRegular_obj R)).symm.hom =
+      𝟙 (ModuleCat.of R R) :=
+    (congrArg Iso.inv heR).trans (Iso.refl_inv _)
+  have heR_apply (y : (finiteProjectiveModulesRegular R).obj) : eR y = y :=
+    (Iso.toLinearEquiv_apply _ y).trans <|
+      (congrArg (fun f : ModuleCat.of R R ⟶ ModuleCat.of R R ↦ f.hom y) heR_hom).trans
+        (ModuleCat.id_apply (ModuleCat.of R R) y)
+  have heR_symm_apply (y : R) : eR.symm y = y := by
+    rw [Iso.toLinearEquiv_symm]
+    exact (Iso.toLinearEquiv_apply (eqToIso (finiteProjectiveModulesRegular_obj R)).symm y).trans <|
+      (congrArg (fun f : ModuleCat.of R R ⟶ ModuleCat.of R R ↦ ConcreteCategory.hom f y)
+        heR_inv).trans (ModuleCat.id_apply (ModuleCat.of R R) y)
   have hmor :
       ((finiteProjectiveModules R).regularMulRightEndRingEquiv
-        (R₀ := finiteProjectiveModulesRegular R)
-        (eqToIso (finiteProjectiveModulesRegular_obj R)).toLinearEquiv r).asHom =
+        (R₀ := finiteProjectiveModulesRegular R) eR r).asHom =
         (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight R r)) :
           finiteProjectiveModulesRegular R ⟶ finiteProjectiveModulesRegular R).op := by
     rw [ObjectProperty.regularMulRightEndRingEquiv_apply_asHom]
-    exact congrArg Quiver.Hom.op
-      (ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)))
+    have hlin :
+        eR.symm.toLinearMap ∘ₗ LinearMap.mulRight R r ∘ₗ eR.toLinearMap =
+          LinearMap.mulRight R r :=
+      LinearMap.ext fun y ↦
+        let y' : R := y
+        (LinearMap.comp_apply _ _ y).trans <|
+        (congrArg eR.symm ((LinearMap.comp_apply _ _ y).trans
+          (LinearMap.mulRight_apply R r (eR y)))).trans <|
+        (heR_symm_apply (eR y * r)).trans <|
+        (congrArg (· * r) (heR_apply y)).trans
+        (LinearMap.mulRight_apply R r y').symm
+    exact congrArg (fun f : (finiteProjectiveModulesRegular R).obj →ₗ[R]
+        (finiteProjectiveModulesRegular R).obj ↦
+      (ObjectProperty.homMk (ModuleCat.ofHom f) :
+        finiteProjectiveModulesRegular R ⟶ finiteProjectiveModulesRegular R).op) hlin
   rw [hcomp, additiveFunctorEvaluationFunctorCompForgetIso_hom_app_smul]
   dsimp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   exact congrArg (fun k ↦ (F.obj.map k).hom _) hmor
@@ -223,6 +250,19 @@ private noncomputable def finitePresentationEquivalenceModCompEvalForgetIso :
     (Functor.associator _ _ _).symm ≪≫
     finitePresentationEquivalenceModCompEvaluationIso R
 
+private theorem finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply
+    (M : (finitePresentationModules R).FullSubcategory)
+    (x : (finitePresentationEvalModule R).obj
+      ((finitePresentationEquivalenceMod R).functor.obj M)) :
+    (finitePresentationEquivalenceModCompEvalForgetIso R).hom.app M x =
+      (finitePresentationEquivalenceModCompEvaluationIso R).hom.app M
+        ((finitePresentationEvalModuleCompForgetIso R).hom.app
+          ((finitePresentationEquivalenceMod R).functor.obj M) x) := by
+  simp only [finitePresentationEquivalenceModCompEvalForgetIso, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp,
+    ConcreteCategory.comp_apply]
+
 private noncomputable def finitePresentationEquivalenceModCompEvalModuleIso :
     (finitePresentationEquivalenceMod R).functor ⋙ finitePresentationEvalModule R ≅
       (finitePresentationModules R).ι :=
@@ -231,12 +271,9 @@ private noncomputable def finitePresentationEquivalenceModCompEvalModuleIso :
       fun r ↦ AddCommGrpCat.ext fun x ↦ by
         have hsmul (A : ModuleCat.{u} R) (y : A) : (A.smul r).asHom y = r • y := rfl
         rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hsmul, hsmul,
-          Iso.app_hom]
-        simp only [finitePresentationEquivalenceModCompEvalForgetIso, Iso.trans_hom, Iso.symm_hom,
-          NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
-          Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp,
-          ConcreteCategory.comp_apply]
-        rw [finitePresentationEvalModuleCompForgetIso_hom_app_smul,
+          Iso.app_hom, finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply,
+          finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply,
+          finitePresentationEvalModuleCompForgetIso_hom_app_smul,
           finitePresentationEvalComp_map_smul])
     fun {M N} f ↦ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).map_injective <| by
       simpa only [Functor.comp_map, Functor.map_comp, ModuleCat.isoMk_hom,
@@ -265,6 +302,13 @@ private noncomputable def finitePresentationEvaluationFunctorCompιIso :
       finitePresentationEvalModule R :=
   ObjectProperty.liftCompιIso (finitePresentationModules R)
     (finitePresentationEvalModule R) (finitePresentationEvalModule_mem R)
+
+noncomputable instance : (finitePresentationEvaluationFunctor R).Additive :=
+  have : (finitePresentationEvaluationFunctor R ⋙
+      (finitePresentationModules R).ι).Additive :=
+    Functor.additive_of_iso (finitePresentationEvaluationFunctorCompιIso R).symm
+  Functor.additive_of_comp_faithful
+    (finitePresentationEvaluationFunctor R) (finitePresentationModules R).ι
 
 /-- The underlying abelian group of `(TauCeti.finitePresentationEvaluationFunctor R).obj F` is
 `F` evaluated at the regular module `R`. -/
@@ -299,6 +343,18 @@ theorem finitePresentationEvaluationFunctorCompForgetIso_hom_app_smul
   rw [finitePresentationEvaluationFunctorCompForgetIso_hom_app,
     finitePresentationEvaluationFunctorCompForgetIso_hom_app,
     map_smul, finitePresentationEvalModuleCompForgetIso_hom_app_smul]
+
+/-- Under `TauCeti.finitePresentationEvaluationFunctorCompForgetIso`, a natural transformation
+`θ : F ⟶ G` acts by its component at `op (TauCeti.finiteProjectiveModulesRegular R)`. -/
+@[simp]
+theorem finitePresentationEvaluationFunctorCompForgetIso_hom_app_map
+    {F G : (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).FullSubcategory}
+    (θ : F ⟶ G) (x : ((finitePresentationEvaluationFunctor R).obj F).obj) :
+    dsimp% (finitePresentationEvaluationFunctorCompForgetIso R).hom.app G
+        (((finitePresentationEvaluationFunctor R).map θ).hom.hom x) =
+      (θ.hom.app (op (finiteProjectiveModulesRegular R))).hom
+        ((finitePresentationEvaluationFunctorCompForgetIso R).hom.app F x) :=
+  NatTrans.naturality_apply (finitePresentationEvaluationFunctorCompForgetIso R).hom θ x
 
 /-- Applying `TauCeti.finitePresentationEvaluationFunctor R` after
 `TauCeti.finitePresentationEquivalenceMod R` recovers the identity functor on finitely presented
@@ -345,11 +401,8 @@ theorem finitePresentationEquivalenceModCompEvaluationFunctorIso_hom_app_apply
     simp only [finitePresentationEquivalenceModCompEvalModuleIso, NatIso.ofComponents_hom_app,
       ModuleCat.isoMk_hom, Iso.app_hom]
     rfl
-  rw [hx, hmod, finitePresentationEvaluationFunctorCompForgetIso_hom_app]
-  simp only [finitePresentationEquivalenceModCompEvalForgetIso, Iso.trans_hom, Iso.symm_hom,
-    NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp,
-    ConcreteCategory.comp_apply]
+  rw [hx, hmod, finitePresentationEvaluationFunctorCompForgetIso_hom_app,
+    finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply]
   exact finitePresentationEquivalenceModCompEvaluationIso_hom_app_apply R M _
 
 /-- Evaluation at the regular module `R`, equipped with its induced `R`-action, is naturally

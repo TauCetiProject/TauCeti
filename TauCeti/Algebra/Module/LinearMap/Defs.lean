@@ -95,4 +95,10 @@ theorem comp_eq_comp_of_comp_add_comp_eq_add {d₀ : V →ₗ[R] V} {d₁ : W �
 
 end Homotopy
 
+/-- Composing a linear map `f : R →ₗ[R] M` with right multiplication by `r` evaluates at `1` to
+`r • f 1`. -/
+theorem comp_mulRight_apply_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (f : R →ₗ[R] M) (r : R) : (f ∘ₗ LinearMap.mulRight R r) 1 = r • f 1 := by
+  rw [comp_apply, mulRight_apply, one_mul, ← map_smul, smul_eq_mul, mul_one]
+
 end LinearMap

@@ -193,4 +193,12 @@ noncomputable def finitePresentationModulesRegularLinearEquiv :
     (finitePresentationModulesRegular R).obj ≃ₗ[R] R :=
   (eqToIso (finitePresentationModulesRegular_obj R)).toLinearEquiv
 
+/-- `TauCeti.finitePresentationModulesRegularLinearEquiv` is the linear equivalence underlying
+`eqToIso (TauCeti.finitePresentationModulesRegular_obj R)`. -/
+theorem finitePresentationModulesRegularLinearEquiv_eq :
+    finitePresentationModulesRegularLinearEquiv R =
+      (eqToIso (finitePresentationModulesRegular_obj R)).toLinearEquiv := by
+  unfold finitePresentationModulesRegularLinearEquiv
+  rfl
+
 end TauCeti

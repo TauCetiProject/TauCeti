@@ -35,8 +35,8 @@ Passing to cokernels extends `Hom(P, -)` to an equivalence on all of `C`:
   presentations in `add P` and using projectivization there;
 * every finitely presented `Γᵐᵒᵖ`-module is the cokernel of a morphism in `proj Γᵐᵒᵖ`, which lifts
   across projectivization to a morphism in `add P` whose cokernel realizes the module
-  (`TauCeti.finitePresentationModules_le_essImage`, which holds whenever `C` is idempotent
-  complete with cokernels and `Hom(P, -)` preserves cokernels).
+  (`TauCeti.finitePresentationModules_le_essImage`, which holds whenever `C` is preadditive with
+  finite biproducts and cokernels and `Hom(P, -)` preserves cokernels).
 
 Thus `Hom(P, -)` restricts to an additive equivalence
 `TauCeti.IsProgenerator.progeneratorEquivalence` between `C` and
@@ -88,13 +88,22 @@ section Preadditive
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
 
-/-- For an object `P` of an idempotent-complete preadditive category `C` with finite biproducts
-and cokernels such that `Hom(P, -)` preserves cokernels, every finitely presented
-`(End P)ᵐᵒᵖ`-module is isomorphic to `Hom(P, X)` for some `X : C`. -/
-theorem finitePresentationModules_le_essImage [HasCokernels C] [IsIdempotentComplete C]
+/-- For an object `P` of a preadditive category `C` with finite biproducts and cokernels such that
+`Hom(P, -)` preserves cokernels, every finitely presented `(End P)ᵐᵒᵖ`-module is isomorphic to
+`Hom(P, X)` for some `X : C`. -/
+theorem finitePresentationModules_le_essImage [HasCokernels C]
     (P : C) [∀ {X Y : C} (f : X ⟶ Y),
       PreservesColimit (parallelPair f 0) (preadditiveCoyonedaObj P)] :
     finitePresentationModules (End P)ᵐᵒᵖ ≤ (preadditiveCoyonedaObj P).essImage := by
+  have : IsIdempotentComplete C := ⟨fun {X} p hp ↦ by
+    have hpi : p ≫ cokernel.π (𝟙 X - p) = cokernel.π (𝟙 X - p) := by
+      have hcond : cokernel.π (𝟙 X - p) - p ≫ cokernel.π (𝟙 X - p) = 0 := by
+        simpa only [Preadditive.sub_comp, Category.id_comp] using cokernel.condition (𝟙 X - p)
+      exact (sub_eq_zero.mp hcond).symm
+    refine ⟨cokernel (𝟙 X - p), cokernel.desc (𝟙 X - p) p (by simp [hp]),
+      cokernel.π (𝟙 X - p), (cancel_epi (cokernel.π (𝟙 X - p))).mp ?_, cokernel.π_desc _ _ _⟩
+    rw [← Category.assoc, cokernel.π_desc, Category.comp_id]
+    exact hpi⟩
   intro M hM
   rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ] at hM
   obtain @⟨A₀, A₁, α, c, hc, hA₀, hA₁⟩ := hM
@@ -313,10 +322,12 @@ theorem additiveClosureCompProgeneratorFunctorIso_hom_app (hP : IsProgenerator P
 theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P)
     (X : (additiveClosure P).FullSubcategory) :
     (hP.additiveClosureCompProgeneratorFunctorIso.inv.app X).hom =
-      eqToHom (by simp) := by
-  rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
-    ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp
+      eqToHom (by simp) :=
+  (Iso.inv_eq_inv
+      ((finitePresentationModules (End P)ᵐᵒᵖ).ι.mapIso
+        (hP.additiveClosureCompProgeneratorFunctorIso.app X))
+      (eqToIso (by simp))).2
+    (hP.additiveClosureCompProgeneratorFunctorIso_hom_app X)
 
 /-- On `proj C`, `hP.progeneratorEquivalence.functor` restricts to
 `hP.projectiveEquivalence.functor` followed by the inclusion of finitely generated projective
@@ -348,10 +359,12 @@ theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app (hP : IsProgen
 theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_inv_app (hP : IsProgenerator P)
     (X : (isProjective C).FullSubcategory) :
     (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.inv.app X).hom =
-      eqToHom (by simp) := by
-  rw [isProjectiveCompProgeneratorEquivalenceFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
-    ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp
+      eqToHom (by simp) :=
+  (Iso.inv_eq_inv
+      ((finitePresentationModules (End P)ᵐᵒᵖ).ι.mapIso
+        (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.app X))
+      (eqToIso (by simp))).2
+    (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app X)
 
 end IsProgenerator
 

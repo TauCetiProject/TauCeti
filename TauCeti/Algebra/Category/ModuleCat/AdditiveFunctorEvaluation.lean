@@ -67,6 +67,14 @@ noncomputable def additiveFunctorEvaluationFunctorCompForgetIso {D : Type u} [Ca
   NatIso.ofComponents (fun _ ↦ AddEquiv.toAddCommGrpIso (AddEquiv.refl _))
     fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl
 
+noncomputable instance {D : Type u} [Category.{v} D] [Preadditive D] {X : D} {R : Type u'}
+    [Ring R] (φ : R →+* End X) : (additiveFunctorEvaluationFunctor.{w} φ).Additive :=
+  have : (additiveFunctorEvaluationFunctor.{w} φ ⋙
+      forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).Additive :=
+    Functor.additive_of_iso (additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).symm
+  Functor.additive_of_comp_faithful
+    (additiveFunctorEvaluationFunctor.{w} φ) (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})
+
 /-- Under `TauCeti.additiveFunctorEvaluationFunctorCompForgetIso`, scalar multiplication by `r : R`
 acts as `F.obj.map (φ r).asHom`. -/
 @[simp]

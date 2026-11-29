@@ -126,7 +126,7 @@ theorem _root_.FGModuleCat.additiveClosure_of_isGenerator_of_projective (M P : F
   -- since `P` is projective.
   obtain ⟨n, p, hp⟩ := (ModuleCat.isFG R).exists_epi_biproduct_of_isGenerator M P
   exact (additiveClosure M).prop_of_retract ⟨Projective.factorThru (𝟙 P) p, p, by simp⟩
-    ((additiveClosure M).prop_of_isLimit (biproduct.isLimit _) fun _ ↦ additiveClosure_self M)
+    (additiveClosure_biproduct n)
 
 /-- **The coseparators of `mod R`, elementwise**: `M` is a coseparator of `mod R` exactly when
 every nonzero element of every finitely generated module `X` is sent to a nonzero element by some
