@@ -322,7 +322,8 @@ private theorem integral_mul_norm_le {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S �
       exact (G s).le_of_opNorm_le_of_le le_rfl (hsel1 _ _) |>.trans_eq (mul_one _)
     · filter_upwards [hGn] with s ⟨_, hs⟩
       exact tendsto_const_nhds.mul
-        (StrongDual.tendsto_re_apply_of_tendsto hs (fun n ↦ hsel1 n _) fun n ↦ hsel2 n _)
+        (StrongDual.tendsto_re_apply_of_tendsto hs tendsto_one_div_add_atTop_nhds_zero_nat
+          (fun n ↦ hsel1 n _) fun n ↦ hsel2 n _)
   exact le_of_tendsto' hlim fun n ↦
     integral_mul_re_apply_le hG hμT hΦG φ hφ hφT (u n) fun s ↦ hsel1 n _
 
