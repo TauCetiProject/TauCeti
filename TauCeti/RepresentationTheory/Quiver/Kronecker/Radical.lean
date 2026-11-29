@@ -47,15 +47,19 @@ variable {k : Type u} [Field k] {A : Type v}
 private abbrev jordanSpace (k : Type u) [Field k] (n : ℕ) :=
   AdjoinRoot ((X : k[X]) ^ (n + 1))
 
-private noncomputable def jordanQuotient (n : ℕ) : jordanSpace k (n + 1) →ₐ[k] jordanSpace k n :=
-  Ideal.Quotient.factorₐ k (Ideal.span_singleton_le_span_singleton.mpr
-    (pow_dvd_pow (X : k[X]) (Nat.le_succ (n + 1))))
+private noncomputable abbrev jordanQuotient (n : ℕ) :
+    jordanSpace k (n + 1) →ₐ[k] jordanSpace k n :=
+  AdjoinRoot.algHomOfDvd k _ _ (pow_dvd_pow (X : k[X]) (Nat.le_succ (n + 1)))
 
 private theorem jordanQuotient_surjective (n : ℕ) :
     Function.Surjective (jordanQuotient (k := k) n) := by
-  intro y
-  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
-  exact ⟨AdjoinRoot.mk _ p, Ideal.Quotient.factorₐ_apply_mk _ _ _⟩
+  have hle : Ideal.span {(X : k[X]) ^ (n + 1 + 1)} ≤ Ideal.span {(X : k[X]) ^ (n + 1)} :=
+    Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow X (Nat.le_succ (n + 1)))
+  have h : jordanQuotient (k := k) n = Ideal.Quotient.factorₐ k hle :=
+    AdjoinRoot.algHom_ext ((AdjoinRoot.algHomOfDvd_root ..).trans
+      (Ideal.Quotient.factorₐ_apply_mk k hle X).symm)
+  rw [h]
+  exact Ideal.Quotient.factor_surjective hle
 
 private noncomputable def jordanRepQuotient (a : A) (n : ℕ) :
     kroneckerJordanRep k a (n + 1) ⟶ kroneckerJordanRep k a n :=
@@ -68,8 +72,7 @@ private noncomputable def jordanRepQuotient (a : A) (n : ℕ) :
         -- Read the two bundled composites on the quotient-ring carriers.
         change jordanQuotient n (AdjoinRoot.root ((X : k[X]) ^ (n + 1 + 1)) * x) =
           AdjoinRoot.root ((X : k[X]) ^ (n + 1)) * jordanQuotient n x
-        rw [map_mul]
-        exact congrArg (· * jordanQuotient n x) (Ideal.Quotient.factorₐ_apply_mk k _ X)
+        rw [map_mul, AdjoinRoot.algHomOfDvd_root]
       · rw [kroneckerJordanRep_map_arrowPath_of_ne h, kroneckerJordanRep_map_arrowPath_of_ne h]
         exact (Category.id_comp _).trans (Category.comp_id _).symm
 
@@ -206,9 +209,9 @@ theorem exists_lt_length_indecomposable_kronecker [Finite A] [Nontrivial A] (b :
       have hlt : CategoryTheory.length (M n).obj < CategoryTheory.length (M (n + 1)).obj :=
         lt_of_le_of_ne (length_le_of_epi f) fun heq ↦ by
           have hfin : CategoryTheory.length (M n).obj ≠ ⊤ := by
-            rw [ModuleCat.length_eq, Module.length_ne_top_iff]
             have := (M n).property
-            exact isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+            rw [ModuleCat.length_eq]
+            exact Module.length_ne_top
           have : IsIso (e.functor.map (jordanRepQuotient a n)) :=
             isIso_of_epi_of_length_eq f heq.symm hfin
           exact not_isIso_jordanRepQuotient a n (isIso_of_fully_faithful e.functor _)
@@ -238,13 +241,8 @@ theorem exists_ne_zero_mem_all_jacobsonRadicalIdeal_pow_kronecker [Finite A] [No
       (indecomposable_of_simple (simpleRep k (Quiver.Kronecker A) tgt))
       (e.fullyFaithfulFunctor.map_bijective _ _))
   have hf : f 0 ≠ 0 := by
-    intro hz
-    apply simpleToJordan_ne_zero (k := k) a 0
-    have hzero : (ObjectProperty.homMk (simpleToJordan a 0) :
-        finiteSinkSimple k A ⟶ finiteJordanRep a 0) = 0 :=
-      F.map_injective (by simpa only [Functor.map_zero] using hz)
-    exact (congrArg (fun g : finiteSinkSimple k A ⟶ finiteJordanRep a 0 ↦ g.hom) hzero).trans
-      (ObjectProperty.zero_hom _ _ _)
+    rw [ne_eq, Functor.map_eq_zero_iff F, ← Functor.map_eq_zero_iff (ObjectProperty.ι _)]
+    exact simpleToJordan_ne_zero a 0
   refine ⟨S, M 0, f 0, hS, (FGModuleCat.indecomposable_obj_iff _).mp
     (indecomposable_jordanModule hca 0), hf, fun n ↦ ?_⟩
   -- Starting with a larger block gives one more radical factor at each step.
