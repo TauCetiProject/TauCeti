@@ -25,6 +25,12 @@ statements of `TauCeti.RingTheory.Hilbert90.TameLevel` from Artinian and finite 
 * `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing`: a `σ`-fixed
   unit `x ≡ 1 [mod m]` is the orbit product of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 [mod m]`.
 
+As an application, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
+by commuting endomorphisms `θ` (of finite order, with an element of trace `1`) and `ρ` (an
+involution) as `g * ξ * ρ g = 1` with `g` fixed by `θ`: the orbit product theorem applies to the
+restriction of `ρ` to the fixed subring of `θ`, which is profinite
+(`TauCeti.isProfiniteRing_eqLocus`).
+
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
 each quotient gives a solution over the product of the quotients, and the ring homomorphism
@@ -193,5 +199,39 @@ theorem IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing (h_tame : IsTa
           funext N
           rw [Finset.prod_apply, hz N]
       _ = x := ultralimRingHom_mk _
+
+/-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
+endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace
+`∑ i < p, θ ^ i e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. Then a unit
+`ξ` fixed by `θ` and `ρ` satisfies `g * ξ * ρ g = 1` for some `g = 1 + (ξ - 1) * y` fixed by `θ`. -/
+theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {e : R}
+    (he : ∑ i ∈ range p, (θ ^ i) e = 1)
+    (hρρ : ρ.comp ρ = RingHom.id R) (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ)
+    (hγ_unit : IsUnit (γ - ρ γ)) {ξ : R} (hξ_unit : IsUnit ξ) (hθξ : θ ξ = ξ) (hρξ : ρ ξ = ξ) :
+    ∃ g y : R, θ g = g ∧ g = 1 + (ξ - 1) * y ∧ g * ξ * ρ g = 1 := by
+  -- the fixed subring `F` of `θ` is profinite, and `ρ` restricts to an involution `r` of `F`
+  let F := θ.eqLocus (RingHom.id R)
+  have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
+  let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
+    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
+  have hr (x : F) : (r x : R) = ρ x := rfl
+  have hr_sq : r ^ 2 = 1 :=
+    RingHom.ext fun x ↦ Subtype.ext (by simpa [sq, hr] using RingHom.congr_fun hρρ x)
+  -- `r` is tame at the level `ξ - 1`, because `γ - ρ γ` is a unit
+  let ξF : F := ⟨ξ, hθξ⟩
+  have hrξ : r ξF = ξF := Subtype.ext (by simp [ξF, hr, hρξ])
+  have hr_tame : IsTameAtLevel r 2 (ξF - 1) :=
+    .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq (.of_map F.subtype _ hγ_unit)
+      (by rw [map_sub, hrξ, map_one])
+  -- `ξ` is a norm `z * r z` with `z⁻¹ ≡ 1` modulo `ξ - 1`, and `g = z⁻¹` splits it
+  obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
+  obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
+    (by rw [hξu, hrξ]) (by rw [hξu])
+  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * r ((z⁻¹ : Fˣ) : F) = 1 := by
+    rw [← hξu, ← hz]
+    simp [prod_range_succ, ← map_mul]
+  refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
+  · simpa [ξF] using congrArg Subtype.val (eq_add_of_sub_eq' hy)
+  · simpa [ξF, hr] using congrArg Subtype.val h_norm
 
 end TauCeti.TameHilbert90

@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Divisibility.Prod
+import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 
@@ -334,21 +335,14 @@ instance of_finite [Finite R] : IsProfiniteRing R := by
     have h_card : ((Fintype.card R : ℕ) : R) = 0 := by simp
     simpa [h_card] using hz (Fintype.card R) Fintype.card_ne_zero
 
-/-- An additive homomorphism carries divisibility by a natural number to divisibility by the same
-natural number. -/
-private theorem natCast_dvd_map {T U : Type*} [CommRing T] [CommRing U] (f : T →+ U) {M : ℕ}
-    {a : T} (h : (M : T) ∣ a) : (M : U) ∣ f a := by
-  obtain ⟨c, rfl⟩ := h
-  exact ⟨f c, by rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]⟩
-
 /-- An additive retract of a profinite ring is profinite: if `i : S →+ R` and `r : R →+ S` satisfy
 `r (i x) = x`, then `S` is profinite whenever `R` is. -/
 theorem of_retract [IsProfiniteRing R] (i : S →+ R) (r : R →+ S) (hri : ∀ x, r (i x) = x) :
     IsProfiniteRing S := by
   refine isProfiniteRing_iff.mpr ⟨fun x ↦ ⟨r (ultralim (i ∘ x)), fun M hM ↦ ?_⟩, fun z hz ↦ ?_⟩
   · filter_upwards [dvd_sub_ultralim (i ∘ x) hM] with N hN
-    simpa [hri] using natCast_dvd_map r hN
-  · rw [← hri z, eq_zero_of_forall_dvd fun M hM ↦ natCast_dvd_map i (hz M hM), map_zero]
+    simpa [hri] using r.natCast_dvd_map hN
+  · rw [← hri z, eq_zero_of_forall_dvd fun M hM ↦ i.natCast_dvd_map (hz M hM), map_zero]
 
 /-- A commutative ring additively isomorphic to a profinite ring is profinite. -/
 theorem of_addEquiv [IsProfiniteRing R] (e : S ≃+ R) : IsProfiniteRing S :=

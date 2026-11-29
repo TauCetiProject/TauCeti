@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RingTheory.Hilbert90.Profinite
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.Algebra.Polynomial.Star
 
 /-!
@@ -55,56 +56,6 @@ namespace TauCeti.TameHilbert90
 
 variable {O n : Type*} [CommRing O] [Fintype n] [DecidableEq n]
 
-/-- The root of the characteristic polynomial of an invertible matrix is a unit of
-`O[X] ⧸ (charpoly h)`: its constant coefficient is `± det h`. -/
-private theorem isUnit_root_charpoly {h : Matrix n n O} (hh : IsUnit h) :
-    IsUnit (AdjoinRoot.root h.charpoly) := by
-  have h_coeff : IsUnit (h.charpoly.coeff 0) := by
-    refine isUnit_of_mul_isUnit_right (x := (-1 : O) ^ Fintype.card n) ?_
-    rw [← det_eq_sign_charpoly_coeff]
-    exact (isUnit_iff_isUnit_det h).mp hh
-  -- `charpoly h = X * divX + C (coeff 0)` vanishes at the root
-  have h_root : AdjoinRoot.root h.charpoly * -AdjoinRoot.mk h.charpoly h.charpoly.divX =
-      AdjoinRoot.of h.charpoly (h.charpoly.coeff 0) := by
-    have h_eq := congrArg (AdjoinRoot.mk h.charpoly) (X_mul_divX_add h.charpoly)
-    rw [AdjoinRoot.mk_self, map_add, map_mul, AdjoinRoot.mk_X, AdjoinRoot.mk_C] at h_eq
-    linear_combination -h_eq
-  exact isUnit_of_mul_isUnit_left (h_root ▸ h_coeff.map _)
-
-/-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
-endomorphisms of a profinite commutative ring `A`, with `θ ^ p = 1`, an element `e` of trace
-`∑ i < p, θ ^ i e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. Then a unit
-`ξ` fixed by `θ` and `ρ` satisfies `g * ξ * ρ g = 1` for some `g = 1 + (ξ - 1) * y` fixed by `θ`. -/
-private theorem exists_fixed_mul_mul_map_eq_one {A : Type*} [CommRing A] [IsProfiniteRing A]
-    {θ ρ : A →+* A} {p : ℕ} (hθ : θ ^ p = 1) {e : A} (he : ∑ i ∈ range p, (θ ^ i) e = 1)
-    (hρρ : ρ.comp ρ = RingHom.id A) (h_comm : θ.comp ρ = ρ.comp θ) {γ : A} (hγ : θ γ = γ)
-    (hγ_unit : IsUnit (γ - ρ γ)) {ξ : A} (hξ_unit : IsUnit ξ) (hθξ : θ ξ = ξ) (hρξ : ρ ξ = ξ) :
-    ∃ g y : A, θ g = g ∧ g = 1 + (ξ - 1) * y ∧ g * ξ * ρ g = 1 := by
-  -- the fixed subring `F` of `θ` is profinite, and `ρ` restricts to an involution `r` of `F`
-  let F := θ.eqLocus (RingHom.id A)
-  have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
-  let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
-    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
-  have hr (x : F) : (r x : A) = ρ x := rfl
-  have hr_sq : r ^ 2 = 1 :=
-    RingHom.ext fun x ↦ Subtype.ext (by simpa [sq, hr] using RingHom.congr_fun hρρ x)
-  -- `r` is tame at the level `ξ - 1`, because `γ - ρ γ` is a unit
-  let ξF : F := ⟨ξ, hθξ⟩
-  have hrξ : r ξF = ξF := Subtype.ext (by simp [ξF, hr, hρξ])
-  have hr_tame : IsTameAtLevel r 2 (ξF - 1) :=
-    .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq (.of_map F.subtype _ hγ_unit)
-      (by rw [map_sub, hrξ, map_one])
-  -- `ξ` is a norm `z * r z` with `z⁻¹ ≡ 1` modulo `ξ - 1`, and `g = z⁻¹` splits it
-  obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
-  obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
-    (by rw [hξu, hrξ]) (by rw [hξu])
-  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * r ((z⁻¹ : Fˣ) : F) = 1 := by
-    rw [← hξu, ← hz]
-    simp [prod_range_succ, ← map_mul]
-  refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
-  · simpa [ξF] using congrArg Subtype.val (eq_add_of_sub_eq' hy)
-  · simpa [ξF, hr] using congrArg Subtype.val h_norm
-
 variable [StarRing O]
 
 /-- The polynomial core of `exists_fixed_orthonormal_frame`: some polynomial `T = 1 + (X - 1) * y`
@@ -144,7 +95,7 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
       (by simp [θ, ρ]))
     (γ := AdjoinRoot.of Q c) (by simp [θ, hc])
     (by simpa [ρ, starRingEnd_apply] using hc_unit.map (AdjoinRoot.of Q))
-    (ξ := AdjoinRoot.root Q) (isUnit_root_charpoly hh_unit) (by simp [θ]) (by simp [ρ])
+    (ξ := AdjoinRoot.root Q) (AdjoinRoot.isUnit_root_charpoly hh_unit) (by simp [θ]) (by simp [ρ])
   obtain ⟨y, rfl⟩ := AdjoinRoot.mk_surjective y₀
   -- evaluation at `h` turns `θ` into `τ` on entries and `ρ` into `ᴴ`
   let ev : AdjoinRoot Q →ₐ[O] Matrix n n O :=
