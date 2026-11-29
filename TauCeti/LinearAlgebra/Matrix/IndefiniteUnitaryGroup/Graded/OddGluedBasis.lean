@@ -20,7 +20,7 @@ is then isotropic and pairs with the scaled middle string vector to `-1`.
 Independently of this normalization, `isUnit_det_oddGluedGram` proves that the block formula
 is unimodular over any commutative ring for arbitrary `N`.
 
-The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.reindex_gradedGram` to
+The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.gradedGram_eq_submatrix_splitGram` to
 express the original form in the split index layout.
 The calculation follows `New.gradedLatticeBasis`, `New.Seesaw.gluedGram`,
 `New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram`, `New.Seesaw.gluedGram_mul_eq_one`,
@@ -75,7 +75,7 @@ theorem oddGluedIndexEquiv_symm_inr_inl_inr_zero (r : ℕ) :
 theorem oddGluedIndexEquiv_symm_inr_inl_inr_one (r : ℕ) :
     (oddGluedIndexEquiv X r).symm (.inr (.inl (.inr 1))) = .inl (.inr ()) := by
   have h : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = .inr 0 :=
-    finSumFinEquiv_symm_apply_natAdd (0 : Fin 1)
+    finSumFinEquiv_symm_last
   rw [oddGluedIndexEquiv]
   simp [h]
 
@@ -103,9 +103,11 @@ theorem oddGluedIndexEquiv_inr (r : ℕ) (a : Fin (2 * r + 1)) :
     oddGluedIndexEquiv X r (.inr a) =
       if h : (a : ℕ) < r then .inl ⟨a, h⟩
       else if h' : (a : ℕ) = r then .inr (.inl (.inr 0))
-      else .inr (.inr ⟨2 * r - a, by have := a.isLt; omega⟩) := by
-  rw [oddGluedIndexEquiv, Equiv.trans_apply, gradedSplitEquiv_inr]
-  split_ifs <;> rfl
+      else .inr (.inr ⟨2 * r - a, by have := a.isLt; lia⟩) := by
+  rw [← Equiv.eq_symm_apply]
+  split_ifs <;>
+    simp only [oddGluedIndexEquiv_symm_inl, oddGluedIndexEquiv_symm_inr_inl_inr_zero,
+      oddGluedIndexEquiv_symm_inr_inr, Sum.inr.injEq, Fin.ext_iff] <;> lia
 
 /-- Reindexed into the odd gluing layout, the original graded form has middle block
 `diag(1_X, -N, 1)`. -/
@@ -114,13 +116,11 @@ theorem reindex_gradedGram_oddGlued [Zero R] [One R] [Neg R] [DecidableEq X]
     reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r)
         (gradedGram (X ⊕ Unit) (2 * r + 1) N) =
       splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, 0; 0, 1]) := by
-  rw [oddGluedIndexEquiv, ← reindex_trans, Equiv.trans_apply, reindex_gradedGram, reindex_apply]
-  have h0 : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = .inl 0 :=
-    finSumFinEquiv_symm_apply_castAdd (0 : Fin 1)
-  have h1 : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = .inr 0 :=
-    finSumFinEquiv_symm_apply_natAdd (0 : Fin 1)
+  rw [reindex_apply, gradedGram_eq_submatrix_splitGram, submatrix_submatrix]
   ext (a | (x | i) | b) (c | (y | j) | d) <;>
-    (try fin_cases i) <;> (try fin_cases j) <;> simp [h0, h1, Matrix.one_apply]
+    (try fin_cases i) <;> (try fin_cases j) <;>
+    simp [gradedSplitEquiv_inr, Matrix.one_apply, Fin.ext_iff] <;>
+    split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> lia
 
 section
 variable [MonoidWithZero R] [StarMul R] [DecidableEq X]
