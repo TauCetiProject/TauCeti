@@ -306,10 +306,9 @@ theorem representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheaf
     _root_.CommHopfAlgCat.representedQuotientProjection H (stabilizerHopfIdeal H x)
         (fppfHomogeneousQuotientIsoPointsSheaf H x h) =
       orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x :=
-  (_root_.CommHopfAlgCat.specPointsHomEquiv H X).injective <| by
-    rw [_root_.CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
-      fppfHomogeneousQuotientIsoPointsSheaf_hom,
-      fppfHomogeneousQuotientProjection_comp_toPointsSheaf]
+  _root_.CommHopfAlgCat.representedQuotientProjection_eq_of_hom_eq_desc H
+    (stabilizerHopfIdeal H x) (fppfHomogeneousQuotientIsoPointsSheaf H x h)
+    (fppfHomogeneousQuotientIsoPointsSheaf_hom H x h)
 
 /-- **Scheme-level homogeneous orbit comparison.** Every scheme `Q` over `Spec k` representing
 `G / Stab_G(x)` is canonically isomorphic over `Spec k` to a reduced homogeneous scheme `X`. -/
