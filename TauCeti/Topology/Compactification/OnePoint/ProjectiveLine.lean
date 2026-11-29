@@ -484,7 +484,8 @@ open Matrix.ProjectiveSpecialLinearGroup OnePoint
 /-- The action of `psl2zToPSL2R a` on `OnePoint ℝ` agrees with the action of `mapGL ℝ a`. -/
 theorem psl2zToPSL2R_smul_boundary (a : SL(2, ℤ)) (c : OnePoint ℝ) :
     psl2zToPSL2R (a : PSL(2, ℤ)) • c = Matrix.SpecialLinearGroup.mapGL ℝ a • c := by
-  rw [psl2zToPSL2R_mk, sl2zToPSL2R_apply, OnePoint.pslMk_smul, toGL_map_intCastRingHom]
+  rw [psl2zToPSL2R_mk, sl2zToPSL2R_apply, OnePoint.pslMk_smul,
+    Matrix.SpecialLinearGroup.mapGL, MonoidHom.comp_apply, algebraMap_int_eq]
 
 /-- An element of `SL(2, ℤ)` fixes `∞ ∈ OnePoint ℝ` exactly when its lower-left entry vanishes. -/
 theorem sl2zToPSL2R_smul_infty_eq_infty_iff (g : SL(2, ℤ)) :

@@ -18,10 +18,10 @@ Every finite-index subgroup `Γ' ≤ PSL(2, ℤ)` with left-coset enumeration
 `e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n` determines `modularTriple Γ' e = (σ0, σ1, σinf)`
 (`permS = σ1`, `permT = σinf`, `σ0 = ρ U`), yielding the combinatorial invariants of `X(Γ')`:
 
-* **Cusp widths and count (`cuspWidths`, `cuspCount`, `cuspCycleWidth`)**: the cycle lengths of
-  `permT` (fixed points included, summing to `n`), the number of cycles of `permT`, the
-  double-coset bijection `permTCycleEquivDoubleCoset` onto `Γ' \ PSL(2, ℤ) / ⟨T⟩`, subgroup
-  inclusion maps `cuspCycleMapOfLE`, and fiber-sum formulas `sum_cuspCycleWidth_fiber_of_le` and
+* **Cusp widths and count (`cuspWidths`, `cuspCount`)**: the cycle lengths of `permT` (fixed
+  points included, summing to `n`), the number of cycles of `permT`, the double-coset bijection
+  `permTCycleEquivDoubleCoset` onto `Γ' \ PSL(2, ℤ) / ⟨T⟩`, subgroup inclusion maps
+  `cuspCycleMapOfLE`, and fiber-sum formulas `sum_cycleQuotientPeriod_permT_fiber_of_le` and
   `sum_widthRatio_permT_fiber_of_le`.
 * **Elliptic points (`ellipticTwo`, `ellipticThree`)**: the fixed-point counts of `permS` and
   `σ0` (or `permR`, via `fixedσ0EquivFixedPermR`), satisfying `ε₂ ≡ n (mod 2)` and `ε₃ ≡ n (mod 3)`.
@@ -304,64 +304,47 @@ theorem permTCycleEquivDoubleCoset_cuspCycleMapOfLE {Γ'' Γ' : Subgroup PSL(2, 
     rw [cuspCycleMapOfLE_mk, permTCycleEquivDoubleCoset_mk, permTCycleEquivDoubleCoset_mk,
       DoubleCoset.quotientMapOfLELeft_apply_mk]
 
-/-- The width of a `permT`-cycle, well-defined on `Quotient (SameCycle.setoid (permT Γ' e))`. -/
-noncomputable def cuspCycleWidth :
-    Quotient (SameCycle.setoid (permT Γ' e)) → ℕ :=
-  (permT Γ' e).cycleQuotientPeriod
-
-/-- On the cycle of `x`, `cuspCycleWidth` is `Function.minimalPeriod (permT Γ' e) x`. -/
-@[simp] theorem cuspCycleWidth_mk (x : Fin n) :
-    cuspCycleWidth Γ' e (Quotient.mk _ x) = Function.minimalPeriod (permT Γ' e) x :=
-  Equiv.Perm.cycleQuotientPeriod_mk (permT Γ' e) x
-
-/-- `cuspWidths Γ' e` is the multiset of `cuspCycleWidth Γ' e` over all `permT`-cycles. -/
-theorem cuspWidths_eq_map_cuspCycleWidth
+/-- `cuspWidths Γ' e` is the multiset of `(permT Γ' e).cycleQuotientPeriod` over all
+`permT`-cycles. -/
+theorem cuspWidths_eq_map_cycleQuotientPeriod
     [Fintype (Quotient (SameCycle.setoid (permT Γ' e)))] :
-    cuspWidths Γ' e = Finset.univ.val.map (cuspCycleWidth Γ' e) := by
+    cuspWidths Γ' e = Finset.univ.val.map (permT Γ' e).cycleQuotientPeriod := by
   rw [cuspWidths_def]
-  exact fullCycleType_eq_map_univ (permT Γ' e) (Equiv.refl _) fun x ↦ cuspCycleWidth_mk Γ' e x
+  exact fullCycleType_eq_map_univ (permT Γ' e) (Equiv.refl _) fun x ↦
+    Equiv.Perm.cycleQuotientPeriod_mk (permT Γ' e) x
 
-/-- The period of `permT Γ' e` at any point `x` belongs to `cuspWidths Γ' e`. -/
-theorem minimalPeriod_permT_mem_cuspWidths (x : Fin n) :
-    Function.minimalPeriod (permT Γ' e) x ∈ cuspWidths Γ' e :=
-  Perm.minimalPeriod_mem_fullCycleType (permT Γ' e) x
-
-/-- For `Γ'' ≤ Γ'`, the width of the image cusp divides the width of each cusp above it. -/
-theorem cuspCycleWidth_map_dvd {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
+/-- For `Γ'' ≤ Γ'`, the cycle period of the image cusp divides the cycle period of each cusp
+above it. -/
+theorem cycleQuotientPeriod_cuspCycleMapOfLE_dvd {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
     (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
     (q : Quotient (SameCycle.setoid (permT Γ'' e''))) :
-    cuspCycleWidth Γ' e' (cuspCycleMapOfLE h e'' e' q) ∣ cuspCycleWidth Γ'' e'' q :=
-  cuspCycle_induction_on q fun g ↦ by
-    rw [cuspCycleMapOfLE_mk, cuspCycleWidth_mk, cuspCycleWidth_mk]
-    exact minimalPeriod_permT_dvd_of_le h e'' e' g
-
-/-- The cardinality of the fibre of `Quotient.mk (SameCycle.setoid (permT Γ' e))` over a cusp
-cycle `q` is `cuspCycleWidth Γ' e q`. -/
-theorem natCard_fiber_cuspCycle (q : Quotient (SameCycle.setoid (permT Γ' e))) :
-    Nat.card {y : Fin n // Quotient.mk (SameCycle.setoid (permT Γ' e)) y = q} =
-      cuspCycleWidth Γ' e q := by
-  induction q using Quotient.ind with | _ x =>
-  rw [cuspCycleWidth_mk]; exact Perm.natCard_fiber_quotientMk_sameCycle (permT Γ' e) x
+    (permT Γ' e').cycleQuotientPeriod (cuspCycleMapOfLE h e'' e' q) ∣
+      (permT Γ'' e'').cycleQuotientPeriod q :=
+  (semiconj_cosetProjOfLE h e'' e').minimalPeriod_cycleQuotientMap_dvd q
 
 /-- The cardinality of the fibre of `permTCycleEquivDoubleCoset Γ' e ∘ Quotient.mk _` over a
-double coset `d` is `cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
+double coset `d` is
+`(permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
 theorem natCard_fiber_permTCycleEquivDoubleCoset
     (d : DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ)) (Subgroup.zpowers (T : PSL(2, ℤ)))) :
     Nat.card {y : Fin n // permTCycleEquivDoubleCoset Γ' e (Quotient.mk _ y) = d} =
-      cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
-  rw [← natCard_fiber_cuspCycle Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d)]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (Equiv.eq_symm_apply _).symm)
+      (permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
+  obtain ⟨x, hx⟩ := Quotient.exists_rep ((permTCycleEquivDoubleCoset Γ' e).symm d)
+  rw [← hx, Equiv.Perm.cycleQuotientPeriod_mk,
+    ← Perm.natCard_fiber_quotientMk_sameCycle (permT Γ' e) x]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ by
+    rw [← Equiv.eq_symm_apply, ← hx])
 
 /-- **The width of a double coset as its number of right cosets.** The number of right cosets
 `Γ' g : Quotient (QuotientGroup.rightRel Γ')` mapping into a double coset `d` via
 `DoubleCoset.quotientMapOfLERight` equals
-`cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
+`(permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
 theorem natCard_fiber_quotientMapOfLERight
     (d : DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ)) (Subgroup.zpowers (T : PSL(2, ℤ)))) :
     Nat.card {q : Quotient (QuotientGroup.rightRel Γ') //
         DoubleCoset.quotientMapOfLERight Γ' (bot_le : ⊥ ≤ Subgroup.zpowers (T : PSL(2, ℤ)))
           (cast (DoubleCoset.right_bot_eq_right_quot Γ').symm q) = d} =
-      cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
+      (permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
   rw [← natCard_fiber_permTCycleEquivDoubleCoset Γ' e d]
   refine Nat.card_congr
     (Equiv.subtypeEquiv ((QuotientGroup.quotientRightRelEquivQuotientLeftRel Γ').trans e)
@@ -386,11 +369,11 @@ private theorem card_fiber_cosetProjOfLE {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : 
 
 /-- **Sum of cusp widths over a cusp under subgroup inclusion.** For `Γ'' ≤ Γ'`, the widths of
 the cusps of `Γ''` lying over a cusp `c` of `Γ'` sum to `[Γ' : Γ''] · width(c)`. -/
-theorem sum_cuspCycleWidth_fiber_of_le {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
+theorem sum_cycleQuotientPeriod_permT_fiber_of_le {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
     (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
     (c : Quotient (SameCycle.setoid (permT Γ' e'))) :
-    ∑ᶠ q ∈ {q | cuspCycleMapOfLE h e'' e' q = c}, cuspCycleWidth Γ'' e'' q =
-      Γ''.relIndex Γ' * cuspCycleWidth Γ' e' c :=
+    ∑ᶠ q ∈ {q | cuspCycleMapOfLE h e'' e' q = c}, (permT Γ'' e'').cycleQuotientPeriod q =
+      Γ''.relIndex Γ' * (permT Γ' e').cycleQuotientPeriod c :=
   (semiconj_cosetProjOfLE h e'' e').sum_minimalPeriod_cycleQuotientMap_fiber_eq_mul
     (card_fiber_cosetProjOfLE h e'' e') c
 
@@ -401,7 +384,8 @@ theorem sum_widthRatio_permT_fiber_of_le {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : 
     (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
     (c : Quotient (SameCycle.setoid (permT Γ' e'))) :
     ∑ᶠ q ∈ {q | cuspCycleMapOfLE h e'' e' q = c},
-        (cuspCycleWidth Γ'' e'' q / cuspCycleWidth Γ' e' c) = Γ''.relIndex Γ' :=
+        ((permT Γ'' e'').cycleQuotientPeriod q / (permT Γ' e').cycleQuotientPeriod c) =
+      Γ''.relIndex Γ' :=
   (semiconj_cosetProjOfLE h e'' e').sum_minimalPeriod_div_cycleQuotientMap_fiber_eq
     (card_fiber_cosetProjOfLE h e'' e') c
 

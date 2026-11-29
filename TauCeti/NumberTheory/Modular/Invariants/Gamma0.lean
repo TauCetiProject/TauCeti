@@ -62,9 +62,11 @@ theorem cuspWidths_Gamma0Projective_of_prime {p : ℕ} [Fact p.Prime]
   have hp : p.Prime := Fact.out
   have hT : (_root_.ModularGroup.T : PSL(2, ℤ)) ∈ Gamma0Projective p := by
     rw [mem_Gamma0Projective_mk, _root_.CongruenceSubgroup.Gamma0_mem]; simp [_root_.ModularGroup.T]
-  have h1 : 1 ∈ cuspWidths (Gamma0Projective p) e :=
-    (Nat.dvd_one.mp <| (minimalPeriod_permT_dvd_iff _ e 1 1).mpr (by simp [hT])) ▸
-      minimalPeriod_permT_mem_cuspWidths _ e (e ((1 : PSL(2, ℤ)) : _))
+  have h1 : 1 ∈ cuspWidths (Gamma0Projective p) e := by
+    rw [cuspWidths_def,
+      ← Nat.dvd_one.mp <| (minimalPeriod_permT_dvd_iff _ e 1 1).mpr (by simp [hT])]
+    exact Equiv.Perm.minimalPeriod_mem_fullCycleType (permT (Gamma0Projective p) e)
+      (e ((1 : PSL(2, ℤ)) : _))
   have hcard : (cuspWidths (Gamma0Projective p) e).card = 2 := by
     rw [card_cuspWidths, cuspCount_Gamma0Projective_of_prime]
   have hsum : (cuspWidths (Gamma0Projective p) e).sum = p + 1 := by

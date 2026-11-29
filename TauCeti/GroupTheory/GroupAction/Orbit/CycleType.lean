@@ -149,21 +149,16 @@ def sameCycleQuotientEquivOrbitQuotient {G α β : Type*} [Group G] [MulAction G
     Quotient (Perm.SameCycle.setoid (e.permutationRepresentation g)) ≃
       orbitRel.Quotient (Subgroup.zpowers g) α :=
   Quotient.congr e.symm fun x y ↦ by
-    obtain ⟨a, rfl⟩ := e.surjective x
-    obtain ⟨b, rfl⟩ := e.surjective y
-    simp only [Equiv.symm_apply_apply, orbitRel_apply, mem_orbit_iff, Subgroup.smul_def,
-      Subgroup.exists_zpowers]
-    constructor
-    · rintro ⟨k, hk⟩
-      refine ⟨-k, ?_⟩
-      rw [← map_zpow, Equiv.permutationRepresentation_apply, e.symm_apply_apply,
-        e.apply_eq_iff_eq] at hk
-      rw [← hk, ← mul_smul, zpow_neg, inv_mul_cancel, one_smul]
-    · rintro ⟨k, hk⟩
-      refine ⟨-k, ?_⟩
-      rw [← map_zpow, Equiv.permutationRepresentation_apply, e.symm_apply_apply,
-        e.apply_eq_iff_eq]
-      rw [← hk, ← mul_smul, zpow_neg, inv_mul_cancel, one_smul]
+    have hperm : e.permutationRepresentation g = e.permCongr (toPerm g) := by
+      ext i
+      simp only [permutationRepresentation_apply, Equiv.permCongr_apply, toPerm_apply]
+    have hpow (k : ℤ) (a : α) : (toPerm g ^ k) a = g ^ k • a := by
+      rw [← toPermHom_apply, ← map_zpow, toPermHom_apply, toPerm_apply]
+    have hsc : (e.permutationRepresentation g).SameCycle x y ↔
+        orbitRel (Subgroup.zpowers (toPerm g : Perm α)) α (e.symm x) (e.symm y) := by
+      rw [hperm, Perm.sameCycle_permCongr_iff, ← Perm.orbitRel_zpowers_apply]
+    refine hsc.trans ?_
+    simp [orbitRel_apply, mem_orbit_iff, Subgroup.smul_def, Subgroup.exists_zpowers, hpow]
 
 /-- `sameCycleQuotientEquivOrbitQuotient` sends the cycle of `e a` to the `zpowers g`-orbit
 of `a`. -/
