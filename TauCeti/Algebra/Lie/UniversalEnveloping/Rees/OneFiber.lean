@@ -19,7 +19,7 @@ its inverse sends `ι(x)` to the specialized Rees generator.
 
 These comparisons require neither freeness of the Lie algebra nor a characteristic hypothesis.
 They use the exhaustive PBW filtration. They are natural with respect to Lie algebra
-homomorphisms via `reesMap` and `Ideal.quotientMapₐ`.
+homomorphisms via `reesMap`.
 
 ## References
 
@@ -91,31 +91,11 @@ section Functoriality
 
 variable {L} {M : Type w} [LieRing M] [LieAlgebra R M]
 
-/-- Naturality of `quotientReesParameterSubOneEquiv` under `Ideal.quotientMapₐ` induced by
-`reesMap R f`. -/
-theorem quotientReesParameterSubOneEquiv_comp_quotientMapₐ (f : L →ₗ⁅R⁆ M)
-    (h : Ideal.span {reesParameter R L - 1} ≤
-      (Ideal.span {reesParameter R M - 1}).comap ((reesMap R f).restrictScalars R)) :
-    (quotientReesParameterSubOneEquiv R M).toAlgHom.comp
-        (Ideal.quotientMapₐ (Ideal.span {reesParameter R M - 1})
-          ((reesMap R f).restrictScalars R) h) =
-      (map R f).comp (quotientReesParameterSubOneEquiv R L).toAlgHom := by
-  refine Ideal.Quotient.algHom_ext R ?_
-  ext p
+/-- Naturality of `quotientReesParameterSubOneEquiv` on quotient classes under `reesMap`. -/
+theorem quotientReesParameterSubOneEquiv_mk_reesMap (f : L →ₗ⁅R⁆ M) (p : reesAlgebra R L) :
+    quotientReesParameterSubOneEquiv R M (Ideal.Quotient.mk _ (reesMap R f p)) =
+      map R f (quotientReesParameterSubOneEquiv R L (Ideal.Quotient.mk _ p)) := by
   simp [coeffSubalgebra.evalOne_eq_eval]
-
-/-- Naturality of `quotientReesParameterSubOneEquiv` on quotient classes under
-`Ideal.quotientMapₐ` induced by `reesMap R f`. -/
-@[simp]
-theorem quotientReesParameterSubOneEquiv_map (f : L →ₗ⁅R⁆ M)
-    (h : Ideal.span {reesParameter R L - 1} ≤
-      (Ideal.span {reesParameter R M - 1}).comap ((reesMap R f).restrictScalars R))
-    (q : reesAlgebra R L ⧸ Ideal.span {reesParameter R L - 1}) :
-    quotientReesParameterSubOneEquiv R M
-        (Ideal.quotientMapₐ (Ideal.span {reesParameter R M - 1})
-          ((reesMap R f).restrictScalars R) h q) =
-      map R f (quotientReesParameterSubOneEquiv R L q) :=
-  AlgHom.congr_fun (quotientReesParameterSubOneEquiv_comp_quotientMapₐ R f h) q
 
 /-- Naturality of the tensor-product `t = 1` fibre `reesOneFiberEquiv`. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.AssociatedGraded
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Rees.Basic
+import TauCeti.Algebra.Lie.Derivation.Basic
 
 /-!
 # The divided commutator of the PBW Rees algebra
@@ -248,20 +249,21 @@ theorem reesDividedCommutator_mul_right (a b c : reesAlgebra R L) :
     reesDividedCommutator R L a (b * c) =
       b * reesDividedCommutator R L a c + reesDividedCommutator R L a b * c :=
   (reesParameter_mul_right_inj R L).mp <| by
+    let _ : LieRing (reesAlgebra R L) := LieRing.ofAssociativeRing
+    have hleib := derivationLieAlgebra.leibniz (innerDerivation R a) b c
+    simp only [coe_innerDerivation, LieAlgebra.ad_apply, Ring.lie_def] at hleib
     rw [reesParameter_mul_reesDividedCommutator, mul_add,
-      reesParameter_mul_mul_reesDividedCommutator, reesParameter_mul_reesDividedCommutator_mul]
-    simp only [mul_sub, sub_mul, mul_assoc]
-    abel
+      reesParameter_mul_mul_reesDividedCommutator, reesParameter_mul_reesDividedCommutator_mul,
+      add_comm]
+    exact hleib
 
 /-- **Left Leibniz rule** for `reesDividedCommutator` in `reesAlgebra R L`. -/
 theorem reesDividedCommutator_mul_left (a b c : reesAlgebra R L) :
     reesDividedCommutator R L (a * b) c =
-      a * reesDividedCommutator R L b c + reesDividedCommutator R L a c * b :=
-  (reesParameter_mul_right_inj R L).mp <| by
-    rw [reesParameter_mul_reesDividedCommutator, mul_add,
-      reesParameter_mul_mul_reesDividedCommutator, reesParameter_mul_reesDividedCommutator_mul]
-    simp only [mul_sub, sub_mul, mul_assoc]
-    abel
+      a * reesDividedCommutator R L b c + reesDividedCommutator R L a c * b := by
+  rw [reesDividedCommutator_swap, reesDividedCommutator_mul_right,
+    reesDividedCommutator_swap R L c b, reesDividedCommutator_swap R L c a]
+  rw [mul_neg a, neg_mul _ b, neg_add, neg_neg, neg_neg]
 
 @[simp]
 theorem reesDividedCommutator_reesParameter_mul_left (a b : reesAlgebra R L) :

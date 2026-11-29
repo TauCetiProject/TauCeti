@@ -21,7 +21,7 @@ The comparison composes the generic word-filtration symbol map with the inverse 
 native PBW equivalence `pbwAssociatedGradedEquiv`. Its coefficientwise kernel description
 records precisely the loss of one filtration step needed to divide a commutator by the
 parameter and then take its symbol. We also record naturality of `reesSpecializationZero`
-and `reesZeroFiberEquiv` along Lie algebra homomorphisms via `reesMap` and `Ideal.quotientMapₐ`.
+and `reesZeroFiberEquiv` along Lie algebra homomorphisms via `reesMap`.
 -/
 
 public section
@@ -168,30 +168,11 @@ theorem reesSpecializationZero_reesMap (f : L →ₗ⁅R⁆ M) (p : reesAlgebra 
       SymmetricAlgebra.map R f.toLinearMap (reesSpecializationZero R L p) :=
   AlgHom.congr_fun (reesSpecializationZero_comp_reesMap R f) p
 
-/-- **Naturality of `reesZeroFiberEquiv` under `Ideal.quotientMapₐ` induced by `reesMap R f`.** -/
-theorem reesZeroFiberEquiv_comp_quotientMapₐ (f : L →ₗ⁅R⁆ M)
-    (h : Ideal.span {reesParameter R L} ≤
-      (Ideal.span {reesParameter R M}).comap ((reesMap R f).restrictScalars R)) :
-    (reesZeroFiberEquiv R M).toAlgHom.comp
-        (Ideal.quotientMapₐ (Ideal.span {reesParameter R M})
-          ((reesMap R f).restrictScalars R) h) =
-      (SymmetricAlgebra.map R f.toLinearMap).comp (reesZeroFiberEquiv R L).toAlgHom := by
-  refine Ideal.Quotient.algHom_ext R ?_
-  ext p
+/-- **Naturality of `reesZeroFiberEquiv` on quotient classes under `reesMap`.** -/
+theorem reesZeroFiberEquiv_mk_reesMap (f : L →ₗ⁅R⁆ M) (p : reesAlgebra R L) :
+    reesZeroFiberEquiv R M (Ideal.Quotient.mk _ (reesMap R f p)) =
+      SymmetricAlgebra.map R f.toLinearMap (reesZeroFiberEquiv R L (Ideal.Quotient.mk _ p)) := by
   simp
-
-/-- **Naturality of `reesZeroFiberEquiv` on quotient classes under `Ideal.quotientMapₐ` induced by
-`reesMap R f`.** -/
-@[simp]
-theorem reesZeroFiberEquiv_map (f : L →ₗ⁅R⁆ M)
-    (h : Ideal.span {reesParameter R L} ≤
-      (Ideal.span {reesParameter R M}).comap ((reesMap R f).restrictScalars R))
-    (q : reesAlgebra R L ⧸ Ideal.span {reesParameter R L}) :
-    reesZeroFiberEquiv R M
-        (Ideal.quotientMapₐ (Ideal.span {reesParameter R M})
-          ((reesMap R f).restrictScalars R) h q) =
-      SymmetricAlgebra.map R f.toLinearMap (reesZeroFiberEquiv R L q) :=
-  AlgHom.congr_fun (reesZeroFiberEquiv_comp_quotientMapₐ R f h) q
 
 end Functoriality
 
