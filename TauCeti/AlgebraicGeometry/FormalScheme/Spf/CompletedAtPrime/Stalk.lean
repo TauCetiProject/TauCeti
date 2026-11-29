@@ -403,7 +403,7 @@ theorem localizationQuotientEquivStalkQuotient_mk {J : Ideal A} (hJ : IsOpen (J 
     (x : Localization.AtPrime (p : PrimeSpectrum A).asIdeal) :
     localizationQuotientEquivStalkQuotient p hJ (Ideal.Quotient.mk _ x) =
       Ideal.Quotient.mk _ (localizationToStalk p x) := by
-  rfl
+  rw [localizationQuotientEquivStalkQuotient, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk]
 
 /-- For open ideals `J ≤ K` of `A`, `localizationQuotientEquivStalkQuotient` commutes with the
 canonical reduction maps `Ideal.Quotient.factor`. -/
@@ -444,7 +444,7 @@ theorem stalkQuotientEquivCompletedAtPrimeQuotient_mk {J : Ideal A} (hJ : IsOpen
     (x : (Spf A).presheaf.stalk p) :
     stalkQuotientEquivCompletedAtPrimeQuotient p hJ (Ideal.Quotient.mk _ x) =
       Ideal.Quotient.mk _ (stalkToCompletedAtPrime p x) := by
-  rfl
+  rw [stalkQuotientEquivCompletedAtPrimeQuotient, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk]
 
 /-- For open ideals `J ≤ K` of `A`, `stalkQuotientEquivCompletedAtPrimeQuotient` commutes with the
 canonical reduction maps `Ideal.Quotient.factor`. -/

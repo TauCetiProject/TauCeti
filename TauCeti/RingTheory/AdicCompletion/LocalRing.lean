@@ -240,8 +240,8 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
   rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
     AlgEquiv.ofBijective_apply, evalₐ_mapₐ]
   obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (evalₐ (maximalIdeal T) n x)
-  rw [← ht, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
-  rfl
+  rw [← ht, Ideal.quotientMap_mk, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom, RingHom.toIntAlgHom_apply]
 
 /-- On elements of `T`, `adicCompletionMaximalIdealRingEquivOfQuotientMap f` applies `f`. -/
 @[simp]

@@ -294,6 +294,10 @@ namespace RingHom
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
+private theorem quotQuotMk_apply {T : Type*} [CommRing T] (I J : Ideal T) (x : T) :
+    DoubleQuot.quotQuotMk I J x = Ideal.Quotient.mk _ (Ideal.Quotient.mk I x) := by
+  rw [DoubleQuot.quotQuotMk, RingHom.comp_apply]
+
 /-- If `R ⧸ K → S ⧸ K S` is bijective, then `R ⧸ J → S ⧸ J S` is bijective for every ideal
 `J ≥ K`: passing to a further quotient by `J` preserves the isomorphism. -/
 theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
@@ -303,7 +307,7 @@ theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
     Function.Bijective (Ideal.quotientMap (J.map f) f HJ) := by
   let e : R ⧸ K ≃+* S ⧸ K.map f := RingEquiv.ofBijective _ hbij
   have he : (e : R ⧸ K →+* S ⧸ K.map f) = Ideal.quotientMap (K.map f) f HK :=
-    RingHom.ext fun _ ↦ rfl
+    RingHom.ext fun _ ↦ RingEquiv.ofBijective_apply _ hbij _
   let e' : R ⧸ J ≃+* S ⧸ J.map f :=
     (DoubleQuot.quotQuotEquivQuotOfLE hKJ).symm.trans
       ((Ideal.quotientEquiv (J.map (Ideal.Quotient.mk K))
@@ -314,10 +318,8 @@ theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
     ext x
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
     dsimp only [e', RingEquiv.trans_apply]
-    rw [DoubleQuot.quotQuotEquivQuotOfLE_symm_mk,
-      show DoubleQuot.quotQuotMk K J r = Ideal.Quotient.mk _ (Ideal.Quotient.mk K r) from rfl,
-      Ideal.quotientEquiv_mk, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk,
-      Ideal.quotientMap_mk]
+    rw [DoubleQuot.quotQuotEquivQuotOfLE_symm_mk, quotQuotMk_apply, Ideal.quotientEquiv_mk,
+      RingEquiv.ofBijective_apply, Ideal.quotientMap_mk, Ideal.quotientMap_mk, ← quotQuotMk_apply]
     exact (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (f r) (Ideal.map_mono hKJ)).symm
   exact hcomp ▸ e'.bijective
 
