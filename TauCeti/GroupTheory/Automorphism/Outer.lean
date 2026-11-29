@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The outer automorphism group of a group
@@ -187,3 +188,26 @@ theorem mulEquivOfIsMulCommutative_symm_apply [IsMulCommutative G] (φ : MulAut 
 end OuterAut
 
 end TauCeti
+
+namespace MonoidHom
+
+namespace ConjugacyClass
+
+variable {G K : Type*} [Group G] [Group K]
+
+/-- The pullback action descends to the outer automorphism group. -/
+instance : MulAction (TauCeti.OuterAut G) (ConjugacyClass G K) :=
+  MulAction.ofEndHom <| QuotientGroup.lift _
+    (MulAction.toEndHom (M := MulAut G) (α := ConjugacyClass G K)) <| by
+      rintro _ ⟨g, rfl⟩
+      exact funext (conj_smul g)
+
+/-- Passing to the outer class preserves the action on conjugacy classes. -/
+@[simp]
+theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
+    (φ : TauCeti.OuterAut G) • c = φ • c := by
+  rfl
+
+end ConjugacyClass
+
+end MonoidHom
