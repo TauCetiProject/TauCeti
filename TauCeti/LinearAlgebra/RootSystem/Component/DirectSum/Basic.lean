@@ -47,21 +47,37 @@ namespace RootPairing
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] (P : RootPairing ι K M N)
 
+private noncomputable def componentIndexEquiv :
+    ι ≃ Σ C : P.Component, C.supp :=
+  (_root_.Equiv.sigmaFiberEquiv P.componentOf).symm.trans
+    (_root_.Equiv.sigmaCongrRight fun C ↦
+      _root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm)
+
+private theorem componentIndexEquiv_symm_apply
+    (C : P.Component) (i : C.supp) :
+    P.componentIndexEquiv.symm ⟨C, i⟩ = i.val := by
+  rw [componentIndexEquiv, _root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm,
+    _root_.Equiv.sigmaCongrRight_symm, _root_.Equiv.sigmaCongrRight_apply,
+    _root_.Equiv.sigmaFiberEquiv_apply]
+  rfl
+
+private theorem componentIndexEquiv_apply (i : ι) :
+    P.componentIndexEquiv i = ⟨P.componentOf i, ⟨i, rfl⟩⟩ :=
+  P.componentIndexEquiv.eq_symm_apply.mp
+    (P.componentIndexEquiv_symm_apply (P.componentOf i) ⟨i, rfl⟩).symm
+
 private theorem mapDual_eq_internalDirectSumComponentPairing [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] :
-    P.mapDual ((_root_.Equiv.sigmaFiberEquiv P.componentOf).symm.trans
-        (_root_.Equiv.sigmaCongrRight fun C ↦
-          _root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm))
-        (LinearEquiv.refl K M) =
+    P.mapDual P.componentIndexEquiv (LinearEquiv.refl K M) =
       internalDirectSum P.iSupIndep_componentSpace
         (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) P.componentPairing := by
   refine ext_of_coroot (by simp) ?_ ?_
   · ext ⟨C, i⟩
-    simp [coe_componentPairing_root]
-    rfl
+    simp [mapDual_root_apply, componentIndexEquiv_symm_apply, coe_componentPairing_root]
   · ext ⟨C, i⟩ x
-    simp
-    rfl
+    rw [mapDual_coroot_apply, componentIndexEquiv_symm_apply, internalDirectSum_coroot,
+      LinearMap.comp_apply, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
+      internalProjection_componentSpace_eq_componentProj, componentPairing_coroot'_componentProj]
 
 /-- **Canonical decomposition of a finite root system into the internal direct sum of its
 irreducible component pairings** (Bourbaki, Lie VI §1, no. 2). -/
@@ -69,10 +85,7 @@ noncomputable def equivInternalDirectSumComponentPairing [NeZero (2 : K)] [Finit
     [P.IsRootSystem] :
     P.Equiv (internalDirectSum P.iSupIndep_componentSpace
       (P.iSup_componentSpace.trans IsRootSystem.span_root_eq_top) P.componentPairing) :=
-  (P.equivMapDual ((_root_.Equiv.sigmaFiberEquiv P.componentOf).symm.trans
-      (_root_.Equiv.sigmaCongrRight fun C ↦
-        _root_.Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm))
-      (LinearEquiv.refl K M)).cast
+  (P.equivMapDual P.componentIndexEquiv (LinearEquiv.refl K M)).cast
     P.mapDual_eq_internalDirectSumComponentPairing
 
 /-- The weight map of `RootPairing.equivInternalDirectSumComponentPairing` is the identity
@@ -82,7 +95,7 @@ theorem equivInternalDirectSumComponentPairing_weightMap [NeZero (2 : K)] [Finit
     [P.IsRootSystem] :
     (P.equivInternalDirectSumComponentPairing).weightMap = LinearMap.id := by
   rw [equivInternalDirectSumComponentPairing, Equiv.cast_weightMap, equivMapDual_weightMap]
-  rfl
+  exact LinearEquiv.refl_toLinearMap
 
 /-- The contravariant coweight map of `RootPairing.equivInternalDirectSumComponentPairing` sends
 ambient functionals `Module.Dual K M` back to `N` via the inverse perfect pairing
@@ -102,8 +115,8 @@ index `i` with its irreducible component as `⟨P.componentOf i, ⟨i, rfl⟩⟩
 theorem equivInternalDirectSumComponentPairing_indexEquiv [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] (i : ι) :
     (P.equivInternalDirectSumComponentPairing).indexEquiv i = ⟨P.componentOf i, ⟨i, rfl⟩⟩ := by
-  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv]
-  rfl
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv,
+    componentIndexEquiv_apply]
 
 /-- The inverse index bijection of `RootPairing.equivInternalDirectSumComponentPairing` extracts the
 underlying root index from a component root. -/
@@ -111,7 +124,7 @@ underlying root index from a component root. -/
 theorem equivInternalDirectSumComponentPairing_indexEquiv_symm [NeZero (2 : K)] [Finite ι]
     [P.IsRootSystem] (C : P.Component) (i : C.supp) :
     (P.equivInternalDirectSumComponentPairing).indexEquiv.symm ⟨C, i⟩ = i.val := by
-  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv]
-  rfl
+  rw [equivInternalDirectSumComponentPairing, Equiv.cast_indexEquiv, equivMapDual_indexEquiv,
+    componentIndexEquiv_symm_apply]
 
 end RootPairing

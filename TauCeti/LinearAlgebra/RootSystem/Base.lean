@@ -42,6 +42,7 @@ theorem Base.ext {P : RootPairing ι R M N} {b b' : P.Base} (h : b.support = b'.
 
 /-- A root index is simple for the transported base `b.map e` exactly when its preimage under `e`
 is simple for `b`. -/
+@[simp↓]
 theorem Base.mem_support_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂}
     (b : P.Base) (e : P.Equiv P₂) (j : ι₂) :

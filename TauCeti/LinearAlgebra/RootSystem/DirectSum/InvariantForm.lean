@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import TauCeti.LinearAlgebra.RootSystem.DirectSum.Internal
+import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance.RootForm
 
@@ -100,22 +101,13 @@ theorem pi_rootForm_single_left (c : κ) (x : M c) (y : ∀ d, M d) :
     simp [Pi.single_eq_of_ne hdc]
   · simp
 
-private theorem rootForm_comm {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) [Fintype ι] (x y : M) :
-    P.RootForm x y = P.RootForm y x := by
-  rw [← P.rootForm_symmetric.eq, RingHom.id_apply]
-
-private theorem corootForm_comm {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) [Fintype ι] (x y : N) :
-    P.CorootForm x y = P.CorootForm y x := by
-  rw [CorootForm, rootForm_comm, ← CorootForm]
-
 /-- Evaluating the canonical root form of `RootPairing.pi P` with a single-coordinate vector on the
 right reduces to `(P c).RootForm` against the `c`-th coordinate of the first argument. -/
 @[simp]
 theorem pi_rootForm_single_right (x : ∀ d, M d) (c : κ) (y : M c) :
     (pi P).RootForm x (Pi.single c y) = (P c).RootForm (x c) y := by
-  rw [rootForm_comm, pi_rootForm_single_left, rootForm_comm]
+  rw [← (pi P).rootForm_symmetric.eq, RingHom.id_apply, pi_rootForm_single_left,
+    ← (P c).rootForm_symmetric.eq, RingHom.id_apply]
 
 /-- Evaluating the canonical coroot form of `RootPairing.pi P` with a single-coordinate coweight on
 the left reduces to `(P c).CorootForm` against the `c`-th coordinate of the second argument. -/
@@ -130,7 +122,8 @@ the right reduces to `(P c).CorootForm` against the `c`-th coordinate of the fir
 @[simp]
 theorem pi_corootForm_single_right (x : ∀ d, N d) (c : κ) (y : N c) :
     (pi P).CorootForm x (Pi.single c y) = (P c).CorootForm (x c) y := by
-  rw [corootForm_comm, pi_corootForm_single_left, corootForm_comm]
+  rw [← (pi P).corootForm_symmetric.eq, RingHom.id_apply, pi_corootForm_single_left,
+    ← (P c).corootForm_symmetric.eq, RingHom.id_apply]
 
 /-- A finite direct sum of anisotropic finite root pairings is anisotropic. -/
 instance isAnisotropic_pi [∀ c, (P c).IsAnisotropic] : (pi P).IsAnisotropic where
@@ -207,7 +200,8 @@ the right reduces to `(P c).RootForm` against `internalProjection hEi hEt c x`. 
 theorem internalDirectSum_rootForm_coe_right (x : M) (c : κ) (y : E c) :
     (internalDirectSum hEi hEt P).RootForm x (y : M) =
       (P c).RootForm (internalProjection hEi hEt c x) y := by
-  rw [rootForm_comm, internalDirectSum_rootForm_coe_left, rootForm_comm]
+  rw [← (internalDirectSum hEi hEt P).rootForm_symmetric.eq, RingHom.id_apply,
+    internalDirectSum_rootForm_coe_left, ← (P c).rootForm_symmetric.eq, RingHom.id_apply]
 
 /-- Evaluating the canonical coroot form of `internalDirectSum` with a functional extended from
 summand `c` on the left reduces to `(P c).CorootForm` against the restriction of `f` to `E c`. -/
@@ -232,7 +226,9 @@ theorem internalDirectSum_corootForm_comp_internalProjection_right
     (internalDirectSum hEi hEt P).CorootForm f (g.comp (internalProjection hEi hEt c)) =
       (P c).CorootForm ((P c).flip.toPerfPair.symm (f.comp (E c).subtype))
         ((P c).flip.toPerfPair.symm g) := by
-  rw [corootForm_comm, internalDirectSum_corootForm_comp_internalProjection_left, corootForm_comm]
+  rw [← (internalDirectSum hEi hEt P).corootForm_symmetric.eq, RingHom.id_apply,
+    internalDirectSum_corootForm_comp_internalProjection_left, ← (P c).corootForm_symmetric.eq,
+    RingHom.id_apply]
 
 end Internal
 

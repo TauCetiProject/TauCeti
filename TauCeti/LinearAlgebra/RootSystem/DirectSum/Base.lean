@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Pi
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance.Basic
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Bases, heights, and Cartan matrices for direct sums of root pairings
@@ -20,9 +21,10 @@ base of the direct sum (`RootPairing.Base.pi` and `RootPairing.Base.internalDire
 base of a direct sum restricts back to bases of the summands (`RootPairing.Base.restrictPi` and
 `RootPairing.Base.restrictInternalDirectSum`).
 
-Heights and positivity of roots match those in their own summands, the reindexed Cartan matrix of
-an assembled base is the block-diagonal matrix of the summands' Cartan matrices, and direct-sum
-congruences carry assembled bases to assembled bases.
+Over a commutative ring of characteristic zero (`[CharZero R]`), heights and positivity of roots
+match those in their own summands. Over any commutative ring with `2 ≠ 0`, the reindexed Cartan
+matrix of an assembled base is the block-diagonal matrix of the summands' Cartan matrices, and
+direct-sum congruences carry assembled bases to assembled bases.
 
 ## Main definitions
 
@@ -40,7 +42,7 @@ congruences carry assembled bases to assembled bases.
   assembling and restricting bases.
 * `RootPairing.Base.height_pi`, `RootPairing.Base.isPos_pi_iff`,
   `RootPairing.Base.height_internalDirectSum`, `RootPairing.Base.isPos_internalDirectSum_iff`:
-  heights and positivity on direct sums.
+  heights and positivity on direct sums in characteristic zero (`[CharZero R]`).
 * `RootPairing.Base.cartanMatrixIn_pi`, `RootPairing.Base.cartanMatrixIn_internalDirectSum`:
   reindexed Cartan matrices of direct sums are block-diagonal.
 * `RootPairing.Base.map_piCongr_pi`, `RootPairing.Base.map_piCongr_refl_pi`,
@@ -153,7 +155,19 @@ theorem Base.restrictPi_pi (b : ∀ c, (P c).Base) (c : κ) : (Base.pi b).restri
   ext i
   simp
 
-/-- The height of a root in a finite direct sum is its height in its own summand. -/
+private theorem sum_support_pi_single_fiber {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {ι : κ → Type*} {s : ∀ c, Finset (ι c)} {α : Type*} [AddCommMonoid α]
+    (c : κ) (f : ι c → ℤ) (F : (Σ d, ι d) → ℤ → α) (hF : ∀ p, F p 0 = 0) :
+    ∑ p ∈ Finset.univ.sigma s, F p (if h : p.1 = c then f (h ▸ p.2) else 0) =
+      ∑ j ∈ s c, F ⟨c, j⟩ (f j) := by
+  rw [Finset.sum_sigma, Finset.sum_eq_single_of_mem c (Finset.mem_univ c)]
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    simp
+  · intro d _ hdc
+    exact Finset.sum_eq_zero fun j _ ↦ by simp [hdc, hF]
+
+/-- In characteristic zero, the height of a root in a finite direct sum is its height in its own
+summand. -/
 @[simp]
 theorem Base.height_pi [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι c) :
     (Base.pi b).height ⟨c, i⟩ = (b c).height i := by
@@ -161,40 +175,47 @@ theorem Base.height_pi [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι c) 
   let g : (Σ d, ι d) → ℤ := fun p ↦ if h : p.1 = c then f (h ▸ p.2) else 0
   have hg : (RootPairing.pi P).root ⟨c, i⟩ =
       ∑ p ∈ (Base.pi b).support, g p • (RootPairing.pi P).root p := by
-    simp only [Base.support_pi, Finset.sum_sigma, g, pi_root, dite_smul, zero_smul,
-      Finset.sum_dite_irrel, Finset.sum_const_zero, Finset.sum_dite_eq', Finset.mem_univ,
-      ↓reduceIte, hf]
-    rw [← LinearMap.single_apply (R := R) (φ := M), map_sum]
-    simp [map_zsmul]
-  rw [(Base.pi b).height_eq_sum hg, (b c).height_eq_sum hf]
-  simp [g, Finset.sum_sigma, Finset.sum_dite_irrel, Finset.sum_const_zero, Finset.sum_dite_eq']
+    rw [Base.support_pi,
+      sum_support_pi_single_fiber c f (fun p z ↦ z • (RootPairing.pi P).root p)
+        (fun _ ↦ zero_smul ℤ _)]
+    simp_rw [pi_root, ← LinearMap.single_apply (R := R) (φ := M), ← map_zsmul, ← map_sum, hf]
+  rw [(Base.pi b).height_eq_sum hg, (b c).height_eq_sum hf, Base.support_pi]
+  exact sum_support_pi_single_fiber c f (fun _ z ↦ z) (fun _ ↦ rfl)
 
-/-- A root of a finite direct sum is positive for `Base.pi b` iff it is positive in its summand. -/
+/-- In characteristic zero, a root of a finite direct sum is positive for `Base.pi b` iff it is
+positive in its summand. -/
 @[simp]
 theorem Base.isPos_pi_iff [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι c) :
     (Base.pi b).IsPos ⟨c, i⟩ ↔ (b c).IsPos i := by
   simp [Base.isPos_iff]
 
+private theorem Base.coe_support_pi (b : ∀ c, (P c).Base) :
+    ((Base.pi b).support : Set (Σ c, ι c)) =
+      Set.univ.sigma fun c ↦ ((b c).support : Set (ι c)) := by
+  rw [Base.support_pi, Finset.coe_sigma, Finset.coe_univ]
+
 /-- The canonical equivalence between the support of `Base.pi b` and the disjoint union of the
 summands' supports. -/
 noncomputable def Base.supportPiEquiv (b : ∀ c, (P c).Base) :
     (Base.pi b).support ≃ Σ c, (b c).support :=
-  (Set.equivOfEq (show ((Base.pi b).support : Set (Σ c, ι c)) =
-      Set.univ.sigma fun c ↦ ((b c).support : Set (ι c)) by
-        rw [Base.support_pi, Finset.coe_sigma, Finset.coe_univ])).trans
+  (Set.equivOfEq (Base.coe_support_pi b)).trans
     ((_root_.Equiv.Set.sigma Set.univ fun c ↦ ((b c).support : Set (ι c))).trans
       (_root_.Equiv.sigmaCongrLeft (β := fun c ↦ ↥((b c).support : Set (ι c)))
         (_root_.Equiv.Set.univ κ)))
 
 @[simp]
 theorem Base.supportPiEquiv_apply (b : ∀ c, (P c).Base) (s : (Base.pi b).support) :
-    Base.supportPiEquiv b s = ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩ :=
-  (rfl)
+    Base.supportPiEquiv b s = ⟨s.val.1, ⟨s.val.2, by simpa using s.property⟩⟩ := by
+  dsimp only [Base.supportPiEquiv, _root_.Equiv.trans_apply, Set.equivOfEq_apply,
+    _root_.Equiv.Set.sigma_apply, _root_.Equiv.sigmaCongrLeft_apply, _root_.Equiv.Set.univ_apply]
+  rfl
 
 @[simp]
 theorem Base.coe_supportPiEquiv_symm (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
-    ((Base.supportPiEquiv b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ :=
-  (rfl)
+    ((Base.supportPiEquiv b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ := by
+  have h := (Base.supportPiEquiv_apply b ((Base.supportPiEquiv b).symm s)).symm.trans
+    ((Base.supportPiEquiv b).apply_symm_apply s)
+  exact congrArg (fun p : Σ c, (b c).support ↦ (⟨p.1, p.2.val⟩ : Σ c, ι c)) h
 
 /-- Reindexing the Cartan matrix of `Base.pi b` along `Base.supportPiEquiv b` yields the
 block-diagonal matrix of the summands' Cartan matrices. -/
@@ -267,7 +288,8 @@ theorem Base.restrictInternalDirectSum_internalDirectSum (b : ∀ c, (P c).Base)
   ext i
   simp
 
-/-- The height of a root in a finite internal direct sum is its height in its own summand. -/
+/-- In characteristic zero, the height of a root in a finite internal direct sum is its height in
+its own summand. -/
 @[simp]
 theorem Base.height_internalDirectSum [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι c) :
     (Base.internalDirectSum hEi hEt b).height ⟨c, i⟩ = (b c).height i := by
@@ -276,8 +298,8 @@ theorem Base.height_internalDirectSum [CharZero R] (b : ∀ c, (P c).Base) (c : 
   dsimp only [Base.internalDirectSum]
   rw [← piEquivInternalDirectSum_indexEquiv hEi hEt P ⟨c, i⟩, Base.height_map, Base.height_pi]
 
-/-- A root of an internal direct sum is positive for `Base.internalDirectSum` iff it is positive in
-its summand. -/
+/-- In characteristic zero, a root of an internal direct sum is positive for
+`Base.internalDirectSum` iff it is positive in its summand. -/
 @[simp]
 theorem Base.isPos_internalDirectSum_iff [CharZero R] (b : ∀ c, (P c).Base) (c : κ) (i : ι c) :
     (Base.internalDirectSum hEi hEt b).IsPos ⟨c, i⟩ ↔ (b c).IsPos i := by
@@ -301,36 +323,23 @@ noncomputable def Base.supportInternalDirectSumEquiv
     (Base.supportPiEquiv b)
 
 @[simp]
-theorem Base.supportInternalDirectSumEquiv_apply
-    (b : ∀ c, (P c).Base) (s : (Base.internalDirectSum hEi hEt b).support) :
-    Base.supportInternalDirectSumEquiv hEi hEt b s =
-      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩ := by
-  let _ : Fintype κ := Fintype.ofFinite κ
-  let _ : DecidableEq κ := Classical.decEq κ
-  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
-  have hp : s.val ∈ ((Base.pi b).map (piEquivInternalDirectSum hEi hEt P)).support := s.property
-  have hcoe : (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm
-      ⟨s.val, hp⟩ : Σ c, ι c) = s.val := by simp
-  change (Base.supportPiEquiv b)
-      (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm ⟨s.val, hp⟩) = _
-  rw [Base.supportPiEquiv_apply]
-  generalize ((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P)).symm
-      ⟨s.val, hp⟩ = x at hcoe ⊢
-  rcases x with ⟨⟨c, i⟩, hx⟩
-  rcases s with ⟨⟨d, j⟩, hs⟩
-  cases hcoe
-  rfl
-
-@[simp]
 theorem Base.coe_supportInternalDirectSumEquiv_symm
     (b : ∀ c, (P c).Base) (s : Σ c, (b c).support) :
     ((Base.supportInternalDirectSumEquiv hEi hEt b).symm s : Σ c, ι c) = ⟨s.1, s.2⟩ := by
   let _ : Fintype κ := Fintype.ofFinite κ
   let _ : DecidableEq κ := Classical.decEq κ
-  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
-  change (((Base.pi b).supportMapEquiv (piEquivInternalDirectSum hEi hEt P))
-      ((Base.supportPiEquiv b).symm s) : Σ c, ι c) = _
-  simp
+  dsimp only [Base.supportInternalDirectSumEquiv]
+  erw [_root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm, Base.supportMapEquiv_apply_coe]
+  rw [Base.coe_supportPiEquiv_symm, piEquivInternalDirectSum_indexEquiv]
+
+@[simp]
+theorem Base.supportInternalDirectSumEquiv_apply
+    (b : ∀ c, (P c).Base) (s : (Base.internalDirectSum hEi hEt b).support) :
+    Base.supportInternalDirectSumEquiv hEi hEt b s =
+      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩ :=
+  (Base.supportInternalDirectSumEquiv hEi hEt b).eq_symm_apply.mp
+    (Subtype.ext (Base.coe_supportInternalDirectSumEquiv_symm b
+      ⟨s.val.1, ⟨s.val.2, (Base.mem_support_internalDirectSum b s.val).mp s.property⟩⟩).symm)
 
 /-- Reindexing the Cartan matrix of `Base.internalDirectSum hEi hEt b` along
 `Base.supportInternalDirectSumEquiv hEi hEt b` yields the block-diagonal matrix of the summands'
@@ -343,23 +352,12 @@ theorem Base.cartanMatrixIn_internalDirectSum [DecidableEq κ]
         (Base.supportInternalDirectSumEquiv hEi hEt b) =
       Matrix.blockDiagonal' fun c ↦ (b c).cartanMatrixIn S := by
   let _ : Fintype κ := Fintype.ofFinite κ
-  let _ : DecidableEq κ := Classical.decEq κ
-  let _ : DecidableEq (Σ c, ι c) := Classical.decEq _
-  let e := piEquivInternalDirectSum hEi hEt P
-  change (((Base.pi b).map e).cartanMatrixIn S).reindex
-      (((Base.pi b).supportMapEquiv e).symm.trans (Base.supportPiEquiv b))
-      (((Base.pi b).supportMapEquiv e).symm.trans (Base.supportPiEquiv b)) = _
-  have hmap : ((Base.pi b).map e).cartanMatrixIn S =
-      ((Base.pi b).cartanMatrixIn S).reindex
-        ((Base.pi b).supportMapEquiv e) ((Base.pi b).supportMapEquiv e) := by
-    ext ⟨i, hi⟩ ⟨j, hj⟩
-    have hp := e.toHom.pairingIn_indexEquiv S
-      (((Base.pi b).supportMapEquiv e).symm ⟨i, hi⟩).val
-      (((Base.pi b).supportMapEquiv e).symm ⟨j, hj⟩).val
-    simpa [Base.cartanMatrixIn_def, e] using hp
-  rw [hmap, ← _root_.Equiv.trans_apply, Matrix.reindex_trans, ← _root_.Equiv.trans_assoc,
-    _root_.Equiv.self_trans_symm, _root_.Equiv.refl_trans]
-  convert Base.cartanMatrixIn_pi S b
+  ext ⟨c, i⟩ ⟨d, j⟩
+  by_cases hcd : c = d
+  · subst hcd
+    simp [Base.cartanMatrixIn_def, internalDirectSum_pairingIn_same]
+  · simp [Base.cartanMatrixIn_def, Matrix.blockDiagonal'_apply_ne _ _ _ hcd,
+      internalDirectSum_pairingIn_ne, hcd]
 
 end Internal
 

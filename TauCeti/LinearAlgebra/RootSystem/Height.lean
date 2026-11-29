@@ -84,7 +84,7 @@ the right-hand factor first. -/
 protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h).map g := by
   classical
   ext i
-  simp [Finset.image_image]
+  simp
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}

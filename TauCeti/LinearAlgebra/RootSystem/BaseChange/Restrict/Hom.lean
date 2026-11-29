@@ -24,8 +24,6 @@ balanced root pairings to `P.restrictScalars' K` (and `P.restrictScalars K`).
 
 ## Main results
 
-* `RootPairing.Equiv.map_span_root`, `RootPairing.Equiv.map_span_coroot`: an equivalence of root
-  pairings carries the `K`-spans of the roots and of the coroots onto each other.
 * `RootPairing.Hom.restrictScalars'_id`, `RootPairing.Hom.restrictScalars'_comp`,
   `RootPairing.Equiv.restrictScalars'_id`, `RootPairing.Equiv.restrictScalars'_comp`, and
   `RootPairing.Equiv.restrictScalars'_symm`: functoriality of restriction.
@@ -107,31 +105,6 @@ theorem Hom.restrictScalars'_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] 
     (Hom.comp g f).restrictScalars' K =
       Hom.comp (g.restrictScalars' K) (f.restrictScalars' K) := by
   ext <;> rfl
-
-omit [Module K N] [IsScalarTower K L N] [Module K N₂] [IsScalarTower K L N₂] [P.IsBalanced]
-  [Q.IsBalanced] [P.IsValuedIn K] [Q.IsValuedIn K] in
-/-- An equivalence of root pairings carries the `K`-span of the roots onto the `K`-span of the
-roots. -/
-theorem Equiv.map_span_root (e : P.Equiv Q) :
-    (span K (range P.root)).map (e.weightEquiv.restrictScalars K : M →ₗ[K] M₂) =
-      span K (range Q.root) := by
-  rw [Submodule.map_span, ← Set.range_comp]
-  have h : (e.weightEquiv.restrictScalars K : M →ₗ[K] M₂) ∘ P.root = Q.root ∘ e.indexEquiv :=
-    funext fun i ↦ by simp [Hom.root_weightMap_apply]
-  rw [h, EquivLike.range_comp]
-
-omit [Module K M] [IsScalarTower K L M] [Module K M₂] [IsScalarTower K L M₂] [P.IsBalanced]
-  [Q.IsBalanced] [P.IsValuedIn K] [Q.IsValuedIn K] in
-/-- An equivalence of root pairings carries the `K`-span of the coroots of its target onto the
-`K`-span of the coroots of its source. -/
-theorem Equiv.map_span_coroot (e : P.Equiv Q) :
-    (span K (range Q.coroot)).map (e.coweightEquiv.restrictScalars K : N₂ →ₗ[K] N) =
-      span K (range P.coroot) := by
-  rw [Submodule.map_span, ← Set.range_comp]
-  have h : (e.coweightEquiv.restrictScalars K : N₂ →ₗ[K] N) ∘ Q.coroot =
-      P.coroot ∘ e.indexEquiv.symm :=
-    funext fun i ↦ by simp [Hom.coroot_coweightMap_apply]
-  rw [h, EquivLike.range_comp]
 
 /-- Restriction of an equivalence of balanced root pairings to `restrictScalars' K`. -/
 noncomputable def Equiv.restrictScalars' (e : P.Equiv Q) :

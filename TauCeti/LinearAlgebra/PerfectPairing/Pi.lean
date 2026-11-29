@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import TauCeti.Algebra.Group.Pi.Pairing
 
 /-!
 # Finite products of bilinear pairings
@@ -43,12 +44,24 @@ variable {κ R : Type*} [Fintype κ] [CommSemiring R] {M N : κ → Type*}
 `(∀ c, M c)` and `(∀ c, N c)` by summing `p c (x c) (y c)` over `c`. -/
 def piPairing (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R) :
     (∀ c, M c) →ₗ[R] (∀ c, N c) →ₗ[R] R :=
-  ∑ c, (p c).compl₁₂ (proj c) (proj c)
+  let f : (∀ c, M c) →+ (∀ c, N c) →+ R :=
+    AddMonoidHom.piPairing fun c ↦ LinearMap.toAddMonoidHom'.comp (p c).toAddMonoidHom
+  { toFun := fun x ↦
+      { toFun := f x
+        map_add' := fun y₁ y₂ ↦ (f x).map_add y₁ y₂
+        map_smul' := fun r y ↦ by
+          simp only [f, AddMonoidHom.piPairing_apply, AddMonoidHom.comp_apply,
+            LinearMap.toAddMonoidHom_coe, LinearMap.toAddMonoidHom'_apply, Pi.smul_apply,
+            map_smul, RingHom.id_apply, smul_eq_mul, Finset.mul_sum] }
+    map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ by
+      simp [f]
+    map_smul' := fun r x ↦ LinearMap.ext fun y ↦ by
+      simp [f, AddMonoidHom.piPairing_apply, Finset.mul_sum] }
 
 theorem piPairing_apply_apply (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R)
     (x : ∀ c, M c) (y : ∀ c, N c) :
-    piPairing p x y = ∑ c, p c (x c) (y c) := by
-  simp [piPairing]
+    piPairing p x y = ∑ c, p c (x c) (y c) :=
+  AddMonoidHom.piPairing_apply (fun c ↦ LinearMap.toAddMonoidHom'.comp (p c).toAddMonoidHom) x y
 
 @[simp]
 theorem flip_piPairing (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R) :
@@ -57,16 +70,17 @@ theorem flip_piPairing (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R) :
   simp [piPairing_apply_apply]
 
 @[simp]
+theorem piPairing_single_right [DecidableEq κ] (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R)
+    (x : ∀ d, M d) (c : κ) (y : N c) :
+    piPairing p x (Pi.single c y) = p c (x c) y :=
+  AddMonoidHom.piPairing_apply_single
+    (fun d ↦ LinearMap.toAddMonoidHom'.comp (p d).toAddMonoidHom) x c y
+
+@[simp]
 theorem piPairing_single_left [DecidableEq κ] (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R)
     (c : κ) (x : M c) (y : ∀ d, N d) :
     piPairing p (Pi.single c x) y = p c x (y c) := by
-  simp [piPairing_apply_apply, Pi.apply_single (fun d z ↦ p d z (y d)) (fun _ ↦ by simp)]
-
-@[simp]
-theorem piPairing_single_right [DecidableEq κ] (p : ∀ c, M c →ₗ[R] N c →ₗ[R] R)
-    (x : ∀ d, M d) (c : κ) (y : N c) :
-    piPairing p x (Pi.single c y) = p c (x c) y := by
-  rw [← flip_apply, flip_piPairing, piPairing_single_left, flip_apply]
+  rw [← flip_apply, flip_piPairing, piPairing_single_right, flip_apply]
 
 /-- The linear equivalence `(∀ c, M c) ≃ₗ[R] Module.Dual R (∀ c, N c)` underlying a finite product
 of perfect pairings agrees pointwise with `piPairing`. -/

@@ -19,6 +19,7 @@ and for `RootPairing.pairingIn`; this file states it for `RootPairing.RootForm` 
 
 ## Main results
 
+* `RootPairing.corootForm_symmetric`: the canonical coroot bilinear form is symmetric.
 * `RootPairing.zero_lt_rootForm_root_root_iff`: `0 < B(αᵢ, αⱼ) ↔ 0 < ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.rootForm_root_root_le_zero_iff`: `B(αᵢ, αⱼ) ≤ 0 ↔ ⟨αᵢ, αⱼ^∨⟩ ≤ 0`.
 -/
@@ -26,6 +27,12 @@ and for `RootPairing.pairingIn`; this file states it for `RootPairing.RootForm` 
 public section
 
 namespace RootPairing
+
+/-- The canonical coroot bilinear form `P.CorootForm` is symmetric. -/
+lemma corootForm_symmetric {ι R M N : Type*} [Fintype ι] [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) :
+    LinearMap.IsSymm P.CorootForm :=
+  P.flip.rootForm_symmetric
 
 variable {ι R M N : Type*} [Fintype ι] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]

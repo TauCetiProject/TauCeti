@@ -36,10 +36,11 @@ weight-space vectors.
 * `RootPairing.Hom.weightMap_mem_range_root_iff`: the weight map carries roots to roots and
   nothing else to a root.
 * `RootPairing.Hom.weightMap_mem_rootSpan`, `RootPairing.Hom.coweightMap_mem_corootSpan`,
+  `RootPairing.Equiv.map_span_root`, `RootPairing.Equiv.map_span_coroot`,
   `RootPairing.Equiv.weightMap_mem_rootSpan_iff`, and
   `RootPairing.Equiv.coweightMap_mem_corootSpan_iff`: the weight map preserves (and for
-  equivalences, reflects) the `S`-span of roots, and the coweight map preserves (and reflects) the
-  `S`-span of coroots.
+  equivalences, maps onto and reflects) the `S`-span of roots, and the coweight map preserves (and
+  for equivalences, maps onto and reflects) the `S`-span of coroots.
 * `RootPairing.Equiv.weightMap_mem_corootKer_iff` and `RootPairing.Equiv.map_corootKer`:
   an equivalence of root pairings maps the central kernel onto the target central kernel.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
@@ -230,24 +231,45 @@ end Chain
 
 end Hom
 
+section Equiv
+
+/-- An equivalence of root pairings carries the `S`-span of the roots onto the `S`-span of the
+target roots, for any scalar semiring `S` compatible with `R`. -/
+theorem Equiv.map_span_root (S : Type*) [Semiring S] [Module S M] [Module S M₂]
+    [LinearMap.CompatibleSMul M M₂ S R] (e : P.Equiv P₂) :
+    (Submodule.span S (range P.root)).map (e.weightEquiv.restrictScalars S : M →ₗ[S] M₂) =
+      Submodule.span S (range P₂.root) := by
+  rw [Submodule.map_span, ← Set.range_comp]
+  have h : (e.weightEquiv.restrictScalars S : M →ₗ[S] M₂) ∘ P.root = P₂.root ∘ e.indexEquiv :=
+    funext fun i ↦ by simp [Hom.root_weightMap_apply]
+  rw [h, EquivLike.range_comp]
+
+/-- An equivalence of root pairings carries the `S`-span of the target coroots onto the `S`-span
+of the source coroots, for any scalar semiring `S` compatible with `R`. -/
+theorem Equiv.map_span_coroot (S : Type*) [Semiring S] [Module S N] [Module S N₂]
+    [LinearMap.CompatibleSMul N₂ N S R] (e : P.Equiv P₂) :
+    (Submodule.span S (range P₂.coroot)).map (e.coweightEquiv.restrictScalars S : N₂ →ₗ[S] N) =
+      Submodule.span S (range P.coroot) := by
+  rw [Submodule.map_span, ← Set.range_comp]
+  have h : (e.coweightEquiv.restrictScalars S : N₂ →ₗ[S] N) ∘ P₂.coroot =
+      P.coroot ∘ e.indexEquiv.symm :=
+    funext fun i ↦ by simp [Hom.coroot_coweightMap_apply]
+  rw [h, EquivLike.range_comp]
+
 /-- An equivalence of root pairings transports `IsRootSystem` from the source to the target. -/
 theorem Equiv.isRootSystem (e : P.Equiv P₂) [P.IsRootSystem] : P₂.IsRootSystem where
-  span_root_eq_top := Submodule.eq_top_iff'.mpr fun y ↦ by
-    obtain ⟨x, rfl⟩ := e.bijective_weightMap.surjective y
-    refine e.toHom.weightMap_mem_rootSpan ?_
-    rw [RootPairing.rootSpan, IsRootSystem.span_root_eq_top]
-    exact Submodule.mem_top
-  span_coroot_eq_top := Submodule.eq_top_iff'.mpr fun y ↦ by
-    obtain ⟨x, rfl⟩ := e.symm.bijective_coweightMap.surjective y
-    refine e.symm.toHom.coweightMap_mem_corootSpan ?_
-    rw [RootPairing.corootSpan, IsRootSystem.span_coroot_eq_top]
-    exact Submodule.mem_top
+  span_root_eq_top := by
+    rw [← e.map_span_root R, IsRootSystem.span_root_eq_top, Submodule.map_top,
+      LinearMap.range_eq_top]
+    exact e.bijective_weightMap.surjective
+  span_coroot_eq_top := by
+    rw [← e.symm.map_span_coroot R, IsRootSystem.span_coroot_eq_top, Submodule.map_top,
+      LinearMap.range_eq_top]
+    exact e.symm.bijective_coweightMap.surjective
 
 /-- An equivalence of root pairings transports reducedness from the source to the target. -/
 theorem Equiv.isReduced (e : P.Equiv P₂) [P.IsReduced] : P₂.IsReduced :=
   e.toHom.isReduced e.bijective_weightMap.injective
-
-section Equiv
 
 /-- An equivalence of root pairings preserves and reflects membership in the central kernel. -/
 theorem Equiv.weightMap_mem_corootKer_iff (e : P.Equiv P₂) {x : M} :
@@ -274,20 +296,22 @@ theorem Equiv.map_corootKer (e : P.Equiv P₂) :
 
 /-- An equivalence of root pairings preserves and reflects membership in the `S`-span of roots. -/
 theorem Equiv.weightMap_mem_rootSpan_iff {S : Type*} [CommRing S] [Module S M] [Module S M₂]
-    [LinearMap.CompatibleSMul M M₂ S R] [LinearMap.CompatibleSMul M₂ M S R]
-    (e : P.Equiv P₂) {x : M} :
-    e.weightMap x ∈ P₂.rootSpan S ↔ x ∈ P.rootSpan S :=
-  ⟨fun hx ↦ by simpa [Equiv.inv_weightMap] using e.symm.toHom.weightMap_mem_rootSpan hx,
-    fun hx ↦ e.toHom.weightMap_mem_rootSpan hx⟩
+    [LinearMap.CompatibleSMul M M₂ S R] (e : P.Equiv P₂) {x : M} :
+    e.weightMap x ∈ P₂.rootSpan S ↔ x ∈ P.rootSpan S := by
+  rw [RootPairing.rootSpan, ← e.map_span_root S]
+  simpa [RootPairing.rootSpan] using
+    Submodule.mem_map_equiv (Submodule.span S (range P.root))
+      (e := e.weightEquiv.restrictScalars S) (x := e.weightMap x)
 
 /-- An equivalence of root pairings preserves and reflects membership in the `S`-span of
 coroots. -/
 theorem Equiv.coweightMap_mem_corootSpan_iff {S : Type*} [CommRing S] [Module S N] [Module S N₂]
-    [LinearMap.CompatibleSMul N₂ N S R] [LinearMap.CompatibleSMul N N₂ S R]
-    (e : P.Equiv P₂) {y : N₂} :
-    e.coweightMap y ∈ P.corootSpan S ↔ y ∈ P₂.corootSpan S :=
-  ⟨fun hy ↦ by simpa [Equiv.inv_coweightMap] using e.symm.toHom.coweightMap_mem_corootSpan hy,
-    fun hy ↦ e.toHom.coweightMap_mem_corootSpan hy⟩
+    [LinearMap.CompatibleSMul N₂ N S R] (e : P.Equiv P₂) {y : N₂} :
+    e.coweightMap y ∈ P.corootSpan S ↔ y ∈ P₂.corootSpan S := by
+  rw [RootPairing.corootSpan, ← e.map_span_coroot S]
+  simpa [RootPairing.corootSpan] using
+    Submodule.mem_map_equiv (Submodule.span S (range P₂.coroot))
+      (e := e.coweightEquiv.restrictScalars S) (x := e.coweightMap y)
 
 end Equiv
 

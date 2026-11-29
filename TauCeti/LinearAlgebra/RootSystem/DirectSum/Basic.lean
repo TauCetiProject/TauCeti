@@ -227,7 +227,7 @@ theorem single_mem_range_pi_root_iff (c : κ) (x : M c) :
 pairings. -/
 @[simp]
 theorem pi_flip : (pi P).flip = pi fun c ↦ (P c).flip :=
-  ext_of_coroot (LinearMap.flip_piPairing _) rfl rfl
+  ext_of_coroot (LinearMap.flip_piPairing _) (by ext ⟨c, i⟩; simp) (by ext ⟨c, i⟩; simp)
 
 /-- The coroots of a finite direct sum are the union of the coordinate images of the summands'
 coroots. -/
@@ -400,46 +400,53 @@ On root indices, `indexEquiv` retags each root `⟨c, i⟩ ↦ ⟨eκ c, (e c).i
 coordinate `eκ c` via `(e c).weightMap` (`RootPairing.Equiv.piCongr_weightMap_apply`,
 `RootPairing.Equiv.piCongr_weightMap_single`). Contravariantly on coweights, `coweightMap` reads
 coordinate `eκ c` back into coordinate `c` via `(e c).coweightMap`
-(`RootPairing.Equiv.piCongr_coweightMap_apply`). -/
+(`RootPairing.Equiv.piCongr_coweightMap_apply`,
+`RootPairing.Equiv.piCongr_coweightMap_single`). -/
 noncomputable def Equiv.piCongr (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (eκ c))) :
-    (pi P).Equiv (pi Q) where
-  weightMap := (LinearEquiv.piCongrRight fun c ↦ (e c).weightEquiv).trans
-    (LinearEquiv.piCongrLeft R M' eκ)
-  coweightMap := ((LinearEquiv.piCongrLeft R N' eκ).symm.trans
-    (LinearEquiv.piCongrRight fun c ↦ (e c).coweightEquiv)).toLinearMap
-  indexEquiv := _root_.Equiv.sigmaCongr eκ fun c ↦ (e c).indexEquiv
-  weight_coweight_transpose := by
-    refine LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe,
-      LinearEquiv.trans_apply, LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply,
-      pi_toLinearMap, LinearMap.piPairing_apply_apply]
-    rw [← eκ.sum_comp]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    simp only [LinearEquiv.piCongrLeft_apply_apply, LinearEquiv.piCongrRight_apply,
-      LinearEquiv.piCongrLeft_symm_apply]
-    exact (e c).toLinearMap_weightEquiv (x c) (y (eκ c))
-  root_weightMap := by
-    funext ⟨c, i⟩
-    simp only [comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply, pi_root,
-      LinearEquiv.piCongrRight_single, LinearEquiv.piCongrLeft_single, weightEquiv_apply,
-      Hom.root_weightMap_apply, _root_.Equiv.sigmaCongr, _root_.Equiv.trans_apply,
-      _root_.Equiv.sigmaCongrRight_apply, _root_.Equiv.sigmaCongrLeft_apply]
-  coroot_coweightMap := by
-    funext ⟨d, j⟩
-    obtain ⟨c, rfl⟩ := eκ.surjective d
-    have hidx : (_root_.Equiv.sigmaCongr eκ fun c ↦ (e c).indexEquiv).symm ⟨eκ c, j⟩ =
-        ⟨c, (e c).indexEquiv.symm j⟩ :=
-      (_root_.Equiv.symm_apply_eq _).mpr (by simp [_root_.Equiv.sigmaCongr])
-    have hleft : (LinearEquiv.piCongrLeft R N' eκ).symm
-        (Pi.single (eκ c) ((Q (eκ c)).coroot j)) = Pi.single c ((Q (eκ c)).coroot j) :=
+    (pi P).Equiv (pi Q) :=
+  let w : (∀ c, M c) ≃ₗ[R] (∀ c', M' c') :=
+    (LinearEquiv.piCongrRight fun c ↦ (e c).weightEquiv).trans (LinearEquiv.piCongrLeft R M' eκ)
+  let cw : (∀ c', N' c') ≃ₗ[R] (∀ c, N c) :=
+    (LinearEquiv.piCongrLeft R N' eκ).symm.trans
+      (LinearEquiv.piCongrRight fun c ↦ (e c).coweightEquiv)
+  let idx : (Σ c, ι c) ≃ (Σ c', ι' c') := _root_.Equiv.sigmaCongr eκ fun c ↦ (e c).indexEquiv
+  have hidx (c : κ) (i : ι c) : idx ⟨c, i⟩ = ⟨eκ c, (e c).indexEquiv i⟩ := rfl
+  have hidx_symm (c : κ) (j : ι' (eκ c)) : idx.symm ⟨eκ c, j⟩ = ⟨c, (e c).indexEquiv.symm j⟩ :=
+    idx.symm_apply_eq.mpr (by simp [hidx])
+  have hw_single (c : κ) (x : M c) :
+      w (Pi.single c x) = Pi.single (eκ c) ((e c).weightMap x) := by
+    simp [w]
+  have hcw_single (c : κ) (y : N' (eκ c)) :
+      cw (Pi.single (eκ c) y) = Pi.single c ((e c).coweightMap y) := by
+    have hleft : (LinearEquiv.piCongrLeft R N' eκ).symm (Pi.single (eκ c) y) = Pi.single c y :=
       (LinearEquiv.piCongrLeft R N' eκ).symm_apply_eq.mpr
         (LinearEquiv.piCongrLeft_single _ _ _ _).symm
-    dsimp only [Function.comp_apply]
-    rw [LinearEquiv.coe_coe, LinearEquiv.trans_apply, pi_coroot, hleft,
-      LinearEquiv.piCongrRight_single, coweightEquiv_apply, Hom.coroot_coweightMap_apply, hidx,
-      pi_coroot]
-  bijective_weightMap := LinearEquiv.bijective _
-  bijective_coweightMap := LinearEquiv.bijective _
+    simp [cw, hleft]
+  { weightMap := w.toLinearMap
+    coweightMap := cw.toLinearMap
+    indexEquiv := idx
+    weight_coweight_transpose := by
+      refine LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_
+      simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe,
+        LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply, pi_toLinearMap,
+        LinearMap.piPairing_apply_apply]
+      rw [← eκ.sum_comp]
+      refine Finset.sum_congr rfl fun c _ ↦ ?_
+      simp only [w, cw, LinearEquiv.trans_apply, LinearEquiv.piCongrLeft_apply_apply,
+        LinearEquiv.piCongrRight_apply, LinearEquiv.piCongrLeft_symm_apply]
+      exact (e c).toLinearMap_weightEquiv (x c) (y (eκ c))
+    root_weightMap := by
+      funext ⟨c, i⟩
+      dsimp only [Function.comp_apply]
+      rw [LinearEquiv.coe_toLinearMap, pi_root, hw_single, Hom.root_weightMap_apply, hidx, pi_root]
+    coroot_coweightMap := by
+      funext ⟨d, j⟩
+      obtain ⟨c, rfl⟩ := eκ.surjective d
+      dsimp only [Function.comp_apply]
+      rw [LinearEquiv.coe_toLinearMap, pi_coroot, hcw_single, Hom.coroot_coweightMap_apply,
+        hidx_symm, pi_coroot]
+    bijective_weightMap := w.bijective
+    bijective_coweightMap := cw.bijective }
 
 @[simp]
 theorem Equiv.piCongr_indexEquiv (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (eκ c)))
@@ -464,6 +471,17 @@ theorem Equiv.piCongr_coweightMap_apply (eκ : κ ≃ κ') (e : ∀ c, (P c).Equ
     (y : ∀ c, N' c) (c : κ) :
     (Equiv.piCongr eκ e).coweightMap y c = (e c).coweightMap (y (eκ c)) := by
   simp [Equiv.piCongr]
+
+@[simp]
+theorem Equiv.piCongr_coweightMap_single (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (eκ c)))
+    (c : κ) (y : N' (eκ c)) :
+    (Equiv.piCongr eκ e).coweightMap (Pi.single (eκ c) y) =
+      Pi.single c ((e c).coweightMap y) := by
+  ext d
+  by_cases hdc : d = c
+  · subst hdc
+    simp
+  · simp [hdc, eκ.injective.ne hdc]
 
 /-- Assembling the identity equivalences along `Equiv.refl κ` gives the identity equivalence of
 `RootPairing.pi P`. -/

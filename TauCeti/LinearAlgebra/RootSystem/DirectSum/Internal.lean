@@ -57,11 +57,12 @@ subring-valuedness, reducedness, and functoriality results for `internalDirectSu
   evaluations, coroot restriction, and characterization of roots and coroots of an internal direct
   sum inside `M` and `Module.Dual R M`.
 * `RootPairing.piEquivInternalDirectSum_weightEquiv`,
-  `RootPairing.piEquivInternalDirectSum_weightMap_apply`,
   `RootPairing.piEquivInternalDirectSum_weightMap_single`,
   `RootPairing.piEquivInternalDirectSum_weightEquiv_symm_apply`,
   `RootPairing.piEquivInternalDirectSum_coweightMap_apply`,
-  `RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_apply`: weight and coweight coordinate
+  `RootPairing.piEquivInternalDirectSum_coweightMap_comp_internalProjection`,
+  `RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_apply`,
+  `RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_single`: weight and coweight coordinate
   formulas for `piEquivInternalDirectSum` and its inverse.
 * `RootPairing.mem_rootSpan_internalDirectSum_iff` and
   `RootPairing.mem_corootSpan_internalDirectSum_iff`: membership in the `S`-span (in particular
@@ -74,8 +75,9 @@ subring-valuedness, reducedness, and functoriality results for `internalDirectSu
   `RootPairing.isReduced_internalDirectSum_iff`: characterization and preservation of structural
   properties for internal direct sums.
 * `RootPairing.Equiv.internalDirectSumCongr_id`, `RootPairing.Equiv.internalDirectSumCongr_comp`,
-  `RootPairing.Equiv.toPerfPair_symm_internalDirectSumCongr_coweightMap`: identity, composition,
-  and coweight coordinate formulas for `RootPairing.Equiv.internalDirectSumCongr`.
+  `RootPairing.Equiv.toPerfPair_symm_internalDirectSumCongr_coweightMap`,
+  `RootPairing.Equiv.internalDirectSumCongr_coweightMap_comp_internalProjection`: identity,
+  composition, and coweight coordinate formulas for `RootPairing.Equiv.internalDirectSumCongr`.
 
 ## References
 
@@ -259,12 +261,6 @@ theorem internalDirectSum_reflectionPerm_ne {c d : κ} (hcd : c ≠ d) (i : ι c
   let _ := Fintype.ofFinite κ; classical
   exact pi_reflectionPerm_ne P hcd i j
 
-/-- Formula for the reflection of an internal direct sum at `⟨c, i⟩` on an arbitrary vector. -/
-theorem internalDirectSum_reflection_apply (c : κ) (i : ι c) (x : M) :
-    (internalDirectSum hEi hEt P).reflection ⟨c, i⟩ x =
-      x - (P c).coroot' i (internalProjection hEi hEt c x) • ((P c).root i : M) := by
-  rw [reflection_apply, internalDirectSum_coroot'_apply, internalDirectSum_root]
-
 @[simp]
 theorem internalDirectSum_reflection_apply_coe (c : κ) (i : ι c) (x : E c) :
     (internalDirectSum hEi hEt P).reflection ⟨c, i⟩ x = ((P c).reflection i x : M) := by
@@ -273,7 +269,7 @@ theorem internalDirectSum_reflection_apply_coe (c : κ) (i : ι c) (x : E c) :
 @[simp]
 theorem internalDirectSum_reflection_apply_coe_of_ne {c d : κ} (hdc : d ≠ c) (i : ι c) (x : E d) :
     (internalDirectSum hEi hEt P).reflection ⟨c, i⟩ x = x := by
-  simp [internalDirectSum_reflection_apply, internalProjection_apply_of_ne hEi hEt hdc]
+  simp [reflection_apply, internalProjection_apply_of_ne hEi hEt hdc]
 
 @[simp]
 theorem internalProjection_internalDirectSum_reflection_same (c : κ) (i : ι c) (x : M) :
@@ -286,15 +282,7 @@ theorem internalProjection_internalDirectSum_reflection_ne {c d : κ} (hdc : d �
     (x : M) :
     internalProjection hEi hEt d ((internalDirectSum hEi hEt P).reflection ⟨c, i⟩ x) =
       internalProjection hEi hEt d x := by
-  simp [internalDirectSum_reflection_apply, internalProjection_apply_of_ne hEi hEt hdc.symm]
-
-/-- Formula for the coreflection of an internal direct sum at `⟨c, i⟩` on an arbitrary dual
-functional. -/
-theorem internalDirectSum_coreflection_apply (c : κ) (i : ι c) (f : Module.Dual R M) :
-    (internalDirectSum hEi hEt P).coreflection ⟨c, i⟩ f =
-      f - f ((P c).root i : M) • ((P c).coroot' i).comp (internalProjection hEi hEt c) := by
-  rw [coreflection_apply, root', internalDirectSum_toLinearMap, internalDirectSum_root,
-    Module.Dual.eval_apply, internalDirectSum_coroot]
+  simp [reflection_apply, internalProjection_apply_of_ne hEi hEt hdc.symm]
 
 @[simp]
 theorem internalDirectSum_coreflection_comp_subtype_same (c : κ) (i : ι c)
@@ -378,16 +366,18 @@ direct sum `RootPairing.internalDirectSum hEi hEt P`.**
 
 * `indexEquiv` is the identity on `Σ c, ι c` (`RootPairing.piEquivInternalDirectSum_indexEquiv`,
   `RootPairing.piEquivInternalDirectSum_indexEquiv_symm`).
-* `weightMap` sums the summand vectors in `M`
-  (`RootPairing.piEquivInternalDirectSum_weightMap_apply`,
+* `weightMap` is `TauCeti.internalDirectSumEquiv`
+  (`RootPairing.piEquivInternalDirectSum_weightEquiv`,
   `RootPairing.piEquivInternalDirectSum_weightMap_single`), and its inverse `weightEquiv.symm`
   reads off each summand coordinate via `TauCeti.internalProjection`
   (`RootPairing.piEquivInternalDirectSum_weightEquiv_symm_apply`).
 * `coweightMap` acts contravariantly, restricting an ambient functional `f : Module.Dual R M` to
   each `E c` and passing through the inverse summand pairing `(P c).flip.toPerfPair.symm`
-  (`RootPairing.piEquivInternalDirectSum_coweightMap_apply`), while its inverse `coweightEquiv.symm`
-  sums the summand pairings against `TauCeti.internalProjection`
-  (`RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_apply`). -/
+  (`RootPairing.piEquivInternalDirectSum_coweightMap_apply`,
+  `RootPairing.piEquivInternalDirectSum_coweightMap_comp_internalProjection`), while its inverse
+  `coweightEquiv.symm` sums the summand pairings against `TauCeti.internalProjection`
+  (`RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_apply`,
+  `RootPairing.piEquivInternalDirectSum_coweightEquiv_symm_single`). -/
 noncomputable def piEquivInternalDirectSum [DecidableEq κ] :
     (pi P).Equiv (internalDirectSum hEi hEt P) :=
   ((pi P).equivMapDual (_root_.Equiv.refl (Σ c, ι c)) (internalDirectSumEquiv hEi hEt)).cast
@@ -416,14 +406,6 @@ theorem piEquivInternalDirectSum_weightEquiv [DecidableEq κ] :
   rw [Equiv.weightEquiv_apply, piEquivInternalDirectSum, Equiv.cast_weightMap,
     ← Equiv.weightEquiv_apply, equivMapDual_weightEquiv]
 
-/-- The weight map of `RootPairing.piEquivInternalDirectSum` sums the summand vectors in `M`.
-
-Not a `simp` lemma: `RootPairing.piEquivInternalDirectSum_weightMap_single` is the `@[simp]` normal
-form on single-coordinate inputs. -/
-theorem piEquivInternalDirectSum_weightMap_apply [DecidableEq κ] (x : ∀ c, E c) :
-    (piEquivInternalDirectSum hEi hEt P).weightMap x = ∑ c, (x c : M) := by
-  rw [← Equiv.weightEquiv_apply, piEquivInternalDirectSum_weightEquiv, internalDirectSumEquiv_apply]
-
 /-- Applying the weight map of `RootPairing.piEquivInternalDirectSum` to a single-coordinate tuple
 returns the coerced vector in `M`. -/
 @[simp]
@@ -450,6 +432,18 @@ theorem piEquivInternalDirectSum_coweightMap_apply [DecidableEq κ]
   have h := e.toLinearMap_weightEquiv (Pi.single c x) f
   simpa [e, pi_toLinearMap, LinearMap.piPairing_single_left, flip_toLinearMap] using h.symm
 
+/-- Restricting a dual functional extended from summand `c` along `TauCeti.internalProjection` via
+`(piEquivInternalDirectSum hEi hEt P).coweightMap` recovers the single-coordinate tuple at `c`. -/
+@[simp]
+theorem piEquivInternalDirectSum_coweightMap_comp_internalProjection [DecidableEq κ]
+    (c : κ) (g : Module.Dual R (E c)) :
+    (piEquivInternalDirectSum hEi hEt P).coweightMap (g.comp (internalProjection hEi hEt c)) =
+      Pi.single c ((P c).flip.toPerfPair.symm g) := by
+  ext d
+  rcases eq_or_ne d c with rfl | hdc
+  · simp
+  · simp [hdc, comp_internalProjection_comp_subtype_of_ne hEi hEt hdc]
+
 /-- Assembling a tuple of summand coweights under
 `(piEquivInternalDirectSum hEi hEt P).coweightEquiv.symm` evaluates on `x : M` as the sum of the
 summand pairings against `internalProjection hEi hEt c x`. -/
@@ -461,6 +455,21 @@ theorem piEquivInternalDirectSum_coweightEquiv_symm_apply [DecidableEq κ]
   let e := piEquivInternalDirectSum hEi hEt P
   have h := e.toLinearMap_weightEquiv (e.weightEquiv.symm x) (e.coweightEquiv.symm y)
   simpa [e, pi_toLinearMap, LinearMap.piPairing_apply_apply] using h
+
+/-- Assembling a single-coordinate coweight `Pi.single c y` under
+`(piEquivInternalDirectSum hEi hEt P).coweightEquiv.symm` yields `(P c).flip.toPerfPair y`
+composed with `TauCeti.internalProjection`. -/
+@[simp]
+theorem piEquivInternalDirectSum_coweightEquiv_symm_single [DecidableEq κ]
+    (c : κ) (y : N c) :
+    (piEquivInternalDirectSum hEi hEt P).coweightEquiv.symm (Pi.single c y) =
+      ((P c).flip.toPerfPair y).comp (internalProjection hEi hEt c) := by
+  ext x
+  rw [piEquivInternalDirectSum_coweightEquiv_symm_apply,
+    Finset.sum_eq_single_of_mem c (Finset.mem_univ c)]
+  · simp [flip_toLinearMap]
+  · intro d _ hdc
+    simp [hdc]
 
 end EquivPi
 
@@ -672,6 +681,23 @@ theorem Equiv.toPerfPair_symm_internalDirectSumCongr_coweightMap
     LinearEquiv.apply_symm_apply]
   simp only [Equiv.coweightEquiv_apply, Equiv.piCongr_coweightMap_apply,
     piEquivInternalDirectSum_coweightMap_apply]
+
+/-- Transporting a dual functional extended from summand `eκ c` along `TauCeti.internalProjection`
+via `Equiv.internalDirectSumCongr` precomposes with the summand weight map `(e c).weightMap` and
+extends along `TauCeti.internalProjection` at `c`. -/
+@[simp]
+theorem Equiv.internalDirectSumCongr_coweightMap_comp_internalProjection
+    (hEi : iSupIndep E) (hEt : ⨆ c, E c = ⊤)
+    (hEi' : iSupIndep E') (hEt' : ⨆ c', E' c' = ⊤)
+    (eκ : κ ≃ κ') (e : ∀ c, (P c).Equiv (Q (eκ c)))
+    (c : κ) (g : Module.Dual R (E' (eκ c))) :
+    (Equiv.internalDirectSumCongr hEi hEt hEi' hEt' eκ e).coweightMap
+        (g.comp (internalProjection hEi' hEt' (eκ c))) =
+      (g.comp (e c).weightMap).comp (internalProjection hEi hEt c) := by
+  ext x
+  have h := (Equiv.internalDirectSumCongr hEi hEt hEi' hEt' eκ e).toLinearMap_weightEquiv x
+    (g.comp (internalProjection hEi' hEt' (eκ c)))
+  simpa [Equiv.weightEquiv_apply] using h.symm
 
 /-- Assembling the identity equivalences along `Equiv.refl κ` gives the identity equivalence of
 `RootPairing.internalDirectSum hEi hEt P`. -/
