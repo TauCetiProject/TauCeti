@@ -121,8 +121,7 @@ theorem exists_pseudobasis : ∃ I : Type v, Nonempty (M ≃L[O] (I → O)) := b
     dsimp only [Φbar, ePi, Φ]
     rw [Submodule.mapQ_apply, Ideal.FG.quotientSmulTopEquivPi_mk, ContinuousLinearMap.coe_coe,
       ContinuousLinearMap.pi_apply, hF i m]
-    -- `φ₀ i m` evaluates `e₀` at `Submodule.Quotient.mk m` and coordinate `i`.
-    rfl
+    simp [φ₀]
   have hbij : Function.Bijective Φbar := by
     have hcomp : (ePi ∘ Φbar) = e₀ := funext hπΦ
     exact (ePi.bijective.of_comp_iff' Φbar).mp (hcomp ▸ e₀.bijective)

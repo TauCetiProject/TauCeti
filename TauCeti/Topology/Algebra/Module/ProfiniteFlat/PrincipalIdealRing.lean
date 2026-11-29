@@ -44,6 +44,8 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
       ∀ m : M, Ideal.Quotient.factor Ideal.mul_le_right (φ' m) = φ m := by
   have := hM.isTopologicalAddGroup
   let J₂ : Ideal O := Ideal.span {ϖ} * I
+  -- 1. Build an open submodule `V ≤ ker φ` killed by `J₂` with `ϖ • m ∈ V → m ∈ ker φ`,
+  --    and embed `O ⧸ I ↪ O ⧸ J₂` via multiplication by `ϖ`.
   obtain ⟨V, hV_open, hJ₂_le, hV_le_ker, hV_ker⟩ := hM.exists_open_submodule_ker_of_mul hϖ φ hker
   have hJ₂_ne : J₂ ≠ ⊥ := by
     rw [ne_eq, Ideal.mul_eq_bot, Ideal.span_singleton_eq_bot]
@@ -59,6 +61,7 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
       mulQ (Ideal.Quotient.factor Ideal.mul_le_right q) = ϖ • q := fun q ↦ by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     simp [mulQ, J₂, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+  -- 2. Equip `M ⧸ V` with an `(O ⧸ J₂)`-module structure and descend `mulQ ∘ φ` to `βbar`.
   have htor : Module.IsTorsionBySet O (M ⧸ V) J₂ := (Module.isTorsionBySet_quotient_iff V J₂).mpr
     fun _ _ hr ↦ hJ₂_le (Submodule.smul_mem_smul hr Submodule.mem_top)
   let := htor.module; have : IsScalarTower O (O ⧸ J₂) (M ⧸ V) := htor.isScalarTower
@@ -67,6 +70,8 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
     (V.liftQ β (hV_le_ker.trans (LinearMap.ker_le_ker_comp φ _))).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective
   have hβbar (m : M) : βbar (V.mkQ m) = mulQ (φ m) := by simp [βbar, β]
+  -- 3. Factor `βbar` through multiplication by `ϖ` on `M ⧸ V` and extend along `range μ ↪ M ⧸ V`
+  --    via self-injectivity of `O ⧸ J₂` (`Module.Baer.quotient_self`).
   let μ : (M ⧸ V) →ₗ[O ⧸ J₂] (M ⧸ V) := LinearMap.lsmul (O ⧸ J₂) (M ⧸ V) (Ideal.Quotient.mk J₂ ϖ)
   have hker_μ : LinearMap.ker μ.rangeRestrict ≤ LinearMap.ker βbar := fun x hx ↦ by
     obtain ⟨m, rfl⟩ := V.mkQ_surjective x
@@ -79,6 +84,7 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
     (μ.rangeRestrict.liftOfSurjective μ.surjective_rangeRestrict) ⟨βbar, hker_μ⟩
   obtain ⟨ψ, hψ⟩ := (Module.Baer.quotient_self hJ₂_ne).extension_property _
     (LinearMap.range μ).injective_subtype ψ₀
+  -- 4. Pull `ψ` back to `φ' : M →ₗ[O] O ⧸ J₂` and verify open kernel and `factor` compatibility.
   let φ' : M →ₗ[O] (O ⧸ J₂) := (ψ.restrictScalars O).comp V.mkQ
   refine ⟨φ', Submodule.isOpen_mono
     (fun m hm ↦ by simp [φ', (Submodule.Quotient.mk_eq_zero V).mpr hm]) hV_open, fun m ↦ ?_⟩
