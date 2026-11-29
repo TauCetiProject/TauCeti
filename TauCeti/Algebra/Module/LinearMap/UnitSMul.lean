@@ -13,12 +13,13 @@ import Mathlib.Algebra.Module.Submodule.Pointwise
 # Rescaling linear maps by a unit
 
 Scaling a semilinear map by a unit acting through the target semiring preserves its range
-(`LinearMap.range_smul_of_isUnit`) and its exactness with a following semilinear map
-(`LinearMap.exact_smul_left_iff`). Unit scaling for linear maps over a commutative semiring
-also preserves bijectivity (`LinearMap.bijective_smul_iff`) and exactness when scaling the
-second map (`LinearMap.exact_smul_right_iff`). Over a field, every nonzero scalar is a unit,
-for instance the signs `(-1) ^ m` relating the principal symbol of a formal adjoint to the
-adjoint of a principal symbol.
+(`LinearMap.range_smul_of_isUnit`).
+
+Multiplying a linear map over a commutative semiring by a unit `c` changes neither its kernel nor
+its range. Hence it preserves bijectivity (`LinearMap.bijective_smul_iff`) and exactness in either
+position (`LinearMap.exact_smul_left_iff`, `LinearMap.exact_smul_right_iff`). Over a field, every
+nonzero scalar is a unit, for instance the signs `(-1) ^ m` relating the principal symbol of a
+formal adjoint to the adjoint of a principal symbol.
 -/
 
 public section
@@ -44,18 +45,6 @@ theorem range_smul_of_isUnit [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (hc 
     _ = c • range f := by rw [range_comp, Submodule.pointwise_smul_def]
     _ = range f := Submodule.smul_eq_self_of_isUnit hc
 
-/-- Multiplying the first map of a semilinear pair by a unit acting through its target semiring
-preserves exactness. -/
-theorem exact_smul_left_iff {T P : Type*} [Semiring T] [AddCommMonoid P] [Module T P]
-    {τ : S →+* T} (hc : IsUnit c) (f : M →ₛₗ[σ] N) (g : N →ₛₗ[τ] P) :
-    Exact (c • f) g ↔ Exact f g := by
-  let := SMulCommClass.symm S C N
-  have hker : c • (g.ker : Set N) = g.ker := by
-    rw [← Submodule.coe_pointwise_smul, Submodule.smul_eq_self_of_isUnit hc]
-  simp only [Exact, ← mem_ker, ← SetLike.mem_coe, ← Set.ext_iff, coe_smul, Pi.smul_def,
-    Set.range_smul]
-  conv_lhs => rw [← hker, hc.smul_left_cancel]
-
 end Semilinear
 
 variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
@@ -70,5 +59,16 @@ theorem bijective_smul_iff (hc : IsUnit c) (f : M →ₗ[R] N) : Bijective (c �
 theorem exact_smul_right_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     Exact f (c • g) ↔ Exact f g := by
   simp only [Exact, coe_smul, Pi.smul_apply, hc.smul_eq_zero]
+
+/-- Multiplying the first map of a pair by a unit does not change exactness. -/
+theorem exact_smul_left_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
+    Exact (c • f) g ↔ Exact f g := by
+  obtain ⟨u, rfl⟩ := hc
+  have h : Set.range ((u : R) • f) = Set.range f := by
+    ext y
+    refine ⟨fun ⟨x, hx⟩ ↦ ⟨(u : R) • x, by simpa using hx⟩,
+      fun ⟨x, hx⟩ ↦ ⟨((u⁻¹ : Rˣ) : R) • x, ?_⟩⟩
+    simp [← hx, smul_smul]
+  simp only [Exact, h]
 
 end LinearMap
