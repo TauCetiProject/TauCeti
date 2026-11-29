@@ -11,15 +11,16 @@ public import TauCeti.RingTheory.Affinoid.Subdomain.Basic
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Affinoid.FiniteQuotient
 import TauCeti.RingTheory.Affinoid.Subdomain.Completion
+import TauCeti.RingTheory.RegularLocalRing.RingEquiv
 
 /-!
 # Regularity at classical points under affinoid restriction
 
 `TauCeti.IsAffinoidSubdomainMap.isRegularLocalRing_iff` compares the localizations at corresponding
 maximal ideals of an affinoid algebra and an affinoid subdomain. It combines
-`TauCeti.IsAffinoidSubdomainMap.completionMaximalAlgEquiv` with invariance of regularity under
-completion. Thus a classical point is singular in the ambient affinoid exactly when it is
-singular in the subdomain.
+`TauCeti.IsAffinoidSubdomainMap.completionMaximalAlgEquiv` with `RingEquiv.isRegularLocalRing_iff`
+and `TauCeti.AdicCompletion.isRegularLocalRing_iff_of_isMaximal`. Thus a classical point is
+singular in the ambient affinoid exactly when it is singular in the subdomain.
 -/
 
 public section
@@ -52,9 +53,7 @@ theorem isRegularLocalRing_iff (h : IsAffinoidSubdomainMap φ U) (hA : IsAffinoi
   have hCompletion : IsRegularLocalRing (AdicCompletion x.asIdeal A) ↔
       IsRegularLocalRing (AdicCompletion (x.asIdeal.map φ) B) := by
     have hx : x ∈ U := h.range_maximalSpectrumComap_subset ⟨y, rfl⟩
-    let e := (h.completionMaximalAlgEquiv hA hx).toRingEquiv
-    exact ⟨fun _ ↦ IsRegularLocalRing.of_ringEquiv e,
-      fun _ ↦ IsRegularLocalRing.of_ringEquiv e.symm⟩
+    exact (h.completionMaximalAlgEquiv hA hx).toRingEquiv.isRegularLocalRing_iff
   exact hSubdomain.symm.trans (hCompletion.symm.trans hAmbient)
 
 end TauCeti.IsAffinoidSubdomainMap
