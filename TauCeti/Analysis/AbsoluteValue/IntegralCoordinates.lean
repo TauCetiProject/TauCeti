@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Submodule.ColengthDvd
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 
 /-!
@@ -12,7 +13,13 @@ public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 
 A family of linear tests on a vector space cuts out a submodule over the valuation ring:
 all test values must have absolute value at most one. The tests need not be independent, so
-one can use all coordinates of several maps at once.
+one can use all coordinates of several maps at once. Reciprocal bounds on the coordinates
+of a map and on a scaling factor let the same colength witness pass to the scaled image.
+In particular, for `p ≥ 1` the bounds `p ^ (-g)` and `p ^ ⌊g⌋` suffice, since
+`p ^ ⌊g⌋ ≤ p ^ g`.
+
+This application follows `New.Data.normalizedPoincare_mem_integralVectors` in
+`grh/src/New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (commit `72fead1`).
 -/
 
 public section
@@ -57,3 +64,28 @@ theorem integralCoordinates_sigma {J : Type*} {ι : J → Type*} (hw : IsNonarch
   simp [Sigma.forall]
 
 end AbsoluteValue
+
+namespace Submodule.ColengthDvd
+
+/-- If the coordinates of `f` on `S` have absolute value at most `b⁻¹` and `w c ≤ b`, then
+scaling `f` by `c` sends `S` into the integral-coordinate submodule. Thus `M ⊸_z S` gives
+that the colength of the integral-coordinate submodule in the scaled image of `M` divides `z`.
+The same bound works for every coordinate, with no finiteness assumption. -/
+theorem map_smul_integralCoordinates {K R V U : Type*} [Field K] [Semifield R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommMonoid V] [Module K V] [AddCommMonoid U] [Module K U]
+    {w : AbsoluteValue K R} {hw : IsNonarchimedean w}
+    {M S : Submodule (w.valuationSubring hw) V} {z : w.valuationSubring hw}
+    (h : M.ColengthDvd S z) {I : Sort*} (a : I → U →ₗ[K] K) (f : V →ₗ[K] U)
+    {c : K} {b : R} (hc : w c ≤ b) (hS : ∀ v ∈ S, ∀ i, w (a i (f v)) ≤ b⁻¹) :
+    (M.map ((c • f).restrictScalars (w.valuationSubring hw))).ColengthDvd
+      (w.integralCoordinates hw a) z := by
+  apply h.map _ le_sup_left
+  rintro _ ⟨v, hv, rfl⟩
+  refine (w.mem_integralCoordinates_iff hw a).2 fun i ↦ ?_
+  simp only [LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul, smul_eq_mul, map_mul]
+  calc
+    w c * w (a i (f v)) ≤ b * b⁻¹ :=
+      mul_le_mul hc (hS v hv i) (w.nonneg _) ((w.nonneg c).trans hc)
+    _ ≤ 1 := mul_inv_le_one
+
+end Submodule.ColengthDvd
