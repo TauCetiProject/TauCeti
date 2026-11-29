@@ -32,31 +32,27 @@ there is a prime `1 mod q₂(s)²` in every logarithmic window of width `x ^ (ε
 nonnegative start is at most the `B`-th power of the width. The threshold is uniform in `s`. -/
 theorem eventually_exists_prime_log_mem_Icc_modEq_one (P : Parameters) {ε : ℝ} (hε : 0 < ε)
     (B : ℕ) :
-    ∀ᶠ x : ℕ in atTop, ∀ s : ℕ, P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
-      ∀ U ∈ Icc 0 (((x : ℝ) ^ (ε / 6)) ^ B),
-        ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Icc U (U + (x : ℝ) ^ (ε / 6)) := by
+    ∀ᶠ x : ℝ in atTop, ∀ s : ℕ, (P.q₂ s : ℝ) ≤ x ^ (33 * (P.q₀ * P.d)) →
+      ∀ U ∈ Icc 0 ((x ^ (ε / 6)) ^ B),
+        ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Icc U (U + x ^ (ε / 6)) := by
   let m := P.q₀ * P.d
   let : NeZero m := ⟨(Nat.mul_pos P.q₀_pos P.prime_d.pos).ne'⟩
   have hε₆ : 0 < ε / 6 := by positivity
   obtain ⟨A, hA⟩ := exists_nat_ge ((66 * (m : ℝ)) / (ε / 6))
-  have htop : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 6)) atTop atTop :=
-    (tendsto_rpow_atTop hε₆).comp tendsto_natCast_atTop_atTop
+  have htop := tendsto_rpow_atTop hε₆
   filter_upwards [htop.eventually (LSeries.eventually_exists_prime_log_mem_Icc_pow_modulus m
-    (max A B)), eventually_ge_atTop (1 : ℕ)] with x hwin hx s hs U hU
-  have hx' : (1 : ℝ) ≤ x := by exact_mod_cast hx
-  have hW : (1 : ℝ) ≤ (x : ℝ) ^ (ε / 6) := one_le_rpow hx' hε₆.le
-  have hq₂ : (P.q₂ s : ℝ) ^ 2 ≤ ((x : ℝ) ^ (ε / 6)) ^ max A B := by
+    (max A B)), eventually_ge_atTop (1 : ℝ)] with x hwin hx s hs U hU
+  have hW : (1 : ℝ) ≤ x ^ (ε / 6) := one_le_rpow hx hε₆.le
+  have hq₂ : (P.q₂ s : ℝ) ^ 2 ≤ (x ^ (ε / 6)) ^ max A B := by
     calc
-      _ ≤ ((x : ℝ) ^ (33 * m : ℕ)) ^ 2 := by
-        gcongr
-        exact_mod_cast hs
-      _ = (x : ℝ) ^ (66 * (m : ℝ)) := by
+      _ ≤ (x ^ (33 * m : ℕ)) ^ 2 := by gcongr
+      _ = x ^ (66 * (m : ℝ)) := by
         rw [← pow_mul, ← rpow_natCast]
         push_cast
         ring_nf
-      _ ≤ ((x : ℝ) ^ (ε / 6)) ^ max A B := by
-        rw [← rpow_mul_natCast (Nat.cast_nonneg x)]
-        apply rpow_le_rpow_of_exponent_le hx'
+      _ ≤ (x ^ (ε / 6)) ^ max A B := by
+        rw [← rpow_mul_natCast (zero_le_one.trans hx)]
+        apply rpow_le_rpow_of_exponent_le hx
         rw [mul_comm (ε / 6)]
         exact ((div_le_iff₀ hε₆).mp hA).trans
           (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (le_max_left A B)) hε₆.le)

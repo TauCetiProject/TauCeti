@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
@@ -71,6 +72,10 @@ theorem finrank_baseField : Module.finrank ℚ P.baseField = 2 := by
 instance instNumberFieldBaseField : NumberField P.baseField where
   to_finiteDimensional := Module.finite_of_finrank_pos (by rw [P.finrank_baseField]; decide)
 
+/-- The base is a quadratic extension of the rationals. -/
+instance instIsQuadraticExtensionBaseField : Algebra.IsQuadraticExtension ℚ P.baseField :=
+  ⟨P.finrank_baseField⟩
+
 /-- The discriminant of the quadratic base in the host construction is `-d`. -/
 @[simp] theorem discr_baseField : discr P.baseField = -(P.d : ℤ) := by
   have h₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
@@ -119,6 +124,10 @@ instance instIsCyclotomicExtensionHostField (s : ℕ) :
 instance instIsTotallyComplexBaseField : IsTotallyComplex P.baseField :=
   isTotallyComplex_of_sq_ratCast_of_neg (x := P.baseRoot) (r := -(P.d : ℚ))
     (by simp) (neg_neg_of_pos (by exact_mod_cast P.prime_d.pos))
+
+/-- The imaginary quadratic base is a CM field, with real subfield `ℚ`. -/
+instance instIsCMFieldBaseField : IsCMField P.baseField :=
+  IsCMField.ofCMExtension ℚ P.baseField
 
 /-- The imaginary quadratic base has a unique infinite place. -/
 instance instSubsingletonInfinitePlaceBaseField : Subsingleton (InfinitePlace P.baseField) := by
