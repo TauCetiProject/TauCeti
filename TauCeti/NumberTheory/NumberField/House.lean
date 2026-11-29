@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import Mathlib.RingTheory.Trace.Basic
 
 /-!
 # Bounds on the house of an algebraic number
@@ -92,6 +93,25 @@ theorem house_le_of_norm_embedding_eq {F : Type*} [Field F] [NumberField F] {g �
         gcongr
         exact hR σ
     _ = s ^ n * ((n + 1) * R ^ n) * P.supNorm := by ring
+
+/-- The house of a relative trace is at most the extension degree times the original house. -/
+theorem house_trace_le {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+    [Algebra K L] (x : L) :
+    house (Algebra.trace K L x) ≤ finrank K L * house x := by
+  classical
+  let : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
+  rw [house_eq_sup']
+  obtain ⟨σ, _, hσ⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    (fun σ : K →+* ℂ ↦ ‖σ (Algebra.trace K L x)‖₊)
+  rw [hσ, coe_nnNorm]
+  let : Algebra K ℂ := σ.toAlgebra
+  have htrace : σ (Algebra.trace K L x) = ∑ τ : L →ₐ[K] ℂ, τ x :=
+    trace_eq_sum_embeddings ℂ
+  rw [htrace]
+  calc
+    ‖∑ τ : L →ₐ[K] ℂ, τ x‖ ≤ ∑ _τ : L →ₐ[K] ℂ, house x :=
+      norm_sum_le_of_le _ fun τ _ ↦ norm_embedding_le_house x τ.toRingHom
+    _ = _ := by simp [AlgHom.card K L ℂ]
 
 section Size
 
