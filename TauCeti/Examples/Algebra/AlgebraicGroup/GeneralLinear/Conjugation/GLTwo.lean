@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
 /-!
 # The conjugation quotient of `GL₂`
@@ -58,14 +59,7 @@ theorem chi_eq_chi_iff (g h : GL (Fin 2) K) :
     chi g = chi h ↔ trace (g : Matrix (Fin 2) (Fin 2) K) = trace (h : Matrix (Fin 2) (Fin 2) K) ∧
       det (g : Matrix (Fin 2) (Fin 2) K) = det (h : Matrix (Fin 2) (Fin 2) K) := by
   rw [chi, chi, comp_val_eq_iff_charpoly_eq, map_genericMatrix_generalLinearToPoint,
-    map_genericMatrix_generalLinearToPoint, charpoly_fin_two, charpoly_fin_two]
-  constructor
-  · intro hc
-    have h1 := congrArg (·.coeff 1) hc
-    have h0 := congrArg (·.coeff 0) hc
-    exact ⟨by simpa [Polynomial.coeff_X] using h1, by simpa using h0⟩
-  · rintro ⟨ht, hd⟩
-    rw [ht, hd]
+    map_genericMatrix_generalLinearToPoint, charpoly_eq_charpoly_iff_fin_two]
 
 /-- **A unipotent matrix and the identity have the same image `(2, 1)`** in `Conj_{GL₂}(K)`. -/
 theorem chi_upperRightHom (a : K) : chi (GeneralLinearGroup.upperRightHom a) = chi 1 := by
