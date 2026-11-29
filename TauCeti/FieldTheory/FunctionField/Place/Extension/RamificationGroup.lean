@@ -211,20 +211,6 @@ private noncomputable def ramificationResiduePost (ht : P.ord t = 1) (i : ℕ) :
     (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm.toAddEquiv
   ).toMultiplicative
 
-private theorem toAdd_ramificationResiduePost_apply (ht : P.ord t = 1) (i : ℕ)
-    (f : Multiplicative (P.integers →
-      ↥(IsLocalRing.maximalIdeal P.integers ^ (i + 2)) ⧸
-        (IsLocalRing.maximalIdeal P.integers • ⊤ :
-          Submodule P.integers ↥(IsLocalRing.maximalIdeal P.integers ^ (i + 2)))))
-    (x : P.integers) :
-    let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
-    let hπ : Irreducible π :=
-      P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
-    Multiplicative.toAdd (ramificationResiduePost P ht i f) x =
-      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
-        (Multiplicative.toAdd f x) :=
-  rfl
-
 /-- **The ramification residue** (Stichtenoth, Proposition 3.8.5): for a uniformizer `t` at `P`,
 the map sending an automorphism `σ` of `G_{i+1}(P)` to the function `z ↦ ((σ z - z)/t^{i+2})(P)`
 on `𝒪_P`, obtained by composing `TauCeti.IsLocalRing.ramificationGroupToMaximalIdealGraded` with
@@ -247,12 +233,11 @@ private theorem toAdd_ramificationResidueHom_eq (ht : P.ord t = 1) (i : ℕ)
         (Submodule.Quotient.mk ⟨(g : P.integers.decompositionSubgroup F) • x - x,
           IsLocalRing.mem_ramificationGroup_add_one_iff.mp
             (Nat.cast_succ (R := ℤ) i ▸ ramificationGroup_def F P (i + 1) ▸ g.property) x⟩) := by
-  intro π hπ
-  rw [ramificationResidueHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, toAdd_ramificationResiduePost_apply,
-    MulEquiv.coe_toMonoidHom, IsLocalRing.toAdd_ramificationGroupToMaximalIdealGraded_apply]
-  simp only [MulEquiv.subgroupCongr_apply]
-  rfl
+  simp only [ramificationResidueHom, ramificationResiduePost, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
+    AddEquiv.piCongrRight_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    IsLocalRing.toAdd_ramificationGroupToMaximalIdealGraded_apply,
+    MulEquiv.subgroupCongr_apply]
 
 /-- The value of the ramification residue at a function `x` integral at `P`, computed on any
 representative `y` of `(σ x - x)/t^{i+2}` in `𝒪_P`. -/

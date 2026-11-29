@@ -62,9 +62,7 @@ Left scalar multiplication on a residue class is multiplication of representativ
 (`Ideal.Quotient.smul_mk`).
 
 Two elements of an ideal `I` represent the same class in `I ⧸ (J • ⊤)` iff their difference lies in
-`I * J` (`Ideal.quotientSMulTop_mk_eq_mk_iff`), and for an ideal power `I ^ m`, two elements
-represent the same class in `I ^ m ⧸ (I • ⊤)` iff their difference lies in `I ^ (m + 1)`
-(`Ideal.quotientSMulTop_pow_mk_eq_mk_iff`).
+`I * J` (`Ideal.quotientSMulTop_mk_eq_mk_iff`).
 -/
 
 public section
@@ -231,25 +229,6 @@ theorem quotientSMulTop_mk_eq_mk_iff {I J : Ideal R} {x y : I} :
       (x : R) - (y : R) ∈ I * J := by
   rw [Submodule.Quotient.eq, smul_top_eq_comap_mul, Submodule.mem_comap,
     Submodule.coe_subtype, Submodule.coe_sub]
-
-/-- An element of an ideal `I` vanishes in `I ⧸ (J • ⊤)` if and only if it lies in `I * J`. -/
-theorem quotientSMulTop_mk_eq_zero_iff {I J : Ideal R} {x : I} :
-    (Submodule.Quotient.mk x : I ⧸ (J • ⊤ : Submodule R I)) = 0 ↔ (x : R) ∈ I * J := by
-  simpa using quotientSMulTop_mk_eq_mk_iff (x := x) (y := 0)
-
-/-- Two elements of `I ^ m` represent the same class in `I ^ m ⧸ (I • ⊤)` if and only if their
-difference lies in `I ^ (m + 1)`. -/
-theorem quotientSMulTop_pow_mk_eq_mk_iff {I : Ideal R} {m : ℕ} {x y : ↥(I ^ m)} :
-    (Submodule.Quotient.mk x : ↥(I ^ m) ⧸ (I • ⊤ : Submodule R ↥(I ^ m))) =
-      Submodule.Quotient.mk y ↔ (x : R) - (y : R) ∈ I ^ (m + 1) := by
-  rw [quotientSMulTop_mk_eq_mk_iff, pow_succ]
-
-/-- An element of `I ^ m` vanishes in `I ^ m ⧸ (I • ⊤)` if and only if it lies in
-`I ^ (m + 1)`. -/
-theorem quotientSMulTop_pow_mk_eq_zero_iff {I : Ideal R} {m : ℕ} {x : ↥(I ^ m)} :
-    (Submodule.Quotient.mk x : ↥(I ^ m) ⧸ (I • ⊤ : Submodule R ↥(I ^ m))) = 0 ↔
-      (x : R) ∈ I ^ (m + 1) := by
-  simpa using quotientSMulTop_pow_mk_eq_mk_iff (x := x) (y := 0)
 
 end CommRing
 

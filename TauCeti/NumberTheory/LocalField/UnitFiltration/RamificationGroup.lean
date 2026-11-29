@@ -26,12 +26,13 @@ preserving the ring of integers, so that both the ramification filtration
 `L ≃ₐ[K] L` of a finite extension of local fields, for which
 `TauCeti.integerRingIsInvariantSubring` supplies the invariance hypothesis.
 
-The general discrete-valuation-ring unit-filtration comparison (`uniformizerRatio` and the graded
-embeddings `G_i / G_{i+1} →* UnitFiltrationGraded 𝒪[L] i`) lives in
-`TauCeti.RingTheory.DiscreteValuationRing.RamificationGroup`, while the general local-ring tame
-character `TauCeti.IsLocalRing.tameCharacter G 𝒪[L]`, positive-depth residue coordinates
-`TauCeti.IsLocalRing.ramificationGroupGradedToResidueField`, cyclicity, `p`-group, and Sylow
-statements live in `TauCeti.RingTheory.LocalRing.RamificationGroup.Graded`. This file transports
+The general discrete-valuation-ring unit-filtration comparison (`uniformizerRatio`, the graded
+embeddings `G_i / G_{i+1} →* UnitFiltrationGraded 𝒪[L] i`, the tame character
+`TauCeti.IsLocalRing.tameCharacter G 𝒪[L]`, positive-depth residue coordinates
+`TauCeti.IsLocalRing.ramificationGroupGradedToResidueField`, and cyclicity) lives in
+`TauCeti.RingTheory.DiscreteValuationRing.RamificationGroup`, while the general local-ring
+`p`-group and Sylow statements live in `TauCeti.RingTheory.LocalRing.RamificationGroup.Graded`. This
+file transports
 the unit-filtration embeddings to the ambient-field unit filtration `U(L,i)` via
 `TauCeti.unitFiltrationEquivInteger` and `TauCeti.unitFiltrationGradedEquivInteger`, records the
 valuation and Teichmüller-lift statements specific to local fields, and specializes the general

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Ideal.Inertia
 import Mathlib.Algebra.Polynomial.Identities
+import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.LocalRing.Monogenic
 
 /-!
@@ -29,6 +30,8 @@ and residue field `k`. This file records general propagation criteria for Mathli
   `TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean` using the separable
   polynomial lift `TauCeti.IsLocalRing.exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative` from
   `TauCeti/RingTheory/LocalRing/Monogenic.lean`.
+* `TauCeti.IsLocalRing.smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer`: propagation of
+  `σ • y - y ∈ 𝔪 ^ m` on `S` to `σ • w - w ∈ 𝔪 ^ (m + 1)` on `𝔪` along a generator `π` of `𝔪`.
 
 ## References
 
@@ -63,6 +66,19 @@ theorem mem_inertia_of_forall_mem_of_pow_mem {I J : Ideal S} {σ : G}
   refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_
   rw [← nsmul_eq_mul]
   simpa using sub_mem (hpow x) hrem
+
+/-- Propagating congruence along a generator `π` of the maximal ideal: if `σ • π - π ∈ 𝔪 ^ (m + 1)`
+and `σ • y - y ∈ 𝔪 ^ m` for every `y : S`, then `σ • w - w ∈ 𝔪 ^ (m + 1)` for every `w ∈ 𝔪`. -/
+theorem smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer {π : S}
+    (hπ : maximalIdeal S = Ideal.span {π}) {m : ℕ} {σ : G}
+    (hπm : σ • π - π ∈ maximalIdeal S ^ (m + 1)) (hS : ∀ y : S, σ • y - y ∈ maximalIdeal S ^ m)
+    {w : S} (hw : w ∈ maximalIdeal S) :
+    σ • w - w ∈ maximalIdeal S ^ (m + 1) := by
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.mp (hπ ▸ hw)
+  rw [TauCeti.smul_mul_sub_mul]
+  refine add_mem (Ideal.mul_mem_right _ _ hπm) ?_
+  rw [pow_succ']
+  exact Ideal.mul_mem_mul (hπ ▸ Ideal.mem_span_singleton_self π) (hS y)
 
 variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)]
   [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
