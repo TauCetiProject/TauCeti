@@ -22,8 +22,11 @@ On an oriented Euclidean plane with quarter turn `J`, the **Lamb–Oseen vortex*
 
 the circular flow (`Orientation.circularFlow`) whose vorticity is the heat kernel
 `ω(x, t) = Γ K_{νt}(x)`. It is the explicit classical solution of the Navier–Stokes equations on
-`(0, ∞) × ℝ²` that describes the viscous spreading of a point vortex, and the vorticity of every
-integrable planar solution approaches it at large times.
+`(0, ∞) × ℝ²` that describes the viscous spreading of a point vortex. Gallay and Wayne proved that
+it governs the large-time behaviour of planar flows: if the initial vorticity `ω₀` is integrable
+with total circulation `Γ = ∫ ω₀`, then the vorticity of the Navier–Stokes solution satisfies
+`‖ω(·, t) - Γ K_{νt}‖_{L¹} → 0` as `t → ∞`. That asymptotic stability result is not formalized
+here.
 
 Write `τ = νt` for the heat time. The field `Orientation.lambOseenVelocity o Γ τ` is the circular
 flow with the smooth angular velocity profile `TauCeti.lambOseenProfile Γ τ`, whose circulation
