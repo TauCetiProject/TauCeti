@@ -255,7 +255,8 @@ section Frobenius
 
 open scoped Matrix.Norms.Frobenius
 
-private theorem re_trace_gram {m n : Type*} [Fintype m] [Fintype n] (M : Matrix m n ℂ) :
+private theorem _root_.Matrix.re_trace_gram {m n : Type*} [Fintype m] [Fintype n]
+    (M : Matrix m n ℂ) :
     ((Mᴴ * M).trace).re = ‖M‖ ^ 2 := by
   have h := inner_self_eq_norm_sq (𝕜 := ℂ) M
   rwa [frobenius_inner_eq_trace_conjTranspose_mul] at h
