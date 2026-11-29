@@ -141,39 +141,6 @@ private theorem flowPressureNetSum_le_mul_natCeil [CompactSpace X] (ϕ : Flow �
   simpa only [mul_one] using mul_le_mul_of_nonneg_left
     (sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht).le) (norm_nonneg F)
 
-end FiniteHorizon
-
-variable [UniformSpace X]
-
-/-- Flow pressure is the supremum of the upper growth rates of continuous-orbit Bowen net sums
-over natural time horizons. -/
-theorem flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum [CompactSpace X]
-    (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
-    flowTopologicalPressure ϕ F =
-      ⨆ U ∈ 𝓤 X, expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F U n) := by
-  rw [flowTopologicalPressure_def, topologicalPressure_def]
-  simp only [netPressureEntourage_def]
-  refine (iSup₂_mono fun U _ ↦ expGrowthSup_monotone fun n ↦
-    pressureNetSum_timeOne_le_flowPressureNetSum ϕ F U n).antisymm (iSup₂_le fun U hU ↦ ?_)
-  obtain ⟨V, hV, hcontrol⟩ :=
-    exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ isCompact_Icc hU
-  refine le_iSup₂_of_le V hV (expGrowthSup_eventually_monotone ?_)
-  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-  exact flowPressureNetSum_le_pressureNetSum_timeOne ϕ F hcontrol hn
-
-/-- Any basis of the uniformity computes the supremum of the continuous-orbit growth rates. -/
-theorem flowTopologicalPressure_eq_iSup_basis_flowPressureNetSum [CompactSpace X]
-    (ϕ : Flow ℝ X) (F : C(X, ℝ)) {ι : Sort*} {p : ι → Prop} {U : ι → SetRel X X}
-    (h : (𝓤 X).HasBasis p U) :
-    flowTopologicalPressure ϕ F =
-      ⨆ (i : ι) (_ : p i), expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F (U i) n) := by
-  rw [flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum]
-  refine le_antisymm (iSup₂_le fun V hV ↦ ?_)
-    (iSup₂_le fun i hi ↦ le_iSup₂_of_le (U i) (h.mem_of_mem hi) le_rfl)
-  obtain ⟨i, hi, hUV⟩ := h.mem_iff.1 hV
-  exact le_iSup₂_of_le i hi (expGrowthSup_monotone fun n ↦
-    flowPressureNetSum_antitone ϕ F n hUV)
-
 -- A strict margin between the discrete growth bound and the real growth bound absorbs
 -- the potential's bounded tail and the rounding of the comparison horizon.
 private theorem log_flowPressureNetSum_div_le_eventually [CompactSpace X]
@@ -223,6 +190,39 @@ theorem limsup_log_flowPressureNetSum_div_eq_expGrowthSup [CompactSpace X]
     rw [← ENNReal.log_le_log_iff, EReal.log_exp, mul_comm]
     apply (EReal.div_le_iff_le_mul (by exact_mod_cast hpos) (EReal.natCast_ne_top n)).1
     simpa only [EReal.coe_coe_eq_natCast] using hn.le
+
+end FiniteHorizon
+
+variable [UniformSpace X]
+
+/-- Flow pressure is the supremum of the upper growth rates of continuous-orbit Bowen net sums
+over natural time horizons. -/
+theorem flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum [CompactSpace X]
+    (ϕ : Flow ℝ X) (F : C(X, ℝ)) :
+    flowTopologicalPressure ϕ F =
+      ⨆ U ∈ 𝓤 X, expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F U n) := by
+  rw [flowTopologicalPressure_def, topologicalPressure_def]
+  simp only [netPressureEntourage_def]
+  refine (iSup₂_mono fun U _ ↦ expGrowthSup_monotone fun n ↦
+    pressureNetSum_timeOne_le_flowPressureNetSum ϕ F U n).antisymm (iSup₂_le fun U hU ↦ ?_)
+  obtain ⟨V, hV, hcontrol⟩ :=
+    exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ isCompact_Icc hU
+  refine le_iSup₂_of_le V hV (expGrowthSup_eventually_monotone ?_)
+  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
+  exact flowPressureNetSum_le_pressureNetSum_timeOne ϕ F hcontrol hn
+
+/-- Any basis of the uniformity computes the supremum of the continuous-orbit growth rates. -/
+theorem flowTopologicalPressure_eq_iSup_basis_flowPressureNetSum [CompactSpace X]
+    (ϕ : Flow ℝ X) (F : C(X, ℝ)) {ι : Sort*} {p : ι → Prop} {U : ι → SetRel X X}
+    (h : (𝓤 X).HasBasis p U) :
+    flowTopologicalPressure ϕ F =
+      ⨆ (i : ι) (_ : p i), expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F (U i) n) := by
+  rw [flowTopologicalPressure_eq_iSup_expGrowthSup_flowPressureNetSum]
+  refine le_antisymm (iSup₂_le fun V hV ↦ ?_)
+    (iSup₂_le fun i hi ↦ le_iSup₂_of_le (U i) (h.mem_of_mem hi) le_rfl)
+  obtain ⟨i, hi, hUV⟩ := h.mem_iff.1 hV
+  exact le_iSup₂_of_le i hi (expGrowthSup_monotone fun n ↦
+    flowPressureNetSum_antitone ϕ F n hUV)
 
 /-- Flow pressure is the supremum of the upper growth rates of continuous-orbit Bowen net sums
 over real time horizons. -/
