@@ -29,8 +29,9 @@ The cocycle law `e_(m + m', n + n')(z) = e_(m,n)(z + m' + n' τ) e_(m',n')(z)`
 is a lattice in `ℂ` and the quotient of `ℂ × ℂ` by this action is the theta line of level `k` and
 characteristics `(α, β)` on the complex torus `ℂ / (ℤ + τℤ)`. The cocycle law uses that `k` is an
 integer: for an arbitrary real level `k : ℝ`, the two ways of composing the `1`- and
-`τ`-translations differ by `exp (-2πik)` (`TauCeti.exp_mul_exp_comm_eq_exp_neg_mul`), so they
-commute if and only if `k` is an integer (`TauCeti.exp_mul_exp_comm_iff_exists_intCast_eq`).
+`τ`-translations differ by `exp (-2πik)` (`TauCeti.thetaGenerator_comp_eq_phase_mul`), so they
+commute if and only if `k` is an integer
+(`TauCeti.thetaGenerator_comp_eq_swap_iff_exists_intCast_eq`).
 Shifting `(α, β)` by integers leaves `thetaFactor` invariant (`TauCeti.thetaFactor_add_int`).
 Functions `s` on `ℂ` satisfying `s (z + m + nτ) = e_(m,n)(z) s z` for all `(m, n) ∈ ℤ²` are
 precisely those satisfying the two generator laws (`TauCeti.forall_add_eq_thetaFactor_mul_iff`).
@@ -71,8 +72,8 @@ of level `k` is a prequantum line of `ω`.
   `TauCeti.thetaFactor_add_int`: shifting characteristics by integers leaves `thetaFactor`
   unchanged.
 * `TauCeti.thetaFactor_mul_thetaFactor`: multiplying factors adds levels and characteristics.
-* `TauCeti.exp_mul_exp_comm_eq_exp_neg_mul` and
-  `TauCeti.exp_mul_exp_comm_iff_exists_intCast_eq`: integrality obstruction at
+* `TauCeti.thetaGenerator_comp_eq_phase_mul` and
+  `TauCeti.thetaGenerator_comp_eq_swap_iff_exists_intCast_eq`: integrality obstruction at
   real level.
 * `TauCeti.forall_add_eq_thetaFactor_mul_iff`: the `ℤ²`-automorphy law is equivalent to the
   two generator laws.
@@ -212,7 +213,7 @@ theorem logDeriv_thetaFactor (m n : ℤ) (z : ℂ) :
 
 /-- For an arbitrary real level `k : ℝ`, composing the `z ↦ z + 1` and `z ↦ z + τ` automorphy
 factors in the two orders differs by the constant phase `exp (-2πik)`. -/
-theorem exp_mul_exp_comm_eq_exp_neg_mul (k : ℝ) (τ : ℂ) (α β : ℝ) (z : ℂ) :
+theorem thetaGenerator_comp_eq_phase_mul (k : ℝ) (τ : ℂ) (α β : ℝ) (z : ℂ) :
     cexp (2 * π * I * β - π * I * k * τ - 2 * π * I * k * (z + 1)) * cexp (2 * π * I * α) =
       cexp (-2 * π * I * k) *
         (cexp (2 * π * I * α) * cexp (2 * π * I * β - π * I * k * τ - 2 * π * I * k * z)) := by
@@ -223,12 +224,12 @@ theorem exp_mul_exp_comm_eq_exp_neg_mul (k : ℝ) (τ : ℂ) (α β : ℝ) (z : 
 /-- **Integrality obstruction for the torus automorphy factor.** The `z ↦ z + 1` and `z ↦ z + τ`
 generator factors at real level `k : ℝ` satisfy the abelian compatibility relation if and only if
 `k` is an integer. -/
-theorem exp_mul_exp_comm_iff_exists_intCast_eq (k : ℝ) (τ : ℂ) (α β : ℝ)
+theorem thetaGenerator_comp_eq_swap_iff_exists_intCast_eq (k : ℝ) (τ : ℂ) (α β : ℝ)
     (z : ℂ) :
     cexp (2 * π * I * β - π * I * k * τ - 2 * π * I * k * (z + 1)) * cexp (2 * π * I * α) =
         cexp (2 * π * I * α) * cexp (2 * π * I * β - π * I * k * τ - 2 * π * I * k * z) ↔
       ∃ n : ℤ, (n : ℝ) = k := by
-  rw [exp_mul_exp_comm_eq_exp_neg_mul]
+  rw [thetaGenerator_comp_eq_phase_mul]
   have hne :
       cexp (2 * π * I * α) * cexp (2 * π * I * β - π * I * k * τ - 2 * π * I * k * z) ≠ 0 :=
     mul_ne_zero (Complex.exp_ne_zero _) (Complex.exp_ne_zero _)

@@ -20,15 +20,15 @@ characteristics `α, β`. An explicit basis of `TauCeti.thetaSections k τ α β
 theta functions with characteristics `θ_r(z) = e^{2πi(r + α)z} θ(kz + (r + α)τ - β, kτ)` for
 `0 ≤ r < k` (`TauCeti.characteristicTheta`), where `θ = jacobiTheta₂` is Mathlib's two-variable
 Jacobi theta function. The coordinates of a section `s` in this basis are its twisted Fourier
-coefficients `thetaFourierCoeff α s r` (`TauCeti.thetaSectionsBasis_repr_apply`).
+coefficients `twistedFourierCoeff α s r` (`TauCeti.thetaSectionsBasis_repr_apply`).
 
 For `k > 0` and `0 < τ.im`, integrating the theta series termwise
 (`TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`) computes all twisted Fourier coefficients of
 `θ_r`: they vanish when the integer mode index lies off `r + kℤ` and are explicit Gaussian
-exponentials on `r + kℤ`, yielding `thetaFourierCoeff α θ_r r' = δ_{rr'}` for `r, r' : Fin k`.
+exponentials on `r + kℤ`, yielding `twistedFourierCoeff α θ_r r' = δ_{rr'}` for `r, r' : Fin k`.
 Combined with the shift-by-`k` recurrence from `TauCeti.Analysis.Complex.Theta.Fourier` and Fourier
 uniqueness from `TauCeti.Analysis.Complex.QuasiPeriodic.Fourier`,
-`s ↦ (thetaFourierCoeff α s 0, …, thetaFourierCoeff α s (k - 1))` is a linear isomorphism onto
+`s ↦ (twistedFourierCoeff α s 0, …, twistedFourierCoeff α s (k - 1))` is a linear isomorphism onto
 `Fin k → ℂ`, giving the basis `TauCeti.thetaSectionsBasis` and the dimension formula
 `TauCeti.finrank_thetaSections`.
 
@@ -41,13 +41,13 @@ uniqueness from `TauCeti.Analysis.Complex.QuasiPeriodic.Fourier`,
 ## Main results
 
 * `TauCeti.characteristicTheta_mem_thetaSections`: each `θ_r` belongs to `thetaSections k τ α β`.
-* `TauCeti.hasSum_characteristicTheta`, `TauCeti.thetaFourierCoeff_characteristicTheta_add_mul`,
-  `TauCeti.thetaFourierCoeff_characteristicTheta_eq_zero`, and
-  `TauCeti.thetaFourierCoeff_characteristicTheta_fin`: explicit Fourier series and twisted Fourier
+* `TauCeti.hasSum_characteristicTheta`, `TauCeti.twistedFourierCoeff_characteristicTheta_add_mul`,
+  `TauCeti.twistedFourierCoeff_characteristicTheta_eq_zero`, and
+  `TauCeti.twistedFourierCoeff_characteristicTheta_fin`: explicit Fourier series and twisted Fourier
   coefficients of `characteristicTheta`.
 * `TauCeti.thetaSectionsBasis_apply`, `TauCeti.thetaSectionsBasis_repr_apply`, and
   `TauCeti.eq_sum_characteristicTheta_of_mem_thetaSections`: the basis vectors are the `θ_r`, the
-  coordinates are `thetaFourierCoeff`, and every section of positive level is the finite linear
+  coordinates are `twistedFourierCoeff`, and every section of positive level is the finite linear
   combination of the `θ_r` weighted by its first `k` twisted Fourier coefficients.
 * `TauCeti.finrank_thetaSections`: for `k > 0` and `im τ > 0`, `thetaSections k τ α β` has
   dimension `k`.
@@ -86,6 +86,7 @@ theorem characteristicTheta_apply (r : ℤ) (z : ℂ) :
 /-- For all `k : ℕ`, `τ : ℂ`, and real characteristics `(α, β)`, `characteristicTheta k τ α β r`
 belongs to `thetaSections k τ α β` (and when `τ.im ≠ 0`, defines a holomorphic section of the
 level-`k` theta line on the complex torus `ℂ / (ℤ + τℤ)`). -/
+@[simp]
 theorem characteristicTheta_mem_thetaSections (k : ℕ) (τ : ℂ) (α β : ℝ) (r : ℤ) :
     characteristicTheta k τ α β r ∈ thetaSections k τ α β := by
   refine mem_thetaSections_iff.mpr ⟨?_, fun z ↦ ?_, fun z ↦ ?_⟩
@@ -152,6 +153,7 @@ theorem characteristicTheta_add_natCast (k : ℕ) (τ : ℂ) (α β : ℝ) (r : 
 
 /-- Mathlib's `jacobiTheta₂ · τ` is a level-`1` theta section with zero characteristics for every
 `τ : ℂ`. -/
+@[simp]
 theorem jacobiTheta₂_mem_thetaSections (τ : ℂ) :
     (fun z => jacobiTheta₂ z τ) ∈ thetaSections 1 τ 0 0 := by
   have hfun : (fun z => jacobiTheta₂ z τ) = characteristicTheta 1 τ 0 0 0 :=
@@ -178,9 +180,9 @@ theorem hasSum_characteristicTheta {k : ℕ} (hk : 0 < k) {τ : ℂ} (hτ : 0 < 
   push_cast
   ring
 
-private lemma thetaFourierCoeff_characteristicTheta_eq {k : ℕ} (hk : 0 < k) {τ : ℂ}
+private lemma twistedFourierCoeff_characteristicTheta_eq {k : ℕ} (hk : 0 < k) {τ : ℂ}
     (hτ : 0 < τ.im) (α β : ℝ) (r m : ℤ) :
-    thetaFourierCoeff α (characteristicTheta k τ α β r) m =
+    twistedFourierCoeff α (characteristicTheta k τ α β r) m =
       if (k : ℤ) ∣ m - r then
         let n : ℤ := (m - r) / k
         cexp (2 * π * I * n * ((r + α) * τ - β) + π * I * k * n ^ 2 * τ)
@@ -189,11 +191,11 @@ private lemma thetaFourierCoeff_characteristicTheta_eq {k : ℕ} (hk : 0 < k) {�
   have hint := integral_cexp_mul_jacobiTheta₂_mul_add hk0 (r - m) ((r + α) * τ - β)
     (im_natCast_mul_pos hk hτ)
   have hcongr :
-      thetaFourierCoeff α (characteristicTheta k τ α β r) m =
+      twistedFourierCoeff α (characteristicTheta k τ α β r) m =
         ∫ x in (0 : ℝ)..1,
           cexp (2 * π * I * (r - m : ℤ) * x) *
             jacobiTheta₂ (((k : ℤ) : ℂ) * x + ((r + α) * τ - β)) (k * τ) := by
-    rw [thetaFourierCoeff_eq_integral]
+    rw [twistedFourierCoeff_eq_integral]
     refine intervalIntegral.integral_congr fun x _ => ?_
     simp only [characteristicTheta_apply, ← mul_assoc, ← Complex.exp_add]
     congr 2
@@ -215,9 +217,9 @@ private lemma thetaFourierCoeff_characteristicTheta_eq {k : ℕ} (hk : 0 < k) {�
 /-- For `0 < k` and `0 < τ.im`, on the congruence class `r + kℤ` of integer mode indices, the
 twisted Fourier coefficients of `characteristicTheta` are given by the explicit Gaussian
 exponentials. -/
-theorem thetaFourierCoeff_characteristicTheta_add_mul {k : ℕ} (hk : 0 < k) {τ : ℂ} (hτ : 0 < τ.im)
+theorem twistedFourierCoeff_characteristicTheta_add_mul {k : ℕ} (hk : 0 < k) {τ : ℂ} (hτ : 0 < τ.im)
     (α β : ℝ) (r n : ℤ) :
-    thetaFourierCoeff α (characteristicTheta k τ α β r) (r + n * k) =
+    twistedFourierCoeff α (characteristicTheta k τ α β r) (r + n * k) =
       cexp (2 * π * I * n * ((r + α) * τ - β) + π * I * k * n ^ 2 * τ) := by
   have hk0 : (k : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hk.ne'
   have hdvd : (k : ℤ) ∣ (r + n * k) - r := by
@@ -225,14 +227,14 @@ theorem thetaFourierCoeff_characteristicTheta_add_mul {k : ℕ} (hk : 0 < k) {τ
     exact dvd_mul_left (k : ℤ) n
   have hdiv : ((r + n * (k : ℤ)) - r) / (k : ℤ) = n := by
     rw [add_sub_cancel_left, Int.mul_ediv_cancel n hk0]
-  rw [thetaFourierCoeff_characteristicTheta_eq hk hτ α β r (r + n * k)]
+  rw [twistedFourierCoeff_characteristicTheta_eq hk hτ α β r (r + n * k)]
   simp only [hdvd, ↓reduceIte, hdiv]
 
 /-- Off the congruence class `r + kℤ` of integer mode indices, all twisted Fourier coefficients of
 `characteristicTheta` vanish. -/
-theorem thetaFourierCoeff_characteristicTheta_eq_zero (k : ℕ) (τ : ℂ) (α β : ℝ) {r m : ℤ}
+theorem twistedFourierCoeff_characteristicTheta_eq_zero (k : ℕ) (τ : ℂ) (α β : ℝ) {r m : ℤ}
     (h : ¬ (k : ℤ) ∣ m - r) :
-    thetaFourierCoeff α (characteristicTheta k τ α β r) m = 0 := by
+    twistedFourierCoeff α (characteristicTheta k τ α β r) m = 0 := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · have hzero : characteristicTheta 0 τ α β r = 0 :=
       funext fun z => characteristicTheta_undef (Or.inl rfl) α β r z
@@ -241,19 +243,19 @@ theorem thetaFourierCoeff_characteristicTheta_eq_zero (k : ℕ) (τ : ℂ) (α �
     · have hzero : characteristicTheta k τ α β r = 0 :=
         funext fun z => characteristicTheta_undef (Or.inr hτ) α β r z
       simp [hzero]
-    · rw [thetaFourierCoeff_characteristicTheta_eq hk hτ α β r m, ite_eq_right h]
+    · rw [twistedFourierCoeff_characteristicTheta_eq hk hτ α β r m, ite_eq_right h]
 
 /-- Duality between the `k` characteristic theta functions and the first `k` twisted Fourier
 coefficients. -/
 @[simp]
-theorem thetaFourierCoeff_characteristicTheta_fin {k : ℕ} {τ : ℂ} (hτ : 0 < τ.im)
+theorem twistedFourierCoeff_characteristicTheta_fin {k : ℕ} {τ : ℂ} (hτ : 0 < τ.im)
     (α β : ℝ) (r r' : Fin k) :
-    thetaFourierCoeff α (characteristicTheta k τ α β r) r' = if r' = r then 1 else 0 := by
+    twistedFourierCoeff α (characteristicTheta k τ α β r) r' = if r' = r then 1 else 0 := by
   by_cases hrr : r' = r
   · subst hrr
-    simpa using thetaFourierCoeff_characteristicTheta_add_mul r'.pos hτ α β (r' : ℤ) 0
+    simpa using twistedFourierCoeff_characteristicTheta_add_mul r'.pos hτ α β (r' : ℤ) 0
   · rw [ite_eq_right hrr]
-    refine thetaFourierCoeff_characteristicTheta_eq_zero k τ α β fun hdvd => hrr ?_
+    refine twistedFourierCoeff_characteristicTheta_eq_zero k τ α β fun hdvd => hrr ?_
     have hr1 : (r : ℤ) < k := Int.ofNat_lt.mpr r.isLt
     have hr2 : (r' : ℤ) < k := Int.ofNat_lt.mpr r'.isLt
     have h0 := Int.eq_zero_of_abs_lt_dvd hdvd (abs_sub_lt_iff.2 ⟨by omega, by omega⟩)
@@ -261,11 +263,11 @@ theorem thetaFourierCoeff_characteristicTheta_fin {k : ℕ} {τ : ℂ} (hτ : 0 
 
 /-! ### Basis construction and dimension formula -/
 
-/-- The coefficient map `s ↦ (thetaFourierCoeff α s 0, …, thetaFourierCoeff α s (k - 1))` on
+/-- The coefficient map `s ↦ (twistedFourierCoeff α s 0, …, twistedFourierCoeff α s (k - 1))` on
 sections. -/
 private noncomputable def thetaCoeffMap (k : ℕ) (τ : ℂ) (α β : ℝ) :
     thetaSections k τ α β →ₗ[ℂ] (Fin k → ℂ) where
-  toFun s r := thetaFourierCoeff α (s : ℂ → ℂ) r
+  toFun s r := twistedFourierCoeff α (s : ℂ → ℂ) r
   map_add' s t := funext fun r => by
     have hs : IntervalIntegrable (fun x : ℝ => (s : ℂ → ℂ) x) volume 0 1 :=
       ((mem_thetaSections_iff.mp s.property).1.continuous.comp
@@ -273,44 +275,35 @@ private noncomputable def thetaCoeffMap (k : ℕ) (τ : ℂ) (α β : ℝ) :
     have ht : IntervalIntegrable (fun x : ℝ => (t : ℂ → ℂ) x) volume 0 1 :=
       ((mem_thetaSections_iff.mp t.property).1.continuous.comp
         continuous_ofReal).intervalIntegrable 0 1
-    simpa only [Submodule.coe_add, Pi.add_apply] using thetaFourierCoeff_add hs ht r
+    simpa only [Submodule.coe_add, Pi.add_apply] using twistedFourierCoeff_add hs ht r
   map_smul' c s := funext fun r => by
     simpa only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply] using
-      thetaFourierCoeff_smul α c (s : ℂ → ℂ) r
+      twistedFourierCoeff_smul α c (s : ℂ → ℂ) r
 
 @[simp]
 private lemma thetaCoeffMap_apply (s : thetaSections k τ α β) (r : Fin k) :
-    thetaCoeffMap k τ α β s r = thetaFourierCoeff α (s : ℂ → ℂ) r :=
+    thetaCoeffMap k τ α β s r = twistedFourierCoeff α (s : ℂ → ℂ) r :=
   (rfl)
 
 private lemma thetaCoeffMap_characteristicTheta (hτ : 0 < τ.im) (r : Fin k) :
     thetaCoeffMap k τ α β ⟨_, characteristicTheta_mem_thetaSections k τ α β r⟩ =
       Pi.single r 1 := by
   funext m
-  rw [thetaCoeffMap_apply, thetaFourierCoeff_characteristicTheta_fin hτ α β r m, Pi.single_apply]
+  rw [thetaCoeffMap_apply, twistedFourierCoeff_characteristicTheta_fin hτ α β r m, Pi.single_apply]
 
 private lemma thetaCoeffMap_bijective (hk : 0 < k) (hτ : 0 < τ.im) :
     Function.Bijective (thetaCoeffMap k τ α β) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun s hs ↦ Subtype.ext ?_, fun v ↦ ?_⟩
-  · refine eq_zero_of_thetaFourierCoeff_eq_zero (α := α)
-      (mem_thetaSections_iff.mp s.property).1 fun m ↦ ?_
-    have hk' : (0 : ℤ) < k := Int.natCast_pos.mpr hk
-    rw [← Int.emod_add_mul_ediv m k, mul_comm (k : ℤ),
-      thetaFourierCoeff_add_int_mul_eq_zero_iff s.property]
-    have hlt : (m % k).toNat < k := by
-      have := Int.emod_nonneg m hk'.ne'
-      have := Int.emod_lt_of_pos m hk'
-      omega
-    have hcongr := congr_fun hs ⟨(m % k).toNat, hlt⟩
-    simpa [Int.toNat_of_nonneg (Int.emod_nonneg m hk'.ne')] using hcongr
-  · refine ⟨∑ r, v r • ⟨_, characteristicTheta_mem_thetaSections k τ α β r⟩, ?_⟩
-    simp only [map_sum, map_smul, thetaCoeffMap_characteristicTheta hτ]
-    ext m
-    simp [Pi.single_apply]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun s hs ↦ Subtype.ext
+    (eq_zero_of_forall_fin_twistedFourierCoeff_eq_zero hk s.property fun r ↦ congr_fun hs r),
+    fun v ↦ ?_⟩
+  refine ⟨∑ r, v r • ⟨_, characteristicTheta_mem_thetaSections k τ α β r⟩, ?_⟩
+  simp only [map_sum, map_smul, thetaCoeffMap_characteristicTheta hτ]
+  ext m
+  simp [Pi.single_apply]
 
 /-- The basis of the level-`k` theta sections given by the theta functions with characteristics
 `θ_r`, `0 ≤ r < k` (`TauCeti.thetaSectionsBasis_apply`). The coordinate of a section `s` along
-`θ_r` is its twisted Fourier coefficient `TauCeti.thetaFourierCoeff α s r`
+`θ_r` is its twisted Fourier coefficient `TauCeti.twistedFourierCoeff α s r`
 (`TauCeti.thetaSectionsBasis_repr_apply`). -/
 noncomputable def thetaSectionsBasis (hk : 0 < k) (hτ : 0 < τ.im) (α β : ℝ) :
     Module.Basis (Fin k) ℂ (thetaSections k τ α β) :=
@@ -328,11 +321,11 @@ theorem thetaSectionsBasis_apply (hk : 0 < k) (hτ : 0 < τ.im) (r : Fin k) :
   exact congrArg Subtype.val h
 
 /-- The coordinates of a section in `TauCeti.thetaSectionsBasis` are its twisted Fourier
-coefficients `TauCeti.thetaFourierCoeff α s r`. -/
+coefficients `TauCeti.twistedFourierCoeff α s r`. -/
 @[simp]
 theorem thetaSectionsBasis_repr_apply (hk : 0 < k) (hτ : 0 < τ.im) (s : thetaSections k τ α β)
     (r : Fin k) :
-    (thetaSectionsBasis hk hτ α β).repr s r = thetaFourierCoeff α (s : ℂ → ℂ) r := by
+    (thetaSectionsBasis hk hτ α β).repr s r = twistedFourierCoeff α (s : ℂ → ℂ) r := by
   rw [thetaSectionsBasis, Module.Basis.ofEquivFun_repr_apply, LinearEquiv.ofBijective_apply,
     thetaCoeffMap_apply]
 
@@ -347,7 +340,7 @@ theorem finrank_thetaSections (hk : 0 < k) (hτ : 0 < τ.im) (α β : ℝ) :
 characteristic theta functions weighted by its first `k` twisted Fourier coefficients. -/
 theorem eq_sum_characteristicTheta_of_mem_thetaSections {k : ℕ} (hk : 0 < k) {τ : ℂ}
     {α β : ℝ} {s : ℂ → ℂ} (hs : s ∈ thetaSections k τ α β) (z : ℂ) :
-    s z = ∑ r : Fin k, thetaFourierCoeff α s r * characteristicTheta k τ α β r z := by
+    s z = ∑ r : Fin k, twistedFourierCoeff α s r * characteristicTheta k τ α β r z := by
   rcases lt_or_ge 0 τ.im with hτ | hτ
   · have hrepr := (thetaSectionsBasis hk hτ α β).sum_repr ⟨s, hs⟩
     have hval := congrFun (congrArg Subtype.val hrepr.symm) z
