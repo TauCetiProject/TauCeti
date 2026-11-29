@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
-import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Noncommutative counterexample for pointwise products of unramified characters

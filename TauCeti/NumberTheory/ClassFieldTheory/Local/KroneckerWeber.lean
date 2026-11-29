@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
-public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals
 
 /-!
 # Local Kronecker–Weber for `ℚ_p`
@@ -33,6 +32,9 @@ identifying the arithmetic local Artin symbol of `x = p ^ v_p(x) * u` with
 * `TauCeti.ClassFieldTheory.padicAbsoluteGaloisGroupAbelianizationEquiv_artinMap` and
   `TauCeti.ClassFieldTheory.padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap`:
   images of the arithmetic and geometric Artin symbols.
+* `padicAbsoluteGaloisGroupAbelianizationEquiv_symm_zpow_padicUnitPart_inv`,
+  `padicAbsoluteGaloisGroupAbelianizationEquiv_symm_zpow_neg_padicUnitPart`:
+  inverse images of the arithmetic and geometric Artin coordinate pairs.
 
 ## References
 
@@ -57,16 +59,10 @@ private def padicAbelianizationProdHom :
     Field.absoluteGaloisGroupAbelianization ℚ_[p] →ₜ* zHat.{0} × ℤ_[p]ˣ :=
   (unramifiedCoordinate ℚ_[p]).prod (abelianizedLocalCyclotomicCharacter p ℚ_[p])
 
-private theorem padicAbelianizationProdHom_apply
-    (y : Field.absoluteGaloisGroupAbelianization ℚ_[p]) :
-    padicAbelianizationProdHom p y =
-      (unramifiedCoordinate ℚ_[p] y, abelianizedLocalCyclotomicCharacter p ℚ_[p] y) :=
-  (rfl)
-
 private theorem padicAbelianizationProdHom_artinMap (x : ℚ_[p]ˣ) :
     padicAbelianizationProdHom p (artinMap ℚ_[p] x) =
       (zHat.gen ^ (x : ℚ_[p]).valuation, (padicUnitPart p x)⁻¹) := by
-  rw [padicAbelianizationProdHom_apply, unramifiedCoordinate_artinMap,
+  rw [padicAbelianizationProdHom, ContinuousMonoidHom.prod_toFun, unramifiedCoordinate_artinMap,
     ← ofAdd_toAdd (normalizedValuation ℚ_[p] x),
     _root_.Padic.toAdd_normalizedValuation_eq_valuation, zHat.ofInt_ofAdd,
     abelianizedLocalCyclotomicCharacter_artinMap_padicUnitPart]
@@ -77,8 +73,8 @@ private theorem padicAbelianizationProdHom_injective :
     Function.Injective (padicAbelianizationProdHom p) := by
   rw [injective_iff_map_eq_one]
   intro y hy
-  have h1 : unramifiedCoordinate ℚ_[p] y = 1 :=
-    congrArg Prod.fst ((padicAbelianizationProdHom_apply p y).symm.trans hy)
+  have h1 : unramifiedCoordinate ℚ_[p] y = 1 := by
+    simpa [padicAbelianizationProdHom] using congrArg Prod.fst hy
   have hmem : y ∈ (unitFiltration ℚ_[p] 0).map (artinMap ℚ_[p]) := by
     rw [map_artinMap_unitFiltration_zero, ← ker_unramifiedCoordinate]
     exact h1
@@ -149,5 +145,23 @@ theorem padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap (x : ℚ_[
       (zHat.gen ^ (-(x : ℚ_[p]).valuation), padicUnitPart p x) := by
   rw [geometricArtinMap_apply, map_inv,
     padicAbsoluteGaloisGroupAbelianizationEquiv_artinMap, Prod.inv_mk, inv_inv, zpow_neg]
+
+/-- The inverse of `padicAbsoluteGaloisGroupAbelianizationEquiv p` sends
+`(zHat.gen ^ v_p(x), (padicUnitPart p x)⁻¹)` to the arithmetic Artin symbol of `x`. -/
+theorem padicAbsoluteGaloisGroupAbelianizationEquiv_symm_zpow_padicUnitPart_inv (x : ℚ_[p]ˣ) :
+    (padicAbsoluteGaloisGroupAbelianizationEquiv p).symm
+        (zHat.gen ^ (x : ℚ_[p]).valuation, (padicUnitPart p x)⁻¹) =
+      artinMap ℚ_[p] x := by
+  rw [← padicAbsoluteGaloisGroupAbelianizationEquiv_artinMap,
+    ContinuousMulEquiv.symm_apply_apply]
+
+/-- The inverse of `padicAbsoluteGaloisGroupAbelianizationEquiv p` sends
+`(zHat.gen ^ (-v_p(x)), padicUnitPart p x)` to the geometric Artin symbol of `x`. -/
+theorem padicAbsoluteGaloisGroupAbelianizationEquiv_symm_zpow_neg_padicUnitPart (x : ℚ_[p]ˣ) :
+    (padicAbsoluteGaloisGroupAbelianizationEquiv p).symm
+        (zHat.gen ^ (-(x : ℚ_[p]).valuation), padicUnitPart p x) =
+      geometricArtinMap ℚ_[p] x := by
+  rw [← padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap,
+    ContinuousMulEquiv.symm_apply_apply]
 
 end TauCeti.ClassFieldTheory

@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.ModP
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.PadicAbelianization
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GaloisCharacter.Weil
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Padic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.ZHat
 public import TauCeti.NumberTheory.Padics.UnitsCharacter.Unitary
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.ZMod
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Colmez's `ℚ_pˣ` Weil formula and Galois extensions
@@ -25,7 +23,7 @@ continuous multiplication and `[T1Space G]`, a continuous character `δ : ℚ_[p
 continuously to `G_{ℚ_p} →ₜ* G` if and only if `n ↦ δ(p) ^ n` extends to a continuous
 homomorphism `ℤ̂ →ₜ* G` (`ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat`). In
 particular, an extension exists when `G` is profinite (`ContinuousMonoidHom.padicGaloisCharacter`
-from `GaloisCharacter/Basic`, restricting on `W_{ℚ_p}` via
+from `GaloisCharacter/PadicAbelianization`, restricting on `W_{ℚ_p}` via
 `ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute`, covering e.g. `ℤ_[p]ˣ`, `𝒪[L]ˣ`,
 `(ZMod p)ˣ`), when `δ(p)` has finite order
 (`ContinuousMonoidHom.toGaloisCharacterOfFinOrderAtPrime`), or over any nonarchimedean local field
@@ -196,10 +194,9 @@ theorem exists_galoisCharacter_iff_exists_zHat [T1Space G] (δ : ℚ_[p]ˣ →�
       simp [φ]
     have hgen : (padicAbsoluteGaloisGroupAbelianizationEquiv p).symm (zHat.gen⁻¹, 1) =
         geometricArtinMap ℚ_[p] (padicPrimeUnit p) := by
-      apply (padicAbsoluteGaloisGroupAbelianizationEquiv p).injective
-      rw [ContinuousMulEquiv.apply_symm_apply,
-        padicAbsoluteGaloisGroupAbelianizationEquiv_geometricArtinMap]
-      simp
+      simpa using
+        padicAbsoluteGaloisGroupAbelianizationEquiv_symm_zpow_neg_padicUnitPart p
+          (padicPrimeUnit p)
     refine ⟨φ, ?_⟩
     rw [hφ, hgen, lift_geometricArtinMap_eq_of_weilToAbsolute hχ]
   · rintro ⟨φ, hφ⟩
@@ -312,8 +309,9 @@ theorem continuousLocalCyclotomicCharacter_weilToAbsolute_eq_toWeilCharacter_pad
     (w : WeilGroup ℚ_[p]) :
     continuousLocalCyclotomicCharacter p ℚ_[p] (weilToAbsolute ℚ_[p] w) =
       (padicUnitPart p).toWeilCharacter w := by
-  rw [ContinuousMonoidHom.padic_toWeilCharacter_apply, padicUnitPart_padicPrimeUnit, one_zpow,
-    one_mul, padicUnitPart_padicIntUnitsInclusion, continuousLocalCyclotomicCharacter_apply]
+  rw [continuousLocalCyclotomicCharacter_apply, ← abelianizedLocalCyclotomicCharacter_mk,
+    ← ContinuousMonoidHom.padicGaloisCharacter_padicUnitPart p,
+    ContinuousMonoidHom.padicGaloisCharacter_weilToAbsolute]
 
 /-- **Mod-`p` cyclotomic character check.** Under Colmez's normalization, `ω` corresponds on
 `W_{ℚ_p}` to `modPLocalCyclotomicCharacter p ℚ_[p]`. -/
@@ -366,11 +364,10 @@ theorem not_exists_galoisCharacter_padicAlgebraMapCharacter (h : Continuous (alg
 theorem not_exists_zHat_padicPrimeUnit (h : Continuous (algebraMap ℚ_[p] L)) :
     ¬ ∃ φ : zHat.{0} →ₜ* Lˣ,
       φ zHat.gen = Units.map (algebraMap ℚ_[p] L).toMonoidHom (padicPrimeUnit p) := by
-  intro ⟨φ, hφ⟩
-  refine not_exists_galoisCharacter_padicAlgebraMapCharacter p L h ?_
-  rw [ContinuousMonoidHom.exists_galoisCharacter_iff_exists_zHat]
-  refine ⟨φ, hφ.trans (Units.ext ?_)⟩
-  simp
+  rw [exists_zHat_continuousMonoidHom_gen_eq_iff]
+  simpa [coe_padicAlgebraMapCharacter_padicPrimeUnit,
+    PadicUnitsCharacter.isUnitary_iff_valuation_padicPrimeUnit_eq_one] using
+    not_isUnitary_padicAlgebraMapCharacter p L h
 
 end NonUnitary
 

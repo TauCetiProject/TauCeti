@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 public import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -16,9 +17,10 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 In a nonarchimedean local field `L`, the depth-zero unit filtration `U(L, 0) = 𝒪[L]ˣ` is compact
 (`compactSpace_unitFiltration 0`) and totally disconnected (as a subgroup of `Lˣ`, since `L` is
-totally disconnected). Hence every unit `u : Lˣ` with `valuation L (u : L) = 1` determines a
-continuous homomorphism `ℤ̂ →ₜ* Lˣ` sending `zHat.gen` to `u`
-(`TauCeti.zHatLiftUnitFiltration`).
+totally disconnected). Hence a unit `u : Lˣ` is the image of `zHat.gen` under a continuous
+homomorphism `ℤ̂ →ₜ* Lˣ` if and only if `valuation L (u : L) = 1`
+(`TauCeti.exists_zHat_continuousMonoidHom_gen_eq_iff`), with the lift constructed by
+`TauCeti.zHatLiftUnitFiltration`.
 
 ## Main definitions
 
@@ -28,6 +30,8 @@ continuous homomorphism `ℤ̂ →ₜ* Lˣ` sending `zHat.gen` to `u`
 ## Main results
 
 * `TauCeti.zHatLiftUnitFiltration_gen`: `zHatLiftUnitFiltration u hu` sends `zHat.gen` to `u`.
+* `TauCeti.exists_zHat_continuousMonoidHom_gen_eq_iff`: a unit `u : Lˣ` extends to a continuous
+  homomorphism `ℤ̂ →ₜ* Lˣ` iff `valuation L (u : L) = 1`.
 -/
 
 public section
@@ -55,5 +59,13 @@ theorem zHatLiftUnitFiltration_gen (u : Lˣ) (hu : valuation L (u : L) = 1) :
     zHatLiftUnitFiltration.{u} u hu zHat.gen = u := by
   simp only [zHatLiftUnitFiltration, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     zHat.lift_gen, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
+
+/-- **Universal `ℤ̂`-lift criterion in a nonarchimedean local field.** A unit `u : Lˣ` is the
+image of `zHat.gen` under some continuous homomorphism `ℤ̂ →ₜ* Lˣ` if and only if
+`valuation L (u : L) = 1`. -/
+theorem exists_zHat_continuousMonoidHom_gen_eq_iff (u : Lˣ) :
+    (∃ φ : zHat.{u} →ₜ* Lˣ, φ zHat.gen = u) ↔ valuation L (u : L) = 1 :=
+  ⟨fun ⟨φ, hφ⟩ ↦ hφ ▸ φ.valuation_apply_eq_one zHat.gen,
+    fun hu ↦ ⟨zHatLiftUnitFiltration.{u} u hu, zHatLiftUnitFiltration_gen u hu⟩⟩
 
 end TauCeti

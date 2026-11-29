@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Characters of `Kˣ` as Weil characters
@@ -49,10 +48,9 @@ and this restriction respects trivial, pointwise product, and inverse characters
   `ContinuousMonoidHom.ofWeilCharacter_toWeilCharacter`,
   `ContinuousMonoidHom.toWeilCharacter_ofWeilCharacter`: evaluation and round-trip cancellation
   laws for `toWeilCharacter` and `ofWeilCharacter`.
-* `TauCeti.ClassFieldTheory.galoisCharacter_eq_of_weilToAbsolute_eq`,
-  `TauCeti.ClassFieldTheory.galoisCharacter_eq_mul_of_weilToAbsolute_eq`,
-  `TauCeti.ClassFieldTheory.galoisCharacter_eq_inv_of_weilToAbsolute_eq`: uniqueness and closure
-  of continuous Galois extensions.
+* `TauCeti.ClassFieldTheory.galoisCharacter_eq_mul_of_weilToAbsolute_eq`,
+  `TauCeti.ClassFieldTheory.galoisCharacter_eq_inv_of_weilToAbsolute_eq`: compatibility of
+  continuous Galois extensions with products and inverses.
 * `TauCeti.ClassFieldTheory.exists_galoisCharacter_one`,
   `TauCeti.ClassFieldTheory.exists_galoisCharacter_mul`,
   `TauCeti.ClassFieldTheory.exists_galoisCharacter_inv`: closure of extendability under `1`, `*`,
@@ -217,22 +215,6 @@ namespace TauCeti.ClassFieldTheory
 
 open _root_.ContinuousMonoidHom
 
-section Uniqueness
-
-variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
-
-/-- **Uniqueness of continuous Galois extensions.** Because `W_K` is dense in `G_K`, two
-continuous characters `G_K →ₜ* M` into a Hausdorff monoid that agree on `W_K` are equal. -/
-theorem galoisCharacter_eq_of_weilToAbsolute_eq {M : Type*} [Monoid M] [TopologicalSpace M]
-    [T2Space M] {χ₁ χ₂ : Field.absoluteGaloisGroup K →ₜ* M}
-    (h : ∀ w : WeilGroup K, χ₁ (weilToAbsolute K w) = χ₂ (weilToAbsolute K w)) :
-    χ₁ = χ₂ :=
-  ContinuousMonoidHom.ext <|
-    congrFun ((denseRange_weilToAbsolute K).equalizer χ₁.continuous χ₂.continuous (funext h))
-
-end Uniqueness
-
 section CharZeroGeneral
 
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -265,15 +247,6 @@ theorem localWeilCharacterEquiv_symm_apply {G : Type*} [CommGroup G] [Topologica
     [ContinuousMul G] [T1Space G] (ψ : WeilGroup K →ₜ* G) :
     (localWeilCharacterEquiv K G).symm ψ = ψ.ofWeilCharacter :=
   (rfl)
-
-/-- Evaluating `(localWeilCharacterEquiv K G).symm ψ` at `x` gives `ψ w` for any Weil element `w`
-representing `localWeilGeometricArtinEquiv K x`. -/
-theorem localWeilCharacterEquiv_symm_apply_of_mk_eq {G : Type*} [CommGroup G] [TopologicalSpace G]
-    [ContinuousMul G] [T1Space G] (ψ : WeilGroup K →ₜ* G) (x : Kˣ) (w : WeilGroup K)
-    (hw : (QuotientGroup.mk w : TopologicalAbelianization (WeilGroup K)) =
-      localWeilGeometricArtinEquiv K x) :
-    (localWeilCharacterEquiv K G).symm ψ x = ψ w :=
-  ψ.ofWeilCharacter_eq_of_mk_eq_localWeilGeometricArtinEquiv x w hw
 
 /-- The trivial character `1 : Kˣ →ₜ* M` extends to the trivial Galois character `1`. -/
 theorem exists_galoisCharacter_one {M : Type*} [Monoid M] [TopologicalSpace M] :
@@ -308,9 +281,9 @@ theorem exists_galoisCharacter_inv {G : Type*} [CommGroup G] [TopologicalSpace G
   rw [ContinuousMonoidHom.inv_apply, ContinuousMonoidHom.toWeilCharacter_inv,
     ContinuousMonoidHom.inv_apply, hχ w]
 
-/-- **Product law for continuous Galois extensions.** Any continuous Galois character extending
-`(δ₁ * δ₂).toWeilCharacter` is the pointwise product of continuous extensions of
-`δ₁.toWeilCharacter` and `δ₂.toWeilCharacter`. -/
+/-- **Product law for continuous Galois extensions.** Given continuous Galois extensions `χ₁`
+and `χ₂` of `δ₁.toWeilCharacter` and `δ₂.toWeilCharacter`, any continuous Galois character
+extending `(δ₁ * δ₂).toWeilCharacter` equals `χ₁ * χ₂`. -/
 theorem galoisCharacter_eq_mul_of_weilToAbsolute_eq {M : Type*} [CommMonoid M] [TopologicalSpace M]
     [ContinuousMul M] [T2Space M] {δ₁ δ₂ : Kˣ →ₜ* M}
     {χ χ₁ χ₂ : Field.absoluteGaloisGroup K →ₜ* M}

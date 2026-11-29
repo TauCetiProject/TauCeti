@@ -32,6 +32,11 @@ This file also constructs additional canonical characters of `ℚ_[p]ˣ` complem
 * `TauCeti.padicModPCyclotomicCharacter`, `TauCeti.padicAlgebraMapCharacter`: the mod-`p`
   cyclotomic character `ω` and the algebra-map character `x ↦ x`.
 
+## Main results
+
+* `TauCeti.padicModPCyclotomicCharacter_eq`: `padicModPCyclotomicCharacter p` is the mod-`p`
+  reduction of `padicUnitPart p`.
+
 ## References
 
 * P. Colmez, *Représentations de GL₂(ℚ_p) et (φ, Γ)-modules*, Astérisque 330 (2010),
@@ -70,17 +75,27 @@ def padicModPCyclotomicCharacter : PadicUnitsCharacter p (ZMod p) :=
       ⟨PadicInt.toZMod.toMonoidHom, PadicInt.continuous_toZMod⟩).comp
     (padicUnitPart p)
 
+/-- `padicModPCyclotomicCharacter p` is the mod-`p` reduction of `padicUnitPart p`. -/
+theorem padicModPCyclotomicCharacter_eq :
+    padicModPCyclotomicCharacter p =
+      (ContinuousMonoidHom.unitsMap
+          ⟨PadicInt.toZMod.toMonoidHom, PadicInt.continuous_toZMod⟩).comp
+        (padicUnitPart p) :=
+  (rfl)
+
 /-- `ω(p) = 1`. -/
 @[simp]
 theorem padicModPCyclotomicCharacter_padicPrimeUnit :
     padicModPCyclotomicCharacter p (padicPrimeUnit p) = 1 := by
-  simp [padicModPCyclotomicCharacter]
+  rw [padicModPCyclotomicCharacter_eq]
+  simp
 
 /-- The value of `ω` in `ZMod p` is the mod-`p` reduction of `padicUnitPart p`. -/
 @[simp]
 theorem coe_padicModPCyclotomicCharacter_apply (x : ℚ_[p]ˣ) :
     (padicModPCyclotomicCharacter p x : ZMod p) = PadicInt.toZMod (padicUnitPart p x : ℤ_[p]) := by
-  simp [padicModPCyclotomicCharacter]
+  rw [padicModPCyclotomicCharacter_eq, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    ContinuousMonoidHom.coe_unitsMap_apply]
   rfl
 
 /-- On `u ∈ ℤ_[p]ˣ`, `ω(u) = u mod p`. -/

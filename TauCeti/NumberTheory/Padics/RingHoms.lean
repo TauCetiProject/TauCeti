@@ -10,7 +10,6 @@ public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Constructions
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Instances.ZMod
@@ -640,11 +639,13 @@ theorem eq_castHom_comp_toZMod {p : ℕ} [Fact p.Prime] {k : Type*} [Ring k] [Ch
     (f : ℤ_[p] →+* k) :
     f = (ZMod.castHom (dvd_refl p) k).comp PadicInt.toZMod := by
   ext x
-  obtain ⟨y, hy⟩ := PadicInt.dvd_sub_appr x 1
-  rw [pow_one] at hy
-  have hx : x = (x.appr 1 : ℤ_[p]) + (p : ℤ_[p]) * y := eq_add_of_sub_eq' hy
-  rw [RingHom.comp_apply, hx]
-  simp only [map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul, add_zero]
+  obtain ⟨y, hy⟩ : ∃ y, x - (ZMod.cast (PadicInt.toZMod x) : ℤ_[p]) = p * y := by
+    have := PadicInt.toZMod_spec x
+    rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at this
+  have hsub : f (x - (ZMod.cast (PadicInt.toZMod x) : ℤ_[p])) = 0 := by
+    rw [hy, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]
+  rw [map_sub, sub_eq_zero, ZMod.cast_eq_val, map_natCast] at hsub
+  simpa [ZMod.castHom_apply, ZMod.cast_eq_val] using hsub
 
 /-- Any ring homomorphism `ℤ_[p] →+* k` into a topological ring of characteristic `p` is
 continuous, because it factors through `PadicInt.toZMod` (`RingHom.eq_castHom_comp_toZMod`). -/

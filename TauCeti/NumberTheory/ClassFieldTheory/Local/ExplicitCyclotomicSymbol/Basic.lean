@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.Data.ZMod.ExactDivisor
-public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Rationals
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Data.ZMod.Units
-import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Explicit local symbols for cyclotomic extensions of the rationals

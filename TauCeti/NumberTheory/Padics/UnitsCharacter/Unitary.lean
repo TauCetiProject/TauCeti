@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.UnitsCharacter.Coefficients
 public import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
 # Unitary continuous characters of `ℚ_pˣ`
@@ -82,14 +81,8 @@ theorem PadicUnitsCharacter.isUnitary_mul [ContinuousMul L] {δ₁ δ₂ : Padic
 /-- The inverse of a unitary character is unitary. -/
 theorem PadicUnitsCharacter.isUnitary_inv [ContinuousMul L] {δ : PadicUnitsCharacter p L}
     (h : δ.IsUnitary) : δ⁻¹.IsUnitary := by
-  have hmul : valuation L (δ (padicPrimeUnit p) : L) *
-      valuation L ((δ⁻¹ (padicPrimeUnit p) : Lˣ) : L) = 1 := by
-    rw [← map_mul]
-    have : (δ (padicPrimeUnit p) : L) * ((δ⁻¹ (padicPrimeUnit p) : Lˣ) : L) = 1 :=
-      Units.mul_inv _
-    rw [this, map_one]
-  rw [PadicUnitsCharacter.IsUnitary] at h ⊢
-  rwa [h, one_mul] at hmul
+  rw [IsUnitary, show (δ⁻¹ (padicPrimeUnit p) : Lˣ) = (δ (padicPrimeUnit p))⁻¹ from rfl,
+    Units.val_inv_eq_inv_val, map_inv₀, h, inv_one]
 
 end UnitaryBasic
 
@@ -115,14 +108,10 @@ theorem PadicUnitsCharacter.valuation_apply_padicIntUnitsInclusion_eq_one
 theorem PadicUnitsCharacter.isUnitary_iff_forall_valuation_eq_one (δ : PadicUnitsCharacter p L) :
     δ.IsUnitary ↔ ∀ x : ℚ_[p]ˣ, valuation L (δ x : L) = 1 := by
   refine ⟨fun h x ↦ (normalizedValuation_eq_one_iff _).mp ?_, fun h ↦ h (padicPrimeUnit p)⟩
-  let ψ : ℚ_[p]ˣ →* Multiplicative ℤ := (normalizedValuation L).comp δ.toMonoidHom
-  have hp : ψ (padicPrimeUnit p) = 1 := (normalizedValuation_eq_one_iff _).mpr h
-  have hu : ψ (padicIntUnitsInclusion p (padicUnitPart p x)) = 1 :=
-    (normalizedValuation_eq_one_iff _).mpr (δ.valuation_apply_padicIntUnitsInclusion_eq_one _)
-  have hx : ψ x = 1 := by
-    rw [eq_padicPrimeUnit_zpow_mul_padicUnitPart p x]
-    simp [hp, hu]
-  simpa [ψ] using hx
+  have hhom : (normalizedValuation L).comp δ.toMonoidHom = 1 :=
+    padicUnits_hom_ext ((normalizedValuation_eq_one_iff _).mpr h) fun u ↦
+      (normalizedValuation_eq_one_iff _).mpr (δ.valuation_apply_padicIntUnitsInclusion_eq_one u)
+  exact DFunLike.congr_fun hhom x
 
 /-- The character `x ↦ algebraMap ℚ_[p] L x` into any nonarchimedean local field `L` with a
 continuous `ℚ_[p]`-algebra structure (including `ℚ_[p]` itself and its finite extensions) is not

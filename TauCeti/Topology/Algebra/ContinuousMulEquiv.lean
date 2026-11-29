@@ -55,6 +55,10 @@ universe be applied to a group in a smaller one.
 * `ContinuousMulEquiv.inv`: inversion on a commutative topological group (or `DivisionCommMonoid`
   with continuous inversion) as a `ContinuousMulEquiv` (with additive version
   `ContinuousAddEquiv.neg`), with `inv_apply` and `inv_symm`.
+
+## Main results
+
+* `ContinuousMulEquiv.refl_symm`, `ContinuousAddEquiv.refl_symm`: `(refl M).symm = refl M`.
 -/
 
 public section
@@ -281,5 +285,16 @@ theorem _root_.ContinuousMulEquiv.inv_symm (G : Type*) [DivisionMonoid G] [IsMul
   DFunLike.ext _ _ fun x ↦ (ContinuousMulEquiv.inv G).symm_apply_eq.mpr (inv_inv x).symm
 
 end Inv
+
+section Refl
+
+/-- The inverse of `ContinuousMulEquiv.refl M` is `ContinuousMulEquiv.refl M`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `ContinuousAddEquiv.refl M` is `ContinuousAddEquiv.refl M`. -/]
+theorem _root_.ContinuousMulEquiv.refl_symm (M : Type*) [Mul M] [TopologicalSpace M] :
+    (ContinuousMulEquiv.refl M).symm = ContinuousMulEquiv.refl M :=
+  rfl
+
+end Refl
 
 end TauCeti
