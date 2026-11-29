@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
+public import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Modules over a preadditive category
@@ -89,10 +90,6 @@ instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
 `Equivalence.additiveCongrLeft` to the double-opposite equivalence. The reindexed module at
 `op (op X)` has the same underlying group as the original module at `X : Cᵒᵖ`. -/
 abbrev opOpEquiv : ModCat.{w} C ≌ ModCat.{w} Cᵒᵖᵒᵖ :=
-  letI : (opOpEquivalence Cᵒᵖ).symm.functor.Additive := by
-    -- Expose the functor so the projection lemma `opOp_map` can apply.
-    change (opOp Cᵒᵖ).Additive
-    exact ⟨by intros; simp only [opOp_map, op_add]⟩
   (opOpEquivalence Cᵒᵖ).symm.additiveCongrLeft
 
 /-- The underlying functor of a module reindexed to the double opposite is obtained by
