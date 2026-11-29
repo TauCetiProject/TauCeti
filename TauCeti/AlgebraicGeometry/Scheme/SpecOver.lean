@@ -219,18 +219,22 @@ theorem coe_specOverPointEquivPrimeSpectrum_symm_apply (p : PrimeSpectrum A) :
 /-- Changing the test spectrum along `Spec` of a `k`-algebra map does not change the
 corresponding scheme point. -/
 theorem specOverPointEquivPrimeSpectrum_specMap_comp {Ω' : Type u} [CommRing Ω'] [IsDomain Ω']
-    [Algebra k Ω'] (g : Ω →ₐ[k] Ω')
-    (f : {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))})
-    (h : (Spec.map (CommRingCat.ofHom (g : Ω →+* Ω')) ≫ f.val).IsOver (Spec (.of k))) :
-    specOverPointEquivPrimeSpectrum k A Ω' ⟨_, h⟩ = specOverPointEquivPrimeSpectrum k A Ω f := by
-  obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
-  have hcomp : (⟨_, h⟩ : {f : Spec (.of Ω') ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) =
+    [Algebra k Ω'] (g : Ω →ₐ[k] Ω') (f : Spec (.of Ω) ⟶ Spec (.of A))
+    [f.IsOver (Spec (.of k))] :
+    specOverPointEquivPrimeSpectrum k A Ω'
+        ⟨Spec.map (CommRingCat.ofHom g.toRingHom) ≫ f, inferInstance⟩ =
+      specOverPointEquivPrimeSpectrum k A Ω ⟨f, inferInstance⟩ := by
+  obtain ⟨φ, hφ⟩ := (specOverHomEquivAlgHom (R := k)).symm.surjective ⟨f, inferInstance⟩
+  have hf : f = Spec.map (CommRingCat.ofHom (φ : A →+* Ω)) := congrArg Subtype.val hφ.symm
+  have hcomp : (⟨Spec.map (CommRingCat.ofHom g.toRingHom) ≫ f, inferInstance⟩ :
+      {f : Spec (.of Ω') ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) =
       specOverHomEquivAlgHom.symm (g.comp φ) := by
     apply Subtype.ext
-    simp only [coe_specOverHomEquivAlgHom_symm_apply]
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom]
-  simp only [hcomp, specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
-    algHomEquivPrimeSpectrumOfIsIntegral_comp_left]
+    simp only [coe_specOverHomEquivAlgHom_symm_apply, hf]
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    rfl
+  simp only [hcomp, ← hφ, specOverPointEquivPrimeSpectrum, Equiv.trans_apply,
+    Equiv.apply_symm_apply, algHomEquivPrimeSpectrumOfIsIntegral_comp_left]
 
 end specOverPointEquivPrimeSpectrum
 
