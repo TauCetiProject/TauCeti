@@ -186,11 +186,11 @@ theorem ker_explicitCoeff1_torsionCoeffIncl_le_unramifiedTorsionCohomology
   rw [← W.range_kummerMap m (natCast_ne_zero_of_residueField_natCast_ne_zero hmres).isUnit]
   exact W.range_kummerMap_le_unramifiedTorsionCohomology m hmres
 
-/-- **When `W` is integral over `𝒪[K]` with unit discriminant away from `m`, the local Selmer
-condition equals unramified cohomology** (Milne, *ADT* I, Proposition 3.8): over a nonarchimedean
-local field `K`, if `W` is integral over `𝒪[K]` with unit discriminant (an elliptic integral model)
-and `(m : 𝓀[K]) ≠ 0`, then `ker(H¹(G_K, E[m]) → H¹(G_K, E)) = W.unramifiedTorsionCohomology m`.
-Needs no `DecidableEq K`. -/
+/-- **When `W` is integral over `𝒪[K]` with unit discriminant and `m` is nonzero in the residue
+field, the local Selmer condition equals unramified cohomology** (Milne, *ADT* I, Proposition 3.8):
+over a nonarchimedean local field `K`, if `W` is integral over `𝒪[K]` with unit discriminant (an
+elliptic integral model) and `(m : 𝓀[K]) ≠ 0`, then
+`ker(H¹(G_K, E[m]) → H¹(G_K, E)) = W.unramifiedTorsionCohomology m`. Needs no `DecidableEq K`. -/
 theorem ker_explicitCoeff1_torsionCoeffIncl_eq_unramifiedTorsionCohomology
     (hmres : (m : 𝓀[K]) ≠ 0) :
     (explicitCoeff1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) (W.torsionCoeffIncl m)
@@ -209,8 +209,10 @@ theorem ker_explicitCoeff1_torsionCoeffIncl_eq_unramifiedTorsionCohomology
   exact AddSubgroup.eq_of_le_of_card_ge
     (W.ker_explicitCoeff1_torsionCoeffIncl_le_unramifiedTorsionCohomology m hmres) hcard
 
-/-- **When `W` is integral over `𝒪[K]` with unit discriminant away from `m`, the local Kummer image
-equals unramified cohomology** over any nonarchimedean local field `K`. -/
+/-- **When `W` is integral over `𝒪[K]` with unit discriminant and `m` is nonzero in the residue
+field, the local Kummer image equals unramified cohomology** over any nonarchimedean local field
+`K`: if `W` is integral over `𝒪[K]` with unit discriminant (an elliptic integral model) and
+`(m : 𝓀[K]) ≠ 0`, then `(W.kummerMap m _).range = W.unramifiedTorsionCohomology m`. -/
 theorem range_kummerMap_eq_unramifiedTorsionCohomology [DecidableEq K]
     (hmres : (m : 𝓀[K]) ≠ 0) :
     (W.kummerMap m (natCast_ne_zero_of_residueField_natCast_ne_zero hmres).isUnit).range =
