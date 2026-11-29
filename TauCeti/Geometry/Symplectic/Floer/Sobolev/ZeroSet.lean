@@ -39,8 +39,8 @@ index `n`, the implicit function theorem
 solutions onto an open subset of `ℝⁿ`, sending `w` to `0`
 (`TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_ae_floer`). So near a regular
 cylinder the weak solutions `w + ξ`, `ξ ∈ W^{1,p}`, are parametrized by `ℝⁿ`, `n` the index. If
-instead `D_w` is injective with closed range, in particular if it is onto of index zero, `w` is
-isolated among these weak solutions
+instead `D_w` is injective with closed range, in particular if it is onto of index zero with
+finite-dimensional kernel, `w` is isolated among these weak solutions
 (`TauCeti.SymplecticForm.not_accPt_setOf_floerSection_eq_zero_of_injective`,
 `TauCeti.SymplecticForm.not_accPt_setOf_floerSection_eq_zero_of_index_eq_zero`). For data
 invariant under translation in `s`, a nonstationary cylinder has the nonzero element `∂s w` in the
@@ -49,10 +49,12 @@ kernel of `D_w`, so isolation concerns stationary cylinders and the rigid cylind
 
 **Regular zero sets.** The Floer section is `C¹` (`TauCeti.SymplecticForm.contDiff_floerSection`),
 with derivative at `x` the linearization `TauCeti.quasilinearLinearization` of the Floer
-coefficients, which is `D_{w + ξ}` where `w + ξ` has bounded classical derivatives
-(`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`). If this
-linearization is Fredholm and onto of index `n` at every zero, the zero set is a `C¹` manifold of
-dimension `n` (`TauCeti.SymplecticForm.isManifold_setOf_floerSection_eq_zero`), by
+coefficients. On `W^{1,p}`, `2 < p < ∞`, this is `D_{w + ξ}` under the hypotheses of
+`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`: there the classical
+`t`-derivative of `w + ξ` agrees almost everywhere with `∂t w + ξ_t` and is essentially bounded,
+and the Hamiltonian vector fields are differentiable along `w + ξ`. If this linearization is
+Fredholm and onto of index `n` at every zero, the zero set is a `C¹` manifold of dimension `n`
+(`TauCeti.SymplecticForm.isManifold_setOf_floerSection_eq_zero`), by
 `TauCeti.isManifold_levelSet`. If it is injective with closed range at every zero in a set `K` on
 which the zero set is compact, only finitely many zeros lie in `K`
 (`TauCeti.SymplecticForm.finite_setOf_floerSection_eq_zero_inter`): a compact family of rigid
@@ -180,11 +182,9 @@ theorem contDiff_add_continuousValue_of_floerSection_eq_zero (hp : 2 < p) (hpt :
     ContDiff ℝ ℓ fun z ↦ w z + continuousValue p x z := by
   have hXs := ω.contDiff_hamiltonianVectorField_uncurry (n := ℓ) hKs
   have hXt := ω.contDiff_hamiltonianVectorField_uncurry (n := ℓ) hKt
-  have hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) := by
-    rw [show Function.uncurry (ω.floerZerothOrder J Ks Kt) = fun y : (ℝ × ℝ) × V ↦
-        -ω.hamiltonianVectorField (Ks y.1) y.2 - J y.1 y.2 (ω.hamiltonianVectorField (Kt y.1) y.2)
-      from funext fun y ↦ ω.floerZerothOrder_def J Ks Kt y.1 y.2]
-    exact (hXs.neg.sub (hJ.clm_apply hXt)).continuous
+  have hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) :=
+    (hXs.neg.sub (hJ.clm_apply hXt)).continuous.congr fun y ↦
+      (ω.floerZerothOrder_def J Ks Kt y.1 y.2).symm
   refine ω.contDiff_add_continuousValue_of_ae_floer hp hpt hℓ hJ hKs hKt hJper hKsper hKtper hw
     hwper x hJ2 ?_
   exact (floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJ.continuous hGc
@@ -263,21 +263,25 @@ theorem exists_openPartialHomeomorph_setOf_ae_floer (hp : 2 < p) (hpt : p ≠ �
       ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0 := by
   -- Bounded derivatives in `y` make `J` and `G` Lipschitz in `y`, as the pointwise formula of the
   -- Floer section requires.
-  have hJL : ∀ z, LipschitzWith K (J z) := fun z ↦
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by
-      rw [(hJ z y).fderiv]
-      exact_mod_cast hJ'K z y
+  have hJL : ∀ z, LipschitzWith K (J z) := fun z ↦ lipschitzOnWith_univ.1 <|
+    convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (fun y _ ↦ (hJ z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hJ'K z y
   have hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z) := fun z ↦
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hG z y).differentiableAt) fun y ↦ by
-      rw [(hG z y).fderiv]
-      exact_mod_cast hG'K z y
+    lipschitzOnWith_univ.1 <| convex_univ.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (fun y _ ↦ (hG z y).hasFDerivWithinAt) fun y _ ↦ by exact_mod_cast hG'K z y
   have hiff := floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJc hGc hw hwB hJC
     hJL hGL hFw
   obtain ⟨φ, hφs, hφ0⟩ := exists_openPartialHomeomorph_setOf_floerSection_eq_zero hp hpt hJc hGc
     hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hFred hsurj hn
   refine ⟨(Homeomorph.setCongr (Set.ext hiff)).symm.toOpenPartialHomeomorph.trans φ,
-    (hiff 0).1 (floerSection_zero ..), ?_, ?_⟩ <;>
-    simpa [Homeomorph.setCongr]
+    (hiff 0).1 (floerSection_zero ..), ?_, ?_⟩
+  · rw [OpenPartialHomeomorph.trans_source, Homeomorph.toOpenPartialHomeomorph_source,
+      Set.univ_inter, Set.mem_preimage, Homeomorph.toOpenPartialHomeomorph_apply]
+    convert hφs using 2
+    exact Subtype.ext rfl
+  · rw [OpenPartialHomeomorph.trans_apply, Homeomorph.toOpenPartialHomeomorph_apply]
+    convert hφ0 using 2
+    exact Subtype.ext rfl
 
 /-- **A cylinder whose linearization is injective with closed range is isolated.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_zero`, if the linearized
@@ -345,9 +349,10 @@ jets, and let the data satisfy the hypotheses of
 around `w` its derivative, the linearization `TauCeti.quasilinearLinearization` of the Floer
 coefficients at `x`, is Fredholm and onto of index `n`, then the implicit-function charts of
 `TauCeti.levelSetChartedSpace` make the zero set a `C¹` manifold modelled on `ℝⁿ`. On the
-cylinder this linearization is the linearized Floer operator `D_{w + ξ}` wherever `w + ξ` has
-bounded classical `t`-derivative
-(`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`). -/
+cylinder `W^{1,p}`, `2 < p < ∞`, this linearization is the linearized Floer operator `D_{w + ξ}`
+under the hypotheses of `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`:
+the classical `t`-derivative of `w + ξ` agrees almost everywhere with `∂t w + ξ_t` and is
+essentially bounded, and the Hamiltonian vector fields are differentiable along `w + ξ`. -/
 theorem isManifold_setOf_floerSection_eq_zero
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hJc : Continuous (Function.uncurry J))
