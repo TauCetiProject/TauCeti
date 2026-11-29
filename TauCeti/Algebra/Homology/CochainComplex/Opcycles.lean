@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.Single
 public import Mathlib.CategoryTheory.Retract
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+import Mathlib.Algebra.Homology.Opposite
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Opcycles as retracts of terms
@@ -19,6 +22,10 @@ Let `K` be a cochain complex indexed by `ℤ`, and `i + 1 = j`. If the projectio
 retract of `K^j`. Such an `r` comes from a null-homotopy of the projection of `K` onto its
 opcycles in degree `i`, seen as a chain map to the complex concentrated in degree `i`. In
 particular, `K.opcycles j` is then projective when `K^j` is.
+
+For a complex `K` of any shape in an abelian category and adjacent degrees `i` and `j`, the
+sequence `0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0` is short exact when `K` is exact in
+degree `i` (`HomologicalComplex.shortExact_mk_fromOpcycles_pOpcycles`).
 
 ## Main definitions
 
@@ -46,6 +53,26 @@ opcycles in degree `j`, vanishes. -/
 lemma fromOpcycles_comp_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
   rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {ι : Type*} {c : ComplexShape ι}
+  (K : HomologicalComplex C c)
+
+/-- For adjacent degrees `i` and `j`, the opcycles of a complex exact in degree `i` fit into a
+short exact sequence `0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0`. This is the dual of
+`HomologicalComplex.shortExact_mk_iCycles_toCycles`. -/
+lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) (hij : c.Rel i j) (hK : K.ExactAt i) :
+    (ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
+      (K.fromOpcycles_comp_pOpcycles i j)).ShortExact := by
+  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk (K.cyclesOpIso i).unop.symm
+    (Iso.refl (K.X j)) (K.cyclesOpIso j).unop.symm ?_ ?_)
+    (K.op.shortExact_mk_iCycles_toCycles j i hij hK.op).unop
+  · exact Quiver.Hom.op_inj (by simp)
+  · exact (Category.id_comp _).trans
+      (congrArg Quiver.Hom.unop (K.sc j).cyclesOpIso_inv_op_iCycles).symm
 
 end HomologicalComplex
 

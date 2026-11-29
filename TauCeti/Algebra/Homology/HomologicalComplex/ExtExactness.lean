@@ -55,15 +55,8 @@ theorem subsingleton_ext_opcycles (K : CochainComplex C ℕ) (X : C) (i m : ℕ)
         exact h j (hj.trans (Nat.le_succ i))
       have hterm : Subsingleton (Ext.{w} X (K.X (i + 1)) m) := by
         simpa using h (i + 1) le_rfl
-      have hmono : Mono (K.fromOpcycles i (i + 1)) :=
-        Preadditive.mono_of_isZero_kernel' _ (K.homologyIsKernel i (i + 1) (by simp))
-          (hK i (Nat.lt_succ_self i)).isZero_homology
-      have hw := K.fromOpcycles_comp_pOpcycles i (i + 1)
-      have hc := isCokernelOfComp (K.pOpcycles i) (K.d i (i + 1))
-        (K.opcyclesIsCokernel i (i + 1) (by simp)) hw (K.p_fromOpcycles i (i + 1))
-      let S := ShortComplex.mk (K.fromOpcycles i (i + 1)) (K.pOpcycles (i + 1)) hw
-      have hS : S.ShortExact :=
-        ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel S hc) hmono inferInstance
+      have hS := K.shortExact_mk_fromOpcycles_pOpcycles i (i + 1) (by simp)
+        (hK i (Nat.lt_succ_self i))
       exact AddCommGrpCat.isZero_iff_subsingleton.mp
         ((Ext.covariant_sequence_exact₃' X hS m (m + 1) rfl).isZero_of_both_isZero
           (AddCommGrpCat.isZero_iff_subsingleton.mpr hterm)
