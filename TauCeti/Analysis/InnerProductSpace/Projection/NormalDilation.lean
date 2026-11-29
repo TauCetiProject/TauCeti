@@ -92,8 +92,8 @@ theorem starProjection_orthogonal_normalDilation (t : ℝ) (x : E) :
     Vᗮ.starProjection (V.normalDilation t x) = Vᗮ.starProjection x := by
   rw [normalDilation_apply, map_add, map_smul,
     starProjection_eq_self_iff.2 (Vᗮ.starProjection_apply_mem x),
-    (Vᗮ.starProjection_apply_eq_zero_iff).2
-      (le_orthogonal_orthogonal V (V.starProjection_apply_mem x)), smul_zero, add_zero]
+    V.starProjection_orthogonal_apply_eq_zero (V.starProjection_apply_mem x), smul_zero,
+    add_zero]
 
 /-- The normal dilation by `t` multiplies the normal part of a vector by `t`. -/
 theorem starProjection_normalDilation (t : ℝ) (x : E) :
