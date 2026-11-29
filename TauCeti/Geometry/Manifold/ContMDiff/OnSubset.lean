@@ -59,17 +59,9 @@ variable (I n) in
 /-- A map `f : s → M` on a subset `s` of a normed space is `C^n` in the sense of maps on arbitrary
 subsets: near every point of `s`, it agrees on `s` with a map that is `C^n` on a neighbourhood of
 that point. No single extension to a neighbourhood of all of `s` is assumed. -/
-def ContMDiffOnSubset {s : Set E} (f : s → M) : Prop :=
+@[expose] def ContMDiffOnSubset {s : Set E} (f : s → M) : Prop :=
   ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
     ∀ y : s, (y : E) ∈ U → g y = f y
-
-/-- Differentiability on a subset is characterized by continuously differentiable
-local extensions in the ambient normed space. -/
-theorem contMDiffOnSubset_iff {s : Set E} {f : s → M} :
-    ContMDiffOnSubset I n f ↔
-      ∀ x : s, ∃ U ∈ 𝓝 (x : E), ∃ g : E → M, ContMDiffOn 𝓘(𝕜, E) I n g U ∧
-        ∀ y : s, (y : E) ∈ U → g y = f y :=
-  Iff.rfl
 
 namespace ContMDiffOnSubset
 
