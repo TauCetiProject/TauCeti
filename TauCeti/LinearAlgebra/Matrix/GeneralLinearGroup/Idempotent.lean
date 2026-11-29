@@ -67,14 +67,12 @@ theorem val_cutGL (he : IsIdempotentElem e) (g : GL n A) :
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
 theorem val_cutGL_mulVec_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ (e • v) = g.val *ᵥ (e • v) := by
-  rw [val_cutGL, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, mulVec_smul,
-    smul_smul, he.eq, smul_smul, he.one_sub_mul_self, zero_smul, add_zero]
+  simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.eq, he.mul_one_sub_self]
 
 /-- On vectors of the form `(1 - e) • v` the cut of `g` along `e` acts as the identity. -/
 theorem val_cutGL_mulVec_one_sub_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ ((1 - e) • v) = (1 - e) • v := by
-  rw [val_cutGL, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, mulVec_smul,
-    smul_smul, he.mul_one_sub_self, zero_smul, zero_add, smul_smul, he.one_sub.eq]
+  simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.one_sub_mul_self, he.one_sub.eq]
 
 /-- If addition and multiplication by constants are continuous on `A`, then cutting along an
 idempotent is continuous. -/

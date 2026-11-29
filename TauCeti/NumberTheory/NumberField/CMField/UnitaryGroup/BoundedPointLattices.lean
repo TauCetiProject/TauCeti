@@ -25,7 +25,8 @@ unit `q` of `𝔸_f`.
   (`TauCeti.FramedHermitianSpace.finite_image_finiteLattice_inf`). More generally, finitely many
   submodules `L ⊆ W` over `Ô` satisfy `a (Λ_g ∩ W) ⊆ L` and `b L ⊆ Λ_g`
   (`TauCeti.FramedHermitianSpace.finite_setOf_le_finiteLattice_inf`): they lie in the compact set
-  `b⁻¹ Λ_g` and contain the open submodule `a Λ_g ∩ W`, and only finitely many submodules do
+  `b⁻¹ Λ_g` and contain `a Λ_g ∩ W`, the intersection of the open submodule `a Λ_g` with `W`,
+  and only finitely many submodules do
   (`Submodule.finite_setOf_inf_le_le_subset`).
 * Lattice membership is local: for the indicator `e_T` of any set `T` of finite places,
   `y ∈ Λ_g` exactly when `e_T y ∈ Λ_g` and `e_{Tᶜ} y ∈ Λ_g`, as for every submodule over `Ô`:
@@ -179,7 +180,7 @@ theorem indicatorOne_compl_smul_mem_finiteLattice_cut_iff (g : finiteAdelicUnita
       he.val_cutGL_mulVec_one_sub_smul, OneMemClass.coe_one, inv_one, Units.val_one, one_mulVec]
   rw [mem_finiteLattice_iff, mem_finiteLattice_iff, hcoord]
 
-/-- **The lattices under the bounds are determined at finitely many places.** Let `T` be a set of
+/-- **The lattices under the bounds are determined by the components at `T`.** Let `T` be a set of
 finite places stable under conjugation, `W` a submodule of `𝔸_fⁿ` over the finite adeles and
 `a, b ∈ 𝔸_f` with `c a = e_{Tᶜ}` and `c' b = e_{Tᶜ}` for some `c, c' ∈ Ô`, that is, invertible
 with integral inverse at every place outside `T`. If `a (Λ_1 ∩ W) ⊆ Λ_g ∩ W` and
