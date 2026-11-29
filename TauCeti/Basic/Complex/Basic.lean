@@ -17,6 +17,9 @@ The imaginary part of a complex affine expression with real coefficients factors
 as a real coefficient times the imaginary part of its argument. This reduces imaginary-part
 estimates at division points to real inequalities.
 
+A complex number `z` with `star z * z = a` has conjugate `a / z`
+(`Complex.conj_eq_div_of_star_mul_self_eq`).
+
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
@@ -34,7 +37,15 @@ self-adjointness hypotheses of star structures with a real parameter.
 
 public section
 
+open scoped ComplexConjugate
+
 namespace Complex
+
+/-- If `star z * z = a`, the conjugate of `z` is `a / z`. -/
+theorem conj_eq_div_of_star_mul_self_eq {z a : ℂ} (h : star z * z = a) : conj z = a / z := by
+  rcases eq_or_ne z 0 with h0 | h0
+  · rw [h0, map_zero, div_zero]
+  · rw [eq_div_iff h0, ← h, Complex.star_def]
 
 /-- The imaginary part of `(a z + b) / d - c z` is `(a / d - c) Im z` for real `a b d c`. -/
 lemma im_ofReal_mul_add_ofReal_div_sub_ofReal_mul (a b d c : ℝ) (z : ℂ) :

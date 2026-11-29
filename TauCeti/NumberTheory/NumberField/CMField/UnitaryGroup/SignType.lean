@@ -163,7 +163,7 @@ theorem hasSignType_mul_iff_hasSignType_mul [StarModule E A] {Φ : TauCeti.CMTyp
     (ε : InfinitePlace E → n → SignType) (F : Set (Matrix n n A)) (x : GL n A) :
     y.HasSignType x Φ (ε * η) ν F ↔ y.HasSignType (U * x) Φ ε ν F := by
   let w : InfinitePlace E := .mk (Classical.choice inferInstance)
-  have hδ : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (IsAlgClosed.splits _) (hη w)
+  have hδ : IsUnit (aeval y δ) := isUnit_aeval_of_mul_eval_pos (IsAlgClosed.splits _) (hη w)
   -- The form `β` for `(y, U * x)` corresponds to the form `β * δ(y)` for `(y, x)`.
   refine (hδ.unit.mulRight.exists_congr fun β ↦ ?_).symm
   rw [Units.mulRight_apply, IsUnit.unit_spec, isEllipticSimilitude_mul_aeval_iff hδ]

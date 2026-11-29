@@ -114,6 +114,15 @@ conjugation. -/
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
 
+variable {K} in
+/-- An element `x` of a CM field satisfies `star x * x = ν` for a rational `ν` as soon as one
+complex embedding `φ` satisfies `star (φ x) * φ x = ν`. -/
+theorem star_mul_self_eq_ratCast_of_apply {φ : K →+* ℂ} {x : K} {ν : ℚ}
+    (h : star (φ x) * φ x = ν) : star x * x = ν := by
+  apply φ.injective
+  rw [map_mul, map_ratCast, star_eq_complexConj, complexEmbedding_complexConj]
+  exact h
+
 /-- Complex conjugation of a CM field, as a ring automorphism, is an involution. -/
 @[simp]
 theorem complexConj_trans_complexConj :

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -315,12 +314,12 @@ theorem isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero {φ : F →+* K} {A
     Multiset.map_map, ← Finset.prod_eq_multiset_prod, Finset.prod_ne_zero_iff]
   simp
 
-/-- If `p^φ` takes values of prescribed signs `η i` at the numbered roots
-`Polynomial.rootEnumeration` of the image under `φ` of the characteristic polynomial of `A`, in the
-sense that `0 < η i * p^φ(rᵢ)` in a preordered field, then `p(A)` is invertible. -/
-theorem isUnit_aeval_of_sign_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n n F}
-    (hs : (A.charpoly.map φ).Splits) {η : n → SignType} {p : F[X]}
-    (hη : ∀ i, 0 < (η i : K) * (p.map φ).eval ((A.charpoly.map φ).rootEnumeration K n i)) :
+/-- If `0 < a i * p^φ(rᵢ)` in a preordered field for some scalars `a i` at the numbered roots
+`rᵢ = Polynomial.rootEnumeration` of the image under `φ` of the characteristic polynomial of `A`
+(for instance, `p^φ` has prescribed signs `a i` there), then `p(A)` is invertible. -/
+theorem isUnit_aeval_of_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n n F}
+    (hs : (A.charpoly.map φ).Splits) {a : n → K} {p : F[X]}
+    (hη : ∀ i, 0 < a i * (p.map φ).eval ((A.charpoly.map φ).rootEnumeration K n i)) :
     IsUnit (aeval A p) :=
   (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero hs p).2 fun i h0 ↦
     lt_irrefl (0 : K) (by simpa only [h0, mul_zero] using hη i)

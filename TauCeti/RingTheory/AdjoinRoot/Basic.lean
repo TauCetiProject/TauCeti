@@ -26,7 +26,9 @@ polynomial ring `R[X]/(X ^ n)`. It also adds the algebra maps out of `AdjoinRoot
 algebra, the `n`th-root classes in `R[X]/(X ^ n - C a)`, the degree-bounded representatives of
 classes modulo a monic relator, rank counts for quotients of `R[X]/(X ^ n)`, and the base change
 of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`. A nontrivial
-root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`).
+root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`),
+and adjoining a root of an irreducible polynomial preserves integrality over a base ring
+(`AdjoinRoot.instIsIntegral`, `AdjoinRoot.instIsIntegralRat`).
 
 ## Main results
 
@@ -559,6 +561,23 @@ namespace AdjoinRoot
 instance instCharZero {E : Type*} [Field E] [CharZero E] {P : E[X]} [Nontrivial (AdjoinRoot P)] :
     CharZero (AdjoinRoot P) :=
   charZero_of_injective_algebraMap (algebraMap E (AdjoinRoot P)).injective
+
+/-- Adjoining a root of an irreducible polynomial to a field integral over `R` gives a ring
+integral over `R`. -/
+instance instIsIntegral {R E : Type*} [CommRing R] [Field E] [Algebra R E]
+    [Algebra.IsIntegral R E] {P : E[X]} [Fact (Irreducible P)] :
+    Algebra.IsIntegral R (AdjoinRoot P) :=
+  have : Module.Finite E (AdjoinRoot P) := (powerBasis (Fact.out : Irreducible P).ne_zero).finite
+  Algebra.IsIntegral.trans E
+
+/-- Adjoining a root of an irreducible polynomial to a characteristic-zero field algebraic over
+`ℚ` gives a field algebraic over `ℚ`. This is `AdjoinRoot.instIsIntegral` for the `ℚ`-algebra
+structure of the characteristic-zero field `E[X]/(P)`, which instance search does not identify
+with the one induced from `E`. -/
+instance instIsIntegralRat {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] {P : E[X]}
+    [Fact (Irreducible P)] : Algebra.IsIntegral ℚ (AdjoinRoot P) :=
+  have : Module.Finite E (AdjoinRoot P) := (powerBasis (Fact.out : Irreducible P).ne_zero).finite
+  Algebra.IsIntegral.trans E
 
 variable {R : Type*} [CommRing R]
 

@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.NumberTheory.NumberField.CMField.AdjoinRoot
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMType.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
 import TauCeti.Data.SignType.Complex
@@ -122,9 +123,11 @@ theorem exists_sign_mul_eval_pos_and_dvd (hP : Irreducible P)
     obtain ⟨him, hsign⟩ := ha (w, i)
     rw [hval, ← hsign]
     exact Complex.sign_re_mul_pos him ((_root_.map_ne_zero (ψ w i)).2 a.ne_zero)
-  · -- `X * conj X = ν'` in `L`.
+  · -- `X * conj X = ν'` in `L`, as one complex embedding sends `X` to a root of `P`.
+    let φ : AdjoinRoot P →+* ℂ := Classical.choice inferInstance
     rw [← AdjoinRoot.mk_eq_zero, map_sub, map_mul, AdjoinRoot.mk_X, hc, AdjoinRoot.mk_C,
-      map_ratCast, mul_comm, AdjoinRoot.star_root_mul_root hν', sub_self]
+      map_ratCast, mul_comm, IsCMField.star_mul_self_eq_ratCast_of_apply (hν' _ _
+        (AdjoinRoot.apply_root_mem_roots_map φ (Polynomial.map_ne_zero hP.ne_zero))), sub_self]
   · -- In the finite adeles of `L` the difference is `star z⁻¹ * z⁻¹ - a = 0`.
     rw [← AdjoinRoot.aeval_finiteAdele_eq_zero_iff, map_sub, map_mul,
       AdjoinRoot.aeval_finiteAdele_map_star_comp hc, AdjoinRoot.aeval_finiteAdele_map, hg, hδ,
@@ -170,7 +173,7 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute
   obtain ⟨δ, c, g, hδ, hc, hg⟩ := Polynomial.exists_sign_mul_eval_pos_and_dvd
     h.irreducible_charpoly (charpoly_natDegree_eq_dim y) h.star_mul_self_of_mem_roots Φ hη
   let w : InfinitePlace E := .mk (Classical.choice inferInstance)
-  have hδu : IsUnit (aeval y δ) := isUnit_aeval_of_sign_mul_eval_pos (IsAlgClosed.splits _) (hδ w)
+  have hδu : IsUnit (aeval y δ) := isUnit_aeval_of_mul_eval_pos (IsAlgClosed.splits _) (hδ w)
   obtain ⟨U, hU⟩ := isUnit_aeval_map_of_dvd hδu hg
   refine ⟨U, fun ν' ε F x ↦ ?_, fun z hz ↦ ?_⟩
   · by_cases hν' : ∀ φ : E →+* ℂ, ∀ r ∈ (y.charpoly.map φ).roots, star r * r = ν'

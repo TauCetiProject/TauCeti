@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
-public import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Finite adeles of a field obtained by adjoining a root
