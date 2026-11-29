@@ -402,7 +402,7 @@ private theorem etaMultiplier_eq_e24_three_mul (γ : SL(2, ℤ)) (hd : 0 < γ 1 
 private theorem etaMultiplier_eq_e24_neg_three_mul (γ : SL(2, ℤ)) (hc : 0 < γ 1 0)
     (hd : γ 1 1 < 0) : etaMultiplier γ = e24 (-3) * etaMultiplier (-(γ * S)) := by
   have h6 : e24 (-3) * e24 (-3) = -I := by rw [← e24_add, ← e24_neg_six]; rfl
-  rw [etaMultiplier_neg_of_c_neg (γ * S) (by rwa [mul_S_apply_apply_zero]),
+  rw [etaMultiplier_neg (γ * S), ite_eq_right (by rw [mul_S_apply_apply_zero]; omega),
     etaMultiplier_mul_S_of_c_pos_of_d_neg γ hc hd, ← e24_neg_three]
   linear_combination (-(I * etaMultiplier γ)) * h6 + etaMultiplier γ * I_sq
 
@@ -535,13 +535,13 @@ private theorem etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (γ : SL(
     rcases Int.eq_one_or_neg_one_of_mul_eq_one'
         (γ.apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hzero) with
       ⟨-, hd1⟩ | ⟨-, hd1⟩
-    · rw [etaMultiplier_of_c_eq_zero_of_d_pos γ hzero (by omega), hzero, hd1,
+    · rw [etaMultiplier_of_c_eq_zero γ hzero, ite_eq_left (by omega), hzero, hd1,
         kroneckerSym_one_right, Int.cast_one, one_mul, e24]
       congr 1
       simp only [etaMultiplierExpEvenC]
       push_cast
       ring
-    · rw [etaMultiplier_of_c_eq_zero_of_d_neg γ hzero (by omega), hzero, hd1,
+    · rw [etaMultiplier_of_c_eq_zero γ hzero, ite_eq_right (by omega), hzero, hd1,
         kroneckerSym_neg_one_right, ite_eq_right (lt_irrefl 0), Int.cast_one, one_mul,
         ← e24_neg_six]
       simp only [e24, ← Complex.exp_add]
@@ -582,8 +582,8 @@ theorem etaMultiplier_eq_kroneckerSym_mul_of_odd_d (γ : SL(2, ℤ)) (hd : Odd (
         using hneg
     have hdo' : Odd ((-γ) 1 1) := by
       simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, odd_neg] using hd
-    have h := etaMultiplier_neg_of_c_pos (-γ) hpos
-    rw [neg_neg] at h
+    have h := etaMultiplier_neg (-γ)
+    rw [ite_eq_left (Or.inl hpos), neg_neg] at h
     rw [h, etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d (-γ) hpos.le hdo']
     simpa only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply] using kroneckerEven_neg hneg hd
 
