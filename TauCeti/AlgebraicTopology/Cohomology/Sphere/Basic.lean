@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.Kunneth
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.Zero
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
@@ -23,10 +24,11 @@ injectivity assumption is needed: the singular homology of a sphere with coeffic
 The equivalence is natural in the coefficient module. Its evaluation formula uses exactly
 `TauCeti.reducedSingularHomologyTopCatSphereIso` and the canonical reduced-to-ordinary
 inclusion; it does not choose another orientation or generator. In particular its inverse
-applied to a nonzero coefficient gives a nonzero top cohomology class. Both facts transfer to the
-unit sphere of any real normed space of the right dimension, such as the circle in `ℂ` or the
-three-sphere in `ℂ²` (`TauCeti.singularCohomologySphereEquiv`,
-`TauCeti.isZero_singularCohomology_sphere_of_ne`).
+applied to a nonzero coefficient gives a nonzero top cohomology class. Both facts transfer to any
+space homotopy equivalent to the unit sphere of a real normed space of the right dimension, such
+as the circle in `ℂ` or the three-sphere in `ℂ²`
+(`ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv`,
+`ContinuousMap.HomotopyEquiv.isZero_singularCohomology_of_sphere_of_ne`).
 
 Dually to the standard generator `TauCeti.singularHomologyTopCatSphereGenerator` of
 `Hₙ₊₁(Sⁿ⁺¹; k)`, the class `TauCeti.singularCohomologyTopCatSphereGenerator` of `Hⁿ⁺¹(Sⁿ⁺¹; k)`
@@ -170,41 +172,6 @@ theorem isZero_singularCohomology_topCatSphere_of_ne (d q : ℕ) (h : q + 1 ≠ 
     (ModuleCat.of k k) M (q + 1)).1.subsingleton
   exact ModuleCat.isZero_of_subsingleton _
 
-/-- **The cohomology of the unit sphere of a real normed space of dimension `n + 1` vanishes in
-positive degrees other than `n`**, with arbitrary module coefficients over any commutative ring.
-The sphere is homeomorphic to `TopCat.sphere n` (`TauCeti.sphereHomeomorphTopCatSphere`). -/
-theorem isZero_singularCohomology_sphere_of_ne {F : Type w} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {n m : ℕ} (hF : Module.finrank ℝ F = n + 1) (hm₀ : m ≠ 0) (hmn : m ≠ n) :
-    IsZero ((TopCat.of (Metric.sphere (0 : F) 1)).singularCohomology (ModuleCat.of k k) k M m) := by
-  obtain ⟨q, rfl⟩ : ∃ q, m = q + 1 := ⟨m - 1, by omega⟩
-  exact (isZero_singularCohomology_topCatSphere_of_ne k M n q hmn).of_iso
-    ((singularCohomologyFunctor (ModuleCat.of k k) k M (q + 1)).mapIso
-      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op)
-
-/-- **The top cohomology of the unit sphere of a real normed space of dimension `n + 2`** is the
-coefficient module, `Hⁿ⁺¹(Sⁿ⁺¹; M) ≃ M`: restriction along the homeomorphism from
-`TopCat.sphere (n + 1)` (`TauCeti.sphereHomeomorphTopCatSphere`), followed by evaluation on the
-standard homology generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
-def singularCohomologySphereEquiv {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ}
-    (hF : Module.finrank ℝ F = n + 1 + 1) :
-    (TopCat.of (Metric.sphere (0 : F) 1)).singularCohomology (ModuleCat.of k k) k M (n + 1) ≃ₗ[k]
-      M :=
-  ((singularCohomologyFunctor (ModuleCat.of k k) k M (n + 1)).mapIso
-      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op).toLinearEquiv ≪≫ₗ
-    singularCohomologyTopCatSphereEquiv k M n
-
-/-- `TauCeti.singularCohomologySphereEquiv` restricts a class along the homeomorphism
-`TopCat.sphere (n + 1) ≃ₜ Sⁿ⁺¹` and evaluates it with
-`TauCeti.singularCohomologyTopCatSphereEquiv`. -/
-lemma singularCohomologySphereEquiv_apply {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {n : ℕ} (hF : Module.finrank ℝ F = n + 1 + 1)
-    (α : (TopCat.of (Metric.sphere (0 : F) 1)).singularCohomology (ModuleCat.of k k) k M (n + 1)) :
-    singularCohomologySphereEquiv k M hF α =
-      singularCohomologyTopCatSphereEquiv k M n
-        (TopCat.singularCohomologyMap
-          (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).hom (n + 1) α) :=
-  (rfl)
-
 /-- Evaluation on the sphere generator commutes with every coefficient-module map.
 The map on cohomology is induced by postcomposition on the actual singular cochains. -/
 lemma singularCohomologyTopCatSphereEquiv_naturality {N : ModuleCat.{w} k}
@@ -220,6 +187,57 @@ lemma singularCohomologyTopCatSphereEquiv_naturality {N : ModuleCat.{w} k}
     TopCat.singularKronecker_coefficient_naturality, ModuleCat.comp_apply]
 
 end TauCeti
+
+namespace ContinuousMap.HomotopyEquiv
+
+open TauCeti
+open scoped ContinuousMap
+
+variable (k : Type w) [CommRing k] (M : ModuleCat.{w} k) {X : Type w} [TopologicalSpace X]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **The cohomology of a space homotopy equivalent to the unit sphere of a real normed space of
+dimension `n + 1` vanishes in positive degrees other than `n`**, with arbitrary module coefficients
+over any commutative ring. The sphere is homeomorphic to `TopCat.sphere n`
+(`TauCeti.sphereHomeomorphTopCatSphere`). -/
+theorem isZero_singularCohomology_of_sphere_of_ne (e : X ≃ₕ Metric.sphere (0 : F) 1) {n m : ℕ}
+    (hF : Module.finrank ℝ F = n + 1) (hm₀ : m ≠ 0) (hmn : m ≠ n) :
+    IsZero ((TopCat.of X).singularCohomology (ModuleCat.of k k) k M m) := by
+  obtain ⟨q, rfl⟩ : ∃ q, m = q + 1 := ⟨m - 1, by omega⟩
+  exact ((isZero_singularCohomology_topCatSphere_of_ne k M n q hmn).of_iso
+    ((singularCohomologyFunctor (ModuleCat.of k k) k M (q + 1)).mapIso
+      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op)).of_iso
+    (e.singularCohomologyIso (ModuleCat.of k k) k M (q + 1)).symm
+
+/-- **The top cohomology of a space homotopy equivalent to the unit sphere of a real normed space
+of dimension `n + 2`** is the coefficient module, `Hⁿ⁺¹(X; M) ≃ M`: pullback along the homotopy
+inverse of `e`, then restriction along the homeomorphism from `TopCat.sphere (n + 1)`
+(`TauCeti.sphereHomeomorphTopCatSphere`), followed by evaluation on the standard homology
+generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
+def singularCohomologySphereEquiv (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1) :
+    (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1) ≃ₗ[k] M :=
+  (e.singularCohomologyIso (ModuleCat.of k k) k M (n + 1)).symm.toLinearEquiv ≪≫ₗ
+    ((singularCohomologyFunctor (ModuleCat.of k k) k M (n + 1)).mapIso
+      (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).op).toLinearEquiv ≪≫ₗ
+    singularCohomologyTopCatSphereEquiv k M n
+
+/-- `ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv` pulls a class back along the
+homotopy inverse of `e`, restricts it along the homeomorphism `TopCat.sphere (n + 1) ≃ₜ Sⁿ⁺¹` and
+evaluates it with `TauCeti.singularCohomologyTopCatSphereEquiv`. -/
+@[simp]
+lemma singularCohomologySphereEquiv_apply (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1)
+    (α : (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1)) :
+    e.singularCohomologySphereEquiv k M hF α =
+      singularCohomologyTopCatSphereEquiv k M n
+        (TopCat.singularCohomologyMap
+          (TopCat.isoOfHomeo (sphereHomeomorphTopCatSphere.{w} hF).symm).hom (n + 1)
+          (TopCat.singularCohomologyMap (TopCat.ofHom e.invFun) (n + 1) α)) := by
+  rw [← singularCohomologyIso_inv]
+  rfl
+
+end ContinuousMap.HomotopyEquiv
 
 namespace TopCat
 

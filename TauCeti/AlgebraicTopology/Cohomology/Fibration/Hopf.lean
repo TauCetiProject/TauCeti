@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Sphere
+public import TauCeti.AlgebraicTopology.Cohomology.Sphere.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Sphere2
-import TauCeti.AlgebraicTopology.Cohomology.Sphere.Basic
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 
 /-!
@@ -78,13 +78,13 @@ theorem isIso_hopfSerreCohomologySpectralSequence_page_two_d :
   have := mono_sphereSerreCohomologySpectralSequence_page_d (ι := Fin 3) (n := 2) rfl
     hopfSphere2Hom R R M (by norm_num) 2 (by norm_num) (0, 1) (2, 0) rfl (by ext <;> norm_num)
     (m := 1) (by norm_num)
-    (isZero_singularCohomology_sphere_of_ne R M (finrank_real_euclideanSpace_complex 1) (by lia)
-      (by lia))
+    ((ContinuousMap.HomotopyEquiv.refl _).isZero_singularCohomology_of_sphere_of_ne R M
+      (finrank_real_euclideanSpace_complex 1) (by lia) (by lia))
   have := epi_sphereSerreCohomologySpectralSequence_page_d (ι := Fin 3) (n := 2) rfl
     hopfSphere2Hom R R M (by norm_num) 2 (by norm_num) (0, 1) (2, 0) rfl (by ext <;> norm_num)
     (m := 2) (by norm_num)
-    (isZero_singularCohomology_sphere_of_ne R M (finrank_real_euclideanSpace_complex 1) (by lia)
-      (by lia))
+    ((ContinuousMap.HomotopyEquiv.refl _).isZero_singularCohomology_of_sphere_of_ne R M
+      (finrank_real_euclideanSpace_complex 1) (by lia) (by lia))
   exact isIso_of_mono_of_epi _
 
 /-- **The column `0` of the second page of the cohomological Serre spectral sequence of the Hopf
@@ -141,8 +141,8 @@ theorem isZero_hopfSerreCohomologySpectralSequence_page_two_X_of_two_le (s t : �
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, t = (q + 1 : ℕ) := ⟨t.toNat - 1, by lia⟩
   have hS : IsZero ((_root_.TopCat.of (sphere (0 : ℂ) 1)).singularCohomology (ModuleCat.of R R) R
       M (q + 1)) :=
-    isZero_singularCohomology_sphere_of_ne R M (n := 1) Complex.finrank_real_complex (by lia)
-      (by lia)
+    (ContinuousMap.HomotopyEquiv.refl _).isZero_singularCohomology_of_sphere_of_ne R M (n := 1)
+      Complex.finrank_real_complex (by lia) (by lia)
   by_cases h₀ : s = 0
   · obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1))
     exact hS.of_iso (hopfSerreCohomologySpectralSequenceSecondPageXIsoPole R M v hv (q + 1) s _
@@ -163,7 +163,23 @@ def hopfSerreCohomologySpectralSequenceSecondPageXIsoPoleOne
     (hs : s = 0) (ht : t = 1) :
     ((hopfSerreCohomologySpectralSequence R M).page 2).X (s, t) ≅ M :=
   hopfSerreCohomologySpectralSequenceSecondPageXIsoPole R M v hv 1 s t hs (by lia) ≪≫
-    (singularCohomologySphereEquiv R M (n := 0) Complex.finrank_real_complex).toModuleIso
+    ((ContinuousMap.HomotopyEquiv.refl _).singularCohomologySphereEquiv R M (n := 0)
+      Complex.finrank_real_complex).toModuleIso
+
+/-- The forward map of `TauCeti.TopCat.hopfSerreCohomologySpectralSequenceSecondPageXIsoPoleOne` is
+`TauCeti.TopCat.hopfSerreCohomologySpectralSequenceSecondPageXIsoPole` followed by evaluation of
+`H¹(S¹; M)` on the fundamental class of the circle
+(`ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv`). -/
+@[simp]
+lemma hopfSerreCohomologySpectralSequenceSecondPageXIsoPoleOne_hom
+    (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)
+    (hv : hopfSphere2 v = spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1)) (s t : ℤ)
+    (hs : s = 0) (ht : t = 1) :
+    (hopfSerreCohomologySpectralSequenceSecondPageXIsoPoleOne R M v hv s t hs ht).hom =
+      (hopfSerreCohomologySpectralSequenceSecondPageXIsoPole R M v hv 1 s t hs (by lia)).hom ≫
+        ModuleCat.ofHom ((ContinuousMap.HomotopyEquiv.refl _).singularCohomologySphereEquiv R M
+          (n := 0) Complex.finrank_real_complex).toLinearMap :=
+  (rfl)
 
 /-- **The object `E₂^{2,1}` of the cohomological Serre spectral sequence of the Hopf fibration**
 is `M`, through the cohomology `H¹(S¹; M)` of the fibre over the centre of the `2`-cell, read on
@@ -174,7 +190,24 @@ def hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCellOne
     (hs : s = 2) (ht : t = 1) :
     ((hopfSerreCohomologySpectralSequence R M).page 2).X (s, t) ≅ M :=
   hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCell R M v hv 1 s t hs (by lia) ≪≫
-    (singularCohomologySphereEquiv R M (n := 0) Complex.finrank_real_complex).toModuleIso
+    ((ContinuousMap.HomotopyEquiv.refl _).singularCohomologySphereEquiv R M (n := 0)
+      Complex.finrank_real_complex).toModuleIso
+
+/-- The forward map of
+`TauCeti.TopCat.hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCellOne` is
+`TauCeti.TopCat.hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCell` followed by evaluation of
+`H¹(S¹; M)` on the fundamental class of the circle
+(`ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv`). -/
+@[simp]
+lemma hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCellOne_hom
+    (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)
+    (hv : hopfSphere2 v = sphereTopCellCenter (rfl : Fintype.card (Fin 3) = 2 + 1)) (s t : ℤ)
+    (hs : s = 2) (ht : t = 1) :
+    (hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCellOne R M v hv s t hs ht).hom =
+      (hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCell R M v hv 1 s t hs (by lia)).hom ≫
+        ModuleCat.ofHom ((ContinuousMap.HomotopyEquiv.refl _).singularCohomologySphereEquiv R M
+          (n := 0) Complex.finrank_real_complex).toLinearMap :=
+  (rfl)
 
 end TopCat
 
