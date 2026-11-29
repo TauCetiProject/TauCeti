@@ -89,6 +89,17 @@ private def hyperbolicFrameInf : GL (p ⊕ p) (InfiniteAdeleRing E) :=
       rw [← conjTranspose_hyperbolicFrameInfMat]
       exact hyperbolicFrameInfMat_mul_conjTranspose p)
 
+private theorem val_hyperbolicFrameInf :
+    (hyperbolicFrameInf (E := E) p : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
+      hyperbolicFrameInfMat p :=
+  Units.val_mkOfMulEqOne ..
+
+private theorem val_inv_hyperbolicFrameInf :
+    (↑(hyperbolicFrameInf (E := E) p)⁻¹ : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
+      star (invSqrtTwo E) • (PD p (InfiniteAdeleRing E))ᵀ :=
+  -- `Units.mkOfMulEqOne` stores the supplied right inverse directly in the `inv` field.
+  rfl
+
 /-! ### The finite frame of the hyperbolic space -/
 
 variable {p}
@@ -123,6 +134,19 @@ private def hyperbolicFrameFin {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε :
   Units.mkOfMulEqOne (hyperbolicFrameFinMat c ε) (hyperbolicFrameFinInvMat c ε)
     (mul_eq_one_comm.mp (hyperbolicFrameFinInvMat_mul hc hε))
 
+private theorem val_hyperbolicFrameFin {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1)
+    (hε : ε + star ε = 1) :
+    (hyperbolicFrameFin (p := p) hc hε : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
+      hyperbolicFrameFinMat c ε :=
+  Units.val_mkOfMulEqOne ..
+
+private theorem val_inv_hyperbolicFrameFin {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1)
+    (hε : ε + star ε = 1) :
+    (↑(hyperbolicFrameFin (p := p) hc hε)⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
+      hyperbolicFrameFinInvMat c ε :=
+  -- `Units.mkOfMulEqOne` stores the supplied right inverse directly in the `inv` field.
+  rfl
+
 /-! ### The framed hyperbolic space -/
 
 variable (p)
@@ -138,10 +162,9 @@ def hyperbolic {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 
   star_mul_gram_mul_fst := by
     have hJD : (JD p E).map (algebraMap E (InfiniteAdeleRing E)) = JD p (InfiniteAdeleRing E) := by
       simp [JD, fromBlocks_map]
-    change (hyperbolicFrameInfMat p)ᴴ * (JD p E).map (algebraMap E _) *
-        hyperbolicFrameInfMat p = _
-    rw [hJD, conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul, jd_transform, smul_smul, star_invSqrtTwo,
+    rw [val_hyperbolicFrameInf, Matrix.star_eq_conjTranspose, hJD,
+      conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul, Matrix.smul_mul,
+      Matrix.mul_smul, smul_smul, jd_transform, smul_smul, star_invSqrtTwo,
       mul_comm (invSqrtTwo E * invSqrtTwo E), two_mul_invSqrtTwo_mul_self, one_smul,
       s_as_blocks, ← Matrix.diagonal_one, Matrix.diagonal_neg, Matrix.fromBlocks_diagonal]
     congr 1
@@ -149,9 +172,8 @@ def hyperbolic {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 
   star_mul_gram_mul_snd := by
     have hJD : (JD p E).map (algebraMap E 𝔸ᶠ[E]) = JD p 𝔸ᶠ[E] := by
       simp [JD, fromBlocks_map]
-    change (hyperbolicFrameFinMat c ε)ᴴ * (JD p E).map (algebraMap E _) *
-        hyperbolicFrameFinMat c ε = 1
-    rw [hJD, conjTranspose_hyperbolicFrameFinMat_mul_JD, hyperbolicFrameFinInvMat_mul hc hε]
+    rw [val_hyperbolicFrameFin, Matrix.star_eq_conjTranspose, hJD,
+      conjTranspose_hyperbolicFrameFinMat_mul_JD, hyperbolicFrameFinInvMat_mul hc hε]
 
 variable {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 1)
 
@@ -167,13 +189,13 @@ theorem val_frame_fst_hyperbolic :
       invSqrtTwo E • fromBlocks 1 (-1) 1 1 :=
   (rfl)
 
-/-- The inverse of the archimedean frame of `H_p` is `(1/√2) (1 1; −1 1)`, written with the
-conjugate of `1/√2`. -/
+/-- The inverse of the archimedean frame of `H_p` is `(1/√2) (1 1; −1 1)`. -/
 @[simp↓]
 theorem val_inv_frame_fst_hyperbolic :
     (↑(hyperbolic p hc hε).frame.1⁻¹ : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
-      star (invSqrtTwo E) • fromBlocks 1 1 (-1) 1 := by
-  change star (invSqrtTwo E) • (PD p (InfiniteAdeleRing E))ᵀ = _
+      invSqrtTwo E • fromBlocks 1 1 (-1) 1 := by
+  dsimp only [hyperbolic]
+  rw [val_inv_hyperbolicFrameInf, star_invSqrtTwo]
   simp [PD, fromBlocks_transpose]
 
 /-- The finite frame of `H_p` is `(1 −c; ε c·conj ε)`. -/
@@ -200,13 +222,15 @@ theorem isOrthoIntegral_frame_hyperbolic :
       ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])) where
   conjTranspose_mul_self := by
     have hconj : ((hyperbolic p hc hε).frame.1 : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E))ᴴ =
-        ↑(hyperbolic p hc hε).frame.1⁻¹ := conjTranspose_hyperbolicFrameInfMat p
+        ↑(hyperbolic p hc hε).frame.1⁻¹ := by
+      dsimp only [hyperbolic]
+      rw [val_hyperbolicFrameInf, val_inv_hyperbolicFrameInf]
+      exact conjTranspose_hyperbolicFrameInfMat p
     dsimp only
     rw [hconj, Units.inv_mul]
   mem_integralAdeles i j := by
     have hstar := (NumberField.IsCMField.star_mem_integralAdeles_iff (E := E)).2 hεO
-    change (((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) i j) ∈
-      (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
+    dsimp only
     rw [val_frame_snd_hyperbolic]
     rcases i with i | i <;> rcases j with j | j
     · rw [fromBlocks_apply₁₁]
@@ -227,9 +251,9 @@ theorem isOrthoIntegral_inv_frame_hyperbolic :
   conjTranspose_mul_self := by
     have hconj : (↑(hyperbolic p hc hε).frame.1⁻¹ :
         Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E))ᴴ = (hyperbolic p hc hε).frame.1 := by
-      change (star (invSqrtTwo E) • (PD p (InfiniteAdeleRing E))ᵀ)ᴴ = _
-      rw [← conjTranspose_hyperbolicFrameInfMat p, conjTranspose_conjTranspose]
-      rfl
+      dsimp only [hyperbolic]
+      rw [val_inv_hyperbolicFrameInf, val_hyperbolicFrameInf,
+        ← conjTranspose_hyperbolicFrameInfMat p, conjTranspose_conjTranspose]
     dsimp only
     rw [hconj, Units.mul_inv]
   mem_integralAdeles i j := by
@@ -241,8 +265,10 @@ theorem isOrthoIntegral_inv_frame_hyperbolic :
       · exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix a b
       · exact zero_mem _
     have hinv : (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
-        ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])ᴴ * JD p 𝔸ᶠ[E] :=
-      (conjTranspose_hyperbolicFrameFinMat_mul_JD c ε).symm
+        ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])ᴴ * JD p 𝔸ᶠ[E] := by
+      dsimp only [hyperbolic]
+      rw [val_inv_hyperbolicFrameFin, val_hyperbolicFrameFin]
+      exact (conjTranspose_hyperbolicFrameFinMat_mul_JD c ε).symm
     dsimp only
     rw [hinv, Matrix.mul_apply]
     refine sum_mem fun k _ ↦ mul_mem ?_ (hJD k j)
