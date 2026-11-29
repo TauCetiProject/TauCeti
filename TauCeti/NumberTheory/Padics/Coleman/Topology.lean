@@ -74,9 +74,6 @@ theorem continuous_norm (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (no
 its `(p)`-adic topology. -/
 theorem continuous_normUnits (hAdic : IsAdic (Ideal.span {(p : O)})) :
     Continuous (normUnits p O) :=
-  Units.continuous_iff.2
-    ⟨((continuous_norm hAdic).comp Units.continuous_val).congr fun f ↦ (coe_normUnits f).symm,
-      ((continuous_norm hAdic).comp (Units.continuous_val.comp continuous_inv)).congr
-        fun f ↦ by simp [← map_inv]⟩
+  (Units.continuous_map (continuous_norm hAdic)).congr fun f ↦ Units.ext (coe_normUnits f).symm
 
 end TauCeti.Coleman
