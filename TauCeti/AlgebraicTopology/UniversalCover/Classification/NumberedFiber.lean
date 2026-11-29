@@ -569,6 +569,12 @@ theorem ConnectedFiberNumberedCoverClass.forgetNumbering_surjective :
     Function.Surjective (forgetNumbering : ConnectedFiberNumberedCoverClass x n → _) :=
   Quotient.map_surjective _ fun c => ⟨c.numbering, rfl⟩
 
+/-- Every bare class is the class of the underlying cover of some numbered cover. -/
+theorem ConnectedCoverClass.exists_mk_forgetNumbering_eq (C : ConnectedCoverClass x n) :
+    ∃ c : ConnectedFiberNumberedCover x n, mk c.forgetNumbering = C := by
+  obtain ⟨c, rfl⟩ := mk_surjective C
+  exact ⟨c.numbering, congrArg mk c.forgetNumbering_numbering⟩
+
 /-- Every pointed class is obtained by marking a label in a numbered class. -/
 theorem ConnectedPointedCoverClass.exists_markLabel_eq (C : ConnectedPointedCoverClass x n) :
     ∃ (N : ConnectedFiberNumberedCoverClass x n) (i : Fin n), N.markLabel i = C := by
@@ -1000,6 +1006,15 @@ theorem monodromyRepresentation_def (c : ConnectedFiberNumberedCover x n) :
     c.monodromyRepresentation =
       c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) := by
   unfold monodromyRepresentation
+  rfl
+
+/-- A loop `g` sends the label `i` to the label of the monodromy image of the point labelled `i`. -/
+@[simp]
+theorem monodromyRepresentation_apply (c : ConnectedFiberNumberedCover x n)
+    (g : FundamentalGroup X x) (i : Fin n) :
+    c.monodromyRepresentation g i =
+      c.ν (c.cover.isCoveringMap_proj.monodromyPerm x g (c.ν.symm i)) := by
+  rw [monodromyRepresentation_def]
   rfl
 
 /-- Relabelling the fibre by `τ` conjugates the numbered monodromy by `τ`. -/

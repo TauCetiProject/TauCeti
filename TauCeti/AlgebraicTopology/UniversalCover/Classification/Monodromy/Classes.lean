@@ -116,13 +116,10 @@ theorem monodromyClass_eq_conjugacyClass_iff {C : ConnectedCoverClass x n}
       ∃ c : ConnectedFiberNumberedCover x n,
         mk c.forgetNumbering = C ∧ c.monodromyRepresentation = ρ := by
   refine ⟨fun h => ?_, fun ⟨c, hc, hρ⟩ => hc ▸ hρ ▸ monodromyClass_mk_forgetNumbering c⟩
-  obtain ⟨N, rfl⟩ := forgetNumbering_surjective C
-  obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCoverClass.mk_surjective N
-  rw [ConnectedFiberNumberedCoverClass.forgetNumbering_mk, monodromyClass_mk_forgetNumbering,
-    MonoidHom.conjugacyClass_eq_iff] at h
+  obtain ⟨c, rfl⟩ := C.exists_mk_forgetNumbering_eq
+  rw [monodromyClass_mk_forgetNumbering, MonoidHom.conjugacyClass_eq_iff] at h
   obtain ⟨k, hk⟩ := h
-  refine ⟨k⁻¹ • c, by rw [ConnectedFiberNumberedCover.forgetNumbering_smul,
-    ConnectedFiberNumberedCoverClass.forgetNumbering_mk], ?_⟩
+  refine ⟨k⁻¹ • c, by rw [ConnectedFiberNumberedCover.forgetNumbering_smul], ?_⟩
   rw [ConnectedFiberNumberedCover.monodromyRepresentation_smul, hk]
   ext g : 1
   simp [mul_assoc]
@@ -203,13 +200,9 @@ theorem monodromyClass_basepointChange {x₀ x₁ : X} (C : ConnectedCoverClass 
         (pathComponent_subset_component x₀ (mem_pathComponent_iff.2 ⟨γ⟩))).monodromyClass =
       MonoidHom.ConjugacyClass.pullback
         (FundamentalGroup.fundamentalGroupMulEquivOfPath γ).symm.toMonoidHom C.monodromyClass := by
-  obtain ⟨N, rfl⟩ := forgetNumbering_surjective C
-  obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCoverClass.mk_surjective N
-  rw [ConnectedFiberNumberedCoverClass.forgetNumbering_mk, basepointChange_mk,
-    ← c.forgetNumbering_basepointChange γ, monodromyClass_mk_forgetNumbering,
-    monodromyClass_mk_forgetNumbering,
-    MonoidHom.ConjugacyClass.pullback_conjugacyClass,
-    ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange]
+  obtain ⟨c, rfl⟩ := C.exists_mk_forgetNumbering_eq
+  rw [basepointChange_mk, ← c.forgetNumbering_basepointChange γ]
+  simp [ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange]
 
 end ConnectedCoverClass
 

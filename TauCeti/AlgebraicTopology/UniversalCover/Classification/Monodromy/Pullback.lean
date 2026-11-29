@@ -52,6 +52,7 @@ variable {X Y : TopCat.{u}} (h : X ≃ₜ Y) {x : X} {y : Y} (hx : h x = y) {n :
 /-- The numbered monodromy of a pullback is the numbered monodromy precomposed with the induced
 isomorphism of fundamental groups
 (`TauCeti.ConnectedFiberNumberedCover.permCongrHom_comp_monodromyPerm_pullback`). -/
+@[simp]
 theorem ConnectedFiberNumberedCover.monodromyRepresentation_pullback
     (c : ConnectedFiberNumberedCover y n) :
     (c.pullback h hx).monodromyRepresentation =
@@ -64,18 +65,16 @@ namespace ConnectedCoverClass
 
 /-- **The monodromy class of a pullback is the pullback of the monodromy class** along the
 isomorphism `π₁(X, x) ≃* π₁(Y, y)` induced by `h`. -/
+@[simp]
 theorem monodromyClass_pullback (C : ConnectedCoverClass y n) :
     (C.pullback h hx).monodromyClass =
       MonoidHom.ConjugacyClass.pullback (FundamentalGroup.homeomorphMulEquivOfEq h hx).toMonoidHom
         C.monodromyClass := by
-  obtain ⟨N, rfl⟩ := ConnectedFiberNumberedCoverClass.forgetNumbering_surjective C
-  obtain ⟨c, rfl⟩ := ConnectedFiberNumberedCoverClass.mk_surjective N
-  rw [← ConnectedFiberNumberedCoverClass.forgetNumbering_pullback,
-    ConnectedFiberNumberedCoverClass.pullback_mk, monodromyClass_forgetNumbering,
-    monodromyClass_forgetNumbering, ConnectedFiberNumberedCoverClass.monodromyRepresentation_mk,
-    ConnectedFiberNumberedCoverClass.monodromyRepresentation_mk,
-    MonoidHom.ConjugacyClass.pullback_conjugacyClass,
-    ConnectedFiberNumberedCover.monodromyRepresentation_pullback]
+  obtain ⟨c, rfl⟩ := C.exists_mk_forgetNumbering_eq
+  rw [pullback_mk, ← ConnectedFiberNumberedCover.forgetNumbering_pullback]
+  simp only [monodromyClass_mk_forgetNumbering,
+    ConnectedFiberNumberedCover.monodromyRepresentation_pullback,
+    MonoidHom.ConjugacyClass.pullback_conjugacyClass]
 
 /-- **Monodromy class of the pullback along a self-homeomorphism.** Pulling a cover back along `f`
 while keeping the basepoint `y` pulls its monodromy class back along the automorphism of
