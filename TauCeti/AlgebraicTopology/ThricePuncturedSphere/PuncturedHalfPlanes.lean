@@ -211,23 +211,20 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
 
 /-! ### Connectedness of the pieces -/
 
-/-- The punctured half-plane `leftOpen` is not simply connected, since
-`leftOpenFundamentalGroupMulEquivInt` identifies its fundamental group with `ℤ`. -/
+/-- The punctured half-plane `leftOpen` is not simply connected by
+`StarConvex.not_simplyConnectedSpace_diff_singleton`. -/
 theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
   intro h
-  have : SimplyConnectedSpace leftOpen := IsSimplyConnected.simplyConnectedSpace h
-  have hℤ : Subsingleton (Multiplicative ℤ) :=
-    leftOpenFundamentalGroupMulEquivInt.toEquiv.subsingleton_congr.mp inferInstance
-  exact not_subsingleton _ hℤ
+  exact starConvex_halfPlane.not_simplyConnectedSpace_diff_singleton one_half_pos
+    sphere_subset_halfPlane
+    (leftOpenHomeomorph.toHomotopyEquiv.simplyConnectedSpace_iff.mp h.simplyConnectedSpace)
 
-/-- The punctured half-plane `rightOpen` is not simply connected, since
-`rightOpenFundamentalGroupMulEquivInt` identifies its fundamental group with `ℤ`. -/
+/-- The punctured half-plane `rightOpen` is not simply connected, since it is homeomorphic
+to `leftOpen` by `z ↦ 1 − z`. -/
 theorem not_isSimplyConnected_rightOpen : ¬ IsSimplyConnected rightOpen := by
   intro h
-  have : SimplyConnectedSpace rightOpen := IsSimplyConnected.simplyConnectedSpace h
-  have hℤ : Subsingleton (Multiplicative ℤ) :=
-    rightOpenFundamentalGroupMulEquivInt.toEquiv.subsingleton_congr.mp inferInstance
-  exact not_subsingleton _ hℤ
+  exact not_isSimplyConnected_leftOpen
+    (mob01LeftRight.toHomotopyEquiv.simplyConnectedSpace_iff.mpr h.simplyConnectedSpace)
 
 /-- `A = {re z < 1}` is path connected: it is homotopy equivalent to the circle `|z| = 1/2`. -/
 theorem isPathConnected_leftOpen : IsPathConnected leftOpen := by
