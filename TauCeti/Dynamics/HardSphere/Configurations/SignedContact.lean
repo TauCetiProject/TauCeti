@@ -14,7 +14,9 @@ public import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
 # Signed single-contact pieces
 
 A signed single-contact piece consists of weakly separated phase points with exactly the indicated
-unordered contact and a strict sign for normal relative velocity.
+unordered contact and a strict sign for normal relative velocity. This convention is from
+Bodineau, Gallagher, Saint-Raymond and Simonella, *Statistical dynamics of a hard sphere gas:
+fluctuating Boltzmann equation and large deviations* (2023), §1.1.
 -/
 
 public section
@@ -26,11 +28,16 @@ open _root_.HardSphere MeasureTheory Metric Set
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
     [BorelSpace X] [FlatPositionSpace d X]
 
-/-- The signed normal velocity for a labelled pair, with positive value when its distance
-increases. -/
+/-- The signed normal velocity of a labelled pair. At positive contact below the injectivity
+radius, its positive sign means that the relative velocity points away from contact. -/
 noncomputable def normalVelocity (d : ℕ) [FlatPositionSpace d X] (ε : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) : ℝ :=
   inner ℝ ((Z i).2 - (Z j).2) (contactNormal d ε (Z i).1 (Z j).1)
+
+/-- The normal velocity is the inner product of relative velocity with the contact normal. -/
+theorem normalVelocity_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε Z i j =
+      inner ℝ ((Z i).2 - (Z j).2) (contactNormal d ε (Z i).1 (Z j).1) := (rfl)
 
 /-- Normal relative velocity is unchanged by exchanging the two labels. -/
 theorem normalVelocity_swap (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
@@ -45,7 +52,7 @@ def signedContact (d : ℕ) [FlatPositionSpace d X] (ε sign : ℝ) (i j : Fin N
   {Z | Z ∈ hardCoreSet ε N ∧ contactPairs ε Z = {s(i, j)} ∧ 0 < sign * normalVelocity d ε Z i j}
 
 /-- Membership requires weak separation, a unique unordered contact, and the stated sign. -/
-theorem mem_signedContact_iff {ε sign : ℝ} {i j : Fin N}
+@[simp] theorem mem_signedContact_iff {ε sign : ℝ} {i j : Fin N}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} :
     Z ∈ signedContact (X := X) d ε sign i j ↔
       Z ∈ hardCoreSet ε N ∧ contactPairs ε Z = {s(i, j)} ∧
@@ -81,7 +88,7 @@ theorem disjoint_signedContact_openHardCoreSet (ε sign : ℝ) (i j : Fin N) :
   refine Set.disjoint_left.mpr fun Z hz hopen ↦ ?_
   obtain ⟨hweak, hsingle, _⟩ := mem_signedContact_iff.mp hz
   have he := (contactPairs_eq_empty_iff_mem_openHardCoreSet hweak).mpr hopen
-  have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ mem_singleton _
+  have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ Set.mem_singleton _
   rw [he] at hmem
   exact hmem
 
@@ -108,29 +115,24 @@ theorem translate_mem_signedContact_iff (ε sign : ℝ) (Z : Fin N → X × Eucl
     contactPairs_translate]
   simp only [normalVelocity, add_comm a, contactNormal_add]
 
+end TauCeti.HardSphere
+
+namespace MeasureTheory.Measure
+
+open TauCeti.HardSphere
+
+variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
+    [BorelSpace X] [FlatPositionSpace d X]
+
 /-- A signed contact piece is null for product laws with sphere-null position marginal. -/
-theorem measure_signedContact_eq_zero (μ : Measure X) [SigmaFinite μ]
+theorem pi_signedContact_eq_zero (μ : Measure X) [SigmaFinite μ]
     (ν : Measure (EuclideanSpace ℝ (Fin d))) [SigmaFinite ν] {ε : ℝ}
-    (hSphere : ∀ x, μ (sphere x ε) = 0) (sign : ℝ) (i j : Fin N) :
+    (hSphere : ∀ x, μ (Metric.sphere x ε) = 0) (sign : ℝ) (i j : Fin N) :
     (Measure.pi fun _ : Fin N ↦ μ.prod ν) (signedContact (X := X) d ε sign i j) = 0 := by
-  apply measure_mono_null _ (Measure.pi_anyContact_eq_zero μ ν hSphere N)
+  apply measure_mono_null _ (μ.pi_anyContact_eq_zero ν hSphere N)
   intro Z hZ
   have hsingle := (mem_signedContact_iff.mp hZ).2.1
-  have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ mem_singleton _
+  have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ Set.mem_singleton _
   exact ⟨i, j, (mk_mem_contactPairs.mp hmem).1, (mk_mem_contactPairs.mp hmem).2⟩
 
-/-- Configurations with overlapping contacts are null under the sphere-null product law. -/
-theorem measure_not_isContactMatching_eq_zero {Y W : Type*}
-    [PseudoMetricSpace Y] [SecondCountableTopology Y] [MeasurableSpace Y]
-    [BorelSpace Y] [MeasurableSpace W]
-    (μ : Measure Y) [SigmaFinite μ] (ν : Measure W) [SigmaFinite ν] {ε : ℝ}
-    (hSphere : ∀ x, μ (sphere x ε) = 0) (N : ℕ) :
-    (Measure.pi fun _ : Fin N ↦ μ.prod ν)
-      {Z : Fin N → Y × W | ¬ IsContactMatching ε Z} = 0 := by
-  apply measure_mono_null _ (Measure.pi_anyContact_eq_zero μ ν hSphere N)
-  intro Z hZ
-  by_contra h
-  apply hZ
-  exact isContactMatching_of_contactPairs_eq_empty (contactPairs_eq_empty_iff.mpr h)
-
-end TauCeti.HardSphere
+end MeasureTheory.Measure

@@ -31,6 +31,10 @@ noncomputable def contactNormal (d : ℕ) [FlatPositionSpace d X] (ε : ℝ) (x 
 
 variable [FlatPositionSpace d X]
 
+/-- The contact normal is the rescaled short lift of the displacement. -/
+theorem contactNormal_def (ε : ℝ) (x y : X) :
+    contactNormal d ε x y = ε⁻¹ • shortLift (x - y) := (rfl)
+
 /-- Reversing the two positions reverses the contact normal. -/
 theorem contactNormal_swap (ε : ℝ) (x y : X) :
     contactNormal d ε y x = -contactNormal d ε x y := by
