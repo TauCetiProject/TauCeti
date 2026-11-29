@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -12,6 +13,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Normed.Operator.ClosedRange
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Adjoints of linear maps
@@ -27,7 +29,8 @@ operator is injective (`ContinuousLinearMap.isUnit_adjoint_comp_self_iff`).
 An operator on a Hilbert space is invertible exactly when its adjoint is
 (`ContinuousLinearMap.isUnit_adjoint_iff`), and inversion commutes with the adjoint
 (`ContinuousLinearMap.ringInverse_adjoint`). Likewise an operator between two Hilbert spaces is
-invertible exactly when its adjoint is (`ContinuousLinearMap.isInvertible_adjoint_iff`).
+invertible (`ContinuousLinearMap.isInvertible_adjoint_iff`) or of finite rank
+(`ContinuousLinearMap.hasFiniteRange_adjoint_iff`) exactly when its adjoint is.
 An operator on a Hilbert space that is bounded below by `M⁻¹` and has injective adjoint is
 invertible with `‖T⁻¹‖ ≤ M`
 (`ContinuousLinearMap.isUnit_and_norm_ringInverse_le_of_forall_norm_le`); in particular a real
@@ -62,14 +65,18 @@ Compression is its inverse on this corner, and extension preserves composition a
 * `ContinuousLinearEquiv.adjointEquiv`: the adjoint as a continuous linear equivalence, with the
   same operator norm (`ContinuousLinearEquiv.norm_adjointEquiv`), bounded below by `‖A⁻¹‖⁻¹`
   (`ContinuousLinearEquiv.norm_le_norm_symm_mul_norm_adjointEquiv`).
-* `ContinuousLinearMap.adjointRealCLM`: the adjoint `T ↦ T†` of operators between real or complex
-  Hilbert spaces as a real-linear continuous map.
+* `ContinuousLinearMap.adjointRealLinearIsometryEquiv`: the adjoint `T ↦ T†` of operators between
+  real or complex Hilbert spaces as a real-linear isometric equivalence, inverse to the one in the
+  reverse direction (`ContinuousLinearMap.adjointRealLinearIsometryEquiv_symm`), and
+  `ContinuousLinearMap.adjointRealCLM`, its underlying real-linear continuous map.
 * `ContDiff.clm_adjoint`: the pointwise adjoint of a `C^n` family of operators is `C^n`; for a
   continuous family it is continuous (`Continuous.clm_adjoint`). Its derivative is the adjoint of
   the derivative (`HasFDerivAt.clm_adjoint`, `fderiv_clm_adjoint`).
 * `ContinuousLinearMap.adjointCompL`, `ContinuousLinearMap.compAdjointL`: the real-bilinear
   continuous maps `(S, T) ↦ S† ∘ T` and `(T, S) ↦ S ∘ T†`; sandwiched compositions obey
   `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖` (`ContinuousLinearMap.norm_adjoint_comp_comp_le`).
+* `ContinuousLinearMap.finiteRankOperators`: the nonunital star subalgebra of finite-rank
+  bounded operators on a Hilbert space.
 
 The adjoint commutes with real scalars whenever these act on operators through `𝕜`
 (`ContinuousLinearMap.starModule_real`).
@@ -102,10 +109,28 @@ of an invertible real operator and of the adjoint of its inverse multiply to `1`
 linear map, the orthogonal complement of its kernel has the dimension of the codomain
 (`LinearMap.finrank_orthogonal_ker_of_surjective`).
 
-Passing a finite-dimensional operator to continuous linear maps preserves its adjoint
-(`LinearMap.toContinuousLinearMap_star`) and its normality
+Passing a finite-dimensional operator to continuous linear maps and back preserves its adjoint
+(`LinearMap.toContinuousLinearMap_star`, `ContinuousLinearMap.toLinearMap_star`) and the first
+passage preserves its normality
 (the instance `LinearMap.isStarNormal_toContinuousLinearMap`).
-Unitary operators on a Hilbert space act by isometries (`Unitary.instIsIsometricSMul`).
+
+For a family of bounded operators,
+`ContinuousLinearMap.orthogonal_iInf_ker_eq_closure_iSup_range_adjoint` identifies
+the orthogonal complement of the joint kernel with the closure of the sum of the adjoint ranges,
+by Mathlib's adjoint and orthogonal complement identities.
+`LinearMap.orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal` gives the sum of the original ranges
+for finite-dimensional normal operators. The linear-map commuting-square range lemmas then give
+transport into the target complement (`LinearMap.orthogonal_iInf_ker_le_comap_of_isStarNormal`)
+and onto it for surjective intertwiners (`LinearMap.map_orthogonal_iInf_ker_eq_of_isStarNormal`).
+
+The symmetric part `(A + A†) / 2` of an operator `A` on a Hilbert space is symmetric
+(`ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint`) and has the real quadratic form of
+`A` (`ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply`).
+
+Unitary operators on a Hilbert space act by isometries (`Unitary.instIsIsometricSMul`), and
+conjugation by an isometric isomorphism of Hilbert spaces commutes with adjoints
+(`LinearIsometryEquiv.adjoint_conjContinuousAlgEquiv`). The adjoint of the inverse of such an
+isomorphism is the isomorphism itself (`LinearIsometryEquiv.adjoint_toContinuousLinearEquiv_symm`).
 
 -/
 
@@ -117,7 +142,17 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 
 namespace ContinuousLinearMap
 
-open scoped InnerProduct
+open scoped InnerProduct InnerProductSpace
+
+/-- The orthogonal complement of the joint kernel of bounded maps between Hilbert spaces is the
+closure of the sum of their adjoint ranges. -/
+theorem orthogonal_iInf_ker_eq_closure_iSup_range_adjoint {ι : Type*} {G : ι → Type*}
+    [CompleteSpace E] [∀ i, NormedAddCommGroup (G i)] [∀ i, InnerProductSpace 𝕜 (G i)]
+    [∀ i, CompleteSpace (G i)] (A : ∀ i, E →L[𝕜] G i) :
+    (⨅ i, (A i).ker)ᗮ = (⨆ i, (A i).adjoint.range).topologicalClosure := by
+  have hker (i : ι) : (A i).adjoint.rangeᗮ = (A i).ker := by
+    rw [orthogonal_range, adjoint_adjoint]
+  simp only [← hker, Submodule.iInf_orthogonal, Submodule.orthogonal_orthogonal_eq_closure]
 
 /-- An operator and its adjoint have the same real quadratic form. -/
 @[simp] theorem re_inner_star_apply_self [CompleteSpace E] (T : E →L[𝕜] E) (x : E) :
@@ -243,17 +278,38 @@ variable {𝕜 V W : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSp
   [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V] [CompleteSpace V] [NormedAddCommGroup W]
   [InnerProductSpace 𝕜 W] [NormedSpace ℝ W] [IsScalarTower ℝ 𝕜 W] [CompleteSpace W]
 
-/-- The Hilbert space adjoint `T ↦ T†`, as a real-linear map: the conjugate-linear isometry
-`ContinuousLinearMap.adjoint` is real-linear by the Mazur-Ulam theorem. -/
+/-- The Hilbert space adjoint `T ↦ T†`, as a real-linear isometric equivalence: the
+conjugate-linear isometry `ContinuousLinearMap.adjoint` is real-linear by the Mazur-Ulam
+theorem. -/
+noncomputable def adjointRealLinearIsometryEquiv : (V →L[𝕜] W) ≃ₗᵢ[ℝ] (W →L[𝕜] V) :=
+  IsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (adjoint (𝕜 := 𝕜) (E := V) (F := W)).toIsometryEquiv (by simp)
+
+@[simp]
+theorem adjointRealLinearIsometryEquiv_apply (T : V →L[𝕜] W) :
+    adjointRealLinearIsometryEquiv T = adjoint T := by
+  rw [adjointRealLinearIsometryEquiv, IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero,
+    LinearIsometryEquiv.coe_toIsometryEquiv]
+
+/-- The adjoint is an involution, so its real-linear isometric equivalence is inverse to the one
+in the reverse direction. -/
+@[simp]
+theorem adjointRealLinearIsometryEquiv_symm :
+    (adjointRealLinearIsometryEquiv (𝕜 := 𝕜) (V := V) (W := W)).symm =
+      adjointRealLinearIsometryEquiv := by
+  ext T : 1
+  rw [LinearIsometryEquiv.symm_apply_eq, adjointRealLinearIsometryEquiv_apply,
+    adjointRealLinearIsometryEquiv_apply, adjoint_adjoint]
+
+/-- The Hilbert space adjoint `T ↦ T†`, as a real-linear continuous map: the underlying map of
+`ContinuousLinearMap.adjointRealLinearIsometryEquiv`. -/
 noncomputable def adjointRealCLM : (V →L[𝕜] W) →L[ℝ] (W →L[𝕜] V) :=
-  (IsometryEquiv.toRealLinearIsometryEquivOfMapZero
-    (adjoint (𝕜 := 𝕜) (E := V) (F := W)).toIsometryEquiv (by simp)).toContinuousLinearEquiv
+  (adjointRealLinearIsometryEquiv (𝕜 := 𝕜) (V := V) (W := W)).toContinuousLinearEquiv
 
 @[simp]
 theorem adjointRealCLM_apply (T : V →L[𝕜] W) : adjointRealCLM T = adjoint T := by
   rw [adjointRealCLM, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero, LinearIsometryEquiv.coe_toIsometryEquiv]
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, adjointRealLinearIsometryEquiv_apply]
 
 /-- The pointwise adjoint `x ↦ (f x)†` of a `C^n` family of operators between Hilbert spaces is
 `C^n`. -/
@@ -555,6 +611,57 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
 
+/-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
+theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}
+    (hA : (A : E →ₗ[𝕜] F).HasFiniteRange) :
+    ((ContinuousLinearMap.adjoint A : F →L[𝕜] E) : F →ₗ[𝕜] E).HasFiniteRange := by
+  let W : Submodule 𝕜 F := LinearMap.range (A : E →ₗ[𝕜] F)
+  have : FiniteDimensional 𝕜 W := .of_fg hA
+  have hfac : A = W.subtypeL ∘L A.rangeRestrict :=
+    (ContinuousLinearMap.subtypeL_comp_codRestrict A W (LinearMap.mem_range_self _)).symm
+  rw [hfac, ContinuousLinearMap.adjoint_comp]
+  exact LinearMap.HasFiniteRange.of_finite_dom.comp_right _
+
+/-- A bounded operator between Hilbert spaces has finite rank if and only if its adjoint does. -/
+@[simp]
+theorem hasFiniteRange_adjoint_iff {A : E →L[𝕜] F} :
+    ((adjoint A : F →L[𝕜] E) : F →ₗ[𝕜] E).HasFiniteRange ↔ (A : E →ₗ[𝕜] F).HasFiniteRange :=
+  ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, LinearMap.HasFiniteRange.adjoint⟩
+
+omit [CompleteSpace F] in
+/-- On a Hilbert space, the star (adjoint) of a finite-rank bounded operator has finite rank. -/
+theorem _root_.LinearMap.HasFiniteRange.star {A : E →L[𝕜] E}
+    (hA : (A : E →ₗ[𝕜] E).HasFiniteRange) :
+    ((star A : E →L[𝕜] E) : E →ₗ[𝕜] E).HasFiniteRange := by
+  rw [star_eq_adjoint]
+  exact hA.adjoint
+
+omit [CompleteSpace F] in
+/-- On a Hilbert space, a bounded operator has finite rank if and only if its star does. -/
+@[simp]
+theorem hasFiniteRange_star_iff {A : E →L[𝕜] E} :
+    ((star A : E →L[𝕜] E) : E →ₗ[𝕜] E).HasFiniteRange ↔ (A : E →ₗ[𝕜] E).HasFiniteRange := by
+  rw [star_eq_adjoint, hasFiniteRange_adjoint_iff]
+
+omit [CompleteSpace F] in
+variable (𝕜 E) in
+/-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
+def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
+  carrier := {F | (F : E →ₗ[𝕜] E).HasFiniteRange}
+  add_mem' hF₁ hF₂ := hF₁.add hF₂
+  zero_mem' := LinearMap.HasFiniteRange.zero
+  mul_mem' hF₁ _ := hF₁.comp_right _
+  smul_mem' c _ hF := hF.smul c
+  star_mem' hF := hF.star
+
+omit [CompleteSpace F] in
+/-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if
+its underlying linear map has finite rank. -/
+@[simp]
+theorem mem_finiteRankOperators {T : E →L[𝕜] E} :
+    T ∈ finiteRankOperators 𝕜 E ↔ (T : E →ₗ[𝕜] E).HasFiniteRange :=
+  Iff.rfl
+
 end ContinuousLinearMap
 
 /-! ### Operator corners -/
@@ -669,6 +776,33 @@ instance instIsIsometricSMul [CompleteSpace E] : IsIsometricSMul (unitary (E →
   isometry_smul u := (Unitary.linearIsometryEquiv u).isometry
 
 end Unitary
+
+namespace LinearIsometryEquiv
+
+/-- Conjugation `T ↦ e ∘ T ∘ e⁻¹` by an isometric isomorphism of Hilbert spaces commutes with
+adjoints. -/
+@[simp]
+theorem adjoint_conjContinuousAlgEquiv [CompleteSpace E] [CompleteSpace F] (e : E ≃ₗᵢ[𝕜] F)
+    (T : E →L[𝕜] E) :
+    ContinuousLinearMap.adjoint (e.toContinuousLinearEquiv.conjContinuousAlgEquiv T) =
+      e.toContinuousLinearEquiv.conjContinuousAlgEquiv (ContinuousLinearMap.adjoint T) :=
+  -- Mathlib's star algebra equivalence `e.conjStarAlgEquiv` is defined as this conjugation
+  -- together with its compatibility with `star = adjoint`, so `map_star` is the statement.
+  (map_star e.conjStarAlgEquiv T).symm
+
+/-- The adjoint of the inverse of an isometric isomorphism of Hilbert spaces, viewed as a
+continuous linear equivalence, is the isomorphism itself: its transpose inverse `(e⁻¹)ᵀ` is `e`.
+
+Mathlib's `LinearIsometryEquiv.adjoint_eq_symm` states this for `e.symm`, whose coercion is
+rewritten by `simp` to that of `e.toContinuousLinearEquiv.symm`, so `simp` cannot apply it here. -/
+@[simp]
+theorem adjoint_toContinuousLinearEquiv_symm [CompleteSpace E] [CompleteSpace F]
+    (e : E ≃ₗᵢ[𝕜] F) :
+    ContinuousLinearMap.adjoint (e.toContinuousLinearEquiv.symm : F →L[𝕜] E) = e := by
+  rw [← toContinuousLinearEquiv_symm]
+  exact e.symm.adjoint_eq_symm
+
+end LinearIsometryEquiv
 
 variable [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
 
@@ -803,6 +937,36 @@ theorem toContinuousLinearMap_star {𝕜 E : Type*} [RCLike 𝕜]
   rw [LinearMap.star_eq_adjoint, ContinuousLinearMap.star_eq_adjoint,
     LinearMap.adjoint_toContinuousLinearMap]
 
+/-- Forgetting the continuity of an operator on a finite-dimensional space preserves its adjoint. -/
+@[simp, norm_cast]
+theorem _root_.ContinuousLinearMap.toLinearMap_star {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [CompleteSpace E]
+    (T : E →L[𝕜] E) : ((star T : E →L[𝕜] E) : E →ₗ[𝕜] E) = star (T : E →ₗ[𝕜] E) := by
+  rw [LinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_toLinearMap,
+    ContinuousLinearMap.star_eq_adjoint]
+
+/-- The symmetric part `(A + A†) / 2` of an operator `A` is symmetric. -/
+theorem _root_.ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint {𝕜 V : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+    (A : V →L[𝕜] V) : (((2⁻¹ : 𝕜) • (A + A.adjoint) : V →L[𝕜] V) : V →ₗ[𝕜] V).IsSymmetric :=
+  fun x y => by
+    simp only [ContinuousLinearMap.coe_coe, _root_.smul_apply, _root_.add_apply,
+      inner_smul_left, inner_smul_right, inner_add_left, inner_add_right,
+      ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right, map_inv₀,
+      map_ofNat]
+    ring
+
+open scoped InnerProductSpace in
+/-- The symmetric part `(A + A†) / 2` of an operator `A` has the same real quadratic form
+`re ⟪A ξ, ξ⟫` as `A`. -/
+theorem _root_.ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply {𝕜 V : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+    (A : V →L[𝕜] V) (ξ : V) :
+    RCLike.re ⟪((2⁻¹ : 𝕜) • (A + A.adjoint)) ξ, ξ⟫_𝕜 = RCLike.re ⟪A ξ, ξ⟫_𝕜 := by
+  simp [inner_add_left, inner_smul_left, ContinuousLinearMap.adjoint_inner_left,
+    inner_re_symm ξ (A ξ), RCLike.normSq_apply]
+  ring
+
 /-- A finite-dimensional linear operator remains normal when regarded as continuous. -/
 instance isStarNormal_toContinuousLinearMap {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [CompleteSpace E]
@@ -814,6 +978,67 @@ instance isStarNormal_toContinuousLinearMap {𝕜 E : Type*} [RCLike 𝕜]
     exact (star_comm_self (x := T)).map (Module.End.toContinuousLinearMap (𝕜 := 𝕜) E)
 
 end LinearMap
+
+section NormalKernels
+
+open scoped InnerProductSpace
+
+namespace LinearMap
+
+/-- For a family of normal operators on a finite-dimensional inner product space, the
+orthogonal complement of the joint kernel is the sum of their ranges. -/
+theorem orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {A : ι → E →ₗ[𝕜] E} (hA : ∀ i, IsStarNormal (A i)) :
+    (⨅ i, (A i).ker)ᗮ = ⨆ i, (A i).range := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have hker (i : ι) : (A i).toContinuousLinearMap.adjoint.ker = (A i).ker := by
+    have : IsStarNormal (A i) := hA i
+    simpa only [coe_toContinuousLinearMap] using
+      (ContinuousLinearMap.IsStarNormal.ker_adjoint_eq_ker
+        (T := (A i).toContinuousLinearMap) inferInstance)
+  have hjoint := ContinuousLinearMap.orthogonal_iInf_ker_eq_closure_iSup_range_adjoint
+    (fun i ↦ (A i).toContinuousLinearMap.adjoint)
+  have hclosed : (⨆ i, (A i).range : Submodule 𝕜 E).topologicalClosure = ⨆ i, (A i).range :=
+    (Submodule.isClosed_of_finiteDimensional _).submodule_topologicalClosure_eq
+  simpa only [hker, ContinuousLinearMap.adjoint_adjoint, coe_toContinuousLinearMap, hclosed]
+    using hjoint
+
+variable {𝕜 𝕝 E F ι : Type*} [RCLike 𝕜] [RCLike 𝕝]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕝 F] [FiniteDimensional 𝕝 F]
+  {σ : 𝕜 →+* 𝕝}
+  (f : E →ₛₗ[σ] F) {A : ι → E →ₗ[𝕜] E} {B : ι → F →ₗ[𝕝] F}
+
+/-- A semilinear map intertwining two families of normal operators sends the orthogonal
+complement of the source joint kernel into the orthogonal complement of the target joint kernel. -/
+theorem orthogonal_iInf_ker_le_comap_of_isStarNormal
+    (hA : ∀ i, IsStarNormal (A i)) (hB : ∀ i, IsStarNormal (B i))
+    (hintertwine : ∀ i x, f (A i x) = B i (f x)) :
+    (⨅ i, (A i).ker)ᗮ ≤ ((⨅ i, (B i).ker)ᗮ).comap f := by
+  rw [orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal hA,
+    orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal hB]
+  refine iSup_le fun i ↦ ?_
+  have hcomp : f.comp (A i) = (B i).comp f := LinearMap.ext (hintertwine i)
+  exact (range_le_comap_range_of_comp_eq hcomp).trans
+    (Submodule.comap_mono (le_iSup (fun j ↦ (B j).range) i))
+
+/-- A surjective semilinear map intertwining two families of normal operators maps the orthogonal
+complement of the source joint kernel onto the orthogonal complement of the target joint kernel. -/
+theorem map_orthogonal_iInf_ker_eq_of_isStarNormal [RingHomSurjective σ]
+    (hf : Function.Surjective f)
+    (hA : ∀ i, IsStarNormal (A i)) (hB : ∀ i, IsStarNormal (B i))
+    (hintertwine : ∀ i x, f (A i x) = B i (f x)) :
+    ((⨅ i, (A i).ker)ᗮ).map f = (⨅ i, (B i).ker)ᗮ := by
+  rw [orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal hA,
+    orthogonal_iInf_ker_eq_iSup_range_of_isStarNormal hB, Submodule.map_iSup]
+  refine congrArg iSup (funext fun i ↦ ?_)
+  have hcomp : f.comp (A i) = (B i).comp f := LinearMap.ext (hintertwine i)
+  exact (A i).map_range_eq_range_of_comp_eq hf hcomp.symm
+
+end LinearMap
+
+end NormalKernels
 
 namespace ContinuousLinearEquiv
 
