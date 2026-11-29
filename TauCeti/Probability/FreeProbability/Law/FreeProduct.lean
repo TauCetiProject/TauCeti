@@ -417,16 +417,19 @@ theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
     [TopologicalSpace B] [T2Space B] {f g : algebra μ →⋆ₐ[ℂ] B}
     (hf : Continuous f) (hg : Continuous g)
     (h : ∀ i, f (generator μ i) = g (generator μ i)) : f = g := by
-  let E : StarSubalgebra ℂ (algebra μ) :=
-    { toSubalgebra := AlgHom.equalizer f.toAlgHom g.toAlgHom
-      star_mem' := fun {a} (ha : f a = g a) => by
-        simp only [Subalgebra.mem_carrier, AlgHom.mem_equalizer, StarAlgHom.coe_toAlgHom,
-          map_star, ha] }
-  have hle : (StarAlgebra.adjoin ℂ (Set.range (generator μ))).topologicalClosure ≤ E :=
-    StarSubalgebra.topologicalClosure_minimal
-      (StarAlgebra.adjoin_le <| by rintro _ ⟨i, rfl⟩; exact h i) (isClosed_eq hf hg)
-  rw [topologicalClosure_starAlgebra_adjoin_range_generator μ] at hle
-  exact DFunLike.ext f g fun x => hle trivial
+  have heqOn :
+      Set.EqOn f g (StarAlgebra.adjoin ℂ (Set.range (generator μ)) : Set (algebra μ)) := by
+    intro x hx
+    induction hx using StarAlgebra.adjoin_induction with
+    | mem _ hx => rcases hx with ⟨i, rfl⟩; exact h i
+    | algebraMap _ => simp only [AlgHomClass.commutes]
+    | add _ _ _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+    | mul _ _ _ _ h₁ h₂ => simp only [map_mul, h₁, h₂]
+    | star _ _ h₁ => simp only [map_star, h₁]
+  refine DFunLike.ext f g fun x => heqOn.closure hf hg ?_
+  rw [← StarSubalgebra.topologicalClosure_coe,
+    topologicalClosure_starAlgebra_adjoin_range_generator μ]
+  trivial
 
 /-! #### Concrete von Neumann algebra realization -/
 
