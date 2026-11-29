@@ -59,6 +59,16 @@ def swapEquiv : CategoricalPullback F G ≌ CategoricalPullback G F where
       ((Category.comp_id _).trans (Category.id_comp _).symm))
   functor_unitIso_comp _ := hom_ext (Category.id_comp _) (Category.id_comp _)
 
+/-- The forward functor of the swap equivalence swaps the two projections. -/
+@[simp]
+theorem swapEquiv_functor : (swapEquiv F G).functor = swap F G :=
+  (rfl)
+
+/-- The inverse functor of the swap equivalence swaps the projections back. -/
+@[simp]
+theorem swapEquiv_inverse : (swapEquiv F G).inverse = swap G F :=
+  (rfl)
+
 instance isEquivalence_swap : (swap F G).IsEquivalence :=
   (swapEquiv F G).isEquivalence_functor
 
