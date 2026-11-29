@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
-public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Exponential.Matrix.SkewAdjoint
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Units
-public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Subalgebra.RestrictScalars
-import TauCeti.LinearAlgebra.QuadraticForm.Standard
 import TauCeti.Topology.Algebra.QuadraticForm.SpecialOrthogonal
 
 /-!
@@ -25,10 +22,9 @@ import TauCeti.Topology.Algebra.QuadraticForm.SpecialOrthogonal
 This file transports the matrix-exponential characterization of skew-adjoint Lie algebras to
 general-linear range carriers of special orthogonal groups. The main theorems treat any
 nondegenerate quadratic form `Q` on `n → 𝕜` over a finite-dimensional normed commutative
-`ℝ`-algebra `𝕜` (such as `ℝ` or `ℂ`), and specialize to the positive-definite `realCliffordForm n 0`
-carrier via `LieAlgebra.Orthogonal.so (Fin n) ℝ`. Over `ℂ`, Cartan's closed-subgroup theorem
-equips the range carrier of `SO(Q)` inside `(Matrix (Fin n) (Fin n) ℂ)ˣ` with a real Lie-group
-structure, and when `Q` is nondegenerate its real Lie algebra is identified with
+`ℝ`-algebra `𝕜` (such as `ℝ` or `ℂ`). Over `ℂ`, Cartan's closed-subgroup theorem equips the range
+carrier of `SO(Q)` inside `(Matrix (Fin n) (Fin n) ℂ)ˣ` with a real Lie-group structure, and when
+`Q` is nondegenerate its real Lie algebra is identified with
 `RestrictScalars ℝ ℂ (skewAdjointMatricesLieSubalgebra (toMatrix' Q.polarBilin))` and
 `RestrictScalars ℝ ℂ (skewAdjointLieSubalgebra Q.polarBilin)`.
 
@@ -39,10 +35,6 @@ structure, and when `Q` is nondegenerate its real Lie algebra is identified with
   identify the real exponential lines and closed-subgroup Lie algebra of
   `MonoidHom.range Q.specialOrthogonalToGeneralLinear` with
   `skewAdjointMatricesLieSubalgebra (toMatrix' Q.polarBilin)` for any nondegenerate `Q`.
-* `TauCeti.Lie.forall_lieExp_mem_range_specialOrthogonalToGeneralLinear_realCliffordForm_iff_mem_so`
-  and `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_realCliffordForm_lieSubalgebra_iff_mem_so`
-  specialize these characterizations to `realCliffordForm n 0` and
-  `LieAlgebra.Orthogonal.so (Fin n) ℝ`.
 * `TauCeti.Lie.complexSpecialOrthogonalEmbeddedLieSubgroupData`: closed-subgroup real Lie structure
   on the coordinate range of `SO(Q)` in `(Matrix (Fin n) (Fin n) ℂ)ˣ`.
 * `TauCeti.Lie.complexSpecialOrthogonalLieEquivSkewAdjointMatrices` and
@@ -101,54 +93,6 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_range_specialOr
     Q.forall_expUnit_smul_mem_range_specialOrthogonalToGeneralLinear_iff hQ]
 
 end General
-
-private theorem skewAdjointMatricesLieSubalgebra_toMatrix'_polarBilin_realCliffordForm (n : ℕ) :
-    skewAdjointMatricesLieSubalgebra
-        (LinearMap.BilinForm.toMatrix' (realCliffordFormZero n).polarBilin) =
-      LieAlgebra.Orthogonal.so (Fin n) ℝ := by
-  have hgram : LinearMap.BilinForm.toMatrix' (realCliffordFormZero n).polarBilin =
-        unitOfInvertible (2 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) := by
-    dsimp only [realCliffordFormZero]
-    rw [realCliffordForm_zero_eq_weightedSumSquares_one,
-      TauCeti.QuadraticForm.polarBilin_weightedSumSquares_one, map_nsmul,
-      ← Nat.cast_smul_eq_nsmul ℝ, Units.smul_def, val_unitOfInvertible, Nat.cast_ofNat]
-    exact congrArg ((2 : ℝ) • ·) (LinearMap.toMatrix'_toLinearMap₂' (1 : Matrix (Fin n) (Fin n) ℝ))
-  ext A
-  rw [hgram, LieAlgebra.Orthogonal.so]
-  exact mem_skewAdjointMatricesLieSubalgebra_unit_smul (unitOfInvertible (2 : ℝ)) 1 A
-
-/-- In the canonical matrix coordinates of the general linear Lie algebra, an element generates a
-one-parameter subgroup in the range of the positive-definite `realCliffordForm n 0`
-special-orthogonal carrier exactly when it is skew-symmetric. -/
--- Normalize the whole exponential-line predicate before range membership expands.
-@[simp↓]
-theorem forall_lieExp_mem_range_specialOrthogonalToGeneralLinear_realCliffordForm_iff_mem_so
-    (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
-    (∀ t : ℝ, lieExp ((unitsLieAlgebraLieEquiv
-        (R := Matrix (Fin n) (Fin n) ℝ)).symm (t • A)) ∈
-      MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
-        (realCliffordFormZero n))) ↔
-      A ∈ LieAlgebra.Orthogonal.so (Fin n) ℝ := by
-  rw [← skewAdjointMatricesLieSubalgebra_toMatrix'_polarBilin_realCliffordForm n]
-  exact forall_lieExp_mem_range_specialOrthogonalToGeneralLinear_iff
-    (realCliffordFormZero n) (nondegenerate_realCliffordForm n 0) A
-
-/-- A matrix belongs to the real orthogonal Lie algebra exactly when its inverse image under the
-canonical units Lie equivalence belongs to the Lie subalgebra of the positive-definite
-`realCliffordForm n 0` special-orthogonal carrier. -/
--- Normalize membership before the Lie equivalence simplifies to its linear equivalence.
-@[simp↓]
-theorem unitsLieAlgebraLieEquiv_symm_mem_realCliffordForm_lieSubalgebra_iff_mem_so
-    (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) :
-    (unitsLieAlgebraLieEquiv (R := Matrix (Fin n) (Fin n) ℝ)).symm A ∈
-        lieSubalgebraOfSubgroup
-          (MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
-            (realCliffordFormZero n)) :
-              Subgroup (Matrix (Fin n) (Fin n) ℝ)ˣ) ↔
-      A ∈ LieAlgebra.Orthogonal.so (Fin n) ℝ := by
-  rw [← skewAdjointMatricesLieSubalgebra_toMatrix'_polarBilin_realCliffordForm n]
-  exact unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_range_specialOrthogonal_iff
-    (realCliffordFormZero n) (nondegenerate_realCliffordForm n 0) A
 
 section Complex
 

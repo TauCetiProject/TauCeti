@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
-import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Coordinate

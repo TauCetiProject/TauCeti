@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Projection
 
 /-!
 # Smooth evenly covered neighborhoods for the compact Spin projection

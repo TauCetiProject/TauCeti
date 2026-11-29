@@ -40,6 +40,8 @@ unit-group carriers that serve as frame structure groups.
   proves that the carrier homomorphism is onto.
 * `TauCeti.CliffordAlgebra.isCoveringMap_spinToSpecialOrthogonalUnitsRange_realCliffordFormZero`
   proves that it is a covering map.
+* `TauCeti.CliffordAlgebra.isQuotientMap_spinToSpecialOrthogonalUnitsRange_realCliffordFormZero`
+  records the quotient property of the continuous carrier projection.
 
 ## References
 
@@ -93,6 +95,23 @@ theorem isCoveringMap_spinToSpecialOrthogonalUnitsRange_realCliffordFormZero (n 
   exact ((isCoveringMap_realCliffordSpinProjectionZero n).homeomorph_comp
     (realCliffordFormZero n).specialOrthogonalContinuousMulEquivRange.toHomeomorph).comp_homeomorph
       (spinGroupContinuousMulEquivUnitsRange (realCliffordForm n 0)).symm.toHomeomorph
+
+/-- The continuous projection between the closed real Spin and special-orthogonal carriers is a
+quotient map. -/
+theorem isQuotientMap_spinToSpecialOrthogonalUnitsRange_realCliffordFormZero (n : ℕ) :
+    Topology.IsQuotientMap (spinToSpecialOrthogonalUnitsRange (realCliffordFormZero n)) := by
+  let p : MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0)) →ₜ*
+      MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear (realCliffordFormZero n)) :=
+    spinToSpecialOrthogonalUnitsRange (realCliffordFormZero n)
+  -- Retype the continuous projection to `realCliffordForm n 0` so `CompactSpace` matches its
+  -- domain.
+  change Topology.IsQuotientMap p
+  let _ : CompactSpace (MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0))) :=
+    Homeomorph.compactSpace
+      (spinGroupContinuousMulEquivUnitsRange (realCliffordForm n 0)).toHomeomorph
+  apply Topology.IsQuotientMap.of_surjective_continuous
+  · exact spinToSpecialOrthogonalUnitsRange_realCliffordFormZero_surjective n
+  · exact p.continuous
 
 end
 

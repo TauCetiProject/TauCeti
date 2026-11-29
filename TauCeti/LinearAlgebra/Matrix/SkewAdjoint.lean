@@ -36,6 +36,10 @@ inverse; and a scalar matrix `c • 1` can only preserve an invertible `J` when 
 
 * `Matrix.isUnit_of_mul_self_eq_neg_one`: a form matrix whose square is minus the identity
   is a unit over any ring.
+* `Matrix.skewAdjointDefect`: the linear map `A ↦ Aᵀ * J + J * A` measuring failure of
+  skew-adjointness for `J`.
+* `Matrix.mem_skewAdjointMatricesSubmodule_iff_skewAdjointDefect`: a matrix is skew-adjoint for
+  `J` if and only if `Matrix.skewAdjointDefect J A = 0`.
 * `Matrix.isSkewAdjoint_iff_inv_mul_transpose_mul_eq_neg`: for invertible `J`, a matrix `A` is
   skew-adjoint for `J` exactly when `J⁻¹ * Aᵀ * J = -A`.
 * `Matrix.transposeConj_mul`: for invertible `J`, the operator `Matrix.transposeConj J` reverses
@@ -74,6 +78,31 @@ theorem isUnit_of_mul_self_eq_neg_one [Ring R] [DecidableEq n] {J : Matrix n n R
 section
 
 variable [CommRing R]
+
+section Defect
+
+variable [DecidableEq n]
+
+/-- The linear map `A ↦ Aᵀ * J + J * A`, whose kernel consists of the matrices skew-adjoint for
+`J`. -/
+def skewAdjointDefect (J : Matrix n n R) : Matrix n n R →ₗ[R] Matrix n n R where
+  toFun A := Aᵀ * J + J * A
+  map_add' A B := by simp only [Matrix.transpose_add, add_mul, mul_add]; abel
+  map_smul' c A := by simp [Matrix.transpose_smul, smul_add]
+
+/-- Applying `skewAdjointDefect` evaluates `Aᵀ * J + J * A`. -/
+@[simp]
+theorem skewAdjointDefect_apply (J A : Matrix n n R) :
+    skewAdjointDefect J A = Aᵀ * J + J * A := by
+  rw [skewAdjointDefect]
+  rfl
+
+/-- A matrix is skew-adjoint for `J` if and only if its skew-adjoint defect vanishes. -/
+theorem mem_skewAdjointMatricesSubmodule_iff_skewAdjointDefect (J A : Matrix n n R) :
+    A ∈ skewAdjointMatricesSubmodule J ↔ skewAdjointDefect J A = 0 := by
+  simp [Matrix.IsSkewAdjoint, Matrix.IsAdjointPair, eq_neg_iff_add_eq_zero]
+
+end Defect
 
 /-- For an invertible `J`, a matrix `A` is skew-adjoint for `J` exactly when its transpose is
 conjugate to `-A`: `J⁻¹ * Aᵀ * J = -A`. -/

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Matrix.BaseChange
-import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
 # Extension of scalars for skew-adjoint matrix Lie algebras

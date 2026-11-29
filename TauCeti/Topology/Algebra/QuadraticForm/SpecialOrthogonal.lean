@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Coordinate
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.Closed
 
 /-!
 # Topology and general-linear range of special orthogonal groups in coordinates
@@ -18,10 +19,10 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 For a quadratic map `Q` on a finite coordinate space `n → R`, this file induces the
 standard coordinate topology from the faithful map of `specialOrthogonalGroup Q` into `GL(n, R)`
 defined in `TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic` and proves that the
-coordinate ranges of `O(Q)` and `SO(Q)` inside `GL(n, R)` are closed for a quadratic form over a
-Hausdorff topological ring. Over a topological ring the resulting special orthogonal group is a
-topological group, topologically isomorphic to its range in `GL(n, R)`, and it is Hausdorff when
-`R` is Hausdorff.
+coordinate range of `SO(Q)` inside `GL(n, R)` is closed for a quadratic form over a Hausdorff
+topological ring. Over a topological ring the resulting special orthogonal group is a topological
+group, topologically isomorphic to its range in `GL(n, R)`, and it is Hausdorff when `R` is
+Hausdorff.
 
 The construction applies to an arbitrary quadratic map on the coordinate space. It does not use a
 Clifford algebra or a Spin group.
@@ -32,9 +33,8 @@ Clifford algebra or a Spin group.
   `QuadraticMap.specialOrthogonalContinuousMulEquivRange`: the coordinate inclusion is a
   topological embedding for any `[DecidableEq n]` and identifies `SO(Q)` with its range in
   `GL(n, R)` as a topological group.
-* `QuadraticMap.isClosed_range_orthogonalToGeneralLinear` and
-  `QuadraticMap.isClosed_range_specialOrthogonalToGeneralLinear`: the coordinate ranges of
-  `O(Q)` and `SO(Q)` are closed in `GL(n, R)` over a Hausdorff topological ring.
+* `QuadraticMap.isClosed_range_specialOrthogonalToGeneralLinear`: the coordinate range of
+  `SO(Q)` is closed in `GL(n, R)` over a Hausdorff topological ring.
 * `TauCeti.QuadraticMap.continuous_coe_specialOrthogonalGroup_pi`: the inclusion into the linear
   automorphism group is continuous for the coordinate topology.
 -/
@@ -164,24 +164,6 @@ section ClosedRange
 
 variable {n : Type u} [Fintype n] [DecidableEq n]
   {R : Type v} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
-
-/-- The coordinate range of the orthogonal group of a quadratic form over a Hausdorff topological
-ring is closed in `GL(n, R)`. -/
-theorem isClosed_range_orthogonalToGeneralLinear (Q : QuadraticForm R (n → R)) :
-    IsClosed (Set.range Q.orthogonalToGeneralLinear) := by
-  let _ : TopologicalSpace (Module.End R (n → R)) := moduleTopology R (Module.End R (n → R))
-  have : ContinuousAdd (Module.End R (n → R)) := IsModuleTopology.toContinuousAdd R _
-  have hset : Set.range Q.orthogonalToGeneralLinear =
-      (fun U : Matrix.GeneralLinearGroup n R ↦ Matrix.toLin' (U : Matrix n n R)) ⁻¹'
-        {f : Module.End R (n → R) | ∀ x : n → R, Q (f x) = Q x} := by
-    ext U
-    simp only [← MonoidHom.coe_range, SetLike.mem_coe, mem_range_orthogonalToGeneralLinear_iff,
-      Set.mem_preimage, Set.mem_ofPred_eq, Matrix.toLin'_apply]
-  rw [hset]
-  exact (Q.isClosed_setOfPred_forall_map_app Q.continuous).preimage
-    ((IsModuleTopology.continuous_of_linearMap
-      (Matrix.toLin' : Matrix n n R ≃ₗ[R] Module.End R (n → R)).toLinearMap).comp
-      Units.continuous_val)
 
 /-- The coordinate range of the special orthogonal group of a quadratic form over a Hausdorff
 topological ring is closed in `GL(n, R)`. -/
