@@ -125,7 +125,7 @@ map. -/
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-      ModuleCat.hom_comp, ModuleCat.hom_ofHom, hom_comp, continuousMonoidHom_comp]
+      ModuleCat.hom_comp, ModuleCat.hom_ofHom, hom_comp, toContinuousMonoidHom_comp]
     rw [lieMapKer_comp (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
       (I'' := L.obj.modelWithCorners)]
     -- `AddMonoidHom.toIntLinearMap` of a composite is the composite of the `ℤ`-linear maps, by
@@ -172,13 +172,13 @@ def lieExpKerFunctorFullyFaithful : lieExpKerFunctor.{u, v, w}.FullyFaithful whe
     apply ModuleCat.hom_ext
     refine LinearMap.ext fun X ↦ Subtype.ext ?_
     refine (coe_lieExpKerFunctor_map_hom_hom_apply _ X).trans ?_
-    rw [ObjectProperty.homMk_hom, hom_ofHom, continuousMonoidHom_toContMDiffMonoidMorphism]
+    rw [ObjectProperty.homMk_hom, hom_ofHom, toContinuousMonoidHom_toContMDiffMonoidMorphism]
     exact lieMap_lieExpKerPreimage g X
   preimage_map {G K} f := by
     apply ObjectProperty.hom_ext
-    apply continuousMonoidHom_hom_injective
+    apply toContinuousMonoidHom_hom_injective
     dsimp only
-    rw [ObjectProperty.homMk_hom, hom_ofHom, continuousMonoidHom_toContMDiffMonoidMorphism]
+    rw [ObjectProperty.homMk_hom, hom_ofHom, toContinuousMonoidHom_toContMDiffMonoidMorphism]
     exact (existsUnique_continuousMonoidHom_lieMap_ker (I := G.obj.modelWithCorners)
       (I' := K.obj.modelWithCorners) (lieExpKerFunctor.map f).hom.hom.toAddMonoidHom).unique
       (lieMap_lieExpKerPreimage (lieExpKerFunctor.map f))
