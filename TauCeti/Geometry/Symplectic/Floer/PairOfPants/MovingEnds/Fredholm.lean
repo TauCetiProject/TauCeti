@@ -830,8 +830,10 @@ and `J` along `u` be `C³` on the plane minus the centers, with `J` compatible a
 let `u` solve the Floer equation of `(J, K_s, K_t)` beyond `s = 2` on each end, with loops
 converging uniformly to the orbits and slice defects tending uniformly to zero. Then the
 realization `D_u : W^{1,2}_0 → L²` of the linearized Floer operator for the weight
-`TauCeti.Floer.movingEndsWeight c` is Fredholm. The datum `puncturedSpherePerturbation c a H Hout`
-itself is the case `K_s`, `K_t` equal to its components everywhere. -/
+`TauCeti.Floer.movingEndsWeight c` is Fredholm. When `H i` and `Hout` are `C⁴`, the datum
+`puncturedSpherePerturbation c a H Hout` itself is the case `K_s`, `K_t` equal to its components
+everywhere, with `hKs`, `hKt` given by
+`TauCeti.Floer.contDiffAt_uncurry_puncturedSpherePerturbation`. -/
 theorem isFredholm_floerConformalSobolevOperator_of_movingEnds (ω : SymplecticForm V)
     {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
