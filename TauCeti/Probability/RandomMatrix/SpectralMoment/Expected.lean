@@ -302,9 +302,10 @@ section Convergence
 
 /-- **Expected spectral moment convergence for triangular Wigner arrays.** For independent entries
 in the `(n + 1) × (n + 1)` corner on possibly varying probability spaces `(Ω n, P n)` whose `k`th
-absolute moments are uniformly bounded by `B` and whose strictly upper entries are centered with
-common second absolute moment `s`, the expected `k`th empirical spectral moment of `H_{n+1}`
-converges to the `k`th moment of `semicircleReal 0 s` (for every `k : ℕ`). -/
+absolute moments are uniformly bounded by `B` and whose strictly upper entries are centered (with
+common second absolute moment `s` when `k` is positive and even), the expected `k`th empirical
+spectral moment of `H_{n+1}` converges to the `k`th moment of `semicircleReal 0 s` (for every
+`k : ℕ`). -/
 theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : (n : ℕ) → Measure (Ω n)}
     {ξ : (n : ℕ) → StrictUpper → Ω n → ℂ} {η : (n : ℕ) → ℕ → Ω n → ℝ}
@@ -317,11 +318,16 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     (hηp : ∀ n, ∀ i < n + 1, MemLp (η n i) (k : ℕ) (P n))
     (hξ : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ k ∂P n ≤ B)
     (hη : ∀ n, ∀ i < n + 1, ∫ ω, ‖η n i ω‖ ^ k ∂P n ≤ B)
-    (hξsq : ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ 2 ∂P n = s) :
+    (hξsq : 0 < k → Even k →
+      ∀ n (ij : StrictUpper), ij.val.2 < n + 1 → ∫ ω, ‖ξ n ij ω‖ ^ 2 ∂P n = s) :
     Tendsto (fun n ↦ ∫ ω, (∫ x, x ^ k
         ∂((wignerMatrix (ξ n) (η n) (n + 1) ω).spectralMeasure
           (wignerMatrix_isHermitian (ξ n) (η n) ω (n + 1)) : Measure ℝ)) ∂P n)
       atTop (𝓝 (∫ x, x ^ k ∂semicircleReal 0 s)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have (n : ℕ) : IsProbabilityMeasure (P n) := (hindep n).isProbabilityMeasure
+    simpa only [pow_zero, integral_const, probReal_univ, smul_eq_mul, mul_one] using
+      tendsto_const_nhds
   have hnat : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)
   rcases k.even_or_odd' with ⟨m, rfl | rfl⟩
@@ -333,7 +339,8 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hlim
     rw [Real.norm_eq_abs]
     exact abs_integral_integral_pow_two_mul_spectralMeasure_wignerMatrix_sub_le
-      (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n) (hξsq n)
+      (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)
+      (hξsq (Nat.pos_of_ne_zero hk) (even_two_mul m) n)
   · rw [integral_pow_two_mul_add_one_semicircleReal_zero]
     have hlim : Tendsto (fun n : ℕ ↦
         (m + 1 : ℝ) ^ (2 * m + 1) * B / Real.sqrt (n + 1 : ℕ)) atTop (𝓝 0) := by
@@ -344,9 +351,10 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
       (hindep n) (hξzero n) (hξp n) (hηp n) (hξ n) (hη n)
 
 /-- **Expected spectral moment convergence for Wigner matrices.** On a single infinite entry array
-with independent coordinates, centered off-diagonal entries of common second absolute moment `s`,
-and uniformly bounded `k`th absolute moments, the expected `k`th empirical spectral moment of
-`H_{n+1}` converges to `∫ x ^ k ∂semicircleReal 0 s` (for every `k : ℕ`). -/
+with independent coordinates, centered off-diagonal entries (with common second absolute moment `s`
+when `k` is positive and even), and uniformly bounded `k`th absolute moments, the expected `k`th
+empirical spectral moment of `H_{n+1}` converges to `∫ x ^ k ∂semicircleReal 0 s`
+(for every `k : ℕ`). -/
 theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {ξ : StrictUpper → Ω → ℂ} {η : ℕ → Ω → ℝ} {k : ℕ} {B : ℝ} {s : ℝ≥0}
@@ -354,7 +362,7 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix
     (hξzero : ∀ ij, ∫ ω, ξ ij ω ∂P = 0)
     (hξp : ∀ ij, MemLp (ξ ij) (k : ℕ) P) (hηp : ∀ i, MemLp (η i) (k : ℕ) P)
     (hξ : ∀ ij, ∫ ω, ‖ξ ij ω‖ ^ k ∂P ≤ B) (hη : ∀ i, ∫ ω, ‖η i ω‖ ^ k ∂P ≤ B)
-    (hξsq : ∀ ij, ∫ ω, ‖ξ ij ω‖ ^ 2 ∂P = s) :
+    (hξsq : 0 < k → Even k → ∀ ij, ∫ ω, ‖ξ ij ω‖ ^ 2 ∂P = s) :
     Tendsto (fun n ↦ ∫ ω, (∫ x, x ^ k
         ∂((wignerMatrix ξ η (n + 1) ω).spectralMeasure
           (wignerMatrix_isHermitian ξ η ω (n + 1)) : Measure ℝ)) ∂P)
@@ -363,7 +371,7 @@ theorem tendsto_integral_integral_pow_spectralMeasure_wignerMatrix
     (fun _ ↦ iIndepFun_sumElim_ofReal_subtype_lt hindep)
     (fun _ ij _ ↦ hξzero ij)
     (fun _ ij _ ↦ hξp ij) (fun _ i _ ↦ hηp i)
-    (fun _ ij _ ↦ hξ ij) (fun _ i _ ↦ hη i) (fun _ ij _ ↦ hξsq ij)
+    (fun _ ij _ ↦ hξ ij) (fun _ i _ ↦ hη i) (fun hk heven _ ij _ ↦ hξsq hk heven ij)
 
 /-- **Weak convergence of expected empirical spectral measures for triangular Wigner arrays.**
 For independent corner entries on varying spaces `(Ω n, P n)` with centered strictly upper entries
@@ -401,7 +409,7 @@ theorem tendsto_bind_spectralMeasure_wignerMatrix'
   have hconv := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix'
     (B := max B₁ B₂) hindep hξzero (hξp k) (hηp k)
     (fun n ij hij ↦ (hB₁ n ij hij).trans (le_max_left _ _))
-    (fun n i hi ↦ (hB₂ n i hi).trans (le_max_right _ _)) hξsq
+    (fun n i hi ↦ (hB₂ n i hi).trans (le_max_right _ _)) (fun _ _ ↦ hξsq)
   exact hconv.congr fun n ↦
     (integral_pow_bind_spectralMeasure_wignerMatrix (hξp k n) (hηp k n)).symm
 
