@@ -350,7 +350,8 @@ theorem cubicScalarCoefficient_one : cubicScalarCoefficient N 1 = 1 :=
 /-- The scalar coefficient is a trace. -/
 theorem cubicScalarCoefficient_mul_comm (x y : CubicTorus N) :
     cubicScalarCoefficient N (x * y) = cubicScalarCoefficient N (y * x) := by
-  rw [cubicScalarCoefficient_eq_scalarTrace, scalarTrace_mul_comm]
+  rw [cubicScalarCoefficient_eq_repr_one, cubicScalarCoefficient_eq_repr_one,
+    repr_mul_apply_one_comm]
 
 /-- The scalar coefficient of a product of two basis elements: `s(W(a) W(b))` is `1` when
 `a + b = 0` and `0` otherwise. -/

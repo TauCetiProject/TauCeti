@@ -12,7 +12,8 @@ public import TauCeti.Algebra.MonoidAlgebra.Twisted.MapDomain
 
 Every twisted monoid algebra `twistedMonoidAlgebra k G α` carries the linear functional
 `TauCeti.TwistedMonoidAlgebra.scalarTrace` reading off the `1 : G` coordinate in `basis`. When `G`
-is a group, `scalarTrace` is tracial with nondegenerate multiplication pairing.
+is a group, `scalarTrace` is tracial (`TauCeti.TwistedMonoidAlgebra.repr_mul_apply_one_comm`) with
+nondegenerate multiplication pairing.
 
 ## Main definitions
 
@@ -22,7 +23,6 @@ is a group, `scalarTrace` is tracial with nondegenerate multiplication pairing.
 
 * `TauCeti.TwistedMonoidAlgebra.scalarTrace_mapDomain_of_eq_one`,
   `TauCeti.TwistedMonoidAlgebra.scalarTrace_mapDomain_of_injective`,
-  `TauCeti.TwistedMonoidAlgebra.scalarTrace_mul_comm`,
   `TauCeti.TwistedMonoidAlgebra.eq_zero_of_forall_scalarTrace_mul_eq_zero`.
 
 ## References
@@ -103,11 +103,6 @@ variable {k G : Type*} [CommSemiring k] [Group G] {α : G → G → kˣ} [IsFact
     scalarTrace k G α (of g * x) = (α g g⁻¹ : k) * (basis k G α).repr x g⁻¹ := by
   rw [scalarTrace_apply, repr_mul_apply_one_comm, ← scalarTrace_apply, scalarTrace_mul_of,
     IsFactorSet.apply_inv_eq_inv_apply α g, mul_comm]
-
-/-- `scalarTrace` is tracial when `G` is a group. -/
-theorem scalarTrace_mul_comm (x y : twistedMonoidAlgebra k G α) :
-    scalarTrace k G α (x * y) = scalarTrace k G α (y * x) := by
-  rw [scalarTrace_apply, scalarTrace_apply, repr_mul_apply_one_comm]
 
 /-- **Nondegeneracy of `scalarTrace`**: an element annihilated by every right factor is `0`. -/
 theorem eq_zero_of_forall_scalarTrace_mul_eq_zero {x : twistedMonoidAlgebra k G α}
