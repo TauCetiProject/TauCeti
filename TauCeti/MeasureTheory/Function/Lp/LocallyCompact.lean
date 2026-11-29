@@ -214,9 +214,7 @@ theorem Integrable.exists_sum_compactlySupported_tendsto {X E : Type*} [Topologi
   have hL1_eq (n : ℕ) :
       (φ n).integrable.toL1 (φ n) =
         ∑ i ∈ Finset.range (n + 1), CompactlySupportedContinuousMap.toLp 1 μ ℝ (u i) := by
-    rw [← map_sum]
-    exact Lp.ext
-      ((φ n).integrable.coeFn_toL1.trans (CompactlySupportedContinuousMap.coeFn_toLp ℝ (φ n)).symm)
+    rw [← map_sum, CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1]
   have hL1 : Tendsto (fun n => (φ n).integrable.toL1 (φ n)) atTop (𝓝 (hf.toL1 f)) := by
     simp_rw [hL1_eq]
     exact hu_sum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)

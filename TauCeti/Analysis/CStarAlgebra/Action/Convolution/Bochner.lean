@@ -28,14 +28,11 @@ integrable functions `f, g : G → A` by the pointwise Bochner formulas
 * `(α.bochnerInvolution f) s = c(s) • α s (star (f s⁻¹))`,
 
 where `c = MeasureTheory.Measure.modularCharacter` is Mathlib's modular character
-(`g ↦ μ(· * g⁻¹) / μ`, equal to `Δ⁻¹` in Williams' normalization). No global Fubini or
+(`g ↦ μ(· * g⁻¹) / μ`, equal to `Δ⁻¹` in Williams' normalization). The unbundled pointwise
+formulas `TauCeti.CStarAction.bochnerConvolution` and `TauCeti.CStarAction.bochnerInvolution` and
+their algebraic laws live in `TauCeti.Analysis.CStarAlgebra.Action.Convolution.Basic` and
+`TauCeti.Analysis.CStarAlgebra.Action.Involution`, respectively. No global Fubini or
 second-countability hypotheses are required on non-σ-compact groups.
-
-## Main definitions
-
-* `TauCeti.CStarAction.bochnerConvolution`: the pointwise Bochner twisted convolution of two
-  functions `G → A`.
-* `TauCeti.CStarAction.bochnerInvolution`: the pointwise twisted involution of a function `G → A`.
 
 ## Main statements
 
@@ -75,167 +72,6 @@ open scoped CompactlySupported ENNReal NNReal
 namespace TauCeti.CStarAction
 
 variable {G A : Type*} [Group G] [TopologicalSpace G] [NonUnitalCStarAlgebra A]
-
-/-! ### Pointwise Bochner twisted convolution and twisted involution -/
-
-section BochnerConvolutionDef
-
-variable [MeasurableSpace G]
-
-/-- Pointwise Bochner twisted convolution `(f ⋆ g) s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ` of two
-coefficient functions `f g : G → A`. -/
-def bochnerConvolution (α : CStarAction G A) (μ : Measure G) (f g : G → A) (s : G) : A :=
-  ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ
-
-/-- Evaluation of `bochnerConvolution` at a group element. -/
-theorem bochnerConvolution_apply (α : CStarAction G A) (μ : Measure G) (f g : G → A) (s : G) :
-    α.bochnerConvolution μ f g s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ :=
-  (rfl)
-
-/-- Left zero law for `bochnerConvolution`. -/
-@[simp]
-theorem bochnerConvolution_zero_left (α : CStarAction G A) (μ : Measure G) (g : G → A) :
-    α.bochnerConvolution μ 0 g = 0 := by
-  ext s
-  simp [bochnerConvolution_apply]
-
-/-- Right zero law for `bochnerConvolution`. -/
-@[simp]
-theorem bochnerConvolution_zero_right (α : CStarAction G A) (μ : Measure G) (f : G → A) :
-    α.bochnerConvolution μ f 0 = 0 := by
-  ext s
-  simp [bochnerConvolution_apply]
-
-/-- Left scalar law for `bochnerConvolution`. -/
-@[simp]
-theorem bochnerConvolution_smul_left (α : CStarAction G A) (μ : Measure G)
-    (c : ℂ) (f g : G → A) :
-    α.bochnerConvolution μ (c • f) g = c • α.bochnerConvolution μ f g := by
-  ext s
-  simp [bochnerConvolution_apply, smul_mul_assoc, integral_smul]
-
-/-- Right scalar law for `bochnerConvolution`. -/
-@[simp]
-theorem bochnerConvolution_smul_right (α : CStarAction G A) (μ : Measure G)
-    (c : ℂ) (f g : G → A) :
-    α.bochnerConvolution μ f (c • g) = c • α.bochnerConvolution μ f g := by
-  ext s
-  simp [bochnerConvolution_apply, mul_smul_comm, integral_smul]
-
-/-- Pointwise left additivity for `bochnerConvolution` at `s` when both integrands are integrable
-there. -/
-theorem bochnerConvolution_add_left_apply (α : CStarAction G A) (μ : Measure G)
-    {f₁ f₂ g : G → A} {s : G}
-    (hf₁ : Integrable (fun r => f₁ r * α r (g (r⁻¹ * s))) μ)
-    (hf₂ : Integrable (fun r => f₂ r * α r (g (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ (f₁ + f₂) g s =
-      α.bochnerConvolution μ f₁ g s + α.bochnerConvolution μ f₂ g s := by
-  simp only [bochnerConvolution_apply, Pi.add_apply, add_mul]
-  exact integral_add hf₁ hf₂
-
-/-- Left additivity almost everywhere for `bochnerConvolution` under a.e.-integrability of the
-integrands. -/
-theorem bochnerConvolution_add_left (α : CStarAction G A) (μ : Measure G) {f₁ f₂ g : G → A}
-    (hf₁ : ∀ᵐ s ∂μ, Integrable (fun r => f₁ r * α r (g (r⁻¹ * s))) μ)
-    (hf₂ : ∀ᵐ s ∂μ, Integrable (fun r => f₂ r * α r (g (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ (f₁ + f₂) g =ᵐ[μ]
-      α.bochnerConvolution μ f₁ g + α.bochnerConvolution μ f₂ g := by
-  filter_upwards [hf₁, hf₂] with s hs₁ hs₂
-  exact α.bochnerConvolution_add_left_apply μ hs₁ hs₂
-
-/-- Pointwise right additivity for `bochnerConvolution` at `s` when both integrands are integrable
-there. -/
-theorem bochnerConvolution_add_right_apply (α : CStarAction G A) (μ : Measure G)
-    {f g₁ g₂ : G → A} {s : G}
-    (hg₁ : Integrable (fun r => f r * α r (g₁ (r⁻¹ * s))) μ)
-    (hg₂ : Integrable (fun r => f r * α r (g₂ (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ f (g₁ + g₂) s =
-      α.bochnerConvolution μ f g₁ s + α.bochnerConvolution μ f g₂ s := by
-  simp only [bochnerConvolution_apply, Pi.add_apply, map_add, mul_add]
-  exact integral_add hg₁ hg₂
-
-/-- Right additivity almost everywhere for `bochnerConvolution` under a.e.-integrability of the
-integrands. -/
-theorem bochnerConvolution_add_right (α : CStarAction G A) (μ : Measure G) {f g₁ g₂ : G → A}
-    (hg₁ : ∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g₁ (r⁻¹ * s))) μ)
-    (hg₂ : ∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g₂ (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ f (g₁ + g₂) =ᵐ[μ]
-      α.bochnerConvolution μ f g₁ + α.bochnerConvolution μ f g₂ := by
-  filter_upwards [hg₁, hg₂] with s hs₁ hs₂
-  exact α.bochnerConvolution_add_right_apply μ hs₁ hs₂
-
-/-- On compactly supported continuous functions, `bochnerConvolution` agrees with `convolution`. -/
-theorem bochnerConvolution_coe [IsTopologicalGroup G] [OpensMeasurableSpace G]
-    (α : CStarAction G A) (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f g : C_c(G, A)) :
-    α.bochnerConvolution μ f g = α.convolution μ f g := by
-  ext s
-  rw [bochnerConvolution_apply, convolution_apply]
-
-end BochnerConvolutionDef
-
-section BochnerInvolutionDef
-
-variable [IsTopologicalGroup G] [LocallyCompactSpace G]
-
-/-- Pointwise twisted involution `(f*) s = c(s) • α s (star (f s⁻¹))` of an arbitrary coefficient
-function `f : G → A`, where `c` is `MeasureTheory.Measure.modularCharacter`. -/
-def bochnerInvolution (α : CStarAction G A) (f : G → A) (s : G) : A :=
-  ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star (f s⁻¹))
-
-/-- Evaluation of `bochnerInvolution` at a group element. -/
-theorem bochnerInvolution_apply (α : CStarAction G A) (f : G → A) (s : G) :
-    α.bochnerInvolution f s = ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star (f s⁻¹)) :=
-  (rfl)
-
-/-- `bochnerInvolution` maps `0` to `0`. -/
-@[simp]
-theorem bochnerInvolution_zero (α : CStarAction G A) :
-    α.bochnerInvolution 0 = 0 := by
-  ext s
-  simp [bochnerInvolution_apply]
-
-/-- `bochnerInvolution` is additive. -/
-@[simp]
-theorem bochnerInvolution_add (α : CStarAction G A) (f g : G → A) :
-    α.bochnerInvolution (f + g) = α.bochnerInvolution f + α.bochnerInvolution g := by
-  ext s
-  simp [bochnerInvolution_apply, smul_add]
-
-/-- `bochnerInvolution` is conjugate-linear over `ℂ`. -/
-@[simp]
-theorem bochnerInvolution_smul (α : CStarAction G A) (c : ℂ) (f : G → A) :
-    α.bochnerInvolution (c • f) = star c • α.bochnerInvolution f := by
-  ext s
-  simp only [bochnerInvolution_apply, Pi.smul_apply, star_smul, map_smul]
-  exact smul_comm _ _ _
-
-/-- On compactly supported continuous functions, `bochnerInvolution` agrees with
-`twistedInvolution`. -/
-theorem bochnerInvolution_coe (α : CStarAction G A) (f : C_c(G, A)) :
-    α.bochnerInvolution f = α.twistedInvolution f := by
-  ext s
-  rw [bochnerInvolution_apply, twistedInvolution_apply]
-
-/-- Applying `bochnerInvolution` twice recovers the original function pointwise. -/
-@[simp]
-theorem bochnerInvolution_bochnerInvolution (α : CStarAction G A) (f : G → A) :
-    α.bochnerInvolution (α.bochnerInvolution f) = f := by
-  ext s
-  have hc : Measure.modularCharacter s * Measure.modularCharacter s⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel, map_one]
-  have hc' : ((Measure.modularCharacter s : ℝ) : ℂ) *
-      ((Measure.modularCharacter s⁻¹ : ℝ) : ℂ) = 1 := by
-    exact_mod_cast hc
-  simp only [bochnerInvolution_apply, inv_inv, star_smul, map_star, star_star, map_smul,
-    Complex.star_def, Complex.conj_ofReal, apply_inv_apply, smul_smul, hc', one_smul]
-
-/-- The norm of `bochnerInvolution f s` is weighted by the modular character at `s`. -/
-@[simp]
-theorem norm_bochnerInvolution_apply (α : CStarAction G A) (f : G → A) (s : G) :
-    ‖α.bochnerInvolution f s‖ = (Measure.modularCharacter s : ℝ) * ‖f s⁻¹‖ := by
-  simp [bochnerInvolution_apply, norm_smul, StarAlgEquiv.norm_map]
-
-end BochnerInvolutionDef
 
 /-! ### Bochner twisted convolution and involution for left-invariant measures with `μ.inv ≪ μ` -/
 
@@ -350,12 +186,6 @@ private theorem ae_integrable_and_tendsto_convolution (hinv : μ.inv ≪ μ)
       (fun n => (α.integrable_integrand (φ n) (ψ n) μ s).aestronglyMeasurable)
       hDs_int hr_bound hr_lim
 
-omit [IsTopologicalGroup G] [LocallyCompactSpace G] [μ.InnerRegularCompactLTTop]
-  [μ.IsMulLeftInvariant] in
-private theorem toL1_eq_integrable_toL1 (f : ConvolutionAlgebra α μ) :
-    ConvolutionAlgebra.toL1 f = f.ofConv.integrable.toL1 f.ofConv :=
-  Lp.ext ((ConvolutionAlgebra.coeFn_toL1 f).trans f.ofConv.integrable.coeFn_toL1.symm)
-
 -- Expand `L¹` approximations into telescopic series in `C_c(G, A)` and exchange integration on
 -- each compactly supported term to avoid global Fubini or second-countability assumptions.
 private theorem bochnerConvolution_core (hinv : μ.inv ≪ μ) {f g : G → A}
@@ -400,10 +230,8 @@ private theorem bochnerConvolution_core (hinv : μ.inv ≪ μ) {f g : G → A}
   have hmul_eq (n : ℕ) :
       α.convolutionL1 μ ((φ n).integrable.toL1 (φ n)) ((ψ n).integrable.toL1 (ψ n)) =
         (α.convolution μ (φ n) (ψ n)).integrable.toL1 (α.convolution μ (φ n) (ψ n)) := by
-    simpa only [toL1_eq_integrable_toL1, ConvolutionAlgebra.ofConv_toConv,
-      ConvolutionAlgebra.ofConv_mul] using
-      (ConvolutionAlgebra.toL1_mul (α := α) (μ := μ)
-        (ConvolutionAlgebra.toConv (φ n)) (ConvolutionAlgebra.toConv (ψ n))).symm
+    simpa only [CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1] using
+      α.convolutionL1_toLp (μ := μ) (φ n) (ψ n)
   simp_rw [hmul_eq] at hmul_tendsto
   exact tendsto_nhds_unique hmul_tendsto hh_tendsto
 
@@ -535,9 +363,8 @@ private theorem bochnerInvolution_core (hinv : μ.inv ≪ μ) {f : G → A} (hf 
   have hstar_eq (n : ℕ) :
       α.twistedInvolutionL1 μ ((φ n).integrable.toL1 (φ n)) =
         (α.twistedInvolution (φ n)).integrable.toL1 (α.twistedInvolution (φ n)) := by
-    simpa only [toL1_eq_integrable_toL1, ConvolutionAlgebra.ofConv_toConv,
-      ConvolutionAlgebra.ofConv_star] using
-      (ConvolutionAlgebra.toL1_star (α := α) (μ := μ) (ConvolutionAlgebra.toConv (φ n))).symm
+    simpa only [CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1] using
+      α.twistedInvolutionL1_toLp (μ := μ) (φ n)
   simp_rw [hstar_eq] at hstar_tendsto
   exact tendsto_nhds_unique hstar_tendsto hh_tendsto
 
