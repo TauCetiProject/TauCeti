@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.StarProjection
+public import TauCeti.Algebra.Star.Projection.Equivalence
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.PartialIsometry
 public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 
@@ -14,8 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 
 This file defines rectangular Murray–von Neumann equivalence (`CStarMatrix.MurrayVonNeumannEquiv`)
 across rectangular matrices, and compares it with projection unitary equivalence
-(`TauCeti.IsUnitarilyEquivalent` from `TauCeti.Algebra.Star.StarProjection`; projection homotopy
-`TauCeti.IsHomotopicProjection` is in `TauCeti.Topology.Algebra.Star.StarProjection`).
+(`TauCeti.IsUnitarilyEquivalent` from `TauCeti.Algebra.Star.Projection.Equivalence`;
+projection homotopy `TauCeti.IsHomotopicProjection` is in
+`TauCeti.Topology.Algebra.Star.StarProjection`).
 
 Matrix projections are Murray–von Neumann equivalent when they are the initial and final
 projections of a rectangular partial isometry. The index types may differ, so this relation
