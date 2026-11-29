@@ -85,17 +85,15 @@ variable [DecidableEq n]
 
 /-- The linear map `A ↦ Aᵀ * J + J * A`, whose kernel consists of the matrices skew-adjoint for
 `J`. -/
-def skewAdjointDefect (J : Matrix n n R) : Matrix n n R →ₗ[R] Matrix n n R where
-  toFun A := Aᵀ * J + J * A
-  map_add' A B := by simp only [Matrix.transpose_add, add_mul, mul_add]; abel
-  map_smul' c A := by simp [Matrix.transpose_smul, smul_add]
+def skewAdjointDefect (J : Matrix n n R) : Matrix n n R →ₗ[R] Matrix n n R :=
+  LinearMap.mulRight R J ∘ₗ (transposeLinearEquiv n n R R).toLinearMap +
+    LinearMap.mulLeft R J
 
 /-- Applying `skewAdjointDefect` evaluates `Aᵀ * J + J * A`. -/
 @[simp]
 theorem skewAdjointDefect_apply (J A : Matrix n n R) :
     skewAdjointDefect J A = Aᵀ * J + J * A := by
-  rw [skewAdjointDefect]
-  rfl
+  simp [skewAdjointDefect]
 
 /-- A matrix is skew-adjoint for `J` if and only if its skew-adjoint defect vanishes. -/
 theorem mem_skewAdjointMatricesSubmodule_iff_skewAdjointDefect (J A : Matrix n n R) :

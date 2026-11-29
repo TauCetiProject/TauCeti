@@ -35,7 +35,8 @@ Lie homomorphism from quadratic Clifford elements to skew-symmetric matrices.
   specialize the `SO(Q)` Lie algebra characterizations to `realCliffordForm n 0` and
   `LieAlgebra.Orthogonal.so (Fin n) ℝ`.
 * `TauCeti.CliffordAlgebra.realCliffordSpinEmbeddedLieSubgroupData` and
-  `realCliffordSpecialOrthogonalEmbeddedLieSubgroupData` select the closed-subgroup Lie structures.
+  `TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData` select the closed-subgroup Lie
+  structures.
 * `TauCeti.CliffordAlgebra.realCliffordSpinLieEquivQuadratic` identifies the source Lie algebra
   with the quadratic Lie subalgebra.
 * `TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalLieEquivSo` identifies the target Lie
@@ -148,17 +149,6 @@ noncomputable def realCliffordSpinEmbeddedLieSubgroupData (n : ℕ) :
       isClosed_range_spinGroup_toUnits (realCliffordForm n 0)
         (nondegenerate_realCliffordForm n 0))
 
-/-- The closed-subgroup Lie structure on the range of the positive-definite real special
-orthogonal group in the matrix units. Its model is the ambient one-parameter-subgroup Lie algebra
-of that range. -/
-noncomputable def realCliffordSpecialOrthogonalEmbeddedLieSubgroupData (n : ℕ) :
-    TauCeti.Lie.EmbeddedLieSubgroupData
-      𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)
-      (SpecialOrthogonalUnitsRange(n)) (SpecialOrthogonalLieModel(n)) :=
-  TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (by
-    rw [MonoidHom.coe_range]
-    exact (realCliffordFormZero n).isClosed_range_specialOrthogonalToGeneralLinear)
-
 private noncomputable def spinAmbientCoordinateLieEquiv (n : ℕ) :
     TauCeti.Lie.lieSubalgebraOfSubgroup
         (I := 𝓘(ℝ, CliffordAlgebra (realCliffordForm n 0))) (SpinUnitsRange(n)) ≃ₗ⁅ℝ⁆
@@ -211,18 +201,6 @@ noncomputable instance realCliffordSpinUnitsRangeLieGroup (n : ℕ) :
     LieGroup 𝓘(ℝ, SpinLieModel(n)) ∞ (SpinUnitsRange(n)) :=
   (realCliffordSpinEmbeddedLieSubgroupData n).lieGroup
 
-/-- The charted-space structure on the closed real special-orthogonal carrier selected by
-Cartan's theorem. -/
-noncomputable instance realCliffordSpecialOrthogonalUnitsRangeChartedSpace (n : ℕ) :
-    ChartedSpace (SpecialOrthogonalLieModel(n)) (SpecialOrthogonalUnitsRange(n)) :=
-  (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).chartedSpace
-
-/-- The Lie-group structure on the closed real special-orthogonal carrier selected by Cartan's
-theorem. -/
-noncomputable instance realCliffordSpecialOrthogonalUnitsRangeLieGroup (n : ℕ) :
-    LieGroup 𝓘(ℝ, SpecialOrthogonalLieModel(n)) ∞ (SpecialOrthogonalUnitsRange(n)) :=
-  (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).lieGroup
-
 /-- The Lie algebra of the compact real Spin carrier, in quadratic Clifford coordinates. -/
 noncomputable def realCliffordSpinLieEquivQuadratic (n : ℕ) :
     LeftInvariantDerivation 𝓘(ℝ, SpinLieModel(n)) (SpinUnitsRange(n)) ≃ₗ⁅ℝ⁆
@@ -268,7 +246,7 @@ noncomputable def realCliffordSpecialOrthogonalLieEquivSo (n : ℕ) :
     LeftInvariantDerivation 𝓘(ℝ, SpecialOrthogonalLieModel(n))
         (SpecialOrthogonalUnitsRange(n)) ≃ₗ⁅ℝ⁆
       LieAlgebra.Orthogonal.so (Fin n) ℝ :=
-  (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n)
+  (TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData (realCliffordFormZero n))
     |>.lieEquivLieSubalgebraOfSubgroup.trans (specialOrthogonalAmbientCoordinateLieEquiv n)
 
 /-- In ambient matrix coordinates, the target Lie equivalence is the units Lie equivalence
@@ -279,11 +257,12 @@ theorem coe_realCliffordSpecialOrthogonalLieEquivSo_apply
     ((realCliffordSpecialOrthogonalLieEquivSo n X :
         LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
       TauCeti.Lie.unitsLieAlgebraLieEquiv
-        ((realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).lieMapSubtypeVal X) := by
+        ((TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData
+          (realCliffordFormZero n)).lieMapSubtypeVal X) := by
   have h := congrArg
     (fun Y : LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)
       (Matrix (Fin n) (Fin n) ℝ)ˣ ↦ TauCeti.Lie.unitsLieAlgebraLieEquiv Y)
-    ((realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n)
+    ((TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData (realCliffordFormZero n))
       |>.lieEquivLieSubalgebraOfSubgroup_apply X)
   simp only [realCliffordSpecialOrthogonalLieEquivSo, LieEquiv.trans_apply,
     coe_specialOrthogonalAmbientCoordinateLieEquiv_apply]
@@ -297,7 +276,8 @@ theorem
     (n : ℕ) (X : LeftInvariantDerivation 𝓘(ℝ, SpecialOrthogonalLieModel(n))
       (SpecialOrthogonalUnitsRange(n))) :
     TauCeti.Lie.unitsLieAlgebraLieEquiv
-        ((realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n).lieMapSubtypeVal X) =
+        ((TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData
+          (realCliffordFormZero n)).lieMapSubtypeVal X) =
       ((realCliffordSpecialOrthogonalLieEquivSo n X :
           LieAlgebra.Orthogonal.so (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) :=
   (coe_realCliffordSpecialOrthogonalLieEquivSo_apply n X).symm

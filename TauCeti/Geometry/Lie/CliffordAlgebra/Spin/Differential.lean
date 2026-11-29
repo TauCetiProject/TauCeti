@@ -61,7 +61,7 @@ theorem realCliffordSpinToSpecialOrthogonalCoordinateLieHom_lie_ι (n : ℕ)
   refine ι_mulVec_eq_lie_of_embeddedLieSubgroupData (Q := realCliffordFormZero n)
     (AlgEquiv.refl : CliffordAlgebra Q ≃ₐ[ℝ] CliffordAlgebra Q) (MulEquiv.refl _) (fun _ ↦ rfl)
     (realCliffordSpinEmbeddedLieSubgroupData n)
-    (realCliffordSpecialOrthogonalEmbeddedLieSubgroupData n)
+    (TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData (realCliffordFormZero n))
     (realCliffordSpinToSpecialOrthogonalSmoothRange n)
     (realCliffordSpinToSpecialOrthogonalSmoothRange_apply n) X ?_ ?_ v
   · rw [unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_realCliffordSpinLieEquivQuadratic]

@@ -92,7 +92,7 @@ theorem complexSpinToSpecialOrthogonalCoordinateLieHom_lie_ι
   let X := (complexSpinLieEquivQuadratic (Q := Q)).symm x
   refine ι_mulVec_eq_lie_of_embeddedLieSubgroupData (Q := Q)
     (AlgEquiv.refl : CliffordAlgebra Q ≃ₐ[ℝ] CliffordAlgebra Q) (MulEquiv.refl _) (fun _ ↦ rfl)
-    D (TauCeti.Lie.complexSpecialOrthogonalEmbeddedLieSubgroupData Q)
+    D (TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData Q)
     (complexSpinToSpecialOrthogonalSmoothRange (Q := Q))
     (complexSpinToSpecialOrthogonalSmoothRange_apply (Q := Q)) X ?_ ?_ v
   · rw [unitsLieAlgebraLieEquiv_lieMapSubtypeVal_eq_coe_complexSpinLieEquivQuadratic]

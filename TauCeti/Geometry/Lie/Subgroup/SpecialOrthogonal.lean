@@ -22,9 +22,10 @@ import TauCeti.Topology.Algebra.QuadraticForm.SpecialOrthogonal
 This file transports the matrix-exponential characterization of skew-adjoint Lie algebras to
 general-linear range carriers of special orthogonal groups. The main theorems treat any
 nondegenerate quadratic form `Q` on `n → 𝕜` over a finite-dimensional normed commutative
-`ℝ`-algebra `𝕜` (such as `ℝ` or `ℂ`). Over `ℂ`, Cartan's closed-subgroup theorem equips the range
-carrier of `SO(Q)` inside `(Matrix (Fin n) (Fin n) ℂ)ˣ` with a real Lie-group structure, and when
-`Q` is nondegenerate its real Lie algebra is identified with
+`ℝ`-algebra `𝕜` (such as `ℝ` or `ℂ`). Over any finite-dimensional normed commutative `ℝ`-algebra
+`𝕜`, Cartan's closed-subgroup theorem equips the range carrier of `SO(Q)` inside `(Matrix n n 𝕜)ˣ`
+with a real Lie-group structure. Over `ℂ`, when `Q` is nondegenerate its real Lie algebra is
+identified with
 `RestrictScalars ℝ ℂ (skewAdjointMatricesLieSubalgebra (toMatrix' Q.polarBilin))` and
 `RestrictScalars ℝ ℂ (skewAdjointLieSubalgebra Q.polarBilin)`.
 
@@ -35,11 +36,11 @@ carrier of `SO(Q)` inside `(Matrix (Fin n) (Fin n) ℂ)ˣ` with a real Lie-group
   identify the real exponential lines and closed-subgroup Lie algebra of
   `MonoidHom.range Q.specialOrthogonalToGeneralLinear` with
   `skewAdjointMatricesLieSubalgebra (toMatrix' Q.polarBilin)` for any nondegenerate `Q`.
-* `TauCeti.Lie.complexSpecialOrthogonalEmbeddedLieSubgroupData`: closed-subgroup real Lie structure
-  on the coordinate range of `SO(Q)` in `(Matrix (Fin n) (Fin n) ℂ)ˣ`.
+* `TauCeti.Lie.specialOrthogonalEmbeddedLieSubgroupData`: closed-subgroup real Lie structure
+  on the coordinate range of `SO(Q)` in `(Matrix n n 𝕜)ˣ`.
 * `TauCeti.Lie.complexSpecialOrthogonalLieEquivSkewAdjointMatrices` and
-  `TauCeti.Lie.complexSpecialOrthogonalLieEquivSkewAdjoint`: its real Lie algebra in polar
-  skew-adjoint matrix and endomorphism coordinates when `Q` is nondegenerate.
+  `TauCeti.Lie.complexSpecialOrthogonalLieEquivSkewAdjoint`: its real Lie algebra over `ℂ` in
+  polar skew-adjoint matrix and endomorphism coordinates when `Q` is nondegenerate.
 -/
 
 public section
@@ -92,6 +93,37 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_range_specialOr
   rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hclosed,
     Q.forall_expUnit_smul_mem_range_specialOrthogonalToGeneralLinear_iff hQ]
 
+/-- The closed-subgroup real Lie structure on the coordinate range of `SO(Q)` inside
+`(Matrix n n 𝕜)ˣ`, modeled on its ambient one-parameter-subgroup Lie algebra. -/
+def specialOrthogonalEmbeddedLieSubgroupData (Q : QuadraticForm 𝕜 (n → 𝕜)) :
+    EmbeddedLieSubgroupData
+      𝓘(ℝ, Matrix n n 𝕜)
+      (MonoidHom.range Q.specialOrthogonalToGeneralLinear)
+      (LieSubalgebra.toSubmodule (lieSubalgebraOfSubgroup
+        (I := 𝓘(ℝ, Matrix n n 𝕜))
+        (MonoidHom.range Q.specialOrthogonalToGeneralLinear))) :=
+  EmbeddedLieSubgroupData.ofIsClosed (by
+    rw [MonoidHom.coe_range]
+    exact Q.isClosed_range_specialOrthogonalToGeneralLinear)
+
+/-- The charted-space structure on the `SO(Q)` range carrier selected by Cartan's theorem. -/
+instance specialOrthogonalUnitsRangeChartedSpace {Q : QuadraticForm 𝕜 (n → 𝕜)} :
+    ChartedSpace
+      (LieSubalgebra.toSubmodule (lieSubalgebraOfSubgroup
+        (I := 𝓘(ℝ, Matrix n n 𝕜))
+        (MonoidHom.range Q.specialOrthogonalToGeneralLinear)))
+      (MonoidHom.range Q.specialOrthogonalToGeneralLinear) :=
+  (specialOrthogonalEmbeddedLieSubgroupData Q).chartedSpace
+
+/-- The real Lie-group structure on the `SO(Q)` range carrier selected by Cartan's theorem. -/
+instance specialOrthogonalUnitsRangeLieGroup {Q : QuadraticForm 𝕜 (n → 𝕜)} :
+    LieGroup
+      𝓘(ℝ, LieSubalgebra.toSubmodule (lieSubalgebraOfSubgroup
+        (I := 𝓘(ℝ, Matrix n n 𝕜))
+        (MonoidHom.range Q.specialOrthogonalToGeneralLinear)))
+      ∞ (MonoidHom.range Q.specialOrthogonalToGeneralLinear) :=
+  (specialOrthogonalEmbeddedLieSubgroupData Q).lieGroup
+
 end General
 
 section Complex
@@ -106,31 +138,6 @@ local notation "SpecialOrthogonalUnitsRange" =>
 local notation "SpecialOrthogonalLieModel" =>
   LieSubalgebra.toSubmodule (lieSubalgebraOfSubgroup
     (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℂ)) SpecialOrthogonalUnitsRange)
-
-/-- The closed-subgroup real Lie structure on the coordinate range of `SO(Q)` inside
-`(Matrix (Fin n) (Fin n) ℂ)ˣ`, modeled on its ambient one-parameter-subgroup Lie algebra. -/
-def complexSpecialOrthogonalEmbeddedLieSubgroupData (Q : QuadraticForm ℂ (Fin n → ℂ)) :
-    EmbeddedLieSubgroupData
-      𝓘(ℝ, Matrix (Fin n) (Fin n) ℂ)
-      (MonoidHom.range Q.specialOrthogonalToGeneralLinear)
-      (LieSubalgebra.toSubmodule (lieSubalgebraOfSubgroup
-        (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℂ))
-        (MonoidHom.range Q.specialOrthogonalToGeneralLinear))) :=
-  EmbeddedLieSubgroupData.ofIsClosed (by
-    rw [MonoidHom.coe_range]
-    exact Q.isClosed_range_specialOrthogonalToGeneralLinear)
-
-/-- The charted-space structure on the complex `SO(Q)` range carrier selected by Cartan's
-theorem. -/
-instance complexSpecialOrthogonalUnitsRangeChartedSpace :
-    ChartedSpace SpecialOrthogonalLieModel SpecialOrthogonalUnitsRange :=
-  (complexSpecialOrthogonalEmbeddedLieSubgroupData Q).chartedSpace
-
-/-- The real Lie-group structure on the complex `SO(Q)` range carrier selected by Cartan's
-theorem. -/
-instance complexSpecialOrthogonalUnitsRangeLieGroup :
-    LieGroup 𝓘(ℝ, SpecialOrthogonalLieModel) ∞ SpecialOrthogonalUnitsRange :=
-  (complexSpecialOrthogonalEmbeddedLieSubgroupData Q).lieGroup
 
 private def complexSpecialOrthogonalAmbientCoordinateLieEquiv (hQ : Q.Nondegenerate) :
     lieSubalgebraOfSubgroup
@@ -153,7 +160,7 @@ def complexSpecialOrthogonalLieEquivSkewAdjointMatrices [Fact Q.Nondegenerate] :
     LeftInvariantDerivation 𝓘(ℝ, SpecialOrthogonalLieModel) SpecialOrthogonalUnitsRange ≃ₗ⁅ℝ⁆
       RestrictScalars ℝ ℂ
         (skewAdjointMatricesLieSubalgebra (LinearMap.BilinForm.toMatrix' Q.polarBilin)) :=
-  (complexSpecialOrthogonalEmbeddedLieSubgroupData Q)
+  (specialOrthogonalEmbeddedLieSubgroupData Q)
     |>.lieEquivLieSubalgebraOfSubgroup.trans
       (complexSpecialOrthogonalAmbientCoordinateLieEquiv (Fact.out : Q.Nondegenerate))
 
@@ -165,7 +172,7 @@ theorem
     [Fact Q.Nondegenerate]
     (X : LeftInvariantDerivation 𝓘(ℝ, SpecialOrthogonalLieModel) SpecialOrthogonalUnitsRange) :
     unitsLieAlgebraLieEquiv
-        ((complexSpecialOrthogonalEmbeddedLieSubgroupData Q).lieMapSubtypeVal X) =
+        ((specialOrthogonalEmbeddedLieSubgroupData Q).lieMapSubtypeVal X) =
       ((RestrictScalars.addEquiv ℝ ℂ
           (skewAdjointMatricesLieSubalgebra (LinearMap.BilinForm.toMatrix' Q.polarBilin))
           (complexSpecialOrthogonalLieEquivSkewAdjointMatrices (Q := Q) X)) :
@@ -173,7 +180,7 @@ theorem
   have h := congrArg
     (fun Y : LeftInvariantDerivation 𝓘(ℝ, Matrix (Fin n) (Fin n) ℂ) (Matrix (Fin n) (Fin n) ℂ)ˣ ↦
       unitsLieAlgebraLieEquiv Y)
-    ((complexSpecialOrthogonalEmbeddedLieSubgroupData Q).lieEquivLieSubalgebraOfSubgroup_apply X)
+    ((specialOrthogonalEmbeddedLieSubgroupData Q).lieEquivLieSubalgebraOfSubgroup_apply X)
   simpa only [complexSpecialOrthogonalLieEquivSkewAdjointMatrices, LieEquiv.trans_apply,
     complexSpecialOrthogonalAmbientCoordinateLieEquiv,
     LieEquiv.coe_ofSubalgebrasRestrictScalars_apply] using h.symm
