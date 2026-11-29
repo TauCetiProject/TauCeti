@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.Basic
 public import Mathlib.Data.Int.Cast.Basic
+public import Mathlib.Order.Filter.Map
 
 /-!
 # Basic facts about filters
@@ -25,6 +26,8 @@ inclusion.
   another along a filter, casting their subtraction agrees eventually with subtracting their casts.
 * `Filter.Eventually.monotone_apply_le`: if a family `f · x` is eventually monotone along a
   filter, then `f s x ≤ f t x` holds eventually for any `s ≤ t`.
+* `Filter.eventually_mem_map_val`: along the image of a filter on a subtype `s`, points eventually
+  lie in `s`.
 * `Equiv.symm_comp_eventuallyEq_iff`: the eventual form of `Equiv.symm_comp_eq`, which moves an
   equivalence to the other side of an eventual equality.
 -/
@@ -53,6 +56,10 @@ theorem Eventually.monotone_apply_le {β γ : Type*} [Preorder β] [Preorder γ]
     (s t : β) (hst : s ≤ t) :
     ∀ᶠ x in l, f s x ≤ f t x :=
   h.mono fun _ hx ↦ hx hst
+
+/-- Along the image in `α` of a filter on the subtype `s`, points eventually lie in `s`. -/
+theorem eventually_mem_map_val {s : Set α} (l : Filter s) : ∀ᶠ x in map ((↑) : s → α) l, x ∈ s :=
+  eventually_map.2 (Eventually.of_forall Subtype.property)
 
 namespace EventuallyLE
 
