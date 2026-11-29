@@ -151,11 +151,13 @@ theorem finiteVacuum_def :
 variable {n}
 
 /-- On `Ôⁿ` the finite vacuum is the semicharacter. -/
+@[simp]
 theorem finiteVacuum_of_mem {z : n → 𝔸ᶠ[E]} (hz : z ∈ piIntegralAdeles (𝓞 E) E n) :
     W.finiteVacuum n z = W.semichar z :=
   Set.indicator_of_mem hz _
 
 /-- Off `Ôⁿ` the finite vacuum vanishes. -/
+@[simp]
 theorem finiteVacuum_of_notMem {z : n → 𝔸ᶠ[E]} (hz : z ∉ piIntegralAdeles (𝓞 E) E n) :
     W.finiteVacuum n z = 0 :=
   Set.indicator_of_notMem hz _
