@@ -27,7 +27,8 @@ contraction with `T ^ 2` substituted for `T`:
 when `W₁` and `W₂` have the same dimension (`TauCeti.FriedbergJacquet.charpoly_offDiagonalBlock`),
 and up to a power of `T` in general.
 
-This is how regular semisimplicity of `δ(X)` is read off the contraction. When `W₁` and `W₂` have
+So separability of the characteristic polynomial of `δ(X)`, the criterion with which regular
+semisimplicity is later to be identified, is read off the contraction. When `W₁` and `W₂` have
 the same dimension and away from characteristic `2`, `δ(X)` has a separable characteristic
 polynomial exactly when `r₁(X)` has one and is invertible
 (`TauCeti.FriedbergJacquet.separable_charpoly_offDiagonalBlock_iff`): an eigenvalue `0` of `r₁(X)`
@@ -88,7 +89,7 @@ theorem charpoly_offDiagonalBlock (h : finrank K V₁ = finrank K V₂) (X : V�
   rw [offDiagonalBlock_eq_prod, leftContraction_def, ← LinearMap.comp_neg]
   exact LinearMap.charpoly_prod_comp_snd_comp_fst h _ _
 
-/-- **Regular semisimplicity through contraction.** Away from characteristic `2` and when `W₁` and
+/-- **Separability through contraction.** Away from characteristic `2` and when `W₁` and
 `W₂` have the same dimension, the off-diagonal block `δ(X)` has a separable characteristic
 polynomial exactly when the contraction `r₁(X) = -X X^τ` has a separable characteristic polynomial
 and is invertible. -/

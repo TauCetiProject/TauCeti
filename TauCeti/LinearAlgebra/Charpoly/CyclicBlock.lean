@@ -339,7 +339,7 @@ theorem X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst (B : M₂ →ₗ[R] M�
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨v, rfl⟩ := e₁.surjective x
     rw [LinearEquiv.conj_apply_apply, e₁.symm_apply_apply]
-    have he₁ : ∀ v, (e₁ v : M₁ × M₂) = inl R M₁ M₂ v := fun _ ↦ rfl
+    have he₁ : ∀ v, (e₁ v : M₁ × M₂) = inl R M₁ M₂ v := fun v ↦ LinearEquiv.ofInjective_apply _ v
     ext <;> simp [F, he₁, sq]
   have h := X_pow_mul_charpoly_eq_X_pow_mul_expand isInternal_range_inl_inr hF 0
   rw [hrestrict, ← e₁.finrank_eq, Module.finrank_prod] at h
