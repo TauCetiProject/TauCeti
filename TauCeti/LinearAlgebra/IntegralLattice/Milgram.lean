@@ -105,15 +105,13 @@ omit [NeZero m] in
 /-- `√2 · e^{2πi/8} = 1 + i`. -/
 private theorem sqrt_two_mul_expCircle_toRatAddCircle_eight_one :
     ((√2 : ℝ) : ℂ) * expCircle (ZMod.toRatAddCircle 8 1) = 1 + I := by
-  have h8 : ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
-    simpa using ZMod.toRatAddCircle_natCast 8 1
   have hexp : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring
   have h2 : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
     rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
-  rw [h8, expCircle_coe, hexp, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four,
-    Real.sin_pi_div_four]
+  rw [ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe, hexp]
+  rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
   push_cast
   linear_combination (1 + I) / 2 * h2
 

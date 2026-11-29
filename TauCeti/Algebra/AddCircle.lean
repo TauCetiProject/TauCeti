@@ -739,8 +739,8 @@ theorem toRatAddCircle_natCast (k : ℕ) :
   simpa using toRatAddCircle_intCast n (k : ℤ)
 
 /-- The residue class of `1` maps to the class of `1 / n` in the rational circle. -/
-theorem toRatAddCircle_one :
-    toRatAddCircle n 1 = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
+@[simp]
+theorem toRatAddCircle_one : toRatAddCircle n 1 = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
   simpa only [Nat.cast_one] using toRatAddCircle_natCast n 1
 
 /-- The value of `ZMod.toRatAddCircle` on the canonical representative of a residue class. -/
