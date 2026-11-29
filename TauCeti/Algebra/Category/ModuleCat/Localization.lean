@@ -20,6 +20,10 @@ and composing with `ModuleCat.extendScalarsLocalizationIso` gives a natural isom
 `ModuleCat.localizedModuleFunctor T ≅ ModuleCat.extendScalars (algebraMap R (Localization T))`
 (`ModuleCat.localizedModuleFunctorIsoExtendScalars`). In particular, extension of scalars to a
 localization preserves finite limits.
+
+For localization away from a single element `f`, `toLocalizedModuleZPow f n` sends `x` to
+`fⁿ • (x/1)` for any integer `n`. Its image in `M[1/f]` is used to describe the terms of
+a décalage complex. This image is isomorphic to `M` when multiplication by `f` is injective.
 -/
 
 public section
@@ -147,3 +151,69 @@ instance preservesFiniteLimits_extendScalars_localization (T : Submonoid R) :
   preservesFiniteLimits_of_natIso (localizedModuleFunctorIsoExtendScalars.{u, v} T)
 
 end ModuleCat
+
+namespace TauCeti
+
+open CategoryTheory ModuleCat
+
+variable {R : Type u} [CommRing R] [Small.{v} R] (f : R)
+
+local notation "fUnit" =>
+  IsUnit.unit (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away f) f)
+
+private noncomputable def toLocalizedModuleZPowApp (n : ℤ) (M : ModuleCat.{v} R) :
+    M ⟶ (restrictScalars (algebraMap R (Localization.Away f))).obj
+      (M.localizedModule (.powers f)) :=
+  let scaled := (Algebra.lsmul R R (M.localizedModule (.powers f))
+    (↑(fUnit ^ n) : Localization.Away f)).comp (M.localizedModuleMkLinearMap (.powers f))
+  -- Convert the `R`-action on the shrunk localization to the restriction-of-scalars action.
+  semilinearMapAddEquiv _ M (M.localizedModule (.powers f))
+    { toFun := scaled
+      map_add' := scaled.map_add
+      map_smul' := fun r x ↦ by rw [scaled.map_smul, IsScalarTower.algebraMap_smul] }
+
+private lemma toLocalizedModuleZPowApp_apply (n : ℤ) (M : ModuleCat.{v} R) (x : M) :
+    toLocalizedModuleZPowApp f n M x = (fUnit ^ n) • M.localizedModuleMkLinearMap (.powers f) x :=
+  rfl
+
+/-- The natural map `M → M[1/f]` sending `x` to `fⁿ • (x/1)`. The exponent may be negative. -/
+noncomputable def toLocalizedModuleZPow (n : ℤ) : 𝟭 (ModuleCat.{v} R) ⟶
+    localizedModuleFunctor (.powers f) ⋙ restrictScalars (algebraMap R (Localization.Away f)) where
+  app := toLocalizedModuleZPowApp f n
+  naturality {M N} g := by
+    have h (x : M) : (g ≫ toLocalizedModuleZPowApp f n N) x =
+        (toLocalizedModuleZPowApp f n M ≫
+          (restrictScalars (algebraMap R (Localization.Away f))).map
+            (localizedModuleMap (.powers f) g)) x := by
+      rw [ModuleCat.comp_apply, ModuleCat.comp_apply, toLocalizedModuleZPowApp_apply,
+        restrictScalars.map_apply, toLocalizedModuleZPowApp_apply,
+        Units.smul_def, Units.smul_def, map_smul]
+      exact congrArg _ (IsLocalizedModule.map_apply (.powers f) (M.localizedModuleMkLinearMap _)
+        (N.localizedModuleMkLinearMap _) g.hom x).symm
+    rw [Functor.id_map, Functor.comp_map, localizedModuleFunctor_map]
+    exact ModuleCat.hom_ext (LinearMap.ext h)
+
+/-- Evaluation of the scaled localization map. -/
+@[simp]
+lemma toLocalizedModuleZPow_app_apply (M : ModuleCat.{v} R) (n : ℤ) (x : M) :
+    dsimp% only [Functor.id_obj, Functor.comp_obj] (toLocalizedModuleZPow f n).app M x =
+      (fUnit ^ n) • M.localizedModuleMkLinearMap (.powers f) x :=
+  toLocalizedModuleZPowApp_apply f n M x
+
+/-- Raising the exponent by one is equivalent to multiplying the input by `f`. -/
+lemma toLocalizedModuleZPow_succ_apply (M : ModuleCat.{v} R) (n : ℤ) (x : M) :
+    (toLocalizedModuleZPow f (n + 1)).app M x = (toLocalizedModuleZPow f n).app M (f • x) := by
+  simp only [Functor.id_obj, Functor.comp_obj, toLocalizedModuleZPow_app_apply]
+  rw [zpow_add_one, mul_smul,
+    Units.smul_def fUnit, IsUnit.unit_spec, IsScalarTower.algebraMap_smul, map_smul]
+
+/-- Scaling by any integer power of `f` embeds an `f`-torsion-free module in its localization. -/
+lemma toLocalizedModuleZPow_injective {M : ModuleCat.{v} R} (h : IsSMulRegular M f) (n : ℤ) :
+    Function.Injective ((toLocalizedModuleZPow f n).app M) := by
+  have hι := (IsLocalizedModule.injective_iff_isRegular (.powers f)
+    (M.localizedModuleMkLinearMap (.powers f))).2 (fun ⟨_, k, hk⟩ ↦ hk ▸ h.pow k)
+  intro x y hxy
+  simp only [Functor.id_obj, Functor.comp_obj, toLocalizedModuleZPow_app_apply] at hxy
+  exact hι (MulAction.injective (fUnit ^ n) hxy)
+
+end TauCeti
