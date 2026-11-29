@@ -19,11 +19,15 @@ sufficient congruence on the rational primes dividing `M` guarantees that the ch
 be made trivial on a prescribed subgroup of roots of unity in each residue field. This is
 useful for choosing a tame part compatible with global roots of unity.
 
+`Ideal.exists_residueCharacterFamily` uses `MulChar.exists_mulChar_orderOf` and
+`MulChar.forall_apply_eq_one_of_pow_eq_one_iff` to impose the order and torsion conditions.
+
 ## References
 
 * The local order and triviality conditions follow the choice `New.Data.chiMLocal` in
   `New/Derivatives/Field/ChosenPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-  at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
+  (Apache 2.0, Copyright 2026 Anthropic, PBC) at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
