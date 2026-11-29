@@ -22,8 +22,10 @@ modulo `p` contains no element of `H`. This is the obvious necessary condition f
 `n + h`, `h ∈ H`, to be simultaneously prime for infinitely many `n`: if `H` meets every class
 modulo `p`, then for each `n` one of the numbers `n + h` is divisible by `p`, so they can all be
 prime only if one of them equals `p`. The *prime `k`-tuples conjecture* asserts that this
-condition is also sufficient. It is stated here as a proposition; it is not proved and is not
-assumed anywhere. Its case `H = {0, 2}` is the twin prime conjecture.
+condition is also sufficient. It is defined here as a proposition; it is not proved and is not
+introduced as an axiom. Its case `H = {0, 2}` is the twin prime conjecture, and the one result
+that depends on it, `PrimeTuplesConjecture.infinite_setOf_twin_prime`, takes it as an explicit
+hypothesis.
 
 Only the primes `p ≤ #H` can obstruct admissibility, since `#H` elements meet at most `#H` residue
 classes. This gives a finite criterion, and makes admissibility decidable.
