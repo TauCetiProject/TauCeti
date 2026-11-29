@@ -48,6 +48,36 @@ namespace Matrix
 
 variable {R : Type*} [CommRing R]
 
+/-- The permutation of `Fin n` that compares the listing of `J` followed by `Jᶜ` with the listing of
+`I` followed by `Iᶜ`, for `#I = #J = k`, has sign `(-1) ^ (∑ I + ∑ J)`. -/
+private theorem sign_symm_trans_finSumEquivOfFinset {n k : ℕ} {I J : Finset (Fin n)}
+    (hI : #I = k) (hJ : #J = k) (hI' : #Iᶜ = n - k) (hJ' : #Jᶜ = n - k) :
+    Perm.sign ((finSumEquivOfFinset hJ hJ').symm.trans (finSumEquivOfFinset hI hI')) =
+      (-1) ^ (∑ i ∈ I, (i : ℕ) + ∑ j ∈ J, (j : ℕ)) := by
+  have hk : k ≤ n := by simpa [hI] using I.card_le_univ
+  have h : k + (n - k) = n := Nat.add_sub_of_le hk
+  set E := finSumFinEquiv.trans (finCongr h)
+  -- The sign of the shuffle that lists a `k`-element set `S` of `Fin n` followed by its
+  -- complement, as a permutation of `Fin n` (this is `TauCeti.sign_shuffle`).
+  have hshuffle (S : Finset (Fin n)) (hS : #S = k) (hS' : #Sᶜ = n - k) :
+      Perm.sign (E.symm.trans (finSumEquivOfFinset hS hS')) =
+        (-1) ^ (∑ i ∈ S, (i : ℕ) + ∑ a : Fin k, (a : ℕ)) := by
+    rw [TauCeti.sign_shuffle h (finSumEquivOfFinset hS hS') (S.orderEmbOfFin hS).strictMono
+      (Sᶜ.orderEmbOfFin hS').strictMono]
+    simp only [finSumEquivOfFinset_inl]
+    -- Rewrite only the sum on the right; on the left, `S` occurs under `orderEmbOfFin`.
+    conv_rhs => rw [← S.map_orderEmbOfFin_univ hS, sum_map, RelEmbedding.coe_toEmbedding]
+  -- Conjugate both shuffles by the standard shuffle `E`, so that `hshuffle` applies to each.
+  rw [show (finSumEquivOfFinset hJ hJ').symm.trans (finSumEquivOfFinset hI hI') =
+      (E.symm.trans (finSumEquivOfFinset hJ hJ')).symm.trans
+        (E.symm.trans (finSumEquivOfFinset hI hI')) by ext; simp,
+    Perm.sign_trans, Perm.sign_symm, hshuffle I hI hI', hshuffle J hJ hJ', ← pow_add,
+    -- The two shuffle signs contribute `∑ I + ∑ J + 2 * ∑ a`; the last term is even.
+    show _ + _ + (_ + _) = ∑ i ∈ I, (i : ℕ) + ∑ j ∈ J, (j : ℕ) + 2 * ∑ a : Fin k, (a : ℕ) by
+      ring,
+    pow_add, pow_mul]
+  simp
+
 /-- **Jacobi's complementary minor theorem.**  For `#I = #J = k`, the product of the determinant of
 `A` and the complementary minor of the adjugate, with rows `Jᶜ` and columns `Iᶜ`, is
 `(-1) ^ (∑ I + ∑ J)` times `(det A) ^ (n - k)` times the minor `A[I, J]`. -/
@@ -86,26 +116,7 @@ theorem det_mul_det_submatrix_adjugate {n k : ℕ} (A : Matrix (Fin n) (Fin n) R
     simp [hBC.2.1, hBC.2.2.2]
   -- The relative sign of the two shuffles is the sign of each shuffle; both are powers of `-1`.
   have hsign : (Perm.sign (Q.symm.trans P) : R) = ε := by
-    have hk : k ≤ n := by simpa [hI] using I.card_le_univ
-    have h : k + (n - k) = n := Nat.add_sub_of_le hk
-    set E := finSumFinEquiv.trans (finCongr h)
-    -- The sign of the shuffle that lists a `k`-element set `S` of `Fin n` followed by its
-    -- complement, as a permutation of `Fin n` (this is `TauCeti.sign_shuffle`).
-    have hshuffle (S : Finset (Fin n)) (hS : #S = k) (hS' : #Sᶜ = n - k) :
-        Perm.sign (E.symm.trans (finSumEquivOfFinset hS hS')) =
-          (-1) ^ (∑ i ∈ S, (i : ℕ) + ∑ a : Fin k, (a : ℕ)) := by
-      rw [TauCeti.sign_shuffle h (finSumEquivOfFinset hS hS') (S.orderEmbOfFin hS).strictMono
-        (Sᶜ.orderEmbOfFin hS').strictMono]
-      simp only [finSumEquivOfFinset_inl]
-      -- Rewrite only the sum on the right; on the left, `S` occurs under `orderEmbOfFin`.
-      conv_rhs => rw [← S.map_orderEmbOfFin_univ hS, sum_map, RelEmbedding.coe_toEmbedding]
-    -- Conjugate both shuffles by the standard shuffle `E`, so that `hshuffle` applies to each.
-    rw [show Q.symm.trans P = (E.symm.trans Q).symm.trans (E.symm.trans P) by ext; simp,
-      Perm.sign_trans, Perm.sign_symm, hshuffle I hI hI', hshuffle J hJ hJ', ← pow_add,
-      -- The two shuffle signs contribute `∑ I + ∑ J + 2 * ∑ a`; the last term is even.
-      show _ + _ + (_ + _) = ∑ i ∈ I, (i : ℕ) + ∑ j ∈ J, (j : ℕ) + 2 * ∑ a : Fin k, (a : ℕ) by
-        ring,
-      pow_add, pow_mul]
+    rw [sign_symm_trans_finSumEquivOfFinset hI hJ hI' hJ']
     simp [ε]
   have hdet := congrArg det hBM
   have hB : B.det = (A.reindex P.symm Q.symm).det := by simp [B, reindex_apply]
