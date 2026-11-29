@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Int.PadicVal
 public import TauCeti.Data.Int.Progression
+public import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # Perfect powers in primitive arithmetic progressions
