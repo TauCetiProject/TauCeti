@@ -22,8 +22,7 @@ atlas `A : FiniteRankAtlas 𝕜 X` via `Shrink.{w}`, together with its stratum f
 `FiniteRankAtlas.toBundleStratumEquiv`, total-space homeomorphism
 `FiniteRankAtlas.toBundleHomeomorph`, and preferred-chart identification
 `FiniteRankBundle.fiberContinuousLinearEquiv_toBundle`. When `Small.{w} (A.Fiber x)` holds for all
-`A` and `x`, this assembles into `FiniteRankAtlas.toBundleFunctor` (with chart identification
-`FiniteRankBundle.fiberContinuousLinearEquiv_toBundleFunctor_obj`).
+`A` and `x`, this assembles into `FiniteRankAtlas.toBundleFunctor`.
 
 ## References
 
@@ -188,14 +187,6 @@ namespace FiniteRankBundle
   rw [fiberContinuousLinearEquiv_ofBundles, ContinuousLinearEquiv.trans_apply,
     VectorBundle.continuousLinearEquivAt_apply, C.trivializationAt]
   exact (congrArg Prod.snd (C.localTrivAt_apply _)).trans (A.toBundleStratumEquiv_rfl_apply x v)
-
-/-- On `(FiniteRankAtlas.toBundleFunctor 𝕜 X).obj A`, the preferred fibre equivalence at `x` is
-`Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)`. -/
-@[simp] theorem fiberContinuousLinearEquiv_toBundleFunctor_obj (A : FiniteRankAtlas 𝕜 X)
-    [∀ (A : FiniteRankAtlas 𝕜 X) (x : X), Small.{w} (A.Fiber x)] (x : X) :
-    ((FiniteRankAtlas.toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
-      Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
-  fiberContinuousLinearEquiv_toBundle A x
 
 end FiniteRankBundle
 

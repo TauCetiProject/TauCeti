@@ -63,11 +63,19 @@ noncomputable def uliftToAtlasNatIso :
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
+      have hV : ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
+          (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
+            (V.fiberContinuousLinearEquiv x) :=
+        V.fiberContinuousLinearEquiv_ulift x
+      have hW : ((uliftFunctor.{w, w'} 𝕜 X).obj W).fiberContinuousLinearEquiv x =
+          (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).trans
+            (W.fiberContinuousLinearEquiv x) :=
+        W.fiberContinuousLinearEquiv_ulift x
       simp only [Functor.comp_map, FiniteRankAtlas.fiberMap_comp, LinearMap.comp_apply,
         fiberMap_uliftToAtlasIso_hom, LinearMap.id_apply, toAtlasFunctor_map,
         fiberMap_toAtlasMap, ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply,
-        fiberContinuousLinearEquiv_uliftFunctor_obj, ContinuousLinearEquiv.trans_apply,
-        ContinuousLinearEquiv.symm_trans_apply, fiberMap_uliftFunctor_map_apply]
+        hV, hW, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply,
+        fiberMap_uliftFunctor_map_apply]
       -- `simp` cannot match `ulift_apply`/`ulift_symm_apply` across `DFunLike` instances at
       -- reducible transparency.
       rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]

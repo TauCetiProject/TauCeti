@@ -83,9 +83,15 @@ theorem toAtlasToBundleIso_hom_naturality {A B : FiniteRankAtlas 𝕜 X} (g : A 
   hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
     simp only [fiberMap_comp, LinearMap.comp_apply, fiberMap_toAtlasToBundleIso_hom,
       LinearMap.id_apply]
-    rw [FiniteRankBundle.toAtlasFunctor_map, FiniteRankBundle.fiberMap_toAtlasMap_apply]
-    simp only [FiniteRankBundle.fiberContinuousLinearEquiv_toBundleFunctor_obj,
-      fiberMap_toBundleFunctor_map_apply, ContinuousLinearEquiv.apply_symm_apply]
+    rw [FiniteRankBundle.toAtlasFunctor_map, FiniteRankBundle.fiberMap_toAtlasMap_apply,
+      fiberMap_toBundleFunctor_map_apply]
+    have hA : ((toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
+        Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
+      FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A x
+    have hB : ((toBundleFunctor.{w} 𝕜 X).obj B).fiberContinuousLinearEquiv x =
+        Shrink.continuousLinearEquiv 𝕜 (B.Fiber x) :=
+      FiniteRankBundle.fiberContinuousLinearEquiv_toBundle B x
+    simp only [hA, hB, ContinuousLinearEquiv.apply_symm_apply]
 
 variable (𝕜 X) in
 /-- Reconstructing a genuine bundle from an atlas and taking its atlas is naturally isomorphic to
