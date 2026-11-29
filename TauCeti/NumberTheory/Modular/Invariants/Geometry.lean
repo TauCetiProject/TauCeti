@@ -358,7 +358,8 @@ def fixedPermSEquivOrderTwoEllipticOrbits (Γ' : Subgroup PSL(2, ℤ))
           rw [← MulAction.mem_stabilizer_iff,
             ← e.permutationRepresentation_apply_eq_self_iff]
           exact hS⟩ :=
-    Subtype.ext (e.fixedPermutationRepresentationEquiv_apply (S : PSL(2, ℤ)) _ hS)
+    Subtype.ext ((e.fixedPermutationRepresentationEquiv_apply (S : PSL(2, ℤ)) _).trans
+      (e.symm_apply_apply _))
   rw [fixedPermSEquivOrderTwoEllipticOrbits, Equiv.trans_apply, Equiv.trans_apply,
     Equiv.subtypeEquivRight_apply, hcoset, fixedCosetSEquivOrderTwoEllipticOrbits_mk]
 
@@ -389,7 +390,8 @@ def fixedPermREquivOrderThreeEllipticOrbits (Γ' : Subgroup PSL(2, ℤ))
           rw [← MulAction.mem_stabilizer_iff,
             ← e.permutationRepresentation_apply_eq_self_iff]
           exact hR⟩ :=
-    Subtype.ext (e.fixedPermutationRepresentationEquiv_apply (R : PSL(2, ℤ)) _ hR)
+    Subtype.ext ((e.fixedPermutationRepresentationEquiv_apply (R : PSL(2, ℤ)) _).trans
+      (e.symm_apply_apply _))
   rw [fixedPermREquivOrderThreeEllipticOrbits, Equiv.trans_apply, Equiv.trans_apply,
     Equiv.subtypeEquivRight_apply, hcoset, fixedCosetREquivOrderThreeEllipticOrbits_mk]
 

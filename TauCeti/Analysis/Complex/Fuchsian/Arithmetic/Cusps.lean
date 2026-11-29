@@ -92,8 +92,8 @@ def doubleCosetEquivFuchsianCuspOrbit (Γ' : Subgroup PSL(2, ℤ)) [Γ'.FiniteIn
     DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ))
         (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ))) ≃
       (Γ'.map psl2zToPSL2R).CuspOrbit :=
-  (TauCeti.orbitQuotientEquivDoubleCoset Γ'
-    (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ)))).symm.trans
+  (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ'
+    (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ)))).trans
     (orbitEquivFuchsianCuspOrbit Γ')
 
 /-- Evaluating `doubleCosetEquivFuchsianCuspOrbit` on the double coset `Γ' g ⟨T⟩` gives the
@@ -105,11 +105,8 @@ Fuchsian cusp orbit of `psl2zToPSL2R g • ∞`. -/
       (Γ'.map psl2zToPSL2R).cuspOrbitMk
         ⟨psl2zToPSL2R g • (∞ : OnePoint ℝ),
           Subgroup.mem_cuspPoints.mpr (Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g)⟩ := by
-  have hsymm : (TauCeti.orbitQuotientEquivDoubleCoset Γ'
-      (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ)))).symm
-      (DoubleCoset.mk Γ' (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ))) g) =
-      Quotient.mk _ ((g⁻¹ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ') := (Equiv.symm_apply_eq _).mpr <| by simp
-  rw [doubleCosetEquivFuchsianCuspOrbit, Equiv.trans_apply, hsymm,
+  rw [doubleCosetEquivFuchsianCuspOrbit, Equiv.trans_apply,
+    TauCeti.doubleCosetQuotientEquivOrbitRelQuotient_mk,
     orbitEquivFuchsianCuspOrbit_mk, cosetToFuchsianCuspOrbit_mk, inv_inv]
 
 end TauCeti.ModularGroup

@@ -173,17 +173,18 @@ def fixedPermutationRepresentationEquiv (e : α ≃ β) (g : G) :
     rw [e.symm_apply_apply, Equiv.permutationRepresentation_apply_eq_self_iff,
       MulAction.mem_stabilizer_iff]
 
-/-- Evaluating `Equiv.fixedPermutationRepresentationEquiv` on `e y` gives `y`. -/
+/-- Evaluating `Equiv.fixedPermutationRepresentationEquiv` at `x` gives `e.symm x.val`. -/
 @[simp] theorem fixedPermutationRepresentationEquiv_apply
-    (e : α ≃ β) (g : G) (y : α) (hy : e.permutationRepresentation g (e y) = e y) :
-    (e.fixedPermutationRepresentationEquiv g ⟨e y, hy⟩).val = y :=
-  e.symm_apply_apply y
+    (e : α ≃ β) (g : G) (x : {x : β // e.permutationRepresentation g x = x}) :
+    (e.fixedPermutationRepresentationEquiv g x).val = e.symm x.val :=
+  (rfl)
 
-/-- Evaluating the inverse of `Equiv.fixedPermutationRepresentationEquiv` on `y` gives `e y`. -/
+/-- Evaluating the inverse of `Equiv.fixedPermutationRepresentationEquiv` at `y` gives
+`e y.val`. -/
 @[simp] theorem fixedPermutationRepresentationEquiv_symm_apply
-    (e : α ≃ β) (g : G) (y : α) (hy : g • y = y) :
-    ((e.fixedPermutationRepresentationEquiv g).symm ⟨y, hy⟩).val = e y := by
-  simp [fixedPermutationRepresentationEquiv]
+    (e : α ≃ β) (g : G) (y : {y : α // g • y = y}) :
+    ((e.fixedPermutationRepresentationEquiv g).symm y).val = e y.val :=
+  (rfl)
 
 /-- **The representation is transitive exactly when the action is.** -/
 @[simp]

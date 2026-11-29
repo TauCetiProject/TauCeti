@@ -189,7 +189,8 @@ noncomputable def permTCycleEquivDoubleCoset :
   (Quotient.congr (Equiv.refl _)
     (fun _ _ ↦ by rw [permT, modularTriple_σinf]; exact Iff.rfl)).trans
     ((e.sameCycleQuotientEquivOrbitQuotient (T : PSL(2, ℤ))).trans
-      (TauCeti.orbitQuotientEquivDoubleCoset Γ' (Subgroup.zpowers (T : PSL(2, ℤ)))))
+      (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ'
+        (Subgroup.zpowers (T : PSL(2, ℤ)))).symm)
 
 /-- `permTCycleEquivDoubleCoset` sends the cycle of `e (g Γ')` to `Γ' g⁻¹ ⟨T⟩`. -/
 @[simp] theorem permTCycleEquivDoubleCoset_mk (g : PSL(2, ℤ)) :
@@ -197,15 +198,16 @@ noncomputable def permTCycleEquivDoubleCoset :
       DoubleCoset.mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g⁻¹ := by
   rw [permTCycleEquivDoubleCoset, Equiv.trans_apply, Equiv.trans_apply]
   exact (congrArg _ (e.sameCycleQuotientEquivOrbitQuotient_mk (T : PSL(2, ℤ)) _)).trans
-    (TauCeti.orbitQuotientEquivDoubleCoset_mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g)
+    (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient_symm_mk Γ'
+      (Subgroup.zpowers (T : PSL(2, ℤ))) g)
 
-/-- The inverse of `permTCycleEquivDoubleCoset` sends the double coset `Γ' g⁻¹ ⟨T⟩` to the cycle
-of `e (g Γ')`. -/
+/-- The inverse of `permTCycleEquivDoubleCoset` sends the double coset `Γ' g ⟨T⟩` to the cycle
+of `e (g⁻¹ Γ')`. -/
 @[simp] theorem permTCycleEquivDoubleCoset_symm_mk (g : PSL(2, ℤ)) :
     (permTCycleEquivDoubleCoset Γ' e).symm
-        (DoubleCoset.mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g⁻¹) =
-      Quotient.mk _ (e (g : PSL(2, ℤ) ⧸ Γ')) :=
-  (permTCycleEquivDoubleCoset Γ' e).symm_apply_eq.mpr (permTCycleEquivDoubleCoset_mk Γ' e g).symm
+        (DoubleCoset.mk Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) g) =
+      Quotient.mk _ (e ((g⁻¹ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) := by
+  rw [Equiv.symm_apply_eq, permTCycleEquivDoubleCoset_mk, inv_inv]
 
 /-- Two cosets `e (g₁ Γ')` and `e (g₂ Γ')` lie in the same cycle of `permT Γ' e` iff `g₁⁻¹` and
 `g₂⁻¹` lie in the same double coset in `Γ' \ PSL(2, ℤ) / ⟨T⟩`. -/
