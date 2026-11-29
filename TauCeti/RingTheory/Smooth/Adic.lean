@@ -51,13 +51,18 @@ theorem exists_lift_of_surjective (h : AdicFormallySmooth (R := R) K)
     (f : S →ₐ[R] D) (hf : ∃ m : ℕ, K ^ m ≤ RingHom.ker f.toRingHom) :
     ∃ g : S →ₐ[R] C, q.comp g = f ∧ ∃ m : ℕ, K ^ m ≤ RingHom.ker g.toRingHom := by
   obtain ⟨m, hm⟩ := hf
-  let e := Ideal.quotientKerAlgEquivOfSurjective hq
+  let e : (C ⧸ RingHom.ker q.toRingHom) ≃ₐ[R] D := Ideal.quotientKerAlgEquivOfSurjective hq
   have hf' : K ^ m ≤ RingHom.ker (e.symm.toAlgHom.comp f).toRingHom := fun x hx ↦ by
     have hx₀ : f x = 0 := hm hx
     exact (congrArg e.symm hx₀).trans (map_zero _)
   obtain ⟨g, hg⟩ := h.exists_lift _ hker (e.symm.toAlgHom.comp f) ⟨m, hf'⟩
-  have heq : q.comp g = f := AlgHom.ext fun x ↦
-    (congrArg e (AlgHom.congr_fun hg x)).trans (e.apply_symm_apply (f x))
+  have heq : q.comp g = f := AlgHom.ext fun x ↦ by
+    have hmk : e (Ideal.Quotient.mk (RingHom.ker q.toRingHom) (g x)) = q (g x) :=
+      Ideal.quotientKerAlgEquivOfSurjective_mk hq (g x)
+    have hx : Ideal.Quotient.mk (RingHom.ker q.toRingHom) (g x) = e.symm (f x) := by
+      simpa only [AlgHom.comp_apply, Quotient.mkₐ_eq_mk, AlgEquiv.toAlgHom_apply] using
+        AlgHom.congr_fun hg x
+    rw [AlgHom.comp_apply, ← hmk, hx, e.apply_symm_apply]
   have hmap : (K ^ m).map g.toRingHom ≤ RingHom.ker q.toRingHom :=
     map_le_iff_le_comap.mpr fun x hx ↦ (AlgHom.congr_fun heq x).trans (hm hx)
   refine ⟨g, heq, ⟨m * 2, (map_eq_bot_iff_le_ker _).mp ?_⟩⟩
