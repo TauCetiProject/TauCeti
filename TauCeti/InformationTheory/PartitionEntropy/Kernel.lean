@@ -5,30 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.Defs
+public import Mathlib.Probability.Kernel.Basic
 public import TauCeti.InformationTheory.PartitionEntropy
 
 /-!
-# Measurability of partition entropy along a kernel
+# Measurability of kernel partition entropy
 
-The entropy of a countable label with measurable atoms is a measurable function of the input
-of a kernel. This applies without Markov or finiteness assumptions on the kernel.
+The entropy of a measurable countable label is measurable in the parameter of a kernel.
 -/
 
 public section
 
-open MeasureTheory Real TauCeti
+open MeasureTheory TauCeti Real
+open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
 
-variable {X Y ι : Type*} [MeasurableSpace X] [MeasurableSpace Y] [Countable ι]
+variable {S X ι : Type*} [MeasurableSpace S] [MeasurableSpace X]
 
-/-- A kernel's input determines the partition entropy of its output measure measurably. -/
-theorem measurable_countablePartitionEntropy (κ : Kernel X Y) {a : Y → ι}
-    (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) :
-    Measurable fun x ↦ countablePartitionEntropy (κ x) a := by
+/-- The entropy of a measurable countable label is a measurable function of the kernel parameter. -/
+theorem measurable_countablePartitionEntropy (κ : Kernel S X) [Countable ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {a : X → ι} (ha : Measurable a) :
+    Measurable fun s ↦ countablePartitionEntropy (κ s) a := by
   simp only [countablePartitionEntropy_def, measureReal_def]
   exact Measurable.tsum fun i ↦
-    (continuous_negMulLog.measurable.comp (κ.measurable_coe (ha i)).ennreal_toReal).ennreal_ofReal
+    (ENNReal.measurable_ofReal.comp continuous_negMulLog.measurable).comp
+      ((κ.measurable_coe (ha (measurableSet_singleton i))).ennreal_toReal)
 
 end ProbabilityTheory.Kernel
