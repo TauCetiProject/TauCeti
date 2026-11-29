@@ -438,9 +438,9 @@ namespace QuotientAddGroup
 
 open Metric Set
 
-variable {M : Type*} [NormedAddCommGroup M] {S : AddSubgroup M}
+variable {M : Type*} [SeminormedAddCommGroup M] {S : AddSubgroup M}
 
-/-- In a proper normed group, every coset of a closed subgroup has a least-norm lift. -/
+/-- In a proper seminormed group, every coset of a closed subgroup has a least-norm lift. -/
 theorem exists_mk_eq_norm_eq [ProperSpace M] [IsClosed (S : Set M)] (x : M ⧸ S) :
     ∃ a : M, (a : M ⧸ S) = x ∧ ‖a‖ = ‖x‖ := by
   have hf : IsClosed {a : M | (a : M ⧸ S) = x} := isClosed_eq continuous_mk continuous_const
@@ -476,7 +476,7 @@ theorem norm_mk_eq_norm_of_mem_ball_zero {r : ℝ}
     ‖(a : M ⧸ S)‖ = ‖a‖ := by
   rw [mem_ball, dist_zero_right] at ha
   exact norm_mk_eq_norm fun s hs hpos ↦
-    (mul_le_mul_of_nonneg_left ha.le (by norm_num)).trans (hsep s hs (norm_pos_iff.1 hpos))
+    (mul_le_mul_of_nonneg_left ha.le (by norm_num)).trans (hsep s hs (fun h ↦ by simp [h] at hpos))
 
 /-- The short-lift chart of an additive quotient. Its forward map is the quotient projection
 and its inverse chooses the unique representative of norm less than the chart radius. -/
@@ -525,6 +525,6 @@ theorem isometry_mk_ball_zero_half {r : ℝ}
     rw [dist_eq_norm_sub]
     linarith [norm_sub_le a.val b.val]
   exact dist_mk_eq_dist fun s hs hpos ↦
-    (mul_le_mul_of_nonneg_left hab.le (by norm_num)).trans (hsep s hs (norm_pos_iff.1 hpos))
+    (mul_le_mul_of_nonneg_left hab.le (by norm_num)).trans (hsep s hs (fun h ↦ by simp [h] at hpos))
 
 end QuotientAddGroup
