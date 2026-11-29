@@ -63,14 +63,16 @@ need that set to be connected.
 
 Only the limit needs to be holomorphic for the omitted-value form: the approximants may be
 arbitrary continuous functions without zeros, and the limit may even be a continuous factor without
-zeros times a holomorphic function (`TauCeti.hurwitz_of_continuousOn_of_eq_mul`). Zero counts are
-then unavailable, and the argument is the winding obstruction instead. Near a zero `z₀` of order
-`n ≥ 1` of the limit, a small circle about `z₀` would carry a continuous logarithm of `(z - z₀)ⁿ`
+zeros times a holomorphic function, on a connected open set of any complex normed space
+(`TauCeti.hurwitz_of_continuousOn_of_eq_mul`). Zero counts are then unavailable, and the
+one-variable argument is the winding obstruction instead. Near a zero `z₀` of order `n ≥ 1` of the
+limit, a small circle about `z₀` would carry a continuous logarithm of `(z - z₀)ⁿ`
 (`TauCeti.not_hasContinuousLogOn_zpow_sub_sphere`), inherited from those of the approximants on a
-disc (`Convex.hasContinuousLogOn`) through the uniform limit
-(`TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn`). This is the form needed for a section with
-`∂bar_a α = 0` of a connection `a`, which is `e^(-γ)` times a holomorphic function in a complex
-gauge, restricted to a complex line, when the approximants solve no equation.
+disc (`StarConvex.hasContinuousLogOn`) through the uniform limit
+(`TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn`). Several variables reduce to one along complex
+lines through a zero. This is the form needed for a section with `∂bar_a α = 0` of a connection
+`a`, which is `e^(-γ)` times a holomorphic function in a complex gauge, when the approximants solve
+no equation.
 
 ## Main results
 
@@ -88,9 +90,9 @@ gauge, restricted to a complex line, when the approximants solve no equation.
   connected open set is nowhere vanishing or identically zero.
 * `TauCeti.hurwitz_injOn` — a locally uniform limit of injective holomorphic functions is injective
   or constant.
-* `TauCeti.hurwitz_of_continuousOn_of_eq_mul` — a locally uniform limit of continuous functions
-  without zeros that is a continuous factor without zeros times a holomorphic function is nowhere
-  zero or identically zero.
+* `TauCeti.hurwitz_of_continuousOn_of_eq_mul` — on a connected open set of a complex normed space,
+  a locally uniform limit of continuous functions without zeros that is a continuous factor
+  without zeros times a holomorphic function is nowhere zero or identically zero.
 
 ## References
 
@@ -264,15 +266,9 @@ theorem hurwitz_injOn (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω)
   exact (ball_disjoint_ball (add_halves _).le).ne_of_mem hz₁.2 hz₂.2
     (hinji hz₁.1 hz₂.1 (hFz₁.trans hFz₂.symm))
 
-/-- **Hurwitz's theorem for continuous approximants.** On a connected open set `Ω ⊆ ℂ`, let
-`g = u h` with `u` continuous and without zeros and `h` holomorphic. If `g` is the locally uniform
-limit of functions `F i` that, for infinitely many `i` (frequently along `l`), are continuous and
-without zeros on `Ω`, then `g` is nowhere zero or identically zero on `Ω`.
-
-Unlike `TauCeti.hurwitz`, no holomorphy of the approximants is assumed. The factor `u` cannot be
-allowed zeros: `F n z = (‖z‖ : ℂ) + 1 / (n + 1)` has no zeros and converges locally uniformly to
-`u z = ‖z‖` (with `h = 1`), which vanishes only at the origin. -/
-theorem hurwitz_of_continuousOn_of_eq_mul (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω)
+/-- The one-variable case of `TauCeti.hurwitz_of_continuousOn_of_eq_mul`, by the winding
+obstruction at a zero of the holomorphic factor. -/
+private theorem hurwitz_of_continuousOn_of_eq_mul_aux (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω)
     {u h : ℂ → ℂ} (hu : ContinuousOn u Ω) (hu₀ : ∀ z ∈ Ω, u z ≠ 0)
     (hh : DifferentiableOn ℂ h Ω) (hg : ∀ z ∈ Ω, g z = u z * h z)
     (hconv : TendstoLocallyUniformlyOn F g l Ω)
@@ -299,9 +295,10 @@ theorem hurwitz_of_continuousOn_of_eq_mul (hΩ : IsOpen Ω) (hconn : IsPreconnec
   have hr : 0 < r := half_pos hρ
   have hsph : sphere z₀ r ⊆ ball z₀ ρ := sphere_subset_ball (half_lt_self hρ)
   have hsphΩ : sphere z₀ r ⊆ Ω := hsph.trans hΩρ
+  have hstar : StarConvex ℝ z₀ (ball z₀ ρ) := (convex_ball z₀ ρ).starConvex (mem_ball_self hρ)
   -- the cofactor `u v` has a continuous logarithm on the disc
   have huv : HasContinuousLogOn (fun z ↦ u z * v z) (sphere z₀ r) :=
-    ((convex_ball z₀ ρ).hasContinuousLogOn isOpen_ball
+    (hstar.hasContinuousLogOn isOpen_ball
       ((hu.mono hΩρ).mul fun z hz ↦ (hball z hz).2.2.1.continuousAt.continuousWithinAt)
       fun z hz ↦ mul_ne_zero (hu₀ z (hΩρ hz)) (hball z hz).2.2.2).mono hsph
   have hgeq : ∀ z ∈ sphere z₀ r, g z = (z - z₀) ^ n * (u z * v z) := fun z hz ↦ by
@@ -317,12 +314,71 @@ theorem hurwitz_of_continuousOn_of_eq_mul (hΩ : IsOpen Ω) (hconn : IsPreconnec
           (huv.ne_zero hz))
       ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact (isCompact_sphere z₀ r)).1
         (hconv.mono hsphΩ)) ?_
-    exact hF.mono fun i ⟨hc, h₀⟩ ↦ ((convex_ball z₀ ρ).hasContinuousLogOn isOpen_ball
+    exact hF.mono fun i ⟨hc, h₀⟩ ↦ (hstar.hasContinuousLogOn isOpen_ball
       (hc.mono hΩρ) fun z hz ↦ h₀ z (hΩρ hz)).mono hsph
   -- so `(z - z₀)ⁿ = g / (u v)` would have one, which the winding obstruction excludes
   refine not_hasContinuousLogOn_zpow_sub_sphere hr.le z₀ (k := n) (Int.natCast_ne_zero.2 hn)
     ((hglog.div huv).congr fun z hz ↦ ?_)
   dsimp only
   rw [hgeq z hz, mul_div_cancel_right₀ _ (huv.ne_zero hz), zpow_natCast]
+
+/-- **Hurwitz's theorem for continuous approximants.** On a connected open set `U` of a complex
+normed space, let `g = u h` with `u` continuous and without zeros and `h` holomorphic. If `g` is the
+locally uniform limit of functions `F i` that, for infinitely many `i` (frequently along `l`), are
+continuous and without zeros on `U`, then `g` is nowhere zero or identically zero on `U`.
+
+Unlike `TauCeti.hurwitz`, no holomorphy of the approximants is assumed. The factor `u` cannot be
+allowed zeros: on `ℂ`, `F n z = (‖z‖ : ℂ) + 1 / (n + 1)` has no zeros and converges locally
+uniformly to `u z = ‖z‖` (with `h = 1`), which vanishes only at the origin.
+
+The several-variable case reduces to one variable: on the complex line through a zero `x₀` and a
+nearby point `y`, the one-variable case shows that `g` vanishes at `y`, so the zeros of `g` form an
+open subset of `U`. -/
+theorem hurwitz_of_continuousOn_of_eq_mul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {U : Set V} {g u h : V → ℂ} {F : ι → V → ℂ} (hU : IsOpen U) (hconn : IsPreconnected U)
+    (hu : ContinuousOn u U) (hu₀ : ∀ x ∈ U, u x ≠ 0) (hh : DifferentiableOn ℂ h U)
+    (hg : ∀ x ∈ U, g x = u x * h x) (hconv : TendstoLocallyUniformlyOn F g l U)
+    (hF : ∃ᶠ i in l, ContinuousOn (F i) U ∧ ∀ x ∈ U, F i x ≠ 0) :
+    (∀ x ∈ U, g x ≠ 0) ∨ ∀ x ∈ U, g x = 0 := by
+  -- a zero of `g` in `U` has a ball of zeros about it
+  have hopen : ∀ x₀ ∈ U, g x₀ = 0 → ∃ δ > 0, ∀ y ∈ ball x₀ δ, g y = 0 := by
+    intro x₀ hx₀ hgx₀
+    obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x₀ hx₀
+    refine ⟨δ, hδ, fun y hy ↦ ?_⟩
+    rcases eq_or_ne y x₀ with rfl | hyx
+    · exact hgx₀
+    set v := y - x₀
+    have hv : 0 < ‖v‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx)
+    -- the complex line through `x₀` and `y`, over the disc of parameters that keep it in the ball
+    set L : ℂ → V := fun t ↦ x₀ + t • v
+    have hL : Differentiable ℂ L := (differentiable_const _).add (differentiable_id.smul_const v)
+    have hmaps : Set.MapsTo L (ball 0 (δ / ‖v‖)) U := fun t ht ↦ hδU <| by
+      rw [mem_ball_zero_iff, lt_div_iff₀ hv] at ht
+      simpa [L, dist_eq_norm, norm_smul] using ht
+    have h1 : (1 : ℂ) ∈ ball 0 (δ / ‖v‖) := by
+      rw [mem_ball_zero_iff, norm_one, one_lt_div hv]
+      simpa [v, dist_eq_norm] using hy
+    have hLc := hL.continuous.continuousOn (s := ball 0 (δ / ‖v‖))
+    rcases hurwitz_of_continuousOn_of_eq_mul_aux isOpen_ball
+        (convex_ball (0 : ℂ) _).isPreconnected (g := g ∘ L) (u := u ∘ L) (h := h ∘ L)
+        (F := fun i ↦ F i ∘ L) (hu.comp hLc hmaps) (fun _ ht ↦ hu₀ _ (hmaps ht))
+        (hh.comp hL.differentiableOn hmaps) (fun _ ht ↦ hg _ (hmaps ht))
+        (hconv.comp L hmaps hLc)
+        (hF.mono fun i ⟨hc, h₀⟩ ↦ ⟨hc.comp hLc hmaps, fun _ ht ↦ h₀ _ (hmaps ht)⟩) with
+      hne | hzero
+    · exact absurd (by simpa [L] using hgx₀) (hne 0 (mem_ball_self (div_pos hδ hv)))
+    · simpa [L, v] using hzero 1 h1
+  -- the zeros of `g` and its nonzeros split `U` into two disjoint open sets
+  have hcover : U ⊆ interior {x | g x = 0} ∪ (U ∩ g ⁻¹' {0}ᶜ) := fun x hx ↦ by
+    by_cases hgx : g x = 0
+    · obtain ⟨δ, hδ, hball⟩ := hopen x hx hgx
+      exact Or.inl (mem_interior_iff_mem_nhds.2 (mem_of_superset (ball_mem_nhds x hδ) hball))
+    · exact Or.inr ⟨hx, hgx⟩
+  rcases hconn.subset_or_subset isOpen_interior
+      (((hu.mul hh.continuousOn).congr hg).isOpen_inter_preimage hU isOpen_compl_singleton)
+      (Set.disjoint_left.2 fun x hx hx' ↦ hx'.2 (Set.mem_singleton_iff.2 (interior_subset hx)))
+      hcover with hs | hs
+  · exact Or.inr fun x hx ↦ interior_subset (hs hx)
+  · exact Or.inl fun x hx ↦ (hs hx).2
 
 end TauCeti

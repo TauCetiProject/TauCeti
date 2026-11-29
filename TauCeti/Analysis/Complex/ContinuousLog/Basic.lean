@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Normed.Module.FilledHull
 import Mathlib.Analysis.Complex.BranchLogRoot
-import Mathlib.Analysis.Convex.Contractible
+-- `NormedSpace.toLocallyConvexSpace`, hence `LocallyPathConnectedSpace` for a real normed space
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Convex.SimplyConnected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.DiscreteSubset
@@ -102,9 +104,9 @@ source of the enclosure hypothesis `Conformal/Crosscut/Inside.lean` consumes.
 
 * `TauCeti.HasContinuousLogOn` — the predicate, with `TauCeti.hasContinuousLogOn_iff` exposing it,
   and its closure properties `TauCeti.HasContinuousLogOn.mul`, `.inv`, `.div`, `.pow`, `.mono`,
-  `.congr`.
-* `Convex.hasContinuousLogOn` — a continuous function without zeros on an open convex set has a
-  continuous logarithm there.
+  `.congr`, and `TauCeti.hasContinuousLogOn_empty`.
+* `StarConvex.hasContinuousLogOn` — a continuous function without zeros on an open star-convex set
+  has a continuous logarithm there.
 * `TauCeti.HasContinuousLogOn.of_tendstoUniformlyOn` — a uniform limit, on a compact set, of
   functions with continuous logarithms has one too if it is continuous and has no zeros.
 * `TauCeti.hasContinuousLogOn_of_mapsTo_slitPlane` — a function landing in the slit plane has the
@@ -183,6 +185,11 @@ theorem HasContinuousLogOn.congr (h : HasContinuousLogOn g S) (hg : EqOn g g' S)
 /-- A nonzero constant has a continuous logarithm, namely the constant principal logarithm. -/
 theorem hasContinuousLogOn_const {c : ℂ} (hc : c ≠ 0) : HasContinuousLogOn (fun _ : X => c) S :=
   ⟨fun _ => Complex.log c, continuousOn_const, fun _ _ => Complex.exp_log hc⟩
+
+/-- Every function has a continuous logarithm on the empty set. -/
+@[simp]
+theorem hasContinuousLogOn_empty : HasContinuousLogOn g ∅ :=
+  ⟨0, continuousOn_empty _, fun _ hx => hx.elim⟩
 
 /-- **Logarithms add under multiplication.** -/
 theorem HasContinuousLogOn.mul (h : HasContinuousLogOn g S) (h' : HasContinuousLogOn g' S) :
@@ -438,32 +445,29 @@ theorem HasContinuousLogOn.of_tendstoUniformlyOn {ι : Type*} {l : Filter ι} {K
     (hφ₀ : ∀ x ∈ K, φ x ≠ 0) (hF : TendstoUniformlyOn F φ l K)
     (hlog : ∃ᶠ i in l, HasContinuousLogOn (F i) K) : HasContinuousLogOn φ K := by
   rcases K.eq_empty_or_nonempty with rfl | hne
-  · exact hasContinuousLogOn_iff.2 ⟨0, continuousOn_empty _, fun _ hx ↦ hx.elim⟩
+  · exact hasContinuousLogOn_empty
   obtain ⟨x₀, hx₀, hmin⟩ := hK.exists_isMinOn hne hφ.norm
   have hδ : 0 < ‖φ x₀‖ := norm_pos_iff.2 (hφ₀ x₀ hx₀)
   obtain ⟨i, hi, hlogi⟩ := ((Metric.tendstoUniformlyOn_iff.1 hF _ hδ).and_frequently hlog).exists
   have hq : HasContinuousLogOn (fun x ↦ F i x / φ x) K := by
     refine hasContinuousLogOn_of_mapsTo_slitPlane (hlogi.continuousOn.div hφ hφ₀) fun x hx ↦ ?_
-    have hx0 := hφ₀ x hx
-    have hlt : ‖F i x / φ x - 1‖ < 1 := by
-      rw [← div_self hx0, ← sub_div, norm_div, div_lt_one (norm_pos_iff.2 hx0), ← dist_eq_norm,
-        dist_comm]
-      exact (hi x hx).trans_le (hmin hx)
-    simpa using Complex.mem_slitPlane_of_norm_lt_one hlt
+    refine div_mem_slitPlane_of_norm_sub_lt_add ?_
+    rw [← dist_eq_norm]
+    exact (hi x hx).trans_le ((hmin hx).trans (le_add_of_nonneg_right (norm_nonneg _)))
   exact (hlogi.div hq).congr fun x hx ↦ div_div_cancel₀ (hlogi.ne_zero hx)
 
 end TauCeti
 
-/-- **A function without zeros on an open convex set has a continuous logarithm.** An open convex
-set is simply connected, so Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` applies. -/
-theorem Convex.hasContinuousLogOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {U : Set E} (hU : Convex ℝ U) (hUo : IsOpen U) {g : E → ℂ} (hg : ContinuousOn g U)
-    (hg₀ : ∀ x ∈ U, g x ≠ 0) : TauCeti.HasContinuousLogOn g U := by
+/-- **A function without zeros on an open star-convex set has a continuous logarithm.** A nonempty
+star-convex set is simply connected (`StarConvex.isSimplyConnected`), so Mathlib's
+`Complex.exists_continuousOn_eqOn_exp_comp` applies. -/
+theorem StarConvex.hasContinuousLogOn {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {U : Set E} {x₀ : E} (hU : StarConvex ℝ x₀ U) (hUo : IsOpen U) {g : E → ℂ}
+    (hg : ContinuousOn g U) (hg₀ : ∀ x ∈ U, g x ≠ 0) : TauCeti.HasContinuousLogOn g U := by
   rcases U.eq_empty_or_nonempty with rfl | hne
-  · exact TauCeti.hasContinuousLogOn_iff.2 ⟨0, continuousOn_empty _, fun _ hx ↦ hx.elim⟩
-  have : ContractibleSpace U := hU.contractibleSpace hne
-  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp
-    (SimplyConnectedSpace.ofContractible U) hUo hg fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
+  · exact TauCeti.hasContinuousLogOn_empty
+  obtain ⟨h, hc, he⟩ := Complex.exists_continuousOn_eqOn_exp_comp (hU.isSimplyConnected hne) hUo
+    hg fun ⟨x, hx, hx0⟩ ↦ hg₀ x hx hx0
   exact TauCeti.hasContinuousLogOn_iff.2 ⟨h, hc, fun x hx ↦ he hx⟩
 
 end
