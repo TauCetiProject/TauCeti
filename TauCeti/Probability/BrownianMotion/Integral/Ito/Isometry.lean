@@ -101,7 +101,7 @@ private theorem isItoIntegral_of_tendstoInMeasure
     ⟨fun m ↦ (h.elem m).n, fun m ↦ (h.elem m).dates, fun m ↦ (h.elem m).positions,
       fun m ↦ (h.strictMonoOn_dates m).monotoneOn, fun m ↦ (h.elem m).measurable_positions,
       fun ε hε ↦ by
-        simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy T ε hε,
+        simpa only [ElementaryIntegrand.toProcess] using h.tendsto_energy T ε hε,
       hT T⟩⟩
 
 private theorem exists_itoIntegralApprox
@@ -117,7 +117,7 @@ private theorem exists_itoIntegralApprox
       h.memLp fun T ↦ (h.tendsto_l2Integral T).cauchySeq
   have hIto : IsItoIntegral ℱ P W H I :=
     isItoIntegral_of_tendstoInMeasure h (hIpath.mono fun _ hpath ↦ hpath.1) fun t ↦ by
-      simpa only [(h.elem _).simpleGains_dates_positions] using
+      simpa only [ElementaryIntegrand.integral] using
         tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
   exact ⟨⟨I, h, hIto, hIp, hIm, fun T ↦ (hIlim T).2, hIunif, φ, hφ,
     hIpath.mono fun _ hpath ↦ hpath.2⟩⟩
@@ -164,8 +164,8 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
   exact hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (h.strictMonoOn_dates m).monotoneOn)
     (fun m ↦ (h.elem m).measurable_positions)
     (fun ε hε ↦ by
-      simpa only [(h.elem _).simpleHolding_dates_positions] using h.tendsto_energy T ε hε)
-    (by simpa only [(h.elem _).simpleGains_dates_positions] using h.tendstoInMeasure_l2Integral T)
+      simpa only [ElementaryIntegrand.toProcess] using h.tendsto_energy T ε hε)
+    (by simpa only [ElementaryIntegrand.integral] using h.tendstoInMeasure_l2Integral T)
 
 /-- **Multiplier rule on `(s, u]` (fixed-time `L²` form).** For a square-integrable
 `ℱ s`-measurable random variable `ξ` (in particular any bounded `ℱ s`-measurable random variable),
@@ -201,7 +201,7 @@ theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral
   refine ⟨fun hI T ↦ hI.ae_eq_l2Integral hW hH T, fun hT ↦ ?_⟩
   obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
   exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦ by
-    simpa only [(h.elem _).simpleGains_dates_positions] using
+    simpa only [ElementaryIntegrand.integral] using
       (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
 
 /-- **The martingale property of the Itô integral.** Against a pre-Brownian motion relative to

@@ -260,10 +260,8 @@ theorem isItoIntegral_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
 process with almost surely continuous paths. -/
 theorem _root_.TauCeti.ElementaryIntegrand.isItoIntegral (K : ElementaryIntegrand ℱ)
     (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) :
-    IsItoIntegral ℱ P W K.toProcess (K.integral W) := by
-  simpa only [ElementaryIntegrand.simpleHolding_dates_positions,
-    ElementaryIntegrand.simpleGains_dates_positions] using
-    isItoIntegral_simpleGains hW (K.monotone_dates.monotoneOn _) K.measurable_positions
+    IsItoIntegral ℱ P W K.toProcess (K.integral W) :=
+  isItoIntegral_simpleGains hW (K.monotone_dates.monotoneOn _) K.measurable_positions
 
 /-- Under a finite measure `P`, every Itô integral can be approximated at each horizon `t` by
 bounded `ElementaryIntegrand`s, obtained by clipping the heights of an approximating simple strategy
@@ -323,29 +321,18 @@ theorem IsItoIntegral.exists_elementaryIntegrand_approx [IsFiniteMeasure P]
     simp only [a', hj, ↓reduceDIte, hlt.le, ↓reduceIte]
   have hhold_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) (s : ℝ≥0) :
       (K k).toProcess s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
-    rw [ElementaryIntegrand.toProcess_ofTotal, Finance.simpleHolding_def, Finance.simpleHolding_def]
-    refine sum_congr rfl fun j hj ↦ ?_
-    rw [ha_eq hω (mem_range.mp hj)]
+    rw [ElementaryIntegrand.toProcess_ofTotal]
+    exact Finance.simpleHolding_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq hω hj) s
   have hgain_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) :
       (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
-    rw [ElementaryIntegrand.integral_ofTotal, Finance.simpleGains_def, Finance.simpleGains_def]
-    refine sum_congr rfl fun j hj ↦ ?_
-    rw [ha_eq hω (mem_range.mp hj)]
-  refine ⟨K, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
-  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa only [add_zero] using hB.add (hE ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
-    refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-    by_cases hωB : ω ∈ B k
-    · exact Or.inl hωB
-    · refine Or.inr ?_
-      simpa only [mem_ofPred_eq, hhold_eq hωB] using hω
-  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa only [add_zero] using hB.add (hG ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
-    refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-    by_cases hωB : ω ∈ B k
-    · exact Or.inl hωB
-    · refine Or.inr ?_
-      simpa only [mem_ofPred_eq, hgain_eq hωB] using hω
+    rw [ElementaryIntegrand.integral_ofTotal]
+    exact Finance.simpleGains_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq hω hj) W t
+  refine ⟨K, fun ε hε ↦ MeasureTheory.tendsto_measure_le_of_eventually_le
+      (.of_forall fun _ ↦ le_rfl) hB (hE ε hε) (.of_forall fun k ω hω ↦ ?_),
+    fun ε hε ↦ MeasureTheory.tendsto_measure_le_of_eventually_le
+      (.of_forall fun _ ↦ le_rfl) hB (hG ε hε) (.of_forall fun k ω hω ↦ ?_)⟩
+  · simp only [hhold_eq hω, le_rfl]
+  · simp only [hgain_eq hω, le_rfl]
 
 /-- Under a finite measure `P`, `I` is an Itô integral of `H` against `W` if and only if `H` is
 strongly predictable, `I` has almost surely continuous paths, and at every horizon `t` a sequence of
@@ -363,9 +350,7 @@ theorem isItoIntegral_iff_exists_elementaryIntegrand_approx [IsFiniteMeasure P] 
     fun ⟨hH, hIcont, hK⟩ ↦ ⟨hH, hIcont, fun t ↦ ?_⟩⟩
   obtain ⟨K, hE, hG⟩ := hK t
   exact ⟨fun k ↦ (K k).n, fun k ↦ (K k).dates, fun k ↦ (K k).positions,
-    fun k ↦ (K k).monotone_dates.monotoneOn _, fun k ↦ (K k).measurable_positions,
-    by simpa only [ElementaryIntegrand.simpleHolding_dates_positions] using hE,
-    by simpa only [ElementaryIntegrand.simpleGains_dates_positions] using hG⟩
+    fun k ↦ (K k).monotone_dates.monotoneOn _, fun k ↦ (K k).measurable_positions, hE, hG⟩
 
 namespace IsItoIntegral
 

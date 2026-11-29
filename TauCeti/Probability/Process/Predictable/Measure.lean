@@ -439,9 +439,7 @@ theorem indicator_Ioc_prod_eq_predictableMeasureExtendLp_sub
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
   have hdiff : (Ioc 0 b ×ˢ (univ : Set Ω)) \ (Ioc 0 a ×ˢ (univ : Set Ω)) =
       Ioc a b ×ˢ (univ : Set Ω) := by
-    ext ⟨t, ω⟩
-    simpa only [mem_sdiff, mem_prod, mem_univ, and_true] using
-      Set.ext_iff.mp (Set.Ioc_sdiff_Ioc_of_le (zero_le (a := a)) (b := b)) t
+    rw [Set.prod_sdiff_prod, sdiff_self, prod_empty, empty_union, Set.Ioc_sdiff_Ioc_of_le zero_le]
   have hsub : Ioc 0 a ×ˢ (univ : Set Ω) ⊆ Ioc 0 b ×ˢ (univ : Set Ω) :=
     prod_mono_left (Ioc_subset_Ioc_right hab)
   apply Lp.ext

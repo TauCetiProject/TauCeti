@@ -299,14 +299,9 @@ theorem eLpNorm_l2Integral_sub
     eLpNorm (fun ω ↦ hW.l2Integral T (hH₁m.toLp H₁) ω - hW.l2Integral T (hH₂m.toLp H₂) ω) 2 P =
       eLpNorm (H₁ - H₂) 2 ((timeMeasure T).prod P) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  calc eLpNorm (fun ω ↦ hW.l2Integral T (hH₁m.toLp H₁) ω - hW.l2Integral T (hH₂m.toLp H₂) ω) 2 P
-      = edist (hW.l2Integral T (hH₁m.toLp H₁)) (hW.l2Integral T (hH₂m.toLp H₂)) := by
-        rw [Lp.edist_def, Pi.sub_def]
-    _ = edist (hH₁m.toLp H₁) (hH₂m.toLp H₂) := (hW.l2Integral T).isometry.edist_eq _ _
-    _ = eLpNorm (H₁ - H₂) 2 (ℱ.predictableMeasure P T) := Lp.edist_toLp_toLp H₁ H₂ hH₁m hH₂m
-    _ = eLpNorm (H₁ - H₂) 2 ((timeMeasure T).prod P) := by
-        rw [ℱ.predictableMeasure_def]
-        exact eLpNorm_trim ℱ.predictable_le_prod (hH₁p.sub hH₂p)
+  have h := hW.eLpNorm_l2Integral T (hH₁p.sub hH₂p) (hH₁m.sub hH₂m)
+  rw [MemLp.toLp_sub hH₁m hH₂m, map_sub] at h
+  exact (eLpNorm_congr_ae (Lp.coeFn_sub _ _).symm).trans h
 
 /-! ## Continuous martingale realization -/
 

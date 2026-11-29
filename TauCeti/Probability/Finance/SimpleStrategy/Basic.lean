@@ -156,6 +156,24 @@ theorem simpleGains_congr_price {X Y : ι → Ω → ℝ} (ω : Ω)
   have hj := mem_range.mp hj
   rw [hXY _ hj, hXY _ (by omega)]
 
+/-- Elementary holdings depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleHolding_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (t : ι) :
+    simpleHolding τ n a t ω = simpleHolding ρ n b t ω := by
+  rw [simpleHolding_def, simpleHolding_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
+
+/-- Elementary gains depend only on the dates up to `n` and the positions before `n`. -/
+theorem simpleGains_congr {τ ρ : ℕ → ι} {a b : ℕ → Ω → ℝ} {ω : Ω}
+    (hτ : ∀ j ≤ n, τ j = ρ j) (ha : ∀ j < n, a j ω = b j ω) (X : ι → Ω → ℝ) (t : ι) :
+    simpleGains τ n a X t ω = simpleGains ρ n b X t ω := by
+  rw [simpleGains_def, simpleGains_def]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj' := mem_range.mp hj
+  rw [hτ j hj'.le, hτ (j + 1) hj', ha j hj']
+
 /-- On the interval `(τ j, τ (j + 1)]` of a partition monotone up to `n`, the simple holding is
 `a j`. -/
 theorem simpleHolding_of_mem_Ioc (hτ : MonotoneOn τ (Set.Iic n)) (hj : j < n)

@@ -34,9 +34,8 @@ Only the second measure needs to be s-finite.
   is the iterated integral of the squared extended norm, integrating over `μ` first.
 * `TauCeti.tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm` — convergence to zero in
   `L²(μ ⊗ ν)` makes the section square energies over `μ` converge to zero in `ν`-measure.
-* `TauCeti.eLpNorm_integral_le_eLpNorm_prod` and
-  `TauCeti.eLpNorm_integral_sub_integral_le_eLpNorm_prod` — Fubini `L¹` bounds comparing
-  pathwise integrals with the `L¹(μ ⊗ ν)` seminorm.
+* `TauCeti.eLpNorm_integral_sub_integral_le_eLpNorm_prod` — Fubini `L¹` bound comparing
+  a difference of pathwise integrals with the `L¹(μ ⊗ ν)` seminorm.
 * `TauCeti.tendsto_eLpNorm_integral_norm_sq_sub` — `L²(μ ⊗ ν)` convergence implies `L¹(ν)`
   convergence of section square integrals.
 * `TauCeti.eLpNorm_prod_smul` — the `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y` is the product
@@ -219,19 +218,6 @@ theorem tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm [SFinite μ] [S
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
     hbound
 
-/-- **Fubini's inequality in `L¹`.** The `L¹(ν)` seminorm of the `μ`-integral `y ↦ ∫ x, f x y ∂μ`
-is at most the `L¹(μ ⊗ ν)` seminorm of `Function.uncurry f`. -/
-theorem eLpNorm_integral_le_eLpNorm_prod [SFinite μ] [SFinite ν] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → β → E}
-    (hprod : AEStronglyMeasurable (Function.uncurry f) (μ.prod ν)) :
-    eLpNorm (fun y ↦ ∫ x, f x y ∂μ) 1 ν ≤
-      eLpNorm (Function.uncurry f) 1 (μ.prod ν) := by
-  refine (TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (μ := ν) (ν := μ)
-    hprod.prod_swap le_rfl ENNReal.one_ne_top).trans_eq ?_
-  rw [eLpNorm_one_eq_lintegral_eNorm hprod, lintegral_prod _ hprod.eNorm]
-  refine lintegral_congr_ae (hprod.prodMk_left.mono fun x hx ↦ ?_)
-  exact eLpNorm_one_eq_lintegral_eNorm hx
-
 /-- **Fubini's `L¹` estimate for a difference of section integrals.** When almost every
 `μ`-section of `f` and `g` is integrable, the `L¹(ν)` seminorm of
 `y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ` is at most the `L¹(μ ⊗ ν)` seminorm of
@@ -247,7 +233,11 @@ theorem eLpNorm_integral_sub_integral_le_eLpNorm_prod [SFinite μ] [SFinite ν] 
       fun y ↦ ∫ x, (f x y - g x y) ∂μ :=
     hf.mp (hg.mono fun y hgy hfy ↦ (integral_sub hfy hgy).symm)
   rw [eLpNorm_congr_ae hae]
-  exact eLpNorm_integral_le_eLpNorm_prod hprod
+  refine (TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (F := fun y x ↦ f x y - g x y)
+    hprod.prod_swap le_rfl ENNReal.one_ne_top).trans_eq ?_
+  rw [eLpNorm_one_eq_lintegral_eNorm hprod, lintegral_prod _ hprod.eNorm]
+  refine lintegral_congr_ae (hprod.prodMk_left.mono fun x hx ↦ ?_)
+  exact eLpNorm_one_eq_lintegral_eNorm hx
 
 /-- If `K k → f` in `L²(μ ⊗ ν)` over s-finite measures `μ` and `ν`, then the section square
 integrals `y ↦ ∫ x, ‖K k x y‖ ^ 2 ∂μ` converge to `y ↦ ∫ x, ‖f x y‖ ^ 2 ∂μ` in `L¹(ν)`. -/

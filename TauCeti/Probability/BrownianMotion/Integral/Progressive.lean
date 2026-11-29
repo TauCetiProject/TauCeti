@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Process.TimeAverage
 public import TauCeti.MeasureTheory.Measure.NNReal
-import TauCeti.Probability.Process.AccumulatedEnergy
 import TauCeti.Probability.Process.Progressive
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 

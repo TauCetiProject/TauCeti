@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
+public import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Order.Fin.Clamp
 import Mathlib.Topology.Order.Lattice
@@ -110,38 +111,33 @@ theorem measurable_positions (j : ℕ) (hj : j < K.n) :
   rw [hd, K.positions_of_lt hj]
   exact K.measurable_height ⟨j, hj⟩
 
-/-- Each extended position up to `K.n` is uniformly bounded. -/
-theorem bounded_positions (j : ℕ) (hj : j < K.n) :
-    ∃ C : ℝ, ∀ ω, |K.positions j ω| ≤ C := by
-  obtain ⟨C, hC⟩ := K.bounded_height ⟨j, hj⟩
-  exact ⟨C, fun ω ↦ by simpa [K.positions_of_lt hj] using hC ω⟩
-
 /-- Each extended position up to `K.n` lies in `Lᵖ(P)` on any finite measure space. -/
 theorem memLp_positions {P : Measure Ω} [IsFiniteMeasure P] {p : ℝ≥0∞} (j : ℕ)
     (hj : j < K.n) : MemLp (K.positions j) p P := by
-  obtain ⟨C, hC⟩ := K.bounded_positions j hj
+  obtain ⟨C, hC⟩ := K.bounded_height ⟨j, hj⟩
   exact MemLp.of_bound ((K.measurable_positions j hj).mono (ℱ.le _)).aestronglyMeasurable
-    C (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs] using hC ω)
+    C (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs, K.positions_of_lt hj] using hC ω)
 
 /-- The predictable process represented by the bounded positions and their half-open
 trading intervals. It vanishes outside the finite grid. -/
+@[expose]
 def toProcess : ℝ≥0 → Ω → ℝ :=
   Finance.simpleHolding K.dates K.n K.positions
 
 /-- The elementary integral against an arbitrary real process `X`, with terminal partial
 intervals truncated at the evaluation time. -/
+@[expose]
 def integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
   Finance.simpleGains K.dates K.n K.positions X
 
-/-- `Finance.simpleHolding` on the canonical extended dates and positions equals `K.toProcess`. -/
-theorem simpleHolding_dates_positions :
-    Finance.simpleHolding K.dates K.n K.positions = K.toProcess := by
-  rw [toProcess]
-
-/-- `Finance.simpleGains` on the canonical extended dates and positions equals `K.integral X`. -/
-theorem simpleGains_dates_positions (X : ℝ≥0 → Ω → ℝ) :
-    Finance.simpleGains K.dates K.n K.positions X = K.integral X := by
-  rw [integral]
+/-- Presentations whose represented holdings agree `TauCeti.nnvolume`-almost everywhere along a
+sample path have identical elementary integrals at every time against any integrator. -/
+theorem integral_congr_of_ae_eq_nnvolume {K' : ElementaryIntegrand ℱ} {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
+    (h : (fun u ↦ K.toProcess u ω) =ᵐ[TauCeti.nnvolume] fun u ↦ K'.toProcess u ω)
+    (t : ℝ≥0) :
+    K.integral X t ω = K'.integral X t ω :=
+  Finance.simpleGains_congr_of_ae_eq_nnvolume
+    (K.monotone_dates.monotoneOn _) (K'.monotone_dates.monotoneOn _) ω h t
 
 /-- Construct an `ElementaryIntegrand` from total-index grid and height data on `ℕ`. -/
 def ofTotal (n : ℕ) (τ : ℕ → ℝ≥0) (a : ℕ → Ω → ℝ)
@@ -250,10 +246,10 @@ theorem toProcess_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → �
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) :
     (ofTotal n τ a hτ ha hb).toProcess = Finance.simpleHolding τ n a := by
   ext t ω
-  rw [toProcess_def, Finance.simpleHolding_def, ← Fin.sum_univ_eq_sum_range]
-  refine Fintype.sum_equiv (finCongr (n_ofTotal hτ ha hb)) _ _ fun i ↦ ?_
-  simp only [grid_ofTotal, height_ofTotal, finCongr_apply, Fin.val_castSucc, Fin.val_succ,
-    Fin.val_cast]
+  rw [toProcess, n_ofTotal]
+  exact Finance.simpleHolding_congr
+    (fun j hj ↦ by simp [dates_ofTotal, hj])
+    (fun j hj ↦ by simp [positions_ofTotal, hj]) t
 
 /-- The elementary integral of `ofTotal` equals `Finance.simpleGains τ n a X`. -/
 @[simp]
@@ -263,10 +259,10 @@ theorem integral_ofTotal {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → �
     (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) (X : ℝ≥0 → Ω → ℝ) :
     (ofTotal n τ a hτ ha hb).integral X = Finance.simpleGains τ n a X := by
   ext t ω
-  rw [integral_def, Finance.simpleGains_def, ← Fin.sum_univ_eq_sum_range]
-  refine Fintype.sum_equiv (finCongr (n_ofTotal hτ ha hb)) _ _ fun i ↦ ?_
-  simp only [grid_ofTotal, height_ofTotal, finCongr_apply, Fin.val_castSucc, Fin.val_succ,
-    Fin.val_cast]
+  rw [integral, n_ofTotal]
+  exact Finance.simpleGains_congr
+    (fun j hj ↦ by simp [dates_ofTotal, hj])
+    (fun j hj ↦ by simp [positions_ofTotal, hj]) X t
 
 /-- On a trading interval the represented process equals its height. -/
 theorem toProcess_of_mem_Ioc (i : Fin K.n) {t : ℝ≥0}

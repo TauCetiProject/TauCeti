@@ -104,7 +104,8 @@ theorem locally_martingale
     (hI.stoppedProcess_energyStage hW (hτ_loc.isStoppingTime k) (hHs k)).martingale hW (hHs k)
       (hprog.stoppedProcess (hτ_loc.isStoppingTime k)).stronglyAdapted
   refine hprog.locally_martingale_of_ae_stopped_eq hτ_loc hmart fun k _ ↦ ?_
-  rw [nnvolume.stoppedProcess_indicator_pos_energyLocalizer H I (by positivity)]
+  rw [MeasureTheory.stoppedProcess_indicator_pos _ fun ω ↦
+    bot_le.trans_lt (nnvolume.energyLocalizer_pos H (by positivity) ω)]
 
 /-- **Local-martingale Itô square compensation (quadratic variation bracket).** For any strongly
 progressive Itô integral `I` of `H` against a filtered pre-Brownian motion `W`, the process
@@ -132,7 +133,8 @@ theorem locally_martingale_sq_sub
       (hI.isStronglyPredictable.isStronglyPredictable_integral_sq_timeMeasure
         |>.isStronglyProgressive t)
   refine hX_prog.locally_martingale_of_ae_stopped_eq hτ_loc hmart fun k t ↦ ?_
-  rw [nnvolume.stoppedProcess_indicator_pos_energyLocalizer H _ (by positivity)]
+  rw [MeasureTheory.stoppedProcess_indicator_pos _ fun ω ↦
+    bot_le.trans_lt (nnvolume.energyLocalizer_pos H (by positivity) ω)]
   filter_upwards [hI.locallyBrownianIntegrable.ae_accumulatedEnergy_lt_top] with ω hfin
   have hE_eq := hI.isStronglyPredictable.stoppedProcess_integral_sq_timeMeasure_eq (τ k) t hfin
   have hstop_sub :

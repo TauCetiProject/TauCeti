@@ -321,28 +321,15 @@ theorem finiteEnergyCutoff (hH : IsStronglyPredictable ℱ H) :
   exact hH.ite (hH.isStronglyProgressive.measurableSet_accumulatedEnergy_lt_top μ)
     stronglyMeasurable_zero
 
-/-- Finite-horizon Lebesgue time `timeMeasure T` equals `TauCeti.nnvolume` restricted to
-`(0, T]`. -/
-theorem _root_.TauCeti.Probability.timeMeasure_eq_nnvolume_restrict (T : ℝ≥0) :
-    TauCeti.Probability.timeMeasure T = TauCeti.nnvolume.restrict (Ioc 0 T) := by
-  rw [TauCeti.Probability.timeMeasure_def, TauCeti.nnvolume_def]
-
-private theorem integral_sq_timeMeasure_eq_toReal_setLIntegral {g : ℝ≥0 → ℝ}
-    (hg : Measurable g) (t : ℝ≥0) :
-    (∫ s, g s ^ 2 ∂TauCeti.Probability.timeMeasure t) =
-      (∫⁻ s in Ioc 0 t, ‖g s‖ₑ ^ 2 ∂TauCeti.nnvolume).toReal := by
-  rw [integral_sq_eq_toReal_lintegral_enorm hg.aestronglyMeasurable,
-    TauCeti.Probability.timeMeasure_eq_nnvolume_restrict]
-
 /-- Pathwise Bochner square energy on `timeMeasure t` equals the real part of the `nnvolume`
 accumulated energy. -/
 theorem integral_sq_timeMeasure_eq_toReal_accumulatedEnergy {H : ℝ≥0 → Ω → ℝ}
     (hH : IsStronglyPredictable ℱ H) (t : ℝ≥0) (ω : Ω) :
     (∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t) =
       (TauCeti.nnvolume.accumulatedEnergy H t ω).toReal := by
-  have hHmeas : Measurable (fun s ↦ H s ω) :=
-    ((hH.mono ℱ.predictable_le_prod).comp_measurable measurable_prodMk_right).measurable
-  rw [integral_sq_timeMeasure_eq_toReal_setLIntegral hHmeas,
+  rw [integral_sq_eq_toReal_lintegral_enorm
+      hH.stronglyMeasurable_path.measurable.aestronglyMeasurable,
+    TauCeti.Probability.timeMeasure_eq_nnvolume_restrict,
     TauCeti.nnvolume.accumulatedEnergy_eq_setLIntegral_Ioc]
 
 /-- Stopping the finite-energy cutoff at a random time equates its `timeMeasure t` Bochner
@@ -357,13 +344,12 @@ theorem stoppedProcess_integral_sq_timeMeasure_eq {H : ℝ≥0 → Ω → ℝ}
       stoppedProcess (fun u ω' ↦ ∫ s, H s ω' ^ 2 ∂TauCeti.Probability.timeMeasure u) τ t ω := by
   have hcut_meas : Measurable (fun s : ℝ≥0 ↦
       if (s : WithTop ℝ≥0) ≤ τ ω then TauCeti.nnvolume.finiteEnergyCutoff H s ω else 0) := by
-    have hfe : Measurable (fun s : ℝ≥0 ↦ TauCeti.nnvolume.finiteEnergyCutoff H s ω) :=
-      (((hH.finiteEnergyCutoff TauCeti.nnvolume).mono ℱ.predictable_le_prod).comp_measurable
-        measurable_prodMk_right).measurable
     have hset : MeasurableSet {s : ℝ≥0 | (s : WithTop ℝ≥0) ≤ τ ω} :=
       measurableSet_Iic.preimage WithTop.measurable_coe
-    exact Measurable.ite hset hfe measurable_const
-  rw [integral_sq_timeMeasure_eq_toReal_setLIntegral hcut_meas,
+    exact Measurable.ite hset
+      (hH.finiteEnergyCutoff TauCeti.nnvolume).stronglyMeasurable_path.measurable measurable_const
+  rw [integral_sq_eq_toReal_lintegral_enorm hcut_meas.aestronglyMeasurable,
+    TauCeti.Probability.timeMeasure_eq_nnvolume_restrict,
     TauCeti.nnvolume.setLIntegral_enorm_sq_ite_le_eq_stoppedProcess_accumulatedEnergy
       (TauCeti.nnvolume.finiteEnergyCutoff H) τ t ω,
     ← congrFun (congrFun (stoppedProcess_comp ENNReal.toReal) t) ω]
