@@ -186,11 +186,13 @@ private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_field {
     exact ⟨A, hA0, hAc, hAY, fun x _ ℓ hℓ => by simpa using hAx x (by simp) ℓ hℓ⟩
   · exact exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos hc hM f hcount
 
-/-- **Stepanov's interpolation step.** Let the domain `R` have `q` elements and let `M ≤ q`. If the
-`e J (D + 1)` coefficients of `A_0, …, A_{e-1} ∈ R[X][Y]`, with coefficients of degree at most
-`D` and `Y`-degree less than `J`, outnumber the `∑_{ℓ<M} (ℓ deg f + D + J)` linear conditions, then
-some choice of the `A_i`, not all zero, makes `∑_i f^(i c) · A_i(X, X^q)` vanish to order `M`
-at every `x` with `f(x)^c = 1`: its Hasse derivatives of order `ℓ < M` vanish there. -/
+/-- **Stepanov's interpolation step.** Let `R` be a domain, let `q = Nat.card R` and let `M ≤ q`.
+If the `e J (D + 1)` coefficients of `A_0, …, A_{e-1} ∈ R[X][Y]`, with coefficients of degree at
+most `D` and `Y`-degree less than `J`, outnumber the `∑_{ℓ<M} (ℓ deg f + D + J)` linear
+conditions, then some choice of the `A_i`, not all zero, makes `∑_i f^(i c) · A_i(X, X^q)` vanish
+to order `M` at every `x` with `f(x)^c = 1`: its Hasse derivatives of order `ℓ < M` vanish there.
+If `R` is finite, then `q` is the number of elements of `R` and `R` is a finite field. If `R` is
+infinite, then `q = 0`, so `M = 0` and only the degree conditions on the `A_i` remain. -/
 theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero {R : Type*} [CommRing R]
     [IsDomain R] {c e D J M : ℕ} (hM : M ≤ Nat.card R) (f : R[X])
     (hcount : ∑ ℓ ∈ Finset.range M, (ℓ * f.natDegree + D + J) < e * J * (D + 1)) :
