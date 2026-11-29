@@ -26,8 +26,10 @@ not replace their image by the scalar signs. Over `(a, b) = (0, 0)`, `unipotentP
 embeds `Multiplicative R` as the lower-triangular unipotent matrices `!![1, 0; s, 1]`.
 
 Over `ℤ` with `discr a b ≤ 0`, every unit has norm `1`, so the representation takes values in
-`SL(2, ℤ)` (`periodUnitSLMatrix`). These are the integral matrices that act on the upper
-half-plane by Möbius transformations fixing a quadratic point.
+`SL(2, ℤ)` (`periodUnitSLMatrix`). For `discr a b < 0` its image is the stabilizer in
+`SL(2, ℤ)` of the root `τ ∈ ℍ` of `X² - bX - a`
+(`UpperHalfPlane.stabilizer_eq_range_periodUnitSLMatrix`). At `discr a b = 0` there is no such
+point: for `ℤ[ε]` the unit `1 + sε` gives the parabolic matrix `!![1, 0; s, 1]`.
 
 ## References
 
