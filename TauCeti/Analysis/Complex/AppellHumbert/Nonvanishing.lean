@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
-import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.LogDeriv.Translate
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -66,30 +66,6 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
 
-/-- If `f : V → ℂ` has no zero, `w ↦ f (u + w) / f w` has derivative `(f (u + v) / f v) • a_u` at
-`v`, and `w ↦ f (v + w) / f w` and `w ↦ f (u + v + w) / f w` have derivatives
-`(f v / f 0) • a_v` and `(f (u + v) / f 0) • a_uv` at `0`, then `a_uv = a_u + a_v`. -/
-private theorem eq_add_of_hasFDerivAt_div_add {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 0) {u v : V}
-    {a_u a_v a_uv : V →L[ℂ] ℂ}
-    (hu : HasFDerivAt (fun w ↦ f (u + w) / f w) ((f (u + v) / f v) • a_u) v)
-    (hv : HasFDerivAt (fun w ↦ f (v + w) / f w) ((f v / f 0) • a_v) 0)
-    (huv : HasFDerivAt (fun w ↦ f (u + v + w) / f w) ((f (u + v) / f 0) • a_uv) 0) :
-    a_uv = a_u + a_v := by
-  have h_quot : (fun w : V ↦ f (u + v + w) / f w) =
-      fun w : V ↦ f (v + w) / f w * (f (u + (v + w)) / f (v + w)) := by
-    ext w
-    rw [add_assoc]
-    have hv_ne := hf_ne (v + w)
-    field_simp
-  have hu' : HasFDerivAt (fun w ↦ f (u + (v + w)) / f (v + w)) ((f (u + v) / f v) • a_u) 0 :=
-    (hasFDerivAt_comp_add_left v).mpr (by rwa [add_zero])
-  rw [h_quot] at huv
-  have h := huv.unique (hv.mul hu')
-  have hv_ne := hf_ne v; have h0 := hf_ne 0
-  have hcoeff : f v / f 0 * (f (u + v) / f v) = f (u + v) / f 0 := by field_simp
-  simp only [add_zero, smul_smul, mul_comm (f (u + v) / f v), hcoeff] at h
-  exact (smul_right_inj (div_ne_zero (hf_ne _) h0)).mp (h.trans (smul_add _ _ _).symm)
-
 section FullLattice
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
@@ -147,61 +123,6 @@ theorem exists_factor_of_automorphy {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 
 end FullLattice
 
 namespace AppellHumbertData
-
-/-- If `(D.form z z).re = (D.form (I • z) z).im` for every `z ∈ V`, then the Riemann form of `D`
-vanishes identically. -/
-theorem riemannForm_eq_zero_of_re_eq_im_I_smul {D : AppellHumbertData L}
-    (hre : ∀ z : V, (D.form z z).re = (D.form (I • z) z).im) : D.riemannForm = 0 := by
-  refine LinearMap.ext₂ fun u v ↦ ?_
-  have hpolar := hre (u + I • v)
-  have h1 : (D.form (u + I • v) (u + I • v)).re =
-      (D.form u u).re - 2 * (D.form u v).im + (D.form (I • v) (I • v)).re := by
-    simp only [map_add, _root_.add_apply, map_smul, smul_eq_mul, add_re, add_im, mul_re, I_re,
-      I_im, zero_mul, one_mul, zero_sub]
-    linarith [D.re_form_I_smul v u]
-  have h2 : (D.form (I • (u + I • v)) (u + I • v)).im =
-      (D.form (I • u) u).im - 2 * (D.form v u).im - (D.form v v).re := by
-    have hI : I • (u + I • v) = I • u - v := by
-      rw [smul_add, smul_smul, I_mul_I, neg_one_smul, sub_eq_add_neg]
-    rw [hI]
-    simp only [map_sub, map_add, _root_.sub_apply, map_smul, smul_eq_mul,
-      sub_re, sub_im, add_im, mul_im, I_re, I_im, zero_mul, one_mul, zero_add]
-    linarith [D.re_form_I_smul u v]
-  have h3 : (D.form (I • v) (I • v)).re = -(D.form (I • v) v).im := by
-    rw [map_smul, smul_eq_mul, I_mul_re]
-  have h_im : (D.form v u).im = (D.form u v).im := by linarith [hre u, hre v, h1, h2, h3]
-  rw [riemannForm_apply, sub_im, h_im, sub_self, zero_div, LinearMap.zero_apply,
-    LinearMap.zero_apply]
-
-/-- If `D.riemannForm (I • u) u ≤ 0`, then `(D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re`
-for every `s : ℂ`. -/
-theorem re_form_smul_le_of_riemannForm_nonpos {D : AppellHumbertData L} {u : V}
-    (h_nonpos : D.riemannForm (I • u) u ≤ 0) (s : ℂ) :
-    (D.form (s • u) (s • u)).re ≤ (s * s * D.form u u).re := by
-  have h_im : (D.form u u).re ≤ (D.form (I • u) u).im := by
-    rw [riemannForm_apply, div_nonpos_iff] at h_nonpos
-    have h2pi : (0 : ℝ) < 2 * π := Real.two_pi_pos
-    have hsub : (D.form u (I • u) - D.form (I • u) u).im ≤ 0 := by
-      rcases h_nonpos with ⟨_, h⟩ | ⟨h, _⟩
-      · linarith
-      · exact h
-    have hIu : (D.form u (I • u)).im = (D.form u u).re := by
-      rw [map_smul, smul_eq_mul, I_mul_im]
-    rw [sub_im, hIu] at hsub
-    linarith
-  have h_expand : (s * s * D.form u u).re - (D.form (s • u) (s • u)).re =
-      s.im ^ 2 * ((D.form (I • u) u).im - (D.form u u).re) := by
-    have hs : s • u = s.re • u + s.im • (I • u) := by
-      conv_lhs => rw [← Complex.re_add_im s]
-      rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-    have h1 : D.form (s • u) (s • u) =
-        s * (s.re * D.form u u + s.im * D.form (I • u) u) := by
-      rw [map_smul, smul_eq_mul, hs, map_add, D.form.map_smul, D.form.map_smul, _root_.add_apply,
-        _root_.smul_apply, _root_.smul_apply, Complex.real_smul, Complex.real_smul]
-    rw [h1]
-    simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, D.re_form_I_smul u u]
-    ring
-  linarith [mul_nonneg (sq_nonneg s.im) (sub_nonneg.mpr h_im)]
 
 section FullLattice
 
