@@ -39,41 +39,6 @@ theorem hasLimitPageAt (h : X.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
       (by dsimp [r]; omega))
 
 open ComposableArrows in
-private theorem pageXIsoOfStabilises_hom (h : X.HasConvergenceBounds n a b)
-    (pq : ℤ × ℤ) (hn : n = pq.1 + pq.2) {r : ℤ} (hr : 2 ≤ r)
-    (ha : pq.2 - a + 2 ≤ r) (hb : b - pq.2 + 1 ≤ r) (s : ℤ) (hrs : r ≤ s) :
-    ((X.spectralSequence coreE₂Cohomological).pageXIsoOfStabilises pq r hr
-      (h.stabilisesAt pq hn hr ha hb) s hrs).hom =
-      X.spectralSequencePageXToPageX r s hr hrs pq n hn
-        (h.isZero_H_add_one _ (by omega)) (h.isZero_H_add_one _ (by omega)) := by
-  let E := X.spectralSequence coreE₂Cohomological
-  let hstab := h.stabilisesAt pq hn hr ha hb
-  have hzero (t : ℤ) (hrt : r ≤ t) :
-      IsZero ((X.H (n + 1)).obj (mk₁ (homOfLE
-        (bot_le : (⊥ : EInt) ≤ ((pq.2 - t + 2 : ℤ) : EInt))))) :=
-    h.isZero_H_add_one _ (by omega)
-  induction s, hrs using Int.leInduction with
-  | base =>
-    rw [SpectralSequence.pageXIsoOfStabilises_self, Iso.refl_hom,
-      X.spectralSequencePageXToPageX_self]
-  | succ t hrt ih =>
-    have hstep :
-        ((E.page t (hr.trans hrt)).XIsoHomologyOfDEqZero pq
-          (hstab.dTo_eq_zero hrt) (hstab.dFrom_eq_zero hrt)).hom ≫
-          (E.iso t (t + 1) pq rfl (hr.trans hrt)).hom =
-        X.spectralSequencePageXToPageX t (t + 1) (hr.trans hrt) (by omega) pq n hn
-          (hzero t hrt) (hzero (t + 1) (by omega)) := by
-      let K := E.page t (hr.trans hrt)
-      let e := K.iCyclesIso pq _ rfl (hstab.dFrom_eq_zero hrt)
-      apply (cancel_epi e.hom).1
-      rw [HomologicalComplex.XIsoHomologyOfDEqZero_hom, ← Category.assoc,
-        ← Category.assoc, Iso.hom_inv_id, Category.id_comp]
-      exact (X.iCycles_spectralSequencePageXToPageX t (t + 1) rfl (hr.trans hrt)
-        pq n hn (hzero t hrt) (hzero (t + 1) (by omega))).symm
-    rw [E.pageXIsoOfStabilises_add_one pq r hr hstab t hrt, Iso.trans_hom, Iso.trans_hom, ih]
-    erw [hstep, X.spectralSequencePageXToPageX_comp]
-
-open ComposableArrows in
 private theorem limitPageIsoGrHom_le (h : X.HasConvergenceBounds n a b)
     (pq : ℤ × ℤ) (hn : n = pq.1 + pq.2) {r s : ℤ} (hr : 2 ≤ r)
     (ha : pq.2 - a + 2 ≤ r) (hb : b - pq.2 + 1 ≤ r) (hrs : r ≤ s) :
