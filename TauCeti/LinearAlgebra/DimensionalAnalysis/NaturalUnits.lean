@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Basis.Basic
+public import TauCeti.LinearAlgebra.Pi.Map
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The mass dimension in natural units
@@ -21,8 +22,8 @@ of these two dimensions. This quotient is measured by the mass dimension
 The basis ordered as speed, action, and mass also expresses dimensions in terms
 of powers of the speed of light, the reduced Planck constant, and mass. The
 rational quotient allows fractional exponents and agrees with the integer quotient
-under coordinate casting. The quotient identification uses the first isomorphism
-theorem, `LinearMap.quotKerEquivOfSurjective`.
+under coordinate casting. The quotient equivalence sends the class of `(a, b, c)`
+to `a - b - c`. Its inverse sends a degree `d` to the class of `(d, 0, 0)`.
 -/
 
 public section
@@ -48,69 +49,38 @@ def length (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 1, 0]
 /-- The mass, length, and time exponents of time. -/
 def time (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 0, 1]
 
-/-- The coordinates of the speed exponent vector. -/
-theorem speed_def [Zero R] [One R] [Neg R] : speed R = ![0, 1, -1] := (rfl)
-
-/-- The coordinates of the action exponent vector. -/
-theorem action_def [One R] [OfNat R 2] [Neg R] : action R = ![1, 2, -1] := (rfl)
-
-/-- The coordinates of the mass exponent vector. -/
-theorem mass_def [Zero R] [One R] : mass R = ![1, 0, 0] := (rfl)
-
-/-- The coordinates of the length exponent vector. -/
-theorem length_def (R : Type*) [Zero R] [One R] : length R = ![0, 1, 0] := (rfl)
-
-/-- The coordinates of the time exponent vector. -/
-theorem time_def (R : Type*) [Zero R] [One R] : time R = ![0, 0, 1] := (rfl)
-
 /-- A coordinate of the speed exponent vector. -/
 @[simp] theorem speed_apply [Zero R] [One R] [Neg R] (i : Fin 3) :
-    speed R i = ![0, 1, -1] i :=
-  congrFun (speed_def R) i
+    speed R i = ![0, 1, -1] i := (rfl)
 
 /-- A coordinate of the action exponent vector. -/
 @[simp] theorem action_apply [One R] [OfNat R 2] [Neg R] (i : Fin 3) :
-    action R i = ![1, 2, -1] i :=
-  congrFun (action_def R) i
+    action R i = ![1, 2, -1] i := (rfl)
 
 /-- A coordinate of the mass exponent vector. -/
 @[simp] theorem mass_apply [Zero R] [One R] (i : Fin 3) :
-    mass R i = ![1, 0, 0] i :=
-  congrFun (mass_def R) i
+    mass R i = ![1, 0, 0] i := (rfl)
 
 /-- A coordinate of the length exponent vector. -/
 @[simp] theorem length_apply [Zero R] [One R] (i : Fin 3) :
-    length R i = ![0, 1, 0] i :=
-  congrFun (length_def R) i
+    length R i = ![0, 1, 0] i := (rfl)
 
 /-- A coordinate of the time exponent vector. -/
 @[simp] theorem time_apply [Zero R] [One R] (i : Fin 3) :
-    time R i = ![0, 0, 1] i :=
-  congrFun (time_def R) i
+    time R i = ![0, 0, 1] i := (rfl)
 
 variable [Ring R]
 
-/-- The basis of exponent vectors ordered as speed, action, and mass. -/
+/-- The basis of exponent vectors ordered as speed, action, and mass, constructed using
+Mathlib's right-multiplication equivalence `Matrix.toLinearEquivRight'OfInv`. -/
 noncomputable def unitBasis : Basis (Fin 3) R (Fin 3 → R) :=
-  Basis.ofEquivFun
-    { toFun := fun x ↦ ![-x 1 - (x 2 + x 2), x 1 + x 2, x 0 - x 1 - x 2]
-      invFun := fun u ↦ ![u 1 + u 2, u 0 + (u 1 + u 1), -u 0 - u 1]
-      map_add' := by
-        intro x y
-        ext i
-        fin_cases i <;> simp <;> abel
-      map_smul' := by
-        intro a x
-        ext i
-        fin_cases i <;> simp [mul_add, mul_sub]
-      left_inv := by
-        intro x
-        ext i
-        fin_cases i <;> simp <;> abel
-      right_inv := by
-        intro u
-        ext i
-        fin_cases i <;> simp <;> abel }
+  let A := Matrix.of ![speed R, action R, mass R]
+  let B : Matrix (Fin 3) (Fin 3) R := !![0, 0, 1; -1, 1, -1; -2, 1, -1]
+  Basis.ofEquivFun (Matrix.toLinearEquivRight'OfInv (M := A) (M' := B)
+    (by ext i j; fin_cases i <;> fin_cases j <;>
+        norm_num [A, B, Matrix.mul_apply, Fin.sum_univ_three, speed, action, mass])
+    (by ext i j; fin_cases i <;> fin_cases j <;>
+        norm_num [A, B, Matrix.mul_apply, Fin.sum_univ_three, speed, action, mass]))
 
 variable {R}
 
@@ -118,47 +88,46 @@ variable {R}
 @[simp] theorem unitBasis_repr_apply (x : Fin 3 → R) :
     ⇑((unitBasis R).repr x) = ![-x 1 - 2 * x 2, x 1 + x 2, x 0 - x 1 - x 2] := by
   rw [← Basis.equivFun_apply, unitBasis, Basis.equivFun_ofEquivFun]
-  simp [two_mul]
+  ext i
+  fin_cases i <;> simp [Matrix.toLinearEquivRight'OfInv_apply, Matrix.toLinearMapRight'_apply,
+    Matrix.vecMul, dotProduct, Fin.sum_univ_three, two_mul, mul_two] <;> abel
+
+private theorem unitBasis_apply_eq_row (i : Fin 3) :
+    unitBasis R i = ![speed R, action R, mass R] i := by
+  rw [unitBasis, Basis.coe_ofEquivFun]
+  exact Matrix.single_one_vecMul i (Matrix.of ![speed R, action R, mass R])
 
 /-- The first basis vector is the dimension of speed. -/
-@[simp] theorem unitBasis_zero : unitBasis R 0 = speed R := by
-  apply (unitBasis R).equivFun.injective
-  ext i
-  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
-  fin_cases i <;> norm_num
+@[simp] theorem unitBasis_zero : unitBasis R 0 = speed R :=
+  unitBasis_apply_eq_row 0
 
 /-- The second basis vector is the dimension of action. -/
-@[simp] theorem unitBasis_one : unitBasis R 1 = action R := by
-  apply (unitBasis R).equivFun.injective
-  ext i
-  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
-  fin_cases i <;> norm_num
+@[simp] theorem unitBasis_one : unitBasis R 1 = action R :=
+  unitBasis_apply_eq_row 1
 
 /-- The third basis vector is the dimension of mass. -/
-@[simp] theorem unitBasis_two : unitBasis R 2 = mass R := by
-  apply (unitBasis R).equivFun.injective
-  ext i
-  simp only [Basis.equivFun_self, Basis.equivFun_apply, unitBasis_repr_apply]
-  fin_cases i <;> simp
+@[simp] theorem unitBasis_two : unitBasis R 2 = mass R :=
+  unitBasis_apply_eq_row 2
 
 /-- The ordered speed, action, and mass rows have determinant one. -/
-theorem det_unitBasis {R : Type*} [CommRing R] :
+@[simp] theorem det_unitBasis {R : Type*} [CommRing R] :
     (Matrix.of (unitBasis R : Fin 3 → Fin 3 → R)).det = 1 := by
   rw [Matrix.det_fin_three]
   norm_num
 
 /-- The unique exponents of speed, action, and mass that give a length dimension. -/
-theorem sum_smul_unitBasis_eq_length_iff (u : Fin 3 → R) :
+@[simp] theorem sum_smul_unitBasis_eq_length_iff (u : Fin 3 → R) :
     (∑ i, u i • unitBasis R i) = length R ↔ u = ![-1, 1, -1] := by
   have h : (unitBasis R).equivFun (length R) = ![-1, 1, -1] := by
-    simp only [Basis.equivFun_apply, unitBasis_repr_apply, length_def]
+    simp only [Basis.equivFun_apply, unitBasis_repr_apply]
     simp
   rw [← Basis.equivFun_symm_apply, LinearEquiv.symm_apply_eq, h]
 
-/-- A monomial in the reduced Planck constant `ℏ`, mass `m`, and speed `c` with length
-dimension is the reduced Compton wavelength `ℏ / (m * c)`. -/
-theorem zpow_mul_zpow_mul_zpow_eq_div_of_eq_length {G : Type*} [DivisionCommMonoid G]
+/-- The product `ℏ ^ a * m ^ b * c ^ d` with integer exponents equals the reduced
+Compton wavelength `ℏ / (m * c)` when its exponent vector is the length vector. -/
+theorem zpow_mul_zpow_mul_zpow_eq_div_of_eq_length {G : Type*} [DivisionMonoid G]
     {ℏ m c : G} {a b d : ℤ}
+    (hmc : Commute m c)
     (h : d • speed ℤ + a • action ℤ + b • mass ℤ = length ℤ) :
     ℏ ^ a * m ^ b * c ^ d = ℏ / (m * c) := by
   have hu := (sum_smul_unitBasis_eq_length_iff ![d, a, b]).mp (by
@@ -166,7 +135,7 @@ theorem zpow_mul_zpow_mul_zpow_eq_div_of_eq_length {G : Type*} [DivisionCommMono
   have hd : d = -1 := by simpa using congrFun hu 0
   have ha : a = 1 := by simpa using congrFun hu 1
   have hb : b = -1 := by simpa using congrFun hu 2
-  simp [hd, ha, hb, div_eq_mul_inv, mul_assoc, mul_comm m⁻¹ c⁻¹]
+  simp [hd, ha, hb, div_eq_mul_inv, mul_assoc, hmc.inv_inv.eq]
 
 variable (R)
 
@@ -209,6 +178,7 @@ def unitRelations (R : Type*) [Ring R] : Submodule R (Fin 3 → R) :=
 theorem unitRelations_def : unitRelations R = Submodule.span R {speed R, action R} := (rfl)
 
 /-- A vector has mass dimension zero exactly when it is in the span of speed and action. -/
+@[simp]
 theorem ker_massDimension : LinearMap.ker (massDimension R) = unitRelations R := by
   have hspan : unitRelations R = Submodule.span R (unitBasis R '' ({0, 1} : Set (Fin 3))) := by
     simp [unitRelations_def]
@@ -225,7 +195,7 @@ theorem ker_massDimension : LinearMap.ker (massDimension R) = unitRelations R :=
     x ∈ unitRelations R ↔ massDimension R x = 0 := by
   rw [← ker_massDimension, LinearMap.mem_ker]
 
-/-- Every mass dimension is represented by a multiple of the mass vector. -/
+/-- Every scalar occurs as the mass dimension of an exponent vector. -/
 theorem massDimension_surjective : Function.Surjective (massDimension R) := by
   intro a
   use a • mass R
@@ -233,7 +203,7 @@ theorem massDimension_surjective : Function.Surjective (massDimension R) := by
 
 /-- The quotient by the dimensions of speed and action is identified with the coefficient
 ring by the mass dimension. Take `R = ℤ` for integral exponents and `R = ℚ` for rational
-exponents. -/
+exponents. The identification uses Mathlib's `LinearMap.quotKerEquivOfSurjective`. -/
 noncomputable def quotientEquiv (R : Type*) [Ring R] :
     ((Fin 3 → R) ⧸ unitRelations R) ≃ₗ[R] R :=
   (Submodule.quotEquivOfEq _ _ ker_massDimension.symm).trans
@@ -244,43 +214,66 @@ noncomputable def quotientEquiv (R : Type*) [Ring R] :
     quotientEquiv R (Submodule.Quotient.mk x) = massDimension R x := by
   simp [quotientEquiv, Submodule.quotEquivOfEq_mk]
 
+/-- On exponent vectors, the quotient equivalence computes mass dimension. -/
+theorem quotientEquiv_toLinearMap_comp_mkQ :
+    (quotientEquiv R).toLinearMap.comp (unitRelations R).mkQ = massDimension R := by
+  ext x
+  simp
+
+/-- Two representatives give the same class exactly when their mass dimensions agree. -/
+@[simp] theorem quotient_mk_eq_mk_iff (x y : Fin 3 → R) :
+    (Submodule.Quotient.mk x : (Fin 3 → R) ⧸ unitRelations R) = Submodule.Quotient.mk y ↔
+      massDimension R x = massDimension R y := by
+  rw [Submodule.Quotient.eq, mem_unitRelations_iff, map_sub, sub_eq_zero]
+
 /-- The inverse quotient equivalence sends `a` to the class of the exponent vector `(a, 0, 0)`. -/
 @[simp] theorem quotientEquiv_symm_apply (a : R) :
     (quotientEquiv R).symm a = Submodule.Quotient.mk (p := unitRelations R) (a • mass R) := by
   apply (quotientEquiv R).injective
   simp
 
-/-- Coordinatewise casting from integral to rational physical exponents. -/
-def castExponents : (Fin 3 → ℤ) →ₛₗ[Int.castRingHom ℚ] (Fin 3 → ℚ) where
-  __ := ((Int.castRingHom ℚ).compLeft (Fin 3)).toAddMonoidHom
-  map_smul' a x := by
-    exact ((Int.castRingHom ℚ).compLeft (Fin 3)).map_mul (fun _ ↦ a) x
+variable {S : Type*} [Ring S]
 
-/-- Casting a vector of exponents casts each coordinate. -/
-@[simp] theorem castExponents_apply (x : Fin 3 → ℤ) (i : Fin 3) :
-    castExponents x i = (x i : ℚ) := (rfl)
+/-- Mass dimension commutes with a coordinatewise change of coefficients. -/
+@[simp high] theorem massDimension_compLeftSemilinear (f : R →+* S) (x : Fin 3 → R) :
+    massDimension S (f.toSemilinearMap.compLeftSemilinear (Fin 3) x) =
+      f (massDimension R x) := by
+  simp only [massDimension_apply, LinearMap.compLeftSemilinear_apply,
+    RingHom.coe_toSemilinearMap, map_sub]
 
-/-- The map from the integer unit quotient to the rational unit quotient, induced by casting
-mass, length, and time exponents. -/
-noncomputable def quotientIntToRat :
-    ((Fin 3 → ℤ) ⧸ unitRelations ℤ) →ₛₗ[Int.castRingHom ℚ]
-      ((Fin 3 → ℚ) ⧸ unitRelations ℚ) :=
-  (unitRelations ℤ).mapQ (unitRelations ℚ) castExponents (by
+/-- A coefficient ring homomorphism induces a map on the natural-unit quotients.
+Use `Int.castRingHom ℚ` for the map from integral to rational exponents. -/
+def quotientMap (f : R →+* S) :
+    ((Fin 3 → R) ⧸ unitRelations R) →ₛₗ[f] ((Fin 3 → S) ⧸ unitRelations S) :=
+  (unitRelations R).mapQ (unitRelations S) (f.toSemilinearMap.compLeftSemilinear (Fin 3)) (by
     intro x hx
-    have h : x 0 - x 1 - x 2 = 0 := by simpa using hx
-    simp only [Submodule.mem_comap, mem_unitRelations_iff, massDimension_apply, castExponents_apply]
-    exact_mod_cast h)
+    rw [mem_unitRelations_iff] at hx
+    simp only [Submodule.mem_comap, mem_unitRelations_iff, massDimension_compLeftSemilinear,
+      hx, map_zero])
 
-/-- The quotient map casts the components of a representative. -/
-@[simp] theorem quotientIntToRat_mk (x : Fin 3 → ℤ) :
-    quotientIntToRat (Submodule.Quotient.mk x) = Submodule.Quotient.mk (castExponents x) :=
+/-- The quotient map acts by changing coefficients on a representative. -/
+@[simp] theorem quotientMap_mk (f : R →+* S) (x : Fin 3 → R) :
+    quotientMap f (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (f.toSemilinearMap.compLeftSemilinear (Fin 3) x) :=
   Submodule.mapQ_apply _ _ _ _
 
-/-- Under the quotient equivalences the induced map is the usual inclusion of integers
-into rationals. -/
-@[simp] theorem quotientEquiv_quotientIntToRat (x : (Fin 3 → ℤ) ⧸ unitRelations ℤ) :
-    quotientEquiv ℚ (quotientIntToRat x) = (quotientEquiv ℤ x : ℚ) := by
-  induction x using Submodule.Quotient.induction_on
-  simp
+/-- Changing coefficients after taking a quotient class equals changing them on representatives. -/
+theorem quotientMap_comp_mkQ (f : R →+* S) :
+    (quotientMap f).comp (unitRelations R).mkQ =
+      (unitRelations S).mkQ.comp (f.toSemilinearMap.compLeftSemilinear (Fin 3)) :=
+  Submodule.mapQ_mkQ _ _ _
+
+/-- Under the quotient equivalences the induced map is the coefficient ring homomorphism. -/
+@[simp] theorem quotientEquiv_quotientMap (f : R →+* S) (x : (Fin 3 → R) ⧸ unitRelations R) :
+    quotientEquiv S (quotientMap f x) = f (quotientEquiv R x) := by
+  induction x using Submodule.Quotient.induction_on with
+  | H x => rw [quotientMap_mk, quotientEquiv_mk, quotientEquiv_mk,
+      massDimension_compLeftSemilinear]
+
+/-- The quotient equivalences intertwine the bundled change-of-coefficients maps. -/
+theorem quotientEquiv_comp_quotientMap (f : R →+* S) :
+    (quotientEquiv S).toLinearMap.comp (quotientMap f) =
+      f.toSemilinearMap.comp (quotientEquiv R).toLinearMap :=
+  LinearMap.ext (quotientEquiv_quotientMap f)
 
 end TauCeti.NaturalUnits
