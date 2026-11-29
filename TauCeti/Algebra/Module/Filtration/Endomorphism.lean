@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.LinearAlgebra.Quotient.Defs
+import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 
 /-!
 # Endomorphisms lowering a finite filtration
@@ -25,18 +26,22 @@ open LinearMap
 
 variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 
-/-- Applying a strictly filtration-lowering map `d` times kills the `d`-th step. -/
+/-- Applying a strictly filtration-lowering map `d` times kills the `d`-th step. This is the
+reindexed form of the raising-filtration criterion `Module.End.pow_apply_mem_of_map_le`, applied
+to `n ↦ F (d - n)`. -/
 theorem pow_apply_eq_zero_of_filtration_lowering (f : End R V) {F : ℕ → Submodule R V}
     (hbot : F 0 = ⊥) {d : ℕ} (hf : ∀ i < d, (F (i + 1)).map f ≤ F i)
     {v : V} (hv : v ∈ F d) :
     (f ^ d) v = 0 := by
-  induction d generalizing v with
-  | zero =>
-    rw [hbot, Submodule.mem_bot] at hv
-    simp [hv]
-  | succ d ih =>
-    rw [pow_succ, _root_.mul_apply_eq_comp]
-    exact ih (fun i hi ↦ hf i (Nat.lt_succ_of_lt hi)) (hf d (Nat.lt_succ_self d) ⟨v, hv, rfl⟩)
+  have hraise : ∀ n, (F (d - n)).map f ≤ F (d - (n + 1)) := by
+    intro n
+    rcases Nat.lt_or_ge n d with hn | hn
+    · have e : d - n = d - (n + 1) + 1 := by omega
+      rw [e]
+      exact hf _ (by omega)
+    · simp [Nat.sub_eq_zero_of_le hn, hbot]
+  have h := f.pow_apply_mem_of_map_le (F := fun n ↦ F (d - n)) (m := 0) hraise hv d
+  simpa [hbot] using h
 
 end Module.End
 
