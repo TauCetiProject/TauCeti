@@ -54,6 +54,9 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
 * `FirstOrder.Language.Equiv.mem_modelsOf_iff` and
   `TauCeti.RelationalConfiguration.isomorphismInvariant_modelsOf`: model classes are invariant
   under isomorphism of the decoded structures.
+* `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_inf_or_not_iff`: equivalence
+  between countable model classes of `φ ⊓ θ` or `φ ⊓ θ.not` and countable isomorphism-class cuts
+  of `modelsOf φ`.
 -/
 
 public section
@@ -239,18 +242,15 @@ to it. -/
 abbrev isoSetoidOn (φ : L.SentenceInf ι) : Setoid (modelsOf (V := V) φ) :=
   classIso (modelsOf φ)
 
-variable (V) in
-/-- Isomorphism restricted to `modelsOf φ` is the pullback of isomorphism along the inclusion of
-`modelsOf φ`. -/
-theorem isoSetoidOn_def (φ : L.SentenceInf ι) :
-    isoSetoidOn V φ = (isoSetoid L V).comap Subtype.val :=
-  (rfl)
-
-/-- The models of `φ` on `V` have countably many isomorphism classes exactly when `modelsOf φ`
-meets countably many isomorphism classes. -/
-theorem countable_quotient_isoSetoidOn_iff (φ : L.SentenceInf ι) :
-    Countable (Quotient (isoSetoidOn V φ)) ↔
-      (Quotient.mk (isoSetoid L V) '' modelsOf (V := V) φ).Countable := by
-  rw [isoSetoidOn_def, Setoid.countable_quotient_comap_val_iff]
+/-- On any carrier `V`, either `φ ⊓ θ` or `φ ⊓ θ.not` has countably many models up to
+isomorphism exactly when one side of the `θ`-cut of `modelsOf φ` meets countably many
+isomorphism classes. -/
+theorem countable_quotient_isoSetoidOn_inf_or_not_iff (φ θ : L.SentenceInf ι) :
+    Countable (Quotient (isoSetoidOn V (φ ⊓ θ))) ∨
+      Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not))) ↔
+    (Quotient.mk (isoSetoid L V) '' (modelsOf (V := V) φ ∩ modelsOf θ)).Countable ∨
+      (Quotient.mk (isoSetoid L V) '' (modelsOf (V := V) φ \ modelsOf θ)).Countable := by
+  simp only [isoSetoidOn, classIso_def, Setoid.countable_quotient_comap_val_iff,
+    modelsOf_inf, modelsOf_not, ← Set.sdiff_eq]
 
 end TauCeti.RelationalConfiguration

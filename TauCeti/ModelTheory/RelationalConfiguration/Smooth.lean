@@ -72,7 +72,7 @@ theorem isSmooth_comap_isoSetoid_of_exists_sentenceTheory [Countable κ]
   obtain ⟨θ, hθ⟩ := h
   exact Setoid.isSmooth_iff.2 ⟨fun c : C => sentenceTheory θ c.val,
     (measurable_sentenceTheory θ).comp measurable_subtypeVal,
-    fun x y => hθ x.val x.property y.val y.property⟩
+    fun x y => (Setoid.comap_rel _ _ _ _).trans (hθ x.val x.property y.val y.property)⟩
 
 /-- **Smoothness via complete countable sentence lists.** On a Borel subset `C` of configurations
 over a countable carrier in a countable relational vocabulary, restricted isomorphism is smooth if
@@ -86,8 +86,9 @@ theorem isSmooth_comap_isoSetoid_iff_exists_sentenceTheory [∀ n, Countable (L.
   have := hC.standardBorel
   obtain ⟨g, hg, hgE⟩ := Setoid.isSmooth_iff.1 hsmooth
   obtain ⟨θ, hθ⟩ := exists_sentenceTheory_eq_iff_of_countablySeparated
-    measurable_subtypeVal hg fun x y hxy => (hgE x y).1 hxy
-  exact ⟨θ, fun c hc d hd => (hgE ⟨c, hc⟩ ⟨d, hd⟩).trans (hθ ⟨c, hc⟩ ⟨d, hd⟩)⟩
+    measurable_subtypeVal hg fun x y hxy => (hgE x y).1 ((Setoid.comap_rel _ _ _ _).2 hxy)
+  exact ⟨θ, fun c hc d hd =>
+    (Setoid.comap_rel _ _ _ _).symm.trans ((hgE ⟨c, hc⟩ ⟨d, hd⟩).trans (hθ ⟨c, hc⟩ ⟨d, hd⟩))⟩
 
 /-- **Characterization of Borel classes with countably many isomorphism classes.** On a countable
 carrier in a countable relational vocabulary, a Borel set `C` meets countably many isomorphism
@@ -111,6 +112,7 @@ theorem countable_quotient_comap_isoSetoid_iff_isThinOn_and_isSmooth
       exact isoSetoid_apply.trans
         ((@realize_scottSentence_iff L _ _ V x.val.toStructure _ V d.toStructure _).symm.trans
           mem_modelsOf.symm)
-    exact (horbit ▸ measurableSet_modelsOf _).preimage measurable_subtypeVal
+    simpa only [Set.preimage_ofPred_eq, Setoid.comap_rel] using
+      (horbit ▸ measurableSet_modelsOf _).preimage measurable_subtypeVal
 
 end TauCeti.RelationalConfiguration

@@ -78,8 +78,7 @@ theorem not_hasCantorAntichainOn_of_forall_countable_image_sentenceTheory
   obtain ⟨θ, hθ⟩ := exists_sentenceTheory_apply_eq hf_cont.measurable hf_ne
   have huniv : (univ : Set (ℕ → Bool)).Countable :=
     (h θ).mono (by rintro x -; exact ⟨f x, hfC x, hθ x⟩)
-  exact (by simpa using aleph0_lt_continuum : ℵ₀ < #(ℕ → Bool)).not_ge
-    (mk_le_aleph0_iff.2 (countable_univ_iff.1 huniv))
+  exact Set.not_countable_univ huniv
 
 /-- If every countable sequence of `L_{ω₁ω}` sentences realizes only countably many truth sequences
 on `C`, then `C` is thin for isomorphism. No measurability or invariance of `C` is required. -/
@@ -99,8 +98,9 @@ theorem countable_image_sentenceTheory_of_isThinOn [Countable ι] [Countable κ]
   let g : C → ι → Bool := fun c => sentenceTheory θ c.val
   let F : Setoid C := Setoid.ker g
   have hg : Measurable g := (measurable_sentenceTheory θ).comp measurable_subtypeVal
-  have hF_meas : MeasurableSet {p : C × C | F p.1 p.2} :=
-    measurableSet_eq_fun (hg.comp measurable_fst) (hg.comp measurable_snd)
+  have hF_meas : MeasurableSet {p : C × C | F p.1 p.2} := by
+    simp only [F, Setoid.ker_def]
+    exact measurableSet_eq_fun (hg.comp measurable_fst) (hg.comp measurable_snd)
   have hcount : Countable (Quotient F) :=
     hthin.countable_quotient_of_measurableSet hC F
       (fun _ _ hxy => sentenceTheory_eq_of_isoSetoid hxy θ) hF_meas
@@ -140,19 +140,20 @@ theorem countable_image_sentenceTheory_of_splits_along [Countable ι]
         (classOf '' {c : C | c.val ∉ modelsOf φ}).Countable)
     (θ : ι → L.Sentenceω) :
     (sentenceTheory θ '' C).Countable := by
-  let f : C → ι → Bool := fun c => sentenceTheory θ c.val
-  have hfac : f.FactorsThrough (rangeFactorization classOf) := fun _ _ h =>
+  have hfac : Function.FactorsThrough (fun c : C => sentenceTheory θ c.val)
+      (rangeFactorization classOf) := fun _ _ h =>
     sentenceTheory_eq_iff.2 fun i => htruth (congrArg Subtype.val h) (θ i)
-  obtain ⟨g, hg⟩ := (Function.factorsThrough_iff f).1 hfac
+  obtain ⟨g, hg⟩ := (Function.factorsThrough_iff _).1 hfac
   have hg_count : (range g).Countable := by
     refine countable_range_of_splits g (fun _ _ h => funext fun i => Bool.eq_iff_iff.2 (h i))
-      fun i => (hsplit (θ i)).imp ?_ ?_ <;>
+      fun i => (hsplit (θ i)).imp ?_ ?_
     · refine fun h => (h.preimage Subtype.val_injective).mono fun q hq => ?_
       obtain ⟨c, rfl⟩ := rangeFactorization_surjective q
-      have hgc : g (rangeFactorization classOf c) = sentenceTheory θ c.val := (congrFun hg c).symm
-      exact ⟨c, by simpa [hgc] using hq, rfl⟩
-  rw [show sentenceTheory θ '' C = range f from Set.image_eq_range _ _, hg,
-    rangeFactorization_surjective.range_comp]
+      exact ⟨c, sentenceTheory_eq_true_iff.1 (congrFun hg c ▸ hq), rfl⟩
+    · refine fun h => (h.preimage Subtype.val_injective).mono fun q hq => ?_
+      obtain ⟨c, rfl⟩ := rangeFactorization_surjective q
+      exact ⟨c, sentenceTheory_eq_false_iff.1 (Bool.eq_false_iff.2 (congrFun hg c ▸ hq)), rfl⟩
+  rw [Set.image_eq_range, hg, rangeFactorization_surjective.range_comp]
   exact hg_count
 
 /-- **Thinness from single-sentence splits along a presentation.** In a countable relational
@@ -222,10 +223,9 @@ theorem isThinOn_modelsOf_of_countable_quotient_inf_or_not
     (h : ∀ θ : L.Sentenceω,
       Countable (Quotient (isoSetoidOn V (φ ⊓ θ))) ∨
         Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not)))) :
-    (isoSetoid L V).IsThinOn (modelsOf (V := V) φ) := by
-  refine isThinOn_of_sentence_splits fun θ => ?_
-  simpa only [countable_quotient_isoSetoidOn_iff, modelsOf_inf, modelsOf_not, ← Set.sdiff_eq]
-    using h θ
+    (isoSetoid L V).IsThinOn (modelsOf (V := V) φ) :=
+  isThinOn_of_sentence_splits fun θ =>
+    (countable_quotient_isoSetoidOn_inf_or_not_iff φ θ).1 (h θ)
 
 end Splits
 

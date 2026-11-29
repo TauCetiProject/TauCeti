@@ -627,9 +627,8 @@ theorem exists_sentence_separating_preimage {X : Type*} [MeasurableSpace X] [Sta
     (hUW : ∀ x ∈ U, ∀ y ∈ W, ¬ isoSetoid L V (f x) (f y)) :
     ∃ θ : L.Sentenceω, U ⊆ f ⁻¹' modelsOf θ ∧ Disjoint W (f ⁻¹' modelsOf θ) := by
   obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating_of_forall_not_isoSetoid
-    (hU.analyticSet_image hf) (hW.analyticSet_image hf) (by
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
-      exact hUW x hx y hy hxy)
+    (hU.analyticSet_image hf) (hW.analyticSet_image hf)
+    (by simpa only [Set.forall_mem_image] using hUW)
   exact ⟨θ, image_subset_iff.1 hsub, disjoint_image_left.1 hdisj⟩
 
 /-- **Relative López–Escobar.** Let `X` be a standard Borel space and
@@ -643,7 +642,7 @@ theorem exists_sentence_mem_modelsOf_iff {X : Type*} [MeasurableSpace X] [Standa
     ∃ θ : L.Sentenceω, ∀ x, f x ∈ modelsOf θ ↔ x ∈ U := by
   obtain ⟨θ, hsub, hdisj⟩ := exists_sentence_separating_preimage hf hU hU.compl
     fun x hx y hy hxy => hy ((hinv x y hxy).1 hx)
-  exact ⟨θ, fun x => ⟨fun hθ => by_contra fun hx => disjoint_left.1 hdisj hx hθ, fun hx => hsub hx⟩⟩
+  exact ⟨θ, fun x => ⟨fun hθ => disjoint_compl_left_iff_subset.1 hdisj hθ, fun hx => hsub hx⟩⟩
 
 end Main
 

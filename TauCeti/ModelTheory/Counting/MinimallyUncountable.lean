@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Counting.Scattered.SentenceSplits
 public import TauCeti.ModelTheory.Counting.Scattered.Vaught
+import TauCeti.Data.Set.Countable
 import TauCeti.ModelTheory.Counting.Scattered.AnalyticSplits
 import TauCeti.ModelTheory.RelationalConfiguration.Saturation
 import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Spectrum
@@ -337,8 +338,9 @@ theorem minimallyUncountable_iff {φ : L.Sentenceω} :
         ∀ θ : L.Sentenceω,
           Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ))) ∨
             Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) := by
-  simp only [MinimallyUncountable, MinimallyUncountableOn, isoSetoidOn,
-    Setoid.countable_quotient_comap_val_iff, modelsOf_inf, modelsOf_not, sdiff_eq]
+  refine and_congr ?_
+    (forall_congr' fun θ => (countable_quotient_isoSetoidOn_inf_or_not_iff φ θ).symm)
+  simp only [isoSetoidOn, classIso_def, Setoid.countable_quotient_comap_val_iff]
 
 /-- Conjoining `infiniteSentence` does not change minimal uncountability on `ℕ`. -/
 @[simp]
@@ -779,10 +781,7 @@ theorem BFScattered.exists_minimallyUncountableOn_inter_modelsOf
     fun X Y hEq => by_contra fun hXY =>
       hsep hXY (Quotient.exact (s := (bfEquivSetoid L ℕ β_sup).comap (Subtype.val : K → _)) hEq)
   have := hK.countable_quotient hβ_lt
-  have hunc_cantor : ¬ Countable (ℕ → Bool) := by
-    rw [← mk_le_aleph0_iff]
-    simpa using aleph0_lt_continuum
-  exact hunc_cantor hinj.countable
+  exact not_countable hinj.countable
 
 /-- **The Harnik–Makkai reduction for isomorphism-invariant Borel scattered classes.** Any
 isomorphism-invariant Borel set `K` of configurations on `ℕ` that is back-and-forth scattered and

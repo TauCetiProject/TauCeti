@@ -22,8 +22,8 @@ This module specializes the configuration-level sentence-spectrum and split resu
    sentence realizes only countably many truth sequences for any countable family of
    countable-branching sentences (`IsThinOnNatModels.countable_image_sentenceTheory`).
 2. **Single-sentence splits.** If for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
-   has at most countably many countable models across all finite and infinite tiers, then `φ` does
-   not have perfectly many countable models
+   has at most countably many countable models up to isomorphism across all finite and infinite
+   tiers, then `φ` does not have perfectly many countable models
    (`not_hasPerfectlyManyCountableModels_of_countableModelCount_inf_or_not`).
 
 ## Main results
@@ -86,8 +86,8 @@ variable {L : Language.{u, v}} [L.IsRelational]
 
 /-- **Single-sentence countable-model splits forbid perfectly many countable models.** In a
 countable relational vocabulary, if for every `L_{ω₁ω}` sentence `θ` either `φ ⊓ θ` or `φ ⊓ θ.not`
-has at most countably many countable models across all finite and infinite tiers, then `φ` does not
-have perfectly many countable models. -/
+has at most countably many countable models up to isomorphism across all finite and infinite tiers,
+then `φ` does not have perfectly many countable models. -/
 theorem not_hasPerfectlyManyCountableModels_of_countableModelCount_inf_or_not
     [∀ n, Countable (L.Relations n)] {φ : L.Sentenceω}
     (h : ∀ θ : L.Sentenceω,

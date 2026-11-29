@@ -21,11 +21,13 @@ This module specializes the configuration-level sentence-spectrum and split resu
    set `K` on `ℕ` is back-and-forth scattered if and only if every countable sequence
    `θ : ℕ → L.Sentenceω` realizes only countably many truth sequences on `K`
    (`bfScattered_iff_countable_image_sentenceTheory`).
-2. **Single-sentence splits.** Every `L_{ω₁ω}` sentence cut with a countable side forces
-   scatteredness (`bfScattered_of_measurableSet_of_sentence_splits`) and concentration
+2. **Single-sentence splits.** In a countable relational vocabulary, if a Borel set on `ℕ` has
+   the property that every `L_{ω₁ω}` sentence cut has a side meeting at most countably many
+   isomorphism classes, then it is back-and-forth scattered
+   (`bfScattered_of_measurableSet_of_sentence_splits`) and concentrated
    (`concentratedAtBFLevels_of_measurableSet_of_sentence_splits`); for `L_{ω₁ω}` model classes on
    `ℕ`, concentration at all countable back-and-forth levels is equivalent to every single-sentence
-   cut having a side with countably many models up to isomorphism
+   cut having a side with at most countably many models up to isomorphism
    (`concentratedAtBFLevels_modelsOf_iff_forall_countable_quotient_isoSetoidOn`).
 
 ## Main results
@@ -115,11 +117,8 @@ theorem concentratedAtBFLevels_modelsOf_iff_forall_countable_quotient_isoSetoidO
         Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ))) ∨
           Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) := by
   refine ⟨fun hφ θ => hφ.countable_quotient_isoSetoidOn_inf_or_inf_not θ, fun hsplit => ?_⟩
-  refine concentratedAtBFLevels_of_measurableSet_of_sentence_splits (measurableSet_modelsOf φ)
-    fun θ => ?_
-  have hθ := hsplit θ
-  simp only [countable_quotient_isoSetoidOn_iff, modelsOf_inf, modelsOf_not, ← sdiff_eq] at hθ
-  exact hθ
+  exact concentratedAtBFLevels_of_measurableSet_of_sentence_splits (measurableSet_modelsOf φ)
+    fun θ => (countable_quotient_isoSetoidOn_inf_or_not_iff φ θ).1 (hsplit θ)
 
 end Splits
 
