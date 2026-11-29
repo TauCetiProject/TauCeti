@@ -23,14 +23,15 @@ Let a group `G` act by ring automorphisms on a local ring `S` with residue field
 `G_i / G_{i+1}`, with no completeness of `S` and no finiteness of `k`.
 
 **Positive depth, on any local ring.** For `i ≥ 1`, an element `σ ∈ G_i` satisfies
-`σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (i + 2)`, because `σ - 1` raises the `𝔪`-adic order of
-`𝔪 ^ (i + 1)` by `i + 1 ≥ 2`. Hence `σ ^ p ∈ G_{i+1}` when `k` has characteristic `p`, and
-`σ ∈ G_{i+1}` as soon as some power `σ ^ m` with `m` invertible in `k` is. Moreover, the
-displacement map `σ ↦ (x ↦ [σ x - x])` gives a homomorphism `displacementHom` into the additive
-group `S → 𝔪 ^ (i + 1) / 𝔪 ^ (i + 2)` with kernel `G_{i+1}`, so every `G_i / G_{i+1}` with
-`i ≥ 1` is abelian and a `p`-group; every `G_i` with `i ≥ 1` is a `p`-group once the filtration
-vanishes at some index, as it does when the action is faithful, `S` is Noetherian and `G_0` is
-finite; and in residue characteristic zero a finite `G_i` with `i ≥ 1` is trivial once the
+`σ ^ m x - x ≡ m (σ x - x)` modulo `𝔪 ^ (i + 2)`, because `σ - 1` sends `𝔪 ^ (i + 1)` into
+`𝔪 ^ (2 * i + 1)`, which lies in `𝔪 ^ (i + 2)` for `i ≥ 1`. Hence `σ ^ p ∈ G_{i+1}` when `k` has
+characteristic `p`, and `σ ∈ G_{i+1}` as soon as some power `σ ^ m` with `m` invertible in `k` is.
+Moreover, the displacement map `σ ↦ (x ↦ [σ x - x])` gives a homomorphism `displacementHom` into
+the additive group `S → 𝔪 ^ (i + 1) / 𝔪 ^ (i + 2)` with kernel `G_{i+1}`, so every
+`G_i / G_{i+1}` with `i ≥ 1` is abelian; when `k` has prime characteristic `p`, every
+`G_i / G_{i+1}` with `i ≥ 1` is a `p`-group, and every `G_i` with `i ≥ 1` is a `p`-group once the
+filtration vanishes at some index, as it does when the action is faithful, `S` is Noetherian and
+`G_0` is finite; and in residue characteristic zero a finite `G_i` with `i ≥ 1` is trivial once the
 filtration meets in the trivial group.
 
 **A uniformizer decides the filtration.** Suppose that `G` fixes a local subring `R`, through an
