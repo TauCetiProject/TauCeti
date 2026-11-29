@@ -87,6 +87,19 @@ theorem gns_continuousLinearMap_ext (f : A →ₚ[ℂ] ℂ) {R : Type*} [Semirin
   | hp => apply isClosed_eq <;> fun_prop
   | ih c => exact h c
 
+/-- Two bounded operators on the GNS Hilbert space with the same matrix coefficients on GNS
+classes are equal. -/
+theorem eq_of_inner_toGNS_eq (f : A →ₚ[ℂ] ℂ) {S T : f.GNS →L[ℂ] f.GNS}
+    (h : ∀ a b, inner ℂ (f.toGNS a) (S (f.toGNS b)) = inner ℂ (f.toGNS a) (T (f.toGNS b))) :
+    S = T := by
+  ext v
+  refine f.denseRange_toGNS.eq_of_inner_right ℂ fun a => ?_
+  rw [← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.adjoint_inner_left]
+  congr 1
+  refine f.denseRange_toGNS.eq_of_inner_left ℂ fun b => ?_
+  rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
+  exact h a b
+
 /-- A separable C⋆-algebra has separable GNS Hilbert spaces for all its positive functionals. -/
 instance (f : A →ₚ[ℂ] ℂ) [TopologicalSpace.SeparableSpace A] :
     TopologicalSpace.SeparableSpace f.GNS :=

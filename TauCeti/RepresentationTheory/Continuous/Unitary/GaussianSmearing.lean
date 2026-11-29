@@ -26,8 +26,9 @@ converging strongly to `R` at `z = 0` as `c → ∞` (`tendsto_gaussianSmear_app
 ## Main statements
 
 * `ContRepresentation.IsUnitary.differentiable_gaussianSmear_apply`, `locallyBounded_gaussianSmear`,
-  `gaussianSmear_zero`, `gaussianSmear_add`, `gaussianSmear_smul`, `star_gaussianSmear_conj`,
-  `gaussianSmear_ofReal`, `tendsto_gaussianSmear_apply`.
+  `opNorm_gaussianSmear_le`, `opNorm_gaussianSmear_ofReal_le`, `gaussianSmear_zero`,
+  `gaussianSmear_add`, `gaussianSmear_smul`, `star_gaussianSmear_conj`, `gaussianSmear_ofReal`,
+  `tendsto_gaussianSmear_apply`.
 -/
 
 public section
@@ -42,18 +43,23 @@ namespace ContRepresentation.IsUnitary
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   {U : ContRepresentation ℂ (Multiplicative ℝ) H}
 
-private theorem integrable_gaussianSmear (hU : U.IsUnitary)
-    (hcont : ∀ v, Continuous fun g => U g v) (R : H →L[ℂ] H) (c : ℝ) (z : ℂ) (v : H) :
-    Integrable fun t : ℝ =>
-      Complex.gaussianKernel c t z • U (.ofAdd t) (R (U (.ofAdd (-t)) v)) := by
-  refine ((Complex.integrable_norm_gaussianKernel c z).mul_const (‖R‖ * ‖v‖)).mono'
-    ((Complex.continuous_gaussianKernel c z).smul (by
-      simpa only [ofAdd_neg, Function.comp_def] using
-        (hU.continuous_conj_apply hcont R v).comp continuous_ofAdd)).aestronglyMeasurable
-    (ae_of_all _ fun t => ?_)
+private theorem norm_gaussianKernel_smul_conj_le (hU : U.IsUnitary) (R : H →L[ℂ] H) (c : ℝ)
+    (z : ℂ) (v : H) (t : ℝ) :
+    ‖Complex.gaussianKernel c t z • U (.ofAdd t) (R (U (.ofAdd (-t)) v))‖ ≤
+      ‖Complex.gaussianKernel c t z‖ * (‖R‖ * ‖v‖) := by
   rw [norm_smul]
   exact mul_le_mul_of_nonneg_left
     (by simpa only [ofAdd_neg] using hU.norm_conj_apply_le R (.ofAdd t) v) (norm_nonneg _)
+
+private theorem integrable_gaussianSmear (hU : U.IsUnitary)
+    (hcont : ∀ v, Continuous fun g => U g v) (R : H →L[ℂ] H) (c : ℝ) (z : ℂ) (v : H) :
+    Integrable fun t : ℝ =>
+      Complex.gaussianKernel c t z • U (.ofAdd t) (R (U (.ofAdd (-t)) v)) :=
+  ((Complex.integrable_norm_gaussianKernel c z).mul_const (‖R‖ * ‖v‖)).mono'
+    ((Complex.continuous_gaussianKernel c z).smul (by
+      simpa only [ofAdd_neg, Function.comp_def] using
+        (hU.continuous_conj_apply hcont R v).comp continuous_ofAdd)).aestronglyMeasurable
+    (ae_of_all _ (norm_gaussianKernel_smul_conj_le hU R c z v))
 
 /-- Complex-time Gaussian smearing of an operator `R` under a strongly continuous unitary
 representation `U` of `Multiplicative ℝ`. -/
@@ -66,13 +72,11 @@ def gaussianSmear (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v) 
          (integrable_gaussianSmear hU hcont R c z v)
      map_smul' a v := by
        simp only [map_smul, smul_comm _ a, RingHom.id_apply]; exact integral_smul a _ } :
-    H →ₗ[ℂ] H).mkContinuous ((∫ t : ℝ, ‖Complex.gaussianKernel c t z‖) * ‖R‖) fun v => by
-      refine (norm_integral_le_of_norm_le
+    H →ₗ[ℂ] H).mkContinuous ((∫ t : ℝ, ‖Complex.gaussianKernel c t z‖) * ‖R‖) fun v =>
+      (norm_integral_le_of_norm_le
         ((Complex.integrable_norm_gaussianKernel c z).mul_const (‖R‖ * ‖v‖))
-        (ae_of_all _ fun t => ?_)).trans_eq (by rw [integral_mul_const, mul_assoc])
-      rw [norm_smul]
-      exact mul_le_mul_of_nonneg_left
-        (by simpa only [ofAdd_neg] using hU.norm_conj_apply_le R (.ofAdd t) v) (norm_nonneg _)
+        (ae_of_all _ (norm_gaussianKernel_smul_conj_le hU R c z v))).trans_eq
+        (by rw [integral_mul_const, mul_assoc])
 
 /-- Pointwise evaluation of the complex-time Gaussian smearing operator. -/
 @[simp]
@@ -131,6 +135,30 @@ theorem gaussianSmear_smul (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g =
   ext v
   simp only [smul_apply, gaussianSmear_apply, map_smul, smul_comm _ r, integral_smul]
 
+/-- Operator-norm bound on complex-time Gaussian smearing in terms of the L¹ norm of the
+Gaussian kernel. -/
+theorem opNorm_gaussianSmear_le (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)
+    (R : H →L[ℂ] H) (c : ℝ) (z : ℂ) :
+    ‖hU.gaussianSmear hcont R c z‖ ≤ (∫ t : ℝ, ‖Complex.gaussianKernel c t z‖) * ‖R‖ :=
+  LinearMap.mkContinuous_norm_le _
+    (mul_nonneg (integral_nonneg fun _ => norm_nonneg _) (norm_nonneg R)) _
+
+/-- At real time `s` and nonnegative width parameter `c`, Gaussian smearing is contractive:
+`‖hU.gaussianSmear hcont R c s‖ ≤ ‖R‖`. -/
+theorem opNorm_gaussianSmear_ofReal_le (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)
+    (R : H →L[ℂ] H) {c : ℝ} (hc : 0 ≤ c) (s : ℝ) :
+    ‖hU.gaussianSmear hcont R c s‖ ≤ ‖R‖ := by
+  rcases eq_or_lt_of_le hc with rfl | hc_pos
+  · simp
+  refine (hU.opNorm_gaussianSmear_le hcont R c s).trans ?_
+  have hint : ∫ t : ℝ, ‖Complex.gaussianKernel c t (s : ℂ)‖ = 1 := by
+    have hnorm (t : ℝ) : ‖Complex.gaussianKernel c t (s : ℂ)‖ = Real.gaussianDensity c (t - s) := by
+      rw [Complex.gaussianKernel_ofReal, Complex.norm_real,
+        Real.norm_of_nonneg (Real.gaussianDensity_nonneg hc (t - s))]
+    simp_rw [hnorm]
+    rw [integral_sub_right_eq_self (Real.gaussianDensity c) s, Real.integral_gaussianDensity hc_pos]
+  rw [hint, one_mul]
+
 /-- Complex-time Gaussian smearing is strongly entire in `z`. -/
 theorem differentiable_gaussianSmear_apply (hU : U.IsUnitary)
     (hcont : ∀ v, Continuous fun g => U g v) (R : H →L[ℂ] H) (c : ℝ) (v : H) :
@@ -147,9 +175,7 @@ theorem locallyBounded_gaussianSmear (hU : U.IsUnitary) (hcont : ∀ v, Continuo
   set D := ‖z₀‖ + 1
   refine ⟨1, one_pos, (∫ t : ℝ, ‖(c : ℂ) / √π‖ * rexp (c ^ 2 * D ^ 2) *
     rexp (-(c ^ 2 / 2) * t ^ 2)) * ‖R‖, fun z hz => ?_⟩
-  rw [gaussianSmear]
-  refine (LinearMap.mkContinuous_norm_le _
-    (mul_nonneg (integral_nonneg fun _ => norm_nonneg _) (norm_nonneg R)) _).trans ?_
+  refine (hU.opNorm_gaussianSmear_le hcont R c z).trans ?_
   rcases eq_or_ne c 0 with rfl | hc
   · simp
   · exact mul_le_mul_of_nonneg_right (integral_mono (Complex.integrable_norm_gaussianKernel c z)
@@ -172,6 +198,7 @@ theorem commute_gaussianSmear_of_commute (hU : U.IsUnitary)
 
 /-- Taking the adjoint of a Gaussian-smeared operator reflects the complex parameter and takes the
 adjoint of the operator. -/
+@[simp]
 theorem star_gaussianSmear_conj (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)
     (R : H →L[ℂ] H) (c : ℝ) (z : ℂ) :
     star (hU.gaussianSmear hcont R c (conj z)) = hU.gaussianSmear hcont (star R) c z := by

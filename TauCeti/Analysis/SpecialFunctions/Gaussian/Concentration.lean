@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
@@ -37,8 +38,12 @@ functions against this kernel. The complex derivative in `z` is the case `a = -c
 * `Real.gaussianDensity_eq_gaussianPDFReal`: for `c > 0` it is Mathlib's Gaussian
   density `ProbabilityTheory.gaussianPDFReal` with mean `0` and variance `(2 c²)⁻¹`.
 * `Real.integral_gaussianDensity`: for `c > 0` it has total mass one.
+* `Complex.gaussianKernel_ofReal`: for real `s`, `Complex.gaussianKernel c t s` equals
+  `(Real.gaussianDensity c (t - s) : ℂ)`.
 * `Complex.norm_cexp_neg_mul_sub_sq_le`: the Gaussian bound
   `‖exp (-(c (t - z))²)‖ ≤ exp (c² D²) exp (-(c² / 2) t²)` for `‖z‖ ≤ D`.
+* `Complex.heatKernel_one_div_four_mul_sq_eq_gaussianDensity`: identification of the
+  one-dimensional heat kernel at time `(4 c²)⁻¹` with `Real.gaussianDensity c`.
 * `Complex.differentiable_integral_gaussianKernel_smul`: integrating a bounded continuous function
   against `Complex.gaussianKernel c · z` yields an entire function of `z`.
 * `Complex.tendsto_integral_gaussianKernel_smul`: as `c → ∞`, integrating a bounded continuous
@@ -118,6 +123,13 @@ theorem continuous_gaussianKernel (c : ℝ) (z : ℂ) :
     conj (gaussianKernel c t (conj z)) = gaussianKernel c t z := by
   simp [gaussianKernel, ← Complex.exp_conj]
 
+/-- At real time `s`, `Complex.gaussianKernel` reduces to the shifted real Gaussian density. -/
+theorem gaussianKernel_ofReal (c t s : ℝ) :
+    gaussianKernel c t s = (Real.gaussianDensity c (t - s) : ℂ) := by
+  rw [gaussianKernel_def, Real.gaussianDensity_def]
+  push_cast
+  ring_nf
+
 /-- Uniform-in-ball Gaussian upper bound for `Complex.gaussianKernel`. -/
 theorem norm_gaussianKernel_le (c t : ℝ) {z : ℂ} {D : ℝ} (hz : ‖z‖ ≤ D) :
     ‖gaussianKernel c t z‖ ≤
@@ -185,7 +197,9 @@ theorem differentiable_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGr
     exact (mul_le_mul (mul_le_mul (norm_gaussianKernel_le c t (hD z hz)) hlin
       (norm_nonneg _) (by positivity)) (hB t) (norm_nonneg _) (by positivity)).trans_eq (by ring)
 
-private theorem heatKernel_one_div_four_mul_sq_eq_gaussianDensity {c : ℝ} (hc : 0 < c) (t : ℝ) :
+/-- Identification of the one-dimensional heat kernel at time `(4 c²)⁻¹` with the Gaussian
+density `Real.gaussianDensity c`. -/
+theorem heatKernel_one_div_four_mul_sq_eq_gaussianDensity {c : ℝ} (hc : 0 < c) (t : ℝ) :
     TauCeti.heatKernel (1 / (4 * c ^ 2)) t = Real.gaussianDensity c t := by
   have hc0 : c ≠ 0 := hc.ne'
   have hvar : 4 * π * (1 / (4 * c ^ 2)) = π / c ^ 2 := by field_simp
@@ -216,7 +230,7 @@ theorem tendsto_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGroup E]
   refine hlim.congr' ((eventually_gt_atTop 0).mono fun c hc => ?_)
   simp only [Function.comp_apply, convolution_def, ContinuousLinearMap.lsmul_apply, zero_sub,
     heatKernel_one_div_four_mul_sq_eq_gaussianDensity hc, neg_neg]
-  congr 1 with t; rw [gaussianKernel, Real.gaussianDensity_def, ← Complex.coe_smul]
-  congr 1; push_cast; ring_nf
+  congr 1 with t
+  rw [← Complex.ofReal_zero, gaussianKernel_ofReal, sub_zero, ← Complex.coe_smul]
 
 end Complex

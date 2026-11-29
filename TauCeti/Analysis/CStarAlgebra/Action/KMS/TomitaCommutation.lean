@@ -65,8 +65,7 @@ theorem IsKMSState.modularConjugation_apply_gnsVector_of_zero (hω : α.IsKMSSta
     hω.modularConjugation (R ω.toPositiveLinearMap.gnsVector) =
       (star R) ω.toPositiveLinearMap.gnsVector := by
   let f := ω.toPositiveLinearMap; let ρ := f.gnsNonUnitalStarAlgHom
-  refine ext_inner_left ℂ fun u =>
-    f.denseRange_toGNS.induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
+  refine f.denseRange_toGNS.eq_of_inner_right ℂ fun a => ?_
   have hcomm := f.mem_gnsVonNeumannAlgebra_commutant_iff.mp (star_mem hR) (star a)
   rw [hω.inner_modularConjugation_right, hω.modularConjugation_apply_toGNS_of_zero a]
   calc ⟪R f.gnsVector, f.toGNS (star a)⟫_ℂ
@@ -187,8 +186,7 @@ private theorem IsAnalyticCommutantFamily.modularConjugation_apply_gnsVector
   -- they agree on `ℝ` by `S(t) = U_t S(0) U_{-t}`, hence everywhere; evaluate at `z = -iβ/2`.
   let f := ω.toPositiveLinearMap; let ρ := f.gnsNonUnitalStarAlgHom; let U := kmsUnitary hω hβ
   have hUΩ (r : ℝ) : U (.ofAdd r) f.gnsVector = f.gnsVector := by simp [U, f, gnsVector_def]
-  refine ext_inner_left ℂ fun u => (denseRange_toGNS_entireAnalytic α f).induction_on u
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
+  refine (denseRange_toGNS_entireAnalytic α f).eq_of_inner_right ℂ fun a => ?_
   have ha := mem_entireAnalytic.mp a.property
   let F : ℂ → ℂ := fun z => ⟪f.toGNS (a : A), star (S (conj z)) f.gnsVector⟫_ℂ
   let G : ℂ → ℂ := fun z => ⟪S 0 f.gnsVector, f.toGNS (α.entireExtension (star (a : A)) (-z))⟫_ℂ
@@ -496,6 +494,7 @@ theorem IsKMSState.conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra
   · exact conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_of_ne_zero hω hβ hR
 
 /-- Conjugation by `J₀` sends an operator into `M_ω` if and only if it lies in `M_ω'`. -/
+@[simp]
 theorem IsKMSState.conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_iff
     (hω : α.IsKMSState β ω) {T : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS} :
     hω.modularConjugation.conjOperator T ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ↔

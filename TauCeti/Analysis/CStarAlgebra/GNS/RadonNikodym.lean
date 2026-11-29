@@ -31,6 +31,8 @@ bijection between dominated positive functionals and positive operators in the G
 
 ## Main definitions
 
+* `PositiveLinearMap.gnsDominationMap`: the bounded intertwiner `f.GNS →L[ℂ] g.GNS` extending
+  `[a]_f ↦ [a]_g` when `g` is dominated by a scalar multiple of `f`.
 * `PositiveLinearMap.gnsRadonNikodym`: the Radon–Nikodym operator `T : f.GNS →L[ℂ] f.GNS` of a
   positive functional `g` relative to `f`.
 * `PositiveLinearMap.gnsVectorFunctional`: the continuous linear functional
@@ -38,11 +40,16 @@ bijection between dominated positive functionals and positive operators in the G
 
 ## Main statements
 
+* `PositiveLinearMap.gnsDominationMap_apply_toGNS`, `opNorm_gnsDominationMap_le`,
+  `gnsDominationMap_intertwines`: evaluation, norm bound, and intertwining for `gnsDominationMap`.
+* `PositiveLinearMap.gnsRadonNikodym_def`: `f.gnsRadonNikodym g = V† ∘L V`.
 * `PositiveLinearMap.inner_gnsRadonNikodym_toGNS`: `⟪[a]_f, T [b]_f⟫ = g (a⋆ b)`.
 * `PositiveLinearMap.gnsRadonNikodym_mem_centralizer`: `T` lies in the commutant of the GNS
   representation of `f`.
 * `PositiveLinearMap.existsUnique_gnsRadonNikodym`: existence and uniqueness of the positive
   commutant operator representing a dominated positive functional.
+* `PositiveLinearMap.gnsRadonNikodym_le_gnsRadonNikodym_iff`: order equivalence between dominated
+  positive functionals and their GNS Radon–Nikodym operators.
 * `PositiveLinearMap.gnsVectorFunctional_nonneg`: positive commutant operators induce positive
   functionals.
 * `PositiveLinearMap.gnsVectorFunctional_gnsRadonNikodym` and
@@ -72,7 +79,7 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 
 /-- The bounded intertwiner `f.GNS →L[ℂ] g.GNS` extending `[a]_f ↦ [a]_g` whenever `g` is
 dominated by a scalar multiple of `f`. -/
-private def gnsDominationMap (f g : A →ₚ[ℂ] ℂ) : f.GNS →L[ℂ] g.GNS :=
+def gnsDominationMap (f g : A →ₚ[ℂ] ℂ) : f.GNS →L[ℂ] g.GNS :=
   g.toGNS.toLinearMap.extendOfNorm f.toGNS.toLinearMap
 
 /-- Domination `g ≤ C • f` yields the GNS class-norm bound `‖[a]_g‖ ≤ √(max C 0) * ‖[a]_f‖`. -/
@@ -89,19 +96,22 @@ private theorem norm_toGNS_le_of_dominated {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
     _ = Real.sqrt (max C 0) * ‖f.toGNS a‖ := by
         rw [Real.sqrt_mul (le_max_right C 0)]; simp [toGNS_apply, preGNS_norm_def]
 
-private theorem gnsDominationMap_apply_toGNS {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
+/-- Under domination `g ≤ C • f`, the domination map sends `[a]_f` to `[a]_g`. -/
+theorem gnsDominationMap_apply_toGNS {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
     (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) (a : A) :
     f.gnsDominationMap g (f.toGNS a) = g.toGNS a :=
   LinearMap.extendOfNorm_eq f.denseRange_toGNS
     ⟨Real.sqrt (max C 0), norm_toGNS_le_of_dominated hfg⟩ a
 
-private theorem opNorm_gnsDominationMap_le {f g : A →ₚ[ℂ] ℂ} {C : ℝ} (hC : 0 ≤ C)
+/-- Under domination `g ≤ C • f` with `0 ≤ C`, the domination map has norm at most `√C`. -/
+theorem opNorm_gnsDominationMap_le {f g : A →ₚ[ℂ] ℂ} {C : ℝ} (hC : 0 ≤ C)
     (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) :
     ‖f.gnsDominationMap g‖ ≤ Real.sqrt C :=
   LinearMap.opNorm_extendOfNorm_le f.denseRange_toGNS (Real.sqrt_nonneg C) fun a => by
     simpa [max_eq_left hC] using norm_toGNS_le_of_dominated hfg a
 
-private theorem gnsDominationMap_intertwines {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
+/-- The domination map intertwines the GNS representations of `f` and `g`. -/
+theorem gnsDominationMap_intertwines {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
     (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) (a : A) :
     (f.gnsDominationMap g).comp (f.gnsNonUnitalStarAlgHom a) =
       (g.gnsNonUnitalStarAlgHom a).comp (f.gnsDominationMap g) := by
@@ -117,6 +127,11 @@ dominated by `C • f`, it is the unique operator in the commutant of `f.gnsNonU
 satisfying `⟪[a]_f, T [b]_f⟫ = g (a⋆ b)`. -/
 def gnsRadonNikodym (f g : A →ₚ[ℂ] ℂ) : f.GNS →L[ℂ] f.GNS :=
   (f.gnsDominationMap g).adjoint.comp (f.gnsDominationMap g)
+
+/-- Defining factorization of the GNS Radon–Nikodym operator as `V† ∘L V`. -/
+theorem gnsRadonNikodym_def (f g : A →ₚ[ℂ] ℂ) :
+    f.gnsRadonNikodym g = (f.gnsDominationMap g).adjoint.comp (f.gnsDominationMap g) :=
+  (rfl)
 
 /-- The GNS Radon–Nikodym operator is positive. -/
 theorem isPositive_gnsRadonNikodym (f g : A →ₚ[ℂ] ℂ) : (f.gnsRadonNikodym g).IsPositive :=
@@ -176,11 +191,8 @@ theorem gnsRadonNikodym_mem_centralizer {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
 theorem eq_gnsRadonNikodym_of_inner_eq {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
     (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) {T : f.GNS →L[ℂ] f.GNS}
     (hT : ∀ a b, ⟪f.toGNS a, T (f.toGNS b)⟫_ℂ = g (star a * b)) :
-    T = f.gnsRadonNikodym g := by
-  ext v; refine ext_inner_left ℂ fun u => ?_
-  refine f.denseRange_toGNS.induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
-  refine f.denseRange_toGNS.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun b => ?_
-  rw [hT a b, inner_gnsRadonNikodym_toGNS hfg a b]
+    T = f.gnsRadonNikodym g :=
+  f.eq_of_inner_toGNS_eq fun a b => by rw [hT a b, inner_gnsRadonNikodym_toGNS hfg a b]
 
 /-- **GNS commutant Radon–Nikodym theorem.** If `g` is a positive linear functional dominated by
 `C • f` with `0 ≤ C`, there is a unique bounded operator `T` in the commutant of the GNS
@@ -195,6 +207,37 @@ theorem existsUnique_gnsRadonNikodym {f g : A →ₚ[ℂ] ℂ} {C : ℝ} (hC : 0
     ⟨gnsRadonNikodym_mem_centralizer hfg, f.isPositive_gnsRadonNikodym g,
       opNorm_gnsRadonNikodym_le hC hfg, inner_gnsRadonNikodym_toGNS hfg⟩,
     fun _ ⟨_, _, _, hinner⟩ => eq_gnsRadonNikodym_of_inner_eq hfg hinner⟩
+
+/-- **Order correspondence for GNS Radon–Nikodym operators.** For two positive functionals
+dominated by `f`, `f.gnsRadonNikodym g₁ ≤ f.gnsRadonNikodym g₂` in the Loewner order if and only
+if `g₁ a ≤ g₂ a` for all nonnegative `a`. -/
+theorem gnsRadonNikodym_le_gnsRadonNikodym_iff {f g₁ g₂ : A →ₚ[ℂ] ℂ} {C₁ C₂ : ℝ}
+    (h₁ : ∀ a, 0 ≤ a → g₁ a ≤ (C₁ : ℂ) * f a)
+    (h₂ : ∀ a, 0 ≤ a → g₂ a ≤ (C₂ : ℂ) * f a) :
+    f.gnsRadonNikodym g₁ ≤ f.gnsRadonNikodym g₂ ↔ ∀ a, 0 ≤ a → g₁ a ≤ g₂ a := by
+  refine ⟨fun hle a ha => ?_, fun hle => ?_⟩
+  · rw [StarOrderedRing.nonneg_iff] at ha
+    refine AddSubmonoid.closure_induction ?_ (by simp)
+      (fun _ _ _ _ hx hy => by rw [map_add, map_add]; exact add_le_add hx hy) ha
+    rintro _ ⟨x, rfl⟩
+    rw [← inner_gnsRadonNikodym_toGNS h₁ x x, ← inner_gnsRadonNikodym_toGNS h₂ x x, ← sub_nonneg,
+      ← inner_sub_right, ← sub_apply]
+    exact (ContinuousLinearMap.le_def.mp hle).inner_nonneg_right (f.toGNS x)
+  · have hsymm : (f.gnsRadonNikodym g₂ - f.gnsRadonNikodym g₁).toLinearMap.IsSymmetric :=
+      ((f.isSelfAdjoint_gnsRadonNikodym g₂).sub
+        (f.isSelfAdjoint_gnsRadonNikodym g₁)).isSymmetric
+    refine ContinuousLinearMap.le_def.mpr ⟨hsymm, fun v => ?_⟩
+    refine f.denseRange_toGNS.induction_on v
+      (isClosed_le continuous_const
+        (Complex.continuous_re.comp ((map_continuous _).inner continuous_id))) fun a => ?_
+    have hsymm_apply :
+        ⟪(f.gnsRadonNikodym g₂ - f.gnsRadonNikodym g₁) (f.toGNS a), f.toGNS a⟫_ℂ =
+          ⟪f.toGNS a, (f.gnsRadonNikodym g₂ - f.gnsRadonNikodym g₁) (f.toGNS a)⟫_ℂ :=
+      hsymm (f.toGNS a) (f.toGNS a)
+    change 0 ≤ (⟪(f.gnsRadonNikodym g₂ - f.gnsRadonNikodym g₁) (f.toGNS a), f.toGNS a⟫_ℂ).re
+    rw [hsymm_apply, sub_apply, inner_sub_right,
+      inner_gnsRadonNikodym_toGNS h₂ a a, inner_gnsRadonNikodym_toGNS h₁ a a]
+    exact (Complex.le_def.mp (sub_nonneg.mpr (hle (star a * a) (star_mul_self_nonneg a)))).1
 
 end NonUnital
 
@@ -301,14 +344,11 @@ theorem gnsVectorFunctional_le_opNorm_mul (f : B →ₚ[ℂ] ℂ) {T : f.GNS →
 theorem apply_gnsVector_eq_zero_of_gnsVectorFunctional_eq_zero (f : B →ₚ[ℂ] ℂ)
     {T : f.GNS →L[ℂ] f.GNS} (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
     (hvan : f.gnsVectorFunctional T = 0) : T f.gnsVector = 0 := by
-  refine ext_inner_left ℂ fun u =>
-    f.denseRange_toGNS.induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
+  refine f.denseRange_toGNS.eq_zero_of_inner_right ℂ fun a => ?_
   calc ⟪f.toGNS a, T f.gnsVector⟫_ℂ
-      = ⟪f.gnsVector, (f.gnsNonUnitalStarAlgHom (star a) * T) f.gnsVector⟫_ℂ := by
-        rw [mul_apply_eq_comp, map_star, star_eq_adjoint, adjoint_inner_right]; simp [toGNS_apply]
-    _ = f.gnsVectorFunctional T (star a) := by
-        rw [hT _ ⟨star a, rfl⟩, mul_apply_eq_comp]; simp [gnsVectorFunctional_apply]
-    _ = ⟪f.toGNS a, 0⟫_ℂ := by simp [hvan]
+      = ⟪f.toGNS a, T (f.toGNS 1)⟫_ℂ := by rw [gnsVector_eq_toGNS_one]
+    _ = f.gnsVectorFunctional T (star a * 1) := (gnsVectorFunctional_star_mul f hT a 1).symm
+    _ = 0 := by simp [hvan]
 
 /-- An operator in the GNS commutant whose vector functional vanishes is zero. -/
 theorem eq_zero_of_gnsVectorFunctional_eq_zero (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}

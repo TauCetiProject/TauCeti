@@ -171,10 +171,7 @@ theorem gnsImplementingGroup_commute_gnsRadonNikodym
   let U := α.gnsImplementingGroup hf
   have hU := α.isUnitary_gnsImplementingGroup hf
   rw [commute_iff_eq]
-  ext v
-  refine ext_inner_left ℂ fun u =>
-    f.denseRange_toGNS.induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) fun a =>
-      f.denseRange_toGNS.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun b => ?_
+  refine f.eq_of_inner_toGNS_eq fun a b => ?_
   calc ⟪f.toGNS a, (U t * f.gnsRadonNikodym g) (f.toGNS b)⟫_ℂ
       = ⟪U t⁻¹ (f.toGNS a), f.gnsRadonNikodym g (f.toGNS b)⟫_ℂ := by
         rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left (U t),

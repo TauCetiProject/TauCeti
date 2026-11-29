@@ -74,76 +74,21 @@ theorem IsKMSState.gnsVectorFunctional_mul_entireExtension_mul_I (hω : α.IsKMS
       ω.toPositiveLinearMap.gnsVectorFunctional z (b * a) := by
   let f := ω.toPositiveLinearMap; let π := f.gnsNonUnitalStarAlgHom
   obtain ⟨hzM, hzM'⟩ := VonNeumannAlgebra.mem_inf.mp hz
-  have hcomm (x : A) (v : f.GNS) : z (π x v) = π x (z v) :=
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_apply.mp hzM' x v).symm
+  have hz_comm : z ∈ Set.centralizer (Set.range π) := by
+    simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hzM'
   have hz_adj : z ∈ VonNeumannAlgebra.adjoin (Set.range f.gnsStarAlgHom) := by
     rwa [← gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
   calc f.gnsVectorFunctional z (a * α.entireExtension b (β * I))
-      = ⟪f.gnsVector, π a (z (π (α.entireExtension b (β * I)) f.gnsVector))⟫_ℂ := by
-        rw [gnsVectorFunctional_apply, map_mul, mul_apply_eq_comp]
-        exact congrArg (⟪f.gnsVector, ·⟫_ℂ) (hcomm a (π (α.entireExtension b (β * I)) f.gnsVector))
+      = f.gnsVectorFunctional z (star (star a) * α.entireExtension b (β * I)) := by rw [star_star]
     _ = ⟪(f.toPreGNS (star a) : f.GNS),
           z (f.toPreGNS (α.entireExtension b (β * I)) : f.GNS)⟫_ℂ := by
-        nth_rw 1 [← star_star a]
-        rw [map_star, star_eq_adjoint, adjoint_inner_right,
-          f.gnsNonUnitalStarAlgHom_apply_gnsVector, f.gnsNonUnitalStarAlgHom_apply_gnsVector]
+        rw [gnsVectorFunctional_star_mul f hz_comm, toGNS_apply, toGNS_apply]
     _ = ⟪(f.toPreGNS (star a * star b) : f.GNS), z (f.toPreGNS 1 : f.GNS)⟫_ℂ :=
         hω.inner_apply_toPreGNS_entireExtension_mul_I hz_adj (star a) hb
-    _ = ⟪π (star (b * a)) f.gnsVector, z f.gnsVector⟫_ℂ := by
-        rw [star_mul, f.gnsNonUnitalStarAlgHom_apply_gnsVector, f.gnsVector_def]
+    _ = ⟪f.toGNS (star (b * a)), z (f.toGNS 1)⟫_ℂ := by
+        rw [star_mul, ← toGNS_apply, ← toGNS_apply]
     _ = f.gnsVectorFunctional z (b * a) := by
-        rw [map_star, star_eq_adjoint, adjoint_inner_left, ← hcomm, gnsVectorFunctional_apply]
-        simp [π, gnsStarAlgHom_apply]
-
-/-- Scaling a positive continuous functional by `t⁻¹` for `t > 0`. -/
-private def normalizePos (ψ : A →P[ℂ] ℂ) (t : ℝ) : A →P[ℂ] ℂ :=
-  Real.toNNReal t⁻¹ • ψ
-
-@[simp]
-private theorem normalizePos_apply (ψ : A →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t) (a : A) :
-    normalizePos ψ t a = ((t⁻¹ : ℝ) : ℂ) * ψ a := by
-  simp [normalizePos, NNReal.smul_def, Complex.real_smul,
-    Real.coe_toNNReal _ (inv_nonneg.mpr ht.le)]
-
-private theorem normalizePos_map_one (ψ : A →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t)
-    (h1 : ψ 1 = (t : ℂ)) : normalizePos ψ t 1 = 1 := by
-  simp [normalizePos_apply ψ ht, h1, Complex.ofReal_ne_zero.mpr ht.ne']
-
-private theorem isKMSState_normalizePos (α : CStarAction (Multiplicative ℝ) A) (β : ℝ)
-    (ψ : A →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t) (h1 : ψ 1 = (t : ℂ))
-    (hkms : ∀ a, α.IsEntireAnalytic a → ∀ b, α.IsEntireAnalytic b →
-      ψ (a * α.entireExtension b (β * I)) = ψ (b * a)) :
-    α.IsKMSState β (normalizePos ψ t) := by
-  refine isKMSState_iff_forall_isEntireAnalytic.mpr ⟨?_, fun x hx y hy => ?_⟩
-  · exact Complex.ofReal_injective (by
-      simpa [normalizePos_map_one ψ ht h1] using
-        PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one (normalizePos ψ t))
-  · simp only [normalizePos_apply ψ ht, hkms x hx y hy]
-
-/-- For `β ≠ 0`, any positive linear functional on a unital C⋆-algebra satisfying the analytic
-β-KMS identity is invariant under `α`. -/
-private theorem apply_action_of_analytic_kms {φ : A →ₚ[ℂ] ℂ} (hβ : β ≠ 0)
-    (hkms : ∀ a, α.IsEntireAnalytic a → ∀ b, α.IsEntireAnalytic b →
-      φ (a * α.entireExtension b (β * I)) = φ (b * a))
-    (t : Multiplicative ℝ) (a : A) : φ (α t a) = φ a := by
-  let φc : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass φ
-  have hnorm_eq : (‖(φc : A →L[ℂ] ℂ)‖ : ℂ) = φ 1 := by
-    simpa [φc] using PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one φc
-  by_cases h1 : φ 1 = 0
-  · rw [h1, Complex.ofReal_eq_zero, norm_eq_zero] at hnorm_eq
-    have hφ0 (x : A) : φ x = 0 := by simpa [φc] using DFunLike.congr_fun hnorm_eq x
-    rw [hφ0, hφ0]
-  · have hpos1 := Complex.le_def.mp (φ.map_nonneg zero_le_one); set r : ℝ := (φ 1).re
-    have hr_pos : 0 < r :=
-      lt_of_le_of_ne hpos1.1 fun h => h1 (Complex.ext h.symm hpos1.2.symm)
-    have hφ1 : φc 1 = (r : ℂ) := by
-      rw [PositiveContinuousLinearMap.coe_ofClass]
-      exact Complex.ext (Complex.ofReal_re r).symm (hpos1.2.symm.trans (Complex.ofReal_im r).symm)
-    have hψ_kms : α.IsKMSState β (normalizePos φc r) :=
-      isKMSState_normalizePos α β φc hr_pos hφ1 hkms
-    have hinv := hψ_kms.apply_action hβ t a
-    simp only [normalizePos_apply φc hr_pos, φc, PositiveContinuousLinearMap.coe_ofClass] at hinv
-    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr (inv_ne_zero hr_pos.ne')) hinv
+        rw [← gnsVectorFunctional_star_mul f hz_comm (star (b * a)) 1, star_star, mul_one]
 
 /-- If `T := f.gnsRadonNikodym φ` satisfies `B := J₀ T J₀ ∈ M_ω` and `B Ω = T Ω`, then `B`
 commutes with `π_ω(α_{iβ}(b))` for every entire analytic `b`. -/
@@ -174,8 +119,7 @@ private theorem comm_entireExtension_mul_I_of_gnsRadonNikodym (hω : α.IsKMSSta
     (hω.eq_zero_of_apply_toPreGNS_one_eq_zero (sub_mem (mul_mem hB_adj hc_adj)
       (mul_mem hc_adj hB_adj)) hkill)
   rw [sub_apply, sub_eq_zero]
-  refine ext_inner_left ℂ fun u => (denseRange_toGNS_entireAnalytic α f).induction_on u
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
+  refine (denseRange_toGNS_entireAnalytic α f).eq_of_inner_right ℂ fun a => ?_
   have ha := mem_entireAnalytic.mp a.property
   calc ⟪f.toGNS (a : A), (B * π c) (f.toPreGNS 1)⟫_ℂ
       = ⟪(f.toPreGNS (a : A) : f.GNS), B (f.toPreGNS c)⟫_ℂ := by
@@ -242,7 +186,7 @@ theorem IsKMSState.gnsRadonNikodym_mem_center (hω : α.IsKMSState β ω) {φ : 
 continuous linear functional. -/
 private def kmsStateOfCentralPositive {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
     (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive) (t : ℝ) : A →P[ℂ] ℂ :=
-  normalizePos (.mk₀ (f.gnsVectorFunctional y) fun _ ha =>
+  PositiveContinuousLinearMap.normalize (.mk₀ (f.gnsVectorFunctional y) fun _ ha =>
     gnsVectorFunctional_nonneg f
       (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hy) hy_pos ha) t
 
@@ -251,7 +195,7 @@ private theorem kmsStateOfCentralPositive_apply {f : A →ₚ[ℂ] ℂ} {y : f.G
     (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
     {t : ℝ} (ht_pos : 0 < t) (a : A) :
     kmsStateOfCentralPositive hy hy_pos t a = ((t⁻¹ : ℝ) : ℂ) * f.gnsVectorFunctional y a :=
-  normalizePos_apply _ ht_pos a
+  PositiveContinuousLinearMap.normalize_apply _ ht_pos a
 
 private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
@@ -260,11 +204,15 @@ private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     (hy_pos : y.IsPositive) {t : ℝ} (ht_pos : 0 < t)
     (hyΩ : ⟪ω.toPositiveLinearMap.gnsVector, y ω.toPositiveLinearMap.gnsVector⟫_ℂ = t) :
     α.IsKMSState β
-      (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos t) :=
-  isKMSState_normalizePos α β _ ht_pos
-    (by simpa [PositiveContinuousLinearMap.mk₀_apply, gnsVectorFunctional_apply, ← gnsVector_def]
-      using hyΩ)
-    fun a _ b hb => hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ a hb
+      (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos t) := by
+  refine isKMSState_iff_forall_isEntireAnalytic.mpr ⟨?_, fun x _ z hz => ?_⟩
+  · refine Complex.ofReal_injective ?_
+    rw [PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one, Complex.ofReal_one]
+    exact PositiveContinuousLinearMap.normalize_map_one _ ht_pos
+      (by simpa [PositiveContinuousLinearMap.mk₀_apply, gnsVectorFunctional_apply, ← gnsVector_def]
+        using hyΩ)
+  · simp only [kmsStateOfCentralPositive_apply _ _ ht_pos,
+      hω.gnsVectorFunctional_mul_entireExtension_mul_I hyZ x hz]
 
 /-- The canonical GNS vector of a KMS state has norm one. -/
 private theorem IsKMSState.norm_gnsVector (hω : α.IsKMSState β ω) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
+import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional
 
 /-!
 # The dense analytic criterion for KMS states
@@ -21,6 +22,10 @@ Differences of KMS functions satisfy the strip norm bound, so norm approximation
 second coefficient gives uniformly Cauchy KMS functions. Their limit retains continuity,
 holomorphy, boundedness, and both boundary values. This argument works for either sign of
 the inverse temperature, including zero, and for nonunital algebras.
+
+For nonzero inverse temperature `β`, any positive linear functional satisfying the analytic
+β-KMS identity on entire elements is invariant under the action
+(`TauCeti.CStarAction.apply_action_of_analytic_kms`).
 
 The criterion follows Bratteli--Robinson, *Operator Algebras and Quantum Statistical
 Mechanics 2*, second edition, Section 5.3.
@@ -145,5 +150,30 @@ theorem isKMSState_trivial_iff :
     (trivial : CStarAction _ A).IsKMSState β ω ↔
       ‖(ω : A →L[ℂ] ℂ)‖ = 1 ∧ ∀ a b, ω (a * b) = ω (b * a) := by
   simp [isKMSState_iff_forall_isEntireAnalytic, isEntireAnalytic_trivial]
+
+/-- For `β ≠ 0`, any positive linear functional on a C⋆-algebra satisfying the analytic β-KMS
+identity on entire analytic elements is invariant under `α`. -/
+theorem apply_action_of_analytic_kms {φ : A →ₚ[ℂ] ℂ} (hβ : β ≠ 0)
+    (hkms : ∀ a, α.IsEntireAnalytic a → ∀ b, α.IsEntireAnalytic b →
+      φ (a * α.entireExtension b (β * I)) = φ (b * a))
+    (t : Multiplicative ℝ) (a : A) : φ (α t a) = φ a := by
+  let φc : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass φ
+  set r : ℝ := ‖(φc : A →L[ℂ] ℂ)‖
+  rcases (norm_nonneg (φc : A →L[ℂ] ℂ)).eq_or_lt with hr0 | hr_pos
+  · have hφc0 : (φc : A →L[ℂ] ℂ) = 0 := norm_eq_zero.mp hr0.symm
+    have hφ0 (x : A) : φ x = 0 := by simpa [φc] using DFunLike.congr_fun hφc0 x
+    rw [hφ0, hφ0]
+  · change 0 < r at hr_pos
+    have hψ_kms : α.IsKMSState β (φc.normalize r) := by
+      refine isKMSState_iff_forall_isEntireAnalytic.mpr
+        ⟨φc.opNorm_normalize hr_pos rfl, fun x hx y hy => ?_⟩
+      rw [PositiveContinuousLinearMap.normalize_apply _ hr_pos,
+        PositiveContinuousLinearMap.normalize_apply _ hr_pos]
+      simp only [φc, PositiveContinuousLinearMap.coe_ofClass, hkms x hx y hy]
+    have hinv := hψ_kms.apply_action hβ t a
+    rw [PositiveContinuousLinearMap.normalize_apply _ hr_pos,
+      PositiveContinuousLinearMap.normalize_apply _ hr_pos] at hinv
+    simp only [φc, PositiveContinuousLinearMap.coe_ofClass] at hinv
+    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr (inv_ne_zero hr_pos.ne')) hinv
 
 end TauCeti.CStarAction
