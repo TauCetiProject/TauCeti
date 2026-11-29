@@ -232,6 +232,7 @@ noncomputable def morseCochainRestriction (n : ℕ) :
 
 /-- The value of the restriction of a linear form `φ` on a chain `c` of index `n` is the value of
 `φ` on `c` read as a chain on all critical points. -/
+@[simp]
 theorem morseCochainRestriction_hom_apply (n : ℕ)
     (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2)
     (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ZMod 2) :
