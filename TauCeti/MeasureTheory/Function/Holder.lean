@@ -51,6 +51,8 @@ integration-by-parts arguments:
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
+* `TauCeti.lintegral_enorm_mul_enorm_le`: Hölder's inequality `∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for
+  the lower integral of a product of norms, for `1/p + 1/q = 1`.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
   `TauCeti.integral_norm_mul_norm_mul_norm_le` and
   `MeasureTheory.MemLp.integrable_norm_mul_norm_mul_norm`: Hölder's inequality in three factors,
@@ -63,6 +65,8 @@ integration-by-parts arguments:
   map packaging, and joint continuity of heterogeneous `Lp` scalar multiplication.
 * `MeasureTheory.MemLp.toLp_smul_toLp`: the product of the classes of `f` and `g` is the class of
   `f • g`; `MeasureTheory.Lp.one_smul`: the constant one of `L^∞` acts trivially.
+* `MeasureTheory.Lp.smul_eq_smul_of_ae_eq`: products of almost everywhere equal factors agree,
+  even across different Hölder triples with the same target exponent.
 -/
 
 public section
@@ -345,6 +349,16 @@ theorem _root_.MeasureTheory.MemLp.toLp_smul_toLp {f : α → 𝕜} {g : α → 
     filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x h₁ h₂
     rw [Pi.smul_apply', h₁, h₂, Pi.smul_apply']
 
+/-- Heterogeneous `Lp` products of almost everywhere equal factors agree, even when the two
+products are taken in different Hölder triples `(p, q, r)` and `(p', q', r)`. -/
+theorem smul_eq_smul_of_ae_eq {p' q' : ℝ≥0∞} [p'.HolderTriple q' r] {f : Lp 𝕜 p μ}
+    {g : Lp E q μ} {f' : Lp 𝕜 p' μ} {g' : Lp E q' μ} (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    (f • g : Lp E r μ) = f' • g' :=
+  Lp.ext <| by
+    filter_upwards [coeFn_lpSMul (r := r) f g, coeFn_lpSMul (r := r) f' g', hf, hg]
+      with x h₁ h₂ h₃ h₄
+    rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
+
 omit [p.HolderTriple q r] in
 /-- The constant one of `L^∞` acts trivially on every `L^q` function. -/
 @[simp]
@@ -408,6 +422,17 @@ theorem eNorm_integral_smul_sub_integral_smul_le {α 𝕜 F : Type*} [Measurable
         · exact eNorm_smul_le.trans (by gcongr)
         · exact eNorm_smul_le.trans (by gcongr)
     _ = ‖b‖ₑ * (‖ψ x‖ₑ * ‖a x - f x‖ₑ) + ‖f‖ₑ * (‖ψ x‖ₑ * ‖b x - g x‖ₑ) := by ring
+
+/-- **Hölder's inequality** for the lower integral of a product of norms:
+`∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for `1/p + 1/q = 1`. -/
+theorem lintegral_enorm_mul_enorm_le {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {p q : ℝ≥0∞} [p.HolderTriple q 1]
+    {f : α → E} {g : α → F} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :
+    ∫⁻ x, ‖f x‖ₑ * ‖g x‖ₑ ∂μ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+  have h := eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := 1) hf.norm hg.norm (μ := μ)
+  rw [eLpNorm_norm _ hf, eLpNorm_norm _ hg,
+    eLpNorm_one_eq_lintegral_eNorm (hf.norm.smul hg.norm)] at h
+  simpa only [Pi.smul_apply', smul_eq_mul, eNorm_mul, eNorm_norm] using h
 
 /-- **Hölder's inequality in three factors**: `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for
 `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, by Hölder's inequality applied twice. -/

@@ -45,6 +45,7 @@ opposite orientation would make it negative.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
+* `TauCeti.div_formPowIntegral_const`: a constant has its original value after volume normalization.
 * `TauCeti.SmoothTwoForm.Tames.formPowIntegral_nonneg`: for a taming `κ` on a manifold of
   positive dimension, `g ≥ 0` has nonnegative integral.
 * `TauCeti.SmoothTwoForm.Tames.formPowIntegral_mono`: for a taming `κ` on a compact manifold of
@@ -124,6 +125,14 @@ theorem formPowIntegral_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) : formPowIntegr
 theorem formPowIntegral_const_mul (κ : SmoothTwoForm 𝓘(ℝ, E) X) (c : ℝ) (g : X → ℝ) :
     formPowIntegral κ (fun x ↦ c * g x) = c * formPowIntegral κ g :=
   integralTopForm_mul_smul _ c g _
+
+/-- On normalizing by the nonzero volume, the top-form integral of a constant is the constant. -/
+theorem div_formPowIntegral_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    (hV : formPowIntegral κ 1 ≠ 0) (c : ℝ) :
+    formPowIntegral κ (fun _ ↦ c) / formPowIntegral κ 1 = c := by
+  have hc : formPowIntegral κ (fun _ ↦ c) = c * formPowIntegral κ 1 := by
+    simpa only [Pi.one_apply, mul_one] using formPowIntegral_const_mul κ c 1
+  rw [hc, mul_div_cancel_right₀ _ hV]
 
 /-- Negation comes out of the integral: `∫_X (-g)·κ^n = -∫_X g·κ^n`. -/
 theorem formPowIntegral_neg (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ) :
