@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
+public import TauCeti.Algebra.Module.Submodule.IntegralVectors
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -31,6 +32,9 @@ isomorphism `ι : ℂ ≃ PadicAlgCl ℓ`, with the absolute value of `PadicAlgC
 * `Submodule.colengthDvd_inf_comap_span`: for a linear form `f`, `M ⊸_a {v ∈ M : a ∣ f v}`.
 * `Submodule.colengthDvd_top_smul_top`: `O ^ ι ⊸_{a ^ #ι} a • O ^ ι`.
 * `Submodule.colengthDvd_sup_span`: `(N + span S) ⊸_{z ^ #S} (N + z • V)` for a finite set `S`.
+* `Submodule.ColengthDvd.map_smul_integralVectors`: reciprocal valuation bounds let the same
+  colength witness pass to the scaled image. For a real absolute value at a prime `p`, bounds
+  `p ^ (-g)` and `p ^ ⌊g⌋` suffice, since `p ^ ⌊g⌋ ≤ p ^ g`.
 
 ## References
 
@@ -39,6 +43,9 @@ Adapted from the formal proof of the Riemann hypothesis for Dirichlet L-function
 72fead102f663d5c7a407964a13dc0cf9d977207, file `grh/src/New/Reduction/Lattices/Colength.lean`
 (`New.ColengthDvd.of_det_dvd`, `New.colengthDvd_inf_comap_span`, `New.colengthDvd_top_smul_top`,
 `New.colengthDvd_sup_span`).
+
+The scaled-image application follows `New.Data.normalizedPoincare_mem_integralVectors` in
+`grh/src/New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (commit `72fead1`).
 -/
 
 public section
@@ -46,6 +53,26 @@ public section
 open Matrix Finset Pointwise
 
 namespace Submodule
+
+/-- If the coordinates of `f` on `S` have valuation at most `b⁻¹` and `v c ≤ b`, then scaling `f`
+by `c` sends `S` into the submodule of integral vectors. Thus `M ⊸_z S` implies that the colength
+of this submodule in the scaled image of `M` divides `z`. The bounds hold for every coordinate,
+with no finiteness assumption on the family of tests. -/
+theorem ColengthDvd.map_smul_integralVectors {K Γ₀ V U : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] [AddCommMonoid V] [Module K V]
+    [AddCommMonoid U] [Module K U] {v : Valuation K Γ₀}
+    {M S : Submodule v.integer V} {z : v.integer} (h : M.ColengthDvd S z)
+    {I : Sort*} (a : I → U →ₗ[K] K) (f : V →ₗ[K] U) {c : K} {b : Γ₀}
+    (hc : v c ≤ b) (hS : ∀ x ∈ S, ∀ i, v (a i (f x)) ≤ b⁻¹) :
+    (M.map ((c • f).restrictScalars v.integer)).ColengthDvd
+      (integralVectors v.integer (fun i ↦ (a i).restrictScalars v.integer)) z := by
+  apply h.map _ le_sup_left
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+  simp only [SubsemiringClass.mem_integralVectors_iff, Valuation.mem_integer_iff,
+    LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul, smul_eq_mul, map_mul]
+  intro i
+  exact (mul_le_mul' hc (hS y hy i)).trans mul_inv_le_one
 
 variable {O V ι : Type*} [CommRing O] [PreValuationRing O] [AddCommGroup V] [Module O V] {z : O}
 
