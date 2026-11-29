@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Endomorphism.Field
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ordinary
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Geometric
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Descent
 
 /-!
 # Frobenius descent of ordinary elliptic endomorphisms
 
 `WeierstrassCurve.baseChangeEndEquivOfIsOrdinary` identifies endomorphism rings by base change
-along algebraic extensions of finite fields. It uses `WeierstrassCurve.mul_comm_of_isOrdinary`
+along arbitrary extensions of finite fields. It uses `WeierstrassCurve.mul_comm_of_isOrdinary`
 and `TauCeti.Isogeny.existsUnique_map_eq_iff_baseChangeFrobenius_comp_eq`. Its specialization
-`WeierstrassCurve.geometricEndEquivOfIsOrdinary` compares with the separable closure. Composing its
-inverse with `TauCeti.OrdinaryEnd.orderEquiv` gives
-`WeierstrassCurve.geometricEndOrderEquivOfIsOrdinary`, identifying the geometric ring with that
-order. See [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], V.3.
+`WeierstrassCurve.geometricEndEquivOfIsOrdinary` compares with the separable closure. See
+[J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], V.3.
 -/
 
 public section
@@ -30,10 +28,10 @@ namespace WeierstrassCurve
 
 variable {F : Type*} [Field F] [Finite F] {p : ℕ} [ExpChar F p]
   (W : WeierstrassCurve F) [W.IsElliptic]
-  (K : Type*) [Field K] [Algebra F K] [Algebra.IsAlgebraic F K]
+  (K : Type*) [Field K] [Algebra F K]
 
 /-- Base change identifies the endomorphism rings of an ordinary elliptic curve over a
-finite field and over any algebraic extension (Silverman V.3). -/
+finite field and over any extension (Silverman V.3). -/
 noncomputable def baseChangeEndEquivOfIsOrdinary (hW : W.IsOrdinary p) :
     Hom W.toAffine W.toAffine ≃+* Hom (W⁄K).toAffine (W⁄K).toAffine :=
   let V := W.toAffine.map (algebraMap F K)
@@ -67,37 +65,19 @@ theorem baseChangeEndEquivOfIsOrdinary_apply (hW : W.IsOrdinary p)
     W.baseChangeEndEquivOfIsOrdinary K hW f = f.map (algebraMap F K) :=
   (RingEquiv.ofBijective_apply _ _ _).trans (Hom.mapRingHom_apply _ _)
 
-/-- Base-changing a descended endomorphism recovers the original endomorphism. -/
-@[simp]
-theorem map_baseChangeEndEquivOfIsOrdinary_symm (hW : W.IsOrdinary p)
-    (g : Hom (W⁄K).toAffine (W⁄K).toAffine) :
-    ((W.baseChangeEndEquivOfIsOrdinary K hW).symm g).map (algebraMap F K) = g :=
-  (W.baseChangeEndEquivOfIsOrdinary_apply K hW _).symm.trans
-    ((W.baseChangeEndEquivOfIsOrdinary K hW).apply_symm_apply g)
+/-- Descending a base-changed endomorphism recovers the original endomorphism. -/
+@[simp↓] -- Cancel before simp rewrites the coefficient map for a concrete extension.
+theorem baseChangeEndEquivOfIsOrdinary_symm_map (hW : W.IsOrdinary p)
+    (f : Hom W.toAffine W.toAffine) :
+    (W.baseChangeEndEquivOfIsOrdinary K hW).symm (f.map (algebraMap F K)) = f := by
+  simpa only [baseChangeEndEquivOfIsOrdinary_apply] using
+    (W.baseChangeEndEquivOfIsOrdinary K hW).symm_apply_apply f
 
 /-- Base change identifies the rational and geometric endomorphism rings of an ordinary
 elliptic curve over a finite field (Silverman V.3). -/
 noncomputable abbrev geometricEndEquivOfIsOrdinary (hW : W.IsOrdinary p) :
     Hom W.toAffine W.toAffine ≃+* W.GeometricEnd :=
   W.baseChangeEndEquivOfIsOrdinary (SeparableClosure F) hW
-
-/-- The geometric endomorphism ring of an ordinary elliptic curve over a finite field is
-the same order in `ℚ(π_q)` as the rational endomorphism ring. -/
-noncomputable def geometricEndOrderEquivOfIsOrdinary (hW : W.IsOrdinary p) :
-    W.GeometricEnd ≃+* (TauCeti.OrdinaryEnd.order hW).toSubalgebra :=
-  (W.geometricEndEquivOfIsOrdinary hW).symm.trans
-    ((TauCeti.OrdinaryEnd.ringEquiv hW).symm.trans (TauCeti.OrdinaryEnd.orderEquiv hW))
-
-/-- The geometric order comparison takes a base-changed endomorphism to its rational order image. -/
-@[simp]
-theorem geometricEndOrderEquivOfIsOrdinary_map (hW : W.IsOrdinary p)
-    (f : Hom W.toAffine W.toAffine) :
-    W.geometricEndOrderEquivOfIsOrdinary hW (f.map (algebraMap F (SeparableClosure F))) =
-      TauCeti.OrdinaryEnd.orderEquiv hW ((TauCeti.OrdinaryEnd.ringEquiv hW).symm f) := by
-  have h := (W.geometricEndEquivOfIsOrdinary hW).symm_apply_apply f
-  rw [baseChangeEndEquivOfIsOrdinary_apply] at h
-  exact congrArg (fun g ↦ TauCeti.OrdinaryEnd.orderEquiv hW
-    ((TauCeti.OrdinaryEnd.ringEquiv hW).symm g)) h
 
 end WeierstrassCurve
 

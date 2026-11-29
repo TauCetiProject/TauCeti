@@ -308,10 +308,8 @@ noncomputable def gaussianIntGeometricEndEquivCurveX3AddX :
 theorem gaussianIntGeometricEndEquivCurveX3AddX_apply (z : GaussianInt) :
     gaussianIntGeometricEndEquivCurveX3AddX z =
       (gaussianIntCMActionCurveX3AddX z).map (algebraMap (ZMod 5) (SeparableClosure (ZMod 5))) := by
-  have h := curveX3AddX.baseChangeEndEquivOfIsOrdinary_apply (SeparableClosure (ZMod 5))
-    isOrdinary_curveX3AddX (gaussianIntRingEquivCurveX3AddX z)
-  rw [coe_gaussianIntRingEquivCurveX3AddX] at h
-  exact h
+  rw [gaussianIntGeometricEndEquivCurveX3AddX, RingEquiv.trans_apply,
+    baseChangeEndEquivOfIsOrdinary_apply, coe_gaussianIntRingEquivCurveX3AddX]
 
 /-- **`ℤ[π₅]` has index `2` in the endomorphism ring of `y² = x³ + x` over `𝔽₅`**: the
 endomorphism ring is `ℤ[i]` and `ℤ[π₅] = ℤ[2i]`. -/

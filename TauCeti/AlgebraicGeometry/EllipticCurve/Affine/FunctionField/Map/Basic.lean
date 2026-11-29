@@ -317,4 +317,40 @@ theorem WeierstrassCurve.functionFieldMapBaseChange_genericY {k K L : Type*}
     W.functionFieldMapBaseChange f (W⁄K).toAffine.genericY = (W⁄L).toAffine.genericY :=
   (W.functionFieldMapBaseChange_spec f).2.2
 
+open scoped WeierstrassCurve in
+/-- The identity on the coefficients induces the identity on the function field. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_id {k K : Type*}
+    [Field k] [Field K] [Algebra k K] (W : WeierstrassCurve k) :
+    W.functionFieldMapBaseChange (AlgHom.id k K) = RingHom.id (W⁄K).toAffine.FunctionField := by
+  apply Affine.FunctionField.ringHom_ext
+  · intro a
+    simp only [functionFieldMapBaseChange_algebraMap, AlgHom.id_apply, RingHom.id_apply]
+  · simp only [functionFieldMapBaseChange_genericX, RingHom.id_apply]
+  · simp only [functionFieldMapBaseChange_genericY, RingHom.id_apply]
+
+open scoped WeierstrassCurve in
+/-- The function-field maps induced by coefficient maps respect composition. -/
+theorem WeierstrassCurve.functionFieldMapBaseChange_comp {k K L M : Type*}
+    [Field k] [Field K] [Field L] [Field M] [Algebra k K] [Algebra k L] [Algebra k M]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) (g : L →ₐ[k] M) :
+    (W.functionFieldMapBaseChange g).comp (W.functionFieldMapBaseChange f) =
+      W.functionFieldMapBaseChange (g.comp f) := by
+  apply Affine.FunctionField.ringHom_ext
+  · intro a
+    simp only [RingHom.comp_apply, functionFieldMapBaseChange_algebraMap, AlgHom.comp_apply]
+  · simp only [RingHom.comp_apply, functionFieldMapBaseChange_genericX]
+  · simp only [RingHom.comp_apply, functionFieldMapBaseChange_genericY]
+
+open scoped WeierstrassCurve in
+/-- Successive coefficient maps on a function equal the map induced by their composite. -/
+@[simp]
+theorem WeierstrassCurve.functionFieldMapBaseChange_mapBaseChange {k K L M : Type*}
+    [Field k] [Field K] [Field L] [Field M] [Algebra k K] [Algebra k L] [Algebra k M]
+    (W : WeierstrassCurve k) (f : K →ₐ[k] L) (g : L →ₐ[k] M)
+    (z : (W⁄K).toAffine.FunctionField) :
+    W.functionFieldMapBaseChange g (W.functionFieldMapBaseChange f z) =
+      W.functionFieldMapBaseChange (g.comp f) z :=
+  RingHom.congr_fun (W.functionFieldMapBaseChange_comp f g) z
+
 end

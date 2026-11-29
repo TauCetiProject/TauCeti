@@ -37,6 +37,8 @@ of their coefficients. This is the rational-function input to descent of functio
 * `TauCeti.RatFunc.mem_lifts_of_forall_map_mapRingEquiv_eq` and
   `TauCeti.RatFunc.forall_map_mapRingEquiv_eq_iff_mem_lifts`: the same for polynomials over
   `K(X)`.
+* `RatFunc.mem_range_mapRingHom_of_forall_fixed`: descent along the canonical coefficient map
+  for a family of coefficient endomorphisms, not necessarily surjective.
 * `RatFunc.mem_range_mapRingHom_iff_fixed`: the case of a Galois extension `K / F`.
 
 ## References
@@ -59,6 +61,41 @@ variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
 variable [Algebra (RatFunc F) (RatFunc K)] [IsScalarTower F (RatFunc F) (RatFunc K)]
 
+omit [Algebra (RatFunc F) (RatFunc K)] [IsScalarTower F (RatFunc F) (RatFunc K)] in
+/-- Normalizing a fixed rational function makes the numerator and denominator separately fixed,
+so both polynomials lift along the ground-field embedding. -/
+theorem num_denom_mem_lifts_of_forall_mapRingHom_eq
+    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
+    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ σ.injective)) z = z) :
+    z.num ∈ Polynomial.lifts (algebraMap F K) ∧ z.denom ∈ Polynomial.lifts (algebraMap F K) := by
+  have hlift (p : K[X]) (hp : ∀ σ ∈ S, p.map σ = p) :
+      p ∈ Polynomial.lifts (algebraMap F K) :=
+    (Polynomial.lifts_iff_coeff_lifts p).mpr fun n ↦ hS _ fun σ hσ ↦ by
+      simpa only [Polynomial.coeff_map] using congr(($(hp σ hσ)).coeff n)
+  exact ⟨hlift z.num (fun σ hσ ↦ by
+    simpa only [num_mapRingHom] using congr(num $(hz σ hσ))),
+    hlift z.denom (fun σ hσ ↦ by
+      simpa only [denom_mapRingHom] using congr(denom $(hz σ hσ)))⟩
+
+/-- A rational function fixed by coefficient endomorphisms comes from the ground field
+if their common fixed coefficients come from the ground field. The ground-field map must
+send the rational variable to the rational variable. -/
+theorem mem_range_of_forall_mapRingHom_eq
+    (hX : algebraMap (RatFunc F) (RatFunc K) RatFunc.X = RatFunc.X)
+    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
+    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ σ.injective)) z = z) :
+    z ∈ Set.range (algebraMap (RatFunc F) (RatFunc K)) := by
+  obtain ⟨hn, hd⟩ := num_denom_mem_lifts_of_forall_mapRingHom_eq hS hz
+  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp hn
+  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp hd
+  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
+  rw [map_div₀, algebraMap_ratFunc_algebraMap_polynomial hX,
+    algebraMap_ratFunc_algebraMap_polynomial hX, hp, hq, num_div_denom]
+
 /-- **Descent of a rational function along a set of automorphisms.** Let `S` be a set of
 automorphisms of `K` whose common fixed points are the image of `F`. A rational function over `K`
 fixed by the coefficient map of every `σ ∈ S` comes from `F(X)`, for any `F`-algebra map
@@ -68,16 +105,11 @@ theorem mem_range_of_forall_mapRingEquiv_eq
     {S : Set (K ≃+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
     {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingEquiv σ z = z) :
     z ∈ Set.range (algebraMap (RatFunc F) (RatFunc K)) := by
-  -- The coefficient maps preserve the normalized numerator and denominator, so these are fixed.
-  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp <|
-    Polynomial.mem_lifts_of_forall_map_eq hS (p := z.num) fun σ hσ ↦ by
-      simpa only [coe_mapRingEquiv, num_mapRingHom] using congr(num $(hz σ hσ))
-  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp <|
-    Polynomial.mem_lifts_of_forall_map_eq hS (p := z.denom) fun σ hσ ↦ by
-      simpa only [coe_mapRingEquiv, denom_mapRingHom] using congr(denom $(hz σ hσ))
-  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
-  rw [map_div₀, algebraMap_ratFunc_algebraMap_polynomial hX,
-    algebraMap_ratFunc_algebraMap_polynomial hX, hp, hq, num_div_denom]
+  apply mem_range_of_forall_mapRingHom_eq hX (S := RingEquiv.toRingHom '' S)
+  · intro c hc
+    exact hS c fun σ hσ ↦ hc _ ⟨σ, hσ, rfl⟩
+  · rintro _ ⟨σ, hσ, rfl⟩
+    exact (congrFun (coe_mapRingEquiv σ) z).symm.trans (hz σ hσ)
 
 /-- **Rational functions fixed by a set of automorphisms.** Let `S` be a set of automorphisms of
 `K` whose common fixed points are exactly the image of `F`. A rational function over `K` is fixed
@@ -124,7 +156,27 @@ end TauCeti.RatFunc
 
 namespace RatFunc
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] [IsGalois F K]
+variable {F K : Type*} [Field F] [Field K] [Algebra F K]
+
+/-- A rational function fixed by coefficient endomorphisms descends along the canonical
+coefficient map if their common fixed coefficients descend. -/
+theorem mem_range_mapRingHom_of_forall_fixed
+    {S : Set (K →+* K)} (hS : ∀ c : K, (∀ σ ∈ S, σ c = c) → c ∈ Set.range (algebraMap F K))
+    {z : RatFunc K} (hz : ∀ σ ∈ S, mapRingHom (Polynomial.mapRingHom σ)
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ σ.injective)) z = z) :
+    z ∈ Set.range (mapRingHom (Polynomial.mapRingHom (algebraMap F K))
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (Polynomial.map_injective _ (algebraMap F K).injective))) := by
+  obtain ⟨hn, hd⟩ := TauCeti.RatFunc.num_denom_mem_lifts_of_forall_mapRingHom_eq hS hz
+  obtain ⟨p, hp⟩ := (Polynomial.mem_lifts _).mp hn
+  obtain ⟨q, hq⟩ := (Polynomial.mem_lifts _).mp hd
+  refine ⟨algebraMap F[X] (RatFunc F) p / algebraMap F[X] (RatFunc F) q, ?_⟩
+  -- The coefficient map sends the lifted numerator and denominator back to those of `z`.
+  rw [map_div₀, mapRingHom_algebraMap, mapRingHom_algebraMap, Polynomial.coe_mapRingHom,
+    hp, hq, num_div_denom]
+
+variable [IsGalois F K]
 
 /-- A rational function over a Galois extension comes from the ground field exactly when all
 coefficient automorphisms fix it. No finite-dimensionality assumption is needed. -/
