@@ -60,85 +60,80 @@ theorem strictClassPredeformationFunctor_obj (hρ : IsLocallyConstant ρbar) :
 
 /-- Framed lifts satisfy the Rim–Schlessinger condition. -/
 instance (hρ : IsLocallyConstant ρbar) :
-    (liftPredeformationFunctor Λ ρbar hρ).IsDeformationFunctor where
-  bijective_fiberProductMap := by
-    intro A₁ A₂ B f g hg
-    rw [Function.bijective_iff_existsUnique]
-    simp_rw [PredeformationFunctor.fiberProductMap_eq_iff]
-    rw [liftPredeformationFunctor_obj]
-    intro w
-    have hw : Lift.map f w.val.1 = Lift.map g w.val.2 :=
-      (liftFunctor_map_apply Λ ρbar f w.val.1).symm.trans
-        (w.property.trans (liftFunctor_map_apply Λ ρbar g w.val.2))
-    refine (existsUnique_congr fun z ↦ ?_).mpr (Lift.existsUnique_map_pullback f g hg hw)
-    constructor
-    · intro hz
-      exact ⟨(liftFunctor_map_apply Λ ρbar _ z).symm.trans hz.1,
-        (liftFunctor_map_apply Λ ρbar _ z).symm.trans hz.2⟩
-    · intro hz
-      exact ⟨(liftFunctor_map_apply Λ ρbar _ z).trans hz.1,
-        (liftFunctor_map_apply Λ ρbar _ z).trans hz.2⟩
+    (liftPredeformationFunctor Λ ρbar hρ).IsDeformationFunctor := by
+  apply PredeformationFunctor.isDeformationFunctor_iff_isPullback.mpr
+  intro A₁ A₂ B f g hg
+  rw [liftPredeformationFunctor_obj, Types.isPullback_iff]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Functor.map_comp, ← Functor.map_comp, pullback_condition]
+  · intro ρ σ h
+    simp only [liftFunctor_map_apply Λ ρbar _ ρ, liftFunctor_map_apply Λ ρbar _ σ] at h
+    exact Lift.eq_of_map_pullback_eq f g hg h.1 h.2
+  · intro ρ σ h
+    simp only [liftFunctor_map_apply Λ ρbar _ ρ, liftFunctor_map_apply Λ ρbar _ σ] at h
+    have h' : ρ.map f = σ.map g := h
+    obtain ⟨τ, hτ⟩ := (Lift.existsUnique_map_pullback f g hg h').exists
+    refine ⟨τ, ?_⟩
+    simp only [liftFunctor_map_apply Λ ρbar _ τ]
+    exact hτ
 
 /-- The comparison map for strict classes is surjective over any coefficient fibre product
 with a surjective leg. -/
-theorem strictClassPredeformationFunctor_surjective_fiberProductMap (hρ : IsLocallyConstant ρbar)
+theorem strictClassFunctor_surjective_fiberProductMap
     {A₁ A₂ B : ArtinLocalAlg Λ k} (f : A₁ ⟶ B) (g : A₂ ⟶ B)
     (hg : Function.Surjective g.hom.left.hom) :
-    Function.Surjective ((strictClassPredeformationFunctor Λ ρbar hρ).fiberProductMap f g hg) := by
-  unfold Function.Surjective
-  simp_rw [PredeformationFunctor.fiberProductMap_eq_iff]
-  rw [strictClassPredeformationFunctor_obj]
+    Function.Surjective (fiberProductMap (strictClassFunctor Λ ρbar) f g hg) := by
   intro w
-  have hw : StrictClass.map f w.val.1 = StrictClass.map g w.val.2 :=
-    (strictClassFunctor_map_apply Λ ρbar f w.val.1).symm.trans
-      (w.property.trans (strictClassFunctor_map_apply Λ ρbar g w.val.2))
-  obtain ⟨z, hz₁, hz₂⟩ := StrictClass.exists_map_pullback f g hg hw
-  exact ⟨z, (strictClassFunctor_map_apply Λ ρbar _ z).trans hz₁,
-    (strictClassFunctor_map_apply Λ ρbar _ z).trans hz₂⟩
+  have hw := w.property
+  simp only [strictClassFunctor_map_apply Λ ρbar _ w.val.1,
+    strictClassFunctor_map_apply Λ ρbar _ w.val.2] at hw
+  obtain ⟨z, hz⟩ := StrictClass.exists_map_pullback f g hg hw
+  refine ⟨z, ?_⟩
+  simp only [Subtype.ext_iff, Prod.ext_iff,
+    fiberProductMap_fst (strictClassFunctor Λ ρbar) f g hg z,
+    fiberProductMap_snd (strictClassFunctor Λ ρbar) f g hg z,
+    strictClassFunctor_map_apply Λ ρbar _ z]
+  exact hz
 
 /-- Strict classes of lifts satisfy Schlessinger's condition (H1). -/
 instance (hρ : IsLocallyConstant ρbar) :
     (strictClassPredeformationFunctor Λ ρbar hρ).SatisfiesH1 where
-  surjective_fiberProductMap := fun _ _ _ f g hg ↦
-    strictClassPredeformationFunctor_surjective_fiberProductMap hρ f g hg.surjective
+  surjective_fiberProductMap := by
+    intro A₁ A₂ B f g hg
+    rw [strictClassPredeformationFunctor_obj]
+    exact strictClassFunctor_surjective_fiberProductMap f g hg.surjective
 
 /-- The comparison map for strict classes is injective if strict stabilizers of the
 second projections of lifts over the fibre product lift along the surjective leg. -/
-theorem strictClassPredeformationFunctor_injective_fiberProductMap
-    (hρ : IsLocallyConstant ρbar) {A₁ A₂ B : ArtinLocalAlg Λ k}
+theorem strictClassFunctor_injective_fiberProductMap
+    {A₁ A₂ B : ArtinLocalAlg Λ k}
     (f : A₁ ⟶ B) (g : A₂ ⟶ B) (hg : Function.Surjective g.hom.left.hom)
-    (hlift : ∀ (ρ : Lift ρbar (pullback f g hg)) (a : B.strictKernel n),
-      a • (ρ.map (pullbackSnd f g hg)).map g = (ρ.map (pullbackSnd f g hg)).map g →
-        ∃ b : A₂.strictKernel n, strictKernelMap n g b = a ∧
-          b • ρ.map (pullbackSnd f g hg) = ρ.map (pullbackSnd f g hg)) :
-    Function.Injective ((strictClassPredeformationFunctor Λ ρbar hρ).fiberProductMap f g hg) := by
-  unfold Function.Injective
-  simp_rw [PredeformationFunctor.fiberProductMap_eq_iff,
-    PredeformationFunctor.fiberProductMap_fst, PredeformationFunctor.fiberProductMap_snd]
-  rw [strictClassPredeformationFunctor_obj]
+    (hlift : ∀ ρ : Lift ρbar (pullback f g hg),
+      Function.Surjective ((ρ.map (pullbackSnd f g hg)).strictStabilizerMap g)) :
+    Function.Injective (fiberProductMap (strictClassFunctor Λ ρbar) f g hg) := by
   intro x y hxy
+  simp only [Subtype.ext_iff, Prod.ext_iff, fiberProductMap_fst, fiberProductMap_snd] at hxy
+  simp only [strictClassFunctor_map_apply Λ ρbar _ x,
+    strictClassFunctor_map_apply Λ ρbar _ y] at hxy
   obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective x
-  exact StrictClass.eq_of_stabilizers_lift_of_map_pullback_eq f g hg (hlift ρ)
-    ((strictClassFunctor_map_apply Λ ρbar _ (StrictClass.mk ρ)).symm.trans
-      (hxy.1.trans (strictClassFunctor_map_apply Λ ρbar _ y)))
-    ((strictClassFunctor_map_apply Λ ρbar _ (StrictClass.mk ρ)).symm.trans
-      (hxy.2.trans (strictClassFunctor_map_apply Λ ρbar _ y)))
+  exact StrictClass.eq_of_stabilizers_lift_of_map_pullback_eq f g hg (hlift ρ) hxy.1 hxy.2
 
 /-- Strict classes glue uniquely over the residue field for any two coefficient algebras. -/
-theorem strictClassPredeformationFunctor_bijective_fiberProductMap_toResidue
-    (hρ : IsLocallyConstant ρbar) (A₁ A₂ : ArtinLocalAlg Λ k) :
-    Function.Bijective ((strictClassPredeformationFunctor Λ ρbar hρ).fiberProductMap
+theorem strictClassFunctor_bijective_fiberProductMap_toResidue
+    (A₁ A₂ : ArtinLocalAlg Λ k) :
+    Function.Bijective (fiberProductMap (strictClassFunctor Λ ρbar)
       (toResidue A₁) (toResidue A₂) (toResidue_surjective _)) := by
-  exact ⟨strictClassPredeformationFunctor_injective_fiberProductMap hρ
+  exact ⟨strictClassFunctor_injective_fiberProductMap
     (toResidue A₁) (toResidue A₂) (toResidue_surjective _)
-    (fun _ a _ ↦ ⟨1, Subsingleton.elim _ a, one_smul _ _⟩),
-    strictClassPredeformationFunctor_surjective_fiberProductMap hρ
+    (fun _ a ↦ ⟨1, Subsingleton.elim _ a⟩),
+    strictClassFunctor_surjective_fiberProductMap
       (toResidue A₁) (toResidue A₂) (toResidue_surjective _)⟩
 
 /-- Strict classes of lifts satisfy Schlessinger's condition (H2). -/
 instance (hρ : IsLocallyConstant ρbar) :
     (strictClassPredeformationFunctor Λ ρbar hρ).SatisfiesH2 where
-  bijective_fiberProductMap A :=
-    strictClassPredeformationFunctor_bijective_fiberProductMap_toResidue hρ A (dualNumbers Λ k)
+  bijective_fiberProductMap A := by
+    rw [strictClassPredeformationFunctor_obj]
+    exact strictClassFunctor_bijective_fiberProductMap_toResidue A (dualNumbers Λ k)
 
 end TauCeti.Deformation

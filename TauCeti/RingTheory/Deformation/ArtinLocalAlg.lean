@@ -448,6 +448,20 @@ theorem pullbackSnd_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
     (pullbackSnd f g hg).hom.left.hom x = x.val.2 :=
   (rfl)
 
+/-- The first coefficient projection induces the first projection of the underlying ring
+pullback. -/
+theorem pullbackFst_toRingHom :
+    ((pullbackFst f g hg).hom.left.hom : (pullback f g hg).obj.left →+* A'.obj.left) =
+      f.hom.left.hom.toRingHom.pullbackFst g.hom.left.hom.toRingHom :=
+  RingHom.ext (pullbackFst_hom_left_hom_apply f g hg)
+
+/-- The second coefficient projection induces the second projection of the underlying ring
+pullback. -/
+theorem pullbackSnd_toRingHom :
+    ((pullbackSnd f g hg).hom.left.hom : (pullback f g hg).obj.left →+* A''.obj.left) =
+      f.hom.left.hom.toRingHom.pullbackSnd g.hom.left.hom.toRingHom :=
+  RingHom.ext (pullbackSnd_hom_left_hom_apply f g hg)
+
 /-- The fibre product square commutes. -/
 theorem pullback_condition : pullbackFst f g hg ≫ f = pullbackSnd f g hg ≫ g := by
   ext x

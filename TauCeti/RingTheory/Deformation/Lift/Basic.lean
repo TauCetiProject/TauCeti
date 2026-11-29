@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Defs
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
-
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.StrictKernel
 
 /-!
 # Lifts of a residual representation and their strict classes
@@ -36,12 +33,9 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 ## Main definitions
 
-* `TauCeti.Deformation.ArtinLocalAlg.strictKernel n A`: the kernel `Γ̂ₙ(A)` of the reduction
-  `GL n A →* GL n k`.
-* `TauCeti.Deformation.ArtinLocalAlg.strictKernelMap n f`: the homomorphism of strict kernels
-  induced by a morphism `f` of `C_Λ`.
 * `TauCeti.Deformation.Lift ρbar A`: the lifts of `ρbar` to `A`.
 * `TauCeti.Deformation.Lift.map f`: the pushforward of lifts along a morphism `f` of `C_Λ`.
+* `TauCeti.Deformation.Lift.strictStabilizerMap`: pushforward on strict stabilizers.
 * `TauCeti.Deformation.liftFunctor Λ ρbar`: the framed lifting functor `C_Λ ⥤ Type`.
 * `TauCeti.Deformation.StrictClass ρbar A`: strict classes of lifts, the orbits of the
   conjugation action of `Γ̂ₙ(A)`.
@@ -50,8 +44,6 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 ## Main results
 
-* `TauCeti.Deformation.ArtinLocalAlg.strictKernelMap_surjective`: a surjective coefficient map
-  induces a surjection on strict kernels.
 * `TauCeti.Deformation.Lift.isLocallyConstant_residual`: a residual representation with a lift is
   locally constant.
 * `TauCeti.Deformation.Lift.nonempty_residue_iff`: `ρbar` lifts to `k` exactly when it is locally
@@ -81,102 +73,6 @@ namespace TauCeti.Deformation
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n]
 
-namespace ArtinLocalAlg
-
-/-- Reducing a matrix over `A` to `k` after pushing it forward along a morphism `f : A ⟶ B` of
-`C_Λ` is reducing it to `k`. -/
-@[simp]
-theorem map_augmentation_map {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) (a : GL n A.obj.left) :
-    GeneralLinearGroup.map (B.augmentation : B.obj.left →+* k)
-        (GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a) =
-      GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a :=
-  GeneralLinearGroup.ext fun i j ↦ by simp
-
-/-- Reduction to `k` is the identity on matrices over the residue field. -/
-theorem map_augmentation_residue (a : GL n (residue Λ k).obj.left) :
-    GeneralLinearGroup.map ((residue Λ k).augmentation : (residue Λ k).obj.left →+* k) a = a := by
-  rw [augmentation_residue]
-  -- The carrier of `residue Λ k` is `k`, and `AlgHom.id Λ k` is `RingHom.id k` as a ring map.
-  exact DFunLike.congr_fun GeneralLinearGroup.map_id a
-
-variable (n) in
-/-- The *strict kernel* `Γ̂ₙ(A)` of an object `A` of `C_Λ`: the kernel of the reduction
-`GL n A →* GL n k` along the augmentation, the matrices reducing to the identity. -/
-def strictKernel (A : ArtinLocalAlg Λ k) : Subgroup (GL n A.obj.left) :=
-  (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k)).ker
-
-theorem mem_strictKernel_iff {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
-    a ∈ A.strictKernel n ↔ GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a = 1 :=
-  MonoidHom.mem_ker
-
-/-- A matrix lies in the strict kernel exactly when each of its entries reduces to the
-corresponding entry of the identity matrix. -/
-theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
-    a ∈ A.strictKernel n ↔ ∀ i j, A.augmentation (a i j) = (1 : Matrix n n k) i j := by
-  rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
-  simp
-
-/-- Strict-kernel membership is preserved and reflected by any coefficient morphism,
-since the morphism commutes with the augmentations. -/
-@[simp↓]
-theorem map_mem_strictKernel_iff {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
-    {a : GL n A.obj.left} :
-    GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a ∈ B.strictKernel n ↔
-      a ∈ A.strictKernel n := by
-  rw [mem_strictKernel_iff, mem_strictKernel_iff, map_augmentation_map]
-
-/-- A morphism of `C_Λ` maps the strict kernel of its source into that of its target. -/
-theorem map_mem_strictKernel {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) {a : GL n A.obj.left}
-    (ha : a ∈ A.strictKernel n) :
-    GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a ∈ B.strictKernel n :=
-  (map_mem_strictKernel_iff f).mpr ha
-
-variable (n) in
-/-- The homomorphism `Γ̂ₙ(A) →* Γ̂ₙ(B)` of strict kernels induced by a morphism `f : A ⟶ B` of
-`C_Λ`, applying `f` to the matrix entries. -/
-def strictKernelMap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) : A.strictKernel n →* B.strictKernel n :=
-  ((GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)).comp
-    (A.strictKernel n).subtype).codRestrict _ fun a ↦ map_mem_strictKernel f a.property
-
-@[simp]
-theorem coe_strictKernelMap_apply {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) (a : A.strictKernel n) :
-    (strictKernelMap n f a : GL n B.obj.left) =
-      GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a :=
-  (rfl)
-
-@[simp]
-theorem strictKernelMap_id {A : ArtinLocalAlg Λ k} (a : A.strictKernel n) :
-    strictKernelMap n (𝟙 A) a = a :=
-  Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
-
-theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B ⟶ C)
-    (a : A.strictKernel n) :
-    strictKernelMap n (f ≫ g) a = strictKernelMap n g (strictKernelMap n f a) :=
-  Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
-
-/-- A surjection of coefficient rings induces a surjection on the strict kernels. -/
-theorem strictKernelMap_surjective {A B : ArtinLocalAlg Λ k}
-    (f : A ⟶ B) (hf : Function.Surjective f.hom.left.hom) :
-    Function.Surjective (strictKernelMap n f) := by
-  let φ := GeneralLinearGroup.map (n := n) (f.hom.left.hom : A.obj.left →+* B.obj.left)
-  have h : A.strictKernel n = (B.strictKernel n).comap φ := by
-    ext a
-    exact (map_mem_strictKernel_iff f).symm
-  exact (φ.subgroupComap_surjective (B.strictKernel n)
-    (GeneralLinearGroup.map_surjective _ hf)).comp (MulEquiv.subgroupCongr h).surjective
-
-/-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
-@[simp]
-theorem strictKernel_residue : (residue Λ k).strictKernel n = ⊥ :=
-  eq_bot_iff.mpr fun a ha ↦ by
-    rw [Subgroup.mem_bot, ← map_augmentation_residue a]
-    exact mem_strictKernel_iff.mp ha
-
-instance : Subsingleton ((residue Λ k).strictKernel n) := by
-  rw [strictKernel_residue]
-  infer_instance
-
-end ArtinLocalAlg
 
 open ArtinLocalAlg
 
@@ -306,6 +202,36 @@ the image of `a`. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : Lift ρbar A) :
     map f (a • ρ) = strictKernelMap n f a • map f ρ :=
   ext fun g ↦ by simp
+
+/-- A strict-kernel element stabilizes a lift exactly when it commutes with every value of the
+lift. -/
+theorem mem_strictStabilizer_iff (ρ : Lift ρbar A) {a : A.strictKernel n} :
+    a ∈ MulAction.stabilizer (A.strictKernel n) ρ ↔
+      ∀ g, Commute (a : GL n A.obj.left) (ρ g) := by
+  rw [MulAction.mem_stabilizer_iff]
+  constructor
+  · intro h g
+    have hg := DFunLike.congr_fun h g
+    simpa only [smul_apply, mul_inv_eq_iff_eq_mul, Commute, SemiconjBy] using hg
+  · intro h
+    apply ext
+    simpa only [smul_apply, mul_inv_eq_iff_eq_mul, Commute, SemiconjBy] using h
+
+/-- Pushforward of strict stabilizers along a coefficient morphism. -/
+def strictStabilizerMap (ρ : Lift ρbar A) (f : A ⟶ B) :
+    MulAction.stabilizer (A.strictKernel n) ρ →*
+      MulAction.stabilizer (B.strictKernel n) (ρ.map f) :=
+  ((strictKernelMap n f).comp (MulAction.stabilizer (A.strictKernel n) ρ).subtype).codRestrict _
+    fun a ↦ MulAction.mem_stabilizer_iff.mpr <| by
+      rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_smul,
+        MulAction.mem_stabilizer_iff.mp a.property]
+
+/-- On strict-kernel elements, pushforward of stabilizers is the strict-kernel map. -/
+@[simp]
+theorem coe_strictStabilizerMap_apply (ρ : Lift ρbar A) (f : A ⟶ B)
+    (a : MulAction.stabilizer (A.strictKernel n) ρ) :
+    (ρ.strictStabilizerMap f a : B.strictKernel n) = strictKernelMap n f a.val :=
+  (rfl)
 
 end Conjugation
 

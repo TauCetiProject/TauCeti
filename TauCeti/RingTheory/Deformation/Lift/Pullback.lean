@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.Lift.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback.Basic
 
 /-!
 # Gluing lifts and strict classes over coefficient pullbacks
@@ -19,8 +18,6 @@ stabilizers lift along the surjective leg.
 ## Main results
 
 * `Lift.existsUnique_map_pullback`: compatible framed lifts glue uniquely.
-* `ArtinLocalAlg.existsUnique_strictKernelMap_pullback`: compatible strict-kernel elements glue
-  uniquely.
 * `StrictClass.exists_map_pullback`: compatible strict classes glue.
 * `StrictClass.eq_of_stabilizers_lift_of_map_pullback_eq`: strict classes are determined by their
   projections when stabilizers lift along the surjective leg.
@@ -50,55 +47,12 @@ local notation "P" => ArtinLocalAlg.pullback f g hg
 local notation "p₁" => pullbackFst f g hg
 local notation "p₂" => pullbackSnd f g hg
 
--- The coefficient pullback uses the same carrier as the ring pullback. These abbreviations
--- let the matrix equivalence compute before passing to the bundled coefficient projections.
-private abbrev compatibleGL :=
-  ((GeneralLinearGroup.map (f.hom.left.hom : A₁.obj.left →+* B.obj.left)).comp
-    (MonoidHom.fst (GL n A₁.obj.left) (GL n A₂.obj.left))).eqLocus
-    ((GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* B.obj.left)).comp
-      (MonoidHom.snd (GL n A₁.obj.left) (GL n A₂.obj.left)))
-
-private noncomputable abbrev pullbackGL :
-    GL n (P).obj.left ≃* compatibleGL (n := n) f g :=
-  RingHom.pullbackGLEquiv (f.hom.left.hom : A₁.obj.left →+* B.obj.left)
-    (g.hom.left.hom : A₂.obj.left →+* B.obj.left) n
-
--- The bundled coefficient projections induce the ring pullback projections.
-private theorem pullbackFst_toRingHom :
-    ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) =
-      f.hom.left.hom.toRingHom.pullbackFst g.hom.left.hom.toRingHom :=
-  RingHom.ext (pullbackFst_hom_left_hom_apply f g hg)
-
-private theorem pullbackSnd_toRingHom :
-    ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) =
-      f.hom.left.hom.toRingHom.pullbackSnd g.hom.left.hom.toRingHom :=
-  RingHom.ext (pullbackSnd_hom_left_hom_apply f g hg)
-
--- Record both inverse projections together using the public ring-level gluing equations.
-private theorem map_pullbackGL_symm (a : compatibleGL (n := n) f g) :
-    (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left)
-        ((pullbackGL f g hg).symm a),
-      GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left)
-        ((pullbackGL f g hg).symm a)) = (a.val.1, a.val.2) := by
-  rw [pullbackFst_toRingHom, pullbackSnd_toRingHom]
-  exact Prod.ext (RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ a)
-    (RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ a)
-
-private theorem eq_of_map_pullbackGL_eq {a b : GL n (P).obj.left}
-    (h₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) a =
-      GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b)
-    (h₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) a =
-      GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) : a = b := by
-  rw [pullbackFst_toRingHom] at h₁
-  rw [pullbackSnd_toRingHom] at h₂
-  exact RingHom.pullbackGL_ext _ _ h₁ h₂
-
 /-- Two lifts over a coefficient fibre product agree if their projections agree. -/
 theorem Lift.eq_of_map_pullback_eq {ρ σ : Lift ρbar P}
     (h₁ : ρ.map p₁ = σ.map p₁) (h₂ : ρ.map p₂ = σ.map p₂) : ρ = σ := by
   apply Lift.ext
   intro x
-  apply eq_of_map_pullbackGL_eq f g hg
+  apply pullbackGL_ext f g hg
   · simpa only [Lift.map_apply] using congrArg (fun τ : Lift ρbar A₁ ↦ τ x) h₁
   · simpa only [Lift.map_apply] using congrArg (fun τ : Lift ρbar A₂ ↦ τ x) h₂
 
@@ -116,10 +70,11 @@ theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift �
       (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) (ρ x),
         GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) (ρ x)) =
       (ρ₁ x, ρ₂ x) := by
-    exact map_pullbackGL_symm f g hg (pair x)
-  have hcont : IsLocallyConstant ρ := (IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦
-    ((ρ₁.isLocallyConstant.prodMk ρ₂.isLocallyConstant).eventually_eq x).mono fun _ hxy ↦
-      congrArg e.symm (Subtype.ext hxy)
+    exact pullbackGL_symm_projections f g hg (pair x)
+  have hpair : IsLocallyConstant pair :=
+    IsLocallyConstant.desc pair Subtype.val (ρ₁.isLocallyConstant.prodMk ρ₂.isLocallyConstant)
+      Subtype.val_injective
+  have hcont : IsLocallyConstant ρ := hpair.comp e.symm
   let t : Lift ρbar P := ⟨ρ, hcont, MonoidHom.ext fun x ↦ by
     rw [MonoidHom.comp_apply, ← map_augmentation_map p₁ (ρ x)]
     exact congrArg (GeneralLinearGroup.map (A₁.augmentation : A₁.obj.left →+* k))
@@ -130,37 +85,6 @@ theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift �
     (Lift.map_apply p₂ t x).trans (congrArg Prod.snd (hρ x))
   exact ⟨t, ⟨ht₁, ht₂⟩, fun σ hσ ↦
     Lift.eq_of_map_pullback_eq f g hg (hσ.1.trans ht₁.symm) (hσ.2.trans ht₂.symm)⟩
-
-/-- Compatible matrices reducing to the identity glue uniquely to a matrix reducing to the
-identity. -/
-theorem ArtinLocalAlg.existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
-    {a₂ : A₂.strictKernel n} (h : strictKernelMap n f a₁ = strictKernelMap n g a₂) :
-    ∃! a : (P).strictKernel n, strictKernelMap n p₁ a = a₁ ∧ strictKernelMap n p₂ a = a₂ := by
-  have hab : GeneralLinearGroup.map (f.hom.left.hom : A₁.obj.left →+* B.obj.left) a₁.val =
-      GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* B.obj.left) a₂.val := by
-    simpa only [coe_strictKernelMap_apply] using congrArg Subtype.val h
-  let pair : compatibleGL (n := n) f g := ⟨(a₁.val, a₂.val), hab⟩
-  let b : GL n (P).obj.left := (pullbackGL f g hg).symm pair
-  have hbproj :
-      (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b,
-        GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) =
-      (a₁.val, a₂.val) := by
-    exact map_pullbackGL_symm f g hg pair
-  have hb₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b =
-      a₁.val := congrArg Prod.fst hbproj
-  have hb₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b =
-      a₂.val := congrArg Prod.snd hbproj
-  have hb : b ∈ (P).strictKernel n :=
-    (map_mem_strictKernel_iff p₁).mp (hb₁.symm ▸ a₁.property)
-  refine ⟨⟨b, hb⟩, ⟨Subtype.ext ((coe_strictKernelMap_apply p₁ _).trans hb₁),
-    Subtype.ext ((coe_strictKernelMap_apply p₂ _).trans hb₂)⟩, ?_⟩
-  intro a ha
-  apply Subtype.ext
-  apply eq_of_map_pullbackGL_eq f g hg
-  · exact (coe_strictKernelMap_apply p₁ a).symm.trans
-      ((congrArg Subtype.val ha.1).trans hb₁.symm)
-  · exact (coe_strictKernelMap_apply p₂ a).symm.trans
-      ((congrArg Subtype.val ha.2).trans hb₂.symm)
 
 end Pullback
 
@@ -190,10 +114,7 @@ theorem StrictClass.exists_map_pullback {x : StrictClass ρbar A₁} {y : Strict
 the second coefficient map for the second projection of that lift. -/
 theorem StrictClass.eq_of_stabilizers_lift_of_map_pullback_eq
     {ρ : Lift ρbar (ArtinLocalAlg.pullback f g hg)}
-    (hlift : ∀ a : B.strictKernel n,
-      a • (ρ.map (pullbackSnd f g hg)).map g = (ρ.map (pullbackSnd f g hg)).map g →
-        ∃ b : A₂.strictKernel n, strictKernelMap n g b = a ∧
-          b • ρ.map (pullbackSnd f g hg) = ρ.map (pullbackSnd f g hg))
+    (hlift : Function.Surjective ((ρ.map (pullbackSnd f g hg)).strictStabilizerMap g))
     {y : StrictClass ρbar (ArtinLocalAlg.pullback f g hg)}
     (h₁ : StrictClass.map (pullbackFst f g hg) (StrictClass.mk ρ) =
       StrictClass.map (pullbackFst f g hg) y)
@@ -217,9 +138,12 @@ theorem StrictClass.eq_of_stabilizers_lift_of_map_pullback_eq
       (ρ.map (pullbackSnd f g hg)).map g := by
     dsimp only [u]
     rw [mul_smul, hleft, ← hright, inv_smul_smul]
-  obtain ⟨b, hb, hbρ⟩ := hlift u hu
-  have hab : strictKernelMap n f a₁ = strictKernelMap n g (a₂ * b) := by
-    rw [map_mul, hb]
+  obtain ⟨b, hb⟩ := hlift ⟨u, MulAction.mem_stabilizer_iff.mpr hu⟩
+  have hb' : strictKernelMap n g b.val = u := by
+    simpa only [Lift.coe_strictStabilizerMap_apply] using congrArg Subtype.val hb
+  have hbρ := MulAction.mem_stabilizer_iff.mp b.property
+  have hab : strictKernelMap n f a₁ = strictKernelMap n g (a₂ * b.val) := by
+    rw [map_mul, hb']
     simp [u]
   obtain ⟨a, ⟨ha₁', ha₂'⟩, -⟩ := existsUnique_strictKernelMap_pullback f g hg hab
   refine StrictClass.mk_eq_mk_iff.mpr ⟨a, Lift.eq_of_map_pullback_eq f g hg ?_ ?_⟩

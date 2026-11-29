@@ -40,7 +40,7 @@ types, and their tangent space is the space of `Λ`-derivations `R → k` (Stack
 ## Main definitions
 
 * `TauCeti.Deformation.PredeformationFunctor Λ k`: the category of predeformation functors.
-* `TauCeti.Deformation.PredeformationFunctor.fiberProductMap`: the comparison map `θ`.
+* `TauCeti.Deformation.fiberProductMap`: the comparison map `θ`.
 * `TauCeti.Deformation.PredeformationFunctor.SatisfiesH1`, `SatisfiesH2`, `SatisfiesH4`: the
   conditions (H1), (H2) and (H4).
 * `TauCeti.Deformation.PredeformationFunctor.IsDeformationFunctor`: the condition (RS).
@@ -90,15 +90,9 @@ structure IsPredeformationFunctor (F : ArtinLocalAlg Λ k ⥤ Type w) : Prop whe
 and natural transformations between them. -/
 abbrev PredeformationFunctor := ObjectProperty.FullSubcategory (IsPredeformationFunctor.{w} Λ k)
 
-namespace PredeformationFunctor
-
-variable {Λ k} (F : PredeformationFunctor.{w} Λ k)
-
-instance : Subsingleton (F.obj.obj (residue Λ k)) := F.property.subsingleton
-
-instance : Nonempty (F.obj.obj (residue Λ k)) := F.property.nonempty
-
 section FiberProduct
+
+variable {Λ k} (F : ArtinLocalAlg Λ k ⥤ Type w)
 
 variable {A' A'' A : ArtinLocalAlg Λ k} (f : A' ⟶ A) (g : A'' ⟶ A)
   (hg : Function.Surjective g.hom.left.hom)
@@ -107,40 +101,40 @@ variable {A' A'' A : ArtinLocalAlg Λ k} (f : A' ⟶ A) (g : A'' ⟶ A)
 `g : A'' ⟶ A` of `C_Λ` with `g` surjective, induced by the two projections of the fibre product.
 Schlessinger's conditions ask for this map to be surjective or bijective. -/
 def fiberProductMap :
-    F.obj.obj (pullback f g hg) → Types.PullbackObj (F.obj.map f) (F.obj.map g) :=
-  (PullbackCone.mk (F.obj.map (pullbackFst f g hg)) (F.obj.map (pullbackSnd f g hg))
-    (by rw [← F.obj.map_comp, ← F.obj.map_comp, pullback_condition])).toPullbackObj
+    F.obj (pullback f g hg) → Types.PullbackObj (F.map f) (F.map g) :=
+  (PullbackCone.mk (F.map (pullbackFst f g hg)) (F.map (pullbackSnd f g hg))
+    (by rw [← F.map_comp, ← F.map_comp, pullback_condition])).toPullbackObj
 
 /-- The first component of `θ x` is the image of `x` under the first projection. -/
 @[simp]
-theorem fiberProductMap_fst (x : F.obj.obj (pullback f g hg)) :
-    (F.fiberProductMap f g hg x).val.1 = F.obj.map (pullbackFst f g hg) x :=
+theorem fiberProductMap_fst (x : F.obj (pullback f g hg)) :
+    (fiberProductMap F f g hg x).val.1 = F.map (pullbackFst f g hg) x :=
   (rfl)
 
 /-- The second component of `θ x` is the image of `x` under the second projection. -/
 @[simp]
-theorem fiberProductMap_snd (x : F.obj.obj (pullback f g hg)) :
-    (F.fiberProductMap f g hg x).val.2 = F.obj.map (pullbackSnd f g hg) x :=
+theorem fiberProductMap_snd (x : F.obj (pullback f g hg)) :
+    (fiberProductMap F f g hg x).val.2 = F.map (pullbackSnd f g hg) x :=
   (rfl)
-
-/-- A comparison-map value equals a compatible pair exactly when both projections agree. -/
-theorem fiberProductMap_eq_iff (z : F.obj.obj (pullback f g hg))
-    (w : Types.PullbackObj (F.obj.map f) (F.obj.map g)) :
-    F.fiberProductMap f g hg z = w ↔
-      F.obj.map (pullbackFst f g hg) z = w.val.1 ∧
-        F.obj.map (pullbackSnd f g hg) z = w.val.2 := by
-  simp only [Subtype.ext_iff, Prod.ext_iff, fiberProductMap_fst, fiberProductMap_snd]
 
 /-- The comparison map `θ` is bijective exactly when `F` takes the fibre product square of `f`
 and `g` to a pullback square of types. -/
 theorem bijective_fiberProductMap_iff :
-    Function.Bijective (F.fiberProductMap f g hg) ↔
-      IsPullback (F.obj.map (pullbackFst f g hg)) (F.obj.map (pullbackSnd f g hg))
-        (F.obj.map f) (F.obj.map g) :=
+    Function.Bijective (fiberProductMap F f g hg) ↔
+      IsPullback (F.map (pullbackFst f g hg)) (F.map (pullbackSnd f g hg))
+        (F.map f) (F.map g) :=
   ⟨fun h ↦ .of_isLimit ((PullbackCone.isLimitEquivBijective _).symm h),
     fun h ↦ PullbackCone.isLimitEquivBijective _ h.isLimit⟩
 
 end FiberProduct
+
+namespace PredeformationFunctor
+
+variable {Λ k} (F : PredeformationFunctor.{w} Λ k)
+
+instance : Subsingleton (F.obj.obj (residue Λ k)) := F.property.subsingleton
+
+instance : Nonempty (F.obj.obj (residue Λ k)) := F.property.nonempty
 
 section Conditions
 
@@ -148,26 +142,26 @@ section Conditions
 small extension. Stacks, Definition 90.10.1 (06HW) and Remark 90.10.3 (06HY). -/
 class SatisfiesH1 : Prop where
   surjective_fiberProductMap ⦃A' A'' A : ArtinLocalAlg Λ k⦄ (f : A' ⟶ A) (g : A'' ⟶ A)
-    (hg : IsSmallExtension g) : Function.Surjective (F.fiberProductMap f g hg.surjective)
+    (hg : IsSmallExtension g) : Function.Surjective (fiberProductMap F.obj f g hg.surjective)
 
 /-- Schlessinger's condition (H2): the comparison map `θ` is bijective for `A = k` and
 `A'' = k[ε]`. Stacks, Definition 90.10.1 (06HW) and Remark 90.10.3 (06HY). -/
 class SatisfiesH2 : Prop where
   bijective_fiberProductMap (A' : ArtinLocalAlg Λ k) : Function.Bijective
-    (F.fiberProductMap (toResidue A') (toResidue (dualNumbers Λ k)) (toResidue_surjective _))
+    (fiberProductMap F.obj (toResidue A') (toResidue (dualNumbers Λ k)) (toResidue_surjective _))
 
 /-- Schlessinger's condition (H4): the comparison map `θ` is bijective for `A' = A''` and
 `f = g` a small extension. Stacks, Definition 90.16.1 (06J2). -/
 class SatisfiesH4 : Prop where
   bijective_fiberProductMap ⦃A' A : ArtinLocalAlg Λ k⦄ (f : A' ⟶ A) (hf : IsSmallExtension f) :
-    Function.Bijective (F.fiberProductMap f f hf.surjective)
+    Function.Bijective (fiberProductMap F.obj f f hf.surjective)
 
 /-- The Rim–Schlessinger condition (RS): the comparison map `θ` is bijective whenever `A'' ⟶ A`
 is surjective. A predeformation functor satisfying (RS) is a *deformation functor*. Stacks,
 Definition 90.16.8 (06J9) and Remark 90.16.9 (06JA). -/
 class IsDeformationFunctor : Prop where
   bijective_fiberProductMap ⦃A' A'' A : ArtinLocalAlg Λ k⦄ (f : A' ⟶ A) (g : A'' ⟶ A)
-    (hg : Function.Surjective g.hom.left.hom) : Function.Bijective (F.fiberProductMap f g hg)
+    (hg : Function.Surjective g.hom.left.hom) : Function.Bijective (fiberProductMap F.obj f g hg)
 
 variable {F}
 
@@ -179,8 +173,8 @@ theorem isDeformationFunctor_iff_isPullback : F.IsDeformationFunctor ↔
       (hg : Function.Surjective g.hom.left.hom),
       IsPullback (F.obj.map (pullbackFst f g hg)) (F.obj.map (pullbackSnd f g hg))
         (F.obj.map f) (F.obj.map g) :=
-  ⟨fun ⟨h⟩ _ _ _ f g hg ↦ (F.bijective_fiberProductMap_iff f g hg).mp (h f g hg),
-    fun h ↦ ⟨fun _ _ _ f g hg ↦ (F.bijective_fiberProductMap_iff f g hg).mpr (h f g hg)⟩⟩
+  ⟨fun ⟨h⟩ _ _ _ f g hg ↦ (bijective_fiberProductMap_iff F.obj f g hg).mp (h f g hg),
+    fun h ↦ ⟨fun _ _ _ f g hg ↦ (bijective_fiberProductMap_iff F.obj f g hg).mpr (h f g hg)⟩⟩
 
 /-- A deformation functor satisfies (H1). Stacks, Lemma 90.16.6 (06J7). -/
 instance (priority := 100) IsDeformationFunctor.satisfiesH1 [F.IsDeformationFunctor] :
