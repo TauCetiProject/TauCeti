@@ -15,12 +15,13 @@ import TauCeti.Analysis.Matrix.GramFactorization
 
 For square complex matrices `G` and `K` and a weight `w`, `Matrix.hadamardPairing G K w` is the real
 part of `∑ p q, K p q * G p q` divided by `w`: the trace pairing of `K` with the transpose of `G`,
-or equivalently the sum of the entries of their Hadamard product. For positive semidefinite
-matrices it is nonnegative, monotone in the Loewner order of `K`, and its square root is
-subadditive over a block decomposition of the index type (`Matrix.sqrt_hadamardPairing_le_sum`),
-because the Hadamard product factors as a Gram matrix. It bounds weighted sums of squared norms of
-coefficient combinations of a family of vectors (`Matrix.sum_norm_sq_le_hadamardPairing`); these are
-the Gram estimates behind the large-sieve tower inequality.
+or equivalently the sum of the entries of their Hadamard product. For positive semidefinite matrices
+and a nonnegative weight `0 ≤ w` it is nonnegative and monotone in the Loewner order of `K`. For
+positive semidefinite matrices and any weight its square root is subadditive over a block
+decomposition of the index type (`Matrix.sqrt_hadamardPairing_le_sum`), because the Hadamard product
+factors as a Gram matrix. It bounds weighted sums of squared norms of coefficient combinations of a
+family of vectors (`Matrix.sum_norm_sq_le_hadamardPairing`); these are the Gram estimates behind the
+large-sieve tower inequality.
 -/
 
 public section

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs
 import TauCeti.Algebra.Order.BigOperators.Majorant
 import TauCeti.Algebra.Order.Field.SmallPowers
-import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 
 /-!
@@ -56,9 +55,10 @@ private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p :
   clear hp
   -- `towerEmbedding S i q` is by definition `Point.map Subtype.val q`.
   change (Point.map Subtype.val q).Fits _
+  rw [Point.fits_map]
   induction q with
-  | nil => trivial
-  | snoc _ _ t ih => exact ⟨ih, t.property⟩
+  | nil => exact Point.fits_nil _
+  | snoc _ _ t ih => exact (Point.fits_snoc _ _ _ _).mpr ⟨ih, t.property⟩
 
 private theorem re_blockPairing {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
     {i j : ℕ} (hj : j < i) (ε : ℝ) (w : W) (Y : Finset (Point Eˣ j))
@@ -726,7 +726,7 @@ private theorem mem_towerLevel_iff {T : Type*} (S : Finset T) {i : ℕ} (p : Poi
   induction p with
   | nil => exact Finset.mem_map.mpr ⟨.nil, Finset.mem_univ _, rfl⟩
   | snoc h hj t ih =>
-    obtain ⟨hp, ht⟩ := hp
+    obtain ⟨hp, ht⟩ := (Point.fits_snoc _ _ _ _).mp hp
     obtain ⟨q, -, hq⟩ := Finset.mem_map.mp (ih hp)
     exact Finset.mem_map.mpr ⟨.snoc q hj ⟨t, ht⟩, Finset.mem_univ _,
       congrArg (fun h => Point.snoc h hj t) hq⟩
@@ -737,17 +737,20 @@ private theorem towerLevel_tendsto {T : Type*} (i : ℕ) :
   have hmono (S U : Finset T) (hSU : S ⊆ U) {i : ℕ} (p : Point T i)
       (hp : p.Fits (fun _ _ => (S : Set T))) : p.Fits (fun _ _ => (U : Set T)) := by
     induction p with
-    | nil => trivial
-    | snoc _ _ _ ih => exact ⟨ih hp.1, hSU hp.2⟩
+    | nil => exact Point.fits_nil _
+    | snoc _ _ _ ih =>
+      rw [Point.fits_snoc] at hp ⊢
+      exact ⟨ih hp.1, hSU hp.2⟩
   apply tendsto_atTop_finset_of_monotone
   · intro S U hSU p hp
     exact (mem_towerLevel_iff U p).mpr (hmono S U hSU p (fits_of_mem_towerLevel S hp))
   · intro p
     induction p with
-    | nil => exact ⟨∅, (mem_towerLevel_iff ∅ .nil).mpr trivial⟩
+    | nil => exact ⟨∅, (mem_towerLevel_iff ∅ .nil).mpr (Point.fits_nil _)⟩
     | snoc h hj t ih =>
       obtain ⟨S, hS⟩ := ih
-      refine ⟨insert t S, (mem_towerLevel_iff _ _).mpr ⟨?_, Finset.mem_insert_self _ _⟩⟩
+      refine ⟨insert t S, (mem_towerLevel_iff _ _).mpr
+        ((Point.fits_snoc _ _ _ _).mpr ⟨?_, Finset.mem_insert_self _ _⟩)⟩
       exact hmono S (insert t S) (Finset.subset_insert _ _) h (fits_of_mem_towerLevel S hS)
 
 private theorem budget_scale {L f : ℕ} (hf : 1 ≤ f) {c θ : ℝ} (hc : 1 ≤ c)

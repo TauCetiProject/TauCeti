@@ -44,7 +44,7 @@ variable {T U : Type*}
   | _, .snoc h hj t => .snoc (map f h) hj (f t)
 
 /-- A point lies in a pivot tower when every pivot lies in its block's finite pivot set. -/
-@[expose] def Fits (S : ℕ → ℕ → Set T) : {i : ℕ} → Point T i → Prop
+def Fits (S : ℕ → ℕ → Set T) : {i : ℕ} → Point T i → Prop
   | _, .nil => True
   | i, .snoc (j := j) h _ t => Fits S h ∧ t ∈ S (j + 1) (i - j)
 
@@ -90,10 +90,12 @@ theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
       obtain ⟨rfl, hp, ht⟩ := h
       rw [ih (eq_of_heq hp), hg ht]
 
-@[simp] theorem fits_nil (S : ℕ → ℕ → Set T) : (nil : Point T 0).Fits S := trivial
+@[simp] theorem fits_nil (S : ℕ → ℕ → Set T) : (nil : Point T 0).Fits S := by
+  rw [Fits]; trivial
 
 @[simp] theorem fits_snoc (S : ℕ → ℕ → Set T) {i j : ℕ} (h : Point T j) (hj : j < i) (t : T) :
-    (snoc h hj t).Fits S ↔ h.Fits S ∧ t ∈ S (j + 1) (i - j) := Iff.rfl
+    (snoc h hj t).Fits S ↔ h.Fits S ∧ t ∈ S (j + 1) (i - j) := by
+  rw [Fits]
 
 @[simp] theorem fits_map (f : T → U) (S : ℕ → ℕ → Set U) {i : ℕ} (p : Point T i) :
     (map f p).Fits S ↔ p.Fits fun a b => f ⁻¹' S a b := by
