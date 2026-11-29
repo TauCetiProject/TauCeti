@@ -305,12 +305,14 @@ theorem pettisIntegralCLM_apply_eq_integral [NormedSpace ℝ X] (φ : Lp 𝕜 q 
   rw [← x'.integral_comp_comm hφf]
   simp
 
+omit [Fact (1 ≤ p)] in
 /-- An almost everywhere strongly measurable function all of whose scalar tests lie in `Lᵖ(μ)` for
 some `1 < p ≤ ∞` has a Pettis integral over every measurable set of finite measure. -/
 theorem exists_forall_strongDual_apply_eq_setIntegral (hp : 1 < p) (hf : AEStronglyMeasurable f μ)
     (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {A : Set S}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
   have : Fact (1 ≤ p.conjExponent) := ⟨le_self_add⟩
   refine ⟨pettisIntegralCLM f hf hfp (ENNReal.conjExponent_ne_top hp)
     (indicatorConstLp p.conjExponent hA hμA 1), fun x' ↦ ?_⟩
