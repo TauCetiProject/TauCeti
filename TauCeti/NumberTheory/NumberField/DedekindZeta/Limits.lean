@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Real-axis limits of the Dedekind zeta function at `1⁺`
@@ -47,14 +48,10 @@ theorem tendsto_sub_one_mul_re_dedekindZeta_nhdsGT :
 `NumberField.dedekindZeta_residue K`. -/
 theorem tendsto_re_dedekindZeta_nhdsGT_one :
     Tendsto (fun σ : ℝ ↦ (NumberField.dedekindZeta K σ).re) (𝓝[>] 1) atTop := by
-  have hsub0 : Tendsto (fun σ : ℝ ↦ σ - 1) (𝓝 1) (𝓝 0) := by
-    simpa using (continuous_sub_right (1 : ℝ)).tendsto 1
-  have hsub : Tendsto (fun σ : ℝ ↦ σ - 1) (𝓝[>] 1) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (hsub0.mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun σ (hσ : 1 < σ) ↦ sub_pos.mpr hσ)
   refine (Filter.Tendsto.atTop_mul_pos (NumberField.dedekindZeta_residue_pos K)
-    (tendsto_inv_nhdsGT_zero.comp hsub) (tendsto_sub_one_mul_re_dedekindZeta_nhdsGT K)).congr' ?_
+    (by simpa only [pow_one] using
+      (TauCeti.tendsto_inv_pow_sub_nhdsGT (a := (1 : ℝ)) (k := 1) one_ne_zero))
+    (tendsto_sub_one_mul_re_dedekindZeta_nhdsGT K)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
   simp [inv_mul_cancel_left₀ (sub_ne_zero.mpr (ne_of_gt hσ))]
 

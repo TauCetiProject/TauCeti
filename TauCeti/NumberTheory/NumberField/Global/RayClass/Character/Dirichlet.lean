@@ -69,8 +69,8 @@ coefficients of `χ.toUnitaryIdealWeight` agree with those of the associated Dir
   `mem_range_toDirichletCharacter_iff_even`, `toDirichletCharacter_apply_absNorm`, and
   `toDirichletCharacter_apply_natCast`: image characterization, change of modulus, evaluation, and
   triviality for `toDirichletCharacter`.
-* `TauCeti.GlobalNumberFields.normCoeff_rayClassCharacter_eq_toDirichletCharacter` and
-  `TauCeti.GlobalNumberFields.LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter`:
+* `TauCeti.GlobalNumberFields.normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero`
+  and `TauCeti.GlobalNumberFields.LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter`:
   coefficientwise (at every positive index) and `L`-series identification between a ray class
   character over `ℚ` and its associated Dirichlet character.
 
@@ -430,7 +430,7 @@ open scoped nonZeroDivisors
 
 /-- **Over `ℚ`, the norm-regrouped ideal coefficients of a ray class character equal those of its
 associated Dirichlet character at every positive index.** -/
-theorem normCoeff_rayClassCharacter_eq_toDirichletCharacter {𝔪 : Modulus ℚ}
+theorem normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero {𝔪 : Modulus ℚ}
     (χ : RayClassCharacter 𝔪) {k : ℕ} (hk : k ≠ 0) :
     normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction k =
       χ.toDirichletCharacter k := by
@@ -446,7 +446,8 @@ theorem LSeries_rayClassCharacter_eq_LSeries_toDirichletCharacter {𝔪 : Modulu
     LSeries (normCoeff ℚ χ.toUnitaryIdealWeight.toIdealArithmeticFunction) =
       LSeries (χ.toDirichletCharacter ·) :=
   funext fun s ↦
-    LSeries_congr (fun hk ↦ normCoeff_rayClassCharacter_eq_toDirichletCharacter χ hk) s
+    LSeries_congr
+      (fun hk ↦ normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero χ hk) s
 
 end NormCoeff
 

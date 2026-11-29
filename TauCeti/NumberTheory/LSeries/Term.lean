@@ -24,7 +24,8 @@ This file records lightweight finite-sum identities and real-shift norm comparis
   bounds `‖LSeries.term a s n‖` by `Real.exp E * ‖LSeries.term a w n‖`.
 * `TauCeti.LSeries.norm_term_le_of_nonneg_of_le`: `0 ≤ a n ≤ b n` implies
   `‖LSeries.term a s n‖ ≤ ‖LSeries.term b s n‖`.
-* `TauCeti.LSeries.term_sq`: reindexing a square-indexed Dirichlet term to `2 * s`.
+* `TauCeti.LSeries.term_apply_pow`: reindexing a positive-power-indexed Dirichlet term `m ^ k`
+  to `(k : ℂ) * s`.
 -/
 
 public section
@@ -71,12 +72,14 @@ theorem norm_term_le_of_nonneg_of_le {a b : ℕ → ℂ} {s : ℂ} {n : ℕ}
   rwa [Complex.eq_coe_norm_of_nonneg ha, Complex.eq_coe_norm_of_nonneg hb,
     Complex.real_le_real] at hab
 
-/-- Reindexing a Dirichlet term at a square index `m ^ 2` doubles the complex variable `s`. -/
-theorem term_sq (a : ℕ → ℂ) (s : ℂ) (m : ℕ) :
-    _root_.LSeries.term a s (m ^ 2) = _root_.LSeries.term (fun n ↦ a (n ^ 2)) (2 * s) m := by
+/-- Reindexing a Dirichlet term at a positive-power index `m ^ k` (`k ≠ 0`) multiplies the
+complex variable `s` by `k`. -/
+theorem term_apply_pow (a : ℕ → ℂ) (s : ℂ) {k : ℕ} (hk : k ≠ 0) (m : ℕ) :
+    _root_.LSeries.term a s (m ^ k) =
+      _root_.LSeries.term (fun n ↦ a (n ^ k)) ((k : ℂ) * s) m := by
   rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  · rw [_root_.LSeries.term_of_ne_zero (pow_ne_zero 2 hm), _root_.LSeries.term_of_ne_zero hm,
-      Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Nat.cast_ofNat]
+  · simp [zero_pow hk]
+  · rw [_root_.LSeries.term_of_ne_zero (pow_ne_zero k hm), _root_.LSeries.term_of_ne_zero hm,
+      Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul]
 
 end TauCeti.LSeries

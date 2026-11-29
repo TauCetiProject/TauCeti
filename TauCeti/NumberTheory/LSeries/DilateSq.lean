@@ -48,7 +48,7 @@ of `f` at `2 * s`. -/
 @[simp]
 theorem LSeries_term_dilateSq_sq (f : ArithmeticFunction ℂ) (s : ℂ) (m : ℕ) :
     LSeries.term (f.dilateSq : ℕ → ℂ) s (m ^ 2) = LSeries.term (f : ℕ → ℂ) (2 * s) m := by
-  rw [TauCeti.LSeries.term_sq]
+  rw [TauCeti.LSeries.term_apply_pow _ _ two_ne_zero]
   simp [LSeries.term]
 
 /-- **Dirichlet series of a square-dilated arithmetic function.** For every complex arithmetic

@@ -146,7 +146,7 @@ private theorem norm_term_normCoeff_one_two_mul_le {χ : MultiplicativeIdealWeig
     ‖LSeries.term (normCoeff K (1 : IdealArithmeticFunction K)) (2 * s) m‖ ≤
       ‖LSeries.term (normCoeff K (IdealArithmeticFunction.convolution 1
         χ.toIdealArithmeticFunction)) s (m ^ 2)‖ := by
-  rw [TauCeti.LSeries.term_sq]
+  rw [TauCeti.LSeries.term_apply_pow _ _ two_ne_zero, Nat.cast_ofNat]
   exact TauCeti.LSeries.norm_term_le_of_nonneg_of_le (normCoeff_one_nonneg K m)
     (normCoeff_one_le_normCoeff_convolution_one_sq hχ m)
 

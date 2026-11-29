@@ -25,11 +25,12 @@ Given series agreement `hLL` on `Re z > 1` for `heckeLFunctionC χ`, this file l
 Unconditional canonical results (without supplying series agreement):
 * `TauCeti.NumberTheory.LFunctions.Hecke.Rat.Basic` and `Rat.Nonvanishing`: over `ℚ`,
   `heckeLFunctionC χ` equals the normal form of `DirichletCharacter.LFunction` and is nonvanishing
-  on `Re s ≥ 1` whenever `χ ≠ 1 ∨ s ≠ 1`;
-* `TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing.Basic`: unitary families and away-from-pole
-  nonvanishing of `continuedLFunctionOfWeight`.
+  on `Re s ≥ 1` whenever `χ ≠ 1 ∨ s ≠ 1`.
 
 Conditional cancellation results:
+* `TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing.Basic`: unitary families and `Re s ≥ 1`
+  nonvanishing of `continuedLFunctionOfWeight χ.toUnitaryIdealWeight`, assuming `χ ≠ 1` and
+  excluding `s = 1` when `χ ^ 2 = 1`;
 * `TauCeti.NumberTheory.LFunctions.Hecke.Cancellation`:
   `heckeLFunctionC_eqOn_continuedLFunctionOfWeight`;
 * `TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing.DegreeOne`: `Re s ≥ 1` nonvanishing of

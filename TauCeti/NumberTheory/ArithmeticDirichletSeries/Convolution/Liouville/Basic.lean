@@ -14,7 +14,6 @@ import TauCeti.Algebra.Group.Submonoid.Operations
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convolution.Multiplicative
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.DilateSq
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Ideal convolution of the ideal Liouville weight
@@ -32,6 +31,8 @@ For the local continuation counterexample across `s = 1`, see
 ## Main results
 
 * `TauCeti.convolution_one_liouville_apply`,
+  `TauCeti.convolution_one_liouville_apply_sq`,
+  `TauCeti.convolution_one_liouville_apply_of_not_isSquare`,
   `TauCeti.normCoeff_convolution_one_liouville_eq_dilateSq`
 * `TauCeti.LSeries_normCoeff_convolution_one_liouville_eq_dedekindZeta_two_mul`,
   `TauCeti.LSeriesSummable_normCoeff_convolution_one_liouville_iff`,
@@ -85,6 +86,23 @@ theorem convolution_one_liouville_apply (A : (Ideal (𝓞 K))⁰) :
     rw [ite_eq_right hnsq]
     exact Finset.prod_eq_zero hPS (ite_eq_right hPne)
 
+/-- At a square ideal `B ^ 2`, `(1 * λ_K)(B ^ 2) = 1`. -/
+theorem convolution_one_liouville_apply_sq (B : (Ideal (𝓞 K))⁰) :
+    IdealArithmeticFunction.convolution 1
+        (MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction (B ^ 2) = 1 := by
+  classical
+  rw [convolution_one_liouville_apply, ite_eq_left ⟨B, rfl⟩]
+
+/-- At a nonsquare ideal `A`, `(1 * λ_K)(A) = 0`. -/
+theorem convolution_one_liouville_apply_of_not_isSquare {A : (Ideal (𝓞 K))⁰}
+    (hA : ¬ IsSquare A) :
+    IdealArithmeticFunction.convolution 1
+        (MultiplicativeIdealWeight.liouville K).toIdealArithmeticFunction A = 0 := by
+  classical
+  rw [convolution_one_liouville_apply, ite_eq_right]
+  rintro ⟨B, rfl⟩
+  exact hA ⟨B, sq B⟩
+
 open Classical in
 /-- **Norm coefficients of `1 * λ_K` are the square dilation of `normCoeff K 1`.** -/
 theorem normCoeff_convolution_one_liouville_eq_dilateSq :
@@ -105,11 +123,10 @@ theorem normCoeff_convolution_one_liouville_eq_dilateSq :
     rintro A hA; obtain ⟨hAm, B, rfl⟩ := Finset.mem_filter.mp hA
     exact ⟨B, (sq_mem_normFiber_iff K B m).mp hAm, rfl⟩
   · rw [ArithmeticFunction.dilateSq_apply_of_not_isSquare _ hn, normCoeff_eq_sum_normFiber]
-    refine Finset.sum_eq_zero fun A hA ↦ ?_
-    rw [convolution_one_liouville_apply, ite_eq_right]
+    refine Finset.sum_eq_zero fun A hA ↦ convolution_one_liouville_apply_of_not_isSquare ?_
     rintro ⟨B, rfl⟩
     exact hn ⟨Ideal.absNorm (B : Ideal (𝓞 K)), by
-      rw [← (mem_normFiber K).mp hA, SubmonoidClass.coe_pow, map_pow, sq]⟩
+      rw [← (mem_normFiber K).mp hA, Submonoid.coe_mul, map_mul]⟩
 
 /-- **Totalized `LSeries` identity for `1 * λ_K`.** For every `s : ℂ`, the `tsum`-defined
 `LSeries` of `1 * λ_K` at `s` equals `ζ_K(2s)` (both sides being totalized by `0` outside

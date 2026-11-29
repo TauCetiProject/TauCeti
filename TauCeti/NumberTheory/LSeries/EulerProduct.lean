@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.LinearRecurrence
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.NumberTheory.LSeries.Term
 
 /-!
 # Euler products with quadratic local factors
@@ -70,9 +71,10 @@ variable {a c : ℕ → ℂ} {s : ℂ}
 the index's Dirichlet weight. -/
 theorem term_pow (p : ℕ) (hp : p ≠ 0) (e : ℕ) :
     term a s (p ^ e) = a (p ^ e) * ((p : ℂ) ^ (-s)) ^ e := by
-  rw [term_of_ne_zero (pow_ne_zero e hp), cast_pow,
-    ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul, Complex.cpow_neg, inv_pow,
-    div_eq_mul_inv]
+  rcases eq_or_ne e 0 with rfl | he
+  · simp
+  · rw [term_apply_pow a s he p, term_of_ne_zero hp, Complex.cpow_nat_mul, Complex.cpow_neg,
+      inv_pow, div_eq_mul_inv]
 
 /-- The quadratic factor times the sum over powers of a prime is `1` whenever the
 prime-power coefficients satisfy the second-order recurrence. -/

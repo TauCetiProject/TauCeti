@@ -102,7 +102,8 @@ theorem finitePart_conductor_toPrimitiveRayClassCharacter (ψ : PrimitiveDirichl
   rw [toPrimitiveRayClassCharacter_apply, PrimitiveRayClassCharacter.conductor_of,
     RayClassCharacter.conductor_finitePart_eq_span, MulEquiv.apply_symm_apply, conductor_character]
 
-private theorem absNorm_finitePart_conductor_toPrimitiveRayClassCharacter
+/-- The norm of the finite conductor is the Dirichlet level. -/
+theorem absNorm_finitePart_conductor_toPrimitiveRayClassCharacter
     (ψ : PrimitiveDirichletCharacter) :
     Ideal.absNorm (toPrimitiveRayClassCharacter ψ).conductor.finitePart = ψ.level := by
   rw [finitePart_conductor_toPrimitiveRayClassCharacter,
@@ -139,18 +140,26 @@ theorem toPrimitiveRayClassCharacter_inv (ψ : PrimitiveDirichletCharacter) :
   rw [of_inv, of_character, map_inv, PrimitiveRayClassCharacter.of_inv] at h
   rw [h, toPrimitiveRayClassCharacter_apply]
 
+/-- Transporting the Dirichlet character of `(toPrimitiveRayClassCharacter ψ).character` along
+`absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ` recovers `ψ.character`. -/
+theorem toDirichletCharacter_toPrimitiveRayClassCharacter (ψ : PrimitiveDirichletCharacter) :
+    absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ ▸
+        (toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter =
+      ψ.character := by
+  obtain ⟨hdiv, hchg⟩ := of_eq_iff.mp (toPrimitiveRayClassCharacter.symm_apply_apply ψ)
+  exact DirichletCharacter.eq_of_level_eq_of_changeLevel_eq hdiv
+    (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) hchg
+
 private theorem invariant_toPrimitiveRayClassCharacter {α : Sort*}
     (F : ∀ {N : ℕ}, [NeZero N] → DirichletCharacter ℂ N → α)
     (ψ : PrimitiveDirichletCharacter) :
     F (toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter = F ψ.character := by
-  obtain ⟨hdiv, hchg⟩ := of_eq_iff.mp (toPrimitiveRayClassCharacter.symm_apply_apply ψ)
-  have heq := DirichletCharacter.eq_of_level_eq_of_changeLevel_eq hdiv
-    (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) hchg
   let aux : ∀ {N : ℕ} [inst : NeZero N] (hNM : N = ψ.level) (χ : DirichletCharacter ℂ N),
       hNM ▸ χ = ψ.character → @F N inst χ = F ψ.character := by
     rintro N inst rfl χ rfl
     exact congrArg (fun i ↦ @F (ψ.level : ℕ) i ψ.character) (Subsingleton.elim inst _)
-  exact aux (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) _ heq
+  exact aux (absNorm_finitePart_conductor_toPrimitiveRayClassCharacter ψ) _
+    (toDirichletCharacter_toPrimitiveRayClassCharacter ψ)
 
 /-- At a nonzero ideal, the primitive ray class character associated to `ψ` has weight given by
 `ψ` at the ideal norm, with both sides zero at ideals meeting the conductor. -/
@@ -170,7 +179,7 @@ theorem normCoeff_toPrimitiveRayClassCharacter (ψ : PrimitiveDirichletCharacter
     normCoeff ℚ
       (toPrimitiveRayClassCharacter ψ).character.toUnitaryIdealWeight.toIdealArithmeticFunction n =
         ψ.character n := by
-  rw [normCoeff_rayClassCharacter_eq_toDirichletCharacter _ hn]
+  rw [normCoeff_rayClassCharacter_apply_eq_toDirichletCharacter_of_ne_zero _ hn]
   exact invariant_toPrimitiveRayClassCharacter (fun {_ _} η ↦ η n) ψ
 
 /-- The continued ray class L-function is the meromorphic normal form of the corresponding

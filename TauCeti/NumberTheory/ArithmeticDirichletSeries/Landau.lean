@@ -49,7 +49,7 @@ partial-sum cancellation:
 
 * `abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn`,
   `not_hasEntireExtension_normCoeff_convolution_one`,
-  `not_differentiableOn_eqOn_dedekindZeta_mul_of_lt_half`, and
+  `not_differentiableOn_of_lt_half_of_eqOn_dedekindZeta_mul`, and
   `tendsto_re_atTop_of_differentiableOn_eqOn_dedekindZeta_mul` (in `MultiplicativeIdealWeight`).
 * `apply_one_ne_zero_of_eqOn_LSeries`, `apply_one_ne_zero_of_continuousAt_half`,
   `apply_one_ne_zero_of_differentiableOn_re_gt`,
@@ -119,37 +119,18 @@ theorem abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn
     ⇑(normCoeff K (IdealArithmeticFunction.convolution 1 χ.toIdealArithmeticFunction))
   have htop : LSeries.abscissaOfAbsConv a ≠ ⊤ :=
     ((abscissaOfAbsConv_normCoeff_convolution_one_le_one hχ).trans_lt (EReal.coe_lt_top 1)).ne
-  have hU₁ : IsOpen {s : ℂ | σ₁ < s.re} := isOpen_lt continuous_const Complex.continuous_re
-  have hU₂ : IsOpen {s : ℂ | LSeries.abscissaOfAbsConv a < s.re} :=
-    isOpen_iff_mem_nhds.mpr fun s hs ↦ by
-      obtain ⟨r, hr, hrs⟩ := EReal.exists_between_coe_real hs
-      exact mem_of_superset ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-        (by exact_mod_cast hrs)) fun z hz ↦ hr.trans (by exact_mod_cast hz)
-  have hconv₂ : Convex ℝ {s : ℂ | LSeries.abscissaOfAbsConv a < s.re} := by
-    intro x hx y hy u v hu hv huv
-    have hmul {z : ℂ} (h1 : z.re ≤ x.re) (h2 : z.re ≤ y.re) : z.re ≤ (u • x + v • y).re :=
-      calc z.re = u * z.re + v * z.re := by rw [← add_mul, huv, one_mul]
-        _ ≤ (u • x + v • y).re := by
-          simp only [add_re, real_smul, mul_re, ofReal_im, zero_mul, sub_zero, ofReal_re]; gcongr
-    rcases le_total x.re y.re with h | h
-    · exact lt_of_lt_of_le hx (EReal.coe_le_coe_iff.mpr (hmul le_rfl h))
-    · exact lt_of_lt_of_le hy (EReal.coe_le_coe_iff.mpr (hmul h le_rfl))
-  set U : Set ℂ := {s | σ₁ < s.re} ∩ {s | LSeries.abscissaOfAbsConv a < s.re}
-  set z₀ : ℂ := ((max 1 σ₁ + 1 : ℝ) : ℂ)
-  have hz₀_gt1 : 1 < z₀.re := by simp [z₀]
-  have hz₀_U : z₀ ∈ U := ⟨by
-      simp only [mem_ofPred_eq, z₀, ofReal_re]; linarith [le_max_right 1 σ₁],
-    (abscissaOfAbsConv_normCoeff_convolution_one_le_one hχ).trans_lt (by exact_mod_cast hz₀_gt1)⟩
-  have hEq : EqOn F (LSeries a) U :=
-    ((hF.analyticOnNhd hU₁).mono inter_subset_left).eqOn_of_preconnected_of_eventuallyEq
-      (((LSeries_differentiableOn a).analyticOnNhd hU₂).mono inter_subset_right)
-      ((convex_halfSpace_re_gt σ₁).inter hconv₂).isPreconnected hz₀_U <| by
-        filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds hz₀_gt1]
-          with s hs
-        rw [hFeq hs, LSeries_normCoeff_convolution_one_eq_dedekindZeta_mul hs
-          (LSeriesSummable_normCoeff_of_isTrivialOnGood_sq hχ hs)]
+  have hbot : LSeries.abscissaOfAbsConv a ≠ ⊥ :=
+    ((EReal.bot_lt_coe (1 / 2 : ℝ)).trans_le
+      (half_le_abscissaOfAbsConv_normCoeff_convolution_one hχ)).ne'
+  set σ : ℝ := (LSeries.abscissaOfAbsConv a).toReal
+  have hcoe : (σ : EReal) = LSeries.abscissaOfAbsConv a := EReal.coe_toReal htop hbot
+  have hEq : EqOn F (LSeries a) {s | max σ₁ σ < s.re} :=
+    eqOn_LSeries_convolution_one_of_eqOn_dedekindZeta_mul hχ
+      (hF.mono fun _ hs ↦ (le_max_left σ₁ σ).trans_lt hs) hFeq
+      (by rw [← hcoe, EReal.coe_le_coe_iff]; exact le_max_right σ₁ σ)
   exact TauCeti.LSeries.abscissaOfAbsConv_le_of_differentiableOn
-    (normCoeff_convolution_one_nonneg hχ) htop hF fun s hs₁ hsa ↦ hEq ⟨hs₁, hsa⟩
+    (normCoeff_convolution_one_nonneg hχ) htop hF fun s hs₁ hsa ↦
+      hEq (max_lt hs₁ (EReal.coe_lt_coe_iff.mp (hcoe.symm ▸ hsa)))
 
 /-- **No entire extension for `1 * χ`.** When `χ ^ 2` is trivial on its good ideals, the Dirichlet
 series of `1 * χ` has no entire extension. -/
@@ -166,12 +147,13 @@ theorem not_hasEntireExtension_normCoeff_convolution_one {χ : MultiplicativeIde
 /-- **No holomorphic continuation of `ζ_K(s) L(χ, s)` past `Re s = 1 / 2`.** If `χ ^ 2` is trivial
 on its good ideals and `σ₁ < 1 / 2`, no function holomorphic on `Re s > σ₁` can agree with
 `ζ_K(s) L(χ, s)` on `Re s > 1`. -/
-theorem not_differentiableOn_eqOn_dedekindZeta_mul_of_lt_half {χ : MultiplicativeIdealWeight K}
+theorem not_differentiableOn_of_lt_half_of_eqOn_dedekindZeta_mul {χ : MultiplicativeIdealWeight K}
     (hχ : (χ ^ 2).IsTrivialOnGood) {σ₁ : ℝ} (hσ₁ : σ₁ < 1 / 2) {F : ℂ → ℂ}
-    (hF : DifferentiableOn ℂ F {s | σ₁ < s.re})
     (hFeq : EqOn F
       (fun s ↦ dedekindZeta K s * LSeries (normCoeff K χ.toIdealArithmeticFunction) s)
-      {s | 1 < s.re}) : False := by
+      {s | 1 < s.re}) :
+    ¬ DifferentiableOn ℂ F {s | σ₁ < s.re} := by
+  intro hF
   have hle : ((1 / 2 : ℝ) : EReal) ≤ σ₁ :=
     (half_le_abscissaOfAbsConv_normCoeff_convolution_one hχ).trans
       (abscissaOfAbsConv_normCoeff_convolution_one_le_of_differentiableOn hχ hF hFeq)
@@ -351,6 +333,23 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq_of_continuou
 
 /-! ### Full closed half-plane `Re s ≥ 1` nonvanishing -/
 
+private theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_aux
+    {χ : MultiplicativeIdealWeight K} {u : ℝ} (hχ : (χ ^ 2).IsNormTwistOnGood u) {L : ℂ → ℂ}
+    (hLL : EqOn L (LSeries (normCoeff K χ.toIdealArithmeticFunction)) {z | 1 < z.re})
+    {s : ℂ} (hs : 1 ≤ s.re)
+    (hLs : s.re = 1 → s ≠ 1 + (u : ℂ) / 2 * I → DifferentiableAt ℂ L s)
+    (hexcept : s = 1 + (u : ℂ) / 2 * I → L (1 + (u : ℂ) / 2 * I) ≠ 0) :
+    L s ≠ 0 := by
+  rcases hs.lt_or_eq with hsgt | hseq
+  · rw [hLL hsgt]
+    exact χ.LSeries_ne_zero_of_summable_idealTerm <| by
+      simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using
+        summable_idealTerm_of_unitary_of_one_lt_re (unitaryOfIsNormTwistOnGoodSq hχ) hsgt
+  · by_cases hsu : s = 1 + (u : ℂ) / 2 * I
+    · exact hsu ▸ hexcept hsu
+    · exact χ.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq hχ hseq.symm hsu
+        (hLs hseq.symm hsu) hLL
+
 /-- **Full closed half-plane `Re s ≥ 1` nonvanishing for norm-twisted-square ideal weights.**
 Combining the Euler product on `Re s > 1`, the `3-4-1` inequality on
 `Re s = 1 \ {1 + (u / 2) * I}`, and Landau's theorem at `s = 1 + (u / 2) * I` with branch-minimal
@@ -370,18 +369,10 @@ theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq
       DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re} ∧
       ¬ Tendsto (fun σ : ℝ ↦ (Z σ * L ((σ : ℂ) + (u : ℂ) / 2 * I)).re)
         (𝓝[>] (1 / 2 : ℝ)) atTop) :
-    L s ≠ 0 := by
-  rcases hs.lt_or_eq with hsgt | hseq
-  · rw [hLL hsgt]
-    exact χ.LSeries_ne_zero_of_summable_idealTerm <| by
-      simpa [UnitaryIdealWeight.toIdealArithmeticFunction_eq_val] using
-        summable_idealTerm_of_unitary_of_one_lt_re (unitaryOfIsNormTwistOnGoodSq hχ) hsgt
-  · by_cases hsu : s = 1 + (u : ℂ) / 2 * I
-    · obtain ⟨Z, hZ, hZζ, hL, hnot⟩ := hlandau hsu
-      rw [hsu]
-      exact apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq hχ hZ hZζ hL hLL hnot
-    · exact χ.ne_zero_of_eqOn_LSeries_of_isNormTwistOnGood_sq hχ hseq.symm hsu
-        (hLs hseq.symm hsu) hLL
+    L s ≠ 0 :=
+  ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_aux hχ hLL hs hLs fun hsu ↦
+    let ⟨_, hZ, hZζ, hL, hnot⟩ := hlandau hsu
+    apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq hχ hZ hZζ hL hLL hnot
 
 /-- **Full closed half-plane `Re s ≥ 1` nonvanishing for quadratic ideal weights** (`u = 0`), with
 branch-minimal hypotheses matching `ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq`.
@@ -414,11 +405,10 @@ theorem ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_of_continuo
       DifferentiableOn ℂ L {z | (1 / 2 : ℝ) < z.re} ∧
       ContinuousAt L (1 / 2 + (u : ℂ) / 2 * I)) :
     L s ≠ 0 :=
-  ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq hχ hLL hs hLs fun hsu ↦ by
-    obtain ⟨Z, hZ, hZζ, hZhalf, hL, hLhalf⟩ := hlandau hsu
-    exact ⟨Z, hZ, hZζ, hL, not_tendsto_atTop_of_tendsto_nhds <|
-      TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt
-        (by simpa using hZhalf) (by simpa using hLhalf)⟩
+  ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq_aux hχ hLL hs hLs fun hsu ↦
+    let ⟨_, hZ, hZζ, hZhalf, hL, hLhalf⟩ := hlandau hsu
+    apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq_of_continuousAt
+      hχ hZ hZζ hL hLL hZhalf hLhalf
 
 /-- **Meromorphic order zero throughout `Re s ≥ 1`.** Under the branch-minimal hypotheses of
 `ne_zero_of_eqOn_LSeries_of_one_le_re_of_isNormTwistOnGood_sq`, requiring meromorphy and
