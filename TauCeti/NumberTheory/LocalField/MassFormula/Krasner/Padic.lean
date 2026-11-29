@@ -7,25 +7,19 @@ module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Krasner.Basic
 public import TauCeti.NumberTheory.LocalField.MassFormula.Ore.Padic
-import TauCeti.Data.Nat.Interval
-import TauCeti.NumberTheory.Padics.PadicVal.Basic
 
 /-!
 # Closed-form Krasner counts over `ℚ_[p]`
 
 Over `ℚ_[p]` for a prime `p`, every positive integer has finite `p`-adic valuation
-`padicValNat p h`. By `TauCeti.isOreAdmissible_padic_iff` (in
-`TauCeti.NumberTheory.LocalField.MassFormula.Ore.Padic`), Ore's admissibility condition reduces to
-the computable predicate `TauCeti.IsOreAdmissiblePadic p n j`, and the sum of Ore coefficient
-depths `∑_{1 ≤ h < n} oreCoefficientDepth 𝒪[ℚ_[p]] n j h` can be evaluated in closed form by
-double counting prime powers `p ^ i` dividing `1, …, n - 1` via
-`TauCeti.sum_Ico_sub_padicValNat_add_sum_Icc_div` and `Nat.Ico_filter_not_dvd_card_add_div`.
-
-Substituting this closed form into
-`TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow` yields Pauli and Roblot's
-closed-form `ℕ` expression `TauCeti.krasnerCountPadic p n j` for the
-number of totally ramified degree-`n` subextensions inside `SeparableClosure ℚ_[p]` of wild
-exponent `j`, and sums to `#σ_{ℚ_[p]}(n)` — matching `#σ_{ℚ_[2]}(2) = 2 + 4 = 6`
+`padicValNat p h`. Using `TauCeti.isOreAdmissible_padic_iff`,
+`TauCeti.sum_oreCoefficientDepth_padic_of_mod_eq_zero`, and
+`TauCeti.sum_oreCoefficientDepth_padic_of_mod_pos` (all in
+`TauCeti.NumberTheory.LocalField.MassFormula.Ore.Padic`), substituting the closed-form depth sums
+into `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow` yields Pauli and Roblot's
+closed-form `ℕ` expression `TauCeti.krasnerCountPadic p n j` for the number of totally ramified
+degree-`n` subextensions inside `SeparableClosure ℚ_[p]` of wild exponent `j`, and sums to
+`#σ_{ℚ_[p]}(n)` — matching `#σ_{ℚ_[2]}(2) = 2 + 4 = 6`
 (`TauCeti.encard_totallyRamifiedOfDegree_two_padicTwo`) and giving `#σ_{ℚ_[3]}(3) = 21` and
 `#σ_{ℚ_[2]}(4) = 92`.
 
@@ -40,9 +34,6 @@ exponent `j`, and sums to `#σ_{ℚ_[p]}(n)` — matching `#σ_{ℚ_[2]}(2) = 2 
 * `TauCeti.krasnerCountPadic_def`, `TauCeti.krasnerCountPadic_eq_zero_iff`,
   `TauCeti.natCast_krasnerCountPadic`: conditional formula, vanishing criterion, and comparison
   `(krasnerCountPadic p n j : ℚ) = krasnerCount ℚ_[p] n j` for prime `p`.
-* `TauCeti.sum_oreCoefficientDepth_padic_of_mod_eq_zero`,
-  `TauCeti.sum_oreCoefficientDepth_padic_of_mod_pos`: closed-form identities for the sum of Ore
-  coefficient depths over `𝒪[ℚ_[p]]`.
 * `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_krasnerCountPadic`: closed-form `ℕ`
   count of totally ramified degree-`n` subextensions inside `SeparableClosure ℚ_[p]` of wild
   exponent `j` (Pauli–Roblot, Theorem 6.1).
@@ -117,79 +108,6 @@ theorem krasnerCountPadic_eq_zero_iff {p : ℕ} [Fact p.Prime] {n j : ℕ} :
   · exact iff_of_true (krasnerCountPadic_of_not_isOreAdmissiblePadic hadm) hadm
 
 noncomputable section
-
-/-- **Sum of Ore coefficient depths over `𝒪[ℚ_[p]]` when `n ∣ j`**: for an Ore-admissible pair
-`(n, j)` with `j % n = 0`, `(∑_{1 ≤ h < n} ν_h) + ∑_{1 ≤ i ≤ j / n} n / p ^ i = n + j - 1`. -/
-theorem sum_oreCoefficientDepth_padic_of_mod_eq_zero (p : ℕ) [Fact p.Prime] {n j : ℕ}
-    (hadm : IsOreAdmissible 𝒪[ℚ_[p]] n j) (hmod : j % n = 0) :
-    (∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[ℚ_[p]] n j h) +
-      ∑ i ∈ Finset.Icc 1 (j / n), n / p ^ i = n + j - 1 := by
-  have hn := hadm.pos
-  have ha_le : j / n ≤ padicValNat p n := hadm.div_le_padicValNat
-  have hdepth : ∀ h ∈ Finset.Ico 1 n,
-      oreCoefficientDepth 𝒪[ℚ_[p]] n j h = 1 + (j / n - padicValNat p h) := by
-    intro h hh
-    rw [Finset.mem_Ico] at hh
-    rw [oreCoefficientDepth_of_natCast_ne_zero ℚ_[p] n j (Nat.cast_ne_zero.mpr (by omega)),
-      _root_.Padic.natCastValuation_eq_padicValNat, hmod]
-    simp only [not_lt_zero, ↓reduceIte, add_zero]
-    omega
-  have hj : (j / n) * n = j := by
-    have := Nat.div_add_mod j n
-    rwa [hmod, add_zero, Nat.mul_comm] at this
-  rw [Finset.sum_congr rfl hdepth, Finset.sum_add_distrib, Finset.sum_const, Nat.card_Ico,
-    smul_eq_mul, mul_one, add_assoc, sum_Ico_sub_padicValNat_add_sum_Icc_div p hn ha_le, hj]
-  omega
-
-/-- **Sum of Ore coefficient depths over `𝒪[ℚ_[p]]` when `0 < j % n`**: for an Ore-admissible pair
-`(n, j)` with `0 < j % n`,
-`(∑_{1 ≤ h < n} ν_h) + (∑_{1 ≤ i ≤ j / n} n / p ^ i + (j % n) / p ^ (j / n + 1)) = n + j - 2`. -/
-theorem sum_oreCoefficientDepth_padic_of_mod_pos (p : ℕ) [Fact p.Prime] {n j : ℕ}
-    (hadm : IsOreAdmissible 𝒪[ℚ_[p]] n j) (hmod : 0 < j % n) :
-    (∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[ℚ_[p]] n j h) +
-      (∑ i ∈ Finset.Icc 1 (j / n), n / p ^ i + (j % n) / p ^ (j / n + 1)) = n + j - 2 := by
-  have hn := hadm.pos
-  have ha_le : j / n ≤ padicValNat p n := hadm.div_le_padicValNat
-  obtain ⟨hvb, -⟩ := (isOreAdmissible_iff_of_mod_pos hmod).mp hadm |>.2
-  rw [_root_.Padic.addVal_natCast_eq_padicValNat p hmod.ne'] at hvb
-  have hvb_le : padicValNat p (j % n) ≤ j / n := by exact_mod_cast hvb
-  have hlt_b : j % n < n := Nat.mod_lt j hn
-  have hdepth : ∀ h ∈ Finset.Ico 1 n,
-      oreCoefficientDepth 𝒪[ℚ_[p]] n j h =
-        1 + (j / n - padicValNat p h) +
-          if h < j % n then (if ¬ p ^ (j / n + 1) ∣ h then 1 else 0) else 0 := by
-    intro h hh
-    rw [Finset.mem_Ico] at hh
-    rw [oreCoefficientDepth_of_natCast_ne_zero ℚ_[p] n j (Nat.cast_ne_zero.mpr (by omega)),
-      _root_.Padic.natCastValuation_eq_padicValNat]
-    by_cases hlt : h < j % n
-    · rw [ite_eq_left hlt, ite_eq_left hlt]
-      have hdvd : p ^ (j / n + 1) ∣ h ↔ j / n + 1 ≤ padicValNat p h := by
-        rw [Nat.padicValNat_def, multiplicity_dvd_iff_le (by omega)]
-      by_cases hle : j / n + 1 ≤ padicValNat p h
-      · rw [ite_eq_right (not_not.mpr (hdvd.mpr hle))]; omega
-      · rw [ite_eq_left (mt hdvd.mp hle)]; omega
-    · rw [ite_eq_right hlt, ite_eq_right hlt]; omega
-  have hndvd : ¬ p ^ (j / n + 1) ∣ j % n := by
-    rw [Nat.padicValNat_def] at hvb_le
-    rw [multiplicity_dvd_iff_le hmod.ne']
-    omega
-  have hextra :
-      (∑ h ∈ Finset.Ico 1 n,
-        if h < j % n then (if ¬ p ^ (j / n + 1) ∣ h then 1 else 0) else 0) +
-        (j % n) / p ^ (j / n + 1) = j % n - 1 := by
-    have hdiv : (j % n) / p ^ (j / n + 1) = (j % n - 1) / p ^ (j / n + 1) := by
-      conv_lhs => rw [← Nat.sub_add_cancel hmod]
-      exact Nat.succ_div_of_not_dvd (by rw [Nat.sub_add_cancel hmod]; exact hndvd)
-    rw [← Finset.sum_filter, Finset.Ico_filter_lt_of_le_right hlt_b.le, Finset.sum_boole,
-      Nat.cast_id, hdiv]
-    exact Nat.Ico_filter_not_dvd_card_add_div (j % n) (p ^ (j / n + 1))
-  have := Nat.div_add_mod j n
-  have hbase := sum_Ico_sub_padicValNat_add_sum_Icc_div p hn ha_le
-  rw [Nat.mul_comm (j / n) n] at hbase
-  rw [Finset.sum_congr rfl hdepth, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_const, Nat.card_Ico, smul_eq_mul, mul_one]
-  omega
 
 /-- **Krasner's count over `ℚ_[p]`, closed form** (Pauli–Roblot, Theorem 6.1): for prime `p` and
 all `n, j : ℕ`, the number of totally ramified degree-`n` subextensions inside

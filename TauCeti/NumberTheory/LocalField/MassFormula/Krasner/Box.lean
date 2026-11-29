@@ -275,11 +275,7 @@ private theorem mem_idealBoxSdiff_oreBoxExponent_iff {n j : ℕ} (hn : 0 < n) {a
   set i₀ : Fin n := ⟨0, hn⟩
   set e := oreBoxExponent K n j
   have he₀ : e i₀ + 1 = 2 := by simp [e, oreBoxExponent, i₀]
-  have heis : eisensteinSet K n = idealBoxSdiff K (fun _ : Fin n ↦ 1) i₀ := by
-    rw [eisensteinSet_eq_sdiff hn, idealBoxSdiff_def]
-    simp only [pow_one]
-    rfl
-  rw [mem_idealBoxSdiff, heis, mem_idealBoxSdiff, he₀]
+  rw [mem_idealBoxSdiff, eisensteinSet_eq_idealBoxSdiff hn, mem_idealBoxSdiff, he₀]
   refine ⟨fun ⟨hae, ha0⟩ ↦ ⟨⟨fun i ↦ ?_, ha0⟩, fun i hipos ↦ ?_⟩,
     fun ⟨⟨ha1, ha0⟩, hlow⟩ ↦ ⟨fun i ↦ ?_, ha0⟩⟩
   · have h1 : 1 ≤ e i := by

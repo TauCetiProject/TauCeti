@@ -14,16 +14,16 @@ import TauCeti.Data.Nat.Interval
 /-!
 # Sums of `p`-adic valuations over intervals
 
-Double counting prime powers `p ^ i` (`1 ≤ i ≤ a`) over the interval `[1, n)` gives
+Double counting powers of `p`, `p ^ i` (`1 ≤ i ≤ a`), over the interval `[1, n)` gives
 `(∑ h ∈ Finset.Ico 1 n, (a - padicValNat p h)) + ∑ i ∈ Finset.Icc 1 a, n / p ^ i = a * n`
-whenever `0 < n` and `a ≤ padicValNat p n`.
+whenever `0 < n` and `a ≤ padicValNat p n`; here `p : ℕ` need not be prime.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- For `0 < n` and `a ≤ v_p(n)`,
+/-- For `0 < n` and `a ≤ v_p(n)` (with `p : ℕ` not necessarily prime),
 `(∑_{1 ≤ h < n} (a - v_p(h))) + ∑_{1 ≤ i ≤ a} n / p ^ i = a * n`. -/
 theorem sum_Ico_sub_padicValNat_add_sum_Icc_div (p : ℕ) {n a : ℕ} (hn : 0 < n)
     (ha : a ≤ padicValNat p n) :

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Eisenstein.PowerBasis
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 import TauCeti.RingTheory.Polynomial.DiscreteValuationRing
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
 
 /-!

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.MassFormula.Krasner.Box
 public import TauCeti.NumberTheory.LocalField.MassFormula.Strata
 import TauCeti.NumberTheory.LocalField.MassFormula.Total
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Krasner's discriminant-refined count of totally ramified extensions
@@ -162,7 +162,7 @@ private theorem encard_wildExponent_eq_mul_eq_mul_measure_eisensteinBox {n j : �
   set w : ℝ≥0∞ := 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (n + j) * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞))
   calc ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.encard : ℝ≥0∞) * w
       = ∑' L : totallyRamifiedOfDegree K n, if L.val.wildExponent = j then w else 0 :=
-          ((ENNReal.tsum_subtype_ite (totallyRamifiedOfDegree K n) (fun E ↦ E.wildExponent = j)
+          ((tsum_subtype_ite (totallyRamifiedOfDegree K n) (fun E ↦ E.wildExponent = j)
               fun _ ↦ w).trans
             (ENNReal.tsum_set_const _ w)).symm
     _ = ∑' L : totallyRamifiedOfDegree K n,

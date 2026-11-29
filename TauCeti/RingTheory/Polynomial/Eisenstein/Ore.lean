@@ -10,12 +10,13 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Polynomial.DiscreteValuationRing
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
-import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 
 /-!
 # Ore's conditions for Eisenstein polynomials over a discrete valuation ring
@@ -180,14 +181,12 @@ theorem isOreAdmissible_iff_of_natCast_eq_zero {n j : ℕ} (hnR : (n : R) = 0) :
   · have hchar : ringChar R ≠ 0 := fun h0 ↦
       hn.ne' (zero_dvd_iff.mp (h0 ▸ (ringChar.spec R n).mp hnR))
     have hp : (ringChar R).Prime := CharP.char_prime_of_ne_zero R hchar
-    have hcop : IsCoprime ((ringChar R : ℕ) : R) ((j % n : ℕ) : R) := by
-      have hcopNat : Nat.Coprime (ringChar R) (j % n) :=
-        hp.coprime_iff_not_dvd.mpr fun h ↦ hbR ((ringChar.spec R (j % n)).mpr h)
-      simpa only [eq_intCast, Int.cast_natCast] using
-        (Nat.isCoprime_iff_coprime.mpr hcopNat).map (Int.castRingHom R)
-    rw [ringChar.Nat.cast_ringChar] at hcop
+    let := ringChar.charP R
+    have hunit : IsUnit ((j % n : ℕ) : R) :=
+      (CharP.isUnit_natCast_iff (R := R) (p := ringChar R) hp).mpr
+        fun h ↦ hbR ((ringChar.spec R (j % n)).mpr h)
     refine .inr ⟨Nat.pos_of_ne_zero fun h ↦ hbR (by simp [h]), ?_, le_top⟩
-    rw [addVal_eq_zero_iff.mpr (isCoprime_zero_left.mp hcop)]
+    rw [addVal_eq_zero_iff.mpr hunit]
     simp
 
 variable (R) in
@@ -233,20 +232,33 @@ theorem oreCoefficientDepth_of_natCast_eq_zero (n j : ℕ) {h : ℕ} (hh : (h : 
     oreCoefficientDepth R n j h = 1 := by
   simp [oreCoefficientDepth, hh]
 
+private theorem nsmul_top_of_pos {n : ℕ} (hn : 0 < n) : (n • (⊤ : ℕ∞)) = ⊤ := by
+  rw [nsmul_eq_mul, ENat.mul_top (Nat.cast_ne_zero.mpr hn.ne')]
+
+private theorem eq_and_eq_of_mul_add_eq {n q₁ r₁ q₂ r₂ : ℕ}
+    (hr₁ : r₁ < n) (hr₂ : r₂ < n) (heq : q₁ * n + r₁ = q₂ * n + r₂) :
+    q₁ = q₂ ∧ r₁ = r₂ := by
+  have hn : 0 < n := (Nat.zero_le r₁).trans_lt hr₁
+  have h1 := (Nat.div_mod_unique (a := q₂ * n + r₂) hn).mpr
+    ⟨by rw [add_comm, Nat.mul_comm, heq], hr₁⟩
+  have h2 := (Nat.div_mod_unique (a := q₂ * n + r₂) hn).mpr
+    ⟨by rw [add_comm, Nat.mul_comm], hr₂⟩
+  exact ⟨h1.1.symm.trans h2.1, h1.2.symm.trans h2.2⟩
+
 /-- Auxiliary arithmetic comparison at a lower Eisenstein index `1 ≤ h < n`: when `1 ≤ m`,
 `(j / n + 1) * n + j % n ≤ n • (m + w) + h` in `ℕ∞` holds if and only if
 `oreCoefficientDepth R n j h ≤ m` (where `w = addVal R (h : R)`). -/
-private theorem le_nsmul_add_iff_oreCoefficientDepth_le {n j h : ℕ} (hn : 0 < n)
+private theorem le_nsmul_add_iff_oreCoefficientDepth_le {n j h : ℕ}
     (hhn : h < n) {m : ℕ∞} (hm1 : 1 ≤ m) :
     (((j / n + 1) * n + j % n : ℕ) : ℕ∞) ≤ n • (m + addVal R (h : R)) + (h : ℕ∞) ↔
       ((oreCoefficientDepth R n j h : ℕ) : ℕ∞) ≤ m := by
+  have hn : 0 < n := (Nat.zero_le h).trans_lt hhn
   have hb : j % n < n := Nat.mod_lt j hn
   rw [natCast_oreCoefficientDepth, max_le_iff]
   rcases eq_or_ne m ⊤ with rfl | hmt
-  · cases n with | zero => omega | succ _ => simp
+  · simp [nsmul_top_of_pos hn]
   rcases eq_or_ne (addVal R (h : R)) ⊤ with hwt | hwt
-  · rw [hwt]
-    cases n with | zero => omega | succ _ => simp [hm1]
+  · simp [hwt, nsmul_top_of_pos hn, hm1]
   lift m to ℕ using hmt
   lift addVal R (h : R) to ℕ using hwt with w hw'
   rw [← ENat.natCast_sub, nsmul_eq_mul]
@@ -269,34 +281,26 @@ private theorem le_nsmul_add_iff_oreCoefficientDepth_le {n j h : ℕ} (hn : 0 < 
 /-- Auxiliary arithmetic equality at a lower Eisenstein index `1 ≤ h < n`: when `1 ≤ m`,
 `n • (m + w) + h = (j / n + 1) * n + j % n` holds if and only if `h = j % n`, `w ≤ j / n`, and
 `m = oreCoefficientDepth R n j h` (where `w = addVal R (h : R)`). -/
-private theorem nsmul_add_eq_iff {n j h : ℕ} (hn : 0 < n) (hhn : h < n)
+private theorem nsmul_add_eq_iff {n j h : ℕ} (hhn : h < n)
     {m : ℕ∞} (hm1 : 1 ≤ m) :
     n • (m + addVal R (h : R)) + (h : ℕ∞) = (((j / n + 1) * n + j % n : ℕ) : ℕ∞) ↔
       h = j % n ∧ addVal R (h : R) ≤ (j / n : ℕ) ∧
         m = ((oreCoefficientDepth R n j h : ℕ) : ℕ∞) := by
+  have hn : 0 < n := (Nat.zero_le h).trans_lt hhn
   have hb : j % n < n := Nat.mod_lt j hn
   constructor
   · intro heq
     have hmt : m ≠ ⊤ := by
       rintro rfl
-      cases n with
-      | zero => omega
-      | succ _ => exact ENat.natCast_ne_top _ (by rw [← heq]; simp)
+      exact ENat.natCast_ne_top _ (by rw [← heq]; simp [nsmul_top_of_pos hn])
     have hwt : addVal R (h : R) ≠ ⊤ := fun htop ↦ by
       rw [htop] at heq
-      cases n with
-      | zero => omega
-      | succ _ => exact ENat.natCast_ne_top _ (by rw [← heq]; simp)
+      exact ENat.natCast_ne_top _ (by rw [← heq]; simp [nsmul_top_of_pos hn])
     lift m to ℕ using hmt
     lift addVal R (h : R) to ℕ using hwt with w hw'
     rw [nsmul_eq_mul] at heq
     norm_cast at hm1 heq
-    have h1 := (Nat.div_mod_unique (a := (j / n + 1) * n + j % n) hn).mpr
-      ⟨by rw [add_comm, heq], hhn⟩
-    have h2 := (Nat.div_mod_unique (a := (j / n + 1) * n + j % n) hn).mpr
-      ⟨by rw [add_comm, Nat.mul_comm], hb⟩
-    obtain rfl : h = j % n := h1.2.symm.trans h2.2
-    have := h1.1.symm.trans h2.1
+    obtain ⟨hq, rfl⟩ := eq_and_eq_of_mul_add_eq hhn hb (by rw [Nat.mul_comm] at heq; exact heq)
     refine ⟨rfl, by exact_mod_cast (by omega : w ≤ j / n), ?_⟩
     rw [natCast_oreCoefficientDepth, ← hw', ite_eq_right (lt_irrefl _), ← ENat.natCast_sub,
       max_eq_right (by exact_mod_cast (by omega : 1 ≤ j / n + 1 + 0 - w))]
@@ -339,20 +343,15 @@ private theorem addVal_Eisenstein_top_eq_iff {n j : ℕ} (hn : 0 < n) {f : R[X]}
   rw [addVal_Eisenstein_top hn hf hdeg]
   rcases eq_or_ne (addVal R (n : R)) ⊤ with hv | hv
   · rw [hv]
-    cases n with
-    | zero => omega
-    | succ _ =>
-      exact ⟨fun h ↦ absurd (by rw [← h]; simp) (ENat.natCast_ne_top _),
-        fun ⟨_, h⟩ ↦ absurd h (ENat.natCast_ne_top _)⟩
+    exact ⟨fun h ↦ absurd (by rw [← h]; simp [nsmul_top_of_pos hn]) (ENat.natCast_ne_top _),
+      fun ⟨_, h⟩ ↦ absurd h (ENat.natCast_ne_top _)⟩
   · lift addVal R (n : R) to ℕ using hv with v hv'
     rw [nsmul_eq_mul]
     norm_cast
     refine ⟨fun heq ↦ ?_, fun ⟨h0, heq⟩ ↦ by rw [heq, h0, add_zero, Nat.mul_comm]⟩
-    have h1 := (Nat.div_mod_unique (a := (j / n + 1) * n + j % n) hn).mpr
-      ⟨by rw [zero_add, heq], hn⟩
-    have h2 := (Nat.div_mod_unique (a := (j / n + 1) * n + j % n) hn).mpr
-      ⟨by rw [add_comm, Nat.mul_comm], hb_lt⟩
-    exact ⟨h2.2.symm.trans h1.2, by have := h1.1.symm.trans h2.1; omega⟩
+    obtain ⟨hq, hr⟩ := eq_and_eq_of_mul_add_eq (q₁ := v + 1) (r₁ := 0) (q₂ := j / n + 1)
+      (r₂ := j % n) hn hb_lt (by rw [add_zero, Nat.mul_comm (v + 1)]; exact heq)
+    exact ⟨hr.symm, by omega⟩
 
 /-- Top-index inequality condition for the Eisenstein derivative valuation term at `i = n - 1`. -/
 private theorem le_addVal_Eisenstein_top_iff {n j : ℕ} (hn : 0 < n) {f : R[X]}
@@ -365,8 +364,7 @@ private theorem le_addVal_Eisenstein_top_iff {n j : ℕ} (hn : 0 < n) {f : R[X]}
   have hb_lt : j % n < n := Nat.mod_lt j hn
   rw [addVal_Eisenstein_top hn hf hdeg]
   rcases eq_or_ne (addVal R (n : R)) ⊤ with hv | hv
-  · rw [hv]
-    cases n with | zero => omega | succ _ => simp [Nat.eq_zero_or_pos (j % _)]
+  · simp [hv, nsmul_top_of_pos hn, Nat.eq_zero_or_pos (j % n)]
   · lift addVal R (n : R) to ℕ using hv with v hv'
     rw [nsmul_eq_mul]
     norm_cast
@@ -404,6 +402,9 @@ theorem iInf_addVal_derivative_add_one_eq_iff {n j : ℕ} (hn : 0 < n) {f : R[X]
     n • (addVal R (f.coeff ((i : ℕ) + 1)) + addVal R (((i : ℕ) + 1 : ℕ) : R)) +
       ((i : ℕ) + 1 : ℕ∞)
   let iTop : Fin n := ⟨n - 1, by omega⟩
+  have hiLow_of_ne {i : Fin n} (hi : i ≠ iTop) : (i : ℕ) + 1 < n := by
+    have hne : (i : ℕ) ≠ n - 1 := fun h ↦ hi (Fin.ext h)
+    omega
   have hT_sub {h : ℕ} (hh1 : 1 ≤ h) (hhn : h < n) :
       T ⟨h - 1, by omega⟩ =
         n • (addVal R (f.coeff h) + addVal R (h : R)) + (h : ℕ∞) := by
@@ -436,16 +437,13 @@ theorem iInf_addVal_derivative_add_one_eq_iff {n j : ℕ} (hn : 0 < n) {f : R[X]
     -- whether the infimum is attained at the top index `iTop` or a lower index.
     have hcoeff : ∀ h, 1 ≤ h → h < n →
         (oreCoefficientDepth R n j h : ℕ∞) ≤ addVal R (f.coeff h) := fun h hh1 hhn ↦
-      (le_nsmul_add_iff_oreCoefficientDepth_le (j := j) hn hhn
+      (le_nsmul_add_iff_oreCoefficientDepth_le (j := j) hhn
         (hf.one_le_addVal_coeff (hdeg ▸ hhn))).mp (hT_sub hh1 hhn ▸ hle ⟨h - 1, by omega⟩)
     rcases eq_or_ne i iTop with rfl | hi_ne
     · have hi' := hT_top_eq.mp hi
       exact ⟨⟨hn, .inl hi'⟩, hcoeff, fun hb ↦ absurd hi'.1 hb.ne'⟩
-    · have hiLow : (i : ℕ) + 1 < n := by
-        cases n with
-        | zero => exact absurd hn (lt_irrefl 0)
-        | succ _ => exact Nat.succ_lt_succ (Fin.lt_last_iff_ne_last.mpr hi_ne)
-      obtain ⟨hmod, hvb, heq_m⟩ := (nsmul_add_eq_iff (j := j) hn hiLow
+    · have hiLow := hiLow_of_ne hi_ne
+      obtain ⟨hmod, hvb, heq_m⟩ := (nsmul_add_eq_iff (j := j) hiLow
         (hf.one_le_addVal_coeff (hdeg ▸ hiLow))).mp hi
       have hb_pos : 0 < j % n := by omega
       rcases hle_T_top.mp (hle iTop) with ⟨h0, -⟩ | ⟨-, hvn⟩
@@ -458,16 +456,13 @@ theorem iInf_addVal_derivative_add_one_eq_iff {n j : ℕ} (hn : 0 < n) {f : R[X]
       · exact ⟨iTop, hT_top_eq.mpr ⟨h0, heq⟩⟩
       · refine ⟨⟨j % n - 1, by omega⟩, ?_⟩
         rw [hT_sub hb_pos hlt_b]
-        exact (nsmul_add_eq_iff (j := j) hn hlt_b
+        exact (nsmul_add_eq_iff (j := j) hlt_b
           (hf.one_le_addVal_coeff (hdeg ▸ hlt_b))).mpr ⟨rfl, hvb, hcrit hb_pos⟩
     · rcases eq_or_ne i iTop with rfl | hi_ne
       · exact hle_T_top.mpr
           (hadm.2.imp (fun ⟨h0, heq⟩ ↦ ⟨h0, heq.le⟩) fun ⟨hp, _, hvn⟩ ↦ ⟨hp, hvn⟩)
-      · have hiLow : (i : ℕ) + 1 < n := by
-          cases n with
-          | zero => exact absurd hn (lt_irrefl 0)
-          | succ _ => exact Nat.succ_lt_succ (Fin.lt_last_iff_ne_last.mpr hi_ne)
-        exact (le_nsmul_add_iff_oreCoefficientDepth_le (j := j) hn hiLow
+      · have hiLow := hiLow_of_ne hi_ne
+        exact (le_nsmul_add_iff_oreCoefficientDepth_le (j := j) hiLow
           (hf.one_le_addVal_coeff (hdeg ▸ hiLow))).mpr
           (hcoeff ((i : ℕ) + 1) (Nat.succ_pos _) hiLow)
 
@@ -485,9 +480,7 @@ theorem iInf_addVal_derivative_add_one_lt_top_iff
     have hcoeff : f.coeff ((i : ℕ) + 1) * (((i : ℕ) : R) + 1) = 0 := by
       simpa [coeff_derivative] using congrArg (fun p : R[X] ↦ p.coeff i) hzero
     rw [hcoeff, addVal_zero] at hi
-    cases n with
-    | zero => omega
-    | succ _ => simp at hi
+    simp [nsmul_top_of_pos hn] at hi
   · intro hf'
     refine ⟨⟨f.derivative.natDegree, hdeg ▸ natDegree_derivative_lt (hdeg ▸ hn.ne')⟩, ?_⟩
     have hne :

@@ -16,6 +16,8 @@ Over a local ring, an Eisenstein polynomial at the maximal ideal has a unit lead
 
 ## Main results
 
+* `Polynomial.IsEisensteinAt.isUnit_leadingCoeff`: over a local ring, a polynomial that is
+  Eisenstein at the maximal ideal has unit leading coefficient.
 * `Polynomial.IsEisensteinAt.exists_monic_aeval_eq_zero`: an Eisenstein polynomial can be scaled by
   a unit to a monic Eisenstein polynomial of the same degree with the same roots.
 * `Polynomial.IsEisensteinAt.natDegree_eq_of_map_eq_monicOfCoeff`: an Eisenstein polynomial mapped
@@ -30,13 +32,18 @@ namespace Polynomial.IsEisensteinAt
 
 variable {R : Type*} [CommSemiring R] [IsLocalRing R] {f : R[X]}
 
+/-- Over a local ring, a polynomial that is Eisenstein at the maximal ideal has unit leading
+coefficient. -/
+theorem isUnit_leadingCoeff (hf : f.IsEisensteinAt (maximalIdeal R)) : IsUnit f.leadingCoeff :=
+  notMem_maximalIdeal.mp hf.leading
+
 /-- Over a local ring, an Eisenstein polynomial at the maximal ideal whose map to a nontrivial
 commutative semiring equals `monicOfCoeff c` has degree `n`. -/
 theorem natDegree_eq_of_map_eq_monicOfCoeff {S : Type*} [CommSemiring S] [Nontrivial S]
     (hf : f.IsEisensteinAt (maximalIdeal R)) {φ : R →+* S} {n : ℕ} {c : Fin n → S}
     (hmap : f.map φ = TauCeti.Polynomial.monicOfCoeff c) : f.natDegree = n :=
   TauCeti.Polynomial.natDegree_eq_of_map_eq_monicOfCoeff
-    ((notMem_maximalIdeal.mp hf.leading).map φ).ne_zero hmap
+    ((hf.isUnit_leadingCoeff).map φ).ne_zero hmap
 
 variable {S : Type*} [Semiring S] [Algebra R S] {x : S}
 

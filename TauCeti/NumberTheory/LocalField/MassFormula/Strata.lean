@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Main
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -120,7 +121,7 @@ theorem IsRepresentativeSet.tsum_one_div_natCard_algEquiv_wildExponent_eq {n : �
     simp only [f, IntermediateField.wildExponent_eq_of_algEquiv e]
   have hlhs : ∑' L : totallyRamifiedOfDegree K n, f L =
       ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) := by
-    rw [ENNReal.tsum_subtype_ite (totallyRamifiedOfDegree K n) (fun E ↦ E.wildExponent = j)
+    rw [tsum_subtype_ite (totallyRamifiedOfDegree K n) (fun E ↦ E.wildExponent = j)
         fun _ ↦ 1,
       ENNReal.tsum_set_one,
       ← (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).cast_ncard_eq,
@@ -129,7 +130,7 @@ theorem IsRepresentativeSet.tsum_one_div_natCard_algEquiv_wildExponent_eq {n : �
     fun M ↦ 1 / (Nat.card (M ≃ₐ[K] M) : ℝ≥0∞)
   have hrhs : ∑' M : R, (n : ℝ≥0∞) / Nat.card (M ≃ₐ[K] M) * f M =
       (n : ℝ≥0∞) * ∑' M : {M ∈ R | M.wildExponent = j}, gR M.val := by
-    rw [← ENNReal.tsum_subtype_ite R (fun M ↦ M.wildExponent = j) gR, ← ENNReal.tsum_mul_left]
+    rw [← tsum_subtype_ite R (fun M ↦ M.wildExponent = j) gR, ← ENNReal.tsum_mul_left]
     refine tsum_congr fun M ↦ ?_
     by_cases h : M.val.wildExponent = j <;> simp [f, gR, h, div_eq_mul_inv]
   rw [hlhs, hrhs] at hf
