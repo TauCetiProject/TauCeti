@@ -17,13 +17,9 @@ trajectory spaces of a Morse function, the composites of trajectories and their 
 broken trajectories. This file treats the case in which nothing breaks: `A x y` is empty whenever
 `ind y < ind x`. The composition maps into such an `A x y` then have empty domains.
 
-* If every product `M x z × M z y` is empty, every term `ι_* (s x z × s z y)` of the twisting sum
-  of `(x, y)` is a push-forward from an empty space, so the twisting sum vanishes
-  (`TauCeti.twistingChainSum_eq_zero_of_isEmpty`), and the chain of `(x, y)` of a twisting chain
-  system is a cycle
-  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_isEmpty`); this is the
-  case when the composition maps land in `A x y` and `A x y` is empty
-  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`).
+* Every term `ι_* (s x z × s z y)` of the twisting sum of such a pair `(x, y)` is a push-forward
+  from an empty space, so the twisting sum vanishes (`TauCeti.twistingChainSum_eq_zero_of_eq_empty`,
+  in `TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem`).
 * The gluing condition of `TauCeti.TwistingChainSystem.exists_isRepresenting`, which concerns
   only index differences at least two, holds trivially, both sides being zero, so every family of
   classes `μ x y` of `H_{ind x - ind y - 1}(M x y, A x y) = H_{ind x - ind y - 1}(M x y)` is
@@ -42,10 +38,6 @@ sphere of every dimension.
 
 ## Main results
 
-* `TauCeti.twistingChainSum_eq_zero_of_isEmpty`: with no pair composable through any `z`, the
-  twisting sum vanishes.
-* `TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`: with an empty
-  boundary `A x y`, the chain of `(x, y)` is a cycle.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty`: with empty boundaries, every
   family of classes is represented by a twisting chain system.
 * `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy_of_eq_empty`: with empty
@@ -68,51 +60,6 @@ open CategoryTheory Limits
 universe u
 
 namespace TauCeti
-
-section Sum
-
-variable {P : Type*} [Fintype P] (ind : P → ℤ) {M : P → P → Type*}
-  [∀ x y, TopologicalSpace (M x y)] (ι : ∀ x y z, C(M x y × M y z, M x z)) (R : Type*)
-  [CommRing R]
-
-/-- **The twisting sum vanishes when nothing composes.** If every product `M x z × M z y` is
-empty, then every term `ι_* (s x z × s z y)` of the twisting sum of `(x, y)` is zero, since one of
-the two factors is a chain of an empty space. -/
-theorem twistingChainSum_eq_zero_of_isEmpty {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y))
-    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
-    twistingChainSum ind ι R s x y = 0 := by
-  rw [twistingChainSum_def]
-  refine Finset.sum_eq_zero fun z _ ↦ ?_
-  rcases isEmpty_prod.1 (hM z) with h | h
-  · rw [Subsingleton.elim (s x z) 0, map_zero, LinearMap.zero_apply, smul_zero]
-  · rw [Subsingleton.elim (s z y) 0, map_zero, smul_zero]
-
-/-- When nothing composes into `M x y`, the chain of `(x, y)` of a twisting chain system is a
-cycle. -/
-theorem TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_isEmpty
-    {ind : P → ℤ} {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*} [CommRing R]
-    (S : TwistingChainSystem ind ι R) {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y)) :
-    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
-  rw [S.twisting, twistingChainSum_eq_zero_of_isEmpty ind ι R hM]
-
-omit [Fintype P] in
-/-- Composition maps landing in an empty set have empty domains. -/
-private theorem TwistingChainSystem.isEmpty_prod_of_eq_empty
-    {ι : ∀ x y z, C(M x y × M y z, M x z)} {A : ∀ x y, Set (M x y)}
-    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) (z : P) :
-    IsEmpty (M x z × M z y) :=
-  ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩
-
-/-- When the composition maps land in the sets `A x y` and `A x y` is empty, the chain of `(x, y)`
-of a twisting chain system is a cycle. -/
-theorem TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty
-    {ind : P → ℤ} {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*} [CommRing R]
-    (S : TwistingChainSystem ind ι R) {A : ∀ x y, Set (M x y)}
-    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) :
-    cubicalChainDifferential (M x y) R (S.chain x y) = 0 :=
-  S.cubicalChainDifferential_chain_eq_zero_of_isEmpty (isEmpty_prod_of_eq_empty hA hxy)
-
-end Sum
 
 namespace TwistingChainSystem
 
@@ -138,7 +85,7 @@ theorem exists_isRepresenting_of_eq_empty (hA : ∀ x z y p, ι x z y p ∈ A x 
         (((normalizedCubicalChainComplex k).obj (TopPair.ofSubset (A x y)).snd).homology m) :=
       ModuleCat.subsingleton_of_isZero
         (isZero_normalizedCubicalChainComplex_homology_of_isEmpty _ _)
-    rw [twistingChainSum_eq_zero_of_isEmpty ind ι k (isEmpty_prod_of_eq_empty hA hxy) s,
+    rw [twistingChainSum_eq_zero_of_eq_empty ind k hA hxy s,
       isRepresentingCycle_iff]
     -- The zero cycle is the zero of the carrier of a `ModuleCat` object, so `map_zero` applies to
     -- its images only up to the identification of that carrier with the module of chains.
