@@ -27,12 +27,13 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
 `MvPowerSeries.mem_support` together with `support_zero`, `support_add`, `support_smul_subset`,
 `support_neg`, and `support_sub` bridges `Function.support` with `MvPowerSeries.coeff` and the
-algebraic operations on `MvPowerSeries`. `MvPowerSeries.liftOfSurjective` lifts a
-multivariate power series coefficientwise along a surjective map,
-`MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule, and
-`MvPowerSeries.smul_map_injective` and `MvPowerSeries.eps_smul_map_injective` provide injectivity
-of `U ↦ c • U.map φ` and of embedding power series into the `ε`-component of dual numbers.
+algebraic operations on `MvPowerSeries`;
+`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
+`MvPowerSeries.liftOfSurjective` lifts a multivariate power series coefficientwise along a
+surjective map, `MvPowerSeries.coeff_map_mul_mem` shows that left multiplication by a scalar power
+series preserves membership of coefficients in a submodule, and `MvPowerSeries.smul_map_injective`
+and `MvPowerSeries.eps_smul_map_injective` provide injectivity of `U ↦ c • U.map φ` and of
+embedding power series into the `ε`-component of dual numbers.
 -/
 
 public section
@@ -96,6 +97,12 @@ theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
     α ∈ f.support ↔ coeff α f ≠ 0 := by
   simp only [coeff_apply]
   exact Function.mem_support
+
+/-- A series supported in nonzero total degrees has zero constant coefficient. -/
+theorem constantCoeff_eq_zero_of_degree_ne_zero {σ : Type*} (f : MvPowerSeries σ R)
+    (hf : ∀ d ∈ f.support, d.degree ≠ 0) : constantCoeff f = 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, ← not_not (a := coeff 0 f = 0)]
+  exact fun h ↦ hf 0 (mem_support.mpr h) ((Finsupp.degree_eq_zero_iff _).mpr rfl)
 
 /-- The zero power series has empty support. -/
 @[simp]
