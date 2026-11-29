@@ -80,7 +80,7 @@ theorem isProjectiveMeasureFamily_naturalExtensionWindowLaw (hT : MeasurePreserv
     IsProjectiveMeasureFamily (α := fun _ : ℕ ↦ X) (naturalExtensionWindowLaw μ T) := by
   intro I J hJI
   have hr : Measurable (Finset.restrict₂ (π := fun _ : ℕ ↦ X) hJI) :=
-    measurable_pi_iff.2 fun j ↦ measurable_pi_apply (⟨j.val, hJI j.property⟩ : I)
+    Finset.measurable_restrict₂ hJI
   simp only [naturalExtensionWindowLaw_def]
   rw [Measure.map_map hr (measurable_naturalExtensionWindow hT.measurable I),
     restrict_naturalExtensionWindow T hJI, ← Measure.map_map
@@ -122,7 +122,7 @@ theorem measurePreserving_eval_of_naturalExtensionWindowLaw {ρ : Measure (ℕ �
   let i : I := ⟨n, Finset.mem_singleton_self _⟩
   have h : (fun x : ℕ → X ↦ x n) = (fun y : I → X ↦ y i) ∘ I.restrict := rfl
   have hr : Measurable (I.restrict : (ℕ → X) → I → X) :=
-    measurable_pi_iff.2 fun j ↦ measurable_pi_apply j.val
+    Finset.measurable_restrict I
   -- Every index of a singleton window is its maximum, so only the zeroth iterate occurs.
   have hw : naturalExtensionWindow T I = fun x _ ↦ x := by
     funext x j
@@ -147,7 +147,7 @@ theorem ae_naturalExtensionCompatibility_of_projectiveLimit [MeasurableEq X] (hT
   let i : I := ⟨n, Finset.mem_insert_self _ _⟩
   let j : I := ⟨n + 1, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩
   have hr : Measurable (I.restrict : (ℕ → X) → I → X) :=
-    measurable_pi_iff.2 fun k ↦ measurable_pi_apply k.val
+    Finset.measurable_restrict I
   let p (y : I → X) : Prop := T (y j) = y i
   have hp : MeasurableSet {y | p y} :=
     measurableSet_eq_fun (hT.comp (measurable_pi_apply j)) (measurable_pi_apply i)
