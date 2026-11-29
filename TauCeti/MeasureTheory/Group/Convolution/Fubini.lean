@@ -31,10 +31,9 @@ counterparts `s ↦ ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ` and `s ↦ �
 * `TauCeti.continuous_integral_norm_mul_inv_mul`, `TauCeti.integrable_integral_norm_mul_inv_mul`,
   and `TauCeti.lintegral_eNorm_mul_inv_mul_eq_ofReal_integral`: continuity, integrability
   against `ν`, and `ℝ≥0∞` conversion of `s ↦ ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ`.
-* `TauCeti.integral_integral_norm_mul_inv_mul` and
-  `TauCeti.lintegral_lintegral_eNorm_mul_inv_mul`: iterated norm convolution identities for
-  compactly supported continuous functions against measures `μ` and `ν` finite on compacts with `ν`
-  left-invariant.
+* `TauCeti.lintegral_lintegral_eNorm_mul_inv_mul`: iterated `ℝ≥0∞`-norm convolution identity
+  for compactly supported continuous functions against measures `μ` and `ν` finite on compacts
+  with `ν` left-invariant.
 -/
 
 public section
@@ -172,20 +171,6 @@ theorem lintegral_eNorm_mul_inv_mul_eq_ofReal_integral [MeasurableSpace G]
 /-- Against measures `μ` and `ν` finite on compact sets with `ν` left-invariant (with no
 σ-finiteness assumption), two compactly supported continuous functions `u : G → E₁` and
 `v : G → E₂` satisfy
-`∫ s, ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ ∂ν = (∫ r, ‖u r‖ ∂μ) * ∫ s, ‖v s‖ ∂ν`. -/
-theorem integral_integral_norm_mul_inv_mul [MeasurableSpace G] [OpensMeasurableSpace G]
-    [MeasurableMul G] (μ ν : Measure G) [IsFiniteMeasureOnCompacts μ]
-    [IsFiniteMeasureOnCompacts ν] [ν.IsMulLeftInvariant] {u : G → E₁} {v : G → E₂}
-    (hu : Continuous u) (huc : HasCompactSupport u) (hv : Continuous v)
-    (hvc : HasCompactSupport v) :
-    (∫ s, ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ ∂ν) = (∫ r, ‖u r‖ ∂μ) * ∫ s, ‖v s‖ ∂ν := by
-  simpa only [ContinuousLinearMap.mul_apply'] using
-    integral_integral_bilinear_inv_mul μ ν (ContinuousLinearMap.mul ℝ ℝ) hu.norm
-      (huc.comp_left norm_zero) hv.norm (hvc.comp_left norm_zero)
-
-/-- Against measures `μ` and `ν` finite on compact sets with `ν` left-invariant (with no
-σ-finiteness assumption), two compactly supported continuous functions `u : G → E₁` and
-`v : G → E₂` satisfy
 `∫⁻ s, ∫⁻ r, ‖u r‖ₑ * ‖v (r⁻¹ * s)‖ₑ ∂μ ∂ν = (∫⁻ r, ‖u r‖ₑ ∂μ) * ∫⁻ s, ‖v s‖ₑ ∂ν`. -/
 theorem lintegral_lintegral_eNorm_mul_inv_mul [MeasurableSpace G] [OpensMeasurableSpace G]
     [MeasurableMul G] (μ ν : Measure G) [IsFiniteMeasureOnCompacts μ]
@@ -202,12 +187,15 @@ theorem lintegral_lintegral_eNorm_mul_inv_mul [MeasurableSpace G] [OpensMeasurab
     simpa only [Real.norm_of_nonneg (norm_nonneg _), eNorm_norm] using
       ofReal_integral_norm_eq_lintegral_eNorm
         (hv.norm.integrable_of_hasCompactSupport (hvc.comp_left norm_zero)) (μ := ν)
+  have hmul : (∫ s, ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ ∂ν) = (∫ r, ‖u r‖ ∂μ) * ∫ s, ‖v s‖ ∂ν := by
+    simpa only [ContinuousLinearMap.mul_apply'] using
+      integral_integral_bilinear_inv_mul μ ν (ContinuousLinearMap.mul ℝ ℝ) hu.norm
+        (huc.comp_left norm_zero) hv.norm (hvc.comp_left norm_zero)
   simp_rw [lintegral_eNorm_mul_inv_mul_eq_ofReal_integral μ hu huc hv]
   rw [← ofReal_integral_eq_lintegral_ofReal
       (integrable_integral_norm_mul_inv_mul μ ν hu huc hv hvc)
       (.of_forall fun _ => integral_nonneg fun _ => mul_nonneg (norm_nonneg _) (norm_nonneg _)),
-    integral_integral_norm_mul_inv_mul μ ν hu huc hv hvc,
-    ENNReal.ofReal_mul (integral_nonneg fun _ => norm_nonneg _), hu_norm, hv_norm]
+    hmul, ENNReal.ofReal_mul (integral_nonneg fun _ => norm_nonneg _), hu_norm, hv_norm]
 
 end Seminormed
 

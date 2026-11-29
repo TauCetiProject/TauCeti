@@ -20,8 +20,8 @@ left-invariant measure `μ` finite on compact sets, then
 `∫ s, ‖F s‖ ∂μ ≤ (∫ s, ‖f s‖ ∂μ) * ∫ s, ‖g s‖ ∂μ`.
 
 Neither local compactness, separability, nor σ-finiteness of `μ` is assumed: integrability and the
-iterated-integral identities come from `TauCeti.integral_integral_bilinear_inv_mul`,
-`TauCeti.integrable_integral_norm_mul_inv_mul`, and `TauCeti.integral_integral_norm_mul_inv_mul`.
+iterated-integral identities come from `TauCeti.integral_integral_bilinear_inv_mul` and
+`TauCeti.integrable_integral_norm_mul_inv_mul`.
 
 ## Main statements
 
@@ -70,7 +70,7 @@ theorem integral_norm_le_mul_of_norm_le_integral {G E₁ E₂ E₃ : Type*}
             g.continuous g.hasCompactSupport)
           hF
     _ = (∫ s, ‖f s‖ ∂μ) * ∫ s, ‖g s‖ ∂μ :=
-        integral_integral_norm_mul_inv_mul μ μ f.continuous f.hasCompactSupport
-          g.continuous g.hasCompactSupport
+        integral_integral_mul_inv_mul μ f.continuous.norm g.continuous.norm
+          (f.hasCompactSupport.comp_left norm_zero) (g.hasCompactSupport.comp_left norm_zero)
 
 end TauCeti
