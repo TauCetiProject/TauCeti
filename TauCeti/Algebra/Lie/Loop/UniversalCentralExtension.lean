@@ -20,10 +20,18 @@ import TauCeti.Algebra.Lie.Weights.IsSimple
 
 Specializing `LieAlgebra.ofTwoCocycle.lie_top_ker_eq_ker_of_surjective` via
 `twoCocycle_eq_span_sup_range_d₁₂` and `LieSubalgebra.exists_eq_smul_killingForm_of_isSimple`
-yields kernel criteria (`⁅⊤, f.ker⁆ = f.ker`) for surjections from perfect Lie algebras with a
-central lift onto the residue central extension of `loopAlgebra K ℤ L`:
-`TauCeti.LieAlgebra.LoopAlgebra.lie_top_ker_eq_ker_of_surjective_to_ofTwoCocycle` and
-`TauCeti.LieAlgebra.LoopAlgebra.lie_top_ker_eq_ker_of_surjective_to_ofTwoCocycle_of_isSimple`.
+yields conditional kernel criteria (`⁅⊤, f.ker⁆ = f.ker`) for surjective Lie homomorphisms `f`
+from a perfect Lie algebra `G` onto the residue central extension of `loopAlgebra K ℤ L` over a
+characteristic-zero field `K` that lift `centralElement` to a central element of `G`:
+
+* `TauCeti.LieAlgebra.LoopAlgebra.lie_top_ker_eq_ker_of_surjective_to_ofTwoCocycle` assumes `L`
+  has nondegenerate Killing form (`LieAlgebra.IsKilling K L`), `Φ` is a symmetric `L`-invariant
+  bilinear form, and every `L`-invariant bilinear form on `L` is a scalar multiple of `Φ`.
+* `TauCeti.LieAlgebra.LoopAlgebra.lie_top_ker_eq_ker_of_surjective_to_ofTwoCocycle_of_isSimple`
+  specializes to a finite-dimensional simple Lie algebra `L` split by a Cartan subalgebra `H`
+  (`LieModule.IsTriangularizable K H L`, without assuming algebraic closure) and any nonzero
+  symmetric `L`-invariant bilinear form `Φ`.
+
 Both results establish conditional kernel equalities rather than the universal mapping property of
 a central extension.
 

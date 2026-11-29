@@ -32,7 +32,10 @@ Cartan matrix, when `P` is reduced and irreducible; see
 
 When `P` is a root system over a characteristic-zero field `K`,
 `cartanCenter_affineCartanRealization` shows the Cartan center is `K ∙ c`, so
-`b.affineCartanRealization` is minimal (`isMinimal_affineCartanRealization`).
+`b.affineCartanRealization` is minimal (`isMinimal_affineCartanRealization`), and
+`corootSpan_affineCartanRealization` identifies its coroot span with
+`LinearMap.ker b.affineNullRoot` (the hyperplane `v.2.2 = 0`,
+`mem_corootSpan_affineCartanRealization_iff`).
 
 ## References
 
@@ -117,12 +120,12 @@ noncomputable def affineRoot : Option b.support → Module.Dual R (N × R × R)
   | some i => P.toLinearMap (P.root i) ∘ₗ LinearMap.fst R N (R × R)
 
 @[simp]
-theorem affineRoot_none (h : N) (a t : R) :
-    b.affineRoot none (h, a, t) = t - P.toLinearMap (P.root b.highestRoot) h := (rfl)
+theorem affineRoot_none (v : N × R × R) :
+    b.affineRoot none v = v.2.2 - P.toLinearMap (P.root b.highestRoot) v.1 := (rfl)
 
 @[simp]
-theorem affineRoot_some (i : b.support) (h : N) (a t : R) :
-    b.affineRoot (some i) (h, a, t) = P.toLinearMap (P.root i) h := (rfl)
+theorem affineRoot_some (i : b.support) (v : N × R × R) :
+    b.affineRoot (some i) v = P.toLinearMap (P.root i) v.1 := (rfl)
 
 end CorootsAndRoots
 
@@ -169,19 +172,6 @@ theorem affineCartanRealization_coroot :
 theorem affineCartanRealization_root :
     b.affineCartanRealization.root = b.affineRoot := (rfl)
 
-theorem affineCartanRealization_coroot_none :
-    b.affineCartanRealization.coroot none = (-P.coroot b.highestRoot, 1, 0) := (rfl)
-
-theorem affineCartanRealization_coroot_some (i : b.support) :
-    b.affineCartanRealization.coroot (some i) = (P.coroot i, 0, 0) := (rfl)
-
-theorem affineCartanRealization_root_none (h : N) (a t : K) :
-    b.affineCartanRealization.root none (h, a, t) =
-      t - P.toLinearMap (P.root b.highestRoot) h := (rfl)
-
-theorem affineCartanRealization_root_some (i : b.support) (h : N) (a t : K) :
-    b.affineCartanRealization.root (some i) (h, a, t) = P.toLinearMap (P.root i) h := (rfl)
-
 /-- The canonical central element `c = ∑ₖ aₖ^∨ hₖ` of `b.affineCartanRealization`. -/
 noncomputable def affineCentralElement : N × K × K :=
   ∑ k : Option b.support, (b.affineComarks k : K) • b.affineCartanRealization.coroot k
@@ -196,8 +186,8 @@ theorem affineCentralElement_def :
 theorem affineCentralElement_eq : b.affineCentralElement = (0, 1, 0) := by
   unfold affineCentralElement; rw [Fintype.sum_option]
   refine Prod.ext ?_ (Prod.ext (by simp [Prod.snd_sum]) (by simp [Prod.snd_sum]))
-  simp only [Prod.fst_add, Prod.smul_fst, Prod.fst_sum, affineCartanRealization_coroot_none,
-    affineCartanRealization_coroot_some, affineComarks_none, Int.cast_one, one_smul,
+  simp only [Prod.fst_add, Prod.smul_fst, Prod.fst_sum, affineCartanRealization_coroot,
+    affineCoroot_none, affineCoroot_some, affineComarks_none, Int.cast_one, one_smul,
     Int.cast_smul_eq_zsmul, ← b.coroot_highestRoot_eq_sum_affineComarks, neg_add_cancel]
 
 /-- The central element belongs to the coroot span of `b.affineCartanRealization`. -/
@@ -215,18 +205,53 @@ theorem affineNullRoot_def :
     b.affineNullRoot =
       ∑ k : Option b.support, (b.affineMarks k : K) • b.affineCartanRealization.root k := (rfl)
 
-/-- **The null root evaluates to the degree coordinate**: `δ (h, a, t) = t`. -/
+/-- **The null root evaluates to the degree coordinate**: `δ v = v.2.2`. -/
 @[simp]
-theorem affineNullRoot_apply (h : N) (a t : K) : b.affineNullRoot (h, a, t) = t := by
+theorem affineNullRoot_apply (v : N × K × K) : b.affineNullRoot v = v.2.2 := by
   unfold affineNullRoot; rw [Fintype.sum_option]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.coe_sum, Finset.sum_apply,
-    affineMarks_none, Int.cast_one, one_smul, affineCartanRealization_root_none,
-    affineCartanRealization_root_some, smul_eq_mul]
-  have hθ : P.toLinearMap (P.root b.highestRoot) h =
-      ∑ i : b.support, (b.affineMarks (some i) : K) * P.toLinearMap (P.root i) h := by
+    affineMarks_none, Int.cast_one, one_smul, affineCartanRealization_root, affineRoot_none,
+    affineRoot_some, smul_eq_mul]
+  have hθ : P.toLinearMap (P.root b.highestRoot) v.1 =
+      ∑ i : b.support, (b.affineMarks (some i) : K) * P.toLinearMap (P.root i) v.1 := by
     rw [b.root_highestRoot_eq_sum_affineMarks, map_sum, LinearMap.coe_sum, Finset.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [map_zsmul, LinearMap.smul_apply, zsmul_eq_mul]
   rw [hθ]; ring
+
+/-- **The coroot span of the standard affine realization is the kernel of the null root**,
+provided `P` is a root system. -/
+theorem corootSpan_affineCartanRealization [P.IsRootSystem] :
+    b.affineCartanRealization.corootSpan = LinearMap.ker b.affineNullRoot := by
+  refine le_antisymm ?_ fun v hv ↦ ?_
+  · rw [TauCeti.CartanRealization.corootSpan_def, Submodule.span_le]
+    rintro _ ⟨k, rfl⟩
+    rcases k with _ | i <;> simp [LinearMap.mem_ker]
+  · rcases v with ⟨h, a, t⟩
+    have ht : t = 0 := by simpa [LinearMap.mem_ker] using hv
+    subst ht
+    have hcoroot : (h, (0 : K), (0 : K)) ∈ b.affineCartanRealization.corootSpan := by
+      have hrepr : ∑ i : b.support, b.toCoweightBasis.equivFun h i • P.coroot i = h := by
+        simpa only [toCoweightBasis_apply] using b.toCoweightBasis.sum_equivFun h
+      have hsum : (h, (0 : K), (0 : K)) =
+          ∑ i : b.support,
+            b.toCoweightBasis.equivFun h i • b.affineCartanRealization.coroot (some i) := by
+        refine Prod.ext ?_ (Prod.ext (by simp [Prod.snd_sum]) (by simp [Prod.snd_sum]))
+        simpa [Prod.fst_sum] using hrepr.symm
+      rw [hsum]
+      exact Submodule.sum_mem _ fun i _ ↦
+        Submodule.smul_mem _ _ (b.affineCartanRealization.coroot_mem_corootSpan (some i))
+    have hcent : ((0 : N), a, (0 : K)) ∈ b.affineCartanRealization.corootSpan := by
+      have ha : ((0 : N), a, (0 : K)) = a • b.affineCentralElement := by
+        simp [affineCentralElement_eq]
+      rw [ha]
+      exact Submodule.smul_mem _ _ b.affineCentralElement_mem_corootSpan
+    simpa using b.affineCartanRealization.corootSpan.add_mem hcoroot hcent
+
+/-- **Membership in the coroot span of the standard affine realization** is vanishing of the degree
+coordinate `v.2.2`, provided `P` is a root system. -/
+theorem mem_corootSpan_affineCartanRealization_iff [P.IsRootSystem] (v : N × K × K) :
+    v ∈ b.affineCartanRealization.corootSpan ↔ v.2.2 = 0 := by
+  rw [b.corootSpan_affineCartanRealization, LinearMap.mem_ker, b.affineNullRoot_apply]
 
 /-- **The Cartan center of the standard affine realization is the line spanned by `c`**,
 provided `P` is a root system. -/
