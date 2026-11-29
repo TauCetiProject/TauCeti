@@ -229,9 +229,15 @@ private theorem isFredholm_and_index_eq_of_recentered_family (ω : SymplecticFor
   -- Outside the truncation `S_{T+1}`, `T = max R 1`, every member is the end data, so the
   -- members do not depend on `μ` there, and the operators depend continuously on `μ`.
   have hT : ContinuousOn T (Icc 0 1) := by
+    have hS := preimage_truncation_subset_thricePuncturedSphereReal (max R 1 + 1)
     refine ω.continuousOn_floerConformalSobolevOperator_family
-      (J := fun p y ↦ (J p y).toLinearMap.toContinuousLinearMap) (R := max R 1 + 1)
-      (fun μ _ ↦ hJ μ) (fun μ _ ↦ hKs μ) (fun μ _ ↦ hKt μ) hu (fun μ _ μ' _ z hz hzR ↦ ?_)
+      isOpen_thricePuncturedSphereReal.measurableSet (isCompact_preimage_truncation (max R 1 + 1))
+      (J := fun p y ↦ (J p y).toLinearMap.toContinuousLinearMap)
+      (fun μ _ z hz ↦ hJ μ z (hS hz)) (fun μ _ z hz ↦ hKs μ z (hS hz))
+      (fun μ _ z hz ↦ hKt μ z (hS hz)) (fun z hz ↦ hu z (hS hz))
+      (fun z hz ↦ isWeight_cylindricalWeight.continuousOn.continuousAt
+        (isOpen_thricePuncturedSphereReal.mem_nhds (hS hz)))
+      (fun z hz ↦ isWeight_cylindricalWeight.pos _ (hS hz)) (fun μ _ μ' _ z hz hzR ↦ ?_)
       fun μ _ ↦ ω.memLp_floerConformalJetCoeff_of_recentered hH hHs hcabs
         (fun q ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q t).continuousAt).continuousOn) hJe
         (hJeq μ) (hJeq_inf μ) (hK μ) (hK_inf μ) (hJμ μ) (hKsμ μ) (hKtμ μ) hu (hF μ) (hF_inf μ) hux
