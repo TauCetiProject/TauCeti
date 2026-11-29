@@ -28,9 +28,9 @@ in `lsernau/grh-lean` (`72fead1`, `grh/src/New/UpperBound/Size/ArchimedeanSize.l
 
 public section
 
-namespace MonoidAlgebra
+namespace IsIdempotentElem
 
-open Module Representation
+open Module MonoidAlgebra Representation
 
 variable {k G : Type*} [Field k] [Group G] [Finite G] {e : MonoidAlgebra k G}
 
@@ -52,18 +52,18 @@ theorem character_ofModule'_span_singleton_eq_card_mul_coeff_inv (he : IsIdempot
 omit [Finite G] in
 /-- Multiplying any coefficient of a central idempotent by the order of the group gives an
 algebraic integer, over any coefficient field. For an infinite group, `Nat.card` is zero. -/
-theorem isIntegral_card_mul_coeff_of_isIdempotentElem (he : IsIdempotentElem e)
+theorem isIntegral_card_mul_coeff (he : IsIdempotentElem e)
     (hc : e ∈ Subring.center (MonoidAlgebra k G)) (g : G) :
     IsIntegral ℤ ((Nat.card G : k) * e.coeff g) := by
   rcases finite_or_infinite G with hG | hG
   · have h := (ofModule' (k := k) (G := G)
         (Ideal.span {e} : Ideal (MonoidAlgebra k G))).isIntegral_character g⁻¹
-    rwa [character_ofModule'_span_singleton_eq_card_mul_coeff_inv he hc, inv_inv] at h
+    rwa [he.character_ofModule'_span_singleton_eq_card_mul_coeff_inv hc, inv_inv] at h
   · simpa using (isIntegral_zero : IsIntegral ℤ (0 : k))
 
 /-- Every coefficient of a complex central idempotent has norm at most one, including after
 applying any field automorphism of `ℂ`. -/
-theorem norm_map_coeff_le_one_of_isIdempotentElem {e : MonoidAlgebra ℂ G}
+theorem norm_map_coeff_le_one {e : MonoidAlgebra ℂ G}
     (he : IsIdempotentElem e) (hc : e ∈ Subring.center (MonoidAlgebra ℂ G))
     (σ : ℂ ≃+* ℂ) (g : G) : ‖σ (e.coeff g)‖ ≤ 1 := by
   let e' := mapRingEquiv G σ e
@@ -77,9 +77,9 @@ theorem norm_map_coeff_le_one_of_isIdempotentElem {e : MonoidAlgebra ℂ G}
     finrank_eq_nat_card_basis (MonoidAlgebra.basis G ℂ)
   rw [hcard] at hdim
   have hle := hb.trans (Nat.cast_le.mpr hdim)
-  rw [character_ofModule'_span_singleton_eq_card_mul_coeff_inv (he.map (mapRingEquiv G σ)) hc',
+  rw [(he.map (mapRingEquiv G σ)).character_ofModule'_span_singleton_eq_card_mul_coeff_inv hc',
     inv_inv, norm_mul, Complex.norm_natCast, coeff_mapRingEquiv] at hle
   have hcardPos : (0 : ℝ) < Nat.card G := Nat.cast_pos.mpr Nat.card_pos
   exact le_of_mul_le_mul_left (by simpa only [mul_one] using hle) hcardPos
 
-end MonoidAlgebra
+end IsIdempotentElem
