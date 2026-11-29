@@ -22,20 +22,21 @@ A nonempty fiber of `f` is a coset of `ker f`. Mathlib's `AddMonoidHom.fiberEqui
 the set-preimage form `f ⁻¹' {f a}`, with the attained value written as a value of `f`, and over an
 additive *group*. A caller usually meets the fiber as the subtype `{a // f a = b}` instead and
 holds `f a = b` separately, and a kernel asks only `AddZeroClass` of the codomain, so
-`subtypeFiberEquivKer` is built here at that generality: `x ↦ -a + x`, with `a + ·` back. Five
-consequences follow from it: the fiber is counted, made finite, and a sum over it is reindexed as a
-sum over the kernel; summing `g ∘ f` along a surjective `f` counts each value of `g` as often as
+`subtypeFiberEquivKer` is built here at that generality: `x ↦ -a + x`, with `a + ·` back. Six
+consequences follow from it: a nonempty fiber is counted, every fiber is counted by whether its
+value is in the range, every fiber is made finite, and a sum over a nonempty fiber is reindexed as
+a sum over the kernel; summing `g ∘ f` along a surjective `f` counts each value of `g` as often as
 the kernel has elements; and the preimage of a set under a surjective `f` is counted as the set
 times the kernel.
 
-Finiteness is the one of these that needs no preimage: an empty fiber is finite as well, so the
-statement is available before any point of the fiber is known, which is what a caller quantifying
-over all values of `f` wants.
+Finiteness and the count by range membership need no preimage: an empty fiber is finite as well,
+and its count is `0`, so these statements are available before any point of the fiber is known,
+which is what a caller quantifying over all values of `f` wants.
 
 The multiplication map `n • ·` of an additive commutative group is the case the counting arguments
 for isogenies use: each of its nonempty fibers has as many elements as the `n`-torsion. Emptiness
-is not excluded by fiat — `n • ·` need not be surjective. The cardinality and reindexing results
-therefore take a point in the fiber as an argument, while the finiteness result does not.
+is not excluded by fiat — `n • ·` need not be surjective. The other cardinality results
+and the reindexing results therefore take a point in the fiber as an argument.
 
 ## Main results
 
