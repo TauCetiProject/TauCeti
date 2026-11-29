@@ -14,8 +14,9 @@ import TauCeti.Analysis.Normed.Algebra.Unitization.Continuity
 # Amenable traces and unitization
 
 A norm-one positive functional has an amenable, quasidiagonal, or uniform amenable extension
-to the unitization exactly when it has that property itself. No traciality hypothesis is
-needed. Completely positive matrix contractions extend by `λ + a ↦ λ 1 + φ a`; their
+to the unitization exactly when it has that property itself. Restriction from the unitization
+preserves each property without a norm hypothesis. No traciality hypothesis is needed.
+Completely positive matrix contractions extend by `λ + a ↦ λ 1 + φ a`; their
 multiplicativity defects and trace recovery errors are those of `φ` on the algebra component
 when the target has positive size. A witness into `M_0` is first replaced by the zero map
 into `M_1`.
@@ -96,13 +97,31 @@ private theorem approxBy_unitization_recoverOn
   rw [htrace]
   exact hrec x.snd (Finset.mem_image_of_mem _ hx)
 
+/-- Amenability of the extension to the unitization implies amenability of the original
+positive functional, without a norm hypothesis. -/
+theorem IsAmenableTrace.of_unitization (h : τ.unitization.IsAmenableTrace) :
+    τ.IsAmenableTrace := by
+  simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+
+/-- Quasidiagonality of the extension to the unitization implies quasidiagonality of the
+original positive functional, without a norm hypothesis. -/
+theorem IsQuasidiagonalTrace.of_unitization (h : τ.unitization.IsQuasidiagonalTrace) :
+    τ.IsQuasidiagonalTrace := by
+  simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+
+/-- Uniform amenability of the extension to the unitization implies uniform amenability of
+the original positive functional, without a norm hypothesis. -/
+theorem IsUniformAmenableTrace.of_unitization (h : τ.unitization.IsUniformAmenableTrace) :
+    τ.IsUniformAmenableTrace := by
+  simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+
 /-- A norm-one positive functional is amenable exactly when its extension to the unitization
 is amenable (Brown, Proposition 3.5.10). -/
 @[simp]
 theorem isAmenableTrace_unitization_iff (hτ : ‖(τ : A →L[ℂ] ℂ)‖ = 1) :
     τ.unitization.IsAmenableTrace ↔ τ.IsAmenableTrace := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  · exact h.of_unitization
   · classical
     rw [isAmenableTrace_iff_approxBy] at h ⊢
     intro F ε hε
@@ -116,7 +135,7 @@ unitization is quasidiagonal (Tikuisis–White–Winter, Remark 1.5). -/
 theorem isQuasidiagonalTrace_unitization_iff (hτ : ‖(τ : A →L[ℂ] ℂ)‖ = 1) :
     τ.unitization.IsQuasidiagonalTrace ↔ τ.IsQuasidiagonalTrace := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  · exact h.of_unitization
   · classical
     rw [isQuasidiagonalTrace_iff_approxBy] at h ⊢
     intro F ε hε
@@ -130,7 +149,7 @@ unitization is uniformly amenable (Brown, Proposition 3.5.10). -/
 theorem isUniformAmenableTrace_unitization_iff (hτ : ‖(τ : A →L[ℂ] ℂ)‖ = 1) :
     τ.unitization.IsUniformAmenableTrace ↔ τ.IsUniformAmenableTrace := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · simpa using h.comp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  · exact h.of_unitization
   · classical
     rw [isUniformAmenableTrace_iff_approxBy] at h ⊢
     intro F ε hε

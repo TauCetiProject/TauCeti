@@ -110,68 +110,61 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 contraction `φ : A → M_k` satisfies `‖φ(ab) - φ(a)φ(b)‖₂ < ε` in the normalized 2-norm and
 `|tr_k(φ(a)) - τ(a)| < ε` for all `a, b ∈ F`. The predicate is applied to tracial states. -/
 def IsAmenableTrace (τ : A →P[ℂ] ℂ) : Prop :=
-  ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
-    (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
-    (∀ a ∈ F, ∀ b ∈ F, CStarMatrix.normalizedTwoNorm (φ (a * b) - φ a * φ b) < ε) ∧
-    ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε
+  ∀ (F : Finset A) (ε : ℝ), 0 < ε →
+    ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverOn τ) F ε
 
 /-- `τ` is a **quasidiagonal trace**: the condition of `IsAmenableTrace` with the
 multiplicativity defect `‖φ(ab) - φ(a)φ(b)‖ < ε` measured in the operator norm of `M_k`. -/
 def IsQuasidiagonalTrace (τ : A →P[ℂ] ℂ) : Prop :=
-  ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
-    (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
-    (∀ a ∈ F, ∀ b ∈ F, ‖φ (a * b) - φ a * φ b‖ < ε) ∧
-    ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε
+  ∀ (F : Finset A) (ε : ℝ), 0 < ε → ApproxBy (fun _ => norm) (RecoverOn τ) F ε
 
 /-- `τ` is a **uniform amenable trace**: the condition of `IsAmenableTrace` with the trace
 recovered in the norm of the dual, `|tr_k(φ(a)) - τ(a)| ≤ ε‖a‖` for every `a ∈ A`. -/
 def IsUniformAmenableTrace (τ : A →P[ℂ] ℂ) : Prop :=
-  ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
-    (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
-    (∀ a ∈ F, ∀ b ∈ F, CStarMatrix.normalizedTwoNorm (φ (a * b) - φ a * φ b) < ε) ∧
-    ∀ a, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ ≤ ε * ‖a‖
+  ∀ (F : Finset A) (ε : ℝ), 0 < ε →
+    ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverUniform τ) F ε
+
+/-- Matrix approximation characterization of `IsAmenableTrace`. -/
+theorem isAmenableTrace_iff_approxBy : τ.IsAmenableTrace ↔ ∀ (F : Finset A) (ε : ℝ),
+    0 < ε → ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverOn τ) F ε :=
+  Iff.rfl
+
+/-- Matrix approximation characterization of `IsQuasidiagonalTrace`. -/
+theorem isQuasidiagonalTrace_iff_approxBy : τ.IsQuasidiagonalTrace ↔
+    ∀ (F : Finset A) (ε : ℝ), 0 < ε → ApproxBy (fun _ => norm) (RecoverOn τ) F ε :=
+  Iff.rfl
+
+/-- Matrix approximation characterization of `IsUniformAmenableTrace`. -/
+theorem isUniformAmenableTrace_iff_approxBy : τ.IsUniformAmenableTrace ↔
+    ∀ (F : Finset A) (ε : ℝ), 0 < ε →
+      ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverUniform τ) F ε :=
+  Iff.rfl
 
 /-- Unfolding lemma for `IsAmenableTrace`. -/
 theorem isAmenableTrace_iff : τ.IsAmenableTrace ↔
     ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
       (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
       (∀ a ∈ F, ∀ b ∈ F, CStarMatrix.normalizedTwoNorm (φ (a * b) - φ a * φ b) < ε) ∧
-      ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε :=
-  Iff.rfl
+      ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε := by
+  rw [isAmenableTrace_iff_approxBy]
+  simp only [TauCeti.approxBy_iff, recoverOn_iff]
 
 /-- Unfolding lemma for `IsQuasidiagonalTrace`. -/
 theorem isQuasidiagonalTrace_iff : τ.IsQuasidiagonalTrace ↔
     ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
       (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
       (∀ a ∈ F, ∀ b ∈ F, ‖φ (a * b) - φ a * φ b‖ < ε) ∧
-      ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε :=
-  Iff.rfl
+      ∀ a ∈ F, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ < ε := by
+  rw [isQuasidiagonalTrace_iff_approxBy]
+  simp only [TauCeti.approxBy_iff, recoverOn_iff]
 
 /-- Unfolding lemma for `IsUniformAmenableTrace`. -/
 theorem isUniformAmenableTrace_iff : τ.IsUniformAmenableTrace ↔
     ∀ (F : Finset A) (ε : ℝ), 0 < ε → ∃ (k : ℕ) (φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ),
       (∀ a, ‖φ a‖ ≤ ‖a‖) ∧
       (∀ a ∈ F, ∀ b ∈ F, CStarMatrix.normalizedTwoNorm (φ (a * b) - φ a * φ b) < ε) ∧
-      ∀ a, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ ≤ ε * ‖a‖ :=
-  Iff.rfl
-
-/-- Matrix approximation characterization of `IsAmenableTrace`. -/
-theorem isAmenableTrace_iff_approxBy : τ.IsAmenableTrace ↔ ∀ (F : Finset A) (ε : ℝ),
-    0 < ε → ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverOn τ) F ε := by
-  rw [isAmenableTrace_iff]
-  simp only [TauCeti.approxBy_iff, recoverOn_iff]
-
-/-- Matrix approximation characterization of `IsQuasidiagonalTrace`. -/
-theorem isQuasidiagonalTrace_iff_approxBy : τ.IsQuasidiagonalTrace ↔
-    ∀ (F : Finset A) (ε : ℝ), 0 < ε → ApproxBy (fun _ => norm) (RecoverOn τ) F ε := by
-  rw [isQuasidiagonalTrace_iff]
-  simp only [TauCeti.approxBy_iff, recoverOn_iff]
-
-/-- Matrix approximation characterization of `IsUniformAmenableTrace`. -/
-theorem isUniformAmenableTrace_iff_approxBy : τ.IsUniformAmenableTrace ↔
-    ∀ (F : Finset A) (ε : ℝ), 0 < ε →
-      ApproxBy (fun _ => CStarMatrix.normalizedTwoNorm) (RecoverUniform τ) F ε := by
-  rw [isUniformAmenableTrace_iff]
+      ∀ a, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ ≤ ε * ‖a‖ := by
+  rw [isUniformAmenableTrace_iff_approxBy]
   simp only [TauCeti.approxBy_iff, recoverUniform_iff]
 
 /-- **Monotonicity of amenability.** A witness for `(F', ε')` is a witness for every `F ⊆ F'`
@@ -209,13 +202,13 @@ theorem isUniformAmenableTrace_iff_exists_superset : τ.IsUniformAmenableTrace �
   rw [isUniformAmenableTrace_iff_approxBy]
   simpa only [TauCeti.approxBy_iff, recoverUniform_iff] using
     (forall_approxBy_iff_exists_superset (d := fun _ => CStarMatrix.normalizedTwoNorm)
-      (R := RecoverUniform τ) fun _ _ _ _ _ _ _ hε h => recoverUniform_iff.2 fun a =>
-        (recoverUniform_iff.1 h a).trans
-          (mul_le_mul_of_nonneg_right hε (norm_nonneg a)))
+      (R := RecoverUniform τ) fun _ _ _ _ _ _ _ hε h => h.mono hε)
 
 /-- A quasidiagonal trace is amenable, since `‖x‖₂ ≤ ‖x‖` on matrix algebras. -/
 theorem IsQuasidiagonalTrace.isAmenableTrace (hτ : τ.IsQuasidiagonalTrace) :
     τ.IsAmenableTrace := by
+  rw [isAmenableTrace_iff]
+  rw [isQuasidiagonalTrace_iff] at hτ
   intro F ε hε
   obtain ⟨k, φ, hφ, hmul, htr⟩ := hτ F ε hε
   exact ⟨k, φ, hφ, fun a ha b hb => (CStarMatrix.normalizedTwoNorm_le_norm _).trans_lt
@@ -225,6 +218,8 @@ theorem IsQuasidiagonalTrace.isAmenableTrace (hτ : τ.IsQuasidiagonalTrace) :
 most `ε` times the largest norm on `F`. -/
 theorem IsUniformAmenableTrace.isAmenableTrace (hτ : τ.IsUniformAmenableTrace) :
     τ.IsAmenableTrace := by
+  rw [isAmenableTrace_iff]
+  rw [isUniformAmenableTrace_iff] at hτ
   intro F ε hε
   set M := ∑ a ∈ F, ‖a‖
   have hM : 0 < M + 1 := by positivity
@@ -268,11 +263,7 @@ theorem IsUniformAmenableTrace.comp (hσ : σ.IsUniformAmenableTrace) (f : F) :
   classical
   refine isUniformAmenableTrace_iff_approxBy.2 fun S ε hε =>
     (isUniformAmenableTrace_iff_approxBy.1 hσ (S.image f) ε hε).comp f ?_
-  intro k φ h
-  rw [recoverUniform_iff] at h ⊢
-  intro a
-  simpa using (h (f a)).trans
-    (mul_le_mul_of_nonneg_left (NonUnitalStarAlgHom.norm_apply_le f a) hε.le)
+  exact fun {_ _} h => RecoverUniform.comp f (NonUnitalStarAlgHom.norm_apply_le f) hε.le h
 
 /-- Amenability of traces is invariant under star isomorphisms. -/
 theorem isAmenableTrace_comp_iff (e : A ≃⋆ₐ[ℂ] B) :
@@ -503,6 +494,8 @@ recovery error `η (|τ₁ a| + |τ₂ a|)` is at most `η (‖τ₁‖ + ‖τ�
 private theorem IsUniformAmenableTrace.of_apply_eq {τ₁ τ₂ : A →P[ℂ] ℂ}
     (h₁ : τ₁.IsUniformAmenableTrace) (h₂ : τ₂.IsUniformAmenableTrace) {θ : ℝ} (hθ₀ : 0 ≤ θ)
     (hθ₁ : θ ≤ 1) (hτ : ∀ a, τ a = θ * τ₁ a + (1 - θ) * τ₂ a) : τ.IsUniformAmenableTrace := by
+  rw [isUniformAmenableTrace_iff]
+  rw [isUniformAmenableTrace_iff] at h₁ h₂
   intro F ε hε
   set C := ‖(τ₁ : A →L[ℂ] ℂ)‖ + ‖(τ₂ : A →L[ℂ] ℂ)‖
   have hC : 0 ≤ C := by positivity
@@ -807,11 +800,11 @@ theorem isClosed_preimage_toWeakDual_uniformAmenableTraces :
   obtain ⟨τ, hτ, he⟩ := mem_tracialStates_iff_exists_isTracialState.1 hT
   have hτx : (τ : A →L[ℂ] ℂ) = x := StrongDual.toWeakDual.injective he
   rw [mem_preimage, ← hτx, toWeakDual_mem_uniformAmenableTraces_iff]
-  refine ⟨hτ, fun F ε hε => ?_⟩
+  refine ⟨hτ, isUniformAmenableTrace_iff.2 fun F ε hε => ?_⟩
   obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 hx (ε / 2) (half_pos hε)
   obtain ⟨σ, -, hσ, hσy⟩ := mem_uniformAmenableTraces_iff.1 (mem_preimage.1 hy)
   have hσy' : (σ : A →L[ℂ] ℂ) = y := StrongDual.toWeakDual.injective hσy
-  obtain ⟨k, φ, hφ, hm, hr⟩ := hσ F (ε / 2) (half_pos hε)
+  obtain ⟨k, φ, hφ, hm, hr⟩ := isUniformAmenableTrace_iff.1 hσ F (ε / 2) (half_pos hε)
   refine ⟨k, φ, hφ, fun a ha b hb => (hm a ha b hb).trans (half_lt_self hε), fun a => ?_⟩
   have hστ : ‖σ a - τ a‖ ≤ ε / 2 * ‖a‖ := by
     have h : σ a - τ a = (y - x) a := by rw [← hσy', ← hτx]; simp

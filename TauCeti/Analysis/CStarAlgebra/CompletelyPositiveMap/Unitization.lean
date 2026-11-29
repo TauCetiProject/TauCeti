@@ -279,12 +279,12 @@ theorem unitalExtension_unique (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ ≤ ‖
   apply toLinearMap_injective
   apply Unitization.linearMap_ext
   · intro c
-    change ψ (Unitization.inl c) = φ.unitalExtension hφ (Unitization.inl c)
+    simp only [coe_toLinearMap]
     have hc : Unitization.inl c = c • (1 : A⁺¹) := by
       simp [← Unitization.inl_one, ← Unitization.inl_smul]
     rw [hc, map_smul, map_smul, hψ, unitalExtension_apply_one]
   · intro a
-    change ψ (a : A⁺¹) = φ.unitalExtension hφ (a : A⁺¹)
+    simp only [coe_toLinearMap]
     rw [unitalExtension_apply_inr, hφψ]
 
 /-- The extension is contractive for the unitization norm. -/

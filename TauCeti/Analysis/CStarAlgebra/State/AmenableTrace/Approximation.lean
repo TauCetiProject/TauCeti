@@ -65,4 +65,24 @@ theorem recoverUniform_iff {τ : A →P[ℂ] ℂ} {F : Finset A} {ε : ℝ} {k :
       ∀ a, ‖CStarMatrix.normalizedTrace (φ a) - τ a‖ ≤ ε * ‖a‖ :=
   Iff.rfl
 
+/-- Uniform trace recovery is preserved when increasing the error, for arbitrary test sets. -/
+theorem RecoverUniform.mono {τ : A →P[ℂ] ℂ} {F F' : Finset A} {ε ε' : ℝ} {k : ℕ}
+    {φ : A →CP CStarMatrix (Fin k) (Fin k) ℂ} (h : τ.RecoverUniform F' ε' k φ)
+    (hε : ε' ≤ ε) : τ.RecoverUniform F ε k φ :=
+  recoverUniform_iff.2 fun a => (recoverUniform_iff.1 h a).trans
+    (mul_le_mul_of_nonneg_right hε (norm_nonneg a))
+
+/-- Uniform trace recovery passes to precomposition by a completely positive contraction at a
+nonnegative error, for arbitrary test sets. -/
+theorem RecoverUniform.comp {B H : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] [FunLike H A B] [LinearMapClass H ℂ A B]
+    [CompletelyPositiveMapClass H A B] {σ : B →P[ℂ] ℂ}
+    (f : H) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) {S : Finset A} {T : Finset B} {ε : ℝ} {k : ℕ}
+    {φ : B →CP CStarMatrix (Fin k) (Fin k) ℂ} (hε : 0 ≤ ε)
+    (h : σ.RecoverUniform T ε k φ) :
+    (σ.comp (.ofClass f)).RecoverUniform S ε k (φ.comp (f : A →CP B)) := by
+  rw [recoverUniform_iff] at h ⊢
+  intro a
+  simpa using (h (f a)).trans (mul_le_mul_of_nonneg_left (hf a) hε)
+
 end PositiveContinuousLinearMap
