@@ -26,10 +26,11 @@ whenever `x.coeff 0 ∈ R⁰`:
 ## Main results
 
 * `WittVector.isWeaklyRegular_pair_natCast_of_coeff_zero` and
-  `WittVector.isWeaklyRegular_pair_of_coeff_zero`: `[p, x]` and `[x, p]` are weakly regular.
+  `WittVector.isWeaklyRegular_pair_natCast_right_of_coeff_zero`: `[p, x]` and `[x, p]` are
+  weakly regular.
 * `WittVector.isRegular_natCast_cons_singleton`,
   `WittVector.isRegular_natCast_cons_singleton_of_map_eq_zero`, and
-  `WittVector.isRegular_pair_of_coeff_zero`: `[p, x]` and `[x, p]` are regular when
+  `WittVector.isRegular_pair_natCast_right_of_coeff_zero`: `[p, x]` and `[x, p]` are regular when
   `x.coeff 0 ∈ R⁰` and `¬ IsUnit (x.coeff 0)`.
 
 ## References
@@ -55,7 +56,7 @@ theorem isWeaklyRegular_pair_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 
     ((isWeaklyRegular_singleton_iff _ x).mpr ((isSMulRegular_quotSMulTop_natCast_iff x).mpr hx))
 
 /-- If `x.coeff 0 ∈ R⁰`, then `[x, p]` is a weakly regular sequence on `𝕎 R`. -/
-theorem isWeaklyRegular_pair_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
+theorem isWeaklyRegular_pair_natCast_right_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
     IsWeaklyRegular (𝕎 R) [x, (p : 𝕎 R)] :=
   IsWeaklyRegular.cons (isSMulRegular_of_coeff_zero hx)
     ((isWeaklyRegular_singleton_iff _ (p : 𝕎 R)).mpr
@@ -82,10 +83,10 @@ theorem isRegular_natCast_cons_singleton_of_map_eq_zero (x : 𝕎 R) (hx : x.coe
 
 /-- If `x.coeff 0 ∈ R⁰` and `¬ IsUnit (x.coeff 0)`, then `[x, p]` is a regular sequence on `𝕎 R`.
 -/
-theorem isRegular_pair_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰)
+theorem isRegular_pair_natCast_right_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰)
     (hnu : ¬ IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [x, (p : 𝕎 R)] :=
   (isRegular_pair_iff_isWeaklyRegular_of_span_ne_top
     (by rw [Set.pair_comm]; exact (span_pair_natCast_ne_top_iff x).mpr hnu)).mpr
-      (isWeaklyRegular_pair_of_coeff_zero hx)
+      (isWeaklyRegular_pair_natCast_right_of_coeff_zero hx)
 
 end WittVector
