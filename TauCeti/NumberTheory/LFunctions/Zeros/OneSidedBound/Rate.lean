@@ -40,29 +40,20 @@ real exponent `B`. -/
 theorem eventually_abs_primeRemainder_le_log_rpow (d q : ℕ) [Fact d.Prime] [NeZero q]
     (hd : d ≠ 2) (hq : q.Coprime d) (B : ℝ) :
     ∀ᶠ y : ℝ in atTop, |primeRemainder d q y| ≤ Real.log y ^ (-B) := by
-  let k : ℕ := ⌈B⌉₊ + 2
-  have hψ (m : ℕ) (b : ZMod m) (hb : IsUnit b) :
-      (fun t ↦ Chebyshev.psiAP m b t - t / m.totient) =O[atTop] fun t ↦ t / log t ^ (k : ℝ) := by
-    obtain ⟨C, -, h⟩ := Chebyshev.exists_abs_psiAP_sub_div_totient_le_div_log_pow m k
-    refine IsBigO.of_bound C ?_
-    filter_upwards [eventually_ge_atTop (3 : ℝ)] with t ht
-    simpa only [Real.norm_eq_abs, rpow_natCast, abs_of_nonneg
-      (div_nonneg (by linarith : 0 ≤ t) (pow_nonneg (log_nonneg (by linarith : 1 ≤ t)) k)),
-      mul_div_assoc] using h b hb t ht
   let χ : DirichletCharacter ℂ d := (quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)
   have hχ : χ ≠ 1 := DirichletCharacter.quadraticChar_ringHomComp_ne_one (by simp) hd
   have hE : (fun t : ℝ ↦ (∑ n ∈ Icc 1 ⌊t⌋₊, (primeWeight d q n : ℂ)) -
-      (q.totient : ℂ)⁻¹ * t) =O[atTop] fun t ↦ t / log t ^ (k : ℝ) := by
+      (q.totient : ℂ)⁻¹ * t) =O[atTop] fun t ↦ t / log t ^ (B + 2) := by
     refine (Chebyshev.isBigO_sum_residueClass_smul_one_sub_char isUnit_one hq χ hχ
-      (hψ q 1 isUnit_one) (hψ (q * d))).congr_left fun t ↦ ?_
+      (Chebyshev.isBigO_psiAP_sub_div_totient_div_log_rpow isUnit_one (B + 2))
+      (fun _ hb ↦ Chebyshev.isBigO_psiAP_sub_div_totient_div_log_rpow hb (B + 2))).congr_left
+      fun t ↦ ?_
     rw [← Icc_add_one_left_eq_Ioc, zero_add]
-    have hterm (n : ℕ) : ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod q) n •
-        (1 - χ (n : ZMod d)) = (primeWeight d q n : ℂ) := by
-      by_cases hn : (n : ZMod q) = 1 <;>
-        simp [hn, primeWeight_def, ArithmeticFunction.vonMangoldt.residueClass,
-          χ, legendreSym, Complex.real_smul]
-    simp only [hterm, Complex.real_smul, mul_one, div_eq_inv_mul, Complex.ofReal_mul,
-      Complex.ofReal_inv, Complex.ofReal_natCast]
+    simp only [Complex.real_smul, mul_one, div_eq_inv_mul, Complex.ofReal_mul,
+      Complex.ofReal_inv, Complex.ofReal_natCast, sub_left_inj]
+    exact sum_congr rfl fun n _ ↦ by
+      simpa only [Complex.real_smul] using
+        residueClass_smul_one_sub_quadraticChar_eq_primeWeight d q n
   have he (y : ℝ) :
       rieszSum (fun n ↦ (primeWeight d q n : ℂ)) y / (y : ℂ) -
         (q.totient : ℂ)⁻¹ * (log y : ℂ) - logDerivMean d q 1 = (primeRemainder d q y : ℂ) := by
@@ -74,9 +65,7 @@ theorem eventually_abs_primeRemainder_le_log_rpow (d q : ℕ) [Fact d.Prime] [Ne
   rw [zero_add] at hc
   have hO := (isBigO_rieszSum_div_sub_log_sub hE
     (hc.congr fun y ↦ (eq_sub_iff_add_eq.mp (he y).symm))).congr_left he
-  have hlt : 1 - (k : ℝ) < -B := by
-    push_cast [k]
-    linarith [Nat.le_ceil B]
+  have hlt : 1 - (B + 2) < -B := by linarith
   have ho := hO.trans_isLittleO ((isLittleO_rpow_rpow_atTop hlt).comp_tendsto tendsto_log_atTop)
   filter_upwards [ho.bound zero_lt_one, eventually_gt_atTop (1 : ℝ)] with y hy hy₁
   simpa only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs, one_mul,
