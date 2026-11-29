@@ -229,11 +229,13 @@ theorem iSup_naturalExtensionHistoryEvents :
   (MeasurableSpace.comap_process_pi (naturalExtensionCoordinate (T := T))).symm
 
 /-- The forward history equivalence is the forward shift as a function. -/
+@[simp]
 theorem coe_naturalExtensionEquiv (hT : Measurable T) :
     ⇑(naturalExtensionEquiv hT) = naturalExtensionForward :=
   funext (naturalExtensionEquiv_apply hT)
 
 /-- The inverse history equivalence is the backward shift as a function. -/
+@[simp]
 theorem coe_naturalExtensionEquiv_symm (hT : Measurable T) :
     ⇑(naturalExtensionEquiv hT).symm = naturalExtensionBackward :=
   funext (naturalExtensionEquiv_symm_apply hT)
