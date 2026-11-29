@@ -75,21 +75,6 @@ section NormedField
 
 variable {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
-private def powerBoundedPiEquiv (k : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
-    (Fin k → powerBoundedSubring K) → {a : Fin k → K // ∀ i, IsPowerBounded (a i)} :=
-  fun a ↦ ⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩
-
-omit [CompleteSpace K] in
-private theorem continuous_powerBoundedPiEquiv :
-    Continuous (powerBoundedPiEquiv k K) :=
-  (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
-
-private theorem evalAtHom_powerBoundedPiEquiv (a : Fin k → powerBoundedSubring K)
-    (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
-    evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f =
-      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
-  rfl
-
 /-- **Continuity of the canonical rational-point map `(Fin k → K°) → closedPolydisc k K`.** Every
 basic open `Spv(K⟨T⟩)(f/g)` pulls back to `{a | ‖f(a)‖ ≤ ‖g(a)‖ ∧ 0 < ‖g(a)‖}`. By continuity of
 evaluation and the ultrametric inequality, if `a₀` satisfies these conditions then they persist on
@@ -103,43 +88,46 @@ theorem continuous_normClassicalPoint :
   intro a₀ ha₀
   rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff] at ha₀
   obtain ⟨hfg, hgne⟩ := ha₀
-  have hgpos : 0 < ‖evalAtHom (powerBoundedPiEquiv k K a₀).val
-      (powerBoundedPiEquiv k K a₀).property g‖ :=
+  have hgpos : 0 < ‖evalAtHom (fun i ↦ (a₀ i : K))
+      (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖ :=
     norm_pos_iff.mpr hgne
-  set r : ℝ := ‖evalAtHom (powerBoundedPiEquiv k K a₀).val
-    (powerBoundedPiEquiv k K a₀).property g‖
+  set r : ℝ := ‖evalAtHom (fun i ↦ (a₀ i : K))
+    (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖
+  have hcont_toPB : Continuous fun a : Fin k → powerBoundedSubring K ↦
+      (⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩ :
+        {a : Fin k → K // ∀ i, IsPowerBounded (a i)}) :=
+    (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
   have hcont_f : Continuous fun a : Fin k → powerBoundedSubring K ↦
-      evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f :=
-    (continuous_evalAtHom_arg f).comp continuous_powerBoundedPiEquiv
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
+    (continuous_evalAtHom_arg f).comp hcont_toPB
   have hcont_g : Continuous fun a : Fin k → powerBoundedSubring K ↦
-      evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property g :=
-    (continuous_evalAtHom_arg g).comp continuous_powerBoundedPiEquiv
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g :=
+    (continuous_evalAtHom_arg g).comp hcont_toPB
   have hopen : IsOpen ({a : Fin k → powerBoundedSubring K |
-        ‖evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f -
-          evalAtHom (powerBoundedPiEquiv k K a₀).val
-            (powerBoundedPiEquiv k K a₀).property f‖ < r} ∩
+        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f -
+          evalAtHom (fun i ↦ (a₀ i : K))
+            (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) f‖ < r} ∩
       {a : Fin k → powerBoundedSubring K |
-        ‖evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property g -
-          evalAtHom (powerBoundedPiEquiv k K a₀).val
-            (powerBoundedPiEquiv k K a₀).property g‖ < r}) :=
+        ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g -
+          evalAtHom (fun i ↦ (a₀ i : K))
+            (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖ < r}) :=
     (isOpen_lt (hcont_f.sub continuous_const).norm continuous_const).inter
       (isOpen_lt (hcont_g.sub continuous_const).norm continuous_const)
   refine mem_nhds_iff.mpr ⟨_, fun a ha ↦ ?_, hopen, by simp [hgpos]⟩
   obtain ⟨hf_lt, hg_lt⟩ := ha
-  have hga : ‖evalAtHom (powerBoundedPiEquiv k K a).val
-      (powerBoundedPiEquiv k K a).property g‖ = r := by
+  have hga : ‖evalAtHom (fun i ↦ (a i : K))
+      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g‖ = r := by
     rw [← sub_add_cancel
-        (evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property g)
-        (evalAtHom (powerBoundedPiEquiv k K a₀).val (powerBoundedPiEquiv k K a₀).property g),
+        (evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g)
+        (evalAtHom (fun i ↦ (a₀ i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g),
       IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hg_lt.ne, max_eq_right hg_lt.le]
-  have hfa : ‖evalAtHom (powerBoundedPiEquiv k K a).val
-      (powerBoundedPiEquiv k K a).property f‖ ≤ r := by
+  have hfa : ‖evalAtHom (fun i ↦ (a i : K))
+      (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f‖ ≤ r := by
     rw [← sub_add_cancel
-        (evalAtHom (powerBoundedPiEquiv k K a).val (powerBoundedPiEquiv k K a).property f)
-        (evalAtHom (powerBoundedPiEquiv k K a₀).val (powerBoundedPiEquiv k K a₀).property f)]
+        (evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f)
+        (evalAtHom (fun i ↦ (a₀ i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) f)]
     exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hf_lt.le hfg)
-  rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff,
-    ← evalAtHom_powerBoundedPiEquiv a f, ← evalAtHom_powerBoundedPiEquiv a g, hga]
+  rw [Set.mem_preimage, Function.comp_apply, normClassicalPoint_mem_basicOpen_iff, hga]
   exact ⟨hfa, norm_ne_zero_iff.mp (hga ▸ hgpos.ne')⟩
 
 open scoped Classical in

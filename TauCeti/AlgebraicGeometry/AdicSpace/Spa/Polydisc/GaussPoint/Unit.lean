@@ -103,7 +103,9 @@ noncomputable def unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltram
     closedPolydisc n K :=
   ⟨ofValuation (unitGaussValuation n K),
     (mem_closedPolydisc_iff n K _).mpr
-      ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_unitGaussValuation n K),
+      ⟨(isContinuous_ofValuation_iff _).mpr (by
+          rw [unitGaussValuation_def]
+          exact isContinuous_weightedGaussValuation _),
         fun _ hf ↦ (vle_ofValuation _ _ _).mpr <| by
           rw [map_one]
           exact unitGaussValuation_le_one_of_mem_powerBoundedSubring hf⟩⟩

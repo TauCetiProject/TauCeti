@@ -35,7 +35,6 @@ Gauss valuation at most `1` (both when `K` is nontrivially normed, using
   `TauCeti.Huber.unitGaussValuation_le_iff`, `TauCeti.Huber.unitGaussValuation_lt_iff`,
   `TauCeti.Huber.coe_unitGaussValuation_eq_norm`, `TauCeti.Huber.coe_unitGaussValuation`,
   `TauCeti.Huber.unitGaussValuation_eq_zero_iff`, `TauCeti.Huber.unitGaussValuation_weightedC`,
-  `TauCeti.Huber.unitGaussValuation_weightedX`,
   `TauCeti.Huber.exists_units_unitGaussValuation_mul_weightedC_eq_one`,
   `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring`, and
   `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`.
@@ -75,11 +74,6 @@ theorem unitGaussValuation_def :
           let : Valued K ℝ≥0 := NormedField.toValued
           exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0)) :=
   (rfl)
-
-/-- The unit Gauss valuation is continuous. -/
-theorem isContinuous_unitGaussValuation :
-    (unitGaussValuation n K).IsContinuous :=
-  isContinuous_weightedGaussValuation _
 
 section Coefficients
 
@@ -166,13 +160,6 @@ theorem unitGaussValuation_weightedC (c : K) :
     unitGaussValuation n K
         (weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight c) = ‖c‖₊ := by
   rw [unitGaussValuation_def, weightedGaussValuation_weightedC, NormedField.valuation_apply]
-
-/-- Every coordinate variable `Tᵢ` has unit Gauss valuation `1`. -/
-@[simp]
-theorem unitGaussValuation_weightedX (i : Fin n) :
-    unitGaussValuation n K
-        (weightedX (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight i) = 1 := by
-  rw [unitGaussValuation_def, weightedGaussValuation_weightedX]
 
 variable {n K} in
 /-- Every nonzero restricted power series `s` over an ultrametric normed field can be rescaled by

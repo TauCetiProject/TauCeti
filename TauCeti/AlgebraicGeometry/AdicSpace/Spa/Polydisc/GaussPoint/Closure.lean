@@ -33,27 +33,18 @@ coefficient attaining `unitGaussValuation n K s` so that `unitGaussValuation n K
 residue `ā` satisfies `p(ā) ≠ 0` gives a rational point `normClassicalPoint a ∈ R(T/s)`. When
 the residue field `𝓀[K]` is infinite, `MvPolynomial.funext` provides such a tuple `ā`, which lifts
 to `𝒪[K]ⁿ`. Since rational subsets form a basis of `closedPolydisc n K`, every open neighbourhood
-of `unitGaussPoint n K` meets `rationalPoints n K`, so `unitGaussPoint n K` lies in its closure.
-
-In particular, under those hypotheses (complete ultrametric normed field with infinite residue field
-`𝓀[K]`), any closed subset of `closedPolydisc n K` (or of any topological space receiving a
-continuous map from `closedPolydisc n K`) containing `rationalPoints n K` (or its image) also
-contains `unitGaussPoint n K` (or its image), and for `n ≥ 1` `rationalPoints n K` is therefore not
-closed.
+of `unitGaussPoint n K` meets `rationalPoints n K`, so `unitGaussPoint n K` lies in its closure,
+and for `n ≥ 1` `rationalPoints n K` is therefore not closed.
 
 Conversely, for any complete ultrametric normed field `K` whose residue field `𝓀[K]` is finite of
 cardinality `q` and `n ≥ 1`, the rational open `R({1} / (T₀^q - T₀))` contains `unitGaussPoint n K`
 (since the coefficient of `T₀` is `-1`) but no `K`-rational point (since `a₀^q - a₀` has zero
 residue and hence norm strictly less than `1`). Thus, for every complete ultrametric normed field
 `K` and `n ≥ 1`, `unitGaussPoint n K` lies in the closure of `rationalPoints n K` if and only if
-the residue field `𝓀[K]` is infinite. Independently, in dimension `0`, membership in the closure
-holds unconditionally for every complete ultrametric normed field `K`.
+the residue field `𝓀[K]` is infinite.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.unitGaussPoint_zero_mem_closure_rationalPoints`: in dimension `0`,
-  `unitGaussPoint 0 K` lies in the closure of `rationalPoints 0 K` unconditionally for any
-  complete ultrametric normed field `K`.
 * `normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero`:
   for any complete ultrametric normed field `K`, normalized basic opens `R(T/g)` around
   `unitGaussPoint n K` contain `normClassicalPoint a` whenever `ā` does not vanish on
@@ -61,16 +52,11 @@ holds unconditionally for every complete ultrametric normed field `K`.
 * `TauCeti.ValuationSpectrum.exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem`:
   over a complete ultrametric normed field with infinite residue field `𝓀[K]`, every rational
   neighbourhood of `unitGaussPoint n K` meets `rationalPoints n K`.
-* `TauCeti.ValuationSpectrum.unitGaussPoint_mem_closure_rationalPoints` and
-  `TauCeti.ValuationSpectrum.gaussPoint_mem_closure_rationalPoints`: over a complete ultrametric
-  normed field with infinite residue field `𝓀[K]`, `unitGaussPoint n K` lies in the closure of
-  `rationalPoints n K`.
-* `TauCeti.ValuationSpectrum.unitGaussPoint_mem_of_isClosed_of_forall_rationalPoint_mem`,
-  `TauCeti.ValuationSpectrum.map_unitGaussPoint_mem_of_isClosed_of_forall_rationalPoint_mem`, and
-  `TauCeti.ValuationSpectrum.not_isClosed_rationalPoints`: over a complete ultrametric normed
-  field with infinite residue field `𝓀[K]`, closed subsets containing `rationalPoints n K` (or its
-  image under a continuous map) contain the unit Gauss point (or its image), and for `n ≥ 1`
-  `rationalPoints n K` is not closed.
+* `TauCeti.ValuationSpectrum.unitGaussPoint_mem_closure_rationalPoints`,
+  `TauCeti.ValuationSpectrum.gaussPoint_mem_closure_rationalPoints`, and
+  `TauCeti.ValuationSpectrum.not_isClosed_rationalPoints`: over a complete ultrametric normed field
+  with infinite residue field `𝓀[K]`, `unitGaussPoint n K` lies in the closure of
+  `rationalPoints n K`, and for `n ≥ 1` `rationalPoints n K` is not closed.
 * `TauCeti.ValuationSpectrum.unitGaussPoint_notMem_closure_rationalPoints_of_finite`: for any
   complete ultrametric normed field with finite residue field `𝓀[K]` and `n ≥ 1`,
   `unitGaussPoint n K` does not lie in the closure of `rationalPoints n K`.
@@ -93,18 +79,6 @@ namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber
 open scoped NNReal
-
-section DimensionZero
-
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-
-/-- **In dimension `0`, the unit Gauss point lies in the closure of `rationalPoints 0 K`
-unconditionally**, without any hypothesis on the residue field. -/
-theorem unitGaussPoint_zero_mem_closure_rationalPoints :
-    unitGaussPoint 0 K ∈ closure (rationalPoints 0 K) :=
-  subset_closure unitGaussPoint_zero_mem_rationalPoints
-
-end DimensionZero
 
 section Closure
 
@@ -224,27 +198,6 @@ theorem unitGaussPoint_mem_closure_rationalPoints [Infinite 𝓀[K]] :
   have hpU : p ∈ U := by
     simpa only [Set.mem_preimage, e.symm_apply_apply] using hVU ((hmem_iff _).mpr hpV)
   exact ⟨p, hpU, hp_cl⟩
-
-/-- **Over a complete ultrametric normed field `K` with infinite residue field `𝓀[K]`, a closed
-subset of `closedPolydisc n K` containing `rationalPoints n K` contains the unit Gauss point.** -/
-theorem unitGaussPoint_mem_of_isClosed_of_forall_rationalPoint_mem
-    [Infinite 𝓀[K]] {Z : Set (closedPolydisc n K)} (hZ : IsClosed Z)
-    (hmem : ∀ p ∈ rationalPoints n K, p ∈ Z) :
-    unitGaussPoint n K ∈ Z :=
-  hZ.closure_subset_iff.mpr (fun _ hp ↦ hmem _ hp) unitGaussPoint_mem_closure_rationalPoints
-
-/-- **Closed-set propagation along a continuous map from a closed polydisc.** Over a complete
-ultrametric normed field `K` with infinite residue field `𝓀[K]`, if `φ` maps `closedPolydisc n K`
-continuously into a topological space `X` (for instance an affinoid open chart of an adic space)
-and a closed subset `Z ⊆ X` contains `φ p` for all `p ∈ rationalPoints n K`, then `Z` contains
-`φ (unitGaussPoint n K)`. -/
-theorem map_unitGaussPoint_mem_of_isClosed_of_forall_rationalPoint_mem
-    [Infinite 𝓀[K]] {X : Type*} [TopologicalSpace X]
-    {φ : closedPolydisc n K → X} (hφ : Continuous φ)
-    {Z : Set X} (hZ : IsClosed Z)
-    (hmem : ∀ p ∈ rationalPoints n K, φ p ∈ Z) :
-    φ (unitGaussPoint n K) ∈ Z :=
-  unitGaussPoint_mem_of_isClosed_of_forall_rationalPoint_mem (hZ.preimage hφ) hmem
 
 /-- **In positive dimension with infinite residue field `𝓀[K]`, `rationalPoints n K` is not a
 closed subset of `closedPolydisc n K`**: its closure contains the non-rational unit Gauss point. -/

@@ -82,12 +82,12 @@ theorem norm_evalAtHom_sub_evalAtHom_le {a b : Fin k → A}
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight) :
     ‖evalAtHom a ha f - evalAtHom b hb f‖ ≤
       ‖restrictedMvPowerSeriesGaussEquiv f‖ * ‖a - b‖ := by
-  rw [evalAtHom_eq_restrictedEval₂ a ha ha₁ f, evalAtHom_eq_restrictedEval₂ b hb hb₁ f]
-  simpa only [mul_comm ‖a - b‖] using
-    MvPowerSeries.norm_restrictedEval₂_sub_le (RingHom.id A) (fun _ ↦ le_rfl) ha₁ hb₁
-      (norm_nonneg (a - b))
-      (fun i ↦ by simpa only [mul_one, Pi.sub_apply] using norm_le_pi_norm (a - b) i)
-      (restrictedMvPowerSeriesGaussEquiv f)
+  rw [evalAtHom_eq_weightedEvalHom, evalAtHom_eq_weightedEvalHom]
+  simpa only [one_mul] using norm_weightedEvalHom_sub_weightedEvalHom_le (C := 1)
+    (φ := RingHom.id A) continuousAt_id (fun r ↦ by simp) ha₁
+    ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id A) _).mpr ha)
+    hb₁
+    ((isWeightBounded_one_weight_iff_forall_isPowerBounded (RingHom.id A) _).mpr hb) f
 
 end NormedCommRing
 
