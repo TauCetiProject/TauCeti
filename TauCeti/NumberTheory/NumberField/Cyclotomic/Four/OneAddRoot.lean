@@ -50,7 +50,7 @@ The proof proceeds in two stages:
    case evaluate every factor; raising to the odd power `2 k + 1` recovers `((1 + i) / π)₄`
    because `(2 k + 1)² ≡ 1 (mod 4)`. Arbitrary primary `λ` then factor as `m · (a₀ + b₀ i)` with
    `m ≡ 1 (mod 4)` and `IsCoprime a₀ b₀`, combining via the multiplicativity modulo `4` of the
-   exponent (`TauCeti.IsPrimaryGaussian.sub_sub_sq_sub_one_div_four_mul_modEq_four`).
+   exponent (`TauCeti.IsPrimaryGaussian.sub_sub_sq_sub_one_div_four_modEq_add`).
 
 ## Main results
 
@@ -58,8 +58,6 @@ The proof proceeds in two stages:
   `((1 + i) / m)₄ = i ^ ((m - 1) / 4)` for rational integers `m ≡ 1 (mod 4)`.
 * `TauCeti.IsPrimaryGaussian.four_dvd_sub_sub_sq_sub_one`:
   `4 ∣ a - b - b² - 1` for primary `a + b i`.
-* `TauCeti.IsPrimaryGaussian.sub_sub_sq_sub_one_div_four_mul_modEq_four`:
-  the exponent `(a - b - b² - 1) / 4` is additive modulo `4` on products of primary elements.
 * `TauCeti.IsPrimaryGaussian.powerResidueSymbolIdeal_mk_one_add_toInteger`:
   `((1 + i) / (a + b i))₄ = i ^ ((a - b - b² - 1) / 4)` for every primary `a + b i`.
 * `IsPrimitiveRoot.powerResidueSymbolIdeal_span_intCast_mk_one_add_toInteger_of_odd`:
@@ -332,45 +330,6 @@ variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
 /-! ### Integrality and multiplicativity of the exponent -/
 
-/-- **Multiplicativity of the `1 + i` supplement exponent.** For primary `a₁ + b₁ i` and
-`a₂ + b₂ i` in `𝓞 K = ℤ[i]`, the exponent `(a - b - b² - 1) / 4` of their product
-`(a₁ a₂ - b₁ b₂) + (a₁ b₂ + b₁ a₂) i` is congruent modulo `4` to the sum of their exponents. -/
-theorem IsPrimaryGaussian.sub_sub_sq_sub_one_div_four_mul_modEq_four {a₁ b₁ a₂ b₂ : ℤ}
-    (hx₁ : IsPrimaryGaussian ((a₁ : 𝓞 K) + (b₁ : 𝓞 K) * hζ.toInteger))
-    (hx₂ : IsPrimaryGaussian ((a₂ : 𝓞 K) + (b₂ : 𝓞 K) * hζ.toInteger)) :
-    ((a₁ * a₂ - b₁ * b₂) - (a₁ * b₂ + b₁ * a₂) - (a₁ * b₂ + b₁ * a₂) ^ 2 - 1) / 4 ≡
-      (a₁ - b₁ - b₁ ^ 2 - 1) / 4 + (a₂ - b₂ - b₂ ^ 2 - 1) / 4 [ZMOD 4] := by
-  have hπ₁ := hζ.isPrimaryGaussian_add_mul_iff.mp hx₁
-  have hπ₂ := hζ.isPrimaryGaussian_add_mul_iff.mp hx₂
-  simp only [Int.ModEq] at hπ₁ hπ₂
-  obtain ⟨u₁, rfl⟩ : ∃ u₁, a₁ = 2 * u₁ + 1 := ⟨(a₁ - 1) / 2, by omega⟩
-  obtain ⟨r₁, rfl⟩ : ∃ r₁, b₁ = 2 * (u₁ + 2 * r₁) := ⟨(b₁ - 2 * u₁) / 4, by omega⟩
-  obtain ⟨u₂, rfl⟩ : ∃ u₂, a₂ = 2 * u₂ + 1 := ⟨(a₂ - 1) / 2, by omega⟩
-  obtain ⟨r₂, rfl⟩ : ∃ r₂, b₂ = 2 * (u₂ + 2 * r₂) := ⟨(b₂ - 2 * u₂) / 4, by omega⟩
-  set u₃ : ℤ := u₁ + u₂ - 4 * (u₁ * r₂ + r₁ * u₂ + 2 * r₁ * r₂)
-  set r₃ : ℤ := r₁ + r₂ + 2 * u₁ * u₂ + 4 * (u₁ * r₂ + r₁ * u₂ + r₁ * r₂)
-  have hdiv (u r : ℤ) :
-      (2 * u + 1 - 2 * (u + 2 * r) - (2 * (u + 2 * r)) ^ 2 - 1) / 4 = -r - (u + 2 * r) ^ 2 := by
-    have h : 2 * u + 1 - 2 * (u + 2 * r) - (2 * (u + 2 * r)) ^ 2 - 1 =
-        4 * (-r - (u + 2 * r) ^ 2) := by ring
-    rw [h, Int.mul_ediv_cancel_left _ (by decide)]
-  have ha₃ : (2 * u₁ + 1) * (2 * u₂ + 1) - 2 * (u₁ + 2 * r₁) * (2 * (u₂ + 2 * r₂)) =
-      2 * u₃ + 1 := by simp only [u₃]; ring
-  have hb₃ : (2 * u₁ + 1) * (2 * (u₂ + 2 * r₂)) + 2 * (u₁ + 2 * r₁) * (2 * u₂ + 1) =
-      2 * (u₃ + 2 * r₃) := by simp only [u₃, r₃]; ring
-  rw [ha₃, hb₃, hdiv u₃ r₃, hdiv u₁ r₁, hdiv u₂ r₂]
-  have hsq (u r : ℤ) : -r - (u + 2 * r) ^ 2 ≡ -r - u ^ 2 [ZMOD 4] :=
-    Int.modEq_iff_dvd.mpr ⟨u * r + r ^ 2, by ring⟩
-  refine (hsq u₃ r₃).trans ((Int.ModEq.trans ?_ ((hsq u₁ r₁).add (hsq u₂ r₂)).symm))
-  have hu₃ : u₃ ≡ u₁ + u₂ [ZMOD 4] :=
-    Int.modEq_iff_dvd.mpr ⟨u₁ * r₂ + r₁ * u₂ + 2 * r₁ * r₂, by simp only [u₃]; ring⟩
-  have hr₃ : r₃ ≡ r₁ + r₂ + 2 * u₁ * u₂ [ZMOD 4] :=
-    Int.modEq_iff_dvd.mpr ⟨-(u₁ * r₂ + r₁ * u₂ + r₁ * r₂), by simp only [r₃]; ring⟩
-  refine (hr₃.neg.sub (hu₃.pow 2)).trans ?_
-  exact Int.modEq_iff_dvd.mpr ⟨u₁ * u₂, by ring⟩
-
-/-! ### Primary elements with coprime coordinates -/
-
 /-- Congruence modulo `4` matching the exponent recovered from `((1 + i) / π)₄ ^ (2 k + 1)` to
 `(a - b - b² - 1) / 4` when `π = a + b i` is primary and `b = 2 ^ k * b'` with `k ≥ 1` and `b'`
 odd. -/
@@ -614,7 +573,7 @@ theorem IsPrimaryGaussian.powerResidueSymbolIdeal_mk_one_add_toInteger {a b : �
       ← zpow_add₀ (hζ.ne_zero (by decide))]
     have hm_prim : IsPrimaryGaussian ((m : 𝓞 K) + ((0 : ℤ) : 𝓞 K) * hζ.toInteger) := by
       simpa using isPrimaryGaussian_intCast_iff (K := K).mpr hm
-    have hexp := hm_prim.sub_sub_sq_sub_one_div_four_mul_modEq_four hα₀
+    have hexp := hm_prim.sub_sub_sq_sub_one_div_four_modEq_add hα₀
     simp only [zero_mul, sub_zero, add_zero, zero_pow (by decide : 2 ≠ 0)] at hexp
     exact zpow_eq_zpow_of_modEq hζ.pow_eq_one hexp.symm
 
