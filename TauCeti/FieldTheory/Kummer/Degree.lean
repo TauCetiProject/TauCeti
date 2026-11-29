@@ -47,6 +47,8 @@ base field here need not be, so the pairing below takes its values in the top fi
 ## Main definitions
 
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
+* `TauCeti.kummerPairing`: the pairing with a nonzero `n`-th root `y` of an element of `K`, as a
+  character `σ ↦ σ y / y` of the automorphism group with values in the top field.
 
 ## Main results
 
@@ -61,14 +63,16 @@ base field here need not be, so the pairing below takes its values in the top fi
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
   `a` in `M` comes from `R` (`TauCeti.mem_range_algebraMap_of_pow_eq`).
-* `TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`: in a Galois extension, two `n`-th roots of
-  elements of `K` with the same Kummer pairing have radicands in the same class modulo `n`-th
-  powers.
+* `TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`: in a Galois extension, if two `n`-th roots
+  `y, y'` of elements `a, a'` of `K` have the same Kummer pairing, then `a = a' c ^ n` for some
+  `c ∈ K`; for nonzero radicands, `a` and `a'` have the same class in `Kˣ ⧸ (Kˣ)ⁿ`.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
   `AlgEquiv.mul_apply_div_self_of_pow_eq`: the Kummer pairing `σ y / y` only depends on `y ^ n`,
   and it is multiplicative in `y ^ n` and in `σ`.
+* `TauCeti.linearIndependent_of_injective_apply_div_self`: nonzero elements with `n`-th powers in
+  `K` and pairwise distinct Kummer pairings are linearly independent over `K`.
 
 ## References
 
@@ -138,6 +142,43 @@ theorem _root_.AlgEquiv.mul_apply_div_self_of_pow_eq (σ τ : F ≃ₐ[K] F) {y 
   rw [AlgEquiv.mul_apply, hz, map_mul, AlgEquiv.commutes,
     mul_div_cancel_right₀ _ hy0, mul_div_assoc, mul_comm]
 
+/-- The **Kummer pairing** with a nonzero `n`-th root `y` of an element of `K`: the character
+`σ ↦ σ y / y` of the `K`-automorphisms of `F`, with values in `F`. -/
+def kummerPairing {y : F} {a : K} (hy : y ^ n = algebraMap K F a) (hy0 : y ≠ 0) :
+    (F ≃ₐ[K] F) →* F where
+  toFun σ := σ y / y
+  map_one' := by simp [hy0]
+  map_mul' σ τ := σ.mul_apply_div_self_of_pow_eq τ hy
+
+/-- The value of the Kummer pairing with `y` at `σ` is `σ y / y`. -/
+@[simp]
+theorem kummerPairing_apply {y : F} {a : K} (hy : y ^ n = algebraMap K F a) (hy0 : y ≠ 0)
+    (σ : F ≃ₐ[K] F) : kummerPairing hy hy0 σ = σ y / y := by
+  simp only [kummerPairing, MonoidHom.coe_mk, OneHom.coe_mk]
+
+/-- **Dedekind's lemma for Kummer generators.** Let `K` contain a primitive `n`-th root of unity
+and let `y_t` be nonzero elements of a field extension `F` of `K` with `y_t ^ n ∈ K`. If their
+Kummer characters `σ ↦ σ(y_t) / y_t` on the automorphisms of `F/K` are pairwise distinct, the
+`y_t` are linearly independent over `K`. -/
+theorem linearIndependent_of_injective_apply_div_self {κ : Type*} {y : κ → F} {a : κ → K}
+    (hy : ∀ t, y t ^ n = algebraMap K F (a t)) (hy0 : ∀ t, y t ≠ 0)
+    (hinj : Function.Injective fun t (σ : F ≃ₐ[K] F) ↦ σ (y t) / y t) :
+    LinearIndependent K y := by
+  have hlin := (linearIndependent_monoidHom (F ≃ₐ[K] F) F).comp
+    (fun t ↦ kummerPairing (hy t) (hy0 t)) fun t t' h ↦ hinj (congrArg DFunLike.coe h)
+  rw [linearIndependent_iff'] at hlin ⊢
+  intro s g hg t ht
+  have := hlin s (fun t ↦ algebraMap K F (g t) * y t) (funext fun σ ↦ ?_) t ht
+  · simpa [hy0 t] using this
+  · simp only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, Pi.zero_apply, smul_eq_mul]
+    calc ∑ t ∈ s, algebraMap K F (g t) * y t * kummerPairing (hy t) (hy0 t) σ =
+          σ (∑ t ∈ s, g t • y t) := by
+          rw [map_sum]
+          refine Finset.sum_congr rfl fun t _ ↦ ?_
+          rw [kummerPairing_apply, Algebra.smul_def, map_mul, AlgEquiv.commutes]
+          field_simp [hy0 t]
+      _ = 0 := by rw [hg, map_zero]
+
 end RootsOfUnity
 
 /-- An `n`-th root of a unit of `K` in a nontrivial `K`-algebra is nonzero. -/
@@ -170,9 +211,9 @@ theorem mem_range_algebraMap_of_pow_eq {K R M : Type*} [Field K] [CommRing R] [F
     (by rw [hx, ← map_pow, hc, ← IsScalarTower.algebraMap_apply])
   exact ⟨algebraMap K R z * c, by rw [map_mul, ← IsScalarTower.algebraMap_apply, hz]⟩
 
-/-- **Equal Kummer characters have radicands in the same class.** In a Galois extension `F/K`,
-if `y ^ n = a` and `y' ^ n = a'` with `a, a' ∈ K` and every automorphism moves `y` and `y'` by the
-same factor `σ y / y = σ y' / y'`, then `a = a' c ^ n` for some `c ∈ K`. -/
+/-- **Equal Kummer characters relate the radicands by an `n`-th power.** In a Galois extension
+`F/K`, if `y ^ n = a` and `y' ^ n = a'` with `a, a' ∈ K` and every automorphism moves `y` and `y'`
+by the same factor `σ y / y = σ y' / y'`, then `a = a' c ^ n` for some `c ∈ K`. -/
 theorem exists_eq_mul_pow_of_apply_div_self_eq {K F : Type*} [Field K] [Field F] [Algebra K F]
     [IsGalois K F] {n : ℕ} {y y' : F} {a a' : K} (hy : y ^ n = algebraMap K F a)
     (hy' : y' ^ n = algebraMap K F a') (h : ∀ σ : F ≃ₐ[K] F, σ y / y = σ y' / y') :
@@ -389,10 +430,7 @@ private theorem relIndex_le_natCard_algEquiv_kummerField
     σ.apply_div_self_eq_mul_of_pow_eq (n := n) (by simp [mul_pow, hr])
   let ψ : Δ ⧸ P.subgroupOf Δ →* ((kummerField E n Δ ≃ₐ[K] _) →* kummerField E n Δ) :=
     QuotientGroup.lift _
-      { toFun a :=
-          { toFun σ := σ (r a) / r a
-            map_one' := by simp [hr0 a]
-            map_mul' σ τ := σ.mul_apply_div_self_of_pow_eq τ (hr a) }
+      { toFun a := kummerPairing (hr a) (hr0 a)
         map_one' := MonoidHom.ext fun σ ↦
           σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])
         map_mul' a b := MonoidHom.ext fun σ ↦ hmul σ a b }

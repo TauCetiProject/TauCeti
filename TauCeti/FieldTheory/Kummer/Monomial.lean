@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
@@ -25,10 +24,11 @@ Let `K` be a field, `n ≠ 0`, and let `βᵢ` (`i ∈ ι`, a finite type) be el
 
 span `K(β)` over `K` (`TauCeti.span_range_prod_pow_eq_adjoin`), so `[K(β) : K] ≤ n ^ #ι`, with
 equality exactly when they are linearly independent
-(`TauCeti.finrank_adjoin_range_eq_pow_iff_linearIndependent`). When `K` contains the `n`-th roots
-of unity, this happens exactly when the classes of the `αᵢ` in `Kˣ ⧸ (Kˣ)ⁿ` are independent: no
-product `∏ᵢ αᵢ ^ rᵢ` with some `rᵢ` not divisible by `n` is an `n`-th power in `K`
-(`TauCeti.linearIndependent_prod_pow_iff`, `TauCeti.finrank_adjoin_range_eq_pow_iff`).
+(`TauCeti.finrank_adjoin_range_eq_pow_iff_linearIndependent`). When `K` contains a primitive
+`n`-th root of unity, this happens exactly when no product `∏ᵢ αᵢ ^ rᵢ` with some `rᵢ` not
+divisible by `n` is an `n`-th power in `K` (`TauCeti.linearIndependent_prod_pow_iff`,
+`TauCeti.finrank_adjoin_range_eq_pow_iff`). For nonzero `αᵢ`, this says that their classes in
+`Kˣ ⧸ (Kˣ)ⁿ` are independent; for `n > 1` it forces every `αᵢ` to be nonzero.
 For instance `(α₁, α₂) = (2, 4)` over `ℚ` with `n = 2` fails, since `α₂ = 2 ^ 2`.
 
 The independence of the monomials is what separates a vanishing exponential sum into its classes
@@ -42,7 +42,7 @@ step by which the Galois conjugates of the Kummer extension separate the support
 auxiliary function, so that each class is a new auxiliary function with support refined by the
 factor `q`.
 
-The roots of unity cannot be dropped from the criterion: over `ℚ` with `n = 4`, `β = ζ₈` gives
+The root of unity cannot be dropped from the criterion: over `ℚ` with `n = 4`, `β = ζ₈` gives
 `[ℚ(β) : ℚ] = 4`, although `α = -1` has the fourth power `(-1) ^ 2 = 1 ^ 4`.
 
 ## Main results
@@ -51,14 +51,13 @@ The roots of unity cannot be dropped from the criterion: over `ℚ` with `n = 4`
 * `TauCeti.finrank_adjoin_range_le_pow`: `[K(β) : K] ≤ n ^ #ι`.
 * `TauCeti.finrank_adjoin_range_eq_pow_iff_linearIndependent`: equality holds iff the monomials
   are linearly independent.
-* `TauCeti.linearIndependent_prod_pow_iff`: over a field containing the `n`-th roots of unity,
-  the monomials are linearly independent iff the `αᵢ` are independent modulo `n`-th powers.
-* `TauCeti.finrank_adjoin_range_eq_pow_iff`: hence `[K(β) : K] = n ^ #ι` iff the `αᵢ` are
-  independent modulo `n`-th powers.
+* `TauCeti.linearIndependent_prod_pow_iff`: over a field containing a primitive `n`-th root of
+  unity, the monomials are linearly independent iff a product `∏ᵢ αᵢ ^ rᵢ` is an `n`-th power in
+  `K` only when every `rᵢ` is divisible by `n`.
+* `TauCeti.finrank_adjoin_range_eq_pow_iff`: hence `[K(β) : K] = n ^ #ι` under the same
+  condition.
 * `TauCeti.sum_filter_smul_prod_pow_eq_zero`, `TauCeti.sum_filter_mul_prod_pow_div_eq_zero`:
   a vanishing sum of monomials vanishes on each residue class of exponents.
-* `TauCeti.linearIndependent_of_injective_apply_div_self`: nonzero elements with `n`-th powers in
-  `K` and pairwise distinct Kummer characters are linearly independent over `K`.
 
 ## References
 
@@ -82,6 +81,11 @@ private theorem prod_pow_eq_algebraMap_mul_prod_pow_mod (hβ : ∀ i, β i ^ n =
   rw [map_prod, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [map_pow, ← hβ, ← pow_mul, ← pow_add, Nat.div_add_mod]
+
+/-- The `n`-th power of a monomial in the `βᵢ` is the same monomial in the `αᵢ`. -/
+private theorem prod_pow_pow_eq_algebraMap (hβ : ∀ i, β i ^ n = algebraMap K E (α i))
+    (l : ι → ℕ) : (∏ i, β i ^ l i) ^ n = algebraMap K E (∏ i, α i ^ l i) := by
+  simp_rw [← Finset.prod_pow, ← pow_mul, mul_comm _ n, pow_mul, hβ, map_prod, map_pow]
 
 section NeZero
 
@@ -179,33 +183,6 @@ section RootsOfUnity
 
 variable [NeZero n] [HasEnoughRootsOfUnity K n]
 
-/-- **Dedekind's lemma for Kummer generators.** Let `K` contain the `n`-th roots of unity and let
-`y_t` be nonzero elements of a field extension `F` of `K` with `y_t ^ n ∈ K`. If their Kummer
-characters `σ ↦ σ(y_t) / y_t` on the automorphisms of `F/K` are pairwise distinct, the `y_t` are
-linearly independent over `K`. -/
-theorem linearIndependent_of_injective_apply_div_self {F κ : Type*} [Field F] [Algebra K F]
-    {y : κ → F} {a : κ → K} (hy : ∀ t, y t ^ n = algebraMap K F (a t)) (hy0 : ∀ t, y t ≠ 0)
-    (hinj : Function.Injective fun t (σ : F ≃ₐ[K] F) ↦ σ (y t) / y t) :
-    LinearIndependent K y := by
-  let χ (t : κ) : (F ≃ₐ[K] F) →* F :=
-    { toFun σ := σ (y t) / y t
-      map_one' := by simp [hy0 t]
-      map_mul' σ τ := σ.mul_apply_div_self_of_pow_eq τ (hy t) }
-  have hlin := (linearIndependent_monoidHom (F ≃ₐ[K] F) F).comp χ fun t t' h ↦
-    hinj (congrArg DFunLike.coe h)
-  rw [linearIndependent_iff'] at hlin ⊢
-  intro s g hg t ht
-  have := hlin s (fun t ↦ algebraMap K F (g t) * y t) (funext fun σ ↦ ?_) t ht
-  · simpa [hy0 t] using this
-  · simp only [Finset.sum_apply, Pi.smul_apply, Function.comp_apply, Pi.zero_apply, smul_eq_mul]
-    calc ∑ t ∈ s, algebraMap K F (g t) * y t * χ t σ = σ (∑ t ∈ s, g t • y t) := by
-          rw [map_sum]
-          refine Finset.sum_congr rfl fun t _ ↦ ?_
-          simp only [χ, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def, map_mul,
-            AlgEquiv.commutes]
-          field_simp [hy0 t]
-      _ = 0 := by rw [hg, map_zero]
-
 /-- Kummer's argument: if no product `∏ᵢ αᵢ ^ rᵢ` with some `rᵢ` not divisible by `n` is an
 `n`-th power in `K`, the Kummer characters `σ ↦ σ(β ^ r) / β ^ r` of the Galois group of the Kummer
 field are pairwise distinct, so the monomials `β ^ r` are linearly independent. -/
@@ -224,8 +201,8 @@ private theorem linearIndependent_prod_pow_of_forall_dvd
     (Subgroup.mem_top _) (by simpa using hβ i)⟩
   have hb (i : ι) : b i ^ n = algebraMap K M (α i) := Subtype.ext (by simpa [b] using hβ i)
   let m (r : ι → Fin n) : M := ∏ i, b i ^ (r i : ℕ)
-  have hm (r : ι → Fin n) : m r ^ n = algebraMap K M (∏ i, α i ^ (r i : ℕ)) := by
-    simp_rw [m, ← Finset.prod_pow, ← pow_mul, mul_comm _ n, pow_mul, hb, map_prod, map_pow]
+  have hm (r : ι → Fin n) : m r ^ n = algebraMap K M (∏ i, α i ^ (r i : ℕ)) :=
+    prod_pow_pow_eq_algebraMap hb _
   have hm0 (r : ι → Fin n) : m r ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ fun h ↦ hα0 i <|
       (algebraMap K M).injective (by rw [← hb, h, zero_pow (NeZero.ne n), map_zero])
@@ -279,30 +256,29 @@ private theorem forall_dvd_of_linearIndependent_prod_pow
   -- `β ^ r` is an `n`-th root of `c ^ n`, so it is `z c` for some `z ∈ K`.
   obtain ⟨z, hz⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := K) (n := n)
     (x := ∏ i, β i ^ r i) (y := algebraMap K E c) <| by
-      simp_rw [← Finset.prod_pow, ← pow_mul, mul_comm _ n, pow_mul, hβ, ← map_pow, ← map_prod, hc]
+      rw [prod_pow_pow_eq_algebraMap hβ, hc, map_pow]
   set A := ∏ i, α i ^ (r i / n)
   have hA : A ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (hα0 i)
   have hrel : A • ∏ i, β i ^ ((ρ i : ℕ)) - (z * c) • ∏ i, β i ^ ((0 : ι → Fin n) i : ℕ) = 0 := by
     rw [Algebra.smul_def, Algebra.smul_def, ← prod_pow_eq_algebraMap_mul_prod_pow_mod hβ, hz]
     simp
-  by_contra hdvd
-  have hρ : ρ ≠ 0 := fun h ↦ hdvd (Nat.dvd_of_mod_eq_zero (congrArg Fin.val (congrFun h i)))
-  have := Fintype.linearIndependent_iff.1 hli (Pi.single ρ A - Pi.single 0 (z * c)) (by
-    simpa [sub_smul, Finset.sum_sub_distrib, Pi.single_apply, ite_smul] using hrel) ρ
-  simp [Pi.single_eq_of_ne hρ, hA] at this
+  have hρ := hli.eq_of_smul_apply_eq_smul_apply A (z * c) ρ 0 hA (sub_eq_zero.mp hrel)
+  exact Nat.dvd_of_mod_eq_zero (congrArg Fin.val (congrFun hρ i))
 
-/-- **Kummer's independence of radical monomials.** Let `K` contain the `n`-th roots of unity and
-let `βᵢ ^ n = αᵢ ∈ K`. The monomials `∏ᵢ βᵢ ^ rᵢ`, `0 ≤ rᵢ < n`, are linearly independent over `K`
-if and only if the `αᵢ` are independent modulo `n`-th powers: whenever `∏ᵢ αᵢ ^ rᵢ` is an `n`-th
-power in `K`, every `rᵢ` is divisible by `n`. -/
+/-- **Kummer's independence of radical monomials.** Let `K` contain a primitive `n`-th root of
+unity and let `βᵢ ^ n = αᵢ ∈ K`. The monomials `∏ᵢ βᵢ ^ rᵢ`, `0 ≤ rᵢ < n`, are linearly
+independent over `K` if and only if, whenever `∏ᵢ αᵢ ^ rᵢ` is an `n`-th power in `K`, every `rᵢ`
+is divisible by `n`. For nonzero `αᵢ`, this says that their classes in `Kˣ ⧸ (Kˣ)ⁿ` are
+independent. -/
 theorem linearIndependent_prod_pow_iff (hβ : ∀ i, β i ^ n = algebraMap K E (α i)) :
     (LinearIndependent K fun r : ι → Fin n ↦ ∏ i, β i ^ (r i : ℕ)) ↔
       ∀ r : ι → ℕ, (∃ c : K, ∏ i, α i ^ r i = c ^ n) → ∀ i, n ∣ r i :=
   ⟨forall_dvd_of_linearIndependent_prod_pow hβ, linearIndependent_prod_pow_of_forall_dvd hβ⟩
 
-/-- **The Kummer condition.** Let `K` contain the `n`-th roots of unity and let `βᵢ ^ n = αᵢ ∈ K`.
-Then `[K(β) : K] = n ^ #ι` if and only if the `αᵢ` are independent modulo `n`-th powers: whenever
-`∏ᵢ αᵢ ^ rᵢ` is an `n`-th power in `K`, every `rᵢ` is divisible by `n`. -/
+/-- **The Kummer condition.** Let `K` contain a primitive `n`-th root of unity and let
+`βᵢ ^ n = αᵢ ∈ K`. Then `[K(β) : K] = n ^ #ι` if and only if, whenever `∏ᵢ αᵢ ^ rᵢ` is an `n`-th
+power in `K`, every `rᵢ` is divisible by `n`. For nonzero `αᵢ`, this says that their classes in
+`Kˣ ⧸ (Kˣ)ⁿ` are independent. -/
 theorem finrank_adjoin_range_eq_pow_iff (hβ : ∀ i, β i ^ n = algebraMap K E (α i)) :
     finrank K (adjoin K (Set.range β)) = n ^ Fintype.card ι ↔
       ∀ r : ι → ℕ, (∃ c : K, ∏ i, α i ^ r i = c ^ n) → ∀ i, n ∣ r i := by
