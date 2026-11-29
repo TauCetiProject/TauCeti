@@ -76,8 +76,7 @@ variable (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O] [IsAdicComplete (Idea
 /-- The corrected Coleman norm `N_σ : O⟦X⟧ˣ →* O⟦X⟧ˣ` sending `f` to `σ⁻¹(N(f))`, for prime
 `p`, `(p)`-adically complete `O`, and `σ : O ≃+* O`. -/
 def correctedNorm (σ : O ≃+* O) : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
-  (Units.map (PowerSeries.map σ.symm.toRingHom).toMonoidHom).comp
-    (@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p))
+  (Units.map (PowerSeries.map σ.symm.toRingHom).toMonoidHom).comp (normUnits p O)
 
 /-- The subgroup of units of `O⟦X⟧` fixed by `correctedNorm p O σ`, for prime `p`, `(p)`-adically
 complete `O`, and `σ : O ≃+* O`. -/
@@ -90,10 +89,8 @@ variable {p O}
 @[simp]
 theorem coe_correctedNorm (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
     (correctedNorm p O σ f : O⟦X⟧) = PowerSeries.map σ.symm.toRingHom (norm p O (f : O⟦X⟧)) := by
-  simp [correctedNorm, @TauCeti.Algebra.coe_normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p),
-    norm_eq_algebraNorm]
+  simp [correctedNorm]
 
-omit [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 /-- Membership in `fixedUnits p O σ` is equality `correctedNorm p O σ f = f`. -/
 @[simp]
 theorem mem_fixedUnits_iff (σ : O ≃+* O) (f : O⟦X⟧ˣ) :

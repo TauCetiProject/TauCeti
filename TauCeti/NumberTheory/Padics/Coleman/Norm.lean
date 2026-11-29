@@ -30,9 +30,10 @@ Coleman's norm `N` and trace `τ`, with matrix, first-order, Kummer, and functor
 
 * `TauCeti.Coleman.adjoinRootEquiv`: for `[Nontrivial O]`,
   `AdjoinRoot (X ^ p - C (1 + X)) ≃ₐ[O⟦X⟧] O⟦X⟧` over `PowerSeries.frobeniusAlgebra O p`.
-* `TauCeti.Coleman.norm`, `TauCeti.Coleman.trace`,
-  `TauCeti.Coleman.leftMulMatrix`: Coleman's norm, trace, and multiplication matrix.
-* `TauCeti.Coleman.norm_eq_det_leftMulMatrix`, `TauCeti.Coleman.trace_eq_trace_leftMulMatrix`,
+* `TauCeti.Coleman.norm`, `TauCeti.Coleman.normUnits`, `TauCeti.Coleman.trace`,
+  `TauCeti.Coleman.leftMulMatrix`: Coleman's norm, unit norm, trace, and multiplication matrix.
+* `TauCeti.Coleman.norm_eq_det_leftMulMatrix`, `TauCeti.Coleman.coe_normUnits`,
+  `TauCeti.Coleman.trace_eq_trace_leftMulMatrix`,
   `TauCeti.Coleman.trace_eq_p_mul_frobeniusCoord_zero`,
   `TauCeti.Coleman.norm_one_add_frobeniusSubst_mul`,
   `TauCeti.Coleman.norm_frobeniusSubst_sub_one_add_X`, `TauCeti.Coleman.norm_one_add_X`,
@@ -189,6 +190,11 @@ defined as the determinant of `leftMulMatrix p O`; agrees with `Algebra.norm` fo
 def norm : O⟦X⟧ →* O⟦X⟧ :=
   Matrix.detMonoidHom.comp (leftMulMatrix p O).toMonoidHom
 
+/-- Coleman's multiplicative norm restricted to units, `Units.map (norm p O) : O⟦X⟧ˣ →* O⟦X⟧ˣ`,
+for prime `p` and `(p)`-adically complete `O`. -/
+def normUnits : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
+  Units.map (norm p O)
+
 /-- Coleman's trace `τ : O⟦X⟧ →ₗ[O] O⟦X⟧` for prime `p` and `(p)`-adically complete `O`, defined
 as the trace of `leftMulMatrix p O`; agrees with `Algebra.trace` for `frobeniusAlgebra O p`
 (`trace_eq_algebraTrace`). -/
@@ -228,6 +234,12 @@ theorem norm_eq_algebraNorm : norm p O = @Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (fr
       RingEquiv.apply_symm_apply]
 
 variable {p O}
+
+/-- The underlying power series of `normUnits p O f` is `norm p O f`. -/
+@[simp]
+theorem coe_normUnits (f : O⟦X⟧ˣ) :
+    (normUnits p O f : O⟦X⟧) = norm p O (f : O⟦X⟧) :=
+  Units.coe_map (norm p O) f
 
 /-- Pointwise, `Coleman.trace p O` agrees with Mathlib's `Algebra.trace` for
 `frobeniusAlgebra O p`. -/
