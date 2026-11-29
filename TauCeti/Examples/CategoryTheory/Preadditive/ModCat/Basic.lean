@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
 # Modules over the `k`-linear quiver `1 → 2` and over `ℤ`
@@ -132,10 +133,11 @@ theorem val_arrow : Subtype.val (arrow k) = 1 :=
   (rfl)
 
 /-- There are no nonzero morphisms from `2` to `1`. -/
-instance : Subsingleton (two k ⟶ one k) :=
-  have h : (0 : Fin 2) < 1 := by decide
-  ⟨fun f g ↦ Subtype.ext ((eq_zero_of_mem_homSubmodule h f.property).trans
-    (eq_zero_of_mem_homSubmodule h g.property).symm)⟩
+instance : Subsingleton (two k ⟶ one k) := by
+  change Subsingleton (homSubmodule k 1 0)
+  unfold homSubmodule
+  simp only [show (0 : Fin 2) < 1 by decide, ↓reduceIte]
+  infer_instance
 
 /-- The morphisms between two vertices `X ≤ Y` form the `k`-module `k`. -/
 noncomputable def homLinearEquiv {X Y : ArrowQuiverCat k} (h : X.vertex ≤ Y.vertex) :
@@ -150,8 +152,9 @@ arrow `1 → 2` is a map `F(2) → F(1)`, and it commutes with the actions of `r
 theorem map_smul_id_comp_map_arrow (F : ModCat.{u} (ArrowQuiverCat k)) (r : k) :
     F.obj.map (r • 𝟙 (two k)).op ≫ F.obj.map (arrow k).op =
       F.obj.map (arrow k).op ≫ F.obj.map (r • 𝟙 (one k)).op := by
-  rw [← F.obj.map_comp, ← F.obj.map_comp, ← op_comp, ← op_comp, Linear.comp_smul,
-    Linear.smul_comp, Category.comp_id, Category.id_comp]
+  have h := (AdditiveFunctor.smulEnd k r F).hom.naturality (arrow k).op
+  rw [AdditiveFunctor.smulEnd_hom_app, AdditiveFunctor.smulEnd_hom_app] at h
+  exact h.symm
 
 /-- **A module over the opposite of the quiver `1 → 2` gives a `k`-linear map `V₁ → V₂`.** The
 action of the arrow is a map `G(1) → G(2)`, commuting with the actions of `r ∈ k` through
@@ -159,8 +162,9 @@ action of the arrow is a map `G(1) → G(2)`, commuting with the actions of `r �
 theorem map_arrow_comp_map_smul_id_of_op (G : ModCat.{u} (ArrowQuiverCat k)ᵒᵖ) (r : k) :
     G.obj.map (arrow k).op.op ≫ G.obj.map (r • 𝟙 (two k)).op.op =
       G.obj.map (r • 𝟙 (one k)).op.op ≫ G.obj.map (arrow k).op.op := by
-  rw [← G.obj.map_comp, ← G.obj.map_comp, ← op_comp, ← op_comp, ← op_comp, ← op_comp,
-    Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
+  have h := (AdditiveFunctor.smulEnd k r G).hom.naturality (arrow k).op.op
+  rw [AdditiveFunctor.smulEnd_hom_app, AdditiveFunctor.smulEnd_hom_app] at h
+  exact h
 
 /-! ### Every `k`-linear map is a module
 
@@ -180,14 +184,10 @@ theorem val_eq_zero_of_vertex {X Y : ArrowQuiverCat k} (f : X ⟶ Y) (hY : Y.ver
 theorem val_id (X : ArrowQuiverCat k) : Subtype.val (𝟙 X) = 1 :=
   (rfl)
 
+-- `Submodule.coe_add` does not fire on morphisms, whose type is only definitionally a submodule.
 @[simp]
 theorem val_add {X Y : ArrowQuiverCat k} (f g : X ⟶ Y) :
     Subtype.val (f + g) = Subtype.val f + Subtype.val g :=
-  (rfl)
-
-@[simp]
-theorem val_smul {X Y : ArrowQuiverCat k} (r : k) (f : X ⟶ Y) :
-    Subtype.val (r • f) = r • Subtype.val f :=
   (rfl)
 
 variable (V₁ V₂) in
@@ -254,7 +254,7 @@ theorem ofLinearMap_map_smul_id (f : V₂ →ₗ[k] V₁) (X : ArrowQuiverCat k)
   -- By construction, a morphism acts on the copies by `contraAction`.
   change contraAction f X.vertex (Subtype.val (r • 𝟙 X)) x = r • x
   rw [mem_valueSubmodule] at hx
-  rw [contraAction_apply, val_smul, val_id, smul_eq_mul, mul_one]
+  rw [contraAction_apply, Submodule.coe_smul, val_id, smul_eq_mul, mul_one]
   split_ifs at hx ⊢ <;> ext <;> simp_all
 
 /-- The action of a morphism `c` landing at the vertex `i`, for the module over the opposite
@@ -313,7 +313,7 @@ theorem ofLinearMapOp_map_smul_id (f : V₁ →ₗ[k] V₂) (X : ArrowQuiverCat 
   -- By construction, a morphism acts on the copies by `coAction`.
   change coAction f X.vertex (Subtype.val (r • 𝟙 X)) x = r • x
   rw [mem_valueSubmodule] at hx
-  rw [coAction_apply, val_smul, val_id, smul_eq_mul, mul_one]
+  rw [coAction_apply, Submodule.coe_smul, val_id, smul_eq_mul, mul_one]
   split_ifs at hx ⊢ <;> ext <;> simp_all
 
 end OfLinearMap
@@ -362,20 +362,10 @@ theorem not_exists_epi_preadditiveYoneda_obj_intSquare (Y : SingleObj ℤᵐᵒ�
   rintro ⟨p, hp⟩
   let h : ℤᵐᵒᵖ →+ (Fin 2 → ℤ) := (p.app (op Y)).hom
   have hs : Function.Surjective h := (AddCommGrpCat.epi_iff_surjective _).mp inferInstance
-  have hmul (x : ℤᵐᵒᵖ) : h x = MulOpposite.unop x • h 1 := by
-    rw [← map_zsmul]
-    congr 1
-    exact MulOpposite.unop_injective (by simp)
-  obtain ⟨x, hx⟩ := hs (Pi.single 0 1)
-  obtain ⟨y, hy⟩ := hs (Pi.single 1 1)
-  rw [hmul] at hx hy
-  have h0 := congrFun hx 0
-  have h1 := congrFun hx 1
-  have h2 := congrFun hy 1
-  simp only [Pi.smul_apply, smul_eq_mul, Pi.single_eq_same] at h0 h2
-  simp only [Pi.smul_apply, smul_eq_mul, Pi.single_apply, one_ne_zero, ite_false] at h1
-  have hu : MulOpposite.unop x ≠ 0 := fun hz ↦ by simp [hz] at h0
-  have : h 1 1 = 0 := (mul_eq_zero.mp h1).resolve_left hu
-  simp [this] at h2
+  let e := (LinearEquiv.finTwoArrow ℤ ℤ).toAddEquiv
+  have : IsAddCyclic (ℤ × ℤ) := isAddCyclic_of_surjective
+    (e.toAddMonoidHom.comp (h.comp (MulOpposite.opAddEquiv : ℤ ≃+ ℤᵐᵒᵖ).toAddMonoidHom))
+    (e.surjective.comp (hs.comp (MulOpposite.opAddEquiv : ℤ ≃+ ℤᵐᵒᵖ).surjective))
+  exact not_isAddCyclic_prod_of_infinite_nontrivial ℤ ℤ this
 
 end TauCeti
