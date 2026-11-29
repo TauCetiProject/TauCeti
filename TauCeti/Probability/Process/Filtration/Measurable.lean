@@ -71,9 +71,6 @@ private local instance countableStateTopology : TopologicalSpace S := ⊥
 
 private local instance countableStateDiscrete : DiscreteTopology S := discreteTopology_bot S
 
-private local instance countableStateBorel : BorelSpace S :=
-  ⟨(eq_top_iff.2 fun s _ => s.to_countable.measurableSet).trans borel_eq_top_of_discrete.symm⟩
-
 -- A countable state space with measurable singletons realizes this filtration with its
 -- discrete Borel topology. The instances are local to this comparison.
 example (X : ι → Ω → S) (hX : ∀ i, Measurable (X i)) :
