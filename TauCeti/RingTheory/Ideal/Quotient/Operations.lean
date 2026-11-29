@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Operations on ideal quotients
@@ -58,7 +60,8 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`).
+(`Ideal.Quotient.smul_mk`). `Ideal.Quotient.factor` commutes with `Ideal.quotientEquivAlgOfEq`
+(`Ideal.Quotient.factor_quotientEquivAlgOfEq`).
 -/
 
 public section
@@ -238,6 +241,33 @@ theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommR
   convert hexact using 1 <;> ext b
   · simp [mul_comm]
   · simp [Quotient.mkₐ_eq_mk, ← Quotient.mk_eq_mk]
+
+/-- `Ideal.quotientEquivAlgOfEq` along a reflexive equality is the identity algebra equivalence. -/
+@[simp]
+theorem quotientEquivAlgOfEq_refl {R₁ A : Type*} [CommSemiring R₁] [Ring A] [Algebra R₁ A]
+    (I : Ideal A) [I.IsTwoSided] (h : I = I) :
+    Ideal.quotientEquivAlgOfEq R₁ h = AlgEquiv.refl := by
+  ext x
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rfl
+
+/-- `Ideal.quotientEquivAlgOfEq` agrees pointwise with `Submodule.quotEquivOfEq`. -/
+theorem quotientEquivAlgOfEq_apply_eq_submodule {R₁ A : Type*} [CommSemiring R₁] [Ring A]
+    [Algebra R₁ A] {I₁ I₂ : Ideal A} [I₁.IsTwoSided] [I₂.IsTwoSided] (h : I₁ = I₂)
+    (x : A ⧸ I₁) :
+    Ideal.quotientEquivAlgOfEq R₁ h x = Submodule.quotEquivOfEq I₁ I₂ h x := by
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rfl
+
+/-- `Ideal.Quotient.factor` commutes with `Ideal.quotientEquivAlgOfEq`. -/
+theorem Quotient.factor_quotientEquivAlgOfEq {R₁ A : Type*} [CommSemiring R₁] [Ring A]
+    [Algebra R₁ A] {I₁ I₂ J₁ J₂ : Ideal A} [I₁.IsTwoSided] [I₂.IsTwoSided]
+    [J₁.IsTwoSided] [J₂.IsTwoSided] (hI : I₁ = I₂) (hJ : J₁ = J₂)
+    (h₁ : I₁ ≤ J₁) (h₂ : I₂ ≤ J₂) (x : A ⧸ I₁) :
+    Ideal.Quotient.factor h₂ (Ideal.quotientEquivAlgOfEq R₁ hI x) =
+      Ideal.quotientEquivAlgOfEq R₁ hJ (Ideal.Quotient.factor h₁ x) := by
+  simpa only [quotientEquivAlgOfEq_apply_eq_submodule, ← Submodule.factor_eq_factor] using
+    Submodule.factor_quotEquivOfEq hI hJ h₁ h₂ x
 
 end Ideal
 

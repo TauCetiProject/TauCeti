@@ -13,7 +13,8 @@ public import TauCeti.Topology.Algebra.Ring.Compact
 
 Specializing `TauCeti/Topology/Algebra/Module/Compact/Adic.lean` via
 `IsLocalRing.isAdic_maximalIdeal` to `I = maximalIdeal R` over a compact Hausdorff noetherian
-local ring `R` gives `TauCeti.IsCompactModule.quotient_maximalIdeal_smul_top`.
+local ring `R` gives `TauCeti.IsCompactModule.quotient_maximalIdeal_smul_top` and
+`TauCeti.IsCompactModule.isAdicComplete_maximalIdeal`.
 -/
 
 public section
@@ -35,5 +36,11 @@ residue field `R ⧸ maximalIdeal R`. -/
 theorem quotient_maximalIdeal_smul_top :
     IsCompactModule (R ⧸ maximalIdeal R) (M ⧸ ((maximalIdeal R) • (⊤ : Submodule R M))) :=
   hM.quotient_smul_top_of_isAdic (isAdic_maximalIdeal R) (IsNoetherian.noetherian (maximalIdeal R))
+
+/-- **Maximal-ideal adic completeness.** Over a compact Hausdorff noetherian local ring `R` (in
+particular a compact Hausdorff discrete valuation ring), every compact `R`-module `M` is
+`(maximalIdeal R)`-adically complete and separated. -/
+theorem isAdicComplete_maximalIdeal : IsAdicComplete (maximalIdeal R) M :=
+  hM.isAdicComplete_of_isAdic (isAdic_maximalIdeal R) (IsNoetherian.noetherian (maximalIdeal R))
 
 end TauCeti.IsCompactModule

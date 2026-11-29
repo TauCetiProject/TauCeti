@@ -10,6 +10,7 @@ import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Quotient.Colon
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # One-step lifting over compact principal ideal domains
@@ -65,14 +66,15 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
   let βbar : (M ⧸ V) →ₗ[O ⧸ J₂] (O ⧸ J₂) :=
     (V.liftQ β (hV_le_ker.trans (LinearMap.ker_le_ker_comp φ _))).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective
+  have hβbar (m : M) : βbar (V.mkQ m) = mulQ (φ m) := by simp [βbar, β]
   let μ : (M ⧸ V) →ₗ[O ⧸ J₂] (M ⧸ V) := LinearMap.lsmul (O ⧸ J₂) (M ⧸ V) (Ideal.Quotient.mk J₂ ϖ)
   have hker_μ : LinearMap.ker μ.rangeRestrict ≤ LinearMap.ker βbar := fun x hx ↦ by
     obtain ⟨m, rfl⟩ := V.mkQ_surjective x
     have hμ0 : V.mkQ (ϖ • m) = 0 := by
       simpa [μ, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul] using
         congr_arg Subtype.val (LinearMap.mem_ker.mp hx)
-    simp [LinearMap.mem_ker, βbar, β,
-      LinearMap.mem_ker.mp (hV_ker ((Submodule.Quotient.mk_eq_zero V).mp hμ0))]
+    rw [LinearMap.mem_ker, hβbar,
+      LinearMap.mem_ker.mp (hV_ker ((Submodule.Quotient.mk_eq_zero V).mp hμ0)), map_zero]
   let ψ₀ : LinearMap.range μ →ₗ[O ⧸ J₂] (O ⧸ J₂) :=
     (μ.rangeRestrict.liftOfSurjective μ.surjective_rangeRestrict) ⟨βbar, hker_μ⟩
   obtain ⟨ψ, hψ⟩ := (Module.Baer.quotient_self hJ₂_ne).extension_property _
@@ -85,7 +87,8 @@ theorem exists_lift_mul {I : Ideal O} (hI : I ≠ ⊥) {ϖ : O} (hϖ : ϖ ≠ 0)
   calc φ' (ϖ • m) = (ψ.comp (LinearMap.range μ).subtype) (μ.rangeRestrict (V.mkQ m)) := by
         simp [φ', μ, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul]
     _ = ψ₀ (μ.rangeRestrict (V.mkQ m)) := by rw [hψ]
-    _ = mulQ (φ m) := by simp [ψ₀, βbar, β]
+    _ = βbar (V.mkQ m) := by simp [ψ₀]
+    _ = mulQ (φ m) := hβbar m
 
 include hM in
 /-- One-step lifting of `O`-linear maps `M →ₗ[O] O ⧸ Ideal.span {ϖ ^ (n + 1)}` with open kernel
@@ -108,8 +111,9 @@ theorem exists_lift_span_pow_succ {ϖ : O} (hϖ : ϖ ≠ 0) (n : ℕ)
       Ideal.Quotient.factor
         (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow ϖ (Nat.le_succ (n + 1))))
         (e q) = Ideal.Quotient.factor Ideal.mul_le_right q := fun q ↦ by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
-    simp [e]
+    simpa [e] using Ideal.Quotient.factor_quotientEquivAlgOfEq (R₁ := O) heq rfl
+      Ideal.mul_le_right
+      (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow ϖ (Nat.le_succ (n + 1)))) q
   refine ⟨e.toLinearMap.comp φ₀, ?_, fun m ↦ ?_⟩
   · rw [LinearMap.ker_comp_of_ker_eq_bot φ₀ (LinearEquiv.ker e.toLinearEquiv)]
     exact hopen

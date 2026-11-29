@@ -18,10 +18,12 @@ For a `K`-linearly independent family `f : ι → (V →ₗ[K] K)` over a field 
 topology, the product map `LinearMap.pi f : V →ₗ[K] (ι → K)` surjects onto every finite
 subfamily of coordinates and hence has dense range (`LinearIndependent.denseRange_pi`). When `V`
 is compact and `f : ι → (V →L[K] K)` consists of continuous linear forms into a Hausdorff space
-`K`, the evaluation map `ContinuousLinearMap.pi f : V →L[K] (ι → K)` has closed dense range and
-is therefore surjective (`LinearIndependent.surjective_continuousLinearMap_pi`). When continuous
-linear forms separate points (`SeparatingDual R V`), evaluation against any `R`-spanning family
-`f : ι → (V →L[R] R)` is injective (`SeparatingDual.injective_continuousLinearMap_pi`).
+`K` with continuous addition and continuous multiplication by each fixed scalar, the evaluation map
+`ContinuousLinearMap.pi f : V →L[K] (ι → K)` has closed dense range and is therefore surjective
+(`LinearIndependent.surjective_continuousLinearMap_pi`). When continuous linear forms separate
+points (`SeparatingDual R V`), evaluation against any `R`-spanning family `f : ι → (V →L[R] R)`
+is injective (`SeparatingDual.injective_continuousLinearMap_pi`) when `R` also has continuous
+addition and continuous multiplication by each fixed scalar.
 -/
 
 public section

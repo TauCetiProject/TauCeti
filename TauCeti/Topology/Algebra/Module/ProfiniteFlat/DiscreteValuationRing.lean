@@ -15,12 +15,15 @@ import TauCeti.Topology.Algebra.Module.Nakayama
 /-!
 # Pseudobases of profinite flat modules over compact discrete valuation rings
 
-Over a compact Hausdorff discrete valuation ring `O`, every profinite flat `O`-module `M : Type v`
-admits a *pseudobasis*: a topological `O`-linear isomorphism `M ≃L[O] (I → O)` for some `I : Type v`
-(`TauCeti.IsProfiniteFlat.exists_pseudobasis`, `TauCeti.IsProfiniteFlat.iff_exists_pseudobasis`).
-The proof lifts a continuous dual basis of the residue vector space `M ⧸ maximalIdeal O • ⊤`
-inductively along the uniformizer power quotients `O ⧸ (ϖ ^ (n + 1))` using Baer's criterion
-(`TauCeti.IsProfiniteFlat.exists_continuousLinearMap_mk_maximalIdeal_eq`) and applies topological
+Over a compact Hausdorff discrete valuation ring `O`, every continuous `O`-linear map from a
+profinite flat `O`-module `M` to the residue field `O ⧸ maximalIdeal O` lifts to a continuous
+`O`-linear map `M →L[O] O`
+(`TauCeti.IsProfiniteFlat.exists_continuousLinearMap_mk_maximalIdeal_eq`).
+This lets callers lift the residue coordinates of a continuous dual basis of
+`M ⧸ maximalIdeal O • ⊤` individually, yielding a *pseudobasis*: a topological `O`-linear
+isomorphism `M ≃L[O] (I → O)` for some `I : Type v` (`TauCeti.IsProfiniteFlat.exists_pseudobasis`,
+`TauCeti.IsProfiniteFlat.iff_exists_pseudobasis`). The proofs proceed by inductive lifting along
+the uniformizer power quotients `O ⧸ (ϖ ^ (n + 1))` using Baer's criterion and topological
 Nakayama.
 
 ## References
@@ -115,7 +118,11 @@ theorem exists_pseudobasis : ∃ I : Type v, Nonempty (M ≃L[O] (I → O)) := b
   have hπΦ (y₀ : M₀) : ePi (Φbar y₀) = e₀ y₀ := by
     obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ y₀
     ext i
-    simp [ePi, Φbar, Φ, φ₀, hF i m]
+    dsimp only [Φbar, ePi, Φ]
+    rw [Submodule.mapQ_apply, Ideal.FG.quotientSmulTopEquivPi_mk, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.pi_apply, hF i m]
+    -- `φ₀ i m` evaluates `e₀` at `Submodule.Quotient.mk m` and coordinate `i`.
+    rfl
   have hbij : Function.Bijective Φbar := by
     have hcomp : (ePi ∘ Φbar) = e₀ := funext hπΦ
     exact (ePi.bijective.of_comp_iff' Φbar).mp (hcomp ▸ e₀.bijective)

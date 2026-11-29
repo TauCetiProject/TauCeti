@@ -40,6 +40,7 @@ coefficients `map f` acts on the constant coefficient.
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
+* `PowerSeries.mk_single_one`: `PowerSeries.mk (Pi.single n 1) = X ^ n`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
@@ -208,6 +209,13 @@ theorem exists_degree_lt_coe_eq (f : R⟦X⟧) {d₀ : ℕ} (h : ∀ d ≥ d₀,
   split_ifs with hd
   · rfl
   · exact (h d (not_lt.1 hd)).symm
+
+/-- `PowerSeries.mk` sends the `n`-th unit coordinate vector `Pi.single n 1` to `X ^ n`. -/
+@[simp]
+theorem mk_single_one (n : ℕ) :
+    PowerSeries.mk (Pi.single n (1 : R)) = (PowerSeries.X : R⟦X⟧) ^ n := by
+  ext k
+  rw [PowerSeries.coeff_mk, PowerSeries.coeff_X_pow, Pi.single_apply, eq_comm]
 
 end Coeff
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
@@ -18,6 +19,9 @@ Tools for `S⟦X⟧` under `open scoped PowerSeries.WithPiTopology`:
 
 * `PowerSeries.WithPiTopology.continuousLinearEquivPi`: topological `R`-linear isomorphism
   `S⟦X⟧ ≃L[R] (ℕ → S)` via `PowerSeries.coeff` and `PowerSeries.mk`.
+* `PowerSeries.WithPiTopology.continuousLinearEquivPi_symm_single`: the inverse equivalence sends
+  the `n`-th unit coordinate vector `Pi.single n 1` to `X ^ n` (also simplified by `simp` via
+  `continuousLinearEquivPi_symm_apply` and `PowerSeries.mk_single_one`).
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: infinite products through finite
   cutoffs when factors converge to `1` `(X)`-adically.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
@@ -54,6 +58,14 @@ theorem continuousLinearEquivPi_symm_apply (c : ℕ → S) :
   ext n
   rw [← continuousLinearEquivPi_apply R S, ContinuousLinearEquiv.apply_symm_apply,
     PowerSeries.coeff_mk]
+
+-- Not `@[simp]`: `continuousLinearEquivPi_symm_apply` already simplifies the left-hand side to
+-- `PowerSeries.mk (Pi.single n 1)`, which `PowerSeries.mk_single_one` then simplifies to `X ^ n`.
+/-- Under `(continuousLinearEquivPi R S).symm`, the `n`-th unit coordinate vector `Pi.single n 1`
+maps to the monomial pseudobasis element `X ^ n`. -/
+theorem continuousLinearEquivPi_symm_single (n : ℕ) :
+    (continuousLinearEquivPi R S).symm (Pi.single n (1 : S)) = (PowerSeries.X : S⟦X⟧) ^ n := by
+  rw [continuousLinearEquivPi_symm_apply, PowerSeries.mk_single_one]
 
 end Semiring
 
