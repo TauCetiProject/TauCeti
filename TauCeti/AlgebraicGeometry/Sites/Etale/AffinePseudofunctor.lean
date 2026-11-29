@@ -7,10 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Affine étale base change
@@ -137,7 +139,43 @@ instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f] :
 
 end Hom
 
+/-- Pullbacks of affine-source étale objects again have affine source. -/
+instance (X : Scheme.{u}) : (X.affineEtaleSource).IsClosedUnderLimitsOfShape WalkingCospan where
+  limitsOfShape_le U := by
+    rintro ⟨L⟩
+    let F := Scheme.Etale.forget X ⋙ Over.forget X
+    have (i : WalkingCospan) : IsAffine ((L.diag ⋙ F).obj i) := L.prop_diag_obj i
+    exact Scheme.isAffine_of_isLimit _ (isLimitOfPreserves F L.isLimit)
+
+/-- Base change along an affine morphism preserves pairwise pullbacks of affine sources. -/
+instance Hom.preservesPullbacks_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom f] : PreservesLimitsOfShape WalkingCospan f.affineEtaleSourceBaseChange := by
+  have : PreservesLimitsOfShape WalkingCospan
+      (f.affineEtaleSourceBaseChange ⋙ X.affineEtaleSource.ι) :=
+    preservesLimitsOfShape_of_natIso f.affineEtaleSourceBaseChangeCompιIso.symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ X.affineEtaleSource.ι
+
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+instance (S : Scheme.{u}) : EssentiallySmall.{u} S.AffineEtaleSource :=
+  (essentiallySmall_congr S.affineEtaleSourceSpec.asEquivalence).mp inferInstance
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- The inclusion of affine-source étale objects in the scheme over-category. -/
+abbrev AffineScheme.affineEtaleForgetOver (X : AffineScheme.{u}) :
+    X.obj.AffineEtaleSource ⥤ Over X.obj :=
+  X.obj.affineEtaleSource.ι ⋙ _root_.AlgebraicGeometry.Scheme.Etale.forget X.obj
+
+end AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.Scheme
 
@@ -191,5 +229,41 @@ theorem affineEtalePseudofunctor_map_toFunctor {X Y : AffineScheme.{u}} (f : X �
   -- The restriction and the lift use the same small étale functor, and proof
   -- irrelevance identifies the object-property witnesses.
   rfl
+
+open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat AffineScheme
+
+private theorem affineEtaleInclusion_mapPullHom {X Z : AffineScheme.{u}} (g : X ⟶ Z)
+    {U V : Z.obj.AffineEtaleSource}
+    (φ : (affineEtalePseudofunctor.map g.op.toLoc).toFunctor.obj U ⟶
+      (affineEtalePseudofunctor.map g.op.toLoc).toFunctor.obj V) :
+    affineEtalePseudofunctorInclusion.mapPullHom φ = φ.hom := by
+  erw [Pseudofunctor.StrongTrans.mapPullHom_def]
+  -- The full-subcategory inclusion has identity naturality comparisons.
+  change 𝟙 _ ≫ φ.hom ≫ 𝟙 _ = _
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- The pullback of a morphism of affine étale objects, viewed in the scheme over-category. -/
+theorem affineEtalePullHom_forget_eq {X Y Z : AffineScheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z)
+    (d : X ⟶ Z) (h : a ≫ b = d) {U V : Z.obj.AffineEtaleSource}
+    (φ : (affineEtalePseudofunctor.map b.op.toLoc).toFunctor.obj U ⟶
+      (affineEtalePseudofunctor.map b.op.toLoc).toFunctor.obj V) :
+    (affineEtaleForgetOver X).map (pullHom (F := affineEtalePseudofunctor) φ a d d h h) =
+      (Over.pullbackCompIsoOfEq (show AffineScheme.forgetToScheme.map a ≫
+        AffineScheme.forgetToScheme.map b = AffineScheme.forgetToScheme.map d by
+          rw [← AffineScheme.forgetToScheme.map_comp, h])).inv.app
+            ((affineEtaleForgetOver Z).obj U) ≫
+        (Over.pullback (AffineScheme.forgetToScheme.map a)).map
+          ((affineEtaleForgetOver Y).map φ) ≫
+        (Over.pullbackCompIsoOfEq (show AffineScheme.forgetToScheme.map a ≫
+          AffineScheme.forgetToScheme.map b = AffineScheme.forgetToScheme.map d by
+            rw [← AffineScheme.forgetToScheme.map_comp, h])).hom.app
+              ((affineEtaleForgetOver Z).obj V) := by
+  have he := affineEtalePseudofunctorInclusion.mapPullHom_pullHom φ a d d h h
+  erw [affineEtaleInclusion_mapPullHom d, affineEtaleInclusion_mapPullHom b] at he
+  have hh := pullHom_toPseudofunctor_comp smallEtalePseudofunctor AffineScheme.forgetToScheme
+    φ.hom a d d h h
+  exact (congrArg ((_root_.AlgebraicGeometry.Scheme.Etale.forget X.obj).map)
+    (he.trans hh)).trans
+      (_root_.AlgebraicGeometry.Scheme.Hom.smallEtalePullHom_forget_eq _ _ _ _ φ.hom)
 
 end TauCeti.AlgebraicGeometry.Scheme
