@@ -26,9 +26,6 @@ open scoped WeierstrassCurve
 
 namespace TauCeti.Isogeny
 
-attribute [local simp] RingHom.comp_apply RingEquiv.toRingHom_eq_coe RingEquiv.coe_toRingHom
-  AlgHom.toRingHom_eq_coe AlgHom.coe_toRingHom
-
 variable {F K : Type*} [Field F] [Finite F] [Field K] [Algebra F K]
   [Algebra.IsAlgebraic F K] {W₁ W₂ : WeierstrassCurve F}
 
@@ -54,12 +51,9 @@ theorem existsUnique_map_eq_iff_baseChangeFrobenius_comp_eq
     have hpow (W : WeierstrassCurve F) (z : (W⁄K).toAffine.FunctionField) :
         (baseChangeFrobenius K W.toAffine).fieldPullback (W.functionFieldGaloisAction Frob z) =
           z ^ Fintype.card F := by
-      have hmap' : W.functionFieldMapBaseChange (FiniteField.frobeniusAlgHom F K) z =
-          W.functionFieldGaloisAction Frob z := by
-        simpa [hFrob] using
-          RingHom.congr_fun (W.functionFieldMapBaseChange_eq_galoisAction Frob) z
-      rw [← hmap']
-      exact fieldPullback_baseChangeFrobenius_mapBaseChange W.toAffine z
+      simpa only [← hFrob, W.functionFieldMapBaseChange_eq_galoisAction,
+        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using
+        fieldPullback_baseChangeFrobenius_mapBaseChange W.toAffine z
     have heq := congrArg fieldPullback hφ
     simp only [comp_fieldPullback] at heq
     have hfix {z : (W₂⁄K).toAffine.FunctionField}
