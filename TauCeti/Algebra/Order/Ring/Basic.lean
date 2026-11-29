@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Order.Ring.Unbundled.Basic
 import Mathlib.Tactic.ByContra
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -21,7 +22,13 @@ also locally integrable.
 
 In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s) ^ i (1 + t) ^ j` is
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
-decay estimates in `1 + ‖ξ‖ + ‖m‖`.
+decay estimates in `1 + ‖ξ‖ + ‖m‖`. Also `(n : α) * b` is nonnegative as soon as `0 < n → 0 ≤ b`
+(`TauCeti.natCast_mul_nonneg`).
+
+In an ordered semiring, `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for `0 ≤ a ≤ 1`. With subtraction this
+reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the chord of
+`a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
+Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 
 In a linearly ordered semiring with `IsStrictOrderedRing` and `ExistsAddOfLE`, the two sums
 in the binary rearrangement inequality are equal exactly when one pair of factors agrees.
@@ -36,6 +43,9 @@ This criterion gives the equality cases of weighted Chebyshev inequalities.
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
+* `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
+  `0 ≤ a ≤ 1`.
+* `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 -/
 
 public section
@@ -78,5 +88,33 @@ rearrangement sums `a * d + b * c` and `a * c + b * d` are equal if and only if 
     · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne (by simpa only [add_comm] using heq.symm)
     · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne (by simpa only [add_comm] using heq)
   · rintro (rfl | rfl) <;> simp [add_comm]
+
+/-- An upper bound of Bernoulli type: `(1 + a) ^ n + a ≤ 1 + 2 ^ n * a` for `0 ≤ a ≤ 1`, with
+equality at `a = 0` and at `a = 1`. Where subtraction is available this reads
+`(1 + a) ^ n ≤ 1 + (2 ^ n - 1) * a`. -/
+theorem one_add_pow_add_le_one_add_two_pow_mul {α : Type*} [Semiring α] [PartialOrder α]
+    [IsOrderedRing α] {a : α} (h0 : 0 ≤ a) (h1 : a ≤ 1) (n : ℕ) :
+    (1 + a) ^ n + a ≤ 1 + 2 ^ n * a := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h2 : (1 + a) ^ n ≤ 2 ^ n :=
+      pow_le_pow_left₀ (add_nonneg zero_le_one h0)
+        ((add_le_add_right h1 1).trans_eq one_add_one_eq_two) n
+    calc (1 + a) ^ (n + 1) + a = (1 + a) ^ n + a + (1 + a) ^ n * a := by
+          simp only [pow_succ, mul_add, mul_one]
+          ac_rfl
+      _ ≤ 1 + 2 ^ n * a + 2 ^ n * a := add_le_add ih (mul_le_mul_of_nonneg_right h2 h0)
+      _ = 1 + 2 ^ (n + 1) * a := by
+          simp only [pow_succ, mul_two, add_mul]
+          ac_rfl
+
+/-- In an ordered semiring, `(n : α) * b` is nonnegative whenever `0 ≤ b` holds for positive
+`n`. -/
+theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedRing α]
+    {n : ℕ} {b : α} (hb : 0 < n → 0 ≤ b) : 0 ≤ (n : α) * b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
 
 end TauCeti
