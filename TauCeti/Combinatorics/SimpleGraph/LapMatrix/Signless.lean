@@ -77,6 +77,7 @@ theorem signlessLapMatrix_apply_self {R : Type*} [AddMonoidWithOne R] (i : V) :
   simp [signlessLapMatrix, degMatrix]
 
 /-- Off the diagonal, the signless Laplacian agrees with the adjacency matrix. -/
+@[simp]
 theorem signlessLapMatrix_apply_of_ne {R : Type*} [AddMonoidWithOne R] {i j : V} (h : i ≠ j) :
     G.signlessLapMatrix R i j = G.adjMatrix R i j := by
   simp [signlessLapMatrix, degMatrix, h]
