@@ -23,7 +23,13 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 ## Main declarations
 
 * `PowerSeries.subst_exp_add`: `exp (a + b) = exp a * exp b`.
-* `PowerSeries.subst_exp_sum`: the finite-sum formula for substitutable series.
+* `TauCeti.subst_exp_sum` and `TauCeti.subst_exp_nsmul`: finite sums and natural multiples of
+  substitutable exponents. The power law uses Mathlib's `PowerSeries.exp_pow_eq_rescale_exp`.
+* `MvPowerSeries.rescale_mul_prod_pow_eq_mul_subst_exp`: rescaled factorizations multiply by
+  summing the substitutable exponents with their multiplicities.
+* `PowerSeries.rescale_subst_eq_mul_subst_exp_of_rescale_eq`: pull a rescaled factorization with
+  a substitutable exponent back along a linear series, using
+  `PowerSeries.subst_rescale_of_degree_eq_one`.
 
 ## Provenance
 
@@ -63,6 +69,14 @@ theorem subst_exp_add {a b : MvPowerSeries σ A} (ha : HasSubst a) (hb : HasSubs
   simpa [MvPowerSeries.subst_add hab, MvPowerSeries.subst_mul hab, h_comm,
     MvPowerSeries.subst_X hab] using congrArg (MvPowerSeries.subst ![a, b]) h_univ
 
+end PowerSeries
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
 /-- The exponential of a finite sum of substitutable series is the product of their
 exponentials. -/
 theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
@@ -77,5 +91,63 @@ theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ 
     have hfs j (hj : j ∈ s) := hf j (Finset.mem_insert_of_mem hj)
     have hsum : HasSubst (∑ j ∈ s, f j) := (HasSubst.ideal (S := A)).sum_mem hfs
     rw [Finset.sum_insert hi, Finset.prod_insert hi, subst_exp_add hfi hsum, ih hfs]
+
+/-- The exponential of a natural multiple of a substitutable series is the corresponding
+power of its exponential. -/
+theorem subst_exp_nsmul {E : MvPowerSeries σ A} (hE : HasSubst E) (n : ℕ) :
+    (exp A).subst (n • E) = ((exp A).subst E) ^ n := by
+  rw [← subst_pow hE, exp_pow_eq_rescale_exp, rescale_eq_subst,
+    subst_comp_subst_apply (HasSubst.smul_X' (n : A)) hE, subst_smul hE, subst_X hE,
+    Nat.cast_smul_eq_nsmul]
+
+end TauCeti
+
+namespace MvPowerSeries
+
+open PowerSeries (exp)
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
+powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The
+additional multiplier `H` contributes its rescaling to the prefactor. -/
+theorem rescale_mul_prod_pow_eq_mul_subst_exp (H : MvPowerSeries σ A)
+    {ι : Type*} {s : Finset ι} {m : ι → ℕ} {a : σ → A} {F W E : ι → MvPowerSeries σ A}
+    (hE : ∀ i ∈ s, PowerSeries.HasSubst (E i))
+    (hF : ∀ i ∈ s, (F i).rescale a = W i * (exp A).subst (E i)) :
+    (H * ∏ i ∈ s, F i ^ m i).rescale a =
+      (H.rescale a * ∏ i ∈ s, W i ^ m i) * (exp A).subst (∑ i ∈ s, m i • E i) := by
+  have hsum : (exp A).subst (∑ i ∈ s, m i • E i) =
+      ∏ i ∈ s, ((exp A).subst (E i)) ^ m i := by
+    rw [TauCeti.subst_exp_sum]
+    · exact Finset.prod_congr rfl fun i hi ↦ TauCeti.subst_exp_nsmul (hE i hi) (m i)
+    · intro i hi
+      rw [← Nat.cast_smul_eq_nsmul A]
+      exact (hE i hi).smul' _
+  have hfactor : (∏ i ∈ s, rescale a (F i ^ m i)) =
+      ∏ i ∈ s, W i ^ m i * ((exp A).subst (E i)) ^ m i :=
+    Finset.prod_congr rfl fun i hi ↦ by rw [map_pow, hF i hi, mul_pow]
+  rw [map_mul, map_prod, hfactor, Finset.prod_mul_distrib, hsum, mul_assoc]
+
+end MvPowerSeries
+
+namespace PowerSeries
+
+variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
+
+/-- Substituting a degree-one series into a rescaled factorization with substitutable
+exponent `E` pulls back both the prefactor and the exponent. -/
+theorem rescale_subst_eq_mul_subst_exp_of_rescale_eq (F : PowerSeries A)
+    {W E : PowerSeries A} {a : A} {L : MvPowerSeries σ A}
+    (hL : ∀ d ∈ Function.support L, d.degree = 1) (hE : HasSubst E)
+    (hF : F.rescale a = W * (exp A).subst E) :
+    (F.subst L).rescale (Function.const σ a) =
+      W.subst L * (exp A).subst (E.subst L) := by
+  have hL₀ : MvPowerSeries.constantCoeff L = 0 := by
+    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPowerSeries.coeff_apply]
+    by_contra hn
+    simpa using hL 0 (Function.mem_support.mpr hn)
+  have hLs := HasSubst.of_constantCoeff_zero hL₀
+  rw [← subst_rescale_of_degree_eq_one a L hL, hF, subst_mul hLs, subst_comp_subst_apply hE hLs]
 
 end PowerSeries
