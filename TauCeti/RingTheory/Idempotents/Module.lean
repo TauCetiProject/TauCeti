@@ -476,6 +476,15 @@ noncomputable def freeEquivPiOfCompleteOrthogonalIdempotents {ι : Type*} [Finty
     right_inv := fun g ↦ funext fun i ↦ funext fun j ↦
       congrFun (eRing.apply_symm_apply fun k ↦ g k j) i }
 
+/-- The componentwise decomposition of `R^m` sends a vector `f` to its quotient images modulo
+`1 - eᵢ`. -/
+@[simp]
+theorem freeEquivPiOfCompleteOrthogonalIdempotents_apply {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (m : ℕ) (f : Fin m → R) (i : ι) (j : Fin m) :
+    freeEquivPiOfCompleteOrthogonalIdempotents he m f i j =
+      Ideal.Quotient.mk (Ideal.span {1 - e i}) (f j) :=
+  (rfl)
+
 /-- For a complete orthogonal family of idempotents `eᵢ`, the product of componentwise finite free
 modules `Π i, (Fin (r i) → R ⧸ (1 - eᵢ))` is finitely generated and projective over `R`, as a
 retract of `R^m` (`m = sup r`). -/

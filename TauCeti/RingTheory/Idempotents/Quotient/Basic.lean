@@ -198,5 +198,23 @@ noncomputable def cornerRingEquivQuotient {O : Type*} [CommRing O] {e : O}
   exact (RingHom.quotientKerEquivOfSurjective fun x ↦ ⟨x.val, he.compress_val x⟩).symm.trans
     (Ideal.quotEquivOfEq hker)
 
+/-- The inverse of `cornerRingEquivQuotient` sends the quotient class of `x` to `e * x * e`. -/
+@[simp]
+theorem cornerRingEquivQuotient_symm_mk {O : Type*} [CommRing O] {e : O}
+    (he : IsIdempotentElem e) (x : O) :
+    he.cornerRingEquivQuotient.symm (Ideal.Quotient.mk (Ideal.span {1 - e}) x) =
+      he.compress x := by
+  simp only [cornerRingEquivQuotient, RingEquiv.symm_trans_apply, RingEquiv.symm_symm,
+    Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+  exact RingHom.quotientKerEquivOfSurjective_apply_mk _ x
+
+/-- `cornerRingEquivQuotient` sends an element of the corner `eOe` to its class modulo `1 - e`. -/
+@[simp]
+theorem cornerRingEquivQuotient_apply {O : Type*} [CommRing O] {e : O}
+    (he : IsIdempotentElem e) (x : he.Corner) :
+    he.cornerRingEquivQuotient x = Ideal.Quotient.mk (Ideal.span {1 - e}) x.val :=
+  (he.cornerRingEquivQuotient.symm_apply_eq.mp
+    ((cornerRingEquivQuotient_symm_mk he x.val).trans (he.compress_val x))).symm
+
 end CommRing
 end IsIdempotentElem

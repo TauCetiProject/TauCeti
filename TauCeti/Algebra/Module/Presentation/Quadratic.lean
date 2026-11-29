@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 
@@ -61,9 +60,8 @@ ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentati
 * `TauCeti.IsQuadraticallyPresented.nonempty`: extracting a `QuadraticPresentation` witness.
 * `TauCeti.QuadraticPresentation.fittingIdeal_eq`: `Fitt₀(N) = (det φ)`.
 * `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_fittingIdeal_eq_span`,
-  `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_mem_fittingIdeal`,
-  `TauCeti.QuadraticPresentation.injective_toLin'_of_det_mem_nonZeroDivisors`: regularity of
-  elements in `Fitt₀(N)` passes to `det φ` and implies injectivity of the relation map.
+  `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_mem_fittingIdeal`: regularity of
+  elements in `Fitt₀(N)` passes to `det φ`.
 * `TauCeti.QuadraticPresentation.baseChange_rel`: the base change of a presentation by `φ` is
   presented by the image of `φ`.
 * `TauCeti.isQuadraticallyPresented_iff_exists_linearEquiv`: `N` is quadratically presented iff
@@ -175,12 +173,6 @@ theorem det_mem_nonZeroDivisors_of_mem_fittingIdeal [Module.Finite R N]
   rw [P.fittingIdeal_eq, Ideal.mem_span_singleton] at hd
   obtain ⟨c, rfl⟩ := hd
   exact (mul_mem_nonZeroDivisors.mp hreg).1
-
-/-- If the determinant of the relation matrix of a quadratic presentation is a non-zero-divisor,
-then the relation map `R^m → R^m` is injective. -/
-theorem injective_toLin'_of_det_mem_nonZeroDivisors (hdet : P.rel.det ∈ nonZeroDivisors R) :
-    Function.Injective (Matrix.toLin' P.rel) :=
-  fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet hvw
 
 /-- A quadratically presented module is the cokernel of its relation matrix. -/
 def cokernelEquiv : ((Fin P.size → R) ⧸ LinearMap.range (Matrix.toLin' P.rel)) ≃ₗ[R] N :=

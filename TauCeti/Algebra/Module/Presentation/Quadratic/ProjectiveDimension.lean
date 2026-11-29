@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Module.Presentation.Quadratic
 
 import Mathlib.Algebra.Module.Shrink
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # Projective dimension of quadratically presented modules
@@ -52,7 +53,7 @@ theorem hasProjectiveDimensionLE_one_of_det_mem_nonZeroDivisors {R : Type u} [Co
   let φ : (Fin P.size → R) →ₗ[R] Shrink.{v} (Fin P.size → R) :=
     e.symm.toLinearMap.comp (Matrix.toLin' P.rel)
   have hφ_inj : Function.Injective φ :=
-    e.symm.injective.comp (P.injective_toLin'_of_det_mem_nonZeroDivisors hdet)
+    e.symm.injective.comp fun _ _ hvw ↦ Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hdet hvw
   have hrange : LinearMap.range φ = LinearMap.ker g := by
     ext x
     simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mem_ker,
