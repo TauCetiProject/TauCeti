@@ -105,6 +105,15 @@ private theorem pow_mul_eval_hasseDeriv_eq {e J ℓ c : ℕ} (hℓ : ℓ < Nat.c
   simp only [eval_mul, eval_pow, hxi, one_mul] at h
   simp only [eval_mul, eval_pow, eval_X, hq, h, mul_assoc]
 
+/-- The count of the interpolation step: if the `∑_{ℓ<M} K ℓ` conditions are fewer than the
+`e J (D + 1)` unknowns, then the index type of the conditions has fewer elements than the
+dimension of the space of unknowns. -/
+private theorem card_sigma_fin_lt_finrank {e J D M : ℕ} (K : ℕ → ℕ)
+    (h : ∑ ℓ ∈ Finset.range M, K ℓ < e * J * (D + 1)) :
+    Nat.card (Σ ℓ : Fin M, Fin (K ℓ)) < Module.finrank F (Fin e × Fin J × Fin (D + 1) → F) := by
+  simpa [Nat.card_sigma, Fin.sum_univ_eq_sum_range, Module.finrank_fintype_fun_eq_card,
+    mul_assoc] using h
+
 /-- The interpolation step for `c > 0`, where `f(x) ≠ 0` at every `x` with `f(x)^c = 1`. -/
 private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c e D J M : ℕ}
     (hc : 0 < c) (hM : M ≤ Nat.card F) (f : F[X])
@@ -131,9 +140,8 @@ private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c 
     simp [T]
   -- One condition for each coefficient of index `r < K ℓ` of `T ℓ`, for each `ℓ < M`.
   obtain ⟨a, ha, hTa⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
-    (fun k : Σ ℓ : Fin M, Fin (K ℓ) => lcoeff F (k.2 : ℕ) ∘ₗ T k.1) <| by
-      simpa [K, Nat.card_sigma, Fin.sum_univ_eq_sum_range (fun ℓ => ℓ * f.natDegree + D + J),
-        Module.finrank_fintype_fun_eq_card, mul_assoc] using hcount
+    (fun k : Σ ℓ : Fin M, Fin (K ℓ) => lcoeff F (k.2 : ℕ) ∘ₗ T k.1)
+    (card_sigma_fin_lt_finrank K (by simpa only [hK] using hcount))
   have hB (i j) : (B i j a).natDegree ≤ D := by
     rw [hBa]
     exact Nat.lt_succ_iff.mp (ofFn_natDegree_lt (by omega) _)
