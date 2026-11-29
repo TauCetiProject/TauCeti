@@ -27,7 +27,7 @@ same sections, but their charts differ by this correction.
 When `J` is differentiable at `b₀` as a section of the endomorphism bundle of `V`, so is the
 correction, and a section of `J.Fiber` that is differentiable at `b₀` in the charts of the complex
 bundle is differentiable at `b₀` as a section of `V`
-(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_totalSpace_fiberEquiv`). This lets
+(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_section_fiberEquiv`). This lets
 operators defined on sections of `V`, such as normal Cauchy–Riemann operators read through ambient
 derivatives, be stated on sections of the complex bundle `J.Fiber`.
 
@@ -63,7 +63,7 @@ variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topolog
 /-- A section of the complex bundle `J.Fiber` that is differentiable at `b₀` in its complex
 charts is differentiable at `b₀` as a section of `V`, provided `J` is differentiable at `b₀` as a
 section of the endomorphism bundle of `V`. -/
-theorem mdifferentiableAt_totalSpace_fiberEquiv (J : ContinuousComplexStructure F V) {b₀ : B}
+theorem mdifferentiableAt_section_fiberEquiv (J : ContinuousComplexStructure F V) {b₀ : B}
     (hJ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F))
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ V b →L[ℝ] V b) b (J b)) b₀)
     {σ : Π b, J.Fiber b}
