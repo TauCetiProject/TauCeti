@@ -148,7 +148,13 @@ private noncomputable def weightedDescCocone (s : Cocone (W ⋙ colimitWithWeigh
         (Category.comp_id _).symm)
 
 /-- Weighting a presheaf by a pointwise colimit of weights gives the colimit of
-the corresponding weighted colimits. -/
+the corresponding weighted colimits.
+
+The proof follows the dual of Mathlib's `Functor.weightedLimFlipObj'.preservesLimit'`
+in `Mathlib.CategoryTheory.Limits.Weighted.PreservesLimit`. Here the weighted
+colimits are described by injections, and the cocone is assumed colimiting
+at each object of the source category. This gives the universal property
+without assuming all colimits of the indexing shape exist in the weight universe. -/
 noncomputable def isColimitMapCoconeColimitWithWeight :
     IsColimit ((colimitWithWeight P).mapCocone t) where
   desc s := colimit.desc ((π t.pt).op ⋙ P) (weightedDescCocone P t ht s)
