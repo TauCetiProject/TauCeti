@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
 
+public import Mathlib.CategoryTheory.Adjunction.Unique
+
 /-!
 # Mates and conjugates
 
@@ -174,3 +176,28 @@ end Adjunction
 end MateCoherence
 
 end CategoryTheory
+
+namespace CategoryTheory.Adjunction
+
+variable {C D E F : Type*} [Category* C] [Category* D] [Category* E] [Category* F]
+    {L₁ L₁' : C ⥤ D} {R₁ : D ⥤ C}
+    {L₂ L₂' : E ⥤ F} {R₂ : F ⥤ E}
+    {G : C ⥤ E} {H : D ⥤ F}
+
+/-- The mate is unchanged when the two left adjoints are replaced by canonically
+isomorphic left adjoints with the same right adjoint. -/
+theorem mateEquiv_leftAdjointUniq (adj₁ : L₁ ⊣ R₁) (adj₁' : L₁' ⊣ R₁)
+    (adj₂ : L₂ ⊣ R₂) (adj₂' : L₂' ⊣ R₂) (α : TwoSquare G L₁' L₂' H) :
+    mateEquiv adj₁ adj₂
+      ((α.whiskerLeft (leftAdjointUniq adj₁ adj₁').inv).whiskerRight
+        (leftAdjointUniq adj₂ adj₂').hom) =
+      mateEquiv adj₁' adj₂' α := by
+  have h₁ : conjugateEquiv adj₁ adj₁' (leftAdjointUniq adj₁ adj₁').inv = 𝟙 R₁ := by
+    simp [leftAdjointUniq]
+  have h₂ : conjugateEquiv adj₂' adj₂ (leftAdjointUniq adj₂ adj₂').hom = 𝟙 R₂ := by
+    simp [leftAdjointUniq]
+  rw [mateEquiv_conjugateEquiv_vcomp _ adj₂', conjugateEquiv_mateEquiv_vcomp _ adj₁', h₁, h₂]
+  ext P
+  simp [TwoSquare.whiskerTop, TwoSquare.whiskerBottom]
+
+end CategoryTheory.Adjunction
