@@ -33,7 +33,7 @@ open FirstOrder FirstOrder.Language MeasureTheory Set TauCeti RelationalConfigur
 namespace TauCeti.Examples.RankBoundedReadings
 
 /-- The rank of the example: `0` on `A` and `1` elsewhere. -/
-noncomputable def rankOf (A : Set (RelationalConfiguration Language.graph ℕ))
+private noncomputable def rankOf (A : Set (RelationalConfiguration Language.graph ℕ))
     (c : RelationalConfiguration Language.graph ℕ) : Ordinal.{0} :=
   open Classical in if c ∈ A then 0 else 1
 
@@ -44,15 +44,12 @@ theorem exists_not_measurableSet_pairwise :
       ∀ c ∈ A, ∀ d ∈ A, isoSetoid Language.graph ℕ c d → c = d := by
   obtain ⟨g, hg, hiso⟩ := Setoid.borelReducible_iff.1
     (borelReducible_bot_of_borelComplete borelComplete_graphClass)
-  have hinj : Function.Injective (fun x ↦ (g x : RelationalConfiguration Language.graph ℕ)) :=
-    fun x y hxy ↦ (hiso x y).2 (by
-      rw [classIso_apply, show (g x : RelationalConfiguration Language.graph ℕ) = g y from hxy])
+  have hinj : Function.Injective (Subtype.val ∘ g) :=
+    Subtype.val_injective.comp fun x y hxy ↦ (hiso x y).2 (hxy ▸ Setoid.refl' _ _)
   obtain ⟨B, hB⟩ := exists_not_measurableSet_of_continuum_le (X := ℕ → Bool) (by simp)
-  refine ⟨(fun x ↦ (g x : RelationalConfiguration Language.graph ℕ)) '' B,
-    by rintro _ ⟨x, -, rfl⟩; exact (g x).property, fun hA ↦ hB ?_, ?_⟩
-  · have h := hA.preimage (measurable_subtypeVal.comp hg)
-    rwa [show Subtype.val ∘ g = fun x ↦ (g x : RelationalConfiguration Language.graph ℕ) from rfl,
-      preimage_image_eq _ hinj] at h
+  refine ⟨Subtype.val ∘ g '' B, by rintro _ ⟨x, -, rfl⟩; exact (g x).property,
+    fun hA ↦ hB ?_, ?_⟩
+  · simpa only [preimage_image_eq _ hinj] using hA.preimage (measurable_subtypeVal.comp hg)
   · rintro _ ⟨x, -, rfl⟩ _ ⟨y, -, rfl⟩ hxy
     have : x = y := (hiso x y).2 (classIso_apply.2 hxy)
     rw [this]

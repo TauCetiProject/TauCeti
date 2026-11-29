@@ -10,12 +10,16 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Card
 public import Mathlib.SetTheory.Cardinal.Continuum
 
 /-!
-# Cardinality of countably separated measurable spaces
+# Cardinality bounds for measurable spaces
 
 A countably separated measurable space, and in particular a standard Borel space, has at most
 continuum many points, since it injects measurably into Cantor space
 (`MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated`); hence so does every
 quotient of one.
+
+A countably generated σ-algebra has at most continuum many measurable sets
+(`MeasurableSpace.cardinal_measurableSet_le_continuum`), so a countably generated measurable space
+with at least continuum many points, such as Cantor space, has a non-measurable subset.
 
 ## Main results
 
