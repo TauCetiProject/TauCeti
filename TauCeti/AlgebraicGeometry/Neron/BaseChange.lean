@@ -25,6 +25,8 @@ the smoothness of `g` cannot be dropped.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Neron.MappingProperty.pullback`: the mapping property is stable
+  under base change along `g` when `P`-schemes over the new base are `P`-schemes over the old one.
 * `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.pullback`: the Néron mapping property
   is stable under smooth base change.
 * `TauCeti.AlgebraicGeometry.Neron.NeronModel.baseChange`: the base change of a Néron model of
@@ -50,15 +52,22 @@ universe u
 
 variable {η S η' S' : Scheme.{u}} {j : η ⟶ S} {g : S' ⟶ S} {j' : η' ⟶ S'} {g' : η' ⟶ η}
 
+/-- The mapping property for a class `P` of test morphisms is stable under base change along
+`g : S' ⟶ S` when every `P`-scheme over `S'` is a `P`-scheme over `S` through `g`: if `X` has the
+property relative to `j : η ⟶ S` and `j' : η' ⟶ S'`, `g' : η' ⟶ η` exhibit `η'` as the pullback
+of `j` along `g`, then `X ×_S S'` has the property relative to `j'`. -/
+theorem MappingProperty.pullback {P : ∀ ⦃X Y : Scheme.{u}⦄, (X ⟶ Y) → Prop}
+    (hP : ∀ Y : Over S', P Y.hom → P ((Over.map g).obj Y).hom) (sq : IsPullback j' g' g j)
+    {X : Over S} (h : MappingProperty P j X) : MappingProperty P j' ((Over.pullback g).obj X) where
+  bijective Y hY := (sq.bijective_over_pullback_map_iff X Y).2 (h.bijective _ (hP Y hY))
+
 /-- The Néron mapping property is stable under smooth base change: if `X` has the property
 relative to `j : η ⟶ S`, `g : S' ⟶ S` is smooth and `j' : η' ⟶ S'`, `g' : η' ⟶ η` exhibit `η'`
 as the pullback of `j` along `g`, then `X ×_S S'` has the property relative to `j'`
 (Bosch–Lütkebohmert–Raynaud, *Néron Models*, §1.2, Proposition 2(c), for étale `g`). -/
 theorem NeronMappingProperty.pullback [Smooth g] (sq : IsPullback j' g' g j) {X : Over S}
-    (h : NeronMappingProperty j X) : NeronMappingProperty j' ((Over.pullback g).obj X) where
-  bijective Y (_ : Smooth Y.hom) := by
-    have : Smooth ((Over.map g).obj Y).hom := by dsimp; infer_instance
-    exact (Over.bijective_pullback_map_iff_of_isPullback sq X Y).2 (h.bijective _ this)
+    (h : NeronMappingProperty j X) : NeronMappingProperty j' ((Over.pullback g).obj X) :=
+  MappingProperty.pullback (fun Y (_ : Smooth Y.hom) ↦ by dsimp; infer_instance) sq h
 
 namespace NeronModel
 

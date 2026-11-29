@@ -35,6 +35,8 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
   through `A` or through `B` on each member of an open cover of `T`.
 * `AlgebraicGeometry.Scheme.OpenCover.exists_lift_of_jointlyMono₂`: for a jointly monic pair
   `t, s : R ⟶ U`, a pair of morphisms `T ⟶ U` lifts to `R` once it lifts on an open cover of `T`.
+* `AlgebraicGeometry.Scheme.OpenCover.pullback₁_f_eq_counit_app_left`: the inclusions of the
+  pulled-back open cover `𝒰.pullback₁ Y.hom` are the counit components `Y ×_S 𝒰.X i ⟶ Y`.
 * `AlgebraicGeometry.Scheme.OpenCover.hom_ext_of_counit`: two `S`-morphisms out of an `S`-scheme
   `Y` agree once they agree on the restrictions `Y ×_S 𝒰.X i ⟶ Y` to an open cover `𝒰` of `S`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback_hom_ext_of_counit`: the same for morphisms out of
@@ -103,6 +105,14 @@ theorem exists_lift_of_jointlyMono₂ {T R U : Scheme.{u}} {t s : R ⟶ U} [Join
   exact ⟨𝒰.glueMorphisms r hr, 𝒰.hom_ext _ _ fun i ↦ by simp [ht],
     𝒰.hom_ext _ _ fun i ↦ by simp [hs]⟩
 
+/-- The `i`-th inclusion `Y ×_S 𝒰.X i ⟶ Y` of the open cover of an `S`-scheme `Y` pulled back from
+an open cover `𝒰` of `S` is the underlying morphism of the counit of
+`Over.map (𝒰.f i) ⊣ Over.pullback (𝒰.f i)` at `Y`. -/
+theorem pullback₁_f_eq_counit_app_left {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) (Y : Over S)
+    (i : 𝒰.I₀) :
+    (𝒰.pullback₁ Y.hom).f i = ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y).left :=
+  rfl
+
 /-- Two `S`-morphisms out of an `S`-scheme `Y` agree once they agree on the restrictions
 `Y ×_S 𝒰.X i ⟶ Y` of `Y` to the members of an open cover `𝒰` of `S`. -/
 theorem hom_ext_of_counit {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {Y T : Over S} {f₁ f₂ : Y ⟶ T}
@@ -110,12 +120,8 @@ theorem hom_ext_of_counit {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {Y T : Over 
       (Over.mapPullbackAdj (𝒰.f i)).counit.app Y ≫ f₂) : f₁ = f₂ := by
   ext1
   refine Scheme.Cover.hom_ext (𝒰.pullback₁ Y.hom) _ _ fun (i : 𝒰.I₀) ↦ ?_
-  -- The `i`-th member of `𝒰.pullback₁ Y.hom` is `pullback.fst Y.hom (𝒰.f i)` by definition. The
-  -- simp lemma `Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover` cannot rewrite it,
-  -- since the index `i` has the type `(𝒰.pullback₁ Y.hom).I₀` of the cover being rewritten (the
-  -- motive is not type correct), so the goal is restated with `change`.
-  change pullback.fst Y.hom (𝒰.f i) ≫ f₁.left = pullback.fst Y.hom (𝒰.f i) ≫ f₂.left
-  simpa using congr($(h i).left)
+  rw [pullback₁_f_eq_counit_app_left]
+  exact congr($(h i).left)
 
 /-- Two `η`-morphisms out of the base change `Y ×_S η` of an `S`-scheme `Y` along `j : η ⟶ S`
 agree once they agree on the base changes along `j` of the restrictions of `Y` to the members of
@@ -136,12 +142,9 @@ theorem pullback_hom_ext_of_counit {η S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) 
   obtain ⟨m, hm⟩ : ∃ m, m ≫
       ((Over.pullback j).map ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y)).left =
         pullback.fst (pullback.fst Y.hom j) (pullback.fst Y.hom (𝒰.f i)) :=
-    ⟨pullback.lift (pullback.snd _ _) (pullback.fst _ _ ≫ pullback.snd Y.hom j) (by
-      dsimp
-      rw [Category.assoc, ← pullback.condition, ← pullback.condition]
-      exact (pullback.condition_assoc (f := pullback.fst Y.hom j)
-        (g := pullback.fst Y.hom (𝒰.f i)) Y.hom).symm), by
-      apply pullback.hom_ext <;> simp [pullback.condition]⟩
+    ⟨(pullbackSymmetry _ _).hom ≫ (pullbackRightPullbackFstIso Y.hom j _).hom ≫
+      (pullback.congrHom pullback.condition rfl).hom, by
+        apply pullback.hom_ext <;> simp [pullback.condition]⟩
   rw [← hm, Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, h i]
 
 end AlgebraicGeometry.Scheme.OpenCover

@@ -31,6 +31,9 @@ restrictions does.
 * `TauCeti.AlgebraicGeometry.Neron.MappingProperty.of_openCover`: the mapping property for a
   class of test morphisms stable under base change and under precomposition with open immersions
   holds as soon as it holds on the members of an open cover of the base.
+* `TauCeti.AlgebraicGeometry.Neron.mappingProperty_iff_of_openCover`: for such a class which is
+  moreover stable under postcomposition with open immersions, the mapping property holds exactly
+  when it holds on every member of an open cover of the base.
 * `TauCeti.AlgebraicGeometry.Neron.neronMappingProperty_iff_of_openCover`: the Néron mapping
   property holds exactly when it holds on every member of an open cover of the base.
 
@@ -101,34 +104,55 @@ private theorem pullback_fst_comp_left_eq_pullback_snd_comp_left {X Y : Over S} 
 /-- The mapping property for a class `P` of test morphisms which is stable under base change and
 under precomposition with open immersions holds for `X` as soon as it holds for the restrictions
 `X ×_S 𝒰.X i` of `X` to the members of an open cover `𝒰` of `S`, relative to the base changes
-`j' i` of `j` (Bosch–Lütkebohmert–Raynaud, *Néron Models*, §1.4, Proposition 1). -/
+`j' i` of `j` (Bosch–Lütkebohmert–Raynaud, *Néron Models*, §1.4, Proposition 1). The local
+extensions are assembled with Mathlib's `Scheme.Cover.glueMorphisms`. -/
 theorem of_openCover (sq : ∀ i, IsPullback (j' i) (g' i) (𝒰.f i) j) {X : Over S}
     (h : ∀ i, MappingProperty P (j' i) ((Over.pullback (𝒰.f i)).obj X)) :
     MappingProperty P j X where
   bijective Y hY := by
     -- Restriction along `j` is bijective for every test object over a member of the cover.
     have hloc (i : 𝒰.I₀) (Z : Over (𝒰.X i)) (hZ : P Z.hom) :=
-      (Over.bijective_pullback_map_iff_of_isPullback (sq i) X Z).1 ((h i).bijective Z hZ)
+      ((sq i).bijective_over_pullback_map_iff X Z).1 ((h i).bijective Z hZ)
     have hY' (i : 𝒰.I₀) : P ((Over.pullback (𝒰.f i)).obj Y).hom := P.pullback_snd _ _ hY
     refine ⟨fun f₁ f₂ hf ↦ 𝒰.hom_ext_of_counit fun i ↦ (hloc i _ (hY' i)).1 ?_, fun φ ↦ ?_⟩
     · simp only [Functor.map_comp, hf]
     -- Extend `φ` on each restriction of `Y`, and glue the extensions.
     choose ψ hψ using fun i ↦ (hloc i _ (hY' i)).2
       ((Over.pullback j).map ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y) ≫ φ)
-    let 𝒱 : Y.left.OpenCover := 𝒰.pullback₁ Y.hom
+    -- The restrictions of `Y` form the open cover `𝒰.pullback₁ Y.hom` of `Y.left`: by the
+    -- definition of `Scheme.Cover.pullback₁`, its `i`-th member is
+    -- `((Over.pullback (𝒰.f i)).obj Y).left`, the source of `(ψ i).left`, and its `i`-th inclusion
+    -- is the underlying morphism of the counit at `Y`
+    -- (`Scheme.OpenCover.pullback₁_f_eq_counit_app_left`). So the `(ψ i).left` form a family on
+    -- this cover, and `compat` is its compatibility on the overlaps.
     have compat (i k : 𝒰.I₀) := pullback_fst_comp_left_eq_pullback_snd_comp_left hY
       (fun Z hZ ↦ (hloc i Z hZ).1) (hψ i) (hψ k)
-    let G : Y ⟶ X := Over.homMk (Scheme.Cover.glueMorphisms 𝒱 (fun i ↦ (ψ i).left) compat)
-      (Scheme.Cover.hom_ext 𝒱 _ _ fun i ↦ by
-        rw [← Category.assoc, Scheme.Cover.ι_glueMorphisms 𝒱 _ compat i]
-        exact (Over.w (ψ i)).trans pullback.condition.symm)
+    -- The extensions glue, by Mathlib's `Scheme.Cover.glueMorphisms`.
+    let G : Y ⟶ X := Over.homMk
+      (Scheme.Cover.glueMorphisms (𝒰.pullback₁ Y.hom) (fun i ↦ (ψ i).left) compat)
+      (Scheme.Cover.hom_ext (𝒰.pullback₁ Y.hom) _ _ fun (i : 𝒰.I₀) ↦ by
+        rw [← Category.assoc, Scheme.Cover.ι_glueMorphisms (𝒰.pullback₁ Y.hom) _ compat i,
+          𝒰.pullback₁_f_eq_counit_app_left]
+        exact (Over.w (ψ i)).trans (Over.w ((Over.mapPullbackAdj (𝒰.f i)).counit.app Y)).symm)
     have hG (i : 𝒰.I₀) : (Over.mapPullbackAdj (𝒰.f i)).counit.app Y ≫ G = ψ i := by
       ext1
-      simp only [Over.comp_left, Over.mapPullbackAdj_counit_app, Over.homMk_left, G]
-      exact Scheme.Cover.ι_glueMorphisms 𝒱 _ compat i
+      rw [Over.comp_left, ← 𝒰.pullback₁_f_eq_counit_app_left]
+      exact Scheme.Cover.ι_glueMorphisms (𝒰.pullback₁ Y.hom) _ compat i
     exact ⟨G, 𝒰.pullback_hom_ext_of_counit j fun i ↦ by rw [← Functor.map_comp, hG, hψ i]⟩
 
 end MappingProperty
+
+/-- The mapping property for a class `P` of test morphisms which is stable under base change and
+under pre- and postcomposition with open immersions is local on the base: an `S`-scheme `X` has the
+property relative to `j` exactly when, for every member `𝒰.X i` of an open cover of `S`, its
+restriction `X ×_S 𝒰.X i` has the property relative to the base change `j' i` of `j`. -/
+theorem mappingProperty_iff_of_openCover {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [P.RespectsLeft @IsOpenImmersion]
+    [P.RespectsRight @IsOpenImmersion] (sq : ∀ i, IsPullback (j' i) (g' i) (𝒰.f i) j)
+    {X : Over S} :
+    MappingProperty P j X ↔ ∀ i, MappingProperty P (j' i) ((Over.pullback (𝒰.f i)).obj X) :=
+  ⟨fun h i ↦ h.pullback (fun _ hY ↦ MorphismProperty.RespectsRight.postcomp (Q := @IsOpenImmersion)
+    (𝒰.f i) inferInstance _ hY) (sq i), MappingProperty.of_openCover sq⟩
 
 /-- The Néron mapping property is local on the base: an `S`-scheme `X` has the Néron mapping
 property relative to `j` exactly when, for every member `𝒰.X i` of an open cover of `S`, its
@@ -138,10 +162,12 @@ theorem neronMappingProperty_iff_of_openCover (sq : ∀ i, IsPullback (j' i) (g'
     {X : Over S} :
     NeronMappingProperty j X ↔
       ∀ i, NeronMappingProperty (j' i) ((Over.pullback (𝒰.f i)).obj X) := by
-  -- Instance search does not find `RespectsLeft` from Mathlib's `Respects` instance for
-  -- `@Smooth`, whose implicit binders differ from those of `MorphismProperty`.
+  -- Instance search does not find `RespectsLeft` and `RespectsRight` from Mathlib's `Respects`
+  -- instance for `@Smooth`, whose implicit binders differ from those of `MorphismProperty`.
   have : MorphismProperty.RespectsLeft @Smooth @IsOpenImmersion :=
     MorphismProperty.Respects.toRespectsLeft
-  exact ⟨fun h i ↦ h.pullback (sq i), MappingProperty.of_openCover sq⟩
+  have : MorphismProperty.RespectsRight @Smooth @IsOpenImmersion :=
+    MorphismProperty.Respects.toRespectsRight
+  exact mappingProperty_iff_of_openCover sq
 
 end TauCeti.AlgebraicGeometry.Neron

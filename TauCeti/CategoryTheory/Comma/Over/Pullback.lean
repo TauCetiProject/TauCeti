@@ -64,7 +64,7 @@ Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Cheval
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
-(`CategoryTheory.Over.bijective_pullback_map_iff_of_isPullback`).
+(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`).
 -/
 
 public section
@@ -449,40 +449,29 @@ theorem overPullbackCompMapIso_hom_app_left_snd (sq : IsPullback fst snd f g) (A
       pullback.snd A.hom fst ≫ snd := by
   simp [overPullbackCompMapIso]
 
-end IsPullback
-
-namespace Over
-
-variable {C : Type u} [Category.{v} C] {P X Y Z : C} {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z}
-  {g : Y ⟶ Z} [HasPullbacksAlong fst] [HasPullbacksAlong f] [HasPullbacksAlong g]
-
-/-- Base change along the side `fst` of a pullback square `fst ≫ f = snd ≫ g` is base change
-along `g` of the same object viewed over `Z`: for `A` over `Z` and `B` over `X`, base change along
-`fst` is bijective on morphisms `B ⟶ f^* A` exactly when base change along `g` is bijective on
-morphisms `f_! B ⟶ A`. -/
-theorem bijective_pullback_map_iff_of_isPullback (sq : IsPullback fst snd f g) (A : Over Z)
-    (B : Over X) :
-    Function.Bijective ((pullback fst).map : (B ⟶ (pullback f).obj A) → _) ↔
-      Function.Bijective ((pullback g).map : ((map f).obj B ⟶ A) → _) := by
-  rw [bijective_pullback_map_iff_bijective_counit_comp,
-    bijective_pullback_map_iff_bijective_counit_comp]
+/-- For a pullback square `fst ≫ f = snd ≫ g`, an object `A` over `Z` and an object `B` over
+`X`, base change along `fst` is bijective on morphisms `B ⟶ f^* A` exactly when base change along
+`g` is bijective on morphisms `f_! B ⟶ A`. -/
+theorem bijective_over_pullback_map_iff [HasPullbacksAlong f] (sq : IsPullback fst snd f g)
+    (A : Over Z) (B : Over X) :
+    Function.Bijective ((Over.pullback fst).map : (B ⟶ (Over.pullback f).obj A) → _) ↔
+      Function.Bijective ((Over.pullback g).map : ((Over.map f).obj B ⟶ A) → _) := by
+  rw [Over.bijective_pullback_map_iff_bijective_counit_comp,
+    Over.bijective_pullback_map_iff_bijective_counit_comp]
   -- Pushed forward along `f`, the counit for `fst` at `B` is the counit for `g` at `B` viewed
   -- over `Z`, up to the Beck–Chevalley isomorphism of the square.
-  obtain ⟨e, he⟩ : ∃ e : (map f).obj ((map fst).obj ((pullback fst).obj B)) ≅
-      (map g).obj ((pullback g).obj ((map f).obj B)),
-      e.hom ≫ (mapPullbackAdj g).counit.app ((map f).obj B) =
-        (map f).map ((mapPullbackAdj fst).counit.app B) :=
-    ⟨isoMk ((forget _).mapIso (sq.overPullbackCompMapIso.app B)) (by simp [sq.w]),
+  obtain ⟨e, he⟩ : ∃ e : (Over.map f).obj ((Over.map fst).obj ((Over.pullback fst).obj B)) ≅
+      (Over.map g).obj ((Over.pullback g).obj ((Over.map f).obj B)),
+      e.hom ≫ (Over.mapPullbackAdj g).counit.app ((Over.map f).obj B) =
+        (Over.map f).map ((Over.mapPullbackAdj fst).counit.app B) :=
+    ⟨Over.isoMk ((Over.forget _).mapIso (sq.overPullbackCompMapIso.app B)) (by simp [sq.w]),
       by ext1; simp⟩
-  have he' : Function.Bijective
-      fun u : (map g).obj ((pullback g).obj ((map f).obj B)) ⟶ A ↦ e.hom ≫ u :=
-    ⟨fun a b hab ↦ (cancel_epi _).1 hab, fun b ↦ ⟨e.inv ≫ b, by simp⟩⟩
   -- Under `Over.map f ⊣ Over.pullback f`, precomposition with the counit for `fst` becomes
   -- precomposition with `e.hom` and the counit for `g`.
-  rw [← (mapPullbackAdj f).map_comp_bijective_iff, ← he]
+  rw [← (Over.mapPullbackAdj f).map_comp_bijective_iff, ← he]
   simp_rw [Category.assoc]
-  exact he'.of_comp_iff' _
+  exact (Iso.homFromEquiv (Z := A) e.symm).bijective.of_comp_iff' _
 
-end Over
+end IsPullback
 
 end CategoryTheory
