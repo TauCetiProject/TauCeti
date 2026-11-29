@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Geometry.Manifold.FiberBundle.Prod
 
 /-!
 # Smooth maps into direct-sum bundles
@@ -15,7 +16,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 The native atlas of a direct-sum bundle has the pair of the two fibre coordinates. Thus a map
 into its total space is smooth (or differentiable) exactly when its two component bundle maps are
 smooth (or differentiable), with the same base projection. This criterion needs no finite rank,
-completeness or manifold hypothesis.
+completeness or manifold hypothesis. The smooth criterion
+`Bundle.contMDiffWithinAt_totalSpace_prod_iff` uses
+`TauCeti.ManifoldTotalSpace.contMDiffWithinAt_prod_iff` and
+`TauCeti.ManifoldTotalSpace.contMDiffWithinAt_homeomorph_comp_iff` to pass between the native
+and fibrewise charts.
 In particular the projections of a direct-sum bundle onto its summands, and the inclusions of the
 summands, are smooth maps of total spaces, and the total space of the direct sum of a bundle with a
 trivial bundle `B × F` is diffeomorphic to the product of the total space of the first summand
@@ -48,14 +53,13 @@ theorem Bundle.contMDiffWithinAt_totalSpace_prod_iff
         (fun y ↦ (⟨(f y).proj, (f y).snd.1⟩ : TotalSpace F₁ E₁)) s x ∧
       ContMDiffWithinAt J (I.prod 𝓘(𝕜, F₂)) n
         (fun y ↦ (⟨(f y).proj, (f y).snd.2⟩ : TotalSpace F₂ E₂)) s x := by
-  rw [Bundle.contMDiffWithinAt_totalSpace_iff, Bundle.contMDiffWithinAt_totalSpace_iff,
-    Bundle.contMDiffWithinAt_totalSpace_iff]
-  simp only [FiberBundle.prod_trivializationAt', contMDiffWithinAt_prod_module_iff]
-  constructor
-  · rintro ⟨hb, h₁, h₂⟩
-    exact ⟨⟨hb, h₁⟩, hb, h₂⟩
-  · rintro ⟨⟨hb, h₁⟩, -, h₂⟩
-    exact ⟨hb, h₁, h₂⟩
+  have h := TauCeti.ManifoldTotalSpace.contMDiffWithinAt_prod_iff
+    (IB := I) (I₁ := 𝓘(𝕜, F₁)) (I₂ := 𝓘(𝕜, F₂)) (IM := J) (n := n) (f := f) (s := s) (x := x)
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+  rw [TauCeti.ManifoldTotalSpace.contMDiffWithinAt_homeomorph_comp_iff,
+    TauCeti.ManifoldTotalSpace.contMDiffWithinAt_homeomorph_comp_iff,
+    TauCeti.ManifoldTotalSpace.contMDiffWithinAt_homeomorph_comp_iff] at h
+  exact h
 
 /-- A map into a direct-sum bundle is smooth exactly when both component bundle maps are smooth. -/
 theorem Bundle.contMDiffAt_totalSpace_prod_iff {f : M → TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)} {x : M} :

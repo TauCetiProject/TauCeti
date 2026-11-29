@@ -17,8 +17,10 @@ componentwise (`Bundle.Trivialization.coordChange_prod`).
 
 The projections detect smoothness of maps into the charted total space
 (`TauCeti.ManifoldTotalSpace.contMDiff_prod_iff`), using the preferred-chart criterion
-`TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff`. Pairs with equal base projections lift uniquely
-to a smooth map (`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq`), by factoring
+`TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff`. The projections themselves are smooth
+(`TauCeti.ManifoldTotalSpace.contMDiff_prod_fst`, `TauCeti.ManifoldTotalSpace.contMDiff_prod_snd`).
+Pairs with equal base projections lift uniquely to a smooth map
+(`TauCeti.ManifoldTotalSpace.existsUnique_contMDiff_of_proj_eq`), by factoring
 through the fibrewise-product diagonal with `Set.range_subset_range_iff_exists_comp` and
 cancelling the diagonal with `Function.Injective.comp_left`.
 -/
@@ -98,6 +100,28 @@ theorem contMDiff_prod_iff :
       ContMDiff IM (IB.prod I₂) n
         (fun y ↦ homeomorph F₂ E₂ ⟨(f y).proj, (f y).snd.snd⟩) := by
   simp only [ContMDiff, ← contMDiffWithinAt_univ, contMDiffWithinAt_prod_iff, forall_and]
+
+/-- The first projection of a fibrewise product is `C^n` on charted total spaces,
+without smoothness assumptions on the bundle transitions. -/
+theorem contMDiff_prod_fst :
+    ContMDiff (IB.prod (I₁.prod I₂)) (IB.prod I₁) n
+      (fun z : ManifoldTotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂) ↦
+        homeomorph F₁ E₁ ⟨((homeomorph (F₁ × F₂) (E₁ ×ᵇ E₂)).symm z).proj,
+          ((homeomorph (F₁ × F₂) (E₁ ×ᵇ E₂)).symm z).snd.fst⟩) := by
+  refine ((contMDiff_prod_iff (IB := IB) (I₁ := I₁) (I₂ := I₂)).1 ?_).1
+  simp only [Homeomorph.apply_symm_apply]
+  exact contMDiff_id
+
+/-- The second projection of a fibrewise product is `C^n` on charted total spaces,
+without smoothness assumptions on the bundle transitions. -/
+theorem contMDiff_prod_snd :
+    ContMDiff (IB.prod (I₁.prod I₂)) (IB.prod I₂) n
+      (fun z : ManifoldTotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂) ↦
+        homeomorph F₂ E₂ ⟨((homeomorph (F₁ × F₂) (E₁ ×ᵇ E₂)).symm z).proj,
+          ((homeomorph (F₁ × F₂) (E₁ ×ᵇ E₂)).symm z).snd.snd⟩) := by
+  refine ((contMDiff_prod_iff (IB := IB) (I₁ := I₁) (I₂ := I₂)).1 ?_).2
+  simp only [Homeomorph.apply_symm_apply]
+  exact contMDiff_id
 
 /-- Two `C^n` families with the same base projection lift uniquely to a `C^n` family
 in the fibrewise product. -/

@@ -16,7 +16,9 @@ on the fibrewise product of two principal bundles. It uses `TauCeti.ContMDiffFib
 with `TauCeti.PrincipalBundle.FiberProd.fiberZero`, as in the principal product atlas. The product
 action is supplied by `TauCeti.PrincipalBundle.FiberProd.instPrincipalBundle`.
 
-`TauCeti.PrincipalBundle.FiberProd.contMDiff_iff` detects smoothness by the two projections, and
+`TauCeti.PrincipalBundle.FiberProd.contMDiff_fst` and
+`TauCeti.PrincipalBundle.FiberProd.contMDiff_snd` give smoothness of the projections.
+`TauCeti.PrincipalBundle.FiberProd.contMDiff_iff` detects smoothness by those projections, and
 `TauCeti.PrincipalBundle.FiberProd.existsUnique_contMDiff_of_proj_eq` gives the unique smooth lift
 of two smooth maps with equal base projections. They use the corresponding results for general
 fibrewise products in `TauCeti.ManifoldTotalSpace`.
@@ -49,6 +51,32 @@ instance instContMDiffFiberBundle
   let := fiberZero G P
   let := fiberZero H Q
   ContMDiffFiberBundle.prod
+
+/-- The first projection of a principal fibre product is `C^n` on charted total spaces,
+without smoothness assumptions on the bundle transitions. -/
+theorem contMDiff_fst :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IG) n
+      (fun z : ManifoldTotalSpace (G × H) (FiberProd P Q) ↦
+        ManifoldTotalSpace.homeomorph G P
+          ⟨((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).proj,
+            FiberProd.fst
+              ((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).snd⟩) := by
+  let := fiberZero G P
+  let := fiberZero H Q
+  exact ManifoldTotalSpace.contMDiff_prod_fst
+
+/-- The second projection of a principal fibre product is `C^n` on charted total spaces,
+without smoothness assumptions on the bundle transitions. -/
+theorem contMDiff_snd :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IH) n
+      (fun z : ManifoldTotalSpace (G × H) (FiberProd P Q) ↦
+        ManifoldTotalSpace.homeomorph H Q
+          ⟨((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).proj,
+            FiberProd.snd
+              ((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).snd⟩) := by
+  let := fiberZero G P
+  let := fiberZero H Q
+  exact ManifoldTotalSpace.contMDiff_prod_snd
 
 variable {M EM HM : Type*} [TopologicalSpace M]
   [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]

@@ -88,6 +88,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
 * `TauCeti.ManifoldTotalSpace.contMDiff_homeomorph` and `contMDiff_homeomorph_symm`: for a normed
   space fibre with its self model, the new charts are `C^n` compatible with
   `FiberBundle.chartedSpace`.
+* `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_homeomorph_comp_iff`: transferring a family to
+  these compatible charts preserves and reflects smoothness within a set at a point.
 
 ## References
 
@@ -759,6 +761,18 @@ theorem contMDiff_homeomorph_symm :
     ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F)) n (homeomorph F E).symm := fun x ↦
   Bundle.contMDiffAt_totalSpace_iff.2 ⟨contMDiff_proj n F E IB 𝓘(𝕜, F) x,
     contMDiffAt_trivializationAt_snd n IB 𝓘(𝕜, F) x⟩
+
+/-- For a normed fibre with its self model, transporting a family into the charted copy
+of the total space preserves and reflects `C^n` smoothness within a set at a point. -/
+theorem contMDiffWithinAt_homeomorph_comp_iff
+    {f : M → TotalSpace F E} {s : Set M} {x : M} :
+    ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F)) n (fun y ↦ homeomorph F E (f y)) s x ↔
+      ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F)) n f s x := by
+  let e : TotalSpace F E ≃ₘ^n⟮IB.prod 𝓘(𝕜, F), IB.prod 𝓘(𝕜, F)⟯ ManifoldTotalSpace F E :=
+    { homeomorph F E with
+      contMDiff_toFun := contMDiff_homeomorph n F E IB
+      contMDiff_invFun := contMDiff_homeomorph_symm n F E IB }
+  exact e.contMDiffWithinAt_diffeomorph_comp_iff le_rfl
 
 end ManifoldTotalSpace
 
