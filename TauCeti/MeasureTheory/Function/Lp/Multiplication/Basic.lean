@@ -131,11 +131,8 @@ theorem multiplicationOperator_add (a b : Lp 𝕜 ∞ μ) :
 
 @[simp]
 theorem multiplicationOperator_neg (a : Lp 𝕜 ∞ μ) :
-    multiplicationOperator (E := E) (p := p) (-a) = -multiplicationOperator a := by
-  ext f
-  filter_upwards [multiplicationOperator_ae (-a) f, multiplicationOperator_ae a f,
-    Lp.coeFn_neg a, Lp.coeFn_neg (multiplicationOperator a f)] with x h₁ h₂ ha hf
-  rw [h₁, ha, Pi.neg_apply, neg_smul, neg_apply, hf, Pi.neg_apply, h₂]
+    multiplicationOperator (E := E) (p := p) (-a) = -multiplicationOperator a :=
+  ContinuousLinearMap.ext fun f ↦ Lp.neg_smul a f
 
 @[simp]
 theorem multiplicationOperator_sub (a b : Lp 𝕜 ∞ μ) :

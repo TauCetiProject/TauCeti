@@ -238,9 +238,9 @@ theorem le_commutant_comm : M ≤ N.commutant ↔ N ≤ M.commutant := by
 
 /-- A von Neumann algebra is commutative if and only if it is contained in its commutant. -/
 theorem isMulCommutative_iff_le_commutant : IsMulCommutative M ↔ M ≤ M.commutant := by
-  rw [isMulCommutative_iff]
-  exact ⟨fun h x hx ↦ mem_commutant_iff.mpr fun y hy ↦ congrArg Subtype.val (h ⟨y, hy⟩ ⟨x, hx⟩),
-    fun h ⟨x, hx⟩ ⟨y, hy⟩ ↦ Subtype.ext (mem_commutant_iff.mp (h hy) x hx)⟩
+  rw [isMulCommutative_iff_of_setLike]
+  exact ⟨fun h x hx ↦ mem_commutant_iff.mpr fun y hy ↦ h y hy x hx,
+    fun h x hx y hy ↦ mem_commutant_iff.mp (h hy) x hx⟩
 
 /-- A von Neumann algebra that equals its own commutant (a maximal abelian self-adjoint algebra)
 is commutative. -/
