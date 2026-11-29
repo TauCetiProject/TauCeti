@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Automorphism.Outer
-public import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Finiteness
 
 /-!
@@ -35,29 +34,6 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 -/
 
 public section
-
-namespace MonoidHom
-
-namespace ConjugacyClass
-
-variable {G K : Type*} [Group G] [Group K]
-
-/-- The pullback action descends to the outer automorphism group. -/
-instance : MulAction (TauCeti.OuterAut G) (ConjugacyClass G K) :=
-  MulAction.ofEndHom <| QuotientGroup.lift _
-    (MulAction.toEndHom (M := MulAut G) (α := ConjugacyClass G K)) <| by
-      rintro _ ⟨g, rfl⟩
-      exact funext (conj_smul g)
-
-/-- Passing to the outer class preserves the action on conjugacy classes. -/
-@[simp]
-theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
-    (φ : TauCeti.OuterAut G) • c = φ • c := by
-  rfl
-
-end ConjugacyClass
-
-end MonoidHom
 
 namespace TauCeti
 
