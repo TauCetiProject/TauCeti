@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
-import Mathlib.Topology.MetricSpace.Antilipschitz
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!
@@ -26,14 +24,12 @@ For a fixed `x ≠ 0`, the distance between `[𝟙_s x]` and `[𝟙_t x]` is `�
 a countable dense subset of these classes yields a countable measure-dense family of sets. These
 two arguments work for every `1 ≤ p ≤ ∞`.
 
-The approach follows Mathlib's `MeasureTheory.completeSpace_of_completeSpace_Lp`, and the
-nontriviality criterion `TauCeti.nontrivial_Lp_iff` adapts
-`MeasureTheory.nontrivial_Lp_real_of_nontrivial_Lp`.
+The approach follows Mathlib's `MeasureTheory.completeSpace_of_completeSpace_Lp`. The
+nontriviality criterion `TauCeti.nontrivial_Lp_iff`, which locates the set of finite positive
+measure in the characterization, is in `TauCeti.MeasureTheory.Function.Lp.Basic`.
 
 ## Main results
 
-* `TauCeti.nontrivial_Lp_iff`: for `0 < p < ∞`, `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero
-  and some measurable set has finite positive measure.
 * `TauCeti.separableSpace_of_separableSpace_Lp`: if `Lᵖ(μ; E)` is separable and some measurable set
   has finite positive measure, then `E` is separable.
 * `TauCeti.isSeparable_of_separableSpace_Lp`: if `Lᵖ(μ; E)` is separable and `E` is nonzero, then
@@ -55,35 +51,6 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
-
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
-measurable set has finite positive measure. -/
-theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
-    Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
-  constructor
-  · intro h
-    refine ⟨?_, ?_⟩
-    · by_contra hE
-      rw [not_nontrivial_iff_subsingleton] at hE
-      obtain ⟨f, g, hfg⟩ := h
-      exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
-    obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
-    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
-      |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
-    exact ⟨s, hs, hμs0.ne', hμs.ne⟩
-  · rintro ⟨⟨c, d, hcd⟩, s, hs, hμs0, hμs⟩
-    refine ⟨indicatorConstLp p hs hμs (c - d), 0, ?_⟩
-    simp [hμs0, sub_eq_zero, hcd]
-
-/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
-measurable set of finite measure is null. -/
-theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
-    Subsingleton (Lp E p μ) ↔
-      Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
-  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp,
-    ← not_nontrivial_iff_subsingleton, not_and_or, not_exists]
-  refine or_congr_right (forall_congr' fun s ↦ ?_)
-  tauto
 
 variable (p) in
 /-- Separability of a Bochner space `Lᵖ(μ; E)` forces separability of `E`, as soon as some

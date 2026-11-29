@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
+import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -16,7 +17,10 @@ Mathlib provides `MeasureTheory.MemLp.toLp_zero`, `MeasureTheory.MemLp.toLp_add`
 `MeasureTheory.Lp.coeFn_finsetSum`, as well as `MeasureTheory.memLp_finsetSum` and
 `MeasureTheory.memLp_finsetSum'`. This file records the companion identities identifying the `Lp`
 class of a finite sum of `Lᵖ` functions with the sum of their `Lp` classes, for any `MemLp`
-witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure.
+witness on the sum, and registers `Unique (Lp E p (0 : Measure α))` on the zero measure. More
+generally, for `0 < p < ∞`, `Lp E p μ` is zero exactly when `E` is zero or every measurable set of
+finite measure is null; the nontriviality criterion adapts Mathlib's
+`MeasureTheory.nontrivial_Lp_real_of_nontrivial_Lp`.
 
 Mathlib describes the representatives of sums, negatives and scalar multiples in `Lᵖ` almost
 everywhere (`MeasureTheory.Lp.coeFn_add` and its siblings); this file records the forms that
@@ -55,6 +59,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
+* `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
+  nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
 * `MeasureTheory.Lp.ofRealLI`, `MeasureTheory.Lp.reCLM`, `MeasureTheory.Lp.imCLM`: scalar inclusion
   and real/imaginary parts on `Lp 𝕜 p μ` for an `RCLike` field `𝕜`.
 -/
@@ -277,6 +283,49 @@ instance instUniqueZero {α E : Type*} {_ : MeasurableSpace α} [NormedAddCommGr
     {p : ℝ≥0∞} : Unique (Lp E p (0 : Measure α)) where
   default := 0
   uniq _ := Lp.ext (by rw [Filter.EventuallyEq, ae_zero]; exact Filter.eventually_bot)
+
+end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+
+/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is nonzero exactly when `E` is nonzero and some
+measurable set has finite positive measure. -/
+theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Nontrivial (Lp E p μ) ↔ Nontrivial E ∧ ∃ s, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ := by
+  constructor
+  · intro h
+    refine ⟨?_, ?_⟩
+    · by_contra hE
+      rw [not_nontrivial_iff_subsingleton] at hE
+      obtain ⟨f, g, hfg⟩ := h
+      exact hfg (Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _))
+    obtain ⟨f, hf⟩ := exists_ne (0 : Lp E p μ)
+    obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
+      |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
+    exact ⟨s, hs, hμs0.ne', hμs.ne⟩
+  · rintro ⟨⟨c, d, hcd⟩, s, hs, hμs0, hμs⟩
+    refine ⟨indicatorConstLp p hs hμs (c - d), 0, fun h ↦ ?_⟩
+    rw [← Lp.norm_eq_zero_iff (pos_iff_ne_zero.2 hp0), norm_indicatorConstLp' hp0 hμs0] at h
+    exact mul_ne_zero (norm_ne_zero_iff.2 (sub_ne_zero.2 hcd))
+      (Real.rpow_pos_of_pos (ENNReal.toReal_pos hμs0 hμs) _).ne' h
+
+/-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
+measurable set of finite measure is null. -/
+theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    Subsingleton (Lp E p μ) ↔
+      Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp,
+    ← not_nontrivial_iff_subsingleton, not_and_or, not_exists]
+  refine or_congr_right (forall_congr' fun s ↦ ?_)
+  tauto
+
+end TauCeti
+
+namespace MeasureTheory.Lp
 
 section RCLike
 
