@@ -16,20 +16,20 @@ Let `δ = ∏_{i < j} (X j - X i)` be the Vandermonde product of the variables o
 (`MvPolynomial.rename_vandermonde`), so `δ ^ 2`, the discriminant of `∏ i, (X - X i)`, is
 symmetric.
 
-Over a domain `R` in which `2 ≠ 0`:
+Over a commutative ring `R` in which `2` is regular:
 
 * a polynomial that changes sign under every transposition of two variables vanishes on each
-  diagonal `X i = X j`, so it is divisible by each prime `X j - X i`, and hence by `δ`
+  diagonal `X i = X j`, so it is divisible by each difference `X j - X i`, and hence by `δ`
   (`MvPolynomial.vandermonde_dvd_of_rename_swap`);
 * a symmetric polynomial divisible by one difference `X a - X b` is divisible by all of them, so
   by `δ`; the quotient is antisymmetric, so it is divisible by `δ` again, and the polynomial is
   divisible by `δ ^ 2` (`MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`);
-* consequently, for `n ≥ 2`, `δ ^ 2` is a prime element of the symmetric subalgebra
+* over a domain and for `n ≥ 2`, `δ ^ 2` is a prime element of the symmetric subalgebra
   (`MvPolynomial.prime_vandermonde_sq`). Through the fundamental theorem of symmetric polynomials
   this says that the discriminant of the generic monic polynomial of degree `n` is prime.
 
-The hypothesis `2 ≠ 0` cannot be dropped: in characteristic `2` the Vandermonde product `δ` is
-itself symmetric, and `δ ^ 2` is not prime among symmetric polynomials.
+The regularity hypothesis on `2` is essential for primality. In characteristic `2` the
+Vandermonde product `δ` is itself symmetric, and `δ ^ 2` is not prime among symmetric polynomials.
 
 ## Main results
 
@@ -56,9 +56,7 @@ theorem isSymmetric_vandermonde_sq :
   intro e
   rw [map_pow, rename_vandermonde, smul_pow, Int.units_sq, one_smul]
 
-variable [IsDomain R]
-
-/-- Over a domain, a polynomial divisible by each difference `X j - X i` of two variables is
+/-- A polynomial divisible by each difference `X j - X i` of two variables is
 divisible by their product, the Vandermonde product. -/
 theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
     (h : ∀ i j : Fin n, i < j → X j - X i ∣ p) :
@@ -69,7 +67,7 @@ theorem vandermonde_dvd_of_forall_dvd {p : MvPolynomial (Fin n) R}
   exact fun q hq hswap ↦ (mem_filter.1 hq).2.not_gt (mem_filter.1 hswap).2
 
 open TauCeti in
-/-- Over a domain, a polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two
+/-- A polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two
 variables with the same label is divisible by the product over the labels of the Vandermonde
 products. -/
 theorem prod_vandermonde_dvd_of_forall_dvd {Φ : Type*} [Fintype Φ] (P : MvPolynomial (Φ × Fin n) R)
@@ -88,32 +86,32 @@ theorem prod_vandermonde_dvd_of_forall_dvd {Φ : Type*} [Fintype Φ] (P : MvPoly
       rintro ⟨τ, i, j⟩ ⟨σ, a, b⟩ he
       simp only [Prod.mk.injEq] at he ⊢
       exact ⟨he.1.1, he.1.2, he.2.2⟩⟩
+  have he (τ : Φ) (i j : Fin n) : e (τ, i, j) = ((τ, i), (τ, j)) := rfl
   let s := (univ : Finset Φ) ×ˢ ({q : Fin n × Fin n | q.1 < q.2} : Finset (Fin n × Fin n))
   have hlt (x) (hx : x ∈ s) : x.2.1 < x.2.2 := by simpa [s] using hx
   have hordered (x) (hx : x ∈ s.map e) : x.1.2 < x.2.2 := by
-    obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
-    exact hlt y hy
+    obtain ⟨⟨τ, i, j⟩, hy, rfl⟩ := mem_map.mp hx
+    simpa only [he] using hlt (τ, i, j) hy
   have hdvd : ∏ x ∈ s.map e, (X x.2 - X x.1) ∣ P := by
     refine P.prod_X_sub_X_dvd_of_forall_dvd
       (fun x hx hswap ↦ (hordered x hx).not_gt (hordered x.swap hswap)) ?_
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
-    exact h _ _ _ (hlt y hy)
+    obtain ⟨⟨τ, i, j⟩, hy, rfl⟩ := mem_map.mp hx
+    simpa only [he] using h τ i j (hlt (τ, i, j) hy)
   rw [prodVandermonde_eq_prod, hΔ]
-  rw [prod_map] at hdvd
-  exact hdvd
+  simpa only [prod_map, he, Prod.mk.eta] using hdvd
 
-/-- Over a domain in which `2 ≠ 0`, a polynomial that changes sign under every transposition of
+/-- If `2` is regular, a polynomial that changes sign under every transposition of
 two variables is divisible by the Vandermonde product. -/
-theorem vandermonde_dvd_of_rename_swap (h2 : (2 : R) ≠ 0) {p : MvPolynomial (Fin n) R}
+theorem vandermonde_dvd_of_rename_swap (h2 : IsLeftRegular (2 : R)) {p : MvPolynomial (Fin n) R}
     (hp : ∀ i j : Fin n, i ≠ j → rename (swap i j) p = -p) :
     ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ∣ p :=
   vandermonde_dvd_of_forall_dvd fun i j hij ↦ p.X_sub_X_dvd_of_rename_swap
-    (IsRegular.of_ne_zero h2).left (swap_comm i j ▸ hp i j hij.ne)
+    h2 (swap_comm i j ▸ hp i j hij.ne)
 
-/-- Over a domain in which `2 ≠ 0`, a symmetric polynomial divisible by one difference `X a - X b`
+/-- If `2` is regular, a symmetric polynomial divisible by one difference `X a - X b`
 of two distinct variables is divisible by the square of the Vandermonde product. -/
-theorem vandermonde_sq_dvd_of_isSymmetric (h2 : (2 : R) ≠ 0) {p : MvPolynomial (Fin n) R}
+theorem vandermonde_sq_dvd_of_isSymmetric (h2 : IsLeftRegular (2 : R)) {p : MvPolynomial (Fin n) R}
     (hp : p.IsSymmetric) {a b : Fin n} (hab : a ≠ b) (h : X a - X b ∣ p) :
     (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)) ^ 2 ∣ p := by
   -- Moving `a` to `j` and `b` to `i`, the symmetric `p` is divisible by every `X j - X i`.
@@ -133,9 +131,15 @@ theorem vandermonde_sq_dvd_of_isSymmetric (h2 : (2 : R) ≠ 0) {p : MvPolynomial
     have := hp (swap i j)
     rw [map_mul, rename_vandermonde, Perm.sign_swap hij, Units.neg_smul, one_smul, neg_mul,
       ← mul_neg] at this
-    exact neg_eq_iff_eq_neg.1 (mul_left_cancel₀ vandermonde_ne_zero this)
+    have hreg : IsLeftRegular (∏ i : Fin n, ∏ j ∈ Ioi i,
+        (X j - X i : MvPolynomial (Fin n) R)) :=
+      IsLeftRegular.prod fun i _ ↦ IsLeftRegular.prod fun _ hj ↦
+        (TauCeti.isRegular_X_sub_X (mem_Ioi.mp hj).ne').left
+    exact neg_eq_iff_eq_neg.1 (hreg this)
   rw [sq]
   exact mul_dvd_mul_left _ (vandermonde_dvd_of_rename_swap h2 hq)
+
+variable [IsDomain R]
 
 /-- **The discriminant in the roots is prime among symmetric polynomials.** Over a domain in which
 `2 ≠ 0`, for `n ≥ 2`, the square of the Vandermonde product of `n` variables is a prime element of
@@ -153,7 +157,8 @@ theorem prime_vandermonde_sq (h2 : (2 : R) ≠ 0) (hn : 2 ≤ n) :
   -- A symmetric polynomial divisible by `X b - X a` is a multiple of `δ ^ 2` in the subalgebra.
   have hdvd (x : symmetricSubalgebra (Fin n) R) (hx : X b - X a ∣ (x : MvPolynomial (Fin n) R)) :
       (⟨_, isSymmetric_vandermonde_sq⟩ : symmetricSubalgebra (Fin n) R) ∣ x := by
-    obtain ⟨t, ht⟩ := vandermonde_sq_dvd_of_isSymmetric h2 x.property hab.ne' hx
+    obtain ⟨t, ht⟩ :=
+      vandermonde_sq_dvd_of_isSymmetric (IsRegular.of_ne_zero h2).left x.property hab.ne' hx
     have hδ : δ ^ 2 ≠ 0 := pow_ne_zero 2 vandermonde_ne_zero
     have hts : t.IsSymmetric := fun e ↦ mul_left_cancel₀ hδ <|
       calc δ ^ 2 * rename e t = rename e (δ ^ 2 * t) := by
@@ -168,3 +173,35 @@ theorem prime_vandermonde_sq (h2 : (2 : R) ≠ 0) (hn : 2 ≤ n) :
   exact (hπ.dvd_or_dvd this).imp (hdvd x) (hdvd y)
 
 end MvPolynomial
+
+namespace TauCeti
+
+open MvPolynomial
+
+variable {R Φ : Type*} [CommRing R] [Fintype Φ] {n : ℕ}
+
+/-- The difference of two distinct variables with the same label divides the labelwise
+Vandermonde product. -/
+theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin n} (hij : i ≠ j) :
+    X (τ, j) - X (τ, i) ∣ prodVandermonde Φ n R := by
+  have ordered (a b : Fin n) (hab : a < b) :
+      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ n R := by
+    rw [prodVandermonde_eq_prod]
+    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
+      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
+        dvd_prod_of_mem _ (mem_univ τ)
+  rcases hij.lt_or_gt with h | h
+  · exact ordered i j h
+  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
+
+/-- The labelwise Vandermonde product is regular over any commutative coefficient ring. -/
+theorem isRegular_prodVandermonde : IsRegular (prodVandermonde Φ n R) := by
+  rw [prodVandermonde_eq_prod]
+  exact IsRegular.prod fun τ _ ↦ IsRegular.prod fun i _ ↦ IsRegular.prod fun j hj ↦
+    isRegular_X_sub_X fun h ↦ (mem_Ioi.mp hj).ne' (congrArg Prod.snd h)
+
+/-- The labelwise Vandermonde product is nonzero over any nontrivial coefficient ring. -/
+theorem prod_vandermonde_ne_zero [Nontrivial R] : prodVandermonde Φ n R ≠ 0 :=
+  isRegular_prodVandermonde.ne_zero
+
+end TauCeti

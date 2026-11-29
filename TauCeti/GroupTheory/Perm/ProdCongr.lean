@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
 # The cycles of a permutation acting on one factor of a product
@@ -29,8 +28,6 @@ circles of a toroidal grid, is read off a single permutation.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
-* `Equiv.Perm.exists_prodCongrLeft_eq`, `Equiv.Perm.exists_prodCongrRight_eq`: every permutation
-  fixing one coordinate comes from a family of permutations of the other factor.
 -/
 
 public section
@@ -103,38 +100,5 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
   · refine (sameCycle_prodCongrRight_iff τ).2 ⟨hp.1.trans hq.1.symm, ?_⟩
     rw [Set.mem_singleton_iff.1 hp.1]
     exact h.2 hp.2 hq.2
-
-/-- A permutation of `α × β` that preserves the first coordinate acts on each fibre `{a} × β` by a
-permutation of `β`. -/
-theorem exists_prodCongrRight_eq (w : Perm (α × β)) (hw : ∀ v, (w v).1 = v.1) :
-    ∃ τ : α → Perm β, Equiv.prodCongrRight τ = w := by
-  let e (a : α) : {v : α × β // v.1 = a} ≃ β :=
-    { toFun := fun v ↦ v.val.2
-      invFun := fun b ↦ ⟨(a, b), rfl⟩
-      left_inv := fun v ↦ Subtype.ext (Prod.ext v.property.symm rfl) }
-  let g : TauCeti.fiberSubgroup (Prod.fst : α × β → α) := ⟨w, TauCeti.mem_fiberSubgroup.mpr hw⟩
-  refine ⟨(TauCeti.fiberSubgroupMulEquivPiPerm Prod.fst).trans
-    (MulEquiv.piCongrRight fun a ↦ (e a).permCongrHom) g, Equiv.ext fun v ↦ ?_⟩
-  obtain ⟨a, b⟩ := v
-  rw [prodCongrRight_apply]
-  refine Prod.ext (hw (a, b)).symm ?_
-  exact TauCeti.fiberSubgroupMulEquivPiPerm_trans_piCongrRight_apply Prod.fst e g a ⟨(a, b), rfl⟩
-
-/-- A permutation of `α × β` that preserves the second coordinate acts on each fibre
-`α × {b}` by a permutation of `α`. -/
-theorem exists_prodCongrLeft_eq (w : Perm (α × β)) (hw : ∀ v, (w v).2 = v.2) :
-    ∃ σ : β → Perm α, Equiv.prodCongrLeft σ = w := by
-  let u : Perm (β × α) := ((prodComm β α).trans w).trans (prodComm α β)
-  have hu (v : β × α) : (u v).1 = v.1 := by
-    simpa only [u, Equiv.trans_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap] using
-      hw (prodComm β α v)
-  obtain ⟨σ, hσ⟩ := u.exists_prodCongrRight_eq hu
-  have h := congrArg (fun e : Perm (β × α) ↦ e.trans (prodComm β α)) hσ
-  have h' : (prodComm β α).trans (prodCongrLeft σ) = (prodComm β α).trans w := by
-    simpa only [u, prodCongrRight_trans_prodComm, Equiv.trans_assoc, prodComm_trans_prodComm,
-      Equiv.trans_refl] using h
-  refine ⟨σ, ?_⟩
-  simpa only [← Equiv.trans_assoc, prodComm_symm, prodComm_trans_prodComm, Equiv.refl_trans] using
-    (Equiv.trans_cancel_left _ _ _).mp h'
 
 end Equiv.Perm

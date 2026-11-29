@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Topology.Algebra.Module.PerfectSpace
-import Mathlib.Topology.Algebra.Ring.Real
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Topology.Algebra.MvPolynomial.Walls
 
 /-!
@@ -16,7 +16,7 @@ The Levi wall factorization for two variables specializes to a factorization of 
 quadratic that vanishes on a nonempty relatively open piece of the diagonal.
 -/
 
-open Finset MvPolynomial
+open MvPolynomial
 
 namespace TauCeti
 
@@ -37,13 +37,12 @@ example {P : MvPolynomial (Unit × Fin 2) ℝ} (hP : P.IsHomogeneous 2)
     omega
   obtain ⟨α, β, h⟩ := exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn (p := 1)
     two_ne_zero hP (fun w hw ↦ by rw [hgroup, Subgroup.mem_bot] at hw; simp [hw])
-    fun τ ↦ by cases τ; exact ⟨0, 1, by simp, by simp, U, hU, hUne, hwall⟩
+    fun τ _ _ ↦ by cases τ; exact ⟨0, 1, by simp, by simp, U, hU, hUne, hwall⟩
   refine ⟨α (), β (), ?_⟩
   rw [h]
   congr 1
-  · have h0 : Ioi (0 : Fin 2) = {1} := by decide
-    have h1 : Ioi (1 : Fin 2) = ∅ := by decide
-    simp [prodVandermonde_eq_prod, Fin.prod_univ_two, h0, h1]
+  · rw [prodVandermonde_eq_prod, Fintype.prod_unique, prod_prod_Ioi_eq_of_two (m := 0)]
+    simp
   · simp [leviBlockForm_eq_sum, Fintype.sum_prod_type, Fin.sum_univ_two, smul_eq_C_mul]
 
 end TauCeti

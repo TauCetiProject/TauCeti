@@ -28,7 +28,7 @@ coefficients by the same scalars.
 ## Main results
 
 * `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
-  zero and multiplication by `2` is injective on coefficients.
+  zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
@@ -47,10 +47,10 @@ namespace MvPolynomial
 
 variable {R σ ι : Type*} [CommSemiring R] {p : MvPolynomial σ R}
 
-/-- A polynomial is zero if adding it to itself is zero and multiplication by `2` is injective
-on coefficients. -/
+/-- A polynomial is zero if adding it to itself is zero and multiplication by `2` kills only
+the zero coefficient. -/
 theorem eq_zero_of_add_self_eq_zero (p : MvPolynomial σ R)
-    (h2 : Function.Injective fun r : R ↦ 2 * r) (h : p + p = 0) : p = 0 := by
+    (h2 : ∀ r : R, 2 * r = 0 → r = 0) (h : p + p = 0) : p = 0 := by
   ext m
   apply h2
   simpa [two_mul] using congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h

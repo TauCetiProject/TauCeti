@@ -9,8 +9,7 @@ public import TauCeti.GroupTheory.Perm.LeviWeyl
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 import Mathlib.Algebra.MvPolynomial.Coeff
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.GroupTheory.Perm.ProdCongr
+import Mathlib.Algebra.Ring.Divisibility.Lemmas
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 
 /-!
@@ -24,10 +23,10 @@ For `N < p`, the first block has size `N` and the second is empty.
 Let `Δ = ∏_τ ∏_{i < j} (X (τ, j) - X (τ, i))` be the product over `τ` of the Vandermonde
 products, homogeneous of degree `D = |Φ| · N (N - 1) / 2`.
 
-Over a domain in which `2 ≠ 0`, a homogeneous polynomial `P` of degree `D + 1` that is
-antisymmetric under the Levi Weyl group (`rename w P = sign w • P`) and that, for each `τ`,
-vanishes on one non-compact wall `X (τ, a) = X (τ, b)` with `a < p ≤ b` (for instance the simple
-non-compact wall `X (τ, p - 1) = X (τ, p)`), is `Δ` times a linear form
+Over a commutative ring in which `2` is regular, let `P` be homogeneous of degree `D + 1` and
+antisymmetric under the Levi Weyl group (`rename w P = sign w • P`). If both blocks are nonempty,
+suppose `P` vanishes on one non-compact wall `X (τ, a) = X (τ, b)` with `a < p ≤ b` for each `τ`,
+for instance the simple wall `X (τ, p - 1) = X (τ, p)`. Then `P` is `Δ` times a linear form
 `∑_τ (α τ · ∑_{i < p} X (τ, i) + β τ · ∑_{p ≤ i} X (τ, i))`. The algebraic theorem assumes
 divisibility by `X (τ, b) - X (τ, a)`. The topological version in
 `TauCeti.Topology.Algebra.MvPolynomial.Walls` derives this from vanishing on a nonempty relatively
@@ -49,12 +48,13 @@ trivial and `(X 1 - X 0) * (X 0 + 1)` vanishes on the wall but is not `Δ` times
 ## Main results
 
 * `TauCeti.prod_vandermonde_dvd_of_antisymmetric`: the labelwise Vandermonde product
-  divides an antisymmetric polynomial divisible by one non-compact wall factor per label.
+  divides an antisymmetric polynomial divisible by one non-compact wall factor per label
+  when both blocks are nonempty.
 * `TauCeti.exists_eq_leviBlockForm`: the linear forms invariant under the Levi Weyl group are
   the block forms; `TauCeti.rename_leviBlockForm` is the converse.
 * `TauCeti.exists_eq_prod_vandermonde_mul_leviBlockForm`: an antisymmetric homogeneous
-  polynomial of degree `D + 1` divisible by a non-compact wall factor for each `τ` is `Δ` times a
-  block form.
+  polynomial of degree `D + 1` satisfying the wall divisibility hypothesis is `Δ` times a block
+  form.
 -/
 
 public section
@@ -89,10 +89,12 @@ theorem coeff_leviBlockForm_single [Fintype Φ] (α β : Φ → R) (v : Φ × Fi
     (leviBlockForm N p α β).coeff (Finsupp.single v 1) =
       if (v.2 : ℕ) < p then α v.1 else β v.1 := by
   classical
-  rw [leviBlockForm_eq_sum]
-  simpa [Finsupp.multinomial, Finsupp.sum_single_index, Finsupp.prod] using
-    coeff_linearCombination_X_pow_of_fintype
-      (fun w : Φ × Fin N ↦ if (w.2 : ℕ) < p then α w.1 else β w.1) (Finsupp.single v 1) 1
+  simp only [leviBlockForm_eq_sum, coeff_sum, AddMonoidAlgebra.coeff_smul_apply]
+  rw [sum_eq_single v]
+  · simp
+  · intro w _ hw
+    simp [coeff_X, Finsupp.single_eq_single_iff, hw]
+  · simp
 
 /-- Evaluating a block form weights each assigned coordinate by its block coefficient. -/
 @[simp]
@@ -154,7 +156,8 @@ theorem exists_eq_leviBlockForm [Fintype Φ] {L : MvPolynomial (Φ × Fin N) R}
   have hc (v v' : Φ × Fin N) (h₁ : v.1 = v'.1) (h₂ : (v.2 : ℕ) < p ↔ (v'.2 : ℕ) < p) :
       c v' = c v := by
     have := coeff_rename_mapDomain _ (swap v v').injective L (Finsupp.single v 1)
-    rwa [hinv _ (swap_mem_leviWeylGroup h₁ h₂), Finsupp.mapDomain_single, swap_apply_left] at this
+    rwa [hinv _ (swap_mem_leviWeylGroup_iff.2 ⟨h₁, h₂⟩), Finsupp.mapDomain_single,
+      swap_apply_left] at this
   let f (v : Φ × Fin N) : Φ × Bool := (v.1, decide ((v.2 : ℕ) < p))
   have hfactor : c.FactorsThrough f := fun v v' h ↦
     (hc v v' (congrArg (Prod.fst : Φ × Bool → Φ) h)
@@ -174,61 +177,66 @@ theorem rename_eq_self_iff_exists_eq_leviBlockForm [Fintype Φ] {L : MvPolynomia
 
 end CommSemiring
 
-variable {R Φ : Type*} [CommRing R] [IsDomain R] [Fintype Φ] {N p : ℕ}
+variable {R Φ : Type*} [CommRing R] [Fintype Φ] {N p : ℕ}
 
 open scoped Classical in
-/-- Over a domain in which `2 ≠ 0`, a polynomial antisymmetric under the Levi Weyl group is
-divisible by the labelwise Vandermonde product if one non-compact wall factor per label divides
-it. -/
-theorem prod_vandermonde_dvd_of_antisymmetric (h2 : (2 : R) ≠ 0) {P : MvPolynomial (Φ × Fin N) R}
+/-- If `2` is regular, a polynomial antisymmetric under the Levi Weyl group is divisible by
+the labelwise Vandermonde product provided one non-compact wall factor per label divides it
+when both blocks are nonempty. -/
+theorem prod_vandermonde_dvd_of_antisymmetric (h2 : IsLeftRegular (2 : R))
+    {P : MvPolynomial (Φ × Fin N) R}
     (hanti : ∀ w ∈ leviWeylGroup Φ N p, rename w P = Perm.sign w • P)
-    (hwall : ∀ τ, ∃ a b : Fin N, (a : ℕ) < p ∧ p ≤ (b : ℕ) ∧ X (τ, b) - X (τ, a) ∣ P) :
+    (hwall : ∀ τ, 0 < p → p < N →
+      ∃ a b : Fin N, (a : ℕ) < p ∧ p ≤ (b : ℕ) ∧ X (τ, b) - X (τ, a) ∣ P) :
     prodVandermonde Φ N R ∣ P := by
   refine P.prod_vandermonde_dvd_of_forall_dvd fun τ i j hij ↦ ?_
   by_cases hb : (i : ℕ) < p ↔ (j : ℕ) < p
   · -- A compact wall: the transposition of `i` and `j` changes the sign of `P`.
-    refine P.X_sub_X_dvd_of_rename_swap (IsRegular.of_ne_zero h2).left ?_
-    rw [hanti _ (swap_mem_leviWeylGroup (v := (τ, j)) (v' := (τ, i)) rfl hb.symm),
-      Perm.sign_swap (by simp [hij.ne']), Units.neg_smul, one_smul]
+    refine P.X_sub_X_dvd_of_rename_swap h2 ?_
+    have hw := (swap_mem_leviWeylGroup_iff (p := p) (v := (τ, j)) (v' := (τ, i))).2
+      ⟨rfl, hb.symm⟩
+    rw [hanti _ hw, Perm.sign_swap (by simp [hij.ne']), Units.neg_smul, one_smul]
   -- A non-compact wall: move the given wall `(a, b)` to `(i, j)` inside the blocks.
-  obtain ⟨a, b, ha, hb', hab⟩ := hwall τ
   have hi : (i : ℕ) < p := by omega
   have hj : p ≤ (j : ℕ) := by omega
+  obtain ⟨a, b, ha, hb', hab⟩ := hwall τ (by omega) (lt_of_le_of_lt hj j.isLt)
   obtain ⟨w, hw, hwa, hwb⟩ := exists_mem_leviWeylGroup_apply_eq τ ha hb' hi hj
   have := map_dvd (rename w) hab
   rw [hanti w hw, map_sub, rename_X, rename_X, hwa, hwb] at this
-  rcases Int.units_eq_one_or (Perm.sign w) with hs | hs <;> simpa [hs] using this
+  simpa only [inv_smul_smul] using dvd_smul_of_dvd (Perm.sign w)⁻¹ this
 
 open scoped Classical in
-/-- **Antisymmetric polynomials vanishing on the walls.** Over a domain in which `2 ≠ 0`, let `P`
-be homogeneous of degree `|Φ| · N (N - 1) / 2 + 1`, antisymmetric under the Levi Weyl group, and
-divisible for each label `τ` by `X (τ, b) - X (τ, a)` for some non-compact wall `a < p ≤ b` (for
-instance the simple one, `a = p - 1` and `b = p`). Then `P` is the product of the Vandermonde
-products `∏_τ ∏_{i < j} (X (τ, j) - X (τ, i))` and a block form. -/
-theorem exists_eq_prod_vandermonde_mul_leviBlockForm (h2 : (2 : R) ≠ 0)
+/-- **Antisymmetric polynomials vanishing on the walls.** If `2` is regular, let `P` be
+homogeneous of degree `|Φ| · N (N - 1) / 2 + 1` and antisymmetric under the Levi Weyl group.
+When both blocks are nonempty, suppose `P` is divisible for each label `τ` by `X (τ, b) - X (τ, a)`
+for some non-compact wall `a < p ≤ b`. Then `P` is the labelwise Vandermonde product times a
+block form. -/
+theorem exists_eq_prod_vandermonde_mul_leviBlockForm (h2 : IsLeftRegular (2 : R))
     {P : MvPolynomial (Φ × Fin N) R}
     (hP : P.IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2) + 1))
     (hanti : ∀ w ∈ leviWeylGroup Φ N p, rename w P = Perm.sign w • P)
-    (hwall : ∀ τ, ∃ a b : Fin N, (a : ℕ) < p ∧ p ≤ (b : ℕ) ∧ X (τ, b) - X (τ, a) ∣ P) :
+    (hwall : ∀ τ, 0 < p → p < N →
+      ∃ a b : Fin N, (a : ℕ) < p ∧ p ≤ (b : ℕ) ∧ X (τ, b) - X (τ, a) ∣ P) :
     ∃ α β : Φ → R,
       P = prodVandermonde Φ N R * leviBlockForm N p α β := by
   classical
   obtain ⟨Q, rfl⟩ := prod_vandermonde_dvd_of_antisymmetric h2 hanti hwall
-  have hΔ0 : prodVandermonde Φ N R ≠ 0 := prod_vandermonde_ne_zero
-  -- The quotient is a linear form.
+  have hreg : IsLeftRegular (prodVandermonde Φ N R) := isRegular_prodVandermonde.left
+  -- Taking the degree `D + 1` component isolates the linear part of the quotient.
   have hQ : Q.IsHomogeneous 1 := by
-    rcases eq_or_ne Q 0 with rfl | hQ0
-    · exact isHomogeneous_zero _ _ _
-    have hQt := IsHomogeneous.of_mul_right hP hΔ0
-    have := (isHomogeneous_prod_vandermonde.mul hQt).inj_right hP (mul_ne_zero hΔ0 hQ0)
-    have hdeg : Q.totalDegree = 1 := by omega
-    rwa [hdeg] at hQt
+    let d := Fintype.card Φ * (N * (N - 1) / 2)
+    have hΔ : (prodVandermonde Φ N R).IsHomogeneous d := isHomogeneous_prod_vandermonde
+    have h := hΔ.homogeneousComponent_mul_right Q (d + 1)
+    rw [mul_comm Q, homogeneousComponent_eq_self hP, ite_eq_left (Nat.le_succ _),
+      Nat.add_sub_cancel_left, mul_comm (homogeneousComponent 1 Q)] at h
+    rw [hreg h]
+    exact homogeneousComponent_isHomogeneous 1 Q
   -- The quotient is invariant under the Levi Weyl group.
   have hQinv (w) (hw : w ∈ leviWeylGroup Φ N p) : rename w Q = Q := by
-    obtain ⟨σ, rfl⟩ := w.exists_prodCongrRight_eq fun v ↦ (mem_leviWeylGroup.mp hw v).1
-    have := hanti _ hw
-    rw [map_mul, rename_prod_vandermonde, smul_mul_assoc, smul_left_cancel_iff] at this
-    exact mul_left_cancel₀ hΔ0 this
+    have h := hanti w hw
+    rw [map_mul, rename_prod_vandermonde (fun v ↦ (mem_leviWeylGroup.mp hw v).1), smul_mul_assoc,
+      smul_left_cancel_iff] at h
+    exact hreg h
   obtain ⟨α, β, rfl⟩ := exists_eq_leviBlockForm hQ hQinv
   exact ⟨α, β, rfl⟩
 

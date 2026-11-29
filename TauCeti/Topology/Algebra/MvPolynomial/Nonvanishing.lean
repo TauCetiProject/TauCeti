@@ -84,7 +84,7 @@ theorem X_sub_X_dvd_of_vanishesOn (P : MvPolynomial σ R) {i j : σ}
   have hEval : ∀ᶠ x in 𝓝 z.val, eval x (rename (Function.update id i j) P) = 0 := by
     filter_upwards [(hU.preimage hf).mem_nhds hzpre] with x hx
     have hcomp : x ∘ Function.update id i j = (f x).val := by
-      simpa only [Function.comp_id] using Function.comp_update x id i j
+      simpa only [f, Function.comp_id] using Function.comp_update x id i j
     rw [eval_rename, hcomp]
     exact hzero _ hx
   simpa only [map_zero] using eq_C_of_eventually_eval_eq hEval

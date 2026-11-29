@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
-import Mathlib.Data.Bool.Basic
 
 /-!
 # Levi Weyl groups of labelled variables
@@ -42,11 +41,18 @@ theorem mem_leviWeylGroup {w : Perm (Φ × Fin N)} :
     w ∈ leviWeylGroup Φ N p ↔ ∀ v, (w v).1 = v.1 ∧ (((w v).2 : ℕ) < p ↔ (v.2 : ℕ) < p) := by
   simp only [leviWeylGroup_eq_fiberSubgroup, mem_fiberSubgroup, Prod.mk.injEq, decide_eq_decide]
 
-/-- The transposition of two variables with the same label, in the same block, lies in the Levi
-Weyl group. -/
-theorem swap_mem_leviWeylGroup [DecidableEq Φ] {v v' : Φ × Fin N} (h₁ : v.1 = v'.1)
-    (h₂ : (v.2 : ℕ) < p ↔ (v'.2 : ℕ) < p) : swap v v' ∈ leviWeylGroup Φ N p :=
-  swap_mem_fiberSubgroup (Prod.ext h₁ (decide_eq_decide.mpr h₂))
+/-- A transposition lies in the Levi Weyl group exactly when its two variables have the same
+label and lie in the same block. -/
+@[simp high]
+theorem swap_mem_leviWeylGroup_iff [DecidableEq Φ] {v v' : Φ × Fin N} :
+    swap v v' ∈ leviWeylGroup Φ N p ↔
+      v.1 = v'.1 ∧ ((v.2 : ℕ) < p ↔ (v'.2 : ℕ) < p) := by
+  constructor
+  · intro h
+    simpa only [swap_apply_right] using mem_leviWeylGroup.mp h v'
+  · rintro ⟨hlabel, hblock⟩
+    rw [leviWeylGroup_eq_fiberSubgroup]
+    exact swap_mem_fiberSubgroup (Prod.ext hlabel (decide_eq_decide.mpr hblock))
 
 /-- The Levi Weyl group can carry any ordered pair across the two blocks to any other such pair
 of the same label. -/
