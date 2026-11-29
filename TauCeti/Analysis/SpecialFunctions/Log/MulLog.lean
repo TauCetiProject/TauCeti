@@ -24,6 +24,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
 
 ## Main results
 
+* `Real.mul_normalized_mul_log`: the `x log x` transform under nonzero scaling.
 * `Real.mul_log_sub_mul_log_ge`: for `0 < a` and `0 ≤ u`,
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
@@ -84,6 +85,14 @@ theorem mul_log_mul (c t : ℝ) :
   have h := negMulLog_mul c t
   simp only [negMulLog_eq_neg] at h
   linear_combination -h
+
+/-- The `x log x` transform under normalization by a nonzero scalar. -/
+theorem mul_normalized_mul_log (c a : ℝ) (hc : c ≠ 0) :
+    c * ((c⁻¹ * a) * log (c⁻¹ * a)) = a * log a - a * log c := by
+  have h := congrArg (fun t : ℝ ↦ c * t) (mul_log_mul c⁻¹ a)
+  simp only [log_inv] at h
+  field_simp [hc] at h ⊢
+  linarith
 
 /-- The weighted logarithm of a quotient splits when a zero denominator forces the numerator
 to vanish, including at zero. -/

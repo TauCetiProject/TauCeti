@@ -22,14 +22,6 @@ open MeasureTheory Set
 
 namespace MeasureTheory.Measure
 
-private theorem mul_normalized_mul_log (c a : ℝ) (hc : c ≠ 0) :
-    c * ((c⁻¹ * a) * Real.log (c⁻¹ * a)) =
-      a * Real.log a - a * Real.log c := by
-  have h := congrArg (fun t : ℝ ↦ c * t) (Real.mul_log_mul c⁻¹ a)
-  simp only [Real.log_inv] at h
-  field_simp [hc] at h ⊢
-  linarith
-
 /-- For an a.e. nonnegative function, integrability of `g` and `g log g` passes to the marginal
 and its `x log x` transform when both measures are finite. -/
 private theorem integrable_marginal_mul_log_left_of_nonneg
@@ -59,7 +51,7 @@ private theorem integrable_marginal_mul_log_left_of_nonneg
   have hc_eq : ν.real univ = c := rfl
   simp only [average_eq, smul_eq_mul, hc_eq] at hupper
   have hupper' := mul_le_mul_of_nonneg_left hupper hc.le
-  rw [mul_normalized_mul_log c _ hc.ne', mul_inv_cancel_left₀ hc.ne'] at hupper'
+  rw [Real.mul_normalized_mul_log c _ hc.ne', mul_inv_cancel_left₀ hc.ne'] at hupper'
   -- The upper bound follows from Jensen; the lower bound follows from `self_sub_one_le_mul_log`.
   have hbound :
       |(∫ y, g (x, y) ∂ν) * Real.log (∫ y, g (x, y) ∂ν)| ≤

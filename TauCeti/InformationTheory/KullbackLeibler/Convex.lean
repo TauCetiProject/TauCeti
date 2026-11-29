@@ -34,7 +34,8 @@ on `[0, ∞)` forces those densities to agree almost everywhere in the equality 
 
 `MeasureTheory.Measure.integral_log_sum_le` gives an integral log-sum inequality for a.e.
 nonnegative integrable densities when the first vanishes almost everywhere where the second does
-and the weighted logarithmic difference is integrable.
+and the weighted logarithmic difference is integrable. The equivalent split-log form is
+`MeasureTheory.Measure.integral_log_sum_split_le`.
 
 Strict convexity also holds quantitatively. The midpoint convexity defect of `klFun` at two
 nonnegative reals bounds the square of their distance relative to their sum, and integrating
@@ -111,6 +112,28 @@ theorem integral_log_sum_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
   have hbound := InformationTheory.mul_log_le_toReal_klDiv hac hint
   rw [InformationTheory.toReal_klDiv hac hint, hint_eq, hmass hf hfm, hmass hh hhm] at hbound
   linarith
+
+/-- The split-log form of the integral log-sum inequality, including zero total masses. -/
+theorem integral_log_sum_split_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    {f h : α → ℝ} (hf : 0 ≤ᵐ[μ] f) (hh : 0 ≤ᵐ[μ] h)
+    (hzero : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
+    (hfi : Integrable f μ) (hhi : Integrable h μ)
+    (hdiff : Integrable (fun x ↦ f x * Real.log (f x) - f x * Real.log (h x)) μ) :
+    (∫ x, f x ∂μ) * Real.log (∫ x, f x ∂μ) -
+        (∫ x, f x ∂μ) * Real.log (∫ x, h x ∂μ) ≤
+      ∫ x, f x * Real.log (f x) - f x * Real.log (h x) ∂μ := by
+  have hsum := integral_log_sum_le μ hf hh hzero hfi hhi hdiff
+  have hBzero : (∫ x, h x ∂μ) = 0 → (∫ x, f x ∂μ) = 0 := by
+    intro hB
+    have hhzero : h =ᵐ[μ] fun _ ↦ 0 :=
+      (integral_eq_zero_iff_of_nonneg_ae hh hhi).mp hB
+    have hfzero : f =ᵐ[μ] fun _ ↦ 0 := by
+      filter_upwards [hzero, hhzero] with x hx hhx
+      exact hx hhx
+    rw [integral_congr_ae hfzero]
+    simp
+  rw [← Real.mul_log_div_of_zero_imp _ _ hBzero]
+  exact hsum
 
 end MeasureTheory.Measure
 

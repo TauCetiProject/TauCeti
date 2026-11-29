@@ -146,39 +146,6 @@ private theorem integral_entropy_prod_right {α β : Type*}
     integral_prod_swap (fun p ↦ g p * Real.log (g p))
   simpa only [Function.comp_apply, Prod.swap_prod_mk, hswap] using h
 
-private theorem integral_mul_comp_snd_eq {α β : Type*}
-    [MeasurableSpace α] [MeasurableSpace β] (μ : Measure α) (ν : Measure β)
-    [SFinite μ] [SFinite ν] (g : α × β → ℝ) (w : β → ℝ)
-    (h : Integrable (fun p ↦ g p * w p.2) (μ.prod ν)) :
-    (∫ p, g p * w p.2 ∂(μ.prod ν)) =
-      ∫ y, (∫ x, g (x, y) ∂μ) * w y ∂ν := by
-  rw [integral_prod_symm _ h]
-  apply integral_congr_ae
-  filter_upwards with y
-  exact integral_mul_const (μ := μ) (w y) (fun x : α ↦ g (x, y))
-
-/-- The split-log form of the integral log-sum inequality, including zero total masses. -/
-private theorem integral_log_sum_split_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    {f h : α → ℝ} (hf : 0 ≤ᵐ[μ] f) (hh : 0 ≤ᵐ[μ] h)
-    (hzero : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
-    (hfi : Integrable f μ) (hhi : Integrable h μ)
-    (hdiff : Integrable (fun x ↦ f x * Real.log (f x) - f x * Real.log (h x)) μ) :
-    (∫ x, f x ∂μ) * Real.log (∫ x, f x ∂μ) -
-        (∫ x, f x ∂μ) * Real.log (∫ x, h x ∂μ) ≤
-      ∫ x, f x * Real.log (f x) - f x * Real.log (h x) ∂μ := by
-  have hsum := integral_log_sum_le μ hf hh hzero hfi hhi hdiff
-  have hBzero : (∫ x, h x ∂μ) = 0 → (∫ x, f x ∂μ) = 0 := by
-    intro hB
-    have hhzero : h =ᵐ[μ] fun _ ↦ 0 :=
-      (integral_eq_zero_iff_of_nonneg_ae hh hhi).mp hB
-    have hfzero : f =ᵐ[μ] fun _ ↦ 0 := by
-      filter_upwards [hzero, hhzero] with x hx hhx
-      exact hx hhx
-    rw [integral_congr_ae hfzero]
-    simp
-  rw [← Real.mul_log_div_of_zero_imp _ _ hBzero]
-  exact hsum
-
 /-- For an a.e. nonnegative function, entropy is convex under mixtures if
 the function, its `x log x` transform, both marginal `x log x` terms, and the marginal cross-log
 are integrable. The support condition says that a zero marginal forces the function to vanish
@@ -217,8 +184,11 @@ private theorem entropy_integral_le_integral_entropy_aux {α β : Type*}
   have hright := (hlog.sub hcross).integral_prod_left
   have hint := integral_mono_ae hleft hright hpoint
   have hcross_eq : (∫ p, g p * Real.log (b p.2) ∂(μ.prod ν)) =
-      ∫ y, b y * Real.log (b y) ∂ν :=
-    integral_mul_comp_snd_eq μ ν g (fun y ↦ Real.log (b y)) hcross
+      ∫ y, b y * Real.log (b y) ∂ν := by
+    rw [integral_prod_symm _ hcross]
+    apply integral_congr_ae
+    filter_upwards with y
+    exact integral_mul_const (μ := μ) (Real.log (b y)) (fun x : α ↦ g (x, y))
   have hint' : (∫ x, a x * Real.log (a x) - a x * Real.log m ∂μ) ≤
       ∫ x, ∫ y, g (x, y) * Real.log (g (x, y)) -
         g (x, y) * Real.log (b y) ∂ν ∂μ := by
