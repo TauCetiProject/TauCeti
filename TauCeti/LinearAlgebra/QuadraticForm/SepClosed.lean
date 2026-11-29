@@ -219,8 +219,8 @@ theorem equivalent_binaryQuadraticForm_zero_of_isSepClosed {K : Type*} [Field K]
     refine (not_anisotropic_iff_exists _).mpr ⟨![(1 : K), t], ?_, ?_⟩
     · intro h
       exact one_ne_zero (by simpa only [Matrix.cons_val_zero, Pi.zero_apply] using congrFun h 0)
-    · simpa only [binaryQuadraticForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, one_pow,
-        mul_one, one_mul, add_comm, add_left_comm, add_assoc] using ht
+    · simp only [binaryQuadraticForm_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+      linear_combination ht
   exact (QuadraticMap.equivalent_binaryQuadraticForm_zero_iff_not_anisotropic
     (by simp) (nondegenerate_polarBilin_binaryQuadraticForm a b)).mpr hiso
 
@@ -235,7 +235,6 @@ variable {K V : Type*} [Field K] [IsSepClosed K] [AddCommGroup V] [Module K V]
 /-- A nondegenerate quadratic form on a space of dimension `2 * m` over a
 separably closed field is a sum of `m` hyperbolic planes, including in characteristic two
 (SGA 7 II, Exposé XII, Proposition 1.2). -/
-@[simp]
 theorem _root_.QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClosed
     [FiniteDimensional K V]
     (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) {m : ℕ}
@@ -258,7 +257,6 @@ theorem _root_.QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_of_isSepClos
 over a separably closed field is the orthogonal sum of `m` hyperbolic planes and a line
 with form `z ↦ a * z²` for some nonzero `a`, including in characteristic two
 (SGA 7 II, Exposé XII, Proposition 1.2). -/
-@[simp]
 theorem Nondegenerate.exists_equivalent_pi_binaryQuadraticForm_zero_prod_smul_sq_of_isSepClosed
     {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) {m : ℕ} (hdim : finrank K V = 2 * m + 1) :
     ∃ a : Kˣ, Q.Equivalent

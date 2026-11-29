@@ -556,10 +556,6 @@ theorem finrank_ker_polarBilin_eq_mod_two_of_le_one [CharP K 2] [FiniteDimension
     Module.finrank_le_of_rank_le (by simpa only [Nat.cast_one] using hker)
   lia
 
--- The indexer abstracts the subtype predicate in the finrank expression, losing `Q`.
-grind_pattern finrank_ker_polarBilin_eq_mod_two_of_le_one => Q.polarBilin
-grind_pattern Nondegenerate.rank_rad_polar_le => Q.Nondegenerate, Q.polarBilin
-
 /-- In characteristic two, an odd-dimensional quadratic form is nondegenerate exactly when
 the polar kernel is a line and the restriction to it is anisotropic
 (SGA 7 II, Exposé XII, §1.1). -/
@@ -587,7 +583,6 @@ theorem nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_f
 /-- A quadratic form over a field with a one-dimensional, anisotropic polar kernel splits as its
 restriction to any complement of that kernel and a unit-scaled square on the kernel line
 (SGA 7 II, Exposé XII, §1.1). -/
-@[simp]
 theorem exists_equivalent_restrict_prod_smul_sq_of_isCompl_ker_polarBilin
     {Q : QuadraticForm K V} (hL : Module.finrank K (LinearMap.ker Q.polarBilin) = 1)
     (hA : (Q.restrict (LinearMap.ker Q.polarBilin)).Anisotropic)
