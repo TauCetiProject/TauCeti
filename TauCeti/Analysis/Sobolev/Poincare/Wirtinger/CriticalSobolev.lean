@@ -15,7 +15,7 @@ import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

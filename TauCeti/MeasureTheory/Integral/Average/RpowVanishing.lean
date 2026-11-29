@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Average
+public import TauCeti.MeasureTheory.Integral.Average.Basic
 
 /-!
 # Vanishing from a pointwise bound on a power average

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Decay
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Reflection
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!

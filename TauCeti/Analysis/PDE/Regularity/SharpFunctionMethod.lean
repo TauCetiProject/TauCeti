@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.SharpMaximalFunction
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 

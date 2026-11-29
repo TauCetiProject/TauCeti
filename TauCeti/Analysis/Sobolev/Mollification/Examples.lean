@@ -10,9 +10,6 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
-import Mathlib.Analysis.Calculus.ContDiff.Convolution
-import Mathlib.Analysis.Calculus.Deriv.Abs
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
@@ -25,15 +22,13 @@ import TauCeti.MeasureTheory.Function.Sign.LpSeminorm
 
 The absolute value `x ↦ |x|` on `ℝ` illustrates the endpoint behaviour of Sobolev mollification:
 its mollifications are smooth, agree identically with `|x|` for `|x| ≥ φ.rOut` by symmetry of
-the bump, and have derivatives converging to `sign` in `Lᵖ(K)` for every `1 ≤ p < ∞` and compact
-`K`, while any function continuous at `0` — in particular the derivative of any mollification —
-stays at `L^∞(B(0, r))` distance at least `1` from `sign`.
+the bump (`TauCeti.normed_convolution_abs_eq_of_le_abs`), and have derivatives converging to `sign`
+in `Lᵖ(K)` for every `1 ≤ p < ∞` and compact `K`, while any function continuous at `0` — in
+particular the derivative of any mollification — stays at `L^∞(B(0, r))` distance at least `1` from
+`sign`.
 
 ## Main declarations
 
-* `TauCeti.hasWeakFDerivOn_abs`: `|x|` has weak derivative `(SignType.sign x : ℝ) • id`.
-* `TauCeti.normed_convolution_abs_eq_of_le_abs`: `(φ.normed volume ⋆ |·|) x = |x|`
-  for `|x| ≥ φ.rOut`.
 * `ContDiffBump.fderiv_normed_convolution_abs_apply`: derivative of `φ.normed volume ⋆ |·|`.
 * `TauCeti.tendsto_eLpNorm_fderiv_normed_convolution_abs_sub_sign`: `Lᵖ(K)` convergence to
   `sign` for `1 ≤ p < ∞`.
@@ -53,56 +48,6 @@ open ContinuousLinearMap Filter MeasureTheory Metric Set TopologicalSpace
 open scoped ContDiff Convolution ENNReal Topology
 
 namespace TauCeti
-
-/-- The absolute value on `ℝ` has weak Fréchet derivative `x ↦ (SignType.sign x : ℝ) • id`. -/
-theorem hasWeakFDerivOn_abs :
-    HasWeakFDerivOn (volume : Measure ℝ) ⊤ (abs : ℝ → ℝ)
-      fun x => (SignType.sign x : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
-  have hlip : LocallyLipschitzOn (⊤ : Opens ℝ) (abs : ℝ → ℝ) :=
-    (LipschitzWith.of_dist_le_mul (K := 1) fun x y => by
-      simpa [Real.dist_eq] using abs_abs_sub_abs_le x y).locallyLipschitz.locallyLipschitzOn
-  refine hlip.hasWeakFDerivOn ?_
-  have hne : ∀ᵐ x : ℝ ∂volume, x ≠ 0 := by rw [ae_iff]; simp
-  filter_upwards [hne] with x hx _
-  exact (hasFDerivAt_id x).abs hx
-
-/-- Away from the origin (`φ.rOut ≤ |x|`), convolving `|·|` with a normalized smooth bump centred
-at `0` reproduces `|x|` identically, because the bump is symmetric and `|·|` is affine on each
-half-line. -/
-theorem normed_convolution_abs_eq_of_le_abs {φ : ContDiffBump (0 : ℝ)} {x : ℝ}
-    (hx : φ.rOut ≤ |x|) :
-    (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x = |x| := by
-  wlog hx0 : 0 ≤ x generalizing x
-  · have hneg := integral_neg_eq_self (fun y : ℝ => φ.normed volume y * |x - y|) volume
-    have hcon : (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x =
-        (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) (-x) := by
-      simp only [convolution_def, lsmul_apply, smul_eq_mul]
-      rw [← hneg]
-      refine integral_congr_ae (.of_forall fun y => ?_)
-      dsimp only
-      rw [φ.normed_neg, show x - -y = -(-x - y) by ring, abs_neg]
-    rw [hcon, ← abs_neg]
-    exact this (by simpa using hx) (by linarith)
-  have hodd : ∫ y : ℝ, φ.normed volume y * y ∂volume = 0 := by
-    have hneg := integral_neg_eq_self (fun y : ℝ => φ.normed volume y * y) (volume : Measure ℝ)
-    simp only [φ.normed_neg, mul_neg, integral_neg] at hneg
-    linarith
-  have hint_id : Integrable (fun y : ℝ => φ.normed volume y * y) volume :=
-    (φ.continuous_normed.mul continuous_id).integrable_of_hasCompactSupport
-      φ.hasCompactSupport_normed.mul_right
-  have hint_const : Integrable (fun y : ℝ => φ.normed volume y * x) volume :=
-    φ.integrable_normed.mul_const x
-  rw [abs_of_nonneg hx0] at hx ⊢
-  have hcongr : ∀ y : ℝ, φ.normed volume y * |x - y| =
-      φ.normed volume y * x - φ.normed volume y * y := fun y => by
-    by_cases hy : y ∈ ball (0 : ℝ) φ.rOut
-    · rw [mem_ball_zero_iff, Real.norm_eq_abs] at hy
-      rw [abs_of_nonneg (by linarith [(abs_le.1 hy.le).2]), mul_sub]
-    · rw [← φ.support_normed_eq (μ := volume), Function.notMem_support] at hy
-      simp [hy]
-  simp only [convolution_def, lsmul_apply, smul_eq_mul, hcongr]
-  rw [integral_sub hint_const hint_id, integral_mul_const, φ.integral_normed, one_mul, hodd,
-    sub_zero]
 
 /-- The derivative of `φ.normed volume ⋆ |·|` is `φ.normed volume ⋆ sign`. -/
 theorem _root_.ContDiffBump.fderiv_normed_convolution_abs_apply (φ : ContDiffBump (0 : ℝ))

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import TauCeti.MeasureTheory.Integral.Average
+public import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 

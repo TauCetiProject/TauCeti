@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.Gehring
 import TauCeti.MeasureTheory.Measure.Haar.Average
 

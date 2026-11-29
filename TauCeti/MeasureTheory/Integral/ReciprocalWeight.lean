@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Convex.Perspective
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import TauCeti.Analysis.Convex.Deriv
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!

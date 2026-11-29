@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
--- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
+-- `TauCeti.MeasureTheory.Integral.Average.Basic` is imported privately: it supplies
 -- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset` and
 -- `TauCeti.ofReal_setAverage_norm_rpow`, used only in proofs.
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 
 /-!
 # The uncentred maximal function

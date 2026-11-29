@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Mollification.Basic
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -31,6 +32,12 @@ evaluation in a fixed direction.
 `HasWeakFDerivOn.fderiv_normed_convolution_indicator` place the bump on the left factor for the
 zero extension from an open set `V` with compact closure in `Ω`, with no extra integrability
 assumption.
+`HasWeakFDerivOn.hasFDerivAt_normed_convolution` and
+`HasWeakFDerivOn.fderiv_normed_convolution` transfer this identity to the actual convolution
+`phi.normed mu ⋆ u` at any point `x` with `closedBall x phi.rOut ⊆ Omega`, complementing the
+interior smoothness lemmas `MeasureTheory.LocallyIntegrableOn.contDiffAt_normed_convolution` and
+`MeasureTheory.LocallyIntegrableOn.contDiffOn_normed_convolution` (re-exported via
+`TauCeti.Analysis.Calculus.BumpFunction.Convolution`).
 The vector-valued formulation applies to successive weak derivative fields when constructing
 smooth local approximations in higher-order Sobolev spaces.
 
@@ -226,5 +233,51 @@ theorem HasWeakFDerivOn.fderiv_normed_convolution_indicator
     fderiv ℝ (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (V : Set E).indicator u) x =
       (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (V : Set E).indicator U) x :=
   (h.hasFDerivAt_normed_convolution_indicator hVc hVΩ phi hx).fderiv
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- **Interior derivative of a normalized-bump mollification.** If `u` has weak Fréchet derivative
+`U` on `Omega` and `closedBall x phi.rOut ⊆ Omega`, then `phi.normed mu ⋆ u` is Fréchet
+differentiable at `x` with derivative `(phi.normed mu ⋆ U) x`. -/
+theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    HasFDerivAt (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u)
+      ((phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x) x := by
+  obtain ⟨δ, hδ, hδΩ⟩ :=
+    (isCompact_closedBall x phi.rOut).exists_cthickening_subset_open Omega.isOpen hx
+  let V : Opens E := ⟨Metric.thickening δ (Metric.closedBall x phi.rOut), Metric.isOpen_thickening⟩
+  have hVc : IsCompact (closure (V : Set E)) :=
+    (isCompact_closedBall x phi.rOut).isBounded.thickening.isCompact_closure
+  have hVΩ : closure (V : Set E) ⊆ Omega :=
+    (Metric.closure_thickening_subset_cthickening _ _).trans hδΩ
+  have hball_self : Metric.closedBall x phi.rOut ⊆ V := Metric.self_subset_thickening hδ _
+  have hball : ∀ y ∈ Metric.ball x δ, Metric.ball y phi.rOut ⊆ V := fun y hy z hz =>
+    Metric.mem_thickening_iff.2 ⟨z - y + x, Metric.ball_subset_closedBall (by
+      simpa only [Metric.mem_ball, dist_eq_norm, add_sub_cancel_right] using hz),
+      by simpa only [dist_eq_norm, show z - (z - y + x) = y - x by abel] using
+        Metric.mem_ball.1 hy⟩
+  have heq : (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (V : Set E).indicator u) =ᶠ[
+      nhds x] (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u) :=
+    Filter.eventually_of_mem (Metric.ball_mem_nhds x hδ) fun y hy =>
+      phi.normed_convolution_indicator_eq_of_ball_subset (hball y hy)
+  have hUeq : (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] (V : Set E).indicator U) x =
+      (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x :=
+    phi.normed_convolution_indicator_eq_of_ball_subset (hball x (Metric.mem_ball_self hδ))
+  rw [← hUeq]
+  exact (h.hasFDerivAt_normed_convolution_indicator hVc hVΩ phi hball_self).congr_of_eventuallyEq
+    heq.symm
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- **Interior derivative identity for a normalized-bump mollification.** If `u` has weak Fréchet
+derivative `U` on `Omega` and `closedBall x phi.rOut ⊆ Omega`, then
+`fderiv ℝ (phi.normed mu ⋆ u) x = (phi.normed mu ⋆ U) x`. -/
+theorem HasWeakFDerivOn.fderiv_normed_convolution
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    fderiv ℝ (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u) x =
+      (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x :=
+  (h.hasFDerivAt_normed_convolution phi hx).fderiv
 
 end TauCeti
