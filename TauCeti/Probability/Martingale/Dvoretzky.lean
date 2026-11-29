@@ -41,8 +41,8 @@ the conditional Lindeberg condition forces the row maxima to tend to `0` in prob
 
 The proof is Durrett's induction on the number of events. Peeling off `A 0`, the induction
 hypothesis is applied to the filtration `𝒢 1 ≤ 𝒢 2 ≤ ⋯`, the events `A 1, …, A N` and the
-threshold `δ - μ⟦A 0 | 𝒢 0⟧`, clipped to `[0, 1]` so that it stays nonnegative and integrable;
-where `δ < μ⟦A 0 | 𝒢 0⟧` or `μ⟦A 0 | 𝒢 0⟧ + 1 < δ` the inequality holds trivially.
+threshold `δ - μ⟦A 0 | 𝒢 0⟧`, clipped below at `0` so that it stays nonnegative;
+where `δ < μ⟦A 0 | 𝒢 0⟧` the inequality holds trivially.
 
 ## References
 
@@ -127,31 +127,27 @@ private lemma indicator_condExp_lt_sum_le [IsFiniteMeasure μ] (𝒢 : Filtratio
 
 /-- The induction step of Dvoretzky's inequality: a bound for the events `A 1, …, A N` with a
 threshold `δ'` that is what is left of `δ` after the conditional probability of `A 0`, wherever
-`δ` lies between that conditional probability and the same plus `1`, gives the bound for the
-events `A 0, …, A N` with the threshold `δ`. -/
+`δ` is at least that conditional probability, gives the bound for the events `A 0, …, A N` with
+the threshold `δ`. -/
 private lemma condExp_biUnion_lt_succ_le [IsFiniteMeasure μ] (𝒢 : Filtration ℕ m₀) (N : ℕ)
     {A : ℕ → Set Ω} (hA : ∀ m < N + 1, MeasurableSet (A m)) {δ δ' : Ω → ℝ}
     (hδ : StronglyMeasurable[𝒢 0] δ) (hδ₀ : 0 ≤ᵐ[μ] δ) (hδ' : Measurable δ')
-    (hδ'δ : ∀ ω, (μ⟦A 0 | 𝒢 0⟧) ω ≤ δ ω → δ ω ≤ (μ⟦A 0 | 𝒢 0⟧) ω + 1 →
-      δ' ω = δ ω - (μ⟦A 0 | 𝒢 0⟧) ω)
+    (hδ'δ : ∀ ω, (μ⟦A 0 | 𝒢 0⟧) ω ≤ δ ω → δ' ω = δ ω - (μ⟦A 0 | 𝒢 0⟧) ω)
     (hrest : μ⟦⋃ m < N, A (m + 1) | 𝒢 0⟧ ≤ᵐ[μ]
       δ' + μ⟦{ω | δ' ω < ∑ m ∈ range N, (μ⟦A (m + 1) | 𝒢 (m + 1)⟧) ω} | 𝒢 0⟧) :
     μ⟦⋃ m < N + 1, A m | 𝒢 0⟧ ≤ᵐ[μ]
       δ + μ⟦{ω | δ ω < ∑ m ∈ range (N + 1), (μ⟦A m | 𝒢 m⟧) ω} | 𝒢 0⟧ := by
   set q := μ⟦A 0 | 𝒢 0⟧
   have hqm : StronglyMeasurable[𝒢 0] q := stronglyMeasurable_condExp
-  set D := {ω | q ω ≤ δ ω ∧ δ ω ≤ q ω + 1}
-  have hD : MeasurableSet[𝒢 0] D :=
-    (measurableSet_le hqm.measurable hδ.measurable).inter
-      (measurableSet_le hδ.measurable (hqm.measurable.add_const 1))
+  set D := {ω | q ω ≤ δ ω}
+  have hD : MeasurableSet[𝒢 0] D := measurableSet_le hqm.measurable hδ.measurable
   -- Compare pointwise, according to the position of `δ` relative to `q`: below `q`, the right
-  -- side is at least `1`; between `q` and `q + 1`, the bound comes from `hrest`; above `q + 1`,
-  -- `δ` alone exceeds `1`.
+  -- side is at least `1`; above `q`, the bound comes from `hrest`.
   filter_upwards [hrest, condExp_indicator_one_union_le (m := 𝒢 0) (hA 0 N.succ_pos)
       (MeasurableSet.iUnion fun m ↦ MeasurableSet.iUnion fun (hm : m < N) ↦
         hA (m + 1) (by omega)),
     indicator_condExp_lt_sum_le (μ := μ) 𝒢 N A (hδ.measurable.mono (𝒢.le 0) le_rfl) hδ' hD
-      fun ω hω ↦ hδ'δ ω hω.1 hω.2,
+      fun ω hω ↦ hδ'δ ω hω,
     one_le_condExp_lt_sum_succ (μ := μ) 𝒢 N A hδ, hδ₀,
     condExp_indicator_one_le_one (μ := μ) (m := 𝒢 0) (⋃ m < N + 1, A m),
     condExp_indicator_one_nonneg (μ := μ) (m := 𝒢 0) (A 0),
@@ -161,14 +157,10 @@ private lemma condExp_biUnion_lt_succ_le [IsFiniteMeasure μ] (𝒢 : Filtration
   simp only [Pi.add_apply, Pi.zero_apply, Pi.one_apply] at h₁ h₂ h₅ hU hq hE ⊢
   by_cases hωB : δ ω < q ω
   · linarith [h₄ hωB]
-  by_cases hωD : ω ∈ D
-  · rw [Set.indicator_of_mem hωD] at h₃
-    rw [hδ'δ ω hωD.1 hωD.2] at h₁
-    linarith
-  · have : q ω + 1 < δ ω := by
-      simp only [D, Set.mem_ofPred_eq, not_and, not_le] at hωD
-      exact hωD (not_lt.1 hωB)
-    linarith
+  have hωD : ω ∈ D := not_lt.1 hωB
+  rw [Set.indicator_of_mem hωD] at h₃
+  rw [hδ'δ ω hωD] at h₁
+  linarith
 
 /-- **Dvoretzky's inequality.** Let `A m`, `m < N`, be measurable events, `𝒢` a filtration and `δ`
 an almost everywhere nonnegative `𝒢 0`-measurable function. Then the
@@ -193,25 +185,18 @@ theorem condExp_biUnion_le_add_condExp_lt_sum [IsFiniteMeasure μ] (𝒢 : Filtr
     set q := μ⟦A 0 | 𝒢 0⟧
     have hqm : StronglyMeasurable[𝒢 0] q := stronglyMeasurable_condExp
     -- The threshold for the remaining events `A 1, …, A N`: what is left of `δ` once the
-    -- conditional probability of `A 0` is spent, clipped to `[0, 1]` to keep it integrable.
-    set δ' : Ω → ℝ := fun ω ↦ min (max (δ ω - q ω) 0) 1
+    -- conditional probability of `A 0` is spent, clipped below at `0` to keep it nonnegative.
+    set δ' : Ω → ℝ := fun ω ↦ max (δ ω - q ω) 0
     have hδ'm : StronglyMeasurable[𝒢 0] δ' :=
-      (((hδ.measurable.sub hqm.measurable).max measurable_const).min
-        measurable_const).stronglyMeasurable
-    have hδ'i : Integrable δ' μ :=
-      Integrable.of_bound (hδ'm.mono (𝒢.le 0)).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ by
-        rw [Real.norm_eq_abs, abs_le]
-        constructor <;> simp [δ'])
+      ((hδ.measurable.sub hqm.measurable).max measurable_const).stronglyMeasurable
     refine condExp_biUnion_lt_succ_le 𝒢 N hA hδ hδ₀ (hδ'm.measurable.mono (𝒢.le 0) le_rfl)
-      (fun ω h₁ h₂ ↦ ?_) ?_
-    · simp only [δ']
-      rw [max_eq_left (sub_nonneg.2 h₁), min_eq_left (by linarith)]
+      (fun ω h₁ ↦ max_eq_left (sub_nonneg.2 h₁)) ?_
     -- The induction hypothesis, for the filtration `𝒢 1 ≤ 𝒢 2 ≤ ⋯`, the events `A 1, …, A N` and
     -- the threshold `δ'`, conditioned further down to `𝒢 0`.
-    exact condExp_le_add_condExp_of_le (𝒢.mono zero_le_one) (𝒢.le 1) hδ'm hδ'i <|
+    exact condExp_le_add_condExp_of_le (𝒢.mono zero_le_one) (𝒢.le 1) hδ'm.aestronglyMeasurable <|
       ih ⟨fun i ↦ 𝒢 (i + 1), fun _ _ hij ↦ 𝒢.mono (by omega), fun i ↦ 𝒢.le (i + 1)⟩
         (fun m hm ↦ hA _ (by omega)) (hδ'm.mono (𝒢.mono zero_le_one))
-        (ae_of_all _ fun ω ↦ le_min (le_max_right _ _) zero_le_one)
+        (ae_of_all _ fun ω ↦ le_max_right _ _)
 
 /-- **Dvoretzky's inequality**, unconditional form. Let `A m`, `m < N`, be measurable events, `𝒢` a
 filtration and `δ ≥ 0` a constant. Then the probability of the union of the

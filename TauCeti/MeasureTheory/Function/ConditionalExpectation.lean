@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
--- Non-public: `eLpNorm_condExp_le_eLpNorm` (the Lᵖ contraction of conditional expectation) is
--- used only inside proofs below, not in any public signature.
+-- Non-public: `condExp_indicator` and `eLpNorm_condExp_le_eLpNorm` (the Lᵖ contraction of
+-- conditional expectation) are used only inside proofs below, not in any public signature.
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
@@ -419,20 +420,52 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
     _ = 0 := by simp [integral_congr_ae hzero]
 
 /-- Conditioning further down preserves a bound by a function of the smaller σ-algebra plus a
-conditional expectation: if `m₁ ≤ m₂`, `g` is integrable and `m₁`-measurable, and
+conditional expectation: if `m₁ ≤ m₂`, `g` is a.e. `m₁`-measurable, and
 `μ[f | m₂] ≤ g + μ[h | m₂]`, then `μ[f | m₁] ≤ g + μ[h | m₁]`, almost everywhere. -/
 theorem condExp_le_add_condExp_of_le {Ω : Type*} {m₁ m₂ m₀ : MeasurableSpace Ω}
     {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂) (hm₂ : m₂ ≤ m₀) [SigmaFinite (μ.trim (hm₁₂.trans hm₂))]
-    {f g h : Ω → ℝ} (hg : StronglyMeasurable[m₁] g) (hgi : Integrable g μ)
+    {f g h : Ω → ℝ} (hg : AEStronglyMeasurable[m₁] g μ)
     (hfgh : μ[f | m₂] ≤ᵐ[μ] g + μ[h | m₂]) : μ[f | m₁] ≤ᵐ[μ] g + μ[h | m₁] := by
+  have hm := hm₁₂.trans hm₂
   have := sigmaFiniteTrim_mono (μ := μ) hm₂ hm₁₂
-  filter_upwards [(condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := f)).symm,
-    condExp_mono (m := m₁) integrable_condExp (hgi.add integrable_condExp) hfgh,
-    condExp_add hgi (integrable_condExp (m := m₂) (f := h)) m₁,
-    condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := h)] with ω h₁ h₂ h₃ h₄
-  rw [condExp_of_stronglyMeasurable (hm₁₂.trans hm₂) hg hgi] at h₃
-  simp only [Pi.add_apply] at h₂ h₃ ⊢
-  rw [h₁, ← h₄]
+  set g' := hg.mk g
+  have hg' : StronglyMeasurable[m₁] g' := hg.stronglyMeasurable_mk
+  -- The integrable difference `F = μ[f | m₂] - μ[h | m₂]` is bounded by `g'`.
+  have hFi : Integrable (μ[f | m₂] - μ[h | m₂]) μ := integrable_condExp.sub integrable_condExp
+  have hF : μ[f | m₂] - μ[h | m₂] ≤ᵐ[μ] g' := by
+    filter_upwards [hfgh, hg.ae_eq_mk] with ω h₁ h₂
+    simp only [Pi.sub_apply, Pi.add_apply] at h₁ ⊢
+    linarith
+  -- On each `m₁`-measurable set `T k n` of finite measure where `‖g'‖ ≤ n`, the bound
+  -- `μ[F | m₁] ≤ g'` follows from monotonicity of the conditional expectation.
+  set T : ℕ × ℕ → Set Ω := fun kn ↦ spanningSets (μ.trim hm) kn.1 ∩ {ω | ‖g' ω‖ ≤ kn.2}
+  have hT (kn : ℕ × ℕ) : MeasurableSet[m₁] (T kn) :=
+    (measurableSet_spanningSets _ _).inter (hg'.norm.measurable measurableSet_Iic)
+  have hTg (kn : ℕ × ℕ) : ∀ᵐ ω ∂μ, ω ∈ T kn → μ[μ[f | m₂] - μ[h | m₂] | m₁] ω ≤ g' ω := by
+    have hμT : μ (T kn) ≠ ∞ := by
+      rw [← trim_measurableSet_eq hm (hT kn)]
+      exact (measure_mono Set.inter_subset_left).trans_lt (measure_spanningSets_lt_top _ _) |>.ne
+    have hgi : Integrable ((T kn).indicator g') μ :=
+      (Measure.integrableOn_of_bounded hμT (hg'.mono hm).aestronglyMeasurable (M := kn.2)
+        ((ae_restrict_mem (hm _ (hT kn))).mono fun ω hω ↦ hω.2)).integrable_indicator
+        (hm _ (hT kn))
+    filter_upwards [condExp_indicator hFi (hT kn),
+      condExp_mono (m := m₁) (hFi.indicator (hm _ (hT kn))) hgi
+        (hF.mono fun ω hω ↦ Set.indicator_le_indicator hω)] with ω h₁ h₂ hω
+    rw [h₁, condExp_of_stronglyMeasurable hm (hg'.indicator (hT kn)) hgi] at h₂
+    simpa [Set.indicator_of_mem hω] using h₂
+  -- The sets `T k n` cover `Ω`, and `F` conditions down to `μ[f | m₁] - μ[h | m₁]`.
+  have hcover (ω : Ω) : ∃ kn, ω ∈ T kn := by
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.1 (iUnion_spanningSets (μ.trim hm) ▸ Set.mem_univ ω)
+    exact ⟨(k, ⌈‖g' ω‖⌉₊), hk, Nat.le_ceil ‖g' ω‖⟩
+  filter_upwards [ae_all_iff.2 hTg, hg.ae_eq_mk,
+    condExp_sub (m := m₁) (integrable_condExp (m := m₂) (f := f))
+      (integrable_condExp (m := m₂) (f := h)),
+    condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := f),
+    condExp_condExp_of_le hm₁₂ hm₂ (μ := μ) (f := h)] with ω h₁ h₂ h₃ h₄ h₅
+  obtain ⟨kn, hkn⟩ := hcover ω
+  have := h₁ kn hkn
+  simp only [Pi.sub_apply, Pi.add_apply] at h₃ this ⊢
   linarith
 
 section ConditionalProbability
