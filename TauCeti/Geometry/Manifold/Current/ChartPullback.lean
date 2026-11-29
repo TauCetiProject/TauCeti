@@ -99,6 +99,20 @@ theorem chartPullbackCLM_apply_of_notMem (η : TestForm I M k) {z : E}
   exact Bundle.Trivialization.chartLocalization_apply_of_notMem _ _ _ _ _ _ _ _ _
     (by simpa only [formChart_target] using hz)
 
+omit hL hψ in
+/-- Simp form of vanishing outside the preferred chart target, with the chart target and map
+written in their simplified form. -/
+@[simp]
+theorem chartPullbackCLM_apply_of_notMem_target
+    (hrange : (L : Set E) ⊆ range I)
+    (hcompact : (L : Set E) ⊆ I.symm ⁻¹' (chartAt H x).target)
+    (hsupport : MapsTo (I ∘ chartAt H x) (tsupport ψ) L)
+    (η : TestForm I M k) {z : E}
+    (hz : I.symm z ∉ (chartAt H x).target) :
+    chartPullbackCLM x ψ L (by simpa [extChartAt] using ⟨hrange, hcompact⟩)
+      (by simpa [extChartAt] using hsupport) η z = 0 :=
+  chartPullbackCLM_apply_of_notMem _ _ _ _ _ _ (by simpa [extChartAt, I.range_eq_univ] using hz)
+
 /-- Wherever the cutoffs agree in the overlap, the localized expressions transform by
 pulling back the second expression through the chart change. -/
 theorem chartPullbackCLM_overlap {x' : M} {ψ' : C^∞⟮I, M; ℝ⟯} {L' : Compacts E}
@@ -114,10 +128,12 @@ theorem chartPullbackCLM_overlap {x' : M} {ψ' : C^∞⟮I, M; ℝ⟯} {L' : Com
   rw [chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hz,
     chartPullbackCLM_apply_of_mem _ _ _ _ _ _ ((extChartAt I x').map_source hx'),
     (extChartAt I x').left_inv hx', heq]
-  have h := RoughForm.inChartAt_eq_compContinuousLinearMap
-    (show RoughForm I M ℝ k from fun y ↦ formEquiv η y) hz hx'
+  let form : RoughForm I M ℝ k := fun y ↦ formEquiv η y
+  have h := RoughForm.inChartAt_eq_compContinuousLinearMap form hz hx'
   rw [fderivWithin_of_mem_nhds (by simp [I.range_eq_univ])] at h
   rw [h]
-  rfl
+  ext v
+  simp only [form, ContinuousAlternatingMap.smul_apply,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply]
 
 end TauCeti.TestForm
