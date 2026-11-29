@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Line projections and orthonormal bases
