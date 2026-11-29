@@ -81,6 +81,8 @@ Noetherian or finite-generation hypotheses.
 * `AdicCompletion.mapₐ_ofId_bijective_of_isMaximal` and
   `AdicCompletion.equivMaximalIdealOfAtPrime`: completing `R` at a maximal ideal `p` agrees
   canonically with completing the localization `Rₚ` at its maximal ideal.
+* `AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime`: at each finite level, this comparison is
+  Mathlib's `IsLocalization.AtPrime.equivQuotMaximalIdealPow`.
 
 ## References
 
@@ -271,6 +273,16 @@ section MaximalIdeal
 variable {R : Type*} [CommRing R] (p : Ideal R) [p.IsMaximal]
   (Rₚ : Type*) [CommRing Rₚ] [Algebra R Rₚ] [IsLocalization.AtPrime Rₚ p] [IsLocalRing Rₚ]
 
+/-- For a maximal ideal `p`, localization at `p` induces the canonical quotient equivalence
+on the quotients by the `n`th powers of the maximal ideals. -/
+theorem _root_.IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow
+    (hp : p ≤ (IsLocalRing.maximalIdeal Rₚ).comap (Algebra.ofId R Rₚ)) (n : ℕ) :
+    Ideal.quotientMap (IsLocalRing.maximalIdeal Rₚ ^ n) (Algebra.ofId R Rₚ).toRingHom
+      ((Ideal.pow_right_mono hp n).trans (Ideal.le_comap_pow _ n)) =
+      ((IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).toRingEquiv : _ →+* _) := by
+  ext x
+  simp
+
 /-- Completing a commutative ring `R` at a maximal ideal `p` is canonically bijective onto the
 completion of any localization `Rₚ` at `p` along its maximal ideal. Neither Noetherianity nor
 finite generation of `p` is required. -/
@@ -279,11 +291,9 @@ theorem mapₐ_ofId_bijective_of_isMaximal
       (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) :
     Function.Bijective (mapₐ (Algebra.ofId R Rₚ) hp) := by
   refine mapₐ_bijective (Algebra.ofId R Rₚ) hp fun n ↦ ?_
-  have hq : ⇑(Ideal.quotientMap (IsLocalRing.maximalIdeal Rₚ ^ n) (Algebra.ofId R Rₚ).toRingHom
-      ((Ideal.pow_right_mono hp n).trans (Ideal.le_comap_pow _ n))) =
-      ⇑(IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n) :=
-    funext fun x ↦ by obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x; simp
-  exact hq ▸ (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).bijective
+  rw [IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow p Rₚ hp n,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+  exact (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n).bijective
 
 /-- The canonical `R`-algebra isomorphism between the `p`-adic completion of `R` at a maximal ideal
 `p` and the completion of its localization `Rₚ` at the maximal ideal of `Rₚ`. -/
@@ -310,6 +320,16 @@ theorem equivMaximalIdealOfAtPrime_apply (x : AdicCompletion p R) :
       mapₐ (Algebra.ofId R Rₚ)
         ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) x := by
   rw [equivMaximalIdealOfAtPrime, AlgEquiv.ofBijective_apply]
+
+/-- Reducing the completion comparison for localization at a maximal ideal modulo its
+`n`th power gives `IsLocalization.AtPrime.equivQuotMaximalIdealPow`. -/
+theorem evalₐ_equivMaximalIdealOfAtPrime (n : ℕ) (x : AdicCompletion p R) :
+    evalₐ (IsLocalRing.maximalIdeal Rₚ) n (equivMaximalIdealOfAtPrime p Rₚ x) =
+      IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ n (evalₐ p n x) := by
+  rw [equivMaximalIdealOfAtPrime_apply, evalₐ_mapₐ,
+    IsLocalization.AtPrime.quotientMap_eq_equivQuotMaximalIdealPow p Rₚ
+      (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ ▸ Ideal.le_comap_map) n,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
 /-- `equivMaximalIdealOfAtPrime` extends `algebraMap R Rₚ` along `AdicCompletion.of`. -/
 theorem equivMaximalIdealOfAtPrime_of (r : R) :

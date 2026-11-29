@@ -463,15 +463,11 @@ theorem evalₐ_localizationCompletionRingEquiv (n : ℕ)
     AdicCompletion.evalₐ _ n (localizationCompletionRingEquiv K x z) =
       quotientPowEquiv K x n ((IsLocalization.AtPrime.equivQuotMaximalIdealPow x.asIdeal
         (Localization.AtPrime x.asIdeal) n).symm (AdicCompletion.evalₐ _ n z)) := by
-  obtain ⟨a, rfl⟩ := (AdicCompletion.equivMaximalIdealOfAtPrime x.asIdeal
-    (Localization.AtPrime x.asIdeal)).toRingEquiv.surjective z
-  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, evalₐ_completionRingEquiv]
+  rw [localizationCompletionRingEquiv, RingEquiv.trans_apply, evalₐ_completionRingEquiv,
+    AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
   congr 1
-  rw [AlgEquiv.eq_symm_apply, RingEquiv.symm_apply_apply, AlgEquiv.coe_toRingEquiv,
-    AdicCompletion.equivMaximalIdealOfAtPrime_apply, AdicCompletion.evalₐ_mapₐ]
-  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ x.asIdeal n a)
-  rw [← hr, IsLocalization.AtPrime.equivQuotMaximalIdealPow_apply_mk, Ideal.quotientMap_mk,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply]
+  rw [AlgEquiv.eq_symm_apply, ← AdicCompletion.evalₐ_equivMaximalIdealOfAtPrime,
+    AlgEquiv.apply_symm_apply]
 
 /-- Reduction of the inverse completed local-ring comparison modulo the `n`th power is
 the inverse germ comparison followed by the localization comparison. -/
