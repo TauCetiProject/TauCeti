@@ -47,6 +47,8 @@ multiplicative group of finite rank whose logarithmic height is a seminorm of it
   covering numbers of a subset of a closed ball.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
+* `TauCeti.exists_finset_ball_cover_of_closedBall`: a closed ball of radius `r` is covered by at
+  most `(1 + 4 r / s) ^ n` open balls of radius `s` centred in it.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
 * `TauCeti.pow_finrank_le_card_mul_pow_of_isCover_closedBall` and
@@ -186,6 +188,24 @@ theorem exists_finset_isCover_sphere {η : ℝ≥0} (hη : η ≠ 0) :
       (N.card : ℝ) ≤ (1 + 2 / η) ^ finrank ℝ E := by
   simpa using exists_finset_isCover_of_subset_closedBall (r := 1) hη
     (sphere_subset_closedBall (x := (0 : E)))
+
+/-- Covering `closedBall x₀ r` by a finite `s / 2`-net gives a finite cover of `closedBall x₀ r`
+by open balls `ball c s` centred in `closedBall x₀ r` with cardinality at most
+`(1 + 4 * r / s) ^ dim E`. -/
+theorem exists_finset_ball_cover_of_closedBall (x₀ : E) {r s : ℝ} (hr : 0 ≤ r) (hs : 0 < s) :
+    ∃ S : Finset E, (∀ c ∈ S, c ∈ closedBall x₀ r) ∧ (closedBall x₀ r ⊆ ⋃ c ∈ S, ball c s) ∧
+      (S.card : ℝ) ≤ (1 + 4 * r / s) ^ finrank ℝ E := by
+  set ε₀ : ℝ≥0 := NNReal.mk (s / 2) (half_pos hs).le
+  have hε₀ : ε₀ ≠ 0 := mt (congrArg NNReal.toReal) (half_pos hs).ne'
+  obtain ⟨S, hSsub, hScov, hScard⟩ := exists_finset_isCover_of_subset_closedBall
+    (r := NNReal.mk r hr) hε₀ (Set.Subset.rfl : closedBall x₀ r ⊆ _)
+  refine ⟨S, hSsub, hScov.subset_iUnion_closedBall.trans <|
+    Set.iUnion₂_mono fun _ _ => closedBall_subset_ball (half_lt_self hs), ?_⟩
+  refine hScard.trans_eq ?_
+  simp only [ε₀, NNReal.coe_mk]
+  congr 1
+  field_simp
+  ring
 
 /-- **Volumetric covering lower bound.** If a closed ball of radius `r` in a finite-dimensional
 real normed space is covered by a finite `ε`-net `N`, then `r ^ dim E ≤ N.card * ε ^ dim E`. -/

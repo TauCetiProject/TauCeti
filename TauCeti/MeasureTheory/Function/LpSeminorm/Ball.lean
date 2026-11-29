@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -61,11 +62,11 @@ exact form of the bounded-overlap count.
 * `TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's inequality on a ball, scaled
   by the volume of a concentric smaller ball.
 * `MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm`: Chebyshev point
-  selection on a ball, finding `w ∈ B(x₀, r)` with
-  `‖f w‖ ≤ |B(0, 1)|^(-1/p) r^(-n/p) ‖f‖_{L^p(B(x₀, r))}`.
+  selection on a ball for an additive Haar measure `μ`, finding `w ∈ B(x₀, r)` with
+  `‖f w‖ ≤ μ(B(0, 1))^(-1/p) r^(-n/p) ‖f‖_{L^p(B(x₀, r), μ)}`.
 * `MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm_of_dist_le`:
   off-centre Chebyshev point selection in `B(q', r) ∩ B(q, r)` from the `Lᵖ` norm on `B(q, r)`
-  when `dist q' q ≤ r / 2`.
+  for an additive Haar measure `μ` when `dist q' q ≤ r / 2`.
 * `TauCeti.eLpNorm_restrict_ball_le_of_forall_mem_closedBall`: covering `closedBall x₀ r` by
   balls of radius `s` upgrades uniform local `Lᵖ` bounds in `ℝ≥0∞` to a bound on `B(x₀, r)`.
 * `TauCeti.toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall`: real-valued covering bound
@@ -378,9 +379,9 @@ theorem lpNorm_le_of_ae_lpNorm_restrict_ball_le_add (hp1 : 1 ≤ p) (hp : p ≠ 
 
 end FiniteDimensional
 
-/-- **Chebyshev point selection on a ball.** For `p > 0`, `r > 0`, and `f ∈ L^p(B(x₀, r))` in
-dimension `n`, there is a point `w ∈ B(x₀, r)` at which
-`‖f w‖ ≤ |B(0, 1)|^(-1/p) r^(-n/p) ‖f‖_{L^p(B(x₀, r))}`. -/
+/-- **Chebyshev point selection on a ball.** For an additive Haar measure `μ`, `p > 0`, `r > 0`,
+and `f ∈ L^p(B(x₀, r), μ)` in dimension `n`, there is a point `w ∈ B(x₀, r)` at which
+`‖f w‖ ≤ μ(B(0, 1))^(-1/p) r^(-n/p) ‖f‖_{L^p(B(x₀, r), μ)}`. -/
 theorem _root_.MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
@@ -403,24 +404,15 @@ theorem _root_.MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal
       (eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball x₀ r))).toReal := by
     rw [Real.rpow_neg hmr.le, inv_mul_eq_div, le_div_iff₀' (Real.rpow_pos_of_pos hmr _)]
     exact hreal
-  have hvol : mu.real (ball x₀ r) = r ^ finrank ℝ E * mu.real (ball 0 1) := by
-    rw [measureReal_def, mu.addHaar_ball_of_pos x₀ hr, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ← measureReal_def]
-  have hexp : (finrank ℝ E : ℝ) * -p⁻¹ = -((finrank ℝ E : ℝ) / p) := by ring
-  have hpow : mu.real (ball x₀ r) ^ (-p⁻¹) =
-      mu.real (ball (0 : E) 1) ^ (-p⁻¹) * r ^ (-((finrank ℝ E : ℝ) / p)) :=
-    calc mu.real (ball x₀ r) ^ (-p⁻¹)
-        = (r ^ finrank ℝ E * mu.real (ball (0 : E) 1)) ^ (-p⁻¹) := by rw [hvol]
-      _ = (r ^ (finrank ℝ E : ℝ)) ^ (-p⁻¹) * mu.real (ball (0 : E) 1) ^ (-p⁻¹) := by
-          rw [Real.mul_rpow (by positivity) measureReal_nonneg, Real.rpow_natCast]
-      _ = mu.real (ball (0 : E) 1) ^ (-p⁻¹) * r ^ (-((finrank ℝ E : ℝ) / p)) := by
-          rw [← Real.rpow_mul hr.le, hexp, mul_comm]
   refine ⟨w, hw, hinv.trans_eq ?_⟩
-  rw [hpow, mul_assoc]
+  rw [mu.addHaar_real_ball_rpow x₀ hr (-p⁻¹),
+    show (finrank ℝ E : ℝ) * -p⁻¹ = -((finrank ℝ E : ℝ) / p) by ring,
+    mul_comm (r ^ _), mul_assoc]
 
-/-- **Off-centre Chebyshev point selection on a ball.** For `p > 0`, `r > 0`, `dist q' q ≤ r / 2`,
-and `f ∈ L^p(B(q, r))` in dimension `n`, there is a point `w ∈ B(q', r) ∩ B(q, r)` at which
-`‖f w‖ ≤ 2^(n/p) |B(0, 1)|^(-1/p) r^(-n/p) ‖f‖_{L^p(B(q, r))}`. -/
+/-- **Off-centre Chebyshev point selection on a ball.** For an additive Haar measure `μ`, `p > 0`,
+`r > 0`, `dist q' q ≤ r / 2`, and `f ∈ L^p(B(q, r), μ)` in dimension `n`, there is a point
+`w ∈ B(q', r) ∩ B(q, r)` at which
+`‖f w‖ ≤ 2^(n/p) μ(B(0, 1))^(-1/p) r^(-n/p) ‖f‖_{L^p(B(q, r), μ)}`. -/
 theorem _root_.MeasureTheory.Measure.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm_of_dist_le
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
@@ -459,26 +451,6 @@ variable {E ε : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [MeasurableSpace E] [TopologicalSpace ε] [ENorm ε]
   [TopologicalSpace.PseudoMetrizableSpace ε]
 
-omit [MeasurableSpace E] in
-/-- Covering `closedBall x₀ r` by a finite `s / 2`-net gives a finite cover of `ball x₀ r` by
-balls `ball c s` centred in `closedBall x₀ r` with cardinality at most
-`(1 + 4 * r / s) ^ dim E`. -/
-private theorem exists_finset_ball_cover_of_closedBall (x₀ : E) {r s : ℝ} (hr : 0 ≤ r)
-    (hs : 0 < s) :
-    ∃ S : Finset E, (∀ c ∈ S, c ∈ closedBall x₀ r) ∧ (ball x₀ r ⊆ ⋃ c ∈ S, ball c s) ∧
-      (S.card : ℝ) ≤ (1 + 4 * r / s) ^ finrank ℝ E := by
-  set ε₀ : ℝ≥0 := NNReal.mk (s / 2) (half_pos hs).le
-  have hε₀ : ε₀ ≠ 0 := mt (congrArg NNReal.toReal) (half_pos hs).ne'
-  obtain ⟨S, hSsub, hScov, hScard⟩ := exists_finset_isCover_of_subset_closedBall
-    (r := NNReal.mk r hr) hε₀ (Set.Subset.rfl : closedBall x₀ r ⊆ _)
-  refine ⟨S, hSsub, ball_subset_closedBall.trans <| hScov.subset_iUnion_closedBall.trans <|
-    Set.iUnion₂_mono fun _ _ => closedBall_subset_ball (half_lt_self hs), ?_⟩
-  refine hScard.trans_eq ?_
-  simp only [ε₀, NNReal.coe_mk]
-  congr 1
-  field_simp
-  ring
-
 /-- **Covering bound for `eLpNorm` on a ball.** Let `E` be a finite-dimensional real normed space
 and `0 < p < ∞`. If `r ≥ 0`, `s > 0`, and on every ball `B(c, s)` with `c ∈ closedBall x₀ r` the
 function `f` has `Lᵖ` seminorm at most `B : ℝ≥0∞`, then covering `closedBall x₀ r` by at most
@@ -492,8 +464,8 @@ theorem eLpNorm_restrict_ball_le_of_forall_mem_closedBall {μ : Measure E} (f : 
     eLpNorm f p (μ.restrict (ball x₀ r)) ≤
       ENNReal.ofReal ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * B := by
   obtain ⟨S, hSsub, hcover, hS_le⟩ := exists_finset_ball_cover_of_closedBall x₀ hr hs
-  have hcov_le := eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp hcover
-    fun c hc => hle c (hSsub c hc)
+  have hcov_le := eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp
+    (ball_subset_closedBall.trans hcover) fun c hc => hle c (hSsub c hc)
   refine hcov_le.trans (mul_le_mul' (ENNReal.rpow_le_rpow ?_ (by positivity)) le_rfl)
   rw [← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal hS_le
@@ -512,8 +484,9 @@ theorem toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall {μ : Measure E
     (eLpNorm f p (μ.restrict (ball x₀ r))).toReal ≤
       ((1 + 4 * r / s) ^ finrank ℝ E) ^ p.toReal⁻¹ * B := by
   obtain ⟨S, hSsub, hcover, hS_le⟩ := exists_finset_ball_cover_of_closedBall x₀ hr hs
-  have hcov_le := toReal_eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp hB hcover
-    (fun c hc => hfin c (hSsub c hc)) fun c hc => hle c (hSsub c hc)
+  have hcov_le := toReal_eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion f hp0 hp hB
+    (ball_subset_closedBall.trans hcover) (fun c hc => hfin c (hSsub c hc))
+    fun c hc => hle c (hSsub c hc)
   exact hcov_le.trans (mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow (Nat.cast_nonneg _) hS_le (by positivity)) hB)
 

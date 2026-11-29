@@ -542,52 +542,15 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
     _ = ((N : ℝ) + 1) * M₁ ^ N * C₁ * (u y + R * F / lam) := by ring
 
 omit [DecidableEq ι] in
-/-- A function continuous on `B(x₀, R)` belongs to `Lᵖ` on the concentric inner ball
-`B(x₀, θ R)` for `0 < θ < 1`. -/
-private theorem memLp_ball_mul {θ R : ℝ} (p : ℝ≥0∞) {x₀ : EuclideanSpace ℝ ι}
-    {u : EuclideanSpace ℝ ι → ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
-    (hu : ContinuousOn u (ball x₀ R)) :
-    MemLp u p (volume.restrict (ball x₀ (θ * R))) := by
-  rcases le_or_gt R 0 with hR | hR
-  · rw [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ0.le hR), Measure.restrict_empty]
-    exact memLp_measure_zero
-  · exact hu.memLp_restrict_ball_of_closedBall_subset
-      (closedBall_subset_ball (mul_lt_of_lt_one_left hR hθ1)) p
-
-/-- **The zero-dimensional weak Harnack inequality**: when `ι` is empty, `volume` is a Dirac
-measure at `0`, so the `L¹` norm on `B(x₀, θ R)` equals `u(y)` and `(θ R)⁰ = 1`. -/
-private theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_isEmpty [IsEmpty ι] {κ : ℝ} :
-    ∃ p : ℝ, 0 < p ∧ ∀ ⦃θ : ℝ⦄, 0 < θ → θ < 1 →
-      ∃ C : ℝ, 0 < C ∧
-        ∀ ⦃lam Lam R : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
-          ⦃u f : EuclideanSpace ℝ ι → ℝ⦄,
-          UniformlyEllipticOn (ball x₀ R) a lam Lam → Lam ≤ κ * lam →
-          ContDiffOn ℝ 2 u (ball x₀ R) → (∀ x ∈ ball x₀ R, 0 ≤ u x) →
-          (∀ x ∈ ball x₀ R, ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
-            (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) ≤ f x) →
-          MemLp (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball x₀ R)) →
-          MemLp u (ENNReal.ofReal p) (volume.restrict (ball x₀ (θ * R))) ∧
-            ∀ y ∈ ball x₀ (θ * R),
-              (θ * R) ^ (-(Fintype.card ι : ℝ) / p) *
-                (eLpNorm u (ENNReal.ofReal p) (volume.restrict (ball x₀ (θ * R)))).toReal ≤
-              C * (u y + R * (eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι)
-                (volume.restrict (ball x₀ R))).toReal / lam) := by
-  refine ⟨1, one_pos, fun θ hθ0 hθ1 ↦
-    ⟨1, one_pos, fun lam Lam R x₀ a u f ha _ hu hnn _ _ ↦
-      ⟨memLp_ball_mul _ hθ0 hθ1 hu.continuousOn, fun y hy ↦ ?_⟩⟩⟩
-  have hlam : 0 < lam := ha.pos
-  have hθR : 0 < θ * R := pos_of_mem_ball hy
-  have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 hθR
-  have huy : 0 ≤ u y := hnn y (ball_subset_ball (mul_le_of_le_one_left hR.le hθ1.le) hy)
-  have hμ : (volume : Measure (EuclideanSpace ℝ ι)).restrict (ball x₀ (θ * R)) =
-      Measure.dirac y := by
+/-- When `ι` is empty, `volume` is a Dirac measure at `0`, so for any `y ∈ s` with `0 ≤ u y`,
+the restricted `L¹` seminorm of `u` on `s` equals `u y`. -/
+private theorem toReal_eLpNorm_one_restrict_of_isEmpty [IsEmpty ι] {s : Set (EuclideanSpace ℝ ι)}
+    {u : EuclideanSpace ℝ ι → ℝ} {y : EuclideanSpace ℝ ι} (hy : y ∈ s) (huy : 0 ≤ u y) :
+    (eLpNorm u 1 (volume.restrict s)).toReal = u y := by
+  have hμ : (volume : Measure (EuclideanSpace ℝ ι)).restrict s = Measure.dirac y := by
     rw [volume_euclideanSpace_eq_dirac, Subsingleton.elim (0 : EuclideanSpace ℝ ι) y,
       Measure.restrict_eq_self_of_ae_mem (by simp only [ae_dirac_eq]; exact hy)]
-  have hu_eq : (eLpNorm u 1 (volume.restrict (ball x₀ (θ * R)))).toReal = u y := by
-    rw [hμ, eLpNorm_dirac _ _ one_ne_zero, Real.eNorm_eq_ofReal huy, ENNReal.toReal_ofReal huy]
-  simp only [Fintype.card_eq_zero, Nat.cast_zero, neg_zero, zero_div, Real.rpow_zero, one_mul,
-    ENNReal.ofReal_one, hu_eq]
-  exact le_add_of_le_of_nonneg le_rfl (by positivity)
+  rw [hμ, eLpNorm_dirac _ _ one_ne_zero, Real.eNorm_eq_ofReal huy, ENNReal.toReal_ofReal huy]
 
 /-- **The weak Harnack inequality of Krylov and Safonov** (Gilbarg–Trudinger, Theorem 9.22;
 Caffarelli–Cabré, Theorem 4.8). Let `κ` be given. There is an exponent `p > 0`, depending only on
@@ -616,10 +579,18 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
                 (eLpNorm u (ENNReal.ofReal p) (volume.restrict (ball x₀ (θ * R)))).toReal ≤
               C * (u y + R * (eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι)
                 (volume.restrict (ball x₀ R))).toReal / lam) := by
-  -- Handle `n = 0` separately; for `n ≥ 1`, combine the small-ball estimate, segment chaining,
-  -- and a finite covering of `closedBall x₀ (θ R)`, then rescale radii from `η₀ R` to `θ R`.
+  -- Handle `n = 0` separately with `p = C = 1`; for `n ≥ 1`, combine the small-ball estimate,
+  -- segment chaining, and a finite covering of `closedBall x₀ (θ R)`, then rescale radii.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact exists_rpow_neg_mul_eLpNorm_le_mul_add_of_isEmpty
+  · refine ⟨1, one_pos, fun θ hθ0 hθ1 ↦
+      ⟨1, one_pos, fun lam Lam R x₀ a u f ha _ hu hnn _ _ ↦
+        ⟨hu.continuousOn.memLp_restrict_ball_mul hθ0.le hθ1 _, fun y hy ↦ ?_⟩⟩⟩
+    have hlam : 0 < lam := ha.pos
+    have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 (pos_of_mem_ball hy)
+    have huy : 0 ≤ u y := hnn y (ball_subset_ball (mul_le_of_le_one_left hR.le hθ1.le) hy)
+    simp only [Fintype.card_eq_zero, Nat.cast_zero, neg_zero, zero_div, Real.rpow_zero, one_mul,
+      ENNReal.ofReal_one, toReal_eLpNorm_one_restrict_of_isEmpty hy huy]
+    exact le_add_of_le_of_nonneg le_rfl (by positivity)
   set κ' : ℝ := max κ 1
   have hκ' : 0 < κ' := zero_lt_one.trans_le (le_max_right _ _)
   obtain ⟨p, C₁, hp, hC₁, Hsmall⟩ :=
@@ -633,7 +604,7 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
   set M₀ : ℝ := (1 + 4 * θ / η₀) ^ Fintype.card ι
   refine ⟨M₀ ^ p⁻¹ * (η₀ / θ) ^ (n / p) * C₂, by positivity, ?_⟩
   intro lam Lam R x₀ a u f ha hLam hu hnn hsuper hf
-  refine ⟨memLp_ball_mul _ hθ0 hθ1 hu.continuousOn, fun y hy ↦ ?_⟩
+  refine ⟨hu.continuousOn.memLp_restrict_ball_mul hθ0.le hθ1 _, fun y hy ↦ ?_⟩
   have hθR : 0 < θ * R := pos_of_mem_ball hy
   have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 hθR
   have hlam : 0 < lam := ha.pos

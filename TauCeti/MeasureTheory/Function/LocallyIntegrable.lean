@@ -155,6 +155,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   every `Lᵖ` on its measurable subsets.
 * `ContinuousOn.memLp_restrict_ball_of_closedBall_subset`: a function continuous on a set
   containing `closedBall x r` is in every `Lᵖ` on `ball x r`.
+* `ContinuousOn.memLp_restrict_ball_mul`: a function continuous on `ball x R` is in every `Lᵖ`
+  on the concentric inner ball `ball x (θ * R)` for `0 ≤ θ < 1`.
 * `Continuous.memLp_restrict_Ioc`: a continuous function is in every `Lᵖ` on a bounded interval
   `(a, b]`.
 * `Continuous.integrable_of_support_subset_isCompact`: a continuous function supported in a
@@ -778,6 +780,20 @@ theorem ContinuousOn.memLp_restrict_ball_of_closedBall_subset {Y : Type*} [Pseud
     (hsub : Metric.closedBall x r ⊆ s) (p : ENNReal) : MemLp f p (ν.restrict (Metric.ball x r)) :=
   (hf.mono hsub).memLp_restrict_of_subset_isCompact (isCompact_closedBall x r)
     measurableSet_ball Metric.ball_subset_closedBall p
+
+/-- A function continuous on a ball `Metric.ball x R` lies in every `Lᵖ` on the concentric inner
+ball `Metric.ball x (θ * R)` for `0 ≤ θ < 1`, in a proper space with a measure finite on compact
+sets. -/
+theorem ContinuousOn.memLp_restrict_ball_mul {Y : Type*} [PseudoMetricSpace Y]
+    [ProperSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] {ν : Measure Y}
+    [IsFiniteMeasureOnCompacts ν] {f : Y → E} {x : Y} {θ R : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ < 1)
+    (hf : ContinuousOn f (Metric.ball x R)) (p : ENNReal) :
+    MemLp f p (ν.restrict (Metric.ball x (θ * R))) := by
+  rcases le_or_gt R 0 with hR | hR
+  · rw [Metric.ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ0 hR), Measure.restrict_empty]
+    exact memLp_measure_zero
+  · exact hf.memLp_restrict_ball_of_closedBall_subset
+      (Metric.closedBall_subset_ball (mul_lt_of_lt_one_left hR hθ1)) p
 
 /-- A continuous function lies in every `Lᵖ` on a bounded interval `(a, b]`, for a measure that
 is finite on compact sets. -/
