@@ -19,7 +19,8 @@ trace of the product of a Hermitian and a skew-Hermitian matrix is purely imagin
 (`Matrix.IsHermitian.re_trace_mul_eq_zero_of_conjTranspose_eq_neg`), and the trace of the product of
 two skew-Hermitian matrices is real (`Matrix.im_trace_mul_eq_zero_of_conjTranspose_eq_neg`). Over a
 commutative ring with trivial star and torsion-free addition, `(X * A * Xᴴ * B).trace` vanishes on
-symmetric rank-one matrices `X = vecMulVec v v` whenever `Aᴴ = -A`, so it cannot be everywhere
+symmetric rank-one matrices `X = vecMulVec v v` whenever `Aᴴ = -A`; when the index type is nonempty
+and the ring is nontrivial and preordered, `(X * A * Xᴴ * B).trace` cannot be everywhere strictly
 positive on nonzero `X`
 (`Matrix.not_forall_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg`).
 -/

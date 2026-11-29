@@ -85,28 +85,6 @@ section SplitReindex
 
 private abbrev Mat (d : ℕ) (D : Type*) := Matrix (Fin d) (Fin d) D
 
-private def piSplitTagStarAlgEquiv {n : ℕ} {A : Fin n → Type*} [∀ i, Ring (A i)]
-    [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ} {d : Fin n → ℕ}
-    (nf : ∀ i, FactorNormalForm (A i) (t i) (d i)) :
-    (∀ i, A i) ≃⋆ₐ[ℝ]
-      ((∀ i : {i // (nf i).tag = 0}, A i.val) ×
-        (∀ i : {i // (nf i).tag = 1}, A i.val) ×
-        (∀ i : {i // (nf i).tag = 2}, A i.val)) where
-  toFun x := (fun i ↦ x i.val, fun i ↦ x i.val, fun i ↦ x i.val)
-  invFun y i :=
-    if h0 : (nf i).tag = 0 then y.1 ⟨i, h0⟩
-    else if h1 : (nf i).tag = 1 then y.2.1 ⟨i, h1⟩
-    else y.2.2 ⟨i, FactorNormalForm.tag_eq_two_of_ne h0 h1⟩
-  left_inv x := funext fun i ↦ by dsimp only; split_ifs <;> rfl
-  right_inv y := Prod.ext (funext fun ⟨i, hi⟩ ↦ by dsimp only; split_ifs <;> rfl)
-    (Prod.ext
-      (funext fun ⟨i, hi⟩ ↦ by dsimp only; split_ifs <;> first | rfl | omega)
-      (funext fun ⟨i, hi⟩ ↦ by dsimp only; split_ifs <;> first | rfl | omega))
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' _ := rfl
-
 private theorem block_isRosatiPositive_iff {ι : Type*} {nK : ℕ} {A' B : ι → Type*}
     [∀ i, Ring (A' i)] [∀ i, Algebra ℝ (A' i)] [∀ i, StarRing (A' i)]
     [∀ i, Ring (B i)] [∀ i, Algebra ℝ (B i)] [∀ i, StarRing (B i)]
@@ -122,6 +100,26 @@ private theorem block_isRosatiPositive_iff {ι : Type*} {nK : ℕ} {A' B : ι �
   exact ⟨fun hy j ↦ (hp _ _).mp (hy _),
     fun hj ↦ eK.symm.surjective.forall.mpr fun j ↦ (hp _ _).mpr (hj j)⟩
 
+private def equivSubTagOne {n : ℕ} {A : Fin n → Type*} [∀ i, Ring (A i)]
+    [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ} {d : Fin n → ℕ}
+    (nf : ∀ i, FactorNormalForm (A i) (t i) (d i)) {nC : ℕ} (eC : {i // (nf i).tag = 1} ≃ Fin nC) :
+    {i : {i // (nf i).tag ≠ 0} // (nf i.val).tag = 1} ≃ Fin nC where
+  toFun i := eC ⟨i.val.val, i.property⟩
+  invFun j := ⟨⟨(eC.symm j).val, fun h ↦ by simp [(eC.symm j).property] at h⟩,
+    (eC.symm j).property⟩
+  left_inv _ := by simp
+  right_inv _ := by simp
+
+private def equivSubTagTwo {n : ℕ} {A : Fin n → Type*} [∀ i, Ring (A i)]
+    [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ} {d : Fin n → ℕ}
+    (nf : ∀ i, FactorNormalForm (A i) (t i) (d i)) {nH : ℕ} (eH : {i // (nf i).tag = 2} ≃ Fin nH) :
+    {i : {i // (nf i).tag ≠ 0} // (nf i.val).tag ≠ 1} ≃ Fin nH where
+  toFun i := eH ⟨i.val.val, FactorNormalForm.tag_eq_two_of_ne i.val.property i.property⟩
+  invFun j := ⟨⟨(eH.symm j).val, fun h ↦ by simp [(eH.symm j).property] at h⟩,
+    fun h ↦ by simp [(eH.symm j).property] at h⟩
+  left_inv _ := by simp
+  right_inv _ := by simp
+
 private noncomputable def splitReindexEquiv {n nR nC nH : ℕ} {A : Fin n → Type*}
     [∀ i, Ring (A i)] [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)]
     {t : ∀ i, A i →ₗ[ℝ] ℝ} {d : Fin n → ℕ} (nf : ∀ i, FactorNormalForm (A i) (t i) (d i))
@@ -131,18 +129,22 @@ private noncomputable def splitReindexEquiv {n nR nC nH : ℕ} {A : Fin n → Ty
       ((∀ i : Fin nR, Mat (d (eR.symm i).val) ℝ) ×
         (∀ i : Fin nC, Mat (d (eC.symm i).val) ℂ) ×
         (∀ i : Fin nH, Mat (d (eH.symm i).val) ℍ[ℝ])) :=
-  (piSplitTagStarAlgEquiv nf).trans
+  (StarAlgEquiv.piEquivPiSubtypeProd ℝ (fun i ↦ (nf i).tag = 0) A).trans
     (StarAlgEquiv.prodCongr
       ((StarAlgEquiv.piCongrRight (A₂ := fun i ↦ Mat (d i.val) ℝ)
           fun i ↦ ((nf i.val).realEquiv i.property).val).trans
         (StarAlgEquiv.piCongrLeft' ℝ (fun i ↦ Mat (d i.val) ℝ) eR))
-      (StarAlgEquiv.prodCongr
-        ((StarAlgEquiv.piCongrRight (A₂ := fun i ↦ Mat (d i.val) ℂ)
-            fun i ↦ ((nf i.val).complexEquiv i.property).val).trans
-          (StarAlgEquiv.piCongrLeft' ℝ (fun i ↦ Mat (d i.val) ℂ) eC))
-        ((StarAlgEquiv.piCongrRight (A₂ := fun i ↦ Mat (d i.val) ℍ[ℝ])
-            fun i ↦ ((nf i.val).quatEquiv i.property).val).trans
-          (StarAlgEquiv.piCongrLeft' ℝ (fun i ↦ Mat (d i.val) ℍ[ℝ]) eH))))
+      ((StarAlgEquiv.piEquivPiSubtypeProd ℝ (fun i : {i // (nf i).tag ≠ 0} ↦ (nf i.val).tag = 1)
+          (fun i ↦ A i.val)).trans
+        (StarAlgEquiv.prodCongr
+          ((StarAlgEquiv.piCongrRight (A₂ := fun i ↦ Mat (d i.val.val) ℂ)
+              fun i ↦ ((nf i.val.val).complexEquiv i.property).val).trans
+            (StarAlgEquiv.piCongrLeft' ℝ (fun i ↦ Mat (d i.val.val) ℂ) (equivSubTagOne nf eC)))
+          ((StarAlgEquiv.piCongrRight (A₂ := fun i ↦ Mat (d i.val.val) ℍ[ℝ])
+              fun i ↦ ((nf i.val.val).quatEquiv
+                (FactorNormalForm.tag_eq_two_of_ne i.val.property i.property)).val).trans
+            (StarAlgEquiv.piCongrLeft' ℝ (fun i ↦ Mat (d i.val.val) ℍ[ℝ])
+              (equivSubTagTwo nf eH))))))
 
 private theorem splitReindexEquiv_pos {n nR nC nH : ℕ} {A : Fin n → Type*}
     [∀ i, Ring (A i)] [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)]
@@ -155,25 +157,32 @@ private theorem splitReindexEquiv_pos {n nR nC nH : ℕ} {A : Fin n → Type*}
       (∀ i, ((splitReindexEquiv nf eR eC eH x).2.2 i).QuatPosDef) := by
   have hsplit : (∀ i, IsRosatiPositive (t i) (x i)) ↔
       (∀ i : {i // (nf i).tag = 0}, IsRosatiPositive (t i.val) (x i.val)) ∧
-      (∀ i : {i // (nf i).tag = 1}, IsRosatiPositive (t i.val) (x i.val)) ∧
-      (∀ i : {i // (nf i).tag = 2}, IsRosatiPositive (t i.val) (x i.val)) :=
-    ⟨fun hx ↦ ⟨fun i ↦ hx i.val, fun i ↦ hx i.val, fun i ↦ hx i.val⟩,
+      (∀ i : {i : {i // (nf i).tag ≠ 0} // (nf i.val).tag = 1},
+        IsRosatiPositive (t i.val.val) (x i.val.val)) ∧
+      (∀ i : {i : {i // (nf i).tag ≠ 0} // (nf i.val).tag ≠ 1},
+        IsRosatiPositive (t i.val.val) (x i.val.val)) :=
+    ⟨fun hx ↦ ⟨fun i ↦ hx i.val, fun i ↦ hx i.val.val, fun i ↦ hx i.val.val⟩,
      fun ⟨h0, h1, h2⟩ i ↦ by
        by_cases hi0 : (nf i).tag = 0
        · exact h0 ⟨i, hi0⟩
        · by_cases hi1 : (nf i).tag = 1
-         · exact h1 ⟨i, hi1⟩
-         · exact h2 ⟨i, FactorNormalForm.tag_eq_two_of_ne hi0 hi1⟩⟩
+         · exact h1 ⟨⟨i, hi0⟩, hi1⟩
+         · exact h2 ⟨⟨i, hi0⟩, hi1⟩⟩
   rw [hsplit]
-  simp only [splitReindexEquiv, StarAlgEquiv.trans_apply, StarAlgEquiv.prodCongr_apply]
+  simp only [splitReindexEquiv, StarAlgEquiv.trans_apply, StarAlgEquiv.prodCongr_apply,
+    StarAlgEquiv.piEquivPiSubtypeProd_apply]
   exact and_congr
     (block_isRosatiPositive_iff (fun i ↦ ((nf i.val).realEquiv i.property).val) eR
       (fun _ M ↦ M.PosDef) (fun i ↦ ((nf i.val).realEquiv i.property).property) _)
     (and_congr
-      (block_isRosatiPositive_iff (fun i ↦ ((nf i.val).complexEquiv i.property).val) eC
-        (fun _ M ↦ M.PosDef) (fun i ↦ ((nf i.val).complexEquiv i.property).property) _)
-      (block_isRosatiPositive_iff (fun i ↦ ((nf i.val).quatEquiv i.property).val) eH
-        (fun _ M ↦ M.QuatPosDef) (fun i ↦ ((nf i.val).quatEquiv i.property).property) _))
+      (block_isRosatiPositive_iff (fun i ↦ ((nf i.val.val).complexEquiv i.property).val)
+        (equivSubTagOne nf eC) (fun _ M ↦ M.PosDef)
+        (fun i ↦ ((nf i.val.val).complexEquiv i.property).property) _)
+      (block_isRosatiPositive_iff
+        (fun i ↦ ((nf i.val.val).quatEquiv
+          (FactorNormalForm.tag_eq_two_of_ne i.val.property i.property)).val)
+        (equivSubTagTwo nf eH) (fun _ M ↦ M.QuatPosDef)
+        (fun i ↦ ((nf i.val.val).quatEquiv _).property) _))
 
 private theorem realRosatiDecomposition_of_starPiEquiv {E : Type*} [Ring E] [Algebra ℝ E]
     [StarRing E] {n : ℕ} {D : Fin n → Type*} [∀ i, DivisionRing (D i)]

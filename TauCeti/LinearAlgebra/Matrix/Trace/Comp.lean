@@ -56,8 +56,8 @@ theorem comp_traceLinearMap_mul_star_pos {R D M : Type*} [CommSemiring R]
       ⟨j₀, Finset.mem_univ j₀, hre_pos _ hX₀⟩⟩
 
 /-- When `rePart` is cyclic (`∀ a b : D, rePart (a * b) = rePart (b * a)`),
-`(rePart.comp (Matrix.traceLinearMap n R D)) (S * X * star X)` expands as a sum of column-wise
-quadratic forms `star v ⬝ᵥ (S *ᵥ v)`. -/
+`(rePart.comp (Matrix.traceLinearMap n R D)) (S * X * star X)` expands as the sum of
+`rePart (star v ⬝ᵥ (S *ᵥ v))` as `v` ranges over the columns of `X`. -/
 theorem comp_traceLinearMap_mul_mul_star_eq_sum {R D M : Type*} [CommSemiring R]
     [NonUnitalNonAssocSemiring D] [Module R D] [StarRing D] [AddCommMonoid M] [Module R M]
     {n : Type*} [Fintype n] {rePart : D →ₗ[R] M}

@@ -56,8 +56,10 @@ theorem isRosatiPositive_iff [AddCommMonoid E] [Mul E] [Module ℝ E] [Star E]
 theorem IsRosatiPositive.isSelfAdjoint [AddCommMonoid E] [Mul E] [Module ℝ E] [Star E]
     {t : E →ₗ[ℝ] ℝ} {s : E} (hs : IsRosatiPositive t s) : IsSelfAdjoint s := hs.1
 
-theorem IsRosatiPositive.apply_mul_mul_star_pos [AddCommMonoid E] [Mul E] [Module ℝ E] [Star E]
-    {t : E →ₗ[ℝ] ℝ} {s : E} (hs : IsRosatiPositive t s) {x : E} (hx : x ≠ 0) :
+/-- `IsRosatiPositive.apply_mul_mul_star_pos` extracts positivity of `t (s * x * star x)` for
+nonzero `x`. -/
+@[simp] theorem IsRosatiPositive.apply_mul_mul_star_pos [AddCommMonoid E] [Mul E] [Module ℝ E]
+    [Star E] {t : E →ₗ[ℝ] ℝ} {s : E} (hs : IsRosatiPositive t s) {x : E} (hx : x ≠ 0) :
     0 < t (s * x * star x) := hs.2 x hx
 
 /-- The sum of two Rosati-positive elements is Rosati-positive. -/
@@ -306,6 +308,11 @@ def lmul (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
 @[simp] theorem lmul_apply (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (s x : E) :
     lmul t hstar hpos s (of t hstar hpos x) = of t hstar hpos (s * x) := (rfl)
+
+/-- Underlying value of `TauCeti.RosatiSpace.lmul t hstar hpos s y`. -/
+@[simp] theorem val_lmul (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+    (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (s : E) (y : RosatiSpace t hstar hpos) :
+    (lmul t hstar hpos s y).val = s * y.val := (rfl)
 
 /-- `TauCeti.RosatiSpace.lmul` is injective. -/
 theorem lmul_injective (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)

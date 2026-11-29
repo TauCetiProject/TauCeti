@@ -31,9 +31,18 @@ def starConjAlgEquiv (F : Type*) {A M : Type*} [CommSemiring F] [Semiring A] [St
     (f := ((starRingEquiv (R := M)).trans φ.symm.op).trans ((starRingEquiv (R := A)).symm.trans φ))
     hcomm
 
+/-- Evaluating `RingEquiv.starConjAlgEquiv` at `X`. -/
 @[simp] theorem starConjAlgEquiv_apply (F : Type*) {A M : Type*} [CommSemiring F] [Semiring A]
     [StarRing A] [Semiring M] [Algebra F M] [StarRing M] (φ : A ≃+* M)
     (hcomm : ∀ z : F, φ (star (φ.symm (star (algebraMap F M z)))) = algebraMap F M z) (X : M) :
     φ.starConjAlgEquiv F hcomm X = φ (star (φ.symm (star X))) := (rfl)
+
+/-- Evaluating `(RingEquiv.starConjAlgEquiv F φ hcomm).symm` at `X`. -/
+@[simp] theorem starConjAlgEquiv_symm_apply (F : Type*) {A M : Type*} [CommSemiring F]
+    [Semiring A] [StarRing A] [Semiring M] [Algebra F M] [StarRing M] (φ : A ≃+* M)
+    (hcomm : ∀ z : F, φ (star (φ.symm (star (algebraMap F M z)))) = algebraMap F M z) (X : M) :
+    (φ.starConjAlgEquiv F hcomm).symm X = star (φ (star (φ.symm X))) := by
+  rw [AlgEquiv.symm_apply_eq, starConjAlgEquiv_apply, star_star, φ.symm_apply_apply, star_star,
+    φ.apply_symm_apply]
 
 end RingEquiv

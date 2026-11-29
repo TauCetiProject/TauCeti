@@ -29,7 +29,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 /-!
 # Frobenius' theorem: finite-dimensional real division algebras are `ℝ`, `ℂ`, or `ℍ[ℝ]`
 
-Every finite-dimensional associative real algebra without zero divisors is `ℝ`-isomorphic to
+Every nonzero finite-dimensional associative real algebra without zero divisors is `ℝ`-isomorphic to
 `ℝ`, `ℂ`, or the Hamilton quaternions `ℍ[ℝ]`
 (`TauCeti.nonempty_algEquiv_real_or_complex_or_quaternion`).
 The central case (`TauCeti.nonempty_algEquiv_real_or_quaternion`) shows that a finite-dimensional
@@ -83,7 +83,7 @@ algebraically closed field `ℂ`, so `ℂ → D` is bijective by
 * `TauCeti.nonempty_algEquiv_real_or_quaternion`: **Frobenius' theorem**, a real central division
   algebra is `ℝ` or `ℍ[ℝ]`.
 * `TauCeti.nonempty_algEquiv_real_or_complex_or_quaternion`: **general Frobenius' theorem**, every
-  finite-dimensional real algebra without zero divisors is `ℝ`, `ℂ`, or `ℍ[ℝ]`.
+  nonzero finite-dimensional associative real algebra without zero divisors is `ℝ`, `ℂ`, or `ℍ[ℝ]`.
 
 ## Implementation notes
 
@@ -437,8 +437,8 @@ theorem nonempty_algEquiv_real_or_quaternion (D : Type*) [DivisionRing D] [Algeb
     rw [hd] at hsq
     exact nonempty_algEquiv_quaternion_of_finrank_eq_four D (by omega)
 
-/-- **Frobenius' theorem for real division algebras.** Every finite-dimensional associative real
-algebra without zero divisors is `ℝ`-isomorphic to `ℝ`, `ℂ`, or `ℍ[ℝ]`. -/
+/-- **Frobenius' theorem for real division algebras.** Every nonzero finite-dimensional associative
+real algebra without zero divisors is `ℝ`-isomorphic to `ℝ`, `ℂ`, or `ℍ[ℝ]`. -/
 theorem nonempty_algEquiv_real_or_complex_or_quaternion (D : Type*) [Ring D] [IsDomain D]
     [Algebra ℝ D] [FiniteDimensional ℝ D] :
     Nonempty (D ≃ₐ[ℝ] ℝ) ∨ Nonempty (D ≃ₐ[ℝ] ℂ) ∨ Nonempty (D ≃ₐ[ℝ] ℍ[ℝ]) := by

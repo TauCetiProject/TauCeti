@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.GroupWithZero.Pi
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Algebra.Star.Pi
+public import Mathlib.Algebra.Star.Prod
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.Algebra.Ring.Pi
@@ -27,7 +29,8 @@ import TauCeti.Algebra.Star.StarAlgHom
    equivalences for products:
    * `NonUnitalStarAlgHom.single`: the single-coordinate inclusion `A i →⋆ₙₐ[R] ∀ j, A j` sending
      `x` to `Pi.single i x`.
-   * `StarAlgEquiv.piCongrRight`, `StarAlgEquiv.piCongrLeft'`: congruence and index-reindexing
+   * `StarAlgEquiv.piCongrRight`, `StarAlgEquiv.piCongrLeft'`,
+     `StarAlgEquiv.piEquivPiSubtypeProd`: congruence, index-reindexing, and predicate-splitting
      `⋆`-algebra equivalences on dependent products.
    * `StarAlgEquiv.funUnique`: the `⋆`-algebra equivalence `(ι → A) ≃⋆ₐ[R] A` for `[Unique ι]`,
      built from `AlgEquiv.funUnique`.
@@ -255,6 +258,37 @@ theorem piCongrLeft'_symm_apply {ι' : Type*} (e : ι ≃ ι') (x : ∀ i, A₁ 
   (rfl)
 
 end PiCongr
+
+section PiEquivPiSubtypeProd
+
+variable (R : Type*) {ι : Type*} (p : ι → Prop) [DecidablePred p] (A : ι → Type*)
+  [∀ i, Add (A i)] [∀ i, Mul (A i)] [∀ i, SMul R (A i)] [∀ i, Star (A i)]
+
+/-- Splitting the indices of a dependent product of `⋆`-algebras along a predicate `p`.
+This is `Equiv.piEquivPiSubtypeProd` as a `StarAlgEquiv`. -/
+def piEquivPiSubtypeProd :
+    (∀ i, A i) ≃⋆ₐ[R] (∀ i : {x // p x}, A i) × (∀ i : {x // ¬p x}, A i) where
+  toEquiv := Equiv.piEquivPiSubtypeProd p A
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+  map_star' _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Applying `StarAlgEquiv.piEquivPiSubtypeProd` restricts to the `p` and `¬ p` subtypes. -/
+@[simp low]
+theorem piEquivPiSubtypeProd_apply (f : ∀ i, A i) :
+    piEquivPiSubtypeProd R p A f = (fun x : {x // p x} ↦ f x, fun x : {x // ¬p x} ↦ f x) :=
+  (rfl)
+
+/-- Applying `(StarAlgEquiv.piEquivPiSubtypeProd R p A).symm` reassembles a dependent function by
+splitting on `p`. -/
+@[simp low]
+theorem piEquivPiSubtypeProd_symm_apply
+    (f : (∀ i : {x // p x}, A i) × (∀ i : {x // ¬p x}, A i)) (x : ι) :
+    (piEquivPiSubtypeProd R p A).symm f x = if h : p x then f.1 ⟨x, h⟩ else f.2 ⟨x, h⟩ :=
+  (rfl)
+
+end PiEquivPiSubtypeProd
 
 section Unique
 
