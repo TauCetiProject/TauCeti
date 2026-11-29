@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
-import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Harmonic.Bounds
 import TauCeti.NumberTheory.LSeries.Continuity
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
@@ -98,27 +98,6 @@ private theorem perron_error_near_le {m n : ℕ} {c T : ℝ} (hm : 0 < m)
           (2 * m * (((m - 2 * n : ℕ) : ℝ)⁻¹ + ((2 * n - m : ℕ) : ℝ)⁻¹))) := by gcongr
     _ = _ := by ring
 
-/-- Outside the central range, `|log (x/n)| ≥ log 2`, so the original Dirichlet series
-majorizes the error. -/
-private theorem perron_error_far_le {x c T : ℝ} (hx : 0 < x) (hT : 0 < T) {n : ℕ}
-    (hn : 0 < n) (h : (n : ℝ) < x / 2 ∨ 2 * x < n) :
-    Λ n * ((x / n) ^ c / (π * T * |Real.log (x / n)|)) ≤
-      x ^ c / (π * T * Real.log 2) * ‖LSeries.term (↗Λ) (c : ℂ) n‖ := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hlog : Real.log 2 ≤ |Real.log (x / n)| := by
-    rcases h with h | h
-    · exact (Real.log_le_log two_pos ((le_div_iff₀ hn').mpr (by linarith))).trans (le_abs_self _)
-    · have hlog := Real.log_le_log (div_pos hx hn') (show x / n ≤ 2⁻¹ by
-        rw [div_le_iff₀ hn']; linarith)
-      rw [Real.log_inv] at hlog
-      exact (neg_neg (Real.log 2) ▸ (neg_le_neg hlog)).trans (neg_le_abs _)
-  calc
-    _ ≤ Λ n * ((x / n) ^ c / (π * T * Real.log 2)) := by gcongr
-    _ = _ := by
-      simp only [LSeries.norm_term_eq, hn.ne', ite_false, ofReal_re, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_nonneg (vonMangoldt_nonneg : 0 ≤ Λ n), Real.div_rpow hx.le hn'.le]
-      ring
-
 private theorem perron_error_series_le {m : ℕ} (hm : 0 < m) {c T : ℝ} (hc : 1 < c)
     (hT : 0 < T) {f : ℕ → ℂ} (hf : ∀ n, ‖f n‖ ≤ Λ n) :
     (∑' n : ℕ, ‖f n‖ * (((m : ℝ) / 2 / n) ^ c /
@@ -151,9 +130,11 @@ private theorem perron_error_series_le {m : ℕ} (hm : 0 < m) {c T : ℝ} (hc : 
         · left; linarith [lt_of_not_ge (fun hh ↦ hnear ⟨hnm, hh⟩)]
         · have hh : (m : ℝ) < n := Nat.cast_lt.mpr (lt_of_not_ge hnm)
           right; linarith
-      refine (mul_le_mul_of_nonneg_right (hf n) (by positivity)).trans ?_
-      exact (perron_error_far_le (by positivity) hT hn hfar).trans
-        (le_add_of_nonneg_right (by dsimp [B, v]; split_ifs <;> positivity))
+      refine (norm_mul_rpow_div_abs_log_le_norm_term (by positivity) hT f hn
+        (hfar.imp le_of_lt le_of_lt)).trans ?_
+      refine le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_left (LSeries.norm_term_le _ ?_)
+        (by positivity)) (by dsimp [B, v]; split_ifs <;> positivity)
+      simpa only [norm_real, Real.norm_of_nonneg vonMangoldt_nonneg] using hf n
   have hmajor : Summable (fun n ↦ A * w n + B * v n) := (hw.mul_left A).add (hv.mul_left B)
   refine (Summable.tsum_le_tsum hdom (Summable.of_nonneg_of_le (fun _ ↦ by positivity) hdom hmajor)
     hmajor).trans ?_
@@ -192,13 +173,6 @@ theorem norm_truncatedPerron_LSeries_sub_tsum_step_halfNat_le {m : ℕ} (hm : 0 
     exact Real.log_le_log hx (le_max_right ..)
   · exact div_nonneg (Real.log_nonneg (le_max_left ..)) (by norm_num)
 
-private theorem log_scale_of_four_le {k : ℕ} (hk : 4 ≤ k) : 1 ≤ Real.log (k : ℝ) := by
-  have hfour : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, Real.log_pow]
-    norm_num
-  exact (by linarith [Real.log_two_gt_d9] : 1 ≤ Real.log 4).trans
-    (Real.log_le_log (by norm_num) (by exact_mod_cast hk))
-
 private theorem half_grid_bound_at_perron_line {D T : ℝ} (hD : 0 ≤ D) (hT : 0 < T)
     {k m : ℕ} (hk : 4 ≤ k) (hm₀ : 0 < m) (hm : m ≤ 2 * k)
     (hζ : -(logDeriv riemannZeta (1 + ((Real.log k)⁻¹ : ℝ) : ℂ)).re ≤ Real.log k + D) :
@@ -210,7 +184,7 @@ private theorem half_grid_bound_at_perron_line {D T : ℝ} (hD : 0 ≤ D) (hT : 
       (Real.exp 1 * (1 + D) / (π * Real.log 2) + 192 / π) * k * (Real.log k) ^ 2 / T +
         Real.log k / 2 := by
   intro c x
-  have hl := log_scale_of_four_le hk
+  have hl := (Real.one_lt_log_of_three_le (x := k) (by exact_mod_cast (by omega : 3 ≤ k))).le
   have hl' := zero_lt_one.trans_le hl
   have hk₄ : (4 : ℝ) ≤ k := by exact_mod_cast hk
   have hk' : (0 : ℝ) < k := by linarith
@@ -266,7 +240,7 @@ theorem exists_norm_truncatedPerron_LSeries_halfInterval_sub_le :
   refine ⟨2 * A, by dsimp [A]; positivity, ?_⟩
   intro k hk T hT f hf c
   have hk' : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-  have hl := log_scale_of_four_le hk
+  have hl := (Real.one_lt_log_of_three_le (x := k) (by exact_mod_cast (by omega : 3 ≤ k))).le
   have hη : 0 < (Real.log k)⁻¹ := inv_pos.mpr (zero_lt_one.trans_le hl)
   have hc : 1 < c := by dsimp [c]; linarith
   have hP' := hP hη (inv_le_one_of_one_le₀ hl)

@@ -24,6 +24,8 @@ against the Perron integrand is the series of the individual kernels, one for ea
   Perron kernels at the ratios `x / n`.
 * `TauCeti.norm_truncatedPerron_LSeries_sub_tsum_step_le`: the finite-height error bound with
   the half-weighted step, including a possible integer endpoint.
+* `TauCeti.norm_mul_rpow_div_abs_log_le_norm_term`: away from the cutoff, the error at a single
+  index is a fixed multiple of the `L`-series term.
 * `TauCeti.norm_truncatedPerron_LSeries_sub_sum_le`: the off-norm form, comparing the truncated
   integral with the sharp partial sum `∑_{n < x} f n`.
 * `TauCeti.tendsto_truncatedPerron_LSeries`: the limiting form, at every positive `x`.
@@ -164,34 +166,40 @@ theorem tsum_mul_perronStep_div (f : ℕ → ℂ) (hoff : ∀ n : ℕ, f n ≠ 0
   have hcast : (0 : ℝ) < n := Nat.cast_pos.2 hn.1
   rw [perronStep_of_one_lt ((one_lt_div hcast).2 (Nat.lt_ceil.1 hn.2)), mul_one]
 
-/-- Beyond `2 x` the ratio `x / n` is at most `1 / 2`, so `|log (x / n)|` is bounded below by
-`log 2` and the smoothed-step error at index `n` is a fixed multiple of `‖LSeries.term f c n‖`.
-Absolute convergence of the `L`-series on the line therefore makes the error series summable. -/
+/-- **The smoothed-step error away from the cutoff.**  When `n ≤ x / 2` or `2 x ≤ n`, the ratio
+`x / n` is at least `2` or at most `1 / 2`, so `|log (x / n)| ≥ log 2` and the smoothed-step
+error at index `n` is a fixed multiple of `‖LSeries.term f c n‖`. -/
+theorem norm_mul_rpow_div_abs_log_le_norm_term (hx : 0 < x) (hT : 0 < T) (f : ℕ → ℂ) {n : ℕ}
+    (hn : 0 < n) (h : (n : ℝ) ≤ x / 2 ∨ 2 * x ≤ n) :
+    ‖f n‖ * ((x / n) ^ c / (π * T * |Real.log (x / n)|)) ≤
+      x ^ c / (π * T * Real.log 2) * ‖LSeries.term f (c : ℂ) n‖ := by
+  have hcast : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hlog : Real.log 2 ≤ |Real.log (x / n)| := by
+    rcases h with h | h
+    · exact (Real.log_le_log two_pos ((le_div_iff₀ hcast).mpr (by linarith))).trans
+        (le_abs_self _)
+    · have hmono := Real.log_le_log (div_pos hx hcast) (show x / n ≤ 2⁻¹ by
+        rw [div_le_iff₀ hcast]; linarith)
+      rw [Real.log_inv] at hmono
+      exact (le_neg.mp hmono).trans (neg_le_abs _)
+  calc
+    _ ≤ ‖f n‖ * ((x / n) ^ c / (π * T * Real.log 2)) := by gcongr
+    _ = _ := by
+      simp only [LSeries.norm_term_eq, hn.ne', ite_false, ofReal_re, Real.div_rpow hx.le hcast.le]
+      ring
+
+/-- Beyond `2 x` the error at index `n` is bounded by
+`norm_mul_rpow_div_abs_log_le_norm_term`, so absolute convergence of the `L`-series on the line
+makes the error series summable. -/
 private theorem summable_norm_mul_kernelError (hx : 0 < x) (hT : 0 < T)
     (h : LSeriesSummable f (c : ℂ)) :
     Summable fun n : ℕ ↦ ‖f n‖ * ((x / n) ^ c / (π * T * |Real.log (x / n)|)) := by
-  have hlog2 : (0 : ℝ) < Real.log 2 := Real.log_pos one_lt_two
   have hg : Summable fun n : ℕ ↦ x ^ c / (π * T * Real.log 2) * ‖LSeries.term f (c : ℂ) n‖ :=
     (summable_norm_iff.2 h).mul_left _
   refine Summable.of_norm_bounded_eventually_nat hg ?_
   filter_upwards [Filter.eventually_ge_atTop ⌈2 * x⌉₊, Filter.eventually_gt_atTop 0] with n hn hn0
-  have hcast : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-  have hle : 2 * x ≤ n := Nat.ceil_le.1 hn
-  have hxn : 0 < x / n := div_pos hx hcast
-  have hhalf : x / n ≤ 1 / 2 := by rw [div_le_iff₀ hcast]; linarith
-  have hlog : Real.log 2 ≤ |Real.log (x / n)| := by
-    have hmono : Real.log (x / n) ≤ Real.log (1 / 2) := Real.log_le_log hxn hhalf
-    rw [Real.log_div one_ne_zero two_ne_zero, Real.log_one, zero_sub] at hmono
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-  have hnorm : ‖LSeries.term f (c : ℂ) n‖ = ‖f n‖ / n ^ c := by
-    rw [LSeries.norm_term_eq]
-    simp [hn0.ne']
-  rw [Real.norm_of_nonneg (by positivity), hnorm, Real.div_rpow hx.le hcast.le]
-  have hbound : ‖f n‖ * (x ^ c / n ^ c / (π * T * |Real.log (x / n)|))
-      ≤ ‖f n‖ * (x ^ c / n ^ c / (π * T * Real.log 2)) := by
-    gcongr
-  exact hbound.trans_eq (by ring)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact norm_mul_rpow_div_abs_log_le_norm_term hx hT f hn0 (.inr (Nat.ceil_le.1 hn))
 
 private theorem norm_mul_truncatedPerronKernel_sub_step_le (hx : 0 < x) (hc : 0 < c) (hT : 0 < T)
     (f : ℕ → ℂ) (n : ℕ) :
