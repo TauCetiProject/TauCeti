@@ -11,7 +11,7 @@ import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
 

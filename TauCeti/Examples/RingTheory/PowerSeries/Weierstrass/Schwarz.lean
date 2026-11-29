@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Polynomial.GaussNorm
 import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.Analysis.Normed.Ring.DualNumber
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Schwarz
 
 /-!

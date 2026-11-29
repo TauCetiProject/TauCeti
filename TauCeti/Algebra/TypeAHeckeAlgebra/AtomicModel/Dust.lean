@@ -10,8 +10,9 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.CycleWord
 public import TauCeti.Analysis.Normed.Group.InfiniteSum
 import Mathlib.RingTheory.PowerSeries.PiTopology
+import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
-import TauCeti.RingTheory.PowerSeries.CoeffLimit
+import TauCeti.RingTheory.PowerSeries.Coeff.Limit
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
-public import TauCeti.RingTheory.PowerSeries.CoeffProd
+public import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 
 /-!
 # Infinite products and the `(X)`-adic topology on power series

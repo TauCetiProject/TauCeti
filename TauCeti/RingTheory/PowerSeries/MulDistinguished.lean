@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Monoid.MulUnit
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 import Mathlib.RingTheory.Polynomial.GaussNorm
 import TauCeti.Analysis.Normed.Ring.MulUnit
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 import TauCeti.RingTheory.PowerSeries.GaussNorm.Estimates
 
 /-!

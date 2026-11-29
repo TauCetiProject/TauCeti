@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 
 /-!
 # Estimates for the Gauss norm of restricted series
