@@ -147,7 +147,7 @@ by `g ∈ G(k)` agrees with `projectiveOrbitTranslation`. -/
   dsimp only [e]
   rw [representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints]
   apply Over.OverMorphism.ext; dsimp [tOver]
-  rw [TauCeti.CommHopfAlgCat.mapMulEquiv_left]
+  rw [TauCeti.CommHopfAlgCat.mapMulEquiv_left, toProjectiveOrbitOver_left]
   exact (toProjectiveOrbit_projectiveOrbitTranslation_hom m hm g).symm
 
 /-- For a reduced group `G` and Chevalley's representing isomorphism, the descended inverse left

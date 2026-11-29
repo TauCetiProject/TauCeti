@@ -61,7 +61,8 @@ theorem exists_projectiveOrbit_iso_orbitOver [_root_.IsReduced H] [CompactSpace 
     representedQuotientIsoOrbitOver H x isoQ, ?_⟩
   have hcomp := congrArg Over.Hom.left
     (representedQuotientProjection_comp_representedQuotientIsoOrbitOver_hom H x isoQ)
-  rw [Over.comp_left, congrArg Over.Hom.left hproj, orbitProjection_left] at hcomp
+  rw [Over.comp_left, congrArg Over.Hom.left hproj, Comodule.toProjectiveOrbitOver_left,
+    orbitProjection_left] at hcomp
   exact hcomp
 
 /-- **Every reduced homogeneous space is isomorphic to Chevalley's projective-orbit quotient

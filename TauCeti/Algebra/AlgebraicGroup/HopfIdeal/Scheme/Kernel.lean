@@ -182,20 +182,39 @@ private lemma isPullback_kernelSpec_scheme (f : H ⟶ K) :
   rw [← kernelSpecPullbackIso_hom_fst f, ← kernelSpecPullbackIso_hom_snd f,
     Category.assoc, Category.assoc, pullback.condition]
 
--- The following two lemmas isolate the underlying scheme maps of the zero morphisms
--- so they become the structural map and the identity section rather than unfolding inside
--- the pullback proof.
-private lemma kernelSpec_to_trivial_underlying (f : H ⟶ K) :
-    (0 : kernelSpec f ⟶ Grp.trivial (Over (Spec (CommRingCat.of R)))).hom.hom.left =
+-- The following four lemmas isolate the underlying scheme maps of the group-object square.
+-- In particular, the two zero morphisms become the structural map and the identity section,
+-- rather than being left to unfold inside the pullback proof.
+private lemma kernelSpecι_underlying (f : H ⟶ K) :
+    (Over.forget (Spec (CommRingCat.of R))).map
+        ((Grp.forget (Over (Spec (CommRingCat.of R)))).map (kernelSpecι f)) =
       Spec.map (CommRingCat.ofHom
-        (algebraMap R (K ⧸ (kernelHopfIdeal f).toIdeal))) :=
+        (mkQuotient K (kernelHopfIdeal f)).hom.toAlgHom.toRingHom) := by
+  rw [kernelSpecι_def, quotientSpecι_def]
+  rfl
+
+private lemma kernelSpec_to_trivial_underlying (f : H ⟶ K) :
+    (Over.forget (Spec (CommRingCat.of R))).map
+        ((Grp.forget (Over (Spec (CommRingCat.of R)))).map
+          (0 : kernelSpec f ⟶ Grp.trivial (Over (Spec (CommRingCat.of R))))) =
+      Spec.map (CommRingCat.ofHom
+        (algebraMap R (K ⧸ (kernelHopfIdeal f).toIdeal))) := by
+  rfl
+
+private lemma hopfSpec_map_underlying (f : H ⟶ K) :
+    (Over.forget (Spec (CommRingCat.of R))).map
+        ((Grp.forget (Over (Spec (CommRingCat.of R)))).map
+          ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op)) =
+      Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) := by
   rfl
 
 private lemma trivial_to_hopfSpec_underlying (H : _root_.CommHopfAlgCat.{u} R) :
-    (0 : Grp.trivial (Over (Spec (CommRingCat.of R))) ⟶
-        (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (Opposite.op H)).hom.hom.left =
+    (Over.forget (Spec (CommRingCat.of R))).map
+        ((Grp.forget (Over (Spec (CommRingCat.of R)))).map
+          (0 : Grp.trivial (Over (Spec (CommRingCat.of R))) ⟶
+            (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (Opposite.op H))) =
       Spec.map (CommRingCat.ofHom
-        (Bialgebra.counitAlgHom R H).toRingHom) :=
+        (Bialgebra.counitAlgHom R H).toRingHom) := by
   rfl
 
 /-- The Hopf spectrum of the kernel quotient is the scheme-theoretic fibre over the identity.
@@ -209,9 +228,8 @@ theorem isPullback_kernelSpec (f : H ⟶ K) :
         (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (Opposite.op H)) := by
   apply IsPullback.of_map_of_faithful (Grp.forget _)
   apply IsPullback.of_map_of_faithful (Over.forget _)
-  simp only [↓Over.forget_map, Grp.forget_map,
-    kernelSpecι_def, quotientSpecι_def, hopfSpec_map_left (S := CommRingCat.of R),
-    kernelSpec_to_trivial_underlying, trivial_to_hopfSpec_underlying]
+  rw [kernelSpecι_underlying, kernelSpec_to_trivial_underlying,
+    hopfSpec_map_underlying, trivial_to_hopfSpec_underlying]
   exact isPullback_kernelSpec_scheme f
 
 end CommHopfAlgCat

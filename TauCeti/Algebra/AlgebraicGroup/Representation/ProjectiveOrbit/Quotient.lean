@@ -33,6 +33,8 @@ A locally bijective morphism of sheaves is an isomorphism.
 ## Main declarations
 
 * `Comodule.projectiveOrbitPointsSheaf`: the fppf sheaf of points of a projective orbit scheme.
+* `Comodule.toProjectiveOrbitOver`, `Comodule.toProjectiveOrbitOver_left`: the projective orbit
+  morphism over `Spec k` and its underlying scheme morphism.
 * `Comodule.toProjectiveOrbitPoints`: the orbit map on points.
 * `Comodule.fppfHomogeneousQuotientToProjectiveOrbitPoints`: the orbit map descended to `G/N`.
 * `Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`: **`G/N` is represented by the
@@ -93,7 +95,8 @@ theorem SpecMap_toProjectiveOrbit_projectiveOrbitToSpec (m : M)
   ext x
   exact g.commutes x
 
-private noncomputable abbrev toProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
+/-- The projective orbit morphism `Spec H ⟶ projectiveOrbitScheme m hm` over `Spec k`. -/
+noncomputable def toProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
     (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)) ⟶
       Over.mk (projectiveOrbitToSpec (H := H) m hm) :=
   Over.homMk (toProjectiveOrbit (H := H) m hm)
@@ -134,15 +137,15 @@ theorem toProjectiveOrbitPoints_app_eq_iff (m : M) (hm : Module.IsUnimodular k m
   exact ⟨fun h ↦ congrArg (fun x ↦ (ULift.down x).left) h,
     fun h ↦ congrArg ULift.up (Over.OverMorphism.ext h)⟩
 
-/-- `specPointsHomEquiv` sends `toProjectiveOrbit` over `Spec k` to `toProjectiveOrbitPoints`. -/
+/-- `specPointsHomEquiv` sends `toProjectiveOrbitOver` to `toProjectiveOrbitPoints`. -/
 @[simp] theorem specPointsHomEquiv_toProjectiveOrbit (m : M) (hm : Module.IsUnimodular k m) :
     CommHopfAlgCat.specPointsHomEquiv H (Over.mk (projectiveOrbitToSpec (H := H) m hm))
-        (Over.homMk (toProjectiveOrbit (H := H) m hm)
-          (toProjectiveOrbit_projectiveOrbitToSpec m hm)) =
+        (toProjectiveOrbitOver (H := H) m hm) =
       toProjectiveOrbitPoints (H := H) m hm :=
   (rfl)
 
-private theorem toProjectiveOrbitOver_left (m : M) (hm : Module.IsUnimodular k m) :
+/-- Forgetting the base `Spec k` recovers `toProjectiveOrbit`. -/
+@[simp] theorem toProjectiveOrbitOver_left (m : M) (hm : Module.IsUnimodular k m) :
     (toProjectiveOrbitOver (H := H) m hm).left = toProjectiveOrbit (H := H) m hm :=
   Over.homMk_left _ _
 
@@ -255,7 +258,7 @@ end Descent
 
 /-- For a reduced group `G` and Chevalley's representing isomorphism
 `fppfHomogeneousQuotientIsoProjectiveOrbitPoints`, the descended quotient projection in
-`Over (Spec k)` is `toProjectiveOrbit` over `Spec k`. -/
+`Over (Spec k)` is `toProjectiveOrbitOver`. -/
 @[simp] theorem representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints
     [_root_.IsReduced H] (I : HopfIdeal k H) (m : M) (hm : Module.IsUnimodular k m)
     (hcoset : ∀ (A : CommAlgCat.{u} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
@@ -266,8 +269,7 @@ end Descent
             c * g.ofConv (matrixCoefficient (C := H) φ m)) :
     CommHopfAlgCat.representedQuotientProjection H I
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset) =
-      Over.homMk (toProjectiveOrbit (H := H) m hm)
-        (toProjectiveOrbit_projectiveOrbitToSpec m hm) := by
+      toProjectiveOrbitOver (H := H) m hm := by
   apply (CommHopfAlgCat.specPointsHomEquiv H
     (Over.mk (projectiveOrbitToSpec (H := H) m hm))).injective
   rw [CommHopfAlgCat.specPointsHomEquiv_representedQuotientProjection,
@@ -288,8 +290,9 @@ theorem representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitP
     (CommHopfAlgCat.representedQuotientProjection H I
       (fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset)).left =
       toProjectiveOrbit (H := H) m hm :=
-  congrArg Over.Hom.left
-    (representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints I m hm hcoset)
+  (congrArg Over.Hom.left
+    (representedQuotientProjection_fppfHomogeneousQuotientIsoProjectiveOrbitPoints
+      I m hm hcoset)).trans (toProjectiveOrbitOver_left m hm)
 
 omit [IsAlgClosed k] [Algebra.FiniteType k H] in
 /-- If the matrix coefficients at `m` detect the left cosets of the rational points of the closed
@@ -332,8 +335,7 @@ theorem exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints (I : HopfIdeal 
       (e : CommHopfAlgCat.fppfHomogeneousQuotient H I ≅
         Comodule.projectiveOrbitPointsSheaf (H := H) m hm),
       CommHopfAlgCat.representedQuotientProjection H I e =
-        Over.homMk (Comodule.toProjectiveOrbit (H := H) m hm)
-          (Comodule.toProjectiveOrbit_projectiveOrbitToSpec m hm) := by
+        Comodule.toProjectiveOrbitOver (H := H) m hm := by
   have := Algebra.FiniteType.isNoetherianRing k H
   obtain ⟨V, n, hV, m, hm, hcoset⟩ :=
     I.exists_finite_subcomodule_exteriorPower_coset_matrixCoefficient.{u, u, u}
