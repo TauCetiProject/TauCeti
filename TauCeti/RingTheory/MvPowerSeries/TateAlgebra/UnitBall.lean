@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Reduction
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 public import TauCeti.Topology.Algebra.Valued.Integer
 public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.Analysis.Normed.Ring.UnitBall

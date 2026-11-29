@@ -20,16 +20,16 @@ public section
 namespace Matrix
 
 /-- If each entry in row `i` has norm bounded by `r i` after weighting by its column
-radius, then the matrix sends an `s`-bounded vector into the polydisc of radii `r`. -/
+radius, then that coordinate of the image of an `s`-bounded vector is bounded by `r i`. -/
 theorem norm_mulVec_apply_le_of_bound {ι κ R : Type*} [Fintype κ]
     [NonUnitalSeminormedRing R] [IsUltrametricDist R]
     {r : ι → ℝ} {s : κ → ℝ} (A : Matrix ι κ R)
-    (hr : ∀ i, 0 ≤ r i) (hA : ∀ i j, ‖A i j‖ * s j ≤ r i)
-    (x : κ → R) (hx : ∀ j, ‖x j‖ ≤ s j) (i : ι) :
+    (i : ι) (hr : 0 ≤ r i) (hA : ∀ j, ‖A i j‖ * s j ≤ r i)
+    (x : κ → R) (hx : ∀ j, ‖x j‖ ≤ s j) :
     ‖(A *ᵥ x) i‖ ≤ r i := by
   rw [mulVec_apply_eq_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (hr i) fun j _ ↦ ?_
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hr fun j _ ↦ ?_
   exact (norm_mul_le _ _).trans <|
-    (mul_le_mul_of_nonneg_left (hx j) (norm_nonneg _)).trans (hA i j)
+    (mul_le_mul_of_nonneg_left (hx j) (norm_nonneg _)).trans (hA j)
 
 end Matrix

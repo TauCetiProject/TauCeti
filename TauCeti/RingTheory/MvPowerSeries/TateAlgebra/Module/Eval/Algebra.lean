@@ -8,11 +8,14 @@ module
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval.Basic
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Eval.Basic
 
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius.Basic
+
 /-!
 # Comparing algebra-valued and module-valued evaluation
 
 Evaluation of a restricted series at the image of a scalar-field point agrees with
-module-valued evaluation of its coefficient family.
+module-valued evaluation of its coefficient family. The p-adic integer-grid identity theorem
+therefore recovers a restricted series from these algebra-valued evaluations.
 -/
 
 public section
@@ -38,5 +41,28 @@ theorem restrictedEval₂_algebraMap_arg_eq_familyEval
   rw [TauCeti.Huber.weightedEvalTerm_def, RingHom.id_apply, Algebra.smul_def, mul_comm]
   simp [Finsupp.prod_fintype d (z · ^ ·) (fun _ ↦ pow_zero _)]
 
+/-- A restricted series whose radii are at least one is determined by its evaluations on
+the embedded p-adic integer grid, provided bounded linear maps into fields separate its
+coefficients. The coordinate bounds allow coefficient algebras without a normalized unit. -/
+theorem eq_zero_of_restrictedEval₂_padicInt_eq_zero {p : ℕ} [Fact p.Prime]
+    [Algebra ℚ_[p] K] [NormedSpace ℚ_[p] R] [IsScalarTower ℚ_[p] K R]
+    {ι : Type*} {L : ι → Type*} [∀ j, NormedField (L j)] [∀ j, NormedAlgebra ℚ_[p] (L j)]
+    (φ : ∀ j, R →L[ℚ_[p]] L j) (hφ : ∀ a, (∀ j, φ j a = 0) → a = 0)
+    (f : IsRestricted.subring (R := R) r) (hr : ∀ i, 1 ≤ r i)
+    (hbound : ∀ (x : Fin k → ℤ_[p]) i,
+      ‖algebraMap K R (algebraMap ℚ_[p] K (x i : ℚ_[p]))‖ ≤ r i)
+    (h : ∀ x : Fin k → ℤ_[p],
+      restrictedEval₂ (RingHom.id R)
+        (fun i ↦ algebraMap K R (algebraMap ℚ_[p] K (x i : ℚ_[p])))
+        (fun _ ↦ le_rfl) (hbound x) f = 0) : f = 0 := by
+  apply Subtype.ext
+  ext d
+  have hf := (isRestrictedFamily_coeff_iff _).mpr
+    (isRestricted_of_le (IsRestricted.mem_subring.mp f.property) (fun _ ↦ zero_le_one) hr)
+  suffices hzero : (fun d ↦ coeff d (f : MvPowerSeries (Fin k) R)) = 0 by
+    simpa using congrFun hzero d
+  refine hf.eq_zero_of_familyEval_padicInt_eq_zero (K := K) φ hφ fun x ↦ ?_
+  rw [← restrictedEval₂_algebraMap_arg_eq_familyEval f _ (hbound x)]
+  exact h x
 
 end TauCeti.MvPowerSeries

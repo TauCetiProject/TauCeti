@@ -42,29 +42,6 @@ variable {p : ℕ} [Fact p.Prime] {F : Type*} [NormedField F]
   [NormedAlgebra ℚ_[p] F] [Algebra ℚ_[p] K]
   [FiniteDimensional ℚ_[p] F] [NormedSpace ℚ_[p] R] [IsScalarTower ℚ_[p] K R]
 
-omit [IsUltrametricDist R] [CompleteSpace R] in
-private theorem exists_bounded_embeddingsMatrix
-    (σ : Fin k → F →ₐ[ℚ_[p]] K) (hσ : Function.Injective σ)
-    (hk : Module.finrank ℚ_[p] F = k) {ε C : ℝ} (hε : 0 < ε) (hC : 1 ≤ C)
-    (hbound : ∀ y : F, ‖y‖ ≤ ε → ∀ i, ‖algebraMap K R (σ i y)‖ ≤ r i) :
-    ∃ b : Module.Basis (Fin k) ℚ_[p] F, (∀ j, ‖b j‖ ≤ ε) ∧
-      IsUnit ((Algebra.embeddingsMatrix ℚ_[p] K (b : Fin k → F)).submatrix id σ) ∧
-      ∀ i j, ‖algebraMap K R (σ i (b j))‖ * C ≤ r i := by
-  obtain ⟨t, ht⟩ := NormedField.exists_lt_norm ℚ_[p] C
-  have htpos : 0 < ‖t‖ := (zero_lt_one.trans_le hC).trans ht
-  obtain ⟨b, hb, hu⟩ :=
-    exists_norm_lt_isUnit_embeddingsMatrix σ hσ hk (div_pos hε htpos)
-  refine ⟨b, fun j ↦ (hb j).le.trans (div_le_self hε.le (hC.trans ht.le)), hu, ?_⟩
-  intro i j
-  have htb : ‖t • b j‖ ≤ ε := by
-    rw [norm_smul]
-    simpa [mul_comm] using ((lt_div_iff₀ htpos).mp (hb j)).le
-  have hscaled := hbound (t • b j) htb i
-  rw [map_smul, ← Algebra.ofId_apply (R := K) R, (Algebra.ofId K R).map_smul_of_tower,
-    norm_smul] at hscaled
-  exact (mul_le_mul_of_nonneg_left ht.le (norm_nonneg _)).trans
-    (by simpa [mul_comm] using hscaled)
-
 /-- A restricted series over `R` is zero if its values in the coordinates of a full family
 of distinct embeddings of `F/ℚ_p` vanish on a positive-radius ball about zero in `F`.
 The bounded `ℚ_p`-linear maps `φ j : R → L j` must jointly separate the points of `R`. -/
@@ -82,7 +59,7 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
   let C : ℝ := max 1 ‖(1 : R)‖
   have hC : 0 < C := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   obtain ⟨b, hb, hu₀, hA'⟩ :=
-    exists_bounded_embeddingsMatrix σ hσ hk hε (le_max_left _ _) hbound
+    exists_bounded_embeddingsMatrix (C := C) σ hσ hk hε hbound
   have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   let : ∀ i, Fact (0 ≤ r i) := fun i ↦
     ⟨(norm_nonneg _).trans (hbound 0 (by simpa using hε.le) i)⟩
@@ -93,39 +70,30 @@ theorem eq_zero_of_restrictedEval₂_algHom_arg_eq_zero
     simp only [A₀, transpose_apply, submatrix_apply, Algebra.embeddingsMatrix_apply, id_eq]
   let A : Matrix (Fin k) (Fin k) R := (algebraMap K R).mapMatrix A₀
   have hA : ∀ i j, ‖A i j‖ * C ≤ r i := by simpa [A, hA₀] using hA'
-  have hu : IsUnit A := (A₀.isUnit_iff_isUnit_det.mpr (by
-    simpa only [A₀, det_transpose] using (isUnit_iff_isUnit_det _).mp hu₀)).map
-      (algebraMap K R).mapMatrix
+  have hu : IsUnit A := ((Matrix.isUnit_transpose _).mpr hu₀).map (algebraMap K R).mapMatrix
   let g := restrictedLinearSubst A hA f
+  have hzR (x : Fin k → ℤ_[p]) (j : Fin k) :
+      ‖algebraMap K R (algebraMap ℚ_[p] K (x j : ℚ_[p]))‖ ≤ C := by
+    rw [← Algebra.ofId_apply (R := K) R, Algebra.algebraMap_eq_smul_one,
+      (Algebra.ofId K R).map_smul_of_tower, map_one, norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
+      (le_max_right _ _)
   have hg : g = 0 := by
-    apply Subtype.ext
-    ext d
-    have hgR := (isRestrictedFamily_coeff_iff _).mpr
-      (isRestricted_of_le (IsRestricted.mem_subring.mp g.property)
-        (fun _ ↦ zero_le_one) (fun _ ↦ le_max_left 1 ‖(1 : R)‖))
-    suffices hzero : (fun d ↦ coeff d (g : MvPowerSeries (Fin k) R)) = 0 by
-      simpa using congrFun hzero d
-    refine hgR.eq_zero_of_familyEval_padicInt_eq_zero (K := K) φ hφ fun x ↦ ?_
-    let z (j : Fin k) := algebraMap ℚ_[p] K (x j : ℚ_[p])
-    have hzR (j : Fin k) : ‖algebraMap K R (z j)‖ ≤ C := by
-      dsimp only [z]
-      rw [← Algebra.ofId_apply (R := K) R, Algebra.algebraMap_eq_smul_one,
-        (Algebra.ofId K R).map_smul_of_tower, map_one, norm_smul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans
-        (le_max_right _ _)
+    refine eq_zero_of_restrictedEval₂_padicInt_eq_zero φ hφ g
+      (fun _ ↦ le_max_left _ _) hzR fun x ↦ ?_
     let y := ∑ j, (x j : ℚ_[p]) • b j
     have hy : ‖y‖ ≤ ε :=
       IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hε.le fun j _ ↦ by
         rw [norm_smul]
         exact (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one (x j))).trans (hb j)
-    have harg : A.map (RingHom.id R) *ᵥ (fun j ↦ algebraMap K R (z j)) =
+    have harg : A.map (RingHom.id R) *ᵥ
+        (fun j ↦ algebraMap K R (algebraMap ℚ_[p] K (x j : ℚ_[p]))) =
         fun i ↦ algebraMap K R (σ i y) := by
       funext i
-      simp [A, hA₀, mulVec_apply_eq_sum, y, z, Algebra.smul_def, mul_comm]
-    rw [← restrictedEval₂_algebraMap_arg_eq_familyEval g z hzR]
+      simp [A, hA₀, mulVec_apply_eq_sum, y, Algebra.smul_def, mul_comm]
     dsimp only [g]
     rw [restrictedEval₂_restrictedLinearSubst A (RingHom.id R) hA]
-    rw [restrictedEval₂_congr _ _ _ _ (hbound y hy) harg]
+    rw [RingHom.restrictedEval₂_congr _ _ _ _ (hbound y hy) harg]
     exact h y hy
   exact restrictedLinearSubst_injective_of_isUnit A hA hu (by simpa [g] using hg)
 

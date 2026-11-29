@@ -42,7 +42,7 @@ algebras, as in Kedlaya's Lemma 4.9 for the interval rings of the Fargues–Font
 
 ## Main results
 
-* `TauCeti.MvPowerSeries.restrictedEval₂_congr`: equal coordinates give equal evaluations.
+* `RingHom.restrictedEval₂_congr`: equal coordinates give equal evaluations.
 * `MvPowerSeries.hasSum_restrictedEval₂`: `f(a)` is the sum of the monomial values `φ(fₜ) aᵗ`.
 * `MvPowerSeries.restrictedEval₂_monomial`, `MvPowerSeries.restrictedEval₂_algebraMap` and
   `MvPowerSeries.restrictedEval₂_X`: the values on monomials, constants and variables.
@@ -133,7 +133,7 @@ theorem restrictedEval₂_apply (f : IsRestricted.subring (R := R) c) :
 
 /-- Equal evaluation coordinates give equal ring homomorphisms, independently of the
 proofs of their radius bounds. -/
-theorem _root_.TauCeti.MvPowerSeries.restrictedEval₂_congr {b : Fin k → S}
+theorem _root_.RingHom.restrictedEval₂_congr {b : Fin k → S}
     (hb : ∀ i, ‖b i‖ ≤ c i) (hab : a = b) :
     restrictedEval₂ φ a hφ ha = restrictedEval₂ φ b hφ hb := by
   subst b

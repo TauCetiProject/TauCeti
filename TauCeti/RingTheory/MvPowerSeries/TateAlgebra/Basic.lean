@@ -993,6 +993,16 @@ theorem polynomialToRestricted_X (i : σ) :
       ⟨X i, isRestricted_monomial c (Finsupp.single i 1) (1 : R)⟩ :=
   Subtype.ext (MvPolynomial.coe_X i)
 
+/-- A finite linear polynomial satisfies any nonnegative bound on its weighted coefficients. -/
+theorem norm_polynomialToRestricted_sum_C_mul_X_le [Fintype σ] [∀ i, Fact (0 < c i)]
+    {a : σ → R} {ρ : ℝ} (hρ : 0 ≤ ρ) (ha : ∀ i, ‖a i‖ * c i ≤ ρ) :
+    ‖polynomialToRestricted c (∑ i, MvPolynomial.C (a i) * MvPolynomial.X i)‖ ≤ ρ := by
+  rw [map_sum]
+  apply IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg hρ
+  intro i _
+  simpa [MvPolynomial.C_mul_X_eq_monomial, polynomialToRestricted_apply, MvPolynomial.coe_monomial,
+    norm_monomial, Finsupp.prod_single_index] using ha i
+
 /-- Renaming the variables of restricted series extends renaming the variables of polynomials. -/
 @[simp]
 theorem renameAlgEquiv_polynomialToRestricted {τ : Type*} (e : σ ≃ τ) (c : τ → ℝ)
