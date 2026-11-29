@@ -90,30 +90,22 @@ theorem memLpLoc_iff : MemLpLoc p U f μ ↔
 theorem MemLpLoc.mono_set (hf : MemLpLoc p U f μ) (hVU : V ⊆ U) : MemLpLoc p V f μ :=
   fun K hK hc => hf K (hK.trans hVU) hc
 
+/-- A locally `Lᵖ` function on a σ-compact set is a.e. strongly measurable there, for every
+exponent `p`. -/
+theorem MemLpLoc.aestronglyMeasurable (hf : MemLpLoc p U f μ) (hU : IsSigmaCompact U) :
+    AEStronglyMeasurable f (μ.restrict U) := by
+  obtain ⟨K, hKc, rfl⟩ := hU
+  exact aestronglyMeasurable_iUnion_iff.2 fun n =>
+    (hf (K n) (Set.subset_iUnion K n) (hKc n)).aestronglyMeasurable
+
 /-- On a locally closed subset of a locally compact second-countable space (in particular on every
 open or closed subset), local `Lᵖ` membership implies almost-everywhere strong measurability on the
 subset, for every exponent `p : ℝ≥0∞`. -/
 theorem MemLpLoc.aestronglyMeasurable_restrict [LocallyCompactSpace X] [SecondCountableTopology X]
     (hf : MemLpLoc p U f μ) (hU : IsLocallyClosed U) :
     AEStronglyMeasurable f (μ.restrict U) := by
-  rcases hU with ⟨O, Z, hO, hZ, rfl⟩
-  have hK : ∀ x : ↥(O ∩ Z), ∃ K : Set X, IsCompact K ∧ x.val ∈ interior K ∧ K ⊆ O :=
-    fun x => exists_compact_subset hO x.property.1
-  choose K hKc hxK hKO using hK
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable (fun x => interior (K x)) fun _ => isOpen_interior
-  have hcov : O ∩ Z = ⋃ x : T, interior (K x.val) ∩ (O ∩ Z) := by
-    refine Set.Subset.antisymm (fun y hy => ?_) (Set.iUnion_subset fun _ => Set.inter_subset_right)
-    have hyU : y ∈ ⋃ x, interior (K x) := Set.mem_iUnion.2 ⟨⟨y, hy⟩, hxK ⟨y, hy⟩⟩
-    obtain ⟨x, hxT, hyx⟩ := Set.mem_iUnion₂.1 (hT ▸ hyU)
-    exact Set.mem_iUnion.2 ⟨⟨x, hxT⟩, hyx, hy⟩
-  have : Countable T := hTc
-  rw [hcov]
-  refine AEStronglyMeasurable.iUnion fun x => ?_
-  have hsub : interior (K x.val) ∩ (O ∩ Z) ⊆ K x.val ∩ Z :=
-    fun _ hy => ⟨interior_subset hy.1, hy.2.2⟩
-  exact (hf (K x.val ∩ Z) (Set.inter_subset_inter_left Z (hKO x.val))
-    ((hKc x.val).inter_right hZ)).aestronglyMeasurable.mono_measure
-    (Measure.restrict_mono hsub le_rfl)
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  exact hf.aestronglyMeasurable (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance)
 
 /-- Local `Lᵖ` membership on `U` gives `Lᵖ` membership on every set whose closure is compact and
 contained in `U`. -/
@@ -183,21 +175,6 @@ theorem MemLpLoc.sub (hf : MemLpLoc p U f μ) (hg : MemLpLoc p U g μ) :
 /-- Local `Lᵖ` membership passes to the pointwise norm. -/
 theorem MemLpLoc.norm (hf : MemLpLoc p U f μ) : MemLpLoc p U (fun x => ‖f x‖) μ :=
   fun K hK hc => (hf K hK hc).norm
-
-/-- A locally `Lᵖ` function on a σ-compact set is a.e. strongly measurable there, for every
-exponent `p`. -/
-theorem MemLpLoc.aestronglyMeasurable (hf : MemLpLoc p U f μ) (hU : IsSigmaCompact U) :
-    AEStronglyMeasurable f (μ.restrict U) := by
-  obtain ⟨K, hKc, rfl⟩ := hU
-  exact aestronglyMeasurable_iUnion_iff.2 fun n =>
-    (hf (K n) (Set.subset_iUnion K n) (hKc n)).aestronglyMeasurable
-
-/-- A locally `Lᵖ` function on an open subset of a locally compact second-countable space is a.e.
-strongly measurable there, for every exponent `p`. -/
-theorem MemLpLoc.aestronglyMeasurable_of_isOpen [LocallyCompactSpace X] [SecondCountableTopology X]
-    {Ω : Opens X} (hf : MemLpLoc p Ω f μ) : AEStronglyMeasurable f (μ.restrict Ω) := by
-  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
-  exact hf.aestronglyMeasurable (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance)
 
 /-- **Strong measurability and norm integrability characterize local `Lᵖ`.** On a σ-compact set,
 a function lies in `MemLpLoc p U` exactly when it is a.e. strongly measurable on `U` and its

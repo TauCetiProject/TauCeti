@@ -27,12 +27,10 @@ of `W1p volume Ω p` whose norm is at most that size.
 
 ## Main declarations
 
-* `TauCeti.MemW1pLoc.exists_w1p`, `TauCeti.MemWkpLoc.exists_w1p`: a real member of `MemW1pLoc p Ω`
-  or `MemWkpLoc p Ω 1` is represented by an element of `W1p` on every relatively compact open subset
-  of `Ω`, with the dual weak gradient.
-* `TauCeti.memW1pLoc_iff_forall_w1p`, `TauCeti.memWkpLoc_one_iff_forall_w1p`: characterization of
-  real-valued `MemW1pLoc p Ω` and `MemWkpLoc p Ω 1` by `W1p` on relatively compact open subsets `W`
-  of `Ω`.
+* `TauCeti.MemW1pLoc.exists_w1p`: a real member of `MemW1pLoc p Ω` is represented by an element of
+  `W1p` on every relatively compact open subset of `Ω`, with the dual weak gradient.
+* `TauCeti.memW1pLoc_iff_forall_w1p`: characterization of real-valued `MemW1pLoc p Ω` by `W1p` on
+  relatively compact open subsets `W` of `Ω`.
 * `TauCeti.memWkpLoc_one_iff_memW1pLoc`: on open subsets, `MemWkpLoc p Ω 1` agrees with
   `MemW1pLoc p Ω`.
 * `TauCeti.exists_w1p_enorm_le_eLpNormWkp`: a real function on `Ω ⊆ E` of finite `W^{1,p}(Ω)` norm
@@ -142,29 +140,6 @@ theorem exists_w1p_enorm_le_eLpNormWkp {u : E → ℝ} (hu : eLpNormWkp p Ω 1 u
     W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu1 (memLp_iff.2 hDfin) hD
   rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD, eLpNormWkp_zero]
   exact ⟨v, hv, W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hg⟩
-
-/-- **Order-one local Sobolev functions are Sobolev on relatively compact subdomains.** Let
-`u ∈ W^{1,p}_loc(Ω)` be real-valued, with weak derivative `D` on `Ω`. On every open `W` whose
-closure is compact and contained in `Ω`, `u` is represented by an element of `W1p volume W p`
-whose weak gradient is dual to `D`. -/
-theorem MemWkpLoc.exists_w1p {u : E → ℝ} (hu : MemWkpLoc p Ω 1 u)
-    {D : E → E →L[ℝ] ℝ} (hD : HasWeakFDerivOn volume Ω u D) {W : Opens E}
-    (hWc : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
-    ∃ v : W1p volume W p, W1p.value v =ᵐ[volume.restrict W] u ∧
-      W1p.gradient v =ᵐ[volume.restrict W]
-        fun z => (InnerProductSpace.toDual ℝ E).symm (D z) :=
-  MemW1pLoc.exists_w1p (memWkpLoc_one_iff_memW1pLoc.1 hu) hD hWc hWΩ
-
-/-- **Comparison with `W1p` at order one.** A real function lies in `MemWkpLoc p Ω 1` exactly when
-its restriction to every open `W` with compact closure contained in `Ω` is represented by an element
-of `W1p volume W p`. The weak gradients then correspond to the weak derivative of `u` on `Ω`
-through `InnerProductSpace.toDual`, by `TauCeti.MemWkpLoc.exists_w1p`. -/
-theorem memWkpLoc_one_iff_forall_w1p {u : E → ℝ} :
-    MemWkpLoc p Ω 1 u ↔ ∀ W : Opens E, IsCompact (closure (W : Set E)) →
-      closure (W : Set E) ⊆ Ω →
-        ∃ v : W1p volume W p, W1p.value v =ᵐ[volume.restrict W] u := by
-  rw [memWkpLoc_one_iff_memW1pLoc]
-  exact memW1pLoc_iff_forall_w1p
 
 end Euclidean
 

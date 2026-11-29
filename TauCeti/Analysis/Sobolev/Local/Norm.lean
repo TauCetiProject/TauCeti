@@ -432,20 +432,18 @@ theorem _root_.ContinuousLinearMap.eLpNormWkp_comp_le [OpensMeasurableSpace E] [
         refine le_iInf fun D => ?_
         rw [ENNReal.mul_iInf_of_ne hA₀ hA_top]
         refine le_iInf fun hD => iInf₂_le_of_le _ (hD.clm_comp A) ?_
-        refine (ih inferInstance D (ContinuousLinearMap.compL ℝ E _ _ A)).trans ?_
+        refine (ih inferInstance D (A.postcomp E)).trans ?_
         gcongr
-        exact eNorm_le_iff_norm_le.2
-          (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun B => A.opNorm_comp_le B))
+        exact eNorm_le_iff_norm_le.2 (A.norm_postcomp_le (E := E)))
     k F G (completeSpace_ulift_iff.2 inferInstance)
   let eF : F ≃ₗᵢ[ℝ] ULift.{u} F := (LinearIsometryEquiv.ulift ℝ F).symm
   let eG : G ≃ₗᵢ[ℝ] ULift.{u} G := (LinearIsometryEquiv.ulift ℝ G).symm
   let A' : ULift.{u} F →L[ℝ] ULift.{u} G :=
-    eG.toLinearIsometry.toContinuousLinearMap.comp
-      (A.comp eF.symm.toLinearIsometry.toContinuousLinearMap)
-  have hnorm : ‖A'‖ₑ ≤ ‖A‖ₑ := by
-    refine eNorm_le_iff_norm_le.2 ?_
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x => ?_
-    simpa [A'] using A.le_opNorm (eF.symm x)
+    (eG : G →L[ℝ] ULift.{u} G).comp (A.comp (eF.symm : ULift.{u} F →L[ℝ] F))
+  have hnorm : ‖A'‖ₑ ≤ ‖A‖ₑ :=
+    eNorm_le_iff_norm_le.2 <| by
+      rw [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+        ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
   have hA := hlift (fun z => eF (f z)) A'
   have heq : (fun z => A' (eF (f z))) = fun z => eG (A (f z)) := by ext; simp [A']
   rw [heq, eG.eLpNormWkp_comp, eF.eLpNormWkp_comp] at hA

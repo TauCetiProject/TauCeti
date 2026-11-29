@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Jacobian
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Haar
 
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem

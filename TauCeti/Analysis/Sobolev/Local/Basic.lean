@@ -174,14 +174,6 @@ theorem _root_.ContinuousOn.memWkpLoc_succ_iff [OpensMeasurableSpace E]
         MemWkpLoc p U k D :=
   TauCeti.memWkpLoc_succ_iff.trans (and_iff_right hf.memLpLoc)
 
-/-- For a continuous function on an open set `Ω`, order-one local Sobolev membership is equivalent
-to having a locally `Lᵖ` weak derivative on `Ω`. -/
-theorem _root_.ContinuousOn.memWkpLoc_one_iff [OpensMeasurableSpace E]
-    [IsFiniteMeasureOnCompacts (volume : Measure E)] (hf : ContinuousOn f Ω) :
-    MemWkpLoc p Ω 1 f ↔
-      ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume Ω f D ∧ MemLpLoc p Ω D := by
-  simpa only [Opens.interior_coe] using TauCeti.memWkpLoc_one_iff.trans (and_iff_right hf.memLpLoc)
-
 private theorem comp_memWkpLoc_step {F' : Type v'} {G' : Type w'}
     [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
     {f' : E → F'} (e' : F' ≃L[ℝ] G')
@@ -452,11 +444,12 @@ theorem _root_.DifferentiableOn.memWkpLoc_one_of_memLpLoc_fderiv [FiniteDimensio
     [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [CompleteSpace F]
     (hf : DifferentiableOn ℝ f Ω) (hp : 1 ≤ p) (hD : MemLpLoc p Ω (fderiv ℝ f)) :
     MemWkpLoc p Ω 1 f :=
-  hf.continuousOn.memWkpLoc_one_iff.2 ⟨fderiv ℝ f,
-    hasWeakFDerivOn_of_differentiableOn
+  (hf.continuousOn.memWkpLoc_succ_iff (k := 0)).2 ⟨fderiv ℝ f, by
+    rw [Opens.interior_coe]
+    exact hasWeakFDerivOn_of_differentiableOn
       (hD.locallyIntegrableOn hp Ω.isOpen.isLocallyClosed)
       (fun _ hx => hf.differentiableAt (Ω.isOpen.mem_nhds hx)),
-    hD⟩
+    memWkpLoc_zero_iff.2 hD⟩
 
 /-- A map that is `Cᵏ` on an open neighbourhood of `U` has locally `Lᵖ` weak derivatives
 through order `k` on `U`, with bounds reaching its boundary, for every exponent. -/
@@ -625,24 +618,6 @@ theorem MemWkpLoc.hasWeakFDerivOn_fderiv_of_contDiffOn [FiniteDimensional ℝ E]
   rw [Measure.restrict_congr_set hU]
   exact (hD.congr_ae hug).ae_eq hg'
 
-omit [BorelSpace E] in
-private theorem memWkpLoc_iff_of_boundedLinearEquiv {F' : Type v'} {G' : Type w'}
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
-    (φ : F' → G') (ψ : G' → F')
-    (hφ_add : ∀ x y, φ (x + y) = φ x + φ y) (hφ_smul : ∀ (c : ℝ) x, φ (c • x) = c • φ x)
-    (hψ_add : ∀ x y, ψ (x + y) = ψ x + ψ y) (hψ_smul : ∀ (c : ℝ) x, ψ (c • x) = c • ψ x)
-    (C₁ C₂ : ℝ) (hφ : ∀ x, ‖φ x‖ ≤ C₁ * ‖x‖) (hψ : ∀ y, ‖ψ y‖ ≤ C₂ * ‖y‖)
-    (h1 : ∀ x, ψ (φ x) = x) (h2 : ∀ y, φ (ψ y) = y)
-    {p : ENNReal} {U : Set E} {k : ℕ} {f : E → F'} :
-    MemWkpLoc p U k (fun z => φ (f z)) ↔ MemWkpLoc p U k f := by
-  let φL : F' →L[ℝ] G' :=
-    LinearMap.mkContinuous { toFun := φ, map_add' := hφ_add, map_smul' := hφ_smul } C₁ hφ
-  let ψL : G' →L[ℝ] F' :=
-    LinearMap.mkContinuous { toFun := ψ, map_add' := hψ_add, map_smul' := hψ_smul } C₂ hψ
-  let e : F' ≃L[ℝ] G' := ContinuousLinearEquiv.ofContinuousLinearMap φL ψL
-    (by ext y; exact h2 y) (by ext x; exact h1 x)
-  exact e.comp_memWkpLoc_iff
-
 variable [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure]
 
 /-- **Iterated derivatives of a `Cᵏ` representative.** Let `U` agree almost everywhere with its
@@ -681,19 +656,14 @@ theorem MemWkpLoc.iteratedFDeriv_of_contDiffOn (hu : MemWkpLoc p U (k + m) u)
   let e : F ≃L[ℝ] ULift.{u} F := ContinuousLinearEquiv.ulift.symm
   have hres := hlift _ _ (e.comp_memWkpLoc_iff.2 hu) (e.contDiff.comp_contDiffOn hg)
     (hug.mono fun _ h => congrArg e h)
-  have hcomp : iteratedFDeriv ℝ k (⇑e ∘ g) =
-      fun z => e.toContinuousLinearMap.compContinuousMultilinearMap (iteratedFDeriv ℝ k g z) :=
-    funext fun z => e.iteratedFDeriv_comp_left
+  let e' := e.continuousMultilinearMapCongrRight (fun _ : Fin k => E)
+  have hcomp : iteratedFDeriv ℝ k (⇑e ∘ g) = fun z => e' (iteratedFDeriv ℝ k g z) :=
+    funext fun z => by
+      rw [e.iteratedFDeriv_comp_left,
+        ContinuousLinearEquiv.continuousMultilinearMapCongrRight_apply]
   rw [hcomp] at hres
-  exact (memWkpLoc_iff_of_boundedLinearEquiv
-    e.toContinuousLinearMap.compContinuousMultilinearMap
-    e.symm.toContinuousLinearMap.compContinuousMultilinearMap
-    (fun _ _ => by ext; simp) (fun _ _ => by ext; simp)
-    (fun _ _ => by ext; simp) (fun _ _ => by ext; simp)
-    ‖e.toContinuousLinearMap‖ ‖e.symm.toContinuousLinearMap‖
-    (ContinuousLinearMap.norm_compContinuousMultilinearMap_le _)
-    (ContinuousLinearMap.norm_compContinuousMultilinearMap_le _)
-    (fun _ => by ext; simp) (fun _ => by ext; simp)).1 hres
+  exact (ContinuousLinearEquiv.comp_memWkpLoc_iff
+    (G := E [×k]→L[ℝ] ULift.{u} F) (f := iteratedFDeriv ℝ k g) e').1 hres
 
 end ContDiffRepresentatives
 

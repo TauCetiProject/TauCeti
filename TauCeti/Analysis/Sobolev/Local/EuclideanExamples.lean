@@ -11,9 +11,9 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples
 import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
-import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Membership and non-membership examples for Euclidean local Sobolev classes
@@ -35,10 +35,8 @@ results from `Local.Basic`, `Local.Lipschitz`, and `Local.Haar`:
   non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2`, however, the bounded map
   `x ↦ lp.single 2 x 1` (`lp.norm_single`) composes with every continuous linear functional to a
   function equal almost everywhere to zero (`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`)—hence
-  in every `MemWkpLoc p U k` (`ContinuousLinearMap.memWkpLoc_comp_lpSingle`)—yet fails Bochner
-  strong measurability on every measurable set of positive measure
-  (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`) and therefore belongs to no
-  `MemLpLoc p U` on any set with nonempty interior (`TauCeti.not_memLpLoc_lpSingle`).
+  in every `MemWkpLoc p U k` (`ContinuousLinearMap.memWkpLoc_comp_lpSingle`)—yet fails `MemLpLoc`
+  on every set with nonempty interior (`TauCeti.not_memLpLoc_lpSingle`).
 
 ## References
 
@@ -120,64 +118,12 @@ example (x : ℝ) : ‖lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)‖ = 1 
   rw [lp.norm_single (by norm_num), norm_one]
 
 /-- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
-`lp (fun _ : ℝ => ℝ) 2` vanishes outside a countable set, hence equals `0` almost everywhere on
-`ℝ`. -/
-theorem _root_.ContinuousLinearMap.comp_lpSingle_ae_eq_zero
-    (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) :
-    (ℓ ∘ fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) =ᵐ[volume] 0 := by
-  set y : lp (fun _ : ℝ => ℝ) 2 :=
-    (InnerProductSpace.toDual ℝ (lp (fun _ : ℝ => ℝ) 2)).symm ℓ
-  have happly :
-      ∀ x : ℝ, ℓ (lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) = y x := fun x => by
-    have h := InnerProductSpace.toDual_symm_apply
-      (x := lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) (y := ℓ)
-    rw [← h, lp.inner_single_right, RCLike.inner_apply, conj_trivial, one_mul]
-  have hcount : ({x : ℝ | y x ≠ 0}).Countable :=
-    lp.countable_dsupport (by norm_num : (2 : ℝ≥0∞) ≠ ∞) y
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hcount.measure_zero volume)] with x hx
-  have hyx : y x = 0 := not_not.1 hx
-  simp [Function.comp_apply, happly, hyx]
-
-/-- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
 `lp (fun _ : ℝ => ℝ) 2` belongs to every local Sobolev class `MemWkpLoc p U k`. -/
 theorem _root_.ContinuousLinearMap.memWkpLoc_comp_lpSingle
     (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) {p : ENNReal} {U : Set ℝ} {k : ℕ} :
     MemWkpLoc p U k (ℓ ∘ fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) :=
   (memWkpLoc_zero_fun (p := p) (U := U) (k := k)).congr_ae
     (ae_restrict_of_ae ℓ.comp_lpSingle_ae_eq_zero.symm)
-
-/-- On any subset of `ℝ` of positive measure, `x ↦ lp.single 2 x 1` in the
-non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2` fails Bochner strong measurability. -/
-theorem not_aestronglyMeasurable_restrict_lpSingle {K : Set ℝ} (hKpos : 0 < volume K) :
-    ¬ AEStronglyMeasurable
-      (fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) (volume.restrict K) := by
-  set u : ℝ → lp (fun _ : ℝ => ℝ) 2 := fun x => lp.single 2 x (1 : ℝ)
-  refine not_aestronglyMeasurable_restrict_of_pairwise_le_dist hKpos.ne' one_pos
-    fun x _ y _ hxy => ?_
-  dsimp only
-  rw [dist_eq_norm]
-  have hle := lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (u x - u y) x
-  have hval : (u x - u y) x = 1 := by
-    rw [lp.coeFn_sub, Pi.sub_apply]
-    simp [u, Pi.single_eq_same, Pi.single_eq_of_ne hxy]
-  rwa [hval, norm_one] at hle
-
-/-- **Strong measurability counterexample in a non-separable Banach space.** Although
-`x ↦ lp.single 2 x 1` on `lp (fun _ : ℝ => ℝ) 2` has unit norm everywhere (`lp.norm_single`)
-and composes with every continuous linear functional to an almost-everywhere zero function
-(`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`) and hence into every `MemWkpLoc p U k`
-(`ContinuousLinearMap.memWkpLoc_comp_lpSingle`), it fails Bochner strong measurability on every
-subset of positive measure (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`) and
-therefore lies in no `MemLpLoc p U` whenever `interior U` is nonempty. -/
-theorem not_memLpLoc_lpSingle {p : ENNReal} {U : Set ℝ} (hU : (interior U).Nonempty) :
-    ¬ MemLpLoc p U (fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) := by
-  intro h
-  obtain ⟨x₀, hx₀⟩ := hU
-  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx₀
-  set K : Set ℝ := closedBall x₀ (r / 2)
-  have hKU : K ⊆ U := (closedBall_subset_ball (by linarith)).trans (hrU.trans interior_subset)
-  exact not_aestronglyMeasurable_restrict_lpSingle (measure_closedBall_pos volume x₀ (half_pos hr))
-    (memLpLoc_iff.1 h K hKU (isCompact_closedBall x₀ _)).aestronglyMeasurable
 
 end BanachTargets
 
