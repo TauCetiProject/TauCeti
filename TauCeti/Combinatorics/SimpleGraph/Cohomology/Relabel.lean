@@ -23,22 +23,11 @@ namespace TauCeti
 
 open SimpleGraph
 
-private theorem mapDart_comp {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {I : SimpleGraph X} (f : G →g H) (g : H →g I) (d : G.Dart) :
-    (g.comp f).mapDart d = g.mapDart (f.mapDart d) := by
-  apply Dart.ext
-  rfl
-
-private theorem mapDart_refl {V : Type*} {G : SimpleGraph V} (d : G.Dart) :
-    (Iso.refl : G ≃g G).toHom.mapDart d = d := by
-  apply Dart.ext
-  rfl
-
 private theorem mapDart_iso_symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (d : G.Dart) :
     e.symm.toHom.mapDart (e.toHom.mapDart d) = d := by
-  rw [← mapDart_comp, e.symm_toHom_comp_toHom]
-  exact mapDart_refl d
+  rw [← Hom.mapDart_comp, e.symm_toHom_comp_toHom]
+  exact Hom.mapDart_id d
 
 private theorem mapDart_iso_comp {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {I : SimpleGraph X} (e : G ≃g H) (f : H ≃g I) (d : I.Dart) :
@@ -48,7 +37,7 @@ private theorem mapDart_iso_comp {V W X : Type*} {G : SimpleGraph V} {H : Simple
     ext v
     simp
   rw [h]
-  exact mapDart_comp _ _ d
+  exact Hom.mapDart_comp _ _ d
 
 end TauCeti
 
@@ -99,7 +88,7 @@ theorem oneCochainsRelabel_refl :
   ext σ d
   simp only [oneCochainsRelabel_apply, MulEquiv.refl_apply]
   apply congrArg (σ : G.Dart → A)
-  exact mapDart_refl d
+  exact Hom.mapDart_id d
 
 /-- Successive graph relabellings compose on one-cochains. -/
 theorem oneCochainsRelabel_comp {X : Type*} {I : SimpleGraph X}

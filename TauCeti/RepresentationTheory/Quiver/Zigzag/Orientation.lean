@@ -32,6 +32,7 @@ one convenient witness that every graph admits an orientation.
 * `TauCeti.DoubledQuiver.Orientation.ofLinearOrder`: orient every edge from its smaller endpoint
   to its larger endpoint.
 * `TauCeti.DoubledQuiver.Orientation.comap`: pull an orientation back along a graph homomorphism.
+  It is functorial (`comap_id`, `comap_comp`).
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
@@ -144,6 +145,20 @@ orientation. -/
 theorem mem_comap_iff (f : G →g H) (o : Orientation H) (d : G.Dart) :
     d ∈ o.comap f ↔ f.mapDart d ∈ o :=
   Iff.rfl
+
+/-- Pulling an orientation back along the identity homomorphism gives the same orientation. -/
+@[simp]
+theorem comap_id (o : Orientation G) : o.comap SimpleGraph.Hom.id = o := by
+  ext d
+  rw [mem_comap_iff, SimpleGraph.Hom.mapDart_id]
+
+/-- Pulling an orientation back along a composite homomorphism pulls it back along each factor in
+turn. -/
+@[simp]
+theorem comap_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) (f : G →g H)
+    (o : Orientation I) : o.comap (g.comp f) = (o.comap g).comap f := by
+  ext d
+  rw [mem_comap_iff, mem_comap_iff, mem_comap_iff, SimpleGraph.Hom.mapDart_comp]
 
 end Orientation
 
@@ -399,6 +414,17 @@ def map (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) : OrientedQuiver G o₁ ⥤q 
 theorem map_obj (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) (i : OrientedQuiver G o₁) :
     (map f h).obj i = vertex H o₂ (f ((vertexEquiv G o₁).symm i)) :=
   (rfl)
+
+/-- The prefunctor `OrientedQuiver.map f h` sends the arrow of a chosen dart from `i` to `j` to the
+arrow from `f i` to `f j`. -/
+@[simp]
+theorem map_arrow (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) {i j : V} (hij : G.Adj i j)
+    (ho : (⟨(i, j), hij⟩ : G.Dart) ∈ o₁) :
+    (map f h).map (arrow G o₁ hij ho) =
+      Quiver.homOfEq (arrow H o₂ (f.map_adj hij)
+          (by simpa only [SimpleGraph.Hom.mapDart_apply, Prod.map_apply] using h _ ho))
+        (by rw [map_obj, vertexEquiv_symm_vertex]) (by rw [map_obj, vertexEquiv_symm_vertex]) := by
+  apply Subsingleton.elim
 
 end map
 

@@ -69,12 +69,6 @@ theorem mem_orientation_iff [LinearOrder α] (C : G.Coloring α) (d : G.Dart) :
     d ∈ C.orientation ↔ C d.fst < C d.snd := by
   simp [orientation]
 
-/-- A colouring sends each dart of its orientation to a dart of the orientation of `⊤` by the
-linear order of the colours. -/
-private theorem mapDart_mem_ofLinearOrder [LinearOrder α] (C : G.Coloring α) (d : G.Dart)
-    (hd : d ∈ C.orientation) : C.mapDart d ∈ Orientation.ofLinearOrder (⊤ : SimpleGraph α) := by
-  simpa using hd
-
 /-- Along a directed path of positive length in the orientation of a colouring, the colour of the
 start is smaller than the colour of the end. -/
 theorem lt_of_path_of_length_pos_orientation [LinearOrder α] (C : G.Coloring α)
@@ -82,15 +76,17 @@ theorem lt_of_path_of_length_pos_orientation [LinearOrder α] (C : G.Coloring α
     C ((OrientedQuiver.vertexEquiv G C.orientation).symm a) <
       C ((OrientedQuiver.vertexEquiv G C.orientation).symm b) := by
   have h := OrientedQuiver.lt_of_path_of_length_pos_ofLinearOrder (⊤ : SimpleGraph α)
-    ((OrientedQuiver.map C (mapDart_mem_ofLinearOrder C)).mapPath p)
+    ((OrientedQuiver.map (o₁ := C.orientation) C
+      fun _ hd ↦ (Orientation.mem_comap_iff ..).mp hd).mapPath p)
     (by rwa [Prefunctor.length_mapPath])
   simpa using h
 
 /-- The orientation of a colouring is acyclic. -/
 theorem isAcyclic_orientation [LinearOrder α] (C : G.Coloring α) :
     TauCeti.Quiver.IsAcyclic (OrientedQuiver G C.orientation) :=
-  (OrientedQuiver.map C (mapDart_mem_ofLinearOrder C)).isAcyclic_of_codomain
-    (OrientedQuiver.isAcyclic_ofLinearOrder ⊤)
+  (OrientedQuiver.map (o₁ := C.orientation) C
+    fun _ hd ↦ (Orientation.mem_comap_iff ..).mp hd).isAcyclic_of_codomain
+      (OrientedQuiver.isAcyclic_ofLinearOrder ⊤)
 
 /-- In the orientation of a colouring by finitely many colours, every directed path has fewer
 arcs than there are colours. -/
@@ -98,7 +94,8 @@ theorem length_lt_card_of_path_orientation [LinearOrder α] [Fintype α] (C : G.
     {a b : OrientedQuiver G C.orientation} (p : Quiver.Path a b) :
     p.length < Fintype.card α := by
   have h := (OrientedQuiver.isAcyclic_ofLinearOrder (⊤ : SimpleGraph α)).length_lt_card
-    ((OrientedQuiver.map C (mapDart_mem_ofLinearOrder C)).mapPath p)
+    ((OrientedQuiver.map (o₁ := C.orientation) C
+      fun _ hd ↦ (Orientation.mem_comap_iff ..).mp hd).mapPath p)
   rwa [Prefunctor.length_mapPath, Fintype.card_congr (OrientedQuiver.vertexEquiv _ _).symm] at h
 
 /-- For a colouring by `Bool`, the orientation from smaller to larger colour directs each edge
