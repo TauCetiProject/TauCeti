@@ -104,6 +104,29 @@ private theorem memVMO_smul_add_one_sub_smul_one
   refine ((hvmo.const_smul t).add hone).congr_ae (Eventually.of_forall fun x => ?_)
   simp only [Pi.add_apply, Pi.smul_apply, map_add, map_smul]
 
+/-- **Contraction with a uniformly elliptic field is a bounded operator.** If `a` is almost
+everywhere strongly measurable and uniformly elliptic, then `G ↦ (x ↦ contraction (a x) (G x))` is
+a bounded operator from the `Lᵖ` fields of endomorphisms of `ℝ^{n+1}` to `Lᵖ(ℝ^{n+1})`. -/
+private theorem exists_continuousLinearMap_contraction_of_uniformlyEllipticOn {lam Lam : ℝ}
+    (ha : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam) :
+    ∃ R : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
+      ∀ G, ∀ᵐ x, R G x = contraction (a x) (G x) := by
+  obtain ⟨R, hR⟩ := exists_continuousLinearMap_traceCLM_comp (p := p)
+    (A := fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) (Λ := Lam)
+    (aestronglyMeasurable_toEuclideanCLM_iff.2 ha).restrict
+    (ae_of_all _ fun x => by
+      rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
+      exact hell.opNorm_matrixBilinearForm_le (mem_univ x))
+  refine ⟨R, fun G => ?_⟩
+  have h := hR G
+  rw [Measure.ae_restrict_coe_opens_top] at h
+  filter_upwards [h] with x hx
+  rw [hx, contraction_apply_eq_traceCLM]
+
 /-- **The operators along the segment.** There are bounded operators `T t`, `t ∈ ℝ`, on the `Lᵖ`
 fields of endomorphisms of `ℝ^{n+1}`, Lipschitz in `t`, with `T t G` the contraction of `G` with
 the coefficients `t a + (1 - t) I`. -/
@@ -116,28 +139,9 @@ private theorem exists_lipschitz_contraction_smul_add_one_sub_smul_one {lam Lam 
           (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))) (K : ℝ), 0 ≤ K ∧ Continuous T ∧
       (∀ s t G, ‖T s G - T t G‖ ≤ K * |s - t| * ‖G‖) ∧
       ∀ t G, ∀ᵐ x, T t G x = contraction (t • a x + (1 - t) • 1) (G x) := by
-  -- Contraction with a uniformly elliptic field is a bounded operator.
-  have hR : ∀ {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-      {l L : ℝ}, AEStronglyMeasurable b volume → UniformlyEllipticOn univ b l L →
-      ∃ R : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
-          ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-            (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-          Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-            (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
-        ∀ G, ∀ᵐ x, R G x = contraction (b x) (G x) := fun {b l L} hb hbell => by
-    obtain ⟨R, hR⟩ := exists_continuousLinearMap_traceCLM_comp (p := p)
-      (A := fun x => toEuclideanCLM (𝕜 := ℝ) (b x)) (Λ := L)
-      (aestronglyMeasurable_toEuclideanCLM_iff.2 hb).restrict
-      (ae_of_all _ fun x => by
-        rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-        exact hbell.opNorm_matrixBilinearForm_le (mem_univ x))
-    refine ⟨R, fun G => ?_⟩
-    have h := hR G
-    rw [Measure.ae_restrict_coe_opens_top] at h
-    filter_upwards [h] with x hx
-    rw [hx, contraction_apply_eq_traceCLM]
-  obtain ⟨R₀, hR₀⟩ := hR aestronglyMeasurable_const (uniformlyEllipticOn_const_one_one univ)
-  obtain ⟨R₁, hR₁⟩ := hR ha hell
+  obtain ⟨R₀, hR₀⟩ := exists_continuousLinearMap_contraction_of_uniformlyEllipticOn (p := p)
+    aestronglyMeasurable_const (uniformlyEllipticOn_const_one_one univ)
+  obtain ⟨R₁, hR₁⟩ := exists_continuousLinearMap_contraction_of_uniformlyEllipticOn (p := p) ha hell
   refine ⟨fun t => R₀ + t • (R₁ - R₀), ‖R₁ - R₀‖, (R₁ - R₀).opNorm_nonneg,
     continuous_const.add (continuous_id.smul continuous_const), fun s t G => ?_, fun t G => ?_⟩
   · have h : (R₀ + s • (R₁ - R₀)) G - (R₀ + t • (R₁ - R₀)) G = (s - t) • (R₁ - R₀) G := by
@@ -150,10 +154,9 @@ private theorem exists_lipschitz_contraction_smul_add_one_sub_smul_one {lam Lam 
       (Lp.coeFn_smul t ((R₁ - R₀) G)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
       (Lp.coeFn_sub (R₁ G) (R₀ G)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
       with x h₀ h₁ h₂ h₃ h₄
-    rw [_root_.add_apply, h₂, Pi.add_apply, _root_.smul_apply, h₃, Pi.smul_apply,
-      _root_.sub_apply, h₄, Pi.sub_apply, h₀, h₁, contraction_add, contraction_smul,
-      contraction_smul, _root_.add_apply, _root_.smul_apply, _root_.smul_apply, smul_eq_mul,
-      smul_eq_mul, smul_eq_mul]
+    simp only [_root_.add_apply, _root_.smul_apply, _root_.sub_apply] at h₂ h₃ ⊢
+    simp only [h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, h₀, h₁, contraction_add,
+      contraction_smul, _root_.add_apply, _root_.smul_apply, smul_eq_mul]
     ring
 
 end Segment
@@ -260,7 +263,8 @@ private theorem exists_eq_sub_smul_value_of_contraction_one (hp : 1 < p) (hp_top
     (Lp.coeFn_smul μ (Wkp.value 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
     with x h₁ h₂ h₃ h₄ h₅
   rw [h₂, Pi.neg_apply] at h₁
-  rw [h₄, Pi.sub_apply, h₅, Pi.smul_apply, h₃, contraction_one, traceCLM_apply, smul_eq_mul]
+  simp only [h₄, Pi.sub_apply, h₅, Pi.smul_apply, h₃, contraction_one, traceCLM_apply,
+    smul_eq_mul]
   linarith
 
 /-- **The method of continuity from `Δ - μ`.** Let `T t`, `t ∈ [0, 1]`, be operators on the `Lᵖ`

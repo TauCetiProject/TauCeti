@@ -105,8 +105,9 @@ theorem smul_valueL_sub_laplacianL_ae (μ : ℝ) (w : Wkp (volume : Measure E) �
   rw [← Measure.ae_restrict_coe_opens_top]
   filter_upwards [Lp.coeFn_sub (μ • valueL 2 w) (valueL 0 (laplacianL 0 w)),
     Lp.coeFn_smul μ (valueL 2 w), value_laplacianL_zero_ae_eq_trace w] with x h₁ h₂ h₃
-  rw [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁, Pi.sub_apply, h₂,
-    Pi.smul_apply, valueL_apply, valueL_apply, h₃, smul_eq_mul]
+  simp only [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁,
+    Pi.sub_apply, h₂, Pi.smul_apply, smul_eq_mul]
+  rw [valueL_apply, valueL_apply, h₃]
 
 /-- `TauCeti.Wkp.oneSubLaplacianL` sends `w` to the class of `x ↦ w(x) - tr D²w(x)`, where `D²w`
 is the weak Hessian. -/
