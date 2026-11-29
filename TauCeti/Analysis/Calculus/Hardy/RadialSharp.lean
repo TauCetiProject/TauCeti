@@ -36,9 +36,9 @@ private theorem radialLogProfile_eventuallyEq (a : ℝ) (g : ℝ → ℝ) {r : �
   filter_upwards [Ioi_mem_nhds hr] with x hx
   exact ite_eq_left hx
 
-private theorem radialLogProfile_regular {a : ℝ} {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g)
+private theorem radialLogProfile_regular {k : ℕ∞ω} {a : ℝ} {g : ℝ → ℝ} (hg : ContDiff ℝ k g)
     (hgc : HasCompactSupport g) :
-    ContDiff ℝ 1 (radialLogProfile a g) ∧ HasCompactSupport (radialLogProfile a g) ∧
+    ContDiff ℝ k (radialLogProfile a g) ∧ HasCompactSupport (radialLogProfile a g) ∧
       ∃ ε > 0, EqOn (radialLogProfile a g) 0 (Iio ε) := by
   obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall (0 : ℝ)).1 hgc.isCompact.isBounded
   have hz {r : ℝ} (hr : 0 < r) (hout : Real.log r ∉ Metric.closedBall (0 : ℝ) R) :
@@ -63,11 +63,11 @@ private theorem radialLogProfile_regular {a : ℝ} {g : ℝ → ℝ} (hg : ContD
   refine ⟨contDiff_iff_contDiffAt.mpr fun r ↦ ?_, ?_,
     ⟨Real.exp (-R - 1), Real.exp_pos _, fun _ h ↦ hlo h⟩⟩
   · by_cases hp : 0 < r
-    · exact ((Real.contDiffAt_rpow_const (Or.inl hp.ne')).mul
+    · exact ((Real.contDiffAt_rpow_const_of_ne hp.ne').mul
         (hg.contDiffAt.comp r (Real.contDiffAt_log.mpr hp.ne'))).congr_of_eventuallyEq
           (radialLogProfile_eventuallyEq a g hp)
     · have hr := (not_lt.mp hp).trans_lt (Real.exp_pos (-R - 1))
-      have hz₀ : ContDiffAt ℝ 1 (fun _ : ℝ ↦ (0 : ℝ)) r := contDiffAt_const
+      have hz₀ : ContDiffAt ℝ k (fun _ : ℝ ↦ (0 : ℝ)) r := contDiffAt_const
       apply hz₀.congr_of_eventuallyEq
       filter_upwards [Iio_mem_nhds hr] with x hx
       exact hlo hx
@@ -136,14 +136,14 @@ private theorem integral_deriv_sq_comp_div {φ : ℝ → ℝ} (hφ : ContDiff �
     abs_of_pos hLp, smul_eq_mul]
   field_simp
 
-/-- The radial Hardy constant cannot be increased, even for tests supported away from zero. -/
-theorem exists_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) / 2) ^ 2 < c) :
-    ∃ f : ℝ → ℝ, ContDiff ℝ 1 f ∧ HasCompactSupport f ∧
+/-- The radial Hardy constant is sharp for smooth tests supported away from zero. -/
+theorem exists_smooth_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) / 2) ^ 2 < c) :
+    ∃ f : ℝ → ℝ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧
       (∃ ε > 0, EqOn f 0 (Iio ε)) ∧
       (∫ r in Ioi (0 : ℝ), r ^ (m + 2) * deriv f r ^ 2) <
         c * ∫ r in Ioi (0 : ℝ), r ^ m * f r ^ 2 := by
   let φ : ContDiffBump (0 : ℝ) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
-  have hφ : ContDiff ℝ 1 φ := φ.contDiff
+  have hφ : ContDiff ℝ ∞ φ := φ.contDiff
   let M : ℝ := ∫ x, φ x ^ 2
   let E : ℝ := ∫ x, deriv φ x ^ 2
   have hM : 0 < M := by
@@ -166,7 +166,7 @@ theorem exists_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) 
     convert hEL.trans_le hLL using 1
     ring
   let g := fun x : ℝ ↦ φ (x / L)
-  have hg : ContDiff ℝ 1 g := hφ.comp (contDiff_id.div_const _)
+  have hg : ContDiff ℝ ∞ g := hφ.comp (contDiff_id.div_const _)
   have hgc : HasCompactSupport g := by
     simpa only [g, div_eq_inv_mul, smul_eq_mul] using
       (φ.hasCompactSupport.comp_smul (inv_ne_zero hLp.ne'))
@@ -174,13 +174,23 @@ theorem exists_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) 
   have hgM : ∫ x, g x ^ 2 = L * M := by
     simpa only [g, M, abs_of_pos hLp, smul_eq_mul] using
       Measure.integral_comp_div (fun x ↦ φ x ^ 2) L
-  have hgE := integral_deriv_sq_comp_div hφ hLp
+  have hgE := integral_deriv_sq_comp_div (hφ.of_le (by simp)) hLp
   refine ⟨radialLogProfile a g, hf, hfc, haway, ?_⟩
-  have hrem := radialHardy_weighted_remainder hf hfc m
-  rw [radialLogProfile_remainder m hg, hgE, radialLogProfile_integral_sq m g, hgM] at hrem
+  have hrem := radialHardy_weighted_remainder (hf.of_le (by simp)) hfc m
+  rw [radialLogProfile_remainder m (hg.of_le (by simp)), hgE,
+    radialLogProfile_integral_sq m g, hgM] at hrem
   rw [radialLogProfile_integral_sq m g, hgM]
   dsimp only [a] at hsmall ⊢
   linarith
+
+/-- The radial Hardy constant is sharp also when tests are only required to be `C¹`. -/
+theorem exists_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) / 2) ^ 2 < c) :
+    ∃ f : ℝ → ℝ, ContDiff ℝ 1 f ∧ HasCompactSupport f ∧
+      (∃ ε > 0, EqOn f 0 (Iio ε)) ∧
+      (∫ r in Ioi (0 : ℝ), r ^ (m + 2) * deriv f r ^ 2) <
+        c * ∫ r in Ioi (0 : ℝ), r ^ m * f r ^ 2 := by
+  obtain ⟨f, hf, hfc, haway, hlt⟩ := exists_smooth_radialHardy_weighted_lt hc
+  exact ⟨f, hf.of_le (by simp), hfc, haway, hlt⟩
 
 /-- The largest valid constant in dimension n ≥ 3 is the squared radial Hardy constant. -/
 theorem isGreatest_radialHardy_constant {n : ℕ} (hn : 3 ≤ n) :
