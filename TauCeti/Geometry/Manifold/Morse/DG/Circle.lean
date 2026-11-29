@@ -391,14 +391,14 @@ variable (c)
 level `c i`. -/
 private noncomputable def circleCosCrossingTime (ε : ℤˣ)
     (i : c ⁻¹' Ioo (circleCos ((π : ℝ) : AddCircle (2 * π))) (circleCos 0)) : ℝ :=
-  (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet zero_ne_coe_pi
+  (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
     (hX.circleCosHalfPath_apply_one_mem_unstableSet_inter_stableSet ε) i.property.1
     i.property.2).exists.choose
 
 private theorem circleCos_flow_circleCosCrossingTime (ε : ℤˣ)
     (i : c ⁻¹' Ioo (circleCos ((π : ℝ) : AddCircle (2 * π))) (circleCos 0)) :
     circleCos (hX.flow (circleCosCrossingTime hX c ε i) (circleCosHalfPath ε 1)) = c i :=
-  (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet zero_ne_coe_pi
+  (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
     (hX.circleCosHalfPath_apply_one_mem_unstableSet_inter_stableSet ε) i.property.1
     i.property.2).exists.choose_spec
 

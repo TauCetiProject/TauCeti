@@ -174,12 +174,12 @@ section InvariantLevelSlice
 
 variable (hfs : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) {T : Set M} (hT : IsInvariant hX.flow T)
   (hyT : y ∈ T) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) {ψ : OpenPartialHomeomorph M E}
-  (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) (hyψ : y ∈ ψ.source)
-  (hs : IsSliceChart ψ ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) T y) : Submodule ℝ E) : Set E) T)
+  (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) (hyψ : y ∈ ψ.source) {L : Submodule ℝ E}
+  (hs : IsSliceChart ψ (L : Set E) T)
 include hfs hT hyT hy hψ hyψ hs
 
-/-- Let `f` be smooth and `T` a set invariant under the flow, flattened onto its tangent space near
-a point `y ∈ T` where `f` is not critical by a chart of the maximal atlas. If `f y = e`, then near
+/-- Let `f` be smooth and `T` a set invariant under the flow, flattened onto a subspace near a
+point `y ∈ T` where `f` is not critical by a chart of the maximal atlas. If `f y = e`, then near
 `y` a chart of the maximal atlas flattens `T ∩ {f = e}` onto the tangent space of `T` cut by
 `ker df_y`, which is the tangent space of `T ∩ {f = e}` at `y`. -/
 private theorem inter_level_of_isInvariant (hye : f y = e) :
@@ -203,8 +203,8 @@ private theorem inter_level_of_isInvariant (hye : f y = e) :
       hyψ isOpen_univ (mem_univ y) hfs.contMDiffOn hye hrange htr (hcc _) (hcc _) (hcc _)⟩
 
 /-- **A regular level cuts a flattened invariant set in a flattened slice.** Let `f` be smooth and
-`T` a set invariant under the flow, flattened onto its tangent space near a point `y ∈ T` where `f`
-is not critical by a chart `ψ` of the maximal atlas. If `f y = e`, then near `y` a chart of the
+`T` a set invariant under the flow, flattened onto a subspace near a point `y ∈ T` where `f` is not
+critical by a chart `ψ` of the maximal atlas. If `f y = e`, then near `y` a chart of the
 maximal atlas flattens the level slice `T ∩ {f = e}` onto the tangent space of `T` cut by
 `ker df_y`. -/
 theorem exists_isSliceChart_inter_level_of_isInvariant (hye : f y = e) :
@@ -215,7 +215,7 @@ theorem exists_isSliceChart_inter_level_of_isInvariant (hye : f y = e) :
   (hX.inter_level_of_isInvariant hfs hT hyT hy hψ hyψ hs hye).1
 
 /-- **The tangent space of a regular level slice of an invariant set.** Let `f` be smooth and `T` a
-set invariant under the flow, flattened onto its tangent space near a point `y ∈ T` where `f` is not
+set invariant under the flow, flattened onto a subspace near a point `y ∈ T` where `f` is not
 critical by a chart of the maximal atlas. If `f y = e`, then the tangent space of the level slice
 `T ∩ {f = e}` at `y` is the tangent space of `T` cut by `ker df_y`. -/
 theorem span_mtangentConeAt_inter_level_of_isInvariant (hye : f y = e) :

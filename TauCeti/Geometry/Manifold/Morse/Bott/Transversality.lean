@@ -293,8 +293,6 @@ private theorem level_slice
         (mvfderiv 𝓘(ℝ, E) f y).ker := by
   obtain ⟨ψ, hyψ, hψ, hs⟩ :=
     hX.exists_biUnion_unstableSet_inter_biUnion_stableSet_chart hC hCo hD hDo hy htr
-  rw [← hX.span_mtangentConeAt_biUnion_unstableSet_inter_biUnion_stableSet hC hCo hD hDo hy
-    htr] at hs
   have hT := Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet hX.flow C D
   have hy0 := hX.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet hCD hy
   exact ⟨hX.exists_isSliceChart_inter_level_of_isInvariant hfs hT hy hy0 hψ hyψ hs hye,

@@ -270,7 +270,7 @@ theorem exists_homeomorph_morseTrajectoryRecords {p r : M} (hpr : p ≠ r) {c : 
   set τ := fun i ↦ Flow.levelCrossingTime hX.flow f (c i)
   have hanti (y) (hy : y ∈ C) := hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hy
   have hex (i) (y) (hy : y ∈ C) : ∃ t, f (hX.flow t y) = c i :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr hy (hc i).1 (hc i).2).exists
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy (hc i).1 (hc i).2).exists
   have hτ' (i) (y) (hy : y ∈ C) : f (hX.flow (τ i y) y) = c i :=
     Flow.apply_flow_levelCrossingTime (hex i y hy)
   -- The points on the other levels depend continuously on the point of the level `c i₀`.

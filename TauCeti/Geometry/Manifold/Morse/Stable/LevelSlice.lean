@@ -260,17 +260,17 @@ theorem IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen {hX : IsAdaptedPseudo
     (flowsTo_iff.1 hbc)) hqp
 
 /-- **A trajectory crosses each intermediate level exactly once.** Along a trajectory from a
-critical point `a` to a different critical point `b`, the function `f` strictly decreases from
-`f a` to `f b`, so it takes each value `c` with `f b < c < f a` at exactly one time. -/
+critical point `a` to a critical point `b` with `f b < f a`, the function `f` strictly decreases
+from `f a` to `f b`, so it takes each value `c` with `f b < c < f a` at exactly one time. -/
 theorem existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
-    (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) (hbc : f b < c)
-    (hca : c < f a) :
+    (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) (hbc : f b < c) (hca : c < f a) :
     ∃! t : ℝ, f (hX.flow t y) = c := by
-  have hf := hX.mdifferentiable
-  exact Flow.existsUnique_apply_flow_eq_of_mem_unstableSet_inter_stableSet
-    (hf.continuous.comp (hX.flow.continuous continuous_id continuous_const))
-    hf.continuous.continuousAt hf.continuous.continuousAt
-    (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy) hy ⟨hbc, hca⟩
+  -- This is the Morse–Bott statement for the pieces `{a}` and `{b}` on the levels `f a`, `f b`.
+  have hB := hX.isBottAdaptedPseudoGradient
+  have h := hB.existsUnique_flow_eq_of_mem_biUnion_unstableSet_inter_biUnion_stableSet (C := {a})
+    (D := {b}) (by simp) (by simp)
+    (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy) hbc hca
+  rwa [hX.isBottAdaptedPseudoGradient_flow] at h
 
 /-- **A trajectory crosses the middle level exactly once.** Along a trajectory from a critical
 point `a` to a different critical point `b`, the function `f` takes the value `(f a + f b) / 2`
@@ -279,7 +279,7 @@ theorem existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet
     (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
     ∃! t : ℝ, f (hX.flow t y) = (f a + f b) / 2 := by
   have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hab hy
-  exact hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hy
+  exact hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy
     (by linarith [hval.1, hval.2]) (by linarith [hval.1, hval.2])
 
 /-- **A point of a trajectory is determined by its orbit and its level.** Two points that lie on a
@@ -308,7 +308,7 @@ theorem bijOn_flow_levelCrossingTime_midpoint
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
     (fun _ hy ↦ (hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hab
       hy).exists)
-    (fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hy hbc
+    (fun _ hy ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy hbc
       hca).exists)
 
 /-- **Level-crossing times depend continuously on the point.** Let `y` lie on a trajectory from a
@@ -346,7 +346,7 @@ theorem exists_tendsto_flow_of_tendsto {w : M}
     ∃ σ : ℝ, f (hX.flow σ w) = c ∧
       Tendsto (fun i ↦ hX.flow (s i) (u i)) l (𝓝 (hX.flow σ w)) := by
   have hab : a ≠ b := by rintro rfl; exact (hbc.trans hca).false
-  obtain ⟨σ, hσ, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hw hbc hca
+  obtain ⟨σ, hσ, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hw hbc hca
   -- Move everything to the crossing point `flow σ w`, where the crossing time is `0`.
   have hu' : Tendsto (fun i ↦ hX.flow σ (u i)) l (𝓝 (hX.flow σ w)) :=
     ((hX.flow.continuous continuous_const continuous_id).tendsto w).comp hu
@@ -484,7 +484,6 @@ private theorem level_slice (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
           (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a ∩ hX.flow.stableSet b) y) ⊓
         (mvfderiv 𝓘(ℝ, E) f y).ker := by
   obtain ⟨q, hyq, hq, hs⟩ := hX.exists_unstableSet_inter_stableSet_chart hX hf hy htr
-  rw [← hX.span_mtangentConeAt_unstableSet_inter_stableSet hX hf hy htr] at hs
   -- This is the Morse–Bott level slice of the invariant set `W^u(a) ∩ W^s(b)`.
   have hT := hX.isInvariant_bott_unstableSet_inter_stableSet (a := a) (b := b)
   have hy0 := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy
@@ -628,7 +627,7 @@ theorem exists_flow_eq_of_mem_unstableSet {p x : M}
     ∃ t, f (hX.flow t x) = c := by
   obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
     (ne_of_apply_ne f (hxc.trans hcp).ne)
-  exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpa hxa
+  exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxa
     ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa hxa).1.trans hxc) hcp).exists
 
 /-- The orbit of a point of `W^s(r)` above the level `c > f r` meets that level. -/
@@ -637,7 +636,7 @@ theorem exists_flow_eq_of_mem_stableSet {r x : M}
     ∃ t, f (hX.flow t x) = c := by
   obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
     (ne_of_apply_ne f (hrc.trans hcx).ne')
-  exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hbr hxb hrc
+  exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
     (hcx.trans (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hxb).2)).exists
 
 /-- The point of the orbit of `x` on the level `c`, at the crossing time
@@ -673,7 +672,7 @@ on the trajectory and on the level. -/
 theorem mapsTo_levelPoint {a b : M} (hab : a ≠ b) {c : ℝ} (hbc : f b < c) (hca : c < f a) :
     MapsTo (hX.levelPoint c) (hX.flow.unstableSet a ∩ hX.flow.stableSet b)
       (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {z | f z = c}) := fun z hz ↦ by
-  obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hz hbc hca
+  obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz hbc hca
   rw [hX.levelPoint_eq hab hz hs]
   exact ⟨hX.flow.isInvariant_unstableSet_inter_stableSet a b s hz, hs⟩
 

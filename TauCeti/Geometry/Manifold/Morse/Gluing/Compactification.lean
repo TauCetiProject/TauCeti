@@ -136,7 +136,7 @@ theorem morseBrokenTrajectoryRecords_subset_closure {p r : M} (hpr : p ≠ r) {c
     (hB j).tendsto fun n ↦ hs n j
   -- Their records.
   choose τ hτ using fun n i ↦
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr (hu n) (hc i).1 (hc i).2).exists
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hu n) (hc i).1 (hc i).2).exists
   refine mem_closure_of_tendsto (b := atTop) (f := fun n i ↦ hX.flow (τ n i) (u n))
     (tendsto_pi_nhds.2 fun i ↦ ?_)
     (.of_forall fun n ↦ hX.mem_morseTrajectoryRecords.2 ⟨u n, hu n, fun i ↦ ⟨hτ n i, τ n i, rfl⟩⟩)
