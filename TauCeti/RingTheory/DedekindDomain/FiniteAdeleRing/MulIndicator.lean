@@ -153,7 +153,7 @@ theorem indicatorOne_mem_integralAdeles (S : Set (HeightOneSpectrum R)) :
 in a submodule over the integral finite adeles if and only if its part `e_S • y` at the places of
 `S` and its part `e_{Sᶜ} • y` away from `S` do. -/
 theorem mem_iff_indicatorOne_smul_mem_and_indicatorOne_compl_smul_mem
-    {M : Type*} [AddCommGroup M] [Module (FiniteAdeleRing R K) M]
+    {M : Type*} [AddCommMonoid M] [Module (FiniteAdeleRing R K) M]
     (S : Set (HeightOneSpectrum R)) {L : Submodule (integralAdeles R K) M} {y : M} :
     y ∈ L ↔ indicatorOne (K := K) S • y ∈ L ∧ indicatorOne (K := K) Sᶜ • y ∈ L := by
   simpa only [Subalgebra.smul_def, Subalgebra.coe_sub, Subalgebra.coe_one,
