@@ -190,6 +190,18 @@ theorem hom_ext {S : Type w} [Semiring S] [Algebra R S]
     f = g :=
   SmallFilteredAlgebraColimit.hom_ext (algebraFunctor R Ω) h
 
+/-- The strict-henselization algebra is the chosen colimit of all its pointed
+étale neighbourhoods. -/
+theorem algebra_eq_colimit : algebra R Ω = colimit (algebraFunctor R Ω) :=
+  SmallFilteredAlgebraColimit.algebra_eq_colimit (algebraFunctor R Ω)
+
+/-- The colimit injection is the stage map under the chosen-colimit identification. -/
+@[reassoc]
+theorem colimit_ι_comp_eqToHom_algebra_eq_colimit (B : Neighbourhood R Ω) :
+    colimit.ι (algebraFunctor R Ω) B ≫ eqToHom (algebra_eq_colimit R Ω).symm =
+      CommAlgCat.ofHom (stage R Ω B) :=
+  SmallFilteredAlgebraColimit.colimit_ι_comp_eqToHom_algebra_eq_colimit (algebraFunctor R Ω) B
+
 /-- The pointings induce a map from the colimit to the chosen algebra. -/
 noncomputable def toTarget : algebra R Ω →ₐ[R] Ω :=
   ULift.algEquiv.toAlgHom.comp (desc R Ω (pointCocone R Ω))
