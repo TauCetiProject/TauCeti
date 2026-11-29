@@ -208,6 +208,18 @@ theorem selfDualAddChar_apply (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar z = finiteAdeleAddChar E (W.scaleIdele * z) :=
   (rfl)
 
+/-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
+`t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
+theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
+    W.selfDualAddChar (z + star z) = 1 := by
+  have ht : star (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) = -W.scaleIdele := by
+    rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
+    ring
+  rw [selfDualAddChar_apply]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint ?_
+  rw [skewAdjoint.mem_iff, star_mul, star_add, star_star, ht]
+  ring
+
 /-- `ψ₀` is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_selfDualAddChar : Continuous W.selfDualAddChar :=
