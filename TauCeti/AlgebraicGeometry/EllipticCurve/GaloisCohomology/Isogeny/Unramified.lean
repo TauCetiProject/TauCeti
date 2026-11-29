@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.R
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Unramified
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
-import TauCeti.NumberTheory.LocalField.AdicCompletion
 import TauCeti.NumberTheory.LocalField.NatCastValuation
 
 /-!
@@ -258,76 +257,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
   [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
   (φ : Isogeny W₁.toAffine W₂.toAffine)
 
-private theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
-    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-    [DecidableEq K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic] [W₂.IsElliptic]
-    [IsIntegral 𝒪[K] W₁] [(integralModel 𝒪[K] W₁).IsElliptic]
-    [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
-    (φ : Isogeny W₁.toAffine W₂.toAffine) (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
-    (ofIsogeny φ).pointMapHom.range.index = Nat.card (ofIsogeny φ).pointMapHom.ker := by
-  classical
-  let u := TauCeti.maximalPrime K
-  have : Finite ((valuation K).valuationSubring ⧸ u.asIdeal) := inferInstanceAs (Finite 𝓀[K])
-  let i := algebraMap K (u.adicCompletion K)
-  let eO : 𝒪[K] ≃+* 𝒪[u.adicCompletion K] :=
-    (RingEquiv.ofBijective _
-      (TauCeti.bijective_algebraMap_adicCompletionIntegers_maximalPrime K)).trans
-      u.integerEquivAdicCompletionIntegers.symm
-  have heO (x : 𝒪[K]) : (eO x : u.adicCompletion K) = i (x : K) := by
-    rw [← u.coe_integerEquivAdicCompletionIntegers (eO x)]
-    simp only [eO, RingEquiv.trans_apply, RingEquiv.apply_symm_apply,
-      RingEquiv.ofBijective_apply]
-    -- `algebraMap 𝒪[K] (u.adicCompletionIntegers K) x` coerces to `i (x : K)` definitionally.
-    rfl
-  have hbase₁ : ((integralModel 𝒪[K] W₁).map eO.toRingHom).baseChange (u.adicCompletion K) =
-      W₁.map i := by
-    conv_rhs => rw [← baseChange_integralModel_eq 𝒪[K] W₁]
-    rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange,
-      WeierstrassCurve.map_map, WeierstrassCurve.map_map]
-    exact congrArg _ (RingHom.ext heO)
-  have hbase₂ : ((integralModel 𝒪[K] W₂).map eO.toRingHom).baseChange (u.adicCompletion K) =
-      W₂.map i := by
-    conv_rhs => rw [← baseChange_integralModel_eq 𝒪[K] W₂]
-    rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange,
-      WeierstrassCurve.map_map, WeierstrassCurve.map_map]
-    exact congrArg _ (RingHom.ext heO)
-  have : IsIntegral 𝒪[u.adicCompletion K] (W₁.map i) :=
-    ⟨(integralModel 𝒪[K] W₁).map eO.toRingHom, hbase₁.symm⟩
-  have : (integralModel 𝒪[u.adicCompletion K] (W₁.map i)).IsElliptic := by
-    rw [integralModel_eq_of_baseChange_eq hbase₁]
-    infer_instance
-  have : IsIntegral 𝒪[u.adicCompletion K] (W₂.map i) :=
-    ⟨(integralModel 𝒪[K] W₂).map eO.toRingHom, hbase₂.symm⟩
-  have : (integralModel 𝒪[u.adicCompletion K] (W₂.map i)).IsElliptic := by
-    rw [integralModel_eq_of_baseChange_eq hbase₂]
-    infer_instance
-  let f : Hom (W₁.map i).toAffine (W₂.map i).toAffine := (ofIsogeny φ).map i
-  have hidx := Hom.index_range_eq_card_ker_of_isElliptic_integralModel f (by
-    rw [Hom.degree_map, Hom.degree_ofIsogeny]
-    exact TauCeti.natCast_notMem_maximalPrime hdeg)
-  let eqv₁ := Affine.Point.mapAlongAddEquiv (W := W₁) i
-    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
-  let eqv₂ := Affine.Point.mapAlongAddEquiv (W := W₂) i
-    (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K)
-  have hpt (P : W₁.toAffine.Point) :
-      eqv₂ ((ofIsogeny φ).pointMapHom P) = f.pointMapHom (eqv₁ P) := by
-    simpa only [eqv₁, eqv₂, Affine.Point.mapAlongAddEquiv_apply, Hom.pointMapHom_apply, f] using
-      (Hom.pointMap_map (ofIsogeny φ) i P).symm
-  have hrange : (ofIsogeny φ).pointMapHom.range.map (eqv₂ : _ →+ _) = f.pointMapHom.range := by
-    ext Q
-    constructor
-    · rintro ⟨_, ⟨P, rfl⟩, rfl⟩
-      exact ⟨eqv₁ P, (hpt P).symm⟩
-    · rintro ⟨Q', rfl⟩
-      obtain ⟨P, rfl⟩ := eqv₁.surjective Q'
-      exact ⟨(ofIsogeny φ).pointMapHom P, ⟨P, rfl⟩, hpt P⟩
-  have hcardKer : Nat.card (ofIsogeny φ).pointMapHom.ker = Nat.card f.pointMapHom.ker :=
-    Nat.card_congr (Equiv.subtypeEquiv eqv₁.toEquiv fun P ↦ by
-      rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, AddEquiv.toEquiv_eq_coe,
-        EquivLike.coe_coe, ← hpt P, AddEquiv.map_eq_zero_iff])
-  rw [← hrange, AddSubgroup.index_map_equiv] at hidx
-  rw [hidx, hcardKer]
-
 /-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
 over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the local Selmer condition
 `ker(H¹(G_K, E₁[φ]) → H¹(G_K, E₁))` equals `φ.unramifiedKerCohomology`. -/
@@ -340,7 +269,8 @@ theorem localKummerCondition_eq_unramifiedKerCohomology
   refine AddSubgroup.eq_of_le_of_card_ge
     (φ.localKummerCondition_le_unramifiedKerCohomology hdeg) ?_
   rw [φ.natCard_unramifiedKerCohomology_eq_natCard_ker, ← range_kummerMap, natCard_range_kummerMap,
-    index_range_eq_card_ker_of_isElliptic_integralModel_of_localField φ hdeg]
+    Hom.index_range_eq_card_ker_of_isElliptic_integralModel_of_localField (ofIsogeny φ)
+      (by rwa [Hom.degree_ofIsogeny])]
 
 /-- Over any nonarchimedean local field `K`, if both `W₁` and `W₂` have elliptic integral models
 over `𝒪[K]` and `(φ.degree : 𝓀[K]) ≠ 0`, then the image of the local Kummer map equals
