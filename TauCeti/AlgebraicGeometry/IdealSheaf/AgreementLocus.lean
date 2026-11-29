@@ -22,7 +22,7 @@ The ideal `Scheme.Hom.agreementLocus` is obtained by pulling back Mathlib's rela
 `Scheme.Hom.agreementLocus_le_ker_iff` uses `Scheme.Hom.ker_diagonal_le_iff` to test equality of
 morphisms after pulling back the family, not just equality on points. The theorem
 `Scheme.Hom.existsUnique_comp_subschemeι_agreementLocus_iff` gives the unique factorization
-through the closed locus, and `Scheme.Hom.comp_pullback_snd_subschemeι_agreementLocus_eq`
+through the closed locus, and `Scheme.Hom.pullback_snd_subschemeι_agreementLocus_comp_eq`
 gives agreement on the family over the locus itself. Its defining ideal commutes with arbitrary
 base change by `Scheme.Hom.comap_agreementLocus`.
 
@@ -94,12 +94,13 @@ theorem existsUnique_comp_subschemeι_agreementLocus_iff [IsSeparated p]
 
 /-- If `p : Y ⟶ B` is separated, the two maps over `B` agree on the family pulled back to
 the closed subscheme of `g.agreementLocus h`. -/
-theorem comp_pullback_snd_subschemeι_agreementLocus_eq [IsSeparated p] :
+theorem pullback_snd_subschemeι_agreementLocus_comp_eq [IsSeparated p] :
     pullback.snd (g.agreementLocus h).subschemeι g ≫ a =
       pullback.snd (g.agreementLocus h).subschemeι g ≫ b := by
   exact (agreementLocus_le_ker_iff h).1 (IdealSheafData.ker_subschemeι _).ge
 
-/-- The agreement ideal is zero precisely when the two maps agree before base change. -/
+/-- If `p` is separated, the agreement ideal is zero precisely when the two maps agree
+before base change. -/
 @[simp]
 theorem agreementLocus_eq_bot_iff [IsSeparated p] : g.agreementLocus h = ⊥ ↔ a = b := by
   simpa only [← le_bot_iff, Scheme.Hom.ker_eq_bot_of_isIso, Category.id_comp] using
@@ -112,11 +113,8 @@ theorem agreementLocus_self : g.agreementLocus (p := p) (a := a) (b := a) rfl = 
     apply pullback.hom_ext
     · simp only [Category.assoc, pullback.lift_fst, pullback.diagonal_fst, Category.comp_id]
     · simp only [Category.assoc, pullback.lift_snd, pullback.diagonal_snd, Category.comp_id]
-  have hcomap : (pullback.diagonal p).ker.comap (a ≫ pullback.diagonal p) = ⊥ := by
-    rw [← le_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 X),
-      ← IdealSheafData.le_map_iff_comap_le, IdealSheafData.map_ker, Category.id_comp]
-    exact a.le_ker_comp (pullback.diagonal p)
-  rw [agreementLocus_eq_weilRestriction, hlift, hcomap, IdealSheafData.weilRestriction_bot]
+  simp only [agreementLocus_eq_weilRestriction, hlift, IdealSheafData.comap_comp,
+    Scheme.Hom.comap_ker_self, IdealSheafData.comap_bot, IdealSheafData.weilRestriction_bot]
 
 /-- After pulling back the finite locally free family along `t`, the agreement ideal of the
 precomposed maps is the inverse image of the original agreement ideal. -/
@@ -125,9 +123,11 @@ theorem comap_agreementLocus {T : Scheme.{u}} (t : T ⟶ S) :
       (pullback.fst t g).agreementLocus
         (p := p) (a := pullback.snd t g ≫ a) (b := pullback.snd t g ≫ b)
         (by simp only [Category.assoc, h]) := by
+  have hlift : pullback.snd t g ≫ pullback.lift a b h =
+      pullback.lift (pullback.snd t g ≫ a) (pullback.snd t g ≫ b)
+        (by simp only [Category.assoc, h]) := by
+    apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
   rw [agreementLocus_eq_weilRestriction, agreementLocus_eq_weilRestriction,
-    ← IdealSheafData.weilRestriction_comap, ← IdealSheafData.comap_comp]
-  congr 2
-  apply pullback.hom_ext <;> simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd]
+    ← IdealSheafData.weilRestriction_comap, ← IdealSheafData.comap_comp, hlift]
 
 end AlgebraicGeometry.Scheme.Hom
