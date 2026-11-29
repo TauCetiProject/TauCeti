@@ -29,7 +29,7 @@ variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 /-- The unsigned incidence matrix of `G`: Mathlib's vertex-edge incidence matrix `incMatrix`
 with its columns restricted to the edges of `G`. -/
 def unsignedIncMatrix (R : Type*) [Zero R] [One R] : Matrix V G.edgeSet R :=
-  fun x e ↦ G.incMatrix R x e
+  (G.incMatrix R).submatrix id Subtype.val
 
 /-- The entries of the unsigned incidence matrix are those of `incMatrix`. -/
 @[simp]
