@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Data.Nat.Cast.Order.Field
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Norm bounds for weighted class sums
@@ -47,10 +48,9 @@ theorem norm_doubleCosetClassSum_le_mass_mul {f : G → W} {B : ℝ}
   let := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
   rw [orbitMass_eq_finsum_doubleCoset (fun q ↦ q.out) DoubleCoset.out_eq',
     doubleCosetClassSum_def, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-  rw [norm_smul, norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
-  exact mul_le_mul_of_nonneg_left (hf q) (inv_nonneg.mpr (Nat.cast_nonneg _))
+  refine (norm_sum_smul_le_sum_norm_mul fun q _ ↦ hf q).trans_eq ?_
+  simp only [norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast, Rat.cast_sum,
+    Rat.cast_inv]
 
 /-- A uniform bound at representatives bounds the weighted class sum by the number of double
 cosets times that bound. No finiteness assumption on the stabilisers is needed. -/
