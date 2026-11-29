@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 public import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra

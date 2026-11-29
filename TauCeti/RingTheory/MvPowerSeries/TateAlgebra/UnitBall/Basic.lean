@@ -188,11 +188,9 @@ private theorem restrictedUnitClosedBallHom_bijective [NormOneClass R] :
   · let g : MvPowerSeries σ (Subring.unitClosedBall R) :=
       fun t ↦ ⟨coeff t ((f : IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) : MvPowerSeries σ R),
         Subring.mem_unitClosedBall.mpr (norm_coeff_le_one f t)⟩
-    have hgc (t : σ →₀ ℕ) :
-        coeff t g =
-          ⟨coeff t ((f : IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) : MvPowerSeries σ R),
-            Subring.mem_unitClosedBall.mpr (norm_coeff_le_one f t)⟩ :=
-      MvPowerSeries.coeff_apply g t
+    have hgc (t : σ →₀ ℕ) : coeff t g =
+        ⟨coeff t ((f : IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) : MvPowerSeries σ R),
+          Subring.mem_unitClosedBall.mpr (norm_coeff_le_one f t)⟩ := MvPowerSeries.coeff_apply g t
     have hg : IsRestricted (fun _ : σ ↦ 1) g := by
       have hf : IsRestricted (fun _ : σ ↦ 1)
           ((f : IsRestricted.subring (R := R) (fun _ : σ ↦ 1)) : MvPowerSeries σ R) :=
@@ -250,8 +248,7 @@ noncomputable def unitClosedBallC :
     Subring.unitClosedBall R →+* Subring.unitClosedBall (IsRestricted.subring (R := R) r) :=
   (algebraMap R (IsRestricted.subring (R := R) r)).restrict _ _ fun x hx ↦
     Subring.mem_unitClosedBall.mpr <| by
-      rw [norm_algebraMap_isRestrictedSubring]
-      exact Subring.mem_unitClosedBall.mp hx
+      rw [norm_algebraMap_isRestrictedSubring]; exact Subring.mem_unitClosedBall.mp hx
 
 @[simp]
 theorem coe_unitClosedBallC (x : Subring.unitClosedBall R) :
@@ -266,13 +263,11 @@ theorem norm_unitClosedBallC (x : Subring.unitClosedBall R) :
   simp only [AddSubgroupClass.coe_norm, coe_unitClosedBallC, norm_algebraMap_isRestrictedSubring]
 
 /-- `unitClosedBallC` is an isometry. -/
-theorem isometry_unitClosedBallC :
-    Isometry (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
+theorem isometry_unitClosedBallC : Isometry (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
   AddMonoidHomClass.isometry_of_norm _ norm_unitClosedBallC
 
 /-- `unitClosedBallC` is continuous. -/
-theorem continuous_unitClosedBallC :
-    Continuous (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
+theorem continuous_unitClosedBallC : Continuous (unitClosedBallC (σ := σ) (R := R) (r := r)) :=
   isometry_unitClosedBallC.continuous
 
 /-- **Constant-coefficient retraction on Gauss unit balls.** The constant coefficient maps
@@ -306,8 +301,7 @@ theorem continuous_unitClosedBallConstantCoeffHom :
 @[simp]
 theorem unitClosedBallConstantCoeffHom_unitClosedBallC (x : Subring.unitClosedBall R) :
     unitClosedBallConstantCoeffHom (unitClosedBallC (σ := σ) (r := r) x) = x := by
-  ext
-  simp [coe_algebraMap_isRestrictedSubring]
+  ext; simp [coe_algebraMap_isRestrictedSubring]
 
 @[simp]
 theorem unitClosedBallConstantCoeffHom_comp_unitClosedBallC :
@@ -346,9 +340,7 @@ theorem isLocalizationAway_unitClosedBallC (π : Subring.unitClosedBall R)
     (Subring.isOpen_unitClosedBall _) (unitClosedBallC π)
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one <| by
       simpa [coe_unitClosedBallC, norm_algebraMap_isRestrictedSubring] using hπ1)
-    (by
-      rw [coe_unitClosedBallC]
-      exact hπ0.map (algebraMap R (IsRestricted.subring (R := R) r)))
+    (by rw [coe_unitClosedBallC]; exact hπ0.map (algebraMap R (IsRestricted.subring (R := R) r)))
 
 /-- **Unique extension of a ring homomorphism on the Gauss unit ball to a `K`-algebra
 homomorphism** (generalizing Bosch, *Lectures on Formal and Rigid Geometry*, §6.4, proof of
@@ -364,21 +356,15 @@ theorem _root_.RingHom.existsUnique_algHom_of_unitClosedBall {σ K A : Type*}
     (hψ : ∀ c : Subring.unitClosedBall K, ψ (unitClosedBallC c) = algebraMap K A c) :
     ∃! π : IsRestricted.subring (R := K) r →ₐ[K] A,
       ∀ f : Subring.unitClosedBall (IsRestricted.subring (R := K) r), π f = ψ f := by
-  -- Choose a nonzero scalar of norm `< 1`; inverting it localizes `K°` to `K` and `K{X/r}°` to
-  -- `K{X/r}`.
   obtain ⟨ϖ, hϖ0, hϖ1⟩ := NormedField.exists_norm_lt_one K
   let p : Subring.unitClosedBall K := ⟨ϖ, Subring.mem_unitClosedBall.mpr hϖ1.le⟩
   have hp0 : IsUnit (p : K) := isUnit_iff_ne_zero.mpr (norm_pos_iff.mp hϖ0)
-  have : IsLocalization.Away p K :=
-    (Subring.unitClosedBall K).isLocalizationAway_of_isOpen
-      (Subring.isOpen_unitClosedBall K) p (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hϖ1) hp0
+  have : IsLocalization.Away p K := (Subring.unitClosedBall K).isLocalizationAway_of_isOpen
+    (Subring.isOpen_unitClosedBall K) p (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hϖ1) hp0
   let x := unitClosedBallC (σ := σ) (r := r) p
   have : IsLocalization.Away x (IsRestricted.subring (R := K) r) :=
     isLocalizationAway_unitClosedBallC p hp0 hϖ1
-  -- Lift `ψ` along the localization and verify `K`-linearity on `K°[1/p] = K`.
-  have hx : IsUnit (ψ x) := by
-    rw [hψ p]
-    exact hp0.map (algebraMap K A)
+  have hx : IsUnit (ψ x) := by rw [hψ p]; exact hp0.map (algebraMap K A)
   let π₀ : IsRestricted.subring (R := K) r →+* A := IsLocalization.Away.lift x hx
   have hπ₀_ball (f : Subring.unitClosedBall (IsRestricted.subring (R := K) r)) : π₀ f = ψ f := by
     simpa [Algebra.algebraMap_ofSubring] using
@@ -389,12 +375,10 @@ theorem _root_.RingHom.existsUnique_algHom_of_unitClosedBall {σ K A : Type*}
       rw [← coe_unitClosedBallC (σ := σ) (r := r), hπ₀_ball, hψ]
   let π : IsRestricted.subring (R := K) r →ₐ[K] A :=
     { π₀ with commutes' := RingHom.congr_fun hcomm }
-  have hπ_ball (f : Subring.unitClosedBall (IsRestricted.subring (R := K) r)) : π f = ψ f := by
-    simpa [π] using hπ₀_ball f
-  -- Uniqueness follows from `IsLocalization.ringHom_ext` on `K{X/r}°[1/x] = K{X/r}`.
-  refine ⟨π, hπ_ball, fun π' hπ' ↦ AlgHom.toRingHom_injective ?_⟩
-  refine IsLocalization.ringHom_ext (Submonoid.powers x) (RingHom.ext fun f ↦ ?_)
-  simpa [Algebra.algebraMap_ofSubring, AlgHom.coe_toRingHom] using (hπ' f).trans (hπ_ball f).symm
+  refine ⟨π, fun f ↦ hπ₀_ball f, fun π' hπ' ↦ AlgHom.toRingHom_injective <|
+    IsLocalization.ringHom_ext (Submonoid.powers x) <| RingHom.ext fun f ↦ ?_⟩
+  simpa [Algebra.algebraMap_ofSubring, AlgHom.coe_toRingHom, π] using
+    (hπ' f).trans (hπ₀_ball f).symm
 
 end Constant
 

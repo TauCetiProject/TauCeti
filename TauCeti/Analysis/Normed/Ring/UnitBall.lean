@@ -180,17 +180,13 @@ theorem _root_.Ideal.eq_bot_or_exists_mem_forall_mul_norm_le_unitClosedBall
   set α := sSup S
   have hα0 : 0 ≤ α := le_csSup_of_le hSbdd ⟨0, I.zero_mem, rfl⟩ (by simp)
   rcases hα0.eq_or_lt with hα | hα
-  · refine Or.inl ((Submodule.eq_bot_iff I).mpr fun f hf ↦ ?_)
-    have hf0 : ‖(f : R)‖ ≤ 0 := hα ▸ le_csSup hSbdd ⟨f, hf, rfl⟩
-    exact Subtype.ext (norm_le_zero_iff.mp hf0)
-  · have hlt : max r 0 * α < α := mul_lt_of_lt_one_left hα (max_lt hr1 zero_lt_one)
-    obtain ⟨_, ⟨g, hgI, rfl⟩, hgt⟩ := (lt_csSup_iff hSbdd hSne).mp hlt
+  · exact Or.inl ((Submodule.eq_bot_iff I).mpr fun f hf ↦
+      Subtype.ext (norm_le_zero_iff.mp (hα ▸ le_csSup hSbdd ⟨f, hf, rfl⟩)))
+  · obtain ⟨_, ⟨g, hgI, rfl⟩, hgt⟩ :=
+      (lt_csSup_iff hSbdd hSne).mp (mul_lt_of_lt_one_left hα (max_lt hr1 zero_lt_one))
     refine Or.inr ⟨g, hgI, (mul_nonneg (le_max_right r 0) hα.le).trans_lt hgt, fun f hf ↦ ?_⟩
-    have hfα : ‖(f : R)‖ ≤ α := le_csSup hSbdd ⟨f, hf, rfl⟩
-    calc r * ‖(f : R)‖ ≤ max r 0 * ‖(f : R)‖ :=
-          mul_le_mul_of_nonneg_right (le_max_left r 0) (norm_nonneg _)
-      _ ≤ max r 0 * α := mul_le_mul_of_nonneg_left hfα (le_max_right r 0)
-      _ ≤ ‖(g : R)‖ := hgt.le
+    exact (mul_le_mul_of_nonneg_right (le_max_left r 0) (norm_nonneg _)).trans
+      ((mul_le_mul_of_nonneg_left (le_csSup hSbdd ⟨f, hf, rfl⟩) (le_max_right r 0)).trans hgt.le)
 
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
@@ -349,12 +345,10 @@ theorem _root_.Subring.unitClosedBall.dvd_iff_norm_le {a b : Subring.unitClosedB
   · rw [hc, Subring.coe_mul, norm_mul]
     exact mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.mp c.property)
   · rcases eq_or_ne (b : K) 0 with hb | hb
-    · have ha : (a : K) = 0 := norm_le_zero_iff.mp (by simpa [hb] using h)
-      exact ⟨0, Subtype.ext (by simp [ha])⟩
-    · refine ⟨⟨(b : K)⁻¹ * (a : K), Subring.mem_unitClosedBall.mpr ?_⟩, Subtype.ext ?_⟩
-      · rw [norm_mul, norm_inv]
-        exact (inv_mul_le_one₀ (norm_pos_iff.mpr hb)).mpr h
-      · simp [mul_inv_cancel_left₀ hb]
+    · exact ⟨0, Subtype.ext (by simp [norm_le_zero_iff.mp (by simpa [hb] using h)])⟩
+    · exact ⟨⟨(b : K)⁻¹ * (a : K), Subring.mem_unitClosedBall.mpr <| by
+        rw [norm_mul, norm_inv]; exact (inv_mul_le_one₀ (norm_pos_iff.mpr hb)).mpr h⟩,
+        Subtype.ext (by simp [mul_inv_cancel_left₀ hb])⟩
 
 end DivisionRing
 
@@ -417,35 +411,30 @@ theorem isPrincipalIdealRing_unitClosedBall_of_forall_norm_le {ρ : ℝ} (hρ1 :
       exists_norm_lt_one_forall_exists_norm_eq_zpow_of_forall_norm_le_of_norm_lt_one hρ1 hρ hc0 hc1
     exact isPrincipalIdealRing_unitClosedBall_of_norm_eq_zpow hπ0 hπ1 hdisc
   · push Not at hex
-    -- Every nonzero element of `K⁰` has norm `1`, hence is a unit, so `K⁰` is a field.
-    have hfield : IsField (Subring.unitClosedBall K) := by
-      refine IsLocalRing.isField_iff_maximalIdeal_eq.mpr ?_
-      rw [maximalIdeal_unitClosedBall, Submodule.eq_bot_iff]
-      intro x hx
-      rw [mem_unitBallIdeal] at hx
-      ext
-      by_contra hx0
-      exact (hex x (norm_pos_iff.mpr hx0)).not_gt hx
+    have hfield : IsField (Subring.unitClosedBall K) :=
+      IsLocalRing.isField_iff_maximalIdeal_eq.mpr <| by
+        rw [maximalIdeal_unitClosedBall, Submodule.eq_bot_iff]
+        intro x hx; rw [mem_unitBallIdeal] at hx; ext
+        by_contra hx0; exact (hex x (norm_pos_iff.mpr hx0)).not_gt hx
     let := hfield.toField
     infer_instance
 
 /-- **Finite generation of the open-ball ideal is equivalent to a norm gap below `1`.** -/
 theorem fg_unitBallIdeal_iff_exists_forall_norm_le :
-    (unitBallIdeal K).FG ↔ ∃ ρ : ℝ, ρ < 1 ∧ ∀ a : K, ‖a‖ < 1 → ‖a‖ ≤ ρ := by
-  refine ⟨fun hfg ↦ ?_, fun ⟨ρ, hρ1, hρ⟩ ↦ ?_⟩
-  · obtain ⟨π, hπ1, hπ⟩ := exists_norm_lt_one_forall_norm_le_of_fg hfg
-    exact ⟨‖π‖, hπ1, hπ⟩
-  · have := isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
-    exact IsNoetherian.noetherian _
+    (unitBallIdeal K).FG ↔ ∃ ρ : ℝ, ρ < 1 ∧ ∀ a : K, ‖a‖ < 1 → ‖a‖ ≤ ρ :=
+  ⟨fun hfg ↦ let ⟨π, hπ1, hπ⟩ := exists_norm_lt_one_forall_norm_le_of_fg hfg; ⟨‖π‖, hπ1, hπ⟩,
+    fun ⟨_, hρ1, hρ⟩ ↦
+      have := isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
+      IsNoetherian.noetherian _⟩
 
 /-- **The closed unit ball of an ultrametric normed field is noetherian if and only if its
 open-ball ideal is finitely generated.** -/
 theorem isNoetherianRing_unitClosedBall_iff_fg_unitBallIdeal :
-    IsNoetherianRing (Subring.unitClosedBall K) ↔ (unitBallIdeal K).FG := by
-  refine ⟨fun _ ↦ IsNoetherian.noetherian _, fun hfg ↦ ?_⟩
-  obtain ⟨ρ, hρ1, hρ⟩ := fg_unitBallIdeal_iff_exists_forall_norm_le.mp hfg
-  have := isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
-  infer_instance
+    IsNoetherianRing (Subring.unitClosedBall K) ↔ (unitBallIdeal K).FG :=
+  ⟨fun _ ↦ IsNoetherian.noetherian _, fun hfg ↦
+    let ⟨_, hρ1, hρ⟩ := fg_unitBallIdeal_iff_exists_forall_norm_le.mp hfg
+    have := isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
+    inferInstance⟩
 
 /-- **The closed unit ball of an ultrametric normed field is noetherian if and only if some
 `ρ < 1` bounds all norms strictly below `1`.** -/
@@ -474,14 +463,11 @@ theorem exists_forall_exists_eq_mul_and_norm_le_of_not_exists_forall_norm_le
   let d : Subring.unitClosedBall K := ⟨a, Subring.mem_unitClosedBall.mpr ha1.le⟩
   have hd_pos : 0 < ‖(d : K)‖ := hδ0.trans hδa
   refine ⟨δ, d, hδ0, hδ1, hd_pos, ha1, hδa, fun c hc ↦ ?_⟩
-  have hcd : ‖(c : K)‖ ≤ ‖(d : K)‖ :=
-    hc.trans (hδ_sq ▸ (mul_le_of_le_one_left hδ0.le hδ1.le).trans hδa.le)
-  obtain ⟨c', hc'⟩ := Subring.unitClosedBall.dvd_iff_norm_le.mpr hcd
-  refine ⟨c', by rw [hc', mul_comm], ?_⟩
-  have hc'_norm : ‖(d : K)‖ * ‖(c' : K)‖ ≤ ‖(d : K)‖ * δ := by
-    rw [← norm_mul, ← Subring.coe_mul, ← hc']
-    exact hc.trans (hδ_sq ▸ mul_comm δ ‖(d : K)‖ ▸ mul_le_mul_of_nonneg_left hδa.le hδ0.le)
-  exact le_of_mul_le_mul_left hc'_norm hd_pos
+  obtain ⟨c', hc'⟩ := (Subring.unitClosedBall.dvd_iff_norm_le (a := c) (b := d)).mpr
+    (hc.trans (hδ_sq ▸ (mul_le_of_le_one_left hδ0.le hδ1.le).trans hδa.le))
+  refine ⟨c', by rw [hc', mul_comm], le_of_mul_le_mul_left ?_ hd_pos⟩
+  rw [← norm_mul, ← Subring.coe_mul, ← hc']
+  exact hc.trans (hδ_sq ▸ mul_comm δ ‖(d : K)‖ ▸ mul_le_mul_of_nonneg_left hδa.le hδ0.le)
 
 /-- **Ideals of `K⁰` are almost principal.** For every ideal `I` of `Subring.unitClosedBall K` and
 every `ε < 1`, there is an element `x ∈ I` such that `c • y ∈ Ideal.span {x}` for all
@@ -492,10 +478,9 @@ theorem _root_.Ideal.exists_mem_forall_smul_mem_span_singleton_unitClosedBall
       ∀ y ∈ I, c • y ∈ Ideal.span {x} := by
   rcases I.eq_bot_or_exists_mem_forall_mul_norm_le_unitClosedBall hε1 with rfl | ⟨x, hxI, -, hle⟩
   · exact ⟨0, zero_mem _, fun _ _ _ hy ↦ by simp [Ideal.mem_bot.mp hy]⟩
-  · refine ⟨x, hxI, fun c hc y hy ↦ Ideal.mem_span_singleton.mpr <|
-      Subring.unitClosedBall.dvd_iff_norm_le.mpr ?_⟩
-    simpa only [smul_eq_mul, Subring.coe_mul, norm_mul] using
-      (mul_le_mul_of_nonneg_right hc (norm_nonneg _)).trans (hle y hy)
+  · exact ⟨x, hxI, fun c hc y hy ↦ Ideal.mem_span_singleton.mpr <|
+      Subring.unitClosedBall.dvd_iff_norm_le.mpr <| by
+        simpa [smul_eq_mul] using (mul_le_mul_of_nonneg_right hc (norm_nonneg _)).trans (hle y hy)⟩
 
 /-- **Principal ideal containment from norm comparison in `K⁰`.** For `x, c, y ∈ K⁰`, if
 `‖(c : K)‖ ≤ ‖(x : K)‖` then `c • y ∈ Ideal.span {x}`. -/
@@ -503,7 +488,7 @@ theorem _root_.Subring.unitClosedBall.smul_mem_span_singleton_of_norm_le
     {x c y : Subring.unitClosedBall K} (hc : ‖(c : K)‖ ≤ ‖(x : K)‖) :
     c • y ∈ Ideal.span {x} :=
   Ideal.mem_span_singleton.mpr <| Subring.unitClosedBall.dvd_iff_norm_le.mpr <| by
-    simpa only [smul_eq_mul, Subring.coe_mul, norm_mul] using
+    simpa [smul_eq_mul] using
       (mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.mp y.property)).trans hc
 
 end Field
@@ -518,9 +503,8 @@ theorem isDiscreteValuationRing_unitClosedBall_iff_isNoetherianRing :
     IsDiscreteValuationRing (Subring.unitClosedBall K) ↔
       IsNoetherianRing (Subring.unitClosedBall K) := by
   refine ⟨fun _ ↦ inferInstance, fun hnoeth ↦ ?_⟩
-  obtain ⟨ρ, hρ1, hρ⟩ := isNoetherianRing_unitClosedBall_iff_exists_forall_norm_le.mp hnoeth
-  have : IsPrincipalIdealRing (Subring.unitClosedBall K) :=
-    isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
+  obtain ⟨_, hρ1, hρ⟩ := isNoetherianRing_unitClosedBall_iff_exists_forall_norm_le.mp hnoeth
+  have := isPrincipalIdealRing_unitClosedBall_of_forall_norm_le hρ1 hρ
   refine { not_a_field' := ?_ }
   rw [maximalIdeal_unitClosedBall]
   obtain ⟨c, hc0, hc1⟩ := NormedField.exists_norm_lt_one K

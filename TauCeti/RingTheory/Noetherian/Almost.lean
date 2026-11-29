@@ -16,48 +16,29 @@ import TauCeti.Analysis.Normed.Ring.UnitBall
 /-!
 # Almost noetherian modules over ultrametric scalar rings
 
-Let `K` be an ultrametric seminormed ring with `‖1‖ = 1` and closed unit ball
-`K° = Subring.unitClosedBall K`, and let `φ : K° →+* R` be a ring homomorphism. An `R`-module `M`
-is *almost noetherian* with respect to `φ` (`TauCeti.IsAlmostNoetherianModule φ M`) if for every
-submodule `N ≤ M` and every `0 < ε < 1`, there exists a single finitely generated `R`-submodule
-`N' ≤ N` containing `φ c • x` for **all** scalars `c ∈ K°` with `‖(c : K)‖ ≤ ε` and all `x ∈ N`.
+Let `K` be an ultrametric seminormed ring with `‖1‖ = 1` and `φ : Subring.unitClosedBall K →+* R`.
+An `R`-module `M` is *almost noetherian* over `φ` (`TauCeti.IsAlmostNoetherianModule φ M`) if
+for every submodule `N ≤ M` and every `0 < ε < 1`, some finitely generated `N' ≤ N` contains
+`φ c • x` for all `c ∈ K°` with `‖(c : K)‖ ≤ ε` and `x ∈ N`.
 
-Every noetherian `R`-module and every subsingleton `R`-module is almost noetherian, and the
-property descends along surjective semilinear maps, surjective linear maps, and surjective ring
-homomorphisms with no loss in `ε`. Over an ultrametric normed field `K` whose norms below `1` have
-no strict upper bound below `1` (the non-noetherian case for `K°`, such as `ℂ_p`), for each
-`0 < ε < 1` there is a single scalar `d ∈ K°` with `√ε < ‖d‖ < 1` that divides every `c ∈ K°` of
-norm at most `ε` as `c = c' * d` with quotient norm `‖c'‖ ≤ √ε`
-(`TauCeti.exists_forall_exists_eq_mul_and_norm_le_of_not_exists_forall_norm_le`). This implies that
-almost noetherianity is preserved under finite products (`TauCeti.IsAlmostNoetherianModule.prod`,
-`TauCeti.IsAlmostNoetherianModule.fin_pi`) and passes from `R` to every finitely generated
-`R`-module (`TauCeti.IsAlmostNoetherianModule.of_finite`).
+## Main definitions & results
 
-## Main definitions
-
-* `TauCeti.IsAlmostNoetherianModule`: uniform scalar approximation of submodules by finitely
-  generated submodules with respect to `φ : Subring.unitClosedBall K →+* R`.
-
-## Main results
-
-* `TauCeti.isAlmostNoetherianModule_iff` and
-  `TauCeti.IsAlmostNoetherianModule.exists_fg_le_forall_smul_mem`: unfolding characterizations.
-* `TauCeti.IsAlmostNoetherianModule.of_isNoetherian` and
-  `TauCeti.IsAlmostNoetherianModule.of_subsingleton`: noetherian and subsingleton modules are
-  almost noetherian.
+* `TauCeti.IsAlmostNoetherianModule`, `TauCeti.isAlmostNoetherianModule_iff`,
+  `TauCeti.IsAlmostNoetherianModule.exists_fg_le_forall_smul_mem`.
+* `TauCeti.IsAlmostNoetherianModule.of_isNoetherian`,
+  `TauCeti.IsAlmostNoetherianModule.of_subsingleton`.
 * `TauCeti.IsAlmostNoetherianModule.of_surjective_semilinearMap`,
-  `TauCeti.IsAlmostNoetherianModule.of_surjective_linearMap`, and
+  `TauCeti.IsAlmostNoetherianModule.of_surjective_linearMap`,
   `TauCeti.IsAlmostNoetherianModule.of_surjective_ringHom`: descent along surjections.
-* `TauCeti.IsAlmostNoetherianModule.prod`, `TauCeti.IsAlmostNoetherianModule.fin_pi`, and
+* `TauCeti.IsAlmostNoetherianModule.prod`, `TauCeti.IsAlmostNoetherianModule.fin_pi`,
   `TauCeti.IsAlmostNoetherianModule.of_finite`: closure under finite products and finitely
   generated modules when `K` has no strict norm gap below `1`.
 
 ## References
 
 * R. Kiehl, *Der Endlichkeitssatz für eigentliche Abbildungen in der nichtarchimedischen
-  Funktionentheorie*, Inventiones Mathematicae 2 (1967), 191–214, §5 (Anhang), Satz 5.1.
-* S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105, Springer
-  (2014), §6.4, proof of Lemma 5 (pp. 137–138).
+  Funktionentheorie*, Invent. Math. 2 (1967), 191–214, §5 (Anhang), Satz 5.1.
+* S. Bosch, *Lectures on Formal and Rigid Geometry*, LNM 2105, Springer (2014), §6.4, Lemma 5.
 -/
 
 public section
@@ -156,37 +137,29 @@ theorem prod {φ : Subring.unitClosedBall K →+* R} {M₁ M₂ : Type*} [AddCom
   obtain ⟨δ, d, hδ0, hδ1, hd0, hd1, -, hfac⟩ :=
     exists_forall_exists_eq_mul_and_norm_le_of_not_exists_forall_norm_le hdense hε0 hε1
   -- Approximate the projection to `M₂` at threshold `‖d‖` and lift finite generators back to `N`.
-  obtain ⟨N₂', hN₂'fg, hN₂'le, hN₂'smul⟩ :=
-    hM₂ (N.map (LinearMap.snd R M₁ M₂)) hd0 hd1
+  obtain ⟨N₂', hN₂'fg, hN₂'le, hN₂'smul⟩ := hM₂ (N.map (LinearMap.snd R M₁ M₂)) hd0 hd1
   obtain ⟨S₂, hS₂⟩ := hN₂'fg
   obtain ⟨T, hTN, hTfin, hTspan⟩ := Set.exists_subset_image_finite_and
     (f := LinearMap.snd R M₁ M₂) (s := (N : Set (M₁ × M₂)))
     (p := fun t ↦ Submodule.span R t = N₂').mp
     ⟨S₂, fun _ hz ↦ hN₂'le (hS₂ ▸ Submodule.subset_span hz), S₂.finite_toSet, hS₂⟩
-  let Nlift : Submodule R (M₁ × M₂) := Submodule.span R T
+  let Nlift := Submodule.span R T
   have hNlift_le : Nlift ≤ N := Submodule.span_le.mpr hTN
-  have hN₂'_le_map : N₂' ≤ Nlift.map (LinearMap.snd R M₁ M₂) := by
-    rw [Submodule.map_span, hTspan]
+  have hN₂'_le_map : N₂' ≤ Nlift.map (LinearMap.snd R M₁ M₂) := by rw [Submodule.map_span, hTspan]
   -- Approximate the kernel slice `N ∩ (M₁ × 0)` at threshold `δ`.
-  obtain ⟨N₁', hN₁'fg, hN₁'le, hN₁'smul⟩ :=
-    hM₁ (N.comap (LinearMap.inl R M₁ M₂)) hδ0 hδ1
-  refine ⟨N₁'.map (LinearMap.inl R M₁ M₂) ⊔ Nlift,
-    (hN₁'fg.map _).sup (Submodule.fg_span hTfin),
+  obtain ⟨N₁', hN₁'fg, hN₁'le, hN₁'smul⟩ := hM₁ (N.comap (LinearMap.inl R M₁ M₂)) hδ0 hδ1
+  refine ⟨N₁'.map (LinearMap.inl R M₁ M₂) ⊔ Nlift, (hN₁'fg.map _).sup (Submodule.fg_span hTfin),
     sup_le (Submodule.map_le_iff_le_comap.mpr hN₁'le) hNlift_le, fun c hc x hx ↦ ?_⟩
   obtain ⟨c', rfl, hc'δ⟩ := hfac c hc
-  have hdx2 : φ d • x.2 ∈ N₂' := hN₂'smul d le_rfl x.2 ⟨x, hx, rfl⟩
-  obtain ⟨w, hw_lift, hw_snd⟩ := hN₂'_le_map hdx2
+  obtain ⟨w, hw_lift, hw_snd⟩ := hN₂'_le_map (hN₂'smul d le_rfl x.2 ⟨x, hx, rfl⟩)
   rw [LinearMap.snd_apply] at hw_snd
   have huN : φ d • x - w ∈ N := N.sub_mem (N.smul_mem (φ d) hx) (hNlift_le hw_lift)
   have hu2 : (φ d • x - w).2 = 0 := sub_eq_zero.mpr hw_snd.symm
   have hu1_mem : (φ d • x - w).1 ∈ N.comap (LinearMap.inl R M₁ M₂) := by
     rw [Submodule.mem_comap, LinearMap.inl_apply, ← hu2, Prod.mk.eta]
     exact huN
-  have hdecomp : φ (c' * d) • x =
-      LinearMap.inl R M₁ M₂ (φ c' • (φ d • x - w).1) + φ c' • w := by
-    ext
-    · simp [map_mul, mul_smul, smul_sub]
-    · simp [map_mul, mul_smul, hw_snd]
+  have hdecomp : φ (c' * d) • x = LinearMap.inl R M₁ M₂ (φ c' • (φ d • x - w).1) + φ c' • w := by
+    ext <;> simp [map_mul, mul_smul, smul_sub, hw_snd]
   rw [hdecomp]
   exact Submodule.add_mem_sup ⟨_, hN₁'smul c' hc'δ _ hu1_mem, rfl⟩ (Nlift.smul_mem _ hw_lift)
 
@@ -197,8 +170,7 @@ theorem fin_pi {φ : Subring.unitClosedBall K →+* R} {M : Type*} [AddCommGroup
     (hdense : ¬ ∃ ρ : ℝ, ρ < 1 ∧ ∀ a : K, ‖a‖ < 1 → ‖a‖ ≤ ρ) :
     ∀ n : ℕ, IsAlmostNoetherianModule φ (Fin n → M)
   | 0 => .of_subsingleton
-  | n + 1 =>
-    (hM.prod hdense (hM.fin_pi hdense n)).of_surjective_linearMap
+  | n + 1 => (hM.prod hdense (hM.fin_pi hdense n)).of_surjective_linearMap
       (Fin.consLinearEquiv R (fun _ : Fin (n + 1) ↦ M)).toLinearMap
       (Fin.consLinearEquiv R (fun _ : Fin (n + 1) ↦ M)).surjective
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Analysis.Normed.Field.Basic
@@ -73,26 +73,17 @@ instance isNoetherianRing_isRestricted_subring_unitClosedBall [CompleteSpace K] 
     IsNoetherianRing (IsRestricted.subring (R := Subring.unitClosedBall K) r) := by
   classical
   let O := Subring.unitClosedBall K
-  have hclosed : IsClosed ((O : Subring K) : Set K) := by
-    rw [Subring.coe_unitClosedBall]
-    exact Metric.isClosed_closedBall
-  have : CompleteSpace O := hclosed.completeSpace_coe
   obtain ⟨π, hπ1, hπ⟩ := exists_norm_lt_one_forall_norm_le_of_fg
     (IsNoetherian.noetherian (unitBallIdeal K))
   rcases eq_or_ne π 0 with rfl | hπ0
-  · -- `K` is trivially normed, so every nonzero element of `K°` has norm `1` and divides every
-    -- element of `K°`.
-    refine isNoetherianRing_isRestricted_subring_of_division (fun _ ↦ 0) (fun _ _ _ ↦ rfl)
+  · refine isNoetherianRing_isRestricted_subring_of_division (fun _ ↦ 0) (fun _ _ _ ↦ rfl)
       fun x y hx ↦ ?_
-    have hxK : (x : K) ≠ 0 := fun h ↦ hx (Subtype.ext h)
-    have hx1 : ‖(x : K)‖ = 1 :=
-      (Subring.mem_unitClosedBall.mp x.property).antisymm <| not_lt.mp fun hlt ↦
-        hxK (norm_le_zero_iff.mp ((hπ _ hlt).trans (by simp)))
+    have hx1 : ‖(x : K)‖ = 1 := (Subring.mem_unitClosedBall.mp x.property).antisymm <|
+      not_lt.mp fun hlt ↦ hx (Subtype.ext (norm_le_zero_iff.mp ((hπ _ hlt).trans (by simp))))
     obtain ⟨q, hq⟩ := Subring.unitClosedBall.dvd_iff_norm_le.mpr
       ((Subring.mem_unitClosedBall.mp y.property).trans_eq hx1.symm)
     exact ⟨q, 0, by rw [add_zero, mul_comm, hq], by simp, Or.inl rfl⟩
-  · -- `0 < ‖π‖ < 1`, so nonzero elements of `K°` have norm `‖π‖ ^ n` for a unique `n : ℕ`.
-    have hπpos : 0 < ‖π‖ := norm_pos_iff.mpr hπ0
+  · have hπpos : 0 < ‖π‖ := norm_pos_iff.mpr hπ0
     have hnat (x : O) (hx : x ≠ 0) : ∃ n : ℕ, ‖(x : K)‖ = ‖π‖ ^ n :=
       exists_norm_eq_pow_of_forall_norm_le_of_norm_le_one hπpos hπ1 hπ
         (fun h ↦ hx (Subtype.ext h)) (Subring.mem_unitClosedBall.mp x.property)
@@ -104,17 +95,15 @@ instance isNoetherianRing_isRestricted_subring_unitClosedBall [CompleteSpace K] 
     · have hx0 : x ≠ 0 := norm_pos_iff.mp ((norm_nonneg (x - y)).trans_lt hxy)
       have hnorm : ‖x‖ = ‖y‖ := IsUltrametricDist.norm_eq_of_norm_sub_lt_left hxy
       have hy0 : y ≠ 0 := norm_pos_iff.mp (hnorm ▸ norm_pos_iff.mpr hx0)
-      have hpow : ‖π‖ ^ deg y = ‖π‖ ^ deg x := by
+      exact pow_right_injective₀ hπpos hπ1.ne <| by
+        dsimp only
         rw [← hdeg_spec hy0, ← hdeg_spec hx0, ← AddSubgroupClass.coe_norm,
           ← AddSubgroupClass.coe_norm, hnorm]
-      exact pow_right_injective₀ hπpos hπ1.ne hpow
     · rcases eq_or_ne y 0 with rfl | hy0
       · exact ⟨0, 0, by simp, by simp, Or.inl rfl⟩
       rcases le_or_gt (deg x) (deg y) with hle | hlt
-      · have hnorm_le : ‖(y : K)‖ ≤ ‖(x : K)‖ := by
-          rw [hdeg_spec hy0, hdeg_spec hx]
-          exact pow_le_pow_of_le_one hπpos.le hπ1.le hle
-        obtain ⟨q, hq⟩ := Subring.unitClosedBall.dvd_iff_norm_le.mpr hnorm_le
+      · obtain ⟨q, hq⟩ := (Subring.unitClosedBall.dvd_iff_norm_le (a := y) (b := x)).mpr <| by
+          rw [hdeg_spec hy0, hdeg_spec hx]; exact pow_le_pow_of_le_one hπpos.le hπ1.le hle
         exact ⟨q, 0, by rw [add_zero, mul_comm, hq], by simp, Or.inl rfl⟩
       · exact ⟨0, y, by simp, le_rfl, Or.inr hlt⟩
 
@@ -125,10 +114,9 @@ complete nontrivially normed ultrametric field `K` with noetherian valuation rin
 instance isNoetherianRing_isRestricted_subring_integer {K : Type*} [NontriviallyNormedField K]
     [IsUltrametricDist K] [CompleteSpace K] [Finite σ] {r : σ → ℝ} [∀ i, Fact (0 < r i)]
     [IsNoetherianRing 𝒪[K]] :
-    IsNoetherianRing (IsRestricted.subring (R := 𝒪[K]) r) := by
-  have : IsNoetherianRing (Subring.unitClosedBall K) :=
-    isNoetherianRing_of_ringEquiv 𝒪[K] (integerUnitClosedBallEquiv (K := K))
-  exact isNoetherianRing_of_ringEquiv _
+    IsNoetherianRing (IsRestricted.subring (R := 𝒪[K]) r) :=
+  have := isNoetherianRing_integer_iff_unitClosedBall.mp ‹_›
+  isNoetherianRing_of_ringEquiv _
     (restrictedIntegerUnitClosedBallEquiv (σ := σ) (K := K) (r := r)).symm
 
 /-- **The Gauss unit ball of a Tate algebra in finitely many variables over a complete field with

@@ -210,19 +210,16 @@ theorem isDiscreteValuationRing_integer_iff_isNoetherianRing :
         (integerUnitClosedBallEquiv (K := K)),
       fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
         (integerUnitClosedBallEquiv (K := K)).symm⟩
-  have hnoeth : IsNoetherianRing (Subring.unitClosedBall K) ↔ IsNoetherianRing 𝒪[K] :=
-    ⟨fun _ ↦ isNoetherianRing_of_ringEquiv _ (integerUnitClosedBallEquiv (K := K)).symm,
-      fun _ ↦ isNoetherianRing_of_ringEquiv 𝒪[K] (integerUnitClosedBallEquiv (K := K))⟩
-  exact hdvr.trans (isDiscreteValuationRing_unitClosedBall_iff_isNoetherianRing.trans hnoeth)
+  exact hdvr.trans (isDiscreteValuationRing_unitClosedBall_iff_isNoetherianRing.trans
+    isNoetherianRing_integer_iff_unitClosedBall.symm)
 
 /-- **Over a nontrivially normed ultrametric field, `𝒪[K]` is a discrete valuation ring if and only
 if some `ρ < 1` bounds every norm strictly below `1`.** -/
 theorem isDiscreteValuationRing_integer_iff_exists_forall_norm_le :
     IsDiscreteValuationRing 𝒪[K] ↔ ∃ ρ : ℝ, ρ < 1 ∧ ∀ a : K, ‖a‖ < 1 → ‖a‖ ≤ ρ := by
   rw [isDiscreteValuationRing_integer_iff_isNoetherianRing,
-    ← isNoetherianRing_unitClosedBall_iff_exists_forall_norm_le]
-  exact ⟨fun _ ↦ isNoetherianRing_of_ringEquiv 𝒪[K] (integerUnitClosedBallEquiv (K := K)),
-    fun _ ↦ isNoetherianRing_of_ringEquiv _ (integerUnitClosedBallEquiv (K := K)).symm⟩
+    isNoetherianRing_integer_iff_unitClosedBall,
+    isNoetherianRing_unitClosedBall_iff_exists_forall_norm_le]
 
 end DiscreteValuationRing
 

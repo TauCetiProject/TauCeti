@@ -12,7 +12,7 @@ import TauCeti.RingTheory.Affinoid.QuotientNorm
 import TauCeti.RingTheory.Affinoid.Restricted
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.ClosedIdeal
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Expand
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniversalProperty
 
 /-!

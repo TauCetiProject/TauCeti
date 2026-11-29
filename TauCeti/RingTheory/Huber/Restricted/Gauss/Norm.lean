@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.UnitWeight
 public import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 
 /-!
 # The Gauss norm topology on restricted multivariate series
@@ -378,6 +378,8 @@ open _root_.MvPowerSeries TauCeti.MvPowerSeries
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormOneClass R] [CompleteSpace R]
 
+local notation "Tate " τ:max => IsRestricted.subring (R := R) (fun _ : τ ↦ 1)
+
 /-- **Canonical identification of `R°⟨X₁, …, Xₙ⟩` with the Gauss unit ball `R⟨X₁, …, Xₙ⟩°`.**
 Over a complete ultrametric normed commutative ring `R` with `‖1‖ = 1`, combining the completed
 Gauss comparison over `R°` with `TauCeti.MvPowerSeries.restrictedUnitClosedBallEquiv` identifies
@@ -385,7 +387,7 @@ Gauss comparison over `R°` with `TauCeti.MvPowerSeries.restrictedUnitClosedBall
 `Subring.unitClosedBall (R⟨X₁, …, Xₙ⟩)`. -/
 noncomputable def restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (n : ℕ) :
     restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall R) ≃+*
-      Subring.unitClosedBall (IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1)) :=
+      Subring.unitClosedBall (Tate (Fin n)) :=
   (restrictedMvPowerSeriesCompletionGaussEquiv (n := n) (R := Subring.unitClosedBall R)).trans
     restrictedUnitClosedBallEquiv
 
@@ -415,9 +417,8 @@ theorem restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_coe (n : ℕ)
 @[simp]
 theorem coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (n : ℕ)
     (w : restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall R)) (t : Fin n →₀ ℕ) :
-    coeff t
-        ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n w :
-          IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1)) : MvPowerSeries (Fin n) R) =
+    coeff t ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n w : Tate (Fin n)) :
+        MvPowerSeries (Fin n) R) =
       ((coeff t (toMvPowerSeries n (Subring.unitClosedBall R) w) :
         Subring.unitClosedBall R) : R) := by
   rw [← (restrictedMvPowerSeriesCompletionEquiv n (Subring.unitClosedBall R)).symm_apply_apply w,
@@ -428,13 +429,11 @@ theorem coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (n : ℕ)
 those of `f`. -/
 @[simp]
 theorem coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_symm (n : ℕ)
-    (f : Subring.unitClosedBall (IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1)))
-    (t : Fin n →₀ ℕ) :
+    (f : Subring.unitClosedBall (Tate (Fin n))) (t : Fin n →₀ ℕ) :
     ((coeff t (toMvPowerSeries n (Subring.unitClosedBall R)
         ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n).symm f)) :
         Subring.unitClosedBall R) : R) =
-      coeff t ((f : IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1)) :
-        MvPowerSeries (Fin n) R) := by
+      coeff t ((f : Tate (Fin n)) : MvPowerSeries (Fin n) R) := by
   rw [← coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv, RingEquiv.apply_symm_apply]
 
 /-- On the dense uncompleted subring, `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv`
@@ -442,17 +441,16 @@ includes each coefficient from `R°` into `R`. -/
 theorem coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_coe (n : ℕ)
     (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set (Subring.unitClosedBall R)))
       isWeightFamily_one_weight) (t : Fin n →₀ ℕ) :
-    coeff t
-        ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n
-            (f : restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall R)) :
-          IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1)) : MvPowerSeries (Fin n) R) =
+    coeff t ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n
+          (f : restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall R)) : Tate (Fin n)) :
+        MvPowerSeries (Fin n) R) =
       coeff t (f : MvPowerSeries (Fin n) (Subring.unitClosedBall R)) := by
   simp
 
 /-- The inverse of `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` takes a series in the
 Gauss unit ball to its canonical image in `restrictedMvPowerSeriesCompletion n R°`. -/
 theorem restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_symm_apply (n : ℕ)
-    (f : Subring.unitClosedBall (IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1))) :
+    (f : Subring.unitClosedBall (Tate (Fin n))) :
     (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n).symm f =
       ((restrictedMvPowerSeriesGaussEquiv (n := n) (R := Subring.unitClosedBall R)).symm
           (restrictedUnitClosedBallEquiv.symm f) :
@@ -462,23 +460,21 @@ theorem restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_symm_apply (n : ℕ
 /-- `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` is continuous from the completion
 topology on `R°⟨X₁, …, Xₙ⟩` to the subspace Gauss-norm topology on `R⟨X₁, …, Xₙ⟩°`. -/
 theorem continuous_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (n : ℕ) :
-    Continuous (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (R := R) n) := by
-  have hisom : Isometry (restrictedUnitClosedBallEquiv (σ := Fin n) (R := R)) :=
-    AddMonoidHomClass.isometry_of_norm _ fun f ↦ by
-      rw [AddSubgroupClass.coe_norm, norm_restrictedUnitClosedBallEquiv]
-  exact hisom.continuous.comp
+    Continuous (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (R := R) n) :=
+  (AddMonoidHomClass.isometry_of_norm (restrictedUnitClosedBallEquiv (σ := Fin n) (R := R))
+      fun f ↦ by rw [AddSubgroupClass.coe_norm, norm_restrictedUnitClosedBallEquiv]).continuous.comp
     (continuous_restrictedMvPowerSeriesCompletionGaussEquiv (n := n)
       (R := Subring.unitClosedBall R))
 
 /-- The inverse of `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` is continuous. -/
 theorem continuous_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_symm (n : ℕ) :
-    Continuous (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (R := R) n).symm := by
-  have hisom : Isometry (restrictedUnitClosedBallEquiv (σ := Fin n) (R := R)).symm :=
-    AddMonoidHomClass.isometry_of_norm _ fun f ↦ by
-      rw [← norm_restrictedUnitClosedBallEquiv, RingEquiv.apply_symm_apply,
-        AddSubgroupClass.coe_norm]
-  exact (continuous_restrictedMvPowerSeriesCompletionGaussEquiv_symm (n := n)
-    (R := Subring.unitClosedBall R)).comp hisom.continuous
+    Continuous (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv (R := R) n).symm :=
+  (continuous_restrictedMvPowerSeriesCompletionGaussEquiv_symm (n := n)
+      (R := Subring.unitClosedBall R)).comp
+    (AddMonoidHomClass.isometry_of_norm (restrictedUnitClosedBallEquiv (σ := Fin n) (R := R)).symm
+      fun f ↦ by
+        rw [← norm_restrictedUnitClosedBallEquiv, RingEquiv.apply_symm_apply,
+          AddSubgroupClass.coe_norm]).continuous
 
 /-- `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` maps constants in `R°` to constant
 series in `R⟨X₁, …, Xₙ⟩°`. -/
@@ -512,8 +508,7 @@ theorem restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_symm_unitClosedBall
         (unitClosedBallC (σ := Fin n) c) =
       algebraMap (Subring.unitClosedBall R) _ c := by
   apply (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n).injective
-  rw [RingEquiv.apply_symm_apply,
-    restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_algebraMap]
+  rw [RingEquiv.apply_symm_apply, restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_algebraMap]
 
 /-- Under `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv`, the polynomial inclusion into
 `R°⟨X₁, …, Xₙ⟩` corresponds to `restrictedUnitClosedBallEquiv ∘ polynomialToRestricted`. -/
@@ -523,9 +518,8 @@ theorem restrictedMvPowerSeriesCompletionUnitClosedBallEquiv_comp_weightedPolyno
           (weightedPolynomialHom _ isWeightFamily_one_weight)) =
       (restrictedUnitClosedBallEquiv (σ := Fin n) (R := R)).toRingHom.comp
         (polynomialToRestricted (R := Subring.unitClosedBall R)
-          fun _ : Fin n ↦ (1 : ℝ)).toRingHom := by
-  refine RingHom.ext fun p ↦ ?_
-  simp [restrictedMvPowerSeriesCompletionUnitClosedBallEquiv]
+          fun _ : Fin n ↦ (1 : ℝ)).toRingHom :=
+  RingHom.ext fun p ↦ by simp [restrictedMvPowerSeriesCompletionUnitClosedBallEquiv]
 
 end UnitClosedBallEquiv
 
@@ -685,6 +679,8 @@ open scoped NormedField Valued
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
 
+local notation "Tate " τ:max => IsRestricted.subring (R := K) (fun _ : τ ↦ 1)
+
 /-- **Completed integral restricted series over `𝒪[K]` agree with those over `K°`.**
 Transporting coefficients along `TauCeti.integerUnitClosedBallEquiv` identifies
 `restrictedMvPowerSeriesCompletion n 𝒪[K]` bicontinuously with
@@ -695,26 +691,21 @@ noncomputable def restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv (n
   weightedMapCompletionEquiv (integerUnitClosedBallEquiv (K := K))
     continuous_integerUnitClosedBallEquiv continuous_integerUnitClosedBallEquiv_symm
     isWeightFamily_one_weight isWeightFamily_one_weight
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
+    (fun _ ↦ by simp) (fun _ ↦ by simp)
 
 /-- `restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv` is continuous. -/
 theorem continuous_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv (n : ℕ) :
     Continuous (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv (K := K) n) :=
   continuous_weightedMapCompletionEquiv integerUnitClosedBallEquiv
     continuous_integerUnitClosedBallEquiv continuous_integerUnitClosedBallEquiv_symm
-    isWeightFamily_one_weight isWeightFamily_one_weight
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
+    isWeightFamily_one_weight isWeightFamily_one_weight (fun _ ↦ by simp) (fun _ ↦ by simp)
 
 /-- The inverse of `restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv` is continuous. -/
 theorem continuous_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv_symm (n : ℕ) :
     Continuous (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv (K := K) n).symm :=
   continuous_weightedMapCompletionEquiv_symm integerUnitClosedBallEquiv
     continuous_integerUnitClosedBallEquiv continuous_integerUnitClosedBallEquiv_symm
-    isWeightFamily_one_weight isWeightFamily_one_weight
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
-    (fun _ ↦ by simp [Set.image_singleton, map_one])
+    isWeightFamily_one_weight isWeightFamily_one_weight (fun _ ↦ by simp) (fun _ ↦ by simp)
 
 /-- `restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv` maps constants in `𝒪[K]` to
 constants in `K°`. -/
@@ -737,11 +728,11 @@ theorem restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv_symm_algebra
         (algebraMap (Subring.unitClosedBall K)
           (restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall K)) c) =
       algebraMap 𝒪[K] (restrictedMvPowerSeriesCompletion n 𝒪[K])
-        (integerUnitClosedBallEquiv.symm c) := by
-  apply (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv n).injective
-  rw [RingEquiv.apply_symm_apply,
-    restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv_algebraMap,
-    RingEquiv.apply_symm_apply]
+        (integerUnitClosedBallEquiv.symm c) :=
+  (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv n).injective <| by
+    rw [RingEquiv.apply_symm_apply,
+      restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv_algebraMap,
+      RingEquiv.apply_symm_apply]
 
 variable [CompleteSpace K]
 
@@ -765,8 +756,7 @@ theorem coeff_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv (n : �
         (fun _ ↦ by simp [Set.image_singleton, map_one])
         (restrictedMvPowerSeriesCompletionEquiv n 𝒪[K] w) :
         restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall K)) :=
-    (weightedMapCompletionEquiv_apply _ _ _ _ _ _ _ _).trans
-      (weightedMapCompletion_coe _ _ _ _ _)
+    (weightedMapCompletionEquiv_apply _ _ _ _ _ _ _ _).trans (weightedMapCompletion_coe _ _ _ _ _)
   rw [h1, toMvPowerSeries_coe, toMvPowerSeries_coe, coe_weightedMap, MvPowerSeries.coeff_map]
   rfl
 
@@ -778,11 +768,11 @@ theorem coeff_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv_symm (
     coeff t (toMvPowerSeries n 𝒪[K]
         ((restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv n).symm w)) =
       integerUnitClosedBallEquiv.symm
-        (coeff t (toMvPowerSeries n (Subring.unitClosedBall K) w)) := by
-  apply integerUnitClosedBallEquiv.injective
-  rw [RingEquiv.apply_symm_apply,
-    ← coeff_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv,
-    RingEquiv.apply_symm_apply]
+        (coeff t (toMvPowerSeries n (Subring.unitClosedBall K) w)) :=
+  integerUnitClosedBallEquiv.injective <| by
+    rw [RingEquiv.apply_symm_apply,
+      ← coeff_restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv,
+      RingEquiv.apply_symm_apply]
 
 /-- **Completed integral restricted series agree with the Gauss unit ball** (Bosch, *Lectures on
 Formal and Rigid Geometry*, §6.4, proof of Lemma 5, pp. 137–138). Over a complete nontrivially
@@ -791,8 +781,7 @@ normed ultrametric field `K`, `restrictedMvPowerSeriesCompletion n 𝒪[K]` is i
 `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` along
 `restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv`. -/
 noncomputable def restrictedMvPowerSeriesCompletionIntegerEquiv (n : ℕ) :
-    restrictedMvPowerSeriesCompletion n 𝒪[K] ≃+*
-      Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) :=
+    restrictedMvPowerSeriesCompletion n 𝒪[K] ≃+* Subring.unitClosedBall (Tate (Fin n)) :=
   (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv n).trans
     (restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n)
 
@@ -810,9 +799,8 @@ theorem restrictedMvPowerSeriesCompletionIntegerEquiv_apply (n : ℕ)
 @[simp]
 theorem coeff_restrictedMvPowerSeriesCompletionIntegerEquiv (n : ℕ)
     (w : restrictedMvPowerSeriesCompletion n 𝒪[K]) (t : Fin n →₀ ℕ) :
-    coeff t
-        ((restrictedMvPowerSeriesCompletionIntegerEquiv n w :
-          IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) : MvPowerSeries (Fin n) K) =
+    coeff t ((restrictedMvPowerSeriesCompletionIntegerEquiv n w : Tate (Fin n)) :
+        MvPowerSeries (Fin n) K) =
       ((coeff t (toMvPowerSeries n 𝒪[K] w) : 𝒪[K]) : K) := by
   rw [restrictedMvPowerSeriesCompletionIntegerEquiv_apply,
     coeff_restrictedMvPowerSeriesCompletionUnitClosedBallEquiv,
@@ -823,12 +811,10 @@ theorem coeff_restrictedMvPowerSeriesCompletionIntegerEquiv (n : ℕ)
 `f`. -/
 @[simp]
 theorem coeff_restrictedMvPowerSeriesCompletionIntegerEquiv_symm (n : ℕ)
-    (f : Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)))
-    (t : Fin n →₀ ℕ) :
+    (f : Subring.unitClosedBall (Tate (Fin n))) (t : Fin n →₀ ℕ) :
     ((coeff t (toMvPowerSeries n 𝒪[K]
         ((restrictedMvPowerSeriesCompletionIntegerEquiv n).symm f)) : 𝒪[K]) : K) =
-      coeff t ((f : IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) :
-        MvPowerSeries (Fin n) K) := by
+      coeff t ((f : Tate (Fin n)) : MvPowerSeries (Fin n) K) := by
   rw [← coeff_restrictedMvPowerSeriesCompletionIntegerEquiv, RingEquiv.apply_symm_apply]
 
 /-- On the dense uncompleted subring, `restrictedMvPowerSeriesCompletionIntegerEquiv` acts by
@@ -839,20 +825,19 @@ theorem restrictedMvPowerSeriesCompletionIntegerEquiv_coe (n : ℕ)
       isWeightFamily_one_weight) :
     restrictedMvPowerSeriesCompletionIntegerEquiv n
         (f : restrictedMvPowerSeriesCompletion n 𝒪[K]) =
-      restrictedIntegerEquiv (restrictedMvPowerSeriesGaussEquiv (n := n) (R := 𝒪[K]) f) := by
-  refine Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun t ↦ ?_
-  rw [coeff_restrictedMvPowerSeriesCompletionIntegerEquiv, toMvPowerSeries_coe,
-    coeff_restrictedIntegerEquiv, coe_restrictedMvPowerSeriesGaussEquiv]
+      restrictedIntegerEquiv (restrictedMvPowerSeriesGaussEquiv (n := n) (R := 𝒪[K]) f) :=
+  Subtype.ext <| Subtype.ext <| MvPowerSeries.ext fun t ↦ by
+    rw [coeff_restrictedMvPowerSeriesCompletionIntegerEquiv, toMvPowerSeries_coe,
+      coeff_restrictedIntegerEquiv, coe_restrictedMvPowerSeriesGaussEquiv]
 
 /-- On the dense uncompleted subring, `restrictedMvPowerSeriesCompletionIntegerEquiv` includes each
 coefficient from `𝒪[K]` into `K`. -/
 theorem coeff_restrictedMvPowerSeriesCompletionIntegerEquiv_coe (n : ℕ)
     (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set 𝒪[K]))
       isWeightFamily_one_weight) (t : Fin n →₀ ℕ) :
-    coeff t
-        ((restrictedMvPowerSeriesCompletionIntegerEquiv n
-            (f : restrictedMvPowerSeriesCompletion n 𝒪[K]) :
-          IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) : MvPowerSeries (Fin n) K) =
+    coeff t ((restrictedMvPowerSeriesCompletionIntegerEquiv n
+          (f : restrictedMvPowerSeriesCompletion n 𝒪[K]) : Tate (Fin n)) :
+        MvPowerSeries (Fin n) K) =
       coeff t (f : MvPowerSeries (Fin n) 𝒪[K]) := by
   simp
 
@@ -860,7 +845,7 @@ theorem coeff_restrictedMvPowerSeriesCompletionIntegerEquiv_coe (n : ℕ)
 `restrictedMvPowerSeriesCompletionUnitClosedBallEquiv` followed by the inverse of
 `restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv`. -/
 theorem restrictedMvPowerSeriesCompletionIntegerEquiv_symm_apply (n : ℕ)
-    (f : Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1))) :
+    (f : Subring.unitClosedBall (Tate (Fin n))) :
     (restrictedMvPowerSeriesCompletionIntegerEquiv n).symm f =
       (restrictedMvPowerSeriesCompletionIntegerUnitClosedBallEquiv n).symm
         ((restrictedMvPowerSeriesCompletionUnitClosedBallEquiv n).symm f) := (rfl)
@@ -881,10 +866,10 @@ theorem restrictedMvPowerSeriesCompletionIntegerEquiv_symm_unitClosedBallC (n : 
     (c : Subring.unitClosedBall K) :
     (restrictedMvPowerSeriesCompletionIntegerEquiv n).symm
         (unitClosedBallC (σ := Fin n) c) =
-      algebraMap 𝒪[K] _ (integerUnitClosedBallEquiv.symm c) := by
-  apply (restrictedMvPowerSeriesCompletionIntegerEquiv n).injective
-  rw [RingEquiv.apply_symm_apply, restrictedMvPowerSeriesCompletionIntegerEquiv_algebraMap,
-    RingEquiv.apply_symm_apply]
+      algebraMap 𝒪[K] _ (integerUnitClosedBallEquiv.symm c) :=
+  (restrictedMvPowerSeriesCompletionIntegerEquiv n).injective <| by
+    rw [RingEquiv.apply_symm_apply, restrictedMvPowerSeriesCompletionIntegerEquiv_algebraMap,
+      RingEquiv.apply_symm_apply]
 
 /-- Under `restrictedMvPowerSeriesCompletionIntegerEquiv`, the polynomial inclusion into
 `𝒪[K]⟨X₁, …, Xₙ⟩` corresponds to `restrictedIntegerEquiv ∘ polynomialToRestricted`. -/
@@ -894,8 +879,7 @@ theorem restrictedMvPowerSeriesCompletionIntegerEquiv_comp_weightedPolynomialHom
           (weightedPolynomialHom _ isWeightFamily_one_weight)) =
       (restrictedIntegerEquiv (σ := Fin n) (K := K)).toRingHom.comp
         (polynomialToRestricted (R := 𝒪[K]) fun _ : Fin n ↦ (1 : ℝ)).toRingHom :=
-  RingHom.ext fun p ↦ by
-    simp [UniformSpace.Completion.coeRingHom]
+  RingHom.ext fun p ↦ by simp [UniformSpace.Completion.coeRingHom]
 
 /-- `restrictedMvPowerSeriesCompletionIntegerEquiv` is continuous from the completion topology on
 `𝒪[K]⟨X₁, …, Xₙ⟩` to the subspace Gauss-norm topology on `K⟨X₁, …, Xₙ⟩°`. -/
@@ -922,37 +906,23 @@ theorem _root_.RingHom.existsUnique_algHom_of_restrictedMvPowerSeriesCompletion 
     {A : Type*} [CommRing A] [Algebra K A]
     (φ : restrictedMvPowerSeriesCompletion n 𝒪[K] →+* A)
     (hφ_alg : ∀ c : 𝒪[K], φ (algebraMap 𝒪[K] _ c) = algebraMap K A c) :
-    ∃! π : IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1) →ₐ[K] A,
-      (∀ f : Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)),
+    ∃! π : Tate (Fin n) →ₐ[K] A,
+      (∀ f : Subring.unitClosedBall (Tate (Fin n)),
         π f = φ ((restrictedMvPowerSeriesCompletionIntegerEquiv n).symm f)) ∧
-      (Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1))).map
-          π.toRingHom = φ.range := by
-  -- Transport `φ` to a `K°`-compatible ring homomorphism on `K⟨X₁, …, Xₙ⟩°`.
+      (Subring.unitClosedBall (Tate (Fin n))).map π.toRingHom = φ.range := by
   let e := restrictedMvPowerSeriesCompletionIntegerEquiv (K := K) n
-  let ψ : Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1)) →+* A :=
-    φ.comp e.symm.toRingHom
-  have hψ (c : Subring.unitClosedBall K) :
-      ψ (unitClosedBallC c) = algebraMap K A (c : K) := by
+  let ψ := φ.comp e.symm.toRingHom
+  have hψ (c : Subring.unitClosedBall K) : ψ (unitClosedBallC c) = algebraMap K A (c : K) := by
     rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       restrictedMvPowerSeriesCompletionIntegerEquiv_symm_unitClosedBallC,
       hφ_alg, coe_integerUnitClosedBallEquiv_symm]
-  -- Extend uniquely from `K⟨X₁, …, Xₙ⟩°` to `K⟨X₁, …, Xₙ⟩` and compute the unit-ball image.
   obtain ⟨π, hπ_ball, hπ_uniq⟩ := ψ.existsUnique_algHom_of_unitClosedBall hψ
-  have hπ_eq (f : Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1))) :
-      π f = φ (e.symm f) := by
-    simpa only [ψ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using hπ_ball f
-  have hmap :
-      (Subring.unitClosedBall (IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1))).map
-          π.toRingHom = φ.range := by
-    ext a
-    simp only [Subring.mem_map, RingHom.mem_range]
-    refine ⟨fun ⟨f, hf, hfa⟩ ↦ ⟨e.symm ⟨f, hf⟩, by
-        simpa only [← hfa, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using (hπ_eq ⟨f, hf⟩).symm⟩,
-      fun ⟨w, hw⟩ ↦ ⟨e w, (e w).property, by
-        simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, e.symm_apply_apply, hw] using
-          hπ_eq (e w)⟩⟩
-  exact ⟨π, ⟨hπ_eq, hmap⟩, fun π' ⟨hπ', _⟩ ↦ hπ_uniq π' fun f ↦ by
-    simpa only [ψ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using hπ' f⟩
+  have hπ_eq (f : Subring.unitClosedBall (Tate (Fin n))) : π f = φ (e.symm f) := hπ_ball f
+  have hmap : (Subring.unitClosedBall (Tate (Fin n))).map π.toRingHom = φ.range := by
+    ext a; simp only [Subring.mem_map, RingHom.mem_range]
+    refine ⟨fun ⟨f, hf, hfa⟩ ↦ ⟨e.symm ⟨f, hf⟩, by simpa [← hfa] using (hπ_eq ⟨f, hf⟩).symm⟩,
+      fun ⟨w, hw⟩ ↦ ⟨e w, (e w).property, by simpa [hw] using hπ_eq (e w)⟩⟩
+  exact ⟨π, ⟨hπ_eq, hmap⟩, fun π' ⟨hπ', _⟩ ↦ hπ_uniq π' hπ'⟩
 
 end IntegerEquiv
 
@@ -975,15 +945,12 @@ theorem exists_units_norm_mul_weightedC_eq_one
     norm_pos_iff.mpr ((map_ne_zero_iff _ restrictedMvPowerSeriesGaussEquiv.injective).mpr hs)
   obtain ⟨ν, hν⟩ := MvPowerSeries.exists_norm_coeff_eq_norm (restrictedMvPowerSeriesGaussEquiv s)
   set a : K := MvPowerSeries.coeff ν (s : MvPowerSeries (Fin n) K)
-  have ha_norm : ‖a‖ = ‖restrictedMvPowerSeriesGaussEquiv s‖ := by
-    simpa only [a, coe_restrictedMvPowerSeriesGaussEquiv] using hν
+  have ha_norm : ‖a‖ = ‖restrictedMvPowerSeriesGaussEquiv s‖ := by simpa [a] using hν
   have ha0 : a ≠ 0 := norm_pos_iff.mp (ha_norm.symm ▸ hsnorm_pos)
-  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha0), ?_, fun t ↦ ?_⟩
+  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha0), ?_, fun t ↦ ?_⟩ <;>
   · rw [Units.val_mk0, map_mul, norm_mul, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm,
-      mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha0)]
-  · rw [Units.val_mk0, map_mul, norm_mul, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm, div_eq_mul_inv]
+      MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm]
+    first | exact mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha0) | exact div_eq_mul_inv _ _
 
 end NormedField
 

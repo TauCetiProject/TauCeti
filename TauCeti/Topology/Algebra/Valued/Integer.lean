@@ -67,6 +67,8 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
 * `LinearEquiv.isBounded_image_iff_of_integer`: `𝒪[K]`-linear equivalences between finite
   products of `K` preserve and reflect bounded sets.
 * `TauCeti.integer_eq_unitClosedBall`: `𝒪[K] = Subring.unitClosedBall K` as subrings of `K`.
+* `TauCeti.isNoetherianRing_integer_iff_unitClosedBall`: `𝒪[K]` is noetherian if and only if
+  `Subring.unitClosedBall K` is noetherian.
 * `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
   `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
@@ -326,6 +328,14 @@ theorem continuous_integerUnitClosedBallEquiv_symm :
     Continuous (integerUnitClosedBallEquiv (K := K)).symm :=
   continuous_induced_rng.mpr <| by
     simpa only [Function.comp_def, coe_integerUnitClosedBallEquiv_symm] using continuous_subtypeVal
+
+/-- **Noetherianity equivalence between `𝒪[K]` and `K°`.** For a nontrivially normed ultrametric
+field `K`, `𝒪[K]` is noetherian if and only if `Subring.unitClosedBall K` is noetherian. -/
+theorem isNoetherianRing_integer_iff_unitClosedBall :
+    IsNoetherianRing 𝒪[K] ↔ IsNoetherianRing (Subring.unitClosedBall K) :=
+  ⟨fun _ ↦ isNoetherianRing_of_ringEquiv 𝒪[K] integerUnitClosedBallEquiv,
+    fun _ ↦ isNoetherianRing_of_ringEquiv (Subring.unitClosedBall K)
+      integerUnitClosedBallEquiv.symm⟩
 
 /-- **Principal ideal containment from norm comparison in `𝒪[K]`.** For `x, c, y ∈ 𝒪[K]`, if
 `‖(c : K)‖ ≤ ‖(x : K)‖` then `c • y ∈ Ideal.span {x}`. -/

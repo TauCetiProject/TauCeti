@@ -133,7 +133,7 @@ is strongly noetherian.** Transported from `IsStronglyNoetherian.unitClosedBall`
 instance IsStronglyNoetherian.integer {K : Type*} [NontriviallyNormedField K]
     [IsUltrametricDist K] [IsNoetherianRing 𝒪[K]] : IsStronglyNoetherian 𝒪[K] := by
   have : IsNoetherianRing (Subring.unitClosedBall K) :=
-    isNoetherianRing_of_ringEquiv 𝒪[K] (TauCeti.integerUnitClosedBallEquiv (K := K))
+    TauCeti.isNoetherianRing_integer_iff_unitClosedBall.mp ‹_›
   exact (isStronglyNoetherian_congr TauCeti.integerUnitClosedBallEquiv
     TauCeti.continuous_integerUnitClosedBallEquiv
     TauCeti.continuous_integerUnitClosedBallEquiv_symm).mpr inferInstance

@@ -21,8 +21,8 @@ presentation subring `π(K⟨X⟩°)` in finitely many variables is noetherian, 
 a finitely generated module over an integral affinoid presentation `A₀` is finitely generated.
 
 For the general case over an arbitrary complete ultrametric normed field `K`, where `A₀` need not
-be noetherian, see `TauCeti.RingTheory.Affinoid.AlmostNoetherian` for Kiehl's almost
-noetherianity theorem.
+be noetherian, see `TauCeti.RingTheory.Affinoid.Integral.Presentation.AlmostNoetherian` for Kiehl's
+almost noetherianity theorem.
 
 ## Main results
 
@@ -60,12 +60,8 @@ whose closed unit ball `K°` is noetherian (for instance a complete discretely v
 integral presentation subring `π(K⟨X⟩°)` in finitely many variables is noetherian. -/
 instance isNoetherianRing_map_unitClosedBall [CompleteSpace K] [_root_.Finite σ]
     [IsNoetherianRing (Subring.unitClosedBall K)] (π : Tate σ →ₐ[K] A) :
-    IsNoetherianRing ((Subring.unitClosedBall (Tate σ)).map (π : Tate σ →+* A)) := by
-  let φ := (RingEquiv.subringCongr π.range_comp_subtype_unitClosedBall).toRingHom.comp
-    ((π : Tate σ →+* A).comp (Subring.unitClosedBall (Tate σ)).subtype).rangeRestrict
-  exact isNoetherianRing_of_surjective _ _ φ (by
-    simpa only [φ, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using
-      (RingEquiv.surjective _).comp (RingHom.rangeRestrict_surjective _))
+    IsNoetherianRing ((Subring.unitClosedBall (Tate σ)).map (π : Tate σ →+* A)) :=
+  isNoetherianRing_of_surjective _ _ π.unitClosedBallMapHom π.surjective_unitClosedBallMapHom
 
 /-- Over a complete nontrivially normed ultrametric field `K` whose valuation ring `𝒪[K]` is
 noetherian (for instance a complete discretely valued field), every integral presentation subring
@@ -79,8 +75,7 @@ theorem isNoetherianRing_map_unitClosedBall_of_isNoetherianRing_integer
       (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))).map
         (π : IsRestricted.subring (R := K) (fun _ : σ ↦ 1) →+* A)) := by
   have : IsNoetherianRing (Subring.unitClosedBall K) :=
-    isNoetherianRing_of_surjective _ _ TauCeti.integerUnitClosedBallEquiv.toRingHom
-      TauCeti.integerUnitClosedBallEquiv.surjective
+    TauCeti.isNoetherianRing_integer_iff_unitClosedBall.mp ‹_›
   infer_instance
 
 /-- Over a complete ultrametric normed field `K` with a strict norm gap `ρ < 1` above
@@ -105,10 +100,10 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
 instance when `K°` is a discrete valuation ring), the presented open bounded subring `A₀` is
 noetherian (without assuming completeness of `K`). -/
 theorem isNoetherianRing_subring (P : IntegralAffinoidPresentation K A n A₀)
-    [IsNoetherianRing (Subring.unitClosedBall K)] : IsNoetherianRing A₀ := by
+    [IsNoetherianRing (Subring.unitClosedBall K)] : IsNoetherianRing A₀ :=
   have : IsNoetherianRing (restrictedMvPowerSeriesCompletion n (Subring.unitClosedBall K)) :=
     (IsStronglyNoetherian.unitClosedBall (K := K)).isNoetherianRing n
-  exact isNoetherianRing_of_surjective _ _ P.hom P.surjective_hom
+  isNoetherianRing_of_surjective _ _ P.hom P.surjective_hom
 
 /-- **Finite generation over a noetherian unit ball.** When `K°` is noetherian, every submodule `N`
 of a finitely generated `A₀`-module `M` is finitely generated (without assuming completeness of
@@ -116,8 +111,8 @@ of a finitely generated `A₀`-module `M` is finitely generated (without assumin
 theorem fg_of_isNoetherianRing (P : IntegralAffinoidPresentation K A n A₀)
     [IsNoetherianRing (Subring.unitClosedBall K)]
     {M : Type*} [AddCommGroup M] [Module A₀ M] [Module.Finite A₀ M]
-    (N : Submodule A₀ M) : N.FG := by
+    (N : Submodule A₀ M) : N.FG :=
   have := P.isNoetherianRing_subring
-  exact IsNoetherian.noetherian N
+  IsNoetherian.noetherian N
 
 end TauCeti.Huber.IntegralAffinoidPresentation

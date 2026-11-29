@@ -59,20 +59,14 @@ theorem RingHom.exists_fg_le_forall_smul_mem_of_surjective_restrictedMvPowerSeri
     ∃ N' : Submodule A₀ M, N'.FG ∧ N' ≤ N ∧
       ∀ c : 𝒪[K], ‖(c : K)‖ ≤ ε → ∀ x ∈ N, φ (algebraMap 𝒪[K] _ c) • x ∈ N' := by
   let e := restrictedMvPowerSeriesCompletionIntegerEquiv (K := K) n
-  have hsurj : Function.Surjective (φ.comp e.symm.toRingHom) := hφ.comp e.symm.surjective
   obtain ⟨N', hfg, hle, hsmul⟩ :=
     (φ.comp e.symm.toRingHom).exists_fg_le_forall_smul_mem_of_surjective_unitClosedBall
-      hsurj N hε0 hε1
+      (hφ.comp e.symm.surjective) N hε0 hε1
   refine ⟨N', hfg, hle, fun c hc x hx ↦ ?_⟩
-  have heq : (φ.comp e.symm.toRingHom)
-      (unitClosedBallC (σ := Fin n) (r := fun _ ↦ 1) (integerUnitClosedBallEquiv c)) =
+  have heq : (φ.comp e.symm.toRingHom) (unitClosedBallC (integerUnitClosedBallEquiv c)) =
       φ (algebraMap 𝒪[K] _ c) := by
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      restrictedMvPowerSeriesCompletionIntegerEquiv_symm_unitClosedBallC,
-      RingEquiv.symm_apply_apply]
-  have hc' : ‖(integerUnitClosedBallEquiv c : K)‖ ≤ ε := by
-    rwa [coe_integerUnitClosedBallEquiv]
-  exact heq ▸ hsmul (integerUnitClosedBallEquiv c) hc' x hx
+    simp [e]
+  exact heq ▸ hsmul (integerUnitClosedBallEquiv c) (by simpa using hc) x hx
 
 /-- **Kiehl's almost noetherianity theorem for `𝒪[K]`-algebra quotients of `𝒪[K]⟨X₁, …, Xₙ⟩`.**
 Over a complete nontrivially normed ultrametric field `K`, let `A₀` be a commutative `𝒪[K]`-algebra
@@ -90,6 +84,6 @@ theorem AlgHom.exists_fg_le_forall_smul_mem_of_surjective_restrictedMvPowerSerie
   obtain ⟨N', hfg, hle, hsmul⟩ :=
     φ.toRingHom.exists_fg_le_forall_smul_mem_of_surjective_restrictedMvPowerSeriesCompletion
       hφ N hε0 hε1
-  refine ⟨N', hfg, hle, fun c hc x hx ↦ ?_⟩
-  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
-    algebraMap_smul] using hsmul c hc x hx
+  exact ⟨N', hfg, hle, fun c hc x hx ↦ by
+    have h := hsmul c hc x hx
+    rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes, algebraMap_smul] at h⟩
