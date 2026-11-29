@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.Action
 
 /-!
 # Cyclotomic labels of the places of the prime-sum host
@@ -18,7 +19,7 @@ infinite places and their embeddings without an extra choice of basepoint.
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead1`. We use
+at `72fead1`, including the composition convention for the representative embeddings. We use
 `NumberField.InfinitePlace.equivUnitsZMod` to label the places relative to the inclusion.
 -/
 
@@ -61,5 +62,22 @@ def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] 
     autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
       (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, map_pow]
   rfl
+
+/-- Multiplying labels corresponds to precomposing the chosen embedding by the relative
+automorphism for the second label. -/
+theorem hostEmbedding_mul (u v : (ZMod (P.q₁ s))ˣ) :
+    P.hostEmbedding s (u * v) = (P.hostEmbedding s u).comp
+      ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm v).toAlgHom := by
+  apply AlgHom.ext
+  intro x
+  simp only [hostEmbedding, map_mul, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply]
+
+/-- Acting on an infinite place of the host multiplies its label by the inverse of the
+corresponding cyclotomic unit. -/
+@[simp] theorem hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostPlaceEquiv s (σ • w) = P.hostPlaceEquiv s w *
+      (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s) σ)⁻¹ := by
+  rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_smul]
 
 end TauCeti.OneSidedBound.Parameters
