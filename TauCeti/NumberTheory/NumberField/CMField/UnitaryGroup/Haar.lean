@@ -25,9 +25,9 @@ Borel σ-algebra: the finite adeles are Polish, so are the matrices over them an
 
 This file defines the left Haar measure `TauCeti.finiteAdelicUnitaryGroup.haar E ι` of `G_f`
 normalised by `vol(K₀) = 1`, and computes the volume of every level `K` (an open subgroup of
-`K₀`, `TauCeti.IsUnitaryLevel`): `vol(K) = [K₀ : K]⁻¹`. The measure is a named measure rather
-than a `MeasureSpace` instance, so that it cannot clash with a `volume` that a future
-`MeasureSpace` instance on `GL_n(𝔸_f)` would induce on the subtype `G_f`.
+`K₀`, `TauCeti.IsUnitaryLevel`): `vol(K) = [K₀ : K]⁻¹`. Callers pass `haar E ι` explicitly rather
+than installing a default `MeasureSpace` instance, and the level volume supplies the `[K₀ : K]⁻¹`
+coefficient in quotient integrals expressed as class sums.
 
 ## Main definitions
 
@@ -85,6 +85,12 @@ theorem integralAdelicUnitaryGroup.coe_positiveCompacts :
       integralAdelicUnitaryGroup E ι :=
   (rfl)
 
+@[simp, grind =]
+theorem integralAdelicUnitaryGroup.mem_positiveCompacts_iff
+    (g : finiteAdelicUnitaryGroup E ι) :
+    g ∈ integralAdelicUnitaryGroup.positiveCompacts E ι ↔ g ∈ integralAdelicUnitaryGroup E ι := by
+  rw [← SetLike.mem_coe, coe_positiveCompacts, SetLike.mem_coe]
+
 namespace finiteAdelicUnitaryGroup
 
 variable (E ι) in
@@ -100,8 +106,9 @@ variable (E ι) in
 theorem haar_def : haar E ι = haarMeasure (integralAdelicUnitaryGroup.positiveCompacts E ι) :=
   (rfl)
 
-instance : (haar E ι).IsHaarMeasure :=
-  isHaarMeasure_haarMeasure _
+instance : (haar E ι).IsHaarMeasure := by
+  rw [haar_def]
+  infer_instance
 
 variable (E ι) in
 /-- **The normalisation of the Haar measure of `G_f`**: `vol(K₀) = 1`. -/
@@ -110,6 +117,13 @@ theorem haar_integralAdelicUnitaryGroup :
     haar E ι (integralAdelicUnitaryGroup E ι) = 1 := by
   have h := haarMeasure_self (K₀ := integralAdelicUnitaryGroup.positiveCompacts E ι)
   rwa [integralAdelicUnitaryGroup.coe_positiveCompacts, ← haar_def] at h
+
+variable (E ι) in
+/-- **The real-valued normalisation of the Haar measure of `G_f`**: `vol_ℝ(K₀) = 1`. -/
+@[simp]
+theorem haar_real_integralAdelicUnitaryGroup :
+    (haar E ι).real (integralAdelicUnitaryGroup E ι) = 1 := by
+  simp [measureReal_def]
 
 end finiteAdelicUnitaryGroup
 
@@ -131,7 +145,7 @@ theorem haar_eq_inv_relIndex (hK : IsUnitaryLevel K) :
 /-- **The volume of a level, as a real number**: `vol(K) = [K₀ : K]⁻¹` for a level `K`. -/
 theorem haar_real_eq_inv_relIndex (hK : IsUnitaryLevel K) :
     (haar E ι).real K = (K.relIndex (integralAdelicUnitaryGroup E ι) : ℝ)⁻¹ := by
-  rw [measureReal_def, hK.haar_eq_inv_relIndex, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  simp [measureReal_def, hK.haar_eq_inv_relIndex]
 
 end IsUnitaryLevel
 
