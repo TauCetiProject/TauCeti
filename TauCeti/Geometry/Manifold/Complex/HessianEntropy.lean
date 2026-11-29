@@ -52,6 +52,12 @@ theorem hessianEntropy_def (κ : SmoothTwoForm 𝓘(ℝ, E) X) (p : ℝ) (F : X 
       formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x) * |F x| ^ p) / formPowIntegral κ 1 :=
   (rfl)
 
+/-- The entropy of the constant log-density `a` is `exp(n a) |a|^p` when the volume is nonzero. -/
+theorem hessianEntropy_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    (hV : formPowIntegral κ 1 ≠ 0) (a : ℝ) :
+    hessianEntropy κ p (fun _ ↦ a) = Real.exp (finrank ℂ E * a) * |a| ^ p := by
+  rw [hessianEntropy_def, div_formPowIntegral_const κ hV]
+
 /-- The zero log-density has zero entropy at any nonzero exponent. -/
 @[simp]
 theorem hessianEntropy_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) (hp : p ≠ 0) :
