@@ -19,11 +19,15 @@ import TauCeti.Analysis.Calculus.FDeriv.Mul
 /-!
 # Derivative of a matrix resolvent
 
-For Hermitian `A` and `B`, differentiating the resolvent of `A + t • B` along a real parameter
-gives `-R * B * R`, where `R = (A + t • B - z • 1)⁻¹` and `z` is nonreal.
+For a matrix family `A` differentiable at `x), the Fréchet derivative of the resolvent is
+`v ↦ -R * A' v * R`, where `R = (A x - z • 1)⁻¹` and the shifted matrix is invertible at
+`x`. For Hermitian `A` and `B`, the resolvent of `A + t • B` at a nonreal shift has
+derivative `-R * B * R` along the real parameter `t`.
 
 ## Main results
 
+* `HasFDerivAt.matrix_inv_sub_smul_one` gives the Fréchet derivative at an invertible shift.
+* `HasFDerivAt.matrix_inv_sub_smul_one_apply` gives the corresponding entrywise derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_sub_smul_one` gives the matrix derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_sub_smul_one_apply` gives the entrywise derivative.
 * `Matrix.IsHermitian.hasDerivAt_inv_add_smul_single_sub_smul_one_apply` specializes to a

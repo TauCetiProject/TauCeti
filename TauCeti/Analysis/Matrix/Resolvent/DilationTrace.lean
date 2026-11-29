@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Matrix.Trace.Normalized
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -50,6 +51,14 @@ open scoped Matrix.Norms.L2Operator in
 @[simp]
 theorem hermitianDilationCLM_apply {n m K : Type*} [Fintype n] [Fintype m] [RCLike K]
     (A : Matrix n m K) : hermitianDilationCLM A = fromBlocks 0 A Aᴴ 0 := (rfl)
+
+open scoped Matrix.Norms.L2Operator in
+/-- The rectangular Hermitian dilation map takes values in Hermitian matrices. -/
+@[simp↓]
+theorem isHermitian_hermitianDilationCLM {n m K : Type*} [Fintype n] [Fintype m] [RCLike K]
+    (A : Matrix n m K) : (hermitianDilationCLM A).IsHermitian := by
+  simpa only [hermitianDilationCLM_apply, conjTranspose_conjTranspose] using
+    isHermitian_fromBlocks_zero_conjTranspose Aᴴ
 
 variable {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing 𝕜]
 
@@ -122,7 +131,8 @@ theorem re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one
   let w := (η : ℂ) * I
   let R := (H - w • 1)⁻¹
   let J := fromBlocks (1 : Matrix n n ℂ) 0 0 (-1 : Matrix m m ℂ)
-  have hH : Hᴴ = H := (isHermitian_zero.fromBlocks rfl isHermitian_zero).eq
+  have hH : Hᴴ = H := by
+    simpa only [H, hermitianDilationCLM_apply] using (isHermitian_hermitianDilationCLM A).eq
   have hw : conj w = -w := by simp [w]
   have hJ : J * J = 1 := by simp [J, fromBlocks_multiply, fromBlocks_one]
   have hR : Rᴴ = -(J * R * J) := by
@@ -171,7 +181,8 @@ theorem l2_opNorm_fromBlocks_zero_smul_one_conjTranspose_le
     ‖fromBlocks 0 D Dᴴ 0‖ ≤ ‖z‖ := by
   intro D
   let H := fromBlocks 0 D Dᴴ 0
-  have hH : H.IsHermitian := isHermitian_zero.fromBlocks rfl isHermitian_zero
+  have hH : H.IsHermitian := by
+    simpa only [H, hermitianDilationCLM_apply] using isHermitian_hermitianDilationCLM D
   have h := hH.isSelfAdjoint.norm_mul_self
   rw [fromBlocks_zero_smul_one_conjTranspose_mul_self n z, norm_smul, RCLike.norm_ofReal,
     abs_of_nonneg (sq_nonneg _)] at h

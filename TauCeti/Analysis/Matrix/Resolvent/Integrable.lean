@@ -15,11 +15,15 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Integrability of Hermitian resolvents
+# Integrability and signs of Hermitian resolvent traces
 
 At a fixed nonreal spectral parameter, the resolvent norm bound gives integrability of the
-resolvent, its entries, their pairwise products, and its trace for continuous Hermitian
-families under finite measures.
+resolvent, its entries and their pairwise products, its trace and normalized trace, and the
+trace times the resolvent for continuous Hermitian families under finite measures.
+
+In positive dimension, the normalized Hermitian resolvent trace has positive imaginary part
+in the upper half-plane, as does its integral under a nonzero finite measure. At an imaginary
+shift the mean normalized dilation resolvent trace has zero real part.
 -/
 
 public section
@@ -73,6 +77,18 @@ theorem Continuous.integrable_trace_inv_sub_smul_one {X n 𝕜 : Type*}
   simpa only [LinearMap.coe_toContinuousLinearMap', traceLinearMap_apply] using
     (traceLinearMap n 𝕜 𝕜).toContinuousLinearMap.integrable_comp
       (hc.integrable_inv_sub_smul_one hH hz)
+
+/-- The trace times the resolvent of a continuous Hermitian family is integrable at any
+nonreal spectral parameter under a finite measure. -/
+theorem Continuous.integrable_trace_smul_inv_sub_smul_one {X n 𝕜 : Type*}
+    [Fintype n] [DecidableEq n] [RCLike 𝕜] [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ]
+    {H : X → Matrix n n 𝕜} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
+    {z : 𝕜} (hz : RCLike.im z ≠ 0) :
+    Integrable (fun x ↦ (H x - z • 1)⁻¹.trace • (H x - z • 1)⁻¹) ρ :=
+  (hc.integrable_trace_inv_sub_smul_one hH hz).smul_bdd |RCLike.im z|⁻¹
+    (hc.matrix_inv_sub_smul_one hH hz).aestronglyMeasurable
+    (.of_forall fun x ↦ (hH x).l2_opNorm_inv_sub_smul_one_le hz)
 
 /-- The normalized resolvent trace of a continuous Hermitian family is integrable at any
 nonreal spectral parameter under a finite measure. -/
