@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
-public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Algebra.Order.Pi

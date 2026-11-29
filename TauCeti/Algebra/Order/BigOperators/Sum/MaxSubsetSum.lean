@@ -11,6 +11,7 @@ public import Mathlib.Data.Finset.Powerset
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
 # Largest subset sums
@@ -36,10 +37,10 @@ prefix sum of length `i` of the decreasing rearrangement `x ∘ Tuple.sortDesc x
 * `TauCeti.maxSubsetSum_comp_equiv`, `TauCeti.maxSubsetSum_comp_perm`: invariance under
   reindexing.
 * `TauCeti.maxSubsetSum_smul`: `maxSubsetSum i` is positively homogeneous.
-* `TauCeti.le_of_sum_eq_maxSubsetSum`: in an ordered cancellative additive monoid, a set
-  attaining `maxSubsetSum i a` contains the largest coordinates of `a`.
-* `TauCeti.exists_card_eq_forall_notMem_le`: some set of `i` indices carries the `i` largest
-  coordinates.
+* `TauCeti.le_of_sum_eq_maxSubsetSum`, `TauCeti.sum_eq_maxSubsetSum_of_forall_notMem_le`,
+  `TauCeti.sum_eq_maxSubsetSum_iff`: in an ordered cancellative additive monoid, a set of size `i`
+  attains `maxSubsetSum i a` exactly when it carries the largest coordinates of `a`; the converse
+  direction only needs an ordered additive monoid.
 * `TauCeti.maxSubsetSum_mono`, `TauCeti.maxSubsetSum_add_le`: in an ordered additive monoid,
   `maxSubsetSum i` is monotone and subadditive.
 * `TauCeti.nsmul_sum_le_card_nsmul_maxSubsetSum`: in an ordered additive monoid,
@@ -64,25 +65,6 @@ open Finset
 namespace TauCeti
 
 variable {ι κ M : Type*} [Fintype ι] [Fintype κ]
-
-/-- Some set of `i` indices carries the `i` largest coordinates of `a`: every coordinate outside
-it is at most every coordinate inside it. -/
-theorem exists_card_eq_forall_notMem_le [LinearOrder M] (i : Fin (Fintype.card ι)) (a : ι → M) :
-    ∃ T : Finset ι, #T = i ∧ ∀ j ∉ T, ∀ k ∈ T, a j ≤ a k := by
-  classical
-  -- Take the first `i` indices of the decreasing rearrangement of `a` on `Fin (card ι)`.
-  let e := Fintype.equivFin ι
-  let σ := Tuple.sortDesc (a ∘ e.symm)
-  refine ⟨({p | (p : ℕ) < i} : Finset (Fin (Fintype.card ι))).map (σ.trans e.symm).toEmbedding,
-    ?_, ?_⟩
-  · rw [card_map, Fin.card_filter_val_lt, min_eq_right i.isLt.le]
-  · intro j hj k hk
-    obtain ⟨p, hp, rfl⟩ := mem_map.mp hk
-    have hq : ¬ ((σ.symm (e j) : Fin _) : ℕ) < i := fun hq ↦
-      hj (mem_map.mpr ⟨σ.symm (e j), by simpa using hq, by simp⟩)
-    have h := Tuple.antitone_sortDesc (a ∘ e.symm)
-      (show p ≤ σ.symm (e j) by simp only [mem_filter, mem_univ, true_and] at hp; omega)
-    simpa [σ] using h
 
 section MaxSubsetSum
 
@@ -180,12 +162,43 @@ theorem le_of_sum_eq_maxSubsetSum [IsOrderedCancelAddMonoid M] {T : Finset ι} (
     rw [card_insert_of_notMem (by simp [hj]), card_erase_add_one hk, hT])
   rwa [sum_insert (by simp [hj]), ← hTsum, ← add_sum_erase T a hk, add_le_add_iff_right] at h
 
+/-- A set of `i` indices carrying the largest coordinates of `a`, in the sense that every
+coordinate outside it is at most every coordinate inside it, attains `maxSubsetSum i a`. -/
+theorem sum_eq_maxSubsetSum_of_forall_notMem_le [IsOrderedAddMonoid M] {T : Finset ι}
+    (hT : #T = i) (hsep : ∀ j ∉ T, ∀ k ∈ T, a j ≤ a k) : ∑ j ∈ T, a j = maxSubsetSum i a := by
+  classical
+  refine le_antisymm (sum_le_maxSubsetSum hT) (maxSubsetSum_le_iff.mpr fun s hs ↦ ?_)
+  -- Compare the parts of `s` and `T` outside their intersection: they have the same size, and
+  -- every coordinate in `s \ T` is at most every coordinate in `T \ s`.
+  have hcard : #(s \ T) = #(T \ s) := by
+    have h1 := card_sdiff_add_card_inter s T
+    have h2 := card_sdiff_add_card_inter T s
+    rw [inter_comm] at h2
+    omega
+  rw [← sum_inter_add_sum_sdiff s T, ← sum_inter_add_sum_sdiff T s, inter_comm T s]
+  refine add_le_add le_rfl ?_
+  rcases (T \ s).eq_empty_or_nonempty with h | h
+  · have h' : s \ T = ∅ := card_eq_zero.mp (by rw [hcard, h, card_empty])
+    simp [h, h']
+  calc ∑ j ∈ s \ T, a j ≤ #(s \ T) • (T \ s).inf' h a :=
+        sum_le_card_nsmul _ a _ fun j hj ↦ le_inf' h a fun k hk ↦
+          hsep j (mem_sdiff.mp hj).2 k (mem_sdiff.mp hk).1
+    _ ≤ ∑ k ∈ T \ s, a k := hcard ▸ card_nsmul_le_sum _ a _ fun k hk ↦ inf'_le a hk
+
+/-- In an ordered cancellative additive monoid, a set of `i` indices attains `maxSubsetSum i a`
+exactly when every coordinate of `a` outside it is at most every coordinate inside it. -/
+theorem sum_eq_maxSubsetSum_iff [IsOrderedCancelAddMonoid M] {T : Finset ι} (hT : #T = i) :
+    ∑ j ∈ T, a j = maxSubsetSum i a ↔ ∀ j ∉ T, ∀ k ∈ T, a j ≤ a k :=
+  ⟨fun h _ hj _ hk ↦ le_of_sum_eq_maxSubsetSum hT h hj hk,
+    sum_eq_maxSubsetSum_of_forall_notMem_le hT⟩
+
 variable [IsOrderedAddMonoid M]
 
 /-- `maxSubsetSum i` is monotone in the vector. -/
 theorem maxSubsetSum_mono (i : Fin (Fintype.card ι)) :
-    Monotone (maxSubsetSum i : (ι → M) → M) := fun _ _ hxy ↦
-  maxSubsetSum_le_iff.mpr fun _ hs ↦ (sum_le_sum fun j _ ↦ hxy j).trans (sum_le_maxSubsetSum hs)
+    Monotone (maxSubsetSum i : (ι → M) → M) := fun _ _ hxy ↦ by
+  simp only [maxSubsetSum_def]
+  exact sup'_mono_fun fun _ _ ↦ sum_le_sum fun j _ ↦ hxy j
 
 /-- `maxSubsetSum i` is subadditive. -/
 theorem maxSubsetSum_add_le (i : Fin (Fintype.card ι)) (a b : ι → M) :
@@ -199,7 +212,7 @@ theorem maxSubsetSum_add_le (i : Fin (Fintype.card ι)) (a b : ι → M) :
 theorem nsmul_sum_le_card_nsmul_maxSubsetSum (i : Fin (Fintype.card ι)) (a : ι → M) :
     (i : ℕ) • ∑ j, a j ≤ Fintype.card ι • maxSubsetSum i a := by
   classical
-  obtain ⟨T, hT, hsep⟩ := exists_card_eq_forall_notMem_le i a
+  obtain ⟨T, hT, hsep⟩ := Finset.exists_card_eq_forall_notMem_le i a
   refine le_trans ?_ (nsmul_le_nsmul_right (sum_le_maxSubsetSum hT) _)
   rcases T.eq_empty_or_nonempty with rfl | hTne
   · simp [← hT]

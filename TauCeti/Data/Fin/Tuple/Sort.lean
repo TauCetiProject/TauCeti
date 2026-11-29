@@ -22,6 +22,8 @@ For an injective tuple `b` in a linear order, the increasing rearrangement `b �
 the increasing enumeration of the set of entries of `b`, so it only depends on that set. The entry
 `b k` sits at position `(Tuple.sort b).symm k`, the number of entries below `b k`. For every tuple,
 deleting the entry at `k` from `b` deletes the entry at that position from the rearrangement.
+The first `i` positions of the decreasing rearrangement of a function on a finite type select `i`
+indices carrying its `i` largest values.
 
 ## Main results
 
@@ -32,6 +34,9 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 * `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
   injective tuple `b` is the number of entries below `b k`.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
+  rearrangement.
+* `Finset.exists_card_eq_forall_notMem_le`: for a function `a` on a finite type with values in a
+  linear order, some set of `i` indices carries the `i` largest values, read off the decreasing
   rearrangement.
 -/
 
@@ -118,3 +123,23 @@ theorem comp_succAbove_comp_sort {n : ℕ} {b : Fin (n + 1) → β} (k : Fin (n 
   omega
 
 end Tuple
+
+/-- Some set of `i` indices carries the `i` largest values of `a`: every value outside it is at
+most every value inside it. -/
+theorem Finset.exists_card_eq_forall_notMem_le {ι M : Type*} [Fintype ι] [LinearOrder M]
+    (i : Fin (Fintype.card ι)) (a : ι → M) :
+    ∃ T : Finset ι, #T = i ∧ ∀ j ∉ T, ∀ k ∈ T, a j ≤ a k := by
+  classical
+  -- Take the first `i` indices of the decreasing rearrangement of `a` on `Fin (card ι)`.
+  let e := Fintype.equivFin ι
+  let σ := Tuple.sortDesc (a ∘ e.symm)
+  refine ⟨({p | (p : ℕ) < i} : Finset (Fin (Fintype.card ι))).map (σ.trans e.symm).toEmbedding,
+    ?_, ?_⟩
+  · rw [card_map, Fin.card_filter_val_lt, min_eq_right i.isLt.le]
+  · intro j hj k hk
+    obtain ⟨p, hp, rfl⟩ := mem_map.mp hk
+    have hq : ¬ ((σ.symm (e j) : Fin _) : ℕ) < i := fun hq ↦
+      hj (mem_map.mpr ⟨σ.symm (e j), by simpa using hq, by simp⟩)
+    have h := Tuple.antitone_sortDesc (a ∘ e.symm)
+      (show p ≤ σ.symm (e j) by simp only [mem_filter, mem_univ, true_and] at hp; omega)
+    simpa [σ] using h

@@ -21,9 +21,10 @@ of `b` of the same size; `a` is *weakly submajorized* by `b` (`a ≺_w b`,
 The largest subset sums are in `TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum`.
 
 These definitions need no order on the index type and no compatibility of the order with
-addition; majorization is then a preorder and invariant under permuting either vector. When
-addition preserves the order (`IsOrderedAddMonoid M`), weak majorization is monotone in both
-vectors, and on `Fin n` majorization is the classical comparison of the prefix sums of the
+addition; majorization is then a preorder and invariant under permuting either vector, and it is
+weak majorization together with equality of the totals. When addition preserves the order
+(`IsOrderedAddMonoid M`), weak majorization is antitone in the smaller vector and monotone in the
+larger one, and on `Fin n` majorization is the classical comparison of the prefix sums of the
 decreasing rearrangements `x ∘ Tuple.sortDesc x`, which is the dominance order
 `TauCeti.Dominates` between them; for antitone tuples no rearrangement is needed. In an ordered
 cancellative additive monoid, two vectors majorize each other exactly when one is a permutation
@@ -37,8 +38,10 @@ majorized by every vector.
 
 ## Main results
 
-* `TauCeti.Majorizes.refl`, `TauCeti.Majorizes.trans`, `TauCeti.Majorizes.weaklyMajorizes`, and
-  the same for `TauCeti.WeaklyMajorizes`: the preorder structure.
+* `TauCeti.Majorizes.refl`, `TauCeti.Majorizes.trans`, and the same for
+  `TauCeti.WeaklyMajorizes`: the preorder structure.
+* `TauCeti.Majorizes.weaklyMajorizes`, `TauCeti.WeaklyMajorizes.majorizes`,
+  `TauCeti.majorizes_iff_weaklyMajorizes`: majorization is weak majorization with equal totals.
 * `TauCeti.majorizes_comp_equiv_iff`, `TauCeti.majorizes_comp_perm_left_iff`,
   `TauCeti.majorizes_comp_perm_right_iff`, and the same for `TauCeti.WeaklyMajorizes`:
   invariance under reindexing and under permuting either vector.
@@ -118,6 +121,16 @@ theorem Majorizes.trans (hab : Majorizes a b) (hbc : Majorizes b c) : Majorizes 
 theorem Majorizes.weaklyMajorizes (h : Majorizes a b) : WeaklyMajorizes a b :=
   ⟨h.sum.le, h.sums⟩
 
+/-- Weak majorization with equal totals is majorization. -/
+theorem WeaklyMajorizes.majorizes (h : WeaklyMajorizes a b) (hsum : ∑ j, a j = ∑ j, b j) :
+    Majorizes a b :=
+  ⟨hsum, h.sums⟩
+
+/-- Majorization is weak majorization together with equality of the totals. -/
+theorem majorizes_iff_weaklyMajorizes :
+    Majorizes a b ↔ WeaklyMajorizes a b ∧ ∑ j, a j = ∑ j, b j :=
+  ⟨fun h ↦ ⟨h.weaklyMajorizes, h.sum⟩, fun h ↦ h.1.majorizes h.2⟩
+
 /-- Weak majorization is reflexive. -/
 @[refl, simp]
 theorem WeaklyMajorizes.refl (a : ι → M) : WeaklyMajorizes a a :=
@@ -188,8 +201,7 @@ rearrangements of length less than `n`. -/
 theorem forall_maxSubsetSum_le_iff_prefixSum (x y : Fin n → M) :
     (∀ i, maxSubsetSum i x ≤ maxSubsetSum i y) ↔
       ∀ k < n, prefixSum k (x ∘ Tuple.sortDesc x) ≤ prefixSum k (y ∘ Tuple.sortDesc y) := by
-  simp only [maxSubsetSum_eq_prefixSum_sortDesc]
-  refine ⟨fun h k hk ↦ h ⟨k, by simpa using hk⟩, fun h i ↦ h i (by simpa using i.isLt)⟩
+  simp only [maxSubsetSum_eq_prefixSum_sortDesc, Fin.forall_iff, Fintype.card_fin]
 
 /-- **Sorted form of majorization.** On `Fin n`, `x ≺ y` exactly when every prefix sum of the
 decreasing rearrangement of `x` is at most that of `y`, and the totals agree. -/
@@ -207,9 +219,10 @@ theorem majorizes_iff_prefixSum (x y : Fin n → M) :
 theorem weaklyMajorizes_iff_prefixSum_of_antitone {x y : Fin n → M} (hx : Antitone x)
     (hy : Antitone y) : WeaklyMajorizes x y ↔ ∀ k, prefixSum k x ≤ prefixSum k y := by
   simp only [weaklyMajorizes_iff, hx.maxSubsetSum_eq_prefixSum, hy.maxSubsetSum_eq_prefixSum]
-  refine ⟨fun h k ↦ ?_, fun h ↦ ⟨?_, fun i ↦ h i⟩⟩
+  rw [Fin.forall_iff, Fintype.card_fin]
+  refine ⟨fun h k ↦ ?_, fun h ↦ ⟨?_, fun i _ ↦ h i⟩⟩
   · rcases lt_or_ge k n with hk | hk
-    · exact h.2 ⟨k, by simpa using hk⟩
+    · exact h.2 k hk
     · simpa only [prefixSum_of_le hk] using h.1
   · simpa only [prefixSum_of_le le_rfl] using h n
 
