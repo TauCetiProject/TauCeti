@@ -24,6 +24,7 @@ preserves finite limits and covering sieves, giving direct image `f.smallEtalePu
 weak sheafification) inverse image `f.smallEtalePullback A`:
 
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
+  `smallEtalePullbackSquareIso`,
   `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`, and
   `yonedaCompSmallEtalePullbackIso`.
 * **Étale morphism case**: for étale `j : X ⟶ Y`, `j.smallEtaleMap ⊣ j.smallEtaleBaseChange`
@@ -223,6 +224,36 @@ lemma smallEtalePullbackCongr_refl (f : X ⟶ Y) (A : Type*) [Category* A]
     exact (smallEtaleBaseChangeCongr_hom_app_left rfl V).trans
       ((pullback.congrHom_hom rfl rfl).trans pullback.map_id)
   rw [smallEtalePullbackCongr, h, Functor.sheafPullbackIso_refl]
+
+section CommSq
+
+variable {X' Y' : Scheme.{u}}
+variable (f : X ⟶ Y) (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
+variable (A : Type*) [Category* A]
+variable [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint]
+variable [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+
+/-- The two inverse-image composites of a commutative square identify via the
+composition isomorphisms of small étale inverse image. -/
+noncomputable def smallEtalePullbackSquareIso (h : f' ≫ g = g' ≫ f) :
+    g.smallEtalePullback A ⋙ f'.smallEtalePullback A ≅
+      f.smallEtalePullback A ⋙ g'.smallEtalePullback A := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  exact (f'.smallEtalePullbackComp g A).symm ≪≫
+    smallEtalePullbackCongr h A ≪≫ g'.smallEtalePullbackComp f A
+
+/-- The square comparison is the composite of the inverse-image composition
+comparisons and the identification of the two composite maps. -/
+theorem smallEtalePullbackSquareIso_def (h : f' ≫ g = g' ≫ f) :
+    letI := f'.isRightAdjoint_smallEtalePushforward_comp g A
+    letI := g'.isRightAdjoint_smallEtalePushforward_comp f A
+    f.smallEtalePullbackSquareIso g f' g' A h = (f'.smallEtalePullbackComp g A).symm ≪≫
+      smallEtalePullbackCongr h A ≪≫ g'.smallEtalePullbackComp f A := by
+  unfold smallEtalePullbackSquareIso
+  rfl
+
+end CommSq
 
 /-- Pulling back a constant sheaf along any morphism of schemes `f : X ⟶ Y` recovers the constant
 sheaf on `X` with the same value. -/
