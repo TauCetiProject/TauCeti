@@ -173,8 +173,7 @@ an integral `R`-algebra, then `(S, IS)` is Henselian. -/
 instance henselianRing_map_of_isIntegral :
     HenselianRing S (I.map (algebraMap R S)) :=
   TauCeti.henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot
-    ((map_le_jacobson_of_isIntegral bot_le (HenselianRing.jac.trans jacobson_bot.ge)).trans_eq
-      jacobson_bot)
+    (map_le_ringJacobson_of_isIntegral HenselianRing.jac)
     fun f hf s hs ↦ by
       have : Module.Finite S (AdjoinRoot f) := hf.finite_adjoinRoot
       have : Algebra.IsIntegral R (AdjoinRoot f) := Algebra.IsIntegral.trans S

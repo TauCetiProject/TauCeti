@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Jacobson
 
 /-!
 # The cyclotomic factors on a quotient of the Iwasawa algebra by a distinguished polynomial
@@ -92,8 +93,7 @@ theorem exists_mk_cyclotomic_prime_pow_comp_X_add_one_eq_mul_unit (hF : F.IsDist
       zero_add, eval_one_cyclotomic_prime_pow, eval_natCast, sub_self]
   -- `T` lies in the Jacobson radical of `O⟦T⟧`, so its class `t` lies in every maximal ideal.
   have htJ : t ∈ Ring.jacobson (PowerSeries O ⧸ J) :=
-    Ring.le_comap_jacobson (Ideal.Quotient.mk J) (Ring.mem_jacobson_iff.mpr fun y ↦ by
-      simp [PowerSeries.isUnit_iff_constantCoeff])
+    Ring.le_comap_jacobson (Ideal.Quotient.mk J) (PowerSeries.mem_jacobson_iff.mpr (by simp))
   -- `1 + p c` lies in no maximal ideal `m`: modulo `m`, `p (1 + p c) = ξ_{n+1}(t) ≡ p`, so `p`
   -- and then `1 = (1 + p c) - p c` would lie in `m`.
   have hunit : IsUnit (1 + (p : PowerSeries O ⧸ J) * c) := by

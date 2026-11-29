@@ -27,7 +27,7 @@ Commuting idempotents congruent modulo the Jacobson radical are equal
 (`IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`), so in a commutative ring lifts of
 idempotents are unique modulo any ideal in the Jacobson radical. Along an integral ring map the
 extension of an ideal in the Jacobson radical stays in the Jacobson radical
-(`Ideal.map_le_jacobson_of_isIntegral`). Since a Henselian ideal lies in the Jacobson radical,
+(`Ideal.map_le_ringJacobson_of_isIntegral`). Since a Henselian ideal lies in the Jacobson radical,
 lifts are unique over a Henselian pair and in every commutative integral, in particular every
 commutative finite, algebra over it.
 
@@ -213,8 +213,8 @@ is a commutative integral `S`-algebra, for instance a commutative finite one, th
 theorem injOn_quotient_mk_map_isIdempotentElem {T : Type*} [CommRing T] [Algebra S T]
     [Algebra.IsIntegral S T] (J : Ideal S) [HenselianRing S J] :
     Set.InjOn (Ideal.Quotient.mk (J.map (algebraMap S T))) {e | IsIdempotentElem e} :=
-  Ideal.injOn_quotient_mk_isIdempotentElem <| (Ideal.map_le_jacobson_of_isIntegral bot_le
-    ((HenselianRing.jac (I := J)).trans Ideal.jacobson_bot.ge)).trans_eq Ideal.jacobson_bot
+  Ideal.injOn_quotient_mk_isIdempotentElem <|
+    Ideal.map_le_ringJacobson_of_isIntegral (HenselianRing.jac (I := J))
 
 /-- Under the hypotheses of `exists_isIdempotentElem_sub_mem_map`, `γ` is a root of a monic
 polynomial congruent to `(X - 1) Xⁿ` modulo `J`. Take generators `gⱼ` of `T` and `sⱼ` with

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Negation and topological nilpotence
@@ -173,9 +174,8 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R]
 power of a topologically nilpotent element lies in `I`, and the Jacobson radical is radical. -/
 theorem IsTopologicallyNilpotent.mem_jacobson {I : Ideal R} (hI : IsOpen (I : Set R))
     (hIJ : I ≤ Ring.jacobson R) {a : R} (ha : IsTopologicallyNilpotent a) :
-    a ∈ Ring.jacobson R := by
-  rw [← Ideal.jacobson_bot] at hIJ ⊢
-  exact (Ideal.isRadical_jacobson ⊥).radical_le_iff.mpr hIJ
+    a ∈ Ring.jacobson R :=
+  (Ring.isRadical_jacobson R).radical_le_iff.mpr hIJ
     (ha.exists_pow_mem_of_mem_nhds (hI.mem_nhds I.zero_mem))
 
 /-- In a linearly topologized ring, the topological nilradical lies in the Jacobson radical as soon

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Henselian
 import Mathlib.Dynamics.Newton
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Henselian pairs and radicals
@@ -32,13 +33,10 @@ variable {R : Type*} [CommRing R]
 
 /-- Taking the radical of the ideal of a henselian pair preserves henselianity. -/
 instance henselianRing_radical (I : Ideal R) [HenselianRing R I] : HenselianRing R I.radical where
-  jac := by
-    rw [← Ideal.jacobson_bot]
-    exact (isRadical_jacobson ⊥).radical_le_iff.mpr (HenselianRing.jac.trans jacobson_bot.ge)
+  jac := (Ring.isRadical_jacobson R).radical_le_iff.mpr HenselianRing.jac
   is_henselian f hf a₀ ha hu := by
-    have hjac : I.radical ≤ jacobson ⊥ :=
-      (isRadical_jacobson ⊥).radical_le_iff.2 ((HenselianRing.jac (I := I)).trans jacobson_bot.ge)
-    have := _root_.isLocalHom_of_le_jacobson (hjac.trans_eq jacobson_bot)
+    have := _root_.isLocalHom_of_le_jacobson
+      ((Ring.isRadical_jacobson R).radical_le_iff.mpr (HenselianRing.jac (I := I)))
     have hunit : IsUnit (f.derivative.eval a₀) := isUnit_of_map_unit _ _ hu
     have hnil : IsNilpotent (Polynomial.aeval (Quotient.mk I a₀) f) := by
       obtain ⟨n, hn⟩ := ha
