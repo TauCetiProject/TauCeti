@@ -73,16 +73,19 @@ theorem le_mul_exp_integral_Ioi_of_le_mul_add_integral_Ioi {u P g : ℝ → ℝ}
       have hgy := hg.mono_set (Ioi_subset_Ioi hy)
       -- each term `g * P * Ψ ^ j / j!` integrates to `Ψ y ^ (j + 1) / (j + 1)!`
       have hfun (j : ℕ) : (fun v ↦ g v * (P v * (Ψ v ^ j / j !))) =
-          fun v ↦ P v * g v * (∫ u in Ioi v, P u * g u) ^ j / j ! := by
-        ext v; simp only [hΨ_def]; ring
+          fun v ↦ P v * g v * ((∫ u in Set.univ ∩ Ioi v, P u * g u) ^ j / j !) := by
+        ext v; simp only [hΨ_def, univ_inter]; ring
       have hint (j : ℕ) : IntegrableOn (fun v ↦ g v * (P v * (Ψ v ^ j / j !))) (Ioi y) := by
-        rw [hfun]; exact (hgy.mul_comp_integral_Ioi (continuous_pow j).continuousOn).div_const _
+        rw [hfun, ← univ_inter (Ioi y)]
+        exact (hgy.mono_set inter_subset_right).mul_pow_div_factorial_integral_inter_Ioi
+          MeasurableSet.univ j
       have heq (j : ℕ) :
           ∫ v in Ioi y, g v * (P v * (Ψ v ^ j / j !)) = Ψ y ^ (j + 1) / (j + 1)! := by
-        rw [hfun, integral_div, hgy.integral_Ioi_mul_pow_integral_Ioi j, Nat.factorial_succ,
-          hΨ_def]
-        push_cast
-        field_simp
+        rw [hfun, ← univ_inter (Ioi y)]
+        simpa only [univ_inter, hΨ_def] using
+          (hgy.mono_set
+            inter_subset_right).integral_inter_Ioi_mul_pow_div_factorial_integral_inter_Ioi
+            MeasurableSet.univ j
       have hsplit : (fun v ↦ g v * (P v * B k v)) = fun v ↦
           A * ∑ j ∈ Finset.range k, g v * (P v * (Ψ v ^ j / j !)) +
             C * (g v * (P v * (Ψ v ^ k / k !))) := by
@@ -127,15 +130,10 @@ theorem norm_le_of_tail_supersolution {E : Type*} [NormedAddCommGroup E] {I : Se
       simpa using h0 v hv hxv
     | succ k ih =>
       intro v hv hxv
-      have hpow : IntegrableOn (fun u ↦ g u * (G u ^ k / k.factorial)) (I ∩ Ioi v) := by
-        dsimp only [G]
-        simp_rw [← mul_div_assoc]
-        exact ((hgint v hv).mul_pow_integral_inter_Ioi hI k).div_const _
+      have hpow : IntegrableOn (fun u ↦ g u * (G u ^ k / k.factorial)) (I ∩ Ioi v) :=
+        (hgint v hv).mul_pow_div_factorial_integral_inter_Ioi hI k
       refine (hstep v hv hxv _ (fun u hu ↦ ih u hu.1 (hxv.trans hu.2.le)) hpow).trans_eq ?_
-      simp_rw [← mul_div_assoc]
-      rw [integral_div, (hgint v hv).integral_inter_Ioi_mul_pow_integral_inter_Ioi hI k,
-        Nat.factorial_succ]
-      dsimp only [G]; push_cast; field_simp
+      rw [(hgint v hv).integral_inter_Ioi_mul_pow_div_factorial_integral_inter_Ioi hI k]
   have hlim : Tendsto (fun k ↦ B x + R x * (G x ^ k / k.factorial)) atTop (𝓝 (B x)) := by
     simpa using tendsto_const_nhds.add
       ((FloorSemiring.tendsto_pow_div_factorial_atTop (G x)).const_mul (R x))

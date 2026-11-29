@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
+public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
-# Bounds on iterated sumsets of intervals
+# Pointwise operations on intervals and order-connected sets
 
-The `k`-fold sumset of an interval `[a, b]` is contained in `[k • a, k • b]`.
-Only a preorder and monotonicity of addition on both sides are needed.
+The `k`-fold sumset of an interval `[a, b]` is contained in `[k • a, k • b]`
+(`Set.nsmul_Icc_subset`), and inversion and negation preserve order-connectedness in ordered groups
+(`Set.OrdConnected.inv`, `Set.OrdConnected.neg`).
 -/
 
 public section
@@ -29,5 +31,11 @@ theorem nsmul_Icc_subset {A : Type*} [AddMonoid A] [Preorder A] [AddLeftMono A]
   | succ k ih =>
     simp only [succ_nsmul]
     exact (add_subset_add ih Subset.rfl).trans (Icc_add_Icc_subset _ _ _ _)
+
+/-- Inversion preserves order-connectedness in an ordered group. -/
+@[to_additive /-- Negation preserves order-connectedness in an ordered additive group. -/]
+theorem OrdConnected.inv {α : Type*} [Group α] [Preorder α] [MulLeftMono α] [MulRightMono α]
+    {I : Set α} (hI : I.OrdConnected) : I⁻¹.OrdConnected :=
+  hI.preimage_anti fun _ _ h ↦ inv_le_inv_iff.2 h
 
 end Set

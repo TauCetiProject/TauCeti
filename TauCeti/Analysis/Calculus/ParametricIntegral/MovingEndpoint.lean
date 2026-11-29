@@ -31,13 +31,15 @@ moving cutoff `x` when `K x x = 0`.
 
 * `TauCeti.norm_kernel_smul_le`: pointwise separable bound `‖K x v • y‖ ≤ P x * (Q v * ‖y‖)`.
 * `TauCeti.integrableOn_kernel_smul_inter_Ioi`: integrability of `v ↦ K x v • F v` on
-  `I ∩ Ioi x`.
+  `I ∩ Ioi x` from a majorant `‖F v‖ ≤ B v` with `Q * B` integrable.
 * `TauCeti.integrableOn_kernel_smul_inter_Ioi_of_continuousOn`: the same integrability criterion
   when `K` is continuous on `{(x, v) | x ∈ I ∧ v ∈ I ∧ x ≤ v}` and `F` is continuous on `I`.
 * `TauCeti.norm_integral_kernel_smul_inter_Ioi_le`: separable bound
   `‖∫ v in I ∩ Ioi x, K x v • F v‖ ≤ P x * ∫ v in I ∩ Ioi x, Q v * ‖F v‖`.
 * `TauCeti.continuousOn_integral_kernel_smul_inter_Ioi`: continuity of
   `x ↦ ∫ v in I ∩ Ioi x, K x v • F v` on an order-connected set `I`.
+* `TauCeti.lipschitzOnWith_indicator_kernel_smul`: local Lipschitz bound in `x` for the
+  truncated integrand `(Ioi x).indicator (K x · • F ·) v`.
 * `TauCeti.hasDerivAt_integral_kernel_smul_inter_Ioi`: differentiation of
   `x ↦ ∫ v in I ∩ Ioi x, K x v • F v` on an open set `I` when `K x x = 0` and `∂K/∂x = K'`
   satisfies a separable bound.
@@ -63,18 +65,21 @@ theorem norm_kernel_smul_le {x : ℝ} (hKle : ∀ v ∈ I, x ≤ v → ‖K x v�
   rw [norm_smul, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (hKle v hv hxv) (norm_nonneg _)
 
-/-- If `K x` and `F` are almost everywhere strongly measurable on `I ∩ Ioi x`, `Q * ‖F‖` is
-integrable on `I ∩ Ioi x`, and `‖K x v‖ ≤ P x * Q v` for `v ∈ I` with `x ≤ v`, then
-`v ↦ K x v • F v` is integrable on `I ∩ Ioi x`. -/
+/-- If `K x` and `F` are almost everywhere strongly measurable on `I ∩ Ioi x`, `‖F v‖ ≤ B v` on
+`I ∩ Ioi x` with `Q * B` integrable on `I ∩ Ioi x`, and `‖K x v‖ ≤ P x * Q v` for `v ∈ I` with
+`x ≤ v`, then `v ↦ K x v • F v` is integrable on `I ∩ Ioi x`. -/
 theorem integrableOn_kernel_smul_inter_Ioi (hI : MeasurableSet I) {x : ℝ}
     (hKle : ∀ v ∈ I, x ≤ v → ‖K x v‖ ≤ P x * Q v)
     (hKx : AEStronglyMeasurable (K x) (volume.restrict (I ∩ Ioi x)))
     {F : ℝ → E} (hF : AEStronglyMeasurable F (volume.restrict (I ∩ Ioi x)))
-    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) (I ∩ Ioi x)) :
+    {B : ℝ → ℝ} (hFB : ∀ v ∈ I ∩ Ioi x, ‖F v‖ ≤ B v)
+    (hBint : IntegrableOn (fun v ↦ Q v * B v) (I ∩ Ioi x)) :
     IntegrableOn (fun v ↦ K x v • F v) (I ∩ Ioi x) := by
-  refine Integrable.mono' (hFint.const_mul (P x)) (hKx.smul hF) ?_
+  refine Integrable.mono' (hBint.const_mul (P x)) (hKx.smul hF) ?_
   filter_upwards [ae_restrict_mem (hI.inter measurableSet_Ioi)] with v hv
-  exact norm_kernel_smul_le hKle hv.1 hv.2.le _
+  refine (norm_kernel_smul_le hKle hv.1 hv.2.le _).trans ?_
+  rw [← mul_assoc, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hFB v hv) ((norm_nonneg _).trans (hKle v hv.1 hv.2.le))
 
 /-- Continuous-kernel specialization of `TauCeti.integrableOn_kernel_smul_inter_Ioi`: if `K` is
 continuous on `{(x, v) | x ∈ I ∧ v ∈ I ∧ x ≤ v}` with `‖K x v‖ ≤ P x * Q v`, `F` is continuous
@@ -88,7 +93,8 @@ theorem integrableOn_kernel_smul_inter_Ioi_of_continuousOn (hI : MeasurableSet I
     IntegrableOn (fun v ↦ K x v • F v) (I ∩ Ioi x) :=
   integrableOn_kernel_smul_inter_Ioi hI (hKle x hx)
     (hK.aestronglyMeasurable_slice_inter_Ioi hI hx)
-    ((hF.mono inter_subset_left).aestronglyMeasurable (hI.inter measurableSet_Ioi)) hFint
+    ((hF.mono inter_subset_left).aestronglyMeasurable (hI.inter measurableSet_Ioi))
+    (fun _ _ ↦ le_rfl) hFint
 
 /-- Extending `v ↦ K x v • F v` by zero from `I ∩ Ioi x` to `I ∩ Ioi c` (`c ≤ x`) preserves
 integrability. -/
@@ -100,7 +106,7 @@ private lemma integrableOn_indicator_kernel_smul_inter_Ioi (hI : MeasurableSet I
     IntegrableOn ((Ioi x).indicator (fun v ↦ K x v • F v)) (I ∩ Ioi c) := by
   rw [integrableOn_indicator_iff measurableSet_Ioi.nullMeasurableSet, inter_comm,
     Set.inter_Ioi_inter_Ioi_of_le hcx]
-  exact integrableOn_kernel_smul_inter_Ioi hI hKle hKx hF hFint
+  exact integrableOn_kernel_smul_inter_Ioi hI hKle hKx hF (fun _ _ ↦ le_rfl) hFint
 
 /-- The separable bound `‖∫ v in I ∩ Ioi x, K x v • F v‖ ≤ P x * ∫ v in I ∩ Ioi x, Q v * ‖F v‖`
 for the moving-endpoint integral of a separably bounded kernel. -/
@@ -200,16 +206,16 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace
 omit [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
 /-- Local Lipschitz bound in `x` for the truncated integrand `x ↦ (Ioi x).indicator (K x · • F ·) v`
 on an interior interval `(c, d)` when `K v v = 0` and `‖∂K/∂x‖ ≤ M₁ * Q v`. -/
-private lemma lipschitzOnWith_indicator_kernel_smul
+theorem lipschitzOnWith_indicator_kernel_smul
     (hK : ContinuousOn (uncurry K) {p | p.1 ∈ I ∧ p.2 ∈ I ∧ p.1 ≤ p.2})
     (hKdiag : ∀ x ∈ I, K x x = 0)
     (hKderiv : ∀ x ∈ I, ∀ v ∈ I, x < v → HasDerivAt (fun t ↦ K t v) (K' x v) x)
     {c d M₁ : ℝ} (hcdI : Icc c d ⊆ I) (hM₁0 : 0 ≤ M₁)
     (hK'le : ∀ t ∈ Icc c d, ∀ v ∈ I, t ≤ v → ‖K' t v‖ ≤ M₁ * Q v)
-    (hQ0 : ∀ v ∈ I, 0 ≤ Q v) {F : ℝ → E} {v : ℝ} (hv : v ∈ I) :
+    {F : ℝ → E} {v : ℝ} (hv : v ∈ I) (hQv : 0 ≤ Q v) :
     LipschitzOnWith (Real.nnabs (M₁ * (Q v * ‖F v‖)))
       (fun x ↦ (Ioi x).indicator (fun u ↦ K x u • F u) v) (Ioo c d) := by
-  have hL0 : 0 ≤ M₁ * (Q v * ‖F v‖) := mul_nonneg hM₁0 (mul_nonneg (hQ0 v hv) (norm_nonneg _))
+  have hL0 : 0 ≤ M₁ * (Q v * ‖F v‖) := mul_nonneg hM₁0 (mul_nonneg hQv (norm_nonneg _))
   rw [lipschitzOnWith_iff_norm_sub_le]
   intro x hx y hy
   rw [Real.coe_nnabs, abs_of_nonneg hL0]
@@ -240,7 +246,7 @@ private lemma lipschitzOnWith_indicator_kernel_smul
     · rw [indicator_of_mem hxv, indicator_of_notMem (notMem_Ioi.2 hvy), sub_zero, norm_smul]
       have hKxv := hmvt_on v ⟨hxv.le, le_min hvy le_rfl⟩
       rw [hKdiag v hv, zero_sub, norm_neg] at hKxv
-      have hMQ : 0 ≤ M₁ * Q v := mul_nonneg hM₁0 (hQ0 v hv)
+      have hMQ : 0 ≤ M₁ * Q v := mul_nonneg hM₁0 hQv
       calc ‖K x v‖ * ‖F v‖ ≤ (M₁ * Q v * (v - x)) * ‖F v‖ :=
             mul_le_mul_of_nonneg_right hKxv (norm_nonneg _)
         _ ≤ (M₁ * Q v * (y - x)) * ‖F v‖ :=
@@ -297,7 +303,7 @@ theorem hasDerivAt_integral_kernel_smul_inter_Ioi (hIopen : IsOpen I)
     exact lipschitzOnWith_indicator_kernel_smul hK hKdiag hKderiv hcdI hM₁0
       (fun t ht u hu htu ↦ (hK'le t (hcdI ht) u hu htu).trans
         (mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hM₁ t ht)) (hQ0 u hu)))
-      hQ0 hv.1
+      hv.1 (hQ0 v hv.1)
   have h_deriv : ∀ᵐ v ∂volume.restrict (I ∩ Ioi (x₀ - ε / 2)),
       HasDerivAt (fun x ↦ (Ioi x).indicator (fun u ↦ K x u • F u) v)
         ((Ioi x₀).indicator (fun u ↦ K' x₀ u • F u) v) x₀ := by
