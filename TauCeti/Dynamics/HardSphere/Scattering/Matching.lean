@@ -65,8 +65,7 @@ theorem matchingVelocityScatter_pair (e : α → α) (ν v : α → E) {i : α} 
 theorem matchingVelocityScatter_neg (e : α → α) (ν v : α → E) :
     matchingVelocityScatter e ν (-v) = -matchingVelocityScatter e ν v := by
   funext i
-  rw [Pi.neg_apply, matchingVelocityScatter_apply, matchingVelocityScatter_apply, Pi.neg_apply,
-    Pi.neg_apply, ← Prod.neg_mk, map_neg, Prod.fst_neg]
+  simp [matchingVelocityScatter_apply, ← Prod.neg_mk]
 
 /-- Relabelling the particles by `σ` conjugates the partner function and transports the
 normals and velocities. -/
