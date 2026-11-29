@@ -232,6 +232,7 @@ theorem linearPhase_add (z w : ℂ) : linearPhase c (z + w) = linearPhase c z * 
   simp only [linearPhase_apply, map_add, ofReal_add, mul_add, Complex.exp_add]
 
 /-- `e_c e_(-c) = 1`. -/
+@[simp]
 theorem linearPhase_mul_linearPhase_neg (z : ℂ) : linearPhase c z * linearPhase (-c) z = 1 := by
   rw [linearPhase_apply, linearPhase_apply, ← Complex.exp_add]
   simp

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
-import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -168,18 +168,6 @@ private theorem exists_basis_and_phase [IsZLattice ℝ Λ.toIntSubmodule] :
 
 /-! ### The index -/
 
-/-- A smooth `(0,1)`-form on `ℂ ⧸ Λ` with values in `ℂ` is `τ 1 • dzbar`. -/
-private theorem apply_eq_conj_mul_apply_one {x : ℂ ⧸ Λ}
-    {τ : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x}
-    (hτ : (ofComplexManifold ℂ (ℂ ⧸ Λ)).IsZeroOneForm τ) (v : ℂ) :
-    τ v = conj v * τ (1 : ℂ) := by
-  have h := ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear (τ : ℂ →L[ℝ] ℂ)
-    fun w ↦ by
-    have hw := isZeroOneForm_iff.1 hτ w
-    rwa [ofComplexManifold_apply] at hw
-  exact (DFunLike.congr_fun h v).symm.trans
-    (ContinuousLinearMap.antilinearOfOneL_apply_apply _ v)
-
 section Sobolev
 
 variable (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -294,7 +282,7 @@ private theorem exists_torusCauchyRiemannSobolevL_phase_eq (hω : (conj ω₁ * 
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     refine ContinuousLinearMap.ext fun (v : ℂ) ↦ ((torusCauchyRiemannOperator_quotientMk_apply
       (ν := fun _ ↦ π * I * (c 1 + I * c I)) (μ := fun _ ↦ 0) _ z v).trans ?_).trans
-        (apply_eq_conj_mul_apply_one (hτ z) v).symm
+        (RiemannSurface.apply_eq_conj_mul_apply_one (hτ z) v).symm
     rw [mul_comm]
     congr 1
     simpa [s, u, signTwistedZeroEquivQuotientFun_apply_mk] using hu₀eq z

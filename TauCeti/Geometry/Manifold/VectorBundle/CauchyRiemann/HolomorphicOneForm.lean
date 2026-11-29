@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Differential.FiniteDimensi
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ConjCovector
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -40,7 +41,8 @@ connected.
 * `TauCeti.RiemannSurface.OneForm.conjZeroOne`: the conjugate `(0,1)`-form of a `1`-form, a
   `(0,1)`-form (`TauCeti.RiemannSurface.OneForm.isZeroOneForm_conjZeroOne`); every complex valued
   `(0,1)`-covector is the conjugate of a unique complex covector
-  (`TauCeti.RiemannSurface.isZeroOneForm_iff_existsUnique_conjCovector`).
+  (`TauCeti.RiemannSurface.isZeroOneForm_iff_existsUnique_conjCovector`), and such a covector `τ`
+  is `v ↦ conj v * τ 1` (`TauCeti.RiemannSurface.apply_eq_conj_mul_apply_one`).
 * `TauCeti.RiemannSurface.antiholomorphicZeroOneForms X`: the conjugates of the holomorphic
   `1`-forms, with `TauCeti.RiemannSurface.holomorphicOneFormsEquivAntiholomorphic` and
   `TauCeti.RiemannSurface.finrank_antiholomorphicZeroOneForms`.
@@ -98,6 +100,19 @@ theorem isZeroOneForm_iff_existsUnique_conjCovector [IsManifold 𝓘(ℂ) (⊤ :
     (ofComplexManifold ℂ X).IsZeroOneForm (V := Bundle.Trivial X ℂ) (x := x) η ↔
       ∃! φ : TangentSpace 𝓘(ℂ) x →L[ℂ] ℂ, conjCovector ℂ φ = η :=
   isZeroOneForm_ofComplexManifold_iff.trans mem_antilinearCovectors_iff_existsUnique
+
+/-- On a Riemann surface, a complex valued `(0,1)`-form at `x` is `τ 1 • dzbar`:
+`τ v = conj v * τ 1`. -/
+theorem apply_eq_conj_mul_apply_one [IsManifold 𝓘(ℂ) (⊤ : ℕ∞) X] {x : X}
+    {τ : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Bundle.Trivial X ℂ x}
+    (hτ : (ofComplexManifold ℂ X).IsZeroOneForm τ) (v : ℂ) :
+    τ v = conj v * τ (1 : ℂ) := by
+  have h := ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear (τ : ℂ →L[ℝ] ℂ)
+    fun w ↦ by
+    have hw := isZeroOneForm_iff.1 hτ w
+    rwa [ofComplexManifold_apply] at hw
+  exact (DFunLike.congr_fun h v).symm.trans
+    (ContinuousLinearMap.antilinearOfOneL_apply_apply _ v)
 
 namespace OneForm
 

@@ -115,8 +115,7 @@ theorem sobolevL_ofContMDiffSection_eq_zero {s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V�
     hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 s) = 0 := by
   refine Subtype.ext ((coe_sobolevL_ofContMDiffSection A hD hDs volume p (η := 0)
     fun x ↦ by simp [hs x]).trans ?_)
-  rw [map_zero]
-  rfl
+  rw [map_zero, ZeroMemClass.coe_zero]
 
 include hD hDs in
 /-- **The kernel equation for smooth sections.** If the Sobolev section of a `C¹` section `s` that
