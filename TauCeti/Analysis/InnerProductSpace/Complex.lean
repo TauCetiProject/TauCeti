@@ -39,9 +39,8 @@ complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v
 product, as it does for the real part of a Hermitian metric, then it is conjugate-linear in `v`
 (`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian (`TauCeti.conj_extendRCLike_innerₗ`): it
 is the Hermitian form whose real part is the given inner product. Whether or not `i` preserves it,
-a real orthonormal basis `(bᵢ)` expands every complex-linear functional as
-`l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
-(`OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`).
+a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orthonormal basis, gives
+`∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`).
 
 ## Main results
 
@@ -56,10 +55,8 @@ a real orthonormal basis `(bᵢ)` expands every complex-linear functional as
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
-* `OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`: the expansion of a complex-linear functional
-  in a real orthonormal basis.
-* `TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq`: the expansion of a complex-linear functional in a
-  family of real orthonormal bases weighted by a partition of unity `∑ᵢ rᵢ² = 1`.
+* `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
+  inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
 
 public section
@@ -209,51 +206,17 @@ end TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Module ℂ E]
   [IsScalarTower ℝ ℂ E]
 
-/-- **Expansion in a real orthonormal basis.** If `b` is a real orthonormal basis of a complex
-vector space `E` with a real inner product, every complex-linear functional `l` on `E` is
-`l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`, for the complex-linear extensions
+/-- **Parseval families and the complex pairings.** Let `E` be a complex vector space with a real
+inner product, and `(vᵢ)` a finite family with `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for every `y`, a Parseval frame
+for the real inner product. Then `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex-linear extensions
 `⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
-theorem OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (l : Module.Dual ℂ E) (y : E) :
-    l y = 2⁻¹ * ∑ i, l (b i) * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (b i)) y := by
-  -- `l` is real-linear, so it is determined by its values on the real basis.
-  have hl (z : E) : l z = ∑ i, (⟪b i, z⟫_ℝ : ℂ) * l (b i) := by
-    conv_lhs => rw [← b.sum_repr' z]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← algebraMap_smul ℂ, map_smul, smul_eq_mul, Complex.coe_algebraMap]
-  have hI : l (Complex.I • y) = Complex.I * l y := by rw [map_smul, smul_eq_mul]
-  have h2 : ∑ i, l (b i) * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (b i)) y =
-      l y - Complex.I * l (Complex.I • y) := by
-    rw [hl y, hl (Complex.I • y), Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [TauCeti.extendRCLike_innerₗ_apply]
-    ring
-  rw [h2, hI, ← mul_assoc, Complex.I_mul_I]
-  ring
-
-/-- **Expansion in a family of real orthonormal bases.** If `∑ᵢ rᵢ² = 1` and `(eᵢ a)ₐ` is a real
-orthonormal basis of `E` whenever `rᵢ ≠ 0`, then every complex-linear functional `l` on `E` is
-`l y = ∑ᵢ ∑ₐ ½ rᵢ l (eᵢ a) ⟪rᵢ eᵢ a, y⟫_ℂ`, for the complex-linear extensions
-`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
-theorem TauCeti.sum_sum_mul_extendRCLike_innerₗ_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {r : ι → ℝ} (hr : ∑ i, r i ^ 2 = 1) {e : ι → κ → E}
-    (he : ∀ i, r i ≠ 0 → Orthonormal ℝ (e i) ∧ ⊤ ≤ Submodule.span ℝ (Set.range (e i)))
-    (l : Module.Dual ℂ E) (y : E) :
-    ∑ i, ∑ a, 2⁻¹ * (r i * l (e i a)) *
-      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (r i • e i a)) y = l y := by
-  have key (i : ι) : ∑ a, 2⁻¹ * (r i * l (e i a)) *
-      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (r i • e i a)) y = ((r i ^ 2 : ℝ) : ℂ) * l y := by
-    by_cases hri : r i = 0
-    · simp [hri]
-    obtain ⟨hon, hsp⟩ := he i hri
-    rw [(OrthonormalBasis.mk hon hsp).eq_sum_mul_extendRCLike_innerₗ l y, OrthonormalBasis.coe_mk,
-      Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    simp only [TauCeti.extendRCLike_innerₗ_apply, real_inner_smul_left]
-    push_cast
-    ring
-  rw [Finset.sum_congr rfl fun i _ ↦ key i, ← Finset.sum_mul, ← Complex.ofReal_sum, hr,
-    Complex.ofReal_one, one_mul]
+theorem TauCeti.sum_extendRCLike_innerₗ_smul_eq {ι : Type*} [Fintype ι] {v : ι → E}
+    (hv : ∀ y, ∑ i, ⟪v i, y⟫_ℝ • v i = y) (y : E) :
+    ∑ i, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (v i)) y • v i = (2 : ℂ) • y := by
+  have h (z : E) : ∑ i, (⟪v i, z⟫_ℝ : ℂ) • v i = z := by
+    simpa only [← Complex.coe_algebraMap, algebraMap_smul] using hv z
+  simp only [TauCeti.extendRCLike_innerₗ_apply, sub_smul, Finset.sum_sub_distrib, mul_smul]
+  rw [← Finset.smul_sum, h, h, smul_smul, Complex.I_mul_I, neg_one_smul, sub_neg_eq_add,
+    two_smul]
 
 end ExtendRCLike
