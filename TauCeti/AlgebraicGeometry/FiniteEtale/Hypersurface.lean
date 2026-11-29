@@ -120,7 +120,7 @@ private lemma exists_overHom_lift_hypersurface [Module.Finite A B] [Module.Flat 
     (mem_puncturedSpectrum_iff A₀ x).mpr fun hx' ↦ hx (hx' ▸ ht)
   have hΓ := TauCeti.AlgebraicGeometry.isIso_appTop_pullback_fst_ι_of_isWeaklyRegular
     (B ⧸ J) (puncturedSpectrum A₀) hab (hD ha₀) (hD hb₀)
-  exact exists_overHom_lift_quotient I hΓ
+  exact I.exists_overHom_lift_quotient hΓ
     (exists_lift_of_etale_puncturedSpectrum (hmem₀ ha₀) (hmem₀ hb₀) hr)
 
 private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}

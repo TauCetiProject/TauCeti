@@ -67,7 +67,7 @@ punctured spectrum of `A` has `B` as its ring of global functions.
   an affine form of Stacks, Lemma 58.20.1 (0BM8).
 * `TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_isIntegrallyClosed`: the finite
   normal case.
-* `TauCeti.IsLocalRing.exists_overHom_lift_quotient`: section recovery on a punctured quotient
+* `Ideal.exists_overHom_lift_quotient`: section recovery on a punctured quotient
   and lifting algebra homomorphisms across the quotient lift morphisms of affine schemes.
 * `TauCeti.IsLocalRing.isIso_appTop_pullback_fst_puncturedSpectrum`: the finite normal case,
   as recovery of `B` from the base change of `Spec B` to the punctured spectrum.
@@ -161,7 +161,7 @@ open CategoryTheory.Limits
 /-- If `Spec (B ⧸ I.map (algebraMap A B))` is recovered from its sections over the punctured
 spectrum of `A ⧸ I`, and algebra maps from `C` lift across the quotient, then morphisms over
 that punctured spectrum lift to maps `Spec B ⟶ Spec C` over `Spec A`. -/
-theorem exists_overHom_lift_quotient {A B C : Type u} [CommRing A] [CommRing B]
+theorem _root_.Ideal.exists_overHom_lift_quotient {A B C : Type u} [CommRing A] [CommRing B]
     [Algebra A B] [CommRing C] [Algebra A C] (I : Ideal A) [IsLocalRing (A ⧸ I)]
     (hΓ : IsIso (pullback.fst (Spec.algebraMap (A ⧸ I) (B ⧸ I.map (algebraMap A B)))
       (puncturedSpectrum (A ⧸ I)).ι).appTop)
