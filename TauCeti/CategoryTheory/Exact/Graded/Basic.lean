@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.CatCommSq
 public import TauCeti.CategoryTheory.Exact.Equivalence
+import Mathlib.CategoryTheory.CatCommSq
 
 /-!
 # Graded exact categories

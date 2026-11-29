@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Exact.Functor
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Square
 
 /-!
 # Exact equivalences and transport of exact structures
