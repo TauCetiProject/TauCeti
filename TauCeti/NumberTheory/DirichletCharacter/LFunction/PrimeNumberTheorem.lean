@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 The sum of `χ(n) Λ(n)` up to `x` has main term `x` for the principal character and `0`
 otherwise. The pole-cleared logarithmic derivative supplies Ingham's transfer theorem with a
-width proportional to `log (|Im s| + 3)⁻²⁵`; this yields an error of size
+width proportional to `1 / (log (|Im s| + 3))^25`; this yields an error of size
 `x exp (-c (log x)^(1/26))`, and in particular saves every fixed power of `log x`.
 
 The logarithmic-derivative input is the fixed-character region of
