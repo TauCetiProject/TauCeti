@@ -35,7 +35,15 @@ namespace AlgebraicGeometry
 
 namespace Scheme.Hom
 
-private lemma exists_finite_basicOpen_immersion
+private lemma isUnit_res_of_le_basicOpen {X : Scheme.{u}} {U V : X.Opens}
+    (r : Γ(X, U)) (h : V ≤ X.basicOpen r) :
+    IsUnit (X.presheaf.map (homOfLE (h.trans (X.basicOpen_le r))).op r) := by
+  have hu : IsUnit (X.presheaf.map (homOfLE h).op
+      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
+    (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
+  simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
+
+private lemma exists_finset_coords_isImmersion_on_basicOpen
     {X S : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
     (f : X ⟶ S) [LocallyOfFiniteType f]
     (r : Γ(X, ⊤)) (hr : IsAffineOpen (X.basicOpen r))
@@ -63,28 +71,28 @@ private lemma exists_finite_basicOpen_immersion
         (AffineSpace.coord S j))
   let γ := (g.appLE W (X.basicOpen r) hgW).hom
   have hcoord (i : ι) : γ (Y.presheaf.map (homOfLE le_top).op
-      (AffineSpace.coord S i)) = algebraMap Γ(X, ⊤) Γ(X, X.basicOpen r) (v i) :=
-    AffineSpace.homOfVector_appLE_coord f v W (X.basicOpen r) hgW i
+      (AffineSpace.coord S i)) = algebraMap Γ(X, ⊤) Γ(X, X.basicOpen r) (v i) := by
+    rw [Scheme.algebra_section_section_basicOpen, RingHom.algebraMap_toAlgebra]
+    exact AffineSpace.homOfVector_appLE_coord f v W (X.basicOpen r) hgW i
   have hsurj : Function.Surjective γ := by
     apply hs γ
     · intro a
       refine ⟨p.appLE V W inf_le_left a, ?_⟩
-      -- Express evaluation as composition to use the structural morphism equation.
       change (p.appLE V W inf_le_left ≫ g.appLE W _ hgW) a = _
       simp only [Scheme.Hom.appLE_comp_appLE, g, p, Y,
         AffineSpace.homOfVector_over]
     · intro a ha
       obtain ⟨i, rfl⟩ := hvs a ha
       exact ⟨_, hcoord i⟩
-    · refine ⟨Y.presheaf.map (homOfLE le_top).op (AffineSpace.coord S j), ?_, ?_⟩
-      · have hu := (Y.toRingedSpace.isUnit_res_basicOpen (AffineSpace.coord S j)).map
-          (Y.presheaf.map (homOfLE (show W ≤ _ from inf_le_right)).op).hom
-        -- Express the two restrictions as a composite so functoriality combines them.
-        change IsUnit ((Y.presheaf.map
-          (homOfLE (Y.basicOpen_le (AffineSpace.coord S j))).op ≫ Y.presheaf.map
-          (homOfLE (show W ≤ _ from inf_le_right)).op) (AffineSpace.coord S j)) at hu
-        simpa only [← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
-      · simpa only [hj] using hcoord j
+    · obtain ⟨u, hu⟩ := isUnit_res_of_le_basicOpen (AffineSpace.coord S j)
+        (inf_le_right : W ≤ Y.basicOpen (AffineSpace.coord S j))
+      have hunit : γ (u : Γ(Y, W)) = algebraMap Γ(X, ⊤) Γ(X, X.basicOpen r) r := by
+        rw [hu]
+        simpa only [hj] using hcoord j
+      have hmul : γ (u : Γ(Y, W)) * γ (↑(u⁻¹) : Γ(Y, W)) = 1 := by simp [← map_mul]
+      rw [hunit] at hmul
+      exact ⟨_, (IsLocalization.Away.algebraMap_isUnit r).mul_left_cancel
+        (hmul.trans (IsLocalization.Away.mul_invSelf r).symm)⟩
   have : IsClosedImmersion (g.resLE W (X.basicOpen r) hgW) := by
     have : IsAffine (X.basicOpen r).toScheme := hr
     have : IsAffine W.toScheme := hW
@@ -115,7 +123,7 @@ theorem exists_isImmersion_affineSpace {X S : Scheme.{u}} [X.IsQuasiAffine]
     (fun x : X ↦ (X.basicOpen (r x) : Set X))
     (fun x ↦ (X.basicOpen (r x)).isOpen) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxr x⟩)
   choose s hs using fun j : t ↦
-    exists_finite_basicOpen_immersion f (r j) (hr j) (V j) (hV j) (hrV j)
+    exists_finset_coords_isImmersion_on_basicOpen f (r j) (hr j) (V j) (hV j) (hrV j)
   let ι := Σ j : t, Option (s j)
   let v : ι → Γ(X, ⊤) := fun i ↦ i.2.elim (r i.1) (fun a ↦ a.val)
   refine ⟨ι, inferInstance, AffineSpace.homOfVector f v, ?_,
@@ -131,9 +139,7 @@ theorem exists_isImmersion_affineSpace {X S : Scheme.{u}} [X.IsQuasiAffine]
     rfl
   refine ⟨U, ?_, ?_⟩
   · -- Membership in a target open is membership in its inverse image on the source.
-    change x ∈ AffineSpace.homOfVector f v ⁻¹ᵁ U
-    rw [heq]
-    exact hxy
+    exact (Scheme.Hom.mem_preimage (AffineSpace.homOfVector f v)).mp (heq.symm ▸ hxy)
   · rw [heq]
     exact hs j v ⟨j, none⟩ rfl fun a ha ↦ ⟨⟨j, some ⟨a, ha⟩⟩, rfl⟩
 

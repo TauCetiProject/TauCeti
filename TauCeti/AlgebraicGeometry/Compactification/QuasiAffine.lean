@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+public import TauCeti.AlgebraicGeometry.Compactification.AffineSpace
 public import TauCeti.AlgebraicGeometry.Compactification.Basic
 import TauCeti.AlgebraicGeometry.AffineSpace.Immersion
 import TauCeti.AlgebraicGeometry.Compactification.Immersion
-import TauCeti.AlgebraicGeometry.Compactification.ProjectiveClosure
 
 /-!
 # Compactifying quasi-affine schemes
@@ -31,22 +30,6 @@ open CategoryTheory CategoryTheory.Limits
 universe u
 
 namespace AlgebraicGeometry
-
-namespace AffineSpace
-
-/-- The projection from finite-dimensional affine space over any scheme is compactifiable. -/
-theorem nonempty_compactification_over (ι : Type u) [Finite ι] (S : Scheme.{u}) :
-    Nonempty (TauCeti.Compactification (𝔸(ι; S) ↘ S)) := by
-  let S₀ := Spec (.of (ULift.{u} ℤ))
-  let g : S ⟶ S₀ := specULiftZIsTerminal.from S
-  let p : 𝔸(ι; S₀) ⟶ S₀ := 𝔸(ι; S₀) ↘ S₀
-  have : Smooth p := (smoothOfRelativeDimension ι S₀).smooth
-  have : LocallyOfFiniteType p := inferInstance
-  obtain ⟨C⟩ := TauCeti.nonempty_denseCompactification_of_isAffine p
-  let h := isPullback_map (n := ι) g
-  exact ⟨(C.obj.baseChange g).precomp h.isoPullback.hom h.isoPullback_hom_snd⟩
-
-end AffineSpace
 
 /-- A quasi-compact morphism locally of finite type from a quasi-affine scheme has a
 schematically dense compactification over its target. -/

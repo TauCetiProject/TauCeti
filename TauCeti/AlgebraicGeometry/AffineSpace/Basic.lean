@@ -54,12 +54,11 @@ lemma homOfVector_appLE_coord {X S : Scheme.{u}} {ι : Type u}
     (e : U ≤ AffineSpace.homOfVector f v ⁻¹ᵁ W) (i : ι) :
     (AffineSpace.homOfVector f v).appLE W U e
       (𝔸(ι; S).presheaf.map (homOfLE le_top).op (AffineSpace.coord S i)) =
-        X.presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op (v i) := by
+        X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (v i) := by
   rw [← CommRingCat.comp_apply, Scheme.Hom.map_appLE]
-  -- At the top open, `appLE` is `appTop` followed by restriction.
-  change X.presheaf.map _ ((homOfVector f v).appTop _) = _
-  rw [homOfVector_appTop_coord]
-  rfl
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply]
+  exact congrArg (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op)
+    (homOfVector_appTop_coord f v i)
 
 variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A] {m n : Type u}
 
