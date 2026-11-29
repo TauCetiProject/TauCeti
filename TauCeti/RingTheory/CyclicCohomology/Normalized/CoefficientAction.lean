@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.TensorCoordinates
+public import Mathlib.Algebra.Homology.Linear
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.Algebra.Homology.Linear
@@ -127,7 +128,8 @@ theorem zerothFactorChainMap_f (a : A) (n : ℕ) :
       (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (zerothFactorMul R A n a) := by
   simp [zerothFactorChainMap, ChainComplex.ofHom]
 
-private theorem zerothFactorChainMap_add (a b : A) :
+/-- The zeroth-factor chain endomorphism is additive in the coefficient. -/
+theorem zerothFactorChainMap_add (a b : A) :
     zerothFactorChainMap R A (a + b) = zerothFactorChainMap R A a + zerothFactorChainMap R A b := by
   apply HomologicalComplex.Hom.ext
   funext n
@@ -139,7 +141,8 @@ private theorem zerothFactorChainMap_add (a b : A) :
   simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom, ModuleCat.hom_add]
     using (zerothFactorAction R A n).map_add a b
 
-private theorem zerothFactorChainMap_mul (a b : A) :
+/-- Multiplication of coefficients corresponds to composition of the chain endomorphisms. -/
+theorem zerothFactorChainMap_mul (a b : A) :
     zerothFactorChainMap R A (a * b) = zerothFactorChainMap R A b ≫ zerothFactorChainMap R A a := by
   apply HomologicalComplex.Hom.ext
   funext n
@@ -152,7 +155,9 @@ private theorem zerothFactorChainMap_mul (a b : A) :
   simpa only [zerothFactorAction_apply, ModuleCat.hom_ofHom, ModuleCat.hom_comp,
     Module.End.mul_eq_comp] using (zerothFactorAction R A n).map_mul a b
 
-private theorem zerothFactorChainMap_zero : zerothFactorChainMap R A 0 = 0 := by
+/-- The zero coefficient acts by the zero chain endomorphism. -/
+@[simp]
+theorem zerothFactorChainMap_zero : zerothFactorChainMap R A 0 = 0 := by
   apply HomologicalComplex.Hom.ext
   funext n
   apply (cancel_mono (chainComplexXIso R A n).hom).mp
@@ -163,7 +168,9 @@ private theorem zerothFactorChainMap_zero : zerothFactorChainMap R A 0 = 0 := by
       ModuleCat.hom_zero] using (zerothFactorAction R A n).map_zero)
   rw [hd, comp_zero]
 
-private theorem zerothFactorChainMap_one : zerothFactorChainMap R A 1 = 𝟙 _ := by
+/-- The unit coefficient acts by the identity chain endomorphism. -/
+@[simp]
+theorem zerothFactorChainMap_one : zerothFactorChainMap R A 1 = 𝟙 _ := by
   apply HomologicalComplex.Hom.ext
   funext n
   apply (cancel_mono (chainComplexXIso R A n).hom).mp
@@ -199,7 +206,8 @@ def zerothFactorHomologyAction (n : ℕ) :
 theorem zerothFactorHomologyAction_apply (n : ℕ) (a : A) :
     zerothFactorHomologyAction R A n a = (zerothFactorHomologyMap R A n a).hom := (rfl)
 
-private theorem zerothFactorChainMap_algebraMap (r : R) :
+/-- A coefficient from the base ring acts by the corresponding scalar on chains. -/
+theorem zerothFactorChainMap_algebraMap (r : R) :
     zerothFactorChainMap R A (algebraMap R A r) = r • 𝟙 _ := by
   apply HomologicalComplex.Hom.ext
   funext n
