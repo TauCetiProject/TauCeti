@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Covering.DisjointCover
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
 /-!
-# Measurable multiplicities for locally compact sources
+# Measurable multiplicities and weighted fiber sums
 
 For a continuous map `f : X → Y` from a locally compact, second-countable
 `T₀` space to a Hausdorff measurable space with measurable open sets, the function
@@ -26,6 +26,14 @@ If a continuous map `g : Y → Z` into another such target satisfies
 `ν (g '' s) ≤ C * μ s` on every σ-compact set `s`, the integrated fiber
 cardinality of `g ∘ f` against `ν` is at most `C` times that of `f` against
 `μ`. This compares volumes counted with multiplicity under postcomposition.
+
+For a weight `w : X → ℝ≥0∞` and a set `s`, the weighted fiber sum
+`y ↦ ∑' x : s ∩ f ⁻¹' {y}, w x` vanishes off `f '' s`
+(`MeasureTheory.support_tsum_fiber_subset_image`) and is additive over disjoint unions
+(`MeasureTheory.tsum_fiber_iUnion`). Two-sided comparisons between its integral and the integral
+of a density, known on every null-measurable subset of an open patch around each point of a
+Lindelöf set, glue to the whole set
+(`MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpen`).
 -/
 
 public section
@@ -229,7 +237,7 @@ null-measurable Lindelöf set `s` the weighted fiber integral of `f` and the int
 compare with a factor `k` on every null-measurable subset of `s` inside an open patch, then they
 compare with the same factor on `s`. Almost-everywhere measurability of the weighted fiber sums
 also extends to `s`. -/
-theorem tsum_fiber_comparison_glue [TopologicalSpace X]
+theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace Y]
     {μ : Measure X} {ν : Measure Y} {s : Set X} {f : X → Y} {w J : X → ℝ≥0∞} {k : ℝ≥0∞}
     (hs : NullMeasurableSet s μ) (hsL : IsLindelof s)

@@ -20,7 +20,10 @@ normed space, whose extended distance is the Riemannian distance of a continuous
 metric. A map from `M` to a finite-dimensional real normed space that is locally Lipschitz on an
 open set `U` is differentiable at almost every point of `U`: the points of `U` where it is not
 differentiable form a chartwise null set, and so a set of Riemannian volume zero when `M` is
-Lindelöf.
+Lindelöf. In the other direction, a map from a finite-dimensional real normed space into `M`
+that is locally Lipschitz on an open set is differentiable at almost every point of that set for
+any additive Haar measure: near each point it reads, through the chart at its image, as a locally
+Lipschitz map between normed spaces.
 
 Inverses of extended charts are locally Lipschitz into `M` on the interior of their targets
 (`TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt`), so in such a chart the map
@@ -39,6 +42,9 @@ set (`TauCeti.isNullSet_boundary`).
   point of `U` for the Riemannian volume.
 * `LocallyLipschitz.ae_mdifferentiableAt` and `LipschitzWith.ae_mdifferentiableAt`: a locally
   Lipschitz map is differentiable almost everywhere.
+* `LocallyLipschitzOn.ae_restrict_mdifferentiableAt`: in the reverse direction, a map from a
+  finite-dimensional real normed space into `M` that is locally Lipschitz on an open set `O` is
+  differentiable at almost every point of `O`, for any additive Haar measure.
 
 ## References
 
@@ -151,9 +157,11 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
 attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
   normedSpaceTangentSpaceVectorSpace
 
-/-- Rademacher's theorem in manifold coordinates, restricted to an open Lipschitz domain. -/
-theorem ae_mdifferentiableAt_of_locallyLipschitzOn {f : F → M} {O : Set F}
-    {μ : Measure F} [Measure.IsAddHaarMeasure μ] (hO : IsOpen O) (hf : LocallyLipschitzOn O f) :
+/-- **Rademacher's theorem for maps into a Riemannian manifold.** A map from a
+finite-dimensional real normed space into `M` that is locally Lipschitz on an open set `O` is
+differentiable at almost every point of `O`, for any additive Haar measure. -/
+theorem _root_.LocallyLipschitzOn.ae_restrict_mdifferentiableAt {f : F → M} {O : Set F}
+    (hf : LocallyLipschitzOn O f) (hO : IsOpen O) {μ : Measure F} [Measure.IsAddHaarMeasure μ] :
     ∀ᵐ x ∂μ.restrict O, MDifferentiableAt 𝓘(ℝ, F) I f x := by
   have hpatch (x : O) :
       ∃ U : Set F, x.val ∈ U ∧ IsOpen U ∧
