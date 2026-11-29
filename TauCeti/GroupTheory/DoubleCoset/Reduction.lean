@@ -25,9 +25,10 @@ namespace TauCeti
 variable {G A B C : Type*} [Group G] [MulOneClass A] [Group B] [Group C]
   {Γ K : Subgroup G} {g : G}
 
-/-- Reduction is injective on a torsion double-coset stabilizer if the local projection is
-injective on the left subgroup and the integral reduction kernel is torsion-free. The
-stabilizer here is read inside the level `K`, not inside `Γ`. -/
+/-- Reduction is injective on a torsion double-coset stabilizer if the local projection `π` is
+injective on `Γ`, its restriction to `K` factors as `j ∘ ρ` through the integral group `B`, and
+the kernel of the reduction `r` is torsion-free. The stabilizer is read inside the level `K`,
+not inside `Γ`. -/
 theorem injective_comp_mackeyToK_of_isMulTorsionFree_ker
     {π : G →* A} (hπ : Set.InjOn π Γ) {j : B →* A} {ρ : K →* B}
     (hρ : j.comp ρ = π.domRestrict K) (r : B →* C) [IsMulTorsionFree r.ker]
