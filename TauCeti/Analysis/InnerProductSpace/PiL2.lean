@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -317,10 +318,8 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
       √2 * ‖(single i 1 - single j 1 : EuclideanSpace ℝ ι)‖ := by
   rcases eq_or_ne i j with rfl | hij
   · simp
-  have hnorm : ‖(single i 1 - single j 1 : EuclideanSpace ℝ ι)‖ = √2 := by
-    rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real]
-    norm_num [EuclideanSpace.inner_single_left, hij.symm]
-  rw [hnorm, Real.mul_self_sqrt zero_le_two]
+  rw [(EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := ι)).norm_sub_eq_sqrt_two hij,
+    Real.mul_self_sqrt zero_le_two]
   norm_num [hij, hij.symm]
 
 /-- The map `v ↦ v i - v j` on real Euclidean space is `√2`-Lipschitz. -/
