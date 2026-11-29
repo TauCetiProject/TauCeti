@@ -82,8 +82,9 @@ theorem Theory.mem_randomGraph {φ : Language.graph.Sentence} :
     φ ∈ Theory.randomGraph ↔ φ ∈ Theory.simpleGraph ∨ ∃ m n, graphExtensionAxiom m n = φ := by
   simp only [Theory.randomGraph, Set.mem_union, Set.mem_range, Prod.exists]
 
-/-- Each extension axiom belongs to the random-graph theory. -/
-@[simp]
+/-- Each extension axiom belongs to the random-graph theory. The priority lets `simp` discharge
+explicit axiom membership before expanding the general membership characterization. -/
+@[simp high]
 theorem Theory.graphExtensionAxiom_mem_randomGraph (m n : ℕ) :
     graphExtensionAxiom m n ∈ Theory.randomGraph :=
   mem_randomGraph.mpr (.inr ⟨m, n, rfl⟩)
