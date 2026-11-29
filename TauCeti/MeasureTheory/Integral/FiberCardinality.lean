@@ -15,11 +15,14 @@ import Mathlib.Topology.Separation.CountableSeparatingOn
 /-!
 # Measurable multiplicities for locally compact sources
 
-Finite partitions by the initial segments of a countable family of closed sets
-give a monotone approximation to the cardinality of each fiber. Every cell has
-σ-compact image under a continuous map, so the approximations are measurable.
-If image measure satisfies a uniform bound, integration of the cardinality against
-the target measure gives a corresponding bound on volume counted with multiplicity.
+For a continuous map `f : X → Y` from a locally compact, second-countable
+`T₀` space to a Hausdorff measurable space with measurable open sets, the function
+`y ↦ #(f ⁻¹' {y})` is measurable as an extended nonnegative real-valued function.
+
+If a continuous map `g : Y → Z` into another such target satisfies
+`ν (g '' s) ≤ C * μ s` on every σ-compact set `s`, the integrated fiber
+cardinality of `g ∘ f` against `ν` is at most `C` times that of `f` against
+`μ`. This compares volumes counted with multiplicity under postcomposition.
 -/
 
 public section
