@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.BaseChange
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Geometry of general-linear weight Levis
@@ -75,6 +76,42 @@ theorem weightLeviPolynomialGenericMatrix_apply_of_ne (w : Fin N → ℤ)
     {i j : Fin N} (hij : w i ≠ w j) :
     weightLeviPolynomialGenericMatrix R w i j = 0 := by
   simp only [weightLeviPolynomialGenericMatrix, hij, dite_false]
+
+/-- Evaluating the generic block-diagonal matrix commutes with a change of coefficients. -/
+theorem weightLeviPolynomialGenericMatrix_map_eval_comp {S : Type*} [CommRing S]
+    (w : Fin N → ℤ) (f : R →+* S) (y : WeightLeviIndex w → R) :
+    (weightLeviPolynomialGenericMatrix S w).map (MvPolynomial.eval (f ∘ y)) =
+      ((weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y)).map f := by
+  ext i j
+  by_cases hij : w i = w j <;> simp [hij]
+
+/-- Evaluating the generic block-diagonal matrix at the points where its determinant is a unit
+produces exactly the underlying matrices of the Levi subgroup. -/
+theorem range_weightLeviPolynomialGenericMatrix_map_eval (w : Fin N → ℤ) :
+    Set.range (fun y : {y : WeightLeviIndex w → R //
+        IsUnit (MvPolynomial.eval y (weightLeviPolynomialGenericMatrix R w).det)} ↦
+      (weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y.val)) =
+    Set.range (fun g : TauCeti.leviSubgroup w R ↦ (g.val : Matrix (Fin N) (Fin N) R)) := by
+  ext A
+  simp only [Set.mem_range]
+  constructor
+  · rintro ⟨y, rfl⟩
+    have hy : IsUnit ((weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y.val)).det :=
+      by simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using y.property
+    refine ⟨⟨Matrix.GeneralLinearGroup.mk'' _ hy, (TauCeti.mem_leviSubgroup w).2 ?_⟩, rfl⟩
+    intro i j hij
+    simp [hij]
+  · rintro ⟨g, rfl⟩
+    let y : WeightLeviIndex w → R := fun ij ↦ (g.val : Matrix (Fin N) (Fin N) R) ij.val.1 ij.val.2
+    have hy : (weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y) =
+        (g.val : Matrix (Fin N) (Fin N) R) := by
+      ext i j
+      by_cases hij : w i = w j
+      · simp [hij, y]
+      · simp [hij, (TauCeti.mem_leviSubgroup w).mp g.property i j hij]
+    refine ⟨⟨y, ?_⟩, hy⟩
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, hy]
+    exact (Matrix.isUnit_iff_isUnit_det _).mp g.val.isUnit
 
 /-- The localized polynomial presentation of a weight Levi. -/
 abbrev WeightLeviCoordinateRing (w : Fin N → ℤ) :=
