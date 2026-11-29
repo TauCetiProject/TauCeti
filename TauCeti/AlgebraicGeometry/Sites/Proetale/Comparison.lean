@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Universe
 public import TauCeti.Algebra.Category.ModuleCat.ULift
+public import TauCeti.AlgebraicGeometry.Sites.Etale.ULift
 public import TauCeti.AlgebraicGeometry.Sites.Proetale.EtaleComparison
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
-public import TauCeti.CategoryTheory.Sites.ULift
 
 /-!
 # The étale to pro-étale comparison with lifted coefficients
@@ -24,9 +23,12 @@ pro-étale cohomology, then applies the inverse image of the inclusion of sites.
 * `Scheme.proetaleComparisonAddCommGrpConstantSheafIso`: the abelian-group comparison sends the
   constant sheaf with value `M` to the constant pro-étale sheaf with value the universe lift of
   `M`. The universe lift preserves sheafification on the small étale site
-  (`Scheme.preservesSheafification_smallEtaleTopology_uliftFunctor`, through the dense subsite
-  of affine étale schemes), so it commutes with constant sheaves; the inclusion of the étale site
-  into the pro-étale site is final, so its inverse image preserves constant sheaves.
+  (`Scheme.preservesSheafification_smallEtaleTopology_addCommGrpCat_uliftFunctor`, through the
+  dense subsite of affine étale schemes), so it commutes with constant sheaves; the inclusion of
+  the étale site into the pro-étale site is final, so its inverse image preserves constant
+  sheaves. Its forward and inverse maps are described by
+  `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_hom` and
+  `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_inv`.
 -/
 
 public section
@@ -61,7 +63,7 @@ theorem proetaleComparison_def :
   rfl
 
 /-- The étale to pro-étale comparison for sheaves of abelian groups. -/
-noncomputable def proetaleComparisonAddCommGrp :
+@[expose] noncomputable def proetaleComparisonAddCommGrp :
     Sheaf (smallEtaleTopology X) AddCommGrpCat.{u} ⥤
       Sheaf (ProEt.topology X) AddCommGrpCat.{u + 1} :=
   sheafCompose _ AddCommGrpCat.uliftFunctor.{u + 1} ⋙
@@ -75,24 +77,6 @@ theorem proetaleComparisonAddCommGrp_def :
         proetalePullback X AddCommGrpCat.{u + 1} := by
   rfl
 
-/-- The universe lift of abelian groups preserves sheafification on the small affine étale site,
-which is essentially small. -/
-instance AffineEtale.preservesSheafification_topology_uliftFunctor :
-    (AffineEtale.topology X).PreservesSheafification AddCommGrpCat.uliftFunctor.{u + 1, u} := by
-  have := GrothendieckTopology.preservesSheafification_addCommGrpCat_uliftFunctor
-    ((equivSmallModel.{u} X.AffineEtale).inverse.inducedTopology (AffineEtale.topology X))
-  exact GrothendieckTopology.PreservesSheafification.transport (A := AddCommGrpCat.{u})
-    (AffineEtale.topology X)
-    ((equivSmallModel.{u} X.AffineEtale).inverse.inducedTopology (AffineEtale.topology X))
-    (equivSmallModel.{u} X.AffineEtale).inverse AddCommGrpCat.{u + 1} _
-
-/-- The universe lift of abelian groups preserves sheafification on the small étale site, of
-which the small affine étale site is a dense subsite. -/
-instance preservesSheafification_smallEtaleTopology_uliftFunctor :
-    (smallEtaleTopology X).PreservesSheafification AddCommGrpCat.uliftFunctor.{u + 1, u} :=
-  GrothendieckTopology.PreservesSheafification.transport (A := AddCommGrpCat.{u})
-    (smallEtaleTopology X) (AffineEtale.topology X) (AffineEtale.Spec X) AddCommGrpCat.{u + 1} _
-
 /-- **The comparison of constant sheaves.** The étale to pro-étale comparison for abelian groups
 sends the constant étale sheaf with value `M` to the constant pro-étale sheaf with value the
 universe lift of `M`: the universe lift commutes with constant sheaves, as it preserves
@@ -105,5 +89,23 @@ noncomputable def proetaleComparisonAddCommGrpConstantSheafIso (M : AddCommGrpCa
   (proetalePullback X AddCommGrpCat.{u + 1}).mapIso
       ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).app M) ≪≫
     (toProEt X).sheafPullbackConstantSheafIso _ _ _ _
+
+/-- The forward map of `proetaleComparisonAddCommGrpConstantSheafIso`: the inverse image of the
+comparison of the lifted constant sheaf with the constant sheaf of the lift, followed by the
+inverse image of constant sheaves along `toProEt X`. -/
+theorem proetaleComparisonAddCommGrpConstantSheafIso_hom (M : AddCommGrpCat.{u}) :
+    (proetaleComparisonAddCommGrpConstantSheafIso X M).hom =
+      (proetalePullback X AddCommGrpCat.{u + 1}).map
+          ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).hom.app M) ≫
+        ((toProEt X).sheafPullbackConstantSheafIso _ _ _ _).hom := by
+  rfl
+
+/-- The inverse map of `proetaleComparisonAddCommGrpConstantSheafIso`. -/
+theorem proetaleComparisonAddCommGrpConstantSheafIso_inv (M : AddCommGrpCat.{u}) :
+    (proetaleComparisonAddCommGrpConstantSheafIso X M).inv =
+      ((toProEt X).sheafPullbackConstantSheafIso _ _ _ _).inv ≫
+        (proetalePullback X AddCommGrpCat.{u + 1}).map
+          ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).inv.app M) := by
+  rfl
 
 end AlgebraicGeometry.Scheme

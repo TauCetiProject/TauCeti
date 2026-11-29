@@ -232,7 +232,7 @@ instance final_etaleForget : (Etale.forget X).Final :=
 /-- **`a_X^{-1}` of a constant sheaf is constant.** The inverse image of `a_X` sends the constant
 étale sheaf with value `M` to the constant big fppf sheaf with value `M`, since the inclusion of
 étale `X`-schemes among all `X`-schemes is final. -/
-noncomputable def aXPullbackConstantSheafIso [HasWeakSheafify (smallEtaleTopology X) A]
+noncomputable abbrev aXPullbackConstantSheafIso [HasWeakSheafify (smallEtaleTopology X) A]
     [HasWeakSheafify (fppfTopology.over X) A] (M : A) :
     (aXPullback X A).obj ((constantSheaf (smallEtaleTopology X) A).obj M) ≅
       (constantSheaf (fppfTopology.over X) A).obj M :=
