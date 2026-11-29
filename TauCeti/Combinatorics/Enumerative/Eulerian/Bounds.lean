@@ -215,6 +215,28 @@ private lemma pow_sq_le_sq_eulerianNumber {n s : ℕ} (hs : 1 ≤ s)
       rw [mul_pow, ← pow_mul, mul_comm 2 n, pow_mul]; norm_num
     _ ≤ (eulerianNumber n (s - 1) : ℝ) ^ 2 := pow_le_pow_left₀ (by positivity) hlow' 2
 
+private lemma two_mul_eulerianNumber_lt_of_scaled_bounds {n r : ℕ} {C N X : ℝ}
+    (hC : 0 < C) (h66 : 66 ≤ eulerianNumber n (r - 1))
+    (hnum : C * (eulerianNumber n (3 * r - 2) : ℝ) ≤ N)
+    (hconst : 2 * 66 * 64 * N < 65 * 25 * C * X)
+    (hsq : (25 : ℝ) / 64 * X ≤ (eulerianNumber n (r - 1) : ℝ) ^ 2) :
+    2 * eulerianNumber n (3 * r - 2) <
+      eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) := by
+  have hprod := mul_sq_le_sixtySix_mul_sub_one h66
+  have hA : 66 * 64 * C * ((2 : ℝ) * (eulerianNumber n (3 * r - 2) : ℝ)) ≤
+      2 * 66 * 64 * N := by nlinarith
+  have hB : 65 * 25 * C * X ≤ 66 * 64 * C *
+      ((eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) : ℕ) : ℝ) := by
+    have h1 : 65 * 25 * X ≤ 65 * 64 * (eulerianNumber n (r - 1) : ℝ) ^ 2 := by linarith
+    have h2 : 65 * 25 * X ≤ 66 * 64 *
+        ((eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) : ℕ) : ℝ) := h1.trans hprod
+    calc
+      65 * 25 * C * X = C * (65 * 25 * X) := by ring
+      _ ≤ C * (66 * 64 * ((eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) : ℕ) : ℝ)) :=
+        mul_le_mul_of_nonneg_left h2 hC.le
+      _ = _ := by ring
+  exact_mod_cast lt_of_mul_lt_mul_left ((hA.trans_lt hconst).trans_le hB) (by positivity)
+
 private lemma two_mul_eulerianNumber_lt_of_small_r {n r : ℕ} (hn : 21 ≤ n) (hr : 3 ≤ r)
     (h66 : 66 ≤ eulerianNumber n (r - 1))
     (hsmall : (r : ℝ) < (n : ℝ) / (Real.log ((n : ℝ) + 1) + 1)) :
@@ -237,15 +259,11 @@ private lemma two_mul_eulerianNumber_lt_of_small_r {n r : ℕ} (hn : 21 ≤ n) (
       _ = 8 ^ n * ((r : ℝ) ^ 2) ^ n := mul_pow _ _ _
   have hnat_r : (2 : ℝ) * 66 * 64 * 8 ^ n < 65 * 25 * 9 ^ n := by
     exact_mod_cast two_mul_66_64_mul_pow_eight_lt hn
-  have hprod := mul_sq_le_sixtySix_mul_sub_one h66
-  have hA : 66 * 64 * 9 ^ n * ((2 : ℝ) * (eulerianNumber n (3 * r - 2) : ℝ)) ≤
-      2 * 66 * 64 * 8 ^ n * ((r : ℝ) ^ 2) ^ n := by nlinarith
-  have hmul : (2 : ℝ) * 66 * 64 * 8 ^ n * ((r : ℝ) ^ 2) ^ n <
-      65 * 25 * 9 ^ n * ((r : ℝ) ^ 2) ^ n := mul_lt_mul_of_pos_right hnat_r (by positivity)
-  have hB : (65 : ℝ) * 25 * 9 ^ n * ((r : ℝ) ^ 2) ^ n ≤ 66 * 64 * 9 ^ n *
-      ((eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) : ℕ) : ℝ) := by
-    nlinarith [pow_pos (by norm_num : (0 : ℝ) < 9) n]
-  exact_mod_cast lt_of_mul_lt_mul_left ((hA.trans_lt hmul).trans_le hB) (by positivity)
+  have hconst : 2 * 66 * 64 * (8 ^ n * ((r : ℝ) ^ 2) ^ n) <
+      65 * 25 * 9 ^ n * ((r : ℝ) ^ 2) ^ n := by
+    simpa only [mul_assoc] using
+      mul_lt_mul_of_pos_right hnat_r (by positivity : 0 < ((r : ℝ) ^ 2) ^ n)
+  exact two_mul_eulerianNumber_lt_of_scaled_bounds (by positivity) h66 hup2 hconst hsq
 
 private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (hlt : 3 * r - 2 < n)
     (h66 : 66 ≤ eulerianNumber n (r - 1))
@@ -273,14 +291,11 @@ private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (
       2 * 66 * 64 * n.factorial = 1408 * (6 * n.factorial) := by ring
       _ ≤ 1408 * n ^ n := Nat.mul_le_mul_left 1408 h6
       _ < 1625 * n ^ n := Nat.mul_lt_mul_of_pos_right (by omega) (Nat.pow_pos (by omega))
-  have hup : eulerianNumber n (3 * r - 2) ≤ n.factorial := eulerianNumber_le_factorial n _
-  have hprod := mul_sq_le_sixtySix_mul_sub_one h66
-  have h1 : (66 : ℝ) * 64 * (2 * (eulerianNumber n (3 * r - 2) : ℝ)) ≤
-      2 * 66 * 64 * (n.factorial : ℝ) := by exact_mod_cast (by nlinarith)
-  have h2 : (2 : ℝ) * 66 * 64 * (n.factorial : ℝ) < 65 * 25 * (n : ℝ) ^ n := by
-    exact_mod_cast hfact_nat
-  exact_mod_cast (by linarith : (2 : ℝ) * (eulerianNumber n (3 * r - 2) : ℝ) <
-    ((eulerianNumber n (r - 1) * (eulerianNumber n (r - 1) - 1) : ℕ) : ℝ))
+  have hnum : (1 : ℝ) * (eulerianNumber n (3 * r - 2) : ℝ) ≤ (n.factorial : ℝ) := by
+    rw [one_mul]; exact_mod_cast eulerianNumber_le_factorial n _
+  have hconst : (2 : ℝ) * 66 * 64 * (n.factorial : ℝ) < 65 * 25 * 1 * (n : ℝ) ^ n := by
+    rw [mul_one]; exact_mod_cast hfact_nat
+  exact two_mul_eulerianNumber_lt_of_scaled_bounds zero_lt_one h66 hnum hconst hsq
 
 /-- For `3 ≤ r ≤ n - 2`, `2 * A(n, 3 * r - 2) < A(n, r - 1) * (A(n, r - 1) - 1)`
 (Lawrence–Sawin, Lemma C.4). -/

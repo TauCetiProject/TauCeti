@@ -341,16 +341,9 @@ lemma snocFin_symm_self {n : ℕ} (j : Fin (n + 1)) (π : Perm (Fin n)) :
 @[simp]
 lemma snocFin_symm_succAbove {n : ℕ} (j : Fin (n + 1))
     (π : Perm (Fin n)) (i : Fin n) :
-    (snocFin j π).symm (j.succAbove (π i)) = i.castSucc := by
+    (snocFin j π).symm (j.succAbove i) = (π.symm i).castSucc := by
   apply (snocFin j π).injective
   simp
-
-/-- The position of `j.succAbove i` in the inverse last-coordinate ordering
-`(snocFin j σ⁻¹)⁻¹`. -/
-lemma snocFin_inv_inv_succAbove {n : ℕ} (j : Fin (n + 1))
-    (σ : Perm (Fin n)) (i : Fin n) :
-    (snocFin j σ⁻¹)⁻¹ (j.succAbove i) = (σ i).castSucc := by
-  simpa [Perm.inv_def] using snocFin_symm_succAbove j σ⁻¹ (σ i)
 
 /-- The sign of the ordering with the distinguished coordinate last. -/
 @[simp]

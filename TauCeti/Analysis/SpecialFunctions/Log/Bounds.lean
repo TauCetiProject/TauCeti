@@ -295,50 +295,53 @@ private lemma nat_add_one_lt_exp_of_natSqrt_ge_eight {n : ℕ}
     nlinarith [sq_nonneg t, sq_nonneg (t ^ 2)]
   linarith
 
+private lemma nat_add_one_lt_exp_of_endpoint {r₀ m n : ℕ} (hr₀_pos : 0 < r₀)
+    (hm_ge : r₀ ≤ m + 1) (hmn : m ≤ n)
+    (hm_nonneg : 0 ≤ (m : ℝ) / (r₀ : ℝ) - 1)
+    (hm_poly : (m : ℝ) + 1 < ∑ k ∈ Finset.range 8,
+      ((m : ℝ) / (r₀ : ℝ) - 1) ^ k / (k.factorial : ℝ)) :
+    (n : ℝ) + 1 < exp ((n : ℝ) / (r₀ : ℝ) - 1) := by
+  have hm_exp : (m : ℝ) + 1 < exp ((m : ℝ) / (r₀ : ℝ) - 1) :=
+    hm_poly.trans_le (sum_le_exp_of_nonneg hm_nonneg 8)
+  have hm_log : log ((m : ℝ) + 1) < (m : ℝ) / (r₀ : ℝ) - 1 :=
+    (log_lt_iff_lt_exp (by positivity)).mpr hm_exp
+  have hdiv_le : log (((n : ℝ) + 1) / ((m : ℝ) + 1)) ≤
+      ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 :=
+    log_le_sub_one_of_pos (by positivity)
+  rw [log_div (by positivity) (by positivity)] at hdiv_le
+  have hdiff_le : ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 ≤ ((n : ℝ) - (m : ℝ)) / (r₀ : ℝ) := by
+    have heq : ((n : ℝ) + 1) / ((m : ℝ) + 1) - 1 = ((n : ℝ) - (m : ℝ)) / ((m : ℝ) + 1) := by
+      field_simp; ring
+    rw [heq]
+    exact div_le_div_of_nonneg_left (sub_nonneg.mpr (by exact_mod_cast hmn))
+      (by positivity) (by exact_mod_cast hm_ge)
+  have hlog_n : log ((n : ℝ) + 1) < (n : ℝ) / (r₀ : ℝ) - 1 := by
+    have hr : ((m : ℝ) / (r₀ : ℝ) - 1) + ((n : ℝ) - (m : ℝ)) / (r₀ : ℝ) =
+        (n : ℝ) / (r₀ : ℝ) - 1 := by
+      ring
+    linarith
+  exact (log_lt_iff_lt_exp (by positivity)).mp hlog_n
+
 private lemma nat_add_one_lt_exp_of_natSqrt_lt_eight {n : ℕ} (hn : 21 ≤ n)
     (hr₀ : Nat.sqrt (n - 1) + 1 < 8) :
     (n : ℝ) + 1 < exp ((n : ℝ) / ((Nat.sqrt (n - 1) + 1 : ℕ) : ℝ) - 1) := by
   set r₀ : ℕ := Nat.sqrt (n - 1) + 1
-  set y : ℝ := (n : ℝ) / (r₀ : ℝ) - 1
   have hsq1 : (r₀ - 1) ^ 2 ≤ n - 1 := by
     have hr1 : r₀ - 1 = Nat.sqrt (n - 1) := by simp [r₀]
     rw [hr1, Nat.pow_two]; exact Nat.sqrt_le (n - 1)
-  have hsq2 : n ≤ r₀ ^ 2 := Nat.le_sqrt_pred_add_one_sq n
   have hr₀_ge : 5 ≤ r₀ := by
     have : 4 ≤ Nat.sqrt (n - 1) := Nat.le_sqrt.mpr (by omega)
     omega
-  have hstep {m : ℕ} {a : ℝ} (hm : n + 1 ≤ m) (ha : 0 ≤ a) (hay : a ≤ y)
-      (hpoly : (m : ℝ) < ∑ k ∈ Finset.range 8, a ^ k / (k.factorial : ℝ)) :
-      (n : ℝ) + 1 < exp y :=
-    (by exact_mod_cast hm : (n : ℝ) + 1 ≤ m).trans_lt
-      (hpoly.trans_le ((sum_le_exp_of_nonneg ha 8).trans (exp_le_exp.mpr hay)))
   rcases (by omega : r₀ = 5 ∨ r₀ = 6 ∨ r₀ = 7) with h5 | h6 | h7
-  · rw [h5] at hsq1 hsq2; norm_num at hsq1 hsq2
-    rcases eq_or_lt_of_le hn with rfl | hn22
-    · exact hstep (m := 22) (a := 16 / 5) (by omega) (by norm_num)
-        (by dsimp [y]; rw [h5]; norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
-    · exact hstep (m := 26) (a := 17 / 5) (by omega) (by norm_num)
-        (by have : (22 : ℝ) ≤ n := by exact_mod_cast hn22
-            dsimp [y]; rw [h5]; norm_num; linarith)
-        (by norm_num [Finset.sum_range_succ, Nat.factorial])
-  · rw [h6] at hsq1 hsq2; norm_num at hsq1 hsq2
-    rcases eq_or_lt_of_le (by omega : 26 ≤ n) with rfl | hn27
-    · exact hstep (m := 27) (a := 10 / 3) (by omega) (by norm_num)
-        (by dsimp [y]; rw [h6]; norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
-    · rcases lt_or_ge n 30 with hn30 | hn30
-      · exact hstep (m := 30) (a := 7 / 2) (by omega) (by norm_num)
-          (by have : (27 : ℝ) ≤ n := by exact_mod_cast hn27
-              dsimp [y]; rw [h6]; norm_num; linarith)
-          (by norm_num [Finset.sum_range_succ, Nat.factorial])
-      · exact hstep (m := 37) (a := 4) (by omega) (by norm_num)
-          (by have : (30 : ℝ) ≤ n := by exact_mod_cast hn30
-              dsimp [y]; rw [h6]; norm_num; linarith)
-          (by norm_num [Finset.sum_range_succ, Nat.factorial])
-  · rw [h7] at hsq1 hsq2; norm_num at hsq1 hsq2
-    exact hstep (m := 50) (a := 30 / 7) (by omega) (by norm_num)
-      (by have : (37 : ℝ) ≤ n := by exact_mod_cast (by omega : 37 ≤ n)
-          dsimp [y]; rw [h7]; norm_num; linarith)
-      (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  · rw [h5] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 5) (m := 21) (by omega) (by omega) hn
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  · rw [h6] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 6) (m := 26) (by omega) (by omega) (by omega)
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  · rw [h7] at hsq1 ⊢
+    exact nat_add_one_lt_exp_of_endpoint (r₀ := 7) (m := 37) (by omega) (by omega) (by omega)
+      (by norm_num) (by norm_num [Finset.sum_range_succ, Nat.factorial])
 
 /-- For `21 ≤ n`, `Nat.sqrt (n - 1) + 1 < n / (log (n + 1) + 1)`. -/
 theorem natSqrt_pred_add_one_lt_div_log {n : ℕ} (hn : 21 ≤ n) :
