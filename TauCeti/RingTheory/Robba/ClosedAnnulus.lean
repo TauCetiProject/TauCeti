@@ -22,11 +22,12 @@ of `t` and `t⁻¹` are `s` and `r⁻¹`, respectively. The construction allows 
 and either characteristic.
 
 `closedAnnulusCoeff` is the coefficient submodule, and `ClosedAnnulusRing` equips it with convergent
-convolution. Finite Laurent polynomials are dense in the endpoint maximum norm.
-When the coefficient ring is commutative, restriction to a smaller closed annulus preserves
-coefficients and decreases the norm. Over the same ring, `RobbaRing.annulusToClosedAnnulus`
-restricts an open annulus to a compact window `[α, β]` with `max 0 r < α ≤ β < 1`, preserving all
-Laurent coefficients.
+convolution. Over a complete ultrametric normed ring, series with finite support are dense in the
+endpoint maximum norm. For commutative coefficients, the algebra map
+`ClosedAnnulusRing.ofLaurentPolynomial` has dense range, and restriction to a smaller closed
+annulus preserves coefficients and decreases the norm. Over the same ring,
+`RobbaRing.annulusToClosedAnnulus` restricts an open annulus to a compact window `[α, β]` with
+`max 0 r < α ≤ β < 1`, preserving all Laurent coefficients.
 
 The convolution estimates come from `TauCeti.RingTheory.Robba.Basic`. Completeness uses the
 weighted uniform coefficient limit of `TauCeti.exists_uniform_weighted_error_le`.
@@ -101,6 +102,7 @@ def coeffEquiv : ClosedAnnulusRing R r s ≃ closedAnnulusCoeff R r s where
   left_inv _ := rfl
   right_inv _ := rfl
 
+/-- The additive group of closed-annulus series uses coefficientwise addition and negation. -/
 instance : AddCommGroup (ClosedAnnulusRing R r s) :=
   coeffEquiv.addCommGroup
 
@@ -157,6 +159,12 @@ theorem ext {f g : ClosedAnnulusRing R r s} (h : ∀ n, (f : ℤ → R) n = (g :
     f = g :=
   coeffEquiv.injective (Subtype.ext (funext h))
 
+/-- Degree-zero coefficient families embed the nontrivial coefficient ring into the annulus. -/
+instance [Nontrivial R] : Nontrivial (ClosedAnnulusRing R r s) :=
+  Function.Injective.nontrivial (f := fun c : R ↦ ofCoeffs (Pi.single 0 c)
+    ⟨laurentConvergesAt_single r 0 c, laurentConvergesAt_single s 0 c⟩)
+    fun _ _ h ↦ Pi.single_injective (M := fun _ : ℤ ↦ R) 0 (congrArg coeffs h)
+
 variable [Fact (0 < r)] [Fact (0 < s)]
 
 /-- Endpoint convergence supplies convergent convolution and its associativity hypotheses. -/
@@ -200,6 +208,8 @@ private theorem max_gaussNorm_add_le (f g : ClosedAnnulusRing R r s) :
     ((laurentGaussNorm_add_le hs.out.le f.coeff_mem.2.bddAbove g.coeff_mem.2.bddAbove).trans
       (max_le_max (le_max_right _ _) (le_max_right _ _)))
 
+/-- The ring of closed-annulus series uses coefficientwise addition and Laurent Cauchy
+convolution as multiplication. -/
 noncomputable instance : Ring (ClosedAnnulusRing R r s) :=
   coeffEquiv.ring
 
@@ -210,6 +220,12 @@ theorem coe_one : ((1 : ClosedAnnulusRing R r s) : ℤ → R) = Pi.single 0 1 :=
 @[simp]
 theorem coe_mul (f g : ClosedAnnulusRing R r s) :
     ((f * g : ClosedAnnulusRing R r s) : ℤ → R) = (f : ℤ → R) ⋆ᵣ₊ (g : ℤ → R) := (rfl)
+
+/-- The Cauchy product in degree `n` is a convergent sum in the coefficient ring. -/
+theorem hasSum_coeff_mul (f g : ClosedAnnulusRing R r s) (n : ℤ) :
+    HasSum (fun i ↦ (f : ℤ → R) (n - i) * (g : ℤ → R) i)
+      (((f * g : ClosedAnnulusRing R r s) : ℤ → R) n) :=
+  IsConvolutionRing.hasSum_coeff_mul (coeffEquiv f) (coeffEquiv g) n
 
 /-- Laurent monomials multiply by adding degrees and multiplying coefficients in order. -/
 @[simp]
@@ -360,6 +376,10 @@ noncomputable def truncFinset (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
     ClosedAnnulusRing R r s :=
   ∑ n ∈ S, monomial n ((f : ℤ → R) n)
 
+/-- A finite truncation is the sum of the Laurent monomials in the chosen degrees. -/
+theorem truncFinset_def (f : ClosedAnnulusRing R r s) (S : Finset ℤ) :
+    truncFinset f S = ∑ n ∈ S, monomial n ((f : ℤ → R) n) := (rfl)
+
 /-- Truncation retains exactly the coefficients in the chosen finite set. -/
 @[simp]
 theorem coe_truncFinset_apply (f : ClosedAnnulusRing R r s) (S : Finset ℤ) (n : ℤ) :
@@ -401,6 +421,11 @@ theorem tendsto_truncFinset_atTop (f : ClosedAnnulusRing R r s) :
     simpa only [ite_eq_right hn, zero_sub, norm_neg] using
       ⟨(le_max_left _ _).trans hsmall.le, (le_max_right _ _).trans hsmall.le⟩
 
+/-- The Laurent monomials of a closed-annulus series sum to it in the endpoint maximum norm. -/
+theorem hasSum_monomial (f : ClosedAnnulusRing R r s) :
+    HasSum (fun n ↦ monomial n ((f : ℤ → R) n)) f :=
+  (tendsto_truncFinset_atTop f).congr (truncFinset_def f)
+
 /-- Laurent series with finite support are dense in the endpoint maximum norm. -/
 theorem dense_finite_support :
     Dense {f : ClosedAnnulusRing R r s | (Function.support (f : ℤ → R)).Finite} := by
@@ -415,6 +440,8 @@ namespace ClosedAnnulusRing
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   {r s : ℝ} [hr : Fact (0 < r)] [hs : Fact (0 < s)]
 
+/-- With commutative coefficients, Laurent Cauchy convolution makes closed-annulus series a
+commutative ring. -/
 noncomputable instance : CommRing (ClosedAnnulusRing R r s) :=
   coeffEquiv.commRing
 
@@ -458,6 +485,13 @@ at the degree-one monomial. -/
 noncomputable def ofLaurentPolynomial : LaurentPolynomial R →ₐ[R] ClosedAnnulusRing R r s :=
   laurentEval (monomialHom.toHomUnits (.ofAdd 1))
 
+/-- The Laurent-polynomial inclusion sends `T n` to the degree-`n` monomial. -/
+@[simp]
+theorem ofLaurentPolynomial_T (n : ℤ) :
+    ofLaurentPolynomial (R := R) (r := r) (s := s) (LaurentPolynomial.T n) = monomial n 1 := by
+  rw [ofLaurentPolynomial, laurentEval_T, ← map_zpow, MonoidHom.coe_toHomUnits]
+  simp [monomialHom]
+
 /-- The Laurent-polynomial inclusion preserves the coefficient family. -/
 @[simp]
 theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
@@ -466,12 +500,9 @@ theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
   | add p q hp hq => simp only [map_add, coe_add, hp, hq, AddMonoidAlgebra.coeff_add,
       Finsupp.coe_add]
   | C_mul_T n c =>
-    have hT : ofLaurentPolynomial (R := R) (r := r) (s := s) (LaurentPolynomial.T n) =
-        monomial n 1 := by
-      rw [ofLaurentPolynomial, laurentEval_T, ← map_zpow, MonoidHom.coe_toHomUnits]
-      simp [monomialHom]
-    rw [map_mul, hT, ← LaurentPolynomial.single_eq_C_mul_T, LaurentPolynomial.C_eq_algebraMap,
-      AlgHom.commutes, ← monomial_zero_left, monomial_mul_monomial, zero_add, mul_one, coe_monomial]
+    rw [map_mul, ofLaurentPolynomial_T, ← LaurentPolynomial.single_eq_C_mul_T,
+      LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes, ← monomial_zero_left,
+      monomial_mul_monomial, zero_add, mul_one, coe_monomial]
     exact (Finsupp.single_eq_pi_single (a := n) (b := c)).symm
 
 /-- The inclusion of Laurent polynomials into the closed annulus is injective. -/

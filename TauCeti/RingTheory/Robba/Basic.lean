@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.InfiniteSum.ConvolutionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Instances.Int
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -239,15 +240,8 @@ variable {R : Type*} [SeminormedAddGroup R] {r s ρ : ℝ} {a : ℤ → R}
 weighted coefficient. -/
 theorem norm_mul_zpow_le_max_endpoints (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s) (n : ℤ) :
     ‖a n‖ * ρ ^ n ≤ max (‖a n‖ * r ^ n) (‖a n‖ * s ^ n) := by
-  rcases le_total 0 n with hn | hn
-  · exact (mul_le_mul_of_nonneg_left (zpow_le_zpow_left₀ hn (hr.trans_le hrρ).le hρs)
-      (norm_nonneg _)).trans (le_max_right _ _)
-  · have hpow : ρ ^ n ≤ r ^ n := by
-      obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hn)
-      have hn' : n = -(k : ℤ) := by omega
-      rw [hn', zpow_neg, zpow_neg]
-      exact inv_anti₀ (zpow_pos hr _) (zpow_le_zpow_left₀ (by omega) hr.le hrρ)
-    exact (mul_le_mul_of_nonneg_left hpow (norm_nonneg _)).trans (le_max_left _ _)
+  rw [← mul_max_of_nonneg _ _ (norm_nonneg _)]
+  exact mul_le_mul_of_nonneg_left (zpow_le_max_endpoints hr hrρ hρs n) (norm_nonneg _)
 
 /-- Convergence at both endpoints implies convergence throughout a closed positive-radius
 annulus. -/
