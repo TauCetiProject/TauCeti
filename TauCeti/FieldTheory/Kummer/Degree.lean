@@ -61,6 +61,9 @@ base field here need not be, so the pairing below takes its values in the top fi
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
   `a` in `M` comes from `R` (`TauCeti.mem_range_algebraMap_of_pow_eq`).
+* `TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`: in a Galois extension, two `n`-th roots of
+  elements of `K` with the same Kummer pairing have radicands in the same class modulo `n`-th
+  powers.
 * `TauCeti.adjoin_pow_eq_algebraMap_kummerField_eq_top`: `K(Δ^{1/n})` is generated over `K` by
   the `n`-th roots of elements of `Δ` that it contains.
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
@@ -166,6 +169,24 @@ theorem mem_range_algebraMap_of_pow_eq {K R M : Type*} [Field K] [CommRing R] [F
   obtain ⟨z, hz⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := K) (x := x) (y := algebraMap R M c)
     (by rw [hx, ← map_pow, hc, ← IsScalarTower.algebraMap_apply])
   exact ⟨algebraMap K R z * c, by rw [map_mul, ← IsScalarTower.algebraMap_apply, hz]⟩
+
+/-- **Equal Kummer characters have radicands in the same class.** In a Galois extension `F/K`,
+if `y ^ n = a` and `y' ^ n = a'` with `a, a' ∈ K` and every automorphism moves `y` and `y'` by the
+same factor `σ y / y = σ y' / y'`, then `a = a' c ^ n` for some `c ∈ K`. -/
+theorem exists_eq_mul_pow_of_apply_div_self_eq {K F : Type*} [Field K] [Field F] [Algebra K F]
+    [IsGalois K F] {n : ℕ} {y y' : F} {a a' : K} (hy : y ^ n = algebraMap K F a)
+    (hy' : y' ^ n = algebraMap K F a') (h : ∀ σ : F ≃ₐ[K] F, σ y / y = σ y' / y') :
+    ∃ c : K, a = a' * c ^ n := by
+  rcases eq_or_ne y' 0 with rfl | hy'0
+  · obtain rfl : y = 0 := by simpa using h 1
+    exact ⟨1, (algebraMap K F).injective (by rw [one_pow, mul_one, ← hy, ← hy'])⟩
+  obtain ⟨c, hc⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (y / y')).2 fun σ ↦ by
+    rcases eq_or_ne y 0 with rfl | hy0
+    · simp
+    have hσ : σ y' ≠ 0 := by simpa using hy'0
+    rw [map_div₀, div_eq_div_iff hσ hy'0, (div_eq_div_iff hy0 hy'0).1 (h σ), mul_comm]
+  refine ⟨c, (algebraMap K F).injective ?_⟩
+  rw [map_mul, map_pow, hc, ← hy, ← hy', ← mul_pow, mul_div_cancel₀ _ hy'0]
 
 variable {K : Type*} [Field K] (E : Type*) [Field E] [Algebra K E] (n : ℕ)
 
@@ -378,21 +399,22 @@ private theorem relIndex_le_natCard_algEquiv_kummerField
       fun a ha ↦ MonoidHom.ext fun σ ↦ by
         obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
         exact σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := c) (by simp [hr, ← hc])
-  -- If `a ∈ Δ` pairs trivially with every automorphism, its root `r a` is fixed by the Galois
-  -- group, hence lies in `K`, and `a` is an `n`-th power.
+  -- If `a, b ∈ Δ` pair alike with every automorphism, the Galois group fixes `r b / r a`, so
+  -- `a⁻¹ * b` is an `n`-th power.
   have hψ : Function.Injective ψ := by
     intro d₁ d₂ h
     induction d₁ using QuotientGroup.induction_on with | H a => ?_
     induction d₂ using QuotientGroup.induction_on with | H b => ?_
     refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
-    have hfix (σ : kummerField E n Δ ≃ₐ[K] _) : σ (r (a⁻¹ * b)) = r (a⁻¹ * b) := by
-      have h' : σ (r a) / r a = σ (r b) / r b := DFunLike.congr_fun h σ
-      rw [← div_eq_one_iff_eq (hr0 _), hmul, ← h', ← hmul, inv_mul_cancel,
-        σ.apply_div_self_eq_one_of_pow_eq (n := n) (c := 1) (by simp [hr])]
-    obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed _).2 hfix
-    have hc0 : c ≠ 0 := by rintro rfl; exact hr0 _ (by rw [← hc, map_zero])
-    refine ⟨Units.mk0 c hc0, Units.ext ((algebraMap K (kummerField E n Δ)).injective ?_)⟩
-    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hc, hr]
+    obtain ⟨c, hc⟩ := exists_eq_mul_pow_of_apply_div_self_eq (hr b) (hr a)
+      fun σ ↦ (DFunLike.congr_fun h σ).symm
+    have hc0 : c ≠ 0 := by
+      rintro rfl
+      simp [zero_pow (NeZero.ne n)] at hc
+    refine ⟨Units.mk0 c hc0, Units.ext ?_⟩
+    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, Subgroup.coe_mul,
+      Subgroup.coe_inv, Units.val_mul, Units.val_inv_eq_inv_val, hc,
+      inv_mul_cancel_left₀ (Units.ne_zero _)]
   exact (Nat.card_le_card_of_injective ψ hψ).trans (natCard_monoidHom_le _ _)
 
 /-- **The degree of a Kummer extension.** If `K` contains the `n`-th roots of unity and every

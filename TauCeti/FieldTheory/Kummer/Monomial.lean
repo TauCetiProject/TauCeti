@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Group.Submonoid.Finsupp
-import Mathlib.FieldTheory.IntermediateField.Algebraic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.FieldTheory.Kummer.Degree
 
@@ -43,14 +42,8 @@ step by which the Galois conjugates of the Kummer extension separate the support
 auxiliary function, so that each class is a new auxiliary function with support refined by the
 factor `q`.
 
-The proof of independence is Kummer's: an automorphism `σ` of the Kummer field over `K` moves each
-monomial by the root of unity `σ(β ^ r) / β ^ r`, and `σ ↦ σ(β ^ r) / β ^ r` is a character of the
-Galois group. Elements with `n`-th powers in `K` and pairwise distinct characters are linearly
-independent over `K`, by Dedekind's independence of characters (Mathlib's
-`linearIndependent_monoidHom`; here `TauCeti.linearIndependent_of_injective_apply_div_self`).
-Two exponents `r ≠ s` give distinct characters: otherwise `β ^ r / β ^ s` is fixed by the Galois
-group, hence lies in `K` (`TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`), and then
-`∏ᵢ αᵢ ^ (rᵢ + (n - 1) sᵢ)` is an `n`-th power.
+The roots of unity cannot be dropped from the criterion: over `ℚ` with `n = 4`, `β = ζ₈` gives
+`[ℚ(β) : ℚ] = 4`, although `α = -1` has the fourth power `(-1) ^ 2 = 1 ^ 4`.
 
 ## Main results
 
@@ -66,8 +59,6 @@ group, hence lies in `K` (`TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`), and
   a vanishing sum of monomials vanishes on each residue class of exponents.
 * `TauCeti.linearIndependent_of_injective_apply_div_self`: nonzero elements with `n`-th powers in
   `K` and pairwise distinct Kummer characters are linearly independent over `K`.
-* `TauCeti.exists_eq_mul_pow_of_apply_div_self_eq`: in a Galois extension, two `n`-th roots with
-  the same Kummer character have radicands in the same class modulo `n`-th powers.
 
 ## References
 
@@ -91,23 +82,6 @@ private theorem prod_pow_eq_algebraMap_mul_prod_pow_mod (hβ : ∀ i, β i ^ n =
   rw [map_prod, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [map_pow, ← hβ, ← pow_mul, ← pow_add, Nat.div_add_mod]
-
-/-- **Equal Kummer characters have radicands in the same class.** In a Galois extension `F/K`,
-if `y ^ n = a` and `y' ^ n = a'` with `a, a' ∈ K` and every automorphism moves `y` and `y'` by the
-same factor `σ y / y = σ y' / y'`, then `a = a' c ^ n` for some `c ∈ K`. -/
-theorem exists_eq_mul_pow_of_apply_div_self_eq {F : Type*} [Field F] [Algebra K F] [IsGalois K F]
-    {y y' : F} {a a' : K} (hy : y ^ n = algebraMap K F a) (hy' : y' ^ n = algebraMap K F a')
-    (h : ∀ σ : F ≃ₐ[K] F, σ y / y = σ y' / y') : ∃ c : K, a = a' * c ^ n := by
-  rcases eq_or_ne y' 0 with rfl | hy'0
-  · obtain rfl : y = 0 := by simpa using h 1
-    exact ⟨1, (algebraMap K F).injective (by rw [one_pow, mul_one, ← hy, ← hy'])⟩
-  obtain ⟨c, hc⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (y / y')).2 fun σ ↦ by
-    rcases eq_or_ne y 0 with rfl | hy0
-    · simp
-    have hσ : σ y' ≠ 0 := by simpa using hy'0
-    rw [map_div₀, div_eq_div_iff hσ hy'0, (div_eq_div_iff hy0 hy'0).1 (h σ), mul_comm]
-  refine ⟨c, (algebraMap K F).injective ?_⟩
-  rw [map_mul, map_pow, hc, ← hy, ← hy', ← mul_pow, mul_div_cancel₀ _ hy'0]
 
 section NeZero
 
@@ -277,9 +251,11 @@ private theorem linearIndependent_prod_pow_of_forall_dvd
     simp only [Nat.add_mul_mod_self_left, Nat.mul_add_mod, Nat.mod_eq_of_lt (r i).isLt,
       Nat.mod_eq_of_lt (s i).isLt] at this
     exact Fin.ext this
-  -- Transport the independence from `M` to `E`.
-  rw [Fintype.linearIndependent_iff] at hli ⊢
-  exact fun g hg ↦ hli g (Subtype.ext (by simpa [m, b] using hg))
+  -- Transport the independence from `M` to `E`, where `m r` is the monomial `β ^ r`.
+  have hmE (r : ι → Fin n) : (m r : E) = ∏ i, β i ^ (r i : ℕ) := by
+    simp only [m, b, IntermediateField.coe_prod, IntermediateField.coe_pow]
+  convert hli.map' M.val.toLinearMap (LinearMap.ker_eq_bot.2 M.val.injective) using 1
+  exact funext fun r ↦ (hmE r).symm
 
 /-- If the monomials `β ^ r` are linearly independent, no product `∏ᵢ αᵢ ^ rᵢ` with some `rᵢ` not
 divisible by `n` is an `n`-th power in `K`: otherwise the reduced monomial `β ^ (r mod n)` would
