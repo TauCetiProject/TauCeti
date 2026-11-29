@@ -64,10 +64,10 @@ theorem subsingleton_ext_opcycles (K : CochainComplex C ℕ) (X : C) (i m : ℕ)
       let S := ShortComplex.mk (K.fromOpcycles i (i + 1)) (K.pOpcycles (i + 1)) hw
       have hS : S.ShortExact :=
         ShortComplex.ShortExact.mk' (ShortComplex.exact_of_g_is_cokernel S hc) hmono inferInstance
-      refine subsingleton_of_forall_eq 0 fun e ↦ ?_
-      obtain ⟨f, hf⟩ := Ext.covariant_sequence_exact₃ X hS e (n₁ := m + 1) rfl
-        (Subsingleton.elim _ _)
-      simpa [Subsingleton.elim f 0] using hf.symm
+      exact AddCommGrpCat.isZero_iff_subsingleton.mp
+        ((Ext.covariant_sequence_exact₃' X hS m (m + 1) rfl).isZero_of_both_isZero
+          (AddCommGrpCat.isZero_iff_subsingleton.mpr hterm)
+          (AddCommGrpCat.isZero_iff_subsingleton.mpr hprev))
 
 /-- A nonnegative cochain complex is exact through degree `n` if, for every `i ≤ n`, its
 `i`-th cohomology has vanishing `Ext^(i - j)` into the term in degree `j` for all `j ≤ i`.
@@ -85,7 +85,6 @@ theorem exactAt_of_subsingleton_ext_homology (K : CochainComplex C ℕ) {n : ℕ
       have : Subsingleton (K.homology i ⟶ K.opcycles i) :=
         Ext.addEquiv₀.symm.toEquiv.subsingleton
       exact (K.exactAt_iff_isZero_homology i).mpr <|
-        (IsZero.iff_id_eq_zero _).mpr <|
-          (cancel_mono (K.homologyι i)).mp (Subsingleton.elim _ _)
+        IsZero.of_mono_eq_zero (K.homologyι i) (Subsingleton.elim _ _)
 
 end CochainComplex
