@@ -56,12 +56,8 @@ lemma mem_decalageSubmodule_principalDecalage_iff {n : ℤ} {x : C.decalageSubmo
     have hδ : (principalDecalageD hf n x : C.X (n + 1)) = g • y :=
       (principalDecalageD_eq_iff hf).2 (by simpa only [mul_smul] using hy)
     have hyCycle : C.d (n + 1) (n + 1 + 1) y = 0 := by
-      let z : LinearMap.range (C.d (n + 1) (n + 1 + 1)).hom :=
-        ⟨C.d (n + 1) (n + 1 + 1) y, ⟨y, rfl⟩⟩
-      have hz : g • z = g • 0 := Subtype.ext (by
-        simp only [Submodule.coe_smul, Submodule.coe_zero, smul_zero]
-        rw [← map_smul, ← hδ, d_principalDecalageD])
-      exact congrArg Subtype.val (hg₂ hz)
+      refine (isSMulRegular_submodule_iff_right_eq_zero_of_smul _ g).mp hg₂ _ ⟨y, rfl⟩ ?_
+      rw [← map_smul, ← hδ, d_principalDecalageD]
     exact ⟨⟨y, C.mem_decalageSubmodule_of_d_eq_zero f hyCycle⟩, Subtype.ext hδ.symm⟩
 
 /-- The comparison in degree `n`, via the comap of the inclusion of `E_f(C)ⁿ`. -/
@@ -84,18 +80,23 @@ private lemma principalDecalageMulComponent_hom_apply (n : ℤ)
     (hg₂ : IsSMulRegular (LinearMap.range (C.d (n + 1) (n + 1 + 1)).hom) g)
     (x : (C.principalDecalage f hf).decalageSubmodule g n) :
     ((C.principalDecalageMulComponent f g hf n hg₂).hom x).val = x.val.val := by
-  rw [principalDecalageMulComponent, LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply,
-    LinearEquiv.coe_coe, LinearEquiv.trans_apply, Submodule.comapSubtypeEquivOfLe_apply_coe,
-    LinearEquiv.coe_ofEq_apply]
+  have hom_apply {M N : Type v} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+      (e : M ≃ₗ[R] N) (y : M) : e.toModuleIso.hom y = e y := rfl
+  unfold principalDecalageMulComponent
+  simp (config := { index := false }) only [hom_apply, LinearEquiv.trans_apply,
+    Submodule.comapSubtypeEquivOfLe_apply_coe, LinearEquiv.coe_ofEq_apply]
 
-/-- The canonical cochain map from successive principal décalage to décalage by the product. -/
-private noncomputable def principalDecalageMulHom :
+/-- Successive principal décalage agrees with principal décalage by the product of the two
+scalars when both act injectively in each degree. The isomorphism preserves the underlying
+element in each integer degree (Bhatt–Morrow–Scholze, Lemma 6.11). -/
+noncomputable def principalDecalageMulIso :
     (C.principalDecalage f hf).principalDecalage g
-        (fun n ↦ IsSMulRegular.submodule (C.decalageSubmodule f n) g (hg n)) ⟶
+        (fun n ↦ IsSMulRegular.submodule (C.decalageSubmodule f n) g (hg n)) ≅
       C.principalDecalage (f * g) (fun n ↦ (hf n).mul (hg n)) :=
-  CochainComplex.ofHom
-    (fun n ↦ (C.principalDecalageMulComponent f g hf n
-      (IsSMulRegular.submodule _ g (hg (n + 1 + 1)))).hom) fun n ↦ by
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ C.principalDecalageMulComponent f g hf n
+      (IsSMulRegular.submodule _ g (hg (n + 1 + 1)))) fun n j hnj ↦ by
+    obtain rfl : n + 1 = j := hnj
     refine ConcreteCategory.ext_apply fun x ↦ Subtype.ext (((hf (n + 1)).mul (hg (n + 1))) ?_)
     have h := congrArg (fun y : C.decalageSubmodule f (n + 1) ↦ f • y.val)
       (smul_principalDecalage_d
@@ -105,20 +106,13 @@ private noncomputable def principalDecalageMulHom :
       smul_principalDecalage_d, principalDecalageMulComponent_hom_apply]
     simpa only [mul_smul] using h.symm
 
-private instance isIso_principalDecalageMulHom : IsIso (C.principalDecalageMulHom f g hf hg) := by
-  have (n : ℤ) : IsIso ((C.principalDecalageMulHom f g hf hg).f n) :=
-    inferInstanceAs (IsIso (C.principalDecalageMulComponent f g hf n
-      (IsSMulRegular.submodule _ g (hg (n + 1 + 1)))).hom)
-  exact HomologicalComplex.Hom.isIso_of_components _
-
-/-- Successive principal décalage agrees with principal décalage by the product of the two
-scalars when both act injectively in each degree. The isomorphism preserves the underlying
-element in each integer degree (Bhatt–Morrow–Scholze, Lemma 6.11). -/
-noncomputable def principalDecalageMulIso :
-    (C.principalDecalage f hf).principalDecalage g
-        (fun n ↦ IsSMulRegular.submodule (C.decalageSubmodule f n) g (hg n)) ≅
-      C.principalDecalage (f * g) (fun n ↦ (hf n).mul (hg n)) :=
-  asIso (C.principalDecalageMulHom f g hf hg)
+/-- The forward comparison in degree `n` is the bundled degreewise comparison. -/
+private lemma principalDecalageMulIso_hom_f (n : ℤ) :
+    (C.principalDecalageMulIso f g hf hg).hom.f n =
+      (C.principalDecalageMulComponent f g hf n
+        (IsSMulRegular.submodule _ g (hg (n + 1 + 1)))).hom := by
+  unfold principalDecalageMulIso
+  simp only [HomologicalComplex.Hom.isoOfComponents_hom_f]
 
 -- Avoid indexing the application lemmas on the coercions from the bundled degree terms.
 /-- The forward comparison preserves the underlying element of `C.X n`. -/
@@ -127,8 +121,8 @@ lemma principalDecalageMulIso_hom_f_apply (n : ℤ)
     (x : (C.principalDecalage f hf).decalageSubmodule g n) :
     (DFunLike.coe (F := no_index _) (α := no_index _)
       ((C.principalDecalageMulIso f g hf hg).hom.f n).hom x).val = x.val.val := by
-  exact C.principalDecalageMulComponent_hom_apply f g hf n
-    (IsSMulRegular.submodule _ g (hg (n + 1 + 1))) x
+  simp (config := { index := false }) only [principalDecalageMulIso_hom_f,
+    principalDecalageMulComponent_hom_apply]
 
 /-- The inverse comparison preserves the underlying element of `C.X n`. -/
 @[simp]
