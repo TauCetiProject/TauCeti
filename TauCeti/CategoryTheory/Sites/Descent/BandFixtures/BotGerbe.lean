@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.CategoryTheory.Codiscrete
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Sites.Descent.BandFixtures.ConnectedCenter
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.IsStack
 
@@ -25,8 +26,9 @@ point category `Discrete PUnit`, the constant diagram with fibre the one-object 
 this is the gerbe `B G` on a point used for the fixtures of the intrinsic band of the Stacks
 Project, Lemma 8.11.8 (0CJY). More generally, for a nonempty type `I`, the constant diagram with
 the connected fibre `Codiscrete I × SingleObj G` is a gerbe
-(`ConnectedBandFixtures.connected_point_gerbe`): any two objects are isomorphic by the unique arrow
-of `Codiscrete I` and the unit of `G`. No commutativity of `G` is used.
+(`ConnectedBandFixtures.connected_point_gerbe`): any two objects are isomorphic by
+`ConnectedBandFixtures.connectedIso`, the unique arrow of `Codiscrete I` and the unit of `G`. No
+commutativity of `G` is used.
 
 ## Main results
 
@@ -67,7 +69,6 @@ instance connected_point_gerbe (I : Type u') [Nonempty I] (G : Type v') [Group G
     (constant (Discrete PUnit.{u + 1}) (Codiscrete I × SingleObj G)).IsGerbe ⊥ :=
   haveI : Nonempty (Codiscrete I × SingleObj G) :=
     ⟨(⟨Classical.arbitrary I⟩, SingleObj.star G)⟩
-  isGerbe_constant ⊥ fun x y ↦
-    ⟨Iso.prod (Codiscrete.iso x.1 y.1) (eqToIso (Subsingleton.elim (α := SingleObj G) x.2 y.2))⟩
+  isGerbe_constant ⊥ fun x y ↦ ⟨connectedIso x y⟩
 
 end CategoryTheory.Pseudofunctor.ConnectedBandFixtures

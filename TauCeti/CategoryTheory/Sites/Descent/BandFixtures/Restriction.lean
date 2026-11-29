@@ -44,6 +44,10 @@ In the namespace `CategoryTheory.Pseudofunctor.RestrictionBandFixtures`:
 
 ## Main results
 
+* `groupMapId_hom`, `groupMapComp_hom`, `groupMapComp'_hom` and their `_inv` forms: the
+  comparison isomorphisms of `groupDiagram P` have the unit coefficient; hence
+  `groupOfObj_hom` (the transitions of the descent datum of an object are the unit) and
+  `groupPullHom` (`pullHom` is the restriction `P(g)` of the coefficient).
 * `restrict_groupSection`: restriction along `f` sends the section of `g` to the section of
   `P(f)(g)`.
 * `groupDiagram_gerbe`: `groupDiagram P` is a gerbe for the bottom topology, with no terminal
@@ -96,6 +100,81 @@ theorem groupIso_hom (P : Cᵒᵖ ⥤ CommGrpCat.{w}) (U : C) (x y : (groupDiagr
 theorem groupIso_inv (P : Cᵒᵖ ⥤ CommGrpCat.{w}) (U : C) (x y : (groupDiagram P).obj (.mk (op U)))
     (g : P.obj (op U)) : (groupIso P U x y g).inv = (g⁻¹ : P.obj (op U)) :=
   (rfl)
+
+/-! ### Coherence of the one-object diagram
+
+The comparison isomorphisms of `groupDiagram P` are identities of the one-object fibres, so all
+their components have the unit coefficient. -/
+
+section Coherence
+
+variable (P : Cᵒᵖ ⥤ CommGrpCat.{w})
+
+/-- The identity comparison of `groupDiagram P` has the unit coefficient. -/
+theorem groupMapId_hom (a : LocallyDiscrete Cᵒᵖ) (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapId a).hom.toNatTrans.app x = (1 : P.obj a.as) := by
+  rw [Functor.toPseudofunctor'_mapId, eqToIso.hom]
+  exact (Cat.eqToHom_app _ _ _ x).trans rfl
+
+/-- The inverse identity comparison of `groupDiagram P` has the unit coefficient. -/
+theorem groupMapId_inv (a : LocallyDiscrete Cᵒᵖ) (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapId a).inv.toNatTrans.app x = (1 : P.obj a.as) := by
+  rw [Functor.toPseudofunctor'_mapId, eqToIso.inv]
+  exact (Cat.eqToHom_app _ _ _ x).trans rfl
+
+/-- The composition comparison of `groupDiagram P` has the unit coefficient. -/
+theorem groupMapComp_hom {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ c)
+    (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapComp f g).hom.toNatTrans.app x = (1 : P.obj c.as) := by
+  rw [Functor.toPseudofunctor'_mapComp, eqToIso.hom]
+  exact (Cat.eqToHom_app _ _ _ x).trans rfl
+
+/-- The inverse composition comparison of `groupDiagram P` has the unit coefficient. -/
+theorem groupMapComp_inv {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ c)
+    (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapComp f g).inv.toNatTrans.app x = (1 : P.obj c.as) := by
+  rw [Functor.toPseudofunctor'_mapComp, eqToIso.inv]
+  exact (Cat.eqToHom_app _ _ _ x).trans rfl
+
+/-- The composition comparison of `groupDiagram P` with a specified composite has the unit
+coefficient. -/
+theorem groupMapComp'_hom {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) (fg : a ⟶ c)
+    (h : f ≫ g = fg) (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapComp' f g fg h).hom.toNatTrans.app x = (1 : P.obj c.as) := by
+  subst h
+  rw [mapComp'_eq_mapComp, groupMapComp_hom]
+
+/-- The inverse composition comparison of `groupDiagram P` with a specified composite has the
+unit coefficient. -/
+theorem groupMapComp'_inv {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ c) (fg : a ⟶ c)
+    (h : f ≫ g = fg) (x : (groupDiagram P).obj a) :
+    ((groupDiagram P).mapComp' f g fg h).inv.toNatTrans.app x = (1 : P.obj c.as) := by
+  subst h
+  rw [mapComp'_eq_mapComp, groupMapComp_inv]
+
+/-- **`pullHom` on the one-object diagram** is the restriction `P(g)` of the coefficient. -/
+theorem groupPullHom {X₁ X₂ Y Y' : C} {M₁ : (groupDiagram P).obj (.mk (op X₁))}
+    {M₂ : (groupDiagram P).obj (.mk (op X₂))} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : ((groupDiagram P).map f₁.op.toLoc).toFunctor.obj M₁ ⟶
+      ((groupDiagram P).map f₂.op.toLoc).toFunctor.obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    LocallyDiscreteOpToCat.pullHom φ g gf₁ gf₂ hgf₁ hgf₂ =
+      (P.map g.op (φ : P.obj (op Y)) : P.obj (op Y')) := by
+  rw [LocallyDiscreteOpToCat.pullHom, groupMapComp'_hom, groupMapComp'_inv]
+  change (1 * P.map g.op (φ : P.obj (op Y))) * 1 = _
+  rw [one_mul, mul_one]
+
+/-- Every transition of the descent datum of an object of `groupDiagram P` has the unit
+coefficient. -/
+theorem groupOfObj_hom {ι : Type*} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S)
+    (M : (groupDiagram P).obj (.mk (op S))) {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁)
+    (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
+    (DescentData.ofObj (F := groupDiagram P) (f := f) M).hom q f₁ f₂ hf₁ hf₂ =
+      (1 : P.obj (op Y)) := by
+  rw [DescentData.ofObj_hom, groupMapComp'_hom, groupMapComp'_inv]
+  exact mul_one (1 : P.obj (op Y))
+
+end Coherence
 
 /-! ### The central sections of `groupDiagram P` -/
 
