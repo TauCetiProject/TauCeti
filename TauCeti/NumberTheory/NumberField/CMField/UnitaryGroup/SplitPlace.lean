@@ -68,7 +68,10 @@ Hecke eigenforms on unitary groups are read at split places.
 The homomorphism `ι_w` and the statements on its components, its image and its integral points
 are those of `New.ofSplitPlace`, `New.range_ofSplitPlace` and `New.ofSplitPlace_mem_stdLevel` in
 the files `src/Lib/Adelic/Unitary/Defs.lean` and
-`src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
+`src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), and the family
+lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq` follows
+`New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
 -/
 
