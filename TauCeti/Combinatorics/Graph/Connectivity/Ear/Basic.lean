@@ -21,7 +21,8 @@ two-edge closed ear.
 
 The prefix interface exposes the graph after every initial segment, the ear added at every step,
 and a decomposition of each prefix, together with connectedness of every stage, the cycles created
-by new edges, vertex and edge coverage, and pairwise edge disjointness of the added ears.
+by new edges, unique coverage of non-initial vertices by ear interiors, edge coverage, and pairwise
+edge disjointness of the added ears.
 Replacing the initial stage and normalizing cycle-started decompositions to vertex-started ones are
 developed in `TauCeti.Combinatorics.Graph.Connectivity.Ear.VertexStart`.
 
@@ -183,6 +184,24 @@ theorem toGraph_closed {s : α} (hHG : H ≤ G) (walk : G.Walk s s) (isCycle : w
 theorem vertexSet_toGraph (e : G.Ear H) :
     V(e.toGraph) = {x | x ∈ e.toWalk.2.2.support} :=
   e.toWalk.2.2.vertexSet_walkGraph
+
+/-- A vertex of an ear other than its two endpoints does not belong to the base graph. -/
+theorem internal_notMem_base (e : G.Ear H) {x : α} (hx : x ∈ e.toWalk.2.2.support)
+    (hxs : x ≠ e.toWalk.1) (hxt : x ≠ e.toWalk.2.1) : x ∉ V(H) := by
+  cases e with
+  | «open» h walk isPath start_mem end_mem endpoints_ne internal_new edges_new =>
+      exact internal_new x hx hxs hxt
+  | «closed» h walk isCycle base_mem internal_new edges_new =>
+      exact internal_new x hx hxs
+
+/-- The vertices traced by an ear but absent from its base are exactly its internal vertices. -/
+theorem mem_vertexSet_toGraph_sdiff_iff (e : G.Ear H) {x : α} :
+    x ∈ V(e.toGraph) \ V(H) ↔
+      x ∈ e.toWalk.2.2.support ∧ x ≠ e.toWalk.1 ∧ x ≠ e.toWalk.2.1 := by
+  rw [vertexSet_toGraph]
+  exact ⟨fun hx ↦ ⟨hx.1, fun h ↦ hx.2 (h ▸ e.toWalk_fst_mem),
+      fun h ↦ hx.2 (h ▸ e.toWalk_snd_mem)⟩,
+    fun hx ↦ ⟨hx.1, e.internal_notMem_base hx.1 hx.2.1 hx.2.2⟩⟩
 
 @[simp]
 theorem edgeSet_toGraph (e : G.Ear H) :
@@ -1338,6 +1357,74 @@ theorem pairwise_disjoint_edgeSet_earAt (d : G.EarDecomposition H) :
   · exact hlt h
   · exact absurd rfl hij
   · exact (hlt h).symm
+
+/-- The internal vertex sets of distinct ears in a decomposition are disjoint. -/
+theorem pairwise_disjoint_vertexSet_sdiff_earAt (d : G.EarDecomposition H) :
+    Pairwise fun i j : Fin d.length ↦
+      Disjoint (V((d.earAt i).2.toGraph) \ V((d.earAt i).1))
+        (V((d.earAt j).2.toGraph) \ V((d.earAt j).1)) := by
+  have hlt : ∀ {i j : Fin d.length}, i < j →
+      Disjoint (V((d.earAt i).2.toGraph) \ V((d.earAt i).1))
+        (V((d.earAt j).2.toGraph) \ V((d.earAt j).1)) := by
+    intro i j hij
+    apply Set.disjoint_left.mpr
+    intro x hxi hxj
+    apply hxj.2
+    rw [d.earAt_fst j]
+    exact ((d.toGraph_earAt_le_graphAfter_succ i).trans
+      (d.monotone_graphAfter (Fin.succ_le_castSucc_iff.mpr hij))).vertexSet_mono hxi.1
+  intro i j hij
+  rcases lt_trichotomy i j with h | rfl | h
+  · exact hlt h
+  · exact absurd rfl hij
+  · exact (hlt h).symm
+
+/-- Every actual vertex outside the initial graph of an ear decomposition is an internal vertex
+of a unique displayed ear. -/
+theorem existsUnique_mem_vertexSet_toGraph_sdiff_earAt (d : G.EarDecomposition H) {x : α}
+    (hx : x ∈ V(H)) (hx0 : x ∉ V(d.initial)) :
+    ∃! i : Fin d.length, x ∈ V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
+  classical
+  rw [d.vertexSet_eq_union_iUnion] at hx
+  rcases hx with hx | hx
+  · exact (hx0 hx).elim
+  · simp only [Set.mem_iUnion] at hx
+    obtain ⟨i, hxi⟩ := hx
+    let I : Finset (Fin d.length) := Finset.univ.filter fun j ↦ x ∈ V((d.earAt j).2.toGraph)
+    have hI : I.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hxi⟩⟩
+    let k : Fin d.length := I.min' hI
+    have hkI : k ∈ I := I.min'_mem hI
+    have hk : x ∈ V((d.earAt k).2.toGraph) := (Finset.mem_filter.mp hkI).2
+    have hk0 : x ∉ V((d.earAt k).1) := by
+      rw [d.earAt_fst k, d.vertexSet_graphAfter_eq_union_biUnion]
+      rintro (hxinit | hxear)
+      · exact hx0 hxinit
+      · simp only [Set.mem_iUnion] at hxear
+        obtain ⟨j, hjk, hxj⟩ := hxear
+        have hjI : j ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hxj⟩
+        have hjk' : j < k := Fin.castSucc_lt_castSucc_iff.mp hjk
+        exact (not_lt_of_ge (I.min'_le j hjI)) hjk'
+    refine ⟨k, ⟨hk, hk0⟩, fun j hj ↦ ?_⟩
+    by_contra hjk
+    exact Set.disjoint_left.mp
+      (d.pairwise_disjoint_vertexSet_sdiff_earAt (i := j) (j := k) hjk) hj ⟨hk, hk0⟩
+
+/-- The actual vertices of an ear decomposition are partitioned into its initial vertices and the
+internal vertices of its displayed ears. -/
+theorem vertexSet_eq_union_iUnion_sdiff (d : G.EarDecomposition H) :
+    V(H) = V(d.initial) ∪
+      ⋃ i : Fin d.length, V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
+  ext x
+  constructor
+  · intro hx
+    by_cases hx0 : x ∈ V(d.initial)
+    · exact Or.inl hx0
+    · obtain ⟨i, hi, -⟩ := d.existsUnique_mem_vertexSet_toGraph_sdiff_earAt hx hx0
+      exact Or.inr (Set.mem_iUnion.mpr ⟨i, hi⟩)
+  · rintro (hx | hx)
+    · exact d.initial_le.vertexSet_mono hx
+    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
+      exact (d.toGraph_earAt_le i).vertexSet_mono hi.1
 
 /-- In a vertex-started ear decomposition, every actual edge of the final graph is traversed by a
 unique displayed ear. -/
