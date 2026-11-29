@@ -31,16 +31,15 @@ namespace TauCeti
 variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
   {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
 
-omit [MeasurableSpace X] [StandardBorelSpace X] in
-private theorem naturalExtensionCoordinate_eq_eval (n : ℕ) (x : NaturalExtensionSpace T) :
-    naturalExtensionCoordinate n x = x.val n := by
-  obtain ⟨y, hy⟩ := x
-  exact naturalExtensionCoordinate_mk n y hy
-
 /-- The canonical probability on the subtype of compatible backward histories. -/
 noncomputable def naturalExtensionHistoryLaw (hT : MeasurePreserving T μ μ) :
     Measure (NaturalExtensionSpace T) :=
   (naturalExtensionSequenceLaw hT).comap Subtype.val
+
+/-- The history law is the comap of the projective sequence law along the subtype inclusion. -/
+theorem naturalExtensionHistoryLaw_def (hT : MeasurePreserving T μ μ) :
+    naturalExtensionHistoryLaw hT = (naturalExtensionSequenceLaw hT).comap Subtype.val :=
+  (rfl)
 
 /-- Inclusion of the history subtype pushes the history law to the projective sequence law. -/
 theorem measurePreserving_subtypeVal_naturalExtensionHistoryLaw
@@ -48,7 +47,7 @@ theorem measurePreserving_subtypeVal_naturalExtensionHistoryLaw
     MeasurePreserving (Subtype.val : NaturalExtensionSpace T → ℕ → X)
       (naturalExtensionHistoryLaw hT) (naturalExtensionSequenceLaw hT) := by
   refine ⟨measurable_subtypeVal, ?_⟩
-  rw [naturalExtensionHistoryLaw, MeasurableEmbedding.map_comap
+  rw [naturalExtensionHistoryLaw_def, MeasurableEmbedding.map_comap
     (MeasurableEmbedding.subtypeVal (measurableSet_naturalExtensionHistories hT.measurable)),
     Subtype.range_val]
   exact Measure.restrict_eq_self_of_ae_mem
@@ -101,20 +100,17 @@ theorem measurePreserving_naturalExtensionBackward (hT : MeasurePreserving T μ 
 theorem measurePreserving_naturalExtensionEquiv (hT : MeasurePreserving T μ μ) :
     MeasurePreserving (naturalExtensionEquiv hT.measurable) (naturalExtensionHistoryLaw hT)
       (naturalExtensionHistoryLaw hT) := by
-  let e := naturalExtensionEquiv hT.measurable
-  let ρ := naturalExtensionHistoryLaw hT
-  have hb : MeasurePreserving e.symm ρ ρ := by
-    rw [show ⇑e.symm = naturalExtensionBackward from funext (naturalExtensionEquiv_symm_apply _)]
+  have hb : MeasurePreserving (naturalExtensionEquiv hT.measurable).symm
+      (naturalExtensionHistoryLaw hT) (naturalExtensionHistoryLaw hT) := by
+    rw [coe_naturalExtensionEquiv_symm]
     exact measurePreserving_naturalExtensionBackward hT
-  exact MeasurePreserving.symm e.symm hb
+  exact MeasurePreserving.symm (naturalExtensionEquiv hT.measurable).symm hb
 
 /-- The forward shift preserves the law of compatible histories. -/
 theorem measurePreserving_naturalExtensionForward (hT : MeasurePreserving T μ μ) :
     MeasurePreserving (naturalExtensionForward (T := T)) (naturalExtensionHistoryLaw hT)
       (naturalExtensionHistoryLaw hT) := by
-  rw [← show ⇑(naturalExtensionEquiv hT.measurable) = naturalExtensionForward from
-    funext (naturalExtensionEquiv_apply _)]
-  exact measurePreserving_naturalExtensionEquiv hT
+  simpa only [coe_naturalExtensionEquiv] using measurePreserving_naturalExtensionEquiv hT
 
 /-- Present-coordinate projection intertwines the forward shift with the base map. -/
 theorem isFactorMap_naturalExtensionProjection (hT : MeasurePreserving T μ μ) :
@@ -148,17 +144,15 @@ theorem eq_naturalExtensionHistoryLaw_of_backward (hT : MeasurePreserving T μ �
     have hc : MeasurePreserving (naturalExtensionCoordinate (T := T) n) ρ μ := by
       induction n with
       | zero =>
-        rw [← show naturalExtensionProjection = naturalExtensionCoordinate 0 from
-          funext naturalExtensionProjection_eq_coordinate_zero]
-        exact h₀
+        exact (funext naturalExtensionProjection_eq_coordinate_zero) ▸ h₀
       | succ n ih =>
-        rw [← show naturalExtensionCoordinate n ∘ naturalExtensionBackward =
-          naturalExtensionCoordinate (n + 1) from funext fun x ↦
-            naturalExtensionCoordinate_backward x n]
-        exact ih.comp hB
-    rw [show (fun f ↦ f n) ∘ i = naturalExtensionCoordinate n from
-      (funext (naturalExtensionCoordinate_eq_eval n)).symm]
-    exact hc.map_eq
+        have he : naturalExtensionCoordinate n ∘ naturalExtensionBackward (T := T) =
+            naturalExtensionCoordinate (n + 1) :=
+          funext fun x ↦ naturalExtensionCoordinate_backward x n
+        exact he ▸ ih.comp hB
+    have he : naturalExtensionCoordinate n = (fun f ↦ f n) ∘ i :=
+      funext (naturalExtensionCoordinate_eq_eval n)
+    exact he ▸ hc.map_eq
 
 /-- The history law is the unique probability with invariant forward shift and the base marginal. -/
 theorem existsUnique_naturalExtensionHistoryLaw (hT : MeasurePreserving T μ μ) :
@@ -169,8 +163,7 @@ theorem existsUnique_naturalExtensionHistoryLaw (hT : MeasurePreserving T μ μ)
     measurePreserving_naturalExtensionProjection hT⟩, ?_⟩
   rintro ρ ⟨hF, h₀⟩
   refine eq_naturalExtensionHistoryLaw_of_backward hT ?_ h₀
-  rw [← show ⇑(naturalExtensionEquiv hT.measurable).symm = naturalExtensionBackward from
-    funext (naturalExtensionEquiv_symm_apply _)]
-  exact MeasurePreserving.symm (naturalExtensionEquiv hT.measurable) hF
+  simpa only [coe_naturalExtensionEquiv_symm] using
+    MeasurePreserving.symm (naturalExtensionEquiv hT.measurable) hF
 
 end TauCeti

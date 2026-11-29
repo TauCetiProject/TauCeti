@@ -50,6 +50,12 @@ theorem naturalExtensionCoordinate_mk (n : ℕ) (x : ℕ → X)
     naturalExtensionCoordinate n (⟨x, hx⟩ : NaturalExtensionSpace T) = x n := by
   rfl
 
+/-- A history coordinate is the corresponding evaluation of its underlying sequence. -/
+theorem naturalExtensionCoordinate_eq_eval (n : ℕ) (x : NaturalExtensionSpace T) :
+    naturalExtensionCoordinate n x = x.val n := by
+  obtain ⟨y, hy⟩ := x
+  exact naturalExtensionCoordinate_mk n y hy
+
 /-- Compatibility of adjacent coordinates of a history. -/
 theorem naturalExtensionCoordinate_succ_apply (x : NaturalExtensionSpace T) (n : ℕ) :
     T (naturalExtensionCoordinate (n + 1) x) = naturalExtensionCoordinate n x :=
@@ -221,6 +227,16 @@ theorem iSup_naturalExtensionHistoryEvents :
     (⨆ n, naturalExtensionHistoryEvents (T := T) n) =
       (inferInstance : MeasurableSpace (NaturalExtensionSpace T)) :=
   (MeasurableSpace.comap_process_pi (naturalExtensionCoordinate (T := T))).symm
+
+/-- The forward history equivalence is the forward shift as a function. -/
+theorem coe_naturalExtensionEquiv (hT : Measurable T) :
+    ⇑(naturalExtensionEquiv hT) = naturalExtensionForward :=
+  funext (naturalExtensionEquiv_apply hT)
+
+/-- The inverse history equivalence is the backward shift as a function. -/
+theorem coe_naturalExtensionEquiv_symm (hT : Measurable T) :
+    ⇑(naturalExtensionEquiv hT).symm = naturalExtensionBackward :=
+  funext (naturalExtensionEquiv_symm_apply hT)
 
 end Measurable
 
