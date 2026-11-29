@@ -84,34 +84,39 @@ instance (G : ModCat.{w} Cᵒᵖ) : ((linearTensor R).obj G).Additive :=
   inferInstanceAs ((AdditiveFunctor.of (tensor.obj G)).liftToModuleCat R).Additive
 
 /-- Forgetting the scalar action on the tensor product recovers the abelian-group-valued tensor
-bifunctor up to natural isomorphism. -/
+bifunctor up to natural isomorphism. It is the generic forgetful comparison of the module-valued
+lift, whiskered by the additive tensor functor. -/
 noncomputable def linearTensorForgetIso :
     linearTensor R (C := C) ⋙
       (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅
         tensor :=
-  NatIso.ofComponents
-    (fun G ↦ (AdditiveFunctor.of (tensor.obj G)).liftToModuleCatForgetIso R) (fun α ↦ by
-      -- Naturality is that of the generic comparison at the additive tensor map.
-      have h := (AdditiveFunctor.liftToModuleCatFunctorForgetIso _ R).hom.naturality
-          (((additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
-            (fun G ↦ (additiveFunctor_iff (tensor.obj G)).2 inferInstance)).map α)
-      rw [← Iso.app_hom, ← Iso.app_hom, AdditiveFunctor.liftToModuleCatFunctorForgetIso_app,
-        AdditiveFunctor.liftToModuleCatFunctorForgetIso_app] at h
-      exact h)
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (AdditiveFunctor.liftToModuleCatFunctorForgetIso _ R) ≪≫
+      ObjectProperty.liftCompιIso _ _ _
 
 /-- The forgetful comparison acts as the identity on each tensor product. -/
 @[simp↓]
 theorem linearTensorForgetIso_hom_app_app_apply (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     (z : tensorObj G F) :
-    ((linearTensorForgetIso R).hom.app G).app F z = z :=
-  AdditiveFunctor.liftToModuleCatForgetIso_hom_app_apply R (.of (tensor.obj G)) F z
+    ((linearTensorForgetIso R).hom.app G).app F z = z := by
+  -- Unfolding `linearTensor` aligns the stated domain with that of the associator.
+  simp only [linearTensorForgetIso, linearTensor, ObjectProperty.liftCompιIso, Iso.trans_hom,
+    NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.refl_hom, Category.id_comp, Category.comp_id]
+  rw [← Iso.app_hom, AdditiveFunctor.liftToModuleCatFunctorForgetIso_app]
+  exact AdditiveFunctor.liftToModuleCatForgetIso_hom_app_apply R (.of (tensor.obj G)) F z
 
 /-- The inverse forgetful comparison acts as the identity on each tensor product. -/
 @[simp↓]
 theorem linearTensorForgetIso_inv_app_app_apply (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
     (z : tensorObj G F) :
-    ((linearTensorForgetIso R).inv.app G).app F z = z :=
-  AdditiveFunctor.liftToModuleCatForgetIso_inv_app_apply R (.of (tensor.obj G)) F z
+    ((linearTensorForgetIso R).inv.app G).app F z = z := by
+  -- Unfolding `linearTensor` aligns the stated domain with that of the associator.
+  simp only [linearTensorForgetIso, linearTensor, ObjectProperty.liftCompιIso, Iso.trans_inv,
+    NatTrans.comp_app, Functor.associator_inv_app, Functor.isoWhiskerLeft_inv,
+    Functor.whiskerLeft_app, Iso.refl_inv, NatTrans.id_app, Category.comp_id]
+  rw [← Iso.app_inv, AdditiveFunctor.liftToModuleCatFunctorForgetIso_app]
+  exact AdditiveFunctor.liftToModuleCatForgetIso_inv_app_apply R (.of (tensor.obj G)) F z
 
 /-- For a fixed left module, a map of right modules acts on elements of the tensor product as
 the additive tensor map: this is the generic lift's component equation at that map. -/
@@ -207,6 +212,15 @@ private def restrictPairing
     (X : C) : G.obj.obj (op (op X)) →ₗ[ℤ] F.obj.obj (op X) →ₗ[ℤ] M :=
   (LinearMap.restrictScalarsₗ ℤ S (F.moduleObj S (op X)) M ℤ).comp ((b X).restrictScalars ℤ)
 
+omit [EssentiallySmall.{w} C] in
+/-- Restricting scalars of the pairing does not change its values. -/
+private theorem restrictPairing_apply
+    (b : ∀ X : C, G.moduleObj S (op (op X)) →ₗ[S] F.moduleObj S (op X) →ₗ[S] M)
+    (X : C) (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
+    restrictPairing S b X x y = b X x y :=
+  -- Restricting scalars to `ℤ` keeps the underlying function of each linear map.
+  (rfl)
+
 /-- A balanced family of bilinear maps on the module values induces a linear map from the
 tensor product. -/
 noncomputable def linearTensorDesc
@@ -228,10 +242,11 @@ noncomputable def linearTensorDesc
           simp only [ConcreteCategory.comp_apply, tensor_obj_map_tmul,
             AdditiveFunctor.smulEnd_hom_app]
           calc
-            _ = b X x (F.obj.map (r • 𝟙 (op X)) y) := he X x _
+            _ = b X x (F.obj.map (r • 𝟙 (op X)) y) :=
+              (he X x _).trans (restrictPairing_apply S b X x _)
             _ = r • b X x y := (congrArg (b X x) (F.moduleObj_smul S (op X) r y).symm).trans
               ((b X x).map_smul r y)
-            _ = _ := congrArg (r • ·) (he X x y).symm
+            _ = _ := congrArg (r • ·) ((he X x y).trans (restrictPairing_apply S b X x y)).symm
         exact (congrArg f.hom (linearTensor_smul S G F r z)).trans
           (ConcreteCategory.congr_hom h z) }
 
@@ -243,8 +258,8 @@ theorem linearTensorDesc_tmul
       b Y (G.obj.map f.op.op x) y = b X x (F.obj.map f.op y))
     (X : C) (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
     linearTensorDesc S b hb (tmul X x y) = b X x y :=
-  tensorDesc_tmul (A := (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).obj M)
-    (restrictPairing S b) (fun _ _ g x y ↦ hb g x y) X x y
+  (tensorDesc_tmul (A := (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).obj M)
+    (restrictPairing S b) (fun _ _ g x y ↦ hb g x y) X x y).trans (restrictPairing_apply S b X x y)
 
 end CommRing
 
