@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Top-degree continuous alternating forms
@@ -85,13 +86,9 @@ omit [Fintype ι] [DecidableEq ι] in
 a module with a finite basis multiplies the form by the determinant of the endomorphism. -/
 theorem compContinuousLinearMap_eq_det_smul_of_basis [ContinuousConstSMul R R] [Finite ι]
     (b : Module.Basis ι R E) (ω : E [⋀^ι]→L[R] R) (A : E →L[R] E) :
-    ω.compContinuousLinearMap A = A.toLinearMap.det • ω := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  ext v
-  conv_rhs => rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, apply_eq_det_mul ω b]
-  rw [apply_eq_det_mul _ b, compContinuousLinearMap_apply_basis]
-  ring
+    ω.compContinuousLinearMap A = A.toLinearMap.det • ω :=
+  toAlternatingMap_injective
+    (AlternatingMap.compLinearMap_eq_det_smul b ω.toAlternatingMap A.toLinearMap)
 
 /-- On a finite-dimensional vector space whose dimension equals the arity `card ι`, pullback of a
 top-degree scalar-valued continuous alternating form along a continuous linear endomorphism

@@ -196,13 +196,9 @@ def bundleDualDiffeomorph (e : ∀ x, V₁ x ≃L[𝕜] V₂ x)
 /-- Dualizing the identity family of fibrewise equivalences gives the identity diffeomorphism of
 dual total spaces. -/
 @[simp] theorem bundleDualDiffeomorph_refl
-    [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
-    (he : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₁)) n
-      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₁ p.proj
-        (ContinuousLinearEquiv.refl 𝕜 (V₁ p.proj) p.snd)) := by
-      simpa only [ContinuousLinearEquiv.coe_refl, id_eq] using contMDiff_id) :
+    [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] :
     bundleDualDiffeomorph (IB := IB) (n := n)
-        (fun x ↦ ContinuousLinearEquiv.refl 𝕜 (V₁ x)) he =
+        (fun x ↦ ContinuousLinearEquiv.refl 𝕜 (V₁ x)) (contMDiff_id.congr fun _ ↦ rfl) =
       Diffeomorph.refl (IB.prod 𝓘(𝕜, StrongDual 𝕜 F₁))
         (TotalSpace (StrongDual 𝕜 F₁) (fun x ↦ StrongDual 𝕜 (V₁ x))) n := by
   refine Diffeomorph.ext fun p ↦ ?_
@@ -219,11 +215,9 @@ theorem bundleDualDiffeomorph_trans {F₃ : Type*} [NormedAddCommGroup F₃] [No
     (he₁ : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₂)) n
       (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e₁ p.proj p.snd)))
     (he₂ : ContMDiff (IB.prod 𝓘(𝕜, F₂)) (IB.prod 𝓘(𝕜, F₃)) n
-      (fun p : TotalSpace F₂ V₂ ↦ TotalSpace.mk' F₃ p.proj (e₂ p.proj p.snd)))
-    (he₁₂ : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F₃)) n
-      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₃ p.proj ((e₁ p.proj).trans (e₂ p.proj) p.snd)) :=
-      he₂.comp he₁) :
-    bundleDualDiffeomorph (IB := IB) (n := n) (fun x ↦ (e₁ x).trans (e₂ x)) he₁₂ =
+      (fun p : TotalSpace F₂ V₂ ↦ TotalSpace.mk' F₃ p.proj (e₂ p.proj p.snd))) :
+    bundleDualDiffeomorph (IB := IB) (n := n) (fun x ↦ (e₁ x).trans (e₂ x))
+        ((he₂.comp he₁).congr fun _ ↦ rfl) =
       (bundleDualDiffeomorph (IB := IB) (n := n) e₂ he₂).trans
         (bundleDualDiffeomorph (IB := IB) (n := n) e₁ he₁) := by
   refine Diffeomorph.ext fun p ↦ ?_

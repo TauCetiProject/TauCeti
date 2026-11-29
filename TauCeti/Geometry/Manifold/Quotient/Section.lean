@@ -160,16 +160,12 @@ theorem contMDiff_section_pullbackOrbitSection_orbitRelQuotientRec_iff
       ContMDiff I' (I.prod 𝓘(𝕜, F)) m
         (fun x' ↦ TotalSpace.mk' F (Quotient.mk (MulAction.orbitRel G M) (ψ x')) (t (ψ x'))) := by
   let f := ψ.orbitRelQuotientContinuousMap hψ.continuous
-  have hcoe : ⇑f = ψ.orbitRelQuotientMap := ψ.coe_orbitRelQuotientContinuousMap hψ.continuous
   refine (contMDiff_section_orbitRelQuotientRec_iff (V := ⇑f *ᵖ V) hm).trans ?_
   rw [Bundle.Pullback.contMDiff_iff f (contMDiff_orbitRelQuotientMap hm hψ)]
   have hlift : (fun y ↦ Pullback.lift (⇑f) (TotalSpace.mk' F (E := ⇑f *ᵖ V)
       (Quotient.mk (MulAction.orbitRel G' M') y) (ψ.pullbackOrbitSection t y))) =
-      fun x' ↦ TotalSpace.mk' F (Quotient.mk (MulAction.orbitRel G M) (ψ x')) (t (ψ x')) := by
-    funext y
-    refine TotalSpace.ext ?_ ?_
-    · rw [Pullback.lift_proj]; dsimp only; rw [hcoe, ψ.orbitRelQuotientMap_mk]
-    · exact ψ.pullbackOrbitSection_heq t y
+      fun x' ↦ TotalSpace.mk' F (Quotient.mk (MulAction.orbitRel G M) (ψ x')) (t (ψ x')) :=
+    funext fun y ↦ ψ.lift_pullbackOrbitSection F t y
   rw [hlift]
   exact and_iff_right
     ((isLocalDiffeomorph_quotientMk (I := I') (n := n) (G := G') (M := M')).contMDiff.of_le hm)

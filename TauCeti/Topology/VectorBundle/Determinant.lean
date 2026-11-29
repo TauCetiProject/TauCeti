@@ -504,6 +504,25 @@ theorem inCoordinates_map {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedS
     smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one]
   simp
 
+omit [CompleteSpace 𝕜] in
+/-- For a finite-rank vector bundle, `TauCeti.DetBundle.map` on a fibre endomorphism `A` is
+scalar multiplication by `A.det`. -/
+theorem map_eq_det_smul {x : B} (A : E x →L[𝕜] E x) :
+    map (F₁ := F) (F₂ := F) rfl A = A.det • ContinuousLinearMap.id 𝕜 (DetBundle 𝕜 F E x) := by
+  have : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x
+  have hrank : finrank 𝕜 F = finrank 𝕜 (E x) := (VectorBundle.finrank_eq 𝕜 F E x).symm
+  ext v
+  apply (linearEquiv 𝕜 F E x).injective
+  apply Subtype.ext
+  simp only [map, ContinuousLinearMap.coe_mk', LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearEquiv.ofEq_rfl,
+    LinearEquiv.refl_apply, smul_apply, ContinuousLinearMap.id_apply,
+    _root_.map_smul, SetLike.val_smul]
+  rw [exteriorPower.coe_map, ← LinearEquiv.coe_ofEq_apply (congrArg (⋀[𝕜]^· (E x)) hrank)
+      (linearEquiv 𝕜 F E x v), ← exteriorPower.coe_map,
+    A.toLinearMap.map_exteriorPower_finrank_eq_det_smul, LinearMap.smul_apply,
+    LinearMap.id_apply, Submodule.coe_smul, LinearEquiv.coe_ofEq_apply]
+
 end Bundle
 
 /-! ### Functoriality in bundle isomorphisms -/

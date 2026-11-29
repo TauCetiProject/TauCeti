@@ -22,7 +22,7 @@ family induces a `C^n` automorphism of `TotalSpace F V` iff its total-space map 
 determinant vanishes nowhere (`TauCeti.exists_bundleDiffeomorph_iff_contMDiff_and_det_ne_zero`).
 
 For a `C^n` finite-rank vector bundle `V`, `TauCeti.DetBundle 𝕜 F V` is a `C^n` line bundle
-(`TauCeti.ContMDiffVectorBundle.detBundle`), and `TauCeti.DetBundle.map` preserves `C^n` regularity
+(`ContMDiffVectorBundle.detBundle`), and `TauCeti.DetBundle.map` preserves `C^n` regularity
 of Hom-bundle sections between equal-rank bundles (`ContMDiffWithinAt.detBundle_map` and its
 variants, plus `ContMDiff.totalSpaceMap_detBundle_map`).
 

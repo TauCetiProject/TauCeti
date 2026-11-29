@@ -166,9 +166,9 @@ theorem _root_.MulActionHom.coe_orbitRelQuotientContinuousMap
 @[to_additive (attr := simp) /-- The identity additive equivariant map induces the identity
 continuous map on the additive orbit space. -/]
 theorem _root_.MulActionHom.orbitRelQuotientContinuousMap_id
-    {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
-    (h : Continuous (MulActionHom.id G (X := X))) :
-    (MulActionHom.id G (X := X)).orbitRelQuotientContinuousMap h = ContinuousMap.id _ :=
+    {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] :
+    (MulActionHom.id G (X := X)).orbitRelQuotientContinuousMap continuous_id =
+      ContinuousMap.id _ :=
   DFunLike.coe_injective MulActionHom.orbitRelQuotientMap_id
 
 /-- The continuous map on orbit spaces induced by a composite of continuous equivariant maps is
@@ -181,8 +181,8 @@ theorem _root_.MulActionHom.orbitRelQuotientContinuousMap_comp
     [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
     {σ : G → H} {τ : H → K} {χ : G → K} [CompTriple σ τ χ]
     {ψ : Y →ₑ[τ] Z} {φ : X →ₑ[σ] Y}
-    (hψ : Continuous ψ) (hφ : Continuous φ) (hcomp : Continuous (ψ.comp φ)) :
-    (ψ.comp φ).orbitRelQuotientContinuousMap hcomp =
+    (hψ : Continuous ψ) (hφ : Continuous φ) :
+    (ψ.comp φ).orbitRelQuotientContinuousMap (hψ.comp hφ) =
       (ψ.orbitRelQuotientContinuousMap hψ).comp (φ.orbitRelQuotientContinuousMap hφ) :=
   DFunLike.coe_injective (MulActionHom.orbitRelQuotientMap_comp ψ φ)
 
