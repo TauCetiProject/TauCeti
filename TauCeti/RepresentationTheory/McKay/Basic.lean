@@ -241,8 +241,7 @@ theorem exists_isMcKayLabelling {G : Type u} [Group G] [Finite G] [Nontrivial G]
     ∃ (t : TauCeti.AffineDynkinType) (e : TauCeti.SimpleClasses (FDRep ℂ G) ≃ Fin t.nodes),
       t.Valid ∧ IsMcKayLabelling V t e := by
   classical
-  have : Invertible (Nat.card G : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  have : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   let _ := Fintype.ofFinite (SimpleClasses (FDRep ℂ G))
   obtain ⟨t, e, ht, hLab⟩ :=
     Matrix.exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul V.mckayMatrix

@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Semisimple.Finrank
 public import TauCeti.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Simple.Basic
-import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
@@ -36,17 +34,6 @@ universe u v
 
 namespace FDRep
 
-private theorem finrank_biproduct {k : Type u} {G : Type v} [Field k] [Monoid G]
-    {ι : Type} [Fintype ι] (f : ι → FDRep k G) [HasBiproduct f] :
-    Module.finrank k (⨁ f : FDRep k G) = ∑ i : ι, Module.finrank k (f i) := by
-  let F : FDRep k G ⥤ ModuleCat.{u} k := Action.forget (FGModuleCat.{u} k) G ⋙ ObjectProperty.ι _
-  have : PreservesFiniteBiproducts (Action.forget (FGModuleCat.{u} k) G) := inferInstance
-  have : PreservesFiniteBiproducts (ObjectProperty.ι (ModuleCat.isFG.{u} k)) := inferInstance
-  have : ∀ i, Module.Finite k ((F.obj ∘ f) i) := fun i ↦ (f i).V.property
-  change Module.finrank k (F.obj (⨁ f)) = ∑ i : ι, Module.finrank k (f i)
-  rw [(F.mapBiproduct f).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct (F.obj ∘ f)]
-  rfl
-
 /-- **Dimension decomposition into simple classes.** For a finite group `G` over an algebraically
 closed field `k` in which `|G|` is nonzero, every `W : FDRep k G` has dimension
 `∑ S, S.finrankHom W * S.finrank`. -/
@@ -58,7 +45,7 @@ theorem finrank_eq_sum_finrankHom_mul_finrank {k : Type u} {G : Type v} [Field k
   let := hι
   let := hf
   let := hbf
-  rw [(FDRep.isoToLinearEquiv e).finrank_eq, finrank_biproduct f]
+  rw [(FDRep.isoToLinearEquiv e).finrank_eq, FDRep.finrank_biproduct f]
   have hsum : ∑ i : ι, Module.finrank k (f i) =
       ∑ i : ι, (SimpleClasses.classOf (f i)).finrank :=
     Finset.sum_congr rfl fun i _ ↦ (SimpleClasses.finrank_classOf (f i)).symm

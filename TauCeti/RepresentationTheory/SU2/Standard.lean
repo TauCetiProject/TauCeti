@@ -149,21 +149,6 @@ private noncomputable def stdFDRepConjEquiv {H K : Subgroup SU2} {g : SU2}
         (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).symm))
 
 open CategoryTheory in
-/-- The carrier identification `Action.res_obj_V` is definitionally the identity, so its
-`eqToIso` transport acts as the identity on underlying vectors. -/
-private theorem fgModuleCat_eqToIso_res_obj_V_apply {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂]
-    (φ : G₁ →* G₂) (V : FDRep ℂ G₂) (x : V) :
-    FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ V)) x = x :=
-  (rfl)
-
-open CategoryTheory in
-/-- Inverse form of `fgModuleCat_eqToIso_res_obj_V_apply`. -/
-private theorem fgModuleCat_eqToIso_res_obj_V_symm_apply {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂]
-    (φ : G₁ →* G₂) (V : FDRep ℂ G₂) (x : V) :
-    (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ V))).symm x = x :=
-  (rfl)
-
-open CategoryTheory in
 private theorem stdFDRepConjEquiv_apply {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (v : Fin 2 → ℂ) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))
@@ -175,7 +160,7 @@ private theorem stdFDRepConjEquiv_apply {H K : Subgroup SU2} {g : SU2}
       (FGModuleCat.isoToLinearEquiv
           (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ (stdFDRep K)))).symm
         ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))).symm v) :=
-    (fgModuleCat_eqToIso_res_obj_V_symm_apply φ (stdFDRep K) _).symm
+    (FDRep.fgModuleCat_eqToIso_res_obj_V_symm_apply φ (stdFDRep K) _).symm
   rw [hv]
   dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
   rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
@@ -188,7 +173,7 @@ private theorem stdFDRepConjEquiv_symm_apply {H K : Subgroup SU2} {g : SU2}
           ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).symm v)) =
       (stdFDRepConjLinearEquiv g).symm v := by
   dsimp only [stdFDRepConjEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
-  rw [fgModuleCat_eqToIso_res_obj_V_symm_apply, LinearEquiv.apply_symm_apply,
+  rw [FDRep.fgModuleCat_eqToIso_res_obj_V_symm_apply, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
 
 open CategoryTheory in

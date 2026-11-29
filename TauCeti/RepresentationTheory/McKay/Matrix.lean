@@ -120,8 +120,7 @@ theorem mckayMatrix_apply_trivial [Monoid G] (V : FDRep k G) (c : SimpleClasses 
 theorem mckayMatrix_congr [Monoid G] {V₁ V₂ : FDRep k G} (iso : V₁ ≅ V₂) :
     mckayMatrix V₁ = mckayMatrix V₂ := by
   ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
+  induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, mckayMatrix_apply_classOf]
     exact c₁.finrankHom_congr (whiskerRightIso iso Y)
 
@@ -136,13 +135,10 @@ theorem mckayMatrix_res_apply {k : Type u} {G₁ : Type v} {G₂ : Type w} [Fiel
         (SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ) c₁)
         (SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ) c₂) =
       mckayMatrix V c₁ c₂ := by
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
-    rw [SimpleClasses.equiv_apply_classOf, mckayMatrix_apply_classOf, mckayMatrix_apply_classOf]
-    change (SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ) c₁).finrankHom
-        ((Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj V ⊗
-          (Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj Y) = c₁.finrankHom (V ⊗ Y)
-    rw [(SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ) c₁).finrankHom_congr
+  induction c₂ using SimpleClasses.ind with | h Y =>
+    rw [SimpleClasses.equiv_apply_classOf, mckayMatrix_apply_classOf, mckayMatrix_apply_classOf,
+      Action.resEquiv_functor,
+      (SimpleClasses.equiv (Action.resEquiv (FGModuleCat.{u} k) φ) c₁).finrankHom_congr
         (Functor.Monoidal.μIso (Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)) V Y),
       SimpleClasses.finrankHom_equiv_actionResEquiv]
 
@@ -151,12 +147,10 @@ open scoped ZeroObject in
 @[simp]
 theorem mckayMatrix_zero [Monoid G] : mckayMatrix (0 : FDRep k G) = 0 := by
   ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
+  induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, Matrix.zero_apply]
     have hzero : Limits.IsZero ((0 : FDRep k G) ⊗ Y) :=
-      (CategoryTheory.MonoidalCategory.tensorRight Y).map_isZero
-        (Limits.isZero_zero (FDRep k G))
+      (CategoryTheory.MonoidalCategory.tensorRight Y).map_isZero (Limits.isZero_zero (FDRep k G))
     rw [c₁.finrankHom_congr hzero.isoZero, SimpleClasses.finrankHom_zero]
 
 /-- **Additivity on biproducts for the McKay matrix.** -/
@@ -164,8 +158,7 @@ theorem mckayMatrix_zero [Monoid G] : mckayMatrix (0 : FDRep k G) = 0 := by
 theorem mckayMatrix_biprod [Monoid G] (V₁ V₂ : FDRep k G) :
     mckayMatrix (V₁ ⊞ V₂) = mckayMatrix V₁ + mckayMatrix V₂ := by
   ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
+  induction c₂ using SimpleClasses.ind with | h Y =>
     let _ := Limits.preservesBinaryBiproducts_of_preservesBiproducts
       (CategoryTheory.MonoidalCategory.tensorRight Y)
     rw [mckayMatrix_apply_classOf, Matrix.add_apply, mckayMatrix_apply_classOf,
@@ -180,8 +173,7 @@ theorem mckayMatrix_tensorUnit [IsAlgClosed k] [Monoid G]
     [DecidableEq (SimpleClasses (FDRep k G))] :
     mckayMatrix (𝟙_ (FDRep k G)) = 1 := by
   ext c₁ c₂
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
+  induction c₂ using SimpleClasses.ind with | h Y =>
     rw [mckayMatrix_apply_classOf, c₁.finrankHom_congr (λ_ Y), c₁.finrankHom_simple Y,
       Matrix.one_apply]
 
@@ -251,8 +243,7 @@ theorem mckayMatrix_apply_self_eq_zero [IsAlgClosed k] [CharZero k] [Group G] [F
     (hfaithful : Function.Injective V.ρ) (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1)
     (c : SimpleClasses (FDRep k G)) :
     mckayMatrix V c c = 0 := by
-  induction c using SimpleClasses.ind with
-  | h X =>
+  induction c using SimpleClasses.ind with | h X =>
     rw [mckayMatrix_classOf_classOf]
     exact FDRep.finrank_hom_tensor_self_eq_zero V hdim hfaithful hdet X
 
@@ -268,8 +259,7 @@ theorem sum_mckayMatrix_mul_finrank_left [Fintype (SimpleClasses (FDRep k G))] (
     ∑ c₁ : SimpleClasses (FDRep k G), mckayMatrix V c₁ c₂ * c₁.finrank =
       Module.finrank k V * c₂.finrank := by
   have : NeZero (Nat.card G : k) := ⟨Invertible.ne_zero _⟩
-  induction c₂ using SimpleClasses.ind with
-  | h Y =>
+  induction c₂ using SimpleClasses.ind with | h Y =>
     simp_rw [mckayMatrix_apply_classOf, SimpleClasses.finrank_classOf]
     rw [← FDRep.finrank_eq_sum_finrankHom_mul_finrank (V ⊗ Y), FDRep.finrank_tensor]
 
@@ -289,10 +279,7 @@ theorem sum_mckayMatrix_mul_finrank [Fintype (SimpleClasses (FDRep k G))] (V : F
     (c₁ : SimpleClasses (FDRep k G)) :
     ∑ c₂ : SimpleClasses (FDRep k G), mckayMatrix V c₁ c₂ * c₂.finrank =
       Module.finrank k V * c₁.finrank := by
-  have hentry (c₂ : SimpleClasses (FDRep k G)) :
-      mckayMatrix V c₁ c₂ = mckayMatrix (ᘁV : FDRep k G) c₂ c₁ := by
-    rw [← mckayMatrix_transpose, Matrix.transpose_apply]
-  simp_rw [hentry]
+  simp_rw [← Matrix.transpose_apply (mckayMatrix V) _ c₁, mckayMatrix_transpose]
   rw [sum_mckayMatrix_mul_finrank_left (ᘁV : FDRep k G) c₁, FDRep.finrank_leftDual]
 
 /-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** on the vector
@@ -321,10 +308,8 @@ theorem mckayMatrix_tensorPower [Fintype (SimpleClasses (FDRep k G))]
     [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) (n : ℕ) :
     mckayMatrix (V.tensorPower n) = mckayMatrix V ^ n := by
   induction n with
-  | zero =>
-    rw [pow_zero, mckayMatrix_congr V.tensorPowerZeroIsoTensorUnit, mckayMatrix_tensorUnit]
-  | succ n ih =>
-    rw [pow_succ', mckayMatrix_congr (V.tensorPowerSuccIso n), mckayMatrix_tensor, ih]
+  | zero => rw [pow_zero, mckayMatrix_congr V.tensorPowerZeroIsoTensorUnit, mckayMatrix_tensorUnit]
+  | succ n ih => rw [pow_succ', mckayMatrix_congr (V.tensorPowerSuccIso n), mckayMatrix_tensor, ih]
 
 /-- **Under split semisimplicity, powers of the McKay matrix count tensor-power
 multiplicities.** -/
@@ -359,8 +344,7 @@ theorem reflTransGen_mckayMatrix_trivial {G : Type u} [Group G] [Finite G] (V : 
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   let _ := Fintype.ofFinite (SimpleClasses (FDRep ℂ G))
   obtain ⟨n, -, hn⟩ : ∃ n < V.characterValueCount, 0 < c.finrankHom (V.tensorPower n) := by
-    induction c using SimpleClasses.ind with
-    | h X =>
+    induction c using SimpleClasses.ind with | h X =>
       simp_rw [SimpleClasses.finrankHom_classOf]
       exact FDRep.exists_pos_finrank_hom_tensorPower V X hfaithful
         (FDRep.isIrreducible_of_simple X).finrank_pos

@@ -69,9 +69,7 @@ theorem finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one [IsA
       _ = X.ρ g₀⁻¹ (X.ρ g₀ x₀) := by rw [map_mul, mul_apply_eq_comp]
       _ = 0 := by rw [hμ x₀, zero_smul, map_zero]
   have htens : (V ⊗ X : FDRep k G).ρ g₀ = μ • (V.ρ g₀).rTensor X := by
-    have hX_map : X.ρ g₀ = μ • LinearMap.id := by
-      ext y
-      simp [hμ y]
+    have hX_map : X.ρ g₀ = μ • LinearMap.id := LinearMap.ext fun y ↦ by simp [hμ y]
     rw [FDRep.tensor_ρ, hX_map]
     exact TensorProduct.ext' fun v y ↦ by simp [TensorProduct.tmul_smul]
   have hker : LinearMap.ker (V.ρ g₀ - 1) = ⊥ := by
@@ -79,9 +77,7 @@ theorem finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one [IsA
   have hinj : Function.Injective ((V.ρ g₀ - 1).rTensor X) :=
     Module.Flat.rTensor_preserves_injective_linearMap (M := X) _ (LinearMap.ker_eq_bot.mp hker)
   have hf0 (f : X ⟶ V ⊗ X) : f = 0 := by
-    apply Action.hom_ext
-    apply FGModuleCat.hom_ext
-    refine LinearMap.ext fun x ↦ ?_
+    apply Action.hom_ext; apply FGModuleCat.hom_ext; refine LinearMap.ext fun x ↦ ?_
     set z : V ⊗[k] X := f.hom.hom.hom x
     have heq : (V ⊗ X : FDRep k G).ρ g₀ z = μ • z := by
       simpa only [LinearMap.comp_apply, hμ x, map_smul] using
@@ -118,12 +114,10 @@ private theorem exists_central_no_eigenvalue_one_of_not_isIrreducible [Nontrivia
       simp [map_mul, mul_apply_eq_comp, he_apply, smul_smul, mul_comm]
   -- Any `g₀ ≠ 1` is central with diagonal eigenvalues `det (W g₀), det (W' g₀) ≠ 1`.
   obtain ⟨g₀, hg₀⟩ := exists_ne (1 : G)
-  have hne_one :
-      ¬ (LinearMap.det (W.toRepresentation g₀) = 1 ∧
-          LinearMap.det (W'.toRepresentation g₀) = 1) := fun ⟨h1, h2⟩ ↦
-    hg₀ <| hfaithful <| by
-      rw [map_one]
-      exact LinearMap.ext fun v ↦ e.injective (by simp [he_apply, h1, h2])
+  have hne_one : ¬ (LinearMap.det (W.toRepresentation g₀) = 1 ∧
+      LinearMap.det (W'.toRepresentation g₀) = 1) := fun ⟨h1, h2⟩ ↦
+    hg₀ <| hfaithful <| (map_one ρ).symm ▸ LinearMap.ext fun v ↦ e.injective
+      (by simp [he_apply, h1, h2])
   have hc₁_ne : LinearMap.det (W.toRepresentation g₀) ≠ 1 := fun h1 ↦
     hne_one ⟨h1, by simpa [h1] using hdet_prod g₀⟩
   have hc₂_ne : LinearMap.det (W'.toRepresentation g₀) ≠ 1 := fun h2 ↦
@@ -149,8 +143,7 @@ theorem finrank_hom_tensor_self_eq_zero [IsAlgClosed k] [CharZero k] [Finite G] 
         (hdet g₀)).resolve_left fun h1 ↦ hg₀_ne (hfaithful (h1.trans (map_one V.ρ).symm))
     have hcomm (h : G) : g₀ * h = h * g₀ := hfaithful <| by
       rw [map_mul, map_mul, hVg₀, neg_one_mul, mul_neg_one]
-    have hev : ¬ Module.End.HasEigenvalue (V.ρ g₀) 1 := by
-      intro hev
+    have hev : ¬ Module.End.HasEigenvalue (V.ρ g₀) 1 := fun hev ↦ by
       obtain ⟨v, hv, hv0⟩ := hev.exists_hasEigenvector
       have hv_fix : V.ρ g₀ v = v := by simpa using Module.End.mem_eigenspace_iff.mp hv
       rw [hVg₀, LinearMap.neg_apply, Module.End.one_eq_id, LinearMap.id_apply,
@@ -158,9 +151,8 @@ theorem finrank_hom_tensor_self_eq_zero [IsAlgClosed k] [CharZero k] [Finite G] 
       exact hv0 ((smul_eq_zero.mp hv_fix).resolve_left two_ne_zero)
     exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
   · have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-    obtain ⟨g₀, hcomm, hev⟩ :=
-      exists_central_no_eigenvalue_one_of_not_isIrreducible
-        hdim hfaithful hdet (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
+    obtain ⟨g₀, hcomm, hev⟩ := exists_central_no_eigenvalue_one_of_not_isIrreducible
+      hdim hfaithful hdet (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
     exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
 
 end FDRep

@@ -80,8 +80,7 @@ theorem marks_comp_graph_iso {t : AffineDynkinType} (σ : t.graph ≃g t.graph) 
 
 private lemma dSwap_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
     (h : (D n).graph.Adj a b) :
-    (D n).graph.Adj
-      (Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩ a)
+    (D n).graph.Adj (Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩ a)
       (Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩ b) := by
   have ha : (a : ℕ) < n + 1 := by simpa [nodes_D] using a.isLt
   have hb : (b : ℕ) < n + 1 := by simpa [nodes_D] using b.isLt
@@ -93,16 +92,15 @@ private lemma dSwap_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
     have hxn1 : (x = ⟨n - 1, by rw [nodes_D]; omega⟩) ↔ (x : ℕ) = n - 1 := Fin.ext_iff
     simp only [Equiv.swap_apply_def, hx0, hxn1]; split_ifs <;> simp
   have hadj_D (x y : Fin (D n).nodes) := graph_D_adj hn (i := x) (j := y)
-  rw [hadj_D] at h ⊢
-  rw [hs a, hs b]
+  rw [hadj_D] at h ⊢; rw [hs a, hs b]
   rcases h with h | h | h | h | h | h <;> (split_ifs <;> omega)
 
 /-- Swapping the two leaves `0` and `n - 1` attached to node `1` of affine `Dₙ`. -/
 private def dSwapLeft {n : ℕ} (hn : 4 ≤ n) : (D n).graph ≃g (D n).graph where
   toEquiv := Equiv.swap (0 : Fin (D n).nodes) ⟨n - 1, by rw [nodes_D]; omega⟩
   map_rel_iff' := ⟨fun h ↦ by
-    have h' := dSwap_adj hn h
-    rwa [Equiv.swap_apply_self, Equiv.swap_apply_self] at h', dSwap_adj hn⟩
+    have h' := dSwap_adj hn h; rwa [Equiv.swap_apply_self, Equiv.swap_apply_self] at h',
+    dSwap_adj hn⟩
 
 private def dRevVal (n k : ℕ) : ℕ :=
   if k ≤ n - 2 then n - 2 - k else if k = n - 1 then n else n - 1
@@ -131,21 +129,18 @@ private lemma dRevEquiv_self {n : ℕ} (hn : 4 ≤ n) (k : Fin (D n).nodes) :
   (dRevFn_involutive hn).toPerm_involutive k
 
 private lemma dRevEquiv_adj {n : ℕ} (hn : 4 ≤ n) {a b : Fin (D n).nodes}
-    (h : (D n).graph.Adj a b) :
-    (D n).graph.Adj (dRevEquiv hn a) (dRevEquiv hn b) := by
+    (h : (D n).graph.Adj a b) : (D n).graph.Adj (dRevEquiv hn a) (dRevEquiv hn b) := by
   have ha : (a : ℕ) < n + 1 := by simpa [nodes_D] using a.isLt
   have hb : (b : ℕ) < n + 1 := by simpa [nodes_D] using b.isLt
   have hadj_D (x y : Fin (D n).nodes) := graph_D_adj hn (i := x) (j := y)
-  rw [hadj_D] at h ⊢
-  rw [coe_dRevEquiv, coe_dRevEquiv]
+  rw [hadj_D] at h ⊢; rw [coe_dRevEquiv, coe_dRevEquiv]
   rcases h with h | h | h | h | h | h <;> (dsimp only [dRevVal]; split_ifs <;> omega)
 
 /-- Reversing the spine `0 - 1 - ⋯ - (n - 2)` of affine `Dₙ` while exchanging `n - 1` and `n`. -/
 private def dReverse {n : ℕ} (hn : 4 ≤ n) : (D n).graph ≃g (D n).graph where
   toEquiv := dRevEquiv hn
   map_rel_iff' := ⟨fun h ↦ by
-    have h' := dRevEquiv_adj hn h
-    rwa [dRevEquiv_self, dRevEquiv_self] at h', dRevEquiv_adj hn⟩
+    have h' := dRevEquiv_adj hn h; rwa [dRevEquiv_self, dRevEquiv_self] at h', dRevEquiv_adj hn⟩
 
 private lemma coe_dReverse {n : ℕ} (hn : 4 ≤ n) (k : Fin (D n).nodes) :
     ((dReverse hn k : Fin (D n).nodes) : ℕ) = dRevVal n k :=
@@ -183,15 +178,13 @@ theorem exists_graph_iso_apply_eq_affineNode {t : AffineDynkinType} (ht : t.Vali
       · exact ⟨SimpleGraph.Iso.refl, Fin.ext (h0.trans (Fin.val_zero _).symm)⟩
       · refine ⟨dReverse ht, Fin.ext ?_⟩
         rw [coe_dReverse, Fin.val_zero]; dsimp [dRevVal]; split_ifs <;> omega
-      · have hi_eq : i = ⟨n - 1, by rw [nodes_D]; omega⟩ := Fin.ext hn1
-        refine ⟨dSwapLeft ht, ?_⟩
-        rw [hi_eq]
+      · refine ⟨dSwapLeft ht, ?_⟩
+        rw [show i = ⟨n - 1, by rw [nodes_D]; omega⟩ from Fin.ext hn1]
         exact Equiv.swap_apply_right _ _
-      · have hrev_eq : dReverse ht i = ⟨n - 1, by rw [nodes_D]; omega⟩ :=
+      · have hrev : dReverse ht i = ⟨n - 1, by rw [nodes_D]; omega⟩ :=
           Fin.ext (by rw [coe_dReverse]; dsimp [dRevVal]; split_ifs <;> omega)
         refine ⟨(dReverse ht).trans (dSwapLeft ht), ?_⟩
-        rw [RelIso.trans_apply, hrev_eq]
-        exact Equiv.swap_apply_right _ _
+        rw [RelIso.trans_apply, hrev]; exact Equiv.swap_apply_right _ _
   | E6 =>
       rw [marks_E6] at hi; rw [affineNode_E6]
       fin_cases i <;> simp at hi

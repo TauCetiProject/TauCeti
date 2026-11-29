@@ -251,8 +251,7 @@ theorem equiv_actionResEquiv_refl :
     simp only [equiv_apply_classOf, Equiv.refl_apply]
     rw [classOf_eq_iff_nonempty_iso]
     refine ⟨eqToIso ?_⟩
-    change (Action.res (FGModuleCat.{u} k) (MulEquiv.refl G₁ : G₁ →* G₁)).obj X = X
-    rw [MulEquiv.toMonoidHom_refl, MonoidHom.actionRes_id, Functor.id_obj]
+    rw [Action.resEquiv_functor, MulEquiv.toMonoidHom_refl, MonoidHom.actionRes_id, Functor.id_obj]
 
 /-- Restricting along a composite monoid isomorphism is contravariant in the equivalence. -/
 @[simp]
@@ -266,10 +265,8 @@ theorem equiv_actionResEquiv_trans {G₃ : Type*} [Monoid G₃] (φ : G₁ ≃* 
     simp only [equiv_apply_classOf, Equiv.trans_apply]
     rw [classOf_eq_iff_nonempty_iso]
     refine ⟨eqToIso ?_⟩
-    change (Action.res (FGModuleCat.{u} k) (φ.trans ψ : G₁ →* G₃)).obj X =
-      (Action.res (FGModuleCat.{u} k) (φ : G₁ →* G₂)).obj
-        ((Action.res (FGModuleCat.{u} k) (ψ : G₂ →* G₃)).obj X)
-    rw [MulEquiv.toMonoidHom_trans, MonoidHom.actionRes_comp, Functor.comp_obj]
+    simp only [Action.resEquiv_functor, MulEquiv.toMonoidHom_trans, MonoidHom.actionRes_comp,
+      Functor.comp_obj]
 
 end SimpleClasses
 

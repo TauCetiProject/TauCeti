@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.RingTheory.Finiteness.Small
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 
 /-!
 # Finite-dimensional representations
@@ -98,7 +100,8 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, `FDRep.finrank_tensor`, and `FDRep.tprodEquiv`: the
   actions on the tensor unit and on a tensor product, the `finrank` of a tensor product of free
   carriers, and the `Representation.Equiv` with `Representation.tprod`.
-* `FDRep.res_ρ`: the carried action of `FDRep` restriction under `Action.res`.
+* `FDRep.res_ρ`: the carried action of `FDRep` restriction under `Action.res`, and
+  `FDRep.fgModuleCat_eqToIso_res_obj_V_apply` / `_symm_apply` for carrier transport.
 * `FDRep.isoToLinearEquiv_whiskerLeftIso_tmul`: evaluation of `whiskerLeftIso` on pure tensors.
 * `FDRep.of_ρ_eq_self` and `FDRep.of_trivial`: rebundling the carried representation returns the
   object, and bundling the trivial action on `R` gives the tensor unit `𝟙_ (FDRep R G)`.
@@ -106,6 +109,7 @@ of `Representation.Equiv` apply to isomorphic objects.
   `FDRep.finrank_ofShrink` and `FDRep.character_ofShrink`.
 * `FDRep.biprod_total_hom_hom_hom`: the identity of `X ⊞ Y` splits as the sum of the two
   biproduct idempotents, read on the underlying linear maps.
+* `FDRep.finrank_biproduct`: dimension of a finite biproduct in `FDRep`.
 * `FDRep.char_biprod`: the character is additive on biproducts.
 * `FDRep.char_tensorUnit`: the character of the tensor unit is the constant function `1`.
 * `FDRep.char_mul_of_mem_ker_left`: the character is constant on the cosets of its kernel.
@@ -520,6 +524,34 @@ theorem char_biprod (X Y : FDRep k G) : (X ⊞ Y).character = X.character + Y.ch
 
 end Biproduct
 
+section FinrankBiproduct
+
+open CategoryTheory Limits
+
+/-- The dimension of a finite biproduct in `FDRep R G` is the sum of the dimensions of its
+summands. -/
+@[simp]
+theorem finrank_biproduct {R : Type u} {G : Type v} [CommRing R] [StrongRankCondition R]
+    [HasRankNullity.{u} R] [Monoid G] {ι : Type*} [Fintype ι] (f : ι → FDRep R G)
+    [HasBiproduct f] :
+    Module.finrank R (⨁ f : FDRep R G) = ∑ i : ι, Module.finrank R (f i) := by
+  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  let g : Fin (Fintype.card ι) → FDRep R G := f ∘ e.symm
+  have : HasBiproduct g :=
+    ⟨⟨⟨_, ((biproduct.bicone f).whiskerIsBilimitIff e.symm).invFun (biproduct.isBilimit f)⟩⟩⟩
+  have hiso : (⨁ f : FDRep R G) ≅ ⨁ g :=
+    (biproduct.whiskerEquiv (f := g) (g := f) e.symm fun _ ↦ Iso.refl _).symm
+  rw [(FDRep.isoToLinearEquiv hiso).finrank_eq]
+  let F : FDRep R G ⥤ ModuleCat.{u} R := Action.forget (FGModuleCat.{u} R) G ⋙ ObjectProperty.ι _
+  have : ∀ i, Module.Finite R ((F.obj ∘ g) i) := fun i ↦ (g i).V.property
+  -- `F.obj X` is `X.V.obj`, whose carrier and `R`-module structure agree definitionally with `X`;
+  -- `rw` cannot substitute across the dependent `Module R` instance inside `Module.finrank R`.
+  change Module.finrank R (F.obj (⨁ g)) = ∑ i : ι, Module.finrank R (f i)
+  rw [(F.mapBiproduct g).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct (F.obj ∘ g)]
+  exact Equiv.sum_comp e.symm (fun i ↦ Module.finrank R (f i))
+
+end FinrankBiproduct
+
 section TensorUnit
 
 open CategoryTheory MonoidalCategory
@@ -702,6 +734,21 @@ theorem res_ρ {R : Type u} {G₁ : Type v} {G₂ : Type w} [CommRing R] [Monoid
     FDRep.ρ ((Action.res (FGModuleCat R) φ).obj V) g = V.ρ (φ g) := by
   rw [← FDRep.hom_hom_action_ρ, ← FDRep.hom_hom_action_ρ, Action.res_obj_ρ]
   exact congrArg (fun f : End V.V => f.asHom.hom.hom) (MonoidHom.comp_apply (Action.ρ V) φ g)
+
+/-- The carrier identification `Action.res_obj_V` is definitionally the identity, so its
+`eqToIso` transport acts as the identity on underlying vectors. -/
+@[simp]
+theorem fgModuleCat_eqToIso_res_obj_V_apply {R : Type u} {G₁ : Type v} {G₂ : Type w} [Ring R]
+    [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
+    FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V)) x = x :=
+  (rfl)
+
+/-- Inverse form of `FDRep.fgModuleCat_eqToIso_res_obj_V_apply`. -/
+@[simp]
+theorem fgModuleCat_eqToIso_res_obj_V_symm_apply {R : Type u} {G₁ : Type v} {G₂ : Type w} [Ring R]
+    [Monoid G₁] [Monoid G₂] (φ : G₁ →* G₂) (V : FDRep R G₂) (x : V.V) :
+    (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat R) φ V))).symm x = x :=
+  (rfl)
 
 end Res
 
