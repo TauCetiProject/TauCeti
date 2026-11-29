@@ -28,21 +28,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
   {X : Type*} [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℂ, E) ∞ X]
   {κ : SmoothTwoForm 𝓘(ℝ, E) X} {α : RoughForm 𝓘(ℝ, E) X ℝ 2} {x : X}
 
-omit [FiniteDimensional ℂ E] in
-/-- A (1,1)-form with nonnegative values on complex lines has nonnegative relative eigenvalues. -/
-theorem Compatible.relEigenvalueFunction_zero_nonneg
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
-    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v])
-    (hpos : ∀ v : E, 0 ≤ α x ![v, I • v]) (i : Fin (finrank ℂ E)) :
-    0 ≤ relEigenvalueFunction E κ α 0 x i := by
-  obtain ⟨b, hb⟩ := (isRelEigenvalueVector_def _ _ _).mp
-    (hκ.isRelEigenvalueVector_relEigenvalueFunction (φ := (0 : X → ℝ)) hα contMDiffAt_const)
-  have hdiag := congrArg Complex.re (hb i i).2
-  simp only [ddbarHermitianForm_zero, twoFormHermitianForm_def, ite_true] at hdiag
-  -- The real part of the scalar embedded in `ℂ` is that scalar.
-  change α x ![b i, I • b i] = relEigenvalueFunction E κ α 0 x i at hdiag
-  exact hdiag ▸ hpos (b i)
-
 /-- The top wedge power of a (1,1)-form is its relative eigenvalue product times the corresponding
 power of the Hermitian reference form. -/
 theorem Compatible.wedgePow_eq_prod_relEigenvalueFunction_smul

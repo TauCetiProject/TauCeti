@@ -14,8 +14,13 @@ import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.TopPower
 # Degenerating Kähler backgrounds
 
 For a smooth closed semipositive real (1,1)-form `χ` and a Kähler form `κ`, the backgrounds
-`χ + t κ` are Kähler for `t > 0`. Their volumes `V_t = ∫ (χ + t κ)^n` satisfy
-`V_t ≥ t^n ∫ κ^n`, by the product formula for top powers and the shift of the relative spectrum.
+`χ + t κ` are Kähler for `t > 0`. On a compact manifold of positive complex dimension, their
+volumes `V_t = ∫ (χ + t κ)^n` satisfy `V_t ≥ t^n ∫ κ^n` for `t ≥ 0`.
+
+## References
+
+* B. Guo, D. H. Phong, and F. Tong, *On L∞ estimates for complex Monge–Ampère equations*,
+  Ann. of Math. 198 (2023), §2. https://annals.math.princeton.edu/2023/198-1/p04
 -/
 
 public section
@@ -32,15 +37,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {χ κ : SmoothTwoForm 𝓘(ℝ, E) X} {t : ℝ}
 
 /-- The degenerating background `χ + t κ`. The parameter is unrestricted in the definition. -/
-@[expose]
 def degeneratingKahlerForm (χ κ : SmoothTwoForm 𝓘(ℝ, E) X) (t : ℝ) : SmoothTwoForm 𝓘(ℝ, E) X :=
   χ + t • κ
+
+/-- The background is the sum of the base form and a scaled reference form. -/
+theorem degeneratingKahlerForm_def :
+    degeneratingKahlerForm χ κ t = χ + t • κ := (rfl)
+
+/-- At parameter zero, the family recovers the base form. -/
+@[simp]
+theorem degeneratingKahlerForm_zero :
+    degeneratingKahlerForm χ κ 0 = χ := by
+  rw [degeneratingKahlerForm_def, zero_smul, add_zero]
 
 /-- With zero background, the family is just the scaled reference form. -/
 @[simp]
 theorem degeneratingKahlerForm_zero_left :
     degeneratingKahlerForm 0 κ t = t • κ :=
-  zero_add _
+  degeneratingKahlerForm_def.trans (zero_add _)
 
 /-- The spectrum of a scaled reference form has every entry equal to the scale. -/
 theorem Compatible.relEigenvalueFunction_degeneratingKahlerForm_zero_left
@@ -64,7 +78,7 @@ theorem Invariant.degeneratingKahlerForm_invariant
       (SmoothAlmostComplexStructure.ofComplexManifold E X) := by
   rw [invariant_iff]
   intro x u v
-  simp only [degeneratingKahlerForm, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_smul,
+  simp only [degeneratingKahlerForm_def, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_smul,
     hχ.apply, hκ.apply]
 
 /-- The background `χ + t κ` is compatible for `t > 0` when `χ` is invariant and semipositive
@@ -76,7 +90,7 @@ theorem Compatible.degeneratingKahlerForm_compatible
     (degeneratingKahlerForm χ κ t).Compatible
       (SmoothAlmostComplexStructure.ofComplexManifold E X) := by
   refine ⟨hχ.degeneratingKahlerForm_invariant hκ.invariant, tames_iff.mpr fun x v hv ↦ ?_⟩
-  simp only [degeneratingKahlerForm, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_smul,
+  simp only [degeneratingKahlerForm_def, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_smul,
     smul_eq_mul]
   have hχv : 0 ≤ χ.eval₂ x v ((SmoothAlmostComplexStructure.ofComplexManifold E X) x v) := by
     rw [SmoothBundleForm.eval₂_apply]
@@ -100,15 +114,24 @@ theorem IsKahler.degeneratingKahlerForm [FiniteDimensional ℂ E]
 variable [FiniteDimensional ℂ E]
 
 /-- The volume `V_t = ∫ (χ + t κ)^n` of the degenerating background. -/
-@[expose]
 def degeneratingKahlerVolume (χ κ : SmoothTwoForm 𝓘(ℝ, E) X) (t : ℝ) : ℝ :=
   formPowIntegral (degeneratingKahlerForm χ κ t) 1
+
+/-- The background volume is the integral of its top wedge power. -/
+theorem degeneratingKahlerVolume_def :
+    degeneratingKahlerVolume χ κ t = formPowIntegral (degeneratingKahlerForm χ κ t) 1 := (rfl)
+
+/-- At parameter zero, the volume is the integral of the unperturbed top wedge power. -/
+@[simp]
+theorem degeneratingKahlerVolume_zero :
+    degeneratingKahlerVolume χ κ 0 = formPowIntegral χ 1 := by
+  rw [degeneratingKahlerVolume_def, degeneratingKahlerForm_zero]
 
 /-- The volume of the scaled reference form is exactly `t^n` times the reference volume. -/
 @[simp]
 theorem degeneratingKahlerVolume_zero_left :
     degeneratingKahlerVolume 0 κ t = t ^ finrank ℂ E * formPowIntegral κ 1 := by
-  simp only [degeneratingKahlerVolume, degeneratingKahlerForm_zero_left, formPowIntegral_def,
+  simp only [degeneratingKahlerVolume_def, degeneratingKahlerForm_zero_left, formPowIntegral_def,
     Pi.one_apply, one_smul]
   have hwedge : (fun x ↦ (SmoothForm.wedgePow (t • κ) (finrank ℂ E)).val x) =
       t ^ finrank ℂ E • (SmoothForm.wedgePow κ (finrank ℂ E)).val := by
@@ -124,7 +147,7 @@ private theorem Compatible.pow_le_prod_relEigenvalueFunction_degeneratingKahlerF
     (hχ : χ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E X))
     (hχ0 : ∀ (x : X) (v : E), 0 ≤ χ.val x ![v, I • v]) (ht : 0 ≤ t) (x : X) :
     t ^ finrank ℂ E ≤ ∏ i, relEigenvalueFunction E κ (degeneratingKahlerForm χ κ t).val 0 x i := by
-  rw [degeneratingKahlerForm, SmoothForm.add_toRoughForm, SmoothForm.smul_toRoughForm,
+  rw [degeneratingKahlerForm_def, SmoothForm.add_toRoughForm, SmoothForm.smul_toRoughForm,
     hκ.relEigenvalueFunction_add_smul_self (φ := (0 : X → ℝ))
       (hχ.apply_I_smul_I_smul x) contMDiffAt_const]
   calc
@@ -163,7 +186,7 @@ theorem Compatible.pow_mul_formPowIntegral_one_le_degeneratingKahlerVolume
       (hκ.pow_le_prod_relEigenvalueFunction_degeneratingKahlerForm hχ hχ0 ht x)
       (by simpa only [SmoothForm.wedgePow_apply] using (hκ.wedgePow_apply_pos b hb).le)
   rw [map_sub, map_smul, smul_eq_mul] at hpos
-  simpa only [degeneratingKahlerVolume, formPowIntegral_def, Pi.one_apply, one_smul,
+  simpa only [degeneratingKahlerVolume_def, formPowIntegral_def, Pi.one_apply, one_smul,
     SmoothForm.integralTopFormₗ_apply, sub_nonneg] using hpos
 
 /-- The volume of a perturbed background over a nonempty compact manifold is positive for
