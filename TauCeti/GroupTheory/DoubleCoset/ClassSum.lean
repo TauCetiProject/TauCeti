@@ -307,6 +307,34 @@ theorem classIntegral_add (hK : HasFiniteType Γ K) {f f' : G → W}
     classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl' hJK hJf', doubleCosetClassSum_add,
     smul_add]
 
+/-- The class integral commutes with finite sums of left-invariant functions with open right
+stabilizers. The open subgroups fixing the individual summands may differ. -/
+theorem classIntegral_finset_sum (hK : HasFiniteType Γ K) {α : Type*} (s : Finset α)
+    (f : α → G → W) (hl : ∀ a ∈ s, ∀ γ ∈ Γ, ∀ g, f a (γ * g) = f a g)
+    (hf : ∀ a ∈ s, IsOpen (rightTranslationStabilizer (f a) : Set G)) :
+    classIntegral Γ K (∑ a ∈ s, f a) = ∑ a ∈ s, classIntegral Γ K (f a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [classIntegral_def, doubleCosetClassSum_def]
+  | @insert a s ha ih =>
+    have hs (b : α) (hb : b ∈ s) : b ∈ insert a s := Finset.mem_insert_of_mem hb
+    have hstab : IsOpen (rightTranslationStabilizer (∑ b ∈ s, f b) : Set G) := by
+      refine Subgroup.isOpen_mono (H₁ := ⨅ b : s, rightTranslationStabilizer (f b)) ?_ ?_
+      · intro k hk
+        refine mem_rightTranslationStabilizer.mpr fun g ↦ ?_
+        simp only [Finset.sum_apply]
+        exact Finset.sum_congr rfl fun b hb ↦
+          mem_rightTranslationStabilizer.mp (Subgroup.mem_iInf.mp hk ⟨b, hb⟩) g
+      · rw [Subgroup.coe_iInf]
+        exact isOpen_iInter_of_finite fun b ↦ hf b (hs b b.property)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      classIntegral_add hK (hl a (Finset.mem_insert_self a s)) ?_
+        (hf a (Finset.mem_insert_self a s)) hstab,
+      ih (fun b hb ↦ hl b (hs b hb)) (fun b hb ↦ hf b (hs b hb))]
+    intro γ hγ g
+    simp only [Finset.sum_apply]
+    exact Finset.sum_congr rfl fun b hb ↦ hl b (hs b hb) γ hγ g
+
 /-- **Additive maps commute with the class integral**, for `(Γ, K)` of finite type and `f` with open
 stabiliser. -/
 theorem map_classIntegral (hK : HasFiniteType Γ K) (φ : W →+ W') {f : G → W}
