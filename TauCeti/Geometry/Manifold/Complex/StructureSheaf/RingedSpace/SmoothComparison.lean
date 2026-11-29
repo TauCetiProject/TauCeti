@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.RingedSpace.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.SmoothComparison
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
+import TauCeti.Geometry.Manifold.Sheaf.LocallyRingedSpace
 
 /-!
 # Comparison of holomorphic and complex-smooth locally ringed spaces

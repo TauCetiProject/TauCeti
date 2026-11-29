@@ -46,7 +46,10 @@ morphism induced by `φ.base` (`ChartedSpace.eq_locallyRingedSpaceMap`).
   composition.
 
 For `𝕜 = ℂ` the smooth functions and maps are the holomorphic ones;
-`TauCeti.holomorphicMapLocalRingedEquiv` restates the correspondence for holomorphic maps.
+`TauCeti.holomorphicStructureSheaf.holomorphicMapLocalRingedEquivalence` (in
+`StructureSheaf.RingedSpace.Equiv`, together with `smoothLocallyRingedSpaceIso` in
+`StructureSheaf.RingedSpace.SmoothComparison`) gives the corresponding equivalence for
+holomorphic maps on `holomorphicStructureSheaf.locallyRingedSpace`.
 
 ## References
 
