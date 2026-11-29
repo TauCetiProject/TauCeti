@@ -25,10 +25,11 @@ maximal order of an imaginary quadratic field `K`, the quotient by this subgroup
 This file proves the modular-function side of that comparison. The stabilizer of `τ` in
 `SL(2, ℤ)` consists exactly of the multiplication matrices of the units of `ℤ[τ]`
 (`UpperHalfPlane.stabilizer_eq_range_periodUnitSLMatrix`), so its reduction modulo `N` is the
-unit subgroup (`UpperHalfPlane.map_stabilizer_eq_map_unitPeriodMatrixSubgroup`). A unit has norm
-`1`, so its matrix acts on `F_N` through the fractional linear action of `SL(2, ℤ/Nℤ)` alone, and
-since it fixes `τ`, every element of the unit subgroup leaves the value at `τ` of every level-`N`
-function unchanged
+unit subgroup (`UpperHalfPlane.map_stabilizer_eq_map_unitPeriodMatrixSubgroup`). The reduction
+modulo `N` of any element of this stabilizer acts on `F_N` through the fractional linear action
+of `SL(2, ℤ/Nℤ)` alone and leaves the value at `τ` of every level-`N` function unchanged
+(`unop_modularFunctionFieldGLAction_toGL_map_apply_ofQuotient_of_mem_stabilizer`). Hence so does
+every element of the unit subgroup
 (`unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`, in
 `UpperHalfPlane`).
 This includes the exceptional units at `D = -4` and `D = -3`, where the stabilizer of `τ_D` has
@@ -39,6 +40,9 @@ order `4` and `6` rather than `2`
 
 * `UpperHalfPlane.map_stabilizer_eq_map_unitPeriodMatrixSubgroup`: the reduction modulo `N` of
   the stabilizer of `τ` in `SL(2, ℤ)` is `unitPeriodMatrixSubgroup (-C) (-B) N`.
+* `UpperHalfPlane.unop_modularFunctionFieldGLAction_toGL_map_apply_ofQuotient_of_mem_stabilizer`:
+  the reduction modulo `N` of an element of the stabilizer of `τ` fixes the values at `τ` of the
+  functions in `F_N`.
 * `UpperHalfPlane.unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient` and
   its subgroup form, in `UpperHalfPlane`,
   `unop_modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`:
@@ -82,6 +86,21 @@ open TauCeti
 
 variable {N : ℕ} [NeZero N]
 
+/-- **The stabilizer of `τ` acts trivially on values at `τ`**: for `γ ∈ SL(2, ℤ)` fixing `τ`, the
+reduction of `γ` modulo `N` sends every `F ∈ F_N` to a function with the same value as `F` at the
+orbit of `τ`. -/
+theorem unop_modularFunctionFieldGLAction_toGL_map_apply_ofQuotient_of_mem_stabilizer
+    {γ : SL(2, ℤ)} (hγ : γ ∈ MulAction.stabilizer SL(2, ℤ) τ) (F : modularFunctionField N) :
+    (unop (modularFunctionFieldGLAction N
+        (SpecialLinearGroup.toGL (SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ)))
+        F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) =
+      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) := by
+  rw [modularFunctionFieldGLAction_toGL, coe_unop_modularFunctionFieldActionZMod_apply,
+    modularFunctionActionZMod_map, modularFunctionAction_apply_ofQuotient,
+    MulAction.mem_stabilizer_iff.mp hγ]
+
 /-- **Units act trivially on values at their quadratic point**: for a unit `u` of `ℤ[τ]`, the
 reduction modulo `N` of its multiplication matrix sends every `F ∈ F_N` to a function with the
 same value as `F` at the orbit of `τ`. -/
@@ -93,10 +112,9 @@ theorem unop_modularFunctionFieldGLAction_unitPeriodMatrixHom_apply_ofQuotient
         (ofQuotient (Quotient.mk _ τ)) =
       (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) := by
-  rw [QuadraticAlgebra.coe_unitPeriodMatrixHom_eq_toGL_map (τ.discr_lt_zero_of_quadratic hτ).le,
-    modularFunctionFieldGLAction_toGL, coe_unop_modularFunctionFieldActionZMod_apply,
-    modularFunctionActionZMod_map, modularFunctionAction_apply_ofQuotient,
-    τ.periodUnitSLMatrix_smul hτ u]
+  rw [QuadraticAlgebra.coe_unitPeriodMatrixHom_eq_toGL_map (τ.discr_lt_zero_of_quadratic hτ).le]
+  exact τ.unop_modularFunctionFieldGLAction_toGL_map_apply_ofQuotient_of_mem_stabilizer
+    (τ.periodUnitSLMatrix_smul hτ u) F
 
 /-- **The reduced units lie in the kernel of the value action at `τ`**: every matrix of
 `unitPeriodMatrixSubgroup (-C) (-B) N` sends each `F ∈ F_N` to a function with the same value as
