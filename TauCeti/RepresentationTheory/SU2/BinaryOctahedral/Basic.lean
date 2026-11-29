@@ -157,8 +157,15 @@ theorem mem_binaryOctahedralCosetCoords_iff_card_support_and_signs {w : Fin 4 �
 
 /-- Each scaled coordinate vector has a coordinate `±1`. -/
 private theorem exists_sq_eq_one_of_mem_binaryOctahedralCosetCoords {w : Fin 4 → ℤ}
-    (hw : w ∈ binaryOctahedralCosetCoords) : ∃ i, w i ^ 2 = 1 :=
-  (by decide : ∀ w ∈ binaryOctahedralCosetCoords, ∃ i, w i ^ 2 = 1) w hw
+    (hw : w ∈ binaryOctahedralCosetCoords) : ∃ i, w i ^ 2 = 1 := by
+  obtain ⟨hcard, hvals⟩ := mem_binaryOctahedralCosetCoords_iff_card_support_and_signs.mp hw
+  obtain ⟨i, hi⟩ := Finset.card_pos.mp (by omega :
+    0 < (Finset.univ.filter fun i => w i ≠ 0).card)
+  have hne : w i ≠ 0 := (Finset.mem_filter.mp hi).2
+  rcases hvals i with h | h | h
+  · exact absurd h hne
+  · exact ⟨i, by simp [h]⟩
+  · exact ⟨i, by simp [h]⟩
 
 /-! ### Quaternions with coordinates in `ℤ/√2` -/
 
@@ -442,6 +449,17 @@ theorem coe_binaryOctahedralEquivSLSubgroup_apply (g : binaryOctahedralSubgroup)
       Matrix.specialUnitaryGroup.toSL (g : SU2) :=
   Subgroup.coe_equivMapOfInjective_apply _ _ _ _
 
+/-- Coercing `binaryOctahedralEquivSLSubgroup.symm A` to a `2 × 2` complex matrix gives the
+underlying matrix of `A`. -/
+@[simp]
+theorem coe_binaryOctahedralEquivSLSubgroup_symm_apply (A : binaryOctahedralSLSubgroup) :
+    ((binaryOctahedralEquivSLSubgroup.symm A : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
+      ((A : Matrix.SpecialLinearGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) := by
+  have h := coe_binaryOctahedralEquivSLSubgroup_apply (binaryOctahedralEquivSLSubgroup.symm A)
+  rw [MulEquiv.apply_symm_apply] at h
+  simpa [Matrix.specialUnitaryGroup.coe_toSL] using
+    congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) ℂ => (M : Matrix (Fin 2) (Fin 2) ℂ)) h.symm
+
 /-- **Compatibility with `SL₂(ℂ)`**: `TauCeti.SU2.binaryOctahedralRep` is the restriction of
 `TauCeti.stdSLRep ℂ 2` to `TauCeti.SU2.binaryOctahedralSLSubgroup`, pulled back along
 `TauCeti.SU2.binaryOctahedralEquivSLSubgroup`. -/
@@ -649,11 +667,9 @@ private theorem exists_toComplexMatrix_of_mem_binaryOctahedralSubgroup {g : SU2}
   rcases mem_binaryOctahedralSubgroup_iff.mp hg with hT | ⟨w, hw, hgw⟩
   · obtain ⟨v, hv, hgv⟩ := mem_binaryTetrahedralSubgroup_iff.mp hT
     refine ⟨⟨v 0 / 2, v 1 / 2, v 2 / 2, v 3 / 2⟩, hgv, ?_⟩
-    have hv0 : v 0 ∈ ({-2, -1, 0, 1, 2} : Finset ℤ) :=
-      (by rw [binaryTetrahedralCoords_def]; decide :
-        ∀ v ∈ binaryTetrahedralCoords, v 0 ∈ ({-2, -1, 0, 1, 2} : Finset ℤ)) v hv
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hv0
-    rcases hv0 with h | h | h | h | h <;> simp [h] <;> norm_num
+    have hv0 := abs_le.mp (abs_le_two_of_mem_binaryTetrahedralCoords hv 0)
+    rcases (by omega : v 0 = -2 ∨ v 0 = -1 ∨ v 0 = 0 ∨ v 0 = 1 ∨ v 0 = 2) with
+      h | h | h | h | h <;> simp [h] <;> norm_num
   · refine ⟨⟨w 0 / √2, w 1 / √2, w 2 / √2, w 3 / √2⟩, hgw, ?_⟩
     dsimp only
     have hsq : (2 * ((w 0 : ℝ) / √2)) ^ 2 = 2 * (w 0 : ℝ) ^ 2 := by

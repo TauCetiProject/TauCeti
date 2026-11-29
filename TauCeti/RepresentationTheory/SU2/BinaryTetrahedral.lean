@@ -87,17 +87,21 @@ theorem binaryTetrahedralCoords_def : binaryTetrahedralCoords =
 theorem card_binaryTetrahedralCoords : binaryTetrahedralCoords.card = 24 := by
   decide
 
+private theorem abs_le_two_of_sum_sq_eq_four {v : Fin 4 → ℤ} (hv : ∑ i, v i ^ 2 = 4)
+    (i : Fin 4) : |v i| ≤ 2 := by
+  have hi : v i ^ 2 ≤ 2 ^ 2 := by
+    rw [show (2 : ℤ) ^ 2 = 4 by norm_num, ← hv]
+    exact Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i)
+  exact abs_le_of_sq_le_sq hi (by norm_num)
+
 /-- **The doubled coordinate vectors are the integer solutions of `v₀² + v₁² + v₂² + v₃² = 4`.** -/
 theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :
     v ∈ binaryTetrahedralCoords ↔ ∑ i, v i ^ 2 = 4 := by
   refine ⟨fun hv => (by decide : ∀ v ∈ binaryTetrahedralCoords, ∑ i, v i ^ 2 = 4) v hv,
     fun hv => ?_⟩
   -- Each coordinate is bounded by `2`, which reduces the claim to a finite check.
-  have hb (i : Fin 4) : v i ∈ Finset.Icc (-2 : ℤ) 2 := by
-    have hi : v i ^ 2 ≤ 2 ^ 2 := by
-      rw [show (2 : ℤ) ^ 2 = 4 by norm_num, ← hv]
-      exact Finset.single_le_sum (fun j _ => sq_nonneg (v j)) (Finset.mem_univ i)
-    exact Finset.mem_Icc.mpr (abs_le.mp (abs_le_of_sq_le_sq hi (by norm_num)))
+  have hb (i : Fin 4) : v i ∈ Finset.Icc (-2 : ℤ) 2 :=
+    Finset.mem_Icc.mpr (abs_le.mp (abs_le_two_of_sum_sq_eq_four hv i))
   have key : ∀ a ∈ Finset.Icc (-2 : ℤ) 2, ∀ b ∈ Finset.Icc (-2 : ℤ) 2,
       ∀ c ∈ Finset.Icc (-2 : ℤ) 2, ∀ d ∈ Finset.Icc (-2 : ℤ) 2,
         a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 4 → ![a, b, c, d] ∈ binaryTetrahedralCoords := by
@@ -106,6 +110,11 @@ theorem mem_binaryTetrahedralCoords_iff {v : Fin 4 → ℤ} :
   convert hv' using 1
   ext i
   fin_cases i <;> simp
+
+/-- Each doubled coordinate of a binary tetrahedral point has absolute value at most `2`. -/
+theorem abs_le_two_of_mem_binaryTetrahedralCoords {v : Fin 4 → ℤ}
+    (hv : v ∈ binaryTetrahedralCoords) (i : Fin 4) : |v i| ≤ 2 :=
+  abs_le_two_of_sum_sq_eq_four (mem_binaryTetrahedralCoords_iff.mp hv) i
 
 /-- The four doubled coordinates of each point share a parity. -/
 theorem even_iff_even_of_mem_binaryTetrahedralCoords {v : Fin 4 → ℤ}
@@ -144,10 +153,12 @@ private theorem exists_mul_eq_half {v w : Fin 4 → ℤ} (hv : v ∈ binaryTetra
   -- The product of the doubled factors, an integer quaternion with even coordinates.
   have hpv := even_iff_even_of_mem_binaryTetrahedralCoords hv
   have hpw := even_iff_even_of_mem_binaryTetrahedralCoords hw
-  refine exists_mk_div_mul_mk_div_of_even_coords rfl ?_
-  simp only [re_mul, imI_mul, imJ_mul, imK_mul, Int.even_add, Int.even_sub, Int.even_mul,
-    hpv 1, hpv 2, hpv 3, hpw 1, hpw 2, hpw 3]
-  tauto
+  have hsum : Even (w 0 + w 1 + w 2 + w 3) := by
+    simp only [Int.even_add, hpw 1, hpw 2, hpw 3]
+    tauto
+  exact exists_mk_div_mul_mk_div_of_even_coords rfl
+    (even_coords_mul_of_same_parity_of_even_sum (p := ⟨v 0, v 1, v 2, v 3⟩)
+      (q := ⟨w 0, w 1, w 2, w 3⟩) ⟨hpv 1, hpv 2, hpv 3⟩ hsum)
 
 /-! ### The binary tetrahedral subgroup -/
 

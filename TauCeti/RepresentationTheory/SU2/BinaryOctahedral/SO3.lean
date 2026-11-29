@@ -61,6 +61,8 @@ theorem comap_map_toSO3_binaryOctahedralSubgroup :
 
 /-- An element of `SU(2)` maps into `binaryOctahedralSubgroup.map toSO3` under `toSO3` exactly when
 it lies in `TauCeti.SU2.binaryOctahedralSubgroup`. -/
+-- Tagged `@[simp high]` so `simp` reduces membership before `Subgroup.mem_map`.
+@[simp high]
 theorem toSO3_mem_map_toSO3_binaryOctahedralSubgroup_iff {g : SU2} :
     toSO3 g ∈ binaryOctahedralSubgroup.map toSO3 ↔ g ∈ binaryOctahedralSubgroup := by
   rw [← Subgroup.mem_comap, comap_map_toSO3_binaryOctahedralSubgroup]
@@ -145,6 +147,8 @@ theorem comap_toSO3_range_cubeRotationToSpecialOrthogonalGroup :
 
 /-- An element of `SU(2)` maps into the real cube rotation group under `toSO3` exactly when it
 lies in `TauCeti.SU2.binaryOctahedralSubgroup`. -/
+-- Tagged `@[simp high]` so `simp` reduces membership before `MonoidHom.mem_range`.
+@[simp high]
 theorem toSO3_mem_range_cubeRotationToSpecialOrthogonalGroup_iff {g : SU2} :
     toSO3 g ∈ (cubeRotationToSpecialOrthogonalGroup ℝ).range ↔
       g ∈ binaryOctahedralSubgroup := by
