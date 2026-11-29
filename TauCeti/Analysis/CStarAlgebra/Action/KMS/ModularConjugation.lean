@@ -191,14 +191,8 @@ theorem IsKMSState.modularConjugation_unique (hω : α.IsKMSState β ω)
 /-- **Antiunitarity of the modular conjugation:** `⟪J₀ u, J₀ v⟫ = ⟪v, u⟫`. -/
 theorem IsKMSState.inner_modularConjugation (hω : α.IsKMSState β ω)
     (u v : ω.toPositiveLinearMap.GNS) :
-    ⟪hω.modularConjugation u, hω.modularConjugation v⟫_ℂ = ⟪v, u⟫_ℂ := by
-  refine (denseRange_toGNS_entireAnalytic α ω.toPositiveLinearMap).induction_on u
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
-  refine (denseRange_toGNS_entireAnalytic α ω.toPositiveLinearMap).induction_on v
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun b => ?_
-  rw [hω.modularConjugation_apply_toGNS (mem_entireAnalytic.mp a.property),
-    hω.modularConjugation_apply_toGNS (mem_entireAnalytic.mp b.property)]
-  exact inner_preModularConjugation hω a b
+    ⟪hω.modularConjugation u, hω.modularConjugation v⟫_ℂ = ⟪v, u⟫_ℂ :=
+  (hω.modularConjugation.toLinearIsometry.inner_map_map_eq_conj u v).trans (inner_conj_symm v u)
 
 /-- Moving the modular conjugation across an inner product reverses the entries:
 `⟪u, J₀ v⟫ = ⟪v, J₀ u⟫`. -/
