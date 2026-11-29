@@ -416,34 +416,32 @@ theorem IsStandard.exists_pos_nsmul_characterMap_coordinateRoot (hF : D.IsStanda
   (hF.rootParamHom α).exists_pos_nsmul_eq_nsmul_of_map_torusCharacter_mul
     (hF.rootParamHom_ne_zero α) (hF.rootParamHom_torusCharacter_mul α)
 
+/-- **Recognition lemma for `hF.rootPerm` from positive integer proportionality of coordinate
+roots**: if `d • hF.characterMap (D.coordinateRoot β) = m • D.coordinateRoot α` with `0 < m`,
+then `hF.rootPerm α = β`. -/
+theorem IsStandard.rootPerm_eq_of_nsmul_characterMap_coordinateRoot_eq (hF : D.IsStandard F)
+    {α β : Fin t.numRoots} {d m : ℕ} (hm : 0 < m)
+    (h : d • hF.characterMap (D.coordinateRoot β) = m • D.coordinateRoot α) :
+    hF.rootPerm α = β := by
+  obtain ⟨d', m', hd', _, hrel⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot α
+  have hcross := nsmul_eq_nsmul_of_nsmul_eq hrel.symm h.symm
+  rw [← map_nsmul, ← map_nsmul] at hcross
+  exact D.eq_of_nsmul_coordinateRoot_eq (Nat.mul_pos hm hd') (hF.characterMap_injective hcross)
+
 /-- **The root permutation of a standard endomorphism commutes with root negation.** -/
 @[simp] theorem IsStandard.rootPerm_reflectionPerm_self (hF : D.IsStandard F) (α : Fin t.numRoots) :
     hF.rootPerm ((t.simplyConnectedRootDatum ht).reflectionPerm α α) =
       (t.simplyConnectedRootDatum ht).reflectionPerm (hF.rootPerm α) (hF.rootPerm α) := by
-  obtain ⟨d₁, m₁, _, hm₁, hrel₁⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot α
-  obtain ⟨d₂, m₂, hd₂, _, hrel₂⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot
-    ((t.simplyConnectedRootDatum ht).reflectionPerm α α)
-  have hrel₁' : m₁ • (-D.coordinateRoot α) =
-      d₁ • hF.characterMap (D.coordinateRoot
-        ((t.simplyConnectedRootDatum ht).reflectionPerm (hF.rootPerm α) (hF.rootPerm α))) := by
-    rw [D.coordinateRoot_reflectionPerm_self, map_neg, smul_neg, smul_neg, hrel₁]
-  have hrel₂' : m₂ • (-D.coordinateRoot α) =
-      d₂ • hF.characterMap (D.coordinateRoot
-        (hF.rootPerm ((t.simplyConnectedRootDatum ht).reflectionPerm α α))) := by
-    rw [← D.coordinateRoot_reflectionPerm_self, hrel₂.symm]
-  have hcross := nsmul_eq_nsmul_of_nsmul_eq hrel₂' hrel₁'
-  rw [← map_nsmul, ← map_nsmul] at hcross
-  exact D.eq_of_nsmul_coordinateRoot_eq (Nat.mul_pos hm₁ hd₂) (hF.characterMap_injective hcross)
+  obtain ⟨d, m, _, hm, hrel⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot α
+  refine hF.rootPerm_eq_of_nsmul_characterMap_coordinateRoot_eq (d := d) hm ?_
+  rw [D.coordinateRoot_reflectionPerm_self, D.coordinateRoot_reflectionPerm_self, map_neg,
+    smul_neg, smul_neg, hrel]
 
 /-- **Two standard endomorphisms with equal character maps induce the same root permutation.** -/
 theorem IsStandard.rootPerm_eq_of_characterMap_eq (hF : D.IsStandard F) (hF' : D.IsStandard F')
     (hφ : hF.characterMap = hF'.characterMap) : hF.rootPerm = hF'.rootPerm := Equiv.ext fun α => by
-  obtain ⟨d, m, hd, _, hrel⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot α
-  obtain ⟨d', m', _, hm', hrel'⟩ := hF'.exists_pos_nsmul_characterMap_coordinateRoot α
-  rw [hφ] at hrel
-  have hcross := nsmul_eq_nsmul_of_nsmul_eq hrel.symm hrel'.symm
-  rw [← map_nsmul, ← map_nsmul] at hcross
-  exact D.eq_of_nsmul_coordinateRoot_eq (Nat.mul_pos hm' hd) (hF'.characterMap_injective hcross)
+  obtain ⟨d, m, _, hm, hrel⟩ := hF.exists_pos_nsmul_characterMap_coordinateRoot α
+  exact (hF'.rootPerm_eq_of_nsmul_characterMap_coordinateRoot_eq hm (hφ ▸ hrel)).symm
 
 /-- **Two standard endomorphisms sharing a character map `φ` induce the same root permutation.** -/
 theorem IsStandard.rootPerm_eq_of_isCharacterMap (hF : D.IsStandard F) (hF' : D.IsStandard F')

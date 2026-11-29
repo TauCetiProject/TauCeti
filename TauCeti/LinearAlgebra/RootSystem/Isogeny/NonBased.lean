@@ -12,8 +12,10 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 # The non-based `A₁` reflection isogeny
 
 On `typeASimplyConnectedRootDatum 1`, `a1ReflectionIsogeny c` composes the simple reflection with
-`smulId _ c`: its weight and coweight maps are `-((c : ℕ) • LinearMap.id)`, its exponent is `c`,
-and its square is `smulId _ (c ^ 2)` (mirroring `(Int(n) ∘ Frob_p)^2 = Frob_{p^2}` on `SL₂`).
+`smulId _ c`: its weight and coweight maps are `-((c : ℕ) • LinearMap.id)`
+(`a1ReflectionIsogeny_weightMap`, `a1ReflectionIsogeny_coweightMap`), and by
+`RootPairingIsogeny.ofEquiv_reflection_mul_smulId_mul_self` its square is `smulId _ (c ^ 2)`
+(mirroring `(Int(n) ∘ Frob_p)^2 = Frob_{p^2}` on `SL₂`).
 Every `Aut`-conjugate equals itself (`conj_ofEquiv_a1ReflectionIsogeny`), and relative to every
 base `b` it is neither based (`not_isBased_a1ReflectionIsogeny`,
 `a1ReflectionIsogeny_ne_of_isBased`) nor a positive scaling (`a1ReflectionIsogeny_ne_smulId`).

@@ -81,16 +81,22 @@ theorem IsBased.pow {b : P.Base} {f : RootPairingIsogeny P P} (hf : f.IsBased b)
   have hsum := congrArg f.weightMap (by
     rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, add_neg_cancel] :
     P.root i + P.root ineg = 0)
-  rw [map_add, map_zero, f.root_weightMap, f.root_weightMap, f.indexEquiv.apply_symm_apply,
-    ← Int.toNat_of_nonneg (f.exponent_pos i).le, ← Int.toNat_of_nonneg (f.exponent_pos ineg).le]
-    at hsum
-  simp only [Int.cast_natCast, Nat.cast_smul_eq_nsmul] at hsum
-  rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr (Int.lt_toNat.mpr (f.exponent_pos i)).ne'),
-    add_smul, one_smul, add_comm _ (P.root j), add_assoc] at hsum
+  -- Rewrite `hsum` into `P.root j + (n₁ • P.root j + n₂ • P.root k) = 0` with `ℕ` coefficients.
+  have hsum' : P.root j + (((f.exponent i).toNat - 1) • P.root j +
+      (f.exponent ineg).toNat • P.root (f.indexEquiv ineg)) = 0 := by
+    have h₁ := f.exponent_pos i
+    have h₂ := f.exponent_pos ineg
+    have he₁ : (f.exponent i : R) = 1 + (((f.exponent i).toNat - 1 : ℕ) : R) := by
+      exact_mod_cast (by omega : f.exponent i = 1 + ↑((f.exponent i).toNat - 1))
+    have he₂ : (f.exponent ineg : R) = (((f.exponent ineg).toNat : ℕ) : R) := by
+      exact_mod_cast (by omega : f.exponent ineg = ↑(f.exponent ineg).toNat)
+    simpa only [map_add, map_zero, f.root_weightMap, f.root_weightMap, i,
+      f.indexEquiv.apply_symm_apply, he₁, he₂, add_smul, one_smul, Nat.cast_smul_eq_nsmul,
+      add_assoc] using hsum
   exact root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone P b hj (AddSubmonoid.add_mem _
     (AddSubmonoid.nsmul_mem _ (root_mem_posRootCone_of_mem_posRoots P b hj) _)
     (AddSubmonoid.nsmul_mem _
-      (root_mem_posRootCone_of_mem_posRoots P b (hf.indexEquiv_mem_posRoots hipos)) _)) hsum
+      (root_mem_posRootCone_of_mem_posRoots P b (hf.indexEquiv_mem_posRoots hipos)) _)) hsum'
 
 /-- An endo-isogeny is based iff `f.indexEquiv '' posRoots P b = posRoots P b`. -/
 theorem isBased_iff_image_posRoots (b : P.Base) (f : RootPairingIsogeny P P) :
