@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
+import TauCeti.MeasureTheory.Measure.ProdApproximation
 
 /-!
-# Entropy of product systems: the lower bound
+# Entropy of product systems
 
 For measure-preserving maps `T` of `(X, μ)` and `S` of `(Y, ν)` with `μ`, `ν` probability
 measures, a label `a` on `X` and a label `b` on `Y` give the product label `(a, b)` on `X × Y`.
@@ -18,8 +21,9 @@ are the itineraries of the two coordinates, so entropies and entropy rates add:
 `h_{μ × ν}(T × S, (a, b)) = h_μ(T, a) + h_ν(S, b)`. Taking suprema gives the lower bound
 `h_μ(T) + h_ν(S) ≤ h_{μ × ν}(T × S)` of the product formula.
 
-The reverse inequality needs approximation of every label on `X × Y` by product labels, from the
-generator theory, and is not proved here.
+For the reverse inequality, approximate a finite label on `X × Y` by a function of two finite
+coordinate labels. Its entropy rate is bounded by that of the product label plus the entropy
+of the disagreement, which tends to zero.
 
 ## Main results
 
@@ -29,6 +33,7 @@ generator theory, and is not proved here.
 * `TauCeti.partitionEntropyRate_prodMap`: `h_{μ × ν}(T × S, (a, b)) = h_μ(T, a) + h_ν(S, b)`.
 * `TauCeti.measureEntropy_add_le_measureEntropy_prodMap`:
   `h_μ(T) + h_ν(S) ≤ h_{μ × ν}(T × S)`.
+* `TauCeti.measureEntropy_prodMap`: `h_{μ × ν}(T × S) = h_μ(T) + h_ν(S)`.
 
 ## References
 
@@ -117,5 +122,40 @@ theorem measureEntropy_add_le_measureEntropy_prodMap {T : X → X} {S : Y → Y}
   exact ENNReal.biSup_add_biSup_le'
     ⟨fun _ ↦ 0, measurable_const, by simp [countablePartitionEntropy_const]⟩
     ⟨fun _ ↦ 0, measurable_const, by simp [countablePartitionEntropy_const]⟩ key
+
+private theorem partitionEntropyRate_prodMap_le {T : X → X} {S : Y → Y}
+    (hT : MeasurePreserving T μ μ) (hS : MeasurePreserving S ν ν)
+    {n : ℕ} {η : X × Y → Fin n} (hη : Measurable η) :
+    partitionEntropyRate (μ.prod ν) (Prod.map T S) η ≤ measureEntropy μ T + measureEntropy ν S := by
+  let ρ := μ.prod ν
+  have hTS : MeasurePreserving (Prod.map T S) ρ ρ := hT.prod hS
+  obtain ⟨p⟩ := nonempty_of_isProbabilityMeasure ρ
+  have : Nonempty (Fin n) := ⟨η p⟩
+  have hε (k : ℕ) : (0 : ℝ≥0∞) < ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
+    ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)
+  choose I a b g ha hb happrox using fun k : ℕ ↦
+    TauCeti.MeasureTheory.exists_measure_ne_prod_label_le ρ hη (hε k)
+  let ζ (k : ℕ) (x : X × Y) := (a k x.1, b k x.2)
+  let η' (k : ℕ) := g k ∘ ζ k
+  have hζ (k : ℕ) : Measurable (ζ k) :=
+    ((ha k).comp measurable_fst).prodMk ((hb k).comp measurable_snd)
+  have hm (k : ℕ) : Measurable (η' k) := (measurable_of_finite _).comp (hζ k)
+  let c := measureEntropy μ T + measureEntropy ν S
+  have hrate (k : ℕ) : partitionEntropyRate ρ (Prod.map T S) (η' k) ≤ c := by
+    refine (partitionEntropyRate_comp_le _ (ζ k) (g k)).trans ?_
+    simp only [ζ]
+    rw [partitionEntropyRate_prodMap hT hS (ha k) (hb k)]
+    exact add_le_add (partitionEntropyRate_le_measureEntropy_of_finite T (ha k))
+      (partitionEntropyRate_le_measureEntropy_of_finite S (hb k))
+  exact partitionEntropyRate_le_of_measure_ne_le_inv_nat hTS hη hm happrox hrate
+
+/-- **Product formula.** The Kolmogorov–Sinai entropy of a product of measure-preserving
+probability systems is the sum of the two entropies, with values in `ℝ≥0∞`. -/
+theorem measureEntropy_prodMap {T : X → X} {S : Y → Y} (hT : MeasurePreserving T μ μ)
+    (hS : MeasurePreserving S ν ν) :
+    measureEntropy (μ.prod ν) (Prod.map T S) = measureEntropy μ T + measureEntropy ν S := by
+  refine le_antisymm ?_ (measureEntropy_add_le_measureEntropy_prodMap hT hS)
+  rw [measureEntropy_eq_iSup_fin (hT.prod hS)]
+  exact iSup₂_le fun _ _ ↦ iSup_le fun hη ↦ partitionEntropyRate_prodMap_le hT hS hη
 
 end TauCeti
