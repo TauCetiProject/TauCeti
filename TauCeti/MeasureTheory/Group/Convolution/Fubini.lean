@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.Convolution.Support
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -17,17 +18,18 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 For compactly supported continuous functions `u : G → E` and `v : G → F` on a topological group `G`
 and measures `μ`, `ν` finite on compact sets with `ν` left-invariant (without σ-finiteness or
-second-countability hypotheses), this file records continuity, integrability, and iterated-integral
-identities for parametric convolutions `s ↦ ∫ r, B (u r) (v (r⁻¹ * s)) ∂μ` and their scalar norm
-counterparts `s ↦ ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ` and `s ↦ ∫⁻ r, ‖u r‖ₑ * ‖v (r⁻¹ * s)‖ₑ ∂μ`.
+second-countability hypotheses), this file records continuity, integrability, and (assuming
+complete spaces `E`, `F`, and `V`) iterated-integral identities for parametric convolutions
+`s ↦ ∫ r, B (u r) (v (r⁻¹ * s)) ∂μ` and their scalar norm counterparts
+`s ↦ ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ` and `s ↦ ∫⁻ r, ‖u r‖ₑ * ‖v (r⁻¹ * s)‖ₑ ∂μ`.
 
 ## Main statements
 
 * `TauCeti.continuous_integral_bilinear_inv_mul`,
   `TauCeti.integrable_integral_bilinear_inv_mul`, and
   `TauCeti.integral_integral_bilinear_inv_mul`: continuity, integrability against `ν`, and
-  iterated integral identity for `s ↦ ∫ r, B (u r) (v (r⁻¹ * s)) ∂μ` with a continuous bilinear
-  map `B : E →L[𝕜] F →L[𝕜] V`.
+  (for complete spaces `E`, `F`, and `V`) iterated integral identity for
+  `s ↦ ∫ r, B (u r) (v (r⁻¹ * s)) ∂μ` with a continuous bilinear map `B : E →L[𝕜] F →L[𝕜] V`.
 * `TauCeti.continuous_integral_norm_mul_inv_mul`, `TauCeti.integrable_integral_norm_mul_inv_mul`,
   and `TauCeti.lintegral_eNorm_mul_inv_mul_eq_ofReal_integral`: continuity, integrability
   against `ν`, and `ℝ≥0∞` conversion of `s ↦ ∫ r, ‖u r‖ * ‖v (r⁻¹ * s)‖ ∂μ`.
@@ -93,10 +95,11 @@ theorem integrable_integral_bilinear_inv_mul [NontriviallyNormedField 𝕜]
     (hasCompactSupport_integral_of_inv_mul_mem μ huc hvc fun _ _ => mem_tsupport_bilinear_inv_mul B)
 
 /-- Against measures `μ` and `ν` finite on compact sets with `ν` left-invariant (with no
-σ-finiteness assumption), two compactly supported continuous functions `u : G → E` and `v : G → F`
-paired via a continuous bilinear map `B : E →L[𝕜] F →L[𝕜] V` satisfy
+σ-finiteness assumption), for complete normed spaces `E`, `F`, and `V`, two compactly supported
+continuous functions `u : G → E` and `v : G → F` paired via a continuous bilinear map
+`B : E →L[𝕜] F →L[𝕜] V` satisfy
 `∫ s, ∫ r, B (u r) (v (r⁻¹ * s)) ∂μ ∂ν = B (∫ r, u r ∂μ) (∫ s, v s ∂ν)`. -/
-theorem integral_integral_bilinear_inv_mul [RCLike 𝕜]
+theorem integral_integral_bilinear_inv_mul [NontriviallyNormedField 𝕜]
     [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [NormedSpace 𝕜 V]
     [CompleteSpace E] [CompleteSpace F] [CompleteSpace V]
     [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
@@ -115,12 +118,12 @@ theorem integral_integral_bilinear_inv_mul [RCLike 𝕜]
     _ = ∫ r, B (u r) (∫ s, v s ∂ν) ∂μ := by
         congr 1 with r
         have hv_int : Integrable (fun s => v (r⁻¹ * s)) ν :=
-          (hv.comp (continuous_const.mul continuous_id)).integrable_of_hasCompactSupport
-            (hvc.comp_homeomorph (Homeomorph.mulLeft r⁻¹))
-        rw [(B (u r)).integral_comp_comm hv_int, integral_mul_left_eq_self v r⁻¹]
+          (hv.integrable_of_hasCompactSupport (μ := ν) hvc).comp_mul_left r⁻¹
+        rw [integral_comp_comm_of_addMonoidHomClass (B (u r)) hv_int,
+          integral_mul_left_eq_self v r⁻¹]
     _ = B (∫ r, u r ∂μ) (∫ s, v s ∂ν) := by
         have hu_int : Integrable u μ := hu.integrable_of_hasCompactSupport huc
-        exact (B.flip (∫ s, v s ∂ν)).integral_comp_comm hu_int
+        exact integral_comp_comm_of_addMonoidHomClass (B.flip (∫ s, v s ∂ν)) hu_int
 
 end Bilinear
 

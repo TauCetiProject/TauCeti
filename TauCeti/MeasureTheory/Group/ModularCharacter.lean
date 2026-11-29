@@ -428,7 +428,8 @@ theorem inv_eq_withDensity_modularCharacter [μ.InnerRegular] :
 omit [μ.IsHaarMeasure] in
 /-- Inversion maps null sets of an inner regular locally finite left-invariant measure to null
 sets: `μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Compare
-`MeasureTheory.inv_absolutelyContinuous`, which assumes σ-finiteness instead of inner regularity. -/
+`MeasureTheory.inv_absolutelyContinuous`, which assumes s-finiteness (`SFinite μ`) instead of
+inner regularity. -/
 theorem inv_absolutelyContinuous_of_innerRegular [μ.IsMulLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] [μ.InnerRegular] : μ.inv ≪ μ := by
   rcases eq_or_ne μ 0 with rfl | hμ0
@@ -523,11 +524,20 @@ theorem inv_eq_withDensity_modularCharacter_of_regular :
         rw [hν, withDensity_apply _ hs, withDensity_apply _ hs]
         exact lintegral_mono' (restrict_mono subset_rfl hle) le_rfl
 
-/-- Inversion maps null sets of a regular Haar measure to null sets: `μ.inv ≪ μ`. Mathlib's
-`MeasureTheory.inv_absolutelyContinuous` needs σ-finiteness instead of regularity. -/
-theorem inv_absolutelyContinuous_of_regular : μ.inv ≪ μ := by
-  rw [inv_eq_withDensity_modularCharacter_of_regular μ]
-  exact withDensity_absolutelyContinuous _ _
+omit [μ.IsHaarMeasure] in
+/-- Inversion maps null sets of a regular locally finite left-invariant measure to null sets:
+`μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Mathlib's `MeasureTheory.inv_absolutelyContinuous`
+assumes s-finiteness (`SFinite μ`) instead of regularity. -/
+theorem inv_absolutelyContinuous_of_regular [μ.IsMulLeftInvariant] : μ.inv ≪ μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ0
+  · simp [inv_def]
+  · have hpos_univ : 0 < μ Set.univ := pos_iff_ne_zero.mpr (mt measure_univ_eq_zero.mp hμ0)
+    obtain ⟨K, -, hK, hμK⟩ := Regular.innerRegular isOpen_univ 0 hpos_univ
+    have : μ.IsOpenPosMeasure :=
+      isOpenPosMeasure_of_mulLeftInvariant_of_compact _ hK hμK.ne'
+    have : μ.IsHaarMeasure := {}
+    rw [inv_eq_withDensity_modularCharacter_of_regular μ]
+    exact withDensity_absolutelyContinuous _ _
 
 /-- A regular Haar measure is absolutely continuous with respect to its inverse. -/
 theorem absolutelyContinuous_inv_of_regular : μ ≪ μ.inv := by

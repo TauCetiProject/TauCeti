@@ -79,11 +79,9 @@ theorem bochnerInvolution_smul (α : CStarAction G A) (c : ℂ) (f : G → A) :
 theorem bochnerInvolution_bochnerInvolution (α : CStarAction G A) (f : G → A) :
     α.bochnerInvolution (α.bochnerInvolution f) = f := by
   ext s
-  have hc : Measure.modularCharacter s * Measure.modularCharacter s⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel, map_one]
   have hc' : ((Measure.modularCharacter s : ℝ) : ℂ) *
       ((Measure.modularCharacter s⁻¹ : ℝ) : ℂ) = 1 := by
-    exact_mod_cast hc
+    exact_mod_cast TauCeti.modularCharacter_mul_inv s
   simp only [bochnerInvolution_apply, inv_inv, star_smul, map_star, star_star, map_smul,
     Complex.star_def, Complex.conj_ofReal, apply_inv_apply, smul_smul, hc', one_smul]
 
