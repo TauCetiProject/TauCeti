@@ -48,10 +48,14 @@ reversal (`Polynomial.reverse_prod_of_domain`); these compute the reflection or 
 determinant of polynomials term by term. The reverse of a scalar multiple of a product of linear
 factors with nonzero roots is again such a product in the reciprocal roots
 (`Polynomial.reverse_C_mul_prod_X_sub_C`), unit-scalar multiplication preserves the leading-
-coefficient-normalised reversal (`Polynomial.C_inverse_leadingCoeff_mul_reverse_C_mul`), and
+coefficient-normalised reversal (`Polynomial.C_inverse_leadingCoeff_mul_reverse_C_mul`),
 evaluating a unit-rescaled reversal in an algebra scales the evaluation
-(`Polynomial.aeval_C_mul_reverse`). Reflection at a degree bound stays within that bound,
-also after a coefficient map, and its coefficient at the bound is the constant coefficient; when a
+(`Polynomial.aeval_C_mul_reverse`), and evaluating the reversal of a degree-zero polynomial in an
+algebra yields the image of its leading coefficient
+(`Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff`,
+`Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero`). Reflection at a degree bound stays within
+that bound, also after a coefficient map, and its coefficient at the bound is the constant
+coefficient; when a
 coefficient map preserves the degree of `p` (in particular, when it does not kill the leading
 coefficient or when the leading coefficient is a unit), it commutes with reversal
 (`Polynomial.reverse_map_of_natDegree_eq`, `Polynomial.reverse_map_of_leadingCoeff_ne_zero`,
@@ -262,6 +266,21 @@ theorem aeval_C_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R
     (x : A) {a : R} (ha : IsUnit a) (p : R[X]) :
     aeval x (C a * p).reverse = a • aeval x p.reverse := by
   rw [reverse_C_mul_of_isUnit ha, map_mul, aeval_C, Algebra.smul_def]
+
+/-- Evaluating the reversal of a degree-zero polynomial in an `R`-algebra yields the image of its
+leading coefficient. -/
+theorem aeval_reverse_eq_algebraMap_leadingCoeff [CommSemiring R] {A : Type*} [Semiring A]
+    [Algebra R A] (x : A) {p : R[X]} (hp : p.natDegree = 0) :
+    aeval x p.reverse = algebraMap R A p.leadingCoeff := by
+  simpa [reverse_C, aeval_C, ← hp, coeff_natDegree] using
+    congrArg (fun q : R[X] ↦ aeval x q.reverse) (eq_C_of_natDegree_eq_zero hp)
+
+/-- Evaluating the reversal of a degree-zero polynomial with invertible leading coefficient in an
+`R`-algebra produces a unit. -/
+theorem isUnit_aeval_reverse_of_natDegree_eq_zero [CommSemiring R] {A : Type*} [Semiring A]
+    [Algebra R A] (x : A) {p : R[X]} (hp : p.natDegree = 0) (hu : IsUnit p.leadingCoeff) :
+    IsUnit (aeval x p.reverse) :=
+  aeval_reverse_eq_algebraMap_leadingCoeff x hp ▸ hu.map (algebraMap R A)
 
 /-- The reversal of `1` is `1`. -/
 @[simp]

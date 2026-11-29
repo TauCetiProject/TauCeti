@@ -130,38 +130,24 @@ theorem toIsSpectralProjection (hE : IsRieszColemanProjection u Q E) :
     IsSpectralProjection u (Polynomial.aeval u Q.reverse) 1 E :=
   hE
 
-omit [TauCeti.NormedRing.IsTate R] in
-private theorem aeval_reverse_eq_algebraMap_leadingCoeff (u : M →L[R] M) {Q : R[X]}
-    (hd : Q.natDegree = 0) :
-    Polynomial.aeval u Q.reverse = algebraMap R (M →L[R] M) Q.leadingCoeff := by
-  simpa [Polynomial.reverse_C, Polynomial.aeval_C, ← hd, Polynomial.coeff_natDegree] using
-    congrArg (fun p : R[X] ↦ Polynomial.aeval u p.reverse)
-      (Polynomial.eq_C_of_natDegree_eq_zero hd)
-
-omit [TauCeti.NormedRing.IsTate R] in
-private theorem isUnit_aeval_reverse_of_natDegree_eq_zero (u : M →L[R] M) {Q : R[X]}
-    (hd : Q.natDegree = 0) (hQ : IsUnit Q.leadingCoeff) :
-    IsUnit (Polynomial.aeval u Q.reverse) :=
-  aeval_reverse_eq_algebraMap_leadingCoeff u hd ▸ hQ.map (algebraMap R (M →L[R] M))
-
 /-- A Riesz–Coleman projection for a degree-zero polynomial with invertible leading coefficient is
 zero. -/
 theorem eq_zero_of_natDegree_eq_zero (hE : IsRieszColemanProjection u Q E)
     (hd : Q.natDegree = 0) (hQ : IsUnit Q.leadingCoeff) : E = 0 :=
   hE.toIsSpectralProjection.eq_zero_of_isUnit
-    (isUnit_aeval_reverse_of_natDegree_eq_zero u hd hQ)
+    (Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero u hd hQ)
 
 /-- Zero is a Riesz–Coleman projection for any degree-zero polynomial with invertible leading
 coefficient. -/
 theorem zero_of_natDegree_eq_zero (u : M →L[R] M) {Q : R[X]}
     (hd : Q.natDegree = 0) (hQ : IsUnit Q.leadingCoeff) :
     IsRieszColemanProjection u Q 0 := by
-  have hunit := isUnit_aeval_reverse_of_natDegree_eq_zero u hd hQ
+  have hunit := Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero u hd hQ
   refine isRieszColemanProjection_def.mpr (IsSpectralProjection.zero_of_isUnit u hunit ?_)
   have hinv : ((hunit.unit⁻¹ : (M →L[R] M)ˣ) : M →L[R] M) =
       algebraMap R (M →L[R] M) (hQ.unit⁻¹ : Rˣ) := by
     apply hunit.mul_left_cancel
-    simp [aeval_reverse_eq_algebraMap_leadingCoeff u hd, ← map_mul]
+    simp [Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff u hd, ← map_mul]
   rw [hinv]
   exact subset_closure (Subalgebra.algebraMap_mem _ _)
 
@@ -192,12 +178,6 @@ namespace IsRieszColemanProjection
 
 variable {u E : M →L[R] M} {Q : R[X]}
 
-omit [TauCeti.NormedRing.IsTate R] in
-private theorem aeval_C_mul_reverse_eq_unit_smul (u : M →L[R] M) {c : R} (hc : IsUnit c)
-    (Q : R[X]) :
-    Polynomial.aeval u (Polynomial.C c * Q).reverse = hc.unit • Polynomial.aeval u Q.reverse := by
-  rw [Polynomial.aeval_C_mul_reverse u hc Q, Units.smul_def, hc.unit_spec]
-
 /-- A Riesz–Coleman projection commutes with every polynomial in `u`. -/
 theorem commute_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
     Commute (Polynomial.aeval u P) E := by
@@ -222,7 +202,8 @@ theorem mapsTo_range_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
 /-- Scaling `Q` by a unit scalar preserves Riesz–Coleman projections. -/
 theorem C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit c) :
     IsRieszColemanProjection u (Polynomial.C c * Q) E := by
-  rw [isRieszColemanProjection_def, aeval_C_mul_reverse_eq_unit_smul u hc Q]
+  rw [isRieszColemanProjection_def, Polynomial.aeval_C_mul_reverse u hc Q,
+    ← hc.unit_spec, ← Units.smul_def]
   exact hE.toIsSpectralProjection.units_smul_spectral hc.unit
 
 /-- Rescaling `Q` by a unit scalar `c` scales the complementary inverse by `Ring.inverse c`. -/
@@ -231,7 +212,7 @@ theorem inverse_C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit
       Ring.inverse c • hE.toIsSpectralProjection.inverse := by
   rw [(hE.C_mul hc).toIsSpectralProjection.inverse_congr
       (hE.toIsSpectralProjection.units_smul_spectral hc.unit)
-      (aeval_C_mul_reverse_eq_unit_smul u hc Q),
+      (by rw [Polynomial.aeval_C_mul_reverse u hc Q, Units.smul_def, hc.unit_spec]),
     hE.toIsSpectralProjection.inverse_units_smul_spectral hc.unit,
     Units.smul_def, ← Ring.inverse_unit hc.unit, hc.unit_spec]
 
@@ -243,7 +224,7 @@ theorem isRieszColemanProjection_C_mul_iff {u E : M →L[R] M} {Q : R[X]} {c : R
     (hc : IsUnit c) :
     IsRieszColemanProjection u (Polynomial.C c * Q) E ↔ IsRieszColemanProjection u Q E := by
   rw [isRieszColemanProjection_def, isRieszColemanProjection_def,
-    IsRieszColemanProjection.aeval_C_mul_reverse_eq_unit_smul u hc Q,
+    Polynomial.aeval_C_mul_reverse u hc Q, ← hc.unit_spec, ← Units.smul_def,
     IsSpectralProjection.units_smul_spectral_iff]
 
 namespace IsRieszColemanProjection

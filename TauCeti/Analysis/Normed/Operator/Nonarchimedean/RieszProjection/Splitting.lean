@@ -10,17 +10,20 @@ public import TauCeti.Analysis.Normed.Operator.RowCompact.Idempotent
 public import Mathlib.Topology.Algebra.Module.Complement
 
 /-!
-# The closed splitting associated to a Riesz projection
+# Finite projectivity of the stabilised Riesz eigenspace
 
-For a Riesz projection `E` of `u` at `a` with nilpotence bound `h`, put `C = 1 - a • u`.
-For every `n ≥ h`, the kernel of `C ^ n` is `range E` and its range is `ker E`.
-These are topological complements, so the decomposition into the nilpotent and invertible
-parts is a decomposition by closed submodules. In particular both kernels and ranges stabilise
-For any Riesz projection of a row-compact operator, with no good-zero hypothesis, the stabilised
-kernel is finitely generated and projective. This applies over coefficient rings with nilpotents
-and includes order zero, when the kernel is zero and the complementary range is the whole module.
-The topological complement can be used with `Submodule.prodEquivOfIsTopCompl` to obtain the
-continuous linear equivalence from the product of the two summands to the original space.
+For a Riesz projection `E` of `u` at `a` with nilpotence bound `h`, put `C = 1 - a • u`. The
+spectral-projection API identifies `range E = ker (C ^ n)` and `ker E = range (C ^ n)` for every
+`n ≥ h` as topological complements (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker`,
+`ContinuousLinearMap.IsSpectralProjection.range_pow_eq_ker`,
+`ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`).
+
+When `u` is a row-compact endomorphism of `C₀(I, R)` over a complete ultrametric Tate ring `R`,
+this module deduces that the stabilised generalised eigenspace `ker (C ^ n)` (`n ≥ h`) is finitely
+generated (`ContinuousLinearMap.IsRieszProjection.finite_ker_pow`) and projective over `R`
+(`ContinuousLinearMap.IsRieszProjection.projective_ker_pow`), with no Noetherian or good-zero
+hypothesis. This applies over coefficient rings with nilpotents and includes order zero, when the
+kernel is zero and the complementary range is the whole module.
 
 ## References
 

@@ -263,7 +263,7 @@ theorem inverse_units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ
   · rw [units_smul_mul_inv, hE.spectral_mul_inverse]
   · rw [Units.smul_def, mul_smul_comm, hE.mul_inverse_eq_zero, smul_zero]
 
-/-/-- The complementary inverse takes values in the kernel of the spectral projection. -/
+/-- The complementary inverse takes values in the kernel of the spectral projection. -/
 theorem inverse_mem_ker (hE : IsSpectralProjection u C h E) (x : M) :
     hE.inverse x ∈ E.ker := by
   apply LinearMap.mem_ker.mpr
