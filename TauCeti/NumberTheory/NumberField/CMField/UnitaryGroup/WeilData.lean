@@ -238,11 +238,13 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
     Units.inv_mul_cancel_left]
 
 /-- `ψ₀` is trivial on the integral finite adeles. -/
+@[simp]
 theorem selfDualAddChar_eq_one_of_mem {u : FiniteAdeleRing (𝓞 E) E}
     (hu : u ∈ integralAdeles (𝓞 E) E) : W.selfDualAddChar u = 1 := by
   simpa only [one_mul] using (W.forall_selfDualAddChar_mul_eq_one_iff 1).2 (one_mem _) u hu
 
 /-- **`ψ₀(conj z) = ψ₀(z)⁻¹`**: `ψ_f` is invariant under conjugation and `conj t = −t`. -/
+@[simp]
 theorem selfDualAddChar_star (z : FiniteAdeleRing (𝓞 E) E) :
     W.selfDualAddChar (star z) = (W.selfDualAddChar z)⁻¹ := by
   have h : (W.scaleIdele : FiniteAdeleRing (𝓞 E) E) * star z = -star (W.scaleIdele * z) := by

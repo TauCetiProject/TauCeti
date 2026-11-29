@@ -84,18 +84,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField MeasureTheory
 open TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing
 
-namespace NumberField.IsCMField
-
-/-- `a* b = Σ_i conj a_i b_i` is integral for integral vectors `a` and `b`. -/
-theorem star_dotProduct_mem_integralAdeles {E n : Type*} [Field E] [NumberField E] [IsCMField E]
-    [Fintype n] {a b : n → 𝔸ᶠ[E]}
-    (ha : ∀ i, a i ∈ integralAdeles (𝓞 E) E) (hb : ∀ i, b i ∈ integralAdeles (𝓞 E) E) :
-    star a ⬝ᵥ b ∈ integralAdeles (𝓞 E) E :=
-  Subalgebra.sum_mem _ fun i _ ↦
-    Subalgebra.mul_mem _ (star_mem_integralAdeles_iff.2 (ha i)) (hb i)
-
-end NumberField.IsCMField
-
 namespace TauCeti
 
 namespace WeilData
@@ -107,6 +95,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
 
 /-- The semicharacter squares to one on `Ô^n`: `semi(a)² = ψ₀(c₀ a* a) = 1`, as `c₀` is
 integral. -/
+@[simp]
 theorem semichar_sq_of_mem {a : n → 𝔸ᶠ[E]} (ha : ∀ i, a i ∈ integralAdeles (𝓞 E) E) :
     W.semichar a ^ 2 = 1 := by
   rw [semichar_sq, W.selfDualAddChar_eq_one_of_mem (Subalgebra.mul_mem _
@@ -127,6 +116,7 @@ theorem latticeVacuum_def :
   (rfl)
 
 /-- The lattice vacuum is the semicharacter on `Ô^n`. -/
+@[simp]
 theorem latticeVacuum_of_forall_mem {z : n → 𝔸ᶠ[E]} (hz : ∀ i, z i ∈ integralAdeles (𝓞 E) E) :
     W.latticeVacuum n z = W.semichar z := by
   rw [latticeVacuum_def]

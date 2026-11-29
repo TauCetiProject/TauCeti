@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Subsemiring
+public import Mathlib.Data.Matrix.Mul
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
@@ -149,6 +150,14 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
       a ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
+
+/-- `a* b = Σ_i conj a_i b_i` is integral for integral vectors `a` and `b`. -/
+theorem star_dotProduct_mem_integralAdeles {n : Type*} [Fintype n] {a b : n → 𝔸ᶠ[E]}
+    (ha : ∀ i, a i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    (hb : ∀ i, b i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    star a ⬝ᵥ b ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  Subalgebra.sum_mem _ fun i _ ↦
+    Subalgebra.mul_mem _ (star_mem_integralAdeles_iff.2 (ha i)) (hb i)
 
 /-- The integral finite adeles `Ô` of a CM field inherit the star structure of the finite adeles:
 complex conjugation preserves `Ô` (`star_mem_integralAdeles_iff`), so `Ô` is a star subsemiring of
