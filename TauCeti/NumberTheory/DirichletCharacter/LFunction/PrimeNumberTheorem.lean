@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainder
 import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 /-!
@@ -55,9 +56,8 @@ theorem exists_norm_sum_mul_vonMangoldt_sub_le {N : ℕ} [NeZero N]
   have hηlow (t : ℝ) (ht : 3 ≤ t) : a * Real.log t ^ (-(25 : ℝ)) ≤ η t := by
     simp only [η, Real.rpow_neg (hlog ht).le, Real.rpow_ofNat, div_eq_mul_inv, le_refl]
   have hcoeff (n : ℕ) (hn : 1 ≤ n) : ‖χ n * (Λ n : ℂ)‖ ≤ 1 * Real.log (n + 1) := by
-    simp only [norm_mul, norm_real, Real.norm_of_nonneg ArithmeticFunction.vonMangoldt_nonneg,
-      one_mul]
-    exact (mul_le_of_le_one_left ArithmeticFunction.vonMangoldt_nonneg (χ.norm_le_one _)).trans
+    rw [one_mul]
+    exact (χ.norm_mul_vonMangoldt_le n).trans
       (ArithmeticFunction.vonMangoldt_le_log.trans
         (Real.log_le_log (by exact_mod_cast hn) (by linarith)))
   obtain ⟨c, hc, C, hC⟩ := TauCeti.LSeries.norm_sum_sub_mul_le_of_zeroFreeRegion
