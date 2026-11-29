@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Coeff
+public import Mathlib.Algebra.MvPolynomial.Eval
 
 /-!
 # Coefficients of multivariate polynomials
@@ -28,6 +29,9 @@ coefficients by the same scalars.
 For a finite sum of monomials with distinct exponents, the coefficient at each occurring exponent
 equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
 
+Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
+
 ## Main results
 
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
@@ -42,11 +46,30 @@ equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
   `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
 * `MvPolynomial.coeff_sum_monomial_of_injOn`:
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
+* `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
+  difference of two multivariate polynomials with natural-number coefficients.
 -/
 
 public section
 
 namespace MvPolynomial
+
+section
+
+variable {σ : Type*}
+
+/-- Every integer multivariate polynomial is the difference of two multivariate polynomials with
+natural-number coefficients. -/
+theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
+    ∃ p q : MvPolynomial σ ℕ,
+      MvPolynomial.map (Nat.castRingHom ℤ) p - MvPolynomial.map (Nat.castRingHom ℤ) q = f := by
+  refine ⟨AddMonoidAlgebra.ofCoeff (f.coeff.mapRange Int.toNat rfl),
+    AddMonoidAlgebra.ofCoeff (f.coeff.mapRange (fun z => (-z).toNat) rfl), ?_⟩
+  ext m
+  rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
+  exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+end
 
 variable {R σ ι : Type*} [CommSemiring R] {p : MvPolynomial σ R}
 
