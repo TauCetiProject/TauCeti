@@ -63,6 +63,19 @@ theorem exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_of_simplyConnectedSpa
         (SimplyConnectedSpace.paths_homotopic γ (Path.refl x₀)), monodromyIntegral_refl]
   exact ⟨g, hg, by rw [hval x₀ (.refl x₀), monodromyIntegral_refl], hval⟩
 
+/-- **`1`-forms with local primitives on simply connected manifolds have global primitives.** On a
+simply connected `C¹` manifold over any real model with corners, a `1`-form `φ` with local
+primitives (`TauCeti.HasLocalPrimitives`) is the differential of a function differentiable on the
+whole manifold. Nothing else is assumed of `φ`, and neither finite dimensionality, the Hausdorff
+property nor completeness of the coefficients is needed. -/
+theorem exists_isPrimitiveOn_univ_of_simplyConnectedSpace [IsManifold I 1 M]
+    [SimplyConnectedSpace M] {φ : RoughForm I M F 1} (hφ : HasLocalPrimitives φ) :
+    ∃ g : M → F, IsPrimitiveOn φ g univ := by
+  obtain ⟨x₀⟩ := (inferInstance : Nonempty M)
+  obtain ⟨g, hg, -⟩ :=
+    exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_of_simplyConnectedSpace hφ x₀
+  exact ⟨g, hg⟩
+
 /-- A `1`-form with local primitives on an open subset `U` of a `C¹` manifold has a primitive on
 `U` whenever every connected component of `U` is simply connected. -/
 theorem exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn [IsManifold I 1 M]
@@ -84,21 +97,17 @@ theorem exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn [IsManifo
           (continuous_subtypeVal.comp γ.continuous)).subset_connectedComponentIn
             ⟨0, by simp⟩ (by rintro _ ⟨s, rfl⟩; exact (γ s).property)
       exact hsub ⟨t, rfl⟩
-    let γC : Path (⟨x, mem_connectedComponentIn x.property⟩ : C)
-        ⟨x, mem_connectedComponentIn x.property⟩ :=
-      { toFun := fun t ↦ ⟨γ t, hmem t⟩
-        continuous_toFun := (continuous_subtypeVal.comp γ.continuous).subtype_mk hmem
-        source' := Subtype.ext (by simp)
-        target' := Subtype.ext (by simp) }
-    let incl : C → U' := fun z ↦ ⟨z.val, connectedComponentIn_subset U x z.property⟩
-    have hincl : Continuous incl := continuous_subtypeVal.subtype_mk _
+    let xC : C := ⟨x, mem_connectedComponentIn x.property⟩
+    let γC : Path xC xC :=
+      Path.codRestrict (s := C) (x := xC) (y := xC) (γ.map continuous_subtypeVal) hmem
+    let hincl : Continuous (Set.inclusion (connectedComponentIn_subset U x)) :=
+      continuous_inclusion _
     have hhom : γ.Homotopic (Path.refl x) := by
-      have hC : γC.Homotopic (Path.refl _) := SimplyConnectedSpace.paths_homotopic _ _
-      have h1 : γC.map hincl = γ := Path.ext (funext fun _ ↦ rfl)
-      have h2 : (Path.refl (⟨x, mem_connectedComponentIn x.property⟩ : C)).map hincl =
-          Path.refl x :=
-        Path.ext (funext fun _ ↦ rfl)
-      simpa only [h1, h2] using hC.map ⟨incl, hincl⟩
+      have hC : γC.Homotopic (Path.refl xC) := SimplyConnectedSpace.paths_homotopic _ _
+      have h1 : γC.map hincl = γ := Path.ext (funext fun t ↦ Subtype.ext
+        (Path.codRestrict_coe (s := C) (x := xC) (y := xC) (γ.map continuous_subtypeVal) hmem t))
+      have h2 : (Path.refl xC).map hincl = Path.refl x := Path.map_refl _ xC
+      simpa only [h1, h2] using hC.map ⟨Set.inclusion (connectedComponentIn_subset U x), hincl⟩
     rw [monodromyIntegral_eq_of_homotopic hhom, monodromyIntegral_refl]
   obtain ⟨g, hg⟩ :=
     (exists_isPrimitiveOn_univ_iff_forall_monodromyIntegral_loop_eq_zero hloc).mpr hloop

@@ -54,12 +54,13 @@ theorem TauCeti.hasLocalPrimitivesOn_toSpanSingleton_iff_differentiableOn [Compl
       DifferentiableOn ℂ f s := by
   constructor
   · intro h z hz
-    obtain ⟨g, U, hzU, hgU⟩ := h z hz
+    obtain ⟨g, U, hzU, hgU⟩ := TauCeti.hasLocalPrimitivesOn_iff.mp h z hz
     rw [TauCeti.isPrimitiveOn_toSpanSingleton_iff] at hgU
     have hdiff : DifferentiableOn ℂ f U :=
       Complex.IsExactOn.differentiableOn hgU.1 ⟨g, hgU.2⟩
     exact ((hdiff z hzU).differentiableAt (hgU.1.mem_nhds hzU)).differentiableWithinAt
-  · intro hf z hz
+  · intro hf
+    refine TauCeti.hasLocalPrimitivesOn_iff.mpr fun z hz ↦ ?_
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hs z hz
     obtain ⟨g, hg⟩ := (hf.mono hball).isExactOn_ball
     exact ⟨g, ball z r, mem_ball_self hr,

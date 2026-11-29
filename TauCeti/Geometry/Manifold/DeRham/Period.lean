@@ -104,9 +104,11 @@ open Classical in
 the value at the end of the lift of `γ` to the covering space of local primitives of `φ` which
 starts at `x` with value `0`. It is `0` when `φ` is not a closed `C¹` form. -/
 def pathClassIntegral (φ : RoughForm I M F 1) (γ : Path.Homotopic.Quotient x y) : F :=
-  if h : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0 then
-    PrimitiveSpace.value φ ((PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl h.1 h.2).monodromy
-      γ ⟨PrimitiveSpace.graph φ 0 x, PrimitiveSpace.proj_graph x⟩)
+  let _ := ‹FiniteDimensional ℝ E›
+  let _ := ‹T2Space M›
+  let _ := ‹CompleteSpace F›
+  if _ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0 then
+    Quotient.lift (monodromyIntegral φ) (fun _ _ h ↦ monodromyIntegral_eq_of_homotopic h) γ
   else 0
 
 /-- The integral of a form which is not a closed `C¹` form is `0` by convention. -/
@@ -120,13 +122,8 @@ along a lift to the covering space of local primitives. -/
 theorem monodromyIntegral_eq_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
     (hclosed : mextDeriv φ = 0) (γ : Path x y) :
     monodromyIntegral φ γ = pathClassIntegral φ (.mk γ) := by
-  have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
-  obtain ⟨Γ, hΓγ, hΓ0⟩ :=
-    hp.exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph φ 0 x) (by simp)
-  rw [pathClassIntegral, dite_eq_left (⟨hφ, hclosed⟩ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0),
-    hp.monodromy_eq_apply_one hΓγ hΓ0, monodromyIntegral_eq_sub
-      (forall_exists_isPrimitiveOn le_rfl hφ hclosed) Γ.continuous (congrFun hΓγ), hΓ0]
-  simp
+  rw [pathClassIntegral, dite_eq_left (⟨hφ, hclosed⟩ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0)]
+  rfl
 
 /-- **Integration along a lift.** If `Γ` is a continuous lift of the path `γ` to the covering space
 of local primitives of a closed `C¹` form `φ`, then the integral of `φ` along `γ` is the change of
@@ -136,7 +133,7 @@ theorem pathClassIntegral_mk_eq_sub (hφ : IsSmoothForm I 1 φ) (hclosed : mextD
     (hΓγ : ∀ t, PrimitiveSpace.proj φ (Γ t) = γ t) :
     pathClassIntegral φ (.mk γ) = PrimitiveSpace.value φ (Γ 1) - PrimitiveSpace.value φ (Γ 0) := by
   rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed]
-  exact monodromyIntegral_eq_sub (forall_exists_isPrimitiveOn le_rfl hφ hclosed) hΓ hΓγ
+  exact monodromyIntegral_eq_sub (hφ.hasLocalPrimitives le_rfl hclosed) hΓ hΓγ
 
 /-- **Integration inside the domain of a primitive.** The integral of a closed `C¹` form along a
 path inside an open set `U` is the difference of the values at the endpoints of any primitive of
@@ -146,7 +143,7 @@ theorem pathClassIntegral_mk_eq_sub_of_isPrimitiveOn (hφ : IsSmoothForm I 1 φ)
     (γ : Path x y) (hγU : ∀ t, γ t ∈ U) :
     pathClassIntegral φ (.mk γ) = g y - g x := by
   rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed]
-  exact hgU.monodromyIntegral_eq_sub (forall_exists_isPrimitiveOn le_rfl hφ hclosed) hγU
+  exact hgU.monodromyIntegral_eq_sub (hφ.hasLocalPrimitives le_rfl hclosed) hγU
 
 /-- The monodromy of the covering space of local primitives along `γ` translates values by the
 integral of `φ` along `γ`. -/
@@ -157,22 +154,17 @@ theorem PrimitiveSpace.value_monodromy (hφ : IsSmoothForm I 1 φ) (hclosed : me
       PrimitiveSpace.value φ e + pathClassIntegral φ γ := by
   have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
   induction γ with | mk γ =>
-  have he : γ 0 = PrimitiveSpace.proj φ e := γ.source.trans e.property.symm
-  rw [pathClassIntegral_mk_eq_sub hφ hclosed (hp.liftPath γ e he).continuous
-    (fun t ↦ congrFun (hp.liftPath_lifts γ e he) t), hp.liftPath_zero,
-    ← hp.coe_monodromy_mk γ e]
-  abel
+  have he : γ.toContinuousMap 0 = PrimitiveSpace.proj φ e := γ.source.trans e.property.symm
+  rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed, hp.coe_monodromy_mk γ e]
+  exact PrimitiveSpace.value_liftPath (hφ.hasLocalPrimitives le_rfl hclosed) γ e he
 
 /-- The integral along a constant path vanishes. -/
 @[simp]
 theorem pathClassIntegral_refl (x : M) :
     pathClassIntegral φ (.refl x) = 0 := by
   by_cases h : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
-  · have e := PrimitiveSpace.value_monodromy h.1 h.2 (.refl x)
-      ⟨PrimitiveSpace.graph φ 0 x, PrimitiveSpace.proj_graph x⟩
-    rw [(PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl h.1 h.2).monodromy_refl, id,
-      PrimitiveSpace.value_graph] at e
-    simpa using e.symm
+  · rw [← Path.Homotopic.Quotient.mk_refl, ← monodromyIntegral_eq_pathClassIntegral h.1 h.2,
+      monodromyIntegral_refl]
   · exact pathClassIntegral_undef h _
 
 /-- Casting the endpoints of a path class does not change the integral. -/
@@ -188,12 +180,11 @@ theorem pathClassIntegral_trans (γ : Path.Homotopic.Quotient x y)
     (γ' : Path.Homotopic.Quotient y z) :
     pathClassIntegral φ (γ.trans γ') = pathClassIntegral φ γ + pathClassIntegral φ γ' := by
   by_cases h : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
-  · have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl h.1 h.2
-    have e := PrimitiveSpace.value_monodromy h.1 h.2 (γ.trans γ')
-      ⟨PrimitiveSpace.graph φ 0 x, PrimitiveSpace.proj_graph x⟩
-    rw [hp.monodromy_trans_apply, PrimitiveSpace.value_monodromy h.1 h.2,
-      PrimitiveSpace.value_monodromy h.1 h.2] at e
-    simpa using e.symm
+  · induction γ with | mk γ =>
+    induction γ' with | mk γ' =>
+    rw [← Path.Homotopic.Quotient.mk_trans, ← monodromyIntegral_eq_pathClassIntegral h.1 h.2,
+      ← monodromyIntegral_eq_pathClassIntegral h.1 h.2,
+      ← monodromyIntegral_eq_pathClassIntegral h.1 h.2, monodromyIntegral_trans]
   · simp [pathClassIntegral_undef h]
 
 /-- The integral along the reversed path is the negative of the integral. -/
@@ -210,13 +201,10 @@ theorem pathClassIntegral_mextDeriv_ofFunction {g : M → F} (hg : ContMDiff I �
     (γ : Path.Homotopic.Quotient x y) :
     pathClassIntegral (mextDeriv (RoughForm.ofFunction I g)) γ = g y - g x := by
   induction γ with | mk γ =>
-  set φ := mextDeriv (RoughForm.ofFunction I g)
-  have hφ : IsSmoothForm I 1 φ :=
+  have hφ : IsSmoothForm I 1 (mextDeriv (RoughForm.ofFunction I g)) :=
     isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.mpr hg) (by norm_num)
-  have hgU : IsPrimitiveOn φ g univ :=
-    isPrimitiveOn_univ_of_mextDeriv_eq (hg.mdifferentiable (by norm_num)) rfl
-  exact pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hφ (mextDeriv_mextDeriv_ofFunction hg) hgU γ
-    fun _ ↦ mem_univ _
+  rw [← monodromyIntegral_eq_pathClassIntegral hφ (mextDeriv_mextDeriv_ofFunction hg),
+    monodromyIntegral_mextDeriv_ofFunction (hg.mdifferentiable (by norm_num)) γ]
 
 /-- **The fundamental theorem of calculus for path classes**, for a `C²` form `ψ` of degree zero:
 the integral of `dψ` along a path class is the difference of the values of `ψ` at the
@@ -235,17 +223,57 @@ theorem pathClassIntegral_mk_eq_pathIntegral (hφ : IsSmoothForm I 1 φ)
     (hγ : ∀ t : unitInterval, γ t = c t) : pathClassIntegral φ (.mk γ) = pathIntegral φ c 0 1 := by
   rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed]
   exact monodromyIntegral_eq_pathIntegral
-    (forall_exists_isPrimitiveOn le_rfl hφ hclosed) (hφ.of_le (by norm_num)) hc hγ
+    (hφ.hasLocalPrimitives le_rfl hclosed) (hφ.of_le (by norm_num)) hc hγ
 
 /-- Paths which agree pointwise have the same integral, even when their endpoints are written
 differently. -/
 theorem pathClassIntegral_mk_eq_of_apply_eq {x' y' : M} (γ : Path x y) (γ' : Path x' y')
     (h : ∀ t, γ t = γ' t) : pathClassIntegral φ (.mk γ) = pathClassIntegral φ (.mk γ') := by
-  obtain rfl : x = x' := by simpa using h 0
-  obtain rfl : y = y' := by simpa using h 1
-  rw [Path.ext (funext h)]
+  by_cases hφ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
+  · rw [← monodromyIntegral_eq_pathClassIntegral hφ.1 hφ.2,
+      ← monodromyIntegral_eq_pathClassIntegral hφ.1 hφ.2, monodromyIntegral_eq_of_apply_eq γ γ' h]
+  · simp [pathClassIntegral_undef hφ]
 
 /-! ### Linearity in the form -/
+
+/-- Integration along path classes is additive in the closed `C¹` form. -/
+theorem pathClassIntegral_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ = 0)
+    (hψ : IsSmoothForm I 1 ψ) (hψc : mextDeriv ψ = 0) (γ : Path.Homotopic.Quotient x y) :
+    pathClassIntegral (φ + ψ) γ = pathClassIntegral φ γ + pathClassIntegral ψ γ := by
+  induction γ with | mk γ =>
+  have hclosed : mextDeriv (φ + ψ) = 0 := by
+    funext p
+    rw [mextDeriv_add ((hφ.contDiffWithinAt_inChartAt_self p).differentiableWithinAt one_ne_zero)
+      ((hψ.contDiffWithinAt_inChartAt_self p).differentiableWithinAt one_ne_zero), hφc, hψc]
+    simp
+  rw [← monodromyIntegral_eq_pathClassIntegral (hφ.add hψ) hclosed,
+    ← monodromyIntegral_eq_pathClassIntegral hφ hφc,
+    ← monodromyIntegral_eq_pathClassIntegral hψ hψc,
+    monodromyIntegral_add (hφ.hasLocalPrimitives le_rfl hφc)
+      (hψ.hasLocalPrimitives le_rfl hψc) γ]
+
+/-- The integral of the zero form vanishes. -/
+@[simp]
+theorem pathClassIntegral_zero (γ : Path.Homotopic.Quotient x y) :
+    pathClassIntegral (0 : RoughForm I M F 1) γ = 0 := by
+  induction γ with | mk γ =>
+  have h0 := IsSmoothForm.zero (I := I) (M := M) (F := F) (k := 1) 1
+  rw [← monodromyIntegral_eq_pathClassIntegral h0 mextDeriv_zero, monodromyIntegral_zero]
+
+/-- Integration along path classes commutes with real scalar multiplication of the form. -/
+@[simp]
+theorem pathClassIntegral_smul (a : ℝ) (γ : Path.Homotopic.Quotient x y) :
+    pathClassIntegral (a • φ) γ = a • pathClassIntegral φ γ := by
+  by_cases h : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
+  · induction γ with | mk γ =>
+    have hclosed : mextDeriv (a • φ) = 0 := by rw [mextDeriv_smul, h.2, smul_zero]
+    rw [← monodromyIntegral_eq_pathClassIntegral (h.1.smul a) hclosed,
+      ← monodromyIntegral_eq_pathClassIntegral h.1 h.2, monodromyIntegral_smul]
+  · rcases eq_or_ne a 0 with rfl | ha
+    · simp
+    · have h' : ¬(IsSmoothForm I 1 (a • φ) ∧ mextDeriv (a • φ) = 0) := fun h' ↦ h
+        ⟨by simpa [ha] using h'.1.smul a⁻¹, by simpa [ha] using h'.2⟩
+      rw [pathClassIntegral_undef h, pathClassIntegral_undef h', smul_zero]
 
 /-- Integration along path classes is linear in the closed `C¹` form. -/
 theorem pathClassIntegral_smul_add_smul (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ = 0)
@@ -253,74 +281,10 @@ theorem pathClassIntegral_smul_add_smul (hφ : IsSmoothForm I 1 φ) (hφc : mext
     (γ : Path.Homotopic.Quotient x y) :
     pathClassIntegral (a • φ + b • ψ) γ =
       a • pathClassIntegral φ γ + b • pathClassIntegral ψ γ := by
-  induction γ with | mk γ =>
-  have hpφ := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hφc
-  have hpψ := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hψ hψc
-  -- lifts of `γ` for `φ` and for `ψ`
-  obtain ⟨Γ, hΓγ, -⟩ := hpφ.exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph φ 0 x)
-    (by simp)
-  obtain ⟨Δ, hΔγ, -⟩ := hpψ.exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph ψ 0 x)
-    (by simp)
-  have hΓγ' (t : unitInterval) : PrimitiveSpace.proj φ (Γ t) = γ t := congrFun hΓγ t
-  have hΔγ' (t : unitInterval) : PrimitiveSpace.proj ψ (Δ t) = γ t := congrFun hΔγ t
-  have hsmooth : IsSmoothForm I 1 (a • φ + b • ψ) := (hφ.smul a).add (hψ.smul b)
-  have hclosed : mextDeriv (a • φ + b • ψ) = 0 := by
-    funext p
-    rw [mextDeriv_add
-      (((hφ.smul a).contDiffWithinAt_inChartAt_self p).differentiableWithinAt one_ne_zero)
-      (((hψ.smul b).contDiffWithinAt_inChartAt_self p).differentiableWithinAt one_ne_zero),
-      mextDeriv_smul, mextDeriv_smul, hφc, hψc]
-    simp
-  -- the same linear combination of the values is a lift of `γ` for `a • φ + b • ψ`
-  let Λ (t : unitInterval) : PrimitiveSpace (a • φ + b • ψ) :=
-    PrimitiveSpace.graph _ (fun _ ↦ a • PrimitiveSpace.value φ (Γ t) +
-      b • PrimitiveSpace.value ψ (Δ t)) (γ t)
-  have hΛ : Continuous Λ := continuous_iff_continuousAt.mpr fun t₀ ↦ by
-    obtain ⟨g, -, U, hxU, hgU, c, hc⟩ :=
-      PrimitiveSpace.exists_isPrimitiveOn_eventually_value_eq le_rfl hφ hφc
-        Γ.continuous.continuousAt (t := t₀)
-    obtain ⟨h, -, V, hxV, hhV, d, hd⟩ :=
-      PrimitiveSpace.exists_isPrimitiveOn_eventually_value_eq le_rfl hψ hψc
-        Δ.continuous.continuousAt (t := t₀)
-    refine PrimitiveSpace.continuousAt_of_eventually_value_eq
-      (by simp only [Λ, PrimitiveSpace.proj_graph]; exact γ.continuous.continuousAt)
-      (((hgU.const_smul a).add (hhV.const_smul b)).add_const (a • c + b • d))
-      (by simp only [Λ, PrimitiveSpace.proj_graph]; rw [hΓγ'] at hxU; rw [hΔγ'] at hxV
-          exact ⟨hxU, hxV⟩) ?_
-    filter_upwards [hc, hd] with s hcs hds
-    simp only [PrimitiveSpace.value_graph, PrimitiveSpace.proj_graph, Λ, hcs.2, hds.2, hΓγ',
-      hΔγ', Pi.add_apply, Pi.smul_apply, smul_add]
-    abel
-  rw [pathClassIntegral_mk_eq_sub hsmooth hclosed hΛ fun t ↦ PrimitiveSpace.proj_graph (γ t),
-    pathClassIntegral_mk_eq_sub hφ hφc Γ.continuous hΓγ',
-    pathClassIntegral_mk_eq_sub hψ hψc Δ.continuous hΔγ']
-  simp only [PrimitiveSpace.value_graph, Λ, smul_sub]
-  abel
-
-/-- Integration along path classes is additive in the closed `C¹` form. -/
-theorem pathClassIntegral_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ = 0)
-    (hψ : IsSmoothForm I 1 ψ) (hψc : mextDeriv ψ = 0) (γ : Path.Homotopic.Quotient x y) :
-    pathClassIntegral (φ + ψ) γ = pathClassIntegral φ γ + pathClassIntegral ψ γ := by
-  simpa using pathClassIntegral_smul_add_smul hφ hφc hψ hψc 1 1 γ
-
-/-- The integral of the zero form vanishes. -/
-@[simp]
-theorem pathClassIntegral_zero (γ : Path.Homotopic.Quotient x y) :
-    pathClassIntegral (0 : RoughForm I M F 1) γ = 0 := by
-  have h0 := IsSmoothForm.zero (I := I) (M := M) (F := F) (k := 1) 1
-  simpa using pathClassIntegral_smul_add_smul h0 mextDeriv_zero h0 mextDeriv_zero 0 0 γ
-
-/-- Integration along path classes commutes with real scalar multiplication of the form. -/
-@[simp]
-theorem pathClassIntegral_smul (a : ℝ) (γ : Path.Homotopic.Quotient x y) :
-    pathClassIntegral (a • φ) γ = a • pathClassIntegral φ γ := by
-  by_cases h : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
-  · simpa using pathClassIntegral_smul_add_smul h.1 h.2 h.1 h.2 a 0 γ
-  · rcases eq_or_ne a 0 with rfl | ha
-    · simp
-    · have h' : ¬(IsSmoothForm I 1 (a • φ) ∧ mextDeriv (a • φ) = 0) := fun h' ↦ h
-        ⟨by simpa [ha] using h'.1.smul a⁻¹, by simpa [ha] using h'.2⟩
-      rw [pathClassIntegral_undef h, pathClassIntegral_undef h', smul_zero]
+  have hφc' : mextDeriv (a • φ) = 0 := by rw [mextDeriv_smul, hφc, smul_zero]
+  have hψc' : mextDeriv (b • ψ) = 0 := by rw [mextDeriv_smul, hψc, smul_zero]
+  rw [pathClassIntegral_add (hφ.smul a) hφc' (hψ.smul b) hψc' γ,
+    pathClassIntegral_smul, pathClassIntegral_smul]
 
 section MapCoeff
 
@@ -333,27 +297,10 @@ theorem pathClassIntegral_mapCoeff (L : F →L[ℝ] G) (hφ : IsSmoothForm I 1 �
     (hclosed : mextDeriv φ = 0) (γ : Path.Homotopic.Quotient x y) :
     pathClassIntegral (RoughForm.mapCoeff L φ) γ = L (pathClassIntegral φ γ) := by
   induction γ with | mk γ =>
-  have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
-  -- A lift `Γ` of `γ` for `φ`; applying `L` to its values gives a lift `Λ` for `L ∘ φ`.
-  obtain ⟨Γ, hΓγ, -⟩ := hp.exists_path_lifts γ.toContinuousMap (PrimitiveSpace.graph φ 0 x)
-    (by simp)
-  have hΓγ' (t : unitInterval) : PrimitiveSpace.proj φ (Γ t) = γ t := congrFun hΓγ t
-  let Λ (t : unitInterval) : PrimitiveSpace (RoughForm.mapCoeff L φ) :=
-    PrimitiveSpace.graph _ (fun _ ↦ L (PrimitiveSpace.value φ (Γ t))) (γ t)
-  have hΛ : Continuous Λ := continuous_iff_continuousAt.mpr fun t₀ ↦ by
-    obtain ⟨g, -, U, hxU, hgU, c, hc⟩ :=
-      PrimitiveSpace.exists_isPrimitiveOn_eventually_value_eq le_rfl hφ hclosed
-        Γ.continuous.continuousAt (t := t₀)
-    refine PrimitiveSpace.continuousAt_of_eventually_value_eq
-      (by simp only [Λ, PrimitiveSpace.proj_graph]; exact γ.continuous.continuousAt)
-      ((hgU.mapCoeff L).add_const (L c)) (by simpa [Λ, hΓγ'] using hxU) ?_
-    filter_upwards [hc] with s hcs
-    simp [Λ, hcs.2, hΓγ']
-  rw [pathClassIntegral_mk_eq_sub (hφ.mapCoeff L)
-      (by rw [mextDeriv_mapCoeff L hφ, hclosed, RoughForm.mapCoeff_zero]) hΛ
-      fun t ↦ PrimitiveSpace.proj_graph (γ t),
-    pathClassIntegral_mk_eq_sub hφ hclosed Γ.continuous hΓγ']
-  simp [Λ]
+  rw [← monodromyIntegral_eq_pathClassIntegral (hφ.mapCoeff L)
+      (by rw [mextDeriv_mapCoeff L hφ, hclosed, RoughForm.mapCoeff_zero]),
+    ← monodromyIntegral_eq_pathClassIntegral hφ hclosed,
+    monodromyIntegral_mapCoeff L (hφ.hasLocalPrimitives le_rfl hclosed) γ]
 
 end MapCoeff
 
@@ -416,7 +363,7 @@ theorem pathClassIntegral_mpullback (hf : ContMDiff I I' 2 f) (hθ : IsSmoothFor
       (hθ.mextDeriv_mpullback_eq_zero hclosed hf), ← Path.Homotopic.Quotient.mk_map,
     ← monodromyIntegral_eq_pathClassIntegral hθ hclosed]
   exact monodromyIntegral_mpullback
-    (forall_exists_isPrimitiveOn le_rfl hθ hclosed) (hf.mdifferentiable (by norm_num)) γ
+    (hθ.hasLocalPrimitives le_rfl hclosed) (hf.mdifferentiable (by norm_num)) γ
 
 /-- **Naturality of periods.** The periods of the pullback of a closed `C¹` form `θ` along a `C²`
 map `f` are the periods of `θ` composed with the induced map of fundamental groups. -/

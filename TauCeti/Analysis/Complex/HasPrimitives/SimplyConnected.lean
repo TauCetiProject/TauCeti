@@ -21,12 +21,11 @@ connected components are simply connected
 conservative functions (`Complex.IsConservativeOn.isExactOn_of_isSimplyConnected`,
 `Complex.IsConservativeOn.isExactOn_of_isSimplyConnected_connectedComponentIn`).
 
-The real `1`-form `v ↦ v • f z` on each connected component has local primitives on discs by
-`DifferentiableOn.isExactOn_ball`
+The real `1`-form `v ↦ v • f z` has local primitives on `s` by `DifferentiableOn.isExactOn_ball`
 (`TauCeti.hasLocalPrimitivesOn_toSpanSingleton_iff_differentiableOn`). A `1`-form with local
-primitives on a simply connected manifold has a global primitive
-(`TauCeti.exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn`), which gives a complex
-primitive of `f` on `Ω`.
+primitives on an open set whose connected components are simply connected has a global primitive
+there (`TauCeti.exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn`), which gives a
+complex primitive of `f` on `s`.
 
 ## Main results
 

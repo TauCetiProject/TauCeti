@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 public import TauCeti.Analysis.Calculus.LocalPotentials.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Comparison of manifold path integrals with `TauCeti.potentialIntegral` and `curveIntegral`
@@ -24,7 +25,8 @@ an open subset of one to `TauCeti.potentialIntegral` and Mathlib's `curveIntegra
   `TauCeti.potentialIntegral` on a real normed space or an open subset of one.
 * `TauCeti.potentialIntegral_eq_curveIntegral` and
   `TauCeti.HasLocalPotentials.potentialIntegral_eq_curveIntegral`: `TauCeti.potentialIntegral`
-  along a path following a `C¹` curve agrees with Mathlib's `curveIntegral`.
+  along a path that is `C¹` on `[0, 1]` and stays in the domain agrees with Mathlib's
+  `curveIntegral`.
 * `TauCeti.monodromyIntegral_ofSubsingleton_eq_curveIntegral` and
   `TauCeti.monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral`: agreement of
   `TauCeti.monodromyIntegral` with Mathlib's `curveIntegral` on a normed space or an open subset of
@@ -164,89 +166,91 @@ theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegr
 
 end HasLocalPotentials
 
+/-- For a covector field `α : E → E →L[ℝ] F` with `HasLocalPotentials U α` and complete
+coefficients, `TauCeti.potentialIntegral` along a path `γ` that is `C¹` on `[0, 1]` and stays in
+`U` agrees with Mathlib's `curveIntegral α γ`. -/
+theorem HasLocalPotentials.potentialIntegral_eq_curveIntegral [CompleteSpace F]
+    {U : Set E} {α : E → E →L[ℝ] F} (hα : HasLocalPotentials U α)
+    {a b : E} {γ : Path a b} (hγ : ContDiffOn ℝ 1 γ.extend (Icc 0 1))
+    (hγU : ∀ t : unitInterval, γ t ∈ U) :
+    potentialIntegral α γ = curveIntegral α γ := by
+  obtain ⟨G, hG⟩ := hα.exists_isPrimitiveAlong γ.continuous hγU
+  let Gext : ℝ → F := IccExtend zero_le_one G
+  have hGext_cont : ContinuousOn Gext (Icc 0 1) :=
+    (continuous_IccExtend_iff.mpr (hG.continuous γ.continuous)).continuousOn
+  have hGext_deriv : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt Gext (curveIntegralFun α γ t) t := by
+    intro t ht
+    let t₀ : unitInterval := ⟨t, Ioo_subset_Icc_self ht⟩
+    obtain ⟨g, hg_fderiv, hG_inc⟩ := isPrimitiveAlongAt_iff.mp (isPrimitiveAlong_iff.mp hG t₀)
+    have ht_nhds : Ioo (0 : ℝ) 1 ∈ 𝓝 t := isOpen_Ioo.mem_nhds ht
+    have ht_icc : Icc (0 : ℝ) 1 ∈ 𝓝 t := Icc_mem_nhds ht.1 ht.2
+    have heq_G : Gext =ᶠ[𝓝 t] fun s ↦ g (γ.extend s) + (G t₀ - g (γ t₀)) := by
+      have hproj : ContinuousAt (Set.projIcc (0 : ℝ) 1 zero_le_one) t :=
+        continuous_projIcc.continuousAt
+      have hproj' : Filter.Tendsto (Set.projIcc (0 : ℝ) 1 zero_le_one) (𝓝 t) (𝓝 t₀) := by
+        simpa only [t₀, Set.projIcc_of_mem zero_le_one (Ioo_subset_Icc_self ht)] using hproj.tendsto
+      filter_upwards [ht_nhds, hproj'.eventually hG_inc] with s hs hGs
+      have hs' : s ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hs
+      have hproj_s : Set.projIcc (0 : ℝ) 1 zero_le_one s = ⟨s, hs'⟩ :=
+        Set.projIcc_of_mem zero_le_one hs'
+      rw [hproj_s] at hGs
+      simp only [Gext, IccExtend_of_mem _ _ hs', γ.extend_apply hs']
+      rw [eq_add_of_sub_eq hGs]
+      abel
+    have hγ_diff : DifferentiableAt ℝ γ.extend t :=
+      (hγ.contDiffAt ht_icc).differentiableAt one_ne_zero
+    have hγ_deriv : HasDerivAt γ.extend (derivWithin γ.extend (Icc 0 1) t) t := by
+      rw [derivWithin_of_mem_nhds ht_icc]
+      exact hγ_diff.hasDerivAt
+    have hγt : γ.extend t = γ t₀ := γ.extend_apply (Ioo_subset_Icc_self ht)
+    have hg_deriv : HasDerivAt (fun s ↦ g (γ.extend s) + (G t₀ - g (γ t₀)))
+        (curveIntegralFun α γ t) t := by
+      have hd : HasDerivAt (g ∘ γ.extend)
+          (α (γ.extend t) (derivWithin γ.extend (Icc 0 1) t)) t :=
+        ((by simpa only [← hγt] using hg_fderiv.self_of_nhds) :
+          HasFDerivAt g (α (γ.extend t)) (γ.extend t)).comp_hasDerivAt t hγ_deriv
+      simpa only [Function.comp_def, curveIntegralFun_def] using hd.add_const (G t₀ - g (γ t₀))
+    exact hg_deriv.congr_of_eventuallyEq heq_G
+  rw [hG.potentialIntegral_eq, curveIntegral_def,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hGext_cont hGext_deriv
+      (hα.continuousOn.curveIntegrable_of_contDiffOn hγ hγU)]
+  simp [Gext, IccExtend_left, IccExtend_right]
+
 /-- On an open set `U ⊆ E`, for a covector field `α : E → E →L[ℝ] F` continuous on `U` with local
-primitives on `U` and complete coefficients, `TauCeti.potentialIntegral` along a path `γ` following
-a `C¹` curve `c` in `U` agrees with Mathlib's `curveIntegral α γ`. -/
+primitives on `U` and complete coefficients, `TauCeti.potentialIntegral` along a path `γ` that is
+`C¹` on `[0, 1]` and stays in `U` agrees with Mathlib's `curveIntegral α γ`. -/
 theorem potentialIntegral_eq_curveIntegral [CompleteSpace F]
     {U : Set E} (hU : IsOpen U) {α : E → E →L[ℝ] F} (hα : ContinuousOn α U)
     (hφ : HasLocalPrimitivesOn (I := 𝓘(ℝ, E))
       ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
         RoughForm 𝓘(ℝ, E) E F 1) U)
-    {c : ℝ → E} (hc : ContDiff ℝ 1 c) (hcU : ∀ t, c t ∈ U)
-    {a b : E} {γ : Path a b} (hγ : ∀ t : unitInterval, γ t = c t) :
-    potentialIntegral α γ = curveIntegral α γ := by
-  let U' : TopologicalSpace.Opens E := ⟨U, hU⟩
-  let ψ : RoughForm 𝓘(ℝ, E) E F 1 :=
-    fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)
-  let cU : ℝ → U' := fun t ↦ ⟨c t, hcU t⟩
-  have hcU_mdiff : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) 1 cU := fun t ↦
-    (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff cU univ t).mp (hc.contMDiff t)
-  have hγU (t : unitInterval) : γ t ∈ U := hγ t ▸ hcU t
-  let γU : Path (⟨a, by rw [← γ.source, hγ 0]; exact hcU 0⟩ : U')
-      ⟨b, by rw [← γ.target, hγ 1]; exact hcU 1⟩ :=
-    { toFun := fun t ↦ ⟨γ t, hγU t⟩
-      continuous_toFun := γ.continuous.subtype_mk hγU
-      source' := Subtype.ext γ.source
-      target' := Subtype.ext γ.target }
-  have hγU_eq : γU.map continuous_subtypeVal = γ := Path.ext rfl
-  have hφ' : HasLocalPrimitives (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U' → E) ψ) :=
-    (hasLocalPrimitives_mpullback_subtypeVal_iff (U := U') ψ).mpr hφ
-  have hsmooth : IsSmoothForm 𝓘(ℝ, E) 0
-      (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U' → E) ψ) := by
-    rw [isSmoothForm_def]
-    intro p
-    have hψp : ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
-        (fun q ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) q (ψ q)) (p : E) := by
-      refine contMDiffAt_form_of_contDiffWithinAt_inChartAt_self ?_
-      rw [RoughForm.inChartAt_modelSpace]
-      have hcont : ContinuousOn (fun q : E ↦
-          ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) (U' : Set E) :=
-        (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F)
-          (0 : Fin 1)).continuous.comp_continuousOn hα
-      exact (contDiffAt_zero.mpr ⟨U', U'.isOpen.mem_nhds p.property, hcont⟩).contDiffWithinAt
-    exact hψp.mpullback_form (contMDiff_subtypeVal (n := 1) p) le_rfl
-  rw [← hγU_eq,
-    ← monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ' γU,
-    monodromyIntegral_eq_pathIntegral hφ' hsmooth hcU_mdiff
-      (fun t ↦ Subtype.ext (hγ t)),
-    pathIntegral_mpullback ψ (fun _ _ ↦ contMDiff_subtypeVal.mdifferentiable one_ne_zero _)
-      (fun t _ ↦ (hcU_mdiff t).mdifferentiableAt one_ne_zero),
-    pathIntegral_ofSubsingleton_eq_curveIntegral α (c := Subtype.val ∘ cU)
-      (γ := γU.map continuous_subtypeVal) (fun t ↦ hγ t)]
-
-/-- For a covector field `α : E → E →L[ℝ] F` with `HasLocalPotentials U α` and complete
-coefficients, `TauCeti.potentialIntegral` along a path `γ` following a `C¹` curve `c` in `U` agrees
-with Mathlib's `curveIntegral α γ`. -/
-theorem HasLocalPotentials.potentialIntegral_eq_curveIntegral [CompleteSpace F]
-    {U : Set E} {α : E → E →L[ℝ] F} (hα : HasLocalPotentials U α)
-    {c : ℝ → E} (hc : ContDiff ℝ 1 c) (hcU : ∀ t, c t ∈ U)
-    {a b : E} {γ : Path a b} (hγ : ∀ t : unitInterval, γ t = c t) :
+    {a b : E} {γ : Path a b} (hγ : ContDiffOn ℝ 1 γ.extend (Icc 0 1))
+    (hγU : ∀ t : unitInterval, γ t ∈ U) :
     potentialIntegral α γ = curveIntegral α γ :=
-  TauCeti.potentialIntegral_eq_curveIntegral hα.isOpen hα.continuousOn
-    hα.hasLocalPrimitivesOn hc hcU hγ
+  ((hasLocalPotentials_iff_hasLocalPrimitivesOn hU hα).mpr hφ).potentialIntegral_eq_curveIntegral
+    hγ hγU
 
 /-- On a real normed space `E`, for a continuous covector field `α : E → E →L[ℝ] F` with local
-primitives and complete coefficients, `monodromyIntegral` along a path following a `C¹` curve
-agrees with Mathlib's `curveIntegral α γ`. -/
+primitives and complete coefficients, `monodromyIntegral` along a path `γ` that is `C¹` on
+`[0, 1]` agrees with Mathlib's `curveIntegral α γ`. -/
 theorem monodromyIntegral_ofSubsingleton_eq_curveIntegral [CompleteSpace F]
     {α : E → E →L[ℝ] F} (hα : Continuous α)
     (hφ : HasLocalPrimitives (I := 𝓘(ℝ, E))
       ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
         RoughForm 𝓘(ℝ, E) E F 1))
-    {c : ℝ → E} (hc : ContDiff ℝ 1 c) {a b : E} {γ : Path a b}
-    (hγ : ∀ t : unitInterval, γ t = c t) :
+    {a b : E} {γ : Path a b} (hγ : ContDiffOn ℝ 1 γ.extend (Icc 0 1)) :
     monodromyIntegral (I := 𝓘(ℝ, E))
         ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
           RoughForm 𝓘(ℝ, E) E F 1) γ =
       curveIntegral α γ := by
   rw [monodromyIntegral_ofSubsingleton_eq_potentialIntegral hφ γ]
   exact potentialIntegral_eq_curveIntegral isOpen_univ hα.continuousOn
-    (hφ.hasLocalPrimitivesOn univ) hc (fun _ ↦ mem_univ _) hγ
+    (hφ.hasLocalPrimitivesOn univ) hγ (fun _ ↦ mem_univ _)
 
 /-- On an open submanifold `U : TopologicalSpace.Opens E` of a real normed space, for a covector
 field `α : E → E →L[ℝ] F` continuous on `U` with local primitives on `U` and complete coefficients,
-`monodromyIntegral` along a path `γ` in `U` following a `C¹` curve agrees with Mathlib's
-`curveIntegral α (γ.map continuous_subtypeVal)`. -/
+`monodromyIntegral` along a path `γ` in `U` whose ambient extension is `C¹` on `[0, 1]` agrees
+with Mathlib's `curveIntegral α (γ.map continuous_subtypeVal)`. -/
 theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral
     [CompleteSpace F] {U : TopologicalSpace.Opens E} {α : E → E →L[ℝ] F}
     (hα : ContinuousOn α U)
@@ -254,8 +258,8 @@ theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral
       (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
         ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
           RoughForm 𝓘(ℝ, E) E F 1)))
-    {c : ℝ → U} (hc : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) 1 c) {a b : U} {γ : Path a b}
-    (hγ : ∀ t : unitInterval, γ t = c t) :
+    {a b : U} {γ : Path a b}
+    (hγ : ContDiffOn ℝ 1 (γ.map continuous_subtypeVal).extend (Icc 0 1)) :
     monodromyIntegral
         (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
           ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
@@ -264,7 +268,6 @@ theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral
   rw [monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ γ]
   exact potentialIntegral_eq_curveIntegral U.isOpen hα
     ((hasLocalPrimitives_mpullback_subtypeVal_iff (U := U) _).mp hφ)
-    (contMDiff_iff_contDiff.mp (contMDiff_subtypeVal.comp hc))
-    (fun t ↦ (c t).property) (fun t ↦ congrArg Subtype.val (hγ t))
+    hγ (fun t ↦ (γ t).property)
 
 end TauCeti
