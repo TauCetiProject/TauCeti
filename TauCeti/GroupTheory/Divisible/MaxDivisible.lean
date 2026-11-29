@@ -207,8 +207,9 @@ theorem maxDivisible_quotient_eq_bot : maxDivisible (A ⧸ maxDivisible A) = ⊥
 /-- An abelian group splits, noncanonically, as the product of its maximal divisible subgroup and
 the reduced quotient. -/
 theorem nonempty_addEquiv_maxDivisible_prod_quotient :
-    Nonempty (A ≃+ maxDivisible A × (A ⧸ maxDivisible A)) :=
-  (isDivisible_maxDivisible A).nonempty_addEquiv_prod_quotient
+    Nonempty (A ≃+ maxDivisible A × (A ⧸ maxDivisible A)) := by
+  obtain ⟨e, _, _⟩ := (isDivisible_maxDivisible A).exists_addEquiv_prod_quotient
+  exact ⟨e⟩
 
 /-- The maximal divisible subgroup has a (noncanonical) complement. -/
 theorem exists_isCompl_maxDivisible : ∃ C : AddSubgroup A, IsCompl (maxDivisible A) C :=

@@ -6,21 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.PNat.Basic
-public import Mathlib.Data.Rat.Defs
 public import Mathlib.GroupTheory.Divisible
-public import Mathlib.GroupTheory.Torsion
 
 import Mathlib.Algebra.Category.Grp.Injective
-import TauCeti.Algebra.Module.Rat
-import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Divisible subgroups and compatible root families
 
 `AddSubgroup.IsDivisible` expresses divisibility of a subgroup without choosing division
-operations. The torsion subgroup and prime-primary components of a divisible abelian group are
-divisible. The quotient by the torsion subgroup admits a rational module structure. This is an
-existence theorem: callers may choose that structure locally and retain their own bases.
+operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
 `Additive.instDivisibleByNat` transfers `RootableBy G ℕ` to `DivisibleBy (Additive G) ℕ`.
@@ -43,12 +37,6 @@ vanishing on `S` and sending `d` to `c`.
 
 ## Main results
 
-* `TauCeti.nonempty_ratModule_quotient_torsion`: the torsion-free quotient of a divisible group
-  admits a rational module structure, without choosing one globally.
-
-* `TauCeti.AddCommGroup.isDivisible_torsion` and
-  `TauCeti.AddCommGroup.isDivisible_primaryComponent`: the torsion subgroup and the prime-primary
-  components of a divisible group are divisible.
 * `AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq`,
   `TauCeti.exists_addMonoidHom_apply_eq_zero_and_apply_eq`: additive homomorphisms `L →+ A` into a
   `ℤ`-divisible group vanishing on a subgroup `S` (or on `a`) and taking a prescribed value at an
@@ -154,12 +142,6 @@ end AddSubgroup
 
 namespace TauCeti
 
-/-- The torsion-free quotient of a divisible abelian group admits a rational module structure.
-This existence theorem leaves callers free to choose the structure and its basis. -/
-theorem nonempty_ratModule_quotient_torsion (A : Type*) [AddCommGroup A] [DivisibleBy A ℕ] :
-    Nonempty (Module ℚ (A ⧸ AddCommGroup.torsion A)) :=
-  nonempty_ratModule _
-
 /-- If no nonzero integer multiple of `d` lies in `ℤ • a`, then any element `c` of a `ℤ`-divisible
 additive commutative group `A` is the value at `d` of an additive homomorphism `L →+ A` sending `a`
 to `0`. -/
@@ -213,35 +195,3 @@ theorem exists_apply_one_eq_and_forall_pow_eq_of_rootableBy_units {M₀ : Type*}
     fun n d ↦ by simpa only [Units.val_pow_eq_pow_val] using congrArg Units.val (hyd n d)⟩
 
 end TauCeti
-
-namespace TauCeti.AddCommGroup
-
-open AddSubgroup
-
-/-- The torsion subgroup of a divisible abelian group is divisible. -/
-theorem isDivisible_torsion {A : Type*} [AddCommGroup A] [DivisibleBy A ℕ] :
-    (AddCommGroup.torsion A).IsDivisible := by
-  rw [isDivisible_def]
-  intro n hn x hx
-  obtain ⟨y, hy⟩ : ∃ y : A, n • y = x := DivisibleBy.surjective_smul A ℕ hn x
-  obtain ⟨k, hk, hkx⟩ := (AddCommGroup.mem_torsion x).mp hx |>.exists_nsmul_eq_zero
-  refine ⟨y, ?_, hy⟩
-  exact isOfFinAddOrder_iff_nsmul_eq_zero.mpr
-    ⟨k * n, Nat.mul_pos hk (Nat.pos_of_ne_zero hn), by rw [← smul_smul, hy, hkx]⟩
-
-/-- A prime-primary component of a divisible abelian group is divisible. -/
-theorem isDivisible_primaryComponent {A : Type*} [AddCommGroup A] [DivisibleBy A ℕ]
-    (p : ℕ) (hp : p.Prime) : (AddCommGroup.primaryComponent A p).IsDivisible := by
-  rw [AddSubgroup.isDivisible_def]
-  intro n hn x hx
-  obtain ⟨y, hy⟩ : ∃ y : A, n • y = x := DivisibleBy.surjective_smul A ℕ hn x
-  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hx
-  have hyfin : IsOfFinAddOrder y := isOfFinAddOrder_iff_nsmul_eq_zero.mpr
-    ⟨p ^ k * n, Nat.mul_pos (pow_pos hp.pos _) (Nat.pos_of_ne_zero hn), by
-      rw [← smul_smul, hy, hk]⟩
-  obtain ⟨y', hy', heq⟩ := exists_mem_primaryComponent_apply_eq
-    (nsmulAddMonoidHom (α := A) n) hp hyfin (AddCommMonoid.mem_primaryComponent.mpr ⟨k, by
-      simpa only [nsmulAddMonoidHom_apply, hy] using hk⟩)
-  exact ⟨y', hy', heq.trans hy⟩
-
-end TauCeti.AddCommGroup

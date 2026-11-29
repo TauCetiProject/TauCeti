@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.Algebra.Module.Torsion.Free
-public import Mathlib.Algebra.Module.ZMod
 
 /-!
 # Torsion in additive subgroups

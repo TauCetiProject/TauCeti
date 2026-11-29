@@ -8,11 +8,14 @@ module
 public import TauCeti.GroupTheory.Divisible.Prufer
 public import TauCeti.GroupTheory.Divisible.Splitting
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Dimension.Basic
+public import TauCeti.GroupTheory.Divisible.RatModule
 
+import TauCeti.Algebra.DirectSum.Torsion
 import TauCeti.Algebra.Group.Finsupp
+import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.GroupTheory.Torsion.Decomposition
@@ -24,25 +27,23 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 /-!
 # Classification of divisible abelian groups
 
-We realize the Prüfer group at a prime `p` as the `p`-primary component of the rational
-circle `ℚ/ℤ`. A basis of the `p`-torsion of a divisible `p`-primary group extends to a direct
-sum decomposition into copies of this group. Combining these primary decompositions with a
-splitting of the torsion subgroup gives `nonempty_addEquiv_rat_pruferSum`: every divisible
-abelian group is a direct sum of rational copies and prime-indexed Prüfer copies. The copies
-are indexed by bases of the torsion-free quotient and the `p`-torsion of the original group,
-respectively, so their cardinalities are intrinsic.
+For prime `p`, `TauCeti.prufer p` is the Prüfer group, realized as the `p`-primary
+component of `ℚ/ℤ`. The supplied bases label the summands in the classification of divisible
+abelian groups. The returned equivalences specify their rational coordinate and their inverse
+on the canonical cyclic subgroups, so the relation to the bases is explicit.
 
 `nonempty_ratModule_quotient_torsion` supplies a rational structure on the torsion-free
-quotient. Callers choose a rational structure and its basis; all classification results retain
-these caller-chosen bases and scalar structures.
+quotient. Callers supply that structure, the `ZMod p` structures and all bases.
 
 ## Main results
 
-* `TauCeti.nonempty_addEquiv_pruferSum`: a divisible primary group is a sum of Prüfer groups.
-* `TauCeti.nonempty_addEquiv_rat_pruferSum`: the classification of divisible abelian groups.
-* `TauCeti.lift_rank_quotient_torsion_eq_of_addEquiv_rat_pruferSum` and
-  `TauCeti.lift_rank_torsionBy_eq_of_addEquiv_rat_pruferSum`: recover the multiplicities
-  from an arbitrary decomposition.
+* `Module.Basis.exists_injective_addMonoidHom_pruferSum`: the cyclic subgroups of the sum
+  map to the prescribed basis lines, even for a nonprime nonzero modulus.
+* `IsAddPGroup.exists_addEquiv_pruferSum`: classification of divisible primary groups.
+* `IsAddTorsion.exists_addEquiv_pruferSum`: classification of divisible torsion groups.
+* `Module.Basis.exists_addEquiv_rat_pruferSum`: classification of divisible abelian groups.
+* `AddEquiv.lift_rank_quotient_torsion_eq_rat_pruferSum` and
+  `AddEquiv.lift_rank_torsionBy_eq_rat_pruferSum`: recover multiplicities from any decomposition.
 
 ## References
 
@@ -56,10 +57,10 @@ namespace TauCeti
 
 open _root_.AddSubgroup
 
-private theorem mem_range_mapRange_pruferTorsion_iff {ι : Type*} {p : ℕ} [NeZero p]
+private theorem mem_range_mapRange_toPrufer_iff {ι : Type*} {p : ℕ} [NeZero p]
     (x : ι →₀ prufer p) :
-    x ∈ Set.range (Finsupp.mapRange (pruferTorsion p) (map_zero _)) ↔ p • x = 0 := by
-  rw [Finsupp.range_mapRange, ← AddMonoidHom.coe_range, pruferTorsion_range]
+    x ∈ Set.range (Finsupp.mapRange (ZMod.toPrufer p) (map_zero _)) ↔ p • x = 0 := by
+  rw [Finsupp.range_mapRange, ← AddMonoidHom.coe_range, ZMod.toPrufer_range]
   simp only [Set.mem_ofPred_eq, SetLike.mem_coe, torsionBy.nsmul_iff, Finsupp.ext_iff,
     Finsupp.smul_apply, Finsupp.zero_apply]
 
@@ -72,45 +73,48 @@ attribute [local instance] AddSubgroup.torsionBy.zmodModule
 variable [Module (ZMod p) A[p]]
 
 private theorem exists_prufer_hom [NeZero p] [DivisibleBy A ℕ] (v : A[p]) :
-    ∃ f : prufer p →+ A, ∀ a : ZMod p, f (pruferTorsion p a) = ((a • v : A[p]) : A) := by
+    ∃ f : prufer p →+ A, ∀ a : ZMod p, f (ZMod.toPrufer p a) = ((a • v : A[p]) : A) := by
   let : DivisibleBy A ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
   let g : ZMod p →+ A := (A[p]).subtype.comp
     (LinearMap.toSpanSingleton (ZMod p) A[p] v).toAddMonoidHom
   obtain ⟨f, hf⟩ := (Module.Baer.of_divisible A).extension_property_addMonoidHom
-    (pruferTorsion p) (pruferTorsion_injective p) g
+    (ZMod.toPrufer p) (ZMod.toPrufer_injective p) g
   exact ⟨f, fun a ↦ DFunLike.congr_fun hf a⟩
 
-/-- A basis of the `p`-torsion of a divisible group extends to an injective map from a direct
-sum of Prüfer groups, taking each canonical cyclic subgroup to its prescribed basis line. -/
-theorem exists_injective_pruferSum [NeZero p] [DivisibleBy A ℕ]
+/-- A basis of the `p`-torsion of a divisible group extends to an injective additive map from
+a sum of copies of the `p`-primary component of `ℚ/ℤ`, sending their cyclic subgroups to the
+prescribed basis lines. For prime `p`, the summands are Prüfer groups. -/
+theorem _root_.Module.Basis.exists_injective_addMonoidHom_pruferSum [NeZero p] [DivisibleBy A ℕ]
     (b : Module.Basis ι (ZMod p) A[p]) :
     ∃ f : (ι →₀ prufer p) →+ A, Function.Injective f ∧
-      f.comp (Finsupp.mapRange.addMonoidHom (pruferTorsion p)) =
+      f.comp (Finsupp.mapRange.addMonoidHom (ZMod.toPrufer p)) =
         (A[p]).subtype.comp b.repr.symm.toAddMonoidHom := by
   classical
   choose g hg using fun i ↦ exists_prufer_hom (b i)
   let f := Finsupp.liftAddHom g
-  have hcomp : f.comp (Finsupp.mapRange.addMonoidHom (pruferTorsion p)) =
+  have hcomp : f.comp (Finsupp.mapRange.addMonoidHom (ZMod.toPrufer p)) =
       (A[p]).subtype.comp b.repr.symm.toAddMonoidHom := by
     ext i a
     simp [f, hg]
-  -- Mathlib's primary-component theorem applies to the multiplicative presentation.
   have hprufer : IsAddPGroup p (prufer p) :=
-    CommGroup.primaryComponent.isPGroup (G := Multiplicative (AddCircle (1 : ℚ)))
-  refine ⟨f, hprufer.finsupp.injective_of_ker_torsionBy f ?_, hcomp⟩
+    _root_.AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p
+  refine ⟨f, hprufer.finsupp.injective_of_disjoint_torsionBy_ker f ?_, hcomp⟩
   · intro x hx hfx
-    obtain ⟨a, rfl⟩ := (mem_range_mapRange_pruferTorsion_iff x).mpr hx
+    obtain ⟨a, rfl⟩ := (mem_range_mapRange_toPrufer_iff x).mpr hx
     have ha : b.repr.symm a = 0 := Subtype.ext <|
       (DFunLike.congr_fun hcomp a).symm.trans hfx
     have ha0 : a = 0 := b.repr.symm.injective (ha.trans b.repr.symm.map_zero.symm)
     simp [ha0]
 
-/-- A divisible `p`-primary abelian group is a direct sum of Prüfer `p`-groups, with copies
-indexed by any chosen basis of its intrinsic `p`-torsion vector space. -/
-theorem nonempty_addEquiv_pruferSum [Fact p.Prime] [DivisibleBy A ℕ] (hA : IsAddPGroup p A)
-    (b : Module.Basis ι (ZMod p) A[p]) : Nonempty (A ≃+ (ι →₀ prufer p)) := by
+/-- A divisible `p`-primary group with a basis of its `p`-torsion is a sum of copies of the
+`p`-primary component of `ℚ/ℤ`. The inverse sends each canonical cyclic generator to the
+specified basis line. For prime `p`, the summands are Prüfer groups. -/
+theorem _root_.IsAddPGroup.exists_addEquiv_pruferSum [NeZero p] [DivisibleBy A ℕ]
+    (hA : IsAddPGroup p A) (b : Module.Basis ι (ZMod p) A[p]) :
+    ∃ e : A ≃+ (ι →₀ prufer p), ∀ (i : ι) (a : ZMod p),
+      e.symm (Finsupp.single i (ZMod.toPrufer p a)) = ((a • b i : A[p]) : A) := by
   classical
-  obtain ⟨f, hf, hcomp⟩ := exists_injective_pruferSum b
+  obtain ⟨f, hf, hcomp⟩ := b.exists_injective_addMonoidHom_pruferSum
   have hdiv : f.range.IsDivisible := by
     obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp (isDivisible_prufer p)
     have htop : (⊤ : AddSubgroup (ι →₀ prufer p)).IsDivisible :=
@@ -123,20 +127,22 @@ theorem nonempty_addEquiv_pruferSum [Fact p.Prime] [DivisibleBy A ℕ] (hA : IsA
     let v : A[p] := ⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr hx⟩
     have hv : (v : A) ∈ f.range := by
       let a := b.repr v
-      refine ⟨Finsupp.mapRange (pruferTorsion p) (map_zero _) a, ?_⟩
+      refine ⟨Finsupp.mapRange (ZMod.toPrufer p) (map_zero _) a, ?_⟩
       exact (DFunLike.congr_fun hcomp a).trans
         (congrArg Subtype.val (b.repr.symm_apply_apply v))
     have heq := hr ⟨x, hv⟩
     rw [hrx] at heq
     exact (congrArg Subtype.val heq).symm
-  have hinj := hA.injective_of_ker_torsionBy r hpker
+  have hinj := hA.injective_of_disjoint_torsionBy_ker r hpker
   have hsurj : Function.Surjective f := by
     intro x
     obtain ⟨y, hy⟩ := (r x).property
     refine ⟨y, hinj ?_⟩
     have hy' : f y = (r x : A) := hy
     rw [hy', hr]
-  exact ⟨(AddEquiv.ofBijective f ⟨hf, hsurj⟩).symm⟩
+  refine ⟨(AddEquiv.ofBijective f ⟨hf, hsurj⟩).symm, fun i a ↦ ?_⟩
+  change f (Finsupp.single i (ZMod.toPrufer p a)) = _
+  simpa using DFunLike.congr_fun hcomp (Finsupp.single i a)
 
 end Primary
 
@@ -146,29 +152,49 @@ open scoped DirectSum
 
 attribute [local instance] AddSubgroup.torsionBy.zmodModule
 
-/-- A divisible torsion abelian group is a direct sum, over the primes, of Prüfer groups.
-For each prime the copies are indexed by a basis of the group's own `p`-torsion. -/
-theorem nonempty_addEquiv_torsion_pruferSum {A : Type*} [AddCommGroup A] [DivisibleBy A ℕ]
-    (hA : IsAddTorsion A) {ι : Nat.Primes → Type*}
+/-- A divisible torsion abelian group is a sum of Prüfer groups indexed by bases of its
+`p`-torsion. The inverse sends canonical cyclic generators to the specified basis lines. -/
+theorem _root_.IsAddTorsion.exists_addEquiv_pruferSum {A : Type*} [AddCommGroup A]
+    [DivisibleBy A ℕ] (hA : IsAddTorsion A) {ι : Nat.Primes → Type*}
     [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
-    Nonempty (A ≃+ ⨁ p : Nat.Primes, (ι p →₀ prufer p)) := by
+    ∃ e : A ≃+ ⨁ p : Nat.Primes, (ι p →₀ prufer p),
+      ∀ (p : Nat.Primes) (i : ι p) (a : ZMod p),
+        e.symm (DirectSum.of _ p (Finsupp.single i (ZMod.toPrufer p a))) =
+          ((a • b p i : A[(p : ℤ)]) : A) := by
   classical
+  have hle (p : Nat.Primes) : A[(p : ℤ)] ≤ AddCommGroup.primaryComponent A p := by
+    intro x hx
+    exact ⟨1, by simpa only [pow_one] using torsionBy.nsmul_iff.mp hx⟩
+  let B (p : Nat.Primes) :=
+    (b p).map ((AddCommGroup.primaryComponent A p).torsionByEquivOfLE p (hle p))
   have hex (p : Nat.Primes) :
-      Nonempty (AddCommGroup.primaryComponent A p ≃+ (ι p →₀ prufer p)) := by
+      ∃ e : AddCommGroup.primaryComponent A p ≃+ (ι p →₀ prufer p),
+        ∀ (i : ι p) (a : ZMod p),
+          e.symm (Finsupp.single i (ZMod.toPrufer p a)) =
+            ((a • B p i : (AddCommGroup.primaryComponent A p)[(p : ℤ)]) :
+              AddCommGroup.primaryComponent A p) := by
     let : Fact (p : ℕ).Prime := ⟨p.property⟩
     obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp
-      (AddCommGroup.isDivisible_primaryComponent (A := A) p p.property)
-    -- Mathlib's multiplicative primary component has the same additive carrier.
-    have hprimary : IsAddPGroup p (AddCommGroup.primaryComponent A p) :=
-      CommGroup.primaryComponent.isPGroup (G := Multiplicative A)
-    exact nonempty_addEquiv_pruferSum hprimary
-      ((b p).map ((AddCommGroup.primaryComponent A p).torsionByEquivOfLE p fun x hx ↦
-        ⟨1, by simpa only [pow_one] using torsionBy.nsmul_iff.mp hx⟩))
-  let e := fun p ↦ Classical.choice (hex p)
+      (AddCommGroup.isDivisible_primaryComponent (A := A) p)
+    exact (_root_.AddCommGroup.primaryComponent.isAddPGroup A p).exists_addEquiv_pruferSum (B p)
+  choose e he using hex
   let C := fun p : Nat.Primes ↦ (AddCommGroup.primaryComponent A p).toIntSubmodule
-  let eA := (AddEquiv.ofBijective (DirectSum.coeAddMonoidHom C) hA.primaryComponent_isInternal).symm
-  exact ⟨eA.trans (DFinsupp.mapRange.addEquiv e)⟩
+  let eA := AddEquiv.ofBijective (DirectSum.coeAddMonoidHom C) hA.primaryComponent_isInternal
+  refine ⟨eA.symm.trans (DFinsupp.mapRange.addEquiv e), fun p i a ↦ ?_⟩
+  change eA (DFinsupp.mapRange (fun p x ↦ (e p).symm x) (fun p ↦ map_zero (e p).symm)
+    (DFinsupp.single p (Finsupp.single i (ZMod.toPrufer p a)))) = _
+  have hmap := DFinsupp.mapRange_single
+    (f := fun p (x : ι p →₀ prufer p) ↦ (e p).symm x)
+    (hf := fun p ↦ map_zero (e p).symm) (i := p)
+    (b := Finsupp.single i (ZMod.toPrufer p a))
+  refine (congrArg eA hmap).trans ((congrArg
+    (fun x : AddCommGroup.primaryComponent A p ↦ eA (DFinsupp.single p x))
+    (he p i a)).trans ?_)
+  change DirectSum.coeAddMonoidHom C
+    (DirectSum.of (fun p ↦ ↥(C p)) p ((a • B p i : (AddCommGroup.primaryComponent A p)[(p : ℤ)]) :
+      AddCommGroup.primaryComponent A p)) = _
+  exact (DirectSum.coeAddMonoidHom_of C p _).trans (by simp [B, ← map_smul])
 
 end Torsion
 
@@ -178,32 +204,43 @@ open scoped DirectSum
 
 attribute [local instance] AddSubgroup.torsionBy.zmodModule
 
-/-- **Classification of divisible abelian groups.** The rational copies are indexed by a
-basis of the torsion-free quotient, and the Prüfer copies at `p` by a basis of `A[p]`.
-Consequently their cardinalities are intrinsic, although the resulting equivalence is a choice.
-The rational structure on the quotient exists by `nonempty_ratModule_quotient_torsion` and is
-unique. The theorem retains the caller's rational structure and chosen basis. -/
-theorem nonempty_addEquiv_rat_pruferSum {A ι₀ : Type*} [AddCommGroup A] [DivisibleBy A ℕ]
-    [Module ℚ (A ⧸ AddCommGroup.torsion A)] {ι : Nat.Primes → Type*}
-    [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
+/-- **Classification of divisible abelian groups.** The rational coordinate is the supplied
+basis representation of the torsion-free quotient. The inverse sends cyclic generators in the
+Prüfer summands to the supplied `p`-torsion basis lines. The caller chooses both scalar
+structures and bases; the torsion bases are transported into the torsion subgroup in the proof. -/
+theorem _root_.Module.Basis.exists_addEquiv_rat_pruferSum {A ι₀ : Type*} [AddCommGroup A]
+    [DivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
+    {ι : Nat.Primes → Type*} [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]]
     (b₀ : Module.Basis ι₀ ℚ (A ⧸ AddCommGroup.torsion A))
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
-    Nonempty (A ≃+ (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ prufer p))) := by
+    ∃ e : A ≃+ (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ prufer p)),
+      (∀ x : A, (e x).1 = b₀.repr (QuotientAddGroup.mk x)) ∧
+      ∀ (p : Nat.Primes) (i : ι p) (a : ZMod p),
+        e.symm (0, DirectSum.of _ p (Finsupp.single i (ZMod.toPrufer p a))) =
+          ((a • b p i : A[(p : ℤ)]) : A) := by
   classical
+  let D := AddCommGroup.torsion A
   have hD := AddCommGroup.isDivisible_torsion (A := A)
-  obtain ⟨e⟩ := hD.nonempty_addEquiv_prod_quotient
+  obtain ⟨e, he, hei⟩ := hD.exists_addEquiv_prod_quotient
   obtain ⟨_⟩ := isDivisible_iff_nonempty_divisibleBy.mp hD
-  have hle (p : Nat.Primes) : A[(p : ℤ)] ≤ AddCommGroup.torsion A := by
+  have hle (p : Nat.Primes) : A[(p : ℤ)] ≤ D := by
     intro x hx
     exact isOfFinAddOrder_iff_nsmul_eq_zero.mpr
       ⟨p, p.property.pos, torsionBy.nsmul_iff.mp hx⟩
-  obtain ⟨eT⟩ := nonempty_addEquiv_torsion_pruferSum
-    (A := AddCommGroup.torsion A)
-    (fun x ↦ by
-      obtain ⟨n, hn, hx⟩ := ((AddCommGroup.mem_torsion (x : A)).mp x.property).exists_nsmul_eq_zero
-      exact isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n, hn, Subtype.ext hx⟩)
-    (fun p ↦ (b p).map ((AddCommGroup.torsion A).torsionByEquivOfLE p (hle p)))
-  exact ⟨e.trans ((AddEquiv.prodCongr eT b₀.repr.toAddEquiv).trans AddEquiv.prodComm)⟩
+  let B (p : Nat.Primes) := (b p).map (D.torsionByEquivOfLE p (hle p))
+  have hT : IsAddTorsion D := by
+    intro x
+    obtain ⟨n, hn, hx⟩ := ((AddCommGroup.mem_torsion (x : A)).mp x.property).exists_nsmul_eq_zero
+    exact isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n, hn, Subtype.ext hx⟩
+  obtain ⟨eT, heT⟩ := hT.exists_addEquiv_pruferSum B
+  refine ⟨e.trans ((AddEquiv.prodCongr eT b₀.repr.toAddEquiv).trans AddEquiv.prodComm),
+    fun x ↦ ?_, fun p i a ↦ ?_⟩
+  · change b₀.repr (e x).2 = _
+    rw [he]
+  · change e.symm (eT.symm
+      (DirectSum.of _ p (Finsupp.single i (ZMod.toPrufer p a))), b₀.repr.symm 0) = _
+    rw [map_zero, heT, hei]
+    simp [B, ← map_smul]
 
 end Rational
 
@@ -214,20 +251,14 @@ open scoped DirectSum
 universe u v w
 
 private theorem isAddTorsion_pruferSum {ι : Nat.Primes → Type w} :
-    IsAddTorsion (⨁ p : Nat.Primes, (ι p →₀ prufer p)) := by
-  classical
-  intro x
-  induction x using DirectSum.induction_on with
-  | zero => exact IsOfFinAddOrder.zero
-  | of p x =>
-    have hprufer : IsAddPGroup p (prufer p) :=
-      CommGroup.primaryComponent.isPGroup (G := Multiplicative (AddCircle (1 : ℚ)))
-    exact (DirectSum.of _ p).isOfFinAddOrder (hprufer.finsupp.isAddTorsion p.property.ne_zero x)
-  | add x y hx hy => exact hx.add hy
+    IsAddTorsion (⨁ p : Nat.Primes, (ι p →₀ prufer p)) :=
+  IsAddTorsion.directSum fun p ↦
+    (_root_.AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p).finsupp.isAddTorsion
+      p.property.ne_zero
 
 /-- In any Prüfer decomposition, the number of rational copies is the dimension of the
 torsion-free quotient. -/
-theorem lift_rank_quotient_torsion_eq_of_addEquiv_rat_pruferSum
+theorem _root_.AddEquiv.lift_rank_quotient_torsion_eq_rat_pruferSum
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
     [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     (e : A ≃+ (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ prufer p))) :
@@ -246,7 +277,7 @@ private theorem eq_zero_of_pruferSum_component_nsmul_eq_zero {ι : Nat.Primes �
     {p q : Nat.Primes} (hqp : q ≠ p) {x : ι q →₀ prufer q} (hx : (p : ℕ) • x = 0) :
     x = 0 := by
   have hprufer : IsAddPGroup q (prufer q) :=
-    CommGroup.primaryComponent.isPGroup (G := Multiplicative (AddCircle (1 : ℚ)))
+    _root_.AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) q
   have hgroup := hprufer.finsupp (ι := ι q)
   have hq := hgroup.primaryComponent_eq_bot q.property p.property (fun h ↦ hqp (Subtype.ext h))
   have hmem : x ∈ AddCommGroup.primaryComponent (ι q →₀ prufer q) p := ⟨1, by simpa using hx⟩
@@ -258,25 +289,31 @@ private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
   classical
   let : NeZero (p : ℕ) := ⟨p.property.ne_zero⟩
   let T := ⨁ q : Nat.Primes, (ι q →₀ prufer q)
-  let g : (ι p →₀ ZMod p) →+ (ι p →₀ prufer p) := Finsupp.mapRange.addMonoidHom (pruferTorsion p)
+  let g : (ι p →₀ ZMod p) →+ (ι p →₀ prufer p) := Finsupp.mapRange.addMonoidHom (ZMod.toPrufer p)
   let j := (AddMonoidHom.inr (ι₀ →₀ ℚ) T).comp ((DirectSum.of _ p).comp g)
   let f := j.codRestrict ((ι₀ →₀ ℚ) × T)[(p : ℤ)] fun x ↦ by
     rw [torsionBy.nsmul_iff, ← map_nsmul]
     rw [ZModModule.char_nsmul_eq_zero (p : ℕ) x, map_zero]
+  have hf (x : ι p →₀ ZMod p) : (f x : (ι₀ →₀ ℚ) × T) =
+      (0, DirectSum.of _ p (g x)) := by
+    simp only [f, AddMonoidHom.codRestrict_apply, j, AddMonoidHom.comp_apply,
+      AddMonoidHom.inr_apply]
   refine AddEquiv.ofBijective f ⟨?_, ?_⟩
   · intro x y h
-    exact Finsupp.mapRange_injective _ (map_zero _) (pruferTorsion_injective p) <|
-      DirectSum.of_injective p (congrArg (fun z ↦ (Subtype.val z).2) h)
+    have h' := congrArg (fun z ↦ (Subtype.val z).2) h
+    rw [hf, hf] at h'
+    exact Finsupp.mapRange_injective _ (map_zero _) (ZMod.toPrufer_injective p) <|
+      DirectSum.of_injective p h'
   · intro x
     have hx := torsionBy.nsmul_iff.mp x.property
     have h₀ : x.val.1 = 0 :=
       (nsmul_eq_zero_iff_right p.property.ne_zero).mp (congrArg Prod.fst hx)
     have hq (q : Nat.Primes) : (p : ℕ) • x.val.2 q = 0 :=
       congrArg (fun z : (ι₀ →₀ ℚ) × T ↦ z.2 q) hx
-    obtain ⟨y, hy⟩ := (mem_range_mapRange_pruferTorsion_iff (x.val.2 p)).mpr (hq p)
-    refine ⟨y, Subtype.ext (Prod.ext h₀.symm ?_)⟩
-    -- The second component of `j y` is supported at `p`, as is the element killed by `p`.
-    change DirectSum.of _ p (g y) = x.val.2
+    obtain ⟨y, hy⟩ := (mem_range_mapRange_toPrufer_iff (x.val.2 p)).mpr (hq p)
+    refine ⟨y, Subtype.ext ?_⟩
+    rw [hf]
+    apply Prod.ext h₀.symm
     apply DFinsupp.ext
     intro q
     by_cases heq : q = p
@@ -287,10 +324,10 @@ private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
 
 /-- In any Prüfer decomposition, the number of copies at `p` is the dimension of the
 `p`-torsion of the original group. -/
-theorem lift_rank_torsionBy_eq_of_addEquiv_rat_pruferSum
+theorem _root_.AddEquiv.lift_rank_torsionBy_eq_rat_pruferSum
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
-    (p : Nat.Primes) [Module (ZMod p) A[(p : ℤ)]]
-    (e : A ≃+ (ι₀ →₀ ℚ) × (⨁ q : Nat.Primes, (ι q →₀ prufer q))) :
+    (e : A ≃+ (ι₀ →₀ ℚ) × (⨁ q : Nat.Primes, (ι q →₀ prufer q)))
+    (p : Nat.Primes) [Module (ZMod p) A[(p : ℤ)]] :
     Cardinal.lift.{w} (Module.rank (ZMod p) A[(p : ℤ)]) =
       Cardinal.lift.{u} (Cardinal.mk (ι p)) := by
   let : Fact (p : ℕ).Prime := ⟨p.property⟩

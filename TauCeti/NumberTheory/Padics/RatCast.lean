@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import TauCeti.Data.Nat.Prime.Basic
@@ -153,6 +152,7 @@ noncomputable def ratCircleToPadicQuotient :
         (Submodule.mem_one.mpr ⟨1, map_one (algebraMap ℤ_[p] ℚ_[p])⟩)
 
 /-- The canonical map sends a rational class to its class in `ℚ_p/ℤ_p`. -/
+@[simp]
 theorem ratCircleToPadicQuotient_coe (q : ℚ) :
     ratCircleToPadicQuotient p (q : AddCircle (1 : ℚ)) =
       Submodule.Quotient.mk (q : ℚ_[p]) := by

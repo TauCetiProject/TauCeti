@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.Constructions
@@ -356,10 +355,8 @@ theorem _root_.Padic.exists_nat_lt_pow_quotient_mk_eq (x : ℚ_[p]) (n : ℕ)
   obtain ⟨w, hw⟩ := PadicInt.dvd_sub_appr z n
   have hw' : (p : ℚ_[p]) ^ n * x - a = (p : ℚ_[p]) ^ n * w := by
     have h := congrArg (algebraMap ℤ_[p] ℚ_[p]) hw
-    simp only [map_sub, map_mul, map_pow, map_natCast, PadicInt.algebraMap_apply] at h
-    -- Only the projection of the locally constructed integral subtype remains.
-    change (p : ℚ_[p]) ^ n * x - a = (p : ℚ_[p]) ^ n * w at h
-    exact h
+    simp only [map_sub, map_mul, map_pow, map_natCast] at h
+    simpa only [PadicInt.algebraMap_apply z, PadicInt.algebraMap_apply w, z, Subtype.coe_mk] using h
   refine ⟨a, z.appr_lt n, (Submodule.Quotient.eq _).mpr ?_⟩
   apply neg_mem_iff.mp
   refine Submodule.mem_one.mpr ⟨w, ?_⟩

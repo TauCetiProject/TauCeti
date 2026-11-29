@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Divisible.Basic
+public import TauCeti.GroupTheory.Complement.Retraction
 
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.LinearAlgebra.Projection
@@ -19,11 +20,10 @@ subgroup and its quotient. The kernel of any retraction supplies a complement.
 
 ## Main results
 
-* `AddSubgroup.isCompl_ker_of_retraction`: the kernel of a retraction complements its target.
 * `AddSubgroup.IsDivisible.exists_retraction`: a divisible subgroup admits a retraction.
 * `AddSubgroup.IsDivisible.exists_isCompl`: a divisible subgroup has a complement.
-* `AddSubgroup.IsDivisible.nonempty_addEquiv_prod_quotient`: splitting as the product of a
-  divisible subgroup and its quotient.
+* `AddSubgroup.IsDivisible.exists_addEquiv_prod_quotient`: splitting as the product of a
+  divisible subgroup and its quotient, compatible with the inclusion and quotient maps.
 
 ## References
 
@@ -35,17 +35,6 @@ public section
 namespace AddSubgroup
 
 variable {A : Type*} [AddCommGroup A]
-
-/-- The kernel of a retraction `r : A →+ D` onto a subgroup `D` of an abelian group
-is a complement of `D`. -/
-theorem isCompl_ker_of_retraction {D : AddSubgroup A} (r : A →+ D) (hr : ∀ x : D, r x = x) :
-    IsCompl D r.ker :=
-  -- `LinearMap.isCompl_of_proj` for the `ℤ`-linear map `r.toIntLinearMap`. The carrier of
-  -- `D.toIntSubmodule` is that of `D`, so `↥D.toIntSubmodule` is `↥D` by definition. Thus `r` is
-  -- a retraction onto `D.toIntSubmodule`; likewise `ker r.toIntLinearMap` is
-  -- `r.ker.toIntSubmodule`.
-  toIntSubmodule.isCompl_iff.2 <|
-    LinearMap.isCompl_of_proj (p := D.toIntSubmodule) (f := r.toIntLinearMap) hr
 
 namespace IsDivisible
 
@@ -67,17 +56,27 @@ theorem exists_isCompl {D : AddSubgroup A} (hD : D.IsDivisible) :
   exact ⟨r.ker, isCompl_ker_of_retraction r hr⟩
 
 /-- An abelian group splits, noncanonically, as the product of a divisible subgroup and the
-quotient by it. -/
-theorem nonempty_addEquiv_prod_quotient {D : AddSubgroup A} (hD : D.IsDivisible) :
-    Nonempty (A ≃+ D × (A ⧸ D)) := by
+quotient by it. The second projection is the quotient map, and the inverse on the first
+factor is the inclusion of the subgroup. -/
+theorem exists_addEquiv_prod_quotient {D : AddSubgroup A} (hD : D.IsDivisible) :
+    ∃ e : A ≃+ D × (A ⧸ D),
+      (∀ x : A, (e x).2 = QuotientAddGroup.mk x) ∧
+      ∀ x : D, e.symm (x, 0) = (x : A) := by
   obtain ⟨r, hr⟩ := hD.exists_retraction
   -- As in `isCompl_ker_of_retraction`, `↥D.toIntSubmodule` is `↥D` by definition, so `r` is a
   -- retraction onto `D.toIntSubmodule` and the `ℤ`-linear splitting lemma applies.
-  refine ⟨(r.toIntLinearMap.equivProdOfSurjectiveOfIsCompl D.toIntSubmodule.mkQ
-    (LinearMap.range_eq_of_proj (p := D.toIntSubmodule) hr) D.toIntSubmodule.range_mkQ
-    ?_).toAddEquiv⟩
-  rw [Submodule.ker_mkQ]
-  exact (toIntSubmodule.isCompl_iff.1 (isCompl_ker_of_retraction r hr)).symm
+  have hcompl : IsCompl r.toIntLinearMap.ker D.toIntSubmodule.mkQ.ker := by
+    rw [Submodule.ker_mkQ]
+    exact (toIntSubmodule.isCompl_iff.1 (isCompl_ker_of_retraction r hr)).symm
+  have hrange : r.toIntLinearMap.range = ⊤ :=
+    LinearMap.range_eq_of_proj (p := D.toIntSubmodule) hr
+  let e : A ≃+ D × (A ⧸ D) := (r.toIntLinearMap.equivProdOfSurjectiveOfIsCompl
+    D.toIntSubmodule.mkQ hrange D.toIntSubmodule.range_mkQ hcompl).toAddEquiv
+  have he (x : A) : e x = (r x, QuotientAddGroup.mk x) :=
+    LinearMap.equivProdOfSurjectiveOfIsCompl_apply hrange D.toIntSubmodule.range_mkQ hcompl x
+  refine ⟨e, fun x ↦ congrArg Prod.snd (he x), fun x ↦ ?_⟩
+  apply e.injective
+  rw [e.apply_symm_apply, he, hr, (QuotientAddGroup.eq_zero_iff _).2 x.property]
 
 end IsDivisible
 

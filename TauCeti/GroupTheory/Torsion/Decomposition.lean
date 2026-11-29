@@ -9,14 +9,14 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.GroupTheory.Torsion
 
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
-import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # Primary decomposition of torsion abelian groups
 
 A torsion abelian group is the internal direct sum of its primary components indexed by the
-natural primes. The proof transports the primary decomposition of torsion modules over the
-integers along the equivalence between the height-one prime ideals of `ℤ` and natural primes.
+natural primes. Each torsion element has a unique expression as a finite sum of elements of
+its prime-primary components.
 
 ## Main results
 
@@ -39,17 +39,8 @@ theorem _root_.IsAddTorsion.primaryComponent_isInternal {A : Type*} [AddCommGrou
       (fun p : Nat.Primes ↦ (AddCommGroup.primaryComponent A p).toIntSubmodule) := by
   classical
   let e := Rat.HeightOneSpectrum.primesEquiv (R := ℤ)
-  have he : Rat.IsIntegralClosure.intEquiv ℤ = RingEquiv.refl ℤ := by
-    ext n
-    simp
-  have hgen (p : Nat.Primes) : Ideal.span {(p : ℤ)} = (e.symm p).asIdeal := by
-    have hpr := congrArg Subtype.val (e.apply_symm_apply p)
-    -- The prime underlying `e v` is the natural generator of the ideal.
-    change Rat.HeightOneSpectrum.natGenerator (e.symm p) = (p : ℕ) at hpr
-    have h := Rat.HeightOneSpectrum.span_natGenerator (e.symm p)
-    rw [hpr, he] at h
-    simpa only [← Ideal.map_coe (RingEquiv.refl ℤ), RingEquiv.toRingHom_refl,
-      Ideal.map_id] using h
+  have hgen (p : Nat.Primes) : Ideal.span {(p : ℤ)} = (e.symm p).asIdeal :=
+    (Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := ℤ) p).symm
   refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
   · simp only [primaryComponent_toIntSubmodule_eq, hgen]
     exact (Ideal.iSupIndep_primaryComponent ℤ A).comp e.symm.injective
@@ -57,5 +48,6 @@ theorem _root_.IsAddTorsion.primaryComponent_isInternal {A : Type*} [AddCommGrou
     exact (e.symm.surjective.iSup_comp
       (fun P : IsDedekindDomain.HeightOneSpectrum ℤ ↦ P.asIdeal.primaryComponent A)).trans
       (Ideal.iSup_primaryComponent_eq_top (isAddTorsion_iff_isTorsion_int.mp hA))
+
 
 end TauCeti
