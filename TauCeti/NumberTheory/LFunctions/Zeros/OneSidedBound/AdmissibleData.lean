@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
@@ -26,12 +25,14 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WindowSupply
 
 At a large integer cutoff, choose the tower and sparse place labels along with the two
 auxiliary primes and the level prime. The level window uses the weights of the very same
-sparse set and the product of the chosen auxiliary primes. Its integral norm witness lives
-in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
+sparse set (named by `AdmissibleData.placeWeight`) and the product of the chosen auxiliary
+primes. Its integral norm witness lives in that tower's CM field, while the auxiliary norm
+witness lives in the quadratic base.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1).
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -128,6 +129,22 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       (𝔼 v : (ZMod (P.q₁ (22 * e)))ˣ, log (if v ∈ bPlaces then b else x * b / x₁ : ℕ))
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
+
+namespace AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The cap weight at `σ` is `b` on the sparse places of `D` and `x * b / x₁` elsewhere. -/
+def placeWeight (D : AdmissibleData P vacuumBound x) (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
+  if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁
+
+/-- Compute `placeWeight` by testing membership in the sparse set `D.bPlaces`. -/
+@[simp] theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    D.placeWeight σ = (if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁) :=
+  (rfl)
+
+end AdmissibleData
 
 namespace Parameters
 

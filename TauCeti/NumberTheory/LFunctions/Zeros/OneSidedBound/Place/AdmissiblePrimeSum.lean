@@ -13,9 +13,10 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
 /-!
 # Capped prime sums for admissible data
 
-`AdmissibleData.placeWeight` names the two cap weights used in the level window.
-`AdmissibleData.placePrimeSum_mem_Icc` applies the capped Riesz bound
-`sum_prime_weight_mul_max_mem_Icc` to the translated weight at each summation index.
+For `0 ≤ y ≤ x * b`, `AdmissibleData.placePrimeSum_mem_Icc` uses the capped Riesz bound
+`sum_prime_weight_mul_max_mem_Icc` to bound the whole prime sum at every place, with caps
+given by `AdmissibleData.placeWeight`. The sum lies in `[0, 4 * y * log x₁]`, and the upper
+endpoint is at most `y * log b`.
 
 This follows `New.Data.primeSum_mem_Icc` in `grh/src/New/Reduction/Data/AdmissibleData.lean`
 of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
@@ -29,17 +30,6 @@ open scoped NNReal
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-
-/-- The cap weight at `σ` is `b` on the sparse places of `D` and `x * b / x₁` elsewhere. -/
-noncomputable def placeWeight (D : AdmissibleData P vacuumBound x)
-    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
-  if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁
-
-/-- Compute `placeWeight` by testing membership in the sparse set `D.bPlaces`. -/
-@[simp] theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
-    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    D.placeWeight σ = (if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁) :=
-  (rfl)
 
 /-- At any place `σ` of admissible data `D`, the capped prime sum at order
 `0 ≤ y ≤ x * b` lies in `[0, 4 * y * log x₁]`, whose upper endpoint is at most
