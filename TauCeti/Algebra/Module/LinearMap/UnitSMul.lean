@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Units
+import Mathlib.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Rescaling linear maps by a unit
 
 Multiplying a linear map over a commutative semiring by a unit `c` changes neither its kernel nor
-its range. Hence it preserves bijectivity (`LinearMap.bijective_smul_iff`) and exactness in either
-position (`LinearMap.exact_smul_left_iff`, `LinearMap.exact_smul_right_iff`). Over a field, every
-nonzero scalar is a unit, for instance the signs `(-1) ^ m` relating the principal symbol of a
-formal adjoint to the adjoint of a principal symbol.
+its range (`LinearMap.range_smul_of_isUnit`). Hence it preserves bijectivity
+(`LinearMap.bijective_smul_iff`) and exactness in either position (`LinearMap.exact_smul_left_iff`,
+`LinearMap.exact_smul_right_iff`). Over a field, every nonzero scalar is a unit, for instance the
+signs `(-1) ^ m` relating the principal symbol of a formal adjoint to the adjoint of a principal
+symbol.
 -/
 
 public section
@@ -26,6 +28,13 @@ namespace LinearMap
 
 variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
   [Module R M] [Module R N] [Module R P] {c : R}
+
+open scoped Pointwise in
+/-- Multiplying a linear map by a unit does not change its range. -/
+theorem range_smul_of_isUnit (f : M →ₗ[R] N) (hc : IsUnit c) : range (c • f) = range f := by
+  apply SetLike.coe_injective
+  simp only [coe_range, coe_smul, Pi.smul_def, Set.range_smul]
+  rw [← coe_range, ← Submodule.coe_pointwise_smul, Submodule.smul_eq_self_of_isUnit hc]
 
 /-- Multiplying a linear map by a unit does not change its bijectivity. -/
 theorem bijective_smul_iff (hc : IsUnit c) (f : M →ₗ[R] N) : Bijective (c • f) ↔ Bijective f := by
@@ -40,12 +49,6 @@ theorem exact_smul_right_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R
 /-- Multiplying the first map of a pair by a unit does not change exactness. -/
 theorem exact_smul_left_iff (hc : IsUnit c) (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     Exact (c • f) g ↔ Exact f g := by
-  obtain ⟨u, rfl⟩ := hc
-  have h : Set.range ((u : R) • f) = Set.range f := by
-    ext y
-    refine ⟨fun ⟨x, hx⟩ ↦ ⟨(u : R) • x, by simpa using hx⟩,
-      fun ⟨x, hx⟩ ↦ ⟨((u⁻¹ : Rˣ) : R) • x, ?_⟩⟩
-    simp [← hx, smul_smul]
-  simp only [Exact, h]
+  rw [exact_iff, exact_iff, f.range_smul_of_isUnit hc]
 
 end LinearMap

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-import Mathlib.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 
 /-!
 # Translated images under equivariant maps
@@ -17,56 +17,66 @@ A unit normalization changes the vectors in the family, but not their image subm
 In particular, one can compare normalized Poincaré maps with the unnormalized projections
 when selecting translates whose images span a large subspace.
 
-The application to normalized Poincaré maps follows `New.Data.coe_normalizedPoincare` and
+For the normalized Poincaré maps, take `P` to be the Poincaré map, `f` to be
+`IntertwiningMap.centralAlgebraMul` for the central element `|G| • e₀`, and `c = c_B · c_ss⁻¹`.
+Then `(c • f).translateComp P g` is the normalized translate;
+`IntertwiningMap.range_translateComp_of_isUnit` identifies its image.
+This application is motivated by `New.Data.coe_normalizedPoincare` and
 `New.Data.range_normalizedPoincare` in `grh/src/New/Reduction/ShortAndEnough.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
-For a central group-algebra operator, Mathlib's `IntertwiningMap.centralAlgebraMul` gives the
-intertwiner used below.
 -/
 
 public section
 
 namespace Representation.IntertwiningMap
 
-variable {A G U V W : Type*} [CommSemiring A] [Monoid G]
+section Semiring
+
+variable {A G U V W : Type*} [Semiring A] [Monoid G]
   [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
   [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
 
-/-- Translate the values of `P` by `g`, then apply the equivariant map `f` and scale by `c`.
-The source of `P` need not carry a group action. -/
-def translateComp (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g : G) : U →ₗ[A] W :=
-  c • (f.toLinearMap.comp ((ρ g).comp P))
+/-- Translate the values of `P` by `g`, then apply the equivariant map `f`.
+The source of `P` need not carry a monoid action. -/
+def translateComp (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) : U →ₗ[A] W :=
+  f.toLinearMap.comp ((ρ g).comp P)
 
-/-- Evaluation of the translated and scaled composite. -/
-@[simp] theorem translateComp_apply (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V)
-    (g : G) (u : U) : f.translateComp c P g u = c • f (ρ g (P u)) := (rfl)
+/-- Evaluation of the translated composite. -/
+@[simp] theorem translateComp_apply (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V)
+    (g : G) (u : U) : f.translateComp P g u = f (ρ g (P u)) := (rfl)
 
 /-- A translate indexed by `g * h` is obtained by acting by `g` on the `h`-translate. -/
-theorem translateComp_mul (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) (g h : G) :
-    f.translateComp c P (g * h) = (σ g).comp (f.translateComp c P h) := by
-  ext u
-  simp [map_mul, f.isIntertwining, map_smul]
+theorem translateComp_mul (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g h : G) :
+    f.translateComp P (g * h) = (σ g).comp (f.translateComp P h) := by
+  simp only [translateComp, map_mul, Module.End.mul_eq_comp, LinearMap.comp_assoc,
+    f.isIntertwining_assoc]
 
-/-- The identity translate is just the scaled composite. -/
-@[simp] theorem translateComp_one (f : IntertwiningMap ρ σ) (c : A) (P : U →ₗ[A] V) :
-    f.translateComp c P 1 = c • f.toLinearMap.comp P := by
+/-- The identity translate is just the composite of `f` and `P`. -/
+@[simp] theorem translateComp_one (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) :
+    f.translateComp P 1 = f.toLinearMap.comp P := by
   ext u
   simp
 
-open scoped Pointwise in
-/-- The image of each translated map is the translate of the unscaled composite's image,
-provided that the scale is a unit. -/
-theorem range_translateComp_of_isUnit (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c)
-    (P : U →ₗ[A] V) (g : G) :
-    (f.translateComp c P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
-  have htranslate : f.translateComp c P g = (σ g).comp (f.translateComp c P 1) := by
-    simpa only [mul_one] using f.translateComp_mul c P g 1
-  rw [htranslate, LinearMap.range_comp, translateComp_one]
-  have hscale : c • f.toLinearMap.comp P =
-      (DistribSMul.toLinearMap A W c).comp (f.toLinearMap.comp P) := by
-    ext u
-    simp
-  rw [hscale, LinearMap.range_comp, ← Submodule.pointwise_smul_def,
-    Submodule.smul_eq_self_of_isUnit hc]
+/-- Each translate is obtained by acting on the identity translate in the target. -/
+theorem translateComp_eq_comp_translateComp_one (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V)
+    (g : G) : f.translateComp P g = (σ g).comp (f.translateComp P 1) := by
+  simpa only [mul_one] using f.translateComp_mul P g 1
+
+/-- The image of a translated composite is the translate of the image of the composite. -/
+theorem range_translateComp (f : IntertwiningMap ρ σ) (P : U →ₗ[A] V) (g : G) :
+    (f.translateComp P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
+  rw [f.translateComp_eq_comp_translateComp_one, LinearMap.range_comp, translateComp_one]
+
+end Semiring
+
+/-- The image of the translated composite after scaling the intertwiner by a unit is the
+translate of the unscaled composite's image. -/
+theorem range_translateComp_of_isUnit {A G U V W : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+    (f : IntertwiningMap ρ σ) {c : A} (hc : IsUnit c) (P : U →ₗ[A] V) (g : G) :
+    ((c • f).translateComp P g).range = (f.toLinearMap.comp P).range.map (σ g) := by
+  rw [range_translateComp, toLinearMap_smul, LinearMap.smul_comp,
+    LinearMap.range_smul_of_isUnit _ hc]
 
 end Representation.IntertwiningMap
