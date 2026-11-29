@@ -117,7 +117,8 @@ structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
   /-- The volume factor `volume b k` entering the block bound for blocks starting at level `b`. -/
   volume : ℕ → ℕ → ℝ
   /-- The Fourier coefficient at `x` of the pairing of `κ` on prefixes `Y` with the Gram kernel
-  `gram ε i w`; its zero coefficient is the pairing itself. -/
+  `gram ε i w`. For admissible indices and strings and positive semidefinite `κ`,
+  `TowerBounds.wave` requires its zero coefficient to be the pairing itself. -/
   frequency : ℝ → (i : ℕ) → W → (Y : Finset (Point Eˣ (i - 1))) →
     Matrix Y Y ℂ → E → ℂ
 
