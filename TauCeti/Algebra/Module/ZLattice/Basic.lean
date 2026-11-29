@@ -39,6 +39,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
 
 ## Main results
 
+* `ZLattice.isAddFundamentalDomain_op`: a lattice basis parallelepiped is a fundamental domain
+  for right translations.
 * `ZSpan.convex_fundamentalDomain`: the fundamental domain of a real basis is convex.
 * `ZSpan.eq_of_sub_mem_fundamentalDomain`: two integer-span translates placing a point in the
   fundamental domain are equal.
@@ -374,3 +376,22 @@ theorem module_free_and_finite_of_injective {Λ : Type*} [AddCommGroup Λ] (f : 
     Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm⟩
 
 end ZLattice
+
+section
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {L : Submodule ℤ E} [DiscreteTopology L] [IsZLattice ℝ L]
+
+/-- A lattice basis parallelepiped is also a fundamental domain for right translation. -/
+theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
+    [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
+    IsAddFundamentalDomain L.toAddSubgroup.op
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
+  have hF : IsAddFundamentalDomain L.toAddSubgroup
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
+  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
+    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+
+end

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
+public import TauCeti.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 
 /-!
@@ -14,6 +15,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 The additive quotient by a full lattice carries the pushforward of Haar measure
 restricted to a fundamental parallelepiped. This measure is independent of the
 basis and has mass equal to the covolume of the lattice.
+
+The basis-independence and Haar statements specialize Mathlib's
+`IsAddFundamentalDomain.addQuotientMeasureEqMeasurePreimage_addQuotientMeasure`
+and `AddQuotientMeasureEqMeasurePreimage.addHaarMeasure_quotient`, respectively.
 -/
 
 public noncomputable section
@@ -30,37 +35,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "Q" => E ⧸ L.toAddSubgroup
 local notation "π" => ((↑) : E → Q)
 
-omit [BorelSpace E] in
-/-- A lattice basis parallelepiped is a fundamental domain for the right translation action. -/
-theorem isAddFundamentalDomain_op {ι : Type*} [Finite ι] [OpensMeasurableSpace E]
-    (b : Module.Basis ι ℤ L) (μ : Measure E) :
-    IsAddFundamentalDomain L.toAddSubgroup.op
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
-  let e : L ≃ L.toAddSubgroup.op := L.toAddSubgroup.equivOp
-  refine IsAddFundamentalDomain.mk'
-    (ZSpan.fundamentalDomain_measurableSet _).nullMeasurableSet fun x ↦
-      e.bijective.existsUnique_iff.mpr ?_
-  have h (K : Submodule ℤ E)
-      (hK : Submodule.span ℤ (range (b.ofZLatticeBasis ℝ)) = K) :
-      ∃! l : K, l.val + x ∈ ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ) := by
-    subst K
-    exact ZSpan.exist_unique_vadd_mem_fundamentalDomain (b.ofZLatticeBasis ℝ) x
-  -- The opposite action is right translation, which agrees with left translation here.
-  change ∃! l : L, x + l.val ∈ ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)
-  simpa only [add_comm x] using h L (b.ofZLatticeBasis_span ℝ)
-
 variable (L)
 
 /-- The measure of the additive lattice quotient induced by a Haar measure upstairs. -/
 def quotientHaar (μ : Measure E) : Measure Q :=
   (μ.restrict (ZSpan.fundamentalDomain ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ))).map π
 
+omit [BorelSpace E] in
+/-- The quotient measure is the pushforward of the restriction to the chosen basis domain. -/
+theorem quotientHaar_def (μ : Measure E) :
+    quotientHaar L μ = Measure.map π
+      (μ.restrict (ZSpan.fundamentalDomain ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ))) :=
+  (rfl)
+
 /-- The lattice quotient measure is the pushforward from any fundamental domain. -/
 instance quotientHaar_addQuotientMeasureEqMeasurePreimage
-    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    (μ : Measure E) [μ.IsAddLeftInvariant] :
     AddQuotientMeasureEqMeasurePreimage μ (quotientHaar L μ) := by
   have : Countable L.toAddSubgroup.op := Countable.of_equiv L L.toAddSubgroup.equivOp
   have hF := isAddFundamentalDomain_op (Module.Free.chooseBasis ℤ L) μ
+  rw [quotientHaar_def]
   exact hF.addQuotientMeasureEqMeasurePreimage_addQuotientMeasure
 
 omit [BorelSpace E] in
@@ -68,7 +62,7 @@ private theorem quotientHaar_univ_eq (μ : Measure E) :
     quotientHaar L μ univ =
       μ (ZSpan.fundamentalDomain ((Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ)) := by
   have hm : Measurable π := measurable_quotient_mk' (s := QuotientAddGroup.leftRel L.toAddSubgroup)
-  rw [quotientHaar, Measure.map_apply hm MeasurableSet.univ, preimage_univ,
+  rw [quotientHaar_def, Measure.map_apply hm MeasurableSet.univ, preimage_univ,
     Measure.restrict_apply_univ]
 
 omit [BorelSpace E] in
