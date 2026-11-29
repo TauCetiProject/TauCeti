@@ -29,6 +29,8 @@ convolutions of compactly supported measures well defined.
 
 * `PositiveLinearMap.law_lift_eq_law_lift_of_jointDistribution_eq`: equal joint distributions
   give equal laws of selfadjoint polynomial evaluations.
+* `TauCeti.IsFreelyIndependentElements.jointDistribution_eq_of_forall_law_eq`: matching scalar laws
+  determine the joint distribution.
 * `TauCeti.IsFreelyIndependentElements.law_lift_eq_law_lift`: free families with equal individual
   laws give equal laws of selfadjoint polynomial evaluations.
 * `TauCeti.exists_isFreelyIndependentElements_law_eq`: free realization of a family of compactly
@@ -70,6 +72,19 @@ namespace TauCeti
 
 open PositiveLinearMap
 
+/-- Freely independent families of selfadjoint elements in possibly different C⋆-probability spaces
+with matching individual laws have the same joint noncommutative distribution. -/
+theorem IsFreelyIndependentElements.jointDistribution_eq_of_forall_law_eq {A B ι : Type*}
+    [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] {φ : A →ₚ[ℂ] ℂ} {ψ : B →ₚ[ℂ] ℂ} {a : ι → A} {b : ι → B}
+    (ha : IsFreelyIndependentElements φ.toLinearMap a)
+    (hb : IsFreelyIndependentElements ψ.toLinearMap b) (hφ : φ 1 = 1) (hψ : ψ 1 = 1)
+    (hasa : ∀ i, IsSelfAdjoint (a i)) (hbsa : ∀ i, IsSelfAdjoint (b i))
+    (hlaw : ∀ i, law φ (a i) = law ψ (b i)) :
+    jointDistribution φ.toLinearMap a = jointDistribution ψ.toLinearMap b :=
+  ha.jointDistribution_eq_of_forall_pow hb hφ hψ fun i n =>
+    (law_eq_law_iff_forall_apply_pow φ ψ (hasa i) (hbsa i)).mp (hlaw i) n
+
 /-- **Free families have realization-independent laws.** Let `a` and `b` be freely independent
 families of selfadjoint elements for states `φ` and `ψ` on possibly different C⋆-algebras, with
 `μ_{a i} = μ_{b i}` for every `i`. Then every noncommutative polynomial `p` whose evaluations on
@@ -84,8 +99,7 @@ theorem IsFreelyIndependentElements.law_lift_eq_law_lift {A B ι : Type*} [CStar
     (hpa : IsSelfAdjoint (FreeAlgebra.lift ℂ a p)) (hpb : IsSelfAdjoint (FreeAlgebra.lift ℂ b p)) :
     law φ (FreeAlgebra.lift ℂ a p) = law ψ (FreeAlgebra.lift ℂ b p) :=
   law_lift_eq_law_lift_of_jointDistribution_eq
-    (hfa.jointDistribution_eq_of_forall_pow hfb hφ hψ fun i =>
-      (law_eq_law_iff_forall_apply_pow φ ψ (ha i) (hb i)).1 (hlaw i)) hpa hpb
+    (hfa.jointDistribution_eq_of_forall_law_eq hfb hφ hψ ha hb hlaw) hpa hpb
 
 /-- **Free realization of compactly supported laws.** Every family `(μ i)` of compactly
 supported probability measures on `ℝ` is the family of laws of freely independent selfadjoint

@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -295,43 +296,41 @@ theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (μ.map fun x => a + b * x).rSeries = b • PowerSeries.rescale b μ.rSeries + PowerSeries.C a := by
   have : CompactSpace μ.support := isCompact_iff_compactSpace.mp hμ
   let ν : Measure μ.support := μ.comap ((↑) : μ.support → ℝ)
-  let φ : C(μ.support, ℝ) →ₚ[ℝ] ℝ := ContinuousMap.integralPositiveLinearMap ν
-  let x : C(μ.support, ℝ) := ContinuousMap.restrict μ.support (ContinuousMap.id ℝ)
+  let φ : C(μ.support, ℂ) →ₚ[ℂ] ℂ := ContinuousMap.integralPositiveLinearMap ν
+  let x : C(μ.support, ℂ) :=
+    (ContinuousMap.restrict μ.support (ContinuousMap.id ℝ)).realToRCLike ℂ
   have hφ : φ 1 = 1 :=
-    ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one (Measure.measure_compl_support)
-  have hx : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ t, f t ∂μ) id =
-      TauCeti.momentSeries φ.toLinearMap x := by
-    ext n
-    have heq : (fun t : μ.support => (x ^ n) t) = fun t : μ.support => (t : ℝ) ^ n := by
-      ext t; simp [x]
-    simp only [TauCeti.coeff_momentSeries, Pi.pow_def, id_eq, PositiveLinearMap.coe_toLinearMap,
-      φ, ContinuousMap.integralPositiveLinearMap_apply, heq]
-    rw [integral_subtype_comap isClosed_support.measurableSet (fun t : ℝ => t ^ n),
-      Measure.restrict_eq_self_of_ae_mem (s := μ.support) Measure.support_mem_ae]
-  have haff : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ t, f t ∂(μ.map fun t => a + b * t)) id =
-      TauCeti.momentSeries φ.toLinearMap (b • x + algebraMap ℝ _ a) := by
-    ext n
-    have heq : (fun t : μ.support => ((b • x + algebraMap ℝ _ a) ^ n) t) =
-        fun t : μ.support => (a + b * (t : ℝ)) ^ n := by
-      ext t; simp [x, add_comm]
-    simp only [TauCeti.coeff_momentSeries, Pi.pow_def, id_eq, PositiveLinearMap.coe_toLinearMap,
-      φ, ContinuousMap.integralPositiveLinearMap_apply, heq]
-    rw [integral_map (by fun_prop) (by fun_prop),
-      integral_subtype_comap isClosed_support.measurableSet (fun t : ℝ => (a + b * t) ^ n),
-      Measure.restrict_eq_self_of_ae_mem (s := μ.support) Measure.support_mem_ae]
-  rw [rSeries_def, rSeries_def, TauCeti.rSeries_congr _ _ haff, TauCeti.rSeries_congr _ _ hx,
-    TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ _ a,
-    TauCeti.rSeries_smul φ.toLinearMap b x]
+    ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one Measure.measure_compl_support
+  have hx_sa : IsSelfAdjoint x := ContinuousMap.isSelfAdjoint_realToRCLike ℂ
+  have haff_sa : IsSelfAdjoint (b • x + algebraMap ℝ C(μ.support, ℂ) a) :=
+    ((IsSelfAdjoint.all b).smul hx_sa).add (IsSelfAdjoint.algebraMap _ (.all a))
+  have hlaw_x : φ.law x = μ :=
+    PositiveLinearMap.law_integralPositiveLinearMap_comap_restrict_id Measure.measure_compl_support
+  have hlaw_aff : φ.law (b • x + algebraMap ℝ C(μ.support, ℂ) a) = μ.map fun t => a + b * t := by
+    refine (PositiveLinearMap.law_smul_add_algebraMap φ hx_sa b a).trans ?_
+    rw [hlaw_x]
+    congr 1; ext t; ring
+  apply PowerSeries.map_injective (Complex.ofRealHom : ℝ →+* ℂ) Complex.ofReal_injective
+  have h1 := φ.map_ofReal_rSeries_law hx_sa
+  have h2 := φ.map_ofReal_rSeries_law haff_sa
+  rw [hlaw_x] at h1
+  rw [hlaw_aff] at h2
+  rw [h2, IsScalarTower.algebraMap_apply ℝ ℂ C(μ.support, ℂ) a, Complex.coe_algebraMap,
+    ← Complex.coe_smul]
+  change TauCeti.rSeries φ.toLinearMap ((b : ℂ) • x + algebraMap ℂ C(μ.support, ℂ) (a : ℂ)) = _
+  rw [TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x) (a : ℂ),
+    TauCeti.rSeries_smul φ.toLinearMap (b : ℂ) x, PositiveLinearMap.coe_toLinearMap, ← h1]
+  simp only [← Complex.ofRealHom_eq_coe, PowerSeries.rescale_map, Algebra.smul_def,
+    PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_mul,
+    PowerSeries.map_C]
 
 /-- Under `x ↦ a + b * x`, the first free cumulant (mean) transforms by
 `κ₁(μ.map (a + b * ·)) = a + b * κ₁(μ)`. -/
 theorem freeCumulant_one_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : Integrable (id : ℝ → ℝ) μ) (a b : ℝ) :
     (μ.map fun x => a + b * x).freeCumulant 1 = a + b * μ.freeCumulant 1 := by
-  have hm : Integrable (fun x => b * x) μ := hμ.const_mul b
-  rw [freeCumulant_one, freeCumulant_one, integral_map (by fun_prop) (by fun_prop),
-    integral_add (integrable_const a) hm]
-  simp [MeasureTheory.integral_const_mul (μ := μ) b fun x => x]
+  simpa only [freeCumulant_one] using
+    TauCeti.Probability.integral_id_map_affine (a := a) (b := b) hμ
 
 /-- For `n ≥ 2`, pushing a compactly supported probability measure `μ` forward by `x ↦ a + b * x`
 scales its `n`-th free cumulant by `b ^ n`. -/

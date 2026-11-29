@@ -19,8 +19,6 @@ or binary sum of freely independent selfadjoint elements has the same scalar law
 
 ## Main results
 
-* `TauCeti.IsFreelyIndependentElements.jointDistribution_eq_of_forall_law_eq`: matching scalar laws
-  determine the joint distribution.
 * `TauCeti.IsFreelyIndependentElements.law_sum_eq_of_forall_law_eq`,
   `TauCeti.IsFreelyIndependentElements.law_add_eq_of_law_eq`,
   `TauCeti.IsFreelyIndependent.law_sum_eq_of_forall_law_eq`: realization-independence of finite and
@@ -47,17 +45,6 @@ variable {A B ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
 
 namespace IsFreelyIndependentElements
-
-/-- Freely independent families of selfadjoint elements in possibly different C⋆-probability spaces
-with matching individual laws have the same joint noncommutative distribution. -/
-theorem jointDistribution_eq_of_forall_law_eq {φ : A →ₚ[ℂ] ℂ} {ψ : B →ₚ[ℂ] ℂ} {a : ι → A}
-    {b : ι → B} (ha : IsFreelyIndependentElements φ.toLinearMap a)
-    (hb : IsFreelyIndependentElements ψ.toLinearMap b) (hφ : φ 1 = 1) (hψ : ψ 1 = 1)
-    (hasa : ∀ i, IsSelfAdjoint (a i)) (hbsa : ∀ i, IsSelfAdjoint (b i))
-    (hlaw : ∀ i, φ.law (a i) = ψ.law (b i)) :
-    jointDistribution φ.toLinearMap a = jointDistribution ψ.toLinearMap b :=
-  ha.jointDistribution_eq_of_forall_pow hb hφ hψ fun i n =>
-    (PositiveLinearMap.law_eq_law_iff_forall_apply_pow φ ψ (hasa i) (hbsa i)).mp (hlaw i) n
 
 /-- Finite sums of freely independent selfadjoint elements depend in law only on the individual laws
 of the summands. Only the summands indexed by `s` need be selfadjoint or match in law. -/

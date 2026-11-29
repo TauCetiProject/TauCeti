@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Metric spaces with a boundedly finite reference measure
@@ -115,21 +116,12 @@ noncomputable def supportSpace (M : MetricMeasureSpace X) : MetricMeasureSpace M
 theorem reference_supportSpace (M : MetricMeasureSpace X) :
     M.supportSpace.reference = M.supportMeasure := (rfl)
 
-/-- The reduced measure is positive on every nonempty open subset of its carrier. -/
-instance instIsOpenPosMeasureSupportMeasure (M : MetricMeasureSpace X) :
-    M.supportMeasure.IsOpenPosMeasure where
-  open_pos U hU := by
-    rintro ⟨x, hx⟩
-    obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.mp hU
-    rw [supportMeasure_apply, Subtype.image_preimage_coe, Set.inter_comm,
-      measure_inter_conull M.measure_compl_support]
-    exact ((M.mem_support_iff x).mp x.property O (hO.mem_nhds hx)).ne'
-
 /-- The reduced measure has full support: every point of the support of the reference
 measure lies in the support of its restriction. -/
 theorem support_supportMeasure (M : MetricMeasureSpace X) :
-    (M.supportMeasure).support = Set.univ :=
-  Measure.support_eq_univ
+    (M.supportMeasure).support = Set.univ := by
+  rw [supportMeasure_def, support_def]
+  exact Measure.support_eq_univ
 
 /-- The support reduction has full topological support. -/
 theorem support_supportSpace (M : MetricMeasureSpace X) :
