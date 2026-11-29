@@ -144,7 +144,7 @@ theorem adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone {Γ₁ Γ₂ : S
   simp only [toLp_fst, toLp_snd] at h₁ h₂
   rw [adjoint_fderiv_diagonal_apply]
   exact add_ne_zero_of_eq_zero_or_mem hopp h₁ h₂
-    fun h ↦ hη0 (ofLp_injective 2 (h.trans (ofLp_zero 2).symm))
+    fun h ↦ hη0 (ofLp_injective 2 (by ext <;> simp_all [Prod.ext_iff]))
 
 end TauCeti
 
