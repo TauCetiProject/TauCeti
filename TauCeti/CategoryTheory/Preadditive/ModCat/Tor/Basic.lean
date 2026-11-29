@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
