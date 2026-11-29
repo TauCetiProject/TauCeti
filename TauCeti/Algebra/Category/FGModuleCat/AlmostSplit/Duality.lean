@@ -67,11 +67,13 @@ theorem nonempty_auslanderReitenDuality [Small.{w} A]
   · intro Z hZ hP
     obtain ⟨X, Y, i, p, h, hS⟩ := _root_.FGModuleCat.exists_isAlmostSplit R Z hZ
       ((ExactStructure.abelian_isProjective_iff Z).not.mp hP)
-    exact ⟨X, ExactStructure.Extension.ofShortExact _ hS.shortExact, hS⟩
+    exact ⟨X, ExactStructure.Extension.ofShortExact _ hS.shortExact,
+      by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
   · intro T hT hI
     obtain ⟨Y, Z, i, p, h, hS⟩ := _root_.FGModuleCat.exists_isAlmostSplit_of_not_injective R T hT
       ((ExactStructure.abelian_isInjective_iff T).not.mp hI)
-    exact ⟨Z, ExactStructure.Extension.ofShortExact _ hS.shortExact, hS⟩
+    exact ⟨Z, ExactStructure.Extension.ofShortExact _ hS.shortExact,
+      by rwa [ExactStructure.Extension.ofShortExact_shortComplex]⟩
 
 variable {Q : Type u} [AddCommGroup Q] [Module R Q] [Module.Injective R Q]
 
@@ -114,6 +116,7 @@ theorem nonempty_iso_quotient_obj_arTranslate_of_auslanderReitenDuality :
   have hfin (W : FGModuleCat.{max u v w} A) : IsFiniteLength R (E.Ext1 Z W) :=
     Z.isFiniteLength_ext1_of_isFiniteLength W (isFiniteLength_of_finite_trans R A W.obj)
   exact ⟨D.isoTranslateOfIsAlmostSplit hQ hfin
-    (ExactStructure.Extension.ofShortExact (ShortComplex.mk i p h) hS.shortExact) hS⟩
+    (ExactStructure.Extension.ofShortExact (ShortComplex.mk i p h) hS.shortExact)
+    (by rwa [ExactStructure.Extension.ofShortExact_shortComplex])⟩
 
 end TauCeti.FGModuleCat

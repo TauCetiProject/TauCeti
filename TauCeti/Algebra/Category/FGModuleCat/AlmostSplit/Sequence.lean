@@ -180,8 +180,8 @@ starts an almost-split sequence of `FGModuleCat A` whose right-hand end is the i
 `τ⁻ N`. The finiteness of `E` follows from `hE`; it is assumed so that `τ⁻ N` is defined. -/
 theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
     (hN : Indecomposable N) (hI : ¬ Injective N) :
-    ∃ S : ShortComplex (FGModuleCat.{max u v w} A), S.IsAlmostSplit ∧
-      Nonempty (S.X₁ ≅ N) ∧ Nonempty (S.X₃ ≅ arInverseTranslate R E N) := by
+    ∃ (Y : FGModuleCat.{max u v w} A) (i : N ⟶ Y) (p : Y ⟶ arInverseTranslate R E N)
+      (h : i ≫ p = 0), (ShortComplex.mk i p h).IsAlmostSplit := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   have hN' : Indecomposable N.obj := (indecomposable_obj_iff N).mpr hN
   have hI' : ¬ Injective N.obj := (injective_obj_iff N).not.mpr hI
@@ -192,8 +192,11 @@ theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
     ((projective_obj_iff M).not.mp
       ((ModuleCat.projective_arInverseTranslate_iff hE N.obj).not.mpr hI'))
   obtain ⟨f⟩ := ModuleCat.nonempty_iso_arTranslate_arInverseTranslate hE N.obj hN' hI'
-  exact ⟨ShortComplex.mk i p h, hS, ⟨(ObjectProperty.fullyFaithfulι _).preimageIso f⟩,
-    ⟨Iso.refl _⟩⟩
+  let e : arTranslate R E M ≅ N := (ObjectProperty.fullyFaithfulι _).preimageIso f
+  have h' : (e.inv ≫ i) ≫ p = 0 := by simp [h]
+  exact ⟨Y, e.inv ≫ i, p, h', ShortComplex.isAlmostSplit_of_iso (S₁ := ShortComplex.mk i p h)
+    (S₂ := ShortComplex.mk (e.inv ≫ i) p h')
+    (ShortComplex.isoMk e (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS⟩
 
 end Translate
 
