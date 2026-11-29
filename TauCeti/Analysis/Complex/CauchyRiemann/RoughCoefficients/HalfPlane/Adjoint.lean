@@ -64,8 +64,9 @@ private theorem upperHalfPlane_pairing_crReflectedAdjoint_iff (φ η ζ : ℂ �
 
 /-- The upper half-plane adjoint pairing with forcing `ζ` is equivalent to the weak
 Cauchy–Riemann equation for the tangentially reflected fields and adjoint coefficients.
-The tests take values in `Λ` at the real axis. The coefficient field is locally `L^q` and
-`ζ` is locally integrable up to the axis. Each adjoint test pairing must be integrable. -/
+The tests take values in `Λ` at the real axis. The paired field `η` is locally `L^q` and
+the forcing `ζ` is locally integrable up to the axis. Each adjoint test pairing must be
+integrable. -/
 theorem forall_setIntegral_inner_eq_iff_isWeakCRSolutionHalf_crReflectedAdjoint
     (Λ : Submodule ℝ V) (hΩ : ∀ z, z ∈ Ω' ↔ -conj z ∈ Ω) {η ζ : ℂ → V}
     (hη : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η)
