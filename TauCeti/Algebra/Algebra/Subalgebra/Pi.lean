@@ -55,7 +55,8 @@ field, normalizing it gives the indicator `Pi.single i 1`
 * `Subalgebra.isUnit_iff_isUnit_prod`: product criterion for units in a subalgebra of `ι → B` for
   a finite `O`-algebra `B` (in particular `ι → O`).
 * `Subalgebra.supportIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
-  set `s`, with `Subalgebra.mem_supportIdeal` and `Subalgebra.supportIdeal_mono`.
+  set `s`, with `Subalgebra.mem_supportIdeal`, `Subalgebra.supportIdeal_mono`,
+  `Subalgebra.supportIdeal_empty`, and `Subalgebra.supportIdeal_univ`.
 * `Subalgebra.exists_support_eq_singleton_of_separatesPoints`: a subalgebra of `ι → R` over an
   integral domain separating `i` from the other points contains an element vanishing off `i` and
   nonzero at `i`.
@@ -128,7 +129,21 @@ theorem coe_supportIdeal (s : Set ι) :
   Set.ext fun _ ↦ mem_supportIdeal
 
 theorem supportIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportIdeal s ≤ A.supportIdeal t :=
-  fun _ hf i hi ↦ mem_supportIdeal.mp hf i fun hs ↦ hi (h hs)
+  fun _ hf ↦ mem_supportIdeal.mpr fun i hi ↦ mem_supportIdeal.mp hf i fun hs ↦ hi (h hs)
+
+@[simp]
+theorem supportIdeal_empty : A.supportIdeal ∅ = ⊥ := by
+  ext f
+  rw [mem_supportIdeal, Submodule.mem_bot]
+  refine ⟨fun hf ↦ Subtype.ext (funext fun i ↦ ?_), ?_⟩
+  · rw [Subalgebra.coe_zero, Pi.zero_apply]
+    exact hf i (Set.notMem_empty i)
+  · rintro rfl i _
+    rw [Subalgebra.coe_zero, Pi.zero_apply]
+
+@[simp]
+theorem supportIdeal_univ : A.supportIdeal Set.univ = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ mem_supportIdeal.mpr fun i hi ↦ absurd (Set.mem_univ i) hi
 
 end SupportIdeal
 
@@ -170,12 +185,11 @@ theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
 
 variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 
-/-- A subalgebra of `ι → K` that separates the points of the finite type `ι` contains the
-indicator function of each point. -/
-theorem single_one_mem_of_separatesPoints [DecidableEq ι]
-    (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
-  obtain ⟨b, hb, hzero, hne⟩ :=
-    S.exists_support_eq_singleton_of_separatesPoints i fun j hj ↦ h (Ne.symm hj)
+/-- A subalgebra of `ι → K`, for a finite type `ι`, that separates `i` from every other point
+contains the indicator function of `i`. -/
+theorem single_one_mem_of_separatesPoints [DecidableEq ι] (i : ι)
+    (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) : Pi.single i (1 : K) ∈ S := by
+  obtain ⟨b, hb, hzero, hne⟩ := S.exists_support_eq_singleton_of_separatesPoints i h
   suffices Pi.single i (1 : K) = (b i)⁻¹ • b from this ▸ S.smul_mem hb _
   funext j
   by_cases hj : j = i
@@ -192,7 +206,7 @@ theorem eq_top_of_separatesPoints (h : (S : Set (ι → K)).SeparatesPoints) : S
   rw [← Finset.univ_sum_single f]
   refine S.sum_mem fun i _ => ?_
   rw [← mul_one (f i), ← smul_eq_mul, Pi.single_smul']
-  exact S.smul_mem (single_one_mem_of_separatesPoints h i) _
+  exact S.smul_mem (single_one_mem_of_separatesPoints i fun j hj ↦ h (Ne.symm hj)) _
 
 end SeparatesPoints
 

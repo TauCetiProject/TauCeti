@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.Length
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
@@ -340,12 +341,12 @@ end TauCeti
 
 namespace LinearMap
 
-/-- If `ker f ≤ K` and `aN ≤ K` for a nonzero scalar `a`, then the quotient length of `N ⧸ K`
-is bounded by the rank of a finite torsion-free codomain times `ord a`. -/
+/-- If `ker f ≤ K` and `aN ≤ K` for a scalar `a`, then the quotient length of `N ⧸ K` is bounded
+by the rank of a finite torsion-free codomain times `ord a`. -/
 theorem length_quotient_le_finrank_mul_ord_of_ker_le {O N E : Type*} [CommRing O] [IsDomain O]
     [IsNoetherianRing O] [Ring.KrullDimLE 1 O] [AddCommGroup N] [Module O N]
     [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
-    (f : N →ₗ[O] E) (K : Submodule O N) (hker : LinearMap.ker f ≤ K) {a : O} (ha : a ≠ 0)
+    (f : N →ₗ[O] E) (K : Submodule O N) (hker : LinearMap.ker f ≤ K) {a : O}
     (hK : ∀ n : N, a • n ∈ K) :
     Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Ring.ord O a := by
   let e := f.quotKerEquivRange
@@ -356,9 +357,28 @@ theorem length_quotient_le_finrank_mul_ord_of_ker_le {O N E : Type*} [CommRing O
   have : Module.IsTorsionFree O (N ⧸ LinearMap.ker f) :=
     e.injective.moduleIsTorsionFree _ (map_smul e)
   rw [← ((LinearMap.ker f).quotientQuotientEquivQuotient K hker).length_eq]
-  refine (TauCeti.length_quotient_le_finrank_mul_ord ha ?_).trans ?_
-  · rintro ⟨n⟩
-    exact Submodule.mem_map.mpr ⟨a • n, hK n, map_smul _ _ _⟩
+  rcases eq_or_ne a 0 with rfl | ha
+  · -- For `a = 0`, bound the quotient by the codomain, whose length is `finrank * length O`.
+    rw [Ring.ord_zero]
+    refine (Module.length_le_of_surjective _ (Submodule.mkQ_surjective _)).trans <|
+      (Module.length_le_of_injective _ hinj).trans ?_
+    rcases eq_or_ne (Module.finrank O E) 0 with h0 | h0
+    · have := Module.finrank_zero_iff.mp h0
+      rw [Module.length_eq_zero_iff.mpr this]
+      exact zero_le
+    by_cases hO : Module.length O O = ⊤
+    · rw [hO, ENat.mul_top (Nat.cast_ne_zero.mpr h0)]
+      exact le_top
+    have : IsArtinianRing O :=
+      (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hO)).2
+    have : IsPrincipalIdealRing O := by
+      let := (IsArtinianRing.isField_of_isDomain O).toField
+      infer_instance
+    have : Module.Free O E := Module.free_of_finite_type_torsion_free'
+    rw [Module.length_of_free_of_finite]
+  refine (TauCeti.length_quotient_le_finrank_mul_ord ha fun q ↦ ?_).trans ?_
+  · obtain ⟨n, rfl⟩ := (LinearMap.ker f).mkQ_surjective q
+    exact Submodule.mem_map.mpr ⟨a • n, hK n, map_smul (LinearMap.ker f).mkQ a n⟩
   · gcongr
     exact (f.range.subtype.comp e.toLinearMap).finrank_le_finrank_of_injective hinj
 

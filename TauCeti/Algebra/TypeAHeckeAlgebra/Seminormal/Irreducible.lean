@@ -138,7 +138,8 @@ private theorem single_self_mem_seminormalMatrices (U : StandardYoungTableau μ)
     exact YoungDiagram.abs_cellContent_sub_lt_card
       ((YoungDiagram.mem_cells _).mp (V.toTableau.symm i).property)
       ((YoungDiagram.mem_cells _).mp (W.toTableau.symm i).property)
-  have hmem := Subalgebra.single_one_mem_of_separatesPoints hsep U
+  have hmem := Subalgebra.single_one_mem_of_separatesPoints U
+    fun _ hj ↦ hsep (Ne.symm hj)
   rw [hS, Subalgebra.mem_comap, diagonalAlgHom_apply, diagonal_single] at hmem
   exact hmem
 
