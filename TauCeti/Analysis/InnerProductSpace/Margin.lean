@@ -42,8 +42,11 @@ direction has margin `-1`.
 
 ## Main results
 
-* `TauCeti.le_margin_iff`, `TauCeti.margin_le_inner`, `TauCeti.exists_margin_eq_inner`: the
+* `TauCeti.le_margin_iff`, `TauCeti.lt_margin_iff`, `TauCeti.margin_le_iff`,
+  `TauCeti.margin_lt_iff`, `TauCeti.margin_le_inner`, `TauCeti.exists_margin_eq_inner`: the
   margin is the least of the inner products `⟪w, a i⟫`.
+* `TauCeti.margin_zero`, `TauCeti.margin_smul_of_nonneg`: the margin of the zero direction is `0`,
+  and the margin is positively homogeneous in the direction.
 * `TauCeti.margin_le_inner_of_mem_convexHull`: the margin is at most `⟪w, c⟫` for every point `c`
   of the convex hull of the family.
 * `TauCeti.margin_le_infDist`: a direction in the closed unit ball has margin at most the
@@ -74,11 +77,35 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 noncomputable def margin (a : ι → E) (w : E) : ℝ :=
   univ.inf' univ_nonempty fun i => ⟪w, a i⟫
 
+/-- The margin of `w` on `a` is the infimum over `Finset.univ` of the inner products
+`⟪w, a i⟫`. -/
+theorem margin_def (a : ι → E) (w : E) :
+    margin a w = univ.inf' univ_nonempty fun i => ⟪w, a i⟫ :=
+  (rfl)
+
 /-- A real number is at most the margin of `w` on `a` if and only if it is at most each inner
 product `⟪w, a i⟫`. -/
 @[simp]
 theorem le_margin_iff {a : ι → E} {w : E} {r : ℝ} : r ≤ margin a w ↔ ∀ i, r ≤ ⟪w, a i⟫ := by
-  simp [margin]
+  simp [margin_def]
+
+/-- A real number is less than the margin of `w` on `a` if and only if it is less than each inner
+product `⟪w, a i⟫`. -/
+@[simp]
+theorem lt_margin_iff {a : ι → E} {w : E} {r : ℝ} : r < margin a w ↔ ∀ i, r < ⟪w, a i⟫ := by
+  simp [margin_def]
+
+/-- The margin of `w` on `a` is at most a real number `r` if and only if some inner product
+`⟪w, a i⟫` is at most `r`. -/
+@[simp]
+theorem margin_le_iff {a : ι → E} {w : E} {r : ℝ} : margin a w ≤ r ↔ ∃ i, ⟪w, a i⟫ ≤ r := by
+  simp [margin_def]
+
+/-- The margin of `w` on `a` is less than a real number `r` if and only if some inner product
+`⟪w, a i⟫` is less than `r`. -/
+@[simp]
+theorem margin_lt_iff {a : ι → E} {w : E} {r : ℝ} : margin a w < r ↔ ∃ i, ⟪w, a i⟫ < r := by
+  simp [margin_def]
 
 /-- The margin of `w` on `a` is at most each inner product `⟪w, a i⟫`. -/
 theorem margin_le_inner (a : ι → E) (w : E) (i : ι) : margin a w ≤ ⟪w, a i⟫ :=
@@ -88,6 +115,21 @@ theorem margin_le_inner (a : ι → E) (w : E) (i : ι) : margin a w ≤ ⟪w, a
 theorem exists_margin_eq_inner (a : ι → E) (w : E) : ∃ i, margin a w = ⟪w, a i⟫ :=
   let ⟨i, _, h⟩ := exists_mem_eq_inf' univ_nonempty fun i => ⟪w, a i⟫
   ⟨i, h⟩
+
+/-- The zero direction has margin `0` on every family. -/
+@[simp]
+theorem margin_zero (a : ι → E) : margin a 0 = 0 := by
+  simp [margin_def]
+
+/-- Scaling the direction by a nonnegative real number scales the margin by that number. -/
+theorem margin_smul_of_nonneg (a : ι → E) (w : E) {c : ℝ} (hc : 0 ≤ c) :
+    margin a (c • w) = c * margin a w := by
+  refine le_antisymm ?_ (le_margin_iff.2 fun i => ?_)
+  · obtain ⟨i, hi⟩ := exists_margin_eq_inner a w
+    rw [hi, ← real_inner_smul_left]
+    exact margin_le_inner a (c • w) i
+  · rw [real_inner_smul_left]
+    exact mul_le_mul_of_nonneg_left (margin_le_inner a w i) hc
 
 /-- The margin of `w` on `a` is at most `⟪w, c⟫` for every point `c` of the convex hull of the
 family. -/
