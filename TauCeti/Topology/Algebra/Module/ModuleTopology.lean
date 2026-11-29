@@ -49,6 +49,10 @@ exactly when `ker q` is closed (`TauCeti.t2Space_moduleTopology_iff_isClosed_ker
 linear map out of a module with the module topology is strict whenever its range carries the module
 topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_range`).
 
+A submodule with a linear retraction carries the module topology as its subspace topology
+(`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
+(`IsModuleTopology.submodule_of_divisionRing`).
+
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
 In a finite module with the module topology, the multiples `I • M` of an open ideal `I` of the
@@ -252,6 +256,33 @@ theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologic
   rw [show Pi.single i (v i) = v i • Pi.single i (1 : R) by
     rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul]
   exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
+
+/-- **A retract carries the module topology.** If a submodule `P` of a module with the module
+topology admits a linear retraction `p : M → P`, then its subspace topology is the module
+topology: the inclusion is continuous out of the module topology of `P`, and the identity of `P`
+from the subspace topology factors as `p` after the inclusion. -/
+theorem submodule_of_retraction {R M : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+    (P : Submodule R M) (p : M →ₗ[R] P) (hp : ∀ x : P, p x = x) : IsModuleTopology R P := by
+  have := toContinuousAdd R M
+  have : ContinuousAdd P := inferInstanceAs (ContinuousAdd P.toAddSubmonoid)
+  refine of_continuous_id ?_
+  have hp' : @Continuous M P _ (moduleTopology R P) p := by
+    let _ : TopologicalSpace P := moduleTopology R P
+    have := ModuleTopology.continuousAdd R P
+    have := ModuleTopology.continuousSMul R P
+    exact continuous_of_linearMap p
+  -- The identity from the subspace topology to the module topology is `p ∘ P.subtype`.
+  exact @Continuous.congr P P _ (moduleTopology R P) _ _
+    (@Continuous.comp P M P _ _ (moduleTopology R P) _ _ hp' continuous_subtypeVal) hp
+
+/-- **Subspaces carry the module topology.** Over a division ring, every subspace of a space with
+the module topology carries the module topology as its subspace topology, being a retract. -/
+instance submodule_of_divisionRing {K V : Type*} [DivisionRing K] [TopologicalSpace K]
+    [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
+    (P : Submodule K V) : IsModuleTopology K P :=
+  have ⟨p, hp⟩ := P.exists_isCompl
+  submodule_of_retraction P (P.projectionOnto p hp) (P.projectionOnto_apply_left hp)
 
 end IsModuleTopology
 
