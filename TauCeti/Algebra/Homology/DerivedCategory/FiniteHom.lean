@@ -14,7 +14,6 @@ import Mathlib.Algebra.Category.ModuleCat.Ext.Finite
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Linear
 import TauCeti.CategoryTheory.Triangulated.Linear
 import TauCeti.CategoryTheory.Triangulated.TStructure.Linear
-import TauCeti.CategoryTheory.Triangulated.TStructure.TruncLEGT
 
 /-!
 # Finiteness of derived Hom modules over Noetherian rings
@@ -163,16 +162,18 @@ private theorem moduleFinite_hom_of_isGE_of_isLE_left_single :
     · let T := (TStructure.t.triangleLEGE (e - 1) e (by omega)).obj N
       have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
         TStructure.t.triangleLEGE_distinguished (e - 1) e (by omega) N
-      have hT₁ : Module.Finite A (M ⟶ T.obj₁) :=
-        moduleFinite_hom_of_isGE_of_isLE_left_single k M T.obj₁ a c (e - 1) (by omega) hM
+      have hT₁ : Module.Finite A (M ⟶ (TStructure.t.truncLE (e - 1)).obj N) :=
+        moduleFinite_hom_of_isGE_of_isLE_left_single k M _ a c (e - 1) (by omega) hM
           (fun i hic hie ↦
             have := hN i hic (by omega)
             moduleFinite_homology_truncLE_obj N (e - 1) i)
-      have hT₃ : Module.Finite A (M ⟶ T.obj₃) :=
-        moduleFinite_hom_of_isGE_of_isLE_left_single k M T.obj₃ a e e (by omega) hM
+      have hT₃ : Module.Finite A (M ⟶ (TStructure.t.truncGE e).obj N) :=
+        moduleFinite_hom_of_isGE_of_isLE_left_single k M _ a e e (by omega) hM
           (fun i hie₁ hie₂ ↦
             have := hN i (by omega) hie₂
             moduleFinite_homology_truncGE_obj N e i)
+      rw [← TStructure.t.triangleLEGE_obj_obj₁ (e - 1) e (by omega) N] at hT₁
+      rw [← TStructure.t.triangleLEGE_obj_obj₃ (e - 1) e (by omega) N] at hT₃
       have : IsNoetherian A (M ⟶ T.obj₃) := isNoetherian_of_isNoetherianRing_of_finite A _
       exact T.moduleFinite_hom_of_distTriang_right hT M
 
@@ -197,16 +198,18 @@ private theorem moduleFinite_hom_of_isGE_of_isLE :
     · let T := (TStructure.t.triangleLEGE (b - 1) b (by omega)).obj M
       have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
         TStructure.t.triangleLEGE_distinguished (b - 1) b (by omega) M
-      have hT₁ : Module.Finite A (T.obj₁ ⟶ N) :=
-        moduleFinite_hom_of_isGE_of_isLE k T.obj₁ N a (b - 1) c e (by omega)
+      have hT₁ : Module.Finite A ((TStructure.t.truncLE (b - 1)).obj M ⟶ N) :=
+        moduleFinite_hom_of_isGE_of_isLE k _ N a (b - 1) c e (by omega)
           (fun i hia hib ↦
             have := hM i hia (by omega)
             moduleFinite_homology_truncLE_obj M (b - 1) i) hN
-      have hT₃ : Module.Finite A (T.obj₃ ⟶ N) :=
-        moduleFinite_hom_of_isGE_of_isLE k T.obj₃ N b b c e (by omega)
+      have hT₃ : Module.Finite A ((TStructure.t.truncGE b).obj M ⟶ N) :=
+        moduleFinite_hom_of_isGE_of_isLE k _ N b b c e (by omega)
           (fun i hib₁ hib₂ ↦
             have := hM i (by omega) hib₂
             moduleFinite_homology_truncGE_obj M b i) hN
+      rw [← TStructure.t.triangleLEGE_obj_obj₁ (b - 1) b (by omega) M] at hT₁
+      rw [← TStructure.t.triangleLEGE_obj_obj₃ (b - 1) b (by omega) M] at hT₃
       have : IsNoetherian A (T.obj₁ ⟶ N) := isNoetherian_of_isNoetherianRing_of_finite A _
       exact T.moduleFinite_hom_of_distTriang_left hT N
 

@@ -314,19 +314,6 @@ private theorem zmod2_two_dvd_of_zsmul_id_eq_zero {m : ℤ}
     (2 : ℤ) ∣ m := by
   simpa [zmod2_addOrderOf_id] using addOrderOf_dvd_iff_zsmul_eq_zero.mpr hm
 
-private theorem zmod2Action_apply (p : Polynomial ℤ) :
-    zmod2Action p = (p.coeff 0 : ℤ) • 1 + (p.coeff 1 : ℤ) • zmod2Ghost := by
-  obtain ⟨q, hq⟩ : Polynomial.X ^ 2 ∣
-      p - (Polynomial.C (p.coeff 0) + Polynomial.C (p.coeff 1) * Polynomial.X) :=
-    Polynomial.X_pow_dvd_iff.mpr fun d hd ↦ by
-      match d with
-      | 0 => simp
-      | 1 => simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul_X,
-          Polynomial.coeff_C_of_ne_zero Nat.one_ne_zero, zero_add, ite_true, sub_self]
-      | _ + 2 => omega
-  conv_lhs => rw [eq_add_of_sub_eq hq]
-  simp [zmod2Action, zmod2_ghost_sq, Int.cast_comm]
-
 private theorem zmod2_ghost_ker :
     RingHom.ker zmod2Action = Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} := by
   have ⟨h2M, h2δ, _, _⟩ := zmod2_two_smul_id_eq_zero
@@ -334,8 +321,19 @@ private theorem zmod2_ghost_ker :
   have hordδ : addOrderOf zmod2Ext1Map = 2 :=
     addOrderOf_eq_prime (by simpa [← natCast_zsmul] using h2δ) zmod2Ext1Map_ne_zero
   refine le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.mpr ?_)
-  · have hp0 : (p.coeff 0 : ℤ) • (1 : End zmod2M) + (p.coeff 1 : ℤ) • zmod2Ghost = 0 := by
-      simpa [zmod2Action_apply] using hp
+  · have hp_eq : p = Polynomial.C (p.coeff 0) + Polynomial.C (p.coeff 1) * Polynomial.X +
+        Polynomial.X ^ 2 * p.divX.divX := by
+      have h1 := (Polynomial.X_mul_divX_add p).symm
+      have h2 : p.divX = Polynomial.X * p.divX.divX + Polynomial.C (p.coeff 1) := by
+        simpa [Polynomial.coeff_divX] using (Polynomial.X_mul_divX_add p.divX).symm
+      conv_lhs => rw [h1, h2]
+      ring
+    have hp0 : (p.coeff 0 : ℤ) • (1 : End zmod2M) + (p.coeff 1 : ℤ) • zmod2Ghost = 0 := by
+      have hz : zmod2Action p = (p.coeff 0 : ℤ) • 1 + (p.coeff 1 : ℤ) • zmod2Ghost := by
+        conv_lhs => rw [hp_eq]
+        simp [zmod2Action, zmod2_ghost_sq, Int.cast_comm]
+      rw [← hz]
+      exact hp
     obtain ⟨k₀, hk₀⟩ : (2 : ℤ) ∣ p.coeff 0 := by
       have hcomp := congrArg (fun g : End zmod2M ↦ biprod.inl ≫ g.asHom ≫ biprod.fst) hp0
       have h0 : (p.coeff 0 : ℤ) •
@@ -349,25 +347,17 @@ private theorem zmod2_ghost_ker :
         simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
           Category.assoc] using hcomp
       simpa [hordδ] using (addOrderOf_dvd_iff_zsmul_eq_zero).mpr h1
-    have hX2dvd : Polynomial.X ^ 2 ∣
-        p - (Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X) :=
-      Polynomial.X_pow_dvd_iff.mpr fun d hd ↦ by
-        match d with
-        | 0 => simp [hk₀]
-        | 1 => simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_C_mul_X,
-            Polynomial.coeff_C_of_ne_zero Nat.one_ne_zero, zero_add, hk₁, ite_true, sub_self]
-        | _ + 2 => omega
-    have hsub : p - (Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X) ∈
-        Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
-      Ideal.span_mono (by simp) (Ideal.mem_span_singleton.mpr hX2dvd)
     have h2mem : (2 : Polynomial ℤ) ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
       Ideal.subset_span (by simp)
-    have hrem : Polynomial.C (2 * k₀) + Polynomial.C (2 * k₁) * Polynomial.X ∈
-        Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
-      Ideal.add_mem _ (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₀) h2mem)
+    have hX2mem : Polynomial.X ^ 2 ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} :=
+      Ideal.subset_span (by simp)
+    rw [hp_eq, hk₀, hk₁]
+    exact Ideal.add_mem _
+      (Ideal.add_mem _
+        (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₀) h2mem)
         (Ideal.mul_mem_right _ _
-          (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₁) h2mem))
-    simpa using Ideal.add_mem _ hsub hrem
+          (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₁) h2mem)))
+      (Ideal.mul_mem_right _ _ hX2mem)
   · intro p hp
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
     rcases hp with rfl | rfl
@@ -390,22 +380,23 @@ private theorem zmod2_action_ghost_ker :
       (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp (mem_actionGhostKer_iff.mp hp)
     have hcohx : zmod2M.cohomologyAction ℤ zmod2Ghost = 0 :=
       (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp hghostx
+    have hpX : p = Polynomial.C (p.coeff 0) + Polynomial.X * p.divX := by
+      rw [add_comm]
+      exact (Polynomial.X_mul_divX_add p).symm
     have h0 : (p.coeff 0 : ℤ) •
         𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
+      conv_lhs at hp0 => rw [hpX]
       have hcomp := congrArg (fun g ↦ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.inl ≫
         (g 0).asHom ≫ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.fst) hp0
       rw [← homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE _ 0]
-      simpa [zmod2Action_apply, hcohx, End.intCast_asHom, Preadditive.comp_zsmul,
+      simpa [zmod2Action, hcohx, End.intCast_asHom, Preadditive.comp_zsmul,
         Preadditive.zsmul_comp, ← Functor.map_comp] using hcomp
     obtain ⟨k₀, hk₀⟩ : (2 : ℤ) ∣ p.coeff 0 := zmod2_two_dvd_of_zsmul_id_eq_zero h0
-    have hpX : p = Polynomial.C (2 * k₀) + Polynomial.X * p.divX := by
-      rw [← hk₀, add_comm]
-      exact (Polynomial.X_mul_divX_add p).symm
     have h2mem : (2 : Polynomial ℤ) ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X} :=
       Ideal.subset_span (by simp)
     have hXmem : Polynomial.X ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X} :=
       Ideal.subset_span (by simp)
-    rw [hpX]
+    rw [hpX, hk₀]
     exact Ideal.add_mem _
       (by simpa [mul_comm] using Ideal.mul_mem_left _ (Polynomial.C k₀) h2mem)
       (Ideal.mul_mem_right _ _ hXmem)
