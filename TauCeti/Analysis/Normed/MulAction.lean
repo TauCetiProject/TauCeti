@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Analysis.Normed.MulAction
+public import Mathlib.Topology.Algebra.MulAction
+import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
 # Norm scaling under scalar actions
@@ -34,6 +36,9 @@ every `x` and `‖u‖ * s = r`.
   `‖u • e‖ * s = ‖e‖ * r` for every `e`.
 * `TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`: `‖uᵗ • e‖ * sᵗ = ‖e‖ * rᵗ` whenever
   `‖u i • e‖ * s i = ‖e‖ * r i` for every `i` and `e`.
+* `IsCompact.exists_pos_forall_norm_smul_lt`: small vectors stay uniformly small under
+  jointly continuous scalar multiplication by a compact set. This controls translated
+  errors even when the norm is not invariant, using Mathlib's `generalized_tube_lemma`.
 -/
 
 public section
@@ -86,3 +91,19 @@ theorem norm_finsuppProd_pow_smul_mul_finsuppProd {σ M E : Type*} [CommMonoid M
       _ = ‖e‖ * (r i ^ t i * ∏ j ∈ S, r j ^ t j) := by rw [ih]; ac_rfl
 
 end TauCeti
+
+/-- For a jointly continuous scalar multiplication that fixes zero, small vectors stay
+uniformly small under scalars in a compact set. -/
+theorem IsCompact.exists_pos_forall_norm_smul_lt {G E : Type*} [TopologicalSpace G]
+    [SeminormedAddGroup E] [SMulZeroClass G E] [ContinuousSMul G E] {K : Set G}
+    (hK : IsCompact K) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ g ∈ K, ∀ x : E, ‖x‖ < δ → ‖g • x‖ < ε := by
+  have hopen : IsOpen {p : G × E | ‖p.1 • p.2‖ < ε} :=
+    isOpen_lt (by fun_prop) continuous_const
+  obtain ⟨s, t, -, ht, hs, h0, hst⟩ :=
+    generalized_tube_lemma hK isCompact_singleton hopen fun p hp ↦ by
+      have hp0 : p.2 = (0 : E) := Set.mem_singleton_iff.mp hp.2
+      simpa only [Set.mem_ofPred_eq, hp0, smul_zero, norm_zero] using hε
+  obtain ⟨δ, hδ, hδt⟩ := Metric.mem_nhds_iff.mp (ht.mem_nhds (h0 (Set.mem_singleton 0)))
+  refine ⟨δ, hδ, fun g hg x hx ↦ hst (a := (g, x)) ⟨hs hg, hδt ?_⟩⟩
+  simpa only [Metric.mem_ball, dist_zero_right] using hx
