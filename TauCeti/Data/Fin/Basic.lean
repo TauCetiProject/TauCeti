@@ -14,6 +14,7 @@ public import Mathlib.Algebra.NeZero
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Set.Lattice.Disjoint
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Order.SuccPred.Fin
@@ -169,6 +170,8 @@ range, so the value is a `dite` rather than a plain application.
   ends below it and never equals it drops below the level at some step.
 * `Antitone.eq_of_mem_Ioo_of_mem_Icc_fin`: for an antitone `Fin` family, the open interval between
   two consecutive values meets the closed interval of no other step.
+* `Antitone.sigmaPreimageIooEquiv`: partitioning levels avoiding the values of an antitone
+  finite family into the open intervals between successive entries.
 * `Fin.append_init_castLE`, `Fin.append_init_zero`, `Fin.append_init_last`,
   `Fin.append_init_eq_or_eq`, `Fin.forall_append_init_castSucc_succ`: two chains with a common
   point glue to the chain `Fin.append (Fin.init x₁) x₂`, whose endpoints, points and steps are
@@ -1120,6 +1123,29 @@ theorem Antitone.eq_of_mem_Ioo_of_mem_Icc_fin {α : Type*} [Preorder α] {n : �
   · exact absurd (hj.2.trans (ha (Fin.succ_le_castSucc_iff.2 hij))) (not_le_of_gt hi.1)
   · rfl
   · exact absurd ((ha (Fin.succ_le_castSucc_iff.2 hij)).trans hj.1) (not_le_of_gt hi.2)
+
+/-- A descending finite family partitions levels avoiding its values into the open intervals
+between successive entries. The equivalence forgets the interval containing a level. -/
+noncomputable def Antitone.sigmaPreimageIooEquiv {α ι : Type*} [LinearOrder α] {k : ℕ}
+    {a : Fin (k + 1) → α} (ha : Antitone a) {c : ι → α}
+    (hc : ∀ i, c i ∈ Set.Ioo (a (Fin.last k)) (a 0))
+    (hca : ∀ i j, c i ≠ a j) :
+    (Σ j : Fin k, c ⁻¹' Set.Ioo (a j.succ) (a j.castSucc)) ≃ ι :=
+  Set.sigmaEquiv _ fun i ↦ by
+    obtain ⟨j, hj⟩ := Fin.exists_succ_lt_lt_castSucc (fun j ↦ (hca i j).symm)
+      (hc i).2 (hc i).1
+    exact ⟨j, hj, fun j' hj' ↦
+      (ha.eq_of_mem_Ioo_of_mem_Icc_fin hj (Set.Ioo_subset_Icc_self hj')).symm⟩
+
+/-- Forgetting the step of a level returns its original index. -/
+@[simp]
+theorem Antitone.sigmaPreimageIooEquiv_apply {α ι : Type*} [LinearOrder α] {k : ℕ}
+    {a : Fin (k + 1) → α} (ha : Antitone a) {c : ι → α}
+    (hc : ∀ i, c i ∈ Set.Ioo (a (Fin.last k)) (a 0))
+    (hca : ∀ i j, c i ≠ a j)
+    (i : Σ j : Fin k, c ⁻¹' Set.Ioo (a j.succ) (a j.castSucc)) :
+    ha.sigmaPreimageIooEquiv hc hca i = i.2.val :=
+  (rfl)
 
 namespace TauCeti
 
