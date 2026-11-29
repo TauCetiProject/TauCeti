@@ -92,12 +92,10 @@ theorem torsion_eq_zpowers_sup_zpowers_neg_one [CharZero K] [IsCyclotomicExtensi
           ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
       · have hcoe :
             (hneg.toIntegerTorsion : (𝓞 K)ˣ) = (-1 : (𝓞 K)ˣ) * hζ.toIntegerTorsion := by
-          apply Units.ext
-          apply RingOfIntegers.coe_injective
-          rw [Units.val_mul, map_mul, Units.val_neg, Units.val_one, map_neg, map_one,
-            ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
-            NumberField.Units.coe_coe, NumberField.Units.coe_coe,
-            hneg.val_toIntegerTorsion, hζ.val_toIntegerTorsion, neg_one_mul]
+          apply NumberField.Units.coe_injective K
+          simp only [NumberField.Units.coe_mul, NumberField.Units.coe_neg_one,
+            hneg.val_toIntegerTorsion, hζ.val_toIntegerTorsion]
+          rw [neg_one_mul]
         rw [hcoe]
         exact mul_mem (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
           (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
