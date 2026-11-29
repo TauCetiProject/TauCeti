@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # The operator `(D + c) ^ m` on polynomials
@@ -42,8 +41,8 @@ it is shown to preserve the degree and to have trivial kernel;
 
 * `Polynomial.expDerivFactor_zero`, `Polynomial.expDerivFactor_succ`: the recursion.
 * `Polynomial.expDerivFactor_add`: `(D + c) ^ (m + n) = (D + c) ^ m ∘ (D + c) ^ n`.
-* `Polynomial.expDerivFactor_eq_sum`: the binomial form
-  `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
+* `Polynomial.expDerivFactor_eq_sum`, `Polynomial.expDerivFactor_X_pow`,
+  `Polynomial.eval_expDerivFactor`: the binomial form, monomial expansion, and evaluation.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
 * `Polynomial.map_expDerivFactor`: compatibility with ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
@@ -165,13 +164,6 @@ theorem expDerivFactor_X_pow (c : R) (m d : ℕ) :
   refine sum_congr rfl fun j _ ↦ ?_
   rw [iterate_derivative_X_pow_eq_C_mul, ← mul_assoc, ← C_mul]
 
-/-- The `i`-th coefficient of `(D + c) ^ m P`. -/
-theorem coeff_expDerivFactor (c : R) (m : ℕ) (P : R[X]) (i : ℕ) :
-    (expDerivFactor c m P).coeff i =
-      ∑ j ∈ range (m + 1), (m.choose j : R) * c ^ (m - j) * (derivative^[j] P).coeff i := by
-  rw [expDerivFactor_eq_sum, ← lcoeff_apply, map_sum]
-  simp only [lcoeff_apply, coeff_C_mul]
-
 /-- Evaluating `(D + c) ^ m P` at `x` via the binomial expansion. -/
 theorem eval_expDerivFactor (c : R) (m : ℕ) (P : R[X]) (x : R) :
     (expDerivFactor c m P).eval x =
@@ -190,29 +182,6 @@ theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
     exact natDegree_add_le_of_degree_le ((natDegree_derivative_le _).trans (by omega))
       ((natDegree_C_mul_le _ _).trans ih)
 
-/-- Applying `expDerivFactor c m` does not increase `degree`. -/
-theorem degree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
-    (expDerivFactor c m P).degree ≤ P.degree := by
-  rcases eq_or_ne P 0 with rfl | hP
-  · simp
-  · exact degree_le_natDegree.trans
-      ((WithBot.coe_le_coe.mpr (natDegree_expDerivFactor_le c m P)).trans_eq
-        (degree_eq_natDegree hP).symm)
-
-/-- The coefficient of `expDerivFactor c m P` in degree `P.natDegree` is `c ^ m * P.leadingCoeff`:
-each differentiation drops the top term below degree `P.natDegree`. -/
-theorem coeff_expDerivFactor_natDegree (c : R) (m : ℕ) (P : R[X]) :
-    (expDerivFactor c m P).coeff P.natDegree = c ^ m * P.leadingCoeff := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hzero : (expDerivFactor c m P).coeff (P.natDegree + 1) = 0 :=
-      coeff_eq_zero_of_natDegree_lt
-        ((natDegree_expDerivFactor_le c m P).trans_lt (Nat.lt_succ_self _))
-    rw [expDerivFactor_succ]
-    simp [coeff_derivative, hzero, ih]
-    ring
-
 /-- `(D + c) ^ m` commutes with a ring homomorphism `f` of the coefficients, which sends `c` to
 `f c`. -/
 theorem map_expDerivFactor {S : Type*} [CommSemiring S] (f : R →+* S) (c : R) (m : ℕ)
@@ -220,20 +189,6 @@ theorem map_expDerivFactor {S : Type*} [CommSemiring S] (f : R →+* S) (c : R) 
   induction m with
   | zero => simp
   | succ m ih => simp [expDerivFactor_succ, ← ih, ← derivative_map]
-
-section NoZeroDivisors
-
-variable [NoZeroDivisors R] {c : R}
-
-/-- Over a commutative semiring without zero divisors, `expDerivFactor c m` scales the leading
-coefficient by `c ^ m` whenever `c ≠ 0`. -/
-@[simp]
-theorem leadingCoeff_expDerivFactor (hc : c ≠ 0) (m : ℕ) (P : R[X]) :
-    (expDerivFactor c m P).leadingCoeff = c ^ m * P.leadingCoeff := by
-  rw [leadingCoeff, expDerivFactor_eq_iterate, natDegree_iterate_derivative_add_C_mul hc,
-    ← expDerivFactor_eq_iterate, coeff_expDerivFactor_natDegree]
-
-end NoZeroDivisors
 
 end CommSemiring
 
