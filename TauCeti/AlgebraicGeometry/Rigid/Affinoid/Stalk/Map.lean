@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Comap
-public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Stalk.Basic
+public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Stalk
 
 /-!
 # Stalk maps of morphisms of affinoid spaces
