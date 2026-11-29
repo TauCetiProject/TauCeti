@@ -18,6 +18,9 @@ property supplies restriction maps, and makes these into a presheaf of commutati
 `K`-algebras. Its sections on any subdomain are canonically isomorphic to any other
 representing algebra, compatibly with restrictions and with the maps from `A`.
 In particular the sections on the whole spectrum recover `A`, including its nilpotents.
+A map `φ : A → B` representing a subdomain `U` pushes subdomains of `Sp B` forward to
+subdomains of `Sp A` inside `U`. This image is an order embedding, is functorial in `φ`, and keeps
+the coordinate algebras, compatibly with restriction.
 
 This is a presheaf on affinoid subdomains, not on all subsets of the maximal spectrum.
 No sheaf condition or topology on the indexing category is asserted here. The construction
@@ -141,6 +144,46 @@ theorem _root_.TauCeti.IsAffinoidSubdomainMap.mem_imageSubdomain_iff_mem {B : Ty
     {y : MaximalSpectrum B} :
     hU.isAffinoidAlgebra.maximalSpectrumComap φ y ∈ hU.imageSubdomain hA W ↔ y ∈ W :=
   (hU.maximalSpectrumComap_injective hA).mem_set_image
+
+/-- The image of `W` under a map `φ` representing an affinoid subdomain lies in the image of `W'`
+exactly when `W ≤ W'`, as `φ` is injective on classical points. -/
+@[simp]
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSubdomain_le_imageSubdomain_iff {B : Type u}
+    [CommRing B] [Algebra K B] {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
+    (hU : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K A)
+    {W W' : AffinoidSubdomain K B} :
+    hU.imageSubdomain hA W ≤ hU.imageSubdomain hA W' ↔ W ≤ W' := by
+  rw [← SetLike.coe_subset_coe, hU.coe_imageSubdomain, hU.coe_imageSubdomain,
+    Set.image_subset_image_iff (hU.maximalSpectrumComap_injective hA)]
+  exact SetLike.coe_subset_coe
+
+/-- Taking images along a map representing an affinoid subdomain is monotone. -/
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSubdomain_mono {B : Type u} [CommRing B]
+    [Algebra K B] {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)} (hU : IsAffinoidSubdomainMap φ U)
+    (hA : IsAffinoidAlgebra K A) {W W' : AffinoidSubdomain K B} (h : W ≤ W') :
+    hU.imageSubdomain hA W ≤ hU.imageSubdomain hA W' :=
+  (hU.imageSubdomain_le_imageSubdomain_iff hA).mpr h
+
+/-- The image of `W` along the identity is `W`. -/
+@[simp]
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSubdomain_id {U : Set (MaximalSpectrum A)}
+    (h : IsAffinoidSubdomainMap (AlgHom.id K A) U) (hA : IsAffinoidAlgebra K A)
+    (W : AffinoidSubdomain K A) : h.imageSubdomain hA W = W :=
+  SetLike.coe_injective <| by
+    rw [h.coe_imageSubdomain, IsAffinoidAlgebra.maximalSpectrumComap_id, Set.image_id]
+
+/-- Taking images along `φ : A → B` and then `ψ : B → C`, both representing affinoid subdomains,
+is taking the image along the composite `ψ ∘ φ`. -/
+@[simp]
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSubdomain_imageSubdomain {B C : Type u}
+    [CommRing B] [Algebra K B] [CommRing C] [Algebra K C] {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
+    {U : Set (MaximalSpectrum A)} {V : Set (MaximalSpectrum B)} (hU : IsAffinoidSubdomainMap φ U)
+    (hV : IsAffinoidSubdomainMap ψ V) (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B)
+    (W : AffinoidSubdomain K C) :
+    hU.imageSubdomain hA (hV.imageSubdomain hB W) = (hU.comp hA hV).imageSubdomain hA W :=
+  SetLike.coe_injective <| by
+    rw [hU.coe_imageSubdomain, hV.coe_imageSubdomain, (hU.comp hA hV).coe_imageSubdomain,
+      IsAffinoidAlgebra.maximalSpectrumComap_comp hU.isAffinoidAlgebra, Set.image_comp]
 
 /-- The image subdomain lies in the set `U` represented by `φ`. -/
 theorem _root_.TauCeti.IsAffinoidSubdomainMap.coe_imageSubdomain_subset {B : Type u}
@@ -282,6 +325,21 @@ theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSectionsAlgEquiv_toSections {
     (a : A) :
     hU.imageSectionsAlgEquiv hA W ((hU.imageSubdomain hA W).toSections a) = W.toSections (φ a) :=
   (sectionsAlgEquiv_toSections _ _ a).trans (AlgHom.comp_apply _ _ _)
+
+/-- The identifications `hU.imageSectionsAlgEquiv` of coordinate algebras commute with restriction
+along an inclusion `W ≤ W'` and the induced inclusion of image subdomains. -/
+theorem _root_.TauCeti.IsAffinoidSubdomainMap.imageSectionsAlgEquiv_restrict_mono {B : Type u}
+    [CommRing B] [Algebra K B] {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)}
+    (hU : IsAffinoidSubdomainMap φ U) (hA : IsAffinoidAlgebra K A) {W W' : AffinoidSubdomain K B}
+    (h : W ≤ W') (f : (hU.imageSubdomain hA W').sections) :
+    hU.imageSectionsAlgEquiv hA W (restrict (hU.imageSubdomain_mono hA h) f) =
+      restrict h (hU.imageSectionsAlgEquiv hA W' f) := by
+  have : (hU.imageSectionsAlgEquiv hA W).toAlgHom.comp (restrict (hU.imageSubdomain_mono hA h)) =
+      (restrict h).comp (hU.imageSectionsAlgEquiv hA W').toAlgHom := by
+    refine (hU.imageSubdomain hA W').isAffinoidSubdomainMap.algHom_ext W.isAffinoidAlgebra
+      (AlgHom.ext fun a ↦ ?_)
+    simp
+  exact AlgHom.congr_fun this f
 
 /-- The whole classical spectrum as an affinoid subdomain. -/
 def univ (hA : IsAffinoidAlgebra K A) : AffinoidSubdomain K A :=

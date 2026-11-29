@@ -18,8 +18,8 @@ pullback of functions, natural under restriction and compatible with identities 
 The restriction compatibility is the naturality square for the coordinate presheaves.
 For a map `φ` representing an affinoid subdomain, the image of an affinoid subdomain `W` of `Sp B`
 lies in `V` exactly when `W ≤ φ⁻¹(V)`, its inverse image is `W` again, the image of `φ⁻¹(V)` is
-`V ∩ U` for the set `U` represented by `φ`, and restricting to the image of `W` is
-pullback along `φ` followed by restriction to `W`.
+`V ∩ U` for the set `U` represented by `φ`, `φ⁻¹(U)` is all of `Sp B`, and restricting to the
+image of `W` is pullback along `φ` followed by restriction to `W`.
 
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
 algebras retain nilpotents. This constructs morphisms of sites and their coordinate presheaves,
@@ -197,6 +197,28 @@ theorem imageSubdomain_comap (hU : IsAffinoidSubdomainMap φ U) (V : AffinoidSub
   SetLike.coe_injective <| by
     rw [coe_imageSubdomain, coe_comap, coe_inf, coe_ofMap, Set.image_preimage_eq_inter_range,
       hU.range_maximalSpectrumComap hA.out]
+
+/-- The inverse image of the set `U` represented by `φ` is all of `Sp B`. -/
+@[simp]
+theorem comap_ofMap (hU : IsAffinoidSubdomainMap φ U) : (ofMap hU).comap φ = ⊤ :=
+  SetLike.coe_injective <| by
+    rw [coe_comap, coe_ofMap, coe_top, Set.preimage_eq_univ_iff]
+    exact hU.range_maximalSpectrumComap_subset
+
+omit hB in
+/-- The image of `W` under the affinoid subdomain map `φ` lies in the set `U` represented by `φ`,
+so intersecting it with `U` changes nothing. -/
+@[simp]
+theorem imageSubdomain_inf_ofMap (hU : IsAffinoidSubdomainMap φ U) (W : AffinoidSubdomain K B) :
+    hU.imageSubdomain hA.out W ⊓ ofMap hU = hU.imageSubdomain hA.out W :=
+  inf_eq_left.mpr fun x hx ↦ (mem_ofMap hU x).mpr (hU.coe_imageSubdomain_subset hA.out W hx)
+
+omit hB in
+/-- Intersecting the set `U` represented by `φ` with the image of `W` under `φ` gives that image. -/
+@[simp]
+theorem ofMap_inf_imageSubdomain (hU : IsAffinoidSubdomainMap φ U) (W : AffinoidSubdomain K B) :
+    ofMap hU ⊓ hU.imageSubdomain hA.out W = hU.imageSubdomain hA.out W :=
+  inf_eq_right.mpr fun x hx ↦ (mem_ofMap hU x).mpr (hU.coe_imageSubdomain_subset hA.out W hx)
 
 /-- Under the identification `hU.imageSectionsAlgEquiv` of coordinate algebras, restriction from
 `V` to the image of `W ≤ φ⁻¹(V)` is pullback along `φ` followed by restriction to `W`. -/
