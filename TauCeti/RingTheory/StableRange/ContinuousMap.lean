@@ -326,7 +326,7 @@ theorem HasStableRangeLE.hasCoveringDimensionLE_continuousMap [CompactSpace X] [
   rcases Nat.eq_zero_or_eq_succ_pred (s * Module.finrank ℝ 𝕜) with h0 | hm
   · -- Stable range at most `0` makes `C(X, 𝕜)` the zero ring, so `X` is empty.
     obtain rfl : s = 0 := (mul_eq_zero.1 h0).resolve_right Module.finrank_pos.ne'
-    have := ContinuousMap.subsingleton_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
+    have := subsingleton_continuousMap_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
     exact hasCoveringDimensionLE_of_isEmpty d
   · exact (hasCoveringDimensionLE_of_forall_exists_extension_sphere (hdim.trans hm)
       fun _ hA f ↦ hR.exists_extension_sphere hA f).mono (by omega)
@@ -404,7 +404,7 @@ theorem hasStableRangeLE_continuousMap_iff_dense [CompactSpace X] [NormalSpace X
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · -- Stable range at most `0` makes `C(X, 𝕜)` the zero ring, so `X` is empty and every row
     -- has no common zero vacuously.
-    have hX := ContinuousMap.subsingleton_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
+    have hX := subsingleton_continuousMap_iff_isEmpty.1 (hasStableRangeLE_zero_iff.1 hR)
     exact dense_univ.mono fun _ _ ↦
       isUnimodular_continuousMap_iff_forall_exists_ne_zero.2 fun x ↦ hX.elim x
   · have hnk : 1 ≤ n * Module.finrank ℝ 𝕜 := Nat.mul_le_mul hn Module.finrank_pos
