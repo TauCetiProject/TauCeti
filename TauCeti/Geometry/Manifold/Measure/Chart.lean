@@ -130,7 +130,7 @@ measure of its preimage in the chart source. -/
 theorem map_restrict_extChartAt_source_apply (x : M) {A : Set E} (hA : MeasurableSet A) :
     (μ.restrict (extChartAt I x).source).map (extChartAt I x) A =
       μ ((extChartAt I x) ⁻¹' A ∩ (extChartAt I x).source) := by
-  rw [extChartAt_source, extChartAt_eq_extend]
+  rw [extChartAt_source, extChartAt]
   exact (chartAt H x).map_restrict_extend_apply I μ hA
 
 /-- The pushforward of `μ` restricted to a chart source gives the coordinate image of any
@@ -138,7 +138,7 @@ theorem map_restrict_extChartAt_source_apply (x : M) {A : Set E} (hA : Measurabl
 theorem map_restrict_extChartAt_source_apply_image {x : M} {s : Set M}
     (hsub : s ⊆ (extChartAt I x).source) :
     (μ.restrict (extChartAt I x).source).map (extChartAt I x) ((extChartAt I x) '' s) = μ s := by
-  rw [extChartAt_source, extChartAt_eq_extend]
+  rw [extChartAt_source, extChartAt]
   exact (chartAt H x).map_restrict_extend_apply_image I μ (extChartAt_source (I := I) x ▸ hsub)
 
 /-- **Integration in a chart.** Over a subset `s` of a chart source, the lower integral of `φ`
@@ -148,7 +148,7 @@ theorem setLIntegral_eq_setLIntegral_map_extChartAt {x : M} {s : Set M}
     (hsub : s ⊆ (extChartAt I x).source) (φ : M → ℝ≥0∞) :
     ∫⁻ z in s, φ z ∂μ = ∫⁻ y in extChartAt I x '' s, φ ((extChartAt I x).symm y)
       ∂(μ.restrict (extChartAt I x).source).map (extChartAt I x) := by
-  rw [extChartAt_source, extChartAt_eq_extend]
+  rw [extChartAt_source, extChartAt]
   exact (chartAt H x).setLIntegral_eq_setLIntegral_map_extend I μ
     (extChartAt_source (I := I) x ▸ hsub) φ
 

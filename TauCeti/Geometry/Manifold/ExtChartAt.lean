@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
@@ -290,9 +288,6 @@ theorem comp_extChartAt_symm_comp_extChartAt_eventuallyEq {α : Type*} (f : M �
   filter_upwards [extChartAt_source_mem_nhds (I := I) x] with y hy
   exact congrArg f ((extChartAt I x).left_inv hy)
 
-/-- The preferred extended chart at `x` is the extension of `chartAt H x` by `I`. -/
-theorem extChartAt_eq_extend (x : M) : extChartAt I x = (chartAt H x).extend I := rfl
-
 /-- The inverse of the extended chart at `x` sends a point of its target into the source of the
 chart at `x`. -/
 theorem extChartAt_symm_mem_chart_source {x : M} {z : E} (hz : z ∈ (extChartAt I x).target) :
@@ -378,17 +373,6 @@ theorem _root_.ModelWithCorners.extendCoordChange_source_mem_nhds [I.Boundaryles
     {e e' : OpenPartialHomeomorph M H} {x : M} (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
     (I.extendCoordChange e e').source ∈ 𝓝 (I (e x)) :=
   I.isOpen_extendCoordChange_source.mem_nhds (I.extend_mem_extendCoordChange_source hx hx')
-
-omit [ChartedSpace H M] in
-/-- A change of extended charts sends the coordinate of a point in the first chart to its
-coordinate in the second chart. -/
-@[simp]
-theorem _root_.ModelWithCorners.extendCoordChange_apply {e e' : OpenPartialHomeomorph M H}
-    {x : M} (hx : x ∈ e.source) :
-    I.extendCoordChange e e' (I (e x)) = I (e' x) := by
-  simp only [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply,
-    OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
-    Function.comp_apply, I.left_inv, e.left_inv hx]
 
 /-- On preferred charts, `ModelWithCorners.extendCoordChange` evaluates as the inverse of the first
 extended chart followed by the second extended chart. -/

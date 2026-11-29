@@ -98,18 +98,25 @@ private theorem atlasPullbackWeight_eq {μ : Measure M} {ν : Measure E} [ν.IsA
   have hxe : x ∈ e.source := I.extend_symm_mem_source_of_mem_extendCoordChange_source hyi
   have hxi : x ∈ (φ i).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyi
   have hxj : x ∈ (φ j).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyj
-  have hzij : (φ i).extend I x ∈ (I.extendCoordChange (φ i) (φ j)).source :=
-    I.extend_mem_extendCoordChange_source hxi hxj
-  have htr := I.eqOn_abs_det_mul_of_map_restrict_eq (hφ i) (hφ j)
-    (hw_cont i) (hw_cont j) (fun _ hz ↦ (hw_pos i _ hz).le) (fun _ hz ↦ (hw_pos j _ hz).le)
-    (hw_map i) (hw_map j) hzij
-  dsimp only at htr
-  have hchain := I.abs_det_fderivWithin_extendCoordChange_comp he (hφ i) (hφ j) hxe hxi hxj
   have hyx : e.extend I x = y :=
     (e.extend I).right_inv (I.mem_extend_target_of_mem_extendCoordChange_source hyi)
-  rw [I.extendCoordChange_apply' y, I.extendCoordChange_apply' y, htr,
-    I.extendCoordChange_extend hxi, ← hyx,
-    (e.extend I).left_inv (e.extend_source (I := I) ▸ hxe), hchain]
+  have hzy : I.extendCoordChange e (φ i) y = (φ i).extend I x := by
+    rw [← hyx, e.extend_coe, Function.comp_apply, I.extendCoordChange_apply hxe,
+      (φ i).extend_coe, Function.comp_apply]
+  have hchain := I.abs_det_fderivWithin_extendCoordChange_comp he (hφ i) (hφ j) hxe hxi hxj
+  rw [hyx, ← hzy] at hchain
+  have htr : w i (I.extendCoordChange e (φ i) y) =
+      |(fderivWithin ℝ (I.extendCoordChange (φ i) (φ j)) (range I)
+          (I.extendCoordChange e (φ i) y)).det| *
+        w j (I.extendCoordChange e (φ j) y) := by
+    have hzij : I.extendCoordChange e (φ i) y ∈ (I.extendCoordChange (φ i) (φ j)).source := by
+      rw [hzy, (φ i).extend_coe]
+      exact I.extend_mem_extendCoordChange_source hxi hxj
+    simpa only [I.extendCoordChange_comp_apply hyi] using
+      I.eqOn_abs_det_mul_of_map_restrict_eq (hφ i) (hφ j) (hw_cont i) (hw_cont j)
+        (fun _ hz ↦ (hw_pos i _ hz).le) (fun _ hz ↦ (hw_pos j _ hz).le)
+        (hw_map i) (hw_map j) hzij
+  rw [htr, hchain]
   ring
 
 /-- Pulling positive continuous chart densities from any covering `C¹` atlas to an arbitrary
@@ -134,7 +141,7 @@ private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
   have hcov_e : ∀ y ∈ (e.extend I).target, ∃ i, y ∈ (I.extendCoordChange e (φ i)).source := by
     intro y hy
     obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ ((e.extend I).symm y))
-    exact ⟨i, I.mem_extendCoordChange_source hy hi⟩
+    exact ⟨i, I.mem_extendCoordChange_source_iff.2 ⟨hy, hi⟩⟩
   let g (i : ι) (y : E) : ℝ :=
     |(fderivWithin ℝ (I.extendCoordChange e (φ i)) (range I) y).det| *
       w i (I.extendCoordChange e (φ i) y)
@@ -160,7 +167,8 @@ private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
       (hw_pos i _ (I.extendCoordChange_mem_extend_target hyi))
   have hmap_nu : (μ.restrict e.source).map (e.extend I) =
       (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w0 y) :=
-    e.map_restrict_extend_eq_withDensity_of_cover I hcov_e fun i A hA hAsub ↦ by
+    e.map_restrict_extend_eq_withDensity_of_cover I (HereditarilyLindelofSpace.isLindelof _) hcov_e
+      fun i A hA hAsub ↦ by
       rw [e.map_restrict_extend_apply_of_subset_extendCoordChange_source (φ i) I he (hφ i)
         (hw_map i) hA hAsub]
       exact setLIntegral_congr_fun hA fun y hy ↦ by
@@ -169,8 +177,8 @@ private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
     continuousOn_const.mul hw0_cont,
     fun y hy ↦ mul_pos (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure ν ν') (hw0_pos y hy),
     ?_⟩
-  rw [hmap_nu, Measure.restrict_withDensity_ofReal_eq_addHaarScalarFactor_mul ν ν'
-    (e.measurableSet_extend_target I)]
+  rw [hmap_nu, Measure.restrict_withDensity_ofReal_eq_withDensity_ofReal_addHaarScalarFactor_mul
+    ν ν' (e.measurableSet_extend_target I)]
 
 /-- **One-atlas sufficiency.** To verify that `μ` is a positive continuous density measure, it
 suffices that `μ` has a strictly positive continuous density against a single additive Haar measure
@@ -187,7 +195,7 @@ theorem isPositiveDensityMeasure_of_atlas [IsManifold I 1 M] {μ : Measure M}
         (ν.restrict ((φ i).extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y)) :
     IsPositiveDensityMeasure I μ := by
   refine (isPositiveDensityMeasure_iff_of_isAddHaarMeasure ν).2 fun x ↦ ?_
-  simpa only [extChartAt_eq_extend, (chartAt H x).extend_source] using
+  simpa only [extChartAt, (chartAt H x).extend_source] using
     exists_density_mem_maximalAtlas_of_atlas ν hφ hcover h (IsManifold.chart_mem_maximalAtlas x) ν
 
 /-- A positive continuous density measure admits a strictly positive continuous coordinate density
@@ -204,7 +212,7 @@ theorem IsPositiveDensityMeasure.exists_density_of_mem_maximalAtlas [IsManifold 
     (fun x ↦ IsManifold.chart_mem_maximalAtlas x)
     (iUnion_eq_univ_iff.2 fun x ↦ ⟨x, mem_chart_source H x⟩)
     (fun x ↦ by
-      simpa only [extChartAt_eq_extend, (chartAt H x).extend_source] using hμ.exists_density x ν₀)
+      simpa only [extChartAt, (chartAt H x).extend_source] using hμ.exists_density x ν₀)
     he ν
 
 /-- A Borel measure on a finite-dimensional `C¹` manifold is a positive continuous density measure
@@ -218,7 +226,7 @@ theorem isPositiveDensityMeasure_iff_forall_mem_maximalAtlas [IsManifold I 1 M] 
             (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y) :=
   ⟨fun hμ _ he ν _ ↦ hμ.exists_density_of_mem_maximalAtlas he ν, fun h ↦
     (isPositiveDensityMeasure_iff_of_isAddHaarMeasure (Module.finBasis ℝ E).addHaar).2 fun x ↦ by
-      simpa only [extChartAt_eq_extend, (chartAt H x).extend_source] using
+      simpa only [extChartAt, (chartAt H x).extend_source] using
         h (chartAt H x) (IsManifold.chart_mem_maximalAtlas x) ((Module.finBasis ℝ E).addHaar)⟩
 
 end Atlas
@@ -242,13 +250,24 @@ def IsPositiveDensityMeasure.chartWeight {μ : Measure M}
     (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure] : E → ℝ :=
   (e.extend I).target.indicator (hμ.exists_density_of_mem_maximalAtlas he ν).choose
 
-/-- Off `(e.extend I).target`, the canonical chart weight vanishes. -/
-theorem IsPositiveDensityMeasure.chartWeight_eq_zero_of_notMem {μ : Measure M}
+/-- The canonical chart weight is strictly positive on `(e.extend I).target`. -/
+theorem IsPositiveDensityMeasure.chartWeight_pos {μ : Measure M}
     (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure]
-    {y : E} (hy : y ∉ (e.extend I).target) :
-    hμ.chartWeight he ν y = 0 :=
-  indicator_of_notMem hy _
+    {y : E} (hy : y ∈ (e.extend I).target) :
+    0 < hμ.chartWeight he ν y := by
+  rw [chartWeight, indicator_of_mem hy]
+  exact (hμ.exists_density_of_mem_maximalAtlas he ν).choose_spec.2.1 y hy
+
+/-- The canonical chart weight vanishes at a point iff the point lies outside
+`(e.extend I).target`. -/
+@[simp]
+theorem IsPositiveDensityMeasure.chartWeight_eq_zero_iff {μ : Measure M}
+    (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure] {y : E} :
+    hμ.chartWeight he ν y = 0 ↔ y ∉ (e.extend I).target := by
+  refine ⟨fun h hy ↦ (hμ.chartWeight_pos he ν hy).ne' h, fun hy ↦ ?_⟩
+  rw [chartWeight, indicator_of_notMem hy]
 
 /-- The canonical chart weight is continuous on `(e.extend I).target`. -/
 theorem IsPositiveDensityMeasure.continuousOn_chartWeight {μ : Measure M}
@@ -269,19 +288,10 @@ theorem IsPositiveDensityMeasure.measurable_chartWeight {μ : Measure M}
     ext y
     by_cases hy : y ∈ (e.extend I).target
     · exact indicator_of_mem hy _
-    · rw [indicator_of_notMem hy, hμ.chartWeight_eq_zero_of_notMem he ν hy]
+    · rw [indicator_of_notMem hy, (hμ.chartWeight_eq_zero_iff he ν).2 hy]
   rw [← hpiece]
   exact (hμ.continuousOn_chartWeight he ν).measurable_piecewise continuousOn_const
     (e.measurableSet_extend_target I)
-
-/-- The canonical chart weight is strictly positive on `(e.extend I).target`. -/
-theorem IsPositiveDensityMeasure.chartWeight_pos {μ : Measure M}
-    (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
-    (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure]
-    {y : E} (hy : y ∈ (e.extend I).target) :
-    0 < hμ.chartWeight he ν y := by
-  rw [chartWeight, indicator_of_mem hy]
-  exact (hμ.exists_density_of_mem_maximalAtlas he ν).choose_spec.2.1 y hy
 
 /-- The canonical chart weight is the density of `(μ.restrict e.source).map (e.extend I)`
 against `ν` restricted to `(e.extend I).target`. -/
@@ -296,43 +306,57 @@ theorem IsPositiveDensityMeasure.map_restrict_eq_withDensity_chartWeight {μ : M
   filter_upwards [ae_restrict_mem (e.measurableSet_extend_target I)] with y hy
   rw [chartWeight, indicator_of_mem hy]
 
-/-- Uniqueness of the continuous chart weight on `(e.extend I).target`: any continuous nonnegative
-function on `(e.extend I).target` presenting `(μ.restrict e.source).map (e.extend I)` against `ν`
-agrees with `hμ.chartWeight he ν` on `(e.extend I).target`. -/
+/-- Uniqueness of the continuous chart weight on `(e.extend I).target`: any continuous function
+on `(e.extend I).target` presenting `(μ.restrict e.source).map (e.extend I)` against `ν` agrees
+with `hμ.chartWeight he ν` on `(e.extend I).target`. -/
 theorem IsPositiveDensityMeasure.chartWeight_eqOn_target_of_map_restrict_eq {μ : Measure M}
     (hμ : IsPositiveDensityMeasure I μ)
     {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M)
     (ν : Measure E) [ν.IsAddHaarMeasure] {w : E → ℝ}
-    (hw : ContinuousOn w (e.extend I).target) (hw0 : ∀ y ∈ (e.extend I).target, 0 ≤ w y)
+    (hw : ContinuousOn w (e.extend I).target)
     (hmap : (μ.restrict e.source).map (e.extend I) =
       (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y)) :
     EqOn (hμ.chartWeight he ν) w (e.extend I).target := by
   have heq :
       (ν.restrict (e.extend I).target).withDensity
           (fun y ↦ ENNReal.ofReal (hμ.chartWeight he ν y)) =
-        (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y) :=
-    (hμ.map_restrict_eq_withDensity_chartWeight he ν).symm.trans hmap
-  rw [e.extend_target] at heq hw hw0 ⊢
-  exact I.eqOn_of_withDensity_ofReal_eq e.open_target
-    (by simpa only [e.extend_target] using hμ.continuousOn_chartWeight he ν) hw
-    (fun y hy ↦ (hμ.chartWeight_pos he ν (by simpa only [e.extend_target] using hy)).le) hw0 heq
+        (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (max (w y) 0) := by
+    refine (hμ.map_restrict_eq_withDensity_chartWeight he ν).symm.trans (hmap.trans ?_)
+    congr 1
+    ext y
+    simp
+  have hmax : EqOn (hμ.chartWeight he ν) (fun y ↦ max (w y) 0) (e.extend I).target := by
+    rw [e.extend_target] at heq hw ⊢
+    exact I.eqOn_of_withDensity_ofReal_eq e.open_target
+      (by simpa only [e.extend_target] using hμ.continuousOn_chartWeight he ν)
+      ((continuous_id.max continuous_const).comp_continuousOn hw)
+      (fun y hy ↦ (hμ.chartWeight_pos he ν (by simpa only [e.extend_target] using hy)).le)
+      (fun _ _ ↦ le_max_right _ _) heq
+  intro y hy
+  have hpos : 0 < max (w y) 0 := by
+    have h := hmax hy
+    dsimp only at h
+    rw [← h]
+    exact hμ.chartWeight_pos he ν hy
+  have hw_nn : 0 ≤ w y := (lt_of_not_ge fun hle ↦ hpos.ne' (max_eq_right hle)).le
+  exact (hmax hy).trans (max_eq_left hw_nn)
 
-/-- Function-level uniqueness of the continuous chart weight: any continuous nonnegative function
-on `(e.extend I).target` that vanishes off `(e.extend I).target` and presents
+/-- Function-level uniqueness of the continuous chart weight: any continuous function on
+`(e.extend I).target` that vanishes off `(e.extend I).target` and presents
 `(μ.restrict e.source).map (e.extend I)` against `ν` equals `hμ.chartWeight he ν`. -/
 theorem IsPositiveDensityMeasure.chartWeight_eq_of_map_restrict_eq {μ : Measure M}
     (hμ : IsPositiveDensityMeasure I μ)
     {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M)
     (ν : Measure E) [ν.IsAddHaarMeasure] {w : E → ℝ}
-    (hw : ContinuousOn w (e.extend I).target) (hw0 : ∀ y ∈ (e.extend I).target, 0 ≤ w y)
+    (hw : ContinuousOn w (e.extend I).target)
     (hw_out : ∀ y ∉ (e.extend I).target, w y = 0)
     (hmap : (μ.restrict e.source).map (e.extend I) =
       (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y)) :
     hμ.chartWeight he ν = w := by
   ext y
   by_cases hy : y ∈ (e.extend I).target
-  · exact hμ.chartWeight_eqOn_target_of_map_restrict_eq he ν hw hw0 hmap hy
-  · rw [hμ.chartWeight_eq_zero_of_notMem he ν hy, hw_out y hy]
+  · exact hμ.chartWeight_eqOn_target_of_map_restrict_eq he ν hw hmap hy
+  · rw [(hμ.chartWeight_eq_zero_iff he ν).2 hy, hw_out y hy]
 
 /-- Changing the reference additive Haar measure from `ν₁` to `ν₂` multiplies the chart weight by
 `Measure.addHaarScalarFactor ν₁ ν₂`. -/
@@ -346,35 +370,43 @@ theorem IsPositiveDensityMeasure.chartWeight_eq_addHaarScalarFactor_mul {μ : Me
       (ν₂.restrict (e.extend I).target).withDensity fun z ↦
         ENNReal.ofReal ((Measure.addHaarScalarFactor ν₁ ν₂ : ℝ) * hμ.chartWeight he ν₁ z) :=
     (hμ.map_restrict_eq_withDensity_chartWeight he ν₁).trans
-      (Measure.restrict_withDensity_ofReal_eq_addHaarScalarFactor_mul ν₁ ν₂
+      (Measure.restrict_withDensity_ofReal_eq_withDensity_ofReal_addHaarScalarFactor_mul ν₁ ν₂
         (e.measurableSet_extend_target I) _)
   exact hμ.chartWeight_eq_of_map_restrict_eq he ν₂
     (continuousOn_const.mul (hμ.continuousOn_chartWeight he ν₁))
-    (fun z hz ↦ mul_nonneg (Measure.addHaarScalarFactor ν₁ ν₂).coe_nonneg
-      (hμ.chartWeight_pos he ν₁ hz).le)
-    (fun z hz ↦ by rw [hμ.chartWeight_eq_zero_of_notMem he ν₁ hz, mul_zero])
+    (fun z hz ↦ by rw [(hμ.chartWeight_eq_zero_iff he ν₁).2 hz, mul_zero])
     hmap
 
-/-- Integration in coordinates against a positive continuous density measure over a measurable
-subset of a chart source. No measurability of `f` is required. -/
+/-- Integration in coordinates against a positive continuous density measure over an arbitrary
+(not necessarily measurable) subset of a chart source. No measurability of `f` is required. -/
 theorem IsPositiveDensityMeasure.setLIntegral_of_subset {μ : Measure M}
     (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure]
-    {s : Set M} (hs : MeasurableSet s) (hsub : s ⊆ e.source) (f : M → ℝ≥0∞) :
+    {s : Set M} (hsub : s ⊆ e.source) (f : M → ℝ≥0∞) :
     ∫⁻ x in s, f x ∂μ =
       ∫⁻ y in e.extend I '' s,
-        ENNReal.ofReal (hμ.chartWeight he ν y) * f ((e.extend I).symm y) ∂ν :=
-  e.setLIntegral_eq_of_map_restrict_eq I (hμ.continuousOn_chartWeight he ν)
-    (hμ.map_restrict_eq_withDensity_chartWeight he ν) hs hsub f
+        ENNReal.ofReal (hμ.chartWeight he ν y) * f ((e.extend I).symm y) ∂ν := by
+  have him : e.extend I '' s ⊆ (e.extend I).target :=
+    (image_mono (e.extend_source (I := I) ▸ hsub)).trans
+      (e.extend I).image_source_eq_target.subset
+  have hw_ae : AEMeasurable (fun y ↦ ENNReal.ofReal (hμ.chartWeight he ν y))
+      ((ν.restrict (e.extend I).target).restrict (e.extend I '' s)) :=
+    (ENNReal.continuous_ofReal.measurable.comp (hμ.measurable_chartWeight he ν)).aemeasurable
+  rw [e.setLIntegral_eq_setLIntegral_map_extend I μ hsub f,
+    hμ.map_restrict_eq_withDensity_chartWeight he ν,
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ _ hw_ae _
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
+    Measure.restrict_restrict_of_subset him]
+  rfl
 
-/-- Measuring a measurable subset of a chart source in coordinates. -/
+/-- Measuring an arbitrary (not necessarily measurable) subset of a chart source in coordinates. -/
 theorem IsPositiveDensityMeasure.measure_apply_of_subset {μ : Measure M}
     (hμ : IsPositiveDensityMeasure I μ) {e : OpenPartialHomeomorph M H}
     (he : e ∈ IsManifold.maximalAtlas I 1 M) (ν : Measure E) [ν.IsAddHaarMeasure]
-    {s : Set M} (hs : MeasurableSet s) (hsub : s ⊆ e.source) :
+    {s : Set M} (hsub : s ⊆ e.source) :
     μ s = ∫⁻ y in e.extend I '' s, ENNReal.ofReal (hμ.chartWeight he ν y) ∂ν := by
   simpa only [mul_one, setLIntegral_one] using
-    hμ.setLIntegral_of_subset he ν hs hsub (fun _ ↦ 1)
+    hμ.setLIntegral_of_subset he ν hsub (fun _ ↦ 1)
 
 /-- **Jacobian change-of-variables rule for chart weights.** On the overlap of two charts `e, e'`
 of the `C¹` maximal atlas, the weight in `e` equals the absolute Jacobian determinant of the

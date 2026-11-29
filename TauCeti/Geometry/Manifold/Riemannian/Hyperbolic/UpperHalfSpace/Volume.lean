@@ -140,10 +140,10 @@ theorem riemannianVolume_eq_withDensity :
       (volume.comap coe).withDensity
         fun x ↦ ENNReal.ofReal (height x ^ (Module.finrank ℝ E + 1))⁻¹ := by
   have hemb : MeasurableEmbedding (coe : UpperHalfSpace E → P) := measurableEmbedding_coe
-  rw [← hemb.comap_map (riemannianVolume J _), map_coe_riemannianVolume, ← range_coe,
-    ← hemb.map_comap, ← hemb.map_withDensity_comp, hemb.comap_map]
+  rw [← hemb.comap_map (riemannianVolume J _), map_coe_riemannianVolume, hemb.comap_withDensity,
+    hemb.comap_restrict]
   -- The density `t⁻ⁿ` composed with `coe` is `height⁻ⁿ`.
-  simp [Function.comp_def]
+  simp [Function.comp_def, snd_coe, height_pos]
 
 /-- **The volume of a product region of the upper half-space**: the points `(x, t)` with `x ∈ A`
 and `t ∈ T` have volume `vol A · ∫_{T ∩ (0, ∞)} t⁻ⁿ dt`, `n = dim E + 1`. -/

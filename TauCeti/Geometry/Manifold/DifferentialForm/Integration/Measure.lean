@@ -121,7 +121,7 @@ private theorem chartMeasure_apply (φ : RoughForm I M ℝ k) (α : M) {s : Set 
       ∫⁻ y in (extChartAt I α) '' (s ∩ (extChartAt I α).source),
         ENNReal.ofReal |φ.inChartAt α y (finBasisOfFinrankEq ℝ E hk.out)|
           ∂(finBasisOfFinrankEq ℝ E hk.out).addHaar := by
-  simpa only [chartMeasure, extChartAt_eq_extend, (chartAt H α).extend_source] using
+  simpa only [chartMeasure, extChartAt, (chartAt H α).extend_source] using
     (chartAt H α).localChartMeasure_apply I (finBasisOfFinrankEq ℝ E hk.out).addHaar _ hs
 
 omit [IsManifold I 1 M] in

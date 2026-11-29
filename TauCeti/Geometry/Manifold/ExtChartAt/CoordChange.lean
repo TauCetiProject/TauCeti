@@ -16,23 +16,19 @@ countable-subcover lemmas for extended charts `e.extend I` and extended coordina
 
 ## Main results
 
-* `ModelWithCorners.mem_extendCoordChange_source_iff`,
-  `ModelWithCorners.mem_extendCoordChange_target_iff`, and their projections: explicit
-  characterizations of `(I.extendCoordChange e e').source` and `.target`.
-* `ModelWithCorners.extend_mem_extendCoordChange_source` and
-  `ModelWithCorners.mem_extendCoordChange_source`: membership in `(I.extendCoordChange e e').source`
-  from overlap membership in `M` or in `(e.extend I).target`.
-* `ModelWithCorners.extendCoordChange_extend`, `ModelWithCorners.extendCoordChange_apply'`,
-  `ModelWithCorners.extend_symm_extendCoordChange`, and
-  `ModelWithCorners.extendCoordChange_comp_apply`: evaluation, cancellation, and triple-overlap
-  composition of `I.extendCoordChange`.
+* `ModelWithCorners.mem_extendCoordChange_source_iff` and its projections: explicit
+  characterization of `(I.extendCoordChange e e').source`.
+* `ModelWithCorners.extend_mem_extendCoordChange_source`: membership in
+  `(I.extendCoordChange e e').source` from overlap membership in `M`.
+* `ModelWithCorners.extendCoordChange_apply`, `ModelWithCorners.extend_symm_extendCoordChange`,
+  and `ModelWithCorners.extendCoordChange_comp_apply`: evaluation, cancellation, and
+  triple-overlap composition of `I.extendCoordChange`.
 * `OpenPartialHomeomorph.continuous_domRestrict_extend`: `e.extend I` restricted to `e.source` is
   continuous.
 * `OpenPartialHomeomorph.image_extend_preimage_inter`: transporting a preimage under `e₀.extend I`
   intersected with two chart sources into `e₁` equals the coordinate-change image.
 * `ModelWithCorners.exists_countable_subcover_extendCoordChange_source`: extracting a countable
-  subcover of `(e.extend I).target` by chart-overlap domains when the model space is second
-  countable.
+  subcover of a Lindelöf extended-chart target by chart-overlap domains.
 -/
 
 public section
@@ -82,33 +78,13 @@ theorem extend_symm_mem_source_of_mem_extendCoordChange_source {e e' : OpenParti
   e.extend_source (I := I) ▸
     (e.extend I).map_target (I.mem_extend_target_of_mem_extendCoordChange_source hy)
 
-/-- Membership in `(I.extendCoordChange e e').target` expressed in terms of `(e'.extend I).target`
-and `e.source`. -/
-theorem mem_extendCoordChange_target_iff {e e' : OpenPartialHomeomorph M H} {z : E} :
-    z ∈ (I.extendCoordChange e e').target ↔
-      z ∈ (e'.extend I).target ∧ (e'.extend I).symm z ∈ e.source := by
-  rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_target, PartialEquiv.symm_target,
-    e.extend_source]
-  rfl
-
-/-- A point in `(I.extendCoordChange e e').target` lies in `(e'.extend I).target`. -/
-theorem mem_extend_target_of_mem_extendCoordChange_target {e e' : OpenPartialHomeomorph M H}
-    {z : E} (hz : z ∈ (I.extendCoordChange e e').target) :
-    z ∈ (e'.extend I).target :=
-  (I.mem_extendCoordChange_target_iff.1 hz).1
-
-/-- A point in `(I.extendCoordChange e e').target` maps under `(e'.extend I).symm` into
-`e.source`. -/
-theorem extend_symm_mem_of_mem_extendCoordChange_target {e e' : OpenPartialHomeomorph M H}
-    {z : E} (hz : z ∈ (I.extendCoordChange e e').target) :
-    (e'.extend I).symm z ∈ e.source :=
-  (I.mem_extendCoordChange_target_iff.1 hz).2
-
 /-- An extended coordinate change sends points of its source into `(e'.extend I).target`. -/
 theorem extendCoordChange_mem_extend_target {e e' : OpenPartialHomeomorph M H} {y : E}
     (hy : y ∈ (I.extendCoordChange e e').source) :
-    I.extendCoordChange e e' y ∈ (e'.extend I).target :=
-  I.mem_extend_target_of_mem_extendCoordChange_target ((I.extendCoordChange e e').map_source hy)
+    I.extendCoordChange e e' y ∈ (e'.extend I).target := by
+  have h := (I.extendCoordChange e e').map_source hy
+  rw [← I.extendCoordChange_symm, PartialEquiv.symm_target] at h
+  exact I.mem_extend_target_of_mem_extendCoordChange_source h
 
 /-- The image in `e.extend I` of a point in the overlap `e.source ∩ e'.source` belongs to the
 source of `I.extendCoordChange e e'`. -/
@@ -118,48 +94,38 @@ theorem extend_mem_extendCoordChange_source {e e' : OpenPartialHomeomorph M H}
   rw [← OpenPartialHomeomorph.extend_image_source_inter]
   exact Set.mem_image_of_mem _ ⟨hx, hx'⟩
 
-/-- A point in `(e.extend I).target` whose inverse chart image belongs to `e'.source` lies in
-the source of `I.extendCoordChange e e'`. -/
-theorem mem_extendCoordChange_source {e e' : OpenPartialHomeomorph M H}
-    {y : E} (hy : y ∈ (e.extend I).target) (hy' : (e.extend I).symm y ∈ e'.source) :
-    y ∈ (I.extendCoordChange e e').source :=
-  I.mem_extendCoordChange_source_iff.2 ⟨hy, hy'⟩
-
-/-- Evaluating `I.extendCoordChange e e'` at any point `y` applies `(e.extend I).symm` followed by
-`e'.extend I`. -/
-theorem extendCoordChange_apply' {e e' : OpenPartialHomeomorph M H} (y : E) :
-    I.extendCoordChange e e' y = e'.extend I ((e.extend I).symm y) :=
-  PartialEquiv.trans_apply (e.extend I).symm (e'.extend I)
-
-/-- Evaluating `I.extendCoordChange e e'` at `e.extend I x` for `x ∈ e.source` gives
-`e'.extend I x`. -/
-theorem extendCoordChange_extend {e e' : OpenPartialHomeomorph M H} {x : M}
-    (hx : x ∈ e.source) :
-    I.extendCoordChange e e' (e.extend I x) = e'.extend I x := by
-  rw [I.extendCoordChange_apply', (e.extend I).left_inv (e.extend_source (I := I) ▸ hx)]
+/-- A change of extended charts sends the coordinate of a point in the first chart to its
+coordinate in the second chart. -/
+@[simp]
+theorem extendCoordChange_apply {e e' : OpenPartialHomeomorph M H}
+    {x : M} (hx : x ∈ e.source) :
+    I.extendCoordChange e e' (I (e x)) = I (e' x) := by
+  simp only [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply,
+    OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
+    Function.comp_apply, I.left_inv, e.left_inv hx]
 
 /-- Applying `(e'.extend I).symm` after `I.extendCoordChange e e'` on its source recovers
 `(e.extend I).symm`. -/
 theorem extend_symm_extendCoordChange {e e' : OpenPartialHomeomorph M H}
     {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     (e'.extend I).symm (I.extendCoordChange e e' y) = (e.extend I).symm y := by
-  rw [I.extendCoordChange_apply']
-  exact (e'.extend I).left_inv
-    (e'.extend_source (I := I) ▸ I.extend_symm_mem_of_mem_extendCoordChange_source hy)
+  rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply]
+  exact e'.extend_left_inv (I.extend_symm_mem_of_mem_extendCoordChange_source hy)
 
 /-- On the source of `I.extendCoordChange e e'`, composing `I.extendCoordChange e e'` with
 `I.extendCoordChange e' e''` agrees with `I.extendCoordChange e e''`. -/
 theorem extendCoordChange_comp_apply {e e' e'' : OpenPartialHomeomorph M H} {y : E}
     (hy : y ∈ (I.extendCoordChange e e').source) :
     I.extendCoordChange e' e'' (I.extendCoordChange e e' y) = I.extendCoordChange e e'' y := by
-  rw [I.extendCoordChange_apply' y,
-    I.extendCoordChange_extend (I.extend_symm_mem_of_mem_extendCoordChange_source hy),
-    I.extendCoordChange_apply' y]
+  rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply,
+    I.extend_symm_extendCoordChange hy]
+  rfl
 
-/-- Extract a countable subcover of `(e.extend I).target` by chart-overlap domains when the model
-space is second countable. -/
-theorem exists_countable_subcover_extendCoordChange_source [SecondCountableTopology E]
+/-- Extract a countable subcover of a Lindelöf extended-chart target `(e.extend I).target` by
+chart-overlap domains. -/
+theorem exists_countable_subcover_extendCoordChange_source
     (I : ModelWithCorners 𝕜 E H) (e : OpenPartialHomeomorph M H)
+    (hT : IsLindelof (e.extend I).target)
     {ι : Type*} {φ : ι → OpenPartialHomeomorph M H}
     (hcov_e : ∀ y ∈ (e.extend I).target, ∃ i, y ∈ (I.extendCoordChange e (φ i)).source) :
     ∃ t : Set ι, t.Countable ∧
@@ -167,7 +133,7 @@ theorem exists_countable_subcover_extendCoordChange_source [SecondCountableTopol
   have hopen (i : ι) : IsOpen (I.symm ⁻¹' (e.symm ≫ₕ φ i).source) :=
     (e.symm ≫ₕ φ i).open_source.preimage I.continuous_symm
   obtain ⟨t, ht, htcover⟩ :=
-    (HereditarilyLindelofSpace.isLindelof (e.extend I).target).elim_countable_subcover
+    hT.elim_countable_subcover
       (fun i ↦ I.symm ⁻¹' (e.symm ≫ₕ φ i).source) hopen fun y hy ↦ by
         obtain ⟨i, hyi⟩ := hcov_e y hy
         rw [I.extendCoordChange_source, I.image_eq] at hyi
@@ -195,18 +161,9 @@ theorem image_extend_preimage_inter (e₀ e₁ : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (A : Set E) :
     e₁.extend I '' ((e₀.extend I ⁻¹' A ∩ e₀.source) ∩ e₁.source) =
       I.extendCoordChange e₀ e₁ '' (A ∩ (I.extendCoordChange e₀ e₁).source) := by
-  ext z
-  refine ⟨fun ⟨x, ⟨⟨hxA, hx0⟩, hx1⟩, hxz⟩ ↦ ?_, fun ⟨y, ⟨hyA, hyΦ⟩, hyz⟩ ↦ ?_⟩
-  · refine ⟨e₀.extend I x, ⟨hxA, I.extend_mem_extendCoordChange_source hx0 hx1⟩, ?_⟩
-    rwa [I.extendCoordChange_extend hx0]
-  · have hyT : y ∈ (e₀.extend I).target := I.mem_extend_target_of_mem_extendCoordChange_source hyΦ
-    have hx0 : (e₀.extend I).symm y ∈ e₀.source :=
-      I.extend_symm_mem_source_of_mem_extendCoordChange_source hyΦ
-    have hx1 : (e₀.extend I).symm y ∈ e₁.source :=
-      I.extend_symm_mem_of_mem_extendCoordChange_source hyΦ
-    refine ⟨(e₀.extend I).symm y,
-      ⟨⟨by rw [Set.mem_preimage, (e₀.extend I).right_inv hyT]; exact hyA, hx0⟩, hx1⟩, ?_⟩
-    rwa [I.extendCoordChange_apply'] at hyz
+  rw [← e₀.extend_image_source_inter (I := I) e₁, ← Set.image_preimage_inter, Set.image_image,
+    Set.inter_assoc]
+  exact Set.image_congr fun x hx ↦ (I.extendCoordChange_apply hx.2.1).symm
 
 end OpenPartialHomeomorph
 

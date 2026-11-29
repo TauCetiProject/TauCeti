@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Jacobian determinants of extended coordinate changes
@@ -18,17 +17,15 @@ nonzero locus) is contained in the target chart's source.
 
 ## Main results
 
-* `ModelWithCorners.fderivWithin_extendCoordChange_range_eq_fderivWithin_source`:
-  `fderivWithin` over `Set.range I` agrees with `fderivWithin` over the overlap source.
 * `ModelWithCorners.continuousOn_abs_det_fderivWithin_extendCoordChange`: continuity of the
   absolute Jacobian determinant on the overlap source.
 * `ModelWithCorners.abs_det_fderivWithin_extendCoordChange_pos`: strict positivity of the absolute
   Jacobian determinant on the overlap source.
 * `ModelWithCorners.abs_det_fderivWithin_extendCoordChange_comp`: chain rule on triple chart
   overlaps.
-* `OpenPartialHomeomorph.continuousOn_abs_det_fderivWithin_extendCoordChange_mul`: continuity
-  of the extension-by-zero product with a continuous function whose topological support (the closure
-  of its nonzero locus) is contained in the target chart's source.
+* `OpenPartialHomeomorph.continuousOn_indicator_abs_det_fderivWithin_extendCoordChange_mul`:
+  continuity of the extension-by-zero product with a continuous function whose topological support
+  (the closure of its nonzero locus) is contained in the target chart's source.
 -/
 
 public section
@@ -36,13 +33,18 @@ public section
 open Set
 open scoped Manifold Topology
 
+section ExtendCoordChangeDet
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+namespace ModelWithCorners
+
 /-- On the source of an extended coordinate change, the `fderivWithin` over `Set.range I` agrees
 with the `fderivWithin` over the overlap source. -/
-theorem ModelWithCorners.fderivWithin_extendCoordChange_range_eq_fderivWithin_source
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
-    {M : Type*} [TopologicalSpace M]
+theorem fderivWithin_extendCoordChange_range_eq_fderivWithin_source
+    {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M]
     {e e' : OpenPartialHomeomorph M H} {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     fderivWithin 𝕜 (I.extendCoordChange e e') (Set.range I) y =
       fderivWithin 𝕜 (I.extendCoordChange e e') (I.extendCoordChange e e').source y := by
@@ -53,13 +55,6 @@ theorem ModelWithCorners.fderivWithin_extendCoordChange_range_eq_fderivWithin_so
   have h := nhdsWithin_restrict'' (Set.range I) (I.extendCoordChange_source_mem_nhdsWithin hy)
   rw [Set.inter_eq_right.2 hsub] at h
   exact nhdsWithin_eq_iff_eventuallyEqSet.1 h
-
-section ExtendCoordChangeDet
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-namespace ModelWithCorners
 
 /-- The absolute Jacobian determinant of a `C¹` extended coordinate change is continuous on
 its source. -/
@@ -106,7 +101,7 @@ theorem abs_det_fderivWithin_extendCoordChange_comp
     I.extend_mem_extendCoordChange_source hxe hxe'
   have hz_e'e'' : z ∈ (I.extendCoordChange e' e'').source :=
     I.extend_mem_extendCoordChange_source hxe' hxe''
-  have hΦy : I.extendCoordChange e e' y = z := I.extendCoordChange_extend hxe
+  have hΦy : I.extendCoordChange e e' y = z := I.extendCoordChange_apply hxe
   have hd1 : DifferentiableWithinAt ℝ (I.extendCoordChange e e') (Set.range I) y :=
     (I.contDiffWithinAt_extendCoordChange he he' hy_ee').differentiableWithinAt one_ne_zero
   have hd2 : DifferentiableWithinAt ℝ (I.extendCoordChange e' e'') (Set.range I) z :=
@@ -134,7 +129,7 @@ open Classical in
 continuous function whose topological support (the closure of its nonzero locus) is contained in
 the target chart's source and extending by zero outside the overlap gives a function continuous on
 `(e₀.extend I).target`. -/
-theorem OpenPartialHomeomorph.continuousOn_abs_det_fderivWithin_extendCoordChange_mul
+theorem OpenPartialHomeomorph.continuousOn_indicator_abs_det_fderivWithin_extendCoordChange_mul
     (e₀ e₁ : OpenPartialHomeomorph M H) (I : ModelWithCorners ℝ E H)
     (he₀ : e₀ ∈ IsManifold.maximalAtlas I 1 M) (he₁ : e₁ ∈ IsManifold.maximalAtlas I 1 M)
     {f : M → ℝ} (hf : Continuous f) (hsupp : tsupport f ⊆ e₁.source) :
@@ -158,7 +153,7 @@ theorem OpenPartialHomeomorph.continuousOn_abs_det_fderivWithin_extendCoordChang
       (Filter.eventuallyEq_of_mem hmem fun z hz ↦ Set.indicator_of_mem hz _)
       (Set.indicator_of_mem hyΦ _)
   · have hnotSupp : (e₀.extend I).symm y ∉ tsupport f := fun hmem ↦
-      hyΦ (I.mem_extendCoordChange_source hy (hsupp hmem))
+      hyΦ (I.mem_extendCoordChange_source_iff.2 ⟨hy, hsupp hmem⟩)
     have hmem : (e₀.extend I).symm ⁻¹' (tsupport f)ᶜ ∈ 𝓝[(e₀.extend I).target] y :=
       (e₀.continuousOn_extend_symm y hy).preimage_mem_nhdsWithin
         ((isClosed_tsupport f).isOpen_compl.mem_nhds hnotSupp)
