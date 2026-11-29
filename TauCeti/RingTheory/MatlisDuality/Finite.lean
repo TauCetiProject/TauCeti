@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Injective.Bidual
+public import TauCeti.RingTheory.Artinian.LinearMap
 public import TauCeti.RingTheory.MatlisDuality.Artinian
 public import TauCeti.RingTheory.MatlisDuality.Endomorphism
 import TauCeti.Algebra.Module.Dual.Bidual
@@ -38,22 +39,6 @@ public section
 noncomputable section
 
 universe u v w z
-
-namespace TauCeti
-
-/-- If `E` is Artinian over `R` and `S` acts on `E` commuting with `R`, then `Hom_S(M, E)` is
-Artinian over `R` for every finitely generated `S`-module `M`. -/
-theorem isArtinian_linearMap_of_finite {R S E : Type*} [Ring R] [Semiring S]
-    [AddCommGroup E] [Module R E] [Module S E] [SMulCommClass S R E] [IsArtinian R E]
-    (M : Type*) [AddCommMonoid M] [Module S M] [Module.Finite S M] :
-    IsArtinian R (M →ₗ[S] E) := by
-  classical
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' S M
-  let e := LinearEquiv.piRing S E (Fin n) R
-  exact isArtinian_of_injective (e.toLinearMap.comp (f.lcomp R E))
-    (e.injective.comp (LinearMap.lcomp_injective_of_surjective f hf))
-
-end TauCeti
 
 namespace TauCeti.IsInjectiveEnvelope
 
