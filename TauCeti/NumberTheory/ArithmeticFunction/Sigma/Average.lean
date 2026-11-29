@@ -61,6 +61,19 @@ noncomputable def divisorSummatory (x : ℝ) : ℝ := ∑ n ∈ Ioc 0 ⌊x⌋₊
 theorem divisorSummatory_def (x : ℝ) :
     divisorSummatory x = ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) := (rfl)
 
+/-- Replacing a real cutoff by its natural floor does not change the inclusive divisor sum. -/
+@[simp] theorem divisorSummatory_natFloor (x : ℝ) :
+    divisorSummatory (⌊x⌋₊ : ℝ) = divisorSummatory x := by
+  simp only [divisorSummatory_def, Nat.floor_natCast]
+
+/-- The inclusive divisor sum is zero below the first positive integer. -/
+theorem divisorSummatory_eq_zero_of_lt_one {x : ℝ} (hx : x < 1) : divisorSummatory x = 0 := by
+  rw [divisorSummatory_def, Nat.floor_eq_zero.2 hx, Ioc_self, sum_empty]
+
+/-- The inclusive divisor sum vanishes at zero. -/
+@[simp] theorem divisorSummatory_zero : divisorSummatory 0 = 0 :=
+  divisorSummatory_eq_zero_of_lt_one zero_lt_one
+
 /-- The Dirichlet divisor remainder `Δ(x) = D(x) - x (log x + 2γ - 1)`. -/
 noncomputable def divisorError (x : ℝ) : ℝ :=
   divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1))
@@ -68,6 +81,10 @@ noncomputable def divisorError (x : ℝ) : ℝ :=
 /-- The divisor remainder is the inclusive divisor sum minus the Dirichlet main term. -/
 theorem divisorError_def (x : ℝ) :
     divisorError x = divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1)) := (rfl)
+
+/-- The Dirichlet divisor remainder vanishes at zero. -/
+@[simp] theorem divisorError_zero : divisorError 0 = 0 := by
+  simp only [divisorError_def, divisorSummatory_zero, zero_mul, sub_zero]
 
 /-- For `a` above `√N`, the multiples `a b ≤ N` have `b ≤ √N`, so they are counted by `N / a`. -/
 private theorem card_filter_mul_le_of_sqrt_lt {N a : ℕ} (ha : N.sqrt < a) :

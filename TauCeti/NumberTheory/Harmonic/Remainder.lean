@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Harmonic.Bounds
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 public import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Explicit bounds for the harmonic remainder
@@ -152,23 +153,6 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
     rw [he]
     linarith
 
-/-- The quadratic quotient in the harmonic successor step is bounded by `exp (2 / t)` for
-`t ≥ 0`, using the cubic Taylor polynomial. -/
-private theorem harmonic_log_step_quotient_le_exp {t : ℝ} (ht : 0 ≤ t) :
-    (t ^ 2 + t + 1 / 2) / (t ^ 2 - t + 1 / 2) ≤ exp (2 / t) := by
-  rcases ht.eq_or_lt with rfl | ht
-  · norm_num
-  have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
-  have hTaylor : 1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6 ≤ exp (2 / t) := by
-    convert sum_le_exp_of_nonneg (by positivity : 0 ≤ 2 / t) 4 using 1
-    norm_num [Finset.sum_range_succ, Nat.factorial]
-  refine (div_le_iff₀ ha).2 (le_trans ?_ (mul_le_mul_of_nonneg_right hTaylor ha.le))
-  have hdiff : (1 + 2 / t + (2 / t) ^ 2 / 2 + (2 / t) ^ 3 / 6) * (t ^ 2 - t + 1 / 2) -
-      (t ^ 2 + t + 1 / 2) = (t ^ 2 - t + 2) / (3 * t ^ 3) := by field
-  have hnonneg := div_nonneg (by linarith : 0 ≤ t ^ 2 - t + 2)
-    (by positivity : 0 ≤ 3 * t ^ 3)
-  linarith
-
 /-- A logarithmic upper bound for the harmonic numbers:
 `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`. This form controls the maximum of the smooth remainder
 in the fractional-part version of Dirichlet's hyperbola identity. -/
@@ -197,7 +181,8 @@ theorem harmonic_sub_eulerMascheroniConstant_le_log_div_two (n : ℕ) :
     have ht : 0 < t := Nat.cast_add_one_pos k
     have ha : 0 < t ^ 2 - t + 1 / 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
     have hb : 0 < t ^ 2 + t + 1 / 2 := by positivity
-    have hlog := (log_le_iff_le_exp (div_pos hb ha)).2 (harmonic_log_step_quotient_le_exp ht.le)
+    have hlog := (log_le_iff_le_exp (div_pos hb ha)).2
+      (sq_add_add_half_div_sq_sub_add_half_le_exp_two_div ht.le)
     have ha' : t ^ 2 - t + 1 / 2 = (k : ℝ) ^ 2 + k + 1 / 2 := by dsimp [t]; ring
     rw [log_div hb.ne' ha.ne', ha'] at hlog
     have hstep : f (k + 1) - f k =
