@@ -21,7 +21,13 @@ sums at principal level.
 The class-stabilizer conclusions correspond to `New.Data.classAut_eq_bot_of_le_levelOf_chosenPlace`
 and `New.Data.card_classAut_dvd_chosenGroupOrder` in `New/UpperBound/Objects/LiftChains.lean`
 of lsernau/grh-lean, revision `72fead1`. The local argument uses Serre's congruence lemma
-instead of bounding characteristic polynomial coefficients at the infinite places.
+instead of bounding characteristic polynomial coefficients at the infinite places. The
+order divisibility argument is an application of Minkowski's congruence method.
+
+## References
+
+* H. Minkowski, *Zur Theorie der positiven quadratischen Formen*, J. Reine Angew. Math. 101 (1887),
+  196–202.
 -/
 
 public section
@@ -34,9 +40,9 @@ open Matrix.GeneralLinearGroup (map isMulTorsionFree_ker_map_toZMod)
 variable {G n : Type*} [Group G] [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime]
   {Γ K : Subgroup G} {g : G}
 
-/-- A finite class stabilizer has order dividing `|GL n (ZMod p)|` if its integral level
-admits a projection to `GL n ℤ_[p]` compatible with a projection to `GL n ℚ_[p]` that is
-faithful on the left subgroup `Γ`. -/
+/-- At an odd prime `p`, if the level-side stabilizer `K ∩ g⁻¹Γg` is torsion, its conjugate
+`Γ ∩ gKg⁻¹` has order dividing `|GL n (ZMod p)|`, provided the projection from `K` to
+`GL n ℤ_[p]` is compatible with a projection to `GL n ℚ_[p]` that is faithful on `Γ`. -/
 theorem natCard_mackeySubgroup_dvd_card_GL_zmod (hp : Odd p)
     (π : G →* GL n ℚ_[p]) (hπ : Set.InjOn π Γ) (ρ : K →* GL n ℤ_[p])
     (hρ : (map (algebraMap ℤ_[p] ℚ_[p])).comp ρ = π.domRestrict K)

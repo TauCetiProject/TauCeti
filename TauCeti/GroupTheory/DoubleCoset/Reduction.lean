@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti
 
-variable {G A B C : Type*} [Group G] [Group A] [Group B] [Group C]
+variable {G A B C : Type*} [Group G] [MulOneClass A] [Group B] [Group C]
   {Γ K : Subgroup G} {g : G}
 
 /-- Reduction is injective on a torsion double-coset stabilizer if the local projection is
@@ -42,12 +42,14 @@ theorem injective_comp_mackeyToK_of_isMulTorsionFree_ker
     have ht : g * t * g⁻¹ ∈ Γ := by simpa using (mem_mackeySubgroup_iff.mp t.property).2
     have he : π (g * s * g⁻¹) = π (g * t * g⁻¹) := by
       simp only [map_mul, ← hfπ s, ← hfπ t, hst]
-    exact Subtype.ext ((MulAut.conj g).injective (hπ hs ht he))
+    exact Subtype.ext ((MulAut.conj g).injective (by
+      simpa only [MulAut.conj_apply] using hπ hs ht he))
   have htorsion : IsMulTorsion f.range := by
     rintro ⟨_, s, rfl⟩
     exact Submonoid.isOfFinOrder_coe.mp (f.isOfFinOrder (hS s))
-  let f' := f.codRestrict f.range fun s ↦ ⟨s, rfl⟩
-  exact (r.injective_domRestrict_of_isMulTorsion htorsion).comp
-    (fun _ _ h ↦ hf (congrArg Subtype.val h) : Function.Injective f')
+  have hr : Set.InjOn r f.range :=
+    Set.injOn_iff_injective.mpr (r.injective_domRestrict_of_isMulTorsion htorsion)
+  intro s t h
+  exact hf (hr ⟨s, rfl⟩ ⟨t, rfl⟩ h)
 
 end TauCeti
