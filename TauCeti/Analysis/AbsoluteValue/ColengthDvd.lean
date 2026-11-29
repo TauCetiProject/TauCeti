@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
+public import TauCeti.Algebra.Module.Submodule.IntegralVectors
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
-public import TauCeti.RingTheory.Valuation.IntegralVectors
 
 /-!
 # Colength of the integral vectors in a scaled image
@@ -35,12 +35,12 @@ theorem map_smul_integralVectors {K R V U : Type*} [Field K] [Semifield R] [Line
     (h : M.ColengthDvd S z) {I : Sort*} (a : I → U →ₗ[K] K) (f : V →ₗ[K] U)
     {c : K} {b : R} (hc : w c ≤ b) (hS : ∀ v ∈ S, ∀ i, w (a i (f v)) ≤ b⁻¹) :
     (M.map ((c • f).restrictScalars (w.valuationSubring hw))).ColengthDvd
-      ((w.valuationSubring hw).integralVectors
+      (Submodule.integralVectors (w.valuationSubring hw)
         (fun i ↦ (a i).restrictScalars (w.valuationSubring hw))) z := by
   apply h.map _ le_sup_left
   intro x hx
   obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hx
-  simp only [ValuationSubring.mem_integralVectors_iff, AbsoluteValue.mem_valuationSubring_iff,
+  simp only [SubsemiringClass.mem_integralVectors_iff, AbsoluteValue.mem_valuationSubring_iff,
     LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul, smul_eq_mul, map_mul]
   intro i
   calc
