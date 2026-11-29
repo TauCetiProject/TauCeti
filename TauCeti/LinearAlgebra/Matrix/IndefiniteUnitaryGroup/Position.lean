@@ -417,13 +417,10 @@ theorem star_dotProduct_pow_mulVec (hP : IsStationaryPosition J J' μ μ' ι ι'
     star (μ ^ a *ᵥ v.col 0) ⬝ᵥ J *ᵥ (μ ^ b *ᵥ v.col 0) =
       if a + b = 2 * d then (vᴴ * J * v) (Fin.last d) (Fin.last d) else 0 := by
   -- As `μ` is self-adjoint, the product depends only on `a + b`.
+  have h₁ : μᴴ * J = J * μ := by rw [← mul_formAdjoint hJu, hμ]
+  have hs : SemiconjBy J μ μᴴ := h₁.symm
   have h_adj (c : ℕ) : (μ ^ c)ᴴ * J = J * μ ^ c := by
-    induction c with
-    | zero => simp
-    | succ c ih =>
-      have h₁ : μᴴ * J = J * μ := by rw [← mul_formAdjoint hJu, hμ]
-      rw [pow_succ, conjTranspose_mul, Matrix.mul_assoc, ih, ← Matrix.mul_assoc, h₁,
-        Matrix.mul_assoc, ← pow_succ', pow_succ]
+    simpa only [conjTranspose_pow] using (hs.pow_right c).symm
   have h_sum (a b : ℕ) : star (μ ^ a *ᵥ v.col 0) ⬝ᵥ J *ᵥ (μ ^ b *ᵥ v.col 0) =
       star (v.col 0) ⬝ᵥ (J * μ ^ (a + b)) *ᵥ v.col 0 := by
     rw [pow_add, ← Matrix.mul_assoc, ← h_adj]
