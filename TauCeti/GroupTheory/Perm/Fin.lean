@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
+public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.GroupTheory.Perm.Basic
@@ -54,6 +55,7 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
+* `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
 public section
@@ -123,6 +125,12 @@ theorem exists_perm_mem_iff_val_lt_card {n : ℕ} (S : Finset (Fin n)) :
   exact ⟨(Fintype.equivOfCardEq h₁).extendSubtype, fun i ↦
     ⟨fun h ↦ by_contra fun hi ↦ Equiv.extendSubtype_not_mem _ i hi h,
       fun hi ↦ Equiv.extendSubtype_mem _ i hi⟩⟩
+
+/-- Reversing indices twice via `Fin.revPerm` is the identity permutation. -/
+@[simp]
+theorem revPerm_mul_self {n : ℕ} : (revPerm : Equiv.Perm (Fin n)) * revPerm = 1 := by
+  ext i
+  simp [revPerm_apply]
 
 end Fin
 
@@ -378,15 +386,14 @@ lemma insertLastEquiv_apply {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
 @[simp]
 lemma insertLastEquiv_apply_self {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) :
     insertLastEquiv n (p, σ) p = Fin.last n := by
-  rw [insertLastEquiv_apply]
-  exact snocFin_symm_self p σ⁻¹
+  rw [insertLastEquiv_apply, Perm.inv_def, snocFin_symm_self]
 
 /-- At any position `p.succAbove j`, `insertLastEquiv n (p, σ)` takes the shifted value
 `Fin.castSucc (σ j)`. -/
 @[simp]
 lemma insertLastEquiv_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fin n)) (j : Fin n) :
     insertLastEquiv n (p, σ) (p.succAbove j) = (σ j).castSucc := by
-  rw [insertLastEquiv_apply]
+  rw [insertLastEquiv_apply, Perm.inv_def]
   simpa using snocFin_symm_succAbove p σ⁻¹ (σ j)
 
 /-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the inserted position of `Fin.last n`
@@ -394,16 +401,8 @@ is `τ.symm (Fin.last n)`. -/
 @[simp]
 lemma insertLastEquiv_symm_fst {n : ℕ} (τ : Perm (Fin (n + 1))) :
     ((insertLastEquiv n).symm τ).1 = τ.symm (Fin.last n) := by
-  apply τ.injective
-  rw [Equiv.apply_symm_apply]
-  have h : insertLastEquiv n (((insertLastEquiv n).symm τ).1,
-      ((insertLastEquiv n).symm τ).2) = τ :=
-    (insertLastEquiv n).apply_symm_apply τ
-  calc
-    τ ((insertLastEquiv n).symm τ).1
-      = insertLastEquiv n (((insertLastEquiv n).symm τ).1, ((insertLastEquiv n).symm τ).2)
-          ((insertLastEquiv n).symm τ).1 := by rw [h]
-    _ = Fin.last n := insertLastEquiv_apply_self _ _
+  obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
+  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, insertLastEquiv_apply_self]
 
 /-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the smaller permutation evaluates at
 `j` to `τ` evaluated at `(τ.symm (Fin.last n)).succAbove j`, shifted by `Fin.castSucc`. -/
@@ -411,16 +410,8 @@ lemma insertLastEquiv_symm_fst {n : ℕ} (τ : Perm (Fin (n + 1))) :
 lemma castSucc_insertLastEquiv_symm_snd {n : ℕ} (τ : Perm (Fin (n + 1))) (j : Fin n) :
     (((insertLastEquiv n).symm τ).2 j).castSucc =
       τ ((τ.symm (Fin.last n)).succAbove j) := by
-  rw [← insertLastEquiv_symm_fst]
-  have h : insertLastEquiv n (((insertLastEquiv n).symm τ).1,
-      ((insertLastEquiv n).symm τ).2) = τ :=
-    (insertLastEquiv n).apply_symm_apply τ
-  calc
-    (((insertLastEquiv n).symm τ).2 j).castSucc
-      = insertLastEquiv n (((insertLastEquiv n).symm τ).1, ((insertLastEquiv n).symm τ).2)
-          (((insertLastEquiv n).symm τ).1.succAbove j) :=
-        (insertLastEquiv_apply_succAbove _ _ j).symm
-    _ = τ (((insertLastEquiv n).symm τ).1.succAbove j) := by rw [h]
+  obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
+  rw [← insertLastEquiv_symm_fst, Equiv.symm_apply_apply, insertLastEquiv_apply_succAbove]
 
 end Equiv.Perm
 
