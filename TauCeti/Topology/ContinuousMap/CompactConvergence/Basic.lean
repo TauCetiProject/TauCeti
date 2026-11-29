@@ -30,7 +30,7 @@ records two basic properties of compact convergence:
 
 * `TotallyBounded.biUnion_image`: if `A ⊆ C(X, E)` is totally bounded and `K ⊆ X` is compact, then
   the set `⋃ g ∈ A, g '' K` of all values on `K` is totally bounded.
-* `Filter.Tendsto.tendstoUniformlyOn_comp_continuousMap` and
+* `Filter.Tendsto.tendstoUniformlyOn_comp_of_continuousOn` and
   `TauCeti.tendstoUniformlyOn_comp_of_tendsto_domRestrict`: postcomposing compact-open
   convergent maps with a map continuous on an open neighbourhood of the limit image yields uniform
   convergence on compact subsets.
@@ -71,7 +71,7 @@ open Filter Topology
 /-- If continuous maps `u i → v` in the compact-open topology on `C(X, M)` along a filter `l`,
 and `g : M → Y` is continuous on an open set `V` containing `v '' C'` for a compact set `C'`, then
 `g ∘ u i → g ∘ v` uniformly on `C'` along `l`. -/
-theorem _root_.Filter.Tendsto.tendstoUniformlyOn_comp_continuousMap {X M Y ι : Type*}
+theorem _root_.Filter.Tendsto.tendstoUniformlyOn_comp_of_continuousOn {X M Y ι : Type*}
     [TopologicalSpace X] [TopologicalSpace M] [UniformSpace Y]
     {l : Filter ι} {u : ι → C(X, M)} {v : C(X, M)} (hlim : Tendsto u l (𝓝 v))
     {V : Set M} (hV : IsOpen V) {g : M → Y} (hg : ContinuousOn g V)
@@ -112,8 +112,8 @@ theorem _root_.Filter.Tendsto.tendstoUniformlyOn_comp_continuousMap {X M Y ι : 
 
 namespace TauCeti
 
-/-- Variant of `Filter.Tendsto.tendstoUniformlyOn_comp_continuousMap` for functions `u i, v : X → M`
-that are continuous on `U₀` and converge in `C(U₀, M)`. -/
+/-- Variant of `Filter.Tendsto.tendstoUniformlyOn_comp_of_continuousOn` for functions
+`u i, v : X → M` that are continuous on `U₀` and converge in `C(U₀, M)`. -/
 theorem tendstoUniformlyOn_comp_of_tendsto_domRestrict {X M Y ι : Type*}
     [TopologicalSpace X] [TopologicalSpace M] [UniformSpace Y]
     {l : Filter ι} {U₀ : Set X} {u : ι → X → M} {v : X → M}
@@ -125,7 +125,7 @@ theorem tendstoUniformlyOn_comp_of_tendsto_domRestrict {X M Y ι : Type*}
     TendstoUniformlyOn (fun i ↦ g ∘ u i) (g ∘ v) l C' := by
   have hK : IsCompact (((↑) : U₀ → X) ⁻¹' C') :=
     IsInducing.subtypeVal.isCompact_preimage' hC' (by simpa [Subtype.range_coe_subtype] using hC'U₀)
-  have hcoe := hlim.tendstoUniformlyOn_comp_continuousMap hV hg hK (fun x hx ↦ hvV hx)
+  have hcoe := hlim.tendstoUniformlyOn_comp_of_continuousOn hV hg hK (fun x hx ↦ hvV hx)
   rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe] at hcoe ⊢
   intro s hs
   filter_upwards [hcoe s hs] with i hi x

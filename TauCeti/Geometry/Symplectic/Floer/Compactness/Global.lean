@@ -428,7 +428,8 @@ section SmoothCompactness
 /-- **Global `C¹` Gromov–Floer compactness for smooth solutions on a manifold over a compact
 parameter window.** Combines
 `exists_pos_forall_tendsto_tendsto_compactOpen_subseq_off_finset_of_isCompact`
-with `contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric` when the parameter space
+with `contMDiffOn_one_isComplexLinearMap_tendstoUniformlyOn_fderiv_of_tendsto_floer_parametric`
+when the parameter space
 `P` is finite-dimensional and the solutions `u_k` are smooth (`C^∞`). In addition to compact-open
 convergence in `C(↥(Ω \ ↑Z), M)` and energy quantization off the finite bubbling set `Z ⊆ Ω`, the
 limit `v` is `C¹` on `Ω \ Z`, solves the intrinsic Floer equation for the limit parameter `p₀` at
@@ -505,8 +506,8 @@ theorem exists_pos_forall_tendsto_tendsto_compactOpen_contMDiffOn_one_subseq_off
         (u (φ n)) y := by
     simpa using hconc
   obtain ⟨hv_cmd, hv_fl, hch_fd⟩ :=
-    hω.contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric hW
-      (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) (hJ.of_le (by norm_num))
+    hω.contMDiffOn_one_isComplexLinearMap_tendstoUniformlyOn_fderiv_of_tendsto_floer_parametric
+      hW (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) (hJ.of_le (by norm_num))
       (hΩ.sdiff Z.finite_toSet.isClosed) hplim (fun y hy ↦ hCDKW ⟨hp₀, hΩD hy.1, hvK hy⟩)
       (fun n ↦ (hu (φ n)).mono sdiff_subset) (fun n y hy ↦ hfl (φ n) y hy.1) hvc hlim
       fun α C' hC' hC'Z hvα ↦ (hch α C' hC' hC'Z hvα).2

@@ -21,7 +21,7 @@ This file upgrades compact-open convergence of smooth Floer solutions on a manif
 convergence in charts and passage of the intrinsic Floer equation `(dv - X_{K_{p₀}})^{0,1} = 0`
 to the limit, assuming eventual uniform bounds on chart differentials
 (`TauCeti.SmoothTwoForm.IsNondegenerate.`
-`contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric`).
+`contMDiffOn_one_isComplexLinearMap_tendstoUniformlyOn_fderiv_of_tendsto_floer_parametric`).
 
 The proof localizes in extended charts around each point, reads `J` and `X_K` in coordinates via
 `Floer.almostComplexInChartAt` and `SmoothTwoForm.hamiltonianOneFormInChartAt`, and applies the
@@ -101,41 +101,32 @@ private theorem chart_c1_on_ball {P : Type*} [NormedAddCommGroup P] [NormedSpace
   -- Step 2: Set up the `C¹` coordinate Floer data on `ℝ × ℝ` in the chart at `α`.
   have hXsM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 1) (by simp) hW hKs
   have hXtM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 1) (by simp) hW hKt
-  let g : (P × (ℝ × ℝ)) × E → P × ((ℝ × ℝ) × E) := Equiv.prodAssoc P (ℝ × ℝ) E
-  have hg : ContDiff ℝ 1 g := contDiff_prodAssoc
-  set S₀ : Set (P × ((ℝ × ℝ) × E)) :=
-    {q | q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W}
-  have hS₀ : IsOpen S₀ := isOpen_inter_preimage_prod_extChartAt_symm (I := I) α hW
-  have hJ' : ContDiffOn ℝ 1
-      (fun q : (P × (ℝ × ℝ)) × E ↦ Floer.almostComplexInChartAt I α (J q.1.1) (q.1.2, q.2))
-      (g ⁻¹' S₀) :=
-    (Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 1) (by simp) α hJ).comp
-      hg.contDiffOn (mapsTo_preimage g S₀)
-  have hXs' : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks))
-      (g ⁻¹' S₀) :=
-    ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1) (by simp) α hXsM).comp
-      hg.contDiffOn (mapsTo_preimage g S₀)).congr fun q _ ↦
-        ω.hamiltonianVectorFieldInChartAt_uncurry α Ks q.1.1 q.1.2 q.2
-  have hXt' : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Kt))
-      (g ⁻¹' S₀) :=
-    ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1) (by simp) α hXtM).comp
-      hg.contDiffOn (mapsTo_preimage g S₀)).congr fun q _ ↦
-        ω.hamiltonianVectorFieldInChartAt_uncurry α Kt q.1.1 q.1.2 q.2
+  set S₀ : Set ((P × (ℝ × ℝ)) × E) :=
+    {q | q.2 ∈ e.target ∧ (q.1.1, (q.1.2, e.symm q.2)) ∈ W}
+  have hS₀ : IsOpen S₀ :=
+    (isOpen_inter_preimage_prod_extChartAt_symm (I := I) α hW).preimage
+      (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous
+  have hJ' : ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I α (Function.uncurry J)) S₀ :=
+    Floer.contDiffOn_almostComplexInChartAt_uncurry_of_contMDiffOn (by simp) α hJ
+  have hXs' : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks)) S₀ :=
+    ω.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry (by simp) α hXsM
+  have hXt' : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Kt)) S₀ :=
+    ω.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry (by simp) α hXtM
   have hX' : ContDiffOn ℝ 1
-      (ω.hamiltonianOneFormInChartAt α (Function.uncurry Ks) (Function.uncurry Kt)) (g ⁻¹' S₀) :=
+      (ω.hamiltonianOneFormInChartAt α (Function.uncurry Ks) (Function.uncurry Kt)) S₀ :=
     ω.contDiffOn_hamiltonianOneFormInChartAt hXs' hXt'
   obtain ⟨hv_cd, hconv_tail, hCR_v⟩ :=
     Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric
-      (J := fun q : (P × (ℝ × ℝ)) × E ↦ Floer.almostComplexInChartAt I α (J q.1.1) (q.1.2, q.2))
+      (J := Floer.almostComplexInChartAt I α (Function.uncurry J))
       (X := ω.hamiltonianOneFormInChartAt α (Function.uncurry Ks) (Function.uncurry Kt))
-      (hS₀.preimage hg.continuous) hJ' hX' isOpen_ball
+      hS₀ hJ' hX' isOpen_ball
       (p := fun n ↦ p (n + N)) (p₀ := p₀)
       (u := fun n ↦ e ∘ u (n + N)) (v := e ∘ v)
       (hp.comp (tendsto_add_atTop_nat N))
       (fun y hy ↦ by
         have hysrc := hcl_v (ball_subset_closedBall hy)
         refine ⟨e.map_source hysrc, ?_⟩
-        simpa only [g, Equiv.prodAssoc_apply, Function.comp_apply, e.left_inv hysrc] using
+        simpa only [Function.comp_apply, e.left_inv hysrc] using
           hvW y (hcl_Ω (ball_subset_closedBall hy)))
       (fun n ↦ contMDiffOn_iff_contDiffOn.1 <|
         (contMDiffOn_extChartAt (n := (⊤ : ℕ∞))).comp
@@ -151,7 +142,8 @@ private theorem chart_c1_on_ball {P : Type*} [NormedAddCommGroup P] [NormedSpace
         have hsrc : u (n + N) y ∈ e.source := (hN (n + N) (Nat.le_add_left N n)).1 hzcl
         have hdiff : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u (n + N)) y :=
           ((hu (n + N)).mdifferentiableOn (by simp)).mdifferentiableAt (hΩ.mem_nhds hzΩ)
-        simpa only [e, Function.comp_apply, SmoothTwoForm.hamiltonianOneFormInChartAt_uncurry,
+        simpa only [e, Function.comp_apply, Floer.almostComplexInChartAt_uncurry,
+          SmoothTwoForm.hamiltonianOneFormInChartAt_uncurry,
           SmoothTwoForm.hamiltonianOneFormInChartAt_stdComplexLineImag,
           SmoothTwoForm.hamiltonianOneFormInChartAt_stdComplexLineReal] using
           (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
@@ -174,7 +166,8 @@ private theorem chart_c1_on_ball {P : Type*} [NormedAddCommGroup P] [NormedSpace
     exact tendstoLocallyUniformlyOn_map_iff.2 hconv_tail
   refine ⟨r, hr, ball_subset_closedBall.trans hcl_Ω, hcl_v.mono_left ball_subset_closedBall, hv_cd,
     hconv_real, ?_⟩
-  simpa only [Function.comp_apply, SmoothTwoForm.hamiltonianOneFormInChartAt_uncurry,
+  simpa only [Function.comp_apply, Floer.almostComplexInChartAt_uncurry,
+    SmoothTwoForm.hamiltonianOneFormInChartAt_uncurry,
     SmoothTwoForm.hamiltonianOneFormInChartAt_stdComplexLineImag,
     SmoothTwoForm.hamiltonianOneFormInChartAt_stdComplexLineReal] using
     hCR_v z₀ (mem_ball_self hr)
@@ -192,7 +185,7 @@ Then `v` is `C¹` on `Ω`, solves the intrinsic Floer equation `(dv - X_{K_{p₀
 `J_{p₀}` at every point of `Ω`, and in every chart `extChartAt I α`, the differentials
 `d(extChartAt I α ∘ u_n)` converge uniformly to `d(extChartAt I α ∘ v)` on every compact
 `C' ⊆ Ω` with `MapsTo v C' (extChartAt I α).source`. -/
-theorem contMDiffOn_one_and_isComplexLinearMap_of_tendsto_floer_parametric
+theorem contMDiffOn_one_isComplexLinearMap_tendstoUniformlyOn_fderiv_of_tendsto_floer_parametric
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     [I.Boundaryless] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}

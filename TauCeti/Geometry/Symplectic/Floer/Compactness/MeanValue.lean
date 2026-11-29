@@ -346,24 +346,15 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
   let L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
   have hXsM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 2) (by simp) hW hKs
   have hXtM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 2) (by simp) hW hKt
-  have hCDKWα : C ×ˢ (D ×ˢ Kα) ⊆
-      {q : P × ((ℝ × ℝ) × E) | q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
-    fun q hq ↦ ⟨hKαt hq.2.2, hCDKW ⟨hq.1, hq.2.1, ⟨q.2.2, hq.2.2, rfl⟩⟩⟩
-  have hswap : MapsTo (Homeomorph.prodAssoc P (ℝ × ℝ) E) ((C ×ˢ D) ×ˢ Kα) (C ×ˢ (D ×ˢ Kα)) :=
-    fun ⟨⟨_, _⟩, _⟩ ⟨⟨hp, hz⟩, hy⟩ ↦ ⟨hp, hz, hy⟩
+  have hCDKWα : (C ×ˢ D) ×ˢ Kα ⊆
+      {q : (P × (ℝ × ℝ)) × E | q.2 ∈ e.target ∧ (q.1.1, (q.1.2, e.symm q.2)) ∈ W} :=
+    fun ⟨⟨p, z⟩, y⟩ ⟨⟨hp, hz⟩, hy⟩ ↦ ⟨hKαt hy, hCDKW ⟨hp, hz, ⟨y, hy, rfl⟩⟩⟩
   have hJ' : ContinuousOn (Floer.almostComplexInChartAt I α (Function.uncurry J))
       ((C ×ˢ D) ×ˢ Kα) :=
-    ((Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
-        α hJ).continuousOn.comp
-      (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
-      (fun q hq ↦ hCDKWα (hswap hq))).congr
-      fun ⟨⟨p, z⟩, y⟩ _ ↦ Floer.almostComplexInChartAt_uncurry J p z y
+    (Floer.continuousOn_almostComplexInChartAt_uncurry α hJ.continuousOn).mono hCDKWα
   have hXs' : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks))
       ((C ×ˢ D) ×ˢ Kα) :=
-    ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXsM).continuousOn.comp
-      (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
-      (fun q hq ↦ hCDKWα (hswap hq))).congr
-      fun ⟨⟨p, z⟩, y⟩ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α Ks p z y
+    (ω.continuousOn_hamiltonianVectorFieldInChartAt_uncurry α hXsM.continuousOn).mono hCDKWα
   obtain ⟨A, hA, B, hB, hbd⟩ :=
     hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le α hC hD hKα hKαt hJ' hXs' hJt
   obtain ⟨C₀, hC₀, D₀, hD₀, h_rev⟩ :=
