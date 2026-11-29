@@ -13,7 +13,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
-import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Convolution.Young
 
 /-!

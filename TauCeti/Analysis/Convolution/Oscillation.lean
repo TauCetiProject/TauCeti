@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
