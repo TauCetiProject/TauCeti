@@ -37,11 +37,12 @@ character** `ψ_v = adicCompletionAddChar K v` of `K_v`. This file proves:
 ## Sign convention
 
 On `K` the finite part `ψ_f` is `exp (2πi Tr_{K/ℚ} ·)`, and the infinite part of the standard
-adelic character carries the opposite sign. Tate's local character `exp (-2πi {x}_p)` (Tate, §2.2)
-at the finite places is the inverse `ψ_v⁻¹`. A character and its inverse have the same
-annihilators, conductor exponent (`AddChar.conductorExponent_inv`) and self-dual measure
-(`AddChar.selfDualMeasure_inv`), so the annihilator, conductor-exponent and self-dual-measure
-statements here hold verbatim for `ψ_v⁻¹`.
+adelic character carries the opposite sign. This agrees with Tate's character `exp (2πi λ(x))`
+(Tate, §2.2), where `λ` is the fractional part at `p` and `λ(x) = -x` at `∞`. The opposite
+convention `exp (-2πi {x}_p)` at the finite places is the inverse `ψ_v⁻¹`. A character and its
+inverse have the same annihilators, conductor exponent (`AddChar.conductorExponent_inv`) and
+self-dual measure (`AddChar.selfDualMeasure_inv`), so the annihilator, conductor-exponent and
+self-dual-measure statements here hold verbatim for `ψ_v⁻¹`.
 
 ## Main definitions
 
