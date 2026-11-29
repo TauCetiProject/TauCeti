@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 /-!
 # The projective valence formula on the compactified quotient
 
-For finite-index `Γ ≤ SL(2, ℤ)`, dividing every interior term (`Order/EffectiveOrbits.lean`), every
-cusp fibre over `Γ.cuspOrbitOfTranslationOrbit` (`Cusps/TranslationOrbit/Projective.lean`), and the
-index `[SL(2, ℤ) : Γ] = [±Γ : Γ] · [SL(2, ℤ) : ±Γ]` in `valence_formula_finiteIndex` by `[±Γ : Γ]`
-yields `valence_formula_effectiveOrbit_add_cuspOrbit`, its unified form
+For finite-index `Γ ≤ SL(2, ℤ)`, we compare the interior and cusp terms against their projective
+counterparts (`Order/EffectiveOrbits.lean`, `Cusps/TranslationOrbit/Projective.lean`) and transport
+`Norm/Projective.lean`'s `valence_formula_projective` to obtain
+`valence_formula_effectiveOrbit_add_cuspOrbit`, its unified form
 `valence_formula_compactifiedQuotient` over `Order/CompactifiedQuotient.lean`'s
 `weightedOrderOnCompactifiedQuotient`, and projective vanishing bounds. We also transport
 `Norm/Projective.lean`'s `geometricOrderAtCusp` to `orderAtCuspOrbit` under
@@ -153,17 +153,25 @@ theorem valence_formula_effectiveOrbit_add_cuspOrbit (f : F) (hf : (⇑f : ℍ �
           weightedOrderOfVanishingOnEffectiveOrbit f P) +
         (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) =
       (k : ℚ) * Γ.projectiveIndex / 12 := by
-  have hval := valence_formula_finiteIndex f hf
-  rw [finsum_weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_withCenter_mul f,
-    sum_orderAtCuspTranslationOrbit_eq_relIndex_withCenter_mul f, Γ.card_quotient_mapGL_eq_index,
-    ← Subgroup.relIndex_mul_index Γ.le_withCenter, Nat.cast_mul, ← mul_add] at hval
-  have := Subgroup.isFiniteRelIndex_of_finiteIndex (H := Γ) (K := Γ.withCenter)
-  have hres := mul_left_cancel₀
-    (by exact_mod_cast Subgroup.relIndex_ne_zero (H := Γ) (K := Γ.withCenter))
-    (hval.trans (by ring :
-      (k : ℚ) * ((Γ.relIndex Γ.withCenter : ℚ) * Γ.withCenter.index) / 12 =
-        (Γ.relIndex Γ.withCenter : ℚ) * ((k : ℚ) * Γ.withCenter.index / 12)))
-  rwa [Subgroup.withCenter_eq_adjoinNegOne, ← Subgroup.projectiveIndex_def] at hres
+  have hint :
+      (∑ᶠ P : orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ,
+          weightedOrderOfVanishingOnEffectiveOrbit f P) =
+        ∑ᶠ o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ,
+          (orderOfVanishingOnSubgroupOrbit f o : ℚ) /
+            ModularGroup.ellipticOrderOnSubgroupOrbit o := by
+    rw [← finsum_comp_equiv Γ.subgroupOrbitEquivEffectiveOrbit]
+    refine finsum_congr fun o ↦ ?_
+    simp [weightedOrderOfVanishingOnEffectiveOrbit_def]
+  have hcusp :
+      (∑ᶠ C : (Γ.map sl2zToPSL2R).CuspOrbit, orderAtCuspOrbit f C) =
+        ∑ c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ)),
+          geometricOrderAtCusp f c := by
+    rw [← finsum_comp_equiv Γ.cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit,
+      finsum_eq_sum_of_fintype]
+    exact Finset.sum_congr rfl fun c _ ↦
+      orderAtCuspOrbit_cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_eq_geometricOrderAtCusp f c
+  rw [hint, hcusp]
+  exact valence_formula_projective f hf
 
 end CuspOrderComparison
 

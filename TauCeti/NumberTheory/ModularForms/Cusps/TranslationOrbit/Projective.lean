@@ -135,18 +135,20 @@ noncomputable def cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit :
         fun _ _ h ↦ hlift (congrArg Quotient.mk'' (Quotient.sound h)))
       fun q₁ q₂ h ↦ Quotient.inductionOn₂ q₁ q₂ (fun _ _ h ↦ hlift (Quotient.sound h)) h
   have he (γ : SL(2, ℤ)) : e.symm ((mapGL ℝ).rangeRestrict γ) = γ := e.symm_apply_apply γ
+  have htoFun (γ : SL(2, ℤ)) :
+      toFun (⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ)⟧ :
+          TauCeti.ModularForm.CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) =
+        Γ.cuspOrbitOfSL2Z γ⁻¹ := by
+    simp only [toFun, Quotient.lift_mk, he]
   Equiv.ofBijective toFun
     ⟨fun c₁ c₂ hc ↦ by
       induction c₁ using TauCeti.ModularForm.CuspTranslationOrbit.induction_on with | h γ₁ =>
       induction c₂ using TauCeti.ModularForm.CuspTranslationOrbit.induction_on with | h γ₂ =>
-      have h' : Γ.cuspOrbitOfSL2Z γ₁⁻¹ = Γ.cuspOrbitOfSL2Z γ₂⁻¹ := by
-        simpa only [toFun, Quotient.lift_mk, he] using hc
-      exact (Γ.cuspOrbitOfTranslationOrbit_adjoinNegOne_eq_iff γ₁ γ₂).mpr h',
+      rw [htoFun, htoFun] at hc
+      exact (Γ.cuspOrbitOfTranslationOrbit_adjoinNegOne_eq_iff γ₁ γ₂).mpr hc,
     fun C ↦ by
       obtain ⟨γ, rfl⟩ := Γ.cuspOrbitOfSL2Z_surjective C
-      refine ⟨⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹)⟧, ?_⟩
-      change Γ.cuspOrbitOfSL2Z (e.symm ((mapGL ℝ).rangeRestrict γ⁻¹))⁻¹ = Γ.cuspOrbitOfSL2Z γ
-      rw [he, inv_inv]⟩
+      exact ⟨⟦QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹)⟧, by rw [htoFun, inv_inv]⟩⟩
 
 /-- `cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit` sends `⟦mk γ⟧` to `Γ.cuspOrbitOfSL2Z γ⁻¹`. -/
 @[simp] theorem cuspTranslationOrbitAdjoinNegOneEquivCuspOrbit_mk (γ : SL(2, ℤ)) :

@@ -56,7 +56,8 @@ positive-determinant matrix fixing a point as elliptic.
   other orbit.
 * `TauCeti.ModularGroup.card_stabilizer_eq_card_center_mul_card_stabilizer_psl`,
   `Subgroup.card_stabilizer_eq_card_center_mul_card_stabilizer_effective`,
-  `Subgroup.card_stabilizer_mapGL`, and
+  `Subgroup.card_stabilizer_mapGL`,
+  `TauCeti.ModularGroup.instFiniteStabilizerSubgroupMapGL`, and
   `TauCeti.ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_cardStabilizerOnOrbit_effective`:
   for `Γ ≤ SL(2, ℤ)`, the pointwise and orbitwise stabiliser orders in `Γ` (and its `GL(2, ℝ)`
   image) split off `{±I} ∩ Γ`, leaving the projective order in `PSL(2, ℤ)` or `PSL(2, ℝ)`.
@@ -226,6 +227,12 @@ theorem _root_.Subgroup.card_stabilizer_mapGL (Γ : Subgroup SL(2, ℤ)) (z : �
       Matrix.SpecialLinearGroup.mapGL_injective)
     (f := id) z (fun g ↦ by simp [Subgroup.smul_def, MulAction.compHom_smul_def])
     fun _ h ↦ h
+
+/-- Every point of `ℍ` has finite stabiliser in the `GL(2, ℝ)` image of `Γ ≤ SL(2, ℤ)`. -/
+instance instFiniteStabilizerSubgroupMapGL (Γ : Subgroup SL(2, ℤ)) (z : ℍ) :
+    Finite (stabilizer (Γ : Subgroup (GL (Fin 2) ℝ)) z) :=
+  Subgroup.finite_stabilizer_of_le
+    (Subgroup.map_le_range (Matrix.SpecialLinearGroup.mapGL ℝ) Γ) z
 
 /-- Orbitwise stabiliser splitting: `|Stab_Γ o| = |{±I} ∩ Γ| · e_P`. -/
 theorem cardStabilizerOnOrbit_eq_card_center_mul_cardStabilizerOnOrbit_effective

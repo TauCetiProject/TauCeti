@@ -325,12 +325,6 @@ lemma weightedOrderOfVanishingOnSubgroupOrbit_mk
   rw [weightedOrderOfVanishingOnSubgroupOrbit_def, orderOfVanishingOnSubgroupOrbit_mk,
     cardStabilizerOnOrbit_mk]
 
-/-- Every point of `ℍ` has finite stabiliser in the `GL(2, ℝ)` image of `Γ ≤ SL(2, ℤ)`. -/
-instance instFiniteStabilizerSubgroupMapGL (Γ : Subgroup SL(2, ℤ)) (z : ℍ) :
-    Finite (stabilizer (Γ : Subgroup (GL (Fin 2) ℝ)) z) :=
-  Subgroup.finite_stabilizer_of_le
-    (Subgroup.map_le_range (Matrix.SpecialLinearGroup.mapGL ℝ) Γ) z
-
 /-- Multiplying the weighted order by the stabiliser order recovers twice the plain vanishing
 order. -/
 @[simp]
