@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.Nullstellensatz
-import Mathlib.Data.Finset.Finsupp
 import Mathlib.Data.Finsupp.PWO
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.Tactic.Linarith
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Order.WellQuasiOrder
+import TauCeti.RingTheory.MvPolynomial.FirstJet
 import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.TaylorJet
@@ -23,8 +21,9 @@ import TauCeti.RingTheory.MvPolynomial.TaylorJet
 
 This file proves a weighted form of the Combinatorial Nullstellensatz with multiplicity over an
 arbitrary field `K`. Each variable `u : ι` is assigned a positive integer `κ u` and weight
-`1 / κ u`. Given at least `∏ u, κ u` distinct points `z t : ι → K` at which each `X u ^ κ u`
-agrees with a polynomial `g u` whose monomials all have weight strictly less than `1`, every
+`1 / κ u`. The upper bound below shows that the multiplicity theorem's lower bound forces
+exactly `∏ u, κ u` distinct points. Given at least `∏ u, κ u` distinct points `z t : ι → K` at which
+each `X u ^ κ u` agrees with a polynomial `g u` whose monomials all have weight `< 1`, every
 nonzero polynomial `f : MvPolynomial ι K` that vanishes to order `d` at all points `z t`
 (meaning `f ∈ MvPolynomial.vanishingIdeal K {z t} ^ d`) has a monomial of weight at least `d`.
 
@@ -32,6 +31,8 @@ nonzero polynomial `f : MvPolynomial ι K` that vanishes to order `d` at all poi
 
 * `TauCeti.exists_le_weight_of_mem_vanishingIdeal_pow`: weighted Combinatorial Nullstellensatz
   with multiplicity.
+* `MvPolynomial.card_le_prod_of_eval_eq_pow`: at most `∏ u, κ u` distinct common zeros of the
+  weighted power relations, by weighted division and the Chinese remainder theorem.
 
 ## References
 
@@ -128,7 +129,64 @@ private lemma mem_of_forall_weightedBasis_mem [Finite ι] {κ : ι → ℕ}
   rw [← weightedBasis_zero κ g α]
   exact weightedBasis_mem_of_weight_le hκ hg (hN α hα) α 0 (by simp)
 
+/-- The evaluation of `weightedBasis κ g β γ` at `x` is zero if a relation indexed by the
+support of `γ` vanishes at `x`. -/
+private lemma eval_weightedBasis_eq_zero {κ : ι → ℕ} {g : ι → MvPolynomial ι K}
+    (β γ : ι →₀ ℕ) (x : ι → K) (h : ∃ u ∈ γ.support, eval x (g u) = x u ^ κ u) :
+    eval x (weightedBasis κ g β γ) = 0 := by
+  obtain ⟨u, hu, he⟩ := h
+  have hu_ne : γ u ≠ 0 := Finsupp.mem_support_iff.1 hu
+  have hprod : (γ.prod fun i n ↦ aeval x (X i ^ κ i - g i) ^ n) = 0 := by
+    apply Finset.prod_eq_zero hu
+    simp only [map_sub, map_pow, aeval_X, aeval_eq_eval, he, sub_self, zero_pow hu_ne]
+  have hfactor : aeval x (aeval (fun i ↦ X i ^ κ i - g i) (monomial γ (1 : K))) = 0 := by
+    rw [comp_aeval_apply, aeval_monomial, hprod, mul_zero]
+  rw [← aeval_eq_eval, weightedBasis, map_mul, hfactor, mul_zero]
+
 end CommRing
+
+end TauCeti
+
+namespace MvPolynomial
+
+/-- If every monomial of `g u` has weight `< 1` for the weights `1 / κ u` with all `κ u > 0`,
+then there are at most `∏ u, κ u` distinct common zeros `z t` of `X u ^ κ u - g u`.
+See the `ShortGRH` roadmap, `AuxiliaryAlgebraAndAnalysisForThetaLifts`, §1.3. -/
+theorem card_le_prod_of_eval_eq_pow {K ι S : Type*} [Field K] [Fintype ι] [Fintype S]
+    (g : ι → MvPolynomial ι K) (κ : ι → ℕ) (hκ : ∀ u, 0 < κ u)
+    (z : S → ι → K) (hz : z.Injective)
+    (hg_weight : ∀ u, ∀ α ∈ (g u).support, weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α < 1)
+    (hg_eval : ∀ u t, eval (z t) (g u) = z t u ^ κ u) : Fintype.card S ≤ ∏ u : ι, κ u := by
+  classical
+  let E : MvPolynomial ι K →ₗ[K] (S → K) := LinearMap.pi fun t ↦ (aeval (z t)).toLinearMap
+  let v : univ.finsupp (range ∘ κ) → S → K := fun α ↦ E (monomial α 1)
+  have hE : Function.Surjective E := by
+    intro y
+    have hcop : Pairwise (Function.onFun IsCoprime fun t : S ↦ RingHom.ker (eval (z t))) :=
+      fun _ _ h ↦ TauCeti.isCoprime_ker_eval (hz.ne h)
+    obtain ⟨p, hp⟩ := Ideal.exists_forall_sub_mem_ideal hcop fun t ↦ C (y t)
+    refine ⟨p, funext fun t ↦ ?_⟩
+    simpa only [E, LinearMap.pi_apply, AlgHom.toLinearMap_apply, aeval_eq_eval,
+      RingHom.mem_ker, map_sub, eval_C, sub_eq_zero] using hp t
+  have hmem (p : MvPolynomial ι K) : E p ∈ span K (Set.range v) :=
+    Submodule.mem_comap.mp (TauCeti.mem_of_forall_weightedBasis_mem hκ hg_weight (p := p) <|
+      fun _ _ β γ hβ _ ↦ Submodule.mem_comap.mpr <| by
+        by_cases hγ : γ = 0
+        · rw [hγ, TauCeti.weightedBasis_zero]
+          exact subset_span ⟨⟨β, by simpa [mem_finsupp_iff]⟩, rfl⟩
+        · obtain ⟨u, hu⟩ := Finsupp.support_nonempty_iff.2 hγ
+          have hzero : E (TauCeti.weightedBasis κ g β γ) = 0 := by
+            funext t
+            simpa only [E, LinearMap.pi_apply, AlgHom.toLinearMap_apply, aeval_eq_eval,
+              Pi.zero_apply] using TauCeti.eval_weightedBasis_eq_zero β γ (z t) ⟨u, hu, hg_eval u t⟩
+          rw [hzero]
+          exact zero_mem _)
+  have hspan : span K (Set.range v) = ⊤ := Submodule.eq_top_iff'.2 (hE.forall.2 hmem)
+  simpa [Module.finrank_pi, Finset.card_finsupp] using finrank_le_of_span_eq_top hspan
+
+end MvPolynomial
+
+namespace TauCeti
 
 /-- **Weighted Combinatorial Nullstellensatz with multiplicity.** Give each variable `u : ι` the
 weight `1 / κ u`. Take at least `∏ u, κ u` distinct points `z t : ι → K` at which each `X u ^ κ u`
