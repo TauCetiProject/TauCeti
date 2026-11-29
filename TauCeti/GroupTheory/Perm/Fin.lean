@@ -389,6 +389,39 @@ lemma insertLastEquiv_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (σ : Perm (Fi
   rw [insertLastEquiv_apply]
   simpa using snocFin_symm_succAbove p σ⁻¹ (σ j)
 
+/-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the inserted position of `Fin.last n`
+is `τ.symm (Fin.last n)`. -/
+@[simp]
+lemma insertLastEquiv_symm_fst {n : ℕ} (τ : Perm (Fin (n + 1))) :
+    ((insertLastEquiv n).symm τ).1 = τ.symm (Fin.last n) := by
+  apply τ.injective
+  rw [Equiv.apply_symm_apply]
+  have h : insertLastEquiv n (((insertLastEquiv n).symm τ).1,
+      ((insertLastEquiv n).symm τ).2) = τ :=
+    (insertLastEquiv n).apply_symm_apply τ
+  calc
+    τ ((insertLastEquiv n).symm τ).1
+      = insertLastEquiv n (((insertLastEquiv n).symm τ).1, ((insertLastEquiv n).symm τ).2)
+          ((insertLastEquiv n).symm τ).1 := by rw [h]
+    _ = Fin.last n := insertLastEquiv_apply_self _ _
+
+/-- In the inverse decomposition `(insertLastEquiv n).symm τ`, the smaller permutation evaluates at
+`j` to `τ` evaluated at `(τ.symm (Fin.last n)).succAbove j`, shifted by `Fin.castSucc`. -/
+@[simp]
+lemma castSucc_insertLastEquiv_symm_snd {n : ℕ} (τ : Perm (Fin (n + 1))) (j : Fin n) :
+    (((insertLastEquiv n).symm τ).2 j).castSucc =
+      τ ((τ.symm (Fin.last n)).succAbove j) := by
+  rw [← insertLastEquiv_symm_fst]
+  have h : insertLastEquiv n (((insertLastEquiv n).symm τ).1,
+      ((insertLastEquiv n).symm τ).2) = τ :=
+    (insertLastEquiv n).apply_symm_apply τ
+  calc
+    (((insertLastEquiv n).symm τ).2 j).castSucc
+      = insertLastEquiv n (((insertLastEquiv n).symm τ).1, ((insertLastEquiv n).symm τ).2)
+          (((insertLastEquiv n).symm τ).1.succAbove j) :=
+        (insertLastEquiv_apply_succAbove _ _ j).symm
+    _ = τ (((insertLastEquiv n).symm τ).1.succAbove j) := by rw [h]
+
 end Equiv.Perm
 
 end

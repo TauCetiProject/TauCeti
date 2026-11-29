@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.GroupTheory.Perm.Basic
+public import TauCeti.GroupTheory.Perm.Fin
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -21,7 +22,6 @@ import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Choose.Bounds
-import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Eulerian numbers and permutation descents
@@ -105,18 +105,8 @@ theorem descentCount_eq_card_fin {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   cases n with
   | zero => simp
   | succ n =>
-    rw [descentCount_succ]
-    refine Finset.card_bij (fun i _ => i.castSucc) ?_ (fun a _ b _ h => Fin.castSucc_inj.1 h) ?_
-    · intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-      split_ifs with h
-      · simpa [Fin.succ] using hi
-      · exact absurd (Nat.succ_lt_succ i.isLt) h
-    · intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      split_ifs at hj with h
-      refine ⟨⟨j.val, Nat.lt_of_succ_lt_succ h⟩, ?_, Fin.ext rfl⟩
-      simpa [Finset.mem_filter, Finset.mem_univ, Fin.succ] using hj
+    rw [descentCount_succ, Finset.card_filter, Finset.card_filter, Fin.sum_univ_castSucc]
+    simp [Fin.succ]
 
 
 @[simp]
@@ -256,6 +246,137 @@ theorem ascentCount_eq_zero_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} :
     ext i
     simp [Fin.revPerm_apply]
 
+/-- Inserting `Fin.last (n + 1)` at position `0` into `σ : Equiv.Perm (Fin (n + 1))`
+increases its descent count by one. -/
+theorem descentCount_insertLastEquiv_zero {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
+    (insertLastEquiv (n + 1) (0, σ)).descentCount = σ.descentCount + 1 := by
+  rw [descentCount_succ, descentCount_succ, Finset.card_filter, Finset.card_filter]
+  rw [Fin.sum_univ_succ (f := fun i : Fin (n + 1) =>
+    if (insertLastEquiv (n + 1) (0, σ)) i.succ <
+        (insertLastEquiv (n + 1) (0, σ)) i.castSucc then 1 else 0)]
+  simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero]
+  have h0 : insertLastEquiv (n + 1) (0, σ) 1 < insertLastEquiv (n + 1) (0, σ) 0 := by
+    rw [← Fin.succ_zero_eq_one, ← Fin.succAbove_zero_apply (0 : Fin (n + 1)),
+      insertLastEquiv_apply_self, insertLastEquiv_apply_succAbove]
+    exact Fin.castSucc_lt_last _
+  simp only [h0, ↓reduceIte]
+  rw [Nat.add_comm 1]
+  refine congrArg (· + 1) (Finset.sum_congr rfl fun i _ => ?_)
+  rw [Fin.castSucc_succ, ← Fin.succAbove_zero_apply i.succ,
+    ← Fin.succAbove_zero_apply i.castSucc, insertLastEquiv_apply_succAbove,
+    insertLastEquiv_apply_succAbove]
+  simp [Fin.castSucc_lt_castSucc_iff]
+
+/-- Inserting `Fin.last n` at the last position `Fin.last n` into `σ : Equiv.Perm (Fin n)`
+preserves its descent count. -/
+theorem descentCount_insertLastEquiv_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    (insertLastEquiv n (Fin.last n, σ)).descentCount = σ.descentCount := by
+  cases n with
+  | zero => simp [descentCount_succ]
+  | succ m =>
+    rw [descentCount_succ, descentCount_succ, Finset.card_filter, Finset.card_filter,
+      Fin.sum_univ_castSucc]
+    have hlast : ¬ insertLastEquiv (m + 1) (Fin.last (m + 1), σ) (Fin.last m).succ <
+        insertLastEquiv (m + 1) (Fin.last (m + 1), σ) (Fin.last m).castSucc := by
+      rw [Fin.succ_last, insertLastEquiv_apply_self, ← Fin.succAbove_last_apply,
+        insertLastEquiv_apply_succAbove]
+      exact (Fin.castSucc_lt_last _).not_gt
+    simp only [hlast, ↓reduceIte, add_zero]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Fin.castSucc_succ, ← Fin.succAbove_last_apply i.succ,
+      ← Fin.succAbove_last_apply i.castSucc, insertLastEquiv_apply_succAbove,
+      insertLastEquiv_apply_succAbove]
+    simp [Fin.castSucc_lt_castSucc_iff]
+
+private theorem insertLastEquiv_mid_sum_term {n : ℕ} (k j : Fin n) (hjk : j ≠ k)
+    (σ : Equiv.Perm (Fin (n + 1))) :
+    (if σ j.succ < σ j.castSucc then (1 : ℕ) else 0) =
+      if insertLastEquiv (n + 1) (k.succ.castSucc, σ) (k.castSucc.succAbove j).succ <
+          insertLastEquiv (n + 1) (k.succ.castSucc, σ) (k.castSucc.succAbove j).castSucc then
+        1 else 0 := by
+  rcases lt_or_gt_of_ne hjk with hlt | hgt
+  · have hk : k.castSucc.succAbove j = j.castSucc :=
+      Fin.succAbove_of_castSucc_lt k.castSucc j hlt
+    have h1 : k.succ.castSucc.succAbove j.castSucc = j.castSucc.castSucc :=
+      Fin.succAbove_of_castSucc_lt k.succ.castSucc j.castSucc (Nat.lt_succ_of_lt hlt)
+    have h2 : k.succ.castSucc.succAbove j.succ = j.succ.castSucc :=
+      Fin.succAbove_of_castSucc_lt k.succ.castSucc j.succ (Nat.succ_lt_succ hlt)
+    rw [hk, ← Fin.castSucc_succ j, ← h1, ← h2, insertLastEquiv_apply_succAbove,
+      insertLastEquiv_apply_succAbove]
+    simp [Fin.castSucc_lt_castSucc_iff]
+  · have hk : k.castSucc.succAbove j = j.succ :=
+      Fin.succAbove_of_le_castSucc k.castSucc j hgt.le
+    have h1 : k.succ.castSucc.succAbove j.castSucc = j.castSucc.succ :=
+      Fin.succAbove_of_le_castSucc k.succ.castSucc j.castSucc (Nat.succ_le_of_lt hgt)
+    have h2 : k.succ.castSucc.succAbove j.succ = j.succ.succ :=
+      Fin.succAbove_of_le_castSucc k.succ.castSucc j.succ (Nat.succ_le_succ hgt.le)
+    rw [hk, Fin.castSucc_succ j, ← h1, ← h2, insertLastEquiv_apply_succAbove,
+      insertLastEquiv_apply_succAbove]
+    simp [Fin.castSucc_lt_castSucc_iff]
+
+private theorem insertLastEquiv_mid_sum_erase {n : ℕ} (k : Fin n)
+    (σ : Equiv.Perm (Fin (n + 1))) :
+    ∑ j ∈ Finset.univ.erase k, (if σ j.succ < σ j.castSucc then (1 : ℕ) else 0) =
+      ∑ i ∈ (Finset.univ.erase k.castSucc).erase k.succ,
+        (if insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.succ <
+            insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.castSucc then
+          (1 : ℕ) else 0) := by
+  have hset : (Finset.univ.erase k.castSucc).erase k.succ =
+      (Finset.univ.erase k).map (Fin.succAboveEmb k.castSucc) := by
+    rw [Finset.map_erase, Fin.succAboveEmb_apply, Fin.succAbove_of_le_castSucc _ _ le_rfl,
+      Fin.univ_succAbove, Finset.erase_cons]
+  rw [hset, Finset.sum_map]
+  exact Finset.sum_congr rfl fun j hj =>
+    insertLastEquiv_mid_sum_term k j (Finset.mem_erase.1 hj).1 σ
+
+/-- Inserting `Fin.last (n + 1)` at an interior position `k.succ.castSucc` into
+`σ : Equiv.Perm (Fin (n + 1))` preserves its descent count if `σ k.succ < σ k.castSucc`,
+and increases it by one otherwise. -/
+theorem descentCount_insertLastEquiv_mid {n : ℕ} (k : Fin n)
+    (σ : Equiv.Perm (Fin (n + 1))) :
+    (insertLastEquiv (n + 1) (k.succ.castSucc, σ)).descentCount =
+      if σ k.succ < σ k.castSucc then σ.descentCount else σ.descentCount + 1 := by
+  let f : Fin (n + 1) → ℕ := fun i =>
+    if insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.succ <
+        insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.castSucc then 1 else 0
+  let g : Fin n → ℕ := fun j => if σ j.succ < σ j.castSucc then 1 else 0
+  have hcast : insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.castSucc =
+      Fin.castSucc (σ k.castSucc) := by
+    rw [← Fin.succAbove_of_castSucc_lt k.succ.castSucc k.castSucc (Fin.lt_def.2 (by simp)),
+      insertLastEquiv_apply_succAbove]
+  have hsucc : insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.succ =
+      Fin.castSucc (σ k.succ) := by
+    rw [← Fin.succAbove_of_le_castSucc k.succ.castSucc k.succ le_rfl,
+      insertLastEquiv_apply_succAbove]
+  have hf_cast : f k.castSucc = 0 := by
+    have hnot : ¬ insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.succ <
+        insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.castSucc := by
+      rw [← Fin.castSucc_succ, insertLastEquiv_apply_self, hcast]
+      exact (Fin.castSucc_lt_last _).not_gt
+    simp only [f, hnot, ↓reduceIte]
+  have hf_succ : f k.succ = 1 := by
+    have hlt : insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.succ <
+        insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.castSucc := by
+      rw [insertLastEquiv_apply_self, hsucc]
+      exact Fin.castSucc_lt_last _
+    simp only [f, hlt, ↓reduceIte]
+  have hf_sum : (insertLastEquiv (n + 1) (k.succ.castSucc, σ)).descentCount =
+      f k.castSucc + f k.succ + ∑ i ∈ (Finset.univ.erase k.castSucc).erase k.succ, f i := by
+    have hmem2 : k.castSucc ∈ Finset.univ.erase k.succ :=
+      Finset.mem_erase.2 ⟨Fin.ne_of_val_ne (by simp), Finset.mem_univ _⟩
+    rw [descentCount_succ, Finset.card_filter,
+      ← Finset.add_sum_erase Finset.univ f (Finset.mem_univ k.succ),
+      ← Finset.add_sum_erase (Finset.univ.erase k.succ) f hmem2, Finset.erase_right_comm]
+    ring
+  have hg_sum : σ.descentCount = g k + ∑ j ∈ Finset.univ.erase k, g j := by
+    rw [descentCount_succ, Finset.card_filter,
+      ← Finset.add_sum_erase Finset.univ g (Finset.mem_univ k)]
+  rw [hf_sum, hf_cast, hf_succ]
+  dsimp only [f]
+  rw [← insertLastEquiv_mid_sum_erase k σ, hg_sum]
+  dsimp only [g]
+  split_ifs <;> omega
+
 end Equiv.Perm
 
 namespace TauCeti
@@ -327,163 +448,17 @@ theorem eulerianNumber_symm {n q : ℕ} (hq : q < n) :
 
 section Recurrence
 
-private theorem descentCount_insertLastEquiv_zero {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
-    (Equiv.Perm.insertLastEquiv (n + 1) (0, σ)).descentCount = σ.descentCount + 1 := by
-  rw [Equiv.Perm.descentCount_succ, Equiv.Perm.descentCount_succ,
-    Finset.card_filter, Finset.card_filter]
-  rw [Fin.sum_univ_succ (f := fun i : Fin (n + 1) =>
-    if (Equiv.Perm.insertLastEquiv (n + 1) (0, σ)) i.succ <
-        (Equiv.Perm.insertLastEquiv (n + 1) (0, σ)) i.castSucc then 1 else 0)]
-  simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero]
-  have h0 : Equiv.Perm.insertLastEquiv (n + 1) (0, σ) 1 <
-      Equiv.Perm.insertLastEquiv (n + 1) (0, σ) 0 := by
-    rw [← Fin.succ_zero_eq_one, ← Fin.succAbove_zero_apply (0 : Fin (n + 1)),
-      Equiv.Perm.insertLastEquiv_apply_self, Equiv.Perm.insertLastEquiv_apply_succAbove]
-    exact Fin.castSucc_lt_last _
-  simp only [h0, ↓reduceIte]
-  rw [Nat.add_comm 1]
-  refine congrArg (· + 1) (Finset.sum_congr rfl fun i _ => ?_)
-  rw [Fin.castSucc_succ, ← Fin.succAbove_zero_apply i.succ,
-    ← Fin.succAbove_zero_apply i.castSucc, Equiv.Perm.insertLastEquiv_apply_succAbove,
-    Equiv.Perm.insertLastEquiv_apply_succAbove]
-  simp [Fin.castSucc_lt_castSucc_iff]
-
-private theorem descentCount_insertLastEquiv_last {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
-    (Equiv.Perm.insertLastEquiv (n + 1) (Fin.last (n + 1), σ)).descentCount = σ.descentCount := by
-  rw [Equiv.Perm.descentCount_succ, Equiv.Perm.descentCount_succ]
-  rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_castSucc]
-  have hlast : ¬ Equiv.Perm.insertLastEquiv (n + 1) (Fin.last (n + 1), σ) (Fin.last n).succ <
-      Equiv.Perm.insertLastEquiv (n + 1) (Fin.last (n + 1), σ) (Fin.last n).castSucc := by
-    rw [Fin.succ_last, Equiv.Perm.insertLastEquiv_apply_self, ← Fin.succAbove_last_apply,
-      Equiv.Perm.insertLastEquiv_apply_succAbove]
-    exact (Fin.castSucc_lt_last _).not_gt
-  simp only [hlast, ↓reduceIte, add_zero]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [← Fin.castSucc_succ, ← Fin.succAbove_last_apply i.succ,
-    ← Fin.succAbove_last_apply i.castSucc, Equiv.Perm.insertLastEquiv_apply_succAbove,
-    Equiv.Perm.insertLastEquiv_apply_succAbove]
-  simp [Fin.castSucc_lt_castSucc_iff]
-
-private theorem insertLastEquiv_mid_sum_term {n : ℕ} (k j : Fin n) (hjk : j ≠ k)
-    (σ : Equiv.Perm (Fin (n + 1))) :
-    (if σ j.succ < σ j.castSucc then (1 : ℕ) else 0) =
-      if Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ)
-            (if j < k then j.castSucc else j.succ).succ <
-          Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ)
-            (if j < k then j.castSucc else j.succ).castSucc then
-        1 else 0 := by
-  rcases lt_or_gt_of_ne hjk with hlt | hgt
-  · have h1 : k.succ.castSucc.succAbove j.castSucc = j.castSucc.castSucc :=
-      Fin.succAbove_of_castSucc_lt k.succ.castSucc j.castSucc (Nat.lt_succ_of_lt hlt)
-    have h2 : k.succ.castSucc.succAbove j.succ = j.succ.castSucc :=
-      Fin.succAbove_of_castSucc_lt k.succ.castSucc j.succ (Nat.succ_lt_succ hlt)
-    simp only [hlt, ↓reduceIte]
-    rw [← Fin.castSucc_succ j, ← h1, ← h2, Equiv.Perm.insertLastEquiv_apply_succAbove,
-      Equiv.Perm.insertLastEquiv_apply_succAbove]
-    simp [Fin.castSucc_lt_castSucc_iff]
-  · have h1 : k.succ.castSucc.succAbove j.castSucc = j.castSucc.succ :=
-      Fin.succAbove_of_le_castSucc k.succ.castSucc j.castSucc (Nat.succ_le_of_lt hgt)
-    have h2 : k.succ.castSucc.succAbove j.succ = j.succ.succ :=
-      Fin.succAbove_of_le_castSucc k.succ.castSucc j.succ (Nat.succ_le_succ hgt.le)
-    simp only [hgt.not_gt, ↓reduceIte]
-    rw [Fin.castSucc_succ j, ← h1, ← h2, Equiv.Perm.insertLastEquiv_apply_succAbove,
-      Equiv.Perm.insertLastEquiv_apply_succAbove]
-    simp [Fin.castSucc_lt_castSucc_iff]
-
-private theorem insertLastEquiv_mid_sum_erase {n : ℕ} (k : Fin n)
-    (σ : Equiv.Perm (Fin (n + 1))) :
-    ∑ j ∈ Finset.univ.erase k, (if σ j.succ < σ j.castSucc then (1 : ℕ) else 0) =
-      ∑ i ∈ (Finset.univ.erase k.castSucc).erase k.succ,
-        (if Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.succ <
-            Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.castSucc then
-          (1 : ℕ) else 0) := by
-  refine Finset.sum_bij (fun j _ => if j < k then j.castSucc else j.succ) ?_ ?_ ?_ ?_
-  · intro j hj
-    rcases lt_or_gt_of_ne (Finset.mem_erase.1 hj).1 with hjk | hkj
-    · simp only [hjk, ↓reduceIte, Finset.mem_erase, Finset.mem_univ, and_true]
-      exact ⟨Fin.ne_of_val_ne (by dsimp; have : j.val < k.val := hjk; omega),
-        Fin.ne_of_val_ne (by dsimp; have : j.val < k.val := hjk; omega)⟩
-    · simp only [hkj.not_gt, ↓reduceIte, Finset.mem_erase, Finset.mem_univ, and_true]
-      exact ⟨Fin.ne_of_val_ne (by dsimp; have : k.val < j.val := hkj; omega),
-        Fin.ne_of_val_ne (by dsimp; have : k.val < j.val := hkj; omega)⟩
-  · intro j₁ _ j₂ _ h
-    split_ifs at h with h₁ h₂ h₂ <;>
-      simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at h ⊢ <;> omega
-  · intro i hi
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hi
-    rcases lt_or_gt_of_ne hi.2 with hik | hki
-    · have hikv : i.val < k.val := hik
-      refine ⟨⟨i.val, by omega⟩, Finset.mem_erase.2 ⟨Fin.ne_of_val_ne (by dsimp; omega),
-        Finset.mem_univ _⟩, ?_⟩
-      have hlt : (⟨i.val, by omega⟩ : Fin n) < k := hikv
-      simp [hlt]
-    · have hki1 : k.val + 1 < i.val := by
-        have hne_val : i.val ≠ k.val + 1 := Fin.val_ne_of_ne hi.1
-        have hle_val : k.val + 1 ≤ i.val := hki
-        omega
-      refine ⟨⟨i.val - 1, by omega⟩, Finset.mem_erase.2 ⟨Fin.ne_of_val_ne (by dsimp; omega),
-        Finset.mem_univ _⟩, ?_⟩
-      have hnot : ¬ (⟨i.val - 1, by omega⟩ : Fin n) < k := by simp [Fin.lt_def]; omega
-      simp only [hnot, ↓reduceIte, Fin.ext_iff, Fin.val_succ]; omega
-  · intro j hj
-    exact insertLastEquiv_mid_sum_term k j (Finset.mem_erase.1 hj).1 σ
-
-private theorem descentCount_insertLastEquiv_mid {n : ℕ} (k : Fin n)
-    (σ : Equiv.Perm (Fin (n + 1))) :
-    (Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ)).descentCount =
-      if σ k.succ < σ k.castSucc then σ.descentCount else σ.descentCount + 1 := by
-  let f : Fin (n + 1) → ℕ := fun i =>
-    if Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.succ <
-        Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) i.castSucc then 1 else 0
-  let g : Fin n → ℕ := fun j => if σ j.succ < σ j.castSucc then 1 else 0
-  have hcast : Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.castSucc =
-      Fin.castSucc (σ k.castSucc) := by
-    rw [← Fin.succAbove_of_castSucc_lt k.succ.castSucc k.castSucc (Fin.lt_def.2 (by simp)),
-      Equiv.Perm.insertLastEquiv_apply_succAbove]
-  have hsucc : Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.succ =
-      Fin.castSucc (σ k.succ) := by
-    rw [← Fin.succAbove_of_le_castSucc k.succ.castSucc k.succ le_rfl,
-      Equiv.Perm.insertLastEquiv_apply_succAbove]
-  have hf_cast : f k.castSucc = 0 := by
-    have hnot : ¬ Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.succ <
-        Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.castSucc.castSucc := by
-      rw [← Fin.castSucc_succ, Equiv.Perm.insertLastEquiv_apply_self, hcast]
-      exact (Fin.castSucc_lt_last _).not_gt
-    simp only [f, hnot, ↓reduceIte]
-  have hf_succ : f k.succ = 1 := by
-    have hlt : Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.succ <
-        Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ) k.succ.castSucc := by
-      rw [Equiv.Perm.insertLastEquiv_apply_self, hsucc]
-      exact Fin.castSucc_lt_last _
-    simp only [f, hlt, ↓reduceIte]
-  have hf_sum : (Equiv.Perm.insertLastEquiv (n + 1) (k.succ.castSucc, σ)).descentCount =
-      f k.castSucc + f k.succ + ∑ i ∈ (Finset.univ.erase k.castSucc).erase k.succ, f i := by
-    have hmem2 : k.castSucc ∈ Finset.univ.erase k.succ :=
-      Finset.mem_erase.2 ⟨Fin.ne_of_val_ne (by simp), Finset.mem_univ _⟩
-    rw [Equiv.Perm.descentCount_succ, Finset.card_filter,
-      ← Finset.add_sum_erase Finset.univ f (Finset.mem_univ k.succ),
-      ← Finset.add_sum_erase (Finset.univ.erase k.succ) f hmem2, Finset.erase_right_comm]
-    ring
-  have hg_sum : σ.descentCount = g k + ∑ j ∈ Finset.univ.erase k, g j := by
-    rw [Equiv.Perm.descentCount_succ, Finset.card_filter,
-      ← Finset.add_sum_erase Finset.univ g (Finset.mem_univ k)]
-  rw [hf_sum, hf_cast, hf_succ]
-  dsimp only [f]
-  rw [← insertLastEquiv_mid_sum_erase k σ, hg_sum]
-  dsimp only [g]
-  split_ifs <;> omega
-
 private theorem descentCount_insertLastEquiv_or {n : ℕ} (p : Fin (n + 2))
     (σ : Equiv.Perm (Fin (n + 1))) :
     (Equiv.Perm.insertLastEquiv (n + 1) (p, σ)).descentCount = σ.descentCount ∨
       (Equiv.Perm.insertLastEquiv (n + 1) (p, σ)).descentCount = σ.descentCount + 1 := by
   induction p using Fin.cases with
-  | zero => right; exact descentCount_insertLastEquiv_zero σ
+  | zero => right; exact Equiv.Perm.descentCount_insertLastEquiv_zero σ
   | succ q =>
     induction q using Fin.lastCases with
-    | last => left; rw [Fin.succ_last]; exact descentCount_insertLastEquiv_last σ
+    | last => left; rw [Fin.succ_last]; exact Equiv.Perm.descentCount_insertLastEquiv_last σ
     | cast k =>
-      rw [← Fin.castSucc_succ, descentCount_insertLastEquiv_mid]
+      rw [← Fin.castSucc_succ, Equiv.Perm.descentCount_insertLastEquiv_mid]
       split_ifs <;> simp
 
 private theorem card_insertLastEquiv_eq {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
@@ -495,12 +470,12 @@ private theorem card_insertLastEquiv_eq {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))
         (p = Fin.last (n + 1) ∨ ∃ k : Fin n, p = k.succ.castSucc ∧ σ k.succ < σ k.castSucc) := by
     intro p
     induction p using Fin.cases with
-    | zero => simp [descentCount_insertLastEquiv_zero, Fin.ext_iff]
+    | zero => simp [Equiv.Perm.descentCount_insertLastEquiv_zero, Fin.ext_iff]
     | succ q =>
       induction q using Fin.lastCases with
-      | last => simp [Fin.succ_last, descentCount_insertLastEquiv_last]
+      | last => simp [Fin.succ_last, Equiv.Perm.descentCount_insertLastEquiv_last]
       | cast k =>
-        rw [← Fin.castSucc_succ, descentCount_insertLastEquiv_mid]
+        rw [← Fin.castSucc_succ, Equiv.Perm.descentCount_insertLastEquiv_mid]
         constructor
         · intro h
           refine Or.inr ⟨k, rfl, ?_⟩
@@ -512,25 +487,26 @@ private theorem card_insertLastEquiv_eq {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))
           · have hk : k = k' := Fin.ext (by simpa [Fin.ext_iff] using hk')
             subst hk
             simp [hdesc]
-  let emb : Fin n ↪ Fin (n + 2) :=
-    ⟨fun k => k.succ.castSucc, fun a b h => Fin.succ_injective _ (Fin.castSucc_inj.1 h)⟩
+  let emb : Fin n ↪ Fin (n + 2) := (Fin.succEmb n).trans Fin.castSuccEmb
   have hset : Finset.univ.filter (fun p : Fin (n + 2) =>
         (Equiv.Perm.insertLastEquiv (n + 1) (p, σ)).descentCount = σ.descentCount) =
       insert (Fin.last (n + 1))
         ((Finset.univ.filter fun k : Fin n => σ k.succ < σ k.castSucc).map emb) := by
     ext p
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, h1 p, Finset.mem_insert,
-      Finset.mem_map, emb]
+      Finset.mem_map, emb, Function.Embedding.trans_apply, Fin.coe_succEmb,
+      Fin.castSuccEmb_apply]
     exact ⟨fun h => h.imp id fun ⟨k, hk, hd⟩ => ⟨k, hd, hk.symm⟩,
       fun h => h.imp id fun ⟨k, hd, hk⟩ => ⟨k, hk.symm, hd⟩⟩
   rw [hset, Finset.card_insert_of_notMem, Finset.card_map, Equiv.Perm.descentCount_succ,
     Nat.add_comm]
-  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, emb, Fin.ext_iff,
+  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, emb,
+    Function.Embedding.trans_apply, Fin.coe_succEmb, Fin.castSuccEmb_apply, Fin.ext_iff,
     not_exists, not_and]
   intro k _ hk
   have hlt : k.succ.castSucc.val < n + 1 := by simp
   rw [Fin.val_last] at hk
-  exact hlt.ne (by simpa [emb] using hk)
+  exact hlt.ne (by simpa using hk)
 
 private theorem card_insertLastEquiv_eq_succ {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     #{p : Fin (n + 2) | (Equiv.Perm.insertLastEquiv (n + 1) (p, σ)).descentCount =
@@ -661,6 +637,7 @@ theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 
   rw [h1, Nat.sub_sub]
 
 /-- An Eulerian number `A(n, q)` is positive if and only if `q ≤ n - 1`. -/
+@[simp]
 theorem eulerianNumber_pos_iff {n q : ℕ} : 0 < eulerianNumber n q ↔ q ≤ n - 1 := by
   refine ⟨fun hpos => ?_, fun hle => ?_⟩
   · by_contra hgt
