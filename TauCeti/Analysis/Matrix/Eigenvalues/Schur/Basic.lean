@@ -314,7 +314,7 @@ theorem exists_orthonormalBasis_isUpperTriangular_diag_iff (T : E →ₗ[𝕜] E
   constructor
   · rintro ⟨e, he, hdiag⟩
     rw [← charpoly_toMatrix T e.toBasis, Matrix.charpoly_of_isUpperTriangular _ he]
-    exact Finset.prod_congr rfl fun i _ ↦ congrArg (fun z ↦ X - C z) (congrFun hdiag i)
+    exact Finset.prod_congr rfl fun i _ ↦ by rw [← congrFun hdiag i, Matrix.diag_apply]
   · intro hd
     have hcard : Fintype.card ι = Module.finrank 𝕜 E := by
       rw [← T.charpoly_natDegree, hd, natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ]
