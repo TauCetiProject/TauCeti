@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Defs
-public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
@@ -17,8 +16,6 @@ import TauCeti.Algebra.BigOperators.Intervals
 /-!
 # Polynomial sequences in additive abelian groups
 
-* `TauCeti.fwdDiff_sum_range_pow_nsmul`: forward finite-difference identity for a degree-`s`
-  polynomial sequence.
 * `TauCeti.sum_range_mul_add_pow_zsmul`: affine reparametrization `Q * n + R` of a polynomial
   sequence.
 * `TauCeti.exists_sum_range_mul_add_pow_zsmul_eq_of_forall_zsmul_eq_zero`: passing to a step `q`
@@ -32,23 +29,6 @@ open Finset
 namespace TauCeti
 
 variable {G : Type*} [AddCommGroup G]
-
-/-- Per-term binomial difference `(n + h) ^ j • a - n ^ j • a` expanded in powers of `n`. -/
-private theorem add_pow_nsmul_sub_nsmul (n h j : ℕ) (a : G) :
-    (n + h) ^ j • a - n ^ j • a = ∑ r ∈ range j, n ^ r • ((h ^ (j - r) * j.choose r) • a) := by
-  rw [add_pow, sum_range_succ]
-  simp [add_nsmul, sum_smul, mul_assoc, mul_nsmul']
-
-/-- Forward finite-difference identity for a degree-`s` polynomial sequence in an additive abelian
-group. -/
-theorem fwdDiff_sum_range_pow_nsmul (s h : ℕ) (α : ℕ → G) (n : ℕ) :
-    fwdDiff h (fun m : ℕ ↦ ∑ j ∈ range (s + 1), m ^ j • α j) n =
-      ∑ r ∈ range s, n ^ r • ∑ j ∈ Ico (r + 1) (s + 1), (h ^ (j - r) * j.choose r) • α j := by
-  rw [fwdDiff, ← sum_sub_distrib]
-  simp_rw [add_pow_nsmul_sub_nsmul, ← Nat.Ico_zero_eq_range]
-  rw [(sum_Ico_Ico_comm' 0 (s + 1) fun r j ↦ n ^ r • ((h ^ (j - r) * j.choose r) • α j)).symm]
-  simp_rw [Nat.Ico_zero_eq_range]; rw [sum_range_succ, Ico_self, sum_empty, add_zero]
-  exact sum_congr rfl fun r _ ↦ smul_sum.symm
 
 /-- Affine reparametrization of an integer-indexed polynomial in an additive abelian group. -/
 theorem sum_range_mul_add_pow_zsmul (s : ℕ) (c : ℕ → G) (Q R n : ℤ) :

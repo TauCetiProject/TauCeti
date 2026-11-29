@@ -15,7 +15,9 @@ import TauCeti.Analysis.SpecificLimits.Basic
 /-!
 # Cesàro averages under shifts, finite modifications, residue decompositions, and real cutoffs
 
-* `TauCeti.tendsto_add_sub_div_div_succ`: residue-count density `((n + q - r) / q) / (n + 1) → q⁻¹`.
+* `TauCeti.tendsto_add_sub_div_div_succ`: residue-count density
+  `(((n + q - r) / q : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ) → (q : ℝ)⁻¹`, where the inner quotient is
+  taken in `ℕ` and the resulting count is divided by `n + 1` in `ℝ`.
 * `TauCeti.tendsto_cesaro_congr_of_eventuallyEq`, `TauCeti.tendsto_cesaro_comp_add_iff`:
   finite-modification and index-shift invariance.
 * `TauCeti.tendsto_cesaro_of_forall_mod`, `TauCeti.tendsto_cesaro_mul_add_of_ite_mod`:
@@ -29,7 +31,8 @@ open Filter Finset Topology
 
 namespace TauCeti
 
-/-- For `q > 0` and `r < q`, `((n + q - r) / q) / (n + 1)` converges to `q⁻¹`. -/
+/-- For `q > 0` and `r < q`, taking the inner quotient `(n + q - r) / q` in `ℕ` and dividing the
+resulting count by `n + 1` in `ℝ` gives a sequence converging to `(q : ℝ)⁻¹`. -/
 theorem tendsto_add_sub_div_div_succ {q r : ℕ} (hq : 0 < q) (hr : r < q) :
     Tendsto (fun n : ℕ ↦ (((n + q - r) / q : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ))
       atTop (𝓝 (q : ℝ)⁻¹) := by

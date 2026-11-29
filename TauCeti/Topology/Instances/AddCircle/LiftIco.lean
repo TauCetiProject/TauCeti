@@ -10,8 +10,10 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 /-!
 # Functions on the additive circle lifted from a fundamental interval
 
-Records range, injectivity, boundary agreement, and frontier bounds for `AddCircle.liftIco p a f`
-and `AddCircle.equivIco T c` on half-open arcs `[a, b) ⊆ [c, c + T)`:
+Records the range and injectivity of `AddCircle.liftIco p a f` on the full fundamental interval
+`[a, a + p)`, together with agreement on the closed interval `[a, a + p]` when `f a = f (a + p)`
+(used to descend closed curves). Separately bounds the topological frontier of preimages of subarcs
+`[a, b) ⊆ [c, c + T)` under `AddCircle.equivIco T c`:
 
 * `AddCircle.liftIco_coe_apply_of_mem_Icc`: if `f a = f (a + p)`, the lift agrees with `f` on
   `[a, a + p]`.

@@ -22,9 +22,9 @@ import TauCeti.Topology.Instances.AddCircle.LiftIco
 Fourier-analytic equidistribution criteria on `AddCircle T` and `UnitAddTorus d`:
 `TauCeti.asympEquidistributed_addCircle_iff`, `TauCeti.weyl_criterion_addCircle`,
 `TauCeti.asympEquidistributed_unitAddTorus_iff`, `TauCeti.weyl_criterion`,
-`TauCeti.not_asympEquidistributed_of_mFourier_const`,
-`TauCeti.asympEquidistributed_unitAddTorus_iff_forall_pairing`,
-`TauCeti.totallyAsympEquidistributed_unitAddTorus_iff_rational_twist`, and
+`TauCeti.not_asympEquidistributed_volume_of_mFourier_const`,
+`TauCeti.asympEquidistributed_volume_iff_forall_pairing`,
+`TauCeti.totallyAsympEquidistributed_volume_iff_rational_twist`, and
 `TauCeti.uniformDistribution_mod_one_tfae`.
 
 ## References
@@ -87,7 +87,7 @@ theorem weyl_criterion {x : ℕ → UnitAddTorus d} :
 
 /-- If a nontrivial Fourier character `mFourier k` takes a constant nonzero value along `x`,
 then `x` is not Haar-equidistributed on `UnitAddTorus d`. -/
-theorem not_asympEquidistributed_of_mFourier_const {x : ℕ → UnitAddTorus d} {k : d → ℤ}
+theorem not_asympEquidistributed_volume_of_mFourier_const {x : ℕ → UnitAddTorus d} {k : d → ℤ}
     (hk : k ≠ 0) {c : ℂ} (hc : c ≠ 0)
     (hconst : ∀ n : ℕ, UnitAddTorus.mFourier k (x n) = c) :
     ¬ AsympEquidistributed x (volume : Measure (UnitAddTorus d)).toProbabilityMeasure := by
@@ -102,7 +102,7 @@ theorem not_asympEquidistributed_of_mFourier_const {x : ℕ → UnitAddTorus d} 
 /-- **Equidistribution via 1D projections**: `x` is Haar-equidistributed on `UnitAddTorus d` iff
 for every nonzero integer frequency `k ≠ 0`, the pairing `n ↦ ∑ i, k i • x n i` is
 equidistributed on `UnitAddCircle`. -/
-theorem asympEquidistributed_unitAddTorus_iff_forall_pairing {x : ℕ → UnitAddTorus d} :
+theorem asympEquidistributed_volume_iff_forall_pairing {x : ℕ → UnitAddTorus d} :
     AsympEquidistributed x (volume : Measure (UnitAddTorus d)).toProbabilityMeasure ↔
       ∀ k : d → ℤ, k ≠ 0 → AsympEquidistributed (fun n ↦ ∑ i, k i • x n i)
         AddCircle.haarAddCircle.toProbabilityMeasure := by
@@ -115,7 +115,7 @@ theorem asympEquidistributed_unitAddTorus_iff_forall_pairing {x : ℕ → UnitAd
 /-- **Total equidistribution by rational twists**: `x` is totally Haar-equidistributed iff for
 every nonzero torus frequency `k ≠ 0` and every rational twist `a / b` (`b > 0`), the normalized
 twisted `mFourier` averages tend to `0`. -/
-theorem totallyAsympEquidistributed_unitAddTorus_iff_rational_twist {x : ℕ → UnitAddTorus d} :
+theorem totallyAsympEquidistributed_volume_iff_rational_twist {x : ℕ → UnitAddTorus d} :
     TotallyAsympEquidistributed x (volume : Measure (UnitAddTorus d)).toProbabilityMeasure ↔
       ∀ k : d → ℤ, k ≠ 0 → ∀ b : ℕ, 0 < b → ∀ a : ℤ,
         Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ * ∑ i ∈ range (n + 1),

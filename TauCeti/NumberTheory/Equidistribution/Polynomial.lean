@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Equidistribution.Linear
 public import TauCeti.NumberTheory.Equidistribution.VanDerCorput
+import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Group.PolynomialSequence
 import TauCeti.Analysis.Fourier.Monomial
 
@@ -63,7 +64,7 @@ theorem weyl_polynomial_unitAddCircle (s : ℕ) (hs : 1 ≤ s) (c : ℕ → Unit
     AsympEquidistributed (fun n : ℕ ↦ ∑ j ∈ range (s + 1), n ^ j • c j)
       AddCircle.haarAddCircle.toProbabilityMeasure := by
   simpa [Fintype.sum_unique] using
-    (asympEquidistributed_unitAddTorus_iff_forall_pairing.mp (weyl_polynomial (d := Unit) s hs
+    (asympEquidistributed_volume_iff_forall_pairing.mp (weyl_polynomial (d := Unit) s hs
       (fun j _ ↦ c j) (torusIrrational_unique_iff.mpr hc))) (fun _ ↦ 1) (by simp [funext_iff])
 
 /-- 1D polynomial sequences with an infinite-order non-constant coefficient are equidistributed
@@ -105,7 +106,7 @@ private theorem totallyAsympEquidistributedInt_poly_of_forall_addOrderOf {d : Ty
     TotallyAsympEquidistributedInt (fun n : ℤ ↦ ∑ j ∈ range (s + 1), n ^ j • α j)
       (volume : Measure (UnitAddTorus d)).toProbabilityMeasure :=
   totallyAsympEquidistributedInt_iff_forall_affine.mpr fun Q hQ R ↦
-    asympEquidistributed_unitAddTorus_iff_forall_pairing.mpr fun k hk ↦ by
+    asympEquidistributed_volume_iff_forall_pairing.mpr fun k hk ↦ by
       simp_rw [(fun n : ℕ ↦ (by
         rw [← UnitAddTorus.pairing_apply, map_sum]
         simp_rw [map_zsmul, UnitAddTorus.pairing_apply] :
@@ -128,13 +129,14 @@ private theorem forall_pairing_ne_zero_of_asympEquidistributed_poly {d : Type*} 
         rw [map_nsmul, UnitAddTorus.pairing_apply,
           hnone (j + 1) (mem_Icc.mpr ⟨by omega, by have := mem_range.mp hj; omega⟩), smul_zero],
       zero_add]
-  exact not_asympEquidistributed_of_mFourier_const hk
+  exact not_asympEquidistributed_volume_of_mFourier_const hk
     (norm_ne_zero_iff.mp <| by rw [UnitAddTorus.norm_mFourier_apply k (α 0)]; exact one_ne_zero)
     hconst_term h1
 
 /-- **Full equidistribution criterion for polynomial sequences on `UnitAddTorus d`**: equivalence
 of equidistribution and total equidistribution on `ℕ` and `ℤ`, non-annihilation of `α 1, …, α s`,
-and existence of an infinite-order pairing. -/
+and the condition that every nonzero integer frequency pairs to infinite additive order with at
+least one nonconstant coefficient `α j` (`1 ≤ j ≤ s`). -/
 theorem polynomial_equidistribution_tfae {d : Type*} [Fintype d] (s : ℕ) (α : ℕ → UnitAddTorus d) :
     List.TFAE [
       AsympEquidistributed (fun n : ℕ ↦ ∑ j ∈ range (s + 1), n ^ j • α j)

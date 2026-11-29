@@ -16,8 +16,9 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 Defines asymptotic equidistribution (`TauCeti.AsympEquidistributed`), total equidistribution
 (`TauCeti.TotallyAsympEquidistributed`), and two-sided `ℤ`-indexed counterparts
-(`TauCeti.AsympEquidistributedInt`, `TauCeti.TotallyAsympEquidistributedInt`), with Cesàro and
-portmanteau characterizations, residue-class criteria, pushforwards, and congruence properties.
+(`TauCeti.AsympEquidistributedInt`, `TauCeti.TotallyAsympEquidistributedInt`), with Cesàro
+test-function characterizations, Portmanteau visit-frequency and dense-range consequences,
+residue-class criteria, pushforwards, and congruence properties.
 
 ## References
 
@@ -246,7 +247,7 @@ theorem AsympEquidistributedInt.natCast {x : ℤ → X} {μ : ProbabilityMeasure
   simpa using (asympEquidistributed_comp_add_iff (x := fun n : ℕ ↦ x n) 1).mp hx.1
 
 /-- Reversing the sign of the index preserves two-sided equidistribution. -/
-@[simp] theorem asympEquidistributedInt_neg_iff {x : ℤ → X} {μ : ProbabilityMeasure X} :
+@[simp] theorem asympEquidistributedInt_comp_neg_iff {x : ℤ → X} {μ : ProbabilityMeasure X} :
     AsympEquidistributedInt (fun n : ℤ ↦ x (-n)) μ ↔ AsympEquidistributedInt x μ := by
   simp only [asympEquidistributedInt_def, neg_neg, and_comm]
 
@@ -265,8 +266,8 @@ theorem AsympEquidistributedInt.natCast {x : ℤ → X} {μ : ProbabilityMeasure
   rcases le_total 0 r with hr | hr
   · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hr; exact hnat m x
   · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hr)
-    rw [(by linarith : r = -(m : ℤ)), ← asympEquidistributedInt_neg_iff
-        (x := fun n ↦ x (n + -(m : ℤ))), ← asympEquidistributedInt_neg_iff (x := x)]
+    rw [(by linarith : r = -(m : ℤ)), ← asympEquidistributedInt_comp_neg_iff
+        (x := fun n ↦ x (n + -(m : ℤ))), ← asympEquidistributedInt_comp_neg_iff (x := x)]
     simpa only [neg_add_rev, neg_neg, add_comm] using hnat m (fun n ↦ x (-n))
 
 /-- Pushing a two-sided equidistributed sequence forward along a continuous measurable map. -/
@@ -316,7 +317,7 @@ theorem totallyAsympEquidistributedInt_iff_forall_affine {x : ℤ → X} {μ : P
   refine ⟨fun hx Q hQ R ↦ ?_, fun h q hq r ↦ ⟨?_, ?_⟩⟩
   · rcases lt_or_gt_of_ne hQ with hQneg | hQpos
     · have hneg :=
-        (asympEquidistributedInt_neg_iff.mpr (hx Q.natAbs (Int.natAbs_pos.mpr hQ) R)).natCast
+        (asympEquidistributedInt_comp_neg_iff.mpr (hx Q.natAbs (Int.natAbs_pos.mpr hQ) R)).natCast
       simpa only [Int.ofNat_natAbs_of_nonpos hQneg.le, mul_neg, neg_mul, neg_neg] using hneg
     · simpa only [Int.natAbs_of_nonneg hQpos.le] using
         (hx Q.natAbs (Int.natAbs_pos.mpr hQ) R).natCast
@@ -337,12 +338,12 @@ theorem TotallyAsympEquidistributedInt.totallyAsympEquidistributed_natCast {x : 
   simpa only [Int.natCast_add, Int.natCast_mul] using (hx q hq r).natCast
 
 /-- Reversing the sign of the index preserves total two-sided equidistribution. -/
-@[simp] theorem totallyAsympEquidistributedInt_neg_iff {x : ℤ → X} {μ : ProbabilityMeasure X} :
+@[simp] theorem totallyAsympEquidistributedInt_comp_neg_iff {x : ℤ → X} {μ : ProbabilityMeasure X} :
     TotallyAsympEquidistributedInt (fun n : ℤ ↦ x (-n)) μ ↔ TotallyAsympEquidistributedInt x μ := by
   refine forall₂_congr fun q _ ↦ (Equiv.neg ℤ).forall_congr fun r ↦ ?_; simp only [Equiv.neg_apply]
   have heq : (fun n : ℤ ↦ x (-((q : ℤ) * n + r))) =
       fun n : ℤ ↦ (fun m : ℤ ↦ x ((q : ℤ) * m + (-r))) (-n) := by ext n; ring_nf
-  rw [heq, asympEquidistributedInt_neg_iff (x := fun m : ℤ ↦ x ((q : ℤ) * m + (-r)))]
+  rw [heq, asympEquidistributedInt_comp_neg_iff (x := fun m : ℤ ↦ x ((q : ℤ) * m + (-r)))]
 
 /-- Shifting the index by `r₀ : ℤ` preserves total two-sided equidistribution. -/
 @[simp] theorem totallyAsympEquidistributedInt_comp_add_iff {x : ℤ → X} {μ : ProbabilityMeasure X}

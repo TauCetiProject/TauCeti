@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # Van der Corput's inequality and correlation lemma
@@ -129,32 +130,26 @@ theorem vanDerCorput_inequality (N H : ℕ) (b : ℕ → ℂ) :
         ‖∑ n ∈ range (N - h), b (n + h) * starRingEnd ℂ (b n)‖) :=
   (vanDerCorput_inequality_re N H b).trans <| by gcongr; exact Complex.re_le_norm _
 
-/-- Truncating a bounded lag-`h` correlation sum keeps its normalized norm tending to `0`. -/
-private theorem tendsto_vanDerCorput_lag {b : ℕ → ℂ} {C : ℝ} (hC : ∀ n, ‖b n‖ ≤ C) {h : ℕ}
+/-- Truncating a lag-`h` correlation sum keeps its normalized norm tending to `0`. -/
+private theorem tendsto_vanDerCorput_lag {b : ℕ → ℂ} {h : ℕ}
     (hcorr : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℂ)⁻¹ *
       ∑ i ∈ range (n + 1), b (i + h) * starRingEnd ℂ (b i)) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ ‖∑ i ∈ range (n + 1 - h), b (i + h) * starRingEnd ℂ (b i)‖ /
       ((n + 1 : ℕ) : ℝ)) atTop (𝓝 0) := by
-  have hC0 : 0 ≤ C := (norm_nonneg (b 0)).trans (hC 0)
   have hfull : Tendsto (fun n : ℕ ↦ ‖∑ i ∈ range (n + 1),
       b (i + h) * starRingEnd ℂ (b i)‖ / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 0) := by
     simpa only [norm_mul, norm_inv, Complex.norm_natCast, norm_zero, inv_mul_eq_div] using
       hcorr.norm.congr fun n ↦ by rw [inv_mul_eq_div, norm_div, Complex.norm_natCast]
-  have hinv : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)⁻¹) atTop (𝓝 0) := by
-    simpa [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  refine squeeze_zero' (Eventually.of_forall fun n ↦ by positivity) ?_ (by
-    simpa only [mul_zero, add_zero] using hfull.add (hinv.const_mul ((h : ℝ) * C ^ 2)))
-  filter_upwards [eventually_ge_atTop h] with n hn
-  have hdiff_le : ‖∑ i ∈ Ico (n + 1 - h) (n + 1), b (i + h) * starRingEnd ℂ (b i)‖ ≤
-      (h : ℝ) * C ^ 2 := (norm_sum_le _ _).trans <| (sum_le_sum (g := fun _ ↦ C ^ 2) fun i _ ↦ by
-    rw [norm_mul, Complex.norm_conj, sq]; exact mul_le_mul (hC _) (hC _) (norm_nonneg _) hC0).trans
-      (by simp [(by omega : n + 1 - (n + 1 - h) = h)])
-  rw [(by rw [← sum_range_add_sum_Ico _ (by omega : n + 1 - h ≤ n + 1), add_sub_cancel_right] :
-    ∑ i ∈ range (n + 1 - h), b (i + h) * starRingEnd ℂ (b i) =
-      (∑ i ∈ range (n + 1), b (i + h) * starRingEnd ℂ (b i)) -
-        ∑ i ∈ Ico (n + 1 - h) (n + 1), b (i + h) * starRingEnd ℂ (b i)),
-    ← div_eq_mul_inv, ← add_div]
-  gcongr; exact (norm_sub_le _ _).trans (by gcongr)
+  have hshift := hfull.comp (tendsto_sub_atTop_nat h)
+  have hratio : Tendsto (fun n : ℕ ↦ (((n - h + 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ))) atTop (𝓝 1) :=
+    (tendsto_add_div_succ (1 - (h : ℝ))).congr' <| by
+      filter_upwards [eventually_ge_atTop h] with n hn
+      simp [Nat.cast_sub hn]; ring
+  simpa using (hshift.mul hratio).congr' <| by
+    filter_upwards [eventually_ge_atTop h] with n hn
+    have hpos : (((n - h + 1 : ℕ) : ℝ)) ≠ 0 := by positivity
+    simp only [Function.comp_apply]
+    rw [show n + 1 - h = n - h + 1 by omega, div_mul_div_cancel₀ hpos, Nat.cast_add, Nat.cast_one]
 
 /-- Normalized form of van der Corput's inequality for a `C`-bounded sequence `b : ℕ → ℂ`. -/
 private theorem vanDerCorput_avg_sq_le {b : ℕ → ℂ} {C : ℝ} (hC : ∀ n, ‖b n‖ ≤ C)
@@ -189,15 +184,15 @@ theorem tendsto_cesaro_zero_of_forall_correlation {b : ℕ → ℂ} (hb : ∃ C 
     rw [div_lt_iff₀ hHreal]; nlinarith [(div_lt_iff₀ (sq_pos_of_pos hε)).mp
       (hH₀.trans (Nat.cast_lt.mpr (Nat.lt_succ_self H₀))), sq_nonneg C]
   have hratio : Tendsto (fun n : ℕ ↦ (((n + 1 + H - 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)))
-      atTop (𝓝 1) := by
-    simpa using (tendsto_add_mul_div_add_mul_atTop_nhds (H : ℝ) 1 1
-      (one_ne_zero : (1 : ℝ) ≠ 0)).congr fun n ↦ by ring_nf
+      atTop (𝓝 1) :=
+    (tendsto_add_div_succ (H : ℝ)).congr fun n ↦ by
+      simp [show n + 1 + H - 1 = n + H by omega]
   have hsum0 : Tendsto (fun n : ℕ ↦ ∑ h ∈ Ico 1 H, ((H - h : ℕ) : ℝ) *
       (‖∑ i ∈ range (n + 1 - h), b (i + h) * starRingEnd ℂ (b i)‖ / ((n + 1 : ℕ) : ℝ)))
       atTop (𝓝 0) := by
     rw [← sum_const_zero (s := Ico 1 H)]
     exact tendsto_finsetSum (Ico 1 H) fun h hh ↦ by simpa only [mul_zero] using
-      (tendsto_vanDerCorput_lag hC (hcorr h (mem_Ico.mp hh).1)).const_mul ((H - h : ℕ) : ℝ)
+      (tendsto_vanDerCorput_lag (hcorr h (mem_Ico.mp hh).1)).const_mul ((H - h : ℕ) : ℝ)
   have hrhs : Tendsto (fun n : ℕ ↦ (((n + 1 + H - 1 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) *
       (C ^ 2 / (H : ℝ) + (2 / (H : ℝ) ^ 2) * ∑ h ∈ Ico 1 H, ((H - h : ℕ) : ℝ) *
         (‖∑ i ∈ range (n + 1 - h), b (i + h) * starRingEnd ℂ (b i)‖ / ((n + 1 : ℕ) : ℝ))))

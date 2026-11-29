@@ -62,7 +62,7 @@ theorem linear_equidistribution_tfae (α β : UnitAddTorus d) :
     exact asympEquidistributed_linear_of_torusIrrational (hα.nsmul hq.ne') _
   tfae_have 2 → 1 := TotallyAsympEquidistributed.asympEquidistributed
   tfae_have 1 → 3 := fun h ↦ torusIrrational_iff_mFourier.mpr fun k hk h1 ↦
-    not_asympEquidistributed_of_mFourier_const hk
+    not_asympEquidistributed_volume_of_mFourier_const hk
       (norm_ne_zero_iff.mp <| by rw [UnitAddTorus.norm_mFourier_apply k β]; exact one_ne_zero)
       (fun n ↦ by
         rw [UnitAddTorus.mFourier_apply_add, UnitAddTorus.mFourier_apply_nsmul, h1, one_pow,

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Instances.AddCircle.Real
 
+import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.Pi
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.ContinuousMap.Basic
 
@@ -113,17 +115,19 @@ variable [Fintype d]
 
 /-- The integer pairing `(k, α) ↦ ∑ i, k i • α i` between frequency vectors `k : d → ℤ` and
 torus points `α : UnitAddTorus d`, packaged as a biadditive map. -/
-def pairing : (d → ℤ) →+ UnitAddTorus d →+ UnitAddCircle where
-  toFun k :=
-    { toFun := fun α ↦ ∑ i, k i • α i
-      map_zero' := by simp
-      map_add' := fun α β ↦ by simp [smul_add, Finset.sum_add_distrib] }
-  map_zero' := by ext α; simp
-  map_add' k l := by ext α; simp [add_zsmul, Finset.sum_add_distrib]
+noncomputable def pairing : (d → ℤ) →+ UnitAddTorus d →+ UnitAddCircle :=
+  letI := Classical.decEq d
+  let F : (d → ℤ) →ₗ[ℤ] UnitAddTorus d →ₗ[ℤ] UnitAddCircle :=
+    (LinearMap.lsum ℤ (fun _ : d ↦ UnitAddCircle) ℤ).toLinearMap.comp
+      (LinearMap.pi fun i ↦ (LinearMap.lsmul ℤ UnitAddCircle).comp (LinearMap.proj i))
+  { toFun := fun k ↦ (F k).toAddMonoidHom
+    map_zero' := by rw [map_zero]; rfl
+    map_add' := fun k l ↦ by rw [map_add]; rfl }
 
 /-- Evaluating the biadditive integer pairing `pairing k α` gives `∑ i, k i • α i`. -/
 @[simp] theorem pairing_apply (k : d → ℤ) (α : UnitAddTorus d) :
-    pairing k α = ∑ i, k i • α i := (rfl)
+    pairing k α = ∑ i, k i • α i := by
+  simp [pairing]
 
 /-- For each fixed integer frequency vector `k`, the pairing `α ↦ pairing k α` is continuous on
 `UnitAddTorus d`. -/
