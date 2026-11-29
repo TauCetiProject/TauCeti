@@ -349,50 +349,6 @@ theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentCentralizerHopfIdea
     (smoothCommHopfAlgProperty_of_charZero k
       (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) t.unipotentCentralizerHopfIdeal))
 
-private theorem ker_ad_inf_iSup_eigenspace_eq_ker_inf_range
-    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
-    {h e f : L} (t : IsSl2Triple h e f) :
-    LinearMap.ker (LieAlgebra.ad K L e) ⊓
-        (⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K)) =
-      LinearMap.ker (LieAlgebra.ad K L e) ⊓ LinearMap.range (LieAlgebra.ad K L e) := by
-  have hle : (⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K)) ≤
-      LinearMap.range (LieAlgebra.ad K L e) := by
-    refine iSup₂_le fun n hn ↦ ?_
-    have hμ : ∀ m : ℕ, ((n - 2 : ℤ) : K) + 2 ≠ -(m : K) := fun m hm ↦ by
-      have hm' : ((n : ℤ) : K) = ((-(m : ℤ) : ℤ) : K) := by
-        simpa [sub_add_cancel] using hm
-      exact absurd (Int.cast_injective hm') (by omega)
-    have hmap := t.map_toEnd_e_eigenspace (M := L) hμ
-    simp only [← LieAlgebra.ad_eq_toEnd] at hmap
-    have hadd : ((n - 2 : ℤ) : K) + 2 = (n : K) := by push_cast; ring
-    rw [hadd] at hmap
-    rw [← hmap]
-    exact LinearMap.map_le_range
-  refine le_antisymm (inf_le_inf_left _ hle) fun x ⟨hxker, hxrange⟩ ↦ ?_
-  have hx_sup : x ∈
-      (LinearMap.ker (LieAlgebra.ad K L h) ⊓ LinearMap.ker (LieAlgebra.ad K L e) ⊓
-          LinearMap.ker (LieAlgebra.ad K L f)) ⊔
-        (LinearMap.ker (LieAlgebra.ad K L e) ⊓
-          ⨆ n : ℕ, (LieAlgebra.ad K L h).eigenspace ((n + 1 : ℕ) : K)) := by
-    simpa only [LieAlgebra.ad_eq_toEnd] using (t.ker_toEnd_e_eq_sup (M := L)).le hxker
-  obtain ⟨x₀, hx₀, x_pos, hx_pos, rfl⟩ := Submodule.mem_sup.mp hx_sup
-  have hx_pos_mem :
-      x_pos ∈ ⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K) := by
-    have hsub : (⨆ n : ℕ, (LieAlgebra.ad K L h).eigenspace ((n + 1 : ℕ) : K)) ≤
-        ⨆ (n : ℤ) (_ : 0 < n), (LieAlgebra.ad K L h).eigenspace (n : K) := by
-      refine iSup_le fun n ↦ le_iSup₂_of_le ((n + 1 : ℕ) : ℤ) (by positivity) ?_
-      push_cast
-      exact le_rfl
-    exact hsub hx_pos.2
-  have hx₀_zero : x₀ = 0 := by
-    have hx₀_range : x₀ ∈ LinearMap.range (LieAlgebra.ad K L e) := by
-      have : x₀ = (x₀ + x_pos) - x_pos := (add_sub_cancel_right x₀ x_pos).symm
-      rw [this]
-      exact Submodule.sub_mem _ hxrange (hle hx_pos_mem)
-    exact Submodule.disjoint_def.mp t.isCompl_range_ad_e_ker_ad_f.disjoint x₀ hx₀_range hx₀.2
-  rw [hx₀_zero, zero_add]
-  exact ⟨hx_pos.1, hx_pos_mem⟩
-
 /-- **Membership in the Lie algebra of `U_e(t)`.** A tangent vector lies in `Lie(U_e(t))`
 exactly when its cotangent-dual lies in `ker (ad e) ⊓ [e, 𝔤]`. -/
 theorem mem_lieSubalgebra_unipotentCentralizerHopfIdeal_iff (t : IsSl2Triple h e f)
@@ -427,8 +383,29 @@ theorem mem_lieSubalgebra_unipotentCentralizerHopfIdeal_iff (t : IsSl2Triple h e
       dsimp only [c] at hw
       rwa [LieEquiv.symm_apply_apply] at hw
     simp_rw [hwt]
+  have hpos :
+      (⨆ (n : ℤ) (_ : 0 < n),
+        (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) h).eigenspace (n : k)) =
+      ⨆ n : ℕ,
+        (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) h).eigenspace
+          ((n + 1 : ℕ) : k) := by
+    refine le_antisymm (iSup₂_le fun n hn ↦ ?_) (iSup_le fun n ↦ ?_)
+    · refine le_iSup_of_le (n - 1).toNat ?_
+      have hn' : (((n - 1).toNat + 1 : ℕ) : ℤ) = n := by omega
+      rw [← Int.cast_natCast, hn']
+    · exact le_iSup₂_of_le ((n + 1 : ℕ) : ℤ) (by positivity) (by push_cast; exact le_rfl)
+  have hker_eq :
+      LinearMap.ker (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) ⊓
+          ⨆ n : ℕ,
+            (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) h).eigenspace
+              ((n + 1 : ℕ) : k) =
+        LinearMap.ker (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) ⊓
+          LinearMap.range (LieAlgebra.ad k (Module.Dual k (Bialgebra.CotangentSpace k H)) e) := by
+    simpa only [LieAlgebra.ad_eq_toEnd] using
+      t.ker_toEnd_e_inf_iSup_eigenspace_eq_ker_inf_range
+        (M := Module.Dual k (Bialgebra.CotangentSpace k H))
   rw [unipotentCentralizerHopfIdeal_def, HopfIdeal.mem_lieSubalgebra_sup_iff, hker_iff, hunip_iff,
-    ← Submodule.mem_inf, t.ker_ad_inf_iSup_eigenspace_eq_ker_inf_range]
+    hpos, ← Submodule.mem_inf, hker_eq]
 
 /-- **The Lie algebra of `U_e(t)` is `ker (ad e) ⊓ [e, 𝔤]`.** -/
 theorem lieSubalgebra_unipotentCentralizerHopfIdeal (t : IsSl2Triple h e f) :

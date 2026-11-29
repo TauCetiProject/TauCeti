@@ -59,6 +59,8 @@ Noetherian torsion-free module over a domain of characteristic zero.
   killed by `f`.
 * `IsSl2Triple.ker_toEnd_e_eq_sup` and `IsSl2Triple.finrank_ker_toEnd_e_eq_add`: the kernel of
   `e` is the direct sum of the invariants of the triple and of its part of positive weight.
+* `IsSl2Triple.ker_toEnd_e_inf_iSup_eigenspace_eq_ker_inf_range`: the positive-weight part of
+  `ker e` is `ker e ⊓ e • M`.
 * `IsSl2Triple.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one`:
   `dim [𝔤, e] + dim 𝔤(0) + dim 𝔤(1) = dim 𝔤`.
 
@@ -205,6 +207,33 @@ theorem ker_toEnd_e_eq_sup (t : IsSl2Triple h e f) :
     have hmh' : m ∈ LinearMap.ker (toEnd K L M h) := by simpa using hmh
     exact ⟨⟨hmh', hme⟩, t.ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f ⟨hmh', hme⟩⟩
   · exact inf_le_inf_left _ (le_iSup (fun n : ℕ ↦ (toEnd K L M h).eigenspace ((n + 1 : ℕ) : K)) n)
+
+/-- **The positive-weight part of `ker e` is `ker e ∩ e • M`.** In a finite-dimensional
+`sl₂`-module `M` over a field of characteristic zero, the part of `ker e` of positive `h`-weight
+equals `ker e ⊓ range e`. -/
+theorem ker_toEnd_e_inf_iSup_eigenspace_eq_ker_inf_range (t : IsSl2Triple h e f) :
+    LinearMap.ker (toEnd K L M e) ⊓ ⨆ n : ℕ, (toEnd K L M h).eigenspace ((n + 1 : ℕ) : K) =
+      LinearMap.ker (toEnd K L M e) ⊓ LinearMap.range (toEnd K L M e) := by
+  have hle : (⨆ n : ℕ, (toEnd K L M h).eigenspace ((n + 1 : ℕ) : K)) ≤
+      LinearMap.range (toEnd K L M e) := by
+    refine iSup_le fun n ↦ ?_
+    have hμ : ∀ m : ℕ, (((n + 1 : ℕ) : K) - 2) + 2 ≠ -(m : K) := fun m hm ↦ by
+      rw [sub_add_cancel] at hm
+      have hm' : (((n + 1 : ℕ) : ℤ) : K) = ((-(m : ℤ) : ℤ) : K) := by simpa using hm
+      exact absurd (Int.cast_injective hm') (by omega)
+    have hmap := t.map_toEnd_e_eigenspace (M := M) hμ
+    rw [sub_add_cancel] at hmap
+    rw [← hmap]
+    exact LinearMap.map_le_range
+  refine le_antisymm (inf_le_inf_left _ hle) fun x ⟨hxker, hxrange⟩ ↦ ?_
+  obtain ⟨x₀, hx₀, x_pos, hx_pos, rfl⟩ := Submodule.mem_sup.mp (t.ker_toEnd_e_eq_sup.le hxker)
+  have hx₀_zero : x₀ = 0 := by
+    have hx₀_range : x₀ ∈ LinearMap.range (toEnd K L M e) := by
+      rw [← add_sub_cancel_right x₀ x_pos]
+      exact Submodule.sub_mem _ hxrange (hle hx_pos.2)
+    exact Submodule.disjoint_def.mp t.isCompl_range_toEnd_e_ker_toEnd_f.disjoint x₀ hx₀_range hx₀.2
+  rw [hx₀_zero, zero_add]
+  exact hx_pos
 
 /-- **The dimension of the kernel of `e`, split by weight.** The invariants of the triple and the
 part of positive weight of the kernel of the raising operator meet trivially, so their dimensions
