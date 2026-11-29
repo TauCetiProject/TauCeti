@@ -5,14 +5,13 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.Analysis.Matrix.SpectralMeasure.SingularValues
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
+import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.SmallBall
 import TauCeti.Probability.RandomMatrix.ColumnDistance
 import Mathlib.Analysis.PSeries
@@ -302,6 +301,29 @@ private theorem ae_eventually_ginibre_row_minor_distances
   refine ⟨e n k, fun j ↦ le_of_not_gt fun hj ↦ hn ?_⟩
   exact mem_iUnion.mpr ⟨k', hk, j, hj⟩
 
+/-- Count singular values from the smallest, starting at zero. Almost surely, for all sufficiently
+large `n`, the singular value at index `i` is at least `(i + 1) / (4 * (n + 1))` whenever
+`i ≥ 2 * ⌈16 * log (n + 1)⌉₊`. The complex Ginibre matrix is normalized by `1 / √(n + 1)`
+before adding the deterministic shift. -/
+theorem ae_eventually_le_singularValues_rev_shifted_ginibreComplex
+    (hX : ∀ n, HasLaw (X n) (ginibreComplex (n + 1) (n + 1)) P)
+    (D : ∀ n, Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
+    let A (n : ℕ) (ω : Ω) := D n + Complex.ofReal ((Real.sqrt (n + 1))⁻¹) • X n ω
+    ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop, ∀ i : Fin (n + 1),
+      2 * ⌈16 * Real.log ((n : ℝ) + 1)⌉₊ ≤ (i : ℕ) →
+        1 / 4 * ((i : ℝ) + 1) / (n + 1) ≤ (A n ω).toEuclideanLin.singularValues i.rev := by
+  intro A
+  filter_upwards [ae_eventually_ginibre_row_minor_distances hX D] with ω hrow
+  filter_upwards [hrow] with n hn i hi
+  obtain ⟨e, he⟩ := hn ((i : ℕ) / 2) (by omega) (by have := i.isLt; omega)
+  have h := (A n ω).le_singularValues_rev_of_le_infDist_row_span i e
+    (by simpa only [Nat.cast_succ] using he)
+  calc
+    _ = (1 / 2 : ℝ) * ((i : ℝ) + 1) / (2 * (n + 1)) := by
+      simp only [div_eq_mul_inv, _root_.mul_inv_rev]
+      ring
+    _ ≤ _ := by simpa only [Nat.cast_succ] using h
+
 /-- The logarithmic tails at zero of the singular values of normalized, deterministically
 shifted complex Ginibre matrices vanish almost surely. The matrices can have arbitrary coupling
 across sizes and the deterministic shifts need no norm bound. -/
@@ -314,10 +336,21 @@ theorem ae_log_tail_zero_singularValueMeasure_shifted_ginibreComplex
         ∂((A n ω).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε := by
   intro A
   filter_upwards [ae_eventually_ginibre_least_singularValue hX D,
-    ae_eventually_ginibre_row_minor_distances hX D] with ω hmin hrow
+    ae_eventually_le_singularValues_rev_shifted_ginibreComplex hX D] with ω hmin hintermediate
   have hbudget := (Real.tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero 16).comp
     (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
-  exact log_tail_zero_of_row_distances (fun n ↦ A n ω)
-    (by norm_num : 0 < (1 / 2 : ℝ)) hbudget hmin hrow
+  refine log_tail_zero_of_singularValues_lower_bounds (fun n ↦ A n ω)
+    (r := fun n ↦ 2 * ⌈16 * Real.log ((n : ℝ) + 1)⌉₊)
+    (b := fun n ↦ ((n : ℝ) + 1) ^ (-3 : ℝ)) (by norm_num : 0 < (1 / 4 : ℝ)) ?_ ?_
+  · have hbudget₆ := hbudget.const_mul (6 : ℝ)
+    rw [mul_zero] at hbudget₆
+    refine hbudget₆.congr fun n ↦ ?_
+    have hlog := Real.log_nonneg (le_add_of_nonneg_left (Nat.cast_nonneg (α := ℝ) n))
+    simp only [Function.comp_apply, Real.log_rpow (by positivity : 0 < (n : ℝ) + 1),
+      neg_mul, neg_neg, max_eq_right (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hlog),
+      Nat.cast_mul, Nat.cast_ofNat]
+    ring
+  · filter_upwards [hmin, hintermediate] with n hn hi
+    exact ⟨Real.rpow_pos_of_pos (by positivity) _, hn, hi⟩
 
 end TauCeti.Probability

@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
 
 /-!
 # Small-ball bounds for proper complex Gaussians
