@@ -48,7 +48,11 @@ theorem isEquilibriumState_iff_isMaxOn_of_variational
 
 section Compact
 
-variable [CompactSpace X] [BorelSpace X]
+variable [CompactSpace X]
+
+section
+
+variable [OpensMeasurableSpace X]
 
 /-- Adding the mean of a continuous potential preserves upper semicontinuity of entropy on the
 invariant-probability space, including at measures of infinite entropy. -/
@@ -63,7 +67,9 @@ theorem upperSemicontinuousOn_measureEntropy_add_integral (φ : C(X, ℝ))
   exact husc.add' (hcont.upperSemicontinuous.upperSemicontinuousOn _) fun _ _ ↦
     EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
 
-variable [T2Space X] [HasOuterApproxClosed X]
+end
+
+variable [BorelSpace X] [T2Space X] [HasOuterApproxClosed X]
 
 /-- If entropy is upper semicontinuous, the set of equilibrium states is compact. -/
 private theorem isCompact_setOf_isEquilibriumState_of_variational (hT : Continuous T) (φ : C(X, ℝ))
