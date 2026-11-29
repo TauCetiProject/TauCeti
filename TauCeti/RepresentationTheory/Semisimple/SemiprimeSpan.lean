@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RepresentationTheory.Semisimple
-import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.Jacobson.Semiprimary
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Semisimple.Semiprime
 
 /-!
@@ -94,15 +94,11 @@ theorem eq_zero_of_mem_span_of_forall_mul_mul_eq_zero (ρ : Representation k G V
   rw [← toSubmodule_range_asAlgebraHom] at hx hspan
   set a : ρ.asAlgebraHom.range := ⟨x, hx⟩
   have ha (y : ρ.asAlgebraHom.range) : a * y * a = 0 := Subtype.ext (hspan y y.property)
-  -- `a` is in the Jacobson radical of the image `A` of `k[G]`: each `1 + y * a` is invertible,
+  -- `a` is in the Jacobson radical of the image `A` of `k[G]`: each `y * a` is nilpotent,
   -- since `(y * a) ^ 2 = y * (a * y * a) = 0`. So `a` annihilates the semisimple `A`-module `V`.
-  have hJ : a ∈ Ring.jacobson ρ.asAlgebraHom.range := by
-    rw [← Ideal.jacobson_bot, Ideal.mem_jacobson_iff]
-    intro y
-    obtain ⟨z, hz⟩ := IsUnit.exists_left_inv <| IsNilpotent.isUnit_one_add (r := y * a)
+  have hJ : a ∈ Ring.jacobson ρ.asAlgebraHom.range :=
+    TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦
       ⟨2, by rw [pow_two, mul_assoc, ← mul_assoc a, ha, mul_zero]⟩
-    refine ⟨z, (Submodule.mem_bot _).mpr ?_⟩
-    rw [← hz, mul_add, mul_one, mul_assoc, add_comm, sub_self]
   exact LinearMap.ext fun v ↦
     Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator _ V hJ) v
 
