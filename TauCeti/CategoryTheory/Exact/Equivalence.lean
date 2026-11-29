@@ -34,8 +34,9 @@ shows that both functors of the equivalence preserve and reflect conflations.
 * `TauCeti.ExactEquiv`: an equivalence preserving conflations in both directions.
   `ExactEquiv.refl`, `ExactEquiv.symm` and `ExactEquiv.trans` use Mathlib's equivalence
   operations and the identity and composition laws for `ExactStructure.IsConflationExact`.
-  `ExactEquiv.ofReflects` constructs one from an equivalence that preserves and reflects
-  conflations, and `ExactStructure.exactEquivTransport` packages transport as an exact equivalence.
+  `CategoryTheory.Equivalence.exactEquivOfReflects` constructs one from an equivalence that
+  preserves and reflects conflations, and `ExactStructure.exactEquivTransport` packages transport
+  as an exact equivalence.
   `ExactEquiv.transport_eq` identifies the target of any exact equivalence with the transported
   structure. The bundle and its `refl`, `symm` and `trans` API follow `TauCeti.GradedExactEquiv`.
 
@@ -363,9 +364,24 @@ structure ExactEquiv (E : ExactStructure C) (E' : ExactStructure D) where
   /-- The inverse functor preserves conflations. -/
   inverse_isConflationExact : E'.IsConflationExact E equiv.inverse
 
-namespace ExactEquiv
-
 variable {E : ExactStructure C} {E' : ExactStructure D} {E'' : ExactStructure K}
+
+/-- An additive equivalence is exact if it preserves and reflects conflations. -/
+def _root_.CategoryTheory.Equivalence.exactEquivOfReflects (e : C ≌ D)
+    (he : E.IsConflationExact E' e.functor) (hr : E.ReflectsConflations E' e.functor) :
+    ExactEquiv E E' where
+  equiv := e
+  isConflationExact := he
+  inverse_isConflationExact := ExactStructure.isConflationExact_inverse_of_reflectsConflations e hr
+
+/-- Bundling an equivalence that preserves and reflects conflations leaves it unchanged. -/
+@[simp]
+theorem _root_.CategoryTheory.Equivalence.exactEquivOfReflects_equiv (e : C ≌ D)
+    (he : E.IsConflationExact E' e.functor) (hr : E.ReflectsConflations E' e.functor) :
+    (e.exactEquivOfReflects he hr).equiv = e :=
+  (rfl)
+
+namespace ExactEquiv
 
 /-- The identity equivalence preserves an exact structure in both directions. -/
 protected def refl (E : ExactStructure C) : ExactEquiv E E where
@@ -410,21 +426,6 @@ protected def trans (e : ExactEquiv E E') (e' : ExactEquiv E' E'') : ExactEquiv 
 @[simp]
 theorem trans_equiv (e : ExactEquiv E E') (e' : ExactEquiv E' E'') :
     (e.trans e').equiv = e.equiv.trans e'.equiv :=
-  (rfl)
-
-/-- An additive equivalence is exact if it preserves and reflects conflations. -/
-def ofReflects (e : C ≌ D)
-    (he : E.IsConflationExact E' e.functor) (hr : E.ReflectsConflations E' e.functor) :
-    ExactEquiv E E' where
-  equiv := e
-  isConflationExact := he
-  inverse_isConflationExact := ExactStructure.isConflationExact_inverse_of_reflectsConflations e hr
-
-/-- Bundling an equivalence that preserves and reflects conflations leaves it unchanged. -/
-@[simp]
-theorem ofReflects_equiv (e : C ≌ D)
-    (he : E.IsConflationExact E' e.functor) (hr : E.ReflectsConflations E' e.functor) :
-    (ofReflects e he hr).equiv = e :=
   (rfl)
 
 /-- The forward functor of an exact equivalence reflects conflations. -/
