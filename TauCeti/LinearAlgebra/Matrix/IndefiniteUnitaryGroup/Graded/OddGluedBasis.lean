@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The glued basis of an odd graded string
@@ -125,8 +126,9 @@ variable [MonoidWithZero R] [StarMul R] [DecidableEq X]
 
 /-- The columns of the glued basis in split coordinates, with the middle string vector and
 the last definite vector indexed by `0` and `1` of the two-coordinate block inside the middle
-summand. The string vectors are scaled by `u`, and `y` becomes
-`y′ = y / star π + u z / (π * star π)`. -/
+summand. The string vectors are scaled by `u`. The new last definite vector `y′` has
+coefficient `u * (↑π⁻¹ * star (↑π⁻¹ : R))` along the middle string vector `z` and
+coefficient `star (↑π⁻¹ : R)` along the original last definite vector `y`. -/
 def oddGluedBasis (r : ℕ) (u : unitary R) (π : Rˣ) :
     Matrix (SplitIndex r (X ⊕ Fin 2)) (SplitIndex r (X ⊕ Fin 2)) R :=
   fromBlocks ((u : R) • 1) 0 0 (fromBlocks
@@ -177,26 +179,6 @@ theorem oddGluedGram_apply [Zero R] [One R] [Neg R] [DecidableEq X]
     oddGluedGram r N i j =
       splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, -1; -1, 0]) i j := by
   rw [oddGluedGram_def]
-
-/-- A multiplicative involution fixes the absorbing zero. -/
-private theorem star_zero_of_starMul {A : Type*} [MulZeroClass A] [StarMul A] :
-    star (0 : A) = 0 := by
-  calc
-    star (0 : A) = star (0 * star (0 : A)) := by rw [zero_mul]
-    _ = 0 := by rw [star_mul, star_star, zero_mul]
-
-/-- Conjugate transpose preserves the zero blocks using only a multiplicative involution. -/
-private theorem conjTranspose_zero_of_starMul [MulZeroClass R] [StarMul R] {m n : Type*} :
-    (0 : Matrix m n R)ᴴ = 0 := by
-  ext i j
-  simp only [conjTranspose_apply, Matrix.zero_apply, star_zero_of_starMul]
-
-/-- The adjoint of a scalar matrix conjugates the scalar without requiring an additive star. -/
-private theorem conjTranspose_smul_one_of_starMul [MulZeroOneClass R] [StarMul R]
-    {n : Type*} [DecidableEq n] (c : R) :
-    (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by
-  ext i j
-  by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, star_zero_of_starMul]
 
 /-- For original middle string norm `-(π * star π)`, the normalized definite vector `y′`
 is isotropic and pairs to `-1` with the scaled middle string vector. -/
