@@ -82,9 +82,8 @@ the interval computations give both formulas.
 * `TauCeti.hasStableRangeLE_continuousMap_iff_coveringDimension_lt`: `C(X, 𝕜)` has stable range
   at most `s` iff `dim X < s · dim_ℝ 𝕜`.
 * `TauCeti.hasStableRangeLE_continuousMap_iff_le`: in covering dimension `d`, the stable rank of
-  `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`. Its cases `TauCeti.hasStableRangeLE_continuousMap_real_iff_le`
-  and `TauCeti.hasStableRangeLE_continuousMap_complex_iff_le` give `d + 1` for `C(X, ℝ)` and
-  `⌊d / 2⌋ + 1` for `C(X, ℂ)`.
+  `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`, that is `d + 1` for `C(X, ℝ)` and `⌊d / 2⌋ + 1` for
+  `C(X, ℂ)`.
 * `TauCeti.hasStableRangeLE_continuousMap_iff_dense`: the Bass stable rank of `C(X, 𝕜)` is its
   topological stable rank.
 * `TauCeti.hasStableRangeLE_one_continuousMap_Icc_complex`,
@@ -377,35 +376,23 @@ theorem hasStableRangeLE_continuousMap_iff_coveringDimension_lt [CompactSpace X]
     {s : ℕ} :
     HasStableRangeLE C(X, 𝕜) s ↔ coveringDimension X < (s * Module.finrank ℝ 𝕜 : ℕ) := by
   rcases Nat.eq_zero_or_pos s with rfl | hs
-  · rw [hasStableRangeLE_zero_iff, ContinuousMap.subsingleton_iff_isEmpty, zero_mul, Nat.cast_zero,
-      coveringDimension_neg_iff]
+  · simp [hasStableRangeLE_zero_iff, coveringDimension_neg_iff]
   · obtain ⟨m, hm⟩ : ∃ m, s * Module.finrank ℝ 𝕜 = m + 1 :=
       Nat.exists_eq_add_one.2 (Nat.mul_pos hs Module.finrank_pos)
-    rw [hasStableRangeLE_continuousMap_iff hs, hm, coveringDimension_lt_add_one_iff,
-      Nat.add_sub_cancel]
+    simp only [hasStableRangeLE_continuousMap_iff hs, hm, Nat.add_sub_cancel,
+      coveringDimension_lt_add_one_iff]
 
 /-- **The stable rank of `C(X, 𝕜)`.** If a compact normal space `X` has covering dimension `d`,
 then `C(X, 𝕜)` has stable range at most `s` exactly when `⌊d / dim_ℝ 𝕜⌋ + 1 ≤ s`: the Bass stable
-rank of `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`. -/
+rank of `C(X, 𝕜)` is `⌊d / dim_ℝ 𝕜⌋ + 1`. Since `dim_ℝ ℝ = 1` (`Module.finrank_self`) and
+`dim_ℝ ℂ = 2` (`Complex.finrank_real_complex`), the Bass stable rank of `C(X, ℝ)` is `d + 1` and
+that of `C(X, ℂ)` is `⌊d / 2⌋ + 1`. -/
 theorem hasStableRangeLE_continuousMap_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
     (hX : coveringDimension X = d) :
     HasStableRangeLE C(X, 𝕜) s ↔ d / Module.finrank ℝ 𝕜 + 1 ≤ s := by
-  rw [hasStableRangeLE_continuousMap_iff_coveringDimension_lt, hX, Nat.cast_lt,
-    Nat.add_one_le_iff, Nat.div_lt_iff_lt_mul Module.finrank_pos]
-
-/-- **The stable rank of `C(X, ℝ)`.** If a compact normal space `X` has covering dimension `d`,
-then `C(X, ℝ)` has stable range at most `s` exactly when `d + 1 ≤ s`: the Bass stable rank of
-`C(X, ℝ)` is `d + 1`. -/
-theorem hasStableRangeLE_continuousMap_real_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
-    (hX : coveringDimension X = d) : HasStableRangeLE C(X, ℝ) s ↔ d + 1 ≤ s := by
-  rw [hasStableRangeLE_continuousMap_iff_le hX, Module.finrank_self, Nat.div_one]
-
-/-- **The stable rank of `C(X, ℂ)`.** If a compact normal space `X` has covering dimension `d`,
-then `C(X, ℂ)` has stable range at most `s` exactly when `⌊d / 2⌋ + 1 ≤ s`: the Bass stable rank
-of `C(X, ℂ)` is `⌊d / 2⌋ + 1`. -/
-theorem hasStableRangeLE_continuousMap_complex_iff_le [CompactSpace X] [NormalSpace X] {d s : ℕ}
-    (hX : coveringDimension X = d) : HasStableRangeLE C(X, ℂ) s ↔ d / 2 + 1 ≤ s := by
-  rw [hasStableRangeLE_continuousMap_iff_le hX, Complex.finrank_real_complex]
+  simp only [hasStableRangeLE_continuousMap_iff_coveringDimension_lt, hX, Nat.cast_lt]
+  have := Nat.div_lt_iff_lt_mul (x := d) (y := s) (Module.finrank_pos (R := ℝ) (M := 𝕜))
+  omega
 
 /-- **Bass and topological stable rank agree for `C(X, 𝕜)`.** For a compact normal space `X`, the
 ring `C(X, 𝕜)` has stable range at most `n` exactly when the unimodular rows are dense in
