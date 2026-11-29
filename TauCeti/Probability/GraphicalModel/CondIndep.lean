@@ -151,6 +151,11 @@ theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
 theorem condIndep_empty_left : CondIndep p ∅ B S :=
   condIndep_of_subset (empty_subset S)
 
+/-- Every set of variables is conditionally independent of the empty set, given any set. -/
+@[simp]
+theorem condIndep_empty_right : CondIndep p A ∅ S :=
+  condIndep_empty_left.symm
+
 /-- Variables with at most one value are conditionally independent of all variables, given any
 set of variables. -/
 theorem condIndep_of_subsingleton (h : ∀ v ∈ A, Subsingleton (X v)) : CondIndep p A B S :=
