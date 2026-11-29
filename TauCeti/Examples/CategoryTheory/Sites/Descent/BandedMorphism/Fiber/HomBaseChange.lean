@@ -15,6 +15,9 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomBaseC
 * The comparison commutes with restriction along every arrow of `Over V`.
 * The composite of two modifications satisfies the naturality square of the comparison, and so
   does the inverse of a modification when the fibres of `G` are groupoids.
+* For groupoid fibres, the forward morphism of the transported image of a section `p` over
+  `t ≫ f` is `c_G(y)⁻¹ ≫ p ≫ restrictionIso (t ≫ f) X x ≫ X_T (c_F(x))`: no endpoint factor is
+  dropped.
 -/
 
 public section
@@ -76,5 +79,21 @@ example {X Y : HomCategory bF bG} (m : X ⟶ Y) :
       (fiberHomBaseChangeIso f x y Y).hom ≫
         (fiberHomSheafFunctor bF bG J V _ _).map (homIso m).inv :=
   fiberHomBaseChangeIso_modification f x y _
+
+/-- The forward morphism of the transported image keeps both composition isomorphisms. -/
+example (X : HomCategory bF bG) (T : Over V)
+    (p : ((fiberHomSheafFunctor bF bG J U x y).obj X).obj.obj (op ((Over.map f).obj T))) :
+    (fiberHomTransportIsoEquiv ((F.map f.op.toLoc).toFunctor.obj x)
+        ((G.map f.op.toLoc).toFunctor.obj y) X T
+        ((fiberHomBaseChangeIso f x y X).hom.hom.app (op T) p)).hom =
+      (G.mapComp' f.op.toLoc T.hom.op.toLoc
+          ((Over.map f).obj T).hom.op.toLoc).inv.toNatTrans.app y ≫
+        (p ≫ (restrictionIso ((Over.map f).obj T).hom X.obj x).hom) ≫
+        (X.obj.app (.mk (op T.left))).toFunctor.map
+          ((F.mapComp' f.op.toLoc T.hom.op.toLoc
+            ((Over.map f).obj T).hom.op.toLoc).hom.toNatTrans.app x) := by
+  rw [fiberHomBaseChangeIso_transport, Iso.trans_hom, Iso.trans_hom,
+    fiberHomTransportIsoEquiv_apply_hom]
+  rfl
 
 end TauCeti.Examples.FiberHomBaseChange
