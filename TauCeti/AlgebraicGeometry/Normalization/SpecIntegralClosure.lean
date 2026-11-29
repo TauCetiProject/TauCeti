@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
 
 /-!
@@ -23,7 +22,7 @@ import TauCeti.AlgebraicGeometry.Normalization.IsIso
   in the normalization factorization.
 
 The comparison uses Mathlib's `Scheme.Hom.normalizationDesc`, `Scheme.ΓSpecIso`,
-and `arrowIsoSpecΓOfIsAffine`, together with Tau Ceti's
+and `isIso_morphismRestrict_iff_isIso_app`, together with Tau Ceti's
 `Scheme.Hom.isIso_normalizationDesc_app_iff`.
 
 ## References
@@ -64,14 +63,16 @@ theorem injective_and_isIntegralElem_mem_range_appTop_iff :
   have hint (s) : (Spec.algebraMap A B).appTop.hom.IsIntegralElem s ↔
       _root_.IsIntegral A (eB.hom s) := by
     let φ := CommRingCat.ofHom (algebraMap A B)
+    have hφ : φ.hom = algebraMap A B := CommRingCat.hom_ofHom _
     refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-    · have hmap : ((Spec.map φ).appTop ≫ eB.hom).hom.IsIntegralElem (eB.hom s) :=
-        hs.map eB.hom.hom
-      rw [Scheme.ΓSpecIso_naturality φ] at hmap
+    · have hmap : ((Spec.map φ).appTop ≫ eB.hom).hom.IsIntegralElem (eB.hom s) := by
+        simpa only [CommRingCat.hom_comp] using hs.map eB.hom.hom
+      rw [Scheme.ΓSpecIso_naturality φ, CommRingCat.hom_comp, hφ] at hmap
       exact hmap.of_comp
-    · have hmap : (φ ≫ eB.inv).hom.IsIntegralElem (eB.inv (eB.hom s)) :=
-        RingHom.IsIntegralElem.map hs eB.inv.hom
-      rw [Scheme.ΓSpecIso_inv_naturality φ, Iso.hom_inv_id_apply] at hmap
+    · have hmap : (φ ≫ eB.inv).hom.IsIntegralElem (eB.inv (eB.hom s)) := by
+        rw [CommRingCat.hom_comp, hφ]
+        exact RingHom.IsIntegralElem.map hs eB.inv.hom
+      rw [Scheme.ΓSpecIso_inv_naturality φ, Iso.hom_inv_id_apply, CommRingCat.hom_comp] at hmap
       exact hmap.of_comp
   have hrange : eB.hom ⁻¹' Set.range (algebraMap C B) = Set.range g.hom := by
     rw [← hC.surjective.range_comp (algebraMap C B), ← hcomp, Set.range_comp,
@@ -97,13 +98,18 @@ theorem isIso_normalizationDesc_spec_iff [IsIntegralHom (Spec.algebraMap A C)] :
   let g := Spec.algebraMap C B
   let h := Spec.algebraMap A C
   have H : f = g ≫ h := (Spec.algebraMap_comp_algebraMap A C B).symm
-  have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
-  have hiso : IsIso (f.normalizationDesc g h H) ↔
-      IsIso (f.normalizationDesc g h H).appTop := by
-    rw [← MorphismProperty.isomorphisms.iff,
-      (MorphismProperty.isomorphisms _).arrow_mk_iso_iff
-        (arrowIsoSpecΓOfIsAffine (f.normalizationDesc g h H)),
-      MorphismProperty.isomorphisms.iff, isIso_SpecMap_iff, ConcreteCategory.isIso_iff_bijective]
+  let k := f.normalizationDesc g h H
+  have hiso : IsIso k ↔ IsIso k.appTop := by
+    have hrestrict : IsIso (k ∣_ ⊤) ↔ IsIso k.appTop :=
+      isIso_morphismRestrict_iff_isIso_app k (isAffineOpen_top _)
+    have : IsIso ((⊤ : (Spec (CommRingCat.of C)).Opens).ι) := by
+      rw [← Scheme.topIso_hom]
+      infer_instance
+    have : IsIso (k ⁻¹ᵁ ⊤).ι := by
+      rw [Scheme.Hom.preimage_top, ← Scheme.topIso_hom]
+      infer_instance
+    rw [← hrestrict, ← isIso_comp_right_iff _ (⊤ : (Spec (CommRingCat.of C)).Opens).ι,
+      morphismRestrict_ι, isIso_comp_left_iff]
   have htop : g.appLE ⊤ ⊤ le_top = g.appTop := by
     simpa only [Scheme.Hom.preimage_top] using g.appLE_eq_app (U := ⊤)
   have hcriterion := f.isIso_normalizationDesc_app_iff g h H (isAffineOpen_top _)
