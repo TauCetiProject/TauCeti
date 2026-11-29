@@ -13,8 +13,9 @@ import TauCeti.NumberTheory.PrimeCounting
 
 For real `x` and `y ≥ 0`, the mass `θ(x + y) - θ(x)` of the primes in `(x, x + y]` is at most
 `log (x + y)` times their number `π(x + y) - π(x)`, and the von Mangoldt mass `ψ(x + y) - ψ(x)`
-exceeds this by at most the contribution `ψ(x + y) - θ(x + y) = O(√(x + y))` of the proper prime
-powers. These reduce an upper bound for `ψ` or `θ` on an interval to a count of its primes.
+is at most this bound for the primes plus the contribution
+`ψ(x + y) - θ(x + y) = O(√(x + y))` of the proper prime powers up to `x + y`. These reduce an
+upper bound for `ψ` or `θ` on an interval to a count of its primes.
 
 ## Main results
 

@@ -23,7 +23,8 @@ constant `C` with
 
 The window is the set of `n` with `m e ^ (-c₀ / T) ≤ n ≤ m e ^ (c₀ / T)`, of length comparable to
 `m / T ≥ √m`. The sum is over all prime powers. The condition `m ≥ T ^ 2` cannot be dropped: for
-`m = 2` and `T` large the window contains `n = 2` of weight `log 2`, while `m / T` tends to `0`.
+`c₀ ≥ 0`, `m = 2` and `T` large the window contains `n = 2` of weight `log 2`, while `m / T` tends
+to `0`.
 
 For `m` below a threshold depending on `c₀` the bound follows from Chebyshev's `ψ(x) = O(x)`. Above
 it the interval has length `y ≥ e² m ^ (1 / 4)`, so `log (m e ^ (c₀ / T)) ≤ (4 + c₀) log y` and the
@@ -149,9 +150,10 @@ private theorem window_log_le {c₀ T m : ℝ} (hc₀ : 0 < c₀) (hT : 1 ≤ T)
   rw [log_mul hm0.ne' (exp_pos _).ne', log_exp]
   nlinarith [div_le_self hc₀.le hT, log_nonneg hw1]
 
-/-- The mass of a window of radius `c₀ > 0` above the threshold `m ≥ (e² / c₀) ^ 4`: there is
-`K ≥ 0`, depending only on `c₀`, with `ψ(m e ^ (c₀ / T)) - ψ(m e ^ (-c₀ / T) - 1) ≤ K m / T` for
-`T ≥ 1` and `m ≥ T ^ 2` above the threshold. -/
+/-- The mass of an interval containing the window of radius `c₀ > 0`, above the threshold
+`m ≥ (e² / c₀) ^ 4`: there is `K ≥ 0`, depending only on `c₀`, with
+`ψ(m e ^ (c₀ / T)) - ψ(m e ^ (-c₀ / T) - 1) ≤ K m / T` for `T ≥ 1` and `m ≥ T ^ 2` above the
+threshold. -/
 private theorem exists_psi_sub_psi_window_le {c₀ : ℝ} (hc₀ : 0 < c₀) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ T m : ℝ, 1 ≤ T → T ^ 2 ≤ m → (exp 2 / c₀) ^ 4 ≤ m →
       ψ (m * exp (c₀ / T)) - ψ (m * exp (-(c₀ / T)) - 1) ≤ K * (m / T) := by
@@ -239,8 +241,8 @@ theorem exists_sum_vonMangoldt_window_le (c₀ : ℝ) :
 
 /-! ### Examples -/
 
-/-- The condition `m ≥ T ^ 2` cannot be dropped: for `m = 2` and every `T > 0` the window
-contains `n = 2`, of weight `log 2`, while `m / T` tends to `0` as `T` grows. -/
+/-- The condition `m ≥ T ^ 2` cannot be dropped: for `c₀ ≥ 0`, `m = 2` and every `T > 0` the
+window contains `n = 2`, of weight `log 2`, while `m / T` tends to `0` as `T` grows. -/
 example {c₀ T : ℝ} (hc₀ : 0 ≤ c₀) (hT : 0 < T) :
     log 2 ≤ ∑ n ∈ (Icc 1 ⌊2 * exp (c₀ / T)⌋₊).filter (fun n : ℕ ↦ |log (n / 2)| ≤ c₀ / T),
       Λ n := by
