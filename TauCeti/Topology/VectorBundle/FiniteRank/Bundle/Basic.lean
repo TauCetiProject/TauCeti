@@ -47,9 +47,9 @@ group, evaluation functors, and rank-invariance argument from `TauCeti.FiniteRan
 (`TauCeti.Topology.VectorBundle.FiniteRank.Atlas.{Basic,Category,Preadditive}`), we equip
 `FiniteRankBundle.{w} 𝕜 X` with its preadditive category structure, `HasZeroObject`
 (`FiniteRankBundle.zero`), forgetful/evaluation functors `totalSpaceFunctor` and `fiberFunctor x`,
-constant-rank embedding `ofBundle` (`ofBundleHomeomorph`, `ofBundleIsoOfRankEq`,
-`exists_iso_ofBundle_iff`), and stratumwise bundle assembly `ofBundles` (`ofBundlesHomeomorph`,
-`fiberContinuousLinearEquiv_ofBundles`).
+constant-rank embedding `ofBundle` (`ofBundleHomeomorph`, `totalSpaceHomeomorphOfRankEq`,
+`ofBundleIsoOfRankEq`, `exists_iso_ofBundle_iff`), and stratumwise bundle assembly `ofBundles`
+(`ofBundlesHomeomorph`, `fiberContinuousLinearEquiv_ofBundles`).
 -/
 
 public section
@@ -805,6 +805,39 @@ noncomputable def constStratumMap (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
     (hn : E.rank = LocallyConstant.const X n) : C(X, {x : X // E.rank x = n}) :=
   ⟨fun x ↦ ⟨x, congrFun (congrArg DFunLike.coe hn) x⟩, continuous_id.subtype_mk _⟩
 
+private theorem isInducing_constStratumMap (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
+    (hn : E.rank = LocallyConstant.const X n) :
+    IsInducing (constStratumMap E n hn) :=
+  IsInducing.of_comp (constStratumMap E n hn).continuous continuous_subtypeVal IsInducing.id
+
+/-- Direct homeomorphism over `X` between the pullback total space
+`TotalSpace (Fin n → 𝕜) ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))` and `E`'s global
+total space `TotalSpace Unit E.Fiber` when `E.rank` is constantly `n`. -/
+noncomputable def totalSpaceHomeomorphOfRankEq (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
+    (hn : E.rank = LocallyConstant.const X n) :
+    TotalSpace (Fin n → 𝕜) ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n)) ≃ₜ
+      TotalSpace Unit E.Fiber :=
+  let e : TotalSpace (Fin n → 𝕜) ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n)) ≃
+      TotalSpace Unit E.Fiber :=
+    { toFun := fun p ↦ ⟨p.proj, p.snd⟩
+      invFun := fun p ↦ ⟨p.proj, p.snd⟩
+      left_inv := fun ⟨_, _⟩ ↦ rfl
+      right_inv := fun ⟨_, _⟩ ↦ rfl }
+  have hind : IsInducing e :=
+    (E.isOpenEmbedding_stratum n).isInducing.comp
+      (Bundle.Pullback.isInducing_lift (F := Fin n → 𝕜) (E := E.StratumFiber n)
+        (isInducing_constStratumMap E n hn))
+  e.toHomeomorphOfIsInducing hind
+
+@[simp] theorem totalSpaceHomeomorphOfRankEq_apply (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
+    (hn : E.rank = LocallyConstant.const X n)
+    (p : TotalSpace (Fin n → 𝕜) ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))) :
+    totalSpaceHomeomorphOfRankEq E n hn p = ⟨p.proj, p.snd⟩ := (rfl)
+
+@[simp] theorem totalSpaceHomeomorphOfRankEq_symm_apply (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
+    (hn : E.rank = LocallyConstant.const X n) (p : TotalSpace Unit E.Fiber) :
+    (totalSpaceHomeomorphOfRankEq E n hn).symm p = ⟨p.proj, p.snd⟩ := (rfl)
+
 /-- When `E.rank = LocallyConstant.const X n`, pulling `E.StratumFiber n` back along
 `constStratumMap E n hn` gives a constant-rank Mathlib vector bundle whose image under
 `ofBundle 𝕜 n` is canonically isomorphic to `E` via identity fibre maps. -/
@@ -819,33 +852,21 @@ noncomputable def ofBundleIsoOfRankEq (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ
     (constStratumMap E n hn)
   haveI := VectorBundle.pullback 𝕜 (F := Fin n → 𝕜) (E := E.StratumFiber n)
     (constStratumMap E n hn)
+  let h := (ofBundleHomeomorph 𝕜 n
+    ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))).trans
+    (E.totalSpaceHomeomorphOfRankEq n hn)
   isoMk (fun x ↦ LinearEquiv.refl 𝕜 (E.Fiber x))
-    (by
-      have hstr : Continuous fun p : TotalSpace Unit
-          (ofBundle 𝕜 n ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))).Fiber ↦
-          (⟨constStratumMap E n hn p.proj, p.snd⟩ :
-            TotalSpace (Fin n → 𝕜) (E.StratumFiber n)) :=
-        (_root_.Pullback.continuous_lift (Fin n → 𝕜) (E.StratumFiber n)
-          (constStratumMap E n hn : X → _)).comp
-          (ofBundleHomeomorph 𝕜 n _).continuous
-      exact ((E.isOpenEmbedding_stratum n).continuous.comp hstr).congr fun _ ↦
-        -- `ofBundleHomeomorph` and pullback along `constStratumMap` preserve `p.proj` and
-        -- `p.snd : E.Fiber p.proj` definitionally (`fiber_ofBundle`, `Bundle.Pullback`).
-        rfl)
-    (by
-      have hstr : Continuous fun p : TotalSpace Unit E.Fiber ↦
-          (⟨constStratumMap E n hn p.proj, p.snd⟩ :
-            TotalSpace (Fin n → 𝕜) (E.StratumFiber n)) :=
-        ((E.continuous_mk_iff_rankStrata E.continuous_proj fun p ↦ p.snd).1 continuous_id n).comp
-          (continuous_id.subtype_mk fun p ↦ (constStratumMap E n hn p.proj).property)
-      have hpb : Continuous fun p : TotalSpace Unit E.Fiber ↦
-          (⟨p.proj, p.snd⟩ :
-            TotalSpace (Fin n → 𝕜) ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n))) :=
-        Bundle.Pullback.continuous_iff.2 ⟨E.continuous_proj, hstr⟩
-      exact ((ofBundleHomeomorph 𝕜 n _).symm.continuous.comp hpb).congr fun p ↦ by
-        rw [Function.comp_apply]
-        exact ofBundleHomeomorph_symm_apply 𝕜 n
-          ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n)) ⟨p.proj, p.snd⟩)
+    (h.continuous.congr fun p ↦
+      (Homeomorph.trans_apply _ _ p).trans <|
+        (congrArg (E.totalSpaceHomeomorphOfRankEq n hn)
+          (ofBundleHomeomorph_apply 𝕜 n _ p)).trans <|
+          totalSpaceHomeomorphOfRankEq_apply E n hn ⟨p.proj, p.snd⟩)
+    (h.symm.continuous.congr fun p ↦
+      (Homeomorph.symm_trans_apply _ _ p).trans <|
+        (congrArg (ofBundleHomeomorph 𝕜 n _).symm
+          (totalSpaceHomeomorphOfRankEq_symm_apply E n hn p)).trans <|
+          ofBundleHomeomorph_symm_apply 𝕜 n
+            ((constStratumMap E n hn : X → _) *ᵖ (E.StratumFiber n)) ⟨p.proj, p.snd⟩)
 
 @[simp] theorem fiberMap_ofBundleIsoOfRankEq_hom (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ)
     (hn : E.rank = LocallyConstant.const X n) (x : X) :

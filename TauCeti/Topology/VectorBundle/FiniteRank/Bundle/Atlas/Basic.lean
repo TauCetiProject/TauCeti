@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 public import Mathlib.CategoryTheory.EssentiallySmall
 
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.FiberBundle.TotalSpace
 
 /-!
@@ -28,9 +29,10 @@ faithful (`FiniteRankBundle.fullyFaithfulToAtlasFunctor`). Hence in every fibre 
 category of genuine bundles is essentially small, in the universe of `X` and `𝕜`
 (`FiniteRankBundle.instEssentiallySmall`).
 
-For the reconstruction of a genuine bundle from an atlas in any fibre universe `w` satisfying
-`Small.{w} 𝕜` see `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas`, and for the
-resulting categorical equivalence `FiniteRankBundle.atlasEquivalence` see
+For the reconstruction of a genuine bundle from an atlas in any fibre universe `w` where the
+relevant coordinate fibres are `Small.{w}` see
+`TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.OfAtlas`, and for the resulting
+categorical equivalence `FiniteRankBundle.atlasEquivalence` see
 `TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Atlas.Equivalence`.
 
 ## Main definitions
@@ -102,21 +104,21 @@ noncomputable def toAtlasHomeomorph :
 
 /-- A bundle map, read in the preferred charts of its source and target, as a map of atlases. -/
 noncomputable def toAtlasMap (f : E ⟶ F) : E.toAtlas ⟶ F.toAtlas where
-  fiberMap x := LinearEquiv.arrowCongrAddEquiv
+  fiberMap x := LinearEquiv.arrowCongr
     (E.fiberContinuousLinearEquiv x).toLinearEquiv
     (F.fiberContinuousLinearEquiv x).toLinearEquiv
     (f.fiberMap x)
   continuous_totalSpaceMap :=
-    -- `rfl` unfolds `LinearEquiv.arrowCongrAddEquiv` / `LinearMap.comp`; `LinearMap.comp_apply`
-    -- does not fire syntactically because `E.toAtlas.Fiber x` is `Fin (E.rank x) → 𝕜` only up to
-    -- the `rfl` lemma `rank_ofBundles`.
     continuous_totalSpace_conj E.toAtlasHomeomorph.symm.continuous
       F.toAtlasHomeomorph.continuous E.toAtlasHomeomorph_symm_apply F.toAtlasHomeomorph_apply
-      (fun _ ↦ rfl) f.continuous_totalSpaceMap
+      (fun p ↦ ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply
+        (E.fiberContinuousLinearEquiv p.proj) (F.fiberContinuousLinearEquiv p.proj)
+        (f.fiberMap p.proj) p.snd)
+      f.continuous_totalSpaceMap
 
 @[simp] theorem fiberMap_toAtlasMap (f : E ⟶ F) (x : X) :
     (toAtlasMap E f).fiberMap x =
-      LinearEquiv.arrowCongrAddEquiv
+      LinearEquiv.arrowCongr
         (E.fiberContinuousLinearEquiv x).toLinearEquiv
         (F.fiberContinuousLinearEquiv x).toLinearEquiv
         (f.fiberMap x) := (rfl)
@@ -124,28 +126,37 @@ noncomputable def toAtlasMap (f : E ⟶ F) : E.toAtlas ⟶ F.toAtlas where
 theorem fiberMap_toAtlasMap_apply (f : E ⟶ F) (x : X) (v : E.toAtlas.Fiber x) :
     (toAtlasMap E f).fiberMap x v =
       F.fiberContinuousLinearEquiv x (f.fiberMap x ((E.fiberContinuousLinearEquiv x).symm v)) :=
-  (rfl)
+  ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply
+    (E.fiberContinuousLinearEquiv x) (F.fiberContinuousLinearEquiv x) (f.fiberMap x) v
 
 /-- A map of atlases of genuine bundles, read back through the preferred charts, as a bundle
 map. This inverts `toAtlasMap`. -/
 noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
-  fiberMap x := (LinearEquiv.arrowCongrAddEquiv
+  fiberMap x := (LinearEquiv.arrowCongr
     (E.fiberContinuousLinearEquiv x).toLinearEquiv
     (F.fiberContinuousLinearEquiv x).toLinearEquiv).symm (g.fiberMap x)
   continuous_totalSpaceMap :=
-    -- `rfl` unfolds `LinearEquiv.arrowCongrAddEquiv` / `LinearMap.comp`, as in `toAtlasMap`.
     continuous_totalSpace_conj E.toAtlasHomeomorph.continuous
       F.toAtlasHomeomorph.symm.continuous E.toAtlasHomeomorph_apply F.toAtlasHomeomorph_symm_apply
-      (fun _ ↦ rfl) g.continuous_totalSpaceMap
+      (fun p ↦ ContinuousLinearEquiv.arrowCongr_toLinearEquiv_symm_apply
+        (E.fiberContinuousLinearEquiv p.proj) (F.fiberContinuousLinearEquiv p.proj)
+        (g.fiberMap p.proj) p.snd)
+      g.continuous_totalSpaceMap
 
 @[simp] theorem fiberMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) (x : X) :
     (ofAtlasMap E g).fiberMap x =
-      (LinearEquiv.arrowCongrAddEquiv
+      (LinearEquiv.arrowCongr
         (E.fiberContinuousLinearEquiv x).toLinearEquiv
         (F.fiberContinuousLinearEquiv x).toLinearEquiv).symm (g.fiberMap x) := (rfl)
 
+theorem fiberMap_ofAtlasMap_apply (g : E.toAtlas ⟶ F.toAtlas) (x : X) (v : E.Fiber x) :
+    (ofAtlasMap E g).fiberMap x v =
+      (F.fiberContinuousLinearEquiv x).symm (g.fiberMap x (E.fiberContinuousLinearEquiv x v)) :=
+  ContinuousLinearEquiv.arrowCongr_toLinearEquiv_symm_apply
+    (E.fiberContinuousLinearEquiv x) (F.fiberContinuousLinearEquiv x) (g.fiberMap x) v
+
 @[simp] theorem toAtlasMap_id : toAtlasMap E (𝟙 E) = 𝟙 E.toAtlas :=
-  FiniteRankAtlas.hom_ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
+  FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
 
 @[simp] theorem toAtlasMap_comp (f : E ⟶ F) (g : F ⟶ G) :
     toAtlasMap E (f ≫ g) = toAtlasMap E f ≫ toAtlasMap F g :=
@@ -158,19 +169,19 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 
 @[simp] theorem toAtlasMap_add (f g : E ⟶ F) :
     toAtlasMap E (f + g) = toAtlasMap E f + toAtlasMap E g :=
-  FiniteRankAtlas.hom_ext fun x ↦ by
-    simp [LinearMap.add_comp, LinearMap.comp_add]
+  FiniteRankAtlas.hom_ext fun x ↦
+    map_add (LinearEquiv.arrowCongr _ _) (f.fiberMap x) (g.fiberMap x)
 
 @[simp] theorem toAtlasMap_ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) :
     toAtlasMap E (ofAtlasMap E g) = g :=
   FiniteRankAtlas.hom_ext fun x ↦ by
     rw [fiberMap_toAtlasMap, fiberMap_ofAtlasMap]
-    exact AddEquiv.apply_symm_apply _ _
+    exact (LinearEquiv.arrowCongr _ _).apply_symm_apply _
 
 @[simp] theorem ofAtlasMap_toAtlasMap (f : E ⟶ F) : ofAtlasMap E (toAtlasMap E f) = f :=
   hom_ext fun x ↦ by
     rw [fiberMap_ofAtlasMap, fiberMap_toAtlasMap]
-    exact AddEquiv.symm_apply_apply _ _
+    exact (LinearEquiv.arrowCongr _ _).symm_apply_apply _
 
 variable (𝕜 X) in
 /-- The comparison functor from genuine variable-rank bundles, with fibres in any universe, to

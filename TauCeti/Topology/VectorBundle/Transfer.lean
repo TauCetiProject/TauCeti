@@ -24,8 +24,9 @@ fibrewise continuous linear equivalences `e : ∀ b : B, E' b ≃L[𝕜] E b`:
   (`Bundle.Trivialization.coordChangeL_compContinuousLinearEquiv`);
 * `FiberBundle.ofContinuousLinearEquiv` and `VectorBundle.ofContinuousLinearEquiv` transport
   `[FiberBundle F E]` and `[VectorBundle 𝕜 F E]` structures to `E'` (with
-  `VectorBundle.ofHomeomorph_of_eq` handling the case where `FiberBundle` was transported via an
-  equal family of homeomorphisms).
+  `VectorBundle.ofHomeomorph_of_eq` and `VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq`
+  handling the case where `FiberBundle` was transported via homeomorphisms agreeing pointwise with
+  fibrewise linear equivalences).
 
 This adapts the bundle-transport pattern in
 `TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Euclidean` (for empty base
@@ -254,48 +255,91 @@ theorem VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv {B : Type*}
     FiberBundle.trivializationAt_ofContinuousLinearEquiv,
     Bundle.Trivialization.compContinuousLinearEquiv_apply]
 
+private def continuousLinearEquivOfHomeomorph {B : Type*} {𝕜 : Type*} [Semiring 𝕜]
+    {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+    {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
+    [∀ b, TopologicalSpace (E' b)]
+    (e : ∀ b : B, E' b ≃ₗ[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (he : ∀ b x, e_homeo b x = e b x) (b : B) : E' b ≃L[𝕜] E b :=
+  { e b with
+    continuous_toFun := (e_homeo b).continuous.congr (he b)
+    continuous_invFun := (e_homeo b).symm.continuous.congr fun y ↦
+      (e_homeo b).injective <|
+        ((e_homeo b).apply_symm_apply y).trans ((he b _).trans ((e b).right_inv y)).symm }
+
+private theorem ofHomeomorph_of_eq_aux {B : Type*} [TopologicalSpace B]
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+    {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
+    [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e' : ∀ b : B, E' b ≃L[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (he' : e_homeo = fun b ↦ (e' b).toHomeomorph)
+    (h_ind : IsInducing
+      (fun p : TotalSpace F E' ↦ (⟨p.proj, e_homeo p.proj p.snd⟩ : TotalSpace F E))) :
+    letI := FiberBundle.ofHomeomorph F e_homeo h_ind
+    VectorBundle 𝕜 F E' := by
+  subst he'
+  simpa only [FiberBundle.ofContinuousLinearEquiv] using
+    VectorBundle.ofContinuousLinearEquiv F e' h_ind
+
 /-- Transfer a `VectorBundle 𝕜 F E` structure to `E'` over
 `FiberBundle.ofHomeomorph F e_homeo h_ind` when the fibrewise homeomorphisms `e_homeo` agree
-pointwise with continuous linear equivalences `e : ∀ b, E' b ≃L[𝕜] E b`. -/
+pointwise with linear equivalences `e : ∀ b, E' b ≃ₗ[𝕜] E b`. -/
 theorem VectorBundle.ofHomeomorph_of_eq {B : Type*} [TopologicalSpace B]
     {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
     [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
     {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
     [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
-    (e : ∀ b : B, E' b ≃L[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (e : ∀ b : B, E' b ≃ₗ[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
     (h_ind : IsInducing
       (fun p : TotalSpace F E' ↦ (⟨p.proj, e_homeo p.proj p.snd⟩ : TotalSpace F E)))
     (he : ∀ b x, e_homeo b x = e b x) :
     letI := FiberBundle.ofHomeomorph F e_homeo h_ind
-    VectorBundle 𝕜 F E' := by
-  have he' : e_homeo = fun b ↦ (e b).toHomeomorph :=
-    funext fun b ↦ Homeomorph.ext (he b)
-  subst he'
-  have hvb := VectorBundle.ofContinuousLinearEquiv F e h_ind
-  simpa only [FiberBundle.ofContinuousLinearEquiv] using hvb
+    VectorBundle 𝕜 F E' :=
+  ofHomeomorph_of_eq_aux F (continuousLinearEquivOfHomeomorph e e_homeo he) e_homeo
+    (funext fun b ↦ Homeomorph.ext (he b)) h_ind
 
-/-- Under `VectorBundle.ofHomeomorph_of_eq`, the preferred chart equivalence at `b` factors
-through `e b`. -/
+private theorem continuousLinearEquivAt_ofHomeomorph_of_eq_aux {B : Type*} [TopologicalSpace B]
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+    [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    [VectorBundle 𝕜 F E] {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
+    [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e' : ∀ b : B, E' b ≃L[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (he' : e_homeo = fun b ↦ (e' b).toHomeomorph)
+    (h_ind : IsInducing
+      (fun p : TotalSpace F E' ↦ (⟨p.proj, e_homeo p.proj p.snd⟩ : TotalSpace F E)))
+    (b : B) (v : E' b) :
+    letI := FiberBundle.ofHomeomorph F e_homeo h_ind
+    letI := ofHomeomorph_of_eq_aux F e' e_homeo he' h_ind
+    VectorBundle.continuousLinearEquivAt 𝕜 F E' b v =
+      VectorBundle.continuousLinearEquivAt 𝕜 F E b (e' b v) := by
+  subst he'
+  have h := DFunLike.congr_fun
+    (VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv F e' h_ind b) v
+  simpa only [FiberBundle.ofContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply] using h
+
+/-- Under `VectorBundle.ofHomeomorph_of_eq`, the preferred chart equivalence at `b` evaluates via
+`e b`. -/
 theorem VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq {B : Type*} [TopologicalSpace B]
     {𝕜 : Type*} [NontriviallyNormedField 𝕜] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
     [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
     [VectorBundle 𝕜 F E] {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
     [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
-    (e : ∀ b : B, E' b ≃L[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
+    (e : ∀ b : B, E' b ≃ₗ[𝕜] E b) (e_homeo : ∀ b : B, E' b ≃ₜ E b)
     (h_ind : IsInducing
       (fun p : TotalSpace F E' ↦ (⟨p.proj, e_homeo p.proj p.snd⟩ : TotalSpace F E)))
-    (he : ∀ b x, e_homeo b x = e b x) (b : B) :
+    (he : ∀ b x, e_homeo b x = e b x) (b : B) (v : E' b) :
     letI := FiberBundle.ofHomeomorph F e_homeo h_ind
     letI := VectorBundle.ofHomeomorph_of_eq F e e_homeo h_ind he
-    VectorBundle.continuousLinearEquivAt 𝕜 F E' b =
-      (e b).trans (VectorBundle.continuousLinearEquivAt 𝕜 F E b) := by
-  have he' : e_homeo = fun b ↦ (e b).toHomeomorph :=
-    funext fun b ↦ Homeomorph.ext (he b)
-  subst he'
-  simpa only [FiberBundle.ofContinuousLinearEquiv] using
-    VectorBundle.continuousLinearEquivAt_ofContinuousLinearEquiv F e h_ind b
+    VectorBundle.continuousLinearEquivAt 𝕜 F E' b v =
+      VectorBundle.continuousLinearEquivAt 𝕜 F E b (e b v) :=
+  continuousLinearEquivAt_ofHomeomorph_of_eq_aux F
+    (continuousLinearEquivOfHomeomorph e e_homeo he) e_homeo
+    (funext fun c ↦ Homeomorph.ext (he c)) h_ind b v
 
 end Transfer
 

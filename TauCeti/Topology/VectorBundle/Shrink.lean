@@ -30,7 +30,7 @@ variable {B : Type u} (F : Type v) (E : B → Type w) [TopologicalSpace (TotalSp
 instance instVectorBundleShrink [∀ b, Small.{w'} (E b)] :
     VectorBundle 𝕜 F (fun b ↦ Shrink.{w'} (E b)) :=
   VectorBundle.ofHomeomorph_of_eq F
-    (fun b ↦ Shrink.continuousLinearEquiv 𝕜 (E b))
+    (fun b ↦ Shrink.linearEquiv 𝕜 (E b))
     (fun b ↦ (Shrink.homeomorph (E b)).symm)
     (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
     (fun _ _ ↦ rfl)
@@ -41,10 +41,11 @@ instance instVectorBundleShrink [∀ b, Small.{w'} (E b)] :
     VectorBundle.continuousLinearEquivAt 𝕜 F (fun x ↦ Shrink.{w'} (E x)) b =
       (Shrink.continuousLinearEquiv 𝕜 (E b)).trans
         (VectorBundle.continuousLinearEquivAt 𝕜 F E b) :=
-  VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq F
-    (fun b ↦ Shrink.continuousLinearEquiv 𝕜 (E b))
-    (fun b ↦ (Shrink.homeomorph (E b)).symm)
-    (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
-    (fun _ _ ↦ rfl) b
+  DFunLike.ext _ _ fun v ↦
+    VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq F
+      (fun b ↦ Shrink.linearEquiv 𝕜 (E b))
+      (fun b ↦ (Shrink.homeomorph (E b)).symm)
+      (isInducing_totalSpaceInduced F (fun b ↦ (equivShrink (E b)).symm))
+      (fun _ _ ↦ rfl) b v
 
 end TauCeti

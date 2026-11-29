@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Constructions.SumProd
-public import TauCeti.Topology.FiberBundle.TotalSpace
 public import TauCeti.Topology.VectorBundle.FiniteRank.Bundle.Basic
 public import TauCeti.Topology.VectorBundle.ULift
+
+import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.FiberBundle.TotalSpace
 
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
@@ -101,6 +102,24 @@ noncomputable def uliftTotalSpaceHomeomorph :
 
 end ULift
 
+/-- Continuity on total spaces of a bundle morphism lifted along `ULift`. -/
+theorem continuous_uliftMap {V W : FiniteRankBundle.{w} 𝕜 X} (f : V ⟶ W) :
+    Continuous fun p : TotalSpace Unit (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X).Fiber ↦
+      (⟨p.proj, (LinearEquiv.arrowCongr
+        (ContinuousLinearEquiv.ulift :
+          ULift.{w'} (V.Fiber p.proj) ≃L[𝕜] V.Fiber p.proj).symm.toLinearEquiv
+        (ContinuousLinearEquiv.ulift :
+          ULift.{w'} (W.Fiber p.proj) ≃L[𝕜] W.Fiber p.proj).symm.toLinearEquiv
+        (f.fiberMap p.proj)) p.snd⟩ :
+        TotalSpace Unit (W.ulift : FiniteRankBundle.{max w w'} 𝕜 X).Fiber) :=
+  continuous_totalSpace_conj V.uliftTotalSpaceHomeomorph.continuous
+    W.uliftTotalSpaceHomeomorph.symm.continuous
+    V.uliftTotalSpaceHomeomorph_apply W.uliftTotalSpaceHomeomorph_symm_apply
+    (fun p ↦ by
+      rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm,
+        ContinuousLinearEquiv.ulift_symm_apply, ContinuousLinearEquiv.ulift_apply])
+    f.continuous_totalSpaceMap
+
 variable (𝕜 X) in
 /-- Lift variable-rank vector bundles and their morphisms from fibre universe `w` to `max w w'`.
 On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applying `ULift.down`, then
@@ -110,34 +129,31 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
     FiniteRankBundle.{w} 𝕜 X ⥤ FiniteRankBundle.{max w w'} 𝕜 X where
   obj V := V.ulift
   map {V W} f :=
-    { fiberMap x := LinearEquiv.arrowCongrAddEquiv
-        (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearEquiv.symm
-        (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).toLinearEquiv.symm
+    { fiberMap x := LinearEquiv.arrowCongr
+        (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm.toLinearEquiv
+        (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).symm.toLinearEquiv
         (f.fiberMap x)
-      continuous_totalSpaceMap :=
-        continuous_totalSpace_conj V.uliftTotalSpaceHomeomorph.continuous
-          W.uliftTotalSpaceHomeomorph.symm.continuous
-          V.uliftTotalSpaceHomeomorph_apply W.uliftTotalSpaceHomeomorph_symm_apply
-          (fun _ ↦ by
-            simp only [LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
-              LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
-              ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
-              ContinuousLinearEquiv.ulift_symm_apply]
-            -- `simp` cannot match `ulift_apply` across `V.ulift`'s `TopologicalSpace` instance.
-            rw [ContinuousLinearEquiv.ulift_apply])
-          f.continuous_totalSpaceMap }
-  map_id V := hom_ext fun x ↦ LinearMap.ext fun v ↦
-    (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm_apply_apply v
+      continuous_totalSpaceMap := continuous_uliftMap f }
+  map_id V := hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
   map_comp {V W Z} f g := hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp
-      (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearEquiv.symm
-      (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).toLinearEquiv.symm
-      (ContinuousLinearEquiv.ulift : ULift.{w'} (Z.Fiber x) ≃L[𝕜] Z.Fiber x).toLinearEquiv.symm
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm.toLinearEquiv
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).symm.toLinearEquiv
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (Z.Fiber x) ≃L[𝕜] Z.Fiber x).symm.toLinearEquiv
       (f.fiberMap x) (g.fiberMap x)
 
 @[simp] theorem uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).obj V =
       (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X) := by rfl
+
+/-- On `(uliftFunctor 𝕜 X).obj V`, the preferred fibre equivalence at `x` factors through
+`ContinuousLinearEquiv.ulift`. -/
+@[simp] theorem fiberContinuousLinearEquiv_uliftFunctor_obj (V : FiniteRankBundle.{w} 𝕜 X)
+    (x : X) :
+    ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
+      (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
+        (V.fiberContinuousLinearEquiv x) :=
+  V.fiberContinuousLinearEquiv_ulift x
 
 variable {V W : FiniteRankBundle.{w} 𝕜 X}
 
@@ -145,10 +161,13 @@ variable {V W : FiniteRankBundle.{w} 𝕜 X}
 applies `ULift.down`, then `f.fiberMap x`, then `ULift.up`. -/
 @[simp] theorem fiberMap_uliftFunctor_map_apply (f : V ⟶ W) (x : X)
     (v : ((uliftFunctor.{w, w'} 𝕜 X).obj V).Fiber x) :
-    ((uliftFunctor.{w, w'} 𝕜 X).map f).fiberMap x v = ULift.up (f.fiberMap x v.down) := by rfl
+    ((uliftFunctor.{w, w'} 𝕜 X).map f).fiberMap x v = ULift.up (f.fiberMap x v.down) := by
+  dsimp only [uliftFunctor]
+  rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm,
+    ContinuousLinearEquiv.ulift_symm_apply, ContinuousLinearEquiv.ulift_apply]
 
 instance : (uliftFunctor.{w, w'} 𝕜 X).Additive where
   map_add {_ _ f g} := hom_ext fun x ↦
-    map_add (LinearEquiv.arrowCongrAddEquiv _ _) (f.fiberMap x) (g.fiberMap x)
+    map_add (LinearEquiv.arrowCongr _ _) (f.fiberMap x) (g.fiberMap x)
 
 end TauCeti.FiniteRankBundle

@@ -28,7 +28,7 @@ variable {B : Type u} (F : Type v) (E : B → Type w) [TopologicalSpace (TotalSp
 /-- Transport a `VectorBundle` structure to the universe-lifted fibre family `ULift (E ·)`. -/
 instance instVectorBundleULift : VectorBundle 𝕜 F (fun b ↦ ULift.{w'} (E b)) :=
   VectorBundle.ofHomeomorph_of_eq F
-    (fun b ↦ (ContinuousLinearEquiv.ulift : ULift.{w'} (E b) ≃L[𝕜] E b))
+    (fun b ↦ (ULift.moduleEquiv : ULift.{w'} (E b) ≃ₗ[𝕜] E b))
     (fun _ ↦ Homeomorph.ulift)
     (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
     (fun _ _ ↦ rfl)
@@ -39,10 +39,11 @@ instance instVectorBundleULift : VectorBundle 𝕜 F (fun b ↦ ULift.{w'} (E b)
     VectorBundle.continuousLinearEquivAt 𝕜 F (fun x ↦ ULift.{w'} (E x)) b =
       (ContinuousLinearEquiv.ulift : ULift.{w'} (E b) ≃L[𝕜] E b).trans
         (VectorBundle.continuousLinearEquivAt 𝕜 F E b) :=
-  VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq F
-    (fun b ↦ (ContinuousLinearEquiv.ulift : ULift.{w'} (E b) ≃L[𝕜] E b))
-    (fun _ ↦ Homeomorph.ulift)
-    (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
-    (fun _ _ ↦ rfl) b
+  DFunLike.ext _ _ fun v ↦
+    VectorBundle.continuousLinearEquivAt_ofHomeomorph_of_eq F
+      (fun b ↦ (ULift.moduleEquiv : ULift.{w'} (E b) ≃ₗ[𝕜] E b))
+      (fun _ ↦ Homeomorph.ulift)
+      (isInducing_totalSpaceInduced F (fun _ ↦ Equiv.ulift))
+      (fun _ _ ↦ rfl) b v
 
 end TauCeti

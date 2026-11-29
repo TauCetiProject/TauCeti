@@ -54,11 +54,6 @@ private noncomputable def uliftToAtlasIso (V : FiniteRankBundle.{w} 𝕜 X) :
     (uliftToAtlasIso.{w, w'} V).hom.fiberMap x = LinearMap.id :=
   (FiniteRankAtlas.fiberMap_isoOfHomeomorph_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
 
-@[simp] private theorem fiberMap_uliftToAtlasIso_inv (V : FiniteRankBundle.{w} 𝕜 X) (x : X) :
-    (uliftToAtlasIso.{w, w'} V).inv.fiberMap x = LinearMap.id :=
-  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_inv _ _ _ x).trans
-    ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
-
 variable (𝕜 X)
 
 /-- `uliftFunctor` commutes with `toAtlasFunctor` up to canonical natural isomorphism,
@@ -68,22 +63,11 @@ noncomputable def uliftToAtlasNatIso :
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
-      -- `fiberContinuousLinearEquiv` has a dependent return type, so `simp` cannot rewrite
-      -- `(uliftFunctor 𝕜 X).obj` via `uliftFunctor_obj` inside it.
-      have hV : ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
-          (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
-            (V.fiberContinuousLinearEquiv x) :=
-        V.fiberContinuousLinearEquiv_ulift x
-      have hW : ((uliftFunctor.{w, w'} 𝕜 X).obj W).fiberContinuousLinearEquiv x =
-          (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).trans
-            (W.fiberContinuousLinearEquiv x) :=
-        W.fiberContinuousLinearEquiv_ulift x
       simp only [Functor.comp_map, FiniteRankAtlas.fiberMap_comp, LinearMap.comp_apply,
         fiberMap_uliftToAtlasIso_hom, LinearMap.id_apply, toAtlasFunctor_map,
-        fiberMap_toAtlasMap, LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.coe_coe,
-        ← ContinuousLinearEquiv.toLinearEquiv_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
-        hV, hW, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply,
-        fiberMap_uliftFunctor_map_apply]
+        fiberMap_toAtlasMap, ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply,
+        fiberContinuousLinearEquiv_uliftFunctor_obj, ContinuousLinearEquiv.trans_apply,
+        ContinuousLinearEquiv.symm_trans_apply, fiberMap_uliftFunctor_map_apply]
       -- `simp` cannot match `ulift_apply`/`ulift_symm_apply` across `DFunLike` instances at
       -- reducible transparency.
       rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
@@ -98,7 +82,8 @@ variable {𝕜 X}
 /-- On every coordinate fibre, the inverse component of `uliftToAtlasNatIso` is the identity. -/
 @[simp] theorem fiberMap_uliftToAtlasNatIso_inv_app (V : FiniteRankBundle.{w} 𝕜 X)
     (x : X) : ((uliftToAtlasNatIso.{w, w'} 𝕜 X).inv.app V).fiberMap x = LinearMap.id :=
-  fiberMap_uliftToAtlasIso_inv V x
+  (FiniteRankAtlas.fiberMap_isoOfHomeomorph_inv _ _ _ x).trans
+    ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
 
 variable (𝕜 X) in
 /-- `uliftFunctor 𝕜 X` is unconditionally fully faithful in all universes `w, w', u, v`. -/

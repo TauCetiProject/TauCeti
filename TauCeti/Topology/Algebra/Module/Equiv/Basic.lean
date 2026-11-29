@@ -23,7 +23,10 @@ It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` an
 
 Finally, it records that continuous linear equivalences `e` and `e'` intertwine continuous linear
 maps `f` and `g`, `g ∘ e = e' ∘ f`, exactly when their inverses intertwine them the other way
-round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`).
+round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`), and provides
+pointwise evaluation lemmas for `LinearEquiv.arrowCongr` on continuous linear equivalences
+(`ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply` and
+`ContinuousLinearEquiv.arrowCongr_toLinearEquiv_symm_apply`).
 -/
 
 public section
@@ -81,5 +84,31 @@ theorem comp_symm_eq_symm_comp_iff (e : N₁ ≃L[R] N₂) (e' : P₁ ≃L[R] P�
     simpa using congr($h (e.symm y)).symm
 
 end Intertwine
+
+section ArrowCongr
+
+variable {R₁ R₂ : Type*} [CommSemiring R₁] [CommSemiring R₂]
+  {M₁ M₂ M₁' M₂' : Type*}
+  [TopologicalSpace M₁] [AddCommMonoid M₁] [Module R₁ M₁]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R₁ M₂]
+  [TopologicalSpace M₁'] [AddCommMonoid M₁'] [Module R₂ M₁']
+  [TopologicalSpace M₂'] [AddCommMonoid M₂'] [Module R₂ M₂']
+  {σ : R₁ →+* R₂} {σ' : R₂ →+* R₁} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+
+/-- Evaluating `LinearEquiv.arrowCongr` on the underlying linear equivalences of two continuous
+linear equivalences. -/
+theorem arrowCongr_toLinearEquiv_apply (e₁ : M₁ ≃L[R₁] M₂) (e₂ : M₁' ≃L[R₂] M₂')
+    (f : M₁ →ₛₗ[σ] M₁') (x : M₂) :
+    LinearEquiv.arrowCongr e₁.toLinearEquiv e₂.toLinearEquiv f x = e₂ (f (e₁.symm x)) := by
+  simp only [LinearEquiv.arrowCongr_apply, coe_toLinearEquiv, ← toLinearEquiv_symm]
+
+/-- Evaluating the inverse of `LinearEquiv.arrowCongr` on the underlying linear equivalences of
+two continuous linear equivalences. -/
+theorem arrowCongr_toLinearEquiv_symm_apply (e₁ : M₁ ≃L[R₁] M₂) (e₂ : M₁' ≃L[R₂] M₂')
+    (f : M₂ →ₛₗ[σ] M₂') (x : M₁) :
+    (LinearEquiv.arrowCongr e₁.toLinearEquiv e₂.toLinearEquiv).symm f x = e₂.symm (f (e₁ x)) := by
+  simp only [LinearEquiv.arrowCongr_symm_apply, coe_toLinearEquiv, ← toLinearEquiv_symm]
+
+end ArrowCongr
 
 end ContinuousLinearEquiv
