@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Flat.SimplexSubdivision.AffineChain
+public import TauCeti.Analysis.Distribution.Flat.Simplex.Subdivision.AffineChain
 import TauCeti.Analysis.Distribution.Constancy.CompactSupport
 
 /-!
@@ -15,6 +15,11 @@ The difference between an oriented simplex current and the evaluation of its aff
 subdivision has zero boundary by induction. It also has compact support, so top-degree constancy
 implies equality on the entire model space. Affine naturality gives the same identity for every
 affine chain in a coordinate simplex.
+
+## References
+
+* H. Federer, *Geometric Measure Theory*, §§4.1.7, 4.1.8 and 4.1.14.
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Chapter 18, for simplex orientations.
 -/
 
 public section
@@ -41,9 +46,7 @@ private theorem coordinateCurrent_subdivision_simplex_succ {k : ℕ}
     dsimp only [T]
     rw [sub_eq_add_neg]
     refine (dsupport_add_subset _ _).trans (union_subset (dsupport_coordinateCurrent_subset s) ?_)
-    change dsupport (-⇑(coordinateCurrent (k + 1) (k + 1) c)) ⊆ _
-    rw [dsupport_neg]
-    exact dsupport_coordinateCurrent_subset c
+    simpa only [FunLike.coe_neg, dsupport_neg] using dsupport_coordinateCurrent_subset c
   have hc : IsCompact (dsupport T) :=
     (isCompact_fullSimplex (k + 1)).of_isClosed_subset isClosed_dsupport hS
   have hbd : boundary B[k + 1] k s = subdivision B[k + 1] k (boundary B[k + 1] k c) :=
@@ -116,7 +119,7 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
   refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [lipschitzPushforward_smul]
   congr 1
-  rw [vertexCurrent_def]
+  unfold vertexCurrent
   let v := BarycentricSubdivision.vertex π
   obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
     (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional

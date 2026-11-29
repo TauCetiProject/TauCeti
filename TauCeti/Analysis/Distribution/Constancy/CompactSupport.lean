@@ -15,6 +15,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 The constancy theorem identifies a top-degree cycle on the whole model space with a scalar
 multiple of integration. In positive dimension a nonzero such current cannot have compact
 support, so a compactly supported top-degree cycle vanishes.
+
+## References
+
+* H. Federer, *Geometric Measure Theory*, §4.1.7, for the constancy theorem.
 -/
 
 public section

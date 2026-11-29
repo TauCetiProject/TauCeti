@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.AffineChain
-public import TauCeti.Analysis.Distribution.Flat.SimplexBoundary
+public import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
 import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 /-!
@@ -15,6 +15,11 @@ import TauCeti.Geometry.Convex.ConvexSpace.Topology
 An affine vertex tuple determines a map from the source coordinate simplex to the target
 coordinate simplex. Integrating each affine simplex gives the Euclidean current of the
 affine chain. The boundary formula agrees with the alternating deletion of its vertices.
+
+## References
+
+* H. Federer, *Geometric Measure Theory*, §§4.1.8 and 4.1.14.
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Chapter 18, for simplex orientations.
 -/
 
 public section
@@ -72,12 +77,6 @@ private theorem coordinateAffineMap_face (v : V[k + 1, m]) (i : Fin (k + 2)) :
 /-- The current associated with an affine vertex tuple is its oriented simplex pushforward. -/
 def vertexCurrent (v : V[k, m]) : Cur[k, m] :=
   lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v)
-
-/-- Vertex evaluation uses the canonical Lipschitz pushforward of the oriented source simplex. -/
-theorem vertexCurrent_def (v : V[k, m]) :
-    vertexCurrent v = lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v) := by
-  unfold vertexCurrent
-  rfl
 
 /-- Evaluation of an affine chain of barycentric vertices in the ambient coordinate space. -/
 def coordinateCurrent (k m : ℕ) : C[k, m] →+ Cur[k, m] :=
