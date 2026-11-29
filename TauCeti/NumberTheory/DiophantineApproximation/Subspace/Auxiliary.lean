@@ -169,6 +169,17 @@ private lemma exists_matrix_blockSubst_house_le {K ι : Type*} [Field K] [Number
         rw [← InfinitePlace.coe_apply, InfinitePlace.apply, Matrix.map_apply]
         exact (norm_embedding_le_house (M_f f i j : K) φ).trans (hM_house f i j)) u.val 1 N
 
+/-- Base of the coefficient house bound `(C_siegel * card ι ^ 2 * B_sys) ^ ∑ h, d h` in Siegel's
+lemma. -/
+private noncomputable def siegelBase (ι : Type*) [Fintype ι] (C_siegel B_sys : ℝ) : ℝ :=
+  C_siegel * Fintype.card ι ^ 2 * B_sys
+
+private lemma one_le_siegelBase {ι : Type*} [Fintype ι] [Nonempty ι] {C_siegel B_sys : ℝ}
+    (hCs1 : 1 ≤ C_siegel) (hB1 : 1 ≤ B_sys) : 1 ≤ siegelBase ι C_siegel B_sys :=
+  one_le_mul_of_one_le_of_one_le
+    (one_le_mul_of_one_le_of_one_le hCs1 (by exact_mod_cast Nat.pow_le_pow_left Fintype.card_pos 2))
+    hB1
+
 /-- Assembling a nonzero coefficient vector `ξ : multiMons ι d → 𝓞 K` of bounded house into a
 nonzero multihomogeneous polynomial `P` and bounding its projective logarithmic height. -/
 private lemma logHeight_sum_multiMons_le_of_house_le {K ι κ : Type*} [Field K] [NumberField K]
@@ -181,7 +192,7 @@ private lemma logHeight_sum_multiMons_le_of_house_le {K ι κ : Type*} [Field K]
     let P : MvPolynomial (κ × ι) K := ∑ u : multiMons ι d, monomial u.val (ξ u : K)
     P ≠ 0 ∧ IsMultiHomogeneous d P ∧
       P.logHeight ≤
-        (Module.finrank ℚ K * Real.log (C_siegel * Fintype.card ι ^ 2 * B_sys)) *
+        (Module.finrank ℚ K * Real.log (siegelBase ι C_siegel B_sys)) *
           ∑ h, (d h : ℝ) := by
   intro P
   have hP_hom : IsMultiHomogeneous d P :=
@@ -192,10 +203,7 @@ private lemma logHeight_sum_multiMons_le_of_house_le {K ι κ : Type*} [Field K]
   obtain ⟨u₀, hu₀⟩ := Function.ne_iff.mp hξ0
   have hP0 : P ≠ 0 := fun h0 ↦
     RingOfIntegers.coe_ne_zero_iff.mpr hu₀ (by simpa [h0] using (hP_coeff u₀).symm)
-  let K_base : ℝ := C_siegel * Fintype.card ι ^ 2 * B_sys
-  have hK1 : 1 ≤ K_base := one_le_mul_of_one_le_of_one_le
-    (one_le_mul_of_one_le_of_one_le hCs1 (by exact_mod_cast Nat.pow_le_pow_left Fintype.card_pos 2))
-    hB1
+  have hK1 : 1 ≤ siegelBase ι C_siegel B_sys := one_le_siegelBase hCs1 hB1
   have _ : 0 ≤ B_sys := zero_le_one.trans hB1
   have hP_int : ∀ m ∈ P.support, IsIntegral ℤ (P.coeff m) := fun m hm ↦ by
     let u : multiMons ι d := ⟨m, isMultiHomogeneous_iff_support_subset.mp hP_hom hm⟩
@@ -203,20 +211,23 @@ private lemma logHeight_sum_multiMons_le_of_house_le {K ι κ : Type*} [Field K]
       (hP_coeff u).trans (RingOfIntegers.coe_eq_algebraMap _)
     rw [hcu]
     exact RingOfIntegers.isIntegral_coe (ξ u)
-  have hP_house : ∀ m ∈ P.support, house (P.coeff m) ≤ K_base ^ ∑ h, d h := fun m hm ↦ by
-    let u : multiMons ι d := ⟨m, isMultiHomogeneous_iff_support_subset.mp hP_hom hm⟩
-    have hcu : P.coeff m = (ξ u : K) := hP_coeff u
-    rw [hcu]
-    refine (hξ_house u).trans ?_
-    rw [Fintype.card_coe]
-    calc C_siegel * #(multiMons ι d) * (Fintype.card ι * B_sys) ^ ∑ h, d h
-        ≤ C_siegel ^ (∑ h, d h) * (Fintype.card ι ^ ∑ h, d h) *
-            (Fintype.card ι * B_sys) ^ ∑ h, d h := by
-          gcongr
-          · exact le_self_pow₀ hCs1 hD_pos.ne'
-          · exact_mod_cast card_multiMons_le_pow d
-      _ = K_base ^ ∑ h, d h := by dsimp only [K_base]; rw [mul_pow, mul_pow, mul_pow]; ring
-  have hlog : P.logHeight ≤ Module.finrank ℚ K * Real.log (K_base ^ ∑ h, d h) :=
+  have hP_house : ∀ m ∈ P.support, house (P.coeff m) ≤ siegelBase ι C_siegel B_sys ^ ∑ h, d h :=
+    fun m hm ↦ by
+      let u : multiMons ι d := ⟨m, isMultiHomogeneous_iff_support_subset.mp hP_hom hm⟩
+      have hcu : P.coeff m = (ξ u : K) := hP_coeff u
+      rw [hcu]
+      refine (hξ_house u).trans ?_
+      rw [Fintype.card_coe]
+      calc C_siegel * #(multiMons ι d) * (Fintype.card ι * B_sys) ^ ∑ h, d h
+          ≤ C_siegel ^ (∑ h, d h) * (Fintype.card ι ^ ∑ h, d h) *
+              (Fintype.card ι * B_sys) ^ ∑ h, d h := by
+            gcongr
+            · exact le_self_pow₀ hCs1 hD_pos.ne'
+            · exact_mod_cast card_multiMons_le_pow d
+        _ = siegelBase ι C_siegel B_sys ^ ∑ h, d h := by
+            rw [siegelBase, mul_pow, mul_pow, mul_pow]; ring
+  have hlog :
+      P.logHeight ≤ Module.finrank ℚ K * Real.log (siegelBase ι C_siegel B_sys ^ ∑ h, d h) :=
     logHeight_le_finrank_mul_log_of_house_le (one_le_pow₀ hK1) hP_int hP_house
   rw [Real.log_pow, Nat.cast_sum] at hlog
   exact ⟨hP0, hP_hom, hlog.trans_eq (by ring)⟩
@@ -241,12 +252,8 @@ private lemma exists_isMultiHomogeneous_coeff_blockSubst_eq_zero {K ι κ : Type
   classical
   have : Nonempty ι := ⟨i₀⟩
   obtain ⟨C_siegel, hCs1, hsiegel⟩ := NumberField.exists_siegelConstant_linear K
-  let K_base : ℝ := C_siegel * Fintype.card ι ^ 2 * B_sys
-  have hK1 : 1 ≤ K_base := one_le_mul_of_one_le_of_one_le
-    (one_le_mul_of_one_le_of_one_le hCs1 (by exact_mod_cast Nat.pow_le_pow_left Fintype.card_pos 2))
-    hB1
-  let C₂ : ℝ := Module.finrank ℚ K * Real.log K_base
-  refine ⟨C₂, mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg hK1),
+  let C₂ : ℝ := Module.finrank ℚ K * Real.log (siegelBase ι C_siegel B_sys)
+  refine ⟨C₂, mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (one_le_siegelBase hCs1 hB1)),
     fun {d θ} hD_pos hcount ↦ ?_⟩
   have hcard_pos : 0 < #(multiMons ι d) :=
     card_pos.mpr ⟨Finsupp.equivFunOnFinite.symm fun p ↦ if p.2 = i₀ then d p.1 else 0,

@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Abv.Coeff
 public import TauCeti.RingTheory.MvPolynomial.Block.Subst
 import TauCeti.Algebra.MvPolynomial.Support
-import TauCeti.Algebra.Order.GroupWithZero.Pow
-import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Coefficient bounds for linear and block-linear substitutions
@@ -97,19 +95,10 @@ theorem abv_coeff_linearSubst_le_of_isHomogeneous [Fintype σ] [CommSemiring S] 
     (hpC : ∀ a, v (p.coeff a) ≤ C) (t : σ →₀ ℕ) :
     v ((linearSubst M p).coeff t) ≤ (Fintype.card σ ^ 2 * B) ^ n * C := by
   rw [linearSubst_eq_aeval]
-  exact (abv_coeff_aeval_le_of_isHomogeneous hp
-    (fun i _ ↦ card_support_linearForm_le (M i))
-    (fun i _ ↦ abv_coeff_linearForm_le ((v.nonneg _).trans (hM i i)) (hM i))
-    hpC t).trans <| by
-      rw [← mul_assoc]
-      refine mul_le_mul_of_nonneg_right (TauCeti.mul_mul_pow_le_sq_mul_pow ?_ ?_)
-        ((v.nonneg _).trans (hpC 0))
-      · simpa only [Nat.cast_pow] using
-          (Nat.mono_cast (card_support_le_pow_of_isHomogeneous hp) :
-            (#p.support : S) ≤ ((Fintype.card σ ^ n : ℕ) : S))
-      · exact TauCeti.natCast_mul_nonneg fun h ↦
-          let ⟨i⟩ := Fintype.card_pos_iff.1 h
-          (v.nonneg _).trans (hM i i)
+  exact abv_coeff_aeval_le_of_isHomogeneous_of_card_support_le hp
+    (card_support_le_pow_of_isHomogeneous hp) (fun i _ ↦ card_support_linearForm_le (M i))
+    (fun h ↦ let ⟨i⟩ := Fintype.card_pos_iff.1 h; (v.nonneg _).trans (hM i i))
+    (fun i _ ↦ abv_coeff_linearForm_le ((v.nonneg _).trans (hM i i)) (hM i)) hpC t
 
 /-- Nonarchimedean companion to `abv_coeff_linearSubst_le_of_isHomogeneous`. -/
 theorem abv_coeff_linearSubst_le_of_isHomogeneous_of_isNonarchimedean [Fintype σ] [CommSemiring S]
@@ -152,19 +141,10 @@ theorem abv_coeff_blockSubst_le_of_isMultiHomogeneous [Fintype κ] [DecidableEq 
     {B C : S} (hA : ∀ i j, v (A i j) ≤ B) (hPC : ∀ a, v (P.coeff a) ≤ C) (t : κ × ι →₀ ℕ) :
     v ((blockSubst A P).coeff t) ≤ (Fintype.card ι ^ 2 * B) ^ (∑ h, d h) * C := by
   rw [blockSubst_eq_aeval]
-  exact (abv_coeff_aeval_le_of_isHomogeneous hP.isHomogeneous
-    (fun p _ ↦ card_support_blockLinearForm_le A p)
-    (fun p _ ↦ abv_coeff_blockLinearForm_le ((v.nonneg _).trans (hA p.2 p.2)) hA p)
-    hPC t).trans <| by
-      rw [← mul_assoc]
-      refine mul_le_mul_of_nonneg_right (TauCeti.mul_mul_pow_le_sq_mul_pow ?_ ?_)
-        ((v.nonneg _).trans (hPC 0))
-      · simpa only [Nat.cast_pow] using
-          (Nat.mono_cast (card_support_le_pow_of_isMultiHomogeneous hP) :
-            (#P.support : S) ≤ ((Fintype.card ι ^ ∑ h, d h : ℕ) : S))
-      · exact TauCeti.natCast_mul_nonneg fun h ↦
-          let ⟨i⟩ := Fintype.card_pos_iff.1 h
-          (v.nonneg _).trans (hA i i)
+  exact abv_coeff_aeval_le_of_isHomogeneous_of_card_support_le hP.isHomogeneous
+    (card_support_le_pow_of_isMultiHomogeneous hP) (fun p _ ↦ card_support_blockLinearForm_le A p)
+    (fun h ↦ let ⟨i⟩ := Fintype.card_pos_iff.1 h; (v.nonneg _).trans (hA i i))
+    (fun p _ ↦ abv_coeff_blockLinearForm_le ((v.nonneg _).trans (hA p.2 p.2)) hA p) hPC t
 
 /-- For a homogeneous polynomial `P` of degree `n` under a nonarchimedean absolute value `v`, if
 the entries of `A` are bounded by `B ≥ 0` and the coefficients of `P` are bounded by `C`, then

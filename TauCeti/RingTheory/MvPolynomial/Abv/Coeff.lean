@@ -16,6 +16,8 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Support
+import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -59,6 +61,7 @@ Roth's lemma.
   `MvPolynomial.abv_coeff_aeval_monomial_le_of_isNonarchimedean`: coefficient bounds for `aeval` on
   a monomial.
 * `MvPolynomial.abv_coeff_aeval_le_of_isHomogeneous`,
+  `MvPolynomial.abv_coeff_aeval_le_of_isHomogeneous_of_card_support_le`,
   `MvPolynomial.abv_coeff_aeval_le_of_isHomogeneous_of_isNonarchimedean`: coefficient bounds for
   `aeval` on a homogeneous polynomial.
 * `Matrix.abv_coeff_det_le`, `Matrix.abv_coeff_det_le_of_isNonarchimedean`: coefficient bounds
@@ -314,6 +317,26 @@ theorem abv_coeff_aeval_le_of_isHomogeneous {τ : Type*} [CommSemiring S] [Parti
           (fun i hi ↦ hB i (hsub hi)) (p.coeff s) t).trans
           (mul_le_mul_of_nonneg_left (hpC s) hpow)
     _ = #p.support * ((k * B) ^ n * C) := by rw [sum_const, nsmul_eq_mul]
+
+/-- If `p` is homogeneous of degree `n` with `#p.support ≤ k ^ n` and the substituted polynomials
+`f i` satisfy `#(f i).support ≤ k` and have coefficients bounded by `B` under `v` (with `0 ≤ B`
+when `0 < k`), while `p` has coefficients bounded by `C`, then every coefficient of `aeval f p` is
+bounded by `(k ^ 2 * B) ^ n * C`. -/
+theorem abv_coeff_aeval_le_of_isHomogeneous_of_card_support_le {τ : Type*} [CommSemiring S]
+    [PartialOrder S] [IsOrderedRing S] [IsDomain S] {v : AbsoluteValue R S}
+    {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n) {f : σ → MvPolynomial τ R}
+    {k : ℕ} {B C : S} (hp_card : #p.support ≤ k ^ n)
+    (hk : ∀ i ∈ p.vars, #(f i).support ≤ k) (hB0 : 0 < k → 0 ≤ B)
+    (hB : ∀ i ∈ p.vars, ∀ m, v ((f i).coeff m) ≤ B)
+    (hpC : ∀ a, v (p.coeff a) ≤ C) (t : τ →₀ ℕ) :
+    v ((aeval f p).coeff t) ≤ (k ^ 2 * B) ^ n * C := by
+  refine (abv_coeff_aeval_le_of_isHomogeneous hp hk hB hpC t).trans ?_
+  rw [← mul_assoc]
+  refine mul_le_mul_of_nonneg_right (TauCeti.mul_mul_pow_le_sq_mul_pow ?_ ?_)
+    ((v.nonneg _).trans (hpC 0))
+  · simpa only [Nat.cast_pow] using
+      (Nat.mono_cast hp_card : (#p.support : S) ≤ ((k ^ n : ℕ) : S))
+  · exact TauCeti.natCast_mul_nonneg hB0
 
 /-- Nonarchimedean companion to `abv_coeff_aeval_le_of_isHomogeneous`, without the support-size
 factors. -/

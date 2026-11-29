@@ -163,6 +163,6 @@ theorem exists_bound_mul_card_filter_multiMons_sum_div_le_lt [DecidableEq κ] [D
     card_multiMons_eq_card_piFinset]
   have htail' := htail d hd (mem_univ i)
   rw [card_univ] at htail'
-  convert htail'
+  simpa only [filter_congr_decidable] using htail'
 
 end TauCeti
