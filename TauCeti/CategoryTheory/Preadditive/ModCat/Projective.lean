@@ -20,7 +20,7 @@ a projective module is fixed by an endomorphism factoring through a finite free 
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits
 
 universe v u
 
@@ -35,41 +35,15 @@ theorem exists_finiteFree_factorization_fixing_map_of_projective [EssentiallySma
     {U P : ModCat.{v} C} [Projective P] (hU : IsFinitelyGeneratedFunctor U.obj) (f : U ⟶ P) :
     ∃ (V : ModCat.{v} C) (_ : isFiniteFree C V) (s : P ⟶ V) (r : V ⟶ P),
       f ≫ s ≫ r = f := by
-  classical
   obtain ⟨ι, X, ⟨h⟩⟩ := exists_retract_coproduct_yoneda P
   let F (i : ι) := (yoneda C).obj (X i)
-  obtain ⟨n, Y, q, hq⟩ := isFinitelyGeneratedFunctor_def.mp hU
-  let G := (yoneda C).obj ∘ Y
-  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-  let π : (∐ G) ⟶ U := I.preimage ((asIso (sigmaComparison I G)).inv ≫ q)
-  have : Epi π := I.epi_of_epi_map (by
-    simpa only [π, Functor.map_preimage] using epi_comp (asIso (sigmaComparison I G)).inv q)
-  choose S g hg using fun i ↦
-    exists_factorization_through_finiteSubcoproduct_of_yoneda_obj F (Sigma.ι G i ≫ π ≫ f ≫ h.i)
-  let T := Finset.univ.biUnion S
-  let H (A : Finset (Discrete ι)) (a : A) := F a.val.as
-  let j (A : Finset (Discrete ι)) : (∐ H A) ⟶ ∐ F :=
-    Sigma.map' (fun a : A ↦ a.val.as) (fun a ↦ 𝟙 (F a.val.as))
-  have : IsSplitMono (j T) :=
-    isSplitMono_sigmaMap' F (fun a : T ↦ a.val.as) (fun _ _ h ↦ Subtype.ext (Discrete.ext h))
-  let p := retraction (j T)
-  have hjp : j T ≫ p = 𝟙 (∐ H T) := IsSplitMono.id (j T)
-  have hj (i : Fin n) : ∃ b : G i ⟶ ∐ H T, b ≫ j T = Sigma.ι G i ≫ π ≫ f ≫ h.i := by
-    have hi : S i ≤ T := Finset.subset_biUnion_of_mem S (Finset.mem_univ i)
-    let k : (∐ H (S i)) ⟶ ∐ H T :=
-      Sigma.map' (fun a : S i ↦ ⟨a.val, hi a.property⟩) (fun a ↦ 𝟙 (F a.val.as))
-    have hw : k ≫ j T = j (S i) := by
-      simp only [k, j, Sigma.map'_comp_map', Function.comp_def]
-      exact congrArg (Sigma.map' (fun a : S i ↦ a.val.as))
-        (funext fun a ↦ Category.id_comp (𝟙 (F a.val.as)))
-    exact ⟨g i ≫ k, by simpa only [Category.assoc, hw] using hg i⟩
-  have hf : f ≫ h.i ≫ p ≫ j T = f ≫ h.i := by
-    apply (cancel_epi π).mp
-    apply Sigma.hom_ext
-    intro i
-    obtain ⟨b, hb⟩ := hj i
-    simp only [← reassoc_of% hb, reassoc_of% hjp, ← hb]
-  exact ⟨∐ H T, isFiniteFree_coproduct_yoneda (fun a : T ↦ X a.val.as), h.i ≫ p, j T ≫ h.r, by
+  obtain ⟨S, g, hg⟩ :=
+    exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor F hU (f ≫ h.i)
+  let j := Sigma.map' (Subtype.val : S → ι) (fun a ↦ 𝟙 (F a.val))
+  have : IsSplitMono j := isSplitMono_sigmaMap' F Subtype.val Subtype.val_injective
+  have hf : f ≫ h.i ≫ retraction j ≫ j = f ≫ h.i := by
+    rw [← reassoc_of% hg, IsSplitMono.id_assoc, hg]
+  exact ⟨_, isFiniteFree_coproduct_yoneda (fun a : S ↦ X a.val), h.i ≫ retraction j, j ≫ h.r, by
     simpa only [Category.assoc, h.retract, Category.comp_id] using hf =≫ h.r⟩
 
 end TauCeti.ModCat

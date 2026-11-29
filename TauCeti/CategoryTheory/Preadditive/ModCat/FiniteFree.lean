@@ -32,7 +32,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 private abbrev ι (C : Type u) [Category.{v} C] [Preadditive C] :=
   (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
 
-private noncomputable def yonedaCoproductIso {n : ℕ} (Y : Fin n → C) :
+private noncomputable def yonedaCoproductIso {I : Type*} [Finite I] (Y : I → C) :
     (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ≅ (ι C).obj (∐ (yoneda C).obj ∘ Y) :=
   asIso (sigmaComparison (ι C) ((yoneda C).obj ∘ Y))
 
@@ -69,7 +69,7 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
 /-- A finite coproduct of representable modules is finite free. -/
 theorem isFiniteFree_coproduct_yoneda {I : Type*} [Finite I] (Y : I → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
-  (isFiniteSumOfRepresentables_sigma Y).of_iso (asIso (sigmaComparison (ι C) ((yoneda C).obj ∘ Y)))
+  (isFiniteSumOfRepresentables_sigma Y).of_iso (yonedaCoproductIso Y)
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :

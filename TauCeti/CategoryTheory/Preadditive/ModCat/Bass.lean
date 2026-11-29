@@ -217,24 +217,23 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
       colimit.ι (bassDiagram c f) i ≫ s ≫ Sigma.desc (colimit.ι (bassDiagram c f)) := by
   let F := bassDiagram c f
   let a := colimit.ι F i ≫ s
-  obtain ⟨S, b, hb⟩ := exists_factorization_through_finiteSubcoproduct_of_yoneda_obj
-    F.obj (X := c i) a
-  let j := max i (S.sup Discrete.as)
+  obtain ⟨S, b, hb⟩ := exists_factorization_through_finiteSubcoproduct_of_isFinitelyGeneratedFunctor
+    F.obj (isFinitelyGeneratedFunctor_preadditiveYoneda_obj (c i)) a
+  let j := max i (S.sup id)
   let p : (∐ F.obj) ⟶ F.obj j := Sigma.desc fun n ↦
     if hn : n ≤ j then F.map (homOfLE hn) else 0
   let q := Sigma.desc (colimit.ι F)
-  let d := Sigma.map' (fun n : S ↦ n.val.as) (fun n ↦ 𝟙 (F.obj n.val.as))
+  let d := Sigma.map' (Subtype.val : S → ℕ) (fun n ↦ 𝟙 (F.obj n.val))
   have hp : d ≫ p ≫ colimit.ι F j = d ≫ q := by
-    refine Sigma.hom_ext (f := fun n : S ↦ F.obj n.val.as) _ _ fun n ↦ ?_
-    have hn : n.val.as ≤ j := (Finset.le_sup n.property).trans (le_max_right _ _)
+    refine Sigma.hom_ext _ _ fun n ↦ ?_
+    have hn : n.val ≤ j := (Finset.le_sup (f := id) n.property).trans (le_max_right _ _)
     simp [d, p, q, hn]
-  have hbd : b ≫ d = a := hb
   refine ⟨j, le_max_left _ _, p, ?_⟩
   calc
     a ≫ p ≫ colimit.ι F j = b ≫ d ≫ p ≫ colimit.ι F j :=
-      ((reassoc_of% hbd) (p ≫ colimit.ι F j)).symm
+      ((reassoc_of% hb) (p ≫ colimit.ι F j)).symm
     _ = b ≫ d ≫ q := b ≫= hp
-    _ = a ≫ q := (reassoc_of% hbd) q
+    _ = a ≫ q := (reassoc_of% hb) q
 
 /-- If the Bass module is projective then the original sequence is factorizable. -/
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
