@@ -60,6 +60,22 @@ theorem Integrable.continuous_integral_smul (hw : Integrable w μ) :
     Continuous fun u : α →ᵇ F ↦ ∫ x, w x • u x ∂μ :=
   hw.lipschitzWith_integral_smul.continuous
 
+/-- Weighted integration of a bounded continuous function along a continuous family of maps
+is continuous in the parameter. -/
+theorem _root_.BoundedContinuousFunction.continuous_integral_smul_comp
+    {X Y : Type*} [TopologicalSpace X] [FirstCountableTopology X] [TopologicalSpace Y]
+    (u : Y →ᵇ F) (a : C(X × α, Y)) (hw : Integrable w μ) :
+    Continuous fun x ↦ ∫ t, w t • u (a (x, t)) ∂μ := by
+  refine continuous_of_dominated ?_ ?_ (hw.norm.mul_const ‖u‖) ?_
+  · intro x
+    let b : C(α, Y) := ⟨fun t ↦ a (x, t),
+      a.continuous.comp (continuous_const.prodMk continuous_id)⟩
+    exact ((u.compContinuous b).integrable_smul hw).aestronglyMeasurable
+  · exact fun _ ↦ ae_of_all _ fun t ↦ (norm_smul_le _ _).trans
+      (mul_le_mul_of_nonneg_left (u.norm_coe_le_norm _) (norm_nonneg (w t)))
+  · exact ae_of_all _ fun _ ↦ continuous_const.smul
+      (u.continuous.comp (a.continuous.comp (continuous_id.prodMk continuous_const)))
+
 variable [SMulCommClass 𝕜 ℝ F]
 
 /-- Integration against an integrable scalar weight `w`, as the continuous linear map
