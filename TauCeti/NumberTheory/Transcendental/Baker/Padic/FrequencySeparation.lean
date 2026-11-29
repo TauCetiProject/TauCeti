@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.UltrametricLiouville
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.NumberTheory.Padics.Exp.Basic
 
 /-!
 # Separation of frequencies in a p-adic exponential polynomial
@@ -74,5 +73,4 @@ theorem LinearIndependent.inv_pow_le_norm_sub_sum_nsmul
     _ ≤ _ := σ.inv_pow_le_norm_sub_prod_pow (inv_abs_le_norm_intCast p) univ hδ hG
       (fun i _ ↦ hint i) (fun i _ ↦ hh i) (hdeg t) (hdeg u) hmon
     _ = ‖(exp (ψ t - ψ u) - 1) * exp (ψ u)‖ := by rw [hprod, hprod, he, sub_mul, one_mul]
-    _ = _ := by
-      rw [norm_mul, PadicExp.norm_exp_sub_one_of_norm_lt hd, norm_exp_of_norm_lt (hψ u), mul_one]
+    _ = _ := by rw [norm_mul, norm_exp_sub_one_of_norm_lt hd, norm_exp_of_norm_lt (hψ u), mul_one]

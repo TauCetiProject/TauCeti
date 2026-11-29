@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.Order.Ring.PowSubPow
 
 /-!
 # The valuation of a difference of powers
@@ -41,9 +40,26 @@ variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
 /-- If `v x ≤ c` and `v y ≤ c`, then `v (x ^ n - y ^ n) ≤ v (x - y) * c ^ (n - 1)`. -/
 theorem map_pow_sub_pow_le (v : Valuation R Γ₀) {x y : R} {c : Γ₀} (hx : v x ≤ c)
     (hy : v y ≤ c) (n : ℕ) :
-    v (x ^ n - y ^ n) ≤ v (x - y) * c ^ (n - 1) :=
-  IsNonarchimedean.apply_pow_sub_pow_le v.map_zero (fun _ ↦ zero_le)
-    (fun a b ↦ (v.map_mul a b).le) v.map_add hx hy n
+    v (x ^ n - y ^ n) ≤ v (x - y) * c ^ (n - 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rcases n with _ | n
+    · simp
+    simp only [Nat.add_sub_cancel] at ih ⊢
+    -- `x ^ (n + 2) - y ^ (n + 2) = x ^ (n + 1) * (x - y) + (x ^ (n + 1) - y ^ (n + 1)) * y`
+    -- holds without `x` and `y` commuting.
+    have heq : x ^ (n + 1 + 1) - y ^ (n + 1 + 1) =
+        x ^ (n + 1) * (x - y) + (x ^ (n + 1) - y ^ (n + 1)) * y := by
+      rw [pow_succ x (n + 1), pow_succ y (n + 1), mul_sub, sub_mul]
+      abel
+    rw [heq]
+    refine (v.map_add _ _).trans (max_le ?_ ?_)
+    · rw [map_mul, map_pow, mul_comm]
+      gcongr
+      exact zero_le
+    · rw [map_mul, pow_succ c, ← mul_assoc]
+      gcongr
 
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/

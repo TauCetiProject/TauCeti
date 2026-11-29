@@ -80,8 +80,7 @@ coefficient rings here may have nilpotents.
   bounded by `C` gives an evaluation bound by `C`, even without norm-one identity in the target;
   `PowerSeries.norm_evalAt_le_gaussNorm_of_norm_algebraMap_le` is the contractive case.
 * `PowerSeries.norm_evalAt_le_mul_gaussNorm`: a Gauss-norm bound in any normed algebra.
-* `PowerSeries.evalAt_add_of_summable_norm`, `PowerSeries.evalAt_sum_of_summable_norm`,
-  `PowerSeries.hasSum_evalAt_mul_of_summable_norm` and
+* `PowerSeries.evalAt_add_of_summable_norm`, `PowerSeries.evalAt_sum_of_summable_norm` and
   `PowerSeries.evalAt_mul_of_summable_norm`: in a complete normed algebra, evaluation preserves
   addition, finite sums and multiplication on series whose terms at the point are absolutely
   summable.
@@ -535,30 +534,17 @@ theorem evalAt_sum_of_summable_norm {ι : Type*} (s : Finset ι) {f : ι → R�
     (∑ i ∈ s, f i).evalAt b = ∑ i ∈ s, (f i).evalAt b :=
   evalAt_sum_of_summable s fun i hi ↦ (hf i hi).of_norm
 
-private theorem coeff_mul_smul_pow {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (f g : R⟦X⟧) (b : A) (n : ℕ) :
-    coeff n (f * g) • b ^ n =
-      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 f • b ^ p.1) * (coeff p.2 g • b ^ p.2) := by
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
-
-/-- The Cauchy product of two series whose terms at `b` are absolutely summable has terms summing
-to `f.evalAt b * g.evalAt b`. -/
-theorem hasSum_evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
-    (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
-    HasSum (fun n ↦ coeff n (f * g) • b ^ n) (f.evalAt b * g.evalAt b) := by
-  rw [evalAt_def, evalAt_def]
-  refine (hasSum_sum_range_mul_of_summable_norm hf hg).congr_fun fun n ↦ ?_
-  rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun k l ↦ (coeff k f • b ^ k) * (coeff l g • b ^ l)), coeff_mul_smul_pow]
-
 /-- Evaluation at `b` is multiplicative on series whose terms at `b` are absolutely summable: this
 is the Cauchy product formula for absolutely convergent series. -/
 theorem evalAt_mul_of_summable_norm (hf : Summable fun n ↦ ‖coeff n f • b ^ n‖)
     (hg : Summable fun n ↦ ‖coeff n g • b ^ n‖) :
-    (f * g).evalAt b = f.evalAt b * g.evalAt b :=
-  (hasSum_evalAt_mul_of_summable_norm hf hg).tsum_eq
+    (f * g).evalAt b = f.evalAt b * g.evalAt b := by
+  rw [evalAt_def, evalAt_def, evalAt_def,
+    tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hf hg]
+  refine tsum_congr fun n ↦ ?_
+  rw [coeff_mul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
 
 end Summable
 
@@ -637,7 +623,10 @@ theorem IsRestricted.evalAt_mul (hf : f.IsRestricted c) (hg : g.IsRestricted c) 
     (hf.hasSum_evalAt hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
       (hg.hasSum_evalAt hb).summable (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
         (tendsto_mul_cofinite_nhds_zero (hf.tendsto_smul_pow hb) (hg.tendsto_smul_pow hb)))]
-  exact tsum_congr fun n ↦ coeff_mul_smul_pow f g b n
+  refine tsum_congr fun n ↦ ?_
+  rw [coeff_mul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
 
 variable [IsUltrametricDist R]
 
