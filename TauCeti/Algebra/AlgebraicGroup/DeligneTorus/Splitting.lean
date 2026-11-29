@@ -96,7 +96,10 @@ noncomputable abbrev baseChangeComplexPointsMulEquiv (R : Type*) [CommRing R] [A
   (AlgHom.baseChangePointsMulEquiv (k := ℝ) (K := ℂ)
     (A := FiniteTypeCommHopfAlgCat.of ℝ S) (R := R)).symm
 
-private lemma ofConv_splittingBialgEquiv_symm_single {R : Type*} [CommRing R] [Algebra ℝ R]
+/-- Evaluating a base-changed `R`-point `g` of `baseChangeComplex` at
+`splittingBialgEquiv.symm (MonoidAlgebra.single pq 1)` equals the character `characterGroup R pq`
+at the corresponding `R`-point `baseChangeComplexPointsMulEquiv R g` of `S`, coerced to `R`. -/
+theorem ofConv_splittingBialgEquiv_symm_single {R : Type*} [CommRing R] [Algebra ℝ R]
     [Algebra ℂ R] [IsScalarTower ℝ ℂ R] (g : WithConv (baseChangeComplex →ₐ[ℂ] R))
     (pq : Multiplicative (ℤ × ℤ)) :
     g.ofConv (splittingBialgEquiv.symm (MonoidAlgebra.single pq 1)) =

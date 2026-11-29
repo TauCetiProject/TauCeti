@@ -256,11 +256,7 @@ theorem ofConv_characterLatticeEquiv_symm (pq : ℤ × ℤ)
     (g : WithConv (baseChangeComplex →ₐ[ℂ] R)) :
     g.ofConv ((characterLatticeEquiv.symm pq).toMul : baseChangeComplex) =
       (characterGroup R (.ofAdd pq) (baseChangeComplexPointsMulEquiv R g) : R) := by
-  rw [val_toMul_characterLatticeEquiv_symm]
-  have h := liftEquiv_splittingBialgEquiv_symm_single (baseChangeComplexPointsMulEquiv R g)
-    (.ofAdd pq)
-  simpa only [baseChangeComplexPointsMulEquiv, AlgHom.baseChangePointsMulEquiv_symm_ofConv,
-    Equiv.apply_symm_apply] using h
+  rw [val_toMul_characterLatticeEquiv_symm, ofConv_splittingBialgEquiv_symm_single]
 
 private lemma ofConv_conjAe_smul (g : WithConv (baseChangeComplex →ₐ[ℂ] ℂ))
     (z : ℂ ⊗[ℝ] S) :
