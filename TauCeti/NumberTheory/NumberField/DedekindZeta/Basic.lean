@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import TauCeti.NumberTheory.NumberField.HalfPlane
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.HalfPlaneIdentity
-import TauCeti.Analysis.Meromorphic.Continuation
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Restrict
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.ThreeFourOne
@@ -168,7 +167,11 @@ theorem exists_differentiableOn_eq_dedekindZeta :
     ∃ T : ℂ → ℂ, DifferentiableOn ℂ T ({s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} \ {1}) ∧
       Set.EqOn T (dedekindZeta K) {s | 1 < s.re} := by
   obtain ⟨G, hG, hGζ⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
-  exact ⟨_, differentiableOn_add_div_sub _ 1 hG, eqOn_add_div_sub hGζ⟩
+  exact ⟨fun z ↦ G z + dedekindZeta_residue K / (z - 1),
+    (hG.mono Set.sdiff_subset).add
+      ((differentiableOn_const _).div (differentiableOn_id.sub_const 1) fun _ hz ↦
+        sub_ne_zero.mpr hz.2),
+    fun z hz ↦ by simp [hGζ z hz]⟩
 
 /-- **The Dedekind zeta function with finitely many Euler factors deleted, across `Re s = 1`.**
 For a finite set `S` of primes of `𝓞 K`, there is a function holomorphic on the half-plane
@@ -206,7 +209,13 @@ theorem exists_differentiableOn_eq_LSeries_ofBadPrimes (S : Finset (HeightOneSpe
         (MultiplicativeIdealWeight.ofBadPrimes (S : Set (HeightOneSpectrum (𝓞 K)))
           S.finite_toSet).toIdealArithmeticFunction)) {s | 1 < s.re} := by
   obtain ⟨G, hG, hGL⟩ := exists_differentiableOn_eq_LSeries_ofBadPrimes_sub K S
-  exact ⟨_, differentiableOn_add_div_sub _ 1 hG, eqOn_add_div_sub hGL⟩
+  exact ⟨fun z ↦ G z +
+      dedekindZeta_residue K * (∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ))) /
+        (z - 1),
+    (hG.mono Set.sdiff_subset).add
+      ((differentiableOn_const _).div (differentiableOn_id.sub_const 1) fun _ hz ↦
+        sub_ne_zero.mpr hz.2),
+    fun z hz ↦ by simp [hGL z hz]⟩
 
 variable {K} in
 /-- **The Dedekind zeta function has no zeros on the line `Re s = 1` away from its pole.** If `f`

@@ -132,14 +132,8 @@ theorem abscissaOfAbsConv_normCoeff_convolution_le (f g : IdealArithmeticFunctio
     LSeries.abscissaOfAbsConv (normCoeff K (f.convolution g)) ≤
       max (LSeries.abscissaOfAbsConv (normCoeff K f))
         (LSeries.abscissaOfAbsConv (normCoeff K g)) := by
-  refine EReal.le_of_forall_lt_iff_le.mp fun x hx ↦ ?_
-  have hf : LSeriesSummable (normCoeff K f) (x : ℂ) :=
-    LSeriesSummable_of_abscissaOfAbsConv_lt_re
-      (by simpa using (le_max_left ..).trans_lt hx)
-  have hg : LSeriesSummable (normCoeff K g) (x : ℂ) :=
-    LSeriesSummable_of_abscissaOfAbsConv_lt_re
-      (by simpa using (le_max_right ..).trans_lt hx)
-  simpa using (LSeriesSummable_normCoeff_convolution hf hg).abscissaOfAbsConv_le
+  rw [normCoeff_convolution, ← ArithmeticFunction.coe_mul]
+  exact LSeries.abscissaOfAbsConv_convolution_le (normCoeff K f) (normCoeff K g)
 
 /-- **Product identity on `Re s > 1`.** Whenever the regrouped `L`-series of `f` converges
 absolutely at `s` with `1 < Re s`, the regrouped `L`-series of `1 * f` is `ζ_K(s) L(f, s)`. -/

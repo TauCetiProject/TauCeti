@@ -253,20 +253,4 @@ theorem meromorphicContinuation_smul_apply {c : ℂ → ℂ} (hc : Meromorphic c
       (hc.smul (meromorphicOn_univ.mp (meromorphicNFOn_meromorphicContinuation σ f).meromorphicOn))
       ((hca s hs).smul (analyticOnNhd_meromorphicContinuation hf s hs)), Pi.smul_apply']
 
-/-- Adding a simple polar term `ρ / (z - a)` to a function `G` differentiable on `U` gives a
-function differentiable on `U \ {a}`. -/
-theorem differentiableOn_add_div_sub {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {G : 𝕜 → 𝕜} {U : Set 𝕜} (ρ a : 𝕜) (hG : DifferentiableOn 𝕜 G U) :
-    DifferentiableOn 𝕜 (fun z ↦ G z + ρ / (z - a)) (U \ {a}) :=
-  (hG.mono sdiff_subset).add
-    ((differentiableOn_const ρ).div (differentiableOn_id.sub_const a) fun _ hz ↦
-      sub_ne_zero.mpr hz.2)
-
-/-- If `G` agrees with `F z - ρ / (z - a)` on `V`, then `G z + ρ / (z - a)` agrees with `F`
-on `V`. -/
-theorem eqOn_add_div_sub {𝕜 : Type*} [DivisionRing 𝕜]
-    {F G : 𝕜 → 𝕜} {V : Set 𝕜} {ρ a : 𝕜} (hGF : EqOn G (fun z ↦ F z - ρ / (z - a)) V) :
-    EqOn (fun z ↦ G z + ρ / (z - a)) F V := fun z hz ↦ by
-  simp only [hGF hz, sub_add_cancel]
-
 end TauCeti

@@ -250,8 +250,9 @@ theorem apply_one_ne_zero_of_continuousAt_half {χ : MultiplicativeIdealWeight K
     L 1 ≠ 0 :=
   apply_one_ne_zero_of_eqOn_LSeries hχ hZ hZζ hL hLL <|
     not_tendsto_atTop_of_tendsto_nhds <| by
-      simpa using TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt (v := 0)
-        (by simpa using hZhalf) (by simpa using hLhalf)
+      simpa using
+        ((by simpa using hZhalf : ContinuousAt Z ((1 / 2 : ℝ) : ℂ)).tendsto_re_mul_add_nhdsGT
+          (v := 0) (by simpa using hLhalf))
 
 /-- **Landau's nonvanishing theorem at `s = 1`, open half-plane past `1 / 2`.** When
 `(χ ^ 2).IsTrivialOnGood`, if `σ₁ < 1 / 2` and `Z`, `L` continue `ζ_K` and `L(χ, ·)`
@@ -315,8 +316,8 @@ theorem apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq_of_continuou
     L (1 + (u : ℂ) / 2 * I) ≠ 0 :=
   apply_one_add_div_two_mul_I_ne_zero_of_isNormTwistOnGood_sq hχ hZ hZζ hL hLL <|
     not_tendsto_atTop_of_tendsto_nhds <|
-      TauCeti.tendsto_re_mul_add_nhdsGT_of_continuousAt
-        (by simpa using hZhalf) (by simpa using hLhalf)
+      ((by simpa using hZhalf : ContinuousAt Z ((1 / 2 : ℝ) : ℂ)).tendsto_re_mul_add_nhdsGT
+        (by simpa using hLhalf))
 
 /-! ### Full closed half-plane `Re s ≥ 1` nonvanishing -/
 
