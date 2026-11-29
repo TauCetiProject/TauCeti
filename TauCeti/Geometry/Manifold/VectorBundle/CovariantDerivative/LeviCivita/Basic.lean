@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # The Koszul formula for Levi-Civita connections
@@ -550,6 +551,35 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Levi-Civita derivatives of two constant-coordinate extensions are symmetric at
+their common chart center. -/
+theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (x : M) (v w : TangentSpace I x) :
+    leviCivitaConnection I M (extend E w) x v =
+      leviCivitaConnection I M (extend E v) x w := by
+  let cov := leviCivitaConnection I M
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
+  have ht := (CovariantDerivative.torsion_eq_zero_iff cov).1
+    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
+    (mdifferentiableAt_extend I E (x := x) v)
+    (mdifferentiableAt_extend I E (x := x) w)
+  have he (a : TangentSpace I x) :
+      extend E a = fun y ↦ (trivializationAt E (TangentSpace I) x).symm y a := by
+    funext y
+    simp only [extend, TangentBundle.trivializationAt_apply]
+    exact congrArg ((trivializationAt E (TangentSpace I) x).symm y)
+      (tangentCoordChange_self (I := I) (v := a) (mem_extChartAt_source x))
+  have hb : VectorField.mlieBracket I ((extend E v)) ((extend E w)) x = 0 := by
+    rw [he v, he w]
+    exact TauCeti.Manifold.mlieBracket_symm_trivializationAt (I := I) x
+      (mem_extChartAt_source x) v w
+  rw [hb, extend_apply_self, extend_apply_self] at ht
+  exact sub_eq_zero.mp ht
+
+variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]

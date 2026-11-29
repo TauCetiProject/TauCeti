@@ -10,9 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
@@ -41,28 +39,6 @@ private abbrev chartExtend (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
     ∀ y : M, TangentSpace 𝓘(ℝ, E) y :=
   extend E (E := TangentSpace 𝓘(ℝ, E)) v
 
-omit [FiniteDimensional ℂ E] in
-private theorem extend_I_smul_eventuallyEq (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
-    (fun y ↦ J y (chartExtend x v y)) =ᶠ[𝓝 x] chartExtend x (J x v) := by
-  filter_upwards [chart_source_mem_nhds E x] with y hy
-  have hy' : y ∈ (extChartAt 𝓘(ℝ, E) x).source := by simpa only [extChartAt_source] using hy
-  obtain ⟨e, he⟩ := isInvertible_mfderiv_extChartAt hy'
-  have hinj : Function.Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x) y) :=
-    he ▸ e.injective
-  apply hinj
-  have ha : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E x) y :=
-    mdifferentiableAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hy
-  have h := ha.mfderiv_ofComplexManifold_apply (chartExtend x v y)
-  have hec : ⇑(extChartAt 𝓘(ℝ, E) x) = ⇑(chartAt E x) :=
-    funext fun y ↦ extChartAt_model_apply_eq_chartAt_apply y
-  have hr := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) (J x v) hy
-  have hv := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) v hy
-  rw [hec] at hr hv ⊢
-  have h' := h.trans (SmoothAlmostComplexStructure.ofComplexManifold_apply (M := E) _ _)
-  rw [hv] at h'
-  have hJv := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)
-  exact h'.trans (hJv.symm.trans hr.symm)
-
 section Metric
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -78,29 +54,9 @@ private theorem leviCivita_extend_I_smul (x : M)
     ((J).toEndomorphism.contMDiff.mdifferentiableAt (by simp)) hd w
   have hc := (cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
     ((J).mdifferentiableAt_apply hd) (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) (J x v))
-    Filter.univ_mem (extend_I_smul_eventuallyEq x v)
+    Filter.univ_mem (SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq x v)
   rw [hc, hJ, zero_apply, zero_apply, zero_add] at h
   exact h
-
-private theorem leviCivita_extend_swap (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    cov (chartExtend x w) x v = cov (chartExtend x v) x w := by
-  have ht := (CovariantDerivative.torsion_eq_zero_iff cov).1
-    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, E))
-    (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) v)
-    (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) w)
-  let _ : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M :=
-    IsManifold.of_le (n := ∞) (by simp)
-  have he (a : TangentSpace 𝓘(ℝ, E) x) :
-      chartExtend x a = fun y ↦ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x).symm y a := by
-    funext y
-    simp only [chartExtend, extend, TangentBundle.trivializationAt_apply]
-    exact congrArg ((trivializationAt E (TangentSpace 𝓘(ℝ, E)) x).symm y)
-      (tangentCoordChange_self (I := 𝓘(ℝ, E)) (v := a) (mem_extChartAt_source x))
-  have hb : VectorField.mlieBracket 𝓘(ℝ, E) (chartExtend x v) (chartExtend x w) x = 0 := by
-    rw [he v, he w]
-    exact Manifold.mlieBracket_symm_trivializationAt (I := 𝓘(ℝ, E)) x (mem_extChartAt_source x) v w
-  rw [hb, extend_apply_self, extend_apply_self] at ht
-  exact sub_eq_zero.mp ht
 
 /-- For a parallel complex structure, four times the real Levi diagonal is the sum of the
 Riemannian Hessian on the two real directions of a complex line. -/
@@ -111,7 +67,7 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
       Manifold.hessian 𝓘(ℝ, E) f x v v + Manifold.hessian 𝓘(ℝ, E) f x (J x v) (J x v) := by
   have hc : cov (chartExtend x (J x v)) x (J x v) =
       -cov (chartExtend x v) x v := by
-    rw [leviCivita_extend_I_smul x hJ, leviCivita_extend_swap x (J x v) v,
+    rw [leviCivita_extend_I_smul x hJ, CovariantDerivative.leviCivita_extend_swap x (J x v) v,
       leviCivita_extend_I_smul x hJ, SmoothAlmostComplexStructure.apply_apply]
   have hlev : (manifoldLeviForm E f x (v : E) (v : E)).re =
       (criticalHessian 𝓘(ℝ, E) f x v v + criticalHessian 𝓘(ℝ, E) f x (J x v) (J x v)) / 4 := by
@@ -131,11 +87,9 @@ private theorem exists_compatible_basis {κ : SmoothTwoForm 𝓘(ℝ, E) M}
     (hκ : κ.Compatible J) (x : M) :
     ∃ b : Fin (finrank ℂ E) → E,
       ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
-  have hs := hκ.invariant.isSymm_twoFormSesqForm x
-  obtain ⟨μ, -, hμ⟩ := exists_isRelEigenvalueVector hs
-    (fun _ ↦ hκ.re_twoFormSesqForm_apply_self_pos x) hs
-  obtain ⟨b, hb⟩ := (isRelEigenvalueVector_def _ _ μ).1 hμ
-  exact ⟨b, fun i j ↦ (twoFormSesqForm_apply _ _ _).symm.trans (hb i j).1⟩
+  obtain ⟨b, hb⟩ :=
+    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
+  exact ⟨b, fun i j ↦ (hb i j).1⟩
 
 open Module in
 private def compatibleRealFamily (x : M) (b : Fin (finrank ℂ E) → E)
