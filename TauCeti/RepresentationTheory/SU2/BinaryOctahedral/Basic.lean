@@ -621,12 +621,11 @@ theorem binaryOctahedralSubgroup_eq_closure_pair :
 theorem coe_binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega :
     (((binaryDihedralRotation 4)⁻¹ * binaryTetrahedralOmega : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
       toComplexMatrix ⟨0, 1 / √2, 1 / √2, 0⟩ := by
-  rw [Submonoid.coe_mul, coe_binaryDihedralRotation_inv_eq_toComplexMatrix 4,
+  rw [Submonoid.coe_mul,
+    coe_inv_eq_toComplexMatrix_star coe_binaryDihedralRotation_four_eq_toComplexMatrix,
     coe_binaryTetrahedralOmega, ← map_mul]
   congr 1
-  ext <;>
-    simp [Real.cos_pi_div_four, Real.sin_pi_div_four, Real.sqrt_div_self', neg_div] <;>
-    ring
+  ext <;> simp <;> ring
 
 /-- The presentation relation `(τ⁻¹ ω)² = -1` complementing `τ⁴ = -1` and `ω³ = 1`. -/
 theorem binaryDihedralRotation_four_inv_mul_binaryTetrahedralOmega_sq :
