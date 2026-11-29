@@ -88,12 +88,7 @@ variable {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] [IsUltrametricDis
       (continuous_completedGroupAlgebraEquiv_symm_weak (Γ := ℤ_[p]ˣ))).congr fun z ↦ by
         simp [Φ, measureFun_apply]
   have heq := κ.eq_specializeRingHom_of_continuous hΦ_cont fun x ↦ by simp [Φ]
-  have hval := RingHom.congr_fun heq (toCompletedGroupAlgebra ν)
-  dsimp only [Φ] at hval
-  rw [RingHom.comp_apply, Pi.evalRingHom_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-    completedGroupAlgebraEquiv_symm_toCompletedGroupAlgebra] at hval
-  exact hval.symm
+  simpa [Φ] using (RingHom.congr_fun heq (toCompletedGroupAlgebra ν)).symm
 
 /-- Every field-valued weight specialisation takes values in the closed unit ball of `K`. -/
 theorem WeightSpace.norm_specializeRingHom_le_one (x : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ)

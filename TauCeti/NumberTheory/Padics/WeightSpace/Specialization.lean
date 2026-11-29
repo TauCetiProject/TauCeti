@@ -85,14 +85,15 @@ private theorem liftPS_of (x : ℤ_[p]ˣ) :
 variable {ε}
 
 open scoped PadicUnitsModuleTopology in
-private theorem continuous_liftPS [TopologicalSpace B] [IsTopologicalRing B] (hε : Continuous ε) :
+private theorem continuous_liftPS [TopologicalSpace B] [ContinuousAdd B]
+    [SeparatelyContinuousMul B] (hε : Continuous ε) :
     Continuous (liftPS ε η) :=
   (continuous_liftNCAlgHom_powerSeriesAlgEquiv_symm hε
     ((Units.coeHom B).comp η) (fun _ _ ↦ Commute.all _ _)).comp
     (continuous_padicUnitsCoordinate_symm p)
 
 private theorem hasSum_liftPS_padicUnitsCoordinate [TopologicalSpace B] [ContinuousAdd B]
-    [ContinuousMul B] {t : B}
+    [SeparatelyContinuousMul B] {t : B}
     (hε : ∀ φ : PowerSeries ℤ_[p], HasSum (fun n : ℕ ↦ φ.coeff n • t ^ n) (ε φ))
     (F : PowerSeries (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ)) :
     HasSum (fun n : ℕ ↦ MonoidAlgebra.lift ℤ_[p] B (ZMod (p ^ padicUnitsDepth p))ˣ
@@ -133,11 +134,11 @@ theorem coe_finiteChar_universal_apply (δ : (ZMod (p ^ padicUnitsDepth p))ˣ) :
   rw [coordAt_eq_principalChar_sub_one, principalChar_apply, coe_universal_apply]
 
 section OfContinuousRingHom
-variable {R : Type*} [Ring R] [TopologicalSpace R]
+variable {R : Type*} [Semiring R] [TopologicalSpace R]
   (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* R) (hφ : Continuous φ)
 
 /-- Every continuous ring homomorphism out of `ℤ_p[[ℤ_pˣ]]` restricts along `universal p` to a
-weight in the target ring. -/
+weight in the target semiring. -/
 noncomputable def ofContinuousRingHom : WeightSpace p R where
   toMonoidHom := (Units.map φ.toMonoidHom).comp (universal p).toMonoidHom
   continuous_toFun := (Continuous.units_map _ hφ).comp (universal p).continuous
@@ -148,11 +149,13 @@ theorem coe_finiteChar_ofContinuousRingHom_apply (δ : (ZMod (p ^ padicUnitsDept
     ((ofContinuousRingHom φ hφ).finiteChar δ : R) =
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) := by
   rw [finiteChar_apply, coe_ofContinuousRingHom_apply]
-@[simp] theorem coord_ofContinuousRingHom :
+end OfContinuousRingHom
+
+@[simp] theorem coord_ofContinuousRingHom {R : Type*} [Ring R] [TopologicalSpace R]
+    (φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* R) (hφ : Continuous φ) :
     (ofContinuousRingHom φ hφ).coord =
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) := by
   rw [coord_def, coe_ofContinuousRingHom_apply, map_sub, map_one]
-end OfContinuousRingHom
 
 private noncomputable def mkSpecializeEquiv {R H : Type*} [Ring R] [TopologicalSpace R]
     [FunLike H (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) R] [RingHomClass H _ R]
@@ -348,25 +351,13 @@ theorem normedSpecialize_comp_padicUnitsCoordinateAt (κ : WeightSpace p R) (u :
       (MonoidAlgebra.liftNCAlgHom (padicPowerSeriesEval p (κ.tendsto_coordAt_pow u))
         ((Units.coeHom R).comp κ.finiteChar) fun _ _ ↦ Commute.all _ _).comp
         (MonoidAlgebra.powerSeriesAlgEquiv ℤ_[p] ℤ_[p]
-          (ZMod (p ^ padicUnitsDepth p))ˣ).symm.toAlgHom := by
-  let D := MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ
-  let ιC : D →ₐ[ℤ_[p]] PowerSeries D :=
-    { toRingHom := PowerSeries.C
-      commutes' a := by simp [PowerSeries.algebraMap_apply] }
-  have hC :
-      (κ.normedSpecialize.comp (padicUnitsCoordinateAt p u).toAlgHom).comp ιC =
-      ((MonoidAlgebra.liftNCAlgHom (padicPowerSeriesEval p (κ.tendsto_coordAt_pow u))
-          ((Units.coeHom R).comp κ.finiteChar) fun _ _ ↦ Commute.all _ _).comp
-        (MonoidAlgebra.powerSeriesAlgEquiv ℤ_[p] ℤ_[p]
-          (ZMod (p ^ padicUnitsDepth p))ˣ).symm.toAlgHom).comp ιC := by
-    refine MonoidAlgebra.algHom_ext (fun δ ↦ ?_) (Subsingleton.elim _ _)
-    simp [ιC, D, ← finiteChar_apply]
-  refine PowerSeries.WithPiTopology.algHom_ext
+          (ZMod (p ^ padicUnitsDepth p))ˣ).symm.toAlgHom :=
+  PowerSeries.WithPiTopology.algHom_ext
     (κ.continuous_normedSpecialize.comp (continuous_padicUnitsCoordinateAt p u))
     (continuous_liftNCAlgHom_powerSeriesAlgEquiv_symm
       (continuous_padicPowerSeriesEval p (κ.tendsto_coordAt_pow u))
       ((Units.coeHom R).comp κ.finiteChar) (fun _ _ ↦ Commute.all _ _))
-    (fun r ↦ AlgHom.congr_fun hC r)
+    (MonoidAlgebra.algHom_C_eq_of_single_one fun δ ↦ by simp [← finiteChar_apply])
     (by simp [coordAt_eq_principalChar_sub_one, principalChar_apply])
 
 /-- **Generator-change series expansion.** Specialising `padicUnitsCoordinateAt p u F` at `κ`
@@ -376,8 +367,9 @@ theorem hasSum_normedSpecialize_padicUnitsCoordinateAt (κ : WeightSpace p R) (u
     HasSum (fun n : ℕ ↦ MonoidAlgebra.lift ℤ_[p] R (ZMod (p ^ padicUnitsDepth p))ˣ
         ((Units.coeHom R).comp κ.finiteChar) (F.coeff n) * κ.coordAt u ^ n)
       (κ.normedSpecialize (padicUnitsCoordinateAt p u F)) := by
-  rw [← AlgEquiv.coe_toAlgHom (padicUnitsCoordinateAt p u), ← AlgHom.comp_apply,
-    normedSpecialize_comp_padicUnitsCoordinateAt, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  have hF := AlgHom.congr_fun (κ.normedSpecialize_comp_padicUnitsCoordinateAt u) F
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at hF
+  rw [hF]
   exact hasSum_liftNCAlgHom_powerSeriesAlgEquiv_symm
     (hasSum_padicPowerSeriesEval p (κ.tendsto_coordAt_pow u))
     ((Units.coeHom R).comp κ.finiteChar) (fun _ _ ↦ Commute.all _ _) (fun _ ↦ Commute.all _ _) F

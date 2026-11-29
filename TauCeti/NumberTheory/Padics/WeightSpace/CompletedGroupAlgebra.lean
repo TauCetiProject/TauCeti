@@ -147,17 +147,13 @@ theorem padicUnitsCoordinateAt_apply (u : ℤ_[p]ˣ)
         (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ) (u : ℤ_[p]) - 1)) := by
   let R := MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ
   let g : PowerSeries R := PowerSeries.binomialSeries R (u : ℤ_[p]) - 1
-  let ιC : R →ₐ[ℤ_[p]] PowerSeries R :=
-    { toRingHom := PowerSeries.C
-      commutes' a := by simp [PowerSeries.algebraMap_apply] }
-  have hC : (padicUnitsCoordinateAt p u).toAlgHom.comp ιC =
-      (padicUnitsCoordinate p).toAlgHom.comp ιC := by
-    refine MonoidAlgebra.algHom_ext (fun δ ↦ ?_) (Subsingleton.elim _ _)
-    simp [ιC, R]
   let σ : PowerSeries R →ₐ[R] PowerSeries R :=
     { ((padicUnitsCoordinate p).symm.toRingEquiv.toRingHom).comp
         (padicUnitsCoordinateAt p u).toRingEquiv.toRingHom with
-      commutes' r := (padicUnitsCoordinate p).symm_apply_eq.mpr (AlgHom.congr_fun hC r) }
+      commutes' r := by
+        simpa [PowerSeries.C_eq_algebraMap, AlgEquiv.symm_apply_eq] using
+          MonoidAlgebra.algHom_C_eq_of_single_one (f := (padicUnitsCoordinateAt p u).toAlgHom)
+            (g := (padicUnitsCoordinate p).toAlgHom) (fun δ ↦ by simp) r }
   have hσX : σ PowerSeries.X = g := by
     simp [σ, g, R, AlgEquiv.symm_apply_eq, padicUnitsCoordinate_binomialSeries]
   have hg : PowerSeries.HasSubst (σ PowerSeries.X) :=

@@ -79,14 +79,14 @@ theorem continuous_liftNCAlgHom_powerSeriesAlgEquiv_symm {R A M B : Type*} [Comm
     [TopologicalSpace R] [Semiring A] [Algebra R A] [TopologicalSpace A] [ContinuousAdd A]
     [ContinuousSMul R A] [Monoid M] [Finite M] [TopologicalSpace (MonoidAlgebra A M)]
     [IsModuleTopology R (MonoidAlgebra A M)] [Semiring B] [Algebra R B] [TopologicalSpace B]
-    [ContinuousAdd B] [ContinuousMul B] {ε : PowerSeries A →ₐ[R] B} (hε : Continuous ε)
+    [ContinuousAdd B] [SeparatelyContinuousMul B] {ε : PowerSeries A →ₐ[R] B} (hε : Continuous ε)
     (η : M →* B) (h_comm : ∀ x y, Commute (ε x) (η y)) :
     Continuous ((MonoidAlgebra.liftNCAlgHom ε η h_comm).comp
       (MonoidAlgebra.powerSeriesAlgEquiv R A M).symm.toAlgHom) := by
   have := Fintype.ofFinite M
   exact (continuous_finsetSum (s := Finset.univ)
     (f := fun m ψ ↦ ε (((MonoidAlgebra.powerSeriesAlgEquiv R A M).symm ψ).coeff m) * η m) fun m _ ↦
-      (hε.comp (continuous_coeff_powerSeriesAlgEquiv_symm m)).mul continuous_const).congr fun ψ ↦ by
+      (hε.comp (continuous_coeff_powerSeriesAlgEquiv_symm m)).mul_const (η m)).congr fun ψ ↦ by
     rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, MonoidAlgebra.coe_liftNCAlgHom,
       MonoidAlgebra.liftNC_eq_sum (ε : PowerSeries A →+ B) η]
     simp only [AlgHom.coe_toAddMonoidHom]
@@ -97,7 +97,7 @@ composed with `(MonoidAlgebra.powerSeriesAlgEquiv R A M).symm` evaluates `F ∈ 
 convergent series `∑ n, MonoidAlgebra.liftNC f η (F.coeff n) * t ^ n`. -/
 theorem hasSum_liftNC_powerSeriesAlgEquiv_symm {R A M B : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [Monoid M] [Finite M] [Semiring B] [TopologicalSpace B]
-    [ContinuousAdd B] [ContinuousMul B] {L : SummationFilter ℕ} {ε : PowerSeries A →+ B}
+    [ContinuousAdd B] [SeparatelyContinuousMul B] {L : SummationFilter ℕ} {ε : PowerSeries A →+ B}
     {f : A →+ B} {t : B}
     (hε : ∀ φ : PowerSeries A, HasSum (fun n : ℕ ↦ f (φ.coeff n) * t ^ n) (ε φ) L)
     (η : M → B) (ht : ∀ m, Commute t (η m)) (F : PowerSeries (MonoidAlgebra A M)) :
@@ -108,7 +108,7 @@ theorem hasSum_liftNC_powerSeriesAlgEquiv_symm {R A M B : Type*} [CommSemiring R
   rw [MonoidAlgebra.liftNC_eq_sum]
   refine (hasSum_sum fun m _ ↦
     (hε (((MonoidAlgebra.powerSeriesAlgEquiv R A M).symm F).coeff m)).map
-      (AddMonoidHom.mulRight (η m)) (continuous_id.mul continuous_const)).congr_fun fun n ↦ ?_
+      (AddMonoidHom.mulRight (η m)) (continuous_mul_const (η m))).congr_fun fun n ↦ ?_
   rw [MonoidAlgebra.liftNC_eq_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun m _ ↦ by
     simp only [Function.comp_apply, AddMonoidHom.coe_mulRight,
@@ -120,7 +120,7 @@ theorem hasSum_liftNC_powerSeriesAlgEquiv_symm {R A M B : Type*} [CommSemiring R
 convergent series `∑ n, MonoidAlgebra.lift R B M η (F.coeff n) * t ^ n`. -/
 theorem hasSum_liftNCAlgHom_powerSeriesAlgEquiv_symm {R M B : Type*} [CommSemiring R]
     [Monoid M] [Finite M] [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B]
-    [ContinuousMul B] {L : SummationFilter ℕ} {ε : PowerSeries R →ₐ[R] B} {t : B}
+    [SeparatelyContinuousMul B] {L : SummationFilter ℕ} {ε : PowerSeries R →ₐ[R] B} {t : B}
     (hε : ∀ φ : PowerSeries R, HasSum (fun n : ℕ ↦ φ.coeff n • t ^ n) (ε φ) L)
     (η : M →* B) (h_comm : ∀ x y, Commute (ε x) (η y)) (ht : ∀ m, Commute t (η m))
     (F : PowerSeries (MonoidAlgebra R M)) :

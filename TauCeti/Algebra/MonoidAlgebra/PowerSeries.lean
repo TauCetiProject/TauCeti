@@ -49,6 +49,8 @@ namespace MonoidAlgebra
 
 open PowerSeries
 
+section ToPowerSeries
+
 variable (R : Type*) [CommSemiring R] (A : Type*) [Semiring A] [Algebra R A]
   (M : Type*) [Monoid M]
 
@@ -204,5 +206,20 @@ theorem map_singleOneRingHom_dvd_iff (φ : PowerSeries A) (ψ : PowerSeries (Mon
       ∀ m, φ ∣ ((powerSeriesAlgEquiv R A M).symm ψ).coeff m := by
   rw [← map_singleOneRingHom_dvd_toPowerSeries_iff R, ← coe_powerSeriesAlgEquiv,
     AlgEquiv.apply_symm_apply]
+
+end ToPowerSeries
+
+/-- Two `R`-algebra homomorphisms out of `R[M]⟦X⟧` agree on all constant power series once they
+agree on every basis constant `C (single m 1)`. -/
+theorem algHom_C_eq_of_single_one {R M B : Type*} [CommSemiring R] [Monoid M] [Semiring B]
+    [Algebra R B] {f g : PowerSeries (MonoidAlgebra R M) →ₐ[R] B}
+    (h : ∀ m : M, f (PowerSeries.C (single m 1)) = g (PowerSeries.C (single m 1)))
+    (r : MonoidAlgebra R M) :
+    f (PowerSeries.C r) = g (PowerSeries.C r) := by
+  let ιC : MonoidAlgebra R M →ₐ[R] PowerSeries (MonoidAlgebra R M) :=
+    { toRingHom := PowerSeries.C
+      commutes' a := by simp [PowerSeries.algebraMap_apply] }
+  exact AlgHom.congr_fun (MonoidAlgebra.algHom_ext (R := R) (A := R) (M := M) (B := B)
+    (φ₁ := f.comp ιC) (φ₂ := g.comp ιC) h (Subsingleton.elim _ _)) r
 
 end MonoidAlgebra

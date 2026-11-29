@@ -76,10 +76,11 @@ theorem jointEval_univ_bijective (hG : IsUnit (Nat.card G : O)) :
 identifies `O[G]` as an `O`-algebra with `(G →* Oˣ) → O`. -/
 noncomputable def charEvalEquiv (hG : IsUnit (Nat.card G : O)) :
     MonoidAlgebra O G ≃ₐ[O] ((G →* Oˣ) → O) :=
-  AlgEquiv.ofBijective (AlgHom.pi fun ψ : G →* Oˣ ↦ ψ.charEval)
-    ⟨fun _ _ h ↦ TauCeti.eq_of_forall_charEval_eq (congrFun h), fun y ↦ by
-      obtain ⟨x, hx⟩ := Set.jointEval_surjective (Set.univ : Set (G →* Oˣ)) hG (fun ψ ↦ y ψ.val)
-      exact ⟨x, funext fun ψ ↦ by simpa [AlgHom.pi_apply] using congrFun hx ⟨ψ, Set.mem_univ ψ⟩⟩⟩
+  AlgEquiv.ofBijective (AlgHom.pi fun ψ : G →* Oˣ ↦ ψ.charEval) (by
+    convert ((Equiv.piCongrLeft' (fun _ ↦ O) (Equiv.Set.univ (G →* Oˣ))).bijective.comp
+      (jointEval_univ_bijective hG))
+    ext x ψ
+    simp [Set.jointEval_apply])
 
 @[simp] theorem charEvalEquiv_apply (hG : IsUnit (Nat.card G : O)) (x : MonoidAlgebra O G)
     (ψ : G →* Oˣ) : charEvalEquiv hG x ψ = ψ.charEval x := (rfl)
