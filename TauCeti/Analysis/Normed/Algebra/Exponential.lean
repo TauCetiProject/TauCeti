@@ -41,6 +41,7 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
   origin.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
+* `Real.hasSum_pow_div_factorial`: `HasSum (fun k : ℕ ↦ y ^ k / k!) (Real.exp y)`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
 * `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
@@ -130,6 +131,12 @@ theorem isBigO_exp_sub_quadratic :
 theorem hasSum_exp_sub_one (x : A) :
     HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
   simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
+
+/-- The Taylor series `∑' k, y ^ k / k!` converges to `Real.exp y`. -/
+theorem _root_.Real.hasSum_pow_div_factorial (y : ℝ) :
+    HasSum (fun k : ℕ ↦ y ^ k / k !) (Real.exp y) := by
+  rw [Real.exp_eq_exp_ℝ]
+  exact NormedSpace.expSeries_div_hasSum_exp y
 
 /-! ### Additivity and cancellation in a complete normed algebra -/
 

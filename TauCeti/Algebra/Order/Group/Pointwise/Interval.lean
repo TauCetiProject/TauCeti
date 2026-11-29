@@ -35,7 +35,8 @@ theorem nsmul_Icc_subset {A : Type*} [AddMonoid A] [Preorder A] [AddLeftMono A]
 /-- Inversion preserves order-connectedness in an ordered group. -/
 @[to_additive /-- Negation preserves order-connectedness in an ordered additive group. -/]
 theorem OrdConnected.inv {α : Type*} [Group α] [Preorder α] [MulLeftMono α] [MulRightMono α]
-    {I : Set α} (hI : I.OrdConnected) : I⁻¹.OrdConnected :=
-  hI.preimage_anti fun _ _ h ↦ inv_le_inv_iff.2 h
+    {I : Set α} (hI : I.OrdConnected) : I⁻¹.OrdConnected := by
+  rw [← Set.inv_preimage]
+  exact hI.preimage_anti fun _ _ h ↦ inv_le_inv_iff.2 h
 
 end Set

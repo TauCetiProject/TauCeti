@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Tactic.Linarith
@@ -121,6 +122,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici`: local integrability on `[a, ∞)`
   gives integrability on every `(a, b]`, and
   `MeasureTheory.LocallyIntegrableOn.integrableOn_uIcc_of_Ici` on every `uIcc a b` with `a ≤ b`.
+* `MeasureTheory.LocallyIntegrableOn.integrableOn_inter_Ioi_of_isBigO`: local integrability on an
+  order-connected set `I ⊆ ℝ` together with `f = O(g)` towards the right endpoint of `I` and
+  integrability of `g` on `I ∩ Ioi x` gives integrability of `f` on `I ∩ Ioi x`.
 * `MeasureTheory.locallyIntegrableOn_iff_forall_isCompact_closure`: characterization by
   relatively compact open subdomains.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
@@ -507,6 +511,41 @@ theorem integrableOn_uIcc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (hab : 
   exact hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
 
 end LatticeIntervals
+
+section RightTailAsymptotics
+
+open Filter Asymptotics
+
+/-- If `f` is locally integrable on an order-connected set `I ⊆ ℝ`, `f = O(g)` towards the right
+endpoint of `I`, and `g` is integrable on `I ∩ Ioi x` (`x ∈ I`), then `f` is integrable on
+`I ∩ Ioi x`. -/
+theorem integrableOn_inter_Ioi_of_isBigO
+    {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {I : Set ℝ}
+    (hI : I.OrdConnected) {μ : Measure ℝ} {f : ℝ → E} {g : ℝ → F}
+    (hf : LocallyIntegrableOn f I μ) (hO : f =O[map ((↑) : I → ℝ) atTop] g)
+    {x : ℝ} (hx : x ∈ I) (hg : IntegrableOn g (I ∩ Ioi x) μ) :
+    IntegrableOn f (I ∩ Ioi x) μ := by
+  have : CompactIccSpace I := ⟨fun {a b} ↦ Subtype.isCompact_iff.2 <| by
+    rw [Set.image_subtypeVal_Icc]
+    exact isCompact_Icc⟩
+  let ν : Measure I := (μ.restrict (I ∩ Ioi x)).comap Subtype.val
+  have hemb : MeasurableEmbedding ((↑) : I → ℝ) := MeasurableEmbedding.subtypeVal hI.measurableSet
+  have hf' : LocallyIntegrableOn (f ∘ Subtype.val) (Ici ⟨x, hx⟩) ν :=
+    ((locallyIntegrable_comap hI.measurableSet).2
+      (hf.mono_measure Measure.restrict_le_self)).locallyIntegrableOn _
+  have hpre : ((↑) : I → ℝ) ⁻¹' (I ∩ Ici x) = Ici ⟨x, hx⟩ := by
+    ext y; exact ⟨fun h ↦ h.2, fun h ↦ ⟨y.property, h⟩⟩
+  have hg' : IntegrableOn (g ∘ Subtype.val) (Ici ⟨x, hx⟩) ν := by
+    rw [← hpre, ← hemb.integrableOn_iff_comap (f := g) (by simp)]
+    exact hg.integrable.integrableOn
+  have hres :=
+    hf'.integrableOn_of_isBigO_atTop (isBigO_map.1 hO) ⟨Ici ⟨x, hx⟩, Ici_mem_atTop _, hg'⟩
+  rw [← hpre, ← hemb.integrableOn_iff_comap (f := f) (by simp)] at hres
+  have hsub : I ∩ Ioi x ⊆ I ∩ Ici x := inter_subset_inter_right I Ioi_subset_Ici_self
+  simpa only [IntegrableOn, Measure.restrict_restrict (hI.measurableSet.inter measurableSet_Ioi),
+    inter_self] using hres.mono_set hsub
+
+end RightTailAsymptotics
 
 variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X] {μ : Measure X}
 

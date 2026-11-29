@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Asymptotics.Volterra
 import TauCeti.Analysis.ODE.SecondOrder.Linear
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -55,12 +56,12 @@ Variation of parameters turns the equation for `ε` into the Volterra integral e
 
 whose kernel is bounded by `1/2` because `ξ` is increasing. Its solution is supplied by
 `TauCeti.exists_volterra_solution`, and the sharp bound `|ε| ≤ exp(V / 2) - 1` by
-`TauCeti.norm_volterra_solution_le_exp_sub_one`. Writing the solution as
+`TauCeti.norm_volterra_solution_le_exp_sub_one_on`. Writing the solution as
 `ε = e^{2ξ} I / 2 - T / 2` with the tail integrals `T = ∫ₓ^∞ Φ (1 + ε)` and
 `I = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`, the function `w₂ = y_- (1 - T / 2) + y_+ I / 2` is differentiated
 twice directly. Since `ε' = f^{1/2} e^{2ξ} I`, the bound on `ε'` follows from
 `|e^{2ξ(x)} I(x)| ≤ ∫ₓ^∞ |Φ| exp(V / 2) = 2 (exp(V(x) / 2) - 1)`
-(`MeasureTheory.IntegrableOn.integral_Ioi_mul_exp_integral_Ioi`).
+(`MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_exp_integral_inter_Ioi`).
 
 ## References
 
@@ -170,22 +171,29 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
   have hΦi' (x : ℝ) (hx : x ∈ Ioi a) : IntegrableOn (fun v ↦ 1 / 2 * ‖Φ v‖) (Ioi x) :=
     (hΦi x hx).norm.const_mul _
   -- The crude bound of `exists_volterra_solution` shows that `ε` is bounded at infinity, so the
-  -- sharp bound of `norm_volterra_solution_le_exp_sub_one` applies.
+  -- sharp bound of `norm_volterra_solution_le_exp_sub_one_on` applies.
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution (𝕜 := ℂ) (E := ℂ) (J := Φ) (ψ := Φ) hK
     hΦc hΦc continuousOn_const continuousOn_const (fun _ _ ↦ zero_le_one)
     (fun _ _ ↦ by norm_num) hKle (fun x hx ↦ (hΦi x hx).norm.const_mul _)
     (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-  have hεO := isBigO_of_norm_le_volterra_bound (fun _ _ ↦ zero_le_one)
-    (fun _ _ ↦ by norm_num) (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-    (fun x hx ↦ (hΦi x hx).norm.const_mul _) hεle
+  have hinter (x : ℝ) (hx : x ∈ Ioi a) : Ioi a ∩ Ioi x = Ioi x :=
+    inter_eq_right.2 (Ioi_subset_Ioi (le_of_lt hx))
+  have hεO := isBigO_of_norm_le_volterra_bound_on (I := Ioi a) (P := fun _ ↦ (1 : ℝ))
+    (Q := fun _ ↦ 1 / 2) (J := Φ) (ψ := Φ) measurableSet_Ioi (fun _ _ ↦ zero_le_one)
+    (fun _ _ ↦ by norm_num)
+    (fun x hx ↦ by rw [hinter x hx]; exact hΦi' x hx)
+    (fun x hx ↦ by rw [hinter x hx]; simpa only [one_mul] using hΦi' x hx)
+    fun x hx ↦ by simpa only [hinter x hx] using hεle x hx
   refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hεeq x hx]
     congr 1 with v
     simp only [smul_eq_mul]
     ring
-  · have h := norm_volterra_solution_le_exp_sub_one (Q := fun _ ↦ 1 / 2) (P₀ := 1) hKle
-      (fun _ _ ↦ le_rfl) hΦi' hεc hεeq hεO hx
-    rw [one_mul, integral_const_mul] at h
+  · have h := norm_volterra_solution_le_exp_sub_one_on (Q := fun _ ↦ 1 / 2) (P₀ := 1)
+      ordConnected_Ioi (fun x hx _ _ hxv ↦ hKle x _ hx hxv) (fun _ _ ↦ le_rfl)
+      (fun x hx ↦ by rw [hinter x hx]; exact hΦi' x hx) hεc hεO
+      (fun x hx ↦ by rw [hinter x hx]; exact hεeq x hx) x hx
+    rw [hinter x hx, one_mul, integral_const_mul] at h
     convert h using 3
     ring
 
@@ -198,11 +206,15 @@ private lemma integrableOn_liouvilleGreen_tails {ξ : ℝ → ℝ} {Φ ε : ℝ 
     IntegrableOn (fun v ↦ Φ v * (1 + ε v)) (Ioi x) ∧
     IntegrableOn (fun v ↦ (Real.exp (-(2 * ξ v)) : ℂ) * (Φ v * (1 + ε v))) (Ioi x) := by
   set C := Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1
-  have hV := MeasureTheory.antitoneOn_integral_Ioi (fun v _ ↦ norm_nonneg (Φ v))
-    fun y hy ↦ (hΦi y hy).norm
+  have hinter (y : ℝ) (hy : y ∈ Ioi a) : Ioi a ∩ Ioi y = Ioi y :=
+    inter_eq_right.2 (Ioi_subset_Ioi (le_of_lt hy))
+  have hV := MeasureTheory.antitoneOn_integral_inter_Ioi (I := Ioi a) (μ := volume)
+    (ae_of_all _ fun _ ↦ norm_nonneg _)
+    fun y hy ↦ by rw [hinter y hy]; exact (hΦi y hy).norm
   have hC (v : ℝ) (hv : v ∈ Ioi x) : ‖ε v‖ ≤ C := by
     have hva : v ∈ Ioi a := mem_Ioi.2 (lt_trans hx hv)
-    have hle : ∫ t in Ioi v, ‖Φ t‖ ≤ ∫ t in Ioi x, ‖Φ t‖ := hV hx hva (le_of_lt hv)
+    have hle : ∫ t in Ioi v, ‖Φ t‖ ≤ ∫ t in Ioi x, ‖Φ t‖ := by
+      simpa only [hinter x hx, hinter v hva] using hV hx hva (le_of_lt hv)
     exact (hεle v hva).trans (sub_le_sub_right (Real.exp_le_exp.2 (by linarith)) 1)
   have hGc : ContinuousOn (fun v ↦ Φ v * (1 + ε v)) (Ioi a) :=
     hΦc.mul (continuousOn_const.add hεc)
@@ -253,11 +265,13 @@ private lemma norm_exp_mul_integral_le {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} 
     ‖(Real.exp (2 * ξ x) : ℂ) *
         ∫ v in Ioi x, (Real.exp (-(2 * ξ v)) : ℂ) * (Φ v * (1 + ε v))‖ ≤
       2 * (Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1) := by
-  have hg : IntegrableOn (fun v ↦ ‖Φ v‖ / 2) (Ioi x) := hΦi.norm.div_const 2
+  have hg : IntegrableOn (fun v ↦ ‖Φ v‖ / 2) (univ ∩ Ioi x) := by
+    rw [univ_inter]
+    exact hΦi.norm.div_const 2
   have hV (v : ℝ) : ∫ t in Ioi v, ‖Φ t‖ / 2 = (∫ t in Ioi v, ‖Φ t‖) / 2 := integral_div _ _
-  have hint := hg.mul_comp_integral_Ioi Real.continuous_exp.continuousOn
-  have heq := hg.integral_Ioi_mul_exp_integral_Ioi
-  simp only [hV] at hint heq
+  have hint := hg.mul_exp_integral_inter_Ioi MeasurableSet.univ
+  have heq := hg.integral_inter_Ioi_mul_exp_integral_inter_Ioi MeasurableSet.univ
+  simp only [univ_inter, hV] at hint heq
   rw [← heq, ← integral_const_mul, ← integral_const_mul]
   refine norm_integral_le_of_norm_le (hint.const_mul 2)
     ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun v hv ↦ ?_))

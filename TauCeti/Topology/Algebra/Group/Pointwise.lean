@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Group.Unbundled.Basic
 public import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -153,10 +152,10 @@ theorem IsClosed.div_right_of_isCompact {G : Type*} [TopologicalSpace G] [Group 
 /-- Precomposing a map continuous on `s` with inversion gives a map continuous on `s⁻¹`. -/
 @[to_additive
   /-- Precomposing a map continuous on `s` with negation gives a map continuous on `-s`. -/]
-theorem ContinuousOn.comp_inv {G X : Type*} [TopologicalSpace G] [InvolutiveInv G] [ContinuousInv G]
+theorem ContinuousOn.comp_inv {G X : Type*} [TopologicalSpace G] [Inv G] [ContinuousInv G]
     [TopologicalSpace X] {f : G → X} {s : Set G} (hf : ContinuousOn f s) :
     ContinuousOn (fun x ↦ f x⁻¹) s⁻¹ :=
-  hf.comp continuous_inv.continuousOn fun _ hx ↦ hx
+  hf.comp continuous_inv.continuousOn fun _ ↦ Set.mem_inv.mp
 
 /-- Precomposing a two-variable map continuous on `{(x, v) ∈ I × I | v ≤ x}` with inversion on
 both coordinates gives a map continuous on `{(x, v) ∈ I⁻¹ × I⁻¹ | x ≤ v}`. -/
@@ -169,6 +168,6 @@ theorem ContinuousOn.uncurry_comp_inv {G X : Type*} [TopologicalSpace G] [Group 
     ContinuousOn (Function.uncurry fun x v ↦ K x⁻¹ v⁻¹)
       {p | p.1 ∈ I⁻¹ ∧ p.2 ∈ I⁻¹ ∧ p.1 ≤ p.2} :=
   hK.comp (continuous_inv.prodMap continuous_inv).continuousOn
-    fun _ hp ↦ ⟨hp.1, hp.2.1, inv_le_inv_iff.2 hp.2.2⟩
+    fun _ hp ↦ ⟨Set.mem_inv.mp hp.1, Set.mem_inv.mp hp.2.1, inv_le_inv_iff.2 hp.2.2⟩
 
 end

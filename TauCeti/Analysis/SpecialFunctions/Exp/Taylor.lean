@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
@@ -23,7 +22,6 @@ degree-`n` Taylor partial sum `∑ k ∈ range (n + 1), z ^ k / k!` equals the s
 
 * `Complex.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Complex.exp`.
 * `Real.exp_sub_sum_range_succ_eq_integral`: exact integral remainder for `Real.exp`.
-* `Real.hasSum_pow_div_factorial`: `HasSum (fun k : ℕ ↦ y ^ k / k!) (Real.exp y)`.
 * `Real.sum_le_exp_of_even`: since the remainder after a partial sum with an even number of terms
   carries an even power of `x`, such partial sums lie below `exp x` for every real `x`.
 * `Real.one_add_add_sq_div_two_mul_le_exp_of_neg_le`: if `-c ≤ x`, then
@@ -97,12 +95,6 @@ theorem exp_sub_sum_range_succ_eq_integral (n : ℕ) (x : ℝ) :
   refine intervalIntegral.integral_congr fun s _ => ?_
   push_cast [Complex.ofReal_exp]
   rfl
-
-/-- The Taylor series `∑' k, y ^ k / k!` converges to `Real.exp y`. -/
-theorem hasSum_pow_div_factorial (y : ℝ) :
-    HasSum (fun k : ℕ ↦ y ^ k / k !) (Real.exp y) := by
-  rw [Real.exp_eq_exp_ℝ]
-  exact NormedSpace.expSeries_div_hasSum_exp y
 
 /-- A partial sum of the exponential series with an even number of terms lies below `exp x` for
 every real `x`; for `0 ≤ x` every partial sum does (`Real.sum_le_exp_of_nonneg`). -/

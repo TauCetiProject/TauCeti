@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Normed.Operator.Basic
@@ -363,25 +362,19 @@ theorem IsBigO.isBigO_principal_inter_Ici_of_continuousOn {ι E F : Type*} [Line
     (h : f =O[map ((↑) : I → ι) atTop] g) (hf : ContinuousOn f I) (hg : ContinuousOn g I)
     (hg0 : ∀ v ∈ I, ‖g v‖ ≠ 0) {x : ι} (hx : x ∈ I) :
     f =O[𝓟 (I ∩ Set.Ici x)] g := by
-  have : Nonempty I := ⟨⟨x, hx⟩⟩
-  obtain ⟨C₁, hC₁⟩ := h.bound
-  rw [eventually_map, eventually_atTop] at hC₁
-  obtain ⟨⟨x₀, hx₀⟩, hC₁⟩ := hC₁
-  rcases le_or_gt x₀ x with hle | _
-  · exact isBigO_principal.2 ⟨C₁, fun v hv ↦ hC₁ ⟨v, hv.1⟩ (hle.trans hv.2)⟩
-  · have hK : Set.Icc x x₀ ⊆ I := hI.out hx hx₀
-    have hcomp : f =O[𝓟 (Set.Icc x x₀)] g :=
-      ((hf.mono hK).isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).trans
-        (((hg.norm.mono hK).isBigO_rev_principal isCompact_Icc (fun v hv ↦ hg0 v (hK hv))
-          (1 : ℝ)).trans (IsBigO.of_bound' (Eventually.of_forall fun v ↦
-            (Real.norm_of_nonneg (norm_nonneg (g v))).le)))
-    obtain ⟨C₂, hC₂⟩ := isBigO_principal.1 hcomp
-    refine isBigO_principal.2 ⟨max C₁ C₂, fun v ⟨hvI, hxv⟩ ↦ ?_⟩
-    rcases le_or_gt v x₀ with hvx₀ | hx₀v
-    · exact (hC₂ v ⟨hxv, hvx₀⟩).trans (mul_le_mul_of_nonneg_right (le_max_right _ _)
-        (norm_nonneg _))
-    · exact (hC₁ ⟨v, hvI⟩ hx₀v.le).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-        (norm_nonneg _))
+  have : CompactIccSpace I := ⟨fun {a b} ↦ Subtype.isCompact_iff.2 <| by
+    rw [Set.image_subtypeVal_Icc]
+    exact isCompact_Icc⟩
+  have hsub : f =O[map ((↑) : I → ι) (𝓟 (Set.Ici ⟨x, hx⟩))] g := isBigO_map.2 <|
+    (isBigO_map.1 h).isBigO_principal_Ici_of_continuousOn
+      (continuousOn_iff_continuous_domRestrict.1 hf).continuousOn
+      (continuousOn_iff_continuous_domRestrict.1 hg).continuousOn
+      fun v _ ↦ hg0 v v.property
+  rw [Filter.map_principal] at hsub
+  have him : ((↑) : I → ι) '' Set.Ici ⟨x, hx⟩ = I ∩ Set.Ici x := by
+    ext v
+    exact ⟨fun ⟨y, hy, hy'⟩ ↦ hy' ▸ ⟨y.property, hy⟩, fun ⟨hvI, hxv⟩ ↦ ⟨⟨v, hvI⟩, hxv, rfl⟩⟩
+  rwa [him] at hsub
 
 /-- For a subset `I` of an ordered additive group, `f (-x) = O(g (-x))` along the right-endpoint
 filter of `-I` if and only if `f x = O(g x)` along the left-endpoint filter of `I`. -/

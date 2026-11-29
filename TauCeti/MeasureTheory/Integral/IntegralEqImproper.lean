@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.Deriv.Pow
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -29,30 +29,24 @@ For a real function `g` integrable on `(x, ∞)`, with tail integral
 `g * f ∘ Ψ` is integrable on `(x, ∞)` (`MeasureTheory.IntegrableOn.mul_comp_integral_Ioi`) with
 integral `F (Ψ x) - F 0` (`MeasureTheory.IntegrableOn.integral_Ioi_mul_comp_integral_Ioi`). For
 integrability it suffices that `f` be continuous on `[-A, A]` for `A = ∫ u in Ioi x, ‖g u‖`, since
-`Ψ` takes values there on `[x, ∞)` (`MeasureTheory.IntegrableOn.integral_Ioi_mem_Icc`). In
-particular the integral of `g * Ψ ^ k` is `Ψ x ^ (k + 1) / (k + 1)`
-(`MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`) and that of `g * exp Ψ` is
-`exp (Ψ x) - 1` (`MeasureTheory.IntegrableOn.integral_Ioi_mul_exp_integral_Ioi`).
+`Ψ` takes values there on `[x, ∞)` (`MeasureTheory.IntegrableOn.integral_Ioi_mem_Icc`).
 More generally, for `g` integrable on the right tail `I ∩ Ioi x` of a measurable set `I`
 (specializing to `(x, ∞)` via `inter_eq_right` and to `(x, b)` via `Iio_inter_Ioi`), with tail
-integral `Ψ v = ∫ u in I ∩ Ioi v, g u`, the product `g * f ∘ Ψ` is integrable on `I ∩ Ioi x`
-with integral `F (Ψ x) - F 0` (`MeasureTheory.IntegrableOn.mul_comp_integral_inter_Ioi`,
+integral `Ψ v = ∫ u in I ∩ Ioi v, g u`, extending `v ↦ g v * f (Ψ v)` by zero off `I` agrees
+with `I.indicator g * f ∘ Ψ_ind`
+(`MeasureTheory.IntegrableOn.indicator_mul_comp_integral_inter_Ioi`), so the product
+`g * f ∘ Ψ` is integrable on `I ∩ Ioi x` with integral `F (Ψ x) - F 0`
+(`MeasureTheory.IntegrableOn.mul_comp_integral_inter_Ioi`,
 `MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_comp_integral_inter_Ioi`), from which the power
 (`MeasureTheory.IntegrableOn.mul_pow_integral_inter_Ioi`,
 `MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_pow_integral_inter_Ioi`, and its factorial
-normalization
-`MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_pow_div_factorial_integral_inter_Ioi`)
+normalization `MeasureTheory.IntegrableOn.mul_pow_integral_inter_Ioi_div_factorial`,
+`MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_pow_integral_inter_Ioi_div_factorial`)
 and exponential (`MeasureTheory.IntegrableOn.mul_exp_integral_inter_Ioi`,
 `MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_exp_integral_inter_Ioi`) cases follow.
 If `f` is only integrable on each `(y, ∞)` with `y > a` and continuous on `(a, ∞)`, the tail
 integral still has derivative `-f x` at every `x > a`
-(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`).
-The tail integral of a nonnegative function is antitone on `(a, ∞)`
-(`MeasureTheory.antitoneOn_integral_Ioi`) and on `I`
-(`MeasureTheory.antitoneOn_integral_inter_Ioi`), and a locally integrable function on an
-order-connected set `I` dominated towards the right endpoint
-by a tail-integrable function is integrable on every right tail
-(`MeasureTheory.LocallyIntegrableOn.integrableOn_inter_Ioi_of_isBigO`). If `f` is continuous from
+(`MeasureTheory.hasDerivAt_integral_Ioi_of_continuousOn`). If `f` is continuous from
 the right at `a` and `f` and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 `∫ x in Ioi a, f' x = -f a`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
@@ -254,30 +248,9 @@ theorem integral_Ioi_mul_comp_integral_Ioi (hint : IntegrableOn g (Ioi x)) {F f 
   exact (((hFC.continuous.tendsto 0).comp htend).const_sub (F (Ψ x))).congr'
     ((eventually_ge_atTop x).mono fun y hy ↦ (hfin hy).symm)
 
-private lemma hasDerivAt_pow_div (k : ℕ) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ t ^ (k + 1) / (k + 1)) (t ^ k) t := by
-  convert (hasDerivAt_pow (k + 1) t).div_const ((k : ℝ) + 1) using 1
-  rw [Nat.add_sub_cancel]
-  push_cast
-  field_simp
-
-/-- For `g` integrable on `(x, ∞)`, with tail integral `Ψ v = ∫ u in Ioi v, g u`, the integral
-of `g * Ψ ^ k` over `(x, ∞)` is `Ψ x ^ (k + 1) / (k + 1)`. This identity is behind the factorial
-decay of the Picard increments of Volterra integral equations on a half-line. -/
-theorem integral_Ioi_mul_pow_integral_Ioi (hint : IntegrableOn g (Ioi x)) (k : ℕ) :
-    ∫ v in Ioi x, g v * (∫ u in Ioi v, g u) ^ k = (∫ u in Ioi x, g u) ^ (k + 1) / (k + 1) :=
-  (hint.integral_Ioi_mul_comp_integral_Ioi (hasDerivAt_pow_div k) (continuous_pow k)).trans
-    (by simp)
-
-/-- For `g` integrable on `(x, ∞)`, with tail integral `Ψ v = ∫ u in Ioi v, g u`, the integral
-of `g * exp Ψ` over `(x, ∞)` is `exp (Ψ x) - 1`. This gives the derivative bounds for solutions
-of Volterra integral equations on a half-line. -/
-theorem integral_Ioi_mul_exp_integral_Ioi (hint : IntegrableOn g (Ioi x)) :
-    ∫ v in Ioi x, g v * Real.exp (∫ u in Ioi v, g u) = Real.exp (∫ u in Ioi x, g u) - 1 := by
-  rw [hint.integral_Ioi_mul_comp_integral_Ioi Real.hasDerivAt_exp Real.continuous_exp,
-    Real.exp_zero]
-
-private lemma indicator_mul_comp_integral_inter_Ioi {I : Set ℝ} (hI : MeasurableSet I)
+/-- Extending `v ↦ g v * f (∫ u in I ∩ Ioi v, g u)` by zero off a measurable set `I` replaces `g`
+by `I.indicator g` both outside and inside the inner tail integral. -/
+theorem indicator_mul_comp_integral_inter_Ioi {I : Set ℝ} (hI : MeasurableSet I)
     (g f : ℝ → ℝ) :
     (I.indicator fun v ↦ g v * f (∫ u in I ∩ Ioi v, g u)) =
       fun v ↦ I.indicator g v * f (∫ u in Ioi v, I.indicator g u) := by
@@ -329,12 +302,12 @@ theorem integral_inter_Ioi_mul_pow_integral_inter_Ioi {I : Set ℝ} (hI : Measur
     (hint : IntegrableOn g (I ∩ Ioi x)) (k : ℕ) :
     ∫ v in I ∩ Ioi x, g v * (∫ u in I ∩ Ioi v, g u) ^ k =
       (∫ u in I ∩ Ioi x, g u) ^ (k + 1) / (k + 1) :=
-  (hint.integral_inter_Ioi_mul_comp_integral_inter_Ioi hI (hasDerivAt_pow_div k)
+  (hint.integral_inter_Ioi_mul_comp_integral_inter_Ioi hI (TauCeti.hasDerivAt_pow_div k)
     (continuous_pow k)).trans (by simp)
 
 /-- If `I` is measurable and `g` is integrable on `I ∩ Ioi x`, with tail integral
 `Ψ v = ∫ u in I ∩ Ioi v, g u`, then `v ↦ g v * (Ψ v ^ k / k!)` is integrable on `I ∩ Ioi x`. -/
-theorem mul_pow_div_factorial_integral_inter_Ioi {I : Set ℝ} (hI : MeasurableSet I)
+theorem mul_pow_integral_inter_Ioi_div_factorial {I : Set ℝ} (hI : MeasurableSet I)
     (hint : IntegrableOn g (I ∩ Ioi x)) (k : ℕ) :
     IntegrableOn (fun v ↦ g v * ((∫ u in I ∩ Ioi v, g u) ^ k / k !)) (I ∩ Ioi x) := by
   simp_rw [← mul_div_assoc]
@@ -343,7 +316,7 @@ theorem mul_pow_div_factorial_integral_inter_Ioi {I : Set ℝ} (hI : MeasurableS
 /-- Factorial-normalized tail moment identity: for a measurable set `I` and `g` integrable on
 `I ∩ Ioi x` with tail integral `Ψ v = ∫ u in I ∩ Ioi v, g u`, the integral of
 `g v * (Ψ v ^ k / k!)` over `I ∩ Ioi x` is `Ψ x ^ (k + 1) / (k + 1)!`. -/
-theorem integral_inter_Ioi_mul_pow_div_factorial_integral_inter_Ioi {I : Set ℝ}
+theorem integral_inter_Ioi_mul_pow_integral_inter_Ioi_div_factorial {I : Set ℝ}
     (hI : MeasurableSet I) (hint : IntegrableOn g (I ∩ Ioi x)) (k : ℕ) :
     ∫ v in I ∩ Ioi x, g v * ((∫ u in I ∩ Ioi v, g u) ^ k / k !) =
       (∫ u in I ∩ Ioi x, g u) ^ (k + 1) / (k + 1)! := by
@@ -385,54 +358,6 @@ theorem hasDerivAt_integral_Ioi_of_continuousOn {E : Type*} [NormedAddCommGroup 
     (hx : x ∈ Ioi a) : HasDerivAt (fun t ↦ ∫ s in Ioi t, f s) (-f x) x := by
   obtain ⟨y, hay, hyx⟩ := exists_between (mem_Ioi.1 hx)
   exact (hint y hay).hasDerivAt_integral_Ioi (hcont.continuousAt (isOpen_Ioi.mem_nhds hx)) hyx
-
-/-- If `I` is measurable and `f` is nonnegative on `I` and integrable on `I ∩ Ioi x` for every
-`x ∈ I`, then its tail integral `x ↦ ∫ v in I ∩ Ioi x, f v` is antitone on `I`. Specializing
-`I = Ioi a` via `inter_eq_right` yields `AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a)`. -/
-theorem antitoneOn_integral_inter_Ioi {f : ℝ → ℝ} {I : Set ℝ} (hI : MeasurableSet I)
-    (hf : ∀ v ∈ I, 0 ≤ f v) (hint : ∀ x ∈ I, IntegrableOn f (I ∩ Ioi x)) :
-    AntitoneOn (fun x ↦ ∫ v in I ∩ Ioi x, f v) I := fun x hx _ _ hxy ↦
-  setIntegral_mono_set (hint x hx) ((ae_restrict_iff' (hI.inter measurableSet_Ioi)).2
-    (ae_of_all _ fun v hv ↦ hf v hv.1))
-    (inter_subset_inter_right I (Ioi_subset_Ioi hxy)).eventuallySubset
-
-/-- If `f` is nonnegative on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`, then its tail
-integral `x ↦ ∫ v in Ioi x, f v` is antitone on `(a, ∞)`. -/
-theorem antitoneOn_integral_Ioi {f : ℝ → ℝ} {a : ℝ} (hf : ∀ v ∈ Ioi a, 0 ≤ f v)
-    (hint : ∀ x ∈ Ioi a, IntegrableOn f (Ioi x)) :
-    AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a) := fun x (hx : a < x) y (hy : a < y) hxy ↦ by
-  have h := antitoneOn_integral_inter_Ioi measurableSet_Ioi hf
-    (fun z (hz : a < z) ↦ by simpa only [inter_eq_right.2 (Ioi_subset_Ioi hz.le)] using hint z hz)
-    hx hy hxy
-  simpa only [inter_eq_right.2 (Ioi_subset_Ioi hx.le),
-    inter_eq_right.2 (Ioi_subset_Ioi hy.le)] using h
-
-/-- If `f` is locally integrable on an order-connected set `I`, `g` is integrable on every right
-tail `I ∩ Ioi x` (`x ∈ I`), and `f = O(g)` towards the right endpoint of `I`, then `f` is
-integrable on every right tail `I ∩ Ioi x` (`x ∈ I`). -/
-theorem LocallyIntegrableOn.integrableOn_inter_Ioi_of_isBigO
-    {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {I : Set ℝ}
-    (hI : I.OrdConnected) {μ : Measure ℝ} {f : ℝ → E} {g : ℝ → F}
-    (hf : LocallyIntegrableOn f I μ) (hO : f =O[map ((↑) : I → ℝ) atTop] g)
-    (hg : ∀ x ∈ I, IntegrableOn g (I ∩ Ioi x) μ) {x : ℝ} (hx : x ∈ I) :
-    IntegrableOn f (I ∩ Ioi x) μ := by
-  have : Nonempty I := ⟨⟨x, hx⟩⟩
-  rw [Asymptotics.isBigO_iff] at hO
-  obtain ⟨C, hC⟩ := hO
-  rw [eventually_map, eventually_atTop] at hC
-  obtain ⟨⟨x₀, hx₀⟩, hC⟩ := hC
-  have htail : IntegrableOn f (I ∩ Ioi x₀) μ := by
-    refine Integrable.mono' ((hg x₀ hx₀).norm.const_mul C)
-      (hf.aestronglyMeasurable.mono_set inter_subset_left) ?_
-    filter_upwards [ae_restrict_mem (hI.measurableSet.inter measurableSet_Ioi)] with v hv
-    exact hC ⟨v, hv.1⟩ hv.2.le
-  rcases le_or_gt x₀ x with hle | _
-  · exact htail.mono_set (inter_subset_inter_right I (Ioi_subset_Ioi hle))
-  · have hcomp : IntegrableOn f (Icc x x₀) μ :=
-      hf.integrableOn_compact_subset (hI.out hx hx₀) isCompact_Icc
-    have hsub : I ∩ Ioi x ⊆ Icc x x₀ ∪ (I ∩ Ioi x₀) := fun v hv ↦
-      (Set.Ici_subset_Icc_union_Ioi hv.2.le).imp_right fun h ↦ ⟨hv.1, h⟩
-    exact (hcomp.union htail).mono_set hsub
 
 /-- **Fundamental theorem of calculus on a half-line, with integrable primitive.** If `f` is
 continuous from the right at `a`, has derivative `f'` on `(a, ∞)`, and both `f` and `f'` are

@@ -85,6 +85,9 @@ their `L¹` distance.
 * `ContinuousOn.integrableOn_insertNth_Icc`: continuity on a closed box `Set.Icc a b` gives
   integrability on every coordinate slice `x i = c` (`c ∈ Set.Icc (a i) (b i)`) against any
   measure finite on compact sets.
+* `MeasureTheory.antitoneOn_integral_inter_Ioi`: for an a.e. nonnegative function on `I`
+  integrable on every right tail `I ∩ Ioi x` (`x ∈ I`), the tail integral
+  `x ↦ ∫ v in I ∩ Ioi x, f v ∂μ` is antitone on `I`.
 -/
 
 public section
@@ -458,6 +461,15 @@ theorem edist_setIntegral_le_eLpNorm_sub {f g : α → E} (hf : Integrable f μ)
     _ ≤ ∫⁻ x, ‖f x - g x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
     _ = eLpNorm (f - g) 1 μ :=
         (eLpNorm_one_eq_lintegral_eNorm (hf.sub hg).aestronglyMeasurable).symm
+
+/-- If `f` is almost everywhere nonnegative on `I` and integrable on every right tail `I ∩ Ioi x`
+(`x ∈ I`), then its tail integral `x ↦ ∫ v in I ∩ Ioi x, f v ∂μ` is antitone on `I`. -/
+theorem antitoneOn_integral_inter_Ioi {α : Type*} [Preorder α] [MeasurableSpace α]
+    {μ : Measure α} {I : Set α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ.restrict I] f)
+    (hint : ∀ x ∈ I, IntegrableOn f (I ∩ Ioi x) μ) :
+    AntitoneOn (fun x ↦ ∫ v in I ∩ Ioi x, f v ∂μ) I := fun x hx _ _ hxy ↦
+  setIntegral_mono_set (hint x hx) (ae_restrict_of_ae_restrict_of_subset inter_subset_left hf)
+    (inter_subset_inter_right I (Ioi_subset_Ioi hxy)).eventuallySubset
 
 end MeasureTheory
 

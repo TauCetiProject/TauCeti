@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Strong measurability and continuous maps on supporting subsets
@@ -21,6 +22,9 @@ ambient space.
 
 The underlying formal ingredients are Mathlib's strong-measurability criteria for topological
 embeddings and its sigma-finite-support characterization of finite strong measurability.
+For a kernel `K` continuous on `{(x, v) | x ∈ I ∧ v ∈ I ∧ x ≤ v}`, each right-tail slice
+`K x` is almost everywhere strongly measurable on `I ∩ Ioi x`
+(`ContinuousOn.aestronglyMeasurable_slice_inter_Ioi`).
 
 ## References
 
@@ -116,3 +120,17 @@ theorem ContinuousOn.comp_aefinStronglyMeasurable [TopologicalSpace β]
   by_cases ha : a ∈ t
   · simpa [ha] using he
   · simp [ha, hz ha, hg0]
+
+/-- A kernel `K` continuous on `{(x, v) | x ∈ I ∧ v ∈ I ∧ x ≤ v}` has almost everywhere strongly
+measurable slice `K x` on `I ∩ Ioi x` for every `x ∈ I`. -/
+theorem ContinuousOn.aestronglyMeasurable_slice_inter_Ioi
+    {α γ : Type*} [TopologicalSpace α] [LinearOrder α] [ClosedIicTopology α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] [TopologicalSpace γ]
+    [SecondCountableTopologyEither α γ] [PseudoMetrizableSpace γ]
+    {μ : Measure α} {I : Set α} {K : α → α → γ}
+    (hK : ContinuousOn (Function.uncurry K) {p | p.1 ∈ I ∧ p.2 ∈ I ∧ p.1 ≤ p.2})
+    (hI : MeasurableSet I) {x : α} (hx : x ∈ I) :
+    AEStronglyMeasurable (K x) (μ.restrict (I ∩ Ioi x)) :=
+  (hK.comp (continuous_const.prodMk continuous_id).continuousOn
+    fun _ (hv : _ ∈ I ∩ Ioi x) ↦ ⟨hx, hv.1, hv.2.le⟩).aestronglyMeasurable
+    (hI.inter measurableSet_Ioi)
