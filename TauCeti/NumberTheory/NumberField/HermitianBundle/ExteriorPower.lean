@@ -45,11 +45,15 @@ vector bundle of higher rank.
   `TauCeti.exteriorPower.equivBaseChange` preserves the Gram metrics after scalar extension.
 * `TauCeti.HermitianMetric.exteriorPower_rescale`: `⋀ⁿ (Ē(c)) = (⋀ⁿ Ē)(n c)`.
 * `TauCeti.HermitianBundle.rank_det`: the determinant of a hermitian vector bundle is a line.
+* `TauCeti.HermitianBundle.detBaseChangeIso`: the top-degree exterior-power comparison and
+  `TauCeti.HermitianBundle.rank_baseChange` identify the determinant before and after base change.
+  The formula `TauCeti.HermitianBundle.detBaseChangeIso_tmul_ιMulti` computes this isometry on
+  decomposable wedges.
 
 ## References
 
 * J.-B. Bost, *Périodes et isogénies des variétés abéliennes sur les corps de nombres*,
-  Séminaire Bourbaki 795, Appendice A.2.
+  Séminaire Bourbaki 795, Appendice A.2–A.3.
 * P. Deligne, *Preuves des conjectures de Tate et de Shafarevitch*, Séminaire Bourbaki 616,
   §2.1.
 -/
@@ -369,6 +373,59 @@ theorem det_def (Ē : HermitianBundle.{u, v} K) : Ē.det = Ē.exteriorPower Ē.r
 @[simp]
 theorem rank_det (Ē : HermitianBundle.{u, v} K) : Ē.det.rank = 1 := by
   rw [det_def, rank_exteriorPower, Nat.choose_self]
+
+variable {L : Type*} [Field L] [Algebra K L]
+
+/-- The determinant of a hermitian vector bundle commutes isometrically with base change.
+The comparison is the scalar-extension equivalence in top degree, reindexed by rank
+invariance. -/
+def detBaseChangeIso (E : HermitianBundle K) :
+    HermitianMetric.IsometryEquiv (E.det.baseChange (L := L)).metric
+      (E.baseChange.det).metric where
+  toLinearEquiv :=
+    (E.metric.exteriorPowerBaseChangeIso (L := L) E.rank).toLinearEquiv.trans <|
+      LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E))
+        (E.rank_baseChange (L := L)).symm)
+  form_tmul τ x y := by
+    have form_ofEq (m : ℕ) (hm : E.rank = m)
+        (u v : ⋀[𝓞 L]^E.rank (𝓞 L ⊗[𝓞 K] E)) :
+        ((E.metric.baseChange (L := L)).exteriorPower m).form τ
+          (1 ⊗ₜ LinearEquiv.ofEq _ _
+            (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E)) hm) u)
+          (1 ⊗ₜ LinearEquiv.ofEq _ _
+            (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E)) hm) v) =
+        (E.metric.baseChange.exteriorPower E.rank).form τ (1 ⊗ₜ u) (1 ⊗ₜ v) := by
+      subst m
+      rfl
+    let e := E.metric.exteriorPowerBaseChangeIso (L := L) E.rank
+    have hform := (form_ofEq _ (E.rank_baseChange (L := L)).symm (e x) (e y)).trans
+      (e.form_tmul τ x y)
+    exact hform
+
+/-- The underlying determinant comparison is the exterior-power comparison
+in top degree, reindexed by rank invariance. -/
+@[simp]
+theorem toLinearEquiv_detBaseChangeIso (E : HermitianBundle K) :
+    (E.detBaseChangeIso (L := L)).toLinearEquiv =
+      (E.metric.exteriorPowerBaseChangeIso (L := L) E.rank).toLinearEquiv.trans
+        (LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E))
+          (E.rank_baseChange (L := L)).symm)) :=
+  (rfl)
+
+/-- On a tensor of a top wedge, the determinant isometry wedges the base-changed vectors in
+the same order. -/
+@[simp]
+theorem detBaseChangeIso_tmul_ιMulti (E : HermitianBundle K) (a : 𝓞 L) (x : Fin E.rank → E) :
+    E.detBaseChangeIso (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) E.rank x) =
+      a • exteriorPower.ιMulti (𝓞 L) (E.baseChange (L := L)).rank
+        (fun i ↦ (1 : 𝓞 L) ⊗ₜ x (Fin.cast (E.rank_baseChange (L := L)) i)) := by
+  refine (DFunLike.congr_fun (E.toLinearEquiv_detBaseChangeIso (L := L)) _).trans ?_
+  -- The projection is stated on the bundled determinant carriers.
+  erw [LinearEquiv.trans_apply,
+    HermitianMetric.IsometryEquiv.coe_toLinearEquiv (E.metric.exteriorPowerBaseChangeIso E.rank),
+    HermitianMetric.exteriorPowerBaseChangeIso_tmul_ιMulti, map_smul,
+    exteriorPower.ofEq_ιMulti (E.rank_baseChange (L := L)).symm]
+  rfl
 
 end HermitianBundle
 
