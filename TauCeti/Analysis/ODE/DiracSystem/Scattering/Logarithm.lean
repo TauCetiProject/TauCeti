@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
-import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.LogEquality
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.LogBound
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential
 
 /-!
 # The logarithmic modulus of the Dirac transmission coefficient
@@ -18,7 +17,12 @@ import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential
 The transmission coefficient and its reciprocal are bounded on the closed upper half-plane.
 Its logarithmic modulus is the Poisson extension of its real-axis values. On the real line,
 the scattering identity expresses the same logarithm using the reflection quotient.
-For real potentials the transmission coefficient is positive on the positive imaginary axis.
+## References
+
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, §5, for the logarithmic transmission identities, their imaginary-axis
+  asymptotics, and the real-potential positivity.
+  https://annals.math.princeton.edu/2024/199-2/p04
 -/
 
 public section
@@ -41,9 +45,12 @@ theorem log_norm_diracScatteringA_eq_integral_upperHalfPlanePoissonKernel_mul
   exact log_norm_eq_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_bdd_inv
     hd.differentiableOn hd.continuous.continuousOn
     (fun _ hw ↦ diracScatteringA_ne_zero_of_im_nonneg hq ht hw)
-    (fun w hw ↦ norm_diracScatteringA_le hq ht (show 0 < w.im from hw).le)
     (fun w hw ↦ by
-      have hw' : 0 < w.im := hw
+      have hi : 0 < w.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
+      exact norm_diracScatteringA_le hq ht hi.le)
+    (fun w hw ↦ by
+      have hw' : 0 < w.im := by
+        simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
       rw [norm_inv]
       exact inv_le_one_of_one_le₀ (one_le_norm_diracScatteringA hq ht hw'.le)) hz
 
@@ -53,7 +60,9 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_norm_diracScatteringA
     Integrable (fun x : ℝ ↦ Real.log ‖diracScatteringA q t x‖) upperHalfPlanePoissonMeasure := by
   have hd := differentiable_diracScatteringA (uIcc_of_le ht ▸ hq)
   have hbd := integrable_upperHalfPlanePoissonMeasure_log_norm_upperHalfPlaneBoundaryFun
-    hd.differentiableOn (fun w hw ↦ norm_diracScatteringA_le hq ht (show 0 < w.im from hw).le)
+    hd.differentiableOn (fun w hw ↦ by
+      have hi : 0 < w.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
+      exact norm_diracScatteringA_le hq ht hi.le)
   simpa only [upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuous.continuousOn] using hbd
 
 /-- The high-imaginary-axis limit of `π y log |a(iy)|` recovers the mass of the real-axis
@@ -103,27 +112,5 @@ theorem log_one_sub_norm_diracScatteringB_div_A_sq
     linarith
   rw [hrel, Real.log_inv, Real.log_pow]
   ring
-
-/-- For a real potential the transmission coefficient is a positive real number at every point
-of the nonnegative imaginary axis. -/
-theorem re_diracScatteringA_I_mul_pos (hq : IntegrableOn q (Icc 0 t))
-    (hre : ∀ s ∈ Icc 0 t, (q s).im = 0) (ht : 0 ≤ t) {y : ℝ} (hy : 0 ≤ y) :
-    0 < (diracScatteringA q t (I * y)).re := by
-  let g (s : ℝ) := (diracScatteringA q t (I * s)).re
-  have hqi : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
-  have hc : Continuous g :=
-    continuous_re.comp ((differentiable_diracScatteringA hqi).continuous.comp (by fun_prop))
-  have hzero : 0 < g 0 := by
-    dsimp only [g]
-    rw [ofReal_zero, mul_zero,
-      diracScatteringA_spectralParam_zero_of_im_eq_zero hqi (uIcc_of_le ht ▸ hre), ofReal_re]
-    exact Real.cosh_pos _
-  by_contra! hy'
-  obtain ⟨s, hs, hg⟩ :=
-    intermediate_value_Icc' hy hc.continuousOn ⟨hy', hzero.le⟩
-  have him := im_diracScatteringA_I_mul hq hre ht s
-  have hne := diracScatteringA_ne_zero_of_im_nonneg hq ht
-    (z := I * s) (by simpa using hs.1)
-  exact hne (Complex.ext (by exact hg) (by exact him))
 
 end TauCeti
