@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ComparatorNetwork.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.ComparatorNetwork.Basic
 
 /-!
 # Examples of comparator networks
@@ -29,8 +29,6 @@ the input `(1, 0, 1)` of zeros and ones, which it leaves unchanged. On one wire 
 The hypothesis of `TauCeti.ComparatorNetwork.apply_comp_of_monotone` is needed: negation on
 `Bool` does not commute with the comparator `(0, 1)` on the input `(false, true)`.
 -/
-
-public section
 
 namespace TauCeti.Examples.ComparatorNetwork
 
