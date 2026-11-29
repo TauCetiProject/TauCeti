@@ -251,7 +251,7 @@ theorem covariantDefectEquivCostableHom_mk (u : N →ₗ[A] W) :
 /-- **Naturality of the covariant defect as costable `Hom` in the test module.** For
 `g : W → W'` and `W' ≃ B'`, postcomposition on defects is postcomposition with the costable
 class of the induced `B ⟶ B'`. -/
-theorem covariantDefectEquivCostableHom_homCokernelMap {W' : Type t} [AddCommGroup W']
+theorem covariantDefectEquivCostableHom_homCokernelMap {W' : Type z'} [AddCommGroup W']
     [Module A W'] [Module R W'] [IsScalarTower R A W'] {B' : ModuleCat.{t} A} (eW' : W' ≃ₗ[A] B')
     (g : W →ₗ[A] W') (y : covariantDefect R e.f.hom W) :
     covariantDefectEquivCostableHom R eW' e he (homCokernelMap R e.f.hom g y) =

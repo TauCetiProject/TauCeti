@@ -43,6 +43,8 @@ for relative injectives.
   `TauCeti.ExactStructure.injectiveStableToTrivialFunctor E`: the full comparison functors from
   the stable categories to `E/𝒫_E` and `E/ℐ_E`, respectively. They are equivalences with enough
   relative projectives and injectives, respectively.
+* `TauCeti.ExactStructure.EnoughProjectives.projectiveStableHomLinearEquiv`: with enough relative
+  projectives, morphisms of the projective stable category are morphisms modulo `𝒫_E`.
 * `TauCeti.ExactStructure.EnoughInjectives.injectiveStableHomLinearEquiv`: with enough relative
   injectives, morphisms of the injective stable category are morphisms modulo `ℐ_E`.
 
@@ -184,6 +186,35 @@ theorem EnoughProjectives.projectiveStableToTrivialFunctor_isEquivalence (h : E.
     E.projectiveStableToTrivialFunctor.IsEquivalence := by
   apply MorphismIdeal.isEquivalence_lift
   rw [MorphismIdeal.kerIdeal_quotientFunctor, h.projectivelyTrivialIdeal_eq]
+
+section LinearProjective
+
+variable (R : Type*) [Semiring R] [Linear R C]
+
+/-- With enough relative projectives, the morphisms between the stable classes of `X` and `Y`
+are the morphisms from `X` to `Y` modulo projectively trivial morphisms. -/
+noncomputable def EnoughProjectives.projectiveStableHomLinearEquiv (h : E.EnoughProjectives)
+    (X Y : C) :
+    (E.projectiveStableFunctor.obj X ⟶ E.projectiveStableFunctor.obj Y) ≃ₗ[R]
+      (E.projectivelyTrivialIdeal.quotientFunctor.obj X ⟶
+        E.projectivelyTrivialIdeal.quotientFunctor.obj Y) :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  -- The comparison functor sends the stable class of an object to its class modulo injectively
+  -- trivial morphisms, by the definition of a functor induced on a quotient.
+  E.projectiveStableToTrivialFunctor.homLinearEquiv R (E.projectiveStableFunctor.obj X)
+    (E.projectiveStableFunctor.obj Y)
+
+/-- The comparison of morphism spaces sends a stable class to the class of the same morphism
+modulo projectively trivial morphisms. -/
+@[simp]
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_map (h : E.EnoughProjectives)
+    (f : X ⟶ Y) :
+    h.projectiveStableHomLinearEquiv R X Y (E.projectiveStableFunctor.map f) =
+      E.projectivelyTrivialIdeal.quotientFunctor.map f :=
+  letI := h.projectiveStableToTrivialFunctor_isEquivalence
+  (Functor.homLinearEquiv_apply R _ _).trans (E.projectiveStableToTrivialFunctor_map f)
+
+end LinearProjective
 
 /-- **An object is relatively projective exactly when its identity is projectively trivial.** -/
 @[simp high]
