@@ -62,6 +62,11 @@ theorem mem_lipschitzSingularSubcomplex_iff (Y : Type u) [PseudoEMetricSpace Y]
       TauCeti.Convexity.StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ) := by
   rfl
 
+/-- A native Lipschitz singular simplex of degree `n` in an extended metric space. -/
+abbrev LipschitzSingularSimplex (Y : Type u) [PseudoEMetricSpace Y] (n : ℕ) :=
+  (lipschitzSingularSubcomplex Y).toSSet _⦋n⦌
+
+
 /-- The integral Lipschitz singular chain complex, using native simplicial chains. -/
 abbrev lipschitzSingularChainComplex (Y : Type u) [PseudoEMetricSpace Y] :
     ChainComplex (ModuleCat.{u} ℤ) ℕ :=

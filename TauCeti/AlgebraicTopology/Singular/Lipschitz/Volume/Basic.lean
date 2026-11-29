@@ -18,7 +18,6 @@ Volume is the integral of the extended fiber cardinality against Euclidean-norma
 Hausdorff measure.
 The Lipschitz volume bound follows from the corresponding estimate for integrated fiber counts.
 
-This is the multiplicity formulation of GeometricCurrents §G3a.
 -/
 
 public section
@@ -30,13 +29,10 @@ open scoped Simplicial NNReal ENNReal
 
 universe u
 
-namespace TopCat
+namespace TauCeti.TopCat
 
-open TauCeti.TopCat TauCeti.Convexity.StdSimplex
+open _root_.TopCat TauCeti.Convexity.StdSimplex
 
-/-- A native Lipschitz singular simplex of degree `n` in an extended metric space. -/
-abbrev LipschitzSingularSimplex (Y : Type u) [PseudoEMetricSpace Y] (n : ℕ) :=
-  (lipschitzSingularSubcomplex Y).toSSet _⦋n⦌
 
 variable {Y Z : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
   [EMetricSpace Z] [MeasurableSpace Z] [BorelSpace Z] {n : ℕ}
@@ -76,6 +72,7 @@ theorem lipschitzSimplexVolume_le {K : ℝ≥0} (σ : LipschitzSingularSimplex Y
     change edist (f (e.symm x)) (f (e.symm y)) ≤ K * edist x.val y.val
     simpa only [h] using TauCeti.edist_le_mul_of_lipschitzWithWeights hK (e.symm x) (e.symm y)
   have he (y : Y) : (((g ∘ id) ⁻¹' {y}).encard : ℝ≥0∞) = ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
+    -- The composite preimage is the transport of the original fiber along the weight equivalence.
     change ((e.symm ⁻¹' (f ⁻¹' {y})).encard : ℝ≥0∞) = _
     rw [encard_preimage_of_bijective e.symm.bijective]
   have h := hg.lintegral_toENNReal_encard_fiber_comp_le continuous_id n
@@ -98,15 +95,17 @@ theorem lipschitzSimplexVolume_lt_top (σ : LipschitzSingularSimplex Y n) :
 
 /-- Postcomposing a Lipschitz (n)-simplex by a (K)-Lipschitz map increases its volume
 by at most (K^n). -/
-theorem lipschitzSimplexVolume_map_le {K : ℝ≥0} {g : Y → Z} (hg : LipschitzWith K g)
+theorem _root_.LipschitzWith.lipschitzSimplexVolume_map_le {K : ℝ≥0} {g : Y → Z}
+    (hg : LipschitzWith K g)
     (σ : LipschitzSingularSimplex Y n) :
     lipschitzSimplexVolume ((hg.lipschitzSingularSubcomplexMap).app _ σ) ≤
       (K : ℝ≥0∞) ^ n * lipschitzSimplexVolume σ := by
   unfold lipschitzSimplexVolume
   have h := congrArg (fun η ↦ η.app _ σ) (LipschitzWith.lipschitzSingularSubcomplexMap_ι hg)
+  -- Evaluating the two simplicial composites gives the same underlying ordinary simplex.
   change ((hg.lipschitzSingularSubcomplexMap).app _ σ).val =
     (toSSet.map (ofHom ⟨g, hg.continuous⟩)).app _ σ.val at h
   rw [h, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
   exact hg.lintegral_toENNReal_encard_fiber_comp_le ((of Y).toSSetObjEquiv _ σ.val).continuous n
 
-end TopCat
+end TauCeti.TopCat

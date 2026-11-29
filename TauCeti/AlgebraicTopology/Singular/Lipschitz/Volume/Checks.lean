@@ -26,9 +26,9 @@ open scoped Simplicial ENNReal
 
 universe u
 
-namespace TopCat
+namespace TauCeti.TopCat
 
-open TauCeti.TopCat TauCeti.Convexity.StdSimplex
+open _root_.TopCat TauCeti.Convexity.StdSimplex
 
 variable {Y : Type u} [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {n : ℕ}
 
@@ -43,13 +43,14 @@ theorem lipschitzSimplexVolume_eq_measure_range_of_injective (σ : LipschitzSing
     · obtain ⟨x, rfl⟩ := hy
       have hpre : f ⁻¹' {f x} = {x} := by
         ext z
-        change f z = f x ↔ z = x
+        simp only [mem_preimage, mem_singleton_iff]
         exact hσ.eq_iff
       rw [hpre, encard_singleton, ENat.toENNReal_one, indicator_of_mem (mem_range_self _)]
       rfl
     · have hpre : f ⁻¹' {y} = ∅ := eq_empty_iff_forall_notMem.2 fun x hx ↦ hy ⟨x, hx⟩
       rw [hpre, encard_empty, ENat.toENNReal_zero, indicator_of_notMem hy]
   rw [lipschitzSimplexVolume_def]
+  -- Use the local name for the simplex map in the multiplicity formula.
   change (∫⁻ y, ((f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[n]) = μHE[n] (range f)
   simp_rw [he]
   exact lintegral_indicator_one (isCompact_range f.continuous).measurableSet
@@ -89,6 +90,7 @@ theorem lipschitzSimplexVolume_eq_zero_of_constant (σ : LipschitzSingularSimple
       have he : f ⁻¹' {y} = ∅ := eq_empty_iff_forall_notMem.2 fun x hx ↦ by
         have hxy : f x = y := hx
         exact hy (mem_singleton_iff.2 (hxy.symm.trans (hσ x)))
+      -- Read the preimage using the local name for the simplex map.
       change ((f ⁻¹' {y}).encard : ℝ≥0∞) = 0
       rw [he, encard_empty, ENat.toENNReal_zero]
     _ = _ := lintegral_zero
@@ -118,12 +120,14 @@ theorem exists_ne_zero_lipschitzSingularChainMass_zero_cycle (y : Y) :
     lipschitzSingularChainCoefficients_ι σ 1
   have hv : lipschitzSimplexVolume σ = 0 := by
     refine lipschitzSimplexVolume_eq_zero_of_constant σ (by decide) y fun x ↦ ?_
+    -- The underlying singular simplex is the image of the constant continuous map.
     change X.toSSetObjEquiv _ σ₀ x = y
     rw [Equiv.apply_symm_apply]
     rfl
   have hface (i : Fin 2) : ((L.δ i σ).val) =
       (X.toSSetObjEquiv (.op ⦋0⦌)).symm (ContinuousMap.const _ y) :=
     by
+      -- The Lipschitz subcomplex inherits its face maps from the singular simplicial set.
       change (toSSet.obj X).δ i σ₀ =
         (X.toSSetObjEquiv (.op ⦋0⦌)).symm (ContinuousMap.const _ y)
       exact TauCeti.TopCat.δ_toSSetObjEquiv_symm_eq (X := X) (n := 0) f i
@@ -141,7 +145,7 @@ theorem exists_ne_zero_lipschitzSingularChainMass_zero_cycle (y : Y) :
         add_neg_cancel]
     have he := congrArg (fun k ↦ k (ULift.up (1 : ℤ))) h
     rw [ConcreteCategory.comp_apply] at he
-    exact he.trans (show (0 : ModuleCat.of ℤ (ULift.{u} ℤ) ⟶ _) _ = 0 from rfl)
+    exact he
   · rw [lipschitzSingularChainMass_def, hc, Finsupp.sum_single_index (by simp), hv, mul_zero]
 
-end TopCat
+end TauCeti.TopCat
