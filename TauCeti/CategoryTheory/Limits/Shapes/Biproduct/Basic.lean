@@ -23,7 +23,10 @@ an identity summand are pushouts or pullbacks. The biproduct of two cokernels is
 the biproduct of the two morphisms (`CategoryTheory.Limits.CokernelCofork.isColimitBiprod`); this
 is the biproduct analogue of Mathlib's `CategoryTheory.Limits.CokernelCofork.isColimitTensor`.
 For functors preserving zero morphisms, biproduct preservation is stable under composition
-and follows from preservation of products and coproducts of the same shape. The short complex
+and follows from preservation of products and coproducts of the same shape. Mathlib's
+`PreservesFiniteBiproducts` only quantifies over finite index types in `Type`; a functor preserving
+finite biproducts in this sense preserves biproducts indexed by a finite type in any universe
+(`CategoryTheory.Limits.preservesBiproductsOfShape_of_preservesFiniteBiproducts`). The short complex
 of a mapped commutative square agrees with the mapped short complex through the canonical
 biproduct comparison.
 
@@ -595,6 +598,17 @@ instance (priority := 100) preservesBiproductsOfShape_of_preservesLimits_and_col
         -- leave these endpoint types opaque, so the identity laws need this conversion.
         change (𝟙 (F.obj (f j)) ≫ F.map (b.ι j)) ≫ 𝟙 (F.obj b.pt) = F.map (b.ι j)
         simp)) }⟩ }
+
+/-- A functor preserving finite biproducts preserves biproducts indexed by a finite type in any
+universe: reindex the bicone along an equivalence with some `Fin n` and transport the bilimit
+property back. -/
+lemma preservesBiproductsOfShape_of_preservesFiniteBiproducts (J : Type w) [Finite J]
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [PreservesFiniteBiproducts F] :
+    PreservesBiproductsOfShape J F := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
+  refine ⟨fun {_} ↦ ⟨fun {b} hb ↦ ⟨((F.mapBicone b).whiskerIsBilimitIff e.symm).toFun ?_⟩⟩⟩
+  rw [← Functor.mapBicone_whisker]
+  exact isBilimitOfPreserves F ((b.whiskerIsBilimitIff e.symm).invFun hb)
 
 /-- The point of a bilimit bicone is zero if and only if every summand is zero: each summand is a
 retract of the point, and the point is a limit of the summands. -/

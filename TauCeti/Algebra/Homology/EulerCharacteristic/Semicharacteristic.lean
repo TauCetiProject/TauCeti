@@ -5,29 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.EulerCharacteristic
+public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Semicharacteristics of cochain complexes
 
 For a cochain complex `C` of modules and an integer cutoff `m`, the *semicharacteristic*
 `χ≤m(C) = ∑_{q ≤ m} (-1)^q dim H^q(C)` is the alternating sum of the cohomology dimensions in
-degrees at most `m`. For an odd-dimensional Poincaré complex of dimension `2m + 1` the cutoff `m`
-is the middle degree; there `χ≤m` is the integer semicharacteristic `χ½` used by Abdurrahman and
-Venkatesh, whose reduction modulo two is the classical semicharacteristic of Kervaire and of
-Lusztig, Milnor and Peterson. For a local system on a closed three-manifold it is
-`dim H⁰ - dim H¹`. Unlike the full Euler characteristic, it is in general nonzero for
-odd-dimensional Poincaré complexes. For local systems with symplectic coefficients, the setting of
-Abdurrahman and Venkatesh, it enters the normalization of Reidemeister torsion modulo squares.
+degrees at most `m`. Let `C` be a bounded complex of finite-dimensional vector spaces over a field
+`K` that is a Poincaré complex of odd dimension `2m + 1`. Then the cutoff `m` is the middle degree,
+and `χ≤m(C)` is the integer semicharacteristic `χ½` used by Abdurrahman and Venkatesh. When `C`
+computes the cohomology of a closed `(2m + 1)`-manifold with constant coefficients in `K`, the
+reduction of `χ≤m(C)` modulo two is the classical semicharacteristic of Kervaire and of Lusztig,
+Milnor and Peterson with coefficients in the same field `K`; this parity can depend on `K`. For a
+finite-dimensional local system on a closed three-manifold, `χ≤1` is `dim H⁰ - dim H¹`. Unlike the
+full Euler characteristic, the semicharacteristic is in general nonzero for odd-dimensional
+Poincaré complexes. For local systems with symplectic coefficients, the setting of Abdurrahman and
+Venkatesh, it enters the normalization of Reidemeister torsion modulo squares.
 
 Like Mathlib's `HomologicalComplex.homologyEulerChar`, the definition is a total `finsum` of
 finranks over the degrees `q ≤ m`: it returns zero when infinitely many of these summands are
@@ -51,13 +57,15 @@ concentrated in one degree.
   bounded below, `χ≤(m + 1) = χ≤m + (-1)^(m + 1) dim H^(m + 1)`.
 * `CochainComplex.semicharacteristic_eq_homologyEulerChar`: past the top nonzero cohomology the
   semicharacteristic is the homology Euler characteristic.
-* `CochainComplex.semicharacteristic_eq_of_quasiIso`,
-  `CochainComplex.semicharacteristic_eq_of_iso_Q`: quasi-isomorphic complexes, and more generally
-  complexes isomorphic in the derived category, have the same semicharacteristic at every cutoff.
-* `CochainComplex.semicharacteristic_biprod`, `CochainComplex.semicharacteristic_biproduct`:
+* `CochainComplex.semicharacteristic_eq_of_quasiIso`: quasi-isomorphic complexes have the same
+  semicharacteristic at every cutoff. Invariance under isomorphism in the derived category is in
+  `TauCeti.Algebra.Homology.DerivedCategory.Semicharacteristic`.
+* `CochainComplex.semicharacteristic_biproduct`, `CochainComplex.semicharacteristic_biprod`:
   over a ring with the strong rank condition and `HasRankNullity`, additivity under finite direct
   sums of complexes whose cohomology is bounded below and finitely generated up to the cutoff.
 * `CochainComplex.semicharacteristic_shift`: `χ≤m(C⟦n⟧) = (-1)^n χ≤(m + n)(C)`.
+* `CochainComplex.semicharacteristic_eq_zero_of_subsingleton`: over the zero ring the
+  semicharacteristic is zero.
 * `CochainComplex.semicharacteristic_single`: over a nontrivial ring, the value on a module placed
   in a single degree.
 * `CochainComplex.semicharacteristic_one`: for a complex with cohomology in degrees `≥ 0`,
@@ -76,7 +84,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits
 
-universe w v u
+universe v u
 
 namespace CochainComplex
 
@@ -126,16 +134,6 @@ theorem semicharacteristic_eq_of_iso (e : C ≅ D) (m : ℤ) :
     C.semicharacteristic m = D.semicharacteristic m :=
   semicharacteristic_eq_of_quasiIso e.hom m
 
-/-- Complexes that become isomorphic in the derived category, that is, complexes related by a
-zigzag of quasi-isomorphisms, have the same semicharacteristic at every cutoff. -/
-theorem semicharacteristic_eq_of_iso_Q [HasDerivedCategory.{w} (ModuleCat.{v} R)]
-    (e : DerivedCategory.Q.obj C ≅ DerivedCategory.Q.obj D) (m : ℤ) :
-    C.semicharacteristic m = D.semicharacteristic m :=
-  semicharacteristic_congr fun q _ ↦
-    ((DerivedCategory.homologyFunctorFactors (ModuleCat.{v} R) q).symm.app C ≪≫
-      (DerivedCategory.homologyFunctor (ModuleCat.{v} R) q).mapIso e ≪≫
-      (DerivedCategory.homologyFunctorFactors (ModuleCat.{v} R) q).app D).toLinearEquiv.finrank_eq
-
 end Invariance
 
 /-- Shifting a complex by `n` moves its cohomology down by `n` degrees, so the semicharacteristic
@@ -147,8 +145,8 @@ theorem semicharacteristic_shift (C : CochainComplex (ModuleCat.{v} R) ℤ) (n m
   have hsq : (n.negOnePow : ℤ) * n.negOnePow = 1 := by
     rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
   rw [semicharacteristic_def, semicharacteristic_def, mul_finsum_mem]
-  refine finsum_mem_eq_of_bijOn (· + n) ⟨fun q hq ↦ by simpa using hq,
-    (add_left_injective n).injOn, fun p hp ↦ ⟨p - n, by simpa using hp, by simp⟩⟩ fun q _ ↦ ?_
+  refine finsum_mem_eq_of_bijOn (· + n)
+    (Set.image_add_const_Iic n m ▸ (add_left_injective n).injOn.bijOn_image) fun q _ ↦ ?_
   have e : (C⟦n⟧).homology q ≅ C.homology (q + n) :=
     ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso n q (q + n)
       (add_comm n q)).app C
@@ -161,7 +159,8 @@ variable (C : CochainComplex (ModuleCat.{v} R) ℤ)
 
 /-- Over the zero ring every module has finrank one, so no summand vanishes and the total `finsum`
 defining the semicharacteristic takes its junk value zero. -/
-private lemma semicharacteristic_eq_zero_of_subsingleton [Subsingleton R] (m : ℤ) :
+@[simp]
+theorem semicharacteristic_eq_zero_of_subsingleton [Subsingleton R] (m : ℤ) :
     C.semicharacteristic m = 0 :=
   finsum_mem_eq_zero_of_infinite (by
     simpa [Function.support, Module.finrank_subsingleton] using Set.Iic_infinite m)
@@ -221,9 +220,7 @@ theorem semicharacteristic_add_one [Nontrivial R] (a m : ℤ) [C.IsGE a] :
       C.semicharacteristic m +
         ((m + 1).negOnePow : ℤ) * Module.finrank R (C.homology (m + 1)) := by
   have h : Set.Iic (m + 1) = insert (m + 1) (Set.Iic m) := by
-    ext q
-    simp only [Set.mem_Iic, Set.mem_insert_iff]
-    omega
+    simpa only [Order.succ_eq_add_one] using Order.Iic_succ m
   rw [semicharacteristic_def, h, finsum_mem_insert' _ (by simp) (C.finite_Iic_inter_support a m),
     add_comm, semicharacteristic_def]
 
@@ -270,8 +267,8 @@ theorem semicharacteristic_one [C.IsGE 0] :
     C.semicharacteristic 1 =
       Module.finrank R (C.homology 0) - Module.finrank R (C.homology 1) := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · simp [C.semicharacteristic_eq_zero_of_subsingleton]
-  have hIcc : Finset.Icc (0 : ℤ) 1 = {0, 1} := by decide
+  · simp
+  have hIcc : Finset.Icc (0 : ℤ) 1 = {0, 1} := by simpa using Int.Icc_eq_pair 0
   rw [C.semicharacteristic_eq_sum_Icc 0 1, hIcc,
     Finset.sum_pair zero_ne_one, Int.negOnePow_zero, Int.negOnePow_one]
   simp [sub_eq_add_neg]
@@ -292,24 +289,6 @@ private lemma finite_homology_of_le (C : CochainComplex (ModuleCat.{v} R) ℤ) {
 
 variable [StrongRankCondition R] [HasRankNullity.{v} R]
 
-/-- The semicharacteristic is additive on binary biproducts of complexes whose cohomology is
-bounded below and finitely generated in the degrees between the lower bound and the cutoff. -/
-theorem semicharacteristic_biprod (C D : CochainComplex (ModuleCat.{v} R) ℤ) (a b m : ℤ)
-    [C.IsGE a] [D.IsGE b] (hC : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.homology q))
-    (hD : ∀ q ∈ Finset.Icc b m, Module.Finite R (D.homology q)) :
-    (C ⊞ D).semicharacteristic m = C.semicharacteristic m + D.semicharacteristic m := by
-  rw [semicharacteristic_def, semicharacteristic_def, semicharacteristic_def,
-    ← finsum_mem_add_distrib' (C.finite_Iic_inter_support a m) (D.finite_Iic_inter_support b m)]
-  refine finsum_mem_congr rfl fun q hq ↦ ?_
-  have := C.finite_homology_of_le hC hq
-  have := D.finite_homology_of_le hD hq
-  have := preservesBinaryBiproducts_of_preservesBiproducts
-    (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (ComplexShape.up ℤ) q)
-  have e : (C ⊞ D).homology q ≅ C.homology q ⊞ D.homology q :=
-    (HomologicalComplex.homologyFunctor _ _ q).mapBiprod C D
-  rw [e.toLinearEquiv.finrank_eq, ModuleCat.finrank_biprod_of_hasRankNullity, Nat.cast_add,
-    mul_add]
-
 /-- The semicharacteristic is additive on finite biproducts of complexes whose cohomology is
 bounded below and finitely generated in the degrees between the lower bounds and the cutoff. -/
 theorem semicharacteristic_biproduct {ι : Type*} [Fintype ι]
@@ -320,15 +299,8 @@ theorem semicharacteristic_biproduct {ι : Type*} [Fintype ι]
   have h : ∀ q ∈ Set.Iic m, (q.negOnePow : ℤ) * Module.finrank R ((⨁ C).homology q) =
       ∑ i, (q.negOnePow : ℤ) * Module.finrank R ((C i).homology q) := fun q hq ↦ by
     have := fun i ↦ (C i).finite_homology_of_le (hC i) hq
-    -- `PreservesFiniteBiproducts` only covers index types in `Type`, so build the instance for
-    -- `ι` directly from additivity of the homology functor.
-    have : PreservesBiproduct C (HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) q) :=
-      ⟨fun {b} hb ↦ ⟨isBilimitOfTotal _ (by
-        have := congrArg (HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) q).map
-          (IsBilimit.total hb)
-        rw [Functor.map_sum, CategoryTheory.Functor.map_id] at this
-        simp only [CategoryTheory.Functor.map_comp] at this
-        exact this)⟩⟩
+    have := preservesBiproductsOfShape_of_preservesFiniteBiproducts ι
+      (HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (ComplexShape.up ℤ) q)
     have e : (⨁ C).homology q ≅ ⨁ fun i ↦ (C i).homology q :=
       (HomologicalComplex.homologyFunctor _ _ q).mapBiproduct C
     rw [e.toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct, Nat.cast_sum, Finset.mul_sum]
@@ -339,6 +311,24 @@ theorem semicharacteristic_biproduct {ι : Type*} [Fintype ι]
       (C i).finite_Iic_inter_support (a i) m]
   refine finsum_congr fun q ↦ ?_
   by_cases hq : q ∈ Set.Iic m <;> simp [hq]
+
+/-- The semicharacteristic is additive on binary biproducts of complexes whose cohomology is
+bounded below and finitely generated in the degrees between the lower bound and the cutoff. -/
+theorem semicharacteristic_biprod (C D : CochainComplex (ModuleCat.{v} R) ℤ) (a b m : ℤ)
+    [C.IsGE a] [D.IsGE b] (hC : ∀ q ∈ Finset.Icc a m, Module.Finite R (C.homology q))
+    (hD : ∀ q ∈ Finset.Icc b m, Module.Finite R (D.homology q)) :
+    (C ⊞ D).semicharacteristic m = C.semicharacteristic m + D.semicharacteristic m := by
+  -- Specialize finite additivity to the pair `C, D`, indexed by `WalkingPair`.
+  let c : WalkingPair → ℤ := fun | .left => a | .right => b
+  have : ∀ j, (pairFunction C D j).IsGE (c j) := by rintro ⟨⟩ <;> assumption
+  have hCD : ∀ j, ∀ q ∈ Finset.Icc (c j) m, Module.Finite R ((pairFunction C D j).homology q) := by
+    rintro ⟨⟩ <;> assumption
+  let hb := (BinaryBiproduct.bicone C D).toBiconeIsBilimit.symm (BinaryBiproduct.isBilimit C D)
+  have : HasBiproduct (pairFunction C D) := HasBiproduct.mk ⟨_, hb⟩
+  let e : C ⊞ D ≅ ⨁ pairFunction C D := biproduct.uniqueUpToIso _ hb
+  rw [semicharacteristic_eq_of_iso e, semicharacteristic_biproduct _ c m hCD,
+    ← WalkingPair.equivBool.symm.sum_comp, Fintype.sum_bool]
+  simp
 
 end Additivity
 
