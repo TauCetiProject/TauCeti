@@ -184,15 +184,18 @@ theorem LSeries_eulerProduct_of_recurrence (h₁ : a 1 = 1)
 
 /-! ### Removing the Euler factors at the primes dividing a modulus -/
 
-/-- **The Euler product of the coefficients prime to a modulus.** Under the hypotheses of
-`TauCeti.LSeries.LSeries_eulerProduct_hasProd_of_recurrence`, the L-series of the coefficients
-`a n` with `n` prime to `Q`, the others replaced by `0`, is the Euler product over the primes
-`p ∤ Q` of the quadratic factors, the factors at the primes `p ∣ Q` being replaced by `1`. -/
-theorem LSeries_coprime_eulerProduct_hasProd_of_recurrence (h₁ : a 1 = 1)
-    (hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → a (m * n) = a m * a n)
-    (hrec : ∀ p : ℕ, p.Prime → ∀ r : ℕ,
+/-- **The Euler product of the coefficients prime to a modulus.** Let `a` satisfy the
+hypotheses of `TauCeti.LSeries.LSeries_eulerProduct_hasProd_of_recurrence` at the indices prime
+to `Q`: `a 1 = 1`, multiplicativity on coprime indices prime to `Q`, and the recurrence at the
+primes `p ∤ Q`. If the L-series of the coefficients `a n` with `n` prime to `Q`, the others
+replaced by `0`, converges absolutely, it is the Euler product over the primes `p ∤ Q` of the
+quadratic factors, the factors at the primes `p ∣ Q` being replaced by `1`. -/
+theorem LSeries_coprime_eulerProduct_hasProd_of_recurrence {Q : ℕ} (h₁ : a 1 = 1)
+    (hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime Q → n.Coprime Q → m.Coprime n →
+      a (m * n) = a m * a n)
+    (hrec : ∀ p : ℕ, p.Prime → p.Coprime Q → ∀ r : ℕ,
       a (p ^ (r + 2)) = a p * a (p ^ (r + 1)) - c p * a (p ^ r))
-    (hs : LSeriesSummable a s) (Q : ℕ) :
+    (hs : LSeriesSummable (fun n ↦ if n.Coprime Q then a n else 0) s) :
     HasProd (fun p : Primes ↦ if (p : ℕ).Coprime Q then
         (1 - a p * (p : ℂ) ^ (-s) + c p * (p : ℂ) ^ (-2 * s))⁻¹ else 1)
       (LSeries (fun n ↦ if n.Coprime Q then a n else 0) s) := by
@@ -204,7 +207,7 @@ theorem LSeries_coprime_eulerProduct_hasProd_of_recurrence (h₁ : a 1 = 1)
       by_cases hmQ : m.Coprime Q
       · by_cases hnQ : n.Coprime Q
         · simp only [ite_eq_left (Nat.Coprime.mul_left hmQ hnQ), ite_eq_left hmQ,
-            ite_eq_left hnQ, hmul hm hn hmn]
+            ite_eq_left hnQ, hmul hm hn hmQ hnQ hmn]
         · simp only [ite_eq_right (mt Nat.Coprime.coprime_mul_left hnQ), ite_eq_right hnQ,
             mul_zero]
       · simp only [ite_eq_right (mt Nat.Coprime.coprime_mul_right hmQ), ite_eq_right hmQ,
@@ -212,30 +215,25 @@ theorem LSeries_coprime_eulerProduct_hasProd_of_recurrence (h₁ : a 1 = 1)
     (fun p hp r ↦ by
       by_cases hpQ : p.Coprime Q
       · simp only [ite_eq_left (Nat.Coprime.pow_left _ hpQ), ite_eq_left hpQ]
-        exact hrec p hp r
+        exact hrec p hp hpQ r
       · have hpow (e : ℕ) : ¬(p ^ (e + 1)).Coprime Q := by
           rwa [Nat.coprime_pow_left_iff e.succ_pos]
-        simp only [ite_eq_right (hpow _), ite_eq_right hpQ, zero_mul, sub_zero])
-    (Summable.of_norm_bounded hs.norm fun n ↦ ?_)
-  · refine H.congr_fun fun p ↦ ?_
-    by_cases hpQ : (p : ℕ).Coprime Q
-    · simp only [ite_eq_left hpQ]
-    · simp only [ite_eq_right hpQ, zero_mul, sub_zero, add_zero, inv_one]
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn]
-    split_ifs
-    · exact le_rfl
-    · rw [zero_div, norm_zero]
-      exact norm_nonneg _
+        simp only [ite_eq_right (hpow _), ite_eq_right hpQ, zero_mul, sub_zero]) hs
+  refine H.congr_fun fun p ↦ ?_
+  by_cases hpQ : (p : ℕ).Coprime Q
+  · simp only [ite_eq_left hpQ]
+  · simp only [ite_eq_right hpQ, zero_mul, sub_zero, add_zero, inv_one]
 
-/-- **Removing the Euler factors at the primes dividing a modulus.** Under the hypotheses of
-`TauCeti.LSeries.LSeries_eulerProduct_hasProd_of_recurrence`, for a nonzero modulus `Q` the
-L-series of the coefficients prime to `Q` is the L-series of `a` times the quadratic factors at
-the primes dividing `Q`:
+/-- **Removing the Euler factors at the primes dividing a modulus.** Let `a` be multiplicative
+on coprime arguments and satisfy the recurrence at every prime, with absolutely convergent
+L-series. For a nonzero modulus `Q` the L-series of the coefficients prime to `Q` is the L-series
+of `a` times the quadratic factors at the primes dividing `Q`:
 
-`L(a · 1_{(n, Q) = 1}, s) = L(a, s) ∏_{p ∣ Q} (1 - a p * p ^ (-s) + c p * p ^ (-2 s))`. -/
-theorem LSeries_coprime_eq_mul_prod_of_recurrence (h₁ : a 1 = 1)
+`L(a · 1_{(n, Q) = 1}, s) = L(a, s) ∏_{p ∣ Q} (1 - a p * p ^ (-s) + c p * p ^ (-2 s))`.
+
+The normalization `a 1 = 1` of `TauCeti.LSeries.LSeries_eulerProduct_hasProd_of_recurrence` is
+not needed: otherwise multiplicativity forces `a n = 0` for all `n ≠ 0`, and both sides vanish. -/
+theorem LSeries_coprime_eq_mul_prod_of_recurrence
     (hmul : ∀ {m n : ℕ}, m ≠ 0 → n ≠ 0 → m.Coprime n → a (m * n) = a m * a n)
     (hrec : ∀ p : ℕ, p.Prime → ∀ r : ℕ,
       a (p ^ (r + 2)) = a p * a (p ^ (r + 1)) - c p * a (p ^ r))
@@ -243,6 +241,17 @@ theorem LSeries_coprime_eq_mul_prod_of_recurrence (h₁ : a 1 = 1)
     LSeries (fun n ↦ if n.Coprime Q then a n else 0) s =
       LSeries a s *
         ∏ p ∈ Q.primeFactors, (1 - a p * (p : ℂ) ^ (-s) + c p * (p : ℂ) ^ (-2 * s)) := by
+  by_cases h₁ : a 1 ≠ 1
+  · -- `a 1 = a 1 * a 1` forces `a 1 = 0`, so `a` vanishes away from `0`
+    have ha₁ : a 1 = 0 := by
+      have h := hmul one_ne_zero one_ne_zero (Nat.coprime_one_left 1)
+      rw [one_mul] at h
+      exact mul_right_eq_self₀.mp h.symm |>.resolve_left h₁
+    have h0 {n : ℕ} (hn : n ≠ 0) : a n = 0 := by
+      simpa [ha₁] using hmul one_ne_zero hn (Nat.coprime_one_left n)
+    rw [LSeries_congr (g := 0) (fun hn ↦ by simp [h0 hn]) s, LSeries_congr (g := 0) h0 s,
+      LSeries_zero, Pi.zero_apply, zero_mul]
+  rw [not_not] at h₁
   set E : ℕ → ℂ := fun p ↦ 1 - a p * (p : ℂ) ^ (-s) + c p * (p : ℂ) ^ (-2 * s)
   -- the factors at the primes dividing `Q`, as a finitely supported family over the primes
   have hT (p : Primes) : p ∈ Q.primeFactors.preimage (fun p : Primes ↦ (p : ℕ))
@@ -261,8 +270,19 @@ theorem LSeries_coprime_eq_mul_prod_of_recurrence (h₁ : a 1 = 1)
     refine Finset.prod_bij (fun p _ ↦ (p : ℕ)) (fun p hp ↦ Finset.mem_preimage.mp hp)
       (fun p _ q _ h ↦ Subtype.ext h) (fun p hp ↦ ⟨⟨p, Nat.prime_of_mem_primeFactors hp⟩,
         Finset.mem_preimage.mpr hp, rfl⟩) fun p hp ↦ ite_eq_right ((hT p).mp hp)
+  -- the coefficients prime to `Q` are bounded by those of `a`
+  have hsQ : LSeriesSummable (fun n ↦ if n.Coprime Q then a n else 0) s := by
+    refine Summable.of_norm_bounded hs.norm fun n ↦ ?_
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn]
+    split_ifs
+    · exact le_rfl
+    · rw [zero_div, norm_zero]
+      exact norm_nonneg _
   have H := (LSeries_eulerProduct_hasProd_of_recurrence h₁ hmul hrec hs).mul hfin
-  refine (LSeries_coprime_eulerProduct_hasProd_of_recurrence h₁ hmul hrec hs Q).unique
+  refine (LSeries_coprime_eulerProduct_hasProd_of_recurrence h₁
+    (fun hm hn _ _ hmn ↦ hmul hm hn hmn) (fun p hp _ ↦ hrec p hp) hsQ).unique
     (H.congr_fun fun p ↦ ?_)
   by_cases hpQ : (p : ℕ).Coprime Q
   · rw [ite_eq_left hpQ, ite_eq_left hpQ, mul_one]
