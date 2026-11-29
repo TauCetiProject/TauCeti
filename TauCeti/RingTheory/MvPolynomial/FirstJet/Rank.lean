@@ -32,7 +32,7 @@ This file establishes exact rank criteria and formulas for `TauCeti.firstJetMatr
    every injective finite tuple `P` on the affine line has first-jet rank
    `min (d + 1) (2 * Fintype.card ι)` (`TauCeti.rank_firstJetMatrix_univariate`), and over a field
    is well poised in degree `d` if and only if `2 * Fintype.card ι ≤ d + 1`
-   (`TauCeti.wellPoised_iff_univariate`).
+   (`TauCeti.wellPoised_iff_of_unique_of_injective`).
 3. **Coordinate-hyperplane specialization.** When every point `P i` lies on a coordinate
    hyperplane `x_{j₀} = 0`, slicing along `x_{j₀} = 0` via `MvPolynomial.hyperplaneSliceMap` and
    splitting the codomain via `TauCeti.hyperplaneJetCodomainEquiv` factors `firstJetMap P (d + 1)`
@@ -63,7 +63,6 @@ This file establishes exact rank criteria and formulas for `TauCeti.firstJetMatr
   `min (d + 1) (Fintype.card ι)` over an integral domain.
 * `TauCeti.finrank_range_firstJetMap_univariate`, `TauCeti.rank_firstJetMatrix_univariate`: exact
   univariate Hermite rank `min (d + 1) (2 * Fintype.card ι)` over an integral domain.
-* `TauCeti.wellPoised_iff_univariate`: well-poisedness criterion on the affine line over a field.
 * `TauCeti.hyperplaneJetCodomainEquiv_comp_firstJetMap`: factorization of `firstJetMap P (d + 1)`
   through `MvPolynomial.hyperplaneSliceMap` for points on `x_{j₀} = 0`.
 * `TauCeti.rank_firstJetMatrix_of_coord_eq_zero`,
@@ -198,21 +197,6 @@ theorem rank_firstJetMatrix_univariate [Unique σ] [Fintype ι] {d : ℕ}
   rw [rank_firstJetMatrix_eq_finrank_range, finrank_range_firstJetMap_univariate hP]
 
 end IsDomain
-
-section Field
-
-variable {σ ι k : Type*} [Field k]
-
-/-- Over any field, an injective finite tuple on the affine line is well poised in degree `d` if
-and only if `2 * Fintype.card ι ≤ d + 1`. -/
-theorem wellPoised_iff_univariate [Unique σ] [Fintype ι]
-    {P : ι → σ → k} (hP : Function.Injective P) (d : ℕ) :
-    WellPoised P d ↔ 2 * Fintype.card ι ≤ d + 1 := by
-  classical
-  rw [wellPoised_iff_rank, rank_firstJetMatrix_univariate hP, Fintype.card_unique (α := σ),
-    one_add_one_eq_two, mul_comm (Fintype.card ι) 2, min_eq_right_iff]
-
-end Field
 
 end Univariate
 

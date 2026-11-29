@@ -47,6 +47,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   polynomials of total degree at most `m`.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
   at most `m`, whose coordinates are the coefficients.
+* `MvPolynomial.map_restrictTotalDegree_uniqueAlgEquiv`,
+  `MvPolynomial.restrictTotalDegreeEquivDegreeLT`: in one variable, `uniqueAlgEquiv` identifies
+  `restrictTotalDegree σ R d` with `Polynomial.degreeLT R (d + 1)`.
 * `MvPolynomial.boundedCoefficientEquiv`: monomial coefficients as finite coordinates on tuples of
   bounded-degree polynomials.
 * `MvPolynomial.tupleEvaluation`, `MvPolynomial.tupleEvaluation_injective`: evaluation of tuples
@@ -70,8 +73,6 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   hyperplane slice map `(f₀, ∂f/∂X_{j₀}|_{X_{j₀}=0})` from `restrictTotalDegree σ R (d + 1)` to
   `restrictTotalDegree {j // j ≠ j₀} R (d + 1) × restrictTotalDegree {j // j ≠ j₀} R d` is
   surjective.
-* `MvPolynomial.restrictTotalDegreeEquivDegreeLT`: in one variable, `restrictTotalDegree σ R d`
-  is linearly equivalent to `Polynomial.degreeLT R (d + 1)`.
 * `Submodule.exists_surjective_linearMap_restrictTotalDegree`: over an infinite field,
   restricting the polynomials of total degree at most `m` to a subspace `W`, in coordinates on
   `W`, is onto the polynomials of total degree at most `m` in `dim W` variables, with kernel the
@@ -162,6 +163,38 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
   -- As in `basisRestrictTotalDegree`, the index `s` is read as an element of the set
   -- `{t | t.degree ≤ m}` that indexes `basisRestrictSupport`; the two subtypes agree by definition.
   exact basisRestrictSupport_apply_coe (s := {t : σ →₀ ℕ | t.degree ≤ m}) s
+
+private theorem setOf_degree_le_eq_lt [Unique σ] (d : ℕ) :
+    {μ : σ →₀ ℕ | μ.degree ≤ d} = {μ : σ →₀ ℕ | μ default < d + 1} := by
+  ext μ
+  simp [Finsupp.degree_eq_sum]
+
+/-- In one variable, `uniqueAlgEquiv` maps `restrictTotalDegree σ R d` onto
+`Polynomial.degreeLT R (d + 1)`. -/
+theorem map_restrictTotalDegree_uniqueAlgEquiv [Unique σ] (d : ℕ) :
+    (restrictTotalDegree σ R d).map (uniqueAlgEquiv R σ).toLinearMap =
+      Polynomial.degreeLT R (d + 1) := by
+  rw [restrictTotalDegree_eq_restrictSupport, setOf_degree_le_eq_lt,
+    map_restrictSupport_uniqueAlgEquiv]
+
+variable (σ R) in
+/-- In one variable, `uniqueAlgEquiv` restricts to an `R`-linear equivalence between
+`restrictTotalDegree σ R d` and `Polynomial.degreeLT R (d + 1)`. -/
+noncomputable def restrictTotalDegreeEquivDegreeLT [Unique σ] (d : ℕ) :
+    restrictTotalDegree σ R d ≃ₗ[R] Polynomial.degreeLT R (d + 1) :=
+  (uniqueAlgEquiv R σ).toLinearEquiv.ofSubmodules _ _
+    (map_restrictTotalDegree_uniqueAlgEquiv d)
+
+@[simp]
+theorem coe_restrictTotalDegreeEquivDegreeLT_apply [Unique σ] (d : ℕ)
+    (p : restrictTotalDegree σ R d) :
+    (restrictTotalDegreeEquivDegreeLT σ R d p : Polynomial R) = uniqueAlgEquiv R σ p.val := (rfl)
+
+@[simp]
+theorem coe_restrictTotalDegreeEquivDegreeLT_symm_apply [Unique σ] (d : ℕ)
+    (q : Polynomial.degreeLT R (d + 1)) :
+    ((restrictTotalDegreeEquivDegreeLT σ R d).symm q : MvPolynomial σ R) =
+      (uniqueAlgEquiv R σ).symm q.val := (rfl)
 
 section Coordinates
 
@@ -441,25 +474,6 @@ theorem mem_ker_hyperplaneSliceMap {j₀ : σ} {d : ℕ} {f : restrictTotalDegre
         rw [hr, sq, mul_assoc, Derivation.leibniz, pderiv_X_self]
         simp [mul_add]
       rw [hpderiv, map_mul, hX, zero_mul]
-
-/-- In one variable, `MvPolynomial.uniqueAlgEquiv` identifies the polynomials of total degree at
-most `d` with `Polynomial.degreeLT R (d + 1)`. -/
-noncomputable def restrictTotalDegreeEquivDegreeLT (σ R : Type*) [CommSemiring R] [Unique σ]
-    (d : ℕ) :
-    restrictTotalDegree σ R d ≃ₗ[R] Polynomial.degreeLT R (d + 1) :=
-  (LinearEquiv.ofEq _ _ (by
-    rw [restrictTotalDegree_eq_restrictSupport]
-    congr 1
-    ext μ
-    simp [Finsupp.degree_eq_sum])).trans <|
-    ((uniqueAlgEquiv R σ).toLinearEquiv.submoduleMap _).trans
-      (LinearEquiv.ofEq _ _ (map_restrictSupport_uniqueAlgEquiv (d + 1)))
-
-@[simp]
-theorem coe_restrictTotalDegreeEquivDegreeLT_apply [Unique σ] (d : ℕ)
-    (f : restrictTotalDegree σ R d) :
-    (restrictTotalDegreeEquivDegreeLT σ R d f : Polynomial R) = uniqueAlgEquiv R σ f.val := by
-  simp [restrictTotalDegreeEquivDegreeLT]
 
 /-- Setting the variable `none` to `1` and keeping the variables `some j` does not raise the total
 degree. -/

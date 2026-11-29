@@ -8,7 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.JetEvaluation
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Interpolation of values and first derivatives by bounded-degree polynomials
@@ -29,10 +35,19 @@ coordinates of `MvPolynomial.basisRestrictTotalDegree` the first-jet map is repr
 matrix `TauCeti.firstJetMatrix P d`, the jet matrix `MvPolynomial.jetMatrix` of these orders,
 whose `(i, none)` row lists the values `P i ^ α` of the monomials and whose `(i, some j)` row lists
 their derivatives `αⱼ P i ^ (α - eⱼ)`. Its rank equals
-`finrank R (LinearMap.range (firstJetMap P d))` (`TauCeti.rank_firstJetMatrix_eq_finrank_range`).
-Over a commutative semiring satisfying `StrongRankCondition`, the rank is bounded by
-`min ((d + r) choose r) (n * (r + 1))` and well-poisedness requires
-`n * (r + 1) ≤ (d + r) choose r`; over a field, well-poisedness is full row rank `n * (r + 1)`.
+`Module.finrank R (LinearMap.range (firstJetMap P d))`
+(`TauCeti.rank_firstJetMatrix_eq_finrank_range`). Over a commutative semiring satisfying
+`StrongRankCondition`, the rank is bounded above by
+`min ((d + card σ).choose (card σ)) (card ι * (card σ + 1))` and well-poisedness requires
+`card ι * (card σ + 1) ≤ (d + card σ).choose (card σ)` (already under `RankCondition`); over a
+field, well-poisedness is full row rank `|ι| (|σ| + 1)`.
+
+In one variable (`[Unique σ]`), identifying `firstJetMap P d` with `Polynomial.hasseJet` of
+uniform multiplicity `2` via `MvPolynomial.uniqueAlgEquiv` yields Hermite interpolation for
+double points: over a commutative ring with unit node differences, `firstJetMap P d` is injective
+when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under `[StrongRankCondition R]`
+(and in particular over any field for injective `P`), `firstJetMatrix P d` has exact rank
+`min (d + 1) (2 * card ι)`.
 
 ## Main definitions
 
@@ -50,21 +65,28 @@ Over a commutative semiring satisfying `StrongRankCondition`, the rank is bounde
   first-jet map and matrix.
 * `TauCeti.firstJetMap_surjective_iff`: the first-jet map is onto iff the value map is onto and
   the derivative map on its kernel is onto.
-* `TauCeti.toMatrix_firstJetMap`, `TauCeti.firstJetMatrix_mulVec`,
-  `TauCeti.firstJetMatrix_mulVec_comp_equivFun`,
+* `TauCeti.toMatrix_firstJetMap`, `TauCeti.toLin_firstJetMatrix`,
+  `TauCeti.firstJetMatrix_mulVec`, `TauCeti.firstJetMatrix_mulVec_comp_equivFun`,
   `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: `firstJetMatrix P d` is the matrix of
   the uncurried first-jet map in the monomial basis.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_comp_equiv`:
   matrix rank equals range `finrank` and is invariant under reindexing.
-* `TauCeti.rank_firstJetMatrix_le`, `TauCeti.WellPoised.card_mul_le`: rank bounds over
-  `StrongRankCondition` semirings.
+* `TauCeti.rank_firstJetMatrix_le`, `TauCeti.WellPoised.rank_firstJetMatrix`,
+  `TauCeti.WellPoised.card_mul_le_choose`: rank bounds over `StrongRankCondition` / `RankCondition`
+  semirings.
 * `TauCeti.wellPoised_iff`, `TauCeti.wellPoised_iff_rank`: well-poisedness and, over a field,
   its full-row-rank characterization.
-* `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
+* `TauCeti.firstJetMap_comp`, `TauCeti.firstJetValueMap_comp`, `TauCeti.firstJetDerivMap_comp`,
+  `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
   `TauCeti.wellPoised_comp_equiv`, `TauCeti.WellPoised.injective`,
   `TauCeti.wellPoised_of_isEmpty`, `TauCeti.wellPoised_of_subsingleton`,
   `TauCeti.not_wellPoised_zero`: structural properties and small-tuple characterizations of
   well-poisedness.
+* `TauCeti.firstJetMap_injective_of_unique`, `TauCeti.wellPoised_of_unique`,
+  `TauCeti.rank_firstJetMatrix_of_unique`, `TauCeti.wellPoised_iff_of_unique`,
+  `TauCeti.rank_firstJetMatrix_of_unique_of_injective`,
+  `TauCeti.wellPoised_iff_of_unique_of_injective`: univariate double-point Hermite interpolation
+  and exact rank `min (d + 1) (2 * card ι)`.
 
 ## References
 
@@ -248,12 +270,6 @@ theorem firstJetMatrix_apply_some (i : ι) (j : σ) (s : {s : σ →₀ ℕ // s
   rw [firstJetMatrix, jetMatrix_apply]
   simp
 
-/-- Naturality of `firstJetMatrix` under a change of coefficients `φ : R →+* S`. -/
-theorem firstJetMatrix_map [CommSemiring S] (φ : R →+* S) :
-    firstJetMatrix (fun i ↦ φ ∘ P i) d = (firstJetMatrix P d).map φ :=
-  jetMatrix_map {s : σ →₀ ℕ | s.degree ≤ d} (fun z : ι × Option σ ↦ P z.1)
-    (fun z ↦ z.2.elim 0 (Finsupp.single · 1)) φ
-
 /-- The columns of the first-jet matrix are the first jets of the monomials. -/
 theorem firstJetMap_basisRestrictTotalDegree (s : {s : σ →₀ ℕ // s.degree ≤ d}) (i : ι)
     (z : Option σ) :
@@ -333,6 +349,41 @@ theorem firstJetMap_surjective_iff_mulVec_surjective [Fintype {s : σ →₀ ℕ
   rw [← Function.Surjective.of_comp_iff _ (basisRestrictTotalDegree σ R d).equivFun.surjective,
     firstJetMatrix_mulVec_comp_equivFun, EquivLike.comp_surjective]
 
+/-- Mapping the entries of `firstJetMatrix P d` along a ring homomorphism `φ : R →+* S` produces
+the first-jet matrix of the image configuration `fun i s ↦ φ (P i s)`. -/
+@[simp]
+theorem firstJetMatrix_map {S : Type*} [CommSemiring S] (φ : R →+* S) :
+    (firstJetMatrix P d).map φ = firstJetMatrix (fun i s ↦ φ (P i s)) d := by
+  simp only [firstJetMatrix]
+  exact (jetMatrix_map _ _ _ φ).symm
+
+/-- In the monomial basis `basisRestrictTotalDegree σ R d` and the standard row basis
+`Pi.basisFun R (ι × Option σ)`, `firstJetMatrix P d` represents `firstJetMap P d` (up to
+uncurrying the target). -/
+theorem toLin_firstJetMatrix [Finite ι] [Finite σ]
+    [Fintype {s : σ →₀ ℕ // s.degree ≤ d}] [DecidableEq {s : σ →₀ ℕ // s.degree ≤ d}] :
+    Matrix.toLin (basisRestrictTotalDegree σ R d) (Pi.basisFun R (ι × Option σ))
+      (firstJetMatrix P d) =
+      (LinearEquiv.curry R R ι (Option σ)).symm.toLinearMap.comp (firstJetMap P d) := by
+  apply (LinearMap.toMatrix (basisRestrictTotalDegree σ R d)
+    (Pi.basisFun R (ι × Option σ))).injective
+  rw [LinearMap.toMatrix_toLin]
+  ext ⟨i, z⟩ s
+  simp [LinearMap.toMatrix_apply, firstJetMap_basisRestrictTotalDegree]
+
+/-- The rank of `firstJetMatrix P d` is bounded above by both the number of admissible monomials
+`(d + card σ).choose (card σ)` and the number of jet conditions `card ι * (card σ + 1)`. -/
+theorem rank_firstJetMatrix_le [StrongRankCondition R] [Fintype ι] [Fintype σ] :
+    (firstJetMatrix P d).rank ≤
+      min ((d + Fintype.card σ).choose (Fintype.card σ))
+        (Fintype.card ι * (Fintype.card σ + 1)) := by
+  classical
+  have _ : Fintype {s : σ →₀ ℕ // s.degree ≤ d} := Finsupp.fintypeDegreeLe d
+  refine le_min ?_ ?_
+  · exact (Matrix.rank_le_card_width _).trans_eq <| by
+      rw [← Nat.card_eq_fintype_card, Finsupp.card_degree_le_eq_choose]
+  · exact (Matrix.rank_le_card_height _).trans_eq (by rw [Fintype.card_prod, Fintype.card_option])
+
 /-- The points `P i` are *well poised* in degree `d` when every family of values and first
 partial derivatives at the points is attained by a polynomial of total degree at most `d`. -/
 def WellPoised : Prop :=
@@ -397,33 +448,30 @@ theorem not_wellPoised_zero [Nontrivial R] [Nonempty ι] [Nonempty σ] : ¬WellP
   rw [firstJetMap_apply_some, hC, pderiv_C, map_zero] at hf'
   exact zero_ne_one hf'
 
-/-- The rank of `firstJetMatrix P d` is bounded above by the minimum of the source polynomial
-dimension `(d + r choose r)` and the target jet dimension `n * (r + 1)`. -/
-theorem rank_firstJetMatrix_le [StrongRankCondition R] [Fintype σ] [Fintype ι] {d : ℕ}
-    (P : ι → σ → R) :
-    (firstJetMatrix P d).rank ≤
-      min ((d + Fintype.card σ).choose (Fintype.card σ))
-        (Fintype.card ι * (Fintype.card σ + 1)) := by
-  classical
-  rw [rank_firstJetMatrix_eq_finrank_range]
-  refine le_min
-    ((LinearMap.finrank_range_le _).trans_eq (TauCeti.finrank_restrictTotalDegree σ R d)) ?_
-  calc
-    Module.finrank R (LinearMap.range (firstJetMap P d))
-      ≤ Module.finrank R (ι → Option σ → R) := Submodule.finrank_le _
-    _ = Fintype.card ι * (Fintype.card σ + 1) := by
-      simp [Module.finrank_pi_fintype, Fintype.card_option]
+/-- Over a commutative semiring with the strong rank condition, a well-poised configuration has
+full row rank `card ι * (card σ + 1)`. -/
+theorem WellPoised.rank_firstJetMatrix [StrongRankCondition R] [Fintype ι] [Fintype σ]
+    (h : WellPoised P d) :
+    (firstJetMatrix P d).rank = Fintype.card ι * (Fintype.card σ + 1) := by
+  rw [rank_firstJetMatrix_eq_finrank_range, LinearMap.range_eq_top.mpr h, finrank_top,
+    (LinearEquiv.curry R R ι (Option σ)).symm.finrank_eq, Module.finrank_pi, Fintype.card_prod,
+    Fintype.card_option]
 
-/-- **Necessary dimension bound for well-poisedness.** Over a commutative semiring satisfying
-`StrongRankCondition`, if `P` is well poised in degree `d`, then
-`Fintype.card ι * (Fintype.card σ + 1) ≤ (d + Fintype.card σ).choose (Fintype.card σ)`. -/
-theorem WellPoised.card_mul_le [StrongRankCondition R] [Fintype σ] [Fintype ι]
+/-- Over a commutative semiring with the rank condition, a well-poised configuration of `card ι`
+points in `card σ` variables of degree `d` satisfies
+`card ι * (card σ + 1) ≤ (d + card σ).choose (card σ)`. -/
+theorem WellPoised.card_mul_le_choose [RankCondition R] [Fintype ι] [Fintype σ]
     (h : WellPoised P d) :
     Fintype.card ι * (Fintype.card σ + 1) ≤ (d + Fintype.card σ).choose (Fintype.card σ) := by
   classical
-  have hle := LinearMap.finrank_le_finrank_of_surjective (wellPoised_iff.1 h)
-  rw [TauCeti.finrank_restrictTotalDegree] at hle
-  simpa [Module.finrank_pi_fintype, Fintype.card_option] using hle
+  let _ : Fintype {s : σ →₀ ℕ // s.degree ≤ d} := Finsupp.fintypeDegreeLe d
+  have hsurj : Function.Surjective (firstJetMatrix P d).mulVecLin := by
+    rw [Matrix.coe_mulVecLin]
+    exact (firstJetMap_surjective_iff_mulVec_surjective (P := P) (d := d)).mp h
+  have hle := card_le_of_surjective R (firstJetMatrix P d).mulVecLin hsurj
+  rwa [Fintype.card_prod, Fintype.card_option,
+    ← Nat.card_eq_fintype_card (α := {s : σ →₀ ℕ // s.degree ≤ d}),
+    Finsupp.card_degree_le_eq_choose] at hle
 
 end CommSemiring
 
@@ -514,5 +562,132 @@ example :
   intro P
   have hw : WellPoised P 1 := wellPoised_of_subsingleton P le_rfl
   exact ⟨hw, by simpa using (wellPoised_iff_rank).1 hw⟩
+
+section Univariate
+
+private noncomputable def finTwoEquivOption (σ : Type*) [Unique σ] : Fin 2 ≃ Option σ :=
+  (_root_.finSuccEquiv 1).trans (Equiv.optionCongr (Equiv.ofUnique (Fin 1) σ))
+
+private noncomputable def firstJetRowsEquivFinTwo (ι σ R : Type*) [CommSemiring R] [Unique σ] :
+    (ι → Option σ → R) ≃ₗ[R] (ι → Fin 2 → R) :=
+  LinearEquiv.piCongrRight fun _ ↦ LinearEquiv.funCongrLeft R R (finTwoEquivOption σ)
+
+@[simp]
+private theorem firstJetRowsEquivFinTwo_apply {ι σ R : Type*} [CommSemiring R] [Unique σ]
+    (v : ι → Option σ → R) (i : ι) (k : Fin 2) :
+    firstJetRowsEquivFinTwo ι σ R v i k = v i (finTwoEquivOption σ k) := by
+  rw [firstJetRowsEquivFinTwo, LinearEquiv.piCongrRight_apply, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply]
+
+private theorem firstJetMap_unique_eq_hasseJet {σ ι R : Type*} [CommSemiring R] [Unique σ]
+    (P : ι → σ → R) (d : ℕ) (f : restrictTotalDegree σ R d) (i : ι) (k : Fin 2) :
+    firstJetMap P d f i (finTwoEquivOption σ k) =
+      Polynomial.hasseJet (fun i ↦ P i default) (fun _ ↦ 2) (uniqueAlgEquiv R σ f.val) i k := by
+  cases k using Fin.cases with
+  | zero => simp [finTwoEquivOption, -uniqueAlgEquiv_apply, eval_uniqueAlgEquiv]
+  | succ j =>
+    rw [finTwoEquivOption, Equiv.trans_apply, _root_.finSuccEquiv_succ]
+    simp [-uniqueAlgEquiv_apply, ← uniqueAlgEquiv_pderiv (default : σ), eval_uniqueAlgEquiv,
+      Fin.eq_zero j]
+
+private theorem firstJetRowsEquivFinTwo_comp_firstJetMap_comp_inclusion
+    [CommSemiring R] [Unique σ] [Fintype ι] (P : ι → σ → R) {d : ℕ}
+    (hd : ∑ _ : ι, 2 ≤ d + 1) :
+    ((firstJetRowsEquivFinTwo ι σ R).toLinearMap ∘ₗ firstJetMap P d) ∘ₗ
+        ((restrictTotalDegreeEquivDegreeLT σ R d).symm.toLinearMap ∘ₗ
+          Submodule.inclusion (Polynomial.degreeLT_mono hd)) =
+      Polynomial.hermiteJet (fun i ↦ P i default) (fun _ ↦ 2) := by
+  ext f i k
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, firstJetRowsEquivFinTwo_apply,
+    firstJetMap_unique_eq_hasseJet, coe_restrictTotalDegreeEquivDegreeLT_symm_apply,
+    Submodule.coe_inclusion, AlgEquiv.apply_symm_apply, Polynomial.hermiteJet_apply]
+
+private theorem sum_const_two (ι : Type*) [Fintype ι] :
+    ∑ _ : ι, 2 = 2 * Fintype.card ι := by
+  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
+
+/-- **Univariate Hermite injectivity** for double points over a commutative ring: when the node
+differences are units and `d + 1 ≤ 2 * card ι`, `firstJetMap P d` is injective. -/
+theorem firstJetMap_injective_of_unique [CommRing R] [Unique σ] [Fintype ι] {P : ι → σ → R}
+    (hP : Pairwise fun i j ↦ IsUnit (P i default - P j default)) {d : ℕ}
+    (hd : d + 1 ≤ 2 * Fintype.card ι) :
+    Function.Injective (firstJetMap P d) := by
+  rw [injective_iff_map_eq_zero]
+  intro f hf
+  have hsum : d + 1 ≤ ∑ _ : ι, 2 := hd.trans_eq (sum_const_two ι).symm
+  let q : Polynomial.degreeLT R (∑ _ : ι, 2) :=
+    Submodule.inclusion (Polynomial.degreeLT_mono hsum) (restrictTotalDegreeEquivDegreeLT σ R d f)
+  have hq : Polynomial.hermiteJet (fun i ↦ P i default) (fun _ ↦ 2) q = 0 := by
+    ext i k
+    rw [Polynomial.hermiteJet_apply, Submodule.coe_inclusion,
+      coe_restrictTotalDegreeEquivDegreeLT_apply,
+      ← firstJetMap_unique_eq_hasseJet P d f i k, hf]
+    simp
+  have hq0 := (Polynomial.hermiteJet_bijective_of_pairwise_isUnit_sub hP (fun _ ↦ 2)).injective
+    (hq.trans (map_zero _).symm)
+  have hf0 : uniqueAlgEquiv R σ f.val = 0 := by
+    simpa [q] using congrArg Subtype.val hq0
+  exact Subtype.ext ((uniqueAlgEquiv R σ).injective (hf0.trans (map_zero _).symm))
+
+/-- **Univariate Hermite surjectivity** for double points over a commutative ring: when the node
+differences are units and `2 * card ι ≤ d + 1`, `P` is well poised in degree `d`. -/
+theorem wellPoised_of_unique [CommRing R] [Unique σ] [Fintype ι] {P : ι → σ → R}
+    (hP : Pairwise fun i j ↦ IsUnit (P i default - P j default)) {d : ℕ}
+    (hd : 2 * Fintype.card ι ≤ d + 1) :
+    WellPoised P d := by
+  have hle : ∑ _ : ι, 2 ≤ d + 1 := (sum_const_two ι).trans_le hd
+  have hsurj : Function.Surjective
+      (((firstJetRowsEquivFinTwo ι σ R).toLinearMap ∘ₗ firstJetMap P d) ∘ₗ
+        ((restrictTotalDegreeEquivDegreeLT σ R d).symm.toLinearMap ∘ₗ
+          Submodule.inclusion (Polynomial.degreeLT_mono hle))) := by
+    rw [firstJetRowsEquivFinTwo_comp_firstJetMap_comp_inclusion P hle]
+    exact (Polynomial.hermiteJet_bijective_of_pairwise_isUnit_sub hP (fun _ ↦ 2)).surjective
+  rw [wellPoised_iff, ← EquivLike.comp_surjective (firstJetMap P d) (firstJetRowsEquivFinTwo ι σ R)]
+  exact Function.Surjective.of_comp hsurj
+
+/-- **Univariate Hermite interpolation rank.** Over any commutative ring with the strong rank
+condition, for univariate points `P : ι → σ → R` (`[Unique σ]`) whose pairwise differences are
+units, the monomial first-jet matrix in degree `d` has exact rank `min (d + 1) (2 * card ι)`. -/
+theorem rank_firstJetMatrix_of_unique [CommRing R] [StrongRankCondition R] [Unique σ] [Fintype ι]
+    {P : ι → σ → R} (hP : Pairwise fun i j ↦ IsUnit (P i default - P j default)) (d : ℕ) :
+    (firstJetMatrix P d).rank = min (d + 1) (2 * Fintype.card ι) := by
+  rcases le_total (d + 1) (2 * Fintype.card ι) with hle | hge
+  · rw [min_eq_left hle, rank_firstJetMatrix_eq_finrank_range,
+      LinearMap.finrank_range_of_inj (firstJetMap_injective_of_unique hP hle),
+      finrank_restrictTotalDegree, Fintype.card_unique (α := σ), Nat.choose_one_right]
+  · rw [min_eq_right hge, (wellPoised_of_unique hP hge).rank_firstJetMatrix,
+      Fintype.card_unique (α := σ), mul_comm]
+
+/-- Over any nontrivial commutative ring, univariate double points `P : ι → σ → R` (`[Unique σ]`)
+with pairwise unit differences are well poised in degree `d` if and only if `2 * card ι ≤ d + 1`. -/
+theorem wellPoised_iff_of_unique [CommRing R] [Nontrivial R] [Unique σ] [Fintype ι]
+    {P : ι → σ → R} (hP : Pairwise fun i j ↦ IsUnit (P i default - P j default)) (d : ℕ) :
+    WellPoised P d ↔ 2 * Fintype.card ι ≤ d + 1 := by
+  refine ⟨fun h ↦ ?_, wellPoised_of_unique hP⟩
+  have hle := h.card_mul_le_choose
+  rw [Fintype.card_unique (α := σ), Nat.choose_one_right] at hle
+  omega
+
+private theorem pairwise_isUnit_sub_default_of_injective {k : Type*} [Field k] [Unique σ]
+    {P : ι → σ → k} (hP : Function.Injective P) :
+    Pairwise fun i j ↦ IsUnit (P i default - P j default) :=
+  fun _ _ hij ↦
+    (sub_ne_zero.2 fun h ↦ hij (hP (funext fun s ↦ by rw [Unique.eq_default s, h]))).isUnit
+
+/-- Over any field, for distinct univariate points `P : ι → σ → k` (`[Unique σ]`), the monomial
+first-jet matrix in degree `d` has exact rank `min (d + 1) (2 * card ι)`. -/
+theorem rank_firstJetMatrix_of_unique_of_injective {k : Type*} [Field k] [Unique σ] [Fintype ι]
+    {P : ι → σ → k} (hP : Function.Injective P) (d : ℕ) :
+    (firstJetMatrix P d).rank = min (d + 1) (2 * Fintype.card ι) :=
+  rank_firstJetMatrix_of_unique (pairwise_isUnit_sub_default_of_injective hP) d
+
+/-- Over any field, distinct univariate double points `P : ι → σ → k` (`[Unique σ]`) are
+well poised in degree `d` if and only if `2 * card ι ≤ d + 1`. -/
+theorem wellPoised_iff_of_unique_of_injective {k : Type*} [Field k] [Unique σ] [Fintype ι]
+    {P : ι → σ → k} (hP : Function.Injective P) (d : ℕ) :
+    WellPoised P d ↔ 2 * Fintype.card ι ≤ d + 1 :=
+  wellPoised_iff_of_unique (pairwise_isUnit_sub_default_of_injective hP) d
+
+end Univariate
 
 end TauCeti
