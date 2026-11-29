@@ -228,7 +228,7 @@ private def neighbourhoodOverIso :
 étale neighbourhoods. The cone is taken over the affine base. -/
 def neighbourhoodLimitCone : Cone (neighbourhoodOverDiagram R Ω) :=
   (Cone.postcompose (neighbourhoodOverIso R Ω).hom).obj
-    ((algSpec (.of R)).mapCone (algebraCocone R Ω).op)
+    ((algSpec (.of R)).mapCone (colimit.cocone (algebraFunctor R Ω)).op)
 
 /-- The spectrum of the pointed étale algebra colimit is the inverse limit of the pointed
 affine étale neighbourhoods over the affine base. -/
@@ -236,25 +236,36 @@ def neighbourhoodLimitConeIsLimit : IsLimit (neighbourhoodLimitCone R Ω) := by
   have : PreservesLimitsOfSize.{u, u + 1} (algSpec (CommRingCat.of R)) :=
     AlgebraicGeometry.preservesLimitsOfSize_algSpec
   exact (IsLimit.postcomposeHomEquiv (neighbourhoodOverIso R Ω) _).symm
-    (isLimitOfPreserves (algSpec (.of R)) (algebraCoconeIsColimit R Ω).op)
+    (isLimitOfPreserves (algSpec (.of R)) (colimit.isColimit (algebraFunctor R Ω)).op)
 
 /-- The limit is the spectrum of the pointed algebra colimit over the original base. -/
 def neighbourhoodLimitConePointIso :
     (neighbourhoodLimitCone R Ω).pt ≅ Over.mk (Spec.algebraMap R (algebra R Ω)) :=
-  TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R) (algebra R Ω)
+  eqToIso (congrArg (fun B : CommAlgCat R ↦ (algSpec (.of R)).obj (op B))
+      (algebra_eq_colimit R Ω).symm) ≪≫
+    TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R) (algebra R Ω)
+
+private theorem algSpec_map_left_heq {A B C : CommAlgCat.{u} R}
+    {f : A ⟶ B} {g : A ⟶ C} (h : B = C) (hg : f ≫ eqToHom h = g) :
+    HEq ((algSpec (.of R)).map f.op).left ((algSpec (.of R)).map g.op).left := by
+  subst C
+  rw [eqToHom_refl, Category.comp_id] at hg
+  rw [hg]
 
 /-- The leg to a pointed algebra is induced by its canonical map to the colimit algebra. -/
 theorem neighbourhoodLimitCone_π_app_left (B : Neighbourhood R Ω) :
     HEq ((neighbourhoodLimitCone R Ω).π.app (op B)).left
       (Spec.map (CommRingCat.ofHom (stage R Ω B).toRingHom)) := by
-  apply heq_of_eq
-  -- The scheme map of a cone leg is the spectrum of a stage map followed by the
-  -- comparison with the corresponding geometric neighbourhood.
-  change ((algSpec (.of R)).map ((algebraCocone R Ω).ι.app B).op ≫
-    (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := CommRingCat.of R) B.obj.left).hom).left = _
-  rw [algebraCocone_ι_app]
-  simp only [Over.comp_left, TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk_hom_left]
-  rfl
+  have h : ((neighbourhoodLimitCone R Ω).π.app (op B)).left =
+      ((algSpec (.of R)).map (colimit.ι (algebraFunctor R Ω) B).op).left := by
+    -- The cone leg composes the stage injection with the comparison over the base.
+    change (((algSpec (.of R)).map (colimit.ι (algebraFunctor R Ω) B).op) ≫
+      (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk
+        (R := CommRingCat.of R) B.obj.left).hom).left = _
+    rw [Over.comp_left, TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk_hom_left]
+    erw [Category.comp_id]
+  exact (heq_of_eq h).trans (algSpec_map_left_heq R (algebra_eq_colimit R Ω).symm
+    (colimit_ι_comp_eqToHom_algebra_eq_colimit R Ω B))
 
 /-- Pulling the neighbourhood cone back along a scheme morphism gives the system of
 étale neighbourhoods of the source used by direct image. -/

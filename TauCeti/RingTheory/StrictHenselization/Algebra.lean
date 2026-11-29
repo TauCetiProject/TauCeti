@@ -218,17 +218,17 @@ noncomputable def algebraCoconeIsColimit : IsColimit (algebraCocone R Ω) where
     rw [desc_comp_stage]
     exact congrArg CommAlgCat.Hom.hom (hf B)
 
-/-- The canonical cocone has the strict henselization algebra as its point. -/
-theorem algebraCocone_pt : (algebraCocone R Ω).pt = algebra R Ω := by
-  unfold algebraCocone
-  rfl
+/-- The strict-henselization algebra is the chosen colimit of all its pointed
+étale neighbourhoods. -/
+theorem algebra_eq_colimit : algebra R Ω = colimit (algebraFunctor R Ω) :=
+  SmallFilteredAlgebraColimit.algebra_eq_colimit (algebraFunctor R Ω)
 
-/-- The legs of the canonical cocone are the stage maps. -/
-@[simp]
-theorem algebraCocone_ι_app (B : Neighbourhood R Ω) :
-    (algebraCocone R Ω).ι.app B = CommAlgCat.ofHom (stage R Ω B) := by
-  unfold algebraCocone
-  rfl
+/-- The colimit injection is the stage map under the chosen-colimit identification. -/
+@[reassoc]
+theorem colimit_ι_comp_eqToHom_algebra_eq_colimit (B : Neighbourhood R Ω) :
+    colimit.ι (algebraFunctor R Ω) B ≫ eqToHom (algebra_eq_colimit R Ω).symm =
+      CommAlgCat.ofHom (stage R Ω B) :=
+  SmallFilteredAlgebraColimit.colimit_ι_comp_eqToHom_algebra_eq_colimit (algebraFunctor R Ω) B
 
 /-- The pointings induce a map from the colimit to the chosen algebra. -/
 noncomputable def toTarget : algebra R Ω →ₐ[R] Ω :=
