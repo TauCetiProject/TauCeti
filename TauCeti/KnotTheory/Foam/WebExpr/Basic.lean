@@ -63,15 +63,15 @@ def IsUpward (s : WebBoundary Λ) : Prop := ∀ x ∈ s, x.2 = true
     IsUpward (s ++ t) ↔ IsUpward s ∧ IsUpward t := by simp [IsUpward, or_imp, forall_and]
 
 /-- The signed sum of labels. Downward strands contribute the negative of their label. -/
-def weight [AddCommGroup Λ] (s : WebBoundary Λ) : Λ :=
+def weight [AddGroup Λ] (s : WebBoundary Λ) : Λ :=
   (List.map (fun x ↦ if x.2 then x.1 else -x.1) s).sum
 
-@[simp] theorem weight_nil [AddCommGroup Λ] : weight ([] : WebBoundary Λ) = 0 := (rfl)
+@[simp] theorem weight_nil [AddGroup Λ] : weight ([] : WebBoundary Λ) = 0 := (rfl)
 
-@[simp] theorem weight_cons [AddCommGroup Λ] (a : Λ) (b : Bool) (s : WebBoundary Λ) :
+@[simp] theorem weight_cons [AddGroup Λ] (a : Λ) (b : Bool) (s : WebBoundary Λ) :
     weight ((a, b) :: s) = (if b then a else -a) + weight s := (rfl)
 
-@[simp] theorem weight_append [AddCommGroup Λ] (s t : WebBoundary Λ) :
+@[simp] theorem weight_append [AddGroup Λ] (s t : WebBoundary Λ) :
     weight (s ++ t) = weight s + weight t := by simp [weight]
 
 end WebBoundary
@@ -337,7 +337,7 @@ theorem vertexCount_add_length_mod_two (f : WebExpr Λ s t) :
   omega
 
 /-- Raw web expressions conserve the signed boundary label weight. -/
-theorem weight_eq {Λ : Type u} [AddCommGroup Λ] {s t : WebBoundary Λ}
+theorem weight_eq {Λ : Type u} [AddGroup Λ] {s t : WebBoundary Λ}
     (f : WebExpr Λ s t) :
     WebBoundary.weight s = WebBoundary.weight t := by
   induction f with

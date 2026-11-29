@@ -39,14 +39,14 @@ namespace WebBoundary
 variable {Λ : Type u}
 
 /-- Duality negates the signed label weight. -/
-@[simp] theorem weight_invRev [AddCommGroup Λ] (s : WebBoundary Λ) :
+@[simp] theorem weight_invRev [AddGroup Λ] (s : WebBoundary Λ) :
     weight (FreeGroup.invRev s) = -weight s := by
   induction s with
   | nil => simp
   | cons x s ih =>
     rcases x with ⟨a, b⟩
     rw [FreeGroup.invRev_cons, weight_append, ih]
-    cases b <;> simp [FreeGroup.invRev, add_comm]
+    cases b <;> simp [FreeGroup.invRev, neg_add_rev]
 
 end WebBoundary
 
