@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Data.ENat.Lattice
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Basic
-import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
+import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Relative
 
 /-!
 # Cup length in Alexander–Spanier cohomology
@@ -19,22 +18,15 @@ of the nonzero cup products `a₁ ⌣ ⋯ ⌣ aₙ` of classes `aᵢ` of positiv
 Alexander–Spanier cohomology `H*(X; Λ)` (`TauCeti.AlexanderSpanier.IsPositiveDegreeCupProduct`),
 the supremum of the empty collection being `0`.
 
-The cup-length estimates rest on the following vanishing statements.
-
-* **Cup products vanish on unions.** If `α` restricts to zero on an open set `U` and `β` restricts
-  to zero on an open set `V`, then `α ⌣ β` restricts to zero on `U ∪ V`
-  (`TauCeti.AlexanderSpanier.cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero`). A class that
-  restricts to zero on `U` is represented by a cocycle which is itself locally zero on `U`
-  (`TauCeti.AlexanderSpanier.exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero`), and the
-  cup product of a cocycle locally zero on `U` with one locally zero on `V` is locally zero on
-  `U ∪ V`.
-* **Products vanish on covers by their factors.** A product `a₁ ⌣ ⋯ ⌣ aₙ` of positive-degree
-  classes restricts to zero on `U₁ ∪ ⋯ ∪ Uₙ` whenever each `Uᵢ` is open and `aᵢ` restricts to zero
-  on it (`TauCeti.AlexanderSpanier.IsPositiveDegreeCupProduct.exists_factors`).
+The cup-length estimates rest on the following vanishing statement: a product `a₁ ⌣ ⋯ ⌣ aₙ` of
+positive-degree classes restricts to zero on `U₁ ∪ ⋯ ∪ Uₙ` whenever each `Uᵢ` is open and `aᵢ`
+restricts to zero on it (`TauCeti.AlexanderSpanier.IsPositiveDegreeCupProduct.exists_factors`). It
+follows by induction from the vanishing of cup products on unions of open sets,
+`TauCeti.AlexanderSpanier.cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero`.
 
 Together with the vanishing of positive-degree classes near points of any space
-(`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`), these are the
-inputs of the cup-length bound for flows with a Lyapunov function on compact spaces,
+(`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`), this is the
+input of the cup-length bound for flows with a Lyapunov function on compact spaces,
 `Flow.cupLength_add_one_le_encard`. Neither local contractibility nor any other local property of
 `X` enters.
 
@@ -46,12 +38,10 @@ inputs of the cup-length bound for flows with a Lyapunov function on compact spa
 
 ## Main results
 
-* `TauCeti.AlexanderSpanier.cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero`: cup products
-  vanish on unions of open sets.
 * `TauCeti.AlexanderSpanier.IsPositiveDegreeCupProduct.exists_factors`: a product of
   positive-degree classes vanishes on a union of open sets on which its factors vanish.
-* `TauCeti.AlexanderSpanier.le_cupLength`, `TauCeti.AlexanderSpanier.cupLength_le_iff`: the
-  defining bounds of the cup length.
+* `TauCeti.AlexanderSpanier.le_cupLength`, `TauCeti.AlexanderSpanier.cupLength_le_iff`,
+  `TauCeti.AlexanderSpanier.cupLength_add_le_iff`: the defining bounds of the cup length.
 
 ## References
 
@@ -69,52 +59,6 @@ open CategoryTheory Filter HomologicalComplex Set Topology
 universe w u v
 
 namespace TauCeti.AlexanderSpanier
-
-/-! ### Cup products vanish on unions -/
-
-section Union
-
-variable {R : Type w} [CommRing R] {X : Type u} [TopologicalSpace X] {Λ : Type v} [Ring Λ]
-  [Algebra R Λ]
-
-/-- **Cup products vanish on unions.** If a class `α` restricts to zero on an open set `U` and a
-class `β` restricts to zero on an open set `V`, then their cup product `α ⌣ β` restricts to zero
-on `U ∪ V`. -/
-theorem cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero {U V : Set X} (hU : IsOpen U)
-    (hV : IsOpen V) {p q n : ℕ} (h : p + q = n) {α : cohomology R X Λ p}
-    {β : cohomology R X Λ q} (hα : (cohomologyMap R Λ (ContinuousMap.subtypeVal U) p).hom α = 0)
-    (hβ : (cohomologyMap R Λ (ContinuousMap.subtypeVal V) q).hom β = 0) :
-    (cohomologyMap R Λ (ContinuousMap.subtypeVal (U ∪ V)) n).hom
-      (cohomologyCup R X Λ p q n h α β) = 0 := by
-  obtain ⟨z, φ, rfl, hzφ, hφ⟩ := exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero α hα
-  obtain ⟨w, ψ, rfl, hwψ, hψ⟩ := exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero β hβ
-  rw [cohomologyCup_homologyπ, HomologicalComplex.moduleCat_homologyMap_homologyπ]
-  -- The restriction of the product cocycle is already zero as a cochain on `U ∪ V`.
-  have hzw : ((cochainComplex R X Λ).iCycles n).hom
-      (TauCeti.CochainComplex.moduleCatCyclesMap₂ (cup R X Λ) (fun _ _ _ h a b ↦ d_cup h a b)
-        p q n h z w) =
-        cochainClass R X Λ n fun y ↦ φ (y ∘ Fin.castLE (by omega)) *
-          ψ (y ∘ fun i ↦ Fin.cast (by omega) (Fin.natAdd p i)) := by
-    rw [TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂, hzφ, hwψ, cup_cochainClass]
-  suffices hc : (HomologicalComplex.cyclesMap
-      (cochainComplexMap R Λ (ContinuousMap.subtypeVal (U ∪ V))) n).hom
-        (TauCeti.CochainComplex.moduleCatCyclesMap₂ (cup R X Λ) (fun _ _ _ h a b ↦ d_cup h a b)
-          p q n h z w) = 0 by
-    rw [hc, map_zero]
-  refine HomologicalComplex.moduleCat_iCycles_injective (cochainComplex R (U ∪ V : Set X) Λ) n ?_
-  rw [iCycles_cyclesMap_apply_of_eq_cochainClass _ hzw, map_zero, cochainClass_eq_zero_iff]
-  refine isLocallyZero_iff.2 fun x ↦ ?_
-  rcases x.property with hxU | hxV
-  · obtain ⟨N, hN, hφN⟩ := exists_mem_nhds_of_isLocallyZero_restrict hU hφ hxU
-    refine ⟨Subtype.val ⁻¹' N, continuous_subtypeVal.continuousAt.preimage_mem_nhds hN,
-      fun y hy ↦ ?_⟩
-    exact mul_eq_zero_of_left (hφN _ fun i ↦ hy _) _
-  · obtain ⟨N, hN, hψN⟩ := exists_mem_nhds_of_isLocallyZero_restrict hV hψ hxV
-    refine ⟨Subtype.val ⁻¹' N, continuous_subtypeVal.continuousAt.preimage_mem_nhds hN,
-      fun y hy ↦ ?_⟩
-    exact mul_eq_zero_of_right _ (hψN _ fun i ↦ hy _)
-
-end Union
 
 /-! ### Cup length -/
 
@@ -158,6 +102,20 @@ theorem cupLength_le_iff {m : ℕ∞} :
     cupLength R X Λ ≤ m ↔ ∀ (n d : ℕ) (x : cohomology R X Λ d),
       IsPositiveDegreeCupProduct R X Λ n x → x ≠ 0 → (n : ℕ∞) ≤ m := by
   simp only [cupLength, iSup₂_le_iff, forall_exists_index, and_imp]
+
+/-- The cup length plus `k` is at most `m` exactly when `k ≤ m` and every nonzero product of
+positive-degree classes has length `n` with `n + k ≤ m`. -/
+theorem cupLength_add_le_iff {k m : ℕ∞} :
+    cupLength R X Λ + k ≤ m ↔ k ≤ m ∧ ∀ (n d : ℕ) (x : cohomology R X Λ d),
+      IsPositiveDegreeCupProduct R X Λ n x → x ≠ 0 → (n : ℕ∞) + k ≤ m := by
+  refine ⟨fun h ↦ ⟨le_add_self.trans h, fun n d x hx hx0 ↦ ?_⟩, fun ⟨hk, h⟩ ↦ ?_⟩
+  · grw [le_cupLength hx hx0]
+    exact h
+  by_cases hne : ∃ (n d : ℕ) (x : cohomology R X Λ d), IsPositiveDegreeCupProduct R X Λ n x ∧ x ≠ 0
+  · rw [cupLength, ENat.biSup_add' hne]
+    exact iSup₂_le fun n ⟨d, x, hx, hx0⟩ ↦ h n d x hx hx0
+  · rwa [nonpos_iff_eq_zero.1 (cupLength_le_iff.2 fun n d x hx hx0 ↦
+      (hne ⟨n, d, x, hx, hx0⟩).elim), zero_add]
 
 /-- **A product vanishes on a union of open sets on which its factors vanish.** A product
 `a₁ ⌣ ⋯ ⌣ aₙ` of positive-degree classes restricts to zero on `U₁ ∪ ⋯ ∪ Uₙ` whenever each `Uᵢ` is

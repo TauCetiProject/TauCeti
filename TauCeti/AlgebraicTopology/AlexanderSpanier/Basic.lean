@@ -133,14 +133,14 @@ lemma IsLocallyZero.apply_const [Zero M] {φ : (ι → X) → M} (hφ : IsLocall
   obtain ⟨U, hU, hφU⟩ := hφ x
   exact hφU _ fun _ ↦ mem_of_mem_nhds hU
 
-/-- A function on tuples which is locally zero on an open set `U` vanishes on the tuples of points
-of some neighbourhood in `X` of each point of `U`. -/
-lemma exists_mem_nhds_of_isLocallyZero_restrict [Zero M] {U : Set X} (hU : IsOpen U)
-    {φ : (ι → X) → M} (hφ : IsLocallyZero fun y : ι → U ↦ φ (Subtype.val ∘ y)) {x : X}
-    (hx : x ∈ U) : ∃ N ∈ 𝓝 x, ∀ y : ι → X, (∀ i, y i ∈ N) → φ y = 0 := by
-  obtain ⟨N, hN, hφN⟩ := hφ ⟨x, hx⟩
-  obtain ⟨N', hN', hN'N⟩ := (mem_nhds_subtype U ⟨x, hx⟩ N).1 hN
-  exact ⟨N' ∩ U, inter_mem hN' (hU.mem_nhds hx), fun y hy ↦
+/-- A function on tuples which is locally zero on a neighbourhood `U` of `x` vanishes on the tuples
+of points of some neighbourhood of `x` in `X`. -/
+lemma exists_mem_nhds_of_isLocallyZero_restrict [Zero M] {U : Set X} {x : X} (hU : U ∈ 𝓝 x)
+    {φ : (ι → X) → M} (hφ : IsLocallyZero fun y : ι → U ↦ φ (Subtype.val ∘ y)) :
+    ∃ N ∈ 𝓝 x, ∀ y : ι → X, (∀ i, y i ∈ N) → φ y = 0 := by
+  obtain ⟨N, hN, hφN⟩ := hφ ⟨x, mem_of_mem_nhds hU⟩
+  obtain ⟨N', hN', hN'N⟩ := (mem_nhds_subtype U ⟨x, mem_of_mem_nhds hU⟩ N).1 hN
+  exact ⟨N' ∩ U, inter_mem hN' hU, fun y hy ↦
     hφN (fun i ↦ ⟨y i, (hy i).2⟩) fun i ↦ hN'N (hy i).1⟩
 
 /-- On one-element tuples, a function is locally zero exactly when it is zero. -/
@@ -374,14 +374,19 @@ lemma cohomologyMap_comp (f : C(Y, X)) (g : C(Z, Y)) (n : ℕ) :
     cohomologyMap R M (f.comp g) n = cohomologyMap R M f n ≫ cohomologyMap R M g n := by
   rw [cohomologyMap, cochainComplexMap_comp, HomologicalComplex.homologyMap_comp]
 
+/-- Functoriality of Alexander–Spanier cohomology, applied to a class. -/
+lemma cohomologyMap_comp_apply (f : C(Y, X)) (g : C(Z, Y)) (n : ℕ) (c : cohomology R X M n) :
+    (cohomologyMap R M (f.comp g) n).hom c =
+      (cohomologyMap R M g n).hom ((cohomologyMap R M f n).hom c) := by
+  rw [cohomologyMap_comp, ConcreteCategory.comp_apply]
+
 /-- A class of `H^n(X; M)` that restricts to zero on a subspace `U` restricts to zero on every
 subspace `N ⊆ U`. -/
 theorem cohomologyMap_subtypeVal_apply_eq_zero_of_subset {N U : Set X} (hNU : N ⊆ U) {n : ℕ}
     {c : cohomology R X M n}
     (hc : (cohomologyMap R M (ContinuousMap.subtypeVal U) n).hom c = 0) :
     (cohomologyMap R M (ContinuousMap.subtypeVal N) n).hom c = 0 := by
-  rw [← ContinuousMap.subtypeVal_comp_inclusion hNU, cohomologyMap_comp,
-    ConcreteCategory.comp_apply, hc, map_zero]
+  rw [← ContinuousMap.subtypeVal_comp_inclusion hNU, cohomologyMap_comp_apply, hc, map_zero]
 
 /-- Restriction to the whole space loses nothing: a class of `H^n(X; M)` restricts to zero on
 `Set.univ` exactly when it is zero. -/
@@ -394,8 +399,8 @@ theorem cohomologyMap_subtypeVal_univ_apply_eq_zero_iff {n : ℕ} {c : cohomolog
   have hid : (ContinuousMap.subtypeVal Set.univ).comp e = ContinuousMap.id X :=
     ContinuousMap.ext fun _ ↦ rfl
   have hc' := congrArg (cohomologyMap R M e n).hom hc
-  rwa [← ConcreteCategory.comp_apply, ← cohomologyMap_comp, hid, cohomologyMap_id, map_zero,
-    ConcreteCategory.id_apply] at hc'
+  rwa [← cohomologyMap_comp_apply, hid, cohomologyMap_id, map_zero, ConcreteCategory.id_apply]
+    at hc'
 
 variable {R M} in
 /-- If the cocycle `z` is represented by `φ`, then its pullback along `f` is represented by

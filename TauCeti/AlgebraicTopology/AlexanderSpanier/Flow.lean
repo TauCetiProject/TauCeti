@@ -78,11 +78,7 @@ compact space `α`: it is homotopic to the identity through the time-`u t` maps,
 private lemma cohomologyMap_apply_eq_self [CompactSpace α] (t : ℝ) {p : ℕ}
     (c : cohomology R α Λ p) :
     (cohomologyMap R Λ ⟨ϕ t, ϕ.continuous_toFun t⟩ p).hom c = c := by
-  have hϕ : (⟨ϕ t, ϕ.continuous_toFun t⟩ : C(α, α)).Homotopic (ContinuousMap.id α) :=
-    ϕ.homotopic_of_eq_apply Topology.IsEmbedding.id continuous_id continuous_const
-      continuous_const (τ₀ := fun _ ↦ t) (τ₁ := fun _ ↦ 0) (fun _ ↦ rfl)
-      (fun x ↦ (map_zero_apply ϕ x).symm) fun x u _ ↦ mem_range_self _
-  rw [cohomologyMap_eq_of_homotopic R Λ hϕ, cohomologyMap_id,
+  rw [cohomologyMap_eq_of_homotopic R Λ (ϕ.homotopic_id t), cohomologyMap_id,
     CategoryTheory.ConcreteCategory.id_apply]
 
 /-- A class which restricts to zero on `U` restricts to zero on the preimage of `U` under every
@@ -97,9 +93,8 @@ private lemma cohomologyMap_subtypeVal_preimage_eq_zero [CompactSpace α] (t : �
   have hcomp : (ContinuousMap.subtypeVal U).comp r =
       (⟨ϕ t, ϕ.continuous_toFun t⟩ : C(α, α)).comp (ContinuousMap.subtypeVal (ϕ t ⁻¹' U)) :=
     ContinuousMap.ext fun _ ↦ rfl
-  rw [← cohomologyMap_apply_eq_self R Λ (ϕ := ϕ) t c, ← CategoryTheory.ConcreteCategory.comp_apply,
-    ← cohomologyMap_comp, ← hcomp, cohomologyMap_comp, CategoryTheory.ConcreteCategory.comp_apply,
-    hc, _root_.map_zero]
+  rw [← cohomologyMap_apply_eq_self R Λ (ϕ := ϕ) t c, ← cohomologyMap_comp_apply, ← hcomp,
+    cohomologyMap_comp_apply, hc, _root_.map_zero]
 
 /-- The index of a set `A` for a family `a` of cohomology classes: the least size of an open cover
 of `A` on whose members every class of the family restricts to zero. -/
@@ -211,18 +206,6 @@ theorem cupLength_add_one_le_encard [CompactSpace α] [Nonempty α] (hWc : Conti
       (index_univ_le_encard hWc hW monotone_vanishingCoverIndex vanishingCoverIndex_empty
         vanishingCoverIndex_union_le (fun t _ ↦ vanishingCoverIndex_preimage_le t)
         fun x _ ↦ exists_mem_nhds_vanishingCoverIndex_le_one ha x)
-  -- Assemble: if there are `m + 1` rest points, every nonzero product has length at most `m`.
-  cases hN : {x | ∀ t, ϕ t x = x}.encard with
-  | top => exact le_top
-  | coe N =>
-    obtain ⟨m, rfl⟩ : ∃ m, N = m + 1 := Nat.exists_eq_add_one.2 (by
-      have := (Set.one_le_encard_iff_nonempty.2 hrest).trans_eq hN
-      exact_mod_cast this)
-    push_cast
-    gcongr
-    refine cupLength_le_iff.2 fun n d x hx hx0 ↦ ?_
-    have := (key n d x hx hx0).trans_eq hN
-    push_cast at this
-    exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 this
+  exact cupLength_add_le_iff.2 ⟨Set.one_le_encard_iff_nonempty.2 hrest, key⟩
 
 end Flow
