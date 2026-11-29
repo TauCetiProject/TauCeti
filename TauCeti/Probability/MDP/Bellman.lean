@@ -250,6 +250,7 @@ theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
 optimal value. -/
 theorem le_optimalValue_of_le_bellman (hγ : γ < 1) {v : BoundedFn S}
     (hv : ∀ s, v s ≤ M.bellman γ v s) (s : S) : v s ≤ M.optimalValue γ s := by
+  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
   let : Preorder (BoundedFn S) := Preorder.lift fun w : BoundedFn S ↦ ⇑w
   have hm : Monotone (M.bellman γ) := fun _ _ h ↦ M.bellman_mono γ h
   exact ge_of_tendsto' (((lp.lipschitzWith_one_eval ∞ s).continuous.tendsto _).comp
