@@ -76,10 +76,10 @@ section UnitaryOne
 -- The type of `innerForm` depends on `group`, so its value can only be stated once `group` reduces.
 @[expose]
 def unitaryOneOfBilinForm
-    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitary (Fin 1) ℂ).matrixLieAlgebra)
+    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitaryGroup (Fin 1) ℂ).matrixLieAlgebra)
     (hSymm : B.IsSymm) (hPos : B.toQuadraticMap.PosDef) :
     CompactMatrixStructureGroup (Fin 1) where
-  group := ClosedSubgroup.unitary (Fin 1) ℂ
+  group := ClosedSubgroup.unitaryGroup (Fin 1) ℂ
   innerForm := B
   isSymm_innerForm := hSymm
   posDef_innerForm := hPos
@@ -89,16 +89,16 @@ def unitaryOneOfBilinForm
 /-- The underlying subgroup of `unitaryOneOfBilinForm` is `U(1)`. -/
 @[simp]
 theorem unitaryOneOfBilinForm_group
-    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitary (Fin 1) ℂ).matrixLieAlgebra)
+    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitaryGroup (Fin 1) ℂ).matrixLieAlgebra)
     (hSymm : B.IsSymm) (hPos : B.toQuadraticMap.PosDef) :
-    (unitaryOneOfBilinForm B hSymm hPos).group = ClosedSubgroup.unitary (Fin 1) ℂ := (rfl)
+    (unitaryOneOfBilinForm B hSymm hPos).group = ClosedSubgroup.unitaryGroup (Fin 1) ℂ := (rfl)
 
 /-- The inner product of `unitaryOneOfBilinForm B` evaluates to `B`. -/
 @[simp]
 theorem unitaryOneOfBilinForm_innerForm_apply
-    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitary (Fin 1) ℂ).matrixLieAlgebra)
+    (B : LinearMap.BilinForm ℝ (ClosedSubgroup.unitaryGroup (Fin 1) ℂ).matrixLieAlgebra)
     (hSymm : B.IsSymm) (hPos : B.toQuadraticMap.PosDef)
-    (X Y : (ClosedSubgroup.unitary (Fin 1) ℂ).matrixLieAlgebra) :
+    (X Y : (ClosedSubgroup.unitaryGroup (Fin 1) ℂ).matrixLieAlgebra) :
     (unitaryOneOfBilinForm B hSymm hPos).innerForm X Y = B X Y := (rfl)
 
 end UnitaryOne

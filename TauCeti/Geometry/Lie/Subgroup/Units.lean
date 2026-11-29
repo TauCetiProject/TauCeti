@@ -351,6 +351,7 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_one
       leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply,
       leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
       EmbeddedLieSubgroupData.lieMapSubtypeVal_apply]
+    -- Both sides are `leftInvariantDerivationEquivGroupLieAlgebra _ _ (lieMap d.subtypeVal D)`.
     rfl
   have hcomp :
       (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) (1 : K)).toLinearMap.comp
@@ -363,6 +364,8 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_one
       (LinearEquiv.range eK.toLinearEquiv),
     hcomp, LinearMap.range_comp, ← LieHom.range_toSubmodule, d.range_lieMapSubtypeVal_eq,
     Subgroup.linearLieSubalgebra_eq_map]
+  -- `((S.map f) : LieSubalgebra _ _).toSubmodule` is definitionally
+  -- `S.toSubmodule.map f.toLinearMap`.
   rfl
 
 /-- At any `g ∈ K`, the tangent space in `R` of an embedded Lie subgroup `K ≤ Rˣ` is the left
@@ -374,25 +377,26 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal
       K.linearLieSubalgebra.toSubmodule.map (LinearMap.mulLeft ℝ ((g : Rˣ) : R)) := by
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
-  let ι : K → R := fun k ↦ ((k : Rˣ) : R)
   let L_R : R →L[ℝ] R := LinearMap.toContinuousLinearMap (LinearMap.mulLeft ℝ ((g : Rˣ) : R))
-  have hfun : ι ∘ Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g = L_R ∘ ι :=
-    funext fun k ↦ by simp [ι, L_R]
+  have hfun : (fun k : K ↦ ((k : Rˣ) : R)) ∘ Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g =
+      L_R ∘ (fun k : K ↦ ((k : Rˣ) : R)) :=
+    funext fun k ↦ by simp [L_R]
   have hι :=
     (d.contMDiff_unitsVal_subtypeVal.mdifferentiable (by simp)).mdifferentiableAt (x := (1 : K))
-  have h1 : (mvfderiv 𝓘(ℝ, E') ι g).range =
-      (mvfderiv 𝓘(ℝ, E') (ι ∘ Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g) 1).range := by
+  have h1 : (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) g).range =
+      (mvfderiv 𝓘(ℝ, E') ((fun k : K ↦ ((k : Rˣ) : R)) ∘
+        Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g) 1).range := by
     have h := (Diffeomorph.smul 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ g).range_mvfderiv_comp_diffeomorph
-      (by simp) ι 1
+      (by simp) (fun k : K ↦ ((k : Rˣ) : R)) 1
     simp only [Diffeomorph.smul_apply, smul_eq_mul] at h
     rw [mul_one] at h; exact h.symm
-  have hcomp : mvfderiv 𝓘(ℝ, E') (L_R ∘ ι) 1 = L_R.comp (mvfderiv 𝓘(ℝ, E') ι 1) :=
+  have hcomp : mvfderiv 𝓘(ℝ, E') (L_R ∘ fun k : K ↦ ((k : Rˣ) : R)) 1 =
+      L_R.comp (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) 1) :=
     ContinuousLinearMap.ext fun w ↦ L_R.mvfderiv_comp_apply hι w
   dsimp only
-  rw [show (mvfderiv 𝓘(ℝ, E') (fun k : K ↦ ((k : Rˣ) : R)) g).range =
-      (mvfderiv 𝓘(ℝ, E') ι g).range from rfl, h1, hfun, hcomp,
-    ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
+  rw [h1, hfun, hcomp, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
     d.range_mvfderiv_unitsVal_subtypeVal_one]
+  -- `L_R.toLinearMap` is definitionally `LinearMap.mulLeft ℝ ((g : Rˣ) : R)`.
   rfl
 
 /-- At any `g ∈ K`, the tangent space in `R` of an embedded Lie subgroup `K ≤ Rˣ` is also the

@@ -49,7 +49,7 @@ group (`TauCeti.GLSpecialUnitary.continuousMulEquiv`), so over `ℝ` or `ℂ` it
 likewise passes to the unitary subgroup `unitarySubgroup (GL n 𝕜)`.
 
 The file also packages closed subgroups directly inside `Matrix.unitaryGroup n 𝕜` as
-`ClosedSubgroup`: the full unitary group `ClosedSubgroup.unitary`, the special unitary group
+`ClosedSubgroup`: the full unitary group `ClosedSubgroup.unitaryGroup`, the special unitary group
 `ClosedSubgroup.specialUnitary` (closed over any `T1Space` topological commutative star ring),
 composition laws for transporting closed subgroups via `ContinuousMulEquiv.closedSubgroupOrderIso`
 applied to `Matrix.unitaryReindexContinuousMulEquiv`, and, over `ℝ` or `ℂ`, the block-diagonal
@@ -65,7 +65,7 @@ This is the setup the compact-group representation theory of `SU(2)` runs on; se
   group is the matrix special unitary group, as a topological group.
 * `TauCeti.GLSpecialUnitary.fromBlocksInl`: the block inclusion `g ↦ diag(g, 1)` of special unitary
   groups, as a continuous homomorphism.
-* `ClosedSubgroup.unitary`: the full unitary group `U(n)` as a `ClosedSubgroup`.
+* `ClosedSubgroup.unitaryGroup`: the full unitary group `U(n)` as a `ClosedSubgroup`.
 * `ClosedSubgroup.specialUnitary`: the special unitary group `SU(n)` as a `ClosedSubgroup`.
 * `ClosedSubgroup.fromBlocksProd`: the block-diagonal product `{diag(g₁, g₂)} ≤ U(n ⊕ m)` of
   closed subgroups `G₁ ≤ U(n)` and `G₂ ≤ U(m)`, closed by compactness.
@@ -334,12 +334,12 @@ variable (n 𝕜 : Type*) [Fintype n] [DecidableEq n] [CommRing 𝕜] [StarRing 
   [TopologicalSpace 𝕜]
 
 /-- The full unitary group `U(n)` as a closed subgroup of `Matrix.unitaryGroup n 𝕜`. -/
-def unitary : ClosedSubgroup (Matrix.unitaryGroup n 𝕜) where
+def unitaryGroup : ClosedSubgroup (Matrix.unitaryGroup n 𝕜) where
   toSubgroup := ⊤
   isClosed' := isClosed_univ
 
-/-- Every unitary matrix belongs to `ClosedSubgroup.unitary n 𝕜`. -/
-@[simp] theorem mem_unitary (U : Matrix.unitaryGroup n 𝕜) : U ∈ unitary n 𝕜 := trivial
+/-- Every unitary matrix belongs to `ClosedSubgroup.unitaryGroup n 𝕜`. -/
+@[simp] theorem mem_unitaryGroup (U : Matrix.unitaryGroup n 𝕜) : U ∈ unitaryGroup n 𝕜 := trivial
 
 end Unitary
 

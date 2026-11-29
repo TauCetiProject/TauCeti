@@ -48,9 +48,9 @@ matrix Lie algebras:
 * `TauCeti.Lie.finite_pmOneSubgroup`, `TauCeti.Lie.mem_pmOneSubgroup_iff`,
   `TauCeti.Lie.matrixLieAlgebra_pmOneSubgroup`.
 * `TauCeti.Lie.mem_torusSemidirectZ2Subgroup_iff`,
-  `TauCeti.Lie.mem_matrixLieAlgebra_torusSemidirectZ2_iff`,
-  `TauCeti.Lie.weightedDiagBilinForm_lieInvariant`,
-  `TauCeti.Lie.not_Ad_invariant_weightedDiagBilinForm`.
+  `TauCeti.Lie.mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff`,
+  `TauCeti.Lie.lieInvariant_weightedDiagBilinForm`,
+  `TauCeti.Lie.not_isInvariantForm_weightedDiagBilinForm`.
 
 ## References
 
@@ -92,19 +92,24 @@ def pmOneSubgroup : ClosedSubgroup (Matrix.unitaryGroup (Fin 1) ℂ) where
     have : Finite (Subgroup.zpowers pmOneGen) := isOfFinOrder_pmOneGen.finite_zpowers
     (Set.toFinite _).isClosed
 
+private theorem coe_pmOneSubgroup :
+    (pmOneSubgroup : Set (Matrix.unitaryGroup (Fin 1) ℂ)) = Subgroup.zpowers pmOneGen := rfl
+
+private theorem mem_pmOneSubgroup_iff_zpowers {U : Matrix.unitaryGroup (Fin 1) ℂ} :
+    U ∈ pmOneSubgroup ↔ U ∈ Subgroup.zpowers pmOneGen := Iff.rfl
+
 /-- `{±1} ⊂ U(1)` is finite. -/
 theorem finite_pmOneSubgroup :
     (pmOneSubgroup : Set (Matrix.unitaryGroup (Fin 1) ℂ)).Finite := by
   have : Finite (Subgroup.zpowers pmOneGen) := isOfFinOrder_pmOneGen.finite_zpowers
-  change Set.Finite (Subgroup.zpowers pmOneGen : Set (Matrix.unitaryGroup (Fin 1) ℂ))
+  rw [coe_pmOneSubgroup]
   exact Set.toFinite _
 
 /-- Membership in `pmOneSubgroup` characterizes the two-element group `{1, -1} ⊂ U(1)`. -/
 theorem mem_pmOneSubgroup_iff {U : Matrix.unitaryGroup (Fin 1) ℂ} :
     U ∈ pmOneSubgroup ↔
       (U : Matrix (Fin 1) (Fin 1) ℂ) = 1 ∨ (U : Matrix (Fin 1) (Fin 1) ℂ) = -1 := by
-  change U ∈ Subgroup.zpowers pmOneGen ↔ _
-  rw [Subgroup.mem_zpowers_iff_of_sq_eq_one pmOneGen_sq]
+  rw [mem_pmOneSubgroup_iff_zpowers, Subgroup.mem_zpowers_iff_of_sq_eq_one pmOneGen_sq]
   exact ⟨fun h ↦ h.imp (congrArg Subtype.val) (congrArg Subtype.val),
     fun h ↦ h.imp Subtype.ext Subtype.ext⟩
 
@@ -125,13 +130,18 @@ def torusSemidirectZ2Subgroup : ClosedSubgroup (Matrix.unitaryGroup (Fin 2) ℂ)
   toSubgroup := Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ))
   isClosed' := Subgroup.isClosed_normalizer (isTorus_unitaryTorus (n := Fin 2)).isClosed
 
+private theorem mem_torusSemidirectZ2Subgroup_iff_mem_normalizer
+    {U : Matrix.unitaryGroup (Fin 2) ℂ} :
+    U ∈ torusSemidirectZ2Subgroup ↔
+      U ∈ Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ)) :=
+  Iff.rfl
+
 /-- Membership in `torusSemidirectZ2Subgroup` means being diagonal or anti-diagonal. -/
 theorem mem_torusSemidirectZ2Subgroup_iff {U : Matrix.unitaryGroup (Fin 2) ℂ} :
     U ∈ torusSemidirectZ2Subgroup ↔
       ((U : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0 ∧ (U : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = 0) ∨
         ((U : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = 0 ∧ (U : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = 0) := by
-  change U ∈ Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ)) ↔ _
-  rw [mem_normalizer_unitaryTorus_iff]
+  rw [mem_torusSemidirectZ2Subgroup_iff_mem_normalizer, mem_normalizer_unitaryTorus_iff]
   constructor
   · rintro ⟨z, σ, rfl⟩
     have hperm : ∀ τ : Equiv.Perm (Fin 2), τ = 1 ∨ τ = Equiv.swap 0 1 := by decide
@@ -190,14 +200,14 @@ private theorem exp_smul_diag_of_mem_torusSemidirectZ2Subgroup
     NormedSpace.exp (t • X) 0 1 = 0 ∧ NormedSpace.exp (t • X) 1 0 = 0 := by
   let N := Subgroup.normalizer (unitaryTorus (Fin 2) : Set (Matrix.unitaryGroup (Fin 2) ℂ))
   let f : torusSemidirectZ2Subgroup → N := fun g ↦
-    ⟨g.val, by change g.val ∈ torusSemidirectZ2Subgroup.toSubgroup; exact g.property⟩
+    ⟨g.val, mem_torusSemidirectZ2Subgroup_iff_mem_normalizer.mp g.property⟩
   have hf_cont : Continuous f := continuous_induced_rng.mpr continuous_subtypeVal
   let γ : ℝ → N := fun s ↦ f (torusSemidirectZ2Subgroup.exp (s • ⟨X, hX⟩))
   have hγ_cont : Continuous γ :=
     hf_cont.comp (ClosedSubgroup.continuous_exp.comp (continuous_id.smul continuous_const))
   let TN : Set N := ((unitaryTorus (Fin 2)).subgroupOf N : Set N)
   have h0 : γ 0 ∈ TN := by
-    change (γ 0 : Matrix.unitaryGroup (Fin 2) ℂ) ∈ unitaryTorus (Fin 2)
+    simp only [TN, SetLike.mem_coe, Subgroup.mem_subgroupOf]
     rw [show (γ 0 : Matrix.unitaryGroup (Fin 2) ℂ) = 1 from Subtype.ext (by simp [γ, f])]
     exact one_mem _
   have hsub : Set.range γ ⊆ TN := (isPreconnected_range hγ_cont).subset_isClopen
@@ -211,7 +221,7 @@ private theorem exp_smul_diag_of_mem_torusSemidirectZ2Subgroup
 
 /-- The Lie algebra of `T² ⋊ ℤ/2 ⊂ U(2)` is the abelian algebra of purely imaginary diagonal
 `2 × 2` matrices. -/
-theorem mem_matrixLieAlgebra_torusSemidirectZ2_iff (X : Matrix (Fin 2) (Fin 2) ℂ) :
+theorem mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff (X : Matrix (Fin 2) (Fin 2) ℂ) :
     X ∈ torusSemidirectZ2Subgroup.matrixLieAlgebra ↔
       X 0 1 = 0 ∧ X 1 0 = 0 ∧ (X 0 0).re = 0 ∧ (X 1 1).re = 0 := by
   constructor
@@ -245,11 +255,11 @@ theorem mem_matrixLieAlgebra_torusSemidirectZ2_iff (X : Matrix (Fin 2) (Fin 2) �
 
 /-- First diagonal basis element `e₁ = diag(i, 0)` of the Lie algebra of `T² ⋊ ℤ/2`. -/
 def torusE₁ : torusSemidirectZ2Subgroup.matrixLieAlgebra :=
-  ⟨!![Complex.I, 0; 0, 0], (mem_matrixLieAlgebra_torusSemidirectZ2_iff _).2 (by simp)⟩
+  ⟨!![Complex.I, 0; 0, 0], (mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff _).2 (by simp)⟩
 
 /-- Second diagonal basis element `e₂ = diag(0, i)` of the Lie algebra of `T² ⋊ ℤ/2`. -/
 def torusE₂ : torusSemidirectZ2Subgroup.matrixLieAlgebra :=
-  ⟨!![0, 0; 0, Complex.I], (mem_matrixLieAlgebra_torusSemidirectZ2_iff _).2 (by simp)⟩
+  ⟨!![0, 0; 0, Complex.I], (mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff _).2 (by simp)⟩
 
 /-- The underlying matrix of `torusE₁` is `diag(i, 0)`. -/
 @[simp] theorem coe_torusE₁ :
@@ -292,17 +302,17 @@ theorem weightedDiagBilinForm_apply (X Y : torusSemidirectZ2Subgroup.matrixLieAl
   ring
 
 /-- `weightedDiagBilinForm` is symmetric. -/
-theorem weightedDiagBilinForm_isSymm : weightedDiagBilinForm.IsSymm := by
+theorem isSymm_weightedDiagBilinForm : weightedDiagBilinForm.IsSymm := by
   rw [weightedDiagBilinForm, LinearMap.BilinForm.isSymm_iff]
   exact QuadraticForm.associated_isSymm ℝ weightedDiagQuad
 
 /-- `weightedDiagBilinForm` is positive definite on `torusSemidirectZ2Subgroup.matrixLieAlgebra`. -/
-theorem weightedDiagBilinForm_posDef : weightedDiagBilinForm.toQuadraticMap.PosDef := by
+theorem posDef_weightedDiagBilinForm : weightedDiagBilinForm.toQuadraticMap.PosDef := by
   have hdiagIm : Function.Injective torusDiagIm := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro X hX
     obtain ⟨h01, h10, hre0, hre1⟩ :=
-      (mem_matrixLieAlgebra_torusSemidirectZ2_iff X.val).1 X.property
+      (mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff X.val).1 X.property
     have him0 : (X.val 0 0).im = 0 := congrFun hX 0
     have him1 : (X.val 1 1).im = 0 := congrFun hX 1
     apply Subtype.ext; ext i j
@@ -313,21 +323,22 @@ theorem weightedDiagBilinForm_posDef : weightedDiagBilinForm.toQuadraticMap.PosD
   exact hws.comp torusDiagIm hdiagIm
 
 /-- Normalization of `e₁` under `weightedDiagBilinForm`: `⟨e₁, e₁⟩ = 1`. -/
-theorem weightedDiagBilinForm_e₁_e₁ : weightedDiagBilinForm torusE₁ torusE₁ = 1 := by simp
+theorem weightedDiagBilinForm_torusE₁_torusE₁ : weightedDiagBilinForm torusE₁ torusE₁ = 1 := by simp
 
 /-- Normalization of `e₂` under `weightedDiagBilinForm`: `⟨e₂, e₂⟩ = 2`. -/
-theorem weightedDiagBilinForm_e₂_e₂ : weightedDiagBilinForm torusE₂ torusE₂ = 2 := by simp
+theorem weightedDiagBilinForm_torusE₂_torusE₂ : weightedDiagBilinForm torusE₂ torusE₂ = 2 := by simp
 
 /-- Orthogonality of `e₁` and `e₂` under `weightedDiagBilinForm`: `⟨e₁, e₂⟩ = 0`. -/
-theorem weightedDiagBilinForm_e₁_e₂ : weightedDiagBilinForm torusE₁ torusE₂ = 0 := by simp
+theorem weightedDiagBilinForm_torusE₁_torusE₂ : weightedDiagBilinForm torusE₁ torusE₂ = 0 := by simp
 
 /-- `weightedDiagBilinForm` is infinitesimally `ad`-invariant because the Lie algebra of
 `T² ⋊ ℤ/2` is abelian. -/
-theorem weightedDiagBilinForm_lieInvariant :
+theorem lieInvariant_weightedDiagBilinForm :
     weightedDiagBilinForm.lieInvariant torusSemidirectZ2Subgroup.matrixLieAlgebra := by
   have isDiag_of_mem (A : torusSemidirectZ2Subgroup.matrixLieAlgebra) :
       (A : Matrix (Fin 2) (Fin 2) ℂ).IsDiag := fun i j hij ↦ by
-    obtain ⟨h01, h10, _, _⟩ := (mem_matrixLieAlgebra_torusSemidirectZ2_iff A.val).1 A.property
+    obtain ⟨h01, h10, _, _⟩ :=
+      (mem_matrixLieAlgebra_torusSemidirectZ2Subgroup_iff A.val).1 A.property
     fin_cases i <;> fin_cases j <;> simp_all
   intro X Y Z
   have hlie (A B : torusSemidirectZ2Subgroup.matrixLieAlgebra) : ⁅A, B⁆ = 0 := Subtype.ext <| by
@@ -337,7 +348,7 @@ theorem weightedDiagBilinForm_lieInvariant :
 
 /-- Conjugation by the swap matrix `!![0, 1; 1, 0] ∈ T² ⋊ ℤ/2` exchanges `e₁` and `e₂`, so
 `weightedDiagBilinForm` is **not** `Ad(T² ⋊ ℤ/2)`-invariant even though it is `ad`-invariant. -/
-theorem not_Ad_invariant_weightedDiagBilinForm :
+theorem not_isInvariantForm_weightedDiagBilinForm :
     ¬ TauCeti.Representation.IsInvariantForm torusSemidirectZ2Subgroup.matrixAdjointRepresentation
       weightedDiagBilinForm := by
   intro hInv
@@ -349,7 +360,7 @@ theorem not_Ad_invariant_weightedDiagBilinForm :
     fin_cases i <;> fin_cases j <;>
       simp [swap, Matrix.coe_permutationUnitary, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.star_eq_conjTranspose]
-  rw [hconj, weightedDiagBilinForm_e₂_e₂, weightedDiagBilinForm_e₁_e₁] at hspec
+  rw [hconj, weightedDiagBilinForm_torusE₂_torusE₂, weightedDiagBilinForm_torusE₁_torusE₁] at hspec
   norm_num at hspec
 
 end DisconnectedCounterexample

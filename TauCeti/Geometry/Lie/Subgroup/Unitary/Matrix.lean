@@ -46,7 +46,7 @@ to give `ClosedSubgroup.instChartedSpace`, `ClosedSubgroup.instIsManifold`, and
 `ClosedSubgroup.instLieGroup` on `G` itself), whose Lie algebra in matrix coordinates coincides
 with `𝔤` through `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
 
-We also characterize the Lie algebras of `ClosedSubgroup.unitary` (`Xᴴ = -X`),
+We also characterize the Lie algebras of `ClosedSubgroup.unitaryGroup` (`Xᴴ = -X`),
 `ClosedSubgroup.specialUnitary` (`Xᴴ = -X ∧ X.trace = 0`), countable closed subgroups (trivial Lie
 algebra `⊥`), reindexed subgroups
 `(Matrix.unitaryReindexContinuousMulEquiv 𝕜 e).closedSubgroupOrderIso G` (with isomorphism
@@ -99,9 +99,9 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
   trace form is positive definite and `Ad(G)`-invariant.
 * `ClosedSubgroup.mem_matrixLieAlgebra_fromBlocksProd_iff`: the Lie algebra of a block-diagonal
   product.
-* `ClosedSubgroup.mem_matrixLieAlgebra_unitary_iff`,
+* `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff`,
   `ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff`: Lie algebras of `U(n)` and `SU(n)`.
-* `ClosedSubgroup.mem_matrixLieAlgebra_unitary_iff_of_unique`,
+* `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff_of_unique`,
   `ClosedSubgroup.lie_eq_zero_of_unique`,
   `ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_unique`:
   `𝔲(1) = iℝ` is abelian with trivial adjoint representation.
@@ -160,12 +160,12 @@ theorem coe_toGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
     (G.toGL : Set (Matrix n n 𝕜)ˣ) = Unitary.toUnits '' (G : Set (Matrix.unitaryGroup n 𝕜)) :=
   Subgroup.coe_map _ _
 
-/-- The image of `ClosedSubgroup.unitary n 𝕜` in `(Matrix n n 𝕜)ˣ` is `unitarySubgroup`. -/
+/-- The image of `ClosedSubgroup.unitaryGroup n 𝕜` in `(Matrix n n 𝕜)ˣ` is `unitarySubgroup`. -/
 @[simp]
-theorem toGL_unitary :
-    (unitary n 𝕜).toGL = unitarySubgroup (Matrix n n 𝕜)ˣ := by
+theorem toGL_unitaryGroup :
+    (unitaryGroup n 𝕜).toGL = unitarySubgroup (Matrix n n 𝕜)ˣ := by
   ext g
-  simp only [mem_toGL, mem_unitary, true_and, mem_unitarySubgroup_iff,
+  simp only [mem_toGL, mem_unitaryGroup, true_and, mem_unitarySubgroup_iff,
     TauCeti.mem_unitary_units_iff]
   exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.property, fun hg ↦ ⟨⟨g, hg⟩, Units.ext rfl⟩⟩
 
@@ -352,7 +352,7 @@ variable (G) in
 def exp (X : G.matrixLieAlgebra) : G :=
   have h : ∃ g ∈ G, (g : Matrix n n 𝕜) = NormedSpace.exp (X : Matrix n n 𝕜) := by
     simpa only [one_smul] using mem_matrixLieAlgebra_iff.mp X.property 1
-  have hU : NormedSpace.exp (X : Matrix n n 𝕜) ∈ _root_.unitary (Matrix n n 𝕜) := by
+  have hU : NormedSpace.exp (X : Matrix n n 𝕜) ∈ unitary (Matrix n n 𝕜) := by
     obtain ⟨g, _, hg⟩ := h
     exact hg ▸ g.property
   ⟨⟨NormedSpace.exp (X : Matrix n n 𝕜), hU⟩, by
@@ -434,12 +434,12 @@ theorem mem_matrixLieAlgebra_iff_conjTranspose_eq_neg_of_forall_mem (hG : ∀ g,
     ⟨⟨_, exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem t (skewAdjoint.mem_iff.mpr hX))⟩,
       hG _, rfl⟩⟩
 
-/-- The Lie algebra of the full unitary group `ClosedSubgroup.unitary n 𝕜` consists of the
+/-- The Lie algebra of the full unitary group `ClosedSubgroup.unitaryGroup n 𝕜` consists of the
 skew-Hermitian matrices `Xᴴ = -X`. -/
 @[simp]
-theorem mem_matrixLieAlgebra_unitary_iff {X : Matrix n n 𝕜} :
-    X ∈ (unitary n 𝕜).matrixLieAlgebra ↔ Xᴴ = -X :=
-  mem_matrixLieAlgebra_iff_conjTranspose_eq_neg_of_forall_mem (mem_unitary n 𝕜)
+theorem mem_matrixLieAlgebra_unitaryGroup_iff {X : Matrix n n 𝕜} :
+    X ∈ (unitaryGroup n 𝕜).matrixLieAlgebra ↔ Xᴴ = -X :=
+  mem_matrixLieAlgebra_iff_conjTranspose_eq_neg_of_forall_mem (mem_unitaryGroup n 𝕜)
 
 /-- The Lie algebra of the special unitary group `SU(n)` consists of the trace-free skew-Hermitian
 matrices `Xᴴ = -X` and `tr X = 0`. -/
@@ -794,9 +794,9 @@ section Unique
 
 /-- A matrix over a singleton index type `[Unique n]` lies in the Lie algebra of `U(n)` iff its
 diagonal entry has real part `0`. -/
-theorem mem_matrixLieAlgebra_unitary_iff_of_unique [Unique n] (X : Matrix n n 𝕜) :
-    X ∈ (unitary n 𝕜).matrixLieAlgebra ↔ RCLike.re (X default default) = 0 := by
-  rw [mem_matrixLieAlgebra_unitary_iff]
+theorem mem_matrixLieAlgebra_unitaryGroup_iff_of_unique [Unique n] (X : Matrix n n 𝕜) :
+    X ∈ (unitaryGroup n 𝕜).matrixLieAlgebra ↔ RCLike.re (X default default) = 0 := by
+  rw [mem_matrixLieAlgebra_unitaryGroup_iff]
   refine ⟨fun h ↦ Matrix.re_apply_self_eq_zero_of_conjTranspose_eq_neg h default, fun hre ↦ ?_⟩
   ext i j
   rw [Subsingleton.elim i default, Subsingleton.elim j default]
@@ -899,11 +899,9 @@ theorem matrixLieAlgebraReindexEquiv_symm_matrixAdjointRepresentation (e : n ≃
       G.matrixAdjointRepresentation ⟨g, hg⟩ ((G.matrixLieAlgebraReindexEquiv e).symm Y) := by
   ext1
   simp only [coe_matrixLieAlgebraReindexEquiv_symm_apply, coe_matrixAdjointRepresentation_apply,
-    Matrix.coe_unitaryReindexContinuousMulEquiv_apply]
-  change Matrix.reindexStarAlgEquiv ℕ 𝕜 e.symm
-      (Matrix.reindex e e (g : Matrix n n 𝕜) * (Y : Matrix m m 𝕜) *
-        star (Matrix.reindex e e (g : Matrix n n 𝕜))) = _
-  rw [map_mul, map_mul, map_star]; simp [Matrix.coe_reindexStarAlgEquiv]
+    Matrix.coe_unitaryReindexContinuousMulEquiv_apply,
+    ← Matrix.coe_reindexStarAlgEquiv (R := ℕ) (A := 𝕜) e.symm, map_mul, map_mul, map_star]
+  simp [Matrix.coe_reindexStarAlgEquiv]
 
 end Reindex
 

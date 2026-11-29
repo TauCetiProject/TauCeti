@@ -37,7 +37,7 @@ groups.
 
 To expose Mathlib's `InnerProductSpace`, norm, isometry, and operator-adjoint API for the chosen
 metric, `S.NormedLieAlgebra` wraps `S.group.matrixLieAlgebra` as a finite-dimensional real inner
-product space and Lie algebra with `⟪X, Y⟫ = S.innerForm X.toLieSubalgebra Y.toLieSubalgebra`.
+product space and Lie algebra with `⟪X, Y⟫ = S.innerForm X.toMatrixLieAlgebra Y.toMatrixLieAlgebra`.
 On `S.NormedLieAlgebra`, `S.Ad g` packages `Ad(g)` as a linear isometry equivalence and
 `S.adjoint_ad X` gives `(ad X)† = -ad X`.
 
@@ -191,20 +191,20 @@ operator-adjoint API. -/
 structure NormedLieAlgebra {n : Type*} [Fintype n] [DecidableEq n]
     (S : CompactMatrixStructureGroup n) where
   /-- The underlying element of `S.group.matrixLieAlgebra`. -/
-  toLieSubalgebra : S.group.matrixLieAlgebra
+  toMatrixLieAlgebra : S.group.matrixLieAlgebra
 
-/-- `NormedLieAlgebra.toLieSubalgebra` is injective. -/
-theorem NormedLieAlgebra.toLieSubalgebra_injective :
-    Function.Injective (NormedLieAlgebra.toLieSubalgebra (S := S)) := fun _ _ h ↦
+/-- `NormedLieAlgebra.toMatrixLieAlgebra` is injective. -/
+theorem NormedLieAlgebra.toMatrixLieAlgebra_injective :
+    Function.Injective (NormedLieAlgebra.toMatrixLieAlgebra (S := S)) := fun _ _ h ↦
   NormedLieAlgebra.ext h
 
 instance : CoeOut S.NormedLieAlgebra (Matrix n n ℂ) where
-  coe X := (X.toLieSubalgebra : Matrix n n ℂ)
+  coe X := (X.toMatrixLieAlgebra : Matrix n n ℂ)
 
 /-- The underlying equivalence between `S.NormedLieAlgebra` and `S.group.matrixLieAlgebra`. -/
 @[expose]
 def NormedLieAlgebra.equiv : S.NormedLieAlgebra ≃ S.group.matrixLieAlgebra where
-  toFun := NormedLieAlgebra.toLieSubalgebra
+  toFun := NormedLieAlgebra.toMatrixLieAlgebra
   invFun X := ⟨X⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -216,29 +216,29 @@ instance : LieRing S.NormedLieAlgebra := (NormedLieAlgebra.equiv S).addEquiv.lie
 instance : LieAlgebra ℝ S.NormedLieAlgebra :=
   ((NormedLieAlgebra.equiv S).addEquiv.linearEquiv ℝ).lieAlgebra
 
-/-- `toLieSubalgebra` commutes with zero. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_zero :
-    (0 : S.NormedLieAlgebra).toLieSubalgebra = 0 := (rfl)
+/-- `toMatrixLieAlgebra` commutes with zero. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_zero :
+    (0 : S.NormedLieAlgebra).toMatrixLieAlgebra = 0 := (rfl)
 
-/-- `toLieSubalgebra` commutes with addition. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_add (X Y : S.NormedLieAlgebra) :
-    (X + Y).toLieSubalgebra = X.toLieSubalgebra + Y.toLieSubalgebra := (rfl)
+/-- `toMatrixLieAlgebra` commutes with addition. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_add (X Y : S.NormedLieAlgebra) :
+    (X + Y).toMatrixLieAlgebra = X.toMatrixLieAlgebra + Y.toMatrixLieAlgebra := (rfl)
 
-/-- `toLieSubalgebra` commutes with negation. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_neg (X : S.NormedLieAlgebra) :
-    (-X).toLieSubalgebra = -X.toLieSubalgebra := (rfl)
+/-- `toMatrixLieAlgebra` commutes with negation. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_neg (X : S.NormedLieAlgebra) :
+    (-X).toMatrixLieAlgebra = -X.toMatrixLieAlgebra := (rfl)
 
-/-- `toLieSubalgebra` commutes with subtraction. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_sub (X Y : S.NormedLieAlgebra) :
-    (X - Y).toLieSubalgebra = X.toLieSubalgebra - Y.toLieSubalgebra := (rfl)
+/-- `toMatrixLieAlgebra` commutes with subtraction. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_sub (X Y : S.NormedLieAlgebra) :
+    (X - Y).toMatrixLieAlgebra = X.toMatrixLieAlgebra - Y.toMatrixLieAlgebra := (rfl)
 
-/-- `toLieSubalgebra` commutes with scalar multiplication. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_smul (r : ℝ) (X : S.NormedLieAlgebra) :
-    (r • X).toLieSubalgebra = r • X.toLieSubalgebra := (rfl)
+/-- `toMatrixLieAlgebra` commutes with scalar multiplication. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_smul (r : ℝ) (X : S.NormedLieAlgebra) :
+    (r • X).toMatrixLieAlgebra = r • X.toMatrixLieAlgebra := (rfl)
 
-/-- `toLieSubalgebra` commutes with the Lie bracket. -/
-@[simp] theorem NormedLieAlgebra.toLieSubalgebra_bracket (X Y : S.NormedLieAlgebra) :
-    ⁅X, Y⁆.toLieSubalgebra = ⁅X.toLieSubalgebra, Y.toLieSubalgebra⁆ := (rfl)
+/-- `toMatrixLieAlgebra` commutes with the Lie bracket. -/
+@[simp] theorem NormedLieAlgebra.toMatrixLieAlgebra_bracket (X Y : S.NormedLieAlgebra) :
+    ⁅X, Y⁆.toMatrixLieAlgebra = ⁅X.toMatrixLieAlgebra, Y.toMatrixLieAlgebra⁆ := (rfl)
 
 /-- The canonical Lie algebra isomorphism
 `S.NormedLieAlgebra ≃ₗ⁅ℝ⁆ S.group.matrixLieAlgebra`. -/
@@ -247,7 +247,7 @@ def lieEquivMatrixLieAlgebra : S.NormedLieAlgebra ≃ₗ⁅ℝ⁆ S.group.matrix
 
 /-- Evaluation of `lieEquivMatrixLieAlgebra`. -/
 @[simp] theorem lieEquivMatrixLieAlgebra_apply (X : S.NormedLieAlgebra) :
-    S.lieEquivMatrixLieAlgebra X = X.toLieSubalgebra := (rfl)
+    S.lieEquivMatrixLieAlgebra X = X.toMatrixLieAlgebra := (rfl)
 
 /-- Evaluation of `lieEquivMatrixLieAlgebra.symm`. -/
 @[simp] theorem lieEquivMatrixLieAlgebra_symm_apply (X : S.group.matrixLieAlgebra) :
@@ -257,9 +257,9 @@ def lieEquivMatrixLieAlgebra : S.NormedLieAlgebra ≃ₗ⁅ℝ⁆ S.group.matrix
 @[instance_reducible]
 def NormedLieAlgebra.innerProductSpaceCore :
     InnerProductSpace.Core ℝ S.NormedLieAlgebra where
-  inner X Y := S.innerForm X.toLieSubalgebra Y.toLieSubalgebra
-  conj_inner_symm X Y := by simpa using S.innerForm_comm Y.toLieSubalgebra X.toLieSubalgebra
-  re_inner_nonneg X := S.innerForm_self_nonneg X.toLieSubalgebra
+  inner X Y := S.innerForm X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
+  conj_inner_symm X Y := by simpa using S.innerForm_comm Y.toMatrixLieAlgebra X.toMatrixLieAlgebra
+  re_inner_nonneg X := S.innerForm_self_nonneg X.toMatrixLieAlgebra
   add_left X Y Z := S.innerForm.add_left _ _ _
   smul_left X Y r := by simp
   definite X hX := NormedLieAlgebra.ext (S.innerForm_self_eq_zero.mp hX)
@@ -275,11 +275,11 @@ instance : FiniteDimensional ℝ S.NormedLieAlgebra :=
 
 /-- The real inner product on `S.NormedLieAlgebra` is `S.innerForm`. -/
 @[simp] theorem real_inner_eq_innerForm (X Y : S.NormedLieAlgebra) :
-    ⟪X, Y⟫ = S.innerForm X.toLieSubalgebra Y.toLieSubalgebra := (rfl)
+    ⟪X, Y⟫ = S.innerForm X.toMatrixLieAlgebra Y.toMatrixLieAlgebra := (rfl)
 
 /-- The squared norm on `S.NormedLieAlgebra` is `S.innerForm X X`. -/
 theorem norm_sq_eq_innerForm (X : S.NormedLieAlgebra) :
-    ‖X‖ ^ 2 = S.innerForm X.toLieSubalgebra X.toLieSubalgebra := by
+    ‖X‖ ^ 2 = S.innerForm X.toMatrixLieAlgebra X.toMatrixLieAlgebra := by
   rw [← real_inner_self_eq_norm_sq, real_inner_eq_innerForm]
 
 /-- The adjoint action `Ad(g)` on `S.NormedLieAlgebra`, packaged as a linear isometry
@@ -292,12 +292,13 @@ def Ad (g : S.group) : S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra :=
       simp only [real_inner_eq_innerForm, LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
         lieEquivMatrixLieAlgebra_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
         Representation.asGroupHom_apply]
-      exact S.innerForm_matrixAdjointRepresentation g X.toLieSubalgebra Y.toLieSubalgebra
+      exact S.innerForm_matrixAdjointRepresentation g X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
 
 /-- The underlying `matrixLieAlgebra` element of `S.Ad g X` is
-`S.group.matrixAdjointRepresentation g X.toLieSubalgebra`. -/
-@[simp] theorem Ad_toLieSubalgebra (g : S.group) (X : S.NormedLieAlgebra) :
-    (S.Ad g X).toLieSubalgebra = S.group.matrixAdjointRepresentation g X.toLieSubalgebra := (rfl)
+`S.group.matrixAdjointRepresentation g X.toMatrixLieAlgebra`. -/
+@[simp] theorem Ad_toMatrixLieAlgebra (g : S.group) (X : S.NormedLieAlgebra) :
+    (S.Ad g X).toMatrixLieAlgebra =
+      S.group.matrixAdjointRepresentation g X.toMatrixLieAlgebra := (rfl)
 
 /-- `S.Ad 1` is the identity linear isometry equivalence. -/
 @[simp] theorem Ad_one : S.Ad 1 = LinearIsometryEquiv.refl ℝ S.NormedLieAlgebra := by ext X; simp
@@ -311,14 +312,14 @@ theorem Ad_mul (g h : S.group) (X : S.NormedLieAlgebra) :
 @[simp] theorem Ad_lie (g : S.group) (X Y : S.NormedLieAlgebra) :
     S.Ad g ⁅X, Y⁆ = ⁅S.Ad g X, S.Ad g Y⁆ :=
   NormedLieAlgebra.ext
-    (ClosedSubgroup.matrixAdjointRepresentation_lie g X.toLieSubalgebra Y.toLieSubalgebra)
+    (ClosedSubgroup.matrixAdjointRepresentation_lie g X.toMatrixLieAlgebra Y.toMatrixLieAlgebra)
 
 /-- On `S.NormedLieAlgebra`, `ad X` is skew-adjoint with respect to the inner product:
 `⟪ad X Y, Z⟫ = -⟪Y, ad X Z⟫`. -/
 theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :
     ⟪LieAlgebra.ad ℝ S.NormedLieAlgebra X Y, Z⟫ =
       -⟪Y, LieAlgebra.ad ℝ S.NormedLieAlgebra X Z⟫ :=
-  S.innerForm_lie_left X.toLieSubalgebra Y.toLieSubalgebra Z.toLieSubalgebra
+  S.innerForm_lie_left X.toMatrixLieAlgebra Y.toMatrixLieAlgebra Z.toMatrixLieAlgebra
 
 /-- Every adjoint action operator `ad X` on `S.NormedLieAlgebra` is skew-adjoint:
 `LinearMap.adjoint (LieAlgebra.ad ℝ S.NormedLieAlgebra X) =`
@@ -358,15 +359,15 @@ variable (n) in
 `⟨X, Y⟩ = -Re tr (X Y)`. -/
 -- The type of `innerForm` depends on `group`, so `unitary_innerForm` needs `group` to reduce.
 @[expose]
-def unitary : CompactMatrixStructureGroup n := ofTraceForm (ClosedSubgroup.unitary n ℂ)
+def unitary : CompactMatrixStructureGroup n := ofTraceForm (ClosedSubgroup.unitaryGroup n ℂ)
 
-/-- The underlying closed subgroup of `unitary n` is `ClosedSubgroup.unitary n ℂ`. -/
-@[simp] theorem unitary_group : (unitary n).group = ClosedSubgroup.unitary n ℂ := (rfl)
+/-- The underlying closed subgroup of `unitary n` is `ClosedSubgroup.unitaryGroup n ℂ`. -/
+@[simp] theorem unitary_group : (unitary n).group = ClosedSubgroup.unitaryGroup n ℂ := (rfl)
 
 /-- The inner form of `unitary n` is the unscaled trace pairing `⟨X, Y⟩ = -Re tr (X Y)`
 (`ClosedSubgroup.matrixTraceForm`). -/
 @[simp] theorem unitary_innerForm :
-    (unitary n).innerForm = (ClosedSubgroup.unitary n ℂ).matrixTraceForm := (rfl)
+    (unitary n).innerForm = (ClosedSubgroup.unitaryGroup n ℂ).matrixTraceForm := (rfl)
 
 variable (n) in
 /-- The special unitary group `SU(n)` as a compact matrix structure group with the trace form
@@ -434,7 +435,7 @@ def restrictLinearIsometry (S : CompactMatrixStructureGroup n) (hH : H ≤ S.gro
       (S.restrict hH).lieEquivMatrixLieAlgebra.toLinearEquiv.toLinearMap
   norm_map' X := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_eq_innerForm, norm_sq_eq_innerForm]
-    exact (S.restrict_innerForm_apply hH X.toLieSubalgebra X.toLieSubalgebra).symm
+    exact (S.restrict_innerForm_apply hH X.toMatrixLieAlgebra X.toMatrixLieAlgebra).symm
 
 /-- The Lie-algebra inclusion
 `(S.restrict hH).NormedLieAlgebra →ₗ⁅ℝ⁆ S.NormedLieAlgebra`. -/
@@ -449,11 +450,12 @@ def restrictLieHom (S : CompactMatrixStructureGroup n) (hH : H ≤ S.group) :
     S.restrictLieHom hH X = S.restrictLinearIsometry hH X := (rfl)
 
 /-- The underlying `matrixLieAlgebra` element of `S.restrictLinearIsometry hH X` is the
-subalgebra inclusion of `X.toLieSubalgebra`. -/
-@[simp] theorem restrictLinearIsometry_toLieSubalgebra (hH : H ≤ S.group)
+subalgebra inclusion of `X.toMatrixLieAlgebra`. -/
+@[simp] theorem restrictLinearIsometry_toMatrixLieAlgebra (hH : H ≤ S.group)
     (X : (S.restrict hH).NormedLieAlgebra) :
-    (S.restrictLinearIsometry hH X).toLieSubalgebra =
-      LieSubalgebra.inclusion (ClosedSubgroup.matrixLieAlgebra_mono hH) X.toLieSubalgebra := (rfl)
+    (S.restrictLinearIsometry hH X).toMatrixLieAlgebra =
+      LieSubalgebra.inclusion (ClosedSubgroup.matrixLieAlgebra_mono hH)
+        X.toMatrixLieAlgebra := (rfl)
 
 /-- `S.restrictLinearIsometry hH` preserves the underlying matrix. -/
 theorem coe_restrictLinearIsometry (hH : H ≤ S.group)
@@ -528,8 +530,8 @@ theorem reindex_innerForm_map (e : n ≃ m) (X Y : S.group.matrixLieAlgebra) :
 `S.NormedLieAlgebra ≃ₗᵢ[ℝ] (S.reindex e).NormedLieAlgebra`. -/
 def reindexLinearIsometryEquiv (e : n ≃ m) :
     S.NormedLieAlgebra ≃ₗᵢ[ℝ] (S.reindex e).NormedLieAlgebra :=
-  ({ toFun := fun X ↦ ⟨S.group.matrixLieAlgebraReindexEquiv e X.toLieSubalgebra⟩
-     invFun := fun Y ↦ ⟨(S.group.matrixLieAlgebraReindexEquiv e).symm Y.toLieSubalgebra⟩
+  ({ toFun := fun X ↦ ⟨S.group.matrixLieAlgebraReindexEquiv e X.toMatrixLieAlgebra⟩
+     invFun := fun Y ↦ ⟨(S.group.matrixLieAlgebraReindexEquiv e).symm Y.toMatrixLieAlgebra⟩
      map_add' := fun _ _ ↦ NormedLieAlgebra.ext (map_add _ _ _)
      map_smul' := fun _ _ ↦ NormedLieAlgebra.ext (map_smul _ _ _)
      left_inv := fun X ↦ NormedLieAlgebra.ext
@@ -538,7 +540,7 @@ def reindexLinearIsometryEquiv (e : n ≃ m) :
        ((S.group.matrixLieAlgebraReindexEquiv e).apply_symm_apply _) } :
     S.NormedLieAlgebra ≃ₗ[ℝ] (S.reindex e).NormedLieAlgebra).isometryOfInner fun X Y ↦ by
       simp only [real_inner_eq_innerForm, LinearEquiv.coe_mk]
-      exact S.reindex_innerForm_map e X.toLieSubalgebra Y.toLieSubalgebra
+      exact S.reindex_innerForm_map e X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
 
 /-- Reindexing along `e : n ≃ m` induces a Lie-algebra equivalence
 `S.NormedLieAlgebra ≃ₗ⁅ℝ⁆ (S.reindex e).NormedLieAlgebra`. -/
@@ -556,24 +558,24 @@ def reindexLieEquiv (e : n ≃ m) :
     (S.reindexLieEquiv e).symm Y = (S.reindexLinearIsometryEquiv e).symm Y := (rfl)
 
 /-- The underlying `matrixLieAlgebra` element of `S.reindexLinearIsometryEquiv e X` is
-`S.group.matrixLieAlgebraReindexEquiv e X.toLieSubalgebra`. -/
-@[simp] theorem reindexLinearIsometryEquiv_toLieSubalgebra (e : n ≃ m) (X : S.NormedLieAlgebra) :
-    (S.reindexLinearIsometryEquiv e X).toLieSubalgebra =
-      S.group.matrixLieAlgebraReindexEquiv e X.toLieSubalgebra := (rfl)
+`S.group.matrixLieAlgebraReindexEquiv e X.toMatrixLieAlgebra`. -/
+@[simp] theorem reindexLinearIsometryEquiv_toMatrixLieAlgebra (e : n ≃ m) (X : S.NormedLieAlgebra) :
+    (S.reindexLinearIsometryEquiv e X).toMatrixLieAlgebra =
+      S.group.matrixLieAlgebraReindexEquiv e X.toMatrixLieAlgebra := (rfl)
 
 /-- The underlying `matrixLieAlgebra` element of `(S.reindexLinearIsometryEquiv e).symm Y` is
-`(S.group.matrixLieAlgebraReindexEquiv e).symm Y.toLieSubalgebra`. -/
-@[simp] theorem reindexLinearIsometryEquiv_symm_toLieSubalgebra (e : n ≃ m)
+`(S.group.matrixLieAlgebraReindexEquiv e).symm Y.toMatrixLieAlgebra`. -/
+@[simp] theorem reindexLinearIsometryEquiv_symm_toMatrixLieAlgebra (e : n ≃ m)
     (Y : (S.reindex e).NormedLieAlgebra) :
-    ((S.reindexLinearIsometryEquiv e).symm Y).toLieSubalgebra =
-      (S.group.matrixLieAlgebraReindexEquiv e).symm Y.toLieSubalgebra := (rfl)
+    ((S.reindexLinearIsometryEquiv e).symm Y).toMatrixLieAlgebra =
+      (S.group.matrixLieAlgebraReindexEquiv e).symm Y.toMatrixLieAlgebra := (rfl)
 
 /-- The underlying matrix of `S.reindexLinearIsometryEquiv e X` is reindexed by `e`. -/
 theorem coe_reindexLinearIsometryEquiv_apply (e : n ≃ m) (X : S.NormedLieAlgebra) :
     (S.reindexLinearIsometryEquiv e X : Matrix m m ℂ) =
       Matrix.reindex e e (X : Matrix n n ℂ) := by
-  simpa only [reindexLinearIsometryEquiv_toLieSubalgebra] using
-    ClosedSubgroup.coe_matrixLieAlgebraReindexEquiv_apply e X.toLieSubalgebra
+  simpa only [reindexLinearIsometryEquiv_toMatrixLieAlgebra] using
+    ClosedSubgroup.coe_matrixLieAlgebraReindexEquiv_apply e X.toMatrixLieAlgebra
 
 /-- The underlying matrix of `(S.reindexLinearIsometryEquiv e).symm Y` is reindexed by `e.symm`.
 -/
@@ -581,8 +583,8 @@ theorem coe_reindexLinearIsometryEquiv_symm_apply (e : n ≃ m)
     (Y : (S.reindex e).NormedLieAlgebra) :
     ((S.reindexLinearIsometryEquiv e).symm Y : Matrix n n ℂ) =
       Matrix.reindex e.symm e.symm (Y : Matrix m m ℂ) := by
-  simpa only [reindexLinearIsometryEquiv_symm_toLieSubalgebra] using
-    ClosedSubgroup.coe_matrixLieAlgebraReindexEquiv_symm_apply e Y.toLieSubalgebra
+  simpa only [reindexLinearIsometryEquiv_symm_toMatrixLieAlgebra] using
+    ClosedSubgroup.coe_matrixLieAlgebraReindexEquiv_symm_apply e Y.toMatrixLieAlgebra
 
 /-- `S.reindexLinearIsometryEquiv e` preserves the Lie bracket. -/
 @[simp] theorem reindexLinearIsometryEquiv_lie (e : n ≃ m) (X Y : S.NormedLieAlgebra) :
@@ -661,6 +663,13 @@ def prod : CompactMatrixStructureGroup (n ⊕ m) where
 /-- The underlying closed subgroup of `S₁.prod S₂` is `S₁.group.fromBlocksProd S₂.group`. -/
 @[simp] theorem prod_group : (S₁.prod S₂).group = S₁.group.fromBlocksProd S₂.group := (rfl)
 
+private theorem prod_innerForm (X Y : (S₁.group.fromBlocksProd S₂.group).matrixLieAlgebra) :
+    (S₁.prod S₂).innerForm X Y =
+      (S₁.innerForm.prod S₂.innerForm).compl₁₂
+        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).toLinearEquiv.toLinearMap
+        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).toLinearEquiv.toLinearMap X Y :=
+  (rfl)
+
 /-- The inner product of the product is the sum of the inner products of the diagonal blocks. -/
 @[simp]
 theorem prod_innerForm_apply (X Y : (S₁.group.fromBlocksProd S₂.group).matrixLieAlgebra) :
@@ -669,9 +678,8 @@ theorem prod_innerForm_apply (X Y : (S₁.group.fromBlocksProd S₂.group).matri
           (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group Y).1 +
         S₂.innerForm (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X).2
           (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group Y).2 := by
-  change ((S₁.innerForm.prod S₂.innerForm).compl₁₂ _ _) X Y = _
-  rw [LinearMap.compl₁₂_apply, LinearMap.BilinForm.prod_apply]
-  rfl
+  rw [prod_innerForm, LinearMap.compl₁₂_apply, LinearMap.BilinForm.prod_apply]
+  simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
 
 /-- The canonical Lie-algebra isomorphism
 `(S₁.prod S₂).NormedLieAlgebra` `≃ₗ⁅ℝ⁆ S₁.NormedLieAlgebra × S₂.NormedLieAlgebra`. -/
@@ -680,75 +688,77 @@ def prodLieEquiv :
       S₁.NormedLieAlgebra × S₂.NormedLieAlgebra where
   toFun X :=
     (S₁.lieEquivMatrixLieAlgebra.symm
-        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toLieSubalgebra).1,
+        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toMatrixLieAlgebra).1,
       S₂.lieEquivMatrixLieAlgebra.symm
-        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toLieSubalgebra).2)
+        (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toMatrixLieAlgebra).2)
   invFun p := (S₁.prod S₂).lieEquivMatrixLieAlgebra.symm
     ((S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).symm
-      (p.1.toLieSubalgebra, p.2.toLieSubalgebra))
+      (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra))
   map_add' x y := Prod.ext
-    (NormedLieAlgebra.ext (congrArg Prod.fst <| map_add _ x.toLieSubalgebra y.toLieSubalgebra))
-    (NormedLieAlgebra.ext (congrArg Prod.snd <| map_add _ x.toLieSubalgebra y.toLieSubalgebra))
+    (NormedLieAlgebra.ext
+      (congrArg Prod.fst <| map_add _ x.toMatrixLieAlgebra y.toMatrixLieAlgebra))
+    (NormedLieAlgebra.ext
+      (congrArg Prod.snd <| map_add _ x.toMatrixLieAlgebra y.toMatrixLieAlgebra))
   map_smul' r x := Prod.ext
-    (NormedLieAlgebra.ext (congrArg Prod.fst <| map_smul _ r x.toLieSubalgebra))
-    (NormedLieAlgebra.ext (congrArg Prod.snd <| map_smul _ r x.toLieSubalgebra))
+    (NormedLieAlgebra.ext (congrArg Prod.fst <| map_smul _ r x.toMatrixLieAlgebra))
+    (NormedLieAlgebra.ext (congrArg Prod.snd <| map_smul _ r x.toMatrixLieAlgebra))
   map_lie' {x y} := by
     have h := (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).map_lie
-      x.toLieSubalgebra y.toLieSubalgebra
+      x.toMatrixLieAlgebra y.toMatrixLieAlgebra
     exact Prod.ext (NormedLieAlgebra.ext (congrArg Prod.fst h))
       (NormedLieAlgebra.ext (congrArg Prod.snd h))
   left_inv X := NormedLieAlgebra.ext
     ((S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).symm_apply_apply _)
   right_inv p := by
     have h := (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).apply_symm_apply
-      (p.1.toLieSubalgebra, p.2.toLieSubalgebra)
+      (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra)
     exact Prod.ext (NormedLieAlgebra.ext (congrArg Prod.fst h))
       (NormedLieAlgebra.ext (congrArg Prod.snd h))
 
 /-- The first component of `S₁.prodLieEquiv S₂ X` in `matrixLieAlgebra` is the first component
 of `matrixLieAlgebraFromBlocksProdEquiv`. -/
-@[simp] theorem prodLieEquiv_fst_toLieSubalgebra (X : (S₁.prod S₂).NormedLieAlgebra) :
-    (S₁.prodLieEquiv S₂ X).1.toLieSubalgebra =
-      (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toLieSubalgebra).1 := (rfl)
+@[simp] theorem prodLieEquiv_fst_toMatrixLieAlgebra (X : (S₁.prod S₂).NormedLieAlgebra) :
+    (S₁.prodLieEquiv S₂ X).1.toMatrixLieAlgebra =
+      (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toMatrixLieAlgebra).1 := (rfl)
 
 /-- The second component of `S₁.prodLieEquiv S₂ X` in `matrixLieAlgebra` is the second component
 of `matrixLieAlgebraFromBlocksProdEquiv`. -/
-@[simp] theorem prodLieEquiv_snd_toLieSubalgebra (X : (S₁.prod S₂).NormedLieAlgebra) :
-    (S₁.prodLieEquiv S₂ X).2.toLieSubalgebra =
-      (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toLieSubalgebra).2 := (rfl)
+@[simp] theorem prodLieEquiv_snd_toMatrixLieAlgebra (X : (S₁.prod S₂).NormedLieAlgebra) :
+    (S₁.prodLieEquiv S₂ X).2.toMatrixLieAlgebra =
+      (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group X.toMatrixLieAlgebra).2 := (rfl)
 
 /-- The underlying `matrixLieAlgebra` element of `(S₁.prodLieEquiv S₂).symm p`. -/
-@[simp] theorem prodLieEquiv_symm_toLieSubalgebra
+@[simp] theorem prodLieEquiv_symm_toMatrixLieAlgebra
     (p : S₁.NormedLieAlgebra × S₂.NormedLieAlgebra) :
-    ((S₁.prodLieEquiv S₂).symm p).toLieSubalgebra =
+    ((S₁.prodLieEquiv S₂).symm p).toMatrixLieAlgebra =
       (S₁.group.matrixLieAlgebraFromBlocksProdEquiv S₂.group).symm
-        (p.1.toLieSubalgebra, p.2.toLieSubalgebra) := (rfl)
+        (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra) := (rfl)
 
 /-- The underlying matrix of `(S₁.prodLieEquiv S₂ X).1` is the upper-left block of `X`. -/
 theorem coe_prodLieEquiv_fst_apply (X : (S₁.prod S₂).NormedLieAlgebra) :
     ((S₁.prodLieEquiv S₂ X).1 : Matrix n n ℂ) =
       (X : Matrix (n ⊕ m) (n ⊕ m) ℂ).toBlocks₁₁ :=
-  ClosedSubgroup.coe_matrixLieAlgebraFromBlocksProdEquiv_fst_apply X.toLieSubalgebra
+  ClosedSubgroup.coe_matrixLieAlgebraFromBlocksProdEquiv_fst_apply X.toMatrixLieAlgebra
 
 /-- The underlying matrix of `(S₁.prodLieEquiv S₂ X).2` is the lower-right block of `X`. -/
 theorem coe_prodLieEquiv_snd_apply (X : (S₁.prod S₂).NormedLieAlgebra) :
     ((S₁.prodLieEquiv S₂ X).2 : Matrix m m ℂ) =
       (X : Matrix (n ⊕ m) (n ⊕ m) ℂ).toBlocks₂₂ :=
-  ClosedSubgroup.coe_matrixLieAlgebraFromBlocksProdEquiv_snd_apply X.toLieSubalgebra
+  ClosedSubgroup.coe_matrixLieAlgebraFromBlocksProdEquiv_snd_apply X.toMatrixLieAlgebra
 
 /-- The underlying matrix of `(S₁.prodLieEquiv S₂).symm p` is `diag(p.1, p.2)`. -/
 theorem coe_prodLieEquiv_symm_apply (p : S₁.NormedLieAlgebra × S₂.NormedLieAlgebra) :
     ((S₁.prodLieEquiv S₂).symm p : Matrix (n ⊕ m) (n ⊕ m) ℂ) =
       Matrix.fromBlocks (p.1 : Matrix n n ℂ) 0 0 (p.2 : Matrix m m ℂ) :=
   ClosedSubgroup.coe_matrixLieAlgebraFromBlocksProdEquiv_symm_apply
-    (p.1.toLieSubalgebra, p.2.toLieSubalgebra)
+    (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra)
 
 /-- The inner product on `(S₁.prod S₂).NormedLieAlgebra` is the orthogonal sum of the inner
 products on `S₁.NormedLieAlgebra` and `S₂.NormedLieAlgebra`. -/
 theorem prod_real_inner_eq (X Y : (S₁.prod S₂).NormedLieAlgebra) :
     ⟪X, Y⟫ = ⟪(S₁.prodLieEquiv S₂ X).1, (S₁.prodLieEquiv S₂ Y).1⟫ +
       ⟪(S₁.prodLieEquiv S₂ X).2, (S₁.prodLieEquiv S₂ Y).2⟫ :=
-  S₁.prod_innerForm_apply S₂ X.toLieSubalgebra Y.toLieSubalgebra
+  S₁.prod_innerForm_apply S₂ X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
 
 /-- The squared norm on `(S₁.prod S₂).NormedLieAlgebra` is the sum of the squared norms of the
 two diagonal blocks. -/
@@ -848,24 +858,24 @@ def blockProdNormedLieEquiv :
   ((S₁.prod S₂).reindexLieEquiv finSumFinEquiv).symm.trans (S₁.prodLieEquiv S₂)
 
 /-- The first component of `S₁.blockProdNormedLieEquiv S₂ X` in `matrixLieAlgebra` is the first
-component of `S₁.blockProdLieEquiv S₂ X.toLieSubalgebra`. -/
-@[simp] theorem blockProdNormedLieEquiv_fst_toLieSubalgebra
+component of `S₁.blockProdLieEquiv S₂ X.toMatrixLieAlgebra`. -/
+@[simp] theorem blockProdNormedLieEquiv_fst_toMatrixLieAlgebra
     (X : (S₁.blockProd S₂).NormedLieAlgebra) :
-    (S₁.blockProdNormedLieEquiv S₂ X).1.toLieSubalgebra =
-      (S₁.blockProdLieEquiv S₂ X.toLieSubalgebra).1 := (rfl)
+    (S₁.blockProdNormedLieEquiv S₂ X).1.toMatrixLieAlgebra =
+      (S₁.blockProdLieEquiv S₂ X.toMatrixLieAlgebra).1 := (rfl)
 
 /-- The second component of `S₁.blockProdNormedLieEquiv S₂ X` in `matrixLieAlgebra` is the
-second component of `S₁.blockProdLieEquiv S₂ X.toLieSubalgebra`. -/
-@[simp] theorem blockProdNormedLieEquiv_snd_toLieSubalgebra
+second component of `S₁.blockProdLieEquiv S₂ X.toMatrixLieAlgebra`. -/
+@[simp] theorem blockProdNormedLieEquiv_snd_toMatrixLieAlgebra
     (X : (S₁.blockProd S₂).NormedLieAlgebra) :
-    (S₁.blockProdNormedLieEquiv S₂ X).2.toLieSubalgebra =
-      (S₁.blockProdLieEquiv S₂ X.toLieSubalgebra).2 := (rfl)
+    (S₁.blockProdNormedLieEquiv S₂ X).2.toMatrixLieAlgebra =
+      (S₁.blockProdLieEquiv S₂ X.toMatrixLieAlgebra).2 := (rfl)
 
 /-- The underlying `matrixLieAlgebra` element of `(S₁.blockProdNormedLieEquiv S₂).symm p`. -/
-@[simp] theorem blockProdNormedLieEquiv_symm_toLieSubalgebra
+@[simp] theorem blockProdNormedLieEquiv_symm_toMatrixLieAlgebra
     (p : S₁.NormedLieAlgebra × S₂.NormedLieAlgebra) :
-    ((S₁.blockProdNormedLieEquiv S₂).symm p).toLieSubalgebra =
-      (S₁.blockProdLieEquiv S₂).symm (p.1.toLieSubalgebra, p.2.toLieSubalgebra) := (rfl)
+    ((S₁.blockProdNormedLieEquiv S₂).symm p).toMatrixLieAlgebra =
+      (S₁.blockProdLieEquiv S₂).symm (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra) := (rfl)
 
 /-- The underlying matrix of `(S₁.blockProdNormedLieEquiv S₂ X).1` is the upper-left block of
 the inverse-reindexed matrix. -/
@@ -874,8 +884,8 @@ theorem coe_blockProdNormedLieEquiv_fst_apply
     ((S₁.blockProdNormedLieEquiv S₂ X).1 : Matrix (Fin N₁) (Fin N₁) ℂ) =
       (Matrix.reindex finSumFinEquiv.symm finSumFinEquiv.symm
         (X : Matrix (Fin (N₁ + N₂)) (Fin (N₁ + N₂)) ℂ)).toBlocks₁₁ := by
-  simpa only [blockProdNormedLieEquiv_fst_toLieSubalgebra] using
-    S₁.coe_blockProdLieEquiv_fst_apply S₂ X.toLieSubalgebra
+  simpa only [blockProdNormedLieEquiv_fst_toMatrixLieAlgebra] using
+    S₁.coe_blockProdLieEquiv_fst_apply S₂ X.toMatrixLieAlgebra
 
 /-- The underlying matrix of `(S₁.blockProdNormedLieEquiv S₂ X).2` is the lower-right block of
 the inverse-reindexed matrix. -/
@@ -884,8 +894,8 @@ theorem coe_blockProdNormedLieEquiv_snd_apply
     ((S₁.blockProdNormedLieEquiv S₂ X).2 : Matrix (Fin N₂) (Fin N₂) ℂ) =
       (Matrix.reindex finSumFinEquiv.symm finSumFinEquiv.symm
         (X : Matrix (Fin (N₁ + N₂)) (Fin (N₁ + N₂)) ℂ)).toBlocks₂₂ := by
-  simpa only [blockProdNormedLieEquiv_snd_toLieSubalgebra] using
-    S₁.coe_blockProdLieEquiv_snd_apply S₂ X.toLieSubalgebra
+  simpa only [blockProdNormedLieEquiv_snd_toMatrixLieAlgebra] using
+    S₁.coe_blockProdLieEquiv_snd_apply S₂ X.toMatrixLieAlgebra
 
 /-- The underlying matrix of `(S₁.blockProdNormedLieEquiv S₂).symm p` is the reindexed
 block-diagonal matrix `diag(p.1, p.2)`. -/
@@ -896,8 +906,8 @@ theorem coe_blockProdNormedLieEquiv_symm_apply
       Matrix.reindex finSumFinEquiv finSumFinEquiv
         (Matrix.fromBlocks (p.1 : Matrix (Fin N₁) (Fin N₁) ℂ) 0 0
           (p.2 : Matrix (Fin N₂) (Fin N₂) ℂ)) := by
-  simpa only [blockProdNormedLieEquiv_symm_toLieSubalgebra] using
-    S₁.coe_blockProdLieEquiv_symm_apply S₂ (p.1.toLieSubalgebra, p.2.toLieSubalgebra)
+  simpa only [blockProdNormedLieEquiv_symm_toMatrixLieAlgebra] using
+    S₁.coe_blockProdLieEquiv_symm_apply S₂ (p.1.toMatrixLieAlgebra, p.2.toMatrixLieAlgebra)
 
 /-- The inner product on `(S₁.blockProd S₂).NormedLieAlgebra` is the orthogonal sum of the inner
 products on `S₁.NormedLieAlgebra` and `S₂.NormedLieAlgebra`. -/
