@@ -266,6 +266,7 @@ namespace ProbabilityTheory.HasGaussianLaw
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- The odd central moments of a real Gaussian random variable vanish. -/
+@[simp]
 theorem centralMoment_two_mul_add_one_gaussianReal
     (hX : HasGaussianLaw X P) (n : ℕ) : centralMoment X (2 * n + 1) P = 0 := by
   have hLaw := hX.hasLaw_gaussianReal

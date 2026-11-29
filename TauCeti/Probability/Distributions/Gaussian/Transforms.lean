@@ -90,6 +90,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
 /-- The exact exponential-integrability domain of a real Gaussian random variable is all of the
 real line. -/
+@[simp]
 theorem integrableExpSet_gaussianReal (hX : HasGaussianLaw X P) :
     integrableExpSet X P = Set.univ :=
   (TauCeti.Probability.HasLaw.integrableExpSet_eq hX.hasLaw_gaussianReal).trans
