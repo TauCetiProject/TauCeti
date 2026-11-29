@@ -13,7 +13,7 @@ import TauCeti.Dynamics.SymbolicDynamics.Shift
 /-!
 # Worked example: the two-sided generator of the fair Bernoulli shift
 
-On two-sided paths `ℤ → Bool`, the coordinate label `x ↦ x 0` is a two-sided generator of the
+On two-sided paths `ℤ → A`, the coordinate label `x ↦ x 0` is a two-sided generator of the
 shift automorphism `SymbolicDynamics.FullShift.shiftEquiv 1` for every measure: its labels along
 `e ^ k`, `k : ℤ`, are the coordinates `x ↦ x k`, which generate the product σ-algebra. By the
 Kolmogorov–Sinai theorem for two-sided generators
@@ -28,24 +28,29 @@ open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples
 
-/-- **Check.** On two-sided paths the coordinate label is a two-sided generator of the shift
-automorphism, for every measure: its labels along the powers of the shift generate the product
-σ-algebra. -/
-theorem coordZeroTwoSided_isTwoSidedGenerator (μ : Measure (ℤ → Bool)) (s : Set (ℤ → Bool))
-    (hs : MeasurableSet s) :
-    ∃ t : Set (ℤ → Bool), MeasurableSet[⨆ k : ℤ, MeasurableSpace.comap
-      (fun x ↦ coordZeroTwoSided (((shiftEquiv (A := Bool) (1 : ℤ)).toEquiv ^ k) x))
-        (inferInstance : MeasurableSpace Bool)] t ∧ s =ᵐ[μ] t := by
-  refine ⟨s, ?_, Filter.Eventually.of_forall fun _ ↦ Iff.rfl⟩
+/-- **Check.** On two-sided paths `ℤ → A` the coordinate label `x ↦ x 0` is a two-sided
+generator of the shift automorphism, for every measure: its labels along the powers of the shift
+are the coordinates, which generate the product σ-algebra. -/
+theorem eval_zero_twoSidedGenerator {A : Type*} [MeasurableSpace A] (μ : Measure (ℤ → A))
+    (s : Set (ℤ → A)) (hs : MeasurableSet s) :
+    ∃ t : Set (ℤ → A), MeasurableSet[⨆ k : ℤ, MeasurableSpace.comap
+      (fun x ↦ Function.eval 0 (((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x))
+        (inferInstance : MeasurableSpace A)] t ∧ s =ᵐ[μ] t := by
+  -- a coordinate `x ↦ x n` read off as the label of `f x` gives the same σ-algebra
+  have comap_eq {n : ℤ} {f : (ℤ → A) → ℤ → A} (hf : ∀ x, f x 0 = x n) :
+      MeasurableSpace.comap (fun x ↦ x n) (inferInstance : MeasurableSpace A) =
+        MeasurableSpace.comap (fun x ↦ Function.eval 0 (f x)) inferInstance :=
+    congrArg (MeasurableSpace.comap · _) (funext fun x ↦ (hf x).symm)
+  refine ⟨s, ?_, Filter.EventuallyEqSet.rfl⟩
   rw [iSup_comap_zpow_eq_iSup_comap_iterate]
-  refine (iSup_le fun n ↦ ?_ : MeasurableSpace.pi ≤ _) s hs
+  refine (?_ : MeasurableSpace.pi ≤ _) s hs
+  unfold MeasurableSpace.pi
+  refine iSup_le fun n ↦ ?_
   obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
-  · refine le_iSup_of_le k (le_sup_of_le_left ?_)
-    rw [show (fun x ↦ coordZeroTwoSided ((shiftEquiv (A := Bool) (1 : ℤ)).toEquiv^[k] x)) =
-      fun x ↦ x k from funext fun x ↦ by simp [shift_iterate, shift_apply]]
-  · refine le_iSup_of_le k (le_sup_of_le_right ?_)
-    rw [show (fun x ↦ coordZeroTwoSided ((shiftEquiv (A := Bool) (1 : ℤ)).toEquiv.symm^[k] x)) =
-      fun x ↦ x (-k) from funext fun x ↦ by simp [shift_iterate, shift_apply]]
+  · exact le_iSup_of_le k (le_sup_of_le_left
+      (comap_eq fun x ↦ by simp [shift_iterate, shift_apply]).le)
+  · exact le_iSup_of_le k (le_sup_of_le_right
+      (comap_eq fun x ↦ by simp [shift_iterate, shift_apply]).le)
 
 /-- **Check.** The two-sided fair Bernoulli shift has entropy `log 2`: the coordinate label is a
 two-sided generator of rate `log 2`. -/
@@ -54,7 +59,9 @@ theorem measureEntropy_fairBernoulliTwoSided :
   rw [← coe_shiftEquiv (A := Bool),
     measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator (shiftEquiv 1)
       (measurePreserving_shiftEquiv fairBit 1) measurable_coordZeroTwoSided
-      (countablePartitionEntropy_ne_top _ _) (coordZeroTwoSided_isTwoSidedGenerator _),
+      (countablePartitionEntropy_ne_top _ _)
+      (by rw [show coordZeroTwoSided = Function.eval 0 from funext coordZeroTwoSided_apply]
+          exact eval_zero_twoSidedGenerator _),
     coe_shiftEquiv, partitionEntropyRate_fairBernoulliTwoSided]
 
 end TauCeti.MeasureEntropyExamples
