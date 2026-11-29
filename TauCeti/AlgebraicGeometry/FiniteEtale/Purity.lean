@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.Completion
 import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
+import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.RegularLocalRing.Normal
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 import TauCeti.RingTheory.RegularLocalRing.Purity
@@ -38,8 +38,6 @@ section follows from `TauCeti.IsLocalRing.extends_of_extends_quotient_of_isAdicC
 
 * `TauCeti.IsLocalRing.purityHolds_of_ringKrullDim_eq_two`: purity holds for a regular local ring
   of dimension two.
-* `TauCeti.IsLocalRing.purityHolds_of_two_le_of_le`: the same for every regular local ring of
-  dimension between two and some `d ≤ 2`, the form in which purity hypotheses are stated.
 * `TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing`: purity in every dimension at least two.
 * `TauCeti.Algebra.etale_of_finiteNormal_of_isRegularLocalRing`: the corresponding algebraic
   purity theorem, with the torsion-freeness hypothesis on the finite algebra.
@@ -71,13 +69,6 @@ theorem purityHolds_of_ringKrullDim_eq_two (hdim : ringKrullDim A = 2) : PurityH
   exact TauCeti.Algebra.etale_of_finiteNormal_of_ringKrullDim_eq_two hdim (fun 𝔮 _ ↦ hnormal 𝔮)
     fun q _ hq ↦ have := het q hq; inferInstance
 
-/-- **Purity in dimension at most two.** For `d ≤ 2`, purity holds for every regular local ring
-of dimension at least two and at most `d`: such a ring has dimension exactly two. -/
-theorem purityHolds_of_two_le_of_le {d : WithBot ℕ∞} (hd : d ≤ 2) :
-    ∀ (B : Type u) [CommRing B] [IsRegularLocalRing B], 2 ≤ ringKrullDim B →
-      ringKrullDim B ≤ d → PurityHolds B :=
-  fun _ _ _ h₂ hle ↦ purityHolds_of_ringKrullDim_eq_two (le_antisymm (hle.trans hd) h₂)
-
 private theorem purityHolds_of_ringKrullDim_eq_add_two (n : ℕ) :
     ∀ (R : Type u) [CommRing R] [IsRegularLocalRing R],
       ringKrullDim R = (n + 2 : ℕ) → PurityHolds R := by
@@ -102,14 +93,12 @@ private theorem purityHolds_of_ringKrullDim_eq_add_two (n : ℕ) :
       have h := ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_mem_nonZeroDivisors
         hfreg hf
       rwa [hdim, Nat.cast_succ, ENat.WithBot.add_one_cancel] at h
-    have hdepth : 2 ≤ depth (ModuleCat.of R R) := by
-      apply WithBot.coe_le_coe.mp
-      rw [TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim, hd]
-      exact WithBot.coe_le_coe.mpr (ENat.natCast_le_natCast.mpr (by omega : (2 : ℕ) ≤ n.succ + 2))
-    have hdepth₀ : 2 ≤ depth (ModuleCat.of (S ⧸ Ideal.span {f}) (S ⧸ Ideal.span {f})) := by
-      apply WithBot.coe_le_coe.mp
-      rw [TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim, hdim₀]
-      exact WithBot.coe_le_coe.mpr (ENat.natCast_le_natCast.mpr (by omega : (2 : ℕ) ≤ n + 2))
+    have hdepth := two_le_depth_of_isIntegrallyClosed (R := R) (by
+      rw [hd]
+      exact_mod_cast (by omega : (2 : ℕ) ≤ n.succ + 2))
+    have hdepth₀ := two_le_depth_of_isIntegrallyClosed (R := S ⧸ Ideal.span {f}) (by
+      rw [hdim₀]
+      exact_mod_cast (by omega : (2 : ℕ) ≤ n + 2))
     have : IsAdicComplete (Ideal.span {f}) S :=
       IsAdicComplete.span_singleton_of_mem (I := maximalIdeal S) hf
     refine (purityHolds_iff R).mpr fun V ↦

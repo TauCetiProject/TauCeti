@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.Etale.HartogsLifting
@@ -145,8 +146,6 @@ private lemma overPullback_map_surjective_puncturedHypersurface
   let I : Ideal A := Ideal.span {f}
   let A₀ := A ⧸ I
   -- A regular pair on the hypersurface both recovers sections and lifts the ring map.
-  let eQuot : QuotSMulTop f A ≃ₗ[A] A₀ :=
-    QuotSMulTop.equivQuotSpanSingleton f
   obtain ⟨rs, hlen, hmem, hab⟩ := _root_.IsLocalRing.exists_isWeaklyRegular_of_le_depth
     (ModuleCat.of A₀ A₀) (n := 2) hdepth₀
   obtain ⟨a₀, b₀, rfl⟩ := List.length_eq_two.mp hlen
@@ -160,7 +159,7 @@ private lemma overPullback_map_surjective_puncturedHypersurface
     exact hx
   have hr : IsWeaklyRegular A [f, a, b] := by
     rw [isWeaklyRegular_cons_iff]
-    exact ⟨hreg, (eQuot.isWeaklyRegular_congr _).mpr
+    exact ⟨hreg, ((QuotSMulTop.equivQuotSpanSingleton f).isWeaklyRegular_congr _).mpr
       ((isWeaklyRegular_map_algebraMap_iff A₀ A₀ _).mp hab)⟩
   let J := I.map (algebraMap A B)
   have : Module.Flat A₀ (B ⧸ J) := Module.Flat.of_linearEquiv
@@ -171,10 +170,10 @@ private lemma overPullback_map_surjective_puncturedHypersurface
   have hΓ := TauCeti.AlgebraicGeometry.isIso_appTop_pullback_fst_ι_of_isWeaklyRegular
     (B ⧸ J) (puncturedSpectrum A₀) hab (hD ha₀) (hD hb₀)
   have : Etale ((Spec.algebraMap A C) ∣_ puncturedSpectrum A) := by
-    rw [morphismRestrict]
-    exact inferInstanceAs (Etale
-      ((pullbackRestrictIsoRestrict (Spec.algebraMap A C) (puncturedSpectrum A)).inv ≫
-        pullback.snd (Spec.algebraMap A C) (puncturedSpectrum A).ι))
+    apply (MorphismProperty.cancel_left_of_respectsIso @Etale
+      (pullbackRestrictIsoRestrict (Spec.algebraMap A C) (puncturedSpectrum A)).hom _).mp
+    rw [pullbackRestrictIsoRestrict_hom_morphismRestrict]
+    infer_instance
   have hbasic {t : A} (ht : t ∈ maximalIdeal A) :
       PrimeSpectrum.basicOpen (algebraMap A C t) ≤
         (Spec.algebraMap A C) ⁻¹ᵁ puncturedSpectrum A := by
@@ -194,6 +193,8 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
     [IsAdicComplete (Ideal.span {f}) A] [IsLocalRing (A ⧸ Ideal.span {f})]
     (hreg : IsSMulRegular A f) (hdepth : 2 ≤ depth (ModuleCat.of A A))
     (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ Ideal.span {f}) (A ⧸ Ideal.span {f})))
+    (hq : ((maximalIdeal A).map (algebraMap A (A ⧸ Ideal.span {f}))).radical =
+      maximalIdeal (A ⧸ Ideal.span {f}))
     (B : (CommAlgCat.FiniteEtale.{u} (CommRingCat.of A))ᵒᵖ)
     (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme)
     (e : (restrictPuncturedQuotient (Ideal.span {f})).obj
@@ -205,9 +206,6 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
   let j := (puncturedSpectrum A).ι
   let j₀ := (puncturedSpectrum A₀).ι
   let q := Spec.algebraMap A A₀
-  have hq : ((maximalIdeal A).map (algebraMap A A₀)).radical = maximalIdeal A₀ :=
-    radical_map_maximalIdeal_of_surjective (Ideal.Quotient.algebraMap_eq I ▸
-      Ideal.Quotient.mk_surjective)
   let r := q.resLE (puncturedSpectrum A) (puncturedSpectrum A₀) (preimage_puncturedSpectrum hq).ge
   let Y := (FiniteEtaleScheme.spec (.of A)).obj B
   let W := (algSpec (.of A)).obj (.op (CommAlgCat.of A B.unop.obj))
@@ -240,10 +238,10 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
     exact IsIso.of_isIso_comp_right _ (β.hom.app Z)
   have : IsIso ((restrictPuncturedQuotient I).map gV) := by
     apply (ObjectProperty.isIso_hom_iff _).mp
-    have h : IsIso ((Over.pullback r).map ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom)) := by
-      simp only [Functor.map_comp]
-      infer_instance
-    exact h
+    -- Forgetting the finite étale property leaves pullback of the underlying Over morphism.
+    change IsIso ((Over.pullback r).map ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom))
+    simp only [Functor.map_comp]
+    infer_instance
   have : (restrictPuncturedQuotient I).ReflectsIsomorphisms :=
     pullbackPunctured_reflectsIsomorphisms hq hdepth (dense_compl_singleton_closedPoint_iff.mp
       (dense_compl_singleton_closedPoint_of_one_le_depth (one_le_two.trans hdepth₀)))
@@ -271,11 +269,9 @@ theorem extends_of_extends_quotient_of_isAdicComplete {f : A} (hreg : IsSMulRegu
   have hq : ((maximalIdeal A).map (algebraMap A A₀)).radical = maximalIdeal A₀ :=
     radical_map_maximalIdeal_of_surjective (Ideal.Quotient.algebraMap_eq I ▸
       Ideal.Quotient.mk_surjective)
-  let eQuot : QuotSMulTop f A ≃ₗ[A] A₀ :=
-    QuotSMulTop.equivQuotSpanSingleton f
   have hdepth : 2 ≤ depth (ModuleCat.of A A) := by
     have k := depth_quotSMulTop_succ_eq_depth hreg hf
-    rw [depth_eq_of_linearEquiv eQuot,
+    rw [depth_eq_of_linearEquiv (QuotSMulTop.equivQuotSpanSingleton f),
       depth_eq_depth_of_surjective (R := A) (Ideal.Quotient.mk_surjective (I := I))] at k
     exact hdepth₀.trans (le_self_add.trans_eq k)
   obtain ⟨Y₀, ⟨e₀⟩⟩ := hV
@@ -292,7 +288,7 @@ theorem extends_of_extends_quotient_of_isAdicComplete {f : A} (hreg : IsSMulRegu
   let Y := (FiniteEtaleScheme.spec (.of A)).obj B
   let e := ((restrictPuncturedCompPullbackIso hq).app Y) ≪≫
     (restrictPunctured A₀).mapIso eB ≪≫ e₀
-  exact ⟨Y, nonempty_iso_restrictPunctured_of_iso_quotient hreg hdepth hdepth₀ B V e⟩
+  exact ⟨Y, nonempty_iso_restrictPunctured_of_iso_quotient hreg hdepth hdepth₀ hq B V e⟩
 
 end CompleteHypersurface
 

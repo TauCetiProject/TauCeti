@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.Etale.Field
 import TauCeti.RingTheory.TotallySplit
 
@@ -276,9 +277,8 @@ theorem etale_localizationAway_of_etale_restrict {A C : Type u} [CommRing A] [Co
     rw [← IsOpenImmersion.lift_fac (p ⁻¹ᵁ U).ι i (by simpa using hi),
       Category.assoc, ← morphismRestrict_ι]
     infer_instance
-  exact RingHom.etale_algebraMap.mp <| (HasRingHomProperty.Spec_iff (P := @Etale)).mp <| by
-    simpa [i, p, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      IsScalarTower.algebraMap_eq A C (Localization.Away c)] using he
+  rw [Spec.algebraMap_comp_algebraMap A C (Localization.Away c)] at he
+  exact RingHom.etale_algebraMap.mp ((HasRingHomProperty.Spec_iff (P := @Etale)).mp he)
 
 /-- For a finite separable field extension `L / K`, `Spec.algebraMap K L : Spec L ⟶ Spec K` is
 étale. This is the field case of `etale_specAlgebraMap`, needed as its own instance because

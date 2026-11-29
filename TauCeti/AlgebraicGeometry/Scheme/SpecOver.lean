@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # Schemes and morphisms over an affine base
@@ -61,6 +62,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   and `SpecMap_algHom_comp_quotient` compute its restriction to `Spec (B ⧸ I)`.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `Ideal.overPullback_map_surjective_quotient`: surjectivity on affine-scheme morphisms
+  after base change to a quotient and restriction, from section recovery and lifting algebra maps.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
 -/
@@ -312,5 +315,72 @@ theorem algSpecHomEquivAlgHom_map_comp {B' : CommAlgCat.{u} R} (h : B ⟶ B')
     op_comp, Functor.map_comp, algSpec_map_algSpecHomEquivAlgHom, CommAlgCat.ofHom_hom]
 
 end algSpec
+
+open CategoryTheory.Limits
+
+/-- If base change along `j` preserves the sections of `Spec (B ⧸ I.map (algebraMap A B))`,
+and algebra maps from `C` lift across the quotient, then morphisms after base change to
+the quotient and along `j` lift to maps `Spec B ⟶ Spec C` over `Spec A`. -/
+theorem _root_.Ideal.overPullback_map_surjective_quotient {A B C : Type u}
+    [CommRing A] [CommRing B]
+    [Algebra A B] [CommRing C] [Algebra A C] (I : Ideal A)
+    {T : Scheme.{u}} (j : T ⟶ Spec (.of (A ⧸ I)))
+    (hΓ : IsIso (pullback.fst (Spec.algebraMap (A ⧸ I) (B ⧸ I.map (algebraMap A B)))
+      j).appTop)
+    (hlift : ∀ g₀ : C →ₐ[A] B ⧸ I.map (algebraMap A B),
+      ∃ g : C →ₐ[A] B, (Ideal.Quotient.mkₐ A _).comp g = g₀) :
+    let Y := (algSpec (.of A)).obj (.op (CommAlgCat.of A B))
+    let Z := (algSpec (.of A)).obj (.op (CommAlgCat.of A C))
+    let F := Over.pullback (Spec.algebraMap A (A ⧸ I)) ⋙ Over.pullback j
+    ∀ α : F.obj Y ⟶ F.obj Z, ∃ g : Y ⟶ Z, F.map g = α := by
+  intro Y Z F α
+  let J := I.map (algebraMap A B)
+  let q := Spec.algebraMap A (A ⧸ I)
+  let p₀ := Spec.algebraMap (A ⧸ I) (B ⧸ J)
+  let H := TauCeti.AlgebraicGeometry.isPullback_SpecMap_quotient A B I
+  let e : Over.mk p₀ ≅ (Over.pullback q).obj Y := Over.isoMk H.isoPullback H.isoPullback_hom_snd
+  let Z₀ := (Over.pullback q).obj Z
+  have : IsAffineHom Z₀.hom := inferInstanceAs (IsAffineHom (pullback.snd (Spec.algebraMap A C) q))
+  have : IsAffine Z₀.left := isAffine_of_isAffineHom Z₀.hom
+  obtain ⟨φ, hφ⟩ := (TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIso_appTop j
+    (Y := Over.mk p₀) (Y' := Z₀) hΓ).surjective ((Over.pullback j).map e.hom ≫ α)
+  have hp₀ : p₀ ≫ q = Spec.algebraMap A (B ⧸ J) := by
+    simp only [p₀, q, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    rw [← IsScalarTower.algebraMap_eq A (A ⧸ I) (B ⧸ J)]
+  let ψ : (algSpec (.of A)).obj (.op (CommAlgCat.of A (B ⧸ J))) ⟶ Z :=
+    Over.homMk (φ.left ≫ pullback.fst Z.hom q) (calc
+      (φ.left ≫ pullback.fst Z.hom q) ≫ Z.hom =
+          (φ.left ≫ pullback.snd Z.hom q) ≫ q := by simp only [Category.assoc, pullback.condition]
+      _ = _ := (congrArg (fun k ↦ k ≫ q) (Over.w φ)).trans hp₀)
+  let m := TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom _ _ ψ
+  obtain ⟨g, hg⟩ := hlift m
+  let g' : Y ⟶ Z := (algSpec (.of A)).map (CommAlgCat.ofHom g).op
+  have hmap : e.hom ≫ (Over.pullback q).map g' = φ := by
+    apply Over.OverMorphism.ext
+    apply pullback.hom_ext
+    · have hfst : ((Over.pullback q).map g').left ≫ pullback.fst Z.hom q =
+          pullback.fst Y.hom q ≫ g'.left := pullback.lift_fst _ _ _
+      have he : e.hom.left ≫ pullback.fst Y.hom q = _ := H.isoPullback_hom_fst
+      rw [Over.comp_left_assoc, hfst, ← Category.assoc, he]
+      have hm : Spec.map (CommRingCat.ofHom m.toRingHom) =
+          φ.left ≫ pullback.fst Z.hom q := by
+        have hm := congrArg (fun k ↦ k.left) (algSpec_map_algSpecHomEquivAlgHom ψ)
+        rw [algSpec_map_left] at hm
+        exact hm
+      have hg' : g'.left = Spec.map (CommRingCat.ofHom g.toRingHom) := by
+        rw [algSpec_map_left]
+        exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun x ↦
+          AlgHom.toUnder_right (R := .of A) g x))
+      -- Expose the spectrum carriers of the bundled `Over` objects so rewriting the
+      -- underlying map does not have to infer them through `algSpec`.
+      change (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk J)) ≫
+        (g'.left : Spec (.of B) ⟶ Spec (.of C)) : Spec (.of (B ⧸ J)) ⟶ Spec (.of C)) =
+        (φ.left ≫ pullback.fst Z.hom q : Spec (.of (B ⧸ J)) ⟶ Spec (.of C))
+      rw [hg', SpecMap_quotient_mk_comp_SpecMap_algHom, hg, hm]
+      rfl
+    · exact (Over.w (e.hom ≫ (Over.pullback q).map g')).trans (Over.w φ).symm
+  refine ⟨g', (cancel_epi ((Over.pullback j).map e.hom)).mp ?_⟩
+  exact ((Over.pullback j).map_comp _ _).symm.trans
+    ((congrArg ((Over.pullback j).map) hmap).trans hφ)
 
 end TauCeti.AlgebraicGeometry

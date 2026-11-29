@@ -40,9 +40,10 @@ The local input is purity for regular local rings (Stacks, Lemma 58.21.3 (0BMA))
 across the closed point (`TauCeti.IsLocalRing.PurityHolds`). The main theorem
 `AlgebraicGeometry.Scheme.Hom.exists_etale_of_formallyUnramified_stalk_codimOne_of_purityHolds`
 takes it as a hypothesis, for regular local rings of dimension between `2` and `d`, and reduces
-purity of the branch locus to it. Purity for regular local rings is known in dimension two
-(`TauCeti.IsLocalRing.purityHolds_of_ringKrullDim_eq_two`), which gives purity of the branch
-locus unconditionally when `d ≤ 2`.
+purity of the branch locus to it. The unconditional theorem
+`AlgebraicGeometry.Scheme.Hom.exists_etale_of_formallyUnramified_stalk_codimOne` applies purity
+for regular local rings in every dimension
+(`TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing`).
 
 The same statement holds with the Stacks Project's pointwise notions, which only ask `f` to be
 locally of finite type near `x` and unramified on neighbourhoods of the codimension-one
@@ -73,35 +74,26 @@ have codimension one as well. The hypothesis on the ramification locus cannot be
 relative Frobenius of the affine line in characteristic `p` is ramified everywhere. As a global
 consequence, such a morphism, unramified at the generic point of `X`, is étale as soon as it is
 unramified at every point of codimension one, since a ramified point would generize to a maximal
-one, of codimension one. All these statements assume purity for regular local rings in the
-relevant dimensions, and hold unconditionally when the local rings of `Y` have dimension at most
-two.
+one, of codimension one. Purity for regular local rings gives these statements in every
+dimension.
 
 ## Main results
 
-* `Scheme.Hom.exists_etale_of_formallyUnramified_stalk_codimOne_of_purityHolds`:
-  purity of the branch locus at `x`, assuming purity for regular local rings of dimension between
-  two and the dimension of `𝒪_{Y,f x}`.
-* `Scheme.Hom.exists_etale_of_formallyUnramified_stalk_codimOne_of_ringKrullDim_le_two`:
-  purity of the branch locus at `x` when `𝒪_{Y,f x}` has dimension one or two.
-* `Scheme.Hom.etaleAt_of_unramifiedAt_codimOne_of_purityHolds`: the same with Stacks' pointwise
-  notions of quasi-finite and unramified at a point, and its unconditional form
-  `Scheme.Hom.etaleAt_of_unramifiedAt_codimOne_of_ringKrullDim_le_two` in local dimension one or
-  two.
-* `TauCeti.Algebra.isEtaleAt_of_isUnramifiedAt_height_eq_one_of_purityHolds`: the affine form, for a
-  finite type algebra over a Noetherian ring, and its unconditional form
-  `TauCeti.Algebra.isEtaleAt_of_isUnramifiedAt_height_eq_one_of_height_le_two` when the prime below
-  has height one or two.
-* `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds`,
-  `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_branchLocus_of_purityHolds`: the maximal
-  points of the ramification and branch loci have codimension one, assuming purity for regular
-  local rings, and their unconditional forms `..._of_ringKrullDim_le_two` when the local ring of
-  `Y` at the image has dimension at most two.
-* `Scheme.Hom.etale_iff_formallyUnramified_stalk_codimOne_of_purityHolds`: a morphism as above,
-  unramified at the generic point, is étale iff it is unramified at every point of codimension
-  one, assuming purity for regular local rings, and its unconditional form
-  `Scheme.Hom.etale_iff_formallyUnramified_stalk_codimOne_of_ringKrullDim_le_two` when the local
-  rings of `Y` have dimension at most two.
+* `Scheme.Hom.exists_etale_of_formallyUnramified_stalk_codimOne`: purity of the branch locus
+  at a quasi-finite point with normal source stalk and regular target stalk.
+* `Scheme.Hom.exists_etale_of_finite_stalkMap`: the finite-stalk version.
+* `Scheme.Hom.etaleAt_of_unramifiedAt_codimOne`: the same with Stacks' pointwise notions of
+  quasi-finite and unramified at a point.
+* `TauCeti.Algebra.isEtaleAt_of_isUnramifiedAt_height_eq_one`: the affine form, for a finite type
+  algebra over a Noetherian ring.
+* `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus` and
+  `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_branchLocus`: the maximal points of the
+  ramification and branch loci have codimension one.
+* `Scheme.Hom.etale_iff_formallyUnramified_stalk_codimOne`: a morphism as above, unramified at
+  the generic point, is étale iff it is unramified at every point of codimension one.
+
+Each result also has an `_of_purityHolds` form recording its dependence on purity of regular
+local rings.
 
 ## References
 
@@ -152,27 +144,22 @@ theorem exists_etale_of_finite_stalkMap_of_purityHolds (f : X ⟶ Y)
     ⟨RingHom.flat_algebraMap_iff.mpr inferInstance,
       RingHom.formallyUnramified_algebraMap.mpr inferInstance⟩
 
-/-- Purity in local dimension one or two when the map on the chosen stalks is finite.
-Finiteness of the scheme morphism alone does not imply this stalkwise finiteness. -/
-theorem exists_etale_of_finite_stalkMap_of_ringKrullDim_le_two (f : X ⟶ Y)
+/-- Purity when the map on the chosen stalks is finite. Finiteness of the scheme morphism alone
+does not imply this stalkwise finiteness. -/
+theorem exists_etale_of_finite_stalkMap (f : X ⟶ Y)
     [LocallyOfFinitePresentation f] (x : X) [IsDomain (X.presheaf.stalk x)]
     [IsIntegrallyClosed (X.presheaf.stalk x)] [IsRegularLocalRing (Y.presheaf.stalk (f x))]
     (hfin : (f.stalkMap x).hom.Finite)
     (hdim : ringKrullDim (Y.presheaf.stalk (f x)) ≤ ringKrullDim (X.presheaf.stalk x))
     (hdim₁ : 1 ≤ ringKrullDim (Y.presheaf.stalk (f x)))
-    (hdim₂ : ringKrullDim (Y.presheaf.stalk (f x)) ≤ 2)
     (hunram : ∀ z : X, z ⤳ x → ringKrullDim (X.presheaf.stalk z) = 1 →
       (f.stalkMap z).hom.FormallyUnramified) :
     ∃ U : X.Opens, x ∈ U ∧ Etale (U.ι ≫ f) := by
   refine f.exists_etale_of_finite_stalkMap_of_purityHolds x hfin hdim hdim₁ (fun 𝔭 _ h𝔭 ↦ ?_)
     hunram
-  -- A localization at a prime of height at least two has dimension exactly two.
-  have hloc := IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭 (Localization.AtPrime 𝔭)
-  refine TauCeti.IsLocalRing.purityHolds_of_ringKrullDim_eq_two (le_antisymm ?_ ?_)
-  · rw [hloc]
-    exact Ideal.height_le_ringKrullDim_of_isPrime.trans hdim₂
-  · rw [hloc]
-    exact WithBot.coe_le_coe.mpr h𝔭
+  apply TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭 (Localization.AtPrime 𝔭)]
+  exact WithBot.coe_le_coe.mpr h𝔭
 
 /-- **Purity of the branch locus, from purity for regular local rings.** Let `f : X ⟶ Y` be
 locally of finite type over a locally Noetherian scheme, and `x : X` a point at which `f` is
@@ -222,24 +209,22 @@ theorem exists_etale_of_formallyUnramified_stalk_codimOne_of_purityHolds (f : X 
   rw [hloc, ← hYdim]
   exact Ideal.height_le_ringKrullDim_of_isPrime
 
-/-- **Purity of the branch locus in local dimension one or two.** If a quasi-finite point `x`
-has normal source stalk and regular target stalk of positive dimension at most two and at most
-that of the source stalk, and every codimension-one generization is unramified, then `f` is
-étale on an open neighbourhood of `x`. -/
-@[stacks 0BMB "in local dimension one or two"]
-theorem exists_etale_of_formallyUnramified_stalk_codimOne_of_ringKrullDim_le_two
+/-- **Purity of the branch locus.** If a quasi-finite point `x` has normal source stalk and regular
+target stalk of positive dimension at most that of the source stalk, and every codimension-one
+generization is unramified, then `f` is étale on an open neighbourhood of `x`. -/
+@[stacks 0BMB "stalk form"]
+theorem exists_etale_of_formallyUnramified_stalk_codimOne
     (f : X ⟶ Y) [IsLocallyNoetherian Y] [LocallyOfFiniteType f] (x : X)
     [IsDomain (X.presheaf.stalk x)]
     [IsIntegrallyClosed (X.presheaf.stalk x)] [IsRegularLocalRing (Y.presheaf.stalk (f x))]
     (hx : f.QuasiFiniteAt x)
     (hdim : ringKrullDim (Y.presheaf.stalk (f x)) ≤ ringKrullDim (X.presheaf.stalk x))
     (hdim₁ : 1 ≤ ringKrullDim (Y.presheaf.stalk (f x)))
-    (hdim₂ : ringKrullDim (Y.presheaf.stalk (f x)) ≤ 2)
     (hunram : ∀ z : X, z ⤳ x → ringKrullDim (X.presheaf.stalk z) = 1 →
       (f.stalkMap z).hom.FormallyUnramified) :
     ∃ U : X.Opens, x ∈ U ∧ Etale (U.ι ≫ f) :=
   f.exists_etale_of_formallyUnramified_stalk_codimOne_of_purityHolds x hx hdim hdim₁
-    (TauCeti.IsLocalRing.purityHolds_of_two_le_of_le hdim₂) hunram
+    (fun _ _ _ h₂ _ ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing h₂) hunram
 
 /-- **Purity of the branch locus with Stacks' pointwise notions, from purity for regular local
 rings.** Let `f : X ⟶ Y` be a morphism to a locally Noetherian scheme, quasi-finite at `x` in the
@@ -286,22 +271,21 @@ theorem etaleAt_of_unramifiedAt_codimOne_of_purityHolds (f : X ⟶ Y) [IsLocally
   rw [← W.ι.isoImage_inv_ι U, Category.assoc, Category.assoc]
   infer_instance
 
-/-- **Purity of the branch locus with Stacks' pointwise notions, in local dimension one or two.**
-Under the hypotheses of `etaleAt_of_unramifiedAt_codimOne_of_purityHolds`, if `𝒪_{Y,f x}` has
-dimension at most two, then `f` is étale on an open neighbourhood of `x`. -/
-@[stacks 0BMB "Stacks' pointwise notions, in local dimension one or two"]
-theorem etaleAt_of_unramifiedAt_codimOne_of_ringKrullDim_le_two (f : X ⟶ Y)
+/-- **Purity of the branch locus with Stacks' pointwise notions.** A morphism quasi-finite at a
+point with normal source stalk and regular target stalk of positive dimension at most that of
+the source stalk is étale there if it is unramified at every codimension-one generization. -/
+@[stacks 0BMB "Stacks' pointwise notions"]
+theorem etaleAt_of_unramifiedAt_codimOne (f : X ⟶ Y)
     [IsLocallyNoetherian Y] (x : X) [IsDomain (X.presheaf.stalk x)]
     [IsIntegrallyClosed (X.presheaf.stalk x)] [IsRegularLocalRing (Y.presheaf.stalk (f x))]
     (hx : (∃ W : X.Opens, x ∈ W ∧ LocallyOfFiniteType (W.ι ≫ f)) ∧ f.QuasiFiniteAt x)
     (hdim : ringKrullDim (Y.presheaf.stalk (f x)) ≤ ringKrullDim (X.presheaf.stalk x))
     (hdim₁ : 1 ≤ ringKrullDim (Y.presheaf.stalk (f x)))
-    (hdim₂ : ringKrullDim (Y.presheaf.stalk (f x)) ≤ 2)
     (hunram : ∀ z : X, z ⤳ x → ringKrullDim (X.presheaf.stalk z) = 1 →
       ∃ U : X.Opens, z ∈ U ∧ LocallyOfFiniteType (U.ι ≫ f) ∧ FormallyUnramified (U.ι ≫ f)) :
     ∃ U : X.Opens, x ∈ U ∧ Etale (U.ι ≫ f) :=
   f.etaleAt_of_unramifiedAt_codimOne_of_purityHolds x hx hdim hdim₁
-    (TauCeti.IsLocalRing.purityHolds_of_two_le_of_le hdim₂) hunram
+    (fun _ _ _ h₂ _ ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing h₂) hunram
 
 variable (f : X ⟶ Y)
 
@@ -343,18 +327,17 @@ theorem ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds
       exact h₂.ne' hx
   exact mem_nonEtaleLocus_iff.mp (f.ramificationLocus_subset_nonEtaleLocus hz) ⟨U, hzU, hU⟩
 
-/-- **Purity of the ramification locus in dimension at most two.** Under the hypotheses of
-`ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds`, if `𝒪_{Y,f z}` has
-dimension at most two, then `𝒪_{X,z}` has dimension one. -/
-theorem ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_ringKrullDim_le_two
+/-- **Purity of the ramification locus.** A maximal point of the proper ramification locus of a
+dominant morphism of integral schemes has local dimension one if the morphism is quasi-finite
+there, the source stalk is normal and the target stalk is regular. -/
+theorem ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus
     [IsLocallyNoetherian Y] [IsIntegral X] [IsIntegral Y] [IsDominant f] [LocallyOfFiniteType f]
     (hR : f.ramificationLocus ≠ Set.univ) {z : X} (hz : z ∈ f.ramificationLocus)
     (hmax : ∀ z' ∈ f.ramificationLocus, z' ⤳ z → z' = z) (hqf : f.QuasiFiniteAt z)
-    [IsIntegrallyClosed (X.presheaf.stalk z)] [IsRegularLocalRing (Y.presheaf.stalk (f z))]
-    (hdim₂ : ringKrullDim (Y.presheaf.stalk (f z)) ≤ 2) :
+    [IsIntegrallyClosed (X.presheaf.stalk z)] [IsRegularLocalRing (Y.presheaf.stalk (f z))] :
     ringKrullDim (X.presheaf.stalk z) = 1 :=
   f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds hR hz hmax hqf
-    (TauCeti.IsLocalRing.purityHolds_of_two_le_of_le hdim₂)
+    (fun _ _ _ h₂ _ ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing h₂)
 
 /-- **Purity of the branch locus as a locus, from purity for regular local rings.** Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes, locally of finite type and locally
@@ -379,18 +362,17 @@ theorem ringKrullDim_stalk_eq_one_of_maximal_branchLocus_of_purityHolds
   exact f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds hR hz hzmax
     (f.quasiFiniteAt z) hpurity
 
-/-- **Purity of the branch locus as a locus, in dimension at most two.** Under the hypotheses of
-`ringKrullDim_stalk_eq_one_of_maximal_branchLocus_of_purityHolds`, if `𝒪_{Y,y}` has dimension at
-most two, then it has dimension one. -/
-theorem ringKrullDim_stalk_eq_one_of_maximal_branchLocus_of_ringKrullDim_le_two
+/-- **Purity of the branch locus as a locus.** For a dominant locally quasi-finite morphism of
+integral schemes with normal source and proper ramification locus, a maximal point of the branch
+locus at which the target stalk is regular has local dimension one. -/
+theorem ringKrullDim_stalk_eq_one_of_maximal_branchLocus
     [IsLocallyNoetherian Y] [IsIntegral X] [IsIntegral Y] [IsDominant f] [LocallyOfFiniteType f]
     [LocallyQuasiFinite f] [TauCeti.AlgebraicGeometry.IsNormalScheme X]
     (hR : f.ramificationLocus ≠ Set.univ) {y : Y} (hy : y ∈ f.branchLocus)
-    (hmax : ∀ y' ∈ f.branchLocus, y' ⤳ y → y' = y) [IsRegularLocalRing (Y.presheaf.stalk y)]
-    (hdim₂ : ringKrullDim (Y.presheaf.stalk y) ≤ 2) :
+    (hmax : ∀ y' ∈ f.branchLocus, y' ⤳ y → y' = y) [IsRegularLocalRing (Y.presheaf.stalk y)] :
     ringKrullDim (Y.presheaf.stalk y) = 1 :=
   f.ringKrullDim_stalk_eq_one_of_maximal_branchLocus_of_purityHolds hR hy hmax
-    (TauCeti.IsLocalRing.purityHolds_of_two_le_of_le hdim₂)
+    (fun _ _ _ h₂ _ ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing h₂)
 
 /-- **Étaleness is detected in codimension one, from purity for regular local rings.** Let
 `f : X ⟶ Y` be a dominant morphism, locally of finite type and locally quasi-finite, from a normal
@@ -420,19 +402,17 @@ theorem etale_iff_formallyUnramified_stalk_codimOne_of_purityHolds
     (f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus_of_purityHolds hR hz hzmax
       (f.quasiFiniteAt z) (hpurity (f z))))
 
-/-- **Étaleness is detected in codimension one, over a base of dimension at most two.** Under the
-hypotheses of `etale_iff_formallyUnramified_stalk_codimOne_of_purityHolds`, if every local ring of
-`Y` has dimension at most two, then `f` is étale iff its stalk map is formally unramified at every
-point of `X` whose local ring has dimension one. -/
-theorem etale_iff_formallyUnramified_stalk_codimOne_of_ringKrullDim_le_two
+/-- **Étaleness is detected in codimension one.** A dominant locally quasi-finite morphism from a
+normal integral scheme to a regular scheme, unramified at the generic point, is étale iff its
+stalk map is formally unramified at every point whose local ring has dimension one. -/
+theorem etale_iff_formallyUnramified_stalk_codimOne
     [IsIntegral X] [IsDominant f] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
     [TauCeti.AlgebraicGeometry.IsNormalScheme X] [TauCeti.AlgebraicGeometry.IsRegular Y]
-    (hgen : (f.stalkMap (genericPoint X)).hom.FormallyUnramified)
-    (hdim₂ : ∀ y : Y, ringKrullDim (Y.presheaf.stalk y) ≤ 2) :
+    (hgen : (f.stalkMap (genericPoint X)).hom.FormallyUnramified) :
     Etale f ↔ ∀ x : X, ringKrullDim (X.presheaf.stalk x) = 1 →
       (f.stalkMap x).hom.FormallyUnramified :=
   f.etale_iff_formallyUnramified_stalk_codimOne_of_purityHolds hgen
-    fun y ↦ TauCeti.IsLocalRing.purityHolds_of_two_le_of_le (hdim₂ y)
+    fun _ _ _ _ h₂ _ ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing h₂
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -487,21 +467,19 @@ theorem isEtaleAt_of_isUnramifiedAt_height_eq_one_of_purityHolds [IsNoetherianRi
     (fun A _ _ h₂ hA ↦ hpurity A h₂ (by rwa [hdimSpec] at hA)) hunram'
   exact (Scheme.Hom.etaleAt_spec_iff x).mp ⟨U, hxU, hU⟩
 
-/-- **Purity of the branch locus for finite type algebras, in height one or two.** Under the
-hypotheses of `isEtaleAt_of_isUnramifiedAt_height_eq_one_of_purityHolds`, if `q ∩ R` has height at
-most two, then `S` is étale over `R` at `q`. -/
-@[stacks 0BMB "affine form, in height one or two"]
-theorem isEtaleAt_of_isUnramifiedAt_height_eq_one_of_height_le_two [IsNoetherianRing R]
+/-- **Purity of the branch locus for finite type algebras.** A finite type algebra is étale at a
+quasi-finite prime with normal source localization and regular base localization of positive
+height at most that of the prime if it is unramified at every height-one prime contained in it. -/
+@[stacks 0BMB "affine form"]
+theorem isEtaleAt_of_isUnramifiedAt_height_eq_one [IsNoetherianRing R]
     [Algebra.FiniteType R S] (q : Ideal S) [q.IsPrime] [IsDomain (Localization.AtPrime q)]
     [IsIntegrallyClosed (Localization.AtPrime q)]
     [IsRegularLocalRing (Localization.AtPrime (q.under R))] (hqf : Algebra.QuasiFiniteAt R q)
     (hdim : (q.under R).height ≤ q.height) (hpos : 1 ≤ (q.under R).height)
-    (hdim₂ : (q.under R).height ≤ 2)
     (hunram : ∀ (q' : Ideal S) [q'.IsPrime], q' ≤ q → q'.height = 1 →
       Algebra.IsUnramifiedAt R q') :
     Algebra.IsEtaleAt R q :=
   isEtaleAt_of_isUnramifiedAt_height_eq_one_of_purityHolds q hqf hdim hpos
-    (IsLocalRing.purityHolds_of_two_le_of_le (d := (q.under R).height)
-      (WithBot.coe_le_coe.mpr hdim₂)) hunram
+    (fun _ _ _ h₂ _ ↦ IsLocalRing.purityHolds_of_isRegularLocalRing h₂) hunram
 
 end TauCeti.Algebra
