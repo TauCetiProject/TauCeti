@@ -75,6 +75,8 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
   `Finset.range n`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`.
 * `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
+* `TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the reflection
+  `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`.
 * `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
   `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
 * `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
@@ -470,6 +472,17 @@ theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
   have hshift : b + k - 1 - k + 1 = b := by abel
   rw [hneg, ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer,
     hshift]
+
+/-- The reflection of a rising factorial: `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`. Its
+second factor is `(x + j)ₘ₋ⱼ = (x + j) ⋯ (x + m − 1)` read backwards with the signs changed. -/
+theorem ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub [Ring R] (x : R) {m j : ℕ}
+    (hj : j ≤ m) :
+    (ascPochhammer R j).eval x * (ascPochhammer R (m - j)).eval (1 - m - x) =
+      (-1) ^ (m - j) * (ascPochhammer R m).eval x := by
+  have h := ascPochhammer_eval_neg_sub_add_one (x + j) (m - j)
+  rw [show -(x + j) - ((m - j : ℕ) : R) + 1 = 1 - m - x by rw [Nat.cast_sub hj]; abel] at h
+  rw [h, ← mul_assoc, ← ((Commute.neg_one_left ((ascPochhammer R j).eval x)).pow_left _).eq,
+    mul_assoc, ← ascPochhammer_add_eval, Nat.add_sub_cancel' hj]
 
 /-- **The Chu–Vandermonde identity** in Pochhammer form:
 `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`. It is Mathlib's `Ring.descPochhammer_smeval_add`
