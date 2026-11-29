@@ -61,13 +61,13 @@ the pair `(P, L)` homotopic to the identity relative to `L` which carries `E_t` 
 
 Finally the forward-trapped set `S⁺` is carried by the flow towards the maximal invariant subset
 `Inv(P) = {x | ∀ t, ϕ t x ∈ P}`, which is closed when `P` is
-(`Flow.isClosed_setOf_forall_apply_mem`): when `P` is compact and `α` is Hausdorff, `S⁺` is
-eventually carried into every open neighbourhood of `Inv(P)`
-(`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually mapped
-into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in
-`TauCeti/Dynamics/Flow/OmegaLimit.lean`). On the forward invariant set `S⁺`
-(`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map with `t ≥ 0` is homotopic to
-the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`).
+(`Flow.isClosed_setOf_forall_apply_mem` in `TauCeti/Dynamics/Flow/OmegaLimit.lean`): when `P` is
+compact and `α` is Hausdorff, `S⁺` is eventually carried into every open neighbourhood of
+`Inv(P)` (`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually
+mapped into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in the same file). On the
+forward invariant set `S⁺` (`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map
+with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
+`TauCeti/Dynamics/Flow/Basic.lean`).
 
 ## Main definitions
 
@@ -219,11 +219,6 @@ theorem isClosed_setOf_exitTime_eq_top (hP : IsClosed P) :
     simp [exitTime_eq_top_iff]
   rw [this]
   exact isClosed_biInter fun s _ ↦ hP.preimage (ϕ.continuous_toFun s)
-
-/-- The maximal invariant subset `{x | ∀ t, ϕ t x ∈ P}` of a closed set `P` is closed. -/
-theorem isClosed_setOf_forall_apply_mem (hP : IsClosed P) : IsClosed {x | ∀ t, ϕ t x ∈ P} := by
-  rw [ofPred_forall]
-  exact isClosed_iInter fun t ↦ hP.preimage (ϕ.continuous_toFun t)
 
 /-- If the exit time is continuous on a closed set `P`, the points of `P` leaving it by time `t`
 form a closed set. -/
