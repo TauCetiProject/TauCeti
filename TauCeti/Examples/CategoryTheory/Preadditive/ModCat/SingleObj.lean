@@ -11,10 +11,11 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 /-!
 # Modules over the one-object category of `k[X]`
 
-Let `k` be a ring and `F` a module over `SingleObj k[X]ᵐᵒᵖ`. The action of `X` on `F(∗)` commutes
-with the action of every polynomial (`TauCeti.map_comp_map_X`), in particular with the actions of
-the constants `c ∈ k`. Through `TauCeti.moduleCatEquivModCat`, `F(∗)` is a `k[X]`-module, so for
-commutative `k` it is a `k`-module on which `X` acts as a `k`-linear endomorphism.
+Let `k` be a ring and `F` a module over `SingleObj k[X]ᵐᵒᵖ`. The action of `X` on `F(∗)`
+commutes with the action of every polynomial, in particular with the actions of the constants
+`c ∈ k`; the first two examples check this. Through `TauCeti.moduleCatEquivModCat`, `F(∗)` is a
+`k[X]`-module, so for commutative `k` it is a `k`-module on which `X` acts as a `k`-linear
+endomorphism.
 
 Conversely, for a commutative ring `k`, a `k`-module `V` with an endomorphism `φ` gives the
 `k[X]`-module `Module.AEval' φ`, and its image under `TauCeti.moduleCatEquivModCat` is a module
@@ -37,7 +38,7 @@ namespace TauCeti
 
 /-- On a module over `SingleObj k[X]ᵐᵒᵖ`, the action of `X` commutes with the action of every
 polynomial `p`. -/
-theorem map_comp_map_X {k : Type u} [Ring k] (F : ModCat.{v} (SingleObj k[X]ᵐᵒᵖ)) (p : k[X]) :
+example {k : Type u} [Ring k] (F : ModCat.{v} (SingleObj k[X]ᵐᵒᵖ)) (p : k[X]) :
     F.obj.map (Quiver.Hom.op (X := SingleObj.star k[X]ᵐᵒᵖ) (Y := SingleObj.star k[X]ᵐᵒᵖ)
         (MulOpposite.op p)) ≫
       F.obj.map (Quiver.Hom.op (X := SingleObj.star k[X]ᵐᵒᵖ) (Y := SingleObj.star k[X]ᵐᵒᵖ)
@@ -59,8 +60,10 @@ example {k : Type u} [Ring k] (F : ModCat.{v} (SingleObj k[X]ᵐᵒᵖ)) (c : k)
     F.obj.map (Quiver.Hom.op (X := SingleObj.star k[X]ᵐᵒᵖ) (Y := SingleObj.star k[X]ᵐᵒᵖ)
         (MulOpposite.op X)) ≫
       F.obj.map (Quiver.Hom.op (X := SingleObj.star k[X]ᵐᵒᵖ) (Y := SingleObj.star k[X]ᵐᵒᵖ)
-        (MulOpposite.op (C c))) :=
-  map_comp_map_X F (C c)
+        (MulOpposite.op (C c))) := by
+  simp only [← F.obj.map_comp, ← op_comp, SingleObj.comp_as_mul]
+  congr 2
+  exact (commute_X (C c)).op.symm.eq
 
 /-- On the module of a `k`-module `V` with an endomorphism `φ`, the variable `X` acts as `φ`. -/
 example {k : Type u} [CommRing k] {V : Type v} [AddCommGroup V] [Module k V]
