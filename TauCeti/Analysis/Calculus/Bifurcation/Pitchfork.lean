@@ -732,6 +732,29 @@ theorem exists_contDiffAt_apply_eq_smul_of_equivariant (hf : ContDiffAt ℝ 3 (u
     simp only [hz0, map_zero, zero_smul, sub_zero, zero_add] at h
     exact congrArg Prod.snd h
 
+/-- **The reduction of an equivariant family with odd normalizers.** In the setting of
+`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant`, with `v ≠ 0` and `φ ≠ 0`,
+there are `c` with `φ c = 1` and `τ c = -c` and `ℓ` with `ℓ v = 1` and `ℓ ∘ σ = -ℓ`, and with
+them the reduced map `X` of `TauCeti.exists_contDiffAt_apply_eq_smul_of_equivariant`. -/
+private theorem exists_reduction_of_equivariant (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0))
+    (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0) {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ)
+    (hτ : Involutive τ) (hfσ : ∀ᶠ p in 𝓝 (t, (0 : E)), f p.1 (σ p.2) = τ (f p.1 p.2)) {v : E}
+    (hker : LinearMap.ker (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = ℝ ∙ v) (hσv : σ v = -v)
+    {φ : StrongDual ℝ F}
+    (hrange : LinearMap.range (fderiv ℝ (f t) 0 : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
+    (hφτ : ∀ y, φ (τ y) = -φ y) (hv : v ≠ 0) (hφ0 : (φ : F →ₗ[ℝ] ℝ) ≠ 0) :
+    ∃ (c : F) (ℓ : StrongDual ℝ E), φ c = 1 ∧ ℓ v = 1 ∧
+      ∃ X : ℝ → ℝ → E, ContDiffAt ℝ 3 (uncurry X) (t, 0) ∧ X t 0 = 0 ∧
+        (∀ᶠ s in 𝓝 t, X s 0 = 0) ∧
+        (∀ᶠ p in 𝓝 (t, (0 : ℝ)), f p.1 (X p.1 p.2) = φ (f p.1 (X p.1 p.2)) • c ∧
+          ℓ (X p.1 p.2) = p.2 ∧ X p.1 (-p.2) = σ (X p.1 p.2)) ∧
+        ∃ N ∈ 𝓝 (t, (0 : E)), ∀ z ∈ N, f z.1 z.2 = 0 → X z.1 (ℓ z.2) = z.2 := by
+  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
+    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ hφ0
+  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ hv hσv
+  exact ⟨c, ℓ, hc, hℓ,
+    exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc⟩
+
 /-- **The pitchfork of an equivariant family for a positive cubic coefficient.** This is
 `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant` under the additional
 assumption `0 < φ (D³(f t)₀ (v, v, v)) - 3 φ (D²(f t)₀ (w, v))`; the general case applies it to
@@ -759,13 +782,10 @@ private theorem exists_mem_nhds_pitchfork_of_equivariant_of_pos
         ∃ x₀, σ x₀ ≠ x₀ ∧ {x ∈ U | f s x = 0} = {0, x₀, σ x₀}) := by
   have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
     LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
-  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
-    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ (fun h ↦ hβ (LinearMap.congr_fun h _))
-  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ
-    (by rintro rfl; simp at hγ) hσv
   -- Reduce to the scalar family `a ↦ φ (f s (X s a))`.
-  obtain ⟨X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
-    exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc
+  obtain ⟨c, ℓ, hc, hℓ, X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
+    exists_reduction_of_equivariant hf h0 hσ hτ hfσ hker hσv hrange hφτ
+      (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
   obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
     hX hX0 hXs0 hev hN hNX (Q := fun _ ↦ True) (by simp)
   exact ⟨U, hU, hUs.mono fun s hs ↦ ⟨hs.2.2.2.1, fun hlt ↦
@@ -932,14 +952,11 @@ private theorem exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos
               (o (s, σ x₀))) = ε) := by
   have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
     LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
-  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
-    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ (fun h ↦ hβ (LinearMap.congr_fun h _))
-  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ
-    (by rintro rfl; simp at hγ) hσv
   -- Reduce to the scalar family `a ↦ φ (f s (X s a))`, whose derivative signs give the
   -- orientation signs.
-  obtain ⟨X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
-    exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc
+  obtain ⟨c, ℓ, hc, hℓ, X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
+    exists_reduction_of_equivariant hf h0 hσ hτ hfσ hker hσv hrange hφτ
+      (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
   obtain ⟨ε, hε, hQ⟩ := exists_eventually_sign_detLineEquivOfBijective_fderiv_eq hf hX hX0 hker
     hrange hℓ hc (hev.mono fun p hp ↦ ⟨hp.1, hp.2.1⟩) hW ho
   obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc

@@ -116,7 +116,9 @@ theorem exists_apply_eq_one_and_apply_eq_neg_of_involutive {K : Type*} [Field K]
   set c := eigenProjOfInvolutive hg hμ ((φ y)⁻¹ • y)
   refine ⟨c, ?_, by simpa using mem_eigenspace_iff.1 c.property⟩
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
-  simp [c, coe_eigenProjOfInvolutive_apply, hφg, ← two_mul]
+  simp only [c, map_smul, SetLike.val_smul, coe_eigenProjOfInvolutive_apply, map_add, hφg,
+    smul_eq_mul, invOf_eq_inv]
   field_simp
+  ring
 
 end Module.End

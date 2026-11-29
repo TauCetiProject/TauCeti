@@ -428,8 +428,8 @@ theorem detLineChartEquiv_detLineEquivOfBijective_symm_one {T : E →L[ℝ] F}
     detLineChartEquiv_eq_det_smul_detLineChartEquiv_detLineCongrKerCoker
       (M := ContinuousLinearMap.id ℝ V) Function.bijective_id
       (fun e w hew ↦ by simpa using hK e w hew) (fun k ↦ by simp [Subsingleton.elim k 0])
-      (fun _ ↦ Subsingleton.elim _ _),
-    LinearEquiv.apply_symm_apply, ContinuousLinearMap.coe_id, LinearMap.det_id, one_smul]
+      (fun _ ↦ Subsingleton.elim _ _), LinearEquiv.apply_symm_apply]
+  simp
 
 end ContinuousLinearMap
 
