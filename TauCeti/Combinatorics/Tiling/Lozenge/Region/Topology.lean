@@ -37,7 +37,8 @@ consecutive triangles meet (`IsPreconnected.transGen_of_iUnion_of_isClosed`), an
 faces of such a chain share a vertex
 (`TauCeti.TriFace.exists_mem_vertices_of_triangle_inter_nonempty`). This is the first step of
 the passage from topological to combinatorial simple connectivity. Conversely, a walk in the
-region graph gives a path in the geometric union by joining adjacent vertices within a face.
+region graph starting at a vertex of `regionVertices R` gives a path in the geometric union
+by joining adjacent vertices within a face.
 For a nonempty region, path connectedness of the union is therefore equivalent to graph
 connectedness (`TauCeti.isPathConnected_regionUnion_iff`).
 -/
@@ -205,8 +206,8 @@ theorem IsConnectedRegion.of_isPreconnected_regionUnion {R : Set TriFace}
     | tail _ h ih => exact step ih h
   exact key u (hg ▸ huf)
 
-/-- A walk in the region graph gives a path between the corresponding lattice points in the
-geometric union of faces. -/
+/-- A walk in the region graph starting at a vertex of `regionVertices R` gives a path between
+the corresponding lattice points in the geometric union of faces. -/
 theorem joinedIn_regionUnion_of_reachable {R : Set TriFace} {u v : ℤ × ℤ}
     (hu : u ∈ regionVertices R) (h : (regionGraph R).Reachable u v) :
     JoinedIn (regionUnion R) (latticeToReal u) (latticeToReal v) := by
