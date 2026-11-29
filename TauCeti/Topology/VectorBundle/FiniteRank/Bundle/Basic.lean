@@ -714,6 +714,7 @@ noncomputable def ofBundlesHomeomorph :
       ⟨r p.proj, ⟨⟨p.proj, rfl⟩, e (r p.proj) ⟨p.proj, rfl⟩ p.snd⟩⟩ := by
   rw [ofBundlesHomeomorph, Homeomorph.trans_apply, totalSpaceHomeomorph_symm_apply,
     gluedOfBundlesHomeomorph_apply]
+  -- Unfold `(ofBundles 𝕜 r V E e).rank` (`rank_ofBundles`) and `.Fiber` (`fiber_ofBundles`).
   rfl
 
 @[simp] theorem ofBundlesHomeomorph_symm_apply (n : ℕ) (p : TotalSpace (Fin n → 𝕜) (E n)) :
@@ -827,7 +828,10 @@ noncomputable def ofBundleIsoOfRankEq (E : FiniteRankBundle.{w} 𝕜 X) (n : ℕ
         (_root_.Pullback.continuous_lift (Fin n → 𝕜) (E.StratumFiber n)
           (constStratumMap E n hn : X → _)).comp
           (ofBundleHomeomorph 𝕜 n _).continuous
-      exact ((E.isOpenEmbedding_stratum n).continuous.comp hstr).congr fun p ↦ rfl)
+      exact ((E.isOpenEmbedding_stratum n).continuous.comp hstr).congr fun _ ↦
+        -- `ofBundleHomeomorph` and pullback along `constStratumMap` preserve `p.proj` and
+        -- `p.snd : E.Fiber p.proj` definitionally (`fiber_ofBundle`, `Bundle.Pullback`).
+        rfl)
     (by
       have hstr : Continuous fun p : TotalSpace Unit E.Fiber ↦
           (⟨constStratumMap E n hn p.proj, p.snd⟩ :

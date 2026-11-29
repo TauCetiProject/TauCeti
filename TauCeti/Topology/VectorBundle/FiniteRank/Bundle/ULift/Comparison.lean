@@ -67,7 +67,9 @@ noncomputable def uliftToAtlasNatIso :
     uliftFunctor.{w, w'} 𝕜 X ⋙ toAtlasFunctor.{max w w'} 𝕜 X ≅
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
-    FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun v ↦ by
+    FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
+      -- `fiberContinuousLinearEquiv` has a dependent return type, so `simp` cannot rewrite
+      -- `(uliftFunctor 𝕜 X).obj` via `uliftFunctor_obj` inside it.
       have hV : ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
           (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
             (V.fiberContinuousLinearEquiv x) :=
@@ -76,14 +78,15 @@ noncomputable def uliftToAtlasNatIso :
           (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).trans
             (W.fiberContinuousLinearEquiv x) :=
         W.fiberContinuousLinearEquiv_ulift x
-      have h : (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x)
-          { down := (f.fiberMap x)
-              ((ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm
-                ((V.fiberContinuousLinearEquiv x).symm v)).down } =
-          (f.fiberMap x) ((V.fiberContinuousLinearEquiv x).symm v) := by
-        rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
-      simpa [Functor.comp_map, hV, hW,
-        -ContinuousLinearEquiv.ulift_apply, -ContinuousLinearEquiv.ulift_symm_apply] using h
+      simp only [Functor.comp_map, FiniteRankAtlas.fiberMap_comp, LinearMap.comp_apply,
+        fiberMap_uliftToAtlasIso_hom, LinearMap.id_apply, toAtlasFunctor_map,
+        fiberMap_toAtlasMap, LinearEquiv.arrowCongrAddEquiv_apply, LinearEquiv.coe_coe,
+        ← ContinuousLinearEquiv.toLinearEquiv_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+        hV, hW, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply,
+        fiberMap_uliftFunctor_map_apply]
+      -- `simp` cannot match `ulift_apply`/`ulift_symm_apply` across `DFunLike` instances at
+      -- reducible transparency.
+      rw [ContinuousLinearEquiv.ulift_apply, ContinuousLinearEquiv.ulift_symm_apply]
 
 variable {𝕜 X}
 

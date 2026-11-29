@@ -69,13 +69,20 @@ private theorem toAtlasToBundleIso_hom_naturality {B : FiniteRankAtlas 𝕜 X} (
         (toAtlasToBundleIso.{w} B).hom =
       (toAtlasToBundleIso.{w} A).hom ≫ g :=
   hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
+    -- `fiberContinuousLinearEquiv` has a dependent return type, so `simp` cannot rewrite
+    -- `(toBundleFunctor 𝕜 X).obj` via `toBundleFunctor_obj` inside it.
     have hA : ((toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
         Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
       FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A x
     have hB : ((toBundleFunctor.{w} 𝕜 X).obj B).fiberContinuousLinearEquiv x =
         Shrink.continuousLinearEquiv 𝕜 (B.Fiber x) :=
       FiniteRankBundle.fiberContinuousLinearEquiv_toBundle B x
-    simp [hA, hB, -Shrink.continuousLinearEquiv_symm_apply]
+    simp only [fiberMap_comp, LinearMap.comp_apply, FiniteRankBundle.toAtlasFunctor_map,
+      FiniteRankBundle.fiberMap_toAtlasMap, LinearEquiv.arrowCongrAddEquiv_apply,
+      LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+      ContinuousLinearEquiv.coe_toLinearEquiv, fiberMap_toAtlasToBundleIso_hom,
+      LinearMap.id_apply, hA, hB, fiberMap_toBundleFunctor_map_apply,
+      ContinuousLinearEquiv.apply_symm_apply]
 
 variable (𝕜 X) in
 /-- Reconstructing a genuine bundle from an atlas and taking its atlas is naturally isomorphic to
@@ -121,27 +128,19 @@ noncomputable def toAtlasFunctorCompToBundleFunctorIso :
     (E : FiniteRankBundle.{w} 𝕜 X) :
     (toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).hom.app E =
       ofAtlasMap _ (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).hom := by
-  simp only [toAtlasFunctorCompToBundleFunctorIso, Functor.FullyFaithful.preimageIso_hom,
-    Functor.FullyFaithful.whiskeringRight_preimage_app, Iso.trans_hom, NatTrans.comp_app,
-    Functor.associator_hom_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_hom_app, Functor.rightUnitor_hom_app,
-    Iso.symm_hom, Functor.leftUnitor_inv_app, Category.comp_id,
-    fullyFaithfulToAtlasFunctor_preimage]
-  exact congrArg (ofAtlasMap E.toAtlas.toBundle)
-    (Category.id_comp (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).hom)
+  simp [toAtlasFunctorCompToBundleFunctorIso]
+  -- Align `(toAtlasFunctor 𝕜 X).obj E` with `E.toAtlas` (`toAtlasFunctor_obj`) and
+  -- `toBundleFunctor.obj` with `toBundle` (`toBundleFunctor_obj`) inside `toAtlasToBundleIso`.
+  rfl
 
 @[simp] theorem toAtlasFunctorCompToBundleFunctorIso_inv_app
     (E : FiniteRankBundle.{w} 𝕜 X) :
     (toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).inv.app E =
       ofAtlasMap E (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).inv := by
-  simp only [toAtlasFunctorCompToBundleFunctorIso, Functor.FullyFaithful.preimageIso_inv,
-    Functor.FullyFaithful.whiskeringRight_preimage_app, Iso.trans_inv, NatTrans.comp_app,
-    Iso.symm_inv, Functor.leftUnitor_hom_app, Functor.rightUnitor_inv_app,
-    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    FiniteRankAtlas.toBundleFunctorCompToAtlasFunctorIso_inv_app, Functor.associator_inv_app,
-    Category.comp_id, fullyFaithfulToAtlasFunctor_preimage]
-  exact congrArg (ofAtlasMap E)
-    (Category.id_comp (FiniteRankAtlas.toAtlasToBundleIso.{w} E.toAtlas).inv)
+  simp [toAtlasFunctorCompToBundleFunctorIso]
+  -- Align `(toAtlasFunctor 𝕜 X).obj E` with `E.toAtlas` (`toAtlasFunctor_obj`) inside
+  -- `toAtlasToBundleIso`.
+  rfl
 
 variable (𝕜 X) in
 /-- When the fibre universe `w` satisfies `Small.{w} 𝕜`, variable-rank vector bundles with

@@ -118,19 +118,16 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
         continuous_totalSpace_conj V.uliftTotalSpaceHomeomorph.continuous
           W.uliftTotalSpaceHomeomorph.symm.continuous
           V.uliftTotalSpaceHomeomorph_apply W.uliftTotalSpaceHomeomorph_symm_apply
-          (fun p ↦ by
+          (fun _ ↦ by
             simp only [LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
               LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
               ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
               ContinuousLinearEquiv.ulift_symm_apply]
+            -- `simp` cannot match `ulift_apply` across `V.ulift`'s `TopologicalSpace` instance.
             rw [ContinuousLinearEquiv.ulift_apply])
           f.continuous_totalSpaceMap }
-  map_id _ := hom_ext fun _ ↦ LinearMap.ext fun v ↦ ULift.ext (by
-    simp only [fiberMap_id, LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, ← ContinuousLinearEquiv.toLinearEquiv_symm,
-      ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
-      LinearMap.id_apply, ContinuousLinearEquiv.ulift_symm_apply]
-    rw [ContinuousLinearEquiv.ulift_apply])
+  map_id V := hom_ext fun x ↦ LinearMap.ext fun v ↦
+    (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm_apply_apply v
   map_comp {V W Z} f g := hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp
       (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).toLinearEquiv.symm
