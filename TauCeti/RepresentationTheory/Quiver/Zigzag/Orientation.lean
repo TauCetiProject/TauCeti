@@ -39,7 +39,8 @@ one convenient witness that every graph admits an orientation.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
 * `TauCeti.DoubledQuiver.OrientedQuiver.map`: a graph homomorphism that sends chosen darts to
-  chosen darts maps one oriented quiver to the other.
+  chosen darts maps one oriented quiver to the other. It is functorial (`map_id`, `map_comp`) and
+  commutes with `forget` (`map_comp_forget`).
 * `TauCeti.DoubledQuiver.OrientedQuiver.card_hom_ofLinearOrder`,
   `TauCeti.DoubledQuiver.OrientedQuiver.lt_of_path_of_length_pos_ofLinearOrder`,
   `TauCeti.DoubledQuiver.OrientedQuiver.le_of_path_ofLinearOrder`, and
@@ -426,7 +427,35 @@ theorem map_arrow (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) {i j : V} (hij : G.
         (by rw [map_obj, vertexEquiv_symm_vertex]) (by rw [map_obj, vertexEquiv_symm_vertex]) := by
   apply Subsingleton.elim
 
+/-- The identity homomorphism maps an oriented quiver to itself by the identity prefunctor. -/
+@[simp]
+theorem map_id (o : Orientation G) :
+    map SimpleGraph.Hom.id (fun d hd ↦ by rwa [SimpleGraph.Hom.mapDart_id]) =
+      Prefunctor.id (OrientedQuiver G o) := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o).surjective i
+  simp
+
+/-- A composite homomorphism maps oriented quivers by the composite of the two prefunctors. -/
+theorem map_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) {o₃ : Orientation I}
+    (hf : ∀ d ∈ o₁, f.mapDart d ∈ o₂) (hg : ∀ d ∈ o₂, g.mapDart d ∈ o₃) :
+    map (g.comp f) (fun d hd ↦ by rw [SimpleGraph.Hom.mapDart_comp]; exact hg _ (hf d hd)) =
+      map f hf ⋙q map g hg := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
+  simp
+
 end map
+
+variable {G} in
+/-- Forgetting the orientations turns `OrientedQuiver.map f h` into the doubled-quiver map of
+`f`. -/
+theorem map_comp_forget {W : Type u} {H : SimpleGraph W} (f : G →g H) {o₁ : Orientation G}
+    {o₂ : Orientation H} (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) :
+    map f h ⋙q forget H o₂ = forget G o₁ ⋙q DoubledQuiver.map f := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
+  simp
 
 end OrientedQuiver
 
