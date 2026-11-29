@@ -100,8 +100,6 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
           (f ∘ coordinateAffineMap (BarycentricSubdivision.vertex π)) := by
   let T (π : Equiv.Perm (Fin (k + 1))) :=
     vertexCurrent (BarycentricSubdivision.vertex π)
-  have hTc (π : Equiv.Perm (Fin (k + 1))) : IsCompact (dsupport (T π)) :=
-    (isCompact_fullSimplex k).of_isClosed_subset isClosed_dsupport (dsupport_vertexCurrent_subset _)
   have hT : simplexCurrent k (⊤ : Opens (EuclideanSpace ℝ (Fin k))) =
       ∑ π : Equiv.Perm (Fin (k + 1)), ((Equiv.Perm.sign π : ℤ) : ℝ) • T π := by
     rw [← coordinateCurrent_subdivision_simplex, simplex_def, subdivision_single, map_sum]
@@ -116,7 +114,7 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
     exact (Int.cast_smul_eq_zsmul ℝ (Equiv.Perm.sign π : ℤ) (T π)).symm
   nth_rw 1 [hT]
   rw [lipschitzPushforward_sum hf.lipschitzOnWith _ _ (fun π _ ↦ (isNormal_vertexCurrent _).smul _)
-    (fun π _ ↦ (hTc π).of_isClosed_subset isClosed_dsupport (by
+    (fun π _ ↦ (isCompact_dsupport_vertexCurrent _).of_isClosed_subset isClosed_dsupport (by
       rw [FunLike.coe_smul]
       exact dsupport_smul_subset _ _)) (fun _ _ ↦ by simp) (fun _ _ ↦ univ_mem)]
   refine Finset.sum_congr rfl fun π _ ↦ ?_

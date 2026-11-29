@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.AffineChain
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
-import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 /-!
 # Currents of affine chains in a coordinate simplex
@@ -40,40 +39,6 @@ local notation "C[" p ", " q "]" => (V[p, q] →₀ ℤ)
 local notation "Cur[" p ", " q "]" =>
   (𝓓((⊤ : Opens (D[q])), D[q] [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ)
 
-/-- The affine coordinate map associated with a vertex tuple in the barycentric simplex. -/
-def coordinateAffineMap (v : V[k, m]) : D[k] →ᴬ[ℝ] D[m] :=
-  (exists_continuousAffineMap_eq_affineMapMk v).choose
-
-/-- The affine coordinate map restricts to the map of the barycentric simplices given by
-the vertex tuple. -/
-theorem coordinateAffineMap_apply (v : V[k, m]) (t : fullSimplex k) :
-    coordinateAffineMap v t =
-      ((fullSimplexEquivStdSimplex m).symm
-        (StdSimplex.affineMapMk v (fullSimplexEquivStdSimplex k t))).val := by
-  unfold coordinateAffineMap
-  exact (exists_continuousAffineMap_eq_affineMapMk v).choose_spec t
-
-/-- The coordinate affine map sends the source simplex into the target simplex. -/
-theorem mapsTo_coordinateAffineMap (v : V[k, m]) :
-    MapsTo (coordinateAffineMap v) (fullSimplex k) (fullSimplex m) := by
-  intro t ht
-  rw [coordinateAffineMap_apply v ⟨t, ht⟩]
-  exact Subtype.prop _
-
-private theorem coordinateAffineMap_face (v : V[k + 1, m]) (i : Fin (k + 2)) :
-    EqOn (coordinateAffineMap (v ∘ i.succAbove))
-      (coordinateAffineMap v ∘ simplexMapAmbient i.succAbove) (fullSimplex k) := by
-  intro t ht
-  let s : fullSimplex k := ⟨t, ht⟩
-  have h := mapsTo_simplexMapAmbient i.succAbove ht
-  rw [coordinateAffineMap_apply (v ∘ i.succAbove) s, Function.comp_apply,
-    coordinateAffineMap_apply v ⟨_, h⟩]
-  have heq : (⟨(simplexMapAmbient i.succAbove) t, h⟩ : fullSimplex (k + 1)) =
-      simplexFace k i s := Subtype.ext (simplexMapAmbient_succAbove_coe i s)
-  rw [heq, fullSimplexEquivStdSimplex_simplexFace]
-  congr 2
-  simp [StdSimplex.affineMapMk_apply]
-
 /-- The current associated with an affine vertex tuple is its oriented simplex pushforward. -/
 def vertexCurrent (v : V[k, m]) : Cur[k, m] :=
   lipschitzPushforward (simplexCurrent k ⊤) (coordinateAffineMap v)
@@ -87,8 +52,7 @@ theorem lipschitzPushforward_vertexCurrent {F : Type*}
     (lipschitzPushforward (vertexCurrent v) f : 𝓓(Ω, F [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       lipschitzPushforward (simplexCurrent k ⊤) (f ∘ coordinateAffineMap v) := by
   unfold vertexCurrent
-  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   exact lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
     (isCompact_dsupport_simplexCurrent k) (by simp)
     hL.lipschitzOnWith univ_mem (by simp) hf.lipschitzOnWith univ_mem
@@ -101,14 +65,12 @@ def coordinateCurrent (k m : ℕ) : C[k, m] →+ Cur[k, m] :=
 @[simp]
 theorem coordinateCurrent_single (v : V[k, m]) (a : ℤ) :
     coordinateCurrent k m (Finsupp.single v a) = a • vertexCurrent v := by
-  rw [coordinateCurrent, Finsupp.liftAddHom_apply_single]
-  rfl
+  rw [coordinateCurrent, Finsupp.liftAddHom_apply_single, zmultiplesHom_apply]
 
 /-- Each affine simplex current is normal. -/
 theorem isNormal_vertexCurrent (v : V[k, m]) : IsNormal (vertexCurrent v) := by
   unfold vertexCurrent
-  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   exact isNormal_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
     (isCompact_dsupport_simplexCurrent k) (by simp)
     hL.lipschitzOnWith univ_mem
@@ -116,13 +78,16 @@ theorem isNormal_vertexCurrent (v : V[k, m]) : IsNormal (vertexCurrent v) := by
 /-- An affine simplex current is supported in the target coordinate simplex. -/
 theorem dsupport_vertexCurrent_subset (v : V[k, m]) :
     dsupport (vertexCurrent v) ⊆ fullSimplex m := by
-  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   exact (dsupport_lipschitzPushforward_subset (isNormal_simplexCurrent k ⊤)
     (isCompact_dsupport_simplexCurrent k) (by simp)
     hL.lipschitzOnWith univ_mem).trans
       (image_subset_iff.2 ((mapsTo_coordinateAffineMap v).mono
         (dsupport_simplexCurrent_subset _) subset_rfl))
+
+/-- An affine simplex current has compact support. -/
+theorem isCompact_dsupport_vertexCurrent (v : V[k, m]) : IsCompact (dsupport (vertexCurrent v)) :=
+  (isCompact_fullSimplex m).of_isClosed_subset isClosed_dsupport (dsupport_vertexCurrent_subset v)
 
 /-- An affine chain current is normal. -/
 theorem isNormal_coordinateCurrent (c : C[k, m]) : IsNormal (coordinateCurrent k m c) := by
@@ -147,13 +112,18 @@ theorem dsupport_coordinateCurrent_subset (c : C[k, m]) :
     rw [coordinateCurrent_single, FunLike.coe_smul]
     exact (dsupport_smul_subset _ _).trans (dsupport_vertexCurrent_subset v)
 
+/-- Every affine chain current has compact support. -/
+theorem isCompact_dsupport_coordinateCurrent (c : C[k, m]) :
+    IsCompact (dsupport (coordinateCurrent k m c)) :=
+  (isCompact_fullSimplex m).of_isClosed_subset isClosed_dsupport
+    (dsupport_coordinateCurrent_subset c)
+
 /-- The boundary of an affine simplex current is its signed face current. -/
 theorem vertexCurrent_comp_extDerivCLM (v : V[k + 1, m]) :
     vertexCurrent v ∘L extDerivCLM =
       ∑ i : Fin (k + 2), (-1 : ℝ) ^ (i : ℕ) • vertexCurrent (v ∘ i.succAbove) := by
   unfold vertexCurrent
-  obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
   rw [lipschitzPushforward_simplexCurrent_comp_extDerivCLM hL.lipschitzOnWith]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg ((_ : ℝ) • ·) ?_
   exact (lipschitzPushforward_congr
@@ -174,56 +144,26 @@ theorem coordinateCurrent_comp_extDerivCLM (c : C[k + 1, m]) :
     rw [coordinateCurrent_single, mul_zsmul, ← Int.cast_smul_eq_zsmul ℝ ((-1 : ℤ) ^ (i : ℕ)),
       Int.cast_pow, Int.cast_neg, Int.cast_one]
 
-private theorem coordinateAffineMap_comp {l : ℕ} (v : V[m, l]) (w : V[k, m]) :
-    EqOn (coordinateAffineMap (StdSimplex.affineMapMk v ∘ w))
-      (coordinateAffineMap v ∘ coordinateAffineMap w) (fullSimplex k) := by
-  intro t ht
-  rw [coordinateAffineMap_apply _ ⟨t, ht⟩, Function.comp_apply,
-    coordinateAffineMap_apply v ⟨coordinateAffineMap w t, mapsTo_coordinateAffineMap w ht⟩]
-  have hinner : (⟨coordinateAffineMap w t, mapsTo_coordinateAffineMap w ht⟩ : fullSimplex m) =
-      (fullSimplexEquivStdSimplex m).symm
-        (StdSimplex.affineMapMk w (fullSimplexEquivStdSimplex k ⟨t, ht⟩)) :=
-    Subtype.ext (coordinateAffineMap_apply w ⟨t, ht⟩)
-  rw [hinner, Homeomorph.apply_symm_apply, ← StdSimplex.comp_affineMapMk]
-  rfl
-
 /-- Pushing an affine chain forward by an affine simplex map agrees with mapping its vertices. -/
 theorem coordinateCurrent_map {l : ℕ} (v : V[m, l]) (c : C[k, m]) :
     coordinateCurrent k l (map (StdSimplex.affineMapMk v) k c) =
       lipschitzPushforward (coordinateCurrent k m c) (coordinateAffineMap v) := by
-  obtain ⟨L, hv⟩ : ∃ L, LipschitzWith L (coordinateAffineMap v) :=
-    (coordinateAffineMap v).toAffineMap.lipschitzWith_of_finiteDimensional
+  obtain ⟨L, hv⟩ := exists_lipschitzWith_coordinateAffineMap v
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c d hc hd =>
-    have hcompact (e : C[k, m]) : IsCompact (dsupport (coordinateCurrent k m e)) :=
-      (isCompact_fullSimplex m).of_isClosed_subset isClosed_dsupport
-        (dsupport_coordinateCurrent_subset e)
     simp only [map_add, hc, hd]
     exact (lipschitzPushforward_add (isNormal_coordinateCurrent c) (isNormal_coordinateCurrent d)
-      (hcompact c) (hcompact d) (by simp) (by simp)
+      (isCompact_dsupport_coordinateCurrent c) (isCompact_dsupport_coordinateCurrent d)
+      (by simp) (by simp)
       hv.lipschitzOnWith univ_mem univ_mem).symm
   | single w a =>
     simp only [map_single, coordinateCurrent_single]
     simp_rw [← Int.cast_smul_eq_zsmul ℝ a, lipschitzPushforward_smul]
     congr 1
-    unfold vertexCurrent
-    obtain ⟨K, hw⟩ : ∃ K, LipschitzWith K (coordinateAffineMap w) :=
-      (coordinateAffineMap w).toAffineMap.lipschitzWith_of_finiteDimensional
-    rw [lipschitzPushforward_lipschitzPushforward (isNormal_simplexCurrent k ⊤)
-      (isCompact_dsupport_simplexCurrent k) (by simp)
-      hw.lipschitzOnWith univ_mem (by simp)
-      hv.lipschitzOnWith univ_mem]
+    rw [lipschitzPushforward_vertexCurrent w hv, vertexCurrent]
     exact lipschitzPushforward_congr
       ((coordinateAffineMap_comp v w).mono (dsupport_simplexCurrent_subset _))
-
-/-- The coordinate affine representative of the standard vertex tuple is the identity on
-the full coordinate simplex. -/
-theorem coordinateAffineMap_single_eqOn_id :
-    EqOn (coordinateAffineMap (StdSimplex.single : V[k, k])) id (fullSimplex k) := by
-  intro t ht
-  rw [coordinateAffineMap_apply _ ⟨t, ht⟩, StdSimplex.affineMapMk_apply,
-    StdSimplex.iConvexComb_single, Homeomorph.symm_apply_apply, id_eq]
 
 /-- Evaluating the universal affine simplex gives the standard oriented simplex current. -/
 theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) =
@@ -240,7 +180,6 @@ theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) 
   filter_upwards [hχ] with t ht
   simp only [cutoffPullbackCLM_apply, id_eq, fderiv_id, ht, one_smul]
   ext v
-  rfl
-
+  simp [ContinuousAlternatingMap.compContinuousLinearMap_apply]
 
 end TauCeti.AffineChain
