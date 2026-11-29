@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Algebra.Tower
+import Mathlib.RingTheory.Ideal.Pointwise
 
 /-!
 # Transport of ideals along ring homomorphisms
@@ -159,17 +160,16 @@ theorem comap_eq_self_of_forall_sub_pow_mem {R : Type*} [CommRing R] {P : Ideal 
   rw [mem_comap, ← sub_add_cancel (φ a) (a ^ q), add_mem_cancel_left (hφ a)]
   exact ⟨fun h ↦ hP ⟨q, h⟩, fun ha ↦ P.pow_mem_of_mem ha q (Nat.pos_of_ne_zero hq)⟩
 
+open scoped Pointwise in
 /-- **A ring automorphism moves some element modulo an ideal it does not fix.** If the ring
 automorphism `σ` does not map the ideal `I` onto itself, then `σ x - x ∉ I` for some `x`. -/
 theorem exists_sub_notMem_of_map_ne {R : Type*} [CommRing R] {σ : R ≃+* R} {I : Ideal R}
     (hI : I.map σ ≠ I) : ∃ x, σ x - x ∉ I := by
   by_contra! hall
-  -- otherwise `σ`, moving every element by an element of `I`, would map `I` into itself
-  have hmem (x : R) (hx : x ∈ I) : σ x ∈ I := by
-    simpa using I.add_mem (hall x) hx
-  refine hI (le_antisymm (map_le_iff_le_comap.2 hmem) fun x hx ↦ ?_)
-  have hsymm : σ.symm x ∈ I := by simpa using I.sub_mem hx (hall (σ.symm x))
-  simpa using mem_map_of_mem σ hsymm
+  -- otherwise `σ` lies in the inertia group of `I`, hence in its stabilizer
+  have h : σ • I = I :=
+    MulAction.mem_stabilizer_iff.1 (inertia_le_stabilizer I (mem_inertia.2 hall))
+  exact hI (by rwa [pointwise_smul_def] at h)
 
 /-- An `R`-algebra homomorphism carries `span {algebraMap R A r} ^ n` into
 `span {algebraMap R B r} ^ n`. -/
