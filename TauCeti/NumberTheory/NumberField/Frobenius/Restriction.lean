@@ -93,6 +93,7 @@ theorem forall_quotient_mk_restrictNormal_smul_eq_pow {Q : Ideal (𝓞 L)} {σ :
 
 /-- Restriction to a normal intermediate extension `M/K` commutes with contracting ideals:
 `σ|_M • (I ∩ 𝓞 M) = (σ • I) ∩ 𝓞 M` for `σ ∈ Gal(L/K)`. -/
+@[simp]
 theorem restrictNormal_smul_under (σ : L ≃ₐ[K] L) (I : Ideal (𝓞 L)) :
     σ.restrictNormal M • I.under (𝓞 M) = (σ • I).under (𝓞 M) := by
   -- Restriction is a monoid hom (`AlgEquiv.restrictNormalHom`), so it commutes with inverses.
@@ -119,6 +120,7 @@ variable {K F E : Type*} [Field K] [Field F] [Field E] [Algebra K F] [Algebra F 
 
 /-- Restricting the scalars of `σ ∈ Gal(E/F)` to a subfield `K` of `F` does not change its action
 on ideals of `𝓞 E`. -/
+@[simp]
 theorem restrictScalars_smul_ideal (σ : E ≃ₐ[F] E) (I : Ideal (𝓞 E)) :
     σ.restrictScalars K • I = σ • I := by
   simp only [Ideal.pointwise_smul_def]

@@ -14,13 +14,20 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
 /-!
-# Excluding complex conjugation at the ramified auxiliary prime
+# Splitting above a prime `d ≡ 7 mod 16` in cyclotomic CM fields
 
-At the second auxiliary prime `d`, the odd quadratic character modulo `q` detects complex
-conjugation and forces a Frobenius exponent to be odd. The real cyclotomic residue then excludes
-that odd exponent: `d` reduces to a nonsign involution at the appropriate dyadic level. These
-arguments take place on the prime-to-`d` part of the cyclotomic modulus, so they apply even when
-`d` ramifies in the host.
+Let `E` be a CM subfield of a cyclotomic field of level `N`, let `q ≡ 3 mod 4` be a prime and
+let `d` be a prime with `d ≡ 7 mod 16` and `q ∣ d + 1`, where `16 q ∣ N`. If the fixing group of
+`E` reduces to squares modulo `q` and to signs modulo `16`, then every prime of `E` above `d` lies
+over a prime of the maximal real subfield `E⁺` that splits into exactly two primes of `E`
+(`Ideal.ncard_primesOver_eq_two_of_auxiliary_congruences`).
+
+The proof shows that complex conjugation lies in no Frobenius coset at `d`
+(`MonoidHom.map_neg_one_notMem_frobeniusCoset_of_quadraticChar`). Since `d ≡ -1 mod q`, the odd
+quadratic character modulo `q` forces the Frobenius exponent of complex conjugation to be odd.
+Since `d ≡ 7 mod 16`, the residue of `d` modulo `16` is an involution other than `±1`, which
+excludes every odd exponent. These arguments take place on the prime-to-`d` part of the
+cyclotomic modulus, so they apply even when `d` ramifies in the ambient cyclotomic field.
 
 For the cyclotomic description of Frobenius, see Washington, *Introduction to Cyclotomic
 Fields*, Chapter 2.
@@ -79,10 +86,11 @@ open scoped NumberField Pointwise
 
 namespace Ideal
 
-/-- At the auxiliary prime `d ≡ 7 mod 16`, a CM subfield of a cyclotomic field splits above its
-maximal real subfield if its fixing group reduces to signs modulo `16` and to squares modulo
-`q`, where `q ≡ 3 mod 4` is a prime dividing `d + 1`. The criterion works at any ambient level
-divisible by `16q`; in particular the ambient extension may ramify at `d`. -/
+/-- Let `d` be a prime with `d ≡ 7 mod 16`, and let `q ≡ 3 mod 4` be a prime dividing `d + 1`.
+A CM subfield `E` of a cyclotomic field splits above its maximal real subfield at every prime
+`P` above `d` (the prime of `E⁺` below `P` has exactly two primes of `E` above it) if the fixing
+group of `E` reduces to signs modulo `16` and to squares modulo `q`. The criterion works at any
+ambient level divisible by `16q`; in particular the ambient extension may ramify at `d`. -/
 theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N] [Fact q.Prime]
     {L : Type*} [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
     (E : IntermediateField ℚ L) [IsCMField E]
