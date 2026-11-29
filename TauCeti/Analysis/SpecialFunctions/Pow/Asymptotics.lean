@@ -56,7 +56,12 @@ Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real
 (`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
 `‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
 `‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
-`‖ρ‖ < r`, and `‖ρ‖ ^ n * n ^ β = o(ρ ^ n * n ^ α)` whenever `β < Re α`.
+`‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
+whenever `ρ ≠ 0`, and `‖ρ‖ ^ n * n ^ β = o(ρ ^ n * n ^ α)`
+whenever `β < Re α`. If `u n ∼ ρ ^ n * n ^ α` with `ρ ≠ 0`, then
+`‖u n‖ / (‖ρ‖ ^ n * n ^ Re α) → 1` and, for each fixed shift `j`,
+`‖ρ‖ ^ k * k ^ Re α / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. A sequence `v` with `v n / u n = O(θ ^ n)` for some
+`0 ≤ θ < 1` is `O(‖ρ‖ ^ n * n ^ (Re α - N))` for every `N`.
 
 ## Families bounded by integer powers
 
@@ -202,6 +207,87 @@ theorem isLittleO_pow_mul_cpow_pow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h
     mul_comm ((n : ℝ) ^ _)]
   exact mul_le_mul_of_nonneg_left ((Real.rpow_le_rpow_of_exponent_le hn' (Nat.le_ceil _)).trans_eq
     (Real.rpow_natCast _ _)) (by positivity)
+
+/-- The comparison `rⁿ = o(ρⁿ n^α)` for `‖r‖ < ‖ρ‖`. -/
+theorem isLittleO_pow_pow_mul_cpow_of_norm_lt {ρ : ℂ} (α : ℂ) {r : ℝ} (h : ‖r‖ < ‖ρ‖) :
+    (fun n : ℕ ↦ r ^ n) =o[atTop] fun n ↦ ρ ^ n * (n : ℂ) ^ α := by
+  set k := ⌈-α.re⌉₊
+  have hlo := isLittleO_pow_const_mul_const_pow_const_pow_of_norm_lt (R := ℝ) k h
+  refine IsLittleO.of_bound fun ε hε ↦ ?_
+  filter_upwards [hlo.bound hε, eventually_ge_atTop 1] with n hn hn1
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+  simp only [norm_mul, norm_pow, Real.norm_natCast, norm_norm] at hn
+  rw [norm_pow_mul_cpow ρ α (by omega), norm_pow]
+  -- `‖r‖ⁿ ≤ ε ‖ρ‖ⁿ n⁻ᵏ ≤ ε ‖ρ‖ⁿ n^{Re α}`
+  have hpow : ((n : ℝ) ^ k)⁻¹ ≤ (n : ℝ) ^ α.re := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg (by positivity)]
+    exact Real.rpow_le_rpow_of_exponent_le hn' (by linarith [Nat.le_ceil (-α.re)])
+  calc ‖r‖ ^ n = ((n : ℝ) ^ k * ‖r‖ ^ n) * ((n : ℝ) ^ k)⁻¹ := by field_simp
+    _ ≤ (ε * ‖ρ‖ ^ n) * (n : ℝ) ^ α.re := mul_le_mul hn hpow (by positivity) (by positivity)
+    _ = ε * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) := by ring
+
+/-- For `ρ ≠ 0`, `ρⁿ n^α` is eventually nonzero; it vanishes only at `n = 0` when `α ≠ 0`. -/
+theorem eventually_pow_mul_cpow_ne_zero {ρ : ℂ} (α : ℂ) (hρ : ρ ≠ 0) :
+    ∀ᶠ n : ℕ in atTop, ρ ^ n * (n : ℂ) ^ α ≠ 0 :=
+  (eventually_ne_atTop 0).mono fun n hn ↦ by simp [hρ, hn]
+
+/-- If `u n ∼ ρⁿ n^α` with `ρ ≠ 0`, then `‖u n‖ / (‖ρ‖ⁿ n^{Re α}) → 1`. -/
+theorem tendsto_norm_div_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α : ℂ} (hρ : ρ ≠ 0)
+    (hu : u ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) :
+    Tendsto (fun n : ℕ ↦ ‖u n‖ / (‖ρ‖ ^ n * (n : ℝ) ^ α.re)) atTop (𝓝 1) := by
+  have h := ((isEquivalent_iff_tendsto_one (eventually_pow_mul_cpow_ne_zero α hρ)).1 hu).norm
+  rw [norm_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [Pi.div_apply, norm_div, norm_pow_mul_cpow ρ α hn]
+
+/-- If `u n ∼ ρⁿ n^α` with `ρ ≠ 0`, then for every fixed shift `j`,
+`‖ρ‖ᵏ k^{Re α} / ‖u (k + j)‖ → ‖ρ‖⁻ʲ`. -/
+theorem tendsto_div_norm_add_of_isEquivalent_pow_mul_cpow {u : ℕ → ℂ} {ρ α : ℂ} (hρ : ρ ≠ 0)
+    (hu : u ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α) (j : ℕ) :
+    Tendsto (fun k : ℕ ↦ ‖ρ‖ ^ k * (k : ℝ) ^ α.re / ‖u (k + j)‖) atTop (𝓝 (‖ρ‖ ^ j)⁻¹) := by
+  have he := (tendsto_norm_div_of_isEquivalent_pow_mul_cpow hρ hu).comp (tendsto_add_atTop_nat j)
+  have hc : Tendsto (fun k : ℕ ↦ ((k : ℝ) / (k + j)) ^ α.re) atTop (𝓝 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (j : ℝ)).rpow_const (Or.inl one_ne_zero)
+  have h := (hc.div he one_ne_zero).div_const (‖ρ‖ ^ j)
+  rw [div_one, one_div] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hR : ‖ρ‖ ≠ 0 := norm_ne_zero_iff.2 hρ
+  have hkj : ((k : ℝ) + j) ^ α.re ≠ 0 := (Real.rpow_pos_of_pos (by positivity) _).ne'
+  simp only [Pi.div_apply, Function.comp_apply]
+  push_cast
+  rw [Real.div_rpow hk'.le (by positivity)]
+  rcases eq_or_ne ‖u (k + j)‖ 0 with h0 | h0
+  · simp [h0]
+  · field_simp [hR, hkj, h0]
+    ring
+
+/-- If `w n ∼ ρⁿ n^α` with `ρ ≠ 0` and `v n / w n = O(θⁿ)` with `0 ≤ θ < 1`, then
+`v n = O(‖ρ‖ⁿ n^{Re α - N})` for every `N`: a geometric factor `θⁿ` beats every power of `n`. -/
+theorem isBigO_norm_pow_mul_rpow_of_isBigO_div_pow {w v : ℕ → ℂ} {ρ α : ℂ} {θ : ℝ}
+    (hρ : ρ ≠ 0) (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) (hw : w ~[atTop] fun n : ℕ ↦ ρ ^ n * (n : ℂ) ^ α)
+    (hvw : (fun n ↦ v n / w n) =O[atTop] fun n ↦ θ ^ n) (N : ℕ) :
+    v =O[atTop] fun n ↦ ‖ρ‖ ^ n * (n : ℝ) ^ (α.re - N) := by
+  have h₁ : v =O[atTop] fun n ↦ θ ^ n * ‖ρ ^ n * (n : ℂ) ^ α‖ :=
+    (hvw.mul hw.isBigO.norm_right).congr' (by
+      filter_upwards [hw.eventually_ne_zero (eventually_pow_mul_cpow_ne_zero α hρ)] with n hn
+      exact div_mul_cancel₀ (v n) hn) EventuallyEq.rfl
+  refine h₁.trans (IsBigO.of_bound 1 ?_)
+  have hθ : |θ| < 1 := by rwa [abs_of_nonneg hθ0]
+  filter_upwards [eventually_ge_atTop 1, (tendsto_pow_const_mul_const_pow_of_abs_lt_one N
+    hθ).eventually (eventually_le_nhds one_pos)] with n hn hθn
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hθn' : θ ^ n ≤ 1 / (n : ℝ) ^ N := by
+    rw [le_div_iff₀ (by positivity), mul_comm]
+    exact hθn
+  rw [norm_pow_mul_cpow ρ α (by omega), one_mul, Real.norm_of_nonneg
+    (mul_nonneg (pow_nonneg hθ0 n) (by positivity)), Real.norm_of_nonneg (by positivity),
+    Real.rpow_sub hn', Real.rpow_natCast]
+  calc θ ^ n * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) ≤ 1 / (n : ℝ) ^ N * (‖ρ‖ ^ n * (n : ℝ) ^ α.re) :=
+        mul_le_mul_of_nonneg_right hθn' (by positivity)
+    _ = ‖ρ‖ ^ n * ((n : ℝ) ^ α.re / (n : ℝ) ^ N) := by ring
 
 /-- For `a < b` and any constant `K`, eventually `K * x ^ a ≤ x ^ b` as `x → ∞`. -/
 theorem eventually_const_mul_rpow_le_rpow {a b : ℝ} (hab : a < b) (K : ℝ) :
