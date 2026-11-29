@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
+public import TauCeti.Dynamics.TopologicalEntropy.Flow
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Dynamics.Flow.Basic
-import TauCeti.Dynamics.TopologicalEntropy.Flow
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.Order.Monotone.OneSidedLimit
 
@@ -33,47 +32,15 @@ public section
 open Dynamics ExpGrowth Filter Set Topology
 open scoped ENNReal SetRel Uniformity
 
-namespace TauCeti
+namespace Flow
 
-variable {X : Type*} [UniformSpace X]
+open TauCeti
 
-/-- Pairs whose flow orbits stay in `U` at each time in the closed interval `[0,t]`. -/
-def flowBowenEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (t : ℝ) : SetRel X X :=
-  {p | ∀ s ∈ Icc 0 t, (ϕ s p.1, ϕ s p.2) ∈ U}
+variable {X : Type*}
 
-/-- Continuous-orbit Bowen balls are contained in the corresponding time-one dynamical balls. -/
-theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (n : ℕ) :
-    flowBowenEntourage ϕ U n ⊆ dynEntourage (ϕ 1) U n := by
-  rintro ⟨x, y⟩ hxy
-  rw [mem_dynEntourage]
-  intro j hj
-  rw [← ϕ.map_nsmul, nsmul_one]
-  exact hxy j ⟨Nat.cast_nonneg _, Nat.cast_le.2 hj.le⟩
+section FiniteHorizon
 
-/-- Control over one unit of time extends the time-one dynamical entourage to all intervening
-times, at every integer horizon. -/
-theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X}
-    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
-    dynEntourage (ϕ 1) V n ⊆ flowBowenEntourage ϕ U n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rintro ⟨x, y⟩ hxy
-  rw [mem_dynEntourage] at hxy
-  intro t ht
-  let k := min ⌊t⌋₊ m
-  have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
-  have hkt : (k : ℝ) ≤ t :=
-    (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le ht.1)
-  have htk : t ≤ (k : ℝ) + 1 := by
-    change t ≤ (↑(min ⌊t⌋₊ m) : ℝ) + 1
-    rcases le_total ⌊t⌋₊ m with h | h
-    · rw [min_eq_left h]
-      exact (Nat.lt_floor_add_one t).le
-    · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
-      exact ht.2
-  have hu : t - k ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hkt, sub_le_iff_le_add'.2 htk⟩
-  have heq (z : X) : ϕ (t - k) ((ϕ 1)^[k] z) = ϕ t z := by
-    rw [← ϕ.map_nsmul, nsmul_one, ← ϕ.map_add, sub_add_cancel]
-  simpa only [heq] using hV _ _ (hxy k hk) _ hu
+variable [TopologicalSpace X]
 
 /-- The supremum of orbit-integral weights of finite sets with pairwise disjoint continuous-orbit
 Bowen balls over `[0,t]`. -/
@@ -83,12 +50,36 @@ noncomputable def flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X, ℝ)) (U : SetR
     (_ : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U t).inv.ball x),
     ∑ x ∈ s, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..t, F (ϕ u x)))
 
+/-- The flow pressure sum is the supremum of all finite Bowen net sums. -/
+theorem flowPressureNetSum_def (ϕ : Flow ℝ X) (F : C(X, ℝ)) (U : SetRel X X) (t : ℝ) :
+    flowPressureNetSum ϕ F U t = ⨆ (s : Finset X)
+      (_ : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U t).inv.ball x),
+      ∑ x ∈ s, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..t, F (ϕ u x))) :=
+  (rfl)
+
+/-- Each finite Bowen net contributes a lower bound on the flow pressure sum. -/
+theorem sum_le_flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X, ℝ)) {U : SetRel X X}
+    {t : ℝ} {s : Finset X}
+    (hs : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U t).inv.ball x) :
+    ∑ x ∈ s, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..t, F (ϕ u x))) ≤
+      flowPressureNetSum ϕ F U t :=
+  le_iSup₂_of_le s hs le_rfl
+
+/-- An upper bound on the flow pressure sum is equivalent to a bound for every Bowen net. -/
+theorem flowPressureNetSum_le_iff (ϕ : Flow ℝ X) (F : C(X, ℝ)) {U : SetRel X X}
+    {t : ℝ} {c : ℝ≥0∞} :
+    flowPressureNetSum ϕ F U t ≤ c ↔ ∀ s : Finset X,
+      (s : Set X).PairwiseDisjoint (fun x ↦ (flowBowenEntourage ϕ U t).inv.ball x) →
+        ∑ x ∈ s, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..t, F (ϕ u x))) ≤ c :=
+  iSup₂_le_iff
+
 /-- The continuous-orbit pressure sum is antitone in the entourage. -/
 theorem flowPressureNetSum_antitone (ϕ : Flow ℝ X) (F : C(X, ℝ)) (t : ℝ) :
     Antitone fun U ↦ flowPressureNetSum ϕ F U t := by
   intro U V hUV
   have h : flowBowenEntourage ϕ U t ⊆ flowBowenEntourage ϕ V t :=
-    fun _ hp s hs ↦ hUV (hp s hs)
+    fun ⟨x, y⟩ hp ↦ ϕ.mem_flowBowenEntourage_iff.2 fun s hs ↦
+      hUV ((ϕ.mem_flowBowenEntourage_iff.1 hp) s hs)
   exact iSup₂_mono' fun s hs ↦ ⟨s, PairwiseDisjoint.mono hs fun _ ↦ by gcongr, le_rfl⟩
 
 /-- A discrete dynamical net is a continuous-orbit Bowen net at the same scale and integer time. -/
@@ -101,7 +92,7 @@ theorem pressureNetSum_timeOne_le_flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X,
   have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U n).inv.ball x :=
     PairwiseDisjoint.mono hs.2 fun _ ↦ by gcongr
   simp only [birkhoffSum_flowTimeOnePotential]
-  exact le_iSup₂_of_le s hs' le_rfl
+  exact ϕ.sum_le_flowPressureNetSum F hs'
 
 /-- A continuous-orbit Bowen net at scale `U` is a time-one dynamical net at scale `V` when
 `V`-close pairs stay `U`-close over a unit time interval. -/
@@ -109,12 +100,50 @@ theorem flowPressureNetSum_le_pressureNetSum_timeOne (ϕ : Flow ℝ X) (F : C(X,
     {U V : SetRel X X}
     (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
     flowPressureNetSum ϕ F U n ≤ pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) V n := by
-  refine iSup₂_le fun s hs ↦ ?_
+  refine (ϕ.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_
   have h := dynEntourage_subset_flowBowenEntourage ϕ hV hn
   have hs' : IsDynNetIn (ϕ 1) univ V n s :=
     ⟨subset_univ _, PairwiseDisjoint.mono hs fun _ ↦ by gcongr⟩
   simpa only [birkhoffSum_flowTimeOnePotential] using
     hs'.sum_le_pressureNetSum (φ := flowTimeOnePotential ϕ F)
+
+/-- Passing to a later horizon preserves eligible nets. The original sum is bounded by the later
+sum times the largest possible factor arising from the change in each orbit-integral weight. -/
+theorem flowPressureNetSum_le_mul_of_le [CompactSpace X] (ϕ : Flow ℝ X) (F : C(X, ℝ))
+    (U : SetRel X X) {a b : ℝ} (hab : a ≤ b) :
+    flowPressureNetSum ϕ F U a ≤
+      ENNReal.ofReal (Real.exp (‖F‖ * (b - a))) * flowPressureNetSum ϕ F U b := by
+  refine (ϕ.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_
+  have hrel : flowBowenEntourage ϕ U b ⊆ flowBowenEntourage ϕ U a :=
+    fun ⟨x, y⟩ h ↦ ϕ.mem_flowBowenEntourage_iff.2 fun t ht ↦
+      (ϕ.mem_flowBowenEntourage_iff.1 h) t ⟨ht.1, ht.2.trans hab⟩
+  have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U b).inv.ball x :=
+    PairwiseDisjoint.mono hs fun _ ↦ by gcongr
+  refine le_trans ?_ (mul_le_mul_right (ϕ.sum_le_flowPressureNetSum F hs') _)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ ↦ ?_
+  rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
+  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_comp_flow ϕ F (μ := MeasureTheory.volume) x 0 a)
+    (intervalIntegrable_comp_flow ϕ F (μ := MeasureTheory.volume) x a b)
+  have htail := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := a) (b := b) (f := fun t ↦ F (ϕ t x)) (fun t _ ↦ F.norm_coe_le_norm (ϕ t x))
+  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hab)] at htail
+  linarith [(neg_le_of_abs_le htail)]
+
+private theorem flowPressureNetSum_le_mul_natCeil [CompactSpace X] (ϕ : Flow ℝ X)
+    (F : C(X, ℝ)) (U : SetRel X X) {t : ℝ} (ht : 0 ≤ t) :
+    flowPressureNetSum ϕ F U t ≤
+      ENNReal.ofReal (Real.exp ‖F‖) * flowPressureNetSum ϕ F U ⌈t⌉₊ := by
+  refine (flowPressureNetSum_le_mul_of_le ϕ F U (Nat.le_ceil t)).trans ?_
+  gcongr
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left
+    (sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht).le) (norm_nonneg F)
+
+end FiniteHorizon
+
+variable [UniformSpace X]
 
 /-- Flow pressure is the supremum of the upper growth rates of continuous-orbit Bowen net sums
 over natural time horizons. -/
@@ -144,39 +173,6 @@ theorem flowTopologicalPressure_eq_iSup_basis_flowPressureNetSum [CompactSpace X
   obtain ⟨i, hi, hUV⟩ := h.mem_iff.1 hV
   exact le_iSup₂_of_le i hi (expGrowthSup_monotone fun n ↦
     flowPressureNetSum_antitone ϕ F n hUV)
-
-/-- Passing to a later horizon preserves eligible nets. The original sum is bounded by the later
-sum times the largest possible factor arising from the change in each orbit-integral weight. -/
-theorem flowPressureNetSum_le_mul_of_le [CompactSpace X] (ϕ : Flow ℝ X) (F : C(X, ℝ))
-    (U : SetRel X X) {a b : ℝ} (hab : a ≤ b) :
-    flowPressureNetSum ϕ F U a ≤
-      ENNReal.ofReal (Real.exp (‖F‖ * (b - a))) * flowPressureNetSum ϕ F U b := by
-  refine iSup₂_le fun s hs ↦ ?_
-  have hrel : flowBowenEntourage ϕ U b ⊆ flowBowenEntourage ϕ U a :=
-    fun _ h t ht ↦ h t ⟨ht.1, ht.2.trans hab⟩
-  have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U b).inv.ball x :=
-    PairwiseDisjoint.mono hs fun _ ↦ by gcongr
-  refine le_trans ?_ (mul_le_mul_right (le_iSup₂_of_le s hs' le_rfl) _)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun x _ ↦ ?_
-  rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-  refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-  have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_comp_flow ϕ F (μ := MeasureTheory.volume) x 0 a)
-    (intervalIntegrable_comp_flow ϕ F (μ := MeasureTheory.volume) x a b)
-  have htail := intervalIntegral.norm_integral_le_of_norm_le_const
-    (a := a) (b := b) (f := fun t ↦ F (ϕ t x)) (fun t _ ↦ F.norm_coe_le_norm (ϕ t x))
-  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hab)] at htail
-  linarith [(neg_le_of_abs_le htail)]
-
-private theorem flowPressureNetSum_le_mul_natCeil [CompactSpace X] (ϕ : Flow ℝ X)
-    (F : C(X, ℝ)) (U : SetRel X X) {t : ℝ} (ht : 0 ≤ t) :
-    flowPressureNetSum ϕ F U t ≤
-      ENNReal.ofReal (Real.exp ‖F‖) * flowPressureNetSum ϕ F U ⌈t⌉₊ := by
-  refine (flowPressureNetSum_le_mul_of_le ϕ F U (Nat.le_ceil t)).trans ?_
-  gcongr
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left
-    (sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht).le) (norm_nonneg F)
 
 -- A strict margin between the discrete growth bound and the real growth bound absorbs
 -- the potential's bounded tail and the rounding of the comparison horizon.
@@ -285,4 +281,4 @@ theorem tendsto_limsup_flowPressureNetSum_dist_le :
 
 end Metric
 
-end TauCeti
+end Flow
