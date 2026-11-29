@@ -114,22 +114,19 @@ variable {ϱ} (T : Matrix μ μ R)
 end SplitGram
 
 /-- The split form of a hermitian matrix is hermitian. -/
-theorem isHermitian_splitGram {R : Type*} [Semiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
+theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
     {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian := by
   ext (a | i | a) (b | j | b) <;>
     simp [hT.apply, (isHermitian_one (n := Fin ϱ) (α := R)).apply]
 
 /-- The product of two split Gram matrices is the identity on the hyperbolic summands and
 has middle block `A * B`. -/
-theorem splitGram_mul_splitGram {R : Type*} [Semiring R] {μ : Type*} [Fintype μ]
+theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [Fintype μ]
     (ϱ : ℕ) (A B : Matrix μ μ R) :
     splitGram ϱ A * splitGram ϱ B =
       fromBlocks 1 0 0 (fromBlocks (A * B) 0 0 1) := by
-  simp only [splitGram_eq_fromBlocks, fromBlocks_multiply, fromCols_mul_fromRows,
-    fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, mul_fromCols, Matrix.mul_zero,
-    Matrix.zero_mul, Matrix.mul_one, add_zero, zero_add, fromCols_zero, fromRows_zero]
-  congr 1
-  ext (i | i) (j | j) <;> simp
+  ext (i | i | i) (j | j | j) <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 section MiddleGram
 

@@ -5,19 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 
 /-!
 # The glued basis of an odd graded string
 
 The last definite vector and the middle string vector form a two-dimensional block.
-In the glued basis, the last vector is isotropic and pairs with the middle vector to `-1`.
+In the glued basis, the normalized definite vector `y′` is isotropic and pairs with the
+scaled middle string vector to `-1`.
 This makes the Gram matrix unimodular even over coefficient rings in which its middle norm
 is not a unit. `conjTranspose_oddGluedBasis_mul_mul` computes the form using `TauCeti.splitGram` and
 `Matrix.fromBlocks`. The resulting `oddGluedGram` is unimodular by
 `isUnit_det_oddGluedGram`.
 
-The calculation follows the glued basis of `New.gradedLatticeBasis` in
+The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.reindex_gradedGram` to
+express the original form in the split index layout.
+The calculation follows `New.gradedLatticeBasis`, `New.Seesaw.gluedGram`,
+`New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram`, `New.Seesaw.gluedGram_mul_eq_one`,
+and `New.Seesaw.isUnimodular_gradedLatticeBasis_gram` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of lsernau/grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC,
 revision `72fead1`).
@@ -31,12 +36,57 @@ namespace TauCeti
 
 variable {R X : Type*}
 
+/-- Reorder the odd graded coordinates into split order, with the middle string vector
+in slot `0` and the last definite vector in slot `1` of the two-coordinate block. -/
+def oddGluedIndexEquiv (X : Type*) (r : ℕ) :
+    (X ⊕ Unit) ⊕ Fin (2 * r + 1) ≃ SplitIndex r (X ⊕ Fin 2) :=
+  (gradedSplitEquiv (X ⊕ Unit) r).trans
+    (Equiv.sumCongr (Equiv.refl _) (Equiv.sumCongr
+      ((Equiv.sumAssoc X Unit Unit).trans (Equiv.sumCongr (Equiv.refl _)
+        ((Equiv.sumComm Unit Unit).trans
+          ((Equiv.sumCongr finOneEquiv.symm finOneEquiv.symm).trans finSumFinEquiv))))
+      (Equiv.refl _)))
+
+/-- The middle string vector occupies slot `0` in the odd gluing layout. -/
+@[simp]
+theorem oddGluedIndexEquiv_symm_inr_inl_inr_zero (r : ℕ) :
+    (oddGluedIndexEquiv X r).symm (.inr (.inl (.inr 0))) = .inr ⟨r, by omega⟩ := by
+  have h : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = .inl 0 :=
+    finSumFinEquiv_symm_apply_castAdd (0 : Fin 1)
+  rw [oddGluedIndexEquiv]
+  simp [h]
+
+/-- The last definite vector occupies slot `1` in the odd gluing layout. -/
+@[simp]
+theorem oddGluedIndexEquiv_symm_inr_inl_inr_one (r : ℕ) :
+    (oddGluedIndexEquiv X r).symm (.inr (.inl (.inr 1))) = .inl (.inr ()) := by
+  have h : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = .inr 0 :=
+    finSumFinEquiv_symm_apply_natAdd (0 : Fin 1)
+  rw [oddGluedIndexEquiv]
+  simp [h]
+
+/-- Reindexed into the odd gluing layout, the original graded form has middle block
+`diag(1_X, -N, 1)`. -/
+theorem reindex_gradedGram_oddGlued [Zero R] [One R] [Neg R] [DecidableEq X]
+    (r : ℕ) (N : R) :
+    reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r)
+        (gradedGram (X ⊕ Unit) (2 * r + 1) N) =
+      splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, 0; 0, 1]) := by
+  rw [oddGluedIndexEquiv, ← reindex_trans, Equiv.trans_apply, reindex_gradedGram, reindex_apply]
+  have h0 : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = .inl 0 :=
+    finSumFinEquiv_symm_apply_castAdd (0 : Fin 1)
+  have h1 : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = .inr 0 :=
+    finSumFinEquiv_symm_apply_natAdd (0 : Fin 1)
+  ext (a | (x | i) | b) (c | (y | j) | d) <;>
+    (try fin_cases i) <;> (try fin_cases j) <;> simp [h0, h1, Matrix.one_apply]
+
 section
 variable [MonoidWithZero R] [StarMul R] [DecidableEq X]
 
 /-- The columns of the glued basis in split coordinates, with the middle string vector and
-the last definite vector indexed by `0` and `1` in the last block. The string vectors are
-scaled by `u`; the last definite vector becomes `y / star π + u z / (π * star π)`. -/
+the last definite vector indexed by `0` and `1` of the two-coordinate block inside the middle
+summand. The string vectors are scaled by `u`, and `y` becomes
+`y′ = y / star π + u z / (π * star π)`. -/
 def oddGluedBasis (r : ℕ) (u : unitary R) (π : Rˣ) :
     Matrix (SplitIndex r (X ⊕ Fin 2)) (SplitIndex r (X ⊕ Fin 2)) R :=
   fromBlocks ((u : R) • 1) 0 0 (fromBlocks
@@ -52,29 +102,49 @@ theorem oddGluedBasis_def (r : ℕ) (u : unitary R) (π : Rˣ) :
           0, star (↑π⁻¹ : R)])
         0 0 ((u : R) • 1)) := (rfl)
 
-/-- The two-by-two block of the change of basis on the glued coordinates. -/
+/-- Entries of the change of basis, reducing on each summand by the block-entry simp rules. -/
 @[simp]
+theorem oddGluedBasis_apply (r : ℕ) (u : unitary R) (π : Rˣ)
+    (i j : SplitIndex r (X ⊕ Fin 2)) :
+    oddGluedBasis r u π i j =
+      fromBlocks (diagonal fun _ ↦ (u : R)) 0 0 (fromBlocks
+        (fromBlocks 1 0 0 !![(u : R), (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R));
+          0, star (↑π⁻¹ : R)])
+        0 0 (diagonal fun _ ↦ (u : R))) i j := by
+  simp only [oddGluedBasis_def, ← diagonal_one, ← diagonal_smul, Pi.smul_def, smul_eq_mul, mul_one]
+
+/-- The two-by-two block of the change of basis on the glued coordinates. -/
 theorem oddGluedBasis_apply_glued (r : ℕ) (u : unitary R) (π : Rˣ) (i j : Fin 2) :
     oddGluedBasis (X := X) r u π (.inr (.inl (.inr i))) (.inr (.inl (.inr j))) =
-      !![(u : R), (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)); 0, star (↑π⁻¹ : R)] i j := (rfl)
+      !![(u : R), (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)); 0, star (↑π⁻¹ : R)] i j := by
+  rw [oddGluedBasis_def, fromBlocks_apply₂₂, fromBlocks_apply₁₁, fromBlocks_apply₂₂]
 
 end
 
-/-- The Gram matrix of the odd glued basis with middle string norm `-N`, in split
-coordinates. The last row and column are zero except for the pairing `-1` with the
+/-- The Gram matrix in the odd glued basis with middle string norm `-N`, using the split
+index layout. The row and column at slot `1` of the two-coordinate block correspond to the
+normalized definite vector `y′` and vanish except for its pairing `-1` with the scaled
 middle string vector. -/
 def oddGluedGram [Zero R] [One R] [Neg R] [DecidableEq X] (r : ℕ) (N : R) :
     Matrix (SplitIndex r (X ⊕ Fin 2)) (SplitIndex r (X ⊕ Fin 2)) R :=
   splitGram r (fromBlocks 1 0 0 !![-N, -1; -1, 0])
 
-/-- In split coordinates the ordinary definite vectors contribute an identity block and
-the two glued coordinates contribute the displayed two-by-two block. -/
+/-- In the glued basis with split index layout, the ordinary definite vectors contribute an
+identity block and the two glued coordinates contribute the displayed two-by-two block. -/
 theorem oddGluedGram_def [Zero R] [One R] [Neg R] [DecidableEq X] (r : ℕ) (N : R) :
     oddGluedGram (X := X) r N =
       splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, -1; -1, 0]) := (rfl)
 
-/-- The Gram entries on the middle string vector and the last definite vector. -/
+/-- Entries of the glued Gram matrix, reducing on each summand by the split Gram and
+block-entry simp rules. -/
 @[simp]
+theorem oddGluedGram_apply [Zero R] [One R] [Neg R] [DecidableEq X]
+    (r : ℕ) (N : R) (i j : SplitIndex r (X ⊕ Fin 2)) :
+    oddGluedGram r N i j =
+      splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, -1; -1, 0]) i j := by
+  rw [oddGluedGram_def]
+
+/-- The Gram entries on the scaled middle string vector and the normalized definite vector. -/
 theorem oddGluedGram_apply_glued [Zero R] [One R] [Neg R] [DecidableEq X]
     (r : ℕ) (N : R) (i j : Fin 2) :
     oddGluedGram (X := X) r N (.inr (.inl (.inr i))) (.inr (.inl (.inr j))) =
@@ -84,9 +154,9 @@ section
 
 variable [CommRing R] [StarRing R] [Fintype X] [DecidableEq X]
 
-/-- On the two glued coordinates, the normalized last vector is isotropic and its
-pairing with the scaled middle vector is `-1`. -/
-theorem conjTranspose_oddGluedBasis_block_mul_mul {R : Type*} [CommRing R] [StarRing R]
+/-- On the two glued coordinates, the normalized definite vector `y′` is isotropic and its
+pairing with the scaled middle string vector is `-1`. -/
+private theorem conjTranspose_mul_mul_fin_two {R : Type*} [CommRing R] [StarRing R]
     (u : unitary R) (π : Rˣ) :
       (!![(u : R), (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)); 0, star (↑π⁻¹ : R)])ᴴ *
         !![-((π : R) * star (π : R)), 0; 0, 1] *
@@ -101,12 +171,16 @@ theorem conjTranspose_oddGluedBasis_block_mul_mul {R : Type*} [CommRing R] [Star
     calc
       _ = (star (u : R) * u) * ((π : R) * star (π : R)) := by ring
       _ = _ := by rw [Unitary.coe_star_mul_self, one_mul]
+  have hAdj := eta_fin_two
+    (!![(u : R), (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)); 0, star (↑π⁻¹ : R)])ᴴ
+  rw [hAdj]
+  simp only [conjTranspose_apply, of_apply, cons_val_zero, cons_val_one, cons_val_fin_one,
+    star_zero, star_mul, star_star, mul_fin_two, zero_mul, mul_zero, add_zero, zero_add,
+    mul_one, mul_neg, neg_mul]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.mul_apply, conjTranspose_apply,
-      of_apply, cons_val', cons_val_zero, cons_val_fin_one, Fin.sum_univ_two, cons_val_one,
-      star_zero, zero_mul, add_zero, mul_neg, neg_mul, mul_zero, neg_inj, star_mul, star_star,
-      mul_one, zero_add]
+    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, of_apply, cons_val_zero, cons_val_one,
+      cons_val_fin_one, neg_inj]
   · exact hscaled
   · rw [← mul_assoc, hscaled, hn]
   · linear_combination (↑π⁻¹ * star (↑π⁻¹ : R)) * hscaled + hn
@@ -114,7 +188,7 @@ theorem conjTranspose_oddGluedBasis_block_mul_mul {R : Type*} [CommRing R] [Star
       (↑π⁻¹ * star (↑π⁻¹ : R)) * hn
 
 /-- In the odd glued basis, the split hyperbolic pairs and the ordinary definite vectors
-retain their Gram entries. The new last vector is isotropic and pairs to `-1` with
+retain their Gram entries. The normalized definite vector `y′` is isotropic and pairs to `-1` with
 the middle string vector. -/
 theorem conjTranspose_oddGluedBasis_mul_mul (r : ℕ) (u : unitary R) (π : Rˣ) :
     (oddGluedBasis (X := X) r u π)ᴴ *
@@ -125,7 +199,7 @@ theorem conjTranspose_oddGluedBasis_mul_mul (r : ℕ) (u : unitary R) (π : Rˣ)
     conjTranspose_zero, conjTranspose_one, conjTranspose_smul, fromBlocks_multiply,
     fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul,
     Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, smul_mul, Matrix.mul_smul, smul_zero,
-    conjTranspose_oddGluedBasis_block_mul_mul]
+    conjTranspose_mul_mul_fin_two]
   congr 1
   · ext i (j | j)
     · simp
@@ -140,23 +214,22 @@ end
 
 /-- The odd glued Gram matrix is Hermitian precisely when the middle norm is self-adjoint. -/
 @[simp]
-theorem isHermitian_oddGluedGram_iff [Ring R] [StarRing R] [DecidableEq X]
+theorem isHermitian_oddGluedGram_iff [NonAssocRing R] [StarRing R] [DecidableEq X]
     (r : ℕ) {N : R} :
     (oddGluedGram r N : Matrix (SplitIndex r (X ⊕ Fin 2)) (SplitIndex r (X ⊕ Fin 2)) R).IsHermitian
       ↔ star N = N := by
-  rw [oddGluedGram_def]
   constructor
   · intro h
     have hN := h.apply (.inr (.inl (.inr 0))) (.inr (.inl (.inr 0)))
-    simpa using hN
+    simpa only [oddGluedGram_apply_glued, of_apply, cons_val_zero, star_neg, neg_inj] using hN
   · intro hN
+    rw [oddGluedGram_def]
     apply isHermitian_splitGram
     refine IsHermitian.fromBlocks isHermitian_one (by simp) (IsHermitian.ext ?_)
     intro i j
     fin_cases i <;> fin_cases j <;> simp [hN]
 
-/-- The Gram matrix of the odd glued basis is unimodular over any coefficient ring, even
-when the middle norm is not a unit. -/
+/-- Over any commutative ring, the odd glued Gram determinant is a unit for arbitrary `N`. -/
 theorem isUnit_det_oddGluedGram [CommRing R] [Fintype X] [DecidableEq X]
     (r : ℕ) (N : R) :
     IsUnit (oddGluedGram (X := X) r N).det := by
@@ -164,17 +237,21 @@ theorem isUnit_det_oddGluedGram [CommRing R] [Fintype X] [DecidableEq X]
   apply isUnit_det_of_right_inverse (B := splitGram r
     (fromBlocks (1 : Matrix X X R) 0 0 !![0, -1; -1, N]))
   have h : (!![-N, -1; -1, 0] : Matrix (Fin 2) (Fin 2) R) * !![0, -1; -1, N] = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    rw [Matrix.mul_fin_two, Matrix.one_fin_two]
+    simp
   simp only [splitGram_mul_splitGram, fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
     Matrix.one_mul, add_zero, zero_add, h, fromBlocks_one]
 
 /-- The change of basis for the odd gluing is invertible over the ring containing the
 units `u` and `π`. -/
-theorem isUnit_det_oddGluedBasis [CommRing R] [StarRing R] [Fintype X] [DecidableEq X]
+theorem isUnit_det_oddGluedBasis [CommRing R] [StarMul R] [Fintype X] [DecidableEq X]
     (r : ℕ) (u : unitary R) (π : Rˣ) : IsUnit (oddGluedBasis (X := X) r u π).det := by
-  have h := isUnit_det_oddGluedGram (X := X) r ((π : R) * star (π : R))
-  rw [← conjTranspose_oddGluedBasis_mul_mul r u π, det_mul] at h
-  exact isUnit_of_mul_isUnit_right h
+  simp only [oddGluedBasis_def, det_fromBlocks_zero₂₁, det_smul, det_one, mul_one,
+    det_fin_two_of, mul_zero, sub_zero, one_mul]
+  have hπ : IsUnit (star (↑π⁻¹ : R)) := by
+    rw [← Units.coe_star]
+    exact (star π⁻¹).isUnit
+  have hu : IsUnit (u : R) := Unitary.isUnit_coe
+  exact (hu.pow _).mul ((hu.mul hπ).mul (hu.pow _))
 
 end TauCeti
