@@ -32,7 +32,7 @@ the junk value `0`.
 ## Main declarations
 
 * `TauCeti.roundProjection`, `TauCeti.isStarProjection_roundProjection`,
-  `TauCeti.commute_roundProjection`, `TauCeti.roundProjection_zero`,
+  `TauCeti.commute_roundProjection`,
   `TauCeti.roundProjection_mem`, `TauCeti.continuousOn_roundProjection`: the rounding.
 * `TauCeti.lt_and_abs_le_or_le_and_abs_one_sub_le_of_mem_spectrum`,
   `IsSelfAdjoint.lt_and_abs_le_or_le_and_abs_one_sub_le_of_mem_quasispectrum`: the spectral
@@ -121,11 +121,6 @@ theorem isStarProjection_roundProjection (h : A) : IsStarProjection (roundProjec
 /-- The rounding of `h` commutes with `h`. -/
 theorem commute_roundProjection (h : A) : Commute (roundProjection h) h :=
   Commute.cfcₙ_real (Commute.refl h) _
-
-/-- The rounding of `0` is `0` (not `@[simp]`: `simp` already closes this via
-`IsStarProjection.zero` and `IsStarProjection.roundProjection_eq`). -/
-theorem roundProjection_zero : roundProjection (0 : A) = 0 := by
-  simp [roundProjection_def]
 
 /-- `roundProjection a` belongs to every closed non-unital `𝕜'`-`⋆`-subalgebra containing `a`
 (for any scalar action `𝕜'` over `ℝ`, including `ℝ` and `ℂ`). -/

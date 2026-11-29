@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import TauCeti.Algebra.Star.MatrixUnits.Hom
 public import TauCeti.Analysis.CStarAlgebra.Unitary.Polar
-import TauCeti.Analysis.CStarAlgebra.PartialIsometry
+import TauCeti.Analysis.CStarAlgebra.PartialIsometry.Basic
 
 /-!
 # Unitary conjugacy of nearby systems of matrix units in a C⋆-algebra
