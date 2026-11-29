@@ -218,7 +218,7 @@ theorem isInducing_weightedRestrictedSubringEquivWeightedSubring (R : Subring A)
   have hind : IsInducing
       (Subtype.val ∘ (weightedRestrictedSubringEquivWeightedSubring (k := k) R)) :=
     (IsInducing.subtypeVal : IsInducing (Subtype.val : R → A)).weightedMap_one_weight
-  exact IsInducing.of_comp (continuous_induced_rng.mpr hind.continuous) continuous_subtypeVal hind
+  exact IsInducing.subtypeVal.of_comp_iff.mp hind
 
 /-- `weightedRestrictedSubringEquivWeightedSubring R` is continuous. -/
 theorem continuous_weightedRestrictedSubringEquivWeightedSubring (R : Subring A) :

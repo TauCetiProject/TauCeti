@@ -175,29 +175,21 @@ is infinite, the unit Gauss point of `closedPolydisc n K` lies in the closure of
 `rationalPoints n K`. -/
 theorem unitGaussPoint_mem_closure_rationalPoints [Infinite 𝓀[K]] :
     unitGaussPoint n K ∈ closure (rationalPoints n K) := by
-  rw [mem_closure_iff]
-  intro U hU hηU
   have : IsHuberRing K := IsHuberRing.of_normedField K
   have : IsHuberRing (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))
       isWeightFamily_one_weight) :=
     isHuberRing_weightedRestrictedSubring
   let e := Homeomorph.setCongr (closedPolydisc_def n K)
-  have hbasis := isTopologicalBasis_spaRationalFamily (powerBoundedSubring
-    (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight))
-  have heU : IsOpen (e.symm ⁻¹' U) := hU.preimage e.symm.continuous
-  have hηeU : e (unitGaussPoint n K) ∈ e.symm ⁻¹' U := by
-    simpa only [Set.mem_preimage, e.symm_apply_apply] using hηU
-  obtain ⟨V, hVmem, hηV, hVU⟩ := hbasis.exists_subset_of_mem_open hηeU heU
-  obtain ⟨T, s, -, rfl⟩ := mem_spaRationalFamily_iff.mp hVmem
-  have hmem_iff (p : closedPolydisc n K) :
-      e p ∈ Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s ↔
-        p ∈ Subtype.val ⁻¹' rationalSubset (powerBoundedSubring _) T s := by
-    simp only [Set.mem_preimage, e, Homeomorph.setCongr_apply]
+  have hbasis := e.isInducing.isTopologicalBasis
+    (isTopologicalBasis_spaRationalFamily (powerBoundedSubring
+      (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)))
+  rw [hbasis.mem_closure_iff]
+  rintro _ ⟨V, hV, rfl⟩ hηV
+  obtain ⟨T, s, -, rfl⟩ := mem_spaRationalFamily_iff.mp hV
   obtain ⟨p, hp_cl, hpV⟩ :=
-    exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem T s ((hmem_iff _).mp hηV)
-  have hpU : p ∈ U := by
-    simpa only [Set.mem_preimage, e.symm_apply_apply] using hVU ((hmem_iff _).mpr hpV)
-  exact ⟨p, hpU, hp_cl⟩
+    exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem T s
+      (by simpa only [Set.mem_preimage, e, Homeomorph.setCongr_apply] using hηV)
+  exact ⟨p, by simpa only [Set.mem_preimage, e, Homeomorph.setCongr_apply] using hpV, hp_cl⟩
 
 /-- **In positive dimension with infinite residue field `𝓀[K]`, `rationalPoints n K` is not a
 closed subset of `closedPolydisc n K`**: its closure contains the non-rational unit Gauss point. -/

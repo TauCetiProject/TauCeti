@@ -62,8 +62,8 @@ type or norm is introduced here.
   directions.
 * `TauCeti.Huber.IsTateRing.isRestricted_subring`: over a nontrivially normed field with an
   ultrametric norm, the Gauss-normed algebra of restricted series is a Tate ring.
-* `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`: over a nontrivially normed ultrametric
-  field `K`, the power-bounded subring of `K⟨X₁, …, Xₙ⟩` is `K°⟨X₁, …, Xₙ⟩`.
+* `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`: over an ultrametric normed field `K`,
+  the power-bounded subring of `K⟨X₁, …, Xₙ⟩` is `K°⟨X₁, …, Xₙ⟩`.
 * `TauCeti.Huber.weightedSubringEquivUnitClosedBall`,
   `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall`,
   `TauCeti.Huber.coe_weightedSubringEquivUnitClosedBall_symm`,
@@ -487,7 +487,13 @@ instance IsTateRing.isRestricted_subring :
     ((isUnit_iff_ne_zero.mpr (norm_pos_iff.mp h0)).map (algebraMap K _)) ?_
   rwa [norm_algebraMap']
 
-/-- Over a nontrivially normed ultrametric field `K`, the power-bounded subring of `K⟨X₁, …, Xₙ⟩`
+end Tate
+
+section NormedField
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- Over an ultrametric normed field `K`, the power-bounded subring of `K⟨X₁, …, Xₙ⟩`
 is the subring `K°⟨X₁, …, Xₙ⟩` of series with power-bounded coefficients. -/
 theorem weightedSubring_powerBoundedSubring_eq (n : ℕ) :
     weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
@@ -498,17 +504,20 @@ theorem weightedSubring_powerBoundedSubring_eq (n : ℕ) :
   rw [mem_weightedSubring, mem_weightedNhd, mem_powerBoundedSubring,
     ← isPowerBounded_ringEquiv_iff restrictedMvPowerSeriesGaussEquiv
       continuous_restrictedMvPowerSeriesGaussEquiv
-      continuous_restrictedMvPowerSeriesGaussEquiv_symm,
-    ← mem_powerBoundedSubring, TauCeti.MvPowerSeries.powerBoundedSubring_eq_unitClosedBall,
-    TauCeti.MvPowerSeries.mem_unitClosedBall_iff]
-  simp only [weightMul_one_weight, Subring.mem_toAddSubgroup, mem_powerBoundedSubring,
-    isPowerBounded_iff_norm_le_one, coe_restrictedMvPowerSeriesGaussEquiv]
-
-end Tate
-
-section NormedField
-
-variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+      continuous_restrictedMvPowerSeriesGaussEquiv_symm]
+  by_cases hnt : ∃ c : K, 1 < ‖c‖
+  · let : NontriviallyNormedField K := ⟨hnt⟩
+    rw [← mem_powerBoundedSubring, TauCeti.MvPowerSeries.powerBoundedSubring_eq_unitClosedBall,
+      TauCeti.MvPowerSeries.mem_unitClosedBall_iff]
+    simp only [weightMul_one_weight, Subring.mem_toAddSubgroup, mem_powerBoundedSubring,
+      isPowerBounded_iff_norm_le_one, coe_restrictedMvPowerSeriesGaussEquiv]
+  · push Not at hnt
+    refine iff_of_true (fun ν ↦ ?_)
+      (IsPowerBounded.of_norm_le_one (MvPowerSeries.norm_le_iff.mpr fun ν ↦ ?_))
+    · simpa only [weightMul_one_weight, Subring.mem_toAddSubgroup, mem_powerBoundedSubring,
+        isPowerBounded_iff_norm_le_one] using hnt _
+    · simpa only [one_pow, Finsupp.prod, Finset.prod_const_one, mul_one,
+        coe_restrictedMvPowerSeriesGaussEquiv] using hnt _
 
 /-- Every nonzero restricted power series `s` over an ultrametric normed field can be rescaled by
 a scalar unit `c : Kˣ` to have unit Gauss norm `1`, dividing the Gauss norm of every series by

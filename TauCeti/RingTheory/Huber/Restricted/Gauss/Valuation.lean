@@ -23,8 +23,7 @@ unit-radius Gauss functional:
 
 This file shows that the real value of `weightedGaussValuation` agrees with the Gauss norm on every
 restricted power series, and that every power-bounded element of `K⟨T₁, …, Tₙ⟩` has unit-radius
-Gauss valuation at most `1` (both when `K` is nontrivially normed, using
-`TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`, and when `K` is trivially normed).
+Gauss valuation at most `1` (using `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`).
 
 ## Main results
 
@@ -34,7 +33,7 @@ Gauss valuation at most `1` (both when `K` is nontrivially normed, using
   `TauCeti.Huber.exists_nnNorm_coeff_eq_unitGaussValuation`,
   `TauCeti.Huber.unitGaussValuation_le_iff`, `TauCeti.Huber.unitGaussValuation_lt_iff`,
   `TauCeti.Huber.coe_unitGaussValuation_eq_norm`, `TauCeti.Huber.coe_unitGaussValuation`,
-  `TauCeti.Huber.unitGaussValuation_eq_zero_iff`, `TauCeti.Huber.unitGaussValuation_weightedC`,
+  `TauCeti.Huber.unitGaussValuation_eq_zero_iff`,
   `TauCeti.Huber.exists_units_unitGaussValuation_mul_weightedC_eq_one`,
   `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring`, and
   `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`.
@@ -154,13 +153,6 @@ theorem unitGaussValuation_eq_zero_iff
   simp only [NormedField.valuation_apply, nnNorm_eq_zero]
   exact ⟨fun h ↦ Subtype.ext (MvPowerSeries.ext fun ν ↦ by simp [h ν]), fun h ν ↦ by simp [h]⟩
 
-/-- On constants, `unitGaussValuation` restricts to `‖·‖₊`. -/
-@[simp]
-theorem unitGaussValuation_weightedC (c : K) :
-    unitGaussValuation n K
-        (weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight c) = ‖c‖₊ := by
-  rw [unitGaussValuation_def, weightedGaussValuation_weightedC, NormedField.valuation_apply]
-
 variable {n K} in
 /-- Every nonzero restricted power series `s` over an ultrametric normed field can be rescaled by
 a scalar unit `c : Kˣ` to have unit Gauss valuation `1`, dividing the unit Gauss valuation of
@@ -196,17 +188,9 @@ theorem unitGaussValuation_le_one_of_mem_powerBoundedSubring
     {f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight}
     (hf : f ∈ powerBoundedSubring
       (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight)) :
-    unitGaussValuation n K f ≤ 1 := by
-  refine unitGaussValuation_le_iff.mpr fun ν ↦ ?_
-  by_cases hnt : ∃ c : K, 1 < ‖c‖
-  · let : NontriviallyNormedField K := ⟨hnt⟩
-    rw [← weightedSubring_powerBoundedSubring_eq n, mem_weightedSubring, mem_weightedNhd] at hf
-    have hcoeff : MvPowerSeries.coeff ν (f : MvPowerSeries (Fin n) K) ∈ powerBoundedSubring K := by
-      simpa only [weightMul_one_weight, Subring.mem_toAddSubgroup] using hf ν
-    exact NNReal.coe_le_coe.mp (isPowerBounded_iff_norm_le_one.mp
-      (mem_powerBoundedSubring.mp hcoeff))
-  · push Not at hnt
-    exact NNReal.coe_le_coe.mp (hnt _)
+    unitGaussValuation n K f ≤ 1 :=
+  (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mpr
+    (weightedSubring_powerBoundedSubring_eq (K := K) n ▸ hf)
 
 end UnitGaussValuation
 
