@@ -173,8 +173,9 @@ terms, for any positive steps. Let `K` be complete and convex, `u ∈ K`, and le
 `∑_{t < T} (⟪g t, x t - u⟫ - μ t / 2 * a t) ≤ a 0 / (2 * η 0) +
   ∑_{t < T} (η t / 2 * ‖g t‖ ^ 2 + (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * a t) -
   a T / (2 * η (T - 1))`.
-The weights `1 / (2 * η t)` of the one-step inequalities telescope. The bounds for constant,
-non-increasing and strongly convex steps are special cases. -/
+Here `t - 1` is subtraction in `ℕ`, so `0 - 1 = 0` and the weight of `a 0` in the sum is
+`-μ 0 / 2`. The bounds for constant, non-increasing and strongly convex steps are special
+cases. -/
 theorem sum_inner_ogd_sub_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (η : ℕ → ℝ) (g : ℕ → E)
     (x₀ : E) (μ : ℕ → ℝ) {T : ℕ} (hη : ∀ t < T, 0 < η t) {u : E} (hu : u ∈ K) :
     ∑ t ∈ range T, (⟪g t, ogd K η g x₀ t - u⟫ - μ t / 2 * ‖ogd K η g x₀ t - u‖ ^ 2) ≤
@@ -304,7 +305,7 @@ theorem sum_inner_ogd_sub_le_of_antitone (hc : IsComplete K) (hK : Convex ℝ K)
       ‖ogd K η g x₀ t - u‖ ^ 2 ≤
         ∑ t ∈ range (n + 1), (1 / (2 * η t) - 1 / (2 * η (t - 1))) * D ^ 2 :=
     sum_le_sum fun t ht ↦ by
-      have := hpos t (mem_range.1 ht)
+      have hηt := hpos t (mem_range.1 ht)
       refine mul_le_mul_of_nonneg_left (hdist t) (sub_nonneg.2 ?_)
       gcongr
       exact hη (Nat.sub_le t 1)
@@ -423,11 +424,10 @@ theorem regret_ogd_le_of_quadratic_lower_bound (hc : IsComplete K) (hK : Convex 
       (∑ i ∈ range (t - 1 + 1), μ i) / 2 - μ t / 2) *
         ‖ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t - u‖ ^ 2 =
       -(μ 0 / 2 * ‖x₀ - u‖ ^ 2) := by
-    rw [sum_range_succ']
-    refine (congrArg₂ (· + ·) (sum_eq_zero fun t _ ↦ ?_) rfl).trans ?_
-    · rw [add_tsub_cancel_right, sum_range_succ _ (t + 1)]
-      ring
+    rw [sum_range_succ', sum_eq_zero fun t _ ↦ ?_]
     · simp only [zero_tsub, zero_add, sum_range_one, ogd_zero]
+      ring
+    · rw [add_tsub_cancel_right, sum_range_succ _ (t + 1)]
       ring
   have hg : ∑ t ∈ range (n + 1), (1 / ∑ i ∈ range (t + 1), μ i) / 2 * ‖g t‖ ^ 2 =
       1 / 2 * ∑ t ∈ range (n + 1), ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
