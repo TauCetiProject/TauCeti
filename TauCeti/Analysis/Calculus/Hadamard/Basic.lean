@@ -128,12 +128,6 @@ theorem TauCeti.hadamardFactor_apply_eq_intervalIntegral {g : E → F} {A B H : 
   exact ContinuousLinearMap.intervalIntegral_apply
     (hcont.intervalIntegrable_of_Icc zero_le_one) H
 
-/-- Evaluation on a fixed direction preserves continuity of the derivative along the segment. -/
-theorem TauCeti.continuousOn_fderiv_lineMap_apply {g : E → F} {A B H : E}
-    (hcont : ContinuousOn (fun t : ℝ ↦ fderiv ℝ g (AffineMap.lineMap A B t)) (Set.Icc 0 1)) :
-    ContinuousOn (fun t : ℝ ↦ fderiv ℝ g (AffineMap.lineMap A B t) H) (Set.Icc 0 1) :=
-  (ContinuousLinearMap.apply ℝ F H).continuous.comp_continuousOn hcont
-
 /-- At the basepoint, the averaged derivative is the ordinary derivative. -/
 @[simp]
 theorem hadamardFactor_self [CompleteSpace F] (f : E → F) (x : E) :

@@ -166,7 +166,7 @@ theorem IsAdmissiblePair.admissibleSpectralLinearization_rankOne_pos
       0 < fderiv ℝ g (lineMap A B t) H :=
     fderiv_admissibleSpectralFunction_rankOne_pos hf (hseg ht) hv
   exact intervalIntegral.integral_pos zero_lt_one
-    (continuousOn_fderiv_lineMap_apply hd)
+    (hd.clm_apply continuousOn_const)
     (fun t ht ↦ (hp t (Ioc_subset_Icc_self ht)).le)
     ⟨0, ⟨le_rfl, zero_le_one⟩, hp 0 ⟨le_rfl, zero_le_one⟩⟩
 
