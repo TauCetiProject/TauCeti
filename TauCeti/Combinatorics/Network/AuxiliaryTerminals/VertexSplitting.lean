@@ -28,6 +28,8 @@ vertex's split arrow.
 ## References
 
 * L. R. Ford, D. R. Fulkerson, *Flows in Networks*, Princeton University Press, 1962.
+* J. Bang-Jensen, G. Gutin, *Digraphs: Theory, Algorithms and Applications*, Springer, 2009,
+  Lemma 3.2.2 and Section 3.2.4.
 * A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Springer, 2003,
   Section 9.1.
 -/
@@ -160,7 +162,7 @@ theorem arrowSum_capacity [AddCommMonoid K] [Fintype V] [DecidableEq V]
 
 /-- Endpoint-indexed walks in `Q` correspond to walks between the selected entrances and exits in
 the split arrow family. -/
-noncomputable def splitWalkEquiv (Q : V → V → Type v) (A B : Finset V) :
+private noncomputable def splitWalkEquiv (Q : V → V → Type v) (A B : Finset V) :
     (Σ a : A, Σ b : B, ArrowWalk Q a b) ≃
       (Σ a : entrances A, Σ b : exits B, ArrowWalk (SplitHom Q) a b) where
   toFun p :=
@@ -199,8 +201,8 @@ noncomputable def lift {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q 
 theorem walkEquiv_apply (p : Σ a : A, Σ b : B, ArrowWalk Q a b) :
     walkEquiv Q A B p =
       AuxTerminalHom.lift
-        (show ((p.1 : V), false) ∈ entrances A by simp)
-        (show ((p.2.1 : V), true) ∈ exits B by simp)
+        (by simp)
+        (by simp)
         (p.2.2.splitLift true) := by
   rcases p with ⟨⟨a, ha⟩, ⟨b, hb⟩, p⟩
   rw [walkEquiv, Equiv.trans_apply, AuxTerminalHom.walkEquiv_apply]
@@ -221,8 +223,7 @@ theorem walkEquiv_symm_apply
 theorem lift_eq {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
     lift ha hb p =
       AuxTerminalHom.lift
-        (show (a, false) ∈ entrances A by simpa using ha)
-        (show (b, true) ∈ exits B by simpa using hb) (p.splitLift true) := by
+        (by simpa using ha) (by simpa using hb) (p.splitLift true) := by
   rw [lift, walkEquiv_apply]
 
 /-- Combined lifting is injective for fixed original endpoints. -/
@@ -267,6 +268,7 @@ theorem isPath_lift {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b
 
 /-- Two combined lifts are internally disjoint exactly when their original vertex lists are
 disjoint. In particular, original endpoints may not be shared. -/
+@[simp]
 theorem internallyDisjoint_lift_iff {a b c d : V} (ha : a ∈ A) (hb : b ∈ B)
     (hc : c ∈ A) (hd : d ∈ B) (p : ArrowWalk Q a b) (q : ArrowWalk Q c d) :
     (lift ha hb p).InternallyDisjoint (lift hc hd q) ↔ p.vertices.Disjoint q.vertices := by
