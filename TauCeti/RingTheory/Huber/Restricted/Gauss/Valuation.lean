@@ -29,6 +29,9 @@ Gauss valuation at most `1` (using `TauCeti.Huber.weightedSubring_powerBoundedSu
 
 * `TauCeti.Huber.unitGaussValuation`: the unit-radius Gauss valuation `K⟨T₁, …, Tₙ⟩ → ℝ≥0`,
   together with `TauCeti.Huber.unitGaussValuation_def`,
+  `TauCeti.Huber.isContinuous_unitGaussValuation`,
+  `TauCeti.Huber.unitGaussValuation_weightedC`, `TauCeti.Huber.unitGaussValuation_weightedX`,
+  `TauCeti.Huber.unitGaussValuation_monomial`,
   `TauCeti.Huber.nnNorm_coeff_le_unitGaussValuation`,
   `TauCeti.Huber.exists_nnNorm_coeff_eq_unitGaussValuation`,
   `TauCeti.Huber.unitGaussValuation_le_iff`, `TauCeti.Huber.unitGaussValuation_lt_iff`,
@@ -73,6 +76,40 @@ theorem unitGaussValuation_def :
           let : Valued K ℝ≥0 := NormedField.toValued
           exact Valued.isContinuous_v (R := K) (Γ₀ := ℝ≥0)) :=
   (rfl)
+
+/-- **The unit Gauss valuation is continuous.** -/
+theorem isContinuous_unitGaussValuation :
+    (unitGaussValuation n K).IsContinuous := by
+  rw [unitGaussValuation_def]
+  exact isContinuous_weightedGaussValuation _
+
+section Generators
+
+variable {n K}
+
+/-- On constants, the unit Gauss valuation is the `‖·‖₊` norm. -/
+@[simp]
+theorem unitGaussValuation_weightedC (a : K) :
+    unitGaussValuation n K
+      (weightedC (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight a) = ‖a‖₊ := by
+  rw [unitGaussValuation_def, weightedGaussValuation_weightedC, NormedField.valuation_apply]
+
+/-- Every coordinate variable `Xᵢ` has unit Gauss valuation `1`. -/
+@[simp]
+theorem unitGaussValuation_weightedX (i : Fin n) :
+    unitGaussValuation n K
+      (weightedX (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight i) = 1 := by
+  rw [unitGaussValuation_def, weightedGaussValuation_weightedX]
+
+/-- Each monomial `a X^ν` has unit Gauss valuation `‖a‖₊`. -/
+@[simp]
+theorem unitGaussValuation_monomial (ν : Fin n →₀ ℕ) (a : K) :
+    unitGaussValuation n K
+      (weightedPolynomialHom (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
+        (MvPolynomial.monomial ν a)) = ‖a‖₊ := by
+  rw [unitGaussValuation_def, weightedGaussValuation_monomial, NormedField.valuation_apply]
+
+end Generators
 
 section Coefficients
 
@@ -165,11 +202,14 @@ theorem exists_units_unitGaussValuation_mul_weightedC_eq_one
         ∀ t : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight,
           unitGaussValuation n K (t * weightedC _ isWeightFamily_one_weight (c : K)) =
             unitGaussValuation n K t / unitGaussValuation n K s := by
-  obtain ⟨c, h1, hdiv⟩ := exists_units_norm_mul_weightedC_eq_one hs
-  refine ⟨c, ?_, fun t ↦ ?_⟩
-  · rw [← NNReal.coe_inj, coe_unitGaussValuation_eq_norm, h1, NNReal.coe_one]
-  · rw [← NNReal.coe_inj, coe_unitGaussValuation_eq_norm, hdiv t, NNReal.coe_div,
-      coe_unitGaussValuation_eq_norm, coe_unitGaussValuation_eq_norm]
+  have hs_pos : 0 < unitGaussValuation n K s :=
+    pos_iff_ne_zero.mpr (mt (unitGaussValuation_eq_zero_iff n K).mp hs)
+  obtain ⟨ν, hν⟩ := exists_nnNorm_coeff_eq_unitGaussValuation (f := s)
+  set a : K := MvPowerSeries.coeff ν (s : MvPowerSeries (Fin n) K)
+  have ha0 : a ≠ 0 := nnNorm_pos.mp (hν.symm ▸ hs_pos)
+  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha0), ?_, fun t ↦ ?_⟩
+  · simp [hν, mul_inv_cancel₀ hs_pos.ne']
+  · simp [hν, div_eq_mul_inv]
 
 /-- A series has unit Gauss valuation at most `1` if and only if it lies in `K°⟨T₁, …, Tₙ⟩`. -/
 theorem unitGaussValuation_le_one_iff_mem_weightedSubring

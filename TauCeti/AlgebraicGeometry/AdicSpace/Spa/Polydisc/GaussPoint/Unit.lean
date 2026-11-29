@@ -31,9 +31,11 @@ comparison with `gaussPoint zero_lt_one le_rfl` is in
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff` and
+* `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff`,
+  `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff_gaussNorm`, and
   `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff_norm`: comparison rules for `unitGaussPoint`
-  in terms of `MvPowerSeries.gaussNorm` and the Gauss norm on `restrictedMvPowerSeriesGaussEquiv`.
+  in terms of `unitGaussValuation`, `MvPowerSeries.gaussNorm`, and the Gauss norm on
+  `restrictedMvPowerSeriesGaussEquiv`.
 * `TauCeti.ValuationSpectrum.supp_unitGaussPoint`: the support of `unitGaussPoint n K` is trivial.
 * `TauCeti.ValuationSpectrum.isRankLeOne_unitGaussPoint`: `unitGaussPoint n K` has rank at most one.
 * `TauCeti.ValuationSpectrum.isUnitGaussPoint_iff_eq_unitGaussPoint`: `unitGaussPoint n K` is the
@@ -103,9 +105,7 @@ noncomputable def unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltram
     closedPolydisc n K :=
   ⟨ofValuation (unitGaussValuation n K),
     (mem_closedPolydisc_iff n K _).mpr
-      ⟨(isContinuous_ofValuation_iff _).mpr (by
-          rw [unitGaussValuation_def]
-          exact isContinuous_weightedGaussValuation _),
+      ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_unitGaussValuation n K),
         fun _ hf ↦ (vle_ofValuation _ _ _).mpr <| by
           rw [map_one]
           exact unitGaussValuation_le_one_of_mem_powerBoundedSubring hf⟩⟩
@@ -116,14 +116,21 @@ theorem unitGaussPoint_val (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricD
     (unitGaussPoint n K).val = ofValuation (unitGaussValuation n K) :=
   (rfl)
 
-/-- The unit Gauss point compares restricted power series by their unit Gauss norms. -/
+/-- The unit Gauss point compares restricted power series by their unit Gauss valuations. -/
 @[simp]
 theorem unitGaussPoint_vle_iff (n : ℕ)
     (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
+      unitGaussValuation n K f ≤ unitGaussValuation n K g := by
+  rw [unitGaussPoint_val, vle_ofValuation]
+
+/-- The unit Gauss point compares restricted power series by their unit Gauss norms. -/
+theorem unitGaussPoint_vle_iff_gaussNorm (n : ℕ)
+    (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
       MvPowerSeries.gaussNorm norm (fun _ : Fin n ↦ (1 : ℝ)) (f : MvPowerSeries (Fin n) K) ≤
         MvPowerSeries.gaussNorm norm (fun _ : Fin n ↦ (1 : ℝ)) (g : MvPowerSeries (Fin n) K) := by
-  rw [unitGaussPoint_val, vle_ofValuation, ← NNReal.coe_le_coe,
+  rw [unitGaussPoint_vle_iff, ← NNReal.coe_le_coe,
     coe_unitGaussValuation, coe_unitGaussValuation]
 
 /-- The unit Gauss point compares restricted power series by the Gauss norms of their images under
@@ -132,16 +139,15 @@ theorem unitGaussPoint_vle_iff_norm (n : ℕ)
     (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
       ‖restrictedMvPowerSeriesGaussEquiv f‖ ≤ ‖restrictedMvPowerSeriesGaussEquiv g‖ := by
-  rw [unitGaussPoint_vle_iff, MvPowerSeries.norm_eq_gaussNorm, MvPowerSeries.norm_eq_gaussNorm,
-    coe_restrictedMvPowerSeriesGaussEquiv, coe_restrictedMvPowerSeriesGaussEquiv]
+  rw [unitGaussPoint_vle_iff, ← NNReal.coe_le_coe,
+    coe_unitGaussValuation_eq_norm, coe_unitGaussValuation_eq_norm]
 
 /-- The unit Gauss point sends a series to `0` if and only if the series is `0`. -/
 @[simp high]
 theorem unitGaussPoint_vle_zero_iff (n : ℕ)
     (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f 0 ↔ f = 0 := by
-  rw [unitGaussPoint_vle_iff_norm, map_zero, norm_zero, norm_le_zero_iff,
-    map_eq_zero_iff _ restrictedMvPowerSeriesGaussEquiv.injective]
+  rw [unitGaussPoint_vle_iff, map_zero, nonpos_iff_eq_zero, unitGaussValuation_eq_zero_iff]
 
 /-- The support of the unit Gauss point is trivial. -/
 @[simp]
@@ -155,16 +161,14 @@ Gauss valuation. -/
 @[simp]
 theorem isRankLeOne_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
     @ValuativeRel.IsRankLeOne _ _ (unitGaussPoint n K).val.toValuativeRel :=
-  let r := (unitGaussPoint n K).val.toValuativeRel
-  have : (unitGaussValuation n K).Compatible := ⟨fun f g ↦ by
-    change (unitGaussPoint n K).val.toValuativeRel.vle f g ↔ _
-    rw [unitGaussPoint_val, vle_ofValuation]⟩
+  let _ := (unitGaussPoint n K).val.toValuativeRel
+  have : (unitGaussValuation n K).Compatible := ⟨unitGaussPoint_vle_iff n⟩
   ValuativeRel.IsRankLeOne.of_compatible_mulArchimedean (unitGaussValuation n K)
 
 /-- `unitGaussPoint n K` satisfies `IsUnitGaussPoint`. -/
 theorem isUnitGaussPoint_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
     IsUnitGaussPoint K n (unitGaussPoint n K) :=
-  fun f g ↦ unitGaussPoint_vle_iff n f g
+  fun f g ↦ unitGaussPoint_vle_iff_gaussNorm n f g
 
 /-- **Uniqueness of the unit Gauss point.** A point of `closedPolydisc n K` satisfies
 `IsUnitGaussPoint` if and only if it equals `unitGaussPoint n K`. -/
@@ -172,7 +176,7 @@ theorem isUnitGaussPoint_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [I
 theorem isUnitGaussPoint_iff_eq_unitGaussPoint {n : ℕ} {η : closedPolydisc n K} :
     IsUnitGaussPoint K n η ↔ η = unitGaussPoint n K := by
   refine ⟨fun h ↦ Subtype.ext (ext' fun f g ↦ ?_), fun h ↦ h ▸ isUnitGaussPoint_unitGaussPoint n K⟩
-  rw [isUnitGaussPoint_def.mp h f g, unitGaussPoint_vle_iff]
+  rw [isUnitGaussPoint_def.mp h f g, unitGaussPoint_vle_iff_gaussNorm]
 
 /-- Over a complete ultrametric normed field, the unit Gauss point is not classical in positive
 dimension. -/

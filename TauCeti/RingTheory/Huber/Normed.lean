@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
+import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -356,13 +357,15 @@ instance isMaximal_topologicallyNilpotentIdeal : (topologicallyNilpotentIdeal K)
 /-- For an ultrametric normed field `K`, `K°°` is an open ideal of `K°`. -/
 theorem isOpen_topologicallyNilpotentIdeal :
     IsOpen (topologicallyNilpotentIdeal K : Set (powerBoundedSubring K)) := by
-  have hopen : (topologicallyNilpotentIdeal K : Set (powerBoundedSubring K)) =
-      (Subtype.val : powerBoundedSubring K → K) ⁻¹' Metric.ball 0 1 := by
+  have hcont : Continuous (powerBoundedSubringEquivInteger (K := K)) :=
+    continuous_subtypeVal.subtype_mk _
+  have hpre : (topologicallyNilpotentIdeal K : Set (powerBoundedSubring K)) =
+      powerBoundedSubringEquivInteger ⁻¹' (𝓂[K] : Set 𝒪[K]) := by
+    rw [← maximalIdeal_powerBoundedSubring]
     ext x
-    simp only [SetLike.mem_coe, mem_topologicallyNilpotentIdeal, IsTopologicallyNilpotent,
-      tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, Set.mem_preimage, mem_ball_zero_iff]
-  rw [hopen]
-  exact Metric.isOpen_ball.preimage continuous_subtypeVal
+    simp [mem_maximalIdeal, mem_nonunits_iff]
+  rw [hpre]
+  exact TauCeti.isOpen_maximalIdeal_integer.preimage hcont
 
 end UltrametricDvd
 

@@ -29,12 +29,11 @@ power-bounded tuple stays power-bounded.
 * `TauCeti.ValuationSpectrum.norm_evalAtHom_sub_evalAtHom_le`: evaluation of a restricted series on
   `(A°)ᵏ` is Lipschitz with constant its unit Gauss norm.
 * `TauCeti.ValuationSpectrum.lipschitzWith_evalAtHom_apply` and
-  `TauCeti.ValuationSpectrum.continuous_evalAtHom_arg`: for fixed `f`, `a ↦ evalAtHom a.1 a.2 f`
-  is Lipschitz and continuous on `(K°)ᵏ`.
-* `TauCeti.ValuationSpectrum.evalAtHom_eq_coe_weightedSubringEvalHom` and
-  `TauCeti.ValuationSpectrum.evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring`:
-  compatibility of `evalAtHom` with `weightedSubringEvalHom` and power-boundedness of integral
-  evaluations.
+  `TauCeti.ValuationSpectrum.continuous_evalAtHom_arg`: for fixed `f`,
+  `a ↦ evalAtHom (fun i ↦ (a i : K)) ... f` is Lipschitz and continuous on
+  `Fin k → powerBoundedSubring K`.
+* `TauCeti.ValuationSpectrum.evalAtHom_eq_coe_weightedSubringEvalHom`: compatibility of `evalAtHom`
+  with `weightedSubringEvalHom`.
 
 ## References
 
@@ -96,22 +95,30 @@ section NormedField
 variable {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 /-- For a fixed restricted power series `f ∈ K⟨T₁, …, Tₖ⟩`, evaluation `a ↦ f(a)` is Lipschitz on
-`(K°)ᵏ` with constant the unit Gauss norm of `f`. -/
+`Fin k → powerBoundedSubring K` with constant the unit Gauss norm of `f`. -/
 theorem lipschitzWith_evalAtHom_apply
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     LipschitzWith ‖restrictedMvPowerSeriesGaussEquiv f‖₊
-      fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦ evalAtHom a.val a.property f := by
+      fun a : Fin k → powerBoundedSubring K ↦
+        evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f := by
   refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  rw [coe_nnNorm, dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
-  exact norm_evalAtHom_sub_evalAtHom_le a.property b.property
-    (fun i ↦ isPowerBounded_iff_norm_le_one.mp (a.property i))
-    (fun i ↦ isPowerBounded_iff_norm_le_one.mp (b.property i)) f
+  have hdist : ‖(fun i ↦ (a i : K)) - (fun i ↦ (b i : K))‖ = dist a b := by
+    rw [dist_eq_norm, Pi.norm_def, Pi.norm_def]
+    simp only [Pi.sub_apply, ← AddSubgroupClass.coe_sub]
+    rfl
+  rw [coe_nnNorm, dist_eq_norm, ← hdist]
+  exact norm_evalAtHom_sub_evalAtHom_le
+    (fun i ↦ mem_powerBoundedSubring.mp (a i).property)
+    (fun i ↦ mem_powerBoundedSubring.mp (b i).property)
+    (fun i ↦ isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp (a i).property))
+    (fun i ↦ isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp (b i).property)) f
 
-/-- **Evaluation of a fixed restricted series is continuous in its argument** on `(K°)ᵏ`. -/
+/-- **Evaluation of a fixed restricted series is continuous in its argument** on
+`Fin k → powerBoundedSubring K`. -/
 theorem continuous_evalAtHom_arg
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
-    Continuous fun a : {a : Fin k → K // ∀ i, IsPowerBounded (a i)} ↦
-      evalAtHom a.val a.property f :=
+    Continuous fun a : Fin k → powerBoundedSubring K ↦
+      evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
   (lipschitzWith_evalAtHom_apply f).continuous
 
 /-- On unit-bounded series `f ∈ K°⟨T₁, …, Tₖ⟩`, `evalAtHom` agrees with `weightedSubringEvalHom`
@@ -123,15 +130,6 @@ theorem evalAtHom_eq_coe_weightedSubringEvalHom (a : Fin k → K) (ha : ∀ i, I
       (weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f : K) := by
   rw [evalAtHom_eq_weightedEvalHom]
   exact (coe_weightedSubringEvalHom (fun i ↦ ⟨a i, mem_powerBoundedSubring.mpr (ha i)⟩) f).symm
-
-/-- Evaluating a unit-bounded series at a power-bounded tuple yields a power-bounded element. -/
-theorem evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring
-    (a : Fin k → K) (ha : ∀ i, IsPowerBounded (a i))
-    (f : weightedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K)) :
-    evalAtHom a ha f.val ∈ powerBoundedSubring K := by
-  rw [evalAtHom_eq_coe_weightedSubringEvalHom]
-  exact SetLike.coe_mem _
 
 end NormedField
 

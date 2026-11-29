@@ -114,11 +114,10 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_polydiscReduction_ne_zero
   rw [normClassicalPoint_mem_rationalSubset_iff]
   refine ⟨fun f hf ↦ ?_, norm_pos_iff.mp (by linarith)⟩
   rw [hg1]
-  let f' : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
-      (powerBoundedSubring K) :=
-    ⟨f, (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp (hT f hf)⟩
-  exact isPowerBounded_iff_norm_le_one.mp
-    (mem_powerBoundedSubring.mp (evalAtHom_mem_powerBoundedSubring_of_mem_weightedSubring _ ha f'))
+  exact isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp
+    (evalAtHom_mem_powerBoundedSubring _ ha
+      (weightedSubring_powerBoundedSubring_eq (K := K) n ▸
+        (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp (hT f hf))))
 
 open scoped Classical in
 /-- **Every rational neighbourhood of the unit Gauss point meets `rationalPoints n K`**, over a
@@ -146,10 +145,7 @@ theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     intro f hf
     obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hf
     rw [hdiv t]
-    have hle : unitGaussValuation n K t ≤ unitGaussValuation n K s := by
-      rw [← NNReal.coe_le_coe, coe_unitGaussValuation, coe_unitGaussValuation]
-      exact (unitGaussPoint_vle_iff n t s).mp (hT t ht)
-    exact div_le_one_of_le₀ hle zero_le
+    exact div_le_one_of_le₀ ((unitGaussPoint_vle_iff n t s).mp (hT t ht)) zero_le
   let g : weightedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight
       (powerBoundedSubring K) :=
     ⟨s * u, (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp hg_val.le⟩

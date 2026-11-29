@@ -93,16 +93,12 @@ theorem continuous_normClassicalPoint :
     norm_pos_iff.mpr hgne
   set r : ℝ := ‖evalAtHom (fun i ↦ (a₀ i : K))
     (fun i ↦ mem_powerBoundedSubring.mp (a₀ i).property) g‖
-  have hcont_toPB : Continuous fun a : Fin k → powerBoundedSubring K ↦
-      (⟨fun i ↦ (a i : K), fun i ↦ mem_powerBoundedSubring.mp (a i).property⟩ :
-        {a : Fin k → K // ∀ i, IsPowerBounded (a i)}) :=
-    (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
   have hcont_f : Continuous fun a : Fin k → powerBoundedSubring K ↦
       evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f :=
-    (continuous_evalAtHom_arg f).comp hcont_toPB
+    continuous_evalAtHom_arg f
   have hcont_g : Continuous fun a : Fin k → powerBoundedSubring K ↦
       evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) g :=
-    (continuous_evalAtHom_arg g).comp hcont_toPB
+    continuous_evalAtHom_arg g
   have hopen : IsOpen ({a : Fin k → powerBoundedSubring K |
         ‖evalAtHom (fun i ↦ (a i : K)) (fun i ↦ mem_powerBoundedSubring.mp (a i).property) f -
           evalAtHom (fun i ↦ (a₀ i : K))

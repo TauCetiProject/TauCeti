@@ -72,8 +72,6 @@ type or norm is introduced here.
   `TauCeti.Huber.isInducing_weightedSubringEquivUnitClosedBall`: canonical ring equivalence
   `K°⟨X₁, …, Xₙ⟩ ≃+* K⟨X₁, …, Xₙ⟩°` for any ultrametric normed field `K`, continuous in both
   directions.
-* `TauCeti.Huber.exists_units_norm_mul_weightedC_eq_one`: every nonzero restricted series over
-  an ultrametric normed field can be normalized to unit Gauss norm by a scalar unit.
 * `TauCeti.Huber.one_le_norm_weightedX_pow_sub_weightedX`: for `q > 1`, `Tᵢ ^ q - Tᵢ` has unit
   Gauss norm at least `1`.
 * `TauCeti.MvPowerSeries.isAdicHom_algebraMap_isRestrictedSubring_quotient`: for an ultrametric
@@ -518,31 +516,6 @@ theorem weightedSubring_powerBoundedSubring_eq (n : ℕ) :
         isPowerBounded_iff_norm_le_one] using hnt _
     · simpa only [one_pow, Finsupp.prod, Finset.prod_const_one, mul_one,
         coe_restrictedMvPowerSeriesGaussEquiv] using hnt _
-
-/-- Every nonzero restricted power series `s` over an ultrametric normed field can be rescaled by
-a scalar unit `c : Kˣ` to have unit Gauss norm `1`, dividing the Gauss norm of every series by
-`‖s‖`. -/
-theorem exists_units_norm_mul_weightedC_eq_one
-    {s : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight}
-    (hs : s ≠ 0) :
-    ∃ c : Kˣ,
-      ‖restrictedMvPowerSeriesGaussEquiv (s * weightedC _ isWeightFamily_one_weight (c : K))‖ = 1 ∧
-        ∀ t : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight,
-          ‖restrictedMvPowerSeriesGaussEquiv (t * weightedC _ isWeightFamily_one_weight (c : K))‖ =
-            ‖restrictedMvPowerSeriesGaussEquiv t‖ / ‖restrictedMvPowerSeriesGaussEquiv s‖ := by
-  have hsnorm_pos : 0 < ‖restrictedMvPowerSeriesGaussEquiv s‖ :=
-    norm_pos_iff.mpr ((map_ne_zero_iff _ restrictedMvPowerSeriesGaussEquiv.injective).mpr hs)
-  obtain ⟨ν, hν⟩ := MvPowerSeries.exists_norm_coeff_eq_norm (restrictedMvPowerSeriesGaussEquiv s)
-  set a : K := MvPowerSeries.coeff ν (s : MvPowerSeries (Fin n) K)
-  have ha_norm : ‖a‖ = ‖restrictedMvPowerSeriesGaussEquiv s‖ := by
-    simpa only [a, coe_restrictedMvPowerSeriesGaussEquiv] using hν
-  have ha0 : a ≠ 0 := norm_pos_iff.mp (ha_norm.symm ▸ hsnorm_pos)
-  refine ⟨Units.mk0 a⁻¹ (inv_ne_zero ha0), ?_, fun t ↦ ?_⟩
-  · rw [Units.val_mk0, map_mul, norm_mul, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm,
-      mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha0)]
-  · rw [Units.val_mk0, map_mul, norm_mul, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      MvPowerSeries.norm_algebraMap_isRestrictedSubring, norm_inv, ← ha_norm, div_eq_mul_inv]
 
 /-- **Unit-ball comparison for integral series.** The Gauss comparison restricts to a ring
 equivalence between the integral subring `K°⟨T₁, …, Tₙ⟩` and the Gauss unit ball
