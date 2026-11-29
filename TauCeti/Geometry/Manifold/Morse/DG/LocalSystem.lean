@@ -151,10 +151,9 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f (n : 
             (p : criticalPoints 𝓘(ℝ, E) f) →
               ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
                 (FundamentalGroupoid.mk (p : M))) x) := by
-  rw [dgMorseComplexClassicalHomotopyIso, Iso.trans_hom, HomologicalComplex.comp_f,
+  simp only [dgMorseComplexClassicalHomotopyIso, Iso.trans_hom, HomologicalComplex.comp_f,
     ModuleCat.hom_comp, LinearMap.comp_apply, twistedMorseComplexIso_hom,
-    twistedMorseComplexXEquiv_twistedMorseComplexMap_f, Iso.trans_hom, NatTrans.comp_app,
-    ModuleCat.comp_apply, Iso.app_hom, Iso.app_hom,
+    twistedMorseComplexXEquiv_twistedMorseComplexMap_f, NatTrans.comp_app, Iso.app_hom,
     LocalCoefficientSystem.pullbackHomotopyIso_hom_app_app,
     LocalCoefficientSystem.pullbackIdIso_hom_app_app]
   -- The identity component is on a fibre of `id^* L`, which is that of `L` only up to unfolding

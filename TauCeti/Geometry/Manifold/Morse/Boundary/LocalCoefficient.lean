@@ -573,9 +573,8 @@ theorem twistedMorseComplex_hom_ext
           (q : criticalPoints 𝓘(ℝ, E) f) → K.obj (FundamentalGroupoid.mk (q : M))) p =
         (twistedMorseComplexXEquiv hf hsqK n ((ψ.f n).hom c) :
           (q : criticalPoints 𝓘(ℝ, E) f) → K.obj (FundamentalGroupoid.mk (q : M))) p) :
-    φ = ψ := by
-  ext n c
-  exact (twistedMorseComplexXEquiv hf hsqK n).injective (Subtype.ext (funext (hφψ n c)))
+    φ = ψ :=
+  gradedCochainComplex_hom_ext fun n c ↦ funext (hφψ n c)
 
 namespace IsMorseSmale
 
@@ -614,20 +613,19 @@ theorem twistedMorseComplexXEquiv_twistedMorseComplexMap_f (η : L ⟶ K) (n : �
 theorem twistedMorseComplexMap_id :
     h.twistedMorseComplexMap hf hsqL hsqL (𝟙 L) = 𝟙 _ :=
   twistedMorseComplex_hom_ext hf hsqL hsqL fun n c p ↦ by
-    rw [h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f, HomologicalComplex.id_f,
-      ModuleCat.hom_id, LinearMap.id_apply, NatTrans.id_app, ModuleCat.id_apply]
+    simp only [twistedMorseComplexXEquiv_twistedMorseComplexMap_f, HomologicalComplex.id_f,
+      ModuleCat.hom_id, LinearMap.id_apply, NatTrans.id_app]
 
 /-- The cochain maps of morphisms of local systems compose. -/
+@[reassoc]
 theorem twistedMorseComplexMap_comp {K' : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
     (hsqK' : hX.twistedMorseBoundary 𝔬 K' hf ∘ₗ hX.twistedMorseBoundary 𝔬 K' hf = 0)
     (η : L ⟶ K) (η' : K ⟶ K') :
     h.twistedMorseComplexMap hf hsqL hsqK' (η ≫ η') =
       h.twistedMorseComplexMap hf hsqL hsqK η ≫ h.twistedMorseComplexMap hf hsqK hsqK' η' :=
   twistedMorseComplex_hom_ext hf hsqL hsqK' fun n c p ↦ by
-    rw [h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f, HomologicalComplex.comp_f,
-      ModuleCat.hom_comp, LinearMap.comp_apply,
-      h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f,
-      h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f, NatTrans.comp_app, ModuleCat.comp_apply]
+    simp only [twistedMorseComplexXEquiv_twistedMorseComplexMap_f, HomologicalComplex.comp_f,
+      ModuleCat.hom_comp, LinearMap.comp_apply, NatTrans.comp_app]
 
 /-- **Isomorphic local systems give isomorphic Morse complexes.** An isomorphism of local systems
 `L ≅ K`, applied at every critical point, is an isomorphism of the Morse complexes with
