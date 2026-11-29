@@ -79,9 +79,12 @@ theorem continuous_toLp (hW : IsFilteredPreBrownianReal ℱ W P)
   rw [Lp.edist_toLp_toLp]
   simp only [sub_zero]
   rcases le_total t₀ t with hle | hle
-  · rw [hI.eLpNorm_sub_eq hW hle (hH.memLp_timeMeasure _), uIoc_of_le hle]
+  · rw [hI.eLpNorm_sub_eq hW hle ((hH.memLp_timeMeasure _).mono_measure Measure.restrict_le_self),
+      uIoc_of_le hle]
     exact eLpNorm_mono_measure _ (Measure.prod_mono (timeMeasure_mono ht.le) le_rfl)
-  · rw [← eLpNorm_neg, neg_sub, hI.eLpNorm_sub_eq hW hle (hH.memLp_timeMeasure _), uIoc_of_ge hle]
+  · rw [← eLpNorm_neg, neg_sub,
+      hI.eLpNorm_sub_eq hW hle ((hH.memLp_timeMeasure _).mono_measure Measure.restrict_le_self),
+      uIoc_of_ge hle]
     exact eLpNorm_mono_measure _ (Measure.prod_mono (timeMeasure_mono le_self_add) le_rfl)
 
 /-- Every continuous Itô integral has expectation zero at every horizon `T` through which the

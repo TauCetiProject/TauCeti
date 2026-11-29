@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Topology.Order.Cadlag
 
@@ -34,7 +35,9 @@ measure, almost-sure agreements with almost-everywhere strongly measurable stage
 random times diverging to `⊤` converge in measure to the unstopped slice
 (`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Under a finite measure, truncating an
 almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic bound `T : ℝ≥0` yields an
-integrable finite approximation (`MeasureTheory.integrable_untopA_const_min`).
+integrable finite approximation (`MeasureTheory.integrable_untopA_const_min`), and stopping
+indistinguishable processes yields indistinguishable processes
+(`ProbabilityTheory.Indistinguishable.stoppedProcess`).
 -/
 
 public section
@@ -254,3 +257,16 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
       exact WithTop.untopA_le (min_le_left _ _))
 
 end MeasureTheory
+
+namespace ProbabilityTheory.Indistinguishable
+
+open MeasureTheory
+
+/-- Stopping indistinguishable processes at any random time yields indistinguishable processes. -/
+theorem stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {X Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) (τ : Ω → WithTop ι) :
+    MeasureTheory.stoppedProcess X τ ≡ᵐ[P] MeasureTheory.stoppedProcess Y τ := by
+  filter_upwards [h] with ω hω t
+  simp only [MeasureTheory.stoppedProcess, hω]
+
+end ProbabilityTheory.Indistinguishable

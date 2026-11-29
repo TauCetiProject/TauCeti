@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Function.Piecewise
 public import TauCeti.Data.Set.Countable
@@ -49,7 +50,8 @@ For everywhere-continuous processes with coordinatewise strongly measurable eval
 second-countable metrizable ordered Borel time domain, evaluating `stoppedValue` at any measurable
 random time yields a strongly measurable map
 (`MeasureTheory.stronglyMeasurable_stoppedValue_of_continuous`), with no filtration, stopping-time,
-or Borel state-space assumption.
+or Borel state-space assumption. Indistinguishable processes have almost surely equal stopped
+values at every random time (`ProbabilityTheory.Indistinguishable.stoppedValue`).
 -/
 
 public section
@@ -326,3 +328,16 @@ theorem stronglyMeasurable_stoppedValue_of_continuous {ι Ω E : Type*}
     (hτ.untopA.prodMk measurable_id)
 
 end MeasureTheory
+
+namespace ProbabilityTheory.Indistinguishable
+
+open MeasureTheory
+
+/-- Indistinguishable processes have almost surely equal stopped values at every random time. -/
+theorem stoppedValue {ι Ω E : Type*} [Nonempty ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {X Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) (τ : Ω → WithTop ι) :
+    MeasureTheory.stoppedValue X τ =ᵐ[P] MeasureTheory.stoppedValue Y τ := by
+  filter_upwards [h] with ω hω
+  simp only [MeasureTheory.stoppedValue, hω]
+
+end ProbabilityTheory.Indistinguishable

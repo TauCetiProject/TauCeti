@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.L2
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.SectionIntegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
-import TauCeti.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Substitution
@@ -19,7 +18,6 @@ import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
-import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.ContinuousLimit
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Process.TimeIntegral
@@ -243,8 +241,9 @@ theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
   let K : ℝ≥0 → Ω → ℝ :=
     fun u ω ↦ (Ioc 0 T ×ˢ (univ : Set Ω)).indicator (Function.uncurry H) (u, ω)
   have hK_bi : BrownianIntegrable ℱ P K :=
-    brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hH
+    brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable
       (measurableSet_predictable_Ioc_prod 0 T MeasurableSet.univ) Subset.rfl
+      (hH.mono_measure Measure.restrict_le_self)
   obtain ⟨h⟩ := exists_simpleHoldingApprox hW hK_bi
   have henergy (ε : ℝ≥0∞) (hε : 0 < ε) : Tendsto (fun m ↦ P {ω | ε ≤ ∫⁻ s,
       ‖Finance.simpleHolding (h.τ m) (h.n m) (h.a m) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure T})
@@ -338,19 +337,28 @@ theorem toLp_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
 
 /-- **`(s, t]`-increment `L²`-seminorm Itô isometry**: for `s ≤ t`, `eLpNorm (I t - I s) 2 P` equals
 the `L²((timeMeasure t).prod P)` seminorm of `H · 1_{(s, t]}`, requiring square integrability only
-through horizon `t` and without path continuity of `W`. -/
+on `(s, t]` and without path continuity of `W`. -/
 theorem eLpNorm_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) :
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ univ))) :
     eLpNorm (I t - I s) 2 P =
       eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1) 2
         ((timeMeasure t).prod P) := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hsub : eLpNorm (I t - I s) 2 P =
-      eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioi s).indicator (H · p.2) p.1) 2 ((timeMeasure t).prod P) := by
-    simpa only [Pi.sub_def, Function.uncurry_def, min_eq_left hst] using
-      (hI.indicator_Ioi hW s).eLpNorm_eq hW (memLp_indicator_Ioi_timeMeasure_prod hH s)
-  exact hsub.trans (eLpNorm_congr_ae (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t))
+  have hS : MeasurableSet[ℱ.predictable] (Ioc s t ×ˢ (univ : Set Ω)) :=
+    measurableSet_predictable_Ioc_prod s t MeasurableSet.univ
+  have hK_bi := brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hS
+    (prod_mono (Ioc_subset_Ioc_left zero_le) Subset.rfl) hH
+  have heq := (hI.indicator_Ioc_prod hW hst MeasurableSet.univ).eLpNorm_eq hW
+    (hK_bi.memLp_timeMeasure t)
+  have hL : (fun ω ↦ (univ : Set Ω).indicator (fun ω ↦ I (min t t) ω - I (min s t) ω) ω) =
+      I t - I s := by
+    ext ω; simp [min_eq_left hst]
+  have hR : (Function.uncurry fun u ω ↦
+      (Ioc s t ×ˢ (univ : Set Ω)).indicator (Function.uncurry H) (u, ω)) =
+      fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1 := by
+    ext ⟨u, ω⟩; by_cases hu : u ∈ Ioc s t <;> simp [hu]
+  simpa only [hL, hR] using heq
 
 /-- The `L²(P)` distance between the elementary gains of a left-measurable `L²` simple strategy on
 a nondecreasing grid and an Itô integral of `K` equals the `L²((timeMeasure T).prod P)` distance
@@ -394,23 +402,6 @@ theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
     integral_congr_ae ((hHp.coeFn_toLp.and hKp.coeFn_toLp).mono
       fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2)]
   exact ℱ.integral_predictableMeasure P (hI.isStronglyPredictable.mul hJ.isStronglyPredictable) T
-
-/-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
-`E[(I t - I s)²] = E[∫_{(s, t]} H²]`, requiring square integrability only through horizon `t` and
-without assuming path continuity of `W`. -/
-theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) :
-    ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
-      ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have heq : ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
-      ∫ p, (Ioi s).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
-    simpa only [min_eq_left hst] using
-      (hI.indicator_Ioi hW s).integral_sq hW (memLp_indicator_Ioi_timeMeasure_prod hH s)
-  exact heq.trans (integral_congr_ae
-    ((indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t).mono fun _ hp ↦
-      congrArg (· ^ 2) hp))
 
 /-- Converse `L²` characterization: any almost surely continuous modification of
 `t ↦ hW.l2Integral t ((hH.memLp_predictableMeasure t).toLp (Function.uncurry H))` satisfies
@@ -476,18 +467,18 @@ theorem martingale_sq_sub_integral (hI : IsItoIntegral ℱ P W H I)
 
 /-- **Set-integral increment energy of the Brownian Itô integral**: for `s ≤ t` and any `ℱ s`-
 measurable event `A`, the set integral of `(I t - I s)²` over `A` equals the expected square energy
-of `H` over `(s, t] × A`, requiring square integrability only through horizon `t` and without
+of `H` over `(s, t] × A`, requiring square integrability only on `(s, t] × A` and without
 assuming path continuity of `W` or adaptedness of `I`. -/
 theorem setIntegral_sq_sub (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
-    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A))) :
     ∫ ω in A, (I t ω - I s ω) ^ 2 ∂P =
       ∫ p in Ioc s t ×ˢ A, H p.1 p.2 ^ 2 ∂(timeMeasure t).prod P := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hS : MeasurableSet[ℱ.predictable] (Ioc s t ×ˢ A) := measurableSet_predictable_Ioc_prod s t hA
-  have hK_bi := brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hH hS
-    (prod_mono (Ioc_subset_Ioc_left zero_le) (subset_univ A))
+  have hK_bi := brownianIntegrable_indicator_of_subset_Ioc_prod hI.isStronglyPredictable hS
+    (prod_mono (Ioc_subset_Ioc_left zero_le) (subset_univ A)) hH
   have hsq := (hI.indicator_Ioc_prod hW hst hA).integral_sq hW (hK_bi.memLp_timeMeasure t)
   have hL : (fun ω ↦ A.indicator (fun ω ↦ I (min t t) ω - I (min s t) ω) ω ^ 2) =
       A.indicator (fun ω ↦ (I t ω - I s ω) ^ 2) := by
@@ -497,15 +488,29 @@ theorem setIntegral_sq_sub (hI : IsItoIntegral ℱ P W H I)
   congr 1; ext ⟨u, ω⟩
   by_cases hp : (u, ω) ∈ Ioc s t ×ˢ A <;> simp [hp]
 
+/-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
+`E[(I t - I s)²] = E[∫_{(s, t]} H²]`, requiring square integrability only on `(s, t]` and without
+assuming path continuity of `W`. -/
+theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t)
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ univ))) :
+    ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
+      ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
+  have h := hI.setIntegral_sq_sub hW hst MeasurableSet.univ hH
+  rw [setIntegral_univ, ← integral_indicator
+    ((measurableSet_Ioc (a := s) (b := t)).prod MeasurableSet.univ)] at h
+  refine h.trans (integral_congr_ae (.of_forall fun ⟨u, ω⟩ ↦ ?_))
+  by_cases hu : u ∈ Ioc s t <;> simp [hu]
+
 /-- For `s ≤ t ≤ T` and any `ℱ s`-measurable event `A`, the weighted predictable measure
 `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)` assigns to the predictable
 rectangle `(s, t] ×ˢ A` the increment energy `ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P)`,
-requiring square integrability only through horizon `t` and without assuming path continuity of `W`.
+requiring square integrability only on `(s, t] × A` and without assuming path continuity of `W`.
 -/
 theorem predictableMeasure_withDensity_Ioc_prod (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {T s t : ℝ≥0} (hst : s ≤ t) (ht : t ≤ T)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
-    {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ A))) :
     ((ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)) (Ioc s t ×ˢ A) =
       ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P) := by
   let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
@@ -518,13 +523,13 @@ theorem predictableMeasure_withDensity_Ioc_prod (hI : IsItoIntegral ℱ P W H I)
     rw [← Measure.prod_restrict (Ioc s t) A, ← Measure.prod_restrict (Ioc s t) A, hres_time]
   have hint : IntegrableOn (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2) (Ioc s t ×ˢ A)
       ((timeMeasure t).prod P) :=
-    hH.integrable_sq.integrableOn
+    hH.integrable_sq
   rw [ℱ.predictableMeasure_withDensity_apply P T (f := fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)
     (hI.isStronglyPredictable.measurable.eNorm.pow_const 2).aemeasurable
     (measurableSet_predictable_Ioc_prod s t hA), hres]
   simp_rw [Real.enorm_sq_eq_ofReal_sq]
   rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _),
-    hI.setIntegral_sq_sub hW hst hH hA]
+    hI.setIntegral_sq_sub hW hst hA hH]
 
 /-- **Predictable-measure characterization of the Brownian Itô integral**: on the predictable
 σ-algebra up to horizon `T`, `(ℱ.predictableMeasure P T).withDensity (fun p ↦ ‖H p.1 p.2‖ₑ ^ 2)`
@@ -558,8 +563,9 @@ theorem eq_predictableMeasure_withDensity_iff (hI : IsItoIntegral ℱ P W H I)
   obtain ⟨hν0, hνT⟩ := measure_union_null_iff.1 (hcompl ▸ hν_compl)
   have hνIoc : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → t ≤ T → ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ s] A →
       ν (Ioc s t ×ˢ A) = ENNReal.ofReal (∫ ω in A, (I t ω - I s ω) ^ 2 ∂P) :=
-    fun s t hst ht A hA ↦ hI.predictableMeasure_withDensity_Ioc_prod hW hst ht
-      (hH.mono_measure (Measure.prod_mono (timeMeasure_mono ht) le_rfl)) hA
+    fun s t hst ht A hA ↦ hI.predictableMeasure_withDensity_Ioc_prod hW hst ht hA
+      (hH.mono_measure (Measure.restrict_le_self.trans (Measure.prod_mono (timeMeasure_mono ht)
+        le_rfl)))
   constructor
   · rintro rfl
     exact ⟨hν0, hνT, hνIoc⟩
@@ -572,20 +578,26 @@ theorem eq_predictableMeasure_withDensity_iff (hI : IsItoIntegral ℱ P W H I)
 
 /-- **Conditional increment isometry of the Brownian Itô integral**: for `s ≤ t`,
 `E[(I t - I s)² | ℱ s] = E[∫_(s, t] H u ^ 2 du | ℱ s]` almost surely, requiring square
-integrability only through horizon `t` and without assuming path continuity of `W` or adaptedness
-of `I`. -/
+integrability only on `(s, t]` and without assuming path continuity of `W` or adaptedness of `I`.
+-/
 theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) {s t : ℝ≥0} (hst : s ≤ t)
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) :
+    (hH : MemLp (Function.uncurry H) 2 (((timeMeasure t).prod P).restrict (Ioc s t ×ˢ univ))) :
     P[fun ω ↦ (I t ω - I s ω) ^ 2 | ℱ s] =ᵐ[P]
       P[fun ω ↦ ∫ u in Ioc s t, H u ω ^ 2 ∂timeMeasure t | ℱ s] := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hI_mem : MemLp (fun ω ↦ I t ω - I s ω) 2 P :=
-    (hI.memLp hW hH).sub
-      (hI.memLp hW (hH.mono_measure (Measure.prod_mono (timeMeasure_mono hst) le_rfl)))
+  have hI_mem : MemLp (fun ω ↦ I t ω - I s ω) 2 P := by
+    refine (hI.eLpNorm_sub_eq hW hst hH).trans_lt ?_
+    rw [eLpNorm_congr_ae (ae_of_all _ fun ⟨u, ω⟩ ↦ by
+      change (Ioc s t).indicator (H · ω) u =
+        (Ioc s t ×ˢ (univ : Set Ω)).indicator (Function.uncurry H) (u, ω)
+      by_cases hu : u ∈ Ioc s t <;> simp [hu])]
+    exact ((memLp_indicator_iff_restrict ((measurableSet_Ioc (a := s) (b := t)).prod
+      MeasurableSet.univ).nullMeasurableSet).2 hH)
   have hprod_int : Integrable (fun p : ℝ≥0 × Ω ↦ H p.1 p.2 ^ 2)
-      (((timeMeasure t).restrict (Ioc s t)).prod P) :=
-    hH.integrable_sq.mono_measure (Measure.prod_mono Measure.restrict_le_self le_rfl)
+      (((timeMeasure t).restrict (Ioc s t)).prod P) := by
+    rw [Measure.restrict_prod_eq_prod_univ]
+    exact hH.integrable_sq
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s)
     hI_mem.integrable_sq (fun _ _ _ ↦ integrable_condExp.integrableOn)
     (fun A hA _ ↦ ?_) stronglyMeasurable_condExp.aestronglyMeasurable).symm
@@ -593,8 +605,9 @@ theorem condExp_sq_sub (hI : IsItoIntegral ℱ P W H I)
       (((timeMeasure t).restrict (Ioc s t)).prod (P.restrict A)) :=
     hprod_int.mono_measure (Measure.prod_mono le_rfl Measure.restrict_le_self)
   rw [setIntegral_condExp (ℱ.le s) hprod_int.integral_prod_right hA,
-    hI.setIntegral_sq_sub hW hst hH hA, ← Measure.prod_restrict (Ioc s t) A,
-    integral_prod_symm _ hA_int]
+    hI.setIntegral_sq_sub hW hst hA
+      (hH.mono_measure (Measure.restrict_mono (prod_mono Subset.rfl (subset_univ A)) le_rfl)),
+    ← Measure.prod_restrict (Ioc s t) A, integral_prod_symm _ hA_int]
 
 end IsItoIntegral
 
