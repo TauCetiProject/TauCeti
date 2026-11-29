@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
+import Mathlib.Topology.Order.Monotone
 
 /-!
 # Poisson representation of Hardy slices
@@ -49,7 +50,7 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hnorm : ∀ w ∈ upperHalfPlaneSet, ‖G w‖ ≤ (C / (π * s)) ^ p⁻¹ := by
     intro w hw
-    have hw' : 0 < w.im := hw
+    have hw' : 0 < w.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
     have hs' : s ≤ (w + s * I).im := by rw [hshift]; exact le_add_of_nonneg_left hw'.le
     have hb := hF.rpow_norm_le hp (hs.trans_le hs')
     have hr := hb.trans (div_le_div_of_nonneg_left hC (mul_pos Real.pi_pos hs)
@@ -59,11 +60,14 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
       _ ≤ _ := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hr (inv_nonneg.mpr hp0.le)
   have hbd : upperHalfPlaneBoundaryFun G = fun x : ℝ ↦ F (x + s * I) :=
     funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)
+  have hsub : upperHalfPlaneSet ⊆ {w : ℂ | 0 ≤ w.im} := by
+    intro w hw
+    exact (by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw : 0 < w.im).le
   have hG := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
-    (hd.mono (fun w hw ↦ (show 0 < w.im from hw).le)) hnorm hz
+    (hd.mono hsub) hnorm hz
   rwa [hbd] at hG
 
-/-- For a half-plane Hardy function, horizontal `L^p) norms are nonincreasing in
+/-- For a half-plane Hardy function, horizontal `L^p` norms are nonincreasing in
 the positive height. -/
 theorem MemUpperHalfPlaneHardy.antitoneOn_eLpNorm_slice
     (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) (hp : 1 ≤ p) :
@@ -104,15 +108,7 @@ theorem MemUpperHalfPlaneHardy.tendsto_eLpNorm_slice_nhdsGT_zero
     (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) (hp : 1 ≤ p) :
     Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I)) (ENNReal.ofReal p) volume)
       (𝓝[>] 0) (𝓝 (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F)) := by
-  refine tendsto_order.2 ⟨?_, ?_⟩
-  · intro a ha
-    rw [upperHalfPlaneHardyNorm_def, lt_iSup_iff] at ha
-    obtain ⟨s, hs⟩ := ha
-    obtain ⟨hs0, hsa⟩ := lt_iSup_iff.mp hs
-    filter_upwards [Ioo_mem_nhdsGT hs0] with y hy
-    exact hsa.trans_le (hF.antitoneOn_eLpNorm_slice hp hy.1 hs0 hy.2.le)
-  · intro b hb
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    exact (eLpNorm_le_upperHalfPlaneHardyNorm (ENNReal.ofReal p) hy).trans_lt hb
+  simpa only [sSup_image, mem_Ioi, upperHalfPlaneHardyNorm_def] using
+    (hF.antitoneOn_eLpNorm_slice hp).tendsto_nhdsGT (OrderTop.bddAbove _)
 
 end TauCeti
