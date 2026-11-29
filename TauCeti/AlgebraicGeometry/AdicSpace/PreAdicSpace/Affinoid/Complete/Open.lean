@@ -245,11 +245,6 @@ noncomputable abbrev ofDiscrete :
 @[simp]
 theorem ofDiscrete_hom : (ofDiscrete S P hP hsheaf).hom = 𝟙 _ := rfl
 
-/-- On underlying points, `(ofDiscrete S P hP hsheaf).hom.base` is the identity map. -/
-@[simp]
-theorem ofDiscrete_hom_base (x : (ofDiscrete S P hP hsheaf).space) :
-    (ofDiscrete S P hP hsheaf).hom.base x = x := by simp
-
 end OfDiscrete
 
 /-- Postcompose a `CompleteAffinoidOpen X` with an open immersion `g : X ⟶ Y` to obtain a
@@ -277,15 +272,6 @@ theorem compOpenImmersion_pairComap_left {X Y Y' : PreAdicSpace.{u}}
     (CY : CompleteAffinoidOpen Y) (CX : CompleteAffinoidOpen X) (g : Y ⟶ Y')
     [IsOpenImmersion g] (φ : Pair.Hom CY.pair CX.pair) :
     (CY.compOpenImmersion g).pairComap CX φ = CY.pairComap CX φ := rfl
-
-/-- Postcomposing the target chart with an open immersion `g` transforms
-`CY.pairComap CX φ ≫ CY.hom` by postcomposing with `g`. -/
-theorem pairComap_compOpenImmersion_left_comp_hom {X Y Y' : PreAdicSpace.{u}}
-    (CY : CompleteAffinoidOpen Y) (CX : CompleteAffinoidOpen X) (g : Y ⟶ Y')
-    [IsOpenImmersion g] (φ : Pair.Hom CY.pair CX.pair) :
-    (CY.compOpenImmersion g).pairComap CX φ ≫ (CY.compOpenImmersion g).hom =
-      CY.pairComap CX φ ≫ CY.hom ≫ g :=
-  by rw [compOpenImmersion_hom, compOpenImmersion_pairComap_left]; rfl
 
 /-- A commuting square with source chart `CX.compOpenImmersion g` and morphism `f : X' ⟶ Z`
 is equivalent to the corresponding square for `CX` and `g ≫ f`. -/
@@ -317,6 +303,36 @@ theorem coe_ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen
     (ringEquivOfIso C₁ C₂ e : C₂.Ring →+* C₁.Ring) =
       (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
         C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by ext; rfl
+
+/-- The identity isomorphism of a complete affinoid open induces the identity ring equivalence. -/
+@[simp]
+theorem ringEquivOfIso_refl {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+    ringEquivOfIso C C (Iso.refl C.space) = RingEquiv.refl C.Ring := by
+  ext x
+  rw [← RingHom.coe_coe, coe_ringEquivOfIso, Iso.refl_hom, presentationLimitHomPairHom_id,
+    Pair.Hom.toRingHom_id, RingHom.id_apply, RingEquiv.refl_apply]
+
+/-- Reversing a chart isomorphism reverses the induced ring equivalence. -/
+@[simp]
+theorem ringEquivOfIso_symm {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
+    (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) :
+    ringEquivOfIso C₂ C₁ e.symm = (ringEquivOfIso C₁ C₂ e).symm := by
+  ext x
+  rfl
+
+/-- Composing chart isomorphisms reverses and composes the induced ring equivalences. -/
+@[simp]
+theorem ringEquivOfIso_trans {X Y Z : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
+    (C₂ : CompleteAffinoidOpen Y) (C₃ : CompleteAffinoidOpen Z)
+    (e : C₁.space ≅ C₂.space) (e' : C₂.space ≅ C₃.space) :
+    ringEquivOfIso C₁ C₃ (e.trans e') =
+      (ringEquivOfIso C₂ C₃ e').trans (ringEquivOfIso C₁ C₂ e) := by
+  ext x
+  rw [RingEquiv.trans_apply]
+  conv_lhs =>
+    rw [← RingHom.coe_coe, coe_ringEquivOfIso, Iso.trans_hom,
+      presentationLimitHomPairHom_comp, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
+  rfl
 
 section OfRationalLocalization
 
@@ -353,7 +369,6 @@ noncomputable def ofRationalLocalization : CompleteAffinoidOpen Y :=
 
 /-- Canonical Huber-pair morphism `S → (ofRationalLocalization P hP hsheaf kY T s hT).pair` into
 the completed rational localisation at `R(T / s)`. -/
-@[expose]
 noncomputable def toRationalLocalizationHom :
     Pair.Hom S (ofRationalLocalization P hP hsheaf kY T s hT).pair :=
   let L := Localization.Away s; let hden := P.hasDenominatorPower_of_isOpen_span T s L hT
@@ -369,7 +384,7 @@ theorem toRationalLocalizationHom_def :
     letI := P.locUniformSpace T s L hden; letI := P.isUniformAddGroup_locUniformSpace T s L hden
     letI := P.isTopologicalRing_locUniformSpace T s L hden
     letI := P.isHuberRing_completion_locTopology T s L hden
-    toRationalLocalizationHom P hP hsheaf kY T s hT = P.toCompletionLocHom S hP T s L hden := rfl
+    toRationalLocalizationHom P hP hsheaf kY T s hT = P.toCompletionLocHom S hP T s L hden := (rfl)
 
 /-- Open immersion `(ofRationalLocalization ...).space ⟶ Spa(S)` induced by
 `toRationalLocalizationHom`. -/
@@ -384,7 +399,7 @@ noncomputable abbrev toRationalLocalizationComap :
 @[reassoc, simp]
 theorem ofRationalLocalization_hom :
     (ofRationalLocalization P hP hsheaf kY T s hT).hom =
-      toRationalLocalizationComap P hP hsheaf kY T s hT ≫ kY := rfl
+      toRationalLocalizationComap P hP hsheaf kY T s hT ≫ kY := (rfl)
 
 /-- The image of `toRationalLocalizationComap` in `Spa(S)` is the rational basic open
 `spaBasicOpen S.plus T s`. -/
@@ -439,11 +454,8 @@ theorem exists_ofRationalLocalization_lift {Z : PreAdicSpace.{u}}
 into the completed rational localisation at `R(T / s)` is topologically of finite type. -/
 theorem isTopologicallyFiniteType_toRationalLocalizationHom :
     (toRationalLocalizationHom P hP hsheaf kY T s hT).IsTopologicallyFiniteType := by
-  let L := Localization.Away s; have hden := P.hasDenominatorPower_of_isOpen_span T s L hT
-  let _ := P.locUniformSpace T s L hden; have _ := P.isUniformAddGroup_locUniformSpace T s L hden
-  have _ := P.isTopologicalRing_locUniformSpace T s L hden
-  have _ := P.isHuberRing_completion_locTopology T s L hden
-  exact P.isTopologicallyFiniteType_toCompletionLocHom S hP T s L hden
+  rw [toRationalLocalizationHom_def]
+  exact P.isTopologicallyFiniteType_toCompletionLocHom S hP T s _ _
     (Submodule.isOpen_mono (Ideal.span_mono (Set.subset_insert _ _)) hT)
 
 /-- Over a discrete ring `A`, any ring-homomorphism property `R` that respects isomorphisms and
@@ -506,7 +518,8 @@ noncomputable abbrev rationalLocalizationHom {X : PreAdicSpace.{u}}
 theorem rationalLocalization_hom {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X)
     (T : Finset C.Ring) (s : C.Ring) (hT : IsOpen (Ideal.span (T : Set C.Ring) : Set C.Ring)) :
     (C.rationalLocalization T s hT).hom =
-      C.pairComap (C.rationalLocalization T s hT) (C.rationalLocalizationHom T s hT) ≫ C.hom := rfl
+      C.pairComap (C.rationalLocalization T s hT) (C.rationalLocalizationHom T s hT) ≫ C.hom :=
+  (rfl)
 
 /-- Reassociated rational-localisation square for precomposing a Huber-pair morphism `ψ` with
 `CY.rationalLocalizationHom TA sA hTA` on the target chart `CY`. -/

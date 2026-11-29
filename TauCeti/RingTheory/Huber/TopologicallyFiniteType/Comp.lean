@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
 
-import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.WeightedPresentation
 import TauCeti.RingTheory.Huber.WeightedEval.Finite
@@ -143,6 +142,28 @@ private theorem exists_finite_weights_isWeightedVarPowerBounded [IsHuberRing A] 
       obtain ⟨a, ha, rfl⟩ := hb; exact hG i ha
   exact ⟨V, hVfin, hV, hφV, hVy⟩
 
+/-- Pasting a four-step factorization of ring homomorphisms used in the weighted-presentation
+composition proofs below. -/
+private theorem comp_comp_comp_eq_comp_of_comp_eq
+    {R₁ R₂ R₃ S₁ S₂ S₃ S₄ S₅ : Type*}
+    [NonAssocSemiring R₁] [NonAssocSemiring R₂] [NonAssocSemiring R₃]
+    [NonAssocSemiring S₁] [NonAssocSemiring S₂] [NonAssocSemiring S₃]
+    [NonAssocSemiring S₄] [NonAssocSemiring S₅]
+    {f : R₁ →+* R₂} {g : R₂ →+* R₃}
+    {ι₀ : R₁ →+* S₁} {ι₁ : R₁ →+* S₅} {ι₁₂ : S₁ →+* S₂} {ι₂₃ : R₂ →+* S₃} {ι₂₄ : R₂ →+* S₄}
+    {e : S₅ →+* S₂} {β : S₂ →+* S₃} {π : S₁ →+* R₂} {θ : S₃ →+* S₄} {ρ : S₄ →+* R₃}
+    (he : e.comp ι₁ = ι₁₂.comp ι₀) (hβ : β.comp ι₁₂ = ι₂₃.comp π)
+    (hπ : π.comp ι₀ = f) (hθ : θ.comp ι₂₃ = ι₂₄) (hρ : ρ.comp ι₂₄ = g) :
+    ((ρ.comp θ).comp (β.comp e)).comp ι₁ = g.comp f := by
+  calc
+    ((ρ.comp θ).comp (β.comp e)).comp ι₁
+      = ρ.comp (θ.comp (β.comp (e.comp ι₁))) := by simp only [RingHom.comp_assoc]
+    _ = ρ.comp (θ.comp ((β.comp ι₁₂).comp ι₀)) := by rw [he, RingHom.comp_assoc]
+    _ = ρ.comp (θ.comp ((ι₂₃.comp π).comp ι₀)) := by rw [hβ]
+    _ = (ρ.comp (θ.comp ι₂₃)).comp (π.comp ι₀) := by simp only [RingHom.comp_assoc]
+    _ = (ρ.comp ι₂₄).comp f := by rw [hθ, hπ]
+    _ = g.comp f := by rw [hρ]
+
 /-- **Wedhorn Proposition 6.33(1).** If `φ : A → B` and `ψ : B → C` are topologically of finite
 type and `A` is a Huber ring, then `ψ ∘ φ` is topologically of finite type. -/
 theorem IsTopologicallyFiniteType.comp [IsHuberRing A]
@@ -177,7 +198,7 @@ theorem IsTopologicallyFiniteType.comp [IsHuberRing A]
   refine isTopologicallyFiniteType_iff.mpr
     ⟨k + (m + n), Q, finite_append_append_weights hTfin hVfin,
       hQ, (ρ.comp θ).comp (β.comp (e : _ →+* _)), hρ.comp (hθ.comp (hβ.comp he)), ?_⟩
-  exact RingHom.comp_comp_comp_eq_comp_of_comp_eq
+  exact comp_comp_comp_eq_comp_of_comp_eq
     (by rw [iterateRingEquiv_coe, iterateSplitHom_comp_algebraMap, iterateStructureHom_eq_comp])
     (weightedMapCompletion_comp_algebraMap hπ.continuous hW hW' fun i ↦ (hWW' i).subset)
     hπφ hθB hρψ
@@ -237,7 +258,7 @@ theorem Hom.IsTopologicallyFiniteType.comp {S : Pair A} {U : Pair B} {V : Pair C
     simpa [Hom.toRingHom_comp, Hom.toRingHom_weightedCompletionHom] using congrArg Hom.toRingHom hρg
   refine Hom.ext ?_
   simpa only [Hom.toRingHom_comp, Hom.toRingHom_weightedCompletionHom] using
-    RingHom.comp_comp_comp_eq_comp_of_comp_eq
+    comp_comp_comp_eq_comp_of_comp_eq
       (by rw [Hom.toRingHom_iterateSplitHom, iterateSplitHom_comp_algebraMap,
         iterateStructureHom_eq_comp])
       (by rw [Hom.toRingHom_weightedMapCompletion, weightedMapCompletion_comp_algebraMap])

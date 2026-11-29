@@ -24,8 +24,9 @@ A morphism `f : X ⟶ Y` of adic spaces is *locally of finite type* (Huber 1996,
 of pre-adic spaces is locally of finite type. Using `CompleteAffinoidOpen` from
 `PreAdicSpace.Affinoid.Complete.Open`, this file develops chart refinement for
 `LocallyOfFiniteType`, proves Wedhorn's Proposition 8.50 (composition, right-cancellation, open
-restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves the discrete
-comparison `LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType`.
+restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves for
+`φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)` the discrete comparison
+`LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType`.
 
 ## Main definitions
 
@@ -319,7 +320,8 @@ theorem LocallyOfFiniteType.finiteType_of_discreteTopology {A B : Type u} [CommR
     RingHom.finiteType_holdsForLocalizationAway RingHom.finiteType_ofLocalizationSpanTarget
     P hP (hS.isSheaf P hP) P' hP' (hT.isSheaf P' hP') φ fun y ↦ ?_
   obtain ⟨TA, sA, hTA, -, CX, β, hβ, c₀, hc₀, hsq⟩ :=
-    hq.exists_openImmersion_over_rationalLocalization CA y (ofDiscrete_hom_base S P hP _ _)
+    hq.exists_openImmersion_over_rationalLocalization CA y
+      (by dsimp only [CA]; rw [PreAdicSpace.id_base_apply])
   have : DiscreteTopology (CA.rationalLocalization TA sA hTA).Ring :=
     (CA.isTopologicallyFiniteType_rationalLocalizationHom TA sA
       hTA).isTopologicallyFiniteType_toRingHom.discreteTopology

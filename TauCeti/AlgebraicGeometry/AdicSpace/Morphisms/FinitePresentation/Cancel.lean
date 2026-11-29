@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Chart
 
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
-import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 
 /-!
 # Cancellation and open restriction for morphisms locally of finite presentation

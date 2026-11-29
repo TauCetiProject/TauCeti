@@ -144,11 +144,13 @@ noncomputable def ofCompletionMap (φ : Pair.Hom S T) :
 pairs. -/
 theorem ofCompletionMap_comp_toCompletionHom (φ : Pair.Hom S T) :
     (ofCompletionMap P hP hsheafA P' hP' hsheafB φ).comp (toCompletionHom P hP hsheafA) =
-      (toCompletionHom P' hP' hsheafB).comp φ :=
-  P.completionLocPairMap_comp_toCompletionLocHom S hP ({1} : Finset A) 1 (Localization.Away (1 : A))
-    (P.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp)) P' T hP' φ ({1} : Finset B) 1
-    (Localization.Away (1 : B)) (P'.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp))
-    (map_one φ.toRingHom) (by simp)
+      (toCompletionHom P' hP' hsheafB).comp φ := by
+  unfold toCompletionHom
+  rw [toRationalLocalizationHom_def, toRationalLocalizationHom_def]
+  exact P.completionLocPairMap_comp_toCompletionLocHom S hP ({1} : Finset A) 1
+    (Localization.Away (1 : A)) (P.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp)) P' T hP' φ
+    ({1} : Finset B) 1 (Localization.Away (1 : B))
+    (P'.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp)) (map_one φ.toRingHom) (by simp)
 
 /-- **Commuting completion square**: `pairComap` of `ofCompletionMap` intertwines the completion
 isomorphisms `(ofCompletion ...).hom` with `presentationLimitPreAdicSpacePairComap`. -/

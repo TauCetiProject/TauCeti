@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyHuberStandard
 
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
@@ -67,30 +66,16 @@ open PreAdicSpace CompleteAffinoidOpen
 variable {X Y Z : AdicSpace.{u}}
 
 /-- **Pointwise chart condition for `TauCeti.AdicSpace.LocallyOfFinitePresentation`** at
-`x : X.obj`: there exist open neighbourhoods `U ⊆ X` of `x` and `V ⊆ Y` with `f(U) ⊆ V`, complete
-Hausdorff Huber pairs `(A, A⁺)` and `(B, B⁺)` with `A` in Huber's standing class
-(`IsHuberStandard A`), a morphism `φ : (A, A⁺) → (B, B⁺)` topologically of finite type whose ring
-map is algebraically of finite presentation whenever `A` is discrete, and isomorphisms
-`X|_U ≅ Spa(B, B⁺)` and `Y|_V ≅ Spa(A, A⁺)` identifying `f|_U` with the morphism induced by `φ`. -/
+`x : X.obj`: there exist complete Hausdorff affinoid open immersions `CX` into `X` covering `x`
+and `CY` into `Y` with `IsHuberStandard CY.Ring`, together with a morphism `φ : CY.pair → CX.pair`
+topologically of finite type whose ring map is algebraically of finite presentation whenever
+`CY.Ring` is discrete, forming a commuting square `CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom`. -/
 def LocallyOfFinitePresentationAt (f : X ⟶ Y) (x : X.obj) : Prop :=
-  ∃ (U : Opens X.obj) (_ : x ∈ U) (V : Opens Y.obj) (_ : U ≤ (Opens.map f.hom.base).obj V)
-    (A : Type u) (_ : CommRing A) (_ : UniformSpace A) (_ : IsUniformAddGroup A)
-    (_ : IsTopologicalRing A) (_ : CompleteSpace A) (_ : T2Space A) (_ : IsHuberRing A)
-    (_ : IsHuberStandard A) (S : Pair A) (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
-    (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
-    (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
-    (T : Pair B) (P' : PairOfDefinition B) (hP' : P'.ringOfDefinition ≤ T.plus)
-    (φ : Pair.Hom S T) (_ : φ.IsTopologicallyFiniteType)
-    (_ : DiscreteTopology A → φ.toRingHom.FinitePresentation)
-    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
-      (presentationLimitPresheaf P' T.plus)) (eU : X.obj.restrict U.isOpenEmbedding ≅
-      presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem hP')
-    (eV : Y.obj.restrict V.isOpenEmbedding ≅
-      presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hP),
-    X.obj.ofRestrict _ ≫ f.hom =
-      eU.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
-        φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
-        T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf ≫ eV.inv ≫ Y.obj.ofRestrict _
+  ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
+    (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair)
+    (_ : φ.IsTopologicallyFiniteType)
+    (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
+    CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom
 
 /-- **Pointwise open-immersion chart construction for `LocallyOfFinitePresentationAt`**. -/
 theorem locallyOfFinitePresentationAt_of_openImmersion_sq {f : X ⟶ Y} {x : X.obj}
@@ -98,25 +83,8 @@ theorem locallyOfFinitePresentationAt_of_openImmersion_sq {f : X ⟶ Y} {x : X.o
     (φ : Pair.Hom CY.pair CX.pair) (hφ : φ.IsTopologicallyFiniteType)
     (hfp : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) {b₀ : CX.space}
     (hb₀ : CX.hom.base b₀ = x) (hsq : CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom) :
-    LocallyOfFinitePresentationAt f x := by
-  let U : Opens X.obj := ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
-  let V : Opens Y.obj := ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩
-  refine ⟨U, ⟨b₀, hb₀⟩, V, fun _ ⟨b, hb⟩ ↦
-      hb ▸ ⟨(CY.pairComap CX φ).base b, CY.pairComap_comp_hom_base CX φ hsq b⟩,
-    CY.Ring, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, CY.pair, CY.pairOfDefinition, CY.le_plus,
-    CX.Ring, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, CX.pair, CX.pairOfDefinition, CX.le_plus, φ, hφ, hfp,
-    CX.isSheaf, IsOpenImmersion.isoOfRangeEq (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
-      (Opens.set_range_inclusion' U),
-    IsOpenImmersion.isoOfRangeEq (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
-      (Opens.set_range_inclusion' V), ?_⟩
-  rw [← presentationLimitPreAdicSpacePairComap_def]
-  conv_lhs =>
-    rw [← IsOpenImmersion.isoOfRangeEq_hom_comp (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
-      (Opens.set_range_inclusion' U), Category.assoc, ← hsq]
-  rw [IsOpenImmersion.isoOfRangeEq_inv_comp (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
-    (Opens.set_range_inclusion' V)]
+    LocallyOfFinitePresentationAt f x :=
+  ⟨CY, CX, inferInstance, φ, hφ, hfp, b₀, hb₀, hsq⟩
 
 /-- **Pointwise open-immersion chart extraction for `LocallyOfFinitePresentationAt`**. -/
 theorem LocallyOfFinitePresentationAt.exists_openImmersion_chart {f : X ⟶ Y} {x : X.obj}
@@ -124,13 +92,7 @@ theorem LocallyOfFinitePresentationAt.exists_openImmersion_chart {f : X ⟶ Y} {
     ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
       (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair) (_ : φ.IsTopologicallyFiniteType)
       (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
-      CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := by
-  obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
-    φ, hφ, hfp, hsheafB, eU, eV, hfac⟩ := hf
-  have hsheafA := isSheaf_of_restrict_iso P hP eV
-  exact ⟨ofRestrictIso S P hP hsheafA eV, ofRestrictIso T P' hP' hsheafB eU,
-    (inferInstance : IsHuberStandard A), φ, hφ, hfp, eU.hom.base ⟨x, hxU⟩,
-    ofRestrictIso_hom_base .., ofRestrictIso_pairComap_comp_hom _ _ _ _ _ _ _ _ _ _ φ hfac⟩
+      CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := hf
 
 /-- **Pointwise open-immersion chart characterisation of `LocallyOfFinitePresentationAt`**. -/
 theorem locallyOfFinitePresentationAt_iff_exists_openImmersion_chart (f : X ⟶ Y) (x : X.obj) :
@@ -139,9 +101,7 @@ theorem locallyOfFinitePresentationAt_iff_exists_openImmersion_chart (f : X ⟶ 
         (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair)
         (_ : φ.IsTopologicallyFiniteType)
         (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
-        CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom :=
-  ⟨fun hf ↦ hf.exists_openImmersion_chart, fun ⟨CY, CX, _, φ, hφ, hfp, _, hb₀, hsq⟩ ↦
-    locallyOfFinitePresentationAt_of_openImmersion_sq CY CX φ hφ hfp hb₀ hsq⟩
+        CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := Iff.rfl
 
 /-- Characterisation of `TauCeti.AdicSpace.LocallyOfFinitePresentation` in terms of complete
 Hausdorff pointwise charts `LocallyOfFinitePresentationAt`. -/
@@ -149,8 +109,8 @@ theorem locallyOfFinitePresentation_iff (f : X ⟶ Y) :
     LocallyOfFinitePresentation f ↔ ∀ x : X.obj, LocallyOfFinitePresentationAt f x := by
   constructor
   · intro hf x
-    obtain ⟨U, hxU, V, hUV, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P',
-      hP', φ, ⟨hφ, hStdA, hfp⟩, hsheaf, eU, eV, hfac⟩ := exists_complete_chart_of_chartLocally
+    obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P',
+      hP', φ, ⟨hφ, hStdA, hfp⟩, hsheafB, eU, eV, hfac⟩ := exists_complete_chart_of_chartLocally
       (@fun A _ _ _ _ _ _ _ _ _ _ _ φ ↦ φ.IsTopologicallyFiniteType ∧
         IsHuberStandard A ∧ (DiscreteTopology A → φ.toRingHom.FinitePresentation))
       (fun hιA ⟨hcomp, hStdA, hfp⟩ ↦ by
@@ -160,16 +120,30 @@ theorem locallyOfFinitePresentation_iff (f : X ⟶ Y) :
             hφ₁.isTopologicallyFiniteType_toRingHom
             (fun hDisc ↦ by rw [← Pair.Hom.toRingHom_comp]; exact hfp hDisc)⟩)
       ((locallyOfFinitePresentation_iff_chartLocally f).mp hf) x
-    exact ⟨U, hxU, V, hUV, A, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, inferInstance, inferInstance, inferInstance, S, P, hP, B, inferInstance,
-      inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, T,
-      P', hP', φ, hφ, hfp, hsheaf, eU, eV, hfac⟩
+    have hsheafA := isSheaf_of_restrict_iso P hP eV
+    exact ⟨ofRestrictIso S P hP hsheafA eV, ofRestrictIso T P' hP' hsheafB eU,
+      (inferInstance : IsHuberStandard A), φ, hφ, hfp, eU.hom.base ⟨x, hxU⟩,
+      ofRestrictIso_hom_base .., ofRestrictIso_pairComap_comp_hom _ _ _ _ _ _ _ _ _ _ φ hfac⟩
   · intro hf; rw [locallyOfFinitePresentation_iff_chartLocally, chartLocally_iff]; intro x
-    obtain ⟨U, hxU, V, hUV, A, _, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P',
-      hP', φ, hφ, hfp, hsheaf, eU, eV, hfac⟩ := hf x
-    exact ⟨U, hxU, V, hUV, A, inferInstance, inferInstance, inferInstance, inferInstance, S, P, hP,
-      B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-      inferInstance, T, P', hP', φ, ⟨hφ, inferInstance, hfp⟩, hsheaf, eU, eV, hfac⟩
+    obtain ⟨CY, CX, hStd, φ, hφ, hfp, b₀, hb₀, hsq⟩ := hf x
+    let U : Opens X.obj := ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
+    let V : Opens Y.obj := ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩
+    refine ⟨U, ⟨b₀, hb₀⟩, V, fun _ ⟨b, hb⟩ ↦
+        hb ▸ ⟨(CY.pairComap CX φ).base b, CY.pairComap_comp_hom_base CX φ hsq b⟩,
+      CY.Ring, inferInstance, inferInstance, inferInstance, inferInstance, CY.pair,
+      CY.pairOfDefinition, CY.le_plus, CX.Ring, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, inferInstance, inferInstance, CX.pair, CX.pairOfDefinition,
+      CX.le_plus, φ, ⟨hφ, hStd, hfp⟩, CX.isSheaf,
+      IsOpenImmersion.isoOfRangeEq (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
+        (Opens.set_range_inclusion' U),
+      IsOpenImmersion.isoOfRangeEq (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
+        (Opens.set_range_inclusion' V), ?_⟩
+    rw [← presentationLimitPreAdicSpacePairComap_def]
+    conv_lhs =>
+      rw [← IsOpenImmersion.isoOfRangeEq_hom_comp (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
+        (Opens.set_range_inclusion' U), Category.assoc, ← hsq]
+    rw [IsOpenImmersion.isoOfRangeEq_inv_comp (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
+      (Opens.set_range_inclusion' V)]
 
 /-- **Open-immersion chart extraction for `LocallyOfFinitePresentation`**. -/
 theorem LocallyOfFinitePresentation.exists_openImmersion_chart {f : X ⟶ Y}
@@ -212,8 +186,9 @@ theorem isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocaliz
   exact (CX₀.finitePresentation_rationalLocalizationHom TC sC hTC).comp (hχ_fp hDiscA)
 
 /-- **Chart refinement over a prescribed target open for `LocallyOfFinitePresentation`**: refines
-an arbitrary complete affinoid open `CY` of `Y` to a rational localisation `CY₁` with
-`IsHuberStandard CY₁.Ring` covered by a compatible source chart over `f`. -/
+an arbitrary complete affinoid open `CY` of `Y` to a rational localisation `CY₁` containing `a₀`
+with `IsHuberStandard CY₁.Ring`, together with a compatible source chart containing `x` that maps
+into `CY₁` over `f`. -/
 theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalization {f : X ⟶ Y}
     (hf : LocallyOfFinitePresentation f) (CY : CompleteAffinoidOpen Y.obj) (x : X.obj)
     {a₀ : CY.space} (ha₀ : CY.hom.base a₀ = f.hom.base x) : ∃ (TA : Finset CY.Ring) (sA : CY.Ring)
