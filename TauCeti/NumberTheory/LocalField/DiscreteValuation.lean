@@ -133,12 +133,6 @@ theorem extRealAddVal_valuation_coe (x : Lˣ) :
   rw [(valuation L).extRealAddVal_apply, intAddVal_valuation_coe, WithTop.map_coe,
     ramificationIdx_valuation_eq_ramificationIndex]
 
-/-- Outside `0`, `((valuation L).extRealAddVal K x).untop₀` is the normalized valuation over `e`. -/
-theorem untop₀_extRealAddVal_valuation_of_ne_zero {x : L} (hx : x ≠ 0) :
-    ((valuation L).extRealAddVal K x).untop₀ =
-      ((normalizedValuation L (Units.mk0 x hx)).toAdd : ℝ) / (ramificationIndex K L : ℝ) := by
-  simpa using congrArg WithTop.untop₀ (extRealAddVal_valuation_coe (K := K) (Units.mk0 x hx))
-
 end Extension
 
 end TauCeti
