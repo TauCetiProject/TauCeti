@@ -121,9 +121,8 @@ transports an `ℓ∞` certificate to an `ℓ²` certificate. -/
 theorem CertifiedOn.comp_ofLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {η : Type*} [Fintype η]
     {β : η → Type*} [∀ a, PseudoMetricSpace (β a)] {g : (∀ a, β a) → ι → ℝ} {x : PiLp p β}
     {r : ℝ} (h : CertifiedOn g (ball (ofLp x) r) i) :
-    CertifiedOn (fun y : PiLp p β => g (ofLp y)) (ball x r) i := by
-  refine certifiedOn_comp_iff.2 (h.mono ?_)
-  simpa using ((PiLp.lipschitzWith_ofLp p β).mapsTo_ball one_ne_zero x r).image_subset
+    CertifiedOn (fun y : PiLp p β => g (ofLp y)) (ball x r) i :=
+  fun _ hy => h _ (PiLp.ball_subset_preimage_ofLp_ball x r hy)
 
 end CertifiedOn
 
@@ -157,7 +156,7 @@ theorem certifiedOn_ball_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace
     (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) (hε : √2 * L * ε ≤ m) :
     CertifiedOn (fun y => (f y : ι → ℝ)) (ball x ε) i :=
   certifiedOn_ball_of_lipschitzWith_gap (L := fun _ => NNReal.sqrt 2 * L)
-    (fun _ _ => (EuclideanSpace.lipschitzWith_apply_sub_apply i _).comp hf)
+    (fun _ _ => (EuclideanSpace.lipschitzWith_apply_sub_apply (𝕜 := ℝ) i _).comp hf)
     (fun j hj => hm.trans_le (hgap j hj))
     (fun j hj => by simpa using hε.trans (hgap j hj))
 
