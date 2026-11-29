@@ -217,13 +217,10 @@ theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly
     exact Submodule.sum_mem _ fun θ _ ↦ E.isSolution_eval_mul_pow (mem_degreeLT.mp (g θ).property)
   let Φ := (expPolyMap s m).codRestrict E.solSpace hmem
   -- They are independent, since the characteristic roots are nonzero.
-  have hinj : Function.Injective Φ := by
-    intro g g' h
-    refine expPolyMap_injective m (fun θ hθ hθ0 ↦ ?_) ?_
-    · subst θ
-      exact h0 <| coeff_zero_eq_zero_of_zero_isRoot <|
-        isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)
-    · simpa only [Φ, LinearMap.codRestrict_apply] using congrArg Subtype.val h
+  have hinj : Function.Injective Φ :=
+    (LinearMap.injective_codRestrict_iff hmem).mpr <|
+      expPolyMap_injective m fun θ hθ ↦
+        ne_zero_of_dvd_ne_zero h0 (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)).dvd_coeff_zero
   -- Both spaces have dimension `E.order = ∑ θ, mult θ`, so every solution is attained.
   have := Module.Finite.of_basis E.basis
   have (θ : s) : Module.Finite K (degreeLT K (m θ)) := .equiv (degreeLTEquiv K (m θ)).symm
@@ -233,9 +230,8 @@ theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly
       ← Multiset.toFinset_sum_count_eq, ← Finset.sum_coe_sort s]
     refine Finset.sum_congr rfl fun θ _ ↦ ?_
     rw [(degreeLTEquiv K (m θ)).finrank_eq, Module.finrank_fin_fun, count_roots]
-  have hrange : LinearMap.range Φ = ⊤ :=
-    Submodule.eq_top_of_finrank_eq ((LinearMap.finrank_range_of_inj hinj).trans hdim)
-  obtain ⟨g, hg⟩ := LinearMap.range_eq_top.mp hrange ⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩
+  obtain ⟨g, hg⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj
+    ⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩
   refine ⟨Finsupp.indicator s (fun θ hθ ↦ (g ⟨θ, hθ⟩ : K[X])), fun θ hθ ↦ ?_, fun n ↦ ?_⟩
   · have hθs : θ ∈ s := Multiset.mem_toFinset.mpr hθ
     simpa only [Finsupp.indicator_of_mem hθs] using mem_degreeLT.mp (g ⟨θ, hθs⟩).property

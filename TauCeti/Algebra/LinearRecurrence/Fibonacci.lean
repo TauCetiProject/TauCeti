@@ -7,6 +7,7 @@ module
 
 import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Algebra.LinearRecurrence.Nondegenerate
+import TauCeti.NumberTheory.LucasSequence.Specializations
 
 /-!
 # The Fibonacci recurrence is nondegenerate
@@ -29,24 +30,22 @@ namespace LinearRecurrence
 /-- The Fibonacci recurrence over `ℚ` has nonzero constant term, and the quotient of its two
 distinct characteristic roots has infinite multiplicative order. -/
 example : (Real.fibRec : LinearRecurrence ℚ).IsNondegenerate := by
-  -- At a root `x`, the power `x ^ (k + 1)` equals `F (k + 1) * x + F k` for Fibonacci numbers `F`.
-  have hpow {x : AlgebraicClosure ℚ}
-      (hx : x ∈ (Real.fibRec : LinearRecurrence ℚ).charPoly.rootSet (AlgebraicClosure ℚ)) (k : ℕ) :
-      x ^ (k + 1) = (Nat.fib (k + 1) : AlgebraicClosure ℚ) * x + Nat.fib k := by
-    have hx2 : x ^ 2 - (x + 1) = 0 := by
-      simpa [Real.fibRec_charPoly_eq] using aeval_eq_zero_of_mem_rootSet hx
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, ih, Nat.fib_add_two]
-      push_cast
-      linear_combination (Nat.fib (k + 1) : AlgebraicClosure ℚ) * hx2
   refine (isNondegenerate_iff_pow _).mpr
     ⟨by simp [Real.fibRec_charPoly_eq], fun {θ θ'} hθ hθ' hne n hn heq ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hn
-  rw [zero_add, hpow hθ, hpow hθ'] at heq
-  have hfib : (Nat.fib (k + 1) : AlgebraicClosure ℚ) ≠ 0 := by
-    exact_mod_cast (Nat.fib_pos.mpr k.succ_pos).ne'
-  exact hne (mul_left_cancel₀ hfib (add_right_cancel heq))
+  have hquad {x : AlgebraicClosure ℚ}
+      (hx : x ∈ (Real.fibRec : LinearRecurrence ℚ).charPoly.rootSet (AlgebraicClosure ℚ)) :
+      x ^ 2 - (x + 1) = 0 := by
+    simpa [Real.fibRec_charPoly_eq] using aeval_eq_zero_of_mem_rootSet hx
+  have hsum : θ + θ' = 1 := by
+    apply sub_eq_zero.mp
+    refine (mul_eq_zero.mp ?_).resolve_left (sub_ne_zero.mpr hne)
+    linear_combination hquad hθ - hquad hθ'
+  have hprod : θ * θ' = -1 := by
+    linear_combination θ * hsum - hquad hθ
+  have hfib : (Nat.fib n : AlgebraicClosure ℚ) ≠ 0 := by
+    exact_mod_cast (Nat.fib_pos.mpr hn).ne'
+  have hdiff := TauCeti.lucasU_add_mul_mul_sub θ θ' n
+  rw [hsum, hprod, TauCeti.lucasU_one_neg_one, heq, sub_self] at hdiff
+  exact (mul_ne_zero hfib (sub_ne_zero.mpr hne)) hdiff
 
 end LinearRecurrence

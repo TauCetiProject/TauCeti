@@ -40,6 +40,12 @@ theorem charPoly_mk_two {R : Type*} [CommRing R] (a b : R) :
     pow_one, map_one, one_mul, mul_one]
   ring
 
+/-- The dimension of the solution space is the order of the recurrence. -/
+@[simp]
+theorem finrank_solSpace {R : Type*} [CommSemiring R] [StrongRankCondition R]
+    (E : LinearRecurrence R) : Module.finrank R E.solSpace = E.order := by
+  rw [Module.finrank_eq_card_basis E.basis, Fintype.card_fin]
+
 variable {R : Type*} [CommRing R] (E : LinearRecurrence R)
 
 /-- Every finite linear combination of geometric sequences based at characteristic roots
@@ -53,11 +59,6 @@ theorem isSolution_sum_mul_pow (s : Finset R) (hs : ∀ θ ∈ s, E.charPoly.IsR
   refine Submodule.sum_mem _ fun θ hθ ↦ Submodule.smul_mem _ _ ?_
   rw [← E.is_sol_iff_mem_solSpace, geom_sol_iff_root_charPoly]
   exact hs θ hθ
-
-/-- The dimension of the solution space is the order of the recurrence. -/
-@[simp]
-theorem finrank_solSpace [StrongRankCondition R] : Module.finrank R E.solSpace = E.order :=
-  Module.finrank_eq_of_rank_eq E.solSpace_rank
 
 /-- The solution space has dimension equal to the degree of the characteristic polynomial. -/
 theorem finrank_solSpace_eq_natDegree_charPoly [Nontrivial R] :
