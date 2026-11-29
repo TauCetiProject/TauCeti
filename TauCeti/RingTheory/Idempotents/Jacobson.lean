@@ -6,7 +6,9 @@ Authors: Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.Idempotents
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Idempotents modulo an ideal in the Jacobson radical
@@ -90,3 +92,66 @@ theorem Ideal.injOn_quotient_mk_isIdempotentElem {R : Type*} [CommRing R] {I : I
     (hI : I ≤ Ring.jacobson R) : Set.InjOn (Ideal.Quotient.mk I) {e | IsIdempotentElem e} :=
   fun _ he _ he' h ↦
     he.eq_of_commute_of_sub_mem_jacobson he' (.all _ _) (hI (Ideal.Quotient.eq.mp h))
+
+/-- Suppose the quotient by an ideal in the Jacobson radical is a finite product of domains.
+Each factor cut out by a lift of a coordinate idempotent is nontrivial and has only trivial
+idempotents. -/
+theorem CompleteOrthogonalIdempotents.nontrivial_and_trivial_idempotents_quotient
+    {S : Type*} [CommRing S] {I : Ideal S}
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : ι → Type*} [∀ i, CommRing (K i)] [∀ i, IsDomain (K i)]
+    {f : ι → S} (hf : CompleteOrthogonalIdempotents f) (hI : I ≤ Ring.jacobson S)
+    (E : (S ⧸ I) ≃+* ∀ i, K i)
+    (hE : ∀ i, E (Ideal.Quotient.mk I (f i)) = Pi.single i 1) (i : ι) :
+    let T := S ⧸ Ideal.span {1 - f i}
+    Nontrivial T ∧ ∀ t : T, IsIdempotentElem t → t = 0 ∨ t = 1 := by
+  let T (j : ι) := S ⧸ Ideal.span {1 - f j}
+  let q (j : ι) : S →+* T j := Ideal.Quotient.mk _
+  let F : S ≃+* ∀ j, T j := RingEquiv.ofBijective (RingHom.pi q) hf.bijective_pi
+  -- The ring equivalence acts by the family of quotient homomorphisms.
+  have hF (s : S) (j : ι) : F s j = q j s := by
+    simp only [F, RingEquiv.ofBijective_apply, RingHom.pi_apply]
+  let π : S →+* ∀ j, K j := E.toRingHom.comp (Ideal.Quotient.mk I)
+  have hπ (j : ι) : π (f j) = Pi.single j 1 := hE j
+  have hker (j : ι) : Ideal.span {1 - f j} ≤ RingHom.ker ((Pi.evalRingHom K j).comp π) := by
+    rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+    simp [hπ]
+  -- The residue-field projection of each coordinate factors through the lifted quotient.
+  let ρ (j : ι) : T j →+* K j := Ideal.Quotient.lift _ _ (hker j)
+  have hρ (s : S) (j : ι) : ρ j (q j s) = π s j := rfl
+  refine ⟨(ρ i).domain_nontrivial, fun t ht ↦ ?_⟩
+  -- View a factor idempotent as an idempotent of the whole algebra supported at that coordinate.
+  let s := F.symm (Pi.single i t)
+  have hs : F s = Pi.single i t := F.apply_symm_apply _
+  have hSingle : IsIdempotentElem (Pi.single i t : ∀ j, T j) := by
+    rw [IsIdempotentElem, ← Pi.single_mul, ht.eq]
+  have hsIdem : IsIdempotentElem s := hSingle.map F.symm
+  have hcoord (j : ι) : π s j = ρ j ((Pi.single i t) j) := by
+    rw [← hρ, ← hs, hF]
+  have hother (j : ι) (hji : j ≠ i) : π s j = 0 := by
+    rw [hcoord, Pi.single_eq_of_ne hji, map_zero]
+  -- Equality in the reduced closed fibre detects equality of these idempotents.
+  have hlift (r : S) (hr : IsIdempotentElem r) (h : π s = π r) : s = r :=
+    Ideal.injOn_quotient_mk_isIdempotentElem hI hsIdem hr (E.injective h)
+  have hq : q i s = t := by
+    rw [← hF, hs, Pi.single_eq_same]
+  have hsi : IsIdempotentElem (π s i) := (hsIdem.map π).map (Pi.evalRingHom K i)
+  rcases hsi.eq_zero_or_one with hzero | hone
+  · left
+    have he : π s = π 0 := by
+      ext j
+      by_cases hj : j = i
+      · subst j
+        simpa using hzero
+      · simpa using hother j hj
+    rw [← hq, hlift _ .zero he, map_zero]
+  · right
+    have he : π s = π (f i) := by
+      rw [hπ]
+      ext j
+      by_cases hj : j = i
+      · subst j
+        simpa using hone
+      · simpa [Pi.single_eq_of_ne hj] using hother j hj
+    rw [← hq, hlift _ (hf.idem i) he]
+    exact TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self (f i)

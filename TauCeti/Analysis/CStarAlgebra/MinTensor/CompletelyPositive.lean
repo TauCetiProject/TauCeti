@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Tensoring completely positive maps on the minimal tensor product
@@ -33,6 +34,10 @@ minimal norm dominates every spatial norm.
   `TauCeti.MinTensorProduct.mapCP`: the extensions to the minimal tensor products, with their
   values on `A ⊗[ℂ] B`, their norm bounds and their functoriality (`rTensorCP_id`,
   `rTensorCP_comp`, `lTensorCP_id`, `lTensorCP_comp`, `mapCP_id`, `mapCP_comp`).
+* `TauCeti.MinTensorProduct.map_rTensorCP_apply`: a map on the right commutes with the tensor
+  extension of a completely positive map on the left.
+* `TauCeti.MinTensorProduct.tendsto_rTensorCP_apply_of_contracting`: pointwise norm convergence
+  to the identity is preserved by tensoring completely positive contractions.
 
 ## References
 
@@ -44,8 +49,8 @@ public section
 
 noncomputable section
 
-open UniformSpace TensorProduct
-open scoped CStarAlgebra
+open Filter UniformSpace TensorProduct
+open scoped CStarAlgebra Topology
 
 namespace TauCeti
 
@@ -204,6 +209,44 @@ theorem rTensorCP_id : rTensorCP B (CompletelyPositiveMap.id A) = .id ℂ _ :=
 theorem rTensorCP_comp (θ : A' →CP A'') (φ : A →CP A') :
     rTensorCP B (θ.comp φ) = rTensorCP B θ ∘L rTensorCP B φ :=
   continuousLinearMap_ext fun a b ↦ by simp
+
+/-- Tensoring a completely positive map on the left commutes with applying a star homomorphism
+to the right factor. -/
+theorem map_rTensorCP_apply (φ : A →CP A') (f : B →⋆ₙₐ[ℂ] B')
+    (x : MinTensorProduct A B) :
+    map (.id ℂ A') f (rTensorCP B φ x) = rTensorCP B' φ (map (.id ℂ A) f x) := by
+  let left : MinTensorProduct A B →L[ℂ] MinTensorProduct A' B' :=
+    (map (.id ℂ A') f).toContinuousLinearMap ∘L rTensorCP B φ
+  let right : MinTensorProduct A B →L[ℂ] MinTensorProduct A' B' :=
+    rTensorCP B' φ ∘L (map (.id ℂ A) f).toContinuousLinearMap
+  have h : left = right := continuousLinearMap_ext fun a b ↦ by
+    simp [left, right]
+  simpa [left, right] using congrArg (fun F : MinTensorProduct A B →L[ℂ] _ ↦ F x) h
+
+/-- A net of completely positive contractions converging pointwise in norm to the identity
+still converges pointwise in norm after tensoring with a fixed C*-algebra. -/
+theorem tendsto_rTensorCP_apply_of_contracting {ι : Type*} {l : Filter ι}
+    {φ : ι → A →CP A} (hbound : ∀ i a, ‖φ i a‖ ≤ ‖a‖)
+    (hφ : ∀ a, Tendsto (fun i ↦ φ i a) l (𝓝 a)) (x : MinTensorProduct A B) :
+    Tendsto (fun i ↦ rTensorCP B (φ i) x) l (𝓝 x) := by
+  refine ContinuousLinearMap.tendsto_apply_of_dense denseRange_of (g := .id ℂ _) (C := 1)
+    (Eventually.of_forall fun i ↦ (norm_rTensorCP_le _).trans
+      (ContinuousLinearMap.opNorm_le_bound _ zero_le_one (by simpa using hbound i))) ?_ x
+  rintro _ ⟨z, rfl⟩
+  simp only [ContinuousLinearMap.id_apply]
+  induction z using TensorProduct.inductionOn with
+  | tmul a b =>
+    simp only [rTensorCP_of_tmul]
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+    have hb : 0 < ‖b‖ + 1 := by positivity
+    filter_upwards [Metric.tendsto_nhds.1 (hφ a) (ε / (‖b‖ + 1)) (div_pos hε hb)]
+      with i hi
+    rw [dist_eq_norm, ← map_sub, ← sub_tmul, norm_of_tmul]
+    rw [dist_eq_norm, lt_div_iff₀ hb] at hi
+    exact (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one)
+      (norm_nonneg _)).trans_lt hi
+  | add z₁ z₂ h₁ h₂ =>
+    simpa only [map_add] using h₁.add h₂
 
 end RTensor
 

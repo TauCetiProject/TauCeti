@@ -63,6 +63,8 @@ other.
   commutative, and `y` need not commute with `b` or `c`.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
+* `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
+  `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
 
 ## Integrality from a monic quadratic relation
 
@@ -399,3 +401,16 @@ theorem Algebra.IsIntegral.of_finrank_pos {K L : Type*} [CommRing K] [Ring L] [A
     Algebra.IsIntegral K L :=
   haveI := Module.finite_of_finrank_pos h
   Algebra.IsIntegral.of_finite K L
+
+/-- **Units in a subalgebra of an integral algebra**: if `B` is integral over `O` and
+`A : Subalgebra O B`, an element `y ∈ A` is a unit in `A` if and only if `(y : B)` is a unit in
+`B`. -/
+theorem Subalgebra.isUnit_iff_isUnit_val_of_isIntegral {O B : Type*} [CommRing O] [CommRing B]
+    [Algebra O B] [Algebra.IsIntegral O B] {A : Subalgebra O B} {y : A} :
+    IsUnit y ↔ IsUnit (y : B) := by
+  have hint : (A.val : A →+* B).IsIntegral :=
+    RingHom.IsIntegral.tower_top (algebraMap O A) (A.val : A →+* B) <| by
+      simpa [A.val.comp_algebraMap] using
+        (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
+  have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
+  exact (isUnit_map_iff (A.val : A →+* B) y).symm

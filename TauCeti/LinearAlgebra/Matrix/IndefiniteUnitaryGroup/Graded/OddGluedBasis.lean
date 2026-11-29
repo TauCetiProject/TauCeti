@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
