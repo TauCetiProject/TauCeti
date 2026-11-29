@@ -25,7 +25,8 @@ linear system `A *ᵥ x = b` are stationary iterations `x (k + 1) = G *ᵥ x k +
 This file defines these iteration matrices and iterates over a commutative ring, and proves the
 basic algebraic facts: when the diagonal entries of `A` are units, `D + ω • L` is invertible for
 every `ω`, the SOR matrix has determinant `(1 - ω) ^ n`, and the fixed points of the Jacobi map,
-and of the SOR map for `ω` a non-zero-divisor, are exactly the solutions of `A *ᵥ x = b`. Over a
+and of the SOR map for `ω` a non-zero-divisor, are exactly the solutions of `A *ᵥ x = b`. Both
+fixed-point statements are cases of `Matrix.isFixedPt_mulVec_add_nonsing_inv_mulVec_iff`. Over a
 field, the hypotheses are that the diagonal entries are nonzero and that `ω ≠ 0`.
 
 Matrix inverses are Mathlib's `Matrix.inv`, which is `0` for a singular matrix, so the results
@@ -35,14 +36,17 @@ that need an inverse assume that the diagonal entries of `A` are units.
 
 * `Matrix.jacobiMatrix A`, `Matrix.jacobiIterate A b x₀`: the Jacobi iteration matrix and the
   Jacobi iterates.
+* `Matrix.isUnit_det_diagonal_diag`: `D` is invertible when the diagonal entries of `A` are units.
 * `Matrix.jacobiMatrix_apply`: the entries `1 i j - Ring.inverse (A i i) * A i j` of
   `jacobiMatrix A`.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
 * `Matrix.sorMatrix A ω`, `Matrix.sorIterate A ω b x₀`: the SOR iteration matrix and the SOR
   iterates.
+* `Matrix.diagonal_add_smul_strictLowerPart_eq`: `D + ω • L = ((1 - ω) • D - ω • U) + ω • A`.
 * `Matrix.det_diagonal_add_smul_strictLowerPart`: `det (D + ω • L) = ∏ i, A i i`.
-* `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
+* `Matrix.isUnit_det_diagonal_add_smul_strictLowerPart`,
+  `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
   the diagonal entries of `A` are units.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
 * `Matrix.isFixedPt_sorMatrix_iff`: the fixed points of the SOR map are the solutions of
@@ -60,7 +64,28 @@ open Finset
 
 namespace Matrix
 
-variable {ι R : Type*} [Fintype ι] [CommRing R]
+variable {ι R : Type*}
+
+section Splitting
+
+variable [LinearOrder ι] [Ring R]
+
+/-- The two parts of the SOR splitting differ by `ω • A`:
+`D + ω • L = ((1 - ω) • D - ω • U) + ω • A`, where `D`, `L` and `U` are the diagonal, the strictly
+lower and the strictly upper triangular parts of `A`. -/
+theorem diagonal_add_smul_strictLowerPart_eq (A : Matrix ι ι R) (ω : R) :
+    diagonal A.diag + ω • strictLowerPart A =
+      (1 - ω) • diagonal A.diag - ω • strictUpperPart A + ω • A := by
+  calc diagonal A.diag + ω • strictLowerPart A
+      = (1 - ω) • diagonal A.diag - ω • strictUpperPart A +
+          ω • (diagonal A.diag + strictLowerPart A + strictUpperPart A) := by
+        simp only [smul_add, sub_smul, one_smul]
+        abel
+    _ = _ := by rw [diagonal_diag_add_strictLowerPart_add_strictUpperPart]
+
+end Splitting
+
+variable [Fintype ι] [CommRing R]
 
 section Jacobi
 
@@ -97,15 +122,18 @@ theorem jacobiIterate_succ (A : Matrix ι ι R) (b x₀ : ι → R) (k : ℕ) :
       jacobiMatrix A *ᵥ jacobiIterate A b x₀ k + (diagonal A.diag)⁻¹ *ᵥ b :=
   stationaryIterate_succ _ _ _ _
 
+/-- The diagonal part `D = diagonal A.diag` of `A` has a unit determinant when the diagonal
+entries of `A` are units. -/
+theorem isUnit_det_diagonal_diag {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) :
+    IsUnit (diagonal A.diag).det := by
+  simpa using IsUnit.prod_univ_iff.mpr hA
+
 /-- The entries of the Jacobi iteration matrix, when the diagonal entries of `A` are units:
 `jacobiMatrix A i j = 1 i j - Ring.inverse (A i i) * A i j`. In particular its diagonal entries
 are `0`. -/
 theorem jacobiMatrix_apply {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (i j : ι) :
     jacobiMatrix A i j = (1 : Matrix ι ι R) i j - Ring.inverse (A i i) * A i j := by
-  have hD : IsUnit (diagonal A.diag) := isUnit_diagonal.mpr (Pi.isUnit_iff.mpr hA)
-  have h : diagonal A.diag * ((diagonal A.diag)⁻¹ * A) = A := by
-    rw [← Matrix.mul_assoc, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hD), Matrix.one_mul]
-  have hij := congrFun₂ h i j
+  have hij := congrFun₂ (mul_nonsing_inv_cancel_left _ A (isUnit_det_diagonal_diag hA)) i j
   rw [diagonal_mul, diag_apply] at hij
   rw [jacobiMatrix, Matrix.sub_apply, ← hij, Ring.inverse_mul_cancel_left _ _ (hA i)]
 
@@ -113,39 +141,22 @@ theorem jacobiMatrix_apply {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (i 
 diagonal entries of `A` are units. -/
 theorem diagonal_diag_mul_jacobiMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) :
     diagonal A.diag * jacobiMatrix A = diagonal A.diag - A := by
-  have hD : IsUnit (diagonal A.diag) := isUnit_diagonal.mpr (Pi.isUnit_iff.mpr hA)
-  rw [jacobiMatrix, Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc,
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hD), Matrix.one_mul]
+  rw [jacobiMatrix, Matrix.mul_sub, Matrix.mul_one,
+    mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_diag hA)]
 
 /-- If the diagonal entries of `A` are units, the fixed points of the Jacobi map
 `x ↦ jacobiMatrix A *ᵥ x + D⁻¹ *ᵥ b` are exactly the solutions of `A *ᵥ x = b`. -/
 theorem isFixedPt_jacobiMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i))
     (b x : ι → R) :
-    Function.IsFixedPt (jacobiMatrix A *ᵥ · + (diagonal A.diag)⁻¹ *ᵥ b) x ↔ A *ᵥ x = b := by
-  have hD : IsUnit (diagonal A.diag) := isUnit_diagonal.mpr (Pi.isUnit_iff.mpr hA)
-  rw [Function.IsFixedPt, ← (mulVec_injective_of_isUnit hD).eq_iff, mulVec_add, mulVec_mulVec,
-    mulVec_mulVec, diagonal_diag_mul_jacobiMatrix hA,
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hD), one_mulVec, sub_mulVec,
-    sub_add_eq_add_sub, sub_eq_iff_eq_add, add_right_inj, eq_comm]
+    Function.IsFixedPt (jacobiMatrix A *ᵥ · + (diagonal A.diag)⁻¹ *ᵥ b) x ↔ A *ᵥ x = b :=
+  isFixedPt_mulVec_add_nonsing_inv_mulVec_iff (isUnit_det_diagonal_diag hA)
+    (diagonal_diag_mul_jacobiMatrix hA) b x
 
 end Jacobi
 
 section SOR
 
-variable [LinearOrder ι]
-
-/-- The determinant of `D + ω • L` is the product of the diagonal entries of `A`, where `D` and
-`L` are the diagonal and the strictly lower triangular parts of `A`. -/
-theorem det_diagonal_add_smul_strictLowerPart (A : Matrix ι ι R) (ω : R) :
-    (diagonal A.diag + ω • strictLowerPart A).det = ∏ i, A i i := by
-  rw [det_of_isLowerTriangular _ (isLowerTriangular_diagonal_add_smul_strictLowerPart A ω)]
-  simp
-
-/-- `D + ω • L` is invertible if and only if the diagonal entries of `A` are units, where `D` and
-`L` are the diagonal and the strictly lower triangular parts of `A`. -/
-theorem isUnit_diagonal_add_smul_strictLowerPart_iff {A : Matrix ι ι R} {ω : R} :
-    IsUnit (diagonal A.diag + ω • strictLowerPart A) ↔ ∀ i, IsUnit (A i i) := by
-  rw [isUnit_iff_isUnit_det, det_diagonal_add_smul_strictLowerPart, IsUnit.prod_univ_iff]
+variable [LT ι] [DecidableLT ι] [DecidableEq ι]
 
 /-- The SOR iteration matrix `(D + ω • L)⁻¹ * ((1 - ω) • D - ω • U)` of a square matrix `A` with
 relaxation parameter `ω`, where `D`, `L` and `U` are the diagonal, the strictly lower and the
@@ -186,33 +197,62 @@ theorem sorIterate_succ (A : Matrix ι ι R) (ω : R) (b x₀ : ι → R) (k : �
       ω • ((diagonal A.diag + ω • strictLowerPart A)⁻¹ *ᵥ b) :=
   stationaryIterate_succ _ _ _ _
 
+/-- With relaxation parameter `ω = 0` the SOR matrix is the identity, when the diagonal entries of
+`A` are units. Then the SOR map leaves every vector fixed. -/
+theorem sorMatrix_zero {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) : sorMatrix A 0 = 1 := by
+  rw [sorMatrix]
+  simpa using nonsing_inv_mul _ (isUnit_det_diagonal_diag hA)
+
+end SOR
+
+section SORLinearOrder
+
+variable [LinearOrder ι]
+
+/-- The determinant of `D + ω • L` is the product of the diagonal entries of `A`, where `D` and
+`L` are the diagonal and the strictly lower triangular parts of `A`. -/
+theorem det_diagonal_add_smul_strictLowerPart (A : Matrix ι ι R) (ω : R) :
+    (diagonal A.diag + ω • strictLowerPart A).det = ∏ i, A i i := by
+  rw [det_of_isLowerTriangular _ ((blockTriangular_diagonal _).add
+    (BlockTriangular.smul (isLowerTriangular_strictLowerPart A) ω))]
+  simp
+
+/-- `D + ω • L` has a unit determinant when the diagonal entries of `A` are units, where `D` and
+`L` are the diagonal and the strictly lower triangular parts of `A`. -/
+theorem isUnit_det_diagonal_add_smul_strictLowerPart {A : Matrix ι ι R}
+    (hA : ∀ i, IsUnit (A i i)) (ω : R) :
+    IsUnit (diagonal A.diag + ω • strictLowerPart A).det := by
+  rw [det_diagonal_add_smul_strictLowerPart]
+  exact IsUnit.prod_univ_iff.mpr hA
+
+/-- `D + ω • L` is invertible if and only if the diagonal entries of `A` are units, where `D` and
+`L` are the diagonal and the strictly lower triangular parts of `A`. -/
+theorem isUnit_diagonal_add_smul_strictLowerPart_iff {A : Matrix ι ι R} {ω : R} :
+    IsUnit (diagonal A.diag + ω • strictLowerPart A) ↔ ∀ i, IsUnit (A i i) := by
+  rw [isUnit_iff_isUnit_det, det_diagonal_add_smul_strictLowerPart, IsUnit.prod_univ_iff]
+
 /-- The SOR splitting: `(D + ω • L) * sorMatrix A ω = (1 - ω) • D - ω • U` when the diagonal
 entries of `A` are units. -/
 theorem diagonal_add_smul_strictLowerPart_mul_sorMatrix {A : Matrix ι ι R}
     (hA : ∀ i, IsUnit (A i i)) (ω : R) :
     (diagonal A.diag + ω • strictLowerPart A) * sorMatrix A ω =
       (1 - ω) • diagonal A.diag - ω • strictUpperPart A := by
-  rw [sorMatrix, ← Matrix.mul_assoc, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp
-    (isUnit_diagonal_add_smul_strictLowerPart_iff.mpr hA)), Matrix.one_mul]
+  rw [sorMatrix,
+    mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hA ω)]
 
 /-- If the diagonal entries of `A` are units, the SOR matrix has determinant `(1 - ω) ^ n`, where
 `n` is the size of `A`. -/
 theorem det_sorMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) (ω : R) :
     (sorMatrix A ω).det = (1 - ω) ^ Fintype.card ι := by
-  have hu : IsUnit (∏ i, A i i) := IsUnit.prod_univ_iff.mpr hA
-  rw [sorMatrix, det_mul, det_nonsing_inv, det_diagonal_add_smul_strictLowerPart,
-    det_of_isUpperTriangular (isUpperTriangular_smul_diagonal_sub_smul_strictUpperPart A ω)]
-  have hN : ∏ i, ((1 - ω) • diagonal A.diag - ω • strictUpperPart A) i i =
+  -- The numerator `(1 - ω) • D - ω • U` is upper triangular with diagonal `(1 - ω) * A i i`.
+  have hU : ((1 - ω) • diagonal A.diag - ω • strictUpperPart A).IsUpperTriangular :=
+    (BlockTriangular.smul (blockTriangular_diagonal _) (1 - ω)).sub
+      (BlockTriangular.smul (isUpperTriangular_strictUpperPart A) ω)
+  have hN : ((1 - ω) • diagonal A.diag - ω • strictUpperPart A).det =
       (1 - ω) ^ Fintype.card ι * ∏ i, A i i := by
-    simp [prod_mul_distrib]
-  rw [hN, mul_left_comm, Ring.inverse_mul_cancel _ hu, mul_one]
-
-/-- With relaxation parameter `ω = 0` the SOR matrix is the identity, when the diagonal entries of
-`A` are units. Then the SOR map leaves every vector fixed. -/
-theorem sorMatrix_zero {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) : sorMatrix A 0 = 1 := by
-  have hD : IsUnit (diagonal A.diag) := isUnit_diagonal.mpr (Pi.isUnit_iff.mpr hA)
-  rw [sorMatrix]
-  simpa using nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hD)
+    simp [det_of_isUpperTriangular hU, prod_mul_distrib]
+  rw [sorMatrix, det_mul, det_nonsing_inv, det_diagonal_add_smul_strictLowerPart, hN,
+    mul_left_comm, Ring.inverse_mul_cancel _ (IsUnit.prod_univ_iff.mpr hA), mul_one]
 
 /-- If the diagonal entries of `A` are units and `ω` is a non-zero-divisor, the fixed points of
 the SOR map `x ↦ sorMatrix A ω *ᵥ x + ω • ((D + ω • L)⁻¹ *ᵥ b)` are exactly the solutions of
@@ -222,16 +262,16 @@ theorem isFixedPt_sorMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)
     Function.IsFixedPt
         (sorMatrix A ω *ᵥ · + ω • ((diagonal A.diag + ω • strictLowerPart A)⁻¹ *ᵥ b)) x ↔
       A *ᵥ x = b := by
-  have hM : IsUnit (diagonal A.diag + ω • strictLowerPart A) :=
-    isUnit_diagonal_add_smul_strictLowerPart_iff.mpr hA
   have hω' : Function.Injective (ω • · : (ι → R) → ι → R) := fun u v h ↦
     funext fun i ↦ (mul_cancel_left_mem_nonZeroDivisors hω).mp (by simpa using congrFun h i)
-  rw [Function.IsFixedPt, ← (mulVec_injective_of_isUnit hM).eq_iff, mulVec_add, mulVec_mulVec,
-    diagonal_add_smul_strictLowerPart_mul_sorMatrix hA, mulVec_smul, mulVec_mulVec,
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hM), one_mulVec,
-    diagonal_add_smul_strictLowerPart_eq, add_mulVec, smul_mulVec, add_right_inj, hω'.eq_iff,
-    eq_comm]
+  -- The splitting `M * sorMatrix A ω = M - ω • A` with `M = D + ω • L`.
+  have hG : (diagonal A.diag + ω • strictLowerPart A) * sorMatrix A ω =
+      diagonal A.diag + ω • strictLowerPart A - ω • A :=
+    (diagonal_add_smul_strictLowerPart_mul_sorMatrix hA ω).trans
+      (eq_sub_of_add_eq (diagonal_add_smul_strictLowerPart_eq A ω).symm)
+  rw [← mulVec_smul, isFixedPt_mulVec_add_nonsing_inv_mulVec_iff
+    (isUnit_det_diagonal_add_smul_strictLowerPart hA ω) hG, smul_mulVec, hω'.eq_iff]
 
-end SOR
+end SORLinearOrder
 
 end Matrix

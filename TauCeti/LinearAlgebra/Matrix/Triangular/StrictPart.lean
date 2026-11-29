@@ -14,7 +14,8 @@ For a square matrix `A` with ordered indices, `strictLowerPart A` keeps the entr
 `j < i` and `strictUpperPart A` keeps the entries with `i < j`; all other entries are `0`. With
 `D = diagonal A.diag`, `L = strictLowerPart A` and `U = strictUpperPart A`, a square matrix splits
 as `A = D + L + U`. This splitting is the base of the Jacobi and the successive over-relaxation
-iterations.
+iterations. The file also proves that a scalar multiple of a block triangular matrix is block
+triangular.
 
 ## Main declarations
 
@@ -23,10 +24,7 @@ iterations.
 * `Matrix.isLowerTriangular_strictLowerPart`, `Matrix.isUpperTriangular_strictUpperPart`: the two
   parts are triangular.
 * `Matrix.diagonal_diag_add_strictLowerPart_add_strictUpperPart`: `D + L + U = A`.
-* `Matrix.isLowerTriangular_diagonal_add_smul_strictLowerPart`,
-  `Matrix.isUpperTriangular_smul_diagonal_sub_smul_strictUpperPart`: `D + ω • L` is lower
-  triangular and `(1 - ω) • D - ω • U` is upper triangular.
-* `Matrix.diagonal_add_smul_strictLowerPart_eq`: `D + ω • L = ((1 - ω) • D - ω • U) + ω • A`.
+* `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 -/
 
 public section
@@ -63,6 +61,12 @@ theorem strictUpperPart_apply (A : Matrix ι ι R) (i j : ι) :
 
 end Parts
 
+/-- A scalar multiple of a block triangular matrix is block triangular. -/
+protected theorem BlockTriangular.smul {S α : Type*} [Zero R] [SMulZeroClass S R] [LT α]
+    {b : ι → α} {M : Matrix ι ι R} (hM : M.BlockTriangular b) (c : S) :
+    (c • M).BlockTriangular b :=
+  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
+
 section Triangular
 
 variable [Preorder ι] [DecidableLT ι]
@@ -80,22 +84,6 @@ theorem isUpperTriangular_strictUpperPart [Zero R] (A : Matrix ι ι R) :
   have hij : j < i := hij
   simp [hij.not_gt]
 
-variable [DecidableEq ι]
-
-/-- `D + ω • L` is lower triangular, where `D` and `L` are the diagonal and the strictly lower
-triangular parts of `A`. -/
-theorem isLowerTriangular_diagonal_add_smul_strictLowerPart [Semiring R] (A : Matrix ι ι R)
-    (ω : R) : (diagonal A.diag + ω • strictLowerPart A).IsLowerTriangular :=
-  (blockTriangular_diagonal _).add fun _ _ h ↦ by
-    rw [Matrix.smul_apply, isLowerTriangular_strictLowerPart A h, smul_zero]
-
-/-- `(1 - ω) • D - ω • U` is upper triangular, where `D` and `U` are the diagonal and the strictly
-upper triangular parts of `A`. -/
-theorem isUpperTriangular_smul_diagonal_sub_smul_strictUpperPart [Ring R] (A : Matrix ι ι R)
-    (ω : R) : ((1 - ω) • diagonal A.diag - ω • strictUpperPart A).IsUpperTriangular :=
-  BlockTriangular.sub (fun _ _ h ↦ by simp [blockTriangular_diagonal (b := id) A.diag h])
-    fun _ _ h ↦ by rw [Matrix.smul_apply, isUpperTriangular_strictUpperPart A h, smul_zero]
-
 end Triangular
 
 section LinearOrder
@@ -112,18 +100,6 @@ theorem diagonal_diag_add_strictLowerPart_add_strictUpperPart [AddZeroClass R]
   · simp [diagonal_apply_ne _ h.ne, h, h.not_gt]
   · simp
   · simp [diagonal_apply_ne _ h.ne', h, h.not_gt]
-
-/-- The two parts of the SOR splitting differ by `ω • A`:
-`D + ω • L = ((1 - ω) • D - ω • U) + ω • A`. -/
-theorem diagonal_add_smul_strictLowerPart_eq [Ring R] (A : Matrix ι ι R) (ω : R) :
-    diagonal A.diag + ω • strictLowerPart A =
-      (1 - ω) • diagonal A.diag - ω • strictUpperPart A + ω • A := by
-  calc diagonal A.diag + ω • strictLowerPart A
-      = (1 - ω) • diagonal A.diag - ω • strictUpperPart A +
-          ω • (diagonal A.diag + strictLowerPart A + strictUpperPart A) := by
-        simp only [smul_add, sub_smul, one_smul]
-        abel
-    _ = _ := by rw [diagonal_diag_add_strictLowerPart_add_strictUpperPart]
 
 end LinearOrder
 
