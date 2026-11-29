@@ -43,24 +43,33 @@ noncomputable def graphExtensionAxiom (m n : ℕ) : Language.graph.Sentence :=
         (adj.boundedFormula₂ (&z) (&(j.natAdd m).castSucc)).not
   (disjoint.imp (positive ⊓ negative).ex).alls
 
-/-- A graph satisfies the extension axiom for tuple lengths `m` and `n` exactly when each
-pair of disjoint tuples of those lengths has a vertex with the required adjacencies. -/
-@[simp]
-theorem _root_.SimpleGraph.realize_graphExtensionAxiom {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
-    @Sentence.Realize Language.graph V G.structure (graphExtensionAxiom m n) ↔
+/-- A graph-language structure satisfies the extension axiom for `m` and `n` exactly when every
+pair of disjoint tuples of those lengths has a witness to their prescribed adjacency pattern. -/
+theorem realize_graphExtensionAxiom {V : Type*} [Language.graph.Structure V] (m n : ℕ) :
+    V ⊨ graphExtensionAxiom m n ↔
       ∀ a : Fin m → V, ∀ b : Fin n → V, (∀ i j, a i ≠ b j) →
-        ∃ z, (∀ i, G.Adj z (a i)) ∧ ∀ j, z ≠ b j ∧ ¬G.Adj z (b j) := by
-  let _ := G.structure
+        ∃ z, (∀ i, Structure.RelMap adj ![z, a i]) ∧
+          ∀ j, z ≠ b j ∧ ¬ Structure.RelMap adj ![z, b j] := by
   have h : V ⊨ graphExtensionAxiom m n ↔
       ∀ v : Fin (m + n) → V, (∀ i : Fin m, ∀ j : Fin n, v (i.castAdd n) ≠ v (j.natAdd m)) →
-        ∃ z, (∀ i : Fin m, G.Adj z (v (i.castAdd n))) ∧
-          ∀ j : Fin n, z ≠ v (j.natAdd m) ∧ ¬G.Adj z (v (j.natAdd m)) := by
+        ∃ z, (∀ i : Fin m, Structure.RelMap adj ![z, v (i.castAdd n)]) ∧
+          ∀ j : Fin n, z ≠ v (j.natAdd m) ∧ ¬ Structure.RelMap adj ![z, v (j.natAdd m)] := by
     rw [Sentence.Realize]
     -- Keep `castSucc` outermost on the negative tuple indices so `Fin.snoc_castSucc` applies.
     simp [graphExtensionAxiom, -Fin.castSucc_natAdd]
   rw [h]
   refine ⟨fun h a b hab => ?_, fun h v => h (v ∘ Fin.castAdd n) (v ∘ Fin.natAdd m)⟩
   simpa using h (Fin.append a b) (by simpa using hab)
+
+/-- In a simple graph, realization of the extension axiom means that every disjoint pair of
+tuples of the prescribed lengths has a vertex with the required adjacencies. -/
+@[simp]
+theorem _root_.SimpleGraph.realize_graphExtensionAxiom {V : Type*} (G : SimpleGraph V) (m n : ℕ) :
+    @Sentence.Realize Language.graph V G.structure (graphExtensionAxiom m n) ↔
+      ∀ a : Fin m → V, ∀ b : Fin n → V, (∀ i j, a i ≠ b j) →
+        ∃ z, (∀ i, G.Adj z (a i)) ∧ ∀ j, z ≠ b j ∧ ¬G.Adj z (b j) := by
+  simpa only [SimpleGraph.relMap_adj] using
+    @FirstOrder.Language.realize_graphExtensionAxiom V G.structure m n
 
 /-- The simple-graph axioms and all finite adjacency extension axioms. -/
 noncomputable def Theory.randomGraph : Language.graph.Theory :=
@@ -72,6 +81,12 @@ extension axioms. -/
 theorem Theory.mem_randomGraph {φ : Language.graph.Sentence} :
     φ ∈ Theory.randomGraph ↔ φ ∈ Theory.simpleGraph ∨ ∃ m n, graphExtensionAxiom m n = φ := by
   simp only [Theory.randomGraph, Set.mem_union, Set.mem_range, Prod.exists]
+
+/-- Each extension axiom belongs to the random-graph theory. -/
+@[simp]
+theorem Theory.graphExtensionAxiom_mem_randomGraph (m n : ℕ) :
+    graphExtensionAxiom m n ∈ Theory.randomGraph :=
+  mem_randomGraph.mpr (.inr ⟨m, n, rfl⟩)
 
 /-- The random-graph theory includes the simple-graph axioms. -/
 theorem Theory.simpleGraph_subset_randomGraph : Theory.simpleGraph ⊆ Theory.randomGraph :=
@@ -110,6 +125,22 @@ theorem _root_.SimpleGraph.randomGraph_model_iff {V : Type*} (G : SimpleGraph V)
     refine ⟨z, fun i => ha _ (Finset.mem_image_of_mem _ (Finset.mem_univ i)), fun j => ?_⟩
     have hj := Finset.mem_image_of_mem b (Finset.mem_univ j)
     exact ⟨fun h => hz (h.symm ▸ hj), hb _ hj⟩
+
+/-- A structure models the random-graph theory exactly when it comes from a simple graph
+with the extension property. -/
+theorem Theory.randomGraph_model_iff_exists_simpleGraph {V : Type*}
+    [S : Language.graph.Structure V] :
+    V ⊨ Theory.randomGraph ↔ ∃ G : SimpleGraph V, G.structure = S ∧ G.HasExtensionProperty := by
+  constructor
+  · intro h
+    have _ : V ⊨ Theory.simpleGraph := h.mono Theory.simpleGraph_subset_randomGraph
+    let G := simpleGraphOfStructure V
+    have hG : G.structure = S := structure_simpleGraphOfStructure
+    refine ⟨G, hG, G.randomGraph_model_iff.mp ?_⟩
+    rwa [hG]
+  · rintro ⟨G, hG, hGext⟩
+    rw [← hG]
+    exact G.randomGraph_model_iff.mpr hGext
 
 /-- The conjunction of the simple-graph axioms and all first-order extension axioms. -/
 noncomputable def randomGraphSentence : Language.graph.Sentenceω :=

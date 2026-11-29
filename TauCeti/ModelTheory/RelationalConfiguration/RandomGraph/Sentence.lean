@@ -29,22 +29,13 @@ theorem modelsOf_randomGraphSentence :
     modelsOf randomGraphSentence =
       SimpleGraph.toRelationalConfiguration '' {G : SimpleGraph ℕ | Nonempty (G ≃g radoGraph)} := by
   ext c
-  simp only [mem_modelsOf, Set.mem_image, Set.mem_ofPred_eq]
-  constructor
-  · intro hc
-    let _ := c.toStructure
-    have hmodel : ℕ ⊨ Theory.randomGraph := realize_randomGraphSentence_iff.mp hc
-    have _ : ℕ ⊨ Theory.simpleGraph := hmodel.mono Theory.simpleGraph_subset_randomGraph
-    let G := simpleGraphOfStructure ℕ
-    have hstructure : G.structure = c.toStructure := structure_simpleGraphOfStructure
-    refine ⟨G, nonempty_iso_radoGraph_iff.mpr (G.randomGraph_model_iff.mp ?_), ?_⟩
-    · rw [hstructure]
-      exact hmodel
-    · apply equivStructure.injective
-      simpa only [equivStructure_apply, G.toStructure_toRelationalConfiguration] using hstructure
-  · rintro ⟨G, hG, rfl⟩
-    rw [SimpleGraph.toStructure_toRelationalConfiguration]
-    exact (@realize_randomGraphSentence_iff ℕ G.structure).mpr
-      (G.randomGraph_model_iff.mpr (nonempty_iso_radoGraph_iff.mp hG))
+  simp only [mem_modelsOf, realize_randomGraphSentence_iff,
+    Theory.randomGraph_model_iff_exists_simpleGraph, Set.mem_image, Set.mem_ofPred_eq,
+    nonempty_iso_radoGraph_iff]
+  refine exists_congr fun G => ?_
+  have hstructure : equivStructure G.toRelationalConfiguration = equivStructure c ↔
+      G.toRelationalConfiguration = c := equivStructure.injective.eq_iff
+  simp only [equivStructure_apply, G.toStructure_toRelationalConfiguration] at hstructure
+  rw [hstructure, and_comm]
 
 end TauCeti.RelationalConfiguration
