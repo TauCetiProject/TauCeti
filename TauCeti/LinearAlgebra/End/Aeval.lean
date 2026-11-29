@@ -58,6 +58,25 @@ theorem aeval_comp_of_comp_eq [Module R M₂] {f : M →ₗ[R] M₂} {g : End R 
     (h : g₂.comp f = f.comp g) (p : R[X]) : (aeval g₂ p).comp f = f.comp (aeval g p) := by
   simpa using aeval_map_comp_of_comp_eq h p
 
+/-- An endomorphism preserves the kernel of every polynomial in it. -/
+theorem mapsTo_ker_aeval (f : End R M) (p : R[X]) :
+    ∀ x ∈ LinearMap.ker (aeval f p), f x ∈ LinearMap.ker (aeval f p) := by
+  have he := Module.End.aeval_comp_of_comp_eq (f := f) (g := f) (g₂ := f) rfl p
+  intro x hx
+  simpa only [LinearMap.comp_apply, LinearMap.mem_ker.1 hx, map_zero, LinearMap.mem_ker] using
+    LinearMap.congr_fun he x
+
+/-- The polynomial kills the restriction to the kernel of its evaluation. -/
+theorem aeval_restrict_ker_aeval (f : End R M) (p : R[X]) :
+    aeval (f.restrict (mapsTo_ker_aeval f p)) p = 0 := by
+  let U := LinearMap.ker (aeval f p)
+  have h := Module.End.aeval_comp_of_comp_eq (f := U.subtype)
+    (g := f.restrict (mapsTo_ker_aeval f p)) (g₂ := f) rfl p
+  ext x
+  have hx := LinearMap.congr_fun h x
+  simpa only [LinearMap.comp_apply, Submodule.coe_subtype, Submodule.coe_zero, LinearMap.zero_apply,
+    LinearMap.mem_ker.1 x.property] using hx.symm
+
 open scoped TensorProduct in
 /-- **Local-to-global for polynomial identities.** A polynomial `p` kills `f` once its image kills
 the base change of `f` to the localization at every maximal ideal. -/
