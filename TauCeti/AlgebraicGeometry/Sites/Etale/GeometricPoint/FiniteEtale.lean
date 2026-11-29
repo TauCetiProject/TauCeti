@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Kummer
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint.Galois
 -- Exposed via `@[expose]` on `TauCeti.finiteEtaleOfSeparableFieldExt`.
 public import TauCeti.RingTheory.Etale.Field
