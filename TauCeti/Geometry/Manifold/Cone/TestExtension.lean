@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
 
 /-!
@@ -51,14 +52,7 @@ theorem exists_ambientTest_eq_radial_mul_link
       simp only [ζ, hzero hyn, Pi.zero_apply, zero_mul]
     · exact (ha.contDiffAt.comp x (contDiffAt_norm ℝ hx)).mul
         (contDiffAt_sphereExtend hx b.contMDiff.contMDiffAt)
-  obtain ⟨R, hR⟩ := hac.isCompact.isBounded.subset_closedBall (0 : ℝ)
-  have hζc : HasCompactSupport ζ := by
-    refine HasCompactSupport.intro (isCompact_closedBall 0 R) fun x hx ↦ ?_
-    have hnx : ‖x‖ ∉ tsupport a := fun h ↦ hx (by
-      have hr := hR h
-      simpa only [mem_closedBall, dist_zero_right, Real.norm_eq_abs,
-        abs_of_nonneg (norm_nonneg x)] using hr)
-    simp only [ζ, image_eq_zero_of_notMem_tsupport hnx, zero_mul]
+  have hζc : HasCompactSupport ζ := hac.comp_norm.mul_right
   refine ⟨ζ, hζ, hζc, fun p ↦ ?_⟩
   have hp := coe_radiusDomain_pos p.1
   rw [parametrization_def]
