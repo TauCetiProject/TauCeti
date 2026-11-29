@@ -8,9 +8,8 @@ module
 public import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Basic
 public import TauCeti.SetTheory.Descriptive.Antichain
 import TauCeti.Data.Set.Countable
-import TauCeti.ModelTheory.RelationalConfiguration.LopezEscobar
+import TauCeti.ModelTheory.RelationalConfiguration.Observables
 import TauCeti.SetTheory.Descriptive.Silver
-import TauCeti.Topology.MetricSpace.Polish.Pi
 
 /-!
 # Sentence-spectrum characterization of thinness and single-sentence splits
@@ -86,25 +85,7 @@ theorem not_hasCantorAntichainOn_of_forall_countable_image_sentenceTheory
     ¬ (isoSetoid L V).HasCantorAntichainOn C := by
   intro hcantor
   obtain ⟨f, hf_cont, hfC, hf_ne⟩ := Setoid.hasCantorAntichainOn_iff.1 hcantor
-  -- Separate the images of the `true` and `false` cylinders at each coordinate `n` continuously.
-  let cyl (b : Bool) (n : ℕ) : Set (ℕ → Bool) := (fun x => x n) ⁻¹' {b}
-  have hcyl_open (b : Bool) (n : ℕ) : IsOpen (cyl b n) :=
-    (isOpen_discrete {b}).preimage (continuous_apply n)
-  have hsep (n : ℕ) : ∃ φ : L.Sentenceω,
-      f '' cyl true n ⊆ modelsOf φ ∧ Disjoint (f '' cyl false n) (modelsOf φ) := by
-    refine exists_sentence_separating_of_forall_not_isoSetoid
-      ((hcyl_open true n).analyticSet_image hf_cont)
-      ((hcyl_open false n).analyticSet_image hf_cont) ?_
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    exact hf_ne x y fun hxy => by simp_all [cyl]
-  choose θ hθ_true hθ_false using hsep
-  have hθ (x : ℕ → Bool) : sentenceTheory θ (f x) = x := by
-    ext n
-    cases hx : x n
-    · exact sentenceTheory_eq_false_iff.2 <|
-        disjoint_left.1 (hθ_false n) ⟨x, hx, rfl⟩
-    · exact sentenceTheory_eq_true_iff.2 <|
-        hθ_true n ⟨x, hx, rfl⟩
+  obtain ⟨θ, hθ⟩ := exists_sentenceTheory_apply_eq_of_continuous hf_cont hf_ne
   have huniv : (univ : Set (ℕ → Bool)).Countable :=
     (h θ).mono (by rintro x -; exact ⟨f x, hfC x, hθ x⟩)
   exact (by simpa using aleph0_lt_continuum : ℵ₀ < #(ℕ → Bool)).not_ge
@@ -265,8 +246,15 @@ theorem not_hasCantorAntichainOn_of_sentence_splits [Countable V]
     ¬ (isoSetoid L V).HasCantorAntichainOn C := by
   refine not_hasCantorAntichainOn_of_splits_along (C.domRestrict (Quotient.mk (isoSetoid L V)))
     (fun c d hcd φ => (isomorphismInvariant_modelsOf φ).mem_iff (Quotient.exact hcd)) fun θ => ?_
-  simpa only [← Set.mem_compl_iff, ← Set.preimage_ofPred_eq (f := Subtype.val), Set.ofPred_mem_eq,
-    Set.image_domRestrict, Set.inter_comm _ C, ← Set.sdiff_eq] using hsplit θ
+  have himg (s : Set (RelationalConfiguration L V)) :
+      C.domRestrict (Quotient.mk (isoSetoid L V)) '' {c : C | c.val ∈ s} =
+        Quotient.mk (isoSetoid L V) '' (C ∩ s) := by
+    rw [show {c : C | c.val ∈ s} = Subtype.val ⁻¹' s from rfl,
+      Set.image_domRestrict, Set.inter_comm]
+  rw [himg (modelsOf θ),
+    show {c : C | c.val ∉ modelsOf θ} = {c : C | c.val ∈ (modelsOf θ)ᶜ} from rfl,
+    himg (modelsOf θ)ᶜ, ← Set.sdiff_eq]
+  exact hsplit θ
 
 /-- **Thinness from single-sentence isomorphism-class cuts.** If for every `L_{ω₁ω}` sentence `θ`
 either `C ∩ modelsOf θ` or `C \ modelsOf θ` meets only countably many isomorphism classes, then `C`

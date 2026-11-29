@@ -106,13 +106,12 @@ theorem countable_quotient_comap_isoSetoid_iff_isThinOn_and_isSmooth
   · -- Each individual isomorphism orbit is the Borel model class of its representative's Scott
     -- sentence.
     refine Setoid.isSmooth_of_countable_quotient fun x => ?_
-    have horbit : {d : RelationalConfiguration L V | isoSetoid L V x.val d} =
-        modelsOf (@scottSentence L _ V x.val.toStructure _ _) := by
-      ext d
-      exact isoSetoid_apply.trans
-        ((@realize_scottSentence_iff L _ _ V x.val.toStructure _ V d.toStructure _).symm.trans
-          mem_modelsOf.symm)
-    simpa only [Set.preimage_ofPred_eq, Setoid.comap_rel] using
-      (horbit ▸ measurableSet_modelsOf _).preimage measurable_subtypeVal
+    have horbit : {y : C | (isoSetoid L V).comap Subtype.val x y} =
+        Subtype.val ⁻¹' modelsOf (@scottSentence L _ V x.val.toStructure _ _) := by
+      ext y
+      rw [Set.mem_ofPred_eq, Setoid.comap_rel, isoSetoid_apply, Set.mem_preimage, mem_modelsOf]
+      exact (@realize_scottSentence_iff L _ _ V x.val.toStructure _ V y.val.toStructure _).symm
+    rw [horbit]
+    exact (measurableSet_modelsOf _).preimage measurable_subtypeVal
 
 end TauCeti.RelationalConfiguration
