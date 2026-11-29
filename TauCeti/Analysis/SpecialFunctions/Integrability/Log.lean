@@ -99,6 +99,29 @@ theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
 
 variable [IsFiniteMeasure μ]
 
+/-- For a finite real measure, integrability of `log (x² + 1)` is equivalent to integrability
+of the positive part of the logarithm. -/
+theorem integrable_log_sq_add_one_iff_integrable_posLog :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ ↔ Integrable Real.posLog μ := by
+  constructor
+  · intro h
+    refine h.mono Real.continuous_posLog.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.posLog_le_log_one_add (sq_nonneg x)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm] at hle
+    rw [Real.norm_of_nonneg Real.posLog_nonneg,
+      Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x)))]
+    linarith [Real.posLog_nonneg (x := x)]
+  · intro h
+    refine ((h.const_mul 2).add (integrable_const (Real.log 2))).mono
+      ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.log_one_add_le_posLog (x := x ^ 2)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm 1] at hle
+    simp only [Pi.add_apply]
+    rw [Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))),
+      Real.norm_of_nonneg
+        (add_nonneg (mul_nonneg zero_le_two Real.posLog_nonneg) (Real.log_nonneg one_le_two))]
+    exact hle
+
 /-- The assumption of a logarithmic moment at infinity suffices for integrability at every
 nonzero height. -/
 theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)

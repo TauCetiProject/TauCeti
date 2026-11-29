@@ -81,20 +81,20 @@ private theorem exists_eventually_integrable_and_integral_norm_half_log_add_sq_l
   filter_upwards [Ioo_mem_nhdsGT hhalf.1] with η hη
   have hint := integrable_half_log_add_sq hlog hη.1.ne'
   refine ⟨hint, ?_⟩
+  have him_nonneg (t : ℝ) (ht : 0 < t) : 0 ≤ (resolventTransform μ (t * Complex.I)).im := by
+    by_cases hμ : μ = 0
+    · simp [hμ, resolventTransform_zero_measure]
+    · exact (im_resolventTransform_pos hμ (by simpa using ht)).le
   have hbound := (convex_Ioo (0 : ℝ) b).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun t (ht : t ∈ Ioo (0 : ℝ) b) ↦
       (hasDerivAt_integral_half_log_add_sq hlog ht.1.ne').hasDerivWithinAt)
     (fun t ht ↦ by
-      rw [Real.norm_of_nonneg]
-      · exact (hinside ht).2
-      · rw [im_resolventTransform]
-        exact integral_nonneg fun x ↦ div_nonneg (by simpa using ht.1.le) (by positivity))
+      rw [Real.norm_of_nonneg (him_nonneg t ht.1)]
+      exact (hinside ht).2)
     hhalf ⟨hη.1, hη.2.trans hhalf.2⟩
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg (sub_neg.mpr hη.2), neg_sub] at hbound
-  have hC : 0 ≤ C := by
-    refine le_trans ?_ (hinside hhalf).2
-    rw [im_resolventTransform]
-    exact integral_nonneg fun _ ↦ div_nonneg (by simpa using hhalf.1.le) (by positivity)
+  have hC : 0 ≤ C :=
+    (him_nonneg (b / 2) hhalf.1).trans (hinside hhalf).2
   have habs (x : ℝ) : ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ≤
       Real.log (x ^ 2 + 1) - Real.log (x ^ 2 + η ^ 2) / 2 := by
     rw [Real.norm_eq_abs, abs_le]
