@@ -248,7 +248,9 @@ theorem pressureMeshSum_le_pressureCoverSum_add_const [V.IsSymm] (hVU : V ○ V 
   exact (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans
     (Finset.sum_le_sum fun y _ ↦ pressureMeshWeight_ball_le hφ y)
 
-private theorem pressureMeshSum_eq_zero_of_isEmpty [IsEmpty X] :
+/-- The pressure mesh sum vanishes on the empty space. -/
+@[simp]
+theorem pressureMeshSum_eq_zero_of_isEmpty [IsEmpty X] :
     pressureMeshSum T φ U n = 0 := by
   refine le_antisymm ?_ zero_le
   have h : IsPressureMeshCover T U n ∅ :=
