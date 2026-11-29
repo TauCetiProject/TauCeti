@@ -46,8 +46,8 @@ edge actions, and connectedness with transitivity:
   (`TauCeti.BipartiteRibbonGraph.autMulEquivAutEdges`), an automorphism acting by its edge
   permutation;
 * a graph is connected exactly when its edge action is nonempty and transitive
-  (`TauCeti.BipartiteRibbonGraph.isConnected_iff_isPretransitive`), since the image of the edge
-  action is the rotation group (`TauCeti.BipartiteRibbonGraph.range_edgeAction`).
+  (`TauCeti.BipartiteRibbonGraph.isConnected_iff_nonempty_and_isPretransitive`), since the image
+  of the edge action is the rotation group (`TauCeti.BipartiteRibbonGraph.range_edgeAction`).
 
 ## Main definitions
 
@@ -61,8 +61,8 @@ edge actions, and connectedness with transitivity:
   of their edge actions.
 * `TauCeti.BipartiteRibbonGraph.autMulEquivAutEdges`: **automorphisms of a ribbon graph are
   automorphisms of its edge action.**
-* `TauCeti.BipartiteRibbonGraph.isConnected_iff_isPretransitive`: **connected ribbon graphs are
-  the nonempty transitive `FreeGroup (Fin 2)`-sets.**
+* `TauCeti.BipartiteRibbonGraph.isConnected_iff_nonempty_and_isPretransitive`: **connected ribbon
+  graphs are the nonempty transitive `FreeGroup (Fin 2)`-sets.**
 
 ## References
 
@@ -371,6 +371,16 @@ theorem isoEquivIsoEdges_hom_hom_apply (f : Γ.Iso Δ) (e : (edgeFunctor.obj Γ)
   -- `Γ.edges` only up to unfolding, so the last two steps are applied as terms.
   exact (edgesMap_hom_apply _ e).trans (congrFun (isoEquivIso_apply_hom_edge f) e)
 
+/-- An isomorphism of edge actions comes from the isomorphism of ribbon graphs with the same edge
+map. -/
+@[simp]
+theorem isoEquivIsoEdges_symm_apply_edge_apply (i : edgeFunctor.obj Γ ≅ edgeFunctor.obj Δ)
+    (e : Γ.E) : (isoEquivIsoEdges.symm i).edge e = ConcreteCategory.hom i.hom.hom e := by
+  rw [isoEquivIsoEdges, Equiv.symm_trans_apply, isoEquivIso_symm_apply_edge, edgeEquivOfIso_apply,
+    Functor.FullyFaithful.isoEquiv_symm_apply, Functor.FullyFaithful.preimageIso_hom]
+  -- The preimage under the edge functor is `homOfEdgesMap`, by `edgeFunctorFullyFaithful`.
+  exact congrFun (homOfEdgesMap_edge _) e
+
 /-- **Two ribbon graphs are isomorphic exactly when their edge actions are.** -/
 theorem nonempty_iso_iff_edges : Nonempty (Γ.Iso Δ) ↔ Nonempty (Γ.edges ≅ Δ.edges) :=
   isoEquivIsoEdges.nonempty_congr
@@ -384,6 +394,25 @@ def autMulEquivAut : Γ.Aut ≃* CategoryTheory.Aut Γ where
   map_mul' _ _ := congrArg CategoryTheory.Aut.of (CategoryTheory.Iso.ext (hom_ext (funext fun e ↦
     by simp)))
 
+/-- The automorphism in the category of an automorphism of a ribbon graph is `isoEquivIso` of it. -/
+theorem autMulEquivAut_apply_asIso (f : Γ.Aut) : (autMulEquivAut Γ f).asIso = isoEquivIso f :=
+  -- `autMulEquivAut` is `isoEquivIso` followed by Mathlib's `Aut.isoEquiv.symm`.
+  CategoryTheory.Aut.isoEquiv_symm_apply_asIso (isoEquivIso f)
+
+/-- The automorphism in the category of an automorphism has its edge permutation. -/
+@[simp]
+theorem autMulEquivAut_apply_hom_edge (f : Γ.Aut) :
+    (autMulEquivAut Γ f).asIso.hom.edge = f.edge := by
+  rw [autMulEquivAut_apply_asIso, isoEquivIso_apply_hom_edge]
+
+/-- The automorphism of a ribbon graph of an automorphism in the category has the edge
+equivalence of its underlying isomorphism. -/
+@[simp]
+theorem autMulEquivAut_symm_apply_edge (a : CategoryTheory.Aut Γ) :
+    ((autMulEquivAut Γ).symm a).edge = edgeEquivOfIso a.asIso :=
+  -- `(autMulEquivAut Γ).symm` is `Aut.isoEquiv` followed by `isoEquivIso.symm`.
+  isoEquivIso_symm_apply_edge a.asIso
+
 variable (Γ) in
 /-- **Automorphisms of a ribbon graph are automorphisms of its edge action**, through Mathlib's
 `CategoryTheory.Functor.FullyFaithful.autMulEquivOfFullyFaithful` for the edge functor. -/
@@ -393,8 +422,11 @@ noncomputable def autMulEquivAutEdges : Γ.Aut ≃* CategoryTheory.Aut (edgeFunc
 /-- The automorphism of the edge action of an automorphism is the isomorphism of edge actions
 `isoEquivIsoEdges` of it. -/
 theorem autMulEquivAutEdges_asIso (f : Γ.Aut) :
-    (autMulEquivAutEdges Γ f).asIso = isoEquivIsoEdges f :=
-  (rfl)
+    (autMulEquivAutEdges Γ f).asIso = isoEquivIsoEdges f := by
+  refine CategoryTheory.Iso.ext ?_
+  rw [autMulEquivAutEdges, MulEquiv.trans_apply,
+    Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom, autMulEquivAut_apply_asIso,
+    isoEquivIsoEdges, Equiv.trans_apply, Functor.FullyFaithful.isoEquiv_apply, Functor.mapIso_hom]
 
 /-- An automorphism acts on the edge action by its edge permutation. -/
 @[simp]
@@ -403,30 +435,48 @@ theorem autMulEquivAutEdges_asIso_hom_hom_apply (f : Γ.Aut) (e : (edgeFunctor.o
   rw [autMulEquivAutEdges_asIso]
   exact isoEquivIsoEdges_hom_hom_apply f e
 
+/-- An automorphism of the edge action comes from the automorphism of the ribbon graph with the same
+edge permutation. -/
+@[simp]
+theorem autMulEquivAutEdges_symm_apply_edge_apply (a : CategoryTheory.Aut (edgeFunctor.obj Γ))
+    (e : Γ.E) :
+    ((autMulEquivAutEdges Γ).symm a).edge e = ConcreteCategory.hom a.asIso.hom.hom e := by
+  rw [autMulEquivAutEdges, MulEquiv.symm_trans_apply, autMulEquivAut_symm_apply_edge,
+    edgeEquivOfIso_apply, Functor.FullyFaithful.autMulEquivOfFullyFaithful_symm_apply_asIso_hom]
+  -- The preimage under the edge functor is `homOfEdgesMap`, by `edgeFunctorFullyFaithful`.
+  exact congrFun (homOfEdgesMap_edge _) e
+
 /-! ### Connectedness -/
 
 variable (Γ) in
 /-- The image of the edge action is the rotation group. -/
 theorem range_edgeAction : Γ.edgeAction.range = Γ.rotationGroup := by
-  rw [MonoidHom.range_eq_map, ← FreeGroup.closure_range_of, MonoidHom.map_closure,
-    ← closure_pair_eq_rotationGroup]
-  congr 1
-  ext σ
-  simp [Fin.exists_fin_two, eq_comm]
+  rw [edgeAction, FreeGroup.range_lift_eq_closure, Matrix.range_cons_cons_empty,
+    closure_pair_eq_rotationGroup]
+
+/-- A group element acts on the edges through `edgeAction`, as a `MulAction`. -/
+@[simp]
+theorem edges_smul_apply (g : FreeGroup (Fin 2)) (e : Γ.edges.V) : g • e = Γ.edgeAction g e :=
+  -- The action on `Γ.edges.V` is `Γ.edges.ρ g`, by definition of `Action.instMulActionV`.
+  edges_ρ_apply Γ g e
 
 variable (Γ) in
 /-- **Connected ribbon graphs are the nonempty transitive `FreeGroup (Fin 2)`-sets**: a graph is
 connected exactly when it has an edge and its edge action is transitive. -/
-theorem isConnected_iff_isPretransitive :
+theorem isConnected_iff_nonempty_and_isPretransitive :
     Γ.IsConnected ↔ Nonempty Γ.E ∧ MulAction.IsPretransitive (FreeGroup (Fin 2)) Γ.edges.V := by
   rw [isConnected_def]
   refine and_congr Iff.rfl ⟨fun ⟨h⟩ ↦ ⟨fun e e' ↦ ?_⟩, fun ⟨h⟩ ↦ ⟨fun e e' ↦ ?_⟩⟩
   · obtain ⟨⟨σ, hσ⟩, hσe⟩ := h e e'
     rw [← range_edgeAction] at hσ
     obtain ⟨w, rfl⟩ := hσ
-    exact ⟨w, hσe⟩
+    -- The rotation group acts on edges by its underlying permutations (`Subgroup.mk_smul`,
+    -- `Equiv.Perm.smul_def`); this is applied by definition, since `e` is a point of
+    -- `Γ.edges.V`, which is `Γ.E` only up to unfolding `edges`.
+    exact ⟨w, (edges_smul_apply w e).trans hσe⟩
   · obtain ⟨w, hw⟩ := h e e'
-    exact ⟨⟨Γ.edgeAction w, range_edgeAction Γ ▸ ⟨w, rfl⟩⟩, hw⟩
+    -- As above, the permutation `Γ.edgeAction w` acts on `e` by `edges_smul_apply`.
+    exact ⟨⟨Γ.edgeAction w, range_edgeAction Γ ▸ ⟨w, rfl⟩⟩, (edges_smul_apply w e).symm.trans hw⟩
 
 
 end BipartiteRibbonGraph
