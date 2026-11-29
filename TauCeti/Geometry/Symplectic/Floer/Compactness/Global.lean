@@ -139,8 +139,8 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
   have hWα_sub : C ×ˢ (D ×ˢ Kα') ⊆ {q : P × ((ℝ × ℝ) × E) |
       q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKα'_tgt hq.2.2, hCDKW ⟨hq.1, hq.2.1, hq.2.2.2⟩⟩
-  obtain ⟨A_α, hAα, B_α, hBα, _, _, _, _, hcbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floerEnergyDensity_le α hC hD hKα'_comp
+  obtain ⟨A_α, hAα, B_α, hBα, hcbd⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα'_comp
       hKα'_tgt
       ((Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
         α hJ).continuousOn.mono hWα_sub)
@@ -158,7 +158,7 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
   have hmemKα' : e (u n y) ∈ Kα' :=
     ⟨hUα_Sα _ (hn hy), by rw [mem_preimage, e.left_inv (hn hy).1]; exact huK n hyΩ⟩
   exact (Real.le_sqrt (norm_nonneg _) (by positivity)).2
-    ((hcbd (hpC n) (hΩD hyΩ) (hn hy).1 hmemKα' hdiff (hfl n y hyΩ)).1.trans
+    ((hcbd (hpC n) (hΩD hyΩ) (hn hy).1 hmemKα' hdiff (hfl n y hyΩ)).trans
       (by gcongr; exact (hMe n y hy).trans (le_max_left _ _)))
 
 /-- **Global Gromov–Floer compactness on a manifold over a compact parameter window.** Let `ω` be
@@ -330,7 +330,7 @@ theorem exists_pos_forall_tendsto_subseq_off_finset_of_isCompact
   refine ⟨φ, p₀, Z, v, hvc, hφ, hp₀, hplim₁.comp hχ₂.tendsto_atTop, hZΩ, hcard,
     fun z hz ε hε ↦ (hχ₁.comp hχ₂).tendsto_atTop.eventually (hconc z hz ε hε),
     he_bd_φ, hvK, hlim_M, hpt, fun α C' hC' hC'U₀ hvα ↦ ?_⟩
-  refine ⟨ContinuousMap.tendstoUniformlyOn_comp_of_tendsto_domRestrict
+  refine ⟨_root_.TauCeti.tendstoUniformlyOn_comp_of_tendsto_domRestrict
     (fun n ↦ (hu (φ n)).continuousOn.mono sdiff_subset) hvc hlim_M (isOpen_extChartAt_source α)
     (continuousOn_extChartAt α) hC' hC'U₀ hvα, ?_⟩
   exact hω.chart_eventually_norm_fderiv_le hW hKs hKt hJ hC hD hK hCDKW hJt hΩ hΩD sdiff_subset

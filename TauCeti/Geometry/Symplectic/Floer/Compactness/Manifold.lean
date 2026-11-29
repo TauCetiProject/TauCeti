@@ -414,13 +414,12 @@ theorem exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq {P : 
     _ = 2 * c * ‖fderiv ℝ (extChartAt I α ∘ u) z stdComplexLineReal‖ ^ 2 + 2 * c * β₃ ^ 2 := by
         ring
 
-/-- **Two-sided parametric energy–derivative comparison in a chart.** On a compact parameter window
-`C × D × K` in the chart at `α`, with `J` tamed by `ω` and `J`, `X_{K_s}`, `X_{K_t}` continuous in
-the chart, there are uniform constants `A > 0, B ≥ 0, C₀ ≥ 0, D₀ ≥ 0` such that every solution `u`
-for `p ∈ C` at `z ∈ D` with chart coordinate in `K` satisfies both
-`‖d(extChartAt I α ∘ u)_z‖² ≤ A e(u)(z) + B` and
-`e(u)(z) ≤ C₀ ‖∂ₛ(extChartAt I α ∘ u)(z)‖² + D₀`. -/
-theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floerEnergyDensity_le
+/-- **Derivative–energy comparison in a chart over a compact parameter window.** On a compact
+parameter window `C × D × K` in the chart at `α`, with `J` tamed by `ω` and `J`, `X_{K_s}`,
+`X_{K_t}` continuous in the chart, there are uniform constants `A > 0, B ≥ 0` such that every
+solution `u` for `p ∈ C` at `z ∈ D` with chart coordinate in `K` satisfies
+`‖d(extChartAt I α ∘ u)_z‖² ≤ A e(u)(z) + B`. -/
+theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity
     {P : Type*} [TopologicalSpace P] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (α : M)
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : P → ℝ × ℝ → M → ℝ} {C : Set P} {D : Set (ℝ × ℝ)} {K : Set E}
@@ -433,14 +432,12 @@ theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floe
       ω.hamiltonianVectorFieldInChartAt α (Kt q.1) q.2) (C ×ˢ (D ×ˢ K)))
     (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ y ∈ K,
       (hω.symplecticFormAt ((extChartAt I α).symm y)).Tames (J p z ((extChartAt I α).symm y))) :
-    ∃ A > 0, ∃ B ≥ 0, ∃ C₀ ≥ 0, ∃ D₀ ≥ 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄,
+    ∃ A > 0, ∃ B ≥ 0, ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄,
       p ∈ C → z ∈ D → u z ∈ (extChartAt I α).source → extChartAt I α (u z) ∈ K →
       MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (u z))
         (ω.perturbedMFDeriv (Ks p) (Kt p) u z).toLinearMap →
-      ‖fderiv ℝ (extChartAt I α ∘ u) z‖ ^ 2 ≤ A * ω.floerEnergyDensity (Ks p) (Kt p) u z + B ∧
-        ω.floerEnergyDensity (Ks p) (Kt p) u z ≤
-          C₀ * ‖fderiv ℝ (extChartAt I α ∘ u) z stdComplexLineReal‖ ^ 2 + D₀ := by
+      ‖fderiv ℝ (extChartAt I α ∘ u) z‖ ^ 2 ≤ A * ω.floerEnergyDensity (Ks p) (Kt p) u z + B := by
   set e := extChartAt I α
   have hCDK : IsCompact (C ×ˢ (D ×ˢ K)) := hC.prod (hD.prod hK)
   have hswap : MapsTo (fun q : (P × (ℝ × ℝ)) × E ↦ (q.1.1, (q.1.2, q.2)))
@@ -465,8 +462,6 @@ theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floe
     exact hXs.comp hre.continuousOn hswap
   obtain ⟨A₁, hA₁, B₁, hB₁, h_ds⟩ :=
     hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le α hC hD hK hKα hJ' hXs' hJt
-  obtain ⟨C₀, hC₀, D₀, hD₀, h_rev⟩ :=
-    ω.exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq α hC hD hK hKα hJ' hXs'
   obtain ⟨MJ, hMJ⟩ := hCDK.exists_bound_of_continuousOn hJ
   obtain ⟨Ms, hMs⟩ := hCDK.exists_bound_of_continuousOn hXs
   obtain ⟨Mt, hMt⟩ := hCDK.exists_bound_of_continuousOn hXt
@@ -475,8 +470,7 @@ theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floe
   set M_t := max Mt 0
   refine ⟨2 * (1 + 2 * M_J ^ 2) * A₁ + 1, by positivity,
     2 * (1 + 2 * M_J ^ 2) * B₁ + 4 * (M_J * M_s + M_t) ^ 2, by positivity,
-    C₀, hC₀, D₀, hD₀, fun p u z hp hz hus huK hu hfl ↦ ?_⟩
-  refine ⟨?_, h_rev hp hz hus huK hu hfl⟩
+    fun p u z hp hz hus huK hu hfl ↦ ?_⟩
   have hq : (p, (z, e (u z))) ∈ C ×ˢ (D ×ˢ K) := ⟨hp, hz, huK⟩
   have hds := h_ds hp hz hus huK hu hfl
   have he_nn : 0 ≤ ω.floerEnergyDensity (Ks p) (Kt p) u z := by
@@ -565,11 +559,11 @@ theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric 
       ω.hamiltonianVectorFieldInChartAt α (Kt q.1) q.2) (C ×ˢ (D ×ˢ K)) :=
     (hXt.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).symm.continuous.continuousOn hswap).congr
       fun ⟨p, z, y⟩ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α Kt p z y).symm
-  obtain ⟨A₁, hA₁, B₁, _, _, _, _, _, hsq⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floerEnergyDensity_le α hC hD hK hKα
+  obtain ⟨A₁, hA₁, B₁, _, hsq⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hK hKα
       hJ' hXs' hXt' hJt
   refine ⟨√(A₁ * max A 0 + B₁), fun p u z hp hz hus huK hu h hρ ↦ ?_⟩
-  refine (Real.le_sqrt (norm_nonneg _) (by positivity)).2 ((hsq hp hz hus huK hu h).1.trans ?_)
+  refine (Real.le_sqrt (norm_nonneg _) (by positivity)).2 ((hsq hp hz hus huK hu h).trans ?_)
   gcongr
   exact hρ.trans (le_max_left A 0)
 

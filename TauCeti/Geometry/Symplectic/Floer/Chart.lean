@@ -94,7 +94,7 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   linear equivalences on parameters and model spaces and complex identification on the domain, with
   shared regularity (`contDiffOn_transportedAlmostComplexInChartAt`,
   `contDiffOn_transportedHamiltonianOneFormInChartAt`) and equation equivalence
-  (`transported_floerEquation_iff`).
+  (`transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff`).
 
 Compactness of solutions with values in one chart, of either kind, is
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`, and the mean-value inequality in a chart
@@ -978,8 +978,8 @@ transported coordinate expression `w = fun z ↦ L (v (Complex.equivRealProdCLM 
 transported Floer equation with data `(transportedAlmostComplexInChartAt,
 transportedHamiltonianOneFormInChartAt)` at `y` if and only if `v` satisfies the chart Floer
 equation at `Complex.equivRealProdCLM y`. -/
-theorem transported_floerEquation_iff (ω : SmoothTwoForm I M) (α : M)
-    (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
+theorem transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff
+    (ω : SmoothTwoForm I M) (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Ks Kt : P → ℝ × ℝ → M → ℝ} (p : P) (v : ℝ × ℝ → E) (y : ℂ) :
     let w : ℂ → E' := fun z ↦ L (v (Complex.equivRealProdCLM z))

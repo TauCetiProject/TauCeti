@@ -344,8 +344,8 @@ private theorem IsNondegenerate.exists_chart_embedding_bound [I.Boundaryless] [T
       {q : P × ((ℝ × ℝ) × E) | q.2.2 ∈ (extChartAt I α).target ∧
         (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKα_tgt hq.2.2, hKα_W ⟨hq.1, hq.2.1, ⟨q.2.2, hq.2.2, rfl⟩⟩⟩
-  obtain ⟨A_c, hAc, B_c, hBc, _, _, _, _, hcbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floerEnergyDensity_le α hC hD hKα_comp
+  obtain ⟨A_c, hAc, B_c, hBc, hcbd⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα_comp
       hKα_tgt
       ((Floer.continuousOn_almostComplexInChartAt α hJ).mono hWα_sub)
       ((ω.continuousOn_hamiltonianVectorFieldInChartAt α hXs).mono hWα_sub)
@@ -355,7 +355,7 @@ private theorem IsNondegenerate.exists_chart_embedding_bound [I.Boundaryless] [T
     fun p u z hp hz huzK hus huB hdiff_u hfl ↦ ?_⟩
   have huzKα : extChartAt I α (u z) ∈ Kα :=
     ⟨huB, by rw [mem_preimage, (extChartAt I α).left_inv hus]; exact huzK⟩
-  have hcbd1 := (hcbd hp hz hus huzKα hdiff_u hfl).1
+  have hcbd1 := hcbd hp hz hus huzKα hdiff_u hfl
   have hev : eM ∘ u =ᶠ[𝓝 z] (eM ∘ (extChartAt I α).symm) ∘ (extChartAt I α ∘ u) := by
     filter_upwards [hdiff_u.continuousAt.preimage_mem_nhds
       ((isOpen_extChartAt_source α).mem_nhds hus)] with y hy

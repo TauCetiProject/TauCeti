@@ -349,15 +349,35 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
   have hCDKWα : C ×ˢ (D ×ˢ Kα) ⊆
       {q : P × ((ℝ × ℝ) × E) | q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
     fun q hq ↦ ⟨hKαt hq.2.2, hCDKW ⟨hq.1, hq.2.1, ⟨q.2.2, hq.2.2, rfl⟩⟩⟩
-  obtain ⟨A, hA, B, hB, C₀, hC₀, D₀, hD₀, hbd⟩ :=
-    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_and_floerEnergyDensity_le α hC hD hKα hKαt
-      ((Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
-        α hJ).continuousOn.mono hCDKWα)
-      ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXsM).continuousOn.mono
-        hCDKWα)
-      ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXtM).continuousOn.mono
-        hCDKWα)
-      hJt
+  have hJ_cd : ContinuousOn
+      (fun q : P × ((ℝ × ℝ) × E) ↦ Floer.almostComplexInChartAt I α (J q.1) q.2)
+      (C ×ˢ (D ×ˢ Kα)) :=
+    (Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn (n := 2) (by simp)
+      α hJ).continuousOn.mono hCDKWα
+  have hXs_cd : ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦
+      ω.hamiltonianVectorFieldInChartAt α (Ks q.1) q.2) (C ×ˢ (D ×ˢ Kα)) :=
+    (ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXsM).continuousOn.mono
+      hCDKWα
+  have hXt_cd : ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦
+      ω.hamiltonianVectorFieldInChartAt α (Kt q.1) q.2) (C ×ˢ (D ×ˢ Kα)) :=
+    (ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXtM).continuousOn.mono
+      hCDKWα
+  obtain ⟨A, hA, B, hB, hbd⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_floerEnergyDensity α hC hD hKα hKαt
+      hJ_cd hXs_cd hXt_cd hJt
+  have hswap : MapsTo (Homeomorph.prodAssoc P (ℝ × ℝ) E) ((C ×ˢ D) ×ˢ Kα) (C ×ˢ (D ×ˢ Kα)) :=
+    fun ⟨⟨_, _⟩, _⟩ ⟨⟨hp, hz⟩, hy⟩ ↦ ⟨hp, hz, hy⟩
+  have hJ' : ContinuousOn (Floer.almostComplexInChartAt I α (Function.uncurry J))
+      ((C ×ˢ D) ×ˢ Kα) :=
+    (hJ_cd.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn hswap).congr
+      fun ⟨⟨p, z⟩, y⟩ _ ↦ Floer.almostComplexInChartAt_uncurry J p z y
+  have hXs' : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry Ks))
+      ((C ×ˢ D) ×ˢ Kα) :=
+    (hXs_cd.comp (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn hswap).congr
+      fun ⟨⟨p, z⟩, y⟩ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α Ks p z y
+  obtain ⟨C₀, hC₀, D₀, hD₀, h_rev⟩ :=
+    ω.exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq (Kt := Kt) α
+      hC hD hKα hKαt hJ' hXs'
   obtain ⟨δ, hδ, hmvi⟩ :=
     hω.exists_euclidean_chart_mvi α hW hKs hKt hJ hC hD hKα hKαt hCDKW
   -- Translate between Euclidean `‖∂ₛ(L ∘ e ∘ u ∘ eℂ)‖²` and the intrinsic energy density `e(u)`.
@@ -406,7 +426,7 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
   have hpt_le (y : ℂ) (hy : y ∈ closedBall y₀ r) :
       ‖fderiv ℝ w y 1‖ ^ 2 ≤ A₁ * ω.floerEnergyDensity (Ks p) (Kt p) u (eℂ y) + B₁ := by
     have hzc : eℂ y ∈ closedBall c r := hcl_sub hy
-    have h1 := (hbd hp (hΩD (hcr hzc)) (huK hzc).1 (huK hzc).2 (hdiff _ hzc) (hfl _ hzc)).1
+    have h1 := hbd hp (hΩD (hcr hzc)) (huK hzc).1 (huK hzc).2 (hdiff _ hzc) (hfl _ hzc)
     have h4 : ‖fderiv ℝ w y 1‖ ^ 2 ≤ cL * ‖fderiv ℝ (e ∘ u) (eℂ y)‖ ^ 2 :=
       L.norm_fderiv_comp_equivRealProdCLM_one_sq_le (e ∘ u) y
     have h5 := he_nn _ hzc
@@ -439,15 +459,15 @@ theorem IsNondegenerate.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_in
     (hcdU.mono (ball_subset_closedBall.trans hsubU)) hw_cont
     (fun y hy ↦ by
       have hzc : eℂ y ∈ closedBall c r := hcl_sub (ball_subset_closedBall hy)
-      exact (ω.transported_floerEquation_iff α (ContinuousLinearEquiv.refl ℝ P) L (J := J)
-        (Ks := Ks) (Kt := Kt) p (e ∘ u) y).2 <|
+      exact (ω.transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff α
+        (ContinuousLinearEquiv.refl ℝ P) L (J := J) (Ks := Ks) (Kt := Kt) p (e ∘ u) y).2 <|
         (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
           (hdiff _ hzc) (huK hzc).1).1 (hfl _ hzc))
     (fun y hy ↦ ⟨e (u (eℂ y)), (huK (hcl_sub (ball_subset_closedBall hy))).2, rfl⟩)
     (by linarith)
   have hc_mem : c ∈ closedBall c r := mem_closedBall_self hr
-  have hup := (hbd hp (hΩD (hcr hc_mem)) (huK hc_mem).1 (huK hc_mem).2 (hdiff c hc_mem)
-    (hfl c hc_mem)).2
+  have hup := h_rev hp (hΩD (hcr hc_mem)) (huK hc_mem).1 (huK hc_mem).2 (hdiff c hc_mem)
+    (hfl c hc_mem)
   have hre_w : ‖fderiv ℝ (e ∘ u) c stdComplexLineReal‖ ^ 2 ≤ cLs * ‖fderiv ℝ w y₀ 1‖ ^ 2 :=
     L.norm_fderiv_stdComplexLineReal_sq_le_comp_equivRealProdCLM (e ∘ u) c
   have hint_nn : 0 ≤ ∫ z in ball c r, ω.floerEnergyDensity (Ks p) (Kt p) u z :=
