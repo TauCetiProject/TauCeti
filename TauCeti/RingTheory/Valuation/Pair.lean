@@ -76,22 +76,6 @@ theorem isValuationPair_of_mem_or_mem {R : Subring A} (h : ∀ a b : A, a ∈ R 
   · refine ⟨0, IsIdempotentElem.zero, ?_⟩
     simpa [sup_le_iff, span_singleton_le_iff_mem] using hba
 
-/-- If `R ⊆ A` is a valuation pair, then `R` is a valuation pair inside itself. -/
-theorem IsValuationPair.top_subring {R : Subring A} (hR : R.IsValuationPair) :
-    (⊤ : Subring R).IsValuationPair := by
-  refine isValuationPair_iff.2 fun a b ↦ ?_
-  obtain ⟨e, he, hle⟩ := isValuationPair_iff.1 hR a.val b.val
-  let e' : (⊤ : Subring R) := ⟨e, trivial⟩
-  have lift_mem {x : R} (hx : x.val ∈ R ∙ (a.val - e * (a.val - b.val))) :
-      x ∈ (⊤ : Subring R) ∙ (a - e' * (a - b)) := by
-    obtain ⟨r, hr⟩ := mem_span_singleton.1 hx
-    exact mem_span_singleton.2
-      ⟨⟨r, trivial⟩, Subtype.ext (by simpa [Subring.smul_def, e'] using hr)⟩
-  refine ⟨e', Subtype.ext he.eq, sup_le ((span_singleton_le_iff_mem _ _).2 ?_)
-    ((span_singleton_le_iff_mem _ _).2 ?_)⟩
-  · exact lift_mem (le_sup_left.trans hle (mem_span_singleton_self _))
-  · exact lift_mem (le_sup_right.trans hle (mem_span_singleton_self _))
-
 /-- Every `PreValuationRing A` (in particular every `ValuationRing A`) is a valuation pair inside
 itself. -/
 theorem isValuationPair_top [PreValuationRing A] : (⊤ : Subring A).IsValuationPair :=
@@ -156,6 +140,13 @@ theorem IsValuationPair.comap {R : Subring B} (hR : R.IsValuationPair) {f : A �
     simpa [he'] using congrArg Subtype.val he.eq
   · exact mem_of_mem (le_sup_left.trans hle (mem_span_singleton_self _))
   · exact mem_of_mem (le_sup_right.trans hle (mem_span_singleton_self _))
+
+/-- If `R ⊆ A` is a valuation pair, then `R` is a valuation pair inside itself: `⊤ : Subring R` is
+the pullback of `R` along the inclusion `R.subtype`. -/
+theorem IsValuationPair.top_subring {R : Subring A} (hR : R.IsValuationPair) :
+    (⊤ : Subring R).IsValuationPair := by
+  have h : R.comap R.subtype = ⊤ := eq_top_iff.2 fun x _ ↦ x.property
+  simpa [h] using hR.comap Subtype.coe_injective (range_subtype R).ge
 
 end Comap
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
-public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
@@ -19,7 +18,8 @@ it is a *valuation pair* inside `𝔸_f` (`Subring.IsValuationPair`): any two fi
 `Ô`-multiples of a single one, obtained by choosing place by place the one of larger absolute
 value. Indeed `Ô` is the pullback, along the injection of `𝔸_f` into the full product `∏_v K_v`,
 of the product `∏_v 𝒪_v` of the valuation subrings, which is a valuation pair
-(`Subring.IsValuationPair.pi`, `Subring.IsValuationPair.comap`).
+(`Subring.IsValuationPair.pi`, `Subring.IsValuationPair.comap`,
+`IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`).
 
 Row reduction over a valuation pair (`Subring.IsValuationPair.exists_mul_blockTriangular`) then
 gives the Iwasawa decomposition of matrices over `𝔸_f` along any flag of coordinate subspaces:
@@ -31,8 +31,6 @@ degree `≥ 0`, that is, are block triangular for the blocks of equal degree
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: `Ô` is a valuation pair in
-  `𝔸_f`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_raisesDegree_mul_integralGL`: for every square matrix
   `Z` over `𝔸_f` there is `k ∈ GL_n(Ô)` such that `Z k` and `(Z k)⁻¹` have degree `≥ 0`.
 
@@ -56,31 +54,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K]
-
-variable (R K) in
-/-- The integral finite adeles `Ô` form a valuation pair inside the finite adeles: for any two
-finite adeles `a` and `b` there is an idempotent `e ∈ Ô` such that `a` and `b` are `Ô`-multiples
-of `a - e (a - b)`. -/
-theorem isValuationPair_integralAdeles : (integralAdeles R K).toSubring.IsValuationPair := by
-  -- the injection of `𝔸_f` into the full product of the completions
-  let f : FiniteAdeleRing R K →+* ∀ v : HeightOneSpectrum R, v.adicCompletion K :=
-    RingHom.pi fun v ↦ (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-  have hf (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) : f a v = a v := by
-    simp [f]
-  let O : Subring (∀ v : HeightOneSpectrum R, v.adicCompletion K) :=
-    ⨅ v : HeightOneSpectrum R, (v.adicCompletionIntegers K).toSubring.comap (Pi.evalRingHom _ v)
-  have hO (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) :
-      x ∈ O ↔ ∀ v, x v ∈ v.adicCompletionIntegers K := by
-    simp [O, Subring.mem_iInf]
-  have hOf : O ≤ f.range := fun x hx ↦
-    ⟨integralEmbedding fun v ↦ ⟨x v, (hO x).1 hx v⟩, funext fun v ↦ by simp [hf]⟩
-  have hcomap : (integralAdeles R K).toSubring = O.comap f := by
-    ext a
-    simp [hO, hf]
-  rw [hcomap]
-  exact (Subring.IsValuationPair.pi fun v ↦
-    (v.adicCompletionIntegers K).isValuationPair_toSubring).comap
-      (fun a b h ↦ DFunLike.ext _ _ fun v ↦ by simpa [hf] using congrFun h v) hOf
 
 variable (K) in
 /-- **Iwasawa decomposition over the finite adeles.** For an integer grading `deg` of a finite

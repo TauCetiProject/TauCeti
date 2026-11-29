@@ -173,16 +173,22 @@ theorem IsValuationPair.exists_eq_smul_col (hR : R.IsValuationPair) (p : ι → 
         simp [mul_comm]
 
 /-- **Triangular row reduction over a valuation pair.** For a valuation pair `R ⊆ A`, every square
-matrix `M` over `A` and every `b : ι → α` into a linear order, some `W : GL ι R` makes `W * M`
-block triangular for `b`: `(W * M) i j = 0` whenever `b j < b i`. -/
+matrix `M` over `A` and every `b : ι → α` into a preorder, some `W : GL ι R` makes `W * M` block
+triangular for `b`: `(W * M) i j = 0` whenever `b j < b i`. -/
 theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α : Type*}
-    [LinearOrder α] (b : ι → α) (M : Matrix ι ι A) :
+    [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
     ∃ W : GL ι R, ((GeneralLinearGroup.map R.subtype W).val * M).BlockTriangular b := by
-  -- Refine `b` to an injective weight `f`, breaking ties by an enumeration of `ι`.
-  let f : ι → α ×ₗ Fin (Fintype.card ι) := fun i ↦ toLex (b i, Fintype.equivFin ι i)
+  classical
+  -- Replace `b` by the number `g i` of indices strictly below `i`, which is strictly monotone in
+  -- `b`, then refine `g` to an injective weight `f`, breaking ties by an enumeration of `ι`.
+  let g : ι → ℕ := fun i ↦ (Finset.univ.filter fun k ↦ b k < b i).card
+  have hgb {i j : ι} (h : b i < b j) : g i < g j :=
+    Finset.card_lt_card <| (Finset.ssubset_iff_of_subset fun k ↦ by
+      simpa using fun hk : b k < b i ↦ hk.trans h).2 ⟨i, by simpa using h, by simp⟩
+  let f : ι → ℕ ×ₗ Fin (Fintype.card ι) := fun i ↦ toLex (g i, Fintype.equivFin ι i)
   have hf : Function.Injective f := fun i j h ↦
     (Fintype.equivFin ι).injective (congrArg (fun x ↦ (ofLex x).2) h)
-  have hfb {i j : ι} (h : b i < b j) : f i < f j := Prod.Lex.toLex_lt_toLex.2 (Or.inl h)
+  have hfb {i j : ι} (h : b i < b j) : f i < f j := Prod.Lex.toLex_lt_toLex.2 (Or.inl (hgb h))
   -- Reduce the columns in order of increasing `f`: a reduced column `j` vanishes in every row `i`
   -- with `f j < f i`. To add the column `a`, clear its rows `i` with `f a < f i` against the pivot
   -- row `a`; the earlier columns vanish in all these rows, so the clearing leaves them unchanged.
@@ -211,11 +217,11 @@ theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α 
   exact ⟨W, fun i j hji ↦ hW j (Finset.mem_univ j) i (hfb hji)⟩
 
 /-- **Iwasawa decomposition over a valuation pair.** For a valuation pair `R ⊆ A`, every square
-matrix `M` over `A` and every `b : ι → α` into a linear order, some `k : GL ι R` makes `M * k`
+matrix `M` over `A` and every `b : ι → α` into a preorder, some `k : GL ι R` makes `M * k`
 block triangular for `b`. Thus `M = (M * k) * k⁻¹` is a block triangular matrix times a matrix of
 `GL ι R`, and the block triangular factor is invertible when `M` is. -/
 theorem IsValuationPair.exists_mul_blockTriangular (hR : R.IsValuationPair) {α : Type*}
-    [LinearOrder α] (b : ι → α) (M : Matrix ι ι A) :
+    [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
     ∃ k : GL ι R, (M * (GeneralLinearGroup.map R.subtype k).val).BlockTriangular b := by
   obtain ⟨W, hW⟩ := hR.exists_blockTriangular_mul (OrderDual.toDual ∘ b) Mᵀ
   refine ⟨(GeneralLinearGroup.transposeMulEquiv ι W).unop, fun i j hij ↦ ?_⟩
