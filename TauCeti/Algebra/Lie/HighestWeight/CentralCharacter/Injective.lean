@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
 -- by its values over the infinite field `K`, used only inside the proofs.
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Killing.ChevalleyRestriction
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Center
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Center.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.DegreeFiltration
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
