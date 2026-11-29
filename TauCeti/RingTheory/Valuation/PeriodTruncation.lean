@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.RingTheory.Valuation.ValuationRing
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -52,8 +54,9 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.mem_periodIdeal`, `Valuation.periodTruncation_mk_eq_mk_iff`: two integral
   representatives have the same class exactly when their difference `d` satisfies
   `v d ^ (p - 1) < v p ^ r`.
-* `Valuation.natCast_mem_periodIdeal`, `Valuation.charP_periodTruncation`: `p ∈ 𝔟`, so the
-  truncation factors through `𝒪 ⧸ p` and has characteristic `p`.
+* `Valuation.natCast_mem_periodIdeal`, `Valuation.charP_periodTruncation`,
+  `Valuation.isUnit_of_isUnit_mk_periodTruncation`: `p ∈ 𝔟`, the truncation has characteristic
+  `p`, and `v.integer →+* A` reflects units.
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
   `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
   image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
@@ -161,6 +164,16 @@ theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : 
   rw [CharP.charP_iff_prime_eq_zero hp.out, ← map_natCast (Ideal.Quotient.mk (v.periodIdeal p r)),
     Ideal.Quotient.eq_zero_iff_mem]
   exact natCast_mem_periodIdeal hp0 hp1 hr
+
+/-- An element of `v.integer` whose image in `v.PeriodTruncation p r` is a unit is already a unit
+in `v.integer`. -/
+theorem isUnit_of_isUnit_mk_periodTruncation [Fact p.Prime] (hp0 : (p : E) ≠ 0) {x : v.integer}
+    (hx : IsUnit (Ideal.Quotient.mk (v.periodIdeal p r) x)) : IsUnit x := by
+  have : Nontrivial (v.PeriodTruncation p r) :=
+    Ideal.Quotient.nontrivial_iff.2 (v.periodIdeal_ne_top hp0)
+  have : IsLocalHom (Ideal.Quotient.mk (v.periodIdeal p r)) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  exact isUnit_of_map_unit _ x hx
 
 /-! ### The filtration -/
 

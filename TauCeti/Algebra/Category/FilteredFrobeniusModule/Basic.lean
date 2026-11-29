@@ -56,6 +56,8 @@ with `i > b` vanish, and generation only involves `φ^a, …, φ^b`.
 
 * `TauCeti.FilteredFrobeniusModule.phi_eq_pow_smul`: `φ^i x = ϖ ^ n • φ^(i + n) x` on
   `Fil^(i + n) M`.
+* `TauCeti.FilteredFrobeniusModule.phi_eq_zero_of_mem_succ`: when `ϖ` kills `M`, `φ^i` vanishes on
+  `Fil^(i + 1) M`.
 * `TauCeti.FilteredFrobeniusModule.isIso_iff_bijective_and_map_fil_eq`: a morphism is an
   isomorphism iff it is bijective and strict, that is it maps each filtration step onto the
   corresponding step.
@@ -147,6 +149,12 @@ theorem phi_mem_span_range {i j : ℤ} (hij : i ≤ j) {x : M} (hx : x ∈ M.fil
     M.phi i ⟨x, M.fil_antitone hij hx⟩ ∈ Submodule.span W (Set.range (M.phi j)) := by
   rw [M.phi_eq_pow_toNat_smul hij hx]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+
+/-- If `ϖ` kills `M`, then `φ^i` vanishes on `Fil^(i + 1) M`. -/
+theorem phi_eq_zero_of_mem_succ (hϖ : ∀ y : M, ϖ • y = 0) {i : ℤ} {x : M}
+    (hxi : x ∈ M.fil i) (hx1 : x ∈ M.fil (i + 1)) : M.phi i ⟨x, hxi⟩ = 0 := by
+  rw [M.phi_congr rfl hxi (M.fil_antitone (lt_add_one i).le hx1), M.phi_succ i x hx1]
+  exact hϖ _
 
 end Phi
 
