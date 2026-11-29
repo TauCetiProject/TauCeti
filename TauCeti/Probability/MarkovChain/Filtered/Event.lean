@@ -43,7 +43,7 @@ theorem isMarkovChain_of_map_restrict_add_one [IsFiniteMeasure μ]
   refine ⟨hX, fun n f hf ⟨C, hC⟩ => ?_⟩
   have hi : Integrable f (μ.map (X (n + 1))) :=
     ⟨hf.aestronglyMeasurable, .of_bounded (.of_forall hC)⟩
-  exact μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n) (hX n).aemeasurable
+  exact μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n) ⟨X n, hX n, ae_eq_refl _⟩
     hX.measurable.aemeasurable (h n) hi
 
 /-- An adapted process is Markov exactly when the conditional probability of entering each

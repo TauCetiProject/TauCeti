@@ -55,28 +55,29 @@ theorem map_restrict_apply_eq_comp_of_condExp_indicator
         ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)]
       exact lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
 
-/-- Suppose `X` is almost everywhere measurable for `m` and on every `m`-measurable event
-the restricted law of `Y` is obtained by applying `κ` to the restricted law of `X`.
-Then conditioning an integrable test of `Y` on `m` amounts to integrating that test
+/-- Suppose `X` agrees `μ`-almost everywhere with an `m`-measurable map and on every
+`m`-measurable event the restricted law of `Y` is obtained by applying `κ` to the restricted law
+of `X`. Then conditioning an integrable test of `Y` on `m` amounts to integrating that test
 against `κ (X ω)`. -/
 theorem condExp_ae_eq_integral_of_map_restrict_eq_comp
     {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     (μ : Measure Ω) {κ : Kernel α β} {X : Ω → α} {Y : Ω → β}
     (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
-    (hX : AEMeasurable X (μ.trim hm)) (hY : AEMeasurable Y μ)
+    (hX : ∃ X₀, Measurable[m] X₀ ∧ X =ᵐ[μ] X₀) (hY : AEMeasurable Y μ)
     (h : ∀ {A : Set Ω}, MeasurableSet[m] A →
       (μ.restrict A).map Y = κ ∘ₘ (μ.restrict A).map X)
     {f : β → E} (hf : Integrable f (μ.map Y)) :
     μ[fun ω => f (Y ω) | m] =ᵐ[μ] fun ω => ∫ y, f y ∂κ (X ω) := by
-  have hX' := aemeasurable_of_aemeasurable_trim hm hX
+  obtain ⟨X₀, hX₀, hXX₀⟩ := hX
+  have hX' : AEMeasurable X μ := ⟨X₀, hX₀.mono hm le_rfl, hXX₀⟩
   have huniv := h (A := univ) MeasurableSet.univ
   rw [restrict_univ] at huniv
   have hfκ : Integrable f (κ ∘ₘ μ.map X) := huniv ▸ hf
   have hg := aestronglyMeasurable_integral_bind κ.aemeasurable hfκ.aestronglyMeasurable
   have hgm : AEStronglyMeasurable[m] (fun ω => ∫ y, f y ∂κ (X ω)) μ :=
-    ⟨_, hg.stronglyMeasurable_mk.comp_measurable hX.measurable_mk,
-      (ae_eq_comp hX' hg.ae_eq_mk).trans ((ae_eq_of_ae_eq_trim hX.ae_eq_mk).fun_comp _)⟩
+    ⟨_, hg.stronglyMeasurable_mk.comp_measurable hX₀,
+      (ae_eq_comp hX' hg.ae_eq_mk).trans (hXX₀.fun_comp _)⟩
   have hgi := (integrable_integral_bind κ.aemeasurable hfκ).comp_aemeasurable hX'
   refine (ae_eq_condExp_of_forall_setIntegral_eq hm (hf.comp_aemeasurable hY)
     (fun _ _ _ => hgi.integrableOn) (fun A hA _ => ?_) hgm).symm

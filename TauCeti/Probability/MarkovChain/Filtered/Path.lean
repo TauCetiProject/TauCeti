@@ -97,8 +97,8 @@ theorem condExp_processShift (h : IsMarkovChain ℱ X κ μ) (n : ℕ)
   have hshift := measurable_processShift (fun _ => h.adapted.measurable) (m := n)
   have hi : Integrable f (μ.map (processShift X n)) :=
     ⟨hf.aestronglyMeasurable, .of_bounded (Eventually.of_forall hC)⟩
-  refine μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n) (h.adapted n).aemeasurable
-    hshift.aemeasurable ?_ hi
+  refine μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n)
+    ⟨X n, h.adapted n, ae_eq_refl _⟩ hshift.aemeasurable ?_ hi
   intro A hA
   simpa only [Measure.markovChainLaw_eq_comp] using h.map_processShift_restrict n hA
 
