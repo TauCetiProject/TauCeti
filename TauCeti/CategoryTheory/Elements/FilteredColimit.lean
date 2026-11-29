@@ -162,12 +162,13 @@ theorem final_oppositeGrothendieckComparison [IsFilteredOrEmpty J] {t : Cocone P
         oppositeGrothendieckComparison_map_unop_hom t m
       have hq : (T.map q).unop.hom = 𝟙 U.right.fiber.unop.obj :=
         oppositeGrothendieckComparison_map_unop_hom t q
-      have hL : ((p ≫ T.map m).unop).hom = g :=
-        ((π t.pt).map_comp (T.map m).unop p.unop).trans
-          ((congrArg (· ≫ p.unop.hom) hm).trans (Category.comp_id g))
-      have hR : ((U.hom ≫ T.map q).unop).hom = g :=
-        ((π t.pt).map_comp (T.map q).unop U.hom.unop).trans
-          ((congrArg (· ≫ U.hom.unop.hom) hq).trans (Category.id_comp g))
+      have hp : p.unop.hom = 𝟙 W.unop.obj := rfl
+      have hL : ((p ≫ T.map m).unop).hom = g := by
+        simp only [unop_comp, comp_hom, hm, hp]
+        exact Category.comp_id g
+      have hR : ((U.hom ≫ T.map q).unop).hom = g := by
+        simp only [unop_comp, comp_hom, hq, g]
+        exact Category.id_comp g
       exact hL.trans hR.symm
     exact (Zigzag.of_hom (StructuredArrow.homMk m w : O ⟶ V)).trans
       (Zigzag.of_inv (StructuredArrow.homMk q rfl : U ⟶ V))
