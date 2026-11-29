@@ -39,8 +39,8 @@ exactly when `(a, b)_K = -1`.
 
 * `TauCeti.BrauerGroup.quaternionSubgroup_eq_twoTorsion`: `Q(K) = Br(K)[2]`.
 * `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_toRatAddCircle_quaternionSubgroupSignEquiv`:
-  the local invariant of any quaternion-subgroup class is its sign read in `(½ℤ)/ℤ`.
-  This uses `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_half_iff` on the two-torsion.
+  on the quaternion subgroup, sign `1` gives local invariant `0` and sign `-1` gives
+  local invariant `1/2` in `ℚ/ℤ`.
 * `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_quaternionClass_eq_half_iff`: the quaternion
   class `[(a, b)]` has local invariant `1/2` exactly when `(a, b)_K = -1`.
 * `TauCeti.BrauerGroup.h2MuEquivZMod_eq_one_iff_hilbertSymbol_eq_neg_one`: the class of
