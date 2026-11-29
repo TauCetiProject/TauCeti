@@ -350,18 +350,6 @@ theorem wEquation_of_equation (W : WeierstrassCurve O) {x y : K}
   field_simp
   linear_combination -hxy
 
-/-- **The converse reading of `wEquation_of_equation`**, with smoothness: if `(q, w)` satisfies
-the `w`-equation over a field `F` with `w ≠ 0` and `W.Δ ≠ 0`, then `(q / w, -1 / w)` is a
-nonsingular affine point of `W`. -/
-theorem nonsingular_of_wEquation {F : Type*} [Field F] (W : WeierstrassCurve F) {q w : F}
-    (hw : w = wEquationRHS W q w) (hw0 : w ≠ 0) (hΔ : W.Δ ≠ 0) :
-    W.toAffine.Nonsingular (q / w) (-1 / w) := by
-  refine (W.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp ?_
-  rw [Affine.equation_iff]
-  rw [wEquationRHS_def] at hw
-  field_simp
-  linear_combination hw
-
 end Equation
 
 /-- The `w`-equation in `R⟦z⟧` itself, where the structure map is `PowerSeries.C`. This is the
@@ -597,6 +585,18 @@ theorem Projective.equation_neg_one_iff_wEquation (W' : Projective R) {S : Type*
   simp only [Matrix.cons_val, map_a₁, map_a₂, map_a₃, map_a₄, map_a₆]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> linear_combination h
 
+/-- **The converse reading of `wEquation_of_equation`**, with smoothness: if `(q, w)` satisfies
+the `w`-equation over a field `F` with `w ≠ 0` and `W.Δ ≠ 0`, then `(q / w, -1 / w)` is a
+nonsingular affine point of `W`. -/
+theorem nonsingular_of_wEquation {F : Type*} [Field F] (W : WeierstrassCurve F) {q w : F}
+    (hw : w = wEquationRHS W q w) (hw0 : w ≠ 0) (hΔ : W.Δ ≠ 0) :
+    W.toAffine.Nonsingular (q / w) (-1 / w) := by
+  have heq : W.toProjective.Equation ![q, -1, w] := by
+    have h := (W.toProjective.equation_neg_one_iff_wEquation q w).mpr hw
+    rwa [Algebra.algebraMap_self, Projective.map, WeierstrassCurve.map_id] at h
+  exact (W.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp
+    ((Projective.equation_of_Z_ne_zero (P := ![q, -1, w]) hw0).mp heq)
+
 /-- The `w`-expansion gives a point of the projective Weierstrass equation
 in the chart with second coordinate `-1`. -/
 theorem equation_formalW_point :
@@ -612,8 +612,7 @@ theorem subst_wEquationRHS {τ S : Type*} [CommRing S] [Algebra R S] {a : MvPowe
     (ha : PowerSeries.HasSubst a) (q v : PowerSeries R) :
     PowerSeries.subst a (wEquationRHS W q v) =
       wEquationRHS W (PowerSeries.subst a q) (PowerSeries.subst a v) := by
-  rw [wEquationRHS_def, wEquationRHS_def, ← PowerSeries.coe_substAlgHom ha]
-  simp only [map_add, map_mul, map_pow, AlgHom.commutes]
+  simp only [← PowerSeries.coe_substAlgHom ha, AlgHom.map_wEquationRHS]
 
 /-- The `w`-expansion composed with a substitutable series `a` solves the `w`-equation at `a`. -/
 theorem subst_formalW_wEquation {τ S : Type*} [CommRing S] [Algebra R S] {a : MvPowerSeries τ S}
@@ -696,8 +695,8 @@ theorem subst_formalW_ne_zero {σ S : Type*} [CommRing S] [Algebra R S] [NoZeroD
   rw [ne_eq, W.subst_formalW_eq_zero_iff hq]
   exact pow_ne_zero 3 hq0
 
-/-- The `w`-expansion at a nonzero parameter stays nonzero after being pushed into a reduced ring
-`KK` on which `MvPowerSeries σ R` acts faithfully. -/
+/-- The `w`-expansion at a nonzero parameter with vanishing constant coefficient stays nonzero
+after being pushed into a reduced ring `KK` on which `MvPowerSeries σ R` acts faithfully. -/
 theorem algebraMap_subst_formalW_ne_zero {σ KK : Type*} [CommRing KK] [IsReduced KK]
     [Algebra (MvPowerSeries σ R) KK] [FaithfulSMul (MvPowerSeries σ R) KK]
     {q : MvPowerSeries σ R} (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :

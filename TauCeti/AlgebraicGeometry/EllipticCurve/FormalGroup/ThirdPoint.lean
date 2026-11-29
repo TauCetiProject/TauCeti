@@ -10,11 +10,11 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 /-!
 # The chord construction computes the group law
 
-Over a field, an affine point of a Weierstrass curve `W` with `y ≠ 0` can be written in the
-`(z, w)`-chart of `WeierstrassCurve.formalW` as `(z / w, -1 / w)`, coming from the substitution
-`x = z / w`, `y = -1 / w`. This file proves that the chord construction in that chart computes the
-group law: the third intersection point of the chord through two of them is, after negation, their
-sum in `WeierstrassCurve.Affine.Point`.
+Over a field, an affine point `(x, y)` of a Weierstrass curve `W` with `y ≠ 0` corresponds under the
+substitution `x = z / w`, `y = -1 / w` to the `(z, w)`-chart coordinates `(z, w) = (-x / y, -1 / y)`
+of `WeierstrassCurve.formalW`, with affine `(x, y)`-coordinates `(z / w, -1 / w)`. This file proves
+that the chord construction in that chart computes the group law: the third intersection point of
+the chord through two of them is, after negation, their sum in `WeierstrassCurve.Affine.Point`.
 
 Everything here is an identity between field elements. The parameters `Λ`, `N` and `z₃` of the
 chord enter as hypotheses saying they satisfy the defining relations — the same relations that

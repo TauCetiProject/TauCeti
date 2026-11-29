@@ -36,13 +36,6 @@ this file's, specialized; see the Provenance note there.
   vanishes at the origin, so it is itself a legitimate parameter.
 * `WeierstrassCurve.subst_pair_formalAdd`: the addition series at the pair is the formal inverse
   read at `z₃`.
-* `WeierstrassCurve.subst_pair_formalW_formalAdd`: the `w`-expansion at the addition series,
-  `w(F(q₁, q₂)) = -(w(z₃) * u(z₃)⁻¹)`.
-* `WeierstrassCurve.subst_pair_formalInverseDenom_mul`,
-  `WeierstrassCurve.subst_pair_formalInverseDenom_eq`: the denominator of the formal inverse,
-  read at `z₃`, is a unit and equals `1 - a₁ z₃ - a₃ w(z₃)`.
-* `WeierstrassCurve.subst_pair_formalAdd_eq`: the addition series written out,
-  `F(q₁, q₂) = -(z₃ * u(z₃)⁻¹)`.
 * `WeierstrassCurve.subst_pair_formalIntercept_eq_inl`,
   `WeierstrassCurve.subst_pair_formalIntercept_eq_inr`: the chord's intercept at the pair, read
   from either of the two points.
@@ -54,8 +47,7 @@ this file's, specialized; see the Provenance note there.
 ## Implementation notes
 
 The pair is the family `MvPowerSeries.pairSubstitution q₁ q₂` on `Unit ⊕ Unit`.
-`Add/Inverse.lean` keeps its own spelling of the pair `(z, ι(z))` and reaches these lemmas
-through its private `invPair_eq` bridge.
+`Add/Inverse.lean` specializes these lemmas to `pairSubstitution PowerSeries.X (formalInverse W)`.
 
 Two of Stoll's helpers in this range are not ported, because this repository already has them in
 a more general form. His `subst_pair_rename`, which pushes the substitution through the
@@ -88,16 +80,13 @@ Stoll's `A` for Vieta's denominator is `formalThirdRootDenom` here, so `pair_A_m
 `subst_pair_formalThirdRoot_relation`.
 
 Also from that file, `pair_thirdRoot_constantCoeff` is
-`constantCoeff_subst_pair_formalThirdRoot` and `pair_wF` is `subst_pair_formalW_formalAdd`.
+`constantCoeff_subst_pair_formalThirdRoot`.
 The source's `pair_F_comp` needs no counterpart of its own: it says the addition series at the
 pair is the inverse series read at the third root, which here is `formalAdd`'s *definition*
 (`Add/Series.lean`) pushed through the substitution, and that is `subst_pair_formalAdd`.
-
-**A naming trap worth recording, since the rename map above invites the wrong reading.** Stoll's
-`uSeries` (`Chord.lean:351`, `1 - a₁ z - a₃ w`) is `formalInverseDenom` here
-(`FormalGroup/Inverse.lean`), **not** `formalU`. This repository's `formalU` is a different
-series — the unit part of the `w`-expansion, `w = z³ u`. Anything ported from the source's `u`
-lemmas must target `formalInverseDenom`.
+Its `pair_wF` is likewise omitted because `subst_pair_formalAdd` together with
+`subst_formalW_subst_formalInverse` (`FormalGroup/Inverse.lean`) already supplies it at
+`z₃(q₁, q₂)`.
 
 The source's `pair_intercept_identity₁` and `pair_intercept_identity₂` are
 `subst_pair_formalIntercept_eq_inl` and `subst_pair_formalIntercept_eq_inr` here.
@@ -295,59 +284,6 @@ theorem subst_pair_formalAdd (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoe
       subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
           (formalInverse W) := by
   rw [formalAdd_def, subst_comp_subst_apply (hasSubst_formalThirdRoot W) (hasSubst_pair h₁ h₂)]
-
-/-- The `w`-expansion at the addition series, read at the pair `(q₁, q₂)`:
-`w(F(q₁, q₂)) = -(w(z₃) * u(z₃)⁻¹)`, where `z₃ = z₃(q₁, q₂)` is the third root and `u` is
-`formalInverseDenom`, the denominator of the formal inverse.
-
-This is the one-variable `subst_formalInverse_formalW` carried across by `subst_pair_formalAdd`,
-so the group law's `w` at a pair is never recomputed. The third root is spelled as a `Unit`-family
-substitution, matching `subst_pair_formalThirdRoot_formalW`, so the two rewrite against each
-other. -/
-theorem subst_pair_formalW_formalAdd (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoeff q₂ = 0) :
-    subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalAdd W)) (formalW W) =
-      -(subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) (formalW W) *
-        subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-          (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
-  rw [show (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalAdd W)) =
-      fun _ : Unit ↦ subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-        (formalInverse W) from funext fun _ ↦ subst_pair_formalAdd W h₁ h₂]
-  exact W.subst_formalW_subst_formalInverse
-    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
-
-/-- The denominator of the formal inverse, read at the third root `z₃(q₁, q₂)`, is still a unit:
-it times its `invOfUnit` is `1`. -/
-theorem subst_pair_formalInverseDenom_mul (h₁ : constantCoeff q₁ = 0)
-    (h₂ : constantCoeff q₂ = 0) :
-    subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-        (formalInverseDenom W) *
-        subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-          (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 1 :=
-  W.subst_formalInverseDenom_mul
-    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
-
-/-- The denominator of the formal inverse, read at the third root, written out:
-`u(z₃) = 1 - a₁ z₃ - a₃ w(z₃)`. -/
-theorem subst_pair_formalInverseDenom_eq (h₁ : constantCoeff q₁ = 0)
-    (h₂ : constantCoeff q₂ = 0) :
-    subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-        (formalInverseDenom W) =
-      1 - C W.a₁ * subst (pairSubstitution q₁ q₂) (formalThirdRoot W) -
-        C W.a₃ * subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-            (formalW W) :=
-  W.subst_formalInverseDenom_eq
-    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
-
-/-- The addition series at the pair, written out: `F(q₁, q₂) = -(z₃ * u(z₃)⁻¹)`. -/
-theorem subst_pair_formalAdd_eq (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoeff q₂ = 0) :
-    subst (pairSubstitution q₁ q₂) (formalAdd W) =
-      -(subst (pairSubstitution q₁ q₂)
-          (formalThirdRoot W) *
-        subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-          (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
-  rw [subst_pair_formalAdd W h₁ h₂]
-  exact W.subst_formalInverse_eq
-    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
 
 /-! ### The chord data at the pair, read from either point -/
 

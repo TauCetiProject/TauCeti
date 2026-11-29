@@ -15,8 +15,9 @@ Over a field `KK` equipped with a faithful `MvPowerSeries σ O`-algebra structur
 fraction field of the series ring) such that the base-changed curve
 `WeierstrassCurve.fracCurve W σ KK` has nonzero discriminant, a nonzero parameter
 `q : MvPowerSeries σ O` with vanishing constant coefficient determines a nonsingular affine point
-`WeierstrassCurve.thetaPoint` of `WeierstrassCurve.fracCurve W σ KK`, with coordinates
-`(q / w(q), -1 / w(q))` in the `(z, w)`-chart of `WeierstrassCurve.formalW`.
+`WeierstrassCurve.thetaPoint` of `WeierstrassCurve.fracCurve W σ KK`, coming from the `(z, w)`-chart
+coordinates `(q, w(q))` of `WeierstrassCurve.formalW` with affine `(x, y)`-coordinates
+`(q / w(q), -1 / w(q))`.
 
 ## Main definitions
 
@@ -131,9 +132,9 @@ theorem fracCurve_Δ (W : WeierstrassCurve O) (σ : Type*) (KK : Type*)
 
 variable (W : WeierstrassCurve O) {σ : Type*}
 
-/-- A curve with nonzero discriminant stays nonsingular over a commutative ring on which its
+/-- Nonzero discriminant passes to `fracCurve W σ KK` over any commutative ring on which its
 series ring acts faithfully: `Δ` is carried there by the injective maps `C` and
-`algebraMap (MvPowerSeries σ O) KK`. -/
+`algebraMap (MvPowerSeries σ O) KK` (so `fracCurve W σ KK` is elliptic when `KK` is a field). -/
 theorem fracCurve_Δ_ne_zero {KK : Type*} [CommRing KK] [Algebra (MvPowerSeries σ O) KK]
     [FaithfulSMul (MvPowerSeries σ O) KK] (hΔ : W.Δ ≠ 0) : (fracCurve W σ KK).Δ ≠ 0 := by
   rw [fracCurve_Δ,
@@ -160,8 +161,9 @@ theorem thetaPoint_nonsingular (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     (W.algebraMap_subst_formalW_ne_zero hq hq0)
     hΔ
 
-/-- The point of the base-changed curve carried by the parameter `q`: the solution `(q, w(q))` of
-the `w`-equation, read in `KK` and in the affine coordinates `(q / w, -1 / w)` of the chart. -/
+/-- The point of the base-changed curve carried by the parameter `q`: the `(z, w)`-chart solution
+`(q, w(q))` of the `w`-equation, read in `KK` with affine `(x, y)`-coordinates
+`(q / w(q), -1 / w(q))`. -/
 noncomputable def thetaPoint (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     {q : MvPowerSeries σ O} (hq : constantCoeff q = 0) (hq0 : q ≠ 0) :
     (fracCurve W σ KK).toAffine.Point :=
