@@ -106,6 +106,56 @@ theorem polar_hyperbolicPlane [Invertible (2 : R)] (x y : Fin 2 → R) :
   simp only [QuadraticMap.polar, hyperbolicPlane_apply, Pi.add_apply]
   ring
 
+end CommRing
+
+section Ring
+
+/-- Change of coordinates `(x 0, x 1) ↦ (x 0 + x 1, x 0 - x 1)` from diagonal coordinates on
+`Fin 2 → R` to hyperbolic product coordinates on `R × R`. -/
+def hyperbolicPlaneProdEquiv (R : Type u) [Ring R] [Invertible (2 : R)] :
+    (Fin 2 → R) ≃ₗ[R] R × R where
+  toFun x := (x 0 + x 1, x 0 - x 1)
+  invFun p := ![⅟(2 : R) * (p.1 + p.2), ⅟(2 : R) * (p.1 - p.2)]
+  map_add' x y := by
+    ext <;> simp <;> abel
+  map_smul' c x := by
+    ext <;> simp [mul_add, mul_sub]
+  left_inv x := by
+    ext i
+    fin_cases i <;>
+      simp [← two_mul, ← mul_assoc]
+  right_inv p := by
+    ext <;>
+      simp [← mul_add, ← mul_sub, ← two_mul, ← mul_assoc]
+
+/-- Evaluation of `TauCeti.hyperbolicPlaneProdEquiv` in coordinates. -/
+@[simp]
+theorem hyperbolicPlaneProdEquiv_apply {R : Type u} [Ring R] [Invertible (2 : R)] (x : Fin 2 → R) :
+    hyperbolicPlaneProdEquiv R x = (x 0 + x 1, x 0 - x 1) :=
+  (rfl)
+
+/-- Evaluation of the inverse of `TauCeti.hyperbolicPlaneProdEquiv` in coordinates. -/
+@[simp]
+theorem hyperbolicPlaneProdEquiv_symm_apply {R : Type u} [Ring R] [Invertible (2 : R)]
+    (p : R × R) :
+    (hyperbolicPlaneProdEquiv R).symm p =
+      ![⅟(2 : R) * (p.1 + p.2), ⅟(2 : R) * (p.1 - p.2)] :=
+  (rfl)
+
+end Ring
+
+section CommRing
+
+variable {R : Type u} [CommRing R]
+
+/-- In the product coordinates `TauCeti.hyperbolicPlaneProdEquiv`, the hyperbolic plane
+evaluates to the product of the two coordinates. -/
+theorem hyperbolicPlaneProdEquiv_fst_mul_snd [Invertible (2 : R)] (x : Fin 2 → R) :
+    (hyperbolicPlaneProdEquiv R x).1 * (hyperbolicPlaneProdEquiv R x).2 =
+      hyperbolicPlane R x := by
+  simp only [hyperbolicPlaneProdEquiv_apply, hyperbolicPlane_apply]
+  ring
+
 /-- The hyperbolic plane is nondegenerate when two is invertible. -/
 theorem nondegenerate_hyperbolicPlane [Invertible (2 : R)] :
     (hyperbolicPlane R).Nondegenerate := by

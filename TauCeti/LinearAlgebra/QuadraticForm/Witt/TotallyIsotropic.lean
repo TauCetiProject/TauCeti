@@ -278,48 +278,29 @@ private theorem exists_ker_disjoint_of_isotropic_hyperbolicPlane_prod
     ∃ φ : U →ₗ[K] K,
       LinearMap.ker φ ⊓ LinearMap.ker ((LinearMap.snd K (Fin 2 → K) M).comp f) = ⊥ ∧
         ∀ u ∈ LinearMap.ker φ, Q (((LinearMap.snd K (Fin 2 → K) M).comp f) u) = 0 := by
-  set f₁ : U →ₗ[K] Fin 2 → K := (LinearMap.fst K (Fin 2 → K) M).comp f
+  set f₁ : U →ₗ[K] K × K :=
+    (hyperbolicPlaneProdEquiv K).toLinearMap.comp ((LinearMap.fst K (Fin 2 → K) M).comp f)
   set f₂ : U →ₗ[K] M := (LinearMap.snd K (Fin 2 → K) M).comp f
-  set phiPos : U →ₗ[K] K :=
-    (LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0 + LinearMap.proj 1).comp f₁
-  set phiNeg : U →ₗ[K] K :=
-    (LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0 - LinearMap.proj 1).comp f₁
-  have hphiPos_apply (x : U) : phiPos x = (f x).1 0 + (f x).1 1 := by
-    simp [phiPos, f₁]
-  have hphiNeg_apply (x : U) : phiNeg x = (f x).1 0 - (f x).1 1 := by
-    simp [phiNeg, f₁]
+  set phiPos : U →ₗ[K] K := (LinearMap.fst K K K).comp f₁
+  set phiNeg : U →ₗ[K] K := (LinearMap.snd K K K).comp f₁
   have hQ_eq (x : U) : phiPos x * phiNeg x + Q (f₂ x) = 0 := by
     have h0 := hfQ x
-    simp only [QuadraticMap.prod_apply, hyperbolicPlane_apply] at h0
-    simp only [hphiPos_apply, hphiNeg_apply, f₂, LinearMap.comp_apply, LinearMap.snd_apply]
-    linear_combination h0
+    rw [QuadraticMap.prod_apply, ← hyperbolicPlaneProdEquiv_fst_mul_snd] at h0
+    exact h0
   have hcommon : LinearMap.ker phiPos ⊓ LinearMap.ker phiNeg ⊓ LinearMap.ker f₂ = ⊥ := by
     rw [eq_bot_iff]
-    intro x hx
-    rcases hx with ⟨⟨hxPos, hxNeg⟩, hx2⟩
-    have hxPos' : (f x).1 0 + (f x).1 1 = 0 := by
-      rw [← hphiPos_apply]
-      exact LinearMap.mem_ker.mp hxPos
-    have hxNeg' : (f x).1 0 - (f x).1 1 = 0 := by
-      rw [← hphiNeg_apply]
-      exact LinearMap.mem_ker.mp hxNeg
-    have hx0 : (f x).1 0 = 0 := by
-      have hsum : (2 : K) * (f x).1 0 = 0 := by linear_combination hxPos' + hxNeg'
-      exact (mul_eq_zero.mp hsum).resolve_left (isUnit_of_invertible (2 : K)).ne_zero
-    have hx1 : (f x).1 1 = 0 := by linear_combination hxPos' - hx0
-    have hfst : (f x).1 = 0 := funext fun i ↦ by fin_cases i <;> assumption
-    have hsnd : (f x).2 = 0 := by
-      have h2 := LinearMap.mem_ker.mp hx2
-      simp only [f₂, LinearMap.comp_apply, LinearMap.snd_apply] at h2
-      exact h2
-    have hfx : f x = 0 := Prod.ext hfst hsnd
+    intro x ⟨⟨hxPos, hxNeg⟩, hx2⟩
+    have hf₁ : f₁ x = 0 :=
+      Prod.ext (LinearMap.mem_ker.mp hxPos) (LinearMap.mem_ker.mp hxNeg)
+    have hfst : (f x).1 = 0 :=
+      (hyperbolicPlaneProdEquiv K).injective (hf₁.trans (map_zero _).symm)
+    have hsnd : (f x).2 = 0 := LinearMap.mem_ker.mp hx2
     rw [Submodule.mem_bot]
-    exact hf (hfx.trans (map_zero f).symm)
+    exact hf ((Prod.ext hfst hsnd).trans (map_zero f).symm)
   have hmul : ∀ x ∈ LinearMap.ker f₂, phiPos x * phiNeg x = 0 := by
     intro x hx
     have h0 := hQ_eq x
-    rw [LinearMap.mem_ker.mp hx, Q.map_zero, add_zero] at h0
-    exact h0
+    rwa [LinearMap.mem_ker.mp hx, Q.map_zero, add_zero] at h0
   rcases le_ker_or_le_ker_of_mul_eq_zero hmul with hle | hle
   · refine ⟨phiNeg, ?_, fun u hu ↦ ?_⟩
     · rw [eq_bot_iff]
