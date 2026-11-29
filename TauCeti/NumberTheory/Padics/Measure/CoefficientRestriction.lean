@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.Measure.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Algebra.Algebra
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.ContinuousMap.Algebra
 
 /-!
 # Restriction of measure coefficients along an embedding
@@ -57,11 +58,8 @@ theorem exists_apply_comp_eq_of_apply_comp_mem_range {O K : Type*}
   let F := ((toCLMEquiv ν).restrictScalars O).comp (J.compLeftContinuous O X)
   have hF (f : C(X, O)) : F f = ν ((⟨j, hje.continuous⟩ : C(O, K)).comp f) := by
     have hcomp : J.compLeftContinuous O X f = (⟨j, hje.continuous⟩ : C(O, K)).comp f := by
-      have happ := (ContinuousLinearMap.compLeftContinuous_apply O X J f).trans
-        (AddMonoidHom.compLeftContinuous_apply X J.toLinearMap.toAddMonoidHom J.continuous f)
-      rw [happ]
       ext x
-      simp [ContinuousLinearMap.coe_coe, hJ]
+      simp only [ContinuousLinearMap.compLeftContinuous_apply_apply, hJ, comp_apply, coe_mk]
     simp only [F, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
       coe_toCLMEquiv, hcomp]
   have hmem' (f : C(X, O)) : F.toLinearMap f ∈ (Algebra.linearMap O K).range := by

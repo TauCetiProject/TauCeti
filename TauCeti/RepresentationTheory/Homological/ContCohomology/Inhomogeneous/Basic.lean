@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Evaluation
 public import TauCeti.Topology.Algebra.Monoid
-import TauCeti.RepresentationTheory.Continuous.Intertwining
+import TauCeti.Topology.ContinuousMap.Algebra
 
 /-!
 # The complex of continuous inhomogeneous cochains
@@ -250,7 +250,8 @@ private theorem compLeftContinuous_comm_continuousInhomogeneousCochains_d (f : X
           (f.hom.toContinuousLinearMap.compLeftContinuous k (Fin (n + 1) → G)).toLinearMap := by
   ext a x : 3
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, CochainComplex.of_d, ModuleCat.hom_ofHom]
-  simp only [ContIntertwiningMap.compLeftContinuous_apply_apply,
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLeftContinuous_apply_apply,
+    ContIntertwiningMap.toContinuousLinearMap_apply,
     continuousInhomogeneousCochainsD_apply, map_add, map_sum, map_zsmul, hom_comm_apply]
 
 /-- The map on continuous inhomogeneous cochains induced by a continuous equivariant linear map
@@ -274,8 +275,9 @@ theorem continuousInhomogeneousCochainsMap_f_apply (f : X ⟶ Y) (n : ℕ)
     (a : C(Fin n → G, X.V)) (x : Fin n → G) :
     ((continuousInhomogeneousCochainsMap (hX := hX) (hY := hY) f).f n).hom a x =
       f.hom (a x) := by
-  rw [continuousInhomogeneousCochainsMap_f, ModuleCat.hom_ofHom]
-  exact f.hom.compLeftContinuous_apply_apply a x
+  rw [continuousInhomogeneousCochainsMap_f, ModuleCat.hom_ofHom, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.compLeftContinuous_apply_apply,
+    ContIntertwiningMap.toContinuousLinearMap_apply]
 
 /-- The identity on coefficients induces the identity on continuous inhomogeneous cochains. -/
 @[simp]

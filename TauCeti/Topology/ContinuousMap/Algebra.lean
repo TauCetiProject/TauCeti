@@ -14,6 +14,10 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 /-!
 # Algebraic operations on continuous maps
 
+`ContinuousLinearMap.compLeftContinuous_apply_apply` evaluates continuous linear postcomposition
+at a point using Mathlib's `ContinuousLinearMap.compLeftContinuous_apply` and
+`AddMonoidHom.compLeftContinuous_apply`.
+
 When a bundled continuous map `f : C(X, M₀)` into a topological monoid with zero is a unit,
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
@@ -32,6 +36,24 @@ public section
 
 open Set TopologicalSpace
 open scoped Ring
+
+namespace ContinuousLinearMap
+
+/-- Postcomposing a continuous map with a continuous linear map applies the linear map to
+the value at each point. -/
+theorem compLeftContinuous_apply_apply {R X V W : Type*} [Semiring R] [TopologicalSpace X]
+    [AddCommMonoid V] [TopologicalSpace V] [ContinuousAdd V] [Module R V] [ContinuousConstSMul R V]
+    [AddCommMonoid W] [TopologicalSpace W] [ContinuousAdd W] [Module R W] [ContinuousConstSMul R W]
+    (g : V →L[R] W) (f : C(X, V)) (x : X) :
+    g.compLeftContinuous R X f x = g (f x) := by
+  have hcomp : g.compLeftContinuous R X f =
+      (⟨g.toLinearMap.toAddMonoidHom, g.continuous⟩ : C(V, W)).comp f :=
+    (compLeftContinuous_apply R X g f).trans
+      (AddMonoidHom.compLeftContinuous_apply X g.toLinearMap.toAddMonoidHom g.continuous f)
+  simpa only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, LinearMap.toAddMonoidHom_coe,
+    coe_coe] using congrArg (fun c : C(X, W) ↦ c x) hcomp
+
+end ContinuousLinearMap
 
 namespace ContinuousMap
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!
 # Evaluating the coinduced resolution at tuples of group elements
@@ -89,7 +90,7 @@ theorem resolutionEval_resolutionMap_apply {H : Type v} [Group H] [TopologicalSp
       resolutionEval_zero_apply, resolutionEval_zero_apply]
   | succ n ih =>
     rw [resolutionEval_succ_apply, resolutionEval_succ_apply,
-      ContinuousCohomology.resolutionMap_succ, hom_ofHom, ContRepresentation.coind₁ResMap_apply]
+      TauCeti.ContinuousCohomology.resolutionMap_succ_apply φ f n F (x 0)]
     rw [← Fin.comp_tail]
     exact ih _ (Fin.tail x)
 
