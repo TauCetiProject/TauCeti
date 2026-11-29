@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.RingedSpace.Stalks
+public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.Topology.Sheaves.Presheaf
 
@@ -46,8 +46,6 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.Hom.iso_hom_appLE_comp_inv_appLE`,
   `AlgebraicGeometry.PresheafedSpace.Hom.iso_inv_appLE_eq`: cancellation and inverse identification
   for `appLE` of an isomorphism of presheafed spaces.
-* `AlgebraicGeometry.PresheafedSpace.stalkMap_germ_appLE`: compatibility of `stalkMap` with
-  `Hom.appLE` on germs.
 -/
 
 public section
@@ -203,15 +201,5 @@ theorem iso_inv_appLE_eq {X Y : PresheafedSpace.{v, u, w} C} (e : X ≅ Y)
     iso_hom_appLE_comp_inv_appLE, Category.comp_id]
 
 end Hom
-
-/-- For a morphism `f : X ⟶ Y` of presheafed spaces and matching opens `V ≤ f⁻¹ U`, the stalk map
-of `f` at `x ∈ V` sends the germ of a section over `U` to the germ of its `appLE` image over `V`. -/
-@[elementwise, reassoc]
-theorem stalkMap_germ_appLE {C : Type u} [Category.{v} C] [Limits.HasColimits C]
-    {X Y : PresheafedSpace.{_, _, v} C} (f : X ⟶ Y) (U : Opens Y) (V : Opens X)
-    (hWV : V ≤ (Opens.map f.base).obj U) (x : X) (hxU : f.base x ∈ U) (hxV : x ∈ V) :
-    Y.presheaf.germ U (f.base x) hxU ≫ f.stalkMap x =
-      f.appLE U V hWV ≫ X.presheaf.germ V x hxV := by
-  rw [stalkMap_germ, Hom.appLE_def, Category.assoc, TopCat.Presheaf.germ_res]
 
 end AlgebraicGeometry.PresheafedSpace
