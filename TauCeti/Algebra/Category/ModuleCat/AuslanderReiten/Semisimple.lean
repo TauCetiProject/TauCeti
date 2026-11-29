@@ -20,8 +20,8 @@ import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 
 Over a semisimple ring every indecomposable module is simple, and Schur's lemma leaves no
 irreducible maps between simple modules. Thus every vertex of the valued quiver is its own weak
-component. In particular, for the product of a field with itself there are two components,
-corresponding to the simple modules of the two factors.
+component. In particular, for the product of two fields there are two components, corresponding
+to the simple modules of the two factors.
 
 The description uses the definition of the valued Auslander–Reiten quiver in Auslander, Reiten
 and Smalø, *Representation Theory of Artin Algebras*, Cambridge University Press (1995),
@@ -92,16 +92,20 @@ theorem equivWeaklyConnectedComponentOfIsSemisimpleRing_symm_mk
       (Quiver.WeaklyConnectedComponent.mk (ValuedQuiver.of a)) = a :=
   (equivWeaklyConnectedComponentOfIsSemisimpleRing R P).symm_apply_apply a
 
-/-- The valued Auslander–Reiten quiver of `k × k` has exactly two weak components. -/
-theorem card_weaklyConnectedComponent_valuationMatrix_prod_field (k : Type u) [Field k] :
+/-- For fields `k` and `ℓ` that are algebras over a commutative ring `R`, the valued
+Auslander–Reiten quiver of `k × ℓ` over `R` has exactly two weak components. -/
+theorem card_weaklyConnectedComponent_valuationMatrix_prod_field (R : Type*) [CommRing R]
+    (k ℓ : Type*) [Field k] [Field ℓ] [Algebra R k] [Algebra R ℓ]
+    [Small.{w} k] [Small.{w} ℓ] :
     Nat.card (Quiver.WeaklyConnectedComponent
-      (ValuedQuiver (valuationMatrix k fun M : ModuleCat.{u} (k × k) ↦
-        Module.Finite (k × k) M))) = 2 := by
-  rw [← Nat.card_congr (equivWeaklyConnectedComponentOfIsSemisimpleRing k
-      fun M : ModuleCat.{u} (k × k) ↦ Module.Finite (k × k) M),
+      (ValuedQuiver (valuationMatrix R fun M : ModuleCat.{w} (k × ℓ) ↦
+        Module.Finite (k × ℓ) M))) = 2 := by
+  rw [← Nat.card_congr (equivWeaklyConnectedComponentOfIsSemisimpleRing R
+      fun M : ModuleCat.{w} (k × ℓ) ↦ Module.Finite (k × ℓ) M),
     Nat.card_congr IrreducibleMorphismQuiver.equivSkeleton,
     card_skeleton_finite_indecomposable_eq_card_maximalSpectrum,
-    ← Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × k)),
-    Nat.card_congr (PrimeSpectrum.primeSpectrumProd k k), Nat.card_sum, Nat.card_unique]
+    ← Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × ℓ)),
+    Nat.card_congr (PrimeSpectrum.primeSpectrumProd k ℓ), Nat.card_sum, Nat.card_unique,
+    Nat.card_unique]
 
 end TauCeti.IrreducibleMorphismQuiver
