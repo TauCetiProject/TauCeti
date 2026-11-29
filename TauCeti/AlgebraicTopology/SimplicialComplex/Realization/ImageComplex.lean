@@ -140,16 +140,16 @@ geometric simplicial complex with finitely many faces. -/
 theorem exists_finite_space_eq_range_realization_coe [Finite ι] (K : AbstractSimplicialComplex ι) :
     ∃ L : Geometry.SimplicialComplex ℝ (ι → ℝ),
       L.faces.Finite ∧ L.space = range fun x : Realization K => (x.val : ι → ℝ) := by
-  classical
   let := Fintype.ofFinite ι
-  let e := Finsupp.linearEquivFunOnFinite ℝ ℝ ι
-  refine ⟨K.standardGeometricComplex.map e e.injective.injOn
-    (fun _ _ => ⟨e.toLinearMap.toAffineMap, fun _ _ => rfl⟩), ?_, ?_⟩
-  · rw [Geometry.SimplicialComplex.finite_faces_map_iff,
-      toPreAbstractSimplicialComplex_standardGeometricComplex,
-      PreAbstractSimplicialComplex.faces_map]
-    exact (Set.toFinite K.faces).image _
-  · rw [Geometry.SimplicialComplex.space_map]
-    exact Set.image_eq_range e _
+  have hcoords : K.linearExtension (Pi.basisFun ℝ ι) =
+      (fun x : Realization K => (x.val : ι → ℝ)) := by
+    funext x i
+    simpa only [linearExtension_apply, Pi.basisFun_repr] using
+      congrArg (fun v : ι →₀ ℝ => v i) ((Pi.basisFun ℝ ι).repr_linearCombination x.val)
+  refine ⟨K.imageComplex (Pi.basisFun ℝ ι) ?_,
+    finite_faces_imageComplex_iff.mpr (Set.toFinite _), ?_⟩
+  · rw [hcoords]
+    exact injective_realization_coe K
+  · rw [space_imageComplex, hcoords]
 
 end AbstractSimplicialComplex
