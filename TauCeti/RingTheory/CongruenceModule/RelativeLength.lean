@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Length
-import Mathlib.RingTheory.DiscreteValuationRing.TFAE
+public import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.RingTheory.CongruenceModule.Basic
 import TauCeti.RingTheory.Length.Endomorphism
@@ -16,7 +16,7 @@ import TauCeti.RingTheory.Length.Endomorphism
 /-!
 # Length of a relative congruence module
 
-For a point-separating subalgebra of a finite product of a discrete valuation ring, the
+For a point-separating subalgebra of a finite product of a principal ideal domain, the
 congruence quotient of a lattice along a subset of points has length bounded by the sum of the
 colengths of the pointwise relative congruence ideals, weighted by the corresponding ranks.
 The proof filters the quotient by successively imposing vanishing at each point of the subset.
@@ -89,7 +89,7 @@ private theorem mem_torsionBySet_supportIdeal_insert [DecidableEq X] [IsDomain O
   rw [sub_smul, smul_assoc, smul_assoc, hbm, smul_zero, sub_zero] at h
   exact (smul_eq_zero_iff_right hbx).mp h
 
-variable [IsDomain O] [IsDiscreteValuationRing O] [Module.Finite O M]
+variable [IsDomain O] [IsPrincipalIdealRing O] [Module.Finite O M]
   [Module.IsTorsionFree O M]
 
 private theorem length_coordinate_step [DecidableEq X] {Z S : Finset X} {x : X} (hx : x ∈ Z)
@@ -153,11 +153,11 @@ private theorem length_coordinate_step [DecidableEq X] {Z S : Finset X} {x : X} 
       hga, sub_self]
   exact mem_sup.mpr ⟨_, hk hdiff, _, ⟨hgn, hgP⟩, sub_add_cancel _ _⟩
 
-/-- For a finite torsion-free module over a DVR with an action of a point-separating
+/-- For a finite torsion-free module over a PID with an action of a point-separating
 subalgebra of functions, the relative congruence quotient has length at most the sum of the
 pointwise relative congruence lengths weighted by the ranks of the point eigenspaces. -/
 theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
-    {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    {O : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O]
     {X : Type*} [Finite X]
     (A : Subalgebra O (X → O)) (hsep : ∀ x y : X, x ≠ y → ∃ f ∈ A, f x ≠ f y)
     {M : Type*} [AddCommGroup M] [Module O M] [Module A M] [IsScalarTower O A M]
