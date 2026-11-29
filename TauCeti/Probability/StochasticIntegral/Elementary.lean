@@ -586,6 +586,34 @@ theorem integral_zero : H.integral 0 = 0 := by
   rw [← H.integratorLinearMap_apply]
   exact H.integratorLinearMap.map_zero
 
+/-- Elementary integration distributes over addition of integrators. -/
+@[simp]
+theorem integral_add (X Y : ℝ≥0 → Ω → ℝ) :
+    H.integral (X + Y) = H.integral X + H.integral Y := by
+  rw [← H.integratorLinearMap_apply, H.integratorLinearMap.map_add,
+    H.integratorLinearMap_apply, H.integratorLinearMap_apply]
+
+/-- Elementary integration commutes with scalar multiplication of the integrator. -/
+@[simp]
+theorem integral_smul (c : ℝ) (X : ℝ≥0 → Ω → ℝ) :
+    H.integral (c • X) = c • H.integral X := by
+  rw [← H.integratorLinearMap_apply, H.integratorLinearMap.map_smul,
+    H.integratorLinearMap_apply]
+
+/-- Elementary integration commutes with negation of the integrator. -/
+@[simp]
+theorem integral_neg (X : ℝ≥0 → Ω → ℝ) :
+    H.integral (-X) = -H.integral X := by
+  rw [← H.integratorLinearMap_apply, H.integratorLinearMap.map_neg,
+    H.integratorLinearMap_apply]
+
+/-- Elementary integration distributes over subtraction of integrators. -/
+@[simp]
+theorem integral_sub (X Y : ℝ≥0 → Ω → ℝ) :
+    H.integral (X - Y) = H.integral X - H.integral Y := by
+  rw [← H.integratorLinearMap_apply, H.integratorLinearMap.map_sub,
+    H.integratorLinearMap_apply, H.integratorLinearMap_apply]
+
 /-- Every `ElementaryProcess` has a monotone-grid, left-measurable, uniformly bounded
 simple-holding presentation with the same represented process and elementary integrals. -/
 theorem exists_simpleHolding_eq :
@@ -633,68 +661,6 @@ theorem integral_congr_of_ae_eq_nnvolume_prod {ℱ 𝒢 : Filtration ℝ≥0 mΩ
   filter_upwards [h] with ω hω t
   rw [hHg X, hKg X]
   exact hω t
-
-/-- Two canonical elementary processes agreeing `timeMeasure T`-almost everywhere at sample `ω`
-have identical elementary integrals through `T` against any integrator. -/
-theorem integral_congr_of_ae_eq_timeMeasure {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
-    {H : ElementaryProcess ℱ} {K : ElementaryProcess 𝒢} {T : ℝ≥0} (ω : Ω)
-    (hHK : (fun u ↦ H.toProcess u ω) =ᵐ[Probability.timeMeasure T] fun u ↦ K.toProcess u ω)
-    (X : ℝ≥0 → Ω → ℝ) {t : ℝ≥0} (ht : t ≤ T) :
-    H.integral X t ω = K.integral X t ω := by
-  obtain ⟨n, τ, a, hτ, -, -, hHp, hHg⟩ := H.exists_simpleHolding_eq
-  obtain ⟨m, ρ, b, hρ, -, -, hKp, hKg⟩ := K.exists_simpleHolding_eq
-  let e : ℝ≥0 ↪o ℝ := OrderEmbedding.subtype _
-  have he : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
-    NNReal.isClosedEmbedding_coe.measurableEmbedding
-  have hτ' : MonotoneOn (fun j ↦ e (τ j)) (Set.Iic n) := e.monotone.comp_monotoneOn hτ
-  have hρ' : MonotoneOn (fun j ↦ e (ρ j)) (Set.Iic m) := e.monotone.comp_monotoneOn hρ
-  have hmap : (Probability.timeMeasure T).map ((↑) : ℝ≥0 → ℝ) =
-      volume.restrict (Set.Ioc (0 : ℝ) T) := by
-    ext s hs
-    rw [he.map_apply, Probability.timeMeasure_apply T (he.measurable hs), Measure.restrict_apply hs]
-    congr 1
-    ext x
-    simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Ioc]
-    refine ⟨?_, fun hx ↦ ⟨x.toNNReal, ?_, Real.coe_toNNReal x hx.2.1.le⟩⟩
-    · rintro ⟨y, ⟨hy, hy0, hyT⟩, rfl⟩
-      exact ⟨hy, NNReal.coe_pos.2 hy0, NNReal.coe_le_coe.2 hyT⟩
-    · rw [Real.coe_toNNReal x hx.2.1.le]
-      exact ⟨hx.1, Real.toNNReal_pos.2 hx.2.1, Real.toNNReal_le_iff_le_coe.2 hx.2.2⟩
-  have hT : (fun u ↦ Finance.simpleHolding (fun j ↦ e (τ j)) n a u ω)
-      =ᵐ[volume.restrict (Set.Ioc (0 : ℝ) T)]
-      fun u ↦ Finance.simpleHolding (fun j ↦ e (ρ j)) m b u ω := by
-    rw [← hmap]
-    apply he.ae_map_iff.mpr
-    filter_upwards [hHK] with u hu
-    have hu' : Finance.simpleHolding τ n a u ω = Finance.simpleHolding ρ m b u ω := by
-      simpa only [← hHp, ← hKp] using hu
-    exact (Finance.simpleHolding_map τ n a e u ω).trans
-      (hu'.trans (Finance.simpleHolding_map ρ m b e u ω).symm)
-  have ht_ae : (fun u ↦ Finance.simpleHolding (fun j ↦ e (τ j)) n a u ω)
-      =ᵐ[volume.restrict (Set.Ioc (0 : ℝ) (e t))]
-      fun u ↦ Finance.simpleHolding (fun j ↦ e (ρ j)) m b u ω :=
-    ae_restrict_of_ae_restrict_of_subset
-      (Set.Ioc_subset_Ioc_right (NNReal.coe_le_coe.mpr ht)) hT
-  have h := Finance.simpleGains_congr_on_horizon_of_ae_eq (X := fun u ↦ X u.toNNReal)
-    (t := e t) hτ' hρ' (τ 0).coe_nonneg (ρ 0).coe_nonneg ω ht_ae
-  have he_nn (u : ℝ≥0) : (e u).toNNReal = u := Real.toNNReal_coe
-  rw [hHg X, hKg X]
-  simpa only [Finance.simpleGains_map τ n a _ e e.monotone,
-    Finance.simpleGains_map ρ m b _ e e.monotone, he_nn] using h
-
-/-- Two canonical elementary processes agreeing `(timeMeasure T).prod P`-almost everywhere have
-identical elementary integrals simultaneously through `T` outside one `P`-null set. -/
-theorem integral_congr_of_ae_eq_timeMeasure_prod {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
-    {P : Measure Ω} [SFinite P] {H : ElementaryProcess ℱ} {K : ElementaryProcess 𝒢}
-    {T : ℝ≥0}
-    (hHK : Function.uncurry H.toProcess =ᵐ[(Probability.timeMeasure T).prod P]
-      Function.uncurry K.toProcess)
-    (X : ℝ≥0 → Ω → ℝ) :
-    ∀ᵐ ω ∂P, ∀ t ≤ T, H.integral X t ω = K.integral X t ω := by
-  have hswap := Measure.ae_ae_of_ae_prod
-    ((Measure.measurePreserving_swap (μ := P)
-      (ν := Probability.timeMeasure T)).quasiMeasurePreserving.ae hHK)
-  exact hswap.mono fun ω hω t ht ↦ integral_congr_of_ae_eq_timeMeasure ω hω X ht
 
 /-- `ElementaryIntegrand.toElementaryProcess` preserves elementary integrals. -/
 @[simp]
@@ -943,6 +909,41 @@ theorem sub_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
       H.clipIocMul hst hξ hCξ - K.clipIocMul hst hξ hCξ := by
   ext u ω
   by_cases h : s < u ∧ u ≤ t <;> simp [h, mul_sub]
+
+/-- Two canonical elementary processes agreeing `timeMeasure T`-almost everywhere at sample `ω`
+have identical elementary integrals through `T` against any integrator. -/
+theorem integral_congr_of_ae_eq_timeMeasure {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
+    {H : ElementaryProcess ℱ} {K : ElementaryProcess 𝒢} {T : ℝ≥0} (ω : Ω)
+    (hHK : (fun u ↦ H.toProcess u ω) =ᵐ[Probability.timeMeasure T] fun u ↦ K.toProcess u ω)
+    (X : ℝ≥0 → Ω → ℝ) {t : ℝ≥0} (ht : t ≤ T) :
+    H.integral X t ω = K.integral X t ω := by
+  let H' := H.clipIocMul (bot_le : (0 : ℝ≥0) ≤ T) (stronglyMeasurable_const (b := (1 : ℝ)))
+    (Cξ := 1) fun _ ↦ by simp
+  let K' := K.clipIocMul (bot_le : (0 : ℝ≥0) ≤ T) (stronglyMeasurable_const (b := (1 : ℝ)))
+    (Cξ := 1) fun _ ↦ by simp
+  have hae : (fun u ↦ H'.toProcess u ω) =ᵐ[TauCeti.nnvolume] fun u ↦ K'.toProcess u ω := by
+    have h_ind : (Set.Ioc 0 T).indicator (fun u ↦ H.toProcess u ω) =ᵐ[TauCeti.nnvolume]
+        (Set.Ioc 0 T).indicator (fun u ↦ K.toProcess u ω) := by
+      rw [← ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc]
+      simpa only [Probability.timeMeasure_def, TauCeti.nnvolume_def] using hHK
+    filter_upwards [h_ind] with u hu
+    simpa [H', K', Set.indicator_apply, Set.mem_Ioc] using hu
+  have h := integral_congr_of_ae_eq_nnvolume ω hae X t
+  simpa [H', K', min_eq_left ht] using h
+
+/-- Two canonical elementary processes agreeing `(timeMeasure T).prod P`-almost everywhere have
+identical elementary integrals simultaneously through `T` outside one `P`-null set. -/
+theorem integral_congr_of_ae_eq_timeMeasure_prod {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
+    {P : Measure Ω} [SFinite P] {H : ElementaryProcess ℱ} {K : ElementaryProcess 𝒢}
+    {T : ℝ≥0}
+    (hHK : Function.uncurry H.toProcess =ᵐ[(Probability.timeMeasure T).prod P]
+      Function.uncurry K.toProcess)
+    (X : ℝ≥0 → Ω → ℝ) :
+    ∀ᵐ ω ∂P, ∀ t ≤ T, H.integral X t ω = K.integral X t ω := by
+  have hswap := Measure.ae_ae_of_ae_prod
+    ((Measure.measurePreserving_swap (μ := P)
+      (ν := Probability.timeMeasure T)).quasiMeasurePreserving.ae hHK)
+  exact hswap.mono fun ω hω t ht ↦ integral_congr_of_ae_eq_timeMeasure ω hω X ht
 
 /-- A one-interval elementary process. The height is selected at `s`, not at `t`. -/
 def single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
