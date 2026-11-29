@@ -181,4 +181,34 @@ theorem exists_le_weight_of_mem_vanishingIdeal_pow [Field K] [Fintype ι] [Finty
       exact b_span β γ hβ ((Nat.cast_lt (α := ℝ)).1 (by linarith [h_low α hα]))
   exact hf_ne ((range_ker_disjoint h_indep).le_bot ⟨hf_span, mem_ker hf⟩)
 
+/-- A linear combination of vectors whose images under `a y` are powers of coordinates of
+`z y` of weight below one is represented by a polynomial of weight below one. -/
+theorem exists_eval_eq_linearMap_of_mem_span {σ M Y L : Type*} [CommSemiring L]
+    [AddCommMonoid M] [Module L M]
+    {o : σ → ℕ} {z : Y → σ → L} {a : Y → M →ₗ[L] L} {S : Set M}
+    (hS : ∀ u ∈ S, ∃ v e, e < o v ∧ ∀ y, a y u = z y v ^ e) {u : M}
+    (hu : u ∈ Submodule.span L S) :
+    ∃ g : MvPolynomial σ L, (∀ α ∈ g.support, Finsupp.weight (fun v ↦ (o v : ℝ))⁻¹ α < 1) ∧
+      ∀ y, eval (z y) g = a y u := by
+  classical
+  induction hu using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨v, e, he, h_eval⟩ := hS u hu
+    refine ⟨X v ^ e, fun α hα ↦ ?_, fun y ↦ by simp [h_eval]⟩
+    rw [X_pow_eq_monomial] at hα
+    obtain rfl := Finset.mem_singleton.mp (support_monomial_subset hα)
+    have ho : (0 : ℝ) < o v := by exact_mod_cast (Nat.zero_le e).trans_lt he
+    rw [Finsupp.weight_single, Pi.inv_apply, nsmul_eq_mul, mul_inv_lt_iff₀ ho, one_mul]
+    exact_mod_cast he
+  | zero => exact ⟨0, by simp, by simp⟩
+  | add u w _ _ hu hw =>
+    obtain ⟨g, hg, hge⟩ := hu
+    obtain ⟨h, hh, hhe⟩ := hw
+    refine ⟨g + h, fun α hα ↦ ?_, fun y ↦ by simp [hge, hhe]⟩
+    rcases Finset.mem_union.mp (MvPolynomial.support_add hα) with hα | hα
+    exacts [hg α hα, hh α hα]
+  | smul c u _ hu =>
+    obtain ⟨g, hg, hge⟩ := hu
+    exact ⟨c • g, fun α hα ↦ hg α (MvPolynomial.support_smul hα), fun y ↦ by simp [hge]⟩
+
 end TauCeti

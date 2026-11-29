@@ -6,28 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
-public import Mathlib.RingTheory.Nullstellensatz
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Data.Matrix.Basis
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.MvPolynomial.CombinatorialNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 
 /-!
 # A deep form has a costly coefficient
 
-Let `T` be a Frobenius cycle over an integral domain `K` of characteristic `p`. Give the variable
+Let `T` be a Frobenius cycle over a reduced ring `K` of characteristic `p`. Give the variable
 `x (b, s)` the weight `0` if it is shallow for `r`, `1 / P` if it is deep and `b < 2 r`, and
 `1 / P ^ (2 r)` if it is deep and `2 r ≤ b`. For `2 r ≤ k`, every nonzero form all of whose
 translates by `GL_k(W)` have only monomials of depth at least `τ` has a nonzero coefficient at
-an exponent of weight at least `τ`.
+an exponent of weight at least `τ`. The restriction to those exponents is therefore injective on
+deep forms, bounding the dimension over a field by the number of such exponents.
 
-Write `k = 2 r + m`. The proof translates the form by the unipotent matrices `1 - A`, where `A`
-has `r (m + 1)` entries, lifted from the residue field, in the rows `b < r`: one in the column
-`r + b` and one in each column `≥ 2 r`. Read with the shallow variables as constants in the field
-of rational functions, the form vanishes to order `τ` at the point attached to each `A`. These
-`q ^ (r (m + 1))` points satisfy equations `x v ^ κ v = g v` with `g v` of weight below `1`
+Write `k = 2 r + m`. The proof translates the form by the unipotent matrices `1 + A`, with
+inverse `1 - A`. In each row `b < r`, the entries of `A` in column `r + b` and each column
+`≥ 2 r` are lifted from the residue field. Over the field of rational functions in the shallow
+variables, the specialization vanishes to order at least `τ` at the point attached to each `A`.
+These `q ^ (r (m + 1))` points satisfy equations `x v ^ κ v = g v` with `g v` of weight below `1`
 (Frobenius powers of the linear forms in the entries of `A`, solved by a Vandermonde-type
 determinant with disjoint columns), so the weighted Combinatorial Nullstellensatz applies.
 
@@ -59,30 +63,21 @@ variable {W : Type*} [CommRing W] [IsLocalRing W] {R : Type*} [CommRing R] {N k 
 /-- The order `κ x = P ^ e` of the variable `x` in the count of common zeros: `e = 2 r` if `x` is
 deep and `2 r ≤ b`, `e = 1` if it is deep and `b < 2 r`, and `e = 0` if it is shallow, so that
 `1 / κ x` is the weight of a deep variable. -/
+private def deepOrderExponent (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) : ℕ :=
+  if T.IsDeep r x then if 2 * r ≤ (x.1 : ℕ) then 2 * r else 1 else 0
+
 private def deepOrder (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) : ℕ :=
-  T.P ^ if T.IsDeep r x then if 2 * r ≤ (x.1 : ℕ) then 2 * r else 1 else 0
+  T.P ^ T.deepOrderExponent r x
+
+private theorem deepOrder_eq_pow (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N) :
+    T.deepOrder r x = T.P ^ T.deepOrderExponent r x := rfl
 
 private theorem nsmul_inv_deepOrder (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k × ZMod N)
     (e : ℕ) : (if T.IsDeep r x then e else 0) • ((T.deepOrder r x : ℕ) : ℝ)⁻¹ =
       e • if T.IsDeep r x then if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹
         else (T.P : ℝ)⁻¹ else 0 := by
-  unfold deepOrder
+  unfold deepOrder deepOrderExponent
   split_ifs <;> simp
-
-/-- Shifting the letter by one swaps deep and shallow, so half of the letters make `(b, s)`
-deep. -/
-private theorem two_mul_sum_isDeep [NeZero N] (T : FrobeniusCycle W R N) (r : ℕ) (b : Fin k) :
-    2 * ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) = N := by
-  have h_pair (s : ZMod N) : (if T.IsDeep r (b, s + 1) then 1 else 0) +
-      (if T.IsDeep r (b, s) then 1 else 0) = 1 := by
-    simp only [isDeep_iff, T.isEven_add_one]
-    cases T.isEven s <;> by_cases hb : r ≤ (b : ℕ) <;> simp [hb]
-  have h_shift : ∑ s : ZMod N, (if T.IsDeep r (b, s + 1) then 1 else 0) =
-      ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) :=
-    Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun s ↦ if T.IsDeep r (b, s) then 1 else 0
-  have h := Finset.sum_congr rfl fun s (_ : s ∈ Finset.univ) ↦ h_pair s
-  rw [Finset.sum_add_distrib, h_shift] at h
-  simpa [two_mul] using h
 
 /-- The product of the orders is the number `q ^ (r (m + 1))` of families of `r (m + 1)`
 residues. -/
@@ -97,8 +92,9 @@ private theorem prod_deepOrder [NeZero N] (T : FrobeniusCycle W R N) (r m : ℕ)
       simp only [c, Fin.val_natAdd]; split_ifs <;> omega
     simp only [h1, h2, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
     ring
-  have h_sum : ∑ x : Fin (2 * r + m) × ZMod N, (if T.IsDeep r x then c x.1 else 0) =
+  have h_sum : ∑ x : Fin (2 * r + m) × ZMod N, T.deepOrderExponent r x =
       N * (r * (m + 1)) := by
+    change (∑ x : Fin (2 * r + m) × ZMod N, if T.IsDeep r x then c x.1 else 0) = _
     refine Nat.eq_of_mul_eq_mul_left two_pos ?_
     calc 2 * ∑ x : Fin (2 * r + m) × ZMod N, (if T.IsDeep r x then c x.1 else 0)
         = ∑ b, c b * N := by
@@ -110,22 +106,21 @@ private theorem prod_deepOrder [NeZero N] (T : FrobeniusCycle W R N) (r m : ℕ)
             exact Finset.sum_congr rfl fun s _ ↦ by split_ifs <;> simp
           rw [h_s, mul_left_comm, T.two_mul_sum_isDeep r b]
       _ = 2 * (N * (r * (m + 1))) := by rw [← Finset.sum_mul, h_c]; ring
-  rw [T.q_def, ← pow_mul, ← h_sum, ← Finset.prod_pow_eq_pow_sum]
-  rfl
+  simp only [deepOrder_eq_pow, Finset.prod_pow_eq_pow_sum, h_sum, T.q_def, pow_mul]
 
 /-! ### The positions of the entries -/
 
 variable {r m : ℕ}
 
-/-- The row `b < r` of the position `(b, l)`. -/
-private def entryRow (t : Fin r × Option (Fin m)) : Fin (2 * r + m) := ⟨t.1, by omega⟩
+/-- The embedding of the first `r` rows. -/
+private def entryRow (b : Fin r) : Fin (2 * r + m) := ⟨b, by omega⟩
 
 /-- The column of the position `(b, l)`: `r + b` if `l` is `none`, `2 r + l` otherwise. -/
 private def entryCol : Fin r × Option (Fin m) → Fin (2 * r + m)
   | (b, none) => ⟨r + b, by omega⟩
   | (_, some l) => ⟨2 * r + l, by omega⟩
 
-private theorem entryRow_lt (t : Fin r × Option (Fin m)) : (entryRow t : ℕ) < r := t.1.isLt
+private theorem entryRow_lt (b : Fin r) : (entryRow (m := m) b : ℕ) < r := b.isLt
 
 private theorem le_entryCol (t : Fin r × Option (Fin m)) : r ≤ (entryCol t : ℕ) := by
   obtain ⟨b, _ | l⟩ := t <;> simp only [entryCol] <;> omega
@@ -149,28 +144,24 @@ private theorem entryCol_eq_entryCol_none_iff (t : Fin r × Option (Fin m)) (b :
 /-- The matrix with the entry `a t` at each position `t`. -/
 private def entryMatrix (a : Fin r × Option (Fin m) → W) :
     Matrix (Fin (2 * r + m)) (Fin (2 * r + m)) W :=
-  Matrix.of fun b c ↦
-    ∑ t : Fin r × Option (Fin m), if entryRow t = b ∧ entryCol t = c then a t else 0
+  ∑ t, Matrix.single (entryRow t.1) (entryCol t) (a t)
+
+omit [IsLocalRing W] in
+private theorem entryMatrix_apply (a : Fin r × Option (Fin m) → W) (b c : Fin (2 * r + m)) :
+    entryMatrix a b c = ∑ t, if entryRow t.1 = b ∧ entryCol t = c then a t else 0 := by
+  simp [entryMatrix, Matrix.single_apply, eq_comm]
 
 omit [IsLocalRing W] in
 private theorem entryMatrix_mul_self (a : Fin r × Option (Fin m) → W) :
     entryMatrix a * entryMatrix a = 0 := by
-  ext b c
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  refine Finset.sum_eq_zero fun d _ ↦ ?_
-  simp only [entryMatrix, of_apply, Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_eq_zero fun t _ ↦ Finset.sum_eq_zero fun t' _ ↦ ?_
-  split_ifs with h h'
-  · have := le_entryCol t
-    have := le_entryCol t'
-    have := entryRow_lt t
-    have := entryRow_lt t'
-    have := congrArg Fin.val h.1
-    have := congrArg Fin.val h.2
-    have := congrArg Fin.val h'.1
-    have := congrArg Fin.val h'.2
-    omega
-  all_goals simp
+  unfold entryMatrix
+  rw [Finset.sum_mul]
+  simp only [Finset.mul_sum]
+  refine Finset.sum_eq_zero fun t _ ↦ Finset.sum_eq_zero fun u _ ↦ ?_
+  have h : entryCol t ≠ entryRow u.1 := by
+    intro h
+    exact (not_le_of_gt (entryRow_lt (m := m) u.1)) (h ▸ le_entryCol t)
+  exact Matrix.single_mul_single_of_ne (c := a t) _ _ _ h (a u)
 
 /-- The unipotent matrix `1 + A`, with inverse `1 - A`. -/
 private def unipotent (a : Fin r × Option (Fin m) → W) : GL (Fin (2 * r + m)) W :=
@@ -190,8 +181,8 @@ private noncomputable def lift : IsLocalRing.ResidueField W → W :=
 and `t` lies in the row `c` and the column `c'`, and `0` otherwise. -/
 private noncomputable def entryCoeff (v : Fin (2 * r + m) × ZMod N)
     (t : Fin r × Option (Fin m)) : MvPolynomial (Fin (2 * r + m) × ZMod N) K :=
-  if T.isEven v.2 then if entryCol t = v.1 then X (entryRow t, v.2) else 0
-  else if entryRow t = v.1 then -X (entryCol t, v.2) else 0
+  if T.isEven v.2 then if entryCol t = v.1 then X (entryRow t.1, v.2) else 0
+  else if entryRow t.1 = v.1 then -X (entryCol t, v.2) else 0
 
 /-- The linear form in the shallow variables by which `1 + A` moves the variable `v`, for the
 matrix `A` with the lifted entries `y t`. -/
@@ -199,143 +190,52 @@ private noncomputable def entryForm (y : Fin r × Option (Fin m) → IsLocalRing
     (v : Fin (2 * r + m) × ZMod N) : MvPolynomial (Fin (2 * r + m) × ZMod N) K :=
   ∑ t, C (T.ι v.2 (lift (y t))) * T.entryCoeff v t
 
+private theorem sum_one_smul_X (s : ZMod N) (c : Fin (2 * r + m)) :
+    ∑ b, T.ι s ((1 : Matrix (Fin (2 * r + m)) (Fin (2 * r + m)) W) b c) •
+      (X (b, s) : MvPolynomial _ K) = X (c, s) := by
+  simp [Matrix.one_apply, apply_ite (T.ι s), ite_smul]
+
+private theorem sum_entryMatrix_smul_X
+    (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) (c : Fin (2 * r + m))
+    (s : ZMod N) :
+    (∑ b, T.ι s ((if T.isEven s then entryMatrix (lift ∘ y) else
+      -(entryMatrix (lift ∘ y))ᵀ) b c) • X (b, s)) = T.entryForm y (c, s) := by
+  unfold entryForm
+  cases hs : T.isEven s
+  · simp only [Bool.false_eq_true, ite_false, Matrix.neg_apply, Matrix.transpose_apply,
+      entryMatrix_apply, map_neg, neg_smul, map_sum, Finset.sum_smul, smul_eq_C_mul,
+      apply_ite (T.ι s), map_zero, apply_ite C, ite_mul, zero_mul]
+    simp_rw [← Finset.sum_neg_distrib]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    simp only [Function.comp_apply, Finset.sum_neg_distrib, entryCoeff, hs, Bool.false_eq_true,
+      ite_false, ite_and, Finset.sum_ite_irrel, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+      mul_ite, mul_neg, mul_zero]
+    rw [neg_ite, Finset.sum_const_zero, neg_zero]
+  · simp only [ite_true, entryMatrix_apply, map_sum, Finset.sum_smul, smul_eq_C_mul,
+      apply_ite (T.ι s), map_zero, apply_ite C, ite_mul, zero_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ ↦ ?_
+    simp [entryCoeff, hs, ite_and, mul_ite, eq_comm]
+
 private theorem twistedAction_unipotent_inv_X
     (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) (v : Fin (2 * r + m) × ZMod N) :
     T.twistedAction (unipotent (lift ∘ y))⁻¹ (X v) = X v - T.entryForm y v := by
   obtain ⟨c, s⟩ := v
-  rw [twistedAction_X, entryForm]
+  have h_entry := T.sum_entryMatrix_smul_X y c s
+  rw [twistedAction_X]
   cases hs : T.isEven s
   · rw [T.letterMatrix_of_not_isEven hs, inv_inv]
-    simp only [unipotent, entryCoeff, hs, entryMatrix, Matrix.map_apply, Matrix.transpose_apply,
-      Matrix.add_apply, Matrix.one_apply, of_apply, map_add, add_smul, Finset.sum_add_distrib,
-      apply_ite (T.ι s), map_one, map_zero, ite_smul, zero_smul, one_smul, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true, map_sum, Finset.sum_smul, ite_and, Bool.false_eq_true, ite_false,
-      mul_ite, mul_neg, mul_zero, smul_eq_C_mul]
-    rw [Finset.sum_comm]
-    simp only [Function.comp_apply, Finset.sum_ite_irrel, Finset.sum_ite_eq, Finset.mem_univ,
-      ↓reduceIte, Finset.sum_const_zero]
-    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    split_ifs <;> simp
+    simp only [hs, Bool.false_eq_true, ite_false, Matrix.neg_apply, map_neg, neg_smul,
+      Finset.sum_neg_distrib] at h_entry
+    simp only [unipotent, Matrix.transpose_add, Matrix.transpose_one, Matrix.map_apply,
+      Matrix.add_apply, map_add, add_smul, Finset.sum_add_distrib]
+    rw [T.sum_one_smul_X, sub_eq_add_neg, ← h_entry, neg_neg]
   · rw [T.letterMatrix_of_isEven hs]
-    simp only [unipotent, entryCoeff, hs, entryMatrix, Matrix.map_apply, Units.inv_mk,
-      Matrix.sub_apply, Matrix.one_apply, of_apply, map_sub, sub_smul, Finset.sum_sub_distrib,
-      apply_ite (T.ι s), map_one, map_zero, ite_smul, zero_smul, one_smul, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, map_sum, Finset.sum_smul, ite_and, mul_ite, mul_zero,
-      smul_eq_C_mul]
-    rw [Finset.sum_comm]
-    simp [Function.comp_apply, eq_comm]
-
-/-! ### Reading the shallow variables as constants -/
-
-section Specialize
-
-variable {L : Type*} [CommRing L]
-
-/-- Keep the deep variables and send the coefficients and the shallow variables into `L`
-along `x`. -/
-private noncomputable def specialize (r : ℕ) (x : MvPolynomial (Fin k × ZMod N) K →+* L) :
-    MvPolynomial (Fin k × ZMod N) K →+* MvPolynomial (Fin k × ZMod N) L :=
-  eval₂Hom (C.comp (x.comp C)) fun v ↦ if T.IsDeep r v then X v else C (x (X v))
-
-private theorem specialize_monomial (r : ℕ) (x : MvPolynomial (Fin k × ZMod N) K →+* L)
-    (β : Fin k × ZMod N →₀ ℕ) (c : K) :
-    T.specialize r x (monomial β c) =
-      monomial (β.filter (T.IsDeep r)) (x (monomial (β.filter fun v ↦ ¬T.IsDeep r v) c)) := by
-  induction β using Finsupp.induction with
-  | zero =>
-    rw [Finsupp.filter_zero, Finsupp.filter_zero, monomial_zero', monomial_zero']
-    simp only [specialize, eval₂Hom_C, RingHom.comp_apply]
-  | single_add v e β _ _ ih =>
-    rw [monomial_single_add, map_mul, ih, Finsupp.filter_add, Finsupp.filter_add, map_pow]
-    by_cases hv : T.IsDeep r v
-    · have h : T.specialize r x (X v) = X v := by
-        simp only [specialize, eval₂Hom_X', hv, ↓reduceIte]
-      rw [Finsupp.filter_single_of_pos _ hv,
-        Finsupp.filter_single_of_neg (fun v ↦ ¬T.IsDeep r v) (not_not.mpr hv), zero_add, h,
-        X_pow_eq_monomial, monomial_mul_monomial, one_mul]
-    · have h : T.specialize r x (X v) = C (x (X v)) := by
-        simp only [specialize, eval₂Hom_X', hv, ↓reduceIte]
-      rw [Finsupp.filter_single_of_neg _ hv,
-        Finsupp.filter_single_of_pos (fun v ↦ ¬T.IsDeep r v) hv, zero_add, monomial_single_add,
-        h, ← map_pow, C_mul_monomial, map_mul x, map_pow x]
-
-/-- A monomial of the specialization comes from a monomial of the polynomial with the same deep
-part. -/
-private theorem exists_of_mem_support_specialize {r : ℕ}
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} {φ : MvPolynomial (Fin k × ZMod N) K}
-    {α : Fin k × ZMod N →₀ ℕ} (hα : α ∈ (T.specialize r x φ).support) :
-    ∃ β ∈ φ.support, β.filter (T.IsDeep r) = α := by
-  classical
-  rw [φ.as_sum, map_sum] at hα
-  obtain ⟨β, hβ, hαβ⟩ := Finset.mem_biUnion.mp (support_sum hα)
-  rw [specialize_monomial] at hαβ
-  exact ⟨β, hβ, (Finset.mem_singleton.mp (support_monomial_subset hαβ)).symm⟩
-
-/-- For an injective `x` the specialization is injective: the monomials with a given deep part
-go to the image of a polynomial in the shallow variables. -/
-private theorem specialize_injective {r : ℕ} {x : MvPolynomial (Fin k × ZMod N) K →+* L}
-    (hx : Function.Injective x) : Function.Injective (T.specialize r x) := by
-  classical
-  rw [injective_iff_map_eq_zero]
-  intro φ hφ
-  ext α
-  change _ = (0 : K)
-  by_contra h_ne
-  set S := φ.support.filter fun β ↦ β.filter (T.IsDeep r) = α.filter (T.IsDeep r)
-  have h_coeff : (T.specialize r x φ).coeff (α.filter (T.IsDeep r)) =
-      x (∑ β ∈ S, monomial (β.filter fun v ↦ ¬T.IsDeep r v) (φ.coeff β)) := by
-    conv_lhs => rw [φ.as_sum]
-    rw [map_sum, coeff_sum, map_sum, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [specialize_monomial, coeff_monomial]
-  have h_eq (β) (hβ : β ∈ S) (h : β.filter (fun v ↦ ¬T.IsDeep r v) =
-      α.filter fun v ↦ ¬T.IsDeep r v) : β = α := by
-    rw [← Finsupp.filter_add_filter_not β (T.IsDeep r),
-      ← Finsupp.filter_add_filter_not α (T.IsDeep r), h, (Finset.mem_filter.mp hβ).2]
-  have hαS : α ∈ S := Finset.mem_filter.mpr ⟨mem_support_iff.mpr h_ne, rfl⟩
-  have h_sum : ∑ β ∈ S, monomial (β.filter fun v ↦ ¬T.IsDeep r v) (φ.coeff β) = 0 :=
-    hx (by rw [← h_coeff, hφ, map_zero]; rfl)
-  apply h_ne
-  have := congrArg (fun p ↦ p.coeff (α.filter fun v ↦ ¬T.IsDeep r v)) h_sum
-  rw [coeff_sum, Finset.sum_eq_single_of_mem α hαS fun β hβ hne ↦ by
-    simp only [coeff_monomial, ite_eq_right_iff]
-    exact fun h ↦ absurd (h_eq β hβ h) hne, coeff_monomial] at this
-  simp only [↓reduceIte] at this
-  exact this
-
-end Specialize
-
-/-- If `ψ` sends every deep variable translated by `g⁻¹` into `I`, then it sends a form whose
-translate by `g` has no monomial of depth below `τ` into `I ^ τ`. -/
-private theorem map_formToMvPolynomial_mem_pow {L : Type*} [CommRing L] {n r τ : ℕ}
-    {F : Exponent N k n → K} (hF : F ∈ T.deepForms k n r τ) (g : GL (Fin k) W)
-    (ψ : MvPolynomial (Fin k × ZMod N) K →+* L) (I : Ideal L)
-    (h_var : ∀ v, T.IsDeep r v → ψ (T.twistedAction g⁻¹ (X v)) ∈ I) :
-    ψ (formToMvPolynomial F) ∈ I ^ τ := by
-  have hF_eq : formToMvPolynomial F =
-      T.twistedAction g⁻¹ (formToMvPolynomial (T.letterRep n g *ᵥ F)) := by
-    rw [← twistedAction_formToMvPolynomial, ← AlgHom.mul_apply, ← map_mul, inv_mul_cancel,
-      map_one, AlgHom.one_apply]
-  set φ := formToMvPolynomial (T.letterRep n g *ᵥ F)
-  rw [hF_eq, φ.as_sum, map_sum, map_sum]
-  refine Ideal.sum_mem _ fun β hβ_mem ↦ ?_
-  have hβ_deg : ∀ s, ∑ b, β (b, s) = n := by
-    by_contra h
-    exact mem_support_iff.mp hβ_mem (coeff_formToMvPolynomial_eq_zero _ h)
-  by_cases hβ : T.depth r β < τ
-  · rw [show φ.coeff β = 0 from (coeff_formToMvPolynomial _ ⟨β, hβ_deg⟩).trans
-      (T.mem_deepForms_iff.mp hF g ⟨β, hβ_deg⟩ hβ), monomial_zero, map_zero, map_zero]
-    exact zero_mem _
-  refine Ideal.pow_le_pow_right (not_lt.mp hβ) ?_
-  rw [monomial_eq, map_mul, map_mul, Finsupp.prod, map_prod, map_prod, depth_apply, Finsupp.sum,
-    ← Finset.prod_pow_eq_pow_sum]
-  refine Ideal.mul_mem_left _ _ (Ideal.prod_mem_prod fun v _ ↦ ?_)
-  rw [map_pow, map_pow]
-  split_ifs with hv
-  · exact Ideal.pow_mem_pow (h_var v hv) _
-  · simp
+    simp only [hs, ite_true] at h_entry
+    simp only [unipotent, Matrix.map_apply, Units.inv_mk, Matrix.sub_apply, map_sub, sub_smul,
+      Finset.sum_sub_distrib]
+    rw [T.sum_one_smul_X, h_entry]
 
 /-! ### The common zeros -/
 
@@ -346,100 +246,95 @@ private theorem residue_eq_of_ι_eq [Nontrivial K] {s : ZMod N} {a a' : W} (h : 
     mem_nonunits_iff]
   exact fun hu ↦ (hu.map (T.ι s)).ne_zero (by rw [map_sub, h, sub_self])
 
-/-- The determinant of a matrix of powers of variables, with distinct exponents in distinct
-rows and distinct variables in distinct columns, is nonzero: it specializes to an
-alternant. -/
-private theorem det_X_pow_ne_zero {ι σ A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
-    [Nontrivial A] (v : ι → ι → σ) (hv : ∀ u u' b b', v u b = v u' b' → b = b')
-    (e : ι → ℕ) (he : Function.Injective e) :
-    (of fun u b ↦ (X (v u b) : MvPolynomial σ A) ^ e u).det ≠ 0 := by
-  classical
-  let φ : MvPolynomial σ A →ₐ[A] MvPolynomial ι A :=
-    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
-  have hφ (u b : ι) : φ (X (v u b)) = X b := by
-    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
-    simpa [φ, h] using congrArg (X (R := A)) (hv _ _ _ _ h.choose_spec.choose_spec)
-  refine fun h_zero ↦ TauCeti.alternant_ne_zero_of_injective (R := A) he ?_
-  rw [TauCeti.alternant_def, ← det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
-  exact congrArg det (Matrix.ext fun b u ↦ by simp [hφ])
-
-/-- One of `2 b` and `2 b + 1` is `j` with `i - j` an even letter. -/
-private theorem exists_div_two_eq_and_isEven_sub (i : ZMod N) (b : ℕ) :
-    ∃ j : ℕ, j / 2 = b ∧ T.isEven (i - j) = true := by
-  have h : T.isEven (i - (2 * b : ℕ)) = !T.isEven (i - (2 * b + 1 : ℕ)) := by
-    rw [← T.isEven_add_one]
-    congr 1
-    push_cast
-    ring
-  cases h' : T.isEven (i - (2 * b : ℕ))
-  · refine ⟨2 * b + 1, by omega, ?_⟩
-    cases h2 : T.isEven (i - ((2 * b + 1 : ℕ) : ZMod N)) <;> simp_all
-  · exact ⟨2 * b, by omega, h'⟩
-
-/-- A polynomial of cost below `1` for every vector in the span of vectors `u` with
-`u ⬝ᵥ a y = z y v ^ e` and `e < o v`. -/
-private theorem exists_eval_eq_dotProduct_of_mem_span {σ I Y L : Type*} [Fintype I] [Field L]
-    {o : σ → ℕ} {z : Y → σ → L} {a : Y → I → L} {S : Set (I → L)}
-    (hS : ∀ u ∈ S, ∃ v e, e < o v ∧ ∀ y, u ⬝ᵥ a y = z y v ^ e) {u : I → L}
-    (hu : u ∈ Submodule.span L S) :
-    ∃ g : MvPolynomial σ L, (∀ α ∈ g.support, Finsupp.weight (fun v ↦ (o v : ℝ))⁻¹ α < 1) ∧
-      ∀ y, eval (z y) g = u ⬝ᵥ a y := by
-  classical
-  induction hu using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨v, e, he, h_eval⟩ := hS u hu
-    refine ⟨X v ^ e, fun α hα ↦ ?_, fun y ↦ by simp [h_eval]⟩
-    rw [X_pow_eq_monomial] at hα
-    obtain rfl := Finset.mem_singleton.mp (support_monomial_subset hα)
-    have ho : (0 : ℝ) < o v := by exact_mod_cast (Nat.zero_le e).trans_lt he
-    rw [Finsupp.weight_single, Pi.inv_apply, nsmul_eq_mul, mul_inv_lt_iff₀ ho, one_mul]
-    exact_mod_cast he
-  | zero => exact ⟨0, by simp, by simp⟩
-  | add u w _ _ hu hw =>
-    obtain ⟨g, hg, hge⟩ := hu
-    obtain ⟨h, hh, hhe⟩ := hw
-    refine ⟨g + h, fun α hα ↦ ?_, fun y ↦ by simp [hge, hhe, add_dotProduct]⟩
-    rcases Finset.mem_union.mp (support_add hα) with hα | hα
-    exacts [hg α hα, hh α hα]
-  | smul c u _ hu =>
-    obtain ⟨g, hg, hge⟩ := hu
-    exact ⟨c • g, fun α hα ↦ hg α (support_smul hα), fun y ↦ by simp [hge, smul_dotProduct]⟩
-
 section Points
 
-variable {L : Type*} [Field L] (x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L)
+variable {L : Type*} [CommRing L] (x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L)
 
-/-- The common zero of the translated deep forms given by the residues `y`: the value at `v`
-is the image under `x` of the linear form `entryForm y v`. -/
+/-- The point indexed by the residues `y`, with coordinates given by the images of
+`entryForm y`. At positive depth these points are common zeros of the specialized deep forms. -/
 private noncomputable def entryValue (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W)
     (v : Fin (2 * r + m) × ZMod N) : L :=
   x (T.entryForm y v)
 
 private theorem specialize_entryCoeff (v : Fin (2 * r + m) × ZMod N)
     (t : Fin r × Option (Fin m)) :
-    T.specialize r x (T.entryCoeff v t) = C (x (T.entryCoeff v t)) := by
-  have h1 : ¬r ≤ (entryRow t : ℕ) := by have := entryRow_lt t; omega
+    specializeExcept (T.IsDeep r) x (T.entryCoeff v t) = C (x (T.entryCoeff v t)) := by
+  have h1 : ¬r ≤ (entryRow (m := m) t.1 : ℕ) := by have := entryRow_lt (m := m) t.1; omega
   have h2 : ¬(entryCol t : ℕ) < r := by have := le_entryCol t; omega
   unfold entryCoeff
-  split_ifs with hs <;> simp [specialize, isDeep_iff, hs, h1, h2]
+  split_ifs with hs <;> simp [isDeep_iff, hs, h1, h2]
 
 private theorem specialize_entryForm
     (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) (v : Fin (2 * r + m) × ZMod N) :
-    T.specialize r x (T.entryForm y v) = C (x (T.entryForm y v)) := by
+    specializeExcept (T.IsDeep r) x (T.entryForm y v) = C (x (T.entryForm y v)) := by
   simp only [entryForm, map_sum, map_mul, T.specialize_entryCoeff]
-  simp [specialize]
+  simp
 
-/-- The specialized form of a deep form vanishes to order `τ` at every point. -/
-private theorem specialize_mem_vanishingIdeal_pow {n τ : ℕ}
+private theorem specialize_twistedAction_unipotent_inv_X
+    (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W)
+    (v : Fin (2 * r + m) × ZMod N) (hv : T.IsDeep r v) :
+    specializeExcept (T.IsDeep r) x (T.twistedAction (unipotent (lift ∘ y))⁻¹ (X v)) =
+      X v - C (T.entryValue x y v) := by
+  rw [T.twistedAction_unipotent_inv_X, map_sub, T.specialize_entryForm, specializeExcept_X,
+    ite_eq_left hv, entryValue]
+
+/-- The specialization of a deep form vanishes to order at least `τ` at each residue-indexed
+point. -/
+private theorem specialize_mem_vanishingIdeal_pow {L' : Type*} [Field L']
+    (x' : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L') {n τ : ℕ}
     {F : Exponent N (2 * r + m) n → K} (hF : F ∈ T.deepForms (2 * r + m) n r τ)
     (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) :
-    T.specialize r x (formToMvPolynomial F) ∈ vanishingIdeal L {T.entryValue x y} ^ τ :=
-  T.map_formToMvPolynomial_mem_pow hF (unipotent (lift ∘ y)) _ _ fun v hv ↦ by
-    have h : T.specialize r x (X v) = X v := by
-      simp only [specialize, eval₂Hom_X', hv, ↓reduceIte]
-    rw [T.twistedAction_unipotent_inv_X, map_sub, T.specialize_entryForm, h,
-      mem_vanishingIdeal_singleton_iff]
-    simp [entryValue]
+    specializeExcept (T.IsDeep r) x' (formToMvPolynomial F) ∈
+      vanishingIdeal L' {T.entryValue x' y} ^ τ := by
+  let g := unipotent (lift ∘ y)
+  let ψ := (specializeExcept (T.IsDeep r) x').comp (T.twistedAction g⁻¹).toRingHom
+  let I := vanishingIdeal L' {T.entryValue x' y}
+  have hX (v) (hv : T.IsDeep r v) : ψ (X v) ∈ I := by
+    change specializeExcept (T.IsDeep r) x' (T.twistedAction g⁻¹ (X v)) ∈ I
+    rw [T.specialize_twistedAction_unipotent_inv_X x' y v hv, mem_vanishingIdeal_singleton_iff]
+    simp
+  have hF_eq : formToMvPolynomial F =
+      T.twistedAction g⁻¹ (formToMvPolynomial (T.letterRep n g *ᵥ F)) := by
+    rw [← twistedAction_formToMvPolynomial, ← AlgHom.mul_apply, ← map_mul, inv_mul_cancel,
+      map_one, AlgHom.one_apply]
+  let φ := formToMvPolynomial (T.letterRep n g *ᵥ F)
+  change specializeExcept (T.IsDeep r) x' (formToMvPolynomial F) ∈ I ^ τ
+  rw [hF_eq]
+  change ψ φ ∈ I ^ τ
+  rw [φ.as_sum, map_sum]
+  refine Ideal.sum_mem _ fun α hα ↦ ?_
+  obtain ⟨β, rfl, hβ⟩ := exists_of_mem_support_formToMvPolynomial hα
+  have hdepth : τ ≤ T.depth r β.val := le_of_not_gt fun h ↦
+    hβ (T.mem_deepForms_iff.mp hF g β h)
+  let δ := β.val.subtypeDomain (T.IsDeep r)
+  have hδ : δ.mapDomain Subtype.val = β.val.filter (T.IsDeep r) :=
+    Finsupp.mapDomain_subtypeDomain_eq_filter _ _
+  have hdegree : τ ≤ δ.degree := by
+    have := T.neZero
+    rw [← Finsupp.degree_mapDomain Subtype.val, hδ, Finsupp.degree_eq_sum]
+    rw [T.depth_apply, Finsupp.sum_fintype _ _ (by simp)] at hdepth
+    simpa only [Finsupp.filter_apply] using hdepth
+  let η : MvPolynomial {v // T.IsDeep r v} ℕ →+* MvPolynomial (Fin (2 * r + m) × ZMod N) K :=
+    (rename Subtype.val).toRingHom.comp (MvPolynomial.map (Nat.castRingHom K))
+  have hcomp : (aeval (R := ℕ) (fun v : {v // T.IsDeep r v} ↦ ψ (X v.val))).toRingHom =
+      ψ.comp η := by
+    apply MvPolynomial.ringHom_ext <;> intro a <;> simp [η]
+  have hmem : (aeval (R := ℕ) (fun v : {v // T.IsDeep r v} ↦ ψ (X v.val))).toRingHom
+      (monomial δ 1) ∈ I ^ τ :=
+    aeval_monomial_mem_pow (R := ℕ) (I := I) (γ := δ)
+      (fun v : {v // T.IsDeep r v} ↦ hX v.val v.property) hdegree
+  rw [hcomp] at hmem
+  have hrename : η (monomial δ 1) = monomial (β.val.filter (T.IsDeep r)) (1 : K) := by
+    change rename Subtype.val (MvPolynomial.map (Nat.castRingHom K) (monomial δ 1)) = _
+    rw [map_monomial, map_one, rename_monomial, hδ]
+  rw [RingHom.comp_apply, hrename] at hmem
+  have hfactor : monomial β.val (φ.coeff β.val) =
+      monomial (β.val.filter fun v ↦ ¬T.IsDeep r v) (φ.coeff β.val) *
+        monomial (β.val.filter (T.IsDeep r)) 1 := by
+    rw [monomial_mul_monomial, mul_one, add_comm (β.val.filter fun v ↦ ¬T.IsDeep r v),
+      Finsupp.filter_add_filter_not]
+  rw [hfactor, map_mul]
+  exact Ideal.mul_mem_left _ _ hmem
 
 /-- The vectors of coefficients of the linear forms raised to the powers `P ^ j` that stay
 below the order of the variable, for the letters `s` with `s + j = i`. -/
@@ -448,7 +343,7 @@ private noncomputable def lowPowerForms (i : ZMod N) :
   Submodule.span L {u | ∃ (v : Fin (2 * r + m) × ZMod N) (j : ℕ), v.2 + j = i ∧
     T.P ^ j < T.deepOrder r v ∧ (fun t ↦ x (T.entryCoeff v t) ^ T.P ^ j) = u}
 
-variable {x}
+variable {L : Type*} [Field L] {x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L}
 
 /-- The `r × r` determinant of the `P ^ j`-th powers of the shallow variables of the column
 `2 r + l`, for distinct `j` with `j / 2` running through the rows, gives the coordinate vector
@@ -459,8 +354,8 @@ private theorem single_some_mem_lowPowerForms [Nontrivial K] (hx : Function.Inje
   choose J hJ_div hJ_even using T.exists_div_two_eq_and_isEven_sub i
   have hP : 2 ≤ T.P := by have := T.five_le_P; omega
   let M : Matrix (Fin r) (Fin r) (MvPolynomial (Fin (2 * r + m) × ZMod N) K) :=
-    of fun u b' ↦ X (entryRow (b', some l), i - J u) ^ T.P ^ J u
-  have h_det : M.det ≠ 0 := det_X_pow_ne_zero (fun u b' ↦ (entryRow (b', some l), i - J u))
+    of fun u b' ↦ X (entryRow b', i - J u) ^ T.P ^ J u
+  have h_det : M.det ≠ 0 := det_X_pow_ne_zero (fun u b' ↦ (entryRow b', i - J u))
     (fun _ _ _ _ h ↦ Fin.ext (congrArg (fun z ↦ (z.1 : ℕ)) h)) (fun u ↦ T.P ^ J u)
     fun u u' h ↦ Fin.ext (by
       have := Nat.pow_right_injective hP h
@@ -478,14 +373,13 @@ private theorem single_some_mem_lowPowerForms [Nontrivial K] (hx : Function.Inje
     have h_deep : T.IsDeep r (entryCol (b, some l), i - (J u : ZMod N)) :=
       (T.isDeep_iff _ _).mpr (Or.inl ⟨hJ_even u, le_entryCol _⟩)
     have h_le : 2 * r ≤ (entryCol (b, some l) : ℕ) := by simp [entryCol]
-    simp only [deepOrder, h_deep, h_le, ite_true]
+    simp only [deepOrder_eq_pow, deepOrderExponent, h_deep, h_le, ite_true]
     exact Nat.pow_lt_pow_right hP (by have := hJ_div u; omega)
   have h_row (u : Fin r) (t : Fin r × Option (Fin m)) :
       row u t = if t.2 = some l then x (M u t.1) else 0 := by
     simp only [row, entryCoeff, hJ_even u, ite_true, entryCol_eq_entryCol_some_iff, M, of_apply]
     split_ifs
     · rw [map_pow]
-      rfl
     · simp [T.P_pos.ne']
   have h_comb : (Pi.single (b, some l) 1 : _ → L) = ∑ u, μ u • row u := by
     ext ⟨b', l'⟩
@@ -519,22 +413,23 @@ private theorem single_none_mem_of_pivot [Nontrivial K] (hx : Function.Injective
   exact sub_mem hw (Submodule.sum_mem _ fun t _ ↦
     Submodule.smul_mem _ _ (T.single_some_mem_lowPowerForms hx i t.1 t.2))
 
-/-- The linear form of the middle entry of the row `b` itself, at an odd letter, or of the
-column `r + b`, at an even letter, gives the coordinate vector of that entry. -/
+/-- The coordinate vector for the middle entry of row `b` lies in `lowPowerForms x i`.
+The pivot comes from row `b` at an odd letter or column `r + b` at an even letter. -/
 private theorem single_none_mem_lowPowerForms [Nontrivial K] (hx : Function.Injective x)
     (i : ZMod N) (b : Fin r) : (Pi.single (b, none) 1 : _ → L) ∈ T.lowPowerForms x i := by
-  have h_row : ¬2 * r ≤ (entryRow (b, none (α := Fin m)) : ℕ) := by
-    have := entryRow_lt (b, none (α := Fin m)); omega
+  have h_row : ¬2 * r ≤ (entryRow (m := m) b : ℕ) := by
+    have := entryRow_lt (m := m) b; omega
   have h_col : ¬2 * r ≤ (entryCol (b, none (α := Fin m)) : ℕ) := by
     simp only [entryCol]; omega
   have hP : 1 < T.P := by have := T.five_le_P; omega
   cases hi : T.isEven i
-  · have h_deep : T.IsDeep r (entryRow (b, none (α := Fin m)), i) :=
+  · have h_deep : T.IsDeep r (entryRow (m := m) b, i) :=
       (T.isDeep_iff _ _).mpr (Or.inr ⟨hi, entryRow_lt _⟩)
     refine T.single_none_mem_of_pivot hx i b (w := fun t ↦
-      x (T.entryCoeff (entryRow (b, none), i) t)) (Submodule.subset_span
-        ⟨(entryRow (b, none), i), 0, by simp, ?_, by simp⟩) ?_ fun b' hb' ↦ ?_
-    · simpa only [deepOrder, h_deep, h_row, ↓reduceIte, pow_zero, pow_one] using hP
+      x (T.entryCoeff (entryRow b, i) t)) (Submodule.subset_span
+        ⟨(entryRow b, i), 0, by simp, ?_, by simp⟩) ?_ fun b' hb' ↦ ?_
+    · simpa only [deepOrder_eq_pow, deepOrderExponent, h_deep, h_row, ↓reduceIte, pow_zero, pow_one]
+        using hP
     · simp [entryCoeff, hi, map_eq_zero_iff x hx]
     · simp [entryCoeff, hi, entryRow, Fin.ext_iff, Fin.val_inj, hb']
   · have h_deep : T.IsDeep r (entryCol (b, none (α := Fin m)), i) :=
@@ -542,7 +437,8 @@ private theorem single_none_mem_lowPowerForms [Nontrivial K] (hx : Function.Inje
     refine T.single_none_mem_of_pivot hx i b (w := fun t ↦
       x (T.entryCoeff (entryCol (b, none), i) t)) (Submodule.subset_span
         ⟨(entryCol (b, none), i), 0, by simp, ?_, by simp⟩) ?_ fun b' hb' ↦ ?_
-    · simpa only [deepOrder, h_deep, h_col, ↓reduceIte, pow_zero, pow_one] using hP
+    · simpa only [deepOrder_eq_pow, deepOrderExponent, h_deep, h_col, ↓reduceIte, pow_zero, pow_one]
+        using hP
     · simp [entryCoeff, hi, map_eq_zero_iff x hx]
     · simp [entryCoeff, hi, entryCol_eq_entryCol_none_iff, hb']
 
@@ -554,14 +450,23 @@ private theorem mem_lowPowerForms [Nontrivial K] (hx : Function.Injective x) (i 
   obtain ⟨b, _ | l⟩ := t
   exacts [T.single_none_mem_lowPowerForms hx i b, T.single_some_mem_lowPowerForms hx i b l]
 
+/-- Pair a coefficient vector with the residue family at letter `i`. -/
+private noncomputable def entryLinearMap {L : Type*} [CommRing L]
+    (x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L) (i : ZMod N)
+    (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) :
+    (Fin r × Option (Fin m) → L) →ₗ[L] L :=
+  (dotProductBilin L L).flip (fun t ↦ x (C (T.ι i (lift (y t)))))
+
+private theorem entryLinearMap_apply {L : Type*} [CommRing L]
+    (x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L) (i : ZMod N)
+    (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W)
+    (u : Fin r × Option (Fin m) → L) :
+    T.entryLinearMap x i y u = u ⬝ᵥ (fun t ↦ x (C (T.ι i (lift (y t))))) := rfl
+
 section Frobenius
 
-variable [CharP K T.p] [CharP L T.p]
-
-private theorem ι_add_natCast (s : ZMod N) (a : W) (j : ℕ) :
-    T.ι (s + j) a = T.ι s a ^ T.P ^ j := by
-  have h := T.dvd_ι_add_natCast_sub_pow s a j
-  rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
+variable {L : Type*} [CommRing L] {x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L}
+  [CharP K T.p] [CharP L T.p]
 
 /-- Raising the value to the power `P ^ j` moves the residues to the letter `s + j`. -/
 private theorem entryValue_pow (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W)
@@ -577,13 +482,15 @@ private theorem entryValue_pow (y : Fin r × Option (Fin m) → IsLocalRing.Resi
 
 /-- Each generator of `lowPowerForms x i` pairs with the residues at the letter `i` to a power of
 the value of a variable, with exponent below its order. -/
-private theorem exists_dotProduct_eq_entryValue_pow (i : ZMod N) :
+private theorem exists_entryLinearMap_eq_entryValue_pow (i : ZMod N) :
     ∀ u ∈ {u | ∃ (v : Fin (2 * r + m) × ZMod N) (j : ℕ), v.2 + j = i ∧
       T.P ^ j < T.deepOrder r v ∧ (fun t ↦ x (T.entryCoeff v t) ^ T.P ^ j) = u},
-      ∃ v e, e < T.deepOrder r v ∧ ∀ y, u ⬝ᵥ (fun t ↦ x (C (T.ι i (lift (y t))))) =
-        T.entryValue x y v ^ e := by
+      ∃ v e, e < T.deepOrder r v ∧ ∀ y, T.entryLinearMap x i y u = T.entryValue x y v ^ e := by
   rintro u ⟨v, j, hj, hlt, rfl⟩
-  exact ⟨v, T.P ^ j, hlt, fun y ↦ by rw [T.entryValue_pow, hj]⟩
+  exact ⟨v, T.P ^ j, hlt, fun y ↦ by rw [T.entryValue_pow, hj, T.entryLinearMap_apply]⟩
+
+variable {L : Type*} [Field L] {x : MvPolynomial (Fin (2 * r + m) × ZMod N) K →+* L}
+  [CharP L T.p]
 
 /-- The equation of order `κ v` at the variable `v`, of cost below `1`. -/
 private theorem exists_eval_eq_pow_deepOrder [Nontrivial K] (hx : Function.Injective x)
@@ -591,11 +498,15 @@ private theorem exists_eval_eq_pow_deepOrder [Nontrivial K] (hx : Function.Injec
     ∃ g : MvPolynomial (Fin (2 * r + m) × ZMod N) L,
       (∀ α ∈ g.support, Finsupp.weight (fun u ↦ (T.deepOrder r u : ℝ))⁻¹ α < 1) ∧
         ∀ y, eval (T.entryValue x y) g = T.entryValue x y v ^ T.deepOrder r v := by
-  let j := if T.IsDeep r v then if 2 * r ≤ (v.1 : ℕ) then 2 * r else 1 else 0
+  let j := T.deepOrderExponent r v
   obtain ⟨g, hg, hge⟩ :=
-    exists_eval_eq_dotProduct_of_mem_span (T.exists_dotProduct_eq_entryValue_pow (v.2 + j))
+    exists_eval_eq_linearMap_of_mem_span
+      (a := T.entryLinearMap x (v.2 + j))
+      (T.exists_entryLinearMap_eq_entryValue_pow (v.2 + j))
       (T.mem_lowPowerForms hx (v.2 + j) fun t ↦ x (T.entryCoeff v t) ^ T.P ^ j)
-  exact ⟨g, hg, fun y ↦ by rw [hge, ← T.entryValue_pow]; rfl⟩
+  exact ⟨g, hg, fun y ↦ by
+    simp only [hge, T.entryLinearMap_apply, ← T.entryValue_pow,
+      deepOrder_eq_pow, j]⟩
 
 /-- Distinct residues give distinct points. -/
 private theorem entryValue_injective [Nontrivial K] (hx : Function.Injective x) :
@@ -603,11 +514,13 @@ private theorem entryValue_injective [Nontrivial K] (hx : Function.Injective x) 
   intro y y' h
   funext t
   obtain ⟨g, -, hge⟩ :=
-    exists_eval_eq_dotProduct_of_mem_span (T.exists_dotProduct_eq_entryValue_pow 0)
+    exists_eval_eq_linearMap_of_mem_span
+      (a := T.entryLinearMap x 0)
+      (T.exists_entryLinearMap_eq_entryValue_pow 0)
       (T.mem_lowPowerForms hx 0 (Pi.single t 1))
   have h_eq := (hge y).symm.trans ((congrArg (eval · g) h).trans (hge y'))
-  simp only [dotProduct, Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true] at h_eq
+  simp only [T.entryLinearMap_apply, dotProduct, Pi.single_apply,
+    ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h_eq
   have := T.residue_eq_of_ι_eq (C_injective _ _ (hx h_eq))
   rwa [lift, Function.surjInv_eq IsLocalRing.residue_surjective,
     Function.surjInv_eq IsLocalRing.residue_surjective] at this
@@ -616,12 +529,7 @@ end Frobenius
 
 end Points
 
-/-- **The cost of a deep form.** Let `T` be a Frobenius cycle over an integral domain of
-characteristic `p` and `2 r ≤ k`. A nonzero form all of whose translates have no monomial of
-depth below `τ` has a monomial of cost at least `τ`, where a shallow variable costs `0`, a deep
-variable in a row `b < 2 r` costs `1 / P` and a deep variable in a row `b ≥ 2 r` costs
-`1 / P ^ (2 r)`. -/
-theorem exists_le_weight_of_mem_deepForms [IsDomain K] [CharP K T.p] {n r τ : ℕ}
+private theorem exists_le_weight_of_mem_deepForms_of_isDomain [IsDomain K] [CharP K T.p] {n r τ : ℕ}
     {F : Exponent N k n → K} (hk : 2 * r ≤ k) (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0) :
     ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (fun x ↦ if T.IsDeep r x then
       if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ else 0) β.val := by
@@ -639,23 +547,52 @@ theorem exists_le_weight_of_mem_deepForms [IsDomain K] [CharP K T.p] {n r τ : �
     rw [prod_deepOrder, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
       Fintype.card_option, Fintype.card_fin, ← Nat.card_eq_fintype_card,
       T.card_residueField_eq_q]
-  have h_ne : T.specialize r x (formToMvPolynomial F) ≠ 0 :=
-    (map_ne_zero_iff _ (T.specialize_injective hx)).mpr fun h ↦ hF_ne
-      (funext fun β ↦ by rw [← coeff_formToMvPolynomial F β, h]; rfl)
+  have h_ne : specializeExcept (T.IsDeep r) x (formToMvPolynomial F) ≠ 0 := by
+    apply (map_ne_zero_iff _ (specializeExcept_injective (T.IsDeep r) hx)).mpr
+    simpa only [formToMvPolynomial_zero] using formToMvPolynomial_injective.ne hF_ne
   choose g hg_cost hg_eval using T.exists_eval_eq_pow_deepOrder hx
   obtain ⟨α, hα, h_cost⟩ := exists_le_weight_of_mem_vanishingIdeal_pow (T.deepOrder r)
     (fun _ ↦ pow_pos T.P_pos _) (T.entryValue x) (T.entryValue_injective hx) h_card g hg_cost
     hg_eval τ _ h_ne (T.specialize_mem_vanishingIdeal_pow x hF)
-  obtain ⟨β, hβ, rfl⟩ := T.exists_of_mem_support_specialize hα
-  have hβ_deg : ∀ s, ∑ b, β (b, s) = n := by
-    by_contra h
-    exact mem_support_iff.mp hβ (coeff_formToMvPolynomial_eq_zero F h)
-  refine ⟨⟨β, hβ_deg⟩, ?_, h_cost.trans_eq ?_⟩
-  · rw [← coeff_formToMvPolynomial F ⟨β, hβ_deg⟩]
-    exact mem_support_iff.mp hβ
-  · simp only [Finsupp.weight_apply, Finsupp.sum_fintype, zero_smul, implies_true]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp only [Finsupp.filter_apply, Pi.inv_apply]
-    exact T.nsmul_inv_deepOrder r v (β v)
+  obtain ⟨γ, hγ, rfl⟩ := exists_of_mem_support_specializeExcept (T.IsDeep r) hα
+  obtain ⟨β, rfl, hβ⟩ := exists_of_mem_support_formToMvPolynomial hγ
+  refine ⟨β, hβ, h_cost.trans_eq ?_⟩
+  simp only [Finsupp.weight_apply, Finsupp.sum_fintype, zero_smul, implies_true]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  simp only [Finsupp.filter_apply, Pi.inv_apply]
+  exact T.nsmul_inv_deepOrder r v (β.val v)
+
+/-- **The cost of a deep form.** Let `T` be a Frobenius cycle over a reduced ring of
+characteristic `p` and `2 r ≤ k`. A nonzero form all of whose translates have no monomial of
+depth below `τ` has a monomial of cost at least `τ`. Shallow variables cost `0`, deep variables
+in rows `b < 2 r` cost `1 / P`, and deep variables in rows `b ≥ 2 r` cost `1 / P ^ (2 r)`. -/
+theorem exists_le_weight_of_mem_deepForms [IsReduced K] [CharP K T.p] {n r τ : ℕ}
+    {F : Exponent N k n → K} (hk : 2 * r ≤ k) (hF : F ∈ T.deepForms k n r τ) (hF_ne : F ≠ 0) :
+    ∃ β : Exponent N k n, F β ≠ 0 ∧ (τ : ℝ) ≤ Finsupp.weight (fun x ↦ if T.IsDeep r x then
+      if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹ else 0) β.val := by
+  classical
+  obtain ⟨β, hβ⟩ : ∃ β, F β ≠ 0 := by
+    by_contra! h
+    exact hF_ne (funext h)
+  have hprime : ∃ I : Ideal K, I.IsPrime ∧ F β ∉ I := by
+    by_contra! h
+    apply hβ
+    have hn : F β ∈ nilradical K := by
+      rw [nilradical_eq_sInf, Ideal.mem_sInf]
+      exact fun _ hI ↦ h _ hI
+    simpa [nilradical_eq_zero] using hn
+  obtain ⟨I, hI, hbI⟩ := hprime
+  let q := Ideal.Quotient.mk I
+  have : CharP (K ⧸ I) (T.map q).p := by
+    rw [map_p]
+    exact (CharP.charP_iff_prime_eq_zero T.prime).mpr
+      (by rw [← map_natCast q, CharP.cast_eq_zero, map_zero])
+  have hFq : q ∘ F ∈ (T.map q).deepForms k n r τ := by
+    refine (T.map q).mem_deepForms_iff.mpr fun g γ hγ ↦ ?_
+    rw [T.map_depth] at hγ
+    rw [T.map_letterRep, ← RingHom.map_mulVec, T.mem_deepForms_iff.mp hF g γ hγ, map_zero]
+  have hFq_ne : q ∘ F ≠ 0 := fun h ↦ hbI (Ideal.Quotient.eq_zero_iff_mem.mp (congrFun h β))
+  obtain ⟨γ, hγ, hcost⟩ := (T.map q).exists_le_weight_of_mem_deepForms_of_isDomain hk hFq hFq_ne
+  exact ⟨γ, fun h ↦ hγ (by simp [h]), by simpa only [map_isDeep, map_P] using hcost⟩
 
 end TauCeti.FrobeniusCycle

@@ -227,4 +227,76 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
   rw [hP (Ψ w), ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval, aeval_eq_eval]
   exact congrArg (fun x ↦ eval x P) (funext fun k ↦ hQ k w)
 
+section SpecializeExcept
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] (p : σ → Prop) [DecidablePred p]
+
+/-- Keep the variables satisfying `p` and send the other variables and the coefficients into
+`S` via `x`. -/
+noncomputable def specializeExcept (x : MvPolynomial σ R →+* S) :
+    MvPolynomial σ R →+* MvPolynomial σ S :=
+  eval₂Hom (C.comp (x.comp C)) fun v ↦ if p v then X v else C (x (X v))
+
+/-- Specialization sends a coefficient to its image under `x`. -/
+@[simp]
+theorem specializeExcept_C (x : MvPolynomial σ R →+* S) (c : R) :
+    specializeExcept p x (C c) = C (x (C c)) := by
+  simp [specializeExcept]
+
+/-- Specialization keeps a variable satisfying `p` and evaluates the other variables. -/
+@[simp]
+theorem specializeExcept_X (x : MvPolynomial σ R →+* S) (v : σ) :
+    specializeExcept p x (X v) = if p v then X v else C (x (X v)) := by
+  simp [specializeExcept]
+
+/-- Specializing a monomial retains its exponents at the variables satisfying `p`. The remaining
+factor is evaluated by `x` and becomes the coefficient. -/
+theorem specializeExcept_monomial (x : MvPolynomial σ R →+* S) (β : σ →₀ ℕ) (c : R) :
+    specializeExcept p x (monomial β c) =
+      monomial (β.filter p) (x (monomial (β.filter fun v ↦ ¬p v) c)) := by
+  let f : σ → ℕ → MvPolynomial σ S := fun v d ↦ (if p v then X v else C (x (X v))) ^ d
+  rw [specializeExcept, eval₂Hom_monomial]
+  change C (x (C c)) * β.prod f = _
+  rw [← Finsupp.prod_filter_mul_prod_filter_not p β f]
+  have h_keep : (β.filter p).prod f = (β.filter p).prod fun v d ↦ (X v) ^ d := by
+    apply Finset.prod_congr rfl
+    intro v hv
+    simp [f, (Finset.mem_filter.mp (Finsupp.support_filter p β ▸ hv)).2]
+  have h_eval : (β.filter fun v ↦ ¬p v).prod f =
+      C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) := by
+    simp only [Finsupp.prod, map_prod]
+    apply Finset.prod_congr rfl
+    intro v hv
+    simp [f, (Finset.mem_filter.mp (Finsupp.support_filter (fun v ↦ ¬p v) β ▸ hv)).2]
+  rw [h_keep, h_eval]
+  simp only [monomial_eq, map_mul]
+  ac_rfl
+
+/-- Each exponent in the support of the specialization comes from a supported exponent of the
+original polynomial by filtering its variables. -/
+theorem exists_of_mem_support_specializeExcept
+    {x : MvPolynomial σ R →+* S} {φ : MvPolynomial σ R} {α : σ →₀ ℕ}
+    (hα : α ∈ (specializeExcept p x φ).support) :
+    ∃ β ∈ φ.support, β.filter p = α := by
+  classical
+  rw [φ.as_sum, map_sum] at hα
+  obtain ⟨β, hβ, hαβ⟩ := Finset.mem_biUnion.mp (support_sum hα)
+  rw [specializeExcept_monomial] at hαβ
+  exact ⟨β, hβ, (Finset.mem_singleton.mp (support_monomial_subset hαβ)).symm⟩
+
+/-- Specialization along an injective map is injective. Evaluating the retained variables at
+their images under `x` recovers `x` on the original polynomial. -/
+theorem specializeExcept_injective {x : MvPolynomial σ R →+* S} (hx : Function.Injective x) :
+    Function.Injective (specializeExcept p x) := by
+  have h : (eval fun v ↦ x (X v)).comp (specializeExcept p x) = x := by
+    rw [specializeExcept, comp_eval₂Hom]
+    ext v
+    · simp
+    · by_cases hv : p v <;> simp [hv]
+  intro f g hfg
+  apply hx
+  rw [← h, RingHom.comp_apply, RingHom.comp_apply, hfg]
+
+end SpecializeExcept
+
 end MvPolynomial
