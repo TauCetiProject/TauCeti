@@ -95,9 +95,10 @@ theorem projectiveEquivalenceCompιIso_hom_app (hP : IsProgenerator P) [IsIdempo
 theorem projectiveEquivalenceCompιIso_inv_app (hP : IsProgenerator P) [IsIdempotentComplete C]
     (X : (isProjective C).FullSubcategory) :
     hP.projectiveEquivalenceCompιIso.inv.app X =
-      eqToHom (hP.projectiveEquivalence_functor_obj_obj X).symm := by
-  rw [← cancel_epi (hP.projectiveEquivalenceCompιIso.hom.app X), Iso.hom_inv_id_app,
-    projectiveEquivalenceCompιIso_hom_app, eqToHom_trans, eqToHom_refl]
+      eqToHom (hP.projectiveEquivalence_functor_obj_obj X).symm :=
+  (Iso.inv_eq_inv (hP.projectiveEquivalenceCompιIso.app X)
+      (eqToIso (hP.projectiveEquivalence_functor_obj_obj X))).2
+    (hP.projectiveEquivalenceCompιIso_hom_app X)
 
 /-- The action of `hP.projectiveEquivalence.functor` on morphisms agrees with `Hom(P, -)` modulo the
 comparison isomorphism `hP.projectiveEquivalenceCompιIso`. -/

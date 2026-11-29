@@ -42,16 +42,17 @@ theorem range_ι_eq_ker_of_isWeakLimit {R₀ : S.FullSubcategory} (eR : R₀.obj
     {A B : S.FullSubcategory} {φ : A ⟶ B} {c : KernelFork φ} (hc : IsWeakLimit c) :
     LinearMap.range c.ι.hom.hom = LinearMap.ker φ.hom.hom := by
   apply le_antisymm
-  · exact LinearMap.range_le_ker_iff.mpr <| by
-      rw [← ModuleCat.hom_comp, ← FullSubcategory.comp_hom, KernelFork.condition, zero_hom,
-        ModuleCat.hom_zero]
+  · have hc_comp := congrArg (·.hom.hom) (KernelFork.condition c)
+    simp only [FullSubcategory.comp_hom, ModuleCat.hom_comp, ObjectProperty.zero_hom,
+      ModuleCat.hom_zero] at hc_comp
+    exact LinearMap.range_le_ker_iff.mpr hc_comp
   · intro x hx
+    have hx0 : φ.hom.hom x = 0 := LinearMap.mem_ker.mp hx
     let g : R₀ ⟶ A := ObjectProperty.homMk
       (ModuleCat.ofHom (LinearMap.toSpanSingleton R A.obj x ∘ₗ eR.toLinearMap))
     have hg_apply (r : R₀.obj) : g.hom.hom r = eR r • x := rfl
     have hg : g ≫ φ = 0 := ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun r ↦ by
-      rw [FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply, hg_apply, map_smul,
-        LinearMap.mem_ker.mp hx, smul_zero, zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
+      simp [FullSubcategory.comp_hom, ModuleCat.hom_comp, hg_apply, hx0]
     have hfac : hc.lift (KernelFork.ofι g hg) ≫ c.ι = g :=
       hc.fac (KernelFork.ofι g hg) WalkingParallelPair.zero
     have hu : c.ι.hom.hom ((hc.lift (KernelFork.ofι g hg)).hom.hom (eR.symm 1)) =

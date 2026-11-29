@@ -19,10 +19,10 @@ For a full subcategory `S.FullSubcategory` of `ModuleCat.{v} R`:
 * Whenever `S.ι` preserves epimorphisms, any `P : S.FullSubcategory` whose underlying module is
   projective is a projective object of `S.FullSubcategory`
   (`CategoryTheory.ObjectProperty.projective_of_moduleProjective`).
-* Conversely, when `S` is closed under finite products and contains an object linearly equivalent
-  to `R`, every finitely generated projective object of `S.FullSubcategory` is projective as an
-  `R`-module (`CategoryTheory.ObjectProperty.moduleProjective_of_projective`), yielding the
-  equivalence `CategoryTheory.ObjectProperty.projective_iff_moduleProjective`.
+* Conversely, when `S.FullSubcategory` has finite biproducts and contains an object linearly
+  equivalent to `R`, every finitely generated projective object of `S.FullSubcategory` is
+  projective as an `R`-module (`CategoryTheory.ObjectProperty.moduleProjective_of_projective`),
+  yielding the equivalence `CategoryTheory.ObjectProperty.projective_iff_moduleProjective`.
 
 ## Main results
 
@@ -50,9 +50,9 @@ theorem projective_of_moduleProjective [S.ι.PreservesEpimorphisms]
   S.ι.projective_of_map_projective (inferInstance : Projective P.obj)
 
 /-- A finitely generated projective object `P` of `S.FullSubcategory` is projective as an
-`R`-module, provided `S` is closed under finite products and contains an object linearly equivalent
-to `R`. -/
-theorem moduleProjective_of_projective [S.IsClosedUnderFiniteProducts]
+`R`-module, provided `S.FullSubcategory` has finite biproducts and contains an object linearly
+equivalent to `R`. -/
+theorem moduleProjective_of_projective [HasFiniteBiproducts S.FullSubcategory]
     {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
     (P : S.FullSubcategory) [Module.Finite R P.obj] [Projective P] :
     Module.Projective R P.obj := by
@@ -72,10 +72,10 @@ theorem moduleProjective_of_projective [S.IsClosedUnderFiniteProducts]
   have : Projective P.obj := (r.map S.ι).projective
   exact inferInstance
 
-/-- Characterization of finitely generated projective objects in `S.FullSubcategory` when `S` is
-closed under finite products, `S.ι` preserves epimorphisms, and `S` contains an object linearly
-equivalent to `R`. -/
-theorem projective_iff_moduleProjective [S.IsClosedUnderFiniteProducts]
+/-- Characterization of finitely generated projective objects in `S.FullSubcategory` when
+`S.FullSubcategory` has finite biproducts, `S.ι` preserves epimorphisms, and `S` contains an object
+linearly equivalent to `R`. -/
+theorem projective_iff_moduleProjective [HasFiniteBiproducts S.FullSubcategory]
     [S.ι.PreservesEpimorphisms] {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
     (P : S.FullSubcategory) [Module.Finite R P.obj] :
     Projective P ↔ Module.Projective R P.obj :=

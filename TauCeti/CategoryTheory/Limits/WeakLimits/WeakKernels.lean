@@ -9,13 +9,14 @@ public import Mathlib.CategoryTheory.Limits.WeakLimits.WeakKernels
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
-# Weak kernels via projective covers
+# Weak kernels via epimorphisms from projectives
 
-A full subcategory `D` of a category `C` with weak kernels has weak kernels whenever every object
-of `D` is projective in `C` and every object of `C` receives an epimorphism from an object of `D`
-(`CategoryTheory.Functor.hasWeakKernels_of_projective_of_exists_epi`). Covering the weak kernel in
-`C` by an object of `D` produces a weak kernel in `D`, since morphisms from objects of `D` lift
-along the epimorphic cover by projectivity.
+A category `D` admitting a fully faithful, zero-morphism-preserving functor `F : D ⥤ C` into a
+category `C` with weak kernels has weak kernels whenever every object in the image of `F` is
+projective in `C` and every object of `C` receives an epimorphism from `F.obj X` for some `X : D`
+(`CategoryTheory.Functor.hasWeakKernels_of_projective_of_exists_epi`). Choosing an epimorphism
+from `F.obj W` onto a weak kernel in `C` produces a weak kernel in `D`, since morphisms from
+objects `F.obj s.pt` lift along the epimorphism by projectivity.
 -/
 
 public section
@@ -38,17 +39,15 @@ theorem hasWeakKernels_of_projective_of_exists_epi
     let k : weakKernel (F.map f) ⟶ F.obj P := weakKernel.ι (F.map f)
     obtain ⟨W, q, hq⟩ := hepi (weakKernel (F.map f))
     let w : W ⟶ P := F.preimage (q ≫ k)
-    have hwf : w ≫ f = 0 := F.map_injective <| by
-      rw [F.map_comp, F.map_preimage, Category.assoc, weakKernel.condition, comp_zero, F.map_zero]
+    have hwf : w ≫ f = 0 := F.map_injective (by simp [w, k, Category.assoc])
     refine HasWeakLimit.mk ⟨KernelFork.ofι w hwf, Fork.IsWeakLimit.mk' _ fun s ↦ ?_⟩
     have hs : F.map s.ι ≫ F.map f = 0 := by
       rw [← F.map_comp, KernelFork.condition, F.map_zero]
     let u : F.obj s.pt ⟶ weakKernel (F.map f) := weakKernel.lift (F.map f) (F.map s.ι) hs
     have : Projective (F.obj s.pt) := hproj s.pt
     let v : F.obj s.pt ⟶ F.obj W := Projective.factorThru u q
+    have hv : v ≫ q = u := Projective.factorThru_comp u q
     refine ⟨F.preimage v, F.map_injective ?_⟩
-    rw [F.map_comp, F.map_preimage, KernelFork.ι_ofι, F.map_preimage, ← Category.assoc,
-      Projective.factorThru_comp]
-    exact weakKernel.lift_ι (F.map f) (F.map s.ι) hs
+    simp [w, k, ← Category.assoc, hv, u]
 
 end CategoryTheory.Functor

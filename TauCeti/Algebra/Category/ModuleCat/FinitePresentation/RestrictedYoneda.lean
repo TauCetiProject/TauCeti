@@ -260,6 +260,12 @@ noncomputable def finitePresentationEvaluationFunctor :
   ObjectProperty.lift (finitePresentationModules R) (finitePresentationEvalModule R)
     (finitePresentationEvalModule_mem R)
 
+private noncomputable def finitePresentationEvaluationFunctorCompιIso :
+    finitePresentationEvaluationFunctor R ⋙ (finitePresentationModules R).ι ≅
+      finitePresentationEvalModule R :=
+  ObjectProperty.liftCompιIso (finitePresentationModules R)
+    (finitePresentationEvalModule R) (finitePresentationEvalModule_mem R)
+
 /-- The underlying abelian group of `(TauCeti.finitePresentationEvaluationFunctor R).obj F` is
 `F` evaluated at the regular module `R`. -/
 noncomputable def finitePresentationEvaluationFunctorCompForgetIso :
@@ -267,11 +273,17 @@ noncomputable def finitePresentationEvaluationFunctorCompForgetIso :
         forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u} ≅
       (isFinitelyPresentedFunctor _).ι ⋙
         (evaluation _ _).obj (op (finiteProjectiveModulesRegular R)) :=
-  Functor.isoWhiskerRight
-      (ObjectProperty.liftCompιIso (finitePresentationModules R)
-        (finitePresentationEvalModule R) (finitePresentationEvalModule_mem R))
+  Functor.isoWhiskerRight (finitePresentationEvaluationFunctorCompιIso R)
       (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≪≫
     finitePresentationEvalModuleCompForgetIso R
+
+private theorem finitePresentationEvaluationFunctorCompForgetIso_hom_app
+    (F : (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).FullSubcategory)
+    (x : ((finitePresentationEvaluationFunctor R).obj F).obj) :
+    (finitePresentationEvaluationFunctorCompForgetIso R).hom.app F x =
+      (finitePresentationEvalModuleCompForgetIso R).hom.app F
+        (((finitePresentationEvaluationFunctorCompιIso R).hom.app F).hom x) :=
+  rfl
 
 /-- Under `TauCeti.finitePresentationEvaluationFunctorCompForgetIso`, scalar multiplication by
 `r : R` corresponds to the action of right multiplication by `r` on the regular module `R`. -/
@@ -284,18 +296,9 @@ theorem finitePresentationEvaluationFunctorCompForgetIso_hom_app_smul
         (ModuleCat.ofHom (LinearMap.mulRight R r)) :
           finiteProjectiveModulesRegular R ⟶ finiteProjectiveModulesRegular R).op).hom
         ((finitePresentationEvaluationFunctorCompForgetIso R).hom.app F x) := by
-  let y : (finitePresentationEvalModule R).obj F := x
-  have hcomp (z : ((finitePresentationEvaluationFunctor R).obj F).obj) :
-      (finitePresentationEvaluationFunctorCompForgetIso R).hom.app F z =
-        (finitePresentationEvalModuleCompForgetIso R).hom.app F
-          (z : (finitePresentationEvalModule R).obj F) := by
-    dsimp only [finitePresentationEvaluationFunctorCompForgetIso,
-      finitePresentationEvaluationFunctor]
-    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-      Functor.whiskerRight_app]
-    rfl
-  rw [hcomp (r • x), hcomp x]
-  exact finitePresentationEvalModuleCompForgetIso_hom_app_smul R F r y
+  rw [finitePresentationEvaluationFunctorCompForgetIso_hom_app,
+    finitePresentationEvaluationFunctorCompForgetIso_hom_app,
+    map_smul, finitePresentationEvalModuleCompForgetIso_hom_app_smul]
 
 /-- Applying `TauCeti.finitePresentationEvaluationFunctor R` after
 `TauCeti.finitePresentationEquivalenceMod R` recovers the identity functor on finitely presented
@@ -305,7 +308,7 @@ noncomputable def finitePresentationEquivalenceModCompEvaluationFunctorIso :
       𝟭 (finitePresentationModules R).FullSubcategory :=
   Functor.fullyFaithfulCancelRight (finitePresentationModules R).ι <|
     Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ (ObjectProperty.liftCompιIso _ _ _) ≪≫
+      Functor.isoWhiskerLeft _ (finitePresentationEvaluationFunctorCompιIso R) ≪≫
       finitePresentationEquivalenceModCompEvalModuleIso R ≪≫
       (Functor.leftUnitor _).symm
 
@@ -321,40 +324,28 @@ theorem finitePresentationEquivalenceModCompEvaluationFunctorIso_hom_app_apply
         (op (finiteProjectiveModulesRegular R))
         ((finitePresentationEvaluationFunctorCompForgetIso R).hom.app _ x) :
           (finiteProjectiveModulesRegular R).obj ⟶ M.obj).hom (1 : R) := by
-  let y : (finitePresentationEvalModule R).obj
-      ((finitePresentationEquivalenceMod R).functor.obj M) :=
-    x
+  let ι := (finitePresentationEvaluationFunctorCompιIso R).hom.app
+    ((finitePresentationEquivalenceMod R).functor.obj M)
+  have hcomp :
+      ((finitePresentationEquivalenceModCompEvaluationFunctorIso R).hom.app M).hom =
+        ι ≫ (finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M := by
+    rw [← ObjectProperty.ι_map, finitePresentationEquivalenceModCompEvaluationFunctorIso,
+      Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage]
+    simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
+      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.leftUnitor_inv_app,
+      Category.comp_id, Category.id_comp]
+    rfl
   have hx :
       ((finitePresentationEquivalenceModCompEvaluationFunctorIso R).hom.app M).hom x =
-        ((finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M).hom y := by
-    have hcomp :
-        ((finitePresentationEquivalenceModCompEvaluationFunctorIso R).hom.app M).hom =
-          (finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M := by
-      rw [← ObjectProperty.ι_map, finitePresentationEquivalenceModCompEvaluationFunctorIso,
-        Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage]
-      dsimp only [finitePresentationEvaluationFunctor]
-      simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
-        Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.leftUnitor_inv_app,
-        Category.comp_id, Category.id_comp]
-      exact Category.id_comp _
-    exact (congrArg (fun f ↦ f.hom x) hcomp).trans rfl
+        ((finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M).hom (ι.hom x) := by
+    rw [hcomp, ModuleCat.comp_apply]
   have hmod :
-      ((finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M).hom y =
-        (finitePresentationEquivalenceModCompEvalForgetIso R).hom.app M y := by
+      ((finitePresentationEquivalenceModCompEvalModuleIso R).hom.app M).hom (ι.hom x) =
+        (finitePresentationEquivalenceModCompEvalForgetIso R).hom.app M (ι.hom x) := by
     simp only [finitePresentationEquivalenceModCompEvalModuleIso, NatIso.ofComponents_hom_app,
       ModuleCat.isoMk_hom, Iso.app_hom]
     rfl
-  have hfg :
-      (finitePresentationEvaluationFunctorCompForgetIso R).hom.app
-          ((finitePresentationEquivalenceMod R).functor.obj M) x =
-        (finitePresentationEvalModuleCompForgetIso R).hom.app
-          ((finitePresentationEquivalenceMod R).functor.obj M) y := by
-    dsimp only [finitePresentationEvaluationFunctorCompForgetIso,
-      finitePresentationEvaluationFunctor]
-    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-      Functor.whiskerRight_app]
-    rfl
-  rw [hx, hmod, hfg]
+  rw [hx, hmod, finitePresentationEvaluationFunctorCompForgetIso_hom_app]
   simp only [finitePresentationEquivalenceModCompEvalForgetIso, Iso.trans_hom, Iso.symm_hom,
     NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
     Functor.whiskerLeft_app, Functor.associator_inv_app, Category.id_comp,

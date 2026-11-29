@@ -35,7 +35,8 @@ Passing to cokernels extends `Hom(P, -)` to an equivalence on all of `C`:
   presentations in `add P` and using projectivization there;
 * every finitely presented `Γᵐᵒᵖ`-module is the cokernel of a morphism in `proj Γᵐᵒᵖ`, which lifts
   across projectivization to a morphism in `add P` whose cokernel realizes the module
-  (`TauCeti.finitePresentationModules_le_essImage`, which holds for any projective object `P`).
+  (`TauCeti.finitePresentationModules_le_essImage`, which holds whenever `C` is idempotent
+  complete with cokernels and `Hom(P, -)` preserves cokernels).
 
 Thus `Hom(P, -)` restricts to an additive equivalence
 `TauCeti.IsProgenerator.progeneratorEquivalence` between `C` and
@@ -83,13 +84,16 @@ open CategoryTheory CategoryTheory.Limits Opposite
 
 universe v u
 
-variable {C : Type u} [Category.{v} C] [Abelian C]
+section Preadditive
 
-attribute [local instance] Abelian.hasFiniteBiproducts
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
 
-/-- For a projective object `P` of an abelian category `C`, every finitely presented
+/-- For an object `P` of an idempotent-complete preadditive category `C` with finite biproducts
+and cokernels such that `Hom(P, -)` preserves cokernels, every finitely presented
 `(End P)ᵐᵒᵖ`-module is isomorphic to `Hom(P, X)` for some `X : C`. -/
-theorem finitePresentationModules_le_essImage (P : C) [Projective P] :
+theorem finitePresentationModules_le_essImage [HasCokernels C] [IsIdempotentComplete C]
+    (P : C) [∀ {X Y : C} (f : X ⟶ Y),
+      PreservesColimit (parallelPair f 0) (preadditiveCoyonedaObj P)] :
     finitePresentationModules (End P)ᵐᵒᵖ ≤ (preadditiveCoyonedaObj P).essImage := by
   intro M hM
   rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ] at hM
@@ -113,10 +117,12 @@ theorem finitePresentationModules_le_essImage (P : C) [Projective P] :
     cokernel.mapIso _ α e₀ e₁ hu' ≪≫
     (colimit.isColimit _).coconePointUniqueUpToIso hc
 
-/-- For a projective object `P` of an abelian category `C` and any object `X` having a presentation
-by `add P`, `Hom(P, X)` is a finitely presented `(End P)ᵐᵒᵖ`-module. -/
-theorem finitePresentationModules_preadditiveCoyonedaObj_obj (P : C) [Projective P] {X : C}
-    (hX : (additiveClosure P).presented X) :
+/-- For an object `P` of a preadditive category `C` with finite biproducts such that `Hom(P, -)`
+preserves cokernels, and any object `X` having a presentation by `add P`, `Hom(P, X)` is a finitely
+presented `(End P)ᵐᵒᵖ`-module. -/
+theorem finitePresentationModules_preadditiveCoyonedaObj_obj (P : C)
+    [∀ {X Y : C} (f : X ⟶ Y), PreservesColimit (parallelPair f 0) (preadditiveCoyonedaObj P)]
+    {X : C} (hX : (additiveClosure P).presented X) :
     finitePresentationModules (End P)ᵐᵒᵖ ((preadditiveCoyonedaObj P).obj X) := by
   rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ]
   obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hX
@@ -127,11 +133,13 @@ theorem finitePresentationModules_preadditiveCoyonedaObj_obj (P : C) [Projective
     ⟨finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₀,
       finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₁⟩
 
-/-- For a projective object `P` of an abelian category `C` and an object `X` having a presentation
-by `add P`, `Hom(P, -)` is bijective on morphisms `X ⟶ Y` for any object `Y` of `C`. -/
+/-- For a projective object `P` of a preadditive category `C` with finite biproducts and an object
+`X` having a presentation by `add P`, `Hom(P, -)` is bijective on morphisms `X ⟶ Y` for any
+object `Y` of `C`. -/
 theorem preadditiveCoyonedaObj_map_bijective_of_presented {P : C} [Projective P] {X : C}
     (hX : (additiveClosure P).presented X) (Y : C) :
     Function.Bijective ((preadditiveCoyonedaObj P).map : (X ⟶ Y) → _) := by
+  have := (Projective.projective_iff_preservesEpimorphisms_preadditiveCoyonedaObj P).mp ‹_›
   obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hX
   have hepi : Epi c.π := Cofork.IsColimit.epi hc
   refine ⟨fun f g h ↦ (cancel_epi c.π).mp ?_, fun φ ↦ ?_⟩
@@ -146,6 +154,14 @@ theorem preadditiveCoyonedaObj_map_bijective_of_presented {P : C} [Projective P]
     obtain ⟨f, hf⟩ := CokernelCofork.IsColimit.desc' hc h huh
     refine ⟨f, (cancel_epi ((preadditiveCoyonedaObj P).map c.π)).mp ?_⟩
     rw [← Functor.map_comp, hf, hh]
+
+end Preadditive
+
+section Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+attribute [local instance] Abelian.hasFiniteBiproducts
 
 namespace IsProgenerator
 
@@ -298,14 +314,9 @@ theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P
     (X : (additiveClosure P).FullSubcategory) :
     (hP.additiveClosureCompProgeneratorFunctorIso.inv.app X).hom =
       eqToHom (by simp) := by
-  have : IsIso (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom :=
-    ((finitePresentationModules _).ι.mapIso
-      (hP.additiveClosureCompProgeneratorFunctorIso.app X)).isIso_hom
-  refine (cancel_epi (hP.additiveClosureCompProgeneratorFunctorIso.hom.app X).hom).mp ?_
-  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app,
-    additiveClosureCompProgeneratorFunctorIso_hom_app]
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.FullSubcategory.id_hom,
-    ObjectProperty.ιOfLE_obj_obj, eqToHom_trans, eqToHom_refl]
+  rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
+    ← ObjectProperty.ι_map, Functor.map_preimage]
+  simp
 
 /-- On `proj C`, `hP.progeneratorEquivalence.functor` restricts to
 `hP.projectiveEquivalence.functor` followed by the inclusion of finitely generated projective
@@ -338,14 +349,12 @@ theorem isProjectiveCompProgeneratorEquivalenceFunctorIso_inv_app (hP : IsProgen
     (X : (isProjective C).FullSubcategory) :
     (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.inv.app X).hom =
       eqToHom (by simp) := by
-  have : IsIso (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.hom.app X).hom :=
-    ((finitePresentationModules _).ι.mapIso
-      (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.app X)).isIso_hom
-  refine (cancel_epi (hP.isProjectiveCompProgeneratorEquivalenceFunctorIso.hom.app X).hom).mp ?_
-  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.hom_inv_id_app,
-    isProjectiveCompProgeneratorEquivalenceFunctorIso_hom_app]
+  rw [isProjectiveCompProgeneratorEquivalenceFunctorIso, Functor.fullyFaithfulCancelRight_inv_app,
+    ← ObjectProperty.ι_map, Functor.map_preimage]
   simp
 
 end IsProgenerator
+
+end Abelian
 
 end TauCeti

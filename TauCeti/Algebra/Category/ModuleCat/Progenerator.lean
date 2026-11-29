@@ -19,11 +19,11 @@ characterization of projective objects in `S.FullSubcategory`
 progenerators (`TauCeti.IsProgenerator`) in `S.FullSubcategory` to module-theoretic projectivity
 (`Module.Projective`) and generators (`TauCeti.Module.IsGenerator`).
 
-* When `S` is closed under finite products and contains an object linearly equivalent to `R`, every
-  progenerator of `S.FullSubcategory` is a module-theoretic generator whenever `S.ι` preserves
-  epimorphisms (`CategoryTheory.ObjectProperty.isGenerator_of_isProgenerator`).
-* When `S ≤ ModuleCat.isFG R` and `S` is closed under finite products, every projective object
-  `P : S.FullSubcategory` whose underlying `R`-module is a generator is a progenerator of
+* When `S.FullSubcategory` has finite biproducts and contains an object linearly equivalent to
+  `R`, every progenerator of `S.FullSubcategory` is a module-theoretic generator whenever `S.ι`
+  preserves epimorphisms (`CategoryTheory.ObjectProperty.isGenerator_of_isProgenerator`).
+* When `S ≤ ModuleCat.isFG R` and `S.FullSubcategory` has finite biproducts, every projective
+  object `P : S.FullSubcategory` whose underlying `R`-module is a generator is a progenerator of
   `S.FullSubcategory` (`CategoryTheory.ObjectProperty.isProgenerator_of_projective_of_isGenerator`).
 
 Combining both directions yields the full characterization
@@ -34,9 +34,9 @@ and `(TauCeti.finitePresentationModules R).FullSubcategory`
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.exists_epi_biproduct_of_isGenerator`: in a full subcategory closed
-  under finite products, a finitely generated module receives an epimorphism from a finite biproduct
-  of copies of any generator.
+* `CategoryTheory.ObjectProperty.exists_epi_biproduct_of_isGenerator`: in a full subcategory with
+  finite biproducts, a finitely generated module receives an epimorphism from a finite biproduct of
+  copies of any generator.
 * `CategoryTheory.ObjectProperty.isProgenerator_of_projective_of_isGenerator`,
   `CategoryTheory.ObjectProperty.isGenerator_of_isProgenerator`, and
   `CategoryTheory.ObjectProperty.isProgenerator_iff_moduleProjective_and_isGenerator`:
@@ -59,19 +59,18 @@ universe u v
 
 variable {R : Type u} [Ring R] (S : ObjectProperty (ModuleCat.{v} R))
 
-/-- In a full subcategory `S.FullSubcategory` of `ModuleCat R` closed under finite products, a
-finitely generated `R`-module receives an epimorphism from a finite biproduct of copies of any
-generator. -/
-theorem exists_epi_biproduct_of_isGenerator [S.IsClosedUnderFiniteProducts]
+/-- In a full subcategory `S.FullSubcategory` of `ModuleCat R` with finite biproducts, a finitely
+generated `R`-module receives an epimorphism from a finite biproduct of copies of any generator. -/
+theorem exists_epi_biproduct_of_isGenerator [HasFiniteBiproducts S.FullSubcategory]
     (P X : S.FullSubcategory) [TauCeti.Module.IsGenerator R P.obj] [Module.Finite R X.obj] :
     ∃ (n : ℕ) (π : (⨁ fun _ : Fin n ↦ P) ⟶ X), Epi π := by
   obtain ⟨n, φ, hφ⟩ :=
     TauCeti.Module.IsGenerator.exists_surjective_of_finite (R := R) (M := P.obj) X.obj
   exact ⟨n, _, S.epi_homMk_biproductObjIsoPi_comp hφ⟩
 
-/-- In a full subcategory `S.FullSubcategory` of finitely generated `R`-modules closed under finite
-products, any projective object whose underlying `R`-module is a generator is a progenerator. -/
-theorem isProgenerator_of_projective_of_isGenerator [S.IsClosedUnderFiniteProducts]
+/-- In a full subcategory `S.FullSubcategory` of finitely generated `R`-modules with finite
+biproducts, any projective object whose underlying `R`-module is a generator is a progenerator. -/
+theorem isProgenerator_of_projective_of_isGenerator [HasFiniteBiproducts S.FullSubcategory]
     (hS : S ≤ ModuleCat.isFG.{v} R) (P : S.FullSubcategory)
     [Projective P] [TauCeti.Module.IsGenerator R P.obj] :
     IsProgenerator P where
@@ -80,10 +79,10 @@ theorem isProgenerator_of_projective_of_isGenerator [S.IsClosedUnderFiniteProduc
     S.exists_epi_biproduct_of_isGenerator P X
 
 /-- A progenerator of a full subcategory `S.FullSubcategory` of `ModuleCat R` is a generator as an
-`R`-module, provided `S` is closed under finite products, `S.ι` preserves epimorphisms, and `S`
-contains an object linearly equivalent to `R`. -/
-theorem isGenerator_of_isProgenerator [S.IsClosedUnderFiniteProducts] [S.ι.PreservesEpimorphisms]
-    {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
+`R`-module, provided `S.FullSubcategory` has finite biproducts, `S.ι` preserves epimorphisms, and
+`S` contains an object linearly equivalent to `R`. -/
+theorem isGenerator_of_isProgenerator [HasFiniteBiproducts S.FullSubcategory]
+    [S.ι.PreservesEpimorphisms] {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
     {P : S.FullSubcategory} (hP : IsProgenerator P) :
     TauCeti.Module.IsGenerator R P.obj := by
   obtain ⟨n, π, hπ⟩ := hP.exists_epi_biproduct R₀
@@ -92,10 +91,10 @@ theorem isGenerator_of_isProgenerator [S.IsClosedUnderFiniteProducts] [S.ι.Pres
       eR.surjective.comp (S.surjective_biproductObjIsoPi_inv_comp π)⟩
 
 /-- Characterization of progenerators in a full subcategory `S.FullSubcategory` of finitely
-generated `R`-modules closed under finite products whose inclusion preserves epimorphisms and which
+generated `R`-modules with finite biproducts whose inclusion preserves epimorphisms and which
 contains an object linearly equivalent to `R`: an object `P` is a categorical progenerator if and
 only if its underlying `R`-module is projective and a generator. -/
-theorem isProgenerator_iff_moduleProjective_and_isGenerator [S.IsClosedUnderFiniteProducts]
+theorem isProgenerator_iff_moduleProjective_and_isGenerator [HasFiniteBiproducts S.FullSubcategory]
     [S.ι.PreservesEpimorphisms] (hS : S ≤ ModuleCat.isFG.{v} R)
     {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R) (P : S.FullSubcategory) :
     IsProgenerator P ↔ Module.Projective R P.obj ∧ TauCeti.Module.IsGenerator R P.obj := by
