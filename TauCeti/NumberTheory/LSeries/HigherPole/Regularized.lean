@@ -97,13 +97,6 @@ theorem regularizedRemainder_apply (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : �
         ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ) :=
   (rfl)
 
-/-- Evaluation of `regularizedRemainder` in terms of `poleSubtractedRemainder`. -/
-private theorem regularizedRemainder_apply_poleSubtracted (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : ℝ)
-    (s : ℂ) :
-    regularizedRemainder F a k A s = -∫ u : ℝ in (0 : ℝ)..1,
-      deriv (poleSubtractedRemainder F a k A) (s + u) * ((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ) :=
-  (rfl)
-
 /-! ### Private analytic and integral helpers -/
 
 /-- On the open right half-plane `Re s > a`, `poleSubtractedRemainder F a k A` is analytic, so its
@@ -188,7 +181,7 @@ private theorem continuous_regularized_of_pos {F : ℂ → ℂ} {a A : ℝ} {k :
           (((u ^ k / (k.factorial : ℝ) : ℝ) : ℂ)) :=
     (continuous_parametric_intervalIntegral_of_continuous' h_uncurry 0 1).neg
   refine h_param.congr fun y ↦ ?_
-  rw [regularizedRemainder_apply_poleSubtracted]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def]
   refine congrArg Neg.neg (integral_congr fun u hu ↦ ?_)
   rw [uIcc_of_le zero_le_one] at hu
   simp [φ, max_eq_left hu.1]
@@ -285,7 +278,7 @@ private theorem tendsto_regularized_of_ne_zero {F : ℂ → ℂ} {a A : ℝ} {k 
         hinner rfl).mul continuousAt_const).continuousWithinAt
   have h_neg : ContinuousWithinAt
       (fun ε : ℝ ↦ regularizedRemainder F a k A ((a : ℂ) + ε + y₀ * I)) (Ici 0) 0 := by
-    simp_rw [regularizedRemainder_apply_poleSubtracted]
+    simp_rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def]
     exact h_cwa.neg
   simpa only [ofReal_zero, add_zero] using
     h_neg.tendsto.mono_left (nhdsWithin_mono 0 Ioi_subset_Ici_self)
@@ -316,7 +309,7 @@ private theorem exists_away_compact_bound {F : ℂ → ℂ} {a A : ℝ} {k : ℕ
     fun ε hε y hyL hyδ ↦ ?_⟩
   rcases mem_iUnion₂.mp (ht_cov ⟨hyL, hyδ⟩) with ⟨y₀, hy₀t, hy_ball⟩
   have hε_Icc : ε ∈ Icc (0 : ℝ) (ρ y₀) := ⟨hε.1.le, hε.2.le.trans (hε_le y₀ hy₀t)⟩
-  rw [regularizedRemainder_apply_poleSubtracted, norm_neg]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def, norm_neg]
   exact (norm_intervalIntegral_mul_weight_le le_rfl zero_le_one (hB0 y₀)
     (hB y₀ ε hε_Icc y hy_ball)).trans (Finset.single_le_sum (f := B) (fun z _ ↦ hB0 z) hy₀t)
 
@@ -516,9 +509,10 @@ private theorem exists_near_pole_log_bound {F : ℂ → ℂ} {a A : ℝ} {k : �
   have hφ_cont : ContinuousOn φ (Icc 0 1) :=
     (hR_cont.comp (by fun_prop) fun u hu ↦ mem_re_gt_of_add_pos (by linarith [hε.1, hu.1])).mul
       (by fun_prop)
-  rw [regularizedRemainder_apply_poleSubtracted, norm_neg, ← integral_add_adjacent_intervals
-    ((hφ_cont.mono (Icc_subset_Icc_right hδ1)).intervalIntegrable_of_Icc hδ.le)
-    ((hφ_cont.mono (Icc_subset_Icc_left hδ.le)).intervalIntegrable_of_Icc hδ1)]
+  rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def, norm_neg,
+    ← integral_add_adjacent_intervals
+      ((hφ_cont.mono (Icc_subset_Icc_right hδ1)).intervalIntegrable_of_Icc hδ.le)
+      ((hφ_cont.mono (Icc_subset_Icc_left hδ.le)).intervalIntegrable_of_Icc hδ1)]
   have htail_le : ‖∫ u : ℝ in δ..1, φ u‖ ≤ B_tail :=
     norm_intervalIntegral_mul_weight_le hδ.le hδ1 hBt0 fun u hu ↦
       hBt ε ⟨hε.1.le, hε.2.le⟩ y (abs_le.mp hyδ) u ⟨hu.1.le, hu.2⟩
