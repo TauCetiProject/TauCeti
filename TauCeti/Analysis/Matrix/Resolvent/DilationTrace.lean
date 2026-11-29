@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -18,8 +20,9 @@ import TauCeti.Data.Matrix.Block
 
 The two diagonal blocks of the resolvent of an off-diagonal matrix have the same trace when
 the two index sets agree. On the imaginary axis the trace of a Hermitian off-diagonal
-resolvent is purely imaginary. These properties let the expected resolvent equation for
-shifted Gaussian matrices use a single scalar trace.
+resolvent is purely imaginary. Conjugation by the diagonal sign matrix relates opposite
+shifts. The square and operator norm of the dilation of a scalar matrix give the
+coefficients and bounds for the scalar-shift resolvent equation.
 -/
 
 public section
@@ -30,11 +33,13 @@ namespace Matrix
 
 variable {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing 𝕜]
 
-private theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n 𝕜) (w : 𝕜) :
-    let J := fromBlocks (1 : Matrix n n 𝕜) 0 0 (-1 : Matrix m m 𝕜)
-    let H := fromBlocks 0 A B 0
-    (H + w • 1)⁻¹ = -(J * (H - w • 1)⁻¹ * J) := by
-  intro J H
+/-- The resolvents at opposite shifts of an off-diagonal block matrix differ by a sign and
+conjugation by the diagonal sign matrix. This includes singular shifts. -/
+theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n 𝕜) (w : 𝕜) :
+    (fromBlocks 0 A B 0 + w • 1)⁻¹ =
+      -(fromBlocks 1 0 0 (-1) * (fromBlocks 0 A B 0 - w • 1)⁻¹ * fromBlocks 1 0 0 (-1)) := by
+  let J := fromBlocks (1 : Matrix n n 𝕜) 0 0 (-1 : Matrix m m 𝕜)
+  let H := fromBlocks 0 A B 0
   have hJ : J * J = 1 := by simp [J, fromBlocks_multiply, fromBlocks_one]
   have hJinv : J⁻¹ = J := inv_eq_left_inv hJ
   have hH : J * H * J = -H := by
@@ -63,6 +68,7 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
     (mul_adjugate S)
   have hr := congrArg (fun M : Matrix (n ⊕ n) (n ⊕ n) (Polynomial 𝕜) ↦ M.toBlocks₂₂.trace)
     (adjugate_mul S)
+  -- Reduce the trace projections so the block multiplication lemmas apply.
   change (S * C).toBlocks₁₁.trace = _ at hl
   change (C * S).toBlocks₂₂.trace = _ at hr
   simp only [S, sub_mul, smul_mul_assoc, Matrix.one_mul, H, toBlocks₁₁_sub, toBlocks₁₁_mul,
@@ -76,12 +82,13 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
     Polynomial.isRegular_X.left (sub_right_inj.mp (hl.trans hr.symm))
   let e := Polynomial.evalRingHom w
   have hS : e.mapMatrix S = fromBlocks 0 A B 0 - w • 1 := by
-    change (H - (Polynomial.X : Polynomial 𝕜) • 1).map e = _
+    simp only [RingHom.mapMatrix_apply, S]
     rw [Matrix.map_sub _ (map_sub _), Matrix.map_smul' _ _ _ (map_mul _),
       Matrix.map_one _ (map_zero _) (map_one _)]
     simp [H, fromBlocks_map, e, Function.comp_def]
   have h := congrArg e hC
   simp only [AddMonoidHom.map_trace, ← toBlocks₁₁_map, ← toBlocks₂₂_map] at h
+  -- View entrywise evaluation as the matrix ring homomorphism to commute it with the adjugate.
   change (e.mapMatrix S.adjugate).toBlocks₁₁.trace = (e.mapMatrix S.adjugate).toBlocks₂₂.trace at h
   simp only [e.map_adjugate, hS] at h
   dsimp only
@@ -108,5 +115,43 @@ theorem re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one
   rw [trace_conjTranspose, trace_neg, trace_mul_cycle, hJ, Matrix.one_mul] at h
   simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h
   exact eq_zero_of_neg_eq h.symm
+
+section Scalar
+
+variable {K : Type*} [RCLike K]
+
+/-- The square of the Hermitian dilation of a scalar matrix is the scalar matrix with scalar
+`‖z‖ ^ 2`. -/
+theorem fromBlocks_zero_smul_one_conjTranspose_mul_self (n : Type*) [Fintype n] [DecidableEq n]
+    (z : K) :
+    let D : Matrix n n K := z • 1
+    let H := fromBlocks 0 D Dᴴ 0
+    H * H = ((‖z‖ ^ 2 : ℝ) : K) • 1 := by
+  intro D H
+  have hD : Dᴴ = star z • 1 := by simp [D, conjTranspose_smul]
+  dsimp only [H]
+  rw [fromBlocks_multiply, hD]
+  simp only [D, Matrix.zero_mul, Matrix.mul_zero, zero_add, add_zero, smul_mul_smul_comm,
+    Matrix.mul_one, RCLike.star_def, RCLike.mul_conj, RCLike.conj_mul, ← RCLike.ofReal_pow]
+  rw [← fromBlocks_one, fromBlocks_smul, smul_zero]
+
+open scoped Matrix.Norms.L2Operator in
+/-- The Euclidean operator norm of the Hermitian dilation of `z • 1` is at most `‖z‖`,
+including when the index type is empty. -/
+theorem l2_opNorm_fromBlocks_zero_smul_one_conjTranspose_le
+    (n : Type*) [Fintype n] [DecidableEq n] (z : K) :
+    let D : Matrix n n K := z • 1
+    ‖fromBlocks 0 D Dᴴ 0‖ ≤ ‖z‖ := by
+  intro D
+  let H := fromBlocks 0 D Dᴴ 0
+  have hH : H.IsHermitian := isHermitian_zero.fromBlocks rfl isHermitian_zero
+  have h := hH.isSelfAdjoint.norm_mul_self
+  rw [fromBlocks_zero_smul_one_conjTranspose_mul_self n z, norm_smul, RCLike.norm_ofReal,
+    abs_of_nonneg (sq_nonneg _)] at h
+  have hsq : ‖H‖ ^ 2 ≤ ‖z‖ ^ 2 := h.symm.le.trans <|
+    mul_le_of_le_one_right (sq_nonneg _) l2_opNorm_one_le
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+end Scalar
 
 end Matrix

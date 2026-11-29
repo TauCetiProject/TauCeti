@@ -32,6 +32,8 @@ The covariance may be singular. In the functional form the only integrability hy
 those of the two sides. The coordinate forms for a general covariance assume integrability of the
 centered side and of every partial derivative `∂ₗ f X`; the isotropic forms for `N(θ, v I)`
 assume integrability of the centered side and of the `i`-th partial derivative only.
+For independent Gaussian coordinates with possibly different variances, differentiability
+along the selected coordinate suffices, with the same two integrability conditions.
 
 ## Main results
 
@@ -44,6 +46,10 @@ assume integrability of the centered side and of the `i`-th partial derivative o
   the coordinate form for a jointly Gaussian finite family of real random variables.
 * `TauCeti.Probability.integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian`:
   the coordinate form for `multivariateGaussian m S`.
+* `TauCeti.Probability.integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal`:
+  integration by parts for `Measure.pi fun j ↦ gaussianReal (m j) (v j)`, assuming
+  `LineDifferentiableAt` everywhere along `Pi.single i 1` and integrability of the
+  centered product and that directional derivative.
 * `TauCeti.Probability.integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian`: Stein's
   identity `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]` for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable
   real `f` such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable.

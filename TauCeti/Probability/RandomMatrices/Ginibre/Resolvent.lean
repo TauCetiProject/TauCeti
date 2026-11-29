@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gaussian.Poincare
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 
 /-!
 # Integration by parts for the shifted complex Ginibre resolvent
@@ -48,8 +47,63 @@ private abbrev Entry (n : ℕ) := Fin n × Fin n
 private abbrev RealEntry (n : ℕ) := Entry n ⊕ Entry n
 private abbrev DilationIndex (n : ℕ) := Fin n ⊕ Fin n
 
+private def ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) (w : ℂ)
+    (G : Matrix (Fin n) (Fin n) ℂ) : Matrix (DilationIndex n) (DilationIndex n) ℂ :=
+  (fromBlocks 0 (D + a • G) (D + a • G)ᴴ 0 - w • 1)⁻¹
+
+private theorem continuous_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
+    (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) : Continuous (ginibreResolvent D a w) := by
+  unfold ginibreResolvent
+  exact Continuous.matrix_inv_sub_smul_one (by fun_prop)
+    (fun _ ↦ isHermitian_zero.fromBlocks rfl isHermitian_zero) (by simpa using hw)
+
+private theorem norm_ginibreResolvent_le {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
+    (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) (G : Matrix (Fin n) (Fin n) ℂ) :
+    ‖ginibreResolvent D a w G‖ ≤ |w.im|⁻¹ := by
+  simpa only [ginibreResolvent, RCLike.im_eq_complex_im] using
+    (isHermitian_zero.fromBlocks (B := D + a • G) rfl isHermitian_zero)
+      |>.l2_opNorm_inv_sub_smul_one_le (z := w) (by simpa using hw)
+
+private theorem integrable_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
+    {w : ℂ} (hw : w.im ≠ 0) : Integrable (ginibreResolvent D a w) (ginibreComplex n n) :=
+  Integrable.of_bound (continuous_ginibreResolvent D a hw).aestronglyMeasurable _
+    (.of_forall (norm_ginibreResolvent_le D a hw))
+
+private theorem norm_ginibreResolvent_apply_le {n : ℕ}
+    (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {w : ℂ} (hw : w.im ≠ 0)
+    (G : Matrix (Fin n) (Fin n) ℂ) (i j : DilationIndex n) :
+    ‖ginibreResolvent D a w G i j‖ ≤ |w.im|⁻¹ :=
+  ((ginibreResolvent D a w G).norm_apply_le_l2_opNorm i j).trans
+    (norm_ginibreResolvent_le D a hw G)
+
+private theorem integrable_resolvent_apply_mul_apply {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {P : Measure X} [IsFiniteMeasure P]
+    {n : ℕ} {R : X → Matrix (DilationIndex n) (DilationIndex n) ℂ} (hR : Continuous R)
+    {C : ℝ} (hb : ∀ x i j, ‖R x i j‖ ≤ C) (i j k l : DilationIndex n) :
+    Integrable (fun x ↦ R x i j * R x k l) P := by
+  refine Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop))
+    (C ^ 2) (.of_forall fun x ↦ ?_)
+  rw [norm_mul, sq]
+  exact mul_le_mul (hb x i j) (hb x k l) (norm_nonneg _)
+    ((norm_nonneg _).trans (hb x i j))
+
+private theorem im_ofReal_mul_I_ne_zero {η : ℝ} (hη : η ≠ 0) : ((η : ℂ) * I).im ≠ 0 := by
+  simpa only [mul_I_im, ofReal_re] using hη
+
+private theorem norm_ginibreResolvent_le_of_pos {n : ℕ}
+    (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {η : ℝ} (hη : 0 < η)
+    (G : Matrix (Fin n) (Fin n) ℂ) : ‖ginibreResolvent D a ((η : ℂ) * I) G‖ ≤ η⁻¹ := by
+  simpa only [mul_I_im, ofReal_re, abs_of_pos hη] using
+    norm_ginibreResolvent_le D a (im_ofReal_mul_I_ne_zero hη.ne') G
+
 private def rawGinibre {n : ℕ} (x : RealEntry n → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦ (x (.inl (i, j)) : ℂ) + (x (.inr (i, j)) : ℂ) * I
+
+private theorem continuous_rawGinibre (n : ℕ) : Continuous (@rawGinibre n) := by
+  apply continuous_matrix
+  intro i j
+  simp only [rawGinibre, Matrix.of_apply]
+  fun_prop
 
 private def dilationLinear (n : ℕ) :
     (RealEntry n → ℝ) →L[ℝ] Matrix (DilationIndex n) (DilationIndex n) ℂ :=
@@ -90,6 +144,14 @@ private def resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) (w : 
     (x : RealEntry n → ℝ) : Matrix (DilationIndex n) (DilationIndex n) ℂ :=
   (fromBlocks 0 D Dᴴ 0 + a • dilationLinear n x - w • 1)⁻¹
 
+private theorem resolvent_eq_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
+    (a : ℝ) (w : ℂ) (x : RealEntry n → ℝ) :
+    resolvent D a w x = ginibreResolvent D a w (rawGinibre x) := by
+  unfold resolvent ginibreResolvent
+  rw [dilationLinear_apply]
+  congr 2
+  ext (i | i) (j | j) <;> simp [conjTranspose_add, conjTranspose_smul]
+
 private theorem isHermitian_shiftedDilation {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) (x : RealEntry n → ℝ) : (fromBlocks 0 D Dᴴ 0 + a • dilationLinear n x).IsHermitian := by
   rw [dilationLinear_apply]
@@ -98,13 +160,21 @@ private theorem isHermitian_shiftedDilation {n : ℕ} (D : Matrix (Fin n) (Fin n
 
 private theorem continuous_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
     {w : ℂ} (hw : w.im ≠ 0) : Continuous (resolvent D a w) := by
-  exact Continuous.matrix_inv_sub_smul_one (by fun_prop) (isHermitian_shiftedDilation D a)
-    (by simpa using hw)
+  have h : resolvent D a w = ginibreResolvent D a w ∘ rawGinibre :=
+    funext (resolvent_eq_ginibreResolvent D a w)
+  rw [h]
+  exact (continuous_ginibreResolvent D a hw).comp (continuous_rawGinibre n)
 
 private theorem norm_resolvent_le {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
     {w : ℂ} (hw : w.im ≠ 0) (x : RealEntry n → ℝ) : ‖resolvent D a w x‖ ≤ |w.im|⁻¹ := by
-  simpa only [resolvent, RCLike.im_eq_complex_im] using
-    (isHermitian_shiftedDilation D a x).l2_opNorm_inv_sub_smul_one_le (z := w) (by simpa using hw)
+  rw [resolvent_eq_ginibreResolvent]
+  exact norm_ginibreResolvent_le D a hw (rawGinibre x)
+
+private theorem norm_resolvent_apply_le {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
+    {w : ℂ} (hw : w.im ≠ 0) (x : RealEntry n → ℝ) (i j : DilationIndex n) :
+    ‖resolvent D a w x i j‖ ≤ |w.im|⁻¹ := by
+  rw [resolvent_eq_ginibreResolvent]
+  exact norm_ginibreResolvent_apply_le D a hw (rawGinibre x) i j
 
 private theorem hasFDerivAt_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
     {w : ℂ} (hw : w.im ≠ 0) (x : RealEntry n → ℝ) :
@@ -139,9 +209,7 @@ private theorem integrable_apply_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fi
   · have hR := continuous_resolvent D a hw
     exact Continuous.aestronglyMeasurable (by fun_prop)
   · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm]
-    exact mul_le_mul_of_nonneg_right
-      (((resolvent D a w x).norm_apply_le_l2_opNorm k l).trans (norm_resolvent_le D a hw x))
-      (abs_nonneg _)
+    exact mul_le_mul_of_nonneg_right (norm_resolvent_apply_le D a hw x k l) (abs_nonneg _)
 
 private theorem integral_apply_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
     {w : ℂ} (hw : w.im ≠ 0) (p : RealEntry n) (k l : DilationIndex n) :
@@ -171,17 +239,6 @@ private theorem integral_apply_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin 
     (by simpa only [hderiv] using hint)
   simpa only [hderiv, R, B, sub_zero, Complex.real_smul, NNReal.coe_one, one_smul] using h
 
-private theorem integrable_resolvent_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
-    (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) (i j k l : DilationIndex n) :
-    Integrable (fun x ↦ resolvent D a w x i j * resolvent D a w x k l) (coordinatesGaussian n) := by
-  have hR := continuous_resolvent D a hw
-  refine Integrable.of_bound (by fun_prop) (|w.im|⁻¹ ^ 2) (ae_of_all _ fun x ↦ ?_)
-  rw [norm_mul, sq]
-  exact mul_le_mul
-    (((resolvent D a w x).norm_apply_le_l2_opNorm i j).trans (norm_resolvent_le D a hw x))
-    (((resolvent D a w x).norm_apply_le_l2_opNorm k l).trans (norm_resolvent_le D a hw x))
-    (norm_nonneg _) (by positivity)
-
 private theorem integral_rawGinibre_mul_resolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) (i j : Fin n) (k l : DilationIndex n) :
     let R := resolvent D a w
@@ -195,8 +252,10 @@ private theorem integral_rawGinibre_mul_resolvent {n : ℕ} (D : Matrix (Fin n) 
   let q : RealEntry n := .inr (i, j)
   let U x := R x k (.inl i) * R x (.inr j) l
   let V x := R x k (.inr j) * R x (.inl i) l
-  have hU : Integrable U P := integrable_resolvent_mul_resolvent D a hw _ _ _ _
-  have hV : Integrable V P := integrable_resolvent_mul_resolvent D a hw _ _ _ _
+  have hr := integrable_resolvent_apply_mul_apply (P := P)
+    (continuous_resolvent D a hw) (norm_resolvent_apply_le D a hw)
+  have hU : Integrable U P := hr _ _ _ _
+  have hV : Integrable V P := hr _ _ _ _
   have h₁ : (∫ x, (x p : ℂ) * R x k l ∂P) =
       -(a : ℂ) * ((∫ x, U x ∂P) + ∫ x, V x ∂P) := by
     rw [← integral_add hU hV, ← integral_const_mul]
@@ -218,10 +277,8 @@ private theorem integral_rawGinibre_mul_resolvent {n : ℕ} (D : Matrix (Fin n) 
       Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, Matrix.smul_apply,
       Complex.real_smul, smul_eq_mul, U, V, R, mul_single_one_mul_apply]
     ring
-  have hp : Integrable (fun x ↦ (x p : ℂ) * R x k l) P :=
-    integrable_apply_mul_resolvent D a hw _ _ _
-  have hq : Integrable (fun x ↦ (x q : ℂ) * R x k l) P :=
-    integrable_apply_mul_resolvent D a hw _ _ _
+  have hp := integrable_apply_mul_resolvent D a hw p k l
+  have hq := integrable_apply_mul_resolvent D a hw q k l
   constructor
   · calc
       _ = (∫ x, (x p : ℂ) * R x k l ∂P) + I * ∫ x, (x q : ℂ) * R x k l ∂P := by
@@ -245,10 +302,8 @@ private def ginibreOfCoordinates {n : ℕ} (x : RealEntry n → ℝ) : Matrix (F
 
 private theorem continuous_ginibreOfCoordinates (n : ℕ) :
     Continuous (@ginibreOfCoordinates n) := by
-  apply continuous_matrix
-  intro i j
-  simp only [ginibreOfCoordinates, rawGinibre, Matrix.smul_apply, Matrix.of_apply]
-  fun_prop
+  unfold ginibreOfCoordinates
+  exact (continuous_rawGinibre n).const_smul (Real.sqrt 2)⁻¹
 
 private theorem map_ginibreOfCoordinates (n : ℕ) :
     (coordinatesGaussian n).map ginibreOfCoordinates = ginibreComplex n n := by
@@ -268,12 +323,9 @@ private theorem map_ginibreOfCoordinates (n : ℕ) :
 
 private theorem resolvent_ginibreOfCoordinates {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
     (a : ℝ) (w : ℂ) (x : RealEntry n → ℝ) :
-    let X := D + a • ginibreOfCoordinates x
-    (fromBlocks 0 X Xᴴ 0 - w • 1)⁻¹ = resolvent D (a * (Real.sqrt 2)⁻¹) w x := by
-  dsimp only [ginibreOfCoordinates, resolvent, dilationLinear_apply]
-  rw [smul_smul]
-  congr 2
-  ext (i | i) (j | j) <;> simp [conjTranspose_add, conjTranspose_smul]
+    ginibreResolvent D a w (ginibreOfCoordinates x) = resolvent D (a * (Real.sqrt 2)⁻¹) w x := by
+  rw [resolvent_eq_ginibreResolvent]
+  simp only [ginibreResolvent, ginibreOfCoordinates, smul_smul]
 
 /-- Gaussian integration by parts for the entries of the Hermitian dilation resolvent. For a
 standard complex Ginibre draw `G`, let `R` be the resolvent of the dilation of `D + a • G`.
@@ -293,8 +345,7 @@ theorem integral_ginibreComplex_smul_mul_dilationResolvent {n : ℕ}
   let f : (RealEntry n → ℝ) → Matrix (Fin n) (Fin n) ℂ := ginibreOfCoordinates
   have hf : Continuous f := continuous_ginibreOfCoordinates n
   intro P R
-  have hR : Continuous R := Continuous.matrix_inv_sub_smul_one (by fun_prop)
-    (fun _ ↦ isHermitian_zero.fromBlocks rfl isHermitian_zero) (by simpa using hw)
+  have hR : Continuous R := continuous_ginibreResolvent D a hw
   have hmap : MeasurePreserving f P₀ P := ⟨hf.measurable, map_ginibreOfCoordinates n⟩
   let b := a * (Real.sqrt 2)⁻¹
   have hc : (2 : ℂ) * (b : ℂ) * (b : ℂ) = (a : ℂ) ^ 2 := by
@@ -322,49 +373,6 @@ theorem integral_ginibreComplex_smul_mul_dilationResolvent {n : ℕ}
     rw [integral_const_mul, h₂, ← mul_assoc]
     rw [mul_neg, ← mul_assoc (b : ℂ) 2, mul_comm (b : ℂ) 2, hc]
 
-private def ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) (w : ℂ)
-    (G : Matrix (Fin n) (Fin n) ℂ) : Matrix (DilationIndex n) (DilationIndex n) ℂ :=
-  (fromBlocks 0 (D + a • G) (D + a • G)ᴴ 0 - w • 1)⁻¹
-
-private theorem continuous_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
-    (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) : Continuous (ginibreResolvent D a w) := by
-  unfold ginibreResolvent
-  exact Continuous.matrix_inv_sub_smul_one (by fun_prop)
-    (fun _ ↦ isHermitian_zero.fromBlocks rfl isHermitian_zero) (by simpa using hw)
-
-private theorem norm_ginibreResolvent_le {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ)
-    (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) (G : Matrix (Fin n) (Fin n) ℂ) :
-    ‖ginibreResolvent D a w G‖ ≤ |w.im|⁻¹ := by
-  simpa only [ginibreResolvent, RCLike.im_eq_complex_im] using
-    (isHermitian_zero.fromBlocks (B := D + a • G) rfl isHermitian_zero)
-      |>.l2_opNorm_inv_sub_smul_one_le (z := w) (by simpa using hw)
-
-private theorem integrable_ginibreResolvent {n : ℕ} (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ)
-    {w : ℂ} (hw : w.im ≠ 0) : Integrable (ginibreResolvent D a w) (ginibreComplex n n) :=
-  Integrable.of_bound (continuous_ginibreResolvent D a hw).aestronglyMeasurable _
-    (.of_forall (norm_ginibreResolvent_le D a hw))
-
-private theorem integrable_ginibreResolvent_apply_mul_apply {n : ℕ}
-    (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {w : ℂ} (hw : w.im ≠ 0)
-    (i j k l : DilationIndex n) :
-    Integrable (fun G ↦ ginibreResolvent D a w G i j * ginibreResolvent D a w G k l)
-      (ginibreComplex n n) := by
-  have hc := continuous_ginibreResolvent D a hw
-  refine Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop))
-    (|w.im|⁻¹ ^ 2) (.of_forall fun G ↦ ?_)
-  have hb (s t : DilationIndex n) : ‖ginibreResolvent D a w G s t‖ ≤ |w.im|⁻¹ :=
-    ((ginibreResolvent D a w G).norm_apply_le_l2_opNorm s t).trans
-      (norm_ginibreResolvent_le D a hw G)
-  rw [norm_mul, sq]
-  exact mul_le_mul (hb i j) (hb k l) (norm_nonneg _) (by positivity)
-
-private theorem integrable_ginibreComplex_entry_pow_mul_conj_pow {n : ℕ} (i j : Fin n)
-    (s t : ℕ) :
-    Integrable (fun G : Matrix (Fin n) (Fin n) ℂ ↦ G i j ^ s * conj (G i j) ^ t)
-      (ginibreComplex n n) :=
-  (MeasurePreserving.mk (by fun_prop) (map_apply_ginibreComplex n n i j))
-    |>.integrable_comp_of_integrable (integrable_pow_mul_conj_pow_properComplexGaussianScalar s t)
-
 private theorem integral_dilationNoise_mul_ginibreResolvent_apply {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {w : ℂ} (hw : w.im ≠ 0)
     (i k : DilationIndex n) :
@@ -374,16 +382,15 @@ private theorem integral_dilationNoise_mul_ginibreResolvent_apply {n : ℕ}
       -((a : ℂ) ^ 2) * ∫ G, (R G).toBlocks₁₁.trace * R G i k ∂P := by
   intro P R
   have hc : Continuous R := continuous_ginibreResolvent D a hw
-  have hbd (i j : DilationIndex n) (G : Matrix (Fin n) (Fin n) ℂ) :
-      ‖R G i j‖ ≤ |w.im|⁻¹ :=
-    ((R G).norm_apply_le_l2_opNorm i j).trans (norm_ginibreResolvent_le D a hw G)
+  have hb (G : Matrix (Fin n) (Fin n) ℂ) (i j : DilationIndex n) :
+      ‖R G i j‖ ≤ |w.im|⁻¹ := norm_ginibreResolvent_apply_le D a hw G i j
   have hint (i j : Fin n) : Integrable (fun G ↦ (a • G) i j) P := by
     simpa [Matrix.smul_apply, Complex.real_smul] using
       (integrable_ginibreComplex_entry_pow_mul_conj_pow i j 1 0).const_mul (a : ℂ)
   have hint' (i j : Fin n) : Integrable (fun G ↦ conj ((a • G) i j)) P := by
     simpa [Matrix.smul_apply, Complex.real_smul] using
       (integrable_ginibreComplex_entry_pow_mul_conj_pow i j 0 1).const_mul (a : ℂ)
-  have hr := integrable_ginibreResolvent_apply_mul_apply D a hw
+  have hr := integrable_resolvent_apply_mul_apply (P := P) hc hb
   have htrace (G : Matrix (Fin n) (Fin n) ℂ) :
       (R G).toBlocks₁₁.trace = (R G).toBlocks₂₂.trace :=
     trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq _ _ w
@@ -394,7 +401,8 @@ private theorem integral_dilationNoise_mul_ginibreResolvent_apply {n : ℕ}
         simp only [Matrix.mul_apply, Fintype.sum_sum_type, fromBlocks_apply₁₁, Matrix.zero_apply,
           zero_mul, Finset.sum_const_zero, fromBlocks_apply₁₂, zero_add]
         exact integral_finsetSum _ fun j _ ↦
-          (hint i j).mul_bdd (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall (hbd _ k))
+          (hint i j).mul_bdd (Continuous.aestronglyMeasurable (by fun_prop))
+            (.of_forall fun G ↦ hb G _ k)
       _ = ∑ j, -((a : ℂ) ^ 2) *
           ∫ G, R G (.inr j) (.inr j) * R G (.inl i) k ∂P := by
         exact Finset.sum_congr rfl fun j _ ↦
@@ -413,7 +421,8 @@ private theorem integral_dilationNoise_mul_ginibreResolvent_apply {n : ℕ}
           zero_mul, Finset.sum_const_zero, fromBlocks_apply₂₁, add_zero, conjTranspose_apply,
           ← starRingEnd_apply]
         exact integral_finsetSum _ fun j _ ↦
-          (hint' j i).mul_bdd (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall (hbd _ k))
+          (hint' j i).mul_bdd (Continuous.aestronglyMeasurable (by fun_prop))
+            (.of_forall fun G ↦ hb G _ k)
       _ = ∑ j, -((a : ℂ) ^ 2) *
           ∫ G, R G (.inl j) (.inl j) * R G (.inr i) k ∂P := by
         exact Finset.sum_congr rfl fun j _ ↦
@@ -484,6 +493,10 @@ section Fluctuations
 
 private abbrev traceFactor (n : ℕ) : ℂ := (Fintype.card (DilationIndex n) : ℂ)⁻¹
 
+private theorem traceFactor_eq_ofReal (n : ℕ) :
+    traceFactor n = (((Fintype.card (DilationIndex n) : ℝ)⁻¹ : ℝ) : ℂ) := by
+  simp only [traceFactor, Complex.ofReal_inv, Complex.ofReal_natCast]
+
 private def normalizedDilationTrace {n : ℕ} :
     Matrix (DilationIndex n) (DilationIndex n) ℂ →L[ℂ] ℂ :=
   traceFactor n • (traceLinearMap (DilationIndex n) ℂ ℂ).toContinuousLinearMap
@@ -516,6 +529,8 @@ private theorem fderiv_im_normalizedDilationTrace_resolvent {n : ℕ}
   have h := L.hasFDerivAt.comp x (hasFDerivAt_resolvent D a hw x)
   have heq : (fun z ↦ (normalizedDilationTrace (R z)).im) = L ∘ R := rfl
   rw [heq, h.fderiv]
+  -- Evaluating the composition applies left and right multiplication, then the trace and
+  -- imaginary part. Restricting scalars leaves the trace map's values unchanged.
   rfl
 
 private theorem norm_trace_resolvent_mul_dilationLinear_single_mul_le {n : ℕ}
@@ -612,9 +627,8 @@ private theorem variance_im_normalizedDilationTrace_ginibreResolvent_le {n : ℕ
 private theorem normalizedDilationTrace_ginibreResolvent_re {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a η : ℝ) (G : Matrix (Fin n) (Fin n) ℂ) :
     (normalizedDilationTrace (ginibreResolvent D a ((η : ℂ) * I) G)).re = 0 := by
-  have hc : traceFactor n = (((Fintype.card (DilationIndex n) : ℝ)⁻¹ : ℝ) : ℂ) := by
-    simp only [traceFactor, Complex.ofReal_inv, Complex.ofReal_natCast]
-  rw [normalizedDilationTrace_apply, hc, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
+  rw [normalizedDilationTrace_apply, traceFactor_eq_ofReal, mul_re, ofReal_re, ofReal_im,
+    zero_mul, sub_zero]
   exact mul_eq_zero_of_right _ (re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one _ η)
 
 private theorem integral_norm_centered_dilationTrace_le {n : ℕ}
@@ -626,13 +640,12 @@ private theorem integral_norm_centered_dilationTrace_le {n : ℕ}
     (∫ G, ‖t G - m‖ ∂P) ≤ |a| * η⁻¹ ^ 2 := by
   intro P t m
   let f G := (t G).im
-  have hw : ((η : ℂ) * I).im ≠ 0 := by simpa using hη.ne'
+  have hw : ((η : ℂ) * I).im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
   have ht : Continuous t :=
     normalizedDilationTrace.continuous.comp (continuous_ginibreResolvent D a hw)
   have hf : Continuous f := continuous_im.comp ht
-  have hb (G) : ‖t G‖ ≤ η⁻¹ := by
-    refine (norm_normalized_trace_le_l2_opNorm _).trans ?_
-    simpa [abs_of_pos hη] using norm_ginibreResolvent_le D a hw G
+  have hb (G) : ‖t G‖ ≤ η⁻¹ :=
+    (norm_normalized_trace_le_l2_opNorm _).trans (norm_ginibreResolvent_le_of_pos D a hη G)
   have ht_int : Integrable t P := Integrable.of_bound ht.aestronglyMeasurable _
     (.of_forall hb)
   have hm_re : m.re = 0 := by
@@ -654,8 +667,7 @@ private theorem integral_norm_centered_dilationTrace_le {n : ℕ}
       rw [variance_eq_integral hf.measurable.aemeasurable]
       exact integral_congr_ae (.of_forall heq)
     rw [he]
-    have hi : ((η : ℂ) * I).im = η := by simp
-    simpa only [f, t, P, hi, abs_of_pos hη] using
+    simpa only [f, t, P, mul_I_im, ofReal_re, abs_of_pos hη] using
       variance_im_normalizedDilationTrace_ginibreResolvent_le D a hw
   calc
     _ ≤ √(∫ G, ‖t G - m‖ ^ 2 ∂P) := by
@@ -726,31 +738,6 @@ private theorem normalizedDilationTrace_one (n : ℕ) :
     exact_mod_cast Fintype.card_ne_zero
   rw [normalizedDilationTrace_apply, trace_one, inv_mul_cancel₀ hn]
 
-private theorem scalarShift_dilation_mul_self (n : ℕ) (z : ℂ) :
-    let D : Matrix (Fin n) (Fin n) ℂ := -(z • 1)
-    let H := fromBlocks 0 D Dᴴ 0
-    H * H = ((‖z‖ ^ 2 : ℝ) : ℂ) • 1 := by
-  intro D H
-  have hD : Dᴴ = -(conj z • 1) := by simp [D, conjTranspose_smul, ← starRingEnd_apply]
-  dsimp only [H]
-  rw [fromBlocks_multiply, hD]
-  simp only [D, Matrix.zero_mul, Matrix.mul_zero, zero_add, add_zero, neg_mul_neg,
-    smul_mul_smul_comm, Matrix.mul_one, Complex.mul_conj', Complex.conj_mul', ← Complex.ofReal_pow]
-  rw [← fromBlocks_one, fromBlocks_smul, smul_zero]
-
-private theorem norm_scalarShift_dilation_le (n : ℕ) (z : ℂ) :
-    let D : Matrix (Fin n) (Fin n) ℂ := -(z • 1)
-    ‖fromBlocks 0 D Dᴴ 0‖ ≤ ‖z‖ := by
-  intro D
-  let H := fromBlocks 0 D Dᴴ 0
-  have hH : H.IsHermitian := isHermitian_zero.fromBlocks rfl isHermitian_zero
-  have h := hH.isSelfAdjoint.norm_mul_self
-  rw [scalarShift_dilation_mul_self n z, norm_smul, Complex.norm_real,
-    Real.norm_of_nonneg (sq_nonneg _)] at h
-  have hsq : ‖H‖ ^ 2 ≤ ‖z‖ ^ 2 := h.symm.le.trans <|
-    mul_le_of_le_one_right (sq_nonneg _) l2_opNorm_one_le
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-
 private theorem normalizedDilationTrace_resolvent_polynomial {n : ℕ} (z c : ℂ)
     (M E : Matrix (DilationIndex (n + 1)) (DilationIndex (n + 1)) ℂ)
     (h : let D : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := -(z • 1)
@@ -760,7 +747,9 @@ private theorem normalizedDilationTrace_resolvent_polynomial {n : ℕ} (z c : �
     (((‖z‖ ^ 2 : ℝ) : ℂ) - c ^ 2) * normalizedDilationTrace M - c =
       normalizedDilationTrace ((H + c • 1) * E) := by
   intro D H
-  have hsq : H * H = ((‖z‖ ^ 2 : ℝ) : ℂ) • 1 := scalarShift_dilation_mul_self _ z
+  have hsq : H * H = ((‖z‖ ^ 2 : ℝ) : ℂ) • 1 := by
+    simpa only [H, D, neg_smul, norm_neg, RCLike.ofReal_eq_complex_ofReal] using
+      fromBlocks_zero_smul_one_conjTranspose_mul_self (Fin (n + 1)) (-z)
   have hprod : (H + c • 1) * (H - c • 1) = (((‖z‖ ^ 2 : ℝ) : ℂ) - c ^ 2) • 1 := by
     rw [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, smul_mul_assoc,
       Matrix.mul_sub, Matrix.one_mul, hsq, smul_sub, Matrix.one_mul, smul_smul, ← sq, sub_smul]
@@ -786,9 +775,9 @@ private theorem norm_integral_ginibreResolvent_fluctuation_le {n : ℕ}
     let m := ∫ G, t G ∂P
     ‖∫ G, (t G - m) • R G ∂P‖ ≤ |a| * η⁻¹ ^ 3 := by
   intro P R t m
-  have hw : ((η : ℂ) * I).im ≠ 0 := by simpa using hη.ne'
+  have hw : ((η : ℂ) * I).im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
   have hr : Continuous R := continuous_ginibreResolvent D a hw
-  have hb (G) : ‖R G‖ ≤ η⁻¹ := by simpa [abs_of_pos hη] using norm_ginibreResolvent_le D a hw G
+  have hb (G) : ‖R G‖ ≤ η⁻¹ := norm_ginibreResolvent_le_of_pos D a hη G
   have hti : Integrable t P := Integrable.of_bound
     (normalizedDilationTrace.continuous.comp hr).aestronglyMeasurable _
     (.of_forall fun G ↦ (norm_normalized_trace_le_l2_opNorm _).trans (hb G))
@@ -808,10 +797,8 @@ private theorem normalizedDilationTrace_ginibreResolvent_im_pos {n : ℕ}
     (D : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (a : ℝ) {η : ℝ} (hη : 0 < η)
     (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
     0 < (normalizedDilationTrace (ginibreResolvent D a ((η : ℂ) * I) G)).im := by
-  have hc : traceFactor (n + 1) =
-      (((Fintype.card (DilationIndex (n + 1)) : ℝ)⁻¹ : ℝ) : ℂ) := by
-    simp only [traceFactor, Complex.ofReal_inv, Complex.ofReal_natCast]
-  rw [normalizedDilationTrace_apply, hc, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
+  rw [normalizedDilationTrace_apply, traceFactor_eq_ofReal, mul_im, ofReal_re, ofReal_im,
+    zero_mul, add_zero]
   refine mul_pos (by positivity) ?_
   simp only [trace, diag, Complex.im_sum]
   refine Finset.sum_pos (fun i _ ↦ ?_) Finset.univ_nonempty
@@ -827,9 +814,8 @@ private theorem mean_normalizedDilationTrace_ginibreResolvent {n : ℕ}
   intro P R m
   let w := (η : ℂ) * I
   let t G := normalizedDilationTrace (R G)
-  have hw : w.im ≠ 0 := by simpa [w] using hη.ne'
-  have hRb (G) : ‖R G‖ ≤ η⁻¹ := by
-    simpa [w, abs_of_pos hη] using norm_ginibreResolvent_le D a hw G
+  have hw : w.im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
+  have hRb (G) : ‖R G‖ ≤ η⁻¹ := norm_ginibreResolvent_le_of_pos D a hη G
   have hRi : Integrable R P := integrable_ginibreResolvent D a hw
   have ht : Integrable t P := normalizedDilationTrace.integrable_comp hRi
   have hm : ‖m‖ ≤ η⁻¹ := by
@@ -867,7 +853,7 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
   let t G := normalizedDilationTrace (R G)
   let M := ∫ G, R G ∂P
   let E := ∫ G, (t G - m) • R G ∂P
-  have hw : w.im ≠ 0 := by simpa [w] using hη.ne'
+  have hw : w.im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
   have hRi : Integrable R P := integrable_ginibreResolvent D a hw
   have hm : ‖m‖ ≤ η⁻¹ := (mean_normalizedDilationTrace_ginibreResolvent D a hη).2.2
   have hM : normalizedDilationTrace M = m := (normalizedDilationTrace.integral_comp_comm hRi).symm
@@ -883,7 +869,9 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
     refine (norm_add_le _ _).trans (add_le_add ?_ hm)
     simp [w, abs_of_pos hη]
   calc
-    _ ≤ ‖z‖ + ‖c‖ := add_le_add (norm_scalarShift_dilation_le _ z) (by
+    _ ≤ ‖z‖ + ‖c‖ := add_le_add (by
+      simpa only [H, D, neg_smul, norm_neg] using
+        l2_opNorm_fromBlocks_zero_smul_one_conjTranspose_le (Fin (n + 1)) (-z)) (by
       rw [norm_smul]
       exact mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le)
     _ ≤ _ := by rw [add_assoc]; gcongr
@@ -900,12 +888,12 @@ theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {�
     0 < u ∧ u ≤ η⁻¹ ∧
       |u * ((η + u) ^ 2 + ‖z‖ ^ 2) - (η + u)| ≤
         (‖z‖ + η + η⁻¹) * (Real.sqrt (n + 1))⁻¹ * η⁻¹ ^ 3 := by
+  intro X R u
   let D : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := -(z • 1)
   let a := (Real.sqrt ((n : ℝ) + 1))⁻¹
   let w := (η : ℂ) * I
-  let R := ginibreResolvent D a w
   let P := ginibreComplex (n + 1) (n + 1)
-  let t G := normalizedDilationTrace (R G)
+  let t G := normalizedDilationTrace (ginibreResolvent D a w G)
   let m := ∫ G, t G ∂P
   let c := w + m
   have hp : m.re = 0 ∧ 0 < m.im ∧ ‖m‖ ≤ η⁻¹ :=
@@ -932,10 +920,13 @@ theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {�
     intro G
     have hshift : D + a • G = a • G - z • 1 := by
       simp only [D, sub_eq_add_neg, add_comm]
-    simp only [t, R, ginibreResolvent, hshift, normalizedDilationTrace_apply, traceFactor,
+    simp only [t, ginibreResolvent, hshift, normalizedDilationTrace_apply, traceFactor,
       Fintype.card_sum, Fintype.card_fin, Nat.cast_add, Nat.cast_succ, two_mul]
-  simpa only [m, htdef, w, a] using
-    And.intro hpos (And.intro ((le_abs_self _).trans ((abs_im_le_norm m).trans hm)) hbound)
+  have hu : u = m.im := by
+    apply congrArg Complex.im
+    exact integral_congr_ae (.of_forall fun G ↦ (htdef G).symm)
+  rw [hu]
+  exact ⟨hpos, (le_abs_self _).trans ((abs_im_le_norm m).trans hm), hbound⟩
 
 end SelfConsistency
 

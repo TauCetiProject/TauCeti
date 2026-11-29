@@ -21,6 +21,8 @@ public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
+
 /-!
 # Ginibre matrices and Gaussian Gram matrices
 
@@ -52,6 +54,8 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_apply_ginibreComplex` and
   `TauCeti.Probability.iIndepFun_apply_ginibreComplex`: the complex entries have the standard
   proper complex Gaussian law and are independent.
+* `TauCeti.Probability.integrable_ginibreComplex_entry_pow_mul_conj_pow`: all mixed powers of an
+  entry and its complex conjugate are integrable.
 * `TauCeti.Probability.hasLaw_ginibreReal_iff` and
   `TauCeti.Probability.hasLaw_ginibreComplex_iff`:
   the independent-entry characterizations on arbitrary sample spaces.
@@ -253,6 +257,14 @@ theorem map_apply_ginibreComplex (m n : ℕ) (i : Fin m) (j : Fin n) :
   rw [ginibreComplex_def, Measure.map_map (by fun_prop) (by fun_prop)]
   exact (measurePreserving_eval
     (fun _ : Fin m × Fin n ↦ properComplexGaussianScalar) (i, j)).map_eq
+
+open scoped ComplexConjugate in
+/-- The product of any powers of a complex Ginibre entry and its conjugate is integrable. -/
+theorem integrable_ginibreComplex_entry_pow_mul_conj_pow {m n : ℕ} (i : Fin m) (j : Fin n)
+    (s t : ℕ) :
+    Integrable (fun G ↦ G i j ^ s * conj (G i j) ^ t) (ginibreComplex m n) :=
+  (MeasurePreserving.mk (by fun_prop) (map_apply_ginibreComplex m n i j))
+    |>.integrable_comp_of_integrable (integrable_pow_mul_conj_pow_properComplexGaussianScalar s t)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
 
