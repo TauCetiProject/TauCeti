@@ -127,6 +127,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_continuousOn`: the same conclusion when closed
   intervals are compact, `f` and `g` take values in seminormed groups and are continuous on
   `[a, ∞)`, and `‖g‖` does not vanish there.
+* `Asymptotics.IsBigO.isBigO_principal_inter_Ici_of_continuousOn`: the analogue on an
+  order-connected set `I` for `f = O(g)` towards the right endpoint of `I`.
 * `Asymptotics.isBigO_comp_neg_map_atTop`: `f (-x) = O(g (-x))` towards the right endpoint of
   `-I` if and only if `f = O(g)` towards the left endpoint of `I`.
 * `Asymptotics.IsBigO.isBigO_principal_Ioc_of_continuousOn`: the counterpart at a left endpoint:
@@ -349,6 +351,37 @@ theorem IsBigO.isBigO_principal_Ici_of_continuousOn {ι E F : Type*} [LinearOrde
     (fun b ↦ isCompact_Icc.exists_forall_le' (hg.norm.mono Set.Icc_subset_Ici_self)
       fun x hx ↦ (norm_nonneg _).lt_of_ne' (hg0 x hx.1))
     fun b ↦ isCompact_Icc.exists_bound_of_continuousOn (hf.mono Set.Icc_subset_Ici_self)
+
+/-- **An eventual big-O bound towards the right endpoint of an order-connected set holds on every
+right tail `I ∩ [x, ∞)`, continuous version.** In a linear order whose closed intervals are compact,
+if `f = O(g)` along `map Subtype.val atTop` on an order-connected set `I`, both functions take
+values in seminormed groups and are continuous on `I`, and `‖g‖` does not vanish on `I`, then
+`f = O(g)` uniformly on `I ∩ [x, ∞)` for every `x ∈ I`. -/
+theorem IsBigO.isBigO_principal_inter_Ici_of_continuousOn {ι E F : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [CompactIccSpace ι] [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {I : Set ι} (hI : I.OrdConnected) {f : ι → E} {g : ι → F}
+    (h : f =O[map ((↑) : I → ι) atTop] g) (hf : ContinuousOn f I) (hg : ContinuousOn g I)
+    (hg0 : ∀ v ∈ I, ‖g v‖ ≠ 0) {x : ι} (hx : x ∈ I) :
+    f =O[𝓟 (I ∩ Set.Ici x)] g := by
+  have : Nonempty I := ⟨⟨x, hx⟩⟩
+  obtain ⟨C₁, hC₁⟩ := h.bound
+  rw [eventually_map, eventually_atTop] at hC₁
+  obtain ⟨⟨x₀, hx₀⟩, hC₁⟩ := hC₁
+  rcases le_or_gt x₀ x with hle | _
+  · exact isBigO_principal.2 ⟨C₁, fun v hv ↦ hC₁ ⟨v, hv.1⟩ (hle.trans hv.2)⟩
+  · have hK : Set.Icc x x₀ ⊆ I := hI.out hx hx₀
+    have hcomp : f =O[𝓟 (Set.Icc x x₀)] g :=
+      ((hf.mono hK).isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).trans
+        (((hg.norm.mono hK).isBigO_rev_principal isCompact_Icc (fun v hv ↦ hg0 v (hK hv))
+          (1 : ℝ)).trans (IsBigO.of_bound' (Eventually.of_forall fun v ↦
+            (Real.norm_of_nonneg (norm_nonneg (g v))).le)))
+    obtain ⟨C₂, hC₂⟩ := isBigO_principal.1 hcomp
+    refine isBigO_principal.2 ⟨max C₁ C₂, fun v ⟨hvI, hxv⟩ ↦ ?_⟩
+    rcases le_or_gt v x₀ with hvx₀ | hx₀v
+    · exact (hC₂ v ⟨hxv, hvx₀⟩).trans (mul_le_mul_of_nonneg_right (le_max_right _ _)
+        (norm_nonneg _))
+    · exact (hC₁ ⟨v, hvI⟩ hx₀v.le).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+        (norm_nonneg _))
 
 /-- For a subset `I` of an ordered additive group, `f (-x) = O(g (-x))` along the right-endpoint
 filter of `-I` if and only if `f x = O(g x)` along the left-endpoint filter of `I`. -/

@@ -386,14 +386,6 @@ theorem hasDerivAt_integral_Ioi_of_continuousOn {E : Type*} [NormedAddCommGroup 
   obtain ⟨y, hay, hyx⟩ := exists_between (mem_Ioi.1 hx)
   exact (hint y hay).hasDerivAt_integral_Ioi (hcont.continuousAt (isOpen_Ioi.mem_nhds hx)) hyx
 
-/-- If `f` is nonnegative on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`, then its tail
-integral `x ↦ ∫ v in Ioi x, f v` is antitone on `(a, ∞)`. -/
-theorem antitoneOn_integral_Ioi {f : ℝ → ℝ} {a : ℝ} (hf : ∀ v ∈ Ioi a, 0 ≤ f v)
-    (hint : ∀ x ∈ Ioi a, IntegrableOn f (Ioi x)) :
-    AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a) := fun x (hx : a < x) _ _ hxy ↦
-  setIntegral_mono_set (hint x hx) ((ae_restrict_iff' measurableSet_Ioi).2
-    (ae_of_all _ fun v hv ↦ hf v (hx.trans hv))) (Ioi_subset_Ioi hxy).eventuallySubset
-
 /-- If `I` is measurable and `f` is nonnegative on `I` and integrable on `I ∩ Ioi x` for every
 `x ∈ I`, then its tail integral `x ↦ ∫ v in I ∩ Ioi x, f v` is antitone on `I`. Specializing
 `I = Ioi a` via `inter_eq_right` yields `AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a)`. -/
@@ -403,6 +395,17 @@ theorem antitoneOn_integral_inter_Ioi {f : ℝ → ℝ} {I : Set ℝ} (hI : Meas
   setIntegral_mono_set (hint x hx) ((ae_restrict_iff' (hI.inter measurableSet_Ioi)).2
     (ae_of_all _ fun v hv ↦ hf v hv.1))
     (inter_subset_inter_right I (Ioi_subset_Ioi hxy)).eventuallySubset
+
+/-- If `f` is nonnegative on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`, then its tail
+integral `x ↦ ∫ v in Ioi x, f v` is antitone on `(a, ∞)`. -/
+theorem antitoneOn_integral_Ioi {f : ℝ → ℝ} {a : ℝ} (hf : ∀ v ∈ Ioi a, 0 ≤ f v)
+    (hint : ∀ x ∈ Ioi a, IntegrableOn f (Ioi x)) :
+    AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a) := fun x (hx : a < x) y (hy : a < y) hxy ↦ by
+  have h := antitoneOn_integral_inter_Ioi measurableSet_Ioi hf
+    (fun z (hz : a < z) ↦ by simpa only [inter_eq_right.2 (Ioi_subset_Ioi hz.le)] using hint z hz)
+    hx hy hxy
+  simpa only [inter_eq_right.2 (Ioi_subset_Ioi hx.le),
+    inter_eq_right.2 (Ioi_subset_Ioi hy.le)] using h
 
 /-- If `f` is locally integrable on an order-connected set `I`, `g` is integrable on every right
 tail `I ∩ Ioi x` (`x ∈ I`), and `f = O(g)` towards the right endpoint of `I`, then `f` is
