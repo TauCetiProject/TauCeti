@@ -258,10 +258,11 @@ private theorem compLeftContinuous_comm_continuousInhomogeneousCochains_d (f : X
 between representations with jointly continuous actions. It postcomposes each cochain with
 the coefficient map. -/
 noncomputable def continuousInhomogeneousCochainsMap (f : X ⟶ Y) :
-    continuousInhomogeneousCochains X hX ⟶ continuousInhomogeneousCochains Y hY where
-  f n := ModuleCat.ofHom
-    (f.hom.toContinuousLinearMap.compLeftContinuous k (Fin n → G)).toLinearMap
-  comm' n _ h := h ▸ compLeftContinuous_comm_continuousInhomogeneousCochains_d f n
+    continuousInhomogeneousCochains X hX ⟶ continuousInhomogeneousCochains Y hY :=
+  CochainComplex.ofHom
+    (fun n ↦ ModuleCat.ofHom
+      (f.hom.toContinuousLinearMap.compLeftContinuous k (Fin n → G)).toLinearMap)
+    (compLeftContinuous_comm_continuousInhomogeneousCochains_d f)
 
 /-- The component of the induced cochain map in degree `n` is continuous postcomposition. -/
 theorem continuousInhomogeneousCochainsMap_f (f : X ⟶ Y) (n : ℕ) :

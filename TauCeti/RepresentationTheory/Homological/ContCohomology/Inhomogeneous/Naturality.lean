@@ -17,8 +17,8 @@ equivariant linear map. Over a locally compact group,
 `TopRep.continuousInhomogeneousCochainsIso_inv_naturality` identifies it with Mathlib's
 `ContinuousCohomology.cochainsMap` via dehomogenization, using
 `TopRep.resolutionEval_resolutionMap_apply`. The forward equation
-`TopRep.continuousInhomogeneousCochainsIso_hom_naturality` follows by cancelling the comparison
-isomorphisms.
+`TopRep.continuousInhomogeneousCochainsIso_hom_naturality` follows by inverting the comparison
+isomorphisms with Mathlib's `CategoryTheory.CommSq.vert_inv`.
 
 See Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I, §2,
 for the homogeneous and inhomogeneous cochain conventions.
@@ -72,11 +72,9 @@ theorem continuousInhomogeneousCochainsIso_hom_naturality [LocallyCompactSpace G
     continuousInhomogeneousCochainsMap f ≫ (continuousInhomogeneousCochainsIso Y hY).hom =
       (continuousInhomogeneousCochainsIso X hX).hom ≫
         ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map
-          (ContinuousCohomology.cochainsMap (ContinuousMonoidHom.id G) f) := by
-  symm
-  apply (continuousInhomogeneousCochainsIso Y hY).comp_inv_eq.mp
-  rw [Category.assoc]
-  exact (continuousInhomogeneousCochainsIso X hX).eq_inv_comp.mp
-    (continuousInhomogeneousCochainsIso_inv_naturality f)
+          (ContinuousCohomology.cochainsMap (ContinuousMonoidHom.id G) f) :=
+  (CommSq.vert_inv (g := (continuousInhomogeneousCochainsIso X hX).symm)
+    (h := (continuousInhomogeneousCochainsIso Y hY).symm)
+    ⟨continuousInhomogeneousCochainsIso_inv_naturality f⟩).w
 
 end TopRep
