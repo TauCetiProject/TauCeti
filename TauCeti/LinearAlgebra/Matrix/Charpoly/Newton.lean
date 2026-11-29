@@ -42,11 +42,13 @@ without additive torsion, such as a field of characteristic zero, or over a fiel
 characteristic `p > d`, the traces of the first `d` powers of a `d × d` matrix determine its
 characteristic polynomial.
 
-The integral Newton polynomial of degree one greater than the matrix size also vanishes at
-the traces of its powers, without characteristic assumptions.
+Evaluating an integral Newton polynomial at the traces gives the corresponding factorially
+scaled, signed coefficient of the reversed characteristic polynomial. In degree one greater
+than the matrix size it vanishes, without characteristic assumptions.
 
 ## Main results
 
+* `Matrix.eval_integralNewtonPolynomial_trace_pow`: the factorially scaled coefficient formula.
 * `Matrix.eval_integralNewtonPolynomial_trace_pow_eq_zero`: the integral Newton vanishing
   identity over any commutative ring.
 * `Matrix.mul_coeff_charpolyRev_eq_neg_sum`: **Newton's identities** for the traces of the powers
@@ -171,34 +173,45 @@ private theorem map_eval_integralNewtonPolynomial_trace_pow
   rw [MvPolynomial.map_eval, TauCeti.map_integralNewtonPolynomial]
   simp only [Function.comp_def, AddMonoidHom.map_trace, Matrix.map_pow]
 
-/-- Traces of powers of a square matrix annihilate the integral Newton polynomial of degree
-one greater than its size, over any commutative ring. -/
-theorem eval_integralNewtonPolynomial_trace_pow_eq_zero
-    {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (A : Matrix n n k) :
+/-- Evaluating the integral Newton polynomial at traces of powers gives the factorially scaled,
+signed coefficient of the reversed characteristic polynomial, over any commutative ring. -/
+theorem eval_integralNewtonPolynomial_trace_pow
+    {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (A : Matrix n n k) (j : ℕ) :
     MvPolynomial.eval (fun i : ℕ ↦ (A ^ i).trace)
-      (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1) = 0 := by
-  -- Prove the identity on the universal matrix, whose characteristic polynomial splits after
-  -- `universalEmbedding`.
+      (TauCeti.integralNewtonPolynomial j 1) =
+        (-1 : k) ^ j * (j.factorial : k) * A.charpolyRev.coeff j := by
+  -- Prove the identity on the universal matrix after embedding into an algebraically closed field.
   let U := mvPolynomialX n n ℤ
   have hsplit := IsAlgClosed.splits (U.map (universalEmbedding n)).charpoly
   have hp (i : ℕ) : ((U.map (universalEmbedding n)) ^ i).trace =
       ((U.map (universalEmbedding n)).charpoly.roots.map fun a ↦ a ^ i).sum := by
     simpa using trace_aeval_eq_sum_roots_charpoly_of_splits hsplit (Polynomial.X ^ i)
   have hU : MvPolynomial.eval (fun i : ℕ ↦ (U ^ i).trace)
-      (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1) = 0 := by
+      (TauCeti.integralNewtonPolynomial j 1) =
+        (-1) ^ j * (j.factorial : MvPolynomial (n × n) ℤ) * U.charpolyRev.coeff j := by
     apply universalEmbedding_injective n
-    rw [map_zero, map_eval_integralNewtonPolynomial_trace_pow]
+    rw [map_eval_integralNewtonPolynomial_trace_pow]
     simp_rw [hp]
     rw [Multiset.eval_integralNewtonPolynomial]
-    simp [Multiset.esymm_of_card_lt, ← hsplit.natDegree_eq_card_roots,
-      charpoly_natDegree_eq_dim]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, ← Polynomial.coeff_map,
+      ← charpolyRev_map, coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits hsplit]
+    rw [mul_mul_mul_comm, ← mul_pow]
+    simp
   -- Every matrix is a specialization of the universal matrix.
   let g : MvPolynomial (n × n) ℤ →+* k := MvPolynomial.eval₂Hom (Int.castRingHom k)
     fun p ↦ A p.1 p.2
   have hmap : U.map g = A := mvPolynomialX_map_eval₂ _ A
   have h := congrArg g hU
-  rw [map_zero, map_eval_integralNewtonPolynomial_trace_pow, hmap] at h
-  exact h
+  simpa only [map_eval_integralNewtonPolynomial_trace_pow, map_mul, map_pow, map_neg,
+    map_one, map_natCast, ← Polynomial.coeff_map, ← charpolyRev_map, hmap] using h
+
+/-- Traces of powers of a square matrix annihilate the integral Newton polynomial of degree
+one greater than its size, over any commutative ring. -/
+theorem eval_integralNewtonPolynomial_trace_pow_eq_zero
+    {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (A : Matrix n n k) :
+    MvPolynomial.eval (fun i : ℕ ↦ (A ^ i).trace)
+      (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1) = 0 := by
+  rw [eval_integralNewtonPolynomial_trace_pow, coeff_charpolyRev_eq_zero A (by omega), mul_zero]
 
 variable {n m R : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [CommRing R]
 

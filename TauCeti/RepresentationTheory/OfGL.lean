@@ -19,6 +19,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 
 * `Representation.ofGL ρ`: the linear representation on `n → A` of a homomorphism
   `ρ : Γ →* GL_n(A)`.
+* `Representation.ofGL_map_toMatrix_asGroupHom`: converting an action on `n → A` to
+  invertible matrices and back recovers the action.
 -/
 
 public section
@@ -39,5 +41,17 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
+
+/-- Passing a representation on a finite function space to invertible matrices and back recovers
+its original action. -/
+@[simp]
+theorem ofGL_map_toMatrix_asGroupHom {G : Type*} [Group G]
+    (ρ : Representation A G (n → A)) :
+    ofGL ((Units.map ↑(LinearMap.toMatrixAlgEquiv' (R := A) (n := n)).toMulEquiv).comp
+      ρ.asGroupHom) = ρ := by
+  apply MonoidHom.ext
+  intro g
+  rw [ofGL_apply, MonoidHom.comp_apply, Units.coe_map, Representation.asGroupHom_apply]
+  exact Matrix.toLinAlgEquiv'_toMatrixAlgEquiv' (ρ g)
 
 end Representation
