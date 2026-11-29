@@ -46,8 +46,9 @@ dropped, since they would have density zero, outside the range `0 < ν(p) < 1` t
   `x a mod p ∉ Ω p` for every `p ∈ Q`.
 * `BoundingSieve.prod_primeFactors_one_sub_nu_ofResidueClasses`: the Euler product of the sieve
   is `∏_{p ∈ Q} (1 - #(Ω p) / p)`.
-* `BoundingSieve.abs_rem_ofResidueClasses_Ioc_floor_le`: sifting the integers of `(0, X]`, the
-  remainder at `d` is at most the number `∏_{p ∣ d} #(Ω p)` of removed classes modulo `d`.
+* `BoundingSieve.abs_rem_ofResidueClasses_Ioc_floor_le`: sifting the integers of
+  `(n, n + ⌊X⌋]`, the remainder at `d` is at most the number `∏_{p ∣ d} #(Ω p)` of removed
+  classes modulo `d`.
 * `TauCeti.sum_filter_forall_notMem_eq_mul_prod_add_sum_moebius_mul` and
   `TauCeti.abs_sum_filter_forall_notMem_sub_mul_prod_le_sum_abs`: Legendre's identity and error
   bound for arbitrary local residue conditions and signed weights.
@@ -181,16 +182,17 @@ theorem prod_primeFactors_one_sub_nu_ofResidueClasses :
   · rw [ofResidueClasses_nu_apply_prime (hp := hQ p (mem_filter.1 hp).1)]
   · exact ne_empty_iff_nonempty.1 fun hΩp ↦ hne (by simp [hΩp])
 
-/-- **The remainder on an interval.** Sifting the integers of `(0, X]`, with unit weights and
-approximate mass `X ≥ 0`, the remainder at a divisor `d` of the prime product is at most
-`∏_{p ∣ d} #(Ω p)`, the number of residue classes modulo `d` lying in a removed class at every
-prime of `d`. -/
-theorem abs_rem_ofResidueClasses_Ioc_floor_le (hX : 0 ≤ X) {d : ℕ}
-    (hd : d ∣ (ofResidueClasses (Ioc 0 ⌊X⌋₊) (fun n ↦ (n : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q hQ Ω
-      hΩ X).prodPrimes) :
-    |(ofResidueClasses (Ioc 0 ⌊X⌋₊) (fun n ↦ (n : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q hQ Ω hΩ
+/-- **The remainder on an interval.** Sifting the integers of `(n, n + ⌊X⌋]`, in particular of
+`(0, X]`, with unit weights and approximate mass `X ≥ 0`, the remainder at a divisor `d` of the
+prime product is at most `∏_{p ∣ d} #(Ω p)`, the number of residue classes modulo `d` lying in a
+removed class at every prime of `d`. -/
+theorem abs_rem_ofResidueClasses_Ioc_floor_le (n : ℕ) (hX : 0 ≤ X) {d : ℕ}
+    (hd : d ∣ (ofResidueClasses (Ioc n (n + ⌊X⌋₊)) (fun k ↦ (k : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q
+      hQ Ω hΩ X).prodPrimes) :
+    |(ofResidueClasses (Ioc n (n + ⌊X⌋₊)) (fun k ↦ (k : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q hQ Ω hΩ
       X).rem d| ≤ ∏ p ∈ d.primeFactors, #(Ω p) := by
-  set s := ofResidueClasses (Ioc 0 ⌊X⌋₊) (fun n ↦ (n : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q hQ Ω hΩ X
+  set s := ofResidueClasses (Ioc n (n + ⌊X⌋₊)) (fun k ↦ (k : ℤ)) 1 (fun _ _ ↦ zero_le_one) Q hQ Ω
+    hΩ X
   have hsq : Squarefree d := squarefree_of_dvd_prodPrimes hd
   have hd0 : 0 < d := Nat.pos_of_ne_zero hsq.ne_zero
   -- Membership in the removed classes at the primes of `d` has period `d`.
@@ -207,11 +209,11 @@ theorem abs_rem_ofResidueClasses_Ioc_floor_le (hX : 0 ≤ X) {d : ℕ}
     congr 1
     rw [← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hsq]
   have hmult : s.multSum d =
-      #{k ∈ Ioc 0 ⌊X⌋₊ | ∀ p ∈ d.primeFactors, (k : ZMod p) ∈ Ω p} := by
+      #{k ∈ Ioc n (n + ⌊X⌋₊) | ∀ p ∈ d.primeFactors, (k : ZMod p) ∈ Ω p} := by
     rw [multSum_ofResidueClasses (hd := hd)]
     simp only [Pi.one_apply, sum_const, nsmul_eq_mul, mul_one]
     exact_mod_cast congrArg card (filter_congr fun a _ ↦ by norm_cast)
-  have h := hper.abs_card_filter_Ioc_floor_sub_le_count hd0 hX
+  have h := hper.abs_card_filter_Ioc_floor_sub_le_count hd0 n hX
   rw [hcount] at h
   rw [rem, hmult, hnu, ofResidueClasses_totalMass, div_mul_eq_mul_div, mul_comm _ X]
   exact_mod_cast h

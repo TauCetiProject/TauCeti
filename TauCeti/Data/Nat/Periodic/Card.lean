@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Data.Nat.Periodic
 public import Mathlib.Order.Interval.Finset.Nat
 
@@ -19,8 +20,8 @@ A predicate `p` on `ℕ` of period `a` holds on `a.count p` of the naturals in e
 consecutive naturals (`Nat.filter_Ico_card_eq_of_periodic`). Splitting an interval into whole
 blocks, an interval of length `M` contains between `⌊M / a⌋ · a.count p` and
 `(⌊M / a⌋ + 1) · a.count p` naturals satisfying `p`. Hence the number of naturals in `[n, n + ⌊x⌋)`,
-in particular in `(0, x]`, satisfying `p` is `x · a.count p / a` up to an error of at most
-`a.count p`.
+or in `(n, n + ⌊x⌋]`, satisfying `p` is `x · a.count p / a` up to an error of at most
+`a.count p`, for `x ≥ 0` in any ordered field with a floor.
 
 In a sieve, `p` is a set of residue classes modulo a squarefree `d`, and this error bound is the
 remainder of the sieve that counts the integers of an interval in those classes.
@@ -34,7 +35,8 @@ remainder of the sieve that counts the integers of an interval in those classes.
   length `M`.
 * `Function.Periodic.abs_card_filter_Ico_floor_sub_le_count`: the count on `[n, n + ⌊x⌋)`
   differs from `x · a.count p / a` by at most `a.count p`;
-  `Function.Periodic.abs_card_filter_Ioc_floor_sub_le_count` is the case of `(0, x]`.
+  `Function.Periodic.abs_card_filter_Ioc_floor_sub_le_count` is the same bound on
+  `(n, n + ⌊x⌋]`.
 -/
 
 public section
@@ -76,30 +78,34 @@ theorem card_filter_Ico_le_div_add_one_mul_count (pp : Function.Periodic p a)
   rw [add_one_mul]
   exact (Nat.lt_div_mul_add ha).le
 
-/-- **Frequency of a periodic predicate.** For a predicate of positive period `a` and a real
-`x ≥ 0`, the number of naturals in `[n, n + ⌊x⌋)` satisfying it differs from `x · a.count p / a`
-by at most `a.count p`. -/
+section Floor
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+
+/-- **Frequency of a periodic predicate.** For a predicate of positive period `a` and `x ≥ 0` in
+an ordered field with a floor, the number of naturals in `[n, n + ⌊x⌋)` satisfying it differs from
+`x · a.count p / a` by at most `a.count p`. -/
 theorem abs_card_filter_Ico_floor_sub_le_count (pp : Function.Periodic p a)
-    (ha : 0 < a) (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    |(#{k ∈ Ico n (n + ⌊x⌋₊) | p k} : ℝ) - x * a.count p / a| ≤ a.count p := by
+    (ha : 0 < a) (n : ℕ) {x : K} (hx : 0 ≤ x) :
+    |(#{k ∈ Ico n (n + ⌊x⌋₊) | p k} : K) - x * a.count p / a| ≤ a.count p := by
   set M := ⌊x⌋₊
   set q := M / a
-  have hlo' : (q : ℝ) * a.count p ≤ #{k ∈ Ico n (n + M) | p k} := by
+  have hlo' : (q : K) * a.count p ≤ #{k ∈ Ico n (n + M) | p k} := by
     exact_mod_cast pp.div_mul_count_le_card_filter_Ico n M
-  have hhi' : (#{k ∈ Ico n (n + M) | p k} : ℝ) ≤ (q + 1) * a.count p := by
+  have hhi' : (#{k ∈ Ico n (n + M) | p k} : K) ≤ (q + 1) * a.count p := by
     exact_mod_cast pp.card_filter_Ico_le_div_add_one_mul_count ha n M
   -- `q a ≤ M ≤ x < M + 1 ≤ (q + 1) a`, so `x · a.count p / a` also lies between the bounds.
-  have ha' : (0 : ℝ) < a := by exact_mod_cast ha
-  have hqa : (q : ℝ) * a ≤ x := by
-    have h : ((q * a : ℕ) : ℝ) ≤ M := by exact_mod_cast Nat.div_mul_le_self M a
+  have ha' : (0 : K) < a := by exact_mod_cast ha
+  have hqa : (q : K) * a ≤ x := by
+    have h : ((q * a : ℕ) : K) ≤ M := by exact_mod_cast Nat.div_mul_le_self M a
     push_cast at h
     exact h.trans (Nat.floor_le hx)
   have hxa : x ≤ (q + 1) * a := by
     have h : M + 1 ≤ (q + 1) * a := by rw [add_one_mul]; exact Nat.lt_div_mul_add ha
-    have h' : ((M + 1 : ℕ) : ℝ) ≤ ((q + 1) * a : ℕ) := by exact_mod_cast h
+    have h' : ((M + 1 : ℕ) : K) ≤ ((q + 1) * a : ℕ) := by exact_mod_cast h
     push_cast at h'
     linarith [Nat.lt_floor_add_one x]
-  have hmid_lo : (q : ℝ) * a.count p ≤ x * a.count p / a := by
+  have hmid_lo : (q : K) * a.count p ≤ x * a.count p / a := by
     rw [le_div_iff₀ ha']
     nlinarith
   have hmid_hi : x * a.count p / a ≤ (q + 1) * a.count p := by
@@ -108,17 +114,19 @@ theorem abs_card_filter_Ico_floor_sub_le_count (pp : Function.Periodic p a)
   rw [abs_sub_le_iff]
   constructor <;> linarith
 
-/-- **Frequency of a periodic predicate on `(0, x]`.** For a predicate of positive period `a` and
-a real `x ≥ 0`, the number of `n ∈ (0, x]` satisfying it differs from `x · a.count p / a` by at
-most `a.count p`. -/
+/-- **Frequency of a periodic predicate on `(n, n + ⌊x⌋]`.** For a predicate of positive period
+`a` and `x ≥ 0` in an ordered field with a floor, the number of naturals in `(n, n + ⌊x⌋]`, in
+particular in `(0, x]`, satisfying it differs from `x · a.count p / a` by at most `a.count p`. -/
 theorem abs_card_filter_Ioc_floor_sub_le_count (pp : Function.Periodic p a)
-    (ha : 0 < a) {x : ℝ} (hx : 0 ≤ x) :
-    |(#{k ∈ Ioc 0 ⌊x⌋₊ | p k} : ℝ) - x * a.count p / a| ≤ a.count p := by
-  have hIoc : Ioc 0 ⌊x⌋₊ = Ico 1 (1 + ⌊x⌋₊) := by
+    (ha : 0 < a) (n : ℕ) {x : K} (hx : 0 ≤ x) :
+    |(#{k ∈ Ioc n (n + ⌊x⌋₊) | p k} : K) - x * a.count p / a| ≤ a.count p := by
+  have hIoc : Ioc n (n + ⌊x⌋₊) = Ico (n + 1) (n + 1 + ⌊x⌋₊) := by
     ext k
     simp only [mem_Ioc, mem_Ico]
     omega
   rw [hIoc]
-  exact pp.abs_card_filter_Ico_floor_sub_le_count ha 1 hx
+  exact pp.abs_card_filter_Ico_floor_sub_le_count ha (n + 1) hx
+
+end Floor
 
 end Function.Periodic

@@ -171,11 +171,13 @@ private theorem card_filter_prime_and_prime_sub_le_siftedSum_add (c : ℤ) (x : 
 
 /-- The remainder of the prime-pair sieve at level `y`: by the Chinese remainder theorem
 `|r_d| ≤ 2^ω(d)`, and `6^ω(d) ≤ τ₆(d)`. -/
-private theorem sum_three_pow_mul_abs_rem_pairSieve_le (c : ℤ) {x : ℝ} (hx : 0 ≤ x) {y : ℕ}
-    (hy : 1 ≤ y) :
+private theorem sum_three_pow_mul_abs_rem_pairSieve_le (c : ℤ) {x : ℝ} (hx : 0 ≤ x) (y : ℕ) :
     ∑ d ∈ (pairSieve c x y).prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < (y : ℝ) ^ 2),
         (3 : ℝ) ^ ω d * |(pairSieve c x y).rem d| ≤
       (y : ℝ) ^ 2 * (1 + 2 * Real.log y) ^ 5 := by
+  rcases Nat.eq_zero_or_pos y with rfl | hy
+  · rw [filter_false_of_mem fun d _ ↦ by norm_num]
+    simp
   have hz2 : (1 : ℝ) ≤ (y : ℝ) ^ 2 := one_le_pow₀ (by exact_mod_cast hy)
   calc _ ≤ ∑ d ∈ (pairSieve c x y).prodPrimes.divisors.filter
           (fun d : ℕ ↦ (d : ℝ) < (y : ℝ) ^ 2), ((ζ ^ 6 : ArithmeticFunction ℕ) d : ℝ) := by
@@ -183,7 +185,10 @@ private theorem sum_three_pow_mul_abs_rem_pairSieve_le (c : ℤ) {x : ℝ} (hx :
         have hdP := Nat.dvd_of_mem_divisors (mem_filter.1 hd).1
         have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors (mem_filter.1 hd).1).ne'
         have hrem : |(pairSieve c x y).rem d| ≤ (2 : ℝ) ^ ω d := by
-          refine (BoundingSieve.abs_rem_ofResidueClasses_Ioc_floor_le _ _ _ _ _ hx hdP).trans ?_
+          have h := BoundingSieve.abs_rem_ofResidueClasses_Ioc_floor_le (oddPrimesBelow y)
+            prime_of_mem_oddPrimesBelow (fun p ↦ {0, (c : ZMod p)}) card_pair_lt x 0 hx (d := d)
+          simp only [zero_add] at h
+          refine (h hdP).trans ?_
           rw [cardDistinctFactors_eq_card_primeFactors]
           exact_mod_cast prod_le_pow_card _ _ _ fun p _ ↦ card_le_two
         calc (3 : ℝ) ^ ω d * |(pairSieve c x y).rem d| ≤ 3 ^ ω d * 2 ^ ω d := by gcongr
@@ -203,7 +208,7 @@ private theorem sum_three_pow_mul_abs_rem_pairSieve_le (c : ℤ) {x : ℝ} (hx :
 
 /-- The squarefree sum `∑_{n < y} μ(n)² g(n) / n`, for the multiplicative `g` taking the value
 `ρ(p)` at the sieving primes and `0` at the other primes, is part of the diagonal mass. -/
-private theorem sum_moebius_sq_mul_div_le_diagonalMass (c : ℤ) (x : ℝ) {y : ℕ} (hy : 1 ≤ y) :
+private theorem sum_moebius_sq_mul_div_le_diagonalMass (c : ℤ) (x : ℝ) (y : ℕ) :
     ∑ n ∈ Ioc 0 (y - 1), (μ n : ℝ) ^ 2 *
         (prodPrimeFactors fun p ↦ if p ∈ oddPrimesBelow y then
           (#({0, (c : ZMod p)} : Finset (ZMod p)) : ℝ) else 0) n / n ≤
@@ -238,7 +243,7 @@ private theorem sum_moebius_sq_mul_div_le_diagonalMass (c : ℤ) (x : ℝ) {y : 
           (s.nu_pos_of_dvd_prodPrimes (Nat.dvd_of_mem_divisors (mem_filter.1 hd).1)).le
         obtain ⟨hnI, hnP⟩ := mem_filter.1 hn
         refine mem_filter.2 ⟨Nat.mem_divisors.2 ⟨hnP, s.prodPrimes_ne_zero⟩, ?_⟩
-        have : n < y := by have := (mem_Ioc.1 hnI).2; omega
+        have : n < y := by have := mem_Ioc.1 hnI; omega
         exact_mod_cast this
     _ ≤ s.diagonalMass y := by
         rw [BoundingSieve.diagonalMass_def]
@@ -275,22 +280,45 @@ private theorem inv_one_sub_inv_sq_mul_le (c : ℤ) {p : ℕ} (hp : 3 ≤ p) :
     rw [this]
     nlinarith [sq_nonneg ((p : ℝ)⁻¹)]
 
+/-- An odd prime factor of `c` is at least `3`. -/
+private theorem three_le_of_mem_primeFactors_filter_ne_two {c : ℤ} {p : ℕ}
+    (hp : p ∈ c.natAbs.primeFactors.filter (· ≠ 2)) : (3 : ℝ) ≤ p := by
+  obtain ⟨hp, h2⟩ := mem_filter.1 hp
+  have := (Nat.prime_of_mem_primeFactors hp).two_le
+  exact_mod_cast (by omega : 3 ≤ p)
+
 /-- The local factor `𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 1) / (p - 2)` is at least one. -/
 private theorem one_le_prod_primeFactors_sub_one_div_sub_two (c : ℤ) :
     1 ≤ ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2) := by
   refine one_le_prod₀ fun p hp ↦ ?_
-  obtain ⟨hp, h2⟩ := mem_filter.1 hp
-  have : (3 : ℝ) ≤ p := by
-    have := (Nat.prime_of_mem_primeFactors hp).two_le
-    exact_mod_cast (by omega : 3 ≤ p)
+  have := three_le_of_mem_primeFactors_filter_ne_two hp
   rw [le_div_iff₀ (by linarith)]
   linarith
+
+/-- Extending the product of `(p - 2) / (p - 1) ≤ 1` over the odd primes `p ∣ c` with `p ≤ w` to
+all odd primes `p ∣ c` decreases it. -/
+private theorem prod_primeFactors_sub_two_div_sub_one_le_prod_ite {c : ℤ} (hc : c ≠ 0) (w : ℕ) :
+    ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) ≤
+      ∏ p ∈ Nat.primesLE w with (2 : ℝ) < ((p : ℕ) : ℝ),
+        (if (p : ℤ) ∣ c then ((p : ℝ) - 2) / (p - 1) else 1) := by
+  rw [← prod_filter]
+  refine prod_le_prod_of_subset_of_le_one₀ (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp _ ↦ ?_
+  · obtain ⟨hpS, hpc⟩ := mem_filter.1 hp
+    obtain ⟨hpw, h2p⟩ := mem_filter.1 hpS
+    have h2p : 2 < p := by exact_mod_cast h2p
+    exact mem_filter.2 ⟨Nat.mem_primeFactors.2 ⟨(Nat.mem_primesLE.1 hpw).2,
+      Int.natCast_dvd.1 hpc, Int.natAbs_ne_zero.2 hc⟩, by omega⟩
+  · have := three_le_of_mem_primeFactors_filter_ne_two hp
+    exact div_nonneg (by linarith) (by linarith)
+  · have := three_le_of_mem_primeFactors_filter_ne_two hp
+    rw [div_le_one (by linarith)]
+    linarith
 
 /-- **The Euler product of the prime-pair sieve.** If `∏_{2 < p ≤ w} (1 - 1/p) ≤ c₂ / log w`,
 then `∏_{2 < p ≤ w} (1 - ρ(p) / p)⁻¹ ≥ (log w / c₂)² / 𝔖(c)`, where `ρ(p) = #{0, c mod p}` and
 `1 / 𝔖(c) = ∏_{p ∣ c, p ≠ 2} (p - 2) / (p - 1)`. -/
 private theorem div_sq_mul_prod_le_prod_inv_one_sub_card_div {c : ℤ} (hc : c ≠ 0) {w : ℕ}
-    (hw : 1 ≤ w) {c₂ : ℝ} (hc₂ : 0 < c₂)
+    {c₂ : ℝ}
     (h : ∏ p ∈ Nat.primesLE w with p ∉ ({2} : Finset ℕ), (1 - (p : ℝ)⁻¹) ≤ c₂ / Real.log w) :
     (Real.log w / c₂) ^ 2 *
         ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) ≤
@@ -301,43 +329,28 @@ private theorem div_sq_mul_prod_le_prod_inv_one_sub_card_div {c : ℤ} (hc : c �
     obtain ⟨-, h2p⟩ := mem_filter.1 hp
     have h2p : 2 < p := by exact_mod_cast h2p
     exact_mod_cast (by omega : 3 ≤ p)
-  have hT (p : ℕ) (hp : p ∈ c.natAbs.primeFactors.filter (· ≠ 2)) : (3 : ℝ) ≤ p := by
-    obtain ⟨hp, h2⟩ := mem_filter.1 hp
-    have := (Nat.prime_of_mem_primeFactors hp).two_le
-    exact_mod_cast (by omega : 3 ≤ p)
   -- Mertens's bound with the prime `2` omitted, inverted.
+  have hpos : 0 < ∏ p ∈ Nat.primesLE w with p ∉ ({2} : Finset ℕ), (1 - (p : ℝ)⁻¹) :=
+    prod_pos fun p hp ↦ sub_pos.2 (inv_lt_one_of_one_lt₀
+      (by exact_mod_cast (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2.one_lt))
   have hmain : Real.log w / c₂ ≤ ∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹ := by
     have hS2 : S = {p ∈ Nat.primesLE w | p ∉ ({2} : Finset ℕ)} := filter_congr fun p hp ↦ by
       have := (Nat.mem_primesLE.1 hp).2.two_le
       rw [mem_singleton, Nat.ofNat_lt_cast]
       omega
     rw [hS2, prod_inv_distrib, ← inv_div]
-    exact inv_anti₀ (prod_pos fun p hp ↦ sub_pos.2 (inv_lt_one_of_one_lt₀
-      (by exact_mod_cast (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2.one_lt))) h
-  have hlogw : 0 ≤ Real.log w / c₂ :=
-    div_nonneg (Real.log_nonneg (by exact_mod_cast hw)) hc₂.le
-  -- Extending the product over the odd primes `p ∣ c` with `p ≤ w` to all of them decreases it.
-  have hK'S : ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) ≤
-      ∏ p ∈ S, (if (p : ℤ) ∣ c then ((p : ℝ) - 2) / (p - 1) else 1) := by
-    rw [← prod_filter]
-    refine prod_le_prod_of_subset_of_le_one₀ (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp _ ↦ ?_
-    · obtain ⟨hpS, hpc⟩ := mem_filter.1 hp
-      obtain ⟨hpw, h2p⟩ := mem_filter.1 hpS
-      have h2p : 2 < p := by exact_mod_cast h2p
-      exact mem_filter.2 ⟨Nat.mem_primeFactors.2 ⟨(Nat.mem_primesLE.1 hpw).2,
-        Int.natCast_dvd.1 hpc, Int.natAbs_ne_zero.2 hc⟩, by omega⟩
-    · have := hT p hp
-      exact div_nonneg (by linarith) (by linarith)
-    · have := hT p hp
-      rw [div_le_one (by linarith)]
-      linarith
+    exact inv_anti₀ hpos h
+  have hlogw : 0 ≤ Real.log w / c₂ := by
+    rw [← inv_div]
+    exact (inv_pos.2 (hpos.trans_le h)).le
   have hK'0 : 0 ≤ ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 2) / (p - 1) :=
     prod_nonneg fun p hp ↦ by
-      have := hT p hp
+      have := three_le_of_mem_primeFactors_filter_ne_two hp
       exact div_nonneg (by linarith) (by linarith)
   calc _ ≤ (∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹) ^ 2 *
           ∏ p ∈ S, (if (p : ℤ) ∣ c then ((p : ℝ) - 2) / (p - 1) else 1) :=
-        mul_le_mul (pow_le_pow_left₀ hlogw hmain 2) hK'S hK'0 (sq_nonneg _)
+        mul_le_mul (pow_le_pow_left₀ hlogw hmain 2)
+          (prod_primeFactors_sub_two_div_sub_one_le_prod_ite hc w) hK'0 (sq_nonneg _)
     _ = ∏ p ∈ S, (1 - (p : ℝ)⁻¹)⁻¹ ^ 2 *
           (if (p : ℤ) ∣ c then ((p : ℝ) - 2) / (p - 1) else 1) := by
         rw [prod_mul_distrib, prod_pow]
@@ -388,23 +401,34 @@ private theorem exists_pos_mul_prod_le_diagonalMass :
     have h2p : 2 < p := by exact_mod_cast h2p
     rw [hgp p hpp, ite_eq_left (mem_oddPrimesBelow.2 ⟨hpp, by omega, by omega⟩)]
   rw [← hgS]
-  exact h1.trans (sum_moebius_sq_mul_div_le_diagonalMass c x (by omega))
+  exact h1.trans (sum_moebius_sq_mul_div_le_diagonalMass c x y)
 
 /-- **The diagonal mass of the prime-pair sieve.** There is an absolute `B` with
-`(log (y - 1))² ≤ B 𝔖(c) G(y)` for every `c ≠ 0`, every `x` and every level `y ≥ 3`. -/
+`(log (y - 1))² ≤ B 𝔖(c) G(y)` for every `c ≠ 0`, every `x` and every level `y`; for `y ≤ 2` the
+left side is `0`. -/
 private theorem exists_log_sq_le_mul_diagonalMass :
-    ∃ B : ℝ, 0 < B ∧ ∀ c : ℤ, c ≠ 0 → ∀ x : ℝ, ∀ y : ℕ, 3 ≤ y →
+    ∃ B : ℝ, 0 < B ∧ ∀ c : ℤ, c ≠ 0 → ∀ x : ℝ, ∀ y : ℕ,
       Real.log ((y : ℝ) - 1) ^ 2 ≤
         B * (∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) *
           (pairSieve c x y).diagonalMass y := by
   obtain ⟨c₀, hc₀, hG⟩ := exists_pos_mul_prod_le_diagonalMass
   obtain ⟨c₁, c₂, -, hc₂, hmert⟩ := exists_pos_prod_primesLE_filter_notMem_one_sub_inv_bounds {2}
-  refine ⟨c₂ ^ 2 / c₀, by positivity, fun c hc x y hy ↦ ?_⟩
+  refine ⟨c₂ ^ 2 / c₀, by positivity, fun c hc x y ↦ ?_⟩
+  have hK : 0 ≤ ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2) :=
+    zero_le_one.trans (one_le_prod_primeFactors_sub_one_div_sub_two c)
+  rcases lt_or_ge y 3 with hy | hy
+  · have hG0 : 0 ≤ (pairSieve c x y).diagonalMass y := by
+      rw [BoundingSieve.diagonalMass_def]
+      exact sum_nonneg fun d hd ↦
+        ((pairSieve c x y).selbergTerms_pos (Nat.dvd_of_mem_divisors (mem_filter.1 hd).1)).le
+    have hlog : Real.log ((y : ℝ) - 1) = 0 := by interval_cases y <;> norm_num
+    rw [hlog, sq, mul_zero]
+    positivity
   set w : ℕ := y - 1
   have hw : (w : ℝ) = (y : ℝ) - 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
   have hw2 : (2 : ℝ) ≤ w := by exact_mod_cast (by omega : 2 ≤ w)
-  have h3 := div_sq_mul_prod_le_prod_inv_one_sub_card_div hc (by omega : 1 ≤ w) hc₂
+  have h3 := div_sq_mul_prod_le_prod_inv_one_sub_card_div hc
     (by simpa only [Nat.floor_natCast] using (hmert w hw2).2)
   -- `𝔖(c)` and `∏_{p ∣ c, p ≠ 2} (p - 2) / (p - 1)` are reciprocal.
   set K := ∏ p ∈ c.natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)
@@ -416,7 +440,6 @@ private theorem exists_log_sq_le_mul_diagonalMass :
     have := (Nat.prime_of_mem_primeFactors hp).two_le
     have : (3 : ℝ) ≤ p := by exact_mod_cast (by omega : 3 ≤ p)
     rw [div_mul_div_comm, mul_comm, div_self (by nlinarith)]
-  have hK : 0 ≤ K := zero_le_one.trans (one_le_prod_primeFactors_sub_one_div_sub_two c)
   -- Assemble: `(log w)² = c₂² K ((log w / c₂)² K') ≤ c₂² K G / c₀`.
   have hG' : c₀ * ((Real.log w / c₂) ^ 2 * K') ≤ (pairSieve c x y).diagonalMass y :=
     (mul_le_mul_of_nonneg_left h3 hc₀.le).trans (hG c x y (by omega))
@@ -454,24 +477,25 @@ theorem exists_card_filter_prime_and_prime_sub_le_div_log_sq_add :
   have hmain : s.totalMass / s.diagonalMass y ≤ B * K * x / Real.log ((y : ℝ) - 1) ^ 2 := by
     have htm : s.totalMass = x := BoundingSieve.ofResidueClasses_totalMass _ _ _ _ _ _ _ _ _
     rw [htm, div_le_div_iff₀ hG hL]
-    nlinarith [mul_le_mul_of_nonneg_left (hmass c hc x y hy) hx]
+    nlinarith [mul_le_mul_of_nonneg_left (hmass c hc x y) hx]
   calc _ ≤ s.siftedSum + 3 * y := card_filter_prime_and_prime_sub_le_siftedSum_add c x y
     _ ≤ (s.totalMass / s.diagonalMass y +
           ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < (y : ℝ) ^ 2),
             (3 : ℝ) ^ ω d * |s.rem d|) + 3 * y :=
         add_le_add_left (s.siftedSum_le_totalMass_div_diagonalMass_add_sum_three_pow hy1) _
     _ ≤ _ := add_le_add_left (add_le_add hmain
-        (sum_three_pow_mul_abs_rem_pairSieve_le c hx (by omega))) _
+        (sum_three_pow_mul_abs_rem_pairSieve_le c hx y)) _
 
 /-- The remainder at a level `y ≤ x^(1/4)`: if `2 ≤ log x ≤ x^(1/14) / 2`, then
 `y² (1 + 2 log y)⁵ + 3y ≤ x / log² x`. -/
-private theorem sq_mul_one_add_two_mul_log_pow_add_le {x : ℝ} {y : ℕ} (hx : 0 < x) (hy : 1 ≤ y)
+private theorem sq_mul_one_add_two_mul_log_pow_add_le {x : ℝ} {y : ℕ} (hx : 0 < x)
     (hyx : (y : ℝ) ≤ x ^ (1 / 4 : ℝ)) (hL2 : 2 ≤ Real.log x)
     (hlog : Real.log x ≤ 1 / 2 * x ^ (1 / 14 : ℝ)) :
     (y : ℝ) ^ 2 * (1 + 2 * Real.log y) ^ 5 + 3 * y ≤ x / Real.log x ^ 2 := by
   set L := Real.log x
   set v := x ^ (1 / 2 : ℝ)
-  have hy1 : (1 : ℝ) ≤ y := by exact_mod_cast hy
+  have hy0 : 0 ≤ Real.log y := Real.log_natCast_nonneg y
+  have hyy : (y : ℝ) ≤ (y : ℝ) ^ 2 := by exact_mod_cast Nat.le_self_pow two_ne_zero y
   have hvu : v = (x ^ (1 / 4 : ℝ)) ^ 2 := by
     rw [← Real.rpow_mul_natCast hx.le]
     norm_num [v]
@@ -482,15 +506,18 @@ private theorem sq_mul_one_add_two_mul_log_pow_add_le {x : ℝ} {y : ℕ} (hx : 
   have h1 : (y : ℝ) ^ 2 ≤ v := by rw [hvu]; gcongr
   have hlogy : 1 + 2 * Real.log y ≤ L := by
     have : Real.log y ≤ L / 4 := by
-      have h := Real.log_le_log (by linarith) hyx
+      rcases Nat.eq_zero_or_pos y with rfl | hy
+      · rw [Nat.cast_zero, Real.log_zero]
+        linarith
+      have h := Real.log_le_log (by exact_mod_cast hy) hyx
       rwa [Real.log_rpow hx, one_div, inv_mul_eq_div] at h
     linarith
   have hL5 : 1 ≤ L ^ 5 := one_le_pow₀ (by linarith)
   have h2 : (1 + 2 * Real.log y) ^ 5 ≤ L ^ 5 :=
-    pow_le_pow_left₀ (by linarith [Real.log_nonneg hy1]) hlogy 5
+    pow_le_pow_left₀ (by linarith) hlogy 5
   have h3 : (y : ℝ) ≤ v * L ^ 5 := by nlinarith
   have h4 : (y : ℝ) ^ 2 * (1 + 2 * Real.log y) ^ 5 ≤ v * L ^ 5 :=
-    mul_le_mul h1 h2 (pow_nonneg (by linarith [Real.log_nonneg hy1]) _) (by nlinarith)
+    mul_le_mul h1 h2 (pow_nonneg (by linarith) _) (by nlinarith)
   -- `L⁷ ≤ v / 128`, so `4 v L⁵ ≤ x / L²`.
   have hL7 : L ^ 7 ≤ v / 128 := by
     have h := pow_le_pow_left₀ (by linarith) hlog 7
@@ -550,7 +577,7 @@ private theorem level_bound_le {B K x : ℝ} (hB : 0 < B) (hK : 1 ≤ K) (hx : 2
     calc B * K * x / Real.log ((y : ℝ) - 1) ^ 2 ≤ B * K * x / (L / 8) ^ 2 := by
           gcongr
       _ = 64 * B * K * x / L ^ 2 := by field_simp; ring
-  have hsmall := sq_mul_one_add_two_mul_log_pow_add_le hx0 (by omega) hyu hL2 hlog
+  have hsmall := sq_mul_one_add_two_mul_log_pow_add_le hx0 hyu hL2 hlog
   calc _ ≤ 64 * B * K * x / L ^ 2 + x / L ^ 2 := by linarith
     _ ≤ 64 * B * K * x / L ^ 2 + K * x / L ^ 2 := by
         gcongr
