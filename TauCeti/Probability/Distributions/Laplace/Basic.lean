@@ -27,7 +27,9 @@ The Laplace law with location `μ` and scale `b` is the two-sided exponential la
 `0 < b`, identifies it as a `MeasureTheory.HasPDF` law with that density, and computes the cdf,
 every absolute central moment, the mean, and the variance. The variance is derived from the second
 absolute central moment. It also identifies the exact exponential-integrability domain and computes
-the moment-generating, cumulant-generating, and characteristic functions.
+the moment-generating, cumulant-generating, and characteristic functions. The
+`ProbabilityTheory.HasLaw` interface transfers these observable formulas, including the cdf event
+probability, to random variables carrying the Laplace law.
 
 **Boundary.** The scale must be positive for the two-sided exponential formula to normalize to a
 probability density, so both
@@ -48,6 +50,8 @@ hypothesis.
   `rnDeriv_laplaceMeasure` — the `HasPDF` bridge, the density, and the Radon–Nikodym derivative;
 * `cdf_laplaceMeasure_eq` — the cdf is `exp ((x - μ) / b) / 2` below the location and
   `1 - exp (-(x - μ) / b) / 2` above it;
+* `measureReal_le_of_hasLaw_laplaceMeasure` — the same cdf formula as an event probability for a
+  random variable carrying the law;
 * `integral_pow_abs_sub_laplaceMeasure` — the absolute central moments are `n ! * b ^ n`;
 * `integral_id_laplaceMeasure` — the mean is `μ`;
 * `variance_id_laplaceMeasure` — the variance is `2 * b ^ 2`;
@@ -56,6 +60,12 @@ hypothesis.
   `(-b⁻¹, b⁻¹)`;
 * `mgf_id_laplaceMeasure`, `cgf_id_laplaceMeasure`, and `charFun_laplaceMeasure` — the three
   standard transforms;
+* `ProbabilityTheory.HasLaw.integral_laplaceMeasure` and
+  `ProbabilityTheory.HasLaw.variance_laplaceMeasure` — the corresponding expectation and variance
+  of a random variable with the law;
+* `ProbabilityTheory.HasLaw.integrableExpSet_laplaceMeasure`,
+  `ProbabilityTheory.HasLaw.mgf_laplaceMeasure`, and
+  `ProbabilityTheory.HasLaw.cgf_laplaceMeasure` — the observable exponential-moment interface;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
   as a kernel.
 
@@ -364,6 +374,17 @@ theorem cdf_laplaceMeasure_eq (hb : 0 < b) (μ x : ℝ) :
   · rw [← compl_Ioi, measureReal_compl measurableSet_Ioi,
       measureReal_Ioi_laplaceMeasure hb (not_lt.mp hx)]
     simp
+
+/-- A random variable with a positive-scale Laplace law has the piecewise exponential cumulative
+distribution function. -/
+theorem measureReal_le_of_hasLaw_laplaceMeasure (hb : 0 < b)
+    (hX : HasLaw X (laplaceMeasure μ b) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x < μ then Real.exp ((x - μ) / b) / 2
+      else 1 - Real.exp (-(x - μ) / b) / 2 := by
+  let _ := isProbabilityMeasure_laplaceMeasure hb μ
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_laplaceMeasure_eq hb]
 
 /-! ### Moments -/
 
@@ -699,3 +720,92 @@ theorem measurable_laplaceMeasure : Measurable fun p : ℝ × ℝ => laplaceMeas
 end Probability
 
 end TauCeti
+
+/-! ### Random variables with the Laplace law -/
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m b : ℝ}
+
+/-- Every natural power of the absolute deviation of a Laplace random variable from its location
+is integrable. For a nonpositive scale, this follows from the totalized law being zero. -/
+theorem integrable_pow_abs_sub_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (n : ℕ) :
+    Integrable (fun ω ↦ |X ω - m| ^ n) P :=
+  hX.integrable_fun_comp
+    (TauCeti.Probability.integrable_pow_abs_sub_laplaceMeasure m n)
+
+/-- The absolute central moments of a positive-scale Laplace random variable are `n ! * b ^ n`.
+-/
+theorem integral_pow_abs_sub_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) (n : ℕ) :
+    ∫ ω, |X ω - m| ^ n ∂P = n ! * b ^ n := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ |x - m| ^ n),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_abs_sub_laplaceMeasure hb]
+
+/-- The deviation of a Laplace random variable from its location is integrable. For a nonpositive
+scale, this follows from the totalized law being zero. -/
+theorem integrable_sub_const_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    Integrable (fun ω ↦ X ω - m) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_sub_const_laplaceMeasure m)
+
+/-- A Laplace random variable is integrable at every scale. For a nonpositive scale, this follows
+from the totalized law being zero. -/
+theorem integrable_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    Integrable X P :=
+  hX.integrable (TauCeti.Probability.integrable_id_laplaceMeasure m)
+
+/-- The expected deviation of a Laplace random variable from its location vanishes at every scale.
+For a nonpositive scale, the totalized law is zero. -/
+theorem integral_sub_const_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    ∫ ω, (X ω - m) ∂P = 0 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x - m), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_const_laplaceMeasure]
+
+/-- The expectation of a positive-scale Laplace random variable is its location parameter. -/
+theorem integral_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    ∫ ω, X ω ∂P = m := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_laplaceMeasure hb]
+
+/-- The variance of a positive-scale Laplace random variable is twice the squared scale. -/
+theorem variance_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    variance X P = 2 * b ^ 2 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_laplaceMeasure hb]
+
+/-- For a positive-scale Laplace random variable, the exponential of a scalar multiple is
+integrable exactly when the scalar lies strictly between the two reciprocal-scale endpoints. -/
+theorem integrable_exp_mul_laplaceMeasure_iff
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ∈ Set.Ioo (-b⁻¹) b⁻¹ := by
+  rw [← TauCeti.Probability.integrable_exp_mul_laplaceMeasure_iff hb m t,
+    ← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable]
+  simp only [Function.comp_def]
+
+/-- The exponential-integrability domain of a positive-scale Laplace random variable is the open
+interval between the two reciprocal-scale endpoints. -/
+theorem integrableExpSet_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
+  ext t
+  simp only [integrableExpSet, Set.mem_ofPred_eq]
+  exact hX.integrable_exp_mul_laplaceMeasure_iff hb t
+
+/-- The moment-generating function of a positive-scale Laplace random variable, on its
+exponential-integrability domain. -/
+theorem mgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
+    (ht : t ∈ Set.Ioo (-b⁻¹) b⁻¹) :
+    mgf X P t = Real.exp (m * t) / (1 - b ^ 2 * t ^ 2) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_laplaceMeasure m ht]
+
+/-- The cumulant-generating function of a positive-scale Laplace random variable, on its
+exponential-integrability domain. -/
+theorem cgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
+    (ht : t ∈ Set.Ioo (-b⁻¹) b⁻¹) :
+    cgf X P t = Real.log (Real.exp (m * t) / (1 - b ^ 2 * t ^ 2)) := by
+  rw [cgf, hX.mgf_laplaceMeasure ht]
+
+end ProbabilityTheory.HasLaw
