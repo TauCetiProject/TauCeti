@@ -24,9 +24,7 @@ Evaluate it with `lp.strongDualEquiv_apply`, or with `lp.strongDualEquiv_apply_s
 coordinate vectors; recover the representing family of a functional with
 `lp.strongDualEquiv_symm_apply`, which restricts it to each summand. A family supported in one
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
-(`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). For scalar fibres,
-the inverse agrees with the inverse of `lp.dualEquiv`
-(`lp.strongDualEquiv_symm_apply_eq_toSpanSingleton`). The norm identity
+(`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
 functional from these restrictions. The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
@@ -200,17 +198,6 @@ family supported in the coordinate `i`, with entry `g`. -/
 theorem strongDualEquiv_symm_comp_evalCLM (hq : q ≠ ∞) (i : ι) (g : StrongDual 𝕜 (E i)) :
     (strongDualEquiv 𝕜 E p q hq).symm (g.comp (evalCLM 𝕜 E q i)) = lp.single p i g :=
   (strongDualEquiv 𝕜 E p q hq).symm_apply_eq.2 (strongDualEquiv_lp_single hq i g).symm
-
-omit [DecidableEq ι] in
-/-- For the scalar fibres `E i = 𝕜`, the coordinate functionals of `Φ` are the multiplications by
-its scalar coordinates under `lp.dualEquiv`. -/
-theorem strongDualEquiv_symm_apply_eq_toSpanSingleton (hq : q ≠ ∞)
-    (Φ : StrongDual 𝕜 (lp (fun _ : ι ↦ 𝕜) q)) (i : ι) :
-    (strongDualEquiv 𝕜 (fun _ : ι ↦ 𝕜) p q hq).symm Φ i =
-      ContinuousLinearMap.toSpanSingleton 𝕜 ((dualEquiv 𝕜 ι p q hq).symm Φ i) := by
-  classical
-  ext
-  simp
 
 end lp
 
