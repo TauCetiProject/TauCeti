@@ -456,6 +456,22 @@ theorem changeBottom_eqToIso (h : (⟨q⟩ : D.HorizontalGlobular c d) = ⟨q'�
   cases h
   simp
 
+/-- Changing the top boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeTop_cast (e : D.HorizontalIso p p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeTop e (α.cast rfl hq hl hr) = (D.changeTop e α).cast rfl hq hl hr := by
+  subst hq hl hr
+  rfl
+
+/-- Changing the bottom boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeBottom_cast (e : D.HorizontalIso q q') (hp : p = p') (hl : l = l') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr := by
+  subst hp hl hr
+  rfl
+
 /-- Changing the left boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
