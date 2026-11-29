@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Assoc
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.PairSubst
