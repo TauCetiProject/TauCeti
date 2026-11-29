@@ -38,11 +38,11 @@ private noncomputable def singleObjAddEquiv (A : Type u) [Ring A] :
 
 private theorem singleObjAddEquiv_apply (A : Type u) [Ring A]
     (a : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
-    singleObjAddEquiv A a = MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) :=
-  letI : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
+    singleObjAddEquiv A a = MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) := by
+  let : Unique (SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) :=
     uniqueOfSubsingleton (SingleObj.star Aᵐᵒᵖ, SingleObj.star Aᵐᵒᵖ)
-  congrArg MulOpposite.unop
-    (DirectSum.id_apply (M := Aᵐᵒᵖ) (ι := SingleObj Aᵐᵒᵖ × SingleObj Aᵐᵒᵖ) a)
+  rw [singleObjAddEquiv, AddEquiv.trans_apply, DirectSum.id_apply,
+    MulOpposite.opAddEquiv_symm_apply, Unique.default_eq (SingleObj.star _, SingleObj.star _)]
 
 /-- Evaluation at the unique entry followed by `MulOpposite.unop` identifies the category algebra
 of `SingleObj Aᵐᵒᵖ` with `A`. Diagrammatic composition reverses the multiplication in `Aᵐᵒᵖ`, so
@@ -50,16 +50,19 @@ this composite is multiplicative. -/
 noncomputable def categoryAlgebraSingleObjRingEquiv (A : Type u) [Ring A] :
     CategoryAlgebra (SingleObj Aᵐᵒᵖ) ≃+* A :=
   AddEquiv.toRingEquiv (singleObjAddEquiv A) fun a b ↦ by
-    rw [singleObjAddEquiv_apply, singleObjAddEquiv_apply, singleObjAddEquiv_apply,
-      CategoryAlgebra.mul_apply, Fintype.sum_subsingleton _ (SingleObj.star _),
-      SingleObj.comp_as_mul, MulOpposite.unop_mul]
+    simp only [singleObjAddEquiv_apply, CategoryAlgebra.mul_apply,
+      Fintype.sum_subsingleton _ (SingleObj.star _), SingleObj.comp_as_mul]
+    exact MulOpposite.unop_mul _ _
 
+/-- The one-object comparison evaluates the unique matrix entry and applies
+`MulOpposite.unop`. -/
 @[simp]
 theorem categoryAlgebraSingleObjRingEquiv_apply (A : Type u) [Ring A]
     (a : CategoryAlgebra (SingleObj Aᵐᵒᵖ)) :
     categoryAlgebraSingleObjRingEquiv A a =
-      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) :=
-  singleObjAddEquiv_apply A a
+      MulOpposite.unop (a (SingleObj.star _, SingleObj.star _)) := by
+  unfold categoryAlgebraSingleObjRingEquiv AddEquiv.toRingEquiv
+  exact singleObjAddEquiv_apply A a
 
 /-- The inverse of the one-object comparison places `MulOpposite.op a` in the unique entry. -/
 @[simp]
