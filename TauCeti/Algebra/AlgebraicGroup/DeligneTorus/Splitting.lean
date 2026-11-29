@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 public import TauCeti.RingTheory.TensorProduct.Complex
+import TauCeti.RingTheory.NormTrace.Prod
 
 /-!
 # The splitting of the Deligne torus over `ℂ`
@@ -41,6 +42,8 @@ is defined.
   `TauCeti.DeligneTorus.characterGroup_mapValue`: the splitting, `μ` and the characters are natural
   in `R`.
 * `TauCeti.DeligneTorus.complexSplitting_real`: the image of a real point `z` is `(z, conj z)`.
+* `TauCeti.DeligneTorus.complexSplitting_imaginaryUnitPoint`: the image of
+  `imaginaryUnitPoint` is `(i, -i)`.
 * `TauCeti.DeligneTorus.complexSplitting_conj`: complex conjugation on `S(ℂ)` is
   `(z₁, z₂) ↦ (conj z₂, conj z₁)`.
 * `TauCeti.DeligneTorus.complexSplitting_diagonal`, `TauCeti.DeligneTorus.complexSplitting_weight`:
@@ -55,6 +58,9 @@ is defined.
 * `TauCeti.DeligneTorus.characterGroup_mu`, `TauCeti.DeligneTorus.characterGroup_weight`,
   `TauCeti.DeligneTorus.characterGroup_norm`: the character `(p, q)` is `z ↦ z ^ p` on `μ(z)` and
   `r ↦ r ^ (-(p + q))` on the weight, and `(1, 1)` is the norm on real points.
+* `TauCeti.DeligneTorus.coe_norm_eq_mul`, `TauCeti.DeligneTorus.norm_eq_characterGroup`: over a
+  complex algebra the norm of a point with coordinates `(z₁, z₂)` is `z₁ * z₂`, the character
+  `(1, 1)`.
 
 ## References
 
@@ -140,10 +146,11 @@ theorem complexSplitting_conj (f : WithConv (S →ₐ[ℝ] ℂ)) :
 
 /-- The real point `i` goes to `(i, -i)` in `S(ℂ) ≃ ℂˣ × ℂˣ`, which pins the order of the two
 factors. -/
-example : complexSplitting ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ)
-      (realPointsMulEquiv.symm (Units.mk0 _ Complex.I_ne_zero))) =
+@[simp]
+theorem complexSplitting_imaginaryUnitPoint :
+    complexSplitting ℂ (WithConv.toConv ((Algebra.ofId ℝ ℂ).comp imaginaryUnitPoint.ofConv)) =
     (Units.mk0 _ Complex.I_ne_zero, Units.mk0 (-Complex.I) (neg_ne_zero.2 Complex.I_ne_zero)) := by
-  rw [complexSplitting_real, MulEquiv.apply_symm_apply]
+  rw [← AlgHom.mapValue_apply, complexSplitting_real, realPointsMulEquiv_imaginaryUnitPoint]
   ext <;> simp
 
 /-- The `ℂ`-point with value `1 ⊗ i`, the diagonal `d(i)`, goes to `(i, i)`; compare the real point
@@ -266,6 +273,33 @@ theorem characterGroup_mapValue {R' : Type*} [CommRing R'] [Algebra ℝ R'] [Alg
   obtain ⟨⟨p, q⟩, rfl⟩ : ∃ pq' : ℤ × ℤ, Multiplicative.ofAdd pq' = pq := ⟨pq.toAdd, rfl⟩
   rw [characterGroup_apply, characterGroup_apply, complexSplitting_mapValue]
   simp
+
+/-- **The norm over a complex algebra**: a point of `S` with coordinates `(z₁, z₂)` in
+`S(R) ≃ Rˣ × Rˣ` has norm `z₁ * z₂`. -/
+theorem coe_norm_eq_mul (f : WithConv (S →ₐ[ℝ] R)) :
+    (norm R f : R) = (complexSplitting R f).1 * (complexSplitting R f).2 := by
+  -- `R ⊗[ℝ] ℂ ≃ₐ[R] R × R`, `x ⊗ a ↦ (a • x, conj a • x)`; the type is not written out, since
+  -- with `Algebra ℂ R` in scope the notation `R ⊗[ℝ] ℂ` would pick the real structure of `ℂ`
+  let e := AlgEquiv.ofRingEquiv (R := R)
+    (f := ((Algebra.TensorProduct.comm ℝ ℂ R).symm.trans
+      (complexTensorProductEquivProd R)).toRingEquiv)
+    fun r ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
+  have he : ∀ x, e (Algebra.TensorProduct.comm ℝ ℂ R x) = complexTensorProductEquivProd R x :=
+    fun x ↦ congrArg (complexTensorProductEquivProd R)
+      ((Algebra.TensorProduct.comm ℝ ℂ R).symm_apply_apply x)
+  rw [norm_apply, NormTorus.coe_norm, ← Algebra.norm_eq_of_algEquiv e, Algebra.norm_prod]
+  simp [he, coe_complexSplitting_fst, coe_complexSplitting_snd]
+
+/-- **The norm is the character `(1, 1)`** of `S(R) ≃ Rˣ × Rˣ`, `(z₁, z₂) ↦ z₁ * z₂`. -/
+theorem norm_eq_characterGroup (f : WithConv (S →ₐ[ℝ] R)) :
+    norm R f = characterGroup R (.ofAdd (1, 1)) f :=
+  Units.ext <| by rw [coe_norm_eq_mul, characterGroup_apply, zpow_one, zpow_one, Units.val_mul]
+
+/-- The `m`-th power of the norm is the character `(m, m)`. -/
+theorem norm_zpow_eq_characterGroup (f : WithConv (S →ₐ[ℝ] R)) (m : ℤ) :
+    norm R f ^ m = characterGroup R (.ofAdd (m, m)) f := by
+  rw [norm_eq_characterGroup, characterGroup_apply, characterGroup_apply, zpow_one, zpow_one,
+    mul_zpow]
 
 end Character
 

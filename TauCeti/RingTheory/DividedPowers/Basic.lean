@@ -8,14 +8,18 @@ module
 public import Mathlib.RingTheory.DividedPowers.Basic
 
 /-!
-# Complements on divided powers
+# Basic lemmas on divided powers
 
-This file provides general infrastructure for Mathlib's `DividedPowers` structure.
+This file supplements `Mathlib.RingTheory.DividedPowers.Basic` with transport of `.dpow` along an
+ideal equality, divisibility of positive-degree divided powers on a principal ideal, and agreement
+criteria on ideal intersections.
 
 ## Main results
 
-* `DividedPowers.dpow_eqRec`: transporting a `DividedPowers` structure along an equality of ideals
-  preserves `dpow`.
+* `DividedPowers.eqRec_dpow`: transporting a `DividedPowers` structure along an ideal equality does
+  not change `.dpow`.
+* `DividedPowers.exists_dpow_eq_mul`: on a principal ideal `I = Ideal.span {x}`, every
+  positive-degree divided power `hI.dpow n x` (`n ≠ 0`) is a multiple of `x`.
 * `DividedPowers.coincide_on_inf`: if `I ⊓ J = I * J`, any divided power structures on `I` and on
   `J` agree on `I ⊓ J`.
 * `DividedPowers.coincide_on_inf_bot_right`, `DividedPowers.coincide_on_inf_bot_left`: agreement of
@@ -26,13 +30,19 @@ public section
 
 namespace DividedPowers
 
-/-- Transporting a `DividedPowers` structure along an equality of ideals preserves `dpow`. -/
+/-- Transporting a `DividedPowers` structure along an equality of ideals preserves `.dpow`. -/
 @[simp]
-theorem dpow_eqRec {A : Type*} [CommSemiring A] {I₁ I₂ : Ideal A} (e : I₁ = I₂)
-    (h₁ : DividedPowers I₁) (n : ℕ) (z : A) :
-    (e ▸ h₁).dpow n z = h₁.dpow n z := by
-  cases e
+theorem eqRec_dpow {A : Type*} [CommSemiring A] {I J : Ideal A} (h : I = J)
+    (hI : DividedPowers I) : (h ▸ hI).dpow = hI.dpow := by
+  subst h
   rfl
+
+/-- On a principal ideal `I = Ideal.span {x}`, every positive-degree divided power `hI.dpow n x`
+(`n ≠ 0`) is a multiple of the generator `x`. -/
+theorem exists_dpow_eq_mul {A : Type*} [CommSemiring A] {I : Ideal A} (hI : DividedPowers I)
+    {x : A} (hIx : I = Ideal.span {x}) {n : ℕ} (hn : n ≠ 0) :
+    ∃ a : A, hI.dpow n x = x * a :=
+  Ideal.mem_span_singleton.mp (hIx ▸ hI.dpow_mem hn (hIx ▸ Ideal.mem_span_singleton_self x))
 
 section
 

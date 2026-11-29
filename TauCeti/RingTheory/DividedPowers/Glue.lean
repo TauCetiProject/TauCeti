@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Basic
 public import TauCeti.RingTheory.DividedPowers.Generators
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
+import TauCeti.RingTheory.DividedPowers.Exp
 
 /-!
 # Gluing divided powers on a sum of ideals
@@ -74,7 +75,7 @@ theorem convolution_def (n : ℕ) (x y : A) :
 @[simp]
 theorem coeff_exp_mul_exp (n : ℕ) (x y : A) :
     PowerSeries.coeff n (γ.exp x * ε.exp y) = convolution γ ε n x y := by
-  simp [convolution_def, PowerSeries.coeff_mul, exp]
+  simp [convolution_def, PowerSeries.coeff_mul]
 
 /-- Exchanging the two structures and the two arguments leaves the convolution unchanged. -/
 theorem convolution_comm (n : ℕ) (x y : A) : convolution γ ε n x y = convolution ε γ n y x := by
@@ -176,7 +177,7 @@ theorem convolution_eq_of_add_eq (h : ∀ n, ∀ w ∈ I ⊓ J, γ.dpow n w = ε
     exact J.sub_mem hy' hy
   have hexp : γ.exp (x - x') = ε.exp (x - x') := by
     ext k
-    simp [exp, h k _ hw]
+    simp [h k _ hw]
   have hx₀ : γ.exp x = γ.exp x' * γ.exp (x - x') := by
     rw [← γ.exp_add hx' hw.1, add_sub_cancel]
   have hy₀ : ε.exp y' = ε.exp (x - x') * ε.exp y := by
@@ -344,14 +345,14 @@ protected theorem glue_comm :
     (sup_comm I J ▸ glue γ ε h) =
       glue ε γ fun m w hw ↦ (h m w ⟨hw.2, hw.1⟩).symm :=
   (eq_glue_iff _ _).mpr
-    ⟨fun n y hy ↦ by rw [dpow_eqRec, glue_dpow_of_mem_right h n hy],
-     fun n x hx ↦ by rw [dpow_eqRec, glue_dpow_of_mem_left h n hx]⟩
+    ⟨fun n y hy ↦ by rw [eqRec_dpow, glue_dpow_of_mem_right h n hy],
+     fun n x hx ↦ by rw [eqRec_dpow, glue_dpow_of_mem_left h n hx]⟩
 
 /-- Gluing is symmetric in the two ideals and divided power structures. -/
 theorem glue_dpow_comm (n : ℕ) (z : A) :
     (glue γ ε h).dpow n z =
       (glue ε γ fun m w hw ↦ (h m w ⟨hw.2, hw.1⟩).symm).dpow n z := by
-  rw [← dpow_eqRec (sup_comm I J) (glue γ ε h), DividedPowers.glue_comm h]
+  rw [← eqRec_dpow (sup_comm I J) (glue γ ε h), DividedPowers.glue_comm h]
 
 /-- When `J ≤ I`, gluing `γ` and `ε` recovers the operations of `γ` on all of `A`. -/
 theorem glue_dpow_of_le_left (hJI : J ≤ I) (n : ℕ) (z : A) :
@@ -389,14 +390,14 @@ transport along `sup_of_le_left`. -/
 protected theorem glue_of_le_left (hJI : J ≤ I) :
     (sup_of_le_left hJI ▸ glue γ ε h) = γ := by
   ext n z _
-  rw [dpow_eqRec, glue_dpow_of_le_left h hJI n z]
+  rw [eqRec_dpow, glue_dpow_of_le_left h hJI n z]
 
 /-- When `I ≤ J`, gluing `γ` and `ε` recovers `ε` as a bundled `DividedPowers` structure up to
 transport along `sup_of_le_right`. -/
 protected theorem glue_of_le_right (hIJ : I ≤ J) :
     (sup_of_le_right hIJ ▸ glue γ ε h) = ε := by
   ext n z _
-  rw [dpow_eqRec, glue_dpow_of_le_right h hIJ n z]
+  rw [eqRec_dpow, glue_dpow_of_le_right h hIJ n z]
 
 /-- Gluing a divided power structure with itself recovers `γ` as a bundled `DividedPowers`
 structure up to transport along `sup_idem`. -/
