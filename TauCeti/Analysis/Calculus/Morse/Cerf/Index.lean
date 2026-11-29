@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Cerf
 public import TauCeti.Analysis.Calculus.Morse.Index
-public import TauCeti.Analysis.Matrix.HermitianSignature.Crossing
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing
 -- Private: used only inside proofs.
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod

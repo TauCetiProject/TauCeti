@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LSeries.GaussianCutoff
 public import TauCeti.NumberTheory.LSeries.ResidueClassTail
-import TauCeti.NumberTheory.LSeries.Term
 
 /-!
 # Left-arc bounds for the continued von Mangoldt tail
@@ -32,12 +31,12 @@ variable {q : ℕ} [NeZero q]
 
 /-- On the prime-window circle, bound the Gaussian-weighted continued tail by the residue
 and logarithmic derivative bound at `1 + z`, and the absolute mass of the removed terms at
-`1 + v`. Here the removed indices have logarithm at most the Gaussian-shifted cutoff
-(in particular, indices below `exp U` qualify), and `v ≥ Re z`. The first term retains the
-Gaussian decay of the uncut numerator. -/
+`1 + v`. For `v ≥ Re z`, the comparison condition holds when the removed indices have
+logarithm at most the Gaussian-shifted cutoff. The first term retains the Gaussian decay
+of the uncut numerator. -/
 theorem norm_gaussian_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Finset ℕ)
-    {X U v M : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1) (hv : z.re ≤ v)
-    (hS : ∀ n ∈ S, Real.log n ≤ U + TauCeti.LSeries.gaussianShift X z)
+    {X U v M : ℝ} {z : ℂ} (hz : ‖(X : ℂ) * z‖ = 1)
+    (hS : ∀ n ∈ S, (Real.log n - (U + TauCeti.LSeries.gaussianShift X z)) * (v - z.re) ≤ 0)
     (h₀ : ‖logDeriv (LFunctionTrivChar₁ q) (1 + z)‖ ≤ M)
     (h : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖logDeriv χ.LFunction (1 + z)‖ ≤ M) :
     let G := Complex.exp ((U : ℂ) * z + (X : ℂ) / 4 * (1 + X * z) ^ 2 - 2)
@@ -46,29 +45,8 @@ theorem norm_gaussian_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Fin
         ‖z‖ * (Real.exp ((U + TauCeti.LSeries.gaussianShift X z) * v - 2) *
           ∑ n ∈ S, ‖LSeries.term (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) (1 + (v : ℂ)) n‖) := by
   intro G
-  let C := U + TauCeti.LSeries.gaussianShift X z
-  let t (s : ℂ) := LSeries.term (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) s
-  have hG : ‖G‖ = Real.exp (C * z.re - 2) := by
-    have he := TauCeti.LSeries.re_gaussian_eq hz U
-    dsimp only [G, C]
-    rw [norm_exp]
-    congr 1
-    simp only [sub_re, add_re, re_ofNat] at he ⊢
-    linarith only [he]
-  have hterm (n : ℕ) (hn : n ∈ S) : ‖G * t (1 + z) n‖ ≤
-      Real.exp (C * v - 2) * ‖t (1 + (v : ℂ)) n‖ := by
-    have hshift : ‖t (1 + z) n‖ ≤ Real.exp (C * (v - z.re)) * ‖t (1 + (v : ℂ)) n‖ := by
-      apply TauCeti.LSeries.norm_term_le_exp_mul
-      simp only [add_re, one_re, ofReal_re, add_sub_add_left_eq_sub]
-      exact mul_le_mul_of_nonneg_right (hS n hn) (sub_nonneg.mpr hv)
-    rw [norm_mul, hG]
-    calc
-      _ ≤ Real.exp (C * z.re - 2) * (Real.exp (C * (v - z.re)) * ‖t (1 + (v : ℂ)) n‖) :=
-        mul_le_mul_of_nonneg_left hshift (Real.exp_pos _).le
-      _ = _ := by
-        rw [← mul_assoc, ← Real.exp_add]
-        congr 2
-        ring
+  have hterm (n : ℕ) (hn : n ∈ S) := TauCeti.LSeries.norm_gaussian_mul_term_le
+    (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) n hz (hS n hn)
   rw [residueClassTailNumerator_eq_empty_sub, mul_sub]
   refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_mul]
