@@ -691,4 +691,27 @@ theorem ofFn_drop_eq_drop_ofFn {α : Type*} {n : ℕ} (s : ℕ) (a : Fin n → �
     List.ofFn (fun l : Fin (n - s) ↦ a ⟨s + l, by have := l.isLt; omega⟩) = (List.ofFn a).drop s :=
   List.ext_getElem (by simp) fun m _ _ ↦ by simp
 
+/-- Insert an entry at a natural position in a sequence, shifting later entries one place. -/
+def insertNat {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) : X :=
+  if k < p then f k else if k = p then x else f (k - 1)
+
+/-- The defining formula for insertion into a sequence indexed by natural numbers. -/
+theorem insertNat_def {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) :
+    insertNat p x f k = (if k < p then f k else if k = p then x else f (k - 1)) := by
+  unfold insertNat
+  rfl
+
+/-- Restricting insertion on natural indices to a finite tuple agrees with tuple insertion. -/
+theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : X)
+    (f : ℕ → X) :
+    p.insertNth (α := fun _ ↦ X) x (fun i ↦ f i.val) k = insertNat p.val x f k.val := by
+  rcases lt_trichotomy k p with h | rfl | h
+  · have hk : k.val < p.val := h
+    rw [Fin.insertNth_apply_below h, insertNat, ite_eq_left hk]
+    simp
+  · rw [Fin.insertNth_apply_same, insertNat, ite_eq_right (lt_irrefl _), ite_eq_left rfl]
+  · have hk : p.val < k.val := h
+    rw [Fin.insertNth_apply_above h, insertNat, ite_eq_right hk.not_gt, ite_eq_right hk.ne']
+    simp
+
 end Fin
