@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Leray
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Trivialization
 public import TauCeti.Topology.Sheaves.Cohomology.Restriction
-public import TauCeti.Topology.Sheaves.Leray.Colimit
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 
 /-!

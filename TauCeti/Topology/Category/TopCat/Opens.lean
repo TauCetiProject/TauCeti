@@ -83,6 +83,7 @@ theorem map_inv_obj_map_hom_obj (U : Opens Y) :
   rw [← map_comp_obj, f.inv_hom_id, map_id_obj]
 
 /-- The image in `X` of an open subset of an open set `U` lies in `U`. -/
+@[simp]
 theorem isOpenEmbedding_obj_le (U : Opens X) (V : Opens ((toTopCat X).obj U)) :
     U.isOpenEmbedding.functor.obj V ≤ U := by
   rintro _ ⟨x, -, rfl⟩
