@@ -52,7 +52,9 @@ further choices.
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_omega`: compatibility with the model
   equivalences, whose composites with `ℚ`-isomorphisms are described by
   `TauCeti.QuadraticOrder.algEquivOfSqrt_trans`.
-* `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_sqrtAlgEquiv_apply`: `ι_L ∘ e_(K,L) = ι_K`.
+* `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_sqrtAlgEquiv_apply`,
+  `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_comp_sqrtAlgEquiv`: `ι_L ∘ e_(K,L) = ι_K`,
+  pointwise and as an equality of `ℚ`-algebra maps.
 * `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_algEquiv_apply`,
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq`,
   `TauCeti.QuadraticOrder.complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq_neg`: naturality
@@ -287,6 +289,14 @@ theorem complexEmbeddingOfSqrt_sqrtAlgEquiv_apply (x : K) :
   haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
   complexEmbeddingOfSqrt_apply_algEquiv_of_apply_eq hθ hK hd hη hL _
     (sqrtAlgEquiv_apply_sqrt d θ hθ hK η hη hL) x
+
+/-- **Naturality for the isomorphisms between presentations**, as an equality of `ℚ`-algebra maps:
+`ι_L ∘ e_(K,L) = ι_K`. -/
+theorem complexEmbeddingOfSqrt_comp_sqrtAlgEquiv :
+    haveI : Fact (¬ IsSquare d) := ⟨not_isSquare_of_neg hd⟩
+    (complexEmbeddingOfSqrt d hd η hη hL).comp (sqrtAlgEquiv d θ hθ hK η hη hL).toAlgHom =
+      complexEmbeddingOfSqrt d hd θ hθ hK :=
+  AlgHom.ext (complexEmbeddingOfSqrt_sqrtAlgEquiv_apply hθ hK hd hη hL)
 
 end Naturality
 
