@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -34,7 +33,7 @@ private theorem exp_neg_mul_sq (rate s : ℝ) :
   congr 1
   ring
 
-/-- The exact norm of an exponentially decreasing weight on a right half-line. -/
+/-- The exact `L²` norm of an exponentially decreasing weight on a right half-line. -/
 theorem lpNorm_exp_neg_mul_Ioi {rate : ℝ} (hrate : 0 < rate) (a : ℝ) :
     lpNorm (fun s : ℝ ↦ Real.exp (-rate * s)) 2 (volume.restrict (Ioi a)) =
       Real.exp (-rate * a) / Real.sqrt (2 * rate) := by
@@ -46,8 +45,8 @@ theorem lpNorm_exp_neg_mul_Ioi {rate : ℝ} (hrate : 0 < rate) (a : ℝ) :
   rw [neg_div_neg_eq, hexp, Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (Real.exp_pos _).le]
 
 /-- Cauchy–Schwarz on a right half-line with the exact exponentially decaying weight. The same
-bound applies on any measurable subset of the half-line. -/
-theorem norm_setIntegral_le_lpNorm_exp_tail {E F : Type*} [NormedAddCommGroup E]
+bound applies on any subset of the half-line. -/
+theorem norm_setIntegral_le_exp_div_sqrt_mul_lpNorm_Ioi {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] {rate a : ℝ} (hrate : 0 < rate)
     {S : Set ℝ} (hS : S ⊆ Ioi a) {f : ℝ → F} {g : ℝ → E}
     (hf : MemLp f 2 (volume.restrict (Ioi a)))
@@ -57,22 +56,13 @@ theorem norm_setIntegral_le_lpNorm_exp_tail {E F : Type*} [NormedAddCommGroup E]
   have hw := memLp_exp_neg_mul_Ioi hrate a 2
   have hh := hw.integrable_mul hf.norm
   have hsub : volume.restrict S ≤ volume.restrict (Ioi a) := Measure.restrict_mono hS le_rfl
-  have hpair := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
-    (by simpa using hw : MemLp _ (ENNReal.ofReal 2) (volume.restrict (Ioi a)))
-    (by simpa using hf.norm : MemLp (fun s ↦ ‖f s‖) (ENNReal.ofReal 2) (volume.restrict (Ioi a)))
-  simp only [Real.norm_of_nonneg (Real.exp_pos _).le, norm_norm] at hpair
   calc
     _ ≤ ∫ s in S, Real.exp (-rate * s) * ‖f s‖ :=
       norm_integral_le_of_norm_le (hh.mono_measure hsub) hdom
     _ ≤ ∫ s in Ioi a, Real.exp (-rate * s) * ‖f s‖ :=
       integral_mono_measure hsub (ae_of_all _ fun _ ↦ by positivity) hh
     _ ≤ _ := by
-      rw [← lpNorm_exp_neg_mul_Ioi hrate a,
-        lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top
-          hw.aestronglyMeasurable,
-        lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top
-          hf.aestronglyMeasurable]
-      simpa only [ENNReal.toReal_ofNat, one_div, neg_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-        using hpair
+      simpa only [lpNorm_exp_neg_mul_Ioi hrate a, Real.norm_of_nonneg (Real.exp_pos _).le]
+        using hw.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hf
 
 end TauCeti

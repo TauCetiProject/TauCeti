@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -181,6 +182,18 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
   rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
+
+/-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
+square-integrable functions is bounded by the product of their `L²` norms. -/
+theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, ‖f x‖ * ‖g x‖ ∂μ ≤ lpNorm f 2 μ * lpNorm g 2 μ := by
+  have h := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
+    (by simpa using hf.norm : MemLp (fun x ↦ ‖f x‖) (ENNReal.ofReal 2) μ)
+    (by simpa using hg.norm : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal 2) μ)
+  rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf.aestronglyMeasurable,
+    lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hg.aestronglyMeasurable]
+  simpa only [ENNReal.toReal_ofNat, one_div, norm_norm] using h
 
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}

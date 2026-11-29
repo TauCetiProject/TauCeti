@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
-import TauCeti.Analysis.LaplaceTransform.TailL2
-import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.ODE.Propagator
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
+import TauCeti.MeasureTheory.Integral.Exp.TailL2
 
 /-!
 # An exponential bound for the Dirac reflection tail
 
 For a square-integrable potential on the positive half-line, the difference between
-the reflection integrals at two truncation times is controlled by the (L²) norm
-on the full omitted tail. The squared phase weight gives the explicit constant.
+the integrals of `q(s) exp(2 i s z) / a(s,z)^2` at two truncation times is controlled by
+the `L²` norm of the full omitted tail. The Riccati integral identity transfers the estimate
+to the reflection coefficient.
+
+## References
+
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, §5.
 -/
 
 public section
@@ -26,30 +30,8 @@ open scoped Interval
 
 namespace TauCeti
 
-private theorem continuousOn_time_diracScatteringA {q : ℝ → ℂ} {T : ℝ}
-    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (z : ℂ) :
-    ContinuousOn (fun s ↦ diracScatteringA q s z) (Icc 0 T) := by
-  have h := continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z)
-    (⟨le_rfl, hT⟩ : (0 : ℝ) ∈ Icc 0 T)
-  convert (euclideanEntryCLM ℂ 1 1).continuous.comp_continuousOn h using 1
-  funext s
-  simp only [Function.comp_apply]
-  rw [← toEuclideanCLM_diracScatteringMatrix, euclideanEntryCLM_toEuclideanCLM,
-    diracScatteringA_def]
-
-private theorem norm_diracReflectionIntegrand_le {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
-    (hq : IntegrableOn q (Icc 0 s)) (hs : 0 ≤ s) (hz : 0 ≤ z.im) :
-    ‖q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2‖ ≤
-      Real.exp (-(2 * z.im) * s) * ‖q s‖ := by
-  rw [norm_div, norm_mul, Complex.norm_exp, norm_pow]
-  have he : (2 * I * ((s : ℂ) * z)).re = -(2 * z.im) * s := by
-    simp only [mul_re, mul_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat, I_re, I_im]
-    ring
-  rw [he, mul_comm (‖q s‖)]
-  exact div_le_self (by positivity) (one_le_pow₀ (one_le_norm_diracScatteringA hq hs hz))
-
-/-- The difference between the reflection integrals at two truncation times is bounded by the
-full omitted (L²) tail times `exp(-2 Im z t) / (2 √(Im z))`. -/
+/-- The difference between truncations of the integral of `q(s) exp(2 i s z) / a(s,z)^2`
+is bounded by the omitted `L²` norm of the potential times `exp(-2 Im z t) / (2 √(Im z))`. -/
 theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
     (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (htT : t ≤ T) (hz : 0 < z.im) :
     ‖(∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2) -
@@ -82,7 +64,7 @@ theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z :
   have hqt : MemLp q 2 (volume.restrict (Ioi t)) :=
     hq.mono_measure
       (Measure.restrict_mono (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht)) le_rfl)
-  have hb := norm_setIntegral_le_lpNorm_exp_tail
+  have hb := norm_setIntegral_le_exp_div_sqrt_mul_lpNorm_Ioi
     (rate := 2 * z.im) (by positivity) (S := Ioc t T) Ioc_subset_Ioi_self hqt
     (g := g) (by
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
@@ -92,5 +74,17 @@ theorem norm_sub_diracReflection_integrals_le {q : ℝ → ℂ} {t T : ℝ} {z :
     rw [show 2 * (2 * z.im) = 4 * z.im by ring, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]
   simpa only [hsqrt, neg_mul] using hb
+
+/-- Quantitative truncation bound for the Dirac reflection ratio at a point in the upper
+half-plane. The error is controlled by the `L²` norm of the potential beyond the earlier time. -/
+theorem norm_sub_diracScatteringRho_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (htT : t ≤ T) (hz : 0 < z.im) :
+    ‖diracScatteringRho q T z - diracScatteringRho q t z‖ ≤
+      (Real.exp (-2 * z.im * t) / (2 * Real.sqrt z.im)) * lpNorm q 2 (volume.restrict (Ioi t)) := by
+  have hqT : IntegrableOn q (Icc 0 T) :=
+    (hq.mono_measure (Measure.restrict_mono Icc_subset_Ici_self le_rfl)).integrable (by norm_num)
+  rw [diracScatteringRho_eq_integral hqT (ht.trans htT) hz.le,
+    diracScatteringRho_eq_integral (hqT.mono_set (Icc_subset_Icc_right htT)) ht hz.le]
+  exact norm_sub_diracReflection_integrals_le hq ht htT hz
 
 end TauCeti
