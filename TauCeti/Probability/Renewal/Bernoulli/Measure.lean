@@ -18,8 +18,10 @@ The renewal measure sums Dirac measures at `n • a`, each with weight `1 / q`. 
 measurable set counts the indices whose multiples lie in it, scaled by `1 / q`. For a positive
 real step, the mass at zero includes the initial arrival and the cluster of zero-time arrivals.
 
-This is the measure form of the two-point renewal computation in Vincent Tassion,
-*Applied Stochastic Processes*, §5.3, and uses `renewalMeasure_bernoulliMeasure_real_Iic`.
+For a positive real step, `renewalMeasure_bernoulliMeasure_real_Iic` gives the cumulative
+mass on `[0, t]` as `(⌊t / a⌋₊ + 1) / q`. That formula determines the full measure and hence
+the mass of any measurable set. This is the measure form of the two-point renewal
+computation in Vincent Tassion, *Applied Stochastic Processes*, §5.3.
 -/
 
 public section
