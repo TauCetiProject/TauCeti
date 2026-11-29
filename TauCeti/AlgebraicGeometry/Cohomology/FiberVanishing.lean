@@ -23,7 +23,7 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   (`subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology_fiber`), and in
   particular `Hⁿ(X, M) = 0` (`subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber`);
 * the formation of `Hⁿ⁻¹` commutes with every base change: `Hⁿ⁻¹(Y, g^* M) ≅ R' ⊗_R Hⁿ⁻¹(X, M)`
-  (`nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton`);
+  (`nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber`);
 * for `n = 1`, the module of global sections `H⁰(X, M)` is finite projective, that is a locally
   free sheaf on `Spec R`
   (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`).
@@ -140,8 +140,8 @@ Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M
 sheaf on `X` with stalks flat over `R` and finitely generated cohomology. If
 `Hⁿ⁺¹(X_m, M_m) = 0` for every maximal ideal `m` of `R`, then for every `R`-algebra `R'` and every
 base change `Y = X ×_R R'` with projection `g : Y ⟶ X`, `Hⁿ(Y, g^* M) ≅ R' ⊗_R Hⁿ(X, M)`. -/
-theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton {n : ℕ}
-    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber
+    {n : ℕ} (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) (n + 1)))
     (R' : Type u) [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
@@ -165,7 +165,8 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton {
 ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on
 `X` with stalks flat over `R` and finitely generated cohomology. If `H¹(X_m, M_m) = 0` for every
 maximal ideal `m` of `R`, then `H⁰(X, M)` is a projective `R`-module; its formation commutes with
-every base change by `nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton`. -/
+every base change by
+`nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber`. -/
 theorem projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
     (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))

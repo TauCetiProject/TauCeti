@@ -65,7 +65,7 @@ variable {i j k : ι} (hi : c.prev j = i) (hk : c.next j = k)
 include hi hk h
 
 /-- The vanishing of the fibre homology in the kernel modulo image form. -/
-lemma subsingleton_fiber_homology_of_forall_subsingleton (I : Ideal R) [I.IsMaximal] :
+private lemma subsingleton_fiber_homology_of_forall_subsingleton (I : Ideal R) [I.IsMaximal] :
     Subsingleton ((LinearMap.ker ((K.d j k).hom.baseChange I.ResidueField)).map
       (LinearMap.range ((K.d i j).hom.baseChange I.ResidueField)).mkQ) := by
   obtain ⟨e⟩ := K.nonempty_linearEquiv_homology_extendScalars I.ResidueField hi hk
