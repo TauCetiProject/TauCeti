@@ -48,6 +48,10 @@ two values at the differences divided by `ρ`.
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * A` is the
   standard form pulled back along `A`.
+* `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
+* `Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint`: `x* S x` is skew-adjoint for a
+  skew-hermitian `S`.
+* `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
@@ -62,6 +66,14 @@ two values at the differences divided by `ρ`.
 public section
 
 open Matrix
+
+/-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
+by `c * star c`. -/
+theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
+    [StarMul R] (c : R) (x y : n → R) :
+    star (c • x) ⬝ᵥ (c • y) = c * star c * (star x ⬝ᵥ y) := by
+  simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
+  exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
 
 /-- The zero-diagonal part of a matrix bilinear form is its sum over ordered off-diagonal pairs. -/
 theorem Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag {n 𝕜 : Type*}
@@ -98,6 +110,17 @@ theorem Matrix.comp_equiv_symm_dotProduct_reindex_mulVec {I J α : Type*} [Finty
     u ∘ e.symm ⬝ᵥ M.reindex e e *ᵥ (v ∘ e.symm) = u ⬝ᵥ M *ᵥ v := by
   simp [submatrix_mulVec_equiv, Function.comp_assoc]
 
+/-- An entry of `Aᴴ * M * B` pairs the corresponding columns of `A` and `B` through `M`. -/
+theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fintype l]
+    [NonUnitalSemiring R] [Star R] (A : Matrix k m R) (M : Matrix k l R) (B : Matrix l n R)
+    (i : m) (j : n) : (Aᴴ * M * B) i j = star (A.col i) ⬝ᵥ (M *ᵥ B.col j) := by
+  rw [Matrix.mul_assoc]
+  calc
+    (Aᴴ * (M * B)) i j = (Aᴴ i) ⬝ᵥ (M * B).col j := Matrix.mul_apply'
+    _ = star (A.col i) ⬝ᵥ (M *ᵥ B.col j) := by
+      rw [Matrix.col_mul_eq_mulVec_col]
+      rfl
+
 /-- The sesquilinear form of a compression `Aᴴ * M * A` is the form of `M` pulled back along `A`:
 `star x ⬝ᵥ (Aᴴ * M * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (A *ᵥ y)`. -/
 theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k l α : Type*} [Fintype k]
@@ -111,6 +134,21 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l α : Type*} [Fintyp
     [Fintype l] [NonUnitalSemiring α] [StarRing α] (A : Matrix k l α) (x y : l → α) :
     star x ⬝ᵥ (Aᴴ * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ A *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+
+/-- The value `x* S x` of the sesquilinear form of a skew-hermitian matrix `S` on the diagonal
+is skew-adjoint. -/
+theorem Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint {n α : Type*} [Fintype n] [Ring α]
+    [StarRing α] {S : Matrix n n α} (hS : S ∈ skewAdjoint (Matrix n n α)) (x : n → α) :
+    star x ⬝ᵥ S *ᵥ x ∈ skewAdjoint α := by
+  rw [skewAdjoint.mem_iff, ← star_dotProduct_star, star_star, star_mulVec, ← dotProduct_mulVec,
+    ← star_eq_conjTranspose, skewAdjoint.mem_iff.1 hS, neg_mulVec, dotProduct_neg]
+
+/-- A dot product of vectors whose coordinates lie in a set closed under addition and
+multiplication, such as a subsemiring, lies in it. -/
+theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMonoid α] [SetLike S α]
+    [AddSubmonoidClass S α] [MulMemClass S α] {s : S} {v w : n → α} (hv : ∀ i, v i ∈ s)
+    (hw : ∀ i, w i ∈ s) : v ⬝ᵥ w ∈ s :=
+  sum_mem fun i _ ↦ mul_mem (hv i) (hw i)
 
 /-- Over an ordered ring the dot product `v ⬝ᵥ v`, a sum of squares, is nonnegative. -/
 @[simp]
