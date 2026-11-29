@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Examples.RegularDomain
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
@@ -22,7 +23,8 @@ ball (`TauCeti.isRegularValue_exp_inner_mul_one_sub_norm_sq`,
 `TauCeti.setOf_nonneg_exp_inner_mul_one_sub_norm_sq`). This file builds the regular domain
 `{ρ ≥ 0} = {-ρ ≤ 0}` from this defining function (`TauCeti.expInnerBallFun` for `-ρ`, with the
 atlas `TauCeti.expInnerBallChartedSpace` and the pulled-back metric
-`TauCeti.expInnerBallRiemannianBundle`) and computes its boundary geometry with the formulas of
+`TauCeti.expInnerBallRiemannianBundle`), whose boundary is the unit sphere
+(`TauCeti.mem_boundary_expInnerBall_iff`), and computes its boundary geometry with the formulas of
 `TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply`.
 
 On the unit sphere and for vectors `U`, `W` orthogonal to the point `x`, the multiplier `e^{⟪e, x⟫}`
@@ -58,9 +60,7 @@ private theorem hasFDerivAt_expInnerBallFun (e x : E) :
     HasFDerivAt (expInnerBallFun e) (expInnerBallDeriv e x) x := by
   have hA : HasFDerivAt (fun y : E ↦ Real.exp ⟪e, y⟫) (Real.exp ⟪e, x⟫ • innerSL ℝ e) x :=
     ((innerSL ℝ e).hasFDerivAt (x := x)).exp
-  have hB : HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
-  convert (hA.mul hB).neg using 1
+  convert (hA.mul (hasFDerivAt_one_sub_norm_sq x)).neg using 1
   ext v
   simp [expInnerBallDeriv]
   ring
@@ -76,10 +76,9 @@ theorem contMDiff_expInnerBallFun (e : E) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞
 
 /-- `0` is a regular value of `-ρ(x) = -e^{⟪e, x⟫} (1 - ‖x‖²)`. -/
 theorem isRegularValue_expInnerBallFun (e : E) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (expInnerBallFun e) 0 := by
-  have h := (isRegularValue_neg_iff (f := fun x : E ↦ Real.exp ⟪e, x⟫ * (1 - ‖x‖ ^ 2))
-    (c := 0)).2 (by rw [neg_zero]; exact isRegularValue_exp_inner_mul_one_sub_norm_sq e)
-  exact h
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (expInnerBallFun e) 0 :=
+  (isRegularValue_neg_iff (f := fun x : E ↦ Real.exp ⟪e, x⟫ * (1 - ‖x‖ ^ 2)) (c := 0)).2
+    (by rw [neg_zero]; exact isRegularValue_exp_inner_mul_one_sub_norm_sq e)
 
 /-- The sublevel `{-ρ ≤ 0}` is the closed unit ball. -/
 theorem setOf_expInnerBallFun_nonpos (e : E) :
@@ -88,40 +87,33 @@ theorem setOf_expInnerBallFun_nonpos (e : E) :
   ext x
   simp
 
-/-- The second derivative of `-ρ` on vectors orthogonal to a point `x` of the unit sphere. -/
+/-- `-ρ` vanishes exactly on the unit sphere. -/
+theorem expInnerBallFun_eq_zero_iff (e : E) {x : E} : expInnerBallFun e x = 0 ↔ ‖x‖ = 1 := by
+  rw [neg_eq_zero, mul_eq_zero, or_iff_right (Real.exp_pos _).ne', sub_eq_zero, eq_comm,
+    pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
+
+omit [InnerProductSpace ℝ E] in
+/-- On the unit sphere, `1 - ‖x‖² = 0`. -/
+private theorem one_sub_norm_sq_eq_zero_of_norm_eq_one {x : E} (hx : ‖x‖ = 1) :
+    1 - ‖x‖ ^ 2 = 0 := by
+  rw [hx]
+  norm_num
+
+/-- The second derivative of `-ρ` on vectors orthogonal to a point `x` of the unit sphere, by the
+product rule `TauCeti.fderiv_fderiv_fun_mul_apply`: the factor `1 - ‖x‖²` and its derivative in
+the directions `U`, `W` vanish, leaving `-e^{⟪e, x⟫} D²(1 - ‖·‖²)(U, W)`. -/
 private theorem fderiv_fderiv_expInnerBallFun (e : E) {x : E}
     (hx : ‖x‖ = 1) {U W : E} (hU : ⟪x, U⟫ = 0) (hW : ⟪x, W⟫ = 0) :
     fderiv ℝ (fderiv ℝ (expInnerBallFun e)) x U W = 2 * Real.exp ⟪e, x⟫ * ⟪U, W⟫ := by
-  have hD : fderiv ℝ (expInnerBallFun e) = expInnerBallDeriv e :=
-    funext fun y ↦ (hasFDerivAt_expInnerBallFun e y).fderiv
-  have hGd : DifferentiableAt ℝ (fderiv ℝ (expInnerBallFun e)) x :=
-    ((contDiff_expInnerBallFun e).fderiv_right (m := 1) (by simp)).differentiable one_ne_zero x
-  have key := hGd.hasFDerivAt.clm_apply (hasFDerivAt_const W x)
-  -- The function `y ↦ (-ρ)'(y) W`, written out as a scalar function.
-  have hfun : (fun y ↦ fderiv ℝ (expInnerBallFun e) y W) =
-      fun y ↦ Real.exp ⟪e, y⟫ * (2 * ⟪y, W⟫ - (1 - ‖y‖ ^ 2) * ⟪e, W⟫) := by
-    funext y
-    rw [hD]
-    simp [expInnerBallDeriv]
-  have hA : HasFDerivAt (fun y : E ↦ Real.exp ⟪e, y⟫) (Real.exp ⟪e, x⟫ • innerSL ℝ e) x :=
-    ((innerSL ℝ e).hasFDerivAt (x := x)).exp
-  have hB : HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
-  have hIW : HasFDerivAt (fun y : E ↦ ⟪y, W⟫) (innerSL ℝ W) x := by
-    have := (innerSL ℝ W).hasFDerivAt (x := x)
-    convert this using 2 with y
-    exact real_inner_comm _ _
-  have hS := (hA.mul ((hIW.const_mul 2).sub (hB.mul_const ⟪e, W⟫))).congr_of_eventuallyEq
-    (f₁ := fun y ↦ fderiv ℝ (expInnerBallFun e) y W)
-    (Filter.Eventually.of_forall fun y ↦ congrFun hfun y)
-  have h := congrArg (· U) (key.unique hS)
-  simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply] at h
-  have h1 : 1 - ‖x‖ ^ 2 = 0 := by rw [hx]; norm_num
-  simp only [fderiv_fun_neg, zero_apply, map_zero, zero_add,
-    real_inner_comm x, smul_neg, sub_neg_eq_add, smul_add, add_apply, smul_apply,
-    coe_innerSL_apply, smul_eq_mul, hU, nsmul_zero, mul_zero, add_zero, Pi.sub_apply, hW, h1,
-    zero_mul, sub_self, zero_smul] at h
-  rw [h, real_inner_comm e x, real_inner_comm U W]
+  have hf : ContDiff ℝ 2 fun y : E ↦ Real.exp ⟪e, y⟫ := (innerSL ℝ e).contDiff.exp
+  have hg : ContDiff ℝ 2 fun y : E ↦ 1 - ‖y‖ ^ 2 := contDiff_const.sub (contDiff_norm_sq ℝ)
+  have hneg : fderiv ℝ (expInnerBallFun e) =
+      -fderiv ℝ fun y : E ↦ Real.exp ⟪e, y⟫ * (1 - ‖y‖ ^ 2) :=
+    funext fun _ ↦ fderiv_neg
+  rw [hneg, fderiv_neg, neg_apply, neg_apply,
+    fderiv_fderiv_fun_mul_apply hf.contDiffAt hg.contDiffAt, fderiv_fderiv_one_sub_norm_sq_apply,
+    (hasFDerivAt_one_sub_norm_sq x).fderiv, one_sub_norm_sq_eq_zero_of_norm_eq_one hx]
+  simp [hU, hW]
   ring
 
 /-- **The tangential Hessian of `-ρ` on the unit sphere**: at `x` with `‖x‖ = 1`, for `U` and
@@ -142,10 +134,17 @@ theorem hessian_expInnerBallFun [FiniteDimensional ℝ E] (e : E) {x : E} (hx : 
 /-- On the unit sphere the derivative of `-ρ` is `2 e^{⟪e, x⟫} ⟪x, ·⟫`. -/
 private theorem expInnerBallDeriv_of_norm_eq_one (e : E) {x : E} (hx : ‖x‖ = 1) :
     expInnerBallDeriv e x = (2 * Real.exp ⟪e, x⟫) • innerSL ℝ x := by
-  have h1 : 1 - ‖x‖ ^ 2 = 0 := by rw [hx]; norm_num
   ext v
-  simp only [expInnerBallDeriv, h1, zero_smul, sub_zero, smul_apply, smul_eq_mul]
+  simp only [expInnerBallDeriv, one_sub_norm_sq_eq_zero_of_norm_eq_one hx, zero_smul, sub_zero,
+    smul_apply, smul_eq_mul]
   ring
+
+/-- On the unit sphere, the derivative of `-ρ` vanishes exactly on the vectors orthogonal to the
+point. -/
+private theorem expInnerBallDeriv_apply_eq_zero_iff (e : E) {x : E} (hx : ‖x‖ = 1) (v : E) :
+    expInnerBallDeriv e x v = 0 ↔ ⟪x, v⟫ = 0 := by
+  rw [expInnerBallDeriv_of_norm_eq_one e hx, smul_apply, innerSL_apply_apply, smul_eq_mul,
+    mul_eq_zero, or_iff_right (by positivity)]
 
 /-- The length of the gradient of `-ρ` at a point `x` of the unit sphere is `2 e^{⟪e, x⟫}`. -/
 theorem norm_mgradient_expInnerBallFun [FiniteDimensional ℝ E] (e : E) {x : E} (hx : ‖x‖ = 1) :
@@ -164,6 +163,21 @@ abbrev expInnerBallChartedSpace :
     ChartedSpace (EuclideanHalfSpace (n + 1)) {x : E | expInnerBallFun e x ≤ 0} :=
   scalarRegularSublevelChartedSpace ((contMDiff_expInnerBallFun e).of_le ENat.LEInfty.out)
     (isRegularValue_expInnerBallFun e) hn
+
+/-- A point of the closed unit ball `{-ρ ≤ 0}` is a boundary point exactly when it lies on the
+unit sphere. -/
+theorem mem_boundary_expInnerBall_iff (x : {x : E | expInnerBallFun e x ≤ 0}) :
+    letI := expInnerBallChartedSpace e hn
+    x ∈ (𝓡∂ (n + 1)).boundary {x : E | expInnerBallFun e x ≤ 0} ↔ ‖(x : E)‖ = 1 := by
+  rw [boundary_scalarRegularSublevel (isRegularValue_expInnerBallFun e) hn ENat.LEInfty.out
+    (contMDiff_expInnerBallFun e), mem_ofPred_eq, expInnerBallFun_eq_zero_iff]
+
+/-- A boundary point of the closed unit ball `{-ρ ≤ 0}` lies on the unit sphere. -/
+theorem norm_eq_one_of_mem_boundary_expInnerBall
+    (q : letI := expInnerBallChartedSpace e hn
+      (𝓡∂ (n + 1)).boundary {x : E | expInnerBallFun e x ≤ 0}) :
+    ‖((q : {x : E | expInnerBallFun e x ≤ 0}) : E)‖ = 1 :=
+  (mem_boundary_expInnerBall_iff e hn q).1 q.property
 
 /-- The closed unit ball `{-ρ ≤ 0}` is a smooth manifold with boundary. -/
 theorem isManifold_expInnerBall :
@@ -208,14 +222,7 @@ theorem boundarySecondFundamentalForm_expInnerBall
   have := isManifold_expInnerBall e hn
   let := expInnerBallRiemannianBundle e hn
   have := isContMDiffRiemannianBundle_expInnerBall e hn
-  -- The boundary point lies on the unit sphere.
-  have hq0 : expInnerBallFun e (q : E) = 0 :=
-    (boundary_scalarRegularSublevel (isRegularValue_expInnerBallFun e) hn ENat.LEInfty.out
-      (contMDiff_expInnerBallFun e)).subset q.property
-  have hq1 : ‖(q : E)‖ = 1 := by
-    have h : 1 - ‖(q : E)‖ ^ 2 = 0 :=
-      (mul_eq_zero.1 (neg_eq_zero.1 hq0)).resolve_left (Real.exp_pos _).ne'
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by linarith)
+  have hq1 := norm_eq_one_of_mem_boundary_expInnerBall e hn q
   -- Tangent vectors of the boundary are orthogonal to the point.
   have htan (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
       ⟪(q : E), NormedSpace.fromTangentSpace (q : E)
@@ -228,9 +235,8 @@ theorem boundarySecondFundamentalForm_expInnerBall
       (isRegularValue_expInnerBallFun e) _).2
       (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
     rw [mvfderiv_eq_fderiv_apply, (hasFDerivAt_expInnerBallFun e _).fderiv] at h0
-    rw [expInnerBallDeriv_of_norm_eq_one e hq1] at h0
-    -- `h0` is `(2 e^{⟪e, q⟫}) ⟪q, U⟫ = 0` for the tangent vector `U`, read in `E`.
-    exact (mul_eq_zero.1 (h0 : (2 * Real.exp ⟪e, (q : E)⟫) * _ = 0)).resolve_left (by positivity)
+    rw [NormedSpace.fromTangentSpace_apply]
+    exact (expInnerBallDeriv_apply_eq_zero_iff e hq1 _).1 h0
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply (contMDiff_expInnerBallFun e)
       (isRegularValue_expInnerBallFun e) hn q u w,
