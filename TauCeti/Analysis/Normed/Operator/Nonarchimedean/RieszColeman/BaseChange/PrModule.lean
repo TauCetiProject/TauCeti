@@ -94,9 +94,8 @@ theorem IsRieszColemanProjection.inverse_completedBaseChange (hM : HasPr R M)
   have hinv := hE.toIsSpectralProjection.inverse_map (completedBaseChangeRingHom α)
     (hE.completedBaseChange hS hM α hQ).toIsSpectralProjection
     (by
-      rw [completedBaseChangeRingHom_apply,
-        Polynomial.reverse_map_of_isUnit_leadingCoeff hQ (algebraMap R S),
-        aeval_completedBaseChange])
+      rw [Polynomial.reverse_map_of_isUnit_leadingCoeff hQ (algebraMap R S),
+        aeval_completedBaseChange, completedBaseChangeRingHom_apply])
     (completedBaseChangeRingHom_apply α E).symm
   simpa only [completedBaseChangeRingHom_apply] using hinv
 

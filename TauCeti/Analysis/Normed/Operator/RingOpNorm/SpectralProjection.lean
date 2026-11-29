@@ -263,10 +263,9 @@ theorem inverse_units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ
   · rw [units_smul_mul_inv, hE.spectral_mul_inverse]
   · rw [Units.smul_def, mul_smul_comm, hE.mul_inverse_eq_zero, smul_zero]
 
-/-- The complementary inverse preserves the kernel of the spectral projection. -/
-theorem mapsTo_ker_inverse (hE : IsSpectralProjection u C h E) :
-    Set.MapsTo hE.inverse E.ker E.ker := by
-  intro x _
+/-/-- The complementary inverse takes values in the kernel of the spectral projection. -/
+theorem inverse_mem_ker (hE : IsSpectralProjection u C h E) (x : M) :
+    hE.inverse x ∈ E.ker := by
   apply LinearMap.mem_ker.mpr
   simpa only [coe_coe, mul_apply_eq_comp, zero_apply] using congr($(hE.mul_inverse_eq_zero) x)
 
@@ -287,18 +286,24 @@ theorem spectral_apply_inverse (hE : IsSpectralProjection u C h E) {x : M} (hx :
 /-- **The range of a spectral projection is `ker (C ^ h)`.** -/
 theorem range_eq_ker (hE : IsSpectralProjection u C h E) :
     LinearMap.range (E : M →ₗ[R] M) = LinearMap.ker ((C ^ h : M →L[R] M) : M →ₗ[R] M) := by
-  obtain ⟨w, hw, hw', -⟩ := hE.exists_inverse
-  have hCw : Commute C w := hw.trans hw'.symm
-  have h1 := hE.isIdempotentElem.one_sub_eq_pow_mul_pow (A := M →L[R] M) hE.pow_mul_eq_zero hw hw'
+  have hCw : Commute C hE.inverse := hE.spectral_mul_inverse.trans hE.inverse_mul_spectral.symm
+  have h1 := hE.isIdempotentElem.one_sub_eq_pow_mul_pow (A := M →L[R] M) hE.pow_mul_eq_zero
+    hE.spectral_mul_inverse hE.inverse_mul_spectral
   rw [(hCw.pow_pow h h).eq] at h1
-  ext x
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, coe_coe]
-  refine ⟨?_, fun hx ↦ ⟨x, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    simpa only [mul_apply_eq_comp, zero_apply] using congr($(hE.pow_mul_eq_zero) y)
-  · have := congr($h1 x)
-    simp only [sub_apply, one_apply_eq_self, mul_apply_eq_comp, hx, map_zero, sub_eq_zero] at this
-    exact this.symm
+  refine le_antisymm (LinearMap.range_le_ker_iff.mpr ?_) ?_
+  · ext x
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, coe_coe, ← mul_apply_eq_comp,
+      hE.pow_mul_eq_zero, zero_apply]
+  · rw [LinearMap.IsIdempotentElem.range_eq_ker_one_sub
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem)]
+    have hcomp : (1 - (E : M →ₗ[R] M)) =
+        ((hE.inverse ^ h : M →L[R] M) : M →ₗ[R] M) ∘ₗ
+          ((C ^ h : M →L[R] M) : M →ₗ[R] M) := by
+      ext x
+      simpa only [LinearMap.sub_apply, LinearMap.comp_apply, coe_coe,
+        ← mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congr($h1 x)
+    rw [hcomp]
+    exact LinearMap.ker_le_ker_comp _ _
 
 /-- The kernels of the powers of `C` stabilise at the nilpotence bound of a spectral projection. -/
 theorem ker_pow_eq (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
@@ -312,13 +317,20 @@ theorem range_pow_eq_ker (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
   have hEn := hE.of_le hn
   have h1 := _root_.IsIdempotentElem.one_sub_eq_pow_mul_pow hE.isIdempotentElem
     (A := M →L[R] M) hEn.pow_mul_eq_zero hE.spectral_mul_inverse hE.inverse_mul_spectral
-  ext x
-  simp only [LinearMap.mem_range, LinearMap.mem_ker, coe_coe]
-  refine ⟨?_, fun hx ↦ ⟨(hE.inverse ^ n) x, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    simpa only [mul_apply_eq_comp, zero_apply] using congr($(hEn.mul_pow_eq_zero) y)
-  · simpa only [mul_apply_eq_comp, sub_apply, one_apply_eq_self, hx, sub_zero] using
-      congr($h1 x).symm
+  refine le_antisymm (LinearMap.range_le_ker_iff.mpr ?_) ?_
+  · ext x
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, coe_coe, ← mul_apply_eq_comp,
+      hEn.mul_pow_eq_zero, zero_apply]
+  · rw [LinearMap.IsIdempotentElem.ker_eq_range_one_sub
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hE.isIdempotentElem)]
+    have hcomp : (1 - (E : M →ₗ[R] M)) =
+        ((C ^ n : M →L[R] M) : M →ₗ[R] M) ∘ₗ
+          ((hE.inverse ^ n : M →L[R] M) : M →ₗ[R] M) := by
+      ext x
+      simpa only [LinearMap.sub_apply, LinearMap.comp_apply, coe_coe,
+        ← mul_apply_eq_comp, sub_apply, one_apply_eq_self] using congr($h1 x)
+    rw [hcomp]
+    exact LinearMap.range_comp_le_range _ _
 
 /-- The ranges of the powers of `C` stabilise at the nilpotence bound of a spectral projection. -/
 theorem range_pow_eq (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
@@ -359,7 +371,7 @@ restriction of `IsSpectralProjection.inverse`. -/
 noncomputable def equivKer (hE : IsSpectralProjection u C h E) : E.ker ≃L[R] E.ker :=
   ContinuousLinearEquiv.ofContinuousLinearMap
     (C.restrict (fun _ hx ↦ hE.mapsTo_ker_spectral hx))
-    (hE.inverse.restrict (fun _ hx ↦ hE.mapsTo_ker_inverse hx))
+    (hE.inverse.restrict (fun x _ ↦ hE.inverse_mem_ker x))
     (ContinuousLinearMap.ext fun x ↦ Subtype.ext (hE.spectral_apply_inverse x.property))
     (ContinuousLinearMap.ext fun x ↦ Subtype.ext (hE.inverse_spectral_apply x.property))
 
@@ -457,12 +469,8 @@ theorem semiconj_inverse (hE : IsSpectralProjection u C h E) (hF : IsSpectralPro
     Function.Semiconj f hE.inverse hF.inverse := by
   have hEF := hE.semiconj hF f hf
   intro x
-  have hker : f (hE.inverse x) ∈ F.ker := by
-    apply LinearMap.mem_ker.mpr
-    simp only [coe_coe]
-    rw [← hEF]
-    have hz := congr($(hE.mul_inverse_eq_zero) x)
-    simpa only [mul_apply_eq_comp, zero_apply, map_zero] using congr(f $hz)
+  have hker : f (hE.inverse x) ∈ F.ker :=
+    hE.mapsTo_ker_of_semiconj hF f hf (hE.inverse_mem_ker x)
   calc f (hE.inverse x) = hF.inverse (D (f (hE.inverse x))) :=
         (hF.inverse_spectral_apply hker).symm
     _ = hF.inverse (f (C (hE.inverse x))) := by rw [hf]
