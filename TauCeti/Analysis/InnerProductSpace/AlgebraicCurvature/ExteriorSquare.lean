@@ -526,8 +526,12 @@ theorem map_comp_curvatureEndomorphism_compContinuousLinearMap
       curvatureEndomorphism r ∘ₗ exteriorPower.map 2 e.toLinearIsometry.toLinearMap := by
   rw [e.toLinearIsometry.toContinuousLinearMap.curvatureEndomorphism_compContinuousLinearMap,
     LinearIsometry.toLinearMap_toContinuousLinearMap, e.toLinearIsometry_toLinearMap,
-    ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, e.exteriorPower_map_comp_adjoint,
-    LinearMap.id_comp]
+    e.adjoint_exteriorPower_map, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc]
+  have hcomp : exteriorPower.map 2 e.toLinearMap ∘ₗ exteriorPower.map 2 e.symm.toLinearMap =
+      LinearMap.id := LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.id_apply, LinearIsometryEquiv.toLinearEquiv_symm]
+    exact exteriorPower.map_map_symm e.toLinearEquiv x
+  rw [hcomp, LinearMap.id_comp]
 
 /-- Pulling back `ofExteriorEnd T` along a linear isometric equivalence conjugates `T` by the
 induced exterior-square isometry. -/

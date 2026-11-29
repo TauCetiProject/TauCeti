@@ -393,9 +393,8 @@ theorem map_smulRight {n : ℕ} (hn : 2 ≤ n) (φ : M →ₗ[R] R) (a : N) :
     map n (φ.smulRight a) = 0 := by
   apply linearMap_ext
   ext m
-  have hm : ⇑(φ.smulRight a) ∘ m = fun i ↦ φ (m i) • a := rfl
   simp only [LinearMap.compAlternatingMap_apply, map_apply_ιMulti, LinearMap.zero_apply,
-    hm, AlternatingMap.map_smul_univ]
+    Function.comp_def, LinearMap.smulRight_apply, AlternatingMap.map_smul_univ]
   rw [(ιMulti R n).map_eq_zero_of_eq (fun _ ↦ a) (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩)
     rfl (by simp), smul_zero]
 
