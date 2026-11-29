@@ -105,6 +105,20 @@ def stageHomDiagramObjIso (a : (Over i)ᵒᵖ) :
     intro g
     exact F.presheafHomPostcomp_app_apply U f ((Over.post (X := i) D).op.obj a) g)
 
+/-- The stage identification sends each morphism to the same morphism in the Hom weight. -/
+@[simp]
+theorem stageHomDiagramObjIso_hom_app_apply (a : (Over i)ᵒᵖ)
+    (V : F.obj (.mk (op (D.obj i)))) (g : ((F.stageHomDiagram D U).obj a).obj V) :
+    ((F.stageHomDiagramObjIso D U a).hom.app V) g = g :=
+  (rfl)
+
+/-- The inverse stage identification keeps the underlying morphism. -/
+@[simp]
+theorem stageHomDiagramObjIso_inv_app_apply (a : (Over i)ᵒᵖ)
+    (V : F.obj (.mk (op (D.obj i)))) (g : ((F.stageHomDiagram D U).obj a).obj V) :
+    ((F.stageHomDiagramObjIso D U a).inv.app V) g = g :=
+  (rfl)
+
 /-- Descent of morphisms and of their same-stage equality make the Hom cocone pointwise
 colimiting. The index is the cofiltered category of stages over `i`, taken oppositely. -/
 noncomputable def isColimitStageHomCoconeAt [IsCofilteredOrEmpty I] (c : Cone D)
