@@ -1,0 +1,395 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.Limits
+public import TauCeti.CategoryTheory.Sites.Descent.PseudofunctorSheafOver
+public import TauCeti.CategoryTheory.Sites.Descent.PseudofunctorSheafOver.SheafCompose
+
+/-!
+# Sheaves of abelian groups on slices form a stack
+
+Let `(C, J)` be a site. This file proves that the pseudofunctor `U ↦ Sh(J.over U, Ab)` of sheaves
+of abelian groups on the slice sites, Mathlib's `J.pseudofunctorOver AddCommGrpCat`, is a stack
+for `J` (`CategoryTheory.GrothendieckTopology.isStack_pseudofunctorOver_addCommGrpCat`), as
+`CategoryTheory.GrothendieckTopology.isStack_pseudofunctorOver` does for sheaves of types.
+
+The proof glues a descent datum `D` of sheaves of abelian groups along a family `f` through its
+underlying descent datum of sheaves of types
+(`GrothendieckTopology.pseudofunctorOver.forgetDescentData`, obtained from
+`pseudofunctorOver.sheafComposeDescentData` for the forgetful functor). The glued sections of the
+latter (`pseudofunctorOver.GlueSection`) are families of sections of the sheaves `D.obj i`, and
+the conditions on them are preserved by sums, negatives and zero, since the restriction maps and
+gluing morphisms of `D` are additive. So glued sections form abelian groups, and the glued
+presheaf of `D` is a presheaf of abelian groups (`pseudofunctorOver.gluePresheafAddCommGrp`)
+whose underlying presheaf of types is the glued sheaf of types; as the forgetful functor of
+abelian groups preserves limits and reflects isomorphisms, it is a sheaf
+(`pseudofunctorOver.glueAddCommGrp`). The bijections that make the glued sheaf of types an
+inverse to taking descent data are additive, which gives the equivalence
+`pseudofunctorOver.descentDataEquivalenceAddCommGrp` between sheaves of abelian groups on
+`J.over S` and descent data of such sheaves along a covering family `f`.
+
+The pseudofunctor `pseudofunctorOver` is Joël Riou's, and the descent data and stacks are
+Mathlib's `Pseudofunctor.DescentData` and `Pseudofunctor.IsStack`, by Joël Riou and Christian
+Merten.
+
+## Main declarations
+
+* `CategoryTheory.GrothendieckTopology.pseudofunctorOver.glueAddCommGrp`: the glued sheaf of
+  abelian groups of a descent datum.
+* `CategoryTheory.GrothendieckTopology.pseudofunctorOver.descentDataEquivalenceAddCommGrp`: for a
+  covering family, sheaves of abelian groups are equivalent to descent data of such sheaves.
+* `CategoryTheory.GrothendieckTopology.isStack_pseudofunctorOver_addCommGrpCat`: sheaves of
+  abelian groups on slices form a stack.
+
+## References
+
+* [The Stacks Project, Lemma 7.26.5, Tag 04TS][stacks-project], which shows that sheaves on a
+  slice are equivalent to glueing data compatibly with finite products, so that the stack of
+  sheaves of sets restricts to sheaves of abelian groups.
+-/
+
+@[expose] public section
+
+universe w t v u
+
+namespace CategoryTheory.GrothendieckTopology
+
+open Opposite Pseudofunctor Limits
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+
+namespace pseudofunctorOver
+
+variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
+  (D : (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentData f)
+
+/-- The descent datum of sheaves of types underlying `D`. -/
+abbrev forgetDescentData : (J.pseudofunctorOver (Type (max t u v w))).DescentData f :=
+  (sheafComposeDescentData (forget AddCommGrpCat.{max t u v w}) f).obj D
+
+/-- The sections of the sheaves of `forgetDescentData D` are those of the sheaves of `D`, so
+they form abelian groups. -/
+instance (i : ι) (Z : Over (X i)) :
+    AddCommGroup ((sheafObj (forgetDescentData D) i).obj.obj (op Z)) :=
+  inferInstanceAs (AddCommGroup ((D.obj i).obj.obj (op Z)))
+
+namespace GlueSection
+
+variable {D} {T : Over S}
+
+/-- The zero glued section, whose values are the zero sections. -/
+instance : Zero (GlueSection (forgetDescentData D) T) where
+  zero :=
+    { val _ _ _ _ := 0
+      map_val i _ _ a _ _ := map_zero ((D.obj i).obj.map a.op).hom
+      hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W _ _ :=
+        map_zero ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom }
+
+/-- The sum of two glued sections, computed value by value. -/
+instance : Add (GlueSection (forgetDescentData D) T) where
+  add s s' :=
+    { val i Z g hg := s.val i Z g hg + s'.val i Z g hg
+      map_val i _ _ a g hg := (map_add ((D.obj i).obj.map a.op).hom _ _).trans
+        (congrArg₂ (· + ·) (s.map_val a g hg) (s'.map_val a g hg))
+      hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W g hg :=
+        (map_add ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom _ _).trans
+          (congrArg₂ (· + ·) (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg)
+            (s'.hom_val q f₁ f₂ hf₁ hf₂ W g hg)) }
+
+/-- The negative of a glued section, computed value by value. -/
+instance : Neg (GlueSection (forgetDescentData D) T) where
+  neg s :=
+    { val i Z g hg := -s.val i Z g hg
+      map_val i _ _ a g hg := (map_neg ((D.obj i).obj.map a.op).hom _).trans
+        (congrArg (- ·) (s.map_val a g hg))
+      hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W g hg :=
+        (map_neg ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom _).trans
+          (congrArg (- ·) (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg)) }
+
+@[simp]
+lemma zero_val (i : ι) (Z : Over (X i)) (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
+    (0 : GlueSection (forgetDescentData D) T).val i Z g hg = 0 := (rfl)
+
+@[simp]
+lemma add_val (s s' : GlueSection (forgetDescentData D) T) (i : ι) (Z : Over (X i))
+    (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
+    (s + s').val i Z g hg = s.val i Z g hg + s'.val i Z g hg := (rfl)
+
+@[simp]
+lemma neg_val (s : GlueSection (forgetDescentData D) T) (i : ι) (Z : Over (X i))
+    (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
+    (-s).val i Z g hg = -s.val i Z g hg := (rfl)
+
+/-- Glued sections of a descent datum of sheaves of abelian groups form an abelian group. -/
+instance : AddCommGroup (GlueSection (forgetDescentData D) T) where
+  add_assoc _ _ _ := by ext; exact add_assoc _ _ _
+  zero_add _ := by ext; exact zero_add _
+  add_zero _ := by ext; exact add_zero _
+  add_comm _ _ := by ext; exact add_comm _ _
+  neg_add_cancel _ := by ext; exact neg_add_cancel _
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+
+end GlueSection
+
+/-- The restriction of glued sections along a morphism of `Over S` is additive. -/
+@[simps]
+def GlueSection.restrictAddMonoidHom {T T' : Over S} (r : T' ⟶ T) :
+    GlueSection (forgetDescentData D) T →+ GlueSection (forgetDescentData D) T' where
+  toFun s := s.restrict r
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- The presheaf of abelian groups on `Over S` of glued sections of `D`. -/
+@[simps]
+def gluePresheafAddCommGrp : (Over S)ᵒᵖ ⥤ AddCommGrpCat.{max t u v w} where
+  obj T := AddCommGrpCat.of (GlueSection (forgetDescentData D) T.unop)
+  map r := AddCommGrpCat.ofHom (GlueSection.restrictAddMonoidHom D r.unop)
+  map_id T := AddCommGrpCat.ext fun s ↦ by
+    ext i Z g hg
+    exact s.val_congr (by simp) _
+  map_comp r r' := AddCommGrpCat.ext fun s ↦ by
+    ext i Z g hg
+    exact s.val_congr (by simp) _
+
+/-- The underlying presheaf of types of `gluePresheafAddCommGrp D` is `gluePresheaf` of the
+underlying descent datum of sheaves of types. -/
+def gluePresheafAddCommGrpCompForgetIso :
+    gluePresheafAddCommGrp D ⋙ forget _ ≅ gluePresheaf (forgetDescentData D) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
+
+/-- The glued presheaf of abelian groups of a descent datum is a sheaf, for any family `f`: its
+underlying presheaf of types is the glued sheaf of types. -/
+theorem isSheaf_gluePresheafAddCommGrp :
+    Presheaf.IsSheaf (J.over S) (gluePresheafAddCommGrp D) :=
+  -- Instance search for this size in `isSheaf_iff_isSheaf_comp` stops at `AddCommGrpCat.hasLimits`,
+  -- whose universe levels do not match, so the instance is supplied first.
+  have : HasLimitsOfSize.{v, max u v} AddCommGrpCat.{max t u v w} := inferInstance
+  (Presheaf.isSheaf_iff_isSheaf_comp (J.over S) (gluePresheafAddCommGrp D)
+    (forget AddCommGrpCat.{max t u v w})).2
+    ((Presheaf.isSheaf_of_iso_iff (gluePresheafAddCommGrpCompForgetIso D)).2
+      (isSheaf_gluePresheaf _))
+
+variable {D} in
+/-- The image of a glued section under a morphism of descent data is additive. -/
+@[simps]
+def GlueSection.mapAddMonoidHom
+    {D' : (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentData f} (φ : D ⟶ D')
+    (T : Over S) :
+    GlueSection (forgetDescentData D) T →+ GlueSection (forgetDescentData D') T where
+  toFun s := s.map ((sheafComposeDescentData (forget _) f).map φ)
+  map_zero' := by
+    ext i Z
+    exact map_zero ((φ.hom i).hom.app (op Z)).hom
+  map_add' s s' := by
+    ext i Z
+    exact map_add ((φ.hom i).hom.app (op Z)).hom _ _
+
+variable (J f) in
+/-- **The glued sheaf of abelian groups of a descent datum**: the sheaf on `J.over S` of glued
+sections. -/
+@[simps! obj_obj map_hom]
+def glueAddCommGrp : (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentData f ⥤
+    Sheaf (J.over S) AddCommGrpCat.{max t u v w} :=
+  ObjectProperty.lift _
+    { obj := gluePresheafAddCommGrp
+      map φ :=
+        { app T := AddCommGrpCat.ofHom (GlueSection.mapAddMonoidHom φ T.unop)
+          naturality _ _ r := rfl } }
+    isSheaf_gluePresheafAddCommGrp
+
+/-- The restriction of the glued sheaf of abelian groups of `D` to `X i` is `D.obj i`. -/
+def glueAddCommGrpRestrictIso (i : ι) :
+    ((J.pseudofunctorOver _).map (f i).op.toLoc).toFunctor.obj ((glueAddCommGrp J f).obj D) ≅
+      D.obj i :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun Z ↦ AddEquiv.toAddCommGrpIso
+    { toFun s := s.val i Z.unop (𝟙 _) (by simp)
+      invFun := (restrictEquiv (forgetDescentData D) i Z.unop).symm
+      left_inv s := (congrArg _ (restrictEquiv_apply (D := forgetDescentData D) i _ s).symm).trans
+        ((restrictEquiv (forgetDescentData D) i Z.unop).symm_apply_apply s)
+      right_inv d := (restrictEquiv_apply (D := forgetDescentData D) i _ _).symm.trans
+        ((restrictEquiv (forgetDescentData D) i Z.unop).apply_symm_apply d)
+      map_add' _ _ := rfl })
+    (fun {Z Z'} a ↦ AddCommGrpCat.ext fun s ↦
+      (s.val_congr (by simp) _).trans (s.map_val a.unop (𝟙 _) (by simp)).symm))
+
+@[simp]
+lemma glueAddCommGrpRestrictIso_hom_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
+    (s : GlueSection (forgetDescentData D) ((Over.map (f i)).obj Z.unop)) :
+    (glueAddCommGrpRestrictIso D i).hom.hom.app Z s = s.val i Z.unop (𝟙 _) (by simp) := (rfl)
+
+@[simp]
+lemma glueAddCommGrpRestrictIso_inv_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
+    (d : (D.obj i).obj.obj Z) :
+    (glueAddCommGrpRestrictIso D i).inv.hom.app Z d =
+      (restrictEquiv (forgetDescentData D) i Z.unop).symm d := (rfl)
+
+/-- The descent datum of the glued sheaf of abelian groups of `D` is `D`. -/
+def toDescentDataGlueAddCommGrpIso :
+    ((J.pseudofunctorOver _).toDescentData f).obj ((glueAddCommGrp J f).obj D) ≅ D :=
+  DescentData.isoMk (fun i ↦ glueAddCommGrpRestrictIso D i) (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
+    apply ObjectProperty.hom_ext
+    ext W : 2
+    refine AddCommGrpCat.ext fun s ↦ ?_
+    refine (s.hom_val q f₁ f₂ hf₁ hf₂ W.unop (𝟙 _) (by simp [hf₁])).trans ?_
+    have h := congrArg (fun k ↦ k.hom s) (pseudofunctorOver_toDescentData_obj_hom_hom_app f
+      ((glueAddCommGrp J f).obj D) q f₁ f₂ hf₁ hf₂ W.unop)
+    have h' := (gluePresheaf_map_val (forgetDescentData D)
+      (Over.homMk (𝟙 W.unop.left) (by simp [hf₁, hf₂]) :
+      (Over.map (f i₂)).obj ((Over.map f₂).obj W.unop) ⟶
+        (Over.map (f i₁)).obj ((Over.map f₁).obj W.unop)).op s i₂ ((Over.map f₂).obj W.unop)
+      (𝟙 W.unop.left) (by simp)).trans (s.val_congr (g' := 𝟙 W.unop.left) (by simp) _)
+    exact h'.symm.trans
+      (congrArg (fun z : GlueSection (forgetDescentData D)
+        ((Over.map (f i₂)).obj ((Over.map f₂).obj W.unop)) ↦
+        z.val i₂ ((Over.map f₂).obj W.unop) (𝟙 W.unop.left) (by simp)) h).symm)
+
+@[simp]
+lemma toDescentDataGlueAddCommGrpIso_hom_hom (i : ι) :
+    (toDescentDataGlueAddCommGrpIso D).hom.hom i = (glueAddCommGrpRestrictIso D i).hom := (rfl)
+
+@[simp]
+lemma toDescentDataGlueAddCommGrpIso_inv_hom (i : ι) :
+    (toDescentDataGlueAddCommGrpIso D).inv.hom i = (glueAddCommGrpRestrictIso D i).inv := (rfl)
+
+section Unit
+
+variable (M : Sheaf (J.over S) AddCommGrpCat.{max t u v w})
+
+/-- The glued section of the descent datum of `M` determined by a section of `M`, as an additive
+map: its value at `(i, Z, g)` is the restriction of the section along `g`
+(`toGlueSectionAddMonoidHom_apply_val`). It is `toGlueSection` for the underlying sheaf of types,
+read through `toDescentDataCompSheafComposeDescentDataIso`. -/
+def toGlueSectionAddMonoidHom (T : Over S) :
+    M.obj.obj (op T) →+
+      GlueSection (forgetDescentData (((J.pseudofunctorOver _).toDescentData f).obj M)) T where
+  toFun m :=
+    (toGlueSection (f := f) (T := T) ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M)
+      m).map ((toDescentDataCompSheafComposeDescentDataIso
+        (forget AddCommGrpCat.{max t u v w}) f).app M).inv
+  map_zero' := by
+    ext i Z g hg
+    rw [GlueSection.val_map, toGlueSection_val]
+    exact map_zero (M.obj.map _).hom
+  map_add' m m' := by
+    ext i Z g hg
+    rw [GlueSection.add_val, GlueSection.val_map, GlueSection.val_map, GlueSection.val_map,
+      toGlueSection_val, toGlueSection_val, toGlueSection_val]
+    exact map_add (M.obj.map _).hom _ _
+
+/-- The values of the glued section of a section of `M` are its restrictions. -/
+@[simp]
+lemma toGlueSectionAddMonoidHom_apply_val (T : Over S) (m : M.obj.obj (op T)) (i : ι)
+    (Z : Over (X i)) (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
+    (toGlueSectionAddMonoidHom M T m).val i Z g hg =
+      M.obj.map (Over.homMk g (by simpa using hg) : (Over.map (f i)).obj Z ⟶ T).op m := by
+  refine (GlueSection.val_map _ (toGlueSection (f := f) (T := T)
+    ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M) m) i Z g hg).trans ?_
+  rw [toGlueSection_val]
+  rfl
+
+variable {M} in
+/-- For a covering family, a section of `M` is determined by its glued section, and every glued
+section comes from a section of `M`. -/
+lemma bijective_toGlueSectionAddMonoidHom (hf : Sieve.ofArrows X f ∈ J S) (T : Over S) :
+    Function.Bijective (toGlueSectionAddMonoidHom (f := f) M T) := by
+  let e := (toDescentDataCompSheafComposeDescentDataIso
+    (forget AddCommGrpCat.{max t u v w}) f).app M
+  have h : Function.Bijective (GlueSection.map (T := T) e.inv) :=
+    Function.bijective_iff_has_inverse.2 ⟨GlueSection.map e.hom, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have h' := bijective_toGlue_app
+    (M := (sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M) hf (op T)
+  rw [show ⇑((toGlue (f := f) _).app (op T)) = toGlueSection _ from
+    funext (toGlue_app_apply _)] at h'
+  exact h.comp h'
+
+variable {M} in
+/-- For a covering family, a sheaf of abelian groups on `J.over S` is the glued sheaf of its
+descent datum. -/
+noncomputable def isoGlueAddCommGrp (hf : Sieve.ofArrows X f ∈ J S) :
+    M ≅ (glueAddCommGrp J f).obj (((J.pseudofunctorOver _).toDescentData f).obj M) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun T ↦ AddEquiv.toAddCommGrpIso
+    (AddEquiv.ofBijective _ (bijective_toGlueSectionAddMonoidHom hf T.unop)))
+    (fun {T T'} r ↦ AddCommGrpCat.ext fun m ↦ by
+      have h := NatTrans.naturality_apply
+        (toGlue.{w} (f := f) ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M)) r m
+      rw [toGlue_app_apply, toGlue_app_apply] at h
+      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+      exact congrArg (GlueSection.map ((toDescentDataCompSheafComposeDescentDataIso
+        (forget AddCommGrpCat.{max t u v w}) f).app M).inv) h))
+
+end Unit
+
+variable (J f) in
+/-- The descent datum of the glued sheaf of abelian groups is the given descent datum,
+naturally. -/
+def glueAddCommGrpCompToDescentDataIso :
+    glueAddCommGrp J f ⋙ (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).toDescentData f ≅
+      𝟭 _ :=
+  NatIso.ofComponents toDescentDataGlueAddCommGrpIso (fun φ ↦ by
+    ext i : 1
+    apply ObjectProperty.hom_ext
+    ext Z : 2
+    exact AddCommGrpCat.ext fun s ↦ rfl)
+
+variable (f) in
+/-- For a covering family, a sheaf of abelian groups on `J.over S` is the glued sheaf of its
+descent datum, naturally. -/
+noncomputable def toDescentDataCompGlueAddCommGrpIso (hf : Sieve.ofArrows X f ∈ J S) :
+    𝟭 _ ≅ (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).toDescentData f ⋙
+      glueAddCommGrp J f :=
+  NatIso.ofComponents (fun M ↦ isoGlueAddCommGrp hf) (fun {M N} φ ↦ by
+    apply ObjectProperty.hom_ext
+    ext T : 2
+    refine AddCommGrpCat.ext fun m ↦ GlueSection.ext
+      (funext fun i ↦ funext fun Z ↦ funext fun g ↦ funext fun hg ↦ ?_)
+    refine (toGlueSectionAddMonoidHom_apply_val N T.unop _ i Z g hg).trans
+      ((NatTrans.naturality_apply φ.hom _ m).symm.trans ?_)
+    exact (congrArg _ (toGlueSectionAddMonoidHom_apply_val M T.unop m i Z g hg).symm).trans
+      (GlueSection.val_map ((sheafComposeDescentData (forget AddCommGrpCat.{max t u v w}) f).map
+        (((J.pseudofunctorOver _).toDescentData f).map φ)) (toGlueSectionAddMonoidHom M T.unop m)
+        i Z g hg).symm)
+
+variable (f) in
+/-- **Descent of sheaves of abelian groups.** For a family `f` generating a covering sieve,
+sheaves of abelian groups on `J.over S` are equivalent to descent data of such sheaves along
+`f`. -/
+noncomputable def descentDataEquivalenceAddCommGrp (hf : Sieve.ofArrows X f ∈ J S) :
+    (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).obj (.mk (op S)) ≌
+      (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).DescentData f :=
+  Equivalence.mk _ (glueAddCommGrp J f) (toDescentDataCompGlueAddCommGrpIso f hf)
+    (glueAddCommGrpCompToDescentDataIso J f)
+
+@[simp]
+lemma descentDataEquivalenceAddCommGrp_functor (hf : Sieve.ofArrows X f ∈ J S) :
+    (descentDataEquivalenceAddCommGrp f hf).functor =
+      (J.pseudofunctorOver AddCommGrpCat.{max t u v w}).toDescentData f := (rfl)
+
+@[simp]
+lemma descentDataEquivalenceAddCommGrp_inverse (hf : Sieve.ofArrows X f ∈ J S) :
+    (descentDataEquivalenceAddCommGrp f hf).inverse = glueAddCommGrp J f := (rfl)
+
+end pseudofunctorOver
+
+variable (J)
+
+/-- **Sheaves of abelian groups on slices form a stack** (Stacks Project, Lemmas 7.26.4 and
+7.26.5, Tags 04TR and 04TS): the pseudofunctor `U ↦ Sh(J.over U, Ab)` of sheaves of abelian groups
+on the slice sites is a stack for `J`. Morphisms of sheaves of abelian groups glue along a covering
+sieve, and every descent datum of such sheaves along a covering sieve is effective. -/
+theorem isStack_pseudofunctorOver_addCommGrpCat :
+    (J.pseudofunctorOver AddCommGrpCat.{max u v w}).IsStack J :=
+  IsStack.of_isStackFor fun _ R hR ↦ ⟨(pseudofunctorOver.descentDataEquivalenceAddCommGrp _
+    (by rwa [Sieve.ofArrows_category])).isEquivalence_functor⟩
+
+/-- `isStack_pseudofunctorOver_addCommGrpCat` for sheaves with values in `AddCommGrpCat.{max u v}`,
+as an instance: for the big site of a scheme `S : Scheme.{u}`, this is the stack of sheaves of
+abelian groups in `AddCommGrpCat.{u + 1}`. -/
+instance : (J.pseudofunctorOver AddCommGrpCat.{max u v}).IsStack J :=
+  isStack_pseudofunctorOver_addCommGrpCat.{0} J
+
+end CategoryTheory.GrothendieckTopology

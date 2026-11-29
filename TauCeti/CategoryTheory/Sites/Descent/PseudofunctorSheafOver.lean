@@ -114,6 +114,10 @@ lemma val_congr (s : GlueSection D T) {i : ι} {Z : Over (X i)} {g g' : Z.left �
   rfl
 
 /-- The restriction of a glued section along a morphism `r : T' ⟶ T` of `Over S`. -/
+-- Exposed so that restrictions of glued sections compute by definition: the glued sheaves of
+-- abelian groups of `TauCeti.CategoryTheory.Sites.Descent.PseudofunctorSheafOver.AddCommGrp`
+-- use that restrictions and `GlueSection.map` commute on the nose.
+@[expose]
 def restrict (s : GlueSection D T) {T' : Over S} (r : T' ⟶ T) : GlueSection D T' where
   val i Z g hg := s.val i Z (g ≫ r.left) (by simp [hg])
   map_val i Z Z' a g hg := by
@@ -432,13 +436,16 @@ namespace GlueSection
 variable {D' : (J.pseudofunctorOver (Type (max t u v w))).DescentData f} {T : Over S}
 
 /-- The image of a glued section under a morphism of descent data. -/
+-- Exposed, like `GlueSection.restrict`, so that images of glued sections compute by definition.
+@[expose]
 def map (φ : D ⟶ D') (s : GlueSection D T) : GlueSection D' T where
   val i Z g hg := (φ.hom i).hom.app (op Z) (s.val i Z g hg)
-  map_val i Z Z' a g hg :=
+  map_val i _ _ a g hg :=
     (NatTrans.naturality_apply (φ.hom i).hom a.op _).symm.trans (congrArg _ (s.map_val a g hg))
-  hom_val Y q i₁ i₂ f₁ f₂ hf₁ hf₂ W g hg :=
-    (hom_app_congr (φ.comm q f₁ f₂ hf₁ hf₂) (op W) (s.val i₁ ((Over.map f₁).obj W) g
-      (by simp [hg, ← hf₁]))).trans (congrArg _ (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg))
+  hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W g hg :=
+    (ConcreteCategory.congr_hom (NatTrans.congr_app
+      (congrArg InducedCategory.Hom.hom (φ.comm q f₁ f₂ hf₁ hf₂)) (op W)) _).trans
+      (congrArg _ (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg))
 
 @[simp]
 lemma val_map (φ : D ⟶ D') (s : GlueSection D T) (i : ι) (Z : Over (X i))
