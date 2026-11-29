@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.TensorProduct.LocalRing
