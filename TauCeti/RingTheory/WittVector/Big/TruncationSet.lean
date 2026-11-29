@@ -201,6 +201,30 @@ theorem coe_div (S : TruncationSet) (n : ℕ) : ((S / n : TruncationSet) : Set �
 theorem div_div (S : TruncationSet) (n k : ℕ) : S / n / k = S / (n * k) := by
   ext; simp [mul_assoc]
 
+theorem div_comm (S : TruncationSet) (n k : ℕ) : S / n / k = S / k / n := by
+  rw [div_div, div_div, mul_comm]
+
+/-- Iterating quotient by `a` and `b / gcd(a, b)` gives the quotient by `lcm(a, b)`. -/
+theorem div_lcm (S : TruncationSet) (a b : ℕ) : S / a / (b / a.gcd b) = S / Nat.lcm a b := by
+  rw [div_div]
+  rcases eq_or_ne (a.gcd b) 0 with hc | hc
+  · simp_all
+  · have hmul : a * (b / a.gcd b) = a.lcm b := by
+      apply Nat.mul_left_cancel (Nat.pos_of_ne_zero hc)
+      rw [mul_left_comm, Nat.mul_div_cancel' (Nat.gcd_dvd_right a b), Nat.gcd_mul_lcm]
+    rw [hmul]
+
+/-- Iterating quotient by `b` and `a / gcd(a, b)` gives the quotient by `lcm(a, b)`. -/
+theorem div_lcm_right (S : TruncationSet) (a b : ℕ) :
+    S / b / (a / a.gcd b) = S / Nat.lcm a b := by
+  rw [Nat.gcd_comm, div_lcm, Nat.lcm_comm]
+
+/-- Both sides of the Frobenius–Verschiebung gcd interchange act on the same shifted truncation
+set. -/
+theorem div_div_gcd (S : TruncationSet) (a b : ℕ) :
+    S / a / (b / a.gcd b) = S / b / (a / a.gcd b) := by
+  rw [div_lcm, div_lcm_right]
+
 @[simp]
 theorem div_one (S : TruncationSet) : S / 1 = S := by
   ext; simp
