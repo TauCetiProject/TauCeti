@@ -21,7 +21,7 @@ characteristic-zero field `K` with base `b`, Bourbaki labelling `e : b.support �
 diagram-reversing automorphism `σ : P.Aut`, `P.foldedIndices σ` forms a reduced crystallographic
 root system `evenTypeAFoldedPairing` with base `Base.evenTypeAFoldedBase`, realization
 `Base.evenTypeAOrbitSumRealization`, equivalence `Base.typeBBaseChangeEquivEvenTypeAFolded`,
-folded coroots/reflections, `Base.forall_even_dvd_pairingIn_evenTypeAFoldedPairing_iff`, chamber
+folded coroots/reflections, `Base.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff`, chamber
 transport, lifts, and `Base.evenTypeAFoldedEquiv`.
 
 ## References
@@ -75,8 +75,7 @@ private noncomputable def evenTypeAToZeroSumEquiv (e : b.support ≃ Fin (2 * n)
     (he : ∀ i j, b.cartanMatrix i j = (DynkinType.A (2 * n)).cartanMatrix (e i) (e j)) :
     P.Equiv (typeAZeroSumRootPairing K (2 * n)) :=
   b.equivOfCartanMatrixEq (typeAZeroSumBase K (2 * n))
-    (e.trans (typeAZeroSumSimpleEquiv K (2 * n))) fun i j ↦ by
-      simp [he, DynkinType.cartanMatrix_A]
+    (e.trans (typeAZeroSumSimpleEquiv K (2 * n))) fun i j ↦ by simp [he, DynkinType.cartanMatrix_A]
 
 private lemma indexEquiv_evenTypeAToZeroSumEquiv_support (e : b.support ≃ Fin (2 * n))
     (he : ∀ i j, b.cartanMatrix i j = (DynkinType.A (2 * n)).cartanMatrix (e i) (e j))
@@ -137,6 +136,11 @@ private noncomputable def evenTypeAIndexEquiv : Fin (2 * n ^ 2) ≃ P.foldedIndi
           dsimp only; rw [hk]
           exact (congrArg Subtype.val ((evenTypeAWeightEquiv P b σ hσ e he hrev).symm_apply_apply
             ⟨_, _⟩)).trans (mem_foldedIndices.mp hv).choose_spec⟩⟩
+
+private lemma coe_evenTypeAIndexEquiv_apply (k : Fin (2 * n ^ 2)) :
+    ((evenTypeAIndexEquiv P b σ hσ e he hrev k : P.foldedIndices σ) : M) =
+      (((evenTypeAWeightEquiv P b σ hσ e he hrev).symm
+        ((typeBBaseChangeRootSystem K n).root k) : LinearMap.fixedSubmodule σ.weightMap) : M) := rfl
 
 /-- **The folded root system of `(P, b, σ)` of type `A (2 * n)` under diagram reversal.** -/
 noncomputable def evenTypeAFoldedPairing :
@@ -224,9 +228,8 @@ private lemma orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA {j : ι}
 
 private lemma pairing_indexEquiv_eq_neg_one_symm_evenTypeA {j : ι}
     (h : P.pairingIn ℤ (σ.indexEquiv j) j = -1) :
-    P.pairing j (σ.indexEquiv j) = -1 :=
-  (σ.pairing_indexEquiv_comm_of_apply_apply
-    (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j)).trans
+    P.pairing j (σ.indexEquiv j) = -1 := (σ.pairing_indexEquiv_comm_of_apply_apply
+      (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j)).trans
     (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one h)
 
 /-- Every root `j` of even type `A (2 * n)` under diagram reversal is fixed by `σ`, orthogonal to
@@ -537,8 +540,7 @@ private lemma evenTypeAIndexEquiv_typeBSimpleIndex (k : Fin n) :
     simp only [LinearEquiv.coe_coe, LinearEquiv.fixedSubmoduleCongr_apply, Equiv.weightEquiv_apply]
     rw [Φ.weightMap_orbitSum_of_autCongr (autCongr_evenTypeAToZeroSumEquiv P b σ hσ e he hrev),
       indexEquiv_evenTypeAToZeroSumEquiv_support]; simp [jk]
-  change ((Ψ.symm _ : LinearMap.fixedSubmodule σ.weightMap) : M) = _
-  rw [Base.coe_evenTypeAFoldedSimpleIndex, ← hΨ, Ψ.symm_apply_apply]
+  rw [coe_evenTypeAIndexEquiv_apply, Base.coe_evenTypeAFoldedSimpleIndex, ← hΨ, Ψ.symm_apply_apply]
 
 variable {P}
 
@@ -585,8 +587,7 @@ noncomputable def Base.evenTypeAFoldedBase : (P.evenTypeAFoldedPairing b σ hσ 
 
 /-- Bourbaki node equivalence `Fin n ≃ (b.evenTypeAFoldedBase σ hσ e he hrev).support`. -/
 noncomputable def Base.evenTypeAFoldedSimpleEquiv :
-    Fin n ≃ (b.evenTypeAFoldedBase σ hσ e he hrev).support := by
-  classical
+    Fin n ≃ (b.evenTypeAFoldedBase σ hσ e he hrev).support := by classical
   let Ψ := b.typeBBaseChangeEquivEvenTypeAFolded σ hσ e he hrev
   refine _root_.Equiv.ofBijective (fun k ↦ ⟨b.evenTypeAFoldedSimpleIndex σ e k, by
       rw [← b.map_typeBBaseChangeBase_typeBBaseChangeEquivEvenTypeAFolded σ hσ e he hrev,
@@ -664,8 +665,7 @@ noncomputable def Base.evenTypeAOrbitSumRealization : P.OrbitSumRealization b σ
 /-- `evenTypeAFoldedBase` has Cartan type `B n`. -/
 theorem Base.hasCartanType_evenTypeAFoldedBase :
     HasCartanType (P.evenTypeAFoldedPairing b σ hσ e he hrev)
-      (b.evenTypeAFoldedBase σ hσ e he hrev) (.B n) :=
-  (hasCartanType_typeBBaseChangeBase K n).map _
+      (b.evenTypeAFoldedBase σ hσ e he hrev) (.B n) := (hasCartanType_typeBBaseChangeBase K n).map _
 
 /-- In rank `n = 1` (`A₂` under reversal), the folded base has Cartan type `A 1` (`= B 1`). -/
 theorem Base.hasCartanType_evenTypeAFoldedBase_of_eq_one (hn : n = 1) :
@@ -775,7 +775,7 @@ private lemma not_short_of_mem_long_orbit (φ : P.Equiv (typeAZeroSumRootPairing
     ← P'.algebraMap_pairingIn ℤ, hz] at h4
   simp only [eq_intCast] at h4; rcases h4 with h4 | h4 <;> norm_cast at h4 <;> omega
 
-private lemma even_dvd_pairingIn_of_weightMap_eq {v : P.foldedIndices σ}
+private lemma two_dvd_pairingIn_of_weightMap_eq {v : P.foldedIndices σ}
     (φ : P.Equiv (typeAZeroSumRootPairing K (2 * n)))
     (hφ : φ.autCongr σ = typeAZeroSumRevAut K (2 * n)) {i : Fin n}
     (hv : φ.weightMap (v : M) = evenTypeABasisVec K n i) (w : P.foldedIndices σ) :
@@ -801,7 +801,7 @@ private lemma even_dvd_pairingIn_of_weightMap_eq {v : P.foldedIndices σ}
 
 /-- Along an intertwining equivalence `φ : P.Equiv (typeAZeroSumRootPairing K (2 * n))`, a folded
 root `v` satisfies `∀ w, 2 ∣ P'.pairingIn ℤ w v` iff `φ.weightMap (v : M) = ±fᵢ`. -/
-theorem Base.forall_even_dvd_pairingIn_evenTypeAFoldedPairing_iff {v : P.foldedIndices σ}
+theorem Base.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff {v : P.foldedIndices σ}
     (φ : P.Equiv (typeAZeroSumRootPairing K (2 * n)))
     (hφ : φ.autCongr σ = typeAZeroSumRevAut K (2 * n)) :
     (∀ w : P.foldedIndices σ,
@@ -814,9 +814,9 @@ theorem Base.forall_even_dvd_pairingIn_evenTypeAFoldedPairing_iff {v : P.foldedI
     · exact ⟨i, hi⟩
     · exact absurd hsum (not_short_of_mem_long_orbit b σ hσ e he hrev φ hφ hv_short hij rfl)
   · rintro ⟨i, hi | hi⟩ w
-    · exact even_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ hi w
+    · exact two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ hi w
     · rw [← dvd_neg, ← pairingIn_reflectionPerm_self_right]
-      exact even_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ (i := i) (by simp [hi]) w
+      exact two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ (i := i) (by simp [hi]) w
 
 private lemma exists_pos_lift_of_short {v : P.foldedIndices σ}
     (hv_pos : (b.evenTypeAFoldedBase σ hσ e he hrev).IsPos v)
@@ -829,7 +829,7 @@ private lemma exists_pos_lift_of_short {v : P.foldedIndices σ}
   let P' := P.evenTypeAFoldedPairing b σ hσ e he hrev; set Φ := evenTypeAToZeroSumEquiv P b e he
   have hφ := autCongr_evenTypeAToZeroSumEquiv P b σ hσ e he hrev
   have hb_map : b.map Φ = typeAZeroSumBase K (2 * n) := TauCeti.map_equivOfCartanMatrixEq ..
-  rcases (b.forall_even_dvd_pairingIn_evenTypeAFoldedPairing_iff σ hσ e he hrev Φ hφ).mp
+  rcases (b.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff σ hσ e he hrev Φ hφ).mp
       hv_short with ⟨i, hi | hneg⟩
   · obtain ⟨p, hp_pos, hp_card, hp_sum⟩ := hm i
     refine ⟨Φ.indexEquiv.symm p, (b.isPos_map_iff Φ _).mp (by simpa [hb_map] using hp_pos),
@@ -862,10 +862,10 @@ theorem Base.exists_paired_pos_lift_evenTypeAFoldedBase {v : P.foldedIndices σ}
   exists_pos_lift_of_short b σ hσ e he hrev hv_pos hv_short 2
     fun i ↦ ⟨evenTypeAPairedShortLift n i, evenTypeAPairedShortLift_spec K n i⟩
 
-private lemma even_dvd_pairingIn_simpleIndex {k : Fin n} (hk : (k : ℕ) + 1 = n) :
+private lemma two_dvd_pairingIn_simpleIndex {k : Fin n} (hk : (k : ℕ) + 1 = n) :
     ∀ w : P.foldedIndices σ, 2 ∣ (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairingIn ℤ w
       (b.evenTypeAFoldedSimpleIndex σ e k) :=
-  even_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev (evenTypeAToZeroSumEquiv P b e he)
+  two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev (evenTypeAToZeroSumEquiv P b e he)
     (autCongr_evenTypeAToZeroSumEquiv P b σ hσ e he hrev) (by
       have h0 := orbitSum_typeAZeroSumRevAut_typeAZeroSumSimplePair K n k
       rw [dite_eq_right (by omega)] at h0
@@ -882,7 +882,7 @@ theorem Base.exists_fixed_pos_lift_shortSimple_evenTypeAFoldedBase {k : Fin n}
   b.exists_fixed_pos_lift_evenTypeAFoldedBase σ hσ e he hrev
     ((b.evenTypeAFoldedBase σ hσ e he hrev).isPos_of_mem_support
       (b.evenTypeAFoldedSimpleIndex_mem_support σ hσ e he hrev k))
-    (even_dvd_pairingIn_simpleIndex b σ hσ e he hrev hk)
+    (two_dvd_pairingIn_simpleIndex b σ hσ e he hrev hk)
 
 /-- The short simple folded root (`k + 1 = n`) lifts to a positive root of `b` of orbit size `2`. -/
 theorem Base.exists_paired_pos_lift_shortSimple_evenTypeAFoldedBase {k : Fin n}
@@ -892,7 +892,7 @@ theorem Base.exists_paired_pos_lift_shortSimple_evenTypeAFoldedBase {k : Fin n}
   b.exists_paired_pos_lift_evenTypeAFoldedBase σ hσ e he hrev
     ((b.evenTypeAFoldedBase σ hσ e he hrev).isPos_of_mem_support
       (b.evenTypeAFoldedSimpleIndex_mem_support σ hσ e he hrev k))
-    (even_dvd_pairingIn_simpleIndex b σ hσ e he hrev hk)
+    (two_dvd_pairingIn_simpleIndex b σ hσ e he hrev hk)
 
 end Folding
 
@@ -980,8 +980,7 @@ noncomputable def Base.evenTypeAFoldedEquiv (φ : P.Equiv P₂) (hφ : φ.autCon
 theorem Base.map_evenTypeAFoldedBase (φ : P.Equiv P₂) (hφ : φ.autCongr σ = σ₂)
     (hb : b.map φ = b₂) :
     (b.evenTypeAFoldedBase σ hσ e he hrev).map (b.evenTypeAFoldedEquiv σ hσ e he hrev b₂ σ₂
-      hσ₂ e₂ he₂ hrev₂ φ hφ) = b₂.evenTypeAFoldedBase σ₂ hσ₂ e₂ he₂ hrev₂ := by
-  classical
+      hσ₂ e₂ he₂ hrev₂ φ hφ) = b₂.evenTypeAFoldedBase σ₂ hσ₂ e₂ he₂ hrev₂ := by classical
   ext w; rw [Base.support_map_eq, mem_image]
   refine ⟨fun ⟨v, hv, hvw⟩ ↦ ?_, fun hw ↦ ?_⟩
   · obtain ⟨j, hj, hvj⟩ := (b.mem_support_evenTypeAFoldedBase_iff σ hσ e he hrev v).mp hv

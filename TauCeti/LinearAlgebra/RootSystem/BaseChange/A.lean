@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Pi
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CartanType
-import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
 # Entrywise base change of the simply connected root datum of type `Aₘ`
@@ -48,8 +48,6 @@ instance instIsCrystallographicTypeABaseChangeRootSystem (m : ℕ) :
 /-- Base change preserves reducedness for `typeABaseChangeRootSystem K m`. -/
 instance instIsReducedTypeABaseChangeRootSystem (m : ℕ) :
     (typeABaseChangeRootSystem K m).IsReduced :=
-  let _ : (typeASimplyConnectedRootDatum m).IsReduced :=
-    RootPairing.isReduced_of_pairing_comm _ pairing_typeASimplyConnectedRootDatum_comm
   isReduced_rootPairingBaseChange K _ _
 
 /-- Over a characteristic-zero field, the roots and coroots of `typeABaseChangeRootSystem K m`

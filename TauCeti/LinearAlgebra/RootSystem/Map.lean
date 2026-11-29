@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Pushforward of a root pairing along linear equivalences
 
 This file supplies evaluation rules for Mathlib's `RootPairing.map`, packages `(e, f, g⁻¹)` as the
-canonical equivalence `RootPairing.equivMap : P.Equiv (P.map e f g)`, and transports
+canonical equivalence `RootPairing.equivMap : P.Equiv (P.map e f g)`, transports
 `RootPairing.IsValuedIn` (hence `RootPairing.IsCrystallographic`) and `RootPairing.IsReduced` to
-`P.map e f g`.
+`P.map e f g`, and specializes to `RootPairing.mapDual` and `RootPairing.equivMapDual` on
+`Module.Dual R M₂`.
 
 ## References
 
@@ -94,5 +96,47 @@ instance instIsReducedMap [P.IsReduced] : (P.map e f g).IsReduced :=
   (P.equivMap e f g).toHom.isReduced f.injective
 
 end Map
+
+section MapDual
+
+variable {ι ι₂ R M N M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [AddCommGroup M₂] [Module R M₂]
+  (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂)
+
+/-- Transport a root pairing along `e : ι ≃ ι₂` and `f : M ≃ₗ[R] M₂` onto `M₂` paired with its
+linear dual `Module.Dual R M₂` by evaluation. -/
+noncomputable def mapDual : RootPairing ι₂ R M₂ (Module.Dual R M₂) :=
+  P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)
+
+instance [P.IsRootSystem] : (P.mapDual e f).IsRootSystem :=
+  inferInstanceAs (P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)).IsRootSystem
+
+@[simp] theorem mapDual_toLinearMap : (P.mapDual e f).toLinearMap = Module.Dual.eval R M₂ := by
+  ext x φ; simp [mapDual, RootPairing.map]
+theorem mapDual_toLinearMap_apply (x : M₂) (φ : Module.Dual R M₂) :
+    (P.mapDual e f).toLinearMap x φ = φ x := by simp
+@[simp] theorem mapDual_root_apply (i : ι₂) :
+    (P.mapDual e f).root i = f (P.root (e.symm i)) := by rfl
+@[simp] theorem mapDual_coroot (i : ι₂) :
+    (P.mapDual e f).coroot i = (P.coroot' (e.symm i)).comp f.symm.toLinearMap := by
+  ext x; simp [mapDual, RootPairing.map, coroot']
+theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
+    (P.mapDual e f).coroot i x = P.coroot' (e.symm i) (f.symm x) := by simp
+
+/-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
+noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=
+  P.equivMap e f (P.flip.toPerfPair.trans f.symm.dualMap)
+
+@[simp] theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap :=
+  LinearMap.ext (P.weightMap_equivMap_apply e f _)
+@[simp] theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
+  P.weightEquiv_equivMap e f _
+@[simp] theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
+    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap :=
+  LinearMap.ext (P.coweightMap_equivMap_apply e f _)
+@[simp] theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e :=
+  P.indexEquiv_equivMap e f _
+
+end MapDual
 
 end RootPairing

@@ -173,6 +173,12 @@ private noncomputable def zeroSumCoweightEquiv (m : ℕ) :
     (Fin m → K) ≃ₗ[K] singleParityCheckCode K (Fin (m + 1)) :=
   (Finsupp.linearEquivFunOnFinite K K (Fin m)).symm.trans (singleParityCheckCodeBasis K m).repr.symm
 
+omit [CharZero K] in
+private lemma zeroSumCoweightEquiv_symm_apply (m : ℕ)
+    (v : singleParityCheckCode K (Fin (m + 1))) (k : Fin m) :
+    (zeroSumCoweightEquiv K m).symm v k = (singleParityCheckCodeBasis K m).repr v k := by
+  simp [zeroSumCoweightEquiv]
+
 private lemma zeroSumWeightEquiv_dotProduct (m : ℕ)
     (u v : singleParityCheckCode K (Fin (m + 1))) :
     zeroSumWeightEquiv K m u ⬝ᵥ (zeroSumCoweightEquiv K m).symm v =
@@ -302,7 +308,8 @@ theorem reflectionPerm_typeAZeroSumRootPairing_val (m : ℕ) (p q : TypeAIndex m
     (v : singleParityCheckCode K (Fin (m + 1))) (k : Fin m) :
     (typeABaseChangeEquivZeroSum K m).coweightMap v k =
       (singleParityCheckCodeBasis K m).repr v k := by
-  rw [typeABaseChangeEquivZeroSum, RootPairing.coweightMap_equivMap_apply]; rfl
+  rw [typeABaseChangeEquivZeroSum, RootPairing.coweightMap_equivMap_apply,
+    zeroSumCoweightEquiv_symm_apply]
 
 /-- The `i`-th consecutive pair `(i, i + 1)` indexing the `i`-th Bourbaki simple root. -/
 def typeAZeroSumSimplePair (m : ℕ) (i : Fin m) : TypeAIndex m :=
