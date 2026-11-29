@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
-public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 import TauCeti.NumberTheory.ArithmeticFunction.Additive
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 
@@ -27,13 +25,15 @@ bound controls `f` at numbers with few prime factors and the second its overall 
 
 ## Main results
 
+* `TauCeti.sieveGrowthClass_iff`: membership in the class, as the conjunction of the defining
+  conditions with the bound required at the arguments `n ≠ 0`.
 * `TauCeti.SieveGrowthClass.le_min`, `TauCeti.SieveGrowthClass.apply_prime_pow_le`: the bound
   `f(n) ≤ min (A ^ Ω(n)) (B n ^ ε)`, and at prime powers `f(p ^ k) ≤ min (A ^ k) (B p ^ (k ε))`.
 * `TauCeti.SieveGrowthClass.one_le_const`: `B ≥ 1` in a nonempty class, from the value at `1`.
 * `TauCeti.SieveGrowthClass.mono`: the class grows with each of `A`, `B` and `ε`.
 * `TauCeti.sieveGrowthClass_zeta`: `ζ ∈ M(1, 1, ε)` for every `ε > 0`.
 * `TauCeti.sieveGrowthClass_of_le_pow_cardFactors`: for `A > 1`, a nonnegative multiplicative `f`
-  with `f(n) ≤ A ^ Ω(n)` belongs to `M(A, 1, log₂ A)`, since `A ^ Ω(n) ≤ n ^ log₂ A`.
+  with `f(n) ≤ A ^ Ω(n)` belongs to `M(A, 1, log₂ A)`, since `A ^ Ω(n) ≤ n ^ log₂ A` for `n ≠ 0`.
 
 ## References
 
@@ -80,8 +80,7 @@ theorem of_forall_ne_zero (hA : 1 ≤ A) (hε : 0 < ε) (hf : f.IsMultiplicative
     (h2 : ∀ n, n ≠ 0 → f n ≤ B * (n : ℝ) ^ ε) : SieveGrowthClass A B ε f where
   one_le_base := hA
   const_pos := by
-    have h := h2 1 one_ne_zero
-    rw [hf.map_one, Nat.cast_one, Real.one_rpow, mul_one] at h
+    have h : 1 ≤ B := by simpa [hf.map_one] using h2 1 one_ne_zero
     exact zero_lt_one.trans_le h
   exponent_pos := hε
   isMultiplicative := hf
@@ -101,11 +100,6 @@ theorem le_min (h : SieveGrowthClass A B ε f) (n : ℕ) :
     f n ≤ min (A ^ Ω n) (B * (n : ℝ) ^ ε) :=
   _root_.le_min (h.le_pow_cardFactors n) (h.le_mul_rpow n)
 
-/-- A function of the class `M(A, B, ε)` is multiplicative on coprime arguments. -/
-theorem map_mul_of_coprime (h : SieveGrowthClass A B ε f) {a b : ℕ} (hab : a.Coprime b) :
-    f (a * b) = f a * f b :=
-  h.isMultiplicative.map_mul_of_coprime hab
-
 /-- If the class `M(A, B, ε)` is nonempty then `B ≥ 1`: a multiplicative function has value `1`
 at `1`. -/
 theorem one_le_const (h : SieveGrowthClass A B ε f) : 1 ≤ B := by
@@ -116,8 +110,8 @@ theorem one_le_const (h : SieveGrowthClass A B ε f) : 1 ≤ B := by
 theorem apply_prime_pow_le (h : SieveGrowthClass A B ε f) {p : ℕ} (hp : p.Prime) (k : ℕ) :
     f (p ^ k) ≤ min (A ^ k) (B * (p : ℝ) ^ ((k : ℝ) * ε)) := by
   have hle := h.le_min (p ^ k)
-  rwa [cardFactors_apply_prime_pow hp, Nat.cast_pow, ← Real.rpow_natCast (p : ℝ) k,
-    ← Real.rpow_mul p.cast_nonneg] at hle
+  rwa [cardFactors_apply_prime_pow hp, Nat.cast_pow, ← Real.rpow_natCast_mul p.cast_nonneg k ε]
+    at hle
 
 /-- The class `M(A, B, ε)` grows with each of its three parameters. -/
 theorem mono (h : SieveGrowthClass A B ε f) (hA : A ≤ A') (hB : B ≤ B') (hε : ε ≤ ε') :
@@ -132,6 +126,16 @@ theorem mono (h : SieveGrowthClass A B ε f) (hA : A ≤ A') (hB : B ≤ B') (h�
 
 end SieveGrowthClass
 
+/-- Membership in the class `M(A, B, ε)`: `A ≥ 1`, `B > 0`, `ε > 0`, the function is
+multiplicative and nonnegative, and `f(n) ≤ min (A ^ Ω(n)) (B n ^ ε)` for every `n ≠ 0`. -/
+theorem sieveGrowthClass_iff :
+    SieveGrowthClass A B ε f ↔ 1 ≤ A ∧ 0 < B ∧ 0 < ε ∧ f.IsMultiplicative ∧ (∀ n, 0 ≤ f n) ∧
+      ∀ n, n ≠ 0 → f n ≤ min (A ^ Ω n) (B * (n : ℝ) ^ ε) :=
+  ⟨fun h ↦ ⟨h.one_le_base, h.const_pos, h.exponent_pos, h.isMultiplicative, h.nonneg,
+      fun n _ ↦ h.le_min n⟩,
+    fun ⟨hA, _, hε, hf, hf0, h⟩ ↦ .of_forall_ne_zero hA hε hf hf0
+      (fun n hn ↦ (h n hn).trans (min_le_left _ _)) fun n hn ↦ (h n hn).trans (min_le_right _ _)⟩
+
 /-- The constant function `ζ` (equal to `1` at every `n ≠ 0`) belongs to `M(1, 1, ε)` for every
 `ε > 0`. -/
 theorem sieveGrowthClass_zeta (hε : 0 < ε) :
@@ -140,13 +144,14 @@ theorem sieveGrowthClass_zeta (hε : 0 < ε) :
     (fun n ↦ by
       rw [natCoe_apply]
       exact Nat.cast_nonneg _)
-    (fun n hn ↦ by rw [natCoe_apply, zeta_apply_ne hn, Nat.cast_one, one_pow])
+    (fun n hn ↦ by simp [natCoe_apply, zeta_apply_ne hn])
     fun n hn ↦ by
-      rw [natCoe_apply, zeta_apply_ne hn, Nat.cast_one, one_mul]
-      exact Real.one_le_rpow (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)) hε.le
+      simpa [natCoe_apply, zeta_apply_ne hn] using
+        Real.one_le_rpow (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)) hε.le
 
 /-- For `A > 1`, a nonnegative multiplicative function with `f(n) ≤ A ^ Ω(n)` at every `n ≠ 0`
-belongs to `M(A, 1, log₂ A)`: the power bound follows from `A ^ Ω(n) ≤ n ^ log₂ A`. -/
+belongs to `M(A, 1, log₂ A)`: the power bound follows from `A ^ Ω(n) ≤ n ^ log₂ A`, which holds
+for `n ≠ 0`. -/
 theorem sieveGrowthClass_of_le_pow_cardFactors (hA : 1 < A) (hf : f.IsMultiplicative)
     (hf0 : ∀ n, 0 ≤ f n) (hle : ∀ n, n ≠ 0 → f n ≤ A ^ Ω n) :
     SieveGrowthClass A 1 (Real.logb 2 A) f :=
@@ -167,8 +172,9 @@ example : ¬SieveGrowthClass A B ε (-((ζ : ArithmeticFunction ℕ) : Arithmeti
     simp at h1
     linarith
 
-/-- `n ↦ 2 ^ Ω(n)` belongs to `M(2, 1, 1)`, and its value at `4` is `4`, not `2`: prime factors
-are counted with multiplicity. -/
+/-- The arithmetic function that is `0` at `0` and `2 ^ Ω(n)` at every positive `n` belongs to
+`M(2, 1, 1)`, and its value at `4` is `4`, not `2`: prime factors are counted with
+multiplicity. -/
 example : SieveGrowthClass 2 1 1 (powOfAdditive (2 : ℝ) Ω) ∧ powOfAdditive (2 : ℝ) Ω 4 = 4 := by
   refine ⟨?_, ?_⟩
   · have h := sieveGrowthClass_of_le_pow_cardFactors one_lt_two
@@ -184,7 +190,8 @@ example : SieveGrowthClass 2 1 1 (powOfAdditive (2 : ℝ) Ω) ∧ powOfAdditive 
       cardFactors_apply_prime_pow Nat.prime_two]
     norm_num
 
-/-- `n ↦ 2 ^ Ω(n)` is not in `M(1, 1, 1)`: at `n = 2` its value `2` exceeds `1 ^ Ω(2) = 1`. -/
+/-- The arithmetic function that is `0` at `0` and `2 ^ Ω(n)` at every positive `n` is not in
+`M(1, 1, 1)`: at `n = 2` its value `2` exceeds `1 ^ Ω(2) = 1`. -/
 example : ¬SieveGrowthClass 1 1 1 (powOfAdditive (2 : ℝ) Ω) := fun h ↦ by
   have h2 := h.le_pow_cardFactors 2
   rw [powOfAdditive_apply (2 : ℝ) Ω two_ne_zero, cardFactors_apply_prime Nat.prime_two] at h2
