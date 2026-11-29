@@ -237,6 +237,23 @@ noncomputable def ramificationResidueHom (ht : P.ord t = 1) (i : ℕ) :
         (P.integers.decompositionSubgroup F) P.integers i).comp
       (MulEquiv.subgroupCongr (by rw [ramificationGroup_def, Nat.cast_succ])).toMonoidHom)
 
+private theorem toAdd_ramificationResidueHom_eq (ht : P.ord t = 1) (i : ℕ)
+    (g : ramificationGroup F P (i + 1)) (x : P.integers) :
+    let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
+    let hπ : Irreducible π :=
+      P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
+    Multiplicative.toAdd (ramificationResidueHom F P ht i g) x =
+      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
+        (Submodule.Quotient.mk ⟨(g : P.integers.decompositionSubgroup F) • x - x,
+          IsLocalRing.mem_ramificationGroup_add_one_iff.mp
+            (Nat.cast_succ (R := ℤ) i ▸ ramificationGroup_def F P (i + 1) ▸ g.property) x⟩) := by
+  intro π hπ
+  rw [ramificationResidueHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, toAdd_ramificationResiduePost_apply,
+    MulEquiv.coe_toMonoidHom, IsLocalRing.toAdd_ramificationGroupToMaximalIdealGraded_apply]
+  simp only [MulEquiv.subgroupCongr_apply]
+  rfl
+
 /-- The value of the ramification residue at a function `x` integral at `P`, computed on any
 representative `y` of `(σ x - x)/t^{i+2}` in `𝒪_P`. -/
 theorem toAdd_ramificationResidueHom_apply (ht : P.ord t = 1) (i : ℕ)
@@ -247,22 +264,13 @@ theorem toAdd_ramificationResidueHom_apply (ht : P.ord t = 1) (i : ℕ)
       IsLocalRing.residue P.integers y := by
   have ht0 : t ≠ 0 := fun h0 ↦ by simp [h0, ord_zero] at ht
   let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
-  let hπ : Irreducible π :=
-    P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
-  let g' : IsLocalRing.ramificationGroup (P.integers.decompositionSubgroup F) P.integers
-      ((i : ℤ) + 1) :=
-    ⟨(g : P.integers.decompositionSubgroup F), (Nat.cast_succ (R := ℤ) i).symm ▸ g.property⟩
-  have heval : Multiplicative.toAdd (ramificationResidueHom F P ht i g) x =
-      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
-        (Submodule.Quotient.mk ⟨(g' : P.integers.decompositionSubgroup F) • x - x,
-          IsLocalRing.mem_ramificationGroup_add_one_iff.mp g'.property x⟩) := by
-    simp [ramificationResidueHom, toAdd_ramificationResiduePost_apply, g', π]
-  have hsub : (g' : P.integers.decompositionSubgroup F) • x - x = y * π ^ (i + 2) :=
+  have hsub : (g : P.integers.decompositionSubgroup F) • x - x = y * π ^ (i + 2) :=
     Subtype.ext <| by
       simp only [AddSubgroupClass.coe_sub, ValuationSubring.coe_decompositionSubgroup_smul,
-        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy, g', π]
+        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy, π]
       field_simp
-  rw [heval, LinearEquiv.symm_apply_eq, residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
+  rw [toAdd_ramificationResidueHom_eq, LinearEquiv.symm_apply_eq,
+    residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext hsub)
 
 /-- **The kernel of the ramification residue is the next ramification group** (Stichtenoth,
