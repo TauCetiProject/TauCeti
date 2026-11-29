@@ -64,6 +64,24 @@ theorem integral_sin_mul_add_sq_ge {k : ℝ} (hk : 0 < k) {a b : ℝ} (c : ℝ) 
   have : 0 < 1 / k := by positivity
   linarith
 
+/-- `(sin (m * x + c) - sin (n * x + c)) ^ 2` is at least
+`1 / 2 - cos (2 * n * x + 2 * c) / 2 - cos ((n - m) * x) + cos ((n + m) * x + 2 * c)`, the
+difference being `sin (m * x + c) ^ 2`. -/
+private theorem sub_cos_add_cos_le_sin_sub_sin_sq (m n c x : ℝ) :
+    1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
+      cos ((n + m) * x + 2 * c) ≤ (sin (m * x + c) - sin (n * x + c)) ^ 2 := by
+  have h1 : cos ((2 * n) * x + 2 * c) = 1 - 2 * sin (n * x + c) ^ 2 := by
+    rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul, cos_sq']
+    ring
+  have h2 : cos ((n - m) * x + 0) = cos (n * x + c) * cos (m * x + c) +
+      sin (n * x + c) * sin (m * x + c) := by
+    rw [show (n - m) * x + 0 = (n * x + c) - (m * x + c) by ring, cos_sub]
+  have h3 : cos ((n + m) * x + 2 * c) = cos (n * x + c) * cos (m * x + c) -
+      sin (n * x + c) * sin (m * x + c) := by
+    rw [show (n + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring, cos_add]
+  rw [h1, h2, h3]
+  nlinarith [sq_nonneg (sin (m * x + c))]
+
 /-- Two oscillations `sin (m * x + c)` and `sin (n * x + c)` stay a definite `L²` distance apart
 on a nondegenerate interval `[a, b]`: for all sufficiently large `n`, the integral of the square
 of their difference is at least `(b - a) / 4`. -/
@@ -79,21 +97,6 @@ theorem eventually_integral_sin_sub_sin_sq_ge {a b : ℝ} (hab : a < b) (c : ℝ
   have hba : 0 < b - a := sub_pos.2 hab
   have hd : 0 < (n : ℝ) - m := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hn0 : 0 < (n : ℝ) := by linarith
-  -- Pointwise lower bound after discarding `sin (m * x + c) ^ 2 ≥ 0`.
-  have hpt : ∀ x, 1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
-      cos ((n + m) * x + 2 * c) ≤ (sin (m * x + c) - sin (n * x + c)) ^ 2 := by
-    intro x
-    have h1 : cos ((2 * n) * x + 2 * c) = 1 - 2 * sin (n * x + c) ^ 2 := by
-      rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul, cos_sq']
-      ring
-    have h2 : cos ((n - m) * x + 0) = cos (n * x + c) * cos (m * x + c) +
-        sin (n * x + c) * sin (m * x + c) := by
-      rw [show ((n : ℝ) - m) * x + 0 = (n * x + c) - (m * x + c) by ring, cos_sub]
-    have h3 : cos ((n + m) * x + 2 * c) = cos (n * x + c) * cos (m * x + c) -
-        sin (n * x + c) * sin (m * x + c) := by
-      rw [show ((n : ℝ) + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring, cos_add]
-    rw [h1, h2, h3]
-    nlinarith [sq_nonneg (sin (m * x + c))]
   have hint : ∫ x in a..b, (1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
       cos ((n + m) * x + 2 * c)) = (b - a) / 2 - (∫ x in a..b, cos ((2 * n) * x + 2 * c)) / 2 -
         (∫ x in a..b, cos ((n - m) * x + 0)) + ∫ x in a..b, cos ((n + m) * x + 2 * c) := by
@@ -107,7 +110,8 @@ theorem eventually_integral_sin_sub_sin_sq_ge {a b : ℝ} (hab : a < b) (c : ℝ
     ring
   have hmono := intervalIntegral.integral_mono_on hab.le
     (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b)
-    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b) (fun x _ => hpt x)
+    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b)
+    fun x _ => sub_cos_add_cos_le_sin_sub_sin_sq m n c x
   rw [hint] at hmono
   have e1 := (abs_le.1 (abs_integral_cos_mul_add_le (by positivity : 0 < 2 * (n : ℝ)) a b
     (2 * c))).2
