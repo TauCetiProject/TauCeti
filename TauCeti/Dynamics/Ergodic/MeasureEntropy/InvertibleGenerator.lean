@@ -84,25 +84,12 @@ theorem tendsto_conditionalPartitionEntropy_iteratedPartitionLabel_comp_of_gener
       ⨆ N, ℱ N := by
     simp_rw [hℱseq, ← MeasurableSpace.comap_iSup]
     exact MeasurableSpace.comap_mono (iSup_comap_iterate_le_iSup_comap_iteratedPartitionLabel e ξ)
-  have hae (i : ι) : ∃ t, MeasurableSet[⨆ N, ℱ N] t ∧ ξ ⁻¹' {i} =ᵐ[μ] t := by
-    obtain ⟨t, ht, hst⟩ := hgen (e.symm ⁻¹' (ξ ⁻¹' {i}))
-      (e.symm.measurable (hξ (measurableSet_singleton i)))
-    refine ⟨e ⁻¹' t, hle _ ⟨t, ht, rfl⟩, ?_⟩
-    have := he.quasiMeasurePreserving.preimage_ae_eq hst
-    rwa [← Set.preimage_comp, MeasurableEquiv.symm_comp_self, Set.preimage_id] at this
-  choose t ht hst using hae
-  have hm : (⨆ N, ℱ N) ≤ mX := iSup_le fun N ↦ ℱ.le N
-  have hp (i : ι) : (t i).indicator (1 : X → ℝ) =ᵐ[μ] condAtomProb μ (⨆ N, ℱ N) ξ i := by
-    have h1 : condAtomProb μ (⨆ N, ℱ N) ξ i =ᵐ[μ] μ[(t i).indicator 1 | ⨆ N, ℱ N] :=
-      condAtomProb_def μ _ ξ i ▸ condExp_congr_ae (indicator_ae_eq_of_ae_eq_set (hst i))
-    rw [condExp_of_stronglyMeasurable hm (stronglyMeasurable_one.indicator (ht i))
-      ((integrable_const 1).indicator (hm _ (ht i)))] at h1
-    exact h1.symm
-  rw [condExpCountablePartitionEntropy_congr hp]
-  symm
-  refine (lintegral_congr fun x ↦ ?_).trans lintegral_zero
-  refine tsum_eq_zero_iff.2 fun i ↦ ?_
-  by_cases hx : x ∈ t i <;> simp [hx]
+  refine (condExpCountablePartitionEntropy_eq_zero_of_ae_eq fun i ↦ ?_).symm
+  obtain ⟨t, ht, hst⟩ := hgen (e.symm ⁻¹' (ξ ⁻¹' {i}))
+    (e.symm.measurable (hξ (measurableSet_singleton i)))
+  refine ⟨e ⁻¹' t, hle _ ⟨t, ht, rfl⟩, ?_⟩
+  have := he.quasiMeasurePreserving.preimage_ae_eq hst
+  rwa [← Set.preimage_comp, MeasurableEquiv.symm_comp_self, Set.preimage_id] at this
 
 /-- **Invertible systems with a one-sided generator have zero entropy.** Let `e : X ≃ᵐ X`
 preserve a probability measure `μ`, and let `ξ` be a measurable countable label of finite entropy

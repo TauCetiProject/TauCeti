@@ -37,10 +37,11 @@ The continuity along increasing sequences of σ-algebras is in
   `TauCeti.condExpPartitionEntropy_comap_eq_toReal_conditionalPartitionEntropy` are its
   finite-label forms for `TauCeti.condExpPartitionEntropy`.
 * `TauCeti.condExpCountablePartitionEntropy_le`, `TauCeti.condExpCountablePartitionEntropy_anti`,
-  `TauCeti.condExpCountablePartitionEntropy_bot` and
-  `TauCeti.condExpCountablePartitionEntropy_eq_zero_of_measurableSet`:
+  `TauCeti.condExpCountablePartitionEntropy_bot`,
+  `TauCeti.condExpCountablePartitionEntropy_eq_zero_of_measurableSet` and
+  `TauCeti.condExpCountablePartitionEntropy_eq_zero_of_ae_eq`:
   `H(P | m) ≤ H(P)`, antitonicity in `m`, `H(P | ⊥) = H(P)`, and `H(P | m) = 0` when the atoms are
-  measurable for `m`.
+  measurable for `m`, or a.e. equal to `m`-measurable sets.
 
 ## References
 
@@ -87,6 +88,28 @@ theorem condExpCountablePartitionEntropy_eq_zero_of_measurableSet {a : X → ι}
     condExpCountablePartitionEntropy μ m a = 0 := by
   simp [condExpCountablePartitionEntropy_def,
     negMulLog_condAtomProb_eq_zero_of_measurableSet (ha _)]
+
+/-- If every atom is `μ`-a.e. equal to an `m`-measurable set, the conditional entropy given `m` is
+zero. This is the a.e. form of
+`TauCeti.condExpCountablePartitionEntropy_eq_zero_of_measurableSet`. -/
+theorem condExpCountablePartitionEntropy_eq_zero_of_ae_eq [Countable ι] {a : X → ι}
+    (ha : ∀ i, ∃ t, MeasurableSet[m] t ∧ a ⁻¹' {i} =ᵐ[μ] t) :
+    condExpCountablePartitionEntropy μ m a = 0 := by
+  have h (i : ι) : ∀ᵐ x ∂μ, negMulLog (condAtomProb μ m a i x) = 0 := by
+    obtain ⟨t, ht, hat⟩ := ha i
+    rcases condAtomProb_eq_zero_or (μ := μ) (m := m) a i with h | ⟨hm, hσ, hi⟩
+    · exact Eventually.of_forall fun x ↦ by simp [h]
+    have hind := indicator_ae_eq_of_ae_eq_set (f := (1 : X → ℝ)) hat
+    have hp : condAtomProb μ m a i =ᵐ[μ] t.indicator 1 := by
+      rw [condAtomProb_def, ← condExp_of_stronglyMeasurable hm
+        (stronglyMeasurable_one.indicator ht) (hi.congr hind)]
+      exact condExp_congr_ae hind
+    filter_upwards [hp] with x hx
+    by_cases hxt : x ∈ t <;> simp [hx, hxt]
+  rw [condExpCountablePartitionEntropy_def, ← lintegral_zero]
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 h] with x hx
+  simp [hx]
 
 section Finite
 
