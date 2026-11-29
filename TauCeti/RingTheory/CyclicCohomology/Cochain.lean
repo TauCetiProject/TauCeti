@@ -366,7 +366,7 @@ private theorem faceNat_insert_wrap {X : Type*} [CommMagma X] (f : ℕ → X) (x
       faceNat (N + 1) 0 (Fin.insertNat 1 x f) k := by
   by_cases hk : k = 0
   · subst k
-    simp [faceNat, Fin.insertNat_def, mul_comm]
+    simp [faceNat, mul_comm]
   · have h₁ : k < N + 1 := by omega
     have h₂ : ¬ k + 1 < 1 := by omega
     simp [faceNat, Fin.insertNat_def, hk, h₁, h₂]

@@ -701,17 +701,35 @@ theorem insertNat_def {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) :
   unfold insertNat
   rfl
 
+/-- At the insertion position, the sequence takes the inserted value. -/
+@[simp]
+theorem insertNat_apply_same {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) :
+    insertNat p x f p = x := by
+  simp [insertNat]
+
+/-- Entries below the insertion position keep their original indices. -/
+@[simp]
+theorem insertNat_apply_below {X : Type*} {p k : ℕ} (h : k < p) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f k := by
+  simp [insertNat, h]
+
+/-- Entries above the insertion position come from the preceding original index. -/
+@[simp]
+theorem insertNat_apply_above {X : Type*} {p k : ℕ} (h : p < k) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f (k - 1) := by
+  simp [insertNat, h.not_gt, h.ne']
+
 /-- Restricting insertion on natural indices to a finite tuple agrees with tuple insertion. -/
 theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : X)
     (f : ℕ → X) :
     p.insertNth (α := fun _ ↦ X) x (fun i ↦ f i.val) k = insertNat p.val x f k.val := by
   rcases lt_trichotomy k p with h | rfl | h
   · have hk : k.val < p.val := h
-    rw [Fin.insertNth_apply_below h, insertNat, ite_eq_left hk]
+    rw [Fin.insertNth_apply_below h, insertNat_apply_below hk]
     simp
-  · rw [Fin.insertNth_apply_same, insertNat, ite_eq_right (lt_irrefl _), ite_eq_left rfl]
+  · rw [Fin.insertNth_apply_same, insertNat_apply_same]
   · have hk : p.val < k.val := h
-    rw [Fin.insertNth_apply_above h, insertNat, ite_eq_right hk.not_gt, ite_eq_right hk.ne']
+    rw [Fin.insertNth_apply_above h, insertNat_apply_above hk]
     simp
 
 end Fin
