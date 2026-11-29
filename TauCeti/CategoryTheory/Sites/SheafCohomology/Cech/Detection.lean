@@ -38,18 +38,6 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {J : GrothendieckTo
 
 private abbrev cech (F : Sheaf J AddCommGrpCat.{v}) := (cechComplexFunctor U).obj F.obj
 
-omit [HasSheafify J AddCommGrpCat.{v}] in
-private theorem augmentation₀_naturality {F G : Sheaf J AddCommGrpCat.{v}} (f : F ⟶ G) :
-    cechAugmentation₀ U hT F.obj ≫ ((cechComplexFunctor U).map f.hom).f 0 =
-      f.hom.app (op T) ≫ cechAugmentation₀ U hT G.obj := by
-  apply Pi.hom_ext
-  intro a
-  exact (Category.assoc _ _ _).trans <|
-    (_ ≫= cechComplexFunctor_map_f_π U F.obj f.hom 0 a).trans <|
-    (cechAugmentation₀_comp_π_assoc U hT F.obj a _).trans <|
-    (f.hom.naturality _).trans <| (_ ≫= (cechAugmentation₀_comp_π U hT G.obj a).symm).trans
-      (Category.assoc _ _ _).symm
-
 private def intPoint {G : AddCommGrpCat.{v}} (g : G) :
     AddCommGrpCat.of (ULift.{v} ℤ) ⟶ G :=
   AddCommGrpCat.ofHom ((zmultiplesHom _ g).comp AddEquiv.ulift.toAddMonoidHom)
@@ -66,24 +54,6 @@ private theorem cechExactAt_one_lift
     ∃ y : (cech U F).X 0, (cech U F).d 0 1 y = x := by
   have hshort := (HomologicalComplex.exactAt_iff' (cech U F) 0 1 2 (by simp) (by simp)).mp h
   exact (ShortComplex.ab_exact_iff_function_exact _).mp hshort x |>.mp hx
-
-omit [HasSheafify J AddCommGrpCat.{v}] in
-private theorem exists_global_of_cech_zero
-    (hU : J.CoversTop U) (F : Sheaf J AddCommGrpCat.{v}) (x : (cech U F).X 0)
-    (hx : (cech U F).d 0 1 x = 0) :
-    ∃ s : F.obj.obj (op T), cechAugmentation₀ U hT F.obj s = x := by
-  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
-    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
-  have hq : intPoint x ≫ (cech U F).d 0 1 = 0 := by
-    apply ConcreteCategory.hom_ext
-    intro n
-    -- The map from the free cyclic group sends `n` to the corresponding multiple of `x`.
-    change (cech U F).d 0 1 (n.down • x) = 0
-    rw [map_zsmul, hx, zsmul_zero]
-  let q := KernelFork.ofι (intPoint x) hq
-  refine ⟨L.lift q (ULift.up 1), ?_⟩
-  exact (ConcreteCategory.congr_hom (Fork.IsLimit.lift_ι (t := q) L) (ULift.up 1)).trans
-    (intPoint_apply_one x)
 
 variable [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
 
@@ -177,7 +147,7 @@ theorem cohomologyPresheaf_one_eq_zero_of_cechExactAt
     have hz' : C₀.d 0 1 (α.f 0 z) = α.f 1 (CF.d 0 1 z) := α.comm_apply 0 1 z
     rw [map_sub, hz', hz, hw, sub_self]
   obtain ⟨t, ht⟩ := exists_global_of_cech_zero U hT hU I₀ _ hcz
-  have htd := ConcreteCategory.congr_hom (augmentation₀_naturality U hT d) t
+  have htd := ConcreteCategory.congr_hom (augmentation₀_naturality U hT _ d.hom) t
   simp only [ConcreteCategory.comp_apply] at htd
   have hαβ : β.f 0 (α.f 0 z) = 0 :=
     ConcreteCategory.congr_hom (S.map (E 0)).zero z

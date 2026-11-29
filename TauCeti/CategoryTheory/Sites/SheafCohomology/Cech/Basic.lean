@@ -840,6 +840,14 @@ which is killed by the Čech differential exactly when the family is compatible,
 def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
+/-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
+@[reassoc]
+theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
+    cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).map α).f 0 =
+      α.app (op T) ≫ cechAugmentation₀ U hT Q := by
+  simpa [cechAugmentation₀] using
+    congrArg (fun f ↦ f.f 0) (cechAugmentation_naturality U hT P α)
+
 /-- Projecting the degree-zero augmentation to a Čech factor is restriction to that factor. -/
 @[reassoc]
 lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
