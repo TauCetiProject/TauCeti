@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.NormTwoShell.Basic
-public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.Basic
 
 /-!
 # The Serre presentation of the signed Lie algebra of a simply laced Cartan matrix

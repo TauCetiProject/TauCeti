@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Graded.Sign
 import TauCeti.Algebra.Lie.KacMoody.Auxiliary
+import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.Presentation.Serre.Triangular
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.LinearAlgebra.Matrix.Cartan.Generalized
@@ -28,14 +29,14 @@ an arbitrary integer matrix `A`, this file defines the Cartan Lie subalgebra
 exchanges `n⁺` and `n⁻` and preserves `𝔥`, proves local nilpotence of `ad eᵢ` and `ad fᵢ`, and
 establishes the direct-sum triangular decomposition `𝔤 = n⁻ ⊕ 𝔥 ⊕ n⁺` together with the
 intersection formula `⁅𝔤, 𝔤⁆ ∩ 𝔥 = cartanElement '' R.corootSpan` via the principal `ℤ`-grading
-into `LieAlgebra.loopAlgebra K ℤ (PresentedLieAlgebra R)`. Whenever `cartanElement R` is
-injective, it also proves linear independence of the raising and lowering generators `eᵢ` and `fᵢ`.
+into `LieAlgebra.loopAlgebra K ℤ (PresentedLieAlgebra R)`.
 
 When `A` is a generalized Cartan matrix (`Matrix.IsGeneralizedCartan A`), combining
 `TauCeti.KacMoody.eq_zero_of_quotientTriangular_sum_eq_zero` from
 `TauCeti/Algebra/Lie/KacMoody/Auxiliary.lean` additionally identifies both `n⁺` and `n⁻` with
 `FreeLieAlgebra K I ⧸ serreIdeal K A` and shows that
-`TauCeti.KacMoody.serreHom R : Matrix.ToLieAlgebra K A →ₗ⁅K⁆ PresentedLieAlgebra R` is injective.
+`TauCeti.KacMoody.serreHom R : Matrix.ToLieAlgebra K A →ₗ⁅K⁆ PresentedLieAlgebra R` is injective,
+yielding `TauCeti.KacMoody.serreEquiv` onto the derived algebra.
 
 The Chevalley involution compatibility with `serreHom` closely follows `serreChevalleyInvolution`
 in `TauCeti/Algebra/Lie/Presentation/Serre/Automorphism.lean`, while local nilpotence of `ad eᵢ`
@@ -57,6 +58,9 @@ and the spanning triangular decomposition transport `engel_serreE_eq_top` from
 * `TauCeti.KacMoody.positiveEquiv` and `TauCeti.KacMoody.negativeEquiv`: the Lie algebra
   isomorphisms `(FreeLieAlgebra K I ⧸ serreIdeal K A) ≃ₗ⁅K⁆ n⁺` and `≃ₗ⁅K⁆ n⁻` for a
   generalized Cartan matrix.
+* `TauCeti.KacMoody.serreEquiv`: for a generalized Cartan matrix, the Lie algebra isomorphism
+  `Matrix.ToLieAlgebra K A ≃ₗ⁅K⁆`
+  `(derivedSeries K (PresentedLieAlgebra R) 1 : LieSubalgebra K (PresentedLieAlgebra R))`.
 
 ## Main results
 
@@ -67,13 +71,13 @@ and the spanning triangular decomposition transport `engel_serreE_eq_top` from
 * `TauCeti.KacMoody.disjoint_negativeSubalgebra_cartanSubalgebra_sup_positiveSubalgebra` and
   `TauCeti.KacMoody.disjoint_negativeSubalgebra_sup_positiveSubalgebra_cartanSubalgebra`:
   direct-sum disjointness of the triangular factors over any field `K` and integer matrix `A`.
+* `TauCeti.KacMoody.triangularEquiv_symm_apply`: expresses `(triangularEquiv R).symm z` in terms
+  of the three projections.
 * `TauCeti.KacMoody.derivedSeries_one_inf_cartanSubalgebra`:
   `⁅𝔤, 𝔤⁆ ∩ 𝔥 = R.corootSpan.map (cartanElement R)`.
 * `TauCeti.KacMoody.positiveQuotientHom_injective` and
   `TauCeti.KacMoody.negativeQuotientHom_injective`: injectivity of the one-sided Serre quotient
   maps for a generalized Cartan matrix.
-* `TauCeti.KacMoody.linearIndependent_positiveGenerator` and
-  `TauCeti.KacMoody.linearIndependent_negativeGenerator`: linear independence of `eᵢ` and `fᵢ`.
 * `TauCeti.KacMoody.serreHom_injective`: injectivity of `TauCeti.KacMoody.serreHom` for a
   generalized Cartan matrix.
 
@@ -230,10 +234,7 @@ theorem engel_positiveGenerator_eq_top (i : I) :
     refine (LieSubalgebra.mem_engel_iff K _ _).2 ⟨n, ?_⟩
     rw [LieHom.coe_toLinearMap, ← serreHom_serreE R i, ← LieHom.map_ad_pow, hn, map_zero]
   · rintro _ ⟨x, rfl⟩
-    refine (LieSubalgebra.mem_engel_iff K _ _).2 ⟨2, ?_⟩
-    rw [ad_pow_succ_apply, pow_one, ad_apply,
-      ← lie_skew (positiveGenerator R i) (cartanElement R x), lie_cartanElement_positiveGenerator]
-    simp
+    exact LieSubalgebra.mem_engel_of_lie_eq_smul (lie_cartanElement_positiveGenerator R x i)
 
 /-- **Local nilpotence of `ad fᵢ`.** Every element of `TauCeti.KacMoody.PresentedLieAlgebra R` is
 killed by some power of `ad (negativeGenerator R i)`. -/
@@ -554,6 +555,39 @@ noncomputable def positiveProjection :
     ((LinearMap.snd K (negativeSubalgebra R) (cartanSubalgebra R × positiveSubalgebra R)).comp
       (triangularEquiv R).symm.toLinearMap)
 
+/-- `TauCeti.KacMoody.triangularEquiv.symm` splits an element into its negative, Cartan, and
+positive projections. -/
+theorem triangularEquiv_symm_apply (z : PresentedLieAlgebra R) :
+    (triangularEquiv R).symm z =
+      (negativeProjection R z, cartanProjection R z, positiveProjection R z) :=
+  (rfl)
+
+@[simp] theorem negativeProjection_positiveGenerator (i : I) :
+    negativeProjection R (positiveGenerator R i) = 0 := by
+  simp [negativeProjection]
+
+@[simp] theorem negativeProjection_negativeGenerator (i : I) :
+    negativeProjection R (negativeGenerator R i) =
+      ⟨negativeGenerator R i, negativeGenerator_mem_negativeSubalgebra R i⟩ := by
+  simp [negativeProjection]
+
+@[simp] theorem cartanProjection_positiveGenerator (i : I) :
+    cartanProjection R (positiveGenerator R i) = 0 := by
+  simp [cartanProjection]
+
+@[simp] theorem cartanProjection_negativeGenerator (i : I) :
+    cartanProjection R (negativeGenerator R i) = 0 := by
+  simp [cartanProjection]
+
+@[simp] theorem positiveProjection_positiveGenerator (i : I) :
+    positiveProjection R (positiveGenerator R i) =
+      ⟨positiveGenerator R i, positiveGenerator_mem_positiveSubalgebra R i⟩ := by
+  simp [positiveProjection]
+
+@[simp] theorem positiveProjection_negativeGenerator (i : I) :
+    positiveProjection R (negativeGenerator R i) = 0 := by
+  simp [positiveProjection]
+
 @[simp] theorem negativeProjection_coe_negativeSubalgebra (u : negativeSubalgebra R) :
     negativeProjection R (u : PresentedLieAlgebra R) = u := by
   simp [negativeProjection]
@@ -654,47 +688,6 @@ noncomputable def negativeEquiv (hA : A.IsGeneralizedCartan) :
     (negativeEquiv R hA a : PresentedLieAlgebra R) = negativeQuotientHom R a := by
   rw [negativeEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
 
-section GeneratorIndependence
-
-variable {R} (hinj : Function.Injective (cartanElement R))
-include hinj
-
-/-- Whenever `cartanElement R` is injective, the raising generators `eᵢ` are linearly independent
-over `K`. -/
-theorem linearIndependent_positiveGenerator :
-    LinearIndependent K (positiveGenerator R) := by
-  refine linearIndependent_iff'.mpr fun s c hc i hi => ?_
-  have h := congrArg (fun z => ⁅z, negativeGenerator R i⁆) hc
-  simp only [sum_lie, smul_lie, zero_lie] at h
-  rw [Finset.sum_eq_single_of_mem i hi (fun j _ hij => by
-    rw [lie_positiveGenerator_negativeGenerator_of_ne R hij, smul_zero]),
-    lie_positiveGenerator_negativeGenerator_self, ← map_smul, ← map_zero (cartanElement R)] at h
-  exact (smul_eq_zero.mp (hinj h)).resolve_right (R.coroot_linearIndependent.ne_zero i)
-
-/-- Whenever `cartanElement R` is injective, the lowering generators `fᵢ` are linearly independent
-over `K`. -/
-theorem linearIndependent_negativeGenerator :
-    LinearIndependent K (negativeGenerator R) := by
-  refine linearIndependent_iff'.mpr fun s c hc i hi => ?_
-  have h := congrArg (fun z => ⁅positiveGenerator R i, z⁆) hc
-  simp only [lie_sum, lie_smul, lie_zero] at h
-  rw [Finset.sum_eq_single_of_mem i hi (fun j _ hij => by
-    rw [lie_positiveGenerator_negativeGenerator_of_ne R hij.symm, smul_zero]),
-    lie_positiveGenerator_negativeGenerator_self, ← map_smul, ← map_zero (cartanElement R)] at h
-  exact (smul_eq_zero.mp (hinj h)).resolve_right (R.coroot_linearIndependent.ne_zero i)
-
-/-- Whenever `cartanElement R` is injective, the raising generator map `i ↦ eᵢ` is injective. -/
-theorem positiveGenerator_injective :
-    Function.Injective (positiveGenerator R) :=
-  (linearIndependent_positiveGenerator hinj).injective
-
-/-- Whenever `cartanElement R` is injective, the lowering generator map `i ↦ fᵢ` is injective. -/
-theorem negativeGenerator_injective :
-    Function.Injective (negativeGenerator R) :=
-  (linearIndependent_negativeGenerator hinj).injective
-
-end GeneratorIndependence
-
 section SerreInjective
 
 variable [DecidableEq I]
@@ -745,6 +738,21 @@ theorem serreHom_injective (hA : A.IsGeneralizedCartan) :
     (hc.trans (map_zero _).symm)
   simp [hc0]
 
+/-- For a generalized Cartan matrix `A`, the Lie algebra isomorphism between Serre's presentation
+`Matrix.ToLieAlgebra K A` and the derived subalgebra `⁅𝔤, 𝔤⁆` of `PresentedLieAlgebra R`. -/
+noncomputable def serreEquiv (hA : A.IsGeneralizedCartan) :
+    Matrix.ToLieAlgebra K A ≃ₗ⁅K⁆
+      (derivedSeries K (PresentedLieAlgebra R) 1 : LieSubalgebra K (PresentedLieAlgebra R)) :=
+  (LieEquiv.ofInjective (serreHom R) (serreHom_injective R hA)).trans
+    (LieEquiv.ofEq _ _ (congrArg SetLike.coe (range_serreHom_eq_derivedSeries R)))
+
+/-- Coercing `TauCeti.KacMoody.serreEquiv` to the ambient Lie algebra gives
+`TauCeti.KacMoody.serreHom`. -/
+@[simp] theorem coe_serreEquiv_apply (hA : A.IsGeneralizedCartan)
+    (z : Matrix.ToLieAlgebra K A) :
+    (serreEquiv R hA z : PresentedLieAlgebra R) = serreHom R z := by
+  rw [serreEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
+
 end SerreInjective
 
 end SerreQuotient
@@ -758,10 +766,8 @@ example {H : Type*} [AddCommGroup H] [Module ℚ H]
       LinearIndependent ℚ (positiveGenerator R) ∧
       Function.Injective (serreHom R) :=
   have hA : (!![2, -2; -2, 2] : Matrix (Fin 2) (Fin 2) ℤ).IsGeneralizedCartan := by decide
-  have hinj : Function.Injective (cartanElement R) :=
-    (injective_iff_map_eq_zero _).mpr fun _ hx =>
-      (eq_zero_of_quotientTriangular_sum_eq_zero R hA (a := 0) (b := 0) (by simpa using hx)).2.1
-  ⟨positiveQuotientHom_injective R hA, linearIndependent_positiveGenerator hinj,
+  ⟨positiveQuotientHom_injective R hA,
+    linearIndependent_positiveGenerator (cartanElement_coroot_ne_zero hA),
     serreHom_injective R hA⟩
 
 end KacMoody

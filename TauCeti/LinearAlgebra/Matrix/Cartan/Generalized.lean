@@ -27,9 +27,9 @@ constructing an invariant bilinear form additionally uses a symmetrizer
   Cartan.
 * `Matrix.isGeneralizedCartan_transpose`: transposition preserves generalized Cartan matrices.
 * `Matrix.IsGeneralizedCartan.submatrix`, `Matrix.isGeneralizedCartan_submatrix_equiv`,
-  `Matrix.IsGeneralizedCartan.fromBlocks`, `Matrix.isGeneralizedCartan_fromBlocks`: closure under
-  principal submatrices along an embedding, restriction along an equivalence, and block-diagonal
-  direct sums.
+  `Matrix.IsGeneralizedCartan.fromBlocks_zero_zero`,
+  `Matrix.isGeneralizedCartan_fromBlocks_zero_zero`: closure under principal submatrices along an
+  embedding, restriction along an equivalence, and block-diagonal direct sums.
 
 ## References
 
@@ -77,7 +77,7 @@ theorem submatrix (hM : M.IsGeneralizedCartan) (f : J ↪ I) :
 
 /-- The block-diagonal direct sum of two generalized Cartan matrices is a generalized Cartan
 matrix. -/
-theorem fromBlocks (hM : M.IsGeneralizedCartan) (hN : N.IsGeneralizedCartan) :
+theorem fromBlocks_zero_zero (hM : M.IsGeneralizedCartan) (hN : N.IsGeneralizedCartan) :
     (Matrix.fromBlocks M 0 0 N).IsGeneralizedCartan where
   diag := by rintro (i | j) <;> simp [hM.diag, hN.diag]
   offDiag_nonpos := by
@@ -106,11 +106,12 @@ theorem isGeneralizedCartan_submatrix_equiv {I I' : Type*} {M : Matrix I I ℤ} 
 
 /-- A block-diagonal matrix is generalized Cartan if and only if both diagonal blocks are. -/
 @[simp]
-theorem isGeneralizedCartan_fromBlocks {I J : Type*} {M : Matrix I I ℤ} {N : Matrix J J ℤ} :
+theorem isGeneralizedCartan_fromBlocks_zero_zero {I J : Type*} {M : Matrix I I ℤ}
+    {N : Matrix J J ℤ} :
     (Matrix.fromBlocks M 0 0 N).IsGeneralizedCartan ↔
       M.IsGeneralizedCartan ∧ N.IsGeneralizedCartan :=
   ⟨fun h => ⟨h.submatrix ⟨Sum.inl, Sum.inl_injective⟩, h.submatrix ⟨Sum.inr, Sum.inr_injective⟩⟩,
-    fun h => h.1.fromBlocks h.2⟩
+    fun h => h.1.fromBlocks_zero_zero h.2⟩
 
 end Matrix
 

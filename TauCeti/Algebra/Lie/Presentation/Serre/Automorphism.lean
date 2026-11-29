@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- The presented algebra and its universal property occur throughout.
-public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.Basic
 -- `TauCeti.submatrix_perm_trans` and `TauCeti.submatrix_perm_symm` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.Submatrix
 
@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 Two families of automorphisms of `Matrix.ToLieAlgebra R CM` are visible in Serre's presentation
 itself, and both are constructed here from the universal property in
-`TauCeti/Algebra/Lie/Presentation/Serre.lean`.
+`TauCeti/Algebra/Lie/Presentation/Serre/Basic.lean`.
 
 The first family comes from the *symmetries of the matrix*: a permutation `σ` of the index set with
 `CM.submatrix σ σ = CM` reindexes the generators, and `TauCeti.serreDiagramAut` is the resulting
@@ -30,18 +30,19 @@ Serre's relations are invariant under that exchange, and it is an involution bec
 is. The two families commute (`TauCeti.serreChevalleyInvolution_comm_serreDiagramAut`).
 
 Both are instances of one observation, recorded with the predicate itself in
-`TauCeti/Algebra/Lie/Presentation/Serre.lean` as stability properties of `TauCeti.IsSerreSystem`: a
-Serre system in *any* Lie algebra stays a Serre system after reindexing along an injective map of
-index sets (`TauCeti.IsSerreSystem.submatrix`, of which reindexing along a symmetry of the matrix is
-the special case `TauCeti.IsSerreSystem.perm`) or after the signed exchange
-(`TauCeti.IsSerreSystem.neg_swap`). Stated at that generality they also give the
+`TauCeti/Algebra/Lie/Presentation/Serre/Basic.lean` as stability properties of
+`TauCeti.IsSerreSystem`: a Serre system in *any* Lie algebra stays a Serre system after reindexing
+along an injective map of index sets (`TauCeti.IsSerreSystem.submatrix`, of which reindexing along a
+symmetry of the matrix is the special case `TauCeti.IsSerreSystem.perm`) or after the signed
+exchange (`TauCeti.IsSerreSystem.neg_swap`). Stated at that generality they also give the
 *naturality* of the two automorphisms — `TauCeti.serreLift_comp_serreDiagramAut` and
 `TauCeti.serreLift_comp_serreChevalleyInvolution` — which say that any realisation of the
 presentation transports them, and are how a downstream identification of the presented algebra with
 a concrete split semisimple Lie algebra will carry them across.
 
 Nothing here assumes that `CM` is a Cartan matrix, matching
-`TauCeti/Algebra/Lie/Presentation/Serre.lean`: the constructions are statements about the relators.
+`TauCeti/Algebra/Lie/Presentation/Serre/Basic.lean`: the constructions are statements about the
+relators.
 
 ## Main definitions
 
@@ -87,9 +88,9 @@ descend to the underlying homomorphisms by hand.
 
 Both automorphisms are inputs to the pinned Chevalley--Demazure group schemes, the split reductive
 group schemes over `ℤ` built via a Chevalley basis and the Kostant `ℤ`-form of the enveloping
-algebra. The Serre presentation of `TauCeti/Algebra/Lie/Presentation/Serre.lean` is the explicit
-carrier of the Lie algebra that construction starts from, and the two automorphisms are the two
-symmetries of it that construction uses.
+algebra. The Serre presentation of `TauCeti/Algebra/Lie/Presentation/Serre/Basic.lean` is the
+explicit carrier of the Lie algebra that construction starts from, and the two automorphisms are the
+two symmetries of it that construction uses.
 
 The Chevalley involution is the immediate one: the classical normalisation of a Chevalley basis
 picks the root vectors `x α` and `x (-α)` compatibly by transporting them along an automorphism

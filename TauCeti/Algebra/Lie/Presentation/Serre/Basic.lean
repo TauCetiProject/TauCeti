@@ -640,7 +640,7 @@ theorem lieSpan_serreE_union_serreF_eq_top :
   have hspan :
       LieSubalgebra.lieSpan R (Matrix.ToLieAlgebra R CM)
         (serreMk R CM '' Set.range (FreeLieAlgebra.of R)) = ⊤ := by
-    rw [← LieSubalgebra.map_lieSpan, FreeLieAlgebra.lieSpan_range_of_eq_top,
+    rw [← LieSubalgebra.map_lieSpan, FreeLieAlgebra.lieSpan_range_of_generators_eq_top,
       ← LieHom.range_eq_map, LieHom.range_eq_top]
     exact serreMk_surjective R CM
   refine top_le_iff.mp (hspan.ge.trans (LieSubalgebra.lieSpan_le.mpr ?_))

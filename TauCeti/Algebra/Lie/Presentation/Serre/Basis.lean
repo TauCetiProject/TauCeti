@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Basis.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
-public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.Basic
 import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!

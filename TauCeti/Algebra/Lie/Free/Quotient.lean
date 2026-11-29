@@ -18,8 +18,8 @@ algebra over a commutative ring `R` by a Lie ideal `J`.
 
 * `TauCeti.FreeLieAlgebra.quotient_hom_ext`: two Lie homomorphisms out of a quotient of a free
   Lie algebra agreeing on the generator classes are equal.
-* `LieIdeal.lieSpan_range_mkQ_of_eq_top`: the generator classes generate any quotient of a free
-  Lie algebra as a Lie subalgebra.
+* `LieIdeal.lieSpan_range_mkQ_of_generators_eq_top`: the generator classes generate any quotient of
+  a free Lie algebra as a Lie subalgebra.
 -/
 
 public section
@@ -47,7 +47,7 @@ end TauCeti
 namespace LieIdeal
 
 /-- The generator classes generate any quotient of a free Lie algebra as a Lie subalgebra. -/
-theorem lieSpan_range_mkQ_of_eq_top {R : Type*} [CommRing R] {X : Type*}
+theorem lieSpan_range_mkQ_of_generators_eq_top {R : Type*} [CommRing R] {X : Type*}
     (J : LieIdeal R (FreeLieAlgebra R X)) :
     LieSubalgebra.lieSpan R (FreeLieAlgebra R X ⧸ J)
       (Set.range fun x : X => J.mkQ (FreeLieAlgebra.of R x)) = ⊤ := by

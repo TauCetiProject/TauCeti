@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.GeneratorRelations
 import TauCeti.Algebra.Lie.Matrix.Single
-public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.Basic
 
 /-!
 # Serre relations in the standard split Lie algebra of type B

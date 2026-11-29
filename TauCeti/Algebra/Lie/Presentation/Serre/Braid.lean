@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Presentation.Serre
+public import TauCeti.Algebra.Lie.Presentation.Serre.Basic
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 import Mathlib.Algebra.Ring.Action.ConjAct
 

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Basic
 
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.Algebra.Lie.KacMoody.SerreRelations
 import TauCeti.Algebra.Lie.KacMoody.WordRep
+import TauCeti.Algebra.Lie.Presentation.Serre.Relations
 import TauCeti.Algebra.Lie.Subalgebra.LieSpan
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 import TauCeti.Algebra.Lie.Weights.Eigenvector
@@ -20,18 +19,19 @@ import TauCeti.Algebra.Lie.Weights.Eigenvector
 Let `R` be a realization of an integral matrix `A` over a field `K`. While the internal triangular
 decomposition `𝔤 = n⁻ ⊕ 𝔥 ⊕ n⁺` of `TauCeti.KacMoody.PresentedLieAlgebra R` in
 `TauCeti/Algebra/Lie/KacMoody/Triangular.lean` holds unconditionally for every integer matrix `A`,
-establishing directness and injectivity for the sum map
-`(a, x, b) ↦ negativeQuotientHom R a + cartanElement R x + positiveQuotientHom R b` out of the two
-abstract one-sided Serre quotients `FreeLieAlgebra K I ⧸ serreIdeal K A` and the realization space
-`H` requires `A` to be a generalized Cartan matrix (`Matrix.IsGeneralizedCartan A`).
+under the generalized Cartan hypothesis (`Matrix.IsGeneralizedCartan A`),
+`TauCeti.KacMoody.eq_zero_of_quotientTriangular_sum_eq_zero` proves directness and injectivity for
+the sum map `(a, x, b) ↦ negativeQuotientHom R a + cartanElement R x + positiveQuotientHom R b`
+out of the two abstract one-sided Serre quotients `FreeLieAlgebra K I ⧸ serreIdeal K A` and the
+realization space `H`.
 
 To prove this stronger abstract-quotient result, we work with Kac's auxiliary Lie algebra
 `FreeLieAlgebra K (Generator I H) ⧸ auxIdeal R` (without Serre relations), lift Kac's word
 representation on `K[FreeMonoid I]` from `TauCeti/Algebra/Lie/KacMoody/WordRep.lean` to prove
 triangular directness of the auxiliary algebra using `FreeAlgebra.equivMonoidAlgebraFreeMonoid`
 and the PBW embedding of `FreeLieAlgebra K I`, and verify `ad fₖ`-invariance of the Serre ideal
-in the auxiliary algebra via `TauCeti.KacMoody.lie_ad_pow_lie_eq_zero`
-(`TauCeti/Algebra/Lie/KacMoody/SerreRelations.lean`).
+in the auxiliary algebra via `TauCeti.lie_ad_pow_lie_eq_zero`
+(`TauCeti/Algebra/Lie/Presentation/Serre/Relations.lean`).
 
 Passing to the quotient yields `TauCeti.KacMoody.eq_zero_of_quotientTriangular_sum_eq_zero`, from
 which `TauCeti/Algebra/Lie/KacMoody/Triangular.lean` deduces the one-sided Serre quotient
@@ -91,7 +91,7 @@ private theorem lieSpan_auxGenerators_eq_top :
       Set.range (auxCartan R) ∪ Set.range (auxPos R) ∪ Set.range (auxNeg R) := by
     rw [range_generator, ← funext (quotientCartanElement_apply R le_rfl)]
   rw [← hrange]
-  exact LieIdeal.lieSpan_range_mkQ_of_eq_top (auxIdeal R)
+  exact LieIdeal.lieSpan_range_mkQ_of_generators_eq_top (auxIdeal R)
 
 private noncomputable abbrev auxChevalley : AuxLieAlgebra R ≃ₗ⁅K⁆ AuxLieAlgebra R :=
   quotientChevalleyInvolution R le_rfl
@@ -118,10 +118,7 @@ private theorem auxChevalley_auxNegHom (b : FreeLieAlgebra K I) :
       (auxPosHom R).comp (TauCeti.FreeLieAlgebra.freeNeg K I).toLieHom) b
 
 private noncomputable def auxToPresented : AuxLieAlgebra R →ₗ⁅K⁆ PresentedLieAlgebra R :=
-  (auxIdeal R).liftQ
-    (FreeLieAlgebra.lift K
-      (generatorMap (cartanElement R) (positiveGenerator R) (negativeGenerator R)))
-    (auxIdeal_le_ker_lift_generatorMap (satisfiesRelations_generators R).toSatisfiesAuxRelations)
+  auxLift (satisfiesRelations_generators R).toSatisfiesAuxRelations
 
 /-! ### Kac's Verma-type representation on formal words -/
 
@@ -134,26 +131,23 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 open scoped Classical in
 private noncomputable def auxRep (lam : Module.Dual K H) :
     AuxLieAlgebra R →ₗ⁅K⁆ Module.End K K[FreeMonoid I] :=
-  (auxIdeal R).liftQ
-    (FreeLieAlgebra.lift K
-      (generatorMap (cartanAction R lam) (raising R lam) (lowering (K := K))))
-    (auxIdeal_le_ker_lift_generatorMap (satisfiesAuxRelations_wordRep R lam))
+  auxLift (satisfiesAuxRelations_wordRep R lam)
 
 open scoped Classical in
 private theorem auxRep_auxPosHom_one (lam : Module.Dual K H) (b : FreeLieAlgebra K I) :
     auxRep R lam (auxPosHom R b) (1 : K[FreeMonoid I]) = 0 := by
-  have hb : b ∈ LieSubalgebra.lieSpan K _ (Set.range (FreeLieAlgebra.of K)) := by
-    rw [FreeLieAlgebra.lieSpan_range_of_eq_top]; trivial
-  induction hb using LieSubalgebra.lieSpan_induction with
-  | mem _ hx =>
-    rcases hx with ⟨i, rfl⟩
-    simp [auxRep, auxPosHom, raising_single_one, raisingWord_one, MonoidAlgebra.one_def]
-  | zero => simp
-  | add _ _ _ _ hx hy => simp [map_add, hx, hy]
-  | smul c _ _ hx => simp [map_smul, hx]
-  | lie _ _ _ _ hx hy =>
-    rw [LieHom.map_lie, LieHom.map_lie, LieRing.of_associative_ring_bracket]
-    simp [mul_apply_eq_comp, hx, hy]
+  have hcomp : (auxRep R lam).comp (auxPosHom R) =
+      FreeLieAlgebra.lift K (raising R.root lam R.coroot) :=
+    FreeLieAlgebra.hom_ext fun i => by simp [auxRep, auxPosHom]
+  have hmem : auxRep R lam (auxPosHom R b) ∈
+      LieSubalgebra.lieSpan K (Module.End K K[FreeMonoid I])
+        (Set.range (raising R.root lam R.coroot)) := by
+    rw [← LieHom.comp_apply, hcomp, ← TauCeti.FreeLieAlgebra.range_lift_eq_lieSpan]
+    exact ⟨b, rfl⟩
+  have hle := TauCeti.lieSpan_le_lieAnnihilator K (Module.End K K[FreeMonoid I])
+    (s := Set.range (raising R.root lam R.coroot)) (v := (1 : K[FreeMonoid I]))
+    (by rintro _ ⟨i, rfl⟩; exact raising_one R.root lam R.coroot i)
+  exact (TauCeti.mem_lieAnnihilator K _).1 (hle hmem)
 
 open scoped Classical in
 private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual K H)
@@ -161,13 +155,13 @@ private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual 
     (auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I])).coeff 1 = 0 := by
   suffices ∀ v : K[FreeMonoid I], (auxRep R lam (auxNegHom R a) v).coeff 1 = 0 from this _
   have ha : a ∈ LieSubalgebra.lieSpan K _ (Set.range (FreeLieAlgebra.of K)) := by
-    rw [FreeLieAlgebra.lieSpan_range_of_eq_top]; trivial
+    rw [FreeLieAlgebra.lieSpan_range_of_generators_eq_top]; trivial
   induction ha using LieSubalgebra.lieSpan_induction with
   | mem _ hx =>
     rcases hx with ⟨i, rfl⟩
     intro v
     simp only [auxNegHom, FreeLieAlgebra.lift_of_apply, auxRep, LieIdeal.mkQ_apply,
-      LieIdeal.liftQ_apply, generatorMap_negative]
+      auxLift_mk_negative]
     induction v using MonoidAlgebra.induction_on with
     | of w =>
       rw [MonoidAlgebra.of_apply, lowering_single]
@@ -322,7 +316,6 @@ private theorem lie_auxNeg_auxSerrePosSubmodule (hA : A.IsGeneralizedCartan) (k 
     rw [auxPosHom_serreRelator, lie_ad_pow_lie_eq_zero hA
       (C := fun i => auxCartan R (R.coroot i))
       (fun a b => by rw [haux.lie_cartan_positive]; simp [Int.cast_smul_eq_zsmul])
-      (fun a b => by rw [haux.lie_cartan_negative]; simp [Int.cast_smul_eq_zsmul])
       haux.lie_positive_negative_self
       (fun _ _ h => haux.lie_positive_negative_of_ne _ _ h) i j k]
     exact zero_mem _

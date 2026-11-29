@@ -75,7 +75,7 @@ theorem degreeFiltration_eq_augmentation_pow (k : ℕ) : (𝓕).ideal k = J ^ k 
     (fun n hn => by
       obtain rfl : n = 0 := by simpa using hn
       exact homogeneousSubmodule_zero R S)
-    (_root_.FreeLieAlgebra.of R) (fun _ => 1) (lieSpan_range_of_eq_top R S)
+    (_root_.FreeLieAlgebra.of R) (fun _ => 1) (lieSpan_range_of_generators_eq_top R S)
     (fun s => by simpa using word_mem_homogeneousSubmodule R (FreeMagma.of s)) (fun _ => by simp) k
 
 /-- An element of the enveloping algebra of a free Lie algebra lies in the `N`-th power of the
