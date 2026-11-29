@@ -296,6 +296,27 @@ def comp (χ : SimilarityHom m d d') (ψ : SimilarityHom n c d) :
 theorem comp_apply (χ : SimilarityHom m d d') (ψ : SimilarityHom n c d) (x : B) :
     χ.comp ψ x = χ (ψ x) := (rfl)
 
+/-- Replace the underlying function and scale factor of a similarity morphism with an equal
+function and an equal scale factor, giving definitional control over `toFun` and the scale
+factor. -/
+protected def copy (ψ : SimilarityHom n c d) (g : B → B') (hg : g = ⇑ψ) (hm : m = n) :
+    SimilarityHom m c d where
+  toFun := g
+  wt_toFun := hg.symm ▸ hm.symm ▸ ψ.wt_toFun
+  ε_toFun := hg.symm ▸ hm.symm ▸ ψ.ε_toFun
+  eIter_toFun := hg.symm ▸ hm.symm ▸ ψ.eIter_toFun
+
+@[simp]
+theorem coe_copy (ψ : SimilarityHom n c d) (g : B → B') (hg : g = ⇑ψ) (hm : m = n) :
+    ⇑(ψ.copy g hg hm) = g := (rfl)
+
+theorem copy_apply (ψ : SimilarityHom n c d) (g : B → B') (hg : g = ⇑ψ) (hm : m = n) (x : B) :
+    ψ.copy g hg hm x = g x := (rfl)
+
+theorem copy_eq (ψ : SimilarityHom n c d) (g : B → B') (hg : g = ⇑ψ) :
+    ψ.copy g hg rfl = ψ :=
+  DFunLike.ext' hg
+
 /-- A similarity morphism induces a similarity morphism of the same scale factor between the dual
 crystals. -/
 def dual (ψ : SimilarityHom n c d) : SimilarityHom n c.dual d.dual where

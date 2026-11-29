@@ -712,9 +712,10 @@ open RootPairing
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} [Finite ι] [P.IsReduced] {lam : X}
 
-private noncomputable def stretchSimilarityHomAux (hlam : lam ∈ dominantChamber P b)
-    {n : ℕ} (hn : 0 < n) :
-    NormalCrystal.SimilarityHom (1 * (n * 1)) (crystal hlam)
+/-- **Kashiwara–Littelmann similarity morphism `B(λ) → B(n • λ)`** on the normal crystal of
+Lakshmibai–Seshadri paths, induced by `LSPath.stretch`. -/
+noncomputable def stretchSimilarityHom (hlam : lam ∈ dominantChamber P b) {n : ℕ} (hn : 0 < n) :
+    NormalCrystal.SimilarityHom n (crystal hlam)
       (crystal (nsmul_mem_dominantChamber P b n hlam)) :=
   let f := (TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom
   let hf : Function.Injective f := by
@@ -728,41 +729,28 @@ private noncomputable def stretchSimilarityHomAux (hlam : lam ∈ dominantChambe
   let iso₁ := toPLPathComponentIso hlam hf hF
   let iso₂ := toPLPathComponentIso (nsmul_mem_dominantChamber P b n hlam) hf hF
   let mid := PLPath.straightComponentDilationSimilarityHom hf hF hstr hn
-  (NormalCrystal.SimilarityHom.ofStrictHom iso₂.symm.toStrictHom).comp
-    (mid.comp (NormalCrystal.SimilarityHom.ofStrictHom iso₁.toStrictHom))
-
-private theorem stretchSimilarityHomAux_apply (hlam : lam ∈ dominantChamber P b)
-    {n : ℕ} (hn : 0 < n) (π : LSPath P b lam) :
-    stretchSimilarityHomAux hlam hn π = π.stretch n hn := by
-  apply toRatPLPath_injective (nsmul_mem_dominantChamber P b n hlam)
-  simp only [toRatPLPath_def, stretchSimilarityHomAux, NormalCrystal.SimilarityHom.comp_apply,
-    NormalCrystal.SimilarityHom.coe_ofStrictHom, NormalCrystal.StrictIso.coe_toStrictHom]
-  calc
-    _ = _ := toPLPath_toPLPathComponentIso_symm _ _ _ _
-    _ = _ := PLPath.straightComponentDilationSimilarityHom_apply _ _ _ hn _
-    _ = (π.toPLPath ℚ _).map ((n : ℚ) • LinearMap.id) := by
-        rw [toPLPathComponentIso_apply, toPLPathHom_apply]
-    _ = _ := (toPLPath_stretch ℚ _ π n hn).symm
-
-/-- **Kashiwara–Littelmann similarity morphism `B(λ) → B(n • λ)`** on the normal crystal of
-Lakshmibai–Seshadri paths, induced by `LSPath.stretch`. -/
-noncomputable def stretchSimilarityHom (hlam : lam ∈ dominantChamber P b) {n : ℕ} (hn : 0 < n) :
-    NormalCrystal.SimilarityHom n (crystal hlam)
-      (crystal (nsmul_mem_dominantChamber P b n hlam)) where
-  toFun π := π.stretch n hn
-  wt_toFun π := by
-    simpa [stretchSimilarityHomAux_apply] using (stretchSimilarityHomAux hlam hn).wt_apply π
-  ε_toFun i π := by
-    simpa [stretchSimilarityHomAux_apply] using (stretchSimilarityHomAux hlam hn).ε_apply i π
-  eIter_toFun i π := by
-    have hfun : ⇑(stretchSimilarityHomAux hlam hn) = (·.stretch n hn) :=
-      funext (stretchSimilarityHomAux_apply hlam hn)
-    simpa [hfun] using (stretchSimilarityHomAux hlam hn).eIter_self i π
+  ((NormalCrystal.SimilarityHom.ofStrictHom iso₂.symm.toStrictHom).comp
+    (mid.comp (NormalCrystal.SimilarityHom.ofStrictHom iso₁.toStrictHom))).copy
+      (·.stretch n hn)
+      (funext fun π ↦ by
+        symm
+        apply toRatPLPath_injective (nsmul_mem_dominantChamber P b n hlam)
+        dsimp only [iso₁, iso₂, mid]
+        rw [toRatPLPath_def, toRatPLPath_def,
+          NormalCrystal.SimilarityHom.comp_apply, NormalCrystal.SimilarityHom.comp_apply,
+          NormalCrystal.SimilarityHom.coe_ofStrictHom,
+          NormalCrystal.SimilarityHom.coe_ofStrictHom,
+          NormalCrystal.StrictIso.coe_toStrictHom, NormalCrystal.StrictIso.coe_toStrictHom,
+          toPLPath_toPLPathComponentIso_symm,
+          PLPath.straightComponentDilationSimilarityHom_apply,
+          toPLPathComponentIso_apply, toPLPathHom_apply, toPLPath_stretch])
+      (by simp)
 
 @[simp]
 theorem stretchSimilarityHom_apply (hlam : lam ∈ dominantChamber P b) {n : ℕ} (hn : 0 < n)
     (π : LSPath P b lam) :
-    stretchSimilarityHom hlam hn π = π.stretch n hn := (rfl)
+    stretchSimilarityHom hlam hn π = π.stretch n hn := by
+  rw [stretchSimilarityHom, NormalCrystal.SimilarityHom.coe_copy]
 
 /-- Rigidity of similarity morphisms out of `B(λ)`: any two scale-factor-`n` similarity morphisms
 out of `crystal hlam` agreeing on the straight path are equal. -/
