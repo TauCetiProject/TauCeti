@@ -29,6 +29,8 @@ isometry, `v * vᴴ * v = v`.
 
 * `IsStarProjection.matrix_map`: the entrywise image of a matrix projection under a star ring
   homomorphism is a matrix projection.
+* `Matrix.isStarProjection_transpose_iff`: transposition preserves and reflects matrix
+  projections over commutative coefficients.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
@@ -54,6 +56,15 @@ theorem _root_.IsStarProjection.matrix_map {S F : Type*} [NonUnitalNonAssocSemir
     IsStarProjection (p.map f) :=
   ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.isIdempotentElem.eq],
     (IsHermitian.map hp.isSelfAdjoint f fun _ ↦ map_star f _).isSelfAdjoint⟩
+
+/-- Over commutative coefficients, a square matrix is a star projection exactly when its
+transpose is a star projection. -/
+@[simp]
+theorem isStarProjection_transpose_iff [AddCommMonoid R]
+    [CommMagma R] [Star R] (p : Matrix n n R) :
+    IsStarProjection pᵀ ↔ IsStarProjection p := by
+  simp only [isStarProjection_iff, isIdempotentElem_iff, ← Matrix.transpose_mul,
+    Matrix.transpose_inj, ← Matrix.isHermitian_iff_isSelfAdjoint, Matrix.isHermitian_transpose_iff]
 
 section NonUnitalSemiring
 

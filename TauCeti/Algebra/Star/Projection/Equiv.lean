@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.Orthogonal
-import Mathlib.Algebra.GroupWithZero.Equiv
+import TauCeti.Algebra.Group.Idempotent
+import TauCeti.Algebra.Star.Orthogonal
 
 /-!
 # Restricting star multiplicative equivalences to projections
@@ -26,8 +27,9 @@ variable {A B C : Type*} [Mul A] [Star A] [Mul B] [Star B] [Mul C] [Star C]
 def starProjectionCongr (e : A ≃⋆* B) :
     {p : A // IsStarProjection p} ≃ {q : B // IsStarProjection q} :=
   (e : A ≃ B).subtypeEquiv fun p ↦ by
-    rw [EquivLike.coe_coe]
-    exact ⟨fun hp ↦ hp.map e, fun hp ↦ by simpa using hp.map e.symm⟩
+    simp only [EquivLike.coe_coe, isStarProjection_iff,
+      IsIdempotentElem.map_iff (f := e) (EquivLike.injective e), isSelfAdjoint_iff,
+      ← map_star e, (EquivLike.injective e).eq_iff]
 
 /-- The restriction acts by the original equivalence on the underlying elements. -/
 @[simp]
@@ -38,35 +40,28 @@ theorem starProjectionCongr_apply (e : A ≃⋆* B) (p : {p : A // IsStarProject
 /-- Restricting the identity gives the identity on projections. -/
 @[simp]
 theorem starProjectionCongr_refl : (StarMulEquiv.refl A).starProjectionCongr = .refl _ := by
-  apply Equiv.ext
-  intro p
-  exact Subtype.ext (by simp)
+  exact Equiv.subtypeEquiv_refl _
 
 /-- Restriction commutes with composition of star multiplicative equivalences. -/
 @[simp]
 theorem starProjectionCongr_trans (e : A ≃⋆* B) (f : B ≃⋆* C) :
     (e.trans f).starProjectionCongr = e.starProjectionCongr.trans f.starProjectionCongr := by
-  apply Equiv.ext
-  intro p
-  exact Subtype.ext (by simp)
+  exact (Equiv.subtypeEquiv_trans (e : A ≃ B) (f : B ≃ C) _ _).symm
 
 /-- Restriction commutes with taking the inverse. -/
 @[simp]
 theorem starProjectionCongr_symm (e : A ≃⋆* B) :
     e.starProjectionCongr.symm = e.symm.starProjectionCongr := by
-  apply Equiv.ext
-  intro p
-  rw [Equiv.symm_apply_eq]
-  exact Subtype.ext (by simp)
+  exact Equiv.subtypeEquiv_symm (e : A ≃ B) _
 
 end StarMulEquiv
 
 /-- The restriction of a star multiplicative equivalence preserves and reflects orthogonality
 of projections. -/
-theorem StarMulEquiv.starProjectionCongr_isStarOrtho_iff {A B : Type*}
+@[simp↓]
+theorem StarMulEquiv.isStarOrtho_starProjectionCongr_iff {A B : Type*}
     [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
     (e : A ≃⋆* B) (p q : {x : A // IsStarProjection x}) :
     IsStarOrtho (e.starProjectionCongr p).val (e.starProjectionCongr q).val ↔
       IsStarOrtho p.val q.val := by
-  simp only [StarMulEquiv.starProjectionCongr_apply, isStarOrtho_iff, ← map_star, ← map_mul,
-    map_eq_zero_iff e e.injective]
+  simpa only [StarMulEquiv.starProjectionCongr_apply] using e.isStarOrtho_map_iff p.val q.val

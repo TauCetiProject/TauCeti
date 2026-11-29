@@ -31,14 +31,10 @@ example {n : Type*} [Fintype n] :
       (∀ p, (e p).val = p.valᵀ) ∧
         (∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val) ∧
           e.trans e = .refl _ :=
-  ⟨matrixTransposeStarProjection n ℂ, matrixTransposeStarProjection_apply,
-    matrixTransposeStarProjection_isStarOrtho_iff, matrixTransposeStarProjection_trans_self n ℂ⟩
+  ⟨matrixTransposeStarProjectionPerm n ℂ, matrixTransposeStarProjectionPerm_apply,
+    isStarOrtho_matrixTransposeStarProjection_iff, matrixTransposeStarProjectionPerm_trans_self n ℂ⟩
 
 example (x : ℂ × ℂ) :
-    IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
-  x.isStarProjection_iff_eq_zero_or_one_or_coordinate
-
-example (x : ℂ × ℤ) :
     IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
   x.isStarProjection_iff_eq_zero_or_one_or_coordinate
 
@@ -50,5 +46,8 @@ example :
           ∀ p q, IsStarOrtho (e p).val (e q).val ↔ IsStarOrtho p.val q.val := by
   let φ : ℂ × ℂ ≃⋆ₐ[ℂ] ℂ × ℂ := starAlgEquivProdComm ℂ
   let f : ℂ × ℂ ≃⋆* ℂ × ℂ := StarMulEquiv.ofClass φ
-  refine ⟨f.starProjectionCongr, φ,
-    fun x ↦ by simp [φ], fun p ↦ by simp [f], f.starProjectionCongr_isStarOrtho_iff⟩
+  refine ⟨f.starProjectionCongr, φ, ?_, ?_, fun p q ↦ by simp⟩
+  · intro x
+    simp only [φ, starAlgEquivProdComm_apply, RingEquiv.coe_prodComm]
+  · intro p
+    simp only [StarMulEquiv.starProjectionCongr_apply, f, StarMulEquiv.ofClass_apply]

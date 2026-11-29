@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Prod
-public import Mathlib.Algebra.Star.StarProjection
-import Mathlib.Algebra.GroupWithZero.Idempotent
+public import TauCeti.Algebra.Star.Projection.Basic
+import Mathlib.Algebra.GroupWithZero.Prod
 import TauCeti.Algebra.Group.Idempotent
 
 /-!
@@ -15,8 +15,8 @@ import TauCeti.Algebra.Group.Idempotent
 
 Star projections in a product are characterized coordinatewise. The product has only zero, one,
 and the two coordinate projections exactly when the projections in each factor are zero and one.
-This holds for monoids with zero whose star reverses multiplication and whose nonzero elements
-left-cancel.
+This holds with a multiplicative unit and zero, an antimultiplicative involution, and
+nonzero left cancellation.
 
 The absence of zero divisors alone is insufficient. On the chain `0 < m < 1`, take addition
 to be maximum, multiplication to be minimum, and star to be the identity. This gives a semiring
@@ -59,21 +59,11 @@ theorem TauCeti.forall_isStarProjection_prod_iff_factors {A B : Type*}
       Prod.fst_one, Prod.snd_one]
     tauto
 
-/-- With nonzero left cancellation and an involutive star reversing multiplication, a monoid
-with zero has only zero and one as star projections. -/
-theorem TauCeti.isStarProjection_iff_eq_zero_or_one {A : Type*}
-    [MonoidWithZero A] [StarMul A] [IsLeftCancelMulZero A] (p : A) :
-    IsStarProjection p ↔ p = 0 ∨ p = 1 := by
-  refine ⟨fun hp ↦ hp.isIdempotentElem.eq_zero_or_one, ?_⟩
-  rintro (rfl | rfl)
-  · exact ⟨.zero, isSelfAdjoint_iff.mpr (by simpa only [mul_zero] using star_star_mul (0 : A) 0)⟩
-  · exact .one A
-
-/-- In the product of two monoids with zero, involutive multiplicative star, and nonzero left
-cancellation, the star projections are zero, one, and the two coordinate projections. -/
+/-- In a product with unit, zero, involutive star and nonzero left cancellation in each factor,
+the star projections are zero, one, and the two coordinate projections. -/
 theorem Prod.isStarProjection_iff_eq_zero_or_one_or_coordinate {A B : Type*}
-    [MonoidWithZero A] [StarMul A] [IsLeftCancelMulZero A]
-    [MonoidWithZero B] [StarMul B] [IsLeftCancelMulZero B] (x : A × B) :
+    [MulZeroOneClass A] [StarMul A] [IsLeftCancelMulZero A]
+    [MulZeroOneClass B] [StarMul B] [IsLeftCancelMulZero B] (x : A × B) :
     IsStarProjection x ↔ x = 0 ∨ x = 1 ∨ x = (1, 0) ∨ x = (0, 1) :=
   TauCeti.forall_isStarProjection_prod_iff_factors.mpr
     ⟨TauCeti.isStarProjection_iff_eq_zero_or_one, TauCeti.isStarProjection_iff_eq_zero_or_one⟩ x

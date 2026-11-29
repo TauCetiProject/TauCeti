@@ -27,9 +27,7 @@ def starAlgEquivProdComm : A × B ≃⋆ₐ[R] B × A where
   __ := Equiv.prodComm A B
   map_add' x y := by simpa only [Equiv.toFun_as_coe, Equiv.coe_prodComm] using Prod.swap_add x y
   map_mul' x y := by simpa only [Equiv.toFun_as_coe, Equiv.coe_prodComm] using Prod.swap_mul x y
-  map_star' x := by
-    simp only [Equiv.toFun_as_coe, Equiv.coe_prodComm]
-    exact Prod.ext (Prod.snd_star x) (Prod.fst_star x)
+  map_star' x := by simp only [Equiv.toFun_as_coe, Equiv.coe_prodComm, Prod.star_def, Prod.swap]
   map_smul' r x := by
     simpa only [Equiv.toFun_as_coe, Equiv.coe_prodComm] using Prod.smul_swap r x
 
@@ -37,7 +35,9 @@ def starAlgEquivProdComm : A × B ≃⋆ₐ[R] B × A where
 @[simp]
 theorem starAlgEquivProdComm_apply (x : A × B) :
     (starAlgEquivProdComm R : A × B ≃⋆ₐ[R] B × A) x = x.swap :=
-  congrFun (Equiv.coe_prodComm A B) x
+  calc
+    _ = Equiv.prodComm A B x := (rfl)
+    _ = x.swap := congrFun (Equiv.coe_prodComm A B) x
 
 /-- The inverse swaps the coordinates in the reverse product order. -/
 @[simp]
