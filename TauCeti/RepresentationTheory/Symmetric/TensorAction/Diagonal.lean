@@ -1,0 +1,151 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Invariants
+public import TauCeti.RepresentationTheory.SymmetricPower
+public import TauCeti.RepresentationTheory.Tensor.External
+public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
+public import Mathlib.LinearAlgebra.TensorPower.Basic
+
+/-!
+# Symmetric powers of external tensor products
+
+The symmetric power of `V ⊗ W` is identified by symmetrization with the tensors in
+`V^{⊗d} ⊗ W^{⊗d}` fixed by simultaneous permutation of the two sets of tensor factors.
+The identification is equivariant for the independent actions on `V` and `W`. This is the
+fixed-space model used to apply Schur–Weyl duality to the two tensor powers separately.
+
+The construction uses `SymmetricPower.toTensorPower` and `PiTensorProduct.tensorDistribEquiv`.
+For the polynomial duality using this model, see R. Howe, *Perspectives on invariant theory*,
+Israel Math. Conf. Proc. 8 (1995), §2.1.
+-/
+
+public section
+
+open scoped TensorProduct Nat
+
+namespace PiTensorProduct
+
+variable {R V W ι : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module R W] [Finite ι]
+
+/-- Separating the two components of each factor intertwines permutation of the original
+factors with simultaneous permutation in the two tensor powers. -/
+noncomputable def reindexTensorDistribEquiv :
+    (reindexRepresentation R (V ⊗[R] W) ι).Equiv
+      ((reindexRepresentation R V ι).tprod (reindexRepresentation R W ι)) :=
+  .mk (tensorDistribEquiv R (fun _ : ι ↦ V) (fun _ ↦ W)) fun s ↦ by
+    apply LinearMap.ext
+    intro z
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, reindexRepresentation_apply,
+      Representation.tprod_apply] using
+      (tensorDistribEquiv_reindex (M := fun _ : ι ↦ V) (N := fun _ : ι ↦ W) s z)
+
+/-- The underlying map of the equivariant distributivity equivalence separates the factors. -/
+@[simp]
+theorem reindexTensorDistribEquiv_apply (z : ⨂[R] _ : ι, V ⊗[R] W) :
+    reindexTensorDistribEquiv z = tensorDistribEquiv R (fun _ : ι ↦ V) (fun _ ↦ W) z :=
+  (rfl)
+
+end PiTensorProduct
+
+namespace SymmetricPower
+
+variable {R : Type} {V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {d : ℕ}
+
+/-- If `d!` is a unit, unnormalized symmetrization identifies the degree-`d` symmetric power
+with the permutation invariants in the tensor power. -/
+noncomputable def toInvariantsEquiv (h : IsUnit (d ! : R)) :
+    Sym[R]^d V ≃ₗ[R] (PiTensorProduct.reindexRepresentation R V (Fin d)).invariants :=
+  (LinearEquiv.ofInjective _ (toTensorPower_injective (M := V) (by simpa using h))).trans
+    (LinearEquiv.ofEq _ _ ((range_toTensorPower_eq_span (M := V) (by simpa using h)).trans
+      (PiTensorProduct.invariants_reindexRepresentation (by simpa using h)).symm))
+
+/-- The invariant tensor underlying the comparison is the full symmetrization. -/
+@[simp]
+theorem coe_toInvariantsEquiv_apply (h : IsUnit (d ! : R)) (z : Sym[R]^d V) :
+    (toInvariantsEquiv h z : ⨂[R]^d V) = toTensorPower R (Fin d) V z :=
+  (rfl)
+
+/-- The inverse comparison is the quotient map divided by `d!`. -/
+theorem toInvariantsEquiv_symm_apply (h : IsUnit (d ! : R))
+    (z : (PiTensorProduct.reindexRepresentation R V (Fin d)).invariants) :
+    (toInvariantsEquiv h).symm z = (↑h.unit⁻¹ : R) • mk R (Fin d) V (z : ⨂[R]^d V) := by
+  obtain ⟨x, rfl⟩ := (toInvariantsEquiv h).surjective z
+  rw [LinearEquiv.symm_apply_apply, coe_toInvariantsEquiv_apply]
+  have hx := LinearMap.congr_fun (mk_comp_toTensorPower (R := R) (ι := Fin d) (M := V)) x
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, Fintype.card_fin] at hx
+  have hu : (↑h.unit⁻¹ : R) * (d ! : R) = 1 := Units.inv_mul_eq_one.mpr h.unit_spec
+  rw [hx, ← Nat.cast_smul_eq_nsmul R, smul_smul, hu, one_smul]
+
+end SymmetricPower
+
+namespace Representation
+
+open PiTensorProduct
+
+variable {R : Type} {G H V W : Type*} [CommRing R] [Monoid G] [Monoid H]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+
+/-- The separate tensor-power actions of `G` and `H` preserve the tensors fixed by diagonal
+permutation of the `d` factors. -/
+noncomputable def diagonalTensorInvariants (ρ : Representation R G V) (σ : Representation R H W)
+    (d : ℕ) : Representation R (G × H)
+      (((reindexRepresentation R V (Fin d)).tprod
+        (reindexRepresentation R W (Fin d))).invariants) :=
+  ((piTensorProduct fun _ : Fin d ↦ ρ).externalTensor
+    (piTensorProduct fun _ : Fin d ↦ σ)).subrepresentation _ fun g z hz s ↦ by
+      have hfix := hz s
+      simp only [tprod_apply] at hfix
+      simp only [externalTensor_apply, piTensorProduct_apply, tprod_apply]
+      have hV := (commute_reindexRepresentation_map R V (Fin d) s (ρ g.1)).eq
+      have hW := (commute_reindexRepresentation_map R W (Fin d) s (σ g.2)).eq
+      simp only [Module.End.mul_eq_comp] at hV hW
+      rw [← LinearMap.comp_apply, ← TensorProduct.map_comp, hV, hW,
+        TensorProduct.map_comp, LinearMap.comp_apply, hfix]
+
+/-- On the underlying tensor, the action on the diagonal invariants applies `ρ` and `σ`
+in their respective tensor powers. -/
+@[simp]
+theorem coe_diagonalTensorInvariants_apply (ρ : Representation R G V) (σ : Representation R H W)
+    (d : ℕ) (g : G × H) (z : ((reindexRepresentation R V (Fin d)).tprod
+      (reindexRepresentation R W (Fin d))).invariants) :
+    (ρ.diagonalTensorInvariants σ d g z : (⨂[R]^d V) ⊗[R] (⨂[R]^d W)) =
+      TensorProduct.map (PiTensorProduct.map fun _ : Fin d ↦ ρ g.1)
+        (PiTensorProduct.map fun _ : Fin d ↦ σ g.2) z.val := calc
+  _ = ((piTensorProduct fun _ : Fin d ↦ ρ).externalTensor
+    (piTensorProduct fun _ : Fin d ↦ σ)) g z.val := rfl
+  _ = _ := by rw [externalTensor_apply, piTensorProduct_apply, piTensorProduct_apply]
+
+/-- Symmetrize and then separate the tensor factors to identify the symmetric power of an
+external tensor product with the representation on its diagonal permutation invariants. -/
+noncomputable def symmetricPowerExternalTensorEquiv (ρ : Representation R G V)
+    (σ : Representation R H W) {d : ℕ} (h : IsUnit (d ! : R)) :
+    ((ρ.externalTensor σ).symmetricPower d).Equiv (ρ.diagonalTensorInvariants σ d) :=
+  .mk ((SymmetricPower.toInvariantsEquiv h).trans reindexTensorDistribEquiv.invariantsLinearEquiv)
+    fun g ↦ LinearMap.ext fun z ↦ Subtype.ext (by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+        Equiv.coe_invariantsLinearEquiv_apply, reindexTensorDistribEquiv_apply,
+        SymmetricPower.coe_toInvariantsEquiv_apply, coe_diagonalTensorInvariants_apply,
+        symmetricPower_apply, externalTensor_apply]
+      rw [← LinearMap.comp_apply (f := SymmetricPower.toTensorPower R (Fin d) _),
+        SymmetricPower.toTensorPower_comp_map, LinearMap.comp_apply, tensorDistribEquiv_map])
+
+/-- The comparison on a pure symmetric tensor of pairs is the sum of their simultaneous
+permutations. -/
+@[simp]
+theorem coe_symmetricPowerExternalTensorEquiv_tprod (ρ : Representation R G V)
+    (σ : Representation R H W) {d : ℕ} (h : IsUnit (d ! : R)) (v : Fin d → V) (w : Fin d → W) :
+    (ρ.symmetricPowerExternalTensorEquiv σ h (⨂ₛ[R] i, v i ⊗ₜ[R] w i) :
+        (⨂[R]^d V) ⊗[R] (⨂[R]^d W)) =
+      ∑ s : Equiv.Perm (Fin d), (⨂ₜ[R] i, v (s i)) ⊗ₜ[R] (⨂ₜ[R] i, w (s i)) := by
+  classical
+  simp [symmetricPowerExternalTensorEquiv, Representation.Equiv.mk_apply, map_sum,
+    SymmetricPower.toTensorPower_tprod]
+
+end Representation
