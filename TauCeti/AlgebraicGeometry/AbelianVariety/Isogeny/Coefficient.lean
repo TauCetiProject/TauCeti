@@ -18,7 +18,7 @@ an isomorphism with rational coefficients.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -49,21 +49,19 @@ theorem IsIsogeny.isIso_rational_coefficientFunctor_map {f : A ⟶ B} (hf : IsIs
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank ℚ
     (isUnit_iff_ne_zero.mpr (by exact_mod_cast hpos.ne'))
 
+/-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
+algebra if its rank is a unit in the coefficient ring. -/
+theorem IsIsogeny.isUnit_includeRight_of_isUnit_finrank (R : Type v) [CommRing R]
+    {f : A ⟶ A} (hf : IsIsogeny f)
+    (hu : IsUnit ((Hom.toSchemeHom f).finrank A.zeroPoint : R)) :
+    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] R ⊗[ℤ] End A) (End.ofHom f)) :=
+  (isUnit_includeRight_iff_isIso_coefficientFunctor_map R).mpr
+    (hf.isIso_coefficientFunctor_map_of_isUnit_finrank R hu)
+
 /-- An endomorphism that is an isogeny maps to a unit of the rational endomorphism algebra. -/
 theorem IsIsogeny.isUnit_includeRight_end0 {f : A ⟶ A} (hf : IsIsogeny f) :
-    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) := by
-  let X : WithCoefficients ℚ K := ⟨A⟩
-  let fQ := (coefficientFunctor ℚ).map f
-  let g : X ⟶ X := (WithCoefficients.homLinearEquiv X X).symm (CoefficientHom.ofHom ℚ f)
-  let e : (coefficientFunctor ℚ).obj A ≅ X := eqToIso (coefficientFunctor_obj ℚ A)
-  have hi : IsIso fQ := hf.isIso_rational_coefficientFunctor_map
-  have hg : g = e.inv ≫ fQ ≫ e.hom :=
-    (eqToHom_coefficientFunctor_map_eq ℚ f).symm
-  have hu : IsUnit (CategoryTheory.End.of g) := by
-    apply (CategoryTheory.isUnit_iff_isIso _).mpr
-    rw [hg]
-    infer_instance
-  simpa only [WithCoefficients.endAlgEquiv_apply, g, LinearEquiv.apply_symm_apply,
-    CoefficientHom.endEquiv_ofHom] using hu.map (WithCoefficients.endAlgEquiv X)
+    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) :=
+  (isUnit_includeRight_iff_isIso_coefficientFunctor_map ℚ).mpr
+    hf.isIso_rational_coefficientFunctor_map
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

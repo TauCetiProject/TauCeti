@@ -343,10 +343,8 @@ theorem ofHom_eq_iff_exists_zpow_eq [Algebra ℤ R] (S : Submonoid ℤ) [IsLocal
     {f g : A ⟶ B} :
     ofHom R f = ofHom R g ↔ ∃ n : S, f ^ (n : ℤ) = g ^ (n : ℤ) := by
   cases Subsingleton.elim (inferInstance : Algebra ℤ R) (Ring.toIntAlgebra R)
-  let loc := TensorProduct.mk ℤ R (Additive (A ⟶ B)) 1
-  -- Express the two pure tensors as images under the localization map.
-  change loc (Additive.ofMul f) = loc (Additive.ofMul g) ↔ _
-  rw [IsLocalizedModule.eq_iff_exists S loc]
+  rw [ofHom_def, ofHom_def, ← TensorProduct.mk_apply, ← TensorProduct.mk_apply,
+    IsLocalizedModule.eq_iff_exists S (TensorProduct.mk ℤ R (Additive (A ⟶ B)) 1)]
   simp only [Submonoid.smul_def, ← ofMul_zpow, Additive.ofMul.injective.eq_iff]
 
 /-- Two integral homomorphisms have the same rational image exactly when some common nonzero
@@ -544,6 +542,27 @@ noncomputable def coefficientFunctorHomLinearEquiv (R : Type v) [CommRing R]
   (Linear.homCongr R (eqToIso (coefficientFunctor_obj R A))
     (eqToIso (coefficientFunctor_obj R B))).trans (WithCoefficients.homLinearEquiv ⟨A⟩ ⟨B⟩)
 
+/-- The Hom comparison for the coefficient functor sends identities to coefficient identities. -/
+@[simp] lemma coefficientFunctorHomLinearEquiv_id (R : Type v) [CommRing R]
+    (A : AbelianVariety K) :
+    coefficientFunctorHomLinearEquiv R A A (𝟙 ((coefficientFunctor R).obj A)) =
+      CoefficientHom.id R A := by
+  simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
+    Category.comp_id, Iso.inv_hom_id]
+  exact WithCoefficients.homLinearEquiv_id (⟨A⟩ : WithCoefficients R K)
+
+/-- The Hom comparison for the coefficient functor takes categorical composition to
+composition of coefficient homomorphisms. -/
+@[simp] lemma coefficientFunctorHomLinearEquiv_comp (R : Type v) [CommRing R]
+    {C : AbelianVariety K} (f : (coefficientFunctor R).obj A ⟶ (coefficientFunctor R).obj B)
+    (g : (coefficientFunctor R).obj B ⟶ (coefficientFunctor R).obj C) :
+    coefficientFunctorHomLinearEquiv R A C (f ≫ g) =
+      CoefficientHom.comp (coefficientFunctorHomLinearEquiv R A B f)
+        (coefficientFunctorHomLinearEquiv R B C g) := by
+  simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply]
+  rw [← WithCoefficients.homLinearEquiv_comp]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
 /-- Under the Hom comparison for the coefficient functor, a mapped integral homomorphism
 is its tensor with one. -/
 @[simp↓] lemma coefficientFunctorHomLinearEquiv_map (R : Type v) [CommRing R] (f : A ⟶ B) :
@@ -552,6 +571,24 @@ is its tensor with one. -/
   simp only [coefficientFunctorHomLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
     eqToIso.inv, eqToIso.hom, Category.assoc, eqToHom_coefficientFunctor_map_eq,
     LinearEquiv.apply_symm_apply]
+
+/-- An integral endomorphism maps to a unit of the scalar-extended endomorphism algebra
+exactly when it becomes an isomorphism in the coefficient category. -/
+theorem isUnit_includeRight_iff_isIso_coefficientFunctor_map (R : Type v) [CommRing R]
+    {f : A ⟶ A} :
+    IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] R ⊗[ℤ] End A) (End.ofHom f)) ↔
+      IsIso ((coefficientFunctor R).map f) := by
+  let X : WithCoefficients R K := ⟨A⟩
+  let g : X ⟶ X := (WithCoefficients.homLinearEquiv X X).symm (CoefficientHom.ofHom R f)
+  calc
+    _ ↔ IsUnit (WithCoefficients.endAlgEquiv X (CategoryTheory.End.of g)) := by
+      simp only [WithCoefficients.endAlgEquiv_apply, g, LinearEquiv.apply_symm_apply,
+        CoefficientHom.endEquiv_ofHom]
+    _ ↔ IsUnit (CategoryTheory.End.of g) := isUnit_map_iff _ _
+    _ ↔ IsIso g := CategoryTheory.isUnit_iff_isIso _
+    _ ↔ IsIso ((coefficientFunctor R).map f) := by
+      dsimp only [g]
+      rw [← eqToHom_coefficientFunctor_map_eq R f, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- An integral homomorphism becomes invertible with localized coefficients exactly when another
 integral homomorphism composes with it on both sides to multiplication by the same denominator. -/
