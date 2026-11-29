@@ -147,12 +147,12 @@ private def siegelAnalyticFactor (N : ℕ) [NeZero N] (v : Fin 2 → ZMod N) :
     ⟨fun τ : ℍ ↦ 1 - ω * 𝕢 N τ ^ (v 0).val,
       mem_analyticAtCuspSubring.mpr (analyticAt_cuspFunction_one_sub_mul_qParam_pow N _ ω)⟩ ^
         (12 * N) *
-    ⟨fun τ : ℍ ↦ qPochhammerFun N (N + (v 0).val) ω (𝕢 N τ),
-      mem_analyticAtCuspSubring.mpr (analyticAt_cuspFunction_qPochhammerFun hNR hN _ ω)⟩ ^
-        (12 * N) *
-    ⟨fun τ : ℍ ↦ qPochhammerFun N (N - (v 0).val) (ω ^ (N - 1)) (𝕢 N τ),
+    ⟨fun τ : ℍ ↦ shiftedQPochhammerFun N (N + (v 0).val) ω (𝕢 N τ),
       mem_analyticAtCuspSubring.mpr
-        (analyticAt_cuspFunction_qPochhammerFun hNR hN _ (ω ^ (N - 1)))⟩ ^ (12 * N)
+        (analyticAt_cuspFunction_shiftedQPochhammerFun hNR hN _ ω)⟩ ^ (12 * N) *
+    ⟨fun τ : ℍ ↦ shiftedQPochhammerFun N (N - (v 0).val) (ω ^ (N - 1)) (𝕢 N τ),
+      mem_analyticAtCuspSubring.mpr
+        (analyticAt_cuspFunction_shiftedQPochhammerFun hNR hN _ (ω ^ (N - 1)))⟩ ^ (12 * N)
 
 /-- Exact factorization
 `g_{v/N}(τ)^{12 N} = q_N^{siegelPowerCuspExponent N v} * (siegelAnalyticFactor N v : ℍ → ℂ) τ`. -/
@@ -189,8 +189,8 @@ private theorem siegelFunction_zmod_pow_twelve_mul_eq {N : ℕ} [NeZero N] (v : 
       mul_one, Complex.exp_natCast_mul]
     simp only [ω, ← pow_mul, mul_comm (6 * (v 0).val) (v 1).val, mul_assoc]
   rw [siegelFunction_eq_mul_tprod_mul_tprod _ τ.im_pos, Complex.exp_neg, hq1, hw,
-    tprod_one_sub_pow_succ_mul_eq_qPochhammerFun,
-    tprod_one_sub_pow_succ_mul_inv_eq_qPochhammerFun (v 0).val_lt.le ω
+    tprod_one_sub_pow_succ_mul_eq_shiftedQPochhammerFun,
+    tprod_one_sub_pow_succ_mul_inv_eq_shiftedQPochhammerFun (v 0).val_lt.le ω
       (Function.Periodic.qParam_ne_zero _), hω_inv]
   simp only [neg_mul, neg_pow, Even.neg_one_pow (⟨6 * N, by ring⟩ : Even (12 * N)), one_mul,
     mul_pow, hB, hph, siegelAnalyticFactor, Subring.coe_mul, Subring.coe_pow, Pi.mul_apply,
@@ -336,7 +336,7 @@ private theorem qExpansion_siegelAnalyticFactor {N : ℕ} [NeZero N] (v : Fin 2 
   have hNR : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   rw [← qExpansionRingHom_apply N (siegelAnalyticFactor N v)]
   simp only [siegelAnalyticFactor, map_mul, map_pow, qExpansionRingHom_apply, qExpansion_const,
-    qExpansion_one_sub_mul_qParam_pow hNR, qExpansion_qPochhammerFun hNR hN,
+    qExpansion_one_sub_mul_qParam_pow hNR, qExpansion_shiftedQPochhammerFun hNR hN,
     map_aeval_siegelPowerSeriesFactor]
 
 /-- **Diagonal cyclotomic action on the Laurent `q_N`-expansion of `g_{v/N}^{12N}`.**
@@ -515,10 +515,12 @@ theorem meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul 
       siegelPowerCuspExponent N
         (v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
           Matrix (Fin 2) (Fin 2) (ZMod N))) := by
-  let e := (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulLinearEquiv
+  let e := Matrix.SpecialLinearGroup.toLin'
+    (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose
   have hev : v ᵥ* (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :
       Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-    simpa [e] using e.injective.ne hv
+    simpa [e, Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply,
+      Matrix.mulVec_transpose] using e.injective.ne hv
   simp_rw [siegelFunction_zmod_pow_twelve_mul_smul (dvd_mul_left N 6) v γ]
   exact meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul hev
 

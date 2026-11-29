@@ -217,15 +217,15 @@ theorem prod_comp_siegelFunction_zmod_pow_twelve_mul_smul {M : Type*} [CommMonoi
         H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * k)) =
       ∏ v ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).erase 0,
         H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * k)) := by
-  let e := (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).vecMulLinearEquiv
+  let e := Matrix.SpecialLinearGroup.toLin'
+    (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose
   exact Finset.prod_univ_erase_equiv e.toEquiv (map_zero e)
     (fun v ↦ H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * k)))
     (fun w ↦ H (siegelFunction (fun i ↦ ((w i).val : ℝ) / N) τ ^ (12 * k)))
     fun v _ ↦ by
       rw [siegelFunction_zmod_pow_twelve_mul_smul hk]
-      exact congrArg (fun x : Fin 2 → ZMod N ↦
-        H (siegelFunction (fun i ↦ ((x i).val : ℝ) / N) τ ^ (12 * k)))
-        (Matrix.SpecialLinearGroup.vecMulLinearEquiv_apply _ v).symm
+      simp [e, Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply,
+        Matrix.mulVec_transpose]
 
 /-- For `[NeZero N]` and `τ` in the upper half-plane, `g_{a/N}(τ) = 0` if and only if
 `a ≡ 0 (mod N)`. -/
