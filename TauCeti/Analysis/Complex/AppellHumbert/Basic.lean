@@ -64,7 +64,9 @@ of line bundles; on theta functions, products and powers land in the theta funct
 and of the multiple (`TauCeti.AppellHumbertData.mul_mem_thetaSpace_add`,
 `TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul`), and so does `f (z + v) f (z - v)` for a
 theta function `f` of `D`
-(`TauCeti.AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul`).
+(`TauCeti.AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul`). The inverse of a
+nowhere-vanishing theta function is one of the negative
+(`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`).
 
 The convention for `H`, complex linear in the first variable with `E = Im H`, is that of
 `TauCeti.AlmostComplexStructure.RiemannForm.hermitian`, which builds `H` from an integral
@@ -220,6 +222,12 @@ theorem semichar_add_eq_circleExp_mul (l m : L) :
 @[simp]
 theorem semichar_apply_zero : D.semichar 0 = 1 := by
   simpa using D.semichar_add_eq_circleExp_mul_mul 0 0
+
+/-- The semicharacter at `-l` is the inverse of its value at `l`, as `E (l, -l) = 0`. -/
+@[simp]
+theorem semichar_apply_neg (l : L) : D.semichar (-l) = (D.semichar l)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  simpa using (D.semichar_add_eq_circleExp_mul l (-l)).symm
 
 /-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
 `χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
@@ -588,6 +596,14 @@ theorem apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul {f : V → ℂ} (hf : f
     rw [← exp_add, h_exp, sq, ← exp_add, two_mul]
   rw [h₁, h₂, factor_nsmul, factor_def, factor_def, factor_def]
   linear_combination ((D.semichar l : ℂ) ^ 2 * f (z + v) * f (z - v)) * h_prod
+
+variable {D} in
+/-- If `f` is a nowhere-vanishing theta function of an Appell–Humbert datum `D`, then `f⁻¹` is a
+theta function of `-D`. -/
+theorem inv_mem_thetaSpace_neg {f : V → ℂ} (hf : f ∈ D.thetaSpace) (hf_ne : ∀ z : V, f z ≠ 0) :
+    f⁻¹ ∈ (-D).thetaSpace :=
+  ⟨(differentiable_of_mem_thetaSpace hf).inv hf_ne, fun l z ↦ by
+    rw [Pi.inv_apply, Pi.inv_apply, apply_add_of_mem_thetaSpace hf l z, factor_neg, mul_inv]⟩
 
 variable {D D'} in
 /-- **Change of the symmetric part.** If two Appell–Humbert data have the same Riemann form and the

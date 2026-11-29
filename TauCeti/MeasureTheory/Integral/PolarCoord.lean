@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -298,8 +298,8 @@ the length of the unit circle, times its radial integral against `r`. No integra
 assumed: when one side is not integrable, neither is the other and both are `0`. -/
 theorem integral_fun_norm_complex (f : ℝ → F) :
     ∫ z : ℂ, f ‖z‖ = (2 * π) • ∫ r in Ioi (0 : ℝ), r • f r := by
-  rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex, measureReal_def,
-    Complex.volume_ball, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  rw [integral_fun_norm_addHaar volume f, Complex.finrank_real_complex,
+    Complex.volume_real_ball 0 zero_le_one, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
   norm_num
 
 end TauCeti
