@@ -59,6 +59,9 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
 * `Equiv.ker_permutationRepresentation`, `Equiv.comap_stabilizer_permutationRepresentation` and
   `Equiv.isPretransitive_range_permutationRepresentation_iff`: the kernel, the point stabilisers
   and the transitivity of the representation are those of the action.
+* `Equiv.smul_symm_of_permutationRepresentation_eq` and
+  `Equiv.fixedPermutationRepresentationEquiv`: transporting fixed points between
+  `permutationRepresentation e g` and the `G`-action on `α`.
 * `Equiv.natCard_range_permutationRepresentation`: a faithful representation has as many elements
   as `G`.
 * `Equiv.not_exists_map_conj_range_permutationRepresentation_eq`: faithful representations of a
@@ -154,6 +157,33 @@ theorem comap_stabilizer_permutationRepresentation (e : α ≃ β) (x : α) :
       MulAction.stabilizer G x := by
   ext g
   simp [MulAction.mem_stabilizer_iff]
+
+/-- If `e.permutationRepresentation g` fixes `x : β`, then `g` fixes `e.symm x` in `α`. -/
+theorem smul_symm_of_permutationRepresentation_eq (e : α ≃ β)
+    {g : G} {x : β} (hx : e.permutationRepresentation g x = x) :
+    g • e.symm x = e.symm x := by
+  simpa [permutationRepresentation_apply] using congrArg e.symm hx
+
+/-- Transporting fixed points between `e.permutationRepresentation g` on `β` and the `G`-action
+on `α` via `e.symm`. -/
+def fixedPermutationRepresentationEquiv (e : α ≃ β) (g : G) :
+    {x : β // e.permutationRepresentation g x = x} ≃ {y : α // g • y = y} :=
+  Equiv.subtypeEquiv e.symm fun x ↦ by
+    obtain ⟨y, rfl⟩ := e.surjective x
+    rw [e.symm_apply_apply, Equiv.permutationRepresentation_apply_eq_self_iff,
+      MulAction.mem_stabilizer_iff]
+
+/-- Evaluating `Equiv.fixedPermutationRepresentationEquiv` on `e y` gives `y`. -/
+@[simp] theorem fixedPermutationRepresentationEquiv_apply
+    (e : α ≃ β) (g : G) (y : α) (hy : e.permutationRepresentation g (e y) = e y) :
+    (e.fixedPermutationRepresentationEquiv g ⟨e y, hy⟩).val = y :=
+  e.symm_apply_apply y
+
+/-- Evaluating the inverse of `Equiv.fixedPermutationRepresentationEquiv` on `y` gives `e y`. -/
+@[simp] theorem fixedPermutationRepresentationEquiv_symm_apply
+    (e : α ≃ β) (g : G) (y : α) (hy : g • y = y) :
+    ((e.fixedPermutationRepresentationEquiv g).symm ⟨y, hy⟩).val = e y := by
+  simp [fixedPermutationRepresentationEquiv]
 
 /-- **The representation is transitive exactly when the action is.** -/
 @[simp]
