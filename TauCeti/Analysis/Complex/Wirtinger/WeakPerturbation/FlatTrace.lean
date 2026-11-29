@@ -30,6 +30,70 @@ open scoped ComplexConjugate ContDiff ENNReal Gradient InnerProductSpace NNReal
 
 namespace TauCeti
 
+/-- Localizing away from the circular arc turns zero flat trace into zero full boundary trace. -/
+private theorem localized_mem_w1p0_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ (∞ : ℝ≥0∞)) {r : ℝ} (hr : 0 < r)
+    {ψ : WithLp 2 (ℝ × ℝ) → ℝ} (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N)
+    (hψN : ∀ y ∈ halfDisc r, |ψ y| ≤ N) (hgN : ∀ y ∈ halfDisc r, ‖∇ ψ y‖ ≤ N)
+    (hψsupp : tsupport ψ ⊆ ball 0 r) (v : W1p volume (halfDisc r) p)
+    (htrace : v ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r) :
+    W1p.contDiffSMul ψ hψ hN hψN hgN v ∈ w1p0Submodule volume (halfDisc r) p := by
+  let E := WithLp 2 (ℝ × ℝ)
+  obtain ⟨L, hΩ⟩ := exists_isLipschitzDomainWith_halfDisc r
+  rw [W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ (isBounded_halfDisc r),
+    Lp.eq_zero_iff_ae_eq_zero]
+  have ht := (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff hp hΩ).1 htrace
+  have ht' := (ae_restrict_iff' (measurableSet_halfDiscFlatSegment r)).1 ht
+  have hν : (μHE[Module.finrank ℝ ℝ] : Measure E) ≤ μHE[1] := by
+    rw [Module.finrank_self]
+  have hle : (μHE[Module.finrank ℝ ℝ] : Measure E).restrict
+      (frontier (halfDisc r : Set E)) ≤ μHE[1] := Measure.restrict_le_self.trans hν
+  have htF := ht'.filter_mono (ae_mono hle)
+  filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ (isBounded_halfDisc r)
+    hψ hN hψN hgN v, htF, ae_restrict_mem isClosed_frontier.measurableSet]
+    with y hmul htv hy
+  rw [hmul, Pi.zero_apply]
+  rw [frontier_halfDisc hr] at hy
+  rcases hy with hy | hy
+  · rw [htv (mem_halfDiscFlatSegment.2 ⟨mem_closedBall_zero_iff.1 hy.1, hy.2⟩), mul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport (fun hs ↦
+      (mem_ball_zero_iff.1 (hψsupp hs)).ne (mem_sphere_zero_iff_norm.1 hy.1)), zero_mul]
+
+/-- Transport the zero extension back to complex coordinates. -/
+private theorem exists_pullback_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ℝ} (x : ℂ)
+    (w : W1p volume (halfDisc r) p) (hw : w ∈ w1p0Submodule volume (halfDisc r) p)
+    (v : W1p volume (halfDisc r) p) {ψ : WithLp 2 (ℝ × ℝ) → ℝ} {u : ℂ → ℂ}
+    (hlocal : ∀ᵐ y ∂volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ))),
+      W1p.value w y = ψ y • W1p.value v y)
+    (hv : W1p.value v =ᵐ[volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))]
+      fun y ↦ (u ((halfDiscChart x).symm y)).im) :
+    ∃ (wC : ℂ → ℝ) (DwC : ℂ → ℂ →L[ℝ] ℝ), HasWeakFDerivOn volume ⊤ wC DwC ∧
+      wC =ᵐ[volume] fun z ↦ (halfDisc r : Set (WithLp 2 (ℝ × ℝ))).indicator
+        (fun y ↦ ψ y * (u ((halfDiscChart x).symm y)).im) (halfDiscChart x z) := by
+  let E := WithLp 2 (ℝ × ℝ)
+  let e := halfDiscChart x
+  have he : MeasurePreserving e volume volume := e.measurePreserving
+  let w₀ : W1p0 volume (halfDisc r) p := ⟨w, hw⟩
+  let wE : W1p volume (⊤ : Opens E) p := W1p0.extendByZeroL le_top w₀
+  let wC := W1p.compAffineIsometryEquivL e (U := ⊤) (V := ⊤) (by simp) wE
+  have hwC := W1p.value_compAffineIsometryEquivL_ae e (U := ⊤) (V := ⊤) (by simp) wE
+  have hzero := W1p0.value_extendByZeroL_top_ae w₀
+  have hkey : (W1p.value wE : E → ℝ) =ᵐ[volume]
+      (halfDisc r : Set E).indicator (fun y ↦ ψ y * (u (e.symm y)).im) := by
+    refine hzero.trans ?_
+    have h₁ := (ae_restrict_iff' (halfDisc r).isOpen.measurableSet).1 hv
+    have h₂ := (ae_restrict_iff' (halfDisc r).isOpen.measurableSet).1 hlocal
+    filter_upwards [h₁, h₂] with y hy hy'
+    by_cases hyD : y ∈ halfDisc r
+    · rw [indicator_of_mem hyD, indicator_of_mem hyD]
+      change W1p.value w y = _
+      rw [hy' hyD, hy hyD, smul_eq_mul]
+    · simp only [indicator_of_notMem hyD]
+  have hwC' := (by simpa [wC] using hwC :
+      (W1p.value wC : ℂ → ℝ) =ᵐ[volume] fun z ↦ W1p.value wE (e z)).trans
+      (he.quasiMeasurePreserving.ae_eq_comp hkey)
+  exact ⟨W1p.value wC, fun z ↦ innerSL ℝ (W1p.gradient wC z), W1p.hasWeakFDerivOn wC, hwC'⟩
+
 /-- On an inner disc, the imaginary component with zero flat trace admits a weakly differentiable
 extension equal to the original component on the upper half and zero on the lower half. -/
 private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -42,7 +106,6 @@ private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
       v₀ =ᵐ[volume.restrict (ball x ρ)] {z : ℂ | 0 < z.im}.indicator (fun z ↦ (u z).im) := by
   let E := WithLp 2 (ℝ × ℝ)
   let e := halfDiscChart x
-  have he : MeasurePreserving e volume volume := e.measurePreserving
   obtain ⟨ψ, hψ, hψr, hψone, hψc, hψsupp⟩ :=
     (isCompact_closedBall (0 : E) ρ).exists_contDiff_cutoff isOpen_ball
       (closedBall_subset_ball hρr)
@@ -58,47 +121,10 @@ private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
     rw [norm_gradient_eq_norm_fderiv]
     exact (hM (mem_range_self y)).trans (le_max_right _ _)
   let w := W1p.contDiffSMul ψ hψ hN hψN hgN v
-  obtain ⟨L, hΩ⟩ := exists_isLipschitzDomainWith_halfDisc r
-  have hw : w ∈ w1p0Submodule volume (halfDisc r) p := by
-    rw [W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ (isBounded_halfDisc r),
-      Lp.eq_zero_iff_ae_eq_zero]
-    have ht := (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff hp hΩ).1 htrace
-    have ht' := (ae_restrict_iff' (measurableSet_halfDiscFlatSegment r)).1 ht
-    have hν : (μHE[Module.finrank ℝ ℝ] : Measure E) ≤ μHE[1] := by
-      rw [Module.finrank_self]
-    have hle : (μHE[Module.finrank ℝ ℝ] : Measure E).restrict
-        (frontier (halfDisc r : Set E)) ≤ μHE[1] := Measure.restrict_le_self.trans hν
-    have htF := ht'.filter_mono (ae_mono hle)
-    filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ (isBounded_halfDisc r)
-      hψ hN hψN hgN v, htF, ae_restrict_mem isClosed_frontier.measurableSet]
-      with y hmul htv hy
-    rw [hmul, Pi.zero_apply]
-    rw [frontier_halfDisc hr] at hy
-    rcases hy with hy | hy
-    · rw [htv (mem_halfDiscFlatSegment.2 ⟨mem_closedBall_zero_iff.1 hy.1, hy.2⟩), mul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport (fun hs ↦
-        (mem_ball_zero_iff.1 (hψsupp hs)).ne (mem_sphere_zero_iff_norm.1 hy.1)), zero_mul]
-  let w₀ : W1p0 volume (halfDisc r) p := ⟨w, hw⟩
-  let wE : W1p volume (⊤ : Opens E) p := W1p0.extendByZeroL le_top w₀
-  let wC := W1p.compAffineIsometryEquivL e (U := ⊤) (V := ⊤) (by simp) wE
-  have hwC := W1p.value_compAffineIsometryEquivL_ae e (U := ⊤) (V := ⊤) (by simp) wE
-  have hzero := W1p0.value_extendByZeroL_top_ae w₀
-  have hlocal := W1p.value_contDiffSMul_ae hψ hN hψN hgN v
-  have hkey : (W1p.value wE : E → ℝ) =ᵐ[volume]
-      (halfDisc r : Set E).indicator (fun y ↦ ψ y * (u (e.symm y)).im) := by
-    refine hzero.trans ?_
-    have h₁ := (ae_restrict_iff' (halfDisc r).isOpen.measurableSet).1 hv
-    have h₂ := (ae_restrict_iff' (halfDisc r).isOpen.measurableSet).1 hlocal
-    filter_upwards [h₁, h₂] with y hy hy'
-    by_cases hyD : y ∈ halfDisc r
-    · rw [indicator_of_mem hyD, indicator_of_mem hyD]
-      change W1p.value w y = _
-      rw [hy' hyD, hy hyD, smul_eq_mul]
-    · simp only [indicator_of_notMem hyD]
-  have hwC' := (by simpa [wC] using hwC :
-      (W1p.value wC : ℂ → ℝ) =ᵐ[volume] fun z ↦ W1p.value wE (e z)).trans
-      (he.quasiMeasurePreserving.ae_eq_comp hkey)
-  refine ⟨W1p.value wC, fun z ↦ innerSL ℝ (W1p.gradient wC z), W1p.hasWeakFDerivOn wC, ?_⟩
+  have hw := localized_mem_w1p0_of_zeroFlatTrace hp hr hψ hN hψN hgN hψsupp v htrace
+  obtain ⟨wC, DwC, hDwC, hwC'⟩ := exists_pullback_zeroExtension x w hw v
+    (W1p.value_contDiffSMul_ae hψ hN hψN hgN v) hv
+  refine ⟨wC, DwC, hDwC, ?_⟩
   filter_upwards [ae_restrict_of_ae hwC', ae_restrict_mem isOpen_ball.measurableSet] with z hz hzB
   have hnorm : ‖e z‖ = dist z x := by
     rw [← dist_zero_right, ← halfDiscChart_self x]
@@ -110,7 +136,7 @@ private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
     simp only [mem_preimage, e, AffineIsometryEquiv.symm_apply_apply, SetLike.mem_coe,
       upperHalfDisc, Opens.mem_upperHalf, Opens.mem_mk]
     exact and_iff_right (ball_subset_ball hρr.le hzB)
-  rw [hz, Function.comp_apply]
+  rw [hz]
   by_cases him : 0 < z.im
   · rw [indicator_of_mem (hd.2 him), indicator_of_mem him, hψz, one_mul, e.symm_apply_apply]
   · rw [indicator_of_notMem (mt hd.1 him), indicator_of_notMem him]
@@ -121,6 +147,18 @@ private theorem conj_mem_ball {x z : ℂ} {r : ℝ} (hx : x.im = 0) (hz : z ∈ 
   have h : conj x = x := Complex.ext (by simp) (by simp [hx])
   rw [mem_ball, ← h]
   exact (conjLIE.isometry.dist_eq z x).trans_lt (mem_ball.1 hz)
+
+/-- Conjugation preserves volume restricted to a disc with real centre. -/
+private theorem conj_measurePreserving_restrict_ball {x : ℂ} (hx : x.im = 0) (ρ : ℝ) :
+    MeasurePreserving (conjLIE : ℂ → ℂ)
+      (volume.restrict (ball x ρ)) (volume.restrict (ball x ρ)) := by
+  have hpre : (conjLIE : ℂ → ℂ) ⁻¹' ball x ρ = ball x ρ := by
+    ext z
+    change conj z ∈ ball x ρ ↔ z ∈ ball x ρ
+    exact ⟨fun hz ↦ by simpa using conj_mem_ball hx hz, conj_mem_ball hx⟩
+  have hmp := conjLIE.measurePreserving.restrict_preimage_emb
+    conjLIE.toHomeomorph.measurableEmbedding (ball x ρ)
+  rwa [hpre] at hmp
 
 /-- If the reflection is weakly differentiable, its derivative almost everywhere is determined
 by the original upper derivative and the chain rule on the lower half. -/
@@ -196,14 +234,7 @@ theorem hasWeakFDerivOn_conjReflection_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (
   have hOdd := (hDw.mono (le_top : U ≤ ⊤)).sub
     (hDw.comp_continuousLinearEquiv conjCLE hpres (fun _ _ ↦ trivial : MapsTo conjCLE U ⊤))
   have hSum := (hEven.clm_comp ofRealCLM).add (hOdd.clm_comp (I • ofRealCLM))
-  have hpre : (conjLIE : ℂ → ℂ) ⁻¹' (U : Set ℂ) = U := by
-    ext z
-    change conj z ∈ U ↔ z ∈ U
-    exact ⟨fun hz ↦ by simpa using hU (conj z) hz, hU z⟩
-  have hmp := conjLIE.measurePreserving.restrict_preimage_emb
-    conjLIE.toHomeomorph.measurableEmbedding (U : Set ℂ)
-  rw [hpre] at hmp
-  have hwc := hmp.quasiMeasurePreserving.ae_eq_comp hw
+  have hwc := (conj_measurePreserving_restrict_ball hx ρ).quasiMeasurePreserving.ae_eq_comp hw
   refine hasWeakFDerivOn_conjReflection_of_exists hU hD' (hSum.congr_ae ?_)
   filter_upwards [hw, hwc, ae_restrict_of_ae Complex.ae_im_ne_zero] with z hz hzc h0
   change ↑(planarReflection d (fun z ↦ (u z).re) z) +

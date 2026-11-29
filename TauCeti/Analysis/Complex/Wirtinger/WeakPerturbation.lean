@@ -134,6 +134,33 @@ private theorem norm_crExpression_le {A : ℂ → F →L[ℝ] F} {δ : ℝ≥0} 
       add_le_add h1 ((hAt _).trans (mul_le_mul_of_nonneg_left hI (by positivity)))
     _ = (2 + (δ : ℝ)) * ‖D z‖ := by ring
 
+/-- A compact subset of an open set has an open neighbourhood with a uniform margin. -/
+private theorem exists_open_with_margin {U K : Set ℂ} (hK : IsCompact K) (hU : IsOpen U)
+    (hKU : K ⊆ U) :
+    ∃ V : Set ℂ, IsOpen V ∧ K ⊆ V ∧ V ⊆ U ∧
+      ∃ ε > 0, ∀ z ∈ V, closedBall z ε ⊆ U := by
+  obtain ⟨ε, hε, hεU⟩ := hK.exists_cthickening_subset_open hU hKU
+  let V := thickening (ε / 2) K
+  have hVo : IsOpen V := isOpen_thickening
+  have hKV : K ⊆ V := self_subset_thickening (half_pos hε) K
+  have hball (z : ℂ) (hz : z ∈ V) : closedBall z (ε / 2) ⊆ U := by
+    obtain ⟨x, hx, hxz⟩ := mem_thickening_iff.1 hz
+    intro w hw
+    apply hεU
+    apply thickening_subset_cthickening
+    exact mem_thickening_iff.2 ⟨x, hx, (dist_triangle w z x).trans_lt
+      (by rw [mem_closedBall] at hw; linarith)⟩
+  have hVU : V ⊆ U := fun z hz ↦ hball z hz (mem_closedBall_self (half_pos hε).le)
+  exact ⟨V, hVo, hKV, hVU, ε / 2, half_pos hε, hball⟩
+
+omit [CompleteSpace F] in
+private theorem eLpNorm_half_smul_le (g : ℂ → F) (p : ℝ≥0∞) (μ : Measure ℂ) :
+    eLpNorm ((2 : ℂ)⁻¹ • g) p μ ≤ eLpNorm g p μ := by
+  rw [eLpNorm_const_smul]
+  apply mul_le_of_le_one_left'
+  rw [← ofReal_norm ((2 : ℂ)⁻¹), norm_inv, Complex.norm_two]
+  norm_num
+
 /-- Interior estimate for the strong Sobolev reading of `∂ₛu + A ∂ₜu = f`. The coefficient is a
 measurable family of real-linear maps within a fixed distance of multiplication by `I`.
 The threshold depends only on the exponent and target. The estimate holds on compact subsets
@@ -152,18 +179,7 @@ theorem exists_eLpNorm_weakFDeriv_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p
     exists_eLpNorm_fderiv_le_of_norm_sub_I_smul_le (F := F) hp hp_top
   let : Fact (1 ≤ p) := ⟨hp.le⟩
   refine ⟨δ, hδ, fun U K hK hKU ↦ ?_⟩
-  obtain ⟨ε, hε, hεU⟩ := hK.exists_cthickening_subset_open U.isOpen hKU
-  let V := thickening (ε / 2) K
-  have hVo : IsOpen V := isOpen_thickening
-  have hKV : K ⊆ V := self_subset_thickening (half_pos hε) K
-  have hball (z : ℂ) (hz : z ∈ V) : closedBall z (ε / 2) ⊆ U := by
-    obtain ⟨x, hx, hxz⟩ := mem_thickening_iff.1 hz
-    intro w hw
-    apply hεU
-    apply thickening_subset_cthickening
-    exact mem_thickening_iff.2 ⟨x, hx, (dist_triangle w z x).trans_lt
-      (by rw [mem_closedBall] at hw; linarith)⟩
-  have hVU : V ⊆ U := fun z hz ↦ hball z hz (mem_closedBall_self (half_pos hε).le)
+  obtain ⟨V, hVo, hKV, hVU, ε, hε, hball⟩ := exists_open_with_margin hK U.isOpen hKU
   obtain ⟨C, hC⟩ := hEstimate hVo hK hKV 0
   refine ⟨C, fun u f D A hD hu hDp hA hAδ heq ↦ ?_⟩
   let μ := (volume : Measure ℂ).restrict V
@@ -172,8 +188,7 @@ theorem exists_eLpNorm_weakFDeriv_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p
   have hAV : AEStronglyMeasurable A μ := hA.mono_measure hμ
   have ha (z : ℂ) (hz : z ∈ V) := hAδ z (hVU hz)
   obtain ⟨v, hv, hvLp, hvlim, hDlim⟩ :=
-    exists_smooth_tendsto_weakFDeriv hp.le hp_top hVo.measurableSet hVU (half_pos hε)
-      hball hD hu hDp
+    exists_smooth_tendsto_weakFDeriv hp.le hp_top hVo.measurableSet hVU hε hball hD hu hDp
   have hDlimK : Tendsto (fun n ↦ eLpNorm (fderiv ℝ (v n) - D) p (volume.restrict K))
       atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hDlim
@@ -198,11 +213,7 @@ theorem exists_eLpNorm_weakFDeriv_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p
     refine (hC (v n) A 0 (hv n).contDiffOn ha (by simp)).trans ?_
     simp only [Pi.zero_apply, zero_apply, add_zero]
     gcongr
-    change eLpNorm ((2 : ℂ)⁻¹ • crExpression A (fderiv ℝ (v n))) p μ ≤ _
-    rw [eLpNorm_const_smul]
-    apply mul_le_of_le_one_left'
-    rw [← ofReal_norm ((2 : ℂ)⁻¹), norm_inv, Complex.norm_two]
-    norm_num
+    exact eLpNorm_half_smul_le (crExpression A (fderiv ℝ (v n))) p μ
   have hleft := tendsto_eLpNorm_of_sub (fun n ↦ (hvLp n).2.mono_measure hKm)
     (hDp.mono_measure (hKm.trans hμ)) hDlimK
   have hright := (tendsto_eLpNorm_of_sub (fun n ↦ hmem _ (hvLp n).2)
