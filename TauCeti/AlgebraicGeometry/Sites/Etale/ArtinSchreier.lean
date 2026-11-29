@@ -359,10 +359,7 @@ private theorem artinSchreierConstantToKernel_isIso (p : ℕ) [Fact p.Prime]
   ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
     (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify
       (artinSchreierConstants S p)) <| by
-      rw [show (sheafToPresheaf (smallEtaleTopology S) AddCommGrpCat.{u}).map
-          (artinSchreierConstantToKernel S p hchar) =
-            (artinSchreierConstantToKernel S p hchar).hom from rfl,
-        artinSchreierConstantToKernel_hom]
+      rw [ObjectProperty.ι_map, artinSchreierConstantToKernel_hom]
       erw [toSheafify_sheafifyLift]
       exact (smallEtaleTopology S).W_of_isLocallyBijective (artinSchreierConstToKernel S p hchar)
 
