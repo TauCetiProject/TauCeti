@@ -86,6 +86,12 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
     mul_pow, Real.norm_eq_abs, sq_abs]
   ring
 
+/-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
+theorem norm_add_smul_sq (x ξ : F) (t : ℝ) :
+    ‖x + t • ξ‖ ^ 2 = ‖x‖ ^ 2 + 2 * t * ⟪x, ξ⟫ + t ^ 2 * ‖ξ‖ ^ 2 := by
+  rw [← sub_zero (x + t • ξ), norm_add_smul_sub_sq, sub_zero, real_inner_comm ξ x]
+  ring
+
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/
 theorem mul_norm_sq_add_mul_norm_sub_sq {a b : ℝ} (hab : a + b ≠ 0) (x y : F) :
