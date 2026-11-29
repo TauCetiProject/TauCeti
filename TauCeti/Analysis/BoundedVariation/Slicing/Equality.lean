@@ -30,7 +30,7 @@ each noninterval section in a family `A` costs an extra `2 √(1 - ‖φ‖²)` 
 Replacing `φ` by `(1 - τ) • φ` with `0 ≤ τ ≤ 1` multiplies the slicing functional by `1 - τ`
 while keeping a uniform transverse bonus `2 √(2 τ - τ²) |A|`. Optimizing over `τ ∈ [0, 1]` yields
 `(iSup)² + 4 |A|² ≤ P(s)²`
-(`MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter`).
+(`MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq`).
 When `P(s)` is finite and at most this supremum, cancelling `P(s)²` forces `|A| = 0`, so almost
 every line section of `s` agrees almost everywhere with an interval
 (`TauCeti.ae_lineSection_ordConnected_of_perimeter_le_iSup`).
@@ -176,11 +176,39 @@ theorem
   exact iSup_le fun φ ↦ hs.one_sub_mul_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he
     hbad hτ₀ hτ₁ φ.val φ.property
 
+/-- Convert a scaled `ℝ≥0∞` excess family `(1 - τ) a + 2 √(2 τ - τ²) b ≤ c` for finite `a, b, c`
+into the Pythagorean inequality `a² + 4 b² ≤ c²`. -/
+private theorem sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le {a b c : ℝ≥0∞}
+    (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc : c ≠ ⊤)
+    (h : ∀ {τ : ℝ}, 0 ≤ τ → τ ≤ 1 →
+      ENNReal.ofReal (1 - τ) * a + 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * b ≤ c) :
+    a ^ 2 + 4 * b ^ 2 ≤ c ^ 2 := by
+  have hreal : a.toReal ^ 2 + 4 * b.toReal ^ 2 ≤ c.toReal ^ 2 := by
+    have hsq : a.toReal ^ 2 + (2 * b.toReal) ^ 2 ≤ c.toReal ^ 2 := by
+      refine (sq_add_sq_le_sq_iff_forall_mul_add_mul_le ENNReal.toReal_nonneg (by positivity)
+        ENNReal.toReal_nonneg).2 fun c' s' hc0 hs'0 hcs ↦ ?_
+      have hc1 : c' ≤ 1 := by nlinarith [sq_nonneg s']
+      have hlt := ENNReal.toReal_mono hc (h (sub_nonneg.2 hc1) (by linarith))
+      rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ha)
+          (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top) hb),
+        ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hlt
+      have h1 : 1 - (1 - c') = c' := by ring
+      have h2 : 2 * (1 - c') - (1 - c') ^ 2 = s' ^ 2 := by linarith
+      rw [h1, h2, Real.sqrt_sq hs'0, ENNReal.toReal_ofReal hc0, ENNReal.toReal_ofReal hs'0] at hlt
+      linarith
+    linarith
+  have hof := ENNReal.ofReal_le_ofReal hreal
+  rw [ENNReal.ofReal_add (sq_nonneg _) (by positivity), ENNReal.ofReal_mul (by norm_num),
+    ENNReal.ofReal_ofNat, ENNReal.ofReal_pow ENNReal.toReal_nonneg,
+    ENNReal.ofReal_pow ENNReal.toReal_nonneg, ENNReal.ofReal_pow ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal ha, ENNReal.ofReal_toReal hb, ENNReal.ofReal_toReal hc] at hof
+  exact hof
+
 /-- **Pythagorean noninterval excess in the slicing supremum.** For any null-measurable set `s` of
 finite volume, a unit vector `e`, and any family `A ⊆ (ℝ ∙ e)ᗮ` of line sections of `s` along `e`
 that, for almost every `y ∈ A`, do not agree almost everywhere with any order-connected set, the
 square of the slicing supremum plus `4 |A|²` is at most `P(s)²`. -/
-theorem _root_.MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter
+theorem _root_.MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq
     {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1)
     {A : Set (ℝ ∙ e)ᗮ}
     (hbad : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ A →
@@ -204,33 +232,13 @@ theorem _root_.MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le
   have h2A : 2 * volume A ≤ P := by
     have h1 := hs.one_sub_mul_iSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
       (τ := 1) zero_le_one le_rfl
-    rw [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add] at h1
-    norm_num at h1
-    exact h1
-  have hA_fin : volume A ≠ ⊤ := fun htop ↦ hPfin (top_unique (by simpa [htop] using h2A))
-  set p := P.toReal; set p₀ := P₀.toReal; set a := (volume A).toReal
-  have hp0 : 0 ≤ p := ENNReal.toReal_nonneg
-  have hp₀0 : 0 ≤ p₀ := ENNReal.toReal_nonneg
-  have ha0 : 0 ≤ a := ENNReal.toReal_nonneg
-  have hreal : p₀ ^ 2 + 4 * a ^ 2 ≤ p ^ 2 := by
-    have hsq : p₀ ^ 2 + (2 * a) ^ 2 ≤ p ^ 2 := by
-      refine (sq_add_sq_le_sq_iff_forall_mul_add_mul_le hp₀0 (by positivity) hp0).2
-        fun c s' hc0 hs'0 hcs ↦ ?_
-      have hc1 : c ≤ 1 := by nlinarith [sq_nonneg s']
-      have hlt := ENNReal.toReal_mono hPfin
-        (hs.one_sub_mul_iSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
-          (τ := 1 - c) (sub_nonneg.2 hc1) (by linarith))
-      rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hP₀_fin)
-        (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num) ENNReal.ofReal_ne_top) hA_fin)] at hlt
-      have h1 : 1 - (1 - c) = c := by ring
-      have h2 : 2 * (1 - c) - (1 - c) ^ 2 = s' ^ 2 := by linarith
-      rw [h1, h2, Real.sqrt_sq hs'0] at hlt
-      have hlt' : c * p₀ + 2 * s' * a ≤ p := by simpa [p, p₀, a, hc0, hs'0] using hlt
-      linarith
-    linarith
-  have hof := ENNReal.ofReal_le_ofReal hreal
-  rw [ENNReal.ofReal_add (sq_nonneg p₀) (mul_nonneg (by positivity) (sq_nonneg a))] at hof
-  simpa [p, p₀, a, hp0, hp₀0, ha0, hPfin, hP₀_fin, hA_fin] using hof
+    rwa [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add, mul_one, one_pow,
+      show (2 : ℝ) - 1 = 1 by ring, Real.sqrt_one, ENNReal.ofReal_one, mul_one] at h1
+  have hA_fin : volume A ≠ ⊤ := fun htop ↦
+    hPfin (top_unique (by rwa [htop, ENNReal.mul_top (by norm_num)] at h2A))
+  exact sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
+    fun hτ0 hτ1 ↦ hs.one_sub_mul_iSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
+      hτ0 hτ1
 
 /-- **Equality in the joint slicing inequality forces interval sections.** Let `s` be a
 null-measurable set of finite volume and finite perimeter and `e` a unit vector. If `P(s)` is at
@@ -254,7 +262,7 @@ theorem ae_lineSection_ordConnected_of_perimeter_le_iSup {s : Set E}
   have hle : perimeter volume ⊤ s ^ 2 + 4 * volume A ^ 2 ≤ perimeter volume ⊤ s ^ 2 + 0 := by
     simpa only [add_zero] using
       (add_le_add (pow_le_pow_left' h 2) le_rfl).trans
-        (hs.iSup_sq_add_four_mul_volume_sq_le_perimeter hfin e he (.of_forall fun _ ↦ id))
+        (hs.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq hfin e he (.of_forall fun _ ↦ id))
   have h4 : 4 * volume A ^ 2 ≤ 0 :=
     (WithTop.add_le_add_iff_left (ENNReal.pow_ne_top hP)).1 hle
   have hA0 : volume A = 0 := by simpa using h4

@@ -24,8 +24,8 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
    sections that, for almost every `y ∈ A`, do not agree almost everywhere with any interval
    (`OrdConnected` set) satisfies
    `(1 - δ) P(S_e s) + 2 √(2 δ - δ²) |A| ≤ P(s)`
-   (`TauCeti.ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter`). Rewriting
-   `MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter` via
+   (`TauCeti.one_sub_mul_perimeter_steinerSymmetrization_add_two_mul_sqrt_mul_volume_le_perimeter`).
+   Rewriting `MeasureTheory.NullMeasurableSet.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq` via
    `TauCeti.perimeter_steinerSymmetrization_eq_iSup` gives the parameter-free Pythagorean excess
    inequality `P(S_e s)² + 4 |A|² ≤ P(s)²`
    (`TauCeti.perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le`), which holds in
@@ -66,7 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 finite volume, a unit vector `e`, any family `A ⊆ (ℝ ∙ e)ᗮ` of sections that, for almost every
 `y ∈ A`, do not agree almost everywhere with any interval (`OrdConnected` set), and `δ ∈ [0, 1]`,
 `(1 - δ) P(S_e s) + 2 √(2 δ - δ²) |A| ≤ P(s)`. -/
-theorem ofReal_mul_perimeter_steinerSymmetrization_add_le_perimeter
+theorem one_sub_mul_perimeter_steinerSymmetrization_add_two_mul_sqrt_mul_volume_le_perimeter
     (e : E) (he : ‖e‖ = 1) {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤)
     {A : Set (ℝ ∙ e)ᗮ}
     (hbad : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, y ∈ A →
@@ -91,7 +91,7 @@ theorem perimeter_steinerSymmetrization_sq_add_four_mul_volume_sq_le
     perimeter volume ⊤ (steinerSymmetrization e he s) ^ 2 + 4 * volume A ^ 2 ≤
       perimeter volume ⊤ s ^ 2 := by
   rw [perimeter_steinerSymmetrization_eq_iSup e he hs hfin]
-  exact hs.iSup_sq_add_four_mul_volume_sq_le_perimeter hfin e he hbad
+  exact hs.iSup_sq_add_four_mul_volume_sq_le_perimeter_sq hfin e he hbad
 
 /-- **Pythagorean noninterval excess for the full family of noninterval sections.** For any
 null-measurable set `s` of finite volume and any unit vector `e`,

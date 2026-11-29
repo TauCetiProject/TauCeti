@@ -475,6 +475,16 @@ theorem ContDiffBump.norm_normed_convolution_le {G F : Type*} [NormedAddCommGrou
     TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
       ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
+private theorem ContDiffBump.norm_normed_convolution_eq_zero_of_not_integrable
+    {G F' : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [HasContDiffBump G]
+    [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (ρ : ContDiffBump (0 : G)) {g : G → F'} {x : G}
+    (h : ¬(Integrable (fun t => ρ.normed μ t • g (x - t)) μ ∧ CompleteSpace F')) :
+    ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ = 0 := by
+  rcases not_and_or.1 h with hi | hc
+  · simp only [convolution_def, lsmul_apply, integral_undef hi, norm_zero]
+  · simp only [convolution_def, lsmul_apply, integral_of_not_completeSpace hc, norm_zero]
+
 /-- Convolution with a nonnegative normalized bump preserves an almost-everywhere `L²`-product bound
 `‖f₁ y‖² + ‖f₂ y‖² ≤ M`. -/
 theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_le
@@ -486,8 +496,6 @@ theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_l
     ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖ ^ 2 + ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖ ^ 2 ≤ M := by
   obtain ⟨y₀, hy₀⟩ := hM.exists
   have hM0 : 0 ≤ M := (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans hy₀
-  set A := ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x‖
-  set B := ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x‖
   have hf₁ : ∀ᵐ y ∂μ, ‖f₁ y‖ ≤ √M :=
     hM.mono fun y hy => Real.le_sqrt_of_sq_le (by linarith [hy, sq_nonneg ‖f₂ y‖])
   have hf₂ : ∀ᵐ y ∂μ, ‖f₂ y‖ ≤ √M :=
@@ -518,18 +526,10 @@ theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_l
             exact (WithLp.prod_norm_sq_eq_of_L2 _).symm
         _ ≤ (√M) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hfM x) 2
         _ = M := Real.sq_sqrt hM0
-    · have hB : B = 0 := by
-        rcases not_and_or.1 h2 with h2i | h2c
-        · simp only [B, convolution_def, lsmul_apply, integral_undef h2i, norm_zero]
-        · simp only [B, convolution_def, lsmul_apply, integral_of_not_completeSpace h2c, norm_zero]
-      rw [hB, zero_pow two_ne_zero, add_zero]
+    · rw [ρ.norm_normed_convolution_eq_zero_of_not_integrable h2, zero_pow two_ne_zero, add_zero]
       exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₁ x) 2).trans_eq
         (Real.sq_sqrt hM0)
-  · have hA : A = 0 := by
-      rcases not_and_or.1 h1 with h1i | h1c
-      · simp only [A, convolution_def, lsmul_apply, integral_undef h1i, norm_zero]
-      · simp only [A, convolution_def, lsmul_apply, integral_of_not_completeSpace h1c, norm_zero]
-    rw [hA, zero_pow two_ne_zero, zero_add]
+  · rw [ρ.norm_normed_convolution_eq_zero_of_not_integrable h1, zero_pow two_ne_zero, zero_add]
     exact (pow_le_pow_left₀ (norm_nonneg _) (ρ.norm_normed_convolution_le hf₂ x) 2).trans_eq
       (Real.sq_sqrt hM0)
 
