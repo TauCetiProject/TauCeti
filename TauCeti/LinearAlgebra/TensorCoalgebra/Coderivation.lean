@@ -255,7 +255,8 @@ most `n`. -/
 theorem pow_coderiv_apply_eq_zero_of_mem_filtration {F : ReducedTensorWords R M →ₗ[R] M}
     (hF : F ∘ₗ ofLetter R M = 0) {n : ℕ} {z : ReducedTensorWords R M}
     (hz : z ∈ filtration R M n) : (coderiv R F ^ n) z = 0 :=
-  pow_apply_eq_zero_of_filtration_lowering R M _ (coderiv_filtration_lowering R F hF) hz
+  Module.End.pow_apply_eq_zero_of_filtration_lowering (coderiv R F) (filtration_zero R M)
+    (fun i _ ↦ coderiv_filtration_lowering R F hF i) hz
 
 
 /-- A linear endomorphism of the reduced tensor coalgebra is a *coderivation* when it satisfies

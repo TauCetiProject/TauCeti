@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RingTheory.Idempotents.Correction
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Idempotents
@@ -109,6 +109,45 @@ theorem coefficientProjector_comp_eq (d : ℕ) {young selector : Module.End R V}
   simp only [coefficientProjector_def, LinearMap.comp_apply, hv]
   exact LinearMap.congr_fun hy _
 
+/-- On a successive quotient `T ⧸ S.comap T.subtype`, the global corrected projector induces
+the product of the induced Young operator and selector when the latter is idempotent.
+For a filtration, take `S = F i` and `T = F (i + 1)`. -/
+theorem coefficientProjector_mapQ_restrict_eq {d : ℕ} (hd : d ≠ 0)
+    {young selector : Module.End R V} {S T : Submodule R V}
+    (hyS : S ≤ S.comap young) (hsS : S ≤ S.comap selector)
+    (hyT : T ≤ T.comap young) (hsT : T ≤ T.comap selector) :
+    let Q := S.comap T.subtype
+    let y : Module.End R T := young.restrict (fun _ hv ↦ hyT hv)
+    let s : Module.End R T := selector.restrict (fun _ hv ↦ hsT hv)
+    let yQ : Module.End R (T ⧸ Q) := Q.mapQ Q y (fun _ hv ↦ hyS hv)
+    let sQ : Module.End R (T ⧸ Q) := Q.mapQ Q s (fun _ hv ↦ hsS hv)
+    IsIdempotentElem sQ →
+      Q.mapQ Q ((coefficientProjector d young selector).restrict (p := T) (q := T) (fun v hv ↦ by
+        rw [coefficientProjector_def, comp_apply]
+        exact hyT (aeval_apply_smul_mem_of_le_comap hv _ selector hsT))) (by
+          intro v hv
+          simp only [Submodule.mem_comap, Q, Submodule.subtype_apply, coe_restrict_apply,
+            coefficientProjector_def, comp_apply]
+          exact hyS (aeval_apply_smul_mem_of_le_comap (q := S) hv _ selector hsS)) = yQ * sQ := by
+  intro Q y s yQ sQ hgrade
+  have hcomp : coefficientProjector d young selector ∘ₗ T.subtype =
+      T.subtype ∘ₗ coefficientProjector d y s :=
+    coefficientProjector_comp_eq d (by ext; rfl) (by ext; rfl)
+  have hy_apply (v : T) : yQ (Submodule.Quotient.mk v) = Submodule.Quotient.mk (y v) :=
+    Submodule.mapQ_apply Q Q y v
+  have hs_apply (v : T) : sQ (Submodule.Quotient.mk v) = Submodule.Quotient.mk (s v) :=
+    Submodule.mapQ_apply Q Q s v
+  apply Q.quot_hom_ext
+  intro v
+  simp only [Submodule.mapQ_apply, _root_.mul_apply_eq_comp, hs_apply, hy_apply]
+  calc
+    _ = Submodule.Quotient.mk (coefficientProjector d y s v) :=
+      congrArg Submodule.Quotient.mk (Subtype.ext (LinearMap.congr_fun hcomp v))
+    _ = _ := coefficientProjector_mk_eq hd (young := y) (selector := s)
+      (fun _ hv ↦ hyS hv) (fun _ hv ↦ hsS hv) (by
+        simpa only [_root_.mul_apply_eq_comp, hs_apply] using
+          LinearMap.congr_fun hgrade.eq (Submodule.Quotient.mk v))
+
 /-- An intertwining linear equivalence restricts to an equivalence of the corrected images. -/
 noncomputable def coefficientProjectorRangeEquiv (d : ℕ)
     {young selector : Module.End R V} {young' selector' : Module.End R W} (e : V ≃ₗ[R] W)
@@ -127,6 +166,16 @@ theorem coe_coefficientProjectorRangeEquiv_apply (d : ℕ)
     (hs : selector' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ selector)
     (v : range (coefficientProjector d young selector)) :
     (coefficientProjectorRangeEquiv d e hy hs v : W) = e v :=
+  (rfl)
+
+/-- The inverse equivalence of corrected images acts by the underlying inverse comparison. -/
+@[simp]
+theorem coe_coefficientProjectorRangeEquiv_symm_apply (d : ℕ)
+    {young selector : Module.End R V} {young' selector' : Module.End R W} (e : V ≃ₗ[R] W)
+    (hy : young' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ young)
+    (hs : selector' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ selector)
+    (v : range (coefficientProjector d young' selector')) :
+    ((coefficientProjectorRangeEquiv d e hy hs).symm v : V) = e.symm v :=
   (rfl)
 
 end TauCeti.KugaSato

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.EqLocus
+public import TauCeti.Algebra.Module.Filtration.Endomorphism
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Basic
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Primitives
 
@@ -34,7 +35,7 @@ length at most `n + 1` only through its top component.
 
 * `TauCeti.ReducedTensorWords.iSup_filtration_eq_top` and
   `TauCeti.ReducedTensorWords.exists_mem_filtration`: the filtration is exhaustive.
-* `TauCeti.ReducedTensorWords.pow_apply_eq_zero_of_filtration_lowering`: a map lowering the
+* `Module.End.pow_apply_eq_zero_of_filtration_lowering`: a map lowering the
   filtration kills the words of length at most `n` after `n` applications.
 * `TauCeti.ReducedTensorWords.exists_pow_apply_eq_zero_of_filtration_lowering`: a map lowering
   tensor length is locally nilpotent, also after composition with a length-preserving map.
@@ -121,27 +122,13 @@ theorem exists_mem_filtration (z : ReducedTensorWords R M) : ∃ n : ℕ, z ∈ 
     trivial
   exact (Submodule.mem_iSup_of_directed _ (filtration_monotone R M).directed_le).1 hz
 
-/-- A map strictly lowering the tensor-length filtration kills the words of length at most `n`
-after `n` applications. -/
-theorem pow_apply_eq_zero_of_filtration_lowering (f : Module.End R (ReducedTensorWords R M))
-    (hf : ∀ n, Submodule.map f (filtration R M (n + 1)) ≤ filtration R M n) {n : ℕ}
-    {z : ReducedTensorWords R M} (hz : z ∈ filtration R M n) : (f ^ n) z = 0 := by
-  induction n generalizing z with
-  | zero =>
-      rw [filtration_zero] at hz
-      have : z = 0 := hz
-      simp [this]
-  | succ n ih =>
-      have hfz : f z ∈ filtration R M n := hf n ⟨z, hz, rfl⟩
-      simpa only [pow_succ, mul_apply_eq_comp] using ih hfz
-
 /-- A map strictly lowering the tensor-length filtration is locally nilpotent. -/
 theorem exists_pow_apply_eq_zero_of_filtration_lowering
     (f : Module.End R (ReducedTensorWords R M))
     (hf : ∀ n, Submodule.map f (filtration R M (n + 1)) ≤ filtration R M n)
     (z : ReducedTensorWords R M) : ∃ n, (f ^ n) z = 0 := by
   obtain ⟨n, hn⟩ := exists_mem_filtration R M z
-  exact ⟨n, pow_apply_eq_zero_of_filtration_lowering R M f hf hn⟩
+  exact ⟨n, f.pow_apply_eq_zero_of_filtration_lowering (filtration_zero R M) (fun i _ ↦ hf i) hn⟩
 
 /-- Composing a strictly length-lowering map with a length-preserving map remains locally
 nilpotent. -/
