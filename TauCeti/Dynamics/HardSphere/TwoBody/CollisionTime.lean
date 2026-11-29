@@ -53,6 +53,7 @@ theorem norm_sq_sub_radius_sq_mul_velocity_sq (ε : ℝ) (a u : E) (t : ℝ) :
   ring
 
 /-- The radial inner product evaluated at the smaller-root formula. -/
+@[simp]
 theorem inner_collisionTime_velocity (ε : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
     inner ℝ (a + collisionTime ε a u • u) u = -Real.sqrt (collisionDiscriminant ε a u) := by
   rw [inner_add_smul_self_right, collisionTime_def,
@@ -75,6 +76,7 @@ theorem collisionTime_nonneg {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ 
   exact div_nonneg (sub_nonneg.mpr hroot) (sq_nonneg _)
 
 /-- The distance at the smaller root is the collision radius. -/
+@[simp]
 theorem norm_collisionTime {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (hu : u ≠ 0)
     (hD : 0 ≤ collisionDiscriminant ε a u) :
     ‖a + collisionTime ε a u • u‖ = ε := by
