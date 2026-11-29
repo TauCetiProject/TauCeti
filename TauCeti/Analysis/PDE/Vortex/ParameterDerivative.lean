@@ -119,8 +119,9 @@ The weighted Sobolev versions of the second derivative estimates for `Q` and `π
 derivatives of every order along curves are in
 `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`
 (`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le` and
-`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`); their weighted
-Sobolev versions at order three and higher are not treated.
+`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`), with their
+weighted Sobolev versions; those for the adjoints are in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.AdjointSobolev`.
 
 ## References
 

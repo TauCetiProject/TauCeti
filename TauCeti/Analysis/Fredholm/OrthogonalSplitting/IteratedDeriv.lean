@@ -45,6 +45,12 @@ identities of this file, which determine `Qₙ` and `πₙ` from the derivatives
   component of `πₙ e` is determined by `⟪ι (πₙ e), ι k⟫ = ⟪ι e, ι (πₙ k)⟫` and the two previous
   identities applied to `k`.
 
+When `F` is also a Hilbert space, the first two identities give the adjoints of `ι ∘ Qₙ : F → H`
+through derivatives of lower order: if `ι k` is the orthogonal projection of `h` onto
+`ι (ker T₀)`, then for `n ≥ 1`
+`(ι ∘ Qₙ)† h = -∑_{i < n} (n choose i) ((T_(n-i) ∘ Qᵢ)† ((ι ∘ Q₀)† h) + (ι ∘ Qᵢ)† (ι (π_(n-i) k)))`
+(`IsFredholm.adjoint_comp_iteratedDeriv_orthogonalRightInverse_apply`).
+
 These are the identities of every order behind the first- and second-order ones of
 `TauCeti.Analysis.Fredholm.OrthogonalSplitting`, stated along a curve: the derivatives are
 `iteratedDeriv` in one real parameter. Through them, estimates on `Q₀`, `π₀` and the derivatives
@@ -59,7 +65,8 @@ order.
   and
   `IsFredholm.sum_iteratedDeriv_orthogonalKerProjection_apply_apply`:
   the differentiated identities, as Leibniz sums.
-* The component identities listed above.
+* The component identities listed above, and
+  `IsFredholm.adjoint_comp_iteratedDeriv_orthogonalRightInverse_apply` for the adjoints.
 -/
 
 public section
@@ -296,5 +303,67 @@ theorem IsFredholm.orthogonalKerProjection_iteratedDeriv_orthogonalKerProjection
   exact eq_neg_of_add_eq_zero_right h
 
 end IteratedDeriv
+
+section Adjoint
+
+variable {E F H : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {ι : E →L[ℝ] H} {T : ℝ → E →L[ℝ] F} {t₀ : ℝ} {n : ℕ}
+
+/-- **The adjoints of the iterated derivatives of the right inverses.** In the setting of
+`IsFredholm.sum_iteratedDeriv_apply_iteratedDeriv_orthogonalRightInverse_apply`, let `F` also be a
+Hilbert space, and let `k` be in the kernel of `T t₀` with `h - ι k` `ι`-orthogonal to that kernel,
+so that `ι k` is the orthogonal projection of `h` onto the closed subspace `ι (ker T₀)`. Then, for
+`n ≠ 0`, the adjoints of `ι ∘ Qᵢ : F → H` satisfy
+
+`(ι ∘ Qₙ)† h = -∑_{i < n} (n choose i) ((T_(n-i) ∘ Qᵢ)† ((ι ∘ Q₀)† h) + (ι ∘ Qᵢ)† (ι (π_(n-i) k)))`.
+
+Indeed `(ι ∘ Q₀)†` vanishes on `ι k`, and pairing with `f` splits `⟪h, ι (Qₙ f)⟫` into the
+complement component of `Qₙ f`, paired with `h - ι k`, and its kernel component, paired with
+`ι k`. For `n = 1` and `k = 0` this is
+`IsFredholm.adjoint_comp_fderiv_orthogonalRightInverse_apply` along a curve. -/
+theorem IsFredholm.adjoint_comp_iteratedDeriv_orthogonalRightInverse_apply
+    (hι : Injective ι) (hT : IsFredholm (T t₀)) (hsurj : Surjective (T t₀))
+    (hd : ContDiffAt ℝ n T t₀) (hn : n ≠ 0) {k : E} (hk : k ∈ (T t₀).ker) {h : H}
+    (horth : ∀ e ∈ (T t₀).ker, ⟪h - ι k, ι e⟫_ℝ = 0) :
+    adjoint (ι ∘L iteratedDeriv n (fun t ↦ orthogonalRightInverse ι (T t)) t₀) h =
+      -∑ i ∈ Finset.range n, n.choose i •
+        (adjoint (iteratedDeriv (n - i) T t₀ ∘L
+            iteratedDeriv i (fun t ↦ orthogonalRightInverse ι (T t)) t₀)
+          (adjoint (ι ∘L orthogonalRightInverse ι (T t₀)) h) +
+        adjoint (ι ∘L iteratedDeriv i (fun t ↦ orthogonalRightInverse ι (T t)) t₀)
+          (ι (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection ι (T t)) t₀ k))) := by
+  have := hT.finite_ker
+  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse hι hsurj
+  have hπ := isOrthogonalKerProjection_orthogonalKerProjection hι (T t₀)
+  -- `(ι ∘ Q₀)†` vanishes on `ι k`.
+  have hA : adjoint (ι ∘L orthogonalRightInverse ι (T t₀)) (ι k) = 0 :=
+    ext_inner_right ℝ fun f ↦ by
+      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
+        hQ.inner_eq_zero f k hk]
+  refine ext_inner_right ℝ fun f ↦ ?_
+  -- `ι (Qₙ f) = -ι (Q₀ (∑_{i<n} C(n,i) T_(n-i) (Qᵢ f))) + ι (π₀ (Qₙ f))`.
+  have hsplit := congrArg ι
+    (hT.sub_orthogonalKerProjection_iteratedDeriv_orthogonalRightInverse_apply hι hsurj hd hn f)
+  rw [map_sub, map_neg, sub_eq_iff_eq_add] at hsplit
+  have h2 := horth _ (hπ.mem_ker (iteratedDeriv n (fun t ↦ orthogonalRightInverse ι (T t)) t₀ f))
+  have hh : ∀ v : H, ⟪h, v⟫_ℝ = ⟪h - ι k, v⟫_ℝ + ⟪v, ι k⟫_ℝ := fun v ↦ by
+    rw [real_inner_comm (ι k) v, ← inner_add_left, sub_add_cancel]
+  -- Pair the complement component with `h - ι k` and the kernel component with `ι k`.
+  rw [adjoint_inner_left, comp_apply, hh,
+    hT.inner_iteratedDeriv_orthogonalRightInverse_apply hι hsurj hd f hk, hsplit, inner_add_right,
+    h2, add_zero, inner_neg_right, ← comp_apply ι (orthogonalRightInverse ι (T t₀)),
+    ← adjoint_inner_left, map_sub, hA, sub_zero, inner_sum, inner_neg_left, sum_inner,
+    ← Finset.sum_neg_distrib, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [← Nat.cast_smul_eq_nsmul ℝ, real_inner_smul_left, real_inner_smul_right, map_smul,
+    adjoint_inner_left, comp_apply, inner_add_left]
+  rw [real_inner_comm (ι (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection ι (T t)) t₀ k))]
+  ring
+
+end Adjoint
 
 end ContinuousLinearMap
