@@ -7,10 +7,10 @@ import TauCeti.NumberTheory.MulChar.Cyclic
 /-!
 # Naming multiplicative characters via root-indexed theta characters
 
-Let `k` be a finite commutative group with zero whose unit group `kˣ` is cyclic (for example, any
-finite field), `K` a nontrivial commutative monoid with zero, `f : k →*₀ K` a monoid-with-zero
-homomorphism, and `T : MulChar K ℂ` a complex multiplicative character whose pullback `x ↦ T (f x)`
-has trivial kernel on `kˣ`.
+Let `k` be a finite commutative group with zero (for example, any finite field), `K` a nontrivial
+commutative monoid with zero, `f : k →*₀ K` a monoid-with-zero homomorphism, and
+`T : MulChar K ℂ` a complex multiplicative character whose pullback `x ↦ T (f x)` has trivial
+kernel on `kˣ` (which automatically forces `kˣ` to be cyclic, as a finite subgroup of `ℂˣ`).
 
 Sending `a : kˣ` to the restriction of `T.thetaChar (Nat.card kˣ) (f a)` along `f` gives a group
 isomorphism `kˣ ≃* MulChar k ℂ`. Its inverse `MulChar.charName` attaches to each multiplicative
@@ -42,14 +42,16 @@ namespace MulChar
 
 open Complex
 
-variable {k K : Type*} [CommGroupWithZero k] [Finite k] [IsCyclic kˣ]
-  [CommMonoidWithZero K]
+variable {k K : Type*} [CommGroupWithZero k] [Finite k] [CommMonoidWithZero K]
 
 /-- If `T ∘ f` has trivial kernel on `kˣ` and `T.thetaChar (Nat.card kˣ) (f a)` is trivial on
 `f '' kˣ`, then `a = 1`. -/
 theorem eq_one_of_thetaChar_comp_eq_one (T : MulChar K ℂ) (f : k →*₀ K)
     (hT : ∀ x : kˣ, T (f x) = 1 → x = 1) {a : kˣ}
     (h_triv : ∀ y : kˣ, T.thetaChar (Nat.card kˣ) (f a) (f y) = 1) : a = 1 := by
+  let φ : kˣ →* ℂ := T.toMonoidHom.comp (f.toMonoidHom.comp (Units.coeHom k))
+  have : IsCyclic kˣ :=
+    isCyclic_of_injective_ringHom φ ((injective_iff_map_eq_one φ).mpr fun x hx ↦ hT x hx)
   have hcard : Nat.card kˣ ≠ 0 := Nat.card_pos.ne'
   have ha_pow : (f a) ^ Nat.card kˣ = 1 := by
     rw [← map_pow, ← Units.val_pow_eq_pow_val, pow_card_eq_one', Units.val_one, map_one]
@@ -90,6 +92,9 @@ noncomputable def charName [Nontrivial K] (T : MulChar K ℂ) (f : k →*₀ K)
         simpa [Units.val_mul, map_mul] using
           T.thetaChar_mul hcard (hpow a) (hpow b) (hpow y))
   MulEquiv.symm <| MulEquiv.ofBijective R <| by
+    let φ : kˣ →* ℂ := T.toMonoidHom.comp (f.toMonoidHom.comp (Units.coeHom k))
+    have : IsCyclic kˣ :=
+      isCyclic_of_injective_ringHom φ ((injective_iff_map_eq_one φ).mpr fun x hx ↦ hT x hx)
     have h_inj : Function.Injective R :=
       (injective_iff_map_eq_one R).mpr fun a ha ↦
         T.eq_one_of_thetaChar_comp_eq_one f hT fun y ↦
