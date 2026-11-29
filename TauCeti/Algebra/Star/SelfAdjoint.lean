@@ -41,7 +41,6 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
   `star u * q = 0`.
 * `IsSelfAdjoint.two_mul_sub_one`: `2 p - 1` is self-adjoint for a self-adjoint `p`.
 * `IsSelfAdjoint.of_mul_eq_one`: a right inverse of a self-adjoint element is self-adjoint.
-* `IsSelfAdjoint.units_inv`: the inverse of a self-adjoint unit is self-adjoint.
 * `IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint`: the commutator `ξ H - H ξ` of a skew-adjoint
   `ξ` with a self-adjoint `H` is self-adjoint.
 * `IsSelfAdjoint.eq_zero_of_mem_skewAdjoint`: if `2` is invertible in the scalars, an element
@@ -123,11 +122,6 @@ theorem IsSelfAdjoint.of_mul_eq_one {A : Type*} [Monoid A] [StarMul A] {R Rinv :
   have hstar : star Rinv * R = 1 := by
     simpa only [star_mul, hR.star_eq, star_one] using congrArg star hRRinv
   exact left_inv_eq_right_inv hstar hRRinv
-
-/-- The inverse of a unit whose underlying element is self-adjoint is self-adjoint. -/
-theorem IsSelfAdjoint.units_inv {A : Type*} [Monoid A] [StarMul A] {u : Aˣ}
-    (hu : IsSelfAdjoint (u : A)) : IsSelfAdjoint (↑u⁻¹ : A) :=
-  hu.of_mul_eq_one u.mul_inv
 
 /-- `0` is self-adjoint as a `Fact` instance. -/
 instance {R : Type*} [AddMonoid R] [StarAddMonoid R] : Fact (IsSelfAdjoint (0 : R)) :=

@@ -140,9 +140,14 @@ def liftStarAlgHom (f : ℕ → A) (hf : ∀ i, IsStarProjection (f i))
   { lift f (fun i ↦ (hf i).isIdempotentElem) hbal hdist with
     map_star' := map_star_iff.mpr fun i ↦ by simpa using (hf i).isSelfAdjoint }
 
-@[simp]
 theorem liftStarAlgHom_e (f : ℕ → A) (hf) (hbal) (hdist) (i : ℕ) :
     liftStarAlgHom (τ := τ) f hf hbal hdist (e τ i) = f i := lift_e _ _ _ _ i
+
+@[simp]
+theorem liftStarAlgHom_apply (f : ℕ → A) (hf) (hbal) (hdist)
+    (x : BalancedProjectionAlgebra R τ) :
+    liftStarAlgHom (τ := τ) f hf hbal hdist x =
+      lift f (fun i ↦ (hf i).isIdempotentElem) hbal hdist x := (rfl)
 
 @[simp]
 theorem toAlgHom_liftStarAlgHom (f : ℕ → A) (hf) (hbal) (hdist) :

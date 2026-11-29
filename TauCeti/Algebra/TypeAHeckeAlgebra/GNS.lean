@@ -29,11 +29,9 @@ across both complex `⋆`-algebra parameter fibers:
 ## Main definitions and results
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.gnsRepresentation`,
-  `TauCeti.InfiniteTypeAHeckeAlgebra.gnsRepresentation_eq_boundedRepresentation`,
   `exists_cstar_representation_iff`: real-fiber bounded GNS representation and C⋆-characterization
   of positivity.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.UnitCircle.gnsRepresentation`,
-  `UnitCircle.gnsRepresentation_eq_boundedRepresentation`,
   `UnitCircle.exists_cstar_representation_iff`: unit-circle unitary GNS representation and
   C⋆-characterization of positivity.
 
@@ -75,28 +73,9 @@ theorem continuous_leftMul (x : InfiniteTypeAHeckeAlgebra ℂ q) : Continuous (�
 
 /-- The canonical unital `⋆`-representation of `InfiniteTypeAHeckeAlgebra ℂ q` (in the
 real-parameter fiber) on `φ.HilbertGNS`. -/
-def gnsRepresentation :
+@[expose] def gnsRepresentation :
     InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
-
-/-- `gnsRepresentation φ` agrees with `φ.boundedRepresentation (continuous_leftMul φ)`. -/
-theorem gnsRepresentation_eq_boundedRepresentation :
-    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := (rfl)
-
-@[simp]
-theorem gnsRepresentation_hilbertClassMap (x y : InfiniteTypeAHeckeAlgebra ℂ q) :
-    gnsRepresentation φ x (φ.hilbertClassMap y) = φ.hilbertClassMap (x * y) :=
-  φ.boundedRepresentation_hilbertClassMap (continuous_leftMul φ) x y
-
-@[simp]
-theorem gnsRepresentation_hilbertCyclicVector (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    gnsRepresentation φ x φ.hilbertCyclicVector = φ.hilbertClassMap x :=
-  φ.boundedRepresentation_hilbertCyclicVector (continuous_leftMul φ) x
-
-/-- The cyclic vector functional recovers `φ` along `gnsRepresentation φ`. -/
-theorem hilbertPositiveLinearMap_gnsRepresentation (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    φ.hilbertPositiveLinearMap (gnsRepresentation φ x) = φ x :=
-  φ.hilbertPositiveLinearMap_boundedRepresentation (continuous_leftMul φ) x
 
 end Functional
 
@@ -183,28 +162,9 @@ theorem continuous_leftMul (x : InfiniteTypeAHeckeAlgebra ℂ q) : Continuous (�
 
 /-- The canonical unital `⋆`-representation of `InfiniteTypeAHeckeAlgebra ℂ q` (in the unit-circle
 fiber) on `φ.HilbertGNS`. -/
-def gnsRepresentation :
+@[expose] def gnsRepresentation :
     InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
-
-/-- `gnsRepresentation φ` agrees with `φ.boundedRepresentation (continuous_leftMul φ)`. -/
-theorem gnsRepresentation_eq_boundedRepresentation :
-    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := (rfl)
-
-@[simp]
-theorem gnsRepresentation_hilbertClassMap (x y : InfiniteTypeAHeckeAlgebra ℂ q) :
-    gnsRepresentation φ x (φ.hilbertClassMap y) = φ.hilbertClassMap (x * y) :=
-  φ.boundedRepresentation_hilbertClassMap (continuous_leftMul φ) x y
-
-@[simp]
-theorem gnsRepresentation_hilbertCyclicVector (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    gnsRepresentation φ x φ.hilbertCyclicVector = φ.hilbertClassMap x :=
-  φ.boundedRepresentation_hilbertCyclicVector (continuous_leftMul φ) x
-
-/-- The cyclic vector functional recovers `φ` along `gnsRepresentation φ`. -/
-theorem hilbertPositiveLinearMap_gnsRepresentation (x : InfiniteTypeAHeckeAlgebra ℂ q) :
-    φ.hilbertPositiveLinearMap (gnsRepresentation φ x) = φ x :=
-  φ.hilbertPositiveLinearMap_boundedRepresentation (continuous_leftMul φ) x
 
 /-- Every generator `T q i` acts as a unitary operator on `φ.HilbertGNS`. -/
 theorem gnsRepresentation_T_mem_unitary (i : ℕ) :

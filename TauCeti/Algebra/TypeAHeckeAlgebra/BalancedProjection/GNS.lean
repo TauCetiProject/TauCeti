@@ -68,28 +68,9 @@ theorem continuous_leftMul (x : BalancedProjectionAlgebra ℂ τ) : Continuous (
 
 /-- The canonical unital `⋆`-representation of `BalancedProjectionAlgebra ℂ τ` on
 `φ.HilbertGNS`. -/
-def gnsRepresentation :
+@[expose] def gnsRepresentation :
     BalancedProjectionAlgebra ℂ τ →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
-
-/-- `gnsRepresentation φ` agrees with `φ.boundedRepresentation (continuous_leftMul φ)`. -/
-theorem gnsRepresentation_eq_boundedRepresentation :
-    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := (rfl)
-
-@[simp]
-theorem gnsRepresentation_hilbertClassMap (x y : BalancedProjectionAlgebra ℂ τ) :
-    gnsRepresentation φ x (φ.hilbertClassMap y) = φ.hilbertClassMap (x * y) :=
-  φ.boundedRepresentation_hilbertClassMap (continuous_leftMul φ) x y
-
-@[simp]
-theorem gnsRepresentation_hilbertCyclicVector (x : BalancedProjectionAlgebra ℂ τ) :
-    gnsRepresentation φ x φ.hilbertCyclicVector = φ.hilbertClassMap x :=
-  φ.boundedRepresentation_hilbertCyclicVector (continuous_leftMul φ) x
-
-/-- The cyclic vector functional recovers `φ` along `gnsRepresentation φ`. -/
-theorem hilbertPositiveLinearMap_gnsRepresentation (x : BalancedProjectionAlgebra ℂ τ) :
-    φ.hilbertPositiveLinearMap (gnsRepresentation φ x) = φ x :=
-  φ.hilbertPositiveLinearMap_boundedRepresentation (continuous_leftMul φ) x
 
 /-- Every generator `e τ i` acts as a star projection on `φ.HilbertGNS`. -/
 theorem isStarProjection_gnsRepresentation_e (i : ℕ) :

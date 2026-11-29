@@ -252,9 +252,9 @@ theorem isStarProjection_eigenprojection (s : Rˣ) (hs : (s : R) = q + ↑q⁻¹
   isIdempotentElem := isIdempotentElem_eigenprojection s hs i
   isSelfAdjoint := by
     have hsinv : IsSelfAdjoint (↑s⁻¹ : R) :=
-      IsSelfAdjoint.units_inv (hs ▸ by
+      IsSelfAdjoint.of_mul_eq_one (hs ▸ by
         simpa only [Units.mem_unitary_iff_star_eq_inv.mp hq.out] using
-          IsSelfAdjoint.add_star_self (q : R))
+          IsSelfAdjoint.add_star_self (q : R)) s.mul_inv
     have hT : IsSelfAdjoint (T q i + algebraMap R _ (↑q⁻¹ : R)) := by
       rw [IsSelfAdjoint, star_add, UnitCircle.star_T, val_inv_unitT, ← algebraMap_star_comm,
         Units.star_inv_eq_of_mem_unitary hq.out, map_sub]

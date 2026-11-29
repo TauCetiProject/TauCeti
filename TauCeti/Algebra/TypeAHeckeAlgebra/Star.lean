@@ -188,8 +188,8 @@ theorem isStarProjection_eigenprojection (s : Rˣ) (hs : (s : R) = q + ↑q⁻¹
     IsStarProjection ((↑s⁻¹ : R) • (T q i + algebraMap R _ (↑q⁻¹ : R))) where
   isIdempotentElem := isIdempotentElem_eigenprojection s hs i
   isSelfAdjoint := by
-    have hqinv : IsSelfAdjoint (↑q⁻¹ : R) := IsSelfAdjoint.units_inv hq.out
-    have hsinv : IsSelfAdjoint (↑s⁻¹ : R) := IsSelfAdjoint.units_inv (hs ▸ hq.out.add hqinv)
+    have hqinv : IsSelfAdjoint (↑q⁻¹ : R) := hq.out.of_mul_eq_one q.mul_inv
+    have hsinv : IsSelfAdjoint (↑s⁻¹ : R) := (hs ▸ hq.out.add hqinv).of_mul_eq_one s.mul_inv
     rw [IsSelfAdjoint, star_smul, hsinv.star_eq, star_add, star_T, ← algebraMap_star_comm,
       hqinv.star_eq]
 

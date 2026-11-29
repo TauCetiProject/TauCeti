@@ -73,8 +73,9 @@ theorem apply_eq_indexCharacter_mul_apply_one
     (φ : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q)) (hq0 : (q : ℂ) + ↑q⁻¹ = 0)
     (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     φ x = indexCharacter ℂ q x * φ 1 := by
-  simpa only [hilbertPositiveLinearMap_gnsRepresentation, map_smul, φ.hilbertPositiveLinearMap_one,
-    smul_eq_mul] using congrArg φ.hilbertPositiveLinearMap (gnsRepresentation_eq_smul_one φ hq0 x)
+  simpa only [gnsRepresentation, φ.hilbertPositiveLinearMap_boundedRepresentation, map_smul,
+    φ.hilbertPositiveLinearMap_one, smul_eq_mul] using
+    congrArg φ.hilbertPositiveLinearMap (gnsRepresentation_eq_smul_one φ hq0 x)
 
 /-- **Unique normalized positive functional at `q + q⁻¹ = 0` (`q = ±i`).** -/
 theorem apply_one_eq_one_and_forall_star_mul_self_nonneg_iff_of_add_inv_eq_zero

@@ -521,22 +521,6 @@ theorem continuous_leftMul_of_adjoin_eq_top {s : Set A} (hs : StarAlgebra.adjoin
   φ.continuous_leftMul_of_boundedSubalgebra_eq_top
     (φ.boundedSubalgebra_eq_top_of_adjoin_eq_top hs hb) a
 
-/-- If every element of an algebra-generating set acts boundedly on `φ.GNS`, then every element of
-`A` acts boundedly. -/
-theorem boundedSubalgebra_eq_top_of_algebra_adjoin_eq_top {s : Set A}
-    (hs : Algebra.adjoin ℂ s = ⊤) (hb : ∀ a ∈ s, Continuous (φ.leftMul a)) :
-    φ.boundedSubalgebra = ⊤ := by
-  refine StarSubalgebra.toSubalgebra_injective ?_
-  rw [StarSubalgebra.top_toSubalgebra, eq_top_iff, ← hs]
-  exact Algebra.adjoin_le fun a ha => φ.mem_boundedSubalgebra.mpr (hb a ha)
-
-/-- If every element of an algebra-generating set acts boundedly on `φ.GNS`, left multiplication on
-`φ.GNS` is continuous for every element of `A`. -/
-theorem continuous_leftMul_of_algebra_adjoin_eq_top {s : Set A} (hs : Algebra.adjoin ℂ s = ⊤)
-    (hb : ∀ a ∈ s, Continuous (φ.leftMul a)) (a : A) : Continuous (φ.leftMul a) :=
-  φ.continuous_leftMul_of_boundedSubalgebra_eq_top
-    (φ.boundedSubalgebra_eq_top_of_algebra_adjoin_eq_top hs hb) a
-
 /-- When every element of `A` acts continuously on `φ.GNS`, left multiplication extends to a global
 unital `⋆`-representation of `A` in the C⋆-algebra `φ.HilbertGNS →L[ℂ] φ.HilbertGNS`. -/
 def boundedRepresentation (hA : ∀ a : A, Continuous (φ.leftMul a)) :
