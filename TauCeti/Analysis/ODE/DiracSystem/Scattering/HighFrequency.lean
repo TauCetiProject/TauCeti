@@ -246,20 +246,6 @@ private theorem tendsto_backwardConvolution_volterraInput
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with y hy
   simp only [D, dite_eq_left hy, map_sub, add_sub_cancel]
 
-private theorem inner_zeroExtension_self (h0 : MemLp ((Icc 0 t).indicator q) 2 volume)
-    (ht : 0 ≤ t) :
-    ⟪h0.toLp _, h0.toLp _⟫_ℂ = Complex.ofReal (∫ r in (0 : ℝ)..t, ‖q r‖ ^ 2) := by
-  rw [inner_self_eq_norm_sq_to_K]
-  -- Identify the scalar cast from the general inner product with the complex embedding.
-  change (Complex.ofReal ‖h0.toLp _‖) ^ 2 = _
-  rw [← Complex.ofReal_pow, MemLp.norm_toLp_sq, intervalIntegral.integral_of_le ht,
-    ← integral_Icc_eq_integral_Ioc, ← integral_indicator measurableSet_Icc]
-  congr 2
-  funext r
-  by_cases hr : r ∈ Icc 0 t
-  · simp only [indicator_of_mem hr]
-  · simp only [indicator_of_notMem hr, norm_zero, zero_pow two_ne_zero]
-
 /-- For a complex square-integrable potential on `[0,t]`, the first inverse-frequency
 correction to the transmission coefficient on the positive imaginary axis converges to
 half the squared `L²` mass of the potential. -/
@@ -272,7 +258,12 @@ theorem tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I
   have h := (continuous_const.inner continuous_id : Continuous fun W : Lp ℂ 2 volume ↦
       ⟪g, W⟫_ℂ).continuousAt.tendsto.comp (tendsto_backwardConvolution_volterraInput hq ht h0)
   have hhalf := h.const_smul ((1 / 2) : ℝ)
-  rw [inner_zeroExtension_self h0 ht, Complex.real_smul, ← Complex.ofReal_mul] at hhalf
+  rw [h0.inner_toLp_indicator_self measurableSet_Icc, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le ht, Complex.real_smul] at hhalf
+  -- Use the complex embedding for both real factors in the limit.
+  change Tendsto _ atTop (𝓝 (Complex.ofReal (1 / 2) *
+    Complex.ofReal (∫ r in (0 : ℝ)..t, ‖q r‖ ^ 2))) at hhalf
+  rw [← Complex.ofReal_mul] at hhalf
   apply hhalf.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
   let hQ := memLp_volterraInput hq ht hy.le
