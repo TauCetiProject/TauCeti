@@ -21,7 +21,7 @@ In particular, if a linear form satisfies every polynomial identity among traces
 to matrices of a fixed finite size, it is cyclic and its trace quotient has dimension at most the
 square of the matrix size. Evaluation determinants detect independence in the quotient without
 requiring the original algebra to be finite-dimensional. Over any commutative scalar ring,
-an integral Newton identity on the original algebra descends to its trace quotient.
+any polynomial identity in traces of powers descends to the trace quotient.
 
 ## Provenance
 
@@ -50,19 +50,21 @@ namespace LinearMap
 
 /-- A linear form satisfying every polynomial matrix trace identity is cyclic. -/
 theorem map_mul_comm_of_trace_identities
-    {k A n : Type*} [CommRing k] [Ring A] [Algebra k A] [Fintype n] [DecidableEq n]
+    {k A n : Type*} [CommRing k] [Semiring A] [Algebra k A] [Fintype n] [DecidableEq n]
     (t : A →ₗ[k] k)
     (h_alg : ∀ B : MvPolynomial A k,
       (∀ ρ : A →ₐ[k] Matrix n n k, eval (fun x ↦ (ρ x).trace) B = 0) → eval t B = 0)
     (x y : A) : t (x * y) = t (y * x) := by
-  simpa [Matrix.trace_mul_comm (m := n) (n := n), sub_eq_zero] using
-    h_alg (X (x * y - y * x))
+  have h := h_alg (X (x * y) - X (y * x)) (fun ρ ↦ by
+    simp only [map_sub, eval_X, map_mul, Matrix.trace_mul_comm (ρ x) (ρ y), sub_self])
+  rw [map_sub, eval_X, eval_X, sub_eq_zero] at h
+  exact h
 
 /-- Vanishing trace-pairing minors of size `d + 1` bound the rank of the trace quotient by `d`. -/
 theorem rank_quotient_traceRadical_le_of_det_eq_zero
     {k A : Type*} [Field k] [Ring A] [Algebra k A]
     (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) {d : ℕ}
-    (hdet : ∀ s b : Fin (d + 1) → A, Matrix.det (of fun i j ↦ t (s i * b j)) = 0) :
+    (hdet : ∀ s b : Fin (d + 1) → A, Matrix.det (of fun i j ↦ t (s j * b i)) = 0) :
     Module.rank k (A ⧸ t.traceRadical t_comm) ≤ (d : Cardinal) := by
   refine le_of_not_gt fun h_rank ↦ ?_
   have hN : (↑(d + 1) : Cardinal) ≤ Module.rank k (A ⧸ t.traceRadical t_comm) := by
@@ -73,11 +75,6 @@ theorem rank_quotient_traceRadical_le_of_det_eq_zero
     mk_surjective.comp_left.exists.mp (le_rank_iff.mp hN)
   apply TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_)
     (linearIndependent_trace_mul_of_quotient t t_comm s hs)
-  have htranspose : of (_root_.flip (fun (i : Fin (d + 1)) (y : A) ↦ t (s i * y)) ∘ b) =
-      (of fun i j ↦ t (s i * b j))ᵀ := by
-    ext i j
-    simp only [of_apply, Function.comp_def, Function.flip_def, transpose_apply]
-  rw [htranspose, det_transpose]
   exact hdet s b
 
 /-- The rank of an algebra's quotient by the trace radical is at most the square of the matrix
@@ -105,8 +102,8 @@ theorem rank_quotient_traceRadical_le_of_trace_identities
     simp only [finrank_matrix, Module.finrank_self, mul_one, Fintype.card_fin] at hle
     omega
   have h_eval (f : A → k) :
-      eval f (of fun i j ↦ X (s i * b j) : Matrix (Fin N) (Fin N) _).det =
-        (of fun i j ↦ f (s i * b j)).det := by
+      eval f (of fun i j ↦ X (s j * b i) : Matrix (Fin N) (Fin N) _).det =
+        (of fun i j ↦ f (s j * b i)).det := by
     rw [RingHom.map_det]
     congr 1
     ext i j
@@ -114,13 +111,9 @@ theorem rank_quotient_traceRadical_le_of_trace_identities
   -- The pairing minor is a polynomial identity for all matrix traces.
   rw [← h_eval t]
   refine h_alg _ fun ρ ↦ ?_
-  rw [h_eval, ← det_transpose]
-  have hminor : (of fun i j ↦ (ρ (s i * b j)).trace)ᵀ =
-      of (_root_.flip (fun i (a : Matrix n n k) ↦ (ρ (s i) * a).trace) ∘ (ρ ∘ b)) := by
-    ext i j
-    simp only [of_apply, transpose_apply, Function.comp_def, Function.flip_def, map_mul]
-  rw [hminor]
-  exact TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr (h_dep ρ) (ρ ∘ b)
+  rw [h_eval]
+  simpa only [of_apply, Function.comp_def, Function.flip_def, map_mul] using
+    TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr (h_dep ρ) (ρ ∘ b)
 
 /-- An algebra's quotient by the trace radical is finite-dimensional if the trace satisfies
 all polynomial trace identities of matrices of a fixed finite size. -/
@@ -133,16 +126,14 @@ theorem finite_quotient_traceRadical_of_trace_identities
   rank_lt_aleph0_iff.mp ((t.rank_quotient_traceRadical_le_of_trace_identities h_alg).trans_lt
     Cardinal.natCast_lt_aleph0)
 
-/-- An integral Newton identity satisfied by every algebra element descends to the trace
-quotient. -/
-theorem eval_integralNewtonPolynomial_quotientTrace_eq_zero_of_eval_eq_zero
+/-- A polynomial identity in traces of powers satisfied by every algebra element descends
+to the trace quotient. -/
+theorem eval_quotientTrace_pow_eq_zero_of_eval_eq_zero
     {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
-    (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) {d : ℕ}
-    (h : ∀ a : A, eval (fun i : ℕ ↦ t (a ^ i))
-      (TauCeti.integralNewtonPolynomial (d + 1) 1) = 0)
+    (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) (P : MvPolynomial ℕ k)
+    (h : ∀ a : A, eval (fun i : ℕ ↦ t (a ^ i)) P = 0)
     (x : A ⧸ t.traceRadical t_comm) :
-    eval (fun i : ℕ ↦ t.quotientTrace t_comm (x ^ i))
-      (TauCeti.integralNewtonPolynomial (d + 1) 1) = 0 := by
+    eval (fun i : ℕ ↦ t.quotientTrace t_comm (x ^ i)) P = 0 := by
   obtain ⟨a, rfl⟩ := mk_surjective x
   simpa only [← map_pow, quotientTrace_mk] using h a
 
@@ -156,8 +147,8 @@ theorem eval_integralNewtonPolynomial_quotientTrace_eq_zero
     (x : A ⧸ t.traceRadical (t.map_mul_comm_of_trace_identities h_alg)) :
     eval (fun i : ℕ ↦ t.quotientTrace (t.map_mul_comm_of_trace_identities h_alg) (x ^ i))
       (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1) = 0 := by
-  apply t.eval_integralNewtonPolynomial_quotientTrace_eq_zero_of_eval_eq_zero
-    (t.map_mul_comm_of_trace_identities h_alg) (fun a ↦ ?_) x
+  apply t.eval_quotientTrace_pow_eq_zero_of_eval_eq_zero
+    (t.map_mul_comm_of_trace_identities h_alg) _ (fun a ↦ ?_) x
   have hz : eval t (rename (fun i : ℕ ↦ a ^ i)
       (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1)) = 0 := by
     refine h_alg _ fun ρ ↦ ?_

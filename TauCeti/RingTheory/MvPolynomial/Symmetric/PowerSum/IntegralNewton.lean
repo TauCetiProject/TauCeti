@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import Mathlib.Tactic.Ring
 
 /-!
@@ -101,16 +102,19 @@ lemma _root_.Multiset.eval_integralNewtonPolynomial (s : Multiset k) :
   induction s using Multiset.induction generalizing j with
   | empty =>
     -- all power sums are zero, so only the constant coefficient is left
-    cases j <;>
-      simp [integralNewtonPolynomial_zero, const_coeff, Multiset.powersetCard_zero_right,
-        Multiset.esymm]
+    cases j with
+    | zero => simp
+    | succ j =>
+      rw [Multiset.esymm_of_card_lt (by simp)]
+      simp [const_coeff]
   | cons a s ih =>
     rcases j with _ | j
-    · simp [integralNewtonPolynomial_zero, Multiset.esymm]
+    · simp
     -- The power sums of `a ::ₘ s` are `a ^ m` plus those of `s`; `add_pow_eval` and `ih` expand
     -- the left side, and `esymm (j + 1)` of `a ::ₘ s` is `esymm (j + 1) + a * esymm j` of `s`.
     simp only [Multiset.map_cons, Multiset.sum_cons, add_pow_eval, ih]
-    simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
+    rw [Multiset.esymm_cons, Nat.factorial_succ]
+    push_cast
     ring
 
 end TauCeti
