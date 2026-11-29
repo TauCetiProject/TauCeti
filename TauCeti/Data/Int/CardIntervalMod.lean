@@ -15,8 +15,9 @@ Mathlib's `Int.Ico_filter_modEq_card` counts the integers of `[a, b)` congruent 
 uniform bound `(b - a) / r + 1`, independent of the residue `v`: a box of side `L` in `ℤ^n`
 contains at most `(L / r + 1) ^ n` points of any one residue class modulo `r`.
 
-Through the injective affine map `x ↦ t - k x`, the same argument bounds the number of integers
-`x` of `[a, b)` with `q ∣ t - k x` by `k (b - a) / q + 1` (`Int.card_Ico_filter_dvd_sub_mul_le`).
+For `q > 0` and `a ≤ b`, the integers `x` of `[a, b)` with `q ∣ t - k x`, for any `t` and `k`, are
+congruent to each other modulo `q / gcd(q, k)`, so there are at most `gcd(q, k) (b - a) / q + 1`
+of them (`Int.card_Ico_filter_dvd_sub_mul_le`).
 -/
 
 public section
@@ -43,27 +44,29 @@ theorem card_Ico_filter_modEq_le {r : ℤ} (hr : 0 < r) {a b : ℤ} (hab : a ≤
   push_cast
   linarith
 
-/-- For `k > 0` and `q > 0`, an interval `[a, b)` of integers with `a ≤ b` contains at most
-`k (b - a) / q + 1` integers `x` with `q ∣ t - k x`: the map `x ↦ t - k x` sends them injectively
-to multiples of `q` in an interval with `k (b - a)` integers. -/
-theorem card_Ico_filter_dvd_sub_mul_le (t : ℤ) {k q : ℤ} (hk : 0 < k) (hq : 0 < q) {a b : ℤ}
-    (hab : a ≤ b) : (#{x ∈ Ico a b | q ∣ t - k * x} : ℚ) ≤ k * (b - a) / q + 1 := by
-  have hinj : #{x ∈ Ico a b | q ∣ t - k * x} ≤
-      #{v ∈ Ico (t - k * b + 1) (t - k * a + 1) | v ≡ 0 [ZMOD q]} := by
-    refine card_le_card_of_injOn (fun x ↦ t - k * x) (fun x hx ↦ ?_) fun x _ x' _ h ↦ ?_
-    · simp only [coe_filter, mem_Ico, Set.mem_ofPred_eq] at hx
-      simp only [coe_filter, mem_Ico, Set.mem_ofPred_eq, Int.modEq_zero_iff_dvd]
-      obtain ⟨⟨hx₁, hx₂⟩, hd⟩ := hx
-      have h₁ : k * a ≤ k * x := mul_le_mul_of_nonneg_left hx₁ hk.le
-      have h₂ : k * x ≤ k * (b - 1) := mul_le_mul_of_nonneg_left (by omega) hk.le
-      exact ⟨⟨by linarith, by linarith⟩, hd⟩
-    · simp only at h
-      exact mul_left_cancel₀ hk.ne' (by linarith)
-  have hab' : t - k * b + 1 ≤ t - k * a + 1 := by
-    linarith [mul_le_mul_of_nonneg_left hab hk.le]
-  calc (#{x ∈ Ico a b | q ∣ t - k * x} : ℚ)
-      ≤ #{v ∈ Ico (t - k * b + 1) (t - k * a + 1) | v ≡ 0 [ZMOD q]} := by exact_mod_cast hinj
-    _ ≤ ((t - k * a + 1 : ℤ) - (t - k * b + 1 : ℤ)) / q + 1 := card_Ico_filter_modEq_le hq hab' 0
-    _ = k * (b - a) / q + 1 := by push_cast; ring
+/-- For `q > 0`, an interval `[a, b)` of integers with `a ≤ b` contains at most
+`gcd(q, k) (b - a) / q + 1` integers `x` with `q ∣ t - k x`, for any `t` and `k`: any two of them
+are congruent modulo `q / gcd(q, k)`. -/
+theorem card_Ico_filter_dvd_sub_mul_le (t k : ℤ) {q : ℤ} (hq : 0 < q) {a b : ℤ} (hab : a ≤ b) :
+    (#{x ∈ Ico a b | q ∣ t - k * x} : ℚ) ≤ Int.gcd q k * (b - a) / q + 1 := by
+  have hba : (0 : ℚ) ≤ b - a := by exact_mod_cast sub_nonneg.mpr hab
+  by_cases h : ∃ x₀, q ∣ t - k * x₀
+  · obtain ⟨x₀, hx₀⟩ := h
+    have hg : (Int.gcd q k : ℤ) ∣ q := Int.gcd_dvd_left ..
+    have hg0 : (Int.gcd q k : ℤ) ≠ 0 := by
+      exact_mod_cast (Int.gcd_pos_of_ne_zero_left k hq.ne').ne'
+    have hr : 0 < q / Int.gcd q k := Int.ediv_pos_of_pos_of_dvd hq (by positivity) hg
+    have hsub : {x ∈ Ico a b | q ∣ t - k * x} ⊆ {x ∈ Ico a b | x ≡ x₀ [ZMOD q / Int.gcd q k]} :=
+      monotone_filter_right _ fun x _ hx ↦ Int.ModEq.cancel_left_div_gcd hq <|
+        Int.modEq_iff_dvd.mpr (by simpa [mul_sub] using dvd_sub hx hx₀)
+    calc (#{x ∈ Ico a b | q ∣ t - k * x} : ℚ)
+        ≤ #{x ∈ Ico a b | x ≡ x₀ [ZMOD q / Int.gcd q k]} := by exact_mod_cast card_le_card hsub
+      _ ≤ (b - a) / ((q / Int.gcd q k : ℤ) : ℚ) + 1 := card_Ico_filter_modEq_le hr hab x₀
+      _ = Int.gcd q k * (b - a) / q + 1 := by
+        rw [Int.cast_div hg (by exact_mod_cast hg0), Int.cast_natCast, div_div_eq_mul_div,
+          mul_comm]
+  · push Not at h
+    rw [filter_false_of_mem fun x _ ↦ h x, card_empty, Nat.cast_zero]
+    positivity
 
 end Int

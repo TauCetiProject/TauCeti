@@ -28,13 +28,16 @@ removing the singular locus `Δ = 0` before sieving. An element lies in the tail
 multiplicity is positive (`TauCeti.squareDivisorMultiplicity_pos_iff`), so on a finite set the
 tail has at most the summed multiplicity many elements
 (`Finset.ncard_inter_squareDivisorTail_le_sum`). Both decrease as the cutoff `M` grows.
-When `|Δ a| ≤ N ^ 2`, the multiplicity counts squarefree moduli in `(M, N]`
-(`TauCeti.squareDivisorMultiplicity_eq_card_Ioc`), so on a finite set with this uniform bound the
+When `|Δ a| ≤ N ^ 2`, the multiplicity is the number of squarefree `m ∈ (M, N]` with
+`m ^ 2 ∣ Δ a` if `Δ a ≠ 0`, and zero if `Δ a = 0`
+(`TauCeti.squareDivisorMultiplicity_eq_card_Ioc`). So on a finite set with this uniform bound the
 summed multiplicity is a finite sum over those moduli of the number of `a` with `Δ a ≠ 0` and
 `m ^ 2 ∣ Δ a` (`Finset.sum_squareDivisorMultiplicity_eq_sum_Ioc`).
 
-The summed multiplicity is the left side of the summed tail estimates of Bhargava, Shankar and
-Wang, *Squarefree values of polynomial discriminants I*, Invent. Math. 228 (2022), Theorem 4.4
+The motivating specialization is to the monic integer polynomials of a fixed degree and bounded
+height, with `Δ` the discriminant: there the summed multiplicity, with the zero discriminants
+excluded, is the left side of the summed tail estimate of Bhargava, Shankar and Wang,
+*Squarefree values of polynomial discriminants I*, Invent. Math. 228 (2022), Theorem 4.4
 and (39).
 -/
 
@@ -70,8 +73,9 @@ theorem squareDivisorTail_def :
     squareDivisorTail Δ M = {a | Δ a ≠ 0 ∧ ∃ m : ℕ, M < m ∧ Squarefree m ∧ (m : ℤ) ^ 2 ∣ Δ a} :=
   Set.ext fun _ ↦ mem_squareDivisorTail
 
-/-- The multiplicity is the number of squarefree divisors `m > M` of `|Δ a|` whose square divides
-`Δ a`, for any decision procedure for squarefreeness. -/
+/-- The multiplicity is the number of squarefree `m > M` in `Nat.divisors |Δ a|` whose square
+divides `Δ a`, for any decision procedure for squarefreeness. Since `Nat.divisors 0 = ∅`, this
+count is zero when `Δ a = 0`. -/
 theorem squareDivisorMultiplicity_eq_card [DecidablePred fun m : ℕ ↦ Squarefree m] :
     squareDivisorMultiplicity Δ M a =
       #{m ∈ (Δ a).natAbs.divisors | M < m ∧ Squarefree m ∧ (m : ℤ) ^ 2 ∣ Δ a} := by
