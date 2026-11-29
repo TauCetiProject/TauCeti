@@ -40,9 +40,6 @@ universe u
 variable {n : ℕ}
 
 local notation "𝒫" => MvPolynomial (Fin n) ℂ
-local notation "𝒰" => (⊤ : Opens (Fin n → ℂ))
-local notation "𝓕" => TopCat.Sheaf.presheaf (C := CommRingCat)
-  (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰)
 
 namespace Ideal
 
@@ -140,42 +137,28 @@ theorem toSpecQuotient_mem_asIdeal_iff (I : Ideal 𝒫)
   let z := (toComplexAnalyticSpaceHomeomorph I x).down
   let f : CommRingCat.of (ULift.{u} (𝒫 ⧸ I)) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
     CommRingCat.ofHom (polynomialQuotientToSections I).ulift ≫ A.uliftΓIso.{u}.inv
-  rw [toSpecQuotient_left, LocallyRingedSpace.comp_base]
-  -- The spectrum map is comap, and the source transport is the homeomorphism on points.
-  change f (ULift.up (Ideal.Quotient.mk I p)) ∈
-    (A.ulift.{u}.toΓSpecFun (ULift.up z)).asIdeal ↔ MvPolynomial.eval z.val.val p = 0
+  have hpoint : (toSpecQuotient I).left.base x =
+      PrimeSpectrum.comap f.hom (A.ulift.{u}.toΓSpecFun (ULift.up z)) := by
+    rw [toSpecQuotient_left, LocallyRingedSpace.comp_base, TopCat.comp_app,
+      ← toComplexAnalyticSpaceHomeomorph_apply]
+    exact A.ulift.{u}.toΓSpec_comp_locallyRingedSpaceMap_base_apply f
+      (toComplexAnalyticSpaceHomeomorph I x)
+  rw [hpoint, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
   refine not_iff_not.mp ((A.ulift.{u}.notMem_prime_iff_unit_in_stalk _ (ULift.up z)).trans ?_)
-  refine (isUnit_map_iff
-    (closedAnalyticSubspace.toOverStalkEquiv (toHolomorphic I) z) _).symm.trans ?_
-  let J := stalkIdeal 𝓕 (toHolomorphic I) z.val
-  have : Nontrivial ((𝓕).stalk z.val ⧸ J) :=
-    Ideal.Quotient.nontrivial_iff.mpr (closedAnalyticSubspace.stalkIdeal_ne_top_iff.mpr z.property)
-  have : IsLocalHom (Ideal.Quotient.mk J) :=
-    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
-  let g := polynomialQuotientToSections I (Ideal.Quotient.mk I p)
-  have hfg : f (ULift.up (Ideal.Quotient.mk I p)) = ULift.up g := by
-    exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
-  have hg := closedAnalyticSubspace.toOverStalkEquiv_germ
-    (J := toHolomorphic I) (z := z) (W := ⊤) (Opens.mem_top _) (ULift.up g)
-  have hclass : (quotientIdealSheaf.sectionsEquiv 𝓕 (toHolomorphic I) _ ⊤ g).val
-      ⟨z, Opens.mem_top _⟩ = Ideal.Quotient.mk _ ((𝓕).germ ⊤ z.val (Opens.mem_top _)
-        (polynomialToHolomorphic n p)) :=
-    (congrArg (fun s ↦ (quotientIdealSheaf.sectionsEquiv 𝓕 (toHolomorphic I) _ ⊤ s).val
-      ⟨z, Opens.mem_top _⟩) (polynomialQuotientToSections_mk I p)).trans
-      (quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply (F := 𝓕)
-        (J := toHolomorphic I) (Z := closedAnalyticSubspace.zeroLocus (toHolomorphic I))
-        ⊤ (polynomialToHolomorphic n p) ⟨z, trivial⟩)
-  have hclass' := (congrArg (fun s ↦ closedAnalyticSubspace.toOverStalkEquiv
-    (toHolomorphic I) z (A.ulift.{u}.presheaf.Γgerm (ULift.up z) s)) hfg).trans (hg.trans hclass)
-  refine (congrArg IsUnit hclass').to_iff.trans ((isUnit_map_iff (Ideal.Quotient.mk J) _).trans ?_)
-  exact (holomorphicStructureSheaf.isUnit_stalk_iff _ _ _).trans (not_congr
-    (congrArg (· = 0) ((holomorphicStructureSheaf.eval_germ _ _ _ _ (Opens.mem_top _) _).trans
-      (p.polynomialToHolomorphic_apply z.val))).to_iff)
+  have hsection : f (ULift.up (Ideal.Quotient.mk I p)) =
+      ULift.up (polynomialQuotientToSections I (Ideal.Quotient.mk I p)) :=
+    (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
+  rw [hsection, polynomialQuotientToSections_mk]
+  exact (closedAnalyticSubspace.isUnit_Γgerm_toOver_restrictRingHom_iff
+    (J := toHolomorphic I) (z := z) (g := polynomialToHolomorphic n p)).trans
+      (not_congr (congrArg (· = 0) (p.polynomialToHolomorphic_apply z.val)).to_iff)
 
 /-- After the spectrum and universe-lift identifications, pullback on global sections is
 restriction of polynomial classes to the affine analytic model. -/
+-- Match before simplifying the spectrum and universe-lift identifications.
+@[simp↓, reassoc (attr := simp↓)]
 theorem toSpecQuotient_Γ (I : Ideal 𝒫) :
-    Scheme.SpecΓIdentity.inv.app (CommRingCat.of (ULift.{u} (𝒫 ⧸ I))) ≫
+    toSpecΓ (CommRingCat.of (ULift.{u} (𝒫 ⧸ I))) ≫
       LocallyRingedSpace.Γ.map
         (eqToHom ((toComplexAnalyticSpace_left.{u} I).symm) ≫
           (toSpecQuotient.{u} I).left).op ≫

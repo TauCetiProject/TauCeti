@@ -47,6 +47,9 @@ defines the same spaces as using finitely generated ideal sheaves.
 
 * `TauCeti.closedAnalyticSubspace.toOverStalkEquiv`: the stalk of the local model in universe `u`
   at a point `z` of `V(J)` is `𝒪_{X,z} ⧸ J_z`.
+* `TauCeti.closedAnalyticSubspace.isUnit_Γgerm_toOver_restrictRingHom_iff`: a restricted
+  holomorphic section has a unit germ exactly where it is nonzero, by the quotient-stalk
+  criterion `TauCeti.closedAnalyticSubspace.isUnit_quotient_mk_stalkIdeal_iff`.
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_toOver_span_sq`: nilpotents survive in the
   local models; the ideal `(f²)` cuts out a nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
@@ -124,6 +127,27 @@ theorem toOverStalkEquiv_germ {z : zeroLocus J} {W : Opens (toOver.{u} J).left.c
   (congrArg (stalkEquiv J z)
     ((closedAnalyticSubspace J).uliftStalkRingEquiv_germ.{u} W z hz f)).trans
       (stalkEquiv_germ hz f.down)
+
+variable {J} in
+/-- The restriction of an ambient holomorphic section to the lifted closed analytic model
+has a unit germ at `z` exactly when its value at `z` is nonzero. -/
+@[simp↓]
+theorem isUnit_Γgerm_toOver_restrictRingHom_iff {z : zeroLocus J}
+    {g : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤)} :
+    IsUnit ((toOver.{u} J).left.presheaf.Γgerm (ULift.up z)
+      (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom
+        (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) ⊤ g))) ↔
+      holomorphicStructureSheaf.toFun I X (op ⊤) g ⟨z.val, trivial⟩ ≠ 0 := by
+  let F := (holomorphicStructureSheaf I X).presheaf
+  let s := TopCat.Presheaf.quotientIdealSheaf.restrictRingHom F J (zeroLocus J) ⊤ g
+  have hclass : toOverStalkEquiv J z ((toOver.{u} J).left.presheaf.Γgerm (ULift.up z)
+      (ULift.up s)) = Ideal.Quotient.mk _ (F.Γgerm z.val g) :=
+    (toOverStalkEquiv_germ (W := ⊤) (Opens.mem_top _) (ULift.up s)).trans
+      (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
+        (F := F) (J := J) (Z := zeroLocus J) ⊤ g ⟨z, trivial⟩)
+  rw [← isUnit_map_iff (toOverStalkEquiv J z), hclass, isUnit_quotient_mk_stalkIdeal_iff]
+  exact not_congr (congrArg (· = 0)
+    (holomorphicStructureSheaf.eval_germ I X ⊤ z.val (Opens.mem_top _) g)).to_iff
 
 /-- **Nilpotents survive in the local model.** If `f` has a nonzero germ at a point `z` of the
 zero locus of `f ^ 2`, then the stalk at `z` of the local model cut out by `f ^ 2` in universe `u`

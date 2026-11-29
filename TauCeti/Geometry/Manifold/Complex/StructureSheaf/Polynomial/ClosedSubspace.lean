@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.ClosedSubspace
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Polynomial.Basic
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Closed analytic subspaces defined by polynomials

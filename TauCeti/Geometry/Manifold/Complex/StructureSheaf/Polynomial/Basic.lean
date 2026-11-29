@@ -13,7 +13,8 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 
 `TauCeti.ComplexAnalyticSpace.polynomialToHolomorphic` evaluates polynomials in the coordinate
 sections of the holomorphic structure sheaf using `MvPolynomial.aeval`.
-`MvPolynomial.polynomialToHolomorphic_apply` computes the resulting function at a point.
+`TauCeti.ComplexAnalyticSpace.polynomialToHolomorphic_X` computes the section of a variable,
+and `MvPolynomial.polynomialToHolomorphic_apply` computes any polynomial section at a point.
 -/
 
 public noncomputable section
@@ -29,14 +30,32 @@ local notation "𝒰" => (⊤ : Opens (Fin n → ℂ))
 
 namespace TauCeti.ComplexAnalyticSpace
 
+/-- The holomorphic coordinate section on complex affine space. -/
+def holomorphicCoordinate (i : Fin n) :
+    (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.obj (op ⊤) :=
+  holomorphicStructureSheaf.ofContMDiff (fun x ↦ x.val.val i)
+    (((ContinuousLinearMap.proj (R := ℂ) i : (Fin n → ℂ) →L[ℂ] ℂ).contDiff.contMDiff).comp
+      (contMDiff_subtypeVal.comp contMDiff_subtypeVal))
+
+/-- A holomorphic coordinate section evaluates to the corresponding coordinate of the point. -/
+@[simp]
+theorem holomorphicCoordinate_apply (i : Fin n) (x : 𝒰) :
+    holomorphicStructureSheaf.toFun (no_index 𝓘(ℂ, Fin n → ℂ)) (no_index 𝒰) (no_index (op ⊤))
+      (no_index (holomorphicCoordinate i)) (no_index ⟨x, trivial⟩) = x.val i :=
+  holomorphicStructureSheaf.ofContMDiff_apply _ _ _
+
 /-- Polynomial evaluation as global holomorphic functions on complex affine space. -/
 def polynomialToHolomorphic (n : ℕ) :
     MvPolynomial (Fin n) ℂ →ₐ[ℂ]
       (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (⊤ : Opens (Fin n → ℂ))).presheaf.obj (op ⊤) :=
-  MvPolynomial.aeval fun i ↦
-    holomorphicStructureSheaf.ofContMDiff (fun x ↦ x.val.val i)
-      (((ContinuousLinearMap.proj (R := ℂ) i : (Fin n → ℂ) →L[ℂ] ℂ).contDiff.contMDiff).comp
-        (contMDiff_subtypeVal.comp contMDiff_subtypeVal))
+  MvPolynomial.aeval holomorphicCoordinate
+
+/-- A variable evaluates to its holomorphic coordinate section. -/
+-- Match before simplifying the coercions of the section ring.
+@[simp↓]
+theorem polynomialToHolomorphic_X (i : Fin n) :
+    polynomialToHolomorphic n (MvPolynomial.X i) = holomorphicCoordinate i :=
+  MvPolynomial.aeval_X _ _
 
 end TauCeti.ComplexAnalyticSpace
 
@@ -55,6 +74,6 @@ theorem polynomialToHolomorphic_apply (p : 𝒫) (x : 𝒰) :
     MvPolynomial.comp_aeval_apply, ← MvPolynomial.aeval_eq_eval]
   apply congrArg (fun coords : Fin n → ℂ ↦ MvPolynomial.aeval coords p)
   exact funext fun _ ↦ (holomorphicStructureSheaf.evalAlgHom_apply _ _).trans
-    (holomorphicStructureSheaf.ofContMDiff_apply _ _ _)
+    (holomorphicCoordinate_apply _ x)
 
 end MvPolynomial
