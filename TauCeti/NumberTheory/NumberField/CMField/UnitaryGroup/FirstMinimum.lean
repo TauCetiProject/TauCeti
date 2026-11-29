@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Finite
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 /-!
 # The first minimum of a framed hermitian space
@@ -158,7 +159,9 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
     exact (InfinitePlace.Completion.isometry_extensionEmbedding w).isClosedEmbedding
       |>.isCompact_preimage (isCompact_closedBall (0 : ℂ) R)
   let C : Set (ι → 𝔸ᶠ[E]) := Set.pi univ fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
-  have hC : IsCompact C := isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
+  have hC : IsCompact C := by
+    simpa only [FiniteAdeleRing.coe_piIntegralAdeles] using
+      FiniteAdeleRing.isCompact_piIntegralAdeles (𝓞 E) E ι
   -- AdeleRing is defined as the product of the infinite and finite adele rings, so a pair
   -- constructs the adele with the prescribed components.
   let T (p : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) : ι → 𝔸[E] := fun i ↦

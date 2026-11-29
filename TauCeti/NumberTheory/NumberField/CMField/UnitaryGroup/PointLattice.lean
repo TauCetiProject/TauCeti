@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 /-!
 # Lattices of finite adelic points
@@ -194,8 +195,9 @@ under the moved frame `x_f g`. -/
 theorem isCompact_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
     IsCompact (V.finiteLattice g : Set (ι → 𝔸ᶠ[E])) := by
   have hO : IsCompact (Set.univ.pi fun _ : ι ↦
-      (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) :=
-    isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
+      (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) := by
+    simpa only [FiniteAdeleRing.coe_piIntegralAdeles] using
+      FiniteAdeleRing.isCompact_piIntegralAdeles (𝓞 E) E ι
   have himage : (V.finiteLattice g : Set (ι → 𝔸ᶠ[E])) =
       (fun v ↦ (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v) '' Set.univ.pi fun _ ↦
         (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) := by
