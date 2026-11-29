@@ -28,10 +28,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Matrix Set Real TauCeti.Probability
+open MeasureTheory ProbabilityTheory Matrix Set Real
 open scoped NNReal
 
-namespace ProbabilityTheory.iIndepFun
+namespace TauCeti.Probability
 
 variable {Ω n : Type*} [MeasurableSpace Ω] [Fintype n]
   {P : Measure Ω} {A : Ω → Matrix n n ℝ}
@@ -175,4 +175,4 @@ theorem exists_measureReal_singularValues_card_sub_one_le_le (K : ℝ≥0) :
         ((neg_nonpos.mpr zero_le_one).trans hc.le) (le_max_right _ _)
     exact hrest.trans (hpower.trans (le_add_of_nonneg_left (mul_nonneg hC.le ht)))
 
-end ProbabilityTheory.iIndepFun
+end TauCeti.Probability

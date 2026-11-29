@@ -872,6 +872,21 @@ end ProjectedBasis
 
 end TauCeti
 
+/-- The span of a finite family has orthogonal complement of dimension at least
+the ambient dimension minus the number of vectors. -/
+theorem TauCeti.finrank_sub_card_le_finrank_orthogonal_span
+    {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [Fintype ι] (v : ι → E) :
+    Module.finrank 𝕜 E - Fintype.card ι ≤
+      Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range v))ᗮ := by
+  by_cases h : 0 < Module.finrank 𝕜 E
+  · have := FiniteDimensional.of_finrank_pos h
+    have hd := (Submodule.span 𝕜 (Set.range v)).finrank_add_finrank_orthogonal
+    have hv : Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) ≤ Fintype.card ι :=
+      finrank_range_le_card v
+    omega
+  · simp [Nat.eq_zero_of_not_pos h]
+
 namespace LinearIndependent
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {m : ℕ}

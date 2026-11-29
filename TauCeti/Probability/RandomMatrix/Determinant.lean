@@ -40,6 +40,31 @@ private def fillTopLeft {n : ℕ} (p : EntriesExceptTopLeft n × ℝ) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
   Matrix.of fun i j ↦ (MeasurableEquiv.piSplitAt (0, 0) (fun _ ↦ ℝ)).symm (p.2, p.1) (i, j)
 
+private theorem measurable_fillTopLeft {n : ℕ} : Measurable (@fillTopLeft n) := by
+  apply Measurable.of_eval_matrix
+  intro i j
+  exact (measurable_pi_apply (i, j)).comp
+    ((MeasurableEquiv.piSplitAt (0, 0) (fun _ ↦ ℝ)).symm.measurable.comp measurable_swap)
+
+private theorem fillTopLeft_piSplitAt {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
+    fillTopLeft ((fun ij : {ij // ij ≠ (0, 0)} ↦ A ij.val.1 ij.val.2), A 0 0) = A := by
+  ext i j
+  let e := MeasurableEquiv.piSplitAt (0, 0) (fun _ : Fin (n + 1) × Fin (n + 1) ↦ ℝ)
+  have h := e.symm_apply_apply (fun ij ↦ A ij.1 ij.2)
+  rw [MeasurableEquiv.piSplitAt_apply] at h
+  exact congrFun h (i, j)
+
+private theorem indepFun_entriesExceptTopLeft_topLeft
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
+    {A : Ω → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hind : iIndepFun (fun ij : Fin (n + 1) × Fin (n + 1) ↦ fun ω ↦ A ω ij.1 ij.2) P)
+    (hm : ∀ ij : Fin (n + 1) × Fin (n + 1), AEMeasurable (fun ω ↦ A ω ij.1 ij.2) P) :
+    IndepFun (fun ω (ij : {ij // ij ≠ (0, 0)}) ↦ A ω ij.val.1 ij.val.2) (fun ω ↦ A ω 0 0) P := by
+  let k : Fin (n + 1) × Fin (n + 1) := (0, 0)
+  have hS : Disjoint {j | j ≠ k} {k} := by simp [disjoint_singleton_right]
+  exact (hind.indepFun_set₀ hS hm).comp measurable_id
+    (measurable_pi_apply ⟨k, mem_singleton k⟩)
+
 private theorem updateRow_fillTopLeft {n : ℕ} (x : EntriesExceptTopLeft n) (z : ℝ) :
     let A := fillTopLeft (x, 0)
     A.updateRow 0 (Function.update (A 0) 0 z) = fillTopLeft (x, z) := by
@@ -109,32 +134,19 @@ theorem mul_measureReal_abs_det_submatrix_le
   let Y (ω : Ω) := A ω 0 0
   have hm (ij : ι) : AEMeasurable (fun ω ↦ A ω ij.1 ij.2) P :=
     Matrix.measurable_apply.comp_aemeasurable hA
-  have hind' : IndepFun X Y P := by
-    have hS : Disjoint {j | j ≠ k} {k} := by simp [disjoint_singleton_right]
-    exact (hind.indepFun_set₀ hS hm).comp measurable_id
-      (measurable_pi_apply ⟨k, mem_singleton k⟩)
-  have hM : Measurable (@fillTopLeft n) := by
-    apply Measurable.of_eval_matrix
-    intro i j
-    exact (measurable_pi_apply (i, j)).comp
-      ((MeasurableEquiv.piSplitAt k (fun _ ↦ ℝ)).symm.measurable.comp measurable_swap)
-  have heq (ω : Ω) : fillTopLeft (X ω, Y ω) = A ω := by
-    ext i j
-    let e := MeasurableEquiv.piSplitAt k (fun _ ↦ ℝ)
-    have h : (Y ω, X ω) = e (fun ij ↦ A ω ij.1 ij.2) := by
-      dsimp only [e]
-      rw [MeasurableEquiv.piSplitAt_apply]
-    exact congrFun (e.symm_apply_eq.mpr h) (i, j)
+  have hind' : IndepFun X Y P := indepFun_entriesExceptTopLeft_topLeft hind hm
+  have heq (ω : Ω) : fillTopLeft (X ω, Y ω) = A ω := fillTopLeft_piSplitAt (A ω)
+  -- Transport the determinant event and the minor event to the split coordinates.
   let a (x : S → ℝ) := ((fillTopLeft (x, 0)).submatrix Fin.succ Fin.succ).det
   let F : Set ((S → ℝ) × ℝ) := {p | r * u ≤ |(fillTopLeft p).det|}
   let G : Set (S → ℝ) := {x | u ≤ |a x|}
   have hF : MeasurableSet F := measurableSet_le measurable_const
-    (by simpa only [Real.norm_eq_abs] using (Measurable.matrix_det hM).norm)
+    (by simpa only [Real.norm_eq_abs] using (Measurable.matrix_det measurable_fillTopLeft).norm)
   have hG : MeasurableSet G := by
     apply measurableSet_le measurable_const
     have h : Measurable a :=
       (continuous_id.matrix_submatrix Fin.succ Fin.succ).matrix_det.measurable.comp
-        (hM.comp (measurable_id.prodMk measurable_const))
+        (measurable_fillTopLeft.comp (measurable_id.prodMk measurable_const))
     simpa only [Real.norm_eq_abs] using h.norm
   have hG_eq : X ⁻¹' G = {ω | u ≤ |((A ω).submatrix Fin.succ Fin.succ).det|} := by
     ext ω
@@ -218,7 +230,8 @@ theorem pow_le_measureReal_abs_det_ge_of_subgaussian
     rw [measureReal_compl₀ hm, probReal_univ]
     exact le_sub_comm.mp hle'
   refine hb'.trans (measureReal_mono fun ω hω ↦ ?_)
-  have ht : ¬ |Z ω - v| ≤ 1 / 2 := hω
+  have ht : ¬ |Z ω - v| ≤ 1 / 2 := by
+    simpa only [E, mem_compl_iff, mem_ofPred_eq] using hω
   exact (not_le.mp ht).le
 
 end ProbabilityTheory.iIndepFun

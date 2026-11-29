@@ -27,10 +27,21 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Matrix Metric Set Real Module TauCeti.Probability
+open MeasureTheory ProbabilityTheory Matrix Metric Set Real Module
 open scoped ENNReal NNReal InnerProductSpace
 
-namespace ProbabilityTheory.iIndepFun
+namespace TauCeti.Probability
+
+private theorem columnDistance_one_le {a B D : ℝ} {d : ℕ}
+    (ha : 0 ≤ a) (hB : 0 ≤ B) (hD : 0 ≤ D) (hd : d ≤ 1) :
+    1 ≤ B + (D + exp a) * exp (-a * d) := by
+  have hd' : (d : ℝ) ≤ 1 := by exact_mod_cast hd
+  calc
+    1 ≤ exp (a + -a * d) := one_le_exp (by nlinarith)
+    _ = exp a * exp (-a * d) := exp_add _ _
+    _ ≤ B + (D + exp a) * exp (-a * d) :=
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hD) (exp_pos _).le).trans
+        (le_add_of_nonneg_left hB)
 
 private theorem columnDistance_add_exp_le {c b M C t : ℝ} {d : ℕ}
     (hc : 0 < c) (hM : 0 ≤ M) (hC : 0 ≤ C) (hd : 1 ≤ d) :
@@ -101,35 +112,26 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
   have := hind.isProbabilityMeasure
   by_cases hdim : 2 ≤ Fintype.card n
   swap
-  · have hdNat : Fintype.card n ≤ 1 := by omega
-    have hd : (Fintype.card n : ℝ) ≤ 1 := by exact_mod_cast hdNat
-    refine measureReal_le_one.trans ((one_le_exp (x := a + -a * Fintype.card n)
-      (by nlinarith)).trans ?_)
-    rw [exp_add]
-    exact (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left
-      (by positivity : 0 ≤ M / c + 4 * exp 1 + C)) (exp_pos _).le).trans
-      (le_add_of_nonneg_left (by positivity))
+  · -- In dimensions zero and one, the exponential term alone bounds the probability.
+    exact measureReal_le_one.trans
+      (columnDistance_one_le ha.le (by positivity) (by positivity) (by omega))
   have hmeas : AEMeasurable A P := .of_eval fun r ↦ .of_eval fun j ↦ (hA r j).aemeasurable
-  have hbball (v : ℝ) : ((ν i).map (2 * ·)).real (ball v 1) ≤ 1 - b := by
-    have hscaled : HasLaw (fun ω ↦ 2 * A ω i i) ((ν i).map (2 * ·)) P :=
-      (hasLaw_map (measurable_id.const_mul 2).aemeasurable).fun_comp (hlaw i i)
-    rw [← hscaled.map_eq]
-    have hsub := (hA i i).mono (le_add_of_nonneg_right zero_le_one)
-    simpa [b] using hsub.measureReal_map_two_mul_ball_le (hvar i i) v
+  have hbball : ∀ v, ((ν i).map (2 * ·)).real (ball v 1) ≤ 1 - b := by
+    simpa only [b, NNReal.coe_add, NNReal.coe_one] using
+      ((hA i i).mono (le_add_of_nonneg_right zero_le_one)).measureReal_map_two_mul_ball_le
+        (hlaw i i) (hvar i i)
   let V (ω : Ω) := Submodule.span ℝ (range fun j : {j // j ≠ i} ↦
     (WithLp.toLp 2 fun r ↦ A ω r j : EuclideanSpace ℝ n))
   let d := Fintype.card n
   let α : ℝ≥0 := ⟨c * √d, by positivity⟩
-  have hα : (α : ℝ) = c * √d := rfl
   let L := c * √d * exp (c * d)
   have hL : 0 < L := by dsimp [L, d]; positivity
   -- Charge the outer probability that some unit normal has a small LCD.
+  have hcodim : Fintype.card n - (Fintype.card n - 1) = 1 := by omega
+  have hbad := hstruct hind hA hvar hlaw (by omega) i
+  rw [hcodim, Nat.cast_one, div_one] at hbad
   let bad := {ω | ∃ x ∈ (V ω)ᗮ, ‖x‖ = 1 ∧
     TauCeti.leastCommonDenominator α c x < ENNReal.ofReal L}
-  have hbad : P.real bad ≤ C * exp (-c * d) := by
-    have hcodim : Fintype.card n - (Fintype.card n - 1) = 1 := by omega
-    simpa only [bad, V, hα, L, d, hcodim, Nat.cast_one, div_one] using
-      hstruct hind hA hvar hlaw (by omega) i
   have hcol : iIndepFun (fun r ω ↦ A ω r i) P :=
     hind.precomp (g := fun r ↦ (r, i)) (fun _ _ h ↦ congrArg Prod.fst h)
   refine (hind.measureReal_infDist_col_span_lt_le_add hmeas i
@@ -138,13 +140,14 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
   · -- Off the exceptional event, apply the bound for the fixed span at `ω`.
     intro ω hω
     let v (j : {j // j ≠ i}) : EuclideanSpace ℝ n := WithLp.toLp 2 fun r ↦ A ω r j
-    have hcodim := finrank_sub_card_sub_one_le_finrank_orthogonal_span v
+    have hcard : Fintype.card {j // j ≠ i} = Fintype.card n - 1 := by simp
     have hpos : 0 < finrank ℝ (V ω)ᗮ := by
-      have h : 0 < Fintype.card n - (Fintype.card n - 1) := by omega
-      exact h.trans_le hcodim
+      apply Nat.succ_le_iff.mp
+      simpa only [v, V, finrank_euclideanSpace, hcard, hcodim] using
+        TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℝ) v
     let : Nontrivial ((V ω)ᗮ) := nontrivial_of_finrank_pos hpos
     obtain ⟨x, hx⟩ := exists_norm_eq ((V ω)ᗮ) zero_le_one
-    have hx1 : ‖(x : EuclideanSpace ℝ n)‖ = 1 := hx
+    have hx1 : ‖(x : EuclideanSpace ℝ n)‖ = 1 := (Submodule.norm_coe x).trans hx
     have hLCD := le_of_not_gt (fun hlt ↦ hω ⟨x, x.property, hx1, hlt⟩)
     simpa only [M, div_mul_eq_mul_div] using
       hcol.measureReal_infDist_lt_le_of_ofReal_le_leastCommonDenominator
@@ -153,4 +156,4 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
   · have hd : 1 ≤ d := by dsimp [d]; omega
     exact (add_le_add le_rfl hbad).trans (columnDistance_add_exp_le hc hM.le hC.le hd)
 
-end ProbabilityTheory.iIndepFun
+end TauCeti.Probability

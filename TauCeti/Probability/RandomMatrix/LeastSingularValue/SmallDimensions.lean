@@ -26,10 +26,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory Matrix Real Set
+open MeasureTheory ProbabilityTheory Matrix Real Set
 open scoped Matrix.Norms.L2Operator NNReal
 
-namespace ProbabilityTheory.iIndepFun
+namespace TauCeti.Probability
 
 /-- For independent real sub-Gaussian entries of second moments at least one, square matrices
 of positive size at most `N` have a uniformly positive probability of a least singular value
@@ -100,4 +100,4 @@ theorem exists_le_measureReal_singularValues_card_sub_one_ge_of_card_le (K : ℝ
   dsimp [p] at hE ⊢
   linarith
 
-end ProbabilityTheory.iIndepFun
+end TauCeti.Probability
