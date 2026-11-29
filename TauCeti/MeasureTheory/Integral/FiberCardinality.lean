@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Separation.CountableSeparatingOn
+import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
 # Measurable multiplicities for locally compact sources
@@ -79,17 +80,16 @@ private theorem eventually_injective_membershipCode (S : ℕ → Set X)
     (hsep : ∀ x y : X, (∀ i, x ∈ S i ↔ y ∈ S i) → x = y)
     {m : ℕ} {v : Fin m → X} (hv : Function.Injective v) :
     ∀ᶠ n in atTop, Function.Injective (membershipCode S n ∘ v) := by
-  have hpair (i j : Fin m) : ∀ᶠ n in atTop,
-      membershipCode S n (v i) = membershipCode S n (v j) → i = j := by
-    by_cases hij : i = j
-    · exact Eventually.of_forall fun _ _ ↦ hij
-    · have hex : ∃ k, ¬ (v i ∈ S k ↔ v j ∈ S k) := by
-        by_contra! h
-        exact hij (hv (hsep _ _ h))
-      obtain ⟨k, hk⟩ := hex
-      filter_upwards [eventually_ge_atTop (k + 1)] with n hn he
-      exact False.elim (hk ((membershipCode_eq_iff S).1 he ⟨k, hn⟩))
-  exact (eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ hpair i j).mono fun _ h ↦ h
+  classical
+  let a (i : Fin m) (k : ℕ) : Bool := decide (v i ∈ S k)
+  have ha : Function.Injective a := by
+    intro i j hij
+    apply hv (hsep _ _ fun k ↦ ?_)
+    exact decide_eq_decide.1 (congrFun hij k)
+  filter_upwards [PiNat.eventually_injective_res ha] with n hn
+  intro i j hij
+  apply hn (PiNat.res_eq_res.2 fun k hk ↦ ?_)
+  exact decide_eq_decide.2 ((membershipCode_eq_iff S).1 hij ⟨k, hk⟩)
 
 private theorem iSup_encard_image_membershipCode (S : ℕ → Set X)
     (hsep : ∀ x y : X, (∀ i, x ∈ S i ↔ y ∈ S i) → x = y) (s : Set X) :
