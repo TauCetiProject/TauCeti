@@ -10,25 +10,30 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 
 import Mathlib.Topology.ContinuousMap.Compact
-import TauCeti.Analysis.Normed.MulAction
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Descent
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Norm
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Finite-quotient approximation of continuous 1-cochains
 
-`ContinuousMap.exists_finiteQuotient_approx` uniformly approximates a continuous map on a
-profinite group by a map on a finite quotient with values in the subgroup invariants of a
-discrete coefficient module. It uses cylinder density (`TauCeti.dense_setOf_comp_quotientMk`)
-and discrete descent (`TauCeti.ContCohomology.exists_openNormalSubgroup_descendContinuous`).
+`ContinuousMap.exists_finiteQuotient_approx` uniformly approximates a continuous map from a
+profinite group into a pseudometric space by a map on a finite quotient. The approximant takes
+values in the subgroup invariants of an additive group with an action continuous for the
+discrete topology. The error is measured after applying a dense-range map from those
+coefficients into the pseudometric space. The proof uses cylinder density
+(`TauCeti.dense_setOf_comp_quotientMk`) and discrete descent
+(`TauCeti.ContCohomology.exists_openNormalSubgroup_descendContinuous`).
 
 `ContinuousMap.exists_finiteQuotient_approx_d1` also controls the degree-one differential
-when the coefficient map is equivariant and the target action is jointly continuous. In
-particular, a continuous cocycle can be replaced by a finite-quotient cochain whose cocycle
-defect is uniformly small in the seminormed target, as needed for controlled trace homotopy.
-The differential comparison uses `TauCeti.ContCohomology.cochainsMap2_d1`.
+when the comparison map is a dense-range equivariant additive homomorphism and the action on
+the seminormed target is jointly continuous. In particular, a continuous cocycle can be
+replaced by a finite-quotient cochain whose cocycle defect is uniformly small in the target,
+as needed for controlled trace homotopy. The differential comparison uses
+`TauCeti.ContCohomology.cochainsMap2_d1` and `IsCompact.exists_pos_forall_norm_lt` controls
+the translated error.
 
 See Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*, §14.3, Lemma 14.3.1.
 -/
@@ -39,17 +44,17 @@ open TauCeti TauCeti.ContCohomology
 
 namespace ContinuousMap
 
-variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G]
-  [AddCommGroup A] [DistribMulAction G A] [ContinuousSMul G (ForcedDiscrete A)]
 
 /-- A continuous map from a profinite group to a pseudometric space is uniformly approximated
 through a dense-range map `φ` by a finite-quotient map valued in the subgroup invariants of a
-discrete coefficient module with continuous action.
+coefficient group whose action is continuous for the discrete topology.
 
 See Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*, §14.3, Lemma 14.3.1. -/
-theorem exists_finiteQuotient_approx {X : Type*} [PseudoMetricSpace X] (f : C(G, X)) {φ : A → X}
-    (hφ : DenseRange φ) {δ : ℝ} (hδ : 0 < δ) :
+theorem exists_finiteQuotient_approx {A : Type*} [AddGroup A] [DistribMulAction G A]
+    [ContinuousSMul G (ForcedDiscrete A)] {X : Type*} [PseudoMetricSpace X]
+    (f : C(G, X)) {φ : A → X} (hφ : DenseRange φ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (U : OpenNormalSubgroup G) (a : G ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup A),
       ∀ g : G, dist (f g) (φ (a (QuotientGroup.mk g))) < δ := by
   obtain ⟨b, ⟨V, c, hc⟩, hb⟩ :=
@@ -73,13 +78,15 @@ theorem exists_finiteQuotient_approx {X : Type*} [PseudoMetricSpace X] (f : C(G,
   exact (dist_triangle _ (c (QuotientGroup.mk g)) _).trans_lt
     (add_halves δ ▸ add_lt_add hfg (hx (QuotientGroup.mk g)))
 
-variable {E : Type*} [SeminormedAddCommGroup E] [DistribMulAction G E] [ContinuousSMul G E]
+variable {A E : Type*} [AddCommGroup A] [DistribMulAction G A]
+  [ContinuousSMul G (ForcedDiscrete A)] [SeminormedAddCommGroup E] [DistribMulAction G E]
+  [ContinuousSMul G E]
 
 /-- For a profinite group acting continuously on discrete coefficients and jointly continuously
 on seminormed coefficients, a continuous `1`-cochain into the latter is approximated by a
 finite-quotient cochain in the subgroup invariants of the former. After pullback along the
-quotient map and application of the dense-range equivariant map `φ`, both cochain and
-differential errors are strictly below the prescribed positive radius.
+quotient map and application of the dense-range equivariant additive homomorphism `φ`,
+both cochain and differential errors are strictly below the prescribed positive radius.
 
 See Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*, §14.3, Lemma 14.3.1. -/
 theorem exists_finiteQuotient_approx_d1 (f : C(G, E)) (φ : A →+[G] E)
@@ -91,7 +98,10 @@ theorem exists_finiteQuotient_approx_d1 (f : C(G, E)) (φ : A →+[G] E)
           (QuotientGroup.mk g, QuotientGroup.mk h))‖ < ε := by
   have hthird : 0 < ε / 3 := by positivity
   obtain ⟨r, hr, hsmul⟩ :=
-    (isCompact_univ : IsCompact (Set.univ : Set G)).exists_pos_forall_norm_smul_lt (E := E) hthird
+    (isCompact_univ : IsCompact (Set.univ : Set G)).exists_pos_forall_norm_lt
+      (Q := fun (x : E) g ↦ ‖g • x‖ < ε / 3) fun g _ ↦ by
+        have hcont : ContinuousAt (fun p : E × G ↦ ‖p.2 • p.1‖) (0, g) := by fun_prop
+        exact hcont.eventually_lt_const (by simpa only [smul_zero, norm_zero] using hthird)
   let δ := min r (ε / 3)
   have hδ : 0 < δ := lt_min hr hthird
   obtain ⟨U, a, ha⟩ := f.exists_finiteQuotient_approx hφ hδ
@@ -113,7 +123,7 @@ theorem exists_finiteQuotient_approx_d1 (f : C(G, E)) (φ : A →+[G] E)
   simp only [hpull, cochainsMap2_apply, hq, hψ] at hmap
   rw [hmap]
   refine (norm_d1_apply_sub_le _ _ g h).trans_lt ?_
-  have htranslated := hsmul g (Set.mem_univ g) _ ((ha h).trans_le (min_le_left r _))
+  have htranslated := hsmul ((ha h).trans_le (min_le_left r _)) g (Set.mem_univ g)
   linarith only [htranslated, (ha (g * h)).trans_le hδε, (ha g).trans_le hδε]
 
 end ContinuousMap
