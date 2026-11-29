@@ -55,7 +55,8 @@ interpretation isomorphisms (`mapSubstCompLiftIso_natural`).
   `TauCeti.TensorSignature.Presented.lift_map`, functoriality in interpretation morphisms
   `TauCeti.TensorSignature.Presented.liftIso`, satisfaction invariance
   `TauCeti.TensorSignature.Presented.satisfies_iff_of_iso`, the factorization
-  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`, and the exact `↔` descent
+  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`, the canonical factorization
+  isomorphism `TauCeti.TensorSignature.Presented.isLiftIso`, and the exact `↔` descent
   characterizations `TauCeti.TensorSignature.Presented.exists_lift_iff` and
   `TauCeti.TensorSignature.Presented.exists_iso_lift_iff`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
@@ -65,7 +66,8 @@ interpretation isomorphisms (`mapSubstCompLiftIso_natural`).
   the generating objects.
 * `TauCeti.TensorSignature.Presented.mapSubst`, `TauCeti.TensorSignature.Presented.mapSubstOfRel`,
   and `TauCeti.TensorSignature.Presented.mapHom`: strong monoidal functors between presented
-  monoidal categories descended from substitutions and signature morphisms, with exact `↔`
+  monoidal categories descended from substitutions and signature morphisms, with canonical
+  factorization isomorphism `TauCeti.TensorSignature.Presented.mapSubstIsLiftIso` and exact `↔`
   characterizations `TauCeti.TensorSignature.Presented.respects_iff`,
   `TauCeti.TensorSignature.Presented.exists_mapSubst_iff`, and
   `TauCeti.TensorSignature.Presented.exists_iso_mapSubst_iff`.
@@ -216,14 +218,16 @@ theorem exists_iso_lift_iff :
       Satisfies R fo fc :=
   CategoryTheory.Quotient.exists_iso_lift_monoidalClosure_iff R (FreeMonoidal.lift fo fc)
 
-private def isLiftIso {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
+/-- The canonical monoidal natural isomorphism identifying `quotientFunctor R ⋙ lift fo fc h`
+with `FreeMonoidal.lift fo fc`. -/
+def isLiftIso {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon,
       FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g))
     (h : Satisfies R fo fc) :
     quotientFunctor R ⋙ lift fo fc h ≅ FreeMonoidal.lift fo fc :=
   CategoryTheory.Quotient.lift.isLift _ _ _
 
-private lemma isLiftIso_hom_app {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+@[simp] theorem isLiftIso_hom_app {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
     (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon,
       FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g))
@@ -231,7 +235,7 @@ private lemma isLiftIso_hom_app {D : Type u'} [Category.{v'} D] [MonoidalCategor
     (isLiftIso (R := R) fo fc h).hom.app X = 𝟙 ((FreeMonoidal.lift fo fc).obj X) :=
   CategoryTheory.Quotient.lift.isLift_hom _ _ _ X
 
-private lemma isLiftIso_inv_app {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+@[simp] theorem isLiftIso_inv_app {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
     (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon,
       FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g))
@@ -239,7 +243,7 @@ private lemma isLiftIso_inv_app {D : Type u'} [Category.{v'} D] [MonoidalCategor
     (isLiftIso (R := R) fo fc h).inv.app X = 𝟙 ((FreeMonoidal.lift fo fc).obj X) :=
   CategoryTheory.Quotient.lift.isLift_inv _ _ _ X
 
-private instance {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
+instance {D : Type u'} [Category.{v'} D] [MonoidalCategory D] (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon,
       FreeMonoidalCategory.projectObj fo (S.src g) ⟶ FreeMonoidalCategory.projectObj fo (S.tgt g))
     (h : Satisfies R fo fc) :
@@ -489,21 +493,23 @@ abbrev mapSubstOfRel (σ : Substitution S T)
 abbrev mapHom (φ : Hom S T) (hφ : Respects R R' φ.toSubstitution) :
     S.Presented R ⥤ T.Presented R' := mapSubst φ.toSubstitution hφ
 
-private def mapSubstIsLiftIso (σ : Substitution S T) (hσ : Respects R R' σ) :
+/-- The canonical monoidal natural isomorphism identifying `quotientFunctor R ⋙ mapSubst σ hσ`
+with `σ.toFunctor ⋙ quotientFunctor R'`. -/
+def mapSubstIsLiftIso (σ : Substitution S T) (hσ : Respects R R' σ) :
     quotientFunctor R ⋙ mapSubst σ hσ ≅ σ.toFunctor ⋙ quotientFunctor R' :=
   CategoryTheory.Quotient.lift.isLift _ _ _
 
-private lemma mapSubstIsLiftIso_hom_app (σ : Substitution S T) (hσ : Respects R R' σ)
+@[simp] theorem mapSubstIsLiftIso_hom_app (σ : Substitution S T) (hσ : Respects R R' σ)
     (X : S.FreeMonoidal) :
     (mapSubstIsLiftIso (R := R) (R' := R') σ hσ).hom.app X = 𝟙 _ :=
   CategoryTheory.Quotient.lift.isLift_hom _ _ _ X
 
-private lemma mapSubstIsLiftIso_inv_app (σ : Substitution S T) (hσ : Respects R R' σ)
+@[simp] theorem mapSubstIsLiftIso_inv_app (σ : Substitution S T) (hσ : Respects R R' σ)
     (X : S.FreeMonoidal) :
     (mapSubstIsLiftIso (R := R) (R' := R') σ hσ).inv.app X = 𝟙 _ :=
   CategoryTheory.Quotient.lift.isLift_inv _ _ _ X
 
-private instance (σ : Substitution S T) (hσ : Respects R R' σ) :
+instance (σ : Substitution S T) (hσ : Respects R R' σ) :
     NatTrans.IsMonoidal (mapSubstIsLiftIso (R := R) (R' := R') σ hσ).hom :=
   inferInstanceAs (NatTrans.IsMonoidal
     (CategoryTheory.Quotient.lift.isLift _ (σ.toFunctor ⋙ quotientFunctor R') _).hom)
@@ -519,8 +525,7 @@ attribute [local simp] CategoryTheory.Quotient.natIsoLift_hom
   Functor.isoWhiskerRight_hom Functor.whiskerRight_app Functor.isoWhiskerLeft_hom
   Functor.whiskerLeft_app Functor.associator_hom_app Functor.associator_inv_app
   Functor.leftUnitor_hom_app Functor.rightUnitor_inv_app Functor.comp_obj Functor.id_obj
-  CategoryTheory.Functor.map_id mapSubstIsLiftIso_hom_app mapSubstIsLiftIso_inv_app
-  isLiftIso_hom_app isLiftIso_inv_app eqToHom_map
+  CategoryTheory.Functor.map_id eqToHom_map
 
 section Functoriality
 
@@ -624,6 +629,14 @@ instance : NatTrans.IsMonoidal (mapSubstCompIso hσ hτ).hom := by
 
 end Comp
 
+private lemma exists_app_eqToHom_of_quotientFunctor {C : Type*} [Category* C]
+    {D : Type*} [Category* D] {r : HomRel C} {F G : CategoryTheory.Quotient r ⥤ D}
+    {e : F ≅ G} {objEq : ∀ X : C, F.obj ((CategoryTheory.Quotient.functor r).obj X) =
+      G.obj ((CategoryTheory.Quotient.functor r).obj X)}
+    (h : ∀ X : C, e.hom.app ((CategoryTheory.Quotient.functor r).obj X) = eqToHom (objEq X)) :
+    ∀ X : CategoryTheory.Quotient r, ∃ p, e.hom.app X = eqToHom p
+  | ⟨X⟩ => ⟨objEq X, h X⟩
+
 /-- Left unit coherence for `mapSubst`: composing `mapSubstCompIso` with `mapSubstIdIso R`
 agrees with `Substitution.id_comp`. -/
 theorem mapSubstCompIso_id_left
@@ -635,8 +648,8 @@ theorem mapSubstCompIso_id_left
         Functor.leftUnitor (mapSubst σ hσ) =
       eqToIso (mapSubst_congr (Substitution.id_comp σ) _ hσ) :=
   NatIso.whiskerRight_leftUnitor_eq_eqToIso_of_hom_app_eqToHom _ _ _
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
-    (fun X ↦ ⟨_, mapSubstIdIso_hom_app _ X.as⟩)
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstIdIso_hom_app _))
 
 /-- Right unit coherence for `mapSubst`: composing `mapSubstCompIso` with `mapSubstIdIso R'`
 agrees with `Substitution.comp_id`. -/
@@ -649,8 +662,8 @@ theorem mapSubstCompIso_id_right
         Functor.rightUnitor (mapSubst σ hσ) =
       eqToIso (mapSubst_congr (Substitution.comp_id σ) _ hσ) :=
   NatIso.whiskerLeft_rightUnitor_eq_eqToIso_of_hom_app_eqToHom _ _ _
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
-    (fun X ↦ ⟨_, mapSubstIdIso_hom_app _ X.as⟩)
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstIdIso_hom_app _))
 
 /-- Associativity coherence (pentagon) for `mapSubstCompIso`. -/
 theorem mapSubstCompIso_assoc
@@ -668,10 +681,10 @@ theorem mapSubstCompIso_assoc
         mapSubstCompIso hσ (mapSubst_comp_respects hτ hρ) ≪≫
         Functor.isoWhiskerLeft (mapSubst σ hσ) (mapSubstCompIso hτ hρ) :=
   NatIso.whiskerRight_associator_eq_whiskerLeft_of_hom_app_eqToHom _ _ _ _ _
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
-    (fun X ↦ ⟨_, mapSubstCompIso_hom_app _ _ X.as⟩)
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
+    (exists_app_eqToHom_of_quotientFunctor (mapSubstCompIso_hom_app _ _))
 
 end Functoriality
 

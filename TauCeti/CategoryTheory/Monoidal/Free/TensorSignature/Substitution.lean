@@ -572,7 +572,8 @@ section Functoriality
 /-- The strong monoidal functor induced by `Substitution.id S` agrees on objects with the
 identity functor. -/
 theorem toFunctor_id_obj (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
-    (Substitution.id S).toFunctor.obj X = X := FreeMonoidal.projectObj_of X.as
+    (Substitution.id S).toFunctor.obj X = X :=
+  Functor.congr_obj toFunctor_id X
 
 private lemma isMonoidal_eqToIso_of_toFunctor
     {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
@@ -615,8 +616,7 @@ theorem toFunctor_comp_obj {S : TensorSignature.{u₁, v₁}} {T : TensorSignatu
     {U : TensorSignature.{u₃, v₃}} (σ : Substitution S T) (τ : Substitution T U)
     (X : S.FreeMonoidal) :
     (σ.comp τ).toFunctor.obj X = (σ.toFunctor ⋙ τ.toFunctor).obj X :=
-  congrArg FreeMonoidal.mk (congrArg FreeMonoidal.as
-    (FreeMonoidal.projectObj_projectObj τ.obj σ.obj X.as)).symm
+  Functor.congr_obj (toFunctor_comp σ τ) X
 
 /-- The strong monoidal functor induced by a composite substitution `σ.comp τ` is monoidally
 naturally isomorphic to the composite functor `σ.toFunctor ⋙ τ.toFunctor`. -/
@@ -808,15 +808,8 @@ variable (D) in
               eqToHom (σ.projectObj_pullbackObj I.obj X) ≫
                 (projectObjIso α.iso (projectObj σ.obj X).as).hom ≫
                 eqToHom (σ.projectObj_pullbackObj J.obj X).symm := by
-          refine (congrArg Iso.hom
-            (FreeMonoidalCategory.projectObjIso_projectObj α.iso
-              (fun a ↦ (σ.obj a).as) X)).trans ?_
-          simp only [Iso.trans_hom, eqToIso.hom]
-          rw [FreeMonoidalCategory.projectObjIso_congr_word α.iso
-            (FreeMonoidal.as_projectObj σ.obj X).symm]
-          simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-          -- Endpoints agree definitionally by `σ.projectObj_pullbackObj`.
-          rfl
+          simpa only [Iso.trans_hom, eqToIso.hom] using
+            congrArg Iso.hom (projectObjIso_pullbackObj σ α X)
         let mI : projectObj I.obj (projectObj σ.obj (S.src g)).as ⟶
             projectObj I.obj (projectObj σ.obj (S.tgt g)).as :=
           (FreeMonoidal.lift I.obj I.coupon).map (FreeMonoidal.homMk (σ.coupon g))
@@ -1242,7 +1235,8 @@ theorem toFunctor_injective {S : TensorSignature.{u₁, v₁}} {T : TensorSignat
 functor. -/
 theorem toFunctor_id_obj (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
     (Hom.id S).toFunctor.obj X = X := by
-  rw [toFunctor, toSubstitution_id]; exact FreeMonoidal.projectObj_of X.as
+  rw [toFunctor, toSubstitution_id]
+  exact Substitution.toFunctor_id_obj S X
 
 /-- The strong monoidal functor induced by `φ.comp ψ` agrees on objects with the composite functor
 `φ.toFunctor ⋙ ψ.toFunctor`. -/
@@ -1250,8 +1244,7 @@ theorem toFunctor_comp_obj {S : TensorSignature.{u₁, v₁}} {T : TensorSignatu
     {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U) (X : S.FreeMonoidal) :
     (φ.comp ψ).toFunctor.obj X = (φ.toFunctor ⋙ ψ.toFunctor).obj X := by
   rw [toFunctor, toSubstitution_comp]
-  exact (congrArg FreeMonoidal.mk (congrArg FreeMonoidal.as
-    (FreeMonoidal.projectObj_projectObj ψ.toSubstitution.obj φ.toSubstitution.obj X.as))).symm
+  exact Substitution.toFunctor_comp_obj φ.toSubstitution ψ.toSubstitution X
 
 /-- The strong monoidal functor induced by the identity signature morphism `Hom.id S` is monoidally
 naturally isomorphic to `𝟭 S.FreeMonoidal`. -/

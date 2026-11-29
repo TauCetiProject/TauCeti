@@ -153,16 +153,11 @@ theorem projectObjIso_projectObj {C' : Type u''} {f g : C' → D} (e : ∀ b, f 
     rw [projectObjIso_tensor, tensorIso_hom, ihX, ihY]
     simp only [Iso.trans_hom, eqToIso.hom, ← MonoidalCategory.tensorHom_comp_tensorHom,
       TauCeti.eqToHom_tensorHom_eqToHom]
-    rw [projectObjIso_congr_word e (projectObj_tensorObj h X Y), projectObjIso_tensor,
-      tensorIso_hom]
-    refine (congrArg₂ (· ≫ ·)
-      (TauCeti.eqToHom_comp_eqToHom (projectObj_projectObj f h (X ⊗ Y)).symm
-        (congrArg (projectObj f) (projectObj_tensorObj h X Y)) _).symm
-      (congrArg (_ ≫ ·) (TauCeti.eqToHom_comp_eqToHom
-        (congrArg (projectObj g) (projectObj_tensorObj h X Y)).symm
-        (projectObj_projectObj g h (X ⊗ Y)) _).symm)).trans ?_
-    exact (Category.assoc _ _ _).trans <|
-      congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans
-        (Category.assoc _ _ _).symm)
+    rw [projectObjIso_congr_word e (projectObj_tensorObj h X Y)]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
+    rw [projectObjIso_tensor, tensorIso_hom]
+    -- Both sides have the form `eqToHom _ ≫ (_ ⊗ₘ _) ≫ eqToHom _` with definitionally equal
+    -- endpoints, so they agree by proof irrelevance of `eqToHom`.
+    rfl
 
 end CategoryTheory.FreeMonoidalCategory
