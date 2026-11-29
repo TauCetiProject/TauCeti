@@ -35,6 +35,8 @@ namespace TauCeti.AlgebraicGeometry.twoChartModel
 
 universe u
 
+section Map
+
 variable {k F F' : Type u} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
   [Algebra F F'] [IsScalarTower k F F'] [Algebra.IsIntegral F F']
 
@@ -68,26 +70,38 @@ theorem isFinite_map (hF : IsFunctionField k F) (hF' : IsFunctionField k F')
       infer_instance
   exact IsFinite.of_isProper_of_locallyQuasiFinite f
 
-/-- The morphism of two-chart models induced by an integral extension `F' / F` of function fields
-over `k` is finite, for arbitrary choices of transcendental parameters `x ∈ F` and `x' ∈ F'`. -/
+end Map
+
+section HomOfAlgHom
+
+variable {k F F' : Type u} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
+
+/-- The morphism of two-chart models induced by a `k`-algebra homomorphism `φ : F →ₐ[k] F'` of
+algebraic function fields over `k` is finite, for arbitrary choices of transcendental parameters
+`x ∈ F` and `x' ∈ F'`. Integrality of `F' / F` under `φ` is automatic from `hF` and `hF'`. -/
 theorem isFinite_homOfAlgHom (hF : IsFunctionField k F) (hF' : IsFunctionField k F')
     {x : F} (hx : x ≠ 0) {x' : F'} (hx' : x' ≠ 0)
-    (hxt : Transcendental k x) (hx't : Transcendental k x') :
-    IsFinite (homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F')) := by
-  let y' : F' := algebraMap F F' x
+    (hxt : Transcendental k x) (hx't : Transcendental k x') (φ : F →ₐ[k] F') :
+    IsFinite (homOfAlgHom hF hF' hx hx' hxt hx't φ) := by
+  let _ : Algebra F F' := φ.toRingHom.toAlgebra
+  have : IsScalarTower k F F' := .of_algebraMap_eq fun c ↦ (φ.commutes c).symm
+  have : Algebra.IsAlgebraic F F' := hF.isAlgebraic_of_isFunctionField hF'
+  have : Algebra.IsIntegral F F' := Algebra.IsAlgebraic.isIntegral
+  let y' : F' := φ x
   have hy' : y' ≠ 0 := (map_ne_zero _).mpr hx
-  have hy't : Transcendental k y' :=
-    (transcendental_algebraMap_iff (algebraMap F F').injective).mpr hxt
+  have hy't : Transcendental k y' := (transcendental_algebraMap_iff φ.injective).mpr hxt
   have hcomp :
       (isoOfAlgEquiv hF' hF' hy' hx' (1 : F' ≃ₐ[k] F')
           (hxt := hy't) (hx't := hx't)).hom ≫
         map hF hF' hx hy' (rfl : algebraMap F F' x = y') =
-      homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F') := by
+      homOfAlgHom hF hF' hx hx' hxt hx't φ := by
     rw [isoOfAlgEquiv_hom, map_eq_homOfAlgHom (hxt := hxt) (hx't := hy't), homOfAlgHom_comp]
     exact congrArg (homOfAlgHom hF hF' hx hx' hxt hx't) (AlgHom.ext fun _ ↦ rfl)
   have : IsFinite (map hF hF' hx hy' (rfl : algebraMap F F' x = y')) :=
     isFinite_map hF hF' hx hy' rfl hxt
   rw [← hcomp]
   infer_instance
+
+end HomOfAlgHom
 
 end TauCeti.AlgebraicGeometry.twoChartModel

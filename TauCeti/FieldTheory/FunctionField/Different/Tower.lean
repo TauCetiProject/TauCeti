@@ -39,6 +39,9 @@ This is Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Corollary 3
   either side of a tower leaves the different exponent unchanged.
 * `TauCeti.Place.differentExponent_map_restrictScalars`: an `F₀`-algebra isomorphism preserves
   the different exponent.
+* `TauCeti.Place.differentExponent_map_of_comm` and `TauCeti.Divisor.domCongr_mapEquiv_different`:
+  transport of the different exponent and different divisor across a commuting square of
+  `k`-algebra isomorphisms.
 * `TauCeti.Divisor.different_eq_conorm_add`: transitivity of different divisors.
 -/
 
@@ -218,6 +221,48 @@ theorem differentExponent_map_restrictScalars [FiniteDimensional F₀ F₂] [Alg
       AlgEquiv.symm_apply_apply] using hf
   rw [differentExponent_eq_restrict_of_finrank_right_eq_one (k₁ := k₀) (F₁ := F₁) _ hfin1, hres]
 
+section CommSquare
+
+variable {k : Type u₀} {F : Type v₀} {F' : Type v₁} {L : Type v₂} {L' : Type*}
+variable [Field k] [Field F] [Field F'] [Field L] [Field L']
+variable [Algebra k F] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
+variable [Algebra k L] [Algebra k L'] [Algebra L L'] [IsScalarTower k L L']
+variable [FiniteDimensional F F'] [Algebra.IsSeparable F F']
+variable [FiniteDimensional L L'] [Algebra.IsSeparable L L']
+
+/-- **Transport of the different exponent across a commuting square of `k`-algebra
+isomorphisms**: if `e : F ≃ₐ[k] L` and `e' : F' ≃ₐ[k] L'` satisfy
+`∀ z, e' (algebraMap F F' z) = algebraMap L L' (e z)`, then `differentExponent k L (P'.map e') =
+differentExponent k F P'`. -/
+theorem differentExponent_map_of_comm (e : F ≃ₐ[k] L) (e' : F' ≃ₐ[k] L')
+    (hcomm : ∀ z : F, e' (algebraMap F F' z) = algebraMap L L' (e z)) (P' : Place k F') :
+    differentExponent k L (P'.map e') = differentExponent k F P' := by
+  let _ : Algebra L F := e.symm.toAlgHom.toRingHom.toAlgebra
+  let _ : Algebra L F' := ((algebraMap F F').comp e.symm.toAlgHom.toRingHom).toAlgebra
+  have : IsScalarTower L F F' := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower k L F := .of_algebraMap_eq fun c ↦ (e.symm.commutes c).symm
+  have : IsScalarTower k L F' := .of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply L F F', ← IsScalarTower.algebraMap_apply k L F,
+      IsScalarTower.algebraMap_apply k F F']
+  have hfinL : Module.finrank L F = 1 := Module.finrank_of_bijective_algebraMap e.symm.bijective
+  have : FiniteDimensional L F := FiniteDimensional.of_finrank_eq_succ hfinL
+  have : Algebra.IsSeparable L F :=
+    Algebra.IsSeparable.of_equiv_equiv (RingEquiv.refl L) e.symm.toRingEquiv
+      (RingHom.ext fun _ ↦ rfl)
+  let _ : FiniteDimensional L F' := FiniteDimensional.trans L F F'
+  let _ : Algebra.IsSeparable L F' := Algebra.IsSeparable.trans L F F'
+  let e'' : F' ≃ₐ[L] L' :=
+    { __ := e'
+      commutes' := fun z ↦ by
+        change e' (algebraMap F F' (e.symm z)) = algebraMap L L' z
+        rw [hcomm, e.apply_symm_apply] }
+  have he'' : e''.restrictScalars k = e' :=
+    AlgEquiv.ext fun a ↦ (AlgEquiv.restrictScalars_apply k e'' a)
+  rw [← differentExponent_eq_of_finrank_left_eq_one (k₀ := k) (F₀ := L) P' hfinL,
+    ← differentExponent_map_restrictScalars (k₀ := k) (F₀ := L) P' e'', he'']
+
+end CommSquare
+
 end Place
 
 namespace Divisor
@@ -251,6 +296,35 @@ theorem different_eq_conorm_add (hF₀ : IsFunctionField k₀ F₀)
   ext P₂
   simp only [coeff_different, WeilDivisor.coeff_add, coeff_conorm]
   exact_mod_cast Place.differentExponent_restrict_add P₂
+
+section CommSquare
+
+variable {k : Type u₀} {F : Type v₀} {F' : Type v₁} {L : Type v₂} {L' : Type*}
+variable [Field k] [Field F] [Field F'] [Field L] [Field L']
+variable [Algebra k F] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
+variable [Algebra k L] [Algebra k L'] [Algebra L L'] [IsScalarTower k L L']
+variable [FiniteDimensional F F'] [Algebra.IsSeparable F F']
+variable [FiniteDimensional L L'] [Algebra.IsSeparable L L']
+
+/-- **Transport of the different divisor across a commuting square of `k`-algebra
+isomorphisms**: if `e : F ≃ₐ[k] L` and `e' : F' ≃ₐ[k] L'` satisfy
+`∀ z, e' (algebraMap F F' z) = algebraMap L L' (e z)`, then mapping `Divisor.different k F' hF`
+along `Place.mapEquiv e'` gives `Divisor.different k L' hL`. -/
+theorem domCongr_mapEquiv_different (hF : IsFunctionField k F) (hL : IsFunctionField k L)
+    (e : F ≃ₐ[k] L) (e' : F' ≃ₐ[k] L')
+    (hcomm : ∀ z : F, e' (algebraMap F F' z) = algebraMap L L' (e z)) :
+    Finsupp.domCongr (Place.mapEquiv e') (different k F' hF) = different k L' hL := by
+  ext Q'
+  obtain ⟨P', rfl⟩ := (Place.mapEquiv e').surjective Q'
+  change (Finsupp.domCongr (Place.mapEquiv e') (different k F' hF)) (Place.mapEquiv e' P') =
+    (different k L' hL) (Place.mapEquiv e' P')
+  rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply,
+    Place.mapEquiv_apply]
+  change (different k F' hF).coeff P' = (different k L' hL).coeff (P'.map e')
+  rw [coeff_different, coeff_different]
+  exact_mod_cast (Place.differentExponent_map_of_comm e e' hcomm P').symm
+
+end CommSquare
 
 end Divisor
 

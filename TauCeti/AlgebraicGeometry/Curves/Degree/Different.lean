@@ -146,6 +146,20 @@ theorem ramificationIdealSheaf_stalkIdeal_eq_maximalIdeal_pow_differentExponent
       (F := Y.functionField) P',
     Ideal.map_pow, hmax]
 
+/-- Monicity of `cotangentMap k f` from separability and compatibility of `f.functionFieldMap` when
+`Ω_{X/k}` and `Ω_{Y/k}` are invertible. -/
+theorem mono_cotangentMap_of_functionFieldMap
+    [IsIntegral X] [IsIntegral Y]
+    [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
+    [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
+    [Algebra Y.functionField X.functionField]
+    [Algebra.IsSeparable Y.functionField X.functionField]
+    (hmap : ∀ z : Y.functionField,
+      algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
+    Mono (cotangentMap k f) :=
+  mono_cotangentMap_of_ne_zero k f
+    (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f (f.isSeparable_functionFieldMap hmap))
+
 /-- **Order of the Cartier ramification divisor at a point with separable residue field**: when
 `Ω_{X/k}` and `Ω_{Y/k}` are invertible and `f : X ⟶ Y` is dominant with finite separable
 function-field extension, the order of `ramificationCartierDivisor k f` at a codimension-one point
@@ -155,7 +169,6 @@ theorem orderAt_ramificationCartierDivisor_eq_differentExponent
     [IsIntegral X] [IsIntegral Y] [IsLocallyNoetherian X]
     [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
     [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
-    [Mono (cotangentMap k f)]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
     [FiniteDimensional Y.functionField X.functionField]
@@ -166,8 +179,10 @@ theorem orderAt_ramificationCartierDivisor_eq_differentExponent
     [IsDiscreteValuationRing (Y.presheaf.stalk (f (x : X)))]
     [Algebra.IsSeparable ((X.toPlace (k := k) (x : X)).restrict k Y.functionField).ResidueField
       (X.toPlace (k := k) (x : X)).ResidueField] :
+    haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
     (ramificationCartierDivisor k f).orderAt x =
       Place.differentExponent k Y.functionField (X.toPlace (k := k) (x : X)) := by
+  have := mono_cotangentMap_of_functionFieldMap k f hmap
   refine (Scheme.CartierDivisor.IsEffective.orderAt_eq_iff_stalkIdeal_eq_maximalIdeal_pow
     (isEffective_ramificationCartierDivisor k f) x).mpr ?_
   rw [idealSheaf_ramificationCartierDivisor]
@@ -185,7 +200,6 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
     [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
     [SheafOfModules.isInvertible X (X.relativeDifferentials k)]
     [SheafOfModules.isInvertible Y (Y.relativeDifferentials k)]
-    [Mono (cotangentMap k f)]
     [Algebra Y.functionField X.functionField]
     [IsScalarTower k Y.functionField X.functionField]
     [FiniteDimensional Y.functionField X.functionField]
@@ -197,6 +211,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
         (X.toPlace (k := k) (x : X)).ResidueField) :
     haveI := Scheme.IsCurveOver.isNoetherian k X
     haveI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+    haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -205,6 +220,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y)) := by
   have := Scheme.IsCurveOver.isNoetherian k X
   have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  have := mono_cotangentMap_of_functionFieldMap k f hmap
   ext P
   obtain ⟨x, rfl⟩ :=
     (CodimensionOnePoint.equivPlace (k := k)
@@ -240,9 +256,7 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
-  have hmono : Mono (cotangentMap k f) :=
-    mono_cotangentMap_of_ne_zero k f (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f
-      (f.isSeparable_functionFieldMap hmap))
+  have hmono : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
   have hI := isEffectiveCartier_ramificationIdealSheaf k f
   have hdimX : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mpr
@@ -254,9 +268,9 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
   have hdeg : (((ramificationIdealSheaf k f).subschemeι ≫
       X ↘ Spec (.of k)).finrank default : ℤ) =
       LineBundleClass.eulerDegree k (ramificationCartierDivisor k f).toLineBundleClass := by
-    rw [← (isEffective_ramificationCartierDivisor k f).toCartierDivisor_idealSheaf,
-      Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
-      LineBundleClass.mk_toInvertibleSheaf_congr _ hI (idealSheaf_ramificationCartierDivisor k f)]
+    rw [toLineBundleClass_ramificationCartierDivisor,
+      ← inv_inv (LineBundleClass.mk ⟨X.relativeDifferentials k, inferInstance⟩),
+      ← mul_inv_rev, ← mk_toInvertibleSheaf_ramificationIdealSheaf k f]
     exact (hI.eulerDegree_inv_mk_toInvertibleSheaf k _ default).symm
   rw [hdeg, Scheme.CartierDivisor.toLineBundleClass_eq_toWeilDivisor
       (Scheme.IsCurveOver.coheight_le_one (k := k)),
@@ -332,9 +346,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
     haveI := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
     haveI := isInvertible_relativeDifferentials (X := X) k
     haveI := isInvertible_relativeDifferentials (X := Y) k
-    haveI : Mono (cotangentMap k f) :=
-      mono_cotangentMap_of_ne_zero k f (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f
-        (f.isSeparable_functionFieldMap hmap))
+    haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -347,9 +359,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
   have := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
-  have : Mono (cotangentMap k f) :=
-    mono_cotangentMap_of_ne_zero k f (cotangentMap_ne_zero_of_isDominant_of_isSeparable k f
-      (f.isSeparable_functionFieldMap hmap))
+  have : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f hmap

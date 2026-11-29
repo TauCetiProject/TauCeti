@@ -85,10 +85,12 @@ This file records general-purpose facts about open subsets of schemes.
   intersections of affine opens are affine.
 * `AlgebraicGeometry.Scheme.OpenCover.dense_of_forall_dense_subset`: a subset of a scheme is dense
   if its preimage in every chart of an open cover contains a dense subset.
-* `AlgebraicGeometry.Scheme.Hom.top_le_preimage` and
+* `AlgebraicGeometry.Scheme.Hom.top_le_preimage`,
+  `AlgebraicGeometry.Scheme.Hom.nonempty_of_le_preimage`, and
   `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot`: if a morphism `f` maps every point to `x`,
-  every open neighbourhood of `x` pulls back to the whole source, and a section whose basic open
-  misses `x` pulls back to a global section with empty basic open.
+  every open neighbourhood of `x` pulls back to the whole source, a nonempty open inside `f⁻¹ U`
+  forces `U` nonempty, and a section whose basic open misses `x` pulls back to a global section
+  with empty basic open.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 -/
@@ -505,6 +507,12 @@ lemma _root_.AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIs
 theorem _root_.AlgebraicGeometry.Scheme.Hom.top_le_preimage {Y : Scheme.{u}} (f : Y ⟶ X) {x : X}
     (hf : ∀ y, f y = x) (hxU : x ∈ U) : ⊤ ≤ f ⁻¹ᵁ U :=
   fun y _ ↦ f.mem_preimage.mpr (hf y ▸ hxU)
+
+/-- If a nonempty open subset `V` of `Y` is contained in the preimage `f ⁻¹ᵁ U`, then `U` is
+nonempty. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonempty_of_le_preimage {Y : Scheme.{u}} (f : Y ⟶ X)
+    {U : X.Opens} {V : Y.Opens} [Nonempty V] (hVU : V ≤ f ⁻¹ᵁ U) : Nonempty U :=
+  ⟨⟨f (Classical.arbitrary V).val, hVU (Classical.arbitrary V).property⟩⟩
 
 /-- If `f` maps every point to `x` and the basic open of `s` misses `x`, the pullback of `s` to
 the global sections of `Y` has empty basic open. -/

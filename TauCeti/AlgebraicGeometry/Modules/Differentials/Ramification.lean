@@ -509,15 +509,6 @@ theorem mk_toInvertibleSheaf_ramificationIdealSheaf [Mono (cotangentMap R f)] :
     (by rw [LineBundleClass.mk_tensorProduct, ← LineBundleClass.inv_mk,
       ← LineBundleClass.pullback_mk])
 
-/-- **The Picard-group Riemann–Hurwitz relation** for `𝒪_X(R_f)`: the inverse of the line-bundle
-class of the ramification ideal sheaf is `[Ω_{X/R}] · (f^* [Ω_{Y/R}])⁻¹`. -/
-theorem inv_mk_toInvertibleSheaf_ramificationIdealSheaf [Mono (cotangentMap R f)] :
-    (LineBundleClass.mk (isEffectiveCartier_ramificationIdealSheaf R f).toInvertibleSheaf)⁻¹ =
-      LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ *
-        (LineBundleClass.pullback f
-          (LineBundleClass.mk ⟨Y.relativeDifferentials R, inferInstance⟩))⁻¹ := by
-  rw [mk_toInvertibleSheaf_ramificationIdealSheaf R f, mul_inv_rev, inv_inv]
-
 /-- **The Picard-group Riemann–Hurwitz formula**: when `Ω_{X/R}` and `Ω_{Y/R}` are invertible and
 `cotangentMap R f` is a monomorphism, `[Ω_{X/R}] = f^* [Ω_{Y/R}] · [𝒪_X(-R_f)]⁻¹`. -/
 theorem mk_relativeDifferentials_eq_pullback_mul_inv_ramification [Mono (cotangentMap R f)] :
@@ -526,7 +517,8 @@ theorem mk_relativeDifferentials_eq_pullback_mul_inv_ramification [Mono (cotange
         (LineBundleClass.mk ⟨Y.relativeDifferentials R, inferInstance⟩) *
         (LineBundleClass.mk
           (isEffectiveCartier_ramificationIdealSheaf R f).toInvertibleSheaf)⁻¹ := by
-  rw [inv_mk_toInvertibleSheaf_ramificationIdealSheaf R f, mul_left_comm, mul_inv_cancel, mul_one]
+  rw [mk_toInvertibleSheaf_ramificationIdealSheaf R f, mul_inv_rev, inv_inv, mul_left_comm,
+    mul_inv_cancel, mul_one]
 
 /-- On an integral scheme `X` with invertible `Ω_{X/R}` and `Ω_{Y/R}`, a nonzero cotangent map
 `cotangentMap R f ≠ 0` is automatically a monomorphism. -/
@@ -595,22 +587,9 @@ theorem toLineBundleClass_ramificationCartierDivisor [IsIntegral X] [Mono (cotan
       LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ *
         (LineBundleClass.pullback f
           (LineBundleClass.mk ⟨Y.relativeDifferentials R, inferInstance⟩))⁻¹ := by
-  rw [ramificationCartierDivisor_eq_zeroDivisor R f,
-    InvertibleSheaf.toLineBundleClass_zeroDivisor, LineBundleClass.pullback_mk]
-  exact congrArg
-    (fun L ↦ LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ *
-      (LineBundleClass.mk L)⁻¹)
-    (ObjectProperty.FullSubcategory.ext rfl)
-
-/-- **The Picard-group Riemann–Hurwitz formula in terms of the Cartier ramification divisor**:
-`[Ω_{X/R}] = f^* [Ω_{Y/R}] · [𝒪_X(R_f)]`. -/
-theorem mk_relativeDifferentials_eq_pullback_mul_ramificationCartierDivisor
-    [IsIntegral X] [Mono (cotangentMap R f)] :
-    LineBundleClass.mk ⟨X.relativeDifferentials R, inferInstance⟩ =
-      LineBundleClass.pullback f
-          (LineBundleClass.mk ⟨Y.relativeDifferentials R, inferInstance⟩) *
-        (ramificationCartierDivisor R f).toLineBundleClass := by
-  rw [toLineBundleClass_ramificationCartierDivisor, mul_left_comm, mul_inv_cancel, mul_one]
+  rw [ramificationCartierDivisor,
+    Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
+    mk_toInvertibleSheaf_ramificationIdealSheaf R f, mul_inv_rev, inv_inv]
 
 end OverCommRing
 
@@ -675,6 +654,22 @@ theorem isEffectiveCartier_ramificationIdealSheaf_of_comap [Flat g_X]
   rw [← comap_ramificationIdealSheaf H_X H_Y w]
   exact hI.comap g_X
 
+/-- The pulled-back ideal sheaf `(ramificationIdealSheaf R f).comap g_X` is effective Cartier under
+base change when `Ω_{X'/S}`, `Ω_{Y'/S}` are invertible and `cotangentMap S f'` is monic. -/
+theorem isEffectiveCartier_comap_ramificationIdealSheaf
+    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
+    [SheafOfModules.isInvertible X' (X'.relativeDifferentials S)]
+    [SheafOfModules.isInvertible Y' (Y'.relativeDifferentials S)]
+    [Mono (cotangentMap S f')]
+    (H_X : IsPullback g_X (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    (H_Y : IsPullback g_Y (Y' ↘ Spec (.of S)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    (w : g_X ≫ f = f' ≫ g_Y) :
+    ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
+  (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
+    isEffectiveCartier_ramificationIdealSheaf S f'
+
 /-- **Pullback compatibility of the Cartier ramification divisor under base change.** On integral
 schemes with invertible relative differentials and monomorphic cotangent maps, the Cartier
 ramification divisor `ramificationCartierDivisor S f'` equals the Cartier divisor attached to the
@@ -690,10 +685,8 @@ theorem ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap
     (H_Y : IsPullback g_Y (Y' ↘ Spec (.of S)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
     (w : g_X ≫ f = f' ≫ g_Y) :
-    letI hcomap : ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
-      (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
-        isEffectiveCartier_ramificationIdealSheaf S f'
-    ramificationCartierDivisor S f' = hcomap.toCartierDivisor := by
+    ramificationCartierDivisor S f' =
+      (isEffectiveCartier_comap_ramificationIdealSheaf H_X H_Y w).toCartierDivisor := by
   rw [ramificationCartierDivisor, Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_eq_iff]
   exact (comap_ramificationIdealSheaf H_X H_Y w).symm
 
@@ -742,45 +735,14 @@ theorem ramificationCartierDivisor_baseChange_restrict
     (w : g_X ≫ f = f' ≫ g_Y)
     (U : X.affineOpens) (V : X'.affineOpens) [Nonempty V.val] (hVU : V.val ≤ g_X ⁻¹ᵁ U.val)
     {a : Γ(X, U)} (hUa : (ramificationIdealSheaf R f).ideal U = Ideal.span {a}) :
-    letI hcomap : ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
-      (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
-        isEffectiveCartier_ramificationIdealSheaf S f'
     (ramificationCartierDivisor S f') |_ V.val = Scheme.rationalUnitClass X' V.val
       (Additive.ofMul (Units.mk0 (X'.germToFunctionField V.val (g_X.appLE U.val V.val hVU a))
         ((map_ne_zero_iff _ (X'.germToFunctionField_injective V.val)).mpr
-          (hcomap.appLE_ne_zero_of_ideal_eq_span U V hVU hUa)))) := by
+          ((isEffectiveCartier_comap_ramificationIdealSheaf
+            H_X H_Y w).appLE_ne_zero_of_ideal_eq_span U V hVU hUa)))) := by
   rw [ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap H_X H_Y w]
   exact Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_comap_restrict
     _ U V hVU hUa
-
-/-- Flat base-change version of `ramificationCartierDivisor_baseChange_restrict`, deriving target
-invertibility and cotangent monicity from the original morphism. -/
-theorem ramificationCartierDivisor_baseChange_restrict_of_flat
-    [IsIntegral X'] [Flat g_X]
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
-    [SheafOfModules.isInvertible Y (Y.relativeDifferentials R)]
-    [Mono (cotangentMap R f)]
-    (H_X : IsPullback g_X (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (H_Y : IsPullback g_Y (Y' ↘ Spec (.of S)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (w : g_X ≫ f = f' ≫ g_Y)
-    (U : X.affineOpens) (V : X'.affineOpens) [Nonempty V.val] (hVU : V.val ≤ g_X ⁻¹ᵁ U.val)
-    {a : Γ(X, U)} (hUa : (ramificationIdealSheaf R f).ideal U = Ideal.span {a}) :
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_X
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_Y
-    haveI := mono_cotangentMap_of_flat H_X H_Y w
-    letI hcomap : ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
-      (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
-        isEffectiveCartier_ramificationIdealSheaf S f'
-    (ramificationCartierDivisor S f') |_ V.val = Scheme.rationalUnitClass X' V.val
-      (Additive.ofMul (Units.mk0 (X'.germToFunctionField V.val (g_X.appLE U.val V.val hVU a))
-        ((map_ne_zero_iff _ (X'.germToFunctionField_injective V.val)).mpr
-          (hcomap.appLE_ne_zero_of_ideal_eq_span U V hVU hUa)))) := by
-  have := isInvertible_relativeDifferentials_of_isPullback H_X
-  have := isInvertible_relativeDifferentials_of_isPullback H_Y
-  have := mono_cotangentMap_of_flat H_X H_Y w
-  exact ramificationCartierDivisor_baseChange_restrict H_X H_Y w U V hVU hUa
 
 /-- When `g_X` is dominant between integral schemes, restricting `ramificationCartierDivisor S f'`
 to compatible affine opens gives the Cartier class of the pulled-back rational function `g_X^* a`.
@@ -799,52 +761,16 @@ theorem ramificationCartierDivisor_baseChange_restrict_of_isDominant
     (U : X.affineOpens) (V : X'.affineOpens) [Nonempty V.val]
     (hVU : V.val ≤ g_X ⁻¹ᵁ U.val) {a : Γ(X, U)}
     (hUa : (ramificationIdealSheaf R f).ideal U = Ideal.span {a}) :
-    letI hcomap : ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
-      (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
-        isEffectiveCartier_ramificationIdealSheaf S f'
-    haveI : Nonempty U.val :=
-      ⟨⟨g_X (Classical.arbitrary V.val).val, hVU (Classical.arbitrary V.val).property⟩⟩
+    haveI : Nonempty U.val := g_X.nonempty_of_le_preimage hVU
     (ramificationCartierDivisor S f') |_ V.val = Scheme.rationalUnitClass X' V.val
       (Additive.ofMul (Units.map g_X.functionFieldMap.hom
         (Units.mk0 (X.germToFunctionField U.val a)
           ((map_ne_zero_iff _ (X.germToFunctionField_injective U.val)).mpr
-            (hcomap.ne_zero_of_comap_ideal_eq_span U V hVU hUa))))) := by
+            ((isEffectiveCartier_comap_ramificationIdealSheaf
+              H_X H_Y w).ne_zero_of_comap_ideal_eq_span U V hVU hUa))))) := by
   rw [ramificationCartierDivisor_baseChange_eq_toCartierDivisor_comap H_X H_Y w]
   exact Scheme.IdealSheafData.IsEffectiveCartier.toCartierDivisor_comap_restrict_of_isDominant
     _ U V hVU hUa
-
-/-- Flat base-change version of `ramificationCartierDivisor_baseChange_restrict_of_isDominant`,
-deriving target invertibility and cotangent monicity from the original morphism. -/
-theorem ramificationCartierDivisor_baseChange_restrict_of_isDominant_of_flat
-    [IsIntegral X] [IsIntegral X'] [IsDominant g_X] [Flat g_X]
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
-    [SheafOfModules.isInvertible Y (Y.relativeDifferentials R)]
-    [Mono (cotangentMap R f)]
-    (H_X : IsPullback g_X (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (H_Y : IsPullback g_Y (Y' ↘ Spec (.of S)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (w : g_X ≫ f = f' ≫ g_Y)
-    (U : X.affineOpens) (V : X'.affineOpens) [Nonempty V.val]
-    (hVU : V.val ≤ g_X ⁻¹ᵁ U.val) {a : Γ(X, U)}
-    (hUa : (ramificationIdealSheaf R f).ideal U = Ideal.span {a}) :
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_X
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_Y
-    haveI := mono_cotangentMap_of_flat H_X H_Y w
-    letI hcomap : ((ramificationIdealSheaf R f).comap g_X).IsEffectiveCartier :=
-      (comap_ramificationIdealSheaf H_X H_Y w).symm ▸
-        isEffectiveCartier_ramificationIdealSheaf S f'
-    haveI : Nonempty U.val :=
-      ⟨⟨g_X (Classical.arbitrary V.val).val, hVU (Classical.arbitrary V.val).property⟩⟩
-    (ramificationCartierDivisor S f') |_ V.val = Scheme.rationalUnitClass X' V.val
-      (Additive.ofMul (Units.map g_X.functionFieldMap.hom
-        (Units.mk0 (X.germToFunctionField U.val a)
-          ((map_ne_zero_iff _ (X.germToFunctionField_injective U.val)).mpr
-            (hcomap.ne_zero_of_comap_ideal_eq_span U V hVU hUa))))) := by
-  have := isInvertible_relativeDifferentials_of_isPullback H_X
-  have := isInvertible_relativeDifferentials_of_isPullback H_Y
-  have := mono_cotangentMap_of_flat H_X H_Y w
-  exact ramificationCartierDivisor_baseChange_restrict_of_isDominant H_X H_Y w U V hVU hUa
 
 /-- The line-bundle class of the base-changed Cartier ramification divisor is the pullback along
 `g_X` of the line-bundle class of the original Cartier ramification divisor. -/
@@ -868,28 +794,6 @@ theorem toLineBundleClass_ramificationCartierDivisor_baseChange
     Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
     LineBundleClass.pullback_inv,
     (isEffectiveCartier_ramificationIdealSheaf R f).pullback_mk_toInvertibleSheaf _]
-
-/-- Flat base-change version of `toLineBundleClass_ramificationCartierDivisor_baseChange`, deriving
-target invertibility and cotangent monicity from the original morphism. -/
-theorem toLineBundleClass_ramificationCartierDivisor_baseChange_of_flat
-    [IsIntegral X] [IsIntegral X'] [Flat g_X]
-    [SheafOfModules.isInvertible X (X.relativeDifferentials R)]
-    [SheafOfModules.isInvertible Y (Y.relativeDifferentials R)]
-    [Mono (cotangentMap R f)]
-    (H_X : IsPullback g_X (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (H_Y : IsPullback g_Y (Y' ↘ Spec (.of S)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (w : g_X ≫ f = f' ≫ g_Y) :
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_X
-    haveI := isInvertible_relativeDifferentials_of_isPullback H_Y
-    haveI := mono_cotangentMap_of_flat H_X H_Y w
-    (ramificationCartierDivisor S f').toLineBundleClass =
-      LineBundleClass.pullback g_X (ramificationCartierDivisor R f).toLineBundleClass := by
-  have := isInvertible_relativeDifferentials_of_isPullback H_X
-  have := isInvertible_relativeDifferentials_of_isPullback H_Y
-  have := mono_cotangentMap_of_flat H_X H_Y w
-  exact toLineBundleClass_ramificationCartierDivisor_baseChange H_X H_Y w
 
 end BaseChangeCartier
 

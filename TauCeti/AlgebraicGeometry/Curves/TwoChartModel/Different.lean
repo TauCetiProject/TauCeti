@@ -68,15 +68,12 @@ section Extension
 
 variable [Algebra F F']
 
-section PrivateHelpers
-
-variable [IsScalarTower k F F'] [FiniteDimensional F F']
-  {hxt : Transcendental k x} {hx't : Transcendental k x'}
-  [Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
-  [IsScalarTower k (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
-  [FiniteDimensional (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
-
 private theorem isSeparable_residueField_toPlace_of_functionFieldMap
+    [IsScalarTower k F F'] [FiniteDimensional F F']
+    {hxt : Transcendental k x} {hx't : Transcendental k x'}
+    [Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
+    [IsScalarTower k (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
+    [FiniteDimensional (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
     (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [IsDominant f]
     (halg : ∀ a : (twoChartModel hF hx).functionField,
       algebraMap (twoChartModel hF hx).functionField
@@ -103,97 +100,6 @@ private theorem isSeparable_residueField_toPlace_of_functionFieldMap
       rw [halg a]
       exact functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)
     P').mp hsepP'
-
-private theorem differentExponent_toPlace_of_functionFieldMap
-    [Algebra.IsSeparable F F']
-    [Algebra.IsSeparable (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField]
-    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [IsDominant f]
-    (halg : ∀ a : (twoChartModel hF hx).functionField,
-      algebraMap (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField a = f.functionFieldMap a)
-    (hfmap : ∀ z : F,
-      functionFieldEquiv hx't (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) =
-        algebraMap F F' z)
-    (p : CodimensionOnePoint (twoChartModel hF' hx')) :
-    Place.differentExponent k (twoChartModel hF hx).functionField
-        ((twoChartModel hF' hx').toPlace (k := k) (p : _)) =
-      Place.differentExponent k F (equivPlace hx't p) := by
-  let e : F ≃ₐ[k] (twoChartModel hF hx).functionField := (functionFieldEquiv hxt).symm
-  let _ : Algebra F (twoChartModel hF hx).functionField := e.toAlgHom.toRingHom.toAlgebra
-  let _ : Algebra F (twoChartModel hF' hx').functionField :=
-    (f.functionFieldMap.hom.comp e.toAlgHom.toRingHom).toAlgebra
-  have : IsScalarTower F (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField :=
-    .of_algebraMap_eq fun z ↦ by
-      simp [RingHom.algebraMap_toAlgebra, halg]
-  have : IsScalarTower k F (twoChartModel hF hx).functionField :=
-    .of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  have : IsScalarTower k F (twoChartModel hF' hx').functionField :=
-    .of_algebraMap_eq fun c ↦ by
-      rw [IsScalarTower.algebraMap_apply F (twoChartModel hF hx).functionField
-          (twoChartModel hF' hx').functionField,
-        ← IsScalarTower.algebraMap_apply k F (twoChartModel hF hx).functionField,
-        IsScalarTower.algebraMap_apply k (twoChartModel hF hx).functionField
-          (twoChartModel hF' hx').functionField]
-  have hfinF : Module.finrank F (twoChartModel hF hx).functionField = 1 :=
-    Module.finrank_of_bijective_algebraMap e.bijective
-  have : FiniteDimensional F (twoChartModel hF hx).functionField :=
-    FiniteDimensional.of_finrank_eq_succ hfinF
-  have : Algebra.IsSeparable F (twoChartModel hF hx).functionField :=
-    Algebra.IsSeparable.of_equiv_equiv (RingEquiv.refl F) e.toRingEquiv
-      (RingHom.ext fun _ ↦ rfl)
-  let _ : FiniteDimensional F (twoChartModel hF' hx').functionField :=
-    FiniteDimensional.trans F (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField
-  let _ : Algebra.IsSeparable F (twoChartModel hF' hx').functionField :=
-    Algebra.IsSeparable.trans F (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField
-  let e' : (twoChartModel hF' hx').functionField ≃ₐ[F] F' :=
-    { __ := functionFieldEquiv hx't
-      commutes' := fun z ↦ hfmap z }
-  have he'_apply (a : (twoChartModel hF' hx').functionField) :
-      e' a = functionFieldEquiv hx't a := rfl
-  have he' : e'.restrictScalars k = functionFieldEquiv hx't :=
-    AlgEquiv.ext fun a ↦ (AlgEquiv.restrictScalars_apply k e' a).trans (he'_apply a)
-  let P' := (twoChartModel hF' hx').toPlace (k := k) (p : _)
-  rw [← Place.differentExponent_eq_of_finrank_left_eq_one (k₀ := k) (F₀ := F) P' hfinF,
-    ← Place.differentExponent_map_restrictScalars (k₀ := k) (F₀ := F) P' e', he',
-    equivPlace_apply]
-
-private theorem domCongr_different_eq
-    [Algebra.IsSeparable F F']
-    [Algebra.IsSeparable (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField]
-    (hxt : Transcendental k x) (hx't : Transcendental k x')
-    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [IsDominant f]
-    (halg : ∀ a : (twoChartModel hF hx).functionField,
-      algebraMap (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField a = f.functionFieldMap a)
-    (hfmap : ∀ z : F,
-      functionFieldEquiv hx't (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) =
-        algebraMap F F' z) :
-    haveI := isCurveOver (hF := hF) (hx := hx) hxt
-    Finsupp.domCongr (Place.mapEquiv (functionFieldEquiv hx't))
-        (Divisor.different k (twoChartModel hF' hx').functionField
-          (Scheme.IsCurveOver.isFunctionField (k := k) (X := twoChartModel hF hx))) =
-      Divisor.different k F' hF := by
-  have := isCurveOver (hF := hF) (hx := hx) hxt
-  ext P'
-  obtain ⟨p, rfl⟩ := (equivPlace (hF := hF') (hx := hx') hx't).surjective P'
-  have hp : (Place.mapEquiv (functionFieldEquiv hx't)).symm (equivPlace hx't p) =
-      (twoChartModel hF' hx').toPlace (k := k) (p : _) := by
-    rw [equivPlace_apply, ← Place.mapEquiv_apply, Equiv.symm_apply_apply]
-  have hdiff : (Divisor.different k (twoChartModel hF' hx').functionField
-      (Scheme.IsCurveOver.isFunctionField (k := k) (X := twoChartModel hF hx))).coeff
-      ((twoChartModel hF' hx').toPlace (k := k) (p : _)) =
-    (Divisor.different k F' hF).coeff (equivPlace hx't p) := by
-    rw [Divisor.coeff_different, Divisor.coeff_different,
-      differentExponent_toPlace_of_functionFieldMap hF hF' hx hx' f halg hfmap p]
-  simpa only [Finsupp.domCongr_apply, WeilDivisor.coeff, Finsupp.equivMapDomain_apply, hp] using
-    hdiff
-
-end PrivateHelpers
 
 variable [IsScalarTower k F F'] [FiniteDimensional F F'] [Algebra.IsSeparable F F']
 
@@ -252,7 +158,9 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMa
     equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f (fun _ ↦ rfl)
       (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
         (fun _ ↦ rfl) hfmap hsep),
-    domCongr_different_eq hF hF' hx hx' hxt hx't f (fun _ ↦ rfl) hfmap]
+    Divisor.domCongr_mapEquiv_different (Scheme.IsCurveOver.isFunctionField (k := k)) hF
+      (functionFieldEquiv hxt) (functionFieldEquiv hx't)
+      (fun a ↦ functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)]
 
 /-- **Subscheme rank of the ramification locus equals the degree of the trace-dual different** on
 two-chart models on the separable-residue branch, for any dominant `k`-morphism `f : X' ⟶ X`
@@ -283,7 +191,9 @@ theorem finrank_ramificationIdealSheaf_of_functionFieldMap_eq_degree_different
   rw [finrank_ramificationIdealSheaf_eq_degree_different k f (fun _ ↦ rfl)
       (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
         (fun _ ↦ rfl) hfmap hsep),
-    ← domCongr_different_eq hF hF' hx hx' hxt hx't f (fun _ ↦ rfl) hfmap,
+    ← Divisor.domCongr_mapEquiv_different (Scheme.IsCurveOver.isFunctionField (k := k)) hF
+      (functionFieldEquiv hxt) (functionFieldEquiv hx't)
+      (fun a ↦ functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a),
     Place.mapEquiv_eq_equivOfRingEquiv,
     Divisor.degree_domCongr_equivOfRingEquiv]
 
