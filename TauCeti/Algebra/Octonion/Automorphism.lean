@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.Octonion.Basic
+import TauCeti.Algebra.Algebra.NonUnitalSubalgebra
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import Mathlib.Tactic.LinearCombination
 
@@ -124,7 +125,6 @@ theorem map_mul (hg : g ∈ automorphismGroup R) (x y : Octonion R) : g (x * y) 
 
 /-- **An automorphism of the octonions fixes `1`**, as every multiplicative bijection of unital
 magmas does. -/
-@[simp]
 theorem map_one (hg : g ∈ automorphismGroup R) : g 1 = 1 :=
   _root_.map_one (MulEquiv.mk' g.toEquiv hg)
 
@@ -161,7 +161,6 @@ theorem trace_map (hg : g ∈ automorphismGroup R) (x : Octonion R) : trace (g x
   linear_combination hxe - hx - (x.a - x.b + 1) * he
 
 /-- **Automorphisms of the octonions preserve the norm.** -/
-@[simp]
 theorem norm_map (hg : g ∈ automorphismGroup R) (x : Octonion R) : norm (g x) = norm x := by
   have h := congrArg Octonion.a (trace_sub_smul_eq_norm_sub_smul_one hg x)
   simp only [trace_map hg, sub_self, zero_smul, zero_a, smul_a, one_a, smul_eq_mul, mul_one] at h
@@ -186,20 +185,19 @@ theorem map_imaginary (hg : g ∈ automorphismGroup R) :
   ext y
   rw [Submodule.mem_map_equiv, ← apply_mem_imaginary_iff hg, LinearEquiv.apply_symm_apply]
 
+/-- An automorphism of the octonions, regarded as a non-unital algebra homomorphism. -/
+private def toNonUnitalAlgHom (hg : g ∈ automorphismGroup R) : Octonion R →ₙₐ[R] Octonion R :=
+  { (g : Octonion R →ₗ[R] Octonion R) with map_zero' := map_zero g, map_mul' := hg }
+
 /-- **An automorphism of the octonions is determined by its values on generators**: two
 automorphisms agreeing on a set `s` that generates `Octonion R` as a non-unital `R`-algebra are
-equal. (For a linearly spanning set this is plain linearity, `LinearMap.ext_on`.) -/
+equal, by `NonUnitalAlgHom.ext_of_adjoin_eq_top`. (For a linearly spanning set this is plain
+linearity, `LinearMap.ext_on`.) -/
 theorem ext_of_adjoin_eq_top {g h : Octonion R ≃ₗ[R] Octonion R} (hg : g ∈ automorphismGroup R)
     (hh : h ∈ automorphismGroup R) {s : Set (Octonion R)}
-    (hs : NonUnitalAlgebra.adjoin R s = ⊤) (hgh : Set.EqOn g h s) : g = h := by
-  refine LinearEquiv.ext fun x => ?_
-  have hx : x ∈ NonUnitalAlgebra.adjoin R s := hs ▸ NonUnitalAlgebra.mem_top
-  induction hx using NonUnitalAlgebra.adjoin_induction with
-  | mem x hx => exact hgh hx
-  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
-  | zero => rw [map_zero, map_zero]
-  | mul x y _ _ hx hy => rw [hg, hh, hx, hy]
-  | smul r x _ hx => rw [map_smul, map_smul, hx]
+    (hs : NonUnitalAlgebra.adjoin R s = ⊤) (hgh : Set.EqOn g h s) : g = h :=
+  LinearEquiv.ext fun x => DFunLike.congr_fun (NonUnitalAlgHom.ext_of_adjoin_eq_top hs
+    (φ₁ := toNonUnitalAlgHom hg) (φ₂ := toNonUnitalAlgHom hh) hgh) x
 
 end automorphismGroup
 
