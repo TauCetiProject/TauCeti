@@ -230,6 +230,15 @@ section algSpec
 
 variable {R : CommRingCat.{u}} {A B : CommAlgCat.{u} R}
 
+/-- Transporting the target of an algebra homomorphism along an equality of algebras
+transports the underlying scheme morphism of its spectrum. -/
+theorem algSpec_map_left_heq {C : CommAlgCat.{u} R}
+    {f : A ⟶ B} {g : A ⟶ C} (h : B = C) (hg : f ≫ eqToHom h = g) :
+    HEq ((algSpec R).map f.op).left ((algSpec R).map g.op).left := by
+  subst C
+  rw [eqToHom_refl, Category.comp_id] at hg
+  rw [hg]
+
 variable (A) in
 /-- Mathlib's `algSpec R` sends an `R`-algebra `A` to `Spec A` over `Spec R`, with structure
 morphism `Spec.algebraMap R A`. The underlying scheme morphism is the identity, since

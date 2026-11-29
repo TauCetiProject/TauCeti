@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Closed
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange
 public import Mathlib.Topology.Covering.Basic
-import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering
+import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering.Basic
 
 /-!
 # Surjectivity and covering property of the real Spin projection on unit-group carriers
