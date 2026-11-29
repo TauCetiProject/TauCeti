@@ -355,18 +355,29 @@ theorem natCard_fiber_permTCycleEquivDoubleCoset
   exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (Equiv.eq_symm_apply _).symm)
 
 /-- **The width of a double coset as its number of right cosets.** The number of right cosets
-`Γ' g : Quotient (QuotientGroup.rightRel Γ')` mapping into a double coset `d` equals
+`Γ' g : Quotient (QuotientGroup.rightRel Γ')` mapping into a double coset `d` via
+`DoubleCoset.quotientMapOfLERight` equals
 `cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
-theorem natCard_fiber_rightCosetToDoubleCoset
+theorem natCard_fiber_quotientMapOfLERight
     (d : DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ)) (Subgroup.zpowers (T : PSL(2, ℤ)))) :
     Nat.card {q : Quotient (QuotientGroup.rightRel Γ') //
-        TauCeti.rightCosetToDoubleCoset Γ' (Subgroup.zpowers (T : PSL(2, ℤ))) q = d} =
+        DoubleCoset.quotientMapOfLERight Γ' (bot_le : ⊥ ≤ Subgroup.zpowers (T : PSL(2, ℤ)))
+          (cast (DoubleCoset.right_bot_eq_right_quot Γ').symm q) = d} =
       cuspCycleWidth Γ' e ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
   rw [← natCard_fiber_permTCycleEquivDoubleCoset Γ' e d]
   refine Nat.card_congr
     (Equiv.subtypeEquiv ((QuotientGroup.quotientRightRelEquivQuotientLeftRel Γ').trans e)
       fun q ↦ ?_)
   induction q using Quotient.inductionOn' with | h g =>
+  have hcast : cast (DoubleCoset.right_bot_eq_right_quot Γ').symm
+      (Quotient.mk (QuotientGroup.rightRel Γ') g) =
+      DoubleCoset.mk Γ' (⊥ : Subgroup PSL(2, ℤ)) g := by
+    rw [_root_.cast_eq_iff_heq]
+    exact (fun (s : Setoid PSL(2, ℤ)) (h : s = QuotientGroup.rightRel Γ') ↦
+      show Quotient.mk (QuotientGroup.rightRel Γ') g ≍ @Quotient.mk PSL(2, ℤ) s g from by
+        cases h; exact HEq.rfl) _ (Setoid.ext fun x y ↦
+      iff_of_eq (congr_fun (congr_fun (DoubleCoset.rel_bot_eq_right_group_rel Γ') x) y))
+  rw [hcast, DoubleCoset.quotientMapOfLERight_apply_mk]
   simp [QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk]
 
 private theorem card_fiber_cosetProjOfLE {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')

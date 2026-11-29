@@ -31,8 +31,6 @@ numbers, which is the group-theoretic half of the statement that the permutation
 
 ## Main definitions
 
-* `TauCeti.rightCosetToDoubleCoset`: the canonical map from right cosets `H \ G` to double cosets
-  `H \ G / K`, sending `H g` to `H g K`.
 * `TauCeti.doubleCosetEquivOrbitQuotient`: the bijection
   `H \ G / K ≃ ((G ⧸ H) × (G ⧸ K)) / G`.
 * `TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`: the class set `Γ \ G / J` as the orbit
@@ -124,20 +122,6 @@ theorem preimage_orbit_eq_doubleCoset (s : G) (H K : Subgroup G) :
     QuotientGroup.mk ⁻¹' (orbit K ((s : G ⧸ H)))
       = DoubleCoset.doubleCoset s (K : Set G) (H : Set G) :=
   Set.ext fun _ => (mem_doubleCoset_iff_mk_mem_orbit s H K).symm
-
-/-- The canonical map from right cosets `H \ G` to double cosets `H \ G / K`, sending `H g` to
-`H g K`. -/
-def rightCosetToDoubleCoset (H K : Subgroup G) :
-    Quotient (QuotientGroup.rightRel H) → DoubleCoset.Quotient (H : Set G) K :=
-  Quotient.lift (fun g => DoubleCoset.mk H K g) fun a b h =>
-    DoubleCoset.eq.mpr ⟨b * a⁻¹, QuotientGroup.rightRel_apply.mp h, 1, K.one_mem, by simp⟩
-
-/-- `TauCeti.rightCosetToDoubleCoset` sends the right coset `H g` to `H g K`. -/
-@[simp]
-theorem rightCosetToDoubleCoset_mk (H K : Subgroup G) (g : G) :
-    rightCosetToDoubleCoset H K (Quotient.mk (QuotientGroup.rightRel H) g) =
-      DoubleCoset.mk H K g :=
-  (rfl)
 
 end SingleCoset
 

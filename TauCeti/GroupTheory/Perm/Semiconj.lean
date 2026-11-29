@@ -142,13 +142,9 @@ theorem sum_minimalPeriod_cycleQuotientMap_fiber_eq_mul [Finite α] [Finite β]
       k * τ.cycleQuotientPeriod c := by
   classical
   have := Fintype.ofFinite α; have := Fintype.ofFinite β
-  let eSigma :
-      {y : α // Quotient.mk (SameCycle.setoid τ) (f y) = c} ≃
-        Σ x : {x : β // Quotient.mk (SameCycle.setoid τ) x = c}, {y : α // f y = x.val} :=
-    { toFun := fun ⟨y, hy⟩ ↦ ⟨⟨f y, hy⟩, ⟨y, rfl⟩⟩
-      invFun := fun ⟨⟨_, hx⟩, ⟨y, hy⟩⟩ ↦ ⟨y, hy ▸ hx⟩
-      left_inv := fun ⟨_, _⟩ ↦ rfl
-      right_inv := fun ⟨⟨_, _⟩, ⟨_, rfl⟩⟩ ↦ rfl }
+  let eSigma :=
+    (Equiv.sigmaSubtypeFiberEquivSubtype f
+      (q := fun x ↦ Quotient.mk (SameCycle.setoid τ) x = c) (fun _ ↦ Iff.rfl)).symm
   have hcyc : Nat.card {x : β // Quotient.mk (SameCycle.setoid τ) x = c} =
       τ.cycleQuotientPeriod c := by
     induction c using Quotient.ind with | _ x =>

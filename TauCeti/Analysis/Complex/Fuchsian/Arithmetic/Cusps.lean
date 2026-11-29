@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.NumberTheory.Modular.CuspOrbits
 
 /-!
 # Double-coset description of Fuchsian cusp orbits
@@ -25,58 +26,42 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularGroup
 
-private def orbitToFuchsianCuspOrbit (Γ' : Subgroup PSL(2, ℤ)) [Γ'.FiniteIndex] :
-    orbitRel.Quotient (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ)))
-        (PSL(2, ℤ) ⧸ Γ') → (Γ'.map psl2zToPSL2R).CuspOrbit :=
-  Quotient.lift
-    (fun q ↦ ⟨inverseTranslateOrbit Γ' (∞ : OnePoint ℝ) q, by
-      induction q using QuotientGroup.induction_on with | H g =>
-      rw [inverseTranslateOrbit_mk, Subgroup.isCuspOrbit_mk_iff]
-      exact Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹⟩)
-    fun q₁ q₂ h ↦ Subtype.ext <|
-      (inverseTranslateOrbit_eq_iff_mem_orbit_zpowers Γ' psl2zToPSL2R_smul_infty_eq_infty_iff
-        q₁ q₂).mpr (orbitRel_apply.mp h)
-
-private theorem orbitToFuchsianCuspOrbit_mk (Γ' : Subgroup PSL(2, ℤ)) [Γ'.FiniteIndex]
-    (g : PSL(2, ℤ)) :
-    orbitToFuchsianCuspOrbit Γ' (Quotient.mk _ (g : PSL(2, ℤ) ⧸ Γ')) =
-      (Γ'.map psl2zToPSL2R).cuspOrbitMk
-        ⟨psl2zToPSL2R g⁻¹ • (∞ : OnePoint ℝ),
-          Subgroup.mem_cuspPoints.mpr (Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹)⟩ :=
-  Subtype.ext <| by
-    rw [orbitToFuchsianCuspOrbit, Quotient.lift_mk]
-    change inverseTranslateOrbit Γ' (∞ : OnePoint ℝ) (g : PSL(2, ℤ) ⧸ Γ') = _
-    rw [inverseTranslateOrbit_mk, Subgroup.cuspOrbitMk_val]
-
 private def orbitEquivFuchsianCuspOrbit (Γ' : Subgroup PSL(2, ℤ)) [Γ'.FiniteIndex] :
     orbitRel.Quotient (Subgroup.zpowers (_root_.ModularGroup.T : PSL(2, ℤ)))
         (PSL(2, ℤ) ⧸ Γ') ≃ (Γ'.map psl2zToPSL2R).CuspOrbit :=
-  Equiv.ofBijective (orbitToFuchsianCuspOrbit Γ')
-    ⟨fun a b hab ↦ by
-      induction a using Quotient.inductionOn with | h q₁ =>
-      induction b using Quotient.inductionOn with | h q₂ =>
-      dsimp only [orbitToFuchsianCuspOrbit] at hab
-      rw [Quotient.lift_mk, Quotient.lift_mk, Subtype.ext_iff,
-        inverseTranslateOrbit_eq_iff_mem_orbit_zpowers Γ' psl2zToPSL2R_smul_infty_eq_infty_iff]
-        at hab
-      exact Quotient.sound' (orbitRel_apply.mpr hab),
-    fun C ↦ by
-      obtain ⟨c, rfl⟩ := Subgroup.cuspOrbitMk_surjective C
-      obtain ⟨⟨_, g, rfl⟩, hc⟩ := mem_orbit_iff.mp
-        (TauCeti.ModularGroup.cuspPoint_mem_orbit_infty
-          ((Subgroup.mem_cuspPoints.mp c.property).mono (Γ'.map_le_range psl2zToPSL2R)))
-      refine ⟨Quotient.mk _ ((g⁻¹ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ'), Subtype.ext ?_⟩
-      rw [orbitToFuchsianCuspOrbit_mk, inv_inv,
-        Subgroup.cuspOrbitMk_val, Subgroup.cuspOrbitMk_val]
-      simpa [Subgroup.smul_def] using congrArg Quotient.mk'' hc⟩
+  (Quotient.congrRight fun q₁ q₂ ↦ by
+    rw [Setoid.ker_def, cuspOrbitOfCoset_eq_iff, orbitRel_apply, mem_orbit_iff]
+    constructor
+    · rintro ⟨⟨a, ha⟩, rfl⟩
+      obtain ⟨j, rfl⟩ := Subgroup.mem_zpowers_iff.mp ha
+      exact ⟨-j, by simp [Subgroup.smul_def]⟩
+    · rintro ⟨j, hj⟩
+      exact ⟨⟨_, Subgroup.mem_zpowers_iff.mpr ⟨-j, rfl⟩⟩,
+        by simp [Subgroup.smul_def, ← hj]⟩).trans <|
+    (Setoid.quotientKerEquivOfSurjective (cuspOrbitOfCoset Γ')
+      (cuspOrbitOfCoset_surjective Γ')).trans <|
+      Equiv.cast (congrArg Subgroup.CuspOrbit Γ'.map_liftSL_sl2zToPSL2R)
 
 private theorem orbitEquivFuchsianCuspOrbit_mk (Γ' : Subgroup PSL(2, ℤ)) [Γ'.FiniteIndex]
     (g : PSL(2, ℤ)) :
     orbitEquivFuchsianCuspOrbit Γ' (Quotient.mk _ (g : PSL(2, ℤ) ⧸ Γ')) =
       (Γ'.map psl2zToPSL2R).cuspOrbitMk
         ⟨psl2zToPSL2R g⁻¹ • (∞ : OnePoint ℝ),
-          Subgroup.mem_cuspPoints.mpr (Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹)⟩ :=
-  orbitToFuchsianCuspOrbit_mk Γ' g
+          Subgroup.mem_cuspPoints.mpr (Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹)⟩ := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  have hcast : ∀ (H : Subgroup PSL(2, ℝ)) (h : Γ'.liftSL.map sl2zToPSL2R = H)
+      (C : (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit) (c : OnePoint ℝ) (hc : H.IsCuspPoint c)
+      (_ : (C : (Γ'.liftSL.map sl2zToPSL2R).BoundaryOrbit) = Quotient.mk'' c),
+      cast (congrArg Subgroup.CuspOrbit h) C =
+        H.cuspOrbitMk ⟨c, Subgroup.mem_cuspPoints.mpr hc⟩ := by
+    rintro H rfl C c hc hC
+    exact Subtype.ext (by simpa [Subgroup.cuspOrbitMk_val] using hC)
+  rw [orbitEquivFuchsianCuspOrbit, Equiv.trans_apply, Equiv.trans_apply, Equiv.cast_apply]
+  change cast _ (cuspOrbitOfCoset Γ' ((γ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) = _
+  rw [cuspOrbitOfCoset_mk]
+  exact hcast (Γ'.map psl2zToPSL2R) Γ'.map_liftSL_sl2zToPSL2R _ _
+    (Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty (γ : PSL(2, ℤ))⁻¹)
+    (by rw [Subgroup.cuspOrbitOfSL2Z_val, ← QuotientGroup.mk_inv, psl2zToPSL2R_mk])
 
 /-- **Double cosets and Fuchsian cusp orbits.** For any finite-index `Γ' ≤ PSL(2, ℤ)`, the double
 cosets `Γ' \ PSL(2, ℤ) / ⟨T⟩` biject onto the Fuchsian cusp orbits

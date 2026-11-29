@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Period
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -108,9 +109,9 @@ exponents. -/
 lemma minimalPeriod_TSL_dvd_iff (x : 𝒮ℒ) (n : ℕ) :
     minimalPeriod (TSL • ·) (QuotientGroup.mk x : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) ∣ n ↔
       ((x⁻¹ * TSL ^ n * x : 𝒮ℒ) : GL (Fin 2) ℝ) ∈ 𝒢 := by
-  have hconj : ((TSL ^ n * x : 𝒮ℒ)⁻¹ * x : 𝒮ℒ) = (x⁻¹ * TSL ^ n * x : 𝒮ℒ)⁻¹ := by group
-  rw [← MulAction.pow_smul_eq_iff_minimalPeriod_dvd, MulAction.Quotient.smul_mk, smul_eq_mul,
-    QuotientGroup.eq, Subgroup.mem_subgroupOf, hconj, InvMemClass.coe_inv, Subgroup.inv_mem_iff]
+  rw [← MulAction.pow_smul_eq_iff_minimalPeriod_dvd]
+  exact (TauCeti.smul_quotientGroup_mk_eq_self_iff (𝒢.subgroupOf 𝒮ℒ) (TSL ^ n) x).trans
+    (Subgroup.mem_subgroupOf)
 
 /-- For `Γ ≤ SL(2, ℤ)`, the width of the cusp translation orbit of the coset of `γ` (the cusp
 `γ⁻¹ ∞`) divides `m` exactly when `γ⁻¹ T ^ m γ ∈ Γ`. -/
@@ -152,24 +153,16 @@ instance [𝒢.IsFiniteRelIndex 𝒮ℒ] (c : CuspTranslationOrbit 𝒢) :
 lemma cuspTranslationOrbitWidth_pos [𝒢.IsFiniteRelIndex 𝒮ℒ] (c : CuspTranslationOrbit 𝒢) :
     0 < cuspTranslationOrbitWidth c := Nat.pos_of_neZero _
 
-/-- The period of the base coset is the integer cusp width of `𝒢`: both are characterised by
-divisibility of the exponents `n` with `T ^ n ∈ 𝒢`. -/
-lemma minimalPeriod_TSL_mk_one :
-    minimalPeriod (TSL • ·) (QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) =
-      Subgroup.integerCuspWidth 𝒢 := by
-  have key (n : ℕ) : minimalPeriod (TSL • ·) (QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) ∣ n ↔
-      Subgroup.integerCuspWidth 𝒢 ∣ n := by
-    rw [← MulAction.pow_smul_eq_iff_minimalPeriod_dvd, MulAction.Quotient.smul_mk, smul_eq_mul,
-      mul_one, ← Subgroup.natCast_mem_strictPeriods_iff]
-    exact ⟨Subgroup.mk_T_pow_eq_iff.mp, Subgroup.mk_T_pow_eq_iff.mpr⟩
-  exact Nat.dvd_antisymm ((key _).mpr dvd_rfl) ((key _).mp dvd_rfl)
-
 /-- The orbit of the base coset represents the cusp `∞`, whose width is the integer cusp width. -/
 @[simp 1100] lemma cuspTranslationOrbitWidth_mk_one :
     cuspTranslationOrbitWidth
         (⟦(QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit 𝒢) =
       Subgroup.integerCuspWidth 𝒢 := by
-  rw [cuspTranslationOrbitWidth_mk, minimalPeriod_TSL_mk_one]
+  rw [cuspTranslationOrbitWidth_mk]
+  refine Nat.dvd_right_iff_eq.mp fun n ↦ ?_
+  rw [minimalPeriod_TSL_dvd_iff, inv_one, one_mul, mul_one, TSL, Subgroup.coe_pow,
+    MonoidHom.coe_rangeRestrict, ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+    Subgroup.T_pow_mem_iff]
 
 end Width
 

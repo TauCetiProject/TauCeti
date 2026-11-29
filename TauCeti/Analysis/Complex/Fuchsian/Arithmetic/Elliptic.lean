@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Coset description of Fuchsian elliptic orbits
@@ -41,33 +41,6 @@ theorem injective_inverseTranslateOrbit_on_fixed {Γ' : Subgroup PSL(2, ℤ)}
     mem_stabilizer_iff.mp ((Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hq₂)) ht)
   rw [Subgroup.smul_def, ht_fix] at hsmul; exact hsmul.symm
 
-private def stabilizerSubgroupOfEquiv (Γ' : Subgroup PSL(2, ℤ)) {z₀ : ℍ} {s : PSL(2, ℤ)}
-    (hstab : stabilizer PSL(2, ℤ) z₀ = Subgroup.zpowers s) (g : PSL(2, ℤ)) :
-    (MulAut.conj g • Γ').subgroupOf (Subgroup.zpowers s) ≃
-      stabilizer (Γ'.map psl2zToPSL2R) (psl2zToPSL2R g⁻¹ • z₀) :=
-  Equiv.ofBijective
-    (fun ⟨t, ht⟩ ↦ ⟨⟨psl2zToPSL2R (g⁻¹ * t.val * g),
-        Subgroup.mem_map_of_mem psl2zToPSL2R
-          ((TauCeti.mem_conj_smul g Γ' t).mp (Subgroup.mem_subgroupOf.mp ht))⟩, by
-      have htfix : t.val • z₀ = z₀ := mem_stabilizer_iff.mp (by rw [hstab]; exact t.property)
-      rw [mem_stabilizer_iff, Subgroup.smul_def, ← mul_smul, ← map_mul,
-        mul_inv_cancel_right, map_mul, mul_smul,
-        UpperHalfPlane.psl2zToPSL2R_smul, UpperHalfPlane.psl2zToPSL2R_smul, htfix,
-        ← UpperHalfPlane.psl2zToPSL2R_smul]⟩)
-    ⟨fun ⟨⟨t₁, _⟩, _⟩ ⟨⟨t₂, _⟩, _⟩ h ↦ Subtype.ext <| Subtype.ext <| by
-      simpa using psl2zToPSL2R_injective (congrArg (fun y ↦ y.val.val) h),
-    fun ⟨⟨x, hx⟩, hxfix⟩ ↦ by
-      obtain ⟨h, hhΓ, rfl⟩ := Subgroup.mem_map.mp hx
-      -- Pull the stabilizer condition at `g⁻¹ • z₀` back to `z₀` via conjugation by `g`.
-      have hfix : (g * h * g⁻¹) • z₀ = z₀ := by
-        rw [mem_stabilizer_iff, Subgroup.smul_def] at hxfix; dsimp only at hxfix
-        rw [UpperHalfPlane.psl2zToPSL2R_smul, UpperHalfPlane.psl2zToPSL2R_smul] at hxfix
-        rw [mul_smul, mul_smul, hxfix, smul_inv_smul]
-      refine ⟨⟨⟨g * h * g⁻¹, hstab ▸ mem_stabilizer_iff.mpr hfix⟩,
-        Subgroup.mem_subgroupOf.mpr ((TauCeti.mem_conj_smul g Γ' _).mpr
-          (by simpa [mul_assoc] using hhΓ))⟩,
-        Subtype.ext <| Subtype.ext <| congrArg psl2zToPSL2R (by group)⟩⟩
-
 /-- When `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p > 0`, the `(Γ'.map psl2zToPSL2R)`-orbit of
 `inverseTranslateOrbit Γ' z₀ q` has stabilizer order `p` iff `s` fixes the coset `q`. -/
 theorem cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff
@@ -77,17 +50,23 @@ theorem cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff
     cardStabilizerOnOrbit (inverseTranslateOrbit Γ' z₀ q) = p ↔ s • q = q := by
   induction q using QuotientGroup.induction_on with | H g =>
   have : Finite (Subgroup.zpowers s) := Nat.finite_of_card_ne_zero (hcard ▸ hp.ne')
-  -- Identify the stabilizer of `g⁻¹ • z₀` in `Γ'` with `(g Γ' g⁻¹) ⊓ ⟨s⟩`.
-  rw [inverseTranslateOrbit_mk, cardStabilizerOnOrbit_mk,
-    ← Nat.card_congr (stabilizerSubgroupOfEquiv Γ' hstab g), ← hcard,
-    Subgroup.card_eq_iff_eq_top, Subgroup.eq_top_iff', TauCeti.smul_quotientGroup_mk_eq_self_iff]
-  refine ⟨fun htop ↦ (TauCeti.mem_conj_smul g Γ' s).mp
-    (Subgroup.mem_subgroupOf.mp (htop ⟨s, Subgroup.mem_zpowers s⟩)), fun hs ⟨t, ht⟩ ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp ht
-  have hconj : g⁻¹ * s ^ k * g = (g⁻¹ * s * g) ^ k := by
-    simpa [MulAut.conj_apply] using map_zpow (MulAut.conj g⁻¹) s k
-  rw [Subgroup.mem_subgroupOf, TauCeti.mem_conj_smul, hconj]
-  exact zpow_mem hs k
+  have hcard_eq : Nat.card (stabilizer (Γ'.map psl2zToPSL2R) (g⁻¹ • z₀)) =
+      Nat.card (stabilizer Γ' (g⁻¹ • z₀)) :=
+    TauCeti.card_stabilizer_congr (f := id)
+      (Γ'.equivMapOfInjective psl2zToPSL2R psl2zToPSL2R_injective) (g⁻¹ • z₀)
+      (fun x ↦ (UpperHalfPlane.psl2zToPSL2R_smul (x : PSL(2, ℤ)) _).symm) fun _ h ↦ h
+  rw [inverseTranslateOrbit_mk, cardStabilizerOnOrbit_mk, UpperHalfPlane.psl2zToPSL2R_smul,
+    hcard_eq, ← TauCeti.card_stabilizer_coset_eq_card_stabilizer_inv_smul Γ' z₀ g]
+  have hsz : Nat.card (stabilizer (↥(stabilizer PSL(2, ℤ) z₀)) (g : PSL(2, ℤ) ⧸ Γ')) =
+      Nat.card (stabilizer (↥(Subgroup.zpowers s)) (g : PSL(2, ℤ) ⧸ Γ')) :=
+    (fun (H : Subgroup PSL(2, ℤ)) (hH : stabilizer PSL(2, ℤ) z₀ = H) ↦
+      show Nat.card (stabilizer (↥(stabilizer PSL(2, ℤ) z₀)) (g : PSL(2, ℤ) ⧸ Γ')) =
+          Nat.card (stabilizer (↥H) (g : PSL(2, ℤ) ⧸ Γ')) from by
+        subst hH; rfl) _ hstab
+  rw [hsz, ← hcard, Subgroup.card_eq_iff_eq_top, Subgroup.eq_top_iff']
+  simp only [mem_stabilizer_iff, Subgroup.smul_def, Subtype.forall]
+  exact ⟨fun h ↦ h s (Subgroup.mem_zpowers s), fun hs t ht ↦
+    mem_stabilizer_iff.mp (Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hs) ht)⟩
 
 /-- Bijection between `s`-fixed cosets in `PSL(2, ℤ) ⧸ Γ'` and `(Γ'.map psl2zToPSL2R)`-orbits of
 `g • z₀` having stabilizer order `p`, when `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p > 0`. -/

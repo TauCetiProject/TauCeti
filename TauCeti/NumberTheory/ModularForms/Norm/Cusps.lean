@@ -344,8 +344,9 @@ itself at the integer cusp width. -/
     orderAtCuspTranslationOrbit f
         (⟦(QuotientGroup.mk 1 : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)⟧ : CuspTranslationOrbit 𝒢) =
       qExpansionOrderAtCusp ((Subgroup.integerCuspWidth 𝒢 : ℕ) : ℝ) (⇑f) := by
-  rw [orderAtCuspTranslationOrbit_mk, minimalPeriod_TSL_mk_one,
-    _root_.SlashInvariantForm.quotientFunc_mk, Subgroup.coe_one, inv_one, SlashAction.slash_one]
+  rw [orderAtCuspTranslationOrbit_mk, ← cuspTranslationOrbitWidth_mk,
+    cuspTranslationOrbitWidth_mk_one, _root_.SlashInvariantForm.quotientFunc_mk,
+    Subgroup.coe_one, inv_one, SlashAction.slash_one]
 
 /-- **The order of the norm at `∞` is the sum of the orders of `f` at the cusp translation
 orbits.** -/

@@ -15,7 +15,6 @@ public import TauCeti.NumberTheory.ModularForms.Cusps.TranslationOrbit
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Signature
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
-import TauCeti.NumberTheory.Modular.CuspOrbits
 
 /-!
 # Geometric comparison of modular-triple invariants
@@ -131,7 +130,7 @@ theorem natCast_minimalPeriod_permT_one_eq_widthInfty (Γ' : Subgroup PSL(2, ℤ
     (minimalPeriod (permT Γ' e) (e ((1 : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) : ℝ) =
       Subgroup.widthInfty (Γ'.liftSL : Subgroup (GL (Fin 2) ℝ)) := by
   have hneg : (-1 : GL (Fin 2) ℝ) ∈ (Γ'.liftSL : Subgroup (GL (Fin 2) ℝ)) :=
-    ⟨-1, Subgroup.neg_one_mem_liftSL Γ', by ext i j; fin_cases i <;> fin_cases j <;> simp⟩
+    ⟨-1, Subgroup.neg_one_mem_liftSL Γ', Matrix.SpecialLinearGroup.mapGL_neg_one⟩
   rw [Subgroup.widthInfty, Subgroup.adjoinNegOne_eq_self_iff.mpr hneg,
     natCast_minimalPeriod_permT_one_eq_strictWidthInfty]
 
@@ -241,21 +240,6 @@ theorem minimalPeriod_permT_div_eq_widthIndex {Γ'' Γ' : Subgroup PSL(2, ℤ)} 
     (TauCeti.Subgroup.CuspDatum.width_eq_widthIndex_mul (Subgroup.map_mono h) D'' D'
       (hσ''.trans hσ'.symm))
 
-/-- Under a subgroup inclusion `Γ'' ≤ Γ'`, the ratio of `cuspCycleWidth`s at the cusp `σ • ∞`
-equals `CuspDatum.widthIndex`. -/
-theorem cuspCycleWidth_div_eq_widthIndex {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
-    (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) (σ : SL(2, ℤ))
-    (D'' : (Γ''.map psl2zToPSL2R).CuspDatum) (D' : (Γ'.map psl2zToPSL2R).CuspDatum)
-    (hσ'' : D''.scaling = psl2zToPSL2R ((σ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)))
-    (hσ' : D'.scaling = psl2zToPSL2R ((σ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ))) :
-    cuspCycleWidth Γ'' e''
-        (Quotient.mk _ (e'' (((σ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ''))) /
-      cuspCycleWidth Γ' e'
-        (Quotient.mk _ (e' (((σ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ'))) =
-      TauCeti.Subgroup.CuspDatum.widthIndex (Subgroup.map_mono h) D'' D' (hσ''.trans hσ'.symm) := by
-  rw [cuspCycleWidth_mk, cuspCycleWidth_mk]
-  exact minimalPeriod_permT_div_eq_widthIndex h e'' e' σ D'' D' hσ'' hσ'
-
 /-! ### Cusp orbits -/
 
 /-- **Cusp orbits via `permT`-cycles.** The cycles of `permT Γ' e` are in canonical bijection with
@@ -296,7 +280,9 @@ combinatorial cycle map `cuspCycleMapOfLE` corresponds to the geometric cusp-orb
 def permTCycleEquivCuspOrbits (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     Quotient (SameCycle.setoid (permT Γ' e)) ≃
       CuspOrbits (Γ'.liftSL : Subgroup (GL (Fin 2) ℝ)) :=
-  (permTCycleEquivFuchsianCuspOrbit Γ' e).trans (Subgroup.fuchsianCuspOrbitEquivCuspOrbits Γ')
+  ((permTCycleEquivFuchsianCuspOrbit Γ' e).trans
+    (Equiv.cast (congrArg Subgroup.CuspOrbit Γ'.map_liftSL_sl2zToPSL2R.symm))).trans
+    Γ'.liftSL.cuspOrbitsEquivCuspOrbit.symm
 
 /-- Evaluating `permTCycleEquivCuspOrbits` on the cycle of `e (g Γ')` gives Mathlib's cusp orbit
 of `psl2zToPSL2R g⁻¹ • ∞`. -/
@@ -308,8 +294,19 @@ of `psl2zToPSL2R g⁻¹ • ∞`. -/
           ((Subgroup.isCuspPoint_map_psl2zToPSL2R_iff_isCusp Γ' _).mp
             (letI := Γ'.finiteIndex_of_equiv e
             Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹))⟩ := by
-  rw [permTCycleEquivCuspOrbits, Equiv.trans_apply, permTCycleEquivFuchsianCuspOrbit_mk,
-    Subgroup.fuchsianCuspOrbitEquivCuspOrbits_cuspOrbitMk]
+  have hcast : ∀ (H : Subgroup PSL(2, ℝ)) (h : Γ'.map psl2zToPSL2R = H)
+      (c : (Γ'.map psl2zToPSL2R).cuspPoints)
+      (hc : (c : OnePoint ℝ) ∈ H.cuspPoints),
+      cast (congrArg Subgroup.CuspOrbit h) ((Γ'.map psl2zToPSL2R).cuspOrbitMk c) =
+        H.cuspOrbitMk ⟨c, hc⟩ := by
+    rintro H rfl ⟨c, _⟩ _; rfl
+  rw [permTCycleEquivCuspOrbits, Equiv.trans_apply, Equiv.trans_apply, Equiv.cast_apply,
+    permTCycleEquivFuchsianCuspOrbit_mk]
+  rw [hcast _ Γ'.map_liftSL_sl2zToPSL2R.symm _
+    (Subgroup.mem_cuspPoints.mpr (by
+      rw [Subgroup.map_liftSL_sl2zToPSL2R]
+      exact (letI := Γ'.finiteIndex_of_equiv e; Γ'.isCuspPoint_map_psl2zToPSL2R_smul_infty g⁻¹))),
+    Subgroup.cuspOrbitsEquivCuspOrbit_symm_cuspOrbitMk]
 
 /-- Naturality of `permTCycleEquivCuspOrbits` under subgroup inclusion `Γ'' ≤ Γ'`: the
 combinatorial cycle map `cuspCycleMapOfLE` corresponds to `CuspOrbits.map`. -/
@@ -486,8 +483,9 @@ theorem eulerChar_compactifiedQuotient_eq_eulerChar (Γ' : Subgroup PSL(2, ℤ))
   rw [hidx, eulerChar_compactifiedQuotient] at hRH
   have hR := TauCeti.Fuchsian.ramificationDegree_eq_index_mul_cusps_add_elliptic_sub hle
     isCofinite_psl2zToPSL2RRange
-  have hcusp : cuspCount Γ' e = Nat.card (Γ'.map psl2zToPSL2R).CuspOrbit := by
-    simpa only [Subgroup.map_liftSL_sl2zToPSL2R] using cuspCount_eq_card_cuspOrbit Γ' e
+  have hcusp : cuspCount Γ' e = Nat.card (Γ'.map psl2zToPSL2R).CuspOrbit :=
+    (cuspCount_def Γ' e).trans <|
+      (orbitCount_def (permT Γ' e)).trans (Nat.card_congr (permTCycleEquivFuchsianCuspOrbit Γ' e))
   rw [hidx, Nat.card_unique, finsum_mem_ellipticOrbits_psl2zToPSL2RRange, ← hcusp,
     finsum_mem_ellipticOrbits_map_psl2zToPSL2R Γ' e] at hR
   have hcomb := congrArg (Int.cast (R := ℝ)) (six_mul_eulerChar_modularTriple Γ' e)

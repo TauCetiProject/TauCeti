@@ -145,103 +145,49 @@ theorem exists_eq_mul_mul_of_cuspOrbitOfSL2Z_eq {γ γ' : SL(2, ℤ)}
 instance finite_cuspOrbit_map_sl2zToPSL2R : Finite (H.map sl2zToPSL2R).CuspOrbit :=
   H.isCofinite_map_sl2zToPSL2R.finite_cuspOrbit
 
-/-- **Mathlib's cusp orbits of `γ⁻¹ • ∞` and `γ'⁻¹ • ∞` agree** for the image of `H` in
-`GL(2, ℝ)` exactly when `γ h γ'⁻¹` fixes `∞`, that is has vanishing lower-left entry, for some
-`h ∈ H`. Here `cosetToCuspOrbit` sends the coset of `γ` to the orbit of `γ⁻¹ • ∞`. -/
-theorem cosetToCuspOrbit_map_mapGL_mk_eq_iff (γ γ' : SL(2, ℤ)) :
-    cosetToCuspOrbit (H.map (SpecialLinearGroup.mapGL ℝ)) ⟦γ⟧ =
-        cosetToCuspOrbit (H.map (SpecialLinearGroup.mapGL ℝ)) ⟦γ'⟧ ↔
-      ∃ h ∈ H, (γ * h * γ'⁻¹) 1 0 = 0 := by
-  have key (h : SL(2, ℤ)) : SpecialLinearGroup.mapGL ℝ h •
-      SpecialLinearGroup.mapGL ℝ γ'⁻¹ • (∞ : OnePoint ℝ) =
-        SpecialLinearGroup.mapGL ℝ γ⁻¹ • ∞ ↔ (γ * h * γ'⁻¹) 1 0 = 0 := by
-    have h10 (g : SL(2, ℤ)) :
-        SpecialLinearGroup.mapGL ℝ g • (∞ : OnePoint ℝ) = ∞ ↔ g 1 0 = 0 := by
-      rw [smul_infty_eq_self_iff]
-      simp
-    rw [← h10, map_mul, map_mul, mul_smul, mul_smul, map_inv (SpecialLinearGroup.mapGL ℝ) γ,
-      eq_inv_smul_iff]
-  rw [cosetToCuspOrbit_apply_mk, cosetToCuspOrbit_apply_mk, Quotient.eq, orbitRel_apply,
-    mem_orbit_iff]
-  simp only [Subtype.exists, Subtype.ext_iff, SubMulAction.val_smul, Subgroup.mk_smul,
-    Subgroup.mem_map, exists_prop]
-  constructor
-  · rintro ⟨_, ⟨h, hh, rfl⟩, hγ⟩
-    exact ⟨h, hh, (key h).mp hγ⟩
-  · rintro ⟨h, hh, hγ⟩
-    exact ⟨_, ⟨h, hh, rfl⟩, (key h).mpr hγ⟩
-
-/-- **Mathlib's cusp orbits are the Fuchsian cusp orbits.** For a finite-index subgroup `H` of
-`SL(2, ℤ)`, the cusp orbits `CuspOrbits` of its image in `GL(2, ℝ)` correspond to the cusp orbits of
-its effective image in `PSL(2, ℝ)`: the orbit of a cusp `γ • ∞`, `γ ∈ SL(2, ℤ)`, goes to the orbit
-of the same point (`Subgroup.cuspOrbitsEquivCuspOrbit_mk`). -/
-noncomputable def cuspOrbitsEquivCuspOrbit :
-    CuspOrbits (H.map (SpecialLinearGroup.mapGL ℝ)) ≃ (H.map sl2zToPSL2R).CuspOrbit :=
-  (Setoid.quotientKerEquivOfSurjective _
-      ((surjective_cosetToCuspOrbit _).comp QuotientGroup.mk_surjective)).symm.trans <|
-    (Quotient.congrRight fun γ γ' ↦ by
-      rw [Setoid.ker_def, Setoid.ker_def, Function.comp_apply, Function.comp_apply,
-        cuspOrbitOfSL2Z_eq_iff, inv_inv]
-      exact H.cosetToCuspOrbit_map_mapGL_mk_eq_iff γ γ').trans <|
-      Setoid.quotientKerEquivOfSurjective (fun γ ↦ H.cuspOrbitOfSL2Z γ⁻¹) fun C ↦
-        (H.cuspOrbitOfSL2Z_surjective C).elim fun γ hγ ↦ ⟨γ⁻¹, by simpa using hγ⟩
-
 /-- `Subgroup.cuspOrbitsEquivCuspOrbit` sends Mathlib's orbit of the cusp `γ • ∞` to the cusp orbit
 of `γ • ∞`. -/
-@[simp]
 theorem cuspOrbitsEquivCuspOrbit_mk (γ : SL(2, ℤ))
     (hγ : SpecialLinearGroup.mapGL ℝ γ • (∞ : OnePoint ℝ) ∈
       cuspsSubMulAction (H.map (SpecialLinearGroup.mapGL ℝ))) :
     H.cuspOrbitsEquivCuspOrbit ⟦⟨SpecialLinearGroup.mapGL ℝ γ • ∞, hγ⟩⟧ = H.cuspOrbitOfSL2Z γ := by
-  have hA : Function.Surjective
-      (cosetToCuspOrbit (H.map (SpecialLinearGroup.mapGL ℝ)) ∘ QuotientGroup.mk) :=
-    (surjective_cosetToCuspOrbit _).comp QuotientGroup.mk_surjective
-  -- `cosetToCuspOrbit` sends the coset of `γ⁻¹` to the orbit of `γ • ∞`.
-  have h : (Setoid.quotientKerEquivOfSurjective _ hA).symm ⟦⟨_, hγ⟩⟧ = Quotient.mk _ γ⁻¹ :=
-    (Equiv.symm_apply_eq _).mpr ((congrArg _ (Subtype.ext (by simp only [inv_inv]))).trans
-      (cosetToCuspOrbit_apply_mk γ⁻¹).symm)
-  rw [cuspOrbitsEquivCuspOrbit, Equiv.trans_apply, Equiv.trans_apply, h]
-  -- `Quotient.congrRight` and `Setoid.quotientKerEquivOfSurjective` act on representatives by
-  -- definition
-  exact congrArg H.cuspOrbitOfSL2Z (inv_inv γ)
+  rw [cuspOrbitsEquivCuspOrbit_apply_mk, cuspOrbitOfSL2Z, Subgroup.cuspOrbitMk_eq_iff]
+  dsimp only
+  rw [← psl2zToPSL2R_mk, TauCeti.psl2zToPSL2R_smul_boundary]
+  exact mem_orbit_self _
 
 end Subgroup
 
 namespace TauCeti.ModularGroup
 
-/-- The group isomorphism between `PSL(2, ℤ)` and the range of `psl2zToPSL2R` in `PSL(2, ℝ)`. -/
-def modularMulEquivRange : PSL(2, ℤ) ≃* psl2zToPSL2R.range :=
-  MonoidHom.ofInjective psl2zToPSL2R_injective
-
-/-- Coercing `modularMulEquivRange g` to `PSL(2, ℝ)` recovers `psl2zToPSL2R g`. -/
-@[simp] theorem coe_modularMulEquivRange_apply (g : PSL(2, ℤ)) :
-    (modularMulEquivRange g : PSL(2, ℝ)) = psl2zToPSL2R g := (rfl)
-
-/-- Mapping `Γ' ≤ PSL(2, ℤ)` along `modularMulEquivRange` yields `(Γ'.map psl2zToPSL2R)` viewed
-inside `psl2zToPSL2R.range`. -/
-theorem map_modularMulEquivRange (Γ' : Subgroup PSL(2, ℤ)) :
-    Γ'.map (modularMulEquivRange : PSL(2, ℤ) →* psl2zToPSL2R.range) =
+private theorem map_ofInjective_psl2zToPSL2R (Γ' : Subgroup PSL(2, ℤ)) :
+    Γ'.map (MonoidHom.ofInjective psl2zToPSL2R_injective : PSL(2, ℤ) →* psl2zToPSL2R.range) =
       (Γ'.map psl2zToPSL2R).subgroupOf psl2zToPSL2R.range := by
-  ext ⟨x, hx⟩; simp [Subgroup.mem_map, Subgroup.mem_subgroupOf, Subtype.ext_iff]
+  ext ⟨x, hx⟩
+  simp [Subgroup.mem_map, Subgroup.mem_subgroupOf, Subtype.ext_iff,
+    MonoidHom.ofInjective_apply psl2zToPSL2R_injective]
 
 /-- Transport of left cosets `PSL(2, ℤ) ⧸ Γ'` to cosets in `psl2zToPSL2R.range`. -/
 def modularCosetEquiv (Γ' : Subgroup PSL(2, ℤ)) :
     PSL(2, ℤ) ⧸ Γ' ≃ psl2zToPSL2R.range ⧸ (Γ'.map psl2zToPSL2R).subgroupOf psl2zToPSL2R.range :=
-  TauCeti.QuotientGroup.congrOfMapEq modularMulEquivRange (map_modularMulEquivRange Γ')
+  TauCeti.QuotientGroup.congrOfMapEq (MonoidHom.ofInjective psl2zToPSL2R_injective)
+    (map_ofInjective_psl2zToPSL2R Γ')
 
 /-- Evaluation of `modularCosetEquiv` on a coset representative. -/
 theorem modularCosetEquiv_mk (Γ' : Subgroup PSL(2, ℤ)) (g : PSL(2, ℤ)) :
     modularCosetEquiv Γ' (g : PSL(2, ℤ) ⧸ Γ') =
       ((⟨psl2zToPSL2R g, g, rfl⟩ : psl2zToPSL2R.range) :
         psl2zToPSL2R.range ⧸ (Γ'.map psl2zToPSL2R).subgroupOf psl2zToPSL2R.range) :=
-  TauCeti.QuotientGroup.congrOfMapEq_mk modularMulEquivRange (map_modularMulEquivRange Γ') g
+  TauCeti.QuotientGroup.congrOfMapEq_mk (MonoidHom.ofInjective psl2zToPSL2R_injective)
+    (map_ofInjective_psl2zToPSL2R Γ') g
 
 /-- Equivariance of `modularCosetEquiv` under left translation. -/
 theorem modularCosetEquiv_smul (Γ' : Subgroup PSL(2, ℤ)) (s : PSL(2, ℤ))
     (q : PSL(2, ℤ) ⧸ Γ') :
     modularCosetEquiv Γ' (s • q) = (⟨psl2zToPSL2R s, s, rfl⟩ : psl2zToPSL2R.range) •
       modularCosetEquiv Γ' q :=
-  TauCeti.QuotientGroup.congrOfMapEq_smul modularMulEquivRange (map_modularMulEquivRange Γ') s q
+  TauCeti.QuotientGroup.congrOfMapEq_smul (MonoidHom.ofInjective psl2zToPSL2R_injective)
+    (map_ofInjective_psl2zToPSL2R Γ') s q
 
 /-- The `(Γ'.map psl2zToPSL2R)`-orbit of `g⁻¹ • p` associated to a coset `g Γ' : PSL(2, ℤ) ⧸ Γ'`,
 for any action of `PSL(2, ℝ)` on `α`. -/
