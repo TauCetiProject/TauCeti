@@ -218,6 +218,20 @@ theorem IsMetricCompatible.weylTensor_swap_pairs
     IsMetricCompatible.riemannCurvatureTensor_swap_pairs (cov := cov) hcov ht x u v w z,
     hP.kulkarniNomizu_swap_pairs TauCeti.isSymm_innerₗ]
 
+/-- In dimension `3`, the Weyl tensor of a metric-compatible connection vanishes. -/
+theorem IsMetricCompatible.weylTensor_eq_zero_of_finrank_eq_three
+    (hcov : CovariantDerivative.IsMetricCompatible
+      (V := fun y : M ↦ TangentSpace I y) cov)
+    (x : M) (hn : Module.finrank ℝ (TangentSpace I x) = 3) :
+    cov.weylTensor x = 0 := by
+  have hw := TauCeti.FourTensor.weyl_eq_zero_of_finrank_le_three_of_antisymm
+    (r := cov.curvatureFourTensor x) (by omega)
+    (cov.curvatureFourTensor_antisymm_first x)
+    (hcov.curvatureFourTensor_antisymm_last cov x)
+  ext u v w z
+  rw [← cov.weyl_curvatureFourTensor_apply x (by omega), hw]
+  simp only [_root_.zero_apply, LinearMap.zero_apply]
+
 /-- In dimension `3`, the curvature tensor of a metric-compatible connection is the
 Kulkarni–Nomizu product `Rm = P ⊙ g` of its Schouten tensor with the metric, so it is determined
 by the Ricci curvature. -/
@@ -227,25 +241,8 @@ theorem IsMetricCompatible.riemannCurvatureTensor_eq_kulkarniNomizu_of_finrank_e
     (x : M) (hn : Module.finrank ℝ (TangentSpace I x) = 3) (u v w z : TangentSpace I x) :
     cov.riemannCurvatureTensor x u v w z =
       kulkarniNomizu (cov.schoutenTensor x) (innerₗ _) u v w z := by
-  have h := TauCeti.FourTensor.eq_kulkarniNomizu_schouten_of_finrank_eq_three_of_antisymm
-    (r := cov.curvatureFourTensor x) hn
-    (cov.curvatureFourTensor_antisymm_first x)
-    (hcov.curvatureFourTensor_antisymm_last cov x)
-  have hval := congr($h ![u, v, z, w])
-  rwa [cov.curvatureFourTensor_eq_riemannCurvatureTensor,
-    TauCeti.FourTensor.kulkarniNomizu_apply_eq, cov.schouten_curvatureFourTensor x] at hval
-
-/-- In dimension `3`, the Weyl tensor of a metric-compatible connection vanishes. -/
-theorem IsMetricCompatible.weylTensor_eq_zero_of_finrank_eq_three
-    (hcov : CovariantDerivative.IsMetricCompatible
-      (V := fun y : M ↦ TangentSpace I y) cov)
-    (x : M) (hn : Module.finrank ℝ (TangentSpace I x) = 3) :
-    cov.weylTensor x = 0 := by
-  ext u v w z
-  rw [weylTensor_apply,
-    IsMetricCompatible.riemannCurvatureTensor_eq_kulkarniNomizu_of_finrank_eq_three
-      (cov := cov) hcov x hn u v w z,
-    sub_self]
-  simp only [LinearMap.zero_apply]
+  have h := congr($(hcov.weylTensor_eq_zero_of_finrank_eq_three cov x hn) u v w z)
+  simp only [weylTensor_apply, LinearMap.zero_apply, sub_eq_zero] at h
+  exact h
 
 end CovariantDerivative

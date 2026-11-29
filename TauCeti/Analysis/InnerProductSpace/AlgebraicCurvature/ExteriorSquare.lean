@@ -516,9 +516,12 @@ theorem ofBivectorEnd_compContinuousLinearMap (f : W →L[ℝ] V)
     (ofBivectorEnd T).compContinuousLinearMap (fun _ ↦ f) =
       ofBivectorEnd (LinearMap.adjoint (exteriorPower.map 2 f.toLinearMap) ∘ₗ T ∘ₗ
         exteriorPower.map 2 f.toLinearMap) := by
-  refine ext_vec fun u v z w ↦ ?_
-  simp only [compContinuousLinearMap_apply_vec, ofBivectorEnd_apply, LinearMap.comp_apply,
-    LinearMap.adjoint_inner_left, exteriorPower.map_apply_ιMulti_two, ContinuousLinearMap.coe_coe]
+  simp only [ofBivectorEnd, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [f.ofExteriorSquareBilin_compContinuousLinearMap]
+  congr 1
+  apply bilinFormToEnd.injective
+  rw [LinearEquiv.apply_symm_apply, LinearMap.BilinForm.comp,
+    LinearMap.BilinForm.bilinFormToEnd_compl₁₂, LinearEquiv.apply_symm_apply]
 
 end ContinuousLinearMap
 

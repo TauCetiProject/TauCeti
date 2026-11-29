@@ -52,8 +52,7 @@ orthogonal to both in every dimension.
   Hilbert–Schmidt orthogonality when at least one factor is self-adjoint),
   `TauCeti.FourTensor.sum_kulkarniNomizu_innerₗ_mul_of_antisymm`,
   `TauCeti.FourTensor.sum_sq_eq_scalar_sq_add_sum_tracelessRicci_sq_add_sum_weyl_sq_of_antisymm`,
-  `TauCeti.FourTensor.eq_kulkarniNomizu_schouten_of_finrank_eq_three_of_antisymm`, and
-  `TauCeti.FourTensor.weyl_eq_zero_of_finrank_le_three_of_antisymm`.
+  and `TauCeti.FourTensor.weyl_eq_zero_of_finrank_le_three_of_antisymm`.
 
 ## References
 
@@ -787,17 +786,6 @@ private theorem weyl_eq_zero_of_finrank_eq_three_of_antisymm {r : FourTensor V}
     have h := congr($(ricci_weyl_of_antisymm h₁ h₂) u v)
     simp only [ricci_apply_orthonormalBasis b, LinearMap.zero_apply] at h
     simpa [weyl_antisymm_last h₂ _ u v] using h
-
-/-- In dimension `3`, every pair-antisymmetric four-tensor is the Kulkarni–Nomizu product of its
-Schouten tensor with the inner product. -/
-theorem eq_kulkarniNomizu_schouten_of_finrank_eq_three_of_antisymm
-    (hdim : Module.finrank ℝ V = 3) {r : FourTensor V}
-    (h₁ : ∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w])
-    (h₂ : ∀ u v z w, r ![u, v, z, w] = -r ![u, v, w, z]) :
-    r = kulkarniNomizu (schouten r) (innerₗ V) := by
-  have h := weyl_eq_zero_of_finrank_eq_three_of_antisymm hdim h₁ h₂
-  rw [weyl_eq_sub_kulkarniNomizu_schouten (by omega) r] at h
-  exact sub_eq_zero.mp h
 
 /-- **In dimension at most `3`, the Weyl part of every pair-antisymmetric four-tensor vanishes.** -/
 theorem weyl_eq_zero_of_finrank_le_three_of_antisymm {r : FourTensor V}

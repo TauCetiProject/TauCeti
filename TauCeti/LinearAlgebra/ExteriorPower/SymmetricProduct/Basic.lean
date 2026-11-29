@@ -147,13 +147,12 @@ transports each factor via `e₁.arrowCongr e₂`. -/
 theorem exteriorPower_arrowCongr_symmMap₂ (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
     (f g : M →ₗ[R] N) :
     ((e₁.exteriorPower 2).arrowCongr (e₂.exteriorPower 2)) (exteriorPower.symmMap₂ f g) =
-      exteriorPower.symmMap₂ (e₁.arrowCongr e₂ f) (e₁.arrowCongr e₂ g) := by
-  refine LinearMap.ext fun x ↦ ?_
-  have h (k : M →ₗ[R] N) : e₁.arrowCongr e₂ k = e₂.toLinearMap ∘ₗ k ∘ₗ e₁.symm.toLinearMap :=
-    LinearMap.ext fun _ ↦ LinearEquiv.arrowCongr_apply e₁ e₂ k _
-  rw [LinearEquiv.arrowCongr_apply, h, h]
-  simp only [LinearEquiv.exteriorPower_symm, ← exteriorPower.map_comp_symmMap₂,
-    ← exteriorPower.symmMap₂_comp_map, LinearMap.comp_apply, ← LinearEquiv.coe_toLinearMap,
-    LinearEquiv.exteriorPower_toLinearMap]
+      exteriorPower.symmMap₂ (e₁.arrowCongr e₂ f) (e₁.arrowCongr e₂ g) :=
+  exteriorPower.linearMap_ext_ιMulti_two fun u v ↦ by
+    rw [LinearEquiv.arrowCongr_apply]
+    simp only [LinearEquiv.exteriorPower_symm, LinearEquiv.exteriorPower_apply_ιMulti,
+      exteriorPower.symmMap₂_apply_ιMulti_tuple, map_smul, map_add, Function.comp_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, LinearEquiv.arrowCongr_apply]
+    congr 2
 
 end LinearEquiv
