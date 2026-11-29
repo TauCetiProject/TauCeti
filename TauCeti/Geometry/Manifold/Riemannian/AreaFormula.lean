@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The Riemannian area formula
@@ -31,66 +32,6 @@ namespace TauCeti
 
 private noncomputable def areaMultiplicity {X Y : Type*} (f : X → Y) (s : Set X) (y : Y) : ℝ≥0∞ :=
   ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)
-
-private theorem areaMultiplicity_iUnion {X Y ι : Type*} (f : X → Y) (D : ι → Set X)
-    (hD : Pairwise (Disjoint on D)) (y : Y) :
-    areaMultiplicity f (⋃ i, D i) y = ∑' i, areaMultiplicity f (D i) y := by
-  unfold areaMultiplicity
-  simp only [← ENNReal.tsum_set_one, iUnion_inter]
-  exact _root_.tsum_iUnion (f := fun _ : X ↦ (1 : ℝ≥0∞))
-    (fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left)
-
-private theorem areaMultiplicity_glue {F M : Type*} [TopologicalSpace F]
-    [HereditarilyLindelofSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
-    [MeasurableSpace M] {μ : Measure F} {ν : Measure M} {s : Set F} {f : F → M}
-    {J : F → ℝ≥0∞} {k : ℝ≥0∞} (hs : MeasurableSet s)
-    (hpatch : ∀ x ∈ s, ∃ P : Set F, IsOpen P ∧ x ∈ P ∧
-      ∀ t ⊆ P, MeasurableSet t →
-        AEMeasurable (areaMultiplicity f t) ν ∧
-        (∫⁻ y, areaMultiplicity f t y ∂ν) ≤ k * (∫⁻ z in t, J z ∂μ) ∧
-        (∫⁻ z in t, J z ∂μ) ≤ k * (∫⁻ y, areaMultiplicity f t y ∂ν)) :
-    (∫⁻ y, areaMultiplicity f s y ∂ν) ≤ k * (∫⁻ z in s, J z ∂μ) ∧
-    (∫⁻ z in s, J z ∂μ) ≤ k * (∫⁻ y, areaMultiplicity f s y ∂ν) := by
-  classical
-  choose P hPopen hxP hP using hpatch
-  obtain ⟨S, hSc, hCover⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover'
-    P (fun x hx ↦ (hPopen x hx).mem_nhds (hxP x hx))
-  rcases S.eq_empty_or_nonempty with rfl | hS
-  · have hse : s = ∅ := by simpa using hCover
-    simp only [hse, empty_inter, areaMultiplicity, encard_empty, ENat.toENNReal_zero,
-      lintegral_zero, Measure.restrict_empty, lintegral_zero_measure, mul_zero, le_refl, and_self]
-  obtain ⟨p, rfl⟩ := hSc.exists_eq_range hS
-  let C : ℕ → Set F := fun n ↦ s ∩ P (p n) (p n).property
-  let D := disjointed C
-  have hDcover : ⋃ n, D n = s := by
-    rw [iUnion_disjointed, ← inter_iUnion]
-    refine inter_eq_self_of_subset_left ?_
-    simpa only [mem_range, iUnion_exists, iUnion_iUnion_eq'] using hCover
-  have hDmeas (n : ℕ) : MeasurableSet (D n) :=
-    MeasurableSet.disjointed (fun m ↦ hs.inter (hPopen (p m) (p m).property).measurableSet) n
-  have hDpair : Pairwise (Disjoint on D) := disjoint_disjointed C
-  have hEach (n : ℕ) :=
-    hP (p n) (p n).property (D n) ((disjointed_subset C n).trans inter_subset_right) (hDmeas n)
-  have hNsum (y : M) : areaMultiplicity f s y = ∑' n, areaMultiplicity f (D n) y := by
-    exact (congrArg (fun t ↦ areaMultiplicity f t y) hDcover.symm).trans
-      (areaMultiplicity_iUnion f D hDpair y)
-  simp_rw [hNsum]
-  rw [lintegral_tsum (fun n ↦ (hEach n).1), ← hDcover, lintegral_iUnion hDmeas hDpair]
-  simp_rw [← ENNReal.tsum_mul_left]
-  exact ⟨tsum_le_tsum fun n ↦ (hEach n).2.1,
-    tsum_le_tsum fun n ↦ (hEach n).2.2⟩
-
-private theorem le_of_le_pow_mul_of_one_lt {a b : ℝ≥0∞} (m : ℕ)
-  (h : ∀ r : ℝ≥0, 1 < r → a ≤ (r : ℝ≥0∞) ^ m * b) : a ≤ b := by
-  rcases eq_or_ne b ⊤ with rfl | hb
-  · exact le_top
-  have hpow : Tendsto (fun r : ℝ≥0 ↦ (r : ℝ≥0∞) ^ m) (𝓝[>] 1) (𝓝 1) := by
-    simpa only [Function.comp_def, ENNReal.coe_pow, ENNReal.coe_one, one_pow] using
-      ((ENNReal.continuous_coe.comp (continuous_pow m)).tendsto
-        (1 : ℝ≥0)).mono_left nhdsWithin_le_nhds
-  have ht : Tendsto (fun r : ℝ≥0 ↦ (r : ℝ≥0∞) ^ m * b) (𝓝[>] 1) (𝓝 b) := by
-    simpa only [one_mul] using ENNReal.Tendsto.mul_const hpow (Or.inr hb)
-  exact ge_of_tendsto ht (eventually_nhdsWithin_of_forall h)
 
 variable {E H M F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -242,10 +183,16 @@ theorem _root_.OrthonormalBasis.riemannian_area_formula {ι : Type*} [Fintype ι
         mem_nhds_iff.1 (inter_mem hW (hfc (hU.mem_nhds hxU)))
       exact ⟨P, hPopen, hxP, fun t htP ht ↦
         hchart f P t K hPopen ht htP (fun _ h ↦ (hP h).2) (hK.mono (fun _ h ↦ (hP h).1))⟩
-    exact areaMultiplicity_glue (μ := volume) (ν := ν) (f := f) (J := J) hs hpatch
-  exact le_antisymm
-    (le_of_le_pow_mul_of_one_lt (d + d) fun r hr ↦ (happrox r hr).2)
-    (le_of_le_pow_mul_of_one_lt (d + d) fun r hr ↦ (happrox r hr).1)
+    exact MeasureTheory.fiberCardinality_compare_glue
+      (μ := volume) (ν := ν) (f := f) (J := J) hs hpatch
+  apply le_antisymm <;> apply ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul (d + d)
+  all_goals intro r hr
+  · let c : ℝ≥0 := ⟨r, by positivity⟩
+    have hc : ENNReal.ofReal r = (c : ℝ≥0∞)  := @ENNReal.ofReal_coe_nnreal c
+    simpa only [hc] using (happrox c hr).2
+  · let c : ℝ≥0 := ⟨r, by positivity⟩
+    have hc : ENNReal.ofReal r = (c : ℝ≥0∞)  := @ENNReal.ofReal_coe_nnreal c
+    simpa only [hc] using (happrox c hr).1
 
 /-- The Riemannian area formula holds on a convex carrier, since its difference from its
 interior is Haar-null and does not affect the fiber counts almost everywhere. -/

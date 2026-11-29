@@ -144,7 +144,7 @@ theorem LipschitzWith.ae_mdifferentiableAt [MeasurableSpace M] [BorelSpace M]
 
 namespace TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
 attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
@@ -152,12 +152,12 @@ attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
 
 /-- Rademacher's theorem in manifold coordinates, restricted to an open Lipschitz domain. -/
 theorem ae_mdifferentiableAt_of_locallyLipschitzOn {f : F → M} {O : Set F}
-    (hO : IsOpen O) (hf : LocallyLipschitzOn O f) :
-    ∀ᵐ x ∂volume.restrict O, MDifferentiableAt 𝓘(ℝ, F) I f x := by
+    {μ : Measure F} [Measure.IsAddHaarMeasure μ] (hO : IsOpen O) (hf : LocallyLipschitzOn O f) :
+    ∀ᵐ x ∂μ.restrict O, MDifferentiableAt 𝓘(ℝ, F) I f x := by
   classical
   have hpatch (x : F) (hx : x ∈ O) :
       ∃ U : Set F, x ∈ U ∧ IsOpen U ∧
-        ∀ᵐ y ∂volume.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
+        ∀ᵐ y ∂μ.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
     let p := f x
     let W := extChartAt I p
     obtain ⟨V, hV, hpV, hVlip⟩ :=
@@ -184,7 +184,7 @@ theorem ae_mdifferentiableAt_of_locallyLipschitzOn {f : F → M} {O : Set F}
     have hL := hchartLip.comp (hK.mono (fun _ h ↦ (hUsub h).1)) hWU
     obtain ⟨g, hg, heq⟩ := hL.extend_finite_dimension
     refine ⟨U, hxU, hUopen, ?_⟩
-    filter_upwards [ae_restrict_of_ae (hg.ae_differentiableAt (μ := volume)),
+    filter_upwards [ae_restrict_of_ae (hg.ae_differentiableAt (μ := μ)),
       ae_restrict_mem hUopen.measurableSet] with y hyd hyU
     have hd : DifferentiableAt ℝ (W ∘ f) y :=
       hyd.congr_of_eventuallyEq (Filter.eventuallyEq_iff_exists_mem.2

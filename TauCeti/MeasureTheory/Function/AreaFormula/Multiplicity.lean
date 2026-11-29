@@ -269,7 +269,8 @@ end LipschitzWith
 
 namespace MeasureTheory
 
-private theorem support_fiberCardinality {X Y : Type*} (f : X → Y) (s : Set X) :
+/-- The fiber cardinality vanishes off the image of the source set. -/
+theorem support_fiberCardinality {X Y : Type*} (f : X → Y) (s : Set X) :
     Function.support (fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ⊆ f '' s := by
   intro y hy
   by_contra hn
@@ -337,6 +338,58 @@ theorem fiberCardinality_comparison_of_comp_eqOn {X Y Z : Type*} [EMetricSpace Y
   · rw [hIntegral]
     simpa only [lintegral_smul_measure, smul_eq_mul] using
       (lintegral_mono' (f := fun y ↦ ((s ∩ g ⁻¹' {y}).encard : ℝ≥0∞)) hν le_rfl)
+
+/-- The fiber cardinality over a disjoint union is the sum of the fiber cardinalities. -/
+theorem fiberCardinality_iUnion {X Y ι : Type*} (f : X → Y) (D : ι → Set X)
+    (hD : Pairwise (Disjoint on D)) (y : Y) :
+    (((⋃ i, D i) ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
+      ∑' i, ((D i ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
+  simp only [← ENNReal.tsum_set_one, iUnion_inter]
+  exact _root_.tsum_iUnion (f := fun _ : X ↦ (1 : ℝ≥0∞))
+    (fun _ _ _ _ h ↦ (hD h).mono inter_subset_left inter_subset_left)
+
+/-- Two-sided local comparisons between fiber integrals and a density integral extend across a
+measurable set by a countable disjoint decomposition of the open patches. -/
+theorem fiberCardinality_compare_glue {F M : Type*} [TopologicalSpace F]
+    [HereditarilyLindelofSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
+    [MeasurableSpace M] {μ : Measure F} {ν : Measure M} {s : Set F} {f : F → M}
+    {J : F → ℝ≥0∞} {k : ℝ≥0∞} (hs : MeasurableSet s)
+    (hpatch : ∀ x ∈ s, ∃ P : Set F, IsOpen P ∧ x ∈ P ∧
+      ∀ t ⊆ P, MeasurableSet t →
+        AEMeasurable (fun y ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) ν ∧
+        (∫⁻ y, ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) ≤ k * (∫⁻ z in t, J z ∂μ) ∧
+        (∫⁻ z in t, J z ∂μ) ≤ k * (∫⁻ y, ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν)) :
+    (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) ≤ k * (∫⁻ z in s, J z ∂μ) ∧
+    (∫⁻ z in s, J z ∂μ) ≤ k * (∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂ν) := by
+  classical
+  choose P hPopen hxP hP using hpatch
+  obtain ⟨S, hSc, hCover⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover'
+    P (fun x hx ↦ (hPopen x hx).mem_nhds (hxP x hx))
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · have hse : s = ∅ := by simpa using hCover
+    simp only [hse, empty_inter, encard_empty, ENat.toENNReal_zero,
+      lintegral_zero, Measure.restrict_empty, lintegral_zero_measure, mul_zero, le_refl, and_self]
+  obtain ⟨p, rfl⟩ := hSc.exists_eq_range hS
+  let C : ℕ → Set F := fun n ↦ s ∩ P (p n) (p n).property
+  let D := disjointed C
+  have hDcover : ⋃ n, D n = s := by
+    rw [iUnion_disjointed, ← inter_iUnion]
+    refine inter_eq_self_of_subset_left ?_
+    simpa only [mem_range, iUnion_exists, iUnion_iUnion_eq'] using hCover
+  have hDmeas (n : ℕ) : MeasurableSet (D n) :=
+    MeasurableSet.disjointed (fun m ↦ hs.inter (hPopen (p m) (p m).property).measurableSet) n
+  have hDpair : Pairwise (Disjoint on D) := disjoint_disjointed C
+  have hEach (n : ℕ) :=
+    hP (p n) (p n).property (D n) ((disjointed_subset C n).trans inter_subset_right) (hDmeas n)
+  have hNsum (y : M) : ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) =
+      ∑' n, ((D n ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
+    exact (congrArg (fun t ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) hDcover.symm).trans
+      (fiberCardinality_iUnion f D hDpair y)
+  simp_rw [hNsum]
+  rw [lintegral_tsum (fun n ↦ (hEach n).1), ← hDcover, lintegral_iUnion hDmeas hDpair]
+  simp_rw [← ENNReal.tsum_mul_left]
+  exact ⟨tsum_le_tsum fun n ↦ (hEach n).2.1,
+    tsum_le_tsum fun n ↦ (hEach n).2.2⟩
 
 end MeasureTheory
 
