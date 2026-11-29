@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import Mathlib.Algebra.MvPolynomial.Coeff
@@ -32,8 +31,7 @@ algebraic operations on `MvPowerSeries`;
 `MvPowerSeries.liftOfSurjective` lifts a multivariate power series coefficientwise along a
 surjective map, `MvPowerSeries.coeff_map_mul_mem` shows that left multiplication by a scalar power
 series preserves membership of coefficients in a submodule, and `MvPowerSeries.smul_map_injective`
-and `MvPowerSeries.eps_smul_map_injective` provide injectivity of `U ↦ c • U.map φ` and of
-embedding power series into the `ε`-component of dual numbers.
+provides injectivity of `U ↦ c • U.map φ`.
 -/
 
 public section
@@ -187,13 +185,5 @@ theorem smul_map_injective {σ R S : Type*} [Semiring R] [Semiring S] {φ : R �
   classical
   ext d
   exact h (by simpa [coeff_smul, smul_eq_mul] using congrArg (coeff d) heq)
-
-/-- Embedding `MvPowerSeries σ R` into the `ε`-component of `MvPowerSeries σ R[ε]` is
-injective over any commutative semiring `R`. -/
-theorem eps_smul_map_injective {σ R : Type*} [CommSemiring R] :
-    Function.Injective fun U : MvPowerSeries σ R ↦
-      (DualNumber.eps : DualNumber R) • U.map (algebraMap R (DualNumber R)) :=
-  smul_map_injective fun _ _ h ↦ by
-    simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h
 
 end MvPowerSeries

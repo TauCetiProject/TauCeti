@@ -44,9 +44,9 @@ leading term of a coboundary
 (`FormalGroup.IsSymmetricCocycle.exists_succ_le_order_sub_homDefect_𝔾ₐ`).
 The corrections in degree `pᵏ` have order `p^(k - h)`, which still tends to infinity, so they
 converge: a symmetric 2-cocycle without constant term and without terms of degree at most `pⁱ` for
-`0 < i < h` is a coboundary (`FormalGroup.IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ`). In
-particular every symmetric 2-cocycle without constant term of a law of height one is a coboundary
-(`FormalGroup.IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ_of_le_order_nsmulSeries_prime`).
+`0 < i < h` is a coboundary (`FormalGroup.IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ`); in
+particular, taking `h = 1` shows that every symmetric 2-cocycle without constant term of a law
+of height one is a coboundary.
 
 More generally, if `Γ : Fin (h - 1) → MvPowerSeries (Fin 2) R` is any family of symmetric
 2-cocycles whose `j`-th member vanishes below degree `p^(j + 1)` with leading term a unit multiple
@@ -70,9 +70,8 @@ first-order deformations of `F`; these results confine the obstructions to the `
 * `FormalGroup.IsSymmetricCocycle.exists_succ_le_order_sub_homDefect_𝔾ₐ`: in the nonzero degrees
   outside `pⁱ`, `0 < i < h`, the leading term of a symmetric 2-cocycle is that of a coboundary.
 * `FormalGroup.IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ`: a symmetric 2-cocycle vanishing to
-  order greater than `pⁱ` for every `0 < i < h`, and without constant term, is a coboundary.
-* `FormalGroup.IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ_of_le_order_nsmulSeries_prime`: for
-  `h = 1`, every symmetric 2-cocycle without constant term is a coboundary.
+  order greater than `pⁱ` for every `0 < i < h`, and without constant term, is a coboundary
+  (including the height-one case `h = 1`, where the degree condition is vacuous).
 * `FormalGroup.sum_smul_eq_homDefect_𝔾ₐ_iff` and
   `FormalGroup.IsSymmetricCocycle.existsUnique_sum_smul_add_homDefect_𝔾ₐ`: for symmetric
   2-cocycles `Γ : Fin (h - 1) → MvPowerSeries (Fin 2) R` whose `j`-th member has leading term
@@ -263,7 +262,13 @@ coboundaries.** Let `p` be a prime with `p = 0` in `R`, and let `F` be a commuta
 law whose `p`-series has order at least `pʰ` and a unit coefficient of `X^(pʰ)`, for instance a
 law of height `h` over a field of characteristic `p`. Let `Γ` be a symmetric 2-cocycle of `F`
 without constant term that vanishes to order greater than `pⁱ` for every `0 < i < h`. Then
-`Γ = g(F(X, Y)) - g(X) - g(Y)` for a power series `g` without constant term. -/
+`Γ = g(F(X, Y)) - g(X) - g(Y)` for a power series `g` without constant term.
+
+In particular, for `h = 1` (when `[p]_F` has order at least `p` with a unit coefficient of `Xᵖ`),
+taking `h := 1`, deriving `(p : R) = 0` via
+`FormalGroup.natCast_eq_zero_of_two_le_order_nsmulSeries`,
+and discharging the vacuous degree range `0 < i < 1` with `omega` shows that every symmetric
+2-cocycle of `F` without constant term is a coboundary. -/
 theorem IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ (hp : p.Prime) (hpR : (p : R) = 0)
     (hF : ((p ^ h : ℕ) : ℕ∞) ≤ (F.nsmulSeries p).order)
     (hv : IsUnit (PowerSeries.coeff (p ^ h) (F.nsmulSeries p)))
@@ -313,18 +318,6 @@ theorem IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ (hp : p.Prime) (hpR : (p 
     have h := le_order_sub ((key (m * p ^ h)).2.trans' (Nat.cast_le.mpr ?_)) hdiff
     · rwa [sub_sub_sub_cancel_right] at h
     · nlinarith [Nat.one_le_pow h p hp.pos]
-
-/-- **Height-one rigidity for symmetric 2-cocycles.** If `p` is a prime and `[p]_F` has order at
-least `p` with a unit coefficient of `Xᵖ` (for instance when `F` has height `1` over a field of
-characteristic `p`), every symmetric 2-cocycle of `F` without constant term is a coboundary. -/
-theorem IsSymmetricCocycle.exists_eq_homDefect_𝔾ₐ_of_le_order_nsmulSeries_prime (hp : p.Prime)
-    (hF : (p : ℕ∞) ≤ (F.nsmulSeries p).order)
-    (hv : IsUnit (PowerSeries.coeff p (F.nsmulSeries p)))
-    {Γ : MvPowerSeries (Fin 2) R} (hΓ : F.IsSymmetricCocycle Γ) (hΓ₀ : constantCoeff Γ = 0) :
-    ∃ g : PowerSeries R, PowerSeries.constantCoeff g = 0 ∧ Γ = F.homDefect 𝔾ₐ g :=
-  hΓ.exists_eq_homDefect_𝔾ₐ (h := 1) hp
-    (F.natCast_eq_zero_of_two_le_order_nsmulSeries ((Nat.cast_le.mpr hp.two_le).trans hF))
-    (by simpa using hF) (by simpa using hv) hΓ₀ fun _ _ _ ↦ by omega
 
 /-! ### A basis of the symmetric 2-cocycles modulo coboundaries -/
 
@@ -465,12 +458,16 @@ private theorem unitNorm_succ {h : ℕ} (Γ : Fin (h - 1) → MvPowerSeries (Fin
     unitNorm Γ hu (j.val + 1) = (↑(hu j).unit⁻¹ : R) • Γ j :=
   Function.Injective.extend_apply (fun _ _ h ↦ Fin.ext (Nat.succ.inj h)) _ 0 j
 
+private theorem exists_fin_succ_eq {h i : ℕ} (hi₀ : 0 < i) (hih : i < h) :
+    ∃ j : Fin (h - 1), j.val + 1 = i :=
+  ⟨⟨i - 1, by omega⟩, by simp; omega⟩
+
 private theorem le_order_unitNorm {p h : ℕ} {Γ : Fin (h - 1) → MvPowerSeries (Fin 2) R}
     {u : Fin (h - 1) → R} (hu : ∀ j, IsUnit (u j))
     (hΓ_ord : ∀ j, ((p ^ (j.val + 1) : ℕ) : ℕ∞) ≤ (Γ j).order)
     {i : ℕ} (hi₀ : 0 < i) (hih : i < h) :
     ((p ^ i : ℕ) : ℕ∞) ≤ (unitNorm Γ hu i).order := by
-  obtain ⟨j, rfl⟩ : ∃ j : Fin (h - 1), j.val + 1 = i := ⟨⟨i - 1, by omega⟩, by simp; omega⟩
+  obtain ⟨j, rfl⟩ := exists_fin_succ_eq hi₀ hih
   rw [unitNorm_succ]
   exact (hΓ_ord j).trans le_order_smul
 
@@ -480,7 +477,7 @@ private theorem homogeneousComponent_unitNorm {p h : ℕ} {Γ : Fin (h - 1) → 
       ↑(u j • TauCeti.lazardCocycle (p ^ (j.val + 1)) R))
     {i : ℕ} (hi₀ : 0 < i) (hih : i < h) :
     homogeneousComponent (p ^ i) (unitNorm Γ hu i) = ↑(TauCeti.lazardCocycle (p ^ i) R) := by
-  obtain ⟨j, rfl⟩ : ∃ j : Fin (h - 1), j.val + 1 = i := ⟨⟨i - 1, by omega⟩, by simp; omega⟩
+  obtain ⟨j, rfl⟩ := exists_fin_succ_eq hi₀ hih
   rw [unitNorm_succ, map_smul, hΓ_comp j, ← MvPolynomial.coe_smul, smul_smul,
     (hu j).val_inv_mul, one_smul]
 
@@ -539,7 +536,7 @@ theorem IsSymmetricCocycle.existsUnique_sum_smul_add_homDefect_𝔾ₐ (hp : p.P
   obtain ⟨a, g, hg₀, hΦeq⟩ := hΦ.exists_eq_sum_smul_add_homDefect_𝔾ₐ hp hpR hF hv
     (Φ := unitNorm Γ hu)
     (fun i hi₀ hih ↦ by
-      obtain ⟨j, rfl⟩ : ∃ j : Fin (h - 1), j.val + 1 = i := ⟨⟨i - 1, by omega⟩, by simp; omega⟩
+      obtain ⟨j, rfl⟩ := exists_fin_succ_eq hi₀ hih
       rw [unitNorm_succ]
       exact (hΓ j).smul _)
     (fun _ hi₀ hih ↦ le_order_unitNorm hu hΓ_ord hi₀ hih)

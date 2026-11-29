@@ -113,7 +113,7 @@ private theorem le_order_universalShiftSeries (n : ℕ+) :
   rw [← smul_eps_map_universalShiftSeries] at hord
   refine le_order fun d hd ↦ ?_
   have hd0 := coeff_of_lt_order (hd.trans_le hord)
-  simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd hd0
+  exact DualNumber.eps_mul_algebraMap_injective (by simpa [coeff_smul, smul_eq_mul] using hd0)
 
 private theorem map_lazardCocycle_coe {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (m : ℕ) :
@@ -131,7 +131,7 @@ private theorem homogeneousComponent_universalShiftSeries (n : ℕ+) :
     fun m hm ↦ by simp [shiftGeneratorHom_apply_generator, hm.ne]
   rw [← smul_eps_map_universalShiftSeries, shiftGeneratorHom_apply_generator] at hcomp
   simp only [ite_true, add_sub_cancel_left] at hcomp
-  refine MvPowerSeries.eps_smul_map_injective ?_
+  refine MvPowerSeries.smul_map_injective DualNumber.eps_mul_algebraMap_injective ?_
   dsimp only
   rw [map_homogeneousComponent, ← _root_.map_smul, hcomp, MvPolynomial.coe_smul,
     ← map_lazardCocycle_coe (algebraMap LazardRing (DualNumber LazardRing))]

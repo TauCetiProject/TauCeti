@@ -79,12 +79,6 @@ namespace FormalGroupLift
 variable {A B k : Type*} [CommRing A] [CommRing B] [CommRing k]
   {π_A : A →+* k} {π_B : B →+* k} {F₀ : FormalGroup k}
 
-private theorem coeff_sub_mem_ker_of_map_eq {F G : FormalGroupLift π_A F₀} {q : A →+* B}
-    {hq : π_B.comp q = π_A} (h : G.map q hq = F.map q hq) (d : Fin 2 →₀ ℕ) :
-    coeff d (G.formalGroup.toPowerSeries - F.formalGroup.toPowerSeries) ∈ RingHom.ker q := by
-  simpa [FormalGroup.map_toPowerSeries, RingHom.mem_ker, sub_eq_zero] using
-    congrArg (fun H : FormalGroupLift π_B F₀ ↦ coeff d H.formalGroup.toPowerSeries) h
-
 /-- Deforming a lift `F : FormalGroupLift π_A F₀` by a symmetric 2-cocycle whose coefficients lie in
 a square-zero ideal `I ≤ RingHom.ker π_A` gives a lift of `F₀` to `A`. -/
 noncomputable def deformByCocycle (F : FormalGroupLift π_A F₀) {I : Ideal A} (hI : I * I = ⊥)
@@ -130,11 +124,10 @@ private noncomputable def fiberToFormalGroupEquiv (F : FormalGroupLift π_A F₀
       {G : FormalGroup A //
         G.IsComm ∧
           ∀ d, coeff d (G.toPowerSeries - F.formalGroup.toPowerSeries) ∈ RingHom.ker q} where
-  toFun G := ⟨G.val.formalGroup, G.val.isComm, coeff_sub_mem_ker_of_map_eq G.property⟩
+  toFun G := ⟨G.val.formalGroup, G.val.isComm, (G.val.map_eq_map_iff F hq).mp G.property⟩
   invFun G :=
-    have hmap : G.val.map q = F.formalGroup.map q := by
-      ext d
-      simpa [FormalGroup.map_toPowerSeries, RingHom.mem_ker, sub_eq_zero] using G.property.2 d
+    have hmap : G.val.map q = F.formalGroup.map q :=
+      (G.val.map_eq_map_iff F.formalGroup q).mpr fun d ↦ RingHom.mem_ker.mp (G.property.2 d)
     ⟨{ formalGroup := G.val
        isComm := G.property.1
        map_eq :=
@@ -142,7 +135,7 @@ private noncomputable def fiberToFormalGroupEquiv (F : FormalGroupLift π_A F₀
            rw [← FormalGroup.map_comp, hmap, FormalGroup.map_comp]
          (congrArg (FormalGroup.map G.val) hq.symm).trans
            (h1.trans ((congrArg (FormalGroup.map F.formalGroup) hq).trans F.map_eq)) },
-      FormalGroupLift.ext <| by rw [formalGroup_map, formalGroup_map, hmap]⟩
+      (FormalGroupLift.map_eq_map_iff _ F hq).mpr G.property.2⟩
   left_inv _ := Subtype.ext (FormalGroupLift.ext rfl)
   right_inv _ := Subtype.ext rfl
 
@@ -284,7 +277,8 @@ private theorem coeff_deformByLubinTate_sub_mem (F : FormalGroupLift π_A F₀) 
     (p h : ℕ) [Fact p.Prime] (m : Fin (h - 1) → RingHom.ker q) (d : Fin 2 →₀ ℕ) :
     coeff d ((F.deformByLubinTate hq hker p h m).formalGroup.toPowerSeries -
       F.formalGroup.toPowerSeries) ∈ RingHom.ker q :=
-  FormalGroupLift.coeff_sub_mem_ker_of_map_eq (F.map_deformByLubinTate hq hker p h m) d
+  ((F.deformByLubinTate hq hker p h m).map_eq_map_iff F hq).mp
+    (F.map_deformByLubinTate hq hker p h m) d
 
 /-- Deforming a reference lift `F : FormalGroupLift π_A F₀` along a tuple
 `m : Fin (h - 1) → RingHom.ker q` using the canonical Lubin–Tate symmetric 2-cocycles in degrees
@@ -574,15 +568,16 @@ private theorem deformByLubinTate_surjective {q : A →+* B} (hπ_B : Function.S
   have hle : RingHom.ker q ≤ RingHom.ker π_A := RingHom.ker_le_ker_of_comp_eq hq
   set hker_sq := ker_mul_ker_eq_bot hq hker
   have hπ_A : Function.Surjective π_A := hq ▸ hπ_B.comp hq_surj
+  have hker₂ : RingHom.ker q ^ 2 = 0 := by rw [pow_two, hker_sq, Ideal.zero_eq_bot]
   have : IsLocalHom q := q.isLocalHom_of_surjective_of_isNilpotent_ker hq_surj fun y hy ↦
-    ⟨2, by rw [pow_two, ← Ideal.mem_bot, ← hker_sq]; exact Ideal.mul_mem_mul hy hy⟩
+    ⟨2, Ideal.pow_eq_zero_of_mem hker₂ le_rfl hy⟩
   rintro ⟨x, hx⟩
   induction x using Quotient.inductionOn with | _ G₀ =>
   -- Normalize the representative `G₀` so that `G.map q hq = F.map q hq`, then decompose
   -- `F.deformationCocycle G` into Lubin–Tate cocycles plus a coboundary `homDefect 𝔾ₐ g`.
   obtain ⟨G, hG_eq, hGq⟩ :=
     exists_mk_eq_and_map_eq hq (FormalCoordinate.map_surjective_of_isLocalHom q hq_surj) hx
-  have hFG_mem := FormalGroupLift.coeff_sub_mem_ker_of_map_eq hGq
+  have hFG_mem := (G.map_eq_map_iff F hq).mp hGq
   obtain ⟨m, g, hg₀, hgI, hΦ_decomp⟩ :=
     exists_lubinTate_decomp_of_coeff_mem hπ_A hFG hker hF₀ F
       (F.formalGroup.isSymmetricCocycle_deformationCocycle G.formalGroup hker_sq hFG_mem)

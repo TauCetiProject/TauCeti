@@ -435,8 +435,9 @@ theorem exists_smul_eq_iff_exists_deformationCocycle_eq_homDefect_𝔾ₐ
   set δ := F.derivZeroX * g with hδ
   have hδI := PowerSeries.coeff_mul_mem_ideal_of_coeff_right_mem_ideal'
     (f := F.derivZeroX) hgI
+  have hI₂ : I ^ 2 = 0 := by rw [pow_two, hI, Ideal.zero_eq_bot]
   have hnil : IsNilpotent (PowerSeries.coeff 1 δ) :=
-    ⟨2, by rw [pow_two, ← Ideal.mem_bot, ← hI]; exact Ideal.mul_mem_mul (hδI 1) (hδI 1)⟩
+    ⟨2, Ideal.pow_eq_zero_of_mem hI₂ le_rfl (hδI 1)⟩
   let φ : FormalCoordinate A :=
     ⟨PowerSeries.X + δ, by simp [δ, hg₀], by simpa using hnil.isUnit_one_add⟩
   have hφX : φ.toPowerSeries - PowerSeries.X = δ := by simp [φ]

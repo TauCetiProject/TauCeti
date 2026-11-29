@@ -17,7 +17,8 @@ compatibility with the additive and multiplicative formal group laws.
 
 ## Main definitions and results
 
-* `FormalGroup.map_id` and `FormalGroup.map_comp`: base change is functorial.
+* `FormalGroup.map_id`, `FormalGroup.map_comp`, and `FormalGroup.map_eq_map_iff`: base change is
+  functorial and agrees on two laws iff the difference of their coefficients vanishes under `q`.
 * `FormalGroup.map_injective`: base change along an injective homomorphism is injective.
 * `FormalGroup.isComm_map` and `FormalGroup.isComm_of_map`: preservation and reflection of
   commutativity.
@@ -36,6 +37,14 @@ open MvPowerSeries
 namespace FormalGroup
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+
+/-- Two formal group laws have the same base change along `q` if and only if `q` annihilates all
+coefficients of the difference of their power series. -/
+theorem map_eq_map_iff (G F : FormalGroup R) (q : R →+* S) :
+    G.map q = F.map q ↔
+      ∀ d, q (coeff d (G.toPowerSeries - F.toPowerSeries)) = 0 := by
+  rw [FormalGroup.ext_iff, MvPowerSeries.ext_iff]
+  simp [map_toPowerSeries, sub_eq_zero]
 
 /-- Base change along an injective coefficient homomorphism is injective. -/
 theorem map_injective {f : R →+* S} (hf : Function.Injective f) :

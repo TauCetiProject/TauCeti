@@ -51,7 +51,7 @@ theorem map_surjective {q : A →+* B} (hq : π_B.comp q = π_A)
     Function.Surjective (fun F : FormalGroupLift π_A F₀ ↦ F.map q hq) := fun G ↦ by
   obtain ⟨H, hH_comm, hHq⟩ := FormalGroup.exists_map_eq_of_surjective G.formalGroup hq_surj
   exact ⟨⟨H, hH_comm, by rw [← hq, ← FormalGroup.map_comp, hHq, G.map_eq]⟩,
-    FormalGroupLift.ext (by simpa using hHq)⟩
+    FormalGroupLift.ext ((FormalGroupLift.formalGroup_map _ q hq).trans hHq)⟩
 
 end FormalGroupLift
 

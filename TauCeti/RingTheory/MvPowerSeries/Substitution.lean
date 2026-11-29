@@ -687,11 +687,10 @@ theorem subst_add_eq_of_coeff_mem [Finite σ] {I : Ideal O} (hI : I * I = ⊥)
     {a δ : σ → MvPowerSeries τ O} (ha : HasSubst a) (hδI : ∀ i d, coeff d (δ i) ∈ I)
     {Δ : MvPowerSeries σ O} (hΔI : ∀ d, coeff d Δ ∈ I) :
     Δ.subst (a + δ) = Δ.subst a :=
+  have hI₂ : I ^ 2 = 0 := by rw [pow_two, hI, Ideal.zero_eq_bot]
   subst_eq_subst_of_coeff_mem
     (ha.add (hasSubst_of_constantCoeff_nilpotent fun i ↦
-      ⟨2, by
-        rw [pow_two, ← Ideal.mem_bot, ← hI]
-        exact Ideal.mul_mem_mul (by simpa using hδI i 0) (by simpa using hδI i 0)⟩))
+      ⟨2, Ideal.pow_eq_zero_of_mem hI₂ le_rfl (by simpa using hδI i 0)⟩))
     ha (fun s e ↦ by simpa using hδI s e)
     fun d x hx ↦ by rw [← Ideal.mem_bot, ← hI]; exact Ideal.mul_mem_mul (hΔI d) hx
 

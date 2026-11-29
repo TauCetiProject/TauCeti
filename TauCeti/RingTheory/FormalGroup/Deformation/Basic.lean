@@ -89,6 +89,15 @@ def map (F : FormalGroupLift π F₀) (f : A →+* B) (hf : ρ.comp f = π) :
 theorem formalGroup_map (F : FormalGroupLift π F₀) (f : A →+* B) (hf : ρ.comp f = π) :
     (F.map f hf).formalGroup = F.formalGroup.map f := (rfl)
 
+/-- Two lifts have the same base change along `q` if and only if the difference of their
+power series has all coefficients in `RingHom.ker q`. -/
+theorem map_eq_map_iff (G F : FormalGroupLift π F₀) {q : A →+* B} (hq : ρ.comp q = π) :
+    G.map q hq = F.map q hq ↔
+      ∀ d, MvPowerSeries.coeff d (G.formalGroup.toPowerSeries - F.formalGroup.toPowerSeries) ∈
+        RingHom.ker q := by
+  rw [FormalGroupLift.ext_iff, formalGroup_map, formalGroup_map, FormalGroup.map_eq_map_iff]
+  simp only [RingHom.mem_ker]
+
 /-- Base change of lifts commutes with coordinate changes reducing to the identity. -/
 @[simp]
 theorem map_smul (φ : (FormalCoordinate.map π).ker) (F : FormalGroupLift π F₀)
