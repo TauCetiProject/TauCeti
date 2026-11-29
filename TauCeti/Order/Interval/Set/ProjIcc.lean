@@ -64,8 +64,8 @@ theorem indicator_Ioc_projIcc {M : Type*} [Zero M] {l r : α} (hst : s ≤ t)
     (f : α → M) (u : α) :
     (Ioc (projIcc s t hst l : α) (projIcc s t hst r : α)).indicator f u =
       (Ioc s t).indicator (fun _ ↦ (Ioc l r).indicator f u) u := by
-  rw [Ioc_projIcc_eq_Ioc_inter hst]
-  by_cases hu : u ∈ Ioc s t <;> simp [hu, indicator_apply]
+  rw [Ioc_projIcc_eq_Ioc_inter hst, ← indicator_indicator]
+  simp only [indicator_apply]
 
 /-- Indicator of a projected half-open interval `(projIcc s t l, projIcc s t r]` with an `l ≤ t`
 guard equals the nested indicator over `(s, t]` and `(l, r]`, because any point in

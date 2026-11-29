@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -142,11 +143,9 @@ theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
 
 /-- Every singleton time carries no mass under `timeMeasure T`. -/
-instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) :=
-  ⟨fun t ↦ by
-    rw [timeMeasure_apply T (measurableSet_singleton t)]
-    exact measure_mono_null ((Set.image_mono Set.inter_subset_left).trans_eq Set.image_singleton)
-      Real.volume_singleton⟩
+instance (T : ℝ≥0) : NullSingletonClass (timeMeasure T) := by
+  rw [timeMeasure_def, ← TauCeti.nnvolume_def]
+  infer_instance
 
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]

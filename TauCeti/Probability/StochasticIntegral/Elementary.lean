@@ -385,11 +385,16 @@ theorem exists_toProcess_add_integral_add (K L : ElementaryIntegrand ℱ) :
     ∃ M : ElementaryIntegrand ℱ,
       M.toProcess = K.toProcess + L.toProcess ∧
       ∀ X : ℝ≥0 → Ω → ℝ, M.integral X = K.integral X + L.integral X := by
-  obtain ⟨N, ρ, c, -, hρ, hc, hc_bdd, hhold, hgain⟩ :=
-    Finance.exists_simpleHolding_simpleGains_eq_add_of_bdd ℱ
+  obtain ⟨N, ρ, c, -, hρ, hc, hbdd, hhold, hgain⟩ :=
+    Finance.exists_simpleHolding_simpleGains_eq_add ℱ
       (K.monotone_dates.monotoneOn _) (L.monotone_dates.monotoneOn _)
       K.measurable_positions L.measurable_positions
-      (fun j _ ↦ K.bounded_positions j) (fun j _ ↦ L.bounded_positions j)
+  obtain ⟨CK, hCK⟩ := K.exists_bound_positions
+  obtain ⟨CL, hCL⟩ := L.exists_bound_positions
+  have hc_bdd : ∀ j < N, ∃ C : ℝ, ∀ ω, |c j ω| ≤ C := by
+    refine fun j hj ↦ ⟨(∑ _ ∈ range K.n, CK) + ∑ _ ∈ range L.n, CL, fun ω ↦ ?_⟩
+    exact (Real.norm_eq_abs _ ▸ hbdd j hj ω).trans (add_le_add
+      (sum_le_sum fun i _ ↦ hCK i ω) (sum_le_sum fun i _ ↦ hCL i ω))
   refine ⟨ofSimpleHolding hρ.monotoneOn hc hc_bdd, ?_, fun X ↦ ?_⟩
   · ext t ω
     rw [toProcess_ofSimpleHolding, hhold t ω]
@@ -472,27 +477,74 @@ theorem integral_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
 
 end ElementaryIntegrand
 
+end TauCeti
+
+namespace MeasureTheory.Filtration
+
+open TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
+
+/-- The `ℝ`-submodule of bounded elementary predictable processes on a filtration `ℱ`. -/
+def elementaryProcessSubmodule (ℱ : Filtration ℝ≥0 mΩ) : Submodule ℝ (ℝ≥0 → Ω → ℝ) where
+  carrier := {f | ∃ K : ElementaryIntegrand ℱ, K.toProcess = f}
+  zero_mem' := ⟨0, by ext t ω; simp⟩
+  add_mem' := by
+    rintro f g ⟨K, rfl⟩ ⟨L, rfl⟩
+    obtain ⟨M, hM, -⟩ := K.exists_toProcess_add_integral_add L
+    exact ⟨M, hM⟩
+  smul_mem' := by
+    rintro c f ⟨K, rfl⟩
+    exact ⟨c • K, by ext t ω; simp⟩
+
+/-- Membership in `elementaryProcessSubmodule` is representability by a finite-grid
+`ElementaryIntegrand`. -/
+@[simp]
+theorem mem_elementaryProcessSubmodule (ℱ : Filtration ℝ≥0 mΩ) {f : ℝ≥0 → Ω → ℝ} :
+    f ∈ ℱ.elementaryProcessSubmodule ↔ ∃ K : ElementaryIntegrand ℱ, K.toProcess = f :=
+  Iff.rfl
+
+end MeasureTheory.Filtration
+
+namespace TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
+
 /-- A canonical bounded elementary predictable integrand on a filtration `ℱ`, extensional under
 equality of represented processes. Finite-grid presentations (`ElementaryIntegrand`) are
-quotiented out while retaining well-defined elementary integrals and `ℝ`-module structure. -/
-@[ext]
-structure ElementaryProcess (ℱ : Filtration ℝ≥0 mΩ) where
-  /-- The represented real-valued predictable process. -/
-  toProcess : ℝ≥0 → Ω → ℝ
-  /-- Existence of a finite-grid `ElementaryIntegrand` representing `toProcess`. -/
-  exists_integrand : ∃ K : ElementaryIntegrand ℱ, K.toProcess = toProcess
+quotiented out via `MeasureTheory.Filtration.elementaryProcessSubmodule` while retaining
+well-defined elementary integrals and `ℝ`-module structure. -/
+abbrev ElementaryProcess (ℱ : Filtration ℝ≥0 mΩ) := ↥(ℱ.elementaryProcessSubmodule)
 
 /-- Project a finite-grid presentation to its canonical extensional `ElementaryProcess`. -/
 def ElementaryIntegrand.toElementaryProcess {ℱ : Filtration ℝ≥0 mΩ}
-    (K : ElementaryIntegrand ℱ) : ElementaryProcess ℱ where
-  toProcess := K.toProcess
-  exists_integrand := ⟨K, rfl⟩
+    (K : ElementaryIntegrand ℱ) : ElementaryProcess ℱ :=
+  ⟨K.toProcess, ⟨K, rfl⟩⟩
+
+namespace ElementaryProcess
+
+variable {ℱ : Filtration ℝ≥0 mΩ} (H : ElementaryProcess ℱ)
+
+/-- The represented real-valued predictable process of an `ElementaryProcess`. -/
+def toProcess : ℝ≥0 → Ω → ℝ := H.val
+
+/-- Existence of a finite-grid `ElementaryIntegrand` representing `H.toProcess`. -/
+theorem exists_integrand : ∃ K : ElementaryIntegrand ℱ, K.toProcess = H.toProcess :=
+  H.property
+
+/-- Two `ElementaryProcess`es representing the same process are equal. -/
+@[ext]
+theorem ext {H K : ElementaryProcess ℱ} (h : ∀ t ω, H.toProcess t ω = K.toProcess t ω) :
+    H = K :=
+  Subtype.ext (funext₂ h)
+
+end ElementaryProcess
 
 /-- `ElementaryIntegrand.toElementaryProcess` preserves the represented process. -/
 @[simp]
 theorem ElementaryIntegrand.toProcess_toElementaryProcess {ℱ : Filtration ℝ≥0 mΩ}
     (K : ElementaryIntegrand ℱ) : K.toElementaryProcess.toProcess = K.toProcess := by
-  rw [ElementaryIntegrand.toElementaryProcess]
+  rw [ElementaryProcess.toProcess, ElementaryIntegrand.toElementaryProcess]
 
 namespace ElementaryProcess
 
@@ -550,96 +602,34 @@ theorem integral_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → �
     (ofSimpleHolding hτ ha hb).integral X t ω = Finance.simpleGains τ n a X t ω := by
   rw [ofSimpleHolding, integral_toElementaryProcess, ElementaryIntegrand.integral_ofSimpleHolding]
 
-/-- The zero elementary process. -/
-instance : Zero (ElementaryProcess ℱ) where
-  zero :=
-    { toProcess := 0
-      exists_integrand := ⟨0, by ext t ω; simp⟩ }
-
-/-- Adding two elementary processes adds their represented processes pointwise. -/
-instance : Add (ElementaryProcess ℱ) where
-  add H K :=
-    { toProcess := H.toProcess + K.toProcess
-      exists_integrand := by
-        obtain ⟨M, hM, -⟩ :=
-          H.exists_integrand.choose.exists_toProcess_add_integral_add K.exists_integrand.choose
-        exact ⟨M, hM.trans (congrArg₂ (· + ·) H.exists_integrand.choose_spec
-          K.exists_integrand.choose_spec)⟩ }
-
-/-- Scaling an elementary process scales its represented process pointwise. -/
-instance : SMul ℝ (ElementaryProcess ℱ) where
-  smul c H :=
-    { toProcess := c • H.toProcess
-      exists_integrand := ⟨c • H.exists_integrand.choose, by
-        ext t ω
-        simp [H.exists_integrand.choose_spec]⟩ }
-
-/-- Negating an elementary process negates its represented process pointwise. -/
-instance : Neg (ElementaryProcess ℱ) where
-  neg H :=
-    { toProcess := -H.toProcess
-      exists_integrand := ⟨(-1 : ℝ) • H.exists_integrand.choose, by
-        ext t ω
-        simp [H.exists_integrand.choose_spec]⟩ }
-
-/-- Subtracting two elementary processes subtracts their represented processes pointwise. -/
-instance : Sub (ElementaryProcess ℱ) where
-  sub H K :=
-    { toProcess := H.toProcess - K.toProcess
-      exists_integrand := by
-        obtain ⟨M, hM, -⟩ :=
-          H.exists_integrand.choose.exists_toProcess_add_integral_add
-            ((-1 : ℝ) • K.exists_integrand.choose)
-        refine ⟨M, hM.trans ?_⟩
-        ext t ω
-        simp [sub_eq_add_neg, H.exists_integrand.choose_spec, K.exists_integrand.choose_spec] }
-
 /-- The zero `ElementaryProcess` represents the zero process. -/
 @[simp]
-theorem toProcess_zero : (0 : ElementaryProcess ℱ).toProcess = 0 :=
-  rfl
+theorem toProcess_zero : (0 : ElementaryProcess ℱ).toProcess = 0 := by
+  simp [toProcess]
 
 /-- Addition of `ElementaryProcess`es agrees with addition of represented processes. -/
 @[simp]
 theorem toProcess_add (H K : ElementaryProcess ℱ) :
-    (H + K).toProcess = H.toProcess + K.toProcess :=
-  rfl
+    (H + K).toProcess = H.toProcess + K.toProcess := by
+  simp [toProcess]
 
 /-- Negation of an `ElementaryProcess` agrees with negation of represented processes. -/
 @[simp]
-theorem toProcess_neg (H : ElementaryProcess ℱ) : (-H).toProcess = -H.toProcess :=
-  rfl
+theorem toProcess_neg (H : ElementaryProcess ℱ) : (-H).toProcess = -H.toProcess := by
+  simp [toProcess]
 
 /-- Subtraction of `ElementaryProcess`es agrees with subtraction of represented processes. -/
 @[simp]
 theorem toProcess_sub (H K : ElementaryProcess ℱ) :
-    (H - K).toProcess = H.toProcess - K.toProcess :=
-  rfl
+    (H - K).toProcess = H.toProcess - K.toProcess := by
+  simp [toProcess]
 
 /-- Scalar multiplication of an `ElementaryProcess` agrees with scalar multiplication of
 represented processes. -/
 @[simp]
 theorem toProcess_smul (c : ℝ) (H : ElementaryProcess ℱ) :
-    (c • H).toProcess = c • H.toProcess :=
-  rfl
-
-instance : AddCommGroup (ElementaryProcess ℱ) where
-  add_assoc _ _ _ := by ext; simp [add_assoc]
-  zero_add _ := by ext; simp
-  add_zero _ := by ext; simp
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  neg_add_cancel _ := by ext; simp
-  add_comm _ _ := by ext; simp [add_comm]
-  sub_eq_add_neg _ _ := by ext; simp [sub_eq_add_neg]
-
-instance : Module ℝ (ElementaryProcess ℱ) where
-  one_smul _ := by ext t ω; simp
-  mul_smul _ _ _ := by ext t ω; simp [mul_assoc]
-  smul_zero _ := by ext t ω; simp
-  smul_add _ _ _ := by ext t ω; simp [mul_add]
-  add_smul _ _ _ := by ext t ω; simp [add_mul]
-  zero_smul _ := by ext t ω; simp
+    (c • H).toProcess = c • H.toProcess := by
+  simp [toProcess]
 
 /-- The elementary integral of zero is zero. -/
 @[simp]
@@ -727,17 +717,15 @@ theorem memLp_integral {P : Measure Ω} {p : ℝ≥0∞}
   H.exists_integrand.choose.memLp_integral hX t
 
 /-- Enlarging the filtration on the same measurable space preserves `ElementaryProcess`. -/
-def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : ElementaryProcess 𝒢 where
-  toProcess := H.toProcess
-  exists_integrand :=
-    ⟨H.exists_integrand.choose.monoFiltration hℱ𝒢,
-      by simp [H.exists_integrand.choose_spec]⟩
+def monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) : ElementaryProcess 𝒢 :=
+  ⟨H.toProcess,
+    ⟨H.exists_integrand.choose.monoFiltration hℱ𝒢, by simp [H.exists_integrand.choose_spec]⟩⟩
 
 /-- Enlarging the filtration does not change the represented process. -/
 @[simp]
 theorem toProcess_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) :
     (H.monoFiltration hℱ𝒢).toProcess = H.toProcess := by
-  rw [monoFiltration]
+  rw [monoFiltration, toProcess]
 
 /-- Enlarging the filtration does not change the elementary integral. -/
 @[simp]
