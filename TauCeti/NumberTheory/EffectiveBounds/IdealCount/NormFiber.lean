@@ -14,6 +14,7 @@ import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The number of ideals of a given norm

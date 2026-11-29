@@ -15,7 +15,6 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
-import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
 import TauCeti.RingTheory.Ideal.Span
@@ -47,10 +46,6 @@ prime into them.
   different norms have coprime norms.
 * `TauCeti.NumberField.card_primesOverFinset_le_finrank`: at most `[K : ℚ]` primes of `𝓞 K`
   lie over a nonzero prime of `ℤ`.
-* `Ideal.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
-  `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
-  finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
-  with multiplicity at most the exponent of `p` in the norm.
 * `TauCeti.NumberField.span_natCast_eq_prod_primesOverFinset`: a rational prime unramified in
   `K` generates the squarefree product of the primes of `𝓞 K` above it.
 * `TauCeti.NumberField.natCast_dvd_iff_forall_mem_primesOver`: divisibility by an unramified
@@ -108,67 +103,6 @@ theorem exists_primeIdealFamily (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     simpa [Q', hp] using hover p hp
 
 end NumberField
-
-namespace Ideal
-
-variable {S : Type*} [CommRing S] [IsDedekindDomain S] [Infinite S] [Module.Finite ℤ S]
-
-open _root_.IsDedekindDomain UniqueFactorizationMonoid in
-/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, a prime factor `P` of an ideal
-`I` lies over a prime factor `p` of the absolute norm of `I`. -/
-theorem exists_mem_primesOverFinset_of_mem_normalizedFactors {I P : Ideal S}
-    (hP : P ∈ normalizedFactors I) :
-    ∃ p, ∃ _ : p ∈ (absNorm I).primeFactors, P ∈ primesOverFinset (span {(p : ℤ)}) S := by
-  have := TauCeti.charZero_of_infinite_of_moduleFinite_int S
-  have : Ring.HasFiniteQuotients S := .of_module_finite ℤ S
-  have hI0 : I ≠ ⊥ := by
-    rintro rfl
-    rw [← Ideal.zero_eq_bot, normalizedFactors_zero] at hP
-    exact Multiset.notMem_zero P hP
-  obtain ⟨hPprime, hIP⟩ := (Ideal.mem_normalizedFactors_iff hI0).1 hP
-  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_zero_of_mem_normalizedFactors hP)
-  -- The norm of `P` is a power of a rational prime `p ∈ P`, and it divides the norm of `I`.
-  obtain ⟨p, k, hk, hpP, hp, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow P
-  have hdvd : p ∣ absNorm I :=
-    (Dvd.dvd.trans (dvd_pow_self p hk.ne') hnorm.symm.dvd).trans (absNorm_dvd_absNorm_of_le hIP)
-  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
-  have : (span {(p : ℤ)}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-  exact ⟨p, Nat.mem_primeFactors.2 ⟨hp, hdvd, mt absNorm_eq_zero_iff.1 hI0⟩,
-    (mem_primesOverFinset_iff hp0 S).2 ⟨hPprime,
-      (liesOver_span_iff hPprime.ne_top (Nat.prime_iff_prime_int.mp hp)).2 (by simpa using hpP)⟩⟩
-
-open _root_.IsDedekindDomain UniqueFactorizationMonoid in
-/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, a prime `P` over a rational
-prime `p` occurs in an ideal `I` with multiplicity at most the exponent of `p` in the absolute norm
-of `I`. For `I = ⊥` both sides are `0`. -/
-theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization [DecidableEq (Ideal S)]
-    {I P : Ideal S} {p : ℕ} (hp : p.Prime) (hP : P ∈ primesOverFinset (span {(p : ℤ)}) S) :
-    (normalizedFactors I).count P ≤ (absNorm I).factorization p := by
-  have := TauCeti.charZero_of_infinite_of_moduleFinite_int S
-  have : Ring.HasFiniteQuotients S := .of_module_finite ℤ S
-  rcases eq_or_ne I ⊥ with rfl | hI0
-  · rw [← Ideal.zero_eq_bot, normalizedFactors_zero, Multiset.count_zero]
-    exact Nat.zero_le _
-  have hn : absNorm I ≠ 0 := mt absNorm_eq_zero_iff.1 hI0
-  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
-  have : (span {(p : ℤ)}).IsMaximal :=
-    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
-  obtain ⟨hPprime, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
-  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_bot_of_liesOver_of_ne_bot hp0 P)
-  -- `I = P ^ c * Q` for the multiplicity `c` of `P`, so `p ^ (f c) ∣ absNorm I` for the inertia
-  -- degree `f ≥ 1`.
-  obtain ⟨Q, -, hQ⟩ := Ideal.eq_prime_pow_mul_coprime hI0 P
-  have hnorm : absNorm P ^ (normalizedFactors I).count P ∣ absNorm I := by
-    rw [← map_pow]
-    refine map_dvd absNorm (Dvd.intro Q ?_)
-    -- `hQ` is stated with the classical decidable equality of ideals.
-    convert hQ.symm
-  rw [← pow_inertiaDeg p P, ← pow_mul] at hnorm
-  exact (Nat.le_mul_of_pos_left _ (inertiaDeg_pos P ℤ)).trans
-    ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
-
-end Ideal
 
 namespace TauCeti.NumberField
 
