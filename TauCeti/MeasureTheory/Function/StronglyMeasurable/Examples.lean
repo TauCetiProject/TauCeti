@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 The map `x ↦ lp.single 2 x 1` into the non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2`
 composes with every continuous linear functional to an almost-everywhere zero function
-(`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`), yet fails Bochner strong measurability on every
+(`TauCeti.comp_lpSingle_ae_eq_zero`), yet fails Bochner strong measurability on every
 subset of `ℝ` of positive Lebesgue measure (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`).
 -/
 
@@ -31,7 +31,7 @@ namespace TauCeti
 /-- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
 `lp (fun _ : ℝ => ℝ) 2` vanishes outside a countable set, hence equals `0` almost everywhere on
 `ℝ`. -/
-theorem _root_.ContinuousLinearMap.comp_lpSingle_ae_eq_zero
+theorem comp_lpSingle_ae_eq_zero
     (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) :
     (ℓ ∘ fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) =ᵐ[volume] 0 := by
   set y : lp (fun _ : ℝ => ℝ) 2 :=

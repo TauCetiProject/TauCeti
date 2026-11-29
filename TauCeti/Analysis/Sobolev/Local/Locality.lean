@@ -14,11 +14,11 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 The classes `TauCeti.MemWkpLoc p U k` have the sheaf property: membership can be checked near each
 point, and membership on every member of an open cover gives membership on the union (the
 corresponding locality results for `TauCeti.MemLpLoc` live in
-`TauCeti.MeasureTheory.Function.MemLpLoc`). Concretely, for an arbitrary set `U ⊆ E`, a function
-lies in the class on `U` exactly when every point of `U` has a neighbourhood within `U` on which it
-lies in the class. The set `U` need not be open: for a set reaching part of its boundary, such as a
-relatively open subset of a closed half-space, the neighbourhoods are relative ones and the `Lᵖ`
-bounds reach the boundary, as in the definition.
+`TauCeti.MeasureTheory.Function.MemLpLoc.Basic`). Concretely, for an arbitrary set `U ⊆ E`, a
+function lies in the class on `U` exactly when every point of `U` has a neighbourhood within `U` on
+which it lies in the class. The set `U` need not be open: for a set reaching part of its boundary,
+such as a relatively open subset of a closed half-space, the neighbourhoods are relative ones and
+the `Lᵖ` bounds reach the boundary, as in the definition.
 
 This is what lets regularity statements be proved one point at a time, for instance in
 elliptic bootstrapping, and lets membership in coordinates be assembled from charts.
@@ -37,7 +37,7 @@ derivative to supply the completeness that the weak-derivative predicate demands
 ## Implementation notes
 
 Order-zero locality (`TauCeti.memLpLoc_iff_forall_inter`, in
-`TauCeti.MeasureTheory.Function.MemLpLoc`) handles the base case. At positive order the local
+`TauCeti.MeasureTheory.Function.MemLpLoc.Basic`) handles the base case. At positive order the local
 weak derivatives are glued by `TauCeti.exists_hasWeakFDerivOn_iSup` on the interior of `U`,
 which is covered by the interiors of the sets `U ∩ O i`. The glued field is only determined almost
 everywhere on that interior, and the class on `U` also bounds it on the part of `U` outside its

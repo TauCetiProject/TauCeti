@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Examples
 
 On the non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2`, the unit-norm map
 `x ↦ lp.single 2 x 1` composes with every continuous linear functional to an almost-everywhere
-zero function (`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`), yet fails Bochner strong
+zero function (`TauCeti.comp_lpSingle_ae_eq_zero`), yet fails Bochner strong
 measurability on every set of positive measure
 (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`), so it lies in no `TauCeti.MemLpLoc p U`
 whenever `interior U` is nonempty (`TauCeti.not_memLpLoc_lpSingle`).
@@ -30,7 +30,7 @@ namespace TauCeti
 /-- **Strong measurability counterexample in a non-separable Banach space.** Although
 `x ↦ lp.single 2 x 1` on `lp (fun _ : ℝ => ℝ) 2` has unit norm everywhere (`lp.norm_single`)
 and composes with every continuous linear functional to an almost-everywhere zero function
-(`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`), it fails Bochner strong measurability on every
+(`TauCeti.comp_lpSingle_ae_eq_zero`), it fails Bochner strong measurability on every
 subset of positive measure (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`) and
 therefore lies in no `MemLpLoc p U` whenever `interior U` is nonempty. -/
 theorem not_memLpLoc_lpSingle {p : ENNReal} {U : Set ℝ} (hU : (interior U).Nonempty) :

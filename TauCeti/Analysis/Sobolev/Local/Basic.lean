@@ -159,12 +159,6 @@ theorem MemWkpLoc.completeSpace (hf : MemWkpLoc p U (k + 1) f) : CompleteSpace F
   obtain ⟨D, hD, _⟩ := hf.exists_weakFDeriv
   exact hD.completeSpace
 
-/-- At order one, local Sobolev membership is local `Lᵖ` membership together with a weak derivative
-on the interior that is locally `Lᵖ`. -/
-theorem memWkpLoc_one_iff : MemWkpLoc p U 1 f ↔ MemLpLoc p U f ∧
-    ∃ D : E → E →L[ℝ] F, HasWeakFDerivOn volume (Opens.interior U) f D ∧ MemLpLoc p U D := by
-  simp only [memWkpLoc_succ_iff, memWkpLoc_zero_iff]
-
 /-- For a continuous function on `U`, local `Lᵖ` membership is automatic, so successor-order
 local Sobolev membership is equivalent to having a weak derivative of the preceding order. -/
 theorem _root_.ContinuousOn.memWkpLoc_succ_iff [OpensMeasurableSpace E]

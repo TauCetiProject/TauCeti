@@ -288,17 +288,14 @@ theorem le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn {a b c : ℝ≥0∞
 
 /-- A function of finite `W^{k,p}` norm lies in the local Sobolev class `W^{k,p}_loc`. -/
 theorem memWkpLoc_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) : MemWkpLoc p U k f := by
-  have heq : (fun z => (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm (f z)) =
-      fun z => (LinearIsometryEquiv.ulift ℝ F).symm (f z) :=
-    rfl
-  refine memWkpLoc_ulift_induction (fun k _ _ _ g => eLpNormWkp p U k g ≠ ∞)
-    (fun _ _ _ _ hg => (memLp_of_eLpNormWkp_ne_top hg).memLpLoc)
-    (fun _ _ _ _ _ hg => by
+  refine (LinearIsometryEquiv.ulift ℝ F).symm.toContinuousLinearEquiv.comp_memWkpLoc_iff.1 ?_
+  exact nat_induction_fun_clm_ulift ℝ E
+    (fun k _ _ _ g => eLpNormWkp p U k g ≠ ∞ → MemWkpLoc p U k g)
+    (fun _ _ _ _ hg => memWkpLoc_zero_iff.2 (memLp_of_eLpNormWkp_ne_top hg).memLpLoc)
+    (fun _ _ _ _ ih g hg => by
       obtain ⟨D, hD, hDk⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top hg
-      exact ⟨(memLp_of_eLpNormWkp_ne_top hg).memLpLoc, D, hD, hDk⟩)
-    ?_
-  rw [heq, (LinearIsometryEquiv.ulift ℝ F).symm.eLpNormWkp_comp]
-  exact hf
+      exact memWkpLoc_succ_iff.2 ⟨(memLp_of_eLpNormWkp_ne_top hg).memLpLoc, D, hD, ih D hDk⟩)
+    f (by simpa using hf)
 
 /-- On an open set, a finite successor-order norm is realized by a weak derivative of finite norm
 of the previous order. -/

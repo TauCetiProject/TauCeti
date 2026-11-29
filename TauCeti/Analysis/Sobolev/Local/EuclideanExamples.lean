@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Examples
@@ -34,8 +33,8 @@ results from `Local.Basic`, `Local.Lipschitz`, and `Local.Haar`:
   functions produce vector-valued ones (`TauCeti.memWkpLoc_one_norm.smul_const`). On the
   non-separable Hilbert space `lp (fun _ : ℝ => ℝ) 2`, however, the bounded map
   `x ↦ lp.single 2 x 1` (`lp.norm_single`) composes with every continuous linear functional to a
-  function equal almost everywhere to zero (`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`)—hence
-  in every `MemWkpLoc p U k` (`ContinuousLinearMap.memWkpLoc_comp_lpSingle`)—yet fails `MemLpLoc`
+  function equal almost everywhere to zero (`TauCeti.comp_lpSingle_ae_eq_zero`)—hence
+  in every `MemWkpLoc p U k`—yet fails `MemLpLoc`
   on every set with nonempty interior (`TauCeti.not_memLpLoc_lpSingle`).
 
 ## References
@@ -117,13 +116,12 @@ example {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 example (x : ℝ) : ‖lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)‖ = 1 := by
   rw [lp.norm_single (by norm_num), norm_one]
 
-/-- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
-`lp (fun _ : ℝ => ℝ) 2` belongs to every local Sobolev class `MemWkpLoc p U k`. -/
-theorem _root_.ContinuousLinearMap.memWkpLoc_comp_lpSingle
-    (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) {p : ENNReal} {U : Set ℝ} {k : ℕ} :
+-- Composing `x ↦ lp.single 2 x 1` with any continuous linear functional on
+-- `lp (fun _ : ℝ => ℝ) 2` belongs to every local Sobolev class `MemWkpLoc p U k`.
+example (ℓ : lp (fun _ : ℝ => ℝ) 2 →L[ℝ] ℝ) {p : ENNReal} {U : Set ℝ} {k : ℕ} :
     MemWkpLoc p U k (ℓ ∘ fun x : ℝ => lp.single (E := fun _ : ℝ => ℝ) 2 x (1 : ℝ)) :=
   (memWkpLoc_zero_fun (p := p) (U := U) (k := k)).congr_ae
-    (ae_restrict_of_ae ℓ.comp_lpSingle_ae_eq_zero.symm)
+    (ae_restrict_of_ae (comp_lpSingle_ae_eq_zero ℓ).symm)
 
 end BanachTargets
 

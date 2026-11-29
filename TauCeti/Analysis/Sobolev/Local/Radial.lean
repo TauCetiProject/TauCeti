@@ -16,23 +16,19 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
-# Critical inverse-norm and radial singularities in local Sobolev classes
+# Critical radial singularity in local Sobolev classes
 
 On a finite-dimensional real inner product space of dimension `d ≥ 2`, the normalized radial map
 `NormedSpace.normalize : E → E` (`x ↦ ‖x‖⁻¹ • x`) belongs to `TauCeti.MemW1pLoc p Ω` near the
-origin if and only if `p < d` (`TauCeti.memW1pLoc_norm_inv_smul_iff`). Passing through
+origin if and only if `p < d` (`TauCeti.memW1pLoc_normalize_iff`). Passing through
 `TauCeti.memWkpLoc_one_iff_memW1pLoc`, `NormedSpace.normalize` lies in `TauCeti.MemWkpLoc p U 1`
-near the origin if and only if `p < d` (`TauCeti.memWkpLoc_one_normalize_iff`), and lies in
-`TauCeti.MemWkpLoc p U 1` on every set for `p < d` (`TauCeti.memWkpLoc_one_normalize`).
+on every set for `p < d` (`TauCeti.memWkpLoc_one_normalize`).
 
 ## Main declarations
 
-* `TauCeti.memW1pLoc_norm_inv_smul_iff`: sharpness on the unit radial map `x ↦ ‖x‖⁻¹ • x` in
-  `MemW1pLoc p Ω`.
+* `TauCeti.memW1pLoc_normalize_iff`: sharpness on `NormedSpace.normalize` in `MemW1pLoc p Ω`.
 * `TauCeti.memWkpLoc_one_normalize`: `NormedSpace.normalize` is in `W^{1,p}_loc` everywhere for
   `p < dim E` when `1 < dim E`.
-* `TauCeti.memWkpLoc_one_normalize_iff`: characterization `MemWkpLoc p U 1 NormedSpace.normalize ↔
-  p < dim E` near the origin for `1 < dim E`.
 -/
 
 public noncomputable section
@@ -45,24 +41,26 @@ namespace TauCeti
 section RadialSingularity
 
 /-- **Sharpness on the unit radial map.** On a finite-dimensional real inner product space `E` of
-dimension `d ≥ 2` and an open set `Ω` containing `0`, the unit radial map `x ↦ ‖x‖⁻¹ • x` belongs
-to `MemW1pLoc p Ω` if and only if `p < Module.finrank ℝ E`. -/
-theorem memW1pLoc_norm_inv_smul_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+dimension `d ≥ 2` and an open set `Ω` containing `0`, the normalized radial map
+`NormedSpace.normalize` (`x ↦ ‖x‖⁻¹ • x`) belongs to `MemW1pLoc p Ω` if and only if
+`p < Module.finrank ℝ E`. -/
+theorem memW1pLoc_normalize_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure]
     {p : ℝ≥0∞} {Ω : Opens E} (hd : 2 ≤ Module.finrank ℝ E) (h0 : (0 : E) ∈ Ω) :
-    MemW1pLoc p Ω (fun x : E => ‖x‖⁻¹ • x) μ ↔ p < Module.finrank ℝ E := by
+    MemW1pLoc p Ω (NormedSpace.normalize : E → E) μ ↔ p < Module.finrank ℝ E := by
   have hd1 : 1 < Module.finrank ℝ E := lt_of_lt_of_le one_lt_two hd
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd1)
   let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
     ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
-  have hweak : HasWeakFDerivOn μ Ω (fun x : E => ‖x‖⁻¹ • x) D := by
+  have hweak : HasWeakFDerivOn μ Ω (NormedSpace.normalize : E → E) D := by
     have hp : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
       have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd1
       linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
     convert hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hp Ω using 1
     funext x
     rw [Real.rpow_neg_one]
+    rfl
   constructor
   · intro hu
     have hDLp : MemLpLoc p Ω D μ := hu.memLpLoc_of_hasWeakFDerivOn hweak
@@ -83,11 +81,12 @@ theorem memW1pLoc_norm_inv_smul_iff {E : Type*} [NormedAddCommGroup E] [InnerPro
     refine memW1pLoc_iff.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, D, hweak,
       memLpLoc_iff.2 fun K _ hK => ?_⟩
     · have : IsFiniteMeasure (μ.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
-      refine MemLp.of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1
+      refine MemLp.of_bound
+        (by unfold NormedSpace.normalize; fun_prop : Measurable _).aestronglyMeasurable 1
         (Filter.Eventually.of_forall fun x => ?_)
       rcases eq_or_ne x 0 with rfl | hx
       · simp
-      · simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+      · simp [NormedSpace.normalize, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
     · have hd_r : -(Module.finrank ℝ E : ℝ) < -1 := by
         have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_le.2 hd
         linarith
@@ -109,17 +108,8 @@ lies in `MemWkpLoc p U 1` on every set whenever `p < d`. -/
 theorem memWkpLoc_one_normalize (hd : 1 < Module.finrank ℝ E) (hp : p < Module.finrank ℝ E) :
     MemWkpLoc p U 1 (NormedSpace.normalize : E → E) :=
   (memWkpLoc_one_iff_memW1pLoc.2 <|
-    (memW1pLoc_norm_inv_smul_iff (μ := volume) (Ω := (⊤ : Opens E)) hd
+    (memW1pLoc_normalize_iff (μ := volume) (Ω := (⊤ : Opens E)) hd
       (Set.mem_univ 0)).2 hp).mono (Set.subset_univ U)
-
-/-- **Critical exponent for `NormedSpace.normalize`.** On a finite-dimensional real inner product
-space of dimension `d ≥ 2`, `NormedSpace.normalize` lies in `MemWkpLoc p U 1` on any set whose
-interior contains the origin iff `p < d`. -/
-theorem memWkpLoc_one_normalize_iff (hd : 1 < Module.finrank ℝ E) (h0 : (0 : E) ∈ interior U) :
-    MemWkpLoc p U 1 (NormedSpace.normalize : E → E) ↔ p < Module.finrank ℝ E :=
-  ⟨fun h => (memW1pLoc_norm_inv_smul_iff (μ := volume) (Ω := Opens.interior U) hd h0).1
-      (memWkpLoc_one_iff_memW1pLoc.1 (h.mono interior_subset)),
-    fun hp => memWkpLoc_one_normalize hd hp⟩
 
 end Normalize
 

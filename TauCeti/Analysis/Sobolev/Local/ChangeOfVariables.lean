@@ -29,9 +29,9 @@ and the weak derivative itself comes from the chain rule
 
 In particular a `C¹` diffeomorphism of half-discs preserving the real axis and the upper
 half-plane preserves the half-disc classes. General real-affine invariance at every order is
-established in `TauCeti.Analysis.Sobolev.Local.Haar`
-(`TauCeti.MemLpLoc.comp_continuousLinearEquiv_add`,
-`TauCeti.MemWkpLoc.comp_continuousLinearEquiv_add`), and specialized below: the dilation
+established in `TauCeti.MeasureTheory.Function.MemLpLoc.Haar`
+(`TauCeti.MemLpLoc.comp_continuousLinearEquiv_add`) and `TauCeti.Analysis.Sobolev.Local.Haar`
+(`TauCeti.MemWkpLoc.comp_continuousLinearEquiv_add`), and specialized below: the dilation
 `z ↦ 2 z` scales the weak derivative of order `i` by `2 ^ i`, read on the iterated weak gradients
 (`TauCeti.HasWeakFDerivOn.iteratedGradient_comp_two_mul`), and the reflection `z ↦ -conj z`
 preserves the half-disc classes. The rotation `z ↦ i z` does not preserve the real axis

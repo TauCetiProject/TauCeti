@@ -75,16 +75,23 @@ private theorem memWkpLoc_smul_measure_imp {E : Type u} {F : Type v}
     (hf : @MemWkpLoc E _ _ ⟨μ⟩ p U k F _ _ f) :
     @MemWkpLoc E _ _ ⟨ν⟩ p U k F _ _ f := by
   subst hν
-  refine @memWkpLoc_ulift_induction E F _ _ ⟨c • μ⟩ _ _ p U k f
+  have hf' : @MemWkpLoc E _ _ ⟨μ⟩ p U k (ULift.{u} F) _ _
+      (fun z => (ContinuousLinearEquiv.ulift : ULift.{u} F ≃L[ℝ] F).symm (f z)) := by
+    let : MeasureSpace E := ⟨μ⟩
+    exact ContinuousLinearEquiv.ulift.symm.comp_memWkpLoc_iff.2 hf
+  let : MeasureSpace E := ⟨c • μ⟩
+  refine memWkpLoc_ulift_induction
     (fun k F _ _ g => @MemWkpLoc E _ _ ⟨μ⟩ p U k F _ _ g)
-    (fun _ _ _ _ hg => (memLpLoc_smul_measure_iff hc0 hc).2
-      (@MemWkpLoc.memLpLoc _ _ _ _ ⟨μ⟩ _ _ _ _ _ _ hg))
+    (fun _ _ _ _ hg => by
+      let : MeasureSpace E := ⟨μ⟩
+      exact (memLpLoc_smul_measure_iff hc0 hc).2 hg.memLpLoc)
     (fun _ _ _ _ _ hg => by
-      obtain ⟨hp, D, hD, hk⟩ := (@memWkpLoc_succ_iff E _ _ _ ⟨μ⟩ _ _ _ _ _ _).1 hg
+      obtain ⟨hp, D, hD, hk⟩ := by
+        let : MeasureSpace E := ⟨μ⟩
+        exact memWkpLoc_succ_iff.1 hg
       exact ⟨(memLpLoc_smul_measure_iff hc0 hc).2 hp, D,
         (hasWeakFDerivOn_smul_measure_iff hc0 hc).2 hD, hk⟩)
-    ((@ContinuousLinearEquiv.comp_memWkpLoc_iff E F (ULift.{u} F) _ _ ⟨μ⟩ _ _ _ _ p U k f
-      ContinuousLinearEquiv.ulift.symm).2 hf)
+    hf'
 
 /-- Scaling the ambient measure by a positive finite constant preserves and reflects local Sobolev
 membership at every order. -/

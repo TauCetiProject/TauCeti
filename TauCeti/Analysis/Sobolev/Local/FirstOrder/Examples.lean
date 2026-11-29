@@ -7,20 +7,22 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
-import TauCeti.Analysis.Sobolev.WeakDeriv.Hyperplane
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Comparison
+import TauCeti.Analysis.Sobolev.Local.Jump
 import TauCeti.MeasureTheory.Function.MemLpLoc.Examples
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Examples
 
 /-!
-# Membership, counterexamples, and sharpness for `MemW1pLoc`
+# Membership and counterexamples for `MemW1pLoc`
 
 This file records explicit membership and non-membership examples for the first-order local
-Sobolev class `TauCeti.MemW1pLoc`:
+Sobolev class `TauCeti.MemW1pLoc` (for radial sharpness, see
+`TauCeti.Analysis.Sobolev.Local.Radial`):
 
 * **Bochner measurability vs. scalar weak differentiability.** Without prior Bochner strong
   measurability, `t ↦ lp.single 2 t 1` into non-separable `ℓ²(ℝ)` composes with every continuous
   linear functional to an almost-everywhere zero function
-  (`ContinuousLinearMap.comp_lpSingle_ae_eq_zero`), hence satisfies scalar `MemW1pLoc p ⊤`, while
+  (`TauCeti.comp_lpSingle_ae_eq_zero`), hence satisfies scalar `MemW1pLoc p ⊤`, while
   failing Bochner strong measurability on every set of positive measure
   (`TauCeti.not_aestronglyMeasurable_restrict_lpSingle`) and therefore failing `MemLpLoc p U`
   whenever `interior U` is nonempty (`TauCeti.not_memLpLoc_lpSingle`,
@@ -65,7 +67,7 @@ theorem forall_strongDual_memW1pLoc_and_not_memLpLoc_lpSingle (p : ℝ≥0∞) :
       MemW1pLoc p ⊤ (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ)))) ∧
     ¬ MemLpLoc p (Set.univ : Set ℝ) (fun t : ℝ => lp.single 2 t (1 : ℝ)) :=
   ⟨fun ℓ => (memW1pLoc_zero (p := p) (Ω := (⊤ : Opens ℝ)) (F := ℝ)).congr_ae
-      (ae_restrict_of_ae ℓ.comp_lpSingle_ae_eq_zero.symm),
+      (ae_restrict_of_ae (comp_lpSingle_ae_eq_zero ℓ).symm),
     not_memLpLoc_lpSingle (by simp)⟩
 
 /-- The identity map of a finite-dimensional real normed space belongs to `MemW1pLoc p Ω` on every
@@ -73,8 +75,9 @@ open set and for every exponent `p : ℝ≥0∞`. -/
 theorem memW1pLoc_id {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
     (p : ℝ≥0∞) (Ω : Opens E) :
-    MemW1pLoc p Ω (id : E → E) μ :=
-  (ContinuousLinearMap.id ℝ E).memW1pLoc
+    MemW1pLoc p Ω (id : E → E) μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact memWkpLoc_one_iff_memW1pLoc.1 memWkpLoc_id
 
 /-- **Jump discontinuities across hyperplanes are not in `MemW1pLoc`.** While the indicator of
 `{x : E | 0 < ℓ x}` belongs to `MemLpLoc p Ω` for every `p` (`StrongDual.memLpLoc_indicator_pos`),
@@ -86,8 +89,8 @@ theorem not_memW1pLoc_indicator_pos {E : Type*} [NormedAddCommGroup E] [NormedSp
     {ℓ : StrongDual ℝ E} (hℓ : ℓ ≠ 0) {p : ℝ≥0∞} {Ω : Opens E} {x₀ : E}
     (hx₀ : x₀ ∈ Ω) (hx₀0 : ℓ x₀ = 0) :
     ¬ MemW1pLoc p Ω ({x : E | 0 < ℓ x}.indicator fun _ => (1 : ℝ)) μ := by
-  intro h
-  obtain ⟨_, Du, hDu, _⟩ := memW1pLoc_iff.1 h
-  exact not_hasWeakFDerivOn_indicator_pos hℓ hx₀ hx₀0 Du hDu
+  let : MeasureSpace E := ⟨μ⟩
+  exact mt memWkpLoc_one_iff_memW1pLoc.2
+    (not_memWkpLoc_indicator_pos hℓ (Ω.isOpen.interior_eq.symm ▸ hx₀) hx₀0)
 
 end TauCeti

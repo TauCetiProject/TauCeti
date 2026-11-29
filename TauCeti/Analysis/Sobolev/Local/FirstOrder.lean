@@ -8,14 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-public import TauCeti.MeasureTheory.Function.MemLpLoc.Basic
-import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
+public import TauCeti.Analysis.Sobolev.Local.Basic
+import TauCeti.Analysis.Sobolev.Local.Coordinates
+import TauCeti.Analysis.Sobolev.Local.Haar
+import TauCeti.Analysis.Sobolev.Local.Locality
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
-import TauCeti.MeasureTheory.Function.MemLpLoc.Haar
 
 /-!
 # First-order local Sobolev classes on Euclidean domains
@@ -26,12 +25,15 @@ and a real normed codomain `F`, a map `u : E → F` belongs to the first-order l
 a weak Fréchet derivative `Du : E → E →L[ℝ] F` on `Ω` (`TauCeti.HasWeakFDerivOn μ Ω u Du`) that is
 itself locally `Lᵖ` on `Ω`.
 
-The definition applies to actual functions without quotienting by almost-everywhere equality and
-imposes no global integrability condition on `Ω`. Completeness of `F` is not a typeclass argument
-on `MemW1pLoc`; it is carried by `HasWeakFDerivOn` and recovered by
-`TauCeti.MemW1pLoc.completeSpace`. Comparison with `TauCeti.W1p` and with the planar order-one class
-`TauCeti.MemWkpLoc p Ω 1` lives in `TauCeti.Analysis.Sobolev.Local.W1p`, and counterexamples and
-sharpness checks live in `TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`.
+The definition specializes `TauCeti.MemWkpLoc p Ω 1` to the `MeasureSpace` determined by `μ`.
+It applies to actual functions without quotienting by almost-everywhere equality and imposes no
+global integrability condition on `Ω`. Completeness of `F` is not a typeclass argument on
+`MemW1pLoc`; it is carried by `HasWeakFDerivOn` and recovered by `TauCeti.MemW1pLoc.completeSpace`.
+Comparison with `TauCeti.MemWkpLoc p Ω 1` lives in
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.Comparison`, comparison with `TauCeti.W1p` lives in
+`TauCeti.Analysis.Sobolev.Local.W1p`, counterexamples live in
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`, and radial sharpness lives in
+`TauCeti.Analysis.Sobolev.Local.Radial`.
 
 ## Main results
 
@@ -69,7 +71,8 @@ sharpness checks live in `TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`.
   preserved and reflected by every continuous linear equivalence `e : E₁ ≃L[ℝ] E`
   (`ContinuousLinearEquiv.memW1pLoc_comp_iff`), regardless of Jacobian determinant or choice of
   equivalent norm (`TauCeti.memW1pLoc_comp_toLp_iff`); the corresponding `MemLpLoc` invariance
-  results live in `TauCeti.MeasureTheory.Function.MemLpLoc`.
+  results live in `TauCeti.MeasureTheory.Function.MemLpLoc.Basic` and
+  `TauCeti.MeasureTheory.Function.MemLpLoc.Haar`.
 
 ## References
 
@@ -96,36 +99,39 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableS
 `MemW1pLoc p Ω u μ` when `u` is locally `Lᵖ(μ)` on `Ω` and has a weak Fréchet derivative on `Ω` with
 respect to `μ` that is also locally `Lᵖ(μ)` on `Ω`. -/
 def MemW1pLoc (p : ℝ≥0∞) (Ω : Opens E) (u : E → F) (μ : Measure E := by volume_tac) : Prop :=
-  MemLpLoc p Ω u μ ∧ ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ
+  @MemWkpLoc E _ _ ⟨μ⟩ p Ω 1 F _ _ u
 
 /-- Unfolding characterization of `MemW1pLoc`. -/
 theorem memW1pLoc_iff :
     MemW1pLoc p Ω u μ ↔
-      MemLpLoc p Ω u μ ∧ ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ :=
-  Iff.rfl
+      MemLpLoc p Ω u μ ∧ ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  simp only [MemW1pLoc, memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff]
 
 /-- Every member of `MemW1pLoc p Ω` belongs to `MemLpLoc p Ω`. -/
-theorem MemW1pLoc.memLpLoc (hu : MemW1pLoc p Ω u μ) : MemLpLoc p Ω u μ :=
-  hu.1
+theorem MemW1pLoc.memLpLoc (hu : MemW1pLoc p Ω u μ) : MemLpLoc p Ω u μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.memLpLoc hu
 
 /-- Every member of `MemW1pLoc p Ω` admits a weak Fréchet derivative in `MemLpLoc p Ω`. -/
 theorem MemW1pLoc.exists_hasWeakFDerivOn (hu : MemW1pLoc p Ω u μ) :
-    ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ :=
-  hu.2
+    ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  simpa only [memWkpLoc_zero_iff] using MemWkpLoc.exists_weakFDeriv_of_isOpen hu
 
 /-- Membership in `MemW1pLoc` supplies completeness of the codomain, inherited from
 `HasWeakFDerivOn`. -/
 theorem MemW1pLoc.completeSpace (hu : MemW1pLoc p Ω u μ) : CompleteSpace F := by
-  obtain ⟨_, hDu, _⟩ := hu.exists_hasWeakFDerivOn
-  exact hDu.completeSpace
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.completeSpace hu
 
 /-- Every weak derivative of a member of `MemW1pLoc p Ω` is locally `Lᵖ` on `Ω`, not only the
 existential witness, since weak derivatives on `Ω` agree almost everywhere. -/
 theorem MemW1pLoc.memLpLoc_of_hasWeakFDerivOn [FiniteDimensional ℝ E] [BorelSpace E]
     (hu : MemW1pLoc p Ω u μ) {Du : E → E →L[ℝ] F} (hDu : HasWeakFDerivOn μ Ω u Du) :
     MemLpLoc p Ω Du μ := by
-  obtain ⟨Du', hDu', hLp⟩ := hu.exists_hasWeakFDerivOn
-  exact hLp.congr_ae (hDu'.ae_eq hDu)
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.memLpLoc_of_hasWeakFDerivOn hu hDu
 
 /-- Every member of `MemW1pLoc p Ω` is locally integrable on `Ω` for *every* exponent `p : ℝ≥0∞`,
 since local integrability is part of `HasWeakFDerivOn`. -/
@@ -142,122 +148,108 @@ theorem MemW1pLoc.aestronglyMeasurable_restrict [SecondCountableTopology E]
 
 /-- `MemW1pLoc` restricts to any smaller open subset. -/
 theorem MemW1pLoc.mono (hu : MemW1pLoc p Ω u μ) (hΩ : Ω' ≤ Ω) : MemW1pLoc p Ω' u μ := by
-  obtain ⟨hLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨hLp.mono_set hΩ, Du, hDu.mono hΩ, hDuLp.mono_set hΩ⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.mono hu hΩ
 
 /-- Almost-everywhere equality on `Ω` preserves `MemW1pLoc p Ω`. -/
 theorem MemW1pLoc.congr_ae (hu : MemW1pLoc p Ω u μ) (huv : u =ᵐ[μ.restrict Ω] v) :
     MemW1pLoc p Ω v μ := by
-  obtain ⟨hLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨hLp.congr_ae huv, Du, hDu.congr_ae huv, hDuLp⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.congr_ae hu huv
 
 /-- Restricting to a smaller open subset preserves `MemW1pLoc` for any map agreeing with the
 original one there. -/
 theorem MemW1pLoc.congr_mono [OpensMeasurableSpace E] (hu : MemW1pLoc p Ω u μ)
-    (hvu : Set.EqOn v u Ω') (hΩ : Ω' ≤ Ω) : MemW1pLoc p Ω' v μ :=
-  (hu.mono hΩ).congr_ae <| by
-    filter_upwards [ae_restrict_mem Ω'.isOpen.measurableSet] with x hx using (hvu hx).symm
+    (hvu : Set.EqOn v u Ω') (hΩ : Ω' ≤ Ω) : MemW1pLoc p Ω' v μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.congr_mono hu hvu hΩ
 
 /-- `MemW1pLoc p Ω` depends only on the values of the map on `Ω`. -/
 theorem MemW1pLoc.congr [OpensMeasurableSpace E] (hu : MemW1pLoc p Ω u μ)
-    (hvu : Set.EqOn v u Ω) : MemW1pLoc p Ω v μ :=
-  hu.congr_mono hvu le_rfl
+    (hvu : Set.EqOn v u Ω) : MemW1pLoc p Ω v μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.congr hu hvu
 
 /-- Decreasing the exponent preserves `MemW1pLoc` whenever compact subsets have finite measure. -/
 theorem MemW1pLoc.mono_exponent [IsFiniteMeasureOnCompacts μ]
     (hu : MemW1pLoc p Ω u μ) (hqp : q ≤ p) : MemW1pLoc q Ω u μ := by
-  obtain ⟨hLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨hLp.mono_exponent hqp, Du, hDu, hDuLp.mono_exponent hqp⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.mono_exponent hu hqp
 
 /-! ### Algebraic and linear operations -/
 
 /-- The zero map belongs to `MemW1pLoc p Ω` for every complete codomain. -/
 @[simp]
-theorem memW1pLoc_zero [CompleteSpace F] : MemW1pLoc p Ω (0 : E → F) μ :=
-  ⟨memLpLoc_zero, 0, hasWeakFDerivOn_zero, memLpLoc_zero⟩
+theorem memW1pLoc_zero [CompleteSpace F] : MemW1pLoc p Ω (0 : E → F) μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact memWkpLoc_zero_fun
 
 /-- Every constant map belongs to `MemW1pLoc p Ω` on a finite-dimensional space with a Borel
 additive Haar measure. -/
 @[simp]
 theorem memW1pLoc_const [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
     [CompleteSpace F] (c : F) :
-    MemW1pLoc p Ω (fun _ => c) μ :=
-  ⟨memLpLoc_const c, 0, hasWeakFDerivOn_iff.2 fun w =>
-    hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := w) c, memLpLoc_zero⟩
+    MemW1pLoc p Ω (fun _ => c) μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact memWkpLoc_const c
 
 /-- `MemW1pLoc` is closed under addition. -/
 theorem MemW1pLoc.add [OpensMeasurableSpace E] (hu : MemW1pLoc p Ω u μ)
     (hv : MemW1pLoc p Ω v μ) : MemW1pLoc p Ω (u + v) μ := by
-  obtain ⟨huLp, Du, hDu, hDuLp⟩ := hu
-  obtain ⟨hvLp, Dv, hDv, hDvLp⟩ := hv
-  exact ⟨huLp.add hvLp, Du + Dv, hDu.add hDv, hDuLp.add hDvLp⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.add hu hv
 
 /-- `MemW1pLoc` is closed under negation. -/
 theorem MemW1pLoc.neg (hu : MemW1pLoc p Ω u μ) : MemW1pLoc p Ω (-u) μ := by
-  obtain ⟨huLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨huLp.neg, -Du, hDu.neg, hDuLp.neg⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.neg hu
 
 /-- `MemW1pLoc` is closed under subtraction. -/
 theorem MemW1pLoc.sub [OpensMeasurableSpace E] (hu : MemW1pLoc p Ω u μ)
     (hv : MemW1pLoc p Ω v μ) : MemW1pLoc p Ω (u - v) μ := by
-  simpa only [sub_eq_add_neg] using hu.add hv.neg
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.sub hu hv
 
 /-- `MemW1pLoc` is closed under real scalar multiplication. -/
 theorem MemW1pLoc.const_smul (hu : MemW1pLoc p Ω u μ) (c : ℝ) : MemW1pLoc p Ω (c • u) μ := by
-  obtain ⟨huLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨huLp.const_smul c, c • Du, hDu.const_smul c, hDuLp.const_smul c⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.const_smul hu c
 
 /-- Finite sums preserve `MemW1pLoc`. -/
 theorem MemW1pLoc.sum {ι : Type*} [OpensMeasurableSpace E] [CompleteSpace F] (s : Finset ι)
     {f : ι → E → F} (hf : ∀ i ∈ s, MemW1pLoc p Ω (f i) μ) :
     MemW1pLoc p Ω (fun x => ∑ i ∈ s, f i x) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty, Pi.zero_def] using (memW1pLoc_zero (p := p) (Ω := Ω))
-  | @insert i s hi ih =>
-    simpa only [Finset.sum_insert hi, Pi.add_def] using
-      (hf i (Finset.mem_insert_self i s)).add (ih fun j hj => hf j (Finset.mem_insert_of_mem hj))
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.sum s hf
 
 /-- Postcomposition with a continuous linear map into a complete codomain preserves `MemW1pLoc`. -/
 theorem MemW1pLoc.clm_comp [OpensMeasurableSpace E] [CompleteSpace G] (hu : MemW1pLoc p Ω u μ)
     (L : F →L[ℝ] G) : MemW1pLoc p Ω (fun x => L (u x)) μ := by
-  obtain ⟨huLp, Du, hDu, hDuLp⟩ := hu
-  exact ⟨huLp.clm_comp L, fun x => L.comp (Du x), hDu.clm_comp L,
-    hDuLp.clm_comp ((ContinuousLinearMap.compL ℝ E F G) L)⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.clm_comp hu L
 
 /-- Postcomposition with a continuous linear equivalence preserves and reflects `MemW1pLoc`,
 transferring completeness between codomains automatically. -/
 @[simp]
-theorem _root_.ContinuousLinearEquiv.comp_memW1pLoc_iff [OpensMeasurableSpace E] (e : F ≃L[ℝ] G) :
+theorem _root_.ContinuousLinearEquiv.comp_memW1pLoc_iff (e : F ≃L[ℝ] G) :
     MemW1pLoc p Ω (fun x => e (u x)) μ ↔ MemW1pLoc p Ω u μ := by
-  constructor
-  · intro h
-    have : CompleteSpace G := h.completeSpace
-    have : CompleteSpace F :=
-      (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mpr inferInstance
-    simpa only [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] using
-      h.clm_comp e.symm.toContinuousLinearMap
-  · intro h
-    have : CompleteSpace F := h.completeSpace
-    have : CompleteSpace G :=
-      (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mp inferInstance
-    exact h.clm_comp e.toContinuousLinearMap
+  let : MeasureSpace E := ⟨μ⟩
+  exact ContinuousLinearEquiv.comp_memWkpLoc_iff e
 
 /-- **Banach rays.** Scaling a fixed vector `v : F` in a complete space by a scalar function
 `a ∈ MemW1pLoc p Ω` produces a map `x ↦ a x • v` in `MemW1pLoc p Ω`. -/
 theorem MemW1pLoc.smul_const [OpensMeasurableSpace E] [CompleteSpace F] {a : E → ℝ}
-    (ha : MemW1pLoc p Ω a μ) (v : F) : MemW1pLoc p Ω (fun x => a x • v) μ :=
-  ha.clm_comp ((ContinuousLinearMap.id ℝ ℝ).smulRight v)
+    (ha : MemW1pLoc p Ω a μ) (v : F) : MemW1pLoc p Ω (fun x => a x • v) μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.smul_const ha v
 
 /-- Pairing two maps in `MemW1pLoc p Ω` produces a product-valued map in `MemW1pLoc p Ω`. -/
 theorem MemW1pLoc.prodMk [OpensMeasurableSpace E] {w : E → G} (hu : MemW1pLoc p Ω u μ)
     (hw : MemW1pLoc p Ω w μ) : MemW1pLoc p Ω (fun x => (u x, w x)) μ := by
-  have : CompleteSpace F := hu.completeSpace
-  have : CompleteSpace G := hw.completeSpace
-  have h := (hu.clm_comp (ContinuousLinearMap.inl ℝ F G)).add
-    (hw.clm_comp (ContinuousLinearMap.inr ℝ F G))
-  convert h using 1
-  ext x <;> simp
+  have := hu.completeSpace
+  have := hw.completeSpace
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.prodMk hu hw
 
 /-- The pointwise product map `x ↦ (A x).prodMap (B x)` of two operator fields in `MemW1pLoc p Ω`
 (acting componentwise on `E₁ × E₃`) belongs to `MemW1pLoc p Ω`. -/
@@ -268,7 +260,8 @@ theorem MemW1pLoc.prodMap {E₁ E₂ E₃ E₄ : Type*} [OpensMeasurableSpace E]
     {A : E → E₁ →L[ℝ] E₂} {B : E → E₃ →L[ℝ] E₄} (hA : MemW1pLoc p Ω A μ)
     (hB : MemW1pLoc p Ω B μ) :
     MemW1pLoc p Ω (fun x => (A x).prodMap (B x)) μ := by
-  simpa using (hA.prodMk hB).clm_comp (ContinuousLinearMap.prodMapL ℝ E₁ E₂ E₃ E₄)
+  let : MeasureSpace E := ⟨μ⟩
+  exact MemWkpLoc.prodMap hA hB
 
 /-! ### Classical differentiability and Lipschitz maps -/
 
@@ -276,15 +269,19 @@ theorem MemW1pLoc.prodMap {E₁ E₂ E₃ E₄ : Type*} [OpensMeasurableSpace E]
 `Ω` lying in `MemLpLoc p Ω`. -/
 theorem _root_.ContinuousOn.memW1pLoc_iff [OpensMeasurableSpace E] [IsFiniteMeasureOnCompacts μ]
     (hu : ContinuousOn u Ω) :
-    MemW1pLoc p Ω u μ ↔ ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ :=
-  ⟨MemW1pLoc.exists_hasWeakFDerivOn, fun h => ⟨hu.memLpLoc, h⟩⟩
+    MemW1pLoc p Ω u μ ↔ ∃ Du : E → E →L[ℝ] F, HasWeakFDerivOn μ Ω u Du ∧ MemLpLoc p Ω Du μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  rw [MemW1pLoc]
+  exact (hu.memWkpLoc_succ_iff (p := p) (k := 0)).trans (by
+    simp only [Opens.interior_coe, memWkpLoc_zero_iff]
+    rfl)
 
 /-- On a finite-dimensional space with a Borel additive Haar measure, a map differentiable on `Ω`
 with continuous Fréchet derivative on `Ω` belongs to `MemW1pLoc p Ω` for every exponent `p`. -/
 theorem _root_.DifferentiableOn.memW1pLoc_of_continuousOn_fderiv [FiniteDimensional ℝ E]
     [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace F]
     (hu : DifferentiableOn ℝ u Ω) (hDu : ContinuousOn (fderiv ℝ u) Ω) : MemW1pLoc p Ω u μ :=
-  ⟨hu.continuousOn.memLpLoc, fderiv ℝ u,
+  memW1pLoc_iff.2 ⟨hu.continuousOn.memLpLoc, fderiv ℝ u,
     hasWeakFDerivOn_of_differentiableOn (hDu.locallyIntegrableOn Ω.isOpen.measurableSet)
       fun _ hx => hu.differentiableAt (Ω.isOpen.mem_nhds hx),
     hDu.memLpLoc⟩
@@ -292,21 +289,23 @@ theorem _root_.DifferentiableOn.memW1pLoc_of_continuousOn_fderiv [FiniteDimensio
 /-- A `C¹` map on `Ω` belongs to `MemW1pLoc p Ω` for every exponent `p`. -/
 theorem _root_.ContDiffOn.memW1pLoc [FiniteDimensional ℝ E] [BorelSpace E]
     [μ.IsAddHaarMeasure] [CompleteSpace F] (hu : ContDiffOn ℝ 1 u Ω) :
-    MemW1pLoc p Ω u μ :=
-  ⟨hu.continuousOn.memLpLoc, fderiv ℝ u, hu.hasWeakFDerivOn_fderiv,
-    (hu.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).memLpLoc⟩
+    MemW1pLoc p Ω u μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact ContDiffOn.memWkpLoc hu subset_rfl
 
 /-- A globally `C¹` map belongs to `MemW1pLoc p Ω` on every open set and for every exponent `p`. -/
 theorem _root_.ContDiff.memW1pLoc [FiniteDimensional ℝ E] [BorelSpace E]
     [μ.IsAddHaarMeasure] [CompleteSpace F] (hu : ContDiff ℝ 1 u) :
-    MemW1pLoc p Ω u μ :=
-  hu.contDiffOn.memW1pLoc
+    MemW1pLoc p Ω u μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact ContDiff.memWkpLoc hu
 
 /-- Every continuous linear map belongs to `MemW1pLoc p Ω` for every exponent `p`. -/
 theorem _root_.ContinuousLinearMap.memW1pLoc [FiniteDimensional ℝ E] [BorelSpace E]
     [μ.IsAddHaarMeasure] [CompleteSpace F] (L : E →L[ℝ] F) :
-    MemW1pLoc p Ω L μ :=
-  L.contDiff.memW1pLoc
+    MemW1pLoc p Ω L μ := by
+  let : MeasureSpace E := ⟨μ⟩
+  exact ContinuousLinearMap.memWkpLoc L
 
 /-- If a `C¹` map `g` on `Ω` agrees almost everywhere on `Ω` with `u ∈ MemW1pLoc p Ω`, then
 `fderiv ℝ g` is a weak derivative of `u` on `Ω` and belongs to `MemLpLoc p Ω`. -/
@@ -314,9 +313,10 @@ theorem MemW1pLoc.hasWeakFDerivOn_fderiv_of_contDiffOn [FiniteDimensional ℝ E]
     [μ.IsAddHaarMeasure] {g : E → F} (hu : MemW1pLoc p Ω u μ)
     (hg : ContDiffOn ℝ 1 g Ω) (hug : u =ᵐ[μ.restrict Ω] g) :
     HasWeakFDerivOn μ Ω u (fderiv ℝ g) ∧ MemLpLoc p Ω (fderiv ℝ g) μ := by
-  have := hu.completeSpace
-  have hg' : HasWeakFDerivOn μ Ω g (fderiv ℝ g) := hg.hasWeakFDerivOn_fderiv
-  exact ⟨hg'.congr_ae hug.symm, hu.memLpLoc_of_hasWeakFDerivOn (hg'.congr_ae hug.symm)⟩
+  let : MeasureSpace E := ⟨μ⟩
+  simpa only [Opens.interior_coe, memWkpLoc_zero_iff] using
+    MemWkpLoc.hasWeakFDerivOn_fderiv_of_contDiffOn hu (by rw [Opens.interior_coe])
+      (by rwa [Opens.interior_coe]) hug
 
 /-- **Rademacher's theorem in `MemW1pLoc`.** A map locally Lipschitz on `Ω` between
 finite-dimensional real normed spaces belongs to `MemW1pLoc p Ω` for every exponent `p`. -/
@@ -324,7 +324,7 @@ theorem _root_.LocallyLipschitzOn.memW1pLoc [FiniteDimensional ℝ E] [BorelSpac
     [μ.IsAddHaarMeasure] [FiniteDimensional ℝ F]
     (hu : LocallyLipschitzOn Ω u) : MemW1pLoc p Ω u μ := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  refine ⟨hu.continuousOn.memLpLoc, fderiv ℝ u, hu.hasWeakFDerivOn_fderiv,
+  refine memW1pLoc_iff.2 ⟨hu.continuousOn.memLpLoc, fderiv ℝ u, hu.hasWeakFDerivOn_fderiv,
     memLpLoc_of_forall_eventually_norm_le (measurable_fderiv ℝ u).aestronglyMeasurable
       fun x hx => ?_⟩
   obtain ⟨K, t, ht, hK⟩ := hu hx
@@ -353,11 +353,8 @@ Completeness of `F` is assumed so that the equivalence holds for an empty cover.
 theorem memW1pLoc_iSup_iff [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace F]
     {ι : Type*} (V : ι → Opens E) :
     MemW1pLoc p (⨆ i, V i) u μ ↔ ∀ i, MemW1pLoc p (V i) u μ := by
-  refine ⟨fun hu i => hu.mono (le_iSup V i), fun h => ?_⟩
-  choose D hD hDLp using fun i => (h i).exists_hasWeakFDerivOn
-  obtain ⟨G, hG, hGD⟩ := exists_hasWeakFDerivOn_iSup V D hD
-  refine ⟨(memLpLoc_iSup_iff V).2 fun i => (h i).memLpLoc, G, hG,
-    (memLpLoc_iSup_iff V).2 fun i => (hDLp i).congr_ae (hGD i).symm⟩
+  let : MeasureSpace E := ⟨μ⟩
+  exact memWkpLoc_iSup_iff V
 
 /-- **Pointwise locality of `MemW1pLoc`.** Membership on `Ω` holds if and only if every point of
 `Ω` has an open neighbourhood inside `Ω` on which membership holds. -/
@@ -381,16 +378,8 @@ theorem _root_.Module.Basis.memW1pLoc_iff {E F ι : Type*} [NormedAddCommGroup E
     [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [Finite ι] {μ : Measure E} {p : ℝ≥0∞} {Ω : Opens E} {u : E → F} (b : Module.Basis ι ℝ F) :
     MemW1pLoc p Ω u μ ↔ ∀ i, MemW1pLoc p Ω (fun x => b.repr (u x) i) μ := by
-  classical
-  let : Fintype ι := Fintype.ofFinite ι
-  let : FiniteDimensional ℝ F := b.finiteDimensional_of_finite
-  constructor
-  · intro h i
-    exact h.clm_comp ((ContinuousLinearMap.proj i).comp b.equivFunL.toContinuousLinearMap)
-  · intro h
-    have hs : MemW1pLoc p Ω (fun x => ∑ i, b.repr (u x) i • b i) μ :=
-      MemW1pLoc.sum Finset.univ fun i _ => (h i).smul_const (b i)
-    simpa only [b.sum_repr] using hs
+  let : MeasureSpace E := ⟨μ⟩
+  exact b.memWkpLoc_iff
 
 /-- **Domain basis characterization (partial derivatives).** Given a finite basis `b` of `E`,
 `u ∈ MemW1pLoc p Ω` if and only if `u ∈ MemLpLoc p Ω` and, in each basis direction `b i`, `u` has
@@ -407,6 +396,7 @@ theorem _root_.Module.Basis.memW1pLoc_iff_apply {E F ι : Type*} [NormedAddCommG
   classical
   let : Fintype ι := Fintype.ofFinite ι
   let : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  rw [memW1pLoc_iff]
   constructor
   · rintro ⟨huLp, Du, hDu, hDuLp⟩
     exact ⟨huLp, fun i => ⟨fun x => Du x (b i), hDu.hasWeakLineDerivOn (b i),
@@ -447,7 +437,7 @@ theorem MemLpLoc.memW1pLoc_of_forall_strongDual {E F : Type*} [NormedAddCommGrou
     (h : ∀ ℓ : StrongDual ℝ F,
       HasWeakFDerivOn μ Ω (fun x => ℓ (u x)) (fun x => ℓ.comp (Du x))) :
     MemW1pLoc p Ω u μ :=
-  ⟨hu, Du, hasWeakFDerivOn_of_forall_strongDual
+  memW1pLoc_iff.2 ⟨hu, Du, hasWeakFDerivOn_of_forall_strongDual
     (hu.locallyIntegrableOn hp Ω.isOpen.isLocallyClosed)
     (fun v => (hDu.clm_comp (ContinuousLinearMap.apply ℝ F v)).locallyIntegrableOn hp
       Ω.isOpen.isLocallyClosed) h, hDu⟩
@@ -465,9 +455,11 @@ theorem memW1pLoc_iff_forall_strongDual {E F : Type*} [NormedAddCommGroup E]
       MemLpLoc p Ω u μ ∧ ∃ Du : E → E →L[ℝ] F, MemLpLoc p Ω Du μ ∧
         ∀ ℓ : StrongDual ℝ F,
           HasWeakFDerivOn μ Ω (fun x => ℓ (u x)) (fun x => ℓ.comp (Du x)) := by
-  refine ⟨fun ⟨hu, Du, hDu, hDuLp⟩ => ⟨hu, Du, hDuLp, fun ℓ => hDu.clm_comp (ℓ : F →L[ℝ] ℝ)⟩, ?_⟩
-  rintro ⟨hu, Du, hDuLp, h⟩
-  exact hu.memW1pLoc_of_forall_strongDual hDuLp hp h
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨hu, Du, hDu, hDuLp⟩ := memW1pLoc_iff.1 h
+    exact ⟨hu, Du, hDuLp, fun ℓ => hDu.clm_comp (ℓ : F →L[ℝ] ℝ)⟩
+  · rintro ⟨hu, Du, hDuLp, h⟩
+    exact hu.memW1pLoc_of_forall_strongDual hDuLp hp h
 
 end Coordinates
 
@@ -482,17 +474,15 @@ theorem memW1pLoc_iff_of_isAddHaarMeasure {E F : Type*} [NormedAddCommGroup E] [
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (μ ν : Measure E) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure]
     {p : ℝ≥0∞} {Ω : Opens E} {u : E → F} :
-    MemW1pLoc p Ω u μ ↔ MemW1pLoc p Ω u ν := by
-  simp only [memW1pLoc_iff, μ.memLpLoc_iff_of_isAddHaarMeasure ν,
-    hasWeakFDerivOn_iff_of_isAddHaarMeasure μ ν]
+    MemW1pLoc p Ω u μ ↔ MemW1pLoc p Ω u ν :=
+  memWkpLoc_iff_of_isAddHaarMeasure
 
 /-- Multiplying the measure by a finite nonzero constant leaves `MemW1pLoc` unchanged. -/
 theorem memW1pLoc_smul_measure_iff {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {μ : Measure E} {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ⊤) {p : ℝ≥0∞} {Ω : Opens E} {u : E → F} :
-    MemW1pLoc p Ω u (c • μ) ↔ MemW1pLoc p Ω u μ := by
-  simp only [memW1pLoc_iff, memLpLoc_smul_measure_iff hc₀ hc,
-    hasWeakFDerivOn_smul_measure_iff hc₀ hc]
+    MemW1pLoc p Ω u (c • μ) ↔ MemW1pLoc p Ω u μ :=
+  memWkpLoc_smul_measure_iff hc₀ hc
 
 /-- **Precomposition with a continuous linear equivalence in `MemW1pLoc`.** Any continuous linear
 equivalence `e : E₁ ≃L[ℝ] E` between finite-dimensional real normed spaces carrying Borel additive
@@ -507,12 +497,9 @@ theorem MemW1pLoc.comp_continuousLinearEquiv {E₁ E F : Type*}
     {p : ℝ≥0∞} {U : Opens E₁} {V : Opens E} {u : E → F}
     (hu : MemW1pLoc p V u ν) (e : E₁ ≃L[ℝ] E) (hUV : MapsTo e U V) :
     MemW1pLoc p U (u ∘ e) μ := by
-  obtain ⟨huLp, Du, hDu, hDuLp⟩ := hu
-  refine ⟨((e.memLpLoc_comp_right_iff μ ν).2 huLp).mono_set hUV,
-    fun x => (Du (e x)).comp (e : E₁ →L[ℝ] E),
-    hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure e hUV, ?_⟩
-  exact (((e.memLpLoc_comp_right_iff μ ν).2 hDuLp).mono_set hUV).clm_comp
-    ((ContinuousLinearMap.compL ℝ E₁ E F).flip (e : E₁ →L[ℝ] E))
+  let : MeasureSpace E₁ := ⟨μ⟩
+  let : MeasureSpace E := ⟨ν⟩
+  exact MemWkpLoc.comp_continuousLinearEquiv hu e hUV
 
 /-- **Linear and norm invariance of `MemW1pLoc`.** For any continuous linear equivalence
 `e : E₁ ≃L[ℝ] E` between finite-dimensional real normed spaces carrying Borel additive Haar
@@ -526,11 +513,10 @@ theorem _root_.ContinuousLinearEquiv.memW1pLoc_comp_iff {E₁ E F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     {p : ℝ≥0∞} {Ω : Opens E} {u : E → F} (e : E₁ ≃L[ℝ] E) :
     MemW1pLoc p (Ω.comap (e.toHomeomorph : C(E₁, E))) (u ∘ e) μ ↔ MemW1pLoc p Ω u ν := by
-  refine ⟨fun h => ?_, fun h =>
-    h.comp_continuousLinearEquiv e (mapsTo_preimage e (Ω : Set E))⟩
-  have hVU : MapsTo e.symm Ω (Ω.comap (e.toHomeomorph : C(E₁, E))) := fun y hy => by
-    simpa using hy
-  simpa [Function.comp_def] using h.comp_continuousLinearEquiv (ν := μ) (μ := ν) e.symm hVU
+  let : MeasureSpace E₁ := ⟨μ⟩
+  let : MeasureSpace E := ⟨ν⟩
+  simpa only [MemW1pLoc, Opens.coe_comap, ContinuousMap.coe_ofClass, e.coe_toHomeomorph] using
+    e.memWkpLoc_comp_right_iff
 
 /-- **Equivalence of supremum and Euclidean norms on `ℝⁿ`.** Identifying `(Fin n → ℝ)` (carrying the
 supremum norm) with `EuclideanSpace ℝ (Fin n)` (carrying the `ℓ²` norm) via `WithLp.toLp 2`
