@@ -13,9 +13,9 @@ import TauCeti.RingTheory.Ideal.Colon
 # The conductor of an affine blowup chart
 
 For a nonzerodivisor `a`, `Ideal.conductor_affineBlowup_le_colon` bounds the conductor of
-`A[I/a]` by `((a) : I)`. If `I² ⊆ aI`, `Ideal.conductor_affineBlowup_eq_colon` proves
-equality using Mathlib's colon API and the chart identities
-`Ideal.affineBlowup_sup_span_singleton` and `Ideal.mem_affineBlowup_iff_exists_mul_eq`.
+`A[I/a]` by `((a) : I)`. If `I² ⊆ (a)(I + (a))`, `Ideal.conductor_affineBlowup_eq_colon`
+proves equality using Mathlib's colon API and the single-denominator formula
+`Ideal.mem_affineBlowup_iff_exists_mul_eq`.
 The conductor is the maximal ideal in the nonprincipal nodal case by
 `Ideal.conductor_affineBlowup_eq_of_isMaximal`.
 
@@ -46,29 +46,21 @@ theorem conductor_affineBlowup_le_colon (ha₀ : a ∈ nonZeroDivisors A) :
   simp only [smul_eq_mul, map_mul, hcz]
   rw [mul_right_comm, mul_assoc, algebraMap_mul_divBy]
 
-/-- For a nonzerodivisor `a` with `I² ⊆ aI`, the conductor of `A → A[I/a]`
+/-- For a nonzerodivisor `a` with `I² ⊆ (a)(I + (a))`, the conductor of `A → A[I/a]`
 is the colon ideal `((a) : I)`. -/
 theorem conductor_affineBlowup_eq_colon (ha₀ : a ∈ nonZeroDivisors A)
-    (hI : I ^ 2 ≤ span {a} * I) :
+    (hI : I ^ 2 ≤ span {a} * (I ⊔ span {a})) :
     TauCeti.Algebra.conductor A (I.affineBlowup a S) = (span {a}).colon (I : Set A) := by
   refine le_antisymm (conductor_affineBlowup_le_colon ha₀) ?_
   intro r hr
   have hrI := Submodule.mem_colon.mp hr
   refine TauCeti.Algebra.mem_conductor_iff.mpr fun z ↦ ?_
-  let J := I ⊔ span {a}
-  have haJ : a ∈ J := mem_sup_right (mem_span_singleton_self a)
-  have hJ : J ^ 2 ≤ span {a} * J := by
-    have hmul : span {a} * I ≤ span {a} * J := Ideal.mul_mono_right le_sup_left
-    rw [pow_two, sup_mul, mul_sup I]
-    exact sup_le (sup_le ((pow_two I ▸ hI).trans hmul)
-      ((mul_comm I (span {a})).le.trans hmul)) le_rfl
-  have hzJ : (z : S) ∈ J.affineBlowup a S := by
-    simpa only [J, affineBlowup_sup_span_singleton] using z.property
-  obtain ⟨b, hb, hz⟩ := (mem_affineBlowup_iff_exists_mul_eq haJ hJ).mp hzJ
+  obtain ⟨b, hb, hz⟩ := (mem_affineBlowup_iff_exists_mul_eq hI).mp z.property
   have hb' : r * b ∈ span {a} := by
     obtain ⟨i, hi, j, hj, rfl⟩ := Submodule.mem_sup.mp hb
+    have hri : r * i ∈ span {a} := by simpa only [smul_eq_mul] using hrI i hi
     rw [mul_add]
-    exact Ideal.add_mem _ (hrI i hi) (Ideal.mul_mem_left _ _ hj)
+    exact Ideal.add_mem _ hri (Ideal.mul_mem_left _ _ hj)
   obtain ⟨c, hc⟩ := mem_span_singleton'.mp hb'
   have hu := IsLocalization.Away.algebraMap_isUnit (S := S) a
   refine ⟨c, Subtype.ext (hu.mul_left_cancel ?_)⟩
@@ -76,11 +68,11 @@ theorem conductor_affineBlowup_eq_colon (ha₀ : a ∈ nonZeroDivisors A)
   simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap]
   rw [← map_mul, hmul, map_mul, ← hz, mul_left_comm]
 
-/-- A maximal ideal `I` with `I² ⊆ aI` not contained in `(a)` is the conductor of
+/-- A maximal ideal `I` with `I² ⊆ (a)(I + (a))` not contained in `(a)` is the conductor of
 `A[I/a]` for a nonzerodivisor `a`. At a node, `I` is nonprincipal and `a ∈ I`,
 so `I` is not contained in `(a)` (Stacks, Tag 0C46). -/
 theorem conductor_affineBlowup_eq_of_isMaximal [I.IsMaximal] (ha₀ : a ∈ nonZeroDivisors A)
-    (hI : I ^ 2 ≤ span {a} * I) (hle : ¬ I ≤ span {a}) :
+    (hI : I ^ 2 ≤ span {a} * (I ⊔ span {a})) (hle : ¬ I ≤ span {a}) :
     TauCeti.Algebra.conductor A (I.affineBlowup a S) = I := by
   refine (conductor_affineBlowup_eq_colon (S := S) ha₀ hI).trans ?_
   have htop : (span {a}).colon (I : Set A) ≠ ⊤ := fun h ↦
