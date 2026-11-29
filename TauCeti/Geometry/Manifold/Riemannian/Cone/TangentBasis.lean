@@ -22,7 +22,7 @@ radius and adjoining the unit radial vector.
 public noncomputable section
 
 open Bundle Module
-open scoped Bundle ContDiff Manifold
+open scoped Bundle ContDiff Manifold TauCeti
 
 namespace TauCeti.Manifold.Cone
 
@@ -30,6 +30,20 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] {k : ℕ∞ω}
+
+private def radialTangentIsometry (r : radiusDomain) : TangentSpace 𝓘(ℝ) r ≃ₗᵢ[ℝ] ℝ :=
+  ((tangentSpaceOpenEquiv (I := 𝓘(ℝ)) r).trans
+    (NormedSpace.fromTangentSpace (𝕜 := ℝ) (r : ℝ))).toLinearEquiv.isometryOfInner fun _ _ ↦ by
+      rw [inner_tangentSpace_open_vectorSpace]
+      simp only [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.trans_apply,
+        mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
+        ContinuousLinearEquiv.coe_coe]
+
+private theorem radialTangentIsometry_apply (r : radiusDomain) (u : TangentSpace 𝓘(ℝ) r) :
+    radialTangentIsometry r u = mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) r u := by
+  simp only [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
+    ContinuousLinearEquiv.coe_coe]
+  rfl
 
 /-- Orthogonal coordinates for a regular cone tangent vector, with its link component
 multiplied by the radius. -/
@@ -43,41 +57,26 @@ def tangentSpaceConeEquiv
   letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   letI : RiemannianBundle (fun q : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) q) :=
     ⟨g.cone.toRiemannianMetric⟩
-  let e := (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1).trans
-    (NormedSpace.fromTangentSpace (𝕜 := ℝ) (p.1 : ℝ))
-  let s := LinearEquiv.smulOfNeZero ℝ (TangentSpace I p.2) (p.1 : ℝ)
-    (coe_radiusDomain_pos p.1).ne'
-  let L := (tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) p).toLinearEquiv.trans
-    ((e.toLinearEquiv.prodCongr s).trans (WithLp.linearEquiv 2 ℝ _).symm)
-  apply L.isometryOfInner
-  intro v w
-  have he (u : TangentSpace 𝓘(ℝ) p.1) :
-      e u = mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 u := by
-    simp only [e, ContinuousLinearEquiv.trans_apply, mvfderiv,
-      ContinuousLinearMap.comp_apply, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe]
-  -- Unpack the product coordinates and apply the defining cone inner-product formula.
-  change inner ℝ (WithLp.toLp 2
-      (e (tangentSpaceProdEquiv p v).1, (p.1 : ℝ) • (tangentSpaceProdEquiv p v).2))
-    (WithLp.toLp 2
-      (e (tangentSpaceProdEquiv p w).1, (p.1 : ℝ) • (tangentSpaceProdEquiv p w).2)) = _
-  rw [WithLp.prod_inner_apply]
-  simp only [Real.inner_apply, real_inner_smul_left, real_inner_smul_right, he]
-  rw [g.cone.inner_riemannianBundle, g.cone_inner_eq_mvfderiv, g.inner_riemannianBundle]
-  ring
+  exact ((g.isWarpedProduct_cone).tangentSpaceProdLinearIsometryEquiv p
+    (coe_radiusDomain_pos p.1).ne').trans
+    ((radialTangentIsometry p.1).withLpProdCongr 2 (LinearIsometryEquiv.refl ℝ _))
 
 /-- The cone tangent isometry reads the radial velocity and scales the link component. -/
+@[simp]
 theorem tangentSpaceConeEquiv_apply
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (p : radiusDomain × M) (v : TangentSpace (𝓘(ℝ).prod I) p) :
     tangentSpaceConeEquiv g p v = WithLp.toLp 2
       (mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1,
         (p.1 : ℝ) • (tangentSpaceProdEquiv p v).2) := by
-  simp only [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
-    ContinuousLinearEquiv.coe_coe]
-  -- The remaining expression is the composed linear equivalence.
+  unfold tangentSpaceConeEquiv
+  simp only [LinearIsometryEquiv.trans_apply,
+    IsWarpedProduct.tangentSpaceProdLinearIsometryEquiv_apply,
+    LinearIsometryEquiv.withLpProdCongr_apply, radialTangentIsometry_apply]
   rfl
 
 /-- The inverse tangent isometry divides the link coordinate by the radius. -/
+@[simp]
 theorem tangentSpaceConeEquiv_symm_apply
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (p : radiusDomain × M) (a : ℝ) (v : TangentSpace I p.2) :

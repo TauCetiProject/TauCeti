@@ -19,7 +19,7 @@ second fundamental form is determined by its values on link tangent vectors.
 public noncomputable section
 
 open Bundle CovariantDerivative TauCeti
-open scoped Bundle Manifold
+open scoped Topology Bundle Manifold
 
 namespace TauCeti.Manifold.Cone
 
@@ -32,7 +32,7 @@ variable
 
 /-- A radial tangent vector in the second slot gives zero pointwise. -/
 theorem immersionSecondFundamentalFormAt_parametrization_radial
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (v : TangentSpace (𝓘(ℝ).prod I) p) :
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.2) (v : TangentSpace (𝓘(ℝ).prod I) p) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) p
       v (prodVectorField radialVector 0 p) = 0 := by
   let X := FiberBundle.extend (ℝ × E) v
@@ -43,12 +43,14 @@ theorem immersionSecondFundamentalFormAt_parametrization_radial
       ((contMDiff_radialVector (k := 1)).mdifferentiableAt one_ne_zero)
       ((contMDiff_zeroSection ℝ (TangentSpace I)).mdifferentiableAt one_ne_zero)
   rw [← FiberBundle.extend_apply_self (F := ℝ × E) v,
-    immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization (hf p.2)) hX hR]
-  exact immersionSecondFundamentalForm_parametrization_radial (hf.mdifferentiable two_ne_zero)
+    immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization hf) hX hR]
+  exact immersionSecondFundamentalForm_parametrization_radial_of_eventually
+    (((contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp
+      (hf.of_le (by norm_num))).mono fun _ h ↦ h.mdifferentiableAt one_ne_zero)
 
 /-- A radial tangent vector in the first slot also gives zero. -/
 theorem immersionSecondFundamentalFormAt_parametrization_radial_left
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (v : TangentSpace (𝓘(ℝ).prod I) p) :
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.2) (v : TangentSpace (𝓘(ℝ).prod I) p) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) p
       (prodVectorField radialVector 0 p) v = 0 := by
   have ht := (leviCivitaConnection 𝓘(ℝ, F) F).isTorsionFree_iff_torsion_eq_zero.mpr
@@ -58,7 +60,7 @@ theorem immersionSecondFundamentalFormAt_parametrization_radial_left
 
 /-- The link-slot formula of the pointwise cone second fundamental form. -/
 theorem immersionSecondFundamentalFormAt_parametrization_link
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (v : TangentSpace (𝓘(ℝ).prod I) p)
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.2) (v : TangentSpace (𝓘(ℝ).prod I) p)
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) p.2) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) p
       v (prodVectorField 0 Y p) =
@@ -72,13 +74,13 @@ theorem immersionSecondFundamentalFormAt_parametrization_link
     mdifferentiableAt_prodVectorField
       ((contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ))).mdifferentiableAt one_ne_zero) hY
   rw [← FiberBundle.extend_apply_self (F := ℝ × E) v,
-    immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization (hf p.2)) hX hV]
-  exact immersionSecondFundamentalForm_parametrization_link hf hY
+    immersionSecondFundamentalFormAt_apply (contMDiffAt_parametrization hf) hX hV]
+  exact immersionSecondFundamentalForm_parametrization_link_of_contMDiffAt hf hY
 
 /-- Link directions divided by the radius give the inverse-radius curvature scaling.
 These are the link directions with lengths preserved by the cone metric. -/
 theorem immersionSecondFundamentalFormAt_parametrization_inv_smul_link
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (X : Π x : M, TangentSpace I x)
+    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.2) (X : Π x : M, TangentSpace I x)
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) p.2) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization f) p
       ((p.1 : ℝ)⁻¹ • prodVectorField (I := 𝓘(ℝ)) 0 X p)

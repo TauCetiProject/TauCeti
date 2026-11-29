@@ -23,7 +23,7 @@ with the spherical normal space of the link.
 public noncomputable section
 
 open Bundle CovariantDerivative Metric Module TauCeti
-open scoped Bundle Manifold
+open scoped Bundle Manifold Topology
 
 namespace TauCeti.Manifold.Cone
 
@@ -119,7 +119,7 @@ variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
 /-- On link tangent vectors rescaled to preserve their lengths, the cone second fundamental
 form is `r⁻¹` times the ambient image of the spherical second fundamental form. -/
 theorem immersionSecondFundamentalFormAt_parametrization_sphere_inv_smul_link
-    (hf : ContMDiff I (𝓡 n) 2 f) (u v : TangentSpace I p.2) :
+    (hf : ContMDiffAt I (𝓡 n) 2 f p.2) (u v : TangentSpace I p.2) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (parametrization (incl ∘ f)) p
       ((p.1 : ℝ)⁻¹ • (tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) p).symm (0, u))
       ((p.1 : ℝ)⁻¹ • (tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) p).symm (0, v)) =
@@ -144,20 +144,21 @@ theorem immersionSecondFundamentalFormAt_parametrization_sphere_inv_smul_link
     simp only [Pi.zero_apply, Y, FiberBundle.extend_apply_self]
   have hi : ContMDiff (𝓡 n) 𝓘(ℝ, F) 2 incl := contMDiff_coe_sphere
   have h_comp :
-      (fun y ↦ mvfderiv I (incl ∘ f) y (Y y)) =
+      (fun y ↦ mvfderiv I (incl ∘ f) y (Y y)) =ᶠ[𝓝 p.2]
         fun y ↦ mvfderiv (𝓡 n) incl (f y) (mfderiv I (𝓡 n) f y (Y y)) := by
-    funext y
-    rw [mvfderiv_comp y (hi.mdifferentiable two_ne_zero _) (hf.mdifferentiable two_ne_zero _),
+    filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).mp
+      (hf.of_le (by norm_num))] with y hy
+    rw [mvfderiv_comp y (hi.mdifferentiable two_ne_zero _) (hy.mdifferentiableAt one_ne_zero),
       ContinuousLinearMap.comp_apply]
   have hS : MDifferentiableAt I (𝓡 n).tangent
       (fun y ↦ (⟨f y, mfderiv I (𝓡 n) f y (Y y)⟩ :
         TangentBundle (𝓡 n) (sphere (0 : F) 1))) p.2 :=
-    (((hf p.2).contMDiffAt_tangentMap (m := 1) le_rfl).mdifferentiableAt one_ne_zero).comp p.2 hY
+    ((hf.contMDiffAt_tangentMap (m := 1) le_rfl).mdifferentiableAt one_ne_zero).comp p.2 hY
   rw [← h_X, ← h_Y, immersionSecondFundamentalFormAt_parametrization_inv_smul_link
-    (hi.comp hf) X hY, h_comp,
+    (hi.contMDiffAt.comp p.2 hf) X hY, h_comp.mvfderiv_eq,
     starProjection_orthogonalNormalSpace_parametrization_mvfderiv_sphere
-      (hf.mdifferentiable two_ne_zero p.2) hS]
+      (hf.mdifferentiableAt two_ne_zero) hS]
   rw [← FiberBundle.extend_apply_self E u, ← FiberBundle.extend_apply_self E v,
-    immersionSecondFundamentalFormAt_apply (hf p.2) hX hY, immersionSecondFundamentalForm_def]
+    immersionSecondFundamentalFormAt_apply hf hX hY, immersionSecondFundamentalForm_def]
 
 end TauCeti.Manifold.Cone

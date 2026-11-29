@@ -39,7 +39,7 @@ local notation "incl" => (((↑) : sphere (0 : F) 1 → F))
 spherical link form scaled by the inverse square radius. -/
 theorem immersionSecondFundamentalFormNormSq_parametrization_sphere
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
-    (hf : ContMDiff I (𝓡 n) 2 f) (p : radiusDomain × M) :
+    (p : radiusDomain × M) (hf : ContMDiffAt I (𝓡 n) 2 f p.2) :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     letI : RiemannianBundle (fun q : radiusDomain × M ↦ TangentSpace (𝓘(ℝ).prod I) q) :=
       ⟨g.cone.toRiemannianMetric⟩
@@ -52,8 +52,8 @@ theorem immersionSecondFundamentalFormNormSq_parametrization_sphere
     ⟨g.cone.toRiemannianMetric⟩
   let b := stdOrthonormalBasis ℝ (TangentSpace I p.2)
   obtain ⟨c, h_radial, h_link⟩ := exists_orthonormalBasis_cone g p b
-  have h_ambient : ContMDiff I 𝓘(ℝ, F) 2 (incl ∘ f) :=
-    (contMDiff_coe_sphere (n := n) (m := 2)).comp hf
+  have h_ambient : ContMDiffAt I 𝓘(ℝ, F) 2 (incl ∘ f) p.2 :=
+    (contMDiff_coe_sphere (n := n) (m := 2)).contMDiffAt.comp p.2 hf
   rw [immersionSecondFundamentalFormNormSq_eq_sum c,
     immersionSecondFundamentalFormNormSq_eq_sum b]
   simp only [Fintype.sum_sum_type, h_radial, h_link,
