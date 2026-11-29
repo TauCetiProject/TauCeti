@@ -39,6 +39,18 @@ noncomputable def causalExpKernel (rate : ℝ) : ℝ → ℝ :=
 noncomputable def causalExpVolterra (rate : ℝ) (f : ℝ → E) (t : ℝ) : E :=
   ∫ s in Iic t, Real.exp (-rate * (t - s)) • f s
 
+/-- On the nonnegative half-line the causal kernel is the exponential. -/
+@[simp]
+theorem causalExpKernel_of_nonneg (rate : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    causalExpKernel rate s = Real.exp (-rate * s) :=
+  indicator_of_mem (mem_Ici.mpr hs) _
+
+/-- On the negative half-line the causal kernel vanishes. -/
+@[simp]
+theorem causalExpKernel_of_neg (rate : ℝ) {s : ℝ} (hs : s < 0) :
+    causalExpKernel rate s = 0 :=
+  indicator_of_notMem (fun h ↦ hs.not_ge (mem_Ici.mp h)) _
+
 /-- The causal exponential kernel is pointwise nonnegative. -/
 theorem causalExpKernel_nonneg (rate s : ℝ) : 0 ≤ causalExpKernel rate s :=
   indicator_nonneg (fun _ _ ↦ (Real.exp_pos _).le) s
@@ -72,12 +84,11 @@ theorem causalExpVolterra_eq_convolution (rate : ℝ) (f : ℝ → E) :
     ← integral_indicator measurableSet_Iic]
   apply integral_congr_ae
   exact ae_of_all _ fun s ↦ by
-    simp only [sub_sub_self, lsmul_apply, causalExpKernel]
+    simp only [sub_sub_self, lsmul_apply]
     by_cases hs : s ≤ t
-    · rw [indicator_of_mem (show s ∈ Iic t from hs),
-        indicator_of_mem (show t - s ∈ Ici 0 from sub_nonneg.mpr hs)]
-    · rw [indicator_of_notMem (show s ∉ Iic t from hs),
-        indicator_of_notMem (show t - s ∉ Ici 0 from fun h ↦ hs (sub_nonneg.mp h)), zero_smul]
+    · rw [indicator_of_mem (mem_Iic.mpr hs), causalExpKernel_of_nonneg _ (sub_nonneg.mpr hs)]
+    · rw [indicator_of_notMem (fun h ↦ hs (mem_Iic.mp h)),
+        causalExpKernel_of_neg _ (sub_neg.mpr (lt_of_not_ge hs)), zero_smul]
 
 /-- Young's inequality for the causal exponential integral, with exact kernel mass. -/
 theorem eLpNorm_causalExpVolterra_le {rate : ℝ} (hrate : 0 < rate) {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -112,10 +123,10 @@ theorem causalExpVolterra_indicator_Ici {rate a t : ℝ} (hat : a ≤ t) (f : �
     by_cases hs : s ∈ Icc a t
     · rw [indicator_of_mem hs, indicator_of_mem hs.2, indicator_of_mem hs.1]
     · rw [indicator_of_notMem hs]
-      by_cases ht : s ≤ t
-      · rw [indicator_of_mem ht,
-          indicator_of_notMem (show s ∉ Ici a from fun ha ↦ hs ⟨ha, ht⟩), smul_zero]
-      · rw [indicator_of_notMem (show s ∉ Iic t from ht)]
+      by_cases ht : s ∈ Iic t
+      · have ha : s ∉ Ici a := fun ha ↦ hs (mem_Icc.mpr ⟨mem_Ici.mp ha, mem_Iic.mp ht⟩)
+        rw [indicator_of_mem ht, indicator_of_notMem ha, smul_zero]
+      · rw [indicator_of_notMem ht]
 
 
 /-- Differences of causal integrals satisfy the same Young bound as a single input. -/
@@ -160,14 +171,15 @@ theorem memLp_and_lpNorm_le_of_causalExpVolterra_bound {F : Type*} [NormedAddCom
       ext s
       by_cases hs : s ∈ Ici (0 : ℝ)
       · exact indicator_of_mem hs _
-      · have hS : s ∉ S := fun hS ↦ hs (show s ∈ Icc 0 T from hS).1
-        rw [indicator_of_notMem hs, show u s = 0 from indicator_of_notMem hS _]
+      · have hS : s ∉ Icc 0 T := fun hS ↦ hs (mem_Ici.mpr (mem_Icc.mp hS).1)
+        simp only [u, S, indicator_of_notMem hs, indicator_of_notMem hS]
     simp only [v, Pi.smul_apply, smul_eq_mul]
     rw [← hzero, causalExpVolterra_indicator_Ici ht.1]
     congr 1
     refine intervalIntegral.integral_congr fun s hs ↦ ?_
     rw [uIcc_of_le ht.1] at hs
-    simp only [u, indicator_of_mem (show s ∈ S from ⟨hs.1, hs.2.trans ht.2⟩), smul_eq_mul]
+    have hsS : s ∈ Icc 0 T := mem_Icc.mpr ⟨hs.1, hs.2.trans ht.2⟩
+    simp only [u, S, indicator_of_mem hsS, smul_eq_mul]
   have hdom : ∀ᵐ t ∂volume.restrict S, ‖g t‖ ≤ v t := by
     filter_upwards [h, ae_restrict_mem (s := S) measurableSet_Icc] with t ht htS
     rwa [hpoint htS]
