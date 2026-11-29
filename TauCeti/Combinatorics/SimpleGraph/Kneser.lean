@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
+import Mathlib.Data.Set.PowersetCard
+
 /-!
 # Kneser graphs
 
@@ -55,10 +57,8 @@ variable {α : Type*}
 
 /-- The Kneser graph of a family `𝓕` of finite sets: its vertices are the members of `𝓕`, two of
 them adjacent when they are distinct and disjoint. -/
-def kneserGraphOf (𝓕 : Set (Finset α)) : SimpleGraph 𝓕 where
-  Adj A B := A ≠ B ∧ Disjoint (A : Finset α) B
-  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
-  loopless := ⟨fun _ h => h.1 rfl⟩
+def kneserGraphOf (𝓕 : Set (Finset α)) : SimpleGraph 𝓕 :=
+  fromRel fun A B => Disjoint (A : Finset α) B
 
 /-- The Kneser graph `KG(α, k)`: the `k`-element subsets of `α`, two adjacent when they are
 distinct and disjoint. -/
@@ -72,14 +72,15 @@ variable {𝓕 : Set (Finset α)}
 /-- Two members of `𝓕` are adjacent in `kneserGraphOf 𝓕` when they are distinct and disjoint. -/
 @[simp]
 theorem kneserGraphOf_adj {A B : 𝓕} :
-    (kneserGraphOf 𝓕).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B :=
-  Iff.rfl
+    (kneserGraphOf 𝓕).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B := by
+  rw [kneserGraphOf, fromRel_adj]
+  exact and_congr_right' (or_iff_left_of_imp fun h => h.symm)
 
 /-- A nonempty member of `𝓕` is adjacent to exactly the members disjoint from it. -/
 theorem kneserGraphOf_adj_iff_disjoint {A B : 𝓕} (hA : (A : Finset α).Nonempty) :
     (kneserGraphOf 𝓕).Adj A B ↔ Disjoint (A : Finset α) B := by
-  refine ⟨And.right, fun h => ⟨?_, h⟩⟩
-  rintro rfl
+  rw [kneserGraphOf_adj, and_iff_right_of_imp]
+  rintro h rfl
   exact hA.ne_empty ((disjoint_self_iff_empty _).1 h)
 
 /-- Adjacency in `kneserGraphOf 𝓕` is decidable when equality on `α` is. -/
@@ -100,13 +101,14 @@ theorem kneserGraph_eq_kneserGraphOf (α : Type*) (k : ℕ) :
 /-- Two `k`-subsets are adjacent in `KG(α, k)` when they are distinct and disjoint. -/
 @[simp]
 theorem kneserGraph_adj {A B : {s : Finset α | s.card = k}} :
-    (kneserGraph α k).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B :=
-  Iff.rfl
+    (kneserGraph α k).Adj A B ↔ A ≠ B ∧ Disjoint (A : Finset α) B := by
+  rw [kneserGraph_eq_kneserGraphOf, kneserGraphOf_adj]
 
 /-- For `k ≥ 1`, two `k`-subsets are adjacent in `KG(α, k)` exactly when they are disjoint. -/
 theorem kneserGraph_adj_iff_disjoint (hk : 0 < k) {A B : {s : Finset α | s.card = k}} :
-    (kneserGraph α k).Adj A B ↔ Disjoint (A : Finset α) B :=
-  kneserGraphOf_adj_iff_disjoint (card_pos.1 (A.property.symm ▸ hk))
+    (kneserGraph α k).Adj A B ↔ Disjoint (A : Finset α) B := by
+  rw [kneserGraph_eq_kneserGraphOf]
+  exact kneserGraphOf_adj_iff_disjoint (card_pos.1 (A.property.symm ▸ hk))
 
 /-- Adjacency in `KG(α, k)` is decidable when equality on `α` is. -/
 instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
@@ -116,10 +118,11 @@ instance [DecidableEq α] (k : ℕ) : DecidableRel (kneserGraph α k).Adj :=
 /-- `KG(α, 0)` has no edge: its one vertex is `∅`, and the clause `A ≠ B` removes the loop. -/
 @[simp]
 theorem kneserGraph_zero (α : Type*) : kneserGraph α 0 = ⊥ := by
-  ext A B
-  have hA : (A : Finset α) = ∅ := card_eq_zero.1 A.property
-  have hB : (B : Finset α) = ∅ := card_eq_zero.1 B.property
-  simp [Subtype.ext_iff, hA, hB]
+  -- `Set.powersetCard α 0` is by definition the vertex type `{s : Finset α | s.card = 0}`.
+  have : Subsingleton (Set.powersetCard α 0) := by
+    simpa [not_nontrivial_iff_subsingleton] using (Set.powersetCard.nontrivial_iff (n := 0)).not
+  rw [Set.powersetCard] at this
+  exact (SimpleGraph.subsingleton_iff.2 this).elim _ _
 
 /-- For finite `α`, `KG(α, k)` has no edge exactly when `k = 0` or `|α| < 2k`. -/
 theorem kneserGraph_eq_bot_iff [Fintype α] :
@@ -174,11 +177,12 @@ theorem isRegularOfDegree_kneserGraph [Fintype α] (hk : 0 < k)
 /-- `KG(α, 1)` is isomorphic to the complete graph on `α`, by `{a} ↦ a`. -/
 noncomputable def kneserGraphOneIso (α : Type*) : kneserGraph α 1 ≃g completeGraph α :=
   RelIso.symm
-    { toFun a := ⟨{a}, card_singleton a⟩
-      invFun A := (card_eq_one.1 A.property).choose
-      left_inv a := singleton_injective (card_eq_one.1 (card_singleton a)).choose_spec.symm
-      right_inv A := Subtype.ext (card_eq_one.1 A.property).choose_spec.symm
-      map_rel_iff' {a b} := by simp [Subtype.ext_iff] }
+    -- `Set.powersetCard α 1` is by definition the vertex type `{s : Finset α | s.card = 1}`.
+    { toEquiv := Set.powersetCard.ofSingleton
+      map_rel_iff' {a b} := by
+        rw [kneserGraph_adj, completeGraph_eq_top, top_adj]
+        exact ⟨fun h hab => h.1 (congrArg _ hab), fun h =>
+          ⟨fun h' => h (Set.powersetCard.ofSingleton.injective h'), disjoint_singleton.2 h⟩⟩ }
 
 /-- The inverse of `kneserGraphOneIso α` sends `a` to `{a}`. -/
 @[simp]
@@ -215,8 +219,7 @@ variable {α β : Type*}
 `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`, given by `A ↦ A.map f`. -/
 def kneserGraphOfEmbedding (f : α ↪ β) {𝓕 : Set (Finset α)} {𝓖 : Set (Finset β)}
     (h : ∀ A ∈ 𝓕, A.map f ∈ 𝓖) : kneserGraphOf 𝓕 ↪g kneserGraphOf 𝓖 where
-  toFun A := ⟨(A : Finset α).map f, h A A.property⟩
-  inj' _ _ hAB := Subtype.ext (map_inj.1 (congrArg Subtype.val hAB))
+  toEmbedding := (mapEmbedding f).toEmbedding.subtypeMap fun A hA => h A hA
   map_rel_iff' {A B} := by
     rw [kneserGraphOf_adj, kneserGraphOf_adj]
     exact and_congr (not_congr (Subtype.ext_iff.trans (map_inj.trans Subtype.ext_iff.symm)))
@@ -231,8 +234,11 @@ theorem val_kneserGraphOfEmbedding_apply (f : α ↪ β) {𝓕 : Set (Finset α)
 
 /-- An injection `f : α ↪ β` induces an embedding of `KG(α, k)` into `KG(β, k)`, given by
 `A ↦ A.map f`. -/
-def kneserGraphEmbedding (f : α ↪ β) (k : ℕ) : kneserGraph α k ↪g kneserGraph β k :=
-  f.kneserGraphOfEmbedding fun _ hA => (card_map f).trans hA
+def kneserGraphEmbedding (f : α ↪ β) (k : ℕ) : kneserGraph α k ↪g kneserGraph β k where
+  toEmbedding := (f.kneserGraphOfEmbedding fun _ hA => (card_map f).trans hA).toEmbedding
+  map_rel_iff' {A B} := by
+    rw [kneserGraph_eq_kneserGraphOf, kneserGraph_eq_kneserGraphOf]
+    exact (f.kneserGraphOfEmbedding fun _ hA => (card_map f).trans hA).map_rel_iff
 
 /-- The embedding `f.kneserGraphEmbedding k` sends `A` to `A.map f`. -/
 @[simp]
