@@ -52,16 +52,22 @@ any `μ`,
 `∑_{t < T} (⟪g t, x t - u⟫ - μ t / 2 * a t) ≤ a 0 / (2 * η 0) - a T / (2 * η (T - 1)) +
   ∑_{t < T} (η t / 2 * ‖g t‖ ^ 2 + (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * a t)`.
 
-Strongly convex losses need neither a bounded domain nor a start in `K`. Let `u ∈ K`, let `g t`
-satisfy the subgradient inequality of `f t` at `x t` with the quadratic term
-`μ t / 2 * ‖u - x t‖ ^ 2` at the comparator `u`, and let `∑_{i ≤ t} μ i > 0` for every `t < T`.
-Then the steps `η t = 1 / ∑_{i ≤ t} μ i` give
+A quadratic lower bound at the comparator needs neither a bounded domain nor a start in `K`.
+Let `u ∈ K`, let `∑_{i ≤ t} μ i > 0` for every `t < T`, and let each `g t` with `t < T` satisfy
+the quadratic lower bound
 
-`regret f x T u ≤ 1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`,
+`f t (x t) + ⟪g t, u - x t⟫ + μ t / 2 * ‖u - x t‖ ^ 2 ≤ f t u`
+
+at the one point `u` only. Then the steps `η t = 1 / ∑_{i ≤ t} μ i`, the reciprocals of the
+cumulative moduli, give
+
+`regret f x T u ≤ 1 / 2 * ∑_{t < T} (‖g t‖ ^ 2 / (∑_{i ≤ t} μ i))`,
 
 because `1 / (2 * η t) - μ t / 2` is `1 / (2 * η (t - 1))` for `t ≥ 1` and `0` for `t = 0`,
-so the squared distances to `u` telescope to a non-positive quantity. For a constant modulus
-`α > 0` and `‖g t‖ ≤ G` the steps `η t = 1 / (α * (t + 1))` give regret at most
+so the squared distances to `u` telescope to a non-positive quantity. The main application is to
+strongly convex losses: if `f t` is `μ t`-strongly convex on `K` and `g t` is a subgradient of
+`f t` at `x t ∈ K` relative to `K`, then the quadratic lower bound holds at every `u ∈ K`. For a
+constant modulus `α > 0` and `‖g t‖ ≤ G` the steps `η t = 1 / (α * (t + 1))` give regret at most
 `G ^ 2 / (2 * α) * (1 + log T)`, through the bound `harmonic_le_one_add_log` on the harmonic
 numbers.
 
@@ -88,10 +94,12 @@ numbers.
   `TauCeti.OnlineConvexOptimization.sum_inner_ogd_sub_le_of_antitone`.
 * `TauCeti.OnlineConvexOptimization.regret_ogd_le_three_halves`: the regret bound
   `3 / 2 * D * G * √T` with the steps `D / (G * √(t + 1))`.
-* `TauCeti.OnlineConvexOptimization.regret_ogd_le_of_quadratic_lower_bound`: the regret bound for
-  strongly convex losses with the steps `1 / ∑_{i ≤ t} μ i`.
+* `TauCeti.OnlineConvexOptimization.regret_ogd_le_of_quadratic_lower_bound`: the regret bound
+  under a quadratic lower bound with moduli `μ t` at the comparator, with the steps
+  `1 / ∑_{i ≤ t} μ i`; strongly convex losses are the main application.
 * `TauCeti.OnlineConvexOptimization.regret_ogd_le_mul_one_add_log`: the logarithmic regret bound
-  `G ^ 2 / (2 * α) * (1 + log T)` with the steps `1 / (α * (t + 1))`.
+  `G ^ 2 / (2 * α) * (1 + log T)` under a quadratic lower bound with the constant modulus `α` at
+  the comparator, with the steps `1 / (α * (t + 1))`.
 
 ## References
 
@@ -174,8 +182,8 @@ terms, for any positive steps. Let `K` be complete and convex, `u ∈ K`, and le
   ∑_{t < T} (η t / 2 * ‖g t‖ ^ 2 + (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * a t) -
   a T / (2 * η (T - 1))`.
 Here `t - 1` is subtraction in `ℕ`, so `0 - 1 = 0` and the weight of `a 0` in the sum is
-`-μ 0 / 2`. The bounds for constant, non-increasing and strongly convex steps are special
-cases. -/
+`-μ 0 / 2`. The bounds for constant steps, for non-increasing steps, and for steps given by
+reciprocal cumulative moduli are special cases. -/
 theorem sum_inner_ogd_sub_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (η : ℕ → ℝ) (g : ℕ → E)
     (x₀ : E) (μ : ℕ → ℝ) {T : ℕ} (hη : ∀ t < T, 0 < η t) {u : E} (hu : u ∈ K) :
     ∑ t ∈ range T, (⟪g t, ogd K η g x₀ t - u⟫ - μ t / 2 * ‖ogd K η g x₀ t - u‖ ^ 2) ≤
@@ -395,14 +403,16 @@ theorem regret_ogd_le_three_halves (hc : IsComplete K) (hK : Convex ℝ K) (x₀
   rw [hfirst]
   linarith
 
-/-- **The regret bound of online gradient descent for strongly convex losses.** Let `K` be
-complete and convex, `u ∈ K`, and let the steps be `η t = 1 / ∑_{i ≤ t} μ i`, where the partial
-sums `∑_{i ≤ t} μ i` are positive for `t < T`; this holds when every `μ t` is positive. If each
-`g t` with `t < T` satisfies the subgradient inequality
-`f t (x t) + ⟪g t, u - x t⟫ + μ t / 2 * ‖u - x t‖ ^ 2 ≤ f t u` with modulus `μ t` of the loss
-`f t` at the iterate `x t` of `x = ogd K η g x₀`, then
-`regret f x T u ≤ 1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`.
-No bound on `K` and no condition on the start `x₀` is needed. -/
+/-- **The regret bound of online gradient descent under a quadratic lower bound at the
+comparator.** Let `K` be complete and convex, `u ∈ K`, and let the steps be the reciprocal
+cumulative moduli `η t = 1 / ∑_{i ≤ t} μ i`, where the partial sums `∑_{i ≤ t} μ i` are positive
+for `t < T`; this holds when every `μ t` is positive. If each `g t` with `t < T` satisfies the
+quadratic lower bound `f t (x t) + ⟪g t, u - x t⟫ + μ t / 2 * ‖u - x t‖ ^ 2 ≤ f t u` at the one
+point `u`, where `x = ogd K η g x₀`, then
+`regret f x T u ≤ 1 / 2 * ∑_{t < T} (‖g t‖ ^ 2 / (∑_{i ≤ t} μ i))`.
+No bound on `K` and no condition on the start `x₀` is needed. The main application is to
+strongly convex losses: if `f t` is `μ t`-strongly convex on `K` and `g t` is a subgradient of
+`f t` at `x t ∈ K` relative to `K`, then the hypothesis holds. -/
 theorem regret_ogd_le_of_quadratic_lower_bound (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E)
     {μ : ℕ → ℝ} (g : ℕ → E) (f : ℕ → E → ℝ) {T : ℕ}
     (hμ : ∀ t < T, 0 < ∑ i ∈ range (t + 1), μ i) {u : E} (hu : u ∈ K)
@@ -424,10 +434,11 @@ theorem regret_ogd_le_of_quadratic_lower_bound (hc : IsComplete K) (hK : Convex 
       (∑ i ∈ range (t - 1 + 1), μ i) / 2 - μ t / 2) *
         ‖ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t - u‖ ^ 2 =
       -(μ 0 / 2 * ‖x₀ - u‖ ^ 2) := by
-    rw [sum_range_succ', sum_eq_zero fun t _ ↦ ?_]
+    rw [sum_eq_single_of_mem 0 (mem_range.2 n.succ_pos) fun t _ ht ↦ ?_]
     · simp only [zero_tsub, zero_add, sum_range_one, ogd_zero]
       ring
-    · rw [add_tsub_cancel_right, sum_range_succ _ (t + 1)]
+    · obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+      rw [add_tsub_cancel_right, sum_range_succ _ (s + 1)]
       ring
   have hg : ∑ t ∈ range (n + 1), (1 / ∑ i ∈ range (t + 1), μ i) / 2 * ‖g t‖ ^ 2 =
       1 / 2 * ∑ t ∈ range (n + 1), ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
@@ -439,11 +450,13 @@ theorem regret_ogd_le_of_quadratic_lower_bound (hc : IsComplete K) (hK : Convex 
   rw [hq, hg, div_div_eq_mul_div _ 2 (μ 0)]
   linear_combination hlast
 
-/-- **The logarithmic regret bound of online gradient descent** for strongly convex losses with
-the constant modulus `α > 0` and the steps `η t = 1 / (α * (t + 1))`. Let `K` be complete and
-convex and `u ∈ K`. If `‖g t‖ ≤ G` and `g t` satisfies the subgradient inequality
-`f t (x t) + ⟪g t, u - x t⟫ + α / 2 * ‖u - x t‖ ^ 2 ≤ f t u` with modulus `α` of the loss `f t` at
-the iterate `x t` for every `t < T`, then `regret f x T u ≤ G ^ 2 / (2 * α) * (1 + log T)`. -/
+/-- **The logarithmic regret bound of online gradient descent** under a quadratic lower bound
+with the constant modulus `α > 0` at the comparator, with the steps `η t = 1 / (α * (t + 1))`.
+Let `K` be complete and convex and `u ∈ K`. If `‖g t‖ ≤ G` and `g t` satisfies the quadratic
+lower bound `f t (x t) + ⟪g t, u - x t⟫ + α / 2 * ‖u - x t‖ ^ 2 ≤ f t u` at the one point `u`
+for every `t < T`, where `x t` is the iterate, then
+`regret f x T u ≤ G ^ 2 / (2 * α) * (1 + log T)`. This holds in particular for `α`-strongly
+convex losses `f t` on `K` with subgradients `g t` at `x t ∈ K` relative to `K`. -/
 theorem regret_ogd_le_mul_one_add_log (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) (g : ℕ → E)
     (f : ℕ → E → ℝ) {α G : ℝ} (hα : 0 < α) {T : ℕ} (hg : ∀ t < T, ‖g t‖ ≤ G) {u : E}
     (hu : u ∈ K)
