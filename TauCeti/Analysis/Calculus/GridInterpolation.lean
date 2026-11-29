@@ -63,8 +63,9 @@ theorem hasDerivAt_stepWeight (τ : ℝ) (n : ℕ) (t : ℝ) : HasDerivAt (stepW
 
 section StepWeightDiffPrimitive
 
-/-- Piecewise quadratic primitive of
-`t ↦ stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))` starting at `0`. -/
+/-- For `τ > 0`, the continuous piecewise quadratic function on `[0, ∞)` starting at `0` whose
+right-hand derivative at `t ≥ 0` is
+`stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))`. -/
 def stepWeightDiffPrimitive {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℝ) (c : ℕ → E) : ℝ → E :=
   gridPiecewise τ fun n t ↦

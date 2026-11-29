@@ -26,10 +26,11 @@ with parameter `m` (`TauCeti.PenalizedConvex`) for all small time steps. Every c
 limit of piecewise constant interpolants of minimizing movements with `τ → 0` is an `EVI_m` solution
 (`TauCeti.isEVISolution_of_forall_mem_moreauYosidaResolvent`), passing
 `TauCeti.PenalizedConvex.apply_le` to the limit via `TauCeti.tendsto_one_add_mul_pow` and
-`TauCeti.tendsto_mul_sum_one_add_mul_pow` to give `TauCeti.isEVISolution_iff_apply_le`. For coercive
-energies, generalized minimizing movements are unique `EVI_m` solutions
-(`TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`,
-`TauCeti.IsGeneralizedMinimizingMovement.eqOn`), giving existence under relative compactness of
+`TauCeti.tendsto_mul_sum_one_add_mul_pow` to give `TauCeti.isEVISolution_iff_apply_le`. For
+`φ_{τ₀}(x₁) > -∞`, generalized minimizing movements for metric convergence are `EVI_m` solutions
+(`TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`), and on metric spaces two generalized
+minimizing movements for metric convergence from the same initial point agree on `[0, ∞)`
+(`TauCeti.IsGeneralizedMinimizingMovement.eqOn`), giving existence under relative compactness of
 bounded sublevel sets (`TauCeti.exists_isEVISolution`).
 
 On a complete pseudometric space without compactness, coercivity (`φ_{τ₀}(x₁) > -∞`) and

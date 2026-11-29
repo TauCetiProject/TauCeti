@@ -55,7 +55,8 @@ namespace TauCeti
 
 section GridPiecewise
 
-/-- Glues a family `g n` along the uniform grid `[n τ, (n + 1) τ)` via `⌊t / τ⌋₊`. -/
+/-- For `τ : ℝ`, glues a family `g : ℕ → ℝ → α` via `t ↦ g ⌊t / τ⌋₊ t`; for `τ > 0`, this
+restricts to `g n` on each uniform grid cell `[n τ, (n + 1) τ)`. -/
 def gridPiecewise {α : Type*} (τ : ℝ) (g : ℕ → ℝ → α) (t : ℝ) : α := g ⌊t / τ⌋₊ t
 
 /-- Unconditional defining equation of `gridPiecewise`. -/
@@ -100,7 +101,8 @@ end GridPiecewise
 
 section StepWeight
 
-/-- Barycentric weight `((n + 1) τ - t) / τ` of the left endpoint on `[n τ, (n + 1) τ]`. -/
+/-- Weight `((n + 1) τ - t) / τ`; for `τ > 0`, this is the barycentric weight of the left endpoint
+on `[n τ, (n + 1) τ]`. -/
 def stepWeight (τ : ℝ) (n : ℕ) (t : ℝ) : ℝ := (((n : ℝ) + 1) * τ - t) / τ
 
 /-- Unconditional defining equation of `stepWeight`. -/
@@ -124,8 +126,8 @@ theorem stepWeight_def (τ : ℝ) (n : ℕ) (t : ℝ) :
 @[simp] theorem stepWeight_apply_zero {τ : ℝ} (hτ : τ ≠ 0) : stepWeight τ 0 0 = 1 := by
   simpa using stepWeight_natCast_mul hτ 0
 
-/-- Barycentric coordinate identity: `stepWeight τ n t` and `1 - stepWeight τ n t` express `t` as
-an affine combination of `n * τ` and `(n + 1) * τ`. -/
+/-- For `τ ≠ 0`, `stepWeight τ n t` and `1 - stepWeight τ n t` express `t` as an affine
+combination of `n * τ` and `(n + 1) * τ`. -/
 theorem stepWeight_mul_add_one_sub_mul {τ : ℝ} (hτ : τ ≠ 0) (n : ℕ) (t : ℝ) :
     stepWeight τ n t * ((n : ℝ) * τ) + (1 - stepWeight τ n t) * (((n : ℝ) + 1) * τ) = t := by
   simp only [stepWeight_def]; field_simp; ring
@@ -150,7 +152,8 @@ section Module
 
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
-/-- Piecewise linear interpolant of `c : ℕ → E` on `n * τ`, affine on `[n τ, (n + 1) τ]`. -/
+/-- Piecewise linear interpolant of `c : ℕ → E` at step `τ`: for `τ ≠ 0` it recovers `c n` at
+`n * τ`, and for `τ > 0` it is affine on each `[n τ, (n + 1) τ]`. -/
 def gridLinearInterpolant (τ : ℝ) (c : ℕ → E) : ℝ → E :=
   gridPiecewise τ fun n t ↦ stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1)
 
@@ -210,7 +213,8 @@ theorem gridLinearInterpolant_eq_of_mem_Icc {τ : ℝ} (hτ : 0 < τ) (c : ℕ �
     gridLinearInterpolant τ c t = stepWeight τ n t • c n + (1 - stepWeight τ n t) • c (n + 1) :=
   gridPiecewise_eq_of_mem_Icc hτ (by simp [hτ.ne']) ht
 
-/-- `gridLinearInterpolant τ` reproduces `n ↦ c₀ + (n : ℝ) • v` as `t ↦ c₀ + (t / τ) • v`. -/
+/-- For `τ ≠ 0`, `gridLinearInterpolant τ` reproduces `n ↦ c₀ + (n : ℝ) • v` as
+`t ↦ c₀ + (t / τ) • v`. -/
 theorem gridLinearInterpolant_natCast_smul {τ : ℝ} (hτ : τ ≠ 0) (c₀ v : E) (t : ℝ) :
     gridLinearInterpolant τ (fun n ↦ c₀ + (n : ℝ) • v) t = c₀ + (t / τ) • v := by
   simp only [gridLinearInterpolant_def, smul_add, smul_smul]
@@ -219,7 +223,7 @@ theorem gridLinearInterpolant_natCast_smul {τ : ℝ} (hτ : τ ≠ 0) (c₀ v :
   have h := stepWeight_mul_add_one_sub_mul hτ ⌊t / τ⌋₊ t; push_cast at h ⊢
   linarith [div_mul_cancel₀ t hτ]
 
-/-- `gridLinearInterpolant τ` reproduces `n ↦ c + m * n` as `t ↦ c + m * (t / τ)`. -/
+/-- For `τ ≠ 0`, `gridLinearInterpolant τ` reproduces `n ↦ c + m * n` as `t ↦ c + m * (t / τ)`. -/
 @[simp] theorem gridLinearInterpolant_affine {τ : ℝ} (hτ : τ ≠ 0) (c m t : ℝ) :
     gridLinearInterpolant τ (fun n ↦ c + m * (n : ℝ)) t = c + m * (t / τ) := by
   simpa only [smul_eq_mul, mul_comm m] using gridLinearInterpolant_natCast_smul hτ c m t
@@ -231,7 +235,8 @@ section Order
 variable {E : Type*} [AddCommMonoid E] [PartialOrder E] [IsOrderedAddMonoid E]
   [Module ℝ E] [PosSMulMono ℝ E]
 
-/-- At `t ≥ 0`, `gridLinearInterpolant τ` is monotone in `c ⌊t / τ⌋₊` and `c ⌈t / τ⌉₊`. -/
+/-- For `τ > 0` and `t ≥ 0`, `gridLinearInterpolant τ` is monotone in `c ⌊t / τ⌋₊` and
+`c ⌈t / τ⌉₊`. -/
 theorem gridLinearInterpolant_le_gridLinearInterpolant {τ : ℝ} (hτ : 0 < τ) {f g : ℕ → E}
     {t : ℝ} (ht : 0 ≤ t) (hfloor : f ⌊t / τ⌋₊ ≤ g ⌊t / τ⌋₊) (hceil : f ⌈t / τ⌉₊ ≤ g ⌈t / τ⌉₊) :
     gridLinearInterpolant τ f t ≤ gridLinearInterpolant τ g t := by
@@ -246,17 +251,20 @@ theorem gridLinearInterpolant_le_gridLinearInterpolant {τ : ℝ} (hτ : 0 < τ)
     rw [ht_eq, gridLinearInterpolant_natCast_mul hτ.ne', gridLinearInterpolant_natCast_mul hτ.ne']
     exact hfloor
 
-/-- At `t ≥ 0`, `gridLinearInterpolant τ` is monotone in the interpolated sequence. -/
+/-- For `τ > 0` and `t ≥ 0`, `gridLinearInterpolant τ` is monotone in the interpolated
+sequence. -/
 theorem gridLinearInterpolant_mono {τ : ℝ} (hτ : 0 < τ) {f g : ℕ → E} (hfg : f ≤ g)
     {t : ℝ} (ht : 0 ≤ t) : gridLinearInterpolant τ f t ≤ gridLinearInterpolant τ g t :=
   gridLinearInterpolant_le_gridLinearInterpolant hτ ht (hfg _) (hfg _)
 
-/-- If `m` lies below `c ⌊t / τ⌋₊` and `c ⌈t / τ⌉₊`, then `m ≤ gridLinearInterpolant τ c t`. -/
+/-- For `τ > 0` and `t ≥ 0`, if `m` lies below `c ⌊t / τ⌋₊` and `c ⌈t / τ⌉₊`, then
+`m ≤ gridLinearInterpolant τ c t`. -/
 theorem le_gridLinearInterpolant {τ : ℝ} (hτ : 0 < τ) {c : ℕ → E} {t : ℝ} (ht : 0 ≤ t) {m : E}
     (hfloor : m ≤ c ⌊t / τ⌋₊) (hceil : m ≤ c ⌈t / τ⌉₊) : m ≤ gridLinearInterpolant τ c t := by
   simpa using gridLinearInterpolant_le_gridLinearInterpolant hτ ht (f := fun _ ↦ m) hfloor hceil
 
-/-- If `c ⌊t / τ⌋₊ ≤ M` and `c ⌈t / τ⌉₊ ≤ M`, then `gridLinearInterpolant τ c t ≤ M`. -/
+/-- For `τ > 0` and `t ≥ 0`, if `c ⌊t / τ⌋₊ ≤ M` and `c ⌈t / τ⌉₊ ≤ M`, then
+`gridLinearInterpolant τ c t ≤ M`. -/
 theorem gridLinearInterpolant_le {τ : ℝ} (hτ : 0 < τ) {c : ℕ → E} {t : ℝ} (ht : 0 ≤ t) {M : E}
     (hfloor : c ⌊t / τ⌋₊ ≤ M) (hceil : c ⌈t / τ⌉₊ ≤ M) : gridLinearInterpolant τ c t ≤ M := by
   simpa using gridLinearInterpolant_le_gridLinearInterpolant hτ ht (g := fun _ ↦ M) hfloor hceil
@@ -306,7 +314,9 @@ section Module
 
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
-/-- Piecewise bilinear interpolant of `a : ℕ → ℕ → E` on `(n * τ, k * η)`. -/
+/-- Piecewise bilinear interpolant of `a : ℕ → ℕ → E` at steps `τ, η`: for `τ, η ≠ 0` it
+recovers `a n k` at `(n * τ, k * η)`, and for `τ, η > 0` it is bilinear on each cell
+`[n τ, (n + 1) τ] × [k η, (k + 1) η]`. -/
 def gridBilinearInterpolant (τ η : ℝ) (a : ℕ → ℕ → E) (s t : ℝ) : E :=
   gridLinearInterpolant η (fun k ↦ gridLinearInterpolant τ (a · k) s) t
 
@@ -412,8 +422,8 @@ section Order
 variable {E : Type*} [AddCommMonoid E] [PartialOrder E] [IsOrderedAddMonoid E]
   [Module ℝ E] [PosSMulMono ℝ E]
 
-/-- At `s, t ≥ 0`, `gridBilinearInterpolant τ η` is monotone in the four corners of the active
-cell. -/
+/-- For `τ, η > 0` and `s, t ≥ 0`, `gridBilinearInterpolant τ η` is monotone in the four corners
+of the active cell. -/
 theorem gridBilinearInterpolant_le_gridBilinearInterpolant {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η)
     {a b : ℕ → ℕ → E} {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
     (h00 : a ⌊s / τ⌋₊ ⌊t / η⌋₊ ≤ b ⌊s / τ⌋₊ ⌊t / η⌋₊)
@@ -433,7 +443,7 @@ theorem gridBilinearInterpolant_le_gridBilinearInterpolant {τ η : ℝ} (hτ : 
     (hceil (f := fun k ↦ gridLinearInterpolant τ (a · k) s)
       (g := fun k ↦ gridLinearInterpolant τ (b · k) s) (hrow h00 h10) (hrow h01 h11))
 
-/-- If `m` lies below all four corners of the active cell at `s, t ≥ 0`, then
+/-- For `τ, η > 0` and `s, t ≥ 0`, if `m` lies below all four corners of the active cell, then
 `m ≤ gridBilinearInterpolant τ η a s t`. -/
 theorem le_gridBilinearInterpolant {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η) {a : ℕ → ℕ → E}
     {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) {m : E}
@@ -443,8 +453,8 @@ theorem le_gridBilinearInterpolant {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η) {
   simpa using gridBilinearInterpolant_le_gridBilinearInterpolant hτ hη hs ht
     (a := fun _ _ ↦ m) h00 h10 h01 h11
 
-/-- If all four corners of the active cell at `s, t ≥ 0` are at most `M`, then so is
-`gridBilinearInterpolant τ η a s t`. -/
+/-- For `τ, η > 0` and `s, t ≥ 0`, if all four corners of the active cell are at most `M`, then
+so is `gridBilinearInterpolant τ η a s t`. -/
 theorem gridBilinearInterpolant_le {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η) {a : ℕ → ℕ → E}
     {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) {M : E}
     (h00 : a ⌊s / τ⌋₊ ⌊t / η⌋₊ ≤ M) (h10 : a (⌊s / τ⌋₊ + 1) ⌊t / η⌋₊ ≤ M)
