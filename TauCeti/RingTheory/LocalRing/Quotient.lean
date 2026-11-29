@@ -269,21 +269,21 @@ theorem map_maximalIdeal_eq_of_quotientMap_bijective (f : R →+* S) {J : Ideal 
   let e : R ⧸ J ≃+* S ⧸ J.map f := RingEquiv.ofBijective _ hbij
   have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr
     (lt_of_le_of_lt hJ (maximalIdeal.isMaximal R).lt_top).ne
+  have : IsLocalRing (R ⧸ J) := .of_surjective' _ Ideal.Quotient.mk_surjective
   have : Nontrivial (S ⧸ J.map f) := e.injective.nontrivial
   have hJS : J.map f ≤ maximalIdeal S := le_maximalIdeal (Ideal.Quotient.nontrivial_iff.mp ‹_›)
   have : IsLocalRing (S ⧸ J.map f) := .of_surjective' _ Ideal.Quotient.mk_surjective
-  have hmaxR : ((maximalIdeal R).map (Ideal.Quotient.mk J)).IsMaximal :=
-    Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by simpa using hJ)
-  have hmaxS : (((maximalIdeal R).map (Ideal.Quotient.mk J)).map e.toRingHom).IsMaximal :=
-    Ideal.map_isMaximal_of_equiv e
-  have heq : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e.toRingHom =
+  have heq : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e =
       (maximalIdeal S).map (Ideal.Quotient.mk (J.map f)) := by
-    rw [eq_maximalIdeal hmaxS, map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
-  have hcomp : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e.toRingHom =
-      ((maximalIdeal R).map f).map (Ideal.Quotient.mk (J.map f)) := by
-    rw [Ideal.map_map, Ideal.map_map]
-    exact congrArg ((maximalIdeal R).map ·) (Ideal.quotientMap_comp_mk H)
-  rw [hcomp] at heq
+    rw [map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
+      map_ringEquiv_maximalIdeal e,
+      map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
+  have he : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map e =
+      ((maximalIdeal R).map (Ideal.Quotient.mk J)).map (Ideal.quotientMap (J.map f) f H) := by
+    ext x
+    simp [Ideal.mem_map_iff_of_surjective _ e.surjective,
+      Ideal.mem_map_iff_of_surjective _ hbij.2, e]
+  rw [he, (maximalIdeal R).map_quotientMap_map_mk f H] at heq
   have hcomap := congrArg (Ideal.comap (Ideal.Quotient.mk (J.map f))) heq
   rwa [Ideal.comap_map_mk (Ideal.map_mono hJ), Ideal.comap_map_mk hJS] at hcomap
 

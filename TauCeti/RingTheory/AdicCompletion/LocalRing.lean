@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.LocalRing.Quotient
 public import TauCeti.RingTheory.RegularLocalRing.Flat
 
-import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.Algebra.Category.Ring.Tower
+import TauCeti.RingTheory.AdicCompletion.Limit
 import TauCeti.RingTheory.AdicCompletion.Localization
 
 /-!
@@ -84,17 +85,19 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
 theorem isLocalHom_evalOneₐ_of_le_maximalIdeal (hI : I ≤ maximalIdeal R) :
     IsLocalHom (evalOneₐ I).toRingHom := by
   have hI_ne : I ≠ ⊤ := (lt_of_le_of_lt hI (maximalIdeal.isMaximal R).lt_top).ne
-  refine ⟨fun x hx ↦ x.isUnit_of_forall_isUnit_evalₐ fun n ↦ ?_⟩
-  rcases n with _ | k
-  · have : Subsingleton (R ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.mpr (by simp)
-    exact isUnit_of_subsingleton _
-  · have : IsLocalHom (Ideal.Quotient.factor (Ideal.pow_le_self k.succ_ne_zero)) :=
-      Ideal.Quotient.isLocalHom_factor _ hI_ne
-    refine isUnit_of_map_unit (Ideal.Quotient.factor (Ideal.pow_le_self k.succ_ne_zero))
-      (evalₐ I (k + 1) x) ?_
-    rwa [← Ideal.Quotient.factor_comp_apply
-      (Ideal.pow_le_pow_right (Nat.succ_le_succ (Nat.zero_le k))) (by simp : I ^ 1 ≤ I),
-      factor_evalₐ (Nat.succ_le_succ (Nat.zero_le k)), factorₐ_evalₐ_one]
+  have hπ : IsLocalHom (evalₐ I 1).toRingHom :=
+    (AdicCompletion.isLimitQuotientPowSuccCone I).isLocalHom_π_app_zero_of_isLocalHom_map
+      fun n ↦ Ideal.Quotient.isLocalHom_factor
+        (Ideal.pow_le_pow_right (I := I) (Nat.succ_le_succ n.le_succ))
+        ((Ideal.pow_le_self n.succ_ne_zero).trans_lt (lt_of_le_of_lt hI
+          (maximalIdeal.isMaximal R).lt_top)).ne
+  have hfac : IsLocalHom (Ideal.Quotient.factor (pow_one I).le) :=
+    Ideal.Quotient.isLocalHom_factor _ hI_ne
+  have hcomp : (Ideal.Quotient.factor (pow_one I).le).comp (evalₐ I 1).toRingHom =
+      (evalOneₐ I).toRingHom :=
+    RingHom.ext fun x ↦ factorₐ_evalₐ_one I x
+  exact hcomp ▸ (inferInstance : IsLocalHom ((Ideal.Quotient.factor (pow_one I).le).comp
+    (evalₐ I 1).toRingHom))
 
 /-- For a local ring `R` and an ideal `I ≤ 𝔪_R`, the canonical map `R → AdicCompletion I R` is a
 local homomorphism. -/
@@ -214,17 +217,15 @@ and `T'` induced by a ring homomorphism `f : T →+* T'` that is an isomorphism 
 for an ideal `J ≤ 𝔪_T` and every `n ≥ 1`. -/
 noncomputable def adicCompletionMaximalIdealRingEquivOfQuotientMap :
     AdicCompletion (maximalIdeal T) T ≃+* AdicCompletion (maximalIdeal T') T' :=
-  letI : Algebra T T' := f.toAlgebra
-  have hle : maximalIdeal T ≤ (maximalIdeal T').comap (Algebra.ofId T T') := fun x hx ↦ by
-    rw [Ideal.mem_comap, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
+  have hle : maximalIdeal T ≤ (maximalIdeal T').comap f.toIntAlgHom := fun x hx ↦ by
+    rw [Ideal.mem_comap, RingHom.toIntAlgHom_apply]
     exact f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij hx
   (AlgEquiv.ofBijective
-    (mapₐ (Algebra.ofId T T') hle)
+    (mapₐ f.toIntAlgHom hle)
     (AdicCompletion.mapₐ_maximalIdeal_bijective_of_quotientMap_pow_bijective
-      (Algebra.ofId T T') hle hJ
+      f.toIntAlgHom hle hJ
       (fun n hn ↦ f.quotientMap_bijective_congr
-        ((Algebra.toRingHom_ofId T').trans (RingHom.algebraMap_toAlgebra f)).symm rfl rfl
-        (hbij n hn)))).toRingEquiv
+        (RingHom.ext (RingHom.toIntAlgHom_apply f)).symm rfl rfl (hbij n hn)))).toRingEquiv
 
 /-- Modulo `𝔪_{T'} ^ n`, `adicCompletionMaximalIdealRingEquivOfQuotientMap f` is the quotient map
 induced by `f`. -/
@@ -236,24 +237,19 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
         (Ideal.pow_le_comap_pow_of_le_comap f
           (f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij) n)
         (evalₐ (maximalIdeal T) n x) := by
-  let : Algebra T T' := f.toAlgebra
   rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
     AlgEquiv.ofBijective_apply, evalₐ_mapₐ]
   obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (evalₐ (maximalIdeal T) n x)
   rw [← ht, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
-  exact congrArg (Ideal.Quotient.mk _)
-    (RingHom.congr_fun ((Algebra.toRingHom_ofId T').trans (RingHom.algebraMap_toAlgebra f)) t)
+  rfl
 
 /-- On elements of `T`, `adicCompletionMaximalIdealRingEquivOfQuotientMap f` applies `f`. -/
 @[simp]
 theorem adicCompletionMaximalIdealRingEquivOfQuotientMap_of (x : T) :
     f.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ hbij (of (maximalIdeal T) T x) =
       of (maximalIdeal T') T' (f x) := by
-  let : Algebra T T' := f.toAlgebra
   rw [adicCompletionMaximalIdealRingEquivOfQuotientMap, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.ofBijective_apply, mapₐ_of]
-  exact congrArg (of (maximalIdeal T') T')
-    (RingHom.congr_fun ((Algebra.toRingHom_ofId T').trans (RingHom.algebraMap_toAlgebra f)) x)
+    AlgEquiv.ofBijective_apply, mapₐ_of, RingHom.toIntAlgHom_apply]
 
 /-- Composing two maximal-ideal completion ring isomorphisms induced by `f` and `g` yields the
 isomorphism induced by `h = g.comp f`. -/

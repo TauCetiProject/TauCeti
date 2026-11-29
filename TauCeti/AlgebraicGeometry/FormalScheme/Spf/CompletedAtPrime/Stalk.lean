@@ -284,14 +284,18 @@ private theorem quotientMap_localizationToStalk_surjective_ideal_pow (n : ℕ) :
       (colimit.ι (completedNeighbourhoodDiagram p) f).hom
   obtain ⟨y, hy'⟩ := CompletedAway.exists_sub_algebraMap_mem_map_pow A f.elem n x
   refine ⟨Ideal.Quotient.mk _
-    ((p : PrimeSpectrum A).asIdeal.localizationAwayToAtPrime f.elem f.notMem y), ?_⟩
+    (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+      (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+      (Submonoid.powers_le.mpr f.notMem) y), ?_⟩
   rw [Ideal.quotientMap_mk]
   have hcomp : φ.comp (algebraMap A (CompletedAway A f.elem)) = toStalk p :=
     RingHom.ext fun a ↦ (toStalk_eq_completedNeighbourhoodColimitIso p f a).symm
   have hmem := Ideal.mem_map_of_mem φ hy'
   rw [Ideal.map_map, hcomp] at hmem
   have hsub : localizationToStalk p
-        ((p : PrimeSpectrum A).asIdeal.localizationAwayToAtPrime f.elem f.notMem y) - φ x =
+        (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+          (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+          (Submonoid.powers_le.mpr f.notMem) y) - φ x =
       -φ (x - algebraMap (Localization.Away f.elem) (CompletedAway A f.elem) y) := by
     rw [map_sub, neg_sub]
     exact congrArg (· - φ x) (localizationToStalk_away p f y)
@@ -524,12 +528,20 @@ theorem stalkQuotientEquivQuotientLocalization_mk_toStalk {J : Ideal A} (hJ : Is
   rw [stalkQuotientEquivQuotientLocalization, RingEquiv.trans_apply, hsymm]
   exact localizationQuotientEquivQuotientLocalization_algebraMap p Q hQ a
 
+private theorem toRingHom_ofId_stalkAlgebra :
+    (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)).toRingHom =
+      stalkToCompletedAtPrime p :=
+  (Algebra.toRingHom_ofId _).trans (RingHom.algebraMap_toAlgebra _)
+
 private theorem ideal_map_toStalk_le_comap_ofId (I : Ideal A) :
     I.map (toStalk p) ≤
       (I.map (algebraMap A (CompletedAtPrime p))).comap
         (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)) := by
   refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
-  rw [Ideal.mem_comap, Ideal.mem_comap, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
+  have hmem : Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p) (toStalk p x) =
+      stalkToCompletedAtPrime p (toStalk p x) :=
+    RingHom.congr_fun (toRingHom_ofId_stalkAlgebra p) (toStalk p x)
+  rw [Ideal.mem_comap, Ideal.mem_comap, hmem]
   exact (map_stalkToCompletedAtPrime_map p I) ▸
     Ideal.mem_map_of_mem (stalkToCompletedAtPrime p) (Ideal.mem_map_of_mem (toStalk p) hx)
 
@@ -544,14 +556,26 @@ noncomputable def stalkAdicCompletionEquivCompletedAtPrime {I : Ideal A} (hI : I
     have hq := quotientMap_stalkToCompletedAtPrime_bijective_of_isOpen p ((isAdic_iff.mp hI).1 n)
       (H := map_stalkToCompletedAtPrime_map p (I ^ n) ▸ Ideal.le_comap_map)
     exact RingHom.quotientMap_bijective_congr (stalkToCompletedAtPrime p)
-      ((Algebra.toRingHom_ofId (CompletedAtPrime p)).trans
-        (RingHom.algebraMap_toAlgebra (stalkToCompletedAtPrime p))).symm
+      (toRingHom_ofId_stalkAlgebra p).symm
       (Ideal.map_pow _ _ _) (Ideal.map_pow _ _ _) hq
   (AlgEquiv.ofBijective _ hbij).toRingEquiv.trans
     (RingEquiv.ofBijective
       (algebraMap (CompletedAtPrime p)
         (AdicCompletion (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)))
       (AdicCompletion.of_bijective _ _)).symm
+
+private theorem of_stalkAdicCompletionEquivCompletedAtPrime {I : Ideal A} (hI : IsAdic I)
+    (x : AdicCompletion (I.map (toStalk p)) ((Spf A).presheaf.stalk p)) :
+    AdicCompletion.of (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)
+        (stalkAdicCompletionEquivCompletedAtPrime p hI x) =
+      AdicCompletion.mapₐ (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p))
+        (ideal_map_toStalk_le_comap_ofId p I) x := by
+  have := isAdicComplete_completedAtPrime p hI
+  rw [stalkAdicCompletionEquivCompletedAtPrime, RingEquiv.trans_apply]
+  exact (RingEquiv.ofBijective
+    (algebraMap (CompletedAtPrime p)
+      (AdicCompletion (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)))
+    (AdicCompletion.of_bijective _ _)).apply_symm_apply _
 
 /-- On elements of `𝒪_{Spf A, p}`, `stalkAdicCompletionEquivCompletedAtPrime` applies
 `stalkToCompletedAtPrime p`. -/
@@ -561,12 +585,11 @@ theorem stalkAdicCompletionEquivCompletedAtPrime_of {I : Ideal A} (hI : IsAdic I
     stalkAdicCompletionEquivCompletedAtPrime p hI
         (AdicCompletion.of (I.map (toStalk p)) ((Spf A).presheaf.stalk p) s) =
       stalkToCompletedAtPrime p s := by
-  simp only [stalkAdicCompletionEquivCompletedAtPrime, RingEquiv.trans_apply,
-    RingEquiv.symm_apply_eq, AlgEquiv.coe_toRingEquiv, AlgEquiv.ofBijective_apply,
-    AdicCompletion.mapₐ_of]
-  exact congrArg (AdicCompletion.of _ _) (RingHom.congr_fun
-    ((Algebra.toRingHom_ofId (CompletedAtPrime p)).trans
-      (RingHom.algebraMap_toAlgebra (stalkToCompletedAtPrime p))) s)
+  have := isAdicComplete_completedAtPrime p hI
+  refine (AdicCompletion.of_bijective
+    (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)).1 ?_
+  rw [of_stalkAdicCompletionEquivCompletedAtPrime, AdicCompletion.mapₐ_of]
+  exact congrArg (AdicCompletion.of _ _) (RingHom.congr_fun (toRingHom_ofId_stalkAlgebra p) s)
 
 /-- Modulo `(I Â_𝔭) ^ n`, `stalkAdicCompletionEquivCompletedAtPrime` reduces to the quotient map
 induced by `stalkToCompletedAtPrime p` on `AdicCompletion.evalₐ (I 𝒪_{Spf A, p}) n`. -/
@@ -582,21 +605,11 @@ theorem mk_stalkAdicCompletionEquivCompletedAtPrime {I : Ideal A} (hI : IsAdic I
           (Ideal.le_comap_pow _ n))
         (AdicCompletion.evalₐ (I.map (toStalk p)) n x) := by
   have := isAdicComplete_completedAtPrime p hI
-  rw [← AdicCompletion.evalₐ_of (I.map (algebraMap A (CompletedAtPrime p))) n]
-  have hof : AdicCompletion.of (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)
-      (stalkAdicCompletionEquivCompletedAtPrime p hI x) =
-      AdicCompletion.mapₐ (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p))
-        (ideal_map_toStalk_le_comap_ofId p I) x := by
-    rw [stalkAdicCompletionEquivCompletedAtPrime, RingEquiv.trans_apply]
-    exact (RingEquiv.ofBijective
-      (algebraMap (CompletedAtPrime p)
-        (AdicCompletion (I.map (algebraMap A (CompletedAtPrime p))) (CompletedAtPrime p)))
-      (AdicCompletion.of_bijective _ _)).apply_symm_apply _
+  rw [← AdicCompletion.evalₐ_of (I.map (algebraMap A (CompletedAtPrime p))) n,
+    of_stalkAdicCompletionEquivCompletedAtPrime, AdicCompletion.evalₐ_mapₐ]
   obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (I.map (toStalk p)) n x)
-  rw [hof, AdicCompletion.evalₐ_mapₐ, ← hs, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
-  exact congrArg (Ideal.Quotient.mk _) (RingHom.congr_fun
-    ((Algebra.toRingHom_ofId (CompletedAtPrime p)).trans
-      (RingHom.algebraMap_toAlgebra (stalkToCompletedAtPrime p))) s)
+  rw [← hs, Ideal.quotientMap_mk, Ideal.quotientMap_mk]
+  exact congrArg (Ideal.Quotient.mk _) (RingHom.congr_fun (toRingHom_ofId_stalkAlgebra p) s)
 
 end Quotients
 

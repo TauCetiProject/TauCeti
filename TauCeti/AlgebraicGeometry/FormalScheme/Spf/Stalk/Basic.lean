@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Height
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Basic
-public import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Localization
@@ -245,9 +246,7 @@ theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
 /-- The canonical ring homomorphism `A →+* 𝒪_{Spf A, p}` sending `a ∈ A` to the germ at `p` of the
 corresponding global section of `Spf A`. -/
 noncomputable def toStalk : A →+* (Spf A).presheaf.stalk p :=
-  have := (IsAdicRing.ideal_spec A).2.1.isAdicComplete
-  ((globalSectionsIso (IsAdicRing.ideal_spec A).2.1).inv ≫
-    (Spf A).presheaf.germ ⊤ p trivial).hom
+  ((topSectionsIso A).inv ≫ (Spf A).presheaf.germ ⊤ p trivial).hom
 
 /-- Defining formula for `toStalk p`: the germ at `p` of the global section corresponding to
 `a ∈ A`. -/
@@ -256,6 +255,7 @@ theorem toStalk_def (a : A) :
       have := (IsAdicRing.ideal_spec A).2.1.isAdicComplete
       (Spf A).presheaf.germ ⊤ p trivial
         ((globalSectionsIso (IsAdicRing.ideal_spec A).2.1).inv a) := by
+  rw [toStalk, topSectionsIso_def]
   rfl
 
 /-- On any basic open neighbourhood `D(f)` of `p`, `toStalk p a` is the germ at `p` of the image
@@ -264,20 +264,12 @@ theorem toStalk_eq_germ (f : BasicNeighbourhood p) (a : A) :
     toStalk p a = (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
       ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv
         (algebraMap A (CompletedAway A f.elem) a)) := by
-  have := (IsAdicRing.ideal_spec A).2.1.isAdicComplete
-  have h1 := globalSectionsIso_inv_comp_basicOpenSectionsIso_hom
-    (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem
-  have h2 : (globalSectionsIso (IsAdicRing.ideal_spec A).2.1).inv ≫
-      TopCat.Presheaf.germ (structureSheaf (IsAdicRing.ideal_spec A).2.1).obj ⊤ p trivial =
-      CommRingCat.ofHom (algebraMap A (CompletedAway A f.elem)) ≫
-        (basicOpenSectionsIso _ (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
-        TopCat.Presheaf.germ (structureSheaf _).obj (basicOpen f.elem) p
-          (mem_basicOpen.mpr f.notMem) := by
-    rw [← h1, Category.assoc, Category.assoc, Iso.hom_inv_id_assoc]
-    exact congrArg ((globalSectionsIso _).inv ≫ ·)
-      (TopCat.Presheaf.germ_res (structureSheaf _).obj (homOfLE (le_top : basicOpen f.elem ≤ ⊤)) p
-        (mem_basicOpen.mpr f.notMem)).symm
-  exact ConcreteCategory.congr_hom h2 a
+  have hres := ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f.elem) a
+  have hgerm := TopCat.Presheaf.germ_res_apply (Spf A).presheaf
+    (homOfLE (le_top : basicOpen f.elem ≤ ⊤)) p (mem_basicOpen.mpr f.notMem)
+    ((topSectionsIso A).inv a)
+  exact ((congrArg ((Spf A).presheaf.germ (basicOpen f.elem) p
+    (mem_basicOpen.mpr f.notMem)) hres).trans hgerm).symm
 
 /-- Through the identification of the stalk with `colim_{f ∉ 𝔭} A_{f}`, `toStalk p a` is the image
 of `a ∈ A` from any completed localisation `A_{f}` with `f ∉ 𝔭`. -/
@@ -328,14 +320,18 @@ sends an element of `A_f` (`f ∉ 𝔭`) to its image from the completed localis
 theorem localizationToStalk_away (f : BasicNeighbourhood p)
     (y : Localization.Away f.elem) :
     localizationToStalk p
-        ((p : PrimeSpectrum A).asIdeal.localizationAwayToAtPrime f.elem f.notMem y) =
+        (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+          (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+          (Submonoid.powers_le.mpr f.notMem) y) =
       (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
         (IsAdicRing.ideal_spec A).1).hom
         (colimit.ι (completedNeighbourhoodDiagram p) f
           (algebraMap (Localization.Away f.elem) (CompletedAway A f.elem) y)) := by
   let lhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
     (localizationToStalk p).comp
-      ((p : PrimeSpectrum A).asIdeal.localizationAwayToAtPrime f.elem f.notMem)
+      (IsLocalization.map (T := (p : PrimeSpectrum A).asIdeal.primeCompl)
+        (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (RingHom.id A)
+        (Submonoid.powers_le.mpr f.notMem))
   let rhs : Localization.Away f.elem →+* (Spf A).presheaf.stalk p :=
     ((completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
       (IsAdicRing.ideal_spec A).1).hom.hom.comp
@@ -345,7 +341,7 @@ theorem localizationToStalk_away (f : BasicNeighbourhood p)
     (IsLocalization.ringHom_ext (Submonoid.powers f.elem) (j := lhs) (k := rhs)
       (RingHom.ext fun a ↦ ?_)) y
   have hl : lhs (algebraMap A _ a) = toStalk p a := by
-    simp only [lhs, RingHom.comp_apply, Ideal.localizationAwayToAtPrime_algebraMap,
+    simp only [lhs, RingHom.comp_apply, IsLocalization.map_eq, RingHom.id_apply,
       localizationToStalk_algebraMap_eq_toStalk]
   have hr : rhs (algebraMap A _ a) =
       (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1

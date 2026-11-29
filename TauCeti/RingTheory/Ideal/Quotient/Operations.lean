@@ -43,7 +43,9 @@ element of `S` is congruent modulo `J` to an image under `f`
 bijective for every ideal `J ≥ K` (`RingHom.quotientMap_bijective_of_le`), bijectivity transports
 along equal homomorphisms and source and target ideals (`RingHom.quotientMap_bijective_congr`),
 and bijectivity modulo zero ideals implies bijectivity of the underlying homomorphism
-(`RingHom.bijective_of_quotientMap_bot_bijective`).
+(`RingHom.bijective_of_quotientMap_bot_bijective`). Pushing an ideal into `R ⧸ K` and then along
+`Ideal.quotientMap` agrees with pushing along `f` and then into `S ⧸ L`
+(`Ideal.map_quotientMap_map_mk`).
 
 An action of a monoid by ring automorphisms preserving a two-sided ideal `I` descends to an action
 on the quotient by `I` (`MonoidHom.quotientRingAut`), assembled from Mathlib's
@@ -233,6 +235,14 @@ theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommR
   · simp [mul_comm]
   · simp [Quotient.mkₐ_eq_mk, ← Quotient.mk_eq_mk]
 
+/-- Pushing an ideal `I` of `R` into `R ⧸ K` and then along `Ideal.quotientMap L f H` agrees with
+pushing `I` along `f` and then into `S ⧸ L`. -/
+theorem map_quotientMap_map_mk {R S : Type*} [Ring R] [Ring S] (I : Ideal R)
+    {K : Ideal R} {L : Ideal S} [K.IsTwoSided] [L.IsTwoSided] (f : R →+* S)
+    (H : K ≤ L.comap f) :
+    (I.map (Quotient.mk K)).map (quotientMap L f H) = (I.map f).map (Quotient.mk L) := by
+  rw [map_map, map_map, quotientMap_comp_mk H]
+
 end Ideal
 
 namespace MonoidHom
@@ -292,22 +302,24 @@ theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
     {HJ : J ≤ (J.map f).comap f} :
     Function.Bijective (Ideal.quotientMap (J.map f) f HJ) := by
   let e : R ⧸ K ≃+* S ⧸ K.map f := RingEquiv.ofBijective _ hbij
-  refine ⟨Ideal.quotientMap_injective' fun r hr ↦ ?_, fun y ↦ ?_⟩
-  · have hmap : (J.map (Ideal.Quotient.mk K)).map e.toRingHom =
-        (J.map f).map (Ideal.Quotient.mk (K.map f)) := by
-      rw [Ideal.map_map, Ideal.map_map]
-      exact congrArg (J.map ·) (Ideal.quotientMap_comp_mk HK)
-    have hmem : e (Ideal.Quotient.mk K r) ∈ (J.map (Ideal.Quotient.mk K)).map e.toRingHom :=
-      hmap ▸ Ideal.mem_map_of_mem _ hr
-    exact Ideal.comap_map_mk hKJ ▸
-      (Ideal.comap_map_of_bijective e.toRingHom e.bijective
-        (I := J.map (Ideal.Quotient.mk K)) ▸ hmem)
-  · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨r, hr⟩ := Ideal.exists_sub_mem_of_surjective_quotient_mk_comp
-      (hbij.2.comp Ideal.Quotient.mk_surjective) s
-    exact ⟨Ideal.Quotient.mk J r, by
-      rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
-      simpa [neg_sub] using neg_mem (Ideal.map_mono hKJ hr)⟩
+  have he : (e : R ⧸ K →+* S ⧸ K.map f) = Ideal.quotientMap (K.map f) f HK :=
+    RingHom.ext fun _ ↦ rfl
+  let e' : R ⧸ J ≃+* S ⧸ J.map f :=
+    (DoubleQuot.quotQuotEquivQuotOfLE hKJ).symm.trans
+      ((Ideal.quotientEquiv (J.map (Ideal.Quotient.mk K))
+          ((J.map f).map (Ideal.Quotient.mk (K.map f))) e
+          (by rw [he, J.map_quotientMap_map_mk f HK])).trans
+        (DoubleQuot.quotQuotEquivQuotOfLE (Ideal.map_mono hKJ)))
+  have hcomp : ⇑(Ideal.quotientMap (J.map f) f HJ) = e' := by
+    ext x
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+    dsimp only [e', RingEquiv.trans_apply]
+    rw [DoubleQuot.quotQuotEquivQuotOfLE_symm_mk,
+      show DoubleQuot.quotQuotMk K J r = Ideal.Quotient.mk _ (Ideal.Quotient.mk K r) from rfl,
+      Ideal.quotientEquiv_mk, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk,
+      Ideal.quotientMap_mk]
+    exact (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (f r) (Ideal.map_mono hKJ)).symm
+  exact hcomp ▸ e'.bijective
 
 /-- Bijectivity of `Ideal.quotientMap` is preserved under rewriting equal homomorphisms and source
 and target ideals. -/
