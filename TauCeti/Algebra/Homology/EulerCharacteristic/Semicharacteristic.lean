@@ -156,7 +156,7 @@ variable (C : CochainComplex (ModuleCat.{v} R) ℤ)
 
 /-- Over the zero ring every module has finrank one, so no summand vanishes and the total `finsum`
 defining the semicharacteristic takes its junk value zero. -/
-private lemma semicharacteristic_of_subsingleton [Subsingleton R] (m : ℤ) :
+private lemma semicharacteristic_eq_zero_of_subsingleton [Subsingleton R] (m : ℤ) :
     C.semicharacteristic m = 0 :=
   finsum_mem_eq_zero_of_infinite (by
     simpa [Function.support, Module.finrank_subsingleton] using Set.Iic_infinite m)
@@ -197,10 +197,10 @@ theorem semicharacteristic_eq_sum_Icc [Nontrivial R] (a m : ℤ) [C.IsGE a] :
   exact ⟨(Finset.mem_Icc.1 hq).2, hq'⟩
 
 /-- The semicharacteristic vanishes at every cutoff below the lowest possibly nonzero degree. -/
-theorem semicharacteristic_of_lt {a m : ℤ} [C.IsGE a] (h : m < a) :
+theorem semicharacteristic_eq_zero_of_lt {a m : ℤ} [C.IsGE a] (h : m < a) :
     C.semicharacteristic m = 0 := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · exact C.semicharacteristic_of_subsingleton m
+  · exact C.semicharacteristic_eq_zero_of_subsingleton m
   rw [C.semicharacteristic_eq_sum_Icc a m, Finset.Icc_eq_empty_of_lt h, Finset.sum_empty]
 
 /-- Raising the cutoff by one adds the signed dimension of the cohomology in the new degree. -/
@@ -220,7 +220,7 @@ homology Euler characteristic of `C`. -/
 theorem semicharacteristic_eq_homologyEulerChar {b m : ℤ} [C.IsLE b] (h : b ≤ m) :
     C.semicharacteristic m = C.homologyEulerChar := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · rw [C.semicharacteristic_of_subsingleton m, HomologicalComplex.homologyEulerChar,
+  · rw [C.semicharacteristic_eq_zero_of_subsingleton m, HomologicalComplex.homologyEulerChar,
       GradedObject.eulerChar, finsum_of_infinite_support]
     simpa [Function.support, Module.finrank_subsingleton] using Set.infinite_univ
   rw [semicharacteristic_def, finsum_mem_def, HomologicalComplex.homologyEulerChar,
@@ -236,7 +236,7 @@ theorem semicharacteristic_eq_homologyEulerChar {b m : ℤ} [C.IsLE b] (h : b �
 theorem semicharacteristic_eq_zero_of_isZero {C : CochainComplex (ModuleCat.{v} R) ℤ}
     (hC : IsZero C) (m : ℤ) : C.semicharacteristic m = 0 := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · exact C.semicharacteristic_of_subsingleton m
+  · exact C.semicharacteristic_eq_zero_of_subsingleton m
   exact finsum_mem_of_eqOn_zero fun q _ ↦
     C.semicharacteristic_summand_eq_zero ((HomologicalComplex.homologyFunctor _ _ q).map_isZero hC)
 
@@ -252,7 +252,7 @@ theorem semicharacteristic_single [Nontrivial R] (V : ModuleCat.{v} R) (p m : �
       (Finset.mem_Icc.2 ⟨le_rfl, h⟩) fun q _ hq ↦ semicharacteristic_summand_eq_zero _
         (HomologicalComplex.isZero_single_obj_homology _ _ _ _ hq),
       (HomologicalComplex.singleObjHomologySelfIso _ p V).toLinearEquiv.finrank_eq]
-  · exact semicharacteristic_of_lt _ (a := p) (not_le.1 h)
+  · exact semicharacteristic_eq_zero_of_lt _ (a := p) (not_le.1 h)
 
 /-- For a complex with cohomology concentrated in degrees `≥ 0`, such as the cochains of a space
 with local coefficients, the semicharacteristic with cutoff `1` is `dim H⁰ - dim H¹`. -/
@@ -260,7 +260,7 @@ theorem semicharacteristic_one [C.IsGE 0] :
     C.semicharacteristic 1 =
       Module.finrank R (C.homology 0) - Module.finrank R (C.homology 1) := by
   rcases subsingleton_or_nontrivial R with _ | _
-  · simp [C.semicharacteristic_of_subsingleton]
+  · simp [C.semicharacteristic_eq_zero_of_subsingleton]
   rw [C.semicharacteristic_eq_sum_Icc 0 1, show Finset.Icc (0 : ℤ) 1 = {0, 1} by decide,
     Finset.sum_pair zero_ne_one, Int.negOnePow_zero, Int.negOnePow_one]
   simp [sub_eq_add_neg]
@@ -291,7 +291,7 @@ theorem semicharacteristic_biprod (C D : CochainComplex (ModuleCat.{v} R) ℤ) (
 
 /-- The semicharacteristic is additive on finite biproducts of complexes whose cohomology is
 bounded below and finitely generated in the degrees below the cutoff. -/
-theorem semicharacteristic_biproduct {ι : Type} [Fintype ι]
+theorem semicharacteristic_biproduct {ι : Type*} [Fintype ι]
     (C : ι → CochainComplex (ModuleCat.{v} R) ℤ) [HasBiproduct C] (a : ι → ℤ) (m : ℤ)
     [∀ i, (C i).IsGE (a i)]
     (hC : ∀ i, ∀ q ≤ m, Module.Finite R ((C i).homology q)) :
@@ -299,6 +299,15 @@ theorem semicharacteristic_biproduct {ι : Type} [Fintype ι]
   have h : ∀ q ∈ Set.Iic m, (q.negOnePow : ℤ) * Module.finrank R ((⨁ C).homology q) =
       ∑ i, (q.negOnePow : ℤ) * Module.finrank R ((C i).homology q) := fun q hq ↦ by
     have := fun i ↦ hC i q hq
+    -- `PreservesFiniteBiproducts` only covers index types in `Type`, so build the instance for
+    -- `ι` directly from additivity of the homology functor.
+    have : PreservesBiproduct C (HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) q) :=
+      ⟨fun {b} hb ↦ ⟨isBilimitOfTotal _ (by
+        have := congrArg (HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) q).map
+          (IsBilimit.total hb)
+        rw [Functor.map_sum, CategoryTheory.Functor.map_id] at this
+        simp only [CategoryTheory.Functor.map_comp] at this
+        exact this)⟩⟩
     have e : (⨁ C).homology q ≅ ⨁ fun i ↦ (C i).homology q :=
       (HomologicalComplex.homologyFunctor _ _ q).mapBiproduct C
     rw [e.toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct, Nat.cast_sum, Finset.mul_sum]
