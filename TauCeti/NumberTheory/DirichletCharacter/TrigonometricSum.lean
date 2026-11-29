@@ -86,15 +86,12 @@ theorem gaussSum_stdAddChar_mulShift (χ : DirichletCharacter ℂ q) (n : ℤ) :
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [AddChar.mulShift_apply, TauCeti.stdAddChar_intCast_mul]
 
-private lemma sum_mul_sum_Ioc_stdAddChar_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (p : ℂ → ℂ) :
-    (∑ b : ZMod q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * b))) =
-      ∑ b ∈ Ico 1 q, χ⁻¹ b *
-        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))) := by
+private lemma sum_mul_sum_Ioc_proj (hq : 2 ≤ q) (M : ℤ) (N : ℕ) (f : ℤ → ZMod q → ℂ) :
+    (∑ b : ZMod q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), f n b) =
+      ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), f n (b : ZMod q) := by
   simpa only [ZMod.natCast_zmod_val] using
     ZMod.sum_val_eq_sum_Ico_one (n := q)
-      (fun b ↦ χ⁻¹ (b : ZMod q) *
-        ∑ n ∈ Ioc M (M + N), p (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))))
+      (fun b ↦ χ⁻¹ (b : ZMod q) * ∑ n ∈ Ioc M (M + N), f n (b : ZMod q))
       (by simp [χ⁻¹.map_zero' (by omega)])
 
 /-- **Gauss-sum expansion of a character interval sum:** for `χ` primitive modulo `q ≥ 2`, `M : ℤ`,
@@ -105,18 +102,19 @@ theorem intervalSum_eq_inv_gaussSum_mul_sum (hχ : χ.IsPrimitive) (hq : 2 ≤ q
   have htau : gaussSum χ⁻¹ ZMod.stdAddChar ≠ 0 :=
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have hshift (n : ℤ) : χ n * gaussSum χ⁻¹ ZMod.stdAddChar =
-      ∑ b : ZMod q, χ⁻¹ b * ZMod.stdAddChar ((n : ZMod q) * b) := by
+      ∑ b : ZMod q, χ⁻¹ b * TauCeti.expTwoPiI ((b.val : ℝ) * n / q) := by
     have h := gaussSum_mulShift_of_isPrimitive (ZMod.stdAddChar (N := q)) hχ.inv (n : ZMod q)
     rw [inv_inv, gaussSum_stdAddChar_mulShift] at h
-    simpa only [TauCeti.stdAddChar_intCast_mul] using h.symm
+    exact h.symm
   have hprod : χ.intervalSum M N * gaussSum χ⁻¹ ZMod.stdAddChar =
       ∑ b ∈ Ico 1 q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((b : ℝ) * n / q) := by
     rw [intervalSum_def, sum_mul]
     simp_rw [hshift]
     rw [sum_comm]
     simp_rw [← mul_sum]
-    simpa only [id_eq, TauCeti.stdAddChar_intCast_mul_natCast] using
-      sum_mul_sum_Ioc_stdAddChar_proj (χ := χ) hq M N id
+    rw [sum_mul_sum_Ioc_proj hq M N (fun n b ↦ TauCeti.expTwoPiI ((b.val : ℝ) * n / q))]
+    refine sum_congr rfl fun b hb ↦ ?_
+    simp only [ZMod.val_natCast_of_lt (mem_Ico.mp hb).2]
   rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hprod]
 
 /-- For an even primitive character `χ` modulo `q ≥ 2`, only the cosine terms survive in the
@@ -129,7 +127,7 @@ theorem Even.intervalSum_eq_inv_gaussSum_mul_sum_cos (hχe : χ.Even) (hχ : χ.
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have hre := hχe.intervalSum_mul_gaussSum_eq_sum_re hχ ZMod.stdAddChar M N
   simp only [Complex.ofReal_sum,
-    sum_mul_sum_Ioc_stdAddChar_proj hq M N (fun z : ℂ ↦ (z.re : ℂ)),
+    sum_mul_sum_Ioc_proj hq M N (fun n b ↦ ((ZMod.stdAddChar ((n : ZMod q) * b)).re : ℂ)),
     TauCeti.re_stdAddChar_intCast_mul_natCast] at hre
   rw [eq_inv_mul_iff_mul_eq₀ htau, mul_comm, hre]
 
@@ -147,7 +145,7 @@ theorem Odd.intervalSum_eq_inv_gaussSum_mul_sum_sin (hχo : χ.Odd) (hχ : χ.Is
     gaussSum_inv_ne_zero_of_isPrimitive hχ (ZMod.isPrimitive_stdAddChar q)
   have him := hχo.intervalSum_mul_gaussSum_eq_I_mul_sum_im hχ ZMod.stdAddChar M N
   simp only [Complex.ofReal_sum,
-    sum_mul_sum_Ioc_stdAddChar_proj hq M N (fun z : ℂ ↦ (z.im : ℂ)),
+    sum_mul_sum_Ioc_proj hq M N (fun n b ↦ ((ZMod.stdAddChar ((n : ZMod q) * b)).im : ℂ)),
     TauCeti.im_stdAddChar_intCast_mul_natCast] at him
   rw [mul_assoc, eq_inv_mul_iff_mul_eq₀ htau, mul_comm, him]
 

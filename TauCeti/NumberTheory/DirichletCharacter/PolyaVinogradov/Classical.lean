@@ -10,8 +10,6 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
 
-import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosecantSum
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
@@ -32,9 +30,8 @@ discrete Fourier inversion `DirichletCharacter.norm_sum_range_add_le_fourier` to
   `‖S_χ(M, N)‖ ≤ (√q)⁻¹ * ∑_{1 ≤ b < q} ‖∑_{j=0}^{N-1} e(b * (M + 1 + j) / q)‖`,
 
 where each inner geometric sum has modulus at most `min N (sin (π * b / q))⁻¹`
-(`TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq` and `Real.abs_sin_le_one`, together with the
-triangle inequality). Dropping the length cap (`min_le_right`) and applying Pomerance's
-cosecant-sum inequality `TauCeti.sum_Ico_inv_sin_pi_mul_div_lt` yields
+(`ZMod.norm_sum_range_stdAddChar_mul_add_le_min`). Dropping the length cap (`min_le_right`) and
+applying Pomerance's cosecant-sum inequality `TauCeti.sum_Ico_inv_sin_pi_mul_div_lt` yields
 
   `‖S_χ(M, N)‖ < (2 / π) * √q * (log q + log (4 / π) + π ^ 2 / (12 * q ^ 2))`,
 
@@ -89,26 +86,6 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharac
   have hχ₀ : χ ≠ 1 := fun h ↦ by
     have := hχ.eq_one_iff.mp h
     omega
-  have hterm (k : ZMod q) (hk : k ∈ univ.erase (0 : ZMod q)) :
-      ‖∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q)))‖ ≤
-        min (N : ℝ) (Real.sin (π * k.val / q))⁻¹ := by
-    have hk₀ : k ≠ 0 := (mem_erase.mp hk).1
-    have hval_pos : 1 ≤ k.val := ZMod.val_pos.mpr hk₀
-    have hval_lt : k.val < q := ZMod.val_lt k
-    have hsum : ∑ j ∈ range N, ZMod.stdAddChar (k * ((M : ZMod q) + 1 + (j : ZMod q))) =
-        ∑ n ∈ Ioc M (M + N), TauCeti.expTwoPiI ((k.val : ℝ) * n / q) := by
-      rw [Finset.sum_Ioc_int_add_eq_sum_range]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [mul_comm k, ← TauCeti.stdAddChar_intCast_mul]
-      push_cast
-      rfl
-    have hsin_pos : 0 < Real.sin (π * k.val / q) := by
-      simpa only [mul_comm π] using
-        TauCeti.sin_mul_pi_div_pos (by exact_mod_cast (by omega : 0 < k.val))
-          (by exact_mod_cast hval_lt)
-    refine le_min ((norm_sum_le _ _).trans (by simp [ZMod.stdAddChar_apply])) ?_
-    rw [hsum, TauCeti.norm_sum_Ioc_expTwoPiI_mul_div_eq hval_pos hval_lt M N, ← one_div]
-    exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) hsin_pos.le
   have hsum_eq : ∑ k ∈ univ.erase (0 : ZMod q), min (N : ℝ) (Real.sin (π * k.val / q))⁻¹ =
       ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ :=
     ZMod.sum_val_erase_zero_eq_sum_Ico_one (n := q)
@@ -122,7 +99,10 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} {χ : DirichletCharac
         norm_sum_range_add_le_fourier χ hχ hχ₀ ((M : ZMod q) + 1) N
     _ ≤ (Real.sqrt q / q) *
           ∑ k ∈ univ.erase (0 : ZMod q), min (N : ℝ) (Real.sin (π * k.val / q))⁻¹ :=
-        mul_le_mul_of_nonneg_left (sum_le_sum hterm) (by positivity)
+        mul_le_mul_of_nonneg_left
+          (sum_le_sum fun k hk ↦
+            ZMod.norm_sum_range_stdAddChar_mul_add_le_min _ k N (mem_erase.mp hk).1)
+          (by positivity)
     _ = (Real.sqrt q)⁻¹ * ∑ b ∈ Ico 1 q, min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
         rw [Real.sqrt_div_self, hsum_eq]
 

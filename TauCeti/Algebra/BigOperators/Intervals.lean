@@ -63,10 +63,10 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 * `Finset.sum_Icc_neg_natCast_eq_sum_range`: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
   `F (k - n)` over `k < 2 n + 1`.
 * `Finset.sum_Icc_neg_eq_sum_fin`, `Finset.sum_Ico_int_add_eq_sum_range`,
-  `Finset.sum_Ioc_int_add_eq_sum_range`, and `Finset.sum_fin_ite_sub_eq_sum_range`: reindex
-  symmetric integer intervals `[-K, K]` by `Fin (2 * K + 1)`, shifted integer intervals
-  `[M, M + H)` and `(M, M + H]` by `range H`, and zero-padded windows `[L, L + H)` inside
-  `Fin D`.
+  `Finset.sum_Ioc_int_add_eq_sum_range`, `Finset.sum_Ioc_int_add_eq_sum_Icc`, and
+  `Finset.sum_fin_ite_sub_eq_sum_range`: reindex symmetric integer intervals `[-K, K]` by
+  `Fin (2 * K + 1)`, shifted integer intervals `[M, M + H)` and `(M, M + H]` by `range H` or
+  `Icc 1 H`, and zero-padded windows `[L, L + H)` inside `Fin D`.
 * `Finset.sum_range_natCast_mul_two`, `Finset.sum_range_id_sq_mul_six`, `Finset.sum_range_id_sq`,
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
@@ -228,6 +228,15 @@ theorem sum_Ioc_int_add_eq_sum_range {α : Type*} [AddCommMonoid α]
     ∑ n ∈ Ioc M (M + H), g n = ∑ j ∈ range H, g (M + 1 + (j : ℤ)) := by
   rw [← Ico_add_one_add_one_eq_Ioc, add_assoc, add_comm (H : ℤ) 1, ← add_assoc,
     sum_Ico_int_add_eq_sum_range]
+
+/-- Reindex a sum over `Ioc M (M + N)` by `Icc 1 N`. -/
+theorem sum_Ioc_int_add_eq_sum_Icc {α : Type*} [AddCommMonoid α]
+    (M : ℤ) (N : ℕ) (g : ℤ → α) :
+    ∑ n ∈ Ioc M (M + N), g n = ∑ k ∈ Icc 1 N, g (M + (k : ℤ)) := by
+  rw [sum_Ioc_int_add_eq_sum_range, ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  refine sum_congr rfl fun j _ ↦ ?_
+  congr 1
+  omega
 
 /-- Reindex a sum over the symmetric integer interval `[-K, K]` by `Fin (2 * K + 1)`. -/
 theorem sum_Icc_neg_eq_sum_fin {M : Type*} [AddCommMonoid M] (K : ℕ) (g : ℤ → M) :

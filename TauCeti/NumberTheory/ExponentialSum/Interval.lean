@@ -94,13 +94,13 @@ theorem intervalExpSum_congr (h : ∀ n : ℤ, (n : ℝ) ∈ Set.Icc a b → f n
 
 /-- Adding a real constant `c` to the phase multiplies the sum by the unit `e(c)`. -/
 theorem intervalExpSum_add_const (f : ℝ → ℝ) (c a b : ℝ) :
-    intervalExpSum (fun x ↦ f x + c) a b = expTwoPiI c * intervalExpSum f a b := by
-  simp_rw [intervalExpSum_def, expTwoPiI_add, mul_sum, mul_comm]
+    intervalExpSum (fun x ↦ f x + c) a b = expTwoPiI c * intervalExpSum f a b :=
+  sum_expTwoPiI_add_const _ _ c
 
 @[simp]
 theorem norm_intervalExpSum_add_const (f : ℝ → ℝ) (c a b : ℝ) :
-    ‖intervalExpSum (fun x ↦ f x + c) a b‖ = ‖intervalExpSum f a b‖ := by
-  rw [intervalExpSum_add_const, norm_mul, norm_expTwoPiI, one_mul]
+    ‖intervalExpSum (fun x ↦ f x + c) a b‖ = ‖intervalExpSum f a b‖ :=
+  norm_sum_expTwoPiI_add_const _ _ c
 
 /-- Adding to the phase a function `g` that takes integer values at the integers of `[a, b]`
 does not change the sum. -/
