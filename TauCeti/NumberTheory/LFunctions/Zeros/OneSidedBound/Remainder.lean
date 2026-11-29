@@ -123,6 +123,16 @@ theorem quadraticTwist_apply_natCast {q : ℕ} (ψ : DirichletCharacter ℂ q) (
 
 variable [NeZero q]
 
+/-- The signed progression weight times the totient is the sum of the differences between
+the untwisted and Legendre-twisted von Mangoldt coefficients. -/
+theorem totient_mul_primeWeight_eq_sum (n : ℕ) :
+    (q.totient : ℂ) * (primeWeight d q n : ℂ) =
+      ∑ ψ : DirichletCharacter ℂ q, (ψ n - quadraticTwist d ψ n) * (Λ n : ℂ) := by
+  simp only [quadraticTwist_apply_natCast, ← mul_one_sub, mul_assoc, ← Finset.sum_mul,
+    DirichletCharacter.sum_characters_eq]
+  by_cases hn : (n : ZMod q) = 1 <;> simp [primeWeight_def, hn, NeZero.ne q]
+  ring
+
 /-- The mean of logarithmic derivatives
 `G_q(s) = φ(q)⁻¹ (Σ_ψ (E'_{ψχ_K} / E_{ψχ_K}(s) - E'_ψ / E_ψ(s)) - 1)`, the sum over all
 Dirichlet characters `ψ` modulo `q`. -/

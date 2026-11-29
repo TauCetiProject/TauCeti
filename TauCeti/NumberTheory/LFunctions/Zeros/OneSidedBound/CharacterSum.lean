@@ -29,16 +29,6 @@ open ArithmeticFunction Complex Finset
 
 namespace TauCeti.OneSidedBound
 
-/-- The signed progression weight times the totient is the sum of the differences between
-the untwisted and Legendre-twisted von Mangoldt coefficients. -/
-theorem totient_mul_primeWeight_eq_sum (d q : ℕ) [Fact d.Prime] [NeZero q] (n : ℕ) :
-    (q.totient : ℂ) * (primeWeight d q n : ℂ) =
-      ∑ ψ : DirichletCharacter ℂ q, (ψ n - quadraticTwist d ψ n) * (Λ n : ℂ) := by
-  simp only [quadraticTwist_apply_natCast, ← mul_one_sub, mul_assoc, ← sum_mul,
-    DirichletCharacter.sum_characters_eq]
-  by_cases hn : (n : ZMod q) = 1 <;> simp [primeWeight_def, hn, NeZero.ne q]
-  ring
-
 /-- The signed prime remainder multiplied by the cutoff and the totient is the real part of
 an untwisted-minus-twisted Riesz sum with its logarithmic and linear corrections. The linear
 correction uses the pole-removed `L`-functions at `1`, including for principal twists. -/
