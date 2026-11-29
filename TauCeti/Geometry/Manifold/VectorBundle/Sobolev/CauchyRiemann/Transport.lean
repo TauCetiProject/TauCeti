@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
 /-!
@@ -43,6 +44,9 @@ Fredholmness and the index.
   `(0,1)`-forms sends `θ` to `Φ⁻¹ ∘ θ`.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevL`: the induced
   isomorphisms intertwine the realizations of `D` and of its transport.
+* `TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevSuccL` and
+  `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_sectionTransport`: the corresponding
+  intertwining and index equality at every finite Sobolev order.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_sectionTransport`: the realization of the
   transport has the index of the realization of `D`; it is Fredholm for `1 < p < ∞` by
   `TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevL` applied to
@@ -216,26 +220,24 @@ variable [T2Space M] {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, �
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
 
-/-- **The isomorphisms induced by `Φ` intertwine the realizations.** For `1 ≤ p < ∞`, the
-realization `W^{1,p}(W) → L^p(Λ^{0,1} ⊗ W)` of the transport of `D` along `Φ`, composed with the
-isomorphism `W^{1,p}(V) ≃ W^{1,p}(W)`, is the realization of `D` followed by the isomorphism
-`L^p(Λ^{0,1} ⊗ V) ≃ L^p(Λ^{0,1} ⊗ W)`. -/
-theorem zeroOneTransportEquivL_comp_sobolevL (hp : p ≠ ⊤) :
-    (zeroOneTransportEquivL μ p 0 hΦ A h :
-        zeroOneSobolevSections A μ p 0 →L[ℝ] zeroOneSobolevSections (A.ofBaseSet h) μ p 0).comp
-      (hD.sobolevL A hDs μ p) =
-    ((hD.transport_of_contMDiff hΦ).sobolevL
-      (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ)
-        μ p).comp
-      (SobolevSection.bundleEquivL A h μ p 1 hΦ :
-        SobolevSection A μ p 1 →L[ℝ] SobolevSection (A.ofBaseSet h) μ p 1) := by
+/-- A smooth bundle isomorphism intertwines the realizations of a real Cauchy–Riemann
+operator and of its transport on `W^{k+1,p}` sections and `W^{k,p}` forms, for finite `p ≥ 1`.
+The source and target atlases use the same base charts. -/
+theorem zeroOneTransportEquivL_comp_sobolevSuccL (hp : p ≠ ⊤) :
+    (zeroOneTransportEquivL μ p k hΦ A h :
+        zeroOneSobolevSections A μ p k →L[ℝ] zeroOneSobolevSections (A.ofBaseSet h) μ p k).comp
+      (hD.sobolevSuccL A hDs μ p k) =
+    ((hD.transport_of_contMDiff hΦ).sobolevSuccL
+      (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ) μ p k).comp
+      (SobolevSection.bundleEquivL A h μ p (k + 1) hΦ :
+        SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection (A.ofBaseSet h) μ p (k + 1)) := by
   refine ContinuousLinearMap.ext fun w ↦
-    (SobolevSection.denseRange_ofContMDiffSection A μ p 1 hp).induction_on w
+    (SobolevSection.denseRange_ofContMDiffSection A μ p (k + 1) hp).induction_on w
       (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
       fun s ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     SobolevSection.coe_bundleEquivL, SobolevSection.bundleMapL_ofContMDiffSection]
-  -- Both sides are the `(0,1)`-form `Φ ∘ D s`.
+  -- Both sides represent the same `(0,1)`-form `Φ ∘ D s`.
   have hDs' : sectionTransport Φ D (fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x) (s x)) =
       fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x).comp (D s x) := by
     funext x
@@ -249,10 +251,10 @@ theorem zeroOneTransportEquivL_comp_sobolevL (hp : p ≠ ⊤) :
       SobolevSection.tangentHomEquivL_apply]
     refine SobolevSection.chartValueL_tangentHomMapL_ae_coord (fun (i : Fin A.n) ↦ ?_) i
     rw [image_tangentHom]
-    exact chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs μ p s i
-  · have key := chartValueL_sobolevL_ofContMDiffSection_ae (A.ofBaseSet h)
+    exact chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs μ p k s i
+  · have key := chartValueL_sobolevSuccL_ofContMDiffSection_ae (A.ofBaseSet h)
       (hD.transport_of_contMDiff hΦ)
-      (hDs.sectionTransport_of_contMDiff hΦ) μ p
+      (hDs.sectionTransport_of_contMDiff hΦ) μ p k
       ⟨fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x) (s x),
         ContMDiff.clm_bundle_apply (hΦ.of_le (by exact_mod_cast le_top)) s.contMDiff⟩ i
     have hμ : μ.restrict ((A.ofBaseSet h).image i : Set ℂ) =
@@ -262,6 +264,34 @@ theorem zeroOneTransportEquivL_comp_sobolevL (hp : p ≠ ⊤) :
     simp only [hμ, ContMDiffSection.coeFn_mk, hDs'] at key
     exact key
 
+/-- At every finite Sobolev order over the same base charts and for finite `p ≥ 1`, the
+realizations of a smooth operator and its transport along a smooth bundle isomorphism have the
+same index. -/
+theorem index_sobolevSuccL_sectionTransport (hp : p ≠ ⊤) :
+    ((hD.transport_of_contMDiff hΦ).sobolevSuccL
+      (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ) μ p k).index =
+        (hD.sobolevSuccL A hDs μ p k).index := by
+  have hindex := congrArg ContinuousLinearMap.index
+    (zeroOneTransportEquivL_comp_sobolevSuccL μ p k hΦ A h hD hDs hp)
+  rw [ContinuousLinearMap.index_equiv_comp, ContinuousLinearMap.index_comp_equiv] at hindex
+  exact hindex.symm
+
+/-- **The isomorphisms induced by `Φ` intertwine the realizations.** For `1 ≤ p < ∞`, the
+realization `W^{1,p}(W) → L^p(Λ^{0,1} ⊗ W)` of the transport of `D` along `Φ`, composed with the
+isomorphism `W^{1,p}(V) ≃ W^{1,p}(W)`, is the realization of `D` followed by the isomorphism
+`L^p(Λ^{0,1} ⊗ V) ≃ L^p(Λ^{0,1} ⊗ W)`. -/
+theorem zeroOneTransportEquivL_comp_sobolevL (hp : p ≠ ⊤) :
+    (zeroOneTransportEquivL μ p 0 hΦ A h :
+        zeroOneSobolevSections A μ p 0 →L[ℝ] zeroOneSobolevSections (A.ofBaseSet h) μ p 0).comp
+      (hD.sobolevL A hDs μ p) =
+    ((hD.transport_of_contMDiff hΦ).sobolevL
+      (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ)
+        μ p).comp
+      (SobolevSection.bundleEquivL A h μ p 1 hΦ :
+        SobolevSection A μ p 1 →L[ℝ] SobolevSection (A.ofBaseSet h) μ p 1) := by
+  simpa only [sobolevSuccL_zero] using
+    zeroOneTransportEquivL_comp_sobolevSuccL μ p 0 hΦ A h hD hDs hp
+
 /-- **The index is invariant under bundle isomorphisms** (McDuff–Salamon, proof of Theorem C.1.10,
 step 1). On a closed surface, the realizations `W^{1,p} → L^p` of a smooth real Cauchy–Riemann
 operator `D` on `V` and of its transport `σ ↦ Φ ∘ D (Φ⁻¹ σ)` along a smooth bundle isomorphism
@@ -270,18 +300,8 @@ theorem index_sobolevL_sectionTransport (hp_top : p ≠ ⊤) :
     ((hD.transport_of_contMDiff hΦ).sobolevL
       (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ)
         μ p).index = (hD.sobolevL A hDs μ p).index := by
-  have hS : (hD.transport_of_contMDiff hΦ).sobolevL
-      (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ)
-        μ p =
-        ((zeroOneTransportEquivL μ p 0 hΦ A h : zeroOneSobolevSections A μ p 0 →L[ℝ]
-          zeroOneSobolevSections (A.ofBaseSet h) μ p 0).comp
-            (hD.sobolevL A hDs μ p)).comp ((SobolevSection.bundleEquivL A h μ p 1 hΦ).symm :
-              SobolevSection (A.ofBaseSet h) μ p 1 →L[ℝ] SobolevSection A μ p 1) := by
-    rw [zeroOneTransportEquivL_comp_sobolevL μ p hΦ A h hD hDs hp_top]
-    ext w : 1
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  rw [hS, ContinuousLinearMap.index_comp_equiv, ContinuousLinearMap.index_equiv_comp]
+  simpa only [sobolevSuccL_zero] using
+    index_sobolevSuccL_sectionTransport μ p 0 hΦ A h hD hDs hp_top
 
 /-- **The index is invariant under bundle isomorphisms, for any atlases.** On a closed surface, the
 realization `W^{1,p} → L^p` of a smooth real Cauchy–Riemann operator `D` on `V`, built on a finite
