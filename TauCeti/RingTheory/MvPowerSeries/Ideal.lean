@@ -24,7 +24,7 @@ in the maximal ideal of `MvPowerSeries σ R` is detected by the constant coeffic
 (`MvPowerSeries.mem_maximalIdeal_iff_constantCoeff`), every coordinate indeterminate `X i` lies
 in the maximal ideal (`TauCeti.mvPowerSeries_X_mem_maximalIdeal`), every series is congruent to
 `C (constantCoeff f)` modulo `𝔪` (`MvPowerSeries.residue_C_constantCoeff`), and every monomial
-`monomial α r` lies in `𝔪 ^ α.degree` (`TauCeti.mvPowerSeries_monomial_mem_maximalIdeal_pow`). In
+`monomial α r` lies in `𝔪 ^ α.degree` (`Finsupp.mvPowerSeries_monomial_mem_maximalIdeal_pow`). In
 finitely many variables over `R`, every series of order at least `n` lies in `𝔪 ^ n`
 (`MvPowerSeries.mem_maximalIdeal_pow_of_le_order`). Over any field `k` (without a finiteness
 assumption on the variables), every element of `𝔪 ^ n` has order at least `n`
@@ -60,7 +60,7 @@ arbitrary `S` by Dickson's lemma.
 * `MvPowerSeries.mem_span_range_X_iff`: membership in the finite-variable ideal is equivalent
   to vanishing constant coefficient.
 * `MvPowerSeries.mem_maximalIdeal_iff_constantCoeff`, `TauCeti.mvPowerSeries_X_mem_maximalIdeal`,
-  `MvPowerSeries.residue_C_constantCoeff`, `TauCeti.mvPowerSeries_monomial_mem_maximalIdeal_pow`,
+  `MvPowerSeries.residue_C_constantCoeff`, `Finsupp.mvPowerSeries_monomial_mem_maximalIdeal_pow`,
   `MvPowerSeries.mem_maximalIdeal_pow_of_le_order`: maximal-ideal membership, residue reduction,
   and monomial/order inclusion into powers of `𝔪` over a local commutative ring.
 * `TauCeti.isLocalHom_mvPowerSeries_C`, `TauCeti.isLocalHom_algebraMap_mvPowerSeries`: the
@@ -335,6 +335,14 @@ theorem mvPowerSeries_X_mem_maximalIdeal (i : σ) :
   rw [MvPowerSeries.mem_maximalIdeal_iff_constantCoeff, MvPowerSeries.constantCoeff_X]
   exact zero_mem _
 
+end LocalRing
+
+end TauCeti
+
+namespace Finsupp
+
+variable {σ R : Type*} [CommRing R] [IsLocalRing R]
+
 /-- Every monomial `MvPowerSeries.monomial α r` lies in `𝔪 ^ α.degree`. -/
 theorem mvPowerSeries_monomial_mem_maximalIdeal_pow (α : σ →₀ ℕ) (r : R) :
     MvPowerSeries.monomial α r ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ R) ^ α.degree := by
@@ -342,11 +350,10 @@ theorem mvPowerSeries_monomial_mem_maximalIdeal_pow (α : σ →₀ ℕ) (r : R)
   have hprod : (α.prod fun i m ↦ (MvPowerSeries.X i : MvPowerSeries σ R) ^ m) ∈
       IsLocalRing.maximalIdeal (MvPowerSeries σ R) ^ α.degree := by
     rw [← Finsupp.prod_pow_eq_pow_degree α (IsLocalRing.maximalIdeal (MvPowerSeries σ R))]
-    exact Ideal.prod_mem_prod fun i _ ↦ Ideal.pow_mem_pow (mvPowerSeries_X_mem_maximalIdeal i) (α i)
+    exact Ideal.prod_mem_prod fun i _ ↦
+      Ideal.pow_mem_pow (TauCeti.mvPowerSeries_X_mem_maximalIdeal i) (α i)
   rw [MvPowerSeries.monomial_eq']
   exact Ideal.mul_mem_left _ (MvPowerSeries.C r) hprod
 
-end LocalRing
-
-end TauCeti
+end Finsupp
 

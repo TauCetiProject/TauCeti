@@ -66,11 +66,8 @@ adjoins all exponents of total degree at least `k` to `degLex.initialDiagram I`
 * `MonomialOrder.initialDiagram_span_monomial`,
   `MonomialOrder.diagramVertices_initialDiagram_span_monomial`: the initial diagram and minimal
   vertices of a monomial-generated ideal.
-* `MonomialOrder.initialDiagram_degLex_sup_maximalIdeal_pow`,
-  `MonomialOrder.initialDiagram_degLex_sup_maximalIdeal`,
-  `MonomialOrder.initialDiagram_degLex_maximalIdeal_pow`,
-  `MonomialOrder.initialDiagram_degLex_maximalIdeal`: graded lexicographic initial diagrams of
-  `I ⊔ 𝔪 ^ k`, `I ⊔ 𝔪`, `𝔪 ^ k`, and `𝔪` over a field.
+* `MonomialOrder.initialDiagram_degLex_sup_maximalIdeal_pow`: graded lexicographic initial
+  diagram of `I ⊔ 𝔪 ^ k` over a field.
 * `MonomialOrder.initialDiagram_degLex_sup_pow_span_range_X`: the graded lexicographic initial
   diagram of `I + (X) ^ n` is `D(I) ∪ {α | n ≤ |α|}`.
 
@@ -815,31 +812,7 @@ theorem initialDiagram_degLex_sup_maximalIdeal_pow
       degLex.initialDiagram I ∪ {α : σ →₀ ℕ | k ≤ α.degree} :=
   initialDiagram_degLex_sup_eq_union_of_order I _ k
     (fun g hg ↦ g.natCast_le_order_of_mem_maximalIdeal_pow hg)
-    (fun α hα ↦ Ideal.pow_le_pow_right hα (TauCeti.mvPowerSeries_monomial_mem_maximalIdeal_pow α 1))
-
-/-- Over a field `K`, adjoining the maximal ideal of `MvPowerSeries σ K` to an ideal `I` adjoins
-all nonzero exponents (`1 ≤ α.degree`) to `degLex.initialDiagram I`. -/
-@[simp]
-theorem initialDiagram_degLex_sup_maximalIdeal (I : Ideal (MvPowerSeries σ K)) :
-    degLex.initialDiagram (I ⊔ IsLocalRing.maximalIdeal (MvPowerSeries σ K)) =
-      degLex.initialDiagram I ∪ {α : σ →₀ ℕ | 1 ≤ α.degree} := by
-  simpa using initialDiagram_degLex_sup_maximalIdeal_pow I 1
-
-/-- Over a field `K`, the graded lexicographic initial diagram of `𝔪 ^ k` in `MvPowerSeries σ K`
-consists of all exponents of total degree at least `k`. -/
-@[simp]
-theorem initialDiagram_degLex_maximalIdeal_pow (k : ℕ) :
-    degLex.initialDiagram (IsLocalRing.maximalIdeal (MvPowerSeries σ K) ^ k) =
-      {α : σ →₀ ℕ | k ≤ α.degree} := by
-  simpa using initialDiagram_degLex_sup_maximalIdeal_pow (⊥ : Ideal (MvPowerSeries σ K)) k
-
-/-- Over a field `K`, the graded lexicographic initial diagram of the maximal ideal of
-`MvPowerSeries σ K` consists of all nonzero exponents (`1 ≤ α.degree`). -/
-@[simp]
-theorem initialDiagram_degLex_maximalIdeal :
-    degLex.initialDiagram (IsLocalRing.maximalIdeal (MvPowerSeries σ K)) =
-      {α : σ →₀ ℕ | 1 ≤ α.degree} := by
-  simpa using initialDiagram_degLex_maximalIdeal_pow (σ := σ) (K := K) 1
+    (fun α hα ↦ Ideal.pow_le_pow_right hα (α.mvPowerSeries_monomial_mem_maximalIdeal_pow 1))
 
 end MaximalIdealDiagram
 

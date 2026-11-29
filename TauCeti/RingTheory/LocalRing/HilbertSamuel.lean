@@ -62,14 +62,13 @@ power series rings over a field.
   `TauCeti.localQuotientHilbertSamuel_maximalIdeal`: the value at `0` of a proper ideal is `1`, and
   `H_{A/𝔪}(n) = 1` for all `n`.
 * `Ideal.localQuotientHilbertSamuel_monotone`, `Ideal.localQuotientHilbertSamuel_anti`,
-  `Ideal.localQuotientHilbertSamuel_sup_maximalIdeal_pow`,
   `Ideal.localQuotientHilbertSamuel_sup_maximalIdeal_pow_succ`,
   `TauCeti.localQuotientHilbertSamuel_maximalIdeal_pow_succ`,
   `Ideal.localQuotientHilbertSamuel_succ`:
   monotonicity in `n`, antitonicity in `I`, truncation by powers of `𝔪`, and the one-step
   filtration identity.
 * `Ideal.localQuotientHilbertSamuel_map_eq_ker_sup_of_surjective`,
-  `Ideal.localQuotientHilbertSamuel_quotient_map`,
+  `Ideal.localQuotientHilbertSamuel_map_quotientMk`,
   `Ideal.localQuotientHilbertSamuel_bot_quotient`,
   `Ideal.localQuotientHilbertSamuel_map_equiv`, `Ideal.localQuotientHilbertSamuel_comap_equiv`,
   `TauCeti.localQuotientHilbertSamuel_bot_of_equiv`: compatibility with surjective local ring
@@ -154,13 +153,6 @@ theorem localQuotientHilbertSamuel_anti {I J : Ideal A} (h : I ≤ J) (n : ℕ) 
     J.localQuotientHilbertSamuel n ≤ I.localQuotientHilbertSamuel n :=
   TauCeti.length_quotient_anti (sup_le_sup_right h _)
 
-/-- The value at `n` only depends on `I + 𝔪 ^ (n + 1)`: adding a power `𝔪 ^ k` with `n < k`
-does not change it. -/
-theorem localQuotientHilbertSamuel_sup_maximalIdeal_pow (I : Ideal A) {k n : ℕ} (h : n < k) :
-    (I ⊔ maximalIdeal A ^ k).localQuotientHilbertSamuel n = I.localQuotientHilbertSamuel n := by
-  rw [localQuotientHilbertSamuel_def, localQuotientHilbertSamuel_def, sup_assoc,
-    sup_eq_right.mpr (pow_le_pow_right h : maximalIdeal A ^ k ≤ maximalIdeal A ^ (n + 1))]
-
 /-- Adjoining `𝔪 ^ (k + 1)` to `I` truncates `I.localQuotientHilbertSamuel` at degree
 `min k n`. -/
 theorem localQuotientHilbertSamuel_sup_maximalIdeal_pow_succ (I : Ideal A) (k n : ℕ) :
@@ -205,7 +197,7 @@ theorem localQuotientHilbertSamuel_map_eq_ker_sup_of_surjective {B F : Type*}
 /-- Computing `localQuotientHilbertSamuel` on a local quotient `A ⧸ I` at `J.map (Quotient.mk I)`
 agrees with computing it on `A` at `I ⊔ J`. -/
 @[simp]
-theorem localQuotientHilbertSamuel_quotient_map (I J : Ideal A) [IsLocalRing (A ⧸ I)] (n : ℕ) :
+theorem localQuotientHilbertSamuel_map_quotientMk (I J : Ideal A) [IsLocalRing (A ⧸ I)] (n : ℕ) :
     (J.map (Quotient.mk I)).localQuotientHilbertSamuel n =
       (I ⊔ J).localQuotientHilbertSamuel n := by
   rw [localQuotientHilbertSamuel_map_eq_ker_sup_of_surjective J Quotient.mk_surjective, mk_ker]
@@ -216,7 +208,7 @@ theorem localQuotientHilbertSamuel_quotient_map (I J : Ideal A) [IsLocalRing (A 
 theorem localQuotientHilbertSamuel_bot_quotient (I : Ideal A) [IsLocalRing (A ⧸ I)] (n : ℕ) :
     (⊥ : Ideal (A ⧸ I)).localQuotientHilbertSamuel n = I.localQuotientHilbertSamuel n := by
   simpa only [Ideal.map_bot, sup_bot_eq] using
-    localQuotientHilbertSamuel_quotient_map I (⊥ : Ideal A) n
+    localQuotientHilbertSamuel_map_quotientMk I (⊥ : Ideal A) n
 
 /-- Any ring equivalence `e : A ≃+* B` (or algebra equivalence, via `RingEquivClass`) between
 local rings preserves `localQuotientHilbertSamuel` under `Ideal.map e`. -/
