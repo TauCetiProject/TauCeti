@@ -33,13 +33,8 @@ theorem isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_residueField
       let := Localization.AtPrime.algebraOfLiesOver (q.under R) q
       Algebra.IsSeparable (q.under R).ResidueField q.ResidueField := by
   let := Localization.AtPrime.algebraOfLiesOver (q.under R) q
-  have he : q.ramificationIdx R = 1 ↔
-      (q.under R).map (algebraMap R (Localization.AtPrime q)) =
-        IsLocalRing.maximalIdeal (Localization.AtPrime q) := by
-    rw [← Ideal.ramificationIdx_maximalIdeal_localization,
-      IsLocalRing.ramificationIdx_maximalIdeal_eq_one_iff,
-      ← Ideal.under_under (B := S), Localization.AtPrime.under_maximalIdeal]
-  rw [Algebra.isUnramifiedAt_iff_map_eq R (q.under R) q, he, and_comm]
+  rw [Algebra.isUnramifiedAt_iff_map_eq R (q.under R) q,
+    ← Ideal.ramificationIdx_eq_one_iff_map_localization, and_comm]
 
 /-- At a maximal prime `q` over a maximal ideal `p`, unramifiedness is ramification index one
 together with separability of the extension of quotient fields `(S ⧸ q) / (R ⧸ p)`. -/

@@ -157,11 +157,74 @@ theorem linearMap_eq_of_D_algebraMap {R A Aₘ N : Type*}
     simpa [map_D] using h x
   exact LinearMap.ext fun ω ↦ LinearMap.congr_fun hfg ω
 
+section LocalizationBaseChange
+
+variable (R A : Type*) {B : Type*} [CommRing R] [CommRing A] [CommRing B]
+  [Algebra R A] [Algebra A B]
+
+/-- Localization step of `atPrimePushoutEquiv`:
+`B_q ⊗[A_{q ∩ A}] Ω[A_{q ∩ A} ⁄ R] ≃ₗ[B_q] B_q ⊗[A] Ω[A ⁄ R]`. -/
+private def atPrimePushoutEquivLeft (q : Ideal B) [q.IsPrime] :
+    letI := Localization.AtPrime.algebraOfLiesOver (q.under A) q
+    (Localization.AtPrime q ⊗[Localization.AtPrime (q.under A)]
+      Ω[Localization.AtPrime (q.under A)⁄R]) ≃ₗ[Localization.AtPrime q]
+      (Localization.AtPrime q ⊗[A] Ω[A⁄R]) :=
+  let p := q.under A
+  let Ap := Localization.AtPrime p
+  let Bq := Localization.AtPrime q
+  let := Localization.AtPrime.algebraOfLiesOver p q
+  have : Algebra.FormallyEtale A Ap := Algebra.FormallyEtale.of_isLocalization p.primeCompl
+  AlgebraTensorModule.congr (LinearEquiv.refl Bq Bq)
+      (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A Ap).symm ≪≫ₗ
+    AlgebraTensorModule.cancelBaseChange A Ap Bq Bq Ω[A⁄R]
+
+private theorem atPrimePushoutEquivLeft_tmul_D_algebraMap (q : Ideal B) [q.IsPrime] (x : A) :
+    letI := Localization.AtPrime.algebraOfLiesOver (q.under A) q
+    atPrimePushoutEquivLeft R A q
+        ((1 : Localization.AtPrime q) ⊗ₜ
+          D R (Localization.AtPrime (q.under A)) (algebraMap A _ x)) =
+      (1 : Localization.AtPrime q) ⊗ₜ[A] D R A x := by
+  let p := q.under A
+  let Ap := Localization.AtPrime p
+  let Bq := Localization.AtPrime q
+  let := Localization.AtPrime.algebraOfLiesOver p q
+  have : Algebra.FormallyEtale A Ap := Algebra.FormallyEtale.of_isLocalization p.primeCompl
+  dsimp only [atPrimePushoutEquivLeft, p, Ap, Bq]
+  simp only [LinearEquiv.trans_apply, AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
+    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_symm_D_algebraMap,
+    AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
+
+end LocalizationBaseChange
+
 section Pushout
 
 variable (R S A : Type*) {B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
   [Algebra R S] [Algebra R A] [Algebra R B] [Algebra A B] [Algebra S B]
   [IsScalarTower R A B] [IsScalarTower R S B] [Algebra.IsPushout R S A B]
+
+/-- Base-change and target-localization step of `atPrimePushoutEquiv`:
+`B_q ⊗[A] Ω[A ⁄ R] ≃ₗ[B_q] Ω[B_q ⁄ S]`. -/
+private def atPrimePushoutEquivRight (q : Ideal B) [q.IsPrime] :
+    (Localization.AtPrime q ⊗[A] Ω[A⁄R]) ≃ₗ[Localization.AtPrime q]
+      Ω[Localization.AtPrime q⁄S] :=
+  let Bq := Localization.AtPrime q
+  have : Algebra.FormallyEtale B Bq := Algebra.FormallyEtale.of_isLocalization q.primeCompl
+  (AlgebraTensorModule.cancelBaseChange A B Bq Bq Ω[A⁄R]).symm ≪≫ₗ
+    AlgebraTensorModule.congr (LinearEquiv.refl Bq Bq)
+      (KaehlerDifferential.tensorKaehlerEquiv R S A B) ≪≫ₗ
+    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale S B Bq
+
+private theorem atPrimePushoutEquivRight_tmul_D (q : Ideal B) [q.IsPrime] (x : A) :
+    atPrimePushoutEquivRight R S A q ((1 : Localization.AtPrime q) ⊗ₜ[A] D R A x) =
+      D S (Localization.AtPrime q) (algebraMap B _ (algebraMap A B x)) := by
+  let Bq := Localization.AtPrime q
+  have : Algebra.FormallyEtale B Bq := Algebra.FormallyEtale.of_isLocalization q.primeCompl
+  dsimp only [atPrimePushoutEquivRight, Bq]
+  simp only [LinearEquiv.trans_apply, AlgebraTensorModule.cancelBaseChange_symm_tmul,
+    AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
+    KaehlerDifferential.tensorKaehlerEquiv_tmul_D,
+    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply,
+    KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D, one_smul]
 
 /-- In a pushout `B = S ⊗[R] A`, `B_q ⊗[A_{q ∩ A}] Ω[A_{q ∩ A} ⁄ R] ≃ₗ[B_q] Ω[B_q ⁄ S]`. -/
 def atPrimePushoutEquiv (q : Ideal B) [q.IsPrime] :
@@ -169,19 +232,7 @@ def atPrimePushoutEquiv (q : Ideal B) [q.IsPrime] :
     (Localization.AtPrime q ⊗[Localization.AtPrime (q.under A)]
       Ω[Localization.AtPrime (q.under A)⁄R]) ≃ₗ[Localization.AtPrime q]
       Ω[Localization.AtPrime q⁄S] :=
-  let p := q.under A
-  let Ap := Localization.AtPrime p
-  let Bq := Localization.AtPrime q
-  let := Localization.AtPrime.algebraOfLiesOver p q
-  have : Algebra.FormallyEtale A Ap := Algebra.FormallyEtale.of_isLocalization p.primeCompl
-  have : Algebra.FormallyEtale B Bq := Algebra.FormallyEtale.of_isLocalization q.primeCompl
-  AlgebraTensorModule.congr (LinearEquiv.refl Bq Bq)
-      (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A Ap).symm ≪≫ₗ
-    AlgebraTensorModule.cancelBaseChange A Ap Bq Bq Ω[A⁄R] ≪≫ₗ
-    (AlgebraTensorModule.cancelBaseChange A B Bq Bq Ω[A⁄R]).symm ≪≫ₗ
-    AlgebraTensorModule.congr (LinearEquiv.refl Bq Bq)
-      (KaehlerDifferential.tensorKaehlerEquiv R S A B) ≪≫ₗ
-    KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale S B Bq
+  (atPrimePushoutEquivLeft R A q).trans (atPrimePushoutEquivRight R S A q)
 
 /-- Evaluating `atPrimePushoutEquiv` on a pure tensor `b ⊗ₜ D R A_p a`. -/
 @[simp]
@@ -195,22 +246,16 @@ theorem atPrimePushoutEquiv_tmul_D (q : Ideal B) [q.IsPrime]
   let Ap := Localization.AtPrime p
   let Bq := Localization.AtPrime q
   let := Localization.AtPrime.algebraOfLiesOver p q
-  have : Algebra.FormallyEtale A Ap := Algebra.FormallyEtale.of_isLocalization p.primeCompl
-  have : Algebra.FormallyEtale B Bq := Algebra.FormallyEtale.of_isLocalization q.primeCompl
   let lhs : Ω[Ap⁄R] →ₗ[Ap] Ω[Bq⁄S] :=
     ((atPrimePushoutEquiv R S A q).toLinearMap.restrictScalars Ap).comp
       (TensorProduct.mk Ap Bq Ω[Ap⁄R] 1)
   let rhs : Ω[Ap⁄R] →ₗ[Ap] Ω[Bq⁄S] := KaehlerDifferential.map R S Ap Bq
   have hAlg (x : A) : lhs (D R Ap (algebraMap A Ap x)) = rhs (D R Ap (algebraMap A Ap x)) := by
     dsimp only [lhs, rhs, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply, atPrimePushoutEquiv, Ap, Bq, p]
-    simp only [LinearEquiv.trans_apply, AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
-      KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_symm_D_algebraMap,
-      AlgebraTensorModule.cancelBaseChange_tmul,
-      AlgebraTensorModule.cancelBaseChange_symm_tmul,
-      KaehlerDifferential.tensorKaehlerEquiv_tmul_D, one_smul,
-      KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_apply,
-      KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D]
+      LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply, atPrimePushoutEquiv,
+      LinearEquiv.trans_apply]
+    rw [atPrimePushoutEquivLeft_tmul_D_algebraMap, atPrimePushoutEquivRight_tmul_D,
+      KaehlerDifferential.map_D]
     congr 1
     rw [← IsScalarTower.algebraMap_apply A B Bq, ← IsScalarTower.algebraMap_apply A Ap Bq]
   have hOne : atPrimePushoutEquiv R S A q (1 ⊗ₜ D R Ap a) =

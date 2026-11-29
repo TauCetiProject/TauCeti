@@ -21,7 +21,9 @@ This file relates `Ideal.ramificationIdx` at a prime to local rings:
   `IsLocalRing.ramificationIdx_maximalIdeal_eq_one_iff_of_isLocalHom`: length characterization of
   `(maximalIdeal S).ramificationIdx R`.
 * `Ideal.ramificationIdx_maximalIdeal_localization`,
-  `Ideal.ramificationIdx_maximalIdeal_localization_of_liesOver`: localization invariance.
+  `Ideal.ramificationIdx_maximalIdeal_localization_of_liesOver`,
+  `Ideal.ramificationIdx_eq_one_iff_map_localization`: localization invariance and the
+  `ramificationIdx = 1` criterion in `Localization.AtPrime`.
 * `Ideal.ramificationIdx_maximalIdeal_eq_of_ringEquiv_square`: invariance under a commuting square
   of ring isomorphisms of local rings.
 * `Ideal.ramificationIdx_eq_of_isLocalHom_square`: horizontal invariance in a local-ring square
@@ -100,6 +102,17 @@ theorem ramificationIdx_maximalIdeal_localization_of_liesOver {R S : Type*} [Com
         (Localization.AtPrime p) = q.ramificationIdx R := by
   rw [IsLocalRing.ramificationIdx_maximalIdeal_of_isLocalHom, ramificationIdx_eq p q,
     ← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+
+/-- For a prime `q` of an `R`-algebra `S`, `q.ramificationIdx R = 1` iff `(q.under R) S_q` is the
+maximal ideal of `Localization.AtPrime q`. -/
+theorem ramificationIdx_eq_one_iff_map_localization {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (q : Ideal S) [q.IsPrime] :
+    q.ramificationIdx R = 1 ↔
+      (q.under R).map (algebraMap R (Localization.AtPrime q)) =
+        IsLocalRing.maximalIdeal (Localization.AtPrime q) := by
+  rw [← ramificationIdx_maximalIdeal_localization,
+    IsLocalRing.ramificationIdx_maximalIdeal_eq_one_iff,
+    ← Ideal.under_under (B := S), Localization.AtPrime.under_maximalIdeal]
 
 /-- **Comparison of ramification indices in a square of local rings.** Suppose `R → S → B` and
 `R → A → B` commute, `S, A, B` are local rings, `S → B` and `A → B` are local homomorphisms, `A → B`

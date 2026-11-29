@@ -422,11 +422,11 @@ theorem minpoly_map_of_constantCompositum_eq_top_of_linearDisjoint
   have hliE : LinearIndependent E (fun i : Fin pb.dim ↦ x ^ (i : ℕ)) := by
     convert pb.basis.linearIndependent.map' (E⟮x⟯).val.toLinearMap
       (LinearMap.ker_eq_bot.mpr Subtype.val_injective) with i; simp [pb]
+  have hcoeff (c : f.fieldRange) : algebraMap E F (f.equivFieldRange.symm c) = c :=
+    f.apply_equivFieldRange_symm_apply c
   have hliC' := H.linearIndependent_adjoin_algebraMap_comp f.fieldRange
     (hliE.map_of_injective_injective f.equivFieldRange.symm (AddMonoidHom.id F)
-      (by simp) (by simp) fun c y ↦ by
-        simp [Algebra.smul_def, show algebraMap E F (f.equivFieldRange.symm c) = c from
-          f.apply_equivFieldRange_symm_apply c])
+      (by simp) (by simp) fun c y ↦ by simp [Algebra.smul_def, hcoeff c])
   have hliE' : LinearIndependent E' (fun i : Fin pb.dim ↦ algebraMap F F' x ^ (i : ℕ)) := by
     convert hliC'.map_of_injective_injective (towerAdjoinRingEquiv (k := k) (F := F) hE)
       (AddMonoidHom.id F') (by simp) (by simp)

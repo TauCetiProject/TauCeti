@@ -79,9 +79,7 @@ theorem ramificationIdx_eq_one_of_isPushout_of_isSeparable (q : Ideal B) [q.IsPr
       (Q.asIdeal.comap (Algebra.TensorProduct.includeRight (R := A) (A := p.ResidueField) (B := B)))
     exact MulEquiv.isField hFieldQ
       (Ideal.Fiber.localizationAlgEquivQuotient p Q.asIdeal).symm.toMulEquiv
-  rw [← Ideal.ramificationIdx_maximalIdeal_localization,
-    IsLocalRing.ramificationIdx_maximalIdeal_eq_one_iff,
-    ← Ideal.under_under (B := B), Localization.AtPrime.under_maximalIdeal]
+  rw [Ideal.ramificationIdx_eq_one_iff_map_localization]
   exact IsLocalRing.eq_maximalIdeal
     ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mpr (key q hQunder))
 

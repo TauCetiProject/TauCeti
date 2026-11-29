@@ -541,8 +541,16 @@ theorem residueFieldMap_toAlgebra_eq_residueField_algebra :
   let := (f.stalkMap x).hom.toAlgebra
   have := isLocalHom_stalkMap_toAlgebra f x
   refine Algebra.algebra_ext _ _ fun r ↦ ?_
-  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective r
-  rfl
+  obtain ⟨a, rfl⟩ := Y.residue_surjective (f x) r
+  have hL : (f.residueFieldMap x).hom (Y.residue (f x) a) = X.residue x ((f.stalkMap x).hom a) :=
+    congr($(Scheme.residue_residueFieldMap f x) a)
+  dsimp only [Scheme.residue, CommRingCat.hom_ofHom, RingHom.coe_coe] at hL
+  have hR : algebraMap (ResidueField (Y.presheaf.stalk (f x)))
+        (ResidueField (X.presheaf.stalk x)) (IsLocalRing.residue _ a) =
+      IsLocalRing.residue _ ((f.stalkMap x).hom a) := by
+    rw [ResidueField.algebraMap_residue, RingHom.algebraMap_toAlgebra]
+  rw [RingHom.algebraMap_toAlgebra]
+  exact hL.trans hR.symm
 
 /-- Separability of `X.residueField x` over `Y.residueField (f x)` along `f.residueFieldMap x`
 agrees with separability of the residue-field extension induced by the local stalk map
