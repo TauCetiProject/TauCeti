@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Basic
 
 /-!
@@ -28,6 +29,59 @@ variable {D : I → Type*} [∀ i, Category (D i)]
 variable (u : ∀ i, D i ⥤ C)
 variable (T : ∀ ⦃i j : I⦄, (i ⟶ j) → D i ⥤ D j)
 variable (e : ∀ ⦃i j : I⦄ (a : i ⟶ j), T a ⋙ u j ≅ u i)
+
+section MorphismDescent
+
+variable (compIso : ∀ ⦃i j k : I⦄ (a : i ⟶ j) (b : j ⟶ k), T (a ≫ b) ≅ T a ⋙ T b)
+variable (hComp : ∀ ⦃i j k : I⦄ (a : i ⟶ j) (b : j ⟶ k), e (a ≫ b) =
+    isoWhiskerRight (compIso a b) (u k) ≪≫ associator (T a) (T b) (u k) ≪≫
+      isoWhiskerLeft (T a) (e b) ≪≫ e a)
+
+include hComp in
+/-- If morphisms between objects presented at a single stage can be lifted to a later stage,
+then morphisms between presentations at different stages can be lifted to a common later stage. -/
+theorem exists_mixedStageHom_of_sameStageHom [IsFilteredOrEmpty I]
+    (same : ∀ (i : I) (V W : D i) (f : (u i).obj V ⟶ (u i).obj W),
+      ∃ (j : I) (a : i ⟶ j) (g : (T a).obj V ⟶ (T a).obj W),
+        (u j).map g ≫ (e a).hom.app W = (e a).hom.app V ≫ f)
+    {i j : I} (V : D i) (W : D j) (f : (u i).obj V ⟶ (u j).obj W) :
+    ∃ (k : I) (a : i ⟶ k) (b : j ⟶ k) (g : (T a).obj V ⟶ (T b).obj W),
+      (u k).map g ≫ (e b).hom.app W = (e a).hom.app V ≫ f := by
+  obtain ⟨k, a, b, _⟩ := IsFilteredOrEmpty.cocone_objs i j
+  let V' := (T a).obj V
+  let W' := (T b).obj W
+  let eV := (e a).app V
+  let eW := (e b).app W
+  let f' : (u k).obj V' ⟶ (u k).obj W' :=
+    eV.hom ≫ f ≫ eW.inv
+  obtain ⟨l, d, g, hg⟩ := same k V' W' f'
+  let dV := (compIso a d).app V
+  let dW := (compIso b d).app W
+  refine ⟨l, a ≫ d, b ≫ d, dV.hom ≫ g ≫ dW.inv, ?_⟩
+  have hc {i' : I} (p : i' ⟶ k) (U : D i') :
+      (e (p ≫ d)).hom.app U =
+        (u l).map ((compIso p d).hom.app U) ≫
+          (e d).hom.app ((T p).obj U) ≫
+            (e p).hom.app U := by
+    rw [hComp p d]
+    simp
+  rw [hc b W, hc a V]
+  -- V' and W' are the transported objects; dV and dW are the composition
+  -- components, and eV and eW are the comparisons with the cone point.
+  change (u l).map (dV.hom ≫ g ≫ dW.inv) ≫
+    (u l).map dW.hom ≫ (e d).hom.app W' ≫ eW.hom =
+    ((u l).map dV.hom ≫
+      (e d).hom.app V' ≫ eV.hom) ≫ f
+  have hW := ((u l).mapIso dW).inv_hom_id
+  -- The hom and inverse of the image isomorphism are the images of dW.hom and dW.inv.
+  change (u l).map dW.inv ≫ (u l).map dW.hom = 𝟙 _ at hW
+  simp only [Functor.map_comp, Category.assoc, reassoc_of% hW]
+  rw [reassoc_of% hg]
+  simp only [f', Category.assoc, Iso.inv_hom_id]
+  exact congrArg (fun k ↦ (u l).map dV.hom ≫
+    (e d).hom.app V' ≫ eV.hom ≫ k) (Category.comp_id f)
+
+end MorphismDescent
 
 section VaryingPresheaves
 

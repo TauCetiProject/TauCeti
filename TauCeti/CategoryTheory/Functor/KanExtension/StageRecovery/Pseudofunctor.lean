@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Diagram
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
-public import Mathlib.CategoryTheory.Filtered.Basic
 
 /-!
 # Presheaf recovery along a pseudofunctor
@@ -140,40 +139,11 @@ theorem exists_mixedStageHom_of_sameStageHom [IsFilteredOrEmpty I]
     ∃ (k : I) (a : i ⟶ k) (b : j ⟶ k)
       (g : (F.stageTransition a).obj V ⟶ (F.stageTransition b).obj W),
       (F.stageRestriction c k).map g ≫ (F.stageComparison c b).hom.app W =
-        (F.stageComparison c a).hom.app V ≫ f := by
-  obtain ⟨k, a, b, _⟩ := IsFilteredOrEmpty.cocone_objs i j
-  let V' := (F.stageTransition a).obj V
-  let W' := (F.stageTransition b).obj W
-  let eV := (F.stageComparison c a).app V
-  let eW := (F.stageComparison c b).app W
-  let f' : (F.stageRestriction c k).obj V' ⟶ (F.stageRestriction c k).obj W' :=
-    eV.hom ≫ f ≫ eW.inv
-  obtain ⟨l, d, g, hg⟩ := same k V' W' f'
-  let dV := (F.stageCompositionIso a d).app V
-  let dW := (F.stageCompositionIso b d).app W
-  refine ⟨l, a ≫ d, b ≫ d, dV.hom ≫ g ≫ dW.inv, ?_⟩
-  have hc {i' : I} (p : i' ⟶ k) (U : (F.obj (.mk (D.obj i')))ᵒᵖ) :
-      (F.stageComparison c (p ≫ d)).hom.app U =
-        (F.stageRestriction c l).map ((F.stageCompositionIso p d).hom.app U) ≫
-          (F.stageComparison c d).hom.app ((F.stageTransition p).obj U) ≫
-            (F.stageComparison c p).hom.app U := by
-    rw [stageComparison_comp]
-    simp
-  rw [hc b W, hc a V]
-  -- V' and W' are the transported objects; dV and dW are the composition
-  -- components, and eV and eW are the comparisons with the cone point.
-  change (F.stageRestriction c l).map (dV.hom ≫ g ≫ dW.inv) ≫
-    (F.stageRestriction c l).map dW.hom ≫ (F.stageComparison c d).hom.app W' ≫ eW.hom =
-    ((F.stageRestriction c l).map dV.hom ≫
-      (F.stageComparison c d).hom.app V' ≫ eV.hom) ≫ f
-  have hW := ((F.stageRestriction c l).mapIso dW).inv_hom_id
-  -- The hom and inverse of the image isomorphism are the images of dW.hom and dW.inv.
-  change (F.stageRestriction c l).map dW.inv ≫ (F.stageRestriction c l).map dW.hom = 𝟙 _ at hW
-  simp only [Functor.map_comp, Category.assoc, reassoc_of% hW]
-  rw [reassoc_of% hg]
-  simp only [f', Category.assoc, Iso.inv_hom_id]
-  exact congrArg (fun k ↦ (F.stageRestriction c l).map dV.hom ≫
-    (F.stageComparison c d).hom.app V' ≫ eV.hom ≫ k) (Category.comp_id f)
+        (F.stageComparison c a).hom.app V ≫ f :=
+  TauCeti.exists_mixedStageHom_of_sameStageHom (F.stageRestriction c)
+    (fun {_ _} a ↦ F.stageTransition a) (fun {_ _} a ↦ F.stageComparison c a)
+    (fun {_ _ _} a b ↦ F.stageCompositionIso a b)
+    (fun {_ _ _} a b ↦ F.stageComparison_comp c a b) same V W f
 
 variable {A : Type*} [Category A]
 variable (P : (F.obj (.mk c.pt))ᵒᵖ ⥤ A)
