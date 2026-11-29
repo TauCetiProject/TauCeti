@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.Normed.Operator.Bilinear
-import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
 
 /-!
 # Derivatives of continuous-linear-map applications
@@ -68,8 +67,6 @@ derivative of the corresponding affine expression vanish.
   pointwise forms: the same criteria for families of bilinear maps, tested on pairs of vectors.
 * `HasDerivAt.const_clm_comp`: composing a family of continuous linear maps on the left with a
   fixed continuous linear map composes its derivative with that map.
-* `TauCeti.differentiable_clm_apply_of_locallyBounded`: differentiability for a strongly
-  differentiable, locally norm-bounded operator family applied to a differentiable curve.
 * `HasDerivAtFilter.bilinearComp`, `HasDerivWithinAt.bilinearComp`, `HasDerivAt.bilinearComp`:
   pulling back a family of bilinear forms along fixed trial maps pulls back its derivative,
   including when the spaces are only seminormed.
@@ -324,19 +321,6 @@ theorem _root_.HasDerivAt.const_clm_comp {c : 𝕜 → E →L[𝕜] F} {c' : E �
     (hc : HasDerivAt c c' t) (g : F →L[𝕜] G) :
     HasDerivAt (fun s ↦ g.comp (c s)) (g.comp c') t := by
   simpa using (hasDerivAt_const t g).clm_comp hc
-
-/-- A strongly differentiable, locally norm-bounded operator family composed with a differentiable
-curve is differentiable. -/
-theorem differentiable_clm_apply_of_locallyBounded {c : 𝕜 → E →L[𝕜] F} {u : 𝕜 → E}
-    (hc : ∀ v, Differentiable 𝕜 fun s ↦ c s v) (hu : Differentiable 𝕜 u)
-    (hb : ∀ t₀, ∃ r > 0, ∃ M, ∀ t ∈ Metric.ball t₀ r, ‖c t‖ ≤ M) :
-    Differentiable 𝕜 fun s ↦ c s (u s) := fun t₀ ↦ by
-  let ⟨r, hr, _, hM⟩ := hb t₀
-  have h := ((hc (u t₀) t₀).hasDerivAt.hasDerivWithinAt (s := univ)).clm_apply_of_tendsto
-    (hu t₀).hasDerivAt.hasDerivWithinAt
-    (by simpa only [nhdsWithin_univ] using (hc _ t₀).continuousAt.tendsto)
-    (by simpa only [nhdsWithin_univ] using Metric.eventually_nhds_iff.mpr ⟨r, hr, hM⟩)
-  exact (hasDerivWithinAt_univ.mp h).differentiableAt
 
 variable {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
 

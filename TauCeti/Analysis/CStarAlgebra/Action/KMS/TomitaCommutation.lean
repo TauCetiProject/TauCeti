@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.ModularConjugation
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
 import TauCeti.RepresentationTheory.Continuous.Unitary.GaussianSmearing
 
 /-!
