@@ -325,7 +325,7 @@ lemma mapEquiv_of (h : GradedExactEquiv E E') (X : C) :
 @[simp]
 lemma mapEquiv_symm_of (h : GradedExactEquiv E E') (X : D) :
     (mapEquiv h).symm (of E' X) = of E (h.equiv.inverse.obj X) := by
-  simp [mapEquiv, LinearEquiv.ofLinearMap, GradedExactEquiv.symm_equiv]
+  simp [mapEquiv, LinearEquiv.ofLinearMap]
 
 end Invariance
 
