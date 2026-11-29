@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
@@ -54,8 +54,9 @@ is the definition at `m = n = 0`, where `A_t(θ) A_t(-θ) = cosh t + sinh t cos 
 `θ ↦ 2π - θ` halves the range. All three substitutions use the `2π`-periodicity of the integrand,
 which is where `m - n ∈ ℤ` enters. Holomorphy in the degree and real analyticity in the rapidity
 both follow from the joint analyticity of the integral in the degree and in a complex rapidity
-near the real axis (`TauCeti.analyticOnNhd_integral_of_dominated`); near a real rapidity the
-complex bases keep a positive real part, by compactness of the circle.
+at a real rapidity (`TauCeti.analyticAt_integral_smul`): written as a function of `w = e^{iθ}` on
+the compact unit circle, the integrand is jointly analytic there, because at a real rapidity both
+bases are values of `boostFactor` and so lie in the slit plane.
 
 The same targets are formalized, under the same names, in lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>, `SFVK/SU11/MatrixElements.lean` and
@@ -307,119 +308,86 @@ theorem boostMatrixElement_zero_zero (τ : ℂ) (t : ℝ) :
 
 /-! ### Holomorphy in the degree and analyticity in the rapidity -/
 
-/-- The base `A_z(θ) = cosh(z/2) + sinh(z/2) e^{iθ}` at a complex rapidity `z`. -/
-private def cbase (z : ℂ) (θ : ℝ) : ℂ :=
-  cosh (z / 2) + sinh (z / 2) * exp (θ * I)
+/-- The integrand of `boostMatrixElement` without its character, at a complex degree `q.1.1` and a
+complex rapidity `q.1.2`, as a function of `w = e^{iθ}` (`q.2`). -/
+private def kernel (n : ℝ) (q : (ℂ × ℂ) × ℂ) : ℂ :=
+  (cosh (q.1.2 / 2) + sinh (q.1.2 / 2) * q.2) ^ (q.1.1 + n) *
+    (cosh (q.1.2 / 2) + sinh (q.1.2 / 2) * q.2⁻¹) ^ (q.1.1 - n)
 
-private theorem cbase_ofReal (t θ : ℝ) : cbase t θ = boostFactor t θ := by
-  simp only [cbase, boostFactor_def, ofReal_cosh, ofReal_sinh, ofReal_div, ofReal_ofNat]
+private theorem kernel_exp (n : ℝ) (τ : ℂ) (t θ : ℝ) :
+    kernel n ((τ, t), exp (θ * I)) = boostFactor t θ ^ (τ + n) * boostFactor t (-θ) ^ (τ - n) := by
+  simp only [kernel, boostFactor_def, ← exp_neg, ofReal_cosh, ofReal_sinh, ofReal_div,
+    ofReal_ofNat, ofReal_neg, neg_mul]
 
-private theorem continuous_cbase : Continuous fun p : ℂ × ℝ => cbase p.1 p.2 := by
-  unfold cbase
-  fun_prop
+/-- At a real rapidity and a point `w` of the unit circle, the kernel is jointly analytic, since
+both bases are values of `boostFactor`, which lie in the slit plane. -/
+private theorem analyticAt_kernel (n : ℝ) (τ : ℂ) (t : ℝ) {w : ℂ}
+    (hw : w ∈ Metric.sphere (0 : ℂ) 1) : AnalyticAt ℂ (kernel n) ((τ, t), w) := by
+  have hw' : exp (w.arg * I) = w := by
+    simpa [mem_sphere_zero_iff_norm.mp hw] using norm_mul_exp_arg_mul_I w
+  have hw₀ : w ≠ 0 := by
+    rintro rfl
+    simp at hw
+  have hbase (u : ℂ) (θ : ℝ) (hu : exp (θ * I) = u) :
+      cosh ((t : ℂ) / 2) + sinh ((t : ℂ) / 2) * u ∈ slitPlane := by
+    rw [← hu, ← ofReal_ofNat, ← ofReal_div, ← ofReal_cosh, ← ofReal_sinh, ← boostFactor_def]
+    exact boostFactor_mem_slitPlane t θ
+  have hσ : AnalyticAt ℂ (fun q : (ℂ × ℂ) × ℂ => q.1.1) ((τ, t), w) :=
+    analyticAt_fst.comp analyticAt_fst
+  have hz : AnalyticAt ℂ (fun q : (ℂ × ℂ) × ℂ => q.1.2 / 2) ((τ, t), w) :=
+    (analyticAt_snd.comp analyticAt_fst).div_const
+  have hc : AnalyticAt ℂ (fun q : (ℂ × ℂ) × ℂ => cosh (q.1.2 / 2)) ((τ, t), w) :=
+    analyticAt_cosh.comp hz
+  have hs : AnalyticAt ℂ (fun q : (ℂ × ℂ) × ℂ => sinh (q.1.2 / 2)) ((τ, t), w) :=
+    analyticAt_sinh.comp hz
+  unfold kernel
+  refine (AnalyticAt.cpow (hc.fun_add (hs.fun_mul analyticAt_snd)) (hσ.fun_add analyticAt_const)
+    ?_).fun_mul (AnalyticAt.cpow (hc.fun_add (hs.fun_mul (analyticAt_snd.fun_inv hw₀)))
+      (hσ.fun_sub analyticAt_const) ?_)
+  · exact hbase w w.arg hw'
+  · exact hbase w⁻¹ (-w.arg) (by rw [ofReal_neg, neg_mul, exp_neg, hw'])
 
-/-- Complex rapidities near which the bases `A_z(θ)`, `|θ| ≤ 2π`, keep a positive real part. -/
-private def goodSet : Set ℂ :=
-  interior {z | ∀ θ ∈ Icc (-(2 * π)) (2 * π), 0 < (cbase z θ).re}
+/-- The circle integral is analytic in the degree and a complex rapidity at a real rapidity
+(`TauCeti.analyticAt_integral_smul`, with the compact unit circle). -/
+private theorem analyticAt_integral_kernel (m n : ℝ) (τ : ℂ) (t : ℝ) :
+    AnalyticAt ℂ (fun p => ∫ θ in Ioc 0 (2 * π),
+      exp (((m - n : ℝ) : ℂ) * θ * I) • kernel n (p, exp (θ * I))) (τ, t) := by
+  have hg : Integrable (fun θ : ℝ => exp (((m - n : ℝ) : ℂ) * θ * I))
+      (volume.restrict (Ioc 0 (2 * π))) :=
+    ((by fun_prop : Continuous fun θ : ℝ => exp (((m - n : ℝ) : ℂ) * θ * I)).integrableOn_Icc
+      (a := 0) (b := 2 * π)).mono_set Ioc_subset_Icc_self
+  exact analyticAt_integral_smul (isCompact_sphere 0 1) (by fun_prop)
+    (fun θ => by simp [norm_exp_ofReal_mul_I]) (fun w hw => analyticAt_kernel n τ t hw) hg
 
-private theorem ofReal_mem_goodSet (t : ℝ) : (t : ℂ) ∈ goodSet := by
-  rw [goodSet, mem_interior_iff_mem_nhds]
-  refine isCompact_Icc.eventually_forall_of_forall_eventually fun θ _ => ?_
-  have h : 0 < (cbase t θ).re := by
-    rw [cbase_ofReal]
-    exact re_boostFactor_pos t θ
-  exact (continuous_re.comp continuous_cbase).continuousAt.eventually (lt_mem_nhds h)
-
-private theorem cbase_mem_slitPlane {z : ℂ} (hz : z ∈ goodSet) {θ : ℝ}
-    (hθ : θ ∈ Icc (-(2 * π)) (2 * π)) : cbase z θ ∈ slitPlane :=
-  mem_slitPlane_iff.mpr (Or.inl (interior_subset hz θ hθ))
-
-private theorem mem_Icc_of_mem_Icc_zero {θ : ℝ} (hθ : θ ∈ Icc 0 (2 * π)) :
-    θ ∈ Icc (-(2 * π)) (2 * π) ∧ -θ ∈ Icc (-(2 * π)) (2 * π) := by
-  obtain ⟨h₀, h₁⟩ := hθ
-  have := Real.two_pi_pos
-  exact ⟨⟨by linarith, h₁⟩, ⟨by linarith, by linarith⟩⟩
-
-/-- The integrand of `boostMatrixElement` at a complex degree and a complex rapidity. -/
-private def cintegrand (m n : ℝ) (p : ℂ × ℂ) (θ : ℝ) : ℂ :=
-  cbase p.2 θ ^ (p.1 + n) * cbase p.2 (-θ) ^ (p.1 - n) * exp (((m - n : ℝ) : ℂ) * θ * I)
-
-private theorem continuousAt_cintegrand (m n : ℝ) {p : ℂ × ℂ} (hp : p.2 ∈ goodSet) {θ : ℝ}
-    (hθ : θ ∈ Icc 0 (2 * π)) :
-    ContinuousAt (fun q : (ℂ × ℂ) × ℝ => cintegrand m n q.1 q.2) (p, θ) := by
-  obtain ⟨h₁, h₂⟩ := mem_Icc_of_mem_Icc_zero hθ
-  have hb : Continuous fun q : (ℂ × ℂ) × ℝ => cbase q.1.2 q.2 :=
-    continuous_cbase.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd)
-  have hb' : Continuous fun q : (ℂ × ℂ) × ℝ => cbase q.1.2 (-q.2) :=
-    continuous_cbase.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd.neg)
-  unfold cintegrand
-  refine ((hb.continuousAt.cpow (by fun_prop) (cbase_mem_slitPlane hp h₁)).mul
-    (hb'.continuousAt.cpow (by fun_prop) (cbase_mem_slitPlane hp h₂))).mul (by fun_prop)
-
-private theorem differentiableAt_cintegrand (m n : ℝ) {p : ℂ × ℂ} (hp : p.2 ∈ goodSet) {θ : ℝ}
-    (hθ : θ ∈ Icc 0 (2 * π)) : DifferentiableAt ℂ (fun q => cintegrand m n q θ) p := by
-  obtain ⟨h₁, h₂⟩ := mem_Icc_of_mem_Icc_zero hθ
-  have hb : ∀ φ : ℝ, DifferentiableAt ℂ (fun q : ℂ × ℂ => cbase q.2 φ) p := fun φ => by
-    unfold cbase
-    fun_prop
-  unfold cintegrand
-  exact (((hb θ).cpow (by fun_prop) (cbase_mem_slitPlane hp h₁)).mul
-    ((hb (-θ)).cpow (by fun_prop) (cbase_mem_slitPlane hp h₂))).mul (differentiableAt_const _)
-
-/-- The circle integral is jointly analytic in the degree and in a complex rapidity near the
-real axis. -/
-private theorem analyticOnNhd_integral_cintegrand (m n : ℝ) :
-    AnalyticOnNhd ℂ (fun p => ∫ θ in Ioc 0 (2 * π), cintegrand m n p θ) (univ ×ˢ goodSet) := by
-  have hopen : IsOpen (univ ×ˢ goodSet : Set (ℂ × ℂ)) := isOpen_univ.prod isOpen_interior
-  refine analyticOnNhd_integral_of_dominated hopen (fun p hp => ?_) (fun p hp => ?_) ?_
-  · refine ContinuousOn.aestronglyMeasurable (fun θ hθ => ?_) measurableSet_Ioc
-    exact ((continuousAt_cintegrand m n hp.2 (Ioc_subset_Icc_self hθ)).comp
-      (Continuous.prodMk_right p).continuousAt).continuousWithinAt
-  · obtain ⟨r, hr, hrs⟩ := Metric.isOpen_iff.mp hopen p hp
-    have hsub : Metric.closedBall p (r / 2) ⊆ univ ×ˢ goodSet :=
-      (Metric.closedBall_subset_ball (half_lt_self hr)).trans hrs
-    obtain ⟨C, hC⟩ := ((isCompact_closedBall p (r / 2)).prod
-      (isCompact_Icc (a := (0 : ℝ)) (b := 2 * π))).exists_bound_of_continuousOn
-      (f := fun q : (ℂ × ℂ) × ℝ => cintegrand m n q.1 q.2) fun q hq =>
-        (continuousAt_cintegrand m n (hsub hq.1).2 hq.2).continuousWithinAt
-    refine ⟨Metric.closedBall p (r / 2), Metric.closedBall_mem_nhds p (half_pos hr), fun _ => C,
-      integrable_const C, ae_restrict_of_forall_mem measurableSet_Ioc fun θ hθ q hq => ?_⟩
-    exact hC (q, θ) ⟨hq, Ioc_subset_Icc_self hθ⟩
-  · exact ae_restrict_of_forall_mem measurableSet_Ioc fun θ hθ q hq =>
-      (differentiableAt_cintegrand m n hq.2 (Ioc_subset_Icc_self hθ)).differentiableWithinAt
-
-private theorem boostMatrixElement_eq_integral_cintegrand (τ : ℂ) (m n t : ℝ) :
-    boostMatrixElement τ m n t =
-      ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in Ioc 0 (2 * π), cintegrand m n (τ, t) θ := by
+private theorem boostMatrixElement_eq_integral_kernel (τ : ℂ) (m n t : ℝ) :
+    boostMatrixElement τ m n t = ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in Ioc 0 (2 * π),
+      exp (((m - n : ℝ) : ℂ) * θ * I) • kernel n ((τ, t), exp (θ * I)) := by
   rw [boostMatrixElement_def, intervalIntegral.integral_of_le Real.two_pi_pos.le]
-  simp only [cintegrand, cbase_ofReal]
-
-/-- The circle integral is analytic in the degree and the complex rapidity at a real rapidity. -/
-private theorem analyticAt_integral_cintegrand (m n : ℝ) (τ : ℂ) (t : ℝ) :
-    AnalyticAt ℂ (fun p => ∫ θ in Ioc 0 (2 * π), cintegrand m n p θ) (τ, t) :=
-  analyticOnNhd_integral_cintegrand m n (τ, t) ⟨mem_univ _, ofReal_mem_goodSet t⟩
+  simp only [kernel_exp, smul_eq_mul, mul_comm (exp _)]
 
 /-- **Holomorphy in the degree.** `τ ↦ 𝔓^τ_{mn}(cosh t)` is entire. -/
 theorem differentiable_boostMatrixElement_degree (m n t : ℝ) :
     Differentiable ℂ fun τ => boostMatrixElement τ m n t := by
   intro τ
-  have h := analyticAt_integral_cintegrand m n τ t
+  have h := analyticAt_integral_kernel m n τ t
   have hf : AnalyticAt ℂ (fun σ : ℂ => (σ, (t : ℂ))) τ := analyticAt_id.prod analyticAt_const
-  have h' : AnalyticAt ℂ (fun σ : ℂ => ∫ θ in Ioc 0 (2 * π), cintegrand m n (σ, t) θ) τ :=
+  have h' : AnalyticAt ℂ (fun σ : ℂ => ∫ θ in Ioc 0 (2 * π),
+      exp (((m - n : ℝ) : ℂ) * θ * I) • kernel n ((σ, t), exp (θ * I))) τ :=
     AnalyticAt.comp (f := fun σ : ℂ => (σ, (t : ℂ))) h hf
-  simp only [boostMatrixElement_eq_integral_cintegrand]
+  simp only [boostMatrixElement_eq_integral_kernel]
   exact h'.differentiableAt.const_mul _
 
 /-- **Real analyticity in the rapidity.** `t ↦ 𝔓^τ_{mn}(cosh t)` is real analytic on `ℝ`. -/
 theorem contDiff_boostMatrixElement_radius (τ : ℂ) (m n : ℝ) :
     ContDiff ℝ ω fun t => boostMatrixElement τ m n t := by
   refine contDiff_omega_iff_analyticOnNhd.mpr fun t _ => ?_
-  have h := analyticAt_integral_cintegrand m n τ t
+  have h := analyticAt_integral_kernel m n τ t
   have hf : AnalyticAt ℂ (fun z : ℂ => (τ, z)) t := analyticAt_const.prod analyticAt_id
-  have h' : AnalyticAt ℂ (fun z : ℂ => ∫ θ in Ioc 0 (2 * π), cintegrand m n (τ, z) θ) t :=
+  have h' : AnalyticAt ℂ (fun z : ℂ => ∫ θ in Ioc 0 (2 * π),
+      exp (((m - n : ℝ) : ℂ) * θ * I) • kernel n ((τ, z), exp (θ * I))) t :=
     AnalyticAt.comp (f := fun z : ℂ => (τ, z)) h hf
   have hr : AnalyticAt ℝ (fun s : ℝ => (s : ℂ)) t := (ofRealCLM : ℝ →L[ℝ] ℂ).analyticAt t
-  simp only [boostMatrixElement_eq_integral_cintegrand]
+  simp only [boostMatrixElement_eq_integral_kernel]
   exact analyticAt_const.mul ((h'.restrictScalars (𝕜 := ℝ)).comp hr)
 
 end TauCeti.SU11
