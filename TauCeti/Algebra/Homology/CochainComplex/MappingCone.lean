@@ -10,9 +10,8 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 /-!
 # Mapping cones on shift-stable full subcategories of cochain complexes
 
-This file records the bounded-below closure of mapping cones (`CochainComplex.plus_mappingCone`)
-and provides the shared lift of Mathlib's `CochainComplex.mappingCone.triangle` and its inclusion
-comparison to the full subcategory `P.FullSubcategory` of any shift-stable object property
+This file provides the shared lift of Mathlib's `CochainComplex.mappingCone.triangle` and its
+inclusion comparison to the full subcategory `P.FullSubcategory` of any shift-stable object property
 `P : ObjectProperty (CochainComplex C ℤ)` (`CochainComplex.mappingConeTriangle` and
 `CochainComplex.ιMapTriangleMappingConeTriangleIso`), specialized in
 `TauCeti/Algebra/Homology/CochainComplex/Plus/MappingCone.lean` and
@@ -36,25 +35,6 @@ universe v u
 
 namespace CochainComplex
 
-variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- The mapping cone of a morphism between bounded-below cochain complexes is bounded below.
-This needs only `[HasHomotopyCofiber f]`. -/
-lemma plus_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f]
-    (hK : CochainComplex.plus C K) (hL : CochainComplex.plus C L) :
-    CochainComplex.plus C (CochainComplex.mappingCone f) := by
-  obtain ⟨a₁, _⟩ := hK
-  obtain ⟨a₂, _⟩ := hL
-  refine ⟨min (a₁ - 1) a₂, ?_⟩
-  rw [CochainComplex.isStrictlyGE_iff]
-  intro i hi
-  rw [CochainComplex.mappingCone.isZero_X_iff]
-  exact ⟨K.isZero_of_isStrictlyGE a₁ (i + 1) (by lia), L.isZero_of_isStrictlyGE a₂ i (by lia)⟩
-
-end CochainComplex
-
-namespace CochainComplex
-
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
 
 /-- The mapping-cone triangle `K ⟶ L ⟶ ⟨cone(f.hom), hcone⟩ ⟶ K⟦1⟧` in the full subcategory
@@ -74,7 +54,6 @@ def mappingConeTriangle {P : ObjectProperty (CochainComplex C ℤ)}
 
 /-- Inclusion into `CochainComplex C ℤ` identifies `CochainComplex.mappingConeTriangle`
 with Mathlib's `CochainComplex.mappingCone.triangle`. -/
-@[expose, simps! hom_hom₁ hom_hom₂ hom_hom₃ inv_hom₁ inv_hom₂ inv_hom₃]
 def ιMapTriangleMappingConeTriangleIso {P : ObjectProperty (CochainComplex C ℤ)}
     [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
     (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
@@ -84,5 +63,49 @@ def ιMapTriangleMappingConeTriangleIso {P : ObjectProperty (CochainComplex C �
     (by simp [mappingConeTriangle, _root_.CochainComplex.mappingCone.triangle])
     (by simp [mappingConeTriangle, _root_.CochainComplex.mappingCone.triangle])
     (by simp [mappingConeTriangle, _root_.CochainComplex.mappingCone.triangle])
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₁ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).hom.hom₁ = 𝟙 K.obj := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₂ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).hom.hom₂ = 𝟙 L.obj := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₃ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).hom.hom₃ =
+      𝟙 (_root_.CochainComplex.mappingCone f.hom) := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₁ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).inv.hom₁ = 𝟙 K.obj := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₂ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).inv.hom₂ = 𝟙 L.obj := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₃ {P : ObjectProperty (CochainComplex C ℤ)}
+    [P.IsStableUnderShift ℤ] {K L : P.FullSubcategory} (f : K ⟶ L)
+    (hcone : P (_root_.CochainComplex.mappingCone f.hom)) :
+    (ιMapTriangleMappingConeTriangleIso f hcone).inv.hom₃ =
+      𝟙 (_root_.CochainComplex.mappingCone f.hom) := by
+  dsimp [ιMapTriangleMappingConeTriangleIso]; rfl
 
 end CochainComplex

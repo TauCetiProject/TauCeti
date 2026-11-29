@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.CategoryTheory.ObjectProperty.Equivalence
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 
@@ -75,10 +76,8 @@ noncomputable def mapBoundedDerivedCategorySingleFunctor (n : ℤ) :
 /-- The bounded derived action of the identity functor is the identity. -/
 noncomputable def mapBoundedDerivedCategoryIdIso :
     (𝟭 A).mapBoundedDerivedCategory ≅ 𝟭 (DerivedCategory.Bounded A) :=
-  ((DerivedCategory.TStructure.t (C := A)).bounded.fullyFaithfulι.whiskeringRight _).preimageIso
-    ((𝟭 A).mapBoundedDerivedCategoryCompιIso ≪≫
-      isoWhiskerLeft DerivedCategory.Bounded.ι (mapDerivedCategoryIdIso A) ≪≫
-      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm)
+  (DerivedCategory.TStructure.t (C := A)).bounded.preimageIdIso
+    (𝟭 A).mapBoundedDerivedCategoryCompιIso (mapDerivedCategoryIdIso A)
 
 /-- The bounded derived action preserves composition of exact functors. -/
 noncomputable def mapBoundedDerivedCategoryCompIso
@@ -86,14 +85,9 @@ noncomputable def mapBoundedDerivedCategoryCompIso
     (G : B ⥤ C) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
     F.mapBoundedDerivedCategory ⋙ G.mapBoundedDerivedCategory ≅
       (F ⋙ G).mapBoundedDerivedCategory :=
-  ((DerivedCategory.TStructure.t (C := C)).bounded.fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.associator .. ≪≫
-      isoWhiskerLeft _ G.mapBoundedDerivedCategoryCompιIso ≪≫
-      (Functor.associator ..).symm ≪≫
-      isoWhiskerRight F.mapBoundedDerivedCategoryCompιIso _ ≪≫
-      Functor.associator .. ≪≫
-      isoWhiskerLeft DerivedCategory.Bounded.ι (mapDerivedCategoryCompIso F G) ≪≫
-      (F ⋙ G).mapBoundedDerivedCategoryCompιIso.symm)
+  (DerivedCategory.TStructure.t (C := C)).bounded.preimageCompIso
+    F.mapBoundedDerivedCategoryCompιIso G.mapBoundedDerivedCategoryCompιIso
+    (F ⋙ G).mapBoundedDerivedCategoryCompιIso (mapDerivedCategoryCompIso F G)
 
 end CategoryTheory.Functor
 

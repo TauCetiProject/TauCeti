@@ -231,14 +231,14 @@ instance isGE_rightDerivedFunctorPlus_obj (X : DerivedCategory.Plus C) (b : ℤ)
   obtain ⟨I, _, ⟨e⟩⟩ := DerivedCategory.Plus.exists_injective_nonempty_iso X b
   let K := (InjectiveObject.ι C).mapCochainComplexPlus.obj I
   have : K.obj.IsStrictlyGE b := by
-    dsimp [K]
+    rw [Functor.mapCochainComplexPlus_obj_obj]
     infer_instance
   have : (F.mapCochainComplexPlus.obj K).obj.IsStrictlyGE b := by
-    dsimp
+    rw [Functor.mapCochainComplexPlus_obj_obj]
     infer_instance
-  have : DerivedCategory.TStructure.t.IsGE
-      ((CochainComplex.Plus.ι D ⋙ DerivedCategory.Q).obj (F.mapCochainComplexPlus.obj K)) b := by
-    dsimp
+  have : ((CochainComplex.Plus.ι D ⋙ DerivedCategory.Q).obj
+      (F.mapCochainComplexPlus.obj K)).IsGE b := by
+    rw [Functor.comp_obj, ObjectProperty.ι_obj, DerivedCategory.isGE_Q_obj_iff]
     infer_instance
   have hQ : ((F.mapCochainComplexPlus ⋙ DerivedCategory.Plus.Q).obj K).IsGE b := by
     rw [← DerivedCategory.Plus.isGE_ι_obj_iff]
@@ -258,23 +258,28 @@ theorem isIso_homology_rightDerivedFunctorPlus_map_truncLEι_app
     ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X)
   have hT := F.rightDerivedFunctorPlus.map_distinguished _
     (DerivedCategory.Plus.TStructure.t.triangleLEGT_distinguished n X)
-  have : ((DerivedCategory.Plus.TStructure.t.triangleLEGT n).obj X).obj₃.IsGE (n + 1) :=
-    inferInstanceAs (((DerivedCategory.Plus.TStructure.t.truncGT n).obj X).IsGE (n + 1))
-  have : T.obj₃.IsGE (n + 1) := F.isGE_rightDerivedFunctorPlus_obj _ (n + 1)
+  have hobj₃ : T.obj₃ = F.rightDerivedFunctorPlus.obj
+      ((DerivedCategory.Plus.TStructure.t.truncGT n).obj X) := by
+    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_obj₃,
+      CategoryTheory.Triangulated.TStructure.triangleLEGT_obj_obj₃]
+  have hmor₁ : T.mor₁ = F.rightDerivedFunctorPlus.map
+      ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X) := by
+    simp only [T, Functor.mapTriangle_obj, Pretriangulated.Triangle.mk_mor₁,
+      CategoryTheory.Triangulated.TStructure.triangleLEGT_obj_mor₁]
+  have : T.obj₃.IsGE (n + 1) := by
+    rw [hobj₃]
+    exact F.isGE_rightDerivedFunctorPlus_obj _ (n + 1)
   have hZero_m : IsZero ((DerivedCategory.Plus.homologyFunctor D m).obj T.obj₃) :=
     DerivedCategory.Plus.isZero_homology_of_isGE _ (n + 1) m (by lia)
   have hZero_m1 : IsZero ((DerivedCategory.Plus.homologyFunctor D (m - 1)).obj T.obj₃) :=
     DerivedCategory.Plus.isZero_homology_of_isGE _ (n + 1) (m - 1) (by lia)
-  have : Epi ((DerivedCategory.Plus.homologyFunctor D m).map
-      (F.rightDerivedFunctorPlus.map
-        ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) :=
+  have : Epi ((DerivedCategory.Plus.homologyFunctor D m).map T.mor₁) :=
     ((DerivedCategory.Plus.homologyFunctor D 0).homologySequence_epi_shift_map_mor₁_iff
       T hT m).2 (hZero_m.eq_of_tgt _ _)
-  have : Mono ((DerivedCategory.Plus.homologyFunctor D m).map
-      (F.rightDerivedFunctorPlus.map
-        ((DerivedCategory.Plus.TStructure.t.truncLEι n).app X))) :=
+  have : Mono ((DerivedCategory.Plus.homologyFunctor D m).map T.mor₁) :=
     ((DerivedCategory.Plus.homologyFunctor D 0).homologySequence_mono_shift_map_mor₁_iff
       T hT (m - 1) m (by lia)).2 (hZero_m1.eq_of_src _ _)
+  rw [← hmor₁]
   exact isIso_of_mono_of_epi _
 
 end Resolution

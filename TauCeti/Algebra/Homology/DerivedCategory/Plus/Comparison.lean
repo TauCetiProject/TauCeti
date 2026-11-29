@@ -39,8 +39,7 @@ This file proves two comparison theorems for Mathlib's bounded-below right deriv
     DerivedCategory.Plus.homologyFunctor D n`
   is naturally isomorphic to `F.rightDerived n` for every `n : ℕ`
   (`CategoryTheory.Functor.singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso`),
-  compatibly with any injective resolution, and vanishes in negative degrees
-  (`CategoryTheory.Functor.isZero_homology_rightDerivedFunctorPlus_singleFunctor_zero_of_neg`).
+  compatibly with any injective resolution.
 
 ## References
 
@@ -196,6 +195,30 @@ lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_fac_app
     Iso.inv_hom_id_app_assoc]
   simpa [rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom, rightDerivedCompIso] using h
 
+/-- Uniqueness of `rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom`: any natural
+transformation satisfying the same componentwise unit factorization equation equals it. -/
+lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_unique
+    (φ : F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus ⟶
+      U.mapDerivedCategoryPlus ⋙ F₂.rightDerivedFunctorPlus)
+    (hφ : ∀ K : CochainComplex.Plus C₁,
+      V.mapDerivedCategoryPlus.map (F₁.rightDerivedFunctorPlusUnit.app K) ≫
+          φ.app (DerivedCategory.Plus.Q.obj K) =
+        V.mapDerivedCategoryPlusFactors.hom.app (F₁.mapCochainComplexPlus.obj K) ≫
+          DerivedCategory.Plus.Q.map
+            ((F₁.mapCochainComplexPlusCompIso V).hom.app K ≫
+              e.hom.mapCochainComplexPlus.app K ≫
+              (U.mapCochainComplexPlusCompIso F₂).inv.app K) ≫
+          F₂.rightDerivedFunctorPlusUnit.app (U.mapCochainComplexPlus.obj K) ≫
+          F₂.rightDerivedFunctorPlus.map (U.mapDerivedCategoryPlusFactors.inv.app K)) :
+    φ = rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e := by
+  have := isRightDerivedFunctor_comp₁ F₁ V
+  refine Functor.rightDerived_ext (F₁.rightDerivedFunctorPlus ⋙ V.mapDerivedCategoryPlus)
+    (rightDerivedCompUnit₁ F₁ V) (CochainComplex.Plus.quasiIso C₁)
+    (U.mapDerivedCategoryPlus ⋙ F₂.rightDerivedFunctorPlus) _ _ ?_
+  ext K
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, rightDerivedCompUnit₁_app, Category.assoc]
+  rw [hφ K, ← rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_fac_app F₁ F₂ U V e K]
+
 variable
   (hU : ∀ I : CochainComplex.Plus (InjectiveObject C₁),
     IsIso (F₂.rightDerivedFunctorPlusUnit.app
@@ -248,26 +271,6 @@ lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom :
     (rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso F₁ F₂ U V e hU).hom =
       rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom F₁ F₂ U V e :=
   by simp [rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso]
-
-include hU in
-/-- Universal-property characterization of `rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso`:
-it intertwines `F₁.rightDerivedFunctorPlusUnit` and `F₂.rightDerivedFunctorPlusUnit` along
-`e : F₁ ⋙ V ≅ U ⋙ F₂`. -/
-@[reassoc]
-lemma rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom_fac_app
-    (K : CochainComplex.Plus C₁) :
-    V.mapDerivedCategoryPlus.map (F₁.rightDerivedFunctorPlusUnit.app K) ≫
-        (rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso F₁ F₂ U V e hU).hom.app
-          (DerivedCategory.Plus.Q.obj K) =
-      V.mapDerivedCategoryPlusFactors.hom.app (F₁.mapCochainComplexPlus.obj K) ≫
-        DerivedCategory.Plus.Q.map
-          ((F₁.mapCochainComplexPlusCompIso V).hom.app K ≫
-            e.hom.mapCochainComplexPlus.app K ≫
-            (U.mapCochainComplexPlusCompIso F₂).inv.app K) ≫
-        F₂.rightDerivedFunctorPlusUnit.app (U.mapCochainComplexPlus.obj K) ≫
-        F₂.rightDerivedFunctorPlus.map (U.mapDerivedCategoryPlusFactors.inv.app K) := by
-  rw [rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso_hom,
-    rightDerivedFunctorPlusCompMapDerivedCategoryPlusHom_fac_app]
 
 include hU in
 instance : NatTrans.CommShift
@@ -399,13 +402,6 @@ lemma singleFunctorZeroCompRightDerivedFunctorPlusCompHomologyIso_hom_app_comp_i
     NatIso.ofComponents_hom_app]
   rw [← h, degreeZeroComponent_hom]
   simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- Derived cohomology of a degree-zero complex vanishes in negative degrees. -/
-theorem isZero_homology_rightDerivedFunctorPlus_singleFunctor_zero_of_neg
-    (X : C) (m : ℤ) (hm : m < 0) :
-    IsZero ((DerivedCategory.Plus.homologyFunctor D m).obj
-      (F.rightDerivedFunctorPlus.obj ((DerivedCategory.Plus.singleFunctor C 0).obj X))) :=
-  DerivedCategory.Plus.isZero_homology_of_isGE _ 0 m hm
 
 end DegreeZero
 

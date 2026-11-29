@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.CochainComplex.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 
 /-!
@@ -51,12 +52,43 @@ noncomputable def mappingConeTriangle : Triangle (CochainComplex.Bounded C) :=
 
 /-- The mapping-cone triangle of a morphism of bounded complexes is Mathlib's mapping-cone
 triangle of the underlying morphism of cochain complexes. -/
-@[expose, simps! hom_hom₁ hom_hom₂ hom_hom₃ inv_hom₁ inv_hom₂ inv_hom₃]
 noncomputable def ιMapTriangleMappingConeTriangleIso :
     (ι C).mapTriangle.obj (mappingConeTriangle φ) ≅
       CochainComplex.mappingCone.triangle φ.hom :=
   _root_.CochainComplex.ιMapTriangleMappingConeTriangleIso φ
     (CochainComplex.bounded_mappingCone φ.hom K.property L.property)
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₁ :
+    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₁ = 𝟙 K.obj := by
+  simp [ιMapTriangleMappingConeTriangleIso]
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₂ :
+    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₂ = 𝟙 L.obj := by
+  simp [ιMapTriangleMappingConeTriangleIso]
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_hom_hom₃ :
+    (ιMapTriangleMappingConeTriangleIso φ).hom.hom₃ =
+      𝟙 (CochainComplex.mappingCone φ.hom) := by
+  simp [ιMapTriangleMappingConeTriangleIso]
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₁ :
+    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₁ = 𝟙 K.obj := by
+  simp [ιMapTriangleMappingConeTriangleIso]
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₂ :
+    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₂ = 𝟙 L.obj := by
+  simp [ιMapTriangleMappingConeTriangleIso]
+
+@[simp]
+lemma ιMapTriangleMappingConeTriangleIso_inv_hom₃ :
+    (ιMapTriangleMappingConeTriangleIso φ).inv.hom₃ =
+      𝟙 (CochainComplex.mappingCone φ.hom) := by
+  simp [ιMapTriangleMappingConeTriangleIso]
 
 end CochainComplex.Bounded
 

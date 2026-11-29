@@ -25,6 +25,9 @@ in Mathlib's `Mathlib.CategoryTheory.ObjectProperty.FullSubcategory`.
   morphisms as `F`, up to the identifications of the underlying objects.
 * `CategoryTheory.ObjectProperty.essSurj_lift_iff`: a lift of `F` through a full subcategory is
   essentially surjective exactly when the property is contained in the essential image of `F`.
+* `CategoryTheory.ObjectProperty.preimageIdIso` and
+  `CategoryTheory.ObjectProperty.preimageCompIso`: restrict identity and composition functor
+  isomorphisms along full-subcategory inclusions `P.ι`.
 
 ## Morphisms and instances
 
@@ -94,6 +97,65 @@ theorem essSurj_lift_iff {E : Type*} [Category* E] (F : E ⥤ C) (hF : ∀ A, P 
   · exact ⟨_, ⟨P.ι.mapIso ((P.lift F hF).objObjPreimageIso ⟨Y, hY⟩)⟩⟩
   · obtain ⟨A, ⟨e⟩⟩ := hPF _ Y.property
     exact ⟨A, ⟨P.isoMk e⟩⟩
+
+/-- Restrict an isomorphism `F ≅ 𝟭 C` to the full subcategory `P.FullSubcategory` along a
+factorization `F' ⋙ P.ι ≅ P.ι ⋙ F`. -/
+noncomputable def preimageIdIso {C : Type*} [Category* C] (P : ObjectProperty C)
+    {F' : P.FullSubcategory ⥤ P.FullSubcategory} {F : C ⥤ C}
+    (eF : F' ⋙ P.ι ≅ P.ι ⋙ F) (hF : F ≅ 𝟭 C) :
+    F' ≅ 𝟭 P.FullSubcategory :=
+  (P.fullyFaithfulι.whiskeringRight _).preimageIso
+    (eF ≪≫ Functor.isoWhiskerLeft P.ι hF ≪≫ Functor.rightUnitor _ ≪≫
+      (Functor.leftUnitor _).symm)
+
+/-- Characterizing identity for `preimageIdIso` after whiskering with `P.ι`. -/
+@[reassoc]
+lemma whiskerRight_preimageIdIso_hom_ι {C : Type*} [Category* C] (P : ObjectProperty C)
+    {F' : P.FullSubcategory ⥤ P.FullSubcategory} {F : C ⥤ C}
+    (eF : F' ⋙ P.ι ≅ P.ι ⋙ F) (hF : F ≅ 𝟭 C) :
+    Functor.whiskerRight (P.preimageIdIso eF hF).hom P.ι =
+      eF.hom ≫ Functor.whiskerLeft P.ι hF.hom ≫ (Functor.rightUnitor _).hom ≫
+        (Functor.leftUnitor _).inv :=
+  (P.fullyFaithfulι.whiskeringRight _).map_preimage _
+
+/-- Restrict a composition isomorphism `F ⋙ G ≅ H` to full subcategories along factorizations
+of `F'`, `G'`, and `H'`. -/
+noncomputable def preimageCompIso {C₁ C₂ C₃ : Type*} [Category* C₁] [Category* C₂] [Category* C₃]
+    (P₃ : ObjectProperty C₃) {P₁ : ObjectProperty C₁} {P₂ : ObjectProperty C₂}
+    {F' : P₁.FullSubcategory ⥤ P₂.FullSubcategory} {F : C₁ ⥤ C₂}
+    {G' : P₂.FullSubcategory ⥤ P₃.FullSubcategory} {G : C₂ ⥤ C₃}
+    {H' : P₁.FullSubcategory ⥤ P₃.FullSubcategory} {H : C₁ ⥤ C₃}
+    (eF : F' ⋙ P₂.ι ≅ P₁.ι ⋙ F) (eG : G' ⋙ P₃.ι ≅ P₂.ι ⋙ G)
+    (eH : H' ⋙ P₃.ι ≅ P₁.ι ⋙ H) (e : F ⋙ G ≅ H) :
+    F' ⋙ G' ≅ H' :=
+  (P₃.fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.associator .. ≪≫
+      Functor.isoWhiskerLeft _ eG ≪≫
+      (Functor.associator ..).symm ≪≫
+      Functor.isoWhiskerRight eF _ ≪≫
+      Functor.associator .. ≪≫
+      Functor.isoWhiskerLeft P₁.ι e ≪≫
+      eH.symm)
+
+/-- Characterizing identity for `preimageCompIso` after whiskering with `P₃.ι`. -/
+@[reassoc]
+lemma whiskerRight_preimageCompIso_hom_ι
+    {C₁ C₂ C₃ : Type*} [Category* C₁] [Category* C₂] [Category* C₃]
+    (P₃ : ObjectProperty C₃) {P₁ : ObjectProperty C₁} {P₂ : ObjectProperty C₂}
+    {F' : P₁.FullSubcategory ⥤ P₂.FullSubcategory} {F : C₁ ⥤ C₂}
+    {G' : P₂.FullSubcategory ⥤ P₃.FullSubcategory} {G : C₂ ⥤ C₃}
+    {H' : P₁.FullSubcategory ⥤ P₃.FullSubcategory} {H : C₁ ⥤ C₃}
+    (eF : F' ⋙ P₂.ι ≅ P₁.ι ⋙ F) (eG : G' ⋙ P₃.ι ≅ P₂.ι ⋙ G)
+    (eH : H' ⋙ P₃.ι ≅ P₁.ι ⋙ H) (e : F ⋙ G ≅ H) :
+    Functor.whiskerRight (P₃.preimageCompIso eF eG eH e).hom P₃.ι =
+      (Functor.associator ..).hom ≫
+        Functor.whiskerLeft _ eG.hom ≫
+        (Functor.associator ..).inv ≫
+        Functor.whiskerRight eF.hom _ ≫
+        (Functor.associator ..).hom ≫
+        Functor.whiskerLeft P₁.ι e.hom ≫
+        eH.inv :=
+  (P₃.fullyFaithfulι.whiskeringRight _).map_preimage _
 
 variable {P} in
 /-- A morphism of a full subcategory is `homMk` of its underlying morphism. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 
@@ -104,10 +105,8 @@ functor of `DerivedCategory.Plus C₁`. -/
 def mapDerivedCategoryPlusIdIso (C₁ : Type u₁) [Category.{v₁} C₁] [Abelian C₁]
     [HasDerivedCategory.{w₁} C₁] :
     (𝟭 C₁).mapDerivedCategoryPlus ≅ 𝟭 (DerivedCategory.Plus C₁) :=
-  ((DerivedCategory.TStructure.t (C := C₁)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
-    ((𝟭 C₁).mapDerivedCategoryPlusCompιIso ≪≫
-      isoWhiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryIdIso C₁) ≪≫
-      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm)
+  (DerivedCategory.TStructure.t (C := C₁)).plus.preimageIdIso
+    (𝟭 C₁).mapDerivedCategoryPlusCompιIso (mapDerivedCategoryIdIso C₁)
 
 /-- Characterizing identity for `mapDerivedCategoryPlusIdIso` after whiskering with
 `DerivedCategory.Plus.ι`. -/
@@ -118,7 +117,8 @@ lemma whiskerRight_mapDerivedCategoryPlusIdIso_hom_ι (C₁ : Type u₁) [Catego
       (𝟭 C₁).mapDerivedCategoryPlusCompιIso.hom ≫
         whiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryIdIso C₁).hom ≫
         (Functor.rightUnitor _).hom ≫ (Functor.leftUnitor _).inv :=
-  ((DerivedCategory.TStructure.t (C := C₁)).plus.fullyFaithfulι.whiskeringRight _).map_preimage _
+  (DerivedCategory.TStructure.t (C := C₁)).plus.whiskerRight_preimageIdIso_hom_ι
+    (𝟭 C₁).mapDerivedCategoryPlusCompιIso (mapDerivedCategoryIdIso C₁)
 
 instance (C₁ : Type u₁) [Category.{v₁} C₁] [Abelian C₁] [HasDerivedCategory.{w₁} C₁] :
     NatTrans.CommShift (mapDerivedCategoryPlusIdIso C₁).hom ℤ :=
@@ -132,14 +132,9 @@ end Identity
 def mapDerivedCategoryPlusCompIso {C₃ : Type*} [Category* C₃] [Abelian C₃] [HasDerivedCategory C₃]
     (G : C₂ ⥤ C₃) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
     F.mapDerivedCategoryPlus ⋙ G.mapDerivedCategoryPlus ≅ (F ⋙ G).mapDerivedCategoryPlus :=
-  ((DerivedCategory.TStructure.t (C := C₃)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.associator .. ≪≫
-      isoWhiskerLeft _ G.mapDerivedCategoryPlusCompιIso ≪≫
-      (Functor.associator ..).symm ≪≫
-      isoWhiskerRight F.mapDerivedCategoryPlusCompιIso _ ≪≫
-      Functor.associator .. ≪≫
-      isoWhiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryCompIso F G) ≪≫
-      (F ⋙ G).mapDerivedCategoryPlusCompιIso.symm)
+  (DerivedCategory.TStructure.t (C := C₃)).plus.preimageCompIso
+    F.mapDerivedCategoryPlusCompιIso G.mapDerivedCategoryPlusCompιIso
+    (F ⋙ G).mapDerivedCategoryPlusCompιIso (mapDerivedCategoryCompIso F G)
 
 /-- Characterizing identity for `F.mapDerivedCategoryPlusCompIso G` after whiskering with
 `DerivedCategory.Plus.ι`. -/
@@ -155,7 +150,9 @@ lemma whiskerRight_mapDerivedCategoryPlusCompIso_hom_ι
         (Functor.associator ..).hom ≫
         whiskerLeft DerivedCategory.Plus.ι (mapDerivedCategoryCompIso F G).hom ≫
         (F ⋙ G).mapDerivedCategoryPlusCompιIso.inv :=
-  ((DerivedCategory.TStructure.t (C := C₃)).plus.fullyFaithfulι.whiskeringRight _).map_preimage _
+  (DerivedCategory.TStructure.t (C := C₃)).plus.whiskerRight_preimageCompIso_hom_ι
+    F.mapDerivedCategoryPlusCompιIso G.mapDerivedCategoryPlusCompιIso
+    (F ⋙ G).mapDerivedCategoryPlusCompιIso (mapDerivedCategoryCompIso F G)
 
 instance {C₃ : Type*} [Category* C₃] [Abelian C₃] [HasDerivedCategory C₃]
     (G : C₂ ⥤ C₃) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
