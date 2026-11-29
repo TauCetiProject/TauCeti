@@ -96,8 +96,7 @@ variable [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [Mea
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasureSpace F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure]
 
-omit [I.Boundaryless] [T2Space M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+omit [I.Boundaryless] [T2Space M] in
 /-- An `L²` bound by a multiple of the `L²` norm of an element of an `Lp` space, read as a bound on
 real norms. -/
 private theorem toReal_eLpNorm_le_mul_norm {X α : Type*} [NormedAddCommGroup X]

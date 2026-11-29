@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Set.Restrict
+import TauCeti.Geometry.Manifold.ExtChartAt.CoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.Measurable
 import TauCeti.MeasureTheory.Measure.Subtype
 
@@ -39,6 +40,8 @@ Jacobian dependencies.
 * `OpenPartialHomeomorph.measure_eq_zero_iff_image_extend_of_map_restrict_eq`: a subset of
   `e.source` has `μ`-measure zero iff its extended-chart image has `ν`-measure zero when `μ` has
   an a.e.-nonzero `ℝ≥0∞`-valued chart density.
+* `OpenPartialHomeomorph.map_restrict_extend_eq_withDensity_of_cover`: gluing local pushforward
+  identities over a covering family of coordinate-change domains.
 * `OpenPartialHomeomorph.restrict_source_localChartMeasure`,
   `OpenPartialHomeomorph.localChartMeasure_apply_compl_source`,
   `OpenPartialHomeomorph.map_localChartMeasure_extend`,
@@ -163,21 +166,84 @@ theorem measure_eq_zero_iff_image_extend_of_map_restrict_eq [MeasurableSpace E] 
   exact ⟨fun h ↦ withDensity_absolutelyContinuous' hw hwpos h,
     fun h ↦ withDensity_absolutelyContinuous _ _ h⟩
 
+/-- Glue local pushforward identities on a covering of `(e.extend I).target` by coordinate-change
+sources `(I.extendCoordChange e (φ i)).source` to identify `(μ.restrict e.source).map (e.extend I)`
+with `(ν.restrict (e.extend I).target).withDensity g`. -/
+theorem map_restrict_extend_eq_withDensity_of_cover [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [OpensMeasurableSpace M]
+    (e : OpenPartialHomeomorph M H) (I : ModelWithCorners 𝕜 E H)
+    {μ : Measure M} {ν : Measure E} {ι : Type*} {φ : ι → OpenPartialHomeomorph M H}
+    (hcov : ∀ y ∈ (e.extend I).target, ∃ i, y ∈ (I.extendCoordChange e (φ i)).source)
+    {g : E → ℝ≥0∞}
+    (hpiece : ∀ i, ∀ {A : Set E}, MeasurableSet A → A ⊆ (I.extendCoordChange e (φ i)).source →
+      ((μ.restrict e.source).map (e.extend I)) A = ∫⁻ y in A, g y ∂ν) :
+    (μ.restrict e.source).map (e.extend I) =
+      (ν.restrict (e.extend I).target).withDensity g := by
+  have hT_meas := e.measurableSet_extend_target I
+  obtain ⟨t, ht, htcover⟩ := I.exists_countable_subcover_extendCoordChange_source e hcov
+  have hunion : ⋃ i ∈ t, (I.extendCoordChange e (φ i)).source = (e.extend I).target :=
+    Subset.antisymm (iUnion₂_subset fun _ _ ↦ I.extendCoordChange_source_subset_extend_target e _)
+      htcover
+  have hae : AEMeasurable (e.extend I) (μ.restrict e.source) :=
+    ((e.continuousOn_extend (I := I)).mono (e.extend_source (I := I)).ge).aemeasurable
+      e.open_source.measurableSet
+  have hsub : e.source ⊆ e.extend I ⁻¹' (e.extend I).target := fun x hx ↦
+    (e.extend I).map_source (e.extend_source (I := I) ▸ hx)
+  have hμT : ((μ.restrict e.source).map (e.extend I)).restrict (e.extend I).target =
+      (μ.restrict e.source).map (e.extend I) := by
+    rw [Measure.restrict_map_of_aemeasurable hae hT_meas,
+      ← Measure.restrict_comm e.open_source.measurableSet,
+      Measure.restrict_restrict_of_subset hsub]
+  have hνT : ((ν.restrict (e.extend I).target).withDensity g).restrict (e.extend I).target =
+      (ν.restrict (e.extend I).target).withDensity g := by
+    rw [← restrict_withDensity hT_meas, Measure.restrict_restrict hT_meas, inter_self]
+  have hrest : ∀ i ∈ t,
+      ((μ.restrict e.source).map (e.extend I)).restrict (I.extendCoordChange e (φ i)).source =
+        ((ν.restrict (e.extend I).target).withDensity g).restrict
+          (I.extendCoordChange e (φ i)).source := by
+    intro i _
+    have hU := I.measurableSet_extendCoordChange_source e (φ i)
+    have hUsub : (I.extendCoordChange e (φ i)).source ⊆ (e.extend I).target :=
+      I.extendCoordChange_source_subset_extend_target e (φ i)
+    refine (Measure.restrict_congr_meas hU).2 fun A hAsub hA ↦ ?_
+    rw [hpiece i hA hAsub, withDensity_apply _ hA, Measure.restrict_restrict hA,
+      inter_eq_left.2 (hAsub.trans hUsub)]
+  have hbi := (Measure.restrict_biUnion_congr ht).2 hrest
+  rw [hunion, hμT, hνT] at hbi
+  exact hbi
+
 /-- Pull a measure `ν` on the model space weighted by `g : E → ℝ≥0∞` back along the extended chart
 `e.extend I` to a measure supported on `e.source`. -/
-def localChartMeasure [MeasurableSpace E] [MeasurableSpace M]
+def localChartMeasure [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
     (e : OpenPartialHomeomorph M H) (I : ModelWithCorners 𝕜 E H)
     (ν : Measure E) (g : E → ℝ≥0∞) : Measure M :=
-  ((ν.withDensity g).comap (e.source.domRestrict (e.extend I))).map Subtype.val
+  let hR := e.measurableEmbedding_extend_restrict I
+  ((OuterMeasure.comap (e.source.domRestrict (e.extend I))
+      (ν.withDensity g).toOuterMeasure).toMeasure fun s hs t ↦ by
+    simp only [OuterMeasure.comap_apply, Set.image_inter hR.injective,
+      Set.image_sdiff hR.injective]
+    exact (measure_inter_add_sdiff _ (hR.measurableSet_image.2 hs)).symm).map Subtype.val
+
+private theorem localChartMeasure_eq_map_comap [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace M] [BorelSpace M] (e : OpenPartialHomeomorph M H)
+    (I : ModelWithCorners 𝕜 E H) (ν : Measure E) (g : E → ℝ≥0∞) :
+    e.localChartMeasure I ν g =
+      ((ν.withDensity g).comap (e.source.domRestrict (e.extend I))).map Subtype.val := by
+  have hR := e.measurableEmbedding_extend_restrict I
+  have hf : Function.Injective (e.source.domRestrict (e.extend I)) ∧
+      ∀ s, MeasurableSet s →
+        NullMeasurableSet (e.source.domRestrict (e.extend I) '' s) (ν.withDensity g) :=
+    ⟨hR.injective, fun s hs ↦ (hR.measurableSet_image.2 hs).nullMeasurableSet⟩
+  rw [localChartMeasure, Measure.comap, dite_eq_left hf]
 
 /-- `e.localChartMeasure I ν g` is supported on `e.source`. -/
 @[simp]
-theorem restrict_source_localChartMeasure [MeasurableSpace E]
-    [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
+theorem restrict_source_localChartMeasure [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace M] [BorelSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (ν : Measure E) (g : E → ℝ≥0∞) :
     (e.localChartMeasure I ν g).restrict e.source = e.localChartMeasure I ν g := by
   ext s hs
-  rw [Measure.restrict_apply hs, localChartMeasure,
+  rw [Measure.restrict_apply hs, localChartMeasure_eq_map_comap,
     Measure.map_apply measurable_subtypeVal (hs.inter e.open_source.measurableSet),
     Measure.map_apply measurable_subtypeVal hs]
   congr 1
@@ -186,8 +252,8 @@ theorem restrict_source_localChartMeasure [MeasurableSpace E]
 
 /-- `e.localChartMeasure I ν g` vanishes outside `e.source`. -/
 @[simp]
-theorem localChartMeasure_apply_compl_source [MeasurableSpace E]
-    [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
+theorem localChartMeasure_apply_compl_source [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace M] [BorelSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (ν : Measure E) (g : E → ℝ≥0∞) :
     e.localChartMeasure I ν g e.sourceᶜ = 0 := by
   rw [← e.restrict_source_localChartMeasure I ν g,
@@ -211,7 +277,7 @@ theorem map_localChartMeasure_extend [MeasurableSpace E] [BorelSpace E]
     rw [Set.range_domRestrict, ← e.extend_source (I := I), (e.extend I).image_source_eq_target]
   rw [← e.restrict_source_localChartMeasure I ν g,
     Measure.map_restrict_eq_map_comap_subtypeVal e.open_source.measurableSet _ hae,
-    localChartMeasure, hval.comap_map, hR.map_comap, hrange,
+    localChartMeasure_eq_map_comap, hval.comap_map, hR.map_comap, hrange,
     restrict_withDensity (e.measurableSet_extend_target I)]
 
 /-- Evaluating `e.localChartMeasure I ν g` on a measurable set pulls the integral back to
@@ -228,7 +294,7 @@ theorem localChartMeasure_apply [MeasurableSpace E] [BorelSpace E]
       e.extend I '' (s ∩ e.source) := image_domRestrict _ _ _
   have hB : MeasurableSet (e.extend I '' (s ∩ e.source)) :=
     e.measurableSet_image_extend I (hs.inter e.open_source.measurableSet) inter_subset_right
-  rw [localChartMeasure, hval.map_apply, hR.comap_apply, him, withDensity_apply _ hB]
+  rw [localChartMeasure_eq_map_comap, hval.map_apply, hR.comap_apply, him, withDensity_apply _ hB]
 
 /-- Lower integration against `e.localChartMeasure I ν g` over a measurable set reduces to a
 coordinate lower integral over `e.extend I '' (s ∩ e.source)`, without measurability of `φ`. -/
@@ -287,7 +353,8 @@ theorem setIntegral_localChartMeasure [MeasurableSpace E] [BorelSpace E]
     integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
       simp only [domRestrict_apply,
         (e.extend I).left_inv (by rw [e.extend_source]; exact z.property)])
-  rw [localChartMeasure, hval.restrict_map, hval.integral_map, hR.restrict_comap, him, hφ]
+  rw [localChartMeasure_eq_map_comap, hval.restrict_map, hval.integral_map, hR.restrict_comap,
+    him, hφ]
   refine (hR.integral_map (fun y ↦ φ ((e.extend I).symm y))).symm.trans ?_
   rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range, inter_eq_right.2 hArange]
   exact setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hg hg_top _ hA

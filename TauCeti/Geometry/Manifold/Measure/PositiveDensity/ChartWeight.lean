@@ -112,50 +112,6 @@ private theorem atlasPullbackWeight_eq {μ : Measure M} {ν : Measure E} [ν.IsA
     (e.extend I).left_inv (e.extend_source (I := I) ▸ hxe), hchain]
   ring
 
-omit [ChartedSpace H M] in
-/-- Glue local pushforward identities on a covering of `(e.extend I).target` by chart overlaps. -/
-private theorem atlasPullback_map_eq {μ : Measure M} {ν : Measure E}
-    {ι : Type*} {φ : ι → OpenPartialHomeomorph M H} {e : OpenPartialHomeomorph M H}
-    (hcov_e : ∀ y ∈ (e.extend I).target, ∃ i, y ∈ (I.extendCoordChange e (φ i)).source)
-    {w0 : E → ℝ}
-    (hpiece : ∀ i, ∀ {A : Set E}, MeasurableSet A → A ⊆ (I.extendCoordChange e (φ i)).source →
-      ((μ.restrict e.source).map (e.extend I)) A = ∫⁻ y in A, ENNReal.ofReal (w0 y) ∂ν) :
-    (μ.restrict e.source).map (e.extend I) =
-      (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w0 y) := by
-  have hT_meas := e.measurableSet_extend_target I
-  obtain ⟨t, ht, htcover⟩ := I.exists_countable_subcover_extendCoordChange_source e hcov_e
-  have hunion : ⋃ i ∈ t, (I.extendCoordChange e (φ i)).source = (e.extend I).target :=
-    Subset.antisymm (iUnion₂_subset fun _ _ ↦ I.extendCoordChange_source_subset_extend_target e _)
-      htcover
-  have hae : AEMeasurable (e.extend I) (μ.restrict e.source) :=
-    ((e.continuousOn_extend (I := I)).mono (e.extend_source (I := I)).ge).aemeasurable
-      e.open_source.measurableSet
-  have hsub : e.source ⊆ e.extend I ⁻¹' (e.extend I).target := fun x hx ↦
-    (e.extend I).map_source (e.extend_source (I := I) ▸ hx)
-  have hμT : ((μ.restrict e.source).map (e.extend I)).restrict (e.extend I).target =
-      (μ.restrict e.source).map (e.extend I) := by
-    rw [Measure.restrict_map_of_aemeasurable hae hT_meas,
-      ← Measure.restrict_comm e.open_source.measurableSet,
-      Measure.restrict_restrict_of_subset hsub]
-  have hνT : ((ν.restrict (e.extend I).target).withDensity
-      fun y ↦ ENNReal.ofReal (w0 y)).restrict (e.extend I).target =
-      (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w0 y) := by
-    rw [← restrict_withDensity hT_meas, Measure.restrict_restrict hT_meas, inter_self]
-  have hrest : ∀ i ∈ t,
-      ((μ.restrict e.source).map (e.extend I)).restrict (I.extendCoordChange e (φ i)).source =
-        ((ν.restrict (e.extend I).target).withDensity
-          fun y ↦ ENNReal.ofReal (w0 y)).restrict (I.extendCoordChange e (φ i)).source := by
-    intro i _
-    have hU := I.measurableSet_extendCoordChange_source e (φ i)
-    have hUsub : (I.extendCoordChange e (φ i)).source ⊆ (e.extend I).target :=
-      I.extendCoordChange_source_subset_extend_target e (φ i)
-    refine (Measure.restrict_congr_meas hU).2 fun A hAsub hA ↦ ?_
-    rw [hpiece i hA hAsub, withDensity_apply _ hA, Measure.restrict_restrict hA,
-      inter_eq_left.2 (hAsub.trans hUsub)]
-  have hbi := (Measure.restrict_biUnion_congr ht).2 hrest
-  rw [hunion, hμT, hνT] at hbi
-  exact hbi
-
 /-- Pulling positive continuous chart densities from any covering `C¹` atlas to an arbitrary
 chart of the maximal atlas and an arbitrary additive Haar measure. -/
 private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
@@ -204,7 +160,7 @@ private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
       (hw_pos i _ (I.extendCoordChange_mem_extend_target hyi))
   have hmap_nu : (μ.restrict e.source).map (e.extend I) =
       (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w0 y) :=
-    atlasPullback_map_eq (I := I) (μ := μ) (ν := ν) hcov_e fun i A hA hAsub ↦ by
+    e.map_restrict_extend_eq_withDensity_of_cover I hcov_e fun i A hA hAsub ↦ by
       rw [e.map_restrict_extend_apply_of_subset_extendCoordChange_source (φ i) I he (hφ i)
         (hw_map i) hA hAsub]
       exact setLIntegral_congr_fun hA fun y hy ↦ by
