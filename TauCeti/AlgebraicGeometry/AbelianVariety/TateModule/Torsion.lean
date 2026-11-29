@@ -81,6 +81,19 @@ theorem tateModuleLevelEquiv_symm_transition (A : AbelianVariety K) (ℓ n : ℕ
     GroupScheme.eqToHom_torsionι _ (pow_succ' (ℓ : ℤ) n), tateModuleLevelEquiv_symm_apply_torsionι]
   simp only [tateModuleTransition_apply, toMul_nsmul, zpow_natCast]
 
+/-- The comparison at each torsion level intertwines the map on geometric points with the
+homomorphism of scheme-theoretic torsion. -/
+theorem tateModuleLevelEquiv_symm_levelMap {A B : AbelianVariety K}
+    (ℓ n : ℕ) (f : A ⟶ B) (x : TateModuleLevel ℓ A.geometricPoints n) :
+    ((B.tateModuleLevelEquiv ℓ n).symm
+      (TateModule.levelMap (IsMonHom.monoidHom (Hom.toOverHom f) _).toAdditive n x)).toMul =
+      ((A.tateModuleLevelEquiv ℓ n).symm x).toMul ≫
+        GroupScheme.torsionMap f.hom ((ℓ : ℤ) ^ n) := by
+  apply GroupScheme.torsion_hom_ext (CommGrp.mk B.toOver)
+  rw [Category.assoc, GroupScheme.torsionMap_ι, ← Category.assoc]
+  simp only [tateModuleLevelEquiv_symm_apply_torsionι, TateModule.levelMap_apply]
+  rfl
+
 /-- Projection of an induced Tate map is the point map of the induced morphism between
 scheme-theoretic torsion levels. -/
 theorem tateModuleLevelEquiv_symm_proj_tateMap {A B : AbelianVariety K}
@@ -88,9 +101,11 @@ theorem tateModuleLevelEquiv_symm_proj_tateMap {A B : AbelianVariety K}
     ((B.tateModuleLevelEquiv ℓ n).symm (TateModule.proj n (tateMap ℓ f x))).toMul =
       ((A.tateModuleLevelEquiv ℓ n).symm (TateModule.proj n x)).toMul ≫
         GroupScheme.torsionMap f.hom ((ℓ : ℤ) ^ n) := by
-  apply GroupScheme.torsion_hom_ext (CommGrp.mk B.toOver)
-  rw [Category.assoc, GroupScheme.torsionMap_ι, ← Category.assoc]
-  simp only [tateModuleLevelEquiv_symm_apply_torsionι, coe_proj_tateMap]
-  rfl
+  refine (congrArg (fun y ↦ ((B.tateModuleLevelEquiv ℓ n).symm y).toMul) ?_).trans
+    (tateModuleLevelEquiv_symm_levelMap ℓ n f (TateModule.proj n x))
+  apply Subtype.ext
+  apply Additive.toMul.injective
+  rw [TateModule.levelMap_apply]
+  exact coe_proj_tateMap ℓ f x n
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
