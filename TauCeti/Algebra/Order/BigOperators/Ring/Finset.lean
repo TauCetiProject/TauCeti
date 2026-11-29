@@ -19,8 +19,9 @@ the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
 `Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
-ordered semiring: for nonnegative `c` and `g` on `s`, the indices `i ∈ s` with `1 ≤ g i` have
-total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost of a threshold rounding.
+ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
+`i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
+of a threshold rounding.
 
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
@@ -55,7 +56,7 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
 
 /-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
 `i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
-theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R]
+theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [NonAssocSemiring R] [PartialOrder R]
     [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
     [DecidablePred fun i ↦ 1 ≤ g i]
     (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
