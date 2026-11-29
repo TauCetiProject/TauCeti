@@ -464,6 +464,24 @@ theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [Normed
   rw [uIoc_of_ge hb] at ht
   exact hF t (lt_of_le_of_ne ht.2 hta)
 
+/-- For a measure vanishing on singletons, integrating from `a` on the right half-line
+agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/
+theorem integral_Ici_eq_intervalIntegral_of_forall_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {g : ℝ → E} {a T : ℝ}
+    (hT : a ≤ T) (hg : ∀ s ≥ T, g s = 0) :
+    (∫ s : ℝ in Ici a, g s ∂μ) = ∫ s in a..T, g s ∂μ := by
+  rw [← restrict_Ioi_eq_restrict_Ici, intervalIntegral.integral_of_le hT,
+    ← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioc]
+  apply integral_congr_ae
+  exact ae_of_all _ fun s ↦ by
+    by_cases hs : s ∈ Ioc a T
+    · rw [indicator_of_mem hs, indicator_of_mem hs.1]
+    · rw [indicator_of_notMem hs]
+      by_cases hs' : a < s
+      · rw [indicator_of_mem hs', hg s (le_of_not_ge fun h ↦ hs ⟨hs', h⟩)]
+      · rw [indicator_of_notMem hs']
+
 end intervalIntegral
 
 /-- A function vanishing on `(-∞, a]` and on a ball around `a` has zero integral on `a..t` for

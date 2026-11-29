@@ -14,7 +14,9 @@ public import TauCeti.CategoryTheory.Bicategory.Path.Eval
 Vertical boundaries of adjunction squares are paths of specified adjunctions, oriented along
 left adjoints. Their evaluation retains the adjoints, units and counits. Concatenation is
 preserved by an isomorphism in Mathlib's bicategory of adjunctions, so its left and right
-components are conjugate and the right component reverses direction.
+components are conjugate and the right component reverses direction. Taking left adjoints also
+gives a path of ambient arrows; its evaluation is the left adjoint of the evaluated specified
+adjunction.
 
 We use the original objects and an explicitly supplied generating quiver. No second quiver
 instance is installed on the ambient bicategory. Evaluation and its comparisons reuse path
@@ -54,6 +56,32 @@ open CategoryTheory CategoryTheory.Bicategory TauCeti.Bicategory
 
 variable {B : Type u} [Bicategory.{w, v} B] {a b c d : B}
 
+/-- The path of left adjoints underlying a path of specified adjunctions.
+The body is exposed because these paths index cells in double categories. -/
+@[expose]
+def leftAdjoints (p : @Path B (adjunctionQuiver B) a b) : Path a b :=
+  @Prefunctor.mapPath B (adjunctionQuiver B) B inferInstance
+    (@Prefunctor.mk B (adjunctionQuiver B) B inferInstance id (fun {_ _} f ↦ f.l)) _ _ p
+
+@[simp]
+theorem leftAdjoints_nil (a : B) : (@nil B (adjunctionQuiver B) a).leftAdjoints = nil := (rfl)
+
+@[simp]
+theorem leftAdjoints_cons (p : @Path B (adjunctionQuiver B) a b) (f : Adj.Hom b c) :
+    (@cons B (adjunctionQuiver B) _ _ _ p f).leftAdjoints = p.leftAdjoints.cons f.l := (rfl)
+
+@[simp]
+theorem leftAdjoints_toPath (f : Adj.Hom a b) :
+    (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f).leftAdjoints = f.l.toPath := (rfl)
+
+/-- Taking left adjoints respects strict concatenation of paths. -/
+@[simp]
+theorem leftAdjoints_comp (p : @Path B (adjunctionQuiver B) a b)
+    (q : @Path B (adjunctionQuiver B) b c) :
+    (@comp B (adjunctionQuiver B) _ _ _ p q).leftAdjoints =
+      p.leftAdjoints.comp q.leftAdjoints :=
+  @Prefunctor.mapPath_comp B (adjunctionQuiver B) B inferInstance _ _ _ p _ q
+
 /-- Evaluate a vertical path as a fully specified adjunction. Empty paths give identity
 adjunctions, singletons are unchanged, and longer paths compose from the left. The body is
 exposed and reducible during elaboration because boundary formulas depend on the evaluated
@@ -85,6 +113,22 @@ theorem evalAdjunction_cons_cons (p : @Path B (adjunctionQuiver B) a b)
     (@cons B (adjunctionQuiver B) _ _ _
       (@cons B (adjunctionQuiver B) _ _ _ p f) g).evalAdjunction =
       Adj.Hom.mk ((@cons B (adjunctionQuiver B) _ _ _ p f).evalAdjunction.adj.comp g.adj) := (rfl)
+
+/-- Evaluation of the left-adjoint path is the left adjoint of the evaluated specified
+adjunction. The singleton case retains the original adjunction without composing an identity. -/
+@[simp]
+theorem leftAdjoints_eval (p : @Path B (adjunctionQuiver B) a b) :
+    p.leftAdjoints.eval = p.evalAdjunction.l := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g =>
+      -- Both evaluations compose after the first generator; reduce only that recursion.
+      dsimp only [leftAdjoints, Prefunctor.mapPath, eval, evalAdjunction,
+        adjunctionInclusion, Adj.comp_l] at ih ⊢
+      rw [ih]
 
 /-- The comparison for concatenation is an isomorphism of specified adjunctions, hence
 includes the conjugacy relation between its left and right components. -/
