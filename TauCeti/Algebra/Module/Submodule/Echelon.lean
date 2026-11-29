@@ -9,11 +9,12 @@ Given a linear coordinate map `b : V →ₗ[A] ι →₀ A` over a commutative r
 `W, W' : Submodule A V`, we prove an induction-on-support elimination criterion for `W ≤ W'`:
 
 * `Submodule.exists_proportional_of_support_le`: every nonzero `w ∈ W` has a nonzero `v ∈ W`
-  supported within `b w` such that every `y ∈ W` supported within `b v` is proportional to `v`
-  (in the sense `b v k • y = b y k • v` for all `k`).
-* `Submodule.le_of_echelon`: if for every nonzero `v ∈ W` satisfying `b v k • y = b y k • v`
-  for all `y ∈ W` supported within `b v` and all `k`, there exists `u ∈ W ⊓ W'` supported
-  within `b v` with some coordinate `b u k = 1`, then `W ≤ W'`.
+  supported within `b w` such that every `y ∈ W` supported within `b v` satisfies
+  `b v k • y = b y k • v` for all `k`.
+* `Submodule.le_of_echelon`: if `W ⊓ LinearMap.ker b = ⊥` (so `b` is injective on `W`) and every
+  nonzero `v ∈ W` satisfying `b v k • y = b y k • v` for all `y ∈ W` supported within `b v` and
+  all `k` admits `u ∈ W ⊓ W'` supported within `b v` with some coordinate `b u k = 1`, then
+  `W ≤ W'`.
 
 ## Provenance
 
@@ -56,10 +57,12 @@ theorem exists_proportional_of_support_le (b : V →ₗ[A] ι →₀ A) {W : Sub
       exact ⟨v, hv, hv₀, fun i hi ↦ hv_supp i (by simp [hi, h_supp i hi]), hv_prop⟩
 
 /-- Echelon elimination criterion for submodule inclusion: given a linear coordinate map
-`b : V →ₗ[A] ι →₀ A`, if every nonzero `v ∈ W` satisfying `b v k • y = b y k • v` for all
-`y ∈ W` supported within `b v` and all `k : ι` admits a vector `u ∈ W ⊓ W'` supported within
-`b v` with some coordinate equal to `1`, then `W ≤ W'`. -/
+`b : V →ₗ[A] ι →₀ A` that is injective on `W` (`W ⊓ LinearMap.ker b = ⊥`), if every nonzero
+`v ∈ W` satisfying `b v k • y = b y k • v` for all `y ∈ W` supported within `b v` and all `k : ι`
+admits a vector `u ∈ W ⊓ W'` supported within `b v` with some coordinate equal to `1`, then
+`W ≤ W'`. -/
 theorem le_of_echelon (b : V →ₗ[A] ι →₀ A) {W W' : Submodule A V}
+    (hb : W ⊓ LinearMap.ker b = ⊥)
     (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0) :
@@ -72,8 +75,13 @@ theorem le_of_echelon (b : V →ₗ[A] ι →₀ A) {W W' : Submodule A V}
     obtain ⟨v, hv, hv₀, hv_supp, hv_prop⟩ := exists_proportional_of_support_le b hw hw₀
     obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, hu_supp⟩ := h_exists_pivot v hv hv₀ hv_prop
     have h_supp : ∀ i : ι, b w i = 0 → b u i = 0 := fun i hi ↦ hu_supp i (hv_supp i hi)
-    have hwk : b w k ≠ 0 := fun h_zero ↦
-      hw₀ (by rw [← one_smul A w, ← hk, h_supp k h_zero, zero_smul])
+    have hwk : b w k ≠ 0 := fun h_zero ↦ by
+      have h10 : (1 : A) = 0 := hk.symm.trans (h_supp k h_zero)
+      have hbw : b w = 0 := by
+        ext i
+        rw [← one_mul (b w i), h10, zero_mul, Finsupp.coe_zero, Pi.zero_apply]
+      have hmem : w ∈ (⊥ : Submodule A V) := hb ▸ (⟨hw, hbw⟩ : w ∈ W ⊓ LinearMap.ker b)
+      exact hw₀ (by simpa using hmem)
     have h_diff : b u k • w - b w k • u ∈ W' :=
       ih _ (support_smul_sub_smul_lt b h_supp hwk) (sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW))
     rwa [hk, one_smul, sub_mem_iff_left _ (smul_mem _ _ huW')] at h_diff
