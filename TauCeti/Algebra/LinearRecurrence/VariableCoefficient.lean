@@ -114,15 +114,13 @@ theorem exists_difference_solution_eventuallyEq {f g w : ℕ → K}
     have hv : v =ᶠ[atTop] w := eventually_atTop.2 ⟨n₀ + 1, fun n hn ↦
       Function.update_of_ne (by omega) _ _⟩
     have hvsol (n : ℕ) (hn : n₀ ≤ n) : v (n + 2) + f n * v (n + 1) + g n * v n = 0 := by
-      rcases hn.eq_or_lt with rfl | hn
-      · simp only [v, Function.update_self, Function.update_of_ne (show n₀ + 2 ≠ n₀ by omega),
-          Function.update_of_ne (show n₀ + 1 ≠ n₀ by omega)]
-        field_simp [hg n₀]
+      simp only [v, Function.update_apply]
+      -- `n + 2` and `n + 1` exceed `n₀`; only `n = n₀` reads the new value
+      split_ifs <;> try omega
+      · subst n₀
+        field_simp [hg n]
         ring
-      · simp only [v, Function.update_of_ne (show n + 2 ≠ n₀ by omega),
-          Function.update_of_ne (show n + 1 ≠ n₀ by omega), Function.update_of_ne
-          (show n ≠ n₀ by omega)]
-        exact hn₀ n hn
+      · exact hn₀ n (by omega)
     obtain ⟨w', hw', hw'v⟩ := ih (w := v) (eventually_atTop.2 ⟨n₀, hvsol⟩) hvsol
     exact ⟨w', hw', hw'v.trans hv⟩
 

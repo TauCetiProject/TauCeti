@@ -140,7 +140,7 @@ theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     (fun m ↦ le_of_eq (by rw [one_mul, hinv _ (by positivity)]; congr 1; push_cast; ring))
     (t := k - 1) (by omega)
   have hk' : k - 1 + 1 = k := by omega
-  simp only [one_mul, hk', show ∀ i, i + (k - 1) + 1 = i + k by omega] at h
+  simp only [one_mul, Nat.add_assoc, hk'] at h
   refine h.trans_eq ?_
   rw [hinv _ (by positivity)]
   congr 1
