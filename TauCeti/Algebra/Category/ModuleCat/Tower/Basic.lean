@@ -679,6 +679,32 @@ theorem limπ_limRestrictScalarsIso_inv {R : Type u₁} {S : Type u₂} [Ring R]
       limπ (F ⋙ ModuleCat.restrictScalars φ) n x :=
   (limπ_apply F n _).trans (limπ_apply _ n x).symm
 
+/-- `limRestrictScalarsIso` is natural in the tower: restricting scalars commutes with the map
+induced on inverse limits by a morphism of towers. -/
+@[reassoc]
+theorem limRestrictScalarsIso_hom_naturality {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
+    (φ : R →+* S) {F G : ModuleTower.{v} S} (f : F ⟶ G) :
+    (ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (limMap f)) ≫
+        (limRestrictScalarsIso φ G).hom =
+      (limRestrictScalarsIso φ F).hom ≫
+        ModuleCat.ofHom (limMap (Functor.whiskerRight f (ModuleCat.restrictScalars φ))) := by
+  refine ModuleCat.hom_ext (lim_hom_ext _ fun n ↦ LinearMap.ext fun x ↦ ?_)
+  have hL : limπ (G ⋙ ModuleCat.restrictScalars φ) n
+      (((ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (limMap f)) ≫
+        (limRestrictScalarsIso φ G).hom) x) =
+      (f.app (op n)).hom (F.limπ n x) :=
+    (limπ_limRestrictScalarsIso_hom φ G n (limMap f x)).trans
+      (LinearMap.congr_fun (limπ_comp_limMap f n) x)
+  have hR : limπ (G ⋙ ModuleCat.restrictScalars φ) n
+      (((limRestrictScalarsIso φ F).hom ≫
+        ModuleCat.ofHom (limMap (Functor.whiskerRight f (ModuleCat.restrictScalars φ)))) x) =
+      (f.app (op n)).hom (F.limπ n x) :=
+    (LinearMap.congr_fun
+      (limπ_comp_limMap (Functor.whiskerRight f (ModuleCat.restrictScalars φ)) n)
+      ((limRestrictScalarsIso φ F).hom x)).trans
+      (congrArg (f.app (op n)).hom (limπ_limRestrictScalarsIso_hom φ F n x))
+  exact hL.trans hR.symm
+
 end RestrictScalars
 
 end ModuleTower

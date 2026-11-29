@@ -108,26 +108,22 @@ private instance (J : Ideal R) (fg : J.FG)
     (Ideal.pow_right_mono Ideal.le_comap_map (n + 1)).trans (Ideal.le_comap_pow _ (n + 1))
   let φₙ : CommRingCat.of (R ⧸ J ^ (n + 1)) ⟶ CommRingCat.of (A.carrier ⧸ A.ideal ^ (n + 1)) :=
     CommRingCat.ofHom (Ideal.quotientMap (A.ideal ^ (n + 1)) φ hH)
-  have hbij := AdicCompletion.quotientMap_algebraMap_bijective fg (n + 1) (H := hH)
-  have hker : RingHom.ker φₙ.hom = ⊥ := (RingHom.injective_iff_ker_eq_bot _).1 hbij.1
   let N : (Spec (CommRingCat.of (R ⧸ J ^ (n + 1)))).Modules :=
     ((CoherentFormalModule.pullback (specIso J).inv).obj M).obj n
-  have : N.IsFinitePresentation :=
-    ((CoherentFormalModule.pullback (specIso J).inv).obj M).isFinitePresentation n
-  have : N.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation N
   let eM :=
     (Scheme.Modules.pullbackCongr (completionIso_hom_app J fg n).symm).hom.app N ≫
       ((pullbackCompletionIso J fg).hom.app M).app n
-  have hsurj := CommRingCat.Hom.moduleSpecΓFunctor_map_unit_surjective (φ := φₙ) hbij.2 N
-  have hker_unit : LinearMap.ker
-      (moduleSpecΓFunctor.map
-        ((Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φₙ)).unit.app N)).hom = ⊥ := by
-    rw [CommRingCat.Hom.ker_moduleSpecΓFunctor_map_unit (φ := φₙ) hbij.2 N, hker,
-      Submodule.bot_smul]
-  have hinj : Function.Injective
+  have : IsIso (Spec.map φₙ) := by
+    rw [← completionIso_hom_app J fg n]
+    exact AdicThickeningSystem.isIso_app_of_isIso (Spf.completionIso J fg).hom n
+  have : (Scheme.Modules.pullback (Spec.map φₙ)).IsEquivalence :=
+    Scheme.Modules.isEquivalence_pullback (Spec.map φₙ)
+  have : IsIso (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φₙ)).unit :=
+    Adjunction.unit_isIso_of_L_fully_faithful _
+  have hunit_bij : Function.Bijective
       (moduleSpecΓFunctor.map
         ((Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φₙ)).unit.app N)) :=
-    LinearMap.ker_eq_bot.1 hker_unit
+    ConcreteCategory.bijective_of_isIso _
   have h1 : IsIso ((Scheme.Modules.pullbackCongr (completionIso_hom_app J fg n).symm).hom.app N) :=
     ((Scheme.Modules.pullbackCongr (completionIso_hom_app J fg n).symm).app N).isIso_hom
   have h2 : IsIso (((pullbackCompletionIso J fg).hom.app M).app n) :=
@@ -138,7 +134,7 @@ private instance (J : Ideal R) (fg : J.FG)
     @Functor.map_isIso _ _ _ _ _ _ moduleSpecΓFunctor eM h_eM
   have he_bij : Function.Bijective (moduleSpecΓFunctor.map eM) :=
     @ConcreteCategory.bijective_of_isIso _ _ _ _ _ _ _ _ (moduleSpecΓFunctor.map eM) h_map
-  have : IsIso (CommRingCat.Hom.moduleSpecΓPullbackAdjoint φₙ eM) := by
+  have h_adj : IsIso (CommRingCat.Hom.moduleSpecΓPullbackAdjoint φₙ eM) := by
     refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
     have hfun : ⇑(CommRingCat.Hom.moduleSpecΓPullbackAdjoint φₙ eM) =
         ⇑(moduleSpecΓFunctor.map eM) ∘
@@ -147,15 +143,11 @@ private instance (J : Ideal R) (fg : J.FG)
       ext m
       exact CommRingCat.Hom.moduleSpecΓPullbackAdjoint_apply φₙ eM m
     rw [hfun]
-    exact he_bij.comp ⟨hinj, hsurj⟩
-  change IsIso ((ModuleCat.restrictScalars (Ideal.Quotient.mk (J ^ (n + 1)))).map
-      (CommRingCat.Hom.moduleSpecΓPullbackAdjoint φₙ eM) ≫
-    (ModuleCat.restrictScalarsComp'App (Ideal.Quotient.mk (J ^ (n + 1))) φₙ.hom
-      ((Ideal.Quotient.mk (A.ideal ^ (n + 1))).comp φ)
-      (Ideal.quotientMap_comp_mk hH).symm _).inv ≫
-    (ModuleCat.restrictScalarsComp'App φ (Ideal.Quotient.mk (A.ideal ^ (n + 1)))
-      ((Ideal.Quotient.mk (A.ideal ^ (n + 1))).comp φ) rfl _).hom)
-  infer_instance
+    exact he_bij.comp hunit_bij
+  exact @IsIso.comp_isIso _ _ _ _ _ _ _
+    (@Functor.map_isIso _ _ _ _ _ _ (ModuleCat.restrictScalars (Ideal.Quotient.mk (J ^ (n + 1))))
+      (CommRingCat.Hom.moduleSpecΓPullbackAdjoint φₙ eM) h_adj)
+    (@IsIso.comp_isIso _ _ _ _ _ _ _ (Iso.isIso_inv _) (Iso.isIso_hom _))
 
 private lemma specSectionsTowerCompletionLevelHom_succ (J : Ideal R) (fg : J.FG)
     (M : CoherentFormalModule ((Spec (CommRingCat.of R)).formalCompletion
@@ -215,25 +207,19 @@ private def specSectionsTowerIsoCompletion (J : Ideal R) (fg : J.FG)
     (specSectionsTower J).obj M ≅
       (CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).obj
           ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).obj M) ⋙
-        ModuleCat.restrictScalars (algebraMap R (AdicCompletion J R)) := by
-  refine NatIso.ofComponents (fun n ↦ asIso (specSectionsTowerCompletionLevelHom J fg M n.unop))
-    ?_
-  rintro ⟨m⟩ ⟨n⟩ ⟨h⟩
-  have hle : n ≤ m := leOfHom h
-  have heq : (⟨h⟩ : op m ⟶ op n) = (homOfLE hle).op := Subsingleton.elim _ _
-  rw [heq]
-  clear h heq
-  induction m, hle using Nat.le_induction with
-  | base => simp
-  | succ m hm ih =>
-    have hsucc : (homOfLE (hm.trans (Nat.le_succ m))).op =
-        (homOfLE (Nat.le_succ m)).op ≫ (homOfLE hm).op :=
-      Subsingleton.elim _ _
-    dsimp only [asIso_hom, Functor.comp_obj, Functor.comp_map] at ih ⊢
-    rw [hsucc, CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      Category.assoc, ih, ← Category.assoc,
-      specSectionsTowerCompletionLevelHom_succ J fg M m, Category.assoc,
-      ← CategoryTheory.Functor.map_comp]
+        ModuleCat.restrictScalars (algebraMap R (AdicCompletion J R)) :=
+  let hom : (specSectionsTower J).obj M ⟶
+      (CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).obj
+          ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).obj M) ⋙
+        ModuleCat.restrictScalars (algebraMap R (AdicCompletion J R)) :=
+    NatTrans.ofOpSequence (specSectionsTowerCompletionLevelHom J fg M)
+      (specSectionsTowerCompletionLevelHom_succ J fg M)
+  haveI : ∀ n, IsIso (hom.app n) := fun ⟨n⟩ ↦ by
+    dsimp only [hom]
+    rw [NatTrans.ofOpSequence_app]
+    infer_instance
+  haveI : IsIso hom := NatIso.isIso_of_isIso_app hom
+  asIso hom
 
 private lemma specSectionsTowerIsoCompletion_naturality (J : Ideal R) (fg : J.FG)
     {M N : CoherentFormalModule ((Spec (CommRingCat.of R)).formalCompletion
@@ -245,12 +231,8 @@ private lemma specSectionsTowerIsoCompletion_naturality (J : Ideal R) (fg : J.FG
             ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f))
           (ModuleCat.restrictScalars (algebraMap R (AdicCompletion J R))) := by
   ext ⟨n⟩ x
-  dsimp only [NatTrans.comp_app, specSectionsTowerIsoCompletion, NatIso.ofComponents_hom_app,
-    asIso_hom, Functor.whiskerRight_app, ModuleCat.hom_comp, LinearMap.comp_apply]
-  change specSectionsTowerCompletionLevelHom J fg N n (((specSectionsTower J).map f).app (op n) x) =
-    ((CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
-      ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f)).app (op n)
-        (specSectionsTowerCompletionLevelHom J fg M n x)
+  simp only [NatTrans.comp_app, ModuleCat.comp_apply, specSectionsTowerIsoCompletion, asIso_hom,
+    NatTrans.ofOpSequence_app, Functor.whiskerRight_app]
   rw [specSectionsTowerCompletionLevelHom_apply, specSectionsTowerCompletionLevelHom_apply]
   have hnatn := congrArg (·.app n) ((pullbackCompletionIso J fg).hom.naturality f)
   calc moduleSpecΓFunctor.map (((pullbackCompletionIso J fg).hom.app N).app n)
@@ -309,86 +291,71 @@ def coherentFormalModuleEquivSpecOfFGInverseCompRestrictScalarsIso (J : Ideal R)
       (TauCeti.ModuleTower.limEquivOfIso
         (specSectionsTowerIsoCompletion J fg M).symm).toModuleIso)
     fun {M N} f ↦ by
-      ext x
-      apply TauCeti.ModuleTower.lim_ext
-      intro n
-      let F_N := (specSectionsTower J).obj N
+      let φ := algebraMap R (AdicCompletion J R)
       let G_M := (CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).obj
         ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).obj M)
       let G_N := (CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).obj
         ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).obj N)
-      let φ := algebraMap R (AdicCompletion J R)
+      let g : G_M ⟶ G_N :=
+        (CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
+          ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f)
       have h0 : (specSectionsTowerIsoCompletion J fg M).inv ≫ (specSectionsTower J).map f =
-          Functor.whiskerRight
-            ((CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
-              ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f))
-            (ModuleCat.restrictScalars φ) ≫
+          Functor.whiskerRight g (ModuleCat.restrictScalars φ) ≫
             (specSectionsTowerIsoCompletion J fg N).inv := by
         rw [Iso.inv_comp_eq, ← Category.assoc,
           ← specSectionsTowerIsoCompletion_naturality J fg f, Category.assoc,
           Iso.hom_inv_id, Category.comp_id]
-      have hval : (((specSectionsTower J).map f).app (op n)).hom
-            (((specSectionsTowerIsoCompletion J fg M).inv.app (op n)).hom (G_M.limπ n x)) =
-          ((specSectionsTowerIsoCompletion J fg N).inv.app (op n)).hom
-            ((((CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
-              ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f)).app
-                (op n)).hom (G_M.limπ n x)) :=
-        congrArg (fun k ↦ (k.app (op n)).hom (G_M.limπ n x)) h0
-      have hL : F_N.limπ n
-          ((((coherentFormalModuleEquivSpecOfFG J fg).inverse ⋙
-            (ModuleCat.isFG (AdicCompletion J R)).ι ⋙ ModuleCat.restrictScalars φ).map f ≫
-              (TauCeti.ModuleTower.limRestrictScalarsIso φ G_N ≪≫
-                (TauCeti.ModuleTower.limEquivOfIso
-                  (specSectionsTowerIsoCompletion J fg N).symm).toModuleIso).hom) x) =
-          ((specSectionsTowerIsoCompletion J fg N).inv.app (op n)).hom
-            ((((CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
-              ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f)).app
-                (op n)).hom (G_M.limπ n x)) := by
-        have heq :
-            ((((coherentFormalModuleEquivSpecOfFG J fg).inverse ⋙
-              (ModuleCat.isFG (AdicCompletion J R)).ι ⋙ ModuleCat.restrictScalars φ).map f ≫
-                (TauCeti.ModuleTower.limRestrictScalarsIso φ G_N ≪≫
-                  (TauCeti.ModuleTower.limEquivOfIso
-                    (specSectionsTowerIsoCompletion J fg N).symm).toModuleIso).hom) x) =
-            TauCeti.ModuleTower.limMap (specSectionsTowerIsoCompletion J fg N).inv
-              ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_N).hom
-                (TauCeti.ModuleTower.limMap
-                  ((CoherentFormalModule.sectionsTower (AdicRing.completion J fg).ideal).map
-                    ((CoherentFormalModule.pullback (specIsoSpfCompletion J fg).inv).map f)) x)) :=
-          TauCeti.ModuleTower.limEquivOfIso_apply (specSectionsTowerIsoCompletion J fg N).symm _
-        refine (congrArg (F_N.limπ n) heq).trans ?_
-        refine (LinearMap.congr_fun
-          (TauCeti.ModuleTower.limπ_comp_limMap (specSectionsTowerIsoCompletion J fg N).inv n)
-          _).trans ?_
-        refine (congrArg (fun z ↦ ((specSectionsTowerIsoCompletion J fg N).inv.app (op n)).hom z)
-          (TauCeti.ModuleTower.limπ_limRestrictScalarsIso_hom φ G_N n _)).trans ?_
-        exact congrArg (fun z ↦ ((specSectionsTowerIsoCompletion J fg N).inv.app (op n)).hom z)
-          (LinearMap.congr_fun (TauCeti.ModuleTower.limπ_comp_limMap _ n) x)
-      have hR : F_N.limπ n
-          (((TauCeti.ModuleTower.limRestrictScalarsIso φ G_M ≪≫
-            (TauCeti.ModuleTower.limEquivOfIso
-              (specSectionsTowerIsoCompletion J fg M).symm).toModuleIso).hom ≫
-            (specSectionsLim J).map f) x) =
-          (((specSectionsTower J).map f).app (op n)).hom
-            (((specSectionsTowerIsoCompletion J fg M).inv.app (op n)).hom (G_M.limπ n x)) := by
-        refine (LinearMap.congr_fun (TauCeti.ModuleTower.limπ_comp_limMap
-          ((specSectionsTower J).map f) n) _).trans ?_
-        refine congrArg (fun z ↦ (((specSectionsTower J).map f).app (op n)).hom z) ?_
-        have heq :
-            (TauCeti.ModuleTower.limRestrictScalarsIso φ G_M ≪≫
-              (TauCeti.ModuleTower.limEquivOfIso
-                (specSectionsTowerIsoCompletion J fg M).symm).toModuleIso).hom x =
-            TauCeti.ModuleTower.limMap (specSectionsTowerIsoCompletion J fg M).inv
-              ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_M).hom x) :=
+      have hlim : ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+            ((specSectionsTowerIsoCompletion J fg M).inv)) ≫
+          (specSectionsLim J).map f =
+        ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+            (Functor.whiskerRight g (ModuleCat.restrictScalars φ))) ≫
+          ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+            ((specSectionsTowerIsoCompletion J fg N).inv)) := by
+        rw [specSectionsLim_map]
+        exact (congrArg ModuleCat.ofHom (TauCeti.ModuleTower.limMap_comp _ _).symm).trans
+          ((congrArg (fun k ↦ ModuleCat.ofHom (TauCeti.ModuleTower.limMap k)) h0).trans
+            (congrArg ModuleCat.ofHom (TauCeti.ModuleTower.limMap_comp _ _)))
+      have hmap : ((coherentFormalModuleEquivSpecOfFG J fg).inverse ⋙
+            (ModuleCat.isFG (AdicCompletion J R)).ι ⋙ ModuleCat.restrictScalars φ).map f =
+          (ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (TauCeti.ModuleTower.limMap g)) := by
+        ext x
+        rfl
+      have htoMod (X) :
+          (TauCeti.ModuleTower.limEquivOfIso
+              (specSectionsTowerIsoCompletion J fg X).symm).toModuleIso.hom =
+            ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+              (specSectionsTowerIsoCompletion J fg X).inv) :=
+        ModuleCat.hom_ext (LinearMap.ext fun x ↦
           TauCeti.ModuleTower.limEquivOfIso_apply
-            (specSectionsTowerIsoCompletion J fg M).symm
-            ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_M).hom x)
-        refine (congrArg (TauCeti.ModuleTower.limπ ((specSectionsTower J).obj M) n) heq).trans ?_
-        refine (LinearMap.congr_fun (TauCeti.ModuleTower.limπ_comp_limMap
-          (specSectionsTowerIsoCompletion J fg M).inv n) _).trans ?_
-        exact congrArg (fun z ↦ ((specSectionsTowerIsoCompletion J fg M).inv.app (op n)).hom z)
-          (TauCeti.ModuleTower.limπ_limRestrictScalarsIso_hom φ G_M n x)
-      exact hL.trans (hval.symm.trans hR.symm)
+            (specSectionsTowerIsoCompletion J fg X).symm x)
+      have hL1 : ((coherentFormalModuleEquivSpecOfFG J fg).inverse ⋙
+              (ModuleCat.isFG (AdicCompletion J R)).ι ⋙ ModuleCat.restrictScalars φ).map f ≫
+            (TauCeti.ModuleTower.limRestrictScalarsIso φ G_N ≪≫
+              (TauCeti.ModuleTower.limEquivOfIso
+                (specSectionsTowerIsoCompletion J fg N).symm).toModuleIso).hom =
+          ((ModuleCat.restrictScalars φ).map (ModuleCat.ofHom (TauCeti.ModuleTower.limMap g)) ≫
+            (TauCeti.ModuleTower.limRestrictScalarsIso φ G_N).hom) ≫
+              ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+                (specSectionsTowerIsoCompletion J fg N).inv) :=
+        (congrArg₂
+          (fun a b ↦ a ≫ ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_N).hom ≫ b))
+          hmap (htoMod N)).trans (Category.assoc _ _ _).symm
+      have hR1 : (TauCeti.ModuleTower.limRestrictScalarsIso φ G_M ≪≫
+              (TauCeti.ModuleTower.limEquivOfIso
+                (specSectionsTowerIsoCompletion J fg M).symm).toModuleIso).hom ≫
+            (specSectionsLim J).map f =
+          (TauCeti.ModuleTower.limRestrictScalarsIso φ G_M).hom ≫
+            (ModuleCat.ofHom (TauCeti.ModuleTower.limMap
+                (specSectionsTowerIsoCompletion J fg M).inv) ≫
+              (specSectionsLim J).map f) :=
+        (congrArg (· ≫ (specSectionsLim J).map f)
+          (congrArg ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_M).hom ≫ ·)
+            (htoMod M))).trans (Category.assoc _ _ _)
+      exact hL1.trans
+        ((TauCeti.ModuleTower.limRestrictScalarsIso_hom_naturality_assoc φ g _).trans
+          ((congrArg ((TauCeti.ModuleTower.limRestrictScalarsIso φ G_M).hom ≫ ·) hlim.symm).trans
+            hR1.symm))
 
 /-- On level-`n` projections, the inverse of
 `coherentFormalModuleEquivSpecOfFGInverseCompRestrictScalarsIso J fg` pulls a global section back

@@ -406,13 +406,14 @@ lemma moduleSpecΓFunctor_map_pullbackCompIsoId_unit
     Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
     Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
     eqToHom_refl, op_id, CategoryTheory.Functor.map_id, Category.comp_id] at h1
+  have h2 := congrArg (fun k ↦ (k.app ⊤).hom m)
+    (Iso.inv_hom_id_app (Scheme.Modules.pullbackId (Spec R₀)) M)
+  simp only [Scheme.Modules.Hom.comp_app, AddCommGrpCat.hom_comp, Scheme.Modules.Hom.id_app,
+    AddCommGrpCat.hom_id] at h2
   have hid : moduleSpecΓFunctor.map ((Scheme.Modules.pullbackId (Spec R₀)).hom.app M)
       (moduleSpecΓFunctor.map
-        ((Scheme.Modules.pullbackPushforwardAdjunction (𝟙 (Spec R₀))).unit.app M) m) = m := by
-    refine (congrArg (((Scheme.Modules.pullbackId (Spec R₀)).hom.app M).app ⊤) h1).trans ?_
-    change (((Scheme.Modules.pullbackId (Spec R₀)).inv.app M ≫
-      (Scheme.Modules.pullbackId (Spec R₀)).hom.app M).app ⊤).hom m = m
-    rw [Iso.inv_hom_id_app]; rfl
+        ((Scheme.Modules.pullbackPushforwardAdjunction (𝟙 (Spec R₀))).unit.app M) m) = m :=
+    (congrArg ((((Scheme.Modules.pullbackId (Spec R₀)).hom.app M).app ⊤).hom) h1).trans h2
   rw [Scheme.Modules.pullbackCompIsoId_hom_app]
   refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackId (Spec R₀)).hom.app M))
@@ -437,10 +438,7 @@ lemma moduleSpecΓFunctor_map_unit_naturality
   simp only [CategoryTheory.Functor.id_map, CategoryTheory.Functor.comp_map,
     Scheme.Modules.Hom.comp_app, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h
   rw [Scheme.Modules.pushforward_map_app] at h
-  change (((Scheme.Modules.pullbackPushforwardAdjunction f).unit.app N).app ⊤).hom
-      ((u.app ⊤).hom m') =
-    (((Scheme.Modules.pullback f).map u).app (f ⁻¹ᵁ ⊤)).hom
-      ((((Scheme.Modules.pullbackPushforwardAdjunction f).unit.app M).app ⊤).hom m')
+  simp only [moduleSpecΓFunctor_map_apply]
   exact h
 
 /-- Compatibility of pullback-unit actions on global sections around a commutative square of
