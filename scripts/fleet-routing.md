@@ -1,7 +1,7 @@
 # CI runner routing
 
-PR builds run only on the Fleet PR pool: an idle Fleet PR runner first, then a small
-bounded waiting queue, then an unbounded Fleet overflow queue (`pr_order = ["fleet"]`,
+PR builds that have an immutable PR head use only the Fleet PR pool: an idle Fleet PR
+runner first, then a small bounded waiting queue, then an unbounded Fleet overflow queue (`pr_order = ["fleet"]`,
 `pr_overflow_pool = "fleet"`). They wait for Fleet capacity rather than move to
 Namespace or GitHub-hosted runners. The picker still falls back to GitHub-hosted
 `ubuntu-24.04` when it cannot read the Fleet inventory or sees no online Fleet PR runner,

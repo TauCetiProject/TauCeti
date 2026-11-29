@@ -64,8 +64,9 @@ deployment = "cloudflare"
 [services.fleet]
 mode = "hosted"
 url = "https://fleet.taucetiproject.org"
-# PR builds run only on the Fleet PR pool. Namespace is off, and saturated PR builds
-# wait for the next Fleet PR runner instead of spilling onto GitHub-hosted runners.
+# Eligible PR builds use only the Fleet PR pool: Namespace is off, and when Fleet is
+# saturated they wait for the next Fleet PR runner instead of spilling onto GitHub-hosted
+# runners. Exceptions (no Fleet inventory, no PR head) are in scripts/fleet-routing.md.
 # The NAMESPACE_ENABLED and NAMESPACE_BUILD_CAP repository variables override the
 # Namespace default, but take effect only while pr_order lists "namespace";
 # see scripts/namespace-controls.md.
