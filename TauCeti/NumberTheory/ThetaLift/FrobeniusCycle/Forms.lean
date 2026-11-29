@@ -203,6 +203,10 @@ noncomputable def formToMvPolynomial (F : Exponent N k n → A) :
     MvPolynomial (Fin k × ZMod N) A :=
   ∑ β, monomial β.val (F β)
 
+/-- The polynomial of a form is the sum of its monomials with their prescribed coefficients. -/
+theorem formToMvPolynomial_apply (F : Exponent N k n → A) :
+    formToMvPolynomial F = ∑ β, monomial β.val (F β) := (rfl)
+
 /-- The coefficient of the polynomial of a form at an exponent is the entry of the form. -/
 @[simp]
 theorem coeff_formToMvPolynomial (F : Exponent N k n → A) (β : Exponent N k n) :
