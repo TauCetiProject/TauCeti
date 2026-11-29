@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # The standard additive characters of the completions of a number field at finite places
@@ -100,6 +101,7 @@ theorem adicCompletionAddChar_apply (x : v.adicCompletion K) :
   (rfl)
 
 /-- `ψ_v` is trivial on the local integers `𝒪_v`. -/
+@[simp]
 theorem adicCompletionAddChar_apply_of_mem {x : v.adicCompletion K}
     (hx : x ∈ v.adicCompletionIntegers K) : adicCompletionAddChar K v x = 1 :=
   finiteAdeleAddChar_apply_of_mem_integralAdeles <|
@@ -149,12 +151,6 @@ private theorem forall_single_mul_iff (y : v.adicCompletion K) :
   · have hu := h (single K v x) (mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx))
     rwa [← single_mul, single_apply_self, mul_comm] at hu
 
-/-- The `v`-adic order of the inverse different is `-d_v`, minus the order of the different. -/
-private theorem count_dual_one :
-    FractionalIdeal.count K v (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)) =
-      -FractionalIdeal.count K v (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) := by
-  rw [coeIdeal_differentIdeal ℤ ℚ, FractionalIdeal.count_inv, neg_neg]
-
 /-- **The annihilator of `𝒪_v` is the local inverse different.** For `y ∈ K_v`, `ψ_v (x y) = 1`
 for every `x ∈ 𝒪_v` exactly when `y ∈ 𝔇_v⁻¹`, that is, `Valued.v y ≤ exp d_v` where `d_v` is the
 `v`-adic order of the different `𝔇` of `K / ℚ`. -/
@@ -163,7 +159,8 @@ theorem forall_adicCompletionAddChar_mul_eq_one_iff (y : v.adicCompletion K) :
       Valued.v y ≤ WithZero.exp
         (FractionalIdeal.count K v (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)) := by
   rw [forall_single_mul_iff, forall_finiteAdeleAddChar_mul_eq_one_iff,
-    single_mem_finiteAdelicIdeal_iff, Units.val_mk0, count_dual_one, neg_neg]
+    single_mem_finiteAdelicIdeal_iff, Units.val_mk0,
+    FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal ℤ ℚ, neg_neg]
 
 /-- The standard character `ψ_v` is nontrivial. -/
 theorem adicCompletionAddChar_ne_one : adicCompletionAddChar K v ≠ 1 := by
