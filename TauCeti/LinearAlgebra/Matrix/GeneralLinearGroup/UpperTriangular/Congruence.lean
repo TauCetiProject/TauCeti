@@ -135,8 +135,7 @@ theorem upperTriangularCongruenceSubgroup_le_parahoricSubgroup {α : Type*} [Lin
   intro g hg
   rw [mem_parahoricSubgroup]
   intro i j hij
-  exact (mem_upperTriangularCongruenceSubgroup_iff.mp hg)
-    (lt_of_not_ge fun h ↦ not_lt_of_ge (hτ h) hij)
+  exact (mem_upperTriangularCongruenceSubgroup_iff.mp hg) (hτ.reflect_lt hij)
 
 /-- Membership in the upper-unitriangular congruence subgroup modulo `I`: every entry below the
 diagonal lies in `I`, and every diagonal entry is congruent to `1` modulo `I`. -/
