@@ -8,6 +8,8 @@ module
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # The infinitesimal generator of a real flow
@@ -32,11 +34,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The generator of a real flow is its orbit velocity at time zero. -/
 noncomputable def generator (ϕ : Flow ℝ M) (x : M) : TangentSpace I x :=
-  mfderiv 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0 (1 : ℝ)
+  TauCeti.Manifold.curveVelocity I (fun t : ℝ ↦ ϕ t x) 0
 
 /-- The generator is obtained by applying the orbit derivative at zero to the unit time vector. -/
 theorem generator_def (ϕ : Flow ℝ M) (x : M) :
-    ϕ.generator I x = mfderiv 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0 (1 : ℝ) := (rfl)
+    ϕ.generator I x = mfderiv 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0 (1 : ℝ) := by
+  rw [generator, TauCeti.Manifold.curveVelocity_apply]
 
 variable {I}
 
@@ -47,39 +50,33 @@ theorem mdifferentiable_orbit {ϕ : Flow ℝ M}
   hϕ.comp (mdifferentiable_id.prodMk mdifferentiable_const)
 
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
-theorem mfderiv_orbit_apply_one {ϕ : Flow ℝ M}
-    (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (x : M) (t : ℝ) :
+theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
     mfderiv 𝓘(ℝ) I (fun s : ℝ ↦ ϕ s x) t (1 : ℝ) = ϕ.generator I (ϕ t x) := by
-  let shift : ℝ → ℝ := fun s ↦ s + t
-  have hshift : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) shift 0 (ContinuousLinearMap.id ℝ ℝ) :=
-    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (0 : ℝ)).add_const t)
-  have h := mfderiv_comp_apply_of_eq (0 : ℝ) ((mdifferentiable_orbit hϕ x) t)
-    hshift.mdifferentiableAt (zero_add t) (1 : ℝ)
-  rw [hshift.mfderiv] at h
-  have hOrbit : ((fun u : ℝ ↦ ϕ u x) ∘ shift) = fun u : ℝ ↦ ϕ u (ϕ t x) :=
-    funext fun u ↦ ϕ.map_add u t x
-  rw [hOrbit] at h
-  exact h.symm
+  have h := TauCeti.mfderiv_comp_add_right (I := I) (fun s : ℝ ↦ ϕ s x) 0 t
+  have horbit : (fun s : ℝ ↦ ϕ (s + t) x) = fun s ↦ ϕ s (ϕ t x) :=
+    funext fun s ↦ ϕ.map_add s t x
+  rw [horbit, zero_add] at h
+  rw [generator_def, h]
+  rfl
 
 /-- Every orbit of a differentiable joint flow is an integral curve of its generator. -/
 theorem isMIntegralCurve_orbit {ϕ : Flow ℝ M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (x : M) :
     IsMIntegralCurve (fun t ↦ ϕ t x) (ϕ.generator I) := by
   intro t
-  apply ((mdifferentiable_orbit hϕ x) t).hasMFDerivAt.congr_mfderiv
-  apply ContinuousLinearMap.ext_ring
-  exact (mfderiv_orbit_apply_one hϕ x t).trans (one_smul ℝ _).symm
+  have h := TauCeti.Manifold.hasMFDerivAt_curveVelocity ((mdifferentiable_orbit hϕ x) t)
+  simpa only [TauCeti.Manifold.curveVelocity_apply, mfderiv_orbit_apply_one] using h
 
 /-- The tangent map of the joint flow sends the unit time vector to the generator. -/
 theorem generator_eq_mfderiv_uncurry {ϕ : Flow ℝ M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (x : M) :
     ϕ.generator I x = mfderiv (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (0, x) (1, 0) := by
-  have hline : HasMFDerivAt 𝓘(ℝ) (𝓘(ℝ).prod I) (fun s : ℝ ↦ (s, x)) 0
-      (ContinuousLinearMap.inl ℝ ℝ E) :=
-    (hasMFDerivAt_id 0).prodMk (hasMFDerivAt_const x 0)
-  have hv := mfderiv_comp_apply_of_eq (0 : ℝ) (hϕ (0, x)) hline.mdifferentiableAt rfl (1 : ℝ)
-  rw [hline.mfderiv] at hv
-  exact hv
+  have h := (hϕ (0, x)).curveVelocity_eq_mfderiv_uncurry_apply_mk_zero
+    (f := ϕ.toFun) (g := id) (hasDerivAt_id (0 : ℝ))
+  dsimp only [id] at h
+  rw [TauCeti.Manifold.curveVelocity_apply] at h
+  rw [generator_def]
+  exact h
 
 /-- The generator of a `C^n` flow is a `C^m` tangent section when `m + 1 ≤ n`. -/
 theorem contMDiff_generator [IsManifold I 1 M] {ϕ : Flow ℝ M} {m n : ℕ∞ω}
@@ -119,6 +116,7 @@ theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M
   have horbit : (f ∘ fun t : ℝ ↦ ϕ t x) = fun t : ℝ ↦ ψ t (f x) :=
     funext fun t ↦ h t x
   rw [horbit] at hc
+  rw [generator_def, generator_def]
   exact hc.symm
 
 /-- Every time map of a differentiable flow preserves the generator. -/
