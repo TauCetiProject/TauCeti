@@ -50,7 +50,7 @@ namespace Polynomial
 
 /-- Construct a bivariate polynomial `R[X][Y]` from a rectangular coefficient table
 `Fin m × Fin n → R` via nested `Polynomial.ofFn`. -/
-@[expose] noncomputable def Bivariate.ofFn {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ) :
+noncomputable def Bivariate.ofFn {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ) :
     (Fin m × Fin n → R) →ₗ[R] R[X][Y] where
   toFun c := Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s)
   map_add' c₁ c₂ := by
@@ -72,7 +72,7 @@ namespace Polynomial
 /-- Evaluating `Polynomial.Bivariate.ofFn` unfolds to nested `Polynomial.ofFn`. -/
 theorem Bivariate.ofFn_apply {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
     (c : Fin m × Fin n → R) :
-    Bivariate.ofFn m n c = Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s) :=
+    Bivariate.ofFn m n c = Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s) := by
   rfl
 
 /-- Coefficient recovery for `Polynomial.Bivariate.ofFn` within the bounding rectangle `m × n`. -/

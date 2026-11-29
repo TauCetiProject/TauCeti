@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import Mathlib.Algebra.QuadraticAlgebra.Int
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
@@ -21,7 +19,6 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 import TauCeti.NumberTheory.QuadraticOrder.Frobenius
 import TauCeti.NumberTheory.QuadraticOrder.Gram
 
