@@ -200,8 +200,10 @@ private theorem splitWalkEquiv_symm_apply
     subst d
     apply (splitWalkEquiv Q A B).injective
     rw [Equiv.apply_symm_apply, splitWalkEquiv_apply]
-    simp [entranceEquiv, exitEquiv]
-    simpa using (ArrowWalk.splitLift_splitProj p).symm
+    dsimp only [Sigma.fst, Sigma.snd]
+    congr 1
+    congr 1
+    exact (ArrowWalk.splitLift_splitProj p).symm
 
 /-- Walks from `A` to `B` in the original arrow family correspond to walks from the fresh source
 to the fresh sink after vertex splitting and adjoining auxiliary terminals. -/
@@ -233,7 +235,8 @@ theorem walkEquiv_symm_apply
         ⟨P.target.1, (mem_exits.mp P.target_mem).1⟩, P.walk.splitProj⟩ := by
   rw [walkEquiv, Equiv.symm_trans_apply, AuxTerminalHom.walkEquiv_symm_apply,
     splitWalkEquiv_symm_apply]
-  rfl
+  simp only [Sigma.ext_iff, Subtype.ext_iff, coe_entranceEquiv_symm_apply,
+    coe_exitEquiv_symm_apply, heq_eq_eq, and_self]
 
 /-- The combined lift is the auxiliary-terminal lift of the vertex-split walk. -/
 theorem lift_eq {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
