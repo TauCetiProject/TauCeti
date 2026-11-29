@@ -12,10 +12,10 @@ public import TauCeti.Analysis.ODE.Gronwall.Power
 
 These checks exercise `TauCeti.pow_le_div_one_sub_of_deriv_le_mul_pow` and
 `TauCeti.inv_le_pow_of_deriv_le_mul_pow_of_not_bddAbove` in the two forms in which energy
-methods for the Navier–Stokes and Euler equations integrate them, and show that their constants
-are optimal.
+methods for the Navier–Stokes and Euler equations integrate them, and show that the constants of
+the quadratic case `n = 1` are optimal.
 
-* **The existence time of an `Hˢ` bound.** A positive `y` with `y' ≤ C y²` on `(0, t)` obeys
+* **The existence time of an `Hˢ` bound.** A nonnegative `y` with `y' ≤ C y²` on `(0, t)` obeys
   `y t ≤ y 0 / (1 - C t y 0)` while `C t y 0 < 1`
   (`TauCeti.PowerDifferentialInequalityExample.le_div_one_sub_of_deriv_le_mul_sq`); with
   `y = ‖u‖_{Hˢ}` this keeps `y ≤ 2 y 0` up to time `1 / (2 C y 0)`.
@@ -24,11 +24,11 @@ are optimal.
   (`TauCeti.PowerDifferentialInequalityExample.div_le_sq_of_deriv_le_div_mul_pow_three`), so that
   `‖∇u(t)‖₂ ≥ c ν^{3/4} (T - t)^{-1/4}`, and the maximal time obeys `ν³ / (2 C y 0 ²) ≤ T`
   (`TauCeti.PowerDifferentialInequalityExample.div_le_of_deriv_le_div_mul_pow_three`).
-* **Sharpness.** For `C > 0` the function `z t = (C (T - t))⁻¹` solves `z' = C z²` on
+* **Sharpness for `n = 1`.** For `C > 0` the function `z t = (C (T - t))⁻¹` solves `z' = C z²` on
   `(-∞, T)` (`TauCeti.PowerDifferentialInequalityExample.hasDerivAt_riccatiBlowUp`), is
   unbounded on every `[t, T)`
   (`TauCeti.PowerDifferentialInequalityExample.not_bddAbove_riccatiBlowUp`), and attains both
-  bounds with equality
+  quadratic bounds `z b ≤ z a / (1 - C (b - a) z a)` and `(C (T - t))⁻¹ ≤ z t` with equality
   (`TauCeti.PowerDifferentialInequalityExample.riccatiBlowUp_eq_div_one_sub`, and
   `z t = (C (T - t))⁻¹` by definition).
 -/
@@ -41,14 +41,14 @@ namespace TauCeti.PowerDifferentialInequalityExample
 
 variable {y y' : ℝ → ℝ} {C : ℝ}
 
-/-- The existence-time bound for an energy with `y' ≤ C y²`: a positive solution satisfies
+/-- The existence-time bound for an energy with `y' ≤ C y²`: a nonnegative solution satisfies
 `y t ≤ y 0 / (1 - C t y 0)` as long as `C t y 0 < 1`. -/
 theorem le_div_one_sub_of_deriv_le_mul_sq {t : ℝ} (ht : 0 ≤ t)
-    (hy : ContinuousOn y (Icc 0 t)) (hpos : ∀ s ∈ Icc 0 t, 0 < y s)
+    (hy : ContinuousOn y (Icc 0 t)) (hnonneg : ∀ s ∈ Icc 0 t, 0 ≤ y s)
     (hy' : ∀ s ∈ Ioo 0 t, HasDerivAt y (y' s) s) (hle : ∀ s ∈ Ioo 0 t, y' s ≤ C * y s ^ 2)
     (hlt : C * t * y 0 < 1) :
     y t ≤ y 0 / (1 - C * t * y 0) := by
-  simpa using pow_le_div_one_sub_of_deriv_le_mul_pow (n := 1) ht hy hpos hy' hle
+  simpa using pow_le_div_one_sub_of_deriv_le_mul_pow (n := 1) ht hy hnonneg hy' hle
     (by simpa using hlt)
 
 /-- **Leray's blow-up rate for the enstrophy.** If `y' ≤ C ν⁻³ y³` along a positive `y` that is
