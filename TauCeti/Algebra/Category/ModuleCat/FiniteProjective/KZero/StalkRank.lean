@@ -370,10 +370,15 @@ noncomputable def balancedExtensionClopenProjectiveEquiv (f : R →+* S)
     BalancedExtension f (clopenProjective R U).obj ≃ₗ[S]
       (clopenProjective S
         (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).obj :=
+  let hpre :
+      Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
+        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩ :=
+    Clopens.ext (Clopens.coe_comap _ _)
   (BalancedExtension.congr f (clopenProjectiveEquivSpanSingleton R U)).trans <|
     ((isIdempotentElemEquivClopens.symm U).prop.balancedExtensionSpanSingletonEquiv f).trans <|
       (LinearEquiv.ofEq _ _ (congrArg (fun e : S ↦ (Ideal.span {e} : Ideal S))
-        (congrArg Subtype.val (isIdempotentElemEquivClopens_symm_comap f U)).symm)).trans
+        ((congrArg (fun V ↦ (isIdempotentElemEquivClopens.symm V).val) hpre).trans
+          (congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U))).symm)).trans
         (clopenProjectiveEquivSpanSingleton S _).symm
 
 /-- Evaluation of `balancedExtensionClopenProjectiveEquiv` on a pure tensor of a quotient
@@ -393,8 +398,11 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
   have hidem :
       (isIdempotentElemEquivClopens.symm
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val =
-        f (isIdempotentElemEquivClopens.symm U).val :=
-    congrArg Subtype.val (isIdempotentElemEquivClopens_symm_comap f U)
+        f (isIdempotentElemEquivClopens.symm U).val := by
+    rw [show Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
+        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩
+      from Clopens.ext (Clopens.coe_comap _ _)]
+    exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
   have hmem :
       f (r * (isIdempotentElemEquivClopens.symm U).val) =
         f r * (isIdempotentElemEquivClopens.symm
@@ -413,7 +421,7 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
 /-- **Extension of scalars pulls back the clopen projective modules.** Along a ring homomorphism
 `f : R →+* S`, the extension `S ⊗_R P_U` of the module of a clopen subset `U` of `Spec R` is the
 module of its preimage under `Spec f : Spec S → Spec R`: both are `S ⧸ (1 - f e_U)`, since the
-idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_comap`).
+idempotent of the preimage is `f e_U` (`PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`).
 -/
 theorem extend_clopenProjective (f : R →+* S) (U : Clopens (PrimeSpectrum R)) :
     f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) =
@@ -431,18 +439,26 @@ theorem extend_comp_rankSection (f : R →+* S) :
         (LocallyConstant.comapRingHom
           ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩) := by
   refine LocallyConstant.ringHom_ext_charFn fun U ↦ ?_
+  have hpre :
+      (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U :
+          Set (PrimeSpectrum S)) =
+        PrimeSpectrum.comap f ⁻¹' (U : Set (PrimeSpectrum R)) :=
+    Clopens.coe_comap _ _
+  have hcomap :
+      LocallyConstant.comapRingHom
+          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
+          (LocallyConstant.charFn ℤ U.isClopen) =
+        (LocallyConstant.charFn ℤ U.isClopen).comap
+          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :=
+    LocallyConstant.ext fun q ↦ by
+      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
   have hchar :
       LocallyConstant.comapRingHom
           ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
           (LocallyConstant.charFn ℤ U.isClopen) =
         LocallyConstant.charFn ℤ
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U).isClopen := by
-    ext q
-    rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_charFn,
-      LocallyConstant.coe_charFn, Clopens.coe_comap]
-    exact (Set.indicator_comp_right (g := (1 : PrimeSpectrum R → ℤ))
-      (⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :
-        C(PrimeSpectrum S, PrimeSpectrum R))).symm
+    simp only [hcomap, LocallyConstant.comap_charFn, ContinuousMap.coe_mk, hpre]
   simp only [RingHom.comp_apply, rankSection_charFn, hchar]
   exact extend_clopenProjective f U
 

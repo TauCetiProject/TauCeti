@@ -81,9 +81,12 @@ private theorem map_fiberIdempotent {S : Type v} [CommRing S] (φ : R →+* S) (
     φ (fiberIdempotent f.isLocallyConstant k) =
       fiberIdempotent (f.comap ⟨comap φ, continuous_comap φ⟩).isLocallyConstant k := by
   rw [fiberIdempotent_eq_isIdempotentElemEquivClopens_symm,
-    fiberIdempotent_eq_isIdempotentElemEquivClopens_symm, ← LocallyConstant.preimage_fiberClopens]
+    fiberIdempotent_eq_isIdempotentElemEquivClopens_symm, ← LocallyConstant.preimage_fiberClopens,
+    show Clopens.comap ⟨comap φ, continuous_comap φ⟩ (f.fiberClopens k) =
+        ⟨comap φ ⁻¹' (f.fiberClopens k), (f.fiberClopens k).isClopen.preimage (continuous_comap φ)⟩
+      from Clopens.ext (Clopens.coe_comap _ _)]
   exact (congrArg Subtype.val
-    (isIdempotentElemEquivClopens_symm_comap φ (f.fiberClopens k))).symm
+    (isIdempotentElemEquivClopens_symm_preimage φ (f.fiberClopens k))).symm
 
 private noncomputable def factorBalancedExtensionEquiv {S : Type v} [CommRing S] (φ : R →+* S)
     (k : ℕ) :
