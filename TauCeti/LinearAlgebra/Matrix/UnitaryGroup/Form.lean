@@ -172,6 +172,13 @@ theorem coe_frameEquiv {B : Matrix n n R} {x : GL n R}
     (frameEquiv hx g : GL n R) = x⁻¹ * g * x :=
   (rfl)
 
+/-- The inverse change of frame sends `g` to `x * g * x⁻¹`. -/
+@[simp]
+theorem coe_frameEquiv_symm {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (g : unitaryGroupOf B) :
+    ((frameEquiv hx).symm g : GL n R) = x * g * x⁻¹ :=
+  (rfl)
+
 end unitaryGroupOf
 
 /-- If `x` pulls the form of Gram matrix `A` back to the form of Gram matrix `B`, that is
