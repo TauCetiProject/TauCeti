@@ -16,9 +16,9 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Finite ambient stability energies in Euclidean space
 
-When the curvature, Dirichlet and weighted mass integrands are integrable, the ambient
-inequalities with extended-real terms can be expressed using ordinary real integrals.
-The normal Ricci trace vanishes for the standard Euclidean metric.
+The standard Euclidean metric has vanishing Ricci curvature. Consequently, the Dirichlet
+energy minus the normal Ricci term in the ambient stability inequality equals the Dirichlet
+energy alone.
 -/
 
 public section
