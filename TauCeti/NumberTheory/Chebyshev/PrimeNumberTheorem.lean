@@ -24,8 +24,9 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace Chebyshev
 
-/-- For each fixed modulus, the prime-power counting error in reduced residue classes saves
-any prescribed power of the logarithm, with the same constant for all reduced classes. -/
+/-- For each fixed modulus `q`, the error in the von Mangoldt sum `psiAP q a x` relative to
+`x / q.totient` saves any prescribed power of `log x`, with the same constant for all reduced
+residue classes `a`. -/
 theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
     ∃ C > (0 : ℝ), ∀ (a : ZMod q), IsUnit a → ∀ x : ℝ, 3 ≤ x →
       |psiAP q a x - x / q.totient| ≤ C * x / Real.log x ^ k := by
