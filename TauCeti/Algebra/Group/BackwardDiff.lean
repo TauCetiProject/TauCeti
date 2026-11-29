@@ -50,7 +50,7 @@ function on `ℤ`, where the commutative case applies.
 * `TauCeti.bwdDiff_iter_ascPochhammer_eval`: the `k`-th backward difference of a rising
   factorial.
 * `TauCeti.sum_range_smul_bwdDiff`: summation by parts for the backward difference on
-  `{0, …, N}`.
+  `{0, …, n - 1}`.
 -/
 
 public section
@@ -126,8 +126,8 @@ theorem bwdDiff_iter_apply_add_zsmul (h : M) (f : M → G) (n : ℕ) (x : M) (m 
   induction n generalizing m with
   | zero => rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', bwdDiff_apply, bwdDiff_apply,
-      ← ih m, ← ih (m - 1), sub_one_zsmul, add_sub_assoc, ← sub_eq_add_neg]
+    simp only [Function.iterate_succ_apply', bwdDiff_apply, ← ih, sub_eq_add_neg, add_zsmul,
+      neg_one_zsmul, add_assoc]
 
 end AddGroup
 
@@ -156,8 +156,11 @@ theorem bwdDiff_iter_eq_fwdDiff_iter_sub (h : M) (f : M → G) (n : ℕ) (x : M)
   | succ n ih =>
     have hf : bwdDiff h f = fun y ↦ Δ_[h] f (y + -h) :=
       funext fun y ↦ by rw [bwdDiff_eq_fwdDiff_sub, sub_eq_add_neg]
+    have hx : x - n • h + -h = x - (n + 1) • h := by
+      rw [succ_nsmul]
+      abel
     rw [Function.iterate_succ_apply, ih, hf, fwdDiff_iter_comp_add,
-      ← Function.iterate_succ_apply, succ_nsmul, sub_add_eq_sub_sub, sub_eq_add_neg _ h]
+      ← Function.iterate_succ_apply, hx]
 
 /-- The iterated backward difference with step `h` is `(-1) ^ n` times the iterated forward
 difference with step `-h`. -/
@@ -167,7 +170,7 @@ theorem bwdDiff_iter_eq_neg_one_pow_smul_fwdDiff_iter (h : M) (f : M → G) (n :
   | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ_apply', ih, bwdDiff_eq_neg_fwdDiff_neg, fwdDiff_const_smul,
-      Function.iterate_succ_apply', pow_succ, mul_comm, mul_smul, neg_one_smul]
+      Function.iterate_succ_apply', pow_succ', mul_smul, neg_one_smul]
 
 end AddCommGroup
 
@@ -201,7 +204,10 @@ theorem shift_sub_eq_sum_bwdDiff_iter (h : M) (f : M → G) (n : ℕ) (x : M) :
   rw [hshift]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [hx, bwdDiff_iter_eq_neg_one_pow_smul_fwdDiff_iter, Pi.smul_apply, smul_smul,
-    mul_right_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, natCast_zsmul]
+    ← natCast_zsmul]
+  congr 1
+  rw [mul_right_comm, ← mul_pow]
+  simp
 
 end Newton
 
@@ -246,13 +252,14 @@ end Pochhammer
 
 /-! ### Summation by parts -/
 
-/-- **Summation by parts for the backward difference** on `{0, …, N}`:
-`∑_{x=0}^{N} f(x) ∇g(x) = f(N) g(N) - f(-1) g(-1) - ∑_{x=0}^{N} ∇f(x) g(x - 1)`. -/
+/-- **Summation by parts for the backward difference** on `{0, …, n - 1}`:
+`∑_{x=0}^{n-1} f(x) ∇g(x) = f(n - 1) g(n - 1) - f(-1) g(-1) - ∑_{x=0}^{n-1} ∇f(x) g(x - 1)`.
+-/
 theorem sum_range_smul_bwdDiff {R G : Type*} [Ring R] [AddCommGroup G] [Module R G]
-    (f : ℤ → R) (g : ℤ → G) (N : ℕ) :
-    ∑ x ∈ range (N + 1), f x • bwdDiff 1 g x =
-      f N • g N - f (-1) • g (-1) - ∑ x ∈ range (N + 1), bwdDiff 1 f x • g (x - 1) := by
-  have h := sum_range_sub (fun k : ℕ ↦ f ((k : ℤ) - 1) • g ((k : ℤ) - 1)) (N + 1)
+    (f : ℤ → R) (g : ℤ → G) (n : ℕ) :
+    ∑ x ∈ range n, f x • bwdDiff 1 g x =
+      f (n - 1) • g (n - 1) - f (-1) • g (-1) - ∑ x ∈ range n, bwdDiff 1 f x • g (x - 1) := by
+  have h := sum_range_sub (fun k : ℕ ↦ f ((k : ℤ) - 1) • g ((k : ℤ) - 1)) n
   simp only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, Nat.cast_zero, zero_sub] at h
   rw [eq_sub_iff_add_eq, ← sum_add_distrib, ← h]
   refine sum_congr rfl fun x _ ↦ ?_
