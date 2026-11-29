@@ -206,7 +206,9 @@ theorem lcomp_of_surjective {R T M₁ M₂ M₃ : Type*} (Q : Type*) [Ring R] [S
     simp
   · rw [← hy, LinearMap.comp_assoc, exac.linearMap_comp_eq_zero, LinearMap.comp_zero y]
 
-private theorem liftRange_eq_of_eq {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
+/-- If `M₁ --f--> M₂ --g--> M₃` is exact and a linear map `φ : M₂ →ₗ[R] E` satisfies
+`φ ∘ₗ f = 0`, then `φ` takes equal values on elements with the same image under `g`. -/
+theorem apply_eq_of_comp_eq_zero {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid M₁]
     [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
     [AddCommGroup E] [Module R E] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) {x₁ x₂ : M₂} (h : g x₁ = g x₂) :
@@ -226,13 +228,13 @@ noncomputable def liftRange {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMo
   toFun y := φ (LinearMap.mem_range.mp y.property).choose
   map_add' y₁ y₂ := by
     rw [← map_add]
-    exact liftRange_eq_of_eq hex φ hφ <| by
+    exact hex.apply_eq_of_comp_eq_zero φ hφ <| by
       rw [(LinearMap.mem_range.mp (y₁ + y₂).property).choose_spec, map_add,
         (LinearMap.mem_range.mp y₁.property).choose_spec,
         (LinearMap.mem_range.mp y₂.property).choose_spec, Submodule.coe_add]
   map_smul' r y := by
     rw [← map_smul]
-    exact liftRange_eq_of_eq hex φ hφ <| by
+    exact hex.apply_eq_of_comp_eq_zero φ hφ <| by
       rw [(LinearMap.mem_range.mp (r • y).property).choose_spec, map_smul,
         (LinearMap.mem_range.mp y.property).choose_spec, SetLike.val_smul, RingHom.id_apply]
 
@@ -244,7 +246,7 @@ theorem liftRange_apply {R M₁ M₂ M₃ E : Type*} [Semiring R] [AddCommMonoid
     (hex : Exact f g) (φ : M₂ →ₗ[R] E) (hφ : φ ∘ₗ f = 0) (x : M₂) :
     hex.liftRange φ hφ ⟨g x, x, rfl⟩ = φ x := by
   dsimp only [liftRange, LinearMap.coe_mk, AddHom.coe_mk]
-  exact liftRange_eq_of_eq hex φ hφ
+  exact hex.apply_eq_of_comp_eq_zero φ hφ
     ((LinearMap.mem_range.mp (⟨g x, x, rfl⟩ : LinearMap.range g).property).choose_spec)
 
 /-- Precomposing `hex.liftRange φ hφ` with `g.rangeRestrict` recovers `φ`. -/

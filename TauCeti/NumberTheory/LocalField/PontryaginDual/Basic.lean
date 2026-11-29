@@ -214,7 +214,7 @@ private theorem traceDualLinearMapPrecompEquiv_symm_eq_traceDualFamilyContinuous
           ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m =
       traceDualFamilyContinuousMap K L M b y hy
         ψ.toModulePontryaginDual.toContinuousMap m := by
-  simpa [traceDualFamilyContinuousMap, TauCeti.Algebra.PrecompModuleLinearMap.equivFun] using
+  simpa [traceDualFamilyContinuousMap] using
     traceDualLinearMapPrecompEquiv_symm_apply_of_dualFamily 𝒪[K] K 𝒪[L] L b y hy hsum
       ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
         ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap) m
@@ -304,7 +304,7 @@ theorem traceDualPontryaginPrecompEquiv_symm_apply_of_dualFamily {n : ℕ} (b : 
       ∑ i, mulByTraceDualQuotientMap 𝒪[K] K 𝒪[L] L (y i) (hy i) (ψ (b i • m)) := by
   rw [traceDualPontryaginPrecompEquiv, LinearEquiv.pontryaginDualPrecompEquiv_symm_apply,
     traceDualLinearMapPrecompEquiv_symm_apply_of_dualFamily 𝒪[K] K 𝒪[L] L b y hy hsum]
-  simp [TauCeti.Algebra.PrecompModuleLinearMap.equivFun]
+  simp
 
 end TraceDualApply
 

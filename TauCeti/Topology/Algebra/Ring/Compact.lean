@@ -121,7 +121,7 @@ theorem _root_.IsFiniteLength.finite {M : Type*} [AddCommGroup M] [Module R M]
 length if and only if it has a finite underlying set. -/
 theorem isFiniteLength_iff_finite {M : Type*} [AddCommGroup M] [Module R M] :
     IsFiniteLength R M ↔ Finite M :=
-  ⟨IsFiniteLength.finite, fun _ ↦ IsFiniteLength.of_finite⟩
+  ⟨IsFiniteLength.finite, fun _ ↦ isFiniteLength_of_finiteUnderlying⟩
 
 /-- Over a compact totally disconnected commutative local topological ring `R` and an injective
 cogenerator `E` with `length_R(Hom_R(R ⧸ 𝔪, E)) = 1`, the `I`-torsion in `E` is finite for every
@@ -132,7 +132,7 @@ theorem finite_torsionBySet_of_isOpen {E : Type v} [AddCommGroup E] [Module R E]
     {I : Ideal R} (hI : IsOpen (I : Set R)) :
     Finite (Submodule.torsionBySet R E (I : Set R)) := by
   have : Finite (R ⧸ I) := AddSubgroup.quotient_finite_of_isOpen I.toAddSubgroup hI
-  exact (isFiniteLength_torsionBySet hE I IsFiniteLength.of_finite).finite
+  exact (isFiniteLength_torsionBySet hE I isFiniteLength_of_finiteUnderlying).finite
 
 end CompactLocal
 

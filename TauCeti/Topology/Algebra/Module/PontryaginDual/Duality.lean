@@ -368,7 +368,7 @@ private theorem exists_eval_eq_of_finite_discrete {N : Type*}
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N] [Finite N]
     (Ψ : ModulePontryaginDual R E N →ₗ[R] E) :
     ∃ x : N, ∀ ψ : ModulePontryaginDual R E N, ψ x = Ψ ψ := by
-  obtain ⟨x, hx⟩ := (bijective_applyₗ_of_forall_isMaximal hE IsFiniteLength.of_finite).2
+  obtain ⟨x, hx⟩ := (bijective_applyₗ_of_forall_isMaximal hE isFiniteLength_of_finiteUnderlying).2
     (Ψ ∘ₗ (equivLinearMap R E N).symm.toLinearMap)
   exact ⟨x, fun ψ ↦ by
     simpa [LinearMap.applyₗ_apply_apply] using LinearMap.congr_fun hx (equivLinearMap R E N ψ)⟩

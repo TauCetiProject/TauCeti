@@ -399,23 +399,23 @@ variable {R : Type u} {B : Type*} {E : Type v} {M : Type w}
   [CommSemiring B] [Module B M] [SMulCommClass R B M] [ContinuousConstSMul B M]
 
 /-- Precomposition scalar multiplication `(s • φ) m = φ (algebraMap S B s • m)` makes
-`PrecompModulePontryaginDual R B E M` an `S`-module for any `B`-algebra `S`. -/
+`PrecompModulePontryaginDual R B E M` an `S`-module whenever `B` is an `S`-algebra. -/
 instance {S : Type*} [CommSemiring S] [Algebra S B] :
-    Module S (PrecompModulePontryaginDual R B E M) where
-  smul s φ :=
-    ⟨⟨{ toFun := fun m ↦ φ (algebraMap S B s • m)
-        map_add' := fun m₁ m₂ ↦ by rw [smul_add, map_add]
-        map_smul' := fun r m ↦ by rw [RingHom.id_apply, ← smul_comm r, map_smul]
-        cont := (map_continuous φ).comp (continuous_const_smul (algebraMap S B s)) }⟩⟩
-  one_smul φ := ext fun m ↦ congrArg φ (by rw [map_one, one_smul])
-  mul_smul s₁ s₂ φ := ext fun m ↦
-    congrArg φ (by rw [map_mul, mul_comm (algebraMap S B s₁), mul_smul])
-  smul_zero _ := ext fun _ ↦ rfl
-  smul_add _ _ _ := ext fun _ ↦ rfl
-  add_smul s₁ s₂ φ := ext fun m ↦
-    (congrArg φ (by rw [map_add, add_smul])).trans (map_add φ _ _)
-  zero_smul φ := ext fun m ↦
-    (congrArg φ (by rw [map_zero, zero_smul])).trans (map_zero φ)
+    Module S (PrecompModulePontryaginDual R B E M) :=
+  letI : SMul S (PrecompModulePontryaginDual R B E M) :=
+    ⟨fun s φ ↦
+      ⟨⟨{ toFun := fun m ↦ φ (algebraMap S B s • m)
+          map_add' := fun m₁ m₂ ↦ by rw [smul_add, map_add]
+          map_smul' := fun r m ↦ by rw [RingHom.id_apply, ← smul_comm r, map_smul]
+          cont := (map_continuous φ).comp (continuous_const_smul (algebraMap S B s)) }⟩⟩⟩
+  let f : S →+* Bᵈᵐᵃ := (RingEquiv.toOpposite B).toRingHom.comp (algebraMap S B)
+  letI : Module S (M →ₗ[R] E) := Module.compHom (M →ₗ[R] E) f
+  let toLinear : PrecompModulePontryaginDual R B E M →+ (M →ₗ[R] E) :=
+    { toFun := fun φ ↦ φ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  Function.Injective.module S toLinear
+    (fun _ _ h ↦ ext fun m ↦ LinearMap.congr_fun h m) fun _ _ ↦ rfl
 
 @[simp] theorem algebra_smul_apply {S : Type*} [CommSemiring S] [Algebra S B]
     (s : S) (φ : PrecompModulePontryaginDual R B E M) (m : M) :
@@ -493,8 +493,9 @@ def equivLinearMap (R : Type u) (B : Type*) (E : Type v) (M : Type w)
   invFun f := ⟨⟨⟨f.linearMap, continuous_of_discreteTopology⟩⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  map_add' _ _ := TauCeti.Algebra.PrecompModuleLinearMap.ext fun _ ↦ by simp
+  map_smul' b φ := TauCeti.Algebra.PrecompModuleLinearMap.ext fun m ↦ by
+    simp [TauCeti.Algebra.PrecompModuleLinearMap.algebra_smul_apply, algebra_smul_apply]
 
 @[simp] theorem equivLinearMap_apply {R : Type u} {B : Type*} {E : Type v} {M : Type w}
     [Semiring R] [CommSemiring B] [AddCommGroup E] [Module R E] [TopologicalSpace E]
@@ -794,18 +795,18 @@ def pontryaginDualPrecompEquiv {R₁ R₂ B S E₁ E₂ M : Type*}
     ⟨⟨e.symm ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
         ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap),
       (G ψ.toModulePontryaginDual.toContinuousMap).continuous.congr fun m ↦ (heG ψ m).symm⟩⟩
-  left_inv φ := ModulePontryaginDual.ext fun m ↦
-    LinearMap.congr_fun (e.symm_apply_apply φ.toContinuousLinearMap.toLinearMap) m
-  right_inv ψ := PrecompModulePontryaginDual.ext fun m ↦
-    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
-      (e.apply_symm_apply ((TauCeti.Algebra.PrecompModuleLinearMap.equivFun).symm
-        ψ.toModulePontryaginDual.toContinuousLinearMap.toLinearMap))
-  map_add' φ₁ φ₂ := PrecompModulePontryaginDual.ext fun m ↦
-    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
-      (e.map_add φ₁.toContinuousLinearMap.toLinearMap φ₂.toContinuousLinearMap.toLinearMap)
-  map_smul' a φ := PrecompModulePontryaginDual.ext fun m ↦
-    congrArg (fun f : TauCeti.Algebra.PrecompModuleLinearMap R₂ B M E₂ ↦ f m)
-      (e.map_smul a φ.toContinuousLinearMap.toLinearMap)
+  left_inv φ := ModulePontryaginDual.ext fun m ↦ by
+    simp [← TauCeti.Algebra.PrecompModuleLinearMap.equivFun_apply]
+  right_inv ψ := PrecompModulePontryaginDual.ext fun m ↦ by
+    simp [e.apply_symm_apply]
+  map_add' φ₁ φ₂ := PrecompModulePontryaginDual.ext fun m ↦ by
+    have hadd : (φ₁ + φ₂).toContinuousLinearMap.toLinearMap =
+        φ₁.toContinuousLinearMap.toLinearMap + φ₂.toContinuousLinearMap.toLinearMap := rfl
+    simp [hadd]
+  map_smul' a φ := PrecompModulePontryaginDual.ext fun m ↦ by
+    have hsmul : (a • φ).toContinuousLinearMap.toLinearMap =
+        a • φ.toContinuousLinearMap.toLinearMap := rfl
+    simp [hsmul]
   continuous_toFun :=
     (PrecompModulePontryaginDual.isInducing_toModulePontryaginDual.continuous_iff.trans
       ModulePontryaginDual.isInducing_toContinuousMap.continuous_iff).mpr <|
