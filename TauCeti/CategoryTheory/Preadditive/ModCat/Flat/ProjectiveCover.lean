@@ -14,9 +14,7 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Projective
 # Projective covers of flat modules
 
 A projective cover of a flat module over an essentially small preadditive category is an
-isomorphism. A map from a representable into the kernel lies in a finite part of the projective
-source. Flatness produces an endomorphism of the source fixing this map and killed by the cover.
-Subtracting the endomorphism from the identity gives an automorphism by rigidity of the cover.
+isomorphism, so the cover identifies the flat module with its projective source.
 
 See D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
 Fund. Math. 96 (1977), Theorem 5.4, implication (9′) ⇒ (1′), applied to the opposite category,
@@ -33,7 +31,8 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
 
-/-- Every projective cover of a flat module is an isomorphism. -/
+/-- Every projective cover of a flat module over an essentially small preadditive category
+is an isomorphism. -/
 theorem Flat.isIso_of_isEssentialEpi {P F : ModCat.{v} C} [Projective P] [F.Flat]
     {q : P ⟶ F} (hq : IsEssentialEpi q) : IsIso q := by
   have := hq.epi
@@ -42,20 +41,24 @@ theorem Flat.isIso_of_isEssentialEpi {P F : ModCat.{v} C} [Projective P] [F.Flat
     rintro _ ⟨Y⟩ f g hfg
     let d := f - g
     have hd : d ≫ q = 0 := by simp [d, sub_comp, hfg]
-    obtain ⟨V, hV, s, r, hr⟩ := exists_finiteFree_factors_of_projective d
-    have hrel : (d ≫ s) ≫ r ≫ q = 0 := by rw [← Category.assoc, Category.assoc d s, hr, hd]
+    obtain ⟨V, hV, s, r, hr⟩ := exists_finiteFree_factorization_fixing_map_of_projective
+      (isFinitelyGeneratedFunctor_preadditiveYoneda_obj Y) d
+    have hrel : (d ≫ s) ≫ r ≫ q = 0 := by
+      simp only [Category.assoc, reassoc_of% hr, hd]
     obtain ⟨W, hW, a, b, hab, ha⟩ := Flat.exists_factorization_of_comp_eq_zero
       (isFiniteFree_yoneda_obj Y) hV (d ≫ s) (r ≫ q) hrel
     have := projective_of_isFiniteFree hW
     let l := Projective.factorThru b q
     have hl : l ≫ q = b := Projective.factorThru_comp _ _
     let θ := s ≫ (r - a ≫ l)
-    have hdiff : (r - a ≫ l) ≫ q = 0 := by rw [sub_comp, Category.assoc, hl, hab, sub_self]
+    have hdiff : (r - a ≫ l) ≫ q = 0 := by
+      simp only [sub_comp, Category.assoc, hl, hab, sub_self]
     have hθ : θ ≫ q = 0 := by simp only [θ, Category.assoc, hdiff, comp_zero]
+    have hzero : d ≫ s ≫ a ≫ l = 0 := by
+      have ha' : d ≫ s ≫ a = 0 := by simpa only [Category.assoc] using ha
+      simp only [reassoc_of% ha', zero_comp]
     have hdθ : d ≫ θ = d := by
-      dsimp only [θ]
-      rw [← Category.assoc, comp_sub, ← Category.assoc (d ≫ s) a l, ha, zero_comp, sub_zero]
-      rwa [Category.assoc]
+      simp only [θ, comp_sub, hr, hzero, sub_zero]
     let e : P ⟶ P := 𝟙 P - θ
     have he : e ≫ q = q := by simp [e, sub_comp, hθ]
     have : IsIso e := hq.isIso_of_comp_eq hq he
@@ -63,7 +66,8 @@ theorem Flat.isIso_of_isEssentialEpi {P F : ModCat.{v} C} [Projective P] [F.Flat
     exact sub_eq_zero.mp dz
   exact isIso_of_mono_of_epi q
 
-/-- A flat module admitting a projective cover is projective. -/
+/-- A flat module admitting a projective cover over an essentially small preadditive category
+is projective. -/
 theorem Flat.projective_of_isEssentialEpi {P F : ModCat.{v} C} [Projective P] [F.Flat]
     {q : P ⟶ F} (hq : IsEssentialEpi q) : Projective F := by
   have := Flat.isIso_of_isEssentialEpi hq

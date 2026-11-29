@@ -67,9 +67,10 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
   of_iso e h := IsFiniteSumOfRepresentables.of_iso h ((ι C).mapIso e)
 
 /-- A finite coproduct of representable modules is finite free. -/
-theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
-    isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
-  (isFiniteSumOfRepresentables_sigma Y).of_iso (yonedaCoproductIso Y)
+theorem isFiniteFree_coproduct_yoneda {I : Type*} [Finite I] (Y : I → C) :
+    isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin I
+  exact isFiniteFree_def.mpr ⟨n, Y ∘ e.symm, ⟨(Sigma.reindex e.symm _).symm⟩⟩
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :

@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 import Mathlib.CategoryTheory.Abelian.ShortExact
-import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
@@ -218,35 +217,29 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
       colimit.ι (bassDiagram c f) i ≫ s ≫ p ≫ colimit.ι (bassDiagram c f) j =
       colimit.ι (bassDiagram c f) i ≫ s ≫ Sigma.desc (colimit.ι (bassDiagram c f)) := by
   let F := bassDiagram c f
-  let E := forgetEval (c i)
-  let K := finiteSubcoproductsCocone F.obj
   let a := colimit.ι F i ≫ s
-  let x : E.obj (F.obj i) := 𝟙 (c i)
-  obtain ⟨S, y, hy⟩ := Types.jointly_surjective_of_isColimit
-    (isColimitOfPreserves E (isColimitFiniteSubproductsCocone F.obj)) (E.map a x)
+  obtain ⟨S, b, hb⟩ := exists_yoneda_factorization_finiteSubcoproduct F.obj (X := c i) a
   let j := max i (S.sup Discrete.as)
   let p : (∐ F.obj) ⟶ F.obj j := Sigma.desc fun n ↦
     if hn : n ≤ j then F.map (homOfLE hn) else 0
   let q := Sigma.desc (colimit.ι F)
-  let d : (liftToFinsetObj (Discrete.functor F.obj)).obj S ⟶ ∐ F.obj := K.ι.app S
+  let d : (∐ fun n : S ↦ F.obj n.val.as) ⟶ ∐ F.obj := (finiteSubcoproductsCocone F.obj).ι.app S
+  have hd : d = Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) :=
+    finiteSubcoproductsCocone_ι_app F.obj S
   have hp : d ≫ p ≫ colimit.ι F j = d ≫ q := by
-    -- Display the finite coproduct inclusion so that its components can be rewritten.
-    change Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) ≫ p ≫ colimit.ι F j =
-      Sigma.desc (fun n : S ↦ Sigma.ι F.obj n.val.as) ≫ q
-    apply Sigma.hom_ext
-    intro n
+    rw [hd]
+    refine Sigma.hom_ext (f := fun n : S ↦ F.obj n.val.as) _ _ fun n ↦ ?_
     have hn : n.val.as ≤ j := (Finset.le_sup n.property).trans (le_max_right _ _)
     rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
     simp [q, hn]
-  refine ⟨j, le_max_left _ _, p, yoneda_hom_ext_of_forgetEval ?_⟩
-  have h : E.map (p ≫ colimit.ι F j) (E.map d y) = E.map q (E.map d y) := by
-    have hh := congrArg (fun m => E.map m y) hp
-    simp only [Functor.map_comp] at hh ⊢
-    exact hh
-  rw [Functor.mapCocone_ι_app] at hy
-  -- Identify the mapped cocone leg as the image of the finite coproduct inclusion `d`.
-  rw [show E.map d y = E.map a x from hy] at h
-  simpa only [Functor.map_comp] using! h
+  let b' : F.obj i ⟶ ∐ fun n : S ↦ F.obj n.val.as := b
+  have hbd : b' ≫ d = a := hb
+  refine ⟨j, le_max_left _ _, p, ?_⟩
+  calc
+    a ≫ p ≫ colimit.ι F j = b' ≫ d ≫ p ≫ colimit.ι F j :=
+      ((reassoc_of% hbd) (p ≫ colimit.ι F j)).symm
+    _ = b' ≫ d ≫ q := b' ≫= hp
+    _ = a ≫ q := (reassoc_of% hbd) q
 
 /-- If the Bass module is projective then the original sequence is factorizable. -/
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :

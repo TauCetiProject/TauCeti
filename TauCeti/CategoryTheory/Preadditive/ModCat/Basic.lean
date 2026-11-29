@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 
+import Mathlib.CategoryTheory.ObjectProperty.Small
+
 /-!
 # Modules over a preadditive category
 
@@ -136,6 +138,43 @@ instance (X : C) : Projective ((yoneda C).obj X) where
     have : Epi π.hom := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.map_epi π
     obtain ⟨s, hs⟩ := exists_comp_eq_preadditiveYoneda_obj_of_epi π.hom g.hom
     exact ⟨ObjectProperty.homMk s, ObjectProperty.hom_ext _ hs⟩
+
+variable {C} in
+/-- Over an essentially small preadditive category, a projective module is a retract of a
+small coproduct of representable modules. -/
+theorem exists_retract_coproduct_yoneda [EssentiallySmall.{v} C] (P : ModCat.{v} C) [Projective P] :
+    ∃ (ι : Type v) (X : ι → C), Nonempty (Retract P (∐ fun i ↦ (yoneda C).obj (X i))) := by
+  let e := equivSmallModel.{v} C
+  let R := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
+  have hR : R.IsSeparating := by
+    intro M N f g h
+    apply isSeparating_yoneda f g
+    rintro _ ⟨Y⟩ y
+    let k := (yoneda C).map (e.unitIso.app Y).inv
+    exact (cancel_epi k).mp (by
+      simpa only [Category.assoc] using h _ ⟨e.functor.obj Y⟩ (k ≫ y))
+  let I := CostructuredArrow R.ι P
+  have : ObjectProperty.Small.{v} R := by
+    dsimp only [R]
+    infer_instance
+  have : LocallySmall.{v} (ModCat.{v} C) :=
+    locallySmall_of_faithful ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι ⋙
+      (e.op.congrLeft (E := AddCommGrpCat.{v})).functor)
+  have : Small.{v} I := by
+    dsimp only [I]
+    infer_instance
+  have : HasCoproducts.{v} (ModCat.{v} C) := ⟨fun _ ↦ inferInstance⟩
+  have := hasCoproductsOfShape_of_small.{v} (ModCat.{v} C) I
+  have := hR.epi_coproductFrom P
+  let i := (equivShrink.{v} I).symm
+  have h (j : Shrink.{v} I) : ∃ Y : C, (yoneda C).obj Y = (i j).left.obj := by
+    obtain ⟨Y, hY⟩ := (ObjectProperty.ofObj_iff _ _).mp (i j).left.property
+    exact ⟨e.inverse.obj Y, hY⟩
+  choose X hX using h
+  let p := (Sigma.mapIso (fun j ↦ eqToIso (hX j)) ≪≫
+    Sigma.reindex i (R.coproductFromFamily P)).hom ≫ R.coproductFrom P
+  obtain ⟨s, hs⟩ := Projective.factors (𝟙 P) p
+  exact ⟨_, X, ⟨⟨s, p, hs⟩⟩⟩
 
 end ModCat
 

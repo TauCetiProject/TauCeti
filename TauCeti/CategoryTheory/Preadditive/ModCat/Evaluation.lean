@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.Algebra.Category.Grp.FilteredColimits
@@ -22,6 +23,7 @@ public section
 universe w v u
 
 open CategoryTheory Category Limits Opposite
+open CoproductsFromFiniteFiltered
 
 namespace TauCeti.ModCat
 
@@ -53,6 +55,21 @@ theorem yoneda_hom_ext_of_forgetEval {X : C} {M : ModCat.{v} C}
     (h : (forgetEval X).map a (𝟙 X) = (forgetEval X).map b (𝟙 X)) : a = b := by
   exact ObjectProperty.hom_ext _ (preadditiveYoneda_obj_hom_ext
     ((forgetEval_map_apply X a (𝟙 X)).symm.trans (h.trans (forgetEval_map_apply X b (𝟙 X)))))
+
+/-- A map from a representable module into a small coproduct factors through a finite
+subcoproduct. This extracts the finite-support argument from `bassDiagram_factors_at_stage`
+in `ModCat/Bass.lean`. -/
+theorem exists_yoneda_factorization_finiteSubcoproduct {ι : Type*} [Small.{v} ι]
+    (F : ι → ModCat.{v} C) {X : C} (f : (yoneda C).obj X ⟶ ∐ F) :
+    ∃ (S : Finset (Discrete ι)) (g : (yoneda C).obj X ⟶
+      (liftToFinsetObj (Discrete.functor F)).obj S),
+      g ≫ (finiteSubcoproductsCocone F).ι.app S = f := by
+  have : Small.{v} (Finset (Discrete ι)) := small_map (equivShrink.{v} (Discrete ι)).finsetCongr
+  obtain ⟨S, x, hx⟩ := Types.jointly_surjective_of_isColimit
+    (isColimitOfPreserves (forgetEval X) (isColimitFiniteSubproductsCocone F)) (yonedaHomEquiv f)
+  refine ⟨S, yonedaHomEquiv.symm x, yonedaHomEquiv.injective ?_⟩
+  rw [yonedaHomEquiv_comp, AddEquiv.apply_symm_apply, ← forgetEval_map_apply]
+  rwa [Functor.mapCocone_ι_app] at hx
 
 /-- If two maps from a representable into a stage of a filtered diagram agree after composition
 with the colimit leg, they agree after composition with a transition out of that stage. -/
