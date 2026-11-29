@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.Artinian.Defs
@@ -374,5 +375,27 @@ theorem indecomposable_functor_obj_iff (e : C ≌ D) (X : C) :
     Indecomposable (e.functor.obj X) ↔ Indecomposable X :=
   ⟨fun h ↦ (e.symm.indecomposable_functor_obj h).of_iso (e.unitIso.app X).symm,
     e.indecomposable_functor_obj⟩
+
+variable {P : ObjectProperty C} {P' : ObjectProperty D} [P'.IsClosedUnderIsomorphisms]
+
+/-- **An equivalence restricts to indecomposable objects.** If an equivalence `e : C ≌ D`
+identifies the object properties `P` and `P'`, in that `e M` satisfies `P'` exactly when `M`
+satisfies `P`, then it restricts to an equivalence between the full subcategory of indecomposable
+objects of `C` satisfying `P` and that of indecomposable objects of `D` satisfying `P'`. -/
+def indecomposableEquivalence (e : C ≌ D) (h : ∀ M : C, P' (e.functor.obj M) ↔ P M) :
+    ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M) ≌
+      ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N) :=
+  letI : ObjectProperty.IsClosedUnderIsomorphisms (fun N : D ↦ P' N ∧ Indecomposable N) :=
+    ⟨fun i hN ↦ ⟨P'.prop_of_iso i hN.1, hN.2.of_iso i⟩⟩
+  e.congrFullSubcategory
+    (funext fun M ↦ propext ((h M).and (e.indecomposable_functor_obj_iff M)))
+
+/-- The restricted equivalence applies the original functor to the underlying object. -/
+@[simp]
+theorem indecomposableEquivalence_functor_obj_obj (e : C ≌ D)
+    (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
+    (X : ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M)) :
+    ((e.indecomposableEquivalence h).functor.obj X).obj = e.functor.obj X.obj :=
+  (rfl)
 
 end CategoryTheory.Equivalence

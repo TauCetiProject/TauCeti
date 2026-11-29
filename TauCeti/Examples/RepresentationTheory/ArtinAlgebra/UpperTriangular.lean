@@ -15,10 +15,10 @@ import TauCeti.RepresentationTheory.Quiver.AuslanderReiten.Realization
 /-!
 # The valued Auslander–Reiten quiver of upper-triangular `2 × 2` matrices
 
-Over any field, the upper-triangular algebra has three indecomposable finitely generated
-modules. In the order given by the two simples of the one-arrow quiver and the source
-projective, its valued Auslander–Reiten quiver is `1 ⟶ 2 ⟶ 0`, with valuations `(1, 1)`
-and with `τ 0 = 1` the only defined translate.
+Over any field, the upper-triangular algebra has exactly three isomorphism classes of finitely
+generated indecomposable modules. In the order given by the two simples of the one-arrow quiver
+and the source projective, its valued Auslander–Reiten quiver is `1 ⟶ 2 ⟶ 0`, with valuations
+`(1, 1)` and with `τ 0 = 1` the only defined translate.
 
 Nothing is computed afresh for the matrix algebra: every statement is transported from the
 one-arrow quiver along the equivalence `TauCeti.upperTriangularRepEquivalence` between modules
@@ -28,20 +28,22 @@ the quiver side are the following.
 
 * `TauCeti.IrreducibleMorphismQuiver.a2VertexEquiv`, the classification of the indecomposable
   pointwise finite-dimensional representations into three classes. The vertex correspondence
-  `CategoryTheory.Equivalence.irreducibleMorphismQuiverEquiv` carries it to the classification
-  `TauCeti.upperTriangularARVertexEquiv` of the indecomposable finitely generated modules.
+  `CategoryTheory.Equivalence.irreducibleMorphismQuiverVertexEquiv` carries it to the
+  classification `TauCeti.upperTriangularARVertexEquiv` of the finitely generated indecomposable
+  modules up to isomorphism.
 * `TauCeti.IrreducibleMorphismQuiver.card_arrows_a2VertexEquiv`, the count of arrows between the
-  three classes. The equivalence preserves the dimension of each space of irreducible morphisms
-  (`CategoryTheory.Equivalence.card_arrows_irreducibleMorphismQuiverEquiv`), and dimensions one
-  and zero determine the valuation
+  three classes. The equivalence preserves the dimension of each space of irreducible morphisms,
+  hence the `Nat.card` of each set of arrows
+  (`CategoryTheory.Equivalence.card_arrows_irreducibleMorphismQuiverVertexEquiv`), and dimensions
+  one and zero determine the valuation
   (`TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_some_one_one_of_finrank_eq_one`,
   `TauCeti.IrreducibleMorphismQuiver.valuationMatrix_eq_none_of_finrank_eq_zero`).
 * `TauCeti.IrreducibleMorphismQuiver.translate_a2VertexEquiv`, the partial translation of the
   one-arrow quiver, which is read off the almost-split sequence
   `TauCeti.isAlmostSplit_kroneckerARSequence`. The equivalence commutes with the two translations
-  (`CategoryTheory.Equivalence.map_irreducibleMorphismQuiverEquiv_translate`), since both are
-  realized by almost-split sequences (`ModuleCat.exists_isAlmostSplit_arTranslation_obj`,
-  `TauCeti.QuiverRep.exists_isAlmostSplit_arTranslation_obj`).
+  (`CategoryTheory.Equivalence.map_irreducibleMorphismQuiverVertexEquiv_translate`), since both are
+  realized by almost-split sequences (`ModuleCat.exists_isAlmostSplit_arTranslate`,
+  `TauCeti.QuiverRep.exists_isAlmostSplit_arTranslate`).
 
 ## References
 
@@ -76,28 +78,8 @@ quiver. -/
 private noncomputable def upperTriangularRepVertex :
     IrreducibleMorphismQuiver k IsFiniteModule ≃
       IrreducibleMorphismQuiver k (IsFinDim.{u, 0, 0, u} k Q) :=
-  (e).irreducibleMorphismQuiverEquiv k
+  (e).irreducibleMorphismQuiverVertexEquiv k
     (isFinDim_upperTriangularRepEquivalence_functor_obj_iff k)
-
-private theorem upperTriangularRepVertex_of {M : ModuleCat.{u} T₂}
-    (hM : Module.Finite T₂ M) (hi : Indecomposable M) :
-    upperTriangularRepVertex k (vertex k hM hi) =
-      vertex k ((isFinDim_upperTriangularRepEquivalence_functor_obj_iff k M).2 hM)
-        ((e).indecomposable_functor_obj hi) :=
-  (e).irreducibleMorphismQuiverEquiv_of k _ hM hi
-
-private theorem card_arrows_upperTriangularRepVertex
-    (a b : IrreducibleMorphismQuiver k IsFiniteModule) :
-    Nat.card (upperTriangularRepVertex k a ⟶ upperTriangularRepVertex k b) = Nat.card (a ⟶ b) :=
-  (e).card_arrows_irreducibleMorphismQuiverEquiv k _ a b
-
-private theorem map_upperTriangularRepVertex_translate
-    (a : IrreducibleMorphismQuiver k IsFiniteModule) :
-    ((translate).translate a).map (upperTriangularRepVertex k) =
-      (TauCeti.arTranslation.{u, 0, 0, u} k Q).translate (upperTriangularRepVertex k a) :=
-  (e).map_irreducibleMorphismQuiverEquiv_translate k _ _ _
-    (ModuleCat.exists_isAlmostSplit_arTranslation_obj k T₂ k _)
-    QuiverRep.exists_isAlmostSplit_arTranslation_obj a
 
 /-- The three isomorphism classes of finitely generated indecomposable modules over the
 upper-triangular algebra, ordered as the source simple, target simple and source projective
@@ -117,8 +99,8 @@ theorem upperTriangularARVertexEquiv_eq_of_iff (i : Fin 3) {M : ModuleCat.{u} T�
     (hM : Module.Finite T₂ M) (hI : Indecomposable M) :
     upperTriangularARVertexEquiv k i = vertex k (M := M) hM hI ↔
       Nonempty ((a2VertexEquiv k Unit i).representative ≅ (e).functor.obj M) := by
-  rw [← (upperTriangularRepVertex k).injective.eq_iff,
-    upperTriangularRepVertex_vertexEquiv, upperTriangularRepVertex_of]
+  rw [← (upperTriangularRepVertex k).injective.eq_iff, upperTriangularRepVertex_vertexEquiv,
+    upperTriangularRepVertex, Equivalence.irreducibleMorphismQuiverVertexEquiv_of]
   conv_lhs => rw [← of_representative (a2VertexEquiv k Unit i)]
   exact of_eq_of_iff _ _ _ _
 
@@ -129,8 +111,10 @@ theorem valuationMatrix_upperTriangularARVertexEquiv (i j : Fin 3) :
     valuationMatrix k IsFiniteModule
       (upperTriangularARVertexEquiv k i) (upperTriangularARVertexEquiv k j) =
       if (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 0) then some (1, 1) else none := by
-  have h := card_arrows_upperTriangularRepVertex k
-    (upperTriangularARVertexEquiv k i) (upperTriangularARVertexEquiv k j)
+  have h : Nat.card (upperTriangularRepVertex k (upperTriangularARVertexEquiv k i) ⟶
+      upperTriangularRepVertex k (upperTriangularARVertexEquiv k j)) =
+        Nat.card (upperTriangularARVertexEquiv k i ⟶ upperTriangularARVertexEquiv k j) :=
+    (e).card_arrows_irreducibleMorphismQuiverVertexEquiv k _ _ _
   rw [upperTriangularRepVertex_vertexEquiv, upperTriangularRepVertex_vertexEquiv,
     card_arrows_a2VertexEquiv, card_arrows] at h
   split_ifs at h ⊢
@@ -143,7 +127,20 @@ the two projective vertices. -/
 theorem translate_upperTriangularARVertexEquiv (i : Fin 3) :
     (translate).translate (upperTriangularARVertexEquiv k i) =
       if i = 0 then some (upperTriangularARVertexEquiv k 1) else none := by
-  have h := map_upperTriangularRepVertex_translate k (upperTriangularARVertexEquiv k i)
+  have h : ((translate).translate (upperTriangularARVertexEquiv k i)).map
+      (upperTriangularRepVertex k) = (TauCeti.arTranslation.{u, 0, 0, u} k Q).translate
+        (upperTriangularRepVertex k (upperTriangularARVertexEquiv k i)) :=
+    (e).map_irreducibleMorphismQuiverVertexEquiv_translate k
+      (isFinDim_upperTriangularRepEquivalence_functor_obj_iff k) (translate)
+      (TauCeti.arTranslation.{u, 0, 0, u} k Q)
+      (fun M hM hiM hpM ↦ by
+        obtain ⟨Y, i, p, hip, -, hS⟩ := ModuleCat.exists_isAlmostSplit_arTranslate k k
+          (length_quotient_linearMap_self_eq_one k) M hiM hpM
+        exact ⟨_, hS, ⟨Iso.refl _⟩, ⟨eqToIso (ModuleCat.arTranslation_obj k T₂ k _ M hM).symm⟩⟩)
+      (fun N hN hiN hpN ↦ by
+        obtain ⟨B, i, p, hip, -, hS⟩ := QuiverRep.exists_isAlmostSplit_arTranslate N hN hiN hpN
+        exact ⟨_, hS, ⟨Iso.refl _⟩, ⟨eqToIso (TauCeti.arTranslation_obj k Q N hN).symm⟩⟩)
+      (upperTriangularARVertexEquiv k i)
   rw [upperTriangularRepVertex_vertexEquiv, translate_a2VertexEquiv] at h
   apply Option.map_injective (upperTriangularRepVertex k).injective
   rw [h]

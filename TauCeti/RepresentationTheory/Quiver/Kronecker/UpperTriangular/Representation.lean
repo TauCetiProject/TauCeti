@@ -66,15 +66,16 @@ restricting scalars along the upper-triangular algebra identification. -/
 theorem upperTriangularRepEquivalence_functor :
     (upperTriangularRepEquivalence.{u, t} k).functor =
       restrictScalars (RingEquiv.toRingHom matrixEquiv) ⋙ quiverRepFunctor k Q := by
-  rw [← quiverRepEquivalence_inverse]
-  rfl
+  rw [upperTriangularRepEquivalence, Equivalence.trans_functor, Equivalence.symm_functor,
+    restrictScalarsEquivalenceOfRingEquiv_functor, quiverRepEquivalence_inverse]
 
 /-- The inverse functor sends a representation to its path-algebra module, with scalars
 restricted along the inverse of the upper-triangular algebra identification. -/
 theorem upperTriangularRepEquivalence_inverse :
     (upperTriangularRepEquivalence.{u, t} k).inverse = (quiverRepEquivalence k Q).functor ⋙
-      restrictScalars (RingEquiv.toRingHom (RingEquiv.symm matrixEquiv)) :=
-  (rfl)
+      restrictScalars (RingEquiv.symm matrixEquiv : T₂ →+* pathAlgebra k Q) := by
+  rw [upperTriangularRepEquivalence, Equivalence.trans_inverse, Equivalence.symm_inverse,
+    restrictScalarsEquivalenceOfRingEquiv_inverse]
 
 /-- The comparison functor preserves addition of module homomorphisms. -/
 instance : (upperTriangularRepEquivalence.{u, t} k).functor.Additive := by
@@ -83,9 +84,8 @@ instance : (upperTriangularRepEquivalence.{u, t} k).functor.Additive := by
 
 /-- The comparison functor preserves scalar multiplication by the ground field. -/
 instance : (upperTriangularRepEquivalence.{u, t} k).functor.Linear k := by
-  rw [upperTriangularRepEquivalence_functor]
-  exact inferInstanceAs <| Functor.Linear k
-    ((restrictScalarsEquivalenceOfRingEquiv matrixEquiv).functor ⋙ quiverRepFunctor k Q)
+  rw [upperTriangularRepEquivalence_functor, ← restrictScalarsEquivalenceOfRingEquiv_functor]
+  infer_instance
 
 /-- Finite generation of an upper-triangular module is equivalent to finite dimensionality of
 both vertex spaces in the corresponding representation. -/

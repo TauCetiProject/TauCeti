@@ -8,7 +8,6 @@ module
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Sequence
 public import TauCeti.CategoryTheory.AlmostSplit.Equivalence
 import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
-public import TauCeti.RepresentationTheory.Quiver.AuslanderReiten.Translation
 public import TauCeti.RepresentationTheory.Quiver.Representation.Translate
 
 /-!
@@ -120,20 +119,6 @@ theorem exists_isAlmostSplit_X₁_eq_iff
   · obtain ⟨B, M, i, p, h, _, _, hS⟩ :=
       exists_isAlmostSplit_of_not_injective.{u, v, w, t} N hN hiN hinj
     exact ⟨_, rfl, hS⟩
-
-/-- **The quiver translation is realized by almost-split sequences**: every pointwise
-finite-dimensional indecomposable non-projective representation is the right-hand end of an
-almost-split sequence whose left-hand end is its translate under `TauCeti.arTranslation`. This
-restates `TauCeti.QuiverRep.exists_isAlmostSplit_arTranslate` in the form used to compare
-translations along an equivalence in
-`CategoryTheory.Equivalence.map_irreducibleMorphismQuiverEquiv_translate`. -/
-theorem exists_isAlmostSplit_arTranslation_obj
-    (M : QuiverRep.{u, v, w, max u v w t} k Q) (hM : IsFinDim k Q M)
-    (hiM : Indecomposable M) (hpM : ¬ Projective M) :
-    ∃ S : ShortComplex (QuiverRep.{u, v, w, max u v w t} k Q), S.IsAlmostSplit ∧
-      Nonempty (S.X₃ ≅ M) ∧ Nonempty (S.X₁ ≅ (arTranslation.{u, v, w, t} k Q).obj M hM) := by
-  obtain ⟨B, i, p, hip, -, hS⟩ := exists_isAlmostSplit_arTranslate.{u, v, w, t} M hM hiM hpM
-  exact ⟨_, hS, ⟨Iso.refl _⟩, ⟨eqToIso (arTranslation_obj.{u, v, w, t} k Q M hM).symm⟩⟩
 
 end TauCeti.QuiverRep
 

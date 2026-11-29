@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.Equivalence
 public import TauCeti.CategoryTheory.Preadditive.Radical.Functor
 -- Finiteness of the irreducible-morphism space between each pair of objects.
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -469,21 +470,19 @@ theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_mk
 /-- Transport along the identity equivalence does nothing. -/
 @[simp]
 theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_refl
-    [(CategoryTheory.Equivalence.refl : C ≌ C).functor.Additive]
-    [(CategoryTheory.Equivalence.refl : C ≌ C).functor.Linear k] (X Y : C) :
+    (X Y : C) :
     (CategoryTheory.Equivalence.refl : C ≌ C).irreducibleMorphismSpaceEquiv k X Y =
       LinearEquiv.refl k (irreducibleMorphismSpace k X Y) := by
   refine LinearEquiv.ext fun x => ?_
   obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective x
   rw [Equivalence.irreducibleMorphismSpaceEquiv_mk, LinearEquiv.refl_apply]
-  rfl
+  exact congrArg (irreducibleMorphismMk k X Y) (Subtype.ext (Functor.id_map (f : X ⟶ Y)))
 
 /-- Transport along two equivalences in succession is transport along their composite. -/
 @[simp]
 theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_trans
     {E : Type*} [Category* E] [Preadditive E] [Linear k E] (e' : D ≌ E)
-    [e'.functor.Additive] [e'.functor.Linear k]
-    [(e.trans e').functor.Additive] [(e.trans e').functor.Linear k] (X Y : C) :
+    [e'.functor.Additive] [e'.functor.Linear k] (X Y : C) :
     (e.irreducibleMorphismSpaceEquiv k X Y).trans
         (e'.irreducibleMorphismSpaceEquiv k (e.functor.obj X) (e.functor.obj Y)) =
       (e.trans e').irreducibleMorphismSpaceEquiv k X Y := by
@@ -491,7 +490,8 @@ theorem _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv_trans
   obtain ⟨f, rfl⟩ := irreducibleMorphismMk_surjective x
   rw [LinearEquiv.trans_apply, Equivalence.irreducibleMorphismSpaceEquiv_mk,
     Equivalence.irreducibleMorphismSpaceEquiv_mk, Equivalence.irreducibleMorphismSpaceEquiv_mk]
-  rfl
+  exact congrArg (irreducibleMorphismMk k _ _)
+    (Subtype.ext (Functor.comp_map e.functor e'.functor (f : X ⟶ Y)).symm)
 
 end Equivalence
 

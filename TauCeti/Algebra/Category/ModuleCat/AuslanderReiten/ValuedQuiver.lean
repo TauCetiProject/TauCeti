@@ -49,8 +49,6 @@ is the shadow of the valued one. No algebraic closedness is assumed.
   `Irr(τ M, X)` is the valuation of `Irr(X, M)` with its two entries exchanged.
 * `ModuleCat.isValuedTranslationQuiver_valuedTranslation`: **the valued Auslander–Reiten quiver
   is a valued translation quiver.**
-* `ModuleCat.exists_isAlmostSplit_arTranslation_obj`: the translation `ModuleCat.arTranslation`
-  is realized by almost-split sequences.
 
 ## References
 
@@ -111,17 +109,5 @@ theorem isValuedTranslationQuiver_valuedTranslation :
       (arTranslation.{u, v, w} R A E hE).valuedTranslation :=
   (ARTranslation.isValuedTranslationQuiver_iff _).2 fun _ _ h x ↦
     valuationMatrix_eq_map_swap (irreducibleMorphismValuation_eq_swap_of_translate_eq_some h x)
-
-/-- **The Auslander–Reiten translation is realized by almost-split sequences**: every finitely
-generated indecomposable non-projective module is the right-hand end of an almost-split sequence
-whose left-hand end is its translate under `ModuleCat.arTranslation`. This restates
-`ModuleCat.exists_isAlmostSplit_arTranslate` in the form used to compare translations along an
-equivalence in `CategoryTheory.Equivalence.map_irreducibleMorphismQuiverEquiv_translate`. -/
-theorem exists_isAlmostSplit_arTranslation_obj (M : ModuleCat.{max u v w} A)
-    (hM : Module.Finite A M) (hiM : Indecomposable M) (hpM : ¬ Projective M) :
-    ∃ S : ShortComplex (ModuleCat.{max u v w} A), S.IsAlmostSplit ∧ Nonempty (S.X₃ ≅ M) ∧
-      Nonempty (S.X₁ ≅ (arTranslation.{u, v, w} R A E hE).obj M hM) := by
-  obtain ⟨Y, i, p, hip, -, hS⟩ := exists_isAlmostSplit_arTranslate R E hE M hiM hpM
-  exact ⟨_, hS, ⟨Iso.refl _⟩, ⟨eqToIso (arTranslation_obj R A E hE M hM).symm⟩⟩
 
 end ModuleCat
