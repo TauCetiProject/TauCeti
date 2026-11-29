@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Star.Pi
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -30,7 +31,8 @@ the trace of the rank-one matrix `vecMulVec w v` times `A`.
 ## Main results
 
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
-  `v ⬝ᵥ A *ᵥ w`.
+  `v ⬝ᵥ A *ᵥ w`. `RingHom.map_star_dotProduct_mulVec` is the corresponding identity for
+  `star v ⬝ᵥ A *ᵥ w` under a star-preserving map.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -59,6 +61,13 @@ variable {m n R S : Type*} [Fintype m] [Fintype n] [NonAssocSemiring R] [NonAsso
 theorem map_dotProduct_mulVec (f : R →+* S) (A : Matrix m n R) (v : m → R) (w : n → R) :
     f (v ⬝ᵥ A *ᵥ w) = (f ∘ v) ⬝ᵥ A.map f *ᵥ (f ∘ w) := by
   simp only [f.map_dotProduct, Function.comp_def, f.map_mulVec]
+
+/-- A star-preserving ring homomorphism commutes with the pairing `star v ⬝ᵥ A *ᵥ w`. -/
+theorem map_star_dotProduct_mulVec [Star R] [Star S] (f : R →+* S)
+    (hf : ∀ x, f (star x) = star (f x)) (A : Matrix m n R) (v : m → R) (w : n → R) :
+    f (star v ⬝ᵥ A *ᵥ w) = star (f ∘ v) ⬝ᵥ A.map f *ᵥ (f ∘ w) := by
+  have h : f ∘ star v = star (f ∘ v) := funext fun i ↦ hf (v i)
+  rw [f.map_dotProduct_mulVec, h]
 
 end RingHom
 

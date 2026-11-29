@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -189,16 +190,18 @@ theorem mem_finiteLattice_one_iff (y : ι → E) :
     (algebraMap E 𝔸ᶠ[E] ∘ y) ∈ V.finiteLattice 1 ↔ y ∈ V.lattice := by
   simp only [mem_finiteLattice_iff, mem_lattice_iff, OneMemClass.coe_one, mul_one]
 
-/-- The Hermitian pairing of rational lattice vectors is integral. -/
+/-- The Hermitian pairing of rational lattice vectors is integral. This is the assertion of
+`New.Space.isIntegral_form` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+-/
 theorem isIntegral_dotProduct_gram_mulVec {y z : ι → E}
     (hy : y ∈ V.lattice) (hz : z ∈ V.lattice) : IsIntegral ℤ (star y ⬝ᵥ (V.gram *ᵥ z)) := by
   let f := algebraMap E 𝔸ᶠ[E]
   have h := V.finiteForm_mem_integralAdeles 1
     ((V.mem_finiteLattice_one_iff y).mpr hy) ((V.mem_finiteLattice_one_iff z).mpr hz)
   have heq : f (star y ⬝ᵥ (V.gram *ᵥ z)) = V.finiteForm (f ∘ y) (f ∘ z) := by
-    have hstar : f ∘ star y = star (f ∘ y) := funext fun i ↦ algebraMap_star_comm (y i)
-    have hzmap : f ∘ (V.gram *ᵥ z) = V.gram.map f *ᵥ (f ∘ z) := funext (f.map_mulVec V.gram z)
-    rw [V.finiteForm_def, f.map_dotProduct, hstar, hzmap]
+    rw [V.finiteForm_def]
+    exact f.map_star_dotProduct_mulVec (fun x ↦ algebraMap_star_comm x) V.gram y z
   rw [← heq] at h
   obtain ⟨a, ha⟩ := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).mp h
   rw [← ha]
