@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.Generator
+import TauCeti.Algebra.Category.ModuleCat.Progenerator
 import TauCeti.RingTheory.Artinian.Module
 
 /-!
@@ -123,10 +124,7 @@ theorem _root_.FGModuleCat.additiveClosure_of_isGenerator_of_projective (M P : F
     [Module.IsGenerator R M] [Projective P] : additiveClosure M P := by
   -- A surjection `Mⁿ → P` gives an epimorphism from a finite sum of copies of `M`, which splits
   -- since `P` is projective.
-  obtain ⟨n, f, hf⟩ := Module.IsGenerator.exists_surjective_of_finite (R := R) (M := M) P
-  let p : (⨁ fun _ : Fin n ↦ M) ⟶ P :=
-    ObjectProperty.homMk (((ModuleCat.isFG R).biproductObjIsoPi _).hom ≫ ModuleCat.ofHom f)
-  have : Epi p := (ModuleCat.isFG R).epi_homMk_biproductObjIsoPi_comp hf
+  obtain ⟨n, p, hp⟩ := (ModuleCat.isFG R).exists_epi_biproduct_of_isGenerator M P
   exact (additiveClosure M).prop_of_retract ⟨Projective.factorThru (𝟙 P) p, p, by simp⟩
     ((additiveClosure M).prop_of_isLimit (biproduct.isLimit _) fun _ ↦ additiveClosure_self M)
 

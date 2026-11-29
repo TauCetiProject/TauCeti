@@ -34,6 +34,9 @@ and `(TauCeti.finitePresentationModules R).FullSubcategory`
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.exists_epi_biproduct_of_isGenerator`: in a full subcategory closed
+  under finite products, a finitely generated module receives an epimorphism from a finite biproduct
+  of copies of any generator.
 * `CategoryTheory.ObjectProperty.isProgenerator_of_projective_of_isGenerator`,
   `CategoryTheory.ObjectProperty.isGenerator_of_isProgenerator`, and
   `CategoryTheory.ObjectProperty.isProgenerator_iff_moduleProjective_and_isGenerator`:
@@ -56,17 +59,25 @@ universe u v
 
 variable {R : Type u} [Ring R] (S : ObjectProperty (ModuleCat.{v} R))
 
+/-- In a full subcategory `S.FullSubcategory` of `ModuleCat R` closed under finite products, a
+finitely generated `R`-module receives an epimorphism from a finite biproduct of copies of any
+generator. -/
+theorem exists_epi_biproduct_of_isGenerator [S.IsClosedUnderFiniteProducts]
+    (P X : S.FullSubcategory) [TauCeti.Module.IsGenerator R P.obj] [Module.Finite R X.obj] :
+    ∃ (n : ℕ) (π : (⨁ fun _ : Fin n ↦ P) ⟶ X), Epi π := by
+  obtain ⟨n, φ, hφ⟩ :=
+    TauCeti.Module.IsGenerator.exists_surjective_of_finite (R := R) (M := P.obj) X.obj
+  exact ⟨n, _, S.epi_homMk_biproductObjIsoPi_comp hφ⟩
+
 /-- In a full subcategory `S.FullSubcategory` of finitely generated `R`-modules closed under finite
 products, any projective object whose underlying `R`-module is a generator is a progenerator. -/
 theorem isProgenerator_of_projective_of_isGenerator [S.IsClosedUnderFiniteProducts]
     (hS : S ≤ ModuleCat.isFG.{v} R) (P : S.FullSubcategory)
     [Projective P] [TauCeti.Module.IsGenerator R P.obj] :
     IsProgenerator P where
-  exists_epi_biproduct X := by
+  exists_epi_biproduct X :=
     have : Module.Finite R X.obj := (ModuleCat.isFG_iff X.obj).mp (hS X.obj X.property)
-    obtain ⟨n, φ, hφ⟩ :=
-      TauCeti.Module.IsGenerator.exists_surjective_of_finite (R := R) (M := P.obj) X.obj
-    exact ⟨n, _, S.epi_homMk_biproductObjIsoPi_comp hφ⟩
+    S.exists_epi_biproduct_of_isGenerator P X
 
 /-- A progenerator of a full subcategory `S.FullSubcategory` of `ModuleCat R` is a generator as an
 `R`-module, provided `S` is closed under finite products, `S.ι` preserves epimorphisms, and `S`

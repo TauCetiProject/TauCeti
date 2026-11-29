@@ -136,7 +136,7 @@ theorem enoughProjectives (hP : IsProgenerator P) : EnoughProjectives C where
   presentation X := by
     have := hP.projective
     obtain ⟨n, π, hπ⟩ := hP.exists_epi_biproduct X
-    have : Projective (⨁ fun _ : Fin n ↦ P) := Projective.of_hasBiproduct _
+    have : Projective (⨁ fun _ : Fin n ↦ P) := Projective.of_isColimit_cofan (biproduct.isColimit _)
     exact ⟨{ p := _, f := π }⟩
 
 /-- A progenerator is a separator: morphisms out of `P` jointly detect zero morphisms. -/
@@ -196,7 +196,8 @@ theorem biprod_right (hP : IsProgenerator P) [Projective Q] : IsProgenerator (Q 
 theorem biproduct (hP : IsProgenerator P) (n : ℕ) [NeZero n] :
     IsProgenerator (⨁ fun _ : Fin n ↦ P) :=
   have := hP.projective
-  have := Projective.of_hasBiproduct fun _ : Fin n ↦ P
+  have : Projective (⨁ fun _ : Fin n ↦ P) :=
+    Projective.of_isColimit_cofan (biproduct.isColimit fun _ : Fin n ↦ P)
   Retract.isProgenerator ⟨biproduct.ι _ 0, biproduct.π _ 0, by simp⟩ hP
 
 /-- When every object of `C` is projective, a progenerator is an additive generator. -/

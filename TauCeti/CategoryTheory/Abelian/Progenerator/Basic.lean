@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Preadditive.Projectivization.Progenerator
 # The progenerator equivalence for abelian categories
 
 Let `C` be an abelian category with a progenerator `P` (`TauCeti.IsProgenerator P`), and write
-`Γ = End P`. Because `C` is idempotent complete (`CategoryTheory.isIdempotentComplete_of_abelian`)
+`Γ = End P`. Because `C` is idempotent complete
+(`CategoryTheory.Idempotents.isIdempotentComplete_of_abelian`)
 and `proj C = add P` (`TauCeti.IsProgenerator.isProjective_eq_additiveClosure`), projectivization
 (`TauCeti.projectivizationFunctor P`) already identifies `proj C` and `add P` with the category
 `proj Γᵐᵒᵖ` of finitely generated projective right `Γ`-modules
@@ -24,11 +25,13 @@ Passing to cokernels extends `Hom(P, -)` to an equivalence on all of `C`:
 * every object of `C` is a cokernel of a morphism in `add P`
   (`TauCeti.IsProgenerator.presented_additiveClosure_eq_top`);
 * since `P` is projective, `Hom(P, -)` (`CategoryTheory.preadditiveCoyonedaObj P`) is exact and
-  preserves finite colimits, so it sends every object of `C` to a cokernel of a morphism in
-  `proj Γᵐᵒᵖ`, that is to a finitely presented `Γᵐᵒᵖ`-module
-  (`TauCeti.IsProgenerator.finitePresentationModules_preadditiveCoyonedaObj_obj`);
-* `Hom(P, -)` is fully faithful on all of `C`
-  (`TauCeti.IsProgenerator.preadditiveCoyonedaObj_map_bijective`), by lifting morphisms along
+  preserves finite colimits, so it sends every object with a presentation by `add P` to a cokernel
+  of a morphism in `proj Γᵐᵒᵖ`, that is to a finitely presented `Γᵐᵒᵖ`-module
+  (`TauCeti.finitePresentationModules_preadditiveCoyonedaObj_obj` and
+  `TauCeti.IsProgenerator.finitePresentationModules_preadditiveCoyonedaObj_obj`);
+* `Hom(P, -)` is fully faithful on `add P`-presented objects
+  (`TauCeti.preadditiveCoyonedaObj_map_bijective_of_presented` and
+  `TauCeti.IsProgenerator.preadditiveCoyonedaObj_map_bijective`), by lifting morphisms along
   presentations in `add P` and using projectivization there;
 * every finitely presented `Γᵐᵒᵖ`-module is the cokernel of a morphism in `proj Γᵐᵒᵖ`, which lifts
   across projectivization to a morphism in `add P` whose cokernel realizes the module
@@ -56,7 +59,9 @@ on `proj C`. Coherence of `(End P)ᵐᵒᵖ` is deduced in
 
 * `TauCeti.IsProgenerator.presented_additiveClosure_eq_top`: every object of `C` has a presentation
   in `add P`.
-* `TauCeti.IsProgenerator.finitePresentationModules_preadditiveCoyonedaObj_obj`,
+* `TauCeti.finitePresentationModules_preadditiveCoyonedaObj_obj`,
+  `TauCeti.preadditiveCoyonedaObj_map_bijective_of_presented`,
+  `TauCeti.IsProgenerator.finitePresentationModules_preadditiveCoyonedaObj_obj`,
   `TauCeti.IsProgenerator.preadditiveCoyonedaObj_map_bijective`, and
   `TauCeti.finitePresentationModules_le_essImage`: well-definedness, full
   faithfulness, and essential surjectivity of `Hom(P, -)` onto finitely presented right
@@ -108,6 +113,40 @@ theorem finitePresentationModules_le_essImage (P : C) [Projective P] :
     cokernel.mapIso _ α e₀ e₁ hu' ≪≫
     (colimit.isColimit _).coconePointUniqueUpToIso hc
 
+/-- For a projective object `P` of an abelian category `C` and any object `X` having a presentation
+by `add P`, `Hom(P, X)` is a finitely presented `(End P)ᵐᵒᵖ`-module. -/
+theorem finitePresentationModules_preadditiveCoyonedaObj_obj (P : C) [Projective P] {X : C}
+    (hX : (additiveClosure P).presented X) :
+    finitePresentationModules (End P)ᵐᵒᵖ ((preadditiveCoyonedaObj P).obj X) := by
+  rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ]
+  obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hX
+  let hc' : IsColimit (CokernelCofork.ofπ c.π c.condition) :=
+    IsColimit.ofIsoColimit hc (Cofork.ext (Iso.refl _))
+  exact MorphismProperty.cokernels.of_isColimit ((preadditiveCoyonedaObj P).map u) _
+    (isColimitCoforkMapOfIsColimit' (preadditiveCoyonedaObj P) c.condition hc')
+    ⟨finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₀,
+      finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₁⟩
+
+/-- For a projective object `P` of an abelian category `C` and an object `X` having a presentation
+by `add P`, `Hom(P, -)` is bijective on morphisms `X ⟶ Y` for any object `Y` of `C`. -/
+theorem preadditiveCoyonedaObj_map_bijective_of_presented {P : C} [Projective P] {X : C}
+    (hX : (additiveClosure P).presented X) (Y : C) :
+    Function.Bijective ((preadditiveCoyonedaObj P).map : (X ⟶ Y) → _) := by
+  obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hX
+  have hepi : Epi c.π := Cofork.IsColimit.epi hc
+  refine ⟨fun f g h ↦ (cancel_epi c.π).mp ?_, fun φ ↦ ?_⟩
+  · exact (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₁ Y).1 <| by
+      simp only [Functor.map_comp, h]
+  · obtain ⟨h, hh⟩ := (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₁ Y).2
+      ((preadditiveCoyonedaObj P).map c.π ≫ φ)
+    have hzero : (preadditiveCoyonedaObj P).map u ≫ (preadditiveCoyonedaObj P).map c.π = 0 := by
+      rw [← Functor.map_comp, CokernelCofork.condition, Functor.map_zero]
+    have huh : u ≫ h = 0 := (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₀ Y).1 <| by
+      simp only [Functor.map_comp, hh, reassoc_of% hzero, Limits.zero_comp, Functor.map_zero]
+    obtain ⟨f, hf⟩ := CokernelCofork.IsColimit.desc' hc h huh
+    refine ⟨f, (cancel_epi ((preadditiveCoyonedaObj P).map c.π)).mp ?_⟩
+    rw [← Functor.map_comp, hf, hh]
+
 namespace IsProgenerator
 
 variable {P : C}
@@ -130,16 +169,9 @@ theorem presented_additiveClosure (hP : IsProgenerator P) (X : C) :
 /-- For a progenerator `P` of an abelian category `C` and any object `X` of `C`, `Hom(P, X)` is a
 finitely presented `(End P)ᵐᵒᵖ`-module. -/
 theorem finitePresentationModules_preadditiveCoyonedaObj_obj (hP : IsProgenerator P) (X : C) :
-    finitePresentationModules (End P)ᵐᵒᵖ ((preadditiveCoyonedaObj P).obj X) := by
+    finitePresentationModules (End P)ᵐᵒᵖ ((preadditiveCoyonedaObj P).obj X) :=
   have := hP.projective
-  rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ]
-  obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hP.presented_additiveClosure X
-  let hc' : IsColimit (CokernelCofork.ofπ c.π c.condition) :=
-    IsColimit.ofIsoColimit hc (Cofork.ext (Iso.refl _))
-  exact MorphismProperty.cokernels.of_isColimit ((preadditiveCoyonedaObj P).map u) _
-    (isColimitCoforkMapOfIsColimit' (preadditiveCoyonedaObj P) c.condition hc')
-    ⟨finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₀,
-      finiteProjectiveModules_preadditiveCoyonedaObj_obj hQ₁⟩
+  TauCeti.finitePresentationModules_preadditiveCoyonedaObj_obj P (hP.presented_additiveClosure X)
 
 private theorem faithful_preadditiveCoyonedaObj (hP : IsProgenerator P) :
     (preadditiveCoyonedaObj P).Faithful :=
@@ -148,21 +180,9 @@ private theorem faithful_preadditiveCoyonedaObj (hP : IsProgenerator P) :
 /-- For a progenerator `P` of an abelian category `C`, `Hom(P, -)` is bijective on morphisms
 between arbitrary objects of `C`. -/
 theorem preadditiveCoyonedaObj_map_bijective (hP : IsProgenerator P) (X Y : C) :
-    Function.Bijective ((preadditiveCoyonedaObj P).map : (X ⟶ Y) → _) := by
+    Function.Bijective ((preadditiveCoyonedaObj P).map : (X ⟶ Y) → _) :=
   have := hP.projective
-  have := hP.faithful_preadditiveCoyonedaObj
-  refine ⟨fun _ _ h ↦ (preadditiveCoyonedaObj P).map_injective h, fun φ ↦ ?_⟩
-  · obtain @⟨Q₀, Q₁, u, c, hc, hQ₀, hQ₁⟩ := hP.presented_additiveClosure X
-    obtain ⟨h, hh⟩ := (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₁ Y).2
-      ((preadditiveCoyonedaObj P).map c.π ≫ φ)
-    have hzero : (preadditiveCoyonedaObj P).map u ≫ (preadditiveCoyonedaObj P).map c.π = 0 := by
-      rw [← Functor.map_comp, CokernelCofork.condition, Functor.map_zero]
-    have huh : u ≫ h = 0 := (TauCeti.preadditiveCoyonedaObj_map_bijective hQ₀ Y).1 <| by
-      simp only [Functor.map_comp, hh, reassoc_of% hzero, Limits.zero_comp, Functor.map_zero]
-    obtain ⟨f, hf⟩ := CokernelCofork.IsColimit.desc' hc h huh
-    have : Epi c.π := Cofork.IsColimit.epi hc
-    refine ⟨f, (cancel_epi ((preadditiveCoyonedaObj P).map c.π)).mp ?_⟩
-    rw [← Functor.map_comp, hf, hh]
+  TauCeti.preadditiveCoyonedaObj_map_bijective_of_presented (hP.presented_additiveClosure X) Y
 
 /-! ### The progenerator equivalence -/
 
@@ -271,12 +291,7 @@ theorem additiveClosureCompProgeneratorFunctorIso_hom_app (hP : IsProgenerator P
       eqToHom (by simp) := by
   rw [additiveClosureCompProgeneratorFunctorIso, Functor.fullyFaithfulCancelRight_hom_app,
     ← ObjectProperty.ι_map, Functor.map_preimage]
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.ιOfLE_obj_obj, Iso.trans_hom,
-    Functor.isoWhiskerLeft_hom, Iso.symm_hom, NatTrans.comp_app, Functor.associator_hom_app,
-    Functor.whiskerLeft_app, progeneratorFunctorCompιIso_hom_app,
-    projectivizationFunctorCompιIso_inv_app, ObjectProperty.ιOfLECompιIso_inv_app,
-    Functor.associator_inv_app, Category.comp_id, eqToHom_trans, progeneratorFunctor_obj_obj,
-    projectivizationFunctor_obj_obj, eqToHom_naturality]
+  simp
 
 @[simp]
 theorem additiveClosureCompProgeneratorFunctorIso_inv_app (hP : IsProgenerator P)

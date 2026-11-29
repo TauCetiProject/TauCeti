@@ -7,7 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Limits.WeakLimits.WeakKernels
 public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Projective
 public import TauCeti.Algebra.Category.ModuleCat.WeakKernels
+public import TauCeti.CategoryTheory.Limits.WeakLimits.WeakKernels
 public import TauCeti.RingTheory.Coherent.Basic
 
 /-!
@@ -79,36 +81,19 @@ free cover of the kernel in `(finitePresentationModules R).FullSubcategory` lift
 projective modules. -/
 theorem hasWeakKernels_finiteProjectiveModules_of_hasKernels
     [HasKernels (finitePresentationModules R).FullSubcategory] :
-    HasWeakKernels (finiteProjectiveModules R).FullSubcategory where
-  hasWeakLimit {P Q} f := by
-    let ι := ObjectProperty.ιOfLE (finiteProjectiveModules_le_finitePresentationModules R)
-    have hmap {A B : (finiteProjectiveModules R).FullSubcategory} (g : A ⟶ B) :
-        (ι.map g).hom = g.hom := rfl
-    let f' := ι.map f
-    let K := kernel f'
-    obtain ⟨n, q, hq⟩ := Module.Finite.exists_fin' R K.obj
+    HasWeakKernels (finiteProjectiveModules R).FullSubcategory := by
+  let ι := ObjectProperty.ιOfLE (finiteProjectiveModules_le_finitePresentationModules R)
+  refine ι.hasWeakKernels_of_projective_of_exists_epi (fun P ↦ ?_) fun K ↦ ?_
+  · have : Module.Projective R P.obj := (finiteProjectiveModules_iff.mp P.property).2
+    exact (projective_finitePresentationModules_iff R (ι.obj P)).mpr this
+  · obtain ⟨n, q, hq⟩ := Module.Finite.exists_fin' R K.obj
     let F : (finiteProjectiveModules R).FullSubcategory :=
       FiniteProjectiveModules.of R (Fin n → R)
-    let w : F ⟶ P := ObjectProperty.homMk (ModuleCat.ofHom q ≫ (kernel.ι f').hom)
-    have hwf : w ≫ f = 0 := ObjectProperty.hom_ext _ <| by
-      simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, w]
-      have hcond : (kernel.ι f').hom ≫ f.hom = 0 := by
-        rw [← hmap f]
-        exact congr($(kernel.condition f').hom)
-      exact (congrArg (ModuleCat.ofHom q ≫ ·) hcond).trans Limits.comp_zero
-    refine HasWeakLimit.mk ⟨KernelFork.ofι w hwf, Fork.IsWeakLimit.mk' _ fun s ↦ ?_⟩
-    have hs : ι.map s.ι ≫ f' = 0 := by
-      rw [← ι.map_comp, KernelFork.condition, ι.map_zero]
-    let u : ι.obj s.pt ⟶ K := kernel.lift f' (ι.map s.ι) hs
-    have hu : u.hom ≫ (kernel.ι f').hom = s.ι.hom := by
-      rw [← hmap s.ι]
-      exact congr($(kernel.lift_ι f' (ι.map s.ι) hs).hom)
     have : Epi (ModuleCat.ofHom q : F.obj ⟶ K.obj) := (ModuleCat.epi_iff_surjective _).mpr hq
-    let v : s.pt.obj ⟶ F.obj := Projective.factorThru u.hom (ModuleCat.ofHom q)
-    refine ⟨ObjectProperty.homMk v, ObjectProperty.hom_ext _ ?_⟩
-    simp only [ObjectProperty.FullSubcategory.comp_hom, KernelFork.ι_ofι, ObjectProperty.homMk_hom,
-      w]
-    rw [← Category.assoc, Projective.factorThru_comp, hu]
+    have : Epi (ObjectProperty.homMk (ModuleCat.ofHom q) : ι.obj F ⟶ K) :=
+      (finitePresentationModules R).ι.epi_of_epi_map
+        (by simpa only [ObjectProperty.ι_map, ObjectProperty.homMk_hom] using this)
+    exact ⟨F, ObjectProperty.homMk (ModuleCat.ofHom q), inferInstance⟩
 
 /-- Over a left coherent ring `R`, the category of finitely generated projective `R`-modules has
 weak kernels. -/
@@ -129,10 +114,8 @@ theorem isCoherentRing_of_hasWeakKernels_finiteProjectiveModules
   let φ : F ⟶ finiteProjectiveModulesRegular R :=
     ObjectProperty.homMk (ModuleCat.ofHom f ≫ eR.inv)
   have hker : LinearMap.ker φ.hom.hom = LinearMap.ker f := by
-    ext x
-    rw [LinearMap.mem_ker, LinearMap.mem_ker, ObjectProperty.homMk_hom, ModuleCat.hom_comp,
-      LinearMap.comp_apply, ModuleCat.hom_ofHom]
-    exact eR.toLinearEquiv.symm.map_eq_zero_iff
+    rw [ObjectProperty.homMk_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+    exact eR.toLinearEquiv.symm.ker_comp f
   rw [← hker, ← (finiteProjectiveModules R).range_weakKernel_ι_eq_ker eR.toLinearEquiv φ]
   exact Submodule.fg_range (weakKernel.ι φ).hom.hom
 

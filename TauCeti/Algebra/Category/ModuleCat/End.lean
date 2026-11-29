@@ -11,7 +11,9 @@ public import Mathlib.Algebra.Group.Units.Opposite
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Endomorphisms in `ModuleCat`
@@ -27,6 +29,10 @@ Morita equivalence, identifies the endomorphism algebras:
 `Module.End A M ≃ₐ[R] Module.End B (F M)`
 (`CategoryTheory.Functor.FullyFaithful.moduleEndAlgEquiv`, with `moduleEndAlgEquiv_apply` and
 `moduleEndAlgEquiv_symm_apply`).
+
+For a full subcategory `S.FullSubcategory` of `ModuleCat R` containing an object `R₀` linearly
+equivalent to `R`, right multiplication identifies `R` with `End (op R₀)`
+(`CategoryTheory.ObjectProperty.regularMulRightEndRingEquiv`).
 -/
 
 public noncomputable section
@@ -98,4 +104,55 @@ theorem moduleEndAlgEquiv_symm_apply (M : ModuleCat.{v} A) (g : Module.End B (F.
   exact congrArg ModuleCat.Hom.hom (hF.map_preimage (ModuleCat.ofHom g)).symm
 
 end CategoryTheory.Functor.FullyFaithful
+
+namespace CategoryTheory.ObjectProperty
+
+open Opposite
+
+universe u
+
+variable {R : Type u} [Ring R] (S : ObjectProperty (ModuleCat.{v} R))
+
+/-- For a full subcategory `S.FullSubcategory` of `ModuleCat R` containing an object `R₀` linearly
+equivalent to `R`, right multiplication identifies `R` with the endomorphism ring of `op R₀`. -/
+noncomputable def regularMulRightEndRingEquiv {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R) :
+    R ≃+* End (op R₀) :=
+  (RingEquiv.opOp R).trans <|
+    (((RingEquiv.moduleEndSelf R).trans <|
+      (eR.symm.conjRingEquiv.trans <|
+        ((ModuleCat.endRingEquiv R₀.obj).symm.trans
+          (S.fullyFaithfulι.ringEquivEnd R₀).symm))).op.trans (endOpRingEquiv R₀))
+
+/-- Under `CategoryTheory.ObjectProperty.regularMulRightEndRingEquiv`, `r : R` acts on `R₀` by
+right multiplication transported along `eR`. -/
+@[simp]
+theorem regularMulRightEndRingEquiv_apply_asHom {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
+    (r : R) :
+    (S.regularMulRightEndRingEquiv eR r).asHom =
+      (ObjectProperty.homMk
+        (ModuleCat.ofHom (eR.symm.toLinearMap ∘ₗ LinearMap.mulRight R r ∘ₗ eR.toLinearMap)) :
+          R₀ ⟶ R₀).op := by
+  let f : Module.End R R₀.obj :=
+    eR.symm.conjRingEquiv (RingEquiv.moduleEndSelf R (MulOpposite.op r))
+  let g : End R₀.obj := (ModuleCat.endRingEquiv R₀.obj).symm f
+  have h1 :
+      ((S.regularMulRightEndRingEquiv eR r).asHom.unop).hom =
+        S.ι.map ((S.fullyFaithfulι.ringEquivEnd R₀).symm g).asHom := by
+    simp only [regularMulRightEndRingEquiv, RingEquiv.trans_apply, endOpRingEquiv_apply_asHom,
+      Quiver.Hom.unop_op]
+    rfl
+  have h2 :
+      S.ι.map ((S.fullyFaithfulι.ringEquivEnd R₀).symm g).asHom = g.asHom := by
+    rw [S.fullyFaithfulι.ringEquivEnd_symm_apply_asHom]
+    exact S.fullyFaithfulι.map_preimage _
+  have h3 : g.asHom.hom = f := by
+    rw [← ModuleCat.endRingEquiv_apply]
+    exact (ModuleCat.endRingEquiv R₀.obj).apply_symm_apply f
+  have h4 : f = eR.symm.toLinearMap ∘ₗ LinearMap.mulRight R r ∘ₗ eR.toLinearMap := by
+    ext x
+    simp [f]
+  exact congrArg Quiver.Hom.op (ObjectProperty.hom_ext _
+    (h1.trans (h2.trans (ModuleCat.hom_ext (h3.trans h4)))))
+
+end CategoryTheory.ObjectProperty
 
