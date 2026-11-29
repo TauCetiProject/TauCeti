@@ -20,11 +20,12 @@ map on the projective line. See [J. Milnor, *On Lattès maps*](https://arxiv.org
 
 * `WeierstrassCurve.isUnit_binaryResultant_Φ_ΨSq` shows that the degree-`n.natAbs ^ 2`
   homogenizations have unit resultant if the discriminant is a unit. For `n ≠ 0`, this rules
-  out common projective zeros after any field base change. The proof uses
-  `WeierstrassCurve.isCoprime_Φ_ΨSq` and `Polynomial.Monic.resultant_of_le` over residue fields.
+  out common projective zeros after any field base change.
 * `WeierstrassCurve.binaryResultant_Φ_two_ΨSq_two` gives the binary resultant `Δ ^ 2` of the
-  doubling lift over any commutative ring, including for singular models. It uses
-  `WeierstrassCurve.resultant_Φ_two_ΨSq_two` and `Polynomial.binaryResultant_homogenize`.
+  doubling lift over any commutative ring. Thus this resultant is a unit exactly when `Δ` is a unit.
+
+The main dependencies are `WeierstrassCurve.isCoprime_Φ_ΨSq`, `Polynomial.Monic.resultant_of_le`,
+`WeierstrassCurve.resultant_Φ_two_ΨSq_two`, and `Polynomial.binaryResultant_homogenize`.
 -/
 
 public section
