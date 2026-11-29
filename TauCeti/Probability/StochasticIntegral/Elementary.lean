@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.Order.Lattice
 import TauCeti.Probability.Finance.SimpleStrategy.Congruence
 public import TauCeti.Probability.Finance.SimpleStrategy.Refinement
+import TauCeti.Probability.Finance.SimpleStrategy.Associativity
 
 /-!
 # Bounded elementary predictable integrands
@@ -363,9 +364,7 @@ theorem integral_smul (c : ℝ) (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω :
   simpa only [integral, n_smul, dates_smul, positions_smul] using
     Finance.simpleGains_smul K.dates K.n c K.positions X t ω
 
-/-- The sum of two elementary integrands can be represented on a common grid by a single
-`ElementaryIntegrand` whose represented process and elementary integrals are the pointwise sums. -/
-theorem exists_toProcess_add_integral_add (K L : ElementaryIntegrand ℱ) :
+private theorem exists_toProcess_add_integral_add (K L : ElementaryIntegrand ℱ) :
     ∃ M : ElementaryIntegrand ℱ,
       M.toProcess = K.toProcess + L.toProcess ∧
       ∀ X : ℝ≥0 → Ω → ℝ, M.integral X = K.integral X + L.integral X := by
@@ -386,40 +385,6 @@ theorem exists_toProcess_add_integral_add (K L : ElementaryIntegrand ℱ) :
   · ext t ω
     rw [integral_ofSimpleHolding, hgain X t ω]
     rfl
-
-private def clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
-    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
-    ElementaryIntegrand ℱ :=
-  ofSimpleHolding (τ := fun j ↦ (Set.projIcc s t hst (K.dates j) : ℝ≥0))
-    (((Subtype.mono_coe _).comp (Set.monotone_projIcc hst)).comp_monotoneOn
-      (K.monotone_dates.monotoneOn _))
-    (ℱ.stronglyMeasurable_clip_Ioc_mul K.measurable_positions hst hξ)
-    fun j _ ↦ by
-      obtain ⟨C, hC⟩ := K.exists_bound_positions
-      refine ⟨max Cξ 0 * max C 0, fun ω ↦ ?_⟩
-      split_ifs
-      · rw [abs_mul]
-        exact mul_le_mul ((hCξ ω).trans (le_max_left _ _))
-          ((Real.norm_eq_abs _ ▸ hC j ω).trans (le_max_left _ _))
-          (abs_nonneg _) (le_max_right _ _)
-      · rw [abs_zero]
-        exact mul_nonneg (le_max_right _ _) (le_max_right _ _)
-
-private theorem toProcess_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
-    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ)
-    (u : ℝ≥0) (ω : Ω) :
-    (K.clipIocMul hst hξ hCξ).toProcess u ω =
-      if s < u ∧ u ≤ t then ξ ω * K.toProcess u ω else 0 := by
-  rw [clipIocMul, toProcess_ofSimpleHolding, toProcess]
-  simpa only [Set.indicator_apply, Set.mem_Ioc] using Finance.simpleHolding_clip_Ioc_mul hst ξ u ω
-
-private theorem integral_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
-    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ)
-    (X : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
-    (K.clipIocMul hst hξ hCξ).integral X T ω =
-      ξ ω * (K.integral X (min T t) ω - K.integral X (min T s) ω) := by
-  rw [clipIocMul, integral_ofSimpleHolding, integral]
-  exact Finance.simpleGains_clip_Ioc_mul (K.monotone_dates.monotoneOn _) hst ξ X T ω
 
 /-- A one-interval elementary integrand. The height is selected at `s`, not at `t`. -/
 def single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
@@ -450,6 +415,36 @@ theorem integral_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
     (X : ℝ≥0 → Ω → ℝ) (u : ℝ≥0) (ω : Ω) :
     (single s t hst a ha hb).integral X u ω = a ω * (X (min t u) ω - X (min s u) ω) := by
   simp [integral_def, single]
+
+private theorem exists_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
+    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
+    ∃ M : ElementaryIntegrand ℱ,
+      (∀ u ω, M.toProcess u ω = if s < u ∧ u ≤ t then ξ ω * K.toProcess u ω else 0) ∧
+      ∀ X T ω, M.integral X T ω = ξ ω * (K.integral X (min T t) ω - K.integral X (min T s) ω) := by
+  let S := single s t hst ξ hξ ⟨Cξ, fun ω ↦ Real.norm_eq_abs (ξ ω) ▸ hCξ ω⟩
+  obtain ⟨N, σ, c, -, hσ, hc, hbdd, hhold, hgain⟩ :=
+    Finance.exists_simpleHolding_simpleGains_eq_mul ℱ
+      (K.monotone_dates.monotoneOn _) (S.monotone_dates.monotoneOn _)
+      K.measurable_positions S.measurable_positions
+  obtain ⟨CK, hCK⟩ := K.exists_bound_positions
+  have hc_bdd : ∀ j < N, ∃ C : ℝ, ∀ ω, |c j ω| ≤ C := by
+    refine fun j hj ↦ ⟨max Cξ 0 * ∑ _ ∈ range K.n, max CK 0, fun ω ↦ ?_⟩
+    refine (Real.norm_eq_abs _ ▸ hbdd j hj ω).trans (mul_le_mul ?_ ?_
+      (sum_nonneg fun _ _ ↦ norm_nonneg _) (le_max_right _ _))
+    · rw [show S.n = 1 from rfl, sum_range_one]
+      exact (show ‖S.positions 0 ω‖ ≤ Cξ by
+        simpa [S, single, positions] using hCξ ω).trans (le_max_left _ _)
+    · exact sum_le_sum fun i _ ↦ (hCK i ω).trans (le_max_left _ _)
+  refine ⟨ofSimpleHolding hσ.monotoneOn hc hc_bdd, fun u ω ↦ ?_, fun X T ω ↦ ?_⟩
+  · rw [toProcess_ofSimpleHolding, hhold u ω]
+    change S.toProcess u ω * K.toProcess u ω =
+      if s < u ∧ u ≤ t then ξ ω * K.toProcess u ω else 0
+    rw [toProcess_single]
+    simp [Set.indicator_apply]
+  · rw [integral_ofSimpleHolding, hgain X T ω]
+    change S.integral (K.integral X) T ω =
+      ξ ω * (K.integral X (min T t) ω - K.integral X (min T s) ω)
+    rw [integral_single, min_comm t T, min_comm s T]
 
 end ElementaryIntegrand
 
@@ -521,6 +516,13 @@ end ElementaryProcess
 theorem ElementaryIntegrand.toProcess_toElementaryProcess {ℱ : Filtration ℝ≥0 mΩ}
     (K : ElementaryIntegrand ℱ) : K.toElementaryProcess.toProcess = K.toProcess := by
   rw [ElementaryIntegrand.toElementaryProcess]
+
+/-- The empty presentation projects to the zero `ElementaryProcess`. -/
+@[simp]
+theorem ElementaryIntegrand.toElementaryProcess_zero {ℱ : Filtration ℝ≥0 mΩ} :
+    (0 : ElementaryIntegrand ℱ).toElementaryProcess = 0 := by
+  ext u ω
+  simp
 
 namespace ElementaryProcess
 
@@ -600,6 +602,25 @@ theorem integral_ofSimpleHolding {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → �
     (ofSimpleHolding hτ ha hb).integral X t ω = Finance.simpleGains τ n a X t ω := by
   rw [ofSimpleHolding, integral_toElementaryProcess, ElementaryIntegrand.integral_ofSimpleHolding]
 
+/-- Constructing an `ElementaryProcess` from an empty grid produces `0`. -/
+@[simp]
+theorem ofSimpleHolding_zero {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic 0)) (ha : ∀ j < 0, StronglyMeasurable[ℱ (τ j)] (a j))
+    (hb : ∀ j < 0, ∃ C : ℝ, ∀ ω, |a j ω| ≤ C) :
+    ofSimpleHolding hτ ha hb = 0 := by
+  ext u ω
+  simp [Finance.simpleHolding_def]
+
+/-- Constructing an `ElementaryProcess` from zero heights produces `0`. -/
+@[simp]
+theorem ofSimpleHolding_zero_height {τ : ℕ → ℝ≥0} {n : ℕ}
+    (hτ : MonotoneOn τ (Set.Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] ((0 : ℕ → Ω → ℝ) j))
+    (hb : ∀ j < n, ∃ C : ℝ, ∀ ω, |(0 : ℕ → Ω → ℝ) j ω| ≤ C) :
+    ofSimpleHolding hτ ha hb = 0 := by
+  ext u ω
+  simp [Finance.simpleHolding_def]
+
 /-- Elementary processes are strongly predictable on the original filtration. -/
 theorem isStronglyPredictable : IsStronglyPredictable ℱ H.toProcess := by
   rw [← H.exists_integrand.choose_spec]
@@ -665,12 +686,19 @@ theorem integral_monoFiltration {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ 
       rfl) X]
   exact H.exists_integrand.choose.integral_monoFiltration hℱ𝒢 X
 
+/-- Enlarging the filtration preserves the zero `ElementaryProcess`. -/
+@[simp]
+theorem monoFiltration_zero {𝒢 : Filtration ℝ≥0 mΩ} (hℱ𝒢 : ℱ ≤ 𝒢) :
+    (0 : ElementaryProcess ℱ).monoFiltration hℱ𝒢 = 0 := by
+  ext u ω
+  simp
+
 /-- Clip an `ElementaryProcess` to `(s, t]` and multiply by a bounded
 `ℱ s`-measurable random variable `ξ`. -/
 def clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
     ElementaryProcess ℱ :=
-  (H.exists_integrand.choose.clipIocMul hst hξ hCξ).toElementaryProcess
+  (H.exists_integrand.choose.exists_clipIocMul hst hξ hCξ).choose.toElementaryProcess
 
 /-- Clipping an `ElementaryProcess` to `(s, t]` and multiplying by `ξ` multiplies its
 represented process by `1_{(s, t]} · ξ`. -/
@@ -681,7 +709,8 @@ theorem toProcess_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     (H.clipIocMul hst hξ hCξ).toProcess u ω =
       if s < u ∧ u ≤ t then ξ ω * H.toProcess u ω else 0 := by
   rw [clipIocMul, ElementaryIntegrand.toProcess_toElementaryProcess,
-    ElementaryIntegrand.toProcess_clipIocMul, H.exists_integrand.choose_spec]
+    (H.exists_integrand.choose.exists_clipIocMul hst hξ hCξ).choose_spec.1,
+    H.exists_integrand.choose_spec]
 
 /-- Clipping an `ElementaryProcess` to `(s, t]` and multiplying by `ξ` multiplies the `(s, t]`
 increment of its elementary integral by `ξ`. -/
@@ -691,7 +720,8 @@ theorem integral_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
     (X : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
     (H.clipIocMul hst hξ hCξ).integral X T ω =
       ξ ω * (H.integral X (min T t) ω - H.integral X (min T s) ω) := by
-  rw [clipIocMul, integral_toElementaryProcess, ElementaryIntegrand.integral_clipIocMul]
+  rw [clipIocMul, integral_toElementaryProcess,
+    (H.exists_integrand.choose.exists_clipIocMul hst hξ hCξ).choose_spec.2]
   rfl
 
 /-- Clipping an `ElementaryProcess` to an empty interval `(t, t]` produces `0`. -/
@@ -704,6 +734,22 @@ theorem clipIocMul_self {t : ℝ≥0} (ht : t ≤ t)
   simp only [ZeroMemClass.coe_zero, Pi.zero_apply, ite_eq_right_iff, and_imp]
   intro htu hut
   exact absurd (htu.trans_le hut) (lt_irrefl t)
+
+/-- Clipping the zero `ElementaryProcess` to `(s, t]` produces `0`. -/
+@[simp]
+theorem zero_clipIocMul {s t : ℝ≥0} (hst : s ≤ t)
+    {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ) {Cξ : ℝ} (hCξ : ∀ ω, ‖ξ ω‖ ≤ Cξ) :
+    (0 : ElementaryProcess ℱ).clipIocMul hst hξ hCξ = 0 := by
+  ext u ω
+  simp
+
+/-- Clipping an `ElementaryProcess` to `(s, t]` and multiplying by `0` produces `0`. -/
+@[simp]
+theorem clipIocMul_zero {s t : ℝ≥0} (hst : s ≤ t)
+    (hξ : StronglyMeasurable[ℱ s] (0 : Ω → ℝ)) {Cξ : ℝ} (hCξ : ∀ ω, ‖(0 : Ω → ℝ) ω‖ ≤ Cξ) :
+    H.clipIocMul hst hξ hCξ = 0 := by
+  ext u ω
+  simp
 
 /-- A one-interval elementary process. The height is selected at `s`, not at `t`. -/
 def single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
@@ -732,6 +778,14 @@ theorem integral_single (s t : ℝ≥0) (hst : s ≤ t) (a : Ω → ℝ)
 theorem single_self (t : ℝ≥0) (ht : t ≤ t) (a : Ω → ℝ)
     (ha : StronglyMeasurable[ℱ t] a) (hb : ∃ C : ℝ, ∀ ω, |a ω| ≤ C) :
     single t t ht a ha hb = 0 := by
+  ext u ω
+  simp
+
+/-- A single-interval elementary process with zero height is `0`. -/
+@[simp]
+theorem single_zero (s t : ℝ≥0) (hst : s ≤ t)
+    (ha : StronglyMeasurable[ℱ s] (0 : Ω → ℝ)) (hb : ∃ C : ℝ, ∀ ω, |(0 : Ω → ℝ) ω| ≤ C) :
+    single s t hst 0 ha hb = 0 := by
   ext u ω
   simp
 

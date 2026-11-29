@@ -131,7 +131,7 @@ theorem IsItoIntegral.tendstoInMeasure_simpleGains (hW : IsFilteredPreBrownianRe
         atTop (𝓝 0)) :
     TendstoInMeasure P (fun k ↦ Finance.simpleGains (σ k) (m k) (b k) W t) atTop (I t) := by
   obtain ⟨n, τ, a, hτ, ha, hKH, hKI⟩ := hI.exists_approx t
-  choose N ρ c _ hρ hc hhold hgain using fun k ↦
+  choose N ρ c _ hρ hc _ hhold hgain using fun k ↦
     Finance.exists_simpleHolding_simpleGains_eq_sub ℱ (hτ k) (hσ k) (ha k) (hb k)
   -- On a common grid, the difference of the approximations has vanishing elementary integral.
   have hdiff : TendstoInMeasure P (fun k ω ↦ Finance.simpleGains (τ k) (n k) (a k) W t ω -

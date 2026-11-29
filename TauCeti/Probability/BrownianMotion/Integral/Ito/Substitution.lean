@@ -91,7 +91,7 @@ theorem IsItoIntegral.simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
     let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
     obtain ⟨m, σ, b, hσ, hb, hbH, -⟩ := hI.exists_approx t
     -- Multiply each approximant of `H` by `K` on a common grid.
-    choose N ρ c _ hρ hc hhold hgain using fun k ↦
+    choose N ρ c _ hρ hc _ hhold hgain using fun k ↦
       Finance.exists_simpleHolding_simpleGains_eq_mul ℱ (hσ k) hτ (hb k) ha
     refine ⟨N, ρ, c, fun k ↦ (hρ k).monotoneOn, hc, fun ε hε ↦ ?_, ?_⟩
     · -- The square errors are multiplied by a finite random factor.
