@@ -12,32 +12,37 @@ public import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
 
 For elements `gen_i` of a monoid `G` and a left ideal `𝔞` of the monoid algebra `R[G]`, a row
 `(r_i)` over `R[G]` is **tied** modulo `𝔞` if `∑_i r_i (gen_i - 1)` lies in `𝔞`
-(`TauCeti.tiedRows`). The tied rows form a left `R[G]`-submodule, the preimage of `𝔞` under the
-map `R[G]^ι → R[G]`, `e_i ↦ gen_i - 1`; modulo `0` they are the relation module
+(`TauCeti.MonoidAlgebra.tiedRows`). The tied rows form a left `R[G]`-submodule, the preimage of
+`𝔞` under the map `R[G]^ι → R[G]`, `e_i ↦ gen_i - 1`; modulo `0` they are the relation module
 `TauCeti.MonoidAlgebra.relationModule` of the `gen_i`. A square matrix `B` whose rows are tied
 has every entry of `B y` in `𝔞`, for `y` the column of the `gen_i - 1`; this is how the matrices of
 Ribet's method are built.
 
 When the elements `z g` of `R[G]^ι` are coordinates of the `g - 1` in the `gen_i - 1` modulo `𝔞`,
 these coordinates extend linearly to every combination `∑_g θ_g (g - 1)`
-(`TauCeti.sum_linearCombination_mul_sub_mem`). Hence the rows given by the linear relations among
-the `g - 1`, and in particular by the cocycle rule, are tied
-(`TauCeti.linearCombination_mem_tiedRows`, `TauCeti.sub_sub_smul_mem_tiedRows`); a row gives
-coordinates of a generator exactly when it differs from the unit row by a tied row
-(`TauCeti.sub_single_mem_tiedRows_iff`). The coordinates are needed only at the elements that
-occur.
+(`TauCeti.MonoidAlgebra.sum_linearCombination_mul_sub_mem`). Hence the rows given by the linear
+relations among the `g - 1`, and in particular by the cocycle rule, are tied
+(`TauCeti.MonoidAlgebra.linearCombination_mem_tiedRows`,
+`TauCeti.MonoidAlgebra.sub_sub_smul_mem_tiedRows`); a row gives coordinates of a generator exactly
+when it differs from the unit row by a tied row
+(`TauCeti.MonoidAlgebra.sub_single_mem_tiedRows_iff`).
+The coordinates are needed only on a finite set containing the elements that occur.
 
 ## Main definitions
 
-* `TauCeti.tiedRows gen 𝔞`: the rows `r` with `∑_i r_i (gen_i - 1) ∈ 𝔞`.
+* `TauCeti.MonoidAlgebra.tiedRows gen 𝔞`: the rows `r` with `∑_i r_i (gen_i - 1) ∈ 𝔞`.
 
 ## Main results
 
-* `TauCeti.mem_tiedRows`, `TauCeti.tiedRows_mono`, `TauCeti.single_mem_tiedRows_iff`, and
-  `TauCeti.tiedRows_bot`: tied modulo `0` means a relation.
-* `TauCeti.sum_linearCombination_mul_sub_mem`: coordinates modulo `𝔞` extend linearly.
-* `TauCeti.linearCombination_mem_tiedRows`, `TauCeti.sub_sub_smul_mem_tiedRows`,
-  `TauCeti.sub_single_mem_tiedRows_iff`: the relation, cocycle and generator rows are tied.
+* `TauCeti.MonoidAlgebra.mem_tiedRows`, `TauCeti.MonoidAlgebra.tiedRows_mono`,
+  `TauCeti.MonoidAlgebra.single_mem_tiedRows_iff`, and `TauCeti.MonoidAlgebra.tiedRows_bot`: tied
+  modulo `0` means a relation.
+* `TauCeti.MonoidAlgebra.sum_linearCombination_mul_sub_mem`: coordinates modulo `𝔞` extend
+  linearly.
+* `TauCeti.MonoidAlgebra.linearCombination_mem_tiedRows`,
+  `TauCeti.MonoidAlgebra.sub_sub_smul_mem_tiedRows`: the linear relations and the cocycle rows are
+  tied modulo `𝔞` when the `z g` are coordinates modulo `𝔞`.
+* `TauCeti.MonoidAlgebra.sub_single_mem_tiedRows_iff`: the generator rows.
 
 ## Provenance
 
@@ -56,9 +61,9 @@ arbitrary left ideal, and only at the elements that occur.
 
 public section
 
-open MonoidAlgebra
+namespace TauCeti.MonoidAlgebra
 
-namespace TauCeti
+open _root_.MonoidAlgebra
 
 variable {R G ι : Type*} [Ring R] [Monoid G] [Fintype ι]
 
@@ -88,12 +93,12 @@ theorem tiedRows_mono (h : 𝔞 ≤ 𝔟) : tiedRows gen 𝔞 ≤ tiedRows gen �
 
 /-- The rows tied modulo `0` are the relation module of the `gen i`. -/
 @[simp]
-theorem tiedRows_bot : tiedRows gen (⊥ : Ideal R[G]) = MonoidAlgebra.relationModule R G gen := by
+theorem tiedRows_bot : tiedRows gen (⊥ : Ideal R[G]) = relationModule R G gen := by
   ext r
   simp
 
 /-- The relations among the `gen i - 1` are tied modulo every left ideal. -/
-theorem relationModule_le_tiedRows : MonoidAlgebra.relationModule R G gen ≤ tiedRows gen 𝔞 :=
+theorem relationModule_le_tiedRows : relationModule R G gen ≤ tiedRows gen 𝔞 :=
   (tiedRows_bot (R := R) (gen := gen)).symm.le.trans (tiedRows_mono bot_le)
 
 /-- The row with the single entry `c` at `i` is tied exactly when `c (gen i - 1)` lies in `𝔞`. -/
@@ -115,10 +120,10 @@ theorem sub_single_mem_tiedRows_iff [DecidableEq ι] {w : ι → R[G]} {i : ι} 
 variable {z : G → ι → R[G]}
 
 /-- Coordinates extend linearly. If the rows `z g` are coordinates of the `g - 1` in the
-`gen i - 1` modulo `𝔞` for the `g` in the support of `θ`, then the row `∑_g θ g z g` gives
-coordinates of `∑_g θ g (g - 1)` modulo `𝔞`. -/
-theorem sum_linearCombination_mul_sub_mem (θ : G →₀ R[G])
-    (hz : ∀ g ∈ θ.support, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞) :
+`gen i - 1` modulo `𝔞` for the `g` in a finite set `s` containing the support of `θ`, then the row
+`∑_g θ g z g` gives coordinates of `∑_g θ g (g - 1)` modulo `𝔞`. -/
+theorem sum_linearCombination_mul_sub_mem (θ : G →₀ R[G]) {s : Finset G} (hs : θ.support ⊆ s)
+    (hz : ∀ g ∈ s, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞) :
     ∑ i, Finsupp.linearCombination R[G] z θ i * (single (gen i) 1 - 1) -
       Finsupp.linearCombination R[G] (fun g ↦ single g (1 : R) - 1) θ ∈ 𝔞 := by
   have h := Finsupp.apply_linearCombination R[G]
@@ -127,16 +132,16 @@ theorem sum_linearCombination_mul_sub_mem (θ : G →₀ R[G])
   rw [h, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, ← Finsupp.sum_sub]
   refine Submodule.sum_mem _ fun g hg ↦ ?_
   simp only [Function.comp_apply, ← smul_sub]
-  exact Submodule.smul_mem _ _ (by simpa [Fintype.linearCombination_apply] using hz g hg)
+  exact Submodule.smul_mem _ _ (by simpa [Fintype.linearCombination_apply] using hz g (hs hg))
 
 /-- The linear relations. If the rows `z g` are coordinates of the `g - 1` in the `gen i - 1`
-modulo `𝔞` for the `g` in the support of `θ`, and `∑_g θ g (g - 1)` lies in `𝔞`, then the row
-`∑_g θ g z g` is tied modulo `𝔞`. -/
-theorem linearCombination_mem_tiedRows (θ : G →₀ R[G])
-    (hz : ∀ g ∈ θ.support, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
+modulo `𝔞` for the `g` in a finite set `s` containing the support of `θ`, and `∑_g θ g (g - 1)`
+lies in `𝔞`, then the row `∑_g θ g z g` is tied modulo `𝔞`. -/
+theorem linearCombination_mem_tiedRows (θ : G →₀ R[G]) {s : Finset G} (hs : θ.support ⊆ s)
+    (hz : ∀ g ∈ s, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
     (hθ : Finsupp.linearCombination R[G] (fun g ↦ single g (1 : R) - 1) θ ∈ 𝔞) :
     Finsupp.linearCombination R[G] z θ ∈ tiedRows gen 𝔞 :=
-  mem_tiedRows.mpr (by simpa using add_mem (sum_linearCombination_mul_sub_mem θ hz) hθ)
+  mem_tiedRows.mpr (by simpa using add_mem (sum_linearCombination_mul_sub_mem θ hs hz) hθ)
 
 /-- The cocycle rule. If the rows `z (g h)`, `z g` and `z h` are coordinates of the `g h - 1`,
 `g - 1` and `h - 1` in the `gen i - 1` modulo `𝔞`, then the row `z (g h) - z g - g z h` is tied
@@ -149,15 +154,13 @@ theorem sub_sub_smul_mem_tiedRows {g h : G}
   classical
   have h := linearCombination_mem_tiedRows (gen := gen) (z := z)
     (Finsupp.single (g * h) 1 - Finsupp.single g 1 - Finsupp.single h (single g (1 : R)))
-    (fun x hx ↦ by
-      by_cases h₁ : x = g * h
-      · exact h₁ ▸ hgh
-      by_cases h₂ : x = g
-      · exact h₂ ▸ hg
-      by_cases h₃ : x = h
-      · exact h₃ ▸ hh
-      simp [Ne.symm h₁, Ne.symm h₂, Ne.symm h₃] at hx)
+    (s := {g * h} ∪ {g} ∪ {h})
+    (Finsupp.support_sub.trans <| Finset.union_subset_union
+      (Finsupp.support_sub.trans <| Finset.union_subset_union
+        Finsupp.support_single_subset Finsupp.support_single_subset)
+      Finsupp.support_single_subset)
+    (by simpa only [Finset.forall_mem_union, Finset.mem_singleton, forall_eq] using ⟨⟨hgh, hg⟩, hh⟩)
     (by simp [mul_sub, single_mul_single])
   simpa using h
 
-end TauCeti
+end TauCeti.MonoidAlgebra

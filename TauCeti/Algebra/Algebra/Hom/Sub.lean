@@ -28,7 +28,7 @@ the difference of the scalars. -/
 theorem map_sub_of_eq_algebraMap (f : A →ₐ[R] B) {a b : A} {y c : R}
     (ha : f a = algebraMap R B y) (hb : f b = algebraMap R B c) :
     f (a - b) = algebraMap R B (y - c) := by
-  rw [sub_eq_add_neg, ← neg_one_smul R b, map_add, map_smul, ha, hb, Algebra.smul_def, ← map_mul,
-    ← map_add, neg_one_mul, ← sub_eq_add_neg]
+  rw [sub_eq_add_neg, ← neg_one_smul R b, map_add, map_smul, ha, hb]
+  simp [Algebra.smul_def, ← map_mul, sub_eq_add_neg]
 
 end AlgHom

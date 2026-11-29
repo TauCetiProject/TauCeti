@@ -25,12 +25,14 @@ the **tie ideal** (`TauCeti.tieIdeal`) is the left ideal of `R_J[G]` spanned by
 * the ties `τ_k - 1 - X_{κ(k)} ε_{κ(k)}(φ_k) (φ_k - 1)`, and
 * `I ρ₀`.
 
-The tied rows of Ribet's method are the rows tied modulo the tie ideal (`TauCeti.tiedRows`):
-the rows `r` with `∑_i r_i (gen_i - 1)` in the tie ideal, so that a square matrix `B` of tied rows
-has every entry of `B y` in the tie ideal, for `y` the column of the `gen_i - 1`. Besides the
-relation, cocycle and generator rows, which are tied modulo every left ideal, `p` times any row and
-the rows given by the ties are tied for the tie ideal
-(`TauCeti.smul_mem_tiedRows_tieIdeal`, `TauCeti.sub_X_smul_mem_tiedRows_tieIdeal`).
+The tied rows of Ribet's method are the rows tied modulo the tie ideal
+(`TauCeti.MonoidAlgebra.tiedRows`): the rows `r` with `∑_i r_i (gen_i - 1)` in the tie ideal, so
+that a square matrix `B` of tied rows has every entry of `B y` in the tie ideal, for `y` the column
+of the `gen_i - 1`. The relation rows are tied modulo every left ideal, and the cocycle and
+generator rows modulo any left ideal modulo which the `z g` are coordinates of the `g - 1`.
+Moreover `p` times any row is tied for the tie ideal, and so are the rows given by the ties when
+the `z g` are coordinates modulo the tie ideal (`TauCeti.smul_mem_tiedRows_tieIdeal`,
+`TauCeti.sub_X_smul_mem_tiedRows_tieIdeal`).
 
 For `γ, a ∈ G` and `c₁ ∈ O`, the **tied normalizer** is `ρ₀ = n + (1 - n)(a - 1)`,
 `n = c₁ (γ - 1)` (`TauCeti.tiedNormalizer`), in `R[G]` for any `O`-algebra `R`. When the `z g` are
@@ -185,8 +187,8 @@ variable {ι : Type*} [Fintype ι] {gen : ι → G}
 
 /-- `p` times any row is tied for the tie ideal. -/
 theorem smul_mem_tiedRows_tieIdeal (r : ι → (MvPolynomial J O)[G]) :
-    p • r ∈ tiedRows gen (tieIdeal u p κ τ φ ε ρ₀) := by
-  rw [tiedRows_def, Submodule.mem_comap, LinearMap.map_smul_of_tower]
+    p • r ∈ MonoidAlgebra.tiedRows gen (tieIdeal u p κ τ φ ε ρ₀) := by
+  rw [MonoidAlgebra.tiedRows_def, Submodule.mem_comap, LinearMap.map_smul_of_tower]
   exact smul_mem_tieIdeal
     (MonoidAlgebra.range_linearCombination_le_ker_augmentation gen (LinearMap.mem_range_self _ r))
 
@@ -202,17 +204,15 @@ theorem sub_X_smul_mem_tiedRows_tieIdeal {k : K}
       tieIdeal u p κ τ φ ε ρ₀) :
     z (τ k) - (MvPolynomial.X (κ k) : MvPolynomial J O) •
       Polynomial.aeval (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) • z (φ k) ∈
-      tiedRows gen (tieIdeal u p κ τ φ ε ρ₀) := by
+      MonoidAlgebra.tiedRows gen (tieIdeal u p κ τ φ ε ρ₀) := by
   classical
   set c := Polynomial.aeval (single (φ k) (1 : MvPolynomial J O)) (ε (κ k))
-  have h := linearCombination_mem_tiedRows (gen := gen) (z := z)
+  have h := MonoidAlgebra.linearCombination_mem_tiedRows (gen := gen) (z := z)
     (Finsupp.single (τ k) 1 - Finsupp.single (φ k) ((MvPolynomial.X (κ k) : MvPolynomial J O) • c))
-    (fun x hx ↦ by
-      by_cases h₁ : x = τ k
-      · exact h₁ ▸ hτ
-      by_cases h₂ : x = φ k
-      · exact h₂ ▸ hφ
-      simp [Ne.symm h₁, Ne.symm h₂] at hx)
+    (s := {τ k} ∪ {φ k})
+    (Finsupp.support_sub.trans <|
+      Finset.union_subset_union Finsupp.support_single_subset Finsupp.support_single_subset)
+    (by simpa only [Finset.forall_mem_union, Finset.mem_singleton, forall_eq] using ⟨hτ, hφ⟩)
     (by simpa [smul_mul_assoc] using tie_mem_tieIdeal k)
   simpa [smul_assoc] using h
 
@@ -270,12 +270,10 @@ theorem sum_tiedNormalizerRow_mul_sub_mem (c₁ : O)
     simp only [θ, map_add, Finsupp.linearCombination_single, smul_one_mul, smul_eq_mul,
       tiedNormalizer_def]
   rw [← hz, ← hρ₀]
-  refine sum_linearCombination_mul_sub_mem θ fun x hx ↦ ?_
-  by_cases h₁ : x = γ
-  · exact h₁ ▸ hγ
-  by_cases h₂ : x = a
-  · exact h₂ ▸ ha
-  simp [θ, Ne.symm h₁, Ne.symm h₂] at hx
+  exact MonoidAlgebra.sum_linearCombination_mul_sub_mem θ (s := {γ} ∪ {a})
+    (Finsupp.support_add.trans <|
+      Finset.union_subset_union Finsupp.support_single_subset Finsupp.support_single_subset)
+    (by simpa only [Finset.forall_mem_union, Finset.mem_singleton, forall_eq] using ⟨hγ, ha⟩)
 
 /-- If the rows `z γ` and `z a` are coordinates of `γ - 1` and `a - 1` in the `gen i - 1` modulo
 `𝔞`, and `(g - 1)` times the tied normalizer lies in `𝔞`, then `(g - 1)` times the row of the tied
@@ -284,8 +282,9 @@ theorem sub_one_smul_tiedNormalizerRow_mem_tiedRows {c₁ : O}
     (hγ : ∑ i, z γ i * (single (gen i) 1 - 1) - (single γ 1 - 1) ∈ 𝔞)
     (ha : ∑ i, z a i * (single (gen i) 1 - 1) - (single a 1 - 1) ∈ 𝔞) {g : G}
     (hg : (single g 1 - 1) * tiedNormalizer γ a c₁ ∈ 𝔞) :
-    (single g (1 : R) - 1) • tiedNormalizerRow z γ a c₁ ∈ tiedRows gen 𝔞 := by
-  rw [tiedRows_def, Submodule.mem_comap, map_smul, smul_eq_mul, Fintype.linearCombination_apply]
+    (single g (1 : R) - 1) • tiedNormalizerRow z γ a c₁ ∈ MonoidAlgebra.tiedRows gen 𝔞 := by
+  rw [MonoidAlgebra.tiedRows_def, Submodule.mem_comap, map_smul, smul_eq_mul,
+    Fintype.linearCombination_apply]
   have h := add_mem (Ideal.mul_mem_left 𝔞 (single g 1 - 1)
     (sum_tiedNormalizerRow_mul_sub_mem c₁ hγ ha)) hg
   simpa only [← mul_add, sub_add_cancel, smul_eq_mul] using h
@@ -302,7 +301,7 @@ theorem sub_one_smul_tiedNormalizerRow_mem_tiedRows_tieIdeal {J Y A K : Type*} [
     (ha : ∑ i, z a i * (single (gen i) 1 - 1) - (single a 1 - 1) ∈
       tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) (g : G) :
     (single g (1 : MvPolynomial J O) - 1) • tiedNormalizerRow z γ a c₁ ∈
-      tiedRows gen (tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) :=
+      MonoidAlgebra.tiedRows gen (tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) :=
   sub_one_smul_tiedNormalizerRow_mem_tiedRows hγ ha (mul_mem_tieIdeal (by simp [RingHom.mem_ker]))
 
 end TiedNormalizer
