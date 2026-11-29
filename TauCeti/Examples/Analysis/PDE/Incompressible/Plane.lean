@@ -21,15 +21,16 @@ This file checks the weak divergence of `TauCeti.HasWeakDivergenceOn` on explici
 on `ℝ² = EuclideanSpace ℝ (Fin 2)`, with coordinates `x = (x 0, x 1)`.
 
 * **Stream functions.** For `ψ` of class `C²`, the field `∇^⊥ψ = (-∂₂ψ, ∂₁ψ)` is solenoidal
-  (`isSolenoidalOn_perp_gradient`).
+  (`ContDiff.isSolenoidalOn_perp_gradient`).
 * **Linear fields.** The rotation `(-x₂, x₁)` and the strain `(-x₁, x₂)` are solenoidal
   (`isSolenoidalOn_rotation`, `isSolenoidalOn_strain`), being `∇^⊥` of `‖x‖² / 2` and of
   `x₁ x₂`, while the identity field `x ↦ x` has divergence `2`, an instance of
   `TauCeti.hasWeakDivergenceOn_id`.
 * **Shears.** The shear `(g(x₂), 0)` is solenoidal for every locally integrable `g`
-  (`isSolenoidalOn_shear`). For the Heaviside function `g = 1_{(0, ∞)}` the shear has no weak
-  Fréchet derivative, i.e. no weak derivative in the direction `x₂`
-  (`not_hasWeakFDerivOn_heavisideShear`): its first component jumps across the line `x₂ = 0`.
+  (`MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear`). For the Heaviside function
+  `g = 1_{(0, ∞)}` the shear has no weak Fréchet derivative, i.e. no weak derivative in the
+  direction `x₂` (`not_hasWeakFDerivOn_heavisideShear`): its first component jumps across the
+  line `x₂ = 0`.
   So solenoidality, a condition on the single scalar `div u`, does not require a weak Fréchet
   derivative of `u`.
 
@@ -48,7 +49,8 @@ open scoped EuclideanSpace Gradient InnerProductSpace
 
 /-- **Stream functions.** For a `C²` function `ψ` on the plane, the field
 `∇^⊥ψ = (-∂₂ψ, ∂₁ψ)` is solenoidal. -/
-theorem isSolenoidalOn_perp_gradient {ψ : EuclideanSpace ℝ (Fin 2) → ℝ} (hψ : ContDiff ℝ 2 ψ) :
+theorem _root_.ContDiff.isSolenoidalOn_perp_gradient {ψ : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hψ : ContDiff ℝ 2 ψ) :
     IsSolenoidalOn volume ⊤ (fun x ↦ !₂[-(∇ ψ x) 1, (∇ ψ x) 0]) := by
   let b := EuclideanSpace.basisFun (Fin 2) ℝ
   -- In the standard orientation, the rotation by a right angle is `(a, b) ↦ (-b, a)`.
@@ -65,7 +67,7 @@ theorem isSolenoidalOn_rotation :
     IsSolenoidalOn volume ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ !₂[-x 1, x 0]) := by
   have hψ : ContDiff ℝ 2 (fun y : EuclideanSpace ℝ (Fin 2) ↦ 1 / 2 * ‖y‖ ^ 2 + 0) :=
     (contDiff_const.mul (contDiff_norm_sq ℝ)).add contDiff_const
-  simpa only [gradient_mul_norm_sq_add, one_smul] using isSolenoidalOn_perp_gradient hψ
+  simpa only [gradient_mul_norm_sq_add, one_smul] using hψ.isSolenoidalOn_perp_gradient
 
 /-- The strain `(-x₁, x₂)` is solenoidal: it is `∇^⊥` of `x₁ x₂`. -/
 theorem isSolenoidalOn_strain :
@@ -79,7 +81,7 @@ theorem isSolenoidalOn_strain :
       ((hcoord 1 (n := 1)).differentiable one_ne_zero x)]
     ext i
     fin_cases i <;> simp
-  convert isSolenoidalOn_perp_gradient ((hcoord 0).mul (hcoord 1)) using 2 with x
+  convert ((hcoord 0).mul (hcoord 1)).isSolenoidalOn_perp_gradient using 2 with x
   rw [hgrad]
   ext i
   fin_cases i <;> simp
@@ -93,7 +95,8 @@ example :
 
 /-- **Shears.** For every locally integrable `g : ℝ → ℝ`, the shear `(g(x₂), 0)` is solenoidal,
 with no regularity of `g`. -/
-theorem isSolenoidalOn_shear {g : ℝ → ℝ} (hg : LocallyIntegrable g) :
+theorem _root_.MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear {g : ℝ → ℝ}
+    (hg : LocallyIntegrable g) :
     IsSolenoidalOn volume ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ !₂[g (x 1), 0]) := by
   have hsurj : Function.Surjective (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) :=
     fun t ↦ ⟨EuclideanSpace.single 1 t, by simp⟩
@@ -107,11 +110,12 @@ theorem isSolenoidalOn_shear {g : ℝ → ℝ} (hg : LocallyIntegrable g) :
     ext i
     fin_cases i <;> simp
   rw [hfield]
-  exact isSolenoidalOn_smul_const_of_forall_add_smul_eq hgA fun x _ ↦
+  exact hgA.isSolenoidalOn_smul_const_of_forall_add_smul_eq fun x _ ↦
     Filter.Eventually.of_forall fun t ↦ by simp
 
-/-- The Heaviside shear `(1_{(0, ∞)}(x₂), 0)`, solenoidal by `isSolenoidalOn_shear`, has no weak
-Fréchet derivative on the plane: its first component jumps across the line `x₂ = 0`. -/
+/-- The Heaviside shear `(1_{(0, ∞)}(x₂), 0)`, solenoidal by
+`MeasureTheory.LocallyIntegrable.isSolenoidalOn_shear`, has no weak Fréchet derivative on the
+plane: its first component jumps across the line `x₂ = 0`. -/
 theorem not_hasWeakFDerivOn_heavisideShear
     (U : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :
     ¬ HasWeakFDerivOn volume ⊤
