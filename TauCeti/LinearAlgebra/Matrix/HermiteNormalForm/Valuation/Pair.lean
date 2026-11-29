@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Row reduction over a valuation pair
@@ -179,16 +180,8 @@ theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α 
     [Preorder α] (b : ι → α) (M : Matrix ι ι A) :
     ∃ W : GL ι R, ((GeneralLinearGroup.map R.subtype W).val * M).BlockTriangular b := by
   classical
-  -- Replace `b` by the number `g i` of indices strictly below `i`, which is strictly monotone in
-  -- `b`, then refine `g` to an injective weight `f`, breaking ties by an enumeration of `ι`.
-  let g : ι → ℕ := fun i ↦ (Finset.univ.filter fun k ↦ b k < b i).card
-  have hgb {i j : ι} (h : b i < b j) : g i < g j :=
-    Finset.card_lt_card <| (Finset.ssubset_iff_of_subset fun k ↦ by
-      simpa using fun hk : b k < b i ↦ hk.trans h).2 ⟨i, by simpa using h, by simp⟩
-  let f : ι → ℕ ×ₗ Fin (Fintype.card ι) := fun i ↦ toLex (g i, Fintype.equivFin ι i)
-  have hf : Function.Injective f := fun i j h ↦
-    (Fintype.equivFin ι).injective (congrArg (fun x ↦ (ofLex x).2) h)
-  have hfb {i j : ι} (h : b i < b j) : f i < f j := Prod.Lex.toLex_lt_toLex.2 (Or.inl (hgb h))
+  -- Replace `b` by an injective weight `f : ι → ℕ` that strictly increases along `b`.
+  obtain ⟨f, hf, hfb⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt b
   -- Reduce the columns in order of increasing `f`: a reduced column `j` vanishes in every row `i`
   -- with `f j < f i`. To add the column `a`, clear its rows `i` with `f a < f i` against the pivot
   -- row `a`; the earlier columns vanish in all these rows, so the clearing leaves them unchanged.
@@ -214,7 +207,7 @@ theorem IsValuationPair.exists_blockTriangular_mul (hR : R.IsValuationPair) {α 
           fun k hk ↦ hW j hjs k (hja.trans (by simpa using hk))]
         exact hW j hjs i hji
   obtain ⟨W, hW⟩ := reduce Finset.univ
-  exact ⟨W, fun i j hji ↦ hW j (Finset.mem_univ j) i (hfb hji)⟩
+  exact ⟨W, fun i j hji ↦ hW j (Finset.mem_univ j) i (hfb _ _ hji)⟩
 
 /-- **Iwasawa decomposition over a valuation pair.** For a valuation pair `R ⊆ A`, every square
 matrix `M` over `A` and every `b : ι → α` into a preorder, some `k : GL ι R` makes `M * k`
