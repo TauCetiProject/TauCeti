@@ -115,69 +115,30 @@ end GeneralLp
 
 open ContinuousLinearMap
 
-section CentralizerHelpers
-
-variable {α 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Any operator in the centralizer of the range of `multiplicationOperator` commutes with every
-`multiplicationOperator a`. -/
-theorem commute_multiplicationOperator_of_mem_centralizer_range [NormedField 𝕜]
-    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ}
-    (hT : T ∈ (Set.range (multiplicationOperator (𝕜 := 𝕜) (E := 𝕜) (p := p) (μ := μ))).centralizer)
-    (a : Lp 𝕜 ∞ μ) :
-    Commute T (multiplicationOperator (𝕜 := 𝕜) (E := 𝕜) (p := p) a) :=
-  (commute_iff_eq _ _).mpr (hT _ ⟨a, rfl⟩).symm
-
-/-- Any operator in the centralizer of the range of `multiplicationOperator` commutes with every
-`indicatorMultiplication`. -/
-theorem commute_indicatorMultiplication_of_mem_centralizer_range [NontriviallyNormedField 𝕜]
-    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ}
-    (hT : T ∈ (Set.range (multiplicationOperator (𝕜 := 𝕜) (E := 𝕜) (p := p) (μ := μ))).centralizer)
-    {s : Set α} (hs : MeasurableSet s) :
-    Commute T (indicatorMultiplication 𝕜 p hs) := by
-  rw [← multiplicationOperator_linftyIndicator hs]
-  exact commute_multiplicationOperator_of_mem_centralizer_range hT _
-
-end CentralizerHelpers
-
 section IndicatorCommutantHelpers
 
 variable {α 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Extending an `Lᵖ` class on `μ.restrict s` by zero to `Lp 𝕜 p μ` as a linear isometry. -/
-private def extendByZeroRestrict {s : Set α} (hs : MeasurableSet s) :
-    Lp 𝕜 p (μ.restrict s) →ₗᵢ[𝕜] Lp 𝕜 p μ :=
-  (TauCeti.castLpₗᵢ Measure.restrict_univ).toLinearIsometry.comp
-    (TauCeti.extendByZeroLpₗᵢ 𝕜 μ hs.nullMeasurableSet (Set.subset_univ s))
-
-private theorem coeFn_extendByZeroRestrict {s : Set α} (hs : MeasurableSet s)
-    (g : Lp 𝕜 p (μ.restrict s)) :
-    (extendByZeroRestrict hs g : α → 𝕜) =ᵐ[μ] s.indicator g :=
-  TauCeti.coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs.nullMeasurableSet g
-
-private theorem extendByZeroRestrict_LpToLpRestrictCLM {s : Set α} (hs : MeasurableSet s)
-    (f : Lp 𝕜 p μ) :
-    extendByZeroRestrict hs (LpToLpRestrictCLM α 𝕜 𝕜 μ p s f) =
-      indicatorMultiplication 𝕜 p hs f :=
-  TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM hs f
 
 /-- Compressing an operator `T` on `Lp 𝕜 p μ` to `Lp 𝕜 p (μ.restrict s)` via zero-extension and
 restriction. -/
 private def compressRestrict {s : Set α} (hs : MeasurableSet s)
     (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ) :
     Lp 𝕜 p (μ.restrict s) →L[𝕜] Lp 𝕜 p (μ.restrict s) :=
-  (LpToLpRestrictCLM α 𝕜 𝕜 μ p s).comp (T.comp (extendByZeroRestrict hs).toContinuousLinearMap)
+  (LpToLpRestrictCLM α 𝕜 𝕜 μ p s).comp
+    (T.comp (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet).toContinuousLinearMap)
 
 private theorem compressRestrict_apply {s : Set α} (hs : MeasurableSet s)
     (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ) (g : Lp 𝕜 p (μ.restrict s)) :
-    compressRestrict hs T g = LpToLpRestrictCLM α 𝕜 𝕜 μ p s (T (extendByZeroRestrict hs g)) :=
+    compressRestrict hs T g =
+      LpToLpRestrictCLM α 𝕜 𝕜 μ p s (T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g)) :=
   rfl
 
 private theorem compressRestrict_apply_ae {s : Set α} (hs : MeasurableSet s)
     (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ) (g : Lp 𝕜 p (μ.restrict s)) :
-    (compressRestrict hs T g : α → 𝕜) =ᵐ[μ.restrict s] T (extendByZeroRestrict hs g) :=
-  LpToLpRestrictCLM_coeFn 𝕜 s (T (extendByZeroRestrict hs g))
+    (compressRestrict hs T g : α → 𝕜) =ᵐ[μ.restrict s]
+      T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g) :=
+  LpToLpRestrictCLM_coeFn 𝕜 s (T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g))
 
 /-- Compressing an operator `T` that commutes with measurable-subset indicators on `s` yields a
 local operator on `Lp 𝕜 p (μ.restrict s)`. -/
@@ -190,21 +151,24 @@ private theorem isLocal_comp_extendByZero {s : Set α} (hs : MeasurableSet s)
     ∀ᵐ x ∂μ.restrict s, x ∉ t → compressRestrict hs T g x = 0 := by
   set r := t ∩ s
   have hr : MeasurableSet r := ht.inter hs
-  have hι_fix : indicatorMultiplication 𝕜 p hr (extendByZeroRestrict hs g) =
-      extendByZeroRestrict hs g := by
+  have hι_fix : indicatorMultiplication 𝕜 p hr
+      (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g) =
+      TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g := by
     refine indicatorMultiplication_eq_self_of_ae_notMem hr ?_
-    filter_upwards [coeFn_extendByZeroRestrict hs g, (ae_restrict_iff' hs).mp hg]
-      with x hιx hgx hxr
+    filter_upwards [TauCeti.coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet g,
+      (ae_restrict_iff' hs).mp hg] with x hιx hgx hxr
     rw [hιx]
     by_cases hxs : x ∈ s
     · rw [Set.indicator_of_mem hxs, hgx hxs fun hxt ↦ hxr ⟨hxt, hxs⟩]
     · rw [Set.indicator_of_notMem hxs]
-  have hTι : T (extendByZeroRestrict hs g) =
-      indicatorMultiplication 𝕜 p hr (T (extendByZeroRestrict hs g)) := by
+  have hTι : T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g) =
+      indicatorMultiplication 𝕜 p hr
+        (T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g)) := by
     rw [← (hcomm hr Set.inter_subset_right).indicatorMultiplication_apply, hι_fix]
   filter_upwards [compressRestrict_apply_ae hs T g,
     ae_restrict_of_ae ((Lp.ext_iff.mp hTι).trans
-      (indicatorMultiplication_ae hr (T (extendByZeroRestrict hs g))))] with x hxR hxT hxt
+      (indicatorMultiplication_ae hr
+        (T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g))))] with x hxR hxT hxt
   rw [hxR, hxT, Set.indicator_of_notMem fun (h : x ∈ r) ↦ hxt h.1]
 
 /-- Gluing on-`s` multiplication representation of the compressed operator and off-`s` vanishing of
@@ -214,7 +178,8 @@ private theorem comp_indicatorMultiplication_eq_of_restrict {s : Set α} (hs : M
     {b : Lp 𝕜 ∞ (μ.restrict s)}
     (hb_eq : multiplicationOperator (E := 𝕜) (p := p) b = compressRestrict hs T) :
     T ∘L indicatorMultiplication 𝕜 p hs =
-      multiplicationOperator (extendByZeroRestrict hs b) ∘L indicatorMultiplication 𝕜 p hs := by
+      multiplicationOperator (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet b) ∘L
+        indicatorMultiplication 𝕜 p hs := by
   refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
   simp only [comp_apply]
   set P : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ := indicatorMultiplication 𝕜 p hs
@@ -226,15 +191,15 @@ private theorem comp_indicatorMultiplication_eq_of_restrict {s : Set α} (hs : M
   have hTf_on : ⇑(T (P f)) =ᵐ[μ.restrict s] fun x ↦ b x * f x := by
     have hS_apply : multiplicationOperator (E := 𝕜) (p := p) b (LpToLpRestrictCLM α 𝕜 𝕜 μ p s f) =
         LpToLpRestrictCLM α 𝕜 𝕜 μ p s (T (P f)) := by
-      rw [hb_eq, compressRestrict_apply, extendByZeroRestrict_LpToLpRestrictCLM]
+      rw [hb_eq, compressRestrict_apply, TauCeti.extendByZeroRestrict_LpToLpRestrictCLM]
     filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 s (T (P f)),
       multiplicationOperator_ae b (LpToLpRestrictCLM α 𝕜 𝕜 μ p s f),
       LpToLpRestrictCLM_coeFn 𝕜 s f] with x hx hmul hR
     rw [← hx, ← hS_apply, hmul, hR, smul_eq_mul]
   filter_upwards [hTf_off, (ae_restrict_iff' hs).mp hTf_on,
-    multiplicationOperator_ae (extendByZeroRestrict hs b) (P f),
+    multiplicationOperator_ae (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet b) (P f),
     indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-    coeFn_extendByZeroRestrict hs b]
+    TauCeti.coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet b]
     with x hxoff hxon hmul₁ hmul₂ hax
   by_cases hxs : x ∈ s
   · rw [hxon hxs, hmul₁, hmul₂, hax, Set.indicator_of_mem hxs, Set.indicator_of_mem hxs,
@@ -262,19 +227,21 @@ theorem exists_norm_le_and_comp_indicatorMultiplication_eq (hp : p ≠ ∞) {s :
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
   -- Phase 1: Compress `T` to `Lp 𝕜 p (μ.restrict s)` and verify locality.
   have hS_norm : ‖compressRestrict hs T‖ ≤ ‖T‖ := opNorm_le_bound _ (norm_nonneg T) fun g ↦
-    calc ‖compressRestrict hs T g‖ ≤ ‖T (extendByZeroRestrict hs g)‖ :=
+    calc ‖compressRestrict hs T g‖ ≤
+          ‖T (TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g)‖ :=
         norm_Lp_toLp_restrict_le s _
-      _ ≤ ‖T‖ * ‖extendByZeroRestrict hs g‖ := T.le_opNorm _
-      _ = ‖T‖ * ‖g‖ := by rw [(extendByZeroRestrict hs).norm_map]
+      _ ≤ ‖T‖ * ‖TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g‖ := T.le_opNorm _
+      _ = ‖T‖ * ‖g‖ := by
+        rw [(TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet).norm_map]
   -- Phase 2: Represent the compressed operator as multiplication by `b : Lp 𝕜 ∞ (μ.restrict s)`.
   obtain ⟨b, hb_eq⟩ := exists_eq_multiplicationOperator_of_forall_ae_eq_zero hp
     (isLocal_comp_extendByZero hs T hcomm)
   have hb_norm : ‖b‖ ≤ ‖compressRestrict hs T‖ := by
     rw [← norm_multiplicationOperator (E := 𝕜) (p := p) b, ← hb_eq]
   -- Phase 3: Extend `b` by zero to `Lp 𝕜 ∞ μ` and glue on and off `s`.
-  refine ⟨extendByZeroRestrict hs b, ?_,
+  refine ⟨TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet b, ?_,
     comp_indicatorMultiplication_eq_of_restrict hs (hcomm hs Set.Subset.rfl) hb_eq.symm⟩
-  rw [(extendByZeroRestrict hs).norm_map]
+  rw [(TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet).norm_map]
   exact hb_norm.trans hS_norm
 
 /-- **Unconditional commutativity of the multiplier commutant.** On an arbitrary measure space —
@@ -322,8 +289,10 @@ theorem commute_of_mem_centralizer_range_multiplicationOperator (hp : p ≠ ∞)
       (Set.range (multiplicationOperator (𝕜 := 𝕜) (E := 𝕜) (p := p) (μ := μ))).centralizer) :
     Commute S T :=
   commute_of_forall_commute_indicatorMultiplication hp
-    (fun _ hs _ ↦ commute_indicatorMultiplication_of_mem_centralizer_range hS hs)
-    (fun _ hs _ ↦ commute_indicatorMultiplication_of_mem_centralizer_range hT hs)
+    (fun _ hs _ ↦
+      (commute_iff_eq _ _).mpr (hS _ ⟨_, multiplicationOperator_linftyIndicator hs⟩).symm)
+    (fun _ hs _ ↦
+      (commute_iff_eq _ _).mpr (hT _ ⟨_, multiplicationOperator_linftyIndicator hs⟩).symm)
 
 /-- **Multiplier commutant theorem on sigma-finite `Lᵖ`.** For `1 ≤ p < ∞`, every bounded operator
 on `Lp 𝕜 p μ` that commutes with all finite-measure indicator multiplications is multiplication by

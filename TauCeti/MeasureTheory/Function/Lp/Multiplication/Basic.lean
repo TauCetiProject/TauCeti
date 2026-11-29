@@ -26,8 +26,7 @@ Over a nontrivially normed field `𝕜` on a sigma-finite measure space with non
 operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicationOperator`). On
 `Lp E 2 μ` for a complete inner-product space `E` over `𝕜` (`[RCLike 𝕜]`), the Hilbert adjoint of
 multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), giving
-a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom` obtained by lifting
-the scalar-to-endomorphism embedding to `MeasureTheory.Lp.operatorMultiplicationStarAlgHom`.
+a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`.
 
 For a measurable set `s`, multiplication by the class `TauCeti.linftyIndicator μ 𝕜 s hs` of its
 indicator agrees with `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`
@@ -363,22 +362,23 @@ theorem adjoint_multiplicationOperator (a : Lp 𝕜 ∞ μ) :
 /-- Pointwise multiplication by essentially bounded scalar functions, bundled as a unital
 ⋆-algebra homomorphism into the bounded operators on `L²`. -/
 def multiplicationStarAlgHom (μ : Measure α) (E : Type*) [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [CompleteSpace E] : Lp 𝕜 ∞ μ →⋆ₐ[𝕜] (Lp E 2 μ →L[𝕜] Lp E 2 μ) :=
-  (operatorMultiplicationStarAlgHom 𝕜 E μ).comp
-    ((StarAlgHom.ofId 𝕜 (E →L[𝕜] E)).compLpTop (continuous_algebraMap 𝕜 (E →L[𝕜] E)) μ)
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] : Lp 𝕜 ∞ μ →⋆ₐ[𝕜] (Lp E 2 μ →L[𝕜] Lp E 2 μ) where
+  toFun := multiplicationOperator
+  map_one' := multiplicationOperator_one
+  map_mul' a b := by
+    rw [← multiplicationOperator_comp_multiplicationOperator, ContinuousLinearMap.mul_def]
+  map_zero' := multiplicationOperator_zero
+  map_add' := multiplicationOperator_add
+  commutes' c := by
+    rw [multiplicationOperator_algebraMap, Algebra.algebraMap_eq_smul_one,
+      ContinuousLinearMap.one_def]
+  map_star' a := by
+    rw [ContinuousLinearMap.star_eq_adjoint, adjoint_multiplicationOperator]
 
 @[simp]
 theorem multiplicationStarAlgHom_apply (a : Lp 𝕜 ∞ μ) :
     multiplicationStarAlgHom μ E a = multiplicationOperator (E := E) a := by
-  ext f
-  rw [multiplicationStarAlgHom, StarAlgHom.comp_apply, operatorMultiplicationStarAlgHom_apply]
-  filter_upwards
-    [operatorMultiplication_ae
-      ((StarAlgHom.ofId 𝕜 (E →L[𝕜] E)).compLpTop (continuous_algebraMap 𝕜 (E →L[𝕜] E)) μ a) f,
-    (StarAlgHom.ofId 𝕜 (E →L[𝕜] E)).coeFn_compLpTop (continuous_algebraMap 𝕜 (E →L[𝕜] E)) a,
-    multiplicationOperator_ae a f] with x hx hcomp hmul
-  rw [hx, hcomp, hmul]
-  simp [Algebra.algebraMap_eq_smul_one]
+  rw [multiplicationStarAlgHom]; rfl
 
 /-- The range of `multiplicationStarAlgHom μ E` as a set equals the range of
 `multiplicationOperator (E := E) (p := 2) (μ := μ)`. -/

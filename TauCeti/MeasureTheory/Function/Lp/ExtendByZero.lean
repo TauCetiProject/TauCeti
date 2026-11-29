@@ -46,6 +46,8 @@ against `μ`, hence against every restriction of `μ`.
   integrating against the original function over `s`.
 * `MeasureTheory.MemLp.of_restrict_of_support_subset`: the unbundled form for the whole space, a
   function supported in `s` and in `Lᵖ(s)` is in `Lᵖ`.
+* `TauCeti.extendByZeroRestrict` and `TauCeti.coeFn_extendByZeroRestrict`: extension by zero
+  from `μ.restrict s` to `μ` as a linear isometry, and its almost-everywhere values.
 * `TauCeti.LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ` and
   `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero`: extension by zero to
   the whole space and restriction (`LpToLpRestrictCLM`) undo each other, the second on functions
@@ -220,6 +222,28 @@ theorem coeFn_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasu
   .trans (.of_forall fun x => coeFn_castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ _ x)
     ((coeFn_extendByZeroLpₗᵢ 𝕜 hs (subset_univ s) f).filter_mono
       (ae_mono Measure.restrict_univ.ge))
+
+variable (μ) in
+/-- **Extension by zero from `Lᵖ(μ.restrict s)` to `Lᵖ(μ)`**, as a linear isometry. -/
+def extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) :
+    Lp F p (μ.restrict s) →ₗᵢ[𝕜] Lp F p μ :=
+  (castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ).toLinearIsometry.comp
+    (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s))
+
+/-- `TauCeti.extendByZeroRestrict` applies `TauCeti.extendByZeroLpₗᵢ` followed by
+`TauCeti.castLpₗᵢ`. -/
+theorem extendByZeroRestrict_apply [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    extendByZeroRestrict 𝕜 μ hs f =
+      castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) f) := by
+  rw [extendByZeroRestrict]; rfl
+
+/-- **The extension by zero from `μ.restrict s` to `μ` is the indicator of the original
+representative.** -/
+theorem coeFn_extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    (extendByZeroRestrict 𝕜 μ hs f : α → F) =ᵐ[μ] s.indicator (f : α → F) :=
+  coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f
 
 /-- **Restricting the extension by zero to the whole space gives back the function.** -/
 theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)

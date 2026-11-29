@@ -274,20 +274,12 @@ theorem indicatorMultiplication_indicatorConstLp {t : Set α} (hs : MeasurableSe
   rw [indicatorMultiplication_apply]
   exact TauCeti.linftyIndicator_smul_indicatorConstLp hs ht hμt v
 
-/-- If `s ⊆ t`, multiplying an `Lᵖ` constant indicator of `t` by the indicator of `s` restricts
-it to `s`. -/
-theorem indicatorMultiplication_indicatorConstLp_of_subset {t : Set α} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (hst : s ⊆ t) (v : E) :
-    indicatorMultiplication 𝕜 p hs (indicatorConstLp p ht hμt v) =
-      indicatorConstLp p hs (measure_ne_top_of_subset hst hμt) v := by
-  rw [indicatorMultiplication_indicatorConstLp]
-  simp [Set.inter_eq_left.mpr hst]
-
 /-- Multiplying an `Lᵖ` constant indicator of `s` by the indicator of `s` fixes it. -/
 @[simp] theorem indicatorMultiplication_indicatorConstLp_self (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (v : E) :
-    indicatorMultiplication 𝕜 p hs (indicatorConstLp p hs hμs v) = indicatorConstLp p hs hμs v :=
-  indicatorMultiplication_indicatorConstLp_of_subset hs hs hμs Set.Subset.rfl v
+    indicatorMultiplication 𝕜 p hs (indicatorConstLp p hs hμs v) = indicatorConstLp p hs hμs v := by
+  rw [indicatorMultiplication_indicatorConstLp]
+  simp
 
 /-- If two finite-measure measurable sets induce the same indicator multiplication operator on
 `Lp E p μ` (for a nontrivial space `E`), then the two sets agree almost everywhere (with no
@@ -345,6 +337,16 @@ theorem _root_.TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM {s : 
   by_cases hxs : x ∈ s
   · simp [hxs, hxR hxs]
   · simp [hxs]
+
+/-- Restricting an `Lᵖ` class to a measurable set `s` and extending back by zero to the whole
+space via `TauCeti.extendByZeroRestrict` equals
+`MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`. -/
+theorem _root_.TauCeti.extendByZeroRestrict_LpToLpRestrictCLM {s : Set α}
+    (hs : MeasurableSet s) (f : Lp E p μ) :
+    TauCeti.extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet (LpToLpRestrictCLM α E 𝕜 μ p s f) =
+      indicatorMultiplication 𝕜 p hs f :=
+  (TauCeti.extendByZeroRestrict_apply 𝕜 hs.nullMeasurableSet _).trans
+    (TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM hs f)
 
 /-- Commuting with `indicatorMultiplication` commutes its action on `Lp` functions. -/
 theorem _root_.Commute.indicatorMultiplication_apply {T : Lp E p μ →L[𝕜] Lp E p μ}

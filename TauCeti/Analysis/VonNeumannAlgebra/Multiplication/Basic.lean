@@ -86,11 +86,13 @@ theorem multiplicationAlgebra_eq_adjoin_holderL (μ : Measure α) :
       adjoin (Set.range ((ContinuousLinearMap.mul ℂ ℂ).holderL μ ∞ 2 2)) := by
   rw [multiplicationAlgebra_eq_adjoin, Lp.holderL_mul_eq_multiplicationOperator]
 
+@[simp]
 theorem multiplicationOperator_mem_multiplicationAlgebra (μ : Measure α) (a : Lp ℂ ∞ μ) :
     Lp.multiplicationOperator a ∈ multiplicationAlgebra μ :=
   subset_adjoin _ ⟨a, rfl⟩
 
 /-- Indicator multiplication by any measurable set `s` lies in `multiplicationAlgebra μ`. -/
+@[simp]
 theorem indicatorMultiplication_mem_multiplicationAlgebra (μ : Measure α) {s : Set α}
     (hs : MeasurableSet s) :
     Lp.indicatorMultiplication (E := ℂ) ℂ 2 hs ∈ multiplicationAlgebra μ := by
@@ -620,8 +622,8 @@ theorem exists_multiplicationAlgebra_isStarProjection_ne_zero_and_mul_eq_and_ne_
   let Q : multiplicationAlgebra μ := multiplicationStarAlgHom μ q
   have hQE : Q * multiplicationStarAlgHom μ eE = Q := by
     dsimp only [Q]
-    rw [← map_mul,
-      TauCeti.linftyIndicator_mul_linftyIndicator_of_subset_left ht hE (hts.trans hsE)]
+    rw [← map_mul, TauCeti.linftyIndicator_mul_linftyIndicator]
+    simp [q, Set.inter_eq_self_of_subset_left (hts.trans hsE)]
   refine ⟨Q, (TauCeti.isStarProjection_linftyIndicator (μ := μ) (R := ℂ) ht).map
     (multiplicationStarAlgHom μ), ?_, ?_, ?_⟩
   · intro hQ0
@@ -634,7 +636,8 @@ theorem exists_multiplicationAlgebra_isStarProjection_ne_zero_and_mul_eq_and_ne_
     exact hμt_pos.ne' ((TauCeti.linftyIndicator_eq_zero_iff ht).mp hq0)
   · have hQS : Q * multiplicationStarAlgHom μ es = Q := by
       dsimp only [Q]
-      rw [← map_mul, TauCeti.linftyIndicator_mul_linftyIndicator_of_subset_left ht hs hts]
+      rw [← map_mul, TauCeti.linftyIndicator_mul_linftyIndicator]
+      simp [q, Set.inter_eq_self_of_subset_left hts]
     calc Q * P = (Q * multiplicationStarAlgHom μ eE) * P := by rw [hQE]
       _ = Q * (P * multiplicationStarAlgHom μ eE) := by rw [mul_assoc, mul_comm _ P]
       _ = Q := by rw [hPE, hQS]
