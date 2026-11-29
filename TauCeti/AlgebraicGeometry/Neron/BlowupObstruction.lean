@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Neron.MappingProperty
-public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+public import TauCeti.AlgebraicGeometry.Blowup.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Over
 
 /-!
