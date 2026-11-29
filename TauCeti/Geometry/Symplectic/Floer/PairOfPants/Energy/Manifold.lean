@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Integrable
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Order.Filter.Basic
 
 /-!
 # The energy identity and topological energy bound for a Floer pair of pants in a manifold

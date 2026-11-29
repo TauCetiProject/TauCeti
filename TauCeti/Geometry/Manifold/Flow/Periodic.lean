@@ -283,26 +283,24 @@ theorem exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at {F : Type*} [Norm
 
 /-- **Isolated periodic solutions read through `e`.** In the setting of
 `TauCeti.exists_mem_periodicSolutions_comp_eq`, suppose that the `T`-periodic solutions of `X` in
-`K` satisfying a side condition `R (e ∘ x)` are isolated: for each such solution `x`, every
-`T`-periodic solution in `K` satisfying `R (e ∘ x')` and starting close enough to `x 0` is `x`.
-Then every `T`-periodic solution `y` of `y' = Y(t, y)` with values in `e(K)` satisfying `R y` is
-isolated in the uniform distance among the `T`-periodic solutions with values in `e(K)` satisfying
-`R`. -/
+`K` are isolated: for each such solution `x`, every `T`-periodic solution in `K` starting close
+enough to `x 0` is `x`. Then every `T`-periodic solution `y` of `y' = Y(t, y)` with values in
+`e(K)` is isolated in the uniform distance among the `T`-periodic solutions with values in
+`e(K)`. -/
 theorem exists_pos_forall_eq_of_forall_dist_lt_of_mem_image {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [FiniteDimensional ℝ F] {e : M → F} {K : Set M} (hK : IsCompact K)
     (he_inj : InjOn e K) (hde : ∀ p ∈ K, Injective (mvfderiv I e p))
     {Y : ℝ → F → F} (hY : ∀ t, ∀ p ∈ K, Y t (e p) = mvfderiv I e p (X t p))
-    {R : (ℝ → F) → Prop}
-    (hiso : ∀ x ∈ periodicSolutions X T, (∀ t, x t ∈ K) → R (e ∘ x) →
-      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions X T, (∀ t, x' t ∈ K) → R (e ∘ x') →
-        x' 0 = p → x' = x)
+    (hiso : ∀ x ∈ periodicSolutions X T, (∀ t, x t ∈ K) →
+      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions X T, (∀ t, x' t ∈ K) → x' 0 = p → x' = x)
     {y : ℝ → F} (hyper : Periodic y T) (hy : ∀ t, HasDerivAt y (Y t (y t)) t)
-    (hyK : ∀ t, y t ∈ e '' K) (hRy : R y) :
+    (hyK : ∀ t, y t ∈ e '' K) :
     ∃ ε > 0, ∀ y' : ℝ → F, Periodic y' T → (∀ t, HasDerivAt y' (Y t (y' t)) t) →
-      (∀ t, y' t ∈ e '' K) → R y' → (∀ t, dist (y' t) (y t) < ε) → y' = y := by
+      (∀ t, y' t ∈ e '' K) → (∀ t, dist (y' t) (y t) < ε) → y' = y := by
   obtain ⟨x, hx, hxK, rfl⟩ := exists_mem_periodicSolutions_comp_eq hK he_inj hde hY hyper hy hyK
-  exact exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at hK he_inj hde hY hxK
-    (hiso x hx hxK hRy)
+  obtain ⟨ε, hε, h⟩ := exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at hK he_inj hde hY hxK
+    (R := fun _ ↦ True) ((hiso x hx hxK).mono fun _ hp x' hx' hx'K _ ↦ hp x' hx' hx'K)
+  exact ⟨ε, hε, fun y' hy'per hy' hy'K ↦ h y' hy'per hy' hy'K trivial⟩
 
 /-- The **contractible** `T`-periodic solutions of `X`: the `T`-periodic solutions `γ` whose loop
 `ℝ ⧸ Tℤ → M`, `t ↦ γ t`, is null-homotopic. -/

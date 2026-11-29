@@ -949,8 +949,9 @@ private theorem contDiffOn_perturbation_comp
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (v : ℂ) :
     ContDiffOn ℝ 1 (fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v)
       thricePuncturedSphereReal :=
-  contMDiffOn_iff_contDiffOn.mp ((contMDiffOn_perturbation hK v).comp
-    (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
+  contMDiffOn_iff_contDiffOn.mp
+    ((contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).comp
+      (contMDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩)
 
 /-- On `S`, the energy density plus the curvature is the symplectic area density plus the
 exterior derivative `∂_s(K_t(u)) - ∂_t(K_s(u))` of the one-form `K(u)`. -/
@@ -972,8 +973,9 @@ private theorem IsNondegenerate.floerEnergyDensity_add_hamiltonianCurvature_eq
             stdComplexLineReal -
           fderiv ℝ (fun w ↦ K (Complex.equivRealProdCLM.symm w) (u w) 1) z stdComplexLineImag) := by
   have hzS : (z, u z) ∈ thricePuncturedSphereReal ×ˢ (univ : Set M) := ⟨hz, mem_univ _⟩
-  have hKz (v : ℂ) := ((contMDiffOn_perturbation hK v).contMDiffAt
-    ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
+  have hKz (v : ℂ) :=
+    ((contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt hK v).contMDiffAt
+      ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds hzS)).mdifferentiableAt
       one_ne_zero
   rw [hω.floerEnergyDensity_eq ((hu.contMDiffAt
     (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero) (hKz 1)

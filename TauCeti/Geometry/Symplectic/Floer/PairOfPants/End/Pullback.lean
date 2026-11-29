@@ -579,24 +579,6 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Punctu
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right T₀ 0).trans_lt hζ))
     R hs hst
 
-/-- The components of a datum which is `C¹` on `S × M`, read in real coordinates, are `C¹`
-jointly in the domain point of `S` and the target point. -/
-theorem _root_.TauCeti.Floer.contMDiffOn_perturbation {E G M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
-    [ChartedSpace G M] {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) (v : ℂ) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ, ℂ).prod I) 1
-      (fun p : (ℝ × ℝ) × M ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x) :=
-    (Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _ contMDiffAt_fst).prodMk
-      contMDiffAt_snd
-  exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
-    contMDiffAt_const).contMDiffWithinAt
-
 /-- **The Floer energy density of a `C¹` map into a manifold is a.e. strongly measurable.**
 If `K` is `C¹` on `S × M` and `u` is `C¹` on `S`, the energy density is continuous on `S` and hence
 a.e. strongly measurable on `ℝ × ℝ`. -/
@@ -613,12 +595,13 @@ theorem IsNondegenerate.aestronglyMeasurable_floerEnergyDensity [FiniteDimension
         (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M))
       (thricePuncturedSphereReal ×ˢ univ) := fun q hq ↦
     (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
-      simpa using (contMDiffOn_perturbation hK v).contMDiffAt
+      simpa using (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
+        hK v).contMDiffAt
         ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
           hq))).continuousAt.continuousWithinAt
   rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
-  exact ω.aestronglyMeasurable_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hX 1)
-    (hX Complex.I)
+  exact (ω.continuousOn_floerEnergyDensity isOpen_thricePuncturedSphereReal hu (hX 1)
+    (hX Complex.I)).aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet
 
 end SmoothTwoForm
 

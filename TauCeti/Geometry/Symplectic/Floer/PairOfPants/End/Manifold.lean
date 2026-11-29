@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Homotopy
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Order.Filter.Basic
-import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Homotopy.AddCircle
 
 /-!
 # Asymptotic orbits and convergence at the ends of a Floer pair of pants in a manifold
@@ -162,7 +160,7 @@ theorem mem_contractiblePeriodicSolutions_comp_endSign_mul {q : Puncture} {x : �
   obtain ⟨hx, hg⟩ := mem_contractiblePeriodicSolutions.1 hx
   exact mem_contractiblePeriodicSolutions.2
     ⟨mem_periodicSolutions_comp_endSign_mul hx,
-      (exists_nullhomotopic_comp_endSign_mul_iff (q := q)).2 hg⟩
+      (ContinuousMap.exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg⟩
 
 /-- A curve `x` is a contractible `1`-periodic orbit of the positive end Hamiltonian `H'_q` if and
 only if `t ↦ x(±t)` is a contractible `1`-periodic orbit of `H_q`. -/
@@ -215,7 +213,8 @@ private theorem mem_contractible_endChart {F : Type*} [UniformSpace F] [T2Space 
     (hconv : TendstoUniformly (fun i t ↦ e (u (endChart q (q.endSign * r i, t)))) (e ∘ y) l) :
     y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
   obtain ⟨s₀, hs₀, hg₀⟩ := hnull
-  obtain ⟨g₀, hg₀_null, hg₀_eq⟩ := exists_nullhomotopic_comp_endSign_mul_iff (q := q).2 hg₀
+  obtain ⟨g₀, hg₀_null, hg₀_eq⟩ :=
+    (ContinuousMap.exists_nullhomotopic_comp_mul_iff (abs_endSign (q := q))).2 hg₀
   have hnull' : ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = (u ∘ positiveEndChart q) (s, t) :=
     ⟨s₀, hs₀, g₀, hg₀_null, fun t ↦
@@ -346,9 +345,9 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCom
   have hJcU : ∀ z ∈ U, ∀ v,
       c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z v) := by
     rintro _ ⟨ζ, hζ, rfl⟩ v
-    exact forall_positiveEndChart_of_mem_Ioi_prod_Icc
-      (P := fun p ↦ ∀ v, c * ‖mvfderiv I e (u p) v‖ ^ 2 ≤ hω.symplecticFormAt (u p) v (J p v))
-      hJc ((le_max_left b 0).trans_lt hζ.1) v
+    obtain ⟨t', ht', ht⟩ := Periodic.exists_mem_Ico₀ (f := fun t ↦ positiveEndChart q (ζ.1, t))
+      (positiveEndChart_add_one q ζ.1) zero_lt_one ζ.2
+    exact ht ▸ hJc (ζ.1, t') ⟨(le_max_left b 0).trans_lt hζ.1, Ico_subset_Icc_self ht'⟩ v
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs
     he hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) J hc hJcU hfloer
     (ne_top_of_le_ne_top hE (lintegral_mono_set hUS))

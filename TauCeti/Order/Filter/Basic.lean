@@ -21,10 +21,6 @@ inclusion.
 * `Filter.isCodirectedOrder_mem`: the members of a filter are codirected under inclusion.
 * `Filter.le_of_eventually_le_and_le`: bounds `a ≤ f x ≤ b` holding eventually along a nontrivial
   filter force `a ≤ b`.
-* `TauCeti.forall_mem_eventually_eq_of_forall_eventually_eq`: eventual isolation within a set
-  along an indexed filter persists under any side predicate `R`.
-* `TauCeti.forall_mem_eventually_eq_of_forall_mem`: isolation within a subset `P` containing all
-  elements of `Q` satisfying `R` in `K` implies isolation within `Q` under `R`.
 * `Filter.eventually_mem_map_val`: along the image of a filter on a subtype `s`, points eventually
   lie in `s`.
 * `Equiv.symm_comp_eventuallyEq_iff`: the eventual form of `Equiv.symm_comp_eq`, which moves an
@@ -65,30 +61,3 @@ theorem symm_comp_eventuallyEq_iff (e : β ≃ γ) {l : Filter α} {f : α → �
   Filter.eventually_congr <| .of_forall fun _ ↦ e.symm_apply_eq
 
 end Equiv
-
-namespace TauCeti
-
-/-- Isolation within `P` in `K` at `t₀` along a filter `l x` implies isolation within `P` in `K`
-under any side predicate `R`. -/
-theorem forall_mem_eventually_eq_of_forall_eventually_eq {ι α : Type*} {P : Set (ι → α)}
-    {K : Set α} {R : (ι → α) → Prop} {t₀ : ι} {l : (ι → α) → Filter α}
-    (hiso : ∀ x ∈ P, (∀ t, x t ∈ K) →
-      ∀ᶠ p in l x, ∀ y ∈ P, (∀ t, y t ∈ K) → y t₀ = p → y = x) :
-    ∀ x ∈ P, (∀ t, x t ∈ K) → R x →
-      ∀ᶠ p in l x, ∀ y ∈ P, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x :=
-  fun x hx hxK _ ↦ (hiso x hx hxK).mono fun _ hp y hy hyK _ ↦ hp y hy hyK
-
-/-- If every element of `Q` in `K` satisfying a side predicate `R` belongs to a subset `P`, then
-isolation at `t₀` within `P` in `K` under `R` along `l x` implies isolation at `t₀` within `Q` in
-`K` under `R`. -/
-theorem forall_mem_eventually_eq_of_forall_mem {ι α : Type*} {Q P : Set (ι → α)}
-    {K : Set α} {R : (ι → α) → Prop} {t₀ : ι} {l : (ι → α) → Filter α}
-    (hP : ∀ x ∈ Q, (∀ t, x t ∈ K) → R x → x ∈ P)
-    (hiso : ∀ x ∈ P, (∀ t, x t ∈ K) → R x →
-      ∀ᶠ p in l x, ∀ y ∈ P, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x) :
-    ∀ x ∈ Q, (∀ t, x t ∈ K) → R x →
-      ∀ᶠ p in l x, ∀ y ∈ Q, (∀ t, y t ∈ K) → R y → y t₀ = p → y = x :=
-  fun x hx hxK hRx ↦ (hiso x (hP x hx hxK hRx) hxK hRx).mono fun _ hp y hy hyK hRy ↦
-    hp y (hP y hy hyK hRy) hyK hRy
-
-end TauCeti

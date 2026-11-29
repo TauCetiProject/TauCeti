@@ -73,6 +73,8 @@ Through the winding number (`AddCircle.windingNumber`), the loop `t ↦ n • (t
   unchanged by a monotone change of time.
 * `ContinuousMap.Nullhomotopic.exists_addCircle_comp_mul`: a null-homotopic loop run at constant
   nonzero speed is null-homotopic.
+* `ContinuousMap.exists_nullhomotopic_comp_mul_iff`: reparametrizing by `t ↦ a * t` with `|a| = 1`
+  preserves descending to a null-homotopic map `AddCircle 1 → X`.
 * `IsPathConnected.exists_nullhomotopic_addCircle_of_periodic`: in a continuous family of
   `T`-periodic curves indexed by a path-connected set, if one curve is contractible as a map from
   `AddCircle T`, then every curve in the family is.
@@ -174,6 +176,25 @@ theorem Nullhomotopic.exists_addCircle_comp_mul {T a : ℝ} (hT : T ≠ 0) (ha :
       abs_of_neg ha', mul_neg, neg_neg]
   · refine ⟨g.comp e, hg.comp_left _, fun t ↦ ?_⟩
     rw [comp_apply, he, abs_of_pos ha']
+
+/-- Reparametrizing a curve by `t ↦ a * t` with `|a| = 1` preserves descending to a
+null-homotopic map `AddCircle 1 → X`. -/
+theorem exists_nullhomotopic_comp_mul_iff {γ : ℝ → X} {a : ℝ} (ha : |a| = 1) :
+    (∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ (a * t)) ↔
+      ∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = γ t := by
+  have ha0 : a ≠ 0 := abs_ne_zero.1 (by simp [ha])
+  have haa : a * a = 1 := by
+    rcases abs_eq zero_le_one |>.1 ha with rfl | rfl <;> norm_num
+  have fwd {δ : ℝ → X}
+      (h : ∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = δ t) :
+      ∃ g : C(AddCircle (1 : ℝ), X), g.Nullhomotopic ∧ ∀ t : ℝ, g t = δ (a * t) := by
+    obtain ⟨g, hg, hgδ⟩ := h
+    have hex := hg.exists_addCircle_comp_mul one_ne_zero ha0
+    rw [ha, div_one] at hex
+    obtain ⟨g', hg', hg'g⟩ := hex
+    exact ⟨g', hg', fun t ↦ (hg'g t).trans (by rw [mul_comm, hgδ])⟩
+  refine ⟨fun h ↦ ?_, fwd⟩
+  simpa only [← mul_assoc, haa, one_mul] using fwd h
 
 end ContinuousMap
 

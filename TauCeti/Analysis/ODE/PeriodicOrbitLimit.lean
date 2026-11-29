@@ -752,6 +752,22 @@ theorem eventually_exists_mem_Icc_integral_norm_sq_sliceDefect_lt
   exact exists_mem_Icc_integral_norm_sq_sliceDefect_lt hu hX has (le_add_of_nonneg_right hε.le)
     (by rwa [add_sub_cancel_left])
 
+/-- A `C¹` map on `(a, ∞) × ℝ` with `‖fderiv ℝ u z‖ ≤ C` satisfies `0 ≤ C`, is `C`-Lipschitz on
+`(a, ∞) × ℝ`, and each slice `s ↦ u (s, t)` is `C`-Lipschitz on `(a, ∞)`. -/
+private theorem lipschitzOnWith_halfCylinder (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ))
+    (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C) :
+    0 ≤ C ∧ LipschitzOnWith C.toNNReal u (Ioi a ×ˢ univ) ∧
+      ∀ t : ℝ, LipschitzOnWith C.toNNReal (fun s ↦ u (s, t)) (Ioi a) := by
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (a + 1, 0) ⟨lt_add_one a, trivial⟩)
+  have hL : LipschitzOnWith C.toNNReal u (Ioi a ×ˢ univ) :=
+    ((convex_Ioi a).prod convex_univ).lipschitzOnWith_of_nnNorm_fderiv_le
+      (fun z hz ↦ (hu.differentiableOn one_ne_zero).differentiableAt
+        ((isOpen_Ioi.prod isOpen_univ).mem_nhds hz))
+      fun z hz ↦ (Real.le_toNNReal_iff_coe_le hC0).2 (hC z hz)
+  refine ⟨hC0, hL, fun t ↦ ?_⟩
+  simpa [Function.comp_def] using
+    hL.comp (LipschitzWith.prodMk_right t).lipschitzOnWith fun s hs ↦ ⟨hs, trivial⟩
+
 /-- Near a cluster point `y` of the loops in the topology of uniform convergence there are loops
 with arbitrarily small defect: some loops at `σ_n → ∞`, with `σ_n > a`, converge uniformly to `y`
 while their squared defect integrals tend to `0`. -/
@@ -763,17 +779,9 @@ theorem exists_tendstoUniformly_of_mapClusterPt (hu : ContDiffOn ℝ 1 u (Ioi a 
     ∃ σ : ℕ → ℝ, (∀ n, a < σ n) ∧ Tendsto σ atTop atTop ∧
       Tendsto (fun n ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (σ n, t)‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformly (fun n t ↦ u (σ n, t)) (UniformFun.toFun y) atTop := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (a + 1, 0) ⟨lt_add_one a, trivial⟩)
-  -- By the mean value inequality on the convex half-cylinder, `u` is `C`-Lipschitz, and so is
-  -- each of its slices `s ↦ u (s, t)`.
-  have hL : LipschitzOnWith C.toNNReal u (Ioi a ×ˢ univ) :=
-    ((convex_Ioi a).prod convex_univ).lipschitzOnWith_of_nnNorm_fderiv_le
-      (fun z hz ↦ (hu.differentiableOn one_ne_zero).differentiableAt
-        ((isOpen_Ioi.prod isOpen_univ).mem_nhds hz))
-      fun z hz ↦ (Real.le_toNNReal_iff_coe_le hC0).2 (hC z hz)
-  have hLs (t : ℝ) : LipschitzOnWith C.toNNReal (fun s ↦ u (s, t)) (Ioi a) := by
-    simpa [Function.comp_def] using
-      hL.comp (LipschitzWith.prodMk_right t).lipschitzOnWith fun s hs ↦ ⟨hs, trivial⟩
+  -- By the mean value inequality on the convex half-cylinder, each slice `s ↦ u (s, t)` is
+  -- `C`-Lipschitz.
+  obtain ⟨hC0, -, hLs⟩ := lipschitzOnWith_halfCylinder hu hC
   -- For each `n`, a late loop uniformly `1 / (n + 1)`-close to `y`, and a loop with small defect
   -- at most `1 / (n + 1)` later.
   have hsel : ∀ n : ℕ, ∃ s σ : ℝ, a < s ∧ (n : ℝ) ≤ s ∧ σ ∈ Icc s (s + 1 / (n + 1)) ∧
@@ -870,6 +878,47 @@ theorem norm_fderiv_le_of_periodic (hper : ∀ s, a < s → Periodic (fun t ↦ 
   refine hC _ ⟨by simpa only [Prod.fst_add, add_zero] using hz.1, ?_, ?_⟩ <;>
     simp only [Prod.snd_add] <;> linarith [Int.floor_le z.2, Int.lt_floor_add_one z.2]
 
+/-- Shared compact loop set `S`, continuity of the slice curve `ℓ`, and cluster-point membership
+and regularity for the whole-end convergence proofs. -/
+private theorem mapClusterPt_setup (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ))
+    (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1) (hK : IsCompact K)
+    (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
+    (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
+    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
+    (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C) :
+    let S : Set (ℝ →ᵤ V) := {f | Periodic (UniformFun.toFun f) 1 ∧
+      (∀ t, UniformFun.toFun f t ∈ K) ∧ LipschitzWith C.toNNReal (UniformFun.toFun f)}
+    let ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
+    IsCompact S ∧ MapsTo ℓ (Ici (a + 1)) S ∧ ContinuousOn ℓ (Ici (a + 1)) ∧
+      ∀ f, MapClusterPt f atTop ℓ →
+        Periodic (UniformFun.toFun f) 1 ∧
+          (∀ t, HasDerivAt (UniformFun.toFun f) (X t (UniformFun.toFun f t)) t) ∧
+          (∀ t, UniformFun.toFun f t ∈ K) ∧
+          ∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
+            TendstoUniformly (fun n t ↦ u (φ n, t)) (UniformFun.toFun f) atTop := by
+  obtain ⟨-, hL, hLs⟩ := lipschitzOnWith_halfCylinder hu hC
+  let S : Set (ℝ →ᵤ V) := {f | Periodic (UniformFun.toFun f) 1 ∧
+    (∀ t, UniformFun.toFun f t ∈ K) ∧ LipschitzWith C.toNNReal (UniformFun.toFun f)}
+  let ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
+  have hScpt : IsCompact S := isCompact_setOf_periodic_lipschitzWith hK C.toNNReal
+  have hmaps : MapsTo ℓ (Ici (a + 1)) S := fun s hs ↦
+    have has : a < s := (lt_add_one a).trans_le hs
+    ⟨hper s has, huK s has, by
+      have h := hL.comp (LipschitzWith.prodMk_left s).lipschitzOnWith
+        fun t (_ : t ∈ univ) ↦ ⟨has, trivial⟩
+      rwa [lipschitzOnWith_univ, mul_one] at h⟩
+  have hcont : ContinuousOn ℓ (Ici (a + 1)) :=
+    LipschitzOnWith.continuousOn (K := C.toNNReal) fun s hs s' hs' ↦
+      UniformFun.edist_le.2 fun t ↦ hLs t ((lt_add_one a).trans_le hs) ((lt_add_one a).trans_le hs')
+  refine ⟨hScpt, hmaps, hcont, fun f hf ↦ ?_⟩
+  have hfS : f ∈ S := closure_minimal hmaps.image_subset hScpt.isClosed
+    (mem_iInter.1 ((setOf_mapClusterPt_atTop_eq_iInter ℓ (a + 1)).subset hf)
+      ⟨a + 1, mem_Ici.2 le_rfl⟩)
+  obtain ⟨hfper, hf', hφ⟩ :=
+    periodic_and_hasDerivAt_and_exists_tendstoUniformly_of_mapClusterPt
+      hu hper hK huK hX hXper hfin hC hf
+  exact ⟨hfper, hf', hfS.2.1, hφ⟩
+
 /-- **Convergence of the loops when uniform cluster-point orbits are isolated.** Let `X` be a
 continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
 `s > a`, with derivative bounded by `C` and with `1`-periodic loops `t ↦ u(s, t)` in a compact set
@@ -892,61 +941,23 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt
         (∀ t, dist (y t) (x t) < ε) → y = x) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
       TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (a + 1, 0) ⟨lt_add_one a, trivial⟩)
-  -- By the mean value inequality on the convex half-cylinder, `u` is `C`-Lipschitz.
-  have hL : LipschitzOnWith C.toNNReal u (Ioi a ×ˢ univ) :=
-    ((convex_Ioi a).prod convex_univ).lipschitzOnWith_of_nnNorm_fderiv_le
-      (fun z hz ↦ (hu.differentiableOn one_ne_zero).differentiableAt
-        ((isOpen_Ioi.prod isOpen_univ).mem_nhds hz))
-      fun z hz ↦ (Real.le_toNNReal_iff_coe_le hC0).2 (hC z hz)
+  obtain ⟨hScpt, hmaps, hcont, hO⟩ := mapClusterPt_setup hu hper hK huK hX hXper hfin hC
   set ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
-  -- The loops lie in the set `S` of `1`-periodic, `C`-Lipschitz loops in `K`, which is compact by
-  -- the Arzelà–Ascoli theorem.
-  set S : Set (ℝ →ᵤ V) := {f | Periodic (UniformFun.toFun f) 1 ∧ (∀ t, UniformFun.toFun f t ∈ K) ∧
-    LipschitzWith C.toNNReal (UniformFun.toFun f)}
-  have hScpt : IsCompact S := isCompact_setOf_periodic_lipschitzWith hK C.toNNReal
-  have hmaps : MapsTo ℓ (Ici (a + 1)) S := fun s hs ↦
-    have has : a < s := (lt_add_one a).trans_le hs
-    ⟨hper s has, huK s has, by
-      have h := hL.comp (LipschitzWith.prodMk_left s).lipschitzOnWith
-        fun t (_ : t ∈ univ) ↦ ⟨has, trivial⟩
-      rw [lipschitzOnWith_univ, mul_one] at h
-      exact h⟩
-  -- The loops depend `C`-Lipschitz continuously on `s`.
-  have hcont : ContinuousOn ℓ (Ici (a + 1)) := by
-    refine LipschitzOnWith.continuousOn (K := C.toNNReal) fun s hs s' hs' ↦
-      UniformFun.edist_le.2 fun t ↦ ?_
-    have hLs : LipschitzOnWith C.toNNReal (fun s ↦ u (s, t)) (Ioi a) := by
-      simpa [Function.comp_def] using
-        hL.comp (LipschitzWith.prodMk_right t).lipschitzOnWith fun s hs ↦ ⟨hs, trivial⟩
-    exact hLs ((lt_add_one a).trans_le hs) ((lt_add_one a).trans_le hs')
-  -- Its ω-limit points are periodic solutions in `K`, and these are isolated from each other.
   set O : Set (ℝ →ᵤ V) := {f | MapClusterPt f atTop ℓ}
-  have hO : ∀ f ∈ O, Periodic (UniformFun.toFun f) 1 ∧
-      (∀ t, HasDerivAt (UniformFun.toFun f) (X t (UniformFun.toFun f t)) t) ∧
-      ∀ t, UniformFun.toFun f t ∈ K := by
-    intro f hf
-    have hfS : f ∈ S := by
-      have h := (setOf_mapClusterPt_atTop_eq_iInter ℓ (a + 1)).subset hf
-      exact closure_minimal hmaps.image_subset hScpt.isClosed
-        (mem_iInter.1 h ⟨a + 1, mem_Ici.2 le_rfl⟩)
-    obtain ⟨hfper, hf'⟩ :=
-      periodic_and_hasDerivAt_of_mapClusterPt hu hper hK huK hX hXper hfin hC hf
-    exact ⟨hfper, hf', hfS.2.1⟩
   have hdisc : IsDiscrete O := by
     refine isDiscrete_iff_forall_mem_exists_isOpen.2 fun x hx ↦ ?_
-    obtain ⟨hxper, hx', hxK⟩ := hO x hx
+    obtain ⟨hxper, hx', hxK, -⟩ := hO x hx
     obtain ⟨ε, hε, hxε⟩ := hiso _ hxper hx' hxK hx
     refine ⟨Metric.eball x (ENNReal.ofReal ε), Metric.isOpen_eball, ?_⟩
     refine Subset.antisymm (fun y ⟨hyx, hy⟩ ↦ ?_) ?_
-    · obtain ⟨hyper, hy', hyK⟩ := hO y hy
+    · obtain ⟨hyper, hy', hyK, -⟩ := hO y hy
       exact hxε _ hyper hy' hyK hy fun t ↦
         edist_lt_ofReal.1 ((UniformFun.edist_le.1 le_rfl t).trans_lt hyx)
     · rintro y rfl
       exact ⟨Metric.mem_eball_self (ENNReal.ofReal_pos.2 hε), hx⟩
   obtain ⟨x, hxO, hx⟩ := exists_tendsto_atTop_of_setOf_mapClusterPt_subset_of_isTotallyDisconnected
     hScpt hcont hmaps hdisc.isTotallyDisconnected Subset.rfl
-  obtain ⟨hxper, hx', _⟩ := hO x hxO
+  obtain ⟨hxper, hx', -⟩ := hO x hxO
   exact ⟨UniformFun.toFun x, hxper, hx', UniformFun.tendsto_iff_tendstoUniformly.1 hx⟩
 
 /-- **Convergence of the loops to a witnessed isolated subsequential uniform-limit periodic
@@ -974,30 +985,8 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
       TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
   obtain ⟨x, hxper, hx, _, ⟨φ, _, hφtop, hux⟩, ε, hε, hxε⟩ := hiso
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (a + 1, 0) ⟨lt_add_one a, trivial⟩)
-  have hL : LipschitzOnWith C.toNNReal u (Ioi a ×ˢ univ) :=
-    ((convex_Ioi a).prod convex_univ).lipschitzOnWith_of_nnNorm_fderiv_le
-      (fun z hz ↦ (hu.differentiableOn one_ne_zero).differentiableAt
-        ((isOpen_Ioi.prod isOpen_univ).mem_nhds hz))
-      fun z hz ↦ (Real.le_toNNReal_iff_coe_le hC0).2 (hC z hz)
+  obtain ⟨hScpt, hmaps, hcont, hO⟩ := mapClusterPt_setup hu hper hK huK hX hXper hfin hC
   set ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
-  set S : Set (ℝ →ᵤ V) := {f | Periodic (UniformFun.toFun f) 1 ∧ (∀ t, UniformFun.toFun f t ∈ K) ∧
-    LipschitzWith C.toNNReal (UniformFun.toFun f)}
-  have hScpt : IsCompact S := isCompact_setOf_periodic_lipschitzWith hK C.toNNReal
-  have hmaps : MapsTo ℓ (Ici (a + 1)) S := fun s hs ↦
-    have has : a < s := (lt_add_one a).trans_le hs
-    ⟨hper s has, huK s has, by
-      have h := hL.comp (LipschitzWith.prodMk_left s).lipschitzOnWith
-        fun t (_ : t ∈ univ) ↦ ⟨has, trivial⟩
-      rw [lipschitzOnWith_univ, mul_one] at h
-      exact h⟩
-  have hcont : ContinuousOn ℓ (Ici (a + 1)) := by
-    refine LipschitzOnWith.continuousOn (K := C.toNNReal) fun s hs s' hs' ↦
-      UniformFun.edist_le.2 fun t ↦ ?_
-    have hLs : LipschitzOnWith C.toNNReal (fun s ↦ u (s, t)) (Ioi a) := by
-      simpa [Function.comp_def] using
-        hL.comp (LipschitzWith.prodMk_right t).lipschitzOnWith fun s hs ↦ ⟨hs, trivial⟩
-    exact hLs ((lt_add_one a).trans_le hs) ((lt_add_one a).trans_le hs')
   -- `UniformFun.ofFun x` lies in the preconnected ω-limit set `O`, and is isolated in `O`.
   set O : Set (ℝ →ᵤ V) := {f | MapClusterPt f atTop ℓ}
   set f₀ : ℝ →ᵤ V := UniformFun.ofFun x
@@ -1005,13 +994,8 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
     (UniformFun.tendsto_iff_tendstoUniformly.2 hux).mapClusterPt.of_comp hφtop
   have hball : ∀ f ∈ O, f ∈ Metric.eball f₀ (ENNReal.ofReal ε) → f = f₀ := by
     intro f hfO hfU
-    have hfS : f ∈ S := closure_minimal hmaps.image_subset hScpt.isClosed
-      (mem_iInter.1 ((setOf_mapClusterPt_atTop_eq_iInter ℓ (a + 1)).subset hfO)
-        ⟨a + 1, mem_Ici.2 le_rfl⟩)
-    obtain ⟨hfper, hf', hψ⟩ :=
-      periodic_and_hasDerivAt_and_exists_tendstoUniformly_of_mapClusterPt
-        hu hper hK huK hX hXper hfin hC hfO
-    exact hxε _ hfper hf' hfS.2.1 hψ fun t ↦
+    obtain ⟨hfper, hf', hfK, hψ⟩ := hO f hfO
+    exact hxε _ hfper hf' hfK hψ fun t ↦
       edist_lt_ofReal.1 ((UniformFun.edist_le.1 le_rfl t).trans_lt hfU)
   -- Since `O` is preconnected and meets the open ball of radius `ε / 2` around `f₀`, `O = {f₀}`.
   have hsub : O ⊆ Metric.eball f₀ (ENNReal.ofReal (ε / 2)) := by
@@ -1026,11 +1010,10 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
         ENNReal.ofReal_lt_ofReal_iff hε |>.2 (half_lt_self hε)
       by_contra! hle
       exact absurd hcl ((lt_of_lt_of_le hlt hle).not_ge)
-  have hunique : ∀ f ∈ S, MapClusterPt f atTop ℓ → f = f₀ := fun f _ hfO ↦
-    hball f hfO (lt_of_lt_of_le (hsub hfO) (ENNReal.ofReal_le_ofReal (half_le_self hε.le)))
-  have hev : ∀ᶠ s in atTop, ℓ s ∈ S := (eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs
   exact ⟨x, hxper, hx, UniformFun.tendsto_iff_tendstoUniformly.1
-    (hScpt.tendsto_nhds_of_unique_mapClusterPt hev hunique)⟩
+    (hScpt.tendsto_nhds_of_unique_mapClusterPt
+      ((eventually_ge_atTop (a + 1)).mono fun s hs ↦ hmaps hs) fun f _ hfO ↦
+        hball f hfO (lt_of_lt_of_le (hsub hfO) (ENNReal.ofReal_le_ofReal (half_le_self hε.le))))⟩
 
 /-- **Convergence of the loops to an isolated periodic solution.** Let `X` be a continuous,
 `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder `s > a`, with

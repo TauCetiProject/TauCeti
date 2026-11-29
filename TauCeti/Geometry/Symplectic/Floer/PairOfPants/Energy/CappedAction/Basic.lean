@@ -149,10 +149,8 @@ theorem tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_tendsto
           ∑ q, q.endSign * h q)) := by
   have hsum : Tendsto (fun σ : ℝ ↦ ∑ q : Puncture,
       q.endSign * ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t))))
-      atTop (𝓝 (∑ q : Puncture, q.endSign * h q)) := by
-    simp_rw [Puncture.sum_univ]
-    exact (((hh Puncture.zero).const_mul _).add ((hh Puncture.one).const_mul _)).add
-      ((hh Puncture.inf).const_mul _)
+      atTop (𝓝 (∑ q : Puncture, q.endSign * h q)) :=
+    tendsto_finsetSum Finset.univ fun q _ ↦ (hh q).const_mul q.endSign
   refine ((tendsto_setIntegral_truncation hA).add hsum).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
   exact
