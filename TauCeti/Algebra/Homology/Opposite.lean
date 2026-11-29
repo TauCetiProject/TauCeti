@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Opposite
 
 /-!
-# Opposite complexes: cycles and naturality of the homology of an unopposite complex
+# Naturality of the homology of an unopposite complex
 
 For a homological complex `K` in an opposite category `Vᵒᵖ`, Mathlib identifies the homology of
 the complex `K.unop` in `V` with the unopposite of the homology of `K`
@@ -20,14 +20,8 @@ It is what lets a morphism of chain complexes of projectives, read through the c
 functor `Hom(-, Y)`, be compared with the induced map on the cohomology of the `Hom`-complexes:
 Mathlib's computation of `Ext` from a projective resolution passes through `homologyUnop`.
 
-Mathlib also identifies the cycles of `K.op` in degree `i` with the opposite of the opcycles of
-`K` (`HomologicalComplex.cyclesOpIso`). Under this identification the inclusion of the cycles of
-`K.op` is the opposite of the projection of `K` onto its opcycles.
-
 ## Main results
 
-* `HomologicalComplex.cyclesOpIso_inv_op_iCycles`: the inverse of `cyclesOpIso`, followed by
-  the inclusion of the cycles of `K.op`, is the opposite of the projection onto the opcycles.
 * `TauCeti.HomologicalComplex.homologyUnop_inv_naturality`: the inverse of `homologyUnop` is
   natural in the complex.
 -/
@@ -35,20 +29,6 @@ Mathlib also identifies the cycles of `K.op` in degree `i` with the opposite of 
 public section
 
 open CategoryTheory HomologicalComplex
-
-namespace HomologicalComplex
-
-variable {V : Type*} [Category* V] [Limits.HasZeroMorphisms V] {ι : Type*} {c : ComplexShape ι}
-
-/-- Under the identification `cyclesOpIso` of the cycles of `K.op` in degree `i` with the opposite
-of the opcycles of `K`, the inclusion of the cycles of `K.op` is the opposite of the projection of
-`K` onto its opcycles. -/
-@[reassoc (attr := simp)]
-lemma cyclesOpIso_inv_op_iCycles (K : HomologicalComplex V c) (i : ι) [K.HasHomology i] :
-    (K.cyclesOpIso i).inv ≫ K.op.iCycles i = (K.pOpcycles i).op :=
-  (K.sc i).cyclesOpIso_inv_op_iCycles
-
-end HomologicalComplex
 
 namespace TauCeti.HomologicalComplex
 

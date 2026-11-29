@@ -15,7 +15,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.Algebra.Homology.ShortComplex.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
-import TauCeti.Algebra.Homology.Opposite
+import Mathlib.Algebra.Homology.Opposite
 
 /-!
 # Additional API for homological complexes
@@ -312,9 +312,11 @@ lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHo
     (ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
       (K.fromOpcycles_comp_pOpcycles i j)).ShortExact := by
   let S := ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j) (K.fromOpcycles_comp_pOpcycles i j)
+  have hp : (K.cyclesOpIso j).inv ≫ K.op.iCycles j = (K.pOpcycles j).op :=
+    (K.sc j).cyclesOpIso_inv_op_iCycles
   let e : S.op ≅ K.op.cyclesShortComplex j i :=
     ShortComplex.isoMk (K.cyclesOpIso j).symm (Iso.refl _) (K.cyclesOpIso i).symm
-      ((K.cyclesOpIso_inv_op_iCycles j).trans (Category.comp_id _).symm)
+      (hp.trans (Category.comp_id _).symm)
       ((Category.id_comp _).trans (K.fromOpcycles_op_cyclesOpIso_inv i j).symm)
   have := ShortComplex.hasHomology_of_iso e
   exact (ShortComplex.shortExact_of_iso e.symm
