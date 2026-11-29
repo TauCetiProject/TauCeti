@@ -12,8 +12,8 @@ public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.NumberTheory.MulChar.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Fourier.ZMod
-import TauCeti.NumberTheory.GaussSum.Galois
 import TauCeti.Data.ZMod.Count
 
 /-!
@@ -155,17 +155,17 @@ theorem map_gaussSumOfPrimitiveRoot (χ : DirichletCharacter ℤ N) {ζ : L}
     σ (gaussSumOfPrimitiveRoot χ hζ) =
       (χ.ringHomComp (Int.castRingHom L))⁻¹ (hζ.autToPow ℚ σ) *
         gaussSumOfPrimitiveRoot χ hζ := by
-  -- The values of `χ` at units are `±1`, so `χ ^ 2 = 1` and `σ` fixes the root of unity `-1`.
-  have hχ : χ.ringHomComp (Int.castRingHom L) ^ 2 = 1 := by
+  -- `σ` fixes the integer values of `χ` and sends `ζ` to `ζ ^ c` for the cyclotomic character `c`.
+  have hχ : (χ.ringHomComp (Int.castRingHom L)).ringHomComp (σ : L →+* L) =
+      χ.ringHomComp (Int.castRingHom L) ^ 1 := by
     ext u
-    have h := Int.isUnit_sq (χ.toUnitHom u).isUnit
-    rw [MulChar.coe_toUnitHom] at h
-    simp [MulChar.pow_apply_coe, ← Int.cast_pow, h]
+    simp
   have hψ : AddChar.zmodChar N hζ.pow_eq_one ^ N = 1 := by
     ext x
-    simp [← AddChar.map_nsmul_eq_pow]
-  have h := TauCeti.map_gaussSum_eq_inv_apply_mul hχ hψ (IsPrimitiveRoot.neg_one 0 (by norm_num))
-    hζ (σ := (σ : L →+* L)) (by simp) (hζ.autToPow_spec ℚ σ).symm
+    simp
+  have h := TauCeti.map_gaussSum_of_ringHomComp_eq_pow hχ
+    (MonoidHom.compAddChar_eq_pow hψ hζ (σ := ((σ : L →+* L) : L →* L))
+      (hζ.autToPow_spec ℚ σ).symm)
     (by rw [ZMod.natCast_zmod_val]; exact Units.isUnit _)
   rw [gaussSumOfPrimitiveRoot_def]
   simpa [ZMod.natCast_zmod_val] using h
