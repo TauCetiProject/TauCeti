@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.Pompeiu.Weak
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
+import TauCeti.Analysis.Complex.Wirtinger.Inverse
 
 /-!
 # Local holomorphic gauges for a complex-linear Cauchy–Riemann equation
@@ -139,14 +140,8 @@ theorem exists_contDiffOn_holomorphicFrame {Ω : Opens ℂ} {B : ℂ → A}
     exact Units.isUnit _
   · intro z hz
     have hu := hψu z hz
-    have hinv := hasFDerivAt_ringInverse (𝕜 := ℂ) hu.unit
     have hdiff := (hψ.differentiableOn (by simp)).differentiableAt (isOpen_ball.mem_nhds hz)
-    have hval : (↑(hu.unit⁻¹) : A) = Ring.inverse (ψ z) :=
-      (Ring.inverse_unit hu.unit).symm.trans (congrArg Ring.inverse hu.unit_spec)
-    rw [hu.unit_spec, hval] at hinv
-    rw [conjWirtingerDeriv_comp hinv.differentiableAt hdiff,
-      ContinuousLinearMap.comp_apply, hinv.fderiv, neg_apply, mulLeftRight_apply, heq z hz,
-      ← mul_assoc (Ring.inverse (ψ z)) (ψ z) (B z), Ring.inverse_mul_cancel _ hu, one_mul,
-      Function.comp_apply, neg_add_cancel]
+    rw [conjWirtingerDeriv_ringInverse hdiff hu, heq z hz,
+      ← mul_assoc, Ring.inverse_mul_cancel _ hu, one_mul, Function.comp_apply, neg_add_cancel]
 
 end TauCeti
