@@ -84,30 +84,9 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv
     (P : (finiteProjectiveModules A).FullSubcategory) :
     ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom.hom =
       (commSqEquiv h P.obj).toLinearMap :=
-  LinearMap.ext fun x ↦ by
-    have h₁ : eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₁ g₁ P).symm =
-        𝟙 (ModuleCat.of D (BalancedExtension g₁ (BalancedExtension f₁ P.obj))) :=
-      eqToHom_refl _ rfl
-    have h₂ : eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₂ g₂ P) =
-        𝟙 (ModuleCat.of D (BalancedExtension g₂ (BalancedExtension f₂ P.obj))) :=
-      eqToHom_refl _ rfl
-    have heq : (eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₁ g₁ P).symm ≫
-          ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom ≫
-          eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₂ g₂ P)).hom x =
-        ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom.hom x :=
-      congrArg (fun φ : ModuleCat.of D (BalancedExtension g₁ (BalancedExtension f₁ P.obj)) ⟶
-          ModuleCat.of D (BalancedExtension g₂ (BalancedExtension f₂ P.obj)) ↦ φ.hom x)
-        (by
-          rw [h₁, h₂]
-          change 𝟙 ((f₁.finiteProjectiveModulesExtendScalars ⋙
-              g₁.finiteProjectiveModulesExtendScalars).obj P).obj ≫
-            ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom ≫
-            𝟙 ((f₂.finiteProjectiveModulesExtendScalars ⋙
-              g₂.finiteProjectiveModulesExtendScalars).obj P).obj = _
-          rw [Category.comp_id, Category.id_comp])
-    exact heq.symm.trans <|
-      (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply f₁ g₁ f₂ g₂ h P x).trans <|
-        (LinearEquiv.symm_apply_eq _).2 (cancelBaseChange_commSqEquiv h x).symm
+  LinearMap.ext fun x ↦
+    (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply f₁ g₁ f₂ g₂ h P x).trans <|
+      (LinearEquiv.symm_apply_eq _).2 (cancelBaseChange_commSqEquiv h x).symm
 
 end Square
 

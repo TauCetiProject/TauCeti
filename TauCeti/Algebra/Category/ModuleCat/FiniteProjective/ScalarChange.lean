@@ -471,14 +471,13 @@ followed by the transport `TauCeti.BalancedExtension.congrRingHom h` and by the 
 theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply
     (P : (finiteProjectiveModules A).FullSubcategory)
     (x : BalancedExtension g₁ (BalancedExtension f₁ P.obj)) :
-    (eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₁ g₁ P).symm ≫
-        ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom ≫
-          eqToHom (finiteProjectiveModulesExtendScalars_comp_obj_obj f₂ g₂ P)).hom x =
+    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).hom.app P).hom x =
       (BalancedExtension.cancelBaseChange f₂ g₂).symm
         (BalancedExtension.congrRingHom h (BalancedExtension.cancelBaseChange f₁ g₁ x)) := by
-  simp only [finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom, Category.assoc,
-    eqToHom_trans, eqToHom_refl, Category.comp_id, eqToHom_trans_assoc, Category.id_comp]
-  exact BalancedExtension.functorCompCongr_hom_app_apply f₁ g₁ f₂ g₂ h P.obj x
+  -- The `eqToHom`s of `finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom` are `rfl`
+  -- identities.
+  refine Eq.trans ?_ (BalancedExtension.functorCompCongr_hom_app_apply f₁ g₁ f₂ g₂ h P.obj x)
+  exact congr($(finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom f₁ g₁ f₂ g₂ h P) x)
 
 /-- The component of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` at `P` sends
 `t ⊗ (s ⊗ p)` to `(t * g₁ s) ⊗ (1 ⊗ p)`; in particular it sends `1 ⊗ (1 ⊗ p)` to `1 ⊗ (1 ⊗ p)`. -/

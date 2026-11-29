@@ -322,15 +322,14 @@ homomorphisms. -/
   refine functor_natTrans_ext fun M m ↦ ?_
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   refine (congrArg _ (functorComp_hom_app_tmul (f₂₃.comp f₁₂) f₃₄ M 1 m)).trans ?_
-  rw [Functor.whiskerRight_app]
   refine (functor_map_tmul f₃₄ _ 1 _).trans ?_
   refine (congrArg (tmul f₃₄ 1) (functorComp_hom_app_tmul f₁₂ f₂₃ M 1 m)).trans ?_
   symm
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   refine (congrArg _ (functorComp_hom_app_tmul f₁₂ (f₃₄.comp f₂₃) M 1 m)).trans ?_
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [Functor.whiskerLeft_app]
   refine (congrArg _ (functorComp_hom_app_tmul f₂₃ f₃₄ ((functor f₁₂).obj M) 1 _)).trans ?_
+  -- `Functor.associator.inv` and `RingHom.comp` associativity act as `rfl` on pure tensors.
   rfl
 
 /-- **Left-unit coherence** for `TauCeti.BalancedExtension.functorId` and
@@ -343,9 +342,9 @@ homomorphisms. -/
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   refine (congrArg _ (functorComp_hom_app_tmul (RingHom.id R) f M 1 m)).trans ?_
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [Functor.whiskerRight_app]
   refine (congrArg _ (functor_map_tmul f ((functorId R).hom.app M) 1 (tmul _ 1 m))).trans ?_
   rw [functorId_hom_app_tmul, one_smul]
+  -- `Functor.leftUnitor.hom` and `f ∘ id = f` act as `rfl` on pure tensors.
   rfl
 
 /-- **Right-unit coherence** for `TauCeti.BalancedExtension.functorId` and
@@ -358,7 +357,6 @@ homomorphisms. -/
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   refine (congrArg _ (functorComp_hom_app_tmul f (RingHom.id S) M 1 m)).trans ?_
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [Functor.whiskerLeft_app]
   refine (congrArg _ (functorId_hom_app_tmul S ((functor f).obj M) 1 (tmul f 1 m))).trans ?_
   exact congrArg _ (one_smul S (tmul f 1 m))
 
@@ -450,6 +448,15 @@ section RingEquiv
 
 variable {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
 
+/-- The unit of `(ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).symm.toAdjunction` keeps
+each element on the shared underlying carrier. -/
+private theorem restrictScalarsEquivalenceOfRingEquiv_symm_toAdjunction_unit_app_apply
+    (e : R ≃+* S) (M : ModuleCat.{v} R) (m : M) :
+    (ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).symm.toAdjunction.unit.app M m = m := by
+  -- `e.symm.toAdjunction.unit` is `e.symm.unit = e.counitInv = e.counitIso.inv`, which keeps `m`.
+  rw [Equivalence.toAdjunction_unit, Equivalence.symm_unit]
+  exact ModuleCat.restrictScalarsEquivalenceOfRingEquiv_counitIso_inv_app_apply e M m
+
 /-- Along a ring isomorphism `e : R ≃+* S`, balanced extension of scalars along `e.toRingHom` is
 naturally isomorphic to restriction of scalars along `e.symm`, since both functors are left adjoint
 to restriction of scalars along `e.toRingHom`. -/
@@ -475,9 +482,7 @@ theorem functorRingEquivIso_hom_app_tmul_one (e : R ≃+* S) (M : ModuleCat.{max
     ModuleCat.restrictScalarsAddEquiv_symm_apply, adjunction_unit_app_apply,
     ModuleCat.restrictScalarsAddEquiv_symm_apply] at h
   rw [ModuleCat.restrictScalarsAddEquiv_apply]
-  refine h.trans ?_
-  dsimp only [adj₂, Equivalence.toAdjunction_unit, Equivalence.symm_unit, Equivalence.counitInv]
-  exact ModuleCat.restrictScalarsEquivalenceOfRingEquiv_counitIso_inv_app_apply e M m
+  exact h.trans (restrictScalarsEquivalenceOfRingEquiv_symm_toAdjunction_unit_app_apply e M m)
 
 @[simp] theorem functorRingEquivIso_hom_app_tmul (e : R ≃+* S) (M : ModuleCat.{max v u₂} R)
     (s : S) (m : M) :
