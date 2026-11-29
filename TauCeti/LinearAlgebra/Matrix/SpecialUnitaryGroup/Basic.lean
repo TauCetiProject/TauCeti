@@ -33,6 +33,8 @@ closure-lifting lemma (`Submodule.forall_mem_closure_toLin'_mem`,
   `Submodule.forall_mem_closure_toLin'_mem`
 * `Matrix.specialUnitaryCentralizer`, `Matrix.mem_specialUnitaryCentralizer_iff`, and
   `Matrix.forall_mem_closure_commute`
+* `Matrix.specialUnitaryGroup.instSubsingleton`: `SU(n, α)` is a subsingleton whenever `n` is a
+  subsingleton.
 -/
 
 public section
@@ -116,5 +118,23 @@ theorem forall_mem_closure_commute (M : Matrix n n α) (S : Set (specialUnitaryG
     (hS : ∀ a ∈ S, Commute M (a : Matrix n n α)) :
     ∀ u ∈ Subgroup.closure S, Commute M (u : Matrix n n α) :=
   (Subgroup.closure_le (K := M.specialUnitaryCentralizer)).mpr hS
+
+namespace specialUnitaryGroup
+
+/-- When the index type `n` is a subsingleton, `SU(n, α)` is a subsingleton (empty `n` gives a
+single `0 × 0` matrix, and a unique index forces the single entry to equal `det = 1`). -/
+instance instSubsingleton [Subsingleton n] : Subsingleton (specialUnitaryGroup n α) where
+  allEq a b := by
+    rcases isEmpty_or_nonempty n with _ | _
+    · exact Subtype.ext (Subsingleton.elim _ _)
+    · ext i j
+      obtain rfl : i = j := Subsingleton.elim _ _
+      have hdet (x : specialUnitaryGroup n α) : (x : Matrix n n α) i i = 1 := by
+        have : Unique n := ⟨⟨i⟩, fun k => Subsingleton.elim k i⟩
+        have hd : (x : Matrix n n α).det = 1 := (mem_specialUnitaryGroup_iff.mp x.prop).2
+        rwa [det_unique, Unique.default_eq i] at hd
+      rw [hdet a, hdet b]
+
+end specialUnitaryGroup
 
 end Matrix

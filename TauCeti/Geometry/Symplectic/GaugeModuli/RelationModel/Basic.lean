@@ -5,33 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import Mathlib.Topology.Algebra.Group.Quotient
-import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The twisted `SU(r)` representation model of surface moduli
 
 Fix a rank `r : ℕ`, a complex scalar `ζ : ℂ`, and a genus `g : ℕ`. The **twisted relation set**
-`TauCeti.relationSet r ζ g` (defined in `TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary`)
-consists of the tuples `(A₁, B₁, …, A_g, B_g)` in `SU(r)` satisfying the punctured-surface
-relation
+`TauCeti.relationSet r ζ g` (defined in `TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary`,
+along with the algebraic simultaneous conjugation, projective conjugation, and central-twist
+actions and stabilizer/freeness criteria) consists of the tuples `(A₁, B₁, …, A_g, B_g)` in
+`SU(r)` satisfying the punctured-surface relation
 
-`⁅A₁, B₁⁆ ⋯ ⁅A_g, B_g⁆ = ζ • 1`,
+`⁅A₁, B₁⁆ ⋯ ⁅A_g, B_g⁆ = ζ • 1`.
 
-where `⁅A, B⁆ = A * B * A⁻¹ * B⁻¹` is the group commutator. For positive rank `r ≥ 1` and a
-primitive `r`-th root of unity `ζ = exp(2πi d / r)` (corresponding to `gcd(r, d) = 1`), the
-quotient `TauCeti.GaugeModuli.relationModuli r ζ g` of `relationSet r ζ g` by simultaneous
-conjugation is the representation model of the fixed-determinant coprime `U(r)` moduli space of
-central-curvature connections on a closed oriented surface of genus `g` (Wehrheim–Woodward, *Floer
-field theory for coprime rank and degree*, §3).
+For positive rank `r ≥ 1` and a primitive `r`-th root of unity `ζ = exp(2πi d / r)`
+(corresponding to `gcd(r, d) = 1`), the quotient `TauCeti.GaugeModuli.relationModuli r ζ g` of
+`relationSet r ζ g` by simultaneous conjugation is the representation model of the
+fixed-determinant coprime `U(r)` moduli space of central-curvature connections on a closed oriented
+surface of genus `g` (Wehrheim–Woodward, *Floer field theory for coprime rank and degree*, §3).
 
 ## Main definitions
 
@@ -51,16 +47,6 @@ field theory for coprime rank and degree*, §3).
   `relationSet r ζ g` as its coerced fiber, the relation set is compact, the simultaneous `SU(r)`
   conjugation map and induced `PSU(r)` action are continuous (with the `PSU(r)` action proper),
   and the quotient `relationModuli r ζ g` is compact Hausdorff.
-* `TauCeti.GaugeModuli.conjAct_smul_relationSet_eq_self_iff`,
-  `TauCeti.GaugeModuli.psu_smul_relationSet_eq_self_iff`,
-  `TauCeti.GaugeModuli.stabilizer_psu_relationSet_eq_bot`, and
-  `TauCeti.GaugeModuli.isCancelSMul_psu_relationSet`: when `ζ` is a primitive `r`-th root of
-  unity, every `SU(r)`-stabilizer equals the center `Z(SU(r))` (which is isomorphic to `μ_r` for
-  `r ≥ 1`, and trivial at `r = 0`)
-  (`conjAct_smul_relationSet_eq_self_iff`, via `TauCeti.relationSet_stabilizer_central`), and the
-  induced `PSU(r)` action on `relationSet r ζ g` is free (`psu_smul_relationSet_eq_self_iff`,
-  `stabilizer_psu_relationSet_eq_bot`, `isCancelSMul_psu_relationSet`, hence faithful whenever
-  `relationSet r ζ g` is nonempty).
 * `TauCeti.GaugeModuli.isEmpty_relationModuli_zero`: the genus-zero moduli is empty for `r ≥ 2`
   and primitive `ζ`.
 * `TauCeti.GaugeModuli.nonempty_relationModuli_rank_one` and
@@ -80,28 +66,12 @@ field theory for coprime rank and degree*, §3).
 public section
 
 open Matrix Matrix.specialUnitaryGroup
-open scoped commutatorElement
 
 namespace TauCeti
 
 namespace GaugeModuli
 
 section Definitions
-
-/-- Simultaneous conjugation of `SU(r)` restricts to `relationSet r ζ g`. -/
-instance instMulActionConjActRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    MulAction (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) (relationSet r ζ g) where
-  smul u x := ⟨u • x.val, conjAct_smul_mem_relationSet u x.property⟩
-  one_smul x := Subtype.ext (one_smul _ x.val)
-  mul_smul u v x := Subtype.ext (mul_smul u v x.val)
-
-@[simp]
-theorem coe_conjAct_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
-    (u : ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) (x : relationSet r ζ g) :
-    ((u • x : relationSet r ζ g) :
-      Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) =
-      u • x.val :=
-  (rfl)
 
 /-- For arbitrary rank `r : ℕ`, scalar `ζ : ℂ`, and genus `g : ℕ`, the orbit quotient of
 `relationSet r ζ g` by simultaneous `SU(r)`-conjugation, equipped with the quotient topology.
@@ -163,88 +133,6 @@ instance instCompactSpaceRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     CompactSpace (relationSet r ζ g) :=
   isCompact_iff_compactSpace.mp (isCompact_relationSet r ζ g)
 
-/-- Central elements of `SU(r)` act trivially on `relationSet r ζ g`. -/
-theorem conjAct_smul_relationSet_eq_self_of_mem_center {r : ℕ} {ζ : ℂ} {g : ℕ}
-    {u : Matrix.specialUnitaryGroup (Fin r) ℂ}
-    (hu : u ∈ Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-    (x : relationSet r ζ g) : ConjAct.toConjAct u • x = x := by
-  have hfix (a : Matrix.specialUnitaryGroup (Fin r) ℂ) : ConjAct.toConjAct u • a = a :=
-    (ConjAct.toConjAct_smul_eq_self_iff u a).mpr (Subgroup.mem_center_iff.mp hu a).symm
-  exact Subtype.ext <| funext fun j => Prod.ext (hfix (x.val j).1) (hfix (x.val j).2)
-
-private theorem toPSL_rangeRestrict_smul_tuple {r g : ℕ}
-    (u : Matrix.specialUnitaryGroup (Fin r) ℂ)
-    (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-        ProjectiveSpecialLinearGroup (Fin r) ℂ).rangeRestrict u • x =
-      ConjAct.toConjAct u • x :=
-  funext fun j => Prod.ext (toPSL_rangeRestrict_smul u (x j).1)
-    (toPSL_rangeRestrict_smul u (x j).2)
-
-/-- Projective conjugation of `PSU(r)` preserves the twisted relation set. -/
-theorem psu_smul_mem_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
-    (p : (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range)
-    {x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ}
-    (hx : x ∈ relationSet r ζ g) : p • x ∈ relationSet r ζ g := by
-  obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
-  rw [toPSL_rangeRestrict_smul_tuple]
-  exact conjAct_smul_mem_relationSet _ hx
-
-/-- The induced simultaneous conjugation action of `PSU(r)` on `relationSet r ζ g`, obtained by
-restricting the coordinatewise projective conjugation action on `(SU(r) × SU(r))^g`. When `ζ` is
-a primitive `r`-th root of unity, the action is free (`isCancelSMul_psu_relationSet`), and when
-additionally `relationSet r ζ g` is nonempty, the action is faithful. -/
-noncomputable instance instMulActionPSURelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    MulAction (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range (relationSet r ζ g) where
-  smul p x := ⟨p • x.val, psu_smul_mem_relationSet p x.property⟩
-  one_smul x := Subtype.ext (one_smul _ x.val)
-  mul_smul p q x := Subtype.ext (mul_smul p q x.val)
-
-@[simp]
-theorem coe_psu_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
-    (p : (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range)
-    (x : relationSet r ζ g) :
-    ((p • x : relationSet r ζ g) :
-      Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) =
-      p • x.val :=
-  (rfl)
-
-/-- On an element `toPSL.rangeRestrict u ∈ PSU(r)`, the `PSU(r)` action on `relationSet r ζ g`
-agrees with simultaneous conjugation by `u ∈ SU(r)`. -/
-@[simp]
-theorem toPSL_rangeRestrict_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
-    (u : Matrix.specialUnitaryGroup (Fin r) ℂ) (x : relationSet r ζ g) :
-    (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).rangeRestrict u • x =
-      ConjAct.toConjAct u • x :=
-  Subtype.ext (toPSL_rangeRestrict_smul_tuple u x.val)
-
-/-- The simultaneous conjugation map `SU(r) × relationSet r ζ g → relationSet r ζ g` is
-continuous. -/
-theorem continuous_conjAct_smul_relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    Continuous fun p : Matrix.specialUnitaryGroup (Fin r) ℂ × relationSet r ζ g =>
-      ConjAct.toConjAct p.1 • p.2 := by
-  have hcoord (j : Fin g)
-      (π : Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ →
-        Matrix.specialUnitaryGroup (Fin r) ℂ) (hπ : Continuous π) :
-      Continuous fun p : Matrix.specialUnitaryGroup (Fin r) ℂ × relationSet r ζ g =>
-        p.1 * π (p.2.val j) * p.1⁻¹ :=
-    (continuous_fst.mul
-      (hπ.comp ((continuous_apply j).comp (continuous_subtypeVal.comp continuous_snd)))).mul
-      continuous_fst.inv
-  refine continuous_induced_rng.mpr ?_
-  refine (continuous_pi fun j =>
-    (hcoord j Prod.fst continuous_fst).prodMk (hcoord j Prod.snd continuous_snd)).congr ?_
-  rintro ⟨u, x⟩
-  refine funext fun j => ?_
-  dsimp only [Function.comp_apply]
-  rw [coe_conjAct_smul_relationSet]
-  exact Prod.ext (ConjAct.toConjAct_smul u (x.val j).1).symm
-    (ConjAct.toConjAct_smul u (x.val j).2).symm
-
 instance instContinuousSMulPSURelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     ContinuousSMul (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
       ProjectiveSpecialLinearGroup (Fin r) ℂ).range (relationSet r ζ g) where
@@ -252,6 +140,15 @@ instance instContinuousSMulPSURelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     continuous_induced_rng.mpr <|
       (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).congr fun ⟨p, x⟩ =>
         (coe_psu_smul_relationSet p x).symm
+
+/-- The simultaneous conjugation map `SU(r) × relationSet r ζ g → relationSet r ζ g` is
+continuous. -/
+theorem continuous_conjAct_smul_relationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
+    Continuous fun p : Matrix.specialUnitaryGroup (Fin r) ℂ × relationSet r ζ g =>
+      ConjAct.toConjAct p.1 • p.2 :=
+  (continuous_smul.comp
+    (isOpenQuotientMap_toPSL_rangeRestrict.continuous.prodMap continuous_id)).congr
+      fun ⟨u, x⟩ => toPSL_rangeRestrict_smul_relationSet u x
 
 /-- The induced `PSU(r)` action on `relationSet r ζ g` is proper, since `PSU(r)` is compact
 and `relationSet r ζ g` is Hausdorff. -/
@@ -296,62 +193,6 @@ instance instT2SpaceRelationModuli (r : ℕ) (ζ : ℂ) (g : ℕ) : T2Space (rel
 
 end ActionsAndTopology
 
-section IrreducibilityAndStabilizers
-
-/-- When `ζ` is a primitive `r`-th root of unity, an element `u ∈ SU(r)` stabilizes
-`x : relationSet r ζ g` under simultaneous conjugation if and only if `u` lies in the center of
-`SU(r)`. -/
-@[simp]
-theorem conjAct_smul_relationSet_eq_self_iff {r : ℕ} {ζ : ℂ}
-    (hζ : IsPrimitiveRoot ζ r) {g : ℕ} (x : relationSet r ζ g)
-    (u : Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    ConjAct.toConjAct u • x = x ↔
-      u ∈ Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) := by
-  constructor
-  · intro h
-    refine TauCeti.relationSet_stabilizer_central hζ x.property fun j => ?_
-    have hj : ConjAct.toConjAct u • x.val j = x.val j := congrFun (congrArg Subtype.val h) j
-    exact ⟨(ConjAct.toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.fst hj),
-      (ConjAct.toConjAct_smul_eq_self_iff u _).mp (congrArg Prod.snd hj)⟩
-  · exact fun hu => conjAct_smul_relationSet_eq_self_of_mem_center hu x
-
-/-- **Freeness of the induced `PSU(r)` action.** For a primitive `r`-th root of unity `ζ`, an
-element of `PSU(r)` fixes a point `x : relationSet r ζ g` if and only if it is `1` (so the action
-is faithful whenever `relationSet r ζ g` is nonempty). -/
-@[simp]
-theorem psu_smul_relationSet_eq_self_iff {r : ℕ} {ζ : ℂ}
-    (hζ : IsPrimitiveRoot ζ r) {g : ℕ} (x : relationSet r ζ g)
-    (p : (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range) :
-    p • x = x ↔ p = 1 := by
-  constructor
-  · intro hp
-    obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
-    rw [toPSL_rangeRestrict_smul_relationSet, conjAct_smul_relationSet_eq_self_iff hζ x u,
-      ← Matrix.specialUnitaryGroup.ker_toPSL_eq_center, MonoidHom.mem_ker] at hp
-    exact Subtype.ext hp
-  · rintro rfl
-    exact one_smul _ x
-
-/-- The `PSU(r)`-stabilizer of every point of `relationSet r ζ g` is trivial when `ζ` is a
-primitive `r`-th root of unity. -/
-@[simp]
-theorem stabilizer_psu_relationSet_eq_bot {r : ℕ} {ζ : ℂ}
-    (hζ : IsPrimitiveRoot ζ r) {g : ℕ} (x : relationSet r ζ g) :
-    MulAction.stabilizer (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range x = ⊥ := by
-  ext p
-  simp [MulAction.mem_stabilizer_iff, psu_smul_relationSet_eq_self_iff hζ x p]
-
-/-- When `ζ` is a primitive `r`-th root of unity, the induced `PSU(r)` action on
-`relationSet r ζ g` is free (`IsCancelSMul`). -/
-theorem isCancelSMul_psu_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) (g : ℕ) :
-    IsCancelSMul (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-      ProjectiveSpecialLinearGroup (Fin r) ℂ).range (relationSet r ζ g) :=
-  isCancelSMul_iff_stabilizer_eq_bot.mpr (stabilizer_psu_relationSet_eq_bot hζ)
-
-end IrreducibilityAndStabilizers
-
 section BoundaryCases
 
 /-- For `r ≥ 2` and a primitive `r`-th root of unity `ζ`, the genus-zero (sphere) moduli is
@@ -379,28 +220,6 @@ end BoundaryCases
 
 section CentralTwistAction
 
-/-- The central-twist action of `(Z(SU(r)) × Z(SU(r)))^g` (representing `H¹(X; μ_r)` for
-`r ≥ 1`, and trivial at `r = 0`) on `relationSet r ζ g`, multiplying each entry `(A_j, B_j)` by
-`(z_{1,j}, z_{2,j})`. -/
-instance instMulActionCenterTwistRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    MulAction
-      (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-        Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (relationSet r ζ g) where
-  smul ε x := ⟨fun j => ((ε j).1.val * (x.val j).1, (ε j).2.val * (x.val j).2),
-    center_mul_mem_relationSet ε x.property⟩
-  one_smul _ := Subtype.ext <| funext fun _ => Prod.ext (one_mul _) (one_mul _)
-  mul_smul _ _ _ := Subtype.ext <| funext fun _ => Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _)
-
-@[simp]
-theorem coe_centerTwist_smul_relationSet {r : ℕ} {ζ : ℂ} {g : ℕ}
-    (ε : Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-      Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-    (x : relationSet r ζ g) (j : Fin g) :
-    ((ε • x : relationSet r ζ g).val j) =
-      ((ε j).1.val * (x.val j).1, (ε j).2.val * (x.val j).2) :=
-  (rfl)
-
 instance instContinuousSMulCenterTwistRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ) :
     ContinuousSMul
       (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
@@ -425,37 +244,6 @@ instance instContinuousSMulCenterTwistRelationSet (r : ℕ) (ζ : ℂ) (g : ℕ)
         (hcoord j Prod.snd continuous_snd Prod.snd continuous_snd)).congr ?_
     rintro ⟨ε, x⟩
     exact funext fun j => (coe_centerTwist_smul_relationSet ε x j).symm
-
-/-- Central twists commute with simultaneous `SU(r)`-conjugation on `relationSet r ζ g`. -/
-instance instSMulCommClassCenterTwistConjAct (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    SMulCommClass
-      (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-        Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (relationSet r ζ g) where
-  smul_comm ε u x := by
-    have hcoord (z : Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-        (a : Matrix.specialUnitaryGroup (Fin r) ℂ) :
-        z.val * (u • a) = u • (z.val * a) := by
-      rw [ConjAct.smul_def, ConjAct.smul_def, ← mul_assoc, ← mul_assoc,
-        ← Subgroup.mem_center_iff.mp z.property (ConjAct.ofConjAct u),
-        mul_assoc (ConjAct.ofConjAct u)]
-    refine Subtype.ext <| funext fun j => ?_
-    simp only [coe_centerTwist_smul_relationSet, coe_conjAct_smul_relationSet, Pi.smul_apply,
-      Prod.ext_iff, Prod.smul_fst, Prod.smul_snd]
-    exact ⟨hcoord (ε j).1 (x.val j).1, hcoord (ε j).2 (x.val j).2⟩
-
-/-- Central twists commute with the induced `PSU(r)` action on `relationSet r ζ g`. -/
-instance instSMulCommClassCenterTwistPSU (r : ℕ) (ζ : ℂ) (g : ℕ) :
-    SMulCommClass
-      (Fin g → Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ) ×
-        Subgroup.center (Matrix.specialUnitaryGroup (Fin r) ℂ))
-      (toPSL : Matrix.specialUnitaryGroup (Fin r) ℂ →*
-        ProjectiveSpecialLinearGroup (Fin r) ℂ).range
-      (relationSet r ζ g) where
-  smul_comm ε p x := by
-    obtain ⟨u, rfl⟩ := toPSL.rangeRestrict_surjective p
-    rw [toPSL_rangeRestrict_smul_relationSet, toPSL_rangeRestrict_smul_relationSet, smul_comm]
 
 /-- The homeomorphism between `relationModuli r ζ g` and the `PSU(r)` orbit quotient is
 equivariant with respect to the central-twist action. -/
