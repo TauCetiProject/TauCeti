@@ -623,7 +623,12 @@ namespace ContinuousLinearMap
 
 /-- The determinant of compression to the range of a map, multiplied by the square of its
 volume dilation, equals the determinant of the compression along the map itself. The ambient
-Hilbert space may be infinite-dimensional. For a singular map both sides are zero. -/
+Hilbert space may be infinite-dimensional. For a singular map both sides are zero.
+
+The injective case adapts [`New.Data.normDet_sq_mul_det_compression`][rh-compression]
+from the Lean Riemann hypothesis formalization.
+
+[rh-compression]: https://github.com/leanprover-community/riemann-hypothesis/blob/aeeb0836a93e06a2641d55f346b9cc43c66b1f58/src/New/OneLift/LiftVolumeHeight.lean#L59-L80 -/
 theorem normDet_sq_mul_det_compression_range
     {𝕜 U V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [Module.Finite 𝕜 U]
@@ -640,26 +645,31 @@ theorem normDet_sq_mul_det_compression_range
     let S := T.compression u.range.subtypeL
     have h_apply (z : u.range) : u (e.symm z) = z :=
       congrArg Subtype.val (e.apply_symm_apply z)
-    have h_comp : (T.compression u).toLinearMap =
-        (u.adjoint ∘L u).toLinearMap ∘ₗ
+    have h_comp : (T.compression u : U →ₗ[𝕜] U) =
+        (u.adjoint ∘L u : U →ₗ[𝕜] U) ∘ₗ
           (e.symm.toLinearMap ∘ₗ S.toLinearMap ∘ₗ e.symm.symm.toLinearMap) := by
       refine LinearMap.ext fun y ↦ ext_inner_left 𝕜 fun x ↦ ?_
-      have h_proj : inner 𝕜 (u x) (u.range.starProjection (T (u y))) = inner 𝕜 (u x) (T (u y)) :=
-        u.range.inner_orthogonalProjectionOnto_eq_of_mem_left ⟨u x, x, rfl⟩ (T (u y))
-      simpa [S, e, h_apply, adjoint_inner_right, Submodule.adjoint_subtypeL] using h_proj.symm
-    change _ * S.det = (T.compression u).toLinearMap.det
-    rw [h_comp, LinearMap.det_comp, LinearMap.det_conj]
-    exact congrArg (· * S.det) u.normDet_sq
+      rw [coe_coe, inner_compression_apply]
+      simp only [LinearMap.comp_apply, coe_coe, comp_apply, LinearEquiv.coe_coe]
+      dsimp only [S]
+      rw [adjoint_inner_right, h_apply, compression_apply, Submodule.adjoint_subtypeL,
+        LinearEquiv.symm_symm, Submodule.subtypeL_apply]
+      have h_image : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
+      rw [h_image]
+      let xRange : u.range := ⟨u x, x, rfl⟩
+      exact ((u.range.coe_inner xRange _).symm.trans
+        (u.range.inner_orthogonalProjectionOnto_eq_of_mem_left xRange (T (u y)))).symm
+    rw [u.normDet_sq]
+    simp only [ContinuousLinearMap.det, h_comp, LinearMap.det_comp, LinearMap.det_conj]
+    rfl
   · have hker : u.toLinearMap.ker ≠ ⊥ := fun h ↦ hu (LinearMap.ker_eq_bot.mp h)
     have hker_le : u.toLinearMap.ker ≤ (T.compression u).toLinearMap.ker := by
-      intro x hx
-      rw [LinearMap.mem_ker] at hx ⊢
-      change u x = 0 at hx
-      simp [hx]
+      simp only [compression_def, toLinearMap_comp]
+      rw [← LinearMap.comp_assoc]
+      exact LinearMap.ker_le_ker_comp _ _
     have hdet : (T.compression u).det = 0 := by
-      change (T.compression u).toLinearMap.det = 0
-      exact LinearMap.det_eq_zero_iff_ker_ne_bot.mpr fun h ↦
-        hker (le_antisymm (h ▸ hker_le) bot_le)
+      rw [ContinuousLinearMap.det, LinearMap.det_eq_zero_iff_ker_ne_bot]
+      exact fun h ↦ hker (le_antisymm (h ▸ hker_le) bot_le)
     have hnorm : u.normDet = 0 := LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr hker
     simp [hdet, hnorm]
 
