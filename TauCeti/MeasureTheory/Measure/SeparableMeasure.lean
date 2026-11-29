@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.MeasuredSets
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+
+/-!
+# Separable measures and the metric space of measurable sets
+
+A measure `μ` is separable (`MeasureTheory.IsSeparable μ`) when a countable family of measurable
+sets approximates every measurable set of finite measure, in the measure of the symmetric
+difference. This file identifies separability of `μ` with separability of the space of measurable
+sets of finite measure with the pseudo-distance `μ(s ∆ t)`, the finite-measure part of Mathlib's
+`MeasureTheory.MeasuredSets`.
+
+## Main results
+
+* `TauCeti.isSeparable_iff_separableSpace_measuredSets_measure_ne_top`: `μ` is separable exactly
+  when the measurable sets of finite measure, with the pseudo-distance `μ(s ∆ t)`, form a
+  separable space.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar, L. Weis, *Analysis in Banach Spaces, Volume I:
+  Martingales and Littlewood–Paley Theory*, Definition 1.2.27.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- A measure `μ` is separable exactly when the measurable sets of finite measure, with the
+pseudo-distance `μ(s ∆ t)` of `MeasureTheory.MeasuredSets`, form a separable space. -/
+theorem isSeparable_iff_separableSpace_measuredSets_measure_ne_top :
+    IsSeparable μ ↔ SeparableSpace {s : MeasuredSets μ // μ s ≠ ∞} := by
+  constructor
+  · intro _
+    obtain ⟨𝒜, h𝒜c, h𝒜⟩ := exists_countable_measureDense μ
+    refine ⟨{s | ((s : MeasuredSets μ) : Set α) ∈ 𝒜}, ?_, ?_⟩
+    · exact h𝒜c.preimage (SetLike.coe_injective.comp Subtype.val_injective)
+    · refine fun s ↦ EMetric.mem_closure_iff.2 fun ε hε ↦ ?_
+      obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+      obtain ⟨t, ht𝒜, hμt, hst⟩ := h𝒜.fin_meas_approx s.val.property s.property r
+        (ENNReal.ofReal_pos.1 hr0)
+      refine ⟨⟨⟨t, h𝒜.measurable t ht𝒜⟩, hμt⟩, ht𝒜, ?_⟩
+      rw [Subtype.edist_eq, MeasuredSets.edist_def]
+      exact hst.trans hrε
+  · rintro ⟨D, hDc, hD⟩
+    refine ⟨⟨(fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦ (s.val : Set α)) '' D, hDc.image _, ?_,
+      ?_⟩⟩
+    · rintro - ⟨s, -, rfl⟩
+      exact s.val.property
+    · intro s hs hμs ε hε
+      obtain ⟨t, htD, hst⟩ := EMetric.mem_closure_iff.1 (hD ⟨⟨s, hs⟩, hμs⟩) _
+        (ENNReal.ofReal_pos.2 hε)
+      rw [Subtype.edist_eq, MeasuredSets.edist_def] at hst
+      exact ⟨_, ⟨t, htD, rfl⟩, hst⟩
+
+end TauCeti
