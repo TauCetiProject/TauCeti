@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigma
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.GroupTheory.IndexNSmul
@@ -31,23 +32,18 @@ functions of degree `m` for `χ` are the elements of `Th_m(Λ, χ)`, the theta s
   is entire and lies in `Th_2(Λ, χ)`; with `f²` it spans that space of dimension two
   (`PeriodPair.thetaSpace_two_eq_span_weierstrassPMulSq`). Since `Th_2(Λ, χ)` has no base
   point, the zeros of `f` are exactly the points of `Λ`
-  (`PeriodPair.apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace`) and they are simple
-  (`PeriodPair.deriv_ne_zero_of_mem_thetaSpace`).
-* **The sigma function.** For the sign `ε` (`ZLattice.sigmaSign`), there is an element of
-  `Th_1(Λ, ε)` with derivative `1` at `0`
-  (`PeriodPair.exists_mem_thetaSpace_sigmaSignData_deriv_eq_one`), and only one
-  (`PeriodPair.eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one`): the sigma function `σ_Λ` of
-  `Λ`. Like every element of `Th_1(Λ, ε)` it is odd
-  (`PeriodPair.apply_neg_of_mem_thetaSpace_sigmaSignData`), and it
-  satisfies the **addition formula** `σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`
-  (`PeriodPair.apply_add_mul_apply_sub_of_mem_thetaSpace_sigmaSignData`) and the **duplication
-  formula** `σ(2z) = -℘′(z) σ(z)⁴` (`PeriodPair.apply_two_mul_of_mem_thetaSpace_sigmaSignData`)
-  for `u, v ∉ Λ` and all `z`.
-
-The results on `σ_Λ` are stated for an arbitrary `f ∈ Th_1(Λ, ε)` with `f′ (0) = 1`, which by
-uniqueness is `σ_Λ`; this file does not name that function. Classically `σ_Λ (z)` is
-`σ_W (z) exp (-s₂ z² / 2)` for the Weierstrass product `σ_W` (`PeriodPair.weierstrassSigma`) and a
-constant `s₂` given by Legendre's relation; nothing here uses that description.
+  (`ZLattice.apply_eq_zero_iff_mem_of_mem_thetaSpace`) and they are simple
+  (`ZLattice.deriv_ne_zero_of_mem_thetaSpace`).
+* **The sigma function.** The sigma function `σ_Λ` of the lattice is the reduced sigma function
+  `PeriodPair.reducedSigma`, an element of `Th_1(Λ, ε)` with derivative `1` at `0`
+  (`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`, `PeriodPair.deriv_reducedSigma_zero`).
+  As `Th_1(Λ, ε)` is a line (`ZLattice.finrank_thetaSpace_sigmaSignData`), every element of it is
+  a multiple of `σ_Λ` (`PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData`),
+  so `σ_Λ` is the only element with derivative `1` at `0`
+  (`PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData`), and every element is odd
+  (`ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`). The addition and duplication formulas
+  of `σ_Λ` are `PeriodPair.reducedSigma_add_mul_reducedSigma_sub` and
+  `PeriodPair.reducedSigma_two_mul`.
 
 ## Main results
 
@@ -55,15 +51,13 @@ constant `s₂` given by Legendre's relation; nothing here uses that description
 * `PeriodPair.weierstrassPMulSq_mem_thetaSpace`,
   `PeriodPair.thetaSpace_two_eq_span_weierstrassPMulSq`: `Th_2(Λ, χ)` is spanned by `℘ f²`
   and `f²`.
-* `PeriodPair.apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace`,
-  `PeriodPair.deriv_ne_zero_of_mem_thetaSpace`: the zeros of `f` are the points of `Λ`, all
-  simple.
-* `PeriodPair.exists_mem_thetaSpace_sigmaSignData_deriv_eq_one`,
-  `PeriodPair.eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one`,
-  `PeriodPair.apply_neg_of_mem_thetaSpace_sigmaSignData`: existence, uniqueness and oddness of
-  the sigma function.
-* `PeriodPair.apply_add_mul_apply_sub_of_mem_thetaSpace_sigmaSignData`,
-  `PeriodPair.apply_two_mul_of_mem_thetaSpace_sigmaSignData`: addition and duplication.
+* `ZLattice.apply_eq_zero_iff_mem_of_mem_thetaSpace`,
+  `ZLattice.deriv_ne_zero_of_mem_thetaSpace`: the zeros of `f` are the points of `Λ`, all simple.
+* `PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData`,
+  `ZLattice.exists_mem_thetaSpace_sigmaSignData_deriv_eq_one`,
+  `ZLattice.eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one`,
+  `ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`: the sigma function is the only
+  normalised element of `Th_1(Λ, ε)`, and every element of `Th_1(Λ, ε)` is odd.
 
 ## Provenance
 
@@ -71,18 +65,14 @@ Adapted from `New.addSubgroupOf_dualLattice_nsmul_eq_range`,
 `New.IsAppellHumbert.finrank_thetaSpace_nsmul`, `PeriodPair.weierstrassPMulSq`,
 `New.differentiable_weierstrassPMulSq`, `New.weierstrassPMulSq_mem_thetaSpace`,
 `New.linearIndependent_sq_weierstrassPMulSq`, `New.IsAppellHumbert.thetaSpace_two_eq_span_pair`,
-`New.IsAppellHumbert.theta_eq_zero_iff_mem_lattice`, `New.IsAppellHumbert.deriv_theta_ne_zero`,
-`New.not_even_of_mem_thetaSpace`, `New.exists_odd_mem_thetaSpace_deriv_eq_one`,
-`New.sigma_add_mul_sigma_sub_mem_thetaSpace`, `New.sigma_add_mul_sigma_sub` and
-`New.sigma_two_mul` (file `src/Lib/CM/Sigma/Basic.lean`) in
+`New.IsAppellHumbert.theta_eq_zero_iff_mem_lattice`, `New.IsAppellHumbert.deriv_theta_ne_zero`
+and `New.exists_odd_mem_thetaSpace_deriv_eq_one` (file `src/Lib/CM/Sigma/Basic.lean`) in
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). There the sigma function is a chosen odd normalised theta function; here
-existence, uniqueness and the formulas are stated for every normalised theta function, the data
-are the Appell–Humbert data of `TauCeti.AppellHumbertData`, the dimension formula comes from
-Tau Ceti's `TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`, the absence of base
-points from `TauCeti.AppellHumbertData.exists_mem_thetaSpace_nsmul_apply_ne_zero`, and the
-products `f (z + v) f (z - v)` from
-`TauCeti.AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul`.
+Anthropic, PBC). There the sigma function is a chosen odd normalised theta function; here it is
+Tau Ceti's reduced sigma function, the data are the Appell–Humbert data of
+`TauCeti.AppellHumbertData`, the dimension formula comes from Tau Ceti's
+`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq` and the absence of base points from
+`TauCeti.AppellHumbertData.exists_mem_thetaSpace_nsmul_apply_ne_zero`.
 
 ## References
 
@@ -166,6 +156,13 @@ theorem finrank_thetaSpace_nsmul_appellHumbertData {m : ℕ} (hm : m ≠ 0) :
   exact Nat.pow_left_injective two_ne_zero <| hD.finrank_thetaSpace_sq.trans <| by
     rw [AddSubgroup.relIndex, hsub]
     exact hidx
+
+variable (Λ) in
+/-- The theta functions of degree one for the sign `ε` form a line. -/
+theorem finrank_thetaSpace_sigmaSignData : finrank ℂ (sigmaSignData Λ).thetaSpace = 1 := by
+  have := finrank_thetaSpace_nsmul_appellHumbertData
+    (isAppellHumbertMultiplier_sigmaSign Λ) one_ne_zero
+  rwa [one_nsmul, ← sigmaSignData_def] at this
 
 end ZLattice
 
@@ -309,201 +306,92 @@ private theorem weierstrassPMulSq_ne_zero (hf : f ∈ (appellHumbertData L.latti
     mem_span_pair.mp ((thetaSpace_two_eq_span_weierstrassPMulSq hf hf_ne hf0).le hg)
   exact fun h ↦ hg_ne (by simp [h, hz])
 
+/-! ### The sigma function of a lattice -/
+
+/-- **Theta functions of `(H, ε)` are multiples of the sigma function**: every
+`f ∈ Th_1(Λ, ε)` is `f′ (0) σ_Λ`, as `Th_1(Λ, ε)` is a line containing the reduced sigma function
+`σ_Λ`, whose derivative at `0` is `1`. -/
+theorem eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData
+    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) : f = deriv f 0 • L.reducedSigma := by
+  have hσ_ne : (⟨L.reducedSigma, L.reducedSigma_mem_thetaSpace_sigmaSignData⟩ :
+      (sigmaSignData L.lattice).thetaSpace) ≠ 0 := fun h ↦ by
+    simpa [L.deriv_reducedSigma_zero] using
+      congrArg (fun g : (sigmaSignData L.lattice).thetaSpace ↦ deriv (g : ℂ → ℂ) 0) h
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hσ_ne).mp
+    (finrank_thetaSpace_sigmaSignData L.lattice) ⟨f, hf⟩
+  have hc' : f = c • L.reducedSigma := by simpa using (congrArg Subtype.val hc).symm
+  have hc1 : deriv f 0 = c := by
+    rw [hc', deriv_const_smul_field, L.deriv_reducedSigma_zero, smul_eq_mul, mul_one]
+  rwa [hc1]
+
+/-- **The sigma function is the only normalised theta function of `(H, ε)`**: an element of
+`Th_1(Λ, ε)` with derivative `1` at `0` is the reduced sigma function. So the reduced sigma
+function is the sigma function `σ_Λ` of the lattice, characterised as the normalised odd theta
+function of degree one for `(H, ε)`. -/
+theorem eq_reducedSigma_of_mem_thetaSpace_sigmaSignData
+    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hf1 : deriv f 0 = 1) :
+    f = L.reducedSigma := by
+  simpa [hf1] using PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData hf
+
+end PeriodPair
+
+namespace ZLattice
+
+variable {Λ : Submodule ℤ ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ]
+  {χ : Λ → Circle} {hχ : IsAppellHumbertMultiplier Λ χ} {f : ℂ → ℂ}
+
+/-! ### The zeros of theta functions of degree one -/
+
 /-- **The zeros of a theta function**: a nonzero `f ∈ Th_1(Λ, χ)` with `f (0) = 0` vanishes
 exactly on the lattice. -/
-theorem apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace
-    (hf : f ∈ (appellHumbertData L.lattice χ hχ).thetaSpace) (hf_ne : f ≠ 0) (hf0 : f 0 = 0)
-    {z : ℂ} : f z = 0 ↔ z ∈ L.lattice := by
+theorem apply_eq_zero_iff_mem_of_mem_thetaSpace
+    (hf : f ∈ (appellHumbertData Λ χ hχ).thetaSpace) (hf_ne : f ≠ 0) (hf0 : f 0 = 0)
+    {z : ℂ} : f z = 0 ↔ z ∈ Λ := by
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
   refine ⟨fun hz ↦ by_contra fun hz' ↦ ?_,
     fun hz ↦ AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace hf hf0 ⟨z, hz⟩⟩
-  exact weierstrassPMulSq_ne_zero hf hf_ne hf0 hz (by simp [weierstrassPMulSq_of_notMem hz', hz])
+  exact PeriodPair.weierstrassPMulSq_ne_zero hf hf_ne hf0 hz
+    (by simp [PeriodPair.weierstrassPMulSq_of_notMem hz', hz])
 
 /-- **The zeros are simple**: a nonzero `f ∈ Th_1(Λ, χ)` with `f (0) = 0` has nonzero
 derivative at every point of the lattice. -/
-theorem deriv_ne_zero_of_mem_thetaSpace (hf : f ∈ (appellHumbertData L.lattice χ hχ).thetaSpace)
-    (hf_ne : f ≠ 0) (hf0 : f 0 = 0) {z : ℂ} (hz : z ∈ L.lattice) : deriv f z ≠ 0 := by
-  simpa [weierstrassPMulSq_of_mem hz] using weierstrassPMulSq_ne_zero hf hf_ne hf0
+theorem deriv_ne_zero_of_mem_thetaSpace (hf : f ∈ (appellHumbertData Λ χ hχ).thetaSpace)
+    (hf_ne : f ≠ 0) (hf0 : f 0 = 0) {z : ℂ} (hz : z ∈ Λ) : deriv f z ≠ 0 := by
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
+  simpa [PeriodPair.weierstrassPMulSq_of_mem hz] using
+    PeriodPair.weierstrassPMulSq_ne_zero hf hf_ne hf0
     (AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace hf hf0 ⟨z, hz⟩)
 
-/-! ### The sigma function of a lattice -/
-
-/-- At a half-period `l / 2 ∉ Λ`, a theta function of `(H, ε)` has `f (l / 2) = -f (-l / 2)`. -/
-private theorem apply_div_two_eq_neg (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) {l : ℂ}
-    (hl : l ∈ L.lattice) (hl2 : l / 2 ∉ L.lattice) : f (l / 2) = -f (-(l / 2)) := by
-  -- At `z = -l / 2` the exponent of the factor of automorphy is `0` and `ε (l) = -1`.
-  have h := AppellHumbertData.apply_add_of_mem_thetaSpace hf ⟨l, hl⟩ (-(l / 2))
-  have h_exp : -(l / 2) * conj l + ‖l‖ ^ 2 / 2 = (0 : ℂ) := by
-    rw [← mul_conj']
-    ring
-  rw [factor_sigmaSignData, sigmaSign_of_div_two_notMem hl2, h_exp] at h
-  have h_half : -(l / 2) + l = l / 2 := by ring
-  simpa [h_half] using h
-
-/-- A nonzero theta function of `(H, ε)` is not even. -/
-private theorem not_even_of_mem_thetaSpace_sigmaSignData
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hf_ne : f ≠ 0) : ¬ ∀ z, f (-z) = f z := by
-  -- If `f` were even it would vanish at the half-periods `ω₂ / 2` and `(ω₁ + ω₂) / 2`; its
-  -- twisted translate by `ω₂ / 2`, a theta function for another multiplier, would vanish at `0`
-  -- and at `ω₁ / 2 ∉ Λ`, against `apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace`.
-  intro h_even
-  have half_zero {l : ℂ} (hl : l ∈ L.lattice) (hl2 : l / 2 ∉ L.lattice) : f (l / 2) = 0 := by
-    have h := apply_div_two_eq_neg hf hl hl2
-    rw [h_even] at h
-    exact self_eq_neg.mp h
-  set D := sigmaSignData L.lattice
-  set a : ℂ := L.ω₂ / 2
-  have hg := AppellHumbertData.twistedTranslate_mem_thetaSpace hf a
-  obtain ⟨hχ, hD⟩ := exists_eq_appellHumbertData (D := D + .ofAddChar (D.riemannChar a))
-    fun l z ↦ by simp [AppellHumbertData.form_ofAddChar, D]
-  rw [hD] at hg
-  have hg_ne : D.twistedTranslate a f ≠ 0 := fun h ↦ hf_ne <| funext fun z ↦ by
-    simpa [exp_ne_zero] using congrFun h (z - a)
-  have h12 : (L.ω₁ + L.ω₂) / 2 ∉ L.lattice := by
-    simpa using L.div_two_mem_lattice_iff 1 1
-  have hg0 : D.twistedTranslate a f 0 = 0 := by
-    simp [a, half_zero L.ω₂_mem_lattice L.ω₂_div_two_notMem_lattice]
-  have hg1 : D.twistedTranslate a f (L.ω₁ / 2) = 0 := by
-    simp [a, ← add_div, half_zero (add_mem L.ω₁_mem_lattice L.ω₂_mem_lattice) h12]
-  exact L.ω₁_div_two_notMem_lattice <|
-    (apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace hg hg_ne hg0).mp hg1
+/-! ### Oddness, existence and uniqueness of the sigma function -/
 
 /-- **Theta functions of `(H, ε)` are odd**: every `f ∈ Th_1(Λ, ε)` satisfies
-`f (-z) = -f (z)`; in particular the sigma function is odd. -/
-theorem apply_neg_of_mem_thetaSpace_sigmaSignData (hf : f ∈ (sigmaSignData L.lattice).thetaSpace)
+`f (-z) = -f (z)`, as it is a multiple of the odd sigma function. -/
+theorem apply_neg_of_mem_thetaSpace_sigmaSignData (hf : f ∈ (sigmaSignData Λ).thetaSpace)
     (z : ℂ) : f (-z) = -f z := by
-  -- `z ↦ f (z) + f (-z)` is an even theta function of `(H, ε)`, so it vanishes.
-  have h : (f + fun z ↦ f (-z)) ∈ (sigmaSignData L.lattice).thetaSpace :=
-    add_mem hf (comp_neg_mem_thetaSpace_sigmaSignData hf)
-  by_contra h_ne
-  refine not_even_of_mem_thetaSpace_sigmaSignData h (fun h0 ↦ h_ne ?_) fun w ↦ ?_
-  · have := congrFun h0 z
-    simp only [Pi.add_apply, Pi.zero_apply] at this
-    linear_combination this
-  · simp only [Pi.add_apply, neg_neg]
-    ring
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
+  rw [PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData hf]
+  simp [L.reducedSigma_neg]
 
 /-- Every `f ∈ Th_1(Λ, ε)` vanishes at `0`, as it is odd. -/
-theorem apply_zero_of_mem_thetaSpace_sigmaSignData
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) : f 0 = 0 :=
+theorem apply_zero_of_mem_thetaSpace_sigmaSignData (hf : f ∈ (sigmaSignData Λ).thetaSpace) :
+    f 0 = 0 :=
   self_eq_neg.mp (by simpa using apply_neg_of_mem_thetaSpace_sigmaSignData hf 0)
 
-/-- A function with derivative `1` at `0` is not zero. -/
-private theorem ne_zero_of_deriv_eq_one (hf1 : deriv f 0 = 1) : f ≠ 0 := by
-  rintro rfl
-  simp at hf1
-
-/-- `Th_1(Λ, ε)` is the theta space of the datum `(H, ε)` as an Appell–Humbert datum. -/
-private theorem mem_thetaSpace_appellHumbertData_of_mem_sigmaSignData
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) :
-    f ∈ (appellHumbertData L.lattice (sigmaSign L.lattice)
-      (isAppellHumbertMultiplier_sigmaSign L.lattice)).thetaSpace := by
-  rwa [← sigmaSignData_def]
-
+variable (Λ) in
 /-- **Existence of the sigma function**: some theta function of degree one for `(H, ε)` has
-derivative `1` at `0`. -/
+derivative `1` at `0`, namely the reduced sigma function of any period pair with lattice `Λ`. -/
 theorem exists_mem_thetaSpace_sigmaSignData_deriv_eq_one :
-    ∃ f ∈ (sigmaSignData L.lattice).thetaSpace, deriv f 0 = 1 := by
-  -- A nonzero theta function is odd, so it vanishes at `0`, and its derivative there is not zero.
-  obtain ⟨g, hg, hg_ne⟩ := AppellHumbertData.IsPositive.exists_mem_thetaSpace_ne_zero
-    (L := L.lattice) (isPositive_sigmaSignData L.lattice)
-  have h_deriv := deriv_ne_zero_of_mem_thetaSpace
-    (mem_thetaSpace_appellHumbertData_of_mem_sigmaSignData hg) hg_ne
-    (apply_zero_of_mem_thetaSpace_sigmaSignData hg) (zero_mem _)
-  refine ⟨(deriv g 0)⁻¹ • g, Submodule.smul_mem _ _ hg, ?_⟩
-  rw [deriv_const_smul_field, smul_eq_mul]
-  exact inv_mul_cancel₀ h_deriv
+    ∃ f ∈ (sigmaSignData Λ).thetaSpace, deriv f 0 = 1 := by
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
+  exact ⟨L.reducedSigma, L.reducedSigma_mem_thetaSpace_sigmaSignData, L.deriv_reducedSigma_zero⟩
 
 /-- **Uniqueness of the sigma function**: two theta functions of degree one for `(H, ε)` with
-derivative `1` at `0` are equal. So the function of
-`PeriodPair.exists_mem_thetaSpace_sigmaSignData_deriv_eq_one` is unique: it is the sigma function
-`σ_Λ` of the lattice. -/
+derivative `1` at `0` are equal; both are the sigma function `σ_Λ`. -/
 theorem eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one {g : ℂ → ℂ}
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hg : g ∈ (sigmaSignData L.lattice).thetaSpace)
+    (hf : f ∈ (sigmaSignData Λ).thetaSpace) (hg : g ∈ (sigmaSignData Λ).thetaSpace)
     (hf1 : deriv f 0 = 1) (hg1 : deriv g 0 = 1) : f = g := by
-  -- `Th_1(Λ, ε)` is a line, so `g = c f`, and comparing derivatives at `0` gives `c = 1`.
-  have h_dim : finrank ℂ (sigmaSignData L.lattice).thetaSpace = 1 := by
-    have := finrank_thetaSpace_nsmul_appellHumbertData
-      (isAppellHumbertMultiplier_sigmaSign L.lattice) one_ne_zero
-    rwa [one_nsmul, ← sigmaSignData_def] at this
-  have hf_ne : (⟨f, hf⟩ : (sigmaSignData L.lattice).thetaSpace) ≠ 0 := fun h ↦
-    ne_zero_of_deriv_eq_one hf1 (congrArg Subtype.val h)
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hf_ne).mp h_dim ⟨g, hg⟩
-  have hc' : g = fun z ↦ c * f z := funext fun z ↦ by
-    simpa [smul_eq_mul] using (congrFun (congrArg Subtype.val hc) z).symm
-  rw [hc', deriv_const_mul_field'] at hg1
-  simp only [hf1, mul_one] at hg1
-  rw [hc', hg1]
-  simp
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
+  rw [PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData hf hf1,
+    PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData hg hg1]
 
-/-- **The addition formula of the sigma function**: for the sigma function `f` of `Λ` (a theta
-function of degree one for `(H, ε)` with derivative `1` at `0`) and `u, v ∉ Λ`,
-`f (u + v) f (u - v) = (℘ (v) - ℘ (u)) f (u)² f (v)²`. -/
-theorem apply_add_mul_apply_sub_of_mem_thetaSpace_sigmaSignData
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hf1 : deriv f 0 = 1) {u v : ℂ}
-    (hu : u ∉ L.lattice) (hv : v ∉ L.lattice) :
-    f (u + v) * f (u - v) = (℘[L] v - ℘[L] u) * (f u ^ 2 * f v ^ 2) := by
-  -- As a function of `z`, `f (z + v) f (z - v)` lies in `Th_2(Λ, ε)`, so it is `a ℘ f² + b f²`;
-  -- the values at `0` and at `v` give `a` and `b`.
-  have hf' := mem_thetaSpace_appellHumbertData_of_mem_sigmaSignData hf
-  have hf_ne := ne_zero_of_deriv_eq_one hf1
-  have hf0 := apply_zero_of_mem_thetaSpace_sigmaSignData hf
-  have h_mem := AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul hf' v
-  obtain ⟨a, b, hab⟩ := mem_span_pair.mp
-    ((thetaSpace_two_eq_span_weierstrassPMulSq hf' hf_ne hf0).le h_mem)
-  have hneg := apply_neg_of_mem_thetaSpace_sigmaSignData hf v
-  have at_zero : a = -f v ^ 2 := by
-    have := congrFun hab 0
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.pow_apply, smul_eq_mul,
-      weierstrassPMulSq_of_mem (zero_mem _), hf1, hf0, zero_add, zero_sub, hneg] at this
-    linear_combination this
-  have at_v : a * (℘[L] v * f v ^ 2) + b * f v ^ 2 = 0 := by
-    simpa [weierstrassPMulSq_of_notMem hv, hf0] using congrFun hab v
-  have at_u : a * (℘[L] u * f u ^ 2) + b * f u ^ 2 = f (u + v) * f (u - v) := by
-    simpa [weierstrassPMulSq_of_notMem hu] using congrFun hab u
-  have hfv : f v ^ 2 ≠ 0 :=
-    pow_ne_zero 2 fun h ↦ hv ((apply_eq_zero_iff_mem_lattice_of_mem_thetaSpace hf' hf_ne hf0).mp h)
-  have b_eq : b = -a * ℘[L] v := mul_right_cancel₀ hfv (by linear_combination at_v)
-  linear_combination -at_u + f u ^ 2 * b_eq + f u ^ 2 * (℘[L] u - ℘[L] v) * at_zero
-
-/-- **The duplication formula of the sigma function**: for the sigma function `f` of `Λ` (a theta
-function of degree one for `(H, ε)` with derivative `1` at `0`),
-`f (2 z) = -℘′ (z) f (z)⁴`. Off the lattice this is the derivative of the addition formula; on the
-lattice both sides vanish. -/
-theorem apply_two_mul_of_mem_thetaSpace_sigmaSignData
-    (hf : f ∈ (sigmaSignData L.lattice).thetaSpace) (hf1 : deriv f 0 = 1) (z : ℂ) :
-    f (2 * z) = -℘'[L] z * f z ^ 4 := by
-  -- Differentiate the addition formula in `v` at `v = z`: as `f (0) = 0`, `f′ (0) = 1` and
-  -- `℘ (v) - ℘ (z)` vanishes at `v = z`, one term is left on each side.
-  have hdiff := AppellHumbertData.differentiable_of_mem_thetaSpace hf
-  have hf0 := apply_zero_of_mem_thetaSpace_sigmaSignData hf
-  by_cases hz : z ∈ L.lattice
-  · -- On the lattice both sides vanish.
-    have h_zero {l : ℂ} (hl : l ∈ L.lattice) : f l = 0 :=
-      AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace hf hf0 ⟨l, hl⟩
-    rw [h_zero (by simpa [two_mul] using add_mem hz hz), h_zero hz]
-    ring
-  have h_wp : DifferentiableAt ℂ ℘[L] z :=
-    (L.analyticOnNhd_weierstrassP z hz).differentiableAt
-  have h_deriv : deriv (fun v ↦ f (z + v) * f (z - v)) z =
-      deriv (fun v ↦ (℘[L] v - ℘[L] z) * (f z ^ 2 * f v ^ 2)) z :=
-    Filter.EventuallyEq.deriv_eq <| Filter.eventually_of_mem
-      (L.isClosed_lattice.isOpen_compl.mem_nhds hz)
-      fun v hv ↦ apply_add_mul_apply_sub_of_mem_thetaSpace_sigmaSignData hf hf1 hz hv
-  have hA : HasDerivAt (fun v ↦ f (z + v)) (deriv f (z + z)) z := by
-    exact (hdiff (z + z)).hasDerivAt.comp_const_add z z
-  have hB : HasDerivAt (fun v ↦ f (z - v)) (-deriv f (z - z)) z := by
-    exact (hdiff (z - z)).hasDerivAt.comp_const_sub z z
-  have hl : deriv (fun v ↦ f (z + v) * f (z - v)) z = -f (2 * z) := by
-    rw [(hA.fun_mul hB).deriv, sub_self, hf0, hf1, two_mul]
-    ring
-  have hC : HasDerivAt (fun v ↦ ℘[L] v - ℘[L] z) (℘'[L] z) z := by
-    simpa using h_wp.hasDerivAt.sub_const (℘[L] z)
-  have hD : HasDerivAt (fun v ↦ f z ^ 2 * f v ^ 2) (f z ^ 2 * (2 * f z * deriv f z)) z := by
-    convert ((hdiff z).hasDerivAt.pow 2).const_mul (f z ^ 2) using 1
-    ring
-  have hr : deriv (fun v ↦ (℘[L] v - ℘[L] z) * (f z ^ 2 * f v ^ 2)) z = ℘'[L] z * f z ^ 4 := by
-    rw [(hC.fun_mul hD).deriv, sub_self]
-    ring
-  linear_combination -(hl.symm.trans (h_deriv.trans hr))
-
-end PeriodPair
+end ZLattice

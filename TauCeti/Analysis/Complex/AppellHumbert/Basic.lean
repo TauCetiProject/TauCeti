@@ -62,11 +62,8 @@ datum `(B, χ_b)` (`TauCeti.AppellHumbertData.ofCanonicalSemichar`).
 The data form an additive group (`B` adds, `χ` multiplies), which corresponds to the tensor product
 of line bundles; on theta functions, products and powers land in the theta functions of the sum
 and of the multiple (`TauCeti.AppellHumbertData.mul_mem_thetaSpace_add`,
-`TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul`), and so does `f (z + v) f (z - v)` for a
-theta function `f` of `D`
-(`TauCeti.AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul`). The inverse of a
-nowhere-vanishing theta function is one of the negative
-(`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`).
+`TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul`), and the inverse of a nowhere-vanishing
+theta function is one of the negative (`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`).
 
 The convention for `H`, complex linear in the first variable with `E = Im H`, is that of
 `TauCeti.AlmostComplexStructure.RiemannForm.hermitian`, which builds `H` from an integral
@@ -116,12 +113,10 @@ statement in `(-1) ^ E` form and the Hermitian constructor
 and `New.ThetaTori.isAppellHumbert_canonicalMultiplier` (file
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`) in grh-lean, at the same commit; the
 semicharacter is stated with the Riemann form `E = Im H` and as a map `L → U(1)`.
-`TauCeti.AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace` and
-`TauCeti.AppellHumbertData.apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul` are adapted from
-`New.theta_eq_zero_of_mem_lattice` and `New.sigma_add_mul_sigma_sub_mem_thetaSpace` (file
-`src/Lib/CM/Sigma/Basic.lean`) in grh-lean, at the same commit. There they are stated for the
-Hermitian form of a period pair in `ℂ`, the second for the sigma function only; here they hold for
-every Appell–Humbert datum and, for the second, every theta function of it.
+`TauCeti.AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace` is adapted from
+`New.theta_eq_zero_of_mem_lattice` (file `src/Lib/CM/Sigma/Basic.lean`) in grh-lean, at the same
+commit. There it is stated for the Hermitian form of a period pair in `ℂ`; here it holds for every
+Appell–Humbert datum.
 
 ## References
 
@@ -570,32 +565,6 @@ theorem pow_mem_thetaSpace_nsmul {f : V → ℂ} (hf : f ∈ D.thetaSpace) (n : 
     f ^ n ∈ (n • D).thetaSpace :=
   ⟨Differentiable.pow (differentiable_of_mem_thetaSpace hf) n, fun l z ↦ by
     simp only [Pi.pow_apply, hf.2 l z, factor_nsmul, mul_pow]⟩
-
-variable {D} in
-/-- For a theta function `f` of `D` and `v ∈ V`, the function `z ↦ f (z + v) f (z - v)` is a theta
-function of `2 D`: the factors of automorphy at `z + v` and `z - v` multiply to the square of the
-one at `z`. -/
-theorem apply_add_mul_apply_sub_mem_thetaSpace_two_nsmul {f : V → ℂ} (hf : f ∈ D.thetaSpace)
-    (v : V) :
-    (fun z ↦ f (z + v) * f (z - v)) ∈ (2 • D).thetaSpace := by
-  have hdiff := differentiable_of_mem_thetaSpace hf
-  refine (mem_thetaSpace_iff _).mpr ⟨(hdiff.comp (differentiable_id.add_const v)).mul
-    (hdiff.comp (differentiable_id.sub_const v)), fun l z ↦ ?_⟩
-  have h_exp : D.form l (z + v) + D.form l l / 2 + (D.form l (z - v) + D.form l l / 2) =
-      2 * (D.form l z + D.form l l / 2) := by
-    simp only [map_add, map_sub]
-    ring
-  have h₁ : f (z + l + v) = D.factor l (z + v) * f (z + v) := by
-    rw [add_right_comm]
-    exact apply_add_of_mem_thetaSpace hf l (z + v)
-  have h₂ : f (z + l - v) = D.factor l (z - v) * f (z - v) := by
-    rw [add_sub_right_comm]
-    exact apply_add_of_mem_thetaSpace hf l (z - v)
-  have h_prod : exp (D.form l (z + v) + D.form l l / 2) * exp (D.form l (z - v) + D.form l l / 2) =
-      exp (D.form l z + D.form l l / 2) ^ 2 := by
-    rw [← exp_add, h_exp, sq, ← exp_add, two_mul]
-  rw [h₁, h₂, factor_nsmul, factor_def, factor_def, factor_def]
-  linear_combination ((D.semichar l : ℂ) ^ 2 * f (z + v) * f (z - v)) * h_prod
 
 variable {D} in
 /-- If `f` is a nowhere-vanishing theta function of an Appell–Humbert datum `D`, then `f⁻¹` is a

@@ -36,9 +36,9 @@ Appell–Humbert multiplier (`ZLattice.isAppellHumbertMultiplier_sigmaSign`). It
 quasi-periodicity `σ (z + l) = ε (l) exp (η (l) (z + l / 2)) σ (z)` of the Weierstrass sigma
 function (`PeriodPair.weierstrassSigma_add_coe_of_div_two_mem` and
 `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`). The datum `ZLattice.sigmaSignData Λ` of
-`(H, ε)` is intended for the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable
-constant `s₂` of `Λ`, which is expected to be a theta function of degree one for it; this file does
-not prove that.
+`(H, ε)` is that of the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable constant
+`s₂` of `Λ`, which is a theta function of degree one for it
+(`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`, in the file of the reduced sigma function).
 
 The area of `Λ` is Mathlib's Lebesgue covolume `ZLattice.covolume Λ`, which for a `ℤ`-basis `a, b`
 is `|Im (ā b)|` (`ZLattice.covolume_eq_abs_im`); no separate notion of area is introduced. The
@@ -63,15 +63,11 @@ the theta functions, are the same in both conventions.
 * `ZLattice.im_hermitianForm_basis_eq_one_or_eq_neg_one`: `Im H = ±1` on a basis.
 * `ZLattice.IsAppellHumbertMultiplier`, `ZLattice.appellHumbertData`: Appell–Humbert multipliers
   for `H` and their data.
-* `ZLattice.isPositive_appellHumbertData`, `ZLattice.isPositive_sigmaSignData`: the Riemann
-  forms of `(H, χ)` and `(H, ε)` are positive.
+* `ZLattice.isPositive_appellHumbertData`: the Riemann form of `(H, χ)` is positive.
 * `ZLattice.sigmaSign`, `ZLattice.isAppellHumbertMultiplier_sigmaSign`, `ZLattice.sigmaSignData`:
   the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
   `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
-  `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`); `z ↦ f (-z)`
-  preserves its theta functions (`ZLattice.comp_neg_mem_thetaSpace_sigmaSignData`).
-* `ZLattice.exists_eq_appellHumbertData`: a datum with the form of `H` is `(H, χ)` for its
-  semicharacter `χ`.
+  `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
 
 ## Provenance
 
@@ -86,10 +82,7 @@ the area is `|Im (conj(ω₁) ω₂)|`; here they are attached to the lattice, w
 covolume. The isogenies of that file are in `TauCeti.Algebra.Module.ZLattice.Complex`.
 `ZLattice.mem_of_forall_im_hermitianForm_eq_intCast` is adapted from
 `New.riemannForm_periods_mul_eq_sub` and the second half of the proof of
-`New.addSubgroupOf_dualLattice_nsmul_eq_range`, and
-`ZLattice.comp_neg_mem_thetaSpace_sigmaSignData` from `New.comp_neg_mem_thetaSpace`, in the same
-file. `ZLattice.exists_eq_appellHumbertData` is new here: grh-lean keeps the form and the
-multiplier as separate data.
+`New.addSubgroupOf_dualLattice_nsmul_eq_range`, in the same file.
 
 ## References
 
@@ -359,12 +352,6 @@ theorem sigmaSignData_def : sigmaSignData Λ =
   rw [sigmaSignData]
 
 variable (Λ) in
-/-- The Riemann form of the datum `(H, ε)` of a lattice is positive. -/
-theorem isPositive_sigmaSignData : (sigmaSignData Λ).IsPositive := by
-  rw [sigmaSignData_def]
-  exact isPositive_appellHumbertData _
-
-variable (Λ) in
 /-- The semicharacter of the datum `(H, ε)` is the sign `ε`. -/
 @[simp]
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by
@@ -392,33 +379,5 @@ theorem factor_sigmaSignData (l : Λ) (z : ℂ) :
     (sigmaSignData Λ).factor l z =
       sigmaSign Λ l * exp (π * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / covolume Λ) := by
   rw [sigmaSignData_def, factor_appellHumbertData]
-
-/-- `z ↦ f (-z)` preserves the theta functions of `(H, ε)`, as `ε` is even. -/
-theorem comp_neg_mem_thetaSpace_sigmaSignData {f : ℂ → ℂ}
-    (hf : f ∈ (sigmaSignData Λ).thetaSpace) :
-    (fun z ↦ f (-z)) ∈ (sigmaSignData Λ).thetaSpace := by
-  refine (TauCeti.AppellHumbertData.mem_thetaSpace_iff _).mpr
-    ⟨(TauCeti.AppellHumbertData.differentiable_of_mem_thetaSpace hf).comp differentiable_neg,
-      fun l z ↦ ?_⟩
-  have h := TauCeti.AppellHumbertData.apply_add_of_mem_thetaSpace hf (-l) (-z)
-  rw [factor_sigmaSignData] at h
-  rw [factor_sigmaSignData, neg_add]
-  simpa using h
-
-/-- An Appell–Humbert datum on `Λ` with the form `B (l, z) = (π / A) conj(l) z` of `H` is the datum
-`(H, χ)` of its semicharacter `χ`, which is then an Appell–Humbert multiplier for `H`. -/
-theorem exists_eq_appellHumbertData {D : TauCeti.AppellHumbertData Λ}
-    (hD : ∀ l z, D.form l z = π / covolume Λ * (conj l * z)) :
-    ∃ hχ : IsAppellHumbertMultiplier Λ D.semichar, D = appellHumbertData Λ D.semichar hχ := by
-  have hE (u v : ℂ) : D.riemannForm u v = (hermitianForm Λ u v).im := by
-    rw [TauCeti.AppellHumbertData.riemannForm_apply, hD, hD, im_hermitianForm, ← mul_sub]
-    simp [field]
-    ring
-  have hχ : IsAppellHumbertMultiplier Λ D.semichar := fun l m n hn ↦
-    D.semichar_add_eq_neg_one_zpow_mul l m ((hE l m).trans hn)
-  refine ⟨hχ, TauCeti.AppellHumbertData.ext ?_ ?_⟩
-  · ext l
-    rw [hD, form_appellHumbertData_apply]
-  · rw [semichar_appellHumbertData]
 
 end ZLattice
