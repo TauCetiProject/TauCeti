@@ -65,11 +65,15 @@ theorem IsProjectiveCover.exists_isInjectiveEnvelope_nakayama {q : P →ₗ[A] S
     exact hχ (hsum' ▸ by simp [hall])
   let i : S →ₗ[A] MatlisDual R E (Module.Dual A P) :=
     mapOp (opDualEval A P x) ∘ₗ equivLinearMapDualRegular ((equivLinearMap R E S).symm χ)
+  -- Evaluating `i t` at a functional `ψ` gives the coefficient `χ (ψ x • t)`.
+  have hi_apply (t : S) (ψ : Module.Dual A P) :
+      equivLinearMap R E _ (i t) ψ = χ (ψ x • t) := by
+    simp only [i, LinearMap.coe_comp, Function.comp_apply, mapOp_apply, opDualEval_apply,
+      equivLinearMapDualRegular_apply_apply, LinearEquiv.apply_symm_apply]
   have hi : i ≠ 0 := by
     intro heq
     apply hj
-    simpa [i] using congrArg (fun g : S →ₗ[A] MatlisDual R E (Module.Dual A P) ↦
-      equivLinearMap R E _ (g (q (b j))) (φ j)) heq
+    rw [← hi_apply, heq, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
   exact ⟨i, hI.isInjectiveEnvelope_of_injective (LinearMap.injective_of_ne_zero hi)⟩
 
 end TauCeti
