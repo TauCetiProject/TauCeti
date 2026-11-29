@@ -83,12 +83,6 @@ theorem exists_le_iff [HasImages C] {X Y : C} (f : X ⟶ Y) (X' : Subobject X) (
     («exists» f).obj X' ≤ Y' ↔ Y'.Factors (X'.arrow ≫ f) := by
   rw [exists_eq_imageSubobject, imageSubobject_le_iff_factors]
 
-/-- If `(Subobject.exists f).obj S ≤ T`, then `S.arrow ≫ f` factors through `T`. -/
-theorem factors_of_exists_le [HasImages C] {X Y : C} {f : X ⟶ Y}
-    {S : Subobject X} {T : Subobject Y} (h : (Subobject.exists f).obj S ≤ T) :
-    T.Factors (S.arrow ≫ f) :=
-  (exists_le_iff f S T).mp h
-
 /-- When every `(S i).arrow` is a normal monomorphism having a cokernel, the kernel subobject of
 `A ⟶ ∏ᵢ cokernel (S i).arrow` is the greatest lower bound of `S : ι → Subobject A`. -/
 theorem isGLB_kernelSubobject_piLift [HasZeroMorphisms C] {A : C} {ι : Type*}

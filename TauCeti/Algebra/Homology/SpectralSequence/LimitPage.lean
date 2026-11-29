@@ -135,6 +135,12 @@ noncomputable def limitPage : C :=
   cokernel (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
     (E.infiniteBoundaries_le_infiniteCycles pq))
 
+/-- Definitional equation for `E.limitPage pq`. -/
+theorem limitPage_def :
+    E.limitPage pq =
+      cokernel (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
+        (E.infiniteBoundaries_le_infiniteCycles pq)) := (rfl)
+
 /-- The canonical subquotient presentation of `E.limitPage pq` inside `(E.page r₀).X pq`. -/
 noncomputable def limitPagePresentation :
     SubquotientPresentation ((E.page r₀).X pq) (E.limitPage pq) :=
@@ -490,35 +496,35 @@ theorem hasInfiniteBoundariesAt_iff_of_iso :
     E.HasInfiniteBoundariesAt pq ↔ E'.HasInfiniteBoundariesAt pq :=
   ⟨fun _ ↦ hasInfiniteBoundariesAt_of_iso e pq, fun _ ↦ hasInfiniteBoundariesAt_of_iso e.symm pq⟩
 
+/-- Under an isomorphism of spectral sequences, the infinite cycles of `E` are the pullback of
+the infinite cycles of `E'` along the first-page component. -/
+theorem pullback_infiniteCycles_of_iso [E.HasInfiniteCyclesAt pq] [E'.HasInfiniteCyclesAt pq] :
+    (Subobject.pullback ((e.hom.hom r₀).f pq)).obj (E'.infiniteCycles pq) =
+      E.infiniteCycles pq :=
+  Subobject.pullback_eq_of_comp_eq_id (hom_inv_id_hom_f e r₀ le_rfl pq)
+    (e.hom.infiniteCycles_le_pullback pq) (e.inv.infiniteCycles_le_pullback pq)
+
+/-- Under an isomorphism of spectral sequences, the infinite boundaries of `E` are the pullback
+of the infinite boundaries of `E'` along the first-page component. -/
+theorem pullback_infiniteBoundaries_of_iso
+    [E.HasInfiniteBoundariesAt pq] [E'.HasInfiniteBoundariesAt pq] :
+    (Subobject.pullback ((e.hom.hom r₀).f pq)).obj (E'.infiniteBoundaries pq) =
+      E.infiniteBoundaries pq :=
+  Subobject.pullback_eq_of_comp_eq_id (hom_inv_id_hom_f e r₀ le_rfl pq)
+    (e.hom.infiniteBoundaries_le_pullback pq) (e.inv.infiniteBoundaries_le_pullback pq)
+
 /-- An isomorphism `e : E ≅ E'` carries `Z_∞(E, pq)` onto `Z_∞(E', pq)`. -/
 theorem exists_infiniteCycles_eq_of_iso [E.HasInfiniteCyclesAt pq] [E'.HasInfiniteCyclesAt pq] :
     (Subobject.exists ((e.hom.hom r₀).f pq)).obj (E.infiniteCycles pq) =
       E'.infiniteCycles pq := by
-  let φ := subobjectOrderIsoOfIso e pq
-  have hZ : φ '' (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.cyclesSubobject pq r.val r.property) =
-      Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E'.cyclesSubobject pq r.val r.property := by
-    rw [← Set.range_comp]; congr 1; funext r
-    exact (subobjectOrderIsoOfIso_apply e pq _).trans
-      (exists_cyclesSubobject_eq_of_iso e pq r.val r.property)
-  rw [← subobjectOrderIsoOfIso_apply e pq]
-  exact (E'.infiniteCycles_eq_of_isGLB pq
-    (hZ ▸ (OrderIso.isGLB_image' φ).mpr (E.isGLB_infiniteCycles pq))).symm
+  rw [← pullback_infiniteCycles_of_iso e pq, Subobject.exists_pullback_eq_self_of_epi]
 
 /-- An isomorphism `e : E ≅ E'` carries `B_∞(E, pq)` onto `B_∞(E', pq)`. -/
 theorem exists_infiniteBoundaries_eq_of_iso
     [E.HasInfiniteBoundariesAt pq] [E'.HasInfiniteBoundariesAt pq] :
     (Subobject.exists ((e.hom.hom r₀).f pq)).obj (E.infiniteBoundaries pq) =
       E'.infiniteBoundaries pq := by
-  let φ := subobjectOrderIsoOfIso e pq
-  have hB : φ ''
-      (Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E.boundariesSubobject pq r.val r.property) =
-      Set.range fun r : {r : ℤ // r₀ ≤ r} ↦ E'.boundariesSubobject pq r.val r.property := by
-    rw [← Set.range_comp]; congr 1; funext r
-    exact (subobjectOrderIsoOfIso_apply e pq _).trans
-      (exists_boundariesSubobject_eq_of_iso e pq r.val r.property)
-  rw [← subobjectOrderIsoOfIso_apply e pq]
-  exact (E'.infiniteBoundaries_eq_of_isLUB pq
-    (hB ▸ (OrderIso.isLUB_image' φ).mpr (E.isLUB_infiniteBoundaries pq))).symm
+  rw [← pullback_infiniteBoundaries_of_iso e pq, Subobject.exists_pullback_eq_self_of_epi]
 
 /-- Existence of a limit page at `pq` is transported along isomorphisms of spectral sequences. -/
 theorem hasLimitPageAt_of_iso [E.HasLimitPageAt pq] : E'.HasLimitPageAt pq where

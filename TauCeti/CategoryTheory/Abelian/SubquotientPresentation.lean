@@ -830,7 +830,7 @@ variable {A' A'' X' X'' : C} (P : SubquotientPresentation A X)
 /-- Lift a morphism `f : A ⟶ A'` to `P.Z ⟶ P'.Z` when `(Subobject.exists f).obj P.Z ≤ P'.Z`. -/
 noncomputable def liftZ (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
     (P.Z : C) ⟶ (P'.Z : C) :=
-  P'.Z.factorThru (P.Z.arrow ≫ f) (Subobject.factors_of_exists_le hZ)
+  P'.Z.factorThru (P.Z.arrow ≫ f) ((Subobject.exists_le_iff _ _ _).mp hZ)
 
 @[reassoc (attr := simp)]
 lemma liftZ_arrow (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
@@ -840,7 +840,7 @@ lemma liftZ_arrow (f : A ⟶ A') (hZ : (Subobject.exists f).obj P.Z ≤ P'.Z) :
 /-- Lift a morphism `f : A ⟶ A'` to `P.B ⟶ P'.B` when `(Subobject.exists f).obj P.B ≤ P'.B`. -/
 noncomputable def liftB (f : A ⟶ A') (hB : (Subobject.exists f).obj P.B ≤ P'.B) :
     (P.B : C) ⟶ (P'.B : C) :=
-  P'.B.factorThru (P.B.arrow ≫ f) (Subobject.factors_of_exists_le hB)
+  P'.B.factorThru (P.B.arrow ≫ f) ((Subobject.exists_le_iff _ _ _).mp hB)
 
 @[reassoc (attr := simp)]
 lemma liftB_arrow (f : A ⟶ A') (hB : (Subobject.exists f).obj P.B ≤ P'.B) :
@@ -920,12 +920,12 @@ lemma exists_preimage_le_preimage_iff (f : A ⟶ A')
     simp
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hfac : S'.Factors (S.arrow ≫ P.mapInduced P' f hZ hB) := by
-      have h1 := Subobject.factors_of_exists_le h
+      have h1 := (Subobject.exists_le_iff _ _ _).mp h
       rw [hLift, P'.factors_preimage_iff, hProj, Subobject.factors_comp_iff_of_epi] at h1
       exact h1
     exact Subobject.exists_le_of_comm _ (S'.factorThru _ hfac) (S'.factorThru_arrow _ _)
   · have hfac : (P'.preimage S').Factors ((P.preimage S).arrow ≫ f) := by
-      have h1 := Subobject.factors_of_exists_le h
+      have h1 := (Subobject.exists_le_iff _ _ _).mp h
       rw [hLift, P'.factors_preimage_iff, hProj]
       exact Subobject.factors_of_factors_right _ h1
     exact Subobject.exists_le_of_comm f ((P'.preimage S').factorThru _ hfac)
