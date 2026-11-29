@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
-import Mathlib.Tactic
 
 /-!
 # Total Chern polynomials of finite coefficient families
@@ -42,7 +41,7 @@ def chernPolynomial {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) : Polyn
   exact (Fin.cons_succ (α := fun _ ↦ R) 1 c i)
 
 /-- Coefficients past the last Chern class vanish. -/
-theorem chernPolynomial_coeff_eq_zero {R : Type*} [Semiring R] {a : ℕ}
+@[simp] theorem chernPolynomial_coeff_eq_zero {R : Type*} [Semiring R] {a : ℕ}
     (c : Fin a → R) {i : ℕ} (hi : a < i) : (chernPolynomial c).coeff i = 0 := by
   classical
   exact Polynomial.ofFn_coeff_eq_zero_of_ge _ (by omega)
@@ -57,8 +56,9 @@ theorem chernPolynomial_coeff_eq_zero {R : Type*} [Semiring R] {a : ℕ}
 
 /-- A total Chern polynomial has degree at most the length of its coefficient family. -/
 theorem natDegree_chernPolynomial_le {R : Type*} [Semiring R] {a : ℕ}
-    (c : Fin a → R) : (chernPolynomial c).natDegree ≤ a :=
-  Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun _ hi ↦ chernPolynomial_coeff_eq_zero c hi
+    (c : Fin a → R) : (chernPolynomial c).natDegree ≤ a := by
+  classical
+  exact Nat.le_of_lt_succ (Polynomial.ofFn_natDegree_lt (n := a + 1) (by omega) (Fin.cons 1 c))
 
 /-- Total Chern polynomials commute with coefficient homomorphisms. -/
 @[simp] theorem _root_.RingHom.map_chernPolynomial {R S : Type*} [Semiring R] [Semiring S]
@@ -71,5 +71,14 @@ theorem natDegree_chernPolynomial_le {R : Type*} [Semiring R] {a : ℕ}
     · rw [Polynomial.coeff_map, chernPolynomial_coeff_succ c ⟨i, hi⟩,
         chernPolynomial_coeff_succ _ ⟨i, hi⟩]
     · simp [Polynomial.coeff_map, chernPolynomial_coeff_eq_zero _ (by omega : a < i + 1)]
+
+/-- A coefficient homomorphism preserves the convolution of two Chern coefficient families. -/
+theorem _root_.RingHom.map_coeff_mul_chernPolynomial {R S : Type*}
+    [Semiring R] [Semiring S] (f : R →+* S) {a b : ℕ}
+    (c : Fin a → R) (d : Fin b → R) (n : ℕ) :
+    f ((chernPolynomial c * chernPolynomial d).coeff n) =
+      (chernPolynomial (fun i ↦ f (c i)) * chernPolynomial (fun j ↦ f (d j))).coeff n := by
+  rw [← Polynomial.coeff_map, Polynomial.map_mul,
+    f.map_chernPolynomial, f.map_chernPolynomial]
 
 end TauCeti
