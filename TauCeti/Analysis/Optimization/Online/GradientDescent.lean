@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 public import TauCeti.Analysis.Optimization.Online.Regret
+import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Real.SumInvSqrt
+import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # Online gradient descent
@@ -43,9 +45,17 @@ because the squared distances to `u` now telescope with the non-negative weights
 `1 / (2 * η t) - 1 / (2 * η (t - 1))`. The steps `η t = D / (G * √(t + 1))` give regret at most
 `3 / 2 * D * G * √T` for every `T`.
 
-Strongly convex losses need neither a bounded domain nor a start in `K`. If `g t` satisfies the
-subgradient inequality of `f t` at `x t` with the quadratic term `μ t / 2 * ‖u - x t‖ ^ 2`, the
-steps `η t = 1 / ∑_{i ≤ t} μ i` give
+Both bounds are special cases of one bound for any `u ∈ K` and any steps with `η t > 0` for
+`t < T`. Divide the one-step inequality by `2 * η t` and sum: with `a t = ‖x t - u‖ ^ 2`, for
+any `μ`,
+
+`∑_{t < T} (⟪g t, x t - u⟫ - μ t / 2 * a t) ≤ a 0 / (2 * η 0) - a T / (2 * η (T - 1)) +
+  ∑_{t < T} (η t / 2 * ‖g t‖ ^ 2 + (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * a t)`.
+
+Strongly convex losses need neither a bounded domain nor a start in `K`. Let `u ∈ K`, let `g t`
+satisfy the subgradient inequality of `f t` at `x t` with the quadratic term
+`μ t / 2 * ‖u - x t‖ ^ 2` at the comparator `u`, and let `∑_{i ≤ t} μ i > 0` for every `t < T`.
+Then the steps `η t = 1 / ∑_{i ≤ t} μ i` give
 
 `regret f x T u ≤ 1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`,
 
@@ -71,15 +81,16 @@ numbers.
   the step `D / (G * √T)`.
 * `TauCeti.OnlineConvexOptimization.inner_ogd_sub_le`: the one-step inequality divided by the
   step.
+* `TauCeti.OnlineConvexOptimization.sum_inner_ogd_sub_sub_le`: the bound for any positive steps,
+  on the linear losses with quadratic terms.
 * `TauCeti.OnlineConvexOptimization.regret_ogd_le_of_antitone`: the regret bound with
   non-increasing steps on a bounded domain, and its linear form
   `TauCeti.OnlineConvexOptimization.sum_inner_ogd_sub_le_of_antitone`.
 * `TauCeti.OnlineConvexOptimization.regret_ogd_le_three_halves`: the regret bound
   `3 / 2 * D * G * √T` with the steps `D / (G * √(t + 1))`.
-* `TauCeti.OnlineConvexOptimization.regret_ogd_le_of_strongConvex`: the regret bound for
-  strongly convex losses with the steps `1 / ∑_{i ≤ t} μ i`, and its linear form
-  `TauCeti.OnlineConvexOptimization.sum_inner_ogd_sub_sub_le`.
-* `TauCeti.OnlineConvexOptimization.regret_ogd_le_log`: the logarithmic regret bound
+* `TauCeti.OnlineConvexOptimization.regret_ogd_le_of_quadratic_lower_bound`: the regret bound for
+  strongly convex losses with the steps `1 / ∑_{i ≤ t} μ i`.
+* `TauCeti.OnlineConvexOptimization.regret_ogd_le_mul_one_add_log`: the logarithmic regret bound
   `G ^ 2 / (2 * α) * (1 + log T)` with the steps `1 / (α * (t + 1))`.
 
 ## References
@@ -144,6 +155,51 @@ theorem norm_ogd_succ_sub_sq_le (hc : IsComplete K) (hK : Convex ℝ K) (η : �
   rw [ogd_succ, ← hexp]
   linarith [sq_nonneg ‖ogd K η g x₀ t - η t • g t - metricProj K (ogd K η g x₀ t - η t • g t)‖]
 
+/-- **The one-step inequality of online gradient descent**, divided by the step. If `K` is
+complete and convex, `u ∈ K` and `η t > 0`, then the iterates `x = ogd K η g x₀` satisfy
+`⟪g t, x t - u⟫ ≤ (‖x t - u‖ ^ 2 - ‖x (t + 1) - u‖ ^ 2) / (2 * η t) + η t / 2 * ‖g t‖ ^ 2`. -/
+theorem inner_ogd_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (η : ℕ → ℝ) (g : ℕ → E) (x₀ : E)
+    (t : ℕ) (hη : 0 < η t) {u : E} (hu : u ∈ K) :
+    ⟪g t, ogd K η g x₀ t - u⟫ ≤
+      (‖ogd K η g x₀ t - u‖ ^ 2 - ‖ogd K η g x₀ (t + 1) - u‖ ^ 2) / (2 * η t) +
+        η t / 2 * ‖g t‖ ^ 2 := by
+  have hstep := norm_ogd_succ_sub_sq_le hc hK η g x₀ t hu
+  rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
+  nlinarith
+
+/-- **The weighted regret bound of online gradient descent** on the linear losses with quadratic
+terms, for any positive steps. Let `K` be complete and convex, `u ∈ K`, and let `η t > 0` for
+`t < T`. Write `a t = ‖x t - u‖ ^ 2` for the iterates `x = ogd K η g x₀`. Then for any `μ`,
+`∑_{t < T} (⟪g t, x t - u⟫ - μ t / 2 * a t) ≤ a 0 / (2 * η 0) +
+  ∑_{t < T} (η t / 2 * ‖g t‖ ^ 2 + (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * a t) -
+  a T / (2 * η (T - 1))`.
+The weights `1 / (2 * η t)` of the one-step inequalities telescope. The bounds for constant,
+non-increasing and strongly convex steps are special cases. -/
+theorem sum_inner_ogd_sub_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (η : ℕ → ℝ) (g : ℕ → E)
+    (x₀ : E) (μ : ℕ → ℝ) {T : ℕ} (hη : ∀ t < T, 0 < η t) {u : E} (hu : u ∈ K) :
+    ∑ t ∈ range T, (⟪g t, ogd K η g x₀ t - u⟫ - μ t / 2 * ‖ogd K η g x₀ t - u‖ ^ 2) ≤
+      ‖x₀ - u‖ ^ 2 / (2 * η 0) +
+        ∑ t ∈ range T, (η t / 2 * ‖g t‖ ^ 2 +
+          (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * ‖ogd K η g x₀ t - u‖ ^ 2) -
+        ‖ogd K η g x₀ T - u‖ ^ 2 / (2 * η (T - 1)) := by
+  -- Each one-step inequality is the summand of the bound plus a difference `P t - P (t + 1)`
+  -- of the potential `P t = a t / (2 * η (t - 1))`, and these differences telescope.
+  have hstep : ∀ t ∈ range T,
+      ⟪g t, ogd K η g x₀ t - u⟫ - μ t / 2 * ‖ogd K η g x₀ t - u‖ ^ 2 ≤
+        (η t / 2 * ‖g t‖ ^ 2 +
+          (1 / (2 * η t) - 1 / (2 * η (t - 1)) - μ t / 2) * ‖ogd K η g x₀ t - u‖ ^ 2) +
+        (‖ogd K η g x₀ t - u‖ ^ 2 / (2 * η (t - 1)) -
+          ‖ogd K η g x₀ (t + 1) - u‖ ^ 2 / (2 * η (t + 1 - 1))) := by
+    intro t ht
+    have h := inner_ogd_sub_le hc hK η g x₀ t (hη t (mem_range.1 ht)) hu
+    rw [add_tsub_cancel_right]
+    linear_combination h
+  have htel := sum_range_sub' (fun t ↦ ‖ogd K η g x₀ t - u‖ ^ 2 / (2 * η (t - 1))) T
+  simp only [ogd_zero, zero_tsub] at htel
+  refine (sum_le_sum hstep).trans (le_of_eq ?_)
+  rw [sum_add_distrib, htel]
+  ring
+
 /-- **The regret bound of online gradient descent with a constant step** on linear losses. If
 `K` is complete and convex, `η > 0` and `u ∈ K`, then the iterates `x = ogd K (fun _ ↦ η) g x₀`
 satisfy
@@ -152,22 +208,13 @@ theorem sum_inner_ogd_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) 
     (hη : 0 < η) (g : ℕ → E) (T : ℕ) {u : E} (hu : u ∈ K) :
     ∑ t ∈ range T, ⟪g t, ogd K (fun _ ↦ η) g x₀ t - u⟫ ≤
       ‖u - x₀‖ ^ 2 / (2 * η) + η / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 := by
-  -- Summing the one-step inequality, the squared distances to `u` telescope.
-  have htel : ∀ n, 2 * η * ∑ t ∈ range n, ⟪g t, ogd K (fun _ ↦ η) g x₀ t - u⟫ +
-      ‖ogd K (fun _ ↦ η) g x₀ n - u‖ ^ 2 ≤ ‖x₀ - u‖ ^ 2 + η ^ 2 * ∑ t ∈ range n, ‖g t‖ ^ 2 := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have hstep := norm_ogd_succ_sub_sq_le hc hK (fun _ ↦ η) g x₀ n hu
-      simp only [sum_range_succ]
-      linarith
-  have hrhs : ‖u - x₀‖ ^ 2 / (2 * η) + η / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 =
-      (‖x₀ - u‖ ^ 2 + η ^ 2 * ∑ t ∈ range T, ‖g t‖ ^ 2) / (2 * η) := by
-    rw [norm_sub_rev]
-    field_simp
-  rw [hrhs, le_div_iff₀ (by positivity)]
-  linarith [htel T, sq_nonneg ‖ogd K (fun _ ↦ η) g x₀ T - u‖]
+  -- With a constant step the weights of the general bound cancel, except at the two ends.
+  have h := sum_inner_ogd_sub_sub_le hc hK (fun _ ↦ η) g x₀ (fun _ ↦ 0) (T := T)
+    (fun _ _ ↦ hη) hu
+  simp only [zero_div, zero_mul, sub_zero, sub_self, add_zero] at h
+  rw [← mul_sum, norm_sub_rev x₀] at h
+  have hlast : 0 ≤ ‖ogd K (fun _ ↦ η) g x₀ T - u‖ ^ 2 / (2 * η) := by positivity
+  linarith
 
 /-- **The regret bound of online gradient descent with a constant step.** If `K` is complete and
 convex, `η > 0`, and `u ∈ K` is a comparator at which each `g t` with `t < T` satisfies the
@@ -227,18 +274,6 @@ theorem regret_ogd_le_mul_sqrt (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E
       field_simp
       linear_combination -hT2
 
-/-- **The one-step inequality of online gradient descent**, divided by the step. If `K` is
-complete and convex, `u ∈ K` and `η t > 0`, then the iterates `x = ogd K η g x₀` satisfy
-`⟪g t, x t - u⟫ ≤ (‖x t - u‖ ^ 2 - ‖x (t + 1) - u‖ ^ 2) / (2 * η t) + η t / 2 * ‖g t‖ ^ 2`. -/
-theorem inner_ogd_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (η : ℕ → ℝ) (g : ℕ → E) (x₀ : E)
-    (t : ℕ) (hη : 0 < η t) {u : E} (hu : u ∈ K) :
-    ⟪g t, ogd K η g x₀ t - u⟫ ≤
-      (‖ogd K η g x₀ t - u‖ ^ 2 - ‖ogd K η g x₀ (t + 1) - u‖ ^ 2) / (2 * η t) +
-        η t / 2 * ‖g t‖ ^ 2 := by
-  have hstep := norm_ogd_succ_sub_sq_le hc hK η g x₀ t hu
-  rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
-  nlinarith
-
 /-- **The regret bound of online gradient descent with non-increasing steps** on linear losses.
 Let `K` be complete and convex, `u ∈ K`, and let `D` bound the distance from `u` to the start
 `x₀` and to every point of `K`; this holds when `x₀ ∈ K` and `K` has diameter at most `D`. If the
@@ -259,39 +294,29 @@ theorem sum_inner_ogd_sub_le_of_antitone (hc : IsComplete K) (hK : Convex ℝ K)
   obtain _ | n := T
   · simp only [sum_range_zero]
     positivity
-  -- Summing the one-step inequality, the distance terms telescope with the non-negative
-  -- coefficients `1 / (2 * η (t + 1)) - 1 / (2 * η t)`, and each distance is at most `D`.
-  have key : ∀ n, 0 < η n → ∑ t ∈ range (n + 1), ⟪g t, ogd K η g x₀ t - u⟫ +
-      ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 / (2 * η n) ≤
-        D ^ 2 / (2 * η n) + ∑ t ∈ range (n + 1), η t / 2 * ‖g t‖ ^ 2 := by
-    intro n hn
-    induction n with
-    | zero =>
-      have h0 := inner_ogd_sub_le hc hK η g x₀ 0 hn hu
-      simp only [zero_add, sum_range_one] at h0 ⊢
-      have := div_le_div_of_nonneg_right (hdist 0) (by positivity : (0 : ℝ) ≤ 2 * η 0)
-      rw [sub_div] at h0
-      linarith
-    | succ n ih =>
-      have hn' : 0 < η n := hn.trans_le (hη n.le_succ)
-      have h1 := inner_ogd_sub_le hc hK η g x₀ (n + 1) hn hu
-      rw [sum_range_succ _ (n + 1), sum_range_succ _ (n + 1)]
-      have hcoef : 1 / (2 * η n) ≤ 1 / (2 * η (n + 1)) := by
-        gcongr
-        exact hη n.le_succ
-      have hmul : ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 / (2 * η (n + 1)) -
-          ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 / (2 * η n) ≤
-            D ^ 2 / (2 * η (n + 1)) - D ^ 2 / (2 * η n) := by
-        have := mul_le_mul_of_nonneg_right (hdist (n + 1)) (sub_nonneg.2 hcoef)
-        calc _ = ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 * (1 / (2 * η (n + 1)) - 1 / (2 * η n)) := by ring
-          _ ≤ D ^ 2 * (1 / (2 * η (n + 1)) - 1 / (2 * η n)) := this
-          _ = _ := by ring
-      rw [sub_div] at h1
-      linarith [ih hn']
-  have := key n hηT
-  have : 0 ≤ ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 / (2 * η n) :=
-    div_nonneg (sq_nonneg _) (by simp only [add_tsub_cancel_right] at hηT; linarith)
-  simp only [add_tsub_cancel_right]
+  simp only [add_tsub_cancel_right] at hηT ⊢
+  have hpos : ∀ t < n + 1, 0 < η t := fun t ht ↦ hηT.trans_le (hη (by omega))
+  have h := sum_inner_ogd_sub_sub_le hc hK η g x₀ (fun _ ↦ 0) hpos hu
+  simp only [zero_div, zero_mul, sub_zero, add_tsub_cancel_right, sum_add_distrib] at h
+  -- The weights `1 / (2 * η t) - 1 / (2 * η (t - 1))` of the general bound are non-negative and
+  -- telescope, and each distance is at most `D`.
+  have hcoef : ∑ t ∈ range (n + 1), (1 / (2 * η t) - 1 / (2 * η (t - 1))) *
+      ‖ogd K η g x₀ t - u‖ ^ 2 ≤
+        ∑ t ∈ range (n + 1), (1 / (2 * η t) - 1 / (2 * η (t - 1))) * D ^ 2 :=
+    sum_le_sum fun t ht ↦ by
+      have := hpos t (mem_range.1 ht)
+      refine mul_le_mul_of_nonneg_left (hdist t) (sub_nonneg.2 ?_)
+      gcongr
+      exact hη (Nat.sub_le t 1)
+  have htel : ∑ t ∈ range (n + 1), (1 / (2 * η t) - 1 / (2 * η (t - 1))) * D ^ 2 =
+      D ^ 2 / (2 * η n) - D ^ 2 / (2 * η 0) := by
+    have := sum_range_sub (fun t ↦ 1 / (2 * η (t - 1))) (n + 1)
+    simp only [add_tsub_cancel_right, zero_tsub] at this
+    rw [← sum_mul, this]
+    ring
+  have h0 := div_le_div_of_nonneg_right (hdist 0) (by linarith [hpos 0 n.succ_pos] : 0 ≤ 2 * η 0)
+  rw [ogd_zero] at h0
+  have hlast : 0 ≤ ‖ogd K η g x₀ (n + 1) - u‖ ^ 2 / (2 * η n) := by positivity
   linarith
 
 /-- **The regret bound of online gradient descent with non-increasing steps.** Let `K` be
@@ -369,75 +394,57 @@ theorem regret_ogd_le_three_halves (hc : IsComplete K) (hK : Convex ℝ K) (x₀
   rw [hfirst]
   linarith
 
-/-- **The regret bound of online gradient descent for strongly convex losses** on the linear
-losses with their quadratic terms. Let `K` be complete and convex and `u ∈ K`. Let the steps be
-`η t = 1 / ∑_{i ≤ t} μ i`, where the partial sums `∑_{i ≤ t} μ i` are positive for `t < T`; this
-holds when every `μ t` is positive. Then the iterates `x = ogd K η g x₀` satisfy
-`∑_{t < T} (⟪g t, x t - u⟫ - μ t / 2 * ‖x t - u‖ ^ 2) ≤
-  1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`.
-No bound on `K` and no condition on the start `x₀` is needed. -/
-theorem sum_inner_ogd_sub_sub_le (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) {μ : ℕ → ℝ}
-    (g : ℕ → E) (T : ℕ) (hμ : ∀ t < T, 0 < ∑ i ∈ range (t + 1), μ i) {u : E} (hu : u ∈ K) :
-    ∑ t ∈ range T, (⟪g t, ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t - u⟫ -
-        μ t / 2 * ‖ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t - u‖ ^ 2) ≤
-      1 / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
-  set η : ℕ → ℝ := fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i with hη
-  set x := ogd K η g x₀
-  -- Summing the one-step inequality, the squared distances to `u` telescope with the weights
-  -- `(∑_{i < t} μ i) / 2`: the weight `(∑_{i ≤ t} μ i) / 2` of the step minus the quadratic
-  -- term `μ t / 2` is the weight of the previous step.
-  have key : ∀ n ≤ T, ∑ t ∈ range n, (⟪g t, x t - u⟫ - μ t / 2 * ‖x t - u‖ ^ 2) +
-      ‖x n - u‖ ^ 2 * (∑ i ∈ range n, μ i) / 2 ≤
-        1 / 2 * ∑ t ∈ range n, ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
-    intro n hn
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have hS := hμ n hn
-      have hstep := inner_ogd_sub_le hc hK η g x₀ n (one_div_pos.2 hS) hu
-      have e1 : (‖x n - u‖ ^ 2 - ‖x (n + 1) - u‖ ^ 2) / (2 * η n) =
-          (‖x n - u‖ ^ 2 - ‖x (n + 1) - u‖ ^ 2) * (∑ i ∈ range (n + 1), μ i) / 2 := by
-        rw [hη]
-        field_simp
-      have e2 : η n / 2 * ‖g n‖ ^ 2 = 1 / 2 * (‖g n‖ ^ 2 / ∑ i ∈ range (n + 1), μ i) := by
-        rw [hη]
-        ring
-      rw [e1, e2, sum_range_succ] at hstep
-      have ih := ih (by omega)
-      rw [sum_range_succ, sum_range_succ (fun t ↦ ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i),
-        sum_range_succ]
-      linarith
-  have hT := key T le_rfl
-  have hP : 0 ≤ ‖x T - u‖ ^ 2 * (∑ i ∈ range T, μ i) / 2 := by
-    obtain _ | n := T
-    · simp
-    · have := (hμ n n.lt_succ_self).le
-      positivity
-  linarith
-
 /-- **The regret bound of online gradient descent for strongly convex losses.** Let `K` be
 complete and convex, `u ∈ K`, and let the steps be `η t = 1 / ∑_{i ≤ t} μ i`, where the partial
 sums `∑_{i ≤ t} μ i` are positive for `t < T`; this holds when every `μ t` is positive. If each
 `g t` with `t < T` satisfies the subgradient inequality
 `f t (x t) + ⟪g t, u - x t⟫ + μ t / 2 * ‖u - x t‖ ^ 2 ≤ f t u` with modulus `μ t` of the loss
 `f t` at the iterate `x t` of `x = ogd K η g x₀`, then
-`regret f x T u ≤ 1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`. -/
-theorem regret_ogd_le_of_strongConvex (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E)
+`regret f x T u ≤ 1 / 2 * ∑_{t < T} ‖g t‖ ^ 2 / ∑_{i ≤ t} μ i`.
+No bound on `K` and no condition on the start `x₀` is needed. -/
+theorem regret_ogd_le_of_quadratic_lower_bound (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E)
     {μ : ℕ → ℝ} (g : ℕ → E) (f : ℕ → E → ℝ) {T : ℕ}
     (hμ : ∀ t < T, 0 < ∑ i ∈ range (t + 1), μ i) {u : E} (hu : u ∈ K)
     (hf : ∀ t < T, f t (ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t) +
       ⟪g t, u - ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t⟫ +
         μ t / 2 * ‖u - ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t‖ ^ 2 ≤ f t u) :
     regret f (ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀) T u ≤
-      1 / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i :=
-  (regret_le_sum_inner_sub_sub f _ g μ hf).trans (sum_inner_ogd_sub_sub_le hc hK x₀ g T hμ hu)
+      1 / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
+  refine (regret_le_sum_inner_sub_sub f _ g μ hf).trans ?_
+  obtain _ | n := T
+  · simp
+  refine (sum_inner_ogd_sub_sub_le hc hK _ g x₀ μ (fun t ht ↦ one_div_pos.2 (hμ t ht)) hu).trans ?_
+  simp only [mul_one_div, one_div_div, add_tsub_cancel_right, zero_add, sum_range_one,
+    sum_add_distrib]
+  -- With these steps the weight `(∑_{i ≤ t} μ i) / 2` of a step minus the quadratic term
+  -- `μ t / 2` is the weight `(∑_{i < t} μ i) / 2` of the previous step, so only the gradient
+  -- terms and the non-positive last distance term remain.
+  have hq : ∑ t ∈ range (n + 1), ((∑ i ∈ range (t + 1), μ i) / 2 -
+      (∑ i ∈ range (t - 1 + 1), μ i) / 2 - μ t / 2) *
+        ‖ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ t - u‖ ^ 2 =
+      -(μ 0 / 2 * ‖x₀ - u‖ ^ 2) := by
+    rw [sum_range_succ']
+    refine (congrArg₂ (· + ·) (sum_eq_zero fun t _ ↦ ?_) rfl).trans ?_
+    · rw [add_tsub_cancel_right, sum_range_succ _ (t + 1)]
+      ring
+    · simp only [zero_tsub, zero_add, sum_range_one, ogd_zero]
+      ring
+  have hg : ∑ t ∈ range (n + 1), (1 / ∑ i ∈ range (t + 1), μ i) / 2 * ‖g t‖ ^ 2 =
+      1 / 2 * ∑ t ∈ range (n + 1), ‖g t‖ ^ 2 / ∑ i ∈ range (t + 1), μ i := by
+    rw [mul_sum]
+    exact sum_congr rfl fun t _ ↦ by ring
+  have hlast : 0 ≤ ‖ogd K (fun t ↦ 1 / ∑ i ∈ range (t + 1), μ i) g x₀ (n + 1) - u‖ ^ 2 /
+      (2 / ∑ i ∈ range (n + 1), μ i) :=
+    div_nonneg (sq_nonneg _) (div_nonneg zero_le_two (hμ n n.lt_succ_self).le)
+  rw [hq, hg, div_div_eq_mul_div _ 2 (μ 0)]
+  linear_combination hlast
 
 /-- **The logarithmic regret bound of online gradient descent** for strongly convex losses with
 the constant modulus `α > 0` and the steps `η t = 1 / (α * (t + 1))`. Let `K` be complete and
 convex and `u ∈ K`. If `‖g t‖ ≤ G` and `g t` satisfies the subgradient inequality
 `f t (x t) + ⟪g t, u - x t⟫ + α / 2 * ‖u - x t‖ ^ 2 ≤ f t u` with modulus `α` of the loss `f t` at
 the iterate `x t` for every `t < T`, then `regret f x T u ≤ G ^ 2 / (2 * α) * (1 + log T)`. -/
-theorem regret_ogd_le_log (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) (g : ℕ → E)
+theorem regret_ogd_le_mul_one_add_log (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) (g : ℕ → E)
     (f : ℕ → E → ℝ) {α G : ℝ} (hα : 0 < α) {T : ℕ} (hg : ∀ t < T, ‖g t‖ ≤ G) {u : E}
     (hu : u ∈ K)
     (hf : ∀ t < T, f t (ogd K (fun t ↦ 1 / (α * (t + 1))) g x₀ t) +
@@ -450,12 +457,13 @@ theorem regret_ogd_le_log (hc : IsComplete K) (hK : Convex ℝ K) (x₀ : E) (g 
     simp [mul_comm]
   have hη : (fun t : ℕ ↦ 1 / ∑ _i ∈ range (t + 1), α) = fun t : ℕ ↦ 1 / (α * (t + 1)) := by
     simp only [hsum]
-  have h := regret_ogd_le_of_strongConvex hc hK x₀ (μ := fun _ ↦ α) g f
+  have h := regret_ogd_le_of_quadratic_lower_bound hc hK x₀ (μ := fun _ ↦ α) g f
     (fun t _ ↦ by rw [hsum]; positivity) hu (by rw [hη]; exact hf)
   rw [hη] at h
   refine h.trans ?_
   have hharm : ∑ t ∈ range T, ((t : ℝ) + 1)⁻¹ ≤ 1 + Real.log T := by
-    simpa [harmonic, Rat.cast_sum] using harmonic_le_one_add_log T
+    simpa only [cast_harmonic_eq_sum_range, Nat.cast_add, Nat.cast_one] using
+      harmonic_le_one_add_log T
   calc 1 / 2 * ∑ t ∈ range T, ‖g t‖ ^ 2 / ∑ _i ∈ range (t + 1), α
       ≤ 1 / 2 * ∑ t ∈ range T, G ^ 2 / α * ((t : ℝ) + 1)⁻¹ := by
         gcongr with t ht
