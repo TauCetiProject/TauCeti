@@ -30,6 +30,10 @@ character defined by a primitive root of unity `ζ`. Its Galois action is χ⁻�
 cyclotomic character, so its stabilizer is the kernel of χ. This is the form needed to identify
 quadratic subfields of cyclotomic fields.
 
+A primitive character is recovered from additive characters through the Gauss sum of its
+inverse: `gaussSum χ⁻¹ e * χ a = ∑ u, χ⁻¹ u * e (u * a)` over the units `u` of `ZMod n`
+(`DirichletCharacter.IsPrimitive.gaussSum_inv_mul_apply_eq_sum_units`).
+
 For a primitive complex character `φ` of level `v`, the inverse `φ⁻¹` pulled back to the
 residues modulo a multiple `N` of `v` has Fourier coefficients supported on the multiples of
 `N / v`, where they are multiples of `φ` by the Gauss sum `g(φ⁻¹)`
@@ -60,6 +64,18 @@ theorem gaussSum_mul_gaussSum_inv_eq_card_of_isPrimitive
     gaussSum χ e * gaussSum χ⁻¹ e⁻¹ = Fintype.card (ZMod n) :=
   TauCeti.gaussSum_mul_gaussSum_inv_eq_card_of_forall_mulShift
     (gaussSum_mulShift_of_isPrimitive e hχ) he
+
+/-- **Gauss expansion of a primitive character.** For a primitive Dirichlet character `χ` modulo
+`n`, any additive character `e` of `ZMod n` and any residue `a`,
+`gaussSum χ⁻¹ e * χ a = ∑ u, χ⁻¹ u * e (u * a)`, the sum being over the units of `ZMod n`. The
+residue `a` need not be a unit. -/
+theorem IsPrimitive.gaussSum_inv_mul_apply_eq_sum_units {R : Type*} [CommRing R] [IsDomain R]
+    {n : ℕ} [NeZero n] {χ : DirichletCharacter R n} (hχ : χ.IsPrimitive)
+    (e : AddChar (ZMod n) R) (a : ZMod n) :
+    gaussSum χ⁻¹ e * χ a = ∑ u : (ZMod n)ˣ, χ⁻¹ u * e (u * a) := by
+  have h := gaussSum_mulShift_of_isPrimitive e hχ.inv a
+  rw [inv_inv, gaussSum, MulChar.sum_mul_eq_sum_units] at h
+  simpa [mul_comm, AddChar.mulShift_apply] using h.symm
 
 /-- The absolute value of a primitive complex Dirichlet Gauss sum is the square root of
 its level, for any primitive additive character. -/
