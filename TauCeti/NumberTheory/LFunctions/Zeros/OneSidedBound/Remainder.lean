@@ -10,6 +10,8 @@ public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
+import TauCeti.NumberTheory.Chebyshev.ResidueClass
 
 /-!
 # The remainders `R_q` of the one-sided prime sum bound
@@ -80,6 +82,10 @@ theorem primeWeight_def (n : ℕ) :
     primeWeight d q n = if (n : ZMod q) = 1 then Λ n * (1 - (legendreSym d n : ℝ)) else 0 :=
   (rfl)
 
+/-- At modulus one the congruence condition on `primeWeight` is automatic. -/
+theorem primeWeight_one (n : ℕ) : primeWeight d 1 n = Λ n * (1 - (legendreSym d n : ℝ)) :=
+  (primeWeight_def d 1 n).trans (ite_eq_left (Subsingleton.elim _ _))
+
 /-- The product `ψ χ_K` of a Dirichlet character `ψ` modulo `q` and the quadratic character
 `χ_K = (· / d)`, a Dirichlet character modulo `q d`. The second factor is Mathlib's quadratic
 character of `ZMod d` with values cast to `ℂ`, which is `TauCeti.jacobiChar ℂ d` by
@@ -105,13 +111,36 @@ theorem quadraticTwist_apply {q : ℕ} (ψ : DirichletCharacter ℂ q) (a : (ZMo
       ψ (ZMod.cast (a : ZMod (q * d))) * quadraticChar (ZMod d) (ZMod.cast (a : ZMod (q * d))) := by
   simp [quadraticTwist_def, DirichletCharacter.changeLevel_eq_cast_of_dvd]
 
+/-- The quadratic twist at level `q * d` is the Legendre twist by `d`. -/
+theorem quadraticTwist_eq_legendreTwist {q : ℕ} (ψ : DirichletCharacter ℂ q) :
+    quadraticTwist d ψ = ψ.legendreTwist d := by
+  refine MulChar.ext fun a ↦ ?_
+  rw [quadraticTwist_apply, ← ZMod.intCast_zmod_cast (a : ZMod (q * d)),
+    DirichletCharacter.legendreTwist_apply]
+  simp [legendreSym]
+
+/-- At a natural number `n`, the quadratic twist has value `ψ(n) (n / d)`. -/
+@[simp]
+theorem quadraticTwist_apply_natCast {q : ℕ} (ψ : DirichletCharacter ℂ q) (n : ℕ) :
+    quadraticTwist d ψ n = ψ n * legendreSym d n := by
+  rw [quadraticTwist_eq_legendreTwist, DirichletCharacter.legendreTwist_apply_natCast]
+
 variable [NeZero q]
+
+/-- The signed progression weight times the totient is the sum of the differences between
+the untwisted and Legendre-twisted von Mangoldt coefficients. -/
+theorem totient_mul_primeWeight_eq_sum (n : ℕ) :
+    (q.totient : ℂ) * (primeWeight d q n : ℂ) =
+      ∑ ψ : DirichletCharacter ℂ q, (ψ n - quadraticTwist d ψ n) * (Λ n : ℂ) := by
+  simp only [quadraticTwist_apply_natCast, ← mul_one_sub, mul_assoc, ← Finset.sum_mul,
+    DirichletCharacter.sum_characters_eq]
+  by_cases hn : (n : ZMod q) = 1 <;> simp [primeWeight_def, hn, NeZero.ne q]
+  ring
 
 /-- The mean of logarithmic derivatives
 `G_q(s) = φ(q)⁻¹ (Σ_ψ (E'_{ψχ_K} / E_{ψχ_K}(s) - E'_ψ / E_ψ(s)) - 1)`, the sum over all
 Dirichlet characters `ψ` modulo `q`. -/
 noncomputable def logDerivMean (s : ℂ) : ℂ :=
-  haveI : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
   (∑ ψ : DirichletCharacter ℂ q,
     (logDeriv (quadraticTwist d ψ).entireLFunction s - logDeriv ψ.entireLFunction s) - 1) /
       (Nat.totient q : ℂ)
@@ -119,7 +148,6 @@ noncomputable def logDerivMean (s : ℂ) : ℂ :=
 /-- The definition of `logDerivMean`. -/
 theorem logDerivMean_def (s : ℂ) :
     logDerivMean d q s =
-      haveI : NeZero (q * d) := ⟨Nat.mul_ne_zero (NeZero.ne q) (Fact.out : d.Prime).ne_zero⟩
       (∑ ψ : DirichletCharacter ℂ q,
         (logDeriv (quadraticTwist d ψ).entireLFunction s -
           logDeriv ψ.entireLFunction s) - 1) / (Nat.totient q : ℂ) :=
@@ -141,6 +169,19 @@ theorem primeRemainder_def (y : ℝ) :
 end Remainder
 
 section Bounds
+
+/-- The weight vanishes when the Legendre prime divides the progression modulus: any
+`n ≡ 1 (mod q)` is then `1` modulo `d`, so its Legendre symbol is `1`. -/
+@[simp]
+theorem primeWeight_eq_zero_of_dvd_level {d q : ℕ} [Fact d.Prime] (hdq : d ∣ q) (n : ℕ) :
+    primeWeight d q n = 0 := by
+  by_cases hn : (n : ZMod q) = 1
+  · have hnd : (n : ZMod d) = 1 := by
+      have hm := congrArg (ZMod.castHom hdq (ZMod d)) hn
+      rw [map_one, ZMod.castHom_apply, ZMod.cast_natCast hdq] at hm
+      exact hm
+    simp [primeWeight_def, hn, legendreSym, hnd]
+  · simp [primeWeight_def, hn]
 
 variable (d : ℕ) [Fact d.Prime] (q : ℕ)
 
@@ -178,6 +219,20 @@ theorem sum_primeWeight_le {z : ℝ} (hz : 0 ≤ z) :
     _ = 2 * Chebyshev.psi z := by rw [← Finset.mul_sum, hψ]
     _ ≤ 2 * (Real.log 4 + 4) * z := by
         linarith [Chebyshev.psi_le_const_mul_self hz]
+
+/-- For the Legendre prime `2`, only even prime powers contribute to the weight, so its
+sum up to `t ≥ 1` is at most `log t`. -/
+theorem sum_primeWeight_two_le_log {q : ℕ} {t : ℝ} (ht : 1 ≤ t) :
+    ∑ n ∈ Finset.Icc 1 ⌊t⌋₊, primeWeight 2 q n ≤ Real.log t := by
+  refine le_trans (b := Chebyshev.psiAP 2 0 t) ?_ (Chebyshev.psiAP_zero_le_log Nat.prime_two ht)
+  rw [Chebyshev.psiAP_def, Finset.sum_filter, ← Finset.Icc_add_one_left_eq_Ioc, zero_add]
+  refine Finset.sum_le_sum fun n _ ↦ ?_
+  by_cases hn : (n : ZMod 2) = 0
+  · simp only [primeWeight_def, legendreSym, Int.cast_natCast, hn, quadraticChar_zero,
+      Int.cast_zero, sub_zero, mul_one, ite_true]
+    split_ifs <;> simp [vonMangoldt_nonneg]
+  · simp [primeWeight_def, legendreSym, hn,
+      quadraticChar_eq_one_of_char_two (ZMod.ringChar_zmod_n 2) hn]
 
 /-- For `0 < y` and `⌊y⌋ ≤ N`, a sum against `(1/n - 1/y)₊` over `1 ≤ n ≤ N` is the sum
 against `1/n - 1/y` over `1 ≤ n ≤ y`. -/
