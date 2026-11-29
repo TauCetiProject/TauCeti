@@ -145,6 +145,10 @@ theorem truncatedSum_mul (N : ℕ) (k l : List ℕ) :
     have h := ih (a :: u) (b :: v)
     simp only [stuffles_cons_cons, List.map_append, List.map_map, List.sum_append,
       Function.comp_def] at h ⊢
+    -- Expand every `ζ_{N+1}` with `truncatedSum_succ_cons`, then fold the three inner sums
+    -- `∑_{w ∈ u * (b :: v)} ζ_N(w)`, `∑_{w ∈ (a :: u) * v} ζ_N(w)` and `∑_{w ∈ u * v} ζ_N(w)`
+    -- back into products of truncated sums by `ih` read right to left. What remains is `h`
+    -- plus the expansion of `ζ_{N+1}(a :: u) ζ_{N+1}(b :: v)`.
     simp only [truncatedSum_succ_cons, List.sum_map_add, List.sum_map_mul_left, ← ih, pow_add,
       mul_inv]
     linear_combination h

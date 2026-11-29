@@ -139,6 +139,8 @@ theorem cons_mem_descendingTuples {r x : ℕ} {t : Fin r → ℕ} :
     (Fin.cons x t : Fin (r + 1) → ℕ) ∈ descendingTuples (r + 1) ↔
       0 < x ∧ (∀ i, t i < x) ∧ t ∈ descendingTuples r := by
   simp only [mem_descendingTuples, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+  -- `StrictAnti f` unfolds by definition to `Relator.LiftFun (· < ·) (· > ·) f f`, so
+  -- `Fin.liftFun_cons (· > ·)` is the `StrictAnti` part of the claim (as in `strictAnti_vecCons`).
   rw [show StrictAnti (Fin.cons x t : Fin (r + 1) → ℕ) ↔ _ from Fin.liftFun_cons (· > ·)]
   tauto
 
