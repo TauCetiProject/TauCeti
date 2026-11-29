@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -217,6 +221,55 @@ theorem tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub (r : ℝ
   filter_upwards [hv] with i hi
   rw [Real.dist_eq]
   exact abs_sub_shiftedSingularValueResolventIm_le r hη hi
+
+/-- The imaginary-axis solution is differentiable at each positive height. -/
+theorem differentiableAt_shiftedSingularValueResolventIm (r : ℝ) {t : ℝ} (ht : 0 < t) :
+    DifferentiableAt ℝ (shiftedSingularValueResolventIm r) t := by
+  let u := shiftedSingularValueResolventIm r
+  have hu : ContinuousAt u t := by
+    apply tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r ht
+      (.of_forall (shiftedSingularValueResolventIm_nonneg r))
+    have hzero : Tendsto (fun s : ℝ ↦ t - s) (𝓝 t) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 t)).const_sub t
+    have hbounded : IsBoundedUnder (· ≤ ·) (𝓝 t) (norm ∘ fun s ↦ u s * (t + s + 2 * u s) - 1) := by
+      refine isBoundedUnder_of_eventually_le (a := 2 * t + 4) ?_
+      filter_upwards [Ioo_mem_nhds ht (lt_add_one t)] with s hs
+      have hu₀ := shiftedSingularValueResolventIm_nonneg r s
+      have hu₁ := shiftedSingularValueResolventIm_le_one r s
+      have hsum : 0 ≤ t + s + 2 * u s := by linarith [hs.1]
+      have hprod := mul_le_of_le_one_left hsum hu₁
+      simp only [Function.comp_apply, Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [hs.2, mul_nonneg hu₀ hsum]
+    refine (hzero.zero_mul_isBoundedUnder_le hbounded).congr' ?_
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    linear_combination -(shiftedSingularValueResolventIm_mul_eq r (le_of_lt hs))
+  -- The map `s ↦ s - s / (s² + r²)` is a local left inverse to `t ↦ t + u t`.
+  let g (s : ℝ) := s + u s
+  let x := g t
+  have hd : 1 < x ^ 2 + r ^ 2 := by
+    by_contra! h
+    have hm := shiftedSingularValueResolventIm_mul_eq r ht.le
+    have hle := mul_le_of_le_one_right (shiftedSingularValueResolventIm_nonneg r t) h
+    dsimp [x, g, u] at hle
+    linarith
+  have hsq : HasDerivAt (fun s : ℝ ↦ s ^ 2 + r ^ 2) (2 * x) x := by
+    have hp : HasDerivAt (fun s : ℝ ↦ s ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
+    exact hp.add_const (r ^ 2)
+  have hderiv : HasDerivAt (fun s : ℝ ↦ s - s / (s ^ 2 + r ^ 2))
+      (1 - (x ^ 2 + r ^ 2 - x * (2 * x)) / (x ^ 2 + r ^ 2) ^ 2) x := by
+    simpa using (hasDerivAt_id' x).fun_sub
+      ((hasDerivAt_id' x).fun_div hsq (zero_lt_one.trans hd).ne')
+  have hpos : 0 < 1 - (x ^ 2 + r ^ 2 - x * (2 * x)) / (x ^ 2 + r ^ 2) ^ 2 := by
+    apply sub_pos.mpr ((div_lt_one (by positivity)).2 ?_)
+    nlinarith [mul_pos (sub_pos.mpr hd) (zero_lt_one.trans hd), sq_nonneg x]
+  have hg : ContinuousAt g t := continuousAt_id.add hu
+  have hg' := hderiv.of_local_left_inverse hg hpos.ne' (by
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    have heq : u s = (s + u s) / ((s + u s) ^ 2 + r ^ 2) :=
+      shiftedSingularValueResolventIm_eq_div r (le_of_lt hs)
+    dsimp only [g]
+    rw [← heq, add_sub_cancel_right])
+  simpa [g, id] using hg'.differentiableAt.sub differentiableAt_id
 
 /-- The imaginary-axis solution has the normalization of a probability resolvent at infinity. -/
 theorem tendsto_mul_shiftedSingularValueResolventIm (r : ℝ) :

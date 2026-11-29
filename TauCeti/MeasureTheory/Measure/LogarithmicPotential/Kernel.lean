@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Logarithmic kernels for real-measure potentials
@@ -32,6 +35,20 @@ theorem continuous_log_sub_of_im_ne_zero {w : ℂ} (hw : w.im ≠ 0) :
 end TauCeti
 
 namespace Real
+
+/-- The regularized logarithmic kernel is measurable at every height. -/
+theorem measurable_half_log_add_sq (t : ℝ) :
+    Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2) :=
+  (Real.measurable_log.comp (by fun_prop)).div_const 2
+
+/-- The vertical derivative of the regularized logarithmic kernel away from its pole. -/
+theorem hasDerivAt_half_log_add_sq (x : ℝ) {η : ℝ} (h : x ^ 2 + η ^ 2 ≠ 0) :
+    HasDerivAt (fun t : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)
+      (η / (x ^ 2 + η ^ 2)) η := by
+  have hd := (hasDerivAt_pow 2 η).const_add (x ^ 2)
+  convert (hd.log h).div_const 2 using 1
+  simp only [Nat.cast_two, Nat.reduceSub, pow_one]
+  ring
 
 /-- The logarithmic kernel converges to its real-axis value away from its singularity. -/
 theorem tendsto_log_norm_add_mul_I_sub (x y : ℝ) (hxy : y ≠ x) :

@@ -23,6 +23,7 @@ near zero and the measure has an integrable logarithmic moment at infinity.
 public section
 
 open Filter Set
+open Real (hasDerivAt_half_log_add_sq measurable_half_log_add_sq)
 open scoped Topology
 
 namespace MeasureTheory
@@ -42,21 +43,8 @@ theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
   rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
   linarith
 
-omit [IsFiniteMeasure μ] in
-private theorem measurable_half_log_add_sq (t : ℝ) :
-    Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2) :=
-  (Real.measurable_log.comp (by fun_prop)).div_const 2
-
-private theorem hasDerivAt_half_log_add_sq (x : ℝ) {η : ℝ} (hη : η ≠ 0) :
-    HasDerivAt (fun t : ℝ ↦ Real.log (x ^ 2 + t ^ 2) / 2)
-      (η / (x ^ 2 + η ^ 2)) η := by
-  have hd := (hasDerivAt_pow 2 η).const_add (x ^ 2)
-  convert (hd.log (by positivity : x ^ 2 + η ^ 2 ≠ 0)).div_const 2 using 1
-  simp only [Nat.cast_two, Nat.reduceSub, pow_one]
-  ring
-
 /-- The assumption of a logarithmic moment at infinity suffices for integrability at every
-positive height. -/
+nonzero height. -/
 theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
     {η : ℝ} (hη : η ≠ 0) :
     Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
@@ -113,8 +101,9 @@ theorem hasDerivAt_integral_half_log_add_sq
             (le_add_of_nonneg_left (sq_nonneg x))
       _ = |t|⁻¹ := by rw [← sq_abs]; field_simp
       _ ≤ (|η| / 2)⁻¹ := inv_anti₀ (half_pos hη₀) ht.le
-  · exact ae_of_all _ fun x t ht ↦ hasDerivAt_half_log_add_sq x
-      (abs_pos.mp ((half_pos hη₀).trans ht))
+  · refine ae_of_all _ fun x t ht ↦ hasDerivAt_half_log_add_sq x ?_
+    have ht₀ : t ≠ 0 := abs_pos.mp ((half_pos hη₀).trans ht)
+    positivity
 
 omit [IsFiniteMeasure μ] in
 /-- At large heights, the regularized logarithmic integral of a probability measure is
@@ -158,59 +147,43 @@ theorem tendsto_integral_half_log_add_sq_sub_log [IsProbabilityMeasure μ]
   rw [← hquot, Real.log_div (by positivity) (by positivity), Real.log_pow]
   ring
 
-private theorem ae_ne_zero_of_im_resolventTransform_le {C : ℝ}
-    (h : ∀ η ∈ Ioo (0 : ℝ) 1, (resolventTransform μ (η * Complex.I)).im ≤ C) :
-    ∀ᵐ x ∂μ, x ≠ 0 := by
-  have ht := tendsto_mul_im_resolventTransform (μ := μ) 0
-  simp only [Complex.ofReal_zero, zero_add] at ht
-  have hupper : ∀ᶠ η : ℝ in 𝓝[>] 0,
-      η * (resolventTransform μ (η * Complex.I)).im ≤ η * C := by
-    have h₀₁ : (0 : ℝ) < 1 := zero_lt_one
-    filter_upwards [Ioo_mem_nhdsGT h₀₁] with η hη
-    exact mul_le_mul_of_nonneg_left (h η hη) hη.1.le
-  have hC : Tendsto (fun η : ℝ ↦ η * C) (𝓝[>] 0) (𝓝 0) := by
-    simpa using (tendsto_id.mono_left
-      (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)).mul_const C
-  have hzero : μ.real {0} = 0 := le_antisymm (le_of_tendsto_of_tendsto ht hC hupper)
-    (by positivity)
-  have hnull : μ {0} = 0 := (measureReal_eq_zero_iff (by finiteness)).mp hzero
-  exact ae_iff.mpr (by simpa using hnull)
-
-private theorem abs_integral_half_log_add_sq_le
+private theorem exists_eventually_integrable_and_integral_norm_half_log_add_sq_le
     (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) {C : ℝ}
-    (h : ∀ η ∈ Ioo (0 : ℝ) 1, (resolventTransform μ (η * Complex.I)).im ≤ C)
-    {η : ℝ} (hη : 0 < η) (hη' : η < 1 / 2) :
-    |(∫ x, Real.log (x ^ 2 + η ^ 2) / 2 ∂μ) -
-      ∫ x, Real.log (x ^ 2 + (1 / 2 : ℝ) ^ 2) / 2 ∂μ| ≤ C * (1 / 2 - η) := by
-  have hbound := (convex_Ioo (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun t (ht : t ∈ Ioo (0 : ℝ) 1) ↦
+    (h : ∀ᶠ η : ℝ in 𝓝[>] 0, (resolventTransform μ (η * Complex.I)).im ≤ C) :
+    ∃ M : ℝ, ∀ᶠ η : ℝ in 𝓝[>] 0, Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ ∧
+      (∫ x, ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ∂μ) ≤ M := by
+  have hnear : ∀ᶠ η : ℝ in 𝓝[>] 0,
+      η ∈ Ioo 0 1 ∧ (resolventTransform μ (η * Complex.I)).im ≤ C := by
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one, h] with η hη hηC using ⟨hη, hηC⟩
+  obtain ⟨b, hb, hinside⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hnear
+  have hb₀ : 0 < b := hb
+  have hhalf : b / 2 ∈ Ioo 0 b := ⟨half_pos hb₀, half_lt_self hb₀⟩
+  have hhalf₁ : b / 2 < 1 := (hinside hhalf).1.2
+  refine ⟨(∫ x, Real.log (x ^ 2 + 1) ∂μ) -
+      (∫ x, Real.log (x ^ 2 + (b / 2) ^ 2) / 2 ∂μ) + C, ?_⟩
+  filter_upwards [Ioo_mem_nhdsGT hhalf.1] with η hη
+  have hint := integrable_half_log_add_sq hlog hη.1.ne'
+  refine ⟨hint, ?_⟩
+  have hbound := (convex_Ioo (0 : ℝ) b).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun t (ht : t ∈ Ioo (0 : ℝ) b) ↦
       (hasDerivAt_integral_half_log_add_sq hlog ht.1.ne').hasDerivWithinAt)
     (fun t ht ↦ by
       rw [Real.norm_of_nonneg]
-      · exact h t ht
+      · exact (hinside ht).2
       · rw [im_resolventTransform]
         exact integral_nonneg fun x ↦ div_nonneg (by simpa using ht.1.le) (by positivity))
-    (x := (1 / 2 : ℝ)) (y := η) (by norm_num) ⟨hη, hη'.trans (by norm_num)⟩
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg (sub_neg.mpr hη'), neg_sub] at hbound
-  exact hbound
-
-private theorem integral_norm_half_log_add_sq_le
-    (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) {C : ℝ}
-    (h : ∀ t ∈ Ioo (0 : ℝ) 1, (resolventTransform μ (t * Complex.I)).im ≤ C)
-    {η : ℝ} (hη : 0 < η) (hη' : η < 1 / 2) :
-    (∫ x, ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ∂μ) ≤ (∫ x, Real.log (x ^ 2 + 1) ∂μ) -
-      (∫ x, Real.log (x ^ 2 + (1 / 2 : ℝ) ^ 2) / 2 ∂μ) + C := by
-  have hint := integrable_half_log_add_sq hlog hη.ne'
+    hhalf ⟨hη.1, hη.2.trans hhalf.2⟩
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_neg (sub_neg.mpr hη.2), neg_sub] at hbound
   have hC : 0 ≤ C := by
-    refine le_trans ?_ (h (1 / 2) (by norm_num))
+    refine le_trans ?_ (hinside hhalf).2
     rw [im_resolventTransform]
-    exact integral_nonneg fun _ ↦ div_nonneg (by simp) (by positivity)
+    exact integral_nonneg fun _ ↦ div_nonneg (by simpa using hhalf.1.le) (by positivity)
   have habs (x : ℝ) : ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ≤
       Real.log (x ^ 2 + 1) - Real.log (x ^ 2 + η ^ 2) / 2 := by
     rw [Real.norm_eq_abs, abs_le]
     have h₁ := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
-    have hs : x ^ 2 + η ^ 2 ≤ x ^ 2 + 1 := by nlinarith
-    have h₂ := Real.log_le_log (by positivity) hs
+    have hs : x ^ 2 + η ^ 2 ≤ x ^ 2 + 1 := by nlinarith [hη.1, hη.2.trans hhalf₁]
+    have h₂ := Real.log_le_log (add_pos_of_nonneg_of_pos (sq_nonneg x) (sq_pos_of_pos hη.1)) hs
     constructor <;> linarith
   calc
     ∫ x, ‖Real.log (x ^ 2 + η ^ 2) / 2‖ ∂μ ≤
@@ -218,8 +191,9 @@ private theorem integral_norm_half_log_add_sq_le
       integral_mono hint.norm (hlog.sub hint) habs
     _ ≤ _ := by
       rw [integral_sub hlog hint]
-      have hmul : C * (1 / 2 - η) ≤ C := by nlinarith [mul_nonneg hC hη.le]
-      have hb := (abs_integral_half_log_add_sq_le hlog h hη hη').trans hmul
+      have hmul : C * (b / 2 - η) ≤ C :=
+        mul_le_of_le_one_right hC (by linarith [hη.1])
+      have hb := hbound.trans hmul
       linarith [neg_le_of_abs_le hb]
 
 /-- A finite measure with a logarithmic moment at infinity and a bounded imaginary resolvent
@@ -227,12 +201,14 @@ near zero has an integrable logarithm. Its regularized logarithmic integrals con
 logarithmic integral as the height decreases to zero. -/
 theorem integrable_log_and_tendsto_integral_half_log_add_sq
     (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ) {C : ℝ}
-    (h : ∀ η ∈ Ioo (0 : ℝ) 1, (resolventTransform μ (η * Complex.I)).im ≤ C) :
+    (h : ∀ᶠ η : ℝ in 𝓝[>] 0, (resolventTransform μ (η * Complex.I)).im ≤ C) :
     Integrable Real.log μ ∧
       Tendsto (fun η : ℝ ↦ ∫ x, Real.log (x ^ 2 + η ^ 2) / 2 ∂μ) (𝓝[>] 0)
         (𝓝 (∫ x, Real.log x ∂μ)) := by
   let F (η x : ℝ) := Real.log (x ^ 2 + η ^ 2) / 2
-  have hnonzero := ae_ne_zero_of_im_resolventTransform_le h
+  have hnonzero : ∀ᵐ x ∂μ, x ≠ 0 := by
+    refine ae_ne_of_im_resolventTransform_le (C := C) ?_
+    simpa using h
   have hpoint : ∀ᵐ x ∂μ, Tendsto (fun η ↦ F η x) (𝓝[>] 0) (𝓝 (Real.log x)) :=
     hnonzero.mono fun x hx ↦ by
       have hnorm (t : ℝ) : ‖(t : ℂ) * Complex.I - x‖ ^ 2 = x ^ 2 + t ^ 2 := by
@@ -242,21 +218,19 @@ theorem integrable_log_and_tendsto_integral_half_log_add_sq
         Real.tendsto_log_norm_add_mul_I_sub 0 x hx
   have hmeas (t : ℝ) : AEStronglyMeasurable (F t) μ :=
     (measurable_half_log_add_sq t).aestronglyMeasurable
-  have hfi (t : ℝ) (ht : t ≠ 0) : Integrable (F t) μ := integrable_half_log_add_sq hlog ht
   have hlog' : Integrable Real.log μ := by
     let t (n : ℕ) : ℝ := ((n : ℝ) + 1)⁻¹
     have ht : Tendsto t atTop (𝓝[>] 0) := tendsto_inv_atTop_nhdsGT_zero.comp
       (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)
     refine integrable_of_tendsto (G := fun n ↦ F (t n)) (hpoint.mono fun x hx ↦ hx.comp ht)
       (fun n ↦ hmeas (t n)) ?_
-    let M := (∫ x, Real.log (x ^ 2 + 1) ∂μ) - (∫ x, F (1 / 2) x ∂μ) + C
+    obtain ⟨M, hM⟩ := exists_eventually_integrable_and_integral_norm_half_log_add_sq_le hlog h
     refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := M))
       (liminf_le_of_frequently_le' ?_)
     apply Eventually.frequently
-    have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
-    filter_upwards [ht.eventually (Ioo_mem_nhdsGT hhalf)] with n hn
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (hfi (t n) hn.1.ne')]
-    exact ENNReal.ofReal_le_ofReal (integral_norm_half_log_add_sq_le hlog h hn.1 hn.2)
+    filter_upwards [ht.eventually hM] with n hn
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hn.1]
+    exact ENNReal.ofReal_le_ofReal hn.2
   refine ⟨hlog', tendsto_integral_filter_of_dominated_convergence
     (fun x ↦ |Real.log x| + Real.log (x ^ 2 + 1)) (.of_forall hmeas) ?_
     (hlog'.abs.add hlog) hpoint⟩

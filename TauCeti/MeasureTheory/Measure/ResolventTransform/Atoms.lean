@@ -153,4 +153,21 @@ theorem tendsto_mul_im_resolventTransform (a : ℝ) :
   rw [heq] at hlim
   simpa only [mul_im_resolventTransform] using hlim
 
+/-- If the imaginary transform is bounded above as the height tends to zero over `a`,
+then the finite measure has no atom at `a`. -/
+theorem ae_ne_of_im_resolventTransform_le {a C : ℝ}
+    (h : ∀ᶠ η : ℝ in 𝓝[>] 0, (resolventTransform μ ((a : ℂ) + η * I)).im ≤ C) :
+    ∀ᵐ x ∂μ, x ≠ a := by
+  have hupper : ∀ᶠ η : ℝ in 𝓝[>] 0,
+      η * (resolventTransform μ ((a : ℂ) + η * I)).im ≤ η * C := by
+    filter_upwards [self_mem_nhdsWithin, h] with η hη hηC
+    exact mul_le_mul_of_nonneg_left hηC (le_of_lt hη)
+  have hC : Tendsto (fun η : ℝ ↦ η * C) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (tendsto_id.mono_left
+      (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)).mul_const C
+  have hzero : μ.real {a} = 0 := le_antisymm
+    (le_of_tendsto_of_tendsto (tendsto_mul_im_resolventTransform a) hC hupper) (by positivity)
+  have hnull : μ {a} = 0 := (measureReal_eq_zero_iff (by finiteness)).mp hzero
+  exact ae_iff.mpr (by simpa using hnull)
+
 end MeasureTheory

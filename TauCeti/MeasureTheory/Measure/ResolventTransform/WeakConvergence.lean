@@ -91,11 +91,13 @@ namespace MeasureTheory
 
 variable {ι : Type*} {l : Filter ι}
 
-/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y > 0`,
+/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y ≥ 0`,
 `ν {x | y ≤ |x|} ≤ 2 (ν(ℝ) - y Im m_ν(iy))`. -/
 theorem measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform {ν : Measure ℝ}
-    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 < y) :
+    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 ≤ y) :
     ν.real {x | y ≤ |x|} ≤ 2 * (ν.real univ - y * (resolventTransform ν (y * I)).im) := by
+  rcases hy.eq_or_lt with rfl | hy
+  · simp [two_mul]
   have hpos (x : ℝ) : 0 < x ^ 2 + y ^ 2 := by positivity
   have hx : Integrable (fun x : ℝ ↦ x ^ 2 / (x ^ 2 + y ^ 2)) ν := by
     refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable
@@ -141,7 +143,7 @@ theorem isTightMeasureSet_range_of_tendsto_resolventTransform {μ : ℕ → Meas
     calc (μ n).real {x | y < ‖x‖} ≤ (μ n).real {x | y ≤ |x|} :=
           measureReal_mono fun x hx ↦ le_of_lt (by simpa using hx)
       _ ≤ 2 * ((μ n).real univ - y * (resolventTransform (μ n) (y * I)).im) :=
-          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy
+          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy.le
       _ = 2 * (1 - y * (resolventTransform (μ n) (y * I)).im) := by simp
   refine isTightMeasureSet_range_of_tendsto_limsup_measure_norm_gt ?_
   have hR : Tendsto (fun y : ℝ ↦ ENNReal.ofReal (2 * (1 - y * (g (y * I)).im))) atTop (𝓝 0) := by

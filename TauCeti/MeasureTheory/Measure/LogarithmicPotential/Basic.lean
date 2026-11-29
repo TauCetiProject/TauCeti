@@ -59,6 +59,22 @@ def logarithmicPotential (μ : Measure ℂ) (z : ℂ) : ℝ :=
 theorem logarithmicPotential_def (μ : Measure ℂ) (z : ℂ) :
     μ.logarithmicPotential z = ∫ w, Real.log ‖z - w‖ ∂μ := (rfl)
 
+/-- Taking the absolute-value pushforward preserves integrability of the real logarithm. -/
+@[simp]
+theorem integrable_log_map_abs_iff (μ : Measure ℝ) :
+    Integrable Real.log (μ.map abs) ↔ Integrable Real.log μ := by
+  have hlog : Real.log ∘ abs = Real.log := funext Real.log_abs
+  rw [integrable_map_measure Real.measurable_log.aestronglyMeasurable
+    continuous_abs.measurable.aemeasurable, hlog]
+
+/-- The logarithmic integral is invariant under the absolute-value pushforward. -/
+@[simp]
+theorem integral_log_map_abs (μ : Measure ℝ) :
+    (∫ x, Real.log x ∂μ.map abs) = ∫ x, Real.log x ∂μ := by
+  simpa only [Function.comp_apply, Real.log_abs] using
+    (integral_map (μ := μ) continuous_abs.measurable.aemeasurable
+      Real.measurable_log.aestronglyMeasurable)
+
 /-- The complex logarithmic kernel is integrable off the real axis for a finite real measure
 carried by a compact set. -/
 theorem integrable_clog_sub_of_im_ne_zero (μ : Measure ℝ) [IsFiniteMeasure μ]
