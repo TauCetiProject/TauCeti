@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
+import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -50,8 +51,10 @@ coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
-On a space with at most one point every cochain is determined by its value on the constant tuple,
-and Alexander–Spanier cohomology vanishes in positive degree
+A class of positive degree restricts to zero on a neighbourhood of every point
+(`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`): near a point
+`x`, a cocycle is the coboundary of its cone `z ↦ φ (x, z)` at `x`. In particular the
+Alexander–Spanier cohomology of a space with at most one point vanishes in positive degree
 (`TauCeti.AlexanderSpanier.subsingleton_cohomology`).
 
 Alexander–Spanier cohomology agrees with Čech cohomology on paracompact Hausdorff spaces, and it is
@@ -129,6 +132,16 @@ lemma IsLocallyZero.apply_const [Zero M] {φ : (ι → X) → M} (hφ : IsLocall
     (x : X) : φ (fun _ ↦ x) = 0 := by
   obtain ⟨U, hU, hφU⟩ := hφ x
   exact hφU _ fun _ ↦ mem_of_mem_nhds hU
+
+/-- A function on tuples which is locally zero on an open set `U` vanishes on the tuples of points
+of some neighbourhood in `X` of each point of `U`. -/
+lemma exists_mem_nhds_of_isLocallyZero_restrict [Zero M] {U : Set X} (hU : IsOpen U)
+    {φ : (ι → X) → M} (hφ : IsLocallyZero fun y : ι → U ↦ φ (Subtype.val ∘ y)) {x : X}
+    (hx : x ∈ U) : ∃ N ∈ 𝓝 x, ∀ y : ι → X, (∀ i, y i ∈ N) → φ y = 0 := by
+  obtain ⟨N, hN, hφN⟩ := hφ ⟨x, hx⟩
+  obtain ⟨N', hN', hN'N⟩ := (mem_nhds_subtype U ⟨x, hx⟩ N).1 hN
+  exact ⟨N' ∩ U, inter_mem hN' (hU.mem_nhds hx), fun y hy ↦
+    hφN (fun i ↦ ⟨y i, (hy i).2⟩) fun i ↦ hN'N (hy i).1⟩
 
 /-- On one-element tuples, a function is locally zero exactly when it is zero. -/
 lemma isLocallyZero_iff_eq_zero [Zero M] [Unique ι] {φ : (ι → X) → M} :
@@ -372,15 +385,15 @@ theorem cohomologyMap_subtypeVal_apply_eq_zero_of_subset {N U : Set X} (hNU : N 
 
 /-- Restriction to the whole space loses nothing: a class of `H^n(X; M)` restricts to zero on
 `Set.univ` exactly when it is zero. -/
+@[simp]
 theorem cohomologyMap_subtypeVal_univ_apply_eq_zero_iff {n : ℕ} {c : cohomology R X M n} :
     (cohomologyMap R M (ContinuousMap.subtypeVal (Set.univ : Set X)) n).hom c = 0 ↔ c = 0 := by
   refine ⟨fun hc ↦ ?_, fun hc ↦ by rw [hc, map_zero]⟩
-  -- The inclusion of `Set.univ` has the continuous inverse `x ↦ ⟨x, trivial⟩`.
-  have hid : (ContinuousMap.subtypeVal (Set.univ : Set X)).comp
-      ⟨fun x ↦ ⟨x, Set.mem_univ x⟩, continuous_id.subtype_mk _⟩ = ContinuousMap.id X :=
+  -- The inclusion of `Set.univ` has the continuous inverse `(Homeomorph.Set.univ X).symm`.
+  let e : C(X, (Set.univ : Set X)) := (Homeomorph.Set.univ X).symm
+  have hid : (ContinuousMap.subtypeVal Set.univ).comp e = ContinuousMap.id X :=
     ContinuousMap.ext fun _ ↦ rfl
-  have hc' := congrArg (cohomologyMap R M ⟨fun x ↦ ⟨x, Set.mem_univ x⟩,
-    continuous_id.subtype_mk _⟩ n).hom hc
+  have hc' := congrArg (cohomologyMap R M e n).hom hc
   rwa [← ConcreteCategory.comp_apply, ← cohomologyMap_comp, hid, cohomologyMap_id, map_zero,
     ConcreteCategory.id_apply] at hc'
 
@@ -546,48 +559,85 @@ lemma cohomologyMap_zero_comp_cohomologyZeroIso_hom {Y : Type u} [TopologicalSpa
 
 end DegreeZero
 
-/-! ### Spaces with at most one point -/
+/-! ### Vanishing near points -/
 
-section Subsingleton
+section NearPoints
 
-variable {R : Type w} [Ring R] {M : Type v} [AddCommGroup M] [Module R M] {Y : Type u}
-  [TopologicalSpace Y]
+variable {R : Type w} [Ring R] {X : Type u} [TopologicalSpace X] {M : Type v} [AddCommGroup M]
+  [Module R M]
 
-/-- **The Alexander–Spanier cohomology of a space with at most one point vanishes in positive
-degree.** On such a space a function on tuples is determined by its value on the constant tuple,
-and a cocycle `φ` of degree `m + 1` is the coboundary of the constant function with the value of
-`φ`. -/
-theorem subsingleton_cohomology [Subsingleton Y] {n : ℕ} (hn : n ≠ 0) :
-    Subsingleton (cohomology R Y M n) := by
+omit [TopologicalSpace X] in
+/-- **The cone identity.** The alternating face sum of `φ` at the tuple `(x, y₀, …, y_{n+1})` is
+`φ y` minus the alternating face sum at `y` of the cone `z ↦ φ (x, z)` of `φ` at `x`. -/
+lemma sum_neg_one_pow_smul_cons_comp_succAbove {n : ℕ} (φ : (Fin (n + 2) → X) → M) (x : X)
+    (y : Fin (n + 2) → X) :
+    ∑ i : Fin (n + 3), (-1 : ℤ) ^ (i : ℕ) • φ (Fin.cons x y ∘ Fin.succAbove i) =
+      φ y - ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • φ (Fin.cons x (y ∘ Fin.succAbove i)) := by
+  have hface (i : Fin (n + 2)) :
+      (Fin.cons x y : Fin (n + 3) → X) ∘ Fin.succAbove i.succ =
+        Fin.cons x (y ∘ Fin.succAbove i) := by
+    funext j
+    cases j using Fin.cases <;> simp
+  simp [Fin.sum_univ_succ (n := n + 2), hface, pow_succ, sub_eq_add_neg]
+
+variable (R M) in
+/-- **Positive-degree classes vanish near points.** On every topological space, a class of positive
+degree in Alexander–Spanier cohomology restricts to zero on a neighbourhood `U` of every point `x`.
+If `φ` represents the class, its coboundary vanishes on the tuples of a neighbourhood `U` of `x`,
+and by the cone identity `φ` is there the coboundary of its cone `z ↦ φ (x, z)`. -/
+theorem exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero (x : X) {n : ℕ} (hn : n ≠ 0)
+    (c : cohomology R X M n) :
+    ∃ U ∈ 𝓝 x, (cohomologyMap R M (ContinuousMap.subtypeVal U) n).hom c = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-  obtain ⟨z, rfl⟩ := (cochainComplex R Y M).moduleCat_homologyπ_surjective (m + 1) c
+  obtain ⟨z, rfl⟩ := (cochainComplex R X M).moduleCat_homologyπ_surjective (m + 1) c
   obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) (m + 1)
-    (((cochainComplex R Y M).iCycles (m + 1)).hom z)
-  -- The coboundary of the cocycle `φ` is locally zero.
-  have hδ : IsLocallyZero fun y : Fin (m + 3) → Y ↦
+    (((cochainComplex R X M).iCycles (m + 1)).hom z)
+  -- The coboundary of the cocycle `φ` is locally zero, so it vanishes near `x`.
+  have hδ : IsLocallyZero fun y : Fin (m + 3) → X ↦
       ∑ i : Fin (m + 3), (-1 : ℤ) ^ (i : ℕ) • φ (y ∘ Fin.succAbove i) := by
     rw [← cochainClass_eq_zero_iff (R := R), ← cochainComplex_d_cochainClass, hφ,
       HomologicalComplex.moduleCat_d_iCycles_apply]
-  refine ((cochainComplex R Y M).moduleCat_homologyπ_eq_zero_iff (m := m) (by simp) _).2
-    ⟨cochainClass R Y M m fun y ↦ φ fun _ ↦ y 0, ?_⟩
+  obtain ⟨U, hU, hδU⟩ := hδ x
+  refine ⟨U, hU, ?_⟩
+  -- On `U`, the restriction of `φ` is the coboundary of its cone at `x`.
+  rw [HomologicalComplex.moduleCat_homologyMap_homologyπ,
+    (cochainComplex R U M).moduleCat_homologyπ_eq_zero_iff (m := m) (by simp)]
+  refine ⟨cochainClass R U M m fun y ↦ φ (Fin.cons x (Subtype.val ∘ y)), ?_⟩
   rw [← (HomologicalComplex.moduleCat_iCycles_injective _ _).eq_iff,
-    HomologicalComplex.moduleCat_iCycles_toCycles_apply, cochainComplex_d_cochainClass, ← hφ]
+    HomologicalComplex.moduleCat_iCycles_toCycles_apply, cochainComplex_d_cochainClass,
+    iCycles_cyclesMap_apply_of_eq_cochainClass _ hφ.symm]
   congr 1
   funext y
-  -- All tuples of points of `Y` of a given length agree.
-  have hy {k : ℕ} (y' : Fin (k + 1) → Y) : (fun _ ↦ y' 0 : Fin (m + 2) → Y) = y :=
-    funext fun _ ↦ Subsingleton.elim _ _
-  -- The cocycle condition at the constant tuple reads `φ y = ∑ᵢ (-1)ⁱ φ y`, the sum over
-  -- `m + 2` faces.
-  have h0 := hδ.apply_const (y 0)
-  simp only [Function.comp_def, Fin.sum_univ_succ (n := m + 2), Fin.val_zero, pow_zero, one_smul,
-    Fin.val_succ, pow_succ, mul_neg_one, neg_smul, Finset.sum_neg_distrib, ← sub_eq_add_neg,
-    sub_eq_zero] at h0
-  rw [show (fun _ ↦ y 0 : Fin (m + 2) → Y) = y from hy y] at h0
-  simp only [hy]
-  exact h0.symm
+  have hy := hδU (Fin.cons x (Subtype.val ∘ y))
+    (Fin.cases (mem_of_mem_nhds hU) fun i ↦ (y i).property)
+  dsimp only at hy
+  rw [sum_neg_one_pow_smul_cons_comp_succAbove, sub_eq_zero] at hy
+  exact hy.symm
 
-end Subsingleton
+/-- **The Alexander–Spanier cohomology of a space with at most one point vanishes in positive
+degree.** On the empty space every cochain vanishes; on a point, the only neighbourhood of the point
+is the whole space, on which every class of positive degree vanishes
+(`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`). -/
+theorem subsingleton_cohomology [Subsingleton X] {n : ℕ} (hn : n ≠ 0) :
+    Subsingleton (cohomology R X M n) := by
+  refine subsingleton_of_forall_eq 0 fun c ↦ ?_
+  cases isEmpty_or_nonempty X with
+  | inl _ =>
+    obtain ⟨z, rfl⟩ := (cochainComplex R X M).moduleCat_homologyπ_surjective n c
+    obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) n (((cochainComplex R X M).iCycles n).hom z)
+    -- On the empty space every function on tuples is locally zero.
+    rw [(cochainClass_eq_zero_iff (R := R)).2 fun x ↦ isEmptyElim x] at hφ
+    have hz : z = 0 := HomologicalComplex.moduleCat_iCycles_injective _ _ <| by
+      rw [map_zero]
+      exact hφ.symm
+    rw [hz, map_zero]
+  | inr h =>
+    obtain ⟨x⟩ := h
+    obtain ⟨U, hU, hc⟩ := exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero R M x hn c
+    obtain rfl : U = Set.univ :=
+      Set.eq_univ_of_forall fun y ↦ Subsingleton.elim x y ▸ mem_of_mem_nhds hU
+    exact (cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R M).1 hc
+
+end NearPoints
 
 end TauCeti.AlexanderSpanier

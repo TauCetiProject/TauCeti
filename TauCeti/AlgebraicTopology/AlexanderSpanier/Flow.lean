@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import TauCeti.AlgebraicTopology.AlexanderSpanier.CupLength
-import Mathlib.Topology.UniformSpace.OfCompactT2
+public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Length
 import TauCeti.AlgebraicTopology.AlexanderSpanier.Homotopy
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.LusternikSchnirelmann
@@ -16,16 +15,17 @@ import TauCeti.Dynamics.Flow.LusternikSchnirelmann
 /-!
 # The cup-length bound for flows in Alexander–Spanier cohomology
 
-Let `ϕ` be a flow of `ℝ` on a nonempty compact Hausdorff space `α`, more generally a compact
-`R1Space`, and let `W : α → ℝ` be a continuous **Lyapunov function**, strictly decreasing along
-every nonconstant orbit. Then `ϕ` has at least `cl + 1` rest points, where `cl` is the cup length of
-the Alexander–Spanier cohomology `H*(α; Λ)` with coefficients in any algebra `Λ` over a commutative
-ring (`Flow.cupLength_add_one_le_encard`). An infinite set of rest points has count `⊤`.
+Let `ϕ` be a flow of `ℝ` on a nonempty compact space `α`, and let `W : α → ℝ` be a continuous
+**Lyapunov function**, strictly decreasing along every nonconstant orbit. Then `ϕ` has at least
+`cl + 1` rest points, where `cl` is the cup length of the Alexander–Spanier cohomology `H*(α; Λ)`
+with coefficients in any algebra `Λ` over a commutative ring (`Flow.cupLength_add_one_le_encard`).
+An infinite set of rest points has count `⊤`.
 
 Unlike the bound for singular cohomology `Flow.lsCupLength_add_one_le_encard`, which uses the
 Lusternik–Schnirelmann category and therefore needs a locally contractible space, this bound holds
-on every compact metric space. This is the generality in which Conley and Zehnder use it, for the
-maximal invariant set of an isolating block, which is in general not locally contractible.
+on every compact space, for instance every compact metric space. This is the generality in which
+Conley and Zehnder use it, for the maximal invariant set of an isolating block, which is in general
+not locally contractible.
 
 The proof applies the abstract Lusternik–Schnirelmann bound `Flow.index_univ_le_encard` to an
 index built from a nonzero product `x = a₁ ⌣ ⋯ ⌣ aₙ` of positive-degree classes: the index of a set
@@ -147,11 +147,10 @@ private lemma vanishingCoverIndex_preimage_le [CompactSpace α] (t : ℝ) (A : S
     (preimage_mono hAU).trans preimage_iUnion.subset,
     fun i j ↦ cohomologyMap_subtypeVal_preimage_eq_zero R Λ t (hU i j)⟩
 
-/-- On a compact `R1` space, a finite family of positive-degree classes has index at most `1` on a
-neighbourhood of every point, since each class restricts to zero near every point. -/
-private lemma exists_mem_nhds_vanishingCoverIndex_le_one [CompactSpace α] [R1Space α] [Finite ι]
-    (ha : ∀ j, (a j).1 ≠ 0) (x : α) : ∃ V ∈ 𝓝 x, vanishingCoverIndex R Λ a V ≤ 1 := by
-  let : UniformSpace α := uniformSpaceOfCompactR1
+/-- A finite family of positive-degree classes has index at most `1` on a neighbourhood of every
+point, since each class restricts to zero near every point. -/
+private lemma exists_mem_nhds_vanishingCoverIndex_le_one [Finite ι] (ha : ∀ j, (a j).1 ≠ 0)
+    (x : α) : ∃ V ∈ 𝓝 x, vanishingCoverIndex R Λ a V ≤ 1 := by
   choose N hN hNa using fun j ↦
     exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero R Λ x (ha j) (a j).2
   obtain ⟨V, hVN, hVo, hxV⟩ := mem_nhds_iff.1 (Filter.iInter_mem.2 hN)
@@ -183,18 +182,18 @@ private lemma natCast_add_one_le_vanishingCoverIndex_univ {n d : ℕ}
     · rw [show U' i = U ⟨i, h⟩ by simp [U', h]]
       exact hUa ⟨i, h⟩ i
     · rw [show U' i = ∅ by simp [U', h]]
-      have := subsingleton_cohomology (R := R) (M := Λ) (Y := (∅ : Set α)) (ha i)
+      have := subsingleton_cohomology (R := R) (M := Λ) (X := (∅ : Set α)) (ha i)
       exact Subsingleton.elim _ _
   have hsub : univ ⊆ ⋃ i, U' i := hU.trans (iUnion_subset fun i ↦ by
     simpa [U', i.isLt] using subset_iUnion U' (Fin.castLE hkn i))
   exact hx0 ((cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R Λ).1
     (cohomologyMap_subtypeVal_apply_eq_zero_of_subset R Λ hsub hx'))
 
-/-- **The cup-length bound for flows.** On a nonempty compact `R1` space, such as a compact metric
+/-- **The cup-length bound for flows.** On a nonempty compact space, such as a compact metric
 space, a flow with a continuous function `W` strictly decreasing along every nonconstant orbit has
 at least `cl + 1` rest points, where `cl` is the cup length of the Alexander–Spanier cohomology of
 the space with coefficients in the `R`-algebra `Λ`. No local contractibility is assumed. -/
-theorem cupLength_add_one_le_encard [CompactSpace α] [R1Space α] [Nonempty α] (hWc : Continuous W)
+theorem cupLength_add_one_le_encard [CompactSpace α] [Nonempty α] (hWc : Continuous W)
     (hW : ∀ x t, 0 < t → ϕ t x ≠ x → W (ϕ t x) < W x) :
     cupLength R α Λ + 1 ≤ {x | ∀ t, ϕ t x = x}.encard := by
   -- A point where `W` attains its minimum is a rest point.
