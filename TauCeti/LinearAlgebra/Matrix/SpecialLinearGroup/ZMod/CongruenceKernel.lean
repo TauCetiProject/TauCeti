@@ -33,7 +33,8 @@ theorem card_ker_map_zmod_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
       SL(2, ZMod (p ^ k)) →* SL(2, ZMod p)).ker = p ^ (3 * (k - 1)) := by
   have : Fact p.Prime := ⟨hp⟩
   have hlag := Subgroup.card_ker_mul_card_of_surjective
-    (map_zmod_castHom_surjective (dvd_pow_self p (Nat.ne_of_gt hk) : p ∣ p ^ k))
+    (map_zmod_castHom_surjective (n := Fin 2)
+      (dvd_pow_self p (Nat.ne_of_gt hk) : p ∣ p ^ k))
   rw [Matrix.natCard_SL_zmod_pow (by omega), Fintype.card_fin] at hlag
   refine Nat.mul_right_cancel (Nat.card_pos (α := SL(2, ZMod p))) ?_
   rw [hlag, mul_comm (k - 1)]

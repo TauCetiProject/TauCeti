@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IsSubnormal
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Solvable
 import Mathlib.GroupTheory.QuotientGroup.Simple
+import TauCeti.Algebra.Group.Equiv.Pi
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
@@ -251,16 +252,14 @@ theorem exists_of_pi {ι : Type*} [Finite ι] {G : ι → Type*} [∀ i, Group (
     (h : HasSubnormalSection (∀ i, G i) S) : ∃ i : ι, HasSubnormalSection (G i) S := by
   induction ι using Finite.induction_empty_option with
   | of_equiv e ih =>
-    obtain ⟨a, ha⟩ := ih
-      (h.congr_left { (Equiv.piCongrLeft G e).symm with map_mul' := fun _ _ ↦ rfl })
+    obtain ⟨a, ha⟩ := ih (h.congr_left (MulEquiv.piCongrLeft G e).symm)
     exact ⟨e a, ha⟩
   | h_empty =>
     rcases h with ⟨_, _, _, _, _, ⟨eS⟩⟩
     exact absurd (eS.surjective.comp (QuotientGroup.mk'_surjective _)).subsingleton
       (not_subsingleton S)
   | h_option ih =>
-    rcases (h.congr_left { Equiv.piOptionEquivProd with map_mul' := fun _ _ ↦ rfl }).or_of_prod with
-      hnone | hsome
+    rcases (h.congr_left MulEquiv.piOptionEquivProd).or_of_prod with hnone | hsome
     · exact ⟨none, hnone⟩
     · obtain ⟨a, ha⟩ := ih hsome; exact ⟨some a, ha⟩
 

@@ -69,6 +69,7 @@ theorem psl2zToSignedQuotient_surjective (N : ℕ) :
     (TauCeti.Matrix.SignedQuotient.equivPSL ℤ).symm.surjective
 
 /-- The kernel of `PSL₂(ℤ) →* SL₂(ℤ/Nℤ) ⧸ {±I}` is precisely `GammaProjective N`. -/
+@[simp]
 theorem ker_psl2zToSignedQuotient (N : ℕ) :
     (psl2zToSignedQuotient N).ker = GammaProjective N := by
   apply Subgroup.liftSL_injective

@@ -80,6 +80,7 @@ theorem gamma1UpperRightHom_surjective (N : ℕ) :
     Multiplicative.toAdd.injective (by simp [ModularGroup.coe_T_zpow, hz])⟩
 
 /-- Inside `Γ₁(N)`, the kernel of the upper-right entry modulo `N` is `Γ(N)`. -/
+@[simp]
 theorem ker_gamma1UpperRightHom (N : ℕ) :
     (gamma1UpperRightHom N).ker = (Gamma N).subgroupOf (Gamma1 N) := by
   ext ⟨A, hA⟩

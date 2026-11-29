@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 This file develops the prime-power decomposition
 `SL(n, ℤ/Nℤ) ≃* ∀ p : N.primeFactors, SL(n, ℤ/p^{v_p(N)}ℤ)` for `N ≠ 0` and surjectivity of
-the reduction map `SL₂(ℤ/Nℤ) →* SL₂(ℤ/Mℤ)` whenever `M ∣ N` (exact cardinalities live in
+the reduction map `SL(n, ℤ/Nℤ) →* SL(n, ℤ/Mℤ)` whenever `M ∣ N` (exact cardinalities live in
 `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card`).
 
 The `p`-group/solvability structure of congruence kernels is in
@@ -63,12 +63,12 @@ theorem zmodEquivPi_apply {n : Type*} [Fintype n] [DecidableEq n] {N : ℕ} (hN 
     (ZMod.castHom (Nat.ordProj_dvd N p) (ZMod (p ^ N.factorization p)))
 
 /-- **Surjectivity of reduction modulo a divisor**: whenever `M ∣ N`, the natural reduction
-`SL₂(ℤ/Nℤ) →* SL₂(ℤ/Mℤ)` is surjective (at `N = 0`, `ZMod 0 = ℤ`, so this is reduction from
-integral matrices `SL₂(ℤ)`). -/
-theorem map_zmod_castHom_surjective {M N : ℕ} (h : M ∣ N) :
-    Function.Surjective
-      (map (ZMod.castHom h (ZMod M)) : SL(2, ZMod N) →* SL(2, ZMod M)) := fun A ↦ by
-  obtain ⟨γ, rfl⟩ := map_intCast_zmod_surjective (d := M) A
+`SL(n, ℤ/Nℤ) →* SL(n, ℤ/Mℤ)` is surjective (at `N = 0`, `ZMod 0 = ℤ`, so this is reduction from
+integral matrices `SL(n, ℤ)`). -/
+theorem map_zmod_castHom_surjective {n : Type*} [Fintype n] [DecidableEq n] {M N : ℕ}
+    (h : M ∣ N) :
+    Function.Surjective (map (n := n) (ZMod.castHom h (ZMod M))) := fun A ↦ by
+  obtain ⟨γ, rfl⟩ := map_intCast_zmod_surjective (n := n) (d := M) A
   refine ⟨map (Int.castRingHom (ZMod N)) γ, ?_⟩
   rw [← MonoidHom.comp_apply, map_comp_map,
     RingHom.ext_int ((ZMod.castHom h (ZMod M)).comp (Int.castRingHom (ZMod N)))
