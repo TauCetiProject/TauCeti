@@ -22,9 +22,11 @@ import TauCeti.Algebra.Polynomial.MapZMod
 An integer polynomial `f` is a *Bouniakowsky polynomial* if its leading coefficient is positive
 and it has no fixed prime divisor: for every prime `p` there is an integer `n` with `p ∤ f(n)`.
 A family `F` of integer polynomials is a *Schinzel tuple* if every leading coefficient is positive
-and for every prime `p` there is one integer `n` with `p ∤ F i (n)` for all `i`; equivalently, the
-product of the `F i` has no fixed prime divisor. These are the obvious necessary conditions for
-the polynomials to take prime values simultaneously at infinitely many natural numbers.
+and for every prime `p` there is one integer `n` with `p ∤ F i (n)` for all `i`; for a finite
+family, equivalently, the product of the `F i` has no fixed prime divisor. For a finite family of
+nonconstant polynomials these conditions are necessary for the polynomials to take prime values
+simultaneously at infinitely many natural numbers. A constant polynomial is excluded here: `C 2`
+takes a prime value everywhere and has the fixed prime divisor `2`.
 
 Bouniakowsky's conjecture asserts that an irreducible Bouniakowsky polynomial takes prime values at
 infinitely many natural numbers, and Schinzel's Hypothesis (H) asserts the same for every finite
@@ -76,20 +78,6 @@ namespace TauCeti
 
 variable {ι : Type*} {f : ℤ[X]} {F : ι → ℤ[X]}
 
-/-! ### The local condition -/
-
-/-- A common argument avoiding divisibility by `p ≠ 0` in every entry of a family can be taken
-among the natural numbers below `p`. -/
-theorem exists_nat_lt_forall_not_dvd_eval_iff (F : ι → ℤ[X]) {p : ℕ} (hp : p ≠ 0) :
-    (∃ n < p, ∀ i, ¬(p : ℤ) ∣ (F i).eval (n : ℤ)) ↔ ∃ n : ℤ, ∀ i, ¬(p : ℤ) ∣ (F i).eval n := by
-  refine ⟨fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩, fun ⟨n, hn⟩ ↦ ?_⟩
-  have hp0 : (0 : ℤ) < p := mod_cast Nat.pos_of_ne_zero hp
-  refine ⟨(n % p).toNat, ?_, fun i ↦ ?_⟩
-  · have hlt := Int.emod_lt_of_pos n hp0
-    omega
-  · rw [Int.toNat_of_nonneg (Int.emod_nonneg n hp0.ne'), dvd_eval_emod_iff]
-    exact hn i
-
 /-! ### Bouniakowsky polynomials -/
 
 /-- An integer polynomial is a Bouniakowsky polynomial if its leading coefficient is positive and
@@ -108,12 +96,9 @@ and, for every prime `p`, its reduction modulo `p` does not vanish identically o
 theorem isBouniakowskyPolynomial_iff_exists_eval_map_ne_zero :
     IsBouniakowskyPolynomial f ↔ 0 < f.leadingCoeff ∧ ∀ p : ℕ, p.Prime →
       ∃ a : ZMod p, (f.map (Int.castRingHom (ZMod p))).eval a ≠ 0 := by
-  refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ⟨?_, ?_⟩
-  · rintro ⟨n, hn⟩
-    exact ⟨n, fun h ↦ hn ((eval_map_intCastRingHom_zmod_eq_zero_iff f n).1 h)⟩
-  · rintro ⟨a, ha⟩
-    obtain ⟨n, rfl⟩ := ZMod.intCast_surjective a
-    exact ⟨n, fun h ↦ ha ((eval_map_intCastRingHom_zmod_eq_zero_iff f n).2 h)⟩
+  refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ?_
+  simpa only [forall_const] using
+    (exists_forall_eval_map_intCastRingHom_zmod_ne_zero_iff (fun _ : Unit ↦ f) p).symm
 
 /-- The local condition of a Bouniakowsky polynomial is a finite check at each prime: an argument
 avoiding divisibility by `p` can be taken among the natural numbers below `p`. -/
@@ -169,13 +154,9 @@ theorem isSchinzelTuple_def (F : ι → ℤ[X]) :
 prime `p`, some residue class modulo `p` is a root of none of the reductions modulo `p`. -/
 theorem isSchinzelTuple_iff_exists_eval_map_ne_zero :
     IsSchinzelTuple F ↔ (∀ i, 0 < (F i).leadingCoeff) ∧ ∀ p : ℕ, p.Prime →
-      ∃ a : ZMod p, ∀ i, ((F i).map (Int.castRingHom (ZMod p))).eval a ≠ 0 := by
-  refine and_congr_right fun _ ↦ forall₂_congr fun p _ ↦ ⟨?_, ?_⟩
-  · rintro ⟨n, hn⟩
-    exact ⟨n, fun i h ↦ hn i ((eval_map_intCastRingHom_zmod_eq_zero_iff (F i) n).1 h)⟩
-  · rintro ⟨a, ha⟩
-    obtain ⟨n, rfl⟩ := ZMod.intCast_surjective a
-    exact ⟨n, fun i h ↦ ha i ((eval_map_intCastRingHom_zmod_eq_zero_iff (F i) n).2 h)⟩
+      ∃ a : ZMod p, ∀ i, ((F i).map (Int.castRingHom (ZMod p))).eval a ≠ 0 :=
+  and_congr_right fun _ ↦ forall₂_congr fun p _ ↦
+    (exists_forall_eval_map_intCastRingHom_zmod_ne_zero_iff F p).symm
 
 /-- The local condition of a Schinzel tuple is a finite check at each prime: a common argument
 avoiding divisibility by `p` can be taken among the natural numbers below `p`. -/
@@ -193,12 +174,8 @@ theorem isSchinzelTuple_iff_prod [Fintype ι] :
       ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ (∏ i, F i).eval n := by
   refine and_congr_right fun _ ↦ forall₂_congr fun p hp ↦ exists_congr fun n ↦ ?_
   rw [eval_prod]
-  constructor
-  · intro h hdvd
-    obtain ⟨i, -, hi⟩ := Prime.exists_mem_finset_dvd (Nat.prime_iff_prime_int.1 hp) hdvd
-    exact h i hi
-  · intro h i hi
-    exact h (hi.trans (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)))
+  simpa using (not_congr ((Nat.prime_iff_prime_int.1 hp).dvd_finsetProd_iff
+    (S := Finset.univ) (fun i ↦ (F i).eval n))).symm
 
 /-- A member of a Schinzel tuple is a Bouniakowsky polynomial. -/
 theorem IsSchinzelTuple.isBouniakowskyPolynomial (hF : IsSchinzelTuple F) (i : ι) :
@@ -349,10 +326,11 @@ example : IsBouniakowskyPolynomial (X * (X + C 2) : ℤ[X]) ∧
   · rcases eq_or_ne p 3 with rfl | hp3
     · exact ⟨2, by norm_num⟩
     · refine ⟨1, fun h ↦ hp3 ?_⟩
-      have h3 : (p : ℤ) ∣ ((3 : ℕ) : ℤ) := by
-        simpa only [eval_mul, eval_X, eval_add, eval_C, one_mul, Nat.cast_ofNat,
-          show (1 : ℤ) + 2 = 3 by norm_num] using h
-      exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).1 (Int.natCast_dvd_natCast.1 h3)
+      have heval : (X * (X + C 2) : ℤ[X]).eval 1 = ((3 : ℕ) : ℤ) := by
+        simp only [eval_mul, eval_X, eval_add, eval_C]
+        norm_num
+      rw [heval] at h
+      exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).1 (Int.natCast_dvd_natCast.1 h)
   · rcases h.1.isUnit_or_isUnit rfl with hX | hX2
     · exact not_isUnit_X hX
     · have hdeg := degree_eq_zero_of_isUnit hX2

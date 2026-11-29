@@ -30,6 +30,11 @@ of `G`.
 * `Polynomial.eval_map_intCastRingHom_zmod_eq_zero_iff`: the reduction of `G` modulo `n` vanishes
   at the class of `a` exactly when `n ∣ G(a)`.
 * `Polynomial.dvd_eval_emod_iff`: `m ∣ G(a % m)` exactly when `m ∣ G(a)`.
+* `Polynomial.exists_nat_lt_forall_not_dvd_eval_iff`,
+  `Polynomial.exists_forall_eval_map_intCastRingHom_zmod_ne_zero_iff`: for a family of integer
+  polynomials, a common argument at which `n` divides no value exists among the integers exactly
+  when one exists among `0, …, n - 1` (for `n ≠ 0`), and exactly when some residue class modulo
+  `n` is a root of none of the reductions.
 * `Polynomial.exists_C_mul_eq_sub_of_map_zmod_eq`: polynomials with the same reduction modulo
   `n` differ by `C n * D`.
 * `Polynomial.exists_eq_mul_add_C_mul_of_map_zmod_dvd`: if `Φ mod n` divides `G mod n`, then
@@ -65,6 +70,27 @@ theorem dvd_eval_emod_iff (G : ℤ[X]) (m a : ℤ) : m ∣ G.eval (a % m) ↔ m 
     rw [Int.emod_def]
     ring
   exact dvd_iff_dvd_of_dvd_sub ((Dvd.intro _ hsub).trans (sub_dvd_eval_sub (a % m) a G))
+
+/-- A common argument at which `p ≠ 0` divides no value of a family of integer polynomials can be
+taken among the natural numbers below `p`. -/
+theorem exists_nat_lt_forall_not_dvd_eval_iff {ι : Sort*} (F : ι → ℤ[X]) {p : ℕ} (hp : p ≠ 0) :
+    (∃ a < p, ∀ i, ¬(p : ℤ) ∣ (F i).eval (a : ℤ)) ↔ ∃ a : ℤ, ∀ i, ¬(p : ℤ) ∣ (F i).eval a := by
+  refine ⟨fun ⟨a, _, ha⟩ ↦ ⟨a, ha⟩, fun ⟨a, ha⟩ ↦ ?_⟩
+  have hp0 : (0 : ℤ) < p := mod_cast Nat.pos_of_ne_zero hp
+  refine ⟨(a % p).toNat, ?_, fun i ↦ ?_⟩
+  · have hlt := Int.emod_lt_of_pos a hp0
+    omega
+  · rw [Int.toNat_of_nonneg (Int.emod_nonneg a hp0.ne'), dvd_eval_emod_iff]
+    exact ha i
+
+/-- Some residue class modulo `n` is a root of none of the reductions of a family of integer
+polynomials exactly when at some integer no value of the family is divisible by `n`. -/
+theorem exists_forall_eval_map_intCastRingHom_zmod_ne_zero_iff {ι : Sort*} (F : ι → ℤ[X])
+    (n : ℕ) :
+    (∃ a : ZMod n, ∀ i, ((F i).map (Int.castRingHom (ZMod n))).eval a ≠ 0) ↔
+      ∃ a : ℤ, ∀ i, ¬(n : ℤ) ∣ (F i).eval a := by
+  rw [ZMod.intCast_surjective.exists]
+  simp only [ne_eq, eval_map_intCastRingHom_zmod_eq_zero_iff]
 
 /-- Two integer polynomials with the same reduction modulo `n` differ by `n` times an integer
 polynomial. -/
