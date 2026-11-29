@@ -29,14 +29,10 @@ open Finset
 
 namespace TauCeti.PD.AdditivePowers
 
-private lemma kerIdeal_sq_zero :
-    (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) ^ 2 = 0 := by
-  simp
-
 private noncomputable def baseSquareZero :
     DividedPowers (TrivSqZeroExt.kerIdeal (ZMod 2) (ZMod 2)) :=
   @DividedPowers.OfSquareZero.dividedPowers _ _ _ (fun _ ↦ Classical.propDecidable _)
-    kerIdeal_sq_zero
+    (TrivSqZeroExt.kerIdeal_sq (ZMod 2) (ZMod 2))
 
 private noncomputable def counterexampleDpow :
     ℕ → TrivSqZeroExt (ZMod 2) (ZMod 2) → TrivSqZeroExt (ZMod 2) (ZMod 2) :=
@@ -46,7 +42,7 @@ private lemma counterexampleDpow_two_le {n : ℕ} (hn : 2 ≤ n) (h3 : n ≠ 3)
     (x : TrivSqZeroExt (ZMod 2) (ZMod 2)) : counterexampleDpow n x = 0 := by
   simp only [counterexampleDpow, Function.update_of_ne h3]
   exact @DividedPowers.OfSquareZero.dpow_of_two_le _ _ _ (fun _ ↦ Classical.propDecidable _)
-    kerIdeal_sq_zero n hn x
+    (TrivSqZeroExt.kerIdeal_sq (ZMod 2) (ZMod 2)) n hn x
 
 private lemma counterexampleDpow_mem {n : ℕ} (hn : n ≠ 0)
     {x : TrivSqZeroExt (ZMod 2) (ZMod 2)}

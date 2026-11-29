@@ -19,6 +19,7 @@ intersections.
 
 * `DividedPowers.dpow_null`, `DividedPowers.dpow_zero`, `DividedPowers.dpow_one`,
   `DividedPowers.dpow_eval_zero`: registered as `@[simp high]` lemmas.
+* `DividedPowers.dpow_eval_zero_eq_ite`: `hI.dpow n 0 = if n = 0 then 1 else 0` for arbitrary `n`.
 * `DividedPowers.eqRec_dpow`: transporting a `DividedPowers` structure along an ideal equality does
   not change `.dpow`.
 * `DividedPowers.exists_dpow_eq_mul`: on a principal ideal `I = Ideal.span {x}`, every
@@ -34,6 +35,14 @@ public section
 namespace DividedPowers
 
 attribute [simp high] dpow_null dpow_zero dpow_one dpow_eval_zero
+
+/-- Evaluating `hI.dpow n` at `0` gives `1` in degree `0` and `0` in positive degree. -/
+@[simp]
+theorem dpow_eval_zero_eq_ite {A : Type*} [CommSemiring A] {I : Ideal A} (hI : DividedPowers I)
+    (n : ℕ) : hI.dpow n 0 = if n = 0 then 1 else 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [I.zero_mem]
+  · simp [hn]
 
 /-- Transporting a `DividedPowers` structure along an equality of ideals preserves `.dpow`. -/
 @[simp]

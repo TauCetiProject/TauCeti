@@ -119,11 +119,7 @@ theorem convolution_null_right {n : ℕ} {x y : A} (hy : y ∉ J) :
 
 @[simp]
 theorem convolution_zero_right (n : ℕ) (x : A) : convolution γ ε n x 0 = γ.dpow n x := by
-  rw [convolution_def, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_eq_single n]
-  · simp
-  · intro k hk hkn
-    rw [ε.dpow_eval_zero (by grind), mul_zero]
-  · simp
+  rw [← coeff_exp_mul_exp, DividedPowers.exp_zero, mul_one, DividedPowers.coeff_exp]
 
 @[simp]
 theorem convolution_zero_left (n : ℕ) (y : A) : convolution γ ε n 0 y = ε.dpow n y := by
@@ -238,13 +234,11 @@ theorem supPowers_dpow_add (n : ℕ) {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
   supDpow_add h n hx hy
 
 /-- On `I`, the candidate `supPowers h` agrees with `γ`. -/
-@[simp]
 theorem supPowers_dpow_of_mem_left (n : ℕ) {x : A} (hx : x ∈ I) :
     (supPowers h).dpow n x = γ.dpow n x := by
   simpa using supPowers_dpow_add h n hx J.zero_mem
 
 /-- On `J`, the candidate `supPowers h` agrees with `ε`. -/
-@[simp]
 theorem supPowers_dpow_of_mem_right (n : ℕ) {y : A} (hy : y ∈ J) :
     (supPowers h).dpow n y = ε.dpow n y := by
   simpa using supPowers_dpow_add h n I.zero_mem hy
@@ -273,7 +267,7 @@ theorem supPowers_bot (γ : DividedPowers I) :
     (sup_bot_eq I ▸ supPowers (coincide_on_inf_bot_right γ)) =
       TauCeti.PD.AdditivePowers.ofDividedPowers γ := by
   ext n x hx
-  simp [hx]
+  simp [supPowers_dpow_of_mem_left _ _ hx]
 
 /-- Transporting `supPowers` along `bot_sup_eq` recovers the additive candidate underlying `ε`. -/
 @[simp]
@@ -281,7 +275,7 @@ theorem bot_supPowers (ε : DividedPowers J) :
     (bot_sup_eq J ▸ supPowers (coincide_on_inf_bot_left ε)) =
       TauCeti.PD.AdditivePowers.ofDividedPowers ε := by
   ext n y hy
-  simp [hy]
+  simp [supPowers_dpow_of_mem_right _ _ hy]
 
 /-- The divided power structure on `I ⊔ J` glued from divided power structures `γ` on `I` and `ε`
 on `J` that agree on `I ⊓ J`. -/
@@ -322,13 +316,11 @@ theorem glue_exp_add {x y : A} (hx : x ∈ I) (hy : y ∈ J) :
   ext n
   rw [coeff_exp, coeff_exp_mul_exp, glue_dpow_add h n hx hy]
 
-@[simp]
 theorem glue_dpow_of_mem_left (n : ℕ) {x : A} (hx : x ∈ I) :
     (glue γ ε h).dpow n x = γ.dpow n x := by
   rw [← TauCeti.PD.AdditivePowers.ofDividedPowers_dpow (glue γ ε h), ofDividedPowers_glue,
     supPowers_dpow_of_mem_left h n hx]
 
-@[simp]
 theorem glue_dpow_of_mem_right (n : ℕ) {y : A} (hy : y ∈ J) :
     (glue γ ε h).dpow n y = ε.dpow n y := by
   rw [← TauCeti.PD.AdditivePowers.ofDividedPowers_dpow (glue γ ε h), ofDividedPowers_glue,
