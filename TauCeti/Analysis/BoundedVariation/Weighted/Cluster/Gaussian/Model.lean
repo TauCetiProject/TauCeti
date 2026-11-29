@@ -177,7 +177,7 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
   refine (lintegral_iUnion_le _ _).trans_lt ?_
   rw [tsum_fintype]
   exact ENNReal.sum_lt_top.2 fun j _ ↦
-    lintegral_gaussian_hyperplane_lt_top (modelCellNormal_ne_zero j.property) _
+    setLIntegral_exp_neg_gaussianWeight_setOf_inner_eq_lt_top (modelCellNormal_ne_zero j.property) _
 
 /-- The translated canonical Gaussian cluster on the tangent space of a simplex. -/
 def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent q) :

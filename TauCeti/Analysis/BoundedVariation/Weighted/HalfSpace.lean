@@ -29,7 +29,7 @@ For a `C¹` weight `W`, a unit vector `ν` and `c ∈ ℝ`, the weighted perimet
 half-space of Gaussian measure `v` has Gaussian perimeter `I(v)`, the Gaussian isoperimetric
 function (`TauCeti.gaussianPerimeter_setOf_inner_lt_eq_gaussianIsoperimetricProfile`).
 In particular the Gaussian density has finite integral over every hyperplane with nonzero normal
-(`TauCeti.lintegral_gaussian_hyperplane_lt_top`).
+(`TauCeti.setLIntegral_exp_neg_gaussianWeight_setOf_inner_eq_lt_top`).
 
 The route: `V_μ(1_H; Ω) = ∫ e^{−W} d|D1_H|`
 (`TauCeti.weightedVariation_eq_lintegral_variationMeasure`) and the layer-cake formula write
@@ -143,7 +143,7 @@ theorem gaussianPerimeter_setOf_inner_lt_of_ne_zero (hν : ν ≠ 0) (c : ℝ) :
 
 /-- For a nonzero `ν`, the Gaussian density `e^{−W}` has finite integral against the
 `(n − 1)`-dimensional Hausdorff measure on the hyperplane `{z | ⟪z, ν⟫ = c}`. -/
-theorem lintegral_gaussian_hyperplane_lt_top (hν : ν ≠ 0) (c : ℝ) :
+theorem setLIntegral_exp_neg_gaussianWeight_setOf_inner_eq_lt_top (hν : ν ≠ 0) (c : ℝ) :
     (∫⁻ z in {z : E | ⟪z, ν⟫ = c}, ENNReal.ofReal (Real.exp (-gaussianWeight E z))
       ∂μHE[finrank ℝ E - 1]) < ∞ := by
   let v := ‖ν‖⁻¹ • ν
