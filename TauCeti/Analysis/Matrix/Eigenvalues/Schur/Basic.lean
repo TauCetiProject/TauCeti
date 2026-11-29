@@ -29,7 +29,10 @@ split characteristic polynomial.
 The same holds for an operator `T` on a finite-dimensional inner product space: its matrix in
 some orthonormal basis is upper triangular with a prescribed diagonal `d` exactly when the
 characteristic polynomial of `T` factors as `∏ i, (X - C (d i))` over the scalar field
-(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`). Over `ℂ` the characteristic
+(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`). The triangularizing basis is
+obtained by applying `Matrix.exists_unitary_isUpperTriangular_diag_iff` to the matrix of `T` in a
+reference orthonormal basis and transporting that basis along the unitary matrix, viewed as a
+linear isometry via `Matrix.UnitaryGroup.toLinearIsometryEquiv`. Over `ℂ` the characteristic
 polynomial always splits, so every enumeration of its roots with multiplicity occurs
 (`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`).
 

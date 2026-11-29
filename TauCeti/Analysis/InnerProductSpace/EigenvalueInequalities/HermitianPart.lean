@@ -25,7 +25,11 @@ characteristic roots with multiplicity, which forces the characteristic polynomi
 
 In an orthonormal basis that triangularizes `T` with diagonal `α`, the diagonal entries of `H`
 have real parts `re αⱼ`; the statement is therefore Schur's theorem on the diagonal of a
-symmetric operator, transported along Schur triangularization.
+symmetric operator, transported along Schur triangularization. Concretely, the proof takes the
+triangularizing basis from `LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`,
+compares the real quadratic forms of `H` and `T` using
+`ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply`, and concludes with Schur's
+diagonal theorem `LinearMap.IsSymmetric.re_inner_apply_self_mem_convexHull_eigenvalues_comp_perm`.
 
 ## Main results
 
