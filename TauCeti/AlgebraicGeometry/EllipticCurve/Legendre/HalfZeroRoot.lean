@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Montgomery.Basic
 
 /-!
 # A half of the zero root on the Legendre equation at minus one
@@ -53,6 +53,18 @@ theorem legendreNegOneHalf_eq_some (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
     legendreNegOneHalf h2 hi = .some i (1 - i) (nonsingular_legendreNegOneHalf h2 hi) :=
   (rfl)
 
+/-- The chosen half has `x`-coordinate `i`. -/
+@[simp]
+theorem xCoord_legendreNegOneHalf (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
+    (legendreNegOneHalf h2 hi).xCoord = i := by
+  rw [legendreNegOneHalf_eq_some, Point.xCoord_some]
+
+/-- The chosen half has `y`-coordinate `1 - i`. -/
+@[simp]
+theorem yCoord_legendreNegOneHalf (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1) :
+    (legendreNegOneHalf h2 hi).yCoord = 1 - i := by
+  rw [legendreNegOneHalf_eq_some, Point.yCoord_some]
+
 section Addition
 
 variable [DecidableEq K] (h2 : (2 : K) ≠ 0) (hi : i ^ 2 = -1)
@@ -65,27 +77,20 @@ theorem two_nsmul_legendreNegOneHalf :
         (by
           intro h
           exact h2 (by linear_combination -h)) 0 := by
-  have hy : 1 - i ≠ (scaledLegendre (1 : K) (-1)).toAffine.negY i (1 - i) := by
+  have hi₀ : i ≠ 0 := by
     intro h
-    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, zero_mul, sub_zero] at h
-    have hmul : 2 * (1 - i) = 0 := by linear_combination h
-    have hi₁ : i = 1 := (sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left h2)).symm
-    rw [hi₁, one_pow] at hi
-    exact h2 (by linear_combination hi)
-  have hslope :
-      (scaledLegendre (1 : K) (-1)).toAffine.slope i i (1 - i) (1 - i) = -(1 + i) := by
-    rw [slope_of_Y_ne rfl hy, div_eq_iff (sub_ne_zero.mpr hy)]
-    simp only [negY, a₁_of_isCharNeTwoNF, a₃_of_isCharNeTwoNF, scaledLegendre_a₂,
-      scaledLegendre_a₄]
-    linear_combination hi
-  rw [two_nsmul, legendreNegOneHalf_eq_some, Point.add_self_of_Y_ne hy,
-    scaledLegendreRootPoint_eq_some, Point.some.injEq]
-  simp only [Matrix.cons_val_zero, hslope, addY, negY, negAddY, addX, a₁_of_isCharNeTwoNF,
-    a₃_of_isCharNeTwoNF, scaledLegendre_a₂, add_neg_cancel, mul_zero, neg_zero, zero_mul,
-    sub_zero, add_zero]
-  constructor
-  · linear_combination hi
-  · linear_combination i * hi
+    simp [h] at hi
+  have hmodel : Montgomery.model 0 i = scaledLegendre (1 : K) (-1) := by
+    ext <;> simp [hi]
+  have hns : (Montgomery.model 0 i).toAffine.Nonsingular i (1 - i) :=
+    hmodel.symm ▸ nonsingular_legendreNegOneHalf h2 hi
+  have hdouble := (Montgomery.add_self_eq_twoTorsionPoint_iff hi₀ hns).2 rfl
+  have htransport := congrArg
+    (AddEquiv.cast (M := fun W : WeierstrassCurve K ↦ W.toAffine.Point) hmodel) hdouble
+  rw [map_add] at htransport
+  simpa only [two_nsmul, legendreNegOneHalf_eq_some, scaledLegendreRootPoint_eq_some,
+    Matrix.cons_val_zero, AddEquiv.cast_apply, Montgomery.twoTorsionPoint_def,
+    Point.cast_some hmodel] using htransport
 
 /-- The chosen half has exact additive order four. -/
 @[simp]
@@ -113,9 +118,12 @@ theorem mapAlong_legendreNegOneHalf {L : Type*} [Field L]
 
 /-- Over a finite field of size one modulo four, the Legendre equation at parameter `-1` has
 a point of exact order four. -/
-theorem exists_addOrderOf_eq_four_scaledLegendre_neg_one [Fintype K] [DecidableEq K]
-    (hq : Fintype.card K % 4 = 1) :
+theorem exists_addOrderOf_eq_four_scaledLegendre_neg_one [DecidableEq K]
+    (hq : Nat.card K % 4 = 1) :
     ∃ P : (scaledLegendre (1 : K) (-1)).toAffine.Point, addOrderOf P = 4 := by
+  have : Finite K := Nat.finite_of_card_ne_zero (by omega)
+  let := Fintype.ofFinite K
+  rw [Nat.card_eq_fintype_card] at hq
   have hchar : ringChar K ≠ 2 := fun h ↦ by
     have := FiniteField.even_card_of_char_two h
     omega
