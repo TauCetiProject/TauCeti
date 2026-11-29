@@ -386,6 +386,13 @@ class StarCompCommute (E : Type*) [CommRing E] : Prop where
   /-- Complex conjugation commutes with `σ` on embeddings. -/
   star_comp (σ : ℂ →+* ℂ) (φ : E →+* ℂ) : star (σ.comp φ) = σ.comp (star φ)
 
+/-- The commutation of complex conjugation with endomorphisms on embeddings is preserved
+by a ring equivalence. -/
+theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : StarCompCommute E₀ where
+  star_comp σ φ := (RingHom.cancel_right (f := e.toRingHom) e.surjective).mp <| by
+    simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
+    exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
+
 /-- On a CM field, complex conjugation commutes with every ring endomorphism of `ℂ` on
 embeddings (`RingHom.star_comp`). -/
 instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Subsemiring
-public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 
@@ -54,7 +55,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `NumberField.IsCMField.instStarRingInfiniteAdeleRing`: the star structures, with
   `ContinuousStar` and `StarModule E` instances, and
   `NumberField.IsCMField.instStarRingIntegralAdeles` on the integral finite adeles, which
-  conjugation preserves (`NumberField.IsCMField.star_mem_integralAdeles_iff`).
+  conjugation preserves (`NumberField.IsCMField.star_mem_integralAdeles_iff`, and coordinatewise
+  `NumberField.IsCMField.forall_star_apply_mem_integralAdeles_iff`).
 * `IsDedekindDomain.FiniteAdeleRing.finiteAdeleConj_finiteAdeleConj`,
   `NumberField.InfiniteAdeleRing.infiniteAdeleConj_infiniteAdeleConj`: the conjugations are
   involutions.
@@ -157,6 +159,12 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
 
+/-- Conjugation preserves the vectors all of whose coordinates are integral finite adeles. -/
+theorem forall_star_apply_mem_integralAdeles_iff {n : Type*} {v : n → 𝔸ᶠ[E]} :
+    (∀ i, star v i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ↔
+      ∀ i, v i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  simp only [Pi.star_apply, star_mem_integralAdeles_iff]
+
 /-- The integral finite adeles `Ô` of a CM field inherit the star structure of the finite adeles:
 complex conjugation preserves `Ô` (`star_mem_integralAdeles_iff`), so `Ô` is a star subsemiring of
 the finite adeles, and this is the star structure `StarSubsemiring.starRing` of that star
@@ -253,6 +261,19 @@ theorem star_apply_eq_adicCompletionCongr {w w' : HeightOneSpectrum (𝓞 E)}
   obtain rfl := HeightOneSpectrum.eq_conjPlace_iff.2 hw
   exact star_apply_conjPlace a w
 
+/-- At a fixed place, the integral projection commutes with conjugation. -/
+@[simp]
+theorem integralProj_star (w : HeightOneSpectrum (𝓞 E)) (h : w.conjPlace = w) :
+    letI := w.adicCompletionIntegersStarRing h
+    ∀ a : integralAdeles (𝓞 E) E, integralProj E w (star a) = star (integralProj E w a) := by
+  let _ := w.adicCompletionIntegersStarRing h
+  intro a
+  apply Subtype.ext
+  simp only [coe_integralProj_apply, coe_star_integralAdeles,
+    w.coe_star_adicCompletionIntegers h]
+  exact star_apply_eq_adicCompletionCongr
+    (HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq h) _
+
 /-- A conjugate finite idele has component `1` at a place if and only if the original
 idele has component `1` at the conjugate place. -/
 @[simp]
@@ -292,6 +313,46 @@ theorem star_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E))) :
     Function.Involutive.image_eq_preimage_symm HeightOneSpectrum.conjPlace_conjPlace]
 
 end IsDedekindDomain.FiniteAdeleRing
+
+section Matrices
+
+open IsDedekindDomain.FiniteAdeleRing
+open scoped Matrix
+
+/-- Projection of the conjugate transpose of a finite adelic matrix is transpose followed by
+conjugation from the conjugate completion. -/
+theorem Matrix.map_conjTranspose_proj {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    {m n : Type*} (M : Matrix m n (FiniteAdeleRing (𝓞 E) E))
+    {w w' : HeightOneSpectrum (𝓞 E)}
+    (hw : ∀ x, w'.valuation E ((complexConj E).toRingEquiv x) = w.valuation E x) :
+    Mᴴ.map (proj E w') =
+      ((M.map (proj E w)).map
+        (HeightOneSpectrum.adicCompletionCongr w w' _ hw))ᵀ :=
+  Matrix.ext fun i j ↦ by
+    simp only [proj_apply, Matrix.map_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+      star_apply_eq_adicCompletionCongr hw]
+
+/-- The components at a place `w'` of the conjugate transpose of a matrix over `Ô` are the
+conjugates of the components of its transpose at the conjugate place `w` of `w'`. -/
+theorem Matrix.map_conjTranspose_integralCompletionProj {E : Type*} [Field E] [NumberField E]
+    [IsCMField E]
+    {m n : Type*} (M : Matrix m n (integralAdeles (𝓞 E) E))
+    {w w' : HeightOneSpectrum (𝓞 E)}
+    (hw : ∀ x, w'.valuation E ((complexConj E).toRingEquiv x) = w.valuation E x) :
+    Mᴴ.map (integralCompletionProj E w') =
+      ((M.map (integralCompletionProj E w)).map
+        (HeightOneSpectrum.adicCompletionCongr w w' _ hw))ᵀ :=
+  by
+    have hh := Matrix.map_conjTranspose_proj (M.map (integralAdeles (𝓞 E) E).val) hw
+    apply Matrix.ext
+    intro i j
+    simpa only [Matrix.map_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+      integralCompletionProj_apply, proj_apply, coe_star_integralAdeles,
+      Subalgebra.val_apply] using
+      congrFun (congrFun hh i) j
+
+
+end Matrices
 
 /-! ### The infinite adeles -/
 
