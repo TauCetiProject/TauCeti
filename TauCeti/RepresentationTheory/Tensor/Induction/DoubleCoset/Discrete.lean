@@ -287,9 +287,14 @@ theorem _root_.Subgroup.smoothTensorInducedMackeyIso_inv_apply_tprod
         (PiTensorProduct.tprod R m) =
       PiTensorProduct.tprod R fun D ↦ PiTensorProduct.tprod R fun q ↦
         A.obj.ρ (((U.monomialChangeTransversal s (U.mackeyLeftTransversal V r hr t)).left
-          (mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹) (m (mackeyQuotientEquiv U V r hr ⟨D, q⟩)) :=
-  DiscreteRep.tensorInducedMackeyIso_inv_apply_tprod U V hU r hr t s
-    ((ofSmoothDiscrete R U).obj A) m
+          (mackeyQuotientEquiv U V r hr ⟨D, q⟩))⁻¹) (m (mackeyQuotientEquiv U V r hr ⟨D, q⟩)) := by
+  refine (smoothTensorInducedMackeyIso_inv_apply U V hU r hr t s A _).trans ?_
+  refine (LinearMap.congr_fun (DiscreteRep.tensorInducedMackeyIso_inv_toLinearMap
+    U V hU r hr t s ((ofSmoothDiscrete R U).obj A)) _).symm.trans ?_
+  refine (DiscreteRep.tensorInducedMackeyIso_inv_apply_tprod U V hU r hr t s
+    ((ofSmoothDiscrete R U).obj A) m).trans ?_
+  exact congrArg (PiTensorProduct.tprod R) (funext fun D ↦
+    congrArg (PiTensorProduct.tprod R) (funext fun q ↦ ofSmoothDiscrete_obj_ρ_apply R U A _ _))
 
 /-- Inverse Mackey regrouping sends a diagonal tensor of a `U`-invariant vector to the tensor
 of its diagonal tensors over the individual double cosets. -/
