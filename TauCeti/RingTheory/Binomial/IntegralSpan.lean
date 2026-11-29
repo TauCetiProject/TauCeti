@@ -71,7 +71,7 @@ private theorem toAddSubgroup_closure_list_ringChoose (l : List R)
           Set.range (Ring.choose a) ∪ ⋃ b ∈ l, Set.range (Ring.choose b) := by
         ext x
         simp
-      rw [hunion, Subring.closure_union, Subring.toAddSubgroup_sup_eq_mul _ _
+      rw [hunion, Subring.closure_union, (Subring.toAddSubgroup_sup_eq_mul_iff _ _).2
         (fun x hx y hy => by
           rw [hcentral' hx y hy]
           exact AddSubmonoid.mul_mem_mul hx hy),

@@ -115,8 +115,8 @@ variable {R E : Type*} [CommRing R] [Ring E] [Algebra R E]
 of `M` with the `R`-algebra structure added. -/
 @[simp]
 theorem toSubring_leftOrder (M : Submodule R E) :
-    M.leftOrder.toSubring = M.toAddSubgroup.multiplierRing :=
-  SetLike.ext fun _ => (AddSubgroup.mem_multiplierRing (W := M.toAddSubgroup)).symm
+    M.leftOrder.toSubring = M.toAddSubgroup.multiplierRing E :=
+  SetLike.ext fun _ => (AddSubgroup.mem_multiplierRing (R := E) (W := M.toAddSubgroup)).symm
 
 end Ring
 
