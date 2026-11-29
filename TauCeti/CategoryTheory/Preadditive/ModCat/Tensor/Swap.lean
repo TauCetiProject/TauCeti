@@ -27,7 +27,25 @@ universe w v u
 
 namespace TauCeti.ModCat
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- A morphism of `Cᵒᵖ` acts on the reindexed module at `op (op X)` as it acts on the original
+module at `X`. -/
+private lemma opOpEquiv_obj_map_apply (F : ModCat.{w} C) {X Y : Cᵒᵖ} (f : X ⟶ Y)
+    (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) :
+    ((opOpEquiv C).functor.obj F).obj.map f.op.op y = F.obj.map f y := by
+  -- The reindexed module is definitionally `unopUnop Cᵒᵖ ⋙ F.obj`; see `opOpEquiv_functor_obj_obj`.
+  change (unopUnop Cᵒᵖ ⋙ F.obj).map f.op.op y = _
+  rw [Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
+
+/-- The reindexed module morphism acts at `op (op X)` as the original morphism acts at `X`. -/
+private lemma opOpEquiv_map_hom_app_apply {F F' : ModCat.{w} C} (f : F ⟶ F') (X : Cᵒᵖ)
+    (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) :
+    ((opOpEquiv C).functor.map f).hom.app (op (op X)) y = f.hom.app X y :=
+  (ConcreteCategory.congr_hom (NatTrans.congr_app (opOpEquiv_functor_map_hom C f) _) y).trans
+    (ConcreteCategory.congr_hom (Functor.whiskerLeft_app (unopUnop Cᵒᵖ) f.hom _) y)
+
+variable [EssentiallySmall.{w} C]
 
 private noncomputable def tensorSwapHom (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
     tensorObj G F ⟶ tensorObj ((opOpEquiv C).functor.obj F) G :=
@@ -38,9 +56,8 @@ private noncomputable def tensorSwapHom (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w}
         _ = tmul (G := (opOpEquiv C).functor.obj F) (F := G) (op Y) y (G.obj.map f.op.op x) :=
           LinearMap.flip_apply _ _ _
         _ = tmul (op X) (F.obj.map f.op y) x := by
-          simpa only [opOpEquiv_functor_obj_obj, Functor.comp_map, unopUnop_map,
-            Quiver.Hom.unop_op] using!
-            (tmul_balance (G := (opOpEquiv C).functor.obj F) (F := G) f.op y x).symm
+          rw [← opOpEquiv_obj_map_apply F f.op y]
+          exact (tmul_balance (G := (opOpEquiv C).functor.obj F) (F := G) f.op y x).symm
         _ = _ := (LinearMap.flip_apply _ _ _).symm
 
 private noncomputable def tensorSwapInv (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
@@ -52,8 +69,7 @@ private noncomputable def tensorSwapInv (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w}
         _ = tmul (G := G) (F := F) Y.unop x (((opOpEquiv C).functor.obj F).obj.map f.op.op y) :=
           LinearMap.flip_apply _ _ _
         _ = tmul X.unop (G.obj.map f.op x) y := by
-          simpa only [opOpEquiv_functor_obj_obj, Functor.comp_map, unopUnop_map,
-            Quiver.Hom.unop_op, Quiver.Hom.op_unop] using!
+          simpa only [opOpEquiv_obj_map_apply, Quiver.Hom.op_unop] using
             (tmul_balance (G := G) (F := F) f.unop x y).symm
         _ = _ := (LinearMap.flip_apply _ _ _).symm
 
@@ -111,10 +127,9 @@ noncomputable def tensorSwapIso :
     intro X x y
     simp only [Functor.flip_obj_map, Functor.comp_map, AddCommGrpCat.comp_apply,
       tensor_obj_map_tmul]
-    rw [tensorObjSwapIso_hom_tmul, tensorObjSwapIso_hom_tmul]
-    simpa only [opOpEquiv_functor_map_hom, Functor.whiskerLeft_app, unopUnop_obj,
-      Opposite.unop_op] using!
-      (tensor_map_app_tmul ((opOpEquiv C).functor.map f) G (op X) y x).symm
+    rw [tensorObjSwapIso_hom_tmul, tensorObjSwapIso_hom_tmul,
+      ← opOpEquiv_map_hom_app_apply f (op X) y]
+    exact (tensor_map_app_tmul ((opOpEquiv C).functor.map f) G (op X) y x).symm
   · intro G G' g
     apply NatTrans.ext
     funext F
@@ -128,7 +143,7 @@ noncomputable def tensorSwapIso :
 /-- The component of the bifunctor comparison is the tensor swap at the given modules. -/
 @[simp]
 lemma tensorSwapIso_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
-    ((tensorSwapIso (C := C)).app G).app F = tensorObjSwapIso G F :=
-  (rfl)
+    ((tensorSwapIso (C := C)).app G).app F = tensorObjSwapIso G F := by
+  simp only [tensorSwapIso, NatIso.ofComponents.app]
 
 end TauCeti.ModCat
