@@ -787,13 +787,8 @@ theorem torusClassHom_mapOfEq_constMap (x : Q) (g : FundamentalGroup Q x) :
     (const x).torusClassHom
         (Additive.ofMul (FundamentalGroup.mapOfEq (constMap Q) (constMap_apply x) g)) = 0 := by
   obtain ⟨a, rfl⟩ := HomotopyGroup.pi1MulEquivFundamentalGroup.surjective g
-  have h : FundamentalGroup.mapOfEq (constMap Q) (constMap_apply x)
-      (HomotopyGroup.pi1MulEquivFundamentalGroup a) =
-        HomotopyGroup.pi1MulEquivFundamentalGroup
-          (HomotopyGroup.map (constMap Q) (constMap_apply x) a) :=
-    (HomotopyGroup.pi1EquivFundamentalGroup_map _ _ a).symm
-  rw [torusClassHom_apply, h, MulEquiv.symm_apply_apply, HomotopyGroup.map_comp_apply,
-    freeLoopTorusClassHom_apply,
+  rw [torusClassHom_apply, ← HomotopyGroup.pi1MulEquivFundamentalGroup_map,
+    MulEquiv.symm_apply_apply, HomotopyGroup.map_comp_apply, freeLoopTorusClassHom_apply,
     cubicalFreeLoopTorusClassHom_map_eq_zero_of_forall_const ℤ _ fun y z ↦ by simp]
   exact map_zero _
 
@@ -807,16 +802,14 @@ theorem torusClassHom_map {P : Type} [TopologicalSpace P] (f : C(P, Q)) {γ : Mo
         (TopCat.ofHom f)).hom (γ.torusClassHom (Additive.ofMul g)) := by
   subst hf
   obtain ⟨a, rfl⟩ := HomotopyGroup.pi1MulEquivFundamentalGroup.surjective g
-  have h : FundamentalGroup.mapOfEq (map f) rfl (HomotopyGroup.pi1MulEquivFundamentalGroup a) =
-      HomotopyGroup.pi1MulEquivFundamentalGroup (HomotopyGroup.map (map f) rfl a) :=
-    (HomotopyGroup.pi1EquivFundamentalGroup_map _ _ a).symm
   -- Reparametrizing to circle maps commutes with `f`, so both sides are torus classes of the
   -- same loop of circle maps.
   have hc : toCircleMap.comp (map f) =
       (⟨f.comp, ContinuousMap.continuous_postcomp f⟩ : C(C(Circle, P), C(Circle, Q))).comp
         toCircleMap :=
     ContinuousMap.ext (toCircleMap_map f)
-  simp only [torusClassHom_apply, h, MulEquiv.symm_apply_apply, HomotopyGroup.map_comp_apply]
+  simp only [torusClassHom_apply, ← HomotopyGroup.pi1MulEquivFundamentalGroup_map,
+    MulEquiv.symm_apply_apply, HomotopyGroup.map_comp_apply]
   rw [← freeLoopTorusClassHom_map f (toCircleMap_map f γ).symm, HomotopyGroup.map_comp_apply,
     HomotopyGroup.map_congr hc]
 
