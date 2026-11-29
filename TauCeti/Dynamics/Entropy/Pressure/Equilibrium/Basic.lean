@@ -101,7 +101,7 @@ theorem isEquilibriumState_add_const_iff (hφ : Integrable φ (ν : Measure X)) 
 
 section Compact
 
-variable [CompactSpace X] [BorelSpace X]
+variable [CompactSpace X] [OpensMeasurableSpace X]
 
 /-- A continuous coboundary leaves the equilibrium predicate unchanged on a compact space. -/
 theorem isEquilibriumState_add_coboundary_iff (hφ : Integrable φ (ν : Measure X))
@@ -131,7 +131,7 @@ theorem isEquilibriumState_add_coboundary_add_const_iff
       (hφ.add (hψT.sub hψ)) c).trans (isEquilibriumState_add_coboundary_iff hφ ψ)
   · simp [isEquilibriumState_def, hν]
 
-omit [BorelSpace X] in
+omit [OpensMeasurableSpace X] in
 /-- At infinite topological entropy, the equilibrium states of any continuous potential are
 exactly the invariant measures of infinite entropy. -/
 theorem isEquilibriumState_iff_measureEntropy_eq_top (φ : C(X, ℝ))
