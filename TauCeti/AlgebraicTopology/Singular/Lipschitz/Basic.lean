@@ -172,6 +172,8 @@ theorem lipschitzSingularChainCoefficients_ι {n : ℕ}
         (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) = Finsupp.single σ a := by
   rw [lipschitzSingularChainCoefficients, LinearEquiv.trans_apply,
     SSet.chainsLinearEquivFinsupp_ιChainComplex]
+  -- Expose the mapRange underlying the coefficient equivalence so that
+  -- Finsupp.mapRange_single can compute its action on the single coefficient.
   change Finsupp.mapRange (ULift.moduleEquiv : ULift.{u} ℤ ≃ₗ[ℤ] ℤ)
     (map_zero ULift.moduleEquiv) _ = _
   rw [Finsupp.mapRange_single]
