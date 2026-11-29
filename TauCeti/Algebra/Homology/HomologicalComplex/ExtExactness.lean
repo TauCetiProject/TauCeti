@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.Algebra.Homology.CochainComplex.Opcycles
 
 /-!
 # A cohomology vanishing criterion for nonnegative complexes
@@ -57,8 +58,7 @@ theorem subsingleton_ext_opcycles (K : CochainComplex C ℕ) (X : C) (i m : ℕ)
       have hmono : Mono (K.fromOpcycles i (i + 1)) :=
         Preadditive.mono_of_isZero_kernel' _ (K.homologyIsKernel i (i + 1) (by simp))
           (hK i (Nat.lt_succ_self i)).isZero_homology
-      have hw : K.fromOpcycles i (i + 1) ≫ K.pOpcycles (i + 1) = 0 := by
-        rw [← cancel_epi (K.pOpcycles i), p_fromOpcycles_assoc, d_pOpcycles, comp_zero]
+      have hw := K.fromOpcycles_comp_pOpcycles i (i + 1)
       have hc := isCokernelOfComp (K.pOpcycles i) (K.d i (i + 1))
         (K.opcyclesIsCokernel i (i + 1) (by simp)) hw (K.p_fromOpcycles i (i + 1))
       let S := ShortComplex.mk (K.fromOpcycles i (i + 1)) (K.pOpcycles (i + 1)) hw

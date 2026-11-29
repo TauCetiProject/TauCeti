@@ -35,6 +35,20 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u
 
+namespace HomologicalComplex
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
+  (K : HomologicalComplex C c)
+
+/-- The map from the opcycles in degree `i` to `K.X j`, followed by the projection onto the
+opcycles in degree `j`, vanishes. -/
+@[reassoc (attr := simp)]
+lemma fromOpcycles_comp_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
+    K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
+  rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
+
+end HomologicalComplex
+
 namespace CochainComplex
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] (K : CochainComplex C ℤ)
@@ -48,10 +62,9 @@ noncomputable def retractOpcycles {i j : ℤ} (hij : i + 1 = j) [K.HasHomology i
     rw [Preadditive.comp_sub, Category.comp_id, reassoc_of% hr, K.p_fromOpcycles, sub_self])
   r := K.pOpcycles j
   retract := by
-    have : K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
-      rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
     rw [← cancel_epi (K.pOpcycles j), K.p_descOpcycles_assoc, Preadditive.sub_comp,
-      Category.assoc, this, comp_zero, sub_zero, Category.id_comp, Category.comp_id]
+      Category.assoc, K.fromOpcycles_comp_pOpcycles, comp_zero, sub_zero, Category.id_comp,
+      Category.comp_id]
 
 variable [HasZeroObject C]
 
