@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Functor.LocallySmall
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 public import TauCeti.SetTheory.Cardinal.AlephOne
 
+import TauCeti.CategoryTheory.Generator.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 
 /-!
@@ -48,13 +49,10 @@ instance (X : C) : IsFinitelyPresentable.{v} ((yoneda C).obj X) := by
 
 private lemma isSeparating_ofObj_yoneda [EssentiallySmall.{v} C] :
     (ObjectProperty.ofObj ((equivSmallModel.{v} C).inverse ⋙ yoneda C).obj).IsSeparating := by
-  intro F G f g h
-  apply isSeparating_yoneda f g
-  rintro _ ⟨Y⟩ a
+  apply (isSeparating_yoneda (C := C)).of_le_isoClosure
+  rintro _ ⟨Y⟩
   let e := equivSmallModel.{v} C
-  let i := (yoneda C).mapIso (e.unitIso.app Y)
-  have h' := h _ ⟨e.functor.obj Y⟩ (i.inv ≫ a)
-  simpa using congrArg (i.hom ≫ ·) h'
+  exact ⟨_, ⟨e.functor.obj Y⟩, ⟨(yoneda C).mapIso (e.unitIso.app Y)⟩⟩
 
 /-- The representable modules indexed by a small model of `C` form a strong generating family. -/
 lemma isStrongGenerator_ofObj_yoneda [EssentiallySmall.{v} C] :
@@ -151,17 +149,14 @@ private abbrev relationGenerator (P : ∀ k : K, Presentation (D.obj k))
 
 private def ι (P : ∀ k : K, Presentation (D.obj k)) (k : K) :
     (∐ fun i ↦ (yoneda C).obj ((P k).X i)) ⟶ ∐ fun i ↦ (yoneda C).obj (generator P i) :=
-  Sigma.map' (g := fun i ↦ (yoneda C).obj ((P k).X i))
-    (f := fun i ↦ (yoneda C).obj (generator P i))
-    (fun i ↦ (⟨k, i⟩ : Σ k : K, (P k).I)) fun _ ↦ 𝟙 _
+  Sigma.ι (fun k ↦ ∐ fun i ↦ (yoneda C).obj ((P k).X i)) k ≫
+    (sigmaSigmaIso (fun k ↦ (P k).I) fun k i ↦ (yoneda C).obj ((P k).X i)).hom
 
 @[reassoc]
 private lemma ι_ι (P : ∀ k : K, Presentation (D.obj k)) (k : K) (i : (P k).I) :
     Sigma.ι (fun i ↦ (yoneda C).obj ((P k).X i)) i ≫ ι P k =
-      Sigma.ι (fun j ↦ (yoneda C).obj (generator P j)) ⟨k, i⟩ :=
-  (Sigma.ι_comp_map' (g := fun i ↦ (yoneda C).obj ((P k).X i))
-    (f := fun i ↦ (yoneda C).obj (generator P i))
-    (fun i ↦ (⟨k, i⟩ : Σ k : K, (P k).I)) (fun _ ↦ 𝟙 _) i).trans (Category.id_comp _)
+      Sigma.ι (fun j ↦ (yoneda C).obj (generator P j)) ⟨k, i⟩ := by
+  simp only [ι, sigmaSigmaIso_hom, Sigma.ι_comp_desc]
 
 private def projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D) :
     (∐ fun i ↦ (yoneda C).obj (generator P i)) ⟶ c.pt :=
@@ -169,19 +164,16 @@ private def projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D) :
     Sigma.desc fun k ↦ (P k).π ≫ c.ι.app k
 
 @[reassoc]
+private lemma ι_projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D) (k : K) :
+    ι P k ≫ projection P c = (P k).π ≫ c.ι.app k := by
+  simp only [ι, projection, Category.assoc, Iso.hom_inv_id_assoc, Sigma.ι_comp_desc]
+
+@[reassoc]
 private lemma ι_generator_projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D)
     (k : K) (i : (P k).I) :
     Sigma.ι (fun j ↦ (yoneda C).obj (generator P j)) ⟨k, i⟩ ≫ projection P c =
       Sigma.ι (fun j ↦ (yoneda C).obj ((P k).X j)) i ≫ (P k).π ≫ c.ι.app k := by
-  simp only [projection, sigmaSigmaIso_inv, Sigma.ι_comp_desc_assoc, Category.assoc,
-    Sigma.ι_comp_desc]
-
-@[reassoc]
-private lemma ι_projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D) (k : K) :
-    ι P k ≫ projection P c = (P k).π ≫ c.ι.app k := by
-  apply Sigma.hom_ext
-  intro i
-  rw [ι_ι_assoc, ι_generator_projection]
+  rw [← ι_ι, Category.assoc, ι_projection]
 
 private def lift (P : ∀ k : K, Presentation (D.obj k)) (a : Arrow K) :
     (∐ fun i ↦ (yoneda C).obj ((P a.left).X i)) ⟶
@@ -204,20 +196,6 @@ private def relations (P : ∀ k : K, Presentation (D.obj k)) :
     · exact Sigma.ι (fun j ↦ (yoneda C).obj ((P a.left).X j)) i ≫
         (ι P a.left - lift P a ≫ ι P a.right)
 
-@[reassoc]
-private lemma ι_inl_relations (P : ∀ k : K, Presentation (D.obj k)) (k : K) (j : (P k).J) :
-    Sigma.ι (fun j ↦ (yoneda C).obj (relationGenerator P j)) (Sum.inl ⟨k, j⟩) ≫ relations P =
-      Sigma.ι (fun j ↦ (yoneda C).obj ((P k).Y j)) j ≫ (P k).relation ≫ ι P k :=
-  Sigma.ι_comp_desc _ _
-
-@[reassoc]
-private lemma ι_inr_relations (P : ∀ k : K, Presentation (D.obj k))
-    (a : Arrow K) (i : (P a.left).I) :
-    Sigma.ι (fun j ↦ (yoneda C).obj (relationGenerator P j)) (Sum.inr ⟨a, i⟩) ≫ relations P =
-      Sigma.ι (fun j ↦ (yoneda C).obj ((P a.left).X j)) i ≫
-        (ι P a.left - lift P a ≫ ι P a.right) :=
-  Sigma.ι_comp_desc _ _
-
 /-- A map kills the relations exactly when it kills the relations of each module and
 identifies each generator with its chosen lift along each arrow. -/
 private lemma relations_comp_eq_zero_iff (P : ∀ k : K, Presentation (D.obj k)) {Z : ModCat.{v} C}
@@ -229,23 +207,22 @@ private lemma relations_comp_eq_zero_iff (P : ∀ k : K, Presentation (D.obj k))
     refine ⟨fun k ↦ Sigma.hom_ext _ _ fun j ↦ ?_, fun a ↦ sub_eq_zero.mp ?_⟩
     · have e := congrArg (Sigma.ι (fun j ↦ (yoneda C).obj (relationGenerator P j))
         (Sum.inl ⟨k, j⟩) ≫ ·) ht
-      rw [ι_inl_relations_assoc, comp_zero] at e
+      rw [relations, Sigma.ι_comp_desc_assoc, comp_zero] at e
       -- `relationGenerator P (Sum.inl ⟨k, j⟩)` unfolds to `(P k).Y j`.
       simpa only [Category.assoc, comp_zero] using! e
     · apply Sigma.hom_ext
       intro i
       have e := congrArg (Sigma.ι (fun j ↦ (yoneda C).obj (relationGenerator P j))
         (Sum.inr ⟨a, i⟩) ≫ ·) ht
-      rw [ι_inr_relations_assoc, comp_zero] at e
+      rw [relations, Sigma.ι_comp_desc_assoc, comp_zero] at e
       -- `relationGenerator P (Sum.inr ⟨a, i⟩)` unfolds to `(P a.left).X i`.
       simpa only [Category.assoc, Preadditive.sub_comp, Preadditive.comp_sub, comp_zero] using! e
   · rintro ⟨h₁, h₂⟩
     apply Sigma.hom_ext
     rintro (⟨k, j⟩ | ⟨a, i⟩)
-    · rw [ι_inl_relations_assoc, comp_zero]
-      simp only [h₁ k, comp_zero]
-    · rw [ι_inr_relations_assoc, comp_zero, Preadditive.sub_comp, Category.assoc, h₂ a, sub_self,
-        comp_zero]
+    · simp only [relations, Sigma.ι_comp_desc_assoc, Category.assoc, h₁ k, comp_zero]
+    · simp only [relations, Sigma.ι_comp_desc_assoc, Preadditive.sub_comp, Category.assoc,
+        h₂ a, sub_self, comp_zero]
 
 private lemma relations_projection (P : ∀ k : K, Presentation (D.obj k)) (c : Cocone D) :
     relations P ≫ projection P c = 0 :=
@@ -304,27 +281,32 @@ private theorem hasPresentationLT_of_isColimit {K : Type v} [SmallCategory K]
     (hasCardinalLT_sum_iff _ _ _ (IsRegular.aleph0_le Fact.out)).2
       ⟨hasCardinalLT_sigma _ κ hK' hJ, hasCardinalLT_sigma _ κ hK (fun a ↦ hI a.left)⟩⟩
 
-private theorem hasPresentationLT_iff_isCardinalPresentable [EssentiallySmall.{v} C]
-    (F : ModCat.{v} C) : hasPresentationLT κ F ↔ IsCardinalPresentable F κ := by
-  constructor
-  · rintro ⟨P, hI, hJ⟩
-    have (i : WalkingParallelPair) :
-        IsCardinalPresentable ((parallelPair P.relation 0).obj i) κ := by
-      cases i
-      · exact isCardinalPresentable_sigma_yoneda κ hJ P.Y
-      · exact isCardinalPresentable_sigma_yoneda κ hI P.X
-    exact isCardinalPresentable_of_isColimit' _ P.isCokernel κ
+private theorem hasPresentationLT_of_isCardinalPresentable [EssentiallySmall.{v} C]
+    (F : ModCat.{v} C) (hF : IsCardinalPresentable F κ) : hasPresentationLT κ F := by
+  have := Cardinal.fact_isRegular_aleph0.{v}
+  have hgen := isStrongGenerator_ofObj_yoneda (C := C)
+  have hpres := ofObj_smallModel_yoneda_le_isCardinalPresentable (C := C) κ
+  rw [← isCardinalPresentable_iff,
+    IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen hpres] at hF
+  refine ObjectProperty.colimitsCardinalClosure_le _ _ (fun K _ hK ↦ ?_) ?_ _ hF
+  · exact ⟨fun _ ⟨h⟩ ↦ hasPresentationLT_of_isColimit κ hK h.isColimit h.prop_diag_obj⟩
+  · rintro _ ⟨X⟩
+    exact hasPresentationLT_yoneda κ _
+
+/-- A cokernel of a map between coproducts of fewer than `κ` representables is
+`κ`-presentable over any preadditive category. -/
+theorem isCardinalPresentable_of_cokernel_of_representables {I J : Type v}
+    (hI : HasCardinalLT I κ) (hJ : HasCardinalLT J κ) {X : I → C} {Y : J → C}
+    {d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)}
+    {F : ModCat.{v} C} (e : cokernel d ≅ F) : IsCardinalPresentable F κ := by
+  have (i : WalkingParallelPair) : IsCardinalPresentable ((parallelPair d 0).obj i) κ := by
+    cases i
+    · exact isCardinalPresentable_sigma_yoneda κ hJ Y
+    · exact isCardinalPresentable_sigma_yoneda κ hI X
+  have : IsCardinalPresentable (cokernel d) κ :=
+    isCardinalPresentable_of_isColimit' _ (cokernelIsCokernel d) κ
       (hasCardinalLT_of_finite _ _ (IsRegular.aleph0_le Fact.out))
-  · intro hF
-    have := Cardinal.fact_isRegular_aleph0.{v}
-    have hgen := isStrongGenerator_ofObj_yoneda (C := C)
-    have hpres := ofObj_smallModel_yoneda_le_isCardinalPresentable (C := C) κ
-    rw [← isCardinalPresentable_iff,
-      IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen hpres] at hF
-    refine ObjectProperty.colimitsCardinalClosure_le _ _ (fun K _ hK ↦ ?_) ?_ _ hF
-    · exact ⟨fun _ ⟨h⟩ ↦ hasPresentationLT_of_isColimit κ hK h.isColimit h.prop_diag_obj⟩
-    · rintro _ ⟨X⟩
-      exact hasPresentationLT_yoneda κ _
+  exact isCardinalPresentable_of_iso e κ
 
 /-- Over an essentially small preadditive category, a module is `κ`-presentable if and only if
 it is a cokernel between coproducts of representable modules indexed by types of size below
@@ -336,13 +318,13 @@ theorem isCardinalPresentable_iff_cokernel_of_representables [EssentiallySmall.{
         ∃ (X : I → C) (Y : J → C)
           (d : (∐ fun j ↦ (yoneda C).obj (Y j)) ⟶ ∐ fun i ↦ (yoneda C).obj (X i)),
           Nonempty (cokernel d ≅ F) := by
-  rw [← hasPresentationLT_iff_isCardinalPresentable κ]
   constructor
-  · rintro ⟨P, hI, hJ⟩
+  · intro hF
+    obtain ⟨P, hI, hJ⟩ := hasPresentationLT_of_isCardinalPresentable κ F hF
     exact ⟨P.I, P.J, hI, hJ, P.X, P.Y, P.relation,
       ⟨(cokernelIsCokernel P.relation).coconePointUniqueUpToIso P.isCokernel⟩⟩
   · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    exact ⟨⟨I, J, X, Y, d, _, _, cokernel.cokernelIso d (cokernel.π d ≫ e.hom) e rfl⟩, hI, hJ⟩
+    exact isCardinalPresentable_of_cokernel_of_representables κ hI hJ e
 
 attribute [local instance] Cardinal.fact_isRegular_aleph_one
 
@@ -355,11 +337,7 @@ theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat
         Nonempty (cokernel d ≅ F) := by
   rw [isCardinalPresentable_iff_cokernel_of_representables]
   simp only [hasCardinalLT_iff_cardinal_mk_lt, lt_aleph_one_iff, mk_le_aleph0_iff]
-  constructor
-  · rintro ⟨I, J, hI, hJ, X, Y, d, h⟩
-    exact ⟨I, J, hI, hJ, X, Y, d, h⟩
-  · rintro ⟨I, J, hI, hJ, X, Y, d, h⟩
-    exact ⟨I, J, hI, hJ, X, Y, d, h⟩
+  constructor <;> rintro ⟨I, J, hI, hJ, X, Y, d, h⟩ <;> exact ⟨I, J, hI, hJ, X, Y, d, h⟩
 
 /-- A module is finitely presentable exactly when its underlying functor has a finite
 presentation by representables. -/
@@ -370,24 +348,18 @@ theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{
     isCardinalPresentable_iff_cokernel_of_representables Cardinal.aleph0]
   constructor
   · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
-    have := (hasCardinalLT_aleph0_iff I).1 hI
-    have := (hasCardinalLT_aleph0_iff J).1 hJ
-    obtain ⟨n, ⟨i⟩⟩ := Finite.exists_equiv_fin I
-    obtain ⟨m, ⟨j⟩⟩ := Finite.exists_equiv_fin J
     let p := cokernel.π d ≫ e.hom
-    exact ⟨_, _, isFiniteFree_def.2
-      ⟨m, Y ∘ j.symm, ⟨(Sigma.reindex j.symm _).symm⟩⟩, isFiniteFree_def.2
-      ⟨n, X ∘ i.symm, ⟨(Sigma.reindex i.symm _).symm⟩⟩, d, p, by simp [p],
-      ⟨cokernel.cokernelIso d p e rfl⟩⟩
+    have hY := isFiniteFree_iff_exists_iso_coproduct.2
+      ⟨J, (hasCardinalLT_aleph0_iff J).1 hJ, Y, ⟨Iso.refl _⟩⟩
+    have hX := isFiniteFree_iff_exists_iso_coproduct.2
+      ⟨I, (hasCardinalLT_aleph0_iff I).1 hI, X, ⟨Iso.refl _⟩⟩
+    exact ⟨_, _, hY, hX, d, p, by simp [p], ⟨cokernel.cokernelIso d p e rfl⟩⟩
   · rintro ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩
-    obtain ⟨m, Y, ⟨eU⟩⟩ := isFiniteFree_def.1 hU
-    obtain ⟨n, X, ⟨eV⟩⟩ := isFiniteFree_def.1 hV
-    let eY := eU ≪≫ (Sigma.reindex (Equiv.ulift : ULift.{v} (Fin m) ≃ Fin m) _).symm
-    let eX := eV ≪≫ (Sigma.reindex (Equiv.ulift : ULift.{v} (Fin n) ≃ Fin n) _).symm
+    obtain ⟨J, hJ, Y, ⟨eY⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hU
+    obtain ⟨I, hI, X, ⟨eX⟩⟩ := isFiniteFree_iff_exists_iso_coproduct.1 hV
     let g := eY.inv ≫ d ≫ eX.hom
     let e := cokernel.mapIso d g eY eX (by simp [g])
-    exact ⟨ULift.{v} (Fin n), ULift.{v} (Fin m), (hasCardinalLT_aleph0_iff _).2 inferInstance,
-      (hasCardinalLT_aleph0_iff _).2 inferInstance, X ∘ ULift.down, Y ∘ ULift.down, g,
+    exact ⟨I, J, (hasCardinalLT_aleph0_iff _).2 hI, (hasCardinalLT_aleph0_iff _).2 hJ, X, Y, g,
       ⟨e.symm ≪≫ (cokernelIsCokernel d).coconePointUniqueUpToIso hc⟩⟩
 
 end Cardinal

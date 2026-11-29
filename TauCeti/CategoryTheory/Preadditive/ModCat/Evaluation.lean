@@ -61,21 +61,21 @@ def coyonedaYonedaIsoEvaluation (X : C) :
 
 /-- The evaluation isomorphism sends a morphism to its value on the identity of `X`. -/
 @[simp↓]
-lemma coyonedaYonedaIsoEvaluation_hom_app_down (X : C) (F : ModCat.{v} C)
+lemma coyonedaYonedaIsoEvaluation_hom_app_apply (X : C) (F : ModCat.{v} C)
     (f : (yoneda C).obj X ⟶ F) :
-    ((coyonedaYonedaIsoEvaluation X).hom.app F f).down = f.hom.app (op X) (𝟙 X) := by
+    (coyonedaYonedaIsoEvaluation X).hom.app F f = ULift.up (f.hom.app (op X) (𝟙 X)) := by
   rw [← Iso.app_hom, coyonedaYonedaIsoEvaluation, NatIso.ofComponents.app]
-  simp only [Equiv.toIso_hom_hom_apply, Equiv.trans_apply, Equiv.ulift_symm_apply, ULift.down_up]
-  exact yonedaHomEquiv_apply f
+  simp only [Equiv.toIso_hom_hom_apply, Equiv.trans_apply, Equiv.ulift_symm_apply]
+  exact congrArg ULift.up (yonedaHomEquiv_apply f)
 
-/-- The inverse evaluation isomorphism sends an arrow to its action on the given element. -/
+/-- The inverse evaluation isomorphism sends an element to its associated Yoneda morphism. -/
 @[simp↓]
-lemma coyonedaYonedaIsoEvaluation_inv_app_hom_app (X : C) (F : ModCat.{v} C)
-    (x : ULift.{u} (F.obj.obj (op X))) (Y : Cᵒᵖ) (a : Y.unop ⟶ X) :
-    ((coyonedaYonedaIsoEvaluation X).inv.app F x).hom.app Y a = F.obj.map a.op x.down := by
+lemma coyonedaYonedaIsoEvaluation_inv_app_apply (X : C) (F : ModCat.{v} C)
+    (x : ULift.{u} (F.obj.obj (op X))) :
+    (coyonedaYonedaIsoEvaluation X).inv.app F x = yonedaHomEquiv.symm x.down := by
   rw [← Iso.app_inv, coyonedaYonedaIsoEvaluation, NatIso.ofComponents.app]
   simp only [Equiv.toIso_inv_hom_apply, Equiv.symm_trans_apply, Equiv.symm_symm]
-  exact yonedaHomEquiv_symm_hom_app_apply x.down Y a
+  rfl
 
 /-- Maps from a representable module agree if their evaluations agree on the identity. -/
 theorem yoneda_hom_ext_of_forgetEval {X : C} {M : ModCat.{v} C}

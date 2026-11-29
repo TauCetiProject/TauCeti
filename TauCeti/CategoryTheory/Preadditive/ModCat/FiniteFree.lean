@@ -32,6 +32,15 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 private abbrev ι (C : Type u) [Category.{v} C] [Preadditive C] :=
   (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
 
+/-- The inclusion takes coproducts of module representables to coproducts of
+preadditive representables. -/
+private noncomputable def ιCoproductYonedaIso {I : Type*} [Small.{v} I] (Y : I → C) :
+    (ι C).obj (∐ ((yoneda C).obj ∘ Y)) ≅ ∐ (preadditiveYoneda.obj ∘ Y) :=
+  PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y) ≪≫
+    Sigma.mapIso fun j ↦
+      ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).liftCompιIso preadditiveYoneda
+        (fun _ ↦ (additiveFunctor_iff _).2 inferInstance)).app (Y j)
+
 variable (C) in
 /-- A finite free module is isomorphic to a finite coproduct of representable modules. -/
 def isFiniteFree : ObjectProperty (ModCat.{v} C) := fun F ↦ IsFiniteSumOfRepresentables F.obj
@@ -43,10 +52,23 @@ theorem isFiniteFree_def {F : ModCat.{v} C} :
   rw [isFiniteFree, isFiniteSumOfRepresentables_def]
   constructor
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).preimageIso
-      (e ≪≫ (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm)⟩⟩
+    exact ⟨n, Y, ⟨(ι C).preimageIso (e ≪≫ (ιCoproductYonedaIso Y).symm)⟩⟩
   · rintro ⟨n, Y, ⟨e⟩⟩
-    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)⟩⟩
+    exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ ιCoproductYonedaIso Y⟩⟩
+
+/-- A module is finite free if and only if it is a coproduct of representables indexed
+by a finite type in the morphism universe. -/
+theorem isFiniteFree_iff_exists_iso_coproduct {F : ModCat.{v} C} :
+    isFiniteFree C F ↔
+      ∃ (I : Type v) (_ : Finite I) (Y : I → C), Nonempty (F ≅ ∐ fun j ↦ (yoneda C).obj (Y j)) := by
+  rw [isFiniteFree_def]
+  constructor
+  · rintro ⟨n, Y, ⟨e⟩⟩
+    let i : ULift.{v} (Fin n) ≃ Fin n := Equiv.ulift
+    exact ⟨_, inferInstance, Y ∘ i, ⟨e ≪≫ (Sigma.reindex i _).symm⟩⟩
+  · rintro ⟨I, hI, Y, ⟨e⟩⟩
+    obtain ⟨n, ⟨i⟩⟩ := Finite.exists_equiv_fin I
+    exact ⟨n, Y ∘ i.symm, ⟨e ≪≫ (Sigma.reindex i.symm _).symm⟩⟩
 
 /-- Finite free modules are equivalently the finite biproducts of representable modules,
 up to isomorphism. -/
@@ -67,7 +89,7 @@ instance : (isFiniteFree C).IsClosedUnderIsomorphisms where
 theorem isFiniteFree_coproduct_yoneda {n : ℕ} (Y : Fin n → C) :
     isFiniteFree C (∐ fun j ↦ (yoneda C).obj (Y j)) :=
   (isFiniteSumOfRepresentables_sigma Y).of_iso
-    (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm
+    (ιCoproductYonedaIso Y).symm
 
 /-- A finite biproduct of representable modules is finite free. -/
 theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :
@@ -106,8 +128,8 @@ theorem isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation {P : ModCa
       isFinitelyPresentedFunctor_iff_exists_isColimit.mp hP
     let U := ∐ (yoneda C).obj ∘ X
     let V := ∐ (yoneda C).obj ∘ Y
-    let eX := (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ X)).symm
-    let eY := (PreservesCoproduct.iso (ι C) ((yoneda C).obj ∘ Y)).symm
+    let eX := (ιCoproductYonedaIso X).symm
+    let eY := (ιCoproductYonedaIso Y).symm
     let d' : U ⟶ V := (ι C).preimage (eX.inv ≫ d ≫ eY.hom)
     let p' : V ⟶ P := (ι C).preimage (eY.inv ≫ p)
     have h' : d' ≫ p' = 0 := by
