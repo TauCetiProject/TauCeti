@@ -685,8 +685,11 @@ theorem hasDensityAt_zero_or_one_of_tendsto_min_div_of_continuousOn {ε : ℝ} (
       rw [← add_div, one_le_div (hb_pos hr)]
       simpa only [b, inter_comm s, inter_union_sdiff] using
         measureReal_union_le (s ∩ closedBall x r) (closedBall x r \ s)
-  have hf_toReal (r : ℝ) : (μ (s ∩ closedBall x r) / μ (closedBall x r)).toReal = f r := by
+  have htoReal (t : Set α) (r : ℝ) : (μ t / μ (closedBall x r)).toReal = μ.real t / b r := by
     rw [ENNReal.toReal_div, ← measureReal_def, ← measureReal_def]
+  have hdiv_ne_top {t : Set α} {r : ℝ} (hr : r ∈ Set.Ioo 0 ε) (ht : t ⊆ closedBall x r) :
+      μ t / μ (closedBall x r) ≠ ∞ :=
+    ENNReal.div_ne_top (measure_ne_top_of_subset ht (hfin r hr)) (hpos r hr)
   have hmin : Tendsto (fun r => min (f r) (g r)) (𝓝[>] 0) (𝓝 0) := by
     refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).congr'
       (eventually_of_mem (Ioo_mem_nhdsGT hε) fun r hr => ?_)
@@ -694,16 +697,15 @@ theorem hasDensityAt_zero_or_one_of_tendsto_min_div_of_continuousOn {ε : ℝ} (
         min (μ (s ∩ closedBall x r) / μ (closedBall x r))
           (μ (closedBall x r \ s) / μ (closedBall x r)) :=
       Monotone.map_min (fun _ _ h => ENNReal.div_le_div_right h _)
-    rw [Function.comp_apply, hdiv, ENNReal.toReal_min
-        (ENNReal.div_ne_top (measure_ne_top_of_subset inter_subset_right (hfin r hr)) (hpos r hr))
-        (ENNReal.div_ne_top (measure_ne_top_of_subset sdiff_subset (hfin r hr)) (hpos r hr)),
-      hf_toReal, ENNReal.toReal_div, ← measureReal_def, ← measureReal_def]
+    rw [Function.comp_apply, hdiv,
+      ENNReal.toReal_min (hdiv_ne_top hr inter_subset_right) (hdiv_ne_top hr sdiff_subset),
+      htoReal, htoReal]
   have hconv {c : ℝ} (hc : Tendsto f (𝓝[>] 0) (𝓝 c)) :
       HasDensityAt μ s x (ENNReal.ofReal c) := by
     refine hasDensityAt_iff.2 ((ENNReal.tendsto_ofReal hc).congr'
       (eventually_of_mem (Ioo_mem_nhdsGT hε) fun r hr => ?_))
-    rw [← hf_toReal r, ENNReal.ofReal_toReal
-      (ENNReal.div_ne_top (measure_ne_top_of_subset inter_subset_right (hfin r hr)) (hpos r hr))]
+    dsimp only [f]
+    rw [← htoReal (s ∩ closedBall x r) r, ENNReal.ofReal_toReal (hdiv_ne_top hr inter_subset_right)]
   exact (hf_cont.tendsto_zero_or_tendsto_of_tendsto_min hε hf_Icc hsum hmin).imp
     (fun h0 => by simpa using hconv h0) (fun h1 => by simpa using hconv h1)
 

@@ -14,7 +14,6 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.MeasureTheory.Measure.Real
 
@@ -306,16 +305,16 @@ to `0` as the radius decreases to `0`. -/
 theorem tendsto_measure_ball_sdiff_singleton_nhdsGT_zero {z : X}
     (hfin : ∃ R > 0, μ (ball z R \ {z}) ≠ ⊤) :
     Tendsto (fun r ↦ μ (ball z r \ {z})) (𝓝[>] 0) (𝓝 0) := by
+  have hrestrict (r : ℝ) : (μ.restrict {z}ᶜ) (ball z r) = μ (ball z r \ {z}) := by
+    rw [Measure.restrict_apply measurableSet_ball, Set.inter_comm, ← Set.sdiff_eq_compl_inter]
   have hfin' : ∃ R > 0, (μ.restrict {z}ᶜ) (ball z R) ≠ ⊤ := by
     obtain ⟨R, hR, hRfin⟩ := hfin
-    refine ⟨R, hR, ?_⟩
-    rwa [Measure.restrict_apply measurableSet_ball, Set.inter_comm, ← Set.sdiff_eq_compl_inter]
+    exact ⟨R, hR, by rwa [hrestrict]⟩
   have hlim := tendsto_measure_ball_nhdsGT_zero (μ := μ.restrict {z}ᶜ) hfin'
   have hz : (μ.restrict {z}ᶜ) {z} = 0 := by
     rw [Measure.restrict_apply (measurableSet_singleton z), Set.inter_compl_self, measure_empty]
   rw [hz] at hlim
-  exact hlim.congr fun r => by
-    rw [Measure.restrict_apply measurableSet_ball, Set.inter_comm, ← Set.sdiff_eq_compl_inter]
+  exact hlim.congr hrestrict
 
 end TauCeti
 

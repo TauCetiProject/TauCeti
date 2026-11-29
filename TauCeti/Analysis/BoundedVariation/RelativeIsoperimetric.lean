@@ -138,11 +138,17 @@ private noncomputable def normalizedRelativeIsoperimetricConst
     [MeasurableSpace E] (μ : Measure E) : ℝ≥0 :=
   ⟨2 ^ (finrank ℝ E + 1) / μ.real (ball 0 1), by positivity⟩
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+private theorem coe_normalizedRelativeIsoperimetricConst :
+    (normalizedRelativeIsoperimetricConst μ : ℝ) = 2 ^ (finrank ℝ E + 1) / μ.real (ball 0 1) :=
+  rfl
+
 omit [BorelSpace E] in
 private theorem normalizedRelativeIsoperimetricConst_pos :
-    0 < normalizedRelativeIsoperimetricConst μ :=
-  NNReal.coe_pos.1 (div_pos (by positivity)
-    (ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne))
+    0 < normalizedRelativeIsoperimetricConst μ := by
+  rw [← NNReal.coe_pos, coe_normalizedRelativeIsoperimetricConst]
+  exact div_pos (by positivity)
+    (ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne)
 
 /-- Rescaled relative isoperimetric bound on closed balls: in dimension `n ≥ 2`, there is a positive
 constant `C : ℝ≥0` depending only on `μ` such that for every `r > 0` and every `s` null-measurable
@@ -177,14 +183,16 @@ theorem exists_min_div_closedBall_rpow_le_mul_perimeter_div (hn : 2 ≤ finrank 
     ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
   have hωqt : μ (ball (0 : E) 1) ^ q ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg hq.le measure_ball_lt_top.ne
+  have hC_real : (2 ^ (n + 1) / μ.real (ball 0 1) ^ (n : ℝ)⁻¹) / μ.real (ball 0 1) ^ q =
+      (normalizedRelativeIsoperimetricConst μ : ℝ) := by
+    rw [div_div, ← Real.rpow_add hωpos, add_sub_cancel, Real.rpow_one,
+      coe_normalizedRelativeIsoperimetricConst]
   have hC : ENNReal.ofReal (2 ^ (n + 1) / μ.real (ball 0 1) ^ (n : ℝ)⁻¹) /
       μ (ball (0 : E) 1) ^ q = (normalizedRelativeIsoperimetricConst μ : ℝ≥0∞) := by
     rw [← ENNReal.ofReal_toReal measure_ball_lt_top.ne, ← measureReal_def,
       ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hq.le,
-      ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hωpos _), div_div,
-      ← Real.rpow_add hωpos, add_sub_cancel, Real.rpow_one,
-      ENNReal.ofReal_eq_coe_nnreal]
-    rfl
+      ← ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hωpos _), hC_real,
+      ENNReal.ofReal_coe_nnreal]
   rw [ENNReal.div_rpow_of_nonneg _ _ hq.le, hden]
   refine (ENNReal.div_le_div_right hmin _).trans_eq ?_
   rw [← hC]

@@ -39,8 +39,8 @@ holds in any extended metric space.
 
 As a consequence, an outer regular measure `μ` has `d`-density zero at `μH[d]`-almost every point
 of any `μ`-null set (`MeasureTheory.Measure.ae_tendsto_measure_closedBall_div_of_measure_eq_zero`),
-and a null-measurable set `A` of finite `d`-dimensional Hausdorff measure has upper density zero at
-almost every point outside it:
+and a null-measurable set `A` with outer regular restricted `d`-dimensional Hausdorff measure
+`μH[d].restrict A` has upper density zero at almost every point outside it:
 `μH[d] (A ∩ closedBall x r) / (2 r) ^ d → 0` as `r → 0⁺` for `μH[d]`-almost every `x ∉ A`.
 
 These comparisons between densities and Hausdorff measure are the measure-theoretic input of the
@@ -69,7 +69,7 @@ place of `(2 r) ^ k`, are in `TauCeti.Geometry.Euclidean.Volume.Measure`.
 * `MeasureTheory.Measure.ae_tendsto_measure_closedBall_div_of_measure_eq_zero`: an outer regular
   measure has `d`-density zero at `μH[d]`-almost every point of a null set.
 * `TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div`: zero density outside a
-  null-measurable set of finite Hausdorff measure.
+  null-measurable set whose restricted Hausdorff measure is outer regular.
 
 ## Implementation notes
 
@@ -389,15 +389,15 @@ namespace TauCeti
 
 variable {X : Type u} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- **Zero density outside a set.** A null-measurable set `A` of finite `d`-dimensional Hausdorff
-measure has upper `d`-density zero at almost every point outside it:
+/-- **Zero density outside a set.** A null-measurable set `A` with outer regular restricted
+`d`-dimensional Hausdorff measure `μH[d].restrict A` (for instance when `μH[d] A < ∞`, or in a
+proper space when `μH[d].restrict A` is locally finite) has upper `d`-density zero at almost every
+point outside it:
 `μH[d] (A ∩ closedBall x r) / (2 r) ^ d → 0` as `r → 0⁺` for `μH[d]`-almost every `x ∉ A`. -/
 theorem ae_tendsto_hausdorffMeasure_inter_closedBall_div {d : ℝ} {A : Set X}
-    (hA : NullMeasurableSet A μH[d]) (hAfin : μH[d] A ≠ ∞) :
+    (hA : NullMeasurableSet A μH[d]) [(μH[d].restrict A).OuterRegular] :
     ∀ᵐ x ∂μH[d], x ∉ A → Tendsto (fun r => μH[d] (A ∩ closedBall x r) /
       ENNReal.ofReal (2 * r) ^ d) (𝓝[>] 0) (𝓝 0) := by
-  have : IsFiniteMeasure (μH[d].restrict A) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact hAfin.lt_top⟩
   have hnull : (μH[d].restrict A) Aᶜ = 0 := ae_iff.1 (ae_restrict_mem₀ hA)
   simpa [Measure.restrict_apply measurableSet_closedBall, inter_comm A] using
     (μH[d].restrict A).ae_tendsto_measure_closedBall_div_of_measure_eq_zero hnull

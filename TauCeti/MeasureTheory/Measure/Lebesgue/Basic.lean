@@ -50,6 +50,9 @@ This is the uniform lower bound on the local measure of a domain under which Sob
 rectangles of unbounded length have uniform constants. In the other direction, the part of
 `[a, b]` in the interval of radius `r` about `y` has length at most `b - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball_le`).
+
+An almost-everywhere property on `ℝ` holds at some point outside any finite-measure set `s` to the
+left of any `b` and to the right of any `b'` (`TauCeti.exists_notMem_lt_and_gt_of_volume_ne_top`).
 -/
 
 public section
@@ -202,6 +205,19 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+/-- A set `s ⊆ ℝ` of finite measure has a complement of infinite measure in each ray, so a property
+holding almost everywhere holds at some point outside `s` to the left of `b` and at some point
+outside `s` to the right of `b'`. -/
+theorem exists_notMem_lt_and_gt_of_volume_ne_top {s : Set ℝ} (hfin : volume s ≠ ∞) {P : ℝ → Prop}
+    (hP : ∀ᵐ x, P x) (b b' : ℝ) : (∃ a < b, a ∉ s ∧ P a) ∧ ∃ c > b', c ∉ s ∧ P c := by
+  obtain ⟨a, ⟨hab, has⟩, ha⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Iio b \ s)
+    (by rw [measure_sdiff_eq_top Real.volume_Iio hfin]; exact ENNReal.top_ne_zero)
+    (ae_restrict_of_ae hP)
+  obtain ⟨c, ⟨hb'c, hcs⟩, hc⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Ioi b' \ s)
+    (by rw [measure_sdiff_eq_top Real.volume_Ioi hfin]; exact ENNReal.top_ne_zero)
+    (ae_restrict_of_ae hP)
+  exact ⟨⟨a, hab, has, ha⟩, c, hb'c, hcs, hc⟩
 
 end TauCeti
 

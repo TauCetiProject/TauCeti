@@ -94,26 +94,14 @@ private theorem exists_measurableSet_ae_eq {s : Set ℝ} (hs : NullMeasurableSet
     perimeter_congr_ae (ae_restrict_of_ae hs.toMeasurable_ae_eq.symm),
     (measure_toMeasurable s).symm⟩
 
-/-- A set `s ⊆ ℝ` of finite measure has a complement of infinite measure in each ray, so a property
-holding almost everywhere holds at some point outside `s` to the left of `b` and at some point
-outside `s` to the right of `b'`. -/
-private theorem exists_notMem_lt_and_gt {s : Set ℝ} (hfin : volume s ≠ ∞) {P : ℝ → Prop}
-    (hP : ∀ᵐ x, P x) (b b' : ℝ) : (∃ a < b, a ∉ s ∧ P a) ∧ ∃ c > b', c ∉ s ∧ P c := by
-  obtain ⟨a, ⟨hab, has⟩, ha⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Iio b \ s)
-    (by rw [measure_sdiff_eq_top Real.volume_Iio hfin]; exact ENNReal.top_ne_zero)
-    (ae_restrict_of_ae hP)
-  obtain ⟨c, ⟨hb'c, hcs⟩, hc⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (s := Ioi b' \ s)
-    (by rw [measure_sdiff_eq_top Real.volume_Ioi hfin]; exact ENNReal.top_ne_zero)
-    (ae_restrict_of_ae hP)
-  exact ⟨⟨a, hab, has, ha⟩, c, hb'c, hcs, hc⟩
-
 private theorem two_le_perimeter_of_measurableSet {s : Set ℝ} (hs : MeasurableSet s)
     (h0 : volume s ≠ 0) (hfin : volume s ≠ ∞) : 2 ≤ perimeter volume ⊤ s := by
   have hae := IsUnifLocDoublingMeasure.ae_tendsto_average_closedBall_norm_sub volume
     (f := s.indicator (1 : ℝ → ℝ)) ((locallyIntegrable_const 1).indicator hs)
   -- A Lebesgue point of `s`, with Lebesgue points of the complement on either side.
   obtain ⟨b, hbs, hb⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae h0 (ae_restrict_of_ae hae)
-  obtain ⟨⟨a, hab, has, ha⟩, c, hbc, hcs, hc⟩ := exists_notMem_lt_and_gt hfin hae b b
+  obtain ⟨⟨a, hab, has, ha⟩, c, hbc, hcs, hc⟩ :=
+    exists_notMem_lt_and_gt_of_volume_ne_top hfin hae b b
   have h := ofReal_sum_le_perimeter hs (x := ![a, b, c])
     (Fin.monotone_iff_le_succ.2 fun i => by fin_cases i <;> simp [hab.le, hbc.le])
     (fun i => by fin_cases i <;> assumption)
@@ -143,7 +131,8 @@ private theorem four_le_perimeter_of_measurableSet {s : Set ℝ} (hs : Measurabl
         (lt_of_le_of_ne hyb' (ne_of_mem_of_not_mem hb's hys).symm) hbs hb hys hy hb's hb'
     exact h I hI (ae_eq_set.2 ⟨measure_mono_null h₁ hnull, measure_mono_null h₂ hnull⟩)
   -- Lebesgue points of the complement on either side.
-  obtain ⟨⟨a, hab, has, ha⟩, c, hb'c, hcs, hc⟩ := exists_notMem_lt_and_gt hfin hae b b'
+  obtain ⟨⟨a, hab, has, ha⟩, c, hb'c, hcs, hc⟩ :=
+    exists_notMem_lt_and_gt_of_volume_ne_top hfin hae b b'
   have h := ofReal_sum_le_perimeter hs (x := ![a, b, z, b', c])
     (Fin.monotone_iff_le_succ.2 fun i => by
       fin_cases i <;> simp [hab.le, hbz.le, hzb'.le, hb'c.le])
@@ -168,6 +157,7 @@ theorem four_le_perimeter {s : Set ℝ} (hs : NullMeasurableSet s) (hfin : volum
   exact hP ▸ four_le_perimeter_of_measurableSet ht hfin fun I hI hI' => h I hI (hst.trans hI')
 
 /-- A bounded open interval of `ℝ` has perimeter two. -/
+@[simp]
 theorem perimeter_Ioo {a b : ℝ} (hab : a < b) : perimeter volume ⊤ (Ioo a b) = 2 := by
   refine le_antisymm ?_ (two_le_perimeter measurableSet_Ioo.nullMeasurableSet (by simp [hab])
     (by simp))

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Monotone
 import TauCeti.Analysis.BoundedVariation.CutByBall.Basic
 import TauCeti.Analysis.BoundedVariation.DensityEstimates
 import TauCeti.Analysis.BoundedVariation.Isometry
+import TauCeti.Analysis.BoundedVariation.OneDimensional.LocalClassification
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Perimeter
 import TauCeti.Analysis.BoundedVariation.OneDimensional.ReducedBoundary
 import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
@@ -23,7 +24,7 @@ import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
-# The lower density estimates at the reduced boundary
+# The lower density estimates at the reduced and essential boundaries
 
 Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2` with an additive Haar
 measure `μ`, let `Ω` be an open subset of `E` and let `x` be a point of the reduced boundary `∂*s`
@@ -55,6 +56,18 @@ Lebesgue measure, `c = 1`. Every small ball around `x` meets both `s` and its co
 positive measure, and an open interval charged by a set and by its complement has Lebesgue
 perimeter at least one (`TauCeti.Real.one_le_perimeter_of_ordConnected`).
 
+At a point `x` of the essential boundary `∂ᵉs`, the proportion of `s` in `closedBall x r` tends
+neither to `0` nor to `1` as `r → 0⁺`, so both `s` and its complement fill a positive proportion
+of arbitrarily small balls around `x`
+(`TauCeti.exists_pos_frequently_ofReal_mul_measure_closedBall_le`).
+Combined with the normalized relative isoperimetric inequality in dimension `n ≥ 2` and local
+constancy in dimension `1`, this gives `c r ^ (n - 1) ≤ P(s; ball x r)` for some `c > 0` and
+arbitrarily small `r > 0` (`TauCeti.exists_pos_frequently_ofReal_mul_pow_le_perimeter_ball`),
+hence a criterion excluding points with `P(s; ball x r) / r ^ (n - 1) → 0` from `∂ᵉs`
+(`TauCeti.notMem_essentialBoundary_of_tendsto_perimeter_ball_div`) and positive upper
+`(n - 1)`-dimensional density of `|Dχ_s|` on `∂ᵉs ∩ Ω`
+(`TauCeti.exists_pos_frequently_ofReal_mul_pow_le_variationMeasure_closedBall`).
+
 Write `m(ρ) = μ(s ∩ ball x ρ)`. Cutting `s` by the ball of radius `ρ` adds at most `m'(ρ)` to its
 perimeter (`TauCeti.ae_perimeter_inter_ball_le`), and at the reduced boundary
 `P(s; ball x ρ) ≤ t m'(ρ)` for small `ρ`
@@ -67,7 +80,8 @@ complement has the same reduced boundary, and the relative isoperimetric inequal
 volume bounds into the perimeter bound.
 
 Neither finite perimeter, finite measure nor measurability of `s` in the whole space is assumed: a
-point of the reduced boundary already forces `s` to have locally finite perimeter in `Ω`.
+point of the reduced boundary already forces `s` to have locally finite perimeter in `Ω`, and the
+essential-boundary perimeter lower bound needs only null-measurability near `x`.
 
 ## References
 
@@ -346,5 +360,93 @@ theorem reducedBoundary_subset_essentialBoundary :
     refine hr.trans ?_
     gcongr
     exact fun y hy => ⟨.inl hy.2, hy.1⟩
+
+/-- Normalized perimeter lower bound at the essential boundary: if `s` is null-measurable on a
+neighborhood `U` of `x ∈ ∂ᵉs`, then `c ≤ P(s; ball x r) / r ^ (n - 1)` for some `c > 0` and
+arbitrarily small `r > 0`. -/
+private theorem exists_pos_frequently_le_perimeter_ball_div
+    {U : Set E} (hU : U ∈ 𝓝 x) (hs : NullMeasurableSet s (μ.restrict U))
+    (hx : x ∈ essentialBoundary μ s) :
+    ∃ c > 0, ∃ᶠ r in 𝓝[>] 0, ENNReal.ofReal c ≤
+      perimeter μ ⟨ball x r, isOpen_ball⟩ s / ENNReal.ofReal r ^ (finrank ℝ E - 1) := by
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  rcases lt_or_ge (finrank ℝ E) 2 with hn | hn
+  · rcases subsingleton_or_finrank_eq_one_of_le_one (Nat.lt_succ_iff.1 hn) with _ | h1
+    · simp at hx
+    · set a := Measure.addHaarScalarFactor μ volume
+      refine ⟨(a : ℝ), Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume,
+        (Eventually.frequently (Ioo_mem_nhdsGT hε)).mono fun r ⟨hr0, hrε⟩ => ?_⟩
+      have hsr : NullMeasurableSet s (μ.restrict (ball x r)) :=
+        hs.mono (Measure.restrict_mono ((ball_subset_ball hrε.le).trans hεU) le_rfl)
+      rw [h1, Nat.sub_self, pow_zero, div_one, ENNReal.ofReal_coe_nnreal]
+      by_contra! hlt
+      exact notMem_essentialBoundary_of_ae_eq_empty_or_univ isOpen_ball (mem_ball_self hr0)
+        (ae_eq_empty_or_univ_of_perimeter_ball_lt h1 hsr hlt) hx
+  · obtain ⟨a, ha, hfreq⟩ := exists_pos_frequently_ofReal_mul_measure_closedBall_le hx
+    obtain ⟨C, hCpos, hC⟩ := exists_min_div_closedBall_rpow_le_mul_perimeter_div hn μ
+    set q : ℝ := 1 - (finrank ℝ E : ℝ)⁻¹
+    have hq : 0 ≤ q :=
+      sub_nonneg.2 (inv_le_one_of_one_le₀ (by exact_mod_cast (by omega : 1 ≤ finrank ℝ E)))
+    refine ⟨a ^ q / C, by positivity,
+      (hfreq.and_eventually (Ioo_mem_nhdsGT hε)).mono fun r ⟨⟨h₁, h₂⟩, hr0, hrε⟩ => ?_⟩
+    have hiso := hC hr0 (hs.mono (Measure.restrict_mono ((ball_subset_ball hrε.le).trans hεU)
+      le_rfl))
+    have hcb0 : μ (closedBall x r) ≠ 0 := (measure_closedBall_pos μ x hr0).ne'
+    have hcbtop : μ (closedBall x r) ≠ ∞ := measure_closedBall_lt_top.ne
+    have hmin : ENNReal.ofReal a ≤
+        min (μ (s ∩ closedBall x r)) (μ (closedBall x r \ s)) / μ (closedBall x r) := by
+      rw [ENNReal.le_div_iff_mul_le (.inl hcb0) (.inl hcbtop)]
+      exact le_min h₁ h₂
+    rw [ENNReal.ofReal_div_of_pos (NNReal.coe_pos.2 hCpos), ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_rpow_of_nonneg ha.le hq]
+    refine ENNReal.div_le_of_le_mul ?_
+    exact (ENNReal.rpow_le_rpow hmin hq).trans (hiso.trans_eq (mul_comm _ _))
+
+/-- **Perimeter lower bound at the essential boundary.** Let `s` be null-measurable on a
+neighborhood `U` of a point `x` of its essential boundary. Then for some `c > 0` and arbitrarily
+small radii `r > 0`, the perimeter of `s` in `ball x r` is at least `c r ^ (n - 1)`, where
+`n = dim E`. -/
+theorem exists_pos_frequently_ofReal_mul_pow_le_perimeter_ball
+    {U : Set E} (hU : U ∈ 𝓝 x) (hs : NullMeasurableSet s (μ.restrict U))
+    (hx : x ∈ essentialBoundary μ s) :
+    ∃ c > 0, ∃ᶠ r in 𝓝[>] 0,
+      ENNReal.ofReal (c * r ^ (finrank ℝ E - 1)) ≤ perimeter μ ⟨ball x r, isOpen_ball⟩ s := by
+  obtain ⟨c, hc, hfreq⟩ := exists_pos_frequently_le_perimeter_ball_div hU hs hx
+  refine ⟨c, hc, (hfreq.and_eventually self_mem_nhdsWithin).mono fun r ⟨hr, (hr0 : 0 < r)⟩ => ?_⟩
+  have hr0_pow : ENNReal.ofReal r ^ (finrank ℝ E - 1) ≠ 0 :=
+    pow_ne_zero _ (ENNReal.ofReal_pos.2 hr0).ne'
+  have hrtop_pow : ENNReal.ofReal r ^ (finrank ℝ E - 1) ≠ ∞ :=
+    ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  rw [ENNReal.ofReal_mul hc.le, ENNReal.ofReal_pow hr0.le]
+  exact (ENNReal.le_div_iff_mul_le (.inl hr0_pow) (.inl hrtop_pow)).1 hr
+
+/-- If `s` is null-measurable on a neighborhood `U` of `x` and
+`P(s; ball x r) / r ^ (n - 1) → 0` as `r → 0⁺`, then `x` does not lie in the essential boundary
+of `s`. -/
+theorem notMem_essentialBoundary_of_tendsto_perimeter_ball_div
+    {U : Set E} (hU : U ∈ 𝓝 x) (hs : NullMeasurableSet s (μ.restrict U))
+    (htend : Tendsto (fun r : ℝ => perimeter μ ⟨ball x r, isOpen_ball⟩ s /
+      ENNReal.ofReal r ^ (finrank ℝ E - 1)) (𝓝[>] 0) (𝓝 0)) :
+    x ∉ essentialBoundary μ s := by
+  intro hx
+  obtain ⟨c, hc, hfreq⟩ := exists_pos_frequently_le_perimeter_ball_div hU hs hx
+  exact (ENNReal.ofReal_pos.2 hc).not_ge (ge_of_tendsto_of_frequently htend hfreq)
+
+/-- **The perimeter measure at the essential boundary.** For a set `s` of locally finite perimeter
+in an open set `Ω` and a point `x ∈ Ω` of the essential boundary of `s`, the perimeter measure
+`|Dχ_s|` has positive upper `(n - 1)`-dimensional density at `x`: for some `c > 0` and arbitrarily
+small radii `r > 0`, `c r ^ (n - 1) ≤ |Dχ_s|(closedBall x r)`. -/
+theorem exists_pos_frequently_ofReal_mul_pow_le_variationMeasure_closedBall
+    (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞)
+    (hxΩ : x ∈ Ω) (hx : x ∈ essentialBoundary μ s) :
+    ∃ c > 0, ∃ᶠ r in 𝓝[>] 0, ENNReal.ofReal (c * r ^ (finrank ℝ E - 1)) ≤
+      variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
+  obtain ⟨c, hc, hfreq⟩ := exists_pos_frequently_ofReal_mul_pow_le_perimeter_ball
+    (Ω.isOpen.mem_nhds hxΩ)
+    ((aemeasurable_indicator_const_iff (1 : ℝ)).1 hu.aestronglyMeasurable.aemeasurable) hx
+  exact ⟨c, hc, (hfreq.and_eventually (eventually_perimeter_ball_le_variationMeasure_closedBall
+    hu hfin hxΩ)).mono fun _ h => h.1.trans h.2⟩
 
 end TauCeti
