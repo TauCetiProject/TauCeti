@@ -16,8 +16,8 @@ import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.CategoryTheory.Preadditive.NSMul
-import TauCeti.Data.ZMod.Four
 import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.GroupTheory.GroupExtension.ZModFour
 
 /-!
 # Examples: cohomology actions and ghost ideals in the derived category
@@ -88,6 +88,12 @@ example :
     apply End.ext
     exact ((homologyFunctor (ModuleCat.{0} ℤ) i).map_isZero hX).eq_of_src _ _
 
+private theorem eq_zero_of_isGhost_of_isLE_of_isGE {C : Type*} [Category* C] [Abelian C]
+    [HasDerivedCategory C] (X : DerivedCategory C) (n : ℤ) [X.IsLE n] [X.IsGE n]
+    {f : End X} (hf : f.IsGhost) : f = 0 :=
+  End.ext <| (homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE f.asHom n).mp
+    (End.isGhost_iff.mp hf n)
+
 example :
     let X := (singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ ℤ)
     let α : ℤ →ₐ[ℤ] End X := Algebra.ofId ℤ (End X)
@@ -108,9 +114,6 @@ example :
       simp [End.intCast_asHom]
     rw [h1]
     simp [Iso.inv_hom_id_apply]
-  have hghost0 : ∀ f : End X, f.IsGhost → f = 0 := fun f hf ↦
-    End.ext <| (homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE f.asHom 0).mp
-      (End.isGhost_iff.mp hf 0)
   have halg_inj : Function.Injective (algebraMap ℤ (End X)) := by
     intro a b hab
     have h := congrArg (fun g ↦ e.hom ((X.cohomologyAction ℤ g 0).asHom (e.inv 3))) hab
@@ -119,13 +122,14 @@ example :
   refine ⟨(hscalar 2).trans (by decide), ?_, ?_, ?_, ?_⟩
   · ext f
     simp only [mem_ghostIdeal_iff, TwoSidedIdeal.mem_bot]
-    exact ⟨hghost0 f, fun h ↦ by simp [h]⟩
+    exact ⟨eq_zero_of_isGhost_of_isLE_of_isGE X 0, fun h ↦ by simp [h]⟩
   · ext n
     simp only [mem_actionGhostKer_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ halg_inj (by simpa [α] using hghost0 _ h), fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ halg_inj (by simpa [α] using eq_zero_of_isGhost_of_isLE_of_isGE X 0 h),
+      fun h ↦ by simp [h]⟩
   · ext x
     simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (hghost0 x.val h), fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ Subtype.ext (eq_zero_of_isGhost_of_isLE_of_isGE X 0 h), fun h ↦ by simp [h]⟩
   · rw [AlgHom.imageGhostIdealQuotientEquivCohomologyImage_mk_val]
     exact (hscalar 2).trans (by decide)
 
@@ -135,9 +139,6 @@ example :
       (Algebra.ofId ℤ (End X)).comp (Polynomial.aeval (0 : ℤ))
     actionGhostKer α = Ideal.span {Polynomial.X} ∧ α.imageGhostIdeal = ⊥ := by
   intro X α
-  have hghost0 : ∀ f : End X, f.IsGhost → f = 0 := fun f hf ↦
-    End.ext <| (homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE f.asHom 0).mp
-      (End.isGhost_iff.mp hf 0)
   have hscalar : ∀ n : ℤ, algebraMap ℤ (End X) n = 0 → n = 0 := by
     intro n hn
     let e : (homologyFunctor (ModuleCat.{0} ℤ) 0).obj X ≅ ModuleCat.of ℤ ℤ :=
@@ -156,13 +157,14 @@ example :
     rw [mem_actionGhostKer_iff, Ideal.mem_span_singleton, Polynomial.X_dvd_iff]
     constructor
     · intro hp
-      exact hscalar (p.coeff 0) (by rw [← hαp p]; exact hghost0 _ hp)
+      exact hscalar (p.coeff 0)
+        (by rw [← hαp p]; exact eq_zero_of_isGhost_of_isLE_of_isGE X 0 hp)
     · intro hp
       rw [hαp p, hp, map_zero]
       exact End.isGhost_zero
   · ext x
     simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (hghost0 x.val h), fun h ↦ by simp [h]⟩
+    exact ⟨fun h ↦ Subtype.ext (eq_zero_of_isGhost_of_isLE_of_isGE X 0 h), fun h ↦ by simp [h]⟩
 
 example :
     let V := ModuleCat.of ℤ (ℤ × ℤ)
@@ -219,14 +221,12 @@ private theorem zmod2ShortComplex_shortExact : zmod2ShortComplex.ShortExact wher
 
 private theorem zmod2ShortComplex_not_isSplitEpi : ¬ IsSplitEpi zmod2ShortComplex.g := by
   rintro ⟨⟨s, hs⟩⟩
-  have h1 : zmod2ShortComplex.g (s (1 : ZMod 2)) = (1 : ZMod 2) := by
-    have h := congrArg (fun f : ModuleCat.of ℤ (ZMod 2) ⟶ ModuleCat.of ℤ (ZMod 2) ↦ f 1) hs
-    simpa [ModuleCat.comp_apply] using h
-  have h2 : (2 : ℤ) • (s (1 : ZMod 2) : ZMod 4) = 0 := by
-    have hsmul : s.hom ((2 : ℤ) • (1 : ZMod 2)) = (2 : ℤ) • s.hom (1 : ZMod 2) :=
-      map_zsmul s.hom (2 : ℤ) (1 : ZMod 2)
-    rw [← hsmul, show (2 : ℤ) • (1 : ZMod 2) = 0 by decide, map_zero]
-  exact (by decide : (0 : ZMod 2) ≠ 1) ((ZMod.castHom_eq_zero_of_two_smul_eq_zero h2).symm.trans h1)
+  refine TauCeti.isEmpty_splitting_zmodFourExtension.elim
+    { __ := AddMonoidHom.toMultiplicative s.hom.toAddMonoidHom
+      rightInverse_rightHom := fun x ↦ Multiplicative.toAdd.injective ?_ }
+  have h := congrArg (fun f : ModuleCat.of ℤ (ZMod 2) ⟶ ModuleCat.of ℤ (ZMod 2) ↦
+    f (Multiplicative.toAdd x)) hs
+  simpa [ModuleCat.comp_apply, TauCeti.zmodFourExtension_rightHom] using h
 
 private noncomputable def zmod2Ext1Map :
     (singleFunctor (ModuleCat.{0} ℤ) 1).obj (ModuleCat.of ℤ (ZMod 2)) ⟶

@@ -24,8 +24,9 @@ In a derived category `DerivedCategory C`, an endomorphism `f : End X` can induc
 cohomology object `H^i(X)` while remaining nonzero, because of non-split extensions between
 different cohomology degrees; such endomorphisms are called ghosts. For an object `X` with
 cohomology concentrated in a bounded interval `[a, b]`, any product of more than `b - a` ghosts
-vanishes. Consequently, the image of an algebra action `α : H →ₐ[R] End X` differs from its image
-on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1`.
+vanishes. Consequently, for such `X`, the image of an algebra action `α : H →ₐ[R] End X` differs
+from its image on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1`
+(the quotient identification itself requires no cohomological bounds).
 
 When `R` is a ring and `C` is `R`-linear, this module's public import of
 `TauCeti.Algebra.Homology.DerivedCategory.Linear` (which publicly imports
@@ -65,9 +66,12 @@ Main declarations:
     (`X.IsGE a`, `X.IsLE b`) and `I ≤ actionGhostKer α`, then `I ^ n ≤ RingHom.ker α` whenever
     `b < a + n`.
   * `DerivedCategory.ghostIdeal_asIdeal_pow_eq_bot`,
-    `AlgHom.imageGhostIdeal`, `AlgHom.imageGhostIdeal_pow_eq_bot`,
-    and `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: the ghost ideal on `α.range` is
-    nilpotent of exponent at most `(b - a).toNat + 1`, and its quotient is isomorphic as an
+    `AlgHom.imageGhostIdeal`, and `AlgHom.imageGhostIdeal_pow_eq_bot`: when `X` is concentrated
+    in `[a, b]` (`X.IsGE a`, `X.IsLE b`) and `b < a + n`, both `X.ghostIdeal.asIdeal ^ n` and
+    `α.imageGhostIdeal ^ n` vanish (in particular, both are nilpotent of exponent at most
+    `(b - a).toNat + 1`).
+  * `AlgHom.imageGhostIdealQuotientEquivCohomologyImage`: without cohomological boundedness
+    assumptions on `X`, the quotient `α.range ⧸ α.imageGhostIdeal` is isomorphic as an
     `R`-algebra to `((X.cohomologyAction R).comp α).range`.
 
 ## References
@@ -306,13 +310,6 @@ instance actionGhostKer_isTwoSided {H : Type t} [Semiring H] {X : DerivedCategor
     (actionGhostKer α).IsTwoSided := by
   unfold actionGhostKer
   infer_instance
-
-/-- The kernel of `α` is contained in the action ghost kernel of `α`. -/
-theorem ker_le_actionGhostKer {H : Type t} [Semiring H] {X : DerivedCategory C}
-    {F : Type*} [FunLike F H (End X)] [RingHomClass F H (End X)] (α : F) :
-    RingHom.ker α ≤ actionGhostKer α := by
-  unfold actionGhostKer
-  exact Ideal.ker_le_comap α
 
 /-- If `X` is concentrated in degrees `≤ b` and `I ≤ actionGhostKer α`, then every `x ∈ I ^ n`
 acts via a morphism factoring through `τ_{≤ a} X ⟶ X` whenever `a + n = b`. -/

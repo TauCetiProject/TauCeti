@@ -19,23 +19,26 @@ import TauCeti.CategoryTheory.Triangulated.TStructure.TruncLEGT
 /-!
 # Finiteness of derived Hom modules over Noetherian rings
 
-Over a commutative Noetherian ring `A`, derived Hom modules `M ⟶ N`, derived endomorphism
-algebras `End M`, and images of `A`-algebra actions `H →ₐ[A] End M` are finitely generated
+Over a commutative Noetherian ring `A` that is small in the module universe (`[Small.{v} A]`),
+derived Hom modules `M ⟶ N`, derived endomorphism algebras `End M`, and images of `A`-algebra
+actions `H →ₐ[A] End M` in `DerivedCategory (ModuleCat.{v} A)` are finitely generated
 `A`-modules under cohomological boundedness and degreewise finite cohomology alone, without
 requiring perfection or finite projective dimension:
 
 * `DerivedCategory.moduleFinite_homology_truncLE_obj` and
-  `DerivedCategory.moduleFinite_homology_truncGE_obj`: canonical truncations preserve finite
-  cohomology.
-* `ModuleCat.moduleFinite_hom_singleFunctor`: for finitely generated modules `X, Y`
-  over a commutative Noetherian ring `A`, `((singleFunctor _ a).obj X ⟶ (singleFunctor _ b).obj Y)`
-  is a finite `A`-module for all integers `a, b`.
-* `DerivedCategory.moduleFinite_hom_of_isLE_of_isGE`: if `M.IsLE b`, `N.IsGE c`, and `H^i(M)` and
-  `H^i(N)` are finite `A`-modules for all `c ≤ i ≤ b`, then `M ⟶ N` is a finite `A`-module.
+  `DerivedCategory.moduleFinite_homology_truncGE_obj`: over any ring `A` (with no smallness or
+  Noetherian hypothesis), canonical truncations preserve finite cohomology.
+* `ModuleCat.moduleFinite_hom_singleFunctor`: for finitely generated modules
+  `X, Y : ModuleCat.{v} A` over a commutative Noetherian ring `A` with `[Small.{v} A]`,
+  `((singleFunctor _ a).obj X ⟶ (singleFunctor _ b).obj Y)` is a finite `A`-module for all
+  integers `a, b`.
+* `DerivedCategory.moduleFinite_hom_of_isLE_of_isGE`: when `[Small.{v} A]`, if `M.IsLE b`,
+  `N.IsGE c`, and `H^i(M)` and `H^i(N)` are finite `A`-modules for all `c ≤ i ≤ b`, then
+  `M ⟶ N` is a finite `A`-module.
 * `DerivedCategory.moduleFinite_end_of_isGE_of_isLE` and
-  `DerivedCategory.moduleFinite_algHom_range_of_isGE_of_isLE`: if `M` has `M.IsGE a`, `M.IsLE b`,
-  and finite cohomology on `[a, b]`, then `End M` and the range of any `A`-algebra homomorphism
-  `H →ₐ[A] End M` are finite `A`-modules.
+  `DerivedCategory.moduleFinite_algHom_range_of_isGE_of_isLE`: when `[Small.{v} A]`, if `M` has
+  `M.IsGE a`, `M.IsLE b`, and finite cohomology on `[a, b]`, then `End M` and the range of any
+  `A`-algebra homomorphism `H →ₐ[A] End M` are finite `A`-modules.
 
 ## References
 
@@ -100,8 +103,9 @@ open _root_.DerivedCategory
 variable {A : Type u} [CommRing A] [Small.{v} A] [IsNoetherianRing A]
   [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
-/-- Over a commutative Noetherian ring `A`, morphisms between finitely generated modules placed in
-any degrees `a, b : ℤ` form a finite `A`-module. -/
+/-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, morphisms between finitely
+generated modules in `ModuleCat.{v} A` placed in any degrees `a, b : ℤ` form a finite
+`A`-module. -/
 theorem moduleFinite_hom_singleFunctor (X Y : ModuleCat.{v} A) [Module.Finite A X]
     [Module.Finite A Y] (a b : ℤ) :
     Module.Finite A ((singleFunctor (ModuleCat.{v} A) a).obj X ⟶
@@ -206,9 +210,9 @@ private theorem moduleFinite_hom_of_isGE_of_isLE :
       have : IsNoetherian A (T.obj₁ ⟶ N) := isNoetherian_of_isNoetherianRing_of_finite A _
       exact T.moduleFinite_hom_of_distTriang_left hT N
 
-/-- Over a commutative Noetherian ring `A`, if `M` is concentrated in degrees `≤ b`, `N` is
-concentrated in degrees `≥ c`, and `H^i(M)` and `H^i(N)` are finite `A`-modules for all
-`c ≤ i ≤ b`, then `M ⟶ N` is a finite `A`-module.
+/-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, if `M` is concentrated in
+degrees `≤ b`, `N` is concentrated in degrees `≥ c`, and `H^i(M)` and `H^i(N)` are finite
+`A`-modules for all `c ≤ i ≤ b`, then `M ⟶ N` is a finite `A`-module.
 
 This sharpens the endomorphism-finiteness step in the proof of Boxer–Pilloni, Lemma 2.4.3: no lower
 bound on `M` or upper bound on `N` is needed, because `M ⟶ N` is linearly equivalent to
@@ -232,8 +236,8 @@ theorem moduleFinite_hom_of_isLE_of_isGE (M N : DerivedCategory (ModuleCat.{v} A
     (TStructure.t.homTruncLELinearEquiv A ((TStructure.t.truncGE c).obj M) N b).trans
       (TStructure.t.homTruncGELinearEquiv A M N c)
 
-/-- Over a commutative Noetherian ring `A`, if `M` is concentrated in `[a, b]` with finite
-cohomology on `[a, b]`, then `End M` is a finite `A`-module. -/
+/-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, if `M` is concentrated in `[a, b]`
+with finite cohomology on `[a, b]`, then `End M` is a finite `A`-module. -/
 theorem moduleFinite_end_of_isGE_of_isLE (M : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ)
     [M.IsGE a] [M.IsLE b]
     (hM : ∀ i, a ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj M)) :
@@ -241,9 +245,9 @@ theorem moduleFinite_end_of_isGE_of_isLE (M : DerivedCategory (ModuleCat.{v} A))
   have : Module.Finite A (M ⟶ M) := moduleFinite_hom_of_isLE_of_isGE M M b a hM hM
   exact Module.Finite.equiv End.linearEquiv.symm
 
-/-- Over a commutative Noetherian ring `A`, if `M` is concentrated in `[a, b]` with finite
-cohomology on `[a, b]`, then the image of any `A`-algebra homomorphism `α : H →ₐ[A] End M` is a
-finite `A`-module. -/
+/-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, if `M` is concentrated in `[a, b]`
+with finite cohomology on `[a, b]`, then the image of any `A`-algebra homomorphism
+`α : H →ₐ[A] End M` is a finite `A`-module. -/
 theorem moduleFinite_algHom_range_of_isGE_of_isLE {H : Type t} [Semiring H] [Algebra A H]
     (M : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ) [M.IsGE a] [M.IsLE b]
     (hM : ∀ i, a ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj M))

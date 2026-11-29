@@ -92,22 +92,15 @@ section Endomorphism
 variable (R : Type t) [CommSemiring R] {C : Type u} [Category.{v} C] [Abelian C] [Linear R C]
   [HasDerivedCategory.{w} C] [Linear R (DerivedCategory C)]
 
-/-- For a K-projective cochain complex `K`, the functor `Qh` induces a bijective `R`-algebra
-homomorphism on endomorphisms. -/
-theorem Qh_mapEndAlgHom_bijective [(Qh (C := C)).Linear R]
-    (K : CochainComplex C ℤ) [K.IsKProjective] :
-    Function.Bijective
-      (Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)) :=
-  Qh.mapEndAlgHom_bijective R _
-    (Qh_map_bijective K ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))
-
 /-- For a K-projective cochain complex `K`, `Qh` induces an `R`-algebra equivalence between
 homotopy endomorphisms and derived endomorphisms of `Qh.obj (quotient.obj K)`. -/
 noncomputable def homotopyToDerivedEndEquiv [(Qh (C := C)).Linear R]
     (K : CochainComplex C ℤ) [K.IsKProjective] :
     End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) ≃ₐ[R]
       End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)) :=
-  AlgEquiv.ofBijective _ (Qh_mapEndAlgHom_bijective R K)
+  AlgEquiv.ofBijective _
+    (Qh.mapEndAlgHom_bijective R _
+      (Qh_map_bijective K ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)))
 
 /-- Applying `homotopyToDerivedEndEquiv` acts by `Qh.map`. -/
 @[simp]
@@ -126,7 +119,7 @@ theorem homotopyToDerivedEndEquiv_toAlgHom [(Qh (C := C)).Linear R]
         End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) →ₐ[R]
           End (Qh.obj ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K))) =
       Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) :=
-  AlgEquiv.toAlgHom_ofBijective _ (Qh_mapEndAlgHom_bijective R K)
+  AlgEquiv.toAlgHom_ofBijective _ _
 
 /-- For a K-projective cochain complex `K`, homotopy endomorphisms of `K` are isomorphic as an
 `R`-algebra to derived endomorphisms of `Q.obj K`. -/

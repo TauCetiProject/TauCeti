@@ -22,8 +22,10 @@ These examples exercise `TauCeti.Algebra.Homology.DerivedCategory.KProjective`:
   `AlgHom.subalgebraMap` and `CochainComplex.IsKProjective.homotopyToDerivedActionRangeEquivQ`;
 * the mapping cone of `𝟙 K` on a single complex `K = ℤ[0]` is nonzero at the chain level
   (`𝟙 (mappingCone (𝟙 K)) ≠ 0`), yet its identity vanishes in both the homotopy category and the
-  derived category, illustrating why `Q.mapEndAlgHom` is surjective rather than injective on chain
-  endomorphisms.
+  derived category, illustrating that the chain-to-derived endomorphism map `Q.map` (and hence
+  `Q.mapEndAlgHom`) need not be injective, while
+  `CochainComplex.IsKProjective.Q_mapEndAlgHom_surjective` separately establishes surjectivity for
+  K-projective complexes.
 -/
 
 open CategoryTheory Limits DerivedCategory CochainComplex.IsKProjective
