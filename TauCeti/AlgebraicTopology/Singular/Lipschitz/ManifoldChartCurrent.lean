@@ -32,7 +32,7 @@ open scoped ContDiff Distributions Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ}
 
@@ -91,7 +91,7 @@ def simplexChartCurrentWith
   let T : 𝓓((⊤ : Opens E), A) →L[ℝ] ℝ :=
     lipschitzPushforward (simplexCurrent n ⊤) (simplexInChart (I := I) σ x)
   T.comp ((TestFunction.ofSupportedInCLM ℝ
-    (show (c.compact : Set E) ⊆ (⊤ : Opens E) by simp)).comp
+    (by simp)).comp
       (TestForm.chartPullbackCLM x c.cutoff c.compact c.subset_target c.support_mapsTo))
 
 /-- The chart current applies the coordinate pushforward to the localized test form. -/
@@ -101,7 +101,7 @@ theorem simplexChartCurrentWith_apply_pushforward
     simplexChartCurrentWith σ x c η =
       (lipschitzPushforward (simplexCurrent n ⊤) (simplexInChart (I := I) σ x) :
         𝓓((⊤ : Opens E), A) →L[ℝ] ℝ)
-        (TestFunction.ofSupportedInCLM ℝ (show (c.compact : Set E) ⊆ (⊤ : Opens E) by simp)
+        (TestFunction.ofSupportedInCLM ℝ (by simp)
           (TestForm.chartPullbackCLM x c.cutoff c.compact c.subset_target c.support_mapsTo η)) := by
   unfold simplexChartCurrentWith
   rfl
@@ -125,6 +125,8 @@ theorem simplexChartCurrentWith_apply
             EuclideanSpace.basisFun (Fin n) ℝ) := by
   rw [simplexChartCurrentWith_apply_pushforward,
     lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith hK]
+  rw [TestFunction.coe_ofSupportedInCLM]
+  -- The supported-test-function inclusion preserves the underlying smooth function.
   rfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
@@ -212,13 +214,15 @@ theorem simplexChartCurrentWith_eq_of_chart_overlap
     c.support_mapsTo d.subset_target d.support_mapsTo η
     (hfq ▸ (extChartAt I x).map_source hqx) (hpre ▸ hqy)
     (hpre ▸ (c.eq_one.self_of_nhdsSet q hq).trans (d.eq_one.self_of_nhdsSet q hq).symm)
+  -- Name the two coordinate maps to use the derivative and overlap equations above.
   change
     (TestForm.chartPullbackCLM x c.cutoff c.compact c.subset_target c.support_mapsTo η (f t))
         (fderivWithin ℝ f (fullSimplex n) t ∘ EuclideanSpace.basisFun (Fin n) ℝ) =
       (TestForm.chartPullbackCLM y d.cutoff d.compact d.subset_target d.support_mapsTo η (g t))
         (fderivWithin ℝ g (fullSimplex n) t ∘ EuclideanSpace.basisFun (Fin n) ℝ)
   rw [hforms, hfg ht, hgD]
-  rfl
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    ContinuousLinearMap.coe_comp, Function.comp_assoc, Function.comp_apply, e]
 
 /-- The choice of smooth cutoff around the simplex image has no effect on the current. -/
 theorem simplexChartCurrentWith_eq_of_same_chart
