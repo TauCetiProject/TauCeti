@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Meromorphic.Conj
+import TauCeti.Analysis.Meromorphic.Continuation.Conjugate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -659,15 +660,11 @@ pole `s = 1` where both sides are zero. -/
 @[simp]
 theorem dedekindZetaC_conj (s : ℂ) :
     dedekindZetaC K (conj s) = conj (dedekindZetaC K s) := by
-  have h : conj ∘ dedekindZetaC K ∘ conj = dedekindZetaC K := by
-    apply eq_of_meromorphicNFOn_of_eqOn_halfPlane
-      (meromorphicNFOn_conj_conj_iff.mpr (by simpa using meromorphicNFOn_dedekindZetaC K))
-      (meromorphicNFOn_dedekindZetaC K) (σ := 1)
-    intro z hz
-    have hz' : 1 < (conj z).re := by simpa only [conj_re] using Set.mem_ofPred.mp hz
-    simp only [Function.comp_apply, dedekindZetaC_eq_dedekindZeta K hz',
-      dedekindZetaC_eq_dedekindZeta K hz, dedekindZeta_conj, conj_conj]
-  simpa only [Function.comp_apply, conj_conj] using (congrFun h (conj s)).symm
+  have hseries : conj ∘ dedekindZeta K ∘ conj = dedekindZeta K := by
+    funext z
+    simp only [Function.comp_apply, dedekindZeta_conj, conj_conj]
+  simpa only [dedekindZetaC_def, hseries, Function.comp_apply, conj_conj] using
+    congrFun (meromorphicContinuation_conj_conj 1 (dedekindZeta K)) (conj s)
 
 end Continued
 
