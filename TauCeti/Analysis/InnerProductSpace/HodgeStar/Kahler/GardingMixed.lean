@@ -107,11 +107,9 @@ private theorem mixedEsymm_cons_sub {n m : ℕ} (hn : finrank ℂ E = n) (α β 
       mixedEsymm hn (Fin.cons α fun _ : Fin m ↦ β) -
         eval ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).relEigenvalues hn)
           (esymm (Fin n) ℝ (m + 1)) := by
-  have h := (mixedEsymmMultilinear hn (m + 1)).map_update_sub
-    (Fin.cons α fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) 0 α β
-  simp only [mixedEsymmMultilinear_apply, Fin.update_cons_zero] at h
-  rw [h, show (Fin.cons β fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) = fun _ ↦ β from
-    funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i, mixedEsymm_const]
+  have hβ : (Fin.cons β fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) = fun _ ↦ β :=
+    funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
+  rw [eq_sub_iff_add_eq, ← mixedEsymm_const, ← hβ, ← mixedEsymm_cons_add, sub_add_cancel α β]
 
 /-- **Gårding's mixed inequality.** On a complex inner product space of dimension `n`, real
 (1,1)-forms `α` and `β` with `λ[α], λ[β] ∈ Γ_{m+1}` satisfy
@@ -205,14 +203,8 @@ theorem rpow_mul_rpow_le_mixedEsymm_cons_of_mem_closure {n m : ℕ} (hn : finran
       exact hhyp.add_mem_gardingCone_of_mem_closure hx hα
     have h := rpow_mul_rpow_le_mixedEsymm_cons hn (α := α + ε • ω₀) (β := β)
       (by rw [relEigenvalues_add_smul_kahlerRealOneOneForm]; exact hmem) hβ
-    rw [relEigenvalues_add_smul_kahlerRealOneOneForm] at h
-    have hlin := (mixedEsymmMultilinear hn (m + 1)).map_update_add
-      (Fin.cons α fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) 0 α (ε • ω₀)
-    have hsmul := (mixedEsymmMultilinear hn (m + 1)).map_update_smul
-      (Fin.cons α fun _ : Fin m ↦ β : Fin (m + 1) → realOneOneForms E) 0 ε ω₀
-    simp only [mixedEsymmMultilinear_apply, Fin.update_cons_zero, smul_eq_mul] at hlin hsmul
-    rw [hlin, hsmul] at h
-    exact h
+    rwa [relEigenvalues_add_smul_kahlerRealOneOneForm, mixedEsymm_cons_add,
+      mixedEsymm_cons_smul] at h
   -- Let `ε → 0⁺`.
   have hcont : Continuous fun ε : ℝ ↦
       eval (μ + fun _ ↦ ε) (esymm (Fin n) ℝ (m + 1)) ^ ((m + 1 : ℕ) : ℝ)⁻¹ * B :=

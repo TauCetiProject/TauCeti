@@ -214,6 +214,19 @@ theorem mixedEsymm_update_smul {n k : ℕ} (hn : finrank ℂ E = n) (α : Fin k 
       wedge_wedgeProd_wedgePow_ofComplexModule hn (by omega), mul_left_comm (_ / _) c,
       mul_assoc c]
 
+/-- `M_{m+1}` is additive in its first argument. -/
+theorem mixedEsymm_cons_add {n m : ℕ} (hn : finrank ℂ E = n) (x y : realOneOneForms E)
+    (α : Fin m → realOneOneForms E) :
+    mixedEsymm hn (Fin.cons (x + y) α) =
+      mixedEsymm hn (Fin.cons x α) + mixedEsymm hn (Fin.cons y α) := by
+  simpa only [Fin.update_cons_zero] using mixedEsymm_update_add hn (Fin.cons x α) 0 x y
+
+/-- `M_{m+1}` is homogeneous in its first argument. -/
+theorem mixedEsymm_cons_smul {n m : ℕ} (hn : finrank ℂ E = n) (c : ℝ) (x : realOneOneForms E)
+    (α : Fin m → realOneOneForms E) :
+    mixedEsymm hn (Fin.cons (c • x) α) = c * mixedEsymm hn (Fin.cons x α) := by
+  simpa only [Fin.update_cons_zero] using mixedEsymm_update_smul hn (Fin.cons x α) 0 c x
+
 /-- The polarization `M_k` of `α ↦ σ_k(λ[α])`, as a multilinear form on real (1,1)-forms. -/
 def mixedEsymmMultilinear {n : ℕ} (hn : finrank ℂ E = n) (k : ℕ) :
     MultilinearMap (RingHom.id ℝ) (fun _ : Fin k ↦ realOneOneForms E) ℝ where

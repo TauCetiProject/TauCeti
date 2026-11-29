@@ -139,6 +139,8 @@ theorem relEigenvalues_add_smul_kahlerRealOneOneForm {n : ℕ} (hn : finrank ℂ
     rw [hermitianSesqForm_add, hermitianSesqForm_smul, hermitianSesqForm_kahlerRealOneOneForm]
   rw [← LinearMap.IsSymm.relEigenvalues_add_smul_innerₛₗ _ t
     (hform ▸ isSymm_hermitianSesqForm _) hn]
+  -- The two sides differ only in their Hermitian forms, and `congr 1` reduces the goal to
+  -- `hform`, which it closes by assumption.
   congr 1
 
 section

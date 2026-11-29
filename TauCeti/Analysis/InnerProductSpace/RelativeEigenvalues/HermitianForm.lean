@@ -126,6 +126,7 @@ theorem relEigenvalues_smul_add_smul {n : ℕ} (hn : finrank ℂ E = n) (α β :
   congr 1
   rw [hermitianSesqForm_add, hermitianSesqForm_smul, hermitianSesqForm_smul, map_add, map_smul,
     map_smul]
-  rfl
+  -- `IsSymmetric.smul` scales by `algebraMap ℝ ℂ a`; `map_smul` produces the coercion `(a : ℂ)`.
+  simp only [Complex.coe_smul, Complex.coe_algebraMap]
 
 end TauCeti.AlmostComplexStructure
