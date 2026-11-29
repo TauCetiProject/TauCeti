@@ -196,13 +196,14 @@ theorem eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[R, K]) :
 
 variable (K ι) in
 /-- Assemble a family of local integral matrices `k v ∈ GL_n(𝒪_v)` into a global matrix in
-`GL_n(𝔸_f)`, via `Matrix.GeneralLinearGroup.piEquiv.symm` and `integralEmbedding`. -/
+`GL_n(𝔸_f)`: combine them into a matrix over `Ô` via `Matrix.GeneralLinearGroup.piEquiv.symm`
+and `integralAdelesEquivPi.symm`, then include it with `integralGL`. -/
 def ofLocalIntegralGL :
     (∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) →* GL ι 𝔸ᶠ[R, K] :=
-  (Matrix.GeneralLinearGroup.map
-    (integralEmbedding (R := R) (K := K) : _ →+* 𝔸ᶠ[R, K])).comp
-    (Matrix.GeneralLinearGroup.piEquiv
-      (fun v : HeightOneSpectrum R ↦ v.adicCompletionIntegers K)).symm.toMonoidHom
+  (integralGL K ι).comp
+    ((Matrix.GeneralLinearGroup.map (integralAdelesEquivPi K).symm.toRingHom).comp
+      (Matrix.GeneralLinearGroup.piEquiv
+        (fun v : HeightOneSpectrum R ↦ v.adicCompletionIntegers K)).symm.toMonoidHom)
 
 /-- The component at `v` of `ofLocalIntegralGL K ι k` is `k v`, viewed in `GL_n(K_v)`. -/
 @[simp]
@@ -212,26 +213,23 @@ theorem map_proj_ofLocalIntegralGL
     Matrix.GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
       (ofLocalIntegralGL K ι k) =
       Matrix.GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype (k v) := by
-  have hcomp : (proj K v : _ →+* v.adicCompletion K).comp
-      (integralEmbedding (R := R) (K := K) : _ →+* 𝔸ᶠ[R, K]) =
+  have hcomp : ((proj K v : _ →+* v.adicCompletion K).comp
+      (integralAdeles R K).val.toRingHom).comp (integralAdelesEquivPi K).symm.toRingHom =
       (v.adicCompletionIntegers K).subtype.comp
         (Pi.evalRingHom (fun u : HeightOneSpectrum R ↦ u.adicCompletionIntegers K) v) :=
-    RingHom.ext fun x ↦ by simp
-  rw [ofLocalIntegralGL, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp, hcomp,
-    Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply,
-    ← Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval, MulEquiv.apply_symm_apply]
+    RingHom.ext fun x ↦ by
+      simp [← coe_integralProj_apply, integralProj_integralAdelesEquivPi_symm]
+  rw [ofLocalIntegralGL, integralGL_def, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
+    ← Matrix.GeneralLinearGroup.map_comp,
+    ← Matrix.GeneralLinearGroup.map_comp, hcomp, Matrix.GeneralLinearGroup.map_comp,
+    MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval,
+    MulEquiv.apply_symm_apply]
 
 /-- Every matrix assembled from local integral matrices lies in the range of `integralGL`. -/
 theorem ofLocalIntegralGL_mem_range_integralGL
     (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) :
-    ofLocalIntegralGL K ι k ∈ (integralGL K ι).range := by
-  rw [mem_range_integralGL_iff]
-  have hmem (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) (a b : ι) :
-      (ofLocalIntegralGL K ι k : Matrix ι ι 𝔸ᶠ[R, K]) a b ∈ integralAdeles R K := by
-    rw [ofLocalIntegralGL, MonoidHom.comp_apply, Matrix.GeneralLinearGroup.map_apply,
-      ← SetLike.mem_coe, ← range_integralEmbedding]
-    exact ⟨_, rfl⟩
-  exact ⟨hmem k, by simpa only [← map_inv] using hmem k⁻¹⟩
+    ofLocalIntegralGL K ι k ∈ (integralGL K ι).range :=
+  ⟨_, rfl⟩
 
 end IsDedekindDomain.FiniteAdeleRing
