@@ -105,18 +105,23 @@ theorem sum_weights (x : MilnorJoin ι G) : (weights x).sum (fun _ r => r) = 1 :
   rw [weights, Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)]
   exact Realization.sum_eq_one _ x.toRealization
 
+/-- Weights placed on the vertices labelled by a family `l` keep the weight `w i` at the vertex
+`⟨i, l i⟩`. -/
+private theorem mapDomain_apply_label (w : ι →₀ ℝ) (l : ι → G) (i : ι) :
+    Finsupp.mapDomain (fun i => (⟨i, l i⟩ : Σ _ : ι, G)) w ⟨i, l i⟩ = w i :=
+  Finsupp.mapDomain_apply_of_injective
+    (Function.LeftInverse.injective (g := Sigma.fst) fun _ => rfl) w i
+
 /-- Weights summing to one, placed on the vertices labelled by a family `l`, form a point of the
 realization of the indexed join. -/
 private theorem mapDomain_mem_realization {w : ι →₀ ℝ} (hw₀ : ∀ i, 0 ≤ w i)
     (hw₁ : w.sum (fun _ r => r) = 1) (l : ι → G) :
     Finsupp.mapDomain (fun i => (⟨i, l i⟩ : Σ _ : ι, G)) w ∈
       (indexedJoin fun _ : ι => G).standardGeometricComplex.space := by
-  have hl : Function.Injective fun i => (⟨i, l i⟩ : Σ _ : ι, G) :=
-    Function.LeftInverse.injective (g := Sigma.fst) fun _ => rfl
   refine mem_indexedJoin_realization_iff.2 ⟨fun v => ?_, ?_, fun v v' hv hv' hvv' => ?_⟩
   · by_cases hv : v ∈ Set.range fun i => (⟨i, l i⟩ : Σ _ : ι, G)
     · obtain ⟨i, rfl⟩ := hv
-      rw [Finsupp.mapDomain_apply_of_injective hl]
+      rw [mapDomain_apply_label]
       exact hw₀ i
     · rw [Finsupp.mapDomain_of_notMem_range _ _ hv]
   · rwa [Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)]
@@ -235,8 +240,7 @@ theorem toRealization_val (x : MilnorJoin ι G) :
   ext ⟨i, g⟩
   by_cases hg : g = label i x
   · subst hg
-    rw [Finsupp.mapDomain_apply_of_injective
-      (Function.LeftInverse.injective (g := Sigma.fst) fun _ => rfl), weights_apply]
+    rw [mapDomain_apply_label, weights_apply]
   · rw [Finsupp.mapDomain_of_notMem_range]
     · by_contra h
       exact hg (label_eq_of_ne_zero h).symm
@@ -250,8 +254,7 @@ by `l`. -/
 theorem label_mk {w : ι →₀ ℝ} {hw₀ : ∀ i, 0 ≤ w i} {hw₁ : w.sum (fun _ r => r) = 1}
     {l : ι → G} {i : ι} (hi : 0 < w i) : label i (mk w hw₀ hw₁ l) = l i := by
   refine label_eq_of_ne_zero ?_
-  rw [toRealization_val_mk, Finsupp.mapDomain_apply_of_injective
-    (Function.LeftInverse.injective (g := Sigma.fst) fun _ => rfl)]
+  rw [toRealization_val_mk, mapDomain_apply_label]
   exact hi.ne'
 
 /-- Two points of the join are equal when they have the same weights and the same labels at
@@ -398,8 +401,7 @@ theorem map_inv_smul [DivisionMonoid G] (g : G) (x : MilnorJoin ι G) :
     map (·⁻¹) (g⁻¹ • x) = op g • map (·⁻¹) x :=
   ext (by simp) fun i hi => by
     simp only [weights_map, weights_smul] at hi
-    rw [label_map _ (by rwa [weights_smul]), label_smul _ hi,
-      label_op_smul _ (by rwa [weights_map]), label_map _ hi, smul_eq_mul, mul_inv_rev, inv_inv]
+    simp [label_map, label_smul, hi]
 
 /-! ### The strong coordinate topology -/
 
