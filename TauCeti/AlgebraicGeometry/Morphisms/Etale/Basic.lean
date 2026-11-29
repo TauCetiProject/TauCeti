@@ -269,10 +269,12 @@ theorem etale_localizationAway_of_etale_restrict {A C : Type u} [CommRing A] [Co
     [Etale ((Spec.algebraMap A C) ∣_ U)] : Algebra.Etale A (Localization.Away c) := by
   let p := Spec.algebraMap A C
   let i := Spec.algebraMap C (Localization.Away c)
-  have hi : Set.range i ⊆ (p ⁻¹ᵁ U : Set _) := by
-    rw [show Set.range i = (PrimeSpectrum.basicOpen c : Set (PrimeSpectrum C)) from
-      PrimeSpectrum.localization_away_comap_range _ c]
-    exact hc
+  have hi_map : (i : Spec (.of (Localization.Away c)) → Spec (.of C)) =
+      PrimeSpectrum.comap (algebraMap C (Localization.Away c)) :=
+    funext fun x ↦ Spec.map_apply (CommRingCat.ofHom (algebraMap C (Localization.Away c))) x
+  have hi_range : Set.range i = (PrimeSpectrum.basicOpen c : Set (PrimeSpectrum C)) :=
+    (congrArg Set.range hi_map).trans (PrimeSpectrum.localization_away_comap_range _ c)
+  have hi : Set.range i ⊆ (p ⁻¹ᵁ U : Set _) := hi_range.trans_le hc
   have he : Etale (i ≫ p) := by
     rw [← IsOpenImmersion.lift_fac (p ⁻¹ᵁ U).ι i (by simpa using hi),
       Category.assoc, ← morphismRestrict_ι]

@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
-import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -61,9 +60,9 @@ from the part of the hypersurface section `f = 0` over `U` uniquely to the part 
 * `RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift`: if `C_a` and `C_b` are formally étale
   over `A` and `a, b` is weakly regular on `R`, then `A`-algebra maps `C → R ⧸ I` lift uniquely to
   `C → R` for every nilpotent ideal `I` with `a` regular on `R ⧸ I`.
-* `TauCeti.Algebra.existsUnique_lift_of_isAdicComplete_span_singleton`: for a flat algebra `R`
-  complete along `(f)` and a weakly regular sequence `f, a, b` in `A`, maps `C → R / fR` lift
-  uniquely when `C_a` and `C_b` are formally étale over `A`.
+* `TauCeti.Algebra.existsUnique_lift_of_isAdicComplete_span_singleton`: for an algebra `R`
+  complete along `(f)` on which the images of `f, a, b` are weakly regular, maps `C → R / fR`
+  lift uniquely when `C_a` and `C_b` are formally étale over `A`.
 * `Ideal.existsUnique_lift_of_isAdicComplete`: if `C_a` and `C_b` are formally étale
   over `A`, `R` is `J`-adically complete and `a, b` is weakly regular on `R ⧸ J ^ (n + 1)` for
   every `n`, then `A`-algebra maps `C → R ⧸ J` lift uniquely to `C → R`.
@@ -321,39 +320,30 @@ end Ideal
 
 namespace TauCeti.Algebra
 
-open scoped TensorProduct
-
-/-- **Principal-adic lifting over a flat algebra.** If `f, a, b` is weakly regular on `A`,
-`R` is flat over `A` and complete along `(f)`, and `C_a` and `C_b` are formally étale over `A`,
-then every `A`-algebra map from `C` to `R / fR` lifts uniquely to `R`. -/
-theorem existsUnique_lift_of_isAdicComplete_span_singleton [Module.Flat A R] {f a b : A}
+/-- **Principal-adic lifting.** If the images of `f, a, b` are weakly regular on `R`,
+`R` is complete along `(f)`, and `C_a` and `C_b` are formally étale over `A`, then every
+`A`-algebra map from `C` to `R / fR` lifts uniquely to `R`. -/
+theorem existsUnique_lift_of_isAdicComplete_span_singleton {f a b : A}
     [IsAdicComplete (Ideal.span {f}) R]
     [Algebra.FormallyEtale A (Localization.Away (algebraMap A C a))]
     [Algebra.FormallyEtale A (Localization.Away (algebraMap A C b))]
-    (hreg : IsWeaklyRegular A [f, a, b])
+    (hreg : IsWeaklyRegular R ([f, a, b].map (algebraMap A R)))
     (g₀ : C →ₐ[A] R ⧸ (Ideal.span {f}).map (algebraMap A R)) :
     ∃! g : C →ₐ[A] R, (Ideal.Quotient.mkₐ A _).comp g = g₀ := by
   let I : Ideal A := Ideal.span {f}
   let J := I.map (algebraMap A R)
   have : IsAdicComplete J R := (IsAdicComplete.map_algebraMap_iff I R).mpr ‹_›
   have hpow (n : ℕ) : IsWeaklyRegular (R ⧸ J ^ (n + 1)) [a, b] := by
-    let K : Ideal A := I ^ (n + 1)
-    have hA : IsWeaklyRegular (A ⧸ K) [a, b] := by
-      have h := ((isWeaklyRegular_cons_iff A (f ^ (n + 1)) [a, b]).mp
+    have h := ((isWeaklyRegular_cons_iff R ((algebraMap A R f) ^ (n + 1))
+      [algebraMap A R a, algebraMap A R b]).mp
         (hreg.pow_cons n.succ_ne_zero)).2
-      have hK : Ideal.span {f ^ (n + 1)} = K := (Ideal.span_singleton_pow _ _).symm
-      have e : QuotSMulTop (f ^ (n + 1)) A ≃ₗ[A] A ⧸ K :=
-        (QuotSMulTop.equivQuotSpanSingleton (f ^ (n + 1))).trans
-          (Ideal.quotientEquivAlgOfEq A hK).toLinearEquiv
-      exact (e.isWeaklyRegular_congr _).mp h
-    have hR : IsWeaklyRegular (R ⧸ K.map (algebraMap A R)) [a, b] := by
-      let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor R K
-      have hbase := (isWeaklyRegular_map_algebraMap_iff (A ⧸ K) (A ⧸ K) [a, b]).2 hA
-      have hflat := (isWeaklyRegular_map_algebraMap_iff ((A ⧸ K) ⊗[A] R) _ _).mp hbase.of_flat
-      exact (isWeaklyRegular_map_algebraMap_iff (A ⧸ K) _ _).mp
-        ((e.toLinearEquiv.isWeaklyRegular_congr _).mpr hflat)
-    rw [← Ideal.map_pow]
-    exact hR
+    have hJ : Ideal.span {(algebraMap A R f) ^ (n + 1)} = J ^ (n + 1) := by
+      simp only [J, I, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_pow]
+    let e : QuotSMulTop ((algebraMap A R f) ^ (n + 1)) R ≃ₗ[R] R ⧸ J ^ (n + 1) :=
+      (QuotSMulTop.equivQuotSpanSingleton _).trans
+        (Ideal.quotientEquivAlgOfEq R hJ).toLinearEquiv
+    exact (isWeaklyRegular_map_algebraMap_iff R _ [a, b]).mp
+      ((e.isWeaklyRegular_congr _).mp h)
   exact J.existsUnique_lift_of_isAdicComplete hpow g₀
 
 end TauCeti.Algebra

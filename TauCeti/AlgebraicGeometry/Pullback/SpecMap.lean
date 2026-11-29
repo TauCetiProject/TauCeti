@@ -162,10 +162,8 @@ theorem isPullback_SpecMap_quotient (A B : Type u) [CommRing A] [CommRing B] [Al
   have h₁ : E.hom ≫ pullback.fst _ _ =
       Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I.map (algebraMap A B)))) := by
     apply (Iso.inv_comp_eq E.symm).2
-    -- The inverse of E is the underlying map of the forward base-change isomorphism.
-    change pullback.fst _ _ =
-      (pullbackSpecIsoOfAlgEquiv A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) e.symm).hom.left ≫ _
-    rw [pullbackSpecIsoOfAlgEquiv_hom_left]
+    simp only [Iso.symm_hom, E, Functor.mapIso_inv, Iso.symm_inv, Over.forget_map,
+      pullbackSpecIsoOfAlgEquiv_hom_left]
     have h : Spec.map (CommRingCat.ofHom e.toRingHom) ≫
         Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I.map (algebraMap A B)))) =
         Spec.map (CommRingCat.ofHom
