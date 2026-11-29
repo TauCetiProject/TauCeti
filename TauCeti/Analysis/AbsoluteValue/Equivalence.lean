@@ -17,7 +17,8 @@ Mathlib's `AbsoluteValue.denseRange_algebraMap_pi` approximates finitely many ta
 of nontrivial, pairwise inequivalent absolute values. This file states it for a finite set of
 absolute values in which equivalent ones are equal, and supplies that hypothesis for absolute values
 on a field which agree on natural-number casts with the real or a `q`-adic absolute value on `ℚ`:
-two such that are equivalent are equal.
+two such that are equivalent are equal. It also proves equality of equivalent absolute values
+lying over a common nontrivial absolute value.
 
 ## Main definitions
 
@@ -29,6 +30,8 @@ two such that are equivalent are equal.
   values in which equivalent ones are equal.
 * `AbsoluteValue.IsEquiv.eq_of_apply_eq`: equivalent absolute values agreeing at a nonzero element
   where they are not `1` are equal.
+* `AbsoluteValue.IsEquiv.eq_of_liesOver`: equivalent absolute values lying over a common
+  nontrivial absolute value are equal.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.

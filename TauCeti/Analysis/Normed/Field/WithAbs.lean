@@ -17,7 +17,8 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 The ground field is dense in its completion, where the norm extends the absolute value.
 Nonarchimedean absolute values give ultrametric completions, and nontrivial absolute values give
-nontrivially normed completions.
+nontrivially normed completions. Equivalent absolute values have isomorphic completions, so the
+local degree depends only on the equivalence class of the extending absolute value.
 
 If `w` is an absolute value on `L` lying over an absolute value `v` on `K`, the completion map
 `AbsoluteValue.Completion.map v w : v.Completion →+* w.Completion` is an isometry, so it preserves
@@ -33,6 +34,12 @@ universes.
 
 ## Main definitions
 
+* `AbsoluteValue.Completion.nontriviallyNormedField`: the nontrivially normed field structure
+  on the completion at a nontrivial absolute value.
+* `AbsoluteValue.Completion.normedAlgebraOfLiesOver`: the normed algebra structure on completions
+  induced by an extension of absolute values.
+* `AbsoluteValue.IsEquiv.completionEquiv`: the ring isomorphism between completions at equivalent
+  absolute values, extending the identity on the field.
 * `AbsoluteValue.Completion.congr`: the ring isomorphism `v.Completion ≃+* w.Completion` extending
   `σ : K ≃+* L` when `∀ x, w (σ x) = v x`.
 * `AbsoluteValue.Completion.isometryEquivCongr`: the same map bundled as an isometric equivalence
@@ -40,6 +47,14 @@ universes.
 
 ## Main results
 
+* `AbsoluteValue.Completion.denseRange_algebraMap`, `AbsoluteValue.Completion.norm_algebraMap`:
+  the ground field is dense in its completion, and its norm there is its absolute value.
+* `AbsoluteValue.Completion.isUltrametricDist`: a nonarchimedean absolute value gives an
+  ultrametric completion.
+* `AbsoluteValue.IsEquiv.continuous_completionEquiv`, `AbsoluteValue.IsEquiv.completionEquiv_coe`:
+  the comparison of completions at equivalent absolute values is continuous and extends the
+  identity on the field.
+* `AbsoluteValue.IsEquiv.degree_eq`: equivalent extending absolute values have equal local degrees.
 * `AbsoluteValue.Completion.norm_map`: `AbsoluteValue.Completion.map` preserves the norm.
 * `AbsoluteValue.Completion.congr_coe`, `AbsoluteValue.Completion.congr_algebraMap`:
   `AbsoluteValue.Completion.congr` extends `σ` on `WithAbs v` and on `K`.

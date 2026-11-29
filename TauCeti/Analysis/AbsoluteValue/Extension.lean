@@ -84,6 +84,17 @@ theorem finiteDimensional_of_liesOver (hv : v.IsNontrivial) :
   Module.Finite.of_surjective (tensorToCompletion w).toLinearMap
     (tensorToCompletion_surjective w hv)
 
+/-- The spectral norm over the base completion recovers an extending absolute value on `L`. -/
+@[simp]
+theorem spectralNorm_algebraMap_of_liesOver (hv : v.IsNontrivial)
+    (hna : IsNonarchimedean v) (x : L) :
+    spectralNorm v.Completion w.Completion (algebraMap L w.Completion x) = w x := by
+  let := isUltrametricDist v hna
+  let := normedAlgebraOfLiesOver w (v := v)
+  have := finiteDimensional_of_liesOver w hv
+  rw [← TauCeti.norm_eq_spectralNorm v.Completion (Algebra.IsAlgebraic.isAlgebraic _),
+    norm_algebraMap]
+
 end AbsoluteValue.Completion
 
 namespace AbsoluteValue
@@ -164,16 +175,11 @@ theorem completionQuotientEquiv_mk (hv : v.IsNontrivial) (w : AbsoluteValue L �
 theorem ofCompletionFactor_completionMaximalIdeal (hv : v.IsNontrivial)
     (hna : IsNonarchimedean v) (w : AbsoluteValue L ℝ) [w.LiesOver v] :
     ofCompletionFactor hna (completionMaximalIdeal hv w) = w := by
-  let := Completion.isUltrametricDist v hna
-  let := Completion.normedAlgebraOfLiesOver w (v := v)
   let e := completionQuotientEquiv hv w
-  have := finiteDimensional_of_liesOver w hv
   ext x
   rw [ofCompletionFactor_apply, ← e.toAlgHom.spectralNorm_map,
     AlgEquiv.coe_toAlgHom, completionQuotientEquiv_mk, tensorToCompletion_tmul,
-    map_one, one_mul,
-    ← TauCeti.norm_eq_spectralNorm v.Completion (Algebra.IsAlgebraic.isAlgebraic _),
-    Completion.norm_algebraMap]
+    map_one, one_mul, spectralNorm_algebraMap_of_liesOver w hv hna]
 
 /-- Extend the map from `L` to the residue field by continuity at its induced absolute value. -/
 private noncomputable def completionToFactor (hv : v.IsNontrivial)
@@ -415,11 +421,9 @@ theorem finprod_degreeNormalized_eq (hv : v.IsNontrivial) (hna : IsNonarchimedea
     ← TauCeti.Algebra.norm_baseChange_tmul, ← Algebra.norm_eq_of_algEquiv (semilocalEquiv hv hna),
     TauCeti.Algebra.norm_pi, norm_prod]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  let := Completion.normedAlgebraOfLiesOver w.val (v := v)
   rw [semilocalEquiv_apply, tensorToCompletion_tmul, map_one, one_mul,
     TauCeti.norm_algebraNorm_eq_spectralNorm_pow_finrank, degreeNormalized_apply, degree_eq v w.val,
-    ← TauCeti.norm_eq_spectralNorm v.Completion (Algebra.IsAlgebraic.isAlgebraic _),
-    Completion.norm_algebraMap]
+    spectralNorm_algebraMap_of_liesOver w.val hv hna]
 
 end Reduced
 
