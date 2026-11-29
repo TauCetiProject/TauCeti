@@ -607,13 +607,13 @@ theorem exists_stripJetCorrection_profile {m M : ℝ} (hm : 0 < m) :
 /-! ### The jet correction is an isotopy of the strip -/
 
 /-- **The jet correction is an isotopy of the strip.** Let `α` be a `C¹` function of period `1`,
-`β` differentiable, and `w` a compactly supported `C¹` profile with `w(0) = 0` and
+`β` differentiable, and `w` a compactly supported differentiable profile with `w(0) = 0` and
 `1 + (β(x) - 1) w'(u) > 0` for all `x` and `u`. For every `η > 0` and every small width `ε`, each
 jet correction `K_t`, `t ∈ [0, 1]`, is a bijection of the plane with invertible differential,
 mapping the strip `ℝ × [0, 1]` onto itself (and its complement onto its complement) and equal to
 the identity outside the collar `|y| < η`. -/
 theorem exists_pos_forall_bijective_stripJetCorrection (hα : ContDiff ℝ 1 α)
-    (hαp : Periodic α 1) (hβ : Differentiable ℝ β) (hw : ContDiff ℝ 1 w)
+    (hαp : Periodic α 1) (hβ : Differentiable ℝ β) (hw : Differentiable ℝ w)
     (hwc : HasCompactSupport w) (hw0 : w 0 = 0) (hpos : ∀ x u, 0 < 1 + (β x - 1) * deriv w u)
     {η : ℝ} (hη : 0 < η) :
     ∃ ε₀ > 0, ∀ ε ∈ Ioc 0 ε₀, ∀ t ∈ Icc (0 : ℝ) 1,
@@ -623,7 +623,6 @@ theorem exists_pos_forall_bijective_stripJetCorrection (hα : ContDiff ℝ 1 α)
       ∀ p, (fderiv ℝ (stripJetCorrection α β w ε t) p).IsInvertible := by
   -- The constants: `|w| ≤ W`, `|α'| ≤ A`, and `w` vanishes outside `(-R, R)`.
   have hαd : Differentiable ℝ α := hα.differentiable one_ne_zero
-  have hwd : Differentiable ℝ w := hw.differentiable one_ne_zero
   obtain ⟨W, hW⟩ := hw.continuous.bounded_above_of_compact_support hwc
   have hαp' : Periodic (deriv α) 1 := hαp.deriv
   obtain ⟨A, hA⟩ :=
@@ -658,11 +657,11 @@ theorem exists_pos_forall_bijective_stripJetCorrection (hα : ContDiff ℝ 1 α)
     rcases ht.1.eq_or_lt with rfl | ht0
     · simp
     · nlinarith [ht.2]
-  refine ⟨(bijective_stripEdgeScaling hwd hwc hε0.ne' hV).comp
+  refine ⟨(bijective_stripEdgeScaling hw hwc hε0.ne' hV).comp
     (bijective_stripEdgeShear hαd hαp hS), ?_,
     fun p hp ↦ stripJetCorrection_of_eq_zero (hvan _ ((min_le_left _ _).trans hp)), fun p ↦ ?_⟩
-  · exact preimage_stripJetCorrection_univ_prod_Icc hwd hε0.ne' hV hw0 (hvan 1 (by simp))
-  · exact isInvertible_fderiv_stripJetCorrection hαd hβ hwd hε0.ne' hS hV p
+  · exact preimage_stripJetCorrection_univ_prod_Icc hw hε0.ne' hV hw0 (hvan 1 (by simp))
+  · exact isInvertible_fderiv_stripJetCorrection hαd hβ hw hε0.ne' hS hV p
 
 /-- **Removing the first-order jet of a map of the strip along a boundary line.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations, fixing the line
@@ -699,9 +698,8 @@ theorem exists_stripJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ∞} (hn 
   obtain ⟨_, ⟨x₀, rfl⟩, hx₀⟩ := hrange.exists_isMinOn (range_nonempty β) continuousOn_id
   obtain ⟨M, hM⟩ := hrange.isBounded.bddAbove
   obtain ⟨w, hw, hwc, hw0, hw1, hwpos⟩ := exists_stripJetCorrection_profile (M := M) (hβ0 x₀)
-  have hw₁ : ContDiff ℝ 1 w := hw.of_le (by exact_mod_cast le_top)
   obtain ⟨ε, hε, hK⟩ := exists_pos_forall_bijective_stripJetCorrection (hα.of_le hn) hαp
-    (hβ.differentiable hn0) hw₁ hwc hw0
+    (hβ.differentiable hn0) (hw.differentiable (by simp)) hwc hw0
     (fun x u ↦ hwpos _ ⟨hx₀ (mem_range_self x), hM (mem_range_self x)⟩ u) hη
   refine ⟨α, β, w, ε, hε, hα, hβ, hw, hαp, hβp, hw0, fun t ht ↦ hK ε ⟨hε, le_rfl⟩ t ht,
     fun x ↦ ?_⟩
