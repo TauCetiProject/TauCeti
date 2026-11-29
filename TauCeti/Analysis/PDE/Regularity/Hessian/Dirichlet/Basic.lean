@@ -495,16 +495,13 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq (h
     hcont hell hb hbβ hc hcγ
   -- `T` is injective on zero boundary values by uniqueness, hence bounded below there.
   obtain ⟨κ, hκ, hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule hL hΩ T
-    (fun u hu0 => hD₀ u (T u) hu0 (by
-      filter_upwards [hTae' u] with x hx
-      exact hx.symm))
+    (fun u hu0 => hD₀ u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae' u _).1 rfl))
     (fun u hu0 hTu =>
       eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_contDiff_graph hp
         hp_top hΩ hbdry hcont hell hb hbβ hc hcγ hc0 hu0 (by
-          filter_upwards [hTae' u, Lp.coeFn_zero ℝ p
-            ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)] with x h1 h2
-          rw [← h1, hTu]
-          exact h2))
+          filter_upwards [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae' u 0).1 hTu,
+            Lp.coeFn_zero ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)] with x h1 h2
+          exact h1.trans h2))
   refine ⟨κ⁻¹, fun u f hu0 heq => ?_⟩
   have h := hκb u hu0
   rw [hT u f heq] at h
