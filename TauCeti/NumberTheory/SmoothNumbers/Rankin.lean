@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.SmoothNumbers.Count
+import TauCeti.Analysis.Normed.Group.SummableNormInvRpow
 import TauCeti.NumberTheory.SmoothNumbers.Basic
 
 /-!
@@ -26,7 +27,8 @@ makes `x ^ σ` smaller and every factor of the product larger, so to use the bou
 to balance the two. At `σ = 1` the right side is `x ∏_{p ≤ y} (1 - 1 / p)⁻¹ ≥ x`, which is no
 better than `Ψ(x, y) ≤ x`; for `x > 1` the bound only helps for `σ < 1`. For `y > 1` and
 `σ = 1 - c / log y` with a constant `0 < c < log y`, so that `0 < σ < 1`, one has
-`p ^ (-σ) ≤ e ^ c / p` for all primes `p ≤ y`, which controls the factors of the product, while
+`p ^ (-σ) ≤ e ^ c / p` for all primes `p ≤ y`; if moreover `c < log 2`, then `e ^ c / p < 1` for
+every prime and each factor of the product is at most `(1 - e ^ c / p)⁻¹`, while
 `x ^ σ = x * exp (-c log x / log y)` for `x > 1` gains a factor exponentially small in
 `log x / log y`.
 
@@ -53,27 +55,19 @@ theorem Nat.smoothNumbersUpTo_card_le_rpow_mul_prod (N k : ℕ) {σ : ℝ} (hσ 
       (N : ℝ) ^ σ * ∏ p ∈ k.primesBelow, (1 - (p : ℝ) ^ (-σ))⁻¹ := by
   have hmem : ∀ n ∈ Nat.smoothNumbersUpTo N k, n ∈ k.smoothNumbers :=
     fun n hn ↦ (Nat.mem_smoothNumbersUpTo.1 hn).2
-  -- Each counted `n` satisfies `1 ≤ N ^ σ * n ^ (-σ)`.
-  have hterm : ∀ n ∈ Nat.smoothNumbersUpTo N k, (1 : ℝ) ≤ (N : ℝ) ^ σ * (n : ℝ) ^ (-σ) := by
-    intro n hn
-    have hn0 : (0 : ℝ) < n :=
-      Nat.cast_pos.2 (Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers (hmem n hn)))
-    have hnN : (n : ℝ) ≤ N := Nat.cast_le.2 (Nat.mem_smoothNumbersUpTo.1 hn).1
-    have h : (1 : ℝ) ≤ ((N : ℝ) / n) ^ σ := Real.one_le_rpow ((one_le_div hn0).2 hnN) hσ.le
-    rw [Real.div_rpow N.cast_nonneg hn0.le] at h
-    simpa only [Real.rpow_neg hn0.le, div_eq_mul_inv] using h
-  -- The sum over the counted `n` is at most the full sum over the smooth numbers.
-  have hsum : ∑ n ∈ Nat.smoothNumbersUpTo N k, (n : ℝ) ^ (-σ) ≤
-      ∏ p ∈ k.primesBelow, (1 - (p : ℝ) ^ (-σ))⁻¹ := by
-    rw [← sum_subtype_of_mem (fun n : ℕ ↦ (n : ℝ) ^ (-σ)) hmem]
-    exact sum_le_hasSum _ (fun n _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-      (TauCeti.hasSum_rpow_neg_smoothNumbers hσ k)
-  calc (#(Nat.smoothNumbersUpTo N k) : ℝ)
-      ≤ ∑ n ∈ Nat.smoothNumbersUpTo N k, (N : ℝ) ^ σ * (n : ℝ) ^ (-σ) := by
-        simpa only [nsmul_one] using card_nsmul_le_sum _ _ (1 : ℝ) hterm
-    _ = (N : ℝ) ^ σ * ∑ n ∈ Nat.smoothNumbersUpTo N k, (n : ℝ) ^ (-σ) := (mul_sum _ _ _).symm
-    _ ≤ (N : ℝ) ^ σ * ∏ p ∈ k.primesBelow, (1 - (p : ℝ) ^ (-σ))⁻¹ :=
-        mul_le_mul_of_nonneg_left hsum (Real.rpow_nonneg N.cast_nonneg σ)
+  have hfun : (fun n : k.smoothNumbers ↦ ‖((n : ℕ) : ℝ)‖⁻¹ ^ σ) =
+      fun n : k.smoothNumbers ↦ ((n : ℕ) : ℝ) ^ (-σ) := funext fun n ↦ by
+    rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.rpow_neg_eq_inv_rpow]
+  have hsum := TauCeti.hasSum_rpow_neg_smoothNumbers hσ k
+  -- Count the smooth numbers up to `N` inside the convergent series over all smooth numbers.
+  have h := Summable.card_le_rpow_mul_tsum (a := fun n : k.smoothNumbers ↦ ((n : ℕ) : ℝ))
+    (τ := σ) (by rw [hfun]; exact hsum.summable) hσ.le N.cast_nonneg
+    (s := (Nat.smoothNumbersUpTo N k).subtype (· ∈ k.smoothNumbers)) fun n hn ↦
+      ⟨Nat.cast_ne_zero.2 (Nat.ne_zero_of_mem_smoothNumbers n.property), by
+        rw [Real.norm_of_nonneg (Nat.cast_nonneg _)]
+        exact Nat.cast_le.2 (Nat.mem_smoothNumbersUpTo.1 (mem_subtype.1 hn)).1⟩
+  rwa [hfun, hsum.tsum_eq, ← card_map (Function.Embedding.subtype _),
+    subtype_map_of_mem hmem] at h
 
 namespace TauCeti
 
