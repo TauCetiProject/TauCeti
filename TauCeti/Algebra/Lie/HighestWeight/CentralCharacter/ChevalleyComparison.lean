@@ -41,7 +41,9 @@ a weight `λ` is the central character `χ_{λ - ρ}(z)`.
   of `p`.
 * `TauCeti.harishChandraChevalleyIso_mem_wordFiltration_iff` and
   `TauCeti.harishChandraChevalleyIso_mem_wordFiltrationPrevious_iff`: the isomorphism matches the
-  PBW filtration of the centre with the degree filtration of `S(L)^L`.
+  PBW filtration of the centre with the degree filtration of `S(L)^L`; likewise
+  `TauCeti.harishChandraChevalleyIso_symm_mem_pbwFiltration_iff` and
+  `TauCeti.harishChandraChevalleyIso_symm_mem_pbwFiltrationPrevious_iff` for the inverse.
 * `TauCeti.harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious`: on the symmetrization of a
   homogeneous invariant `p` of degree `n`, the isomorphism returns `p` up to degree strictly less
   than `n`. So the isomorphism induces the symbol map on associated graded pieces.
@@ -137,6 +139,18 @@ theorem harishChandraChevalleyIso_symm_mem_pbwFiltration_iff {n : ℕ} (p : lieI
       (p : _root_.SymmetricAlgebra K L) ∈ wordFiltration (_root_.SymmetricAlgebra.ι K L) n := by
   rw [← harishChandraChevalleyIso_mem_wordFiltration_iff b, AlgEquiv.apply_symm_apply]
 
+/-- **The inverse isomorphism `S(L)^L ≃ Z(U(L))` preserves strict degrees**: an invariant
+polynomial has degree below `n` exactly when the corresponding central element has PBW degree
+below `n`. -/
+@[simp]
+theorem harishChandraChevalleyIso_symm_mem_pbwFiltrationPrevious_iff {n : ℕ}
+    (p : lieInvariants K L L) :
+    (((harishChandraChevalleyIso b).symm p : Subalgebra.center K (U L)) : U L) ∈
+        UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L n ↔
+      (p : _root_.SymmetricAlgebra K L) ∈
+        wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K L) n := by
+  rw [← harishChandraChevalleyIso_mem_wordFiltrationPrevious_iff b, AlgEquiv.apply_symm_apply]
+
 /-- **The leading term of the isomorphism `Z(U(L)) ≃ S(L)^L` is the symbol**: if the central
 element `z` is the PBW symmetrization of `p`, homogeneous of degree `n` (such a `p` is a Lie
 invariant, by `TauCeti.UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_center_iff`),
@@ -152,19 +166,14 @@ theorem harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious {n : ℕ}
     exact z.property
   set q : lieInvariants K L L := harishChandraChevalleyIso b z - ⟨p, hp⟩
   have hqq : (q : _root_.SymmetricAlgebra K L) =
-      (harishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) - p := rfl
+      (harishChandraChevalleyIso b z : _root_.SymmetricAlgebra K L) - p :=
+    Subalgebra.coe_sub _ _
   rw [← hqq]
   -- the restriction of `q` has degree below `n`
-  have hzn : (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
-    rw [hz]
-    exact UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_pbwFiltration K L n hn p
   have hres : lieCartanRestriction H (q : _root_.SymmetricAlgebra K L) ∈
       wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n := by
-    rw [hqq, map_sub, lieCartanRestriction_harishChandraChevalleyIso_apply,
-      hcProjectionLinear_apply, ← sub_add_sub_cancel _ (hcProjection b z)]
-    exact add_mem (_root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious _
-        (hcProjection_mem_wordFiltration b hzn))
-      (hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz)
+    rw [hqq, map_sub, lieCartanRestriction_harishChandraChevalleyIso_apply]
+    exact hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz
   cases n with
   | zero =>
       rw [wordFiltrationPrevious_zero, Submodule.mem_bot] at hres ⊢
