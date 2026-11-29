@@ -19,7 +19,7 @@ import TauCeti.Order.Monotone.Basic
 Given a spectral sequence `E : SpectralSequence C c r₀` in an abelian category `C`, the cycle
 tower `r ↦ Z_r(pq)` and boundary tower `r ↦ B_r(pq)` at a position `pq : κ` satisfy
 `B_r(pq) ≤ Z_{r'}(pq)` for all `r, r' ≥ r₀`
-(`CategoryTheory.SpectralSequence.boundariesSubobject_le_cyclesSubobject_of_le`).
+(`CategoryTheory.SpectralSequence.boundariesSubobject_le_cyclesSubobject`).
 
 This module defines:
 

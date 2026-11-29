@@ -126,7 +126,7 @@ noncomputable def cyclesSubobject (r : ℤ) (hr : r₀ ≤ r := by lia) :
 
 /-- The boundary tower `B_r(pq)`: the subobject of the object at `pq` on the first page whose
 quotient in `Z_r(pq)` is the object at `pq` on the page `r`. It consists of the elements that
-become boundaries on or before the page `r`. -/
+become boundaries on pages strictly before `r`. -/
 noncomputable def boundariesSubobject (r : ℤ) (hr : r₀ ≤ r := by lia) :
     Subobject ((E.page r₀).X pq) :=
   (E.pagePresentation pq r hr).B
