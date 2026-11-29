@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.Convolution.Basic
 public import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Basic
 import TauCeti.Geometry.Lie.TestFunction.Continuity
+import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
@@ -83,7 +84,7 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieTestFunction 
     have hb : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) ∞
         (fun p : ℝ × G ↦ b (p.2⁻¹ * (g * e p.1))) :=
       b.contMDiff.comp (contMDiff_snd.inv.mul (contMDiff_const.mul (he.comp contMDiff_fst)))
-    exact (contDiff_mul (𝕜 := ℝ) (𝔸 := ℂ)).contMDiff.comp (ha.prodMk_space hb)
+    exact ha.mul hb
   have hK := a.hasCompactSupport.isCompact
   have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
     (isClosed_tsupport _).measurableSet hK.measure_lt_top.ne
@@ -125,8 +126,7 @@ theorem leftDeriv_convolution [μ.IsMulLeftInvariant]
         ((hγ.comp (0, x) contMDiff_fst.contMDiffAt).mul contMDiff_snd.contMDiffAt))
     have hc' : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) 1 (fun p : ℝ × G ↦ c p.2) (0, x) :=
       ((c.contMDiff.comp contMDiff_snd).of_le (by simp)).contMDiffAt
-    exact (contDiff_mul (𝕜 := ℝ) (𝔸 := ℂ)).contMDiff.contMDiffAt.comp (0, x)
-      (ha.prodMk_space hc')
+    exact ha.mul hc'
   have hK := c.hasCompactSupport.isCompact
   have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
     (isClosed_tsupport _).measurableSet hK.measure_lt_top.ne (fun x _ ↦ hf x)
