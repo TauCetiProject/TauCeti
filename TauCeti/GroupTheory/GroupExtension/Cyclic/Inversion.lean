@@ -7,19 +7,18 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cyclic.Cohomology
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Inversion
-import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # Cohomology of cyclic extensions of `C₂` by `C_{2n}` acting by inversion
 
-This module specializes `TauCeti.GroupTheory.GroupExtension.Cyclic.Cohomology` and
-`TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Inversion` to extensions of
-`C₂ = Multiplicative (ZMod 2)` by `C_{2n} = Multiplicative (ZMod (2 * n))` inducing the inversion
-action `TauCeti.invMulDistribMulAction`:
+For nonzero `n : ℕ`, this module specializes `TauCeti.GroupTheory.GroupExtension.Cyclic.Cohomology`
+and `TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Inversion` to
+extensions of `C₂ = Multiplicative (ZMod 2)` by `C_{2n} = Multiplicative (ZMod (2 * n))` inducing
+the inversion action `TauCeti.invMulDistribMulAction`:
 
 * `GroupExtension.Section.groupCohomologyTwoInvEquivZModTwo_cohomologyClass_factorSet_iff`:
-  evaluates the extension class under `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n`
-  directly in `ZMod 2`.
+  for `n ≠ 0`, evaluates the extension class under
+  `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n` directly in `ZMod 2`.
 -/
 
 public section
@@ -32,11 +31,11 @@ section InversionTwo
 
 attribute [local instance] TauCeti.invMulDistribMulAction
 
-/-- **Evaluation of `groupCohomologyTwoInvEquivZModTwo` on an extension class.** For any extension
-`S` of `C₂` by `C_{2n}` inducing the inversion action, if `e` lifts `ofAdd 1` and
-`S.inl (ofAdd a) = e ^ 2`, then `groupCohomologyTwoInvEquivZModTwo n` maps the cohomology class
-of any normalized section of `S` to the unique `x : ZMod 2` satisfying `x.val * n = a` in
-`ZMod (2 * n)`. -/
+/-- **Evaluation of `groupCohomologyTwoInvEquivZModTwo` on an extension class.** For nonzero
+`n : ℕ` and any extension `S` of `C₂` by `C_{2n}` inducing the inversion action, if `e` lifts
+`ofAdd 1` and `S.inl (ofAdd a) = e ^ 2`, then `groupCohomologyTwoInvEquivZModTwo n` maps the
+cohomology class of any normalized section of `S` to the unique `x : ZMod 2` satisfying
+`x.val * n = a` in `ZMod (2 * n)`. -/
 theorem
     _root_.GroupExtension.Section.groupCohomologyTwoInvEquivZModTwo_cohomologyClass_factorSet_iff
     {n : ℕ} [NeZero n] {E : Type*} [Group E]

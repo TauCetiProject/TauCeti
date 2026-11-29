@@ -24,8 +24,8 @@ supplies evaluation, kernel, norm, and coefficient-transport lemmas for
   by negation on `Rep.ofMulDistribMulAction G M`;
 * `Rep.mem_ker_applyAsHom_sub_of_smul_eq_self`: fixed points of `g : G` in `M` lie in the kernel
   of `ρ(g) - 𝟙`;
-* `Rep.ofMulDistribMulActionLinearEquiv`, `Rep.ofMulDistribMulActionResHom`, and
-  `Rep.ofMulDistribMulActionResHom_hom_toLinearMap`: the `ℤ`-linear equivalence, intertwining
+* `MulEquiv.ofMulDistribMulActionLinearEquiv`, `MulEquiv.ofMulDistribMulActionResHom`, and
+  `MulEquiv.ofMulDistribMulActionResHom_hom_toLinearMap`: the `ℤ`-linear equivalence, intertwining
   morphism, and underlying linear map induced by action-intertwining equivalences `eM : M' ≃* M`
   and `eG : G ≃* G'`.
 -/
@@ -40,15 +40,22 @@ section NormAndAction
 
 variable {G M : Type*}
 
+/-- Evaluating the action on `Rep.ofMulDistribMulAction G M` in `Rep.toAdditive` coordinates.
+`Rep.toAdditive` is definitionally `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply`
+applies directly; isolated here so downstream proofs do not rely on that unfolding. -/
+private theorem toAdditive_ofMulDistribMulAction_ρ_apply [Monoid G] [CommGroup M]
+    [MulDistribMulAction G M] (g : G) (x : Rep.ofMulDistribMulAction G M) :
+    Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ g x) =
+      Additive.ofMul (g • Additive.toMul (Rep.toAdditive (M := G) (G := M) x)) :=
+  Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
+
 /-- Evaluating the norm on `Rep.ofMulDistribMulAction G M` in `Rep.toAdditive` coordinates. -/
 theorem toAdditive_ofMulDistribMulAction_norm [Group G] [Fintype G] [CommGroup M]
     [MulDistribMulAction G M] (x : Rep.ofMulDistribMulAction G M) :
     Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ.norm x) =
       Additive.ofMul (∏ g : G, g • Additive.toMul (Rep.toAdditive (M := G) (G := M) x)) := by
   rw [Representation.norm, LinearMap.sum_apply, map_sum, ofMul_prod]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  -- `Rep.toAdditive` is `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies.
-  exact Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
+  simp only [toAdditive_ofMulDistribMulAction_ρ_apply]
 
 /-- On `Rep.ofMulDistribMulAction G M`, the norm sends `Additive.ofMul m` to
 `Additive.ofMul (∏ x : G, x • m)`. -/
@@ -87,10 +94,7 @@ theorem ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv [Monoid G] [CommGroup M]
     (x : Rep.ofMulDistribMulAction G M) :
     (Rep.ofMulDistribMulAction G M).ρ g x = -x := by
   apply (Rep.toAdditive (M := G) (G := M)).injective
-  -- `Rep.toAdditive` is `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies.
-  refine (Rep.ofMulDistribMulAction_ρ_apply_apply g
-    (Rep.toAdditive (M := G) (G := M) x)).trans ?_
-  rw [hinv _, ofMul_inv, ofMul_toMul, map_neg]
+  rw [toAdditive_ofMulDistribMulAction_ρ_apply, map_neg, hinv _, ofMul_inv, ofMul_toMul]
 
 /-- An element `a : M` fixed by `g : G` defines an element in the kernel of `ρ(g) - 𝟙` on
 `Rep.ofMulDistribMulAction G M`. -/
@@ -100,32 +104,33 @@ theorem mem_ker_applyAsHom_sub_of_smul_eq_self [CommMonoid G] [CommGroup M]
       (Rep.applyAsHom (Rep.ofMulDistribMulAction G M) g - 𝟙 _).hom.toLinearMap := by
   rw [LinearMap.mem_ker, Rep.applyAsHom_sub_id_apply]
   apply (Rep.toAdditive (M := G) (G := M)).injective
-  rw [map_sub, map_zero, sub_eq_zero, AddEquiv.apply_symm_apply]
-  -- `Rep.toAdditive` is `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies.
-  refine (Rep.ofMulDistribMulAction_ρ_apply_apply g (Additive.ofMul a)).trans ?_
-  rw [toMul_ofMul, ha]
+  rw [map_sub, map_zero, toAdditive_ofMulDistribMulAction_ρ_apply, AddEquiv.apply_symm_apply,
+    toMul_ofMul, ha, sub_self]
 
 end NormAndAction
+
+end Rep
+
+namespace MulEquiv
 
 section CoefficientTransport
 
 /-- The `ℤ`-linear equivalence between the underlying modules of `Rep.ofMulDistribMulAction G M`
 and `Rep.ofMulDistribMulAction G' M'` induced by `eM : M' ≃* M`. -/
-def ofMulDistribMulActionLinearEquiv (G : Type*) {M : Type*} (G' : Type*) {M' : Type*}
-    [Monoid G] [CommGroup M] [MulDistribMulAction G M]
-    [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
-    (eM : M' ≃* M) :
+def ofMulDistribMulActionLinearEquiv {M M' : Type*} [CommGroup M] [CommGroup M']
+    (eM : M' ≃* M) (G G' : Type*)
+    [Monoid G] [MulDistribMulAction G M] [Monoid G'] [MulDistribMulAction G' M'] :
     (Rep.ofMulDistribMulAction G M).V ≃ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V :=
   ((Rep.toAdditive (M := G) (G := M)).trans
     ((MulEquiv.toAdditive eM.symm).trans
       (Rep.toAdditive (M := G') (G := M')).symm)).toIntLinearEquiv
 
-/-- Pointwise action of `Rep.ofMulDistribMulActionLinearEquiv` in additive coordinates. -/
+/-- Pointwise action of `MulEquiv.ofMulDistribMulActionLinearEquiv` in additive coordinates. -/
 theorem toAdditive_ofMulDistribMulActionLinearEquiv {G M G' M' : Type*}
     [Monoid G] [CommGroup M] [MulDistribMulAction G M]
     [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
     (eM : M' ≃* M) (a : Rep.ofMulDistribMulAction G M) :
-    Rep.toAdditive (M := G') (G := M') (ofMulDistribMulActionLinearEquiv G G' eM a) =
+    Rep.toAdditive (M := G') (G := M') (eM.ofMulDistribMulActionLinearEquiv G G' a) =
       Additive.ofMul (eM.symm (Additive.toMul (Rep.toAdditive (M := G) (G := M) a))) := by
   rw [ofMulDistribMulActionLinearEquiv, AddEquiv.coe_toIntLinearEquiv,
     AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.apply_symm_apply,
@@ -133,13 +138,12 @@ theorem toAdditive_ofMulDistribMulActionLinearEquiv {G M G' M' : Type*}
 
 /-- The inverse of `ofMulDistribMulActionLinearEquiv` is induced by `eM.symm`. -/
 @[simp]
-theorem ofMulDistribMulActionLinearEquiv_symm {G M G' M' : Type*}
-    [Monoid G] [CommGroup M] [MulDistribMulAction G M]
-    [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
-    (eM : M' ≃* M) :
-    (ofMulDistribMulActionLinearEquiv G G' eM).symm =
-      ofMulDistribMulActionLinearEquiv G' G eM.symm := by
-  refine LinearEquiv.ext fun a ↦ (ofMulDistribMulActionLinearEquiv G G' eM).injective ?_
+theorem ofMulDistribMulActionLinearEquiv_symm {M M' : Type*} [CommGroup M] [CommGroup M']
+    (eM : M' ≃* M) (G G' : Type*)
+    [Monoid G] [MulDistribMulAction G M] [Monoid G'] [MulDistribMulAction G' M'] :
+    (eM.ofMulDistribMulActionLinearEquiv G G').symm =
+      eM.symm.ofMulDistribMulActionLinearEquiv G' G := by
+  refine LinearEquiv.ext fun a ↦ (eM.ofMulDistribMulActionLinearEquiv G G').injective ?_
   apply (Rep.toAdditive (M := G') (G := M')).injective
   rw [LinearEquiv.apply_symm_apply, toAdditive_ofMulDistribMulActionLinearEquiv,
     toAdditive_ofMulDistribMulActionLinearEquiv, toMul_ofMul, MulEquiv.symm_symm,
@@ -152,19 +156,14 @@ theorem ofMulDistribMulActionLinearEquiv_isIntertwining {G M G' M' : Type*}
     [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
     (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (g : G) :
-    (ofMulDistribMulActionLinearEquiv G G' eM : _ →ₗ[ℤ] _) ∘ₗ
+    (eM.ofMulDistribMulActionLinearEquiv G G' : _ →ₗ[ℤ] _) ∘ₗ
         (Rep.ofMulDistribMulAction G M).ρ g =
       (Rep.ofMulDistribMulAction G' M').ρ (eG g) ∘ₗ
-        (ofMulDistribMulActionLinearEquiv G G' eM : _ →ₗ[ℤ] _) :=
+        (eM.ofMulDistribMulActionLinearEquiv G G' : _ →ₗ[ℤ] _) :=
   LinearMap.ext fun a ↦ (Rep.toAdditive (M := G') (G := M')).injective <| by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      toAdditive_ofMulDistribMulActionLinearEquiv]
-    -- `Rep.toAdditive` is `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies.
-    refine (congrArg (fun z ↦ Additive.ofMul (eM.symm (Additive.toMul z)))
-      (Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) a))).trans ?_
-    refine .trans ?_ (Rep.ofMulDistribMulAction_ρ_apply_apply (eG g)
-      (Rep.toAdditive (M := G') (G := M') (ofMulDistribMulActionLinearEquiv G G' eM a))).symm
-    rw [toAdditive_ofMulDistribMulActionLinearEquiv, toMul_ofMul, toMul_ofMul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      toAdditive_ofMulDistribMulActionLinearEquiv, Rep.toAdditive_ofMulDistribMulAction_ρ_apply,
+      toMul_ofMul]
     exact congrArg Additive.ofMul (eM.symm_smul_of_intertwining eG hsmul g _)
 
 /-- The intertwining morphism `Rep.res eG.symm (Rep.ofMulDistribMulAction G M) ⟶
@@ -177,26 +176,26 @@ def ofMulDistribMulActionResHom {G G' : Type*} {M M' : Type _}
     Rep.res eG.symm.toMonoidHom (Rep.ofMulDistribMulAction G M) ⟶
       Rep.ofMulDistribMulAction G' M' :=
   Rep.ofHom
-    { toLinearMap := (ofMulDistribMulActionLinearEquiv G G' eM :
+    { toLinearMap := (eM.ofMulDistribMulActionLinearEquiv G G' :
         (Rep.ofMulDistribMulAction G M).V →ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V)
       isIntertwining' := fun g' ↦ by
         rw [Rep.coe_res_obj_ρ', MulEquiv.coe_toMonoidHom]
-        have h := ofMulDistribMulActionLinearEquiv_isIntertwining eM eG hsmul (eG.symm g')
+        have h := eM.ofMulDistribMulActionLinearEquiv_isIntertwining eG hsmul (eG.symm g')
         rwa [MulEquiv.apply_symm_apply] at h }
 
-/-- The underlying linear map of `Rep.ofMulDistribMulActionResHom` is
-`Rep.ofMulDistribMulActionLinearEquiv`. -/
+/-- The underlying linear map of `MulEquiv.ofMulDistribMulActionResHom` is
+`MulEquiv.ofMulDistribMulActionLinearEquiv`. -/
 theorem ofMulDistribMulActionResHom_hom_toLinearMap {G G' : Type*} {M M' : Type _}
     [Monoid G] [CommGroup M] [MulDistribMulAction G M]
     [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
     (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) :
-    (ofMulDistribMulActionResHom eM eG hsmul).hom.toLinearMap =
-      (ofMulDistribMulActionLinearEquiv G G' eM :
+    (eM.ofMulDistribMulActionResHom eG hsmul).hom.toLinearMap =
+      (eM.ofMulDistribMulActionLinearEquiv G G' :
         (Rep.ofMulDistribMulAction G M).V →ₗ[ℤ] (Rep.ofMulDistribMulAction G' M').V) := by
   exact congrArg Representation.IntertwiningMap.toLinearMap (Rep.hom_ofHom _)
 
-/-- Pointwise evaluation of `Rep.ofMulDistribMulActionResHom` in additive coordinates. -/
+/-- Pointwise evaluation of `MulEquiv.ofMulDistribMulActionResHom` in additive coordinates. -/
 theorem toAdditive_ofMulDistribMulActionResHom_hom {G G' : Type*} {M M' : Type _}
     [Monoid G] [CommGroup M] [MulDistribMulAction G M]
     [Monoid G'] [CommGroup M'] [MulDistribMulAction G' M']
@@ -204,12 +203,12 @@ theorem toAdditive_ofMulDistribMulActionResHom_hom {G G' : Type*} {M M' : Type _
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m)
     (a : Rep.ofMulDistribMulAction G M) :
     Rep.toAdditive (M := G') (G := M')
-        ((ofMulDistribMulActionResHom eM eG hsmul).hom a) =
+        ((eM.ofMulDistribMulActionResHom eG hsmul).hom a) =
       Additive.ofMul (eM.symm (Additive.toMul (Rep.toAdditive (M := G) (G := M) a))) := by
   rw [← Representation.IntertwiningMap.toLinearMap_apply,
     ofMulDistribMulActionResHom_hom_toLinearMap]
-  exact toAdditive_ofMulDistribMulActionLinearEquiv eM a
+  exact eM.toAdditive_ofMulDistribMulActionLinearEquiv a
 
 end CoefficientTransport
 
-end Rep
+end MulEquiv

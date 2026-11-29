@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Cyclic.Inversion
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Relabel
-public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Extension
 
 /-!
@@ -22,7 +21,7 @@ the order-two centre of `QuaternionGroup n` likewise has nonzero central extensi
 (in particular `1 → C₂ → Q₈ → V₄ → 1` at `n = 2`).
 
 Transporting the rotation quotient extension along `quaternionRotationsMulEquiv n` and
-`quaternionQuotientEquiv n` via `TauCeti.groupCohomology.relabelCohomologyIso` places its class
+`quaternionQuotientEquiv n` via `MulEquiv.relabelCohomologyIso` places its class
 `TauCeti.quaternionExtensionClass n` inside `H²(C₂, C_{2n}^{inv})`, where it maps to `1 : ZMod 2`
 under `Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n` and is nonzero for `n ≠ 0`.
 
@@ -103,16 +102,15 @@ theorem cohomologyClass_factorSet_quaternionExtension (n : ℕ)
 extension to `quaternionExtensionClass n`. -/
 theorem relabelCohomologyIso_quaternion_cohomologyClass (n : ℕ)
     (σ : (quaternionRotations n).quotientExtension.Section) (hσ : σ 1 = 1) :
-    (groupCohomology.relabelCohomologyIso (quaternionRotationsMulEquiv n).symm
+    ((quaternionRotationsMulEquiv n).symm.relabelCohomologyIso
         (quaternionQuotientEquiv n) (quaternionRotationsMulEquiv_symm_smul n) 2).hom
       (GroupExtension.factorSet σ hσ
         (quaternionRotations n).quotientExtension_inducesAction).cohomologyClass =
       quaternionExtensionClass n := by
   rw [quaternionExtensionClass]
-  exact GroupExtension.relabelCohomologyIso_cohomologyClass_factorSet
-    (quaternionRotationsMulEquiv n).symm (quaternionQuotientEquiv n)
-    (quaternionRotationsMulEquiv_symm_smul n) (quaternionExtension_def n) σ hσ
-    (quaternionRotations n).quotientExtension_inducesAction _ _
+  exact (quaternionRotationsMulEquiv n).symm.relabelCohomologyIso_cohomologyClass_factorSet
+    (quaternionQuotientEquiv n) (quaternionRotationsMulEquiv_symm_smul n)
+    (quaternionExtension_def n) σ hσ (quaternionRotations n).quotientExtension_inducesAction _ _
     (quaternionExtension_inducesAction n)
 
 /-- The quaternion extension class maps to `1 : ZMod 2` under

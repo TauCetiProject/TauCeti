@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.Inversion
 public import TauCeti.Data.ZMod.MonoidHomEquiv
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.Torsion
@@ -78,8 +78,9 @@ noncomputable def groupCohomologyTwoInvEquivTorsionBy (d : ℕ) :
       2
   (e₁.trans e₁₂).trans e₂
 
-/-- Under `groupCohomologyTwoInvEquivTorsionBy d`, the periodic-resolution class of a `1`-fixed
-element `y` corresponds to `y` in `ZMod d`. -/
+/-- Under `groupCohomologyTwoInvEquivTorsionBy d`, the periodic-resolution class of an element `y`
+fixed by the generator `Multiplicative.ofAdd 1` (equivalently, killed by `2`) corresponds to `y`
+in `ZMod d`. -/
 theorem coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven (d : ℕ)
     (y : LinearMap.ker
       ((Rep.applyAsHom
@@ -142,9 +143,11 @@ theorem natCard_groupCohomologyTwoInv (n : ℕ) [NeZero n] :
       2 := by
   rw [natCard_groupCohomologyTwoInv_zmod (2 * n), Nat.gcd_eq_left (dvd_mul_right 2 n)]
 
-/-- Under `groupCohomologyTwoInvEquivZModTwo n`, the periodic-resolution class of a `1`-fixed
-element `y` corresponds to the unique residue `x : ZMod 2` satisfying `x.val * n = a` in
-`ZMod (2 * n)`. -/
+/-- Under `groupCohomologyTwoInvEquivZModTwo n`, the periodic-resolution class of an element `y`
+fixed by the generator `Multiplicative.ofAdd 1` (equivalently, killed by `2`) corresponds to the
+unique residue `x : ZMod 2` satisfying `x.val * n = a` in `ZMod (2 * n)`, where
+`a := Multiplicative.toAdd (Additive.toMul (Rep.toAdditive y.val))` is the `ZMod (2 * n)`
+coordinate of `y`. -/
 theorem groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven (n : ℕ) [NeZero n]
     (y : LinearMap.ker
       ((Rep.applyAsHom
@@ -163,7 +166,8 @@ theorem groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven (n : ℕ) [NeZer
     coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven]
 
 /-- Under `(groupCohomologyTwoInvEquivZModTwo n).symm`, a residue `x : ZMod 2` maps to the
-periodic-resolution class of the `1`-fixed element `(x.val * n : ℕ)` in `ZMod (2 * n)`. -/
+periodic-resolution class of the element `((x.val * n : ℕ) : ZMod (2 * n))`, which is fixed by
+the generator `Multiplicative.ofAdd 1` (equivalently, killed by `2`). -/
 @[simp]
 theorem groupCohomologyTwoInvEquivZModTwo_symm_apply (n : ℕ) [NeZero n] (x : ZMod 2) :
     (groupCohomologyTwoInvEquivZModTwo n).symm x =
@@ -176,12 +180,17 @@ theorem groupCohomologyTwoInvEquivZModTwo_symm_apply (n : ℕ) [NeZero n] (x : Z
           Rep.mem_ker_applyAsHom_sub_of_smul_eq_self (by
             rw [invMulDistribMulAction_ofAdd_one_smul, ← ofAdd_neg]
             congr 1
-            rw [neg_eq_iff_add_eq_zero]
-            norm_cast
-            have hmul : x.val * n + x.val * n = x.val * (2 * n) := by ring
-            rw [hmul, Nat.cast_mul, ZMod.natCast_self, mul_zero])⟩ := by
-  rw [AddEquiv.symm_apply_eq, eq_comm, groupCohomologyTwoInvEquivZModTwo_groupCohomologyπEven]
-  simp
+            rw [neg_eq_iff_add_eq_zero, ← two_nsmul, ← zmodTorsionByEquiv_apply_coe 2 n x]
+            exact AddSubgroup.torsionBy.nsmul_iff.1 (zmodTorsionByEquiv 2 n x).property)⟩ := by
+  rw [groupCohomologyTwoInvEquivZModTwo, AddEquiv.symm_trans_apply, AddEquiv.symm_symm,
+    groupCohomologyTwoInvEquivTorsionBy_symm_apply]
+  exact congrArg (groupCohomologyπEven
+      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 * n))))
+      (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one 2 even_two)
+    (Subtype.ext (congrArg
+      (fun r ↦ (Rep.toAdditive (M := Multiplicative (ZMod 2))
+        (G := Multiplicative (ZMod (2 * n)))).symm (Additive.ofMul (Multiplicative.ofAdd r)))
+      (zmodTorsionByEquiv_apply_coe 2 n x)))
 
 end Inversion
 

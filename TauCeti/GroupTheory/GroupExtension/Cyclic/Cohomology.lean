@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Cyclic.Basic
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupAction.Norm
 import TauCeti.GroupTheory.GroupExtension.Splitting
@@ -193,12 +193,9 @@ theorem nonempty_splitting_iff_pow_orderOf_eq_one_of_smul_eq_inv [Finite G]
     Nonempty S.Splitting ↔ e ^ orderOf g = 1 := by
   let _ : Fintype G := Fintype.ofFinite G
   obtain ⟨a, ha⟩ := S.pow_orderOf_mem_range_inl g he
-  let σ := S.cyclicPowerSection g hg he
-  have hσ := S.cyclicPowerSection_one g hg he
-  rw [(factorSetToGroupExtensionEquiv σ hσ hact).nonempty_splitting_iff.symm,
-    FactorSet.nonempty_splitting_iff_cohomologyClass_eq_zero,
-    σ.cohomologyClass_factorSet_eq_zero_iff_eq_one_of_smul_eq_inv hσ hact hg hord hinv he ha,
-    ← ha, ← map_one S.inl, S.inl_injective.eq_iff]
+  rw [nonempty_splitting_iff_exists_prod_smul_eq hact hg he ha,
+    TauCeti.exists_prod_smul_eq_iff_of_smul_eq_inv hg hord hinv, ← ha, ← map_one S.inl,
+    S.inl_injective.eq_iff]
 
 /-- **Equivalence criterion for even-order inversion actions.** When `G = ⟨g⟩` has even order and
 `g` acts on `M` by inversion, two extensions `S` and `S'` with lifts `e`, `e'` of `g` and

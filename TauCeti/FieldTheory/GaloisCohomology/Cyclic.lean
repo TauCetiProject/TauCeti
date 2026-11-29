@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Inflation
 public import TauCeti.FieldTheory.GaloisCohomology.Norm
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv

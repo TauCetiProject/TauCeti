@@ -14,28 +14,27 @@ public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 
 Given action-intertwining group equivalences `eM : M' ≃* M` and `eG : G ≃* G'` between abelian
 groups `M` and `M'` with `MulDistribMulAction`s of `G` and `G'`, Mathlib's
-`groupCohomology.mapIso` applied to `Rep.ofMulDistribMulActionLinearEquiv` produces an isomorphism
-`TauCeti.groupCohomology.relabelCohomologyIso : Hⁿ(G, M) ≅ Hⁿ(G', M')`.
+`groupCohomology.mapIso` applied to `MulEquiv.ofMulDistribMulActionLinearEquiv` produces an
+isomorphism `MulEquiv.relabelCohomologyIso : Hⁿ(G, M) ≅ Hⁿ(G', M')`.
 
 Its forward and inverse morphisms are given in terms of `groupCohomology.map` by
-`TauCeti.groupCohomology.relabelCohomologyIso_hom` and
-`TauCeti.groupCohomology.relabelCohomologyIso_inv`.
+`MulEquiv.relabelCohomologyIso_hom` and `MulEquiv.relabelCohomologyIso_inv`.
 
 ## Main definitions
 
-* `TauCeti.groupCohomology.relabelCohomologyIso`: the isomorphism `Hⁿ(G, M) ≅ Hⁿ(G', M')`
+* `MulEquiv.relabelCohomologyIso`: the isomorphism `Hⁿ(G, M) ≅ Hⁿ(G', M')`
   induced by action-intertwining equivalences `eM : M' ≃* M` and `eG : G ≃* G'`.
 
 ## Main results
 
-* `TauCeti.groupCohomology.relabelCohomologyIso_hom`,
-  `TauCeti.groupCohomology.relabelCohomologyIso_inv`: the forward and inverse maps of
+* `MulEquiv.relabelCohomologyIso_hom`,
+  `MulEquiv.relabelCohomologyIso_inv`: the forward and inverse maps of
   `relabelCohomologyIso` in terms of `groupCohomology.map`.
 -/
 
 public section
 
-namespace TauCeti.groupCohomology
+namespace MulEquiv
 
 open CategoryTheory _root_.groupCohomology
 
@@ -49,34 +48,34 @@ noncomputable def relabelCohomologyIso (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
     groupCohomology (Rep.ofMulDistribMulAction G M) n ≅
       groupCohomology (Rep.ofMulDistribMulAction G' M') n :=
-  groupCohomology.mapIso eG (Rep.ofMulDistribMulActionLinearEquiv G G' eM)
-    (Rep.ofMulDistribMulActionLinearEquiv_isIntertwining eM eG hsmul) n
+  groupCohomology.mapIso eG (eM.ofMulDistribMulActionLinearEquiv G G')
+    (eM.ofMulDistribMulActionLinearEquiv_isIntertwining eG hsmul) n
 
 /-- The forward map of `relabelCohomologyIso` is `groupCohomology.map` along `eG.symm` and
-`Rep.ofMulDistribMulActionResHom`. -/
+`MulEquiv.ofMulDistribMulActionResHom`. -/
 theorem relabelCohomologyIso_hom (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
-    (relabelCohomologyIso eM eG hsmul n).hom =
+    (eM.relabelCohomologyIso eG hsmul n).hom =
       groupCohomology.map eG.symm.toMonoidHom
-        (Rep.ofMulDistribMulActionResHom eM eG hsmul) n := by
+        (eM.ofMulDistribMulActionResHom eG hsmul) n := by
   rw [relabelCohomologyIso, groupCohomology.mapIso_hom]
   refine congrArg (fun φ ↦ groupCohomology.map eG.symm.toMonoidHom φ n)
     (Rep.hom_ext <| Representation.IntertwiningMap.ext ?_)
-  exact (Rep.ofMulDistribMulActionResHom_hom_toLinearMap eM eG hsmul).symm
+  exact (eM.ofMulDistribMulActionResHom_hom_toLinearMap eG hsmul).symm
 
 /-- The inverse map of `relabelCohomologyIso` is `groupCohomology.map` along `eG` and
-`Rep.ofMulDistribMulActionResHom` for the inverse equivalences. -/
+`MulEquiv.ofMulDistribMulActionResHom` for the inverse equivalences. -/
 theorem relabelCohomologyIso_inv (eM : M' ≃* M) (eG : G ≃* G')
     (hsmul : ∀ (g : G) (m : M'), eM (eG g • m) = g • eM m) (n : ℕ) :
-    (relabelCohomologyIso eM eG hsmul n).inv =
+    (eM.relabelCohomologyIso eG hsmul n).inv =
       groupCohomology.map eG.toMonoidHom
-        (Rep.ofMulDistribMulActionResHom eM.symm eG.symm
+        (eM.symm.ofMulDistribMulActionResHom eG.symm
           (eM.symm_map_smul_of_map_smul_of_rightInverse
             eG eG.symm eG.apply_symm_apply hsmul)) n := by
   rw [relabelCohomologyIso, groupCohomology.mapIso_inv]
   refine congrArg (fun φ ↦ groupCohomology.map eG.toMonoidHom φ n)
     (Rep.hom_ext <| Representation.IntertwiningMap.ext ?_)
-  exact (congrArg LinearEquiv.toLinearMap (Rep.ofMulDistribMulActionLinearEquiv_symm eM)).trans
-    (Rep.ofMulDistribMulActionResHom_hom_toLinearMap eM.symm eG.symm _).symm
+  exact (congrArg LinearEquiv.toLinearMap (eM.ofMulDistribMulActionLinearEquiv_symm G G')).trans
+    (eM.symm.ofMulDistribMulActionResHom_hom_toLinearMap eG.symm _).symm
 
-end TauCeti.groupCohomology
+end MulEquiv

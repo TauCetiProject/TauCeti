@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -38,28 +39,15 @@ public section
 
 namespace TauCeti
 
-private def invMulAutHom (M : Type*) [CommGroup M] :
-    Multiplicative (ZMod 2) →* MulAut M where
-  toFun g := if g = 1 then 1 else MulEquiv.inv M
-  map_one' := by simp
-  map_mul' g h := by
-    have hmul : Multiplicative.ofAdd (1 : ZMod 2) * Multiplicative.ofAdd 1 = 1 := by
-      rw [← ofAdd_add]
-      simp [CharTwo.add_self_eq_zero]
-    rcases Multiplicative.eq_one_or_eq_ofAdd_one g with rfl | rfl <;>
-      rcases Multiplicative.eq_one_or_eq_ofAdd_one h with rfl | rfl
-    · simp
-    · simp
-    · simp
-    · simp only [hmul, ↓reduceIte, ofAdd_eq_one, one_ne_zero]
-      ext m
-      simp
+private noncomputable def invMulAutHom (M : Type*) [CommGroup M] :
+    Multiplicative (ZMod 2) →* MulAut M :=
+  zmodLift (MulEquiv.inv M) (by ext m; simp [sq]) (fun h ↦ by cases h)
 
 /-- **The inversion action of `C₂ = Multiplicative (ZMod 2)` on a commutative group `M`**: the
 identity fixes every element and the generator `ofAdd 1` inverts it. Deliberately not a global
 instance; install locally where needed. -/
 @[instance_reducible]
-def invMulDistribMulAction (M : Type*) [CommGroup M] :
+noncomputable def invMulDistribMulAction (M : Type*) [CommGroup M] :
     MulDistribMulAction (Multiplicative (ZMod 2)) M :=
   MulDistribMulAction.compHom M (invMulAutHom M)
 
@@ -74,7 +62,9 @@ inverts `a`. -/
 theorem invMulDistribMulAction_smul (g : Multiplicative (ZMod 2)) (a : M) :
     g • a = if g = 1 then a else a⁻¹ := by
   rw [invMulDistribMulAction, MulAction.compHom_smul_def]
-  split_ifs with h <;> simp [invMulAutHom, h]
+  rcases Multiplicative.eq_one_or_eq_ofAdd_one g with rfl | rfl
+  · simp [map_one]
+  · simp [invMulAutHom, zmodLift_ofAdd_one]
 
 /-- Under `TauCeti.invMulDistribMulAction`, the generator `ofAdd 1` of `C₂` acts by inversion. -/
 @[simp]

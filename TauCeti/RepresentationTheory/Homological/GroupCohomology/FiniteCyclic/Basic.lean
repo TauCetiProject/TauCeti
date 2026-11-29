@@ -871,21 +871,22 @@ the `2`-torsion `A[2]`, so positive even-degree cohomology is canonically isomor
 noncomputable def groupCohomologyEvenEquivTorsionBy (hord : Even (orderOf g))
     (hneg : ∀ x : A, A.ρ g x = -x) (i : ℕ) [NeZero i] (hi : Even i) :
     groupCohomology A i ≃ₗ[k] Submodule.torsionBy k A (2 : k) :=
-  let ι := (Submodule.torsionBy k A (2 : k)).subtype.codRestrict _ fun x ↦
-    (Rep.mem_ker_applyAsHom_sub_iff_of_ρ_eq_neg A g hneg _).2
-      (by rw [Submodule.subtype_apply]; exact x.property)
-  let φ := (groupCohomologyπEven A g hg i hi).hom ∘ₗ ι
-  have hφ : Function.Surjective φ := fun c ↦ by
-    obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective A g hg i hi c
-    exact ⟨⟨x.val, (Rep.mem_ker_applyAsHom_sub_iff_of_ρ_eq_neg A g hneg x.val).1 x.property⟩,
-      congrArg (groupCohomologyπEven A g hg i hi) (Subtype.ext rfl)⟩
-  have hker : LinearMap.ker φ = ⊥ := by
-    ext x
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, groupCohomologyπEven_eq_zero_iff,
-      Rep.mem_range_norm_iff_of_ρ_eq_neg A g hg hord hneg, Submodule.mem_bot]
-    simp only [ι, LinearMap.codRestrict_apply, Submodule.subtype_apply, Subtype.ext_iff,
-      ZeroMemClass.coe_zero]
-  ((Submodule.quotEquivOfEqBot _ hker).symm.trans (φ.quotKerEquivOfSurjective hφ)).symm
+  let φ : Submodule.torsionBy k A (2 : k) →ₗ[k] groupCohomology A i :=
+    (groupCohomologyπEven A g hg i hi).hom ∘ₗ
+      (Submodule.torsionBy k A (2 : k)).subtype.codRestrict _ fun x ↦
+        (Rep.mem_ker_applyAsHom_sub_iff_of_ρ_eq_neg A g hneg _).2
+          (by rw [Submodule.subtype_apply]; exact x.property)
+  have hbij : Function.Bijective φ := by
+    refine ⟨LinearMap.ker_eq_bot.mp ?_, fun c ↦ ?_⟩
+    · ext x
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, groupCohomologyπEven_eq_zero_iff,
+        Rep.mem_range_norm_iff_of_ρ_eq_neg A g hg hord hneg, Submodule.mem_bot]
+      simp only [LinearMap.codRestrict_apply, Submodule.subtype_apply, Subtype.ext_iff,
+        ZeroMemClass.coe_zero]
+    · obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective A g hg i hi c
+      exact ⟨⟨x.val, (Rep.mem_ker_applyAsHom_sub_iff_of_ρ_eq_neg A g hneg x.val).1 x.property⟩,
+        congrArg (groupCohomologyπEven A g hg i hi) (Subtype.ext rfl)⟩
+  (LinearEquiv.ofBijective φ hbij).symm
 
 /-- The positive even-degree class corresponding to `x : A[2]` under
 `groupCohomologyEvenEquivTorsionBy` is the class of `x`. -/
@@ -896,9 +897,8 @@ theorem groupCohomologyEvenEquivTorsionBy_symm_apply (hord : Even (orderOf g))
     (groupCohomologyEvenEquivTorsionBy A g hg hord hneg i hi).symm x =
       groupCohomologyπEven A g hg i hi
         ⟨x.val, (Rep.mem_ker_applyAsHom_sub_iff_of_ρ_eq_neg A g hneg x.val).2 x.property⟩ := by
-  rw [groupCohomologyEvenEquivTorsionBy, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
-    Submodule.quotEquivOfEqBot_symm_apply]
-  refine (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x).trans ?_
+  rw [groupCohomologyEvenEquivTorsionBy, LinearEquiv.symm_symm]
+  refine (LinearEquiv.ofBijective_apply _ x).trans ?_
   rw [LinearMap.comp_apply]
   exact congrArg (groupCohomologyπEven A g hg i hi)
     (Subtype.ext (by rw [LinearMap.codRestrict_apply, Submodule.subtype_apply]))

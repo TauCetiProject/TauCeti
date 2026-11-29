@@ -20,12 +20,12 @@ inversion (`TauCeti.invMulDistribMulAction`).
 
 Transporting both quotient extensions to the common kernel `Multiplicative (ZMod (2 * n))` and
 quotient `Multiplicative (ZMod 2)` via `TauCeti.dihedralExtension`,
-`TauCeti.quaternionExtension`, and `TauCeti.groupCohomology.relabelCohomologyIso` compares
-`TauCeti.dihedralEvenExtensionClass n` and `TauCeti.quaternionExtensionClass n` inside
+`TauCeti.quaternionExtension`, and `MulEquiv.relabelCohomologyIso` compares
+`TauCeti.dihedralExtensionClass (2 * n)` and `TauCeti.quaternionExtensionClass n` inside
 `H²(C₂, C_{2n}^{inv}) ≃+ ZMod 2` (`Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo`),
 sending the dihedral class to `0` and the quaternion class to `1`. They are distinct
-(`dihedralEvenExtensionClass_ne_quaternionExtensionClass`), exhaust `H²`
-(`eq_dihedralEvenExtensionClass_or_eq_quaternionExtensionClass`), witness that the two relabelled
+(`dihedralExtensionClass_ne_quaternionExtensionClass`), exhaust `H²`
+(`eq_dihedralExtensionClass_or_eq_quaternionExtensionClass`), witness that the two relabelled
 extensions are inequivalent (`isEmpty_equiv_dihedralEvenExtension_quaternionExtension`), and
 separate complement existence (`TauCeti.isComplement'_dihedralRotations_zpowers_sr 0`) from
 non-existence (`TauCeti.not_exists_isComplement'_quaternionRotations`).
@@ -39,9 +39,9 @@ action of `C₃` on `V`, coprimality `gcd(3, 4) = 1` forces `H^{k+1}(C₃, V) = 
 
 ## Main results
 
-* `dihedralEvenExtensionClass_ne_quaternionExtensionClass`: the dihedral and quaternion classes
+* `dihedralExtensionClass_ne_quaternionExtensionClass`: the dihedral and quaternion classes
   are distinct inside `H²(C₂, C_{2n}^{inv})`.
-* `eq_dihedralEvenExtensionClass_or_eq_quaternionExtensionClass`: the dihedral and quaternion
+* `eq_dihedralExtensionClass_or_eq_quaternionExtensionClass`: the dihedral and quaternion
   classes exhaust `H²(C₂, C_{2n}^{inv})`.
 * `isEmpty_equiv_dihedralEvenExtension_quaternionExtension`: the relabelled dihedral and
   quaternion extensions are not equivalent.
@@ -71,17 +71,17 @@ attribute [local instance] Subgroup.quotientConjugationAction invMulDistribMulAc
 /-- **Same-action separation of dihedral and quaternion extensions.** Inside the single group
 `H²(C₂, C_{2n}^{inv})`, the classes of `DihedralGroup (2 * n)` and `QuaternionGroup n` are
 distinct. -/
-theorem dihedralEvenExtensionClass_ne_quaternionExtensionClass (n : ℕ) [NeZero n] :
-    dihedralEvenExtensionClass n ≠ quaternionExtensionClass n := by
-  rw [dihedralEvenExtensionClass_eq_zero]
+theorem dihedralExtensionClass_ne_quaternionExtensionClass (n : ℕ) [NeZero n] :
+    dihedralExtensionClass (2 * n) ≠ quaternionExtensionClass n := by
+  rw [dihedralExtensionClass_eq_zero]
   exact (quaternionExtensionClass_ne_zero n).symm
 
 /-- **The dihedral and quaternion classes exhaust `H²(C₂, C_{2n}^{inv})`.** Every cohomology class
 in `H²(C₂, C_{2n}^{inv}) ≅ ℤ/2` is either the dihedral class `0` or the quaternion class `1`. -/
-theorem eq_dihedralEvenExtensionClass_or_eq_quaternionExtensionClass (n : ℕ) [NeZero n]
+theorem eq_dihedralExtensionClass_or_eq_quaternionExtensionClass (n : ℕ) [NeZero n]
     (c : groupCohomology
       (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod (2 * n)))) 2) :
-    c = dihedralEvenExtensionClass n ∨ c = quaternionExtensionClass n := by
+    c = dihedralExtensionClass (2 * n) ∨ c = quaternionExtensionClass n := by
   rcases ZMod.eq_zero_or_eq_one (Rep.FiniteCyclicGroup.groupCohomologyTwoInvEquivZModTwo n c) with
     h | h
   · left
@@ -93,12 +93,12 @@ theorem eq_dihedralEvenExtensionClass_or_eq_quaternionExtensionClass (n : ℕ) [
 even though they induce the same inversion action. -/
 theorem isEmpty_equiv_dihedralEvenExtension_quaternionExtension (n : ℕ) [NeZero n] :
     IsEmpty ((dihedralExtension (2 * n)).Equiv (quaternionExtension n)) := by
-  refine ⟨fun e ↦ dihedralEvenExtensionClass_ne_quaternionExtensionClass n ?_⟩
+  refine ⟨fun e ↦ dihedralExtensionClass_ne_quaternionExtensionClass n ?_⟩
   let σ := TauCeti.GroupExtension.normalizeSection (dihedralExtension (2 * n)).surjInvRightHom
   let σ' := TauCeti.GroupExtension.normalizeSection (quaternionExtension n).surjInvRightHom
   have hσ : σ 1 = 1 := TauCeti.GroupExtension.normalizeSection_one _
   have hσ' : σ' 1 = 1 := TauCeti.GroupExtension.normalizeSection_one _
-  rw [← cohomologyClass_factorSet_dihedralExtension n σ hσ,
+  rw [← cohomologyClass_factorSet_dihedralExtension (2 * n) σ hσ,
     ← cohomologyClass_factorSet_quaternionExtension n σ' hσ']
   exact (TauCeti.GroupExtension.nonempty_equiv_iff_cohomologyClass_factorSet_eq σ σ' hσ hσ'
     (dihedralExtension_inducesAction (2 * n)) (quaternionExtension_inducesAction n)).1 ⟨e⟩

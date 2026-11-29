@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # Examples of Brauer characters
@@ -122,10 +123,6 @@ theorem brauerCharacter_prod_dual_cubeRootLine [IsDomain L] (hp : p.Coprime 3)
 
 /-! ### `C₂` at `p = 2` -/
 
-/-- The generator of `C₂ = Multiplicative (ZMod 2)` has order `2`. -/
-theorem orderOf_ofAdd_one : orderOf (Multiplicative.ofAdd (1 : ZMod 2)) = 2 := by
-  rw [orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
-
 variable {m : ℕ} [NeZero m] (τ₂ : rootsOfUnity m (ZMod 2) ≃* rootsOfUnity m L)
 
 /-- The regular representation of `C₂` over `𝔽₂` has Brauer character `2` at `1`. -/
@@ -145,6 +142,6 @@ theorem brauerCharacter_trivial_one :
 theorem brauerCharacter_ofAdd_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
     [FiniteDimensional (ZMod 2) V] (ρ : Representation (ZMod 2) (Multiplicative (ZMod 2)) V) :
     ρ.brauerCharacter 2 τ₂ (Multiplicative.ofAdd 1) = 0 :=
-  brauerCharacter_of_not_coprime 2 τ₂ ρ (by rw [orderOf_ofAdd_one]; decide)
+  brauerCharacter_of_not_coprime 2 τ₂ ρ (by rw [TauCeti.orderOf_ofAdd_one_zmod 2]; decide)
 
 end TauCeti.BrauerCharacterExamples

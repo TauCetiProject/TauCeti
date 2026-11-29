@@ -65,7 +65,7 @@ is exactly that the displayed sum is a norm.
   continuous cocycles.
 * The carry cocycle used for surjectivity in degree two adapts Tau Ceti's
   `Rep.FiniteCyclicGroup.carryCocycle` from
-  `TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic`, the analogous
+  `TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic`, the analogous
   construction for linear representations, to continuous cochains.
 -/
 

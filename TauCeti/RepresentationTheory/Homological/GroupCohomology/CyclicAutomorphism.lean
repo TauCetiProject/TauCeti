@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Cyclic.Affine
 public import TauCeti.RepresentationTheory.Cyclic.Restriction
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.Exact
