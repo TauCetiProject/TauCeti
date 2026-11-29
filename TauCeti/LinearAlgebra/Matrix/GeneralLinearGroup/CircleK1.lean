@@ -29,7 +29,6 @@ then propagates nonvanishing from `ℝ` to `k`, and shows that the determinant h
 
 ## Main results
 
-* `TauCeti.CircleRing.map_rotation`: base change on `CircleRing` preserves `CircleRing.rotation`.
 * `TauCeti.circle_rotation_not_stably_elementary`: the class of `CircleRing.rotation` in
   `TauCeti.AlgebraicK1 (CircleRing k)` is nontrivial when `k` admits `k →+* ℝ`.
 * `TauCeti.circleRotation_notMem_elementarySubgroup`: no stabilization of `CircleRing.rotation` is
@@ -52,21 +51,11 @@ namespace TauCeti
 
 noncomputable section
 
-namespace CircleRing
-
-/-- Base change along `f : k →+* S` carries `CircleRing.rotation` over `k` to
-`CircleRing.rotation` over `S`. -/
-@[simp]
-theorem map_rotation {k S : Type*} [CommRing k] [CommRing S] (f : k →+* S) :
-    SpecialLinearGroup.map (CircleRing.map f) (rotation (k := k)) = rotation (k := S) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-end CircleRing
-
 /-- **The circle rotation has nontrivial class in algebraic `K₁`**: for any commutative ring
-`k` admitting a ring homomorphism `k →+* ℝ` (such as `ℤ`, `ℚ`, or `ℝ`), `CircleRing.rotation`
-represents a nontrivial class in `SK₁(CircleRing k)`. -/
+`k` admitting a ring homomorphism `k →+* ℝ` (such as `ℤ`, `ℚ`, or `ℝ`), the class of
+`CircleRing.rotation` in `K₁(CircleRing k)` (`TauCeti.AlgebraicK1 (CircleRing k)`) is nontrivial.
+See `TauCeti.specialAlgebraicK1_circleRing_ne_bot` for the resulting nontriviality of
+`SK₁(CircleRing k)`. -/
 theorem circle_rotation_not_stably_elementary {k : Type*} [CommRing k] (f : k →+* ℝ) :
     AlgebraicK1.mk (CircleRing k) 2
       (SpecialLinearGroup.toGL (CircleRing.rotation (k := k))) ≠ 1 := by
