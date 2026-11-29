@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.Hofer
+import TauCeti.Data.Finset.Max
 import TauCeti.Geometry.Manifold.ExtChartAt.CompactCover
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
@@ -74,7 +75,7 @@ private theorem exists_localized_mvi [I.Boundaryless] [T2Space M]
       (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
         (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W)
-    (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K)
+    (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
     (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J p z x))
     {W_emb : TopologicalSpace.Opens M} {N : ℕ}
     (emb : SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) W_emb
@@ -100,59 +101,74 @@ private theorem exists_localized_mvi [I.Boundaryless] [T2Space M]
         π * r ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u c ≤
           M₃ * (π * r ^ 2 + ∫ z in ball c r, ω.floerEnergyDensity (Ks p) (Kt p) u z) := by
   classical
-  -- Step 1: Handle the vacuous empty cover (`K = ∅`).
-  rcases isEmpty_or_nonempty (Fin n) with hn | hn
-  · exact ⟨1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos, 0, le_rfl,
-      fun _ _ _ _ _ _ _ _ hr hcr _ huK _ _ _ ↦ by
-        obtain ⟨i, -⟩ := mem_iUnion.1 (hsK_cov (huK (hcr (mem_closedBall_self hr))))
-        exact (hn.false i).elim⟩
-  -- Step 2: Obtain uniform MVI constants on each cover chart `i : Fin n` and aggregate them.
-  have hchart : ∀ i : Fin n,
-      ∃ δ_i > 0, ∃ M₁_i > 0, ∃ M₂_i > 0, ∃ M₃_i ≥ 0,
-        ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃c : ℝ × ℝ⦄ ⦃r' : ℝ⦄,
-          IsOpen Ω → Ω ⊆ D → p ∈ C → 0 ≤ r' → closedBall c r' ⊆ Ω →
-          ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω → MapsTo u Ω K → MapsTo u (closedBall c r') (u_cov i) →
-          (∀ z ∈ closedBall c r',
-            IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (u z))
-              (ω.perturbedMFDeriv (Ks p) (Kt p) u z).toLinearMap) →
-          M₁_i * (π * r' ^ 2) + M₂_i * ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z <
-            δ_i →
-          π * r' ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u c ≤
-            M₃_i * (π * r' ^ 2 + ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z) := by
-    intro i
-    obtain ⟨_, _, hu_src, hb_comp, hb_tgt, _, hb_W, hu_im⟩ := hcov i
-    let Kα : Set E := b i ∩ (extChartAt I (α i)).symm ⁻¹' K
-    have hKα_comp : IsCompact Kα :=
-      isCompact_inter_preimage_extChartAt_symm (α i) hb_comp hb_tgt hK.isClosed
-    have hKα_tgt : Kα ⊆ (extChartAt I (α i)).target := inter_subset_left.trans hb_tgt
-    have hKα_W : C ×ˢ (D ×ˢ ((extChartAt I (α i)).symm '' Kα)) ⊆ W :=
-      (prod_mono_right (prod_mono_right (image_mono inter_subset_left))).trans hb_W
-    have hKα_tame : ∀ p ∈ C, ∀ z ∈ D, ∀ y ∈ Kα,
-        (hω.symplecticFormAt ((extChartAt I (α i)).symm y)).Tames
-          (J p z ((extChartAt I (α i)).symm y)) :=
-      fun p hp z hz _ hy ↦ hJt p hp z hz _ hy.2
-    obtain ⟨δ_i, hδi, M₁_i, hM₁i, M₂_i, hM₂i, M₃_i, hM₃i, hmvi_i⟩ :=
-      hω.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_inChart (α i) hW hKs hKt hJ hC hD
-        hKα_comp hKα_tgt hKα_W hKα_tame
-    refine ⟨δ_i, hδi, M₁_i, hM₁i, M₂_i, hM₂i, M₃_i, hM₃i,
-      fun Ω p u c r' hΩ hΩD hp hr' hcr hu huK huV hfl hsmall ↦ ?_⟩
-    refine hmvi_i hΩ hΩD hp hr' hcr hu hfl (fun z hz ↦ ?_) hsmall
-    have hzi := huV hz
-    exact ⟨hu_src hzi, hu_im (mem_image_of_mem _ hzi), by
-      rw [mem_preimage, (extChartAt I (α i)).left_inv (hu_src hzi)]; exact huK (hcr hz)⟩
-  choose δ_i hδi M₁_i hM₁i M₂_i hM₂i M₃_i hM₃i hmvi_i using hchart
-  set δ_mvi := (Finset.univ : Finset (Fin n)).inf' Finset.univ_nonempty δ_i
-  set M₁ := (Finset.univ : Finset (Fin n)).sup' Finset.univ_nonempty M₁_i
-  set M₂ := (Finset.univ : Finset (Fin n)).sup' Finset.univ_nonempty M₂_i
-  set M₃ := (Finset.univ : Finset (Fin n)).sup' Finset.univ_nonempty M₃_i
-  have hδmvi_pos : 0 < δ_mvi := (Finset.lt_inf'_iff Finset.univ_nonempty).2 fun i _ ↦ hδi i
-  have hM₁_pos : 0 < M₁ := by
-    obtain ⟨i⟩ := hn; exact (hM₁i i).trans_le (Finset.le_sup' M₁_i (Finset.mem_univ i))
-  have hM₂_pos : 0 < M₂ := by
-    obtain ⟨i⟩ := hn; exact (hM₂i i).trans_le (Finset.le_sup' M₂_i (Finset.mem_univ i))
-  have hM₃_nn : 0 ≤ M₃ := by
-    obtain ⟨i⟩ := hn; exact (hM₃i i).trans (Finset.le_sup' M₃_i (Finset.mem_univ i))
-  -- Step 3: Apply the Lebesgue number lemma on the compact subtype `K` via the embedding `eM`.
+  -- Step 1: Obtain uniform MVI constants on each cover chart `i : Fin n` and aggregate them.
+  obtain ⟨A, hA, B, hB, hmvi⟩ := Finset.exists_pos_nonneg_forall_of_fin_mono (R := ℝ) (n := n)
+    (P := fun i (q : Set (ℝ × ℝ) × P × (ℝ × ℝ → M) × (ℝ × ℝ) × ℝ) ↦
+      MapsTo q.2.2.1 (closedBall q.2.2.2.1 q.2.2.2.2) (u_cov i))
+    (Q := fun A B (q : Set (ℝ × ℝ) × P × (ℝ × ℝ → M) × (ℝ × ℝ) × ℝ) ↦
+      IsOpen q.1 → q.1 ⊆ D → q.2.1 ∈ C → 0 ≤ q.2.2.2.2 → closedBall q.2.2.2.1 q.2.2.2.2 ⊆ q.1 →
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 q.2.2.1 q.1 → MapsTo q.2.2.1 q.1 K →
+      (∀ z ∈ closedBall q.2.2.2.1 q.2.2.2.2,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J q.2.1 z (q.2.2.1 z))
+          (ω.perturbedMFDeriv (Ks q.2.1) (Kt q.2.1) q.2.2.1 z).toLinearMap) →
+      A * (π * q.2.2.2.2 ^ 2 +
+        ∫ z in ball q.2.2.2.1 q.2.2.2.2, ω.floerEnergyDensity (Ks q.2.1) (Kt q.2.1) q.2.2.1 z) < 1 →
+      π * q.2.2.2.2 ^ 2 * ω.floerEnergyDensity (Ks q.2.1) (Kt q.2.1) q.2.2.1 q.2.2.2.1 ≤
+        B * (π * q.2.2.2.2 ^ 2 +
+          ∫ z in ball q.2.2.2.1 q.2.2.2.2, ω.floerEnergyDensity (Ks q.2.1) (Kt q.2.1) q.2.2.1 z))
+    (fun A A' B B' ⟨Ω, p, u, c, r'⟩ hA hB hQ hΩ hΩD hp hr' hcr hu huK hfl hsmall ↦ by
+      have hint_nn : 0 ≤ ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z :=
+        setIntegral_nonneg measurableSet_ball fun z hz ↦
+          floerEnergyDensity_nonneg hω
+            (hJt p hp z (hΩD (hcr (ball_subset_closedBall hz))) (u z)
+              (huK (hcr (ball_subset_closedBall hz))))
+            (hfl z (ball_subset_closedBall hz))
+      have hsum_nn : 0 ≤ π * r' ^ 2 +
+          ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z := by positivity
+      exact (hQ hΩ hΩD hp hr' hcr hu huK hfl
+        ((mul_le_mul_of_nonneg_right hA hsum_nn).trans_lt hsmall)).trans
+        (mul_le_mul_of_nonneg_right hB hsum_nn))
+    (fun i ↦ by
+      obtain ⟨_, _, hu_src, hb_comp, hb_tgt, _, _, hu_im⟩ := hcov i
+      let Kα : Set E := b i ∩ (extChartAt I (α i)).symm ⁻¹' K
+      obtain ⟨hKα_comp, hKα_tgt, -, hKα_tame⟩ :=
+        hω.isCompact_inter_preimage_extChartAt_symm_tames (α i) hb_comp hb_tgt hK.isClosed hCDKW
+          hJt
+      have hKα_W : C ×ˢ (D ×ˢ ((extChartAt I (α i)).symm '' Kα)) ⊆ W := by
+        rintro ⟨p, z, _⟩ ⟨hp, hz, y, hy, rfl⟩
+        exact hCDKW ⟨hp, hz, hy.2⟩
+      obtain ⟨δ_i, hδi, M₁_i, hM₁i, M₂_i, -, M₃_i, hM₃i, hmvi_i⟩ :=
+        hω.exists_pos_forall_pi_mul_sq_mul_floerEnergyDensity_le_inChart (α i) hW hKs hKt hJ hC hD
+          hKα_comp hKα_tgt hKα_W hKα_tame
+      refine ⟨max M₁_i M₂_i / δ_i, by positivity, M₃_i, hM₃i,
+        fun ⟨Ω, p, u, c, r'⟩ huV hΩ hΩD hp hr' hcr hu huK hfl hsmall ↦ ?_⟩
+      have hπr_nn : 0 ≤ π * r' ^ 2 := by positivity
+      have hint_nn : 0 ≤ ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z :=
+        setIntegral_nonneg measurableSet_ball fun z hz ↦
+          floerEnergyDensity_nonneg hω
+            (hJt p hp z (hΩD (hcr (ball_subset_closedBall hz))) (u z)
+              (huK (hcr (ball_subset_closedBall hz))))
+            (hfl z (ball_subset_closedBall hz))
+      have hsmall_i : M₁_i * (π * r' ^ 2) +
+          M₂_i * ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z < δ_i := by
+        have h1 : M₁_i * (π * r' ^ 2) +
+            M₂_i * ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z ≤
+            max M₁_i M₂_i * (π * r' ^ 2 +
+              ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z) := by
+          rw [mul_add]
+          exact add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) hπr_nn)
+            (mul_le_mul_of_nonneg_right (le_max_right _ _) hint_nn)
+        have h2 : max M₁_i M₂_i * (π * r' ^ 2 +
+            ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z) < δ_i := by
+          have hmul := mul_lt_mul_of_pos_right hsmall hδi
+          rwa [one_mul, mul_assoc, mul_comm _ δ_i, ← mul_assoc,
+            div_mul_cancel₀ _ hδi.ne'] at hmul
+        exact h1.trans_lt h2
+      refine hmvi_i hΩ hΩD hp hr' hcr hu hfl (fun z hz ↦ ?_) hsmall_i
+      have hzi := huV hz
+      exact ⟨hu_src hzi, mem_inter_preimage_extChartAt_symm (hu_src hzi)
+        (hu_im (mem_image_of_mem _ hzi)) (huK (hcr hz))⟩)
+  -- Step 2: Apply the Lebesgue number lemma on the compact subtype `K` via the embedding `eM`.
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have heM_cont : Continuous fun x : K ↦ eM x.val :=
     (heM_cmd.continuousOn.mono hKW).comp_continuous continuous_subtypeVal fun x ↦ x.property
@@ -165,24 +181,12 @@ private theorem exists_localized_mvi [I.Boundaryless] [T2Space M]
     (fun x _ ↦ by
       obtain ⟨i, hxi⟩ := mem_iUnion.1 (hsK_cov x.property)
       exact mem_iUnion.2 ⟨i, hxi⟩)
-  refine ⟨η, hη, δ_mvi, hδmvi_pos, M₁, hM₁_pos, M₂, hM₂_pos, M₃, hM₃_nn,
+  refine ⟨η, hη, 1, one_pos, A, hA, A, hA, B, hB,
     fun Ω p u c r' hΩ hΩD hp hr' hcr hu huK hfl hdist hsmall ↦ ?_⟩
   obtain ⟨i, hballu⟩ := hLeb ⟨u c, huK (hcr (mem_closedBall_self hr'))⟩
   have huV : MapsTo u (closedBall c r') (u_cov i) :=
     fun z hz ↦ hballu ⟨u z, huK (hcr hz)⟩ (hdist z hz)
-  have hint_nn : 0 ≤ ∫ z in ball c r', ω.floerEnergyDensity (Ks p) (Kt p) u z :=
-    setIntegral_nonneg measurableSet_ball fun z hz ↦
-      floerEnergyDensity_nonneg hω
-        (hJt p hp z (hΩD (hcr (ball_subset_closedBall hz))) (u z)
-          (huK (hcr (ball_subset_closedBall hz))))
-        (hfl z (ball_subset_closedBall hz))
-  have hπr_nn : 0 ≤ π * r' ^ 2 := by positivity
-  have hδ_le : δ_mvi ≤ δ_i i := Finset.inf'_le δ_i (Finset.mem_univ i)
-  have hM₁_le : M₁_i i ≤ M₁ := Finset.le_sup' M₁_i (Finset.mem_univ i)
-  have hM₂_le : M₂_i i ≤ M₂ := Finset.le_sup' M₂_i (Finset.mem_univ i)
-  have hM₃_le : M₃_i i ≤ M₃ := Finset.le_sup' M₃_i (Finset.mem_univ i)
-  have hres := hmvi_i i hΩ hΩD hp hr' hcr hu huK huV hfl (by nlinarith)
-  nlinarith
+  exact hmvi ⟨Ω, p, u, c, r'⟩ ⟨i, huV⟩ hΩ hΩD hp hr' hcr hu huK hfl (by rw [mul_add]; exact hsmall)
 
 /-- **Energy quantization at blow-up points on a manifold.** Let `ω` be a nondegenerate two-form
 on a Hausdorff boundaryless manifold `M` modelled on a finite-dimensional space `E`. Let `K_s, K_t`
@@ -224,7 +228,7 @@ theorem exists_pos_forall_eventually_le_setIntegral_ball_of_tendsto_floerEnergyD
     hω.exists_opens_smoothEmbedding_chart_cover_norm_fderiv_sq_le hW hJ.continuousOn
       hXsM.continuousOn hXtM.continuousOn hC hD hK hCDKW hJt
   obtain ⟨η, hη, δ_mvi, hδmvi, M₁, -, M₂, hM₂, M₃, hM₃, hmvi⟩ :=
-    hω.exists_localized_mvi hW hKs hKt hJ hC hD hK hJt emb hKW heM_eq heM_cmd hcov hsK_cov
+    hω.exists_localized_mvi hW hKs hKt hJ hC hD hK hCDKW hJt emb hKW heM_eq heM_cmd hcov hsK_cov
   set c₀ := η / (4 * √A_e)
   have hc₀ : 0 < c₀ := by positivity
   set δ := min (δ_mvi / (2 * M₂)) ((π * c₀ ^ 2) / (2 * (M₃ + 1)))

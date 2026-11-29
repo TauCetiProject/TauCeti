@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Manifold.ExtChartAt
 
 This file provides two helpers on top of `TauCeti.Geometry.Manifold.ExtChartAt`:
 
+* `TauCeti.mem_inter_preimage_extChartAt_symm`: a point in `(extChartAt I α).source ∩ K` whose
+  chart coordinate lies in `S` maps into `S ∩ (extChartAt I α).symm ⁻¹' K`.
 * `TauCeti.isCompact_inter_preimage_extChartAt_symm`: intersecting a compact subset of an extended
   chart target with the preimage of a closed set under the inverse chart gives a compact set.
 * `IsCompact.exists_finite_precompact_chart_cover_of_isOpen_prod`: finite open chart covers with
@@ -29,6 +31,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- If `x` lies in the source of `extChartAt I α`, belongs to `K`, and its chart coordinate lies
+in `S`, then `extChartAt I α x` lies in `S ∩ (extChartAt I α).symm ⁻¹' K`. -/
+theorem mem_inter_preimage_extChartAt_symm {α x : M} {S : Set E} {K : Set M}
+    (hx_src : x ∈ (extChartAt I α).source) (hx_S : extChartAt I α x ∈ S) (hx_K : x ∈ K) :
+    extChartAt I α x ∈ S ∩ (extChartAt I α).symm ⁻¹' K :=
+  ⟨hx_S, by rwa [Set.mem_preimage, (extChartAt I α).left_inv hx_src]⟩
 
 /-- For a compact subset `S` of an extended chart target and a closed subset `K` of the manifold,
 the points of `S` mapped into `K` by the inverse chart form a compact set. -/

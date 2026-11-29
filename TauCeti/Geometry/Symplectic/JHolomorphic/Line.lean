@@ -166,9 +166,11 @@ lemma _root_.ContinuousLinearEquiv.fderiv_comp_equivRealProdCLM_apply
     (L : E ≃L[ℝ] F) (v : ℝ × ℝ → E) (y d : ℂ) :
     fderiv ℝ (fun z ↦ L (v (Complex.equivRealProdCLM z))) y d =
       L (fderiv ℝ v (Complex.equivRealProdCLM y) (Complex.equivRealProdCLM d)) := by
-  change fderiv ℝ (L ∘ (v ∘ Complex.equivRealProdCLM)) y d = _
-  rw [L.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv]
-  rfl
+  rw [show (fun z ↦ L (v (Complex.equivRealProdCLM z))) = L ∘ (v ∘ Complex.equivRealProdCLM)
+      from by simp only [Function.comp_def],
+    L.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
 
 /-- Inverse coordinate comparison: `‖∂ₛv(c)‖²` is bounded by `‖L.symm‖²` times
 `‖∂ₛ(L ∘ v ∘ Complex.equivRealProdCLM)(Complex.equivRealProdCLM.symm c)‖²`. -/

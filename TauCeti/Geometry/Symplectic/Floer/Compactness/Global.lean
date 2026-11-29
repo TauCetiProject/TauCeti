@@ -28,10 +28,12 @@ point `z ∈ ℝ × ℝ` and a target point `x ∈ M`, with `(K_s, K_t)` jointly
 on an open neighbourhood `W` of a compact window `C × D × K`.
 
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold` proved compactness for Floer solutions
-staying in a single chart of `M`, and `EnergyQuantization` established the localized mean-value
-inequality, Euclidean embedding derivative estimate, and uniform energy quantization at blow-up
-points. This file combines those estimates with the energy-concentration extraction lemma,
-Arzelà–Ascoli, and elliptic `C¹` convergence from
+staying in a single chart of `M`; `TauCeti.Geometry.Symplectic.Floer.Compactness.MeanValue` proved
+the parametric mean-value inequality in a chart;
+`TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity` established the Euclidean embedding
+derivative estimate; and `TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyQuantization`
+established uniform energy quantization at blow-up points. This file combines those estimates with
+the energy-concentration extraction lemma, Arzelà–Ascoli, and elliptic `C¹` convergence from
 `TauCeti.Geometry.Symplectic.Floer.DerivativeConvergence.Manifold` to establish global Gromov–Floer
 compactness on `M` without any single-chart assumption.
 
@@ -130,14 +132,10 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
     exact hn (x := ⟨y, hC'U₀ hy⟩) hy
   -- Intersect `Sα` with `e.symm ⁻¹' K` to apply the parametric chart energy–derivative bound.
   let Kα' : Set E := Sα ∩ e.symm ⁻¹' K
-  have hKα'_comp : IsCompact Kα' :=
-    isCompact_inter_preimage_extChartAt_symm α hSα_comp hSα_tgt hK.isClosed
-  have hKα'_tgt : Kα' ⊆ e.target := inter_subset_left.trans hSα_tgt
+  obtain ⟨hKα'_comp, hKα'_tgt, hWα_sub, hKα'_tame⟩ :=
+    hω.isCompact_inter_preimage_extChartAt_symm_tames α hSα_comp hSα_tgt hK.isClosed hCDKW hJt
   have hXsM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 2) (by simp) hW hKs
   have hXtM := hω.contMDiffOn_hamiltonianVectorField_prod (n := 2) (by simp) hW hKt
-  have hWα_sub : C ×ˢ (D ×ˢ Kα') ⊆ {q : P × ((ℝ × ℝ) × E) |
-      q.2.2 ∈ e.target ∧ (q.1, (q.2.1, e.symm q.2.2)) ∈ W} :=
-    fun q hq ↦ ⟨hKα'_tgt hq.2.2, hCDKW ⟨hq.1, hq.2.1, hq.2.2.2⟩⟩
   obtain ⟨A_α, hAα, B_α, hBα, hcbd⟩ :=
     hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add α hC hD hKα'_comp
       hKα'_tgt
@@ -147,7 +145,7 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
         hWα_sub)
       ((ω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (by simp) α hXtM).continuousOn.mono
         hWα_sub)
-      fun q₀ hq₀ z hz y hy ↦ hJt q₀ hq₀ z hz _ hy.2
+      hKα'_tame
   obtain ⟨Me, hMe⟩ := he_bd C' hC' hC'U₀
   refine ⟨√(A_α * max Me 0 + B_α), ?_⟩
   filter_upwards [hevU] with n hn y hy
@@ -155,7 +153,7 @@ private theorem chart_eventually_norm_fderiv_le [I.Boundaryless] [T2Space M]
   have hdiff : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u n) y :=
     ((hu n).mdifferentiableOn (by norm_num)).mdifferentiableAt (hΩ.mem_nhds hyΩ)
   have hmemKα' : e (u n y) ∈ Kα' :=
-    ⟨hUα_Sα _ (hn hy), by rw [mem_preimage, e.left_inv (hn hy).1]; exact huK n hyΩ⟩
+    mem_inter_preimage_extChartAt_symm (hn hy).1 (hUα_Sα _ (hn hy)) (huK n hyΩ)
   exact (Real.le_sqrt (norm_nonneg _) (by positivity)).2
     ((hcbd (hpC n) (hΩD hyΩ) (hn hy).1 hmemKα' hdiff (hfl n y hyΩ)).trans
       (by gcongr; exact (hMe n y hy).trans (le_max_left _ _)))

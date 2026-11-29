@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -94,12 +92,6 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   coordinate equation. A `Cⁿ` solution, `n ≠ 0`, on an open set with values in the chart source
   has a `Cⁿ` coordinate expression solving this coordinate equation
   (`TauCeti.SmoothTwoForm.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub`).
-* `ContinuousLinearEquiv.chartTransportEquiv`, `ModelWithCorners.transportedAlmostComplexInChartAt`
-  and `TauCeti.SmoothTwoForm.transportedHamiltonianOneFormInChartAt` transport chart data along
-  linear equivalences on parameters and model spaces and complex identification on the domain, with
-  shared regularity (`contDiffOn_transportedAlmostComplexInChartAt`,
-  `contDiffOn_transportedHamiltonianOneFormInChartAt`) and equation equivalence
-  (`transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff`).
 
 Compactness of solutions with values in one chart, of either kind, is
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`, and the mean-value inequality in a chart
@@ -194,6 +186,30 @@ theorem almostComplexInChartAt_apply (z : P) (y v : E) :
           ((trivializationAt E (TangentSpace I) α).symmL ℝ ((extChartAt I α).symm y) v)) := by
   rw [almostComplexInChartAt, inCoordinates, comp_apply, comp_apply,
     LinearMap.coe_toContinuousLinearMap']
+
+/-- In the trivialization at `α` of the tangent endomorphism bundle, the fibre coordinate of `J`
+at `(extChartAt I α).symm y` is `almostComplexInChartAt I α J (z, y)`. -/
+theorem almostComplexInChartAt_eq_trivializationAt (z : P) (y : E) :
+    almostComplexInChartAt I α J (z, y) =
+      (trivializationAt (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) α
+        ⟨(extChartAt I α).symm y,
+          (J z ((extChartAt I α).symm y)).toLinearMap.toContinuousLinearMap⟩).2 := by
+  rw [almostComplexInChartAt, hom_trivializationAt_apply]
+
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
+/-- Reassociates a `ContMDiffOn` map on `P × ((ℝ × ℝ) × M)` to `(P × (ℝ × ℝ)) × M`. -/
+private theorem contMDiffOn_comp_prodAssoc {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {n : WithTop ℕ∞} {f : P × ((ℝ × ℝ) × M) → N} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hf : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I' n f W) :
+    ContMDiffOn (𝓘(ℝ, P × (ℝ × ℝ)).prod I) I' n
+      (fun q : (P × (ℝ × ℝ)) × M ↦ f (q.1.1, (q.1.2, q.2)))
+      {q | (q.1.1, (q.1.2, q.2)) ∈ W} :=
+  hf.comp
+    ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffOn
+    fun _ h ↦ h
 
 /-- For a family `J_p(q)` of structures depending on a parameter `p` and a point `q`, the
 uncurried family read in the chart at `((p, q), y)` is the family `J_p` read in the chart at
@@ -303,7 +319,7 @@ theorem contDiffOn_almostComplexInChartAt {Q : Type*} [NormedAddCommGroup Q] [No
       TangentSpace I x →L[ℝ] TangentSpace I x)
     (σ := fun q x ↦ (J q x).toLinearMap.toContinuousLinearMap)
     (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
-    hJ).congr fun _ _ ↦ by rw [almostComplexInChartAt, hom_trivializationAt_apply]
+    hJ).congr fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.1 q.2).symm
 
 /-- **A jointly regular family of smooth structures is regular in a chart.** For smooth almost
 complex structures `J q` depending on a point `q` of a normed space `Q`, whose endomorphism
@@ -346,7 +362,7 @@ theorem continuousOn_almostComplexInChartAt {P : Type*} [TopologicalSpace P] (α
     (hJ.comp (Homeomorph.prodAssoc P (ℝ × ℝ) M).continuous.continuousOn
       fun _ h ↦ h)).comp
     (Homeomorph.prodAssoc P (ℝ × ℝ) E).symm.continuous.continuousOn fun _ h ↦ h).congr
-    fun _ _ ↦ by rw [Function.comp_apply, almostComplexInChartAt, hom_trivializationAt_apply]; rfl
+    fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.2.1 q.2.2).symm
 
 /-- **Chart continuity of an uncurried parametrized family of almost complex structures.**
 Reassociates `TauCeti.Floer.continuousOn_almostComplexInChartAt` along `Homeomorph.prodAssoc` so
@@ -384,30 +400,15 @@ theorem contDiffOn_almostComplexInChartAt_of_contMDiffOn {P : Type*}
   have : ContMDiffVectorBundle n (E →L[ℝ] E)
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) I :=
     ContMDiffVectorBundle.of_le (B := M) (n := (⊤ : ℕ∞)) hn
-  let a := Diffeomorph.prodAssocOfModels 𝓘(ℝ, P) 𝓘(ℝ, ℝ × ℝ) I P (ℝ × ℝ) M n
-  have hJ' : ContMDiffOn (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun q : (P × (ℝ × ℝ)) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-        (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
-      {q | (q.1.1, (q.1.2, q.2)) ∈ W} :=
-    (hJ.comp (a.contMDiff.comp
-      (((contDiff_fst.contMDiff.prodMk contDiff_snd.contMDiff).comp contMDiff_fst).prodMk
-        contMDiff_snd)).contMDiffOn
-      fun _ h ↦ by
-        rw [Set.mem_preimage, Function.comp_apply, Diffeomorph.prodAssocOfModels_apply]
-        exact h).congr
-      fun _ _ ↦ by
-        dsimp only [a, Function.comp_apply]
-        rw [Diffeomorph.prodAssocOfModels_apply]
-        rfl
   exact ((Manifold.contDiffOn_trivializationAt_extChartAt_symm_of_contMDiffOn (I := I)
     (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (n := n)
     (σ := fun q : P × (ℝ × ℝ) ↦ fun x ↦ (J q.1 q.2 x).toLinearMap.toContinuousLinearMap)
     (α := α)
     (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
-    hJ').comp (contDiff_prodAssoc_symm (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn
+    (contMDiffOn_comp_prodAssoc hJ)).comp
+    (contDiff_prodAssoc_symm (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn
     fun _ h ↦ h).congr
-    fun _ _ ↦ by rw [Function.comp_apply, almostComplexInChartAt, hom_trivializationAt_apply]; rfl
+    fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.2.1 q.2.2).symm
 
 /-- **Chart regularity of an uncurried parametrized family of almost complex structures.**
 Reassociates `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn` along
@@ -762,24 +763,11 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt {P : Type*} [NormedAddCommGro
   have : IsManifold I n M := IsManifold.of_le (n := (⊤ : ℕ∞)) hn
   have : ContMDiffVectorBundle n E (TangentSpace I) I :=
     ContMDiffVectorBundle.of_le (B := M) (n := (⊤ : ℕ∞)) hn
-  let a := Diffeomorph.prodAssocOfModels 𝓘(ℝ, P) 𝓘(ℝ, ℝ × ℝ) I P (ℝ × ℝ) M n
-  have hX' : ContMDiffOn (𝓘(ℝ, P × (ℝ × ℝ)).prod I) I.tangent n
-      (fun q : (P × (ℝ × ℝ)) × M ↦
-        (⟨q.2, ω.hamiltonianVectorField (K q.1.1 q.1.2) q.2⟩ : TangentBundle I M))
-      {q | (q.1.1, (q.1.2, q.2)) ∈ W} :=
-    (hX.comp (a.contMDiff.comp
-      (((contDiff_fst.contMDiff.prodMk contDiff_snd.contMDiff).comp contMDiff_fst).prodMk
-        contMDiff_snd)).contMDiffOn
-      fun _ h ↦ by
-        rw [Set.mem_preimage, Function.comp_apply, Diffeomorph.prodAssocOfModels_apply]
-        exact h).congr
-      fun _ _ ↦ by
-        dsimp only [a, Function.comp_apply]
-        rw [Diffeomorph.prodAssocOfModels_apply]
   exact ((Manifold.contDiffOn_trivializationAt_extChartAt_symm_of_contMDiffOn (I := I)
     (V := TangentSpace I) (n := n)
     (σ := fun q : P × (ℝ × ℝ) ↦ ω.hamiltonianVectorField (K q.1 q.2)) (α := α)
-    (fun _ hw ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw) hX').comp
+    (fun _ hw ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
+    (Floer.contMDiffOn_comp_prodAssoc hX)).comp
     (contDiff_prodAssoc_symm (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn fun _ h ↦ h).congr
     fun _ hq ↦ by
       rw [Function.comp_apply, hamiltonianVectorFieldInChartAt_apply]
@@ -943,173 +931,6 @@ theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt [I.Boundaryles
     (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXt)
 
 end SmoothTwoForm
-
-section ChartTransport
-
-variable {P P' E' : Type*}
-  [NormedAddCommGroup P] [NormedSpace ℝ P]
-  [NormedAddCommGroup P'] [NormedSpace ℝ P']
-  [NormedAddCommGroup E'] [NormedSpace ℝ E']
-
-namespace Floer
-
-/-- Product linear equivalence transporting parameters, domain coordinates, and model-space chart
-coordinates along `LP.symm`, `Complex.equivRealProdCLM`, and `L.symm`. -/
-def _root_.ContinuousLinearEquiv.chartTransportEquiv (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') :
-    (P' × (ℂ × E')) ≃L[ℝ] (P × ((ℝ × ℝ) × E)) :=
-  LP.symm.prodCongr (Complex.equivRealProdCLM.prodCongr L.symm)
-
-omit [FiniteDimensional ℝ E] in
-/-- Evaluating `chartTransportEquiv` applies `LP.symm`, `Complex.equivRealProdCLM`, and `L.symm`
-componentwise. -/
-@[simp]
-theorem _root_.ContinuousLinearEquiv.chartTransportEquiv_apply (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    (q : P' × (ℂ × E')) :
-    LP.chartTransportEquiv L q = (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, L.symm q.2.2)) := by
-  simp [ContinuousLinearEquiv.chartTransportEquiv]
-
-/-- Almost complex structures `J` read in the chart at `α` and transported along linear
-equivalences `LP : P ≃L[ℝ] P'` on the parameter space and `L : E ≃L[ℝ] E'` on the model space,
-together with `Complex.equivRealProdCLM` on the domain. -/
-def _root_.ModelWithCorners.transportedAlmostComplexInChartAt (I : ModelWithCorners ℝ E H)
-    [IsManifold I (⊤ : ℕ∞) M] (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
-    (p' : P') (q' : ℂ × E') : E' →L[ℝ] E' :=
-  L.toContinuousLinearMap.comp
-    ((almostComplexInChartAt I α (J (LP.symm p'))
-      (Complex.equivRealProdCLM q'.1, L.symm q'.2)).comp L.symm.toContinuousLinearMap)
-
-/-- Evaluating `transportedAlmostComplexInChartAt` conjugates `almostComplexInChartAt` by `L`. -/
-@[simp]
-theorem transportedAlmostComplexInChartAt_apply (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
-    (p' : P') (q' : ℂ × E') (v : E') :
-    I.transportedAlmostComplexInChartAt α LP L J p' q' v =
-      L (almostComplexInChartAt I α (J (LP.symm p'))
-        (Complex.equivRealProdCLM q'.1, L.symm q'.2) (L.symm v)) :=
-  (rfl)
-
-/-- On the chart target, `transportedAlmostComplexInChartAt` squares to `-1`. -/
-theorem transportedAlmostComplexInChartAt_apply_apply (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    (J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
-    (p' : P') {q' : ℂ × E'} (hq' : L.symm q'.2 ∈ (extChartAt I α).target) (v : E') :
-    I.transportedAlmostComplexInChartAt α LP L J p' q'
-        (I.transportedAlmostComplexInChartAt α LP L J p' q' v) = -v := by
-  simp only [transportedAlmostComplexInChartAt_apply, ContinuousLinearEquiv.symm_apply_apply]
-  rw [almostComplexInChartAt_apply_apply hq', map_neg, ContinuousLinearEquiv.apply_symm_apply]
-
-/-- Joint `C^n` regularity of `transportedAlmostComplexInChartAt` on the lifted open window
-when `J` is jointly `C^n` on `W`. -/
-theorem contDiffOn_transportedAlmostComplexInChartAt {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞))
-    (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {W : Set (P × ((ℝ × ℝ) × M))}
-    (hJ : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
-        (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
-    ContDiffOn ℝ n (Function.uncurry (I.transportedAlmostComplexInChartAt α LP L J))
-      {q : P' × (ℂ × E') | L.symm q.2.2 ∈ (extChartAt I α).target ∧
-        (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, (extChartAt I α).symm (L.symm q.2.2))) ∈
-          W} :=
-  contDiffOn_const.clm_comp
-    (((contDiffOn_almostComplexInChartAt_of_contMDiffOn hn α hJ).comp
-      (LP.chartTransportEquiv L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
-      contDiffOn_const)
-
-end Floer
-
-namespace SmoothTwoForm
-
-/-- Hamiltonian one-form `X_K` read in the chart at `α` and transported along linear
-equivalences `LP : P ≃L[ℝ] P'` and `L : E ≃L[ℝ] E'`, and `Complex.equivRealProdCLM`. -/
-def transportedHamiltonianOneFormInChartAt (ω : SmoothTwoForm I M) (α : M)
-    (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') (Ks Kt : P → ℝ × ℝ → M → ℝ)
-    (p' : P') (q' : ℂ × E') : ℂ →L[ℝ] E' :=
-  L.toContinuousLinearMap.comp
-    ((ω.hamiltonianOneFormInChartAt α (Ks (LP.symm p')) (Kt (LP.symm p'))
-      (Complex.equivRealProdCLM q'.1, L.symm q'.2)).comp
-      Complex.equivRealProdCLM.toContinuousLinearMap)
-
-omit [FiniteDimensional ℝ E] in
-/-- Evaluating the transported Hamiltonian one-form on `1 : ℂ` gives the transported `s`-component
-`L (X_{K_s})`. -/
-@[simp]
-theorem transportedHamiltonianOneFormInChartAt_one (ω : SmoothTwoForm I M) (α : M)
-    (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') (Ks Kt : P → ℝ × ℝ → M → ℝ)
-    (p' : P') (q' : ℂ × E') :
-    ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt p' q' 1 =
-      L (ω.hamiltonianVectorFieldInChartAt α (Ks (LP.symm p'))
-        (Complex.equivRealProdCLM q'.1, L.symm q'.2)) := by
-  simp [transportedHamiltonianOneFormInChartAt, hamiltonianOneFormInChartAt_apply]
-
-omit [FiniteDimensional ℝ E] in
-/-- Evaluating the transported Hamiltonian one-form on `I : ℂ` gives the transported `t`-component
-`L (X_{K_t})`. -/
-@[simp]
-theorem transportedHamiltonianOneFormInChartAt_I (ω : SmoothTwoForm I M) (α : M)
-    (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E') (Ks Kt : P → ℝ × ℝ → M → ℝ)
-    (p' : P') (q' : ℂ × E') :
-    ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt p' q' Complex.I =
-      L (ω.hamiltonianVectorFieldInChartAt α (Kt (LP.symm p'))
-        (Complex.equivRealProdCLM q'.1, L.symm q'.2)) := by
-  simp [transportedHamiltonianOneFormInChartAt, hamiltonianOneFormInChartAt_apply]
-
-omit [FiniteDimensional ℝ E] in
-/-- Joint `C^n` regularity of `transportedHamiltonianOneFormInChartAt` on the lifted open window
-when the Hamiltonian vector fields of `Ks, Kt` are jointly `C^n` on `W`. -/
-theorem contDiffOn_transportedHamiltonianOneFormInChartAt {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞))
-    (ω : SmoothTwoForm I M) (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
-    (hXs : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I.tangent n
-      (fun q : P × ((ℝ × ℝ) × M) ↦
-        (⟨q.2.2, ω.hamiltonianVectorField (Ks q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
-    (hXt : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I.tangent n
-      (fun q : P × ((ℝ × ℝ) × M) ↦
-        (⟨q.2.2, ω.hamiltonianVectorField (Kt q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W) :
-    ContDiffOn ℝ n (Function.uncurry (ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt))
-      {q : P' × (ℂ × E') | L.symm q.2.2 ∈ (extChartAt I α).target ∧
-        (LP.symm q.1, (Complex.equivRealProdCLM q.2.1, (extChartAt I α).symm (L.symm q.2.2))) ∈
-          W} :=
-  contDiffOn_const.clm_comp
-    ((((contDiffOn_const.smulRight (ω.contDiffOn_hamiltonianVectorFieldInChartAt hn α hXs)).add
-        (contDiffOn_const.smulRight (ω.contDiffOn_hamiltonianVectorFieldInChartAt hn α hXt))).comp
-      (LP.chartTransportEquiv L).contDiff.contDiffOn (mapsTo_preimage _ _)).clm_comp
-      contDiffOn_const)
-
-/-- **Coordinate Floer equation under linear chart transport.** For any map `v : ℝ × ℝ → E`, its
-transported coordinate expression `w = fun z ↦ L (v (Complex.equivRealProdCLM z))` satisfies the
-transported Floer equation with data `(transportedAlmostComplexInChartAt,
-transportedHamiltonianOneFormInChartAt)` at `y` if and only if `v` satisfies the chart Floer
-equation at `Complex.equivRealProdCLM y`. -/
-theorem transportedAlmostComplexInChartAt_fderiv_comp_equivRealProdCLM_sub_iff
-    (ω : SmoothTwoForm I M) (α : M) (LP : P ≃L[ℝ] P') (L : E ≃L[ℝ] E')
-    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Ks Kt : P → ℝ × ℝ → M → ℝ} (p : P) (v : ℝ × ℝ → E) (y : ℂ) :
-    let w : ℂ → E' := fun z ↦ L (v (Complex.equivRealProdCLM z))
-    fderiv ℝ w y Complex.I -
-        ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt (LP p) (y, w y) Complex.I =
-      I.transportedAlmostComplexInChartAt α LP L J (LP p) (y, w y)
-        (fderiv ℝ w y 1 -
-          ω.transportedHamiltonianOneFormInChartAt α LP L Ks Kt (LP p) (y, w y) 1) ↔
-    fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineImag -
-        ω.hamiltonianVectorFieldInChartAt α (Kt p)
-          (Complex.equivRealProdCLM y, v (Complex.equivRealProdCLM y)) =
-      Floer.almostComplexInChartAt I α (J p)
-          (Complex.equivRealProdCLM y, v (Complex.equivRealProdCLM y))
-        (fderiv ℝ v (Complex.equivRealProdCLM y) stdComplexLineReal -
-          ω.hamiltonianVectorFieldInChartAt α (Ks p)
-            (Complex.equivRealProdCLM y, v (Complex.equivRealProdCLM y))) := by
-  dsimp only
-  simp only [L.fderiv_comp_equivRealProdCLM_apply, equivRealProdCLM_one, equivRealProdCLM_I,
-    transportedHamiltonianOneFormInChartAt_one, transportedHamiltonianOneFormInChartAt_I,
-    Floer.transportedAlmostComplexInChartAt_apply, ContinuousLinearEquiv.symm_apply_apply,
-    ← map_sub]
-  exact L.injective.eq_iff
-
-end SmoothTwoForm
-
-end ChartTransport
 
 end TauCeti
 
