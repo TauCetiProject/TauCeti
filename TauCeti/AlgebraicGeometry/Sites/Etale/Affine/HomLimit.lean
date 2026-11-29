@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.AffinePseudofunctor
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Pseudofunctor
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.StageHom
 
