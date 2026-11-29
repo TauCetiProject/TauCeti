@@ -124,9 +124,8 @@ theorem mem_differentialOperators_of_forall_apply_eq_sum {m : ℕ}
   rw [list_prod_smulCommutator_apply_of_forall_apply_eq_sum _ A hD]
   refine Finset.sum_eq_zero fun j hj ↦ ?_
   -- `∇ʲ` has order at most `j ≤ m`, so its `(m + 1)`-fold commutators vanish.
-  rw [mem_differentialOperators_iff_forall_list_prod.1 (differentialOperators_mono
-    (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-    (iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j)) f]
+  rw [list_prod_smulCommutator_iteratedCovariantDerivativeLinearMap_eq_zero covT cov
+    (Finset.mem_range.1 hj) f]
   simp
 
 variable [FiniteDimensional ℝ F] {x : M}
@@ -155,10 +154,8 @@ theorem sectionCommutatorSymbol_eq_of_forall_apply_eq_sum {m : ℕ}
     Finset.sum_range_succ, add_eq_right]
   refine Finset.sum_eq_zero fun j hj ↦ ?_
   -- For `j < m`, `∇ʲ` has order at most `m - 1`, so its `m`-fold commutators vanish.
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_range.1 hj)
-  rw [mem_differentialOperators_iff_forall_list_prod.1 (differentialOperators_mono
-    (Nat.le_add_right j k)
-    (iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j)) f]
+  rw [list_prod_smulCommutator_iteratedCovariantDerivativeLinearMap_eq_zero covT cov
+    (Finset.mem_range.1 hj) f]
   simp
 
 /-- **The commutator symbol of `∑_{j ≤ m} A_j ∘ ∇ʲ` with a symmetric top coefficient.** If an

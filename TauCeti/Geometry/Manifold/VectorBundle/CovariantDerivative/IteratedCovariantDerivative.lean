@@ -298,6 +298,16 @@ theorem iteratedCovariantDerivativeLinearMap_mem_differentialOperators (j : ℕ)
     exact differentialOperators_mono (add_comm 1 j).le (comp_mem_differentialOperators
       (totalCovariantDerivativeLinearMap_mem_differentialOperators_one covT cov j) ih)
 
+/-- The `n`-fold commutators of `∇ʲ` with multiplication by functions vanish for `n > j`. -/
+theorem list_prod_smulCommutator_iteratedCovariantDerivativeLinearMap_eq_zero {j n : ℕ}
+    (hjn : j < n) (f : Fin n → C^∞⟮I, M; ℝ⟯) :
+    (List.ofFn fun i ↦ smulCommutator ℝ (f i)).prod
+      (iteratedCovariantDerivativeLinearMap covT cov j) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hjn
+  exact mem_differentialOperators_iff_forall_list_prod.1 (differentialOperators_mono
+    (Nat.le_add_right j k) (iteratedCovariantDerivativeLinearMap_mem_differentialOperators
+      covT cov j)) f
+
 /-! ### Principal symbols -/
 
 variable [FiniteDimensional ℝ F] {x : M}
@@ -361,6 +371,7 @@ theorem sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap_apply
 covectors: `[⋯[∇ʲ, ξ₁], …, ξ_j] v = ∑_τ ξ_{τ 1} ⊗ ⋯ ⊗ ξ_{τ j} ⊗ v`, evaluated as the permanent of
 the matrix `(ξᵢ(u_k))` times `v`. Like the principal symbol, it does not depend on the connections.
 -/
+@[simp]
 theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply
     (hx : I.IsInteriorPoint x) (j : ℕ) (ξ : Fin j → TangentSpace I x →L[ℝ] ℝ) (v : V x)
     (u : Fin j → TangentSpace I x) :
@@ -378,7 +389,7 @@ theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply
       LinearMap.applyₗ v
   -- Evaluation of covectors at `u k`.
   let evu (k : Fin j) : (TangentSpace I x →L[ℝ] ℝ) →ₗ[ℝ] ℝ :=
-    { toFun η := η (u k), map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    (ContinuousLinearMap.applyₗ ℝ (RingHom.id ℝ) (u k)).toLinearMap
   let R : MultilinearMap (RingHom.id ℝ) (fun _ : Fin j ↦ TangentSpace I x →L[ℝ] ℝ) (V x) :=
     ∑ τ : Equiv.Perm (Fin j),
       (((MultilinearMap.mkPiAlgebra ℝ (Fin j) ℝ).compLinearMap evu).domDomCongr τ).smulRight v
@@ -414,8 +425,7 @@ theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap (hx : I.IsI
       ∑ τ : Equiv.Perm (Fin j),
         (ContinuousMultilinearMap.mkPiRing ℝ (Fin j) v).compContinuousLinearMap (ξ ∘ τ) := by
   ext u
-  simp [sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply, Matrix.permanent,
-    Finset.sum_smul]
+  simp [Matrix.permanent, Finset.sum_smul]
 
 end Smooth
 
