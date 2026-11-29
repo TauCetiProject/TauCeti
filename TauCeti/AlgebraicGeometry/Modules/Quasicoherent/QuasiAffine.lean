@@ -29,12 +29,13 @@ The generation statement is the quasi-affine case of
 taken to be the structure sheaf.
 
 The results use Tau Ceti's `eventually_exists_generatingSections_tensor_tensorPow` and
-`exists_isFinitePresentation_restrict_iso`, together with Mathlib's open immersion `Scheme.toSpecΓ`.
+`exists_isFinitePresentation_restrict_iso`, together with Mathlib's open immersion `Scheme.toSpecΓ`
+and `Scheme.Modules.presentationRestrict`.
 -/
 
 public section
 
-open CategoryTheory Limits MonoidalCategory TopologicalSpace
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 universe u
 
@@ -74,15 +75,12 @@ theorem exists_isFinite_presentation_of_isQuasiAffine (M : X.Modules)
     ∃ P : M.Presentation, P.IsFinite := by
   obtain ⟨N, _, ⟨e⟩⟩ := exists_isFinitePresentation_restrict_iso X.toSpecΓ M
   obtain ⟨P, hP⟩ := N.exists_isFinite_presentation_of_isAffine
-  let F : SheafOfModules _ ⥤ SheafOfModules X.ringCatSheaf := restrictFunctor X.toSpecΓ
-  have : PreservesColimitsOfSize.{u, u} F :=
-    (restrictAdjunction X.toSpecΓ).leftAdjoint_preservesColimits
+  let Q := presentationRestrict X.toSpecΓ P
+  have : Q.IsFinite := by
+    apply +allowSynthFailures SheafOfModules.Presentation.isFinite_map
   -- View the restriction isomorphism in the category used by presentations.
-  let p : F.obj N ⟶ M := e.hom
+  let p : Quiver.Hom (V := SheafOfModules X.ringCatSheaf) (N.restrict X.toSpecΓ) M := e.hom
   have : IsIso p := e.isIso_hom
-  let Q := P.map F (restrictUnitIso X.toSpecΓ).symm
-  refine ⟨Q.ofIsIso p, ?_⟩
-  apply +allowSynthFailures SheafOfModules.instIsFiniteOfIsIso
-  exact P.isFinite_map F _
+  exact ⟨Q.ofIsIso p, SheafOfModules.instIsFiniteOfIsIso p Q⟩
 
 end AlgebraicGeometry.Scheme.Modules
