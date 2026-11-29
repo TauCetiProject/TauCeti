@@ -141,4 +141,20 @@ theorem norm_residueClassTailNumerator_empty_le (a : (ZMod q)ˣ) {z : ℂ} {M : 
     gcongr
     exact norm_LFunctionResidueClassAux_le (a : ZMod q) h₀ h)
 
+/-- Bound the weighted continued tail by the weighted residue `‖G‖ * (q.totient : ℝ)⁻¹`
+plus `‖z‖` times the contributions from the weighted logarithmic derivative bound and the
+weighted Dirichlet polynomial over the removed indices. -/
+theorem norm_mul_residueClassTailNumerator_le (a : (ZMod q)ˣ) (S : Finset ℕ) (G : ℂ)
+    {z : ℂ} {M : ℝ} (h₀ : ‖logDeriv (LFunctionTrivChar₁ q) (1 + z)‖ ≤ M)
+    (h : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖logDeriv χ.LFunction (1 + z)‖ ≤ M) :
+    ‖G * residueClassTailNumerator a S z‖ ≤
+      ‖G‖ * ((q.totient : ℝ)⁻¹ + ‖z‖ * M) +
+        ‖z‖ * ‖G * ∑ n ∈ S,
+          LSeries.term (fun m ↦ (residueClass (a : ZMod q) m : ℂ)) (1 + z) n‖ := by
+  rw [residueClassTailNumerator_eq_empty_sub, mul_sub, mul_left_comm G z]
+  refine (norm_sub_le ..).trans (add_le_add ?_ ?_)
+  · rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (norm_residueClassTailNumerator_empty_le a h₀ h) (norm_nonneg G)
+  · exact norm_mul_le _ _
+
 end ArithmeticFunction.vonMangoldt
