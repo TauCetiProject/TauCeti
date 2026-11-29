@@ -36,9 +36,10 @@ For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
-`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), and evaluating
-`1 - C c * P` at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)`
-(`Polynomial.one_sub_aeval_one_sub_C_mul`).
+`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
+at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)` (`Polynomial.one_sub_aeval_one_sub_C_mul`),
+and evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
+(`Polynomial.aeval_one_sub_C_mul_X_pow`).
 
 An element of an algebra killed by a polynomial whose constant coefficient maps to a unit in the
 algebra is a unit (`Polynomial.isUnit_of_aeval_eq_zero`).
@@ -184,6 +185,12 @@ theorem isUnit_of_aeval_eq_zero {R A : Type*} [CommSemiring R] [Semiring A] [Alg
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (u : A) (c : R) (P : R[X]) :
     1 - aeval u (1 - C c * P) = c • aeval u P := by
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`. -/
+theorem aeval_one_sub_C_mul_X_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (w : A) (a : R) (n : ℕ) :
+    aeval w ((1 - C a * X) ^ n) = (1 - a • w) ^ n := by
   simp [Algebra.algebraMap_eq_smul_one]
 
 /-- Evaluation at `a : R` yields a scalar tower `R → R[X] → C`. -/

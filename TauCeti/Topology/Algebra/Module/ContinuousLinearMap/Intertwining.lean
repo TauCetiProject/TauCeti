@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.End.Aeval
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.LinearAlgebra.End.Split
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Intertwining linear maps
@@ -196,15 +197,6 @@ theorem aeval_comp_comp_of_retract {i : M →L[R] N} {r : N →L[R] M}
   simp only [map_mul, Polynomial.aeval_X, mul_def, comp_assoc]
   rw [← hQ]
 
-private theorem ker_aeval_units_smul {R M : Type*} [CommSemiring R]
-    [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
-    [ContinuousConstSMul R M] (u : M →L[R] M) (c : Rˣ) (P : Polynomial R) :
-    LinearMap.ker ((Polynomial.aeval u (c • P) : M →L[R] M) : M →ₗ[R] M) =
-      LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) := by
-  ext x
-  simp only [Units.smul_def, map_smul, LinearMap.mem_ker, coe_coe, smul_apply,
-    c.isUnit.smul_eq_zero]
-
 private theorem aeval_eq_aeval_X_mul_divX_add_one {R W : Type*} [CommSemiring R]
     [TopologicalSpace W] [AddCommGroup W] [Module R W] [IsTopologicalAddGroup W]
     [ContinuousConstSMul R W] (w : W →L[R] W) {Q : Polynomial R}
@@ -259,12 +251,23 @@ noncomputable def kerAevalEquivOfRetract {i : M →L[R] N} {r : N →L[R] M}
       LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) :=
   { toLinearEquiv :=
       ((LinearEquiv.ofEq _ _
-          ((ker_aeval_units_smul (i.comp (u.comp r)) hP.unit⁻¹ P).symm.trans
+          ((show LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) :
+              N →L[R] N) : N →ₗ[R] N) =
+              LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N)
+            from by
+              rw [Units.smul_def, map_smul, toLinearMap_smul]
+              exact LinearMap.ker_units_smul ((Polynomial.aeval (i.comp (u.comp r)) P :
+                N →L[R] N) : N →ₗ[R] N) hP.unit⁻¹).symm.trans
             (congrArg LinearMap.ker (aeval_eq_splitEnd hri u hP)))).trans
         (LinearMap.kerSplitEndEquiv r.toLinearMap i.toLinearMap
           ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
           ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M))).trans
-        (LinearEquiv.ofEq _ _ (ker_aeval_units_smul u hP.unit⁻¹ P))
+        (LinearEquiv.ofEq _ _
+          (show LinearMap.ker ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M) =
+              LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) from by
+            rw [Units.smul_def, map_smul, toLinearMap_smul]
+            exact LinearMap.ker_units_smul ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M)
+              hP.unit⁻¹))
     continuous_toFun := continuous_induced_rng.2 <|
       (r.continuous.comp continuous_subtypeVal).congr fun x ↦ by
         simp [LinearMap.coe_kerSplitEndEquiv_apply]

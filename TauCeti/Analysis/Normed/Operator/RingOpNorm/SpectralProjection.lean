@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm.Banach
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Ring.SpectralIdempotent
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -142,12 +143,6 @@ theorem of_le (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
     IsSpectralProjection u C n E :=
   { hE with pow_mul_eq_zero := pow_mul_eq_zero_of_le hn hE.pow_mul_eq_zero }
 
-omit [TauCeti.NormedRing.IsTate R] in
-private theorem units_smul_mul_inv (c : Rˣ) (A B : M →L[R] M) :
-    (c • A) * (c⁻¹ • B) = A * B := by
-  rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm]
-  simp
-
 /-- Scaling the spectral operator `C` by a unit of the coefficient ring preserves spectral
 projections. -/
 theorem units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ) :
@@ -156,8 +151,8 @@ theorem units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ) :
   refine ⟨hE.isIdempotentElem, hE.commute, hE.mem_closure_adjoin, ?_,
     ⟨c⁻¹ • w, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [Units.smul_def, smul_pow, smul_mul_assoc, hE.pow_mul_eq_zero, smul_zero]
-  · rw [units_smul_mul_inv, hw₁]
-  · simpa only [inv_inv] using (units_smul_mul_inv c⁻¹ w C).trans hw₂
+  · rw [Units.smul_mul_inv_smul, hw₁]
+  · simpa only [inv_inv] using (Units.smul_mul_inv_smul c⁻¹ w C).trans hw₂
   · rw [Units.smul_def, mul_smul_comm, hw₃, smul_zero]
   · rw [Units.smul_def, smul_mul_assoc, hw₄, smul_zero]
   · rw [Units.smul_def]
@@ -261,7 +256,7 @@ theorem inverse_congr {u' C' : M →L[R] M} {k : ℕ}
 theorem inverse_units_smul_spectral (hE : IsSpectralProjection u C h E) (c : Rˣ) :
     (hE.units_smul_spectral c).inverse = c⁻¹ • hE.inverse := by
   refine ((hE.units_smul_spectral c).eq_inverse ?_ ?_).symm
-  · rw [units_smul_mul_inv, hE.spectral_mul_inverse]
+  · rw [Units.smul_mul_inv_smul, hE.spectral_mul_inverse]
   · rw [Units.smul_def, mul_smul_comm, hE.mul_inverse_eq_zero, smul_zero]
 
 /-- The complementary inverse takes values in the kernel of the spectral projection. -/

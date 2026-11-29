@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.PowerSeries.Entire.Eval
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Division
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -719,9 +720,7 @@ variable {R : Type*} [NormedCommRing R] [CompleteSpace R]
 omit [CompleteSpace R] in
 private theorem coe_inv_unit_smul_mul_unit_smul (hp : IsUnit p.leadingCoeff) (x : R⟦X⟧) :
     ((hp.unit⁻¹ • p : Polynomial R) : R⟦X⟧) * (hp.unit • x) = (p : R⟦X⟧) * x := by
-  have hcoe : ((hp.unit⁻¹ • p : Polynomial R) : R⟦X⟧) = hp.unit⁻¹ • (p : R⟦X⟧) := by
-    simp [Units.smul_def]
-  rw [hcoe, smul_mul_smul_comm, inv_mul_cancel, one_smul]
+  simpa [Units.smul_def] using Units.smul_mul_inv_smul hp.unit⁻¹ (p : R⟦X⟧) x
 
 /-- An entire series admits division by a polynomial with invertible leading coefficient,
 with entire quotient and polynomial remainder of degree less than the divisor. No ultrametric
