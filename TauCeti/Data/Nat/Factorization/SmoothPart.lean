@@ -51,6 +51,12 @@ theorem smoothPart_pos (m k : ℕ) : 0 < m.smoothPart k :=
 @[simp] theorem one_smoothPart (k : ℕ) : (1 : ℕ).smoothPart k = 1 :=
   eq_of_factorization_eq' (smoothPart_pos 1 k).ne' one_ne_zero (by simp [Finsupp.filter_zero])
 
+/-- Raising the cutoff from `k` to `k + 1` multiplies the smooth part by the full power at `k`. -/
+theorem smoothPart_succ (m k : ℕ) :
+    m.smoothPart (k + 1) = k ^ m.factorization k * m.smoothPart k := by
+  simp only [smoothPart, Finset.range_add_one,
+    TauCeti.Nat.prodPrimePow_insert Finset.notMem_range_self]
+
 /-- The smooth part as a product of full prime powers. -/
 theorem smoothPart_eq_prod_primeFactors (m k : ℕ) :
     m.smoothPart k = ∏ p ∈ m.primeFactors with p < k, p ^ m.factorization p := by

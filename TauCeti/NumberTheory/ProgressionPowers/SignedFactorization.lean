@@ -29,7 +29,6 @@ namespace TauCeti.ProgressionPowers
 
 /-- The signed factorizations `n + i*d = Aᵢ zᵢ^ℓ` with positive `k`-smooth coefficients
 and nonzero roots supported on primes at least `k`. -/
-@[mk_iff]
 structure IsSignedFactorization (n d : ℤ) (k ℓ : ℕ) (A : Fin k → ℕ) (z : Fin k → ℤ) : Prop where
   smooth : ∀ i, A i ∈ k.smoothNumbers
   root_ne_zero : ∀ i, z i ≠ 0
@@ -66,6 +65,23 @@ theorem IsSignedFactorization.le_of_prime_dvd_natAbs_root
     (hp : p.Prime) (hd : p ∣ (z i).natAbs) : k ≤ p :=
   h.le_of_mem_primeFactors_root i p (Nat.mem_primeFactors.mpr ⟨hp, hd, Int.natAbs_ne_zero.mpr
     (h.root_ne_zero i)⟩)
+
+/-- Signed factorization is equivalent to the term equations with positive coefficients,
+nonzero roots, and the prime-divisor cutoff bounds on both factors. -/
+theorem isSignedFactorization_iff :
+    IsSignedFactorization n d k ℓ A z ↔
+      ∀ i : Fin k, 0 < A i ∧ z i ≠ 0 ∧ n.progressionTerm d i = (A i : ℤ) * z i ^ ℓ ∧
+        (∀ p, p.Prime → p ∣ A i → p < k) ∧
+        (∀ p, p.Prime → p ∣ (z i).natAbs → k ≤ p) := by
+  constructor
+  · intro h i
+    exact ⟨h.coeff_pos i, h.root_ne_zero i, h.term_eq i, fun _ ↦ h.lt_of_prime_dvd_coeff,
+      fun _ ↦ h.le_of_prime_dvd_natAbs_root⟩
+  · intro h
+    simp only [forall_and] at h
+    obtain ⟨_, hz, hterm, hsmall, hlarge⟩ := h
+    exact ⟨fun i ↦ Nat.mem_smoothNumbers'.mpr (hsmall i), hz, hterm, fun i p hp ↦
+      hlarge i p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)⟩
 
 /-- For a nonzero exponent, a prime at or above the cutoff divides the absolute term
 exactly when it divides the absolute root. -/
