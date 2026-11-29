@@ -179,7 +179,7 @@ theorem topologicalClosure_map_eq_of_exists_star_ne [T2Space S] [Infinite K]
     (h2 : (2 : K) ≠ 0) (hstar : ∃ x : K, star x ≠ x) (hA : A.IsHermitian) (hA' : IsUnit A) :
     ((unitaryGroupOf A).map (GeneralLinearGroup.map f)).topologicalClosure =
       unitaryGroupOf (A.map f) := by
-  have := Unitary.infinite_of_exists_star_ne hstar
+  have := TauCeti.infinite_unitary_of_exists_star_ne hstar
   exact topologicalClosure_map_eq e hf hfstar h2 hA hA'
 
 end unitaryGroupOf

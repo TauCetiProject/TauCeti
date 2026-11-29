@@ -27,17 +27,19 @@ lets a scalar translate avoid the complement of a Cayley chart.
 
 ## Main results
 
-* `selfAdjoint.infinite_of_exists_star_ne`: an infinite commutative ring without zero divisors
-  whose involution is not the identity has infinitely many self-adjoint elements.
-* `Unitary.infinite_of_exists_star_ne`: an infinite field whose involution is not the identity
-  has infinitely many unitary elements.
+* `TauCeti.infinite_selfAdjoint_of_exists_star_ne`: an infinite commutative ring without zero
+  divisors whose involution is not the identity has infinitely many self-adjoint elements.
+* `TauCeti.infinite_unitary_of_exists_star_ne`: an infinite field whose involution is not the
+  identity has infinitely many unitary elements.
 -/
 
 public section
 
+namespace TauCeti
+
 /-- An infinite commutative ring without zero divisors whose involution is not the identity has
 infinitely many self-adjoint elements. -/
-theorem selfAdjoint.infinite_of_exists_star_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
+theorem infinite_selfAdjoint_of_exists_star_ne {R : Type*} [CommRing R] [NoZeroDivisors R]
     [StarRing R] [Infinite R] (h : ∃ z : R, star z ≠ z) : Infinite (selfAdjoint R) := by
   obtain ⟨z, hz⟩ := h
   -- An element `x` is determined by the self-adjoint elements `x + star x` and
@@ -52,13 +54,11 @@ theorem selfAdjoint.infinite_of_exists_star_ne {R : Type*} [CommRing R] [NoZeroD
   have : Infinite (selfAdjoint R × selfAdjoint R) := Infinite.of_injective _ hinj
   exact (infinite_prod.mp inferInstance).elim And.left And.right
 
-namespace Unitary
-
 /-- **An infinite field whose involution is not the identity has infinitely many unitary
 elements**, in every characteristic. -/
-theorem infinite_of_exists_star_ne {K : Type*} [Field K] [Infinite K] [StarRing K]
+theorem infinite_unitary_of_exists_star_ne {K : Type*} [Field K] [Infinite K] [StarRing K]
     (h : ∃ z : K, star z ≠ z) : Infinite (unitary K) := by
-  have := selfAdjoint.infinite_of_exists_star_ne h
+  have := infinite_selfAdjoint_of_exists_star_ne h
   obtain ⟨z, hz⟩ := h
   have hden : ∀ m : selfAdjoint K, (m : K) + star z ≠ 0 := by
     intro m hm
@@ -72,7 +72,7 @@ theorem infinite_of_exists_star_ne {K : Type*} [Field K] [Infinite K] [StarRing 
     simpa only [star_add, selfAdjoint.star_val_eq, star_zero] using congrArg star hm
   have hmem : ∀ m : selfAdjoint K, ((m : K) + z) / (m + star z) ∈ unitary K := by
     intro m
-    rw [mem_iff_star_mul_self]
+    rw [Unitary.mem_iff_star_mul_self]
     simp only [star_div₀, star_add, selfAdjoint.star_val_eq, star_star]
     field_simp [hnum m, hden m]
   -- The quotients `(m + z) / (m + star z)` are pairwise distinct.
@@ -82,4 +82,4 @@ theorem infinite_of_exists_star_ne {K : Type*} [Field K] [Infinite K] [StarRing 
   rw [div_eq_div_iff (hden m) (hden m')] at h
   exact Subtype.ext (mul_left_cancel₀ (sub_ne_zero.mpr hz.symm) (by linear_combination -h))
 
-end Unitary
+end TauCeti
