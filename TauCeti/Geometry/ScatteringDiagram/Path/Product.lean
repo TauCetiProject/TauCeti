@@ -179,7 +179,7 @@ theorem crossingEventProduct_mul (ν : ι → V →ₗ[ℝ] ℝ) (a c : ι → G
 
 /-- Reversing a segment inverts each combined event and reflects its time. -/
 theorem crossingEventProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) (t : ℝ) :
     crossingEventProduct ν label hcomm (Quiver.reverse e) t =
       (crossingEventProduct ν label hcomm e (1 - t))⁻¹ := by
@@ -274,7 +274,7 @@ theorem map_segmentPathProduct (f : G →* K) (e : x ⟶ y) :
 /-- Reversal inverts segment transport, including simultaneous crossings. -/
 @[simp]
 theorem segmentPathProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (e : x ⟶ y) :
     segmentPathProduct ν label hcomm (Quiver.reverse e) =
       (segmentPathProduct ν label hcomm e)⁻¹ := by
@@ -395,7 +395,7 @@ theorem exists_vertices_eq_cons_wallPathProduct_eq
 /-- Reversing every segment reverses the total transport. -/
 @[simp]
 theorem wallPathProduct_reverse
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (p : AdmissiblePLPath x y) :
     p.reverse.wallPathProduct ν label hcomm = (p.wallPathProduct ν label hcomm)⁻¹ := by
   induction p with

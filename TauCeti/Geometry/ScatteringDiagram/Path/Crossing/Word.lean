@@ -266,17 +266,17 @@ theorem segmentCrossingWord_self (ν : C.walls → V →ₗ[ℝ] ℝ) (e : x ⟶
     Set.eq_empty_iff_forall_notMem.mpr fun ⟨P, t⟩ hP =>
       x.notMem P (by simpa using ((mem_crossings x x P t).mp hP).2)
 
-/-- Reversing a segment inverts its crossing word, for coorientations whose kernels are the
-wall directions. -/
+/-- Reversing a segment inverts its crossing word if each coorientation's kernel lies in
+its wall's direction. -/
 @[simp]
 theorem segmentCrossingWord_reverse (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, LinearMap.ker (ν P) = (affineSpan ℝ (P : Set V)).direction) (e : x ⟶ y) :
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction) (e : x ⟶ y) :
     C.segmentCrossingWord ν (Quiver.reverse e) = (C.segmentCrossingWord ν e)⁻¹ := by
   have hl : (C.orderedCrossings e).map (fun a => C.crossingLetter ν y x a.1) =
       (C.orderedCrossings e).map (fun a => (C.crossingLetter ν x y a.1)⁻¹) := by
     refine List.map_congr_left fun a ha => C.crossingLetter_swap ν a.1 ?_
     exact e.down.apply_sub_ne_zero_of_mem_crossings
-      ((C.mem_orderedCrossings e a).mp ha) (hν a.1).le
+      ((C.mem_orderedCrossings e a).mp ha) (hν a.1)
   simp only [segmentCrossingWord_def, orderedCrossings_reverse, List.map_reverse,
     List.reverse_reverse, List.map_map, Function.comp_def]
   rw [hl, List.prod_inv_reverse]
@@ -476,11 +476,11 @@ theorem crossingWord_comp (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z)
     (p.comp q).crossingWord ν = q.crossingWord ν * p.crossingWord ν := by
   simp only [crossingWord, weight_comp, MulOpposite.unop_mul]
 
-/-- Reversing a path inverts its crossing word, for coorientations whose kernels are the wall
-directions. -/
+/-- Reversing a path inverts its crossing word if each coorientation's kernel lies in
+its wall's direction. -/
 @[simp]
 theorem crossingWord_reverse (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, LinearMap.ker (ν P) = (affineSpan ℝ (P : Set V)).direction) :
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction) :
     p.reverse.crossingWord ν = (p.crossingWord ν)⁻¹ := by
   induction p with
   | nil => simp [Quiver.Path.reverse]
