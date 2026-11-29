@@ -43,29 +43,6 @@ variable {R : Type w} [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C]
   (ev : (𝟙_ C ⟶ 𝟙_ C) →ₗ[R] R)
   (hmul : ∀ a b : 𝟙_ C ⟶ 𝟙_ C, ev (a ≫ b) = ev a * ev b)
 
-/-- Placing a unit state beside a state acts by its evaluation after the left unitor. -/
-theorem stateMap_leftUnitor_stateTensor {Y : C} (x : State (𝟙_ C) ev (𝟙_ C))
-    (y : State (𝟙_ C) ev Y) :
-    stateMap (𝟙_ C) ev (λ_ Y).hom (stateTensor ev (𝟙_ C) Y x y) =
-      unitEvaluation (𝟙_ C) ev hmul x • y := by
-  obtain ⟨a, rfl⟩ := (radical (𝟙_ C) ev (𝟙_ C)).mkQ_surjective x
-  rw [Submodule.mkQ_apply, unitEvaluation_mk]
-  conv_lhs => rw [mk_unit (𝟙_ C) ev hmul a]
-  simp only [map_smul, LinearMap.smul_apply, stateTensor_unit_left]
-
-include hmul in
-/-- Testing the first tensor factor contracts it to the outgoing pairing scalar. -/
-theorem stateMap_tensor_test_left {X Y : C} (b : X ⟶ 𝟙_ C)
-    (x : State (𝟙_ C) ev X) (y : State (𝟙_ C) ev Y) :
-    stateMap (𝟙_ C) ev (b ▷ Y ≫ (λ_ Y).hom) (stateTensor ev X Y x y) =
-      statePairing (𝟙_ C) ev X x b • y := by
-  rw [stateMap_comp, LinearMap.comp_apply]
-  have ht := stateTensor_naturality ev b (𝟙 Y) x y
-  simp only [stateMap_id, LinearMap.id_apply, tensorHom_id] at ht
-  rw [← ht, stateMap_leftUnitor_stateTensor ev hmul]
-  obtain ⟨a, rfl⟩ := (radical (𝟙_ C) ev X).mkQ_surjective x
-  simp
-
 private def tensorInverse {X : C} {ι : Type*} (s : Finset ι)
     (a : ι → (𝟙_ C ⟶ X)) (b : ι → (X ⟶ 𝟙_ C)) (Y : C) :
     State (𝟙_ C) ev (X ⊗ Y) →ₗ[R] State (𝟙_ C) ev X ⊗[R] State (𝟙_ C) ev Y :=
@@ -134,7 +111,7 @@ def tensorEquivOfIdEqSum {X : C} {ι : Type*} (s : Finset ι)
     tensorEquivOfIdEqSum ev hmul s a b h Y z = tensorComparison ev X Y z := (rfl)
 
 /-- The inverse tensor comparison uses the outgoing maps and fillings of the resolution. -/
-theorem tensorEquivOfIdEqSum_symm_apply {X : C} {ι : Type*} (s : Finset ι)
+@[simp] theorem tensorEquivOfIdEqSum_symm_apply {X : C} {ι : Type*} (s : Finset ι)
     (a : ι → (𝟙_ C ⟶ X)) (b : ι → (X ⟶ 𝟙_ C))
     (h : ∑ i ∈ s, b i ≫ a i = 𝟙 X) (Y : C) (z : State (𝟙_ C) ev (X ⊗ Y)) :
     (tensorEquivOfIdEqSum ev hmul s a b h Y).symm z =
@@ -167,6 +144,13 @@ def stateFunctorMonoidalOfIdEqSum
     exact (unitEquiv (𝟙_ C) ev hmul hone).symm.toModuleIso.isIso_hom
   letI (X Y : C) : IsIso (Functor.LaxMonoidal.μ (stateFunctor (𝟙_ C) ev) X Y) := by
     obtain ⟨n, a, b, hab⟩ := h X
+    have he : (tensorEquivOfIdEqSum ev hmul Finset.univ a b hab Y).toModuleIso.hom =
+        Functor.LaxMonoidal.μ (stateFunctor (𝟙_ C) ev) X Y := by
+      apply ModuleCat.hom_ext
+      ext z
+      simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, stateFunctor_μ,
+        LinearEquiv.coe_coe, tensorEquivOfIdEqSum_apply]
+    rw [← he]
     exact (tensorEquivOfIdEqSum ev hmul Finset.univ a b hab Y).toModuleIso.isIso_hom
   exact (Functor.CoreMonoidal.ofLaxMonoidal (stateFunctor (𝟙_ C) ev)).toMonoidal
 
