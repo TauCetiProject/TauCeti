@@ -15,6 +15,8 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 For a scheme with an explicit structure morphism `π : X ⟶ Spec R`, sections over each open
 carry an `R`-algebra structure, and restriction maps are algebra homomorphisms. These algebra
 structures are supplied explicitly and can be installed locally, without a global instance.
+The named structures `Scheme.absoluteOver` and `Scheme.Hom.absoluteIsOver` similarly put every
+scheme and morphism over the terminal spectrum `Spec (ULift ℤ)`, for absolute constructions.
 
 For commutative `R`-algebras `A` and `B`, the scheme `Spec B` is a scheme over `Spec R` through
 Mathlib's `AlgebraicGeometry.specOverSpec`. This file identifies the morphisms
@@ -70,6 +72,29 @@ public section
 open _root_.AlgebraicGeometry CategoryTheory Opposite
 
 universe u
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The canonical structure of a scheme over the terminal spectrum `Spec (ULift ℤ)`.
+Install this named structure locally when working with absolute constructions. -/
+@[instance_reducible]
+noncomputable def absoluteOver (X : Scheme.{u}) : X.Over (Spec (.of (ULift.{u} ℤ))) :=
+  ⟨specULiftZIsTerminal.from X⟩
+
+/-- The absolute structure morphism is the unique morphism to the terminal spectrum. -/
+@[simp]
+theorem absoluteOver_over (X : Scheme.{u}) :
+    CategoryTheory.over _ _ X.absoluteOver = specULiftZIsTerminal.from X :=
+  (rfl)
+
+end AlgebraicGeometry.Scheme
+
+attribute [local instance] Scheme.absoluteOver
+
+/-- Every scheme morphism respects the canonical structures over `Spec (ULift ℤ)`. -/
+theorem AlgebraicGeometry.Scheme.Hom.absoluteIsOver {X Y : Scheme.{u}} (f : X ⟶ Y) :
+    f.IsOver (Spec (.of (ULift.{u} ℤ))) :=
+  ⟨specULiftZIsTerminal.hom_ext _ _⟩
 
 namespace AlgebraicGeometry.Scheme.Hom
 

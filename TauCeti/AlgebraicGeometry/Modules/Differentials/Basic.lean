@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 public import TauCeti.Algebra.Category.ModuleCat.Differentials.Presheaf
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The sheaf of relative differentials of a scheme over a ring
@@ -25,7 +26,8 @@ from the constant presheaf `R` to the structure presheaf `𝒪_X`, followed by s
 presheaves of modules. Since sheafification is left adjoint to the inclusion of sheaves of
 modules, the universal property of the presheaf of differentials passes to the sheaf: morphisms
 `Ω_{X/R} ⟶ M` to a sheaf of `𝒪_X`-modules correspond to `R`-derivations `𝒪_X ⟶ M`, by
-composition with `d`.
+composition with `d`. Postcomposition is evaluated on local sections by
+`PresheafOfModulesOfCommRing.Derivation.postcomp_val_d_apply`.
 
 The base is the affine scheme `Spec R`, which covers varieties over a field. Over a general base
 scheme `S` the constant presheaf `R` would be replaced by the inverse image of `𝒪_S`.
@@ -56,11 +58,25 @@ public section
 
 open CategoryTheory AlgebraicGeometry Opposite
 
+universe u v w
+
+namespace PresheafOfModulesOfCommRing.Derivation
+
+/-- Postcomposing a derivation with a morphism of scheme modules acts on local sections
+by the section map of that morphism. -/
+lemma postcomp_val_d_apply {C : Type v} [Category.{w} C]
+    {X : Scheme.{u}} {S : Cᵒᵖ ⥤ CommRingCat.{u}} {F : C ⥤ X.Opens}
+    {α : S ⟶ F.op ⋙ X.presheaf} {M N : X.Modules}
+    (D : PresheafOfModulesOfCommRing.Derivation M.val α) (φ : M ⟶ N)
+    (U : X.Opens) (a : Γ(X, U)) :
+    (D.postcomp φ.val).d (X := op U) a = φ.app U (D.d (X := op U) a) :=
+  (D.postcomp_d_apply φ.val a).trans (Scheme.Modules.Hom.app_apply φ U _).symm
+
+end PresheafOfModulesOfCommRing.Derivation
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
-
-universe u
 
 noncomputable section
 
