@@ -45,6 +45,36 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {a Y : Ω → ℝ} {v : ℝ≥0}
 
+/-- Tilting `gaussianReal 0 v` by the density `exp (c * y - v * c ^ 2 / 2)` and translating back
+by `v * c` preserves it: the tilted integral of the indicator of `B` at `y - v * c` is
+`gaussianReal 0 v B`. -/
+private theorem lintegral_ofReal_exp_mul_indicator_sub_gaussianReal (c : ℝ) {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    ∫⁻ y, ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2)) * B.indicator 1 (y - v * c)
+      ∂gaussianReal 0 v = gaussianReal 0 v B := by
+  have htilt : (gaussianReal 0 v).withDensity
+      (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) =
+      gaussianReal (v * c) v := by
+    have ht := gaussianReal_tilted_mul 0 v c
+    simp only [zero_add, zero_mul, Measure.tilted, integral_exp_mul_gaussianReal, exp_sub] at ht ⊢
+    exact ht
+  have hmap : (gaussianReal (v * c) v).map (fun y ↦ y - v * c) =
+      gaussianReal 0 v := by
+    simpa using (gaussianReal_map_sub_const (μ := (v : ℝ) * c) (v := v) (v * c))
+  calc
+    _ = ∫⁻ y, B.indicator 1 (y - v * c) ∂(gaussianReal 0 v).withDensity
+        (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) := by
+      exact (lintegral_withDensity_eq_lintegral_mul (gaussianReal 0 v)
+        (f := fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) (by fun_prop)
+        (g := fun y ↦ B.indicator 1 (y - v * c))
+        ((measurable_one.indicator hB).comp (by fun_prop))).symm
+    _ = ∫⁻ y, B.indicator 1 y ∂gaussianReal 0 v := by
+      rw [htilt]
+      exact (lintegral_map (measurable_const.indicator hB)
+        (by fun_prop : Measurable fun y : ℝ ↦ y - v * c)).symm.trans
+          (congrArg (fun μ : Measure ℝ ↦ ∫⁻ y, B.indicator 1 y ∂μ) hmap)
+    _ = _ := lintegral_indicator_one hB
+
 /-- **One-step random-drift change of law.** A past event and a corrected Gaussian
 increment factor under the normalized exponential density, even for unbounded
 past-measurable coefficients. -/
@@ -82,29 +112,8 @@ theorem withDensity_exp_inter_preimage_of_indep_gaussian (hm : m ≤ mΩ)
       ENNReal.ofReal (exp (z.1 * z.2 - v * z.1 ^ 2 / 2))).mul
         ((measurable_const.indicator hB).comp (by fun_prop))
   -- For each fixed coefficient, tilt the Gaussian and translate its mean back to zero.
-  have hfreeze (c : ℝ) : ∫⁻ y, F (c, y) ∂gaussianReal 0 v = gaussianReal 0 v B := by
-    have htilt : (gaussianReal 0 v).withDensity
-        (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) =
-        gaussianReal (v * c) v := by
-      have ht := gaussianReal_tilted_mul 0 v c
-      simp only [zero_add, zero_mul, Measure.tilted, integral_exp_mul_gaussianReal, exp_sub] at ht ⊢
-      exact ht
-    have hmap : (gaussianReal (v * c) v).map (fun y ↦ y - v * c) =
-        gaussianReal 0 v := by
-      simpa using (gaussianReal_map_sub_const (μ := (v : ℝ) * c) (v := v) (v * c))
-    calc
-      _ = ∫⁻ y, B.indicator 1 (y - v * c) ∂(gaussianReal 0 v).withDensity
-          (fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) := by
-        exact (lintegral_withDensity_eq_lintegral_mul (gaussianReal 0 v)
-          (f := fun y ↦ ENNReal.ofReal (exp (c * y - v * c ^ 2 / 2))) (by fun_prop)
-          (g := fun y ↦ B.indicator 1 (y - v * c))
-          ((measurable_one.indicator hB).comp (by fun_prop))).symm
-      _ = ∫⁻ y, B.indicator 1 y ∂gaussianReal 0 v := by
-        rw [htilt]
-        exact (lintegral_map (measurable_const.indicator hB)
-          (by fun_prop : Measurable fun y : ℝ ↦ y - v * c)).symm.trans
-            (congrArg (fun μ : Measure ℝ ↦ ∫⁻ y, B.indicator 1 y ∂μ) hmap)
-      _ = _ := lintegral_indicator_one hB
+  have hfreeze (c : ℝ) : ∫⁻ y, F (c, y) ∂gaussianReal 0 v = gaussianReal 0 v B :=
+    lintegral_ofReal_exp_mul_indicator_sub_gaussianReal c hB
   -- Independence gives the product law even after restriction to the past event A.
   have hAB : NullMeasurableSet (A ∩ (fun ω ↦ Y ω - v * a ω) ⁻¹' B) P :=
     (hm A hA).nullMeasurableSet.inter
