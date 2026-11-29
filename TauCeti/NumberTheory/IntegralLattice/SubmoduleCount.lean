@@ -185,6 +185,7 @@ private noncomputable def quotientSplitEquiv {ι : Type*} [Fintype ι] [Decidabl
       {N : ∀ k, Submodule R (X k) // ∏ k, (N k).cardQuot = i} :=
   (((submodulePiEquiv X hscalar).symm.trans (orderIsoMapComap crt.symm).toEquiv).subtypeEquiv
     fun N ↦ by
+      -- The inverse split forms `Submodule.pi Set.univ N` and transports it along `crt.symm`.
       change _ ↔ ((Submodule.pi Set.univ N).map crt.symm.toLinearMap).cardQuot = i
       rw [cardQuot_map_equiv, cardQuot_pi]).symm
 
