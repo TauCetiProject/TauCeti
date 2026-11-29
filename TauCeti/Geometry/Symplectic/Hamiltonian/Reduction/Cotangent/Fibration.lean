@@ -86,8 +86,6 @@ file.
   fibres are the `G_c`-orbits.
 * `TauCeti.CotangentBundle.mpullback_fibrationReductionMap_comp_prod_symplecticForm`: the map
   pulls `pr₁^* ω_B + pr₂^* β_c` back to the canonical symplectic form along the level.
-* `ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`: on a σ-compact
-  manifold a `G_c`-invariant one-form pairing the fundamental vector fields with `-c` exists.
 * `ProperSMul.fibrationReductionMap_eq_fibrationReductionMap_iff_quotientMk`,
   `ProperSMul.image_fibrationReductionMap_preimage_momentMap_quotientMk`: the same for the orbit
   projections of `G` and of `G_c`.
@@ -247,9 +245,9 @@ variable [ContMDiffConstSMul I ∞ G Q]
 
 /-- **The fibration reduction map is invariant under the stabilizer on the level.** Let `ρ` be
 `G`-invariant, with differentials having continuous right inverses and vertical tangent vectors
-the orbit directions, and let `α` pair every fundamental vector field with `-c`. Let `g` lie in the
-coadjoint stabilizer `G_c` of `c`, let `ρ_c` be invariant under `g` and `α` invariant under `g⁻¹`.
-For a covector `z` in `μ⁻¹(c)`, the images of `g • z` and `z` agree. -/
+the orbit directions, and let `α` pair every fundamental vector field with `-c`. Let `ρ_c` be
+invariant under `g` and `α` invariant under `g⁻¹`, as for `g` in the coadjoint stabilizer `G_c` of
+`c`. For a covector `z` in `μ⁻¹(c)`, the images of `g • z` and `z` agree. -/
 theorem fibrationReductionMap_smul
     (hker : ∀ q, (mfderiv I IB ρ q).ker = (InfinitesimalAction.fundamental IG G I Q).orbitTangent q)
     (hinv : ∀ (g : G) q, ρ (g • q) = ρ q) (hρd : ∀ q, MDifferentiableAt I IB ρ q)
@@ -259,24 +257,19 @@ theorem fibrationReductionMap_smul
     (hαg : SmoothForm.mpullback (fun x : Q ↦ g⁻¹ • x) (contMDiff_const_smul g⁻¹) α = α) :
     fibrationReductionMap I IB ρ ρc α (g • z) = fibrationReductionMap I IB ρ ρc α z := by
   refine Prod.ext ?_ ?_
-  · rw [fst_fibrationReductionMap, fst_fibrationReductionMap,
-      ← reductionMap_vectorBundleTranslateDiffeomorph α (g • z),
-      ← reductionMap_vectorBundleTranslateDiffeomorph α z,
-      vectorBundleTranslateDiffeomorph_smul_of_mpullback_inv_smul_eq hαg]
-    exact reductionMap_smul hker hinv hρd hρ
-      ((momentMap_vectorBundleTranslateDiffeomorph_eq_zero_iff hα z).2 hz) g
+  · exact magneticReductionMap_smul_of_mpullback_inv_smul_eq hker hinv hρd hρ hαg hα hz
   · rw [snd_fibrationReductionMap, snd_fibrationReductionMap, proj_smul]
     exact hρc z.proj
 
 /-- **The fibres of the fibration reduction map on the level are the stabilizer orbits.** Let `ρ`
-have differentials with continuous right inverses, vertical tangent vectors the orbit directions
-and fibres the `G`-orbits, let the fibres of `ρ_c` be the orbits of the coadjoint stabilizer `G_c`
+be `G`-invariant, with differentials having continuous right inverses and vertical tangent vectors
+the orbit directions, let the fibres of `ρ_c` be the orbits of the coadjoint stabilizer `G_c`
 of `c`, and let `α` be a `G_c`-invariant one-form pairing every fundamental vector field with `-c`.
 Two covectors in `μ⁻¹(c)` have the same image under the fibration reduction map exactly when they
 lie in one `G_c`-orbit. -/
 theorem fibrationReductionMap_eq_fibrationReductionMap_iff
     (hker : ∀ q, (mfderiv I IB ρ q).ker = (InfinitesimalAction.fundamental IG G I Q).orbitTangent q)
-    (hfib : ∀ q q', ρ q = ρ q' ↔ ∃ g : G, g • q = q') (hρd : ∀ q, MDifferentiableAt I IB ρ q)
+    (hinv : ∀ (g : G) q, ρ (g • q) = ρ q) (hρd : ∀ q, MDifferentiableAt I IB ρ q)
     (hρ : ∀ q, (mfderiv I IB ρ q).HasRightInverse)
     (hfibc : ∀ q q', ρc q = ρc q' ↔
       ∃ g ∈ (Lie.coadjointRepresentation ℝ IG G).stabilizer c, g • q = q')
@@ -286,7 +279,6 @@ theorem fibrationReductionMap_eq_fibrationReductionMap_iff
     (hz : momentMap IG G z = c) (hz' : momentMap IG G z' = c) :
     fibrationReductionMap I IB ρ ρc α z = fibrationReductionMap I IB ρ ρc α z' ↔
       ∃ g ∈ (Lie.coadjointRepresentation ℝ IG G).stabilizer c, g • z = z' := by
-  have hinv : ∀ (g : G) q, ρ (g • q) = ρ q := fun g q ↦ ((hfib _ _).2 ⟨g, rfl⟩).symm
   -- The invariance of the map under an element `g` of the stabilizer.
   have hsmul {g : G} (hg : g ∈ (Lie.coadjointRepresentation ℝ IG G).stabilizer c) :=
     fibrationReductionMap_smul hker hinv hρd hρ hα hz (ρc := ρc)
@@ -347,32 +339,6 @@ theorem image_fibrationReductionMap_preimage_momentMap_quotientMk
 
 variable [ContMDiffConstSMul I ∞ G Q]
 
-/-- **A stabilizer-invariant shift one-form exists at every value.** For a free proper action on a
-σ-compact manifold `Q` and any value `c ∈ 𝔤*`, some one-form `α` on `Q` is invariant under the
-coadjoint stabilizer `G_c` of `c` and pairs every fundamental vector field with `-c`. It is the
-pairing `α = ⟨c, A_Q⟩` with a connection form `A` of the bundle of orbits, read on `Q`
-(`ProperSMul.orbitConnectionForm`), which exists by
-`TauCeti.PrincipalBundle.exists_isConnectionForm`. -/
-theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaCompactSpace Q]
-    (c : Module.Dual ℝ (GroupLieAlgebra IG G)) :
-    ∃ α : SmoothForm I Q ℝ 1,
-      (∀ g ∈ (Lie.coadjointRepresentation ℝ IG G).stabilizer c,
-        SmoothForm.mpullback (fun x : Q ↦ g • x) (contMDiff_const_smul g) α = α) ∧
-      ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -c ξ := by
-  let _ := orbitRelQuotientChartedSpace IG G I Q
-  let _ := orbitRelFiberBundle IG G I Q
-  have := contMDiffFiberBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
-  have := principalBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
-  -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
-  have : SigmaCompactSpace (MulAction.orbitRel.Quotient G Q) :=
-    isSigmaCompact_univ_iff.1 (Quotient.mk_surjective.range_eq ▸
-      isSigmaCompact_range continuous_quotient_mk')
-  obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G Q)
-    (G := G) (IB := 𝓘(ℝ, QuotientModelSpace EG E)) (IG := IG) (P := orbitRelFiber G Q)
-  exact ⟨_, fun g hg ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA
-    (Representation.mem_stabilizer.1 hg),
-    mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA c⟩
-
 /-- **The fibration version of cotangent reduction: the fibres.** For a free proper action and a
 one-form `α` invariant under the coadjoint stabilizer `G_c` of `c` and pairing every fundamental
 vector field with `-c`, two covectors in the level `μ⁻¹(c)` have the same image under the
@@ -394,7 +360,7 @@ theorem fibrationReductionMap_eq_fibrationReductionMap_iff_quotientMk
       ∃ g ∈ (Lie.coadjointRepresentation ℝ IG G).stabilizer c, g • z = z' := by
   let _ := orbitRelQuotientChartedSpace IG G I Q
   refine CotangentBundle.fibrationReductionMap_eq_fibrationReductionMap_iff ker_mfderiv_quotientMk
-    (fun _ _ ↦ MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq)
+    (fun g q ↦ (MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.2 ⟨g, rfl⟩).symm)
     (fun q ↦ (contMDiff_quotientMk q).mdifferentiableAt (by simp))
     (isSubmersion_quotientMk.hasRightInverse_mfderiv (by simp)) (fun q q' ↦ ?_) hαinv hα hz hz'
   -- The orbits of the stabilizer, read as elements of `G`.

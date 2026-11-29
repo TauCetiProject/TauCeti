@@ -407,6 +407,25 @@ theorem exists_momentMap_eq_and_magneticReductionMap_eq
 
 variable [ContMDiffConstSMul I ∞ G Q]
 
+/-- **The magnetic reduction map is invariant on the level under one element.** For a `G`-invariant
+map `ρ` whose differentials have continuous right inverses and whose vertical tangent vectors are
+the orbit directions, a one-form `α` pairing every fundamental vector field with `-ν`, and `g` such
+that `α` is invariant under `g⁻¹`, the magnetic reduced covector of `g • (q, p)` is that of
+`(q, p)` whenever `μ(q, p) = ν`. -/
+theorem magneticReductionMap_smul_of_mpullback_inv_smul_eq
+    (hker : ∀ q, (mfderiv I IB ρ q).ker = (InfinitesimalAction.fundamental IG G I Q).orbitTangent q)
+    (hinv : ∀ (g : G) q, ρ (g • q) = ρ q) (hρd : ∀ q, MDifferentiableAt I IB ρ q)
+    (hρ : ∀ q, (mfderiv I IB ρ q).HasRightInverse) {g : G}
+    (hαg : SmoothForm.mpullback (fun x : Q ↦ g⁻¹ • x) (contMDiff_const_smul g⁻¹) α = α)
+    (hα : ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -ν ξ) {z : CotangentBundle I Q}
+    (hz : momentMap IG G z = ν) :
+    magneticReductionMap I IB ρ α (g • z) = magneticReductionMap I IB ρ α z := by
+  rw [← reductionMap_vectorBundleTranslateDiffeomorph α (g • z),
+    ← reductionMap_vectorBundleTranslateDiffeomorph α z,
+    vectorBundleTranslateDiffeomorph_smul_of_mpullback_inv_smul_eq hαg]
+  exact reductionMap_smul hker hinv hρd hρ
+    ((momentMap_vectorBundleTranslateDiffeomorph_eq_zero_iff hα z).2 hz) g
+
 /-- **The magnetic reduction map is invariant on the level.** For a `G`-invariant map `ρ` whose
 differentials have continuous right inverses and whose vertical tangent vectors are the orbit
 directions, and a `G`-invariant one-form `α` pairing every fundamental vector field with `-ν`, the
@@ -418,12 +437,8 @@ theorem magneticReductionMap_smul
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun x : Q ↦ g • x) (contMDiff_const_smul g) α = α)
     (hα : ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -ν ξ) {z : CotangentBundle I Q}
     (hz : momentMap IG G z = ν) (g : G) :
-    magneticReductionMap I IB ρ α (g • z) = magneticReductionMap I IB ρ α z := by
-  rw [← reductionMap_vectorBundleTranslateDiffeomorph α (g • z),
-    ← reductionMap_vectorBundleTranslateDiffeomorph α z,
-    vectorBundleTranslateDiffeomorph_smul hαinv]
-  exact reductionMap_smul hker hinv hρd hρ
-    ((momentMap_vectorBundleTranslateDiffeomorph_eq_zero_iff hα z).2 hz) g
+    magneticReductionMap I IB ρ α (g • z) = magneticReductionMap I IB ρ α z :=
+  magneticReductionMap_smul_of_mpullback_inv_smul_eq hker hinv hρd hρ (hαinv g⁻¹) hα hz
 
 /-- **The fibres of the magnetic reduction map on the level are the orbits.** Let the differentials
 of `ρ` have continuous right inverses, its vertical tangent vectors be the orbit directions and its

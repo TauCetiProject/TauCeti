@@ -119,17 +119,10 @@ theorem exists_isClosed_and_exists_mpullback_twistedSymplecticForm_eq [SigmaComp
                 (MulAction.orbitRel.Quotient G Q),
             SmoothForm.mpullback Φ Φ.contMDiff (twistedSymplecticForm β) = η := by
   let _ := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
-  let _ := ProperSMul.orbitRelFiberBundle IG G I Q
-  have := ProperSMul.contMDiffFiberBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
-  have := ProperSMul.principalBundle_orbitRelFiber (I := IG) (G := G) (I' := I) (M := Q)
-  -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
-  have : SigmaCompactSpace (MulAction.orbitRel.Quotient G Q) :=
-    isSigmaCompact_univ_iff.1 (Quotient.mk_surjective.range_eq ▸
-      isSigmaCompact_range continuous_quotient_mk')
-  obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G Q)
-    (G := G) (IB := 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)) (IG := IG) (P := orbitRelFiber G Q)
-  have hαinv g := ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm hA (hν g)
-  have hα := ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν
+  -- The one-form `⟨ν, A_Q⟩` of a connection form `A`, which is `G`-invariant as `ν` is fixed.
+  obtain ⟨α, hαc, hα⟩ :=
+    ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg (I' := I) (M := Q) ν
+  have hαinv g := hαc g (Representation.mem_stabilizer.2 (hν g))
   -- The magnetic term `β` of `A`, with `ρ^* β = d⟨ν, A_Q⟩`.
   obtain ⟨β, hβ, -⟩ := ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ hαinv
     (c := -ν) hα
