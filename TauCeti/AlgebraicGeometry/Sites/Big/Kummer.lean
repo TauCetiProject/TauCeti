@@ -25,7 +25,8 @@ and the `n`-th power map is an epimorphism of étale sheaves.
 On the big fppf site the sequence is exact for every positive `n`, including exponents
 divisible by a residue characteristic. The affine root algebras are finite free of positive rank
 and finitely
-presented, so their spectra give an fppf cover (Stacks, Lemma 59.28.3 (040N)).
+presented, so their spectra give an fppf cover (Stacks, Lemma 59.28.3 (040N)). The same argument
+gives local surjectivity for every finer topology and exactness whenever the fpqc sheaves restrict.
 
 The kernel part holds on every site coarser than the fpqc site
 (`AlgebraicGeometry.Scheme.isLimitMuKernelForkMap`, in
@@ -55,7 +56,8 @@ compatible with change of base: along `f : T ⟶ S` it restricts to the Kummer s
   `AlgebraicGeometry.Scheme.isLocallySurjective_powHom_fppf`: positive powers are fppf locally
   surjective.
 * `AlgebraicGeometry.Scheme.kummerSequence_fppf_shortExact`: the Kummer sequence is short exact
-  on the big fppf site for any positive exponent.
+  on every refinement of the big fppf site admitting restriction of the fpqc sheaves, for any
+  positive exponent.
 * `AlgebraicGeometry.Scheme.isLocallySurjective_powHom`: for `n` invertible on `S`, the `n`-th power
   map of `𝔾_m` is locally surjective for every topology on schemes finer than the étale topology.
 * `AlgebraicGeometry.Scheme.epi_sheafPushforwardContinuous_map_powHom`: for `n` invertible on `S`,
@@ -126,16 +128,8 @@ theorem exists_fppf_cover_pow_eq {X : Scheme.{u}} {n : ℕ} (hn : n ≠ 0)
     Spec.map (CommRingCat.ofHom (algebraMap (𝒱.X i) (A i)))
   have hFree (i : 𝒱.I₀) : Module.Free (𝒱.X i) (A i) :=
     (monic_X_pow_sub_C (t i : 𝒱.X i) hn).free_adjoinRoot
-  have hSurj (i : 𝒱.I₀) : Surjective (p i) := by
-    rcases subsingleton_or_nontrivial (𝒱.X i) with hR | hR
-    · have : IsEmpty (Spec (𝒱.X i)) := inferInstanceAs (IsEmpty (PrimeSpectrum (𝒱.X i)))
-      exact ⟨fun x ↦ isEmptyElim x⟩
-    · have := hFree i
-      obtain ⟨_, hrank⟩ := standardTameCover_free (𝒱.X i) (t i : 𝒱.X i) n
-        (Nat.one_le_iff_ne_zero.2 hn)
-      have : Nontrivial (A i) := Module.nontrivial_of_finrank_pos (hrank ▸ Nat.pos_of_ne_zero hn)
-      exact ((flat_and_surjective_SpecMap_iff _).2
-        (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)).2
+  have hSurj (i : 𝒱.I₀) : Surjective (p i) :=
+    surjective_specMap_standardTameCover (𝒱.X i) (t i : 𝒱.X i) hn
   let 𝒰 : Cover.{u} fppfPrecoverage X :=
     Cover.mkOfCovers 𝒱.I₀ (fun i ↦ Spec (CommRingCat.of (A i))) (fun i ↦ p i ≫ 𝒱.f i)
       (fun x ↦ by
@@ -199,10 +193,12 @@ theorem isLocallySurjective_powHom {J : GrothendieckTopology Scheme.{u}}
     have hnT : IsUnit (n : Γ(T.left, ⊤)) := by simpa using hn.map T.hom.appTop.hom
     exact exists_etale_cover_pow_eq hnT s
 
-/-- The positive-degree power map of `𝔾_m` is locally surjective on the big fppf site. -/
-theorem isLocallySurjective_powHom_fppf (hn : n ≠ 0) :
-    Presheaf.IsLocallySurjective (fppfTopology.over S) (powHom S n).hom :=
-  isLocallySurjective_powHom_of_cover S le_rfl fun _ s ↦ exists_fppf_cover_pow_eq hn s
+/-- The positive-degree power map of `𝔾_m` is locally surjective for any
+topology finer than the big fppf topology. -/
+theorem isLocallySurjective_powHom_fppf {J : GrothendieckTopology Scheme.{u}}
+    (hJ : fppfTopology ≤ J) (hn : n ≠ 0) :
+    Presheaf.IsLocallySurjective (J.over S) (powHom S n).hom :=
+  isLocallySurjective_powHom_of_cover S hJ fun _ s ↦ exists_fppf_cover_pow_eq hn s
 
 /-- **Surjectivity in the Kummer sequence.** For `n` invertible on `S` and a topology `J` on
 schemes between the étale and the fpqc topology, such as the étale topology itself, the `n`-th
@@ -274,14 +270,15 @@ theorem kummerSequence_shortExact (hJ : etaleTopology ≤ J) (hn : IsUnit (n : �
   -- The kernel fork of `kummerSequence` is the image of the kernel fork of `μ_n` on the fpqc site.
   exact ShortComplex.shortExact_of_isLocallySurjective (isLimitMuKernelForkMap S J n)
 
-/-- **The fppf Kummer sequence is exact** for every positive exponent, including exponents
+/-- **The fppf Kummer sequence is exact** for every positive exponent and every
+finer topology admitting restriction of the fpqc sheaves. This includes exponents
 divisible by a residue characteristic. -/
 @[stacks 040N]
-theorem kummerSequence_fppf_shortExact (hn : n ≠ 0) :
-    (kummerSequence S fppfTopology n).ShortExact := by
-  have : Sheaf.IsLocallySurjective (kummerSequence S fppfTopology n).g :=
-    isLocallySurjective_powHom_fppf S hn
-  exact ShortComplex.shortExact_of_isLocallySurjective (isLimitMuKernelForkMap S fppfTopology n)
+theorem kummerSequence_fppf_shortExact (hJ : fppfTopology ≤ J) (hn : n ≠ 0) :
+    (kummerSequence S J n).ShortExact := by
+  have : Sheaf.IsLocallySurjective (kummerSequence S J n).g :=
+    isLocallySurjective_powHom_fppf S hJ hn
+  exact ShortComplex.shortExact_of_isLocallySurjective (isLimitMuKernelForkMap S J n)
 
 variable {S} {T : Scheme.{u}} (f : T ⟶ S)
   [(𝟭 (Over T)).IsContinuous (J.over T) (fpqcTopology.over T)]

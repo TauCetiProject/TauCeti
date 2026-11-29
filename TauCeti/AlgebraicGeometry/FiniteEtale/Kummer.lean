@@ -142,17 +142,12 @@ theorem kummerCover_obj :
 hence faithfully flat; for `R = 0` the base `Spec R` is empty. -/
 instance surjective_kummerCover_hom : Surjective (kummerCover t n hn).obj.hom := by
   rw [kummerCover_obj, algSpec_obj_hom]
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · have hZero : IsUnit (0 : R) := by simpa using hn
+    have : Subsingleton R := subsingleton_iff_zero_eq_one.1 (isUnit_zero_iff.1 hZero)
+    have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
     exact ⟨fun x ↦ isEmptyElim x⟩
-  · have hn₀ : n ≠ 0 := by
-      rintro rfl
-      simp at hn
-    obtain ⟨_, hrank⟩ := standardTameCover_free R (t : R) n (Nat.one_le_iff_ne_zero.2 hn₀)
-    have : Nontrivial (standardTameCover R (t : R) n) :=
-      Module.nontrivial_of_finrank_pos (hrank ▸ Nat.pos_of_ne_zero hn₀)
-    exact ((flat_and_surjective_SpecMap_iff _).2
-      (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance)).2
+  · exact Scheme.surjective_specMap_standardTameCover R (t : R) hn₀
 
 /-- **The Kummer cover extracts an `n`-th root of `t`.** On the Kummer cover, the pullback of `t`,
 viewed as a global section of `Spec R`, is the `n`-th power of a unit: the root `x` of
