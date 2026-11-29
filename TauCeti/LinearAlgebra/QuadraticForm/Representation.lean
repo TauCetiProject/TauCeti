@@ -585,8 +585,20 @@ theorem zero_isRepresentedBy_of_zero_isRepresentedBy_zero_prod
   let g : U →ₗ[F] M := (LinearMap.snd F Z M).comp f
   have hker_le : Module.finrank F (LinearMap.ker g) ≤ Module.finrank F Z := by
     let p : LinearMap.ker g →ₗ[F] Z := (LinearMap.fst F Z M).comp (f.comp (LinearMap.ker g).subtype)
-    have hp : Function.Injective p := fun x y hxy ↦
-      Subtype.ext (hf (Prod.ext hxy (x.property.trans y.property.symm)))
+    have hp : Function.Injective p := by
+      intro x y hxy
+      have hfst : (f x).1 = (f y).1 := by
+        simp only [p, LinearMap.comp_apply, LinearMap.fst_apply, Submodule.coe_subtype] at hxy
+        exact hxy
+      have hx : (f x).2 = 0 := by
+        have h0 := LinearMap.mem_ker.mp x.property
+        simp only [g, LinearMap.comp_apply, LinearMap.snd_apply] at h0
+        exact h0
+      have hy : (f y).2 = 0 := by
+        have h0 := LinearMap.mem_ker.mp y.property
+        simp only [g, LinearMap.comp_apply, LinearMap.snd_apply] at h0
+        exact h0
+      exact Subtype.ext (hf (Prod.ext hfst (hx.trans hy.symm)))
     exact LinearMap.finrank_le_finrank_of_injective hp
   have hrange_ge : Module.finrank F U' ≤ Module.finrank F (LinearMap.range g) := by
     have hsum := LinearMap.finrank_range_add_finrank_ker g

@@ -251,6 +251,23 @@ section HyperbolicCancellation
 
 variable {K : Type u} [Field K] [Invertible (2 : K)]
 
+/-- If the pointwise product of two linear functionals vanishes on a submodule `W`, then at least
+one of them vanishes identically on `W`. -/
+private theorem le_ker_or_le_ker_of_mul_eq_zero {R U : Type*} [CommRing R] [NoZeroDivisors R]
+    [AddCommGroup U] [Module R U] {W : Submodule R U} {φ ψ : U →ₗ[R] R}
+    (h : ∀ x ∈ W, φ x * ψ x = 0) :
+    W ≤ LinearMap.ker φ ∨ W ≤ LinearMap.ker ψ := by
+  by_contra hnot
+  rw [not_or] at hnot
+  obtain ⟨u, huW, huφ⟩ := IsConcreteLE.not_le_iff_exists.mp hnot.1
+  obtain ⟨v, hvW, hvψ⟩ := IsConcreteLE.not_le_iff_exists.mp hnot.2
+  rw [LinearMap.mem_ker] at huφ hvψ
+  have huψ : ψ u = 0 := (mul_eq_zero.mp (h u huW)).resolve_left huφ
+  have hvφ : φ v = 0 := (mul_eq_zero.mp (h v hvW)).resolve_right hvψ
+  have huv : φ (u + v) * ψ (u + v) = 0 := h (u + v) (W.add_mem huW hvW)
+  rw [map_add, map_add, hvφ, add_zero, huψ, zero_add] at huv
+  exact mul_ne_zero huφ hvψ huv
+
 /-- For an injective linear map `f : U →ₗ[K] (Fin 2 → K) × M` that is totally isotropic for
 `H ⊥ Q`, there is a linear functional `φ : U →ₗ[K] K` whose kernel meets `ker f₂` trivially and
 on whose kernel `Q ∘ f₂` vanishes. -/
@@ -267,55 +284,55 @@ private theorem exists_ker_disjoint_of_isotropic_hyperbolicPlane_prod
     (LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0 + LinearMap.proj 1).comp f₁
   set phiNeg : U →ₗ[K] K :=
     (LinearMap.proj (R := K) (φ := fun _ : Fin 2 ↦ K) 0 - LinearMap.proj 1).comp f₁
-  have hphiPos_apply (x : U) : phiPos x = f₁ x 0 + f₁ x 1 := by
+  have hphiPos_apply (x : U) : phiPos x = (f x).1 0 + (f x).1 1 := by
     simp [phiPos, f₁]
-  have hphiNeg_apply (x : U) : phiNeg x = f₁ x 0 - f₁ x 1 := by
+  have hphiNeg_apply (x : U) : phiNeg x = (f x).1 0 - (f x).1 1 := by
     simp [phiNeg, f₁]
   have hQ_eq (x : U) : phiPos x * phiNeg x + Q (f₂ x) = 0 := by
     have h0 := hfQ x
     simp only [QuadraticMap.prod_apply, hyperbolicPlane_apply] at h0
-    simp only [hphiPos_apply, hphiNeg_apply, f₁, f₂, LinearMap.comp_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply]
+    simp only [hphiPos_apply, hphiNeg_apply, f₂, LinearMap.comp_apply, LinearMap.snd_apply]
     linear_combination h0
-  by_cases hPos : LinearMap.ker phiPos ⊓ LinearMap.ker f₂ = ⊥
-  · refine ⟨phiPos, hPos, fun u hu ↦ ?_⟩
-    have h0 := hQ_eq u
-    rwa [LinearMap.mem_ker.mp hu, zero_mul, zero_add] at h0
-  · by_cases hNeg : LinearMap.ker phiNeg ⊓ LinearMap.ker f₂ = ⊥
-    · refine ⟨phiNeg, hNeg, fun u hu ↦ ?_⟩
-      have h0 := hQ_eq u
+  have hcommon : LinearMap.ker phiPos ⊓ LinearMap.ker phiNeg ⊓ LinearMap.ker f₂ = ⊥ := by
+    rw [eq_bot_iff]
+    intro x hx
+    rcases hx with ⟨⟨hxPos, hxNeg⟩, hx2⟩
+    have hxPos' : (f x).1 0 + (f x).1 1 = 0 := by
+      rw [← hphiPos_apply]
+      exact LinearMap.mem_ker.mp hxPos
+    have hxNeg' : (f x).1 0 - (f x).1 1 = 0 := by
+      rw [← hphiNeg_apply]
+      exact LinearMap.mem_ker.mp hxNeg
+    have hx0 : (f x).1 0 = 0 := by
+      have hsum : (2 : K) * (f x).1 0 = 0 := by linear_combination hxPos' + hxNeg'
+      exact (mul_eq_zero.mp hsum).resolve_left (isUnit_of_invertible (2 : K)).ne_zero
+    have hx1 : (f x).1 1 = 0 := by linear_combination hxPos' - hx0
+    have hfst : (f x).1 = 0 := funext fun i ↦ by fin_cases i <;> assumption
+    have hsnd : (f x).2 = 0 := by
+      have h2 := LinearMap.mem_ker.mp hx2
+      simp only [f₂, LinearMap.comp_apply, LinearMap.snd_apply] at h2
+      exact h2
+    have hfx : f x = 0 := Prod.ext hfst hsnd
+    rw [Submodule.mem_bot]
+    exact hf (hfx.trans (map_zero f).symm)
+  have hmul : ∀ x ∈ LinearMap.ker f₂, phiPos x * phiNeg x = 0 := by
+    intro x hx
+    have h0 := hQ_eq x
+    rw [LinearMap.mem_ker.mp hx, Q.map_zero, add_zero] at h0
+    exact h0
+  rcases le_ker_or_le_ker_of_mul_eq_zero hmul with hle | hle
+  · refine ⟨phiNeg, ?_, fun u hu ↦ ?_⟩
+    · rw [eq_bot_iff]
+      intro x ⟨hxNeg, hx2⟩
+      exact hcommon.le ⟨⟨hle hx2, hxNeg⟩, hx2⟩
+    · have h0 := hQ_eq u
       rwa [LinearMap.mem_ker.mp hu, mul_zero, zero_add] at h0
-    · exfalso
-      obtain ⟨u, ⟨huPos, hu2⟩, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hPos
-      obtain ⟨v, ⟨hvNeg, hv2⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hNeg
-      simp only [SetLike.mem_coe, LinearMap.mem_ker] at huPos hu2 hvNeg hv2
-      have huPos' : f₁ u 0 + f₁ u 1 = 0 := by rwa [← hphiPos_apply]
-      have hvNeg' : f₁ v 0 - f₁ v 1 = 0 := by rwa [← hphiNeg_apply]
-      -- Neither `f₁ u 0` nor `f₁ v 0` can vanish, otherwise `f` would kill a nonzero vector.
-      have hf₁u : f₁ u 0 ≠ 0 := by
-        intro h0
-        have h1 : f₁ u 1 = 0 := by linear_combination huPos' - h0
-        have hfu : f u = 0 := Prod.ext (funext fun i ↦ by fin_cases i <;> assumption) hu2
-        exact hu0 (hf (hfu.trans (map_zero f).symm))
-      have hf₁v : f₁ v 0 ≠ 0 := by
-        intro h0
-        have h1 : f₁ v 1 = 0 := by linear_combination -hvNeg' + h0
-        have hfv : f v = 0 := Prod.ext (funext fun i ↦ by fin_cases i <;> assumption) hv2
-        exact hv0 (hf (hfv.trans (map_zero f).symm))
-      -- Evaluating `phiPos * phiNeg + Q ∘ f₂ = 0` at `u + v` gives `4 * f₁ v 0 * f₁ u 0 = 0`.
-      have h2 : (2 : K) ≠ 0 := (isUnit_of_invertible (2 : K)).ne_zero
-      have hmul : phiPos (u + v) * phiNeg (u + v) = 0 := by
-        have h0 := hQ_eq (u + v)
-        have hf₂uv : f₂ (u + v) = 0 := by rw [map_add, hu2, hv2, add_zero]
-        rwa [hf₂uv, Q.map_zero, add_zero] at h0
-      have hadd : phiPos (u + v) = 2 * f₁ v 0 := by
-        rw [map_add, huPos, zero_add, hphiPos_apply]
-        linear_combination -hvNeg'
-      have hsub : phiNeg (u + v) = 2 * f₁ u 0 := by
-        rw [map_add, hvNeg, add_zero, hphiNeg_apply]
-        linear_combination -huPos'
-      rw [hadd, hsub] at hmul
-      exact mul_ne_zero (mul_ne_zero h2 hf₁v) (mul_ne_zero h2 hf₁u) hmul
+  · refine ⟨phiPos, ?_, fun u hu ↦ ?_⟩
+    · rw [eq_bot_iff]
+      intro x ⟨hxPos, hx2⟩
+      exact hcommon.le ⟨⟨hxPos, hle hx2⟩, hx2⟩
+    · have h0 := hQ_eq u
+      rwa [LinearMap.mem_ker.mp hu, zero_mul, zero_add] at h0
 
 omit [Invertible (2 : K)] in
 /-- A codimension-at-most-one kernel `ker φ` on which `f₂` is injective and `Q ∘ f₂` vanishes
@@ -338,7 +355,9 @@ private theorem zero_isRepresentedBy_of_ker_disjoint
     (isRepresentedBy_iff _ _).mpr
       ⟨f₂.domRestrict (LinearMap.ker φ),
         LinearMap.injective_domRestrict_iff.mpr (disjoint_iff_inf_le.mpr hdisj.le),
-        fun x ↦ hvanish x.val x.property⟩
+        fun x ↦ by
+          rw [LinearMap.domRestrict_apply, zero_apply]
+          exact hvanish x.val x.property⟩
   exact (zero_isRepresentedBy_zero_of_finrank_le hker_dim).trans hker_Q
 
 /-- Cancelling a hyperbolic plane from an embedding of a zero form into `H ⊥ Q` reduces the

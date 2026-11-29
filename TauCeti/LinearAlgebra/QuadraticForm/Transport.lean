@@ -390,6 +390,18 @@ theorem baseChange_transport (Q : QuadraticForm R M) (f : M ≃ₛₗ[σ] M')
   rw [QuadraticMap.transport_apply, LinearEquiv.baseChangeₛₗ_symm_tmul]
   simp [Algebra.smul_def, h]
 
+private theorem baseChange_eq_transport_of_algEquiv {R A B M : Type*}
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [Invertible (2 : R)]
+    [AddCommGroup M] [Module R M] (Q : QuadraticForm R M) (e : A ≃ₐ[R] B)
+    [RingHomInvPair (e.toRingEquiv : A →+* B) (e.toRingEquiv.symm : B →+* A)]
+    [RingHomInvPair (e.toRingEquiv.symm : B →+* A) (e.toRingEquiv : A →+* B)] :
+    Q.baseChange B =
+      (Q.baseChange A).transport
+        ((LinearEquiv.refl R M).baseChangeₛₗ (τ := (e.toRingEquiv : A →+* B))
+          fun r ↦ by simp) := by
+  simpa using baseChange_transport Q (LinearEquiv.refl R M) (τ := (e.toRingEquiv : A →+* B))
+    fun r ↦ by simp
+
 /-- Extending scalars along isomorphic algebras over `R` preserves injective representation
 between quadratic forms. -/
 theorem isRepresentedBy_baseChange_iff_of_algEquiv {R A B M W : Type*}
@@ -402,16 +414,7 @@ theorem isRepresentedBy_baseChange_iff_of_algEquiv {R A B M W : Type*}
     RingHomInvPair.of_ringEquiv e.toRingEquiv
   let : RingHomInvPair (e.toRingEquiv.symm : B →+* A) (e.toRingEquiv : A →+* B) :=
     RingHomInvPair.of_ringEquiv_symm e.toRingEquiv
-  have hQ : Q.baseChange B =
-      (Q.baseChange A).transport
-        ((LinearEquiv.refl R M).baseChangeₛₗ (τ := (e.toRingEquiv : A →+* B)) fun r ↦ by simp) := by
-    simpa using baseChange_transport Q (LinearEquiv.refl R M) (τ := (e.toRingEquiv : A →+* B))
-      fun r ↦ by simp
-  have hQ' : Q'.baseChange B =
-      (Q'.baseChange A).transport
-        ((LinearEquiv.refl R W).baseChangeₛₗ (τ := (e.toRingEquiv : A →+* B)) fun r ↦ by simp) := by
-    simpa using baseChange_transport Q' (LinearEquiv.refl R W) (τ := (e.toRingEquiv : A →+* B))
-      fun r ↦ by simp
-  rw [hQ, hQ', QuadraticMap.isRepresentedBy_transport_iff]
+  rw [baseChange_eq_transport_of_algEquiv Q e, baseChange_eq_transport_of_algEquiv Q' e,
+    QuadraticMap.isRepresentedBy_transport_iff]
 
 end QuadraticForm
