@@ -446,17 +446,17 @@ theorem exists_isManifold_iteratedFiberProduct_isSmoothEmbedding {π : Y → M}
       have hQd := (hemb_Q.contMDiff q).mdifferentiableAt hn0
       have hmd := ((hemb_m.contMDiff.prodMap (contMDiff_id (I := IY))) q.val).mdifferentiableAt hn0
       have hsnocd := (snocD.contMDiff (q.val.1.val, q.val.2)).mdifferentiableAt hn0
-      have hprod : mfderiv (K_m.prod IY) (PI_m.prod IY) (Prod.map Subtype.val id) q.val =
-          (mfderiv K_m PI_m Subtype.val q.val.1).prodMap
-            (ContinuousLinearMap.id ℝ (TangentSpace IY q.val.2)) := by
-        rw [mfderiv_prodMap (p := q.val) ((hemb_m.contMDiff q.val.1).mdifferentiableAt hn0)
-          (mdifferentiableAt_id (I := IY)), mfderiv_id]
       rw [hfactor, mfderiv_comp_apply y hsnocd (hmd.comp y (hQd.comp y hed)),
         mfderiv_comp_apply y hmd (hQd.comp y hed), mfderiv_comp_apply y hQd hed]
       let v := mfderiv 𝓘(ℝ, Fin d' → ℝ) (K_m.prod IY) Subtype.val q
         ((mfderiv 𝓘(ℝ, Fin d' → ℝ) 𝓘(ℝ, Fin d' → ℝ) e_step y) ξ)
       have hprod' : mfderiv (K_m.prod IY) (PI_m.prod IY) (Prod.map Subtype.val id) q.val v =
-          (mfderiv K_m PI_m Subtype.val q.val.1 v.1, v.2) := by rw [hprod]; rfl
+          (mfderiv K_m PI_m Subtype.val q.val.1 v.1, v.2) := by
+        have h1 := mfderiv_prodMap (p := q.val)
+          ((hemb_m.contMDiff q.val.1).mdifferentiableAt hn0) (mdifferentiableAt_id (I := IY))
+        rw [mfderiv_id] at h1; let w : TangentSpace K_m q.val.1 × TangentSpace IY q.val.2 := v
+        exact (DFunLike.congr_fun h1 v).trans <| (congrFun (ContinuousLinearMap.coe_prodMap' _ _)
+          w).trans ((Prod.map_apply' _ _ w).trans (congrArg _ (ContinuousLinearMap.id_apply w.2)))
       exact (congrArg (mfderiv (PI_m.prod IY) PI_succ snocD (q.val.1.val, q.val.2)) hprod').trans
         (Diffeomorph.mfderiv_piSnoc_apply (fun _ : Fin (m + 2) ↦ IY) (fun _ : Fin (m + 2) ↦ Y)
           n (q.val.1.val, q.val.2) _ _)

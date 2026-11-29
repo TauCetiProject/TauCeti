@@ -243,10 +243,10 @@ theorem IsLocalDiffeomorphAt.isSubmersionAtOfComplement {f : M → N} {x : M}
     Θ.symm.contMDiffOn.comp ((ψ.contMDiffOn_extendTrans_symm hψ L₀.contDiff).mono
       inter_subset_left) fun _ hz ↦ hz.2
   have hφ := Ξ.trans_interiorChart_symm_mem_maximalAtlas hΞ hΞs
+  have hΘ_coe : ⇑Θ.toOpenPartialHomeomorph = Θ := Θ.toFun'_toOpenPartialHomeomorph
   have hxφ : x ∈ φ.source := by
     have hxΨ : Θ.toOpenPartialHomeomorph x ∈ Ψ.source := by
-      rw [ψ.extendTrans_source, ← OpenPartialHomeomorph.coe_toPartialEquiv,
-        Θ.toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv, ← hfΘ hxΘ]
+      rw [ψ.extendTrans_source, hΘ_coe, ← hfΘ hxΘ]
       exact mem_chart_source G (f x)
     have hxΞ : x ∈ Ξ.source := by
       rw [trans_source, mem_inter_iff, mem_preimage, Θ.toOpenPartialHomeomorph_source]
@@ -262,18 +262,17 @@ theorem IsLocalDiffeomorphAt.isSubmersionAtOfComplement {f : M → N} {x : M}
       ContinuousLinearEquiv.coe_toHomeomorph] using
       (ψ.mem_extendTrans_target_iff J L₀.symm.toHomeomorph u).1 huΞ.1
   have hΨsymm : Ψ.symm u = (ψ.extend J).symm (L₀ u) := by
-    rw [congrFun (ψ.coe_symm_extendTrans J L₀.symm.toHomeomorph) u, Function.comp_apply,
-      ContinuousLinearEquiv.coe_symm_toHomeomorph, L₀.symm_symm]
+    simp only [Ψ, OpenPartialHomeomorph.extendTrans_symm_apply,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph, L₀.symm_symm,
+      OpenPartialHomeomorph.extend_coe_symm, comp_apply]
   have hyΘ : (ψ.extend J).symm (L₀ u) ∈ Θ.toOpenPartialHomeomorph.target := hΨsymm ▸ huΞ.2
   have hsymm :
       (φ.extend I).symm u = Θ.toOpenPartialHomeomorph.symm ((ψ.extend J).symm (L₀ u)) := by
-    rw [congrFun (OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm (I := I) Ξ) u,
-      congrFun (OpenPartialHomeomorph.coe_trans_symm _ _) u, Function.comp_apply, hΨsymm]
+    simp only [φ, OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm,
+      Ξ, OpenPartialHomeomorph.coe_trans_symm, comp_apply, hΨsymm]
   dsimp only [comp_apply]
   rw [hsymm, hfΘ (by simpa only [Θ.toOpenPartialHomeomorph_source] using
-    Θ.toOpenPartialHomeomorph.map_target hyΘ),
-    ← Θ.toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
-    OpenPartialHomeomorph.coe_toPartialEquiv, Θ.toOpenPartialHomeomorph.right_inv hyΘ]
+    Θ.toOpenPartialHomeomorph.map_target hyΘ), ← hΘ_coe, Θ.toOpenPartialHomeomorph.right_inv hyΘ]
   exact (ψ.extend J).right_inv huΨ
 
 /-- A `C^n` local diffeomorphism at `x` (`n ≠ 0`) between boundaryless manifolds is a submersion at

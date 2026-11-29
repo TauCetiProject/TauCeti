@@ -17,9 +17,10 @@ import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 
 Concrete examples exercising iterated submersion fibre products, their Čech nerve, and local
 sections: `Prod.fst : ℝ × ℝ → ℝ` (dimension `3`, diffeomorphic to `ℝ × ℝ × ℝ`), `@id ℝ`,
-the non-Hausdorff doubled-origin line `D` (smooth `1`-manifold twofold fibre product without
-`T2Space`), and `x ↦ x ^ 2 : ℝ → ℝ` (no right-differentiable local section on `[0, ∞)` at `0`,
-and a self fibre product that is not locally Euclidean at `(0, 0)`).
+the non-Hausdorff doubled-origin line `D` (a smooth `1`-dimensional fibre product over a
+non-Hausdorff base that is not closed in the ambient tuple space), and `x ↦ x ^ 2 : ℝ → ℝ` (no
+right-differentiable local section on `[0, ∞)` at `0`, and a self fibre product that is not locally
+Euclidean at `(0, 0)`).
 -/
 
 noncomputable section

@@ -98,9 +98,13 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
       hf.equiv.contDiff.contMDiff.contMDiffOn fun _ hw ↦ hw
   have hφ := Θ.trans_interiorChart_symm_mem_maximalAtlas hΘ hΘs
   have hprojx : (Φ₁ x).1 = Ψ₁ (f x) := by
-    rw [congrFun (d₁.coe_extendTrans I hf.equiv.toHomeomorph) x, Function.comp_apply,
-      ContinuousLinearEquiv.coe_toHomeomorph, congrFun (c₁.coe_extendTrans_refl J) (f x),
-      ← hf.projection_apply]
+    have hΦ₁x : Φ₁ x = hf.equiv (d₁.extend I x) := by
+      simp only [Φ₁, OpenPartialHomeomorph.extendTrans_apply,
+        ContinuousLinearEquiv.coe_toHomeomorph, OpenPartialHomeomorph.extend_coe, comp_apply]
+    have hΨ₁fx : Ψ₁ (f x) = c₁.extend J (f x) := by
+      simp only [Ψ₁, OpenPartialHomeomorph.extendTrans_apply, Homeomorph.refl_apply,
+        OpenPartialHomeomorph.extend_coe, comp_apply, id_eq]
+    rw [hΦ₁x, hΨ₁fx, ← hf.projection_apply]
     exact (hf.codChart_extend_apply hf.mem_domChart_source).symm
   have hxφ : x ∈ φ.source := by
     have hxΦ₁ : x ∈ Φ₁.source := by rw [d₁.extendTrans_source]; exact hf.mem_domChart_source
@@ -142,12 +146,11 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
     exact ⟨hw_τ, hw_Φ₁⟩
   have hφ_symm (w : E) : (φ.extend I).symm w =
       (d₁.extend I).symm (hf.equiv.symm (τ.symm (hf.equiv w).1, (hf.equiv w).2)) := by
-    rw [congrFun (OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm (I := I) Θ) w,
-      OpenPartialHomeomorph.transHomeomorph_symm_apply, Function.comp_apply,
+    simp only [φ, OpenPartialHomeomorph.extend_trans_interiorChart_symm_symm]
+    simp only [Θ, Φ₁, OpenPartialHomeomorph.transHomeomorph_symm_apply,
       ContinuousLinearEquiv.coe_symm_toHomeomorph, hf.equiv.symm_symm,
-      congrFun (OpenPartialHomeomorph.coe_trans_symm Φ₁ τF) (hf.equiv w), Function.comp_apply,
-      hτF_symm, congrFun (d₁.coe_symm_extendTrans I hf.equiv.toHomeomorph) _, Function.comp_apply,
-      ContinuousLinearEquiv.coe_symm_toHomeomorph]
+      OpenPartialHomeomorph.coe_trans_symm, comp_apply, hτF_symm,
+      OpenPartialHomeomorph.extendTrans_symm_apply, OpenPartialHomeomorph.extend_coe_symm]
   have hmain : ∀ w ∈ (φ.extend I).target,
       (hf.equiv w).1 ∈ (ψ.extend J).target ∧
       f ((φ.extend I).symm w) = (ψ.extend J).symm (hf.equiv w).1 ∧
@@ -155,14 +158,16 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
     obtain ⟨hu'τ, hzΦ₁⟩ := hΘ_target hw
     set u' : E' := (hf.equiv w).1
     set z : E := hf.equiv.symm (τ.symm u', (hf.equiv w).2)
-    have hf_eq : c₁.extend J (f ((d₁.extend I).symm z)) = τ.symm u' := by
-      simpa [d₁, c₁, z] using hf.writtenInCharts hzΦ₁
+    have hz_fst : (hf.equiv z).1 = τ.symm u' := by
+      simp only [z, ContinuousLinearEquiv.apply_symm_apply]
+    have hf_eq : c₁.extend J (f ((d₁.extend I).symm z)) = τ.symm u' :=
+      (hf.writtenInCharts hzΦ₁).trans hz_fst
     have hfz_mem : f ((d₁.extend I).symm z) ∈ (c₁.extend J).source := by
       rw [extend_source]
       exact hf.source_subset_preimage_source <|
         by rw [← d₁.extend_source (I := I)]; exact (d₁.extend I).map_target hzΦ₁
     have hτ_symm : τ.symm u' = Ψ₁ (Φ₂.symm u') := by
-      rw [congrFun (OpenPartialHomeomorph.coe_trans_symm Ψ₁.symm Φ₂) u', Function.comp_apply,
+      simp only [τ, OpenPartialHomeomorph.coe_trans_symm, comp_apply,
         OpenPartialHomeomorph.symm_symm]
     have hf_val : f ((φ.extend I).symm w) = (ψ.extend J).symm u' := by
       rw [hφ_symm, ← (c₁.extend J).left_inv hfz_mem, hf_eq, hτ_symm,
@@ -177,9 +182,10 @@ theorem IsSubmersionAtOfComplement.exists_domChart_of_codChart
   rw [mem_preimage, ← (φ.extend I).left_inv hy', hfy, ← ψ.extend_source (I := J)]
   exact (ψ.extend J).map_target hu'
 
-/-- **Composition of submersions at a point, keeping track of complements.** For `f : M → N` and
-`g : N → P`, requires boundaryless source and intermediate models `I` and `J` (the final target
-model `K` need not be boundaryless). -/
+/-- **Composition of submersions at a point, keeping track of complements.** If `f : M → N` has
+complement `F₁` at `x` and `g : N → P` has complement `F₂` at `f x`, then `g ∘ f` has complement
+`F₁ × F₂` at `x`. Requires boundaryless source and intermediate models `I` and `J` (the final
+target model `K` need not be boundaryless). -/
 theorem IsSubmersionAtOfComplement.comp (hg : IsSubmersionAtOfComplement F₂ J K n g (f x))
     (hf : IsSubmersionAtOfComplement F₁ I J n f x) :
     IsSubmersionAtOfComplement (F₁ × F₂) I K n (g ∘ f) x := by

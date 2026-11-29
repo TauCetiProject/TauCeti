@@ -78,7 +78,8 @@ variable {EY HY EM HM M : Type*} {Y : Type uY}
 
 /-- The cosimplicial real vector space of smooth `F`-valued `k`-forms on the Čech nerve of a smooth
 submersion `π : Y → M`: in degree `m` it is the space of smooth `k`-forms on `Y^[m + 1]`, and a
-monotone map `α : [m₁] → [m₂]` acts by pullback along `reindex α : Y^[m₂ + 1] → Y^[m₁ + 1]`. -/
+monotone map `α : [m₁] → [m₂]` acts by pullback along `mapSimplex α : Y^[m₂ + 1] → Y^[m₁ + 1]`.
+-/
 @[expose] noncomputable def iteratedFiberProductForms :
     CosimplicialObject (ModuleCat.{max uY uF} ℝ) where
   obj n :=
@@ -91,15 +92,14 @@ monotone map `α : [m₁] → [m₂]` acts by pullback along `reindex α : Y^[m�
     letI := iteratedFiberProductChartedSpace ENat.LEInfty.out hπ n₂.len
     haveI := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ n₁.len
     haveI := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ n₂.len
-    ModuleCat.ofHom (SmoothForm.mpullback (IteratedFiberProduct.reindex α.toOrderHom)
-      (contMDiff_reindex ENat.LEInfty.out hπ le_rfl α.toOrderHom))
+    ModuleCat.ofHom (SmoothForm.mpullback (IteratedFiberProduct.mapSimplex α)
+      (contMDiff_mapSimplex ENat.LEInfty.out hπ le_rfl α))
   map_id n := by
     let := iteratedFiberProductChartedSpace ENat.LEInfty.out hπ n.len
     have := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ n.len
     refine ModuleCat.hom_ext (LinearMap.ext fun φ ↦ Subtype.ext ?_)
     simp only [ModuleCat.hom_ofHom, ModuleCat.hom_id, LinearMap.id_apply,
-      SmoothForm.coe_mpullback, SimplexCategory.id_toOrderHom, OrderHom.id_coe,
-      IteratedFiberProduct.reindex_id, TauCeti.mpullback_id]
+      SmoothForm.coe_mpullback, IteratedFiberProduct.mapSimplex_id, TauCeti.mpullback_id]
   map_comp {n₁ n₂ n₃} α β := by
     let := iteratedFiberProductChartedSpace ENat.LEInfty.out hπ n₁.len
     let := iteratedFiberProductChartedSpace ENat.LEInfty.out hπ n₂.len
@@ -109,11 +109,10 @@ monotone map `α : [m₁] → [m₂]` acts by pullback along `reindex α : Y^[m�
     have := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ n₃.len
     refine ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
     simp only [ModuleCat.hom_ofHom, ModuleCat.hom_comp, LinearMap.comp_apply,
-      SmoothForm.mpullback_mpullback, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe,
-      ← IteratedFiberProduct.reindex_comp]
+      SmoothForm.mpullback_mpullback, ← IteratedFiberProduct.mapSimplex_comp]
 
 /-- A monotone map `α : [m₁] → [m₂]` acts on `iteratedFiberProductForms` by pullback along
-`reindex α : Y^[m₂ + 1] → Y^[m₁ + 1]`. -/
+`mapSimplex α : Y^[m₂ + 1] → Y^[m₁ + 1]`. -/
 @[simp]
 theorem iteratedFiberProductForms_map_hom_apply {m₁ m₂ : ℕ} (α : ⦋m₁⦌ ⟶ ⦋m₂⦌)
     (φ : (iteratedFiberProductForms hπ F k).obj ⦋m₁⦌) :
@@ -122,8 +121,8 @@ theorem iteratedFiberProductForms_map_hom_apply {m₁ m₂ : ℕ} (α : ⦋m₁�
     haveI := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ m₁
     haveI := isManifold_iteratedFiberProduct ENat.LEInfty.out hπ m₂
     ((iteratedFiberProductForms hπ F k).map α).hom φ =
-      SmoothForm.mpullback (IteratedFiberProduct.reindex α.toOrderHom)
-        (contMDiff_reindex ENat.LEInfty.out hπ le_rfl α.toOrderHom) φ :=
+      SmoothForm.mpullback (IteratedFiberProduct.mapSimplex α)
+        (contMDiff_mapSimplex ENat.LEInfty.out hπ le_rfl α) φ :=
   (rfl)
 
 /-- The coface map `δ i` of `iteratedFiberProductForms` is pullback along the face map
@@ -139,9 +138,7 @@ theorem iteratedFiberProductForms_δ_hom_apply {m : ℕ} (i : Fin (m + 2))
       SmoothForm.mpullback (IteratedFiberProduct.face i)
         (contMDiff_face ENat.LEInfty.out hπ le_rfl i) φ := by
   simp only [CosimplicialObject.δ, iteratedFiberProductForms, ModuleCat.hom_ofHom,
-    IteratedFiberProduct.face_eq_reindex, SimplexCategory.δ, SimplexCategory.mkHom,
-    SimplexCategory.Hom.toOrderHom_mk, OrderEmbedding.toOrderHom_coe,
-    Fin.coe_succAboveOrderEmb]
+    IteratedFiberProduct.mapSimplex_δ]
   -- The two sides differ only by `⦋m⦌.len = m` inside the chosen atlases, which `simp` cannot
   -- rewrite in instance arguments; this holds by definition.
   rfl
