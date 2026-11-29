@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 
 import Mathlib.CategoryTheory.Comma.CardinalArrow
+import Mathlib.CategoryTheory.Preadditive.Transfer
+import Mathlib.CategoryTheory.Presentable.Adjunction
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
 import TauCeti.CategoryTheory.Functor.LocallySmall
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -30,7 +32,7 @@ This extends the theorem of Crawley-Boevey, *Locally finitely presented additive
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Opposite
 
@@ -135,9 +137,8 @@ private lemma smallYoneda_le_isCardinalPresentable :
 local instance : HasColimitsOfSize.{v, v} (ModCat.{v} C) where
   has_colimits_of_shape _ := inferInstance
 
-/-- The module category of an essentially small preadditive category is locally finitely
-presentable. -/
-instance : IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) :=
+/-- The case of `isLocallyFinitelyPresentable` with values in the morphism universe. -/
+private lemma isLocallyFinitelyPresentable_self : IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) :=
   (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ Cardinal.aleph0).2
     ⟨_, inferInstance, isStrongGenerator_smallYoneda, smallYoneda_le_isCardinalPresentable⟩
 
@@ -162,5 +163,16 @@ theorem isFinitelyPresentedFunctor_iff_isFinitelyPresentable {F : ModCat.{v} C} 
   exact hclosure F (heq.le F hF)
 
 end EssentiallySmall
+
+/-- The module category `ModCat.{w} C` of a `w`-essentially small preadditive category is locally
+finitely presentable in the universe `w`. -/
+instance isLocallyFinitelyPresentable [EssentiallySmall.{w} C] :
+    IsLocallyFinitelyPresentable.{w} (ModCat.{w} C) := by
+  let e := equivSmallModel.{w} C
+  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
+  have : e.functor.Additive := e.symm.additive_inverse_of_FullyFaithful
+  have : e.op.functor.Additive := Functor.op_additive e.functor
+  have := isLocallyFinitelyPresentable_self (C := SmallModel.{w} C)
+  exact (e.op.additiveCongrLeft (E := AddCommGrpCat.{w})).symm.isCardinalLocallyPresentable _
 
 end TauCeti.ModCat
