@@ -71,10 +71,13 @@ structure SieveGrowthClass (A B ε : ℝ) (f : ArithmeticFunction ℝ) : Prop wh
 
 namespace SieveGrowthClass
 
-/-- A function of the class `M(A, B, ε)` satisfies `f(n) ≤ min (A ^ Ω(n)) (B n ^ ε)` at `n ≠ 0`. -/
-theorem le_min (h : SieveGrowthClass A B ε f) {n : ℕ} (hn : n ≠ 0) :
-    f n ≤ min (A ^ Ω n) (B * (n : ℝ) ^ ε) :=
-  _root_.le_min (h.le_pow_cardFactors n hn) (h.le_mul_rpow n hn)
+/-- A function of the class `M(A, B, ε)` satisfies `f(n) ≤ min (A ^ Ω(n)) (B n ^ ε)` for every
+`n`; at `n = 0` both sides are `0`. -/
+theorem le_min (h : SieveGrowthClass A B ε f) (n : ℕ) :
+    f n ≤ min (A ^ Ω n) (B * (n : ℝ) ^ ε) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Real.zero_rpow h.exponent_pos.ne']
+  · exact _root_.le_min (h.le_pow_cardFactors n hn) (h.le_mul_rpow n hn)
 
 /-- A function of the class `M(A, B, ε)` is multiplicative on coprime arguments. -/
 theorem map_mul_of_coprime (h : SieveGrowthClass A B ε f) {a b : ℕ} (hab : a.Coprime b) :
@@ -90,7 +93,7 @@ theorem one_le_const (h : SieveGrowthClass A B ε f) : 1 ≤ B := by
 `f(p ^ k) ≤ min (A ^ k) (B p ^ (k ε))`. -/
 theorem apply_prime_pow_le (h : SieveGrowthClass A B ε f) {p : ℕ} (hp : p.Prime) (k : ℕ) :
     f (p ^ k) ≤ min (A ^ k) (B * (p : ℝ) ^ ((k : ℝ) * ε)) := by
-  have hle := h.le_min (pow_ne_zero k hp.ne_zero)
+  have hle := h.le_min (p ^ k)
   rwa [cardFactors_apply_prime_pow hp, Nat.cast_pow, ← Real.rpow_natCast (p : ℝ) k,
     ← Real.rpow_mul p.cast_nonneg] at hle
 
