@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # The linearized Floer operator under holomorphic changes of domain coordinates
@@ -195,6 +196,34 @@ theorem contDiff_covectorPullback_of_eqOn {φ : ℝ × ℝ → ℝ × ℝ} {J : 
     (contDiffAt_const (c := (1 : V →L[ℝ] V)))).add (hA.snd.smul hJζ)) ?_).contDiffWithinAt
   filter_upwards [hU.mem_nhds hζ] with ζ' hζ'
   simp only [Pi.smul_apply', ← hJeq hζ', Function.comp_apply]
+
+variable [FiniteDimensional ℝ V] in
+/-- Far out in the chart `ψ`, where `ψ` is `C³`, `J` is a `C²` family `J_e(t)` and `u` is `C²`, a
+`C²` covector field `η` vanishing in the chart outside a band `(R, b) × ℝ` with `R > R₁` reads in
+the chart as a `C²` form `η (ψ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`). -/
+theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {ψ : ℝ × ℝ → ℝ × ℝ} {R₁ : ℝ} (hψ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 3 ψ ζ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (ψ ζ) = Je ζ.2)
+    {u : ℝ × ℝ → V} (hu : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 2 u (ψ ζ))
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) {R b : ℝ} (hR : R₁ < R)
+    (hvan : ∀ s t, s ∉ Ioo R b → η (ψ (s, t)) = 0) :
+    ContDiff ℝ 2
+      (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) := by
+  -- Before the height `R > R₁` the form `η ∘ ψ` vanishes near every point.
+  have hvan₀ (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ R₁) : η ∘ ψ =ᶠ[𝓝 ζ] 0 :=
+    eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc (f := η ∘ ψ) hvan
+      fun h ↦ lt_irrefl _ ((hζ.trans_lt hR).trans_le h.1)
+  refine contDiff_covectorPullback_of_eqOn (U := {ζ | R₁ < ζ.1})
+    (Je := fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
+    (isOpen_lt continuous_const continuous_fst) hψ
+    (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
+    (fun ζ hζ ↦ by simp only [Function.comp_apply, hJeq ζ hζ]) hu
+    (contDiff_iff_contDiffAt.2 fun ζ ↦ ?_) fun ζ hζ ↦ not_le.1 fun h ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hvan₀ ζ h) hζ
+  rcases lt_or_ge R₁ ζ.1 with hζ | hζ
+  · exact hη.contDiffAt.comp ζ ((hψ ζ hζ).of_le (by norm_num))
+  · exact contDiffAt_const.congr_of_eventuallyEq (hvan₀ ζ hζ)
 
 /-- The pulled-back covector field is `C^n` when `φ` is `C^(n+1)`, `η` is `C^n` with support in a
 set `S`, and on `S` the map `u` is `C^n` and `J` is `C^n` along `u`: near a point whose image lies

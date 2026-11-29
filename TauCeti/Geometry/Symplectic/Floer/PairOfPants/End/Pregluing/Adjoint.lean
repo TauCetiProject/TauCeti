@@ -14,7 +14,6 @@ import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.MeasureTheory.Integral.Rectangle
-import TauCeti.Topology.Instances.Real.TSupport
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
@@ -388,22 +387,6 @@ private theorem norm_floerLinearizationAdjoint_preglue_endExtension_le (ω : Sym
   gcongr
 
 omit [FiniteDimensional ℝ V] in
-/-- The energy of `η' = η (φ'_q ·) ∘ (a + b J)` over the half-cylinder, for `η'` vanishing outside
-`(R / 2, b) × ℝ`, is the energy of its translate by `R` over `[-R / 2, b - R] × [0, 1]`. -/
-private theorem setIntegral_sobolevDensity_eq_setIntegral_comp_add {η' : ℝ × ℝ → V →L[ℝ] ℝ}
-    {R b : ℝ} (hR : 0 < R) (hη' : ∀ s t, s ∉ Ioo (R / 2) b → η' (s, t) = 0) :
-    ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1, sobolevDensity η' ζ =
-      ∫ z in Icc (-(R / 2)) (b - R) ×ˢ Icc (0 : ℝ) 1,
-        (‖fderiv ℝ (fun z ↦ η' (z + (R, 0))) z stdComplexLineReal‖ ^ 2 +
-          ‖fderiv ℝ (fun z ↦ η' (z + (R, 0))) z stdComplexLineImag‖ ^ 2 +
-          ‖η' (z + (R, 0))‖ ^ 2) := by
-  have hshift := setIntegral_Icc_add_prod_eq (sobolevDensity η') (-(R / 2)) (b - R) R (Icc 0 1)
-  rw [show -(R / 2) + R = R / 2 by ring, sub_add_cancel] at hshift
-  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (by positivity : (0 : ℝ) < R / 2) hη',
-    hshift]
-  simp only [sobolevDensity_apply, fderiv_comp_add_right]
-
-omit [FiniteDimensional ℝ V] in
 /-- **Absorbing the defect and a Jacobian factor.** Let `ξ` be `C¹`, with energy `W` over the band
 `[a, b - L] × [0, 1]` at most `4 C ∫ ‖D‖²` there, where pointwise
 `‖D z‖ ≤ det dφ'_q (z + (L, 0)) ‖D' (φ'_q (z + (L, 0)))‖ + δ ‖ξ z‖` for a continuous `D'` with
@@ -689,8 +672,8 @@ private theorem floerOperator_preglueEnd_comp_positiveEndChart_eq_zero
       (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglueEnd q x u v R ∘ positiveEndChart q) ζ =
       ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x (u ∘ positiveEndChart q) v R) (ζ - (R, 0)) := by
-    simp only [preglueEnd_comp_positiveEndChart hxp hvp hR, floerOperator_def, fderiv_comp_sub,
-      Prod.snd_sub, sub_zero]
+    rw [preglueEnd_comp_positiveEndChart hxp hvp hR]
+    exact ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H _ R ζ
   have e : (ζ - (R, 0)).1 = ζ.1 - R := by simp
   rw [h]
   refine ω.floerOperator_preglue_eq_zero (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)

@@ -165,18 +165,6 @@ private theorem setIntegral_norm_floerLinearization_comp_sq_le_of_chart (ω : Sy
   · exact mul_le_mul_of_nonneg_left (setIntegral_le_integral hint
       (ae_of_all _ fun _ ↦ sq_nonneg _)) (by positivity)
 
-omit [FiniteDimensional ℝ V] in
-/-- The `W^{1,2}` energy over a half-cylinder `(R₁, ∞) × [0, 1]` of a map vanishing outside a band
-`(R, b) × ℝ` with `R₁ < R` is its energy over `[R, b] × [0, 1]`. -/
-theorem setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo {f : ℝ × ℝ → V} {R₁ R b : ℝ}
-    (hR : R₁ < R) (hvan : ∀ s t, s ∉ Ioo R b → f (s, t) = 0) :
-    ∫ ζ in Ioi R₁ ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
-      ∫ ζ in Icc R b ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ := by
-  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_Ioi.prod measurableSet_Icc)
-    (prod_mono (fun s hs ↦ hR.trans_le hs.1) subset_rfl) fun ζ hζ ↦ ?_
-  rw [sobolevDensity_congr_of_eventuallyEq (eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc
-    hvan fun h ↦ hζ.2 ⟨h, hζ.1.2⟩), sobolevDensity_zero]
-
 /-- **The end estimate in a holomorphic end chart.** Let `x` be an orbit of a jointly `C²`
 Hamiltonian `H_e` whose suspended vector field is globally Lipschitz, with `x(0)` a nondegenerate
 fixed point of the time-one map, and let `J_e(t)` be a `C¹` family of almost complex structures
@@ -273,37 +261,10 @@ theorem exists_forall_setIntegral_comp_le_mul_integral_floerLinearization_of_cha
 
 /-! ### The formal adjoint -/
 
-/-- Far out in the chart `ψ`, where `ψ` is `C³`, `J` is a `C²` family `J_e(t)` and `u` is `C²`, a
-`C²` covector field `η` vanishing in the chart outside a band `(R, b) × ℝ` with `R > R₁` reads in
-the chart as a `C²` form `η (ψ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`). -/
-theorem contDiff_covectorPullback_of_chart {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {ψ : ℝ × ℝ → ℝ × ℝ} {R₁ : ℝ} (hψ : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 3 ψ ζ)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} (hJeq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (ψ ζ) = Je ζ.2)
-    {u : ℝ × ℝ → V} (hu : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → ContDiffAt ℝ 2 u (ψ ζ))
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) {R b : ℝ} (hR : R₁ < R)
-    (hvan : ∀ s t, s ∉ Ioo R b → η (ψ (s, t)) = 0) :
-    ContDiff ℝ 2
-      (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) := by
-  -- Before the height `R > R₁` the form `η ∘ ψ` vanishes near every point.
-  have hvan₀ (ζ : ℝ × ℝ) (hζ : ζ.1 ≤ R₁) : η ∘ ψ =ᶠ[𝓝 ζ] 0 :=
-    eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc (f := η ∘ ψ) hvan
-      fun h ↦ lt_irrefl _ ((hζ.trans_lt hR).trans_le h.1)
-  refine contDiff_covectorPullback_of_eqOn (U := {ζ | R₁ < ζ.1})
-    (Je := fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap)
-    (isOpen_lt continuous_const continuous_fst) hψ
-    (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
-    (fun ζ hζ ↦ by simp only [Function.comp_apply, hJeq ζ hζ]) hu
-    (contDiff_iff_contDiffAt.2 fun ζ ↦ ?_) fun ζ hζ ↦ not_le.1 fun h ↦
-      notMem_tsupport_iff_eventuallyEq.2 (hvan₀ ζ h) hζ
-  rcases lt_or_ge R₁ ζ.1 with hζ | hζ
-  · exact hη.contDiffAt.comp ζ ((hψ ζ hζ).of_le (by norm_num))
-  · exact contDiffAt_const.congr_of_eventuallyEq (hvan₀ ζ hζ)
-
-/-- **The Floer operator of an end, read in a holomorphic chart.** Beyond the height `R₁` of the
-chart `ψ`, where the structures are `J_e(t)` and the pulled-back perturbation is `H_e(t) dt`, the
-Floer operator of the cylindrical datum `(J_e, 0, H_e)` along `u ∘ ψ` at `ζ` is `a F(u) - b J F(u)`
-for the Floer operator `F(u)` at `ψ ζ` and `(a, b) = dψ_ζ (1, 0)`. -/
+/-- **The Floer operator of an end, read in a holomorphic chart.** At a point `ζ` where `dψ_ζ` is
+complex linear and nonzero, `J (ψ ζ) = J_e(ζ.2)` and the pulled-back perturbation is
+`H_e(ζ.2) dt`, the Floer operator of the cylindrical datum `(J_e, 0, H_e)` along `u ∘ ψ` at `ζ` is
+`a F(u) - b J F(u)` for the Floer operator `F(u)` at `ψ ζ` and `(a, b) = dψ_ζ (1, 0)`. -/
 theorem floerOperator_comp_of_chart (ω : SymplecticForm V) {He : ℝ → V → ℝ}
     (hHe : ContDiff ℝ 2 (uncurry He)) {Je : ℝ → V → AlmostComplexStructure V}
     {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} (hψ : DifferentiableAt ℝ ψ ζ)

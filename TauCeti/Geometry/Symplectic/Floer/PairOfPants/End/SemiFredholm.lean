@@ -73,6 +73,51 @@ public section
 open Filter Function Set MeasureTheory TauCeti.ThricePuncturedSphere
 open scoped Topology NNReal Manifold
 
+namespace TauCeti.Floer
+
+variable {V : Type*} [NormedAddCommGroup V]
+
+/-- **Changing variables along an end chart.** For a nonnegative integrable function `g`, the
+integral of `det (dφ'_q) · g ∘ φ'_q` over a finite band `[a, b] × [0, 1]` is at most the integral
+of `g`. -/
+theorem setIntegral_det_mul_comp_positiveEndChart_le_integral {g : ℝ × ℝ → ℝ}
+    (hg : ∀ z, 0 ≤ g z) (hgi : Integrable g) (q : Puncture) (a b : ℝ) :
+    ∫ ζ in Icc a b ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (positiveEndChart q) ζ).det *
+        g (positiveEndChart q ζ) ≤ ∫ z, g z := by
+  have hs : MeasurableSet (Ioo a b ×ˢ Ioo (0 : ℝ) 1) := measurableSet_Ioo.prod measurableSet_Ioo
+  calc _ = ∫ ζ in Ioo a b ×ˢ Ioo (0 : ℝ) 1, (fderiv ℝ (positiveEndChart q) ζ).det *
+        g (positiveEndChart q ζ) := by
+        refine setIntegral_congr_set ?_
+        rw [Measure.volume_eq_prod]
+        exact (Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc).symm
+    _ ≤ _ := setIntegral_det_mul_comp_le_integral hs
+        ((injOn_positiveEndChart q 0).mono
+          (prod_mono (subset_univ _) (by rw [zero_add]; exact Ioo_subset_Ico_self)))
+        (fun ζ _ ↦ (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
+        (fun ζ _ ↦ (det_fderiv_positiveEndChart_pos q ζ).le) hg hgi
+
+/-- A section with compact support in the part `±s > R` of the end `q` vanishes in the positive
+end chart outside a finite band `(R, b) × ℝ`. -/
+theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
+    {ξ : ℝ × ℝ → V} (hξc : HasCompactSupport ξ)
+    (hξR : tsupport ξ ⊆ {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord q z).1}) :
+    ∃ b, R ≤ b ∧ ∀ s t, s ∉ Ioo R b → (ξ ∘ positiveEndChart q) (s, t) = 0 := by
+  obtain ⟨N, hN⟩ :=
+    exists_forall_comp_positiveEndChart_eventuallyEq_zero hξc fun z hz ↦
+      Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hξR hz).1) q
+  refine ⟨max N R + 1, by linarith [le_max_right N R], fun s t hs ↦ ?_⟩
+  rcases le_or_gt s R with h | h
+  · rw [Function.comp_apply]
+    refine image_eq_zero_of_notMem_tsupport fun h' ↦ ?_
+    have := (hξR h').2
+    rw [fst_positiveEndCoord_positiveEndChart] at this
+    linarith
+  · refine (hN (s, t) ?_).eq_of_nhds
+    have : max N R + 1 ≤ s := not_lt.1 fun h' ↦ hs ⟨h, h'⟩
+    linarith [le_max_left N R]
+
+end TauCeti.Floer
+
 namespace TauCeti.SymplecticForm
 
 open Floer
@@ -122,25 +167,6 @@ private theorem norm_floerLinearization_comp_positiveEndChart_sq_le (ω : Symple
   rw [← mul_assoc]
   gcongr
   nlinarith
-
-/-- **Changing variables along an end chart.** For a nonnegative integrable function `g`, the
-integral of `det (dφ'_q) · g ∘ φ'_q` over a finite band `[a, b] × [0, 1]` is at most the integral
-of `g`. -/
-theorem setIntegral_det_mul_comp_positiveEndChart_le_integral {g : ℝ × ℝ → ℝ}
-    (hg : ∀ z, 0 ≤ g z) (hgi : Integrable g) (q : Puncture) (a b : ℝ) :
-    ∫ ζ in Icc a b ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (positiveEndChart q) ζ).det *
-        g (positiveEndChart q ζ) ≤ ∫ z, g z := by
-  have hs : MeasurableSet (Ioo a b ×ˢ Ioo (0 : ℝ) 1) := measurableSet_Ioo.prod measurableSet_Ioo
-  calc _ = ∫ ζ in Ioo a b ×ˢ Ioo (0 : ℝ) 1, (fderiv ℝ (positiveEndChart q) ζ).det *
-        g (positiveEndChart q ζ) := by
-        refine setIntegral_congr_set ?_
-        rw [Measure.volume_eq_prod]
-        exact (Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc).symm
-    _ ≤ _ := setIntegral_det_mul_comp_le_integral hs
-        ((injOn_positiveEndChart q 0).mono
-          (prod_mono (subset_univ _) (by rw [zero_add]; exact Ioo_subset_Ico_self)))
-        (fun ζ _ ↦ (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
-        (fun ζ _ ↦ (det_fderiv_positiveEndChart_pos q ζ).le) hg hgi
 
 /-- **The operator of an end, read in its chart.** Far out on the end `q`, where `J` is the
 cylindrical structure `J_q(t)` bounded by `B` along `u` and `u` solves the Floer equation for the
@@ -222,27 +248,6 @@ private theorem setIntegral_norm_floerLinearization_comp_positiveEndChart_sq_le
     (hF ζ hζ.1.1) ?_
   rw [hJeq ζ (ha₁.trans hζ.1.1)]
   exact hB ζ (ha₃.trans hζ.1.1) hζ.2
-
-omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- A section with compact support in the part `±s > R` of the end `q` vanishes in the positive
-end chart outside a finite band `(R, b) × ℝ`. -/
-theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
-    {ξ : ℝ × ℝ → V} (hξc : HasCompactSupport ξ)
-    (hξR : tsupport ξ ⊆ {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord q z).1}) :
-    ∃ b, R ≤ b ∧ ∀ s t, s ∉ Ioo R b → (ξ ∘ positiveEndChart q) (s, t) = 0 := by
-  obtain ⟨N, hN⟩ :=
-    exists_forall_comp_positiveEndChart_eventuallyEq_zero hξc fun z hz ↦
-      Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hξR hz).1) q
-  refine ⟨max N R + 1, by linarith [le_max_right N R], fun s t hs ↦ ?_⟩
-  rcases le_or_gt s R with h | h
-  · rw [Function.comp_apply]
-    refine image_eq_zero_of_notMem_tsupport fun h' ↦ ?_
-    have := (hξR h').2
-    rw [fst_positiveEndCoord_positiveEndChart] at this
-    linarith
-  · refine (hN (s, t) ?_).eq_of_nhds
-    have : max N R + 1 ≤ s := not_lt.1 fun h' ↦ hs ⟨h, h'⟩
-    linarith [le_max_left N R]
 
 /-- Far out on the end `q`, where the perturbation `(K_s, K_t)` is the pair-of-pants
 perturbation, a solution of the Floer equation for `(K_s, K_t)` solves it for the pair-of-pants
