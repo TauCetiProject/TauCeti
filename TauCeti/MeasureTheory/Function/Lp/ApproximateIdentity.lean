@@ -387,7 +387,8 @@ theorem tendsto_eLpNorm_normed_convolution_sub_restrict [CompleteSpace F] {I : T
     (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hx
   have hball : ball x (phi i).rOut ⊆ t :=
     (ball_subset_ball hi.le).trans ((ball_subset_thickening hx δ).trans thickening_closure.subset)
-  exact congrArg (· - f x) ((phi i).normed_convolution_indicator_eq_of_ball_subset hball)
+  exact congrArg (· - f x)
+    ((phi i).normed_convolution_eq_of_eqOn fun _ hy => Set.indicator_of_mem (hball hy) _)
 
 /-- **Mollification converges in `L¹_loc`.** For a locally integrable `f` and normalized smooth
 bumps `phi i` centred at zero whose outer radii tend to zero, the classical convolutions

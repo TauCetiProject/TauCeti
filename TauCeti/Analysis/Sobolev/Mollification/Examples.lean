@@ -29,10 +29,10 @@ particular the derivative of any mollification — stays at `L^∞(B(0, r))` dis
 
 ## Main declarations
 
-* `ContDiffBump.fderiv_normed_convolution_abs_apply`: derivative of `φ.normed volume ⋆ |·|`.
-* `TauCeti.tendsto_eLpNorm_fderiv_normed_convolution_abs_sub_sign`: `Lᵖ(K)` convergence to
+* `ContDiffBump.deriv_normed_convolution_abs`: derivative of `φ.normed volume ⋆ |·|`.
+* `TauCeti.tendsto_eLpNorm_deriv_normed_convolution_abs_sub_sign`: `Lᵖ(K)` convergence to
   `sign` for `1 ≤ p < ∞`.
-* `TauCeti.one_le_eLpNorm_top_fderiv_normed_convolution_abs_sub_sign`: `L^∞` convergence fails near
+* `TauCeti.one_le_eLpNorm_top_deriv_normed_convolution_abs_sub_sign`: `L^∞` convergence fails near
   `0`.
 
 ## References
@@ -50,9 +50,9 @@ open scoped ContDiff Convolution ENNReal Topology
 namespace TauCeti
 
 /-- The derivative of `φ.normed volume ⋆ |·|` is `φ.normed volume ⋆ sign`. -/
-theorem _root_.ContDiffBump.fderiv_normed_convolution_abs_apply (φ : ContDiffBump (0 : ℝ))
+theorem _root_.ContDiffBump.deriv_normed_convolution_abs (φ : ContDiffBump (0 : ℝ))
     (x : ℝ) :
-    fderiv ℝ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x 1 =
+    deriv (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x =
       (φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y : ℝ => (SignType.sign y : ℝ)) x := by
   have hDu_loc : LocallyIntegrable
       (fun y : ℝ => (SignType.sign y : ℝ) • ContinuousLinearMap.id ℝ ℝ) volume :=
@@ -64,6 +64,7 @@ theorem _root_.ContDiffBump.fderiv_normed_convolution_abs_apply (φ : ContDiffBu
   have h := hasWeakFDerivOn_abs.fderiv_convolution_right continuous_abs.locallyIntegrable hDu_loc
     (φ.normed volume) φ.contDiff_normed φ.hasCompactSupport_normed x (fun _ _ => trivial)
   rw [convolution_flip, convolution_flip] at h
+  change fderiv ℝ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x 1 = _
   rw [h]
   have hint : Integrable (fun t : ℝ => φ.normed volume t •
       ((SignType.sign (x - t) : ℝ) • ContinuousLinearMap.id ℝ ℝ)) volume :=
@@ -74,11 +75,11 @@ theorem _root_.ContDiffBump.fderiv_normed_convolution_abs_apply (φ : ContDiffBu
 
 /-- On every compact set `K ⊆ ℝ` and for every `1 ≤ p < ∞`, the derivatives of the mollifications
 of `|·|` converge to `sign` in `Lᵖ(K)`. -/
-theorem tendsto_eLpNorm_fderiv_normed_convolution_abs_sub_sign {K : Set ℝ} (hK : IsCompact K)
+theorem tendsto_eLpNorm_deriv_normed_convolution_abs_sub_sign {K : Set ℝ} (hK : IsCompact K)
     {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ (∞ : ℝ≥0∞)) {ι : Type*} {l : Filter ι}
     {φ : ι → ContDiffBump (0 : ℝ)} (hφ : Tendsto (fun i => (φ i).rOut) l (𝓝 0)) :
     Tendsto (fun i => eLpNorm
-      (fun x => fderiv ℝ ((φ i).normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x 1 -
+      (fun x => deriv ((φ i).normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x -
         (SignType.sign x : ℝ)) p (volume.restrict K)) l (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   have hmem : MemLp (fun y : ℝ => (SignType.sign y : ℝ)) p
@@ -92,13 +93,13 @@ theorem tendsto_eLpNorm_fderiv_normed_convolution_abs_sub_sign {K : Set ℝ} (hK
   refine (tendsto_eLpNorm_normed_convolution_sub_restrict hp hφ one_pos hmem).congr fun i => ?_
   congr 1
   ext x
-  rw [(φ i).fderiv_normed_convolution_abs_apply x, Pi.sub_apply]
+  rw [(φ i).deriv_normed_convolution_abs x, Pi.sub_apply]
 
 /-- The derivatives of the mollifications of `|·|` do not converge to `sign` in `L^∞` near `0`:
 they stay at `L^∞(B(0, r))` distance at least `1` from `sign` for every `r > 0`. -/
-theorem one_le_eLpNorm_top_fderiv_normed_convolution_abs_sub_sign {r : ℝ} (hr : 0 < r)
+theorem one_le_eLpNorm_top_deriv_normed_convolution_abs_sub_sign {r : ℝ} (hr : 0 < r)
     (φ : ContDiffBump (0 : ℝ)) :
-    1 ≤ eLpNorm (fun x : ℝ => fderiv ℝ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x 1 -
+    1 ≤ eLpNorm (fun x : ℝ => deriv (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) x -
       (SignType.sign x : ℝ)) ∞ (volume.restrict (ball 0 r)) := by
   have hsm : ContDiff ℝ ∞ (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (abs : ℝ → ℝ)) :=
     φ.hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ) φ.contDiff_normed

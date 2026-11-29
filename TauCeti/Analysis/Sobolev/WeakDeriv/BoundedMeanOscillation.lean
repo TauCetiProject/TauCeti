@@ -58,8 +58,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {Du : E → E →L[ℝ] F}
 
 /-- **BMO bound for globally weakly differentiable functions at the borderline exponent `p = n`.**
-For any globally weakly differentiable function `u : E → F` in positive dimension `n`,
-`bmoSeminorm u μ ≤ 2 ^ (n + 1) * ω ^ (-1 / n) * ‖Du‖_{Lⁿ(μ)}`. -/
+For any globally weakly differentiable function `u : E → F` in positive dimension `n`, with
+`ω = μ.real (ball 0 1)`, `bmoSeminorm u μ ≤ 2 ^ (n + 1) * ω ^ (-1 / n) * ‖Du‖_{Lⁿ(μ)}`. -/
 theorem HasWeakFDerivOn.bmoSeminorm_le [Nontrivial E] (hu : HasWeakFDerivOn μ ⊤ u Du) :
     bmoSeminorm u μ ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * μ.real (ball 0 1) ^ (-(finrank ℝ E : ℝ)⁻¹)) *

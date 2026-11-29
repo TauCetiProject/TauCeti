@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -30,18 +30,31 @@ Fréchet derivative agrees with `φ.normed μ ⋆ V.indicator Du` at every point
 ball lies in `V`, and whose `Lᵖ` seminorm on any null-measurable subset of such points is at most
 `‖Du‖_{Lᵖ(V)}` for every `1 ≤ p ≤ ∞`.
 
-As the outer radii of the bumps shrink to zero, these mollifications converge to `u` in `L^q(U)`
-and their derivatives converge to `Du` in `Lᵖ(U)` for finite exponents `1 ≤ q, p < ∞` and every
-open `U` with compact closure inside `Ω` (provided `u` is locally `L^q` on `Ω` and `Du` is
-locally `Lᵖ` on `Ω`). If `u` is continuous on `Ω`, the mollifications also converge uniformly to
-`u` on `closure U`.
+When `thickening δ s ⊆ V` (`δ > 0`) and `Du ∈ Lᵖ(V)` for `1 ≤ p < ∞`, these derivatives converge to
+`Du` in `Lᵖ(s)` as `φᵢ.rOut → 0`. The same holds directly for the uncut convolution
+`φᵢ.normed μ ⋆ u`: when `δ > 0`, `thickening δ s ⊆ Ω`, and `Du ∈ Lᵖ(thickening δ s)`, its
+derivatives converge to `Du` in `Lᵖ(s)`
+(`TauCeti.HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub`); and when `u` is
+continuous on `thickening δ s` with `closure s` compact (or uniformly continuous on
+`thickening δ s`), `φᵢ.normed μ ⋆ u` converges uniformly to `u` on `s`
+(`ContinuousOn.tendstoUniformlyOn_normed_convolution`,
+`ContDiffBump.tendstoUniformlyOn_normed_convolution`, re-exported from
+`TauCeti.Analysis.Calculus.BumpFunction.Convolution`).
+
+For the packaged local smooth approximations on an open set `U` with compact closure contained in
+`Ω`, the construction chooses an intermediate open set `V` containing a positive thickening of
+`closure U` (whose closure is compact and contained in `Ω`), yielding globally smooth functions
+that converge to `u` in `L^q(U)`, uniformly on `closure U` when `u` is continuous on `Ω`, and whose
+derivatives converge to `Du` in `Lᵖ(U)` for finite exponents `1 ≤ q, p < ∞`.
 
 ## Main declarations
 
 * `TauCeti.HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_indicator_le`: `Lᵖ` gradient bound
   `‖D(φ ⋆ V.indicator u)‖_{Lᵖ(s)} ≤ ‖Du‖_{Lᵖ(V)}` for `1 ≤ p ≤ ∞`.
 * `TauCeti.HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_indicator_sub`: `Lᵖ`
-  convergence of the derivatives of the mollifications for `1 ≤ p < ∞`.
+  convergence of the derivatives of zero-extended interior mollifications for `1 ≤ p < ∞`.
+* `TauCeti.HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub`: `Lᵖ` convergence of the
+  derivatives of the uncut mollification `φᵢ.normed μ ⋆ u` for `1 ≤ p < ∞`.
 * `TauCeti.HasWeakFDerivOn.exists_contDiff_tendsto_eLpNorm` and
   `TauCeti.HasWeakFDerivOn.exists_contDiff_tendstoUniformlyOn`: packaged local smooth
   approximations on a relatively compact open subdomain.
@@ -67,9 +80,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
 
-/-- **`Lᵖ` gradient bound for interior mollifications.** If `V` has compact closure in `Ω`,
-`1 ≤ p ≤ ∞`, and every point of a null-measurable set `s` has `closedBall x φ.rOut ⊆ V`, then
-`‖D(φ.normed μ ⋆ V.indicator u)‖_{Lᵖ(s)} ≤ ‖Du‖_{Lᵖ(V)}`. -/
+/-- **`Lᵖ` gradient bound for interior mollifications.** If `V` is an open set with compact closure
+contained in `Ω`, `1 ≤ p ≤ ∞`, and every point of a null-measurable set `s` has
+`closedBall x φ.rOut ⊆ V`, then `‖D(φ.normed μ ⋆ V.indicator u)‖_{Lᵖ(s)} ≤ ‖Du‖_{Lᵖ(V)}`. -/
 theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_indicator_le
     (hu : HasWeakFDerivOn μ Ω u Du) {V : Opens E} (hVc : IsCompact (closure (V : Set E)))
     (hVΩ : closure (V : Set E) ⊆ Ω) {s : Set E} (hs : NullMeasurableSet s μ)
@@ -79,14 +92,17 @@ theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_indicator_le
       eLpNorm Du p (μ.restrict V) := by
   have : CompleteSpace F := hu.completeSpace
   have : Fact (1 ≤ p) := ⟨hp1⟩
-  have hDm_V : AEStronglyMeasurable Du (μ.restrict V) :=
-    (hu.locallyIntegrableOn_deriv.integrableOn_of_isCompact_closure hVc hVΩ).aestronglyMeasurable
-  have hDext : AEStronglyMeasurable ((V : Set E).indicator Du) μ :=
-    (aestronglyMeasurable_indicator_iff V.isOpen.measurableSet).2 hDm_V
+  have huV : LocallyIntegrable ((V : Set E).indicator u) μ :=
+    ((hu.locallyIntegrableOn.integrableOn_of_isCompact_closure hVc hVΩ).integrable_indicator
+      V.isOpen.measurableSet).locallyIntegrable
+  have hDV_int := hu.locallyIntegrableOn_deriv.integrableOn_of_isCompact_closure hVc hVΩ
+  have hUV : LocallyIntegrable ((V : Set E).indicator Du) μ :=
+    (hDV_int.integrable_indicator V.isOpen.measurableSet).locallyIntegrable
+  have hDext : AEStronglyMeasurable ((V : Set E).indicator Du) μ := hUV.aestronglyMeasurable
   have heq : fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] (V : Set E).indicator u) =ᵐ[μ.restrict s]
       φ.normed μ ⋆[lsmul ℝ ℝ, μ] (V : Set E).indicator Du :=
     (ae_restrict_mem₀ hs).mono fun x hx =>
-      hu.fderiv_normed_convolution_indicator hVc hVΩ φ (hball x hx)
+      hu.fderiv_normed_convolution_indicator (subset_closure.trans hVΩ) huV hUV φ (hball x hx)
   calc eLpNorm (fderiv ℝ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] (V : Set E).indicator u)) p (μ.restrict s)
       = eLpNorm (φ.normed μ ⋆[lsmul ℝ ℝ, μ] (V : Set E).indicator Du) p (μ.restrict s) :=
         eLpNorm_congr_ae heq
@@ -97,8 +113,9 @@ theorem HasWeakFDerivOn.eLpNorm_fderiv_normed_convolution_indicator_le
         eLpNorm_indicator_eq_eLpNorm_restrict (f := Du) V.isOpen.measurableSet.nullMeasurableSet
 
 /-- **`Lᵖ` convergence of the derivatives of interior mollifications.** For `1 ≤ p < ∞`, if
-`thickening δ s ⊆ V` where `V` has compact closure in `Ω` and `Du ∈ Lᵖ(V)`, then the derivatives
-of `φᵢ.normed μ ⋆ V.indicator u` converge to `Du` in `Lᵖ(s)` as `(φᵢ).rOut → 0`. -/
+`δ > 0`, `thickening δ s ⊆ V` where `V` is an open set with compact closure contained in `Ω`, and
+`Du ∈ Lᵖ(V)`, then the derivatives of `φᵢ.normed μ ⋆ V.indicator u` converge to `Du` in `Lᵖ(s)`
+as `(φᵢ).rOut → 0`. -/
 theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_indicator_sub
     (hu : HasWeakFDerivOn μ Ω u Du) {V : Opens E} (hVc : IsCompact (closure (V : Set E)))
     (hVΩ : closure (V : Set E) ⊆ Ω) {s : Set E} {δ : ℝ} (hδ : 0 < δ)
@@ -110,6 +127,12 @@ theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_indicator_sub
       (μ.restrict s)) l (𝓝 0) := by
   have : CompleteSpace F := hu.completeSpace
   have : Fact (1 ≤ p) := ⟨hp1⟩
+  have huV : LocallyIntegrable ((V : Set E).indicator u) μ :=
+    ((hu.locallyIntegrableOn.integrableOn_of_isCompact_closure hVc hVΩ).integrable_indicator
+      V.isOpen.measurableSet).locallyIntegrable
+  have hUV : LocallyIntegrable ((V : Set E).indicator Du) μ :=
+    ((hu.locallyIntegrableOn_deriv.integrableOn_of_isCompact_closure hVc hVΩ).integrable_indicator
+      V.isOpen.measurableSet).locallyIntegrable
   refine (tendsto_eLpNorm_normed_convolution_indicator_sub hp hφ
     V.isOpen.measurableSet.nullMeasurableSet ((self_subset_thickening hδ s).trans hsV) hDu).congr'
     ?_
@@ -120,7 +143,30 @@ theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_indicator_sub
   have hball : closedBall x (φ i).rOut ⊆ V :=
     (closedBall_subset_ball hi).trans <|
       (ball_subset_thickening hx δ).trans (thickening_closure.subset.trans hsV)
-  simp only [Pi.sub_apply, hu.fderiv_normed_convolution_indicator hVc hVΩ (φ i) hball]
+  simp only [Pi.sub_apply,
+    hu.fderiv_normed_convolution_indicator (subset_closure.trans hVΩ) huV hUV (φ i) hball]
+
+/-- **`Lᵖ` convergence of the derivatives of uncut interior mollifications.** For `1 ≤ p < ∞`, if
+`δ > 0`, `thickening δ s ⊆ Ω`, and `Du ∈ Lᵖ(thickening δ s)`, then the derivatives of the uncut
+mollifications `φᵢ.normed μ ⋆ u` converge to `Du` in `Lᵖ(s)` as `(φᵢ).rOut → 0`. -/
+theorem HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub
+    (hu : HasWeakFDerivOn μ Ω u Du) {s : Set E} {δ : ℝ} (hδ : 0 < δ)
+    (hsΩ : thickening δ s ⊆ Ω) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ (∞ : ℝ≥0∞))
+    (hDu : MemLp Du p (μ.restrict (thickening δ s))) {ι : Type*} {l : Filter ι}
+    {φ : ι → ContDiffBump (0 : E)} (hφ : Tendsto (fun i => (φ i).rOut) l (𝓝 0)) :
+    Tendsto (fun i => eLpNorm
+      (fderiv ℝ ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] u) - Du) p (μ.restrict s)) l (𝓝 0) := by
+  have : CompleteSpace F := hu.completeSpace
+  have : Fact (1 ≤ p) := ⟨hp1⟩
+  refine (tendsto_eLpNorm_normed_convolution_sub_restrict hp hφ hδ hDu).congr' ?_
+  filter_upwards [hφ.eventually (gt_mem_nhds hδ)] with i hi
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [(ae_restrict_mem isClosed_closure.measurableSet).filter_mono
+    (ae_mono (Measure.restrict_mono_set μ subset_closure))] with x hx
+  have hball : closedBall x (φ i).rOut ⊆ Ω :=
+    ((closedBall_subset_ball hi).trans (ball_subset_thickening hx δ)).trans
+      (thickening_closure.subset.trans hsΩ)
+  simp only [Pi.sub_apply, hu.fderiv_normed_convolution (φ i) hball]
 
 /-- Shared interior mollification construction with separate finite exponents `q` (for `u`) and
 `p` (for `Du`), and an optional uniform convergence conclusion when `u` is continuous on `Ω`. -/
@@ -159,7 +205,7 @@ private theorem exists_interior_mollification (hu : HasWeakFDerivOn μ Ω u Du)
       U.isOpen.measurableSet.nullMeasurableSet (φ n) (hball n) hp1).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono (subset_closure.trans hWΩ) le_rfl)),
     fun huc => ContDiffBump.tendstoUniformlyOn_normed_convolution_indicator
-      W.isOpen.measurableSet.nullMeasurableSet hWc (huc.mono hWΩ) hδ subset_rfl hφ,
+      hWc (huc.mono hWΩ) hδ subset_rfl hφ,
     tendsto_eLpNorm_normed_convolution_indicator_sub hq hφ
       W.isOpen.measurableSet.nullMeasurableSet ((self_subset_thickening hδ _).trans hUW)
       (huW W hWc hWΩ),
@@ -185,9 +231,10 @@ theorem HasWeakFDerivOn.exists_contDiff_tendsto_eLpNorm (hu : HasWeakFDerivOn μ
   exact ⟨un, hcd, hbound, hu_conv, hDu_conv⟩
 
 /-- **Local smooth approximation in `W^{1,p}` and uniformly on `closure U` for continuous `u`.**
-For `u` continuous on `Ω` and `Du` locally `Lᵖ` on `Ω`, the mollifications converge uniformly to
-`u` on `closure U`, to `u` in `L^q(U)`, and their derivatives converge to `Du` in `Lᵖ(U)` for all
-finite exponents `1 ≤ q, p < ∞`. -/
+Let `U` be an open set with compact closure contained in `Ω`, let `u` be continuous on `Ω`, and let
+`Du` be locally `Lᵖ` on `Ω`. Then there is a sequence of globally smooth functions converging
+uniformly to `u` on `closure U`, to `u` in `L^q(U)`, and whose derivatives converge to `Du` in
+`Lᵖ(U)` for all finite exponents `1 ≤ q, p < ∞`. -/
 theorem HasWeakFDerivOn.exists_contDiff_tendstoUniformlyOn (hu : HasWeakFDerivOn μ Ω u Du)
     {U : Opens E} (huc : ContinuousOn u Ω) (hUc : IsCompact (closure (U : Set E)))
     (hUΩ : closure (U : Set E) ⊆ Ω) {q p : ℝ≥0∞} (hq1 : 1 ≤ q)

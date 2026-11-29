@@ -23,7 +23,7 @@ derivatives of its directional weak derivatives. These results turn continuous
 representatives of Sobolev derivative fields into classical regularity, without imposing any
 boundary regularity or global integrability assumption.
 
-The proof combines `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed` with Mathlib's
+The proof combines `HasWeakFDerivOn.hasFDerivAt_normed_convolution_indicator` with Mathlib's
 `ContDiffBump.convolution_tendsto_right` and `hasFDerivAt_of_tendstoUniformlyOnFilter`.
 The value converges pointwise, while the derivative converges uniformly near each point.
 Restriction to
@@ -57,12 +57,12 @@ private theorem HasWeakFDerivOn.hasFDerivAt_indicator_of_integrableOn_ball
     huc.congr fun y hy => indicator_of_mem hy u
   have hUc_ext : ContinuousOn ((ball x r).indicator U) (ball x r) :=
     hUc.congr fun y hy => indicator_of_mem hy U
-  have hum : AEStronglyMeasurable ((ball x r).indicator u) mu :=
-    (hu.integrable_indicator isOpen_ball.measurableSet).aestronglyMeasurable
-  -- Explicit field and measure arguments keep elaboration from unfolding integrability of maps.
-  have hUm : AEStronglyMeasurable ((ball x r).indicator U) mu :=
-    Integrable.aestronglyMeasurable (f := (ball x r).indicator U) (μ := mu)
-      (IntegrableOn.integrable_indicator (f := U) (μ := mu) hU isOpen_ball.measurableSet)
+  have hu_loc : LocallyIntegrable ((ball x r).indicator u) mu :=
+    (hu.integrable_indicator isOpen_ball.measurableSet).locallyIntegrable
+  have hU_loc : LocallyIntegrable ((ball x r).indicator U) mu :=
+    (hU.integrable_indicator isOpen_ball.measurableSet).locallyIntegrable
+  have hum : AEStronglyMeasurable ((ball x r).indicator u) mu := hu_loc.aestronglyMeasurable
+  have hUm : AEStronglyMeasurable ((ball x r).indicator U) mu := hU_loc.aestronglyMeasurable
   let phi : ℕ → ContDiffBump (0 : E) := fun n =>
     ⟨(1 / ((n : ℝ) + 1)) / 2, 1 / ((n : ℝ) + 1), by positivity,
       half_lt_self (by positivity)⟩
@@ -83,9 +83,9 @@ private theorem HasWeakFDerivOn.hasFDerivAt_indicator_of_integrableOn_ball
   have hsmall := Metric.eventually_add_dist_lt_of_tendsto_zero (x := x) hr hphi
   have hderiv : ∀ᶠ p : ℕ × E in atTop ×ˢ 𝓝 x, HasFDerivAt (f p.1) (f' p.1 p.2) p.2 := by
     filter_upwards [hsmall] with p hp
-    exact h.hasFDerivAt_indicator_convolution_normed (memLp_one_iff_integrable.2 hu)
-      (memLp_one_iff_integrable.2 hU)
-      le_rfl le_rfl (phi p.1) p.2 (Metric.closedBall_subset_ball' hp)
+    simpa only [f, f', convolution_flip, Opens.coe_mk] using
+      h.hasFDerivAt_normed_convolution_indicator (V := ⟨ball x r, isOpen_ball⟩) le_rfl
+        hu_loc hU_loc (phi p.1) (Metric.closedBall_subset_ball' hp)
   -- Pointwise convergence of the values completes the passage to the classical derivative.
   apply hasFDerivAt_of_tendstoUniformlyOnFilter hunif hderiv
   filter_upwards [ball_mem_nhds x hr] with y hy

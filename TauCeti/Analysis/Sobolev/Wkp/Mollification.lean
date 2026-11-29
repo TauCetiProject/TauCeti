@@ -140,8 +140,17 @@ theorem hasFDerivAt_indicator_convolution_normed_iteratedGradient
           (ContinuousLinearMap.lsmul ℝ ℝ :
             ℝ →L[ℝ] IteratedGradient E (k + 1) →L[ℝ]
               IteratedGradient E (k + 1)).flip, mu] phi.normed mu) x) x := by
-  exact (hasWeakFDerivOn_iteratedGradient k u).hasFDerivAt_indicator_convolution_normed
-    (Lp.memLp _) (Lp.memLp _) Fact.out Fact.out phi x hx
+  have h1 : LocallyIntegrable ((Omega : Set E).indicator
+      (iteratedGradient k (lowerOrder (k + 1) u) : E → IteratedGradient E k)) mu :=
+    ((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
+      (Lp.memLp _)).locallyIntegrable Fact.out
+  have h2 : LocallyIntegrable ((Omega : Set E).indicator
+      (iteratedGradient (k + 1) u : E → IteratedGradient E (k + 1))) mu :=
+    ((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
+      (Lp.memLp _)).locallyIntegrable Fact.out
+  simpa only [convolution_flip] using
+    (hasWeakFDerivOn_iteratedGradient k u).hasFDerivAt_normed_convolution_indicator le_rfl
+      h1 h2 phi hx
 
 /-- The derivative of a normalized-bump mollification of the value of a first-order
 Sobolev function, at points whose bump stays in the domain. -/
@@ -157,11 +166,17 @@ theorem hasFDerivAt_indicator_convolution_normed_value [HasContDiffBump E]
             ℝ →L[ℝ] (E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ).flip, mu]
             phi.normed mu) x) x := by
   have hgrad : MemLp (fun y => innerSL ℝ (iteratedGradient 0 u y)) p
-      (mu.restrict Omega) := by
-    exact (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp'
-      (Lp.memLp (iteratedGradient 0 u))
-  exact (hasWeakFDerivOn_value u).hasFDerivAt_indicator_convolution_normed
-    (Lp.memLp _) hgrad Fact.out Fact.out phi x hx
+      (mu.restrict Omega) :=
+    (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp' (Lp.memLp (iteratedGradient 0 u))
+  have h1 : LocallyIntegrable ((Omega : Set E).indicator (value 1 u : E → ℝ)) mu :=
+    ((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
+      (Lp.memLp _)).locallyIntegrable Fact.out
+  have h2 : LocallyIntegrable ((Omega : Set E).indicator
+      (fun y => innerSL ℝ (iteratedGradient 0 u y))) mu :=
+    ((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
+      hgrad).locallyIntegrable Fact.out
+  simpa only [convolution_flip] using
+    (hasWeakFDerivOn_value u).hasFDerivAt_normed_convolution_indicator le_rfl h1 h2 phi hx
 
 /-- Pointwise derivative form of `hasFDerivAt_indicator_convolution_normed_value`. -/
 -- Compute the Wkp derivative before converting its value field to W1p.

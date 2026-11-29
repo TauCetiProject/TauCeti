@@ -39,9 +39,10 @@ On a bounded convex open set `Ω`, if `Du ∈ Lᵖ(Ω)` for `1 ≤ p ≤ ∞`, t
 
 `‖u - ⨍_S u‖_{Lᵖ(Ω)} ≤ μ(B(0, 1)) * (diam Ω) ^ (n + 1) / μ(S) * ‖Du‖_{Lᵖ(Ω)}`.
 
-On a ball `B(x, r) ⊆ Ω`, the constant simplifies to `2 ^ (n + 1) * r`. Combining the `L¹` ball
-estimate with Hölder's inequality bounds the mean oscillation on `B(x, r)` for every exponent
-`1 ≤ p ≤ ∞`:
+When both the domain and the averaging set are the ball `B(x, r) ⊆ Ω`, the general convex
+coefficient is bounded above by `2 ^ (n + 1) * r`. Combining the `L¹` ball estimate with
+Hölder's inequality bounds the mean oscillation on `B(x, r)` for every exponent `1 ≤ p ≤ ∞`, where
+`ω = μ.real (ball 0 1)` is the Haar measure of the unit ball:
 
 `⨍⁻ y in B(x, r), ‖u y - u_{B(x, r)}‖ₑ`
 `  ≤ 2 ^ (n + 1) ω ^ (-1 / p) r ^ (1 - n / p) ‖Du‖_{Lᵖ(B(x, r))}`.
@@ -62,7 +63,7 @@ embeddings `W^{1,n} ⊆ VMO ⊆ BMO`, see
   Poincaré–Wirtinger inequality on a bounded convex open set.
 * `TauCeti.HasWeakFDerivOn.eLpNorm_sub_setAverage_ball_le` and
   `TauCeti.HasWeakFDerivOn.setLIntegral_enorm_sub_setAverage_ball_le`: the ball forms with
-  constant `2 ^ (n + 1) * r`.
+  upper bound `2 ^ (n + 1) * r`.
 * `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow`,
   `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_rpow`, and
   `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le`: mean oscillation bounds on
@@ -420,7 +421,7 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_rpow
         rw [hmul_rpow]; congr 2; ring
 
 /-- **Scale-invariant mean oscillation bound at the borderline exponent `p = n`.** In positive
-dimension `n = finrank ℝ E ≥ 1`, for every ball `B(x, r) ⊆ Ω`,
+dimension `n = finrank ℝ E ≥ 1`, with `ω = μ.real (ball 0 1)`, for every ball `B(x, r) ⊆ Ω`,
 
 `⨍⁻ y in B(x, r), ‖u y - u_{B(x, r)}‖ₑ ≤ 2 ^ (n + 1) ω ^ (-1 / n) ‖Du‖_{Lⁿ(B(x, r))}`.
 

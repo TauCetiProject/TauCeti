@@ -40,7 +40,7 @@ compact in `V`, so some open thickening `O` of `K` still lies in `V`, and `u`, `
 on `O`. Mollify the zero extensions of `u` and `D` from `O` by normalized bumps of radius less
 than the thickening. The mollified `u` is smooth with compact support, hence Lipschitz, and near
 `K` its derivative is the mollified `D`
-(`TauCeti.HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed`). Its composition with `Φ` is
+(`TauCeti.HasWeakFDerivOn.hasFDerivAt_normed_convolution_indicator`). Its composition with `Φ` is
 therefore Lipschitz on `W`, with derivative given by the classical chain rule wherever `Φ` is
 differentiable, so it is weakly differentiable (`LocallyLipschitzOn.hasWeakFDerivOn`). Since `Φ`
 is measure-preserving, the `L¹(W)` distances to `u ∘ Φ` and to the candidate derivative are
@@ -142,7 +142,6 @@ private theorem HasWeakFDerivOn.exists_mollified_comp {W : Opens E} {V : Opens E
     (hΦl : LocallyLipschitzOn (W : Set E) Φ) {C : NNReal} (hCW : LipschitzOnWith C Φ W)
     {K : Set E'} (hWK : ∀ x ∈ (W : Set E), Φ x ∈ K) {δ : ℝ} (hδ : 0 < δ) {O : Opens E'}
     (hOV : (O : Set E') ⊆ V) (hball : ∀ x ∈ K, ball x δ ⊆ O)
-    (hu : MemLp u 1 (ν.restrict O)) (hD : MemLp D 1 (ν.restrict O))
     (hu' : MemLp ((O : Set E').indicator u) 1 ν) (hD' : MemLp ((O : Set E').indicator D) 1 ν)
     (hOc : HasCompactSupport ((O : Set E').indicator u)) :
     ∃ (f : ℕ → E' → F) (G : ℕ → E' → E' →L[ℝ] F), (∀ k, Continuous (f k)) ∧
@@ -173,9 +172,12 @@ private theorem HasWeakFDerivOn.exists_mollified_comp {W : Opens E} {V : Opens E
   have hfd : ∀ k, ∀ᵐ x ∂μ, x ∈ (W : Set E) →
       HasFDerivAt (f k ∘ Φ) ((G k (Φ x)).comp (fderiv ℝ Φ x)) x := fun k => by
     filter_upwards [hΦl.ae_differentiableAt_of_mem (μ := μ) W.isOpen] with x hdx hx
-    exact ((h.mono hOV).hasFDerivAt_indicator_convolution_normed hu hD le_rfl le_rfl
-      (φ k) (Φ x) ((closedBall_subset_ball (hφδ k)).trans (hball _ (hWK x hx)))).comp x
-        (hdx hx).hasFDerivAt
+    have hd : HasFDerivAt (f k) (G k (Φ x)) (Φ x) := by
+      simpa only [f, G, convolution_flip] using
+        (h.mono hOV).hasFDerivAt_normed_convolution_indicator le_rfl
+          (hu'.locallyIntegrable le_rfl) (hD'.locallyIntegrable le_rfl) (φ k)
+          ((closedBall_subset_ball (hφδ k)).trans (hball _ (hWK x hx)))
+    exact hd.comp x (hdx hx).hasFDerivAt
   refine ⟨f, G, fun k => (hfl k).elim fun _ hL => hL.continuous, fun k =>
     (φ k).hasCompactSupport_normed.continuous_convolution_right _
       (hD'.locallyIntegrable le_rfl) (φ k).continuous_normed, fun k => ?_, ?_, ?_⟩
@@ -208,9 +210,9 @@ theorem HasWeakFDerivOn.comp_measurePreserving {U : Opens E} {V : Opens E'} {u :
   have hK : IsCompact K := hWc.image_of_continuousOn hC.continuousOn
   have hKV : K ⊆ V := image_subset_iff.2 fun x hx => hUV (hWU hx)
   have hWK : ∀ x ∈ (W : Set E), Φ x ∈ K := fun x hx => mem_image_of_mem Φ (subset_closure hx)
-  obtain ⟨δ, hδ, O, hKO, hOV, hball, hu, hD, hu', hD', hOc⟩ := h.exists_open_memLp_indicator hK hKV
+  obtain ⟨δ, hδ, O, hKO, hOV, hball, -, -, hu', hD', hOc⟩ := h.exists_open_memLp_indicator hK hKV
   obtain ⟨f, G, hfc, hGc, hweak, hf, hG⟩ := h.exists_mollified_comp (μ := μ) (hΦl.mono hWU')
-    hCW hWK hδ hOV hball hu hD hu' hD' hOc
+    hCW hWK hδ hOV hball hu' hD' hOc
   -- On `W`, the zero extensions from `O` agree with `u` and `D` after composing with `Φ`.
   have hindu : (O : Set E').indicator u ∘ Φ =ᵐ[μ.restrict W] u ∘ Φ :=
     (ae_restrict_iff' W.isOpen.measurableSet).2 <| Eventually.of_forall fun x hx =>

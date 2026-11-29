@@ -53,10 +53,12 @@ the first and second derivatives by `ε⁻¹` and `ε⁻²` (`fderiv_comp_smul`)
 ## Normalized-bump oscillation bounds on balls
 
 For a normalized smooth bump `φ.normed μ` and any `f : E → F` integrable on `ball x φ.rOut`,
-`ContDiffBump.enorm_normed_convolution_sub_setAverage_ball_le` and
-`ContDiffBump.setLAverage_enorm_sub_normed_convolution_le` specialize
+`ContDiffBump.enorm_normed_convolution_sub_setAverage_ball_le` bounds the distance from the
+mollified value to the ball average with multiplier `(φ.rOut / φ.rIn) ^ n`, while
+`ContDiffBump.setLAverage_enorm_sub_normed_convolution_le` bounds the mean deviation from the
+mollified value with multiplier `1 + (φ.rOut / φ.rIn) ^ n` (specializing
 `TauCeti.enorm_convolution_sub_setAverage_ball_le` and
-`TauCeti.setLAverage_enorm_sub_convolution_le` with aspect-ratio constant `(φ.rOut / φ.rIn) ^ n`.
+`TauCeti.setLAverage_enorm_sub_convolution_le`).
 
 ## References
 
@@ -204,7 +206,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
-/-- **Distance from a normalized-bump mollification to the ball average.** -/
+/-- **Distance from a normalized-bump mollification to the ball average,** with multiplier
+`(φ.rOut / φ.rIn) ^ n` where `n = finrank ℝ E`. -/
 theorem enorm_normed_convolution_sub_setAverage_ball_le (φ : ContDiffBump (0 : E)) {f : E → F}
     {x : E} (hf : IntegrableOn f (ball x φ.rOut) μ) :
     ‖(φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x - ⨍ z in ball x φ.rOut, f z ∂μ‖ₑ ≤
@@ -215,7 +218,8 @@ theorem enorm_normed_convolution_sub_setAverage_ball_le (φ : ContDiffBump (0 : 
     (φ.normed_le_div_measureReal_ball_rOut μ (φ.rOut / φ.rIn)
       (div_mul_cancel₀ _ φ.rIn_pos.ne').ge) hf
 
-/-- **Mean deviation from a normalized-bump mollification.** -/
+/-- **Mean deviation from a normalized-bump mollification,** with multiplier
+`1 + (φ.rOut / φ.rIn) ^ n` where `n = finrank ℝ E`. -/
 theorem setLAverage_enorm_sub_normed_convolution_le (φ : ContDiffBump (0 : E)) {f : E → F}
     {x : E} (hf : IntegrableOn f (ball x φ.rOut) μ) :
     ⨍⁻ z in ball x φ.rOut, ‖f z - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x‖ₑ ∂μ ≤

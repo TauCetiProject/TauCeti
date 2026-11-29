@@ -198,11 +198,12 @@ theorem W1p.isClosed_range_gradientL_of_convex (hconv : Convex ℝ (Omega : Set 
   refine ⟨fun ⟨v, hv⟩ => ⟨⟨_, hmean v⟩, ?_⟩, fun ⟨v, hv⟩ => ⟨v, hv⟩⟩
   simp only [← hv, map_sub, W1p.gradientL_apply, W1p.gradient_const, sub_zero]
 
-/-- **The Poincaré–Wirtinger inequality on a ball.**  On a ball of radius `R` the constant of
-`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex` is `2 ^ (n + 1) * R`: the deviation of
-`u ∈ W^{1,p}(B(c, R))` from its mean over the ball is at most `2 ^ (n + 1) * R` times the `Lᵖ`
-norm of its weak gradient.  The constant is proportional to `R`, as the scaling of both sides
-forces. -/
+/-- **The Poincaré–Wirtinger inequality on a ball.** When both the domain and the averaging set are
+the ball `B(c, R)` of radius `R`, the coefficient of
+`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex` is bounded above by `2 ^ (n + 1) * R`: the
+deviation of `u ∈ W^{1,p}(B(c, R))` from its mean over the ball is at most `2 ^ (n + 1) * R` times
+the `Lᵖ` norm of its weak gradient. This upper bound is proportional to `R`, as the scaling of both
+sides forces. -/
 theorem W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball {c : E} {R : ℝ}
     (hOmega : (Omega : Set E) = ball c R) (u : W1p mu Omega p) :
     eLpNorm (fun x ↦ W1p.value u x - ⨍ y in (Omega : Set E), W1p.value u y ∂mu) p

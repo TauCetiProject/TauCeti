@@ -27,7 +27,8 @@ Let `E` be a finite-dimensional real normed space of dimension `n` with an addit
 (`ContDiffBump.setLAverage_enorm_sub_normed_convolution_le`) with the Banach-valued
 Poincaré–Wirtinger inequality on balls
 (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_rpow`) yields the Sobolev
-mollification oscillation bound: for `ball x φ.rOut ⊆ Ω` and `1 ≤ p ≤ ∞`,
+mollification oscillation bound, where `ω = μ.real (ball 0 1)` is the Haar measure of the unit
+ball: for `ball x φ.rOut ⊆ Ω` and `1 ≤ p ≤ ∞`,
 
 `⨍⁻ z in B(x, φ.rOut), ‖u z - (φ.normed μ ⋆ u) x‖ₑ`
 `  ≤ (1 + (φ.rOut / φ.rIn) ^ n) * 2 ^ (n + 1) * ω ^ (-1 / p) * φ.rOut ^ (1 - n / p) * ‖Du‖_{Lᵖ(B)}`.
@@ -36,8 +37,8 @@ At the borderline exponent `p = n` (in positive dimension `n ≥ 1`), the radius
 for any family of bumps with bounded aspect ratio `φᵢ.rOut ≤ κ * φᵢ.rIn` and `φᵢ.rOut → 0`, the
 oscillation `⨍⁻ z in B(x, φᵢ.rOut), ‖u z - (φᵢ.normed μ ⋆ u) x‖ₑ` vanishes uniformly over any
 compact subset `K ⊆ V` of an open set `V ≤ Ω` on which `Du` is locally `Lⁿ` (when `u` is extended
-by zero outside `V`, via `ContDiffBump.normed_convolution_indicator_eq_of_ball_subset`), and
-globally on `E` when `Ω = ⊤` and `Du ∈ Lⁿ(μ)`, by absolute continuity of the integral. This is
+by zero outside `V`, via `ContDiffBump.normed_convolution_eq_of_eqOn`), and globally on `E` when
+`Ω = ⊤` and `Du ∈ Lⁿ(μ)`, by absolute continuity of the integral. This is
 the quantitative VMO estimate used to keep mollifications of `W^{1,n}` maps close to a target
 submanifold in Schoen–Uhlenbeck approximation.
 
@@ -73,7 +74,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
 
 /-- **Sobolev mollification oscillation bound.** For a weakly differentiable function `u : E → F`
-on `Ω`, a normalized bump `φ`, a point `x` with `ball x φ.rOut ⊆ Ω`, and any exponent `1 ≤ p ≤ ∞`,
+on `Ω` in dimension `n = finrank ℝ E`, with `ω = μ.real (ball 0 1)` the Haar measure of the unit
+ball, a normalized bump `φ`, a point `x` with `ball x φ.rOut ⊆ Ω`, and any exponent `1 ≤ p ≤ ∞`,
 
 `⨍⁻ z in B(x, φ.rOut), ‖u z - (φ.normed μ ⋆ u) x‖ₑ`
 `  ≤ (1 + (φ.rOut / φ.rIn) ^ n) * 2 ^ (n + 1) * ω ^ (-1 / p) * φ.rOut ^ (1 - n / p) * ‖Du‖_{Lᵖ(B)}`.
@@ -129,12 +131,13 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le_mul_rpow
           ring
 
 /-- **Scale-invariant Sobolev mollification oscillation bound at the borderline exponent `p = n`.**
-In positive dimension `n = finrank ℝ E ≥ 1`, for `ball x φ.rOut ⊆ Ω`,
+In positive dimension `n = finrank ℝ E ≥ 1`, with `ω = μ.real (ball 0 1)`, for `ball x φ.rOut ⊆ Ω`,
 
 `⨍⁻ z in B(x, φ.rOut), ‖u z - (φ.normed μ ⋆ u) x‖ₑ`
 `  ≤ (1 + (φ.rOut / φ.rIn) ^ n) * 2 ^ (n + 1) * ω ^ (-1 / n) * ‖Du‖_{Lⁿ(B(x, φ.rOut))}`.
 
-The radius cancels completely; only the aspect ratio `φ.rOut / φ.rIn` enters the constant. -/
+The radius cancels completely; for fixed ambient space `E` and Haar measure `μ`, the aspect ratio
+`φ.rOut / φ.rIn` is the only bump parameter entering the constant. -/
 theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le [Nontrivial E]
     (hu : HasWeakFDerivOn μ Ω u Du) (φ : ContDiffBump (0 : E)) {x : E}
     (hball : ball x φ.rOut ⊆ Ω) :
@@ -201,7 +204,7 @@ theorem HasWeakFDerivOn.tendsto_iSup_setLAverage_enorm_sub_normed_convolution_in
       eLpNorm (W.indicator Du) (finrank ℝ E) (μ.restrict (ball x (φ i).rOut)) :=
     eLpNorm_congr_ae <| ae_restrict_of_forall_mem isOpen_ball.measurableSet fun y hy =>
       (Set.indicator_of_mem (hballW hy) Du).symm
-  rw [(φ i).normed_convolution_indicator_eq_of_ball_subset hball]
+  rw [(φ i).normed_convolution_eq_of_eqOn fun _ hy => Set.indicator_of_mem (hball hy) _]
   refine (hu.setLAverage_enorm_sub_normed_convolution_le (φ i)
     (hball.trans (SetLike.coe_subset_coe.2 hVΩ))).trans ?_
   rw [hDu_eq]
