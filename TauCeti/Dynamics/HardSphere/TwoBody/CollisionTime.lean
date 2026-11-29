@@ -49,7 +49,7 @@ theorem collisionTime_def (ε : ℝ) (a u : E) :
 theorem norm_sq_sub_radius_sq_mul_velocity_sq (ε : ℝ) (a u : E) (t : ℝ) :
     ‖u‖ ^ 2 * (‖a + t • u‖ ^ 2 - ε ^ 2) =
       inner ℝ (a + t • u) u ^ 2 - collisionDiscriminant ε a u := by
-  rw [norm_add_smul_sq, inner_add_smul_self_right, collisionDiscriminant_def]
+  rw [norm_add_smul_sq_real_inner, inner_add_smul_self_right, collisionDiscriminant_def]
   ring
 
 /-- The radial inner product evaluated at the smaller-root formula. -/

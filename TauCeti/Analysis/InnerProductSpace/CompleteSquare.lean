@@ -87,7 +87,7 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
   ring
 
 /-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
-theorem norm_add_smul_sq (x ξ : F) (t : ℝ) :
+theorem norm_add_smul_sq_real_inner (x ξ : F) (t : ℝ) :
     ‖x + t • ξ‖ ^ 2 = ‖x‖ ^ 2 + 2 * t * ⟪x, ξ⟫ + t ^ 2 * ‖ξ‖ ^ 2 := by
   rw [← sub_zero (x + t • ξ), norm_add_smul_sub_sq, sub_zero, real_inner_comm ξ x]
   ring
@@ -103,7 +103,7 @@ theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner �
     MonotoneOn (fun t : ℝ ↦ ‖a + t • u‖) (Set.Ici 0) := by
   intro s hs t _ hst
   apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-  rw [norm_add_smul_sq, norm_add_smul_sq]
+  rw [norm_add_smul_sq_real_inner, norm_add_smul_sq_real_inner]
   have hlinear : 2 * s * inner ℝ a u ≤ 2 * t * inner ℝ a u :=
     mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hst (by norm_num)) hout
   have hquad : s ^ 2 * ‖u‖ ^ 2 ≤ t ^ 2 * ‖u‖ ^ 2 :=
