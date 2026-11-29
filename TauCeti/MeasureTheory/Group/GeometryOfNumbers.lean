@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
 # Blichfeldt's principle with multiplicity, and Minkowski's theorem for the integer lattice
@@ -46,42 +47,47 @@ namespace MeasureTheory
 
 /-- **Blichfeldt's principle with multiplicity.** If `s` is a fundamental domain of nonzero
 measure for a countable group `G` acting on `α` with an invariant measure `μ`, and `t` is a
-measurable set of finite measure, some point `x ∈ s` has at least `μ t / μ s` translates
+null-measurable set of finite measure, some point `x ∈ s` has at least `μ t / μ s` translates
 `g • x` in `t`. The number of translates of `x` in `t`, integrated over `s`, is `μ t`. -/
 @[to_additive IsAddFundamentalDomain.exists_measure_le_mul_encard
 /-- **Blichfeldt's principle with multiplicity.** If `s` is a fundamental domain of
 nonzero measure for a countable additive group `G` acting on `α` with an invariant measure `μ`,
-and `t` is a measurable set of finite measure, some point `x ∈ s` has at least `μ t / μ s`
+and `t` is a null-measurable set of finite measure, some point `x ∈ s` has at least `μ t / μ s`
 translates `g +ᵥ x` in `t`. The number of translates of `x` in `t`, integrated over `s`, is
 `μ t`. -/]
 theorem IsFundamentalDomain.exists_measure_le_mul_encard {G α : Type*} [Group G] [MulAction G α]
     [MeasurableSpace α] [MeasurableConstSMul G α] [Countable G] {s t : Set α} {μ : Measure α}
-    [SMulInvariantMeasure G α μ] (h : IsFundamentalDomain G s μ) (ht : MeasurableSet t)
+    [SMulInvariantMeasure G α μ] (h : IsFundamentalDomain G s μ) (ht : NullMeasurableSet t μ)
     (hs : μ s ≠ 0) (ht' : μ t ≠ ∞) :
     ∃ x ∈ s, μ t ≤ μ s * {g : G | g • x ∈ t}.encard := by
-  -- the number of translates of `x` in `t`, as a sum of indicators
-  have hN (x : α) : ({g : G | g • x ∈ t}.encard : ℝ≥0∞) = ∑' g : G, t.indicator 1 (g • x) := by
-    rw [← ENNReal.tsum_set_one, tsum_subtype _ fun _ ↦ (1 : ℝ≥0∞)]
+  -- reduce to a measurable subset `t'` of `t` of the same measure, which has fewer translates
+  obtain ⟨t', htt', ht'm, ht'e⟩ := ht.exists_measurable_subset_ae_eq
+  rw [← measure_congr ht'e] at ht' ⊢
+  suffices ∃ x ∈ s, μ t' ≤ μ s * {g : G | g • x ∈ t'}.encard by
+    obtain ⟨x, hx, hle⟩ := this
+    refine ⟨x, hx, hle.trans ?_⟩
+    gcongr
+  -- the number of translates of `x` in `t'`, integrated over `s`, is `μ t'`
+  have hint : ∫⁻ x in s, ({g : G | g • x ∈ t'}.encard : ℝ≥0∞) ∂μ = μ t' := by
+    rw [lintegral_encard_setOf_eq_tsum _ fun g ↦ ht'm.preimage (measurable_const_smul g),
+      h.measure_eq_tsum t', ← (Equiv.inv G).tsum_eq]
     refine tsum_congr fun g ↦ ?_
-    by_cases hg : g • x ∈ t <;> simp [hg]
-  -- unfolding: the count integrates to `μ t` over the fundamental domain
-  have hint : ∫⁻ x in s, ({g : G | g • x ∈ t}.encard : ℝ≥0∞) ∂μ = μ t := by
-    simp_rw [hN]
-    rw [lintegral_tsum (f := fun g x ↦ t.indicator 1 (g • x)) fun g ↦
-      ((measurable_one.indicator ht).comp (measurable_const_smul g)).aemeasurable,
-      ← h.lintegral_eq_tsum'', lintegral_indicator_one ht]
+    rw [Measure.restrict_apply₀' h.nullMeasurableSet]
+    congr 1
+    ext x
+    simp [Set.mem_smul_set_iff_inv_smul_mem]
   by_cases hs' : μ s = ∞
-  · rcases eq_or_ne (μ t) 0 with ht0 | ht0
+  · rcases eq_or_ne (μ t') 0 with ht0 | ht0
     · obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero hs
       exact ⟨x, hx, by simp [ht0]⟩
-    -- some point of `s` has a translate in `t`, since the count does not integrate to zero
-    obtain ⟨x, hx, hx0⟩ : ∃ x ∈ s, ({g : G | g • x ∈ t}.encard : ℝ≥0∞) ≠ 0 := by
+    -- some point of `s` has a translate in `t'`, since the count does not integrate to zero
+    obtain ⟨x, hx, hx0⟩ : ∃ x ∈ s, ({g : G | g • x ∈ t'}.encard : ℝ≥0∞) ≠ 0 := by
       by_contra! H
       rw [← hint, lintegral_congr_ae ((ae_restrict_mem₀ h.nullMeasurableSet).mono H),
         lintegral_zero] at ht0
       exact ht0 rfl
     exact ⟨x, hx, by rw [hs', ENNReal.top_mul hx0]; exact le_top⟩
-  · -- the count is at least its mean `μ t / μ s` at some point of `s`
+  · -- the count is at least its mean `μ t' / μ s` at some point of `s`
     obtain ⟨x, hx, hle⟩ := exists_notMem_null_laverage_le (μ := μ.restrict s) (N := sᶜ)
       (by simpa using hs) (hint ▸ ht') (ae_iff.mp (ae_restrict_mem₀ h.nullMeasurableSet))
     refine ⟨x, not_not.mp hx, ?_⟩

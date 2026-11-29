@@ -31,6 +31,9 @@ additive fact underlying the compactness of the norm-one idele class group.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.adeleBox`: the box of radius `r`, of adeles of norm less than `r`
+  at every infinite place and integral at every finite place; it is open
+  (`TauCeti.GlobalNumberFields.isOpen_adeleBox`).
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles`:
   the only element of `K` whose adele has norm less than `1` at every infinite place and is
   integral at every finite place is `0`.
@@ -53,11 +56,32 @@ additive fact underlying the compactness of the norm-one idele class group.
 public section
 
 open IsDedekindDomain HeightOneSpectrum NumberField
-open scoped NumberField.AdeleRing Topology
+open scoped NumberField.AdeleRing Topology NNReal
 
 namespace TauCeti.GlobalNumberFields
 
 variable (K : Type*) [Field K] [NumberField K]
+
+/-- The *box of radius `r`* in the adeles of `K`: the adeles whose component at every infinite
+place has absolute value less than `r` and whose finite part lies in the integral finite adeles
+`Ô`. -/
+def adeleBox (r : ℝ≥0) : Set 𝔸[K] :=
+  {a | (∀ w, ‖a.1 w‖ < r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
+
+variable {K} in
+/-- An adele lies in the box of radius `r` when its components at the infinite places have
+absolute value less than `r` and its finite part is integral. -/
+@[simp]
+theorem mem_adeleBox {r : ℝ≥0} {a : 𝔸[K]} :
+    a ∈ adeleBox K r ↔ (∀ w, ‖a.1 w‖ < r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
+  Iff.rfl
+
+/-- The box of radius `r` in the adeles is open. -/
+theorem isOpen_adeleBox (r : ℝ≥0) : IsOpen (adeleBox K r) := by
+  simp only [adeleBox, Set.ofPred_and, Set.ofPred_forall]
+  exact (isOpen_iInter_of_finite fun w ↦ isOpen_lt
+    (continuous_norm.comp ((continuous_apply w).comp continuous_fst)) continuous_const).inter
+    ((FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage continuous_snd)
 
 variable {K} in
 /-- The only element of a number field whose adele has norm less than `1` at every infinite place
@@ -82,18 +106,10 @@ theorem eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles {x : K}
 additive subgroup of `𝔸[K]`. -/
 instance discreteTopology_principalSubgroup :
     DiscreteTopology (AdeleRing.principalSubgroup (𝓞 K) K) := by
-  let U : Set 𝔸[K] := (⋂ w : InfinitePlace K, {a | ‖a.1 w‖ < 1}) ∩
-    {a | a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
-  have hU : IsOpen U := by
-    refine IsOpen.inter ?_ ?_
-    · exact isOpen_iInter_of_finite fun w ↦ isOpen_lt
-        (continuous_norm.comp ((continuous_apply w).comp continuous_fst)) continuous_const
-    · exact (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage continuous_snd
   rw [discreteTopology_iff_isOpen_singleton_zero]
-  convert hU.preimage continuous_subtypeVal
+  convert (isOpen_adeleBox K 1).preimage continuous_subtypeVal
   ext ⟨_, x, rfl⟩
-  simp only [Set.mem_singleton_iff, Set.mem_preimage, Set.mem_inter_iff, Set.mem_iInter,
-    Set.mem_ofPred_eq, U]
+  simp only [Set.mem_singleton_iff, Set.mem_preimage, mem_adeleBox, NNReal.coe_one]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain rfl : x = 0 := (AdeleRing.algebraMap_injective (𝓞 K) K).eq_iff.mp <| by
       simpa using congrArg Subtype.val h
