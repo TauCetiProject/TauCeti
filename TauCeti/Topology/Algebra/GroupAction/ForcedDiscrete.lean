@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.MulAction
+import TauCeti.Algebra.GroupAction.Equiv
 
 /-!
 # Forcing the discrete topology on a module
@@ -43,6 +44,7 @@ itself) is a type synonym of `ForcedDiscrete M` carrying that action.
 
 * `TauCeti.ForcedDiscrete`: `M` with the discrete topology imposed.
 * `TauCeti.ForcedDiscrete.addEquiv`: the identification `M ≃+ ForcedDiscrete M`.
+* `TauCeti.ForcedDiscrete.addEquivSymmHom`: its equivariant inverse, for transporting invariants.
 
 ## Main results
 
@@ -94,6 +96,16 @@ variable {M} in
 @[simp]
 theorem smul_addEquiv (g : G) (x : M) : g • addEquiv M x = addEquiv M (g • x) :=
   (rfl)
+
+/-- The inverse of `addEquiv` as an equivariant additive homomorphism. -/
+def addEquivSymmHom : ForcedDiscrete M →+[G] M where
+  toAddMonoidHom := (addEquiv M).symm.toAddMonoidHom
+  map_smul' := (addEquiv M).symm_map_smul_of_map_smul fun g x ↦ (smul_addEquiv g x).symm
+
+/-- The equivariant inverse acts by the inverse of `addEquiv`. -/
+@[simp]
+theorem addEquivSymmHom_apply (x : ForcedDiscrete M) :
+    addEquivSymmHom (G := G) M x = (addEquiv M).symm x := (rfl)
 
 end Monoid
 

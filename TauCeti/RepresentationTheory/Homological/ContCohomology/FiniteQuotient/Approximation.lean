@@ -60,19 +60,16 @@ theorem exists_finiteQuotient_approx {X : Type*} [PseudoMetricSpace X] (f : C(G,
     continuous_of_discreteTopology
   obtain ⟨U, -, a', -, ha'⟩ :=
     exists_openNormalSubgroup_descendContinuous V _ (hxdisc.comp QuotientGroup.continuous_mk)
+  let e : ForcedDiscrete A →+[G] A := ForcedDiscrete.addEquivSymmHom A
   let a (q : G ⧸ U.toSubgroup) : FixedPoints.addSubgroup U.toSubgroup A :=
-    ⟨(ForcedDiscrete.addEquiv A).symm (a' q),
-      (FixedPoints.mem_addSubgroup U.toSubgroup A _).2 fun u ↦ by
-        have hu := (FixedPoints.mem_addSubgroup U.toSubgroup (ForcedDiscrete A) _).1
-          (a' q).property u
-        rw [Subgroup.smul_def] at hu ⊢
-        rw [← (ForcedDiscrete.addEquiv A).symm_map_smul_of_map_smul
-          (fun g x ↦ (ForcedDiscrete.smul_addEquiv g x).symm), hu]⟩
+    e.fixedPointsMap U.toSubgroup (a' q)
+  have ha (q : G ⧸ U.toSubgroup) : (a q : A) = (ForcedDiscrete.addEquiv A).symm (a' q) :=
+    (e.coe_fixedPointsMap U.toSubgroup (a' q)).trans (ForcedDiscrete.addEquivSymmHom_apply A _)
   refine ⟨U, a, fun g ↦ ?_⟩
   have hfg : dist (f g) (c (QuotientGroup.mk g)) < δ / 2 := by
     rw [← Function.comp_apply (f := c), hc]
     exact ContinuousMap.dist_lt_iff_of_nonempty.mp hb g
-  simp only [a, ha', Function.comp_apply, AddEquiv.symm_apply_apply]
+  simp only [ha, ha', Function.comp_apply, AddEquiv.symm_apply_apply]
   exact (dist_triangle _ (c (QuotientGroup.mk g)) _).trans_lt
     (add_halves δ ▸ add_lt_add hfg (hx (QuotientGroup.mk g)))
 

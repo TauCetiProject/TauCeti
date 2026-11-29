@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Analysis.Normed.MulAction
-public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
