@@ -497,4 +497,57 @@ theorem subdomainShriek_fundamentalClassRel_ne_zero [Nonempty V] :
 
 end HomologicalOrientation
 
+/-! ### Self-homeomorphisms of a compact manifold with collared boundary -/
+
+namespace HomologicalOrientation
+
+variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace M] [TopologicalSpace N]
+  [T2Space X] [CompactSpace X] [T2Space M] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (o : HomologicalOrientation M E n)
+  (hn : Module.finrank ℝ E = n) {ι : M → X} {f : N → X} (hι : IsOpenEmbedding ι)
+  (hιf : range ι = (range f)ᶜ) (hf : IsCollared f) (e : X ≃ₜ X) (g : M ≃ₜ M)
+  (he : ∀ x, e (ι x) = ι (g x)) (hS : e ⁻¹' range ι ⊆ range ι)
+
+include he
+
+/-- Pushing forward the relative class of a pulled-back orientation gives the original relative
+class. The homeomorphisms of the ambient space and the open interior must commute with inclusion.
+This is `TauCeti.HomologicalOrientation.subdomainShriek_fundamentalClassRel` for the subdomain
+given by `e` itself. -/
+theorem localHomologyMap_fundamentalClassRel_comap :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+      ((o.comap g.isOpenEmbedding).fundamentalClassRel hn hι hιf hf) =
+        o.fundamentalClassRel hn hι hιf hf := by
+  have hjκ : ι ∘ g = e ∘ ι := funext fun x ↦ (he x).symm
+  have hrange : range ι ⊆ range (e ∘ ι) := by
+    rw [← hjκ, range_comp, g.range_coe, image_univ]
+  rw [← o.subdomainShriek_fundamentalClassRel hn hι hιf hf (g := (e : C(X, X))) e.injective hι
+      hιf hf g.isOpenEmbedding hjκ,
+    ← localHomologyMap_comp_localHomologyRestriction _ (e : C(X, X)) hrange
+      (e.injective.preimage_range_comp ι).subset,
+    ← ConcreteCategory.comp_apply, subdomainShriek_comp_localHomologyMap_assoc,
+    localHomologyRestriction_comp, localHomologyRestriction_refl, ModuleCat.id_apply]
+
+/-- A homeomorphism of the compact pair fixes the relative fundamental class exactly when
+its restriction to the interior preserves the orientation. -/
+theorem localHomologyMap_fundamentalClassRel_eq_iff :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+      (o.fundamentalClassRel hn hι hιf hf) = o.fundamentalClassRel hn hι hιf hf ↔
+      o.comap g.isOpenEmbedding = o := by
+  have hmap := o.localHomologyMap_fundamentalClassRel_comap hn hι hιf hf e g he hS
+  refine ⟨fun h ↦ fundamentalClassRel_injective hn hι hιf hf ?_,
+    fun h ↦ by simpa only [h] using hmap⟩
+  have hjκ : ι ∘ g = e ∘ ι := funext fun x ↦ (he x).symm
+  dsimp only
+  rw [← o.subdomainShriek_fundamentalClassRel hn hι hιf hf (g := (e : C(X, X))) e.injective hι
+      hιf hf g.isOpenEmbedding hjκ]
+  conv_lhs => rw [← h]
+  rw [← ConcreteCategory.comp_apply, ← localHomologyRestriction_comp_subdomainShriek _ _ _ _ _ _
+      subset_rfl, ← Category.assoc, localHomologyMap_comp_localHomologyRestriction,
+    localHomologyMap_comp_subdomainShriek, ModuleCat.id_apply]
+  rintro _ ⟨x, rfl⟩
+  exact ⟨g x, (he x).symm⟩
+
+end HomologicalOrientation
+
 end TauCeti

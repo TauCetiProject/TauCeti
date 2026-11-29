@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Surface.Basic
 public import TauCeti.Topology.Homotopy.Isotopy.FinitePunctures
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Subdomain
 import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Geometry.Manifold.Connected
 
@@ -126,18 +126,15 @@ theorem relativeHomologyMap_mul (e f : X ≃ₜ X) :
   simp only [relativeHomologyMap, localHomologyMap_comp]
   congr 1
 
-/-- Self-homeomorphisms preserving the orientation of the compact surface. -/
-noncomputable def orientationPreservingHomeomorphisms : Subgroup (X ≃ₜ X) where
-  carrier := { e | relativeHomologyMap e S.relativeFundamentalClass =
-    S.relativeFundamentalClass }
-  one_mem' := by simp only [mem_ofPred_eq, relativeHomologyMap_one, ModuleCat.id_apply]
-  mul_mem' {e f} he hf := by
-    simp only [mem_ofPred_eq, relativeHomologyMap_mul, ConcreteCategory.comp_apply] at he hf ⊢
-    rw [hf, he]
-  inv_mem' {e} he := by
-    have h := congrArg (relativeHomologyMap e⁻¹) he
-    simpa only [mem_ofPred_eq, ← ConcreteCategory.comp_apply, ← relativeHomologyMap_mul,
-      inv_mul_cancel, relativeHomologyMap_one, ModuleCat.id_apply] using h.symm
+/-- Self-homeomorphisms preserving the orientation of the compact surface: the stabilizer of the
+relative fundamental class under the action on homology relative to the boundary. -/
+noncomputable def orientationPreservingHomeomorphisms : Subgroup (X ≃ₜ X) :=
+  letI := MulAction.ofEndHom
+    { toFun e := ⇑(relativeHomologyMap e)
+      map_one' := by rw [relativeHomologyMap_one]; rfl
+      map_mul' e f := by rw [relativeHomologyMap_mul]; rfl :
+      (X ≃ₜ X) →* Function.End _ }
+  MulAction.stabilizer (X ≃ₜ X) S.relativeFundamentalClass
 
 /-- A self-homeomorphism belongs to the orientation-preserving subgroup exactly when its
 restriction preserves the interior orientation. -/
@@ -181,29 +178,14 @@ theorem hasConnectedPunctureBasis : HasConnectedPunctureBasis (S.punctures : Set
     rw [hdel]
     exact hconn.image i hi.continuous.continuousOn
   apply hpre.subset_closure (sdiff_subset_sdiff_left subset_closure)
-  have hCl : closure (i '' V) ⊆ closure (i '' V \ {p}) ∪ {p} := by
-    simpa only [closure_union, closure_singleton] using
-      closure_mono (subset_sdiff_union (i '' V) {p})
-  exact fun y hy => (hCl hy.1).resolve_right hy.2
-
-/-- The action of a marked homeomorphism on the punctured carrier. -/
-noncomputable def carrierHomeomorph (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.carrier ≃ₜ S.carrier :=
-  restrictComplHomeomorph (S.punctures : Set X) e
-
-/-- The restriction to the punctured carrier has the same value in the compact surface. -/
-@[simp]
-theorem coe_carrierHomeomorph_apply
-    (e : homeomorphPreservingSet (S.punctures : Set X)) (x : S.carrier) :
-    (S.carrierHomeomorph e x : X) = e.val x := by
-  rw [carrierHomeomorph]
-  exact coe_restrictComplHomeomorph_apply e x
+  simpa only [closure_singleton] using closure_sdiff (s := i '' V) (t := {p})
 
 /-- A marked homeomorphism preserves the compact surface's interior orientation exactly when its
 restriction preserves the orientation of the punctured carrier. -/
 theorem carrierOrientation_comap_eq_iff
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.carrierOrientation.comap (interiorHomeomorph (S.carrierHomeomorph e)).isOpenEmbedding =
+    S.carrierOrientation.comap (interiorHomeomorph
+        (show S.carrier ≃ₜ S.carrier from restrictComplHomeomorph _ e)).isOpenEmbedding =
       S.carrierOrientation ↔
     S.orientation.comap (interiorHomeomorph e.val).isOpenEmbedding = S.orientation := by
   let I := 𝓡∂ 2
@@ -213,13 +195,14 @@ theorem carrierOrientation_comap_eq_iff
     rw [DenseRange, I.range_interiorOpensInclusion, coe_carrier]
     exact (S.hasConnectedPunctureBasis.dense_compl S.punctures.finite_toSet).preimage
       ((I.isOpen_interior_of_finiteDimensional X).isOpenEmbedding_subtypeVal).isOpenMap
-  let g := interiorHomeomorph (S.carrierHomeomorph e)
+  let g := interiorHomeomorph (show S.carrier ≃ₜ S.carrier from restrictComplHomeomorph _ e)
   let f := interiorHomeomorph e.val
   have hcomp : j ∘ g = f ∘ j := by
     funext x
     apply Subtype.ext
     simp only [j, f, g, Function.comp_apply, I.coe_interiorOpensInclusion,
-      coe_interiorHomeomorph_apply, coe_carrierHomeomorph_apply]
+      coe_interiorHomeomorph_apply]
+    exact coe_restrictComplHomeomorph_apply e _
   have hrestrict : S.carrierOrientation = S.orientation.comap hj := by
     rw [carrierOrientation_def, HomologicalOrientation.restrictOpens_def]
   rw [hrestrict, HomologicalOrientation.comap_comap,
@@ -253,7 +236,8 @@ punctured surface itself. -/
 theorem mk_mem_orientationPreservingMappingClasses_iff_carrier
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
     QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses ↔
-      S.carrierOrientation.comap (interiorHomeomorph (S.carrierHomeomorph e)).isOpenEmbedding =
+      S.carrierOrientation.comap (interiorHomeomorph
+          (show S.carrier ≃ₜ S.carrier from restrictComplHomeomorph _ e)).isOpenEmbedding =
         S.carrierOrientation :=
   (S.mk_mem_orientationPreservingMappingClasses_iff e).trans
     (S.carrierOrientation_comap_eq_iff e).symm
