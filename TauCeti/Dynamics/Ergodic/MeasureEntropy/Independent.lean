@@ -117,7 +117,7 @@ theorem countablePartitionEntropy_le_measureEntropy_of_iIndepFun
     if h : i ∈ (s : Set ι) then Sum.inl ⟨i, h⟩ else Sum.inr PUnit.unit
   have hkeep (i : s) : g ⁻¹' {Sum.inl i} = {i.val} := by
     ext x
-    change g x = Sum.inl i ↔ x = i.val
+    simp only [Set.mem_preimage, Set.mem_singleton_iff]
     by_cases hx : x ∈ (s : Set ι)
     · dsimp only [g]
       rw [dite_eq_left hx]
