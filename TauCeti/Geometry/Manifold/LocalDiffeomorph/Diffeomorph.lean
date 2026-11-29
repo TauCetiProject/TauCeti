@@ -11,9 +11,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 /-!
 # Composing local diffeomorphisms with diffeomorphisms
 
-`IsLocalDiffeomorphAt.of_intertwining` transports local invertibility across two
-intertwined diffeomorphisms.
-
 Precomposing or postcomposing a map with a `C^n` diffeomorphism preserves and reflects being a
 `C^m` local diffeomorphism (`m ≤ n`), at a point, on a set, or globally. These equivalences mirror
 Mathlib's `Diffeomorph.contMDiffAt_comp_diffeomorph_iff` family and require neither `IsManifold`
@@ -29,6 +26,8 @@ nor boundarylessness hypotheses.
 * `Diffeomorph.isLocalDiffeomorphAt_diffeomorph_comp_iff`,
   `Diffeomorph.isLocalDiffeomorphOn_diffeomorph_comp_iff`,
   `Diffeomorph.isLocalDiffeomorph_diffeomorph_comp_iff`: postcomposing with a diffeomorphism.
+* `IsLocalDiffeomorphAt.of_comp_diffeomorph_eq`: transporting `IsLocalDiffeomorphAt` along an
+  intertwining equation `f ∘ e₁ = e₂ ∘ g` with diffeomorphisms `e₁`, `e₂`.
 
 ## References
 
@@ -72,15 +71,6 @@ theorem isLocalDiffeomorphAt_comp_diffeomorph_iff (h : M ≃ₘ^n⟮I, J⟯ N) {
   have hcomp := (h.symm.isLocalDiffeomorph_of_le hm (h x)).comp (hg := hfh')
   have heq : (f ∘ ⇑h) ∘ ⇑h.symm = f := funext fun y ↦ congrArg f (h.apply_symm_apply y)
   rwa [heq] at hcomp
-
-/-- If `f` intertwines the diffeomorphisms `A` and `B`, being a local diffeomorphism at
-`x` implies being a local diffeomorphism at `A x`. -/
-theorem _root_.IsLocalDiffeomorphAt.of_intertwining {f : M → N} {x : M}
-    (hf : IsLocalDiffeomorphAt I J n f x) {A : M ≃ₘ^n⟮I, I⟯ M} {B : N ≃ₘ^n⟮J, J⟯ N}
-    (h : f ∘ A = B ∘ f) : IsLocalDiffeomorphAt I J n f (A x) := by
-  apply (A.isLocalDiffeomorphAt_comp_diffeomorph_iff le_rfl).mp
-  rw [h]
-  exact hf.comp (hg := B.isLocalDiffeomorph (f x))
 
 /-- Precomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `h.symm ⁻¹' s`. -/
@@ -129,5 +119,19 @@ theorem isLocalDiffeomorphOn_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {
 theorem isLocalDiffeomorph_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : P → M} (hm : m ≤ n) :
     IsLocalDiffeomorph K J m (h ∘ f) ↔ IsLocalDiffeomorph K I m f :=
   forall_congr' fun _ ↦ h.isLocalDiffeomorphAt_diffeomorph_comp_iff hm
+
+/-- Transporting `IsLocalDiffeomorphAt` along an intertwining equation `f ∘ e₁ = e₂ ∘ g` with `C^n`
+diffeomorphisms `e₁`, `e₂` (`m ≤ n`). -/
+theorem _root_.IsLocalDiffeomorphAt.of_comp_diffeomorph_eq
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H''' : Type*} [TopologicalSpace H'''] {K' : ModelWithCorners 𝕜 E'' H'''}
+    {Q : Type*} [TopologicalSpace Q] [ChartedSpace H''' Q]
+    {f : N → P} {g : M → Q} {x : M}
+    (hg : IsLocalDiffeomorphAt I K' m g x)
+    (e₁ : M ≃ₘ^n⟮I, J⟯ N) (e₂ : Q ≃ₘ^n⟮K', K⟯ P) (hm : m ≤ n)
+    (hcomp : f ∘ e₁ = e₂ ∘ g) :
+    IsLocalDiffeomorphAt J K m f (e₁ x) :=
+  (e₁.isLocalDiffeomorphAt_comp_diffeomorph_iff hm).1
+    (hcomp ▸ (e₂.isLocalDiffeomorphAt_diffeomorph_comp_iff hm).2 hg)
 
 end Diffeomorph

@@ -67,7 +67,8 @@ theorem exists_diffeomorph_opens_of_le_stabilizer {f : Y → X} {y : Y}
       have hA : A v = g • v := Diffeomorph.constSmul_apply g v
       have hB : B (f v) = g • f v := Diffeomorph.constSmul_apply g (f v)
       exact (congrArg f hA).trans ((hequiv g v).trans hB.symm)
-    have hgzloc := hzloc.of_intertwining hcomp
+    have hgzloc : IsLocalDiffeomorphAt IY IX n f (A z) :=
+      hzloc.of_comp_diffeomorph_eq A B le_rfl hcomp
     have hAz : A z = (u : Y) := (Diffeomorph.constSmul_apply g z).trans hgz
     exact (TauCeti.isLocalDiffeomorph_subtype_val u).comp (hg := hAz ▸ hgzloc)
   have hinjU : Injective (fun u : U ↦ f u) := fun u v huv ↦
