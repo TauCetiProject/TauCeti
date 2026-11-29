@@ -39,6 +39,24 @@ public section
 
 namespace Finset
 
+/-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
+theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha : ∀ i ∈ t, 0 ≤ a i) :
+    1 + ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 + a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha i (mem_insert_self i t)
+    have ht (k) (hk : k ∈ t) := ha k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi, ← add_assoc]
+    calc
+      _ ≤ (1 + a i) + (1 + a i) * ∑ k ∈ t, a k := by
+        rw [add_mul, one_mul]
+        exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
+      _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/
 theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]

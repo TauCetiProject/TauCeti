@@ -213,6 +213,11 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
     RCLike.star_def]
   exact Finset.sum_comm
 
+/-- The real part of the trace of `Mᴴ * M` is the squared Frobenius norm of `M`. -/
+theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
+    RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
+  rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
+
 /-- The real Frobenius inner product is the real part of the scalar Frobenius inner product. -/
 theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
     ⟪X, Y⟫_ℝ = RCLike.re ⟪X, Y⟫_𝕜 := by

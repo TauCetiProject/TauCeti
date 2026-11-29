@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -68,6 +69,35 @@ matrix is positive definite if its diagonal entries and order-two principal mino
 public section
 
 open scoped Matrix
+
+namespace Matrix
+
+private theorem posDef_one_sub_conjTranspose_mul {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] {Z : Matrix m n 𝕜}
+    (hZ : (1 - Z * Zᴴ).PosDef) : (1 - Zᴴ * Z).PosDef := by
+  let _ : Invertible (1 : Matrix m m 𝕜) := invertibleOne
+  let _ : Invertible (1 : Matrix n n 𝕜) := invertibleOne
+  have h₁ : (fromBlocks (1 : Matrix m m 𝕜) Z Zᴴ (1 : Matrix n n 𝕜)).PosSemidef := by
+    apply (PosDef.fromBlocks₂₂ _ _ PosDef.one).2
+    simpa using hZ.posSemidef
+  have h₂ : (1 - Zᴴ * Z).PosSemidef := by
+    simpa using (PosDef.fromBlocks₁₁ _ _ PosDef.one).1 h₁
+  exact h₂.posDef_iff_det_ne_zero.2 (by
+    rw [← det_one_sub_mul_comm Z Zᴴ]
+    exact ((isUnit_iff_isUnit_det _).mp hZ.isUnit).ne_zero)
+
+/-- The two identity defects of a rectangular matrix are positive definite simultaneously. -/
+theorem posDef_one_sub_conjTranspose_mul_iff {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] (Z : Matrix m n 𝕜) :
+    (1 - Zᴴ * Z).PosDef ↔ (1 - Z * Zᴴ).PosDef := by
+  refine ⟨fun h ↦ ?_, posDef_one_sub_conjTranspose_mul⟩
+  simpa only [conjTranspose_conjTranspose] using
+    (posDef_one_sub_conjTranspose_mul (Z := Zᴴ)
+      (by simpa only [conjTranspose_conjTranspose] using h))
+
+end Matrix
 
 namespace TauCeti
 
