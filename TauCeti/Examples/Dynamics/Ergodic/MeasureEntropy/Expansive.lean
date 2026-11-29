@@ -32,7 +32,7 @@ theorem measureEntropy_shiftNatBool_eq_partitionEntropyRate_coordZero
   let : MetricSpace (ℕ → Bool) := PiNat.metricSpace (E := fun _ : ℕ ↦ Bool)
   have hExp : IsPositivelyExpansive (shift (1 : ℕ) : (ℕ → Bool) → ℕ → Bool) (3 / 4) :=
     isPositivelyExpansive_shift_piNat
-  refine hExp.measureEntropy_eq_partitionEntropyRate hμ (measurable_pi_apply 0)
+  refine hExp.measureEntropy_eq_partitionEntropyRate_of_finite hμ (measurable_pi_apply 0)
     fun x y hxy ↦ ?_
   have hcyl : x ∈ PiNat.cylinder y 1 :=
     PiNat.mem_cylinder_iff.mpr fun i hi ↦ by
