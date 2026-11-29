@@ -303,8 +303,7 @@ theorem belyiSemilinearImage_mul (τ₁ τ₂ : Gal(↥Ω/RatFunc F))
     belyiSemilinearImage hX (τ₁ * τ₂) E =
       belyiSemilinearImage hX τ₁ (belyiSemilinearImage hX τ₂ E) := by
   ext y
-  simp only [mem_belyiSemilinearImage_iff,
-    show (τ₁ * τ₂).symm y = τ₂.symm (τ₁.symm y) by simp [← AlgEquiv.aut_inv]]
+  simp only [mem_belyiSemilinearImage_iff, ← AlgEquiv.aut_inv, mul_inv_rev, AlgEquiv.mul_apply]
 
 /-- Ring isomorphism from `E` onto `belyiSemilinearImage hX τ E` induced by restricting `τ`. -/
 noncomputable def belyiSemilinearImageRingEquiv (τ : Gal(↥Ω/RatFunc F))

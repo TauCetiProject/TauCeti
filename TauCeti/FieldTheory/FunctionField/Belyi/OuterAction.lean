@@ -628,6 +628,88 @@ theorem belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses
     rw [belyiGeometricFundamentalGroupOuterAction_belyiArithmeticRestrict,
       ContinuousOut.mk_smul_closedSubgroupConjClass]
 
+/-- `belyiGeometricFundamentalGroupOuterAction F` is equivariant with respect to
+`ClosedSubgroupConjClasses.map` along `maximalBelyiGaloisGroupEquivThreePoint`. -/
+theorem belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_map
+    (σ : Field.absoluteGaloisGroup F)
+    (c : ClosedSubgroupConjClasses (MaximalBelyiGaloisGroup F₀)) :
+    haveI : CharZero F₀ := hChar₀
+    belyiGeometricFundamentalGroupOuterAction F σ •
+        ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀) c =
+      ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)
+        (maximalBelyiGaloisGroupOuterAction F F₀ σ • c) :=
+  haveI : CharZero F₀ := hChar₀
+  ContinuousOut.congr_smul_closedSubgroupConjClasses_map
+    (maximalBelyiGaloisGroupEquivThreePoint F₀) (maximalBelyiGaloisGroupOuterAction F F₀ σ) c
+
+/-- `belyiGeometricFundamentalGroupOuterAction F` is equivariant with respect to
+`ContinuousMulEquiv.openNormalSubgroupOrderIso` along `maximalBelyiGaloisGroupEquivThreePoint`. -/
+theorem belyiGeometricFundamentalGroupOuterAction_smul_openNormalSubgroupOrderIso
+    (σ : Field.absoluteGaloisGroup F)
+    (U : OpenNormalSubgroup (MaximalBelyiGaloisGroup F₀)) :
+    haveI : CharZero F₀ := hChar₀
+    belyiGeometricFundamentalGroupOuterAction F σ •
+        (maximalBelyiGaloisGroupEquivThreePoint F₀).openNormalSubgroupOrderIso U =
+      (maximalBelyiGaloisGroupEquivThreePoint F₀).openNormalSubgroupOrderIso
+        (maximalBelyiGaloisGroupOuterAction F F₀ σ • U) :=
+  haveI : CharZero F₀ := hChar₀
+  ContinuousOut.congr_smul_openNormalSubgroupOrderIso
+    (maximalBelyiGaloisGroupEquivThreePoint F₀) (maximalBelyiGaloisGroupOuterAction F F₀ σ) U
+
+/-- **Fixed-field characterization of `belyiGeometricFundamentalGroupOuterAction`** transferred
+along `maximalBelyiGaloisGroupEquivThreePoint`: `σ` carries the transported conjugacy class of
+`U` to that of `V` iff `IntermediateField.fixedField V` is `belyiSemilinearImage` of
+`IntermediateField.fixedField U` for some lift `τ` of `σ`. -/
+theorem belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_map_iff
+    (σ : Field.absoluteGaloisGroup F)
+    (U V : OpenSubgroup (MaximalBelyiGaloisGroup F₀)) :
+    haveI : CharZero F₀ := hChar₀
+    letI : Algebra (RatFunc F) (RatFunc F₀) := RatFunc.mapAlgebra F F₀
+    haveI : IsScalarTower F (RatFunc F) (RatFunc F₀) := RatFunc.isScalarTower_mapAlgebra F F₀
+    belyiGeometricFundamentalGroupOuterAction F σ •
+        ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)
+          (ClosedSubgroupConjClasses.mk ⟨U.toSubgroup, U.isClosed⟩) =
+      ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)
+        (ClosedSubgroupConjClasses.mk ⟨V.toSubgroup, V.isClosed⟩) ↔
+    ∃ τ : Gal(↥(maximalBelyiExtension F₀ (AlgebraicClosure (RatFunc F₀)))/RatFunc F),
+      belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+          (RatFunc.algebraMap_mapAlgebra_X F F₀) τ = σ ∧
+        IntermediateField.fixedField V.toSubgroup =
+          belyiSemilinearImage (RatFunc.algebraMap_mapAlgebra_X F F₀) τ
+            (IntermediateField.fixedField U.toSubgroup) := by
+  have : CharZero F₀ := hChar₀
+  rw [belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_map,
+    (ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)).apply_eq_iff_eq]
+  exact maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk_openSubgroup_iff
+    F F₀ σ U V
+
+/-- **Stabilizer characterization of `belyiGeometricFundamentalGroupOuterAction`** transferred
+along `maximalBelyiGaloisGroupEquivThreePoint`. -/
+theorem
+    belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_map_eq_self_iff
+    (σ : Field.absoluteGaloisGroup F)
+    (U : OpenSubgroup (MaximalBelyiGaloisGroup F₀)) :
+    haveI : CharZero F₀ := hChar₀
+    letI : Algebra (RatFunc F) (RatFunc F₀) := RatFunc.mapAlgebra F F₀
+    haveI : IsScalarTower F (RatFunc F) (RatFunc F₀) := RatFunc.isScalarTower_mapAlgebra F F₀
+    belyiGeometricFundamentalGroupOuterAction F σ •
+        ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)
+          (ClosedSubgroupConjClasses.mk ⟨U.toSubgroup, U.isClosed⟩) =
+      ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)
+        (ClosedSubgroupConjClasses.mk ⟨U.toSubgroup, U.isClosed⟩) ↔
+    ∃ τ : Gal(↥(maximalBelyiExtension F₀ (AlgebraicClosure (RatFunc F₀)))/RatFunc F),
+      belyiArithmeticRestrict (AlgebraicClosure (RatFunc F₀))
+          (RatFunc.algebraMap_mapAlgebra_X F F₀) τ = σ ∧
+        belyiSemilinearImage (RatFunc.algebraMap_mapAlgebra_X F F₀) τ
+            (IntermediateField.fixedField U.toSubgroup) =
+          IntermediateField.fixedField U.toSubgroup := by
+  have : CharZero F₀ := hChar₀
+  rw [belyiGeometricFundamentalGroupOuterAction_smul_closedSubgroupConjClasses_map,
+    (ClosedSubgroupConjClasses.map (maximalBelyiGaloisGroupEquivThreePoint F₀)).apply_eq_iff_eq]
+  exact
+    maximalBelyiGaloisGroupOuterAction_smul_closedSubgroupConjClasses_mk_openSubgroup_eq_self_iff
+      F F₀ σ U
+
 /-- Continuity of `belyiGeometricFundamentalGroupOuterAction F` for the Krull and
 congruence-quotient topologies. -/
 theorem continuous_belyiGeometricFundamentalGroupOuterAction :

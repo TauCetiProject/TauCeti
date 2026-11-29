@@ -305,13 +305,15 @@ theorem continuous_mapAlgEquivHom : Continuous (mapAlgEquivHom hX) := by
   refine IntermediateField.mem_fixingSubgroup_of_basis b fun i ↦ ?_
   have hsub {p : K[X]} (hp : p.coeffs ⊆ S) : (p.coeffs : Set K) ⊆ E₀ :=
     fun _ hc ↦ IntermediateField.subset_adjoin F (S : Set K) (Finset.mem_coe.mpr (hp hc))
-  have hnum := hmap (p := (b i : RatFunc K).num) <| hsub fun _ hc ↦
-    Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_union_left _ hc⟩
-  have hden := hmap (p := (b i : RatFunc K).denom) <| hsub fun _ hc ↦
-    Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_union_right _ hc⟩
-  conv_lhs => rw [← num_div_denom (b i : RatFunc K)]
-  rw [mapAlgEquivHom_apply, coe_mapAlgEquiv, map_div₀, mapRingEquiv_algebraMap,
-    mapRingEquiv_algebraMap, hnum, hden, num_div_denom]
+  have hnum : (mapAlgEquivHom hX σ (b i : RatFunc K)).num = (b i : RatFunc K).num := by
+    rw [mapAlgEquivHom_apply, coe_mapAlgEquiv, coe_mapRingEquiv, num_mapRingHom]
+    exact hmap (p := (b i : RatFunc K).num) <| hsub fun _ hc ↦
+      Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_union_left _ hc⟩
+  have hden : (mapAlgEquivHom hX σ (b i : RatFunc K)).denom = (b i : RatFunc K).denom := by
+    rw [mapAlgEquivHom_apply, coe_mapAlgEquiv, coe_mapRingEquiv, denom_mapRingHom]
+    exact hmap (p := (b i : RatFunc K).denom) <| hsub fun _ hc ↦
+      Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, Finset.mem_union_right _ hc⟩
+  rw [← num_div_denom (mapAlgEquivHom hX σ (b i : RatFunc K)), hnum, hden, num_div_denom]
 
 private theorem continuous_mapAlgEquivMulEquiv_symm :
     Continuous (mapAlgEquivMulEquiv hX).symm := by

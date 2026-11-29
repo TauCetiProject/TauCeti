@@ -43,7 +43,8 @@ closed subgroups, and open normal subgroups, but no topology on `ContinuousAut G
   (`ConjAct.smul_closedSubgroup_eq_conj_smul`), compatible with Mathlib's pointwise conjugation
   of subgroups (`ConjAct.smul_closedSubgroup_toSubgroup`).
 * `TauCeti.ClosedSubgroupConjClasses G`: closed subgroups of `G` up to conjugacy, the orbit
-  quotient of that action, with the class map `TauCeti.ClosedSubgroupConjClasses.mk`.
+  quotient of that action, with the class map `TauCeti.ClosedSubgroupConjClasses.mk` and transport
+  `TauCeti.ClosedSubgroupConjClasses.map`.
 * The actions of `ContinuousAut G` and of `ContinuousOut G` on `ClosedSubgroupConjClasses G`, and
   the action of `ContinuousOut G` on `OpenNormalSubgroup G` with its bundled order isomorphism
   `TauCeti.ContinuousOut.openNormalOrderIso`.
@@ -62,8 +63,8 @@ closed subgroups, and open normal subgroups, but no topology on `ContinuousAut G
   class.
 * `TauCeti.ContinuousOut.mk_smul_closedSubgroupConjClass`: the class of `φ` in `ContinuousOut G`
   sends the class of `H` to the class of `φ • H`.
-* `TauCeti.ContinuousOut.openNormalOrderIso_mul`: `ContinuousOut.openNormalOrderIso` reverses
-  `OrderIso.trans` (`(α * β).openNormalOrderIso = β.openNormalOrderIso.trans α.openNormalOrderIso`).
+* `TauCeti.ContinuousOut.openNormalOrderIso_mul`: the action of `α * β` applies `β` first and
+  then `α` (`(α * β).openNormalOrderIso = β.openNormalOrderIso.trans α.openNormalOrderIso`).
 
 ## References
 
@@ -182,10 +183,11 @@ theorem ContinuousAut.conj_smul_closedSubgroup_of_normal (g : G) (H : ClosedSubg
 theorem ContinuousAut.conj_smul_openNormalSubgroup (g : G) (U : OpenNormalSubgroup G) :
     conj g • U = U := by
   refine OpenNormalSubgroup.toSubgroup_injective ?_
+  -- `OpenNormalSubgroup.toSubgroup_injective` leaves an unreduced `fun H ↦ H.toSubgroup` lambda.
   change (conj g • U).toSubgroup = U.toSubgroup
-  rw [smul_openNormalSubgroup_toSubgroup,
-    show (conj g).toMulEquiv.toMonoidHom = (MulAut.conj g : G →* G) from
-      MonoidHom.ext (conj_apply g)]
+  have hconj : (conj g).toMulEquiv.toMonoidHom = (MulAut.conj g : G →* G) :=
+    MonoidHom.ext (conj_apply g)
+  rw [smul_openNormalSubgroup_toSubgroup, hconj]
   exact @Subgroup.Normal.map_conj_eq _ _ U.toSubgroup U.isNormal' g
 
 end Conjugation
@@ -223,6 +225,34 @@ theorem mk_eq_mk_iff {H K : ClosedSubgroup G} :
   rw [mk, mk, Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_symm,
     MulAction.mem_orbit_iff, ConjAct.toConjAct.surjective.exists]
   simp
+
+private def mapFun {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+    (e : G ≃ₜ* H) : ClosedSubgroupConjClasses G → ClosedSubgroupConjClasses H :=
+  Quotient.map e.closedSubgroupOrderIso fun K₁ K₂ ⟨g, hg⟩ ↦
+    ⟨ConjAct.toConjAct (e (ConjAct.ofConjAct g)), SetLike.ext fun y ↦ by simp [← hg]⟩
+
+/-- Transport of closed-subgroup conjugacy classes along a topological group isomorphism
+`e : G ≃ₜ* H`. -/
+def map {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+    (e : G ≃ₜ* H) : ClosedSubgroupConjClasses G ≃ ClosedSubgroupConjClasses H where
+  toFun := mapFun e
+  invFun := mapFun e.symm
+  left_inv c := Quotient.inductionOn c fun K ↦ congrArg mk <| SetLike.ext fun _ ↦ by simp
+  right_inv c := Quotient.inductionOn c fun K ↦ congrArg mk <| SetLike.ext fun _ ↦ by simp
+
+/-- `ClosedSubgroupConjClasses.map` carries the conjugacy class of `K` to that of its transported
+closed subgroup. -/
+@[simp]
+theorem map_mk {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+    (e : G ≃ₜ* H) (K : ClosedSubgroup G) :
+    map e (mk K) = mk (e.closedSubgroupOrderIso K) :=
+  (rfl)
+
+/-- The inverse of `ClosedSubgroupConjClasses.map e` is `ClosedSubgroupConjClasses.map e.symm`. -/
+@[simp]
+theorem map_symm {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+    (e : G ≃ₜ* H) : (map e).symm = map e.symm :=
+  (rfl)
 
 end ClosedSubgroupConjClasses
 

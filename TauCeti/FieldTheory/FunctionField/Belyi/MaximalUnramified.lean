@@ -115,6 +115,8 @@ theorem le_maximalBelyiExtension {E : IntermediateField (RatFunc k) M}
     E ≤ maximalBelyiExtension k M :=
   le_iSup₂_of_le E hfin (le_iSup_of_le hE le_rfl)
 
+/-- An intermediate field `L` contains `maximalBelyiExtension k M` exactly when it contains every
+finite Belyi subextension of `M`. -/
 @[simp]
 theorem maximalBelyiExtension_le_iff {L : IntermediateField (RatFunc k) M} :
     maximalBelyiExtension k M ≤ L ↔

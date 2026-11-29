@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Conjugacy
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ConjClasses
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Quotient
 import Mathlib.Topology.Separation.Connected
@@ -63,8 +64,11 @@ discrete (`Multiplicative (ℤ × ℤ)` has the open characteristic subgroup `�
 * `TauCeti.ContinuousAut.isClosed_setOf_apply_eq`, `TauCeti.ContinuousAut.isClosed_isConj`: the
   automorphisms with a prescribed value, or a prescribed conjugacy class of a value, at a point
   form a closed set.
-* `TauCeti.ContinuousOut.congr_smul_conjClasses_map`: compatibility of `ContinuousOut.congr` with
-  the action on conjugacy classes.
+* `TauCeti.ContinuousOut.congr_smul_conjClasses_map`,
+  `TauCeti.ContinuousOut.congr_smul_closedSubgroupConjClasses_map`,
+  `TauCeti.ContinuousOut.congr_smul_openNormalSubgroupOrderIso`: compatibility of
+  `ContinuousOut.congr` with the actions on conjugacy classes, closed-subgroup conjugacy classes,
+  and open normal subgroups.
 
 ## References
 
@@ -398,6 +402,23 @@ theorem map_range_conj_congr [SeparatelyContinuousMul G] [SeparatelyContinuousMu
   exact ⟨fun ⟨_, ⟨g, rfl⟩, h⟩ ↦ ⟨e g, h ▸ (congr_conj e g).symm⟩,
     fun ⟨h, hψ⟩ ↦ hψ ▸ ⟨conj (e.symm h), ⟨e.symm h, rfl⟩, by simp⟩⟩
 
+/-- Transporting a continuous automorphism along `e : G ≃ₜ* H` commutes with
+`ContinuousMulEquiv.closedSubgroupOrderIso`. -/
+@[simp]
+theorem congr_smul_closedSubgroupOrderIso (e : G ≃ₜ* H) (φ : ContinuousAut G)
+    (U : ClosedSubgroup G) :
+    congr e φ • e.closedSubgroupOrderIso U = e.closedSubgroupOrderIso (φ • U) :=
+  ClosedSubgroup.toSubgroup_injective <| by ext; simp
+
+/-- Transporting a continuous automorphism along `e : G ≃ₜ* H` commutes with
+`ContinuousMulEquiv.openNormalSubgroupOrderIso`. -/
+@[simp]
+theorem congr_smul_openNormalSubgroupOrderIso (e : G ≃ₜ* H) (φ : ContinuousAut G)
+    (U : OpenNormalSubgroup G) :
+    congr e φ • e.openNormalSubgroupOrderIso U = e.openNormalSubgroupOrderIso (φ • U) := by
+  have hsymm (y : H) : (congr e φ).symm y = e (φ.symm (e.symm y)) := rfl
+  exact SetLike.ext fun _ ↦ by simp [hsymm]
+
 end Congr
 
 end ContinuousAut
@@ -446,6 +467,33 @@ theorem congr_smul_conjClasses_map (e : G ≃ₜ* H) (α : ContinuousOut G) (c :
   obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective c
   rw [congr_mk, mk_smul_conjClasses, mk_smul_conjClasses]
   simp
+
+/-- Transporting a continuous outer automorphism along `e : G ≃ₜ* H` is compatible with
+transporting closed-subgroup conjugacy classes along `e`. -/
+theorem congr_smul_closedSubgroupConjClasses_map (e : G ≃ₜ* H) (α : ContinuousOut G)
+    (c : ClosedSubgroupConjClasses G) :
+    congr e α • ClosedSubgroupConjClasses.map e c = ClosedSubgroupConjClasses.map e (α • c) := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective α
+  obtain ⟨U, rfl⟩ := ClosedSubgroupConjClasses.mk_surjective c
+  simp
+
+/-- Transporting a continuous outer automorphism along `e : G ≃ₜ* H` is compatible with
+transporting open normal subgroups along `ContinuousMulEquiv.openNormalSubgroupOrderIso`. -/
+theorem congr_smul_openNormalSubgroupOrderIso (e : G ≃ₜ* H) (α : ContinuousOut G)
+    (U : OpenNormalSubgroup G) :
+    congr e α • e.openNormalSubgroupOrderIso U = e.openNormalSubgroupOrderIso (α • U) := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective α
+  simp
+
+/-- Transporting a continuous outer automorphism along `e : G ≃ₜ* H` conjugates its order
+automorphism on open normal subgroups by `ContinuousMulEquiv.openNormalSubgroupOrderIso`. -/
+theorem openNormalOrderIso_congr (e : G ≃ₜ* H) (α : ContinuousOut G) :
+    (congr e α).openNormalOrderIso =
+      e.openNormalSubgroupOrderIso.symm.trans
+        (α.openNormalOrderIso.trans e.openNormalSubgroupOrderIso) :=
+  OrderIso.ext <| funext fun U ↦ by
+    simp only [OrderIso.trans_apply, openNormalOrderIso_apply,
+      ← congr_smul_openNormalSubgroupOrderIso, OrderIso.apply_symm_apply]
 
 end ContinuousOut
 

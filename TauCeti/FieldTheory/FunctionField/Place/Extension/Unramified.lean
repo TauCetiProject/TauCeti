@@ -233,11 +233,14 @@ theorem isUnramified_iff_of_algEquiv (P : Place k F) (e : L ≃ₐ[F] L') :
 theorem isUnramified_self (P : Place k F) : P.IsUnramified (k' := k) (F' := F) := by
   refine ⟨⟨P, restrict_self P⟩, fun Q _ ↦ ⟨ramificationIdx_self Q, ⟨fun y ↦ ?_⟩⟩⟩
   obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  have hint :
+      algebraMap (Q.restrict k F).integers Q.integers
+        ⟨x, (restrict_self Q).symm ▸ x.property⟩ = x :=
+    Subtype.ext <| by rw [coe_algebraMap_integers]; simp
   have hx : algebraMap (Q.restrict k F).ResidueField Q.ResidueField
       (IsLocalRing.residue _ ⟨x, (restrict_self Q).symm ▸ x.property⟩) =
       IsLocalRing.residue Q.integers x := by
-    rw [IsLocalRing.ResidueField.algebraMap_residue]
-    rfl
+    rw [IsLocalRing.ResidueField.algebraMap_residue, hint]
   rw [← hx]
   exact isSeparable_algebraMap _
 
