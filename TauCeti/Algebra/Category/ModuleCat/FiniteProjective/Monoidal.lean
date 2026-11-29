@@ -29,6 +29,7 @@ and morphisms.
 public section
 
 open CategoryTheory MonoidalCategory
+open scoped TensorProduct
 
 namespace TauCeti
 

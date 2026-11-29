@@ -129,7 +129,6 @@ universe u v
 
 variable (R : Type u) [Ring R]
 
-
 /-! ### The two exact structures -/
 
 /-- A finitely generated projective module is a projective object for the canonical exact

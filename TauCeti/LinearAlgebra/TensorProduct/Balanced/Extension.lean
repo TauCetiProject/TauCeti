@@ -52,6 +52,8 @@ commutativity is assumed.
   product `TensorProduct R S P` when `R` is commutative and `S` is an `R`-algebra.
 * `TauCeti.BalancedExtension.piScalarRight`: extension of a finite free module,
   `S ⊗_R Rⁿ ≃ Sⁿ`.
+* `TauCeti.BalancedExtension.piEquiv`: extension of a finite product of modules,
+  `S ⊗_R (Π i, M i) ≃ Π i, (S ⊗_R M i)`.
 * `TauCeti.BalancedExtension.rangeVecMulLinearEquiv`: extension of the image of an idempotent
   matrix on row vectors, `S ⊗_R (Rⁿ e) ≃ Sⁿ f(e)`.
 * `TauCeti.BalancedExtension.rangeMulVecBilinEquiv`: extension of the column range of an
@@ -607,31 +609,72 @@ section Pi
 
 variable (f) (ι : Type*) [Fintype ι]
 
+/-- The inverse map `(Π i, S ⊗_R M i) →ₗ[S] S ⊗_R (Π i, M i)` sending `y` to
+`∑ i, (S ⊗_R single i) (y i)`. -/
+private noncomputable def piEquivInv [DecidableEq ι] (M : ι → Type*)
+    [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] :
+    (∀ i, BalancedExtension f (M i)) →ₗ[S] BalancedExtension f (∀ i, M i) :=
+  ∑ i : ι, (map f (LinearMap.single R M i)).comp (LinearMap.proj i)
+
+private theorem piEquivInv_apply [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] (y : ∀ i, BalancedExtension f (M i)) :
+    piEquivInv f ι M y = ∑ i, map f (LinearMap.single R M i) (y i) := by
+  simp [piEquivInv]
+
+/-- **Extension of a finite product of modules.** Extension of scalars commutes with finite
+products: `S ⊗_R (Π i, M i) ≃ Π i, (S ⊗_R M i)`. -/
+noncomputable def piEquiv (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] :
+    BalancedExtension f (∀ i, M i) ≃ₗ[S] ∀ i, BalancedExtension f (M i) :=
+  letI := Classical.decEq ι
+  LinearEquiv.ofLinearMap
+    (LinearMap.pi fun i ↦ map f (LinearMap.proj i))
+    (piEquivInv f ι M)
+    (LinearMap.ext fun y ↦ funext fun i ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.pi_apply, piEquivInv_apply,
+        LinearMap.id_apply, map_sum]
+      rw [Finset.sum_eq_single i]
+      · rw [← LinearMap.comp_apply, ← map_comp, LinearMap.proj_comp_single_same, map_id,
+          LinearMap.id_apply]
+      · intro j _ hji
+        rw [← LinearMap.comp_apply, ← map_comp, LinearMap.proj_comp_single_ne R M i j hji.symm,
+          map_zero, LinearMap.zero_apply]
+      · intro hi; exact (hi (Finset.mem_univ i)).elim)
+    (hom_ext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply,
+        piEquivInv_apply, LinearMap.id_apply, map_tmul]
+      simp only [← includeRight_apply, ← map_sum, LinearMap.single_apply, Finset.univ_sum_single])
+
+@[simp]
+theorem piEquiv_tmul {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    (s : S) (x : ∀ i, M i) (i : ι) :
+    piEquiv f ι M (tmul f s x) i = tmul f s (x i) := by
+  simp [piEquiv]
+
+@[simp]
+theorem piEquiv_symm_apply [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] (y : ∀ i, BalancedExtension f (M i)) :
+    (piEquiv f ι M).symm y = ∑ i, map f (LinearMap.single R M i) (y i) := by
+  simp only [piEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, piEquivInv_apply]
+  -- `piEquiv` uses `Classical.decEq ι` inside `LinearMap.single`, which is a subsingleton.
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  congr
+  exact Subsingleton.elim _ _
+
 /-- **Extension of a finite free module.** `S ⊗_R (ι → R) ≃ (ι → S)`, sending `s ⊗ x` to
 `i ↦ s * f (x i)`. Its inverse sends `v` to `∑ i, v i ⊗ eᵢ` (`piScalarRight_symm_apply`). -/
-noncomputable def piScalarRight : BalancedExtension f (ι → R) ≃ₗ[S] (ι → S) where
-  toAddEquiv := (BalancedTensorProduct.piRight ℤ R (Scalars f) ι).toAddEquiv.trans
-    (AddEquiv.piCongrRight fun _ ↦ (Scalars.of f).symm)
-  map_smul' s x := by
-    simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply]
-    induction x using induction_on with
-    | tmul s' x =>
-      ext i
-      simp [tmul_def, mul_assoc]
-    | add x y hx hy => rw [smul_add, _root_.map_add, _root_.map_add, hx, hy, smul_add]
+noncomputable def piScalarRight : BalancedExtension f (ι → R) ≃ₗ[S] (ι → S) :=
+  (piEquiv f ι (fun _ ↦ R)).trans (LinearEquiv.piCongrRight fun _ ↦ rid f)
 
 @[simp]
 theorem piScalarRight_tmul (s : S) (x : ι → R) :
     piScalarRight f ι (tmul f s x) = fun i ↦ s * f (x i) := by
   ext i
-  simp [piScalarRight, tmul_def]
+  simp [piScalarRight]
 
 @[simp]
 theorem piScalarRight_symm_apply [DecidableEq ι] (v : ι → S) :
     (piScalarRight f ι).symm v = ∑ i, tmul f (v i) (Pi.single i 1) := by
-  rw [LinearEquiv.symm_apply_eq, map_sum]
-  ext i
-  simp [Pi.single_apply]
+  simp [piScalarRight]
 
 /-- Transport along an equality of ring homomorphisms does not change coordinates. -/
 @[simp]
