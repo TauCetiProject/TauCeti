@@ -419,10 +419,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 /-- **The kernel chart of a reduction at a bijective operator.** Let `T : E →L[ℝ] F` be bijective,
 let `σ : V →L[ℝ] F` and `r : E →L[ℝ] V`, with `V` finite-dimensional, give a kernel chart of
 `T`, and let an endomorphism `A` of `V` satisfy `A (r e) + w = 0` for every solution of
-`T e + σ w = 0`. Then `A` is bijective, and the chart reads the generator of the trivialization of
-the determinant line of `T` given by bijectivity (`LinearMap.detLineEquivOfBijective`) as
-`(det A)⁻¹` times the reading of the normalized generator of `A`
-(`LinearMap.detLineEndGenerator`) in its identity chart. -/
+`T e + σ w = 0`. Such an `A` is necessarily bijective, and the chart reads the generator of the
+trivialization of the determinant line of `T` given by bijectivity
+(`LinearMap.detLineEquivOfBijective`) as `(det A)⁻¹` times the reading of the normalized generator
+of `A` (`LinearMap.detLineEndGenerator`) in its identity chart. -/
 theorem detLineChartEquiv_detLineEquivOfBijective_symm_one {T : E →L[ℝ] F}
     (hb : Function.Bijective T) {σ : V →L[ℝ] F} {r : E →L[ℝ] V}
     (h : ((T.coprod σ).prod (r ∘L fst ℝ E V)).IsInvertible) {A : V →L[ℝ] V}
@@ -475,13 +475,13 @@ variable {E F V X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteS
   {T : X → E →L[ℝ] F} {v : ∀ x, (T x : E →ₗ[ℝ] F).detLine} {s : Set X} {x₀ : X}
 
 /-- **Orientation signs at invertible operators are read off reductions.** Let `v` be a continuous
-orientation of the determinant lines of a family `T x : E →L[ℝ] F` over `s`, continuous within `s`
-at `x₀ ∈ s`, and let `σ : V →L[ℝ] F` and `r : E →L[ℝ] V`, with `V` finite-dimensional, give a
-kernel chart of `T x₀`: `(e, w) ↦ (T x₀ e + σ w, r e)` is invertible. Then there is a sign `ε ≠ 0`
-such that for `x ∈ s` near `x₀` the following holds. If `T x` is bijective and an endomorphism `A`
-of `V` satisfies `A (r e) + w = 0` for every solution of `T x e + σ w = 0`, then `v x` reads with
-the sign `ε · sign (det A)` in the trivialization of the determinant line of `T x` given by
-bijectivity (`LinearMap.detLineEquivOfBijective`).
+orientation of the determinant lines of a family `T x : E →L[ℝ] F` over `s`, with `T` continuous
+within `s` at `x₀ ∈ s`, and let `σ : V →L[ℝ] F` and `r : E →L[ℝ] V`, with `V` finite-dimensional,
+give a kernel chart of `T x₀`: `(e, w) ↦ (T x₀ e + σ w, r e)` is invertible. Then there is a sign
+`ε ≠ 0` such that for `x ∈ s` near `x₀` the following holds. If `T x` is bijective and an
+endomorphism `A` of `V` satisfies `A (r e) + w = 0` for every solution of `T x e + σ w = 0`, then
+`v x` reads with the sign `ε · sign (det A)` in the trivialization of the determinant line of `T x`
+given by bijectivity (`LinearMap.detLineEquivOfBijective`).
 
 So along the nondegenerate members of the family, the orientation signs are those of the
 determinants of finite-dimensional reductions, up to one sign fixed at `x₀`. -/

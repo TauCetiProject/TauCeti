@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Topology.Instances.Sign
@@ -27,6 +26,8 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.LinearMap.Bordered
 
 /-!
@@ -731,28 +732,6 @@ theorem exists_contDiffAt_apply_eq_smul_of_equivariant (hf : ContDiffAt ℝ 3 (u
     simp only [hz0, map_zero, zero_smul, sub_zero, zero_add] at h
     exact congrArg Prod.snd h
 
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- **Normalizers odd under the symmetries.** For involutions `σ` and `τ`, a vector `v ≠ 0` with
-`σ v = -v` and a functional `φ ≠ 0` with `φ ∘ τ = -φ`, there are `c` with `φ c = 1` and
-`τ c = -c`, and `ℓ` with `ℓ v = 1` and `ℓ ∘ σ = -ℓ`, obtained by averaging over the symmetries. -/
-private theorem exists_odd_normalizers {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ)
-    (hτ : Involutive τ) {v : E} (hv0 : v ≠ 0) (hσv : σ v = -v) {φ : StrongDual ℝ F}
-    (hφ0 : φ ≠ 0) (hφτ : ∀ y, φ (τ y) = -φ y) :
-    ∃ c : F, φ c = 1 ∧ τ c = -c ∧ ∃ ℓ : StrongDual ℝ E, ℓ v = 1 ∧ ∀ x, ℓ (σ x) = -ℓ x := by
-  obtain ⟨c₀, hc₀⟩ : ∃ c₀, φ c₀ = 1 := by
-    obtain ⟨y, hy⟩ := DFunLike.ne_iff.1 hφ0
-    exact ⟨(φ y)⁻¹ • y, by simpa using inv_mul_cancel₀ hy⟩
-  obtain ⟨ℓ₀, hℓ₀⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv0
-  refine ⟨(2 : ℝ)⁻¹ • (c₀ - τ c₀), ?_, ?_, (2 : ℝ)⁻¹ • (ℓ₀ - ℓ₀.comp σ), ?_, fun x ↦ ?_⟩
-  · simp only [map_smul, map_sub, hφτ, hc₀]
-    norm_num
-  · simp only [map_smul, map_sub, hτ c₀]
-    module
-  · simp [hσv, hℓ₀]
-    norm_num
-  · simp [hσ x]
-    ring
-
 /-- **The pitchfork of an equivariant family for a positive cubic coefficient.** This is
 `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant` under the additional
 assumption `0 < φ (D³(f t)₀ (v, v, v)) - 3 φ (D²(f t)₀ (w, v))`; the general case applies it to
@@ -780,8 +759,10 @@ private theorem exists_mem_nhds_pitchfork_of_equivariant_of_pos
         ∃ x₀, σ x₀ ≠ x₀ ∧ {x ∈ U | f s x = 0} = {0, x₀, σ x₀}) := by
   have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
     LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
-  obtain ⟨c, hc, hτc, ℓ, hℓ, hℓσ⟩ := exists_odd_normalizers hσ hτ (by rintro rfl; simp at hγ) hσv
-    (fun h ↦ hβ (by simp [h])) hφτ
+  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
+    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ (fun h ↦ hβ (LinearMap.congr_fun h _))
+  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ
+    (by rintro rfl; simp at hγ) hσv
   -- Reduce to the scalar family `a ↦ φ (f s (X s a))`.
   obtain ⟨X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
     exists_contDiffAt_apply_eq_smul_of_equivariant hf h0 hfσ hker hrange hℓ hℓσ hc hτc
@@ -952,8 +933,10 @@ private theorem exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos
               (o (s, σ x₀))) = ε) := by
   have hφ (y : E) : φ (fderiv ℝ (f t) 0 y) = 0 :=
     LinearMap.mem_ker.1 (hrange ▸ LinearMap.mem_range_self _ y)
-  obtain ⟨c, hc, hτc, ℓ, hℓ, hℓσ⟩ := exists_odd_normalizers hσ hτ (by rintro rfl; simp at hγ) hσv
-    (fun h ↦ hβ (by simp [h])) hφτ
+  obtain ⟨c, hc, hτc⟩ := Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive
+    (g := (τ : F →ₗ[ℝ] F)) hτ (φ := (φ : F →ₗ[ℝ] ℝ)) hφτ (fun h ↦ hβ (LinearMap.congr_fun h _))
+  obtain ⟨ℓ, hℓ, hℓσ⟩ := SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive hσ
+    (by rintro rfl; simp at hγ) hσv
   -- Reduce to the scalar family `a ↦ φ (f s (X s a))`, whose derivative signs give the
   -- orientation signs.
   obtain ⟨X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=

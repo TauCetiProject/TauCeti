@@ -18,7 +18,9 @@ continuous linear operator on `E` if and only if it is a scalar multiple of the 
 `ℝ` or `ℂ`.
 
 Moreover, any evaluation-like map recovering continuous linear functionals is injective
-(`TauCeti.injective_of_forall_apply_eq`).
+(`TauCeti.injective_of_forall_apply_eq`), and a vector that a continuous linear involution
+negates is normalized by a continuous functional that the involution also negates
+(`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
 -/
 
 public section
@@ -44,6 +46,26 @@ theorem commute_forall_iff {T : E →L[𝕜] E} :
 end
 
 end ContinuousLinearMap
+
+namespace SeparatingDual
+
+variable {𝕜 E : Type*} [Field 𝕜] [Invertible (2 : 𝕜)] [AddCommGroup E] [TopologicalSpace 𝕜]
+  [TopologicalSpace E] [IsTopologicalRing 𝕜] [Module 𝕜 E] [SeparatingDual 𝕜 E]
+
+/-- A vector `v ≠ 0` that a continuous linear involution `σ` negates is normalized by a continuous
+functional `ℓ` that `σ` also negates: `ℓ v = 1` and `ℓ ∘ σ = -ℓ`. The functional is the average
+`½ (ℓ₀ - ℓ₀ ∘ σ)` of any `ℓ₀` with `ℓ₀ v = 1`. -/
+theorem exists_eq_one_and_apply_eq_neg_of_involutive {σ : E →L[𝕜] E}
+    (hσ : Function.Involutive σ) {v : E} (hv0 : v ≠ 0) (hσv : σ v = -v) :
+    ∃ ℓ : StrongDual 𝕜 E, ℓ v = 1 ∧ ∀ x, ℓ (σ x) = -ℓ x := by
+  obtain ⟨ℓ₀, hℓ₀⟩ := exists_eq_one (R := 𝕜) hv0
+  refine ⟨(⅟2 : 𝕜) • (ℓ₀ - ℓ₀.comp σ), ?_, fun x ↦ ?_⟩
+  · simp only [smul_apply, sub_apply, ContinuousLinearMap.comp_apply, hσv, map_neg, hℓ₀,
+      sub_neg_eq_add, one_add_one_eq_two, smul_eq_mul, invOf_mul_self]
+  · simp only [smul_apply, sub_apply, ContinuousLinearMap.comp_apply, hσ x, smul_eq_mul, ← mul_neg,
+      neg_sub]
+
+end SeparatingDual
 
 namespace TauCeti
 
