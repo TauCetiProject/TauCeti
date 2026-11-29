@@ -59,7 +59,7 @@ theorem normalRicciTrace_eq_ricciTensor_of_finrank_eq_one {f : M → N} {x : M}
 
 /-- For a codimension-one immersion, the normal Ricci trace is the Ricci tensor evaluated on
 any unit normal. -/
-theorem normalRicciTrace_eq_ricciTensor_of_codim_one [FiniteDimensional ℝ E] {f : M → N} {x : M}
+theorem normalRicciTrace_eq_ricciTensor_of_codim_one {f : M → N} {x : M}
     (hinj : Function.Injective (mfderiv I J f x)) (hr : finrank ℝ V = finrank ℝ E + 1)
     (ν : orthogonalNormalSpace I J f x) (hν : ‖ν‖ = 1) :
     normalRicciTrace (I := I) cov f x = cov.ricciTensor (f x) ν ν :=
