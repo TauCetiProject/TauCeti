@@ -64,7 +64,7 @@ theorem coe_kernelDifferential (x : LinearMap.ker (closedHom f)) :
 private theorem mem_gradedKernel_piece_iff {p : ℤ} {x : LinearMap.ker (closedHom f)} :
     x ∈ (GradedModuleCat.kernelObj ((forgetDifferential (h := h)).map f)).grading.piece p ↔
       (x : M) ∈ M.grading p := by
-  simp only [GradedModuleCat.kernelObj, InternalGrading.mem_ker_piece]
+  rw [GradedModuleCat.mem_submoduleObj_piece_iff]
   -- The element is typed through the kernel subtype of the forgetful object. Rewriting
   -- that object equality would change its dependent element type; align this foreign
   -- carrier once in the helper, then use the public grading equation.
@@ -228,7 +228,8 @@ noncomputable instance : PreservesLimit (parallelPair f 0) (forgetDifferential (
       GradedModuleCat.kernelCone ((forgetDifferential (h := h)).map f) :=
     Fork.ext (forgetDifferentialKernelIso f) (by
       apply GradedModuleCat.hom_ext
-      rw [GradedModuleCat.hom_comp, forgetDifferentialKernelIso_hom_hom, KernelFork.map_ι]
+      rw [GradedModuleCat.hom_comp, forgetDifferentialKernelIso_hom_hom, KernelFork.map_ι,
+        GradedModuleCat.hom_kernelCone_ι]
       -- Rewriting the graded map's `hom` changes the subtype carrier while the target
       -- of `kernelEquiv` stays fixed; Lean rejects that dependent rewrite motive.
       -- Align only this foreign cone/forgetful boundary, then use the characteristic

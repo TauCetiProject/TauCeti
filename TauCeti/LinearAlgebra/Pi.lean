@@ -98,6 +98,10 @@ weights.
   coordinate.
 * `TauCeti.exists_isRegular_neg_single_add_single_sub_single_add_single`: a negative coordinate
   sum and a coordinate sum differ regularly at some coordinate.
+* `TauCeti.idempotent_of_apply_eq_smul`: a rank-one coordinate-evaluation map `v ↦ v i₀ • w`
+  with `w i₀ = 1` is idempotent.
+* `TauCeti.basisOfApplyEqSmul`, `TauCeti.coe_basisOfApplyEqSmul_apply`: the canonical `Fin 1` basis
+  of the range of a rank-one coordinate-evaluation map `v ↦ v i₀ • w` with `w i₀ = 1`.
 * `TauCeti.coordEq`, `TauCeti.coordEq_eq_ker`, `TauCeti.mem_coordEq_iff`,
   `TauCeti.eq_or_eq_of_coordEq_eq`, and `TauCeti.injective_of_forall_proj_sub_proj_ne_zero`: the
   coordinate-equality hyperplane `{v | v a = v b}` and coordinate-difference injectivity.
@@ -666,6 +670,41 @@ public theorem exists_isRegular_neg_single_add_single_sub_single_add_single
   · exact ⟨i, by convert hneg2 using 1; norm_num [hai, hbi, hij]⟩
   · exact ⟨i, by convert hneg2 using 1; norm_num [hai, hbi, hij]⟩
   · exact ⟨i, by simpa [hai, hbi, hij] using h1⟩
+
+/-- Any `A`-linear endomorphism `p : (I → A) →ₗ[A] (I → A)` of the form `p v = v i₀ • w` with
+`w i₀ = 1` is idempotent. -/
+public theorem idempotent_of_apply_eq_smul {A I : Type*} [Semiring A] {p : (I → A) →ₗ[A] (I → A)}
+    (i₀ : I) {w : I → A} (hp : ∀ v, p v = v i₀ • w) (hw₀ : w i₀ = 1) : p.comp p = p := by
+  ext v j
+  simp [hp, hw₀]
+
+/-- Given a rank-one `A`-linear endomorphism `p v = v i₀ • w` on `I → A` with `w i₀ = 1`, the
+canonical `Fin 1`-indexed `A`-basis of `LinearMap.range p` whose sole basis vector is `w`. -/
+public noncomputable def basisOfApplyEqSmul {A I : Type*} [Semiring A]
+    {p : (I → A) →ₗ[A] (I → A)} (i₀ : I) {w : I → A}
+    (hp : ∀ v, p v = v i₀ • w) (hw₀ : w i₀ = 1) :
+    Module.Basis (Fin 1) A (LinearMap.range p) :=
+  have hleft : Function.LeftInverse (LinearMap.proj i₀ : (I → A) →ₗ[A] A)
+      (LinearMap.toSpanSingleton A (I → A) w) := fun a ↦ by simp [hw₀]
+  have hrange : LinearMap.range (LinearMap.toSpanSingleton A (I → A) w) = LinearMap.range p := by
+    ext y
+    constructor
+    · rintro ⟨a, rfl⟩
+      exact ⟨fun _ ↦ a, by simp [hp]⟩
+    · rintro ⟨v, rfl⟩
+      exact ⟨v i₀, by simp [hp]⟩
+  (Module.Basis.singleton (Fin 1) A).map
+    ((LinearEquiv.ofLeftInverse hleft).trans (LinearEquiv.ofEq _ _ hrange))
+
+/-- The sole vector of `basisOfApplyEqSmul` is `w`. -/
+@[simp]
+public theorem coe_basisOfApplyEqSmul_apply {A I : Type*} [Semiring A]
+    {p : (I → A) →ₗ[A] (I → A)} (i₀ : I) {w : I → A}
+    (hp : ∀ v, p v = v i₀ • w) (hw₀ : w i₀ = 1) (i : Fin 1) :
+    (basisOfApplyEqSmul i₀ hp hw₀ i : I → A) = w := by
+  rw [basisOfApplyEqSmul, Module.Basis.map_apply, Module.Basis.singleton_apply,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofLeftInverse_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
 section MatrixCoordinates
 

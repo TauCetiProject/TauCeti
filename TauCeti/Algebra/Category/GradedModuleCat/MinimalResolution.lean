@@ -119,6 +119,11 @@ theorem exists_isMinimal_of_forall_cover (S T : GradedModuleCat.{v} 𝒜 → Pro
   choose P π hP hπ hmin hT hS using fun N : {N // S N} => hcover N.val N.property
   -- The successive kernels, starting from `M`.
   let K : ℕ → {N // S N} := fun n => Nat.rec ⟨M, hM⟩ (fun _ N => ⟨kernelObj (π N), hS N⟩) n
+  have hmin_d : ∀ (n : ℕ) (x : P (K (n + 1))),
+      (π (K (n + 1)) ≫ kernelι (π (K n))).hom x ∈
+        (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (P (K n))) := fun n x => by
+    rw [GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_kernelι]
+    exact hmin (K n) _ (π (K (n + 1)) |>.hom x).property
   refine ⟨{
     X := fun n => P (K n)
     grading := fun n => (P (K n)).grading
@@ -135,7 +140,7 @@ theorem exists_isMinimal_of_forall_cover (S T : GradedModuleCat.{v} 𝒜 → Pro
       rw [GradedModuleCat.hom_comp, hom_kernelι, GradedModuleCat.hom_comp, hom_kernelι,
         (Submodule.injective_subtype _).comp_exact_iff_exact]
       exact (hπ (K (n + 2))).comp_exact_iff_exact.mpr (LinearMap.exact_subtype_ker_map _) },
-    isMinimal_iff.mpr fun n x => hmin (K n) _ (π (K (n + 1)) |>.hom x).property, fun n => hT (K n)⟩
+    isMinimal_iff.mpr hmin_d, fun n => hT (K n)⟩
 
 variable [DirectSum.Decomposition 𝒜]
 
