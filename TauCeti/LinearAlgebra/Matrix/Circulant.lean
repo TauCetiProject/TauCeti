@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
+import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 import Mathlib.Data.ZMod.Basic
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
 # The commutant of the cyclic shift
@@ -103,17 +104,16 @@ theorem commute_circulant_single_iff_apply_add_add (M : Matrix n n α) (k : n) :
   · intro h i j
     simpa using h (-k + i) j
 
+open scoped IsMulCommutative in
 /-- If `g` generates the additive group `n`, a matrix commutes with `circulant (Pi.single g 1)`,
 the permutation matrix of the translation by `g`, exactly when it is circulant. -/
 theorem commute_circulant_single_iff_of_zmultiples_eq_top {g : n}
     (hg : AddSubgroup.zmultiples g = ⊤) (M : Matrix n n α) :
     Commute M (circulant (Pi.single g 1)) ↔ ∃ v, M = circulant v := by
   -- A cyclic group is commutative.
-  have : IsAddCyclic n :=
-    ⟨g, fun x => AddSubgroup.mem_zmultiples_iff.1 (hg ▸ AddSubgroup.mem_top x)⟩
-  have hcomm (x y : n) : x + y = y + x := (IsAddCyclic.addCommGroup (α := n)).add_comm x y
+  have : IsAddCyclic n := isAddCyclic_iff_exists_zmultiples_eq_top.2 ⟨g, hg⟩
   rw [commute_circulant_single_iff_apply_add_add, exists_eq_circulant_iff]
-  refine ⟨fun h i j k => ?_, fun h i j => by rw [hcomm g i, hcomm g j, h]⟩
+  refine ⟨fun h i j k => ?_, fun h i j => by rw [add_comm g i, add_comm g j, h]⟩
   -- The translations under which the entries of `M` are invariant form a subgroup, which
   -- contains `g` and so is everything.
   let S : AddSubgroup n :=
@@ -125,7 +125,7 @@ theorem commute_circulant_single_iff_of_zmultiples_eq_top {g : n}
         rw [← ha (-a + i) (-a + j)]
         simp }
   have hS : ⊤ ≤ S := hg ▸ AddSubgroup.zmultiples_le.2 h
-  rw [hcomm i, hcomm j]
+  rw [add_comm i, add_comm j]
   exact hS (AddSubgroup.mem_top k) i j
 
 /-- A matrix indexed by `ZMod N` commutes with the cyclic shift `circulant (Pi.single 1 1)`
@@ -134,7 +134,7 @@ theorem commute_circulant_single_iff {N : ℕ} [NeZero N] (M : Matrix (ZMod N) (
     Commute M (circulant (Pi.single 1 1)) ↔ ∃ v, M = circulant v :=
   commute_circulant_single_iff_of_zmultiples_eq_top ((AddSubgroup.eq_top_iff' _).2 fun x => by
     obtain ⟨m, rfl⟩ := ZMod.intCast_surjective x
-    exact AddSubgroup.mem_zmultiples_iff.2 ⟨m, by rw [zsmul_one]⟩) M
+    exact AddSubgroup.intCast_mem_zmultiples_one m) M
 
 end Commute
 
