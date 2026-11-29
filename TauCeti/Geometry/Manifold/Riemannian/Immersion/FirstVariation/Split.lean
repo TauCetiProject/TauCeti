@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TangentialComponent
 import TauCeti.Geometry.Manifold.Riemannian.Adjoint
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection

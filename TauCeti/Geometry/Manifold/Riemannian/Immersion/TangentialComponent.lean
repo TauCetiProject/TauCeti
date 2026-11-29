@@ -22,7 +22,7 @@ public section
 open Bundle Function
 open scoped InnerProductSpace Manifold Topology
 
-namespace TauCeti
+section
 
 variable {E H M F G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -32,6 +32,8 @@ variable {E H M F G N : Type*}
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {f : M → N} {x : M} {X : ∀ y, TangentSpace J (f y)}
+
+namespace TauCeti
 
 /-- For an isometric differential, its adjoint recovers the tangential component in the
 source tangent space. Pushing that vector back to the ambient tangent space and adding the
@@ -49,9 +51,11 @@ theorem mfderiv_adjoint_add_starProjection_orthogonalNormalSpace
   rw [← ContinuousLinearMap.comp_apply, hp, starProjection_orthogonalNormalSpace]
   exact Submodule.starProjection_add_starProjection_orthogonal W
 
+end TauCeti
+
 /-- Pulling an ambient field along an immersion back by the metric adjoint differential
 preserves compact support. -/
-theorem hasCompactSupport_mfderiv_adjoint_apply (hX : HasCompactSupport (β := F) X) :
+theorem HasCompactSupport.mfderiv_adjoint_apply (hX : HasCompactSupport (β := F) X) :
     HasCompactSupport (β := E) (fun y ↦ (mfderiv I J f y).adjoint (X y)) := by
   refine hX.of_isClosed_subset isClosed_closure (closure_mono ?_)
   intro y hy
@@ -62,4 +66,4 @@ theorem hasCompactSupport_mfderiv_adjoint_apply (hX : HasCompactSupport (β := F
   rw [hXzero]
   exact (mfderiv I J f y).adjoint.map_zero
 
-end TauCeti
+end
