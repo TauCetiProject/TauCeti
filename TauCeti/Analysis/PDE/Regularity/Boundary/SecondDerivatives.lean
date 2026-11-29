@@ -992,13 +992,8 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_inte
             (Ω' ⊓ ⟨ball y₀ (r / 16), isOpen_ball⟩ : Opens E) ≤ Ω') v) : E → E)
           =ᵐ[volume.restrict ((Ω' : Set E) ∩ ball y₀ (r / 16))] P := by
   let Ω'' : Opens E := Ω' ⊓ ⟨ball y₀ (r / 16), isOpen_ball⟩
-  have hΩ''H : ((Ω'' : Opens E) : Set E) = (H : Set E) ∩ ball y₀ (r / 16) := by
-    have hball : ball y₀ r ∩ ball y₀ (r / 16) = ball y₀ (r / 16) :=
-      inter_eq_right.2 (ball_subset_ball (by linarith))
-    -- Intersect `hΩ'` with the smaller ball.
-    have h := congrArg (· ∩ ball y₀ (r / 16)) hΩ'
-    simp only [inter_assoc, hball] at h
-    exact (Opens.coe_inf _ _).trans h
+  have hΩ''H : ((Ω'' : Opens E) : Set E) = (H : Set E) ∩ ball y₀ (r / 16) :=
+    inter_eq_inter_mono_right hΩ' (ball_subset_ball (by linarith))
   have hS₀ : closure ((H : Set E) ∩ ball y₀ (r / 16)) ⊆
       closedBall y₀ (r / 16) ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ} := by
     rw [(Set.ext hH : (H : Set E) = {y | c₀ < ⟪y, ν⟫_ℝ}), inter_comm (closedBall _ _)]

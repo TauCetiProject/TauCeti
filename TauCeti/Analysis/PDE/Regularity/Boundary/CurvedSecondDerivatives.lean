@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Holder
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -102,8 +103,8 @@ ball `B(y₀, r) ⊆ U'` that `Φ` maps into `W`, the pulled-back coefficient `a
 locally `α`-Hölder derivatives and is uniformly elliptic, and `f ∘ Φ` is `α`-Hölder up to the flat
 boundary near each point of the ball in the closed half-space. -/
 private theorem flat_hypotheses_of_isChangeOfVariables
-    {α : ℝ≥0} (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L 1)
+    {α : ℝ≥0} (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {ν : E} (hν : ν ≠ 0) {c₀ : ℝ}
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set E) ∩ U)
     {KT : ℝ≥0} (hT : HolderOnWith KT α (fderiv ℝ (fderiv ℝ Ψ)) U)
@@ -159,8 +160,8 @@ private theorem flat_hypotheses_of_isChangeOfVariables
 ball `B(y₀, r)` whose closure lies in `U'` and is mapped into `W` by `Φ`, the function `v = u ∘ Φ`
 on `H ∩ B(y₀, r)` lies in `H¹`, vanishes on the flat boundary and solves
 `-∂ᵢ(a'ⁱʲ ∂ⱼv) = f ∘ Φ` weakly, with `f ∘ Φ` square integrable. -/
-private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L 1)
+private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {ν : E} {c₀ : ℝ} {H : Opens E}
     (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set E) ∩ U)
@@ -218,10 +219,7 @@ private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E}
       (energyFormH1_restrictL_eq_setIntegral (inf_le_left : D ≤ Ω) hu) w
     rw [pullbackDrift_zero, pullbackDensity_zero] at h
     exact h.trans (setIntegral_congr_fun Ω'.isOpen.measurableSet fun x hx => by rw [hdet x hx])
-  · exact (memLp_pullbackDensity hΦ'.differentiableOn hΦ'.injOn hΦ'.mapsTo
-      hΦ'.norm_fderiv_le hΦ'.pos hΦ'.le_abs_det (hf.mono_measure
-        (Measure.restrict_mono (fun x hx => hx.1 : (D : Set E) ⊆ Ω) le_rfl))).ae_eq
-      (ae_restrict_of_forall_mem Ω'.isOpen.measurableSet hdet)
+  · exact hΦ'.memLp_comp Ω'.isOpen.measurableSet subset_rfl (fun y hy => (hΦ'.mapsTo hy).1) hf
 
 /-- **The flattened solution has a Hölder Hessian up to the flat boundary.** Under the hypotheses of
 `exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables`, there is
@@ -229,8 +227,8 @@ private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E}
 is the value of an element of `W^{2,2}` whose weak Hessian and weak gradient agree almost
 everywhere with fields that are `α`-Hölder on `closure (H ∩ B(y₀, r / 16))`. -/
 private theorem exists_flat_of_isChangeOfVariables
-    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L 1)
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {ν : E} (hν : ν ≠ 0) {c₀ : ℝ}
     {H : Opens E} (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set E) ∩ U)
@@ -333,13 +331,13 @@ private theorem exists_holderOnWith_gradient_and_iteratedGradient_compL_closure 
   obtain ⟨CD, hCD⟩ := ((hΨ.contDiffOn_fderiv (k := 1)).mono hρU).exists_holderOnWith
     (convex_closedBall z ρ) (isCompact_closedBall z ρ) hα1.le
   have hCDK : HolderOnWith CD α (fderiv ℝ Ψ) K := hCD.mono fun x (hx : x ∈ K) => hx.2.1
-  obtain ⟨Q, ⟨CQ, hCQ⟩, hQ⟩ := Wkp.exists_holderOnWith_gradient_firstOrder_compL (k := 1)
+  obtain ⟨⟨CQ, hCQ⟩, hQ⟩ := Wkp.exists_holderOnWith_gradient_firstOrder_compL (k := 1)
     hΨ'' V hKb hΨK hLΨK hCDK hCP (by rwa [Wkp.firstOrder_one])
   rw [Wkp.firstOrder_one] at hQ
-  refine ⟨⟨Q, ⟨CQ, hCQ.mono hSK⟩, hQ⟩, ?_⟩
-  obtain ⟨G, ⟨C, hC⟩, hG⟩ := Wkp.exists_holderOnWith_iteratedGradient_compL hΨ''
+  refine ⟨⟨_, ⟨CQ, hCQ.mono hSK⟩, hQ⟩, ?_⟩
+  obtain ⟨⟨C, hC⟩, hG⟩ := Wkp.exists_holderOnWith_iteratedGradient_compL hΨ''
     ENNReal.ofNat_ne_top V hKb hΨK hLΨK hCDK (hT.mono hKU) hCG hCP hGvae hPae
-  exact ⟨G, ⟨C, hC.mono hSK⟩, hG⟩
+  exact ⟨_, ⟨C, hC.mono hSK⟩, hG⟩
 
 /-- **Second derivatives up to a straightened boundary portion.** Let `Φ` and `Ψ` be changes of
 variables of order two between open sets `U'` and `U`, inverse to each other there, with Jacobian
@@ -358,8 +356,8 @@ everywhere on `Ω ∩ V` with fields that are `α`-Hölder on `closure Ω ∩ V`
 of `C^{2,α}` regularity up to the boundary near `Φ y₀`; no classical `C²` representative of `u` is
 constructed here. -/
 theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables
-    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L 1)
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {Ω W U' U : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {ν : E} (hν : ν ≠ 0) {c₀ : ℝ}
     (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set E) ∩ U)
     {KT : ℝ≥0} (hT : HolderOnWith KT α (fderiv ℝ (fderiv ℝ Ψ)) U)
@@ -407,7 +405,7 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isCh
   have hΨV : MapsTo Ψ (Ω ⊓ V : Opens E)
       ((H ⊓ ⟨ball y₀ r, isOpen_ball⟩) ⊓ ⟨ball y₀ (r / 16), isOpen_ball⟩ : Opens E) :=
     fun y hy => by
-      have h := (hΨΦ.mono inter_subset_right).mapsTo himage.symm.subset ⟨hy.1, hy.2.1.1⟩
+      have h := (hΦ.inf_of_image_eq (H := H) hΨ hΨΦ himage).2.mapsTo ⟨hy.1, hy.2.1.1⟩
       have hb : Ψ y ∈ ball y₀ (r / 32) := hy.2.1.2
       exact ⟨⟨(hH _).2 h.1, ball_subset_ball (by linarith) hb⟩, ball_subset_ball (by linarith) hb⟩
   have hΨ'' := hΨ.mono_set (fun y hy => hy.2.1.1 : Ω ⊓ V ≤ U) hΨV

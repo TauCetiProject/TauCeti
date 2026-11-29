@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Holder.Jet.Bounds
@@ -65,11 +66,12 @@ theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`).
   Hessian along a change of variables with locally Lipschitz derivative.
 * `TauCeti.Wkp.inner_iteratedGradient_compL_ae`: its case of a change of variables of order two.
 * `TauCeti.Wkp.exists_holderOnWith_gradient_firstOrder_compL`: along a change of variables with
-  Hölder derivative, a weak gradient with a Hölder representative gives a weak gradient of `u ∘ Φ`
-  with a Hölder representative.
+  Hölder derivative, if the weak gradient of `u` has a Hölder representative `P`, then the weak
+  gradient of `u ∘ Φ` agrees almost everywhere with the field `DΦ† P(Φ ·)`, which is Hölder.
 * `TauCeti.Wkp.exists_holderOnWith_iteratedGradient_compL`: along a change of variables of order
-  two with Hölder derivatives, a weak Hessian and weak gradient with Hölder representatives give a
-  weak Hessian of `u ∘ Φ` with a Hölder representative, on any bounded set.
+  two with Hölder derivatives, if the weak Hessian and weak gradient of `u` have Hölder
+  representatives `G` and `P`, then the weak Hessian of `u ∘ Φ` agrees almost everywhere with the
+  field `DΦ† ∘ G(Φ ·) ∘ DΦ + (h ↦ (D²Φ h)† P(Φ ·))`, which is Hölder on any bounded set.
 * `TauCeti.Wkp.compOfLipschitzFDerivL`: precomposition with a change of variables of class
   `C^{1,1}` as a bounded operator on `W^{2,p}`, with
   `TauCeti.Wkp.firstOrder_compOfLipschitzFDerivL`, `TauCeti.Wkp.value_compOfLipschitzFDerivL_ae`,
@@ -243,22 +245,21 @@ theorem inner_iteratedGradient_compL_ae (h : IsChangeOfVariables 2 U V Φ L c) (
 /-- **A Hölder weak gradient along a change of variables.** Let `Φ` be a change of variables of
 order `k + 1` from `U` into `V` and let `u ∈ W^{k+1,p}(V)` have the weak gradient of its first-order
 part equal almost everywhere on `V` to a field `P` that is `α`-Hölder on a set `S`. If `Φ` maps a
-bounded set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder derivative on `K`, then the weak
-gradient of the first-order part of `u ∘ Φ` agrees almost everywhere on `U` with a field that is
-`α`-Hölder on `K`: by the chain rule `gradient_firstOrder_compL_ae`, it is `DΦ† P(Φ ·)`. -/
+bounded set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder derivative on `K`, then the field
+`DΦ† P(Φ ·)` is `α`-Hölder on `K`, and by the chain rule `gradient_firstOrder_compL_ae` the weak
+gradient of the first-order part of `u ∘ Φ` agrees with it almost everywhere on `U`. -/
 theorem exists_holderOnWith_gradient_firstOrder_compL {α : ℝ≥0} {k : ℕ}
     (h : IsChangeOfVariables (k + 1) U V Φ L c) (u : Wkp mu V p (k + 1)) {S K : Set E}
     (hK : Bornology.IsBounded K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
     {CD : ℝ≥0} (hDΦ : HolderOnWith CD α (fderiv ℝ Φ) K) {P : E → E} {CP : ℝ≥0}
     (hP : HolderOnWith CP α P S)
     (hPae : (W1p.gradient (firstOrder k u) : E → E) =ᵐ[mu.restrict V] P) :
-    ∃ Q : E → E, (∃ C : ℝ≥0, HolderOnWith C α Q K) ∧
-      (W1p.gradient (firstOrder k (compL h u)) : E → E) =ᵐ[mu.restrict U] Q := by
-  obtain ⟨C, hC⟩ := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).exists_holderOnWith_comp₂_of_isBounded
-    hK (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ)
-    (hP.comp_lipschitzOnWith hΦL hΦK)
-  simp only [Function.comp_apply, ContinuousLinearMap.id_apply] at hC
-  refine ⟨fun x => (fderiv ℝ Φ x).adjoint (P (Φ x)), ⟨C, hC⟩, ?_⟩
+    (∃ C : ℝ≥0, HolderOnWith C α (fun x => (fderiv ℝ Φ x).adjoint (P (Φ x))) K) ∧
+      (W1p.gradient (firstOrder k (compL h u)) : E → E) =ᵐ[mu.restrict U]
+        fun x => (fderiv ℝ Φ x).adjoint (P (Φ x)) := by
+  refine ⟨(ContinuousLinearMap.id ℝ (E →L[ℝ] E)).exists_holderOnWith_comp₂_of_isBounded hK
+    (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ)
+    (hP.comp_lipschitzOnWith hΦL hΦK), ?_⟩
   filter_upwards [gradient_firstOrder_compL_ae h u, h.ae_comp hPae] with x h1 h2
   rw [h1, h2]
 
@@ -266,9 +267,13 @@ theorem exists_holderOnWith_gradient_firstOrder_compL {α : ℝ≥0} {k : ℕ}
 order two from `U` into `V`, `1 ≤ p < ∞`, and let `u ∈ W^{2,p}(V)` have weak Hessian and weak
 gradient equal almost everywhere on `V` to fields `G` and `P` that are `α`-Hölder on a set `S`. If
 `Φ` maps a bounded set `K` into `S`, is Lipschitz on `K` and has `α`-Hölder first and second
-derivatives on `K`, then the weak Hessian of `u ∘ Φ` agrees almost everywhere on `U` with a field
-that is `α`-Hölder on `K`: by the chain rule `inner_iteratedGradient_compL_ae`, it is the operator
-`DΦ† ∘ G(Φ ·) ∘ DΦ + (h ↦ (D²Φ h)† P(Φ ·))`. -/
+derivatives on `K`, then the field
+
+`DΦ† ∘ G(Φ ·) ∘ DΦ + (h ↦ (D²Φ h)† P(Φ ·))`
+
+is `α`-Hölder on `K`, and by the chain rule `inner_iteratedGradient_compL_ae` the weak Hessian of
+`u ∘ Φ` agrees with it almost everywhere on `U`. The second term is written with the real-linear
+adjoint `ContinuousLinearMap.adjointRealCLM` and `ContinuousLinearMap.flip`. -/
 theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0}
     (h : IsChangeOfVariables 2 U V Φ L c) (hp : p ≠ ⊤) (u : Wkp mu V p 2) {S K : Set E}
     (hK : Bornology.IsBounded K) (hΦK : MapsTo Φ K S) {LΦ : ℝ≥0} (hΦL : LipschitzOnWith LΦ Φ K)
@@ -278,23 +283,25 @@ theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0}
     (hP : HolderOnWith CP α P S)
     (hGae : (iteratedGradient 1 u : E → E →L[ℝ] E) =ᵐ[mu.restrict V] G)
     (hPae : (W1p.gradient (lowerOrder 1 u) : E → E) =ᵐ[mu.restrict V] P) :
-    ∃ G' : E → E →L[ℝ] E, (∃ C : ℝ≥0, HolderOnWith C α G' K) ∧
-      (iteratedGradient 1 (compL h u) : E → E →L[ℝ] E) =ᵐ[mu.restrict U] G' := by
+    (∃ C : ℝ≥0, HolderOnWith C α (fun x => (fderiv ℝ Φ x).adjoint ∘L G (Φ x) ∘L fderiv ℝ Φ x +
+        (ContinuousLinearMap.adjointRealCLM ∘L fderiv ℝ (fderiv ℝ Φ) x).flip (P (Φ x))) K) ∧
+      (iteratedGradient 1 (compL h u) : E → E →L[ℝ] E) =ᵐ[mu.restrict U]
+        fun x => (fderiv ℝ Φ x).adjoint ∘L G (Φ x) ∘L fderiv ℝ Φ x +
+          (ContinuousLinearMap.adjointRealCLM ∘L fderiv ℝ (fderiv ℝ Φ) x).flip (P (Φ x)) := by
   -- The first term `DΦ† ∘ G(Φ ·) ∘ DΦ` is `α`-Hölder on `K`.
   obtain ⟨C₁, h₁⟩ := (ContinuousLinearMap.compL ℝ E E E).exists_holderOnWith_comp₂_of_isBounded hK
     (hG.comp_lipschitzOnWith hΦL hΦK) hDΦ
   obtain ⟨C₂, h₂⟩ := (ContinuousLinearMap.compL ℝ E E E).exists_holderOnWith_comp₂_of_isBounded hK
     (ContinuousLinearMap.adjoint.isometry.comp_holderOnWith hDΦ) h₁
-  -- The second term `h ↦ (D²Φ h)† P(Φ ·)`, with the adjoint as a real-linear map.
-  let adj : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
-    (ContinuousLinearMap.adjoint : (E →L[ℝ] E) ≃ₗᵢ⋆[ℝ] E →L[ℝ] E).toLinearEquiv.toAddMonoidHom
-      |>.toRealLinearMap ContinuousLinearMap.adjoint.continuous
-  have hadj_apply (A : E →L[ℝ] E) : adj A = A.adjoint := rfl
-  have hadj : LipschitzWith ‖adj‖₊ fun M : E →L[ℝ] E →L[ℝ] E => adj.comp M :=
-    LipschitzWith.of_dist_le_mul fun M N => by
-      rw [dist_eq_norm, dist_eq_norm, ← ContinuousLinearMap.comp_sub]
-      exact adj.opNorm_comp_le _
-  have hA := hadj.comp_holderOnWith hD2
+  -- The second term `h ↦ (D²Φ h)† P(Φ ·)`: composing with the adjoint is a linear isometry.
+  have hA : HolderOnWith KT α
+      (fun x => ContinuousLinearMap.adjointRealCLM ∘L fderiv ℝ (fderiv ℝ Φ) x) K := by
+    convert (ContinuousLinearMap.adjointRealLinearIsometryEquiv (𝕜 := ℝ) (V := E) (W := E)
+      |>.toLinearIsometry.postcomp (E := E)).isometry.comp_holderOnWith hD2 using 1
+    ext x h : 2
+    simp [LinearIsometry.postcomp, ContinuousLinearMap.adjointRealLinearIsometryEquiv_apply]
+  -- `holderOnWith_flip_apply` rather than `exists_holderOnWith_comp₂_of_isBounded`: the latter
+  -- does not elaborate for the identity of the space of bilinear maps `E →L[ℝ] E →L[ℝ] E`.
   have hPΦ := hP.comp_lipschitzOnWith hΦL hΦK
   obtain ⟨MA, hMA⟩ := isBounded_iff_forall_norm_le.1 (hA.isBounded_image hK)
   obtain ⟨MP, hMP⟩ := isBounded_iff_forall_norm_le.1 (hPΦ.isBounded_image hK)
@@ -302,12 +309,12 @@ theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0}
     (Mg := MP.toNNReal)
     (fun x hx => (hMA _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MA))
     (fun x hx => (hMP _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MP))
-  refine ⟨_, ⟨_, h₂.add h₃⟩, ?_⟩
+  refine ⟨⟨_, h₂.add h₃⟩, ?_⟩
   filter_upwards [inner_iteratedGradient_compL_ae h hp u, h.ae_comp hGae, h.ae_comp hPae]
     with x h1 h2 h3
   refine ContinuousLinearMap.ext fun f => ext_inner_right ℝ fun g => ?_
   rw [h1 f g, iteratedGradient_zero, h2, h3]
-  simp [hadj_apply, ContinuousLinearMap.adjoint_inner_left, inner_add_left]
+  simp [ContinuousLinearMap.adjoint_inner_left, inner_add_left]
 
 /-! ### Changes of variables of class `C^{1,1}` -/
 

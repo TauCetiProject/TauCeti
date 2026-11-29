@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 
 /-!
 # Flattening a `Cᵏ` boundary graph by a change of variables
@@ -467,25 +468,26 @@ theorem mapsTo_setOf_le_inner_of_image_eq {Omega U U' : Set F} {Φ Ψ : F → F}
   exact closure_minimal hΨim (isClosed_le continuous_const (continuous_id.inner continuous_const))
     (mem_closure_image (hΨc.continuousAt (hU.mem_nhds hx.2)) hx')
 
-/-- **A flattening chart on a piece of its domain.** Let `Φ` and `Ψ` be changes of variables of
-order `k` from `U'` into `U` and from `U` into `U'`, with `Ψ (Φ y) = y` on `U'`, such that `Φ` maps
-the part of `U'` in an open set `H` onto `Ω ∩ U`. For an open `B ⊆ U'`, the open set
-`V = U ∩ Ψ⁻¹ B` makes `Φ` a change of variables from `B` into `V` and from `H ∩ B` into `Ω ∩ V`,
-and `Ψ` one from `Ω ∩ V` into `H ∩ B`. -/
-theorem exists_isChangeOfVariables_inf_of_image_eq {k : ℕ} {L c : ℝ} {Ω U' U H B : Opens F}
-    {Φ Ψ : F → F} (hΦ : Wkp.IsChangeOfVariables k U' U Φ L c)
-    (hΨ : Wkp.IsChangeOfVariables k U U' Ψ L c) (hΨΦ : LeftInvOn Ψ Φ U')
+/-- **A flattening chart on a piece of its domain.** Let `Φ` be a change of variables of order
+`k` from `U'` into `U` and `Ψ` one of order `k'` from `U` into `U'`, with `Ψ (Φ y) = y` on `U'`,
+such that `Φ` maps the part of `U'` in an open set `H` onto `Ω ∩ U`. For an open `B ⊆ U'`, the open
+set `V = U ∩ Ψ⁻¹ B` makes `Φ` a change of variables from `B` into `V` and from `H ∩ B` into
+`Ω ∩ V`, and `Ψ` one from `Ω ∩ V` into `H ∩ B`, each with its own order and constants. -/
+theorem exists_isChangeOfVariables_inf_of_image_eq {k k' : ℕ} {L L' c c' : ℝ}
+    {Ω U' U H B : Opens F} {Φ Ψ : F → F} (hΦ : Wkp.IsChangeOfVariables k U' U Φ L c)
+    (hΨ : Wkp.IsChangeOfVariables k' U U' Ψ L' c') (hΨΦ : LeftInvOn Ψ Φ U')
     (himage : Φ '' ((H : Set F) ∩ U') = (Ω : Set F) ∩ U) (hBU' : (B : Set F) ⊆ U') :
     ∃ V : Opens F, (V : Set F) = (U : Set F) ∩ Ψ ⁻¹' B ∧ Wkp.IsChangeOfVariables k B V Φ L c ∧
       Wkp.IsChangeOfVariables k (H ⊓ B) (Ω ⊓ V) Φ L c ∧
-      Wkp.IsChangeOfVariables k (Ω ⊓ V) (H ⊓ B) Ψ L c := by
+      Wkp.IsChangeOfVariables k' (Ω ⊓ V) (H ⊓ B) Ψ L' c' := by
+  -- The half-space maps of the full chart, at the common order `0`.
+  have hHU := (hΦ.mono k.zero_le).inf_of_image_eq (hΨ.mono k'.zero_le) hΨΦ himage
   let V : Opens F :=
     ⟨U ∩ Ψ ⁻¹' B, hΨ.differentiableOn.continuousOn.isOpen_inter_preimage U.isOpen B.isOpen⟩
   have hΦB : MapsTo Φ B V := fun y hy =>
     ⟨hΦ.mapsTo (hBU' hy), by rw [mem_preimage, hΨΦ (hBU' hy)]; exact hy⟩
   refine ⟨V, rfl, hΦ.mono_set hBU' hΦB, hΦ.mono_set (fun y hy => hBU' hy.2) fun y hy =>
-    ⟨(himage ▸ mem_image_of_mem Φ ⟨hy.1, hBU' hy.2⟩ : Φ y ∈ (Ω : Set F) ∩ U).1, hΦB hy.2⟩,
-    hΨ.mono_set (fun x hx => hx.2.1) fun x hx =>
-      ⟨((hΨΦ.mono inter_subset_right).mapsTo himage.symm.subset ⟨hx.1, hx.2.1⟩).1, hx.2.2⟩⟩
+    ⟨(hHU.1.mapsTo ⟨hy.1, hBU' hy.2⟩).1, hΦB hy.2⟩,
+    hΨ.mono_set (fun x hx => hx.2.1) fun x hx => ⟨(hHU.2.mapsTo ⟨hx.1, hx.2.1⟩).1, hx.2.2⟩⟩
 
 end TauCeti
