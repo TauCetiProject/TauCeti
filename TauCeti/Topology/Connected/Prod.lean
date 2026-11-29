@@ -23,6 +23,9 @@ such as the sectors of a cylindrical stack, are connected.
 * `TauCeti.isPreconnected_of_isPreconnected_preimage_prodMk_of_continuous`: a set with
   preconnected fibres containing the graph of a continuous map over a preconnected base is
   preconnected.
+* `TauCeti.isConnected_univ_prod_union_prod_univ`: in a product of preconnected spaces,
+  `univ ×ˢ t ∪ s ×ˢ univ` is connected for nonempty `s` and `t`. This is the shape of the boundary
+  of a product of manifolds with boundary (`ModelWithCorners.boundary_prod`).
 -/
 
 public section
@@ -55,5 +58,25 @@ theorem isPreconnected_of_isPreconnected_preimage_prodMk_of_continuous [Preconne
     (hs : ∀ x, IsPreconnected (Prod.mk x ⁻¹' s)) : IsPreconnected s :=
   isPreconnected_of_isPreconnected_preimage_prodMk (isPreconnected_range (by fun_prop))
     (range_subset_iff.2 hfs) (fun x _ ↦ ⟨(x, f x), mem_range_self x, rfl⟩) hs
+
+/-- In a product of preconnected spaces, the union `univ ×ˢ t ∪ s ×ˢ univ` of the horizontal lines
+through the nonempty set `t` and the vertical lines through the nonempty set `s` is connected,
+since every horizontal line meets every vertical line. -/
+theorem isConnected_univ_prod_union_prod_univ [PreconnectedSpace X] [PreconnectedSpace Y]
+    {s : Set X} {t : Set Y} (hs : s.Nonempty) (ht : t.Nonempty) :
+    IsConnected (univ ×ˢ t ∪ s ×ˢ univ) := by
+  obtain ⟨x₀, hx₀⟩ := hs
+  obtain ⟨y₀, hy₀⟩ := ht
+  refine ⟨⟨(x₀, y₀), Or.inl ⟨trivial, hy₀⟩⟩, isPreconnected_of_forall (x₀, y₀) fun p hp ↦ ?_⟩
+  -- Join `p` to `(x₀, y₀)` along a horizontal and a vertical line, which meet at a corner.
+  rcases hp with ⟨-, hp⟩ | ⟨hp, -⟩
+  · refine ⟨univ ×ˢ {p.2} ∪ {x₀} ×ˢ univ, union_subset_union (prod_mono_right (by simpa))
+      (prod_mono_left (by simpa)), Or.inr ⟨rfl, trivial⟩, Or.inl ⟨trivial, rfl⟩, ?_⟩
+    exact (isPreconnected_univ.prod isPreconnected_singleton).union (x₀, p.2) ⟨trivial, rfl⟩
+      ⟨rfl, trivial⟩ (isPreconnected_singleton.prod isPreconnected_univ)
+  · refine ⟨univ ×ˢ {y₀} ∪ {p.1} ×ˢ univ, union_subset_union (prod_mono_right (by simpa))
+      (prod_mono_left (by simpa)), Or.inl ⟨trivial, rfl⟩, Or.inr ⟨rfl, trivial⟩, ?_⟩
+    exact (isPreconnected_univ.prod isPreconnected_singleton).union (p.1, y₀) ⟨trivial, rfl⟩
+      ⟨rfl, trivial⟩ (isPreconnected_singleton.prod isPreconnected_univ)
 
 end TauCeti

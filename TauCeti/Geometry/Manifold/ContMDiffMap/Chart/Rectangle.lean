@@ -24,7 +24,7 @@ to the identity near the boundary form a contractible space (S. Smale, *Diffeomo
 
 public section
 
-open Set
+open Set Fact.Manifold
 open scoped Manifold TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap

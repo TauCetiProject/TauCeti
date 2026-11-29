@@ -12,16 +12,17 @@ import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Geometry.Manifold.ContMDiff.ComplexLog
 
 /-!
 # Smooth logarithms of nonvanishing functions on simply connected manifolds
 
-Let `M` be a simply connected, locally path connected `C^n` manifold over `ℝ`, and let
-`f : M → ℂ` be a nowhere-vanishing `C^n` function. Since `exp : ℂ → ℂ \ {0}` is a covering map,
-`f` has a continuous logarithm, unique once its value at a base point `x₀` is fixed; the branch
-`ContMDiffMap.branchLog f x₀` takes the principal value `log (f x₀)` there. Near each point a
-continuous logarithm of `f` is a constant plus the principal logarithm of `f` divided by a
-constant, so it is again `C^n` (`ContMDiff.of_continuous_of_exp_eq`).
+Let `M` be a simply connected, locally path connected `C^n` manifold over a field `𝕜` acting on
+`ℂ` (for instance `ℝ` or `ℂ`), and let `f : M → ℂ` be a nowhere-vanishing `C^n` function. Since
+`exp : ℂ → ℂ \ {0}` is a covering map, `f` has a continuous logarithm, unique once its value at a
+base point `x₀` is fixed; the branch `ContMDiffMap.branchLog f x₀` takes the principal value
+`log (f x₀)` there. A continuous logarithm of a `C^n` function is again `C^n`
+(`ContMDiff.of_continuous_of_exp_eq`).
 
 If `f` is `1` near a connected set `s` containing `x₀`, its branch vanishes near `s`, so
 `exp ((1 - t) • branchLog f x₀)` stays among the nowhere-vanishing functions equal to `1` near `s`
@@ -38,7 +39,6 @@ the weak Whitney topology, are in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.
 
 ## Main results
 
-* `ContMDiff.of_continuous_of_exp_eq`: a continuous logarithm of a `C^n` function is `C^n`.
 * `ContMDiffMap.exp_branchLog_apply`, `ContMDiffMap.branchLog_apply_self`: the defining
   properties, and `ContMDiffMap.coe_branchLog_eq`: they characterize the branch among continuous
   functions.
@@ -57,28 +57,11 @@ open scoped Manifold ContDiff Real
 
 namespace ContMDiffMap
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
-  {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-/-! ### Continuous logarithms are smooth -/
-
-/-- A continuous logarithm of a `C^n` function on a manifold is `C^n`: near each point it is a
-constant plus the principal logarithm of the function divided by a constant
-(`TauCeti.eventuallyEq_add_log_div_exp`, the local argument also behind
-`TauCeti.exists_contDiffOn_eqOn_exp_comp` on open subsets of `ℂ`). -/
-theorem _root_.ContMDiff.of_continuous_of_exp_eq {f w : M → ℂ} (hf : ContMDiff I 𝓘(ℝ, ℂ) n f)
-    (hw : Continuous w) (hexp : ∀ x, exp (w x) = f x) : ContMDiff I 𝓘(ℝ, ℂ) n w := by
-  intro x
-  have hlog : ContDiffAt ℝ n log (f x / exp (w x)) := by
-    rw [← hexp x, div_self (Complex.exp_ne_zero _)]
-    exact ContDiffAt.restrict_scalars ℝ (contDiffAt_log one_mem_slitPlane)
-  have hdiv : ContMDiff I 𝓘(ℝ, ℂ) n fun y ↦ f y / exp (w x) :=
-    (contDiff_id.div_const _).comp_contMDiff hf
-  exact (contMDiffAt_const.add (ContDiffAt.comp_contMDiffAt (f := fun y ↦ f y / exp (w x))
-    hlog hdiv.contMDiffAt)).congr_of_eventuallyEq
-    (TauCeti.eventuallyEq_add_log_div_exp hw.continuousAt (Eventually.of_forall hexp))
+  {f : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯}
 
 /-! ### Functions equal to one near a set -/
 
@@ -86,7 +69,7 @@ variable (I n) in
 /-- The nowhere-vanishing `C^n` functions `M → ℂ` equal to `1` on a neighbourhood of `s`. When
 `M` is a domain in `ℝ²` and `ℂ` is read as `ℝ²`, these are the nowhere-vanishing vector fields
 equal to the constant field `(1, 0)` near `s`. -/
-def nonvanishingEqOneNear (s : Set M) : Set C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+def nonvanishingEqOneNear (s : Set M) : Set C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯ :=
   {f | (∀ x, f x ≠ 0) ∧ ∀ᶠ x in 𝓝ˢ s, f x = 1}
 
 /-- Membership in `nonvanishingEqOneNear`. -/
@@ -97,7 +80,7 @@ theorem mem_nonvanishingEqOneNear {s : Set M} :
 
 /-- The constant function `1` is nowhere zero and equal to `1` near every set. -/
 theorem one_mem_nonvanishingEqOneNear (s : Set M) :
-    (1 : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) ∈ nonvanishingEqOneNear I n s :=
+    (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) ∈ nonvanishingEqOneNear I n s :=
   ⟨by simp, by simp⟩
 
 /-! ### The branch of the logarithm -/
@@ -114,7 +97,7 @@ open scoped Classical in
 /-- **The branch of the logarithm** of a nowhere-vanishing `C^n` function `f : M → ℂ` on a simply
 connected manifold, normalized at `x₀`: the unique continuous `w : M → ℂ` with `exp ∘ w = f` and
 `w x₀ = log (f x₀)`, which is again `C^n`. If `f` has a zero it is `0`, by convention. -/
-def branchLog (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x₀ : M) : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+def branchLog (f : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) (x₀ : M) : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯ :=
   ⟨if hf : ∀ x, f x ≠ 0 then ⇑(existsUnique_lift f.contMDiff.continuous hf x₀).exists.choose
     else fun _ ↦ 0, by
     split_ifs with hf
@@ -158,7 +141,7 @@ theorem branchLog_eq_zero_of_exists_eq_zero (h : ∃ x, f x = 0) (x₀ : M) :
 
 /-- The branch of the logarithm of the constant function `1` is `0`. -/
 @[simp]
-theorem branchLog_one (x₀ : M) : branchLog (1 : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) x₀ = 0 :=
+theorem branchLog_one (x₀ : M) : branchLog (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) x₀ = 0 :=
   ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq (f := 1) (by simp) continuous_const
     (by simp) (by simp)) x
 
@@ -183,10 +166,10 @@ theorem eventually_branchLog_eq_zero (hf : ∀ x, f x ≠ 0) {s : Set M} (hs : I
   rw [dist_eq_norm, hs0 x hx] at hyb
   exact eq_of_exp_eq_of_norm_sub_lt (by rw [exp_branchLog_apply hf, hy1, Complex.exp_zero]) hyb
 
-/-- **The contraction is smooth in the time and the point jointly**: on `ℝ × M` its formula
+/-- **The contraction is smooth in the time and the point jointly**: on `𝕜 × M` its formula
 `(t, x) ↦ exp ((1 - t) • branchLog f x₀ x)` is `C^n`. -/
-theorem contMDiff_exp_smul_branchLog (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x₀ : M) :
-    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) n fun p : ℝ × M ↦ exp ((1 - p.1) • branchLog f x₀ p.2) :=
+theorem contMDiff_exp_smul_branchLog (f : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) (x₀ : M) :
+    ContMDiff (𝓘(𝕜).prod I) 𝓘(𝕜, ℂ) n fun p : 𝕜 × M ↦ exp ((1 - p.1) • branchLog f x₀ p.2) :=
   (Complex.contDiff_exp.comp ((contDiff_const.sub contDiff_fst).smul contDiff_snd)).comp_contMDiff
     (contMDiff_fst.prodMk_space ((branchLog f x₀).contMDiff.comp contMDiff_snd))
 

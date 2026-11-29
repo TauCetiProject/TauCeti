@@ -212,6 +212,7 @@ section Boundary
 
 variable {x y : ℝ} [Fact (x < y)]
 
+open Fact.Manifold in
 /-- On a compact interval `[x, y]`, a manifold with boundary modelled on the half-line `𝓡∂ 1`, the
 function `f(t) = t` is smooth and has no critical points: its derivative sends the unit tangent
 vector to `1` at every point, the two endpoints included. The interval is contractible, so its

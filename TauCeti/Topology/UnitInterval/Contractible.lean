@@ -19,9 +19,8 @@ public section
 
 namespace unitInterval
 
-/-- The unit interval is contractible, as a closed interval `[0, 1]` with `0 < 1`. -/
+/-- The unit interval is contractible, as a nonempty closed interval `[0, 1]`. -/
 instance contractibleSpace : ContractibleSpace unitInterval :=
-  haveI : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   Set.Icc.contractibleSpace
 
 end unitInterval
