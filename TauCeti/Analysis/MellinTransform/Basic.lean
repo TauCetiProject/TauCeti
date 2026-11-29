@@ -70,6 +70,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
+* `TauCeti.continuousOn_integral_Ioc_cpow_smul`: continuity of the Mellin integral over
+  `(0, 1]` on a closed half-plane `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
 * `TauCeti.mellin_ofReal_zero`, `TauCeti.mellinConvergent_ofReal_zero_iff`: at `s = 0` the
   Mellin transform of a real function is the real integral `∫_{(0,∞)} f(x) dx/x`.
 * `MellinConvergent.of_support_inter_Ioi_subset_Icc`: for a function vanishing on `(0, ∞)` off a
@@ -430,6 +432,30 @@ theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrabl
   have h := mellin_differentiableAt_of_isBigO_rpow h₁ h₂ (lt_add_one _) h₃ hz
   rwa [show mellin ((Ioc 0 1).indicator g) = _ from
     funext (mellin_indicator_of_subset_Ioi g measurableSet_Ioc Ioc_subset_Ioi_self)] at h
+
+/-- The Mellin integral over `(0, 1]` is continuous on the closed half-plane `σ ≤ Re z` when
+`t ^ (σ - 1) g(t)` is integrable on `(0, 1]`: there `‖t ^ (z - 1) g(t)‖ ≤ ‖t ^ (σ - 1) g(t)‖`. -/
+theorem continuousOn_integral_Ioc_cpow_smul {σ : ℝ}
+    (hσ : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ ((σ : ℂ) - 1) • g t) (Ioc 0 1)) :
+    ContinuousOn (fun z : ℂ ↦ ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • g t) {z | σ ≤ z.re} := by
+  -- `g = t ^ (1 - σ) • (t ^ (σ - 1) • g)` on `(0, 1]`, so `g` is measurable there
+  have hg : AEStronglyMeasurable g (volume.restrict (Ioc 0 1)) := by
+    refine ((by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (1 - (σ : ℂ))).aestronglyMeasurable.smul
+      hσ.aestronglyMeasurable).congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    rw [Pi.smul_apply', smul_smul, ← cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'),
+      show 1 - (σ : ℂ) + (σ - 1) = 0 by ring, cpow_zero, one_smul]
+  refine continuousOn_of_dominated (fun z _ ↦
+    (by fun_prop : Measurable fun t : ℝ ↦ (t : ℂ) ^ (z - 1)).aestronglyMeasurable.smul hg)
+    (fun z (hz : σ ≤ z.re) ↦ ?_) hσ.norm ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
+    rw [norm_smul, norm_smul, norm_cpow_eq_rpow_re_of_pos ht0,
+      norm_cpow_eq_rpow_re_of_pos ht0, sub_re, sub_re, ofReal_re, one_re]
+    exact mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_of_exponent_ge ht0 ht1 (by linarith)) (norm_nonneg _)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    exact ((continuous_id.sub continuous_const).const_cpow
+      (Or.inl (ofReal_ne_zero.mpr ht.1.ne'))).continuousOn.smul continuousOn_const
 
 /-- The Mellin integral over `(1, ∞)` is holomorphic on `Re z < a` when the function is locally
 integrable on `(0, ∞)` and `O(t^{-a})` as `t → +∞`. -/

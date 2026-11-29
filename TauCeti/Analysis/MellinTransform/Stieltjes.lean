@@ -57,8 +57,6 @@ punctured neighbourhood (`TauCeti.tendsto_mellinContAtTop_add_inv_smul`).
 * `TauCeti.stieltjes_eq`: the exact identity DLMF 2.6.27, for `z` in the slit plane.
 * `TauCeti.isBigO_stieltjes_remainder`: `R_n(z) = O(‖z‖^{-n-α})` in closed sectors.
 * `TauCeti.stieltjes_eq_log`: the exact identity DLMF 2.6.28 for `α = 1`.
-* `TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`: its constants are the finite
-  parts of DLMF 2.6.29, as limits within `Re w ≥ 1`.
 * `TauCeti.isBigO_stieltjes_log_remainder`: `R_n(z) = O(‖z‖^{-n-1} log ‖z‖)` in closed sectors,
   for `α = 1`.
 
@@ -78,7 +76,10 @@ so the induction step splits
 `a_n t^{-n-1}`, whose contribution `∫₁^∞ t^{-1} / (t + z) dt = z⁻¹ log (1 + z)` combines with
 `∫₀¹ 1 / (t + z) dt = log (1 + z) - log z` into `z⁻¹ log z`
 (`Complex.integral_Ioi_inv_mul_inv_add`). What remains is `∫₀¹ tⁿ f_n + ∫₁^∞ tⁿ f_{n+1}`, which is
-the continued Mellin transform at its candidate pole `n + 1` with the singular term dropped.
+the continued Mellin transform at its candidate pole `n + 1` with the singular term dropped
+(`TauCeti.mellinContAtTop_natCast_add_one_eq_integral_add`). The finite-part limits of DLMF 2.6.29
+(`TauCeti.tendsto_mellinContAtTop_natCast_add_one_add_inv_smul`) live with the continued Mellin
+transform, since they do not involve the Stieltjes transform.
 
 ## References
 
@@ -269,37 +270,6 @@ theorem stieltjes_eq [CompleteSpace E] (hα₀ : 0 < α) (hα₁ : α < 1)
     exact ih (isBigO_sub_sum_of_succ hn)
 
 /-! ### The expansion for `α = 1` -/
-
-/-- At `n + 1`, the continued Mellin transform through `n + 1` terms of an expansion with
-exponents `k + 1` is the finite part `∫₀¹ tⁿ f_n(t) dt + ∫₁^∞ tⁿ f_{n+1}(t) dt`: the term `k = n`,
-whose candidate pole is at `n + 1`, drops out of the defining formula. -/
-private theorem mellinContAtTop_natCast_add_one_eq_integral_add [CompleteSpace E]
-    (hf : LocallyIntegrableOn f (Ici 0)) (n : ℕ) :
-    mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) (n + 1) ((n : ℂ) + 1) =
-      (∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ n •
-        (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) +
-      ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ n •
-        (f t - ∑ k ∈ Finset.range (n + 1), (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) := by
-  have hk' {k : ℕ} (hk : k ∈ Finset.range n) : (k : ℝ) < n := by
-    exact_mod_cast Finset.mem_range.mp hk
-  -- on `(0, 1]` the subtracted terms `k < n` integrate to the principal parts
-  have hterm (k : ℕ) (hk : k ∈ Finset.range n) :
-      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =
-        ((n : ℂ) + 1 - ((k : ℂ) + 1))⁻¹ • a k := by
-    have h := integral_Ioc_cpow_smul_cpow_smul (z := (n : ℂ) + 1) (w := -((k : ℂ) + 1))
-      (by simp only [add_re, neg_re, natCast_re, one_re]; linarith [hk' hk]) (a k)
-    simpa only [add_sub_cancel_right, cpow_natCast, ← sub_eq_add_neg] using h
-  have hint (k : ℕ) (hk : k ∈ Finset.range n) :
-      IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n • ((t : ℂ) ^ (-((k : ℂ) + 1)) • a k)) (Ioc 0 1) := by
-    simpa only [ofReal_one] using
-      integrableOn_Ioc_pow_smul_cpow_smul (α := 1) (m := n) (by linarith [hk' hk]) (a k)
-  rw [mellinContAtTop_def, Finset.sum_range_succ (fun k ↦ ((n : ℂ) + 1 - ((k : ℂ) + 1))⁻¹ • a k),
-    sub_self, inv_zero, zero_smul, add_zero, ← Finset.sum_congr rfl hterm]
-  simp only [add_sub_cancel_right, cpow_natCast]
-  simp_rw [smul_sub (_ : ℂ) (f _), Finset.smul_sum]
-  rw [integral_sub (integrableOn_Ioc_pow_smul hf n) (integrable_finsetSum _ hint),
-    integral_finsetSum _ hint]
-  abel
 
 /-- The pointwise identities behind `TauCeti.integral_pow_mul_inv_add_smul_eq_log`: with
 `h = g - t^{-n-1} c`, on `(0, 1]` and on `(1, ∞)` respectively,
@@ -497,26 +467,6 @@ theorem stieltjes_eq_log [CompleteSpace E] (hf : LocallyIntegrableOn f (Ici 0)) 
     simpa only [ofReal_one] using
       isBigO_sub_sum_of_succ (α := 1) (by simpa only [ofReal_one] using hn)
 
-/-- **The constants of DLMF 2.6.28 are finite parts** (DLMF 2.6.29), under the hypotheses of
-`TauCeti.stieltjes_eq_log`. For `s < n`, `𝓜f(w) + a_s / (w - s - 1)` tends to
-`d_s = mellinContAtTop f a (k ↦ k + 1) n (s + 1)` as `w → s + 1` within the closed half-plane
-`Re w ≥ 1`, where `∫₀¹ t^{w-1} f(t) dt` converges because `f` is integrable on `(0, 1]`. For
-`s ≥ 1` this half-plane is a neighbourhood of `s + 1`; at `s = 0` the continued transform `𝓜f(w)`
-need not be defined for `Re w < 1`. -/
-theorem tendsto_mellinContAtTop_natCast_add_one_add_inv_smul (hf : LocallyIntegrableOn f (Ici 0))
-    {n : ℕ}
-    (hn : (fun t : ℝ ↦ f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-((k : ℂ) + 1)) • a k) =O[atTop]
-      fun t ↦ (t : ℂ) ^ (-((n : ℂ) + 1)))
-    {s : ℕ} (hs : s < n) :
-    Tendsto (fun w ↦ mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n w + (w - ((s : ℂ) + 1))⁻¹ • a s)
-      (𝓝[{w | 1 ≤ w.re}] ((s : ℂ) + 1))
-      (𝓝 (mellinContAtTop f a (fun k ↦ (k : ℂ) + 1) n ((s : ℂ) + 1))) := by
-  refine tendsto_mellinContAtTop_add_inv_smul_of_integrableOn (hf.mono_set Ioi_subset_Ici_self) hn
-    (σ := 1) ?_ hs
-    (by simp only [add_re, natCast_re, one_re]; exact_mod_cast Nat.add_lt_add_right hs 1)
-    fun k _ hk h ↦ hk (by exact_mod_cast add_right_cancel h)
-  simpa only [ofReal_one, sub_self, cpow_zero, pow_zero] using integrableOn_Ioc_pow_smul hf 0
-
 /-! ### The remainder bound -/
 
 /-- On the sector `|arg z| ≤ π - δ`, the integrand of the remainder is at most
@@ -527,10 +477,8 @@ private theorem norm_pow_mul_inv_add_smul_le_div {n : ℕ} {δ : ℝ} (hδ : 0 <
       (Real.sin (δ / 2))⁻¹ * (t ^ n * ‖x‖ / (t + ‖z‖)) := by
   -- `‖t + z‖ ≥ sin (δ / 2) (t + ‖z‖)` on the sector
   have hinv : ‖z + t‖⁻¹ ≤ (Real.sin (δ / 2))⁻¹ * (t + ‖z‖)⁻¹ := by
-    rw [← mul_inv, add_comm t]
-    exact inv_anti₀ (mul_pos (Real.sin_pos_of_pos_of_lt_pi (by linarith)
-      (by linarith [abs_nonneg z.arg, Real.pi_pos])) (by positivity))
-      (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hz t)
+    rw [add_comm t]
+    exact norm_add_ofReal_inv_le_of_abs_arg_le hδ hz ht.le
   rw [norm_smul, norm_mul, norm_inv, norm_pow, norm_real, Real.norm_of_nonneg ht.le,
     add_comm (t : ℂ) z]
   calc t ^ n * ‖z + t‖⁻¹ * ‖x‖ ≤ t ^ n * ((Real.sin (δ / 2))⁻¹ * (t + ‖z‖)⁻¹) * ‖x‖ := by
