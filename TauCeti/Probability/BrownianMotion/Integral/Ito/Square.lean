@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import TauCeti.MeasureTheory.Measure.NNReal
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.TimeIntegral
 
 /-!
