@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 For an `R`-linear category `C`, a scalar acts on `G ⊗_C F` by applying the tensor functor to
 the corresponding scalar endomorphism of `F`. Balancing at the scalar identity of each
 object shows that the endomorphism of `G` gives the same action. The resulting tensor functor
-takes values in `ModuleCat R` and is `R)-linear in both module variables when `R` is commutative.
+takes values in `ModuleCat R` and is `R`-linear in both module variables when `R` is commutative.
 
 ## References
 
@@ -45,7 +45,8 @@ theorem tensor_map_app_smulEnd (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : 
     Linear.op_smul, op_id] using tmul_balance (G := G) (F := F) (r • 𝟙 X) x y
 
 /-- The tensor product over an `R`-linear category, with values in `R`-modules. The lift keeps
-the underlying abelian groups and maps of `tensor`. -/
+the underlying abelian groups and maps of `tensor`, so `tmul` can be used directly in the lifted
+module. -/
 @[expose]
 noncomputable def linearTensor : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R :=
   (additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
@@ -78,15 +79,20 @@ theorem linearTensor_smul_tmul_left (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) 
   simpa only [← tensor_map_app_smulEnd, tensor_map_app_tmul,
     AdditiveFunctor.smulEnd_hom_app] using linearTensor_smul R G F r (tmul X x y)
 
+/-- For a fixed right module, the scalar-linear tensor functor is additive in the left module. -/
 instance (G : ModCat.{w} Cᵒᵖ) : ((linearTensor R).obj G).Additive :=
   inferInstanceAs ((AdditiveFunctor.of (tensor.obj G)).liftToModuleCat R).Additive
 
+/-- For a fixed left module, the flipped scalar-linear tensor functor is additive in the right
+module. -/
 instance (F : ModCat.{w} C) : ((linearTensor R).flip.obj F).Additive where
   map_add := by
     intro G G' α β
     exact (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map_injective
       ((tensor.flip.obj F).map_add (f := α) (g := β))
 
+/-- The curried scalar-linear tensor bifunctor is additive in the right module, with addition
+computed pointwise in the left module. -/
 instance : (linearTensor R (C := C)).Additive where
   map_add := by
     intro G G' α β
@@ -149,6 +155,8 @@ instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S :=
     ext z
     have h : r • 𝟙 G = smulEnd S r G := by
       simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
+    -- The lift preserves the underlying tensor maps, so reduce to the additive tensor map
+    -- on the left to use `tensor_map_app_smulEnd`. The scaled identity evaluates to `r • z`.
     change (tensor.map (r • 𝟙 G)).app F z = r • z
     rw [h, tensor_map_app_smulEnd]
     exact (linearTensor_smul S G F r z).symm
