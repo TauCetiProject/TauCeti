@@ -23,7 +23,7 @@ A torus here is a compact connected commutative finite-dimensional real Lie grou
 the full subcategory `TauCeti.LieGroupCat.isTorus` of `TauCeti.LieGroupCat`. Sending a torus `T` to
 the kernel of its exponential `exp : 𝔱 → T`, a full lattice in `𝔱`, and a smooth homomorphism to
 the restriction of its Lie map, gives the functor `TauCeti.lieExpKerFunctor` to the finitely
-generated free `ℤ`-modules (`TauCeti.isFreeFiniteIntModule`, from
+generated free `ℤ`-modules (`TauCeti.isFreeFiniteModule ℤ`, from
 `TauCeti.Algebra.Category.ModuleCat.FreeFinite`). It is fully faithful
 (`TauCeti.lieExpKerFunctorFullyFaithful`): every additive map of exponential kernels is the
 restriction of the Lie map of exactly one continuous homomorphism
@@ -100,10 +100,10 @@ open LieGroupCat ContinuousMonoidHom
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-theorem isFreeFiniteIntModule_ker (G : isTorus.{u, v, w}.FullSubcategory) :
-    isFreeFiniteIntModule
+theorem isFreeFiniteModule_ker (G : isTorus.{u, v, w}.FullSubcategory) :
+    isFreeFiniteModule ℤ
       (ModuleCat.of ℤ (lieExpAddMonoidHom (I := G.obj.modelWithCorners) (G := G.obj)).ker) :=
-  isFreeFiniteIntModule_iff.2 ⟨inferInstance, inferInstance⟩
+  isFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩
 
 /-- **The exponential lattice functor.** It sends a torus `T` to the kernel of its exponential,
 a finitely generated free `ℤ`-module, and a smooth homomorphism to the restriction of its Lie
@@ -111,8 +111,8 @@ map. -/
 -- Exposed: `coe_lieExpKerFunctor_map_hom_hom_apply` types its argument through
 -- `lieExpKerFunctor_obj_obj`, which holds by unfolding.
 @[expose] def lieExpKerFunctor :
-    isTorus.{u, v, w}.FullSubcategory ⥤ isFreeFiniteIntModule.FullSubcategory where
-  obj G := ⟨_, isFreeFiniteIntModule_ker G⟩
+    isTorus.{u, v, w}.FullSubcategory ⥤ (isFreeFiniteModule ℤ).FullSubcategory where
+  obj G := ⟨_, isFreeFiniteModule_ker G⟩
   map {G K} f := ObjectProperty.homMk (ModuleCat.ofHom
     (lieMapKer (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
       (f.hom.hom : G.obj →ₜ* K.obj)).toIntLinearMap)
@@ -213,7 +213,7 @@ instance : lieExpKerFunctor.{0, 0, 0}.EssSurj where
     let n := Module.finrank ℤ M.obj
     let e := LinearEquiv.ofFinrankEq (lieExpKerFunctor.obj (standardTorus n)).obj M.obj
       (finrank_lieExpKerFunctor_obj_standardTorus n)
-    exact ⟨standardTorus n, ⟨isFreeFiniteIntModule.fullyFaithfulι.preimageIso e.toModuleIso⟩⟩
+    exact ⟨standardTorus n, ⟨(isFreeFiniteModule ℤ).fullyFaithfulι.preimageIso e.toModuleIso⟩⟩
 
 /-- **Tori are equivalent to their exponential lattices** (Knapp, Cor. 1.103(c)): `T ↦ ker(exp_T)`
 is an equivalence from compact connected commutative Lie groups to finitely generated free
@@ -223,7 +223,7 @@ instance : lieExpKerFunctor.{0, 0, 0}.IsEquivalence where
 /-- **Tori are equivalent to their exponential lattices**, as an equivalence of categories from
 compact connected commutative Lie groups to finitely generated free `ℤ`-modules. -/
 def lieExpKerEquivalence :
-    isTorus.{0, 0, 0}.FullSubcategory ≌ isFreeFiniteIntModule.{0}.FullSubcategory :=
+    isTorus.{0, 0, 0}.FullSubcategory ≌ (isFreeFiniteModule.{0} ℤ).FullSubcategory :=
   lieExpKerFunctor.asEquivalence
 
 end TauCeti

@@ -5,47 +5,59 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.Algebra.Category.FGModuleCat.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
 
 /-!
-# Finitely generated free `ℤ`-modules
+# Finitely generated free modules
 
-`TauCeti.isFreeFiniteIntModule` is the object property of `ModuleCat ℤ` of being a finitely
-generated free `ℤ`-module, with its membership lemma `TauCeti.isFreeFiniteIntModule_iff`. The
-objects of its full subcategory carry `Module.Free ℤ` and `Module.Finite ℤ` instances.
+For a ring `R`, `TauCeti.isFreeModule R` is the object property of `ModuleCat R` of being a free
+`R`-module, and `TauCeti.isFreeFiniteModule R` is its meet with Mathlib's `ModuleCat.isFG R`: the
+finitely generated free `R`-modules. The objects of the full subcategory of
+`TauCeti.isFreeFiniteModule R` carry `Module.Free R` and `Module.Finite R` instances. For `R = ℤ`
+these are the lattices `ℤⁿ`.
 
 ## Main definitions
 
-* `TauCeti.isFreeFiniteIntModule`: the finitely generated free `ℤ`-modules.
+* `TauCeti.isFreeModule`: the free modules.
+* `TauCeti.isFreeFiniteModule`: the finitely generated free modules.
 
 ## Main results
 
-* `TauCeti.isFreeFiniteIntModule_iff`: membership in the subcategory.
+* `TauCeti.isFreeModule_iff`, `TauCeti.isFreeFiniteModule_iff`: membership.
 -/
 
 public section
 
 open CategoryTheory
 
-universe u
+universe v u
 
 namespace TauCeti
 
-/-- The finitely generated free `ℤ`-modules. -/
-def isFreeFiniteIntModule : ObjectProperty (ModuleCat.{u} ℤ) :=
-  fun M ↦ Module.Free ℤ M ∧ Module.Finite ℤ M
+variable (R : Type u) [Ring R]
 
-theorem isFreeFiniteIntModule_iff {M : ModuleCat.{u} ℤ} :
-    isFreeFiniteIntModule M ↔ Module.Free ℤ M ∧ Module.Finite ℤ M :=
+/-- Free modules, as a property of objects of `ModuleCat R`. -/
+def isFreeModule : ObjectProperty (ModuleCat.{v} R) :=
+  fun M ↦ Module.Free R M
+
+/-- Finitely generated free modules, as a property of objects of `ModuleCat R`. -/
+def isFreeFiniteModule : ObjectProperty (ModuleCat.{v} R) :=
+  isFreeModule R ⊓ ModuleCat.isFG R
+
+variable {R}
+
+theorem isFreeModule_iff {M : ModuleCat.{v} R} : isFreeModule R M ↔ Module.Free R M :=
   Iff.rfl
 
-instance (M : isFreeFiniteIntModule.{u}.FullSubcategory) : Module.Free ℤ M.obj :=
-  (isFreeFiniteIntModule_iff.1 M.property).1
+theorem isFreeFiniteModule_iff {M : ModuleCat.{v} R} :
+    isFreeFiniteModule R M ↔ Module.Free R M ∧ Module.Finite R M :=
+  Iff.rfl
 
-instance (M : isFreeFiniteIntModule.{u}.FullSubcategory) : Module.Finite ℤ M.obj :=
-  (isFreeFiniteIntModule_iff.1 M.property).2
+instance (M : (isFreeFiniteModule.{v} R).FullSubcategory) : Module.Free R M.obj :=
+  (isFreeFiniteModule_iff.1 M.property).1
+
+instance (M : (isFreeFiniteModule.{v} R).FullSubcategory) : Module.Finite R M.obj :=
+  (isFreeFiniteModule_iff.1 M.property).2
 
 end TauCeti
