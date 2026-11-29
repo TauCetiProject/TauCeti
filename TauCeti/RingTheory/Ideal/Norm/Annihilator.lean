@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-import Mathlib.Algebra.Group.Subgroup.Finite
-import Mathlib.GroupTheory.Coset.Card
-import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.LinearAlgebra.Quotient.Card
 import TauCeti.RingTheory.Ideal.Annihilator
 
 /-!
@@ -21,7 +20,7 @@ that carries the larger lattice into the smaller one by the lattice index.
 
 public section
 
-open LinearMap Submodule
+open Submodule
 
 /-- The absolute norm of the annihilator of a module over an infinite Dedekind domain divides
 its cardinality. For infinite modules the cardinality is zero by the convention for `Nat.card`. -/
@@ -44,26 +43,24 @@ theorem Module.absNorm_annihilator_dvd_natCard (R : Type*) (M : Type*)
       obtain ⟨x, hx⟩ := exists_ne (0 : X)
       let S := span R {x}
       have : Finite (X ⧸ S) := _root_.Finite.of_surjective S.mkQ S.mkQ_surjective
-      have hcard : Nat.card X = Nat.card (X ⧸ S) * Nat.card S :=
-        AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup S.toAddSubgroup
+      have hcard : Nat.card X = Nat.card S * Nat.card (X ⧸ S) :=
+        S.card_eq_card_quotient_mul_card
       have hS : 1 < Nat.card S := by
-        apply (AddSubgroup.one_lt_card_iff_ne_bot (H := S.toAddSubgroup)).2
-        rw [← bot_toAddSubgroup (R := R) (M := X), ne_eq, toAddSubgroup_inj]
+        rw [Finite.one_lt_card_iff_nontrivial, Submodule.nontrivial_iff_ne_bot]
         exact span_singleton_eq_bot.not.mpr hx
       have hlt : Nat.card (X ⧸ S) < Nat.card X := by
         rw [hcard]
-        exact lt_mul_of_one_lt_right Nat.card_pos hS
+        exact lt_mul_of_one_lt_left Nat.card_pos hS
       -- The cyclic submodule is the quotient of the ring by its annihilator.
       have hcyclic : S.annihilator.absNorm = Nat.card S := by
-        rw [Ideal.absNorm_eq_natCard, annihilator_span_singleton]
-        exact Nat.card_congr ((toSpanSingleton R X x).quotKerEquivRange.trans
-          (LinearEquiv.ofEq _ _ (range_toSpanSingleton _))).toEquiv
+        rw [Ideal.absNorm_eq_natCard, Ideal.annihilator_span_singleton_eq_torsionOf]
+        exact Nat.card_congr (Ideal.quotTorsionOfEquivSpanSingleton R X x).toEquiv
       calc
         (Module.annihilator R X).absNorm ∣
             (S.annihilator * Module.annihilator R (X ⧸ S)).absNorm :=
           Ideal.absNorm_dvd_absNorm_of_le S.annihilator_mul_annihilator_quotient_le
         _ ∣ Nat.card X := by
-          rw [map_mul, hcyclic, hcard, mul_comm (Nat.card (X ⧸ S))]
+          rw [map_mul, hcyclic, hcard]
           exact Nat.mul_dvd_mul_left _ (ih _ hlt (X ⧸ S) rfl)
   · rw [Nat.card_eq_zero_of_infinite]
     exact dvd_zero _
