@@ -53,6 +53,8 @@ negations and replaces a negated constant by the other constant. It is computed 
 * `TauCeti.Propositional.PropForm.equivalent_nnf`,
   `TauCeti.Propositional.PropForm.isNNF_nnf`: the negation normal form of `φ` is equivalent to
   `φ` and is in negation normal form.
+* `TauCeti.Propositional.PropForm.IsNNF.nnf_eq`: a formula in negation normal form is its own
+  negation normal form.
 * `TauCeti.Propositional.PropForm.numBinaryConnectives_nnf`,
   `TauCeti.Propositional.PropForm.numAtoms_nnf`: the negation normal form has as many
   occurrences of `and` and `or`, and as many occurrences of variables and constants, as `φ`.
@@ -190,6 +192,20 @@ theorem Equivalent.symm (h : φ.Equivalent ψ) : ψ.Equivalent φ := fun τ ↦ 
 @[trans]
 theorem Equivalent.trans (h : φ.Equivalent ψ) (h' : ψ.Equivalent χ) : φ.Equivalent χ :=
   fun τ ↦ (h τ).trans (h' τ)
+
+/-- Every formula is equisatisfiable with itself. -/
+@[refl]
+theorem Equisatisfiable.refl (φ : PropForm V) : φ.Equisatisfiable φ := Iff.rfl
+
+/-- Equisatisfiability of formulas is symmetric. -/
+@[symm]
+theorem Equisatisfiable.symm (h : φ.Equisatisfiable ψ) : ψ.Equisatisfiable φ := Iff.symm h
+
+/-- Equisatisfiability of formulas is transitive. -/
+@[trans]
+theorem Equisatisfiable.trans (h : φ.Equisatisfiable ψ) (h' : ψ.Equisatisfiable χ) :
+    φ.Equisatisfiable χ :=
+  Iff.trans h h'
 
 /-- Equivalent formulas are equisatisfiable. -/
 theorem Equivalent.equisatisfiable (h : φ.Equivalent ψ) : φ.Equisatisfiable ψ := by
@@ -335,16 +351,6 @@ theorem mem_subformulas_of_or_mem_right (h : or ψ χ ∈ φ.subformulas) : χ �
 theorem var_mem_subformulas_iff : var v ∈ φ.subformulas ↔ v ∈ φ.vars := by
   induction φ <;> simp_all
 
-/-- The `Finset` step of `card_subformulas_sdiff_le` for a binary connective. -/
-private theorem card_insert_union_sdiff_le {α : Type*} [DecidableEq α] (a : α)
-    (s t u w : Finset α) :
-    (insert a (s ∪ t) \ (u ∪ w)).card ≤ (s \ u).card + (t \ w).card + 1 := by
-  refine (Finset.card_le_card ?_).trans
-    ((Finset.card_insert_le a _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) 1))
-  intro x
-  simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_union]
-  tauto
-
 /-- The subformulas of `φ` that are not variables are at most `φ.size` many: each constant and
 each connective contributes at most one. -/
 private theorem card_subformulas_sdiff_le (φ : PropForm V) :
@@ -362,7 +368,13 @@ private theorem card_subformulas_sdiff_le (φ : PropForm V) :
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
     simp only [subformulas_and, subformulas_or, vars_and, vars_or, size_and, size_or,
       Finset.image_union]
-    exact (card_insert_union_sdiff_le _ _ _ _ _).trans (by omega)
+    rw [Finset.insert_sdiff_of_notMem _ (by simp), Finset.union_sdiff_distrib]
+    refine (Finset.card_insert_le _ _).trans (Nat.add_le_add_right
+      ((Finset.card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) 1)
+    · exact (Finset.card_le_card (Finset.sdiff_subset_sdiff subset_rfl
+        Finset.subset_union_left)).trans ihφ
+    · exact (Finset.card_le_card (Finset.sdiff_subset_sdiff subset_rfl
+        Finset.subset_union_right)).trans ihψ
 
 /-- A formula has at most `φ.size + m` subformulas, where `m` is the number of its distinct
 variables. -/
@@ -568,6 +580,7 @@ theorem eval_toNNF : (φ.toNNF b).eval τ = (φ.eval τ == b) := by
   | _ => cases b <;> simp_all
 
 /-- The negation normal form at polarity `b` is in negation normal form. -/
+@[simp]
 theorem isNNF_toNNF : (φ.toNNF b).IsNNF := by
   induction φ generalizing b with
   | neg φ ih => simpa using ih (!b)
@@ -602,6 +615,7 @@ theorem eval_nnf : φ.nnf.eval τ = φ.eval τ := by
 theorem equivalent_nnf : φ.nnf.Equivalent φ := fun τ ↦ eval_nnf τ φ
 
 /-- The negation normal form of `φ` is in negation normal form. -/
+@[simp]
 theorem isNNF_nnf : φ.nnf.IsNNF := isNNF_toNNF φ true
 
 /-- The negation normal form of `φ` has as many occurrences of `and` and `or` together as `φ`. -/
@@ -613,6 +627,31 @@ theorem numBinaryConnectives_nnf : φ.nnf.numBinaryConnectives = φ.numBinaryCon
 as `φ`. -/
 @[simp]
 theorem numAtoms_nnf : φ.nnf.numAtoms = φ.numAtoms := numAtoms_toNNF φ true
+
+/-- A formula in negation normal form is its own negation normal form. -/
+theorem IsNNF.nnf_eq {φ : PropForm V} (h : φ.IsNNF) : φ.nnf = φ := by
+  induction h <;> simp_all [nnf_eq_toNNF]
+
+/-- The negation normal form of the negation normal form is the negation normal form. -/
+@[simp]
+theorem nnf_nnf : φ.nnf.nnf = φ.nnf := (isNNF_nnf φ).nnf_eq
+
+section DecidableEq
+
+variable [DecidableEq V]
+
+/-- The negation normal form at polarity `b` has the variables of `φ`. -/
+@[simp]
+theorem vars_toNNF : (φ.toNNF b).vars = φ.vars := by
+  induction φ generalizing b with
+  | neg φ ih => simp [ih]
+  | _ => cases b <;> simp [*]
+
+/-- The negation normal form of `φ` has the variables of `φ`. -/
+@[simp]
+theorem vars_nnf : φ.nnf.vars = φ.vars := vars_toNNF φ true
+
+end DecidableEq
 
 end PropForm
 
