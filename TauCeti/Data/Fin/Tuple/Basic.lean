@@ -724,3 +724,52 @@ theorem ofFn_drop_eq_drop_ofFn {α : Type*} {n : ℕ} (s : ℕ) (a : Fin n → �
   List.ext_getElem (by simp) fun m _ _ ↦ by simp
 
 end Fin
+
+namespace Nat
+
+/-- Insert an entry at a natural position in a sequence, shifting later entries one place. -/
+def insertNat {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) : X :=
+  if k < p then f k else if k = p then x else f (k - 1)
+
+/-- The defining formula for insertion into a sequence indexed by natural numbers. -/
+theorem insertNat_def {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) (k : ℕ) :
+    insertNat p x f k = (if k < p then f k else if k = p then x else f (k - 1)) := by
+  unfold insertNat
+  rfl
+
+/-- At the insertion position, the sequence takes the inserted value. -/
+@[simp]
+theorem insertNat_apply_same {X : Type*} (p : ℕ) (x : X) (f : ℕ → X) :
+    insertNat p x f p = x := by
+  simp [insertNat]
+
+/-- Entries below the insertion position keep their original indices. -/
+@[simp]
+theorem insertNat_apply_below {X : Type*} {p k : ℕ} (h : k < p) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f k := by
+  simp [insertNat, h]
+
+/-- Entries above the insertion position come from the preceding original index. -/
+@[simp]
+theorem insertNat_apply_above {X : Type*} {p k : ℕ} (h : p < k) (x : X) (f : ℕ → X) :
+    insertNat p x f k = f (k - 1) := by
+  simp [insertNat, h.not_gt, h.ne']
+
+end Nat
+
+namespace Fin
+
+/-- Restricting insertion on natural indices to a finite tuple agrees with tuple insertion. -/
+theorem insertNth_comp_val_apply {X : Type*} {n : ℕ} (p k : Fin (n + 1)) (x : X)
+    (f : ℕ → X) :
+    p.insertNth (α := fun _ ↦ X) x (fun i ↦ f i.val) k = Nat.insertNat p.val x f k.val := by
+  rcases lt_trichotomy k p with h | rfl | h
+  · have hk : k.val < p.val := h
+    rw [Fin.insertNth_apply_below h, Nat.insertNat_apply_below hk]
+    simp
+  · rw [Fin.insertNth_apply_same, Nat.insertNat_apply_same]
+  · have hk : p.val < k.val := h
+    rw [Fin.insertNth_apply_above h, Nat.insertNat_apply_above hk]
+    simp
+
+end Fin
