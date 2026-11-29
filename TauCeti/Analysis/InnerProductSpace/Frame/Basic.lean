@@ -326,10 +326,12 @@ theorem exists_orthonormalBasis_of_frameOperator_eq_id {v : ι → E} (hv : ∀ 
     exact norm_eq_zero.mp ((Finset.sum_sq_eq_zero_iff _ _).mp hsq i
       (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩))
   have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
-    intro x _
-    have hx := DFunLike.congr_fun hframe x
-    rw [frameOperator_apply, LinearMap.id_apply] at hx
-    exact (Submodule.mem_span_range_iff_exists_fun 𝕜).mpr ⟨_, hx⟩
+    rw [← range_synthesisMap]
+    calc
+      ⊤ = LinearMap.range (frameOperator 𝕜 v) := by simp [hframe]
+      _ ≤ _ := by
+        rw [frameOperator_def]
+        exact LinearMap.range_comp_le_range _ _
   exact ⟨OrthonormalBasis.mk hon hspan, OrthonormalBasis.coe_mk _ _⟩
 
 /-- A family whose frame operator is the identity, a *Parseval frame*, has an isometric analysis

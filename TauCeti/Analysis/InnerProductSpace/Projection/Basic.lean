@@ -1091,6 +1091,95 @@ theorem IsStarProjection.range_one_sub {𝕜 E : Type*} [RCLike 𝕜] [NormedAdd
   obtain ⟨_, h⟩ := isStarProjection_iff_eq_starProjection_range.mp hP
   rw [h, Submodule.range_one_sub_starProjection, Submodule.range_starProjection]
 
+namespace Submodule
+
+open InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The orthogonal projection onto `𝕜 ∙ v` is the rank-one operator of `v` scaled by
+`‖v‖⁻²`. -/
+theorem starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne (v : E) :
+    (𝕜 ∙ v).starProjection = (‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v := by
+  ext1 x
+  rw [starProjection_singleton]
+  simp [div_eq_inv_mul, mul_smul]
+
+end Submodule
+
+namespace ContinuousLinearMap
+
+open InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A continuous linear operator is a symmetric projection with one-dimensional range exactly
+when it is the rank-one operator of a unit vector. -/
+theorem isSymmetricProjection_and_finrank_range_eq_one_iff {p : E →L[𝕜] E} :
+    p.IsSymmetricProjection ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  constructor
+  · rintro ⟨hp, hrank⟩
+    let : Nontrivial p.range := Module.nontrivial_of_finrank_eq_succ hrank
+    let : NormedSpace ℝ p.range := NormedSpace.restrictScalars ℝ 𝕜 p.range
+    obtain ⟨v, hv⟩ := exists_norm_eq p.range zero_le_one
+    have hv_unit : ‖(v : E)‖ = 1 := (Submodule.norm_coe v).trans hv
+    have hv_ne : (v : E) ≠ 0 := by
+      intro h
+      simp [h] at hv_unit
+    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hrank v.property hv_ne
+    have hproj := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
+    rw [hspan] at hproj
+    obtain ⟨_, hproj⟩ := hproj
+    refine ⟨v, hv_unit, coe_inj.mp hproj |>.trans ?_⟩
+    rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, hv_unit]
+    simp
+  · rintro ⟨v, hv, rfl⟩
+    have hv_ne : v ≠ 0 := by
+      intro h
+      simp [h] at hv
+    exact ⟨isSymmetricProjection_rankOne_self hv,
+      Module.rank_eq_one_iff_finrank_eq_one.mp (rank_rankOne hv_ne hv_ne)⟩
+
+/-- A continuous linear operator is a star projection with one-dimensional range exactly when
+it is the rank-one operator of a unit vector. -/
+theorem isStarProjection_and_finrank_range_eq_one_iff [CompleteSpace E] {p : E →L[𝕜] E} :
+    IsStarProjection p ∧ Module.finrank 𝕜 p.range = 1 ↔
+      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
+  rw [isStarProjection_iff_isSymmetricProjection,
+    isSymmetricProjection_and_finrank_range_eq_one_iff]
+
+end ContinuousLinearMap
+
+namespace InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The self rank-one operators of two vectors agree exactly when they differ by a scalar of
+norm one. For unit vectors, this characterizes equality of their line projections. -/
+theorem rankOne_self_eq_rankOne_self_iff {u v : E} :
+    rankOne 𝕜 u u = rankOne 𝕜 v v ↔ ∃ c : 𝕜, ‖c‖ = 1 ∧ u = c • v := by
+  constructor
+  · intro h
+    by_cases hu : u = 0
+    · have hz : rankOne 𝕜 v v = 0 := by simpa [hu] using h.symm
+      have hv : v = 0 := by simpa using rankOne_eq_zero.mp hz
+      exact ⟨1, norm_one, by simp [hu, hv]⟩
+    obtain ⟨c, _, _, _, huv, _⟩ := exists_of_rankOne_eq_rankOne hu hu h
+    have heq : ‖u‖ = ‖v‖ := by
+      apply (sq_eq_sq₀ (norm_nonneg u) (norm_nonneg v)).mp
+      simpa only [norm_rankOne, ← pow_two] using congrArg norm h
+    have hv : ‖v‖ ≠ 0 := heq ▸ norm_ne_zero_iff.mpr hu
+    refine ⟨c, mul_right_cancel₀ hv ?_, huv⟩
+    rw [← norm_smul, ← huv, heq, one_mul]
+  · rintro ⟨c, hc, rfl⟩
+    ext1 x
+    simp only [rankOne_apply, inner_smul_left, smul_smul]
+    rw [mul_right_comm, RCLike.conj_mul, hc]
+    simp
+
+end InnerProductSpace
+
 namespace LinearIsometryEquiv
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
