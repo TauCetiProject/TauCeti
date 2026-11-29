@@ -324,7 +324,10 @@ theorem sectionalCurvature_eq_sectionalCurvature_add
           (Matrix.gram ℝ ![u, v]).det := by
   have hgram : Matrix.gram ℝ ![mfderiv I J f x u, mfderiv I J f x v] = Matrix.gram ℝ ![u, v] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> exact (hg x hxU _ _).symm
+    rw [Matrix.gram_apply, Matrix.gram_apply]
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one, hg x hxU]
   rw [CovariantDerivative.sectionalCurvature_apply, CovariantDerivative.sectionalCurvature_apply,
     hgram, inner_curvatureTensor_eq_inner_curvatureTensor_add h hcov ht hU hxU hf hg u v v u,
     immersionSecondFundamentalFormAt_comm ht v u, real_inner_self_eq_norm_sq, add_sub_assoc,
