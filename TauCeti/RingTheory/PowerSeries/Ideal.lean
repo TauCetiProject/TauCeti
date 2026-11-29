@@ -50,8 +50,10 @@ its powers `(I.map C) ^ k` by their coefficients and shows that `I.map C` is pri
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.mem_map_C_pow_iff_of_fg`,
   `PowerSeries.mem_span_C_pow_iff`, `PowerSeries.map_mem_span_C_pow`,
+  `PowerSeries.mem_span_natCast_pow_iff`, `PowerSeries.map_mem_span_natCast_pow`,
   `PowerSeries.isPrime_map_C_of_fg`: coefficientwise characterization of `I.map C`, its powers,
-  and principal constant powers `(C r) ^ k`, plus functoriality and primality.
+  principal constant powers `(C r) ^ k`, and natural-number powers `(n) ^ k`, plus functoriality
+  and primality.
 * `PowerSeries.prime_C_iff`: `C r` is prime in `R⟦X⟧` if and only if `r` is prime in `R`.
 * `PowerSeries.torsionBy_quotient_span_C_pow_eq_bot`: a series with nonzero reduction modulo the
   maximal ideal has no nonzero torsion on `R⟦X⟧ ⧸ (ϖ ^ m)` for a prime `ϖ` of a local domain.
@@ -143,6 +145,20 @@ theorem map_mem_span_C_pow (φ : R →+* S) {r : R} {k : ℕ} {f : R⟦X⟧}
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hf ⊢
   obtain ⟨q, rfl⟩ := hf
   exact ⟨map φ q, by rw [map_mul, map_pow, map_C]⟩
+
+/-- A power series lies in `Ideal.span {(n : R⟦X⟧)} ^ k` iff every coefficient lies in
+`Ideal.span {(n : R)} ^ k`. -/
+theorem mem_span_natCast_pow_iff (n k : ℕ) {f : R⟦X⟧} :
+    f ∈ Ideal.span {(n : R⟦X⟧)} ^ k ↔ ∀ m, coeff m f ∈ Ideal.span {(n : R)} ^ k := by
+  rw [← map_natCast (C : R →+* R⟦X⟧), mem_span_C_pow_iff]
+
+/-- Coefficientwise change of base ring maps `Ideal.span {(n : R⟦X⟧)} ^ k` into
+`Ideal.span {(n : S⟦X⟧)} ^ k`. -/
+theorem map_mem_span_natCast_pow (φ : R →+* S) {n k : ℕ} {f : R⟦X⟧}
+    (hf : f ∈ Ideal.span {(n : R⟦X⟧)} ^ k) :
+    map φ f ∈ Ideal.span {(n : S⟦X⟧)} ^ k := by
+  rw [← map_natCast (C : R →+* R⟦X⟧)] at hf
+  simpa only [map_natCast] using map_mem_span_C_pow φ hf
 
 /-- The extension `I.map C` of a finitely generated prime ideal `I` of `R` is a prime ideal of
 `R⟦X⟧`: it is the kernel of `R⟦X⟧ → (R ⧸ I)⟦X⟧`, whose target is a domain. -/

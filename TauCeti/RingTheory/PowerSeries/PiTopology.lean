@@ -50,27 +50,15 @@ theorem continuous_map {R S : Type*} [Semiring R] [Semiring S]
   simpa only [coeff_map, Function.comp_def] using
     (hφ.continuousAt.comp (continuous_coeff R d).continuousAt).tendsto
 
-/-- Continuity into `R⟦X⟧` in `PowerSeries.WithPiTopology` reduces to continuity of evaluation at
-each `Finsupp.single () n`, isolating the underlying `MvPowerSeries Unit R = (Unit →₀ ℕ) → R`
-representation via `Finsupp.unique_single`. Unlike `tendsto_iff_coeff_tendsto`, this does not
-require `[Semiring R]`. -/
-private theorem continuous_iff_single {X R : Type*} [TopologicalSpace X] [TopologicalSpace R]
-    (g : X → R⟦X⟧) :
-    Continuous g ↔ ∀ n : ℕ, Continuous fun x ↦ g x (Finsupp.single () n) :=
-  continuous_pi_iff.trans ⟨fun h _ ↦ h _, fun h s ↦ (Finsupp.unique_single s).symm ▸ h (s ())⟩
-
-/-- `PowerSeries.mk f` evaluated at `Finsupp.single () n` equals `f n`, isolating the internal
-definition of `PowerSeries.mk` without requiring `[Semiring R]` (unlike `PowerSeries.coeff_mk`). -/
-private theorem mk_single {R : Type*} (f : ℕ → R) (n : ℕ) :
-    (PowerSeries.mk f : R⟦X⟧) (Finsupp.single () n) = f n :=
-  congrArg f Finsupp.single_eq_same
-
 /-- Constructing a power series from its coefficient sequence is continuous in the coefficientwise
 topology. -/
-theorem continuous_mk {R : Type*} [TopologicalSpace R] :
-    Continuous (PowerSeries.mk : (ℕ → R) → R⟦X⟧) :=
-  (continuous_iff_single _).mpr fun n ↦ by
-    simpa only [mk_single] using continuous_apply n
+theorem continuous_mk {R : Type*} [Semiring R] [TopologicalSpace R] :
+    Continuous (PowerSeries.mk : (ℕ → R) → R⟦X⟧) := by
+  rw [continuous_iff_continuousAt]
+  intro f
+  rw [ContinuousAt, tendsto_iff_coeff_tendsto]
+  intro d
+  simpa only [coeff_mk, Function.comp_def] using (continuous_apply d).continuousAt.tendsto
 
 /-- Power series over a compact semiring form a compact space in the coefficientwise topology. -/
 @[scoped instance]

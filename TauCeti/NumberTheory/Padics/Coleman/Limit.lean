@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Coleman.Topology
 import Mathlib.Topology.Algebra.Constructions
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.PowerSeries.AdicComplete
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.PiTopology
@@ -97,11 +98,10 @@ theorem mem_fixedUnits_iff (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
 theorem mem_fixedUnits_iff_norm_eq_map (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
     f ∈ fixedUnits p O σ ↔ norm p O (f : O⟦X⟧) = PowerSeries.map σ.toRingHom (f : O⟦X⟧) := by
   rw [mem_fixedUnits_iff, Units.ext_iff, coe_correctedNorm]
-  have hinv (τ₁ τ₂ : O →+* O) (h : τ₁.comp τ₂ = RingHom.id O) (x : O⟦X⟧) :
-      PowerSeries.map τ₁ (PowerSeries.map τ₂ x) = x := by
-    rw [← RingHom.comp_apply, ← PowerSeries.map_comp, h, PowerSeries.map_id, id_eq]
-  exact ⟨fun h ↦ by conv_rhs => rw [← h]; rw [hinv _ _ σ.toRingHom_comp_symm_toRingHom],
-    fun h ↦ by rw [h, hinv _ _ σ.symm_toRingHom_comp_toRingHom]⟩
+  exact ⟨fun h ↦ by
+      simpa only [RingEquiv.toRingHom_eq_coe, PowerSeries.map_map_symm] using
+        congrArg (PowerSeries.map σ.toRingHom) h,
+    fun h ↦ by simp only [h, RingEquiv.toRingHom_eq_coe, PowerSeries.map_symm_map]⟩
 
 /-- A constant unit `Units.map C u` is fixed by `correctedNorm p O σ` iff `σ u = u ^ p`. -/
 theorem unitsMap_C_mem_fixedUnits_iff (σ : O ≃+* O) (u : Oˣ) :
@@ -118,18 +118,17 @@ theorem correctedNorm_sub_correctedNorm_mem_span_pow_succ (σ : O ≃+* O) {k : 
     (correctedNorm p O σ f : O⟦X⟧) - (correctedNorm p O σ g : O⟦X⟧) ∈
       Ideal.span {(p : O⟦X⟧)} ^ (k + 1) := by
   rw [coe_correctedNorm, coe_correctedNorm, ← map_sub]
-  have h := norm_sub_norm_mem_span_pow_succ hk g.isUnit hfg
-  rw [← map_natCast (C : O →+* O⟦X⟧)] at h ⊢
-  simpa only [map_natCast] using PowerSeries.map_mem_span_C_pow σ.symm.toRingHom h
+  exact PowerSeries.map_mem_span_natCast_pow σ.symm.toRingHom
+    (norm_sub_norm_mem_span_pow_succ hk g.isUnit hfg)
 
 /-- For a Frobenius lift `σ`, `N_σ(f) ≡ f (mod p)` for every unit `f ∈ O⟦X⟧ˣ`. -/
 theorem correctedNorm_sub_self_mem_span_p (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
     (correctedNorm p O σ f : O⟦X⟧) - (f : O⟦X⟧) ∈ Ideal.span {(p : O⟦X⟧)} := by
-  have h := PowerSeries.map_mem_span_C_pow σ.symm.toRingHom (k := 1)
-    (by rw [pow_one, map_natCast]; exact norm_sub_map_mem_span_p σ.toRingHom hσ f)
-  simpa only [coe_correctedNorm, pow_one, map_natCast, map_sub, ← RingHom.comp_apply,
-    ← PowerSeries.map_comp, σ.symm_toRingHom_comp_toRingHom, PowerSeries.map_id, id_eq] using h
+  have h := PowerSeries.map_mem_span_natCast_pow σ.symm.toRingHom
+    ((pow_one (Ideal.span {(p : O⟦X⟧)})).symm ▸ norm_sub_map_mem_span_p σ.toRingHom hσ f)
+  simpa only [coe_correctedNorm, pow_one, map_sub, RingEquiv.toRingHom_eq_coe,
+    PowerSeries.map_symm_map] using h
 
 /-- For a Frobenius lift `σ` modulo `(p)`, successive iterates satisfy
 `N_σ^[n + 1](f) ≡ N_σ^[n](f) (mod p ^ (n + 1))`. -/
@@ -160,13 +159,13 @@ private theorem exists_normProjector_series (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
     ∃ g : O⟦X⟧, ∀ n : ℕ,
       g - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈ Ideal.span {(p : O⟦X⟧)} ^ (n + 1) := by
-  obtain ⟨g, hg⟩ := IsPrecomplete.exists_sub_mem_pow (I := Ideal.span {(p : O⟦X⟧)})
-      (f := fun n ↦ (((correctedNorm p O σ)^[n]) f : O⟦X⟧)) fun {m n} hmn ↦
-    Ideal.pow_le_pow_right (Nat.le_succ m)
-      (iterate_correctedNorm_sub_mem_span_pow σ hσ f hmn)
-  exact ⟨g, fun n ↦ by
+  obtain ⟨g, hg⟩ := TauCeti.exists_forall_sub_mem_pow (Ideal.span {(p : O⟦X⟧)})
+      (fun n (_ : Unit) ↦ (((correctedNorm p O σ)^[n]) f : O⟦X⟧)) fun n _ ↦
+    Ideal.pow_le_pow_right (Nat.le_succ n)
+      (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)
+  exact ⟨g (), fun n ↦ by
     simpa only [sub_add_sub_cancel] using
-      add_mem (hg (n + 1)) (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)⟩
+      add_mem (hg (n + 1) ()) (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)⟩
 
 private def normProjectorSeries (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O]
     [IsAdicComplete (Ideal.span {(p : O)}) O]
@@ -184,9 +183,11 @@ private theorem eq_normProjectorSeries_of_sub_iterate (σ : O ≃+* O)
     (hg : ∀ n : ℕ, g - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
       Ideal.span {(p : O⟦X⟧)} ^ (n + 1)) :
     g = normProjectorSeries p O σ hσ f :=
-  IsHausdorff.eq_iff_sub_mem_pow.mpr fun n ↦ Ideal.pow_le_pow_right (Nat.le_succ n) <| by
-    simpa only [sub_sub_sub_cancel_right] using
-      sub_mem (hg n) (normProjectorSeries_sub_iterate σ hσ f n)
+  (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : O⟦X⟧)})).mpr fun n ↦
+    (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr <|
+      Ideal.pow_le_pow_right (Nat.le_succ n) <| by
+        simpa only [sub_sub_sub_cancel_right] using
+          sub_mem (hg n) (normProjectorSeries_sub_iterate σ hσ f n)
 
 private theorem normProjectorSeries_mul (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f g : O⟦X⟧ˣ) :
@@ -358,9 +359,9 @@ private theorem coeff_normProjector_sub_iterate_mem (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) (n d : ℕ) :
     coeff d (normProjector p O σ hσ f : O⟦X⟧) -
         coeff d (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈ Ideal.span {(p : O)} ^ (n + 1) := by
-  have h := normProjector_sub_iterate_mem_span_pow σ hσ f n
-  rw [← map_natCast (C : O →+* O⟦X⟧), PowerSeries.mem_span_C_pow_iff] at h
-  rw [← map_sub]; exact h d
+  rw [← map_sub]
+  exact (PowerSeries.mem_span_natCast_pow_iff p (n + 1)).mp
+    (normProjector_sub_iterate_mem_span_pow σ hσ f n) d
 
 end Projector
 

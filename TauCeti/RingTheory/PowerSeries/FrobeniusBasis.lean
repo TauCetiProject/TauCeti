@@ -162,8 +162,7 @@ private theorem coeff_frobeniusSubst_sub_expand_mem [Fact p.Prime] (J : Ideal R)
 /-- For prime `p`, `frobeniusSubst R p f` agrees with `PowerSeries.expand p` modulo `(p)`. -/
 theorem frobeniusSubst_sub_expand_mem_span_p [Fact p.Prime] (f : R⟦X⟧) :
     frobeniusSubst R p f - expand p (Fact.out : p.Prime).ne_zero f ∈ Ideal.span {(p : R⟦X⟧)} := by
-  rw [← pow_one (Ideal.span {(p : R⟦X⟧)}), ← map_natCast (C : R →+* R⟦X⟧),
-    PowerSeries.mem_span_C_pow_iff, pow_one]
+  rw [← pow_one (Ideal.span {(p : R⟦X⟧)}), PowerSeries.mem_span_natCast_pow_iff, pow_one]
   intro n
   simpa only [Ideal.mul_top] using coeff_frobeniusSubst_sub_expand_mem p ⊤ fun _ _ ↦ trivial
 

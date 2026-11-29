@@ -140,8 +140,7 @@ theorem norm_sub_map_mem_span_p (σ : O →+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧) :
     norm p O f - PowerSeries.map σ f ∈ Ideal.span {(p : O⟦X⟧)} := by
   set q : O →+* O ⧸ Ideal.span {(p : O)} := Ideal.Quotient.mk _
-  rw [← pow_one (Ideal.span {(p : O⟦X⟧)}), ← map_natCast (C : O →+* O⟦X⟧),
-    PowerSeries.mem_span_C_pow_iff]
+  rw [← pow_one (Ideal.span {(p : O⟦X⟧)}), PowerSeries.mem_span_natCast_pow_iff]
   intro n; rw [pow_one, ← Ideal.Quotient.eq_zero_iff_mem]
   nontriviality O ⧸ Ideal.span {(p : O)}
   have : CharP (O ⧸ Ideal.span {(p : O)}) p :=

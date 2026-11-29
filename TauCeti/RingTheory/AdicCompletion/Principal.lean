@@ -96,15 +96,10 @@ instance IsAdicComplete.span_singleton_zero : IsAdicComplete (Ideal.span {(0 : R
   rw [Ideal.span_singleton_eq_bot.mpr rfl]
   infer_instance
 
-/-- Every module is complete for the principal ideal `(r)` whenever `r = 0`. -/
-theorem IsAdicComplete.span_singleton_of_eq_zero {r : R} (hr : r = 0) :
-    IsAdicComplete (Ideal.span {r}) M :=
-  hr ▸ inferInstance
-
 /-- In characteristic `n`, every module is `(n)`-adically complete. -/
 instance IsAdicComplete.span_singleton_natCast_of_charP (n : ℕ) [CharP R n] :
     IsAdicComplete (Ideal.span {(n : R)}) M :=
-  span_singleton_of_eq_zero (CharP.cast_eq_zero R n)
+  CharP.cast_eq_zero R n ▸ IsAdicComplete.span_singleton_zero
 
 /-- In a nonzero `I`-adically complete ring, no element of `I` is a unit, because `I` lies in the
 Jacobson radical. -/
