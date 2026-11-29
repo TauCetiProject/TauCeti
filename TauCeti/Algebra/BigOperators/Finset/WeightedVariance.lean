@@ -37,8 +37,9 @@ weighted variance `∑ i, w i * b i ^ 2 - m ^ 2`.
 
 ## Main results
 
-* `Finset.sum_sum_weight_mul_cross` and `Finset.sum_sum_weight_mul_diagonal`: the two
-  subtraction-free weighted pairings, without normalization of the weights.
+* `Finset.sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum` and
+  `Finset.sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum`: the two subtraction-free weighted
+  pairings, without normalization of the weights.
 
 * `Finset.sum_mul_sub_sq_eq`: the weighted variance decomposition.
 * `Finset.sum_sum_mul_smul_sub_sub_add_eq`: the second-difference form of the defect of a
@@ -88,7 +89,7 @@ theorem sum_sum_mul_smul_sub_sub_add_eq {ι R M : Type*} [CommSemiring R] [AddCo
   abel
 
 /-- The weighted sum of the two cross products is twice the product of weighted sums. -/
-theorem sum_sum_weight_mul_cross {ι R : Type*} [CommSemiring R]
+theorem sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum {ι R : Type*} [CommSemiring R]
     (s : Finset ι) (w a b : ι → R) :
     (∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b j + a j * b i)) =
       2 * ((∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i)) := by
@@ -98,7 +99,7 @@ theorem sum_sum_weight_mul_cross {ι R : Type*} [CommSemiring R]
   ring
 
 /-- The weighted sum of two diagonal products is twice the total weight times their moment. -/
-theorem sum_sum_weight_mul_diagonal {ι R : Type*} [CommSemiring R]
+theorem sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum {ι R : Type*} [CommSemiring R]
     (s : Finset ι) (w a b : ι → R) :
     (∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b i + a j * b j)) =
       2 * ((∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i)) := by

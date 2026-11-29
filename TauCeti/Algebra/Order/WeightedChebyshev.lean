@@ -10,6 +10,7 @@ public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import TauCeti.Algebra.Order.Ring.Basic
 public import TauCeti.Logic.Function.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.Ring
 
 /-!
 # Weighted Chebyshev inequalities
@@ -17,8 +18,8 @@ import TauCeti.Algebra.Order.BigOperators.Group.Finset
 For nonnegative weights, similarly ordered vectors in a linearly ordered commutative semiring
 with `IsOrderedRing` and `ExistsAddOfLE` satisfy the weighted Chebyshev inequality.
 Oppositely ordered vectors satisfy the reverse inequality. Under `IsStrictOrderedRing`, equality
-holds exactly when one
-vector is constant on the indices of positive weight within the summation set. Both finite-set
+holds exactly when one vector is constant on the indices of positive weight within the summation
+set. Both finite-set
 forms allow arbitrary total weight; normalized whole-type forms are provided through the
 `Monovary` and `Antivary` dot-notation APIs. Their equality criteria likewise concern the
 positive-weight support, giving global constancy when every weight is positive.
@@ -36,6 +37,36 @@ Bullen, *Handbook of Means and Their Inequalities*, Chapter II, §5.3, Theorem 4
 public section
 
 open Finset
+section WeightedPairs
+
+variable {ι R : Type*} [CommSemiring R]
+
+private theorem weighted_cross_pair (u v a b c d : R) :
+    (u * a) * (v * d) + (v * b) * (u * c) = u * v * (a * d + b * c) := by
+  ring
+
+private theorem weighted_diagonal_pair (u v a b c d : R) :
+    u * (v * b * d) + v * (u * a * c) = u * v * (a * c + b * d) := by
+  ring
+
+-- Applying the same ordered-additive argument to the order dual gives the reverse bound.
+-- Multiplication monotonicity is supplied explicitly, so the dual need not be an ordered ring.
+private theorem weighted_pair_le [Preorder R] [IsOrderedAddMonoid R]
+    {s : Finset ι} {w a b : ι → R}
+    (hmul : ∀ i ∈ s, ∀ j ∈ s, Monotone fun t : R ↦ w i * w j * t)
+    (hpair : ∀ i ∈ s, ∀ j ∈ s, a i * b j + a j * b i ≤ a i * b i + a j * b j) :
+    (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
+      (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) := by
+  have h := sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le (s := s)
+    (f := fun i j ↦ (w i * a i) * (w j * b j))
+    (g := fun i j ↦ w i * (w j * a j * b j))
+    (fun i _ ↦ le_of_eq (by ac_rfl)) (fun i hi j hj _ ↦ ?_)
+  · simpa only [← mul_sum, ← sum_mul] using h
+  · rw [weighted_cross_pair, weighted_diagonal_pair]
+    exact hmul i hi j hj (hpair i hi j hj)
+
+end WeightedPairs
+
 variable {ι R : Type*} [CommSemiring R] [LinearOrder R] [ExistsAddOfLE R]
 
 private theorem weighted_pair_eq_iff
@@ -51,7 +82,8 @@ private theorem weighted_pair_eq_iff
   · intro heq
     have hs : (∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b j + a j * b i)) =
         ∑ i ∈ s, ∑ j ∈ s, w i * w j * (a i * b i + a j * b j) := by
-      rw [sum_sum_weight_mul_cross, sum_sum_weight_mul_diagonal, heq]
+      rw [sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum,
+        sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum, heq]
     have extract {f g : ι → ι → R} (hle : ∀ i ∈ s, ∀ j ∈ s, f i j ≤ g i j)
         (heq : (∑ i ∈ s, ∑ j ∈ s, f i j) = ∑ i ∈ s, ∑ j ∈ s, g i j) :
         ∀ i ∈ s, ∀ j ∈ s, f i j = g i j := by
@@ -79,7 +111,8 @@ private theorem weighted_pair_eq_iff
     · exact Or.inr fun i hi hwi j hj hwj ↦ hb ⟨i, hi, hwi⟩ ⟨j, hj, hwj⟩
   · intro hconst
     apply (mul_left_cancel₀ (two_ne_zero : (2 : R) ≠ 0))
-    rw [← sum_sum_weight_mul_cross, ← sum_sum_weight_mul_diagonal]
+    rw [← sum_sum_mul_add_cross_eq_two_mul_sum_mul_sum,
+      ← sum_sum_mul_add_diagonal_eq_two_mul_sum_mul_sum]
     apply sum_congr rfl
     intro i hi
     apply sum_congr rfl
@@ -98,15 +131,9 @@ theorem MonovaryOn.sum_mul_sum_le_sum_mul_sum [IsOrderedRing R] {s : Finset ι} 
     (hab : MonovaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
       (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) := by
-  have h := sum_sum_le_sum_sum_of_pairwise (s := s)
-    (f := fun i j ↦ (w i * a i) * (w j * b j))
-    (g := fun i j ↦ w i * (w j * a j * b j))
-    (fun i _ ↦ le_of_eq (by ac_rfl)) (fun i hi j hj _ ↦ ?_)
-  · simpa only [← mul_sum, ← sum_mul] using h
-  · have h := mul_le_mul_of_nonneg_left
-      (hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
-      (mul_nonneg (hw i hi) (hw j hj))
-    simpa only [mul_add, mul_assoc, mul_left_comm, mul_comm, add_comm] using h
+  exact weighted_pair_le
+    (fun i hi j hj ↦ monotone_mul_left_of_nonneg (mul_nonneg (hw i hi) (hw j hj)))
+    (fun _ hi _ hj ↦ hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
 
 /-- Equality in finite weighted Chebyshev for nonnegative weights holds exactly when one
 vector is constant on the positive-weight indices in the summation set. -/
@@ -125,15 +152,9 @@ theorem AntivaryOn.sum_mul_sum_le_sum_mul_sum [IsOrderedRing R] {s : Finset ι} 
     (hab : AntivaryOn a b s) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i) * (∑ i ∈ s, w i * a i * b i) ≤
       (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) := by
-  have h := sum_sum_le_sum_sum_of_pairwise (s := s)
-    (f := fun i j ↦ w i * (w j * a j * b j))
-    (g := fun i j ↦ (w i * a i) * (w j * b j))
-    (fun i _ ↦ le_of_eq (by ac_rfl)) (fun i hi j hj _ ↦ ?_)
-  · simpa only [← mul_sum, ← sum_mul] using h
-  · have h := mul_le_mul_of_nonneg_left
-      (hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
-      (mul_nonneg (hw i hi) (hw j hj))
-    simpa only [mul_add, mul_assoc, mul_left_comm, mul_comm, add_comm] using h
+  exact weighted_pair_le (R := OrderDual R)
+    (fun i hi j hj ↦ (monotone_mul_left_of_nonneg (mul_nonneg (hw i hi) (hw j hj))).dual)
+    (fun _ hi _ hj ↦ hab.mul_add_mul_le_mul_add_mul_of_existsAddOfLE hi hj)
 
 /-- Equality in the reversed finite weighted inequality for nonnegative weights holds exactly
 when one vector is constant on the positive-weight indices in the summation set. -/

@@ -24,8 +24,8 @@ row per component has sum at most `b`.
 
 ## Main results
 
-* `Finset.sum_sum_le_sum_sum_of_pairwise`: compare double sums from diagonal bounds and
-  bounds on each pair of transposed off-diagonal terms, without cancellation.
+* `Finset.sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le`: compare double sums from diagonal
+  bounds and bounds on each pair of transposed off-diagonal terms, without cancellation.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
@@ -41,7 +41,8 @@ namespace Finset
 
 /-- Compare two double sums by comparing their diagonal terms and each pair of transposed
 off-diagonal terms. The additive monoid need not be cancellative. -/
-theorem sum_sum_le_sum_sum_of_pairwise {ι M : Type*} [AddCommMonoid M] [Preorder M]
+theorem sum_sum_le_sum_sum_of_diag_le_of_pairwise_add_le {ι M : Type*}
+    [AddCommMonoid M] [Preorder M]
     [IsOrderedAddMonoid M] {s : Finset ι} {f g : ι → ι → M}
     (hdiag : ∀ i ∈ s, f i i ≤ g i i)
     (hpair : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j + f j i ≤ g i j + g j i) :
