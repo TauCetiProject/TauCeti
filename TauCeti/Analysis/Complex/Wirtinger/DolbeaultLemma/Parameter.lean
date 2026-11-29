@@ -17,7 +17,7 @@ import TauCeti.Analysis.Complex.Runge.Parameter
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Normed.Module.Exhaustion
-import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.MetricSpace.Exhaustion
 
 /-!
 # Global solutions of `bar∂ u = f` on arbitrary open plane domains with parameters
@@ -319,23 +319,6 @@ end SeriesConvergence
 /-! ### Global mixed-parameter solver on arbitrary open domains -/
 
 section GlobalSolver
-
-/-- Given nested exhaustions `D` of `s` and `C` of `Ω` in pseudometric spaces with
-`D j ⊆ interior (D (j + 1))` and `C j ⊆ interior (C (j + 1))`, every `(x₀, y₀) ∈ s ×ˢ Ω` admits
-positive radii `ρ, R` and a common index `m` such that `ball x₀ ρ ⊆ interior (D (m + 1))` and
-`ball y₀ R ⊆ interior (C (m + 1))`. -/
-private theorem exists_ball_subset_interior_exhaustion_pair {X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {s : Set X} {Ω : Set Y} {D : ℕ → Set X} {C : ℕ → Set Y}
-    (hD_step : ∀ j, D j ⊆ interior (D (j + 1))) (hD_uni : ⋃ j, D j = s)
-    (hC_step : ∀ j, C j ⊆ interior (C (j + 1))) (hC_uni : ⋃ j, C j = Ω)
-    {x₀ : X} (hx₀ : x₀ ∈ s) {y₀ : Y} (hy₀ : y₀ ∈ Ω) :
-    ∃ (m : ℕ) (ρ R : ℝ), 0 < ρ ∧ 0 < R ∧
-      ball x₀ ρ ⊆ interior (D (m + 1)) ∧ ball y₀ R ⊆ interior (C (m + 1)) := by
-  obtain ⟨m, hx', hy'⟩ :=
-    exists_mem_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hy₀
-  obtain ⟨ρ, hρ, hball_x⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx'
-  obtain ⟨R, hR, hball_y⟩ := Metric.isOpen_iff.1 isOpen_interior y₀ hy'
-  exact ⟨m, ρ, R, hρ, hR, hball_x, hball_y⟩
 
 variable {P : Type uP} [NormedAddCommGroup P] [NormedSpace ℝ P] [ProperSpace P]
   {Q : Type uQ} [NormedAddCommGroup Q] [NormedSpace ℂ Q] [ProperSpace Q]

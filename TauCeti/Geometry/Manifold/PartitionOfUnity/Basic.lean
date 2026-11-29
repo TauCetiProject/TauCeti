@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Topology.PartitionOfUnity.Basic
-import Mathlib.Geometry.Manifold.Algebra.SMul
 import Mathlib.Geometry.Manifold.Algebra.Structures
 
 /-!
