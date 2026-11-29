@@ -137,6 +137,7 @@ instance (X : C) : Projective ((yoneda C).obj X) where
     obtain ⟨s, hs⟩ := exists_comp_eq_preadditiveYoneda_obj_of_epi π.hom g.hom
     exact ⟨ObjectProperty.homMk s, ObjectProperty.hom_ext _ hs⟩
 
+variable {C} in
 /-- A module morphism is epic if every morphism from a representable module lifts along it. -/
 theorem epi_of_yoneda_lifts {L M : ModCat.{v} C} (p : L ⟶ M)
     (h : ∀ ⦃X : C⦄ (f : (yoneda C).obj X ⟶ M),

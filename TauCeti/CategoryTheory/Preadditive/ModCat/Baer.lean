@@ -205,7 +205,7 @@ private theorem maximal_graph_isIso (hE : E.Baer)
     IsIso (s.arrow ≫ biprod.fst) := by
   let p := s.arrow ≫ biprod.fst
   have : Mono p := hs.prop
-  have : Epi p := epi_of_yoneda_lifts C p fun _ f ↦ maximal_graph_factors hE s hs f
+  have : Epi p := epi_of_yoneda_lifts p fun _ f ↦ maximal_graph_factors hE s hs f
   exact isIso_of_mono_of_epi p
 
 end
