@@ -160,37 +160,20 @@ private theorem hkrProjection_innerFace (n : ℕ) (a : Fin (n + 2) → A) (j : F
   conv_lhs => rw [← Fin.cons_self_tail a]
   rw [Fin.contractNth_succ_cons, hkrProjection_tensor]
   simp only [Fin.cons_zero, Fin.cons_succ]
-  rw [show (fun k ↦ KaehlerDifferential.D R A (Fin.contractNth j.castSucc (· * ·) (Fin.tail a) k)) =
-      KaehlerDifferential.D R A ∘ Fin.contractNth j.castSucc (· * ·) (Fin.tail a) from rfl,
-    wedgeD_contractNth, smul_add]
-  simp only [hkrDeleted, smul_smul, Fin.tail, Fin.succ_castSucc]
-
-private theorem alternating_adjacent_sum_eq_zero {M : Type*} [AddCommGroup M]
-    (n : ℕ) (x : Fin (n + 1) → M) :
-    x 0 + (∑ j : Fin n, (-1 : ℤ) ^ (j.val + 1) • (x j.castSucc + x j.succ)) +
-      (-1 : ℤ) ^ (n + 1) • x (Fin.last n) = 0 := by
-  have h := (Fin.sum_univ_castSucc (fun j : Fin (n + 1) ↦ (-1 : ℤ) ^ j.val • x j)).symm.trans
-    (Fin.sum_univ_succ (fun j : Fin (n + 1) ↦ (-1 : ℤ) ^ j.val • x j))
-  simp only [Fin.val_last, Fin.val_castSucc, Fin.val_zero, pow_zero, one_smul, Fin.val_succ,
-    pow_succ, mul_neg, mul_one, neg_smul, Finset.sum_neg_distrib] at h
-  simp only [pow_succ, mul_neg, mul_one, neg_smul, smul_add, Finset.sum_neg_distrib,
-    Finset.sum_add_distrib]
-  calc
-    _ = (x 0 + -(∑ j : Fin n, (-1 : ℤ) ^ j.val • x j.succ)) -
-        ((∑ j : Fin n, (-1 : ℤ) ^ j.val • x j.castSucc) +
-          (-1 : ℤ) ^ n • x (Fin.last n)) := by abel
-    _ = 0 := by rw [← h, sub_self]
+  have hw := congrArg (fun w ↦ a 0 • w) (wedgeD_contractNth R A n j (Fin.tail a))
+  simpa only [Function.comp_def, hkrDeleted, smul_add, smul_smul, Fin.tail, Fin.succ_castSucc]
+    using hw
 
 /-- The HKR projection vanishes on normalized Hochschild boundaries. -/
 theorem hkrProjection_comp_b (n : ℕ) : hkrProjection R A n ∘ₗ b R A n = 0 := by
   apply hom_ext
   intro a
-  rw [LinearMap.comp_apply, LinearMap.zero_apply, b_tensor, map_sum, Fin.sum_univ_castSucc,
-    Fin.sum_univ_succ]
-  simp only [map_zsmul, Fin.val_castSucc, Fin.val_succ, Fin.val_zero, pow_zero, one_smul,
-    Fin.val_last, Fin.castSucc_zero, hkrProjection_firstFace, hkrProjection_lastFace,
-    hkrProjection_innerFace]
-  exact alternating_adjacent_sum_eq_zero n (hkrDeleted R A n a)
+  rw [LinearMap.comp_apply, LinearMap.zero_apply, b_tensor, map_sum]
+  simp only [map_zsmul]
+  exact Fin.sum_neg_one_pow_eq_zero
+    (fun i ↦ hkrProjection R A n (tensor R A n (hochschildFace i a)))
+    (hkrDeleted R A n a) (hkrProjection_firstFace R A n a)
+    (hkrProjection_innerFace R A n a) (hkrProjection_lastFace R A n a)
 
 
 open CategoryTheory CategoryTheory.Limits
