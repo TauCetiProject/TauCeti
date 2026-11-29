@@ -713,12 +713,38 @@ namespace MulAction
 
 open scoped Pointwise
 
+section OrbitFiniteness
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- A point has finite orbit precisely when its stabilizer has finite index. -/
+@[to_additive]
+theorem finite_orbit_iff_finiteIndex_stabilizer (x : X) :
+    (orbit G x).Finite ↔ (stabilizer G x).FiniteIndex := by
+  rw [← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
+  exact (orbitEquivQuotientStabilizer G x).finite_iff
+
+/-- Restricting to a subgroup of finite index preserves and reflects finiteness of a point's
+orbit. -/
+@[to_additive]
+theorem finite_orbit_subgroup_iff_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] (x : X) :
+    (orbit H x).Finite ↔ (orbit G x).Finite := by
+  rw [finite_orbit_iff_finiteIndex_stabilizer, finite_orbit_iff_finiteIndex_stabilizer,
+    ← stabilizer_subgroupOf]
+  constructor
+  · intro h
+    have hS : (stabilizer G x).IsFiniteRelIndex H := ⟨h.index_ne_zero⟩
+    have hH : H.IsFiniteRelIndex (⊤ : Subgroup G) := ⟨by simpa using H.index_ne_zero⟩
+    exact ⟨by simpa using (hS.trans hH).relIndex_ne_zero⟩
+  · intro h
+    infer_instance
+
 /-- The stabilizer of any point under a group action on a finite type has finite index. -/
-theorem finiteIndex_stabilizer {G X : Type*} [Group G] [MulAction G X] [Finite X] (x : X) :
-    (stabilizer G x).FiniteIndex := by
-  have : Finite (G ⧸ stabilizer G x) :=
-    Finite.of_equiv (orbit G x) (orbitEquivQuotientStabilizer G x)
-  exact Subgroup.finiteIndex_of_finite_quotient
+theorem finiteIndex_stabilizer [Finite X] (x : X) :
+    (stabilizer G x).FiniteIndex :=
+  (finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
+
+end OrbitFiniteness
 
 end MulAction
 
