@@ -39,9 +39,11 @@ to every simply connected object.
 * `TauCeti.LieGroupCat.Hom.hom`, `TauCeti.LieGroupCat.ofHom`: conversions between categorical
   morphisms and smooth homomorphisms, with `hom_id`, `hom_comp`, `hom_ofHom`, `ofHom_hom` and
   `hom_ext`, and `ofHom_id` and `ofHom_comp` for conversion of identities and composites.
-* `TauCeti.LieGroupCat.Hom.toContinuousMonoidHom`: the underlying continuous homomorphism, with
-  `_id`, `_comp`, `coe_toContinuousMonoidHom`, `_ofHom_toContMDiffMonoidMorphism`, `_injective`
-  and `_inj`.
+* `TauCeti.LieGroupCat.continuousMonoidHom_hom_injective`,
+  `TauCeti.LieGroupCat.continuousMonoidHom_hom_inj`, `TauCeti.LieGroupCat.continuousMonoidHom_id`,
+  `TauCeti.LieGroupCat.continuousMonoidHom_comp`,
+  `TauCeti.LieGroupCat.continuousMonoidHom_toContMDiffMonoidMorphism`: the underlying continuous
+  homomorphism `(f.hom : G →ₜ* K)` of a morphism, through Mathlib's coercion.
 * `TauCeti.LieGroupCat.lieAlgebra`: the finite-dimensional Lie algebra of a bundled group.
 * `TauCeti.LieGroupCat.isoMk`: construct an isomorphism from inverse smooth homomorphisms,
   with `isoMk_hom_hom` and `isoMk_inv_hom`.
@@ -208,52 +210,37 @@ theorem ofHom_comp
 @[ext]
 theorem hom_ext {f g : G ⟶ K} (h : f.hom = g.hom) : f = g := ConcreteCategory.ext h
 
-/-- The underlying continuous homomorphism of a smooth homomorphism of bundled Lie groups. -/
-def Hom.toContinuousMonoidHom (f : G ⟶ K) : G →ₜ* K :=
-  ⟨f.hom.toMonoidHom, f.hom.contMDiff_toFun.continuous⟩
-
-/-- The continuous homomorphism of a morphism has the same underlying function. -/
-@[simp]
-theorem Hom.coe_toContinuousMonoidHom (f : G ⟶ K) : ⇑(Hom.toContinuousMonoidHom f) = f.hom :=
-  (rfl)
-
-/-- A morphism is determined by its continuous homomorphism. -/
-theorem Hom.toContinuousMonoidHom_injective :
-    Function.Injective (Hom.toContinuousMonoidHom : (G ⟶ K) → G →ₜ* K) := fun f g h ↦
+/-- A morphism is determined by its underlying continuous homomorphism. -/
+theorem continuousMonoidHom_hom_injective :
+    Function.Injective (fun f : G ⟶ K ↦ (f.hom : G →ₜ* K)) := fun f g h ↦
   hom_ext (DFunLike.coe_injective (by
-    rw [← Hom.coe_toContinuousMonoidHom, h, Hom.coe_toContinuousMonoidHom]))
+    rw [← ContinuousMonoidHom.coe_coe f.hom, ← ContinuousMonoidHom.coe_coe g.hom]
+    exact congrArg DFunLike.coe h))
 
 @[simp]
-theorem Hom.toContinuousMonoidHom_inj {f g : G ⟶ K} :
-    Hom.toContinuousMonoidHom f = Hom.toContinuousMonoidHom g ↔ f = g :=
-  Hom.toContinuousMonoidHom_injective.eq_iff
+theorem continuousMonoidHom_hom_inj {f g : G ⟶ K} :
+    (f.hom : G →ₜ* K) = (g.hom : G →ₜ* K) ↔ f = g :=
+  continuousMonoidHom_hom_injective.eq_iff
 
-/-- The continuous homomorphism of the identity morphism is the identity. -/
+/-- The identity smooth homomorphism is the identity continuous homomorphism. -/
 @[simp]
-theorem Hom.toContinuousMonoidHom_id :
-    Hom.toContinuousMonoidHom (𝟙 G) = ContinuousMonoidHom.id G :=
-  ContinuousMonoidHom.ext fun x ↦ by
-    rw [Hom.coe_toContinuousMonoidHom, hom_id]
-    simp
+theorem continuousMonoidHom_id :
+    (ContMDiffMonoidMorphism.id (I := G.modelWithCorners) (n := ∞) (G := G) : G →ₜ* G) =
+      ContinuousMonoidHom.id G :=
+  ContinuousMonoidHom.ext fun _ ↦ by simp
 
-/-- The continuous homomorphism of a composite is the composite. -/
+/-- The continuous homomorphism of a composite of smooth homomorphisms is the composite. -/
 @[simp]
-theorem Hom.toContinuousMonoidHom_comp (f : G ⟶ K) (g : K ⟶ L) :
-    Hom.toContinuousMonoidHom (f ≫ g) =
-      (Hom.toContinuousMonoidHom g).comp (Hom.toContinuousMonoidHom f) :=
-  ContinuousMonoidHom.ext fun x ↦ by
-    rw [Hom.coe_toContinuousMonoidHom, hom_comp]
-    simp
+theorem continuousMonoidHom_comp (f : G ⟶ K) (g : K ⟶ L) :
+    (g.hom.comp f.hom : G →ₜ* L) = (g.hom : K →ₜ* L).comp (f.hom : G →ₜ* K) :=
+  ContinuousMonoidHom.ext fun _ ↦ by simp
 
-/-- A continuous homomorphism, made a morphism by automatic smoothness, has itself as its
+/-- A continuous homomorphism, made smooth by automatic smoothness, has itself as its underlying
 continuous homomorphism. -/
 @[simp]
-theorem Hom.toContinuousMonoidHom_ofHom_toContMDiffMonoidMorphism (f : G →ₜ* K) :
-    Hom.toContinuousMonoidHom
-      (ofHom (f.toContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners)) = f :=
-  ContinuousMonoidHom.ext fun x ↦ by
-    rw [Hom.coe_toContinuousMonoidHom, hom_ofHom,
-      ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+theorem continuousMonoidHom_toContMDiffMonoidMorphism (f : G →ₜ* K) :
+    (f.toContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners : G →ₜ* K) = f :=
+  ContinuousMonoidHom.ext fun _ ↦ by simp
 
 private theorem ofHom_comp_eq_id_of_leftInverse
     (f : ContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners ∞ G K)

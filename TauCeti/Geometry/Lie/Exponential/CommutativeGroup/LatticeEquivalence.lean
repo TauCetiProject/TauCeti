@@ -115,7 +115,7 @@ map. -/
   obj G := ⟨_, isFreeFiniteIntModule_ker G⟩
   map {G K} f := ObjectProperty.homMk (ModuleCat.ofHom
     (lieMapKer (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
-      (Hom.toContinuousMonoidHom f.hom)).toIntLinearMap)
+      (f.hom.hom : G.obj →ₜ* K.obj)).toIntLinearMap)
   map_id G := by
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
@@ -125,7 +125,7 @@ map. -/
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
-      ModuleCat.hom_comp, ModuleCat.hom_ofHom, Hom.toContinuousMonoidHom_comp]
+      ModuleCat.hom_comp, ModuleCat.hom_ofHom, hom_comp, continuousMonoidHom_comp]
     rw [lieMapKer_comp (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
       (I'' := L.obj.modelWithCorners)]
     -- `AddMonoidHom.toIntLinearMap` of a composite is the composite of the `ℤ`-linear maps, by
@@ -142,7 +142,7 @@ theorem coe_lieExpKerFunctor_map_hom_hom_apply {G K : isTorus.{u, v, w}.FullSubc
     (f : G ⟶ K) (X : (lieExpAddMonoidHom (I := G.obj.modelWithCorners) (G := G.obj)).ker) :
     ((lieExpKerFunctor.map f).hom.hom X).val =
       lieMap (I := G.obj.modelWithCorners) (I' := K.obj.modelWithCorners)
-        (Hom.toContinuousMonoidHom f.hom) X := by
+        (f.hom.hom : G.obj →ₜ* K.obj) X := by
   simp only [lieExpKerFunctor, ObjectProperty.homMk_hom, ModuleCat.hom_ofHom]
   exact coe_lieMapKer_apply _ X
 
@@ -172,12 +172,13 @@ def lieExpKerFunctorFullyFaithful : lieExpKerFunctor.{u, v, w}.FullyFaithful whe
     apply ModuleCat.hom_ext
     refine LinearMap.ext fun X ↦ Subtype.ext ?_
     refine (coe_lieExpKerFunctor_map_hom_hom_apply _ X).trans ?_
-    rw [ObjectProperty.homMk_hom, Hom.toContinuousMonoidHom_ofHom_toContMDiffMonoidMorphism]
+    rw [ObjectProperty.homMk_hom, hom_ofHom, continuousMonoidHom_toContMDiffMonoidMorphism]
     exact lieMap_lieExpKerPreimage g X
   preimage_map {G K} f := by
     apply ObjectProperty.hom_ext
-    apply Hom.toContinuousMonoidHom_injective
-    rw [ObjectProperty.homMk_hom, Hom.toContinuousMonoidHom_ofHom_toContMDiffMonoidMorphism]
+    apply continuousMonoidHom_hom_injective
+    dsimp only
+    rw [ObjectProperty.homMk_hom, hom_ofHom, continuousMonoidHom_toContMDiffMonoidMorphism]
     exact (existsUnique_continuousMonoidHom_lieMap_ker (I := G.obj.modelWithCorners)
       (I' := K.obj.modelWithCorners) (lieExpKerFunctor.map f).hom.hom.toAddMonoidHom).unique
       (lieMap_lieExpKerPreimage (lieExpKerFunctor.map f))
