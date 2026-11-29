@@ -53,21 +53,16 @@ theorem coeFn_reflectLp (hs : ∀ x, g - x ∈ s ↔ x ∈ s) (f : Lp F p (μ.re
     reflectLp μ p g hs f =ᵐ[μ.restrict s] fun x ↦ f (g - x) :=
   Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
 
-/-- The point reflection of `Lᵖ` is an involution. -/
-@[simp]
-theorem reflectLp_reflectLp (hs : ∀ x, g - x ∈ s ↔ x ∈ s) (f : Lp F p (μ.restrict s)) :
-    reflectLp μ p g hs (reflectLp μ p g hs f) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_reflectLp hs (reflectLp μ p g hs f),
-    (μ.measurePreserving_sub_left_restrict g hs).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_reflectLp hs f)] with x h₁ h₂
-  simp only [Function.comp_apply, sub_sub_cancel] at h₂
-  rw [h₁, h₂]
-
 /-- The point reflection of `Lᵖ` is its own inverse. -/
 @[simp]
 theorem reflectLp_symm (hs : ∀ x, g - x ∈ s ↔ x ∈ s) :
     (reflectLp (F := F) μ p g hs).symm = reflectLp μ p g hs :=
   Lp.compMeasurePreservingₗᵢEquiv_symm ℝ _ _ _ _ _ (.of_forall fun x ↦ sub_sub_cancel g x) .rfl
+
+/-- The point reflection of `Lᵖ` is an involution. -/
+@[simp]
+theorem reflectLp_reflectLp (hs : ∀ x, g - x ∈ s ↔ x ∈ s) (f : Lp F p (μ.restrict s)) :
+    reflectLp μ p g hs (reflectLp μ p g hs f) = f := by
+  simpa only [reflectLp_symm] using (reflectLp μ p g hs).symm_apply_apply f
 
 end MeasureTheory.Measure
