@@ -7,29 +7,28 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 public import TauCeti.Analysis.Calculus.LocalPotentials.PathIntegral
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ContinuousPath
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Comparison
 
 /-!
 # Comparison of manifold path integrals with `TauCeti.potentialIntegral` and `curveIntegral`
 
-This file relates `TauCeti.pathIntegral` and `TauCeti.continuousPathIntegral` on a real normed
-space or an open subset of one to `TauCeti.potentialIntegral` and Mathlib's `curveIntegral`:
+This file relates `TauCeti.pathIntegral` and `TauCeti.monodromyIntegral` on a real normed space or
+an open subset of one to `TauCeti.potentialIntegral` and Mathlib's `curveIntegral`:
 
 * `TauCeti.pathIntegral_ofSubsingleton_eq_curveIntegral`: `TauCeti.pathIntegral` agrees with
   Mathlib's `curveIntegral` on a real normed space.
-* `TauCeti.continuousPathIntegral_ofSubsingleton_eq_potentialIntegral` and
-  `TauCeti.continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral`
-  (with their `TauCeti.HasLocalPotentials` corollaries): `TauCeti.continuousPathIntegral` agrees
-  with `TauCeti.potentialIntegral` on a real normed space or an open subset of one.
+* `TauCeti.monodromyIntegral_ofSubsingleton_eq_potentialIntegral` and
+  `TauCeti.monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral`
+  (with their `TauCeti.HasLocalPotentials` corollaries): `TauCeti.monodromyIntegral` agrees with
+  `TauCeti.potentialIntegral` on a real normed space or an open subset of one.
 * `TauCeti.potentialIntegral_eq_curveIntegral` and
   `TauCeti.HasLocalPotentials.potentialIntegral_eq_curveIntegral`: `TauCeti.potentialIntegral`
   along a path following a `C¹` curve agrees with Mathlib's `curveIntegral`.
-* `TauCeti.continuousPathIntegral_ofSubsingleton_eq_curveIntegral` and
-  `TauCeti.continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral`: agreement
-  of `TauCeti.continuousPathIntegral` with Mathlib's `curveIntegral` on a normed space or an open
-  subset of one, derived via `TauCeti.potentialIntegral`.
+* `TauCeti.monodromyIntegral_ofSubsingleton_eq_curveIntegral` and
+  `TauCeti.monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral`: agreement of
+  `TauCeti.monodromyIntegral` with Mathlib's `curveIntegral` on a normed space or an open subset of
+  one, derived via `TauCeti.potentialIntegral`.
 -/
 
 public section
@@ -67,14 +66,14 @@ theorem pathIntegral_ofSubsingleton_eq_curveIntegral (α : E → E →L[ℝ] F) 
   exact ContinuousAlternatingMap.ofSubsingleton_apply_apply (f := α (c t)) (i := (0 : Fin 1))
     (x := fun _ : Fin 1 ↦ deriv γ.extend t)
 
-private theorem continuousPathIntegral_eq_potentialIntegral_of_lift
+private theorem monodromyIntegral_eq_potentialIntegral_of_lift
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M]
     {θ : RoughForm 𝓘(ℝ, E) M F 1} (hθ : HasLocalPrimitives θ)
     {f : M → E} (hf : Continuous f) {α : E → E →L[ℝ] F} {a b : M} (γ : Path a b)
     (hloc : ∀ {g : M → F} {V : Set M} {x : M}, x ∈ V → IsPrimitiveOn θ g V →
       ∃ (g' : E → F), (∀ᶠ y in 𝓝 (f x), HasFDerivAt g' (α y) y) ∧
         ∀ᶠ y in 𝓝 x, g' (f y) = g y) :
-    continuousPathIntegral θ γ = potentialIntegral α (γ.map hf) := by
+    monodromyIntegral θ γ = potentialIntegral α (γ.map hf) := by
   have hp := hθ.isCoveringMap_proj
   let Γ := hp.liftPath γ.toContinuousMap (PrimitiveSpace.graph θ 0 a)
     (by rw [Path.coe_toContinuousMap, γ.source, PrimitiveSpace.proj_graph])
@@ -96,51 +95,51 @@ private theorem continuousPathIntegral_eq_potentialIntegral_of_lift
     simp only [Path.map_coe, Function.comp_apply]
     rw [hfg_s, hfg0, hs.2, h0.2, hΓγ, hΓγ]
     abel
-  rw [continuousPathIntegral_eq_sub_of_lift hθ Γ.continuous hΓγ, hprim.potentialIntegral_eq]
+  rw [monodromyIntegral_eq_sub hθ Γ.continuous hΓγ, hprim.potentialIntegral_eq]
 
-/-- On a real normed space `E`, `continuousPathIntegral` of the `1`-form associated to a covector
+/-- On a real normed space `E`, `monodromyIntegral` of the `1`-form associated to a covector
 field `α : E → E →L[ℝ] F` with local primitives agrees with `TauCeti.potentialIntegral α γ`. -/
-theorem continuousPathIntegral_ofSubsingleton_eq_potentialIntegral {α : E → E →L[ℝ] F}
+theorem monodromyIntegral_ofSubsingleton_eq_potentialIntegral {α : E → E →L[ℝ] F}
     (hφ : HasLocalPrimitives (I := 𝓘(ℝ, E))
       ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
         RoughForm 𝓘(ℝ, E) E F 1))
     {a b : E} (γ : Path a b) :
-    continuousPathIntegral (I := 𝓘(ℝ, E))
+    monodromyIntegral (I := 𝓘(ℝ, E))
         ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
           RoughForm 𝓘(ℝ, E) E F 1) γ =
       potentialIntegral α γ := by
-  have h := continuousPathIntegral_eq_potentialIntegral_of_lift hφ continuous_id γ
+  have h := monodromyIntegral_eq_potentialIntegral_of_lift hφ continuous_id γ
     (α := α) fun hxV hgV ↦
       let ⟨hV, hd⟩ := isPrimitiveOn_ofSubsingleton_iff.mp hgV
       ⟨_, eventually_of_mem (hV.mem_nhds hxV) hd, Eventually.of_forall fun _ ↦ rfl⟩
   simpa using h
 
 /-- For a covector field `α : E → E →L[ℝ] F` with `HasLocalPotentials univ α`,
-`continuousPathIntegral` agrees with `TauCeti.potentialIntegral α γ`. -/
-theorem HasLocalPotentials.continuousPathIntegral_ofSubsingleton_eq_potentialIntegral
+`monodromyIntegral` agrees with `TauCeti.potentialIntegral α γ`. -/
+theorem HasLocalPotentials.monodromyIntegral_ofSubsingleton_eq_potentialIntegral
     {α : E → E →L[ℝ] F} (hα : HasLocalPotentials univ α) {a b : E} (γ : Path a b) :
-    continuousPathIntegral (I := 𝓘(ℝ, E))
+    monodromyIntegral (I := 𝓘(ℝ, E))
         ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
           RoughForm 𝓘(ℝ, E) E F 1) γ =
       potentialIntegral α γ :=
-  TauCeti.continuousPathIntegral_ofSubsingleton_eq_potentialIntegral hα.hasLocalPrimitives γ
+  TauCeti.monodromyIntegral_ofSubsingleton_eq_potentialIntegral hα.hasLocalPrimitives γ
 
 /-- On an open submanifold `U : TopologicalSpace.Opens E` of a real normed space,
-`continuousPathIntegral` of the restriction of `α : E → E →L[ℝ] F` along a path `γ` in `U`
+`monodromyIntegral` of the restriction of `α : E → E →L[ℝ] F` along a path `γ` in `U`
 agrees with `TauCeti.potentialIntegral α (γ.map continuous_subtypeVal)`. -/
-theorem continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
+theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
     {U : TopologicalSpace.Opens E} {α : E → E →L[ℝ] F}
     (hφ : HasLocalPrimitives
       (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
         ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
           RoughForm 𝓘(ℝ, E) E F 1)))
     {a b : U} (γ : Path a b) :
-    continuousPathIntegral
+    monodromyIntegral
         (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
           ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
             RoughForm 𝓘(ℝ, E) E F 1)) γ =
       potentialIntegral α (γ.map continuous_subtypeVal) :=
-  continuousPathIntegral_eq_potentialIntegral_of_lift hφ continuous_subtypeVal γ fun {g _ x} hxV
+  monodromyIntegral_eq_potentialIntegral_of_lift hφ continuous_subtypeVal γ fun {g _ x} hxV
       hgV ↦
     let hV_ext := isPrimitiveOn_ofSubsingleton_iff.mp hgV.of_mpullback_subtypeVal
     ⟨Function.extend Subtype.val g 0,
@@ -150,17 +149,17 @@ theorem continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialI
 namespace HasLocalPotentials
 
 /-- On an open submanifold `U : TopologicalSpace.Opens E`, for a covector field `α : E → E →L[ℝ] F`
-with `HasLocalPotentials (U : Set E) α`, `continuousPathIntegral` of its restriction along a path
+with `HasLocalPotentials (U : Set E) α`, `monodromyIntegral` of its restriction along a path
 `γ` in `U` agrees with `TauCeti.potentialIntegral α (γ.map continuous_subtypeVal)`. -/
-theorem continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
+theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
     {U : TopologicalSpace.Opens E} {α : E → E →L[ℝ] F}
     (hα : HasLocalPotentials (U : Set E) α) {a b : U} (γ : Path a b) :
-    continuousPathIntegral
+    monodromyIntegral
         (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
           ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
             RoughForm 𝓘(ℝ, E) E F 1)) γ =
       potentialIntegral α (γ.map continuous_subtypeVal) :=
-  TauCeti.continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
+  TauCeti.monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral
     ((hasLocalPrimitives_mpullback_subtypeVal_iff (U := U) _).mpr hα.hasLocalPrimitivesOn) γ
 
 end HasLocalPotentials
@@ -207,8 +206,8 @@ theorem potentialIntegral_eq_curveIntegral [CompleteSpace F]
       exact (contDiffAt_zero.mpr ⟨U', U'.isOpen.mem_nhds p.property, hcont⟩).contDiffWithinAt
     exact hψp.mpullback_form (contMDiff_subtypeVal (n := 1) p) le_rfl
   rw [← hγU_eq,
-    ← continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ' γU,
-    continuousPathIntegral_eq_pathIntegral hφ' hsmooth hcU_mdiff
+    ← monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ' γU,
+    monodromyIntegral_eq_pathIntegral hφ' hsmooth hcU_mdiff
       (fun t ↦ Subtype.ext (hγ t)),
     pathIntegral_mpullback ψ (fun _ _ ↦ contMDiff_subtypeVal.mdifferentiable one_ne_zero _)
       (fun t _ ↦ (hcU_mdiff t).mdifferentiableAt one_ne_zero),
@@ -227,28 +226,28 @@ theorem HasLocalPotentials.potentialIntegral_eq_curveIntegral [CompleteSpace F]
     hα.hasLocalPrimitivesOn hc hcU hγ
 
 /-- On a real normed space `E`, for a continuous covector field `α : E → E →L[ℝ] F` with local
-primitives and complete coefficients, `continuousPathIntegral` along a path following a `C¹` curve
+primitives and complete coefficients, `monodromyIntegral` along a path following a `C¹` curve
 agrees with Mathlib's `curveIntegral α γ`. -/
-theorem continuousPathIntegral_ofSubsingleton_eq_curveIntegral [CompleteSpace F]
+theorem monodromyIntegral_ofSubsingleton_eq_curveIntegral [CompleteSpace F]
     {α : E → E →L[ℝ] F} (hα : Continuous α)
     (hφ : HasLocalPrimitives (I := 𝓘(ℝ, E))
       ((fun q ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α q)) :
         RoughForm 𝓘(ℝ, E) E F 1))
     {c : ℝ → E} (hc : ContDiff ℝ 1 c) {a b : E} {γ : Path a b}
     (hγ : ∀ t : unitInterval, γ t = c t) :
-    continuousPathIntegral (I := 𝓘(ℝ, E))
+    monodromyIntegral (I := 𝓘(ℝ, E))
         ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
           RoughForm 𝓘(ℝ, E) E F 1) γ =
       curveIntegral α γ := by
-  rw [continuousPathIntegral_ofSubsingleton_eq_potentialIntegral hφ γ]
+  rw [monodromyIntegral_ofSubsingleton_eq_potentialIntegral hφ γ]
   exact potentialIntegral_eq_curveIntegral isOpen_univ hα.continuousOn
     (hφ.hasLocalPrimitivesOn univ) hc (fun _ ↦ mem_univ _) hγ
 
 /-- On an open submanifold `U : TopologicalSpace.Opens E` of a real normed space, for a covector
 field `α : E → E →L[ℝ] F` continuous on `U` with local primitives on `U` and complete coefficients,
-`continuousPathIntegral` along a path `γ` in `U` following a `C¹` curve agrees with Mathlib's
+`monodromyIntegral` along a path `γ` in `U` following a `C¹` curve agrees with Mathlib's
 `curveIntegral α (γ.map continuous_subtypeVal)`. -/
-theorem continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral
+theorem monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveIntegral
     [CompleteSpace F] {U : TopologicalSpace.Opens E} {α : E → E →L[ℝ] F}
     (hα : ContinuousOn α U)
     (hφ : HasLocalPrimitives
@@ -257,12 +256,12 @@ theorem continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_curveInteg
           RoughForm 𝓘(ℝ, E) E F 1)))
     {c : ℝ → U} (hc : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) 1 c) {a b : U} {γ : Path a b}
     (hγ : ∀ t : unitInterval, γ t = c t) :
-    continuousPathIntegral
+    monodromyIntegral
         (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Subtype.val : U → E)
           ((fun p ↦ ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) (α p)) :
             RoughForm 𝓘(ℝ, E) E F 1)) γ =
       curveIntegral α (γ.map continuous_subtypeVal) := by
-  rw [continuousPathIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ γ]
+  rw [monodromyIntegral_mpullback_subtypeVal_ofSubsingleton_eq_potentialIntegral hφ γ]
   exact potentialIntegral_eq_curveIntegral U.isOpen hα
     ((hasLocalPrimitives_mpullback_subtypeVal_iff (U := U) _).mp hφ)
     (contMDiff_iff_contDiff.mp (contMDiff_subtypeVal.comp hc))

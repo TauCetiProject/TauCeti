@@ -9,13 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 public import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 public import Mathlib.NumberTheory.AbelSummation
 public import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-public import TauCeti.Analysis.Complex.SectorBounds
+public import TauCeti.Analysis.Complex.Sector.Bounds
 public import TauCeti.Analysis.Complex.SlitPlane
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.Calculus.Deriv.Fract
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 public import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Analysis.SpecialFunctions.Integrals.PeriodicStieltjes
+import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Stieltjes
 
 /-!
 # Uniform sectorial digamma asymptotics
@@ -41,6 +41,10 @@ the exact improper-integral representation
 (`Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le`). This is the input to Stirling's
 formula on sectors and to the Stieltjes representation of the Stirling remainder, corresponding to
 [DLMF 5.11.1](https://dlmf.nist.gov/5.11.E1) and [DLMF 5.11.2](https://dlmf.nist.gov/5.11.E2).
+
+On the closed right half-plane, `Complex.abs_re_digamma_sub_le_of_re_nonneg` bounds the error in
+the real part by `1 / (2 * √2 * ‖z‖ ^ 2)`, using the sector bound and Mathlib's
+`Complex.abs_re_le_norm`. The case `z = 0` uses Lean's totalized values at the pole.
 
 The positive-strip estimate `Complex.exists_norm_digamma_le_log` supplies the logarithmic
 growth needed in the archimedean term of explicit formulas. Its proof adapts Robby
@@ -432,6 +436,25 @@ theorem norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le {s : ℂ} {δ : �
   have : 0 < ‖s‖ := norm_pos_iff.mpr hs0
   exact (norm_digamma_sub_log_add_inv_two_mul_le
     (Or.inl (mem_slitPlane_of_abs_arg_le hδ hs hs0))).trans (by gcongr)
+
+/-- On the closed right half-plane, the real part of the two-term digamma expansion has error
+at most `1 / (2 * √2 * ‖z‖ ^ 2)`, by Nemes's sector bound for `|arg z| ≤ π / 2`.
+At `z = 0` the inequality uses Lean's totalized values, not a classical expansion at the pole. -/
+theorem abs_re_digamma_sub_le_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) :
+    |(digamma z).re - (Real.log ‖z‖ - ((2 * z)⁻¹).re)| ≤
+      1 / (2 * √2 * ‖z‖ ^ 2) := by
+  have hangle : |z.arg| ≤ π - π / 2 := by
+    simpa only [sub_half] using abs_arg_le_pi_div_two_iff.mpr hz
+  have hbound := norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
+    (half_pos Real.pi_pos) hangle
+  have hsin : 8 * Real.sin (π / 2 / 2) ^ 3 = 2 * √2 := by
+    norm_num only [div_div, Nat.reduceMul, Real.sin_pi_div_four]
+    linear_combination (√(2 : ℝ)) * Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  rw [hsin] at hbound
+  have hre := abs_re_le_norm (digamma z - Complex.log z + (2 * z)⁻¹)
+  simp only [add_re, sub_re, log_re] at hre
+  rw [sub_sub_eq_add_sub, add_sub_right_comm]
+  exact hre.trans hbound
 
 /-! ### Logarithmic growth on positive vertical strips -/
 

@@ -54,10 +54,15 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   invariant under permuting the indices.
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
+* `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
+  powers `(f ab.1 * f ab.2) ^ d ab` collects each factor `f a` with exponent equal to the sum of
+  row and column weights `d (a, b) + d (b, a)`.
 * `Finset.prod_prod_Iio_eq_prod_prod_Ioi`: transposes a double product from strictly decreasing to
   strictly increasing index pairs (`Finset.sum_sum_Iio_eq_sum_sum_Ioi` additively).
 * `Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio`: splits the product over `univ.erase i` into
   the indices above `i` and below `i` (`Finset.sum_erase_univ_eq_sum_Ioi_add_sum_Iio` additively).
+* `Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi`: a symmetric double sum over the
+  off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
@@ -93,6 +98,20 @@ theorem prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag
   simp_rw [← prod_Ioi_mul_eq_prod_Ici]
   exact prod_mul_distrib
 
+/-- Over `s ×ˢ s`, a product of natural powers `(f ab.1 * f ab.2) ^ d ab` collects each factor
+`f a` with exponent equal to the sum of row and column weights `d (a, b) + d (b, a)` over
+`b ∈ s`. -/
+@[to_additive sum_product_nsmul_add /-- Over `s ×ˢ s`, a sum of natural multiples
+`d ab • (f ab.1 + f ab.2)` collects each term `f a` with multiplicity equal to the sum of row and
+column weights `d (a, b) + d (b, a)` over `b ∈ s`. -/]
+theorem prod_product_mul_pow {ι M : Type*} [CommMonoid M] (s : Finset ι) (f : ι → M)
+    (d : ι × ι → ℕ) :
+    ∏ ab ∈ s ×ˢ s, (f ab.1 * f ab.2) ^ d ab =
+      ∏ a ∈ s, f a ^ ∑ b ∈ s, (d (a, b) + d (b, a)) := by
+  simp_rw [mul_pow, prod_mul_distrib]
+  rw [prod_product, prod_product_right]
+  simp_rw [prod_pow_eq_pow_sum, ← prod_mul_distrib, ← pow_add, sum_add_distrib]
+
 /-- Transposing a double product from strictly decreasing to strictly increasing index pairs. -/
 @[to_additive /-- Transposing a double sum from strictly decreasing to strictly increasing index
 pairs. -/]
@@ -111,6 +130,15 @@ theorem prod_erase_univ_eq_prod_Ioi_mul_prod_Iio {ι M : Type*} [Fintype ι] [Li
     [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [CommMonoid M] (i : ι) (f : ι → M) :
     (∏ j ∈ univ.erase i, f j) = (∏ j ∈ Ioi i, f j) * ∏ j ∈ Iio i, f j := by
   rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion]
+
+/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
+increasing pairs. -/
+theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
+    (hf : ∀ i j, f i j = f j i) :
+    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
+  simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
+  rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
 
 /-- Pairing a weight `w` against the antisymmetric difference `(∑_{j > i} g i j) - ∑_{j < i} g j i`
 folds onto strictly increasing index pairs as `∑_{i < j} (w i - w j) * g i j`. -/

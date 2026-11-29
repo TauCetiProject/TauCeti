@@ -5,31 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ContinuousPath
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 
 /-!
-# Global primitives of `1`-forms on simply connected manifolds
+# Global primitives of `1`-forms on simply connected domains
 
 On a simply connected `C¹` manifold every `1`-form `φ` with local primitives has a global
-primitive (`TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`), given from a basepoint by
-continuous path integration
-(`TauCeti.exists_isPrimitiveOn_univ_and_eq_continuousPathIntegral_of_simplyConnectedSpace`), and the
+primitive given from a basepoint by `TauCeti.monodromyIntegral`
+(`TauCeti.exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_of_simplyConnectedSpace`), and the
 same holds on any simply connected open subset (`TauCeti.exists_isPrimitiveOn_of_isSimplyConnected`)
 and any open subset whose connected components are simply connected
-(`TauCeti.exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn`).
-
-The proof is the monodromy argument via the covering space `TauCeti.PrimitiveSpace φ` of local
-primitives. It requires only a `C¹` manifold over a real model with corners, with no smoothness
-beyond local primitives, no finite dimensionality, no Hausdorff property, and no completeness of the
-coefficients. The specialization to closed forms via the Poincaré lemma and de Rham cohomology
-lives in `TauCeti.Geometry.Manifold.DeRham.SimplyConnected`.
+(`TauCeti.exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn`), together with the
+normed-space specializations for covector fields with `TauCeti.HasLocalPotentials`.
 
 ## Main declarations
 
-* `TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`: a `1`-form with local primitives on
-  a simply connected `C¹` manifold has a global primitive.
-* `TauCeti.exists_isPrimitiveOn_univ_and_eq_continuousPathIntegral_of_simplyConnectedSpace`: the
-  global primitive vanishing at a basepoint is given by continuous path integration.
+* `TauCeti.exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_of_simplyConnectedSpace`: the
+  global primitive vanishing at a basepoint is given by `TauCeti.monodromyIntegral`.
 * `TauCeti.exists_isPrimitiveOn_of_isSimplyConnected` and
   `TauCeti.exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn`: global primitives on
   simply connected open subsets and on open subsets with simply connected components.
@@ -57,29 +49,19 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **`1`-forms with local primitives on simply connected manifolds have global primitives.** On a
-simply connected `C¹` manifold over any real model with corners, a `1`-form `φ` such that every
-point lies in an open set carrying a primitive of `φ` is the differential of a function
-differentiable on the whole manifold. Nothing else is assumed of `φ`, and neither finite
-dimensionality, the Hausdorff property nor completeness of the coefficients is needed. -/
-theorem exists_isPrimitiveOn_univ_of_simplyConnectedSpace [IsManifold I 1 M]
-    [SimplyConnectedSpace M] {φ : RoughForm I M F 1} (hφ : HasLocalPrimitives φ) :
-    ∃ g : M → F, IsPrimitiveOn φ g univ :=
-  (exists_isPrimitiveOn_univ_iff_forall_continuousPathIntegral_loop_eq_zero hφ).mpr fun x γ ↦ by
-    rw [continuousPathIntegral_eq_of_homotopic
-      (SimplyConnectedSpace.paths_homotopic γ (Path.refl x)), continuousPathIntegral_refl]
-
 /-- On a simply connected `C¹` manifold, a `1`-form with local primitives has a global primitive
-vanishing at a chosen basepoint `x₀`, given at every point `x` by the continuous path integral
+vanishing at a chosen basepoint `x₀`, given at every point `x` by `TauCeti.monodromyIntegral`
 along any path from `x₀` to `x`. -/
-theorem exists_isPrimitiveOn_univ_and_eq_continuousPathIntegral_of_simplyConnectedSpace
+theorem exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_of_simplyConnectedSpace
     [IsManifold I 1 M] [SimplyConnectedSpace M] {φ : RoughForm I M F 1}
     (hφ : HasLocalPrimitives φ) (x₀ : M) :
     ∃ g : M → F, IsPrimitiveOn φ g univ ∧ g x₀ = 0 ∧
-      ∀ (x : M) (γ : Path x₀ x), g x = continuousPathIntegral φ γ := by
-  obtain ⟨g, hg⟩ := exists_isPrimitiveOn_univ_of_simplyConnectedSpace hφ
-  refine ⟨fun y ↦ g y + -g x₀, hg.add_const (-g x₀), add_neg_cancel _, fun x γ ↦ ?_⟩
-  rw [continuousPathIntegral_eq_sub_of_isPrimitiveOn hφ hg γ (fun _ ↦ mem_univ _), sub_eq_add_neg]
+      ∀ (x : M) (γ : Path x₀ x), g x = monodromyIntegral φ γ := by
+  obtain ⟨g, hg, hval⟩ :=
+    (exists_isPrimitiveOn_univ_and_eq_monodromyIntegral_iff hφ x₀).mpr fun γ ↦ by
+      rw [monodromyIntegral_eq_of_homotopic
+        (SimplyConnectedSpace.paths_homotopic γ (Path.refl x₀)), monodromyIntegral_refl]
+  exact ⟨g, hg, by rw [hval x₀ (.refl x₀), monodromyIntegral_refl], hval⟩
 
 /-- A `1`-form with local primitives on an open subset `U` of a `C¹` manifold has a primitive on
 `U` whenever every connected component of `U` is simply connected. -/
@@ -92,7 +74,7 @@ theorem exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn [IsManifo
   let φ' : RoughForm I U' F 1 := mpullback I I (Subtype.val : U' → M) φ
   have hloc : HasLocalPrimitives φ' :=
     (hasLocalPrimitives_mpullback_subtypeVal_iff (U := U') φ).mpr hφ
-  have hloop : ∀ (x : U') (γ : Path x x), continuousPathIntegral φ' γ = 0 := by
+  have hloop : ∀ (x : U') (γ : Path x x), monodromyIntegral φ' γ = 0 := by
     intro x γ
     let C : Set M := connectedComponentIn U x
     have : SimplyConnectedSpace C := (hUsc x x.property).simplyConnectedSpace
@@ -117,9 +99,9 @@ theorem exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn [IsManifo
           Path.refl x :=
         Path.ext (funext fun _ ↦ rfl)
       simpa only [h1, h2] using hC.map ⟨incl, hincl⟩
-    rw [continuousPathIntegral_eq_of_homotopic hhom, continuousPathIntegral_refl]
+    rw [monodromyIntegral_eq_of_homotopic hhom, monodromyIntegral_refl]
   obtain ⟨g, hg⟩ :=
-    (exists_isPrimitiveOn_univ_iff_forall_continuousPathIntegral_loop_eq_zero hloc).mpr hloop
+    (exists_isPrimitiveOn_univ_iff_forall_monodromyIntegral_loop_eq_zero hloc).mpr hloop
   exact ⟨Function.extend (Subtype.val : U' → M) g 0, by simpa [U'] using hg.of_mpullback_subtypeVal⟩
 
 /-- A `1`-form with local primitives on a simply connected open subset `U` of a `C¹` manifold has

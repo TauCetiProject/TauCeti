@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Homotopy.Lifting
-public import TauCeti.Topology.Circle.Loop
+public import Mathlib.Topology.Homotopy.Path
 
 import TauCeti.Analysis.Normed.Module.Normalize
 
@@ -57,12 +58,16 @@ The same angle for an unbundled map `w : I → Circle` is `Circle.sweptAngle w`,
 * `Circle.degree_eq_of_homotopy`: the degree is invariant under free homotopies of loops.
 * `Circle.degree_eq_of_homotopy_div_norm`: the loops of directions of the two ends of a
   homotopy of closed curves in `ℂ` avoiding `0` have the same degree.
+* `Circle.eq_zero_of_homotopy_div_norm_exp`: a curve whose direction turns uniformly through a
+  multiple `a` of a full turn is homotopic away from `0` to a curve of constant direction only if
+  `a = 0`.
 * `Circle.degree_symm_trans_trans`: the degree is invariant under change of basepoint.
 * `Circle.degree_trans`, `Circle.degree_symm`: the degree of a concatenation of loops is the sum
   of the degrees, and reversing a loop negates its degree.
 * `Circle.degree_mul`: the degree of a pointwise product of loops is the sum of the degrees.
 * `Circle.degree_map_pow`: the pointwise `n`-th power of a loop has `n` times its degree.
-* `Circle.degree_expLoop`: the loop `Circle.expLoop` (`t ↦ exp(2πit)`) has degree `1`.
+* `Circle.expLoop`, `Circle.degree_expLoop`: the loop `t ↦ exp(2πit)`, going once
+  counterclockwise around the circle, has degree `1`.
 * `Circle.degree_eq_of_forall_eq_pow`: for `a`, `b` of the same sign the loop `t ↦ (z / ‖z‖)ⁿ`,
   `z = a cos 2πt + i b sin 2πt`, has degree `n`.
 * `Circle.degree_inv`: the pointwise inverse of a loop has the opposite degree.
@@ -430,6 +435,26 @@ theorem degree_eq_of_homotopy_div_norm {x y : Circle} (γ₀ : Path x x) (γ₁ 
   exact degree_eq_of_homotopy γ₀ γ₁ G (fun t => Circle.ext (by rw [hG, h₀]))
     (fun t => Circle.ext (by rw [hG, h₁])) (fun s => Circle.ext (by rw [hG, hG, hF]))
 
+/-- If a homotopy of closed curves in `ℂ` avoiding `0` joins a curve whose loop of directions
+turns uniformly through the angle `a` from `θ₀`, with `exp a = 1`, to a curve of constant direction
+`θ₀`, then `a = 0`. -/
+theorem eq_zero_of_homotopy_div_norm_exp {θ₀ a : ℝ} (ha : exp a = 1) (F : C(I × I, ℂ))
+    (hne : ∀ st, F st ≠ 0) (h₀ : ∀ s : I, (exp (θ₀ + a * s) : ℂ) = F (0, s) / ‖F (0, s)‖)
+    (h₁ : ∀ s : I, (exp θ₀ : ℂ) = F (1, s) / ‖F (1, s)‖) (hF : ∀ s, F (s, 0) = F (s, 1)) :
+    a = 0 := by
+  let γ₀ : Path (exp θ₀) (exp θ₀) :=
+    { toFun := fun s ↦ exp (θ₀ + a * s)
+      continuous_toFun := by fun_prop
+      source' := by simp
+      target' := by rw [Set.Icc.coe_one, mul_one, exp_add, ha, mul_one] }
+  have hdeg : degree γ₀ = 0 :=
+    (degree_eq_of_homotopy_div_norm γ₀ (Path.refl (exp θ₀)) F hne h₀ h₁ hF).trans (degree_refl _)
+  have hθ := sub_eq_degree_mul γ₀ (θ := fun s : I ↦ θ₀ + a * s) (by fun_prop) fun _ ↦ rfl
+  rw [hdeg] at hθ
+  simp only [Set.Icc.coe_one, Set.Icc.coe_zero, mul_one, mul_zero, add_zero, Int.cast_zero,
+    zero_mul] at hθ
+  linarith
+
 /-- Homotopic loops, relative to their basepoint, have the same degree. -/
 theorem degree_eq_of_homotopic {x : Circle} {γ₀ γ₁ : Path x x} (h : γ₀.Homotopic γ₁) :
     degree γ₀ = degree γ₁ :=
@@ -475,12 +500,23 @@ theorem degree_map_pow {x : Circle} (γ : Path x x) (n : ℕ) :
     push_cast
     ring
 
+/-- The loop `t ↦ exp(2πit)` at `1`, going once counterclockwise around the unit circle. -/
+noncomputable def expLoop : Path (1 : Circle) 1 where
+  toFun t := exp (2 * π * t)
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+@[simp]
+theorem expLoop_apply (t : I) : expLoop t = exp (2 * π * t) :=
+  (rfl)
+
 /-- The counterclockwise loop `t ↦ exp(2πit)` has degree `1`: its angle lift `t ↦ 2πt` gains one
 full turn. -/
 @[simp]
 theorem degree_expLoop : degree expLoop = 1 :=
-  degree_eq_of_sub_eq expLoop (θ := fun t => 2 * π * t) (by fun_prop)
-    (fun _ => (expLoop_apply _).symm) (n := 1) (by simp)
+  degree_eq_of_sub_eq expLoop (θ := fun t => 2 * π * t) (by fun_prop) (fun _ => rfl)
+    (n := 1) (by simp)
 
 /-- The numbers `a cos θ` and `b sin θ` do not vanish together for `a ≠ 0` and `b ≠ 0`. -/
 private theorem mul_cos_sq_add_mul_sin_sq_pos {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (θ : ℝ) :

@@ -19,8 +19,8 @@ by reindexing via coproducts and by convolution tensor products. In a category w
 coproducts, these coproducts exist for finitely supported objects even when the grading type
 and the fibres of its addition map are infinite.
 
-These results allow convolution of finitely supported graded finite-dimensional vector spaces
-without requiring infinite coproducts in the category of finite-dimensional vector spaces.
+These results allow convolution of finitely supported graded modules with finite (projective)
+components without requiring infinite coproducts in the category of such modules.
 They depend only on the tensor product, not on the choice of associator, and thus also apply
 when the associator is twisted by a cocycle.
 -/
@@ -69,6 +69,13 @@ lemma hasFiniteSupport_iff_of_iso {X Y : GradedObject I C} (e : X ≅ Y) :
     X.HasFiniteSupport ↔ Y.HasFiniteSupport := by
   unfold HasFiniteSupport
   rw [support_eq_of_iso e]
+
+/-- A graded object `Z` is finitely supported when `X` is and, along an injective map `f`, each
+`Z j` is a zero object as soon as `X (f j)` is. -/
+lemma HasFiniteSupport.of_injective {X : GradedObject I C} {Z : GradedObject J C}
+    (hX : X.HasFiniteSupport) {f : J → I} (hf : Function.Injective f)
+    (h : ∀ j, IsZero (X (f j)) → IsZero (Z j)) : Z.HasFiniteSupport :=
+  (hX.preimage hf.injOn).subset fun j hj hXj ↦ hj (h j hXj)
 
 /-- An object concentrated in one degree has support contained in that singleton. -/
 lemma support_single_subset [DecidableEq I] [HasInitial C] [HasZeroMorphisms C]
