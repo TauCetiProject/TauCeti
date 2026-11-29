@@ -38,9 +38,6 @@ than a `MeasureSpace` instance, so that it cannot clash with a `volume` that a f
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.instSecondCountableTopology`: `G_f` is second countable (as a
-  subspace of the Polish group `GL_n(𝔸_f)`), so Mathlib's `MeasureTheory.Measure.haarMeasure_unique`
-  applies directly to `integralAdelicUnitaryGroup.positiveCompacts E ι`.
 * `TauCeti.finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup`: `vol(K₀) = 1`.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
@@ -113,12 +110,6 @@ theorem haar_integralAdelicUnitaryGroup :
     haar E ι (integralAdelicUnitaryGroup E ι) = 1 := by
   have h := haarMeasure_self (K₀ := integralAdelicUnitaryGroup.positiveCompacts E ι)
   rwa [integralAdelicUnitaryGroup.coe_positiveCompacts, ← haar_def] at h
-
-/-- `G_f` is second countable, as a subspace of the Polish group `GL_n(𝔸_f)`. This makes Mathlib's
-`MeasureTheory.Measure.haarMeasure_unique` apply directly to
-`integralAdelicUnitaryGroup.positiveCompacts E ι`. -/
-instance instSecondCountableTopology : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
-  TopologicalSpace.Subtype.secondCountableTopology _
 
 end finiteAdelicUnitaryGroup
 
