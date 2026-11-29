@@ -19,10 +19,10 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Comp
 
 Establishes vanishing of the real part of the quadratic form `star v ⬝ᵥ (M *ᵥ v)` for
 skew-Hermitian quaternionic matrices
-(`Matrix.re_star_dotProduct_mulVec_self_eq_zero_of_skewHermitian`), and shows that for a
+(`Matrix.re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg`), and shows that for a
 skew-Hermitian matrix `Aᴴ = -A` on a nonempty finite index type and any matrix `B`,
 `(X * A * Xᴴ * B).trace.re` cannot remain strictly positive on all nonzero matrices `X`
-(`Matrix.not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_skewHermitian`).
+(`Matrix.not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg`).
 -/
 
 public section
@@ -32,16 +32,17 @@ open scoped Matrix Quaternion
 namespace Matrix
 
 /-- The real part of the quadratic form of a skew-Hermitian quaternionic matrix vanishes. -/
-theorem re_star_dotProduct_mulVec_self_eq_zero_of_skewHermitian {n : Type*} [Fintype n]
+theorem re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg {n : Type*} [Fintype n]
     {M : Matrix n n ℍ[ℝ]} (hM : Mᴴ = -M) (v : n → ℍ[ℝ]) :
     (star v ⬝ᵥ (M *ᵥ v)).re = 0 := by
-  have hre := congrArg QuaternionAlgebra.re (star_dotProduct_mulVec_self_of_skewHermitian hM v)
+  have hre :=
+    congrArg QuaternionAlgebra.re (star_dotProduct_mulVec_self_of_conjTranspose_eq_neg hM v)
   simp only [Quaternion.re_star, QuaternionAlgebra.re_neg] at hre
   linarith
 
 /-- For a skew-Hermitian quaternionic matrix `Aᴴ = -A` on a nonempty finite index type and any
 matrix `B`, there exists a nonzero matrix `X` with `(X * A * Xᴴ * B).trace.re ≤ 0`. -/
-theorem exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_skewHermitian
+theorem exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_conjTranspose_eq_neg
     {n : Type*} [Fintype n] [Nonempty n] {A : Matrix n n ℍ[ℝ]} (hA : Aᴴ = -A)
     (B : Matrix n n ℍ[ℝ]) :
     ∃ X : Matrix n n ℍ[ℝ], X ≠ 0 ∧ (X * A * Xᴴ * B).trace.re ≤ 0 := by
@@ -59,7 +60,7 @@ theorem exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_skewHermiti
       QuaternionAlgebra.reₗ_apply] at htr
     rwa [htr]
   · obtain ⟨q, hq0, _, hqconj⟩ := Quaternion.exists_pure_star_mul_mul_eq_neg_normSq_smul s
-      (re_star_dotProduct_mulVec_self_eq_zero_of_skewHermitian hA v₀)
+      (re_star_dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg hA v₀)
     let w₁ : n → ℍ[ℝ] := fun i ↦ v₀ i * q
     refine ⟨vecMulVec v₀ (star w₁), fun h ↦ hq0
       (by simpa [w₁, v₀, vecMulVec_apply] using congrFun (congrFun h i₀) i₀), ?_⟩
@@ -79,12 +80,12 @@ theorem exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_skewHermiti
 /-- For a skew-Hermitian quaternionic matrix `Aᴴ = -A` on a nonempty finite index type and any
 matrix `B`, `(X * A * Xᴴ * B).trace.re` cannot remain strictly positive on all nonzero matrices
 `X`. -/
-theorem not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_skewHermitian
+theorem not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg
     {n : Type*} [Fintype n] [Nonempty n] {A : Matrix n n ℍ[ℝ]} (hA : Aᴴ = -A)
     (B : Matrix n n ℍ[ℝ]) :
     ¬ ∀ X : Matrix n n ℍ[ℝ], X ≠ 0 → 0 < (X * A * Xᴴ * B).trace.re :=
   fun h ↦ let ⟨X, hX, hle⟩ :=
-    exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_skewHermitian hA B
+    exists_ne_zero_re_trace_mul_mul_conjTranspose_mul_le_zero_of_conjTranspose_eq_neg hA B
   not_lt.mpr hle (h X hX)
 
 end Matrix

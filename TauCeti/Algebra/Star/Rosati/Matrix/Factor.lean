@@ -262,7 +262,7 @@ theorem exists_starAlgEquiv_matrix_quaternion {A : Type*} [Ring A] [Algebra ℝ 
     (fun _ ha ↦ Quaternion.star_eq_self.mp ha)
     LinearMap.apply_eq_map_one_mul_re_of_cyclic_quaternion
     (fun u hskew hpos' ↦
-      Matrix.not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_skewHermitian hskew
+      Matrix.not_forall_re_trace_mul_mul_conjTranspose_mul_pos_of_conjTranspose_eq_neg hskew
         (↑u⁻¹ : Matrix n n ℍ[ℝ]) (by simpa using hpos'))
     φ t hcyclic hpos
   exact ⟨e, fun s ↦ by simpa using he s⟩

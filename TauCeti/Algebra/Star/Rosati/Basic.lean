@@ -155,7 +155,8 @@ variable {E : Type*} [NonUnitalNonAssocRing E] [Module ℝ E] [IsScalarTower ℝ
 
 /-- The positive definite real inner product `⟪x, y⟫ = t (x * star y)` determined by a
 star-invariant linear functional `t : E →ₗ[ℝ] ℝ` strictly positive on `x * star x`. -/
-abbrev rosatiInnerProductCore (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+@[instance_reducible]
+def rosatiInnerProductCore (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) : InnerProductSpace.Core ℝ E where
   inner x y := t (x * star y)
   conj_inner_symm x y := by simp [← hstar (x * star y)]
@@ -166,13 +167,14 @@ abbrev rosatiInnerProductCore (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (sta
 
 @[simp] theorem rosatiInnerProductCore_inner (t : E →ₗ[ℝ] ℝ)
     (hstar : ∀ x : E, t (star x) = t x) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (x y : E) :
-    (rosatiInnerProductCore t hstar hpos).inner x y = t (x * star y) := rfl
+    (rosatiInnerProductCore t hstar hpos).inner x y = t (x * star y) := (rfl)
 
 end Core
 
 /-- Type synonym for `E`. When `[NonUnitalNonAssocRing E] [Module ℝ E] [IsScalarTower ℝ E E]`
 `[StarRing E]` holds and `t : E →ₗ[ℝ] ℝ` is star-invariant and strictly positive on `x * star x`,
 `RosatiSpace t hstar hpos` carries the real inner product `⟪x, y⟫_ℝ = t (x * star y)`. -/
+@[ext]
 structure RosatiSpace {E : Type*} [AddCommMonoid E] [Mul E] [Module ℝ E] [Star E]
     (t : E →ₗ[ℝ] ℝ) (_hstar : ∀ x : E, t (star x) = t x)
     (_hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) : Type _ where
@@ -208,6 +210,26 @@ def of (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+
+/-- `TauCeti.RosatiSpace.of` wraps an element `x` as `⟨x⟩`. -/
+theorem of_apply (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+    (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (x : E) :
+    of t hstar hpos x = ⟨x⟩ := (rfl)
+
+/-- `(TauCeti.RosatiSpace.of ..).symm` unwraps an element `y` to `y.val`. -/
+@[simp] theorem of_symm_apply (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+    (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (y : RosatiSpace t hstar hpos) :
+    (of t hstar hpos).symm y = y.val := (rfl)
+
+/-- The underlying value of `TauCeti.RosatiSpace.of t hstar hpos x` is `x`. -/
+@[simp] theorem val_of (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+    (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (x : E) :
+    (of t hstar hpos x).val = x := (rfl)
+
+/-- Wrapping `y.val` via `TauCeti.RosatiSpace.of` recovers `y`. -/
+@[simp] theorem of_val (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
+    (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (y : RosatiSpace t hstar hpos) :
+    of t hstar hpos y.val = y := (rfl)
 
 instance [FiniteDimensional ℝ E] (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = t x)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) :
@@ -295,7 +317,7 @@ theorem lmul_injective (t : E →ₗ[ℝ] ℝ) (hstar : ∀ x : E, t (star x) = 
 
 end Lmul
 
-end RosatiSpace
+section StarRing
 
 variable {E : Type*} [Ring E] [Algebra ℝ E] [StarRing E]
 
@@ -304,11 +326,11 @@ whenever `t` is cyclic. -/
 theorem inner_lmul_left (t : E →ₗ[ℝ] ℝ) (hcyc : ∀ x y : E, t (x * y) = t (y * x))
     (hstar : ∀ x : E, t (star x) = t x) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
     (s : E) (x y : RosatiSpace t hstar hpos) :
-    ⟪RosatiSpace.lmul t hstar hpos s x, y⟫_ℝ =
-      ⟪x, RosatiSpace.lmul t hstar hpos (star s) y⟫_ℝ := by
-  obtain ⟨x, rfl⟩ := (RosatiSpace.of t hstar hpos).surjective x
-  obtain ⟨y, rfl⟩ := (RosatiSpace.of t hstar hpos).surjective y
-  simp only [RosatiSpace.lmul_apply, RosatiSpace.inner_of, star_mul, star_star, mul_assoc]
+    ⟪lmul t hstar hpos s x, y⟫_ℝ =
+      ⟪x, lmul t hstar hpos (star s) y⟫_ℝ := by
+  obtain ⟨x, rfl⟩ := (of t hstar hpos).surjective x
+  obtain ⟨y, rfl⟩ := (of t hstar hpos).surjective y
+  simp only [lmul_apply, inner_of, star_mul, star_star, mul_assoc]
   rw [hcyc s (x * star y), mul_assoc]
 
 /-- In finite dimension, when `t` is cyclic, the Hilbert-space adjoint of
@@ -317,10 +339,31 @@ theorem inner_lmul_left (t : E →ₗ[ℝ] ℝ) (hcyc : ∀ x y : E, t (x * y) =
 @[simp] theorem adjoint_lmul_eq_lmul_star [FiniteDimensional ℝ E] (t : E →ₗ[ℝ] ℝ)
     (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hstar : ∀ x : E, t (star x) = t x)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) (s : E) :
-    (RosatiSpace.lmul t hstar hpos s).adjoint = RosatiSpace.lmul t hstar hpos (star s) :=
-  ((LinearMap.eq_adjoint_iff (RosatiSpace.lmul t hstar hpos (star s))
-    (RosatiSpace.lmul t hstar hpos s)).mpr
+    (lmul t hstar hpos s).adjoint = lmul t hstar hpos (star s) :=
+  ((LinearMap.eq_adjoint_iff (lmul t hstar hpos (star s))
+    (lmul t hstar hpos s)).mpr
       fun x y ↦ by simpa only [star_star] using inner_lmul_left t hcyc hstar hpos (star s) x y).symm
+
+/-- When `t` is cyclic, left multiplication by `s` is symmetric on `TauCeti.RosatiSpace` iff
+`s` is self-adjoint. -/
+theorem isSymmetric_lmul_iff (t : E →ₗ[ℝ] ℝ) (hcyc : ∀ x y : E, t (x * y) = t (y * x))
+    (hstar : ∀ x : E, t (star x) = t x) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
+    (s : E) :
+    (lmul t hstar hpos s).IsSymmetric ↔ IsSelfAdjoint s := by
+  refine ⟨fun hsym ↦ (sub_eq_zero.mp ((of t hstar hpos).injective
+      ((inner_self_eq_zero (𝕜 := ℝ)).mp ?_))).symm,
+    fun hs x y ↦ by rw [inner_lmul_left t hcyc hstar hpos s x y, hs.star_eq]⟩
+  rw [map_sub, inner_sub_left, sub_eq_zero]
+  simpa [lmul_apply, mul_one, one_mul] using
+    (hsym (of t hstar hpos 1) (of t hstar hpos (s - star s))).trans
+      (by simpa [star_star] using (inner_lmul_left t hcyc hstar hpos (star s)
+        (of t hstar hpos 1) (of t hstar hpos (s - star s))).symm)
+
+end StarRing
+
+end RosatiSpace
+
+variable {E : Type*} [Ring E] [Algebra ℝ E] [StarRing E]
 
 /-- When `E` is a finite-dimensional real star algebra and `t` is cyclic, the left-regular
 representation as a faithful star algebra homomorphism from `E` into the endomorphisms of
@@ -331,7 +374,7 @@ noncomputable def rosatiRegularRepresentation [FiniteDimensional ℝ E]
     E →⋆ₐ[ℝ] (RosatiSpace t hstar hpos →ₗ[ℝ] RosatiSpace t hstar hpos) :=
   { RosatiSpace.lmul t hstar hpos with
     map_star' := fun s ↦ ((LinearMap.star_eq_adjoint (RosatiSpace.lmul t hstar hpos s)).trans
-      (adjoint_lmul_eq_lmul_star t hcyc hstar hpos s)).symm }
+      (RosatiSpace.adjoint_lmul_eq_lmul_star t hcyc hstar hpos s)).symm }
 
 /-- Evaluation of `TauCeti.rosatiRegularRepresentation` as `TauCeti.RosatiSpace.lmul`. -/
 @[simp] theorem rosatiRegularRepresentation_apply [FiniteDimensional ℝ E] (t : E →ₗ[ℝ] ℝ)
@@ -346,28 +389,13 @@ theorem rosatiRegularRepresentation_injective [FiniteDimensional ℝ E] (t : E �
     Function.Injective (rosatiRegularRepresentation t hcyc hstar hpos) :=
   RosatiSpace.lmul_injective t hstar hpos
 
-/-- When `t` is cyclic, left multiplication by `s` is symmetric on `TauCeti.RosatiSpace` iff
-`s` is self-adjoint. -/
-theorem isSymmetric_lmul_iff (t : E →ₗ[ℝ] ℝ) (hcyc : ∀ x y : E, t (x * y) = t (y * x))
-    (hstar : ∀ x : E, t (star x) = t x) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
-    (s : E) :
-    (RosatiSpace.lmul t hstar hpos s).IsSymmetric ↔ IsSelfAdjoint s := by
-  refine ⟨fun hsym ↦ (sub_eq_zero.mp ((RosatiSpace.of t hstar hpos).injective
-      ((inner_self_eq_zero (𝕜 := ℝ)).mp ?_))).symm,
-    fun hs x y ↦ by rw [inner_lmul_left t hcyc hstar hpos s x y, hs.star_eq]⟩
-  rw [map_sub, inner_sub_left, sub_eq_zero]
-  simpa [RosatiSpace.lmul_apply, mul_one, one_mul] using
-    (hsym (RosatiSpace.of t hstar hpos 1) (RosatiSpace.of t hstar hpos (s - star s))).trans
-      (by simpa [star_star] using (inner_lmul_left t hcyc hstar hpos (star s)
-        (RosatiSpace.of t hstar hpos 1) (RosatiSpace.of t hstar hpos (s - star s))).symm)
-
 /-- When `t` is cyclic, a Rosati-positive element acts as a positive operator on
 `TauCeti.RosatiSpace`. -/
 theorem isPositive_lmul_of_isRosatiPositive (t : E →ₗ[ℝ] ℝ)
     (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hstar : ∀ x : E, t (star x) = t x)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {s : E} (hs : IsRosatiPositive t s) :
     (RosatiSpace.lmul t hstar hpos s).IsPositive := by
-  refine ⟨(isSymmetric_lmul_iff t hcyc hstar hpos s).mpr hs.1, fun x ↦ ?_⟩
+  refine ⟨(RosatiSpace.isSymmetric_lmul_iff t hcyc hstar hpos s).mpr hs.1, fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ := (RosatiSpace.of t hstar hpos).surjective x
   rw [RCLike.re_to_real, RosatiSpace.lmul_apply, RosatiSpace.inner_of]
   rcases eq_or_ne x 0 with rfl | hx <;> [simp; exact (hs.2 x hx).le]
@@ -379,7 +407,8 @@ theorem isRosatiPositive_of_isPositive_lmul_of_injective (t : E →ₗ[ℝ] ℝ)
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {s : E}
     (hsPos : (RosatiSpace.lmul t hstar hpos s).IsPositive)
     (hinj : Function.Injective (RosatiSpace.lmul t hstar hpos s)) : IsRosatiPositive t s := by
-  refine ⟨(isSymmetric_lmul_iff t hcyc hstar hpos s).mp hsPos.isSymmetric, fun x hx ↦ ?_⟩
+  refine ⟨(RosatiSpace.isSymmetric_lmul_iff t hcyc hstar hpos s).mp hsPos.isSymmetric,
+    fun x hx ↦ ?_⟩
   have hne : RosatiSpace.of t hstar hpos x ≠ 0 :=
     fun h ↦ hx ((RosatiSpace.of t hstar hpos).injective (by simpa using h))
   refine lt_of_le_of_ne (by simpa [RosatiSpace.lmul_apply, RosatiSpace.inner_of] using

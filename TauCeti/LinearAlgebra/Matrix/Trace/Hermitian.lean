@@ -55,7 +55,7 @@ theorem trace_vecMulVec_mul_mul_conjTranspose_mul_eq_zero_of_conjTranspose_eq_ne
   have h := LinearMap.comp_traceLinearMap_vecMulVec_mul_mul_conjTranspose_mul
     (rePart := (LinearMap.id : R →ₗ[R] R)) mul_comm A B v v
   simp only [star_trivial, LinearMap.id_comp, Matrix.traceLinearMap_apply] at h
-  rw [h, dotProduct_mulVec_self_eq_zero_of_skewHermitian hA v, mul_zero, LinearMap.id_apply]
+  rw [h, dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg hA v, mul_zero, LinearMap.id_apply]
 
 /-- For a skew-Hermitian matrix `Aᴴ = -A` on a nonempty finite index type over a nontrivial
 commutative ring with trivial star and torsion-free addition, and any matrix `B`, there exists a
