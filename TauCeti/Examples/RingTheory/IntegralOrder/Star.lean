@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.IntegralOrder.Maximal
-public import TauCeti.RingTheory.IntegralOrder.Star
+public import TauCeti.RingTheory.IntegralOrder.Star.Basic
 public import Mathlib.Algebra.QuadraticAlgebra.Integral
 
 /-!

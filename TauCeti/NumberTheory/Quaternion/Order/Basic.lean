@@ -87,14 +87,7 @@ theorem star_mem_of_isIntegral [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
     {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} {x : ℍ[F,c₁,c₂,c₃]}
     (hint : IsIntegral R x) (hx : x ∈ Λ) :
     star x ∈ Λ := by
-  -- Transport the integrality witness along the equal coefficient maps of the scalar towers.
-  have hint' : @IsIntegral R ℍ[F,c₁,c₂,c₃] _ _ QuaternionAlgebra.instAlgebra x :=
-    @IsIntegral.map_of_comp_eq R ℍ[F,c₁,c₂,c₃] R ℍ[F,c₁,c₂,c₃] _ _ _ _ alg
-      QuaternionAlgebra.instAlgebra (RingHom.id R) (RingHom.id ℍ[F,c₁,c₂,c₃]) (by
-      simp only [RingHom.comp_id, RingHom.id_comp]
-      rw [IsScalarTower.algebraMap_eq R F,
-        @IsScalarTower.algebraMap_eq R F ℍ[F,c₁,c₂,c₃] _ _ _ _ _ alg tower]) x hint
-  obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint'
+  obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
   have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
     rw [IsScalarTower.algebraMap_apply R F, ht, coe_algebraMap, ← self_add_star',
       add_sub_cancel_left]

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
-public import TauCeti.RingTheory.IntegralOrder.Star
+public import TauCeti.RingTheory.IntegralOrder.Star.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Index
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.RingTheory.Ideal.Extended
@@ -18,7 +18,11 @@ import TauCeti.RingTheory.Ideal.Extended
 
 The unitary elements in a star-order form a subgroup of the ambient unitary group. Over a ring
 with finite quotients, the unitary subgroups of any two star-orders have finite relative index.
-The proof adapts the argument for quaternion orders in Voight, *Quaternion algebras*, §38.3.1.
+In particular, nested star-orders give a finite-index inclusion of unitary groups.
+
+## References
+
+* J. Voight, *Quaternion algebras*, §38.3.1.
 -/
 
 public section
@@ -35,17 +39,28 @@ def unitarySubgroup (O : StarOrder R F E) : Subgroup (unitary E) where
   carrier := {x | (x : E) ∈ O}
   one_mem' := one_mem O
   mul_mem' := mul_mem
-  inv_mem' := O.star_mem'
+  inv_mem' := by
+    intro x hx
+    rw [Set.mem_ofPred_eq] at hx
+    rw [← Unitary.star_eq_inv, Set.mem_ofPred_eq, Unitary.coe_star]
+    exact O.star_mem' hx
+
+/-- The carrier of the unitary subgroup is the preimage of the order in the ambient unitary
+group. -/
+theorem unitarySubgroup_def (O : StarOrder R F E) :
+    (O.unitarySubgroup : Set (unitary E)) = Subtype.val ⁻¹' (O : Set E) :=
+  (rfl)
 
 /-- An ambient unitary element belongs to the subgroup exactly when it belongs to the order. -/
 @[simp]
 theorem mem_unitarySubgroup (O : StarOrder R F E) {x : unitary E} :
-    x ∈ O.unitarySubgroup ↔ (x : E) ∈ O :=
-  Iff.rfl
+    x ∈ O.unitarySubgroup ↔ (x : E) ∈ O := by
+  rw [← SetLike.mem_coe, unitarySubgroup_def, Set.mem_preimage]
+  rfl
 
 /-- Inclusion of star-orders induces inclusion of their unitary subgroups. -/
 theorem unitarySubgroup_mono (h : O ≤ P) : O.unitarySubgroup ≤ P.unitarySubgroup :=
-  fun _ hx => h hx
+  fun _ hx => (mem_unitarySubgroup P).mpr (h ((mem_unitarySubgroup O).mp hx))
 
 /-- Over a ring with finite quotients, the unitary subgroups of any two star-orders have finite
 relative index. For nested star-orders the smaller unitary subgroup thus has finite index in
@@ -62,6 +77,7 @@ theorem unitarySubgroup_isFiniteRelIndex {K : Type*} [Field K] [Algebra R K]
     intro v _
     rw [Subalgebra.coe_toSubmodule, O.isOrder.span_eq_top]
     trivial)
+  simp only [Subalgebra.mem_toSubmodule] at hrΓ
   have hr0 : r ≠ 0 := nonZeroDivisors.ne_zero hr
   -- Reduce the unitary subgroup of Γ into the units of the finite quotient Γ / rΓ.
   have : Finite (R ⧸ Ideal.span {r}) :=
@@ -93,7 +109,7 @@ theorem unitarySubgroup_isFiniteRelIndex {K : Type*} [Field K] [Algebra R K]
     have hx' : inclusion x - 1 ∈ J := Ideal.Quotient.eq.mp hxquot
     have hmem := Λ.mem_of_sub_one_mem_map_algebraMap hrΓ (inclusion x) hx'
     rw [inclusion_coe] at hmem
-    exact (mem_unitarySubgroup O).2 (mem_toSubalgebra.mp hmem)
+    exact Subgroup.mem_subgroupOf.mpr ((mem_unitarySubgroup O).mpr (mem_toSubalgebra.mp hmem))
   rw [Subgroup.isFiniteRelIndex_iff_finiteIndex]
   exact Subgroup.finiteIndex_of_le hker
 

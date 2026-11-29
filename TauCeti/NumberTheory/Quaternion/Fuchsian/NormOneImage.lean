@@ -44,19 +44,28 @@ def normOneImage (hΛ : IntegralOrder.IsOrder k Λ) : Subgroup (PSL(2, ℝ)) :=
   (StarOrder.ofSubalgebra Λ hΛ fun _ hx => hΛ.star_mem hx).unitarySubgroup.map
     ((QuotientGroup.mk' (Subgroup.center (SL(2, ℝ)))).comp S.unitaryToSpecialLinear)
 
+/-- The projective norm-one image is the map of the order's unitary subgroup along the real
+splitting into `SL(2, ℝ)` followed by the quotient to `PSL(2, ℝ)`. -/
+theorem normOneImage_def (hΛ : IntegralOrder.IsOrder k Λ) :
+    S.normOneImage hΛ =
+      (StarOrder.ofSubalgebra Λ hΛ fun _ hx => hΛ.star_mem hx).unitarySubgroup.map
+        ((QuotientGroup.mk' (Subgroup.center (SL(2, ℝ)))).comp S.unitaryToSpecialLinear) :=
+  (rfl)
+
 /-- An element of `PSL(2, ℝ)` belongs to the projective norm-one image exactly when it has a
 norm-one quaternion representative belonging to the order. -/
 @[simp]
 theorem mem_normOneImage (hΛ : IntegralOrder.IsOrder k Λ) {g : PSL(2, ℝ)} :
     g ∈ S.normOneImage hΛ ↔ ∃ x : unitary ℍ[k,a,b], (x : ℍ[k,a,b]) ∈ Λ ∧
       QuotientGroup.mk (S.unitaryToSpecialLinear x) = g := by
-  simp only [normOneImage, Subgroup.mem_map, StarOrder.mem_unitarySubgroup,
+  simp only [normOneImage_def, Subgroup.mem_map, StarOrder.mem_unitarySubgroup,
     StarOrder.mem_ofSubalgebra, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
 /-- Inclusion of quaternion orders induces inclusion of their projective norm-one images. -/
 theorem normOneImage_mono (hΛ : IntegralOrder.IsOrder k Λ) (hΓ : IntegralOrder.IsOrder k Γ)
-    (h : Λ ≤ Γ) : S.normOneImage hΛ ≤ S.normOneImage hΓ :=
-  Subgroup.map_mono (StarOrder.unitarySubgroup_mono
+    (h : Λ ≤ Γ) : S.normOneImage hΛ ≤ S.normOneImage hΓ := by
+  rw [normOneImage_def, normOneImage_def]
+  exact Subgroup.map_mono (StarOrder.unitarySubgroup_mono
     (O := StarOrder.ofSubalgebra Λ hΛ fun _ hx => hΛ.star_mem hx)
     (P := StarOrder.ofSubalgebra Γ hΓ fun _ hx => hΓ.star_mem hx)
     (StarOrder.toSubalgebra_le_toSubalgebra.mp (by
@@ -67,8 +76,9 @@ have finite relative index. For nested orders this is the finiteness of the inde
 image in the larger one. -/
 theorem normOneImage_isFiniteRelIndex [Ring.HasFiniteQuotients R]
     (hΛ : IntegralOrder.IsOrder k Λ) (hΓ : IntegralOrder.IsOrder k Γ) :
-    (S.normOneImage hΛ).IsFiniteRelIndex (S.normOneImage hΓ) :=
-  (StarOrder.unitarySubgroup_isFiniteRelIndex
+    (S.normOneImage hΛ).IsFiniteRelIndex (S.normOneImage hΓ) := by
+  rw [normOneImage_def, normOneImage_def]
+  exact (StarOrder.unitarySubgroup_isFiniteRelIndex
     (StarOrder.ofSubalgebra Λ hΛ fun _ hx => hΛ.star_mem hx)
     (StarOrder.ofSubalgebra Γ hΓ fun _ hx => hΓ.star_mem hx)).map _
 
