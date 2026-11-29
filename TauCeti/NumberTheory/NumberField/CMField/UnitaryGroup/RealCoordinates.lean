@@ -111,6 +111,9 @@ def realCoord : (InfinitePlace E × n → ℂ) ≃ₜ+ (n → InfiniteAdeleRing 
             { toEquiv := (Φ.completionRingEquiv w).symm.toEquiv
               continuous_toFun := Φ.continuous_completionRingEquiv_symm w
               continuous_invFun := by
+                -- The inverse of `RingEquiv.symm.toEquiv` reduces to the original ring
+                -- equivalence; `change` exposes that map in this anonymous homeomorphism,
+                -- before an evaluation lemma for the homeomorphism can be stated.
                 change Continuous fun z ↦ Φ.completionRingEquiv w z
                 simp_rw [CMType.completionRingEquiv_apply]
                 exact Φ.continuous_completionEmbedding w }))

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.Topology.Homeomorph.Pi
 
 /-!
 # Topology of the adele ring of a number field
@@ -282,18 +283,11 @@ noncomputable def adelicVectorEquiv (n : Type*) :
     (n → InfiniteAdeleRing K) × (n → IsDedekindDomain.FiniteAdeleRing R K) ≃ₜ+
       (n → AdeleRing R K) :=
   ContinuousAddEquiv.mk'
-    { toEquiv := (Equiv.arrowProdEquivProdArrow n
-          (fun _ ↦ InfiniteAdeleRing K) (fun _ ↦ IsDedekindDomain.FiniteAdeleRing R K)).symm
-      continuous_toFun := by
-        rw [Equiv.toFun_as_coe]
-        exact continuous_pi fun i ↦ by
-          simp only [Equiv.arrowProdEquivProdArrow_symm_apply]
-          fun_prop
-      continuous_invFun := by
-        rw [Equiv.invFun_as_coe, Equiv.symm_symm,
-          funext (Equiv.arrowProdEquivProdArrow_apply _ _ _)]
-        fun_prop }
-    (fun _ _ ↦ rfl)
+    (Homeomorph.arrowProdHomeomorphProdArrow (fun _ : n ↦ InfiniteAdeleRing K)
+      (fun _ ↦ IsDedekindDomain.FiniteAdeleRing R K)).symm
+    (fun x y ↦ by
+      simp only [Homeomorph.arrowProdHomeomorphProdArrow_symm_apply]
+      rfl)
 
 variable {R K}
 
@@ -301,19 +295,21 @@ variable {R K}
 @[simp]
 theorem adelicVectorEquiv_apply {n : Type*}
     (x : (n → InfiniteAdeleRing K) × (n → IsDedekindDomain.FiniteAdeleRing R K)) (i : n) :
-    adelicVectorEquiv R K n x i = (x.1 i, x.2 i) :=
-  (rfl)
+    adelicVectorEquiv R K n x i = (x.1 i, x.2 i) := by
+  simp [adelicVectorEquiv, ContinuousAddEquiv.mk']
 
 /-- The infinite components of the inverse of `adelicVectorEquiv` are those of the adeles. -/
 @[simp]
 theorem adelicVectorEquiv_symm_apply_fst {n : Type*} (x : n → AdeleRing R K) (i : n) :
-    ((adelicVectorEquiv R K n).symm x).1 i = (x i).1 :=
-  (rfl)
+    ((adelicVectorEquiv R K n).symm x).1 i = (x i).1 := by
+  simpa only [adelicVectorEquiv_apply] using
+    congrArg (fun y ↦ (y i).1) ((adelicVectorEquiv R K n).apply_symm_apply x)
 
 /-- The finite components of the inverse of `adelicVectorEquiv` are those of the adeles. -/
 @[simp]
 theorem adelicVectorEquiv_symm_apply_snd {n : Type*} (x : n → AdeleRing R K) (i : n) :
-    ((adelicVectorEquiv R K n).symm x).2 i = (x i).2 :=
-  (rfl)
+    ((adelicVectorEquiv R K n).symm x).2 i = (x i).2 := by
+  simpa only [adelicVectorEquiv_apply] using
+    congrArg (fun y ↦ (y i).2) ((adelicVectorEquiv R K n).apply_symm_apply x)
 
 end TauCeti
