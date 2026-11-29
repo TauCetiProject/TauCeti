@@ -118,7 +118,7 @@ private lemma sum_Ico_inv_sin_split {q : ℕ} (hq : 4 ≤ q) :
   rw [Nat.cast_one, mul_one, hsin_end]
   ring
 
-/-- Upper bound on `log (tan (3π / (4q)))⁻¹` for `q ≥ 4` via `TauCeti.log_inv_tan_lt_neg_log`. -/
+/-- Upper bound on `log (tan (3π / (4q)))⁻¹` for `q ≥ 4`. -/
 private lemma log_tan_three_pi_div_four_mul_lt {q : ℕ} (hq : 4 ≤ q) :
     log (tan (3 * π / (4 * q)))⁻¹ < log q + log (4 / π) - log 3 := by
   have hqpos : (0 : ℝ) < q := by positivity
@@ -127,7 +127,10 @@ private lemma log_tan_three_pi_div_four_mul_lt {q : ℕ} (hq : 4 ≤ q) :
     have hq4 : (4 : ℝ) ≤ q := by exact_mod_cast hq
     rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
     nlinarith [pi_pos]
-  refine (log_inv_tan_lt_neg_log ht_pos ht_lt).trans_eq ?_
+  have hlt : log (tan (3 * π / (4 * q)))⁻¹ < -log (3 * π / (4 * q)) := by
+    simpa only [Real.log_inv, neg_lt_neg_iff] using
+      Real.log_lt_log ht_pos (Real.lt_tan ht_pos ht_lt)
+  refine hlt.trans_eq ?_
   rw [log_div (by positivity) (by positivity), log_mul (by norm_num) pi_ne_zero,
     log_mul (by norm_num) hqpos.ne', log_div (by norm_num) pi_ne_zero]
   ring

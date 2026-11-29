@@ -159,14 +159,6 @@ theorem norm_expTwoPiI_sub_one (α : ℝ) : ‖expTwoPiI α - 1‖ = 2 * |Real.s
   rw [norm_sub_rev, expTwoPiI_def, UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul, abs_mul,
     abs_two]
 
-/-- Normalizing the phase of `e(α)` to match Mathlib's `Complex.exp_ofReal_mul_I` API. -/
-theorem expTwoPiI_eq_exp_ofReal_mul_I (α : ℝ) :
-    expTwoPiI α = Complex.exp (((2 * π * α : ℝ) : ℂ) * I) := by
-  rw [expTwoPiI_def]
-  congr 1
-  push_cast
-  ring
-
 /-- Mathlib's `ZMod.stdAddChar` evaluated at an integer `k` is `e(k / q)`. -/
 theorem stdAddChar_intCast_eq_expTwoPiI {q : ℕ} [NeZero q] (k : ℤ) :
     ZMod.stdAddChar (k : ZMod q) = expTwoPiI ((k : ℝ) / q) := by
@@ -199,17 +191,19 @@ theorem stdAddChar_intCast_mul {q : ℕ} [NeZero q] (n : ℤ) (b : ZMod q) :
 `cos (2 * π * b * n / q)`. -/
 theorem re_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
     (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).re = Real.cos (2 * π * b * n / q) := by
-  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_re]
-  congr 1
-  ring
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_def,
+    show 2 * (π : ℂ) * I * (((b : ℝ) * n / q : ℝ) : ℂ) = ((2 * π * b * n / q : ℝ) : ℂ) * I by
+      push_cast; ring,
+    Complex.exp_ofReal_mul_I_re]
 
 /-- The imaginary part of `ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))` is
 `sin (2 * π * b * n / q)`. -/
 theorem im_stdAddChar_intCast_mul_natCast {q : ℕ} [NeZero q] (n : ℤ) (b : ℕ) :
     (ZMod.stdAddChar ((n : ZMod q) * (b : ZMod q))).im = Real.sin (2 * π * b * n / q) := by
-  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_eq_exp_ofReal_mul_I, Complex.exp_ofReal_mul_I_im]
-  congr 1
-  ring
+  rw [stdAddChar_intCast_mul_natCast, expTwoPiI_def,
+    show 2 * (π : ℂ) * I * (((b : ℝ) * n / q : ℝ) : ℂ) = ((2 * π * b * n / q : ℝ) : ℂ) * I by
+      push_cast; ring,
+    Complex.exp_ofReal_mul_I_im]
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/
 theorem integral_expTwoPiI_intCast (m : ℤ) :
