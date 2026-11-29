@@ -126,26 +126,23 @@ theorem _root_.AddChar.gaussSum_pow_mem_algebraAdjoin {F R : Type*} [Field F] [F
     [CommRing R] [IsDomain R] {χ : MulChar F R} (ψ : AddChar F R) {m : ℕ} [NeZero m]
     (hχ : χ ^ m = 1) {μ : R} (hμ : IsPrimitiveRoot μ m) :
     gaussSum χ ψ ^ m ∈ Algebra.adjoin ℤ {μ} := by
-  -- Reduce to `m = orderOf χ`, with the primitive root `ν = μ ^ a` for `m = orderOf χ * a`.
+  -- Reduce to the power `orderOf χ`, with `m = orderOf χ * a`.
   obtain ⟨a, ha⟩ := orderOf_dvd_of_pow_eq_one hχ
-  have hν : IsPrimitiveRoot (μ ^ a) (orderOf χ) := hμ.pow (NeZero.pos m) (by rw [ha, mul_comm])
-  have hle : Algebra.adjoin ℤ {μ ^ a} ≤ Algebra.adjoin ℤ {μ} := Algebra.adjoin_le <|
-    Set.singleton_subset_iff.mpr (Subalgebra.pow_mem _ (Algebra.self_mem_adjoin_singleton ℤ μ) a)
   rw [ha, pow_mul]
-  refine Subalgebra.pow_mem _ (hle ?_) a
-  have : NeZero (orderOf χ) := ⟨χ.orderOf_pos.ne'⟩
+  refine Subalgebra.pow_mem _ ?_ a
   rcases eq_or_ne ψ 1 with rfl | hψ
   · refine Subalgebra.pow_mem _ (Subalgebra.sum_mem _ fun x _ ↦ ?_) _
     rw [one_apply, mul_one]
-    exact MulChar.apply_mem_algebraAdjoin hν x
-  rcases (Nat.one_le_iff_ne_zero.mpr (NeZero.ne (orderOf χ))).eq_or_lt with h | h
+    exact MulChar.apply_mem_algebraAdjoin_of_pow_eq_one hχ hμ x
+  rcases (Nat.one_le_iff_ne_zero.mpr χ.orderOf_pos.ne').eq_or_lt with h | h
   · -- For `χ = 1` the Gauss sum is `-1`.
     rw [← h, pow_one, orderOf_eq_one_iff.mp h.symm, gaussSum_one_left hψ]
     exact Subalgebra.neg_mem _ (Subalgebra.one_mem _)
   · rw [gaussSum_pow_eq_prod_jacobiSum h (AddChar.IsPrimitive.of_ne_one hψ)]
-    refine Subalgebra.mul_mem _ (Subalgebra.mul_mem _ (MulChar.apply_mem_algebraAdjoin hν _)
-      (Subalgebra.natCast_mem _ _)) (Subalgebra.prod_mem _ fun i _ ↦ ?_)
-    refine jacobiSum_mem_algebraAdjoin_of_pow_eq_one (pow_orderOf_eq_one χ) ?_ hν
-    rw [← pow_mul, mul_comm, pow_mul, pow_orderOf_eq_one, one_pow]
+    refine Subalgebra.mul_mem _ (Subalgebra.mul_mem _
+      (MulChar.apply_mem_algebraAdjoin_of_pow_eq_one hχ hμ _) (Subalgebra.natCast_mem _ _))
+      (Subalgebra.prod_mem _ fun i _ ↦ ?_)
+    exact jacobiSum_mem_algebraAdjoin_of_pow_eq_one hχ
+      (by rw [← pow_mul, mul_comm, pow_mul, hχ, one_pow]) hμ
 
 end TauCeti
