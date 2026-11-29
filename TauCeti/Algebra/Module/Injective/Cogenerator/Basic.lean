@@ -135,18 +135,11 @@ theorem ker_lcomp_subtype_le_iff_ge_of_forall_isMaximal
     ker (N.subtype.lcomp S E) ≤ ker (P.subtype.lcomp S E) ↔ P ≤ N := by
   constructor
   · intro h x hx
-    have hz : (LinearMap.applyₗ : (M ⧸ N) →ₗ[R] ((M ⧸ N) →ₗ[R] E) →ₗ[R] E)
-        (N.mkQ x) = 0 := by
-      ext f
-      have hf : f.comp N.mkQ ∈ ker (N.subtype.lcomp S E) := by
-        simp only [LinearMap.mem_ker, lcomp_apply']
-        ext y
-        simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.subtype_apply,
-          (Submodule.Quotient.mk_eq_zero N).mpr y.property, map_zero, LinearMap.zero_apply]
-      have hp := LinearMap.congr_fun (h hf) ⟨x, hx⟩
-      simpa using hp
-    have := injective_applyₗ_of_forall_isMaximal hE (M := M ⧸ N)
-    exact (Submodule.Quotient.mk_eq_zero N).mp (this (hz.trans (map_zero _).symm))
+    by_contra hxN
+    obtain ⟨ψ, hψx, hψN⟩ := exists_apply_ne_zero_of_notMem hE hxN
+    have hψker : ψ ∈ ker (N.subtype.lcomp S E) := LinearMap.mem_ker.mpr <|
+      LinearMap.ext fun y ↦ hψN y y.property
+    exact hψx (LinearMap.congr_fun (h hψker) ⟨x, hx⟩)
   · intro h f hf
     apply LinearMap.ext
     intro x

@@ -47,9 +47,7 @@ theorem primaryComponent_eq_top_of_isArtinian (I : Ideal R) [IsArtinian R M]
   refine top_unique fun x _ ↦ ?_
   let f := LinearMap.toSpanSingleton R M x
   let K : Ideal R := LinearMap.ker f
-  have : IsArtinian R (R ⧸ K) :=
-    isArtinian_of_injective ((LinearMap.range f).subtype.comp f.quotKerEquivRange.toLinearMap)
-      (Subtype.val_injective.comp f.quotKerEquivRange.injective)
+  have : IsArtinian R (R ⧸ K) := isArtinian_of_linearEquiv f.quotKerEquivRange.symm
   have : IsArtinianRing (R ⧸ K) := isArtinian_of_tower R ‹IsArtinian R (R ⧸ K)›
   obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson (R ⧸ K)
   have hle : I.map (Ideal.Quotient.mk K) ≤ Ring.jacobson (R ⧸ K) := by
