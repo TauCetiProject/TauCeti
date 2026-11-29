@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.Basic
 import TauCeti.Analysis.Normed.Operator.EssentialLimit
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -53,14 +54,18 @@ namespace EvolutionSpace
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ι : V →L[ℝ] H} {a b : ℝ}
 
+omit [CompleteSpace V] in
 /-- **Blow-up in the energy space.** Let `V` be reflexive and let `u` be an element of the energy
 space `L²(a, b; V) ∩ H¹(a, b; V*)` whose initial value `u(a) ∈ H`, the value at `a` of its
 continuous representative, is not of the form `ι v`. Then `‖u(t)‖_V → ∞` as `t → a⁺`, outside a
-null set. -/
+null set. Completeness of `V`, needed to state that `u` has a continuous representative, follows
+from reflexivity (`TauCeti.completeSpace_of_surjective_inclusionInDoubleDual`). -/
 theorem tendsto_norm_value_atTop (hV : Function.Surjective (inclusionInDoubleDual ℝ V))
     (hab : a < b) (u : EvolutionSpace ι a b)
-    (hu : toContinuousMap hab u ⟨a, left_mem_Icc.2 hab.le⟩ ∉ range ι) :
+    (hu : letI := completeSpace_of_surjective_inclusionInDoubleDual hV
+      toContinuousMap hab u ⟨a, left_mem_Icc.2 hab.le⟩ ∉ range ι) :
     Tendsto (fun t ↦ ‖value u t‖) (𝓝[>] a ⊓ ae volume) atTop :=
+  letI := completeSpace_of_surjective_inclusionInDoubleDual hV
   tendsto_norm_atTop_of_eventuallyEq_of_notMem_range hV
     ((toContinuousMap hab u).continuous.comp continuous_projIcc).continuousWithinAt
     ((value_ae_eq_toContinuousMap hab u).filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hab))
