@@ -99,8 +99,6 @@ measure: `L_X (a * b) = L_X a * b`. -/
 theorem leftDeriv_convolution [μ.IsMulLeftInvariant]
     (a b : LieTestFunction I G) (X : GroupLieAlgebra I G) :
     leftDeriv X (convolution μ a b) = convolution μ (leftDeriv X a) b := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have hi : I.IsInteriorPoint (1 : G) := ContMDiffMul.isInteriorPoint (n := ∞) (by simp) 1
   obtain ⟨γ, hγ₀, hγ, hvel⟩ := Manifold.exists_contMDiffAt_curveVelocity_eq (n := 1) 1 hi X 0
   have hcurve (c : LieTestFunction I G) (y : G) :
@@ -113,30 +111,31 @@ theorem leftDeriv_convolution [μ.IsMulLeftInvariant]
       ← leftDeriv_apply, leftDeriv_rightTranslate] at hd
     simpa only [Function.comp_def, rightTranslate_apply, one_mul] using hd
   ext g
-  let f : ℝ → G → ℂ := fun t x ↦ a (γ t * x) * b (x⁻¹ * g)
+  let c := leftTranslate g (inversion b)
+  have hc (x : G) : c x = b (x⁻¹ * g) := by
+    simp only [c, leftTranslate_apply, inversion_apply, mul_inv_rev, inv_inv]
+  let f : ℝ → G → ℂ := fun t x ↦ a (γ t * x) * c x
   have hf (x : G) : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, ℂ) 1 (uncurry f) (0, x) := by
     have ha := a.contMDiff.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
-    have hb := b.contMDiff.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
+    have hc' := c.contMDiff.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)
     have hab := ((ContinuousLinearMap.mul ℝ ℂ).contMDiff.contMDiffAt.comp (0, x)
       (ha.contMDiffAt.comp (0, x)
         ((hγ.comp (0, x) contMDiff_fst.contMDiffAt).mul contMDiff_snd.contMDiffAt))).clm_apply
-      (hb.comp (contMDiff_snd.inv.mul (contMDiff_const (c := g)))).contMDiffAt
+      (hc'.comp contMDiff_snd).contMDiffAt
     simpa only [uncurry_def, Function.comp_apply, Pi.mul_apply, ContinuousLinearMap.mul_apply']
       using hab
-  let K : Set G := (fun y ↦ g * y⁻¹) '' tsupport b
-  have hK : IsCompact K := b.hasCompactSupport.isCompact.image (by fun_prop)
-  have hKb {x : G} (hx : x ∉ K) : x⁻¹ * g ∉ tsupport b := fun h ↦ hx ⟨_, h, by group⟩
+  have hK := c.hasCompactSupport.isCompact
   have hderiv := hK.hasDerivAt_parametric_integral (μ := μ) (t₀ := 0) (f := f)
-    hK.isClosed.measurableSet hK.measure_lt_top.ne (fun x _ ↦ hf x)
-    (.of_forall fun t x hx ↦ by simp only [f, image_eq_zero_of_notMem_tsupport (hKb hx), mul_zero])
-  have hfx (x : G) : deriv (fun s ↦ f s x) 0 = leftDeriv X a x * b (x⁻¹ * g) :=
-    ((hcurve a x).mul_const (b (x⁻¹ * g))).deriv
-  simp only [hfx] at hderiv
+    (isClosed_tsupport _).measurableSet hK.measure_lt_top.ne (fun x _ ↦ hf x)
+    (.of_forall fun t x hx ↦ by simp only [f, image_eq_zero_of_notMem_tsupport hx, mul_zero])
+  have hfx (x : G) : deriv (fun s ↦ f s x) 0 = leftDeriv X a x * c x :=
+    ((hcurve a x).mul_const (c x)).deriv
+  simp only [hfx, hc] at hderiv
   refine (hcurve (convolution μ a b) g).unique ?_
   have hconv (t : ℝ) : convolution μ a b (γ t * g) = ∫ x, f t x ∂μ := by
     have ht := congrArg (fun c : LieTestFunction I G ↦ c g)
       (leftTranslate_convolution μ (γ t)⁻¹ a b)
-    simpa only [leftTranslate_apply, inv_inv, convolution_apply, f] using ht
+    simpa only [leftTranslate_apply, inv_inv, convolution_apply, f, hc] using ht
   rwa [funext hconv, convolution_apply]
 
 omit [CompleteSpace E] [I.Boundaryless] in

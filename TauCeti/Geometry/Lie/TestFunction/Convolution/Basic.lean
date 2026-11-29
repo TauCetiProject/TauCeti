@@ -189,8 +189,7 @@ theorem leftTranslate_convolution (y : G) (a b : LieTestFunction I G) :
     by_contra h
     -- A non-AE-measurable pushforward would force `μ` to be a Dirac measure.
     have hdirac := hmap.symm.trans (Measure.map_of_not_aemeasurable_of_ne_zero h hμ)
-    have := I.t2Space_of_lieGroup ∞ (G := G)
-    have : MeasurableSingletonClass G := ⟨fun _ ↦ isClosed_singleton.measurableSet⟩
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     exact h (hdirac ▸ aemeasurable_dirac)
   have hint := (integrable_mul_inv_mul μ (leftTranslate y a) b g).aestronglyMeasurable
   rw [← hmap] at hint
