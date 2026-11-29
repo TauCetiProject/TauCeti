@@ -135,12 +135,6 @@ theorem torusMatrix_one : torusMatrix 1 = 1 := by
   fin_cases i <;> simp
 
 @[simp]
-theorem torusMatrix_neg_one : torusMatrix (-1) = -1 := by
-  rw [torusMatrix]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-@[simp]
 theorem torusMatrix_mul (z w : Circle) :
     torusMatrix (z * w) = torusMatrix z * torusMatrix w := by
   rw [torusMatrix, torusMatrix, torusMatrix, Matrix.diagonal_mul_diagonal]

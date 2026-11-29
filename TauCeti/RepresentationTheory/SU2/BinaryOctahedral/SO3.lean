@@ -89,10 +89,12 @@ theorem toSO3_binaryDihedralRotation_four :
   refine Subtype.ext ?_
   rw [coe_cubeRotationToSpecialOrthogonalGroup, hA, binaryDihedralRotation_def, coe_toSO3_torusHom]
   have hz : ((ZMod.toCircle (1 : ZMod (2 * 4)) : ℂ) ^ 2) = Complex.I := by
-    rw [ZMod.coe_toCircle_one_two_mul, sq, ← Complex.exp_add,
-      show (Real.pi : ℂ) * Complex.I / ((4 : ℕ) : ℂ) +
-        (Real.pi : ℂ) * Complex.I / ((4 : ℕ) : ℂ) = Real.pi / 2 * Complex.I by push_cast; ring,
-      Complex.exp_pi_div_two_mul_I]
+    rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one,
+      ZMod.coe_toCircle_natCast_two_mul]
+    conv_rhs => rw [← Complex.exp_pi_div_two_mul_I]
+    congr 1
+    push_cast
+    ring
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hz]
 
@@ -179,6 +181,52 @@ theorem binaryOctahedralMapToSO3EquivPerm_apply_cubeRotationToSpecialOrthogonalG
   binaryOctahedralMapToSO3EquivPerm.eq_symm_apply.mp <| Subtype.ext <|
     ((coe_binaryOctahedralMapToSO3EquivPerm_symm_apply (cubeRotationEquiv A)).trans
       (by rw [MulEquiv.symm_apply_apply])).symm
+
+/-- Applying `binaryOctahedralMapToSO3EquivPerm` to the `SO(3)` image of
+`binaryDihedralRotation 4` returns
+`cubeRotationEquiv (cubeEdgeHalfTurn * cubeFaceQuarterTurn * cubeEdgeHalfTurn)`. -/
+@[simp]
+theorem binaryOctahedralMapToSO3EquivPerm_apply_toSO3_binaryDihedralRotation_four
+    (h : toSO3 (binaryDihedralRotation 4) ∈ binaryOctahedralSubgroup.map toSO3 :=
+      toSO3_mem_map_toSO3_binaryOctahedralSubgroup_iff.mpr
+        binaryDihedralRotation_four_mem_binaryOctahedralSubgroup) :
+    binaryOctahedralMapToSO3EquivPerm ⟨toSO3 (binaryDihedralRotation 4), h⟩ =
+      cubeRotationEquiv (cubeEdgeHalfTurn * cubeFaceQuarterTurn * cubeEdgeHalfTurn) := by
+  have hmem : cubeRotationToSpecialOrthogonalGroup ℝ
+      (cubeEdgeHalfTurn * cubeFaceQuarterTurn * cubeEdgeHalfTurn) ∈
+        binaryOctahedralSubgroup.map toSO3 :=
+    toSO3_binaryDihedralRotation_four ▸ h
+  calc
+    binaryOctahedralMapToSO3EquivPerm ⟨toSO3 (binaryDihedralRotation 4), h⟩ =
+        binaryOctahedralMapToSO3EquivPerm
+          ⟨cubeRotationToSpecialOrthogonalGroup ℝ
+            (cubeEdgeHalfTurn * cubeFaceQuarterTurn * cubeEdgeHalfTurn), hmem⟩ :=
+      congrArg binaryOctahedralMapToSO3EquivPerm (Subtype.ext toSO3_binaryDihedralRotation_four)
+    _ = cubeRotationEquiv (cubeEdgeHalfTurn * cubeFaceQuarterTurn * cubeEdgeHalfTurn) :=
+      binaryOctahedralMapToSO3EquivPerm_apply_cubeRotationToSpecialOrthogonalGroup _ hmem
+
+/-- Applying `binaryOctahedralMapToSO3EquivPerm` to the `SO(3)` image of `binaryTetrahedralOmega`
+returns
+`cubeRotationEquiv (cubeFaceQuarterTurn * cubeDiagonalThirdTurn * cubeFaceQuarterTurn⁻¹)`. -/
+@[simp]
+theorem binaryOctahedralMapToSO3EquivPerm_apply_toSO3_binaryTetrahedralOmega
+    (h : toSO3 binaryTetrahedralOmega ∈ binaryOctahedralSubgroup.map toSO3 :=
+      toSO3_mem_map_toSO3_binaryOctahedralSubgroup_iff.mpr
+        binaryTetrahedralOmega_mem_binaryOctahedralSubgroup) :
+    binaryOctahedralMapToSO3EquivPerm ⟨toSO3 binaryTetrahedralOmega, h⟩ =
+      cubeRotationEquiv (cubeFaceQuarterTurn * cubeDiagonalThirdTurn * cubeFaceQuarterTurn⁻¹) := by
+  have hmem : cubeRotationToSpecialOrthogonalGroup ℝ
+      (cubeFaceQuarterTurn * cubeDiagonalThirdTurn * cubeFaceQuarterTurn⁻¹) ∈
+        binaryOctahedralSubgroup.map toSO3 :=
+    toSO3_binaryTetrahedralOmega ▸ h
+  calc
+    binaryOctahedralMapToSO3EquivPerm ⟨toSO3 binaryTetrahedralOmega, h⟩ =
+        binaryOctahedralMapToSO3EquivPerm
+          ⟨cubeRotationToSpecialOrthogonalGroup ℝ
+            (cubeFaceQuarterTurn * cubeDiagonalThirdTurn * cubeFaceQuarterTurn⁻¹), hmem⟩ :=
+      congrArg binaryOctahedralMapToSO3EquivPerm (Subtype.ext toSO3_binaryTetrahedralOmega)
+    _ = cubeRotationEquiv (cubeFaceQuarterTurn * cubeDiagonalThirdTurn * cubeFaceQuarterTurn⁻¹) :=
+      binaryOctahedralMapToSO3EquivPerm_apply_cubeRotationToSpecialOrthogonalGroup _ hmem
 
 instance : Finite (binaryOctahedralSubgroup.map toSO3) :=
   Finite.of_equiv _ binaryOctahedralMapToSO3EquivPerm.symm.toEquiv

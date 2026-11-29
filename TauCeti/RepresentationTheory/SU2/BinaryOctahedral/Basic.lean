@@ -61,10 +61,10 @@ image under the double cover `SU(2) →* SO(3)` with the cube rotation group `S�
 ## Main results
 
 * `TauCeti.SU2.mem_binaryOctahedralCosetCoords_iff` and
-  `TauCeti.SU2.mem_binaryOctahedralCosetCoords_iff_card_support_and_signs`: the two
+  `TauCeti.SU2.mem_binaryOctahedralCosetCoords_iff_card_support_and_abs_le_one`: the two
   characterizations of the 24 scaled coordinates of the second family.
 * `TauCeti.SU2.mem_binaryOctahedralSubgroup_iff_exists_int` and
-  `TauCeti.SU2.mem_binaryOctahedralSubgroup_iff_tetrahedral_coset`:
+  `TauCeti.SU2.mem_binaryOctahedralSubgroup_iff_mem_binaryTetrahedralSubgroup_or_mul_mem`:
   coordinate and coset characterizations of the binary octahedral subgroup.
 * `TauCeti.SU2.binaryOctahedralRep_injective`, `TauCeti.SU2.isInvariantForm_binaryOctahedralRep`,
   `TauCeti.SU2.detRowAlternating_binaryOctahedralRep`, and
@@ -135,41 +135,41 @@ theorem mem_binaryOctahedralCosetCoords_iff {w : Fin 4 → ℤ} :
   simp only [Finset.mem_insert, Finset.mem_singleton]
   omega
 
-/-- **The scaled coordinate vectors are the vectors with exactly two nonzero coordinates, both
-`±1`.** -/
-theorem mem_binaryOctahedralCosetCoords_iff_card_support_and_signs {w : Fin 4 → ℤ} :
+/-- **The scaled coordinate vectors are the vectors with exactly two nonzero coordinates and entries
+of absolute value at most `1`.** -/
+theorem mem_binaryOctahedralCosetCoords_iff_card_support_and_abs_le_one {w : Fin 4 → ℤ} :
     w ∈ binaryOctahedralCosetCoords ↔
-      (Finset.univ.filter fun i => w i ≠ 0).card = 2 ∧ ∀ i, w i = 0 ∨ w i = 1 ∨ w i = -1 := by
-  have hsum (hvals : ∀ i, w i = 0 ∨ w i = 1 ∨ w i = -1) :
+      (Finset.univ.filter fun i => w i ≠ 0).card = 2 ∧ ∀ i, |w i| ≤ 1 := by
+  have hsum (habs : ∀ i, |w i| ≤ 1) :
       ∑ i, w i ^ 2 = ((Finset.univ.filter fun i => w i ≠ 0).card : ℤ) := by
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rcases hvals i with h | h | h <;> simp [h]
+    have hi := abs_le.mp (habs i)
+    rcases (by omega : w i = 0 ∨ w i = 1 ∨ w i = -1) with h | h | h <;> simp [h]
   constructor
   · intro hw
     have hmem := Finset.mem_filter.mp hw
-    have hvals : ∀ i, w i = 0 ∨ w i = 1 ∨ w i = -1 := by
+    have habs : ∀ i, |w i| ≤ 1 := by
       intro i
       have hi := Fintype.mem_piFinset.mp hmem.1 i
       simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+      rw [abs_le]
       omega
-    have hcard := hsum hvals
-    exact ⟨by omega, hvals⟩
-  · rintro ⟨hcard, hvals⟩
-    rw [mem_binaryOctahedralCosetCoords_iff, hsum hvals, hcard]
+    have hcard := hsum habs
+    exact ⟨by omega, habs⟩
+  · rintro ⟨hcard, habs⟩
+    rw [mem_binaryOctahedralCosetCoords_iff, hsum habs, hcard]
     rfl
 
 /-- Each scaled coordinate vector has a coordinate `±1`. -/
 private theorem exists_sq_eq_one_of_mem_binaryOctahedralCosetCoords {w : Fin 4 → ℤ}
     (hw : w ∈ binaryOctahedralCosetCoords) : ∃ i, w i ^ 2 = 1 := by
-  obtain ⟨hcard, hvals⟩ := mem_binaryOctahedralCosetCoords_iff_card_support_and_signs.mp hw
+  obtain ⟨_, habs⟩ := mem_binaryOctahedralCosetCoords_iff_card_support_and_abs_le_one.mp hw
   obtain ⟨i, hi⟩ := Finset.card_pos.mp (by omega :
     0 < (Finset.univ.filter fun i => w i ≠ 0).card)
   have hne : w i ≠ 0 := (Finset.mem_filter.mp hi).2
-  rcases hvals i with h | h | h
-  · exact absurd h hne
-  · exact ⟨i, by simp [h]⟩
-  · exact ⟨i, by simp [h]⟩
+  have hi_abs := abs_le.mp (habs i)
+  rcases (by omega : w i = 1 ∨ w i = -1) with h | h <;> exact ⟨i, by simp [h]⟩
 
 /-! ### Quaternions with coordinates in `ℤ/√2` -/
 
@@ -567,7 +567,7 @@ theorem torusHom_neg_one_mem_binaryOctahedralSubgroup :
 
 /-- **Coset characterization of the binary octahedral subgroup**: an element of `SU(2)` lies in
 `2O` exactly when either `g` or `τ g` lies in `2T`, where `τ = (1 + i) / √2`. -/
-theorem mem_binaryOctahedralSubgroup_iff_tetrahedral_coset {g : SU2} :
+theorem mem_binaryOctahedralSubgroup_iff_mem_binaryTetrahedralSubgroup_or_mul_mem {g : SU2} :
     g ∈ binaryOctahedralSubgroup ↔
       g ∈ binaryTetrahedralSubgroup ∨ binaryDihedralRotation 4 * g ∈ binaryTetrahedralSubgroup := by
   constructor
@@ -691,8 +691,10 @@ private theorem exists_toComplexMatrix_of_mem_binaryOctahedralSubgroup {g : SU2}
       rw [Real.sq_sqrt zero_le_two]
       ring
     rw [hsq]
-    rcases (mem_binaryOctahedralCosetCoords_iff_card_support_and_signs.mp hw).2 0 with
-      h | h | h <;> simp [h]
+    have h0 : |w 0| ≤ 1 :=
+      (mem_binaryOctahedralCosetCoords_iff_card_support_and_abs_le_one.mp hw).2 0
+    have h0' := abs_le.mp h0
+    rcases (by omega : w 0 = -1 ∨ w 0 = 0 ∨ w 0 = 1) with h | h | h <;> simp [h]
 
 /-- **Every element of the binary octahedral subgroup has order dividing `8` or `6`.**
 In unit-quaternion coordinates, `q² = (2 re q) • q - 1`, and `(2 re q)²` takes only the values

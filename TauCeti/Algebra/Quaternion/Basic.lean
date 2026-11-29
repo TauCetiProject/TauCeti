@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Quaternion
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Quaternion.Map
 
 /-!
 # Basic facts about the Hamilton quaternions
 
 This file collects elementary facts about the Hamilton quaternions `ℍ[R]`, and more generally the
-quaternion algebras `ℍ[R,c₁,c₂,c₃]`, over a commutative ring `R` that depend on nothing beyond
-Mathlib's `Mathlib.Algebra.Quaternion`.
+quaternion algebras `ℍ[R,c₁,c₂,c₃]`, over a commutative ring `R` whose statements depend on nothing
+beyond Mathlib's `Mathlib.Algebra.Quaternion`.
 
 ## Main results
 
@@ -97,8 +98,12 @@ theorem exists_mk_div_mul_mk_div {K : Type*} [Field K] {r s e : K} (hrs : r * s 
       ⟨u 0 / e, u 1 / e, u 2 / e, u 3 / e⟩ := by
   set x : ℍ[ℤ] := ⟨v 0, v 1, v 2, v 3⟩ * ⟨w 0, w 1, w 2, w 3⟩
   refine ⟨![x.re, x.imI, x.imJ, x.imK], ?_⟩
-  rw [mk_div_mul_mk_div (⟨v 0, v 1, v 2, v 3⟩ : ℍ[K]) (⟨w 0, w 1, w 2, w 3⟩ : ℍ[K]) r s, hrs]
-  ext <;> simp [x]
+  have h := mk_div_mul_mk_div
+    (Quaternion.map (Int.castRingHom K) ⟨v 0, v 1, v 2, v 3⟩)
+    (Quaternion.map (Int.castRingHom K) ⟨w 0, w 1, w 2, w 3⟩) r s
+  rw [← map_mul (Quaternion.map (Int.castRingHom K)), hrs] at h
+  simp only [re_map, imI_map, imJ_map, imK_map, Int.coe_castRingHom] at h
+  exact h
 
 /-- An integer quaternion `x` with even coordinates gives a quaternion `x / (2 * r)` with
 coordinates in `ℤ / r`. -/
@@ -124,9 +129,12 @@ theorem exists_mk_div_mul_mk_div_of_even_coords {K : Type*} [Field K] [NeZero (2
       ⟨u 0 / e, u 1 / e, u 2 / e, u 3 / e⟩ := by
   obtain ⟨u, hu⟩ := exists_mk_div_two_mul_eq e hx
   refine ⟨u, ?_⟩
-  rw [mk_div_mul_mk_div (⟨v 0, v 1, v 2, v 3⟩ : ℍ[K]) (⟨w 0, w 1, w 2, w 3⟩ : ℍ[K]) r s, hrs,
-    ← hu]
-  ext <;> simp
+  have h := mk_div_mul_mk_div
+    (Quaternion.map (Int.castRingHom K) ⟨v 0, v 1, v 2, v 3⟩)
+    (Quaternion.map (Int.castRingHom K) ⟨w 0, w 1, w 2, w 3⟩) r s
+  rw [← map_mul (Quaternion.map (Int.castRingHom K)), hrs] at h
+  simp only [re_map, imI_map, imJ_map, imK_map, Int.coe_castRingHom] at h
+  exact h.trans hu
 
 /-- If an integer quaternion `p` has all coordinates of the same parity and `q` has even coordinate
 sum, then `p * q` has all coordinates even. -/
