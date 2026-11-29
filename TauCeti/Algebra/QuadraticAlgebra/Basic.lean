@@ -11,7 +11,7 @@ import Mathlib.Algebra.Ring.Parity
 /-!
 # Casts and powers in quadratic algebras
 
-`QuadraticAlgebra.algEquiv_cast_apply` computes Mathlib's indexed `AlgEquiv.cast` by
+`QuadraticAlgebra.algEquivCast_apply` computes Mathlib's indexed `AlgEquiv.cast` by
 preserving both coordinates.
 
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
@@ -26,7 +26,7 @@ namespace QuadraticAlgebra
 /-- Casting along an equality of indices leaves the two coefficients of a quadratic algebra
 element unchanged. -/
 @[simp↓]
-theorem algEquiv_cast_apply {R ι : Type*} [CommSemiring R] {a b : ι → R} {i j : ι}
+theorem algEquivCast_apply {R ι : Type*} [CommSemiring R] {a b : ι → R} {i j : ι}
     (z : QuadraticAlgebra R (a i) (b i)) (h : i = j) :
     AlgEquiv.cast (R := R) (A := fun k ↦ QuadraticAlgebra R (a k) (b k)) h z =
       (⟨z.re, z.im⟩ : QuadraticAlgebra R (a j) (b j)) := by

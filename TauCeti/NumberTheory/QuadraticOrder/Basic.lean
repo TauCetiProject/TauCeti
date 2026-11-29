@@ -258,7 +258,7 @@ def algEquivRat (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
 theorem algEquivRat_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (z : QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) :
     algEquivRat D hD z = ⟨z.re + (D : ℚ) / 2 * z.im, z.im / 2⟩ := by
-  rw [algEquivRat, AlgEquiv.trans_apply, algEquiv_cast_apply]
+  rw [algEquivRat, AlgEquiv.trans_apply, algEquivCast_apply]
   ext <;> simp [invOf_eq_inv, div_eq_mul_inv, mul_comm (2⁻¹ : ℚ)]
 
 /-- Evaluation of the inverse rational change of generator in the two coefficients. -/
@@ -269,7 +269,7 @@ theorem algEquivRat_symm_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
   calc
     _ = (algEquivDiscrZero _ _).symm ⟨z.re, z.im⟩ := by
       apply congrArg _
-      rw [AlgEquiv.symm_apply_eq, algEquiv_cast_apply]
+      rw [AlgEquiv.symm_apply_eq, algEquivCast_apply]
     _ = _ := by ext <;> simp
 
 /-- The rational change of generator sends the integral-model generator to `(D + √D)/2`. -/
