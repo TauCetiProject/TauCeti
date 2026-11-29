@@ -27,8 +27,10 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
 * `NonUnitalStarAlgHom.Homotopy` and `NonUnitalStarAlgHom.Homotopic`: bundled homotopies and the
   homotopy equivalence relation on `A →⋆ₙₐ[𝕜] B`, with `refl`, `symm`, `trans`, `eval`, `compRight`,
   and `compLeft`.
-* `NonUnitalStarAlgHom.Homotopy.eq_zero_of_isIdempotentElem`: in any non-unital normed `⋆`-algebra,
-  a homotopy from `.id` to `0` forces every idempotent element to vanish.
+* `NonUnitalStarAlgHom.Homotopy.apply_eq_zero_iff_of_isIdempotentElem` and
+  `NonUnitalStarAlgHom.Homotopy.eq_zero_of_isIdempotentElem`: homotopic `⋆`-homomorphisms into a
+  non-unital normed ring vanish on the same idempotents, so a homotopy from `.id` to `0` forces
+  every idempotent element to vanish.
 * `TauCeti.StarHomotopyEquiv`: extensional homotopy equivalences between C⋆-algebras (`refl`,
   `symm`, `trans`, `ofStarAlgEquiv`).
 * `TauCeti.IsContractibleCStarAlgebra`: contractibility of a C⋆-algebra (`id` homotopic to `0`),
@@ -216,6 +218,7 @@ theorem symm {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} : Homotopic φ₀ φ₁ → 
 theorem trans {φ₀ φ₁ φ₂ : A →⋆ₙₐ[𝕜] B} :
     Homotopic φ₀ φ₁ → Homotopic φ₁ φ₂ → Homotopic φ₀ φ₂ := fun ⟨H₀⟩ ⟨H₁⟩ => ⟨H₀.trans H₁⟩
 
+/-- Homotopy is an equivalence relation on non-unital `⋆`-algebra homomorphisms `A →⋆ₙₐ[𝕜] B`. -/
 theorem equivalence : Equivalence (Homotopic (𝕜 := 𝕜) (A := A) (B := B)) := ⟨refl, symm, trans⟩
 
 theorem compRight {C : Type*} [NonUnitalNonAssocSemiring C] [DistribMulAction 𝕜 C] [Star C]
@@ -228,6 +231,8 @@ theorem compLeft {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
     {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} (h : Homotopic φ₀ φ₁) (ψ : B →⋆ₙₐ[𝕜] C) (hψ : Continuous ψ) :
     Homotopic (ψ.comp φ₀) (ψ.comp φ₁) := let ⟨H⟩ := h; ⟨H.compLeft ψ hψ⟩
 
+/-- Composition of `⋆`-homomorphisms preserves homotopy under the explicit continuity hypothesis
+`hψ₀ : Continuous ψ₀` on the outer map. -/
 theorem comp {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
     [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
     [Star C] [ContinuousStar C]
@@ -241,26 +246,40 @@ end Homotopy
 
 section NormedIdempotent
 
-/-- In any non-unital normed `⋆`-algebra, a homotopy from the identity homomorphism to `0` forces
-every idempotent element to vanish: the norms of a continuous path of idempotents take values in
-`{0} ∪ [1, ∞)` on the connected interval `[0, 1]`. -/
-theorem Homotopy.eq_zero_of_isIdempotentElem {𝕜 A : Type*} [Monoid 𝕜] [NonUnitalNormedRing A]
-    [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A] [StarAddMonoid A] [ContinuousStar A]
-    (H : Homotopy (.id 𝕜 A) (0 : A →⋆ₙₐ[𝕜] A)) {e : A} (he : IsIdempotentElem e) : e = 0 := by
-  by_contra he0
-  have he_one : 1 ≤ ‖e‖ :=
-    le_of_mul_le_mul_left (by simpa only [mul_one, he.eq] using norm_mul_le e e)
-      (norm_pos_iff.mpr he0)
-  obtain ⟨t, ht⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H.toHom e t‖ :=
-    intermediate_value_univ (1 : I) 0 (H.toHom e).continuous.norm
-      ⟨by simp, by simp only [toHom_apply_zero, NonUnitalStarAlgHom.coe_id, id_eq]; linarith⟩
-  have hidem_t : H.toHom e t * H.toHom e t = H.toHom e t := by
+/-- Homotopic `⋆`-homomorphisms into a non-unital normed ring vanish on the exact same idempotent
+elements: the norms along a continuous path of idempotents take values in `{0} ∪ [1, ∞)` on the
+connected interval `[0, 1]`. -/
+theorem Homotopy.apply_eq_zero_iff_of_isIdempotentElem {𝕜 A B : Type*} [Monoid 𝕜]
+    [NonUnitalNonAssocSemiring A] [DistribMulAction 𝕜 A] [Star A]
+    [NonUnitalNormedRing B] [DistribMulAction 𝕜 B] [ContinuousConstSMul 𝕜 B]
+    [Star B] [ContinuousStar B]
+    {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} (H : Homotopy φ₀ φ₁) {e : A} (he : IsIdempotentElem e) :
+    φ₀ e = 0 ↔ φ₁ e = 0 := by
+  suffices hfwd : ∀ {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] B}, Homotopy ψ₀ ψ₁ → ψ₀ e = 0 → ψ₁ e = 0 from
+    ⟨hfwd H, hfwd H.symm⟩
+  intro ψ₀ ψ₁ H' h0
+  by_contra h1
+  have hidem : ψ₁ e * ψ₁ e = ψ₁ e := by rw [← map_mul, he.eq]
+  have hone : 1 ≤ ‖ψ₁ e‖ :=
+    le_of_mul_le_mul_left (by simpa only [mul_one, hidem] using norm_mul_le (ψ₁ e) (ψ₁ e))
+      (norm_pos_iff.mpr h1)
+  obtain ⟨t, ht⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H'.toHom e t‖ :=
+    intermediate_value_univ (0 : I) (1 : I) (H'.toHom e).continuous.norm
+      ⟨by simp [h0], by simp; linarith⟩
+  have hidem_t : H'.toHom e t * H'.toHom e t = H'.toHom e t := by
     rw [← ContinuousMap.mul_apply, ← map_mul, he.eq]
-  have hle : ‖H.toHom e t‖ ≤ ‖H.toHom e t‖ * ‖H.toHom e t‖ := by
-    simpa only [hidem_t] using norm_mul_le (H.toHom e t) (H.toHom e t)
+  have hle : ‖H'.toHom e t‖ ≤ ‖H'.toHom e t‖ * ‖H'.toHom e t‖ := by
+    simpa only [hidem_t] using norm_mul_le (H'.toHom e t) (H'.toHom e t)
   dsimp only at ht
   rw [ht] at hle
   norm_num at hle
+
+/-- In any non-unital normed `⋆`-algebra, a homotopy from the identity homomorphism to `0` forces
+every idempotent element to vanish. -/
+theorem Homotopy.eq_zero_of_isIdempotentElem {𝕜 A : Type*} [Monoid 𝕜] [NonUnitalNormedRing A]
+    [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A] [StarAddMonoid A] [ContinuousStar A]
+    (H : Homotopy (.id 𝕜 A) (0 : A →⋆ₙₐ[𝕜] A)) {e : A} (he : IsIdempotentElem e) : e = 0 :=
+  (H.apply_eq_zero_iff_of_isIdempotentElem he).mpr rfl
 
 end NormedIdempotent
 
@@ -382,7 +401,7 @@ theorem iff_of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) :
   iff_of_starHomotopyEquiv (.ofStarAlgEquiv e)
 
 /-- No nontrivial unital C⋆-algebra is contractible, since `1 ≠ 0` is idempotent. -/
-theorem not_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :
+theorem not_of_unital_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :
     ¬IsContractibleCStarAlgebra A := fun hA =>
   one_ne_zero (hA.eq_zero_of_isIdempotentElem IsIdempotentElem.one)
 

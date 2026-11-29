@@ -153,6 +153,20 @@ noncomputable def extendByZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
 @[simp] theorem coe_extendByZeroNonUnitalStarAlgHom (he : IsOpenEmbedding e) :
     ⇑(extendByZeroNonUnitalStarAlgHom 𝕜 A he) = extendByZero he := (rfl)
 
+/-- Extending by zero along the identity open embedding `id` is the identity `⋆`-homomorphism on
+`C₀(X, A)`. -/
+@[simp] theorem extendByZeroNonUnitalStarAlgHom_id [R1Space X] :
+    extendByZeroNonUnitalStarAlgHom 𝕜 A (Topology.IsOpenEmbedding.id (X := X)) = .id 𝕜 C₀(X, A) :=
+  NonUnitalStarAlgHom.ext extendByZero_id
+
+/-- Extending by zero along a composite open embedding `e₂ ∘ e₁` equals the composite of the
+bundled zero-extension `⋆`-homomorphisms along `e₁` and `e₂`. -/
+theorem extendByZeroNonUnitalStarAlgHom_comp {Z : Type*} [TopologicalSpace Z] [R1Space Z]
+    {e₁ : X → Y} {e₂ : Y → Z} (he₂ : IsOpenEmbedding e₂) (he₁ : IsOpenEmbedding e₁) :
+    extendByZeroNonUnitalStarAlgHom 𝕜 A (he₂.comp he₁) =
+      (extendByZeroNonUnitalStarAlgHom 𝕜 A he₂).comp (extendByZeroNonUnitalStarAlgHom 𝕜 A he₁) :=
+  NonUnitalStarAlgHom.ext (extendByZero_comp he₂ he₁)
+
 end ExtendByZero
 
 end ZeroAtInftyContinuousMap
@@ -210,6 +224,8 @@ theorem coe_restrictStarAlgEquivOfNotMemRange_symm_apply [CommSemiring S]
     ((restrictStarAlgEquivOfNotMemRange S A he hcompl).symm g : C(Y, A)) =
       (ZeroAtInftyContinuousMap.extendByZero he g).toContinuousMap := (rfl)
 
+/-- `restrictStarAlgEquivOfNotMemRange` preserves the supremum norm from `evalKerSubalgebra S E y₀`
+to `C₀(X, E)`. -/
 theorem norm_restrictStarAlgEquivOfNotMemRange [CommRing S] [NonUnitalSeminormedRing E]
     [StarAddMonoid E] [ContinuousStar E] [Module S E] [ContinuousConstSMul S E]
     {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ Set.range e ↔ y = y₀)
@@ -222,6 +238,8 @@ theorem norm_restrictStarAlgEquivOfNotMemRange [CommRing S] [NonUnitalSeminormed
   rw [h, ZeroAtInftyContinuousMap.norm_restrictOfEqZero, norm_liftZeroAtInfty]
   rfl
 
+/-- `restrictStarAlgEquivOfNotMemRange` preserves the supremum distance between
+`evalKerSubalgebra S A y₀` and `C₀(X, A)`, and is therefore an isometry. -/
 theorem isometry_restrictStarAlgEquivOfNotMemRange [CommSemiring S] [NonUnitalNonAssocSemiring A]
     [PseudoMetricSpace A] [IsTopologicalSemiring A] [StarAddMonoid A] [ContinuousStar A]
     [Module S A] [ContinuousConstSMul S A] {e : X → Y} {y₀ : Y} (he : IsOpenEmbedding e)

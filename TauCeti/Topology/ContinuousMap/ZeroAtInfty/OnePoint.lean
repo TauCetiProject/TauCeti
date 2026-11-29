@@ -30,13 +30,16 @@ punctured compact space `{x : K // x ≠ x₀}` and the evaluation-kernel subalg
 * `ZeroAtInftyContinuousMap.range_toOnePoint`, `ZeroAtInftyContinuousMap.isometry_toOnePoint`, and
   `ZeroAtInftyContinuousMap.norm_toOnePoint`: the image of `toOnePoint` is the set of continuous
   functions vanishing at `∞`, and `toOnePoint` is an isometry preserving the supremum norm;
-* `ContinuousMap.restrictComplSingleton` and `ZeroAtInftyContinuousMap.extendZero`: restriction of
-  `F : C(K, β)` with `F x₀ = 0` to `C₀({x : K // x ≠ x₀}, β)` (on any compact space `K`) and
-  extension of `g : C₀({x : K // x ≠ x₀}, β)` by zero at `x₀` to `C(K, β)` (for compact Hausdorff
-  `K`), with continuity of `Function.extend`, algebraic simp lemmas, two-sided inverse identities,
-  and metric isometry / norm preservation;
+* `ContinuousMap.restrictComplSingleton` and `ZeroAtInftyContinuousMap.extendZero`: on any
+  compact space `K`, restriction of `F : C(K, β)` with `F x₀ = 0` to `C₀({x : K // x ≠ x₀}, β)`;
+  on any Hausdorff (`T2Space`) space `K` (without requiring compactness), extension of
+  `g : C₀({x : K // x ≠ x₀}, β)` by zero at `x₀` to `C(K, β)`, with continuity of
+  `Function.extend`, algebraic simp lemmas, and injectivity; and when `K` is both compact and
+  Hausdorff, the `toOnePoint` formula (`extendZero_eq_toOnePoint_comp`), range characterization,
+  two-sided inverse identities with `restrictComplSingleton`, and sup-metric isometry / norm
+  preservation;
 * `ContinuousMap.restrictComplSingletonStarAlgEquiv`: the isometric star-algebra isomorphism
-  `evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A)`.
+  `evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A)` for compact Hausdorff `K`.
 -/
 
 public section
@@ -130,23 +133,19 @@ theorem restrictComplSingleton_eq_liftZeroAtInfty [TopologicalSpace β] [Zero β
   ext x
   simp
 
+/-- Restricting `F : C(K, E)` with `F x₀ = 0` to `{x : K // x ≠ x₀}` preserves the supremum
+norm. -/
+@[simp]
+theorem norm_restrictComplSingleton {E : Type*} [SeminormedAddCommGroup E] (F : C(K, E))
+    {x₀ : K} (hF : F x₀ = 0) :
+    ‖F.restrictComplSingleton hF‖ = ‖F‖ := by
+  rw [restrictComplSingleton, ZeroAtInftyContinuousMap.norm_restrictOfEqZero, norm_liftZeroAtInfty]
+
 end Compact
 
 end ContinuousMap
 
 namespace ZeroAtInftyContinuousMap
-
-section
-
-private theorem notMem_range_complSingleton_iff {K : Type*} (x₀ y : K) :
-    y ∉ Set.range (Subtype.val : {x : K // x ≠ x₀} → K) ↔ y = x₀ := by
-  simp
-
-private theorem isOpenEmbedding_complSingleton {K : Type*} [TopologicalSpace K] [T2Space K]
-    (x₀ : K) : Topology.IsOpenEmbedding (Subtype.val : {x : K // x ≠ x₀} → K) :=
-  isOpen_compl_singleton.isOpenEmbedding_subtypeVal
-
-end
 
 variable {K β E : Type*} [TopologicalSpace K] [T2Space K]
 
@@ -154,23 +153,23 @@ variable {K β E : Type*} [TopologicalSpace K] [T2Space K]
 continuous function on `K` that vanishes at `x₀`. -/
 noncomputable def extendZero [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) : C(K, β) :=
-  (extendByZero (isOpenEmbedding_complSingleton x₀) g).toContinuousMap
+  (extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g).toContinuousMap
 
 /-- `g.extendZero` vanishes at the puncture `x₀`. -/
 @[simp]
 theorem extendZero_apply_self [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
     g.extendZero x₀ = 0 :=
-  extendByZero_apply_of_notMem (isOpenEmbedding_complSingleton x₀) g (by simp)
+  extendByZero_apply_of_notMem (TauCeti.isOpenEmbedding_complSingleton x₀) g (by simp)
 
 /-- Away from `x₀`, `g.extendZero` agrees with `g`. -/
 theorem extendZero_apply_of_ne [TopologicalSpace β] [Zero β] {x₀ x : K} (hx : x ≠ x₀)
     (g : C₀({x : K // x ≠ x₀}, β)) :
     g.extendZero x = g ⟨x, hx⟩ :=
-  extendByZero_apply_mem (isOpenEmbedding_complSingleton x₀) g ⟨x, hx⟩
+  extendByZero_apply_mem (TauCeti.isOpenEmbedding_complSingleton x₀) g ⟨x, hx⟩
 
 /-- `g.extendZero` is `g.toOnePoint` composed with `(onePointComplSingletonHomeomorph x₀).symm`. -/
-theorem extendZero_def [CompactSpace K] [TopologicalSpace β] [Zero β] {x₀ : K}
+theorem extendZero_eq_toOnePoint_comp [CompactSpace K] [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
     g.extendZero = g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm := by
   ext x
@@ -185,13 +184,13 @@ theorem extendZero_def [CompactSpace K] [TopologicalSpace β] [Zero β] {x₀ : 
 theorem extendZero_apply_coe [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) (x : {x : K // x ≠ x₀}) :
     g.extendZero x.val = g x :=
-  extendByZero_apply_mem (isOpenEmbedding_complSingleton x₀) g x
+  extendByZero_apply_mem (TauCeti.isOpenEmbedding_complSingleton x₀) g x
 
 /-- As a bare function `K → β`, `g.extendZero` is `Function.extend Subtype.val g 0`. -/
 theorem coe_extendZero_eq_extend [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
     ⇑g.extendZero = Function.extend (Subtype.val : {x : K // x ≠ x₀} → K) g 0 :=
-  coe_extendByZero (isOpenEmbedding_complSingleton x₀) g
+  coe_extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g
 
 /-- Extending `g : C₀({x : K // x ≠ x₀}, β)` by `0` at `x₀` is continuous on `K`. -/
 theorem continuous_extend_zero [TopologicalSpace β] [Zero β] {x₀ : K}
@@ -204,24 +203,25 @@ theorem continuous_extend_zero [TopologicalSpace β] [Zero β] {x₀ : K}
 theorem restrictComplSingleton_extendZero [CompactSpace K] [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
     g.extendZero.restrictComplSingleton g.extendZero_apply_self = g := by
-  ext x
-  simp
+  have h : ContinuousMap.liftZeroAtInfty g.extendZero =
+      extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g := ext fun _ ↦ rfl
+  simpa only [ContinuousMap.restrictComplSingleton, h] using
+    restrictOfEqZero_extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g
 
 /-- Extending the restriction of `F : C(K, β)` with `F x₀ = 0` by zero recovers `F`. -/
 @[simp]
 theorem extendZero_restrictComplSingleton [CompactSpace K] [TopologicalSpace β] [Zero β]
     {F : C(K, β)} {x₀ : K} (hF : F x₀ = 0) :
-    (F.restrictComplSingleton hF).extendZero = F := by
-  ext y
-  by_cases hy : y = x₀
-  · subst hy
-    simp [hF]
-  · rw [extendZero_apply_of_ne hy, ContinuousMap.restrictComplSingleton_apply]
+    (F.restrictComplSingleton hF).extendZero = F :=
+  congrArg toContinuousMap <|
+    extendByZero_restrictOfEqZero (TauCeti.isOpenEmbedding_complSingleton x₀)
+      (ContinuousMap.liftZeroAtInfty F) _
 
 /-- Extension by zero from `{x : K // x ≠ x₀}` to `K` is injective. -/
 theorem extendZero_injective [TopologicalSpace β] [Zero β] (x₀ : K) :
     Function.Injective (extendZero (x₀ := x₀) (β := β)) := fun _ _ h ↦
-  ext fun x ↦ by simpa [extendZero_apply_coe] using congrArg (· x.val) h
+  extendByZero_injective (TauCeti.isOpenEmbedding_complSingleton x₀)
+    (ext fun x ↦ DFunLike.congr_fun h x)
 
 /-- The image of `extendZero` is the set of continuous functions on `K` vanishing at `x₀`. -/
 theorem range_extendZero [CompactSpace K] [TopologicalSpace β] [Zero β] (x₀ : K) :
@@ -235,7 +235,7 @@ theorem range_extendZero [CompactSpace K] [TopologicalSpace β] [Zero β] (x₀ 
 theorem extendZero_zero [TopologicalSpace β] [Zero β] {x₀ : K} :
     (0 : C₀({x : K // x ≠ x₀}, β)).extendZero = 0 :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_zero (isOpenEmbedding_complSingleton x₀))
+    (extendByZero_zero (TauCeti.isOpenEmbedding_complSingleton x₀))
 
 /-- `extendZero` distributes over addition. -/
 @[simp]
@@ -243,7 +243,7 @@ theorem extendZero_add [TopologicalSpace β] [AddZeroClass β] [ContinuousAdd β
     (f g : C₀({x : K // x ≠ x₀}, β)) :
     (f + g).extendZero = f.extendZero + g.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_add (isOpenEmbedding_complSingleton x₀) f g)
+    (extendByZero_add (TauCeti.isOpenEmbedding_complSingleton x₀) f g)
 
 /-- `extendZero` commutes with negation. -/
 @[simp]
@@ -251,7 +251,7 @@ theorem extendZero_neg [TopologicalSpace β] [AddGroup β] [IsTopologicalAddGrou
     (f : C₀({x : K // x ≠ x₀}, β)) :
     (-f).extendZero = -f.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_neg (isOpenEmbedding_complSingleton x₀) f)
+    (extendByZero_neg (TauCeti.isOpenEmbedding_complSingleton x₀) f)
 
 /-- `extendZero` distributes over subtraction. -/
 @[simp]
@@ -259,7 +259,7 @@ theorem extendZero_sub [TopologicalSpace β] [AddGroup β] [IsTopologicalAddGrou
     (f g : C₀({x : K // x ≠ x₀}, β)) :
     (f - g).extendZero = f.extendZero - g.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_sub (isOpenEmbedding_complSingleton x₀) f g)
+    (extendByZero_sub (TauCeti.isOpenEmbedding_complSingleton x₀) f g)
 
 /-- `extendZero` distributes over multiplication. -/
 @[simp]
@@ -267,7 +267,7 @@ theorem extendZero_mul [TopologicalSpace β] [MulZeroClass β] [ContinuousMul β
     (f g : C₀({x : K // x ≠ x₀}, β)) :
     (f * g).extendZero = f.extendZero * g.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_mul (isOpenEmbedding_complSingleton x₀) f g)
+    (extendByZero_mul (TauCeti.isOpenEmbedding_complSingleton x₀) f g)
 
 /-- `extendZero` commutes with scalar multiplication. -/
 @[simp]
@@ -275,7 +275,7 @@ theorem extendZero_smul {S : Type*} [TopologicalSpace β] [Zero β] [SMulZeroCla
     [ContinuousConstSMul S β] {x₀ : K} (c : S) (f : C₀({x : K // x ≠ x₀}, β)) :
     (c • f).extendZero = c • f.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_smul (isOpenEmbedding_complSingleton x₀) c f)
+    (extendByZero_smul (TauCeti.isOpenEmbedding_complSingleton x₀) c f)
 
 /-- `extendZero` commutes with pointwise `star`. -/
 @[simp]
@@ -283,20 +283,15 @@ theorem extendZero_star [TopologicalSpace β] [AddMonoid β] [StarAddMonoid β] 
     {x₀ : K} (f : C₀({x : K // x ≠ x₀}, β)) :
     (star f).extendZero = star f.extendZero :=
   congrArg ZeroAtInftyContinuousMap.toContinuousMap
-    (extendByZero_star (isOpenEmbedding_complSingleton x₀) f)
+    (extendByZero_star (TauCeti.isOpenEmbedding_complSingleton x₀) f)
 
 /-- Extension by zero from `{x : K // x ≠ x₀}` to `K` is an isometry. -/
 theorem isometry_extendZero [CompactSpace K] [PseudoMetricSpace β] [Zero β] (x₀ : K) :
     Isometry (extendZero (x₀ := x₀) (β := β)) :=
-  Isometry.of_dist_eq fun f g ↦ by
-    have hlift (u : C₀(K, β)) : ContinuousMap.liftZeroAtInfty u.toContinuousMap = u := by
-      ext x
-      simp
-    have h := (isometry_extendByZero (β := β)
-      (isOpenEmbedding_complSingleton x₀)).dist_eq f g
-    rwa [← hlift (extendByZero (isOpenEmbedding_complSingleton x₀) f),
-      ← hlift (extendByZero (isOpenEmbedding_complSingleton x₀) g),
-      ContinuousMap.isometry_liftZeroAtInfty.dist_eq] at h
+  (Isometry.of_dist_eq fun u v ↦
+    (ContinuousMap.isometry_liftZeroAtInfty (α := K) (β := β)).dist_eq
+      u.toContinuousMap v.toContinuousMap |>.symm).comp
+    (isometry_extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀))
 
 /-- Extension by zero from `{x : K // x ≠ x₀}` to `K` preserves the supremum norm. -/
 @[simp]
@@ -313,15 +308,6 @@ section RestrictComplEquiv
 
 variable {K S E A : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K]
 
-/-- Restricting `F : C(K, E)` with `F x₀ = 0` to `{x : K // x ≠ x₀}` preserves the supremum
-norm. -/
-@[simp]
-theorem norm_restrictComplSingleton [SeminormedAddCommGroup E] (F : C(K, E)) {x₀ : K}
-    (hF : F x₀ = 0) :
-    ‖F.restrictComplSingleton hF‖ = ‖F‖ := by
-  simpa only [ZeroAtInftyContinuousMap.norm_extendZero] using
-    congrArg norm (ZeroAtInftyContinuousMap.extendZero_restrictComplSingleton hF)
-
 variable (S A) in
 /-- Restriction to `{x : K // x ≠ x₀}` is a star-algebra isomorphism from
 `{F ∈ C(K, A) : F x₀ = 0}` onto `C₀({x : K // x ≠ x₀}, A)`, with inverse given by extension by
@@ -330,8 +316,8 @@ noncomputable def restrictComplSingletonStarAlgEquiv [CommSemiring S] [NonUnital
     [TopologicalSpace A] [IsTopologicalSemiring A] [StarAddMonoid A] [ContinuousStar A] [Module S A]
     [ContinuousConstSMul S A] (x₀ : K) :
     evalKerSubalgebra S A x₀ ≃⋆ₐ[S] C₀({x : K // x ≠ x₀}, A) :=
-  restrictStarAlgEquivOfNotMemRange S A (ZeroAtInftyContinuousMap.isOpenEmbedding_complSingleton x₀)
-    (ZeroAtInftyContinuousMap.notMem_range_complSingleton_iff x₀)
+  restrictStarAlgEquivOfNotMemRange S A (TauCeti.isOpenEmbedding_complSingleton x₀)
+    (TauCeti.notMem_range_complSingleton_iff x₀)
 
 /-- `restrictComplSingletonStarAlgEquiv S A x₀` applies `ContinuousMap.restrictComplSingleton` to
 the underlying continuous map. -/
@@ -361,8 +347,8 @@ theorem norm_restrictComplSingletonStarAlgEquiv [CommRing S]
     [ContinuousConstSMul S E] (x₀ : K) (F : evalKerSubalgebra S E x₀) :
     ‖restrictComplSingletonStarAlgEquiv S E x₀ F‖ = ‖F‖ :=
   norm_restrictStarAlgEquivOfNotMemRange
-    (ZeroAtInftyContinuousMap.isOpenEmbedding_complSingleton x₀)
-    (ZeroAtInftyContinuousMap.notMem_range_complSingleton_iff x₀) F
+    (TauCeti.isOpenEmbedding_complSingleton x₀)
+    (TauCeti.notMem_range_complSingleton_iff x₀) F
 
 /-- `restrictComplSingletonStarAlgEquiv` is an isometry. -/
 theorem isometry_restrictComplSingletonStarAlgEquiv [CommSemiring S]
@@ -370,8 +356,8 @@ theorem isometry_restrictComplSingletonStarAlgEquiv [CommSemiring S]
     [StarAddMonoid A] [ContinuousStar A] [Module S A] [ContinuousConstSMul S A] (x₀ : K) :
     Isometry (restrictComplSingletonStarAlgEquiv S A x₀) :=
   isometry_restrictStarAlgEquivOfNotMemRange
-    (ZeroAtInftyContinuousMap.isOpenEmbedding_complSingleton x₀)
-    (ZeroAtInftyContinuousMap.notMem_range_complSingleton_iff x₀)
+    (TauCeti.isOpenEmbedding_complSingleton x₀)
+    (TauCeti.notMem_range_complSingleton_iff x₀)
 
 end RestrictComplEquiv
 

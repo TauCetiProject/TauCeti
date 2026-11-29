@@ -147,95 +147,91 @@ theorem evalMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (t : I)
       (inr (Φ.eval t)).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B t)) :=
   map_comp_inr _
 
-private def castCodomain {φ : A →⋆ₙₐ[ℂ] C(I, B)} {ψ₁ ψ₂ : A →⋆ₙₐ[ℂ] B} (h : ψ₁ = ψ₂)
-    (f : MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₁) :
-    MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₂ :=
-  h ▸ f
-
-private theorem fst_castCodomain_apply {φ : A →⋆ₙₐ[ℂ] C(I, B)} {ψ₁ ψ₂ : A →⋆ₙₐ[ℂ] B}
-    (h : ψ₁ = ψ₂) (f : MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₁) (x : MappingCone φ) :
-    (castCodomain h f x).fst = (f x).fst := by cases h; rfl
-
-private theorem snd_castCodomain_apply {φ : A →⋆ₙₐ[ℂ] C(I, B)} {ψ₁ ψ₂ : A →⋆ₙₐ[ℂ] B}
-    (h : ψ₁ = ψ₂) (f : MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₁) (x : MappingCone φ) :
-    (castCodomain h f x).snd = (f x).snd := by cases h; rfl
-
-private theorem fstHom_comp_castCodomain {φ : A →⋆ₙₐ[ℂ] C(I, B)} {ψ₁ ψ₂ : A →⋆ₙₐ[ℂ] B}
-    (h : ψ₁ = ψ₂) (f : MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₁) :
-    (fstHom ψ₂).comp (castCodomain h f) = (fstHom ψ₁).comp f := by cases h; rfl
-
-private theorem castCodomain_comp_inr {φ : A →⋆ₙₐ[ℂ] C(I, B)} {ψ₁ ψ₂ : A →⋆ₙₐ[ℂ] B}
-    (h : ψ₁ = ψ₂) (f : MappingCone φ →⋆ₙₐ[ℂ] MappingCone ψ₁)
-    {g : CStarSuspension C(I, B) →⋆ₙₐ[ℂ] CStarSuspension B}
-    (hf : f.comp (inr φ) = (inr ψ₁).comp g) :
-    (castCodomain h f).comp (inr φ) = (inr ψ₂).comp g := by cases h; exact hf
-
 /-- Endpoint evaluation `MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone φ₀` at `t = 0`. -/
 def evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone φ₀ :=
-  castCodomain Φ.eval_zero (evalMap Φ 0)
+  map Φ.toHom φ₀ (.id ℂ A) (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0) <| by ext a; simp
 
 @[simp]
 theorem fst_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom) :
-    (evalZeroMap Φ x).fst = x.fst := by
-  rw [evalZeroMap, fst_castCodomain_apply, fst_evalMap_apply]
+    (evalZeroMap Φ x).fst = x.fst := by simp [evalZeroMap]
 
 @[simp]
 theorem snd_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom)
-    (s : Ioc (0 : ℝ) 1) : (evalZeroMap Φ x).snd s = x.snd s 0 := by
-  rw [evalZeroMap, snd_castCodomain_apply, snd_evalMap_apply]
+    (s : Ioc (0 : ℝ) 1) : (evalZeroMap Φ x).snd s = x.snd s 0 := by simp [evalZeroMap]
 
 @[simp] theorem fstHom_comp_evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
-    (fstHom φ₀).comp (evalZeroMap Φ) = fstHom Φ.toHom := by
-  rw [evalZeroMap, fstHom_comp_castCodomain, fstHom_comp_evalMap]
+    (fstHom φ₀).comp (evalZeroMap Φ) = fstHom Φ.toHom :=
+  (fstHom_comp_map _ _ _ _ _).trans (NonUnitalStarAlgHom.id_comp _)
 
 theorem evalZeroMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (evalZeroMap Φ).comp (inr Φ.toHom) =
       (inr φ₀).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 0)) :=
-  castCodomain_comp_inr Φ.eval_zero (evalMap Φ 0) (evalMap_comp_inr Φ 0)
+  map_comp_inr _
 
 /-- Endpoint evaluation `MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone φ₁` at `t = 1`. -/
 def evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone φ₁ :=
-  castCodomain Φ.eval_one (evalMap Φ 1)
+  map Φ.toHom φ₁ (.id ℂ A) (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 1) <| by ext a; simp
 
 @[simp]
 theorem fst_evalOneMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom) :
-    (evalOneMap Φ x).fst = x.fst := by
-  rw [evalOneMap, fst_castCodomain_apply, fst_evalMap_apply]
+    (evalOneMap Φ x).fst = x.fst := by simp [evalOneMap]
 
 @[simp]
 theorem snd_evalOneMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone Φ.toHom)
-    (s : Ioc (0 : ℝ) 1) : (evalOneMap Φ x).snd s = x.snd s 1 := by
-  rw [evalOneMap, snd_castCodomain_apply, snd_evalMap_apply]
+    (s : Ioc (0 : ℝ) 1) : (evalOneMap Φ x).snd s = x.snd s 1 := by simp [evalOneMap]
 
 @[simp] theorem fstHom_comp_evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
-    (fstHom φ₁).comp (evalOneMap Φ) = fstHom Φ.toHom := by
-  rw [evalOneMap, fstHom_comp_castCodomain, fstHom_comp_evalMap]
+    (fstHom φ₁).comp (evalOneMap Φ) = fstHom Φ.toHom :=
+  (fstHom_comp_map _ _ _ _ _).trans (NonUnitalStarAlgHom.id_comp _)
 
 theorem evalOneMap_comp_inr (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (evalOneMap Φ).comp (inr Φ.toHom) =
       (inr φ₁).comp (CStarSuspension.map (ContinuousMap.evalNonUnitalStarAlgHom ℂ B 1)) :=
-  castCodomain_comp_inr Φ.eval_one (evalMap Φ 1) (evalMap_comp_inr Φ 1)
+  map_comp_inr _
+
+/-- Reparametrization `(s, t) ↦ s * (1 + t) / 2` mapping `unitInterval × unitInterval` into
+`unitInterval`. -/
+private def inclZeroHalfScale : C(I × I, I) where
+  toFun p := ⟨(p.1 : ℝ) * (1 + (p.2 : ℝ)) / 2,
+    div_nonneg (mul_nonneg p.1.property.1 (by linarith [p.2.property.1])) zero_le_two,
+    by nlinarith [p.1.property.1, p.1.property.2, p.2.property.1, p.2.property.2]⟩
+  continuous_toFun := by fun_prop
+
+/-- Concatenated path from `0` to `φ₁ x.fst` obtained from `x.snd` and `Φ.toHom x.fst`. -/
+private def inclZeroPath (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone φ₀) :
+    Path (0 : B) (φ₁ x.fst) :=
+  (Path.mk (CStarCone.toUnitIntervalMap x.snd) (CStarCone.toUnitIntervalMap_apply_zero x.snd)
+      ((CStarCone.toUnitIntervalMap_apply_one x.snd).trans x.eq_evalOne.symm)).trans
+    (Path.mk (Φ.toHom x.fst) (Φ.toHom_apply_zero x.fst) (Φ.toHom_apply_one x.fst))
 
 /-- Underlying continuous square `(s, t) ↦ f(s(1 + t))` for `s(1 + t) ≤ 1` and
-`Φ_a(s(1 + t) - 1)` for `s(1 + t) ≥ 1`, defining `inclZeroSquare`. -/
+`Φ_a(s(1 + t) - 1)` for `s(1 + t) ≥ 1`, obtained by reparametrizing `inclZeroPath`. -/
 private def inclZeroSquareFun (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x : MappingCone φ₀) :
-    C(I × I, B) where
-  toFun p :=
-    if (p.1 : ℝ) * (1 + (p.2 : ℝ)) ≤ 1 then
-      CStarCone.toUnitIntervalMap x.snd (scaleClamp p)
-    else
-      Φ.toHom x.fst (shiftClamp p)
-  continuous_toFun := by
-    refine Continuous.if_le
-      ((CStarCone.toUnitIntervalMap x.snd).comp scaleClamp).continuous
-      ((Φ.toHom x.fst).comp shiftClamp).continuous
-      ((continuous_subtypeVal.comp _root_.continuous_fst).mul
-        (continuous_const.add (continuous_subtypeVal.comp _root_.continuous_snd)))
-      continuous_const fun p hp => ?_
-    rw [scaleClamp_of_ge_one hp.ge, shiftClamp_of_le_one hp.le,
-      CStarCone.toUnitIntervalMap_apply_one, ← x.eq_evalOne, Φ.toHom_apply_zero]
+    C(I × I, B) :=
+  (inclZeroPath Φ x).toContinuousMap.comp inclZeroHalfScale
+
+private theorem inclZeroSquareFun_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
+    (x : MappingCone φ₀) (p : I × I) :
+    inclZeroSquareFun Φ x p =
+      if (p.1 : ℝ) * (1 + (p.2 : ℝ)) ≤ 1 then
+        CStarCone.toUnitIntervalMap x.snd (scaleClamp p)
+      else
+        Φ.toHom x.fst (shiftClamp p) := by
+  simp only [inclZeroSquareFun, ContinuousMap.comp_apply, Path.coe_toContinuousMap, inclZeroPath]
+  rw [Path.trans_apply]
+  by_cases hp : (p.1 : ℝ) * (1 + (p.2 : ℝ)) ≤ 1
+  · have hhalf : ((inclZeroHalfScale p : I) : ℝ) ≤ 1 / 2 := by
+      simp only [inclZeroHalfScale, ContinuousMap.coe_mk]; linarith
+    simp only [hhalf, hp, ↓reduceDIte, ↓reduceIte]
+    exact congrArg (CStarCone.toUnitIntervalMap x.snd) <| Subtype.ext <| by
+      simp [inclZeroHalfScale, hp]; ring
+  · have hhalf : ¬ ((inclZeroHalfScale p : I) : ℝ) ≤ 1 / 2 := by
+      simp only [inclZeroHalfScale, ContinuousMap.coe_mk]; linarith
+    simp only [hhalf, hp, ↓reduceDIte, ↓reduceIte]
+    exact congrArg (Φ.toHom x.fst) <| Subtype.ext <| by
+      simp [inclZeroHalfScale, sub_nonneg.mpr (not_le.mp hp).le]; ring
 
 /-- Two-parameter continuous family `(s, t) ↦ f(s(1 + t))` for `s(1 + t) ≤ 1` and
 `Φ_a(s(1 + t) - 1)` for `s(1 + t) ≥ 1`, defining the homotopy inverse to `evalZeroMap`. -/
@@ -245,10 +241,10 @@ private def inclZeroSquare (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     by_cases hp : (p.1 : ℝ) * (1 + (p.2 : ℝ)) ≤ 1
     · refine ⟨((ContinuousMap.evalNonUnitalStarAlgHom ℂ B (scaleClamp p)).comp
           CStarCone.toUnitIntervalMap).comp (sndHom φ₀), fun x => ?_⟩
-      simp [inclZeroSquareFun, hp]
+      simp [inclZeroSquareFun_apply, hp]
     · refine ⟨((ContinuousMap.evalNonUnitalStarAlgHom ℂ B (shiftClamp p)).comp
           Φ.toHom).comp (fstHom φ₀), fun x => ?_⟩
-      simp [inclZeroSquareFun, hp]
+      simp [inclZeroSquareFun_apply, hp]
 
 private theorem inclZeroSquare_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
     (x : MappingCone φ₀) (p : I × I) :
@@ -256,7 +252,8 @@ private theorem inclZeroSquare_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ
       if (p.1 : ℝ) * (1 + (p.2 : ℝ)) ≤ 1 then
         CStarCone.toUnitIntervalMap x.snd (scaleClamp p)
       else
-        Φ.toHom x.fst (shiftClamp p) := by simp [inclZeroSquare, inclZeroSquareFun]
+        Φ.toHom x.fst (shiftClamp p) := by
+  rw [inclZeroSquare, ContinuousMap.nonUnitalStarAlgHomOfPointwise_apply, inclZeroSquareFun_apply]
 
 private theorem inclZeroSquare_zero_left (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁)
     (x : MappingCone φ₀) : (inclZeroSquare Φ x).curry 0 = 0 := by
