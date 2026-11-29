@@ -11,9 +11,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Multiplication by the argument in Paley–Wiener spaces
@@ -72,7 +71,7 @@ theorem mul_paleyWienerFunction_of_absolutelyContinuousOnInterval
   exact (hs (uIoc_subset_uIcc hmem)).hasDerivAt
 
 private theorem exists_primitive_of_mul_mem (ht : 0 ≤ t) {F : ℂ → ℂ}
-    (hF : Continuous F) (h : (fun z ↦ z * F z) ∈ paleyWienerSpace t ht) :
+    (hF : ContinuousAt F 0) (h : (fun z ↦ z * F z) ∈ paleyWienerSpace t ht) :
     ∃ φ : ℝ → ℂ, AbsolutelyContinuousOnInterval φ (-t) t ∧
       MemLp (deriv φ) 2 (volume.restrict (Ioc (-t) t)) ∧
       φ (-t) = 0 ∧ φ t = 0 ∧ paleyWienerFunction t φ = F := by
@@ -104,16 +103,24 @@ private theorem exists_primitive_of_mul_mem (ht : 0 ≤ t) {F : ℂ → ℂ}
       funext s
       rw [← mul_assoc, mul_neg, ← sq, I_sq, neg_neg, one_mul]
     rw [he, hψF]
-  apply (differentiable_paleyWienerFunction t φ).continuous.ext_on
-    (dense_compl_singleton (0 : ℂ)) hF
-  intro z hz
-  exact mul_left_cancel₀ (fun hzero ↦ hz hzero) (hP z)
+  have heq (z : ℂ) (hz : z ≠ 0) : paleyWienerFunction t φ z = F z :=
+    mul_left_cancel₀ hz (hP z)
+  funext z
+  by_cases hz : z = 0
+  · subst z
+    refine tendsto_nhds_unique_of_eventuallyEq
+      (l := 𝓝[({0} : Set ℂ)ᶜ] 0)
+      (differentiable_paleyWienerFunction t φ).continuous.continuousAt.continuousWithinAt
+      hF.continuousWithinAt ?_
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    exact heq z (fun hzero ↦ hz hzero)
+  · exact heq z hz
 
-/-- For a continuous function, multiplication by the argument belongs to the Paley–Wiener
+/-- For a function continuous at zero, multiplication by the argument belongs to the Paley–Wiener
 space exactly when there is an absolutely continuous density with square-integrable derivative
 and zero endpoint values. -/
 theorem mul_mem_paleyWienerSpace_iff (ht : 0 ≤ t) {F : ℂ → ℂ}
-    (hF : Continuous F) :
+    (hF : ContinuousAt F 0) :
     (fun z ↦ z * F z) ∈ paleyWienerSpace t ht ↔
       ∃ φ : ℝ → ℂ, AbsolutelyContinuousOnInterval φ (-t) t ∧
         MemLp (deriv φ) 2 (volume.restrict (Ioc (-t) t)) ∧
@@ -123,53 +130,6 @@ theorem mul_mem_paleyWienerSpace_iff (ht : 0 ≤ t) {F : ℂ → ℂ}
   exact (mem_paleyWienerSpace_iff ht).mpr
     ⟨fun s ↦ I * deriv φ s, hφ'.const_mul I,
       funext fun z ↦ (mul_paleyWienerFunction_of_absolutelyContinuousOnInterval hac ha hb z).symm⟩
-
-private def endpointCutoff (t : ℝ) (n : ℕ) (s : ℝ) : ℂ :=
-  (1 - Real.exp (-(n * (t ^ 2 - s ^ 2))) : ℝ)
-
-private theorem contDiff_endpointCutoff (t : ℝ) (n : ℕ) :
-    ContDiff ℝ ∞ (endpointCutoff t n) := by
-  have hof : ContDiff ℝ ∞ (fun x : ℝ ↦ (x : ℂ)) := ofRealCLM.contDiff
-  unfold endpointCutoff
-  fun_prop
-
-private theorem dense_endpoint_zero_densities (t : ℝ) :
-    Dense {f : Lp ℂ 2 (volume.restrict (Ioc (-t) t)) |
-      ∃ φ : ℝ → ℂ, f =ᵐ[volume.restrict (Ioc (-t) t)] φ ∧ ContDiff ℝ ∞ φ ∧
-        φ (-t) = 0 ∧ φ t = 0} := by
-  refine dense_closure.1 ((Lp.dense_hasCompactSupport_contDiff (F := ℂ)
-    (μ := volume.restrict (Ioc (-t) t)) (p := 2) (by simp)).mono ?_)
-  rintro f ⟨φ, hφ, _, hφc⟩
-  let ψ : ℕ → ℝ → ℂ := fun n s ↦ endpointCutoff t n s * φ s
-  have hc (n : ℕ) : ContDiff ℝ ∞ (ψ n) := (contDiff_endpointCutoff t n).mul hφc
-  have hp (n : ℕ) : MemLp (ψ n) 2 (volume.restrict (Ioc (-t) t)) :=
-    (hc n).continuous.memLp_restrict_Ioc 2
-  have hnorm (n : ℕ) : ∀ᵐ s ∂volume.restrict (Ioc (-t) t), ‖ψ n s‖ ≤ ‖φ s‖ := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-    have hsq : 0 ≤ t ^ 2 - s ^ 2 := by
-      have hst := hs.1.le
-      have hts := hs.2
-      nlinarith [mul_nonneg (show 0 ≤ t + s by linarith) (show 0 ≤ t - s by linarith)]
-    have he : Real.exp (-(n * (t ^ 2 - s ^ 2))) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg (Nat.cast_nonneg n) hsq))
-    simp only [ψ, norm_mul, endpointCutoff, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (sub_nonneg.mpr he)]
-    exact mul_le_of_le_one_left (norm_nonneg (φ s)) (sub_le_self _ (Real.exp_pos _).le)
-  have hlim : ∀ᵐ s ∂volume.restrict (Ioc (-t) t),
-      Tendsto (fun n ↦ ψ n s) atTop (𝓝 (φ s)) := by
-    rw [← restrict_Ioo_eq_restrict_Ioc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-    have hsq : 0 < t ^ 2 - s ^ 2 := by
-      nlinarith [mul_pos (show 0 < t + s by linarith [hs.1])
-        (show 0 < t - s by linarith [hs.2])]
-    have hl := Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_natCast_atTop_atTop.atTop_mul_const hsq)
-    have hh := (continuous_ofReal.tendsto (1 - 0)).comp (tendsto_const_nhds.sub hl)
-    simpa [ψ, endpointCutoff, Function.comp_apply] using hh.mul_const (φ s)
-  refine mem_closure_of_tendsto
-    (tendsto_toLp_of_ae_tendsto_of_norm_le (by simp) hp hφ hnorm hlim) ?_
-  exact .of_forall fun n ↦ ⟨ψ n, (hp n).coeFn_toLp, hc n,
-    by simp [ψ, endpointCutoff], by simp [ψ, endpointCutoff]⟩
 
 /-- The real restrictions of (F\) with both `F` and `z ↦ z * F z` in the Paley–Wiener
 space are dense in its real `L²` realization. -/
@@ -185,14 +145,16 @@ theorem closure_paleyWienerBoundarySpace_mul_mem (ht : 0 ≤ t) :
   · rw [paleyWienerBoundarySpace_eq_range]
     rintro G ⟨f, rfl⟩
     refine closure_mono ?_ (image_closure_subset_closure_image
-      (continuous_paleyWienerBoundary ht) ⟨f, dense_endpoint_zero_densities t f, rfl⟩)
+      (continuous_paleyWienerBoundary ht)
+      ⟨f, Lp.dense_contDiff_eq_zero_endpoints_Ioc (-t) t f, rfl⟩)
     rintro _ ⟨g, ⟨φ, hφ, hc, ha, hb⟩, rfl⟩
     have he := paleyWienerFunction_congr_ae_restrict ht hφ
     have hF : paleyWienerFunction t φ ∈ paleyWienerSpace t ht := by
       rw [← he]
       exact (mem_paleyWienerSpace_iff ht).mpr ⟨g, Lp.memLp g, rfl⟩
     have hFc := (differentiable_paleyWienerFunction t φ).continuous
-    refine ⟨_, hF, (mul_mem_paleyWienerSpace_iff ht hFc).mpr ⟨φ, ?_, ?_, ha, hb, rfl⟩, ?_⟩
+    refine ⟨_, hF, (mul_mem_paleyWienerSpace_iff ht hFc.continuousAt).mpr
+      ⟨φ, ?_, ?_, ha, hb, rfl⟩, ?_⟩
     · exact (hc.of_le (by simp : (1 : ℕ∞ω) ≤ ∞)).contDiffOn.absolutelyContinuousOnInterval
     · exact (hc.continuous_deriv (by simp)).memLp_restrict_Ioc 2
     · simpa only [he] using paleyWienerBoundary_ae_eq ht g

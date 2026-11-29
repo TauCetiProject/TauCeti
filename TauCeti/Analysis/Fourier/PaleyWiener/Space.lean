@@ -28,14 +28,6 @@ namespace TauCeti
 
 variable {t : ℝ}
 
-/-- The transform depends only on the almost-everywhere class of the density on its interval. -/
-theorem paleyWienerFunction_congr_ae_restrict {φ ψ : ℝ → ℂ} (ht : 0 ≤ t)
-    (h : φ =ᵐ[volume.restrict (Ioc (-t) t)] ψ) :
-    paleyWienerFunction t φ = paleyWienerFunction t ψ := by
-  apply paleyWienerFunction_congr_ae
-  rw [uIoc_of_le (neg_le_self ht)]
-  exact (ae_restrict_iff' measurableSet_Ioc).mp h
-
 /-- The Paley–Wiener transform of an `L²` density as an entire function. -/
 def paleyWienerTransform (t : ℝ) (ht : 0 ≤ t) :
     Lp ℂ 2 (volume.restrict (Ioc (-t) t)) →ₗ[ℂ] (ℂ → ℂ) where
@@ -178,7 +170,7 @@ theorem mem_paleyWienerBoundarySpace_iff (ht : 0 ≤ t)
     {G : Lp ℂ 2 (volume : Measure ℝ)} :
     G ∈ paleyWienerBoundarySpace t ht ↔
       ∃ F ∈ paleyWienerSpace t ht, G =ᵐ[(volume : Measure ℝ)] fun x : ℝ ↦ F x := by
-  change (∃ f, paleyWienerBoundary t ht f = G) ↔ _
+  rw [paleyWienerBoundarySpace_eq_range, LinearMap.mem_range]
   constructor
   · rintro ⟨f, rfl⟩
     refine ⟨paleyWienerTransform t ht f, ⟨f, rfl⟩, ?_⟩

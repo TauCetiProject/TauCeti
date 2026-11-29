@@ -8,7 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Geometry.Manifold.SmoothApprox.Lp
+import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Smooth approximation in `Lᵖ` with control of the support
@@ -26,8 +31,8 @@ its argument from smooth functions to all of `Lᵖ`.
 
 public section
 
-open MeasureTheory Set Topology
-open scoped ContDiff Manifold
+open Filter MeasureTheory Set Topology
+open scoped ContDiff Manifold Topology
 
 namespace MeasureTheory.MemLp
 
@@ -48,3 +53,47 @@ theorem exist_contDiff_tsupport_subset_eLpNorm_sub_le {p : ENNReal} (hp : p ≠ 
   exact ⟨g, hgc, contMDiff_iff_contDiff.1 g.contMDiff, hgt, hfg⟩
 
 end MeasureTheory.MemLp
+
+
+namespace MeasureTheory.Lp
+
+private noncomputable def endpointCutoff (a b : ℝ) (n : ℕ) (s : ℝ) : ℝ :=
+  1 - Real.exp (-(n * ((s - a) * (b - s))))
+
+private theorem contDiff_endpointCutoff (a b : ℝ) (n : ℕ) :
+    ContDiff ℝ ∞ (endpointCutoff a b n) := by
+  unfold endpointCutoff
+  fun_prop
+
+/-- Smooth functions vanishing at both endpoints are dense in the real-interval `L²` space. -/
+theorem dense_contDiff_eq_zero_endpoints_Ioc {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (a b : ℝ) :
+    Dense {f : Lp F 2 (volume.restrict (Ioc a b)) |
+      ∃ φ : ℝ → F, f =ᵐ[volume.restrict (Ioc a b)] φ ∧ ContDiff ℝ ∞ φ ∧ φ a = 0 ∧ φ b = 0} := by
+  refine dense_closure.1 ((Lp.dense_hasCompactSupport_contDiff (F := F)
+    (μ := volume.restrict (Ioc a b)) (p := 2) (by simp)).mono ?_)
+  rintro f ⟨φ, hφ, _, hφc⟩
+  let ψ : ℕ → ℝ → F := fun n s ↦ endpointCutoff a b n s • φ s
+  have hc (n : ℕ) : ContDiff ℝ ∞ (ψ n) := (contDiff_endpointCutoff a b n).smul hφc
+  have hp (n : ℕ) : MemLp (ψ n) 2 (volume.restrict (Ioc a b)) :=
+    (hc n).continuous.memLp_restrict_Ioc 2
+  have hnorm (n : ℕ) : ∀ᵐ s ∂volume.restrict (Ioc a b), ‖ψ n s‖ ≤ ‖φ s‖ := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+    have hprod := mul_nonneg (sub_nonneg.mpr hs.1.le) (sub_nonneg.mpr hs.2)
+    have he := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg (Nat.cast_nonneg n) hprod))
+    simp only [ψ, norm_smul, endpointCutoff, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr he)]
+    exact mul_le_of_le_one_left (norm_nonneg (φ s)) (sub_le_self _ (Real.exp_pos _).le)
+  have hlim : ∀ᵐ s ∂volume.restrict (Ioc a b), Tendsto (fun n ↦ ψ n s) atTop (𝓝 (φ s)) := by
+    rw [← restrict_Ioo_eq_restrict_Ioc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+    have hprod := mul_pos (sub_pos.mpr hs.1) (sub_pos.mpr hs.2)
+    have hl := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_natCast_atTop_atTop.atTop_mul_const hprod)
+    simpa [ψ, endpointCutoff, Function.comp_apply] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).sub hl).smul_const (φ s)
+  refine mem_closure_of_tendsto
+    (TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le (by simp) hp hφ hnorm hlim) ?_
+  exact .of_forall fun n ↦ ⟨ψ n, (hp n).coeFn_toLp, hc n,
+    by simp [ψ, endpointCutoff], by simp [ψ, endpointCutoff]⟩
+
+end MeasureTheory.Lp
