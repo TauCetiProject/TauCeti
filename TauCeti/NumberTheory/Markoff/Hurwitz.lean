@@ -113,23 +113,29 @@ theorem comp_perm_mem_positiveMarkoffHurwitzSet_iff {a k : ℤ} {x : Fin n → �
   simp only [mem_positiveMarkoffHurwitzSet, comp_perm_mem_markoffHurwitzSet_iff,
     Function.comp_apply, σ.forall_congr_right (q := fun i ↦ 0 < x i)]
 
-/-- The three-variable form with coefficient three is the classical Markoff form. -/
-@[simp]
+/-- The three-variable form with coefficient three is the classical Markoff form.
+
+Not a simp lemma: rewriting to `markoffForm` would stop the general `markoffHurwitzForm`
+simp lemmas from firing at coefficient three. -/
 theorem markoffHurwitzForm_three (x : Fin 3 → R) :
     markoffHurwitzForm 3 x = markoffForm x := by
   rw [markoffHurwitzForm_def, markoffForm_eq, Fin.sum_univ_three, Fin.prod_univ_three]
   ring
 
-/-- The three-variable zero level with coefficient three is the classical Markoff surface. -/
-@[simp]
+/-- The three-variable zero level with coefficient three is the classical Markoff surface.
+
+Not a simp lemma: rewriting to `markoffSet` would stop the general `markoffHurwitzSet`
+simp lemmas from firing at coefficient three. -/
 theorem markoffHurwitzSet_three : markoffHurwitzSet 3 (3 : R) 0 = markoffSet R := by
   ext x
   simp only [mem_markoffHurwitzSet_iff_markoffHurwitzForm_eq, markoffHurwitzForm_three,
     mem_markoffSet_iff_markoffForm_eq_zero]
 
 /-- The positive three-variable zero level with coefficient three is the classical positive
-Markoff locus. -/
-@[simp]
+Markoff locus.
+
+Not a simp lemma: rewriting to `positiveMarkoffTriples` would stop the general
+`positiveMarkoffHurwitzSet` simp lemmas from firing at coefficient three. -/
 theorem positiveMarkoffHurwitzSet_three :
     positiveMarkoffHurwitzSet 3 3 0 = positiveMarkoffTriples := by
   ext x
