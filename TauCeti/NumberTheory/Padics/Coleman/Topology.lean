@@ -73,8 +73,10 @@ theorem continuous_norm (hAdic : IsAdic (Ideal.span {(p : O)})) : Continuous (no
 /-- Coleman's norm on units is continuous for the coefficientwise topology on `O⟦X⟧` when `O` has
 its `(p)`-adic topology. -/
 theorem continuous_normUnits (hAdic : IsAdic (Ideal.span {(p : O)})) :
-    Continuous (normUnits p O) := by
-  rw [normUnits_eq_unitsMap_norm]
-  exact Units.continuous_map (continuous_norm hAdic)
+    Continuous (normUnits p O) :=
+  Units.continuous_iff.2
+    ⟨((continuous_norm hAdic).comp Units.continuous_val).congr fun f ↦ (coe_normUnits f).symm,
+      ((continuous_norm hAdic).comp (Units.continuous_val.comp continuous_inv)).congr
+        fun f ↦ by simp [← map_inv]⟩
 
 end TauCeti.Coleman

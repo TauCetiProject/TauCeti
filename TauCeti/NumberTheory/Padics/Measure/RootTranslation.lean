@@ -140,12 +140,10 @@ theorem hasSum_rootTranslation (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
 theorem rootTranslation_zero_apply (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
     (F : PowerSeries ℤ_[p]) :
     rootTranslation p ζ hζ 0 F = PowerSeries.map (integralCoefficientMap p) F := by
-  have hmap : Continuous (PowerSeries.map (integralCoefficientMap p)) :=
-    continuous_pi fun d ↦ (continuous_integralCoefficientMap p).comp (continuous_apply d)
   have h := eval₂_unique (φ := C.comp (integralCoefficientMap p))
     (PowerSeries.WithPiTopology.continuous_C.comp (continuous_integralCoefficientMap p))
     (hasEval_rootTranslation p ζ hζ 0)
-    hmap
+    (PowerSeries.WithPiTopology.continuous_map (continuous_integralCoefficientMap p))
     (ε := PowerSeries.map (integralCoefficientMap p)) ?_
   · rw [rootTranslation_apply]
     exact (congrFun h F).symm

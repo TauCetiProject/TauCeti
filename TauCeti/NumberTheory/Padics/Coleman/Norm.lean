@@ -240,9 +240,6 @@ theorem normUnits_eq_algebraNormUnits :
     rw [normUnits, Units.coe_map, norm_eq_algebraNorm]
     exact (@TauCeti.Algebra.coe_normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p) f).symm
 
-/-- `Coleman.normUnits p O` is the restriction of `Coleman.norm p O` via `Units.map`. -/
-theorem normUnits_eq_unitsMap_norm : normUnits p O = Units.map (norm p O) := (rfl)
-
 variable {p O}
 
 /-- The underlying series of `normUnits p O f` is `norm p O f`. -/

@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Distinguished
@@ -71,7 +70,6 @@ variable (p O) in
 `(1 + X) ^ pⁿ - 1` is the monomial `X ^ pⁿ`, by the Frobenius identity. -/
 theorem one_add_X_pow_sub_one_eq_X_pow [Fact p.Prime] [CharP O p] (n : ℕ) :
     (1 + X : O⟦X⟧) ^ p ^ n - 1 = X ^ p ^ n := by
-  have : CharP O⟦X⟧ p := charP_of_injective_ringHom C_injective p
   rw [add_pow_char_pow, one_pow, add_sub_cancel_left]
 
 /-- The series `(1 + X) ^ N - 1` is nonzero for `N ≠ 0`: it is the image of a monic polynomial of

@@ -536,13 +536,6 @@ theorem frobeniusCoord_frobeniusAssembly (a : Fin p → R⟦X⟧) (i : Fin p) :
     frobeniusCoord R p i (frobeniusAssembly R p a) = a i :=
   frobeniusCoord_unique p rfl i
 
-/-- Extracting the `i`-th Frobenius coordinate from an assembled sum
-`∑ j, (1 + X) ^ j * φ(a j)` recovers `a i`. -/
-theorem frobeniusCoord_sum_one_add_X_pow_mul_frobeniusSubst (a : Fin p → R⟦X⟧) (i : Fin p) :
-    frobeniusCoord R p i (∑ j : Fin p, (1 + X) ^ (j : ℕ) * frobeniusSubst R p (a j)) = a i := by
-  rw [← frobeniusAssembly_apply]
-  exact frobeniusCoord_frobeniusAssembly p a i
-
 /-- The Frobenius coordinates are linear over the Frobenius scalars: the coordinates of
 `φ a * f` are `a` times the coordinates of `f`. -/
 @[simp]
