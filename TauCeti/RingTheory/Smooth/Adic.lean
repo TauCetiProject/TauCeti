@@ -15,7 +15,7 @@ import TauCeti.Algebra.MvPolynomial.Lift
 /-!
 # Adic formal smoothness
 
-`Algebra.AdicFormallySmooth` tests square-zero lifting against discrete rings, expressing
+`TauCeti.Algebra.AdicFormallySmooth` tests square-zero lifting against discrete rings, expressing
 continuity by vanishing on an ideal power. Its `exists_lift` theorem uses
 `AlgHom.kerSquareLift` and `MvPolynomial.exists_comp_eq_of_surjective` to allow test rings in
 any universe, adapting the polynomial presentation in `Algebra.FormallySmooth.comp_surjective`,
@@ -40,6 +40,7 @@ private theorem AlgEquiv.comp_lift_eq {R A B P Q : Type*} [CommSemiring R]
   rw [← he, AlgHom.comp_assoc, hg]
   exact AlgHom.ext fun x ↦ e.apply_symm_apply (f x)
 
+namespace TauCeti
 namespace Algebra
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
@@ -303,3 +304,4 @@ theorem exists_lift_adic (h : AdicFormallySmooth (R := R) K)
 
 end AdicFormallySmooth
 end Algebra
+end TauCeti
