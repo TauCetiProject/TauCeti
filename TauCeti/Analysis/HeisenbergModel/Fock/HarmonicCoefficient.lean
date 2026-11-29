@@ -7,41 +7,35 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 public import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
-import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Matrix coefficients of the Fock model between harmonic polynomial vectors
 
 Let `ω_ε` be the Weil representation of `U(ε)` on the Fock space `𝓕(ε)`, `v_P` the polynomial
 vector of a complex polynomial `P`, and `⟨v_Q, ω_ε(u) v_P⟩` a matrix coefficient between
-polynomial vectors. Let `d` be a labelling of the coordinates and `u ∈ U(ε)` block diagonal for
-it: `u_{ij} = 0` whenever `d_i ≠ d_j`. Call a polynomial *harmonic* if it is killed by the mixed
-second derivatives `∂_i ∂_j` with `d_i = d_j` and `ε_i ≠ ε_j`. The coefficients between harmonic
-polynomial vectors are inner products after a linear substitution: with
-`C(u) = P₊ u P₊ + P₋ conj(u) P₋` (`TauCeti.Fock.complexLinearPart`),
+polynomial vectors. In the harmonic matrix-coefficient formula, one takes a labelling `d` of the
+coordinates, a matrix `u ∈ U(ε)` block diagonal for `d` (`u_{ij} = 0` whenever `d_i ≠ d_j`), and
+*harmonic* polynomials killed by the mixed second derivatives `∂_i ∂_j` with `d_i = d_j` and
+`ε_i ≠ ε_j`. With `C(u) = P₊ u P₊ + P₋ conj(u) P₋` (`TauCeti.Fock.complexLinearPart`),
 `⟨v_Q, ω_ε(u) v_P⟩ = det(u₋₋)⁻¹ ⟨v_{Q'}, v_P⟩`, where `Q'` is `Q` after the substitution
-`X_b ↦ ∑ t, (C(u)⁻¹)_{tb} X_t`. This file proves the identities between coefficients from which
-induction on the degree of `Q` reduces that formula to vacuum-left coefficients `⟨e, ω_ε(u) v_P⟩`,
-which are then evaluated by a separate degree induction on `P`.
+`X_b ↦ ∑ t, (C(u)⁻¹)_{tb} X_t`. This file proves the recurrence identities from which induction on
+the degree of `Q` reduces that formula to vacuum-left coefficients `⟨e, ω_ε(u) v_P⟩`, which are
+then evaluated by a separate degree induction on `P`.
 
-* *Derivatives on the right.* If `∂_k Q = 0` for the `k` with the label of `i` and the other sign,
-  then `⟨v_Q, ω_ε(u) v_{∂_i P}⟩ = ∑ k, conj (C(u)_{ki}) ⟨v_{X_k Q}, ω_ε(u) v_P⟩`.
-* *Factors `X_j` on the left.* Inverting these relations, if `∂_i Q = 0` for the `i` with the
-  label of `j` and the other sign, then
+Each recurrence is stated under the weaker local hypotheses it actually uses:
+
+* *Derivatives on the right* (`TauCeti.Fock.innerSL_weilRep_pderiv`): no labelling is needed; it
+  suffices that `∂_k Q = 0` whenever `ε_k ≠ ε_i` and `u_{ki} ≠ 0`, yielding
+  `⟨v_Q, ω_ε(u) v_{∂_i P}⟩ = ∑ k, conj (C(u)_{ki}) ⟨v_{X_k Q}, ω_ε(u) v_P⟩`.
+* *Factors `X_j` on the left* (`TauCeti.Fock.innerSL_X_mul_weilRep`): it suffices that
+  `u_{ki} = 0` whenever `d_k ≠ d_j`, `d_i = d_j`, and `ε_i = ε_j`, and that `∂_i Q = 0` whenever
+  `d_i = d_j` and `ε_i ≠ ε_j`, yielding
   `⟨v_{X_j Q}, ω_ε(u) v_P⟩ = ∑ i, conj ((C(u)⁻¹)_{ij}) ⟨v_Q, ω_ε(u) v_{∂_i P}⟩`.
-* *The vacuum.* For such `Q`, `v_{X_j Q}` is orthogonal to `ω_ε(u) e` and `ω_ε(u) v_{X_j Q}` is
-  orthogonal to `e`; the second fact is the inductive step for the coefficients
-  `⟨e, ω_ε(u) v_P⟩`, which are computed at `P = 1` by `TauCeti.Fock.weilRep_vacuum_apply_zero`.
-
-The first identity combines the commutation rules `TauCeti.Fock.innerSL_weilRep_raiseOp` and
-`TauCeti.Fock.innerSL_weilRep_lowerOp`: of the terms they produce, those of the sign of `i` are the
-terms of the sum, and those of the other sign vanish, by block diagonality of `u` when the labels
-differ and by the hypothesis on `Q` when they agree. For the second, `C(u)` is invertible
-(`TauCeti.Fock.isUnit_complexLinearPart`) and block diagonal for the pair of a label and a sign,
-so its inverse preserves the block of `(d j, ε j)` too
-(`Matrix.blockTriangular_inv_of_blockTriangular`), and only the rows of the first identity with the
-label and sign of `j` enter. The vacuum statement is the case `P = 1` of the second identity
-applied to `u⁻¹` through the adjointness of `ω_ε(u⁻¹)` and `ω_ε(u)`.
+* *Vanishing against the vacuum* (`TauCeti.Fock.innerSL_vacuum_weilRep_X_mul_eq_zero`): it suffices
+  that `u_{ik} = 0` whenever `d_k ≠ d_j`, `d_i = d_j`, and `ε_i = ε_j`, and that `∂_i Q = 0`
+  whenever `d_i = d_j` and `ε_i ≠ ε_j`, yielding `⟨e, ω_ε(u) v_{X_j Q}⟩ = 0` (the inductive step
+  for `⟨e, ω_ε(u) v_P⟩`, whose base `P = 1` is `TauCeti.Fock.weilRep_vacuum_apply_zero`).
 
 ## Main results
 
@@ -114,36 +108,32 @@ theorem innerSL_weilRep_pderiv
         Complex.conj_conj, hk, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
         mul_neg_one, neg_mul, neg_neg]
 
-/-- Let `u ∈ U(ε)` preserve the label class of `j` (so `u_{ki} = 0` whenever `d k ≠ d j` and
-`d i = d j`), and let `∂_i Q = 0` for every `i` with the label of `j` and the sign opposite to that
-of `j`. Then a factor `X_j` on the left of a matrix coefficient of `ω_ε(u)` becomes a combination of
-derivatives on the right:
+/-- Let `u ∈ U(ε)` satisfy `u_{ki} = 0` whenever `d k ≠ d j`, `d i = d j`, and `ε i = ε j`, and
+let `∂_i Q = 0` for every `i` with the label of `j` and the sign opposite to that of `j`. Then a
+factor `X_j` on the left of a matrix coefficient of `ω_ε(u)` becomes a combination of derivatives
+on the right:
 `⟨v_{X_j Q}, ω_ε(u) v_P⟩ = ∑ i, conj ((C(u)⁻¹)_{ij}) ⟨v_Q, ω_ε(u) v_{∂_i P}⟩`, where
 `C(u) = P₊ u P₊ + P₋ conj(u) P₋` is the complex-linear part. -/
 theorem innerSL_X_mul_weilRep
-    {j : ι} (hd : ∀ k i, d k ≠ d j → d i = d j → ((u : GL ι ℂ) : Matrix ι ι ℂ) k i = 0)
+    {j : ι}
+    (hd : ∀ k i, d k ≠ d j → d i = d j → ε i = ε j → ((u : GL ι ℂ) : Matrix ι ι ℂ) k i = 0)
     (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     (hQ : ∀ i, d i = d j → ε i ≠ ε j → pderiv i Q = 0) :
     innerSL (polyVector ε (X j * Q)) (weilRep ε u (polyVector ε P)) =
       ∑ i, conj ((complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ i j) *
         innerSL (polyVector ε Q) (weilRep ε u (polyVector ε (pderiv i P))) := by
-  classical
   set C := complexLinearPart ε ((u : GL ι ℂ) : Matrix ι ι ℂ)
   let w (k : ι) : ℂ := innerSL (polyVector ε (X k * Q)) (weilRep ε u (polyVector ε P))
-  -- `C` is block triangular for `k ↦ decide ((d k, ε k) ≠ (d j, ε j))`, hence so is `C⁻¹`.
-  let b (k : ι) : Bool := decide ((d k, ε k) ≠ (d j, ε j))
-  have hb : C.BlockTriangular b := fun k l hlk ↦ by
-    simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not,
-      Prod.ext_iff] at hlk
-    by_cases h_label : d k = d j
-    · exact complexLinearPart_apply_of_ne ε _ fun h_sign ↦
-        hlk.2 (Prod.ext h_label (h_sign.trans hlk.1.2))
-    · simp [C, complexLinearPart_apply, hd k l h_label hlk.1.1]
-  have h_row (i : ι) (hi : (d i, ε i) = (d j, ε j)) :
+  let s : Set ι := {k | d k = d j ∧ ε k = ε j}
+  have hC : ∀ k l, k ∉ s → l ∈ s → C k l = 0 := fun k l hk hl ↦ by
+    by_cases h_sign : ε k = ε l
+    · have h_label : d k ≠ d j := fun h ↦ hk ⟨h, h_sign.trans hl.2⟩
+      simp [C, complexLinearPart_apply, hd k l h_label hl.1 hl.2]
+    · exact complexLinearPart_apply_of_ne ε _ h_sign
+  have h_row (i : ι) (hi : i ∈ s) :
       (Cᴴ *ᵥ w) i = innerSL (polyVector ε Q) (weilRep ε u (polyVector ε (pderiv i P))) := by
-    obtain ⟨h_label, h_sign⟩ := Prod.ext_iff.1 hi
     rw [innerSL_weilRep_pderiv u P fun k hk_sign hu ↦
-      hQ k (by_contra fun hk_label ↦ hu (hd k i hk_label h_label)) (hk_sign.trans_eq h_sign)]
+      hQ k (by_contra fun hk_label ↦ hu (hd k i hk_label hi.1 hi.2)) (hk_sign.trans_eq hi.2)]
     simp only [mulVec_apply_eq_sum, conjTranspose_apply, RCLike.star_def, w, C]
   let : Invertible C := (isUnit_complexLinearPart ε u).invertible
   -- The entries of `Cᴴ⁻¹ = (C⁻¹)ᴴ` in row `j` are the `conj ((C⁻¹)_{ij})`.
@@ -153,34 +143,26 @@ theorem innerSL_X_mul_weilRep
   calc w j = (Cᴴ⁻¹ *ᵥ Cᴴ *ᵥ w) j := congrFun (Matrix.inv_mulVec_eq_vec (A := Cᴴ) rfl).symm j
     _ = ∑ i, conj (C⁻¹ i j) * (Cᴴ *ᵥ w) i := h_inv _
     _ = _ := Finset.sum_congr rfl fun i _ ↦ by
-      by_cases hi : (d i, ε i) = (d j, ε j)
+      by_cases hi : i ∈ s
       · rw [h_row i hi]
-      · have hzero : C⁻¹ i j = 0 :=
-          blockTriangular_inv_of_blockTriangular hb <| by
-            simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not]
-            exact ⟨trivial, hi⟩
-        rw [hzero, map_zero, zero_mul, zero_mul]
+      · rw [C.inv_apply_eq_zero_of_notMem_of_mem hC hi ⟨rfl, rfl⟩, map_zero, zero_mul, zero_mul]
 
-/-- Let `u ∈ U(ε)` preserve the label class of `j` (so `u_{ki} = 0` whenever `d k ≠ d j` and
-`d i = d j`), and let `∂_i Q = 0` for every `i` with the label of `j` and the sign opposite to that
-of `j`. Then `ω_ε(u) v_{X_j Q}` is orthogonal to the vacuum: `⟨e, ω_ε(u) v_{X_j Q}⟩ = 0`. -/
+/-- Let `u ∈ U(ε)` satisfy `u_{ik} = 0` whenever `d k ≠ d j`, `d i = d j`, and `ε i = ε j`, and
+let `∂_i Q = 0` for every `i` with the label of `j` and the sign opposite to that of `j`. Then
+`ω_ε(u) v_{X_j Q}` is orthogonal to the vacuum: `⟨e, ω_ε(u) v_{X_j Q}⟩ = 0`. -/
 theorem innerSL_vacuum_weilRep_X_mul_eq_zero
-    {j : ι} (hd : ∀ k i, d k ≠ d j → d i = d j → ((u : GL ι ℂ) : Matrix ι ι ℂ) k i = 0)
+    {j : ι}
+    (hd : ∀ k i, d k ≠ d j → d i = d j → ε i = ε j → ((u : GL ι ℂ) : Matrix ι ι ℂ) i k = 0)
     {Q : MvPolynomial ι ℂ} (hQ : ∀ i, d i = d j → ε i ≠ ε j → pderiv i Q = 0) :
     innerSL vacuum (weilRep ε u (polyVector ε (X j * Q))) = 0 := by
-  classical
-  -- `u` is block triangular for `k ↦ decide (d k ≠ d j)`, hence so is `u⁻¹`.
-  let b (k : ι) : Bool := decide (d k ≠ d j)
-  have hb : ((u : GL ι ℂ) : Matrix ι ι ℂ).BlockTriangular b := fun k i hki ↦ by
-    simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hki
-    exact hd k i hki.2 hki.1
-  let : Invertible ((u : GL ι ℂ) : Matrix ι ι ℂ) := (u : GL ι ℂ).invertible
-  have hd_inv (k i : ι) (hk : d k ≠ d j) (hi : d i = d j) :
+  have hd_inv (k i : ι) (hk : d k ≠ d j) (hi : d i = d j) (hε : ε i = ε j) :
       ((u⁻¹ : unitaryGroup ε) : GL ι ℂ) k i = 0 := by
-    rw [Subgroup.coe_inv, coe_units_inv]
-    exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hk, hi])
+    rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix u.property,
+      inv_signMatrix, signMatrix_eq_diagonal]
+    simp [diagonal_mul, mul_diagonal, hd k i hk hi hε]
   have hvac : innerSL (polyVector ε (X j * Q)) (weilRep ε u⁻¹ vacuum) = 0 := by
     simpa [polyVector_one] using innerSL_X_mul_weilRep u⁻¹ hd_inv 1 hQ
-  rw [← innerSL_weilRep_inv, ← conj_innerSL, hvac, map_zero]
+  simp only [weilRep, weilRep_apply_eq] at hvac ⊢
+  rw [← innerSL_weilOp_inv, ← conj_innerSL, hvac, map_zero]
 
 end TauCeti.Fock

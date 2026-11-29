@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Data.Int.Sign
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
