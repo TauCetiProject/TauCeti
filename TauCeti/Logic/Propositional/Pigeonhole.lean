@@ -28,7 +28,8 @@ unsatisfiable formula. It is a standard example formula in the study of resoluti
 * `TauCeti.Propositional.satisfiable_pigeonhole_iff`: the pigeonhole formula is satisfiable
   exactly when `m ≤ n`.
 * `TauCeti.Propositional.pigeonhole_zero_left`, `TauCeti.Propositional.pigeonhole_zero_right`:
-  with no pigeons the formula is empty, and with no holes it is the empty clause alone.
+  with no pigeons the formula is empty, and with no holes and at least one pigeon it is the
+  empty clause alone.
 * `TauCeti.Propositional.card_pigeonhole`: for `n ≠ 0` the pigeonhole formula has
   `m + n * m.choose 2` clauses.
 -/
@@ -63,6 +64,7 @@ theorem pigeonhole_zero_left (n : ℕ) : pigeonhole 0 n = ∅ := by
   simp [pigeonhole]
 
 /-- With no holes and at least one pigeon, the pigeonhole formula is the empty clause alone. -/
+@[simp]
 theorem pigeonhole_zero_right (hm : m ≠ 0) : pigeonhole m 0 = {∅} := by
   have : NeZero m := ⟨hm⟩
   ext C
@@ -70,6 +72,7 @@ theorem pigeonhole_zero_right (hm : m ≠ 0) : pigeonhole m 0 = {∅} := by
 
 /-- For at least one hole, the pigeonhole formula has `m` pigeon clauses and `m.choose 2` hole
 clauses for each of the `n` holes. -/
+@[simp]
 theorem card_pigeonhole (hn : n ≠ 0) : (pigeonhole m n).card = m + n * m.choose 2 := by
   have j₀ : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
   rw [pigeonhole, Finset.card_union_of_disjoint, Finset.card_image_of_injective,
@@ -107,6 +110,7 @@ theorem models_pigeonhole_iff {τ : Fin m × Fin n → Bool} :
 
 /-- The pigeonhole formula is satisfiable exactly when the `m` pigeons fit injectively into the
 `n` holes, that is when `m ≤ n`. -/
+@[simp]
 theorem satisfiable_pigeonhole_iff (m n : ℕ) :
     Satisfiable (pigeonhole m n : Set (Clause (Fin m × Fin n))) ↔ m ≤ n := by
   refine ⟨fun hS ↦ ?_, fun h ↦ Models.satisfiable (τ := fun p ↦ decide (p.1.val = p.2.val)) ?_⟩
