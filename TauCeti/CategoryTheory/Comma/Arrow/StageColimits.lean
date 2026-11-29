@@ -29,7 +29,6 @@ open CategoryTheory CategoryTheory.Arrow CategoryTheory.Limits
 variable {I A : Type*} [Category* I] [Category* A]
 
 /-- The functor that includes a category as the identity arrows of its arrow category. -/
-@[expose]
 def identityArrow : I ⥤ Arrow I where
   obj i := Arrow.mk (𝟙 i)
   map f := Arrow.homMk f f (by simp)
@@ -45,12 +44,22 @@ theorem identityArrow_obj (i : I) : (identityArrow : I ⥤ Arrow I).obj i = Arro
 /-- The left side of an identity-arrow square is the given map. -/
 @[simp]
 theorem identityArrow_map_left {i j : I} (f : i ⟶ j) :
-    ((identityArrow : I ⥤ Arrow I).map f).left = f := rfl
+    eqToHom (congrArg Arrow.left (identityArrow_obj i)).symm ≫
+      ((identityArrow : I ⥤ Arrow I).map f).left ≫
+      eqToHom (congrArg Arrow.left (identityArrow_obj j)) = f := by
+  unfold identityArrow
+  change 𝟙 _ ≫ f ≫ 𝟙 _ = f
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The right side of an identity-arrow square is the given map. -/
 @[simp]
 theorem identityArrow_map_right {i j : I} (f : i ⟶ j) :
-    ((identityArrow : I ⥤ Arrow I).map f).right = f := rfl
+    eqToHom (congrArg Arrow.right (identityArrow_obj i)).symm ≫
+      ((identityArrow : I ⥤ Arrow I).map f).right ≫
+      eqToHom (congrArg Arrow.right (identityArrow_obj j)) = f := by
+  unfold identityArrow
+  change 𝟙 _ ≫ f ≫ 𝟙 _ = f
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- A square from an arrow to an identity is determined by the map out of its target. -/
 def rightFuncIdentityArrowAdjunction : (rightFunc : Arrow I ⥤ I) ⊣ identityArrow :=
@@ -74,7 +83,6 @@ instance : (identityArrow : I ⥤ Arrow I).Final := by
   infer_instance
 
 /-- The row of arrows having a fixed source. -/
-@[expose]
 def sourceRow (i : I) : Under i ⥤ Arrow I where
   obj a := Arrow.mk a.hom
   map f := Arrow.homMk (𝟙 i) f.right ((Category.id_comp _).trans (Under.w f).symm)
@@ -93,28 +101,38 @@ theorem sourceRow_obj (i : I) (a : Under i) : (sourceRow i).obj a = Arrow.mk a.h
 /-- The left map of a square in a fixed-source row is an identity. -/
 @[simp]
 theorem sourceRow_map_left {i : I} {a b : Under i} (f : a ⟶ b) :
-    ((sourceRow i).map f).left = 𝟙 i := rfl
+    eqToHom (congrArg Arrow.left (sourceRow_obj i a)).symm ≫
+      ((sourceRow i).map f).left ≫
+      eqToHom (congrArg Arrow.left (sourceRow_obj i b)) = 𝟙 i := by
+  unfold sourceRow
+  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp only [Category.id_comp]
 
 /-- The right map of a square in a fixed-source row is the under-category map. -/
 @[simp]
 theorem sourceRow_map_right {i : I} {a b : Under i} (f : a ⟶ b) :
-    ((sourceRow i).map f).right = f.right := rfl
+    eqToHom (congrArg Arrow.right (sourceRow_obj i a)).symm ≫
+      ((sourceRow i).map f).right ≫
+      eqToHom (congrArg Arrow.right (sourceRow_obj i b)) = f.right := by
+  unfold sourceRow
+  change 𝟙 _ ≫ f.right ≫ 𝟙 _ = f.right
+  simp only [Category.id_comp, Category.comp_id]
 
 variable {H : Arrow I ⥤ A} {G : I ⥤ A}
 
 /-- A transformation into the source diagram supplies a cocone on each fixed-source row. -/
-@[expose]
 def sourceRowCocone (α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G) (i : I) :
     Cocone (sourceRow i ⋙ H) where
   pt := G.obj i
   ι.app a := α.app ((sourceRow i).obj a)
   ι.naturality a b f := by
     have hn := α.naturality ((sourceRow i).map f)
-    simp only [Functor.comp_map, Arrow.leftFunc_map, sourceRow_map_left] at hn
+    -- On the defining square in this row the left projection is the literal identity.
+    change H.map ((sourceRow i).map f) ≫ α.app ((sourceRow i).obj b) =
+      α.app ((sourceRow i).obj a) ≫ G.map (𝟙 i) at hn
     exact hn.trans (congrArg (α.app ((sourceRow i).obj a) ≫ ·) (G.map_id i))
 
 /-- Restrict a cocone along a transformation into the diagram pulled back by the source. -/
-@[expose]
 def mapSourceCocone (α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G) (s : Cocone G) :
     Cocone H where
   pt := s.pt
@@ -130,7 +148,14 @@ theorem sourceRowCocone_pt (α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G) (i : I)
 /-- The fixed-source cocone uses the comparison on the corresponding arrow. -/
 @[simp]
 theorem sourceRowCocone_ι_app (α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G) (i : I) (a : Under i) :
-    (sourceRowCocone α i).ι.app a = α.app ((sourceRow i).obj a) := rfl
+    (sourceRowCocone α i).ι.app a = α.app ((sourceRow i).obj a) ≫
+      G.map (eqToHom (congrArg Arrow.left (sourceRow_obj i a))) ≫
+      eqToHom (sourceRowCocone_pt α i).symm := by
+  unfold sourceRowCocone sourceRow
+  -- The object and vertex transports reduce to identities on the defining row.
+  change α.app (Arrow.mk a.hom) = α.app (Arrow.mk a.hom) ≫ G.map (𝟙 i) ≫ 𝟙 (G.obj i)
+  simp only [Category.comp_id]
+  erw [G.map_id i, Category.comp_id]
 
 /-- The comparison of cocones preserves the original vertex. -/
 @[simp]
@@ -144,7 +169,12 @@ at its source. -/
 @[simp]
 theorem mapSourceCocone_ι_app (α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G) (s : Cocone G)
     (a : Arrow I) :
-    (mapSourceCocone α s).ι.app a = α.app a ≫ s.ι.app a.left := rfl
+    (mapSourceCocone α s).ι.app a =
+      (α.app a ≫ s.ι.app a.left) ≫ eqToHom (mapSourceCocone_pt α s).symm := by
+  unfold mapSourceCocone
+  -- The mapped cocone retains the original vertex, so the vertex transport is trivial.
+  change α.app a ≫ s.ι.app a.left = (α.app a ≫ s.ι.app a.left) ≫ 𝟙 s.pt
+  exact (Category.comp_id _).symm
 
 private def rowDesc {α : H ⟶ (leftFunc : Arrow I ⥤ I) ⋙ G}
     (hRow : ∀ i, IsColimit (sourceRowCocone α i)) (s : Cocone H) (i : I) :
@@ -171,7 +201,9 @@ private lemma rowDesc_natural
     α.naturality m
   have hs : H.map m ≫ s.ι.app ((sourceRow j).obj b) = s.ι.app ((sourceRow i).obj a) :=
     s.w m
-  simp only [sourceRowCocone_ι_app]
+  -- Expanding the row cocone at a fixes the source and leaves the comparison component.
+  change α.app ((sourceRow i).obj a) ≫ G.map f ≫ rowDesc hRow s j =
+    α.app ((sourceRow i).obj a) ≫ rowDesc hRow s i
   calc
     α.app ((sourceRow i).obj a) ≫ G.map f ≫ rowDesc hRow s j =
         (α.app ((sourceRow i).obj a) ≫ G.map f) ≫ rowDesc hRow s j :=
@@ -205,16 +237,20 @@ def isColimitMapSourceCocone
     have hf := rowDesc_fac hRow t a.left (Under.mk a.hom)
     -- The row object of the source of an arrow represents the original arrow.
     have ha : (sourceRow a.left).obj (Under.mk a.hom) = a := Arrow.mk_eq a
-    erw [mapSourceCocone_ι_app, Category.assoc, h]
+    -- Expanding the mapped cocone leg uses the same vertex as the outer cocone.
+    change (α.app a ≫ s.ι.app a.left) ≫ hs.desc (d t) = _
+    rw [Category.assoc, h]
     exact ha ▸ hf
   · apply hs.hom_ext
     intro i
     rw [hs.fac]
     apply (hRow i).hom_ext
     intro a
-    erw [sourceRowCocone_ι_app, rowDesc_fac]
-    have hma := hm ((sourceRow i).obj a)
-    erw [mapSourceCocone_ι_app] at hma
-    exact (Category.assoc (α.app ((sourceRow i).obj a)) (s.ι.app i) m).symm.trans hma
+    -- The row leg and its source reduce to the defining arrow comparison and i.
+    change α.app ((sourceRow i).obj a) ≫ (s.ι.app i ≫ m) =
+      α.app ((sourceRow i).obj a) ≫ rowDesc hRow t i
+    rw [rowDesc_fac]
+    exact (Category.assoc (α.app ((sourceRow i).obj a)) (s.ι.app i) m).symm.trans
+      (hm ((sourceRow i).obj a))
 
 end TauCeti
