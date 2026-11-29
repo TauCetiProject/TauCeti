@@ -167,22 +167,17 @@ theorem openCoverTupleInclusion_base (a : J → ι) :
       TopCat.ofHom (ContinuousMap.subtypeVal _) :=
   WidePullback.lift_base _ _ _ _
 
-/-- The projection to the disjoint union records the corresponding entry of the tuple. -/
-private theorem openCoverTupleInclusion_comp_π_apply (a : J → ι) (j : J)
-    (x : openCoverTupleIntersection U a) :
-    (openCoverTupleInclusion U a ≫ WidePullback.π (fun _ : J ↦ openCoverMap U) j) x =
-      ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1 x.property j⟩ := by
-  rw [openCoverTupleInclusion, WidePullback.lift_π]
-  rfl
-
 /-- Each projection of the tuple inclusion gives the corresponding tagged point. -/
 @[simp]
 theorem openCoverTupleInclusion_π_apply (a : J → ι) (j : J)
     (x : openCoverTupleIntersection U a) :
     (WidePullback.π (fun _ : J ↦ openCoverMap U) j).hom
         ((openCoverTupleInclusion U a).hom x) =
-      ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1 x.property j⟩ :=
-  openCoverTupleInclusion_comp_π_apply U a j x
+      ⟨a j, x.val, (mem_openCoverTupleIntersection U a _).1 x.property j⟩ := by
+  -- Use the categorical composition to apply the wide-pullback projection equation.
+  change (openCoverTupleInclusion U a ≫ WidePullback.π (fun _ : J ↦ openCoverMap U) j) x = _
+  rw [openCoverTupleInclusion, WidePullback.lift_π]
+  rfl
 
 /-- Maps from a connected source to the wide pullback are parametrized by a tuple and
 a continuous map into its intersection. -/
@@ -199,9 +194,9 @@ theorem openCoverTupleInclusion_bijective {D : TopCat.{u}} [ConnectedSpace D] :
           g ≫ (openCoverTupleInclusion U b ≫ π) := by
         simpa only [← Category.assoc] using congrArg (· ≫ π) h
       have he := congrArg (fun k ↦ (k x).1) hp
-      rw [CategoryTheory.comp_apply f (openCoverTupleInclusion U a ≫ π) x,
-        CategoryTheory.comp_apply g (openCoverTupleInclusion U b ≫ π) x,
-        openCoverTupleInclusion_comp_π_apply, openCoverTupleInclusion_comp_π_apply] at he
+      simp only [TopCat.hom_comp, ContinuousMap.comp_apply, π] at he
+      rw [openCoverTupleInclusion_π_apply U a j (f.hom x),
+        openCoverTupleInclusion_π_apply U b j (g.hom x)] at he
       exact he
     subst b
     apply congrArg (Sigma.mk a)
@@ -229,9 +224,10 @@ theorem openCoverTupleInclusion_bijective {D : TopCat.{u}} [ConnectedSpace D] :
     · intro j
       apply ConcreteCategory.hom_ext
       intro x
-      rw [Category.assoc, CategoryTheory.comp_apply, openCoverTupleInclusion_comp_π_apply]
+      simp only [TopCat.hom_comp, ContinuousMap.comp_apply]
       have he := congrArg (fun h : C(D, Σ i, U i) ↦ h x) (hg j)
-      rw [he]
+      simp only [TopCat.hom_comp, ContinuousMap.comp_apply] at he
+      rw [openCoverTupleInclusion_π_apply U a j (l.hom x), he]
       apply congrArg (Sigma.mk (a j))
       exact Subtype.ext (hbase j x).symm
     · rw [Category.assoc, openCoverTupleInclusion_base]
