@@ -50,22 +50,28 @@ private def toIdeal (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) : Ideal A :=
       rw [smul_eq_mul, MulOpposite.op_mul, ← SingleObj.comp_as_mul]
       exact J.comp_mem (X := SingleObj.star _) (Y := SingleObj.star _) (MulOpposite.op a) hx }
 
+private theorem mem_ofIdeal_hom (I : Ideal A) {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y) :
+    f ∈ (ofIdeal A I).hom X Y ↔ MulOpposite.unop f ∈ I := by
+  rw [ofIdeal, hom_ofHom, AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom,
+    MulOpposite.opAddEquiv_symm_apply, Submodule.mem_toAddSubgroup]
+
+-- Every object of a one-object category is definitionally `SingleObj.star`, so membership in
+-- `toIdeal` can be tested in the hom group between any two objects.
+private theorem mem_toIdeal (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) (a : A)
+    {X Y : SingleObj Aᵐᵒᵖ} : a ∈ toIdeal A J ↔ (MulOpposite.op a : X ⟶ Y) ∈ J.hom X Y := by
+  rw [toIdeal, Submodule.mem_mk, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
+    AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply]
+  exact Iff.rfl
+
 /-- Left ideals of a ring identify with left morphism ideals of its one-object category. -/
 def singleObjOrderIso : Ideal A ≃o LeftMorphismIdeal (SingleObj Aᵐᵒᵖ) where
   toFun := ofIdeal A
   invFun := toIdeal A
   left_inv I := Submodule.ext fun a ↦ by
-    rw [toIdeal, Submodule.mem_mk, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
-      AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply, ofIdeal, hom_ofHom,
-      AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_symm_apply,
-      MulOpposite.unop_op, Submodule.mem_toAddSubgroup]
+    rw [mem_toIdeal A _ a (X := SingleObj.star _) (Y := SingleObj.star _), mem_ofIdeal_hom,
+      MulOpposite.unop_op]
   right_inv J := LeftMorphismIdeal.ext fun {X Y} f ↦ by
-    rw [ofIdeal, hom_ofHom, AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom,
-      MulOpposite.opAddEquiv_symm_apply, Submodule.mem_toAddSubgroup, toIdeal,
-      Submodule.mem_mk, AddSubgroup.mem_toAddSubmonoid, AddSubgroup.mem_comap,
-      AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_apply, MulOpposite.op_unop]
-    -- Every object of a one-object category is definitionally `SingleObj.star`.
-    exact Iff.rfl
+    rw [mem_ofIdeal_hom, mem_toIdeal A J _ (X := X) (Y := Y), MulOpposite.op_unop]
   map_rel_iff' {I J} := by
     -- Pulling back along the surjection `MulOpposite.unop` reflects inclusion.
     have h := AddSubgroup.comap_le_comap_of_surjective
@@ -78,16 +84,14 @@ def singleObjOrderIso : Ideal A ≃o LeftMorphismIdeal (SingleObj Aᵐᵒᵖ) wh
 @[simp]
 theorem mem_singleObjOrderIso_hom (I : Ideal A) {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y) :
     f ∈ (singleObjOrderIso A I).hom X Y ↔ MulOpposite.unop f ∈ I := by
-  rw [singleObjOrderIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk, ofIdeal, hom_ofHom,
-    AddSubgroup.mem_comap, AddEquiv.coe_toAddMonoidHom, MulOpposite.opAddEquiv_symm_apply,
-    Submodule.mem_toAddSubgroup]
+  rw [singleObjOrderIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk, mem_ofIdeal_hom]
 
 /-- The inverse comparison tests membership of `MulOpposite.op a` in the morphism ideal. -/
 @[simp]
 theorem mem_singleObjOrderIso_symm (J : LeftMorphismIdeal (SingleObj Aᵐᵒᵖ)) (a : A) :
     a ∈ (singleObjOrderIso A).symm J ↔
-      MulOpposite.op a ∈ J.hom (SingleObj.star _) (SingleObj.star _) :=
-  Iff.rfl
+      MulOpposite.op a ∈ J.hom (SingleObj.star _) (SingleObj.star _) := by
+  rw [singleObjOrderIso, OrderIso.symm_mk, RelIso.coe_fn_mk, Equiv.coe_fn_symm_mk, mem_toIdeal]
 
 end LeftMorphismIdeal
 

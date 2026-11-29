@@ -102,6 +102,20 @@ theorem sup_hom (I J : LeftMorphismIdeal C) (X Y : C) :
     (I ⊔ J).hom X Y = I.hom X Y ⊔ J.hom X Y :=
   ModCat.Submodule.carrier_sup (I Y) (J Y) (op X)
 
+@[simp]
+theorem sInf_hom (S : Set (LeftMorphismIdeal C)) (X Y : C) :
+    (sInf S).hom X Y = ⨅ I ∈ S, I.hom X Y := by
+  rw [hom, sInf_apply, iInf, ModCat.Submodule.carrier_sInf, iInf_range, iInf_subtype]
+  -- The two sides differ only by unfolding the abbreviation `LeftMorphismIdeal`.
+  rfl
+
+@[simp]
+theorem sSup_hom (S : Set (LeftMorphismIdeal C)) (X Y : C) :
+    (sSup S).hom X Y = ⨆ I ∈ S, I.hom X Y := by
+  rw [hom, sSup_apply, iSup, ModCat.Submodule.carrier_sSup, iSup_range, iSup_subtype]
+  -- The two sides differ only by unfolding the abbreviation `LeftMorphismIdeal`.
+  rfl
+
 /-- The inverse image of a left ideal under an additive functor. A morphism belongs to
 `J.comap F` precisely when its image under `F` belongs to `J`. -/
 def comap {D : Type*} [Category* D] [Preadditive D] (J : LeftMorphismIdeal D) (F : C ⥤ D)
@@ -124,6 +138,18 @@ theorem mem_comap_hom {D : Type*} [Category* D] [Preadditive D] (J : LeftMorphis
 theorem comap_mono {D : Type*} [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive]
     {J J' : LeftMorphismIdeal D} (h : J ≤ J') : J.comap F ≤ J'.comap F :=
   le_def.mpr fun _ _ _ hf ↦ (mem_comap_hom J' F).mpr (le_def.mp h _ _ ((mem_comap_hom J F).mp hf))
+
+/-- Pulling back along the identity functor leaves a left ideal unchanged. -/
+@[simp]
+theorem comap_id (J : LeftMorphismIdeal C) : J.comap (𝟭 C) = J :=
+  ext fun _ _ _ ↦ by simp
+
+/-- Pulling back along a composite of additive functors is pulling back along each in turn. -/
+@[simp]
+theorem comap_comp {D E : Type*} [Category* D] [Preadditive D] [Category* E] [Preadditive E]
+    (J : LeftMorphismIdeal E) (F : C ⥤ D) (G : D ⥤ E) [F.Additive] [G.Additive] :
+    J.comap (F ⋙ G) = (J.comap G).comap F :=
+  ext fun _ _ _ ↦ by simp
 
 end LeftMorphismIdeal
 
@@ -180,6 +206,20 @@ theorem inf_hom (I J : RightMorphismIdeal C) (X Y : C) :
 theorem sup_hom (I J : RightMorphismIdeal C) (X Y : C) :
     (I ⊔ J).hom X Y = I.hom X Y ⊔ J.hom X Y :=
   ModCat.Submodule.carrier_sup (I X) (J X) (op (op Y))
+
+@[simp]
+theorem sInf_hom (S : Set (RightMorphismIdeal C)) (X Y : C) :
+    (sInf S).hom X Y = ⨅ I ∈ S, I.hom X Y := by
+  rw [hom, sInf_apply, iInf, ModCat.Submodule.carrier_sInf, iInf_range, iInf_subtype]
+  -- The two sides differ only by unfolding the abbreviation `RightMorphismIdeal`.
+  rfl
+
+@[simp]
+theorem sSup_hom (S : Set (RightMorphismIdeal C)) (X Y : C) :
+    (sSup S).hom X Y = ⨆ I ∈ S, I.hom X Y := by
+  rw [hom, sSup_apply, iSup, ModCat.Submodule.carrier_sSup, iSup_range, iSup_subtype]
+  -- The two sides differ only by unfolding the abbreviation `RightMorphismIdeal`.
+  rfl
 
 /-- Taking opposites sends a right ideal of `C` to a left ideal of `Cᵒᵖ`. -/
 def op (I : RightMorphismIdeal C) : LeftMorphismIdeal Cᵒᵖ :=
