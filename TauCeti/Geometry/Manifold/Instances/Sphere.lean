@@ -83,6 +83,7 @@ allowing the entire path or loop to be read in one stereographic chart.
   independent.
 * `TauCeti.exists_mvfderiv_coe_sphere_eq`: a vector orthogonal to a point of the sphere is the
   image in the ambient space of a tangent vector at that point.
+* `TauCeti.inner_coe_mvfderiv_subtypeVal_sphere`: tangent vectors are orthogonal to the radius.
 * `TauCeti.chartAt_sphere`: the preferred chart at `v` is `stereographic' n (-v)`.
 * `TauCeti.extChartAt_sphere`: the same identification for the preferred extended chart.
 * `TauCeti.extChartAt_sphere_apply_self`: the preferred extended chart at `v` sends `v` to `0`.
@@ -257,6 +258,14 @@ theorem exists_mvfderiv_coe_sphere_eq (x : sphere (0 : E) 1) {u : E} (hu : ⟪(x
   have h : u ∈ (ℝ ∙ (x : E))ᗮ := Submodule.mem_orthogonal_singleton_iff_inner_right.2 hu
   rw [← range_mvfderiv_subtypeVal (n := n) x] at h
   exact LinearMap.mem_range.1 h
+
+/-- The image of a tangent vector under the differential of the sphere inclusion is orthogonal
+to the radius vector. -/
+theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
+    (v : TangentSpace (𝓡 n) x) :
+    inner ℝ (x : E) (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) = 0 :=
+  Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+    (range_mvfderiv_subtypeVal (n := n) x ▸ LinearMap.mem_range_self _ v)
 
 /-- The preferred chart of the sphere at `v` is the stereographic projection from `-v`. -/
 theorem chartAt_sphere (v : sphere (0 : E) 1) :

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Frame
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.InnerProductSpace.Normalize
+import TauCeti.Analysis.InnerProductSpace.Radial.Stretch
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -93,8 +94,13 @@ theorem sphereFrame_unitSphereNormalizeDiffeomorph_comp
     rw [sphereFrame_succ, hfun, sphereFrame_succ]
     exact mvfderiv_comp_apply_of_differentiableAt
       (g := fun x ↦ (f x : EuclideanSpace ℝ (Fin (n + 1)))) (hN.comp _ e.differentiableAt) hg _
+  -- Normalisation is the radial stretch with exponent `-1`.
+  have hstretch : (NormedSpace.normalize : EuclideanSpace ℝ (Fin (n + 1)) → _) =
+      fun y ↦ ‖y‖ ^ ((0 : ℝ) - 1) • y :=
+    funext fun y ↦ by rw [zero_sub, Real.rpow_neg_one, NormedSpace.normalize]
   rw [hchain, fderiv_comp _ hN e.differentiableAt, ContinuousLinearMap.comp_apply, e.fderiv,
-    ContinuousLinearEquiv.coe_coe,
-    NormedSpace.fderiv_normalize_apply_of_inner_eq_zero hnorm (horth k), Function.comp_apply]
+    ContinuousLinearEquiv.coe_coe, hstretch,
+    fderiv_norm_rpow_smul_self_apply_of_inner_eq_zero 0 hne (horth k), hnorm, Real.one_rpow,
+    one_smul, Function.comp_apply]
 
 end TauCeti

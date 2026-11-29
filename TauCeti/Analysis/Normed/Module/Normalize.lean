@@ -73,7 +73,8 @@ theorem _root_.NormedSpace.isClosed_setOf_eq_zero_or_normalize_mem {S : Set E} (
 
 /-- A map commuting with dilations by nonnegative scalars commutes with normalization up to
 normalization: `normalize (g (normalize z)) = normalize (g z)`. -/
-theorem _root_.NormedSpace.normalize_apply_normalize {g : E → E}
+theorem _root_.NormedSpace.normalize_apply_normalize {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : E → F}
     (hg : ∀ c : ℝ, 0 ≤ c → ∀ y, g (c • y) = c • g y) (z : E) :
     normalize (g (normalize z)) = normalize (g z) := by
   rcases eq_or_ne z 0 with rfl | hz

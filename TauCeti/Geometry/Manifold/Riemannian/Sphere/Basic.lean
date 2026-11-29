@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.Induced
+public import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -40,7 +41,6 @@ Thurston's eight model geometries.
   product of their images in `E`.
 * `TauCeti.norm_tangentSpace_sphere`: the round norm of a tangent vector is the norm of its image
   in `E`.
-* `TauCeti.inner_coe_mvfderiv_subtypeVal_sphere`: tangent vectors are orthogonal to the radius.
 * `TauCeti.inner_mvfderiv_subtypeVal_sphere_self_pos`: nonzero tangent vectors have positive
   squared length in `E`.
 * `TauCeti.contMDiff_coe_sphereTangentEquiv`: reading a tangent vector in `E` via
@@ -159,15 +159,6 @@ theorem contMDiff_coe_sphereTangentEquiv {m : ℕ∞ω} :
     (contMDiff_coe_sphere (E := E) (n := n) (m := ω)).contMDiff_tangentMap le_top
   exact ((contMDiff_snd_tangentBundle_modelSpace E 𝓘(ℝ, E)).comp htan).congr fun p ↦
     coe_sphereTangentEquiv_apply p.proj p.snd
-
-/-- The image of a tangent vector under the differential of the sphere inclusion is orthogonal
-to the radius vector. -/
-theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
-    (v : TangentSpace (𝓡 n) x) :
-    inner ℝ (x : E) (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) = 0 := by
-  have h := (sphereTangentEquiv x v).property
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, coe_sphereTangentEquiv_apply] at h
-  rwa [mvfderiv_apply_eq_mfderiv_apply]
 
 /-- Tangential projection of an ambient vector in `E` into the native tangent space
 `TangentSpace (𝓡 n) x` at `x : sphere (0 : E) 1`, as a continuous linear map. -/

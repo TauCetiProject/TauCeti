@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
@@ -279,10 +280,8 @@ private def toInvertibleOpens (e : E ≃L[ℝ] F) : invertibleOpens n (E := E) (
 applying `e.symm` and renormalising again, returns the unit vector. -/
 private theorem normalize_symm_normalize (e : E ≃L[ℝ] F) (x : sphere (0 : E) 1) :
     NormedSpace.normalize (e.symm (NormedSpace.normalize (e x))) = x := by
-  have hne : e x ≠ 0 := (map_ne_zero_iff e e.injective).mpr (ne_zero_of_mem_unit_sphere x)
-  have hx : e.symm (NormedSpace.normalize (e x)) = ‖e x‖⁻¹ • (x : E) := by
-    rw [NormedSpace.normalize, e.symm.map_smul, ContinuousLinearEquiv.symm_apply_apply]
-  rw [hx, NormedSpace.normalize_smul_of_pos (inv_pos.mpr (norm_pos_iff.mpr hne)),
+  rw [NormedSpace.normalize_apply_normalize (fun c _ y ↦ e.symm.map_smul c y),
+    ContinuousLinearEquiv.symm_apply_apply,
     NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere x)]
 
 /-- **The radial projection of a continuous linear equivalence** `e : E ≃L[ℝ] F` to the unit

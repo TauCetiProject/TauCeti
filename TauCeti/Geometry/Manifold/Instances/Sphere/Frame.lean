@@ -126,12 +126,8 @@ theorem inner_sphereFrame_zero_succ {f : sphere (0 : EuclideanSpace ℝ (Fin (n 
           (mfderiv (𝓡 n) (𝓡 n) f p (EuclideanSpace.single k 1)) := by
     rw [sphereFrame_succ]
     exact mvfderiv_comp_apply p (contMDiff_coe_sphere.mdifferentiableAt one_ne_zero) hf _
-  -- The derivative of the inclusion at `f p` takes values in `(f p)ᗮ`.
-  have hmem : sphereFrame p f k.succ ∈ (ℝ ∙ (f p : EuclideanSpace ℝ (Fin (n + 1))))ᗮ := by
-    rw [hchain, ← range_mvfderiv_subtypeVal (n := n) (f p)]
-    exact LinearMap.mem_range_self _ _
-  rw [sphereFrame_zero]
-  exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp hmem
+  rw [sphereFrame_zero, hchain]
+  exact inner_coe_mvfderiv_subtypeVal_sphere (f p) _
 
 /-- Postcomposing a self-map `f` of the sphere with the restriction of a linear isometry `e`, that
 is, passing to `e ∘ f`, applies `e` to every vector of the frame of `f`. -/
