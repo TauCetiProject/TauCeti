@@ -34,9 +34,9 @@ Consequently such a function lies in every subspace that contains the indicators
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
 (`IsSchwartzBruhatAbove.mem_of_indicator_scaledIntegralBox_mem`): local constancy and compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
-lemma (`TauCeti.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t` times
-integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for integral `t`
-the scaled box is small after projection.
+lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t`
+times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
+prescribed neighbourhood of zero one can choose an integral `t` whose scaled box projects into it.
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets` in
@@ -114,8 +114,9 @@ theorem scaledIntegralBox_one (S : Set (HeightOneSpectrum R)) :
 theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOneSpectrum R)}
     {t : (FiniteAdeleRing R K)ˣ} {x : ι → FiniteAdeleRing R K} (hx : x ∈ scaledIntegralBox S t) :
     ∃ v : ι → FiniteAdeleRing R K, (∀ i, v i ∈ integralAdeles R K) ∧
-      projectPlaces S x = (t : FiniteAdeleRing R K) • v :=
-  ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
+      projectPlaces S x = (t : FiniteAdeleRing R K) • v := by
+  rw [mem_scaledIntegralBox] at hx
+  exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
 
 open Topology in
@@ -281,7 +282,7 @@ theorem mem_of_indicator_scaledIntegralBox_mem [Finite ι] (hf : IsSchwartzBruha
   choose! U hU hUP using hP
   -- One neighbourhood `V` of `0` such that, around each point of the projected support, `f` is
   -- constant on the `V`-translate and the translate lies in one of the sets `U y`.
-  obtain ⟨V, hV, hVC⟩ := TauCeti.lebesgue_number_lemma_nhds_zero hf.isCompact_image_support
+  obtain ⟨V, hV, hVC⟩ := hf.isCompact_image_support.lebesgue_number_lemma_nhds_zero
     (U := fun y ↦ U y ∩ {x | f x = f y})
     fun y hy ↦ Filter.inter_mem (hU y hy) (hf.isLocallyConstant.eventually_eq y)
   have hV0 : (0 : ι → FiniteAdeleRing R K) ∈ V := mem_of_mem_nhds hV

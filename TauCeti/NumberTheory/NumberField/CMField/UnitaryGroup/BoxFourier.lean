@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat
 import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -25,7 +26,7 @@ version of the character average in [ShortProof], grh-lean (https://github.com/l
 * `TauCeti.WeilData.sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite`: finite character
   orthogonality on quotients of `Ôⁿ`, for pairings trivial on the quotient subgroup.
 * `TauCeti.WeilData.exists_finset_sum_selfDualAddChar_eq_ite_mem_scaledIntegralBox`: on `B_S`,
-  a finite sum of characters is the cardinality of the sum times the indicator of `t B_S`.
+  the sum equals `Y.card` times the indicator of `t B_S`, where `Y` indexes the characters.
 -/
 
 public section
@@ -84,11 +85,6 @@ theorem sum_quotient_out_selfDualAddChar_star_dotProduct_eq_ite
   simp_rw [← hχ]
   rw [AddChar.sum_quotient_out_eq_ite χ H hχH]
   exact if_congr hχ0 rfl rfl
-
-/-- Conjugate-linearity of `y* z` in `y` moves a scalar across the pairing as its conjugate. -/
-private theorem star_smul_dotProduct (c : FiniteAdeleRing (𝓞 E) E)
-    (v b : n → FiniteAdeleRing (𝓞 E) E) : star (c • v) ⬝ᵥ b = star v ⬝ᵥ (star c • b) := by
-  rw [star_smul, smul_dotProduct, dotProduct_smul]
 
 open Classical in
 /-- **Finite Fourier expansion of the scaled box.** For every finite idele `t` there is a

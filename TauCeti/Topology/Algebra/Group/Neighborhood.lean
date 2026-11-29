@@ -25,9 +25,9 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
   counterparts.
-* `TauCeti.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
+* `IsCompact.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
   has a single identity neighbourhood `V` such that each translate `x * V`, `x ∈ K`, lies in
-  a member of the cover that may depend on `x`; `TauCeti.lebesgue_number_lemma_nhds_zero` is
+  a member of the cover that may depend on `x`; `IsCompact.lebesgue_number_lemma_nhds_zero` is
   the additive counterpart.
 * `Subgroup.eventually_mem_iff_exists_mul_eq_of_mem` transports an eventual identity-neighbourhood
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
@@ -35,8 +35,9 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 
 The only regularity required is continuity of left translations (`ContinuousConstSMul G G`, or
 `ContinuousConstVAdd G G` additively); in a group this already makes every left translation a
-homeomorphism. The Lebesgue number lemma also uses continuity of multiplication; it specialises
-`TauCeti.lebesgue_number_lemma_of_tendsto` to `F (x, v) = x * v`.
+homeomorphism. The Lebesgue number lemma requires only `[MulOneClass G]` (or `[AddZeroClass G]`
+additively) and continuity of multiplication; it specialises
+`IsCompact.lebesgue_number_lemma_of_tendsto` to `F (x, v) = x * v`.
 -/
 
 public section
@@ -92,21 +93,24 @@ theorem frontier_preimage_mul (s : Set G) (p : G) :
     frontier ((p * ·) ⁻¹' s) = (p * ·) ⁻¹' frontier s :=
   ((Homeomorph.smul p).preimage_frontier s).symm
 
-omit [ContinuousConstSMul G G] in
-/-- **The Lebesgue number lemma in a group.** If every point `x` of a compact set `K` has a
-neighbourhood `U x`, then a single neighbourhood `V` of the identity works for all of `K`: for
-each `x ∈ K` the translate `x * V` lies in `U y` for some `y ∈ K`. -/
-@[to_additive
-  /-- **The Lebesgue number lemma in an additive group.** If every point `x` of a compact set `K`
-  has a neighbourhood `U x`, then a single neighbourhood `V` of zero works for all of `K`: for each
-  `x ∈ K` the translate `x + V` lies in `U y` for some `y ∈ K`. -/]
-theorem lebesgue_number_lemma_nhds_one [ContinuousMul G] {K : Set G} (hK : IsCompact K)
-    {U : G → Set G} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
-    ∃ V ∈ 𝓝 (1 : G), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y :=
-  lebesgue_number_lemma_of_tendsto (F := fun p : G × G ↦ p.1 * p.2) hK
-    (fun x _ ↦ by simpa using continuous_mul.tendsto (x, (1 : G))) hU
-
 end TauCeti
+
+namespace IsCompact
+
+/-- **The Lebesgue number lemma in a space with continuous multiplication.** If every point `x` of
+a compact set `K` has a neighbourhood `U x`, then a single neighbourhood `V` of the identity works
+for all of `K`: for each `x ∈ K` the translate `x * V` lies in `U y` for some `y ∈ K`. -/
+@[to_additive
+  /-- **The Lebesgue number lemma in a space with continuous addition.** If every point `x` of a
+  compact set `K` has a neighbourhood `U x`, then a single neighbourhood `V` of zero works for all
+  of `K`: for each `x ∈ K` the translate `x + V` lies in `U y` for some `y ∈ K`. -/]
+theorem lebesgue_number_lemma_nhds_one {M : Type*} [MulOneClass M] [TopologicalSpace M]
+    [ContinuousMul M] {K : Set M} (hK : IsCompact K) {U : M → Set M} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ V ∈ 𝓝 (1 : M), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y :=
+  hK.lebesgue_number_lemma_of_tendsto (F := fun p : M × M ↦ p.1 * p.2) (l := 𝓝 (1 : M))
+    (fun x _ ↦ by simpa [← nhds_prod_eq] using continuous_mul.tendsto (x, (1 : M))) hU
+
+end IsCompact
 
 namespace Subgroup
 

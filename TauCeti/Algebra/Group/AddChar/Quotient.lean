@@ -13,7 +13,8 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 
 An additive character `ψ` of an additive group `A` that is trivial on a normal subgroup `H`
 factors through the quotient `A ⧸ H` (`AddChar.quotientLift`). When `A ⧸ H` is finite and
-the character takes values in a commutative semiring with no zero divisors, the
+the character takes values in a commutative semiring that is a domain (`IsDomain`, including
+multiplicative cancellation by nonzero elements), the
 orthogonality of characters of finite groups, Mathlib's `AddChar.sum_eq_ite`, then evaluates the
 sum of the values of `ψ` at representatives of the cosets of `H`: it is the index of `H` if `ψ`
 is trivial and `0` otherwise (`AddChar.sum_quotient_out_eq_ite`). This is the form in which finite
@@ -79,8 +80,9 @@ theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
     exact h.trans (ψ.quotientLift_comp_mk' H hψ).symm
 
 /-- **Orthogonality over the cosets of a subgroup of finite index.** The values of an additive
-character `ψ` into a commutative semiring with no zero divisors, trivial on `H`, at representatives
-of the cosets of `H` sum to the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
+character `ψ` into a commutative semiring that is a domain (`IsDomain`, including multiplicative
+cancellation by nonzero elements), trivial on `H`, at representatives of the cosets of `H` sum to
+the index of `H` if `ψ` is trivial, and to `0` otherwise. -/
 theorem sum_quotient_out_eq_ite {R : Type*} [CommSemiring R] [IsDomain R] (ψ : AddChar A R)
     (H : AddSubgroup A) [H.Normal] [Fintype (A ⧸ H)] (hψ : ∀ h ∈ H, ψ h = 1) [Decidable (ψ = 0)] :
     ∑ q : A ⧸ H, ψ q.out = if ψ = 0 then (Fintype.card (A ⧸ H) : R) else 0 := by

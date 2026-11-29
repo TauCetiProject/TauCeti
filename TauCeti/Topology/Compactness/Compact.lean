@@ -26,9 +26,9 @@ limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same hol
 jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
 (`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds
 along a filter on a neighbourhood of each point of a compact set eventually holds on one open set
-containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` as `p → p₀`
-near each point `x` of a compact set `K`, one neighbourhood of `p₀` moves every point of `K`
-within a member of a given cover by neighbourhoods (`TauCeti.lebesgue_number_lemma_of_tendsto`).
+containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
+for each point `x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a
+member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
 (`IsClosed.eventually_preimage_prodMk_subset`).
@@ -446,16 +446,16 @@ theorem _root_.IsCompact.exists_isOpen_eventually_forall {ι : Type*} {l : Filte
   obtain ⟨U, hUo, hKU, hUV⟩ := mem_nhdsSet_iff_exists.1 hV
   exact ⟨U, hUo, hKU, mem_of_superset ht fun i hi x hx ↦ @htV (i, x) ⟨hi, hUV hx⟩⟩
 
-/-- **The Lebesgue number lemma along a parameter.** Let `F : X × P → X` satisfy
-`F (x, p) → x` as `(x, p) → (x, p₀)` for every point `x` of a compact set `K`. If every `x ∈ K`
-has a neighbourhood `U x`, then a single neighbourhood `V` of `p₀` works for all of `K`: for each
-`x ∈ K` the points `F (x, v)`, `v ∈ V`, lie in `U y` for some `y ∈ K`. -/
-theorem lebesgue_number_lemma_of_tendsto {P : Type*} [TopologicalSpace P] {F : X × P → X}
-    {p₀ : P} {K : Set X} (hK : IsCompact K) (hF : ∀ x ∈ K, Tendsto F (𝓝 (x, p₀)) (𝓝 x))
+/-- **The Lebesgue number lemma along a parameter filter.** Let `F : X × P → X` satisfy
+`F (x, p) → x` along `𝓝 x ×ˢ l` for every point `x` of a compact set `K`. If every `x ∈ K`
+has a neighbourhood `U x`, then a single set `V ∈ l` works for all of `K`: for each `x ∈ K` the
+points `F (x, v)`, `v ∈ V`, lie in `U y` for some `y ∈ K`. -/
+theorem _root_.IsCompact.lebesgue_number_lemma_of_tendsto {P : Type*} {l : Filter P}
+    {F : X × P → X} {K : Set X} (hK : IsCompact K) (hF : ∀ x ∈ K, Tendsto F (𝓝 x ×ˢ l) (𝓝 x))
     {U : X → Set X} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
-    ∃ V ∈ 𝓝 p₀, ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y := by
+    ∃ V ∈ l, ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, F (x, v) ∈ U y := by
   -- Around each `y ∈ K` a rectangle `A y × B y` is mapped by `F` into `U y`.
-  choose! A hA B hB hAB using fun y hy ↦ mem_nhds_prod_iff.1 (hF y hy (hU y hy))
+  choose! A hA B hB hAB using fun y hy ↦ Filter.mem_prod_iff.1 (hF y hy (hU y hy))
   -- Finitely many of the sets `A y` cover `K`; `V` is the intersection of their `B y`.
   obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover A hA
   refine ⟨⋂ y ∈ t, B y, (biInter_finset_mem t).2 fun y hy ↦ hB y (htK y hy), fun x hx ↦ ?_⟩
