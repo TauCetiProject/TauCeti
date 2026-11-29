@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
-public import Mathlib.RingTheory.Polynomial.Pochhammer
-import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Tactic.Abel
-import TauCeti.Algebra.Group.ForwardDiff
 
 /-!
 # The backward difference operator
@@ -45,10 +42,6 @@ function on `ℤ`, where the commutative case applies.
 * `Polynomial.bwdDiff_iter_eq_zero_of_degree_lt`,
   `Polynomial.bwdDiff_iter_degree_add_one_eq_zero`: a backward difference of order greater than
   the degree of a polynomial vanishes.
-* `TauCeti.bwdDiff_ascPochhammer_succ_eval`: `∇ (x)_{n+1} = (n + 1) (x)_n` for the rising
-  factorial `(x)_n`.
-* `TauCeti.bwdDiff_iter_ascPochhammer_eval`: the `k`-th backward difference of a rising
-  factorial.
 * `TauCeti.sum_range_smul_bwdDiff`: summation by parts for the backward difference on
   `{0, …, n - 1}`.
 -/
@@ -70,6 +63,7 @@ def bwdDiff (h : M) (f : M → G) : M → G :=
   fun x ↦ f x - f (x - h)
 
 /-- The value of the backward difference at a point. -/
+@[simp]
 theorem bwdDiff_apply (h : M) (f : M → G) (x : M) : bwdDiff h f x = f x - f (x - h) :=
   (rfl)
 
@@ -186,9 +180,14 @@ theorem bwdDiff_iter_eq_sum (h : M) (f : M → G) (n : ℕ) (x : M) :
   -- reduce to the backward difference with step `1` on `ℤ`, which is commutative
   have hx := bwdDiff_iter_apply_add_zsmul h f n x 0
   rw [zero_zsmul, add_zero] at hx
-  rw [hx, bwdDiff_iter_eq_neg_one_pow_smul_fwdDiff_iter, Pi.smul_apply,
-    neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum]
-  simp only [smul_neg, nsmul_one, zero_sub, neg_zsmul, natCast_zsmul, ← sub_eq_add_neg]
+  rw [hx, bwdDiff_iter_eq_fwdDiff_iter_sub, fwdDiff_iter_eq_sum_shift, ← sum_range_reflect]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have harg : (0 - n • 1 + (n + 1 - 1 - k) • 1 : ℤ) = -(k : ℤ) := by
+    simp only [nsmul_one]
+    omega
+  rw [harg, add_tsub_cancel_right, Nat.sub_sub_self hkn, Nat.choose_symm hkn, neg_zsmul,
+    natCast_zsmul, ← sub_eq_add_neg]
 
 /-- **Inverse of Newton's formula for the backward difference.** The value `f (x - n h)` in
 terms of the iterated backward differences of `f` at `x`. -/
@@ -210,45 +209,6 @@ theorem shift_sub_eq_sum_bwdDiff_iter (h : M) (f : M → G) (n : ℕ) (x : M) :
   simp
 
 end Newton
-
-/-! ### Rising factorials -/
-
-section Pochhammer
-
-variable {R : Type*} [Ring R]
-
-/-- **One backward difference of a rising factorial.** The backward difference of the rising
-factorial `(x)_{n+1} = x (x + 1) ⋯ (x + n)` is `n + 1` times the rising factorial `(x)_n`. -/
-theorem bwdDiff_ascPochhammer_succ_eval (n : ℕ) :
-    bwdDiff 1 (fun x : R ↦ (ascPochhammer R (n + 1)).eval x) =
-      fun x ↦ ((n + 1 : ℕ) : R) * (ascPochhammer R n).eval x := by
-  funext x
-  -- evaluate the integral identity `(X + 1)_{n+1} = (X)_{n+1} + (n + 1) (X + 1)_n` at `x - 1`
-  have hev (k : ℕ) (r : R) : (ascPochhammer R k).eval r = aeval r (ascPochhammer ℤ k) := by
-    rw [← ascPochhammer_map (Int.castRingHom R), eval_map, ← algebraMap_int_eq, ← aeval_def]
-  have h := congrArg (aeval (x - 1)) (ascPochhammer_succ_comp_X_add_one ℤ n)
-  simp only [aeval_comp, map_add, map_nsmul, aeval_X, map_one, sub_add_cancel] at h
-  rw [bwdDiff_apply, hev, hev, hev, h, add_sub_cancel_left, nsmul_eq_mul]
-
-/-- **Backward differences of rising factorials.** The `k`-th backward difference of the rising
-factorial `x (x + 1) ⋯ (x + j - 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the rising
-factorial of degree `j - k`. In particular it vanishes for `k > j`. -/
-theorem bwdDiff_iter_ascPochhammer_eval (j k : ℕ) :
-    (bwdDiff (1 : R))^[k] (fun x : R ↦ (ascPochhammer R j).eval x) =
-      fun x ↦ (j.descFactorial k : R) * (ascPochhammer R (j - k)).eval x := by
-  induction k generalizing j with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply]
-    cases j with
-    | zero => simp [Function.iterate_fixed]
-    | succ i =>
-      simp_rw [bwdDiff_ascPochhammer_succ_eval, ← smul_eq_mul, ← Pi.smul_def]
-      rw [bwdDiff_iter_const_smul, ih, Nat.succ_descFactorial_succ, Nat.add_sub_add_right]
-      funext x
-      simp [mul_assoc]
-
-end Pochhammer
 
 /-! ### Summation by parts -/
 
