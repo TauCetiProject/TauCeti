@@ -31,6 +31,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
+* `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
+  Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
@@ -127,6 +129,17 @@ theorem circleArcLength_def :
     circleArcLength =
       Measure.map AddCircle.homeomorphCircle' (volume : Measure (AddCircle (2 * π))) :=
   (rfl)
+
+/-- The angular parametrization sends Lebesgue measure on any half-open interval
+`(a, a + 2 * π]` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ioc a (a + 2 * π))) circleArcLength := by
+  have hexp : AddCircle.homeomorphCircle' ∘ ((↑) : ℝ → AddCircle (2 * π)) = Circle.exp :=
+    funext AddCircle.homeomorphCircle'_apply_mk
+  have hquot := AddCircle.measurePreserving_mk (2 * π) a
+  refine ⟨Circle.exp.continuous.measurable, ?_⟩
+  rw [← hexp, ← Measure.map_map AddCircle.homeomorphCircle'.continuous.measurable hquot.measurable,
+    hquot.map_eq, circleArcLength_def]
 
 /-- The arclength measure on `Circle` has total mass `2π`. -/
 @[simp]
