@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Maps between tensor products of algebras
@@ -87,7 +88,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.sectionBaseChange`: the base change `T ⊗[A] B →ₐ[T] T` of an `A`-algebra map
   `s : B →ₐ[A] A`, that is, the pullback to `Spec T` of the section of `Spec B → Spec A` given by
   `s`, with its value `AlgHom.sectionBaseChange_sum_tmul` on sums of pure tensors, its
-  transitivity `AlgHom.sectionBaseChange_sectionBaseChange` along `A → A' → T`.
+  naturality `AlgHom.sectionBaseChange_rTensor` in `T`, and its transitivity
+  `AlgHom.sectionBaseChange_sectionBaseChange` along `A → A' → T`.
 * `AlgHom.semilinearTwist y σ φ hφ`: the twist `(σ⁻¹ ⊗ T) ∘ y ∘ φ` of an algebra map
   `y : D →ₐ[C] C ⊗[A] T` by a ring homomorphism `φ` semilinear over an automorphism `σ` of `C`.
 -/
@@ -509,8 +511,7 @@ variable {A B : Type*} [CommSemiring A] [Semiring B] [Algebra A B]
 /-- The base change `T ⊗[A] B →ₐ[T] T`, `t ⊗ b ↦ t * s b`, of an `A`-algebra map
 `s : B →ₐ[A] A`. Geometrically, `s` is a section of `Spec B → Spec A`, and this is its pullback
 along `Spec T → Spec A`. -/
-@[expose] noncomputable def sectionBaseChange (s : B →ₐ[A] A) (T : Type*) [CommSemiring T]
-    [Algebra A T] :
+noncomputable def sectionBaseChange (s : B →ₐ[A] A) (T : Type*) [CommSemiring T] [Algebra A T] :
     T ⊗[A] B →ₐ[T] T :=
   liftEquiv A T B T ((Algebra.ofId A T).comp s)
 
@@ -526,6 +527,15 @@ theorem sectionBaseChange_sum_tmul (s : B →ₐ[A] A) {T : Type*} [CommSemiring
     {κ : Type*} (u : Finset κ) (t : κ → T) (b : κ → B) :
     s.sectionBaseChange T (∑ j ∈ u, t j ⊗ₜ b j) = ∑ j ∈ u, s (b j) • t j := by
   simp [Algebra.smul_def, mul_comm]
+
+/-- The base change of a section is natural in the base: it commutes with
+`Algebra.TensorProduct.rTensor B φ` for an `A`-algebra map `φ : T →ₐ[A] T'`. -/
+@[simp]
+theorem sectionBaseChange_rTensor (s : B →ₐ[A] A) {T T' : Type*} [CommSemiring T] [Algebra A T]
+    [CommSemiring T'] [Algebra A T'] (φ : T →ₐ[A] T') (x : T ⊗[A] B) :
+    s.sectionBaseChange T' (Algebra.TensorProduct.rTensor B φ x) = φ (s.sectionBaseChange T x) := by
+  simpa only [sectionBaseChange, ← AlgHom.comp_assoc, Algebra.comp_ofId] using
+    liftEquiv_rTensor_apply ((Algebra.ofId A T).comp s) φ φ (fun _ ↦ rfl) x
 
 /-- Base change of a section is transitive: along `A → A' → T`, base changing `s` to `A'` and
 then to `T` is base changing `s` to `T`, through the identification

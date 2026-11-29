@@ -63,11 +63,7 @@ theorem delignePoints_realPointsMulEquiv_symm (z : ℂˣ) :
     Φ.delignePoints ℝ (DeligneTorus.realPointsMulEquiv.symm z) =
       Units.map Φ.complexScalarHom.toMonoidHom z := by
   apply Units.ext
-  simp only [coe_delignePoints, DeligneTorus.pointsMulEquiv_realPointsMulEquiv_symm,
-    Units.coe_map, MonoidHom.coe_ofClass, rid_symm_apply,
-    deligneScalarHom_tmul, Algebra.ofId_self, rTensor, map_id, AlgHom.id_apply,
-    ← Algebra.TensorProduct.one_def, mul_one]
-  rfl
+  simp [rTensor, ← Algebra.TensorProduct.one_def]
 
 variable {R} {R' : Type*} [CommRing R'] [Algebra ℝ R'] [Algebra ℚ R']
 
