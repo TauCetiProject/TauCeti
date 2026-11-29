@@ -664,39 +664,6 @@ theorem sum_Icc_div_log_le_of_forall_sum_Icc_le {c : ℕ → ℝ} {κ C x : ℝ}
 
 /-! ### The tilted weight `t ^ (1 / log z) / log t` -/
 
-/-- The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`. -/
-private theorem rpow_inv_log_div_log_le {s t z : ℝ} (hs : 1 < s) (hst : s ≤ t) (htz : t ≤ z) :
-    t ^ (1 / Real.log z) / Real.log t ≤ s ^ (1 / Real.log z) / Real.log s := by
-  have ha : 0 < Real.log s := Real.log_pos hs
-  have hab : Real.log s ≤ Real.log t := Real.log_le_log (by linarith) hst
-  have hb : 0 < Real.log t := ha.trans_le hab
-  have hbL : Real.log t ≤ Real.log z := Real.log_le_log (by linarith) htz
-  -- With `r = log s / log t ≤ 1`: `exp ((log t - log s) / log z) ≤ exp (1 - r) ≤ 1 / r`.
-  have h1 : Real.exp (Real.log t * (1 / Real.log z)) =
-      Real.exp (Real.log s * (1 / Real.log z)) *
-        Real.exp ((Real.log t - Real.log s) / Real.log z) := by
-    rw [← Real.exp_add]
-    congr 1
-    ring
-  have h2 : (Real.log t - Real.log s) / Real.log z ≤ 1 - Real.log s / Real.log t := by
-    rw [one_sub_div hb.ne']
-    exact div_le_div_of_nonneg_left (sub_nonneg.2 hab) hb hbL
-  have h3 : Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) ≤ 1 :=
-    calc Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t)
-        ≤ Real.exp (1 - Real.log s / Real.log t) * Real.exp (Real.log s / Real.log t - 1) :=
-          mul_le_mul_of_nonneg_left
-            (by linarith [Real.add_one_le_exp (Real.log s / Real.log t - 1)]) (Real.exp_pos _).le
-      _ = 1 := by rw [← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero]
-  rw [div_le_div_iff₀ hb ha, Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos (by linarith),
-    h1, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-  calc Real.exp ((Real.log t - Real.log s) / Real.log z) * Real.log s
-      ≤ Real.exp (1 - Real.log s / Real.log t) * Real.log s :=
-        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h2) ha.le
-    _ = Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) * Real.log t := by
-        field_simp
-    _ ≤ Real.log t := mul_le_of_le_one_left hb.le h3
-
 /-- For `1 < t ≤ z`, the tilted weight exceeds `1 / log t` by at most `2 / log z`. -/
 private theorem rpow_inv_log_div_log_sub_mem {t z : ℝ} (ht : 1 < t) (htz : t ≤ z) :
     0 ≤ t ^ (1 / Real.log z) / Real.log t - 1 / Real.log t ∧
@@ -836,7 +803,9 @@ private theorem sum_Icc_mul_rpow_div_log_le_sum_Icc_mul {c d : ℕ → ℝ} {z :
       have h2 : (1 : ℝ) < ((2 + i : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < 2 + i)
       have h3 : ((2 + (i + 1) : ℕ) : ℝ) ≤ z :=
         le_trans (by exact_mod_cast (by omega : 2 + (i + 1) ≤ m + 1)) hN
-      exact rpow_inv_log_div_log_le h2 (by exact_mod_cast (by omega : 2 + i ≤ 2 + (i + 1))) h3)
+      have hle : ((2 + i : ℕ) : ℝ) ≤ ((2 + (i + 1) : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : 2 + i ≤ 2 + (i + 1))
+      exact Real.antitoneOn_rpow_inv_log_div_log z ⟨h2, hle.trans h3⟩ ⟨h2.trans_le hle, h3⟩ hle)
     (div_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (Real.log_natCast_nonneg _))
   rw [hshift, hshift]
   simpa only [smul_eq_mul, mul_comm] using key

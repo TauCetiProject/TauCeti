@@ -24,6 +24,10 @@ denominator `1 - y ^ (-s)` stays bounded below. For a base `q ≥ 1` and natural
 `2n < M`, `q ^ n √q ≤ q ^ (M / 2)`: this is how a count of at most `q ^ n √q` objects, each weighted
 by `q ^ (-M / 2)`, is bounded by `1`, as for the step weights of Kneser's neighbour method.
 
+The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`
+(`Real.antitoneOn_rpow_inv_log_div_log`): as `t` grows to `z` the power grows by a factor at most
+`exp (1 - log s / log t)`, which is at most `log t / log s`.
+
 A negative power reverses a comparison up to a constant: if `0 < x ≤ a y` with `a ≥ 0` (so that
 `a` and `y` are positive), then `y ^ (-q) ≤ a ^ q x ^ (-q)` for `q ≥ 0`. This dominates a
 power `y ^ (-q)` by a shifted power such as `(T + |s|) ^ (-q)` when `T + |s|` is at most a
@@ -462,6 +466,44 @@ theorem log_add_one_le_rpow_div {x ε : ℝ} (hx : 0 ≤ x) (hε : 0 < ε) (hε�
     simpa using rpow_add_le_add_rpow hx zero_le_one hε.le hε₁
   rw [le_div_iff₀ hε, mul_comm, ← log_rpow (by linarith)]
   linarith [log_le_sub_one_of_pos (rpow_pos_of_pos (by linarith : 0 < x + 1) ε)]
+
+/-- The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`. This is the weight of Rankin's
+trick at the exponent `1 / log z`, divided by `log t`. -/
+theorem antitoneOn_rpow_inv_log_div_log (z : ℝ) :
+    AntitoneOn (fun t : ℝ ↦ t ^ (1 / Real.log z) / Real.log t) (Set.Ioc 1 z) := by
+  intro s hs' t ht' hst
+  have hs : 1 < s := hs'.1
+  have htz : t ≤ z := ht'.2
+  beta_reduce
+  have ha : 0 < Real.log s := Real.log_pos hs
+  have hab : Real.log s ≤ Real.log t := Real.log_le_log (by linarith) hst
+  have hb : 0 < Real.log t := ha.trans_le hab
+  have hbL : Real.log t ≤ Real.log z := Real.log_le_log (by linarith) htz
+  -- With `r = log s / log t ≤ 1`: `exp ((log t - log s) / log z) ≤ exp (1 - r) ≤ 1 / r`.
+  have h1 : Real.exp (Real.log t * (1 / Real.log z)) =
+      Real.exp (Real.log s * (1 / Real.log z)) *
+        Real.exp ((Real.log t - Real.log s) / Real.log z) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have h2 : (Real.log t - Real.log s) / Real.log z ≤ 1 - Real.log s / Real.log t := by
+    rw [one_sub_div hb.ne']
+    exact div_le_div_of_nonneg_left (sub_nonneg.2 hab) hb hbL
+  have h3 : Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) ≤ 1 :=
+    calc Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t)
+        ≤ Real.exp (1 - Real.log s / Real.log t) * Real.exp (Real.log s / Real.log t - 1) :=
+          mul_le_mul_of_nonneg_left
+            (by linarith [Real.add_one_le_exp (Real.log s / Real.log t - 1)]) (Real.exp_pos _).le
+      _ = 1 := by rw [← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero]
+  rw [div_le_div_iff₀ hb ha, Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos (by linarith),
+    h1, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  calc Real.exp ((Real.log t - Real.log s) / Real.log z) * Real.log s
+      ≤ Real.exp (1 - Real.log s / Real.log t) * Real.log s :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h2) ha.le
+    _ = Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) * Real.log t := by
+        field_simp
+    _ ≤ Real.log t := mul_le_of_le_one_left hb.le h3
 
 end Real
 
