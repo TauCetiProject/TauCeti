@@ -78,8 +78,8 @@ limit already covers on base change to some later stage. The common target is an
 quasi-compact étale object at the original stage. -/
 theorem exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
     {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
-    [∀ i, CompactSpace (D.obj i)] [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
-    {c : Cone D} (hc : IsLimit c) {i : I} {V : (D.obj i).Etale} [QuasiCompact V.hom]
+    [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
+    {c : Cone D} (hc : IsLimit c) {i : I} {V : (D.obj i).Etale} [CompactSpace V.left]
     {ι : Type*} {U : ι → (D.obj i).Etale} (f : ∀ a, U a ⟶ V)
     (hf : Sieve.ofArrows _ (fun a ↦ (c.π.app i).smallEtaleBaseChange.map (f a)) ∈
       c.pt.smallEtaleTopology ((c.π.app i).smallEtaleBaseChange.obj V)) :
@@ -105,6 +105,8 @@ theorem exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
     exact ⟨fun eq ↦ SetLike.coe_injective eq, congrArg fun T : Z.Opens ↦ (T : Set Z)⟩
   let r : V.left ⟶ D.obj i := V.hom
   let D' := D.pullbackOver r
+  have : ∀ j : Over i, CompactSpace (D'.obj j) := fun j ↦
+    QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map j.hom) r)
   let c' := c.pullbackOver r
   let i₀ : Over i := Over.mk (𝟙 i)
   let w : (D'.obj i₀).Opens := pullback.snd (D.map i₀.hom) r ⁻¹ᵁ W
