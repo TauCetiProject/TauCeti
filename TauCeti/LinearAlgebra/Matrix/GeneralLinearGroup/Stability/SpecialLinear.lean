@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 public import TauCeti.RingTheory.StableRange.Commutative
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
 # Elementary reduction over commutative rings of stable range one
@@ -31,6 +33,11 @@ for every finite index type. In sizes `0` and `1` both groups are trivial.
   class of an invertible matrix in `K₁(R)` is trivial exactly when its determinant is one.
 * `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one`: over such a ring an invertible
   matrix is a product of elementary matrices exactly when its determinant is one.
+* `RingHom.specialLinearGroup_map_surjective_of_hasStableRangeLE_one`: a surjection onto a ring
+  of stable range at most one lifts all special linear matrices. Mathlib's
+  `Matrix.SpecialLinearGroup.range_toGL_eq_ker_det` identifies determinant-one lifts, using
+  `TauCeti.elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one` for elementary generation
+  and `RingHom.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq` to lift elementary matrices.
 * `TauCeti.specialAlgebraicK1_eq_bot_of_finite_maximalSpectrum` and
   `TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`: the same for commutative
   semilocal rings, in particular for commutative local rings.
@@ -128,3 +135,22 @@ theorem specialAlgebraicK1_zmod_eq_bot (n : ℕ) : specialAlgebraicK1 (ZMod n) =
   · exact specialAlgebraicK1_eq_bot_of_finite_maximalSpectrum
 
 end TauCeti
+
+open Matrix.SpecialLinearGroup TauCeti
+
+/-- A surjective ring homomorphism into a commutative ring of Bass stable range at most one
+induces a surjection on special linear groups in every finite matrix size. -/
+theorem RingHom.specialLinearGroup_map_surjective_of_hasStableRangeLE_one
+    {n : Type*} [Fintype n] [DecidableEq n] {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (hf : Function.Surjective f) (hS : HasStableRangeLE S 1) :
+    Function.Surjective (SpecialLinearGroup.map (n := n) f) := by
+  intro A
+  have hA : toGL A ∈ elementarySubgroup n S := by
+    rw [elementarySubgroup_eq_ker_det_of_hasStableRangeLE_one hS, MonoidHom.mem_ker]
+    exact coeToGL_det A
+  obtain ⟨B, hB, hmap⟩ := f.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq hf hA
+  have hdet : B ∈ (GeneralLinearGroup.det : GeneralLinearGroup n R →* Rˣ).ker :=
+    elementarySubgroup_le_ker_det hB
+  rw [← range_toGL_eq_ker_det] at hdet
+  obtain ⟨C, rfl⟩ := hdet
+  exact ⟨C, toGL_injective ((toGL_map f C).trans hmap)⟩
