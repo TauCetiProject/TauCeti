@@ -29,7 +29,7 @@ addition and subtraction (for every `p`, by the quasi-triangle inequality with M
 * `TauCeti.upperHalfPlaneHardyNorm_add_le'`, `TauCeti.upperHalfPlaneHardyNorm_sub_le'`: the
   quasi-triangle inequality `‖F ± G‖_p ≤ ENNReal.LpAddConst p * (‖F‖_p + ‖G‖_p)` for every `p`.
 * `TauCeti.upperHalfPlaneHardyNorm_mul_le`: **bounded multipliers**, `‖G F‖_p ≤ C ‖F‖_p` when
-  `|G| ≤ C` on `ℂ₊`.
+  `G` and `F` are continuous on `ℂ₊` and `|G| ≤ C` there.
 * `TauCeti.MemUpperHalfPlaneHardy.bdd_mul`: `G F ∈ H^p(ℂ₊)` for `F ∈ H^p(ℂ₊)` and `G`
   holomorphic and bounded on `ℂ₊`.
 -/
