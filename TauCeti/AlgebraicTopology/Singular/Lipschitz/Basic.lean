@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import TauCeti.Analysis.Convex.StdSimplex.EuclideanLipschitz
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative
+import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
+
+/-!
+# Native Lipschitz singular chains
+
+The Lipschitz simplices of an extended metric space form a subcomplex of its
+singular simplicial set. The chain complex is the native simplicial chain complex
+with integer coefficients. Lipschitz constants refer to Euclidean barycentric
+coordinates.
+
+See Riedweg and Schäppi, *Singular (Lipschitz) homology and homology of integral
+currents*, §2.2, and Leuzinger and Young, *Filling functions of arithmetic
+groups*, §2.4.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory AlgebraicTopology Convexity
+open scoped Simplicial NNReal ENNReal
+
+universe u
+
+namespace TopCat
+
+/-- The Lipschitz singular simplices form a simplicial subcomplex of the singular set. -/
+def lipschitzSingularSubcomplex (Y : Type u) [PseudoEMetricSpace Y] :
+    (toSSet.obj (of Y)).Subcomplex where
+  obj n := {σ | StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ)}
+  map f σ hσ := by
+    have h := StdSimplex.LipschitzWeights.comp_map hσ f.unop
+    change StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv _ ((toSSet.obj (of Y)).map f σ))
+    have he : ⇑((of Y).toSSetObjEquiv _ ((toSSet.obj (of Y)).map f σ)) =
+        fun x ↦ ((of Y).toSSetObjEquiv _ σ) (x.map f.unop) :=
+      funext (toSSetObjEquiv_naturality_apply f.unop σ)
+    rw [he]
+    exact h
+
+/-- Membership in the subcomplex is precisely the Euclidean Lipschitz condition. -/
+@[simp]
+theorem mem_lipschitzSingularSubcomplex_iff (Y : Type u) [PseudoEMetricSpace Y]
+    {n : SimplexCategoryᵒᵖ} (σ : (toSSet.obj (of Y)).obj n) :
+    σ ∈ (lipschitzSingularSubcomplex Y).obj n ↔
+      StdSimplex.LipschitzWeights ((of Y).toSSetObjEquiv n σ) := by
+  rfl
+
+/-- The integral Lipschitz singular chain complex, using native simplicial chains. -/
+abbrev lipschitzSingularChainComplex (Y : Type u) [PseudoEMetricSpace Y] :
+    ChainComplex (ModuleCat.{u} ℤ) ℕ :=
+  (lipschitzSingularSubcomplex Y).toSSet.chainComplex (ModuleCat.of ℤ (ULift.{u} ℤ))
+
+/-- Inclusion of Lipschitz chains into native integral singular chains. -/
+def lipschitzSingularChainInclusion (Y : Type u) [PseudoEMetricSpace Y] :
+    lipschitzSingularChainComplex Y ⟶
+      ((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (of Y) :=
+  SSet.chainComplexMap (lipschitzSingularSubcomplex Y).ι (ModuleCat.of ℤ (ULift.{u} ℤ))
+
+
+/-- The integral Lipschitz singular chains include degreewise into the native singular chains. -/
+instance mono_lipschitzSingularChainInclusion_f (Y : Type u) [PseudoEMetricSpace Y] (n : ℕ) :
+    Mono ((lipschitzSingularChainInclusion Y).f n) :=
+  inferInstanceAs (Mono ((SSet.chainComplexMap
+    (SSetPair.of (lipschitzSingularSubcomplex Y).ι).hom (ModuleCat.of ℤ (ULift.{u} ℤ))).f n))
+
+/-- The inclusion of Lipschitz singular chains is a monomorphism of chain complexes. -/
+instance mono_lipschitzSingularChainInclusion (Y : Type u) [PseudoEMetricSpace Y] :
+    Mono (lipschitzSingularChainInclusion Y) :=
+  HomologicalComplex.mono_of_mono_f _ inferInstance
+
+variable {Y Z W : Type u} [PseudoEMetricSpace Y] [PseudoEMetricSpace Z] [PseudoEMetricSpace W]
+
+/-- A Lipschitz function acts on the subcomplex of Lipschitz singular simplices. -/
+def lipschitzSingularSubcomplexMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+    (lipschitzSingularSubcomplex Y).toSSet ⟶ (lipschitzSingularSubcomplex Z).toSSet :=
+  SSet.Subcomplex.lift
+    ((lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩)) (by
+      rintro n _ ⟨σ, rfl⟩
+      change StdSimplex.LipschitzWeights ((of Z).toSSetObjEquiv n
+        ((toSSet.map (ofHom ⟨f, hf.continuous⟩)).app n σ.val))
+      rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
+      obtain ⟨C, hC⟩ := σ.property
+      refine ⟨K * C, fun x y ↦ (hf _ _).trans ?_⟩
+      rw [ENNReal.coe_mul, mul_assoc]
+      gcongr
+      exact hC x y)
+
+/-- The map induced by a Lipschitz function commutes with singular inclusion. -/
+@[reassoc (attr := simp)]
+theorem lipschitzSingularSubcomplexMap_ι {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+    lipschitzSingularSubcomplexMap hf ≫ (lipschitzSingularSubcomplex Z).ι =
+      (lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩) :=
+  SSet.Subcomplex.lift_ι _ _
+
+/-- The induced map of integral Lipschitz singular chain complexes. -/
+def lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+    lipschitzSingularChainComplex Y ⟶ lipschitzSingularChainComplex Z :=
+  SSet.chainComplexMap (lipschitzSingularSubcomplexMap hf) (ModuleCat.of ℤ (ULift.{u} ℤ))
+
+/-- Mapping Lipschitz chains by the identity gives the identity chain map. -/
+@[simp]
+theorem lipschitzSingularChainMap_id :
+    lipschitzSingularChainMap (LipschitzWith.id (α := Y)) =
+      𝟙 (lipschitzSingularChainComplex Y) := by
+  have h : lipschitzSingularSubcomplexMap (LipschitzWith.id (α := Y)) = 𝟙 _ := by
+    ext n σ
+    rfl
+  simp [lipschitzSingularChainMap, h]
+
+/-- Mapping Lipschitz chains by a composite gives the composite of the chain maps. -/
+theorem lipschitzSingularChainMap_comp {K L : ℝ≥0} {f : Y → Z} {g : Z → W}
+    (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
+    lipschitzSingularChainMap (hg.comp hf) =
+      lipschitzSingularChainMap hf ≫ lipschitzSingularChainMap hg := by
+  have h : lipschitzSingularSubcomplexMap (hg.comp hf) =
+      lipschitzSingularSubcomplexMap hf ≫ lipschitzSingularSubcomplexMap hg := by
+    ext n σ
+    rfl
+  simp [lipschitzSingularChainMap, h]
+
+/-- Lipschitz pushforward is the restriction of ordinary singular pushforward. -/
+@[reassoc (attr := simp)]
+theorem lipschitzSingularChainMap_inclusion {K : ℝ≥0} {f : Y → Z} (hf : LipschitzWith K f) :
+    lipschitzSingularChainMap hf ≫ lipschitzSingularChainInclusion Z =
+      lipschitzSingularChainInclusion Y ≫
+        ((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
+          (ModuleCat.of ℤ (ULift.{u} ℤ))).map (ofHom ⟨f, hf.continuous⟩) := by
+  -- Ordinary singular pushforward applies the simplicial chain functor to the singular map.
+  let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj (ModuleCat.of ℤ (ULift.{u} ℤ))
+  change F.map (lipschitzSingularSubcomplexMap hf) ≫ F.map (lipschitzSingularSubcomplex Z).ι =
+    F.map (lipschitzSingularSubcomplex Y).ι ≫ F.map (toSSet.map (ofHom ⟨f, hf.continuous⟩))
+  rw [← F.map_comp, ← F.map_comp, lipschitzSingularSubcomplexMap_ι]
+
+/-- Degree-`n` Lipschitz chains have a unique finitely supported expansion with integral
+coefficients on the Lipschitz singular simplices. -/
+def lipschitzSingularChainCoefficients {n : ℕ} :
+    (lipschitzSingularChainComplex Y).X n ≃ₗ[ℤ]
+      (((lipschitzSingularSubcomplex Y).toSSet) _⦋n⦌ →₀ ℤ) :=
+  ((lipschitzSingularSubcomplex Y).toSSet.chainsLinearEquivFinsupp (ULift.{u} ℤ) n).trans
+    (Finsupp.mapRange.linearEquiv ULift.moduleEquiv)
+
+/-- The support of a Lipschitz chain is the union of images of its nonzero simplices. -/
+def lipschitzSingularChainSupport {n : ℕ} (c : (lipschitzSingularChainComplex Y).X n) : Set Y :=
+  ⋃ σ ∈ (lipschitzSingularChainCoefficients c).support,
+    Set.range ((of Y).toSSetObjEquiv _ σ.val)
+
+/-- A Lipschitz singular chain has compact support. -/
+theorem isCompact_lipschitzSingularChainSupport {n : ℕ}
+    (c : (lipschitzSingularChainComplex Y).X n) :
+    IsCompact (lipschitzSingularChainSupport c) := by
+  classical
+  unfold lipschitzSingularChainSupport
+  exact (lipschitzSingularChainCoefficients c).support.finite_toSet.isCompact_biUnion
+    fun σ _ ↦ isCompact_range ((of Y).toSSetObjEquiv _ σ.val).continuous
+
+end TopCat
