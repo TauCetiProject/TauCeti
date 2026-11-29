@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Approximation
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
-import TauCeti.InformationTheory.PartitionEntropy.Mismatch
 import TauCeti.MeasureTheory.Measure.MonotoneApproximation
 
 /-!
@@ -23,7 +22,7 @@ any refining sequence of finite labels generating modulo null sets.
 
 public section
 
-open MeasureTheory Filter Set Topology
+open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -50,23 +49,8 @@ theorem partitionEntropyRate_le_of_monotone [IsProbabilityMeasure μ]
     let := m (N k)
     exact measurable_to_countable' (hfiber k)
   have hb' (k : ℕ) : Measurable (b k) := (hb k).mono (hle _) le_rfl
-  have hbound : Tendsto (fun k : ℕ ↦ (Fintype.card κ : ℝ≥0∞) * ((k + 1 : ℕ) : ℝ≥0∞)⁻¹)
-      atTop (𝓝 0) := by
-    simpa only [mul_zero, Function.comp_def] using ENNReal.Tendsto.const_mul
-      (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
-      (Or.inr (ENNReal.natCast_ne_top _))
-  have hsmall : Tendsto (fun k ↦ μ.real {x | η x ≠ b k x}) atTop (𝓝 0) := by
-    have h : Tendsto (fun k ↦ μ {x | η x ≠ b k x}) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound (fun _ ↦ zero_le) happrox
-    simpa only [measureReal_def, ENNReal.toReal_zero, Function.comp_def] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
-  have hlim := (tendsto_const_nhds (x := c)).add
-    (tendsto_countablePartitionEntropy_mismatchLabel hη hb' hsmall)
-  rw [add_zero] at hlim
-  exact ge_of_tendsto' hlim fun k ↦
-    (partitionEntropyRate_le_add_conditionalPartitionEntropy hT hη (hb' k)).trans
-      (add_le_add (hc (N k) (b k) (hb k))
-        (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel hη (hb' k)))
+  exact partitionEntropyRate_le_of_measure_ne_le_inv_nat hT hη hb' happrox
+    (fun k ↦ hc (N k) (b k) (hb k))
 
 /-- **Entropy rates under generating labels.** Let `ζ N` be measurable countable labels whose
 σ-algebras increase and generate the σ-algebra of `X` modulo `μ`-null sets, with entropy rates
