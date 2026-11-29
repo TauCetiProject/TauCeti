@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.ExteriorWeights.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Fintype.Powerset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Ring.Nat
 import Mathlib.Algebra.Ring.Defs
-import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Weight histograms for exterior powers
@@ -125,7 +125,9 @@ private theorem weightPart_joinWeightParts (w : Fin m → ℤ)
     have hj := mem_weightFiber.mp (hp j hi)
     exact ⟨by rwa [indexWeight_eq_iff.mpr hj], hj⟩
 
-private theorem card_histogram_fiber (w : Fin m → ℤ) (h : WeightHistogram w) :
+/-- The number of subsets with histogram `h` is the product, over the distinct weights,
+of the binomial coefficients counting the choices in each weight fiber. -/
+theorem card_filter_weightHistogram_eq (w : Fin m → ℤ) (h : WeightHistogram w) :
     (Finset.univ.filter fun s => weightHistogram w s = h).card =
       ∏ j, (weightFiber w j).card.choose (h j) := by
   classical
@@ -158,7 +160,7 @@ theorem exists_weightHistogram_eq (w : Fin m → ℤ) (u : WeightHistogram w) :
   classical
   have hpos : 0 < ∏ j, (weightFiber w j).card.choose (u j) :=
     Finset.prod_pos fun j _ => Nat.choose_pos (Nat.le_of_lt_succ (u j).isLt)
-  rw [← card_histogram_fiber] at hpos
+  rw [← card_filter_weightHistogram_eq] at hpos
   obtain ⟨s, hs⟩ := Finset.card_pos.mp hpos
   exact ⟨s, (Finset.mem_filter.mp hs).2⟩
 
@@ -180,6 +182,6 @@ theorem wedgeMultiplicity_eq_sum_histograms (w : Fin m → ℤ) (k : ℕ) (t : �
         Finset.subset_univ, sum_weightHistogram, sum_weight_mul_weightHistogram]
     _ = ∑ h ∈ H, (Finset.univ.filter fun s => weightHistogram w s = h).card :=
       (Finset.sum_card_fiberwise_eq_card_filter Finset.univ H (weightHistogram w)).symm
-    _ = _ := Finset.sum_congr rfl fun h _ => card_histogram_fiber w h
+    _ = _ := Finset.sum_congr rfl fun h _ => card_filter_weightHistogram_eq w h
 
 end TauCeti
