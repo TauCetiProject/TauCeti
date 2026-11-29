@@ -8,10 +8,10 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.Quadratic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -83,7 +83,7 @@ theorem exists_sq_add_sq_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimitiv
       Algebra.IsUnramifiedAt (𝓞 K⁺) w.val.asIdeal :=
     ⟨⟨⟨P, hP.isPrime, Ideal.ne_bot_of_mem_primesOver v.ne_bot ⟨hP.isPrime, hPv⟩⟩, hPv⟩,
       isUnramifiedAt_of_isPrimitiveRoot h₄ h₇ P⟩
-  obtain ⟨x, y, h⟩ := TauCeti.ClassFieldTheory.exists_sq_sub_mul_sq_of_isUnramifiedAt hθ
+  obtain ⟨x, y, h⟩ := TauCeti.exists_sq_sub_mul_sq_of_isUnramifiedAt hθ
     (d := -1) (by rw [hsq, map_neg, map_one]) hU ha
   exact ⟨x, y, by rw [h, map_neg, map_one, neg_one_mul, sub_neg_eq_add]⟩
 
