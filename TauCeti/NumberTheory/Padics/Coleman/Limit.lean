@@ -91,6 +91,7 @@ theorem coe_correctedNorm (σ : O ≃+* O) (f : O⟦X⟧ˣ) :
     (correctedNorm p O σ f : O⟦X⟧) = PowerSeries.map σ.symm.toRingHom (norm p O (f : O⟦X⟧)) := by
   simp [correctedNorm]
 
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 /-- Membership in `fixedUnits p O σ` is equality `correctedNorm p O σ f = f`. -/
 @[simp]
 theorem mem_fixedUnits_iff (σ : O ≃+* O) (f : O⟦X⟧ˣ) :

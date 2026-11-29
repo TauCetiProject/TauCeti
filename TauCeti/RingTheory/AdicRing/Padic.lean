@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Huber.Padic.Basic
 # The `p`-adic integers as a complete adic ring
 
 This module supplies the complete separated adic-ring structure (`TauCeti.IsAdicRing`) on
-`ℤ_[p]`, with ideal of definition `(p)`, from `PadicInt.isAdic_maximalIdeal`.
+`ℤ_[p]`, with ideal of definition `(p)`, from `IsLocalRing.isAdic_maximalIdeal ℤ_[p]`.
 
 ## Main instances
 
@@ -29,6 +29,6 @@ namespace TauCeti.IsAdicRing
 instance padicInt (p : ℕ) [Fact p.Prime] : IsAdicRing ℤ_[p] :=
   ⟨IsLocalRing.maximalIdeal ℤ_[p],
     PadicInt.maximalIdeal_eq_span_p (p := p) ▸ Submodule.fg_span_singleton _,
-    _root_.PadicInt.isAdic_maximalIdeal, inferInstance⟩
+    IsLocalRing.isAdic_maximalIdeal ℤ_[p], inferInstance⟩
 
 end TauCeti.IsAdicRing

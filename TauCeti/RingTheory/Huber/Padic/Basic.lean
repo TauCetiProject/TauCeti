@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Ring.Compact
 public import TauCeti.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.AdicRing.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+public import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # The p-adic integers are an adic ring, a Huber ring, and not a Tate ring
@@ -22,8 +23,8 @@ topologically nilpotent.
 
 ## Main results
 
-* `PadicInt.continuous_of_isAdic`: from `PadicInt.isAdic_maximalIdeal` (in
-  `TauCeti.NumberTheory.Padics.PadicIntegers`), a ring homomorphism out of `ℤ_[p]` is continuous
+* `PadicInt.continuous_of_isAdic`: from `IsLocalRing.isAdic_maximalIdeal ℤ_[p]` (in
+  `TauCeti.Topology.Algebra.Ring.Compact`), a ring homomorphism out of `ℤ_[p]` is continuous
   for every `J`-adic topology on the target with `p ∈ J`.
 * `TauCeti.Huber.PadicInt.instIsLinearTopology`: consequently `ℤ_[p]` is linearly topologized,
   and `TauCeti.Huber.PadicInt.isTopologicallyNilpotent_iff_dvd`: its topologically nilpotent
@@ -65,7 +66,7 @@ variable {p : ℕ} [Fact p.Prime]
 topology of `ℤ_[p]` is the `(p)`-adic one, and `f` maps `(p)` into `J`. -/
 theorem _root_.PadicInt.continuous_of_isAdic {A : Type*} [CommRing A] [TopologicalSpace A]
     {J : Ideal A} (hJ : IsAdic J) (hp : (p : A) ∈ J) (f : ℤ_[p] →+* A) : Continuous f :=
-  _root_.PadicInt.isAdic_maximalIdeal.continuous_of_map_le_radical
+  (IsLocalRing.isAdic_maximalIdeal ℤ_[p]).continuous_of_map_le_radical
     hJ (IsNoetherian.noetherian _) <| by
       rw [_root_.PadicInt.maximalIdeal_eq_span_p, Ideal.map_span, Set.image_singleton, map_natCast,
         Ideal.span_singleton_le_iff_mem]
@@ -74,19 +75,19 @@ theorem _root_.PadicInt.continuous_of_isAdic {A : Type*} [CommRing A] [Topologic
 /-- The norm topology of `ℤ_[p]` is linear: the ideals `(p ^ n)` are a neighbourhood basis of
 zero. -/
 instance instIsLinearTopology : IsLinearTopology ℤ_[p] ℤ_[p] :=
-  _root_.PadicInt.isAdic_maximalIdeal.isLinearTopology
+  (IsLocalRing.isAdic_maximalIdeal ℤ_[p]).isLinearTopology
 
 /-- A `p`-adic integer is topologically nilpotent exactly when it is divisible by `p`. -/
 theorem isTopologicallyNilpotent_iff_dvd {c : ℤ_[p]} :
     IsTopologicallyNilpotent c ↔ (p : ℤ_[p]) ∣ c := by
-  rw [_root_.PadicInt.isAdic_maximalIdeal.isTopologicallyNilpotent_iff_mem_radical,
+  rw [(IsLocalRing.isAdic_maximalIdeal ℤ_[p]).isTopologicallyNilpotent_iff_mem_radical,
     (maximalIdeal.isMaximal ℤ_[p]).isPrime.radical, _root_.PadicInt.maximalIdeal_eq_span_p,
     Ideal.mem_span_singleton]
 
 /-- **`ℤ_[p]` is an adic ring of finite ideal type**, with `(p)` as a finitely generated ideal of
 definition. -/
 instance isAdicRing : IsAdicRing ℤ_[p] :=
-  ⟨maximalIdeal ℤ_[p], IsNoetherian.noetherian _, _root_.PadicInt.isAdic_maximalIdeal,
+  ⟨maximalIdeal ℤ_[p], IsNoetherian.noetherian _, IsLocalRing.isAdic_maximalIdeal ℤ_[p],
     inferInstance⟩
 
 /-- **`ℤ_[p]` is a Huber ring**, with `(ℤ_[p], (p))` as a pair of definition: the norm topology
@@ -97,7 +98,7 @@ instance isHuberRing : IsHuberRing ℤ_[p] := inferInstance
 `TauCeti.Huber.PadicInt.isHuberRing` this separates `IsHuberRing` from `IsTateRing`. -/
 theorem not_isTateRing : ¬ IsTateRing ℤ_[p] := fun _ ↦
   (maximalIdeal.isMaximal ℤ_[p]).ne_top
-    (IsTateRing.eq_top_of_isAdic _root_.PadicInt.isAdic_maximalIdeal)
+    (IsTateRing.eq_top_of_isAdic (IsLocalRing.isAdic_maximalIdeal ℤ_[p]))
 
 end PadicInt
 

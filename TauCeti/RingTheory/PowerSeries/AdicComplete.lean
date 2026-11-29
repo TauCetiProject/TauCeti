@@ -154,15 +154,13 @@ theorem isHausdorff_map_C {I : Ideal R} (hI : I.FG) [IsHausdorff I R] :
 theorem isPrecomplete_map_C {I : Ideal R} (hI : I.FG) [IsPrecomplete I R] :
     IsPrecomplete (I.map C) R⟦X⟧ := by
   refine ⟨fun f hf ↦ ?_⟩
-  simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at hf ⊢
-  have hex (k : ℕ) : ∃ L : R, ∀ n, coeff k (f n) - L ∈ I ^ n := by
-    obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› (f := fun n ↦ coeff k (f n)) fun {m n} hmn ↦ by
-      rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, ← map_sub]
-      exact (mem_map_C_pow_iff_of_fg hI m).mp (hf hmn) k
-    exact ⟨L, fun n ↦ by simpa [SModEq.sub_mem] using hL n⟩
-  choose L hL using hex
-  refine ⟨mk L, fun n ↦ (mem_map_C_pow_iff_of_fg hI n).mpr fun k ↦ ?_⟩
-  simpa only [map_sub, coeff_mk] using hL k n
+  obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m k ↦ coeff k (f m)) fun m k ↦ by
+    rw [← map_sub]
+    simpa only [neg_sub] using (mem_map_C_pow_iff_of_fg hI m).mp
+      (neg_mem ((Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mp (hf (Nat.le_succ m)))) k
+  refine ⟨mk L, fun n ↦ (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr
+    ((mem_map_C_pow_iff_of_fg hI n).mpr fun k ↦ ?_)⟩
+  simpa only [map_sub, coeff_mk, neg_sub] using neg_mem (hL n k)
 
 /-- If `I` is finitely generated and `R` is `I`-adically complete, then `R⟦X⟧` is
 `(I.map C)`-adically complete. -/
@@ -183,23 +181,28 @@ instance isAdicComplete_span_natCast (n : ℕ) [IsAdicComplete (Ideal.span {(n :
     IsAdicComplete (Ideal.span {(n : R⟦X⟧)}) R⟦X⟧ :=
   (map_natCast (C : R →+* R⟦X⟧) n) ▸ isAdicComplete_span_C (n : R)
 
+variable (R) in
+private noncomputable def coeffProdEquiv (ι : Type*) : (ι → R⟦X⟧) ≃ₗ[R] (ι × ℕ → R) where
+  toFun a x := coeff x.2 (a x.1)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun c i := mk fun n ↦ c (i, n)
+  left_inv _ := funext fun _ ↦ ext fun n ↦ coeff_mk n _
+  right_inv _ := funext fun ⟨_, n⟩ ↦ coeff_mk n _
+
 /-- The coefficientwise `I`-adic filtration on `ι → R⟦X⟧`: the `m`-th step consists of families
 whose power series coefficients all lie in `I ^ m`. -/
-def coeffIdealFiltration (ι : Type*) (m : ℕ) : Submodule R (ι → R⟦X⟧) where
-  carrier := {a | ∀ (i : ι) (n : ℕ), coeff n (a i) ∈ I ^ m}
-  zero_mem' _ _ := by simp
-  add_mem' ha hb i n := by
-    rw [Pi.add_apply, map_add]
-    exact add_mem (ha i n) (hb i n)
-  smul_mem' c a ha i n := by
-    rw [Pi.smul_apply, map_smul, smul_eq_mul]
-    exact Ideal.mul_mem_left _ c (ha i n)
+noncomputable def coeffIdealFiltration (ι : Type*) (m : ℕ) : Submodule R (ι → R⟦X⟧) :=
+  (Submodule.pi Set.univ fun _ : ι × ℕ ↦ (I ^ m : Submodule R R)).comap
+    (coeffProdEquiv R ι).toLinearMap
 
 /-- Membership in `coeffIdealFiltration I ι m` is coefficientwise membership in `I ^ m`. -/
 @[simp]
 theorem mem_coeffIdealFiltration {ι : Type*} {m : ℕ} {a : ι → R⟦X⟧} :
-    a ∈ coeffIdealFiltration I ι m ↔ ∀ (i : ι) (n : ℕ), coeff n (a i) ∈ I ^ m :=
-  Iff.rfl
+    a ∈ coeffIdealFiltration I ι m ↔ ∀ (i : ι) (n : ℕ), coeff n (a i) ∈ I ^ m := by
+  simp only [coeffIdealFiltration, Submodule.mem_comap, Submodule.mem_pi, Set.mem_univ,
+    forall_true_left, Prod.forall]
+  rfl
 
 /-- The zeroth step of `coeffIdealFiltration I ι` is the whole module `⊤`. -/
 @[simp]
@@ -209,22 +212,17 @@ theorem coeffIdealFiltration_zero (ι : Type*) : coeffIdealFiltration I ι 0 = �
 /-- If `R` is `I`-adically complete, then `coeffIdealFiltration I ι` is a complete separated
 filtration on `ι → R⟦X⟧`. -/
 theorem isCompleteFiltration_coeffIdealFiltration (ι : Type*) [IsAdicComplete I R] :
-    TauCeti.IsCompleteFiltration (coeffIdealFiltration I ι) where
-  antitone _ _ hmn _ hx :=
-    (mem_coeffIdealFiltration I).mpr fun i n ↦
-      Ideal.pow_le_pow_right hmn ((mem_coeffIdealFiltration I).mp hx i n)
-  eq_zero_of_forall_mem a hx := by
-    refine funext fun i ↦ PowerSeries.ext fun n ↦
-      IsHausdorff.haus (inferInstance : IsHausdorff I R) _ fun m ↦ ?_
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
-    exact (mem_coeffIdealFiltration I).mp (hx m) i n
-  exists_limit seq hseq := by
-    obtain ⟨c, hc⟩ := TauCeti.exists_forall_sub_mem_pow I
-      (fun m (x : ι × ℕ) ↦ coeff x.2 (seq m x.1)) fun m ⟨i, n⟩ ↦ by
-        simpa only [← map_sub, ← Pi.sub_apply] using
-          (mem_coeffIdealFiltration I).mp (hseq m) i n
-    refine ⟨fun i ↦ mk fun n ↦ c (i, n), fun m ↦ (mem_coeffIdealFiltration I).mpr fun i n ↦ ?_⟩
-    simpa only [Pi.sub_apply, map_sub, coeff_mk] using hc m (i, n)
+    TauCeti.IsCompleteFiltration (coeffIdealFiltration I ι) := by
+  have hI : TauCeti.IsCompleteFiltration (fun m : ℕ ↦ (I ^ m : Submodule R R)) :=
+    ⟨fun _ _ h ↦ Ideal.pow_le_pow_right h,
+     fun x hx ↦ IsHausdorff.haus (I := I) inferInstance x fun n ↦
+       (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr (by simpa using hx n),
+     fun x hx ↦ by
+       obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m (_ : Unit) ↦ x m)
+         fun m _ ↦ hx m
+       exact ⟨L (), fun m ↦ hL m ()⟩⟩
+  exact (TauCeti.IsCompleteFiltration.pi fun _ : ι × ℕ ↦ hI).comap_linearEquiv
+    (coeffProdEquiv R ι)
 
 /-- **Power series over a complete local ring are complete.** If a local ring `R` is complete for
 its maximal ideal, then so is `R⟦X⟧`. -/

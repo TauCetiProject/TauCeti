@@ -114,13 +114,11 @@ theorem continuous_mk {R : Type*} [Semiring R] [TopologicalSpace R] :
   intro d
   simpa only [coeff_mk, Function.comp_def] using (continuous_apply d).continuousAt.tendsto
 
-/-- Power series over a compact semiring form a compact space in the coefficientwise topology. -/
+/-- Power series over a compact space form a compact space in the coefficientwise topology. -/
 @[scoped instance]
-theorem instCompactSpace {R : Type*} [Semiring R] [TopologicalSpace R] [CompactSpace R] :
-    CompactSpace R⟦X⟧ := by
-  refine ⟨?_⟩
-  rw [← Set.range_eq_univ.mpr fun f : R⟦X⟧ ↦ ⟨fun n ↦ coeff n f, ext fun n ↦ coeff_mk n _⟩]
-  exact isCompact_range continuous_mk
+theorem instCompactSpace {R : Type*} [TopologicalSpace R] [CompactSpace R] :
+    CompactSpace R⟦X⟧ :=
+  inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 

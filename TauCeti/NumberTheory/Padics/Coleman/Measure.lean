@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Padics.PadicIntegers
 
 import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Coleman operators, `ψ` on `ℤ_p⟦X⟧`, and `p`-adic root translations
@@ -61,7 +62,7 @@ variable {p : ℕ} [Fact p.Prime]
 theorem frobeniusCoord_zero_eq_psiSeries (F : ℤ_[p]⟦X⟧) :
     frobeniusCoord ℤ_[p] p ⟨0, (Fact.out : p.Prime).pos⟩ F = TauCeti.psiSeries p F := by
   have hAdic : IsAdic (Ideal.span {(p : ℤ_[p])}) :=
-    PadicInt.maximalIdeal_eq_span_p (p := p) ▸ PadicInt.isAdic_maximalIdeal
+    PadicInt.maximalIdeal_eq_span_p (p := p) ▸ IsLocalRing.isAdic_maximalIdeal ℤ_[p]
   refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries ℤ_[p]).equalizer
     (continuous_frobeniusCoord hAdic _) TauCeti.continuous_psiSeries ?_) F
   funext P
