@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.Valuation.Integers
+import Mathlib.GroupTheory.ArchimedeanDensely
 
 /-!
 # Rings of integers: domains and perfection
@@ -161,19 +161,16 @@ sufficiently high powers of a contracting element `π` (`v π < 1`) lands in `v.
 theorem eventually_pow_mul_mem_integer {K Γ₀ : Type*} [Ring K] [LinearOrderedCommGroupWithZero Γ₀]
     [MulArchimedean Γ₀] (v : Valuation K Γ₀) {π : K} (hπ : v π < 1) (x : K) :
     ∀ᶠ n : ℕ in Filter.atTop, π ^ n * x ∈ v.integer := by
-  by_cases h0 : v π = 0
-  · refine Filter.eventually_atTop.mpr ⟨1, fun n hn ↦ ?_⟩
-    rw [Valuation.mem_integer_iff, map_mul, map_pow, h0, zero_pow (by omega), zero_mul]
-    exact zero_le
-  · have hlt : 1 < (v π)⁻¹ := (one_lt_inv₀ (pos_iff_ne_zero.mpr h0)).mpr hπ
-    obtain ⟨N, hN⟩ := MulArchimedean.arch (v x) hlt
+  by_cases h0 : v x = 0
+  · exact Filter.Eventually.of_forall fun n ↦ by simp [Valuation.mem_integer_iff, h0]
+  · obtain ⟨N, hN⟩ := exists_pow_lt₀ hπ (Units.mk0 (v x)⁻¹ (inv_ne_zero h0))
     refine Filter.eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩
     rw [Valuation.mem_integer_iff, map_mul, map_pow]
-    have hpow : v π ^ n ≤ v π ^ N := pow_le_pow_right_of_le_one' hπ.le hn
-    have hmul : v π ^ N * v x ≤ 1 := by
-      have := mul_le_mul_of_nonneg_left hN (zero_le : 0 ≤ v π ^ N)
-      rwa [inv_pow, mul_inv_cancel₀ (pow_ne_zero N h0)] at this
-    exact (mul_le_mul_of_nonneg_right hpow zero_le).trans hmul
+    calc v π ^ n * v x
+        ≤ v π ^ N * v x :=
+          mul_le_mul_of_nonneg_right (pow_le_pow_right_of_le_one' hπ.le hn) zero_le
+      _ ≤ (v x)⁻¹ * v x := mul_le_mul_of_nonneg_right hN.le zero_le
+      _ = 1 := inv_mul_cancel₀ h0
 
 /-- A finite family of elements of a ring with a `MulArchimedean` valuation becomes integral after
 multiplication by a sufficiently large power of any contracting element (`v π < 1`). -/

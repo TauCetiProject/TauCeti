@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
-import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Neighbour vectors of a finite adelic unitary lattice
@@ -68,17 +67,8 @@ theorem isNeighborVector_iff_of_valuation_eq {w : HeightOneSpectrum (𝓞 E)}
       star x ⬝ᵥ x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
   have hcoord (i : ι) :
       Valued.v (x i w) ≤ WithZero.exp (1 : ℤ) ↔ π * x i w ∈ w.adicCompletionIntegers E := by
-    rw [mem_adicCompletionIntegers, map_mul, hπ]
-    constructor
-    · intro h
-      calc WithZero.exp (-1 : ℤ) * Valued.v (x i w)
-          ≤ WithZero.exp (-1 : ℤ) * WithZero.exp (1 : ℤ) := mul_le_mul_right h _
-        _ = 1 := by rw [← WithZero.exp_add]; simp
-    · intro h
-      have h' := mul_le_mul_right h (WithZero.exp (1 : ℤ))
-      rw [← mul_assoc, ← WithZero.exp_add, add_neg_cancel, WithZero.exp_zero, one_mul, mul_one]
-        at h'
-      exact h'
+    rw [mem_adicCompletionIntegers, map_mul, hπ, ← WithZero.inv_exp,
+      inv_mul_le_one₀ WithZero.exp_pos]
   simp only [isNeighborVector_iff, hcoord]
 
 /-- Multiplying a neighbour vector at `w` by any uniformizer `π` makes every `w`-coordinate
@@ -136,20 +126,26 @@ theorem IsNeighborVector.residueLine_eq_mk {w : HeightOneSpectrum (𝓞 E)} {x :
   set π₀ := (w.valuedAdicCompletion_surjective E (WithZero.exp (-1 : ℤ))).choose
   have hπ₀ : Valued.v π₀ = WithZero.exp (-1 : ℤ) :=
     (w.valuedAdicCompletion_surjective E (WithZero.exp (-1 : ℤ))).choose_spec
-  have hπ_ne : π ≠ 0 := (Valuation.ne_zero_iff _).1 (hπ.trans_ne WithZero.exp_ne_zero)
-  have hu_val : Valued.v (π₀ / π) = 1 := by
-    rw [map_div₀, hπ₀, hπ, div_self WithZero.exp_ne_zero]
-  let u : w.adicCompletionIntegers E := ⟨π₀ / π, (mem_adicCompletionIntegers _ _ _).mpr hu_val.le⟩
-  have hu_unit : IsUnit u := adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hu_val
-  have hu_res_ne : IsLocalRing.residue (w.adicCompletionIntegers E) u ≠ 0 :=
-    (hu_unit.map (IsLocalRing.residue _)).ne_zero
-  rw [IsNeighborVector.residueLine, Projectivization.mk_eq_mk_iff]
-  refine ⟨Units.mk0 _ hu_res_ne, ?_⟩
+  let π' : (Valued.v : Valuation (w.adicCompletion E) _).valuationSubring :=
+    ⟨π, hπ.trans_le (WithZero.exp_le_one_iff.mpr (by decide))⟩
+  let π₀' : (Valued.v : Valuation (w.adicCompletion E) _).valuationSubring :=
+    ⟨π₀, hπ₀.trans_le (WithZero.exp_le_one_iff.mpr (by decide))⟩
+  obtain ⟨u, hu⟩ := Valuation.associated_of_isUniformizer
+    (v := (Valued.v : Valuation (w.adicCompletion E) _)) (π₁ := π') (π₂ := π₀')
+    (TauCeti.isUniformizer_adicCompletion_iff.mpr hπ)
+    (TauCeti.isUniformizer_adicCompletion_iff.mpr hπ₀)
+  let u' : w.adicCompletionIntegers E := ⟨u.val.val, u.val.property⟩
+  rw [IsNeighborVector.residueLine, Projectivization.mk_eq_mk_iff']
+  refine ⟨IsLocalRing.residue (w.adicCompletionIntegers E) u', ?_⟩
   ext i
-  simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul, Units.val_mk0, ← map_mul]
+  simp only [Pi.smul_apply, smul_eq_mul, ← map_mul]
   congr 1
   apply Subtype.ext
-  rw [Subring.coe_mul, ← mul_assoc, div_mul_cancel₀ _ hπ_ne]
+  have hu' : (u' : w.adicCompletion E) * π = π₀ := by
+    have h := congrArg (Valued.v : Valuation (w.adicCompletion E) _).valuationSubring.subtype hu
+    rw [map_mul] at h
+    exact (mul_comm _ _).trans h
+  rw [Subring.coe_mul, ← mul_assoc, hu']
 
 end IsDedekindDomain.HeightOneSpectrum
 
