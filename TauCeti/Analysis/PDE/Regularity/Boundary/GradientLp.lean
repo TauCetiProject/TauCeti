@@ -698,6 +698,20 @@ private theorem eLpNorm_ball_div_inter_le_of_ae_eq_adjoint {H : Opens E} {ν y�
   exact (eLpNorm_congr_ae hg).trans_le ((measurePreserving_transvectionL volume hνs)
     |>.eLpNorm_clm_comp_restrict_le_of_mapsTo hBm hmapsT hTa g₁ p)
 
+/-- The bookkeeping of the constants: if `X ≤ κ Y`, `Y ≤ C₀ (Z + V₁ W)`, `Z ≤ κ G`,
+`V₁ ≤ κⁿ⁺¹ V` and `W ≤ κ T` with `1 ≤ κ`, then `X ≤ κⁿ⁺³ C₀ (G + V T)`. -/
+theorem le_pow_mul_mul_add_mul {κ C₀ X Y Z G V V₁ W T : ℝ≥0∞} (n : ℕ) (hκ : 1 ≤ κ)
+    (hX : X ≤ κ * Y) (hY : Y ≤ C₀ * (Z + V₁ * W)) (hZ : Z ≤ κ * G) (hV : V₁ ≤ κ ^ (n + 1) * V)
+    (hW : W ≤ κ * T) : X ≤ κ ^ (n + 3) * C₀ * (G + V * T) :=
+  calc X ≤ κ * (C₀ * (κ * G + κ ^ (n + 1) * V * (κ * T))) :=
+        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right (add_le_add hZ (mul_le_mul' hV hW))
+          _)) _)
+    _ = κ * C₀ * (κ * G + κ ^ (n + 2) * (V * T)) := by ring
+    _ ≤ κ * C₀ * (κ ^ (n + 2) * G + κ ^ (n + 2) * (V * T)) := by
+        gcongr
+        exact le_self_pow₀ hκ (by omega)
+    _ = κ ^ (n + 3) * C₀ * (G + V * T) := by ring
+
 /-- The `W^{1,p}` estimate on a half-ball for coefficients close to a symmetric elliptic matrix,
 obtained from the reflection-invariant case by the conormal shear: the estimate holds on the
 concentric half-ball of radius `θ R`, with `θ` depending only on `λ` and `Λ`. -/
@@ -786,23 +800,9 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
       linarith)
   rw [finrank_euclideanSpace_fin, ENNReal.ofReal_coe_nnreal] at hV
   have hκ1' : (1 : ℝ≥0∞) ≤ κ := by exact_mod_cast hκ1
-  calc eLpNorm (W1p.gradient w) p (volume.restrict (ball y₀ (R / κ / 2 / κ) ∩ H))
-      ≤ κ * (C₀ * (κ * eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
-          κ ^ (n + 1) * volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
-            (κ * eLpNorm (W1p.gradient w) 2 (volume.restrict (ball y₀ R ∩ H))))) :=
-        hlow.trans (mul_le_mul_right (hmain.trans (mul_le_mul_right
-          (add_le_add hGle (mul_le_mul' hV (hgle 2))) _)) _)
-    _ = κ * C₀ * (κ * eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
-          κ ^ (n + 2) * (volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
-            eLpNorm (W1p.gradient w) 2 (volume.restrict (ball y₀ R ∩ H)))) := by ring
-    _ ≤ κ * C₀ * (κ ^ (n + 2) * eLpNorm G p (volume.restrict (ball y₀ R ∩ H)) +
-          κ ^ (n + 2) * (volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
-            eLpNorm (W1p.gradient w) 2 (volume.restrict (ball y₀ R ∩ H)))) := by
-        gcongr
-        exact le_self_pow₀ hκ1' (by omega)
-    _ = _ := by
-        push_cast
-        ring
+  refine (le_pow_mul_mul_add_mul n hκ1' hlow hmain hGle hV (hgle 2)).trans_eq ?_
+  push_cast
+  ring
 
 /-- **The `W^{1,p}` estimate on a half-ball.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There are
 constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following

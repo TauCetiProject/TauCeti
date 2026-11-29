@@ -221,6 +221,33 @@ private theorem norm_matrixBilinearForm_pullbackPrincipal_sub_le (hν : ‖ν‖
         gcongr <;> exact hT _
     _ = δ * ((1 + K) ^ 2 + 2 * M * (1 + K)) := by ring
 
+/-- Precomposition `w ↦ w ∘ Φ` with the shear `Φ = shearAlong γ ν`, from `H¹(V)` to `H¹(U)` for open
+`U` that `Φ` maps into `V`: the change of variables `TauCeti.W1p.compL` with `‖DΦ‖ ≤ 1 + K` and
+`|det DΦ| = 1`. -/
+private noncomputable def compShearAlongL (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) : W1p volume V 2 →L[ℝ] W1p volume U 2 :=
+  W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top (differentiable_shearAlong hγ).differentiableOn
+    (injective_shearAlong hγν).injOn hmaps
+    (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
+    (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge)
+
+/-- The value of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`. -/
+private theorem value_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
+    W1p.value (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
+      fun y => W1p.value w (shearAlong γ ν y) :=
+  W1p.value_compL_ae _ _ _ _ _ _ _ _ w
+
+/-- The gradient of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`: `∇(w ∘ Φ) = DΦ* (∇w ∘ Φ)`. -/
+private theorem gradient_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
+    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
+    W1p.gradient (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
+      fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient w (shearAlong γ ν y)) :=
+  W1p.gradient_compL_ae _ _ _ _ _ _ _ _ w
+
 /-- **The flattened function.** Precomposition with the shear `Φ = shearAlong γ ν` maps
 `u ∈ H¹(ℝ^{n+1})` to some `v ∈ H¹(ℝ^{n+1})` with value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)`. -/
 private theorem exists_value_and_gradient_compL_shearAlong (hν : ‖ν‖ = 1)
@@ -232,20 +259,12 @@ private theorem exists_value_and_gradient_compL_shearAlong (hν : ‖ν‖ = 1)
         (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y)) := by
   have hmaps : MapsTo (shearAlong γ ν) ((⊤ : Opens E) : Set E) ((⊤ : Opens E) : Set E) :=
     fun _ _ => trivial
-  have hinj : InjOn (shearAlong γ ν) ((⊤ : Opens E) : Set E) := (injective_shearAlong hγν).injOn
-  have hΦL (y : E) (_ : y ∈ ((⊤ : Opens E) : Set E)) :=
-    norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)
-  have hdet (y : E) (_ : y ∈ ((⊤ : Opens E) : Set E)) :=
-    (abs_det_fderiv_shearAlong hγ hγν y).ge
-  refine ⟨W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top
-      (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet u, ?_, ?_⟩
+  refine ⟨compShearAlongL hν hγ hγν hK hmaps u, ?_, ?_⟩
   · filter_upwards [(ae_restrict_iff' (⊤ : Opens E).isOpen.measurableSet).1
-      (W1p.value_compL_ae _ ENNReal.ofNat_ne_top (differentiable_shearAlong hγ).differentiableOn
-        hinj hmaps hΦL one_pos hdet u)] with y hy
+      (value_compShearAlongL_ae hν hγ hγν hK hmaps u)] with y hy
     exact hy trivial
   · filter_upwards [(ae_restrict_iff' (⊤ : Opens E).isOpen.measurableSet).1
-      (W1p.gradient_compL_ae _ ENNReal.ofNat_ne_top (differentiable_shearAlong hγ).differentiableOn
-        hinj hmaps hΦL one_pos hdet u)] with y hy
+      (gradient_compShearAlongL_ae hν hγ hγν hK hmaps u)] with y hy
     exact hy trivial
 
 /-- **The flattened equation.** If `u ∈ H¹(ℝ^{n+1})` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in
@@ -278,23 +297,22 @@ private theorem energyFormH1_pullbackPrincipal_shearAlong_eq (hν : ‖ν‖ = 1
           ∫ y in Ω, ⟪G y, W1p.gradient (w : W1p volume Ω 2) y⟫_ℝ ∂volume := fun w => by
     simpa using hu w
   -- On `H` the restriction of `v` is `u ∘ Φ`, the change of variables of `u` on `Ω`.
-  have hvw : W1p.restrictL (le_top : H ≤ ⊤) v = W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top
-      (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet
-      (W1p.restrictL (le_top : Ω ≤ ⊤) u) := by
+  have hvw : W1p.restrictL (le_top : H ≤ ⊤) v =
+      compShearAlongL hν hγ hγν hK hmaps (W1p.restrictL (le_top : Ω ≤ ⊤) u) := by
     refine W1p.ext_value (Lp.ext ?_)
     filter_upwards [W1p.value_restrictL_ae (le_top : H ≤ ⊤) v, ae_restrict_of_ae hv,
-      W1p.value_compL_ae (shearAlong γ ν) ENNReal.ofNat_ne_top
-        (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet
-        (W1p.restrictL (le_top : Ω ≤ ⊤) u),
+      value_compShearAlongL_ae hν hγ hγν hK hmaps (W1p.restrictL (le_top : Ω ≤ ⊤) u),
       hmpH.quasiMeasurePreserving.ae (W1p.value_restrictL_ae (le_top : Ω ≤ ⊤) u)]
       with y h1 h2 h3 h4
     rw [h1, h2, h3, h4]
-  simpa [hvw] using energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume)
-    (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet
-    (differentiable_shearAlong hγ.neg).differentiableOn hΨmaps
-    (fun y _ => norm_fderiv_shearAlong_neg_le hν.le (hγ y) (hK y)) one_pos
-    (fun y _ => (abs_det_fderiv_shearAlong hγ.neg (neg_apply_add_smul_eq hγν) y).ge)
-    (fun y _ => shearAlong_neg_shearAlong hγν y) (fun x _ => shearAlong_shearAlong_neg hγν x) hu' w
+  simpa [hvw, compShearAlongL] using
+    energyFormH1_compL_eq_setIntegral_add_setIntegral_inner (mu := volume)
+      (differentiable_shearAlong hγ).differentiableOn hinj hmaps hΦL one_pos hdet
+      (differentiable_shearAlong hγ.neg).differentiableOn hΨmaps
+      (fun y _ => norm_fderiv_shearAlong_neg_le hν.le (hγ y) (hK y)) one_pos
+      (fun y _ => (abs_det_fderiv_shearAlong hγ.neg (neg_apply_add_smul_eq hγν) y).ge)
+      (fun y _ => shearAlong_neg_shearAlong hγν y) (fun x _ => shearAlong_shearAlong_neg hγν x)
+      hu' w
 
 /-- **Gradients under the shear.** If `∇v = DΦ* (∇u ∘ Φ)` for the shear `Φ = shearAlong γ ν`,
 then `‖∇u ∘ Φ‖ ≤ (1 + K) ‖∇v‖` pointwise, since `DΨ(Φ ·)* ∘ DΦ* = id` for the inverse shear `Ψ`. -/
@@ -457,33 +475,6 @@ open Metric
 open scoped Distributions Gradient
 
 variable {γ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν : EuclideanSpace ℝ (Fin (n + 1))} {K : ℝ≥0}
-
-/-- Precomposition `w ↦ w ∘ Φ` with the shear `Φ = shearAlong γ ν`, from `H¹(V)` to `H¹(U)` for open
-`U` that `Φ` maps into `V`: the change of variables `TauCeti.W1p.compL` with `‖DΦ‖ ≤ 1 + K` and
-`|det DΦ| = 1`. -/
-private noncomputable def compShearAlongL (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
-    (hmaps : MapsTo (shearAlong γ ν) U V) : W1p volume V 2 →L[ℝ] W1p volume U 2 :=
-  W1p.compL (shearAlong γ ν) ENNReal.ofNat_ne_top (differentiable_shearAlong hγ).differentiableOn
-    (injective_shearAlong hγν).injOn hmaps
-    (fun y _ => norm_fderiv_shearAlong_le hν.le (hγ y) (hK y)) one_pos
-    (fun y _ => (abs_det_fderiv_shearAlong hγ hγν y).ge)
-
-/-- The value of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`. -/
-private theorem value_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
-    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
-    W1p.value (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
-      fun y => W1p.value w (shearAlong γ ν y) :=
-  W1p.value_compL_ae _ _ _ _ _ _ _ _ w
-
-/-- The gradient of `w ∘ Φ`, for the shear `Φ = shearAlong γ ν`: `∇(w ∘ Φ) = DΦ* (∇w ∘ Φ)`. -/
-private theorem gradient_compShearAlongL_ae (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {U V : Opens E}
-    (hmaps : MapsTo (shearAlong γ ν) U V) (w : W1p volume V 2) :
-    W1p.gradient (compShearAlongL hν hγ hγν hK hmaps w) =ᵐ[volume.restrict U]
-      fun y => (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient w (shearAlong γ ν y)) :=
-  W1p.gradient_compL_ae _ _ _ _ _ _ _ _ w
 
 /-- For a unit vector `ν` and `γ` invariant along `ν`, the shear `shearAlong γ ν` maps `y` into the
 region `{γ < ⟪·, ν⟫}` above the graph exactly when `y` lies in the half-space `{0 < ⟪·, ν⟫}`. -/
@@ -722,20 +713,6 @@ private theorem shearAlong_ball_hypotheses (hν : ‖ν‖ = 1) (hγ : Different
   · exact eLpNorm_le_of_ae_eq_adjoint_shearAlong hν hγ hγν hK inter_subset_left hSm hmapsS
       ((Lp.aestronglyMeasurable (W1p.gradient w₁)).mono_measure
         (Measure.restrict_mono inter_subset_left le_rfl)) hg₁ q
-
-/-- The bookkeeping of the constants: if `X ≤ κ Y`, `Y ≤ C₀ (Z + V₁ W)`, `Z ≤ κ G`,
-`V₁ ≤ κⁿ⁺¹ V` and `W ≤ κ T` with `1 ≤ κ`, then `X ≤ κⁿ⁺³ C₀ (G + V T)`. -/
-private theorem le_pow_mul_mul_add_mul {κ C₀ X Y Z G V V₁ W T : ℝ≥0∞} (n : ℕ) (hκ : 1 ≤ κ)
-    (hX : X ≤ κ * Y) (hY : Y ≤ C₀ * (Z + V₁ * W)) (hZ : Z ≤ κ * G) (hV : V₁ ≤ κ ^ (n + 1) * V)
-    (hW : W ≤ κ * T) : X ≤ κ ^ (n + 3) * C₀ * (G + V * T) :=
-  calc X ≤ κ * (C₀ * (κ * G + κ ^ (n + 1) * V * (κ * T))) :=
-        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right (add_le_add hZ (mul_le_mul' hV hW))
-          _)) _)
-    _ = κ * C₀ * (κ * G + κ ^ (n + 2) * (V * T)) := by ring
-    _ ≤ κ * C₀ * (κ ^ (n + 2) * G + κ ^ (n + 2) * (V * T)) := by
-        gcongr
-        exact le_self_pow₀ hκ (by omega)
-    _ = κ ^ (n + 3) * C₀ * (G + V * T) := by ring
 
 /-- **The `W^{1,p}` estimate on a ball centred on a differentiable graph**, for a function already
 extended by zero across the graph: the curved counterpart of the half-ball estimate
