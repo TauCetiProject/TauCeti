@@ -17,7 +17,7 @@ For `h > 0`, `0 < N`, and `c : ℕ`, the cusp function of `τ ↦ qPochhammerFun
 near `0` with `qPochhammerFun N c w` (`cuspFunction_qPochhammerFun_eventuallyEq`,
 `analyticAt_cuspFunction_qPochhammerFun`). Together with the partial product split
 `qExpansion_qPochhammerFun_eq_prod_range_mul`, this gives `qExpansion_qPochhammerFun`: the
-`q`-expansion equals `TauCeti.qPochhammerSeries N c w`.
+`q`-expansion equals `TauCeti.shiftedQPochhammerSeries N c w`.
 -/
 
 public noncomputable section
@@ -75,9 +75,10 @@ theorem qExpansion_qPochhammerFun_eq_prod_range_mul (hh : 0 < h) {N : ℕ} (hN :
 
 /-- **The `q`-expansion of a shifted `q`-Pochhammer product.** For `0 < h` and `0 < N`, the
 `q`-expansion of `τ ↦ ∏_{n ≥ 0} (1 - w 𝕢 h τ^{N n + c})` equals the formal power series
-`qPochhammerSeries N c w`. -/
+`shiftedQPochhammerSeries N c w`. -/
 theorem qExpansion_qPochhammerFun (hh : 0 < h) {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :
-    qExpansion h (fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) = qPochhammerSeries N c w := by
+    qExpansion h (fun τ : ℍ ↦ qPochhammerFun N c w (𝕢 h τ)) =
+      shiftedQPochhammerSeries N c w := by
   ext m
   set c' := N * (m + 1) + c
   have hc' : m < c' := by have := Nat.mul_le_mul_right (m + 1) hN; omega
@@ -98,8 +99,8 @@ theorem qExpansion_qPochhammerFun (hh : 0 < h) {N : ℕ} (hN : 0 < N) (c : ℕ) 
     have h := hzero k hk
     rwa [_root_.UpperHalfPlane.qExpansion_sub hanP han1, _root_.UpperHalfPlane.qExpansion_one,
       map_sub, sub_eq_zero] at h
-  rw [qExpansion_qPochhammerFun_eq_prod_range_mul hh hN c (m + 1) w, coeff_qPochhammerSeries,
-    PowerSeries.coeff_mul]
+  rw [qExpansion_qPochhammerFun_eq_prod_range_mul hh hN c (m + 1) w,
+    coeff_shiftedQPochhammerSeries, PowerSeries.coeff_mul]
   rw [Finset.sum_congr rfl fun p hp ↦ by
     rw [hcoeff p.2 ((by have := Finset.mem_antidiagonal.mp hp; omega : p.2 ≤ m).trans_lt hc')],
     ← PowerSeries.coeff_mul, mul_one]

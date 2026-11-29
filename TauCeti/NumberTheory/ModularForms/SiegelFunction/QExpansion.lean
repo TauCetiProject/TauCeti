@@ -209,8 +209,8 @@ private theorem siegelFunction_zmod_pow_twelve_mul_eq_fun {N : ℕ} [NeZero N]
 private def siegelUnitPowerSeries (N : ℕ) (v : Fin 2 → ZMod N) : PowerSeries ℤ[X] :=
   PowerSeries.C (Polynomial.X ^ (6 * (v 0).val * (v 1).val)) *
     (1 - PowerSeries.C (Polynomial.X ^ (v 1).val) * PowerSeries.X ^ (v 0).val) ^ (12 * N) *
-    qPochhammerSeries N (N + (v 0).val) (Polynomial.X ^ (v 1).val) ^ (12 * N) *
-    qPochhammerSeries N (N - (v 0).val) (Polynomial.X ^ ((N - 1) * (v 1).val)) ^ (12 * N)
+    shiftedQPochhammerSeries N (N + (v 0).val) (Polynomial.X ^ (v 1).val) ^ (12 * N) *
+    shiftedQPochhammerSeries N (N - (v 0).val) (Polynomial.X ^ ((N - 1) * (v 1).val)) ^ (12 * N)
 
 /-- **Universal polynomial Laurent series of `g_{v/N}^{12N}`**: a formal Laurent series in
 `HahnSeries ℤ ℤ[X]` whose coefficientwise evaluation at `X = e^{2π i / N}` equals the Laurent
@@ -219,15 +219,16 @@ def siegelPowerLaurentSeries (N : ℕ) (v : Fin 2 → ZMod N) : HahnSeries ℤ �
   HahnSeries.single (siegelPowerCuspExponent N v) 1 *
     HahnSeries.ofPowerSeries ℤ ℤ[X] (siegelUnitPowerSeries N v)
 
-/-- Defining product formula for `siegelPowerLaurentSeries` in terms of `qPochhammerSeries`. -/
+/-- Defining product formula for `siegelPowerLaurentSeries` in terms of
+`shiftedQPochhammerSeries`. -/
 theorem siegelPowerLaurentSeries_def (N : ℕ) (v : Fin 2 → ZMod N) :
     siegelPowerLaurentSeries N v =
       HahnSeries.single (siegelPowerCuspExponent N v) 1 *
         HahnSeries.ofPowerSeries ℤ ℤ[X]
           (PowerSeries.C (Polynomial.X ^ (6 * (v 0).val * (v 1).val)) *
             (1 - PowerSeries.C (Polynomial.X ^ (v 1).val) * PowerSeries.X ^ (v 0).val) ^ (12 * N) *
-            qPochhammerSeries N (N + (v 0).val) (Polynomial.X ^ (v 1).val) ^ (12 * N) *
-            qPochhammerSeries N (N - (v 0).val)
+            shiftedQPochhammerSeries N (N + (v 0).val) (Polynomial.X ^ (v 1).val) ^ (12 * N) *
+            shiftedQPochhammerSeries N (N - (v 0).val)
               (Polynomial.X ^ ((N - 1) * (v 1).val)) ^ (12 * N)) :=
   (rfl)
 
@@ -257,8 +258,8 @@ private theorem constantCoeff_siegelUnitPowerSeries {N : ℕ} [NeZero N] (v : Fi
   have hr₀ : (v 0).val < N := (v 0).val_lt
   simp only [siegelUnitPowerSeries, map_mul, map_pow, map_sub, map_one,
     PowerSeries.constantCoeff_C, PowerSeries.constantCoeff_X,
-    constantCoeff_qPochhammerSeries (by omega : 0 < N + (v 0).val),
-    constantCoeff_qPochhammerSeries (by omega : 0 < N - (v 0).val),
+    constantCoeff_shiftedQPochhammerSeries (by omega : 0 < N + (v 0).val),
+    constantCoeff_shiftedQPochhammerSeries (by omega : 0 < N - (v 0).val),
     one_pow, mul_one]
   by_cases hv0 : v 0 = 0
   · simp [hv0]
@@ -305,10 +306,10 @@ private theorem map_aeval_siegelUnitPowerSeries {N : ℕ} (v : Fin 2 → ZMod N)
     (siegelUnitPowerSeries N v).map (Polynomial.aeval z).toRingHom =
       PowerSeries.C ((z ^ (v 1).val) ^ (6 * (v 0).val)) *
         (1 - PowerSeries.C (z ^ (v 1).val) * PowerSeries.X ^ (v 0).val) ^ (12 * N) *
-        qPochhammerSeries N (N + (v 0).val) (z ^ (v 1).val) ^ (12 * N) *
-        qPochhammerSeries N (N - (v 0).val) ((z ^ (v 1).val) ^ (N - 1)) ^ (12 * N) := by
+        shiftedQPochhammerSeries N (N + (v 0).val) (z ^ (v 1).val) ^ (12 * N) *
+        shiftedQPochhammerSeries N (N - (v 0).val) ((z ^ (v 1).val) ^ (N - 1)) ^ (12 * N) := by
   simp only [siegelUnitPowerSeries, map_mul, map_pow, map_sub, map_one, PowerSeries.map_C,
-    PowerSeries.map_X, map_qPochhammerSeries, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    PowerSeries.map_X, map_shiftedQPochhammerSeries, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     Polynomial.aeval_X]
   simp only [← map_pow, ← pow_mul, mul_comm (v 1).val]
 
