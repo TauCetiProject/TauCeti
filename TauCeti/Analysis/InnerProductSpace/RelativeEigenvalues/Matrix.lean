@@ -14,6 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isome
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
 
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+
 /-!
 # Relative eigenvalues of Hermitian matrices
 
@@ -91,11 +93,6 @@ theorem continuousOn_relativeHermitianMatrix :
     using (coe_relativeHermitianMatrix p.val.1 p.val.2).symm
 
 
-omit [DecidableEq ι] in
-private theorem dotProduct_mulVec_congr (N A : Matrix ι ι 𝕜) (u v : ι → 𝕜) :
-    star (N *ᵥ u) ⬝ᵥ (A *ᵥ (N *ᵥ v)) = star u ⬝ᵥ ((Nᴴ * A * N) *ᵥ v) := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, mul_assoc]
-
 /-- The decreasing spectrum of the normalized matrix is a relative eigenvalue vector for
 the two original matrix forms. -/
 theorem isRelEigenvalueVector_relativeHermitianMatrix
@@ -122,8 +119,9 @@ theorem isRelEigenvalueVector_relativeHermitianMatrix
     simp only [e.injective.eq_iff]
   apply (TauCeti.isRelEigenvalueVector_def _ _ _).mpr
   refine ⟨fun i ↦ N *ᵥ ⇑(b (e i)), fun i j ↦ ⟨?_, ?_⟩⟩
-  · rw [dotProduct_mulVec_congr, hmetric, one_mulVec, hinner]
-  · rw [dotProduct_mulVec_congr, ← coe_relativeHermitianMatrix, hb, dotProduct_smul, hinner]
+  · rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, hmetric, one_mulVec, hinner]
+  · rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, ← coe_relativeHermitianMatrix,
+      hb, dotProduct_smul, hinner]
     split_ifs with hij
     · subst j
       simp [e, C]
