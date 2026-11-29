@@ -31,6 +31,8 @@ columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
 ## Main results
 
 * `Matrix.star_eq_transpose_map_finiteAdeleConj`: `star M = (M.map (finiteAdeleConj E))ᵀ`.
+* `TauCeti.conjTranspose_mul_self_eq_one_iff_forall_infinitePlace`: `Mᴴ * M = 1` over `E_∞` iff
+  `M_wᴴ * M_w = 1` in `ℂ` at every infinite place `w`.
 * `TauCeti.IsOrthoIntegral`: adelic matrices orthonormal at the infinite places and integral at the
   finite places, with `TauCeti.isOrthoIntegral_iff_forall_infinitePlace` and closure lemmas
   `one`, `mul`, `fromBlocks`, `submatrix`.
@@ -63,6 +65,46 @@ end Matrix
 
 namespace TauCeti
 
+/-- **Placewise column Gram equation over the infinite adeles**: for any rectangular matrix `M`
+over the infinite adeles of an algebraic CM field, `Mᴴ * M = 1` if and only if at every infinite
+place `w` its complex image `M_w` satisfies `M_wᴴ * M_w = 1`. -/
+theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
+    {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+    {m n : Type*} [Fintype m] [DecidableEq n]
+    (M : Matrix m n (InfiniteAdeleRing E)) :
+    Mᴴ * M = 1 ↔
+      ∀ w : InfinitePlace E,
+        let Mw : Matrix m n ℂ :=
+          M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w)
+        Mwᴴ * Mw = 1 := by
+  let ψ (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
+    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  have hψ (w : InfinitePlace E) (a : InfiniteAdeleRing E) : ψ w (star a) = star (ψ w a) :=
+    InfiniteAdeleRing.extensionEmbedding_star_apply a w
+  have hmap (w : InfinitePlace E) :
+      (Mᴴ * M).map (ψ w) =
+        (M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w))ᴴ *
+          M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
+    rw [Matrix.map_mul, Matrix.conjTranspose_map (ψ w) (hψ w)]
+    have hM : M.map (ψ w) = M.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
+      ext i j
+      exact congrArg (InfinitePlace.Completion.extensionEmbedding w)
+        (Pi.evalRingHom_apply (fun v : InfinitePlace E ↦ v.Completion) w (M i j))
+    rw [hM]
+  constructor
+  · intro h w
+    dsimp only
+    rw [← hmap w, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  · intro hinf
+    ext i j
+    funext w
+    apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
+    have hij := congr_fun₂ ((hmap w).trans (hinf w)) i j
+    have h1 : (1 : Matrix n n (InfiniteAdeleRing E)).map (ψ w) = 1 :=
+      Matrix.map_one _ (map_zero _) (map_one _)
+    rw [← h1] at hij
+    exact hij
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {l m n o : Type*} [Fintype m] [DecidableEq n] [DecidableEq o]
 
@@ -86,33 +128,9 @@ theorem isOrthoIntegral_iff_forall_infinitePlace
           M.1.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w)
         Mwᴴ * Mw = 1) ∧
       ∀ i j, M.2 i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  let ψ (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hψ (w : InfinitePlace E) (a : InfiniteAdeleRing E) : ψ w (star a) = star (ψ w a) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply a w
-  have hmap (w : InfinitePlace E) :
-      (M.1ᴴ * M.1).map (ψ w) =
-        (M.1.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w))ᴴ *
-          M.1.map fun a ↦ InfinitePlace.Completion.extensionEmbedding w (a w) := by
-    rw [Matrix.map_mul]
-    congr 1
-    ext i j
-    exact hψ w (M.1 j i)
-  constructor
-  · intro h
-    refine ⟨fun w ↦ ?_, h.mem_integralAdeles⟩
-    dsimp only
-    rw [← hmap w, h.conjTranspose_mul_self, Matrix.map_one _ (map_zero _) (map_one _)]
-  · rintro ⟨hinf, hfin⟩
-    refine ⟨?_, hfin⟩
-    ext i j
-    funext w
-    apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-    have hij := congr_fun₂ ((hmap w).trans (hinf w)) i j
-    have h1 : (1 : Matrix n n (InfiniteAdeleRing E)).map (ψ w) = 1 :=
-      Matrix.map_one _ (map_zero _) (map_one _)
-    rw [← h1] at hij
-    exact hij
+  rw [← conjTranspose_mul_self_eq_one_iff_forall_infinitePlace]
+  exact ⟨fun h ↦ ⟨h.conjTranspose_mul_self, h.mem_integralAdeles⟩,
+    fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 namespace IsOrthoIntegral
 
@@ -120,10 +138,8 @@ namespace IsOrthoIntegral
 theorem one [Fintype n] :
     IsOrthoIntegral ((1, 1) : Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E]) where
   conjTranspose_mul_self := by rw [conjTranspose_one, Matrix.one_mul]
-  mem_integralAdeles i j := by
-    change ((1 : Matrix n n 𝔸ᶠ[E]) i j) ∈ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
-    rw [← Matrix.diagonal_one]
-    exact (Matrix.diagonal_mem_matrix_iff (zero_mem _)).2 (fun _ ↦ one_mem _) i j
+  mem_integralAdeles i j :=
+    one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix i j
 
 /-- **Products**: the product of two orthonormal and integral adelic matrices is orthonormal and
 integral. -/

@@ -75,8 +75,8 @@ private theorem hyperbolicFrameInfMat_mul_conjTranspose :
     hyperbolicFrameInfMat (E := E) p * (hyperbolicFrameInfMat (E := E) p)ᴴ = 1 := by
   let _ : Invertible (2 : InfiniteAdeleRing E) :=
     ⟨star (invSqrtTwo E) * invSqrtTwo E,
-      by rw [mul_comm, two_mul_star_invSqrtTwo_mul_self],
-      two_mul_star_invSqrtTwo_mul_self E⟩
+      by rw [star_invSqrtTwo, mul_comm, two_mul_invSqrtTwo_mul_self],
+      by rw [star_invSqrtTwo, two_mul_invSqrtTwo_mul_self]⟩
   rw [conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul,
     Matrix.mul_smul, smul_smul, ← Matrix.mul_smul, mul_comm (invSqrtTwo E)]
   exact pd_inv p (InfiniteAdeleRing E)
@@ -141,8 +141,8 @@ def hyperbolic {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 
     change (hyperbolicFrameInfMat p)ᴴ * (JD p E).map (algebraMap E _) *
         hyperbolicFrameInfMat p = _
     rw [hJD, conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul, jd_transform, smul_smul,
-      mul_comm (star (invSqrtTwo E) * invSqrtTwo E), two_mul_star_invSqrtTwo_mul_self, one_smul,
+      Matrix.smul_mul, Matrix.mul_smul, smul_smul, jd_transform, smul_smul, star_invSqrtTwo,
+      mul_comm (invSqrtTwo E * invSqrtTwo E), two_mul_invSqrtTwo_mul_self, one_smul,
       s_as_blocks, ← Matrix.diagonal_one, Matrix.diagonal_neg, Matrix.fromBlocks_diagonal]
     congr 1
     ext (i | i) <;> simp
@@ -209,8 +209,8 @@ theorem isOrthoIntegral_frame_hyperbolic :
       (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
     rw [val_frame_snd_hyperbolic]
     rcases i with i | i <;> rcases j with j | j
-    · rw [fromBlocks_apply₁₁, ← Matrix.diagonal_one]
-      exact (Matrix.diagonal_mem_matrix_iff (zero_mem _)).2 (fun _ ↦ one_mem _) i j
+    · rw [fromBlocks_apply₁₁]
+      exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix i j
     · rw [fromBlocks_apply₁₂, Matrix.smul_one_eq_diagonal]
       exact (Matrix.diagonal_mem_matrix_iff (zero_mem _)).2 (fun _ ↦ neg_mem hcO) i j
     · rw [fromBlocks_apply₂₁, Matrix.smul_one_eq_diagonal]
@@ -237,12 +237,8 @@ theorem isOrthoIntegral_inv_frame_hyperbolic :
     have hJD : ∀ a b, (JD p 𝔸ᶠ[E]) a b ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
       rintro (a | a) (b | b)
       · exact zero_mem _
-      · change (1 : Matrix p p 𝔸ᶠ[E]) a b ∈ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
-        rw [← Matrix.diagonal_one]
-        exact (Matrix.diagonal_mem_matrix_iff (zero_mem _)).2 (fun _ ↦ one_mem _) a b
-      · change (1 : Matrix p p 𝔸ᶠ[E]) a b ∈ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
-        rw [← Matrix.diagonal_one]
-        exact (Matrix.diagonal_mem_matrix_iff (zero_mem _)).2 (fun _ ↦ one_mem _) a b
+      · exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix a b
+      · exact one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix a b
       · exact zero_mem _
     have hinv : (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
         ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E])ᴴ * JD p 𝔸ᶠ[E] :=
