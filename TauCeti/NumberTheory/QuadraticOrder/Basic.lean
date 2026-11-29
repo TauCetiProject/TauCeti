@@ -26,7 +26,8 @@ by its two integral coefficients.
 The equivalence `algEquivRat` sends the generator of the rationalized integral model to
 `(D + √D)/2` via Mathlib's `QuadraticAlgebra.algEquivDiscrZero`.
 The lemmas `algEquivRat_apply` and `algEquivRat_symm_apply` compute both directions on
-arbitrary elements, and `algEquivRat_comp_baseChange` recovers the integral embedding.
+arbitrary elements, with simp lemmas for each coordinate.
+The lemma `algEquivRat_comp_baseChange` recovers the integral embedding.
 
 ## References
 
@@ -271,6 +272,30 @@ theorem algEquivRat_symm_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
       apply congrArg _
       rw [AlgEquiv.symm_apply_eq, algEquivCast_apply]
     _ = _ := by ext <;> simp
+
+/-- The real coordinate after the rational change of generator. -/
+@[simp] theorem algEquivRat_re {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
+    (z : QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) :
+    (algEquivRat D hD z).re = z.re + (D : ℚ) / 2 * z.im := by
+  rw [algEquivRat_apply]
+
+/-- The imaginary coordinate is halved by the rational change of generator. -/
+@[simp] theorem algEquivRat_im {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
+    (z : QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) :
+    (algEquivRat D hD z).im = z.im / 2 := by
+  rw [algEquivRat_apply]
+
+/-- The real coordinate after the inverse rational change of generator. -/
+@[simp] theorem algEquivRat_symm_re {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
+    (z : QuadraticAlgebra ℚ (D : ℚ) 0) :
+    ((algEquivRat D hD).symm z).re = z.re - (D : ℚ) * z.im := by
+  rw [algEquivRat_symm_apply]
+
+/-- The imaginary coordinate is doubled by the inverse rational change of generator. -/
+@[simp] theorem algEquivRat_symm_im {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
+    (z : QuadraticAlgebra ℚ (D : ℚ) 0) :
+    ((algEquivRat D hD).symm z).im = 2 * z.im := by
+  rw [algEquivRat_symm_apply]
 
 /-- The rational change of generator sends the integral-model generator to `(D + √D)/2`. -/
 @[simp] theorem algEquivRat_omega (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
