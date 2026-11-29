@@ -70,14 +70,13 @@ private noncomputable def uliftToAtlasIso (V : FiniteRankBundle.{w} 𝕜 X) :
       continuous_id)
 
 @[simp] private theorem fiberMap_uliftToAtlasIso_hom (V : FiniteRankBundle.{w} 𝕜 X) (x : X) :
-    (uliftToAtlasIso.{w, w'} V).hom.fiberMap x = LinearMap.id := by
-  dsimp only [uliftToAtlasIso]
-  exact FiniteRankAtlas.fiberMap_isoMk_refl_hom _ _ x
+    (uliftToAtlasIso.{w, w'} V).hom.fiberMap x = LinearMap.id :=
+  (FiniteRankAtlas.fiberMap_isoMk_hom _ _ _ x).trans LinearEquiv.refl_toLinearMap
 
 @[simp] private theorem fiberMap_uliftToAtlasIso_inv (V : FiniteRankBundle.{w} 𝕜 X) (x : X) :
-    (uliftToAtlasIso.{w, w'} V).inv.fiberMap x = LinearMap.id := by
-  dsimp only [uliftToAtlasIso]
-  exact FiniteRankAtlas.fiberMap_isoMk_refl_inv _ _ x
+    (uliftToAtlasIso.{w, w'} V).inv.fiberMap x = LinearMap.id :=
+  (FiniteRankAtlas.fiberMap_isoMk_inv _ _ _ x).trans
+    ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
 
 private theorem fiberMap_toAtlas_uliftFunctor_map_apply {V W : FiniteRankBundle.{w} 𝕜 X}
     (f : V ⟶ W) (x : X) (u : V.toAtlas.Fiber x) :
@@ -100,11 +99,7 @@ noncomputable def uliftToAtlasNatIso :
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun u ↦ by
-      dsimp only [Functor.comp_obj, Functor.comp_map]
-      rw [FiniteRankAtlas.fiberMap_comp, FiniteRankAtlas.fiberMap_comp,
-        LinearMap.comp_apply, LinearMap.comp_apply, fiberMap_uliftToAtlasIso_hom W x,
-        fiberMap_uliftToAtlasIso_hom V x, LinearMap.id_apply, LinearMap.id_apply]
-      exact fiberMap_toAtlas_uliftFunctor_map_apply f x u
+      simpa [uliftFunctor] using fiberMap_toAtlas_uliftFunctor_map_apply f x u
 
 variable {𝕜 X}
 

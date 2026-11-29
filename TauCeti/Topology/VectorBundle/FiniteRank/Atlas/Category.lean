@@ -219,25 +219,4 @@ def isoMk (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x)
 @[simp] theorem fiberMap_isoMk_inv (e : ∀ x, A.Fiber x ≃ₗ[𝕜] D.Fiber x) (h h') (x : X) :
     (isoMk e h h').inv.fiberMap x = (e x).symm.toLinearMap := (rfl)
 
-/-- The forward fibre map of `isoMk` built from `LinearEquiv.refl` between two atlases with the
-same rank function is the identity. -/
-theorem fiberMap_isoMk_refl_hom {r : LocallyConstant X ℕ}
-    {c₁ : ∀ n, VectorBundleCore 𝕜 {x : X // r x = n} (Fin n → 𝕜) {x : X // r x = n}}
-    {c₂ : ∀ n, VectorBundleCore 𝕜 {x : X // r x = n} (Fin n → 𝕜) {x : X // r x = n}}
-    {i₁ : ∀ n x, (c₁ n).indexAt x = x} {i₂ : ∀ n x, (c₂ n).indexAt x = x} (h h') (x : X) :
-    (isoMk (A := ⟨r, c₁, i₁⟩) (D := ⟨r, c₂, i₂⟩)
-      (fun x => LinearEquiv.refl 𝕜 (Fin (r x) → 𝕜)) h h').hom.fiberMap x = LinearMap.id :=
-  (fiberMap_isoMk_hom _ h h' x).trans LinearEquiv.refl_toLinearMap
-
-/-- The inverse fibre map of `isoMk` built from `LinearEquiv.refl` between two atlases with the
-same rank function is the identity. -/
-theorem fiberMap_isoMk_refl_inv {r : LocallyConstant X ℕ}
-    {c₁ : ∀ n, VectorBundleCore 𝕜 {x : X // r x = n} (Fin n → 𝕜) {x : X // r x = n}}
-    {c₂ : ∀ n, VectorBundleCore 𝕜 {x : X // r x = n} (Fin n → 𝕜) {x : X // r x = n}}
-    {i₁ : ∀ n x, (c₁ n).indexAt x = x} {i₂ : ∀ n x, (c₂ n).indexAt x = x} (h h') (x : X) :
-    (isoMk (A := ⟨r, c₁, i₁⟩) (D := ⟨r, c₂, i₂⟩)
-      (fun x => LinearEquiv.refl 𝕜 (Fin (r x) → 𝕜)) h h').inv.fiberMap x = LinearMap.id :=
-  (fiberMap_isoMk_inv _ h h' x).trans
-    ((congrArg LinearEquiv.toLinearMap LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap)
-
 end TauCeti.FiniteRankAtlas

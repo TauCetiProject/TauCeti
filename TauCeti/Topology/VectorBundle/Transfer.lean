@@ -196,6 +196,25 @@ from `trivializationAt F E b` along `e`. -/
     trivializationAt F E' b = (trivializationAt F E b).compContinuousLinearEquiv e h_ind :=
   FiberBundle.trivializationAt_ofHomeomorph F (fun b ↦ (e b).toHomeomorph) h_ind b
 
+-- Not `@[simp]`: `FiberBundle.trivializationAt_ofContinuousLinearEquiv` and
+-- `Bundle.Trivialization.compContinuousLinearEquiv_apply` already simplify the LHS.
+/-- Evaluating the preferred trivialization of `FiberBundle.ofContinuousLinearEquiv` at a point
+applies `trivializationAt F E b` after transporting the fibre via `e`. -/
+theorem FiberBundle.trivializationAt_ofContinuousLinearEquiv_apply {B : Type*}
+    [TopologicalSpace B] {𝕜 : Type*} [Semiring 𝕜] (F : Type*) [TopologicalSpace F]
+    {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+    [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    {E' : B → Type*} [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)]
+    [∀ b, TopologicalSpace (E' b)] [TopologicalSpace (TotalSpace F E')]
+    (e : ∀ b : B, E' b ≃L[𝕜] E b)
+    (h_ind : IsInducing (fun p : TotalSpace F E' ↦ (⟨p.proj, e p.proj p.snd⟩ : TotalSpace F E)))
+    (b : B) (p : TotalSpace F E') :
+    letI := FiberBundle.ofContinuousLinearEquiv F e h_ind
+    trivializationAt F E' b p = trivializationAt F E b ⟨p.proj, e p.proj p.snd⟩ := by
+  let _ := FiberBundle.ofContinuousLinearEquiv F e h_ind
+  rw [FiberBundle.trivializationAt_ofContinuousLinearEquiv,
+    Bundle.Trivialization.compContinuousLinearEquiv_apply]
+
 /-- Under `FiberBundle.ofContinuousLinearEquiv`, the trivialization atlas is the image of
 `trivializationAtlas F E` under `Trivialization.compContinuousLinearEquiv`. -/
 @[simp] theorem FiberBundle.trivializationAtlas_ofContinuousLinearEquiv {B : Type*}

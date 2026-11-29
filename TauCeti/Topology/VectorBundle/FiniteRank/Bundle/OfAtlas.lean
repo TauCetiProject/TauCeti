@@ -117,11 +117,13 @@ whenever `UnivLE.{v, w}` holds. -/
     { fiberMap x := (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm.toLinearMap.comp
         ((f.fiberMap x).comp (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).toLinearMap)
       continuous_totalSpaceMap :=
-        -- `rfl` unfolds `LinearMap.comp` across `fiber_toBundle`.
         continuous_totalSpace_conj A.toBundleHomeomorph.continuous
           D.toBundleHomeomorph.symm.continuous
           A.toBundleHomeomorph_apply D.toBundleHomeomorph_symm_apply
-          (fun _ ↦ rfl) f.continuous_totalSpaceMap }
+          (fun _ ↦ by
+            simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+              ContinuousLinearEquiv.coe_toLinearEquiv])
+          f.continuous_totalSpaceMap }
   map_id A := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun v ↦
     (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm_apply_apply v
   map_comp {_ _ D} _ g := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun _ ↦
@@ -155,6 +157,8 @@ namespace FiniteRankBundle
     (A.toBundle : FiniteRankBundle.{w} 𝕜 X).fiberContinuousLinearEquiv x =
       Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) := by
   let C := A.charts (A.rank x)
+  let _ := totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
+    fun y ↦ A.toBundleStratumEquiv (A.rank x) y
   refine DFunLike.ext _ _ fun v ↦ ?_
   rw [fiberContinuousLinearEquiv_apply]
   have htriv :
@@ -163,21 +167,10 @@ namespace FiniteRankBundle
           ⟨⟨x, rfl⟩, v⟩).2 =
         (trivializationAt (Fin (A.rank x) → 𝕜) C.Fiber ⟨x, rfl⟩
           ⟨⟨x, rfl⟩, A.toBundleStratumEquiv (A.rank x) ⟨x, rfl⟩ v⟩).2 :=
-    (letI := totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
-        fun y ↦ A.toBundleStratumEquiv (A.rank x) y;
-      congrArg (fun e ↦ (e ⟨⟨x, rfl⟩, v⟩).2)
-        (FiberBundle.trivializationAt_ofContinuousLinearEquiv (Fin (A.rank x) → 𝕜)
-          (A.toBundleStratumEquiv (A.rank x))
-          (isInducing_totalSpaceInduced (Fin (A.rank x) → 𝕜)
-            fun y ↦ A.toBundleStratumEquiv (A.rank x) y) ⟨x, rfl⟩)).trans
-      (letI := totalSpaceInduced (Fin (A.rank x) → 𝕜) (E := C.Fiber)
-          fun y ↦ A.toBundleStratumEquiv (A.rank x) y;
-        congrArg Prod.snd (Trivialization.compContinuousLinearEquiv_apply _ _ _ _))
-  refine htriv.trans ?_
-  rw [C.trivializationAt]
-  exact (congrArg Prod.snd (C.localTriv_apply _)).trans
-    ((C.coordChange_self _ _ (C.mem_baseSet_at ⟨x, rfl⟩) _).trans
-      (A.toBundleStratumEquiv_rfl_apply x v))
+    congrArg Prod.snd (FiberBundle.trivializationAt_ofContinuousLinearEquiv_apply
+      (Fin (A.rank x) → 𝕜) (A.toBundleStratumEquiv (A.rank x)) _ ⟨x, rfl⟩ ⟨⟨x, rfl⟩, v⟩)
+  rw [htriv, C.trivializationAt]
+  exact (congrArg Prod.snd (C.localTrivAt_apply _)).trans (A.toBundleStratumEquiv_rfl_apply x v)
 
 end FiniteRankBundle
 
