@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
-public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure
+public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.RingTheory.Valuation.Discrete.Normalize
