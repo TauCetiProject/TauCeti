@@ -261,12 +261,10 @@ theorem IsItoIntegral.tendstoInMeasure_elementaryProcess_of_le
     {s t : ℝ≥0} (hst : s ≤ t) {K : ℕ → ElementaryProcess ℱ}
     (hKH : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
       ∫⁻ u, ‖(K k).toProcess u ω - H u ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) :
-    TendstoInMeasure P (fun k ↦ (K k).integral W s) atTop (I s) :=
-  hI.tendstoInMeasure_elementaryProcess hW fun ε hε ↦
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hKH ε hε) (fun _ ↦ zero_le)
-      fun k ↦ measure_mono fun ω hω ↦ by
-        simp only [mem_ofPred_eq] at hω ⊢
-        exact hω.trans (lintegral_mono' (timeMeasure_mono hst) le_rfl)
+    TendstoInMeasure P (fun k ↦ (K k).integral W s) atTop (I s) := by
+  choose n τ a hτ ha _ hhold hgain using fun k ↦ (K k).exists_simpleHolding_eq
+  simpa only [hgain] using
+    hI.tendstoInMeasure_simpleGains_of_le hW hst hτ ha (by simpa only [← hhold] using hKH)
 
 /-- **Identification of the Itô integral for `ElementaryProcess` sequences.** Against a
 pre-Brownian motion relative to the filtration, if the represented processes of
