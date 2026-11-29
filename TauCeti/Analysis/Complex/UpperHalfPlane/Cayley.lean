@@ -345,7 +345,7 @@ theorem differentiableOn_inv_add_I :
     DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | z + I ≠ 0} :=
   (differentiableOn_id.add_const I).inv fun _ hz => hz
 
-/-- `z ↦ 1 / (z + i)` is complex differentiable at every point of the closed upper half-plane. -/
+/-- `z ↦ 1 / (z + i)` is complex differentiable on the closed upper half-plane `{z | 0 ≤ Im z}`. -/
 theorem differentiableOn_inv_add_I_im_nonneg :
     DifferentiableOn ℂ (fun z : ℂ => (z + I)⁻¹) {z | 0 ≤ z.im} :=
   differentiableOn_inv_add_I.mono fun _ hz => add_I_ne_zero_of_im_nonneg hz
