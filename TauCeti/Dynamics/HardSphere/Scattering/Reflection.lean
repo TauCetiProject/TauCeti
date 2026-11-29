@@ -25,7 +25,7 @@ public section
 open scoped InnerProductSpace
 open MeasureTheory MeasureTheory.Measure
 
-namespace HardSphere
+namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -36,10 +36,12 @@ theorem toLp_scatter_eq_reflection (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
   obtain ⟨v, w⟩ := p
   have hn : ‖WithLp.toLp 2 (ν, -ν)‖ ^ 2 = 2 := by
     rw [WithLp.prod_norm_sq_eq_of_L2]
+    -- The L² product projections are the two components of the original pair.
     change ‖ν‖ ^ 2 + ‖-ν‖ ^ 2 = 2
     norm_num [hν]
   have hi : ⟪WithLp.toLp 2 (ν, -ν), WithLp.toLp 2 (v, w)⟫_ℝ = ⟪v - w, ν⟫_ℝ := by
     rw [WithLp.prod_inner_apply]
+    -- Recover the components after expanding the L² product inner product.
     change ⟪ν, v⟫_ℝ + ⟪-ν, w⟫_ℝ = ⟪v - w, ν⟫_ℝ
     rw [inner_neg_left, inner_sub_left, real_inner_comm ν v, real_inner_comm ν w, sub_eq_add_neg]
   have hscale : (2 : ℕ) • ((⟪v - w, ν⟫_ℝ / 2) • WithLp.toLp 2 (ν, -ν)) =
@@ -49,6 +51,7 @@ theorem toLp_scatter_eq_reflection (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
     RCLike.ofReal_real_eq_id, id_eq, hn, hi, hscale, neg_sub,
     ← WithLp.toLp_smul, ← WithLp.toLp_sub, scatter_apply]
   congr 1
+  -- Compare the two components of the ordinary velocity pair.
   change (v - ⟪v - w, ν⟫_ℝ • ν, w + ⟪v - w, ν⟫_ℝ • ν) =
     (v - ⟪v - w, ν⟫_ℝ • ν, w - ⟪v - w, ν⟫_ℝ • -ν)
   rw [smul_neg, sub_neg_eq_add]
@@ -56,6 +59,7 @@ theorem toLp_scatter_eq_reflection (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
 /-- Scattering with a unit normal conserves the sum of the squared speeds. -/
 theorem scatter_norm_sq_add (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
     ‖(scatter ν p).1‖ ^ 2 + ‖(scatter ν p).2‖ ^ 2 = ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 := by
+  -- Read the ordinary components as projections of the L² product.
   change ‖(WithLp.toLp 2 (scatter ν p)).fst‖ ^ 2 + ‖(WithLp.toLp 2 (scatter ν p)).snd‖ ^ 2 =
     ‖(WithLp.toLp 2 p).fst‖ ^ 2 + ‖(WithLp.toLp 2 p).snd‖ ^ 2
   rw [← WithLp.prod_norm_sq_eq_of_L2, ← WithLp.prod_norm_sq_eq_of_L2,
@@ -77,7 +81,7 @@ theorem det_scatter [FiniteDimensional ℝ E] (ν : E) (hν : ‖ν‖ = 1) :
     have hν0 : ν = 0 := congrArg (fun x : WithLp 2 (E × E) ↦ x.ofLp.1) h
     simp [hν0] at hν
   rw [← LinearMap.det_conj _ e, he, Submodule.det_reflection, Submodule.orthogonal_orthogonal]
-  change (-1 : ℝ) ^ Module.finrank ℝ (ℝ ∙ n) = -1
+  dsimp only [L]
   rw [finrank_span_singleton hne, pow_one]
 
 /-- In finite dimension scattering preserves every additive Haar measure on the velocity pair. -/
@@ -98,4 +102,4 @@ theorem measurePreserving_scatter_prod [FiniteDimensional ℝ E]
   have : IsAddHaarMeasure (μ₁.prod μ₂) := Measure.prod.instIsAddHaarMeasure μ₁ μ₂
   exact measurePreserving_scatter ν hν _
 
-end HardSphere
+end TauCeti.HardSphere

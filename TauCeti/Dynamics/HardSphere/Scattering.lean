@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.Reflection
 
 /-!
 # Equal-mass hard-sphere scattering
@@ -22,21 +23,21 @@ public section
 open Function
 open scoped InnerProductSpace
 
-namespace HardSphere
+namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The change of two velocities in an equal-mass collision with normal `ν`.
 For a unit normal this is the elastic scattering map. -/
 noncomputable def scatter (ν : E) : E × E →ₗ[ℝ] E × E :=
-  LinearMap.id - ((innerSL ℝ ν).toLinearMap.comp
-    (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E)).smulRight (ν, -ν)
+  Module.preReflection (ν, -ν) ((innerSL ℝ ν).toLinearMap.comp
+    (LinearMap.fst ℝ E E - LinearMap.snd ℝ E E))
 
 /-- The post-collisional velocities, given by the normal impulse. -/
 theorem scatter_apply (ν v w : E) :
     scatter ν (v, w) =
       (v - ⟪v - w, ν⟫_ℝ • ν, w + ⟪v - w, ν⟫_ℝ • ν) := by
-  simp [scatter, smul_neg, sub_neg_eq_add, real_inner_comm ν]
+  simp [scatter, Module.preReflection_apply, smul_neg, sub_neg_eq_add, real_inner_comm ν]
 
 /-- Reversing the line of centers gives the same scattering map. -/
 @[simp]
@@ -74,7 +75,8 @@ theorem scatter_swap (ν : E) (p : E × E) :
     scatter ν p.swap = (scatter ν p).swap := by
   obtain ⟨v, w⟩ := p
   simp only [Prod.swap_prod_mk, scatter_apply]
-  rw [show w - v = -(v - w) by abel, inner_neg_left, neg_smul, sub_neg_eq_add, ← sub_eq_add_neg]
+  have hdiff : w - v = -(v - w) := (neg_sub v w).symm
+  rw [hdiff, inner_neg_left, neg_smul, sub_neg_eq_add, ← sub_eq_add_neg]
 
 /-- A linear isometry of the ambient space intertwines the scattering maps. -/
 theorem scatter_linearIsometry {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -104,13 +106,15 @@ theorem scatter_inner_sub (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
 
 /-- For a unit normal scattering twice recovers the original velocities. -/
 theorem scatter_involutive (ν : E) (hν : ‖ν‖ = 1) : Involutive (scatter ν) := by
-  intro p
-  have h := scatter_inner_sub ν hν p
-  obtain ⟨v, w⟩ := p
-  have hq := scatter_apply ν (scatter ν (v, w)).1 (scatter ν (v, w)).2
-  rw [Prod.mk.eta, h, neg_smul, sub_neg_eq_add, ← sub_eq_add_neg] at hq
-  rw [hq, scatter_apply]
-  simp
+  unfold scatter
+  apply Module.involutive_preReflection
+  simp [inner_add_right, hν]
+  norm_num
+
+/-- Twice applying scattering with a unit normal gives the original pair. -/
+@[simp]
+theorem scatter_scatter (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
+    scatter ν (scatter ν p) = p := scatter_involutive ν hν p
 
 /-- The tangential components of both velocities are unchanged by a collision. -/
 theorem scatter_tangential (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
@@ -121,4 +125,4 @@ theorem scatter_tangential (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
   simp only [scatter_apply, inner_sub_left, sub_smul]
   constructor <;> abel
 
-end HardSphere
+end TauCeti.HardSphere
