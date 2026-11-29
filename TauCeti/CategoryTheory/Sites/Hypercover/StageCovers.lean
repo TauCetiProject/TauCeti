@@ -28,6 +28,12 @@ supplies the degree-one terms, so it is enough to descend degree-zero covering f
 * `CategoryTheory.GrothendieckTopology.isSheaf_of_stageCovers`: the criterion for refining stage
   covering families with pairwise pullbacks.
 
+## Implementation notes
+
+The proof adapts Mathlib's generating-family criterion `OneHypercoverFamily.isSheaf_iff` and its
+mapped multifork comparison `PreOneHypercover.isLimitMapMultiforkEquiv`, which Mathlib uses for
+`Functor.op_comp_isSheaf_of_preservesOneHypercovers`.
+
 ## References
 
 * [Stacks Project, Lemma 7.18.3](https://stacks.math.columbia.edu/tag/0A35)
@@ -50,19 +56,18 @@ variable {S : Type*} {C : S → Type u} [∀ i, Category.{v} (C i)]
 `C i`, an isomorphism `e : (F i).obj U ≅ X` and a `J i`-`1`-hypercover `E` of `U` that `F i`
 sends to a `K`-`1`-hypercover, such that the degree-zero sieve of the image of `E` lies in the
 pullback of `R` along `e.hom`. If every restriction `(F i).op ⋙ P` is a `J i`-sheaf, then `P` is
-a `K`-sheaf.
-
-The proof applies Mathlib's generating-family criterion `OneHypercoverFamily.isSheaf_iff` to the
-images of these hypercovers, pushed forward along `e`. Their sheaf multiforks are limits by
-`PreOneHypercover.isLimitMultiforkPushforwardEquiv` and the mapped multifork comparison
-`PreOneHypercover.isLimitMapMultiforkEquiv`, used in the direction opposite to
-`Functor.op_comp_isSheaf_of_preservesOneHypercovers`. -/
+a `K`-sheaf. -/
 theorem isSheaf_of_stageOneHypercovers
     (covers : ∀ ⦃X : D⦄ (R : Sieve X), R ∈ K X →
       ∃ (i : S) (U : C i) (e : (F i).obj U ≅ X) (E : (J i).OneHypercover.{w} U),
         E.IsPreservedBy (F i) K ∧ (E.toPreOneHypercover.map (F i)).sieve₀ ≤ R.pullback e.hom)
     (sheaves : ∀ i, Presheaf.IsSheaf (J i) ((F i).op ⋙ P)) :
     Presheaf.IsSheaf K P := by
+  -- Apply Mathlib's generating-family criterion `OneHypercoverFamily.isSheaf_iff` to the images
+  -- of the stage hypercovers, pushed forward along `e`. Their sheaf multiforks are limits by
+  -- `PreOneHypercover.isLimitMultiforkPushforwardEquiv` and the mapped multifork comparison
+  -- `PreOneHypercover.isLimitMapMultiforkEquiv`, used in the direction opposite to
+  -- `Functor.op_comp_isSheaf_of_preservesOneHypercovers`.
   let H : K.OneHypercoverFamily.{w} := fun {X} E ↦
     ∃ (i : S) (U : C i) (e : (F i).obj U ≅ X) (E₀ : (J i).OneHypercover.{w} U)
       (_ : E₀.IsPreservedBy (F i) K), E = (E₀.map (F i) K).pushforwardOfIso e

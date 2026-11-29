@@ -34,7 +34,7 @@ covering family whose pairwise pullbacks exist.
   pre-`0`-hypercover with pairwise pullbacks.
 -/
 
-@[expose] public section
+public section
 
 universe w v u
 
@@ -98,7 +98,7 @@ variable {C : Type u} [Category.{v} C] {X Y Z : C}
 
 /-- Compose the augmentation of a pre-`1`-hypercover with a morphism `f : X ⟶ Y`, keeping the
 degree-one data. This extends `PreZeroHypercover.pushforward`. -/
-@[simps toPreZeroHypercover I₁ Y p₁ p₂]
+@[expose, simps toPreZeroHypercover I₁ Y p₁ p₂]
 def pushforward (f : X ⟶ Y) (E : PreOneHypercover.{w} X) : PreOneHypercover.{w} Y where
   toPreZeroHypercover := E.toPreZeroHypercover.pushforward f
   I₁ := E.I₁
@@ -149,7 +149,7 @@ namespace CategoryTheory.GrothendieckTopology.OneHypercover
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {X Y : C}
 
 /-- The pushforward of a `1`-hypercover along an isomorphism `e : X ≅ Y` of its apex. -/
-@[simps toPreOneHypercover]
+@[expose, simps toPreOneHypercover]
 def pushforwardOfIso (E : J.OneHypercover.{w} X) (e : X ≅ Y) : J.OneHypercover.{w} Y where
   toPreOneHypercover := E.toPreOneHypercover.pushforward e.hom
   mem₀ := by
@@ -170,7 +170,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {X : C}
 /-- The Čech `1`-hypercover of a covering pre-`0`-hypercover whose pairwise pullbacks exist:
 the degree-one objects are the pairwise pullbacks themselves. This is the
 Grothendieck-topology form of `Precoverage.ZeroHypercover.toOneHypercover`. -/
-@[simps! toPreOneHypercover]
+@[expose, simps! toPreOneHypercover]
 noncomputable def toOneHypercover (E : PreZeroHypercover.{w} X) [E.HasPullbacks]
     (hE : E.sieve₀ ∈ J X) : J.OneHypercover.{w} X :=
   .mk' E.toPreOneHypercover hE fun i₁ i₂ ↦ by
