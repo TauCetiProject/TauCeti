@@ -72,6 +72,7 @@ variable {K : Type*} [Field K]
 
 /-- An infinite adele lies in the box `convexBodyLT K f` of the mixed space exactly when its
 component at every infinite place `w` has absolute value less than `f w`. -/
+@[simp↓]
 theorem ringEquiv_mixedSpace_mem_convexBodyLT_iff (f : InfinitePlace K → ℝ≥0) (x : K∞) :
     ringEquiv_mixedSpace K x ∈ mixedEmbedding.convexBodyLT K f ↔ ∀ w, ‖x w‖ < f w := by
   simp only [ringEquiv_mixedSpace_apply, Set.mem_prod, Set.mem_pi, Set.mem_univ,
