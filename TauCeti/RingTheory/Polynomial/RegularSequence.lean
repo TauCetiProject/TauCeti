@@ -27,8 +27,7 @@ variable {R : Type*} [CommRing R] [Nontrivial R]
 theorem isRegular_singleton_X : IsRegular R[X] [(X : R[X])] := by
   rw [isRegular_iff, isWeaklyRegular_singleton_iff]
   refine ⟨isRegular_X.left, ?_⟩
-  rw [Ideal.smul_top_eq_map, Algebra.algebraMap_self, Ideal.map_id, Ne, eq_comm,
-    Submodule.restrictScalars_eq_top_iff, Ideal.ofList_singleton, Ideal.span_singleton_eq_top]
-  exact not_isUnit_X
+  -- `R[X] ⧸ (X)` is nonzero because `X` is not a unit.
+  simpa [eq_comm, Ideal.span_singleton_eq_top] using not_isUnit_X
 
 end Polynomial
