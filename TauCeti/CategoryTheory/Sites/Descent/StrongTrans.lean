@@ -101,6 +101,25 @@ lemma mapPullHom_def ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
       (η.app (.mk (op Y))).toFunctor.map φ ≫ (η.naturality f₂.op.toLoc).hom.toNatTrans.app M₂ :=
   (rfl)
 
+/-- A morphism equals `mapPullHom` of `φ` exactly when its conjugate by the naturality
+isomorphisms equals the component functor's image of `φ`. -/
+lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    (ψ : (G.map f₁.op.toLoc).toFunctor.obj ((η.app (.mk (op X₁))).toFunctor.obj M₁) ⟶
+      (G.map f₂.op.toLoc).toFunctor.obj ((η.app (.mk (op X₂))).toFunctor.obj M₂)) :
+    η.mapPullHom φ = ψ ↔
+      (η.app (.mk (op Y))).toFunctor.map φ =
+        (η.naturality f₁.op.toLoc).hom.toNatTrans.app M₁ ≫ ψ ≫
+          (η.naturality f₂.op.toLoc).inv.toNatTrans.app M₂ := by
+  constructor
+  · intro h
+    rw [← h, mapPullHom_def]
+    simp
+  · intro h
+    rw [mapPullHom_def, h]
+    simp
+
 /-- The image of an identity is an identity. -/
 @[simp]
 lemma mapPullHom_id ⦃X : C⦄ ⦃M : F.obj (.mk (op X))⦄ ⦃Y : C⦄ (f : Y ⟶ X) :
