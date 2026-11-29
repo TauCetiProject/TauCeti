@@ -11,11 +11,12 @@ public import Mathlib.Topology.Sets.Opens
 # Products of open sets
 
 The product `U ×ˢ V` of open sets `U` of `X` and `V` of `Y` is open in `X × Y`
-(`IsOpen.prod`). This file bundles it as an element of `Opens (X × Y)`.
+(`IsOpen.prod`). This file bundles it as an element of `Opens (X × Y)` through an `SProd`
+instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens`.
 
 ## Main declarations
 
-* `TopologicalSpace.Opens.prod`: the open set `U ×ˢ V` of `X × Y`, with `coe_prod` and
+* `TopologicalSpace.Opens.instSProd`: the open set `U ×ˢ V` of `X × Y`, with `coe_prod` and
   `mem_prod`.
 -/
 
@@ -26,16 +27,16 @@ namespace TopologicalSpace.Opens
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- The product `U ×ˢ V` of open sets `U` of `X` and `V` of `Y`, as an open set of `X × Y`. -/
-def prod (U : Opens X) (V : Opens Y) : Opens (X × Y) :=
-  ⟨(U : Set X) ×ˢ (V : Set Y), U.isOpen.prod V.isOpen⟩
+instance instSProd : SProd (Opens X) (Opens Y) (Opens (X × Y)) where
+  sprod U V := ⟨(U : Set X) ×ˢ (V : Set Y), U.isOpen.prod V.isOpen⟩
 
 @[simp, norm_cast]
 theorem coe_prod (U : Opens X) (V : Opens Y) :
-    (U.prod V : Set (X × Y)) = (U : Set X) ×ˢ (V : Set Y) :=
+    (U ×ˢ V : Opens (X × Y)) = (U : Set X) ×ˢ (V : Set Y) :=
   rfl
 
 @[simp]
-theorem mem_prod {U : Opens X} {V : Opens Y} {p : X × Y} : p ∈ U.prod V ↔ p.1 ∈ U ∧ p.2 ∈ V :=
+theorem mem_prod {U : Opens X} {V : Opens Y} {p : X × Y} : p ∈ U ×ˢ V ↔ p.1 ∈ U ∧ p.2 ∈ V :=
   Iff.rfl
 
 end TopologicalSpace.Opens

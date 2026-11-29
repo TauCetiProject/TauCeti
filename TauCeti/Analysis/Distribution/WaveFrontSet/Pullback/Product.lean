@@ -66,7 +66,7 @@ inversion again, hence the product integral above.
 ## Main declarations
 
 * `TauCeti.prodL2Opens`: the open set `Ω ×ˢ Ω` in `WithLp 2 (E × E)`, with
-  `TauCeti.mapsTo_prodL2Opens` (to `TopologicalSpace.Opens.prod Ω Ω` in `E × E`) and
+  `TauCeti.mapsTo_prodL2Opens` (to `Ω ×ˢ Ω` in `E × E`) and
   `TauCeti.mapsTo_diagonal_prodL2Opens`.
 * `TauCeti.adjoint_fderiv_diagonal_apply`: the transpose of the derivative of the diagonal is
   `(ξ, η) ↦ ξ + η`.
@@ -115,9 +115,9 @@ theorem coe_prodL2Opens (Ω : Opens E) :
       prodContinuousLinearEquiv 2 ℝ E E ⁻¹' ((Ω : Set E) ×ˢ (Ω : Set E)) :=
   rfl
 
-/-- `WithLp 2 (E × E) ≃ E × E` maps `prodL2Opens Ω` to `Ω.prod Ω`. -/
+/-- `WithLp 2 (E × E) ≃ E × E` maps `prodL2Opens Ω` to `Ω ×ˢ Ω`. -/
 theorem mapsTo_prodL2Opens (Ω : Opens E) :
-    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (Ω.prod Ω) :=
+    MapsTo (prodContinuousLinearEquiv 2 ℝ E E) (prodL2Opens Ω) (Ω ×ˢ Ω) :=
   fun _ hq ↦ hq
 
 /-- The diagonal `x ↦ (x, x)` maps `Ω` to `prodL2Opens Ω`. -/

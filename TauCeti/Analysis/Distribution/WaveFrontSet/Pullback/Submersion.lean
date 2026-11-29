@@ -158,10 +158,10 @@ private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 
         (mapsTo_prodMapL2 hkΩ (fun _ hq ↦ hq) fun _ hq ↦ hq)
         (surjective_fderiv_prodMapL2 hk hks fun _ hq ↦ hq)
         (transportCLM (prodContinuousLinearEquiv 2 ℝ E E) (mapsTo_prodL2Opens Ω)
-          (S.tensorProduct T (V := Ω.prod Ω) (Opens.coe_prod Ω Ω).subset)) =
+          (S.tensorProduct T (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω).subset)) =
       transportCLM (prodContinuousLinearEquiv 2 ℝ E₀ E₀) (mapsTo_prodL2Opens Ω₀)
         ((compCLMOfSubmersion volume volume k hk hkΩ hks S).tensorProduct
-          (compCLMOfSubmersion volume volume k hk hkΩ hks T) (V := Ω₀.prod Ω₀)
+          (compCLMOfSubmersion volume volume k hk hkΩ hks T) (V := Ω₀ ×ˢ Ω₀)
           (Opens.coe_prod Ω₀ Ω₀).subset) := by
   have hL : MeasurePreserving (prodContinuousLinearEquiv 2 ℝ E E) volume (volume.prod volume) :=
     WithLp.volume_preserving_symm_measurableEquiv_toLp_prod E E
@@ -170,7 +170,7 @@ private theorem compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct (S T : 
   ext φ
   rw [compCLMOfSubmersion_apply, transportCLM_apply, transportCLM_apply,
     ← compCLMOfSubmersion_prodMap_tensorProduct volume volume volume volume hk hkΩ hks hk hkΩ hks
-      (V₀ := Ω₀.prod Ω₀) (Opens.coe_prod Ω₀ Ω₀) (V := Ω.prod Ω) (Opens.coe_prod Ω Ω)
+      (V₀ := Ω₀ ×ˢ Ω₀) (Opens.coe_prod Ω₀ Ω₀) (V := Ω ×ˢ Ω) (Opens.coe_prod Ω Ω)
       (hk := by rw [Opens.coe_prod]; exact hk.prodMap hk)
       (hkV := by rw [Opens.coe_prod, Opens.coe_prod]; exact hkΩ.prodMap hkΩ)
       (hks := fun _ hp ↦ surjective_fderiv_prodMap_self hk hks hp) S T,
@@ -205,7 +205,7 @@ theorem compCLMOfSubmersion_product (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
   have hΔ₀ := mapsTo_diagonal_prodL2Opens Ω₀
   -- `k^* (S T) = k^* Δ^* (S ⊗ T) = (Δ ∘ k)^* (S ⊗ T) = Δ₀^* (k × k)^* (S ⊗ T)`, since
   -- `Δ ∘ k = (k × k) ∘ Δ₀`; then `(k × k)^* (S ⊗ T) = k^* S ⊗ k^* T` and `Δ₀^*` gives the product.
-  conv_rhs => rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω.prod Ω)
+  conv_rhs => rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω ×ˢ Ω)
       (Opens.coe_prod Ω Ω) (mapsTo_prodL2Opens Ω) h hΔ,
     ← pullback_eq_compCLMOfSubmersion hk hkΩ hks,
     ← pullback_comp_of_surjective (contDiff_toLp_diag ℝ E).contDiffOn hΔ hk hkΩ hks,
@@ -213,7 +213,7 @@ theorem compCLMOfSubmersion_product (h : ∀ y, NoOppositeCovectorsOn S T {y}) :
       (contDiffOn_prodMapL2 hk fun _ hq ↦ hq) (mapsTo_prodMapL2 hkΩ (fun _ hq ↦ hq) fun _ hq ↦ hq)
       (surjective_fderiv_prodMapL2 hk hks fun _ hq ↦ hq) (g := (fun x : E ↦ toLp 2 (x, x)) ∘ k) _ _
       (fun _ _ ↦ by simp [prodMapL2])]
-  rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω₀.prod Ω₀)
+  rw [← pullback_diagonal_transportCLM_tensorProduct_eq_product (V := Ω₀ ×ˢ Ω₀)
     (Opens.coe_prod Ω₀ Ω₀) (mapsTo_prodL2Opens Ω₀) _ hΔ₀]
   congr 1
   exact (compCLMOfSubmersion_prodMapL2_transportCLM_tensorProduct hk hkΩ hks S T).symm
