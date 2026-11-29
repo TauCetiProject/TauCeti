@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
+public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.Spectrum.Prime.Grauert
-
-import TauCeti.RingTheory.Flat.Extensions
 
 /-!
 # Grauert's theorem for a complex of modules
@@ -32,7 +30,8 @@ degree `i` and next degree `k`. Suppose that `K.X i` is finite, `K.X j` finitely
 
 The last two hold whenever the cokernel `K.X j ⧸ range d` of the differential into degree `j` is
 flat (`HomologicalComplex.nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient`,
-`HomologicalComplex.flat_homology_prev_of_flat_quotient`), with no hypothesis on `R`.
+`HomologicalComplex.flat_homology_prev_of_flat_quotient` in
+`TauCeti.Algebra.Homology.ModuleCat.FlatQuotient`), with no hypothesis on `R`.
 
 This is the form in which the algebraic Grauert theorem
 `LinearMap.homologyBaseChange_bijective_of_isLocallyConstant_finrank_fiber_homology` applies to a
@@ -61,43 +60,6 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{u} R) c)
-
-section FlatQuotient
-
-variable {i' i j : ι} (hi' : c.prev i = i') (hij : c.next i = j)
-
-include hi' hij
-
-/-- **Homology commutes with base change when the next cokernel is flat.** If `K.X j` and the
-cokernel `K.X j ⧸ range d` of the differential `d : K.X i → K.X j` are flat, then for every
-`R`-algebra `S` the homology of `S ⊗_R K` in degree `i` is `S ⊗_R H_i(K)`. -/
-theorem nonempty_linearEquiv_tensor_homology_prev_of_flat_quotient [Module.Flat R (K.X j)]
-    [Module.Flat R (K.X j ⧸ LinearMap.range (K.d i j).hom)] (S : Type u) [CommRing S]
-    [Algebra R S] :
-    Nonempty (S ⊗[R] K.homology i ≃ₗ[S]
-      (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology i) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi' hij
-  obtain ⟨e'⟩ := K.nonempty_linearEquiv_homology_extendScalars S hi' hij
-  exact ⟨LinearEquiv.baseChange R S _ _ e ≪≫ₗ LinearEquiv.ofBijective _
-    (LinearMap.homologyBaseChange_bijective S K.hom_d_comp_hom_d) ≪≫ₗ e'.symm⟩
-
-/-- **Homology is flat when it is a kernel and the next cokernel is flat.** If `K.X i`, `K.X j`
-and the cokernel `K.X j ⧸ range d` of the differential `d : K.X i → K.X j` are flat and the
-differential into degree `i` is zero, then the homology of `K` in degree `i`, the kernel of `d`, is
-flat. -/
-theorem flat_homology_prev_of_flat_quotient (hd : K.d i' i = 0) [Module.Flat R (K.X i)]
-    [Module.Flat R (K.X j)] [Module.Flat R (K.X j ⧸ LinearMap.range (K.d i j).hom)] :
-    Module.Flat R (K.homology i) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi' hij
-  -- The homology in degree `i` sits in `0 → H_i → K.X i → range d → 0`, where `range d` is flat as
-  -- a submodule of the flat module `K.X j` with flat quotient.
-  have := (LinearMap.range (K.d i j).hom).flat_of_flat_quotient
-  have : Module.Flat R (K.X i ⧸ LinearMap.range (K.d i' i).hom) :=
-    Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot _ (by simp [hd]))
-  have := LinearMap.flat_homology (K.hom_d_comp_hom_d (i := i') (j := i) (k := j))
-  exact Module.Flat.of_linearEquiv e
-
-end FlatQuotient
 
 variable [IsReduced R] {i j k : ι} (hi : c.prev j = i) (hk : c.next j = k)
   (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField

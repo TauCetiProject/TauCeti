@@ -18,6 +18,8 @@ Let `R` be a commutative ring, with no reducedness or Noetherian hypothesis, and
 Suppose that the homology of the fibre complex
 `κ(m) ⊗ M₁ → κ(m) ⊗ M₂ → κ(m) ⊗ M₃` vanishes at every maximal ideal `m` of `R`. Then:
 
+* the map `M₂ ⧸ range f → M₃` induced by `g` has a left inverse
+  (`LinearMap.exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology`);
 * the homology `H(M₁ → M₂ → M₃)` vanishes
   (`LinearMap.subsingleton_homology_of_forall_subsingleton_fiber_homology`), and so does the
   homology of `S ⊗ M₁ → S ⊗ M₂ → S ⊗ M₃` for every `R`-algebra `S`
@@ -62,9 +64,10 @@ variable (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
 
 include h
 
-/-- If the fibre homology vanishes at every maximal ideal, the map `M₂ ⧸ range f → M₃` induced
-by `g` has a left inverse. -/
-private theorem exists_leftInverse_liftQ (hfg : g ∘ₗ f = 0) :
+/-- **Fibre vanishing: the induced map splits.** For a complex `M₁ → M₂ → M₃` with `M₂` finite and
+`M₃` projective whose fibre homology vanishes at every maximal ideal, the map `M₂ ⧸ range f → M₃`
+induced by `g` has a left inverse. -/
+theorem exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0) :
     ∃ r : M₃ →ₗ[R] M₂ ⧸ range f, r ∘ₗ (range f).liftQ g (range_le_ker_iff.2 hfg) = .id :=
   ((range f).liftQ g _).exists_leftInverse_iff_forall_injective_lTensor_residueField.2
     fun I _ ↦ (injective_baseChange_liftQ_iff _ hfg).2 (h I)
@@ -74,7 +77,7 @@ projective whose fibre homology `H(κ(m) ⊗ M₁ → κ(m) ⊗ M₂ → κ(m) �
 maximal ideal `m`, the homology `H(M₁ → M₂ → M₃)` vanishes. -/
 theorem subsingleton_homology_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0) :
     Subsingleton ((ker g).map (range f).mkQ) := by
-  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ h hfg
+  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology h hfg
   rw [Submodule.subsingleton_iff_eq_bot, ← Submodule.ker_liftQ _ _ (range_le_ker_iff.2 hfg),
     ker_eq_bot]
   exact injective_of_comp_eq_id _ _ hr
@@ -84,7 +87,7 @@ theorem subsingleton_homology_of_forall_subsingleton_fiber_homology (hfg : g ∘
 cokernel `M₃ ⧸ range g` is projective: it is a direct summand of `M₃`. -/
 theorem projective_quotient_range_right_of_forall_subsingleton_fiber_homology
     (hfg : g ∘ₗ f = 0) : Module.Projective R (M₃ ⧸ range g) := by
-  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ h hfg
+  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology h hfg
   set ψ := (range f).liftQ g (range_le_ker_iff.2 hfg)
   obtain ⟨s, hs⟩ := ((ψ.exact_map_mkQ_range.split_tfae (injective_of_comp_eq_id _ _ hr)
     (range ψ).mkQ_surjective).out 1 2).mpr (show ∃ l, l ∘ₗ ψ = .id from ⟨r, hr⟩)
@@ -97,7 +100,7 @@ cokernel `M₂ ⧸ range f` is projective: the map to `M₃` induced by `g` make
 of `M₃`. -/
 theorem projective_quotient_range_of_forall_subsingleton_fiber_homology (hfg : g ∘ₗ f = 0) :
     Module.Projective R (M₂ ⧸ range f) := by
-  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ h hfg
+  obtain ⟨r, hr⟩ := exists_leftInverse_liftQ_of_forall_subsingleton_fiber_homology h hfg
   exact Module.Projective.of_split _ r hr
 
 /-- **Fibre vanishing: homology vanishes after every base change.** For a complex

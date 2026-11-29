@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
+public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.LocalProperties.Fiber.Homology
-
-import TauCeti.Algebra.Homology.ModuleCat.Grauert
 
 /-!
 # Homology of a complex of modules vanishing on every fibre
