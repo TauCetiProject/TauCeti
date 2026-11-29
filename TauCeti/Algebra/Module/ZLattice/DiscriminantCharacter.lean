@@ -310,4 +310,6 @@ theorem cexp_two_pi_mul_I_div_eq_discriminantQuadraticChar_iff (hL : IsEven L)
 
 end IsEven
 
+attribute [simp] IsIntegral.discriminantPairingChar_orthSum IsEven.discriminantQuadraticChar_orthSum
+
 end ZLattice
