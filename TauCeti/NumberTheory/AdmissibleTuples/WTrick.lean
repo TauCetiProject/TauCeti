@@ -18,12 +18,13 @@ import TauCeti.NumberTheory.Primorial
 For a real number `D₀`, let `W` be the product of the primes `p ≤ D₀`. If `H` is an admissible set
 then there is a residue `v₀` modulo `W` such that `v₀ + h` is coprime to `W` for every `h ∈ H`:
 for each prime `p ≤ D₀` choose a class `a_p` missed by `H`, and solve `v₀ ≡ -a_p` modulo `p` for
-all these primes at once by the Chinese remainder theorem. Restricting a sieve to the integers
+all these primes at once by the Chinese remainder theorem. The same argument gives such a residue
+modulo every nonzero `m`. Restricting a sieve to the integers
 `n ≡ v₀` modulo `W` removes the small primes from all the numbers `n + h` simultaneously; this is
 the *W-trick* of the Goldston–Pintz–Yıldırım and Maynard sieves.
 
-The modulus depends only on `⌊D₀⌋₊`, is at most `4 ^ D₀`, and for `D₀ = log log log N` is at most
-`(log log N) ^ 2` as soon as `N ≥ exp (exp 1)`.
+The modulus depends only on `⌊D₀⌋₊`, is at most `4 ^ D₀` for `D₀ ≥ 0`, and for
+`D₀ = log log log N` is at most `(log log N) ^ 2` as soon as `N ≥ exp (exp 1)`.
 
 ## Main definitions
 
@@ -36,12 +37,14 @@ The modulus depends only on `⌊D₀⌋₊`, is at most `4 ^ D₀`, and for `D�
 
 * `TauCeti.SieveMaynard.coprime_wModulus_iff`: `n` is coprime to `W` exactly when no prime
   `p ≤ D₀` divides `n`.
-* `TauCeti.SieveMaynard.IsAdmissible.exists_lt_wModulus_forall_coprime`: for an admissible `H`
-  there is `v < W` with `v + h` coprime to `W` for every `h ∈ H`.
+* `TauCeti.SieveMaynard.IsAdmissible.exists_lt_forall_coprime`: for an admissible `H` and any
+  modulus `m ≠ 0` there is `v < m` with `v + h` coprime to `m` for every `h ∈ H`;
+  `TauCeti.SieveMaynard.IsAdmissible.exists_lt_wModulus_forall_coprime` is the case `m = W`.
 * `TauCeti.SieveMaynard.IsAdmissible.coprime_wResidue_add`: for an admissible `H`,
   `wResidue H D₀ + h` is coprime to `W` for every `h ∈ H`.
 * `TauCeti.SieveMaynard.wResidue_lt_wModulus`, `TauCeti.SieveMaynard.wResidue_le`: the residue is
-  less than `W`, and it is the least natural number with the coprimality property.
+  less than `W`, and it is at most every natural number with the coprimality property (the least
+  such number when one exists).
 * `TauCeti.SieveMaynard.wModulus_le_four_rpow`: `W ≤ 4 ^ D₀` for `D₀ ≥ 0`.
 * `TauCeti.SieveMaynard.wModulus_log_log_log_le`: `wModulus (log (log (log N))) ≤ (log (log N)) ^ 2`
   for `N ≥ exp (exp 1)`; `TauCeti.SieveMaynard.eventually_wModulus_log_log_log_le` is the form for
@@ -60,6 +63,42 @@ open Finset
 namespace TauCeti.SieveMaynard
 
 variable {H : Finset ℕ} {D₀ : ℝ} {n v : ℕ}
+
+/-! ### Shifts of an admissible set coprime to a modulus -/
+
+/-- For a set `H` and a modulus `m`, whether `v + h` is coprime to `m` for every `h ∈ H` depends
+only on `v` modulo `m`. -/
+theorem forall_coprime_mod_add_iff (H : Finset ℕ) (v m : ℕ) :
+    (∀ h ∈ H, (v % m + h).Coprime m) ↔ ∀ h ∈ H, (v + h).Coprime m := by
+  refine forall₂_congr fun h _ ↦ ?_
+  rw [Nat.Coprime, Nat.Coprime, ((Nat.mod_modEq v m).add_right h).gcd_eq]
+
+/-- **An admissible set has a shift coprime to any nonzero modulus.** For an admissible set `H`
+and `m ≠ 0` there is a natural number `v < m` such that `v + h` is coprime to `m` for every
+`h ∈ H`. -/
+theorem IsAdmissible.exists_lt_forall_coprime (hH : IsAdmissible H) {m : ℕ} (hm : m ≠ 0) :
+    ∃ v, v < m ∧ ∀ h ∈ H, (v + h).Coprime m := by
+  -- For each prime `p` choose a class `a p` missed by `H`, and solve `k ≡ p - a p % p` modulo
+  -- every prime factor `p` of `m`, so that `k + a p ≡ 0`.
+  choose! a ha using (isAdmissible_def H).1 hH
+  obtain ⟨k, hk⟩ := Nat.chineseRemainderOfFinset (fun p ↦ p - a p % p) id m.primeFactors
+    (fun p hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero)
+    (fun p hp q hq hpq ↦ (Nat.coprime_primes (Nat.prime_of_mem_primeFactors (mem_coe.1 hp))
+      (Nat.prime_of_mem_primeFactors (mem_coe.1 hq))).2 hpq)
+  refine ⟨k % m, Nat.mod_lt k (Nat.pos_of_ne_zero hm),
+    (forall_coprime_mod_add_iff H k m).2 fun h hh ↦ ?_⟩
+  by_contra hnc
+  obtain ⟨p, hp, hdvd, hpm⟩ := Nat.Prime.not_coprime_iff_dvd.1 hnc
+  have hmem : p ∈ m.primeFactors := Nat.mem_primeFactors.2 ⟨hp, hpm, hm⟩
+  have hsum : p - a p % p + a p % p = p := Nat.sub_add_cancel (Nat.mod_lt (a p) hp.pos).le
+  have h1 : k + a p ≡ 0 [MOD p] :=
+    calc k + a p ≡ p - a p % p + a p % p [MOD p] :=
+          (hk p hmem).add (Nat.mod_modEq (a p) p).symm
+      _ ≡ 0 [MOD p] := by
+          rw [hsum]
+          exact Nat.modEq_zero_iff_dvd.2 dvd_rfl
+  have h2 : k + h ≡ k + a p [MOD p] := (Nat.modEq_zero_iff_dvd.2 hdvd).trans h1.symm
+  exact ha p hp h hh (Nat.ModEq.add_left_cancel' k h2)
 
 /-! ### The modulus -/
 
@@ -176,12 +215,6 @@ theorem eventually_wModulus_log_log_log_le :
 noncomputable def wResidue (H : Finset ℕ) (D₀ : ℝ) : ℕ :=
   if h : ∃ v, v < wModulus D₀ ∧ ∀ h ∈ H, (v + h).Coprime (wModulus D₀) then Nat.find h else 0
 
-/-- The coprimality property of a shift `v` depends only on `v` modulo the modulus. -/
-theorem forall_coprime_mod_wModulus_add_iff :
-    (∀ h ∈ H, (v % wModulus D₀ + h).Coprime (wModulus D₀)) ↔
-      ∀ h ∈ H, (v + h).Coprime (wModulus D₀) := by
-  refine forall₂_congr fun h _ ↦ ?_
-  rw [Nat.Coprime, Nat.Coprime, ((Nat.mod_modEq v (wModulus D₀)).add_right h).gcd_eq]
 
 /-- Only `⌊D₀⌋₊` matters for the residue. -/
 @[simp]
@@ -202,7 +235,7 @@ theorem forall_coprime_wResidue_add_iff :
       ∃ v, ∀ h ∈ H, (v + h).Coprime (wModulus D₀) := by
   refine ⟨fun h ↦ ⟨_, h⟩, fun ⟨v, hv⟩ ↦ ?_⟩
   have hex : ∃ v, v < wModulus D₀ ∧ ∀ h ∈ H, (v + h).Coprime (wModulus D₀) :=
-    ⟨v % wModulus D₀, Nat.mod_lt v (wModulus_pos D₀), forall_coprime_mod_wModulus_add_iff.2 hv⟩
+    ⟨v % wModulus D₀, Nat.mod_lt v (wModulus_pos D₀), (forall_coprime_mod_add_iff H v _).2 hv⟩
   rw [wResidue, dite_eq_left hex]
   exact (Nat.find_spec hex).2
 
@@ -210,10 +243,10 @@ theorem forall_coprime_wResidue_add_iff :
 such that `v + h` is coprime to the modulus for every `h ∈ H`. -/
 theorem wResidue_le (hv : ∀ h ∈ H, (v + h).Coprime (wModulus D₀)) : wResidue H D₀ ≤ v := by
   have hex : ∃ v, v < wModulus D₀ ∧ ∀ h ∈ H, (v + h).Coprime (wModulus D₀) :=
-    ⟨v % wModulus D₀, Nat.mod_lt v (wModulus_pos D₀), forall_coprime_mod_wModulus_add_iff.2 hv⟩
+    ⟨v % wModulus D₀, Nat.mod_lt v (wModulus_pos D₀), (forall_coprime_mod_add_iff H v _).2 hv⟩
   rw [wResidue, dite_eq_left hex]
   exact (Nat.find_min' hex ⟨Nat.mod_lt v (wModulus_pos D₀),
-    forall_coprime_mod_wModulus_add_iff.2 hv⟩).trans (Nat.mod_le v _)
+    (forall_coprime_mod_add_iff H v _).2 hv⟩).trans (Nat.mod_le v _)
 
 /-- The residue is `v` if `v` has the coprimality property and no smaller natural number has
 it. -/
@@ -241,28 +274,8 @@ theorem wResidue_of_lt_two (H : Finset ℕ) (h : D₀ < 2) : wResidue H D₀ = 0
 /-- **The W-trick.** For an admissible set `H` there is a natural number `v` below the modulus
 `W = wModulus D₀` such that `v + h` is coprime to `W` for every `h ∈ H`. -/
 theorem IsAdmissible.exists_lt_wModulus_forall_coprime (hH : IsAdmissible H) (D₀ : ℝ) :
-    ∃ v, v < wModulus D₀ ∧ ∀ h ∈ H, (v + h).Coprime (wModulus D₀) := by
-  -- For each prime `p` choose a class `a p` missed by `H`, and solve `k ≡ p - a p % p` modulo
-  -- every prime `p ≤ D₀`, so that `k + a p ≡ 0`.
-  choose! a ha using (isAdmissible_def H).1 hH
-  obtain ⟨k, hk⟩ := Nat.chineseRemainderOfFinset (fun p ↦ p - a p % p) id (Nat.primesLE ⌊D₀⌋₊)
-    (fun p hp ↦ (Nat.mem_primesLE.1 hp).2.ne_zero)
-    (fun p hp q hq hpq ↦ (Nat.coprime_primes (Nat.mem_primesLE.1 (mem_coe.1 hp)).2
-      (Nat.mem_primesLE.1 (mem_coe.1 hq)).2).2 hpq)
-  refine ⟨k % wModulus D₀, Nat.mod_lt k (wModulus_pos D₀),
-    forall_coprime_mod_wModulus_add_iff.2 fun h hh ↦ coprime_wModulus_iff.2 ?_⟩
-  intro p hp hpD hdvd
-  have hmem : p ∈ Nat.primesLE ⌊D₀⌋₊ :=
-    Nat.mem_primesLE.2 ⟨(Nat.le_floor_iff' hp.ne_zero).2 hpD, hp⟩
-  have hsum : p - a p % p + a p % p = p := Nat.sub_add_cancel (Nat.mod_lt (a p) hp.pos).le
-  have h1 : k + a p ≡ 0 [MOD p] :=
-    calc k + a p ≡ p - a p % p + a p % p [MOD p] :=
-          (hk p hmem).add (Nat.mod_modEq (a p) p).symm
-      _ ≡ 0 [MOD p] := by
-          rw [hsum]
-          exact Nat.modEq_zero_iff_dvd.2 dvd_rfl
-  have h2 : k + h ≡ k + a p [MOD p] := (Nat.modEq_zero_iff_dvd.2 hdvd).trans h1.symm
-  exact ha p hp h hh (Nat.ModEq.add_left_cancel' k h2)
+    ∃ v, v < wModulus D₀ ∧ ∀ h ∈ H, (v + h).Coprime (wModulus D₀) :=
+  hH.exists_lt_forall_coprime (wModulus_ne_zero D₀)
 
 /-- **The residue of the W-trick avoids the small primes.** For an admissible set `H`,
 `wResidue H D₀ + h` is coprime to the modulus `wModulus D₀` for every `h ∈ H`. -/
