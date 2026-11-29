@@ -878,9 +878,10 @@ theorem eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove {f : N ≃�
 /-- An element of the affine Weyl group carrying a point of the open fundamental alcove into the
 closed fundamental alcove is the identity: its image still avoids every affine root hyperplane and
 therefore lies in the open fundamental alcove. -/
-theorem Base.eq_one_of_mem_affineWeylGroup_of_apply_mem_closedFundamentalAlcove {f : N ≃ᵃ[R] N}
-    (hf : f ∈ P.affineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b)
-    (hfx : f x ∈ closedFundamentalAlcove P b) : f = 1 :=
+theorem eq_one_of_mem_affineWeylGroup_of_apply_mem_closedFundamentalAlcove
+    (P : RootPairing ι R M N) [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+    (b : P.Base) {f : N ≃ᵃ[R] N} (hf : f ∈ P.affineWeylGroup) {x : N}
+    (hx : x ∈ fundamentalAlcove P b) (hfx : f x ∈ closedFundamentalAlcove P b) : f = 1 :=
   eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove b hf hx
     (mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove.mpr
       ⟨hfx, P.root'_apply_ne_intCast_of_mem_affineWeylGroup hf
@@ -895,7 +896,7 @@ lemma Base.mem_of_le_affineWeylGroup_of_apply_mem_closedFundamentalAlcove
     (hgfx : g (f x) ∈ closedFundamentalAlcove P b) : f ∈ H := by
   have hgf : g * f ∈ P.affineWeylGroup := mul_mem (hH hg) hf
   have hfeq : f = g⁻¹ := eq_inv_of_mul_eq_one_right
-    (b.eq_one_of_mem_affineWeylGroup_of_apply_mem_closedFundamentalAlcove hgf hx
+    (P.eq_one_of_mem_affineWeylGroup_of_apply_mem_closedFundamentalAlcove b hgf hx
       (by simpa only [AffineEquiv.coe_mul, Function.comp_apply] using hgfx))
   exact hfeq ▸ inv_mem hg
 
