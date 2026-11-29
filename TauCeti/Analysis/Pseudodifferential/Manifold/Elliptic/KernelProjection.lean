@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 public import TauCeti.Geometry.Manifold.Sobolev.Pairing
 import TauCeti.Analysis.Normed.Operator.ClosedRange
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -127,7 +128,7 @@ private theorem chartSobolevPairing_eq_zero_of_basis {d : Type*} [Finite d]
     rw [map_sum] at h
     simp only [map_smul, Submodule.subtype_apply] at h
     exact h.symm
-  have hA : chartSobolevPairing μ hc ψ v s = A v := rfl
+  have hA : chartSobolevPairing μ hc ψ v s = A v := by simp [A]
   rw [hA, hv, map_sum]
   simp [A, chartSobolevPairing_smul hμ hψ, hx]
 
@@ -207,9 +208,8 @@ theorem IsClassicalElliptic.exists_projectionL_toChartSobolevSpace_eq
   obtain ⟨w, hw, hkw⟩ := hk
   -- `u - k` is orthogonal to the smooth kernel.
   have huk : toChartSobolevSpace hc ψ s u - k ∈
-      ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker := by
-    rw [← Submodule.projectionL_apply_eq_zero_iff hs, map_sub,
-      Submodule.projectionL_apply_left hs ⟨k, Submodule.projectionL_apply_mem hs _⟩, sub_self]
+      ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker :=
+    Submodule.sub_projection_mem hs.isCompl _
   refine ⟨w, hw, fun v hv ↦ ?_, hkw.symm⟩
   have h := (Submodule.mem_iInf _).1 huk ⟨v, hv⟩
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hkw, ← map_sub,
@@ -231,31 +231,20 @@ theorem IsClassicalElliptic.chartSobolevInclusion_projectionL (hPe : IsClassical
         (chartSobolevInclusion hc ψ hrs x) := by
   set hs := hPe.isTopCompl_ker_chartSobolevExtension (hc' := hc') (φ := φ) hμ hψ hφ s
   set hr := hPe.isTopCompl_ker_chartSobolevExtension (hc' := hc') (φ := φ) hμ hψ hφ r
-  set k := (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker.projectionL _ hs x
-  -- `x = k + (x - k)`, with `k` in the kernel and `x - k` orthogonal to the smooth kernel.
-  have hk : k ∈ (chartSobolevExtension hc ψ hc' φ P s (s - m)).ker :=
-    Submodule.projectionL_apply_mem hs x
-  have hxk : x - k ∈ ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v s).ker := by
-    rw [← Submodule.projectionL_apply_eq_zero_iff hs, map_sub,
-      Submodule.projectionL_apply_left hs ⟨k, hk⟩, sub_self]
   -- The inclusion maps the kernel into the kernel, and the orthogonal elements to orthogonal ones.
-  have hk' : chartSobolevInclusion hc ψ hrs k ∈
-      (chartSobolevExtension hc ψ hc' φ P r (r - m)).ker := by
-    rw [hPe.ker_chartSobolevExtension hψ hφ s] at hk
+  refine (Submodule.projection_map_apply_of_mem hs.isCompl hr.isCompl
+    (chartSobolevInclusion hc ψ hrs).toLinearMap.toAddMonoidHom (fun k hk ↦ ?_) (fun y hy ↦ ?_)
+    x).symm
+  · rw [hPe.ker_chartSobolevExtension hψ hφ s] at hk
     obtain ⟨u, hu, hku⟩ := hk
-    rw [← hku, hPe.ker_chartSobolevExtension hψ hφ r, chartSobolevInclusion_toChartSobolevSpace]
+    rw [← hku, LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe,
+      hPe.ker_chartSobolevExtension hψ hφ r, chartSobolevInclusion_toChartSobolevSpace]
     exact ⟨u, hu, rfl⟩
-  have hxk' : chartSobolevInclusion hc ψ hrs (x - k) ∈
-      ⨅ v : LinearMap.ker P, (chartSobolevPairing μ hc ψ v r).ker := by
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hxk ⊢
+  · simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      LinearMap.toAddMonoidHom_coe] at hy ⊢
     intro v
     rw [← ContinuousLinearMap.comp_apply, chartSobolevPairing_comp_chartSobolevInclusion hμ hψ,
-      hxk v]
-  have hx : chartSobolevInclusion hc ψ hrs x =
-      chartSobolevInclusion hc ψ hrs k + chartSobolevInclusion hc ψ hrs (x - k) := by
-    rw [← map_add, add_sub_cancel]
-  rw [hx, map_add, Submodule.projectionL_apply_left hr ⟨_, hk'⟩,
-    (Submodule.projectionL_apply_eq_zero_iff hr).2 hxk', add_zero]
+      hy v]
 
 /-- **The elliptic estimate on the orthogonal complement of the kernel, in every Sobolev order.** On
 a compact manifold with a finite measure `μ` having a smooth positive density, let `P` be an
