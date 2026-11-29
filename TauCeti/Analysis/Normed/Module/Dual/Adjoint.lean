@@ -48,6 +48,8 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 * `ContinuousLinearMap.ker_precomp_eq_orthogonalBilin_range`: `ker T* = (range T)ᗮ`.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
+* `ContinuousLinearMap.topologicalClosure_range_eq_orthogonalBilin_ker_precomp`: the closure of
+  `range T` is the preannihilator of `ker T*`.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
 * `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`: if `range T` is closed, then
   `range T* = (ker T)ᗮ`.
@@ -251,6 +253,18 @@ theorem injective_precomp_iff_denseRange [RCLike 𝕜] [AddCommGroup E] [Topolog
   rw [← coe_coe, ← LinearMap.ker_eq_bot, ker_precomp_eq_orthogonalBilin_range,
     ← Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot, LinearMap.coe_range, coe_coe]
   rfl
+
+/-- Over `ℝ` or `ℂ`, the closure of `T.range` is the preannihilator of the kernel of
+the transpose `precomp 𝕜 T`, by the norm double-annihilator theorem. -/
+theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
+    [RCLike 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
+    T.range.topologicalClosure =
+      (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
+        (topDualPairing 𝕜 F) := by
+  rw [ker_precomp_eq_orthogonalBilin_range]
+  exact (Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    T.range).symm
 
 section Complete
 
