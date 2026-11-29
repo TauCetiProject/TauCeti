@@ -65,8 +65,8 @@ which a natural number generates a positive power of the maximal ideal has chara
   that sends a uniformizer `x` to a nonzero element is injective.
 * `TauCeti.IsDiscreteValuationRing.map_dvd_iff`: a ring map to a cancellative commutative
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
-* `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a commutative
-  semiring that sends a uniformizer to a nonunit is local.
+* `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
+  sends a uniformizer to a nonunit is local.
 * `TauCeti.IsDiscreteValuationRing.faithfulSMul_of_isIntegral`: an integral extension of a ring
   of dimension at most one in a discrete valuation ring is injective.
 * `TauCeti.IsDiscreteValuationRing.charZero_of_span_natCast_eq_maximalIdeal_pow`: if
@@ -274,14 +274,14 @@ theorem map_dvd_iff [CommSemiring T] [IsCancelMulZero T] [RingHomClass F S T] (f
     v.isUnit.mul_left_dvd, w.isUnit.dvd_mul_left] at h ⊢
   exact pow_dvd_pow x ((pow_dvd_pow_iff hfx₀ hfx).mp h)
 
-/-- A ring map from a discrete valuation ring to a commutative semiring sending a uniformizer `x`
-to a nonunit is local: every nonunit is a multiple of `x`. -/
-theorem isLocalHom_of_not_isUnit_map [CommSemiring T] [RingHomClass F S T] (f : F)
+/-- A ring map from a discrete valuation ring to a semiring sending a uniformizer `x` to a nonunit
+is local: every nonunit is a multiple of `x`. -/
+theorem isLocalHom_of_not_isUnit_map [Semiring T] [RingHomClass F S T] (f : F)
     (hx : Irreducible x) (hfx : ¬IsUnit (f x)) : IsLocalHom f := by
   refine ⟨fun a ha ↦ by_contra fun h ↦ hfx ?_⟩
   obtain ⟨b, rfl⟩ := (hx.residue_eq_zero_iff_dvd a).1 ((residue_eq_zero_iff a).2 h)
   rw [map_mul] at ha
-  exact isUnit_of_mul_isUnit_left ha
+  exact (((Commute.all x b).map f).isUnit_mul_iff.1 ha).1
 
 end Map
 
