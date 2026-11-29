@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+public import TauCeti.RingTheory.Spectrum.Prime.Point
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -177,6 +178,29 @@ noncomputable def specOverHomEquivAlgHom :
 theorem coe_specOverHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (specOverHomEquivAlgHom.symm φ).val = Spec.map (CommRingCat.ofHom (φ : A →+* B)) :=
   (rfl)
+
+/-- The points of an integral affine scheme over an algebraically closed field, tested in any
+extension field, correspond to its underlying scheme points. -/
+noncomputable def specOverPointEquivPrimeSpectrum (k A Ω : Type u) [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω] :
+    {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))} ≃ PrimeSpectrum A :=
+  specOverHomEquivAlgHom.trans (PrimeSpectrum.algHomEquivOfIsIntegral k A Ω)
+
+/-- The point assigned by the correspondence is the image of the unique point of the test field's
+spectrum. -/
+@[simp]
+theorem specOverPointEquivPrimeSpectrum_apply {k A Ω : Type u} [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω]
+    (f : {f : Spec (.of Ω) ⟶ Spec (.of A) // f.IsOver (Spec (.of k))}) :
+    specOverPointEquivPrimeSpectrum k A Ω f = f.val (IsLocalRing.closedPoint Ω) := by
+  obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
+  rw [specOverPointEquivPrimeSpectrum, Equiv.trans_apply, Equiv.apply_symm_apply,
+    coe_specOverHomEquivAlgHom_symm_apply]
+  have hmap := Spec.map_apply (CommRingCat.ofHom φ.toRingHom)
+    (IsLocalRing.closedPoint Ω)
+  refine (PrimeSpectrum.ext ?_).trans hmap.symm
+  simp [IsLocalRing.closedPoint, IsLocalRing.maximalIdeal_eq_bot, RingHom.ker_eq_comap_bot,
+    Ideal.comap_coe]
 
 /-- Applying `Spec` to the algebra homomorphism of a morphism over `Spec R` recovers the
 morphism. -/

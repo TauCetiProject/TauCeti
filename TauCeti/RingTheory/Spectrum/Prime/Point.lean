@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+
+import Mathlib.RingTheory.LocalRing.ResidueField.Instances
 
 /-!
 # Field-valued points and residue-field data
@@ -218,3 +222,53 @@ theorem PointData.toAlgHom_comp_iff {T : Type*} [CommRing T] [Algebra R T]
   exact ⟨hprime, (Ideal.residueEmbedding_comp_map_iff _ _ _ _ _ hprime).mpr equality⟩
 
 end TauCeti.ResidueField
+
+namespace PrimeSpectrum
+
+variable {k A Ω : Type*} [Field k] [IsAlgClosed k] [CommRing A] [Algebra k A]
+  [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω]
+
+private theorem bijective_algebraMap_residueField (p : PrimeSpectrum A) :
+    Function.Bijective (algebraMap k p.asIdeal.ResidueField) := by
+  have : Algebra.IsAlgebraic k p.asIdeal.ResidueField :=
+    Algebra.IsAlgebraic.trans k (A ⧸ p.asIdeal) p.asIdeal.ResidueField
+  exact IsAlgClosed.algebraMap_bijective_of_isIntegral
+
+@[instance_reducible]
+private noncomputable def uniqueResidueEmbedding (p : PrimeSpectrum A) :
+    Unique (p.asIdeal.ResidueField →ₐ[k] Ω) where
+  default := (Algebra.ofId k Ω).comp
+    (AlgEquiv.ofBijective (Algebra.ofId k _) (bijective_algebraMap_residueField p)).symm.toAlgHom
+  uniq f := by
+    refine AlgHom.ext fun x ↦ ?_
+    obtain ⟨y, rfl⟩ := (bijective_algebraMap_residueField (k := k) p).surjective x
+    rw [f.commutes, AlgHom.commutes]
+
+/-- A prime of an integral algebra over an algebraically closed field determines a unique
+point over any extension field. The correspondence sends a field-valued point to its kernel. -/
+noncomputable def algHomEquivOfIsIntegral (k A Ω : Type*) [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [Field Ω] [Algebra k Ω] :
+    (A →ₐ[k] Ω) ≃ PrimeSpectrum A := by
+  letI (p : PrimeSpectrum A) : Unique (p.asIdeal.ResidueField →ₐ[k] Ω) := by
+    exact uniqueResidueEmbedding p
+  exact TauCeti.ResidueField.pointDataEquiv.symm.trans (Equiv.sigmaUnique _ _)
+
+/-- The prime associated with a field-valued point of an integral algebra is its kernel. -/
+@[simp]
+theorem algHomEquivOfIsIntegral_apply_asIdeal (f : A →ₐ[k] Ω) :
+    (algHomEquivOfIsIntegral k A Ω f).asIdeal = RingHom.ker f := by
+  unfold algHomEquivOfIsIntegral
+  rw [Equiv.trans_apply, TauCeti.ResidueField.pointDataEquiv_symm_apply]
+  rfl
+
+/-- Precomposition of points acts on the corresponding primes by contraction. -/
+@[simp]
+theorem algHomEquivOfIsIntegral_comp {B : Type*} [CommRing B] [Algebra k B]
+    [Algebra.IsIntegral k B] (f : A →ₐ[k] B) (b : B →ₐ[k] Ω) :
+    algHomEquivOfIsIntegral k A Ω (b.comp f) =
+      PrimeSpectrum.comap f.toRingHom (algHomEquivOfIsIntegral k B Ω b) := by
+  apply PrimeSpectrum.ext
+  simp only [algHomEquivOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
+    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_coe, Ideal.comap_coe]
+
+end PrimeSpectrum
