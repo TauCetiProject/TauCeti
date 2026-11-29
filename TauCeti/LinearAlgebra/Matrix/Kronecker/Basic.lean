@@ -8,11 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
-# Kronecker products: distributivity and products with matrix units
+# Kronecker products: distributivity, entrywise maps, and matrix units
 
 The Kronecker product `⊗ₖₜ[R]` of matrices with entries in two different `R`-modules distributes
 over addition in the left factor (`Matrix.add_kroneckerTMul'`); Mathlib states this only when both
-factors have the same entry type.
+factors have the same entry type. Entrywise application of a multiplicative map commutes with
+`⊗ₖ`.
 
 A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying `X` in the block from
 `j` to `i` and zero elsewhere. Such block matrices multiply along chains: the product of
@@ -22,6 +23,7 @@ the single block of the product of the `X t`.
 ## Main results
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
+* `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 -/

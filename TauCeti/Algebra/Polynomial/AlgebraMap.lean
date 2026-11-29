@@ -27,7 +27,8 @@ For an idempotent `e` commuting with `u`, evaluating a polynomial `P` at `u e` o
 splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
 (`Polynomial.aeval_mul_of_isIdempotentElem`, `Polynomial.aeval_mul_one_sub_of_isIdempotentElem`),
 and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
-(`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`).
+(`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
+polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
@@ -36,6 +37,10 @@ A monic polynomial of positive degree dividing every polynomial that vanishes at
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), and evaluating
 `1 - C c * P` at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)`
 (`Polynomial.one_sub_aeval_one_sub_C_mul`).
+
+Evaluation at `a : R` yields scalar towers `R → R[X] → C`
+(`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
+(`Polynomial.isScalarTower_evalRingHom_right`).
 -/
 
 public section
@@ -133,10 +138,35 @@ theorem Monic.faithfulSMul_of_dvd {A B : Type*} [CommRing A] [Ring B] [Algebra A
   exact hp.not_dvd_of_natDegree_lt (C_ne_zero.mpr ha0) (by rwa [natDegree_C])
     (hdvd _ (by rwa [aeval_C]))
 
+/-- Two polynomials congruent modulo a polynomial `r` vanishing at `x` take the same value at `x`:
+if `r(x) = 0` and `r ∣ p - q`, then `p(x) = q(x)`. -/
+theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
+    {r p q : R[X]} (hr : aeval x r = 0) (h : r ∣ p - q) : aeval x p = aeval x q := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
+
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (u : A) (c : R) (P : R[X]) :
     1 - aeval u (1 - C c * P) = c • aeval u P := by
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Evaluation at `a : R` yields a scalar tower `R → R[X] → C`. -/
+theorem isScalarTower_evalRingHom_left (R C : Type*) [CommSemiring R] [Semiring C]
+    [Algebra R C] (a : R) :
+    letI := Algebra.compHom C (evalRingHom a)
+    IsScalarTower R R[X] C :=
+  letI := Algebra.compHom C (evalRingHom a)
+  IsScalarTower.of_algebraMap_eq fun r ↦ by simp [Algebra.compHom_algebraMap_apply]
+
+/-- Evaluation at `a : R` yields a scalar tower `R[X] → R → C`. -/
+theorem isScalarTower_evalRingHom_right (R C : Type*) [CommSemiring R] [Semiring C]
+    [Algebra R C] (a : R) :
+    letI := Algebra.compHom R (evalRingHom a)
+    letI := Algebra.compHom C (evalRingHom a)
+    IsScalarTower R[X] R C :=
+  letI := Algebra.compHom R (evalRingHom a)
+  letI := Algebra.compHom C (evalRingHom a)
+  IsScalarTower.of_algebraMap_eq fun p ↦ by simp [Algebra.compHom_algebraMap_apply]
 
 end Polynomial
