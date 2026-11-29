@@ -207,12 +207,9 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
     ball_subset_closedBall.trans (hrB.trans inter_subset_left)
   have hOW : (O : Set (EuclideanSpace ℝ ι)) ⊆ W := fun y hy => by
     simpa [hΦΨ] using (hrB (ball_subset_closedBall hy.2)).2
-  have hΦmaps : MapsTo Φ Ω' D := fun x hx => by
-    have hmem : Φ x ∈ (Omega : Set _) ∩ U := himage ▸ mem_image_of_mem _ ⟨hx.1, hBU' hx.2⟩
-    exact ⟨hmem.1, hmem.2, by rw [mem_preimage, hΨΦ]; exact hx.2⟩
-  have hΨmaps : MapsTo Ψ D Ω' := fun y hy => by
-    obtain ⟨x, ⟨hxH, -⟩, rfl⟩ : y ∈ Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') := himage ▸ ⟨hy.1, hy.2.1⟩
-    exact ⟨by rw [hΨΦ]; exact hxH, hy.2.2⟩
+  have hΦmaps : MapsTo Φ Ω' D :=
+    mapsTo_inter_inter_preimage_of_image_eq hBU' (fun x _ => hΨΦ x) himage
+  have hΨmaps : MapsTo Ψ D Ω' := mapsTo_setOf_lt_inner_inter_of_image_eq (fun x _ => hΨΦ x) himage
   have hDU : D ≤ U := fun y hy => hy.2.1
   have hΦ' := (hΦ.mono_set (fun x hx => hBU' hx.2 : Ω' ≤ U') hΦmaps).mono hk
   -- `u ∘ Φ` vanishes on `∂Ω' ∩ B(y₀, r)`.

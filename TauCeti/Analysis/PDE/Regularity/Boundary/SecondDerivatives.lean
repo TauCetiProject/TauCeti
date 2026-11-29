@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
 public import TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.PDE.Ellipticity.Extension
@@ -992,19 +993,20 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_inte
           =ᵐ[volume.restrict ((Ω' : Set E) ∩ ball y₀ (r / 16))] P := by
   let Ω'' : Opens E := Ω' ⊓ ⟨ball y₀ (r / 16), isOpen_ball⟩
   have hΩ''H : ((Ω'' : Opens E) : Set E) = (H : Set E) ∩ ball y₀ (r / 16) := by
-    have hball : ball y₀ (r / 16) ⊆ ball y₀ r := ball_subset_ball (by linarith)
-    -- Unfold the coercion of `Ω''` first, so that the rewrites do not reach inside the `Opens`.
-    rw [show ((Ω'' : Opens E) : Set E) = (Ω' : Set E) ∩ ball y₀ (r / 16) from Opens.coe_inf _ _,
-      ← inter_eq_right.2 hball, ← inter_assoc, hΩ', inter_assoc, inter_eq_right.2 hball]
+    have hball : ball y₀ r ∩ ball y₀ (r / 16) = ball y₀ (r / 16) :=
+      inter_eq_right.2 (ball_subset_ball (by linarith))
+    -- Intersect `hΩ'` with the smaller ball.
+    have h := congrArg (· ∩ ball y₀ (r / 16)) hΩ'
+    simp only [inter_assoc, hball] at h
+    exact (Opens.coe_inf _ _).trans h
   set S₀ := closure ((H : Set E) ∩ ball y₀ (r / 16))
   have hS₀ : S₀ ⊆ closedBall y₀ (r / 16) ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ} := closure_minimal
     (fun y hy => ⟨ball_subset_closedBall hy.2, ((hH y).1 hy.1).le⟩)
     (isClosed_closedBall.inter (isClosed_le continuous_const (by fun_prop)))
   have hbd : Bornology.IsBounded (Ω'' : Set E) := isBounded_ball.subset inter_subset_right
   have hΩ''conv : Convex ℝ ((Ω'' : Opens E) : Set E) := by
-    rw [hΩ''H, show (H : Set E) = {x | c₀ < ⟪x, ν⟫_ℝ} from Set.ext hH]
-    exact (convex_halfSpace_gt (IsLinearMap.mk (fun x y => inner_add_left x y ν)
-      (fun c x => real_inner_smul_left x ν c)) c₀).inter (convex_ball y₀ (r / 16))
+    rw [hΩ''H]
+    exact (convex_of_halfSpace hH).inter (convex_ball y₀ (r / 16))
   -- Second derivatives in every direction, from the flat theorem.
   have hflat := fun w : E => exists_hasWeakLineDerivOn_and_holderOnWith_gradient_of_inter_ball_eq
     hα hα1 hν hH hy₀ hr hΩ' ha hell hda hf hfH hv hv0 w
@@ -1013,8 +1015,8 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_inte
   have hvv : W1p.value (W1p.restrictL (inf_le_left : Ω'' ≤ Ω') v)
       =ᵐ[volume.restrict (Ω'' : Set E)] W1p.value v := W1p.value_restrictL_ae inf_le_left v
   obtain ⟨V, hV, hhess⟩ :=
-    W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn _ d
-      fun w => (hd w).congr_ae hvv.symm
+    W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn _ b
+      (fun i => d (b i)) fun i => (hd (b i)).congr_ae hvv.symm
   -- A Hölder representative of each component of `∇v` up to the flat boundary.
   have hP (j : Fin (n + 1)) : ∃ g : E → ℝ, (∃ C : ℝ≥0, HolderOnWith C α g S₀) ∧
       (fun x => ⟪W1p.gradient (W1p.restrictL (inf_le_left : Ω'' ≤ Ω') v) x, b j⟫_ℝ)
@@ -1034,7 +1036,7 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_inte
         ((hCG (b i)).mono hS₀)⟩, ⟨_, HolderOnWith.sum fun j _ =>
       (ContinuousLinearMap.toSpanSingleton ℝ (b j)).lipschitzWith.comp_holderOnWith (hCg j)⟩,
     ?_, ?_⟩
-  · filter_upwards [ae_all_iff.2 fun i => (hhess (b i)).and (hGd (b i))] with x hx
+  · filter_upwards [ae_all_iff.2 fun i => (hhess i).and (hGd (b i))] with x hx
     refine ContinuousLinearMap.ext fun h => ?_
     conv_lhs => rw [← b.sum_repr' h]
     simp only [map_sum, map_smul, sum_apply, ContinuousLinearMap.smulRight_apply,

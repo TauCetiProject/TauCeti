@@ -65,6 +65,10 @@ compactness, which bounds those of the shear.
 * `TauCeti.mapsTo_closure_of_image_eq` and `TauCeti.mapsTo_setOf_le_inner_of_image_eq`: a
   flattening chart maps the closed half-space part of its domain into the closure of the domain,
   and its inverse maps the closure of the domain back into the closed half-space.
+* `TauCeti.mapsTo_inter_inter_preimage_of_image_eq` and
+  `TauCeti.mapsTo_setOf_lt_inner_inter_of_image_eq`: on a piece `B` of the chart domain, a
+  flattening chart maps the half-space part of `B` into the part of the domain that its inverse
+  sends into `B`, and its inverse maps that part back into the half-space part of `B`.
 
 ## References
 
@@ -463,5 +467,24 @@ theorem mapsTo_setOf_le_inner_of_image_eq {Omega U U' : Set F} {Φ Ψ : F → F}
     exact hy.1.le
   exact closure_minimal hΨim (isClosed_le continuous_const (continuous_id.inner continuous_const))
     (mem_closure_image (hΨc.continuousAt (hU.mem_nhds hx.2)) hx')
+
+/-- **A flattening chart on a piece of its domain.** If `Φ` maps the part of `U'` in the open
+half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, and `Ψ (Φ y) = y` for `y` in a subset `B ⊆ U'`, then `Φ`
+maps the part of `B` in the half-space into `Ω ∩ (U ∩ Ψ⁻¹ B)`. -/
+theorem mapsTo_inter_inter_preimage_of_image_eq {Omega U U' B : Set F} {Φ Ψ : F → F} {ν : F}
+    {c₀ : ℝ} (hBU' : B ⊆ U') (hΨΦ : LeftInvOn Ψ Φ B)
+    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = Omega ∩ U) :
+    MapsTo Φ ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ B) (Omega ∩ (U ∩ Ψ ⁻¹' B)) := fun y hy => by
+  have h : Φ y ∈ Omega ∩ U := himage ▸ mem_image_of_mem Φ ⟨hy.1, hBU' hy.2⟩
+  exact ⟨h.1, h.2, by rw [mem_preimage, hΨΦ hy.2]; exact hy.2⟩
+
+/-- **The inverse of a flattening chart on a piece of its domain.** If `Φ` maps the part of `U'`
+in the open half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, and `Ψ (Φ y) = y` for `y` in that part, then
+for every set `B` the map `Ψ` sends `Ω ∩ (U ∩ Ψ⁻¹ B)` into the part of `B` in the half-space. -/
+theorem mapsTo_setOf_lt_inner_inter_of_image_eq {Omega U U' B : Set F} {Φ Ψ : F → F} {ν : F}
+    {c₀ : ℝ} (hΨΦ : LeftInvOn Ψ Φ ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U'))
+    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = Omega ∩ U) :
+    MapsTo Ψ (Omega ∩ (U ∩ Ψ ⁻¹' B)) ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ B) := fun _ hx =>
+  ⟨(hΨΦ.mapsTo himage.symm.subset ⟨hx.1, hx.2.1⟩).1, hx.2.2⟩
 
 end TauCeti

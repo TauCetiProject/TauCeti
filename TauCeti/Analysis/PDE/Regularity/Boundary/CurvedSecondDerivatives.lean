@@ -9,6 +9,9 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.SecondDerivatives
 public import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Holder
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -44,7 +47,7 @@ for divergence-form equations).
   (`energyFormH1_compL_eq_setIntegral`), with the pulled-back coefficient
   `a' = DΨ(Φ ·) a(Φ ·) DΨ(Φ ·)ᵀ`. It is uniformly elliptic, and its entries are `C¹`
   (`contDiffOn_pullbackPrincipal_apply`) with `α`-Hölder derivatives
-  (`exists_holderOnWith_fderiv_pullbackPrincipal`). The datum `f ∘ Φ` is
+  (`exists_holderOnWith_fderiv_pullbackPrincipal_apply`). The datum `f ∘ Φ` is
   `α`-Hölder up to the flat boundary.
 * **The flat case.** Every second derivative of `v` is `α`-Hölder up to the flat boundary, so
   `v ∈ W^{2,2}` on a smaller half-ball, and its weak Hessian and weak gradient agree almost
@@ -123,16 +126,18 @@ private theorem flat_hypotheses_of_isChangeOfVariables
   have hΦc : ContinuousOn Φ U' := hΦ.contDiffOn.continuousOn
   -- Points of `U'` in the closed half-space are mapped into `closure Ω`.
   have hΦcl {y : E} (hy : y ∈ U') (hyν : c₀ ≤ ⟪y, ν⟫_ℝ) : Φ y ∈ closure (Ω : Set E) :=
-    (hΦc.continuousAt (U'.isOpen.mem_nhds hy)).continuousWithinAt.mem_closure
-      (mem_closure_setOf_lt_inner_inter hν hyν U'.isOpen hy)
-      (fun z hz => ((mapsTo_image Φ _).mono_right himage.subset hz).1)
+    mapsTo_closure_of_image_eq hν U'.isOpen hΦc himage ⟨hyν, hy⟩
   refine ⟨fun i j => contDiffOn_pullbackPrincipal_apply (hΦ.mono one_le_two) (hΨ.mono one_le_two)
       hΨΦ hΦΨ hBU' hBW ((hΦ2.mono hBU').of_le one_le_two)
       (by exact_mod_cast hΨ.contDiffOn) ha i j,
     exists_uniformlyEllipticOn_pullbackPrincipal (hΦ.mono one_le_two) (hΨ.mono one_le_two) hΨΦ
       hΦΨ hBU' ⟨y₀, mem_ball_self hr⟩ hBW hell,
-    fun x hx => exists_holderOnWith_fderiv_pullbackPrincipal hα1.le hΦ hΨ hΨΦ hΦΨ hT ha hda
-      (hBU' hx) (hBW hx), ?_⟩
+    fun x hx => ?_, ?_⟩
+  · -- `D²Ψ` is `α`-Hölder on a ball about `Φ x` inside `U`.
+    obtain ⟨ρ, hρ, hρU⟩ := Metric.isOpen_iff.1 U.isOpen (Φ x) (hΦ.mapsTo (hBU' hx))
+    exact exists_holderOnWith_fderiv_pullbackPrincipal_apply (hΦ.mono one_le_two)
+      (hΨ.mono one_le_two) hΨΦ hΦΨ hα1.le isOpen_ball hBU' W.isOpen hBW (hΦ2.mono hBU')
+      (by exact_mod_cast hΨ.contDiffOn) ha hx ⟨ρ, hρ, KT, hT.mono hρU⟩ (hda (Φ x) (hBW hx))
   -- `f ∘ Φ` is Hölder near each point: `f` is near `Φ x`, and `Φ` is Lipschitz near `x`.
   rintro x ⟨hxB, hxν⟩
   obtain ⟨ρf, hρf, Cf, hCf⟩ := hfH (Φ x) ⟨hBW hxB, hΦcl (hBU' hxB) hxν⟩
@@ -187,11 +192,12 @@ private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E}
   let O : Opens E := ⟨U ∩ Ψ ⁻¹' ball y₀ r,
     hΨ.contDiffOn.continuousOn.isOpen_inter_preimage U.isOpen isOpen_ball⟩
   let D : Opens E := Ω ⊓ O
-  have hΦmaps : MapsTo Φ Ω' D := fun x hx => by
-    have hmem := (mapsTo_image Φ _).mono_right himage.subset ⟨(hH x).1 hx.1, hBU' hx.2⟩
-    exact ⟨hmem.1, hmem.2, by rw [mem_preimage, hΨΦ (hBU' hx.2)]; exact hx.2⟩
-  have hΨmaps : MapsTo Ψ D Ω' := fun y hy =>
-    ⟨(hH _).2 ((hΨΦ.mono inter_subset_right).mapsTo himage.symm.subset ⟨hy.1, hy.2.1⟩).1, hy.2.2⟩
+  have hΦmaps : MapsTo Φ Ω' D := fun x hx =>
+    mapsTo_inter_inter_preimage_of_image_eq hBU' (hΨΦ.mono hBU') himage ⟨(hH x).1 hx.1, hx.2⟩
+  have hΨmaps : MapsTo Ψ D Ω' := fun y hy => by
+    have h := mapsTo_setOf_lt_inner_inter_of_image_eq (B := ball y₀ r)
+      (hΨΦ.mono inter_subset_right) himage hy
+    exact ⟨(hH _).2 h.1, h.2⟩
   have hΨΦ' : LeftInvOn Ψ Φ Ω' := hΨΦ.mono fun x hx => hBU' hx.2
   have hΦΨ' : RightInvOn Ψ Φ D := hΦΨ.mono fun y hy => hy.2.1
   have hΦ' : Wkp.IsChangeOfVariables 1 Ω' D Φ L 1 :=
@@ -336,10 +342,8 @@ private theorem exists_holderOnWith_gradient_and_iteratedGradient_compL_closure 
   obtain ⟨CD, hCD⟩ := ((hΨ.contDiffOn_fderiv (k := 1)).mono hρU).exists_holderOnWith
     (convex_closedBall z ρ) (isCompact_closedBall z ρ) hα1.le
   have hCDK : HolderOnWith CD α (fderiv ℝ Ψ) K := hCD.mono fun x (hx : x ∈ K) => hx.2.1
-  have hDΨ (e : E) : ∃ C : ℝ≥0, HolderOnWith C α (fun x => fderiv ℝ Ψ x e) K := by
-    obtain ⟨C, hC⟩ := (((hΨ.contDiffOn_fderiv (k := 1)).clm_apply contDiffOn_const).mono
-      hρU).exists_holderOnWith (convex_closedBall z ρ) (isCompact_closedBall z ρ) hα1.le
-    exact ⟨C, hC.mono fun x (hx : x ∈ K) => hx.2.1⟩
+  have hDΨ (e : E) : ∃ C : ℝ≥0, HolderOnWith C α (fun x => fderiv ℝ Ψ x e) K :=
+    ⟨_, hCDK.clm_apply_const e⟩
   obtain ⟨Q, ⟨CQ, hCQ⟩, hQ⟩ := Wkp.exists_holderOnWith_gradient_firstOrder_compL (k := 1) hα
     hΨ'' V hKc hΨK hLΨK hCDK hCP (by rwa [Wkp.firstOrder_one])
   rw [Wkp.firstOrder_one] at hQ
@@ -397,13 +401,12 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isCh
   obtain ⟨r, hr, V2, hval, Gv, P, ⟨CG, hCG⟩, ⟨CP, hCP⟩, hGvae, hPae⟩ :=
     exists_flat_of_isChangeOfVariables hα hα1 hΦ hΨ hΨΦ hΦΨ hν hH himage hT hy₀ hy₀ν
       hy₀W ha hell hda hf hfH hu hu0
-  -- `Ψ` maps `Ω ∩ U` into the half-space, and so `closure Ω ∩ U` into its closure.
-  have hΨH : MapsTo Ψ ((Ω : Set E) ∩ U) ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') :=
-    (hΨΦ.mono inter_subset_right).mapsTo himage.symm.subset
+  -- `Ψ` maps `closure Ω ∩ U` into the closed half-space, the closure of `H`.
   have hΨcl (x : E) (hx : x ∈ U) (hxΩ : x ∈ closure (Ω : Set E)) :
       Ψ x ∈ closure (H : Set E) :=
-    (hΨ.contDiffOn.continuousOn.continuousAt (U.isOpen.mem_nhds hx)).continuousWithinAt
-      |>.mem_closure (U.isOpen.inter_closure ⟨hx, hxΩ⟩) fun z hz => (hΨH ⟨hz.2, hz.1⟩).1
+    closure_mono inter_subset_left (mem_closure_setOf_lt_inner_inter hν
+      (mapsTo_setOf_le_inner_of_image_eq U.isOpen hΨ.contDiffOn.continuousOn
+        (hΨΦ.mono inter_subset_right) himage ⟨hxΩ, hx⟩) isOpen_univ (mem_univ _))
   -- `V = U ∩ Ψ⁻¹ B(y₀, r / 32) ∩ B(Φ y₀, ρ)` with `closedBall (Φ y₀) ρ ⊆ U`.
   have hx₀U : Φ y₀ ∈ U := hΦ.mapsTo hy₀
   obtain ⟨ρ, hρ, hρU⟩ := nhds_basis_closedBall.mem_iff.1 (U.isOpen.mem_nhds hx₀U)
@@ -415,10 +418,10 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isCh
   have hΨV : MapsTo Ψ (Ω ⊓ V : Opens E)
       ((H ⊓ ⟨ball y₀ r, isOpen_ball⟩) ⊓ ⟨ball y₀ (r / 16), isOpen_ball⟩ : Opens E) :=
     fun y hy => by
-      have hb := hy.2.1.2
-      rw [mem_preimage] at hb
-      exact ⟨⟨(hH _).2 (hΨH ⟨hy.1, hy.2.1.1⟩).1, ball_subset_ball (by linarith) hb⟩,
-        ball_subset_ball (by linarith) hb⟩
+      have h := mapsTo_setOf_lt_inner_inter_of_image_eq (B := ball y₀ (r / 32))
+        (hΨΦ.mono inter_subset_right) himage ⟨hy.1, hy.2.1⟩
+      exact ⟨⟨(hH _).2 h.1, ball_subset_ball (by linarith) h.2⟩,
+        ball_subset_ball (by linarith) h.2⟩
   have hΨ'' := hΨ.mono_set (fun y hy => hy.2.1.1 : Ω ⊓ V ≤ U) hΨV
   obtain ⟨hQ, hG⟩ := exists_holderOnWith_gradient_and_iteratedGradient_compL_closure hα hα1 hΨ
     hΨ'' hT hΨcl hr hρU V2 hCG hCP hGvae hPae
