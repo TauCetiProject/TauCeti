@@ -456,13 +456,9 @@ theorem realReflection_neg (hdiag : ∀ i, A i i = 2)
     R.realReflection hdiag hoff hzero hα =
       R.realReflection hdiag hoff hzero
         ((R.neg_mem_realRoots_iff (diag_map_intCast hdiag)).mp hα) := by
-  have hmem : α ∈ R.realRoots (diag_map_intCast hdiag) :=
-    (R.neg_mem_realRoots_iff (diag_map_intCast hdiag)).mp hα
-  obtain ⟨w, i, rfl⟩ := (R.mem_realRoots_iff (diag_map_intCast hdiag)).mp hmem
-  rw [R.realReflection_eq_conj_weylSimple hdiag hoff hzero w i,
-    R.realReflection_eq_of_apply_root hdiag hoff hzero hα
-      (R.mul_weylSimple_apply_root (diag_map_intCast hdiag) w i)]
-  simp [mul_assoc]
+  refine Subtype.ext (LinearEquiv.ext fun φ ↦ ?_)
+  rw [R.realReflection_apply, R.realReflection_apply]
+  simp only [R.realCoroot_neg, map_neg, neg_smul, smul_neg, neg_neg]
 
 end RealRootsCoxeter
 

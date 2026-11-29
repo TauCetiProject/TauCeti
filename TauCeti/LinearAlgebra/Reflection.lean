@@ -259,8 +259,8 @@ theorem reflection_mul_reflection_pow_apply_self_eq_self_iff (hxy : LinearIndepe
   obtain ⟨h₁, h₂⟩ := hxy.eq_of_pair h'
   exact ⟨h₁, by linear_combination -h₂⟩
 
-/-- **Two reflections in linearly independent vectors along nonzero functionals commute iff each
-functional vanishes on the other vector.** -/
+/-- **Two reflections in linearly independent vectors along nonzero functionals over a commutative
+ring with no zero divisors commute iff each functional vanishes on the other vector.** -/
 theorem commute_reflection_iff [NoZeroDivisors R] (hxy : LinearIndependent R ![x, y])
     (hf0 : f ≠ 0) (hg0 : g ≠ 0) :
     Commute (reflection hf) (reflection hg) ↔ f y = 0 ∧ g x = 0 := by
