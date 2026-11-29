@@ -17,7 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.BlockSucc
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.Analysis.Matrix.EuclideanLin
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Instances.Matrix
 
 /-!
