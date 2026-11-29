@@ -34,9 +34,8 @@ namespace Monoid.CoprodI
 variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)]
 
 /-- Two elements of the same factor `M i` are conjugate in `CoprodI M` if and only if they are
-conjugate in `M i`.
-
-Not `@[simp]`: when the factors are groups, `isConj_iff` simplifies the left-hand side. -/
+conjugate in `M i`. -/
+@[simp high]
 theorem isConj_of_iff {i : ι} {x y : M i} :
     IsConj (of x : CoprodI M) (of y) ↔ IsConj x y := by
   refine ⟨fun h ↦ ?_, of.map_isConj⟩
@@ -44,6 +43,7 @@ theorem isConj_of_iff {i : ι} {x y : M i} :
   simpa using (lift (Pi.mulSingle i (.id (M i)))).map_isConj h
 
 /-- Elements from distinct factors of `CoprodI M` are conjugate if and only if both are `1`. -/
+@[simp high]
 theorem isConj_of_of_ne {i j : ι} (hij : i ≠ j) {x : M i} {y : M j} :
     IsConj (of x : CoprodI M) (of y) ↔ x = 1 ∧ y = 1 := by
   refine ⟨fun h ↦ ?_, ?_⟩

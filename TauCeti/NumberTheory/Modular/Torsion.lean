@@ -218,15 +218,11 @@ theorem abelianization_of_ne_one_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFin
   rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
   · exact hne rfl
   · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    rw [heq, psl2zAbelianizationAddEquiv_ofMul_of_coe_S] at hzero
-    revert hzero; decide
+    exact absurd (by simpa [heq] using hzero) (by decide : (3 : ZMod 6) ≠ 0)
   · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    rw [heq, psl2zAbelianizationAddEquiv_ofMul_of_coe_R] at hzero
-    revert hzero; decide
+    exact absurd (by simpa [heq] using hzero) (by decide : (4 : ZMod 6) ≠ 0)
   · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    simp only [heq, map_pow, ofMul_pow, map_nsmul,
-      psl2zAbelianizationAddEquiv_ofMul_of_coe_R] at hzero
-    revert hzero; decide
+    exact absurd (by simpa [heq, two_nsmul] using hzero) (by decide : (4 + 4 : ZMod 6) ≠ 0)
 
 /-- **The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.** Together with
 `index_commutator`, this shows the divisibility bound `6 ∣ Γ'.index`

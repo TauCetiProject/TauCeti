@@ -46,14 +46,8 @@ variable {G : Type*} [Group G]
 theorem natCard_dvd_index_of_forall_conj_mem_eq_one (H K : Subgroup G)
     (h : ∀ g : G, ∀ k ∈ K, g⁻¹ * k * g ∈ H → k = 1) :
     Nat.card K ∣ H.index := by
-  have hcanc : IsCancelSMul K (G ⧸ H) :=
-    { right_cancel' := fun k₁ k₂ q hq => by
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-        simp only [Subgroup.smul_def, MulAction.Quotient.smul_mk, smul_eq_mul,
-          QuotientGroup.eq] at hq
-        have hk : ((k₁⁻¹ * k₂ : K) : G) = 1 :=
-          h g _ (k₁⁻¹ * k₂).property (by simpa [mul_assoc] using hq)
-        exact inv_mul_eq_one.mp (Subtype.ext hk) }
+  have : IsCancelSMul K (G ⧸ H) :=
+    isCancelSMul_quotient_iff.mpr fun k hk g hmem => h g k hk hmem
   rw [Subgroup.index_eq_card]
   exact MulAction.natCard_dvd_natCard_of_isCancelSMul (G := K) (X := G ⧸ H)
 
@@ -78,19 +72,17 @@ theorem isCancelSMul_quotient_of_isMulTorsionFree (H K : Subgroup G) [IsMulTorsi
   have hfin_k : IsOfFinOrder k := K.subtype.isOfFinOrder (hK ⟨k, hk⟩)
   have hconj : IsConj (g⁻¹ * k * g) k := isConj_iff.mpr ⟨g, by simp [mul_assoc]⟩
   have hfin_conj : IsOfFinOrder (g⁻¹ * k * g) := hconj.symm.isOfFinOrder hfin_k
-  have hfin_sub : IsOfFinOrder (⟨g⁻¹ * k * g, hmem⟩ : H) :=
-    (H.subtype_injective.isOfFinOrder_iff (f := H.subtype) (x := ⟨g⁻¹ * k * g, hmem⟩)).mp hfin_conj
-  have hsub1 : (⟨g⁻¹ * k * g, hmem⟩ : H) = 1 := (isOfFinOrder_iff_eq_one _).mp hfin_sub
-  have hconj1 : g⁻¹ * k * g = 1 := congrArg Subtype.val hsub1
+  have hconj1 : g⁻¹ * k * g = 1 := H.toSubmonoid.eq_one_of_isOfFinOrder_mem hmem hfin_conj
   simpa [mul_assoc] using congrArg (fun x ↦ g * x * g⁻¹) hconj1
 
 /-- The cardinality of any finite subgroup `K ≤ G` divides the index of any torsion-free subgroup
 `H ≤ G`. -/
 theorem natCard_dvd_index_of_isMulTorsionFree (H K : Subgroup G) [IsMulTorsionFree H] [Finite K] :
-    Nat.card K ∣ H.index :=
-  natCard_dvd_index_of_forall_conj_mem_eq_one H K fun g k hk hmem =>
-    (isCancelSMul_quotient_iff.mp
-      (isCancelSMul_quotient_of_isMulTorsionFree H K isOfFinOrder_of_finite)) k hk g hmem
+    Nat.card K ∣ H.index := by
+  have : IsCancelSMul K (G ⧸ H) :=
+    isCancelSMul_quotient_of_isMulTorsionFree H K isOfFinOrder_of_finite
+  rw [Subgroup.index_eq_card]
+  exact MulAction.natCard_dvd_natCard_of_isCancelSMul (G := K) (X := G ⧸ H)
 
 /-- If `H ≤ G` is torsion-free, then the order of every element of finite order in `G` divides
 `H.index`. -/

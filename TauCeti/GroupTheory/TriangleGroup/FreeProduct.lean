@@ -14,6 +14,7 @@ import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.GroupTheory.Coprod.NormalForm
 import TauCeti.GroupTheory.Coprod.Torsion
 import TauCeti.GroupTheory.Index.Torsion
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Free-product triangle groups `Δ(a, b, 0)`
@@ -116,18 +117,6 @@ theorem equivCoprod_symm_inr_ofAdd_intCast (a b : ℕ) (k : ℤ) :
     (equivCoprod a b).symm (.inr (.ofAdd (k : ZMod b))) = y a b 0 ^ k := by
   rw [Multiplicative.ofAdd_intCast, map_zpow, map_zpow, equivCoprod_symm_inr_ofAdd_one]
 
-/-- The inverse of `equivCoprod` sends `inl (ofAdd (k : ZMod a))` for `k : ℕ` to `x a b 0 ^ k`. -/
-@[simp]
-theorem equivCoprod_symm_inl_ofAdd_natCast (a b : ℕ) (k : ℕ) :
-    (equivCoprod a b).symm (.inl (.ofAdd (k : ZMod a))) = x a b 0 ^ k := by
-  rw [Multiplicative.ofAdd_natCast, map_pow, map_pow, equivCoprod_symm_inl_ofAdd_one]
-
-/-- The inverse of `equivCoprod` sends `inr (ofAdd (k : ZMod b))` for `k : ℕ` to `y a b 0 ^ k`. -/
-@[simp]
-theorem equivCoprod_symm_inr_ofAdd_natCast (a b : ℕ) (k : ℕ) :
-    (equivCoprod a b).symm (.inr (.ofAdd (k : ZMod b))) = y a b 0 ^ k := by
-  rw [Multiplicative.ofAdd_natCast, map_pow, map_pow, equivCoprod_symm_inr_ofAdd_one]
-
 /-! ### Exact orders of the generators -/
 
 /-- The first generator `x a b 0` of `Δ(a, b, 0)` has order `a` (for `a = 0`, infinite order). -/
@@ -199,22 +188,36 @@ def abelianizationAddEquivProd (a b : ℕ) :
     ((abelianizationMulEquivProd a b).trans
       (MulEquiv.prodMultiplicative (G := ZMod a) (H := ZMod b)).symm)
 
+/-- `abelianizationAddEquivProd` maps the class of `x a b 0` to `(1, 0)`. -/
 @[simp]
 theorem abelianizationAddEquivProd_ofMul_of_x (a b : ℕ) :
     abelianizationAddEquivProd a b (.ofMul (Group.Abelianization.of (x a b 0))) = (1, 0) := by
   simp [abelianizationAddEquivProd, abelianizationMulEquivProd, MulEquiv.prodCongr]
 
+/-- `abelianizationAddEquivProd` maps the class of `y a b 0` to `(0, 1)`. -/
 @[simp]
 theorem abelianizationAddEquivProd_ofMul_of_y (a b : ℕ) :
     abelianizationAddEquivProd a b (.ofMul (Group.Abelianization.of (y a b 0))) = (0, 1) := by
   simp [abelianizationAddEquivProd, abelianizationMulEquivProd, MulEquiv.prodCongr]
 
+/-- `abelianizationAddEquivProd` maps the class of `z a b 0` to `(-1, -1)`. -/
 @[simp]
 theorem abelianizationAddEquivProd_ofMul_of_z (a b : ℕ) :
     abelianizationAddEquivProd a b (.ofMul (Group.Abelianization.of (z a b 0))) = (-1, -1) := by
   simp [abelianizationAddEquivProd, abelianizationMulEquivProd, MulEquiv.prodCongr]
 
-/-- The cardinality of the abelianization of `Δ(a, b, 0)` is `a * b`. -/
+/-- The inverse of `abelianizationAddEquivProd` maps `((m : ZMod a), (n : ZMod b))` to the
+abelianization class of `x a b 0 ^ m * y a b 0 ^ n`. -/
+@[simp]
+theorem abelianizationAddEquivProd_symm_intCast (a b : ℕ) (m n : ℤ) :
+    (abelianizationAddEquivProd a b).symm ((m : ZMod a), (n : ZMod b)) =
+      .ofMul (Group.Abelianization.of (x a b 0 ^ m * y a b 0 ^ n)) := by
+  apply (abelianizationAddEquivProd a b).injective
+  simp [map_zpow, ofMul_zpow]
+
+/-- `Nat.card (Group.Abelianization (TriangleGroup a b 0))` equals `a * b`. Since `Nat.card` of an
+infinite type is `0`, when `a = 0` or `b = 0` the abelianization is infinite and `Nat.card` gives
+`0`. -/
 @[simp]
 theorem natCard_abelianization (a b : ℕ) :
     Nat.card (Group.Abelianization (TriangleGroup a b 0)) = a * b := by
@@ -298,11 +301,9 @@ theorem orderOf_eq_iff {a b n : ℕ} (hn : 1 < n) {g : TriangleGroup a b 0} :
   refine ⟨fun hg ↦ ?_, ?_⟩
   · have hfin : IsOfFinOrder g := orderOf_pos_iff.mp (by omega)
     rcases isOfFinOrder_iff.mp hfin with ⟨k, -, hconj⟩ | ⟨k, -, hconj⟩
-    · let ⟨_, hc⟩ := hconj
-      exact Or.inl ⟨k, by rw [← hc.orderOf_eq, hg], hconj⟩
-    · let ⟨_, hc⟩ := hconj
-      exact Or.inr ⟨k, by rw [← hc.orderOf_eq, hg], hconj⟩
-  · rintro (⟨k, hk, ⟨_, hc⟩⟩ | ⟨k, hk, ⟨_, hc⟩⟩) <;> rw [hc.orderOf_eq, hk]
+    · exact Or.inl ⟨k, by rw [← hconj.orderOf_eq, hg], hconj⟩
+    · exact Or.inr ⟨k, by rw [← hconj.orderOf_eq, hg], hconj⟩
+  · rintro (⟨k, hk, hconj⟩ | ⟨k, hk, hconj⟩) <;> rw [hconj.orderOf_eq, hk]
 
 /-- When `a` and `b` are nonzero, `Nat.lcm a b` divides the index of every torsion-free subgroup
 `H ≤ TriangleGroup a b 0`. -/

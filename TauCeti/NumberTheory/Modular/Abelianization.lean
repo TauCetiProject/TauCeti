@@ -40,8 +40,6 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `Multiplicative (ZMod 6)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv`: the additive abelianization
   `Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6`.
-* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_ofMul_of_coe_S`, `_T`, `_U`, `_R`: images of
-  the standard generators in `ZMod 6`.
 * `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_one`,
   `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_intCast`: values of
   `psl2zAbelianizationAddEquiv.symm`.
@@ -183,32 +181,14 @@ theorem psl2zAbelianizationAddEquiv_symm_apply (a : ZMod 6) :
       Additive.ofMul (abelianizationMulEquiv.symm (.ofAdd a)) := by
   simp [psl2zAbelianizationAddEquiv]
 
-/-- The abelianization of `PSL(2, ℤ)` sends the class of `S` to `3 ∈ ℤ/6`. -/
-theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_S :
-    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (S : PSL(2, ℤ)))) = 3 := by
-  simp
-
-/-- The abelianization of `PSL(2, ℤ)` sends the class of `T` to `1 ∈ ℤ/6`. -/
-theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_T :
-    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (T : PSL(2, ℤ)))) = 1 := by
-  simp
-
-/-- The abelianization of `PSL(2, ℤ)` sends the class of `U = S T⁻¹` to `2 ∈ ℤ/6`. -/
-theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_U :
-    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (U : PSL(2, ℤ)))) = 2 := by
-  simp
-
-/-- The abelianization of `PSL(2, ℤ)` sends the class of `R = S T` to `4 ∈ ℤ/6`. -/
-theorem psl2zAbelianizationAddEquiv_ofMul_of_coe_R :
-    psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of (R : PSL(2, ℤ)))) = 4 := by
-  simp
-
 /-- `psl2zAbelianizationAddEquiv.symm` sends `1 : ZMod 6` to the class of `T`. -/
+@[simp high]
 theorem psl2zAbelianizationAddEquiv_symm_one :
     psl2zAbelianizationAddEquiv.symm 1 = .ofMul (Group.Abelianization.of (T : PSL(2, ℤ))) :=
-  psl2zAbelianizationAddEquiv.symm_apply_eq.mpr psl2zAbelianizationAddEquiv_ofMul_of_coe_T.symm
+  psl2zAbelianizationAddEquiv.symm_apply_eq.mpr (by simp)
 
 /-- `psl2zAbelianizationAddEquiv.symm` sends `(k : ZMod 6)` to the class of `T ^ k`. -/
+@[simp high]
 theorem psl2zAbelianizationAddEquiv_symm_intCast (k : ℤ) :
     psl2zAbelianizationAddEquiv.symm (k : ZMod 6) =
       .ofMul (Group.Abelianization.of ((T : PSL(2, ℤ)) ^ k)) := by

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.GroupTheory.Coprod.Factors
 import TauCeti.GroupTheory.Coprod.NormalForm
 import TauCeti.GroupTheory.CoprodI.Torsion
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Torsion in binary free products
@@ -49,12 +50,14 @@ variable {M : Type u₁} {N : Type u₂} [Monoid M] [Monoid N]
 
 /-- In `M ∗ N`, the product `inl x * inr y` of two nonidentity elements from distinct factors has
 infinite order (`orderOf = 0`). -/
+@[simp]
 theorem orderOf_inl_mul_inr_eq_zero {x : M} {y : N} (hx : x ≠ 1) (hy : y ≠ 1) :
     orderOf (inl x * inr y : M ∗ N) = 0 :=
   orderOf_eq_zero (not_isOfFinOrder_inl_mul_inr hx hy)
 
 /-- In `M ∗ N`, the product `inr y * inl x` of two nonidentity elements from distinct factors has
 infinite order (`orderOf = 0`). -/
+@[simp]
 theorem orderOf_inr_mul_inl_eq_zero {x : M} {y : N} (hx : x ≠ 1) (hy : y ≠ 1) :
     orderOf (inr y * inl x : M ∗ N) = 0 := by
   let e : M ∗ N ≃* N ∗ M := MulEquiv.coprodComm M N
@@ -102,15 +105,13 @@ theorem orderOf_eq_iff {g : G ∗ H} {n : ℕ} (hn : 1 < n) :
   refine ⟨fun hg ↦ ?_, ?_⟩
   · have hfin : IsOfFinOrder g := orderOf_pos_iff.mp (by omega)
     rcases isOfFinOrder_iff.mp hfin with ⟨x, -, hconj⟩ | ⟨y, -, hconj⟩
-    · let ⟨_, hc⟩ := hconj
-      exact Or.inl ⟨x, by rw [← orderOf_injective (inl : G →* G ∗ H) inl_injective x,
-        ← hc.orderOf_eq, hg], hconj⟩
-    · let ⟨_, hc⟩ := hconj
-      exact Or.inr ⟨y, by rw [← orderOf_injective (inr : H →* G ∗ H) inr_injective y,
-        ← hc.orderOf_eq, hg], hconj⟩
-  · rintro (⟨x, hx, ⟨_, hc⟩⟩ | ⟨y, hy, ⟨_, hc⟩⟩)
-    · rw [hc.orderOf_eq, orderOf_injective (inl : G →* G ∗ H) inl_injective x, hx]
-    · rw [hc.orderOf_eq, orderOf_injective (inr : H →* G ∗ H) inr_injective y, hy]
+    · exact Or.inl ⟨x, by rw [← orderOf_injective (inl : G →* G ∗ H) inl_injective x,
+        ← hconj.orderOf_eq, hg], hconj⟩
+    · exact Or.inr ⟨y, by rw [← orderOf_injective (inr : H →* G ∗ H) inr_injective y,
+        ← hconj.orderOf_eq, hg], hconj⟩
+  · rintro (⟨x, hx, hconj⟩ | ⟨y, hy, hconj⟩)
+    · rw [hconj.orderOf_eq, orderOf_injective (inl : G →* G ∗ H) inl_injective x, hx]
+    · rw [hconj.orderOf_eq, orderOf_injective (inr : H →* G ∗ H) inr_injective y, hy]
 
 end Group
 

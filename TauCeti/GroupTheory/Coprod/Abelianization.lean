@@ -31,8 +31,9 @@ inverse multiplies the maps induced on abelianizations by `inl` and `inr`.
 * `Group.Abelianization.coprodMulEquiv_of_inl`, `Group.Abelianization.coprodMulEquiv_of_inr`:
   values of `coprodMulEquiv` on classes of elements from the two factors.
 * `Group.Abelianization.coprodMulEquiv_symm_apply`: formula for `coprodMulEquiv.symm`.
-* `Group.Abelianization.natCard_coprod`: the cardinality of `Group.Abelianization (G ∗ H)` is the
-  product of the cardinalities of `Group.Abelianization G` and `Group.Abelianization H`.
+* `Group.Abelianization.natCard_coprod`: `Nat.card (Group.Abelianization (G ∗ H))` is the
+  product of `Nat.card (Group.Abelianization G)` and `Nat.card (Group.Abelianization H)` (with
+  `Nat.card` equal to `0` when either factor abelianization is infinite).
 -/
 
 public section
@@ -63,23 +64,28 @@ def coprodMulEquiv :
       rw [prodToCoprod, MonoidHom.comp_coprod, ← MonoidHom.coprod_inl_inr]
       congr 1 <;> exact hom_ext _ _ (by ext <;> simp [coprodToProd]))
 
+/-- `coprodMulEquiv` maps the class of `inl g` to `(of g, 1)`. -/
 @[simp]
 theorem coprodMulEquiv_of_inl (g : G) :
     coprodMulEquiv (of (Monoid.Coprod.inl g : G ∗ H)) = (of g, 1) := by
   simp [coprodMulEquiv, coprodToProd]
 
+/-- `coprodMulEquiv` maps the class of `inr h` to `(1, of h)`. -/
 @[simp]
 theorem coprodMulEquiv_of_inr (h : H) :
     coprodMulEquiv (of (Monoid.Coprod.inr h : G ∗ H)) = (1, of h) := by
   simp [coprodMulEquiv, coprodToProd]
 
+/-- `coprodMulEquiv.symm` multiplies the images of the two coordinates under the maps induced on
+abelianizations by `inl` and `inr`. -/
 @[simp]
 theorem coprodMulEquiv_symm_apply (p : Group.Abelianization G × Group.Abelianization H) :
     coprodMulEquiv.symm p = map Monoid.Coprod.inl p.1 * map Monoid.Coprod.inr p.2 :=
   (rfl)
 
-/-- The cardinality of the abelianization of a free product `G ∗ H` is the product of the
-cardinalities of the abelianizations of `G` and `H`. -/
+/-- `Nat.card (Group.Abelianization (G ∗ H))` equals
+`Nat.card (Group.Abelianization G) * Nat.card (Group.Abelianization H)`. Since `Nat.card` of an
+infinite type is `0`, both sides equal `0` whenever either factor abelianization is infinite. -/
 theorem natCard_coprod (G H : Type*) [Group G] [Group H] :
     Nat.card (Group.Abelianization (G ∗ H)) =
       Nat.card (Group.Abelianization G) * Nat.card (Group.Abelianization H) :=

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.CoprodI.Word
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Torsion in indexed free products
@@ -167,11 +168,10 @@ theorem orderOf_eq_iff {g : CoprodI G} {n : ℕ} (hn : 1 < n) :
     rcases isOfFinOrder_iff.mp hfin with rfl | ⟨i, x, -, -, hconj⟩
     · simp at hg
       omega
-    · let ⟨_, hc⟩ := hconj
-      refine ⟨i, x, ?_, hconj⟩
-      rw [← orderOf_injective of (of_injective i) x, ← hc.orderOf_eq, hg]
-  · rintro ⟨i, x, hx, ⟨_, hc⟩⟩
-    rw [hc.orderOf_eq, orderOf_injective of (of_injective i) x, hx]
+    · refine ⟨i, x, ?_, hconj⟩
+      rw [← orderOf_injective of (of_injective i) x, ← hconj.orderOf_eq, hg]
+  · rintro ⟨i, x, hx, hconj⟩
+    rw [hconj.orderOf_eq, orderOf_injective of (of_injective i) x, hx]
 
 end Group
 

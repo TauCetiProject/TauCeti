@@ -122,18 +122,6 @@ theorem psl2zEquivCoprod_symm_inr_ofAdd_intCast (k : ℤ) :
     psl2zEquivCoprod.symm (.inr (.ofAdd (k : ZMod 3))) = (R : PSL(2, ℤ)) ^ k := by
   rw [Multiplicative.ofAdd_intCast, map_zpow, map_zpow, psl2zEquivCoprod_symm_inr_ofAdd_one]
 
-/-- The inverse of `psl2zEquivCoprod` sends `inl (ofAdd (k : ZMod 2))` for `k : ℕ` to `S ^ k`. -/
-@[simp]
-theorem psl2zEquivCoprod_symm_inl_ofAdd_natCast (k : ℕ) :
-    psl2zEquivCoprod.symm (.inl (.ofAdd (k : ZMod 2))) = (S : PSL(2, ℤ)) ^ k := by
-  rw [Multiplicative.ofAdd_natCast, map_pow, map_pow, psl2zEquivCoprod_symm_inl_ofAdd_one]
-
-/-- The inverse of `psl2zEquivCoprod` sends `inr (ofAdd (k : ZMod 3))` for `k : ℕ` to `R ^ k`. -/
-@[simp]
-theorem psl2zEquivCoprod_symm_inr_ofAdd_natCast (k : ℕ) :
-    psl2zEquivCoprod.symm (.inr (.ofAdd (k : ZMod 3))) = (R : PSL(2, ℤ)) ^ k := by
-  rw [Multiplicative.ofAdd_natCast, map_pow, map_pow, psl2zEquivCoprod_symm_inr_ofAdd_one]
-
 /-- The orders `2` and `3` of the cyclic free-product factors of `PSL(2, ℤ)` indexed by `Fin 2`. -/
 @[expose]
 def psl2zCoprodOrder : Fin 2 → ℕ
