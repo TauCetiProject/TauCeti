@@ -236,14 +236,10 @@ private theorem ambientAction_coroot_eq_of_apply_root_eq (hdiag : ∀ i, A i i =
         R.weylGroup (diag_map_intCast hdiag)) : Dual K H ≃ₗ[K] Dual K H) φ := by
     rw [hconj]
   rw [R.conj_weylSimple_apply, R.conj_weylSimple_apply, ← hw, sub_right_inj] at hφ
-  have hsub : (φ (R.ambientAction (diag_map_intCast hdiag) w₁ (R.coroot i)) -
-      φ (R.ambientAction (diag_map_intCast hdiag) w₂ (R.coroot j))) •
-        ((w₁ : Dual K H ≃ₗ[K] Dual K H) (R.root i)) = 0 :=
-    (sub_smul _ _ ((w₁ : Dual K H ≃ₗ[K] Dual K H) (R.root i))).trans (by rw [hφ, sub_self])
-  rw [← map_sub] at hsub
-  exact (smul_eq_zero.mp hsub).resolve_right
-    (R.ne_zero_of_mem_realRoots (diag_map_intCast hdiag)
-      (R.apply_root_mem_realRoots (diag_map_intCast hdiag) w₁ i))
+  have hne : (w₁ : Dual K H ≃ₗ[K] Dual K H) (R.root i) ≠ 0 :=
+    R.ne_zero_of_mem_realRoots (diag_map_intCast hdiag)
+      (R.apply_root_mem_realRoots (diag_map_intCast hdiag) w₁ i)
+  simpa only [map_sub, sub_eq_zero] using smul_left_injective K hne hφ
 
 /-- Existence of a presentation-independent real coroot for `α`. -/
 private theorem exists_realCoroot (hdiag : ∀ i, A i i = 2)

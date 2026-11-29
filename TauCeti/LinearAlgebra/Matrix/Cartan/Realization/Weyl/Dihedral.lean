@@ -77,14 +77,10 @@ noncomputable def dihedralGroupMulEquivWeyl {I K H : Type*} [Field K]
     {i j : I} (hpair : ∀ k : I, k = i ∨ k = j) {n : ℕ}
     (hn : orderOf (R.weylSimple hdiag i * R.weylSimple hdiag j) = n) :
     DihedralGroup n ≃* R.weylGroup hdiag := by
+  have hp : ({i, j} : Set I) = Set.univ := Set.eq_univ_of_forall hpair
   have hrange : ({R.weylSimple hdiag i, R.weylSimple hdiag j} : Set _) =
       Set.range (R.weylSimple hdiag) := by
-    ext w
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range]
-    refine ⟨fun h ↦ h.elim (fun h ↦ ⟨i, h.symm⟩) (fun h ↦ ⟨j, h.symm⟩), fun ⟨k, hk⟩ ↦ ?_⟩
-    rcases hpair k with rfl | rfl
-    · exact Or.inl hk.symm
-    · exact Or.inr hk.symm
+    rw [← Set.image_pair, hp, Set.image_univ]
   exact TauCeti.dihedralGroupMulEquiv (R.weylSimple_mul_self hdiag i)
     (R.weylSimple_mul_self hdiag j) (R.weylSimple_ne_one hdiag i)
     (R.weylSimple_ne_one hdiag j) hn (by rw [hrange, R.closure_range_weylSimple])
@@ -216,18 +212,10 @@ theorem weylSimple_mul_weylSimple_apply_root_affine_A_one {K H : Type*} [Field K
         R.weylGroup (diag_map_intCast (A := !![(2 : ℤ), -2; -2, 2]) (by decide))) :
         Dual K H ≃ₗ[K] Dual K H) (R.root 1) =
       R.root 1 - (2 : K) • (R.root 0 + R.root 1) := by
-  have hf0 : Dual.eval K H (R.coroot 0) (R.root 0) = 2 := by simp [R.root_coroot]
-  have hf1 : Dual.eval K H (R.coroot 1) (R.root 1) = 2 := by simp [R.root_coroot]
-  have h01 : Dual.eval K H (R.coroot 0) (R.root 1) = (-2 : K) := by simp [R.root_coroot]
-  have h10 : Dual.eval K H (R.coroot 1) (R.root 0) = (-2 : K) := by simp [R.root_coroot]
-  have hprod : Dual.eval K H (R.coroot 0) (R.root 1) *
-      Dual.eval K H (R.coroot 1) (R.root 0) = 4 := by
-    rw [h01, h10]
-    norm_num
-  have hstep := Module.reflection_reflection_iterate hf0 hf1 hprod 1
-  simp only [Function.iterate_one, LinearEquiv.trans_apply, one_nsmul, h01] at hstep
   rw [Subgroup.coe_mul, mul_apply_eq_comp, coe_weylSimple, coe_weylSimple,
-    R.simpleReflection_eq_reflection _ 0 hf0, R.simpleReflection_eq_reflection _ 1 hf1, hstep]
+    R.simpleReflection_root_self, map_neg, R.simpleReflection_root]
+  simp only [Matrix.map_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Int.cast_neg, Int.cast_ofNat]
   module
 
 end RankTwo
