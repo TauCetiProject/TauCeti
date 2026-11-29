@@ -43,6 +43,9 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
   `x' (pettisIntegralCLM f hf hfp hq φ) = ∫ s, φ s * x' (f s) ∂μ`.
 * `TauCeti.pettisIntegralCLM_apply_eq_iff`: this pairing characterizes its values.
 * `TauCeti.norm_pettisIntegralCLM_le`: its norm is at most that of `TauCeti.scalarEvalLp`.
+* `TauCeti.pettisIntegralCLM_congr_ae`, `TauCeti.pettisIntegralCLM_add`,
+  `TauCeti.pettisIntegralCLM_smul`, `TauCeti.pettisIntegralCLM_zero`: it is invariant under
+  almost-everywhere equality and linear in the function.
 * `ContinuousLinearMap.pettisIntegralCLM_comp_comm`: bounded operators commute with it.
 * `TauCeti.pettisIntegralCLM_apply_eq_integral`: it agrees with the Bochner integral of `φ • f`
   whenever the latter is integrable.
@@ -237,6 +240,51 @@ theorem pettisIntegralCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
 theorem norm_pettisIntegralCLM_le :
     ‖pettisIntegralCLM f hf hfp hq‖ ≤ ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) hfp‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _
+
+section Integrand
+
+variable {g : S → X} {hg : AEStronglyMeasurable g μ}
+  {hgp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (g s)) p μ}
+
+/-- The Pettis integral operator only depends on the function up to almost-everywhere
+equality. -/
+theorem pettisIntegralCLM_congr_ae (hfg : f =ᵐ[μ] g) :
+    pettisIntegralCLM f hf hfp hq = pettisIntegralCLM g hg hgp hq :=
+  ContinuousLinearMap.ext fun φ ↦ (pettisIntegralCLM_apply_eq_iff φ _).2 fun x' ↦ by
+    rw [strongDual_apply_pettisIntegralCLM]
+    refine integral_congr_ae ?_
+    filter_upwards [hfg] with s hs
+    rw [hs]
+
+/-- The Pettis integral operator is additive in the function. -/
+theorem pettisIntegralCLM_add (hfg : AEStronglyMeasurable (f + g) μ)
+    (hfgp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' ((f + g) s)) p μ) :
+    pettisIntegralCLM (f + g) hfg hfgp hq =
+      pettisIntegralCLM f hf hfp hq + pettisIntegralCLM g hg hgp hq :=
+  ContinuousLinearMap.ext fun φ ↦ (pettisIntegralCLM_apply_eq_iff φ _).2 fun x' ↦ by
+    have hφf : Integrable (fun s ↦ φ s * x' (f s)) μ := (Lp.memLp φ).integrable_mul (hfp x')
+    have hφg : Integrable (fun s ↦ φ s * x' (g s)) μ := (Lp.memLp φ).integrable_mul (hgp x')
+    rw [add_apply, map_add, strongDual_apply_pettisIntegralCLM,
+      strongDual_apply_pettisIntegralCLM, ← integral_add hφf hφg]
+    simp [mul_add]
+
+/-- The Pettis integral operator is homogeneous in the function. -/
+theorem pettisIntegralCLM_smul (c : 𝕜) (hcf : AEStronglyMeasurable (c • f) μ)
+    (hcfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' ((c • f) s)) p μ) :
+    pettisIntegralCLM (c • f) hcf hcfp hq = c • pettisIntegralCLM f hf hfp hq :=
+  ContinuousLinearMap.ext fun φ ↦ (pettisIntegralCLM_apply_eq_iff φ _).2 fun x' ↦ by
+    rw [smul_apply, map_smul, strongDual_apply_pettisIntegralCLM, smul_eq_mul,
+      ← integral_const_mul]
+    simp [mul_left_comm]
+
+/-- The Pettis integral operator of the zero function vanishes. -/
+@[simp]
+theorem pettisIntegralCLM_zero (h0 : AEStronglyMeasurable (0 : S → X) μ)
+    (h0p : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' ((0 : S → X) s)) p μ) :
+    pettisIntegralCLM (0 : S → X) h0 h0p hq = 0 :=
+  ContinuousLinearMap.ext fun φ ↦ (pettisIntegralCLM_apply_eq_iff φ _).2 fun x' ↦ by simp
+
+end Integrand
 
 /-- A bounded operator `T : X → Y` commutes with the Pettis integral: `(P)∫ φ • (T ∘ f)` is
 `T ((P)∫ φ • f)`. -/
