@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion.Spec
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.AffineSpace
 import Mathlib.RingTheory.Polynomial.Ideal
+import TauCeti.RingTheory.Polynomial.RegularSequence
 
 /-!
 # Examples: the normal cone of a regular codimension-one `K`-point
@@ -37,18 +38,10 @@ noncomputable abbrev origin : Spec (.of K) ⟶ Spec (.of K[X]) :=
 instance isClosedImmersion_origin : IsClosedImmersion (origin K) :=
   IsClosedImmersion.spec_of_surjective _ fun a ↦ ⟨C a, eval_C⟩
 
-/-- `[X]` is a regular sequence in `K[X]`: `X` is a nonzerodivisor and not a unit. -/
-theorem isRegular_singleton_X : RingTheory.Sequence.IsRegular K[X] [(X : K[X])] := by
-  rw [RingTheory.Sequence.isRegular_iff, RingTheory.Sequence.isWeaklyRegular_cons_iff]
-  refine ⟨⟨(Polynomial.isRegular_X (R := K)).left, .nil _ _⟩, ?_⟩
-  rw [Ideal.smul_top_eq_map, Algebra.algebraMap_self, Ideal.map_id, Ne, eq_comm,
-    Submodule.restrictScalars_eq_top_iff, Ideal.ofList_singleton, Ideal.span_singleton_eq_top]
-  exact not_isUnit_X
-
 /-- **The origin of the affine line is a regular immersion of codimension one.** -/
 theorem isRegularImmersion_origin : (origin K).IsRegularImmersion 1 :=
   Scheme.Hom.isRegularImmersion_Spec_map (rs := [(X : K[X])]) _
-    (by simp [ker_evalRingHom, Ideal.ofList]) (isRegular_singleton_X K)
+    (by simp [ker_evalRingHom, Ideal.ofList]) isRegular_singleton_X
 
 /-- **The normal cone of a regular codimension-one `K`-point is the affine line over `K`**
 (Fulton, *Intersection Theory*, §4.1): over the point `Spec K`, the normal cone of the origin of
@@ -56,6 +49,8 @@ theorem isRegularImmersion_origin : (origin K).IsRegularImmersion 1 :=
 theorem nonempty_normalConeOver_origin_iso :
     Nonempty ((origin K).normalConeOver ≅
       TauCeti.AlgebraicGeometry.affineSpaceOver (Spec (.of K)) (ULift.{u} (Fin 1))) :=
+  -- `Γ(Spec K, ⊤)` is finite over the field `K`, so it has finitely many maximal ideals.
+  have := Scheme.Hom.finite_maximalSpectrum_appTop (𝟙 (Spec (.of K)))
   (isRegularImmersion_origin K).nonempty_normalConeOver_iso_affineSpaceOver
 
 end TauCeti.RegularPointNormalConeExample

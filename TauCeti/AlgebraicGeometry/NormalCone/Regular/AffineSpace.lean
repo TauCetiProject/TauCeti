@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.NormalBundle
+public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Bidual
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.AffineSpace
 
 /-!
-# The normal cone of a regular immersion with a one-point source
+# The normal cone of a regular immersion with a semilocal affine source
 
-Let `i : X ⟶ Y` be a regular immersion of codimension `d` whose source `X` has exactly one point,
-for instance a `K`-point `Spec K ⟶ Y`. The conormal sheaf `I/I²` is free of rank `d` on an open
-neighbourhood of the point, which is all of `X`, so it is free of rank `d`
-(`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.nonempty_conormal_iso_free`). Hence the normal
-cone `C_X Y`, which is the total space of `(I/I²)^∨`, is the affine space `𝔸^d_X` over `X`
-(`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.nonempty_normalConeOver_iso_affineSpaceOver`).
+Let `i : X ⟶ Y` be a regular immersion of codimension `d` whose source `X` is affine with
+finitely many maximal ideals in `Γ(X, ⊤)`, for instance a `K`-point `Spec K ⟶ Y`. The conormal
+sheaf `I/I²` is a vector bundle of rank `d` on `X`, hence free
+(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine`), so
+the normal cone `C_X Y`, which is the total space of `(I/I²)^∨`, is the affine space `𝔸^d_X` over
+`X` (`AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.nonempty_normalConeOver_iso_affineSpaceOver`).
 For `d = 1` and `X = Spec K` this is the affine line over `K` (Fulton, *Intersection Theory*,
 §4.1).
 
@@ -38,34 +39,19 @@ open TauCeti.AlgebraicGeometry
 
 variable {X Y : Scheme.{u}} {i : X ⟶ Y} [IsImmersion i] {d : ℕ}
 
-/-- **The conormal sheaf of a regular immersion with a one-point source is free.** If `X` has
-exactly one point and `i : X ⟶ Y` is a regular immersion of codimension `d`, then the conormal
-sheaf `I/I²` is free of rank `d`. -/
-theorem nonempty_conormal_iso_free [Nonempty X] [Subsingleton X] (h : i.IsRegularImmersion d) :
-    Nonempty (i.conormal.obj ≅ SheafOfModules.free (R := X.ringCatSheaf) (ULift.{u} (Fin d))) := by
-  obtain ⟨V, g, hg, hx, ⟨e⟩⟩ := h.exists_pullback_conormal_iso_free (Classical.arbitrary X)
-  -- The open immersion `g` hits the only point of `X`, so it is an isomorphism.
-  have : IsIso g := isIso_of_isOpenImmersion_of_opensRange_eq_top g <|
-    top_unique fun x _ ↦ Subsingleton.elim (Classical.arbitrary X) x ▸ hx
-  -- Pull the trivialization back along `g⁻¹`.
-  exact ⟨(Scheme.Modules.pullbackId X).symm.app _ ≪≫
-    (Scheme.Modules.pullbackCongr (IsIso.inv_hom_id g).symm).app _ ≪≫
-    (Scheme.Modules.pullbackComp (inv g) g).symm.app _ ≪≫
-    (Scheme.Modules.pullback (inv g)).mapIso e ≪≫
-    SheafOfModules.pullbackObjFreeIso (inv g).toRingCatSheafHom _⟩
-
-/-- **The normal cone of a regular immersion with a one-point source is affine space.** If `X` has
-exactly one point and `i : X ⟶ Y` is a regular immersion of codimension `d`, then the normal cone
-`C_X Y` is isomorphic over `X` to the affine space `𝔸^d_X`. For a regular codimension-one
-`K`-point this is the affine line over `K` (Fulton, *Intersection Theory*, §4.1). -/
-theorem nonempty_normalConeOver_iso_affineSpaceOver [Nonempty X] [Subsingleton X]
-    (h : i.IsRegularImmersion d) :
+/-- **The normal cone of a regular immersion with a semilocal affine source is affine space.** If
+`X` is affine with finitely many maximal ideals in `Γ(X, ⊤)` and `i : X ⟶ Y` is a regular
+immersion of codimension `d`, then the normal cone `C_X Y` is isomorphic over `X` to the affine
+space `𝔸^d_X`. For a regular codimension-one `K`-point this is the affine line over `K` (Fulton,
+*Intersection Theory*, §4.1). -/
+theorem nonempty_normalConeOver_iso_affineSpaceOver [IsAffine X]
+    [Finite (MaximalSpectrum Γ(X, ⊤))] (h : i.IsRegularImmersion d) :
     Nonempty (i.normalConeOver ≅ affineSpaceOver X (ULift.{u} (Fin d))) := by
-  obtain ⟨m⟩ := h.nonempty_conormal_iso_free
-  -- The conormal sheaf, as a finite locally free sheaf, is the free sheaf.
+  -- On a semilocal affine scheme the rank-`d` conormal bundle is free.
+  obtain ⟨e⟩ := FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine h.conormal
   let c : h.conormal.obj ≅ FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin d)) :=
-    ObjectProperty.isoMk _ (eqToIso h.conormal_obj_obj ≪≫ m ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.free_obj X _).symm)
+    (FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree X d).mapIso e ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.FixedRank.free_obj X d)
   exact ⟨h.normalConeOverIsoTotalSpaceScheme ≪≫
     (totalSpaceScheme X).mapIso (FiniteLocallyFreeSheaf.dualIsoOfIso c.symm ≪≫
       (FiniteLocallyFreeSheaf.freeIsoDual X _).symm) ≪≫
