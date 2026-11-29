@@ -268,7 +268,7 @@ theorem IsPrimitive.sum_ite_dvd_val_mul_stdAddChar {u v : ℕ} [NeZero u] [NeZer
   · -- the additive character modulo `u v` at `v k m` is the one modulo `u` at `k m`
     have hchar (k : ℕ) : ZMod.stdAddChar (((v * k : ℕ) : ZMod (u * v)) * m) =
         ZMod.stdAddChar ((k : ZMod u) * ((m.val : ℕ) : ZMod u)) := by
-      have h := ZMod.stdAddChar_intCast_natCast_mul (m := u) (n := v) ((k : ℤ) * m.val)
+      have h := ZMod.stdAddChar_intCast_natCast_mul (m := u) (n := v) rfl ((k : ℤ) * m.val)
       push_cast at h
       rw [Nat.cast_mul]
       rwa [ZMod.natCast_zmod_val, ← mul_assoc] at h

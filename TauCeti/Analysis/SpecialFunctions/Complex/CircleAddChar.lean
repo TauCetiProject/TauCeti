@@ -41,8 +41,8 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
 * `ZMod.exists_map_stdAddChar_one_eq`: every ring endomorphism of `ℂ` sends `ζ_N` to `ζ_N^d` for
   a unit `d` of `ZMod N`.
-* `ZMod.stdAddChar_intCast_natCast_mul`: the standard character modulo `m n` at `n x` is the
-  standard character modulo `m` at `x`.
+* `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
+  `n x` is the standard character modulo `m` at `x`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
   `e(k / (m n)) = e(u k / m) e(v k / n)` for every integer `k`.
 * `ZMod.stdAddChar_eq_mul_of_coprime`: for coprime `c₁, c₂`, the standard character modulo
@@ -173,22 +173,17 @@ theorem exists_map_stdAddChar_one_eq {F : Type*} [FunLike F ℂ ℂ] [RingHomCla
   refine ⟨unitOfCoprime i ((hζ.pow_iff_coprime (NeZero.pos N) i).mp (hi ▸ hσ)), ?_⟩
   rw [coe_unitOfCoprime, ← hi, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one]
 
-/-- **The standard additive character at a multiple.** The standard additive character modulo
-`m n` at `n x` is the standard additive character modulo `m` at `x`: both are `e^(2π i x / m)`. -/
-theorem stdAddChar_intCast_natCast_mul {m n : ℕ} [NeZero m] [NeZero n] (x : ℤ) :
-    stdAddChar (((n * x : ℤ) : ZMod (m * n))) = stdAddChar (x : ZMod m) := by
-  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
+/-- **The standard additive character at a multiple.** For `N = m n`, the standard additive
+character modulo `N` at `n x` is the standard additive character modulo `m` at `x`: both are
+`e^(2π i x / m)`. -/
+theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN : N = m * n)
+    (x : ℤ) : stdAddChar (((n * x : ℤ) : ZMod N)) = stdAddChar (x : ZMod m) := by
+  subst hN
+  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (right_ne_zero_of_mul (NeZero.ne (m * n)))
   rw [stdAddChar_coe, stdAddChar_coe]
   congr 1
   push_cast
   field_simp
-
-/-- `stdAddChar_intCast_natCast_mul` for a modulus `N` equal to `m n`, for example `N = n m`. -/
-private theorem stdAddChar_intCast_natCast_mul_of_eq {N m n : ℕ} [NeZero N] [NeZero m]
-    [NeZero n] (hN : N = m * n) (x : ℤ) :
-    stdAddChar (((n * x : ℤ) : ZMod N)) = stdAddChar (x : ZMod m) := by
-  subst hN
-  exact stdAddChar_intCast_natCast_mul x
 
 /-- **The standard character at an integer, for coprime moduli.** If `u n + v m = 1`, then
 `e(k / (m n)) = e(u k / m) e(v k / n)`, where `e(t) = exp (2πi t)`. In the Gauss sum of an
@@ -202,8 +197,8 @@ theorem stdAddChar_intCast_eq_mul_of_add_eq_one {m n : ℕ} [NeZero m] [NeZero n
   -- `Matrix.sum_stdAddChar_dotProduct_mulVec_mul`.
   have hk : k = n * (u * k) + m * (v * k) := by linear_combination (-k) * huv
   conv_lhs => rw [hk]
-  rw [Int.cast_add, AddChar.map_add_eq_mul, stdAddChar_intCast_natCast_mul,
-    stdAddChar_intCast_natCast_mul_of_eq (mul_comm m n)]
+  rw [Int.cast_add, AddChar.map_add_eq_mul, stdAddChar_intCast_natCast_mul rfl,
+    stdAddChar_intCast_natCast_mul (mul_comm m n)]
 
 /-- **The standard character modulo a product of coprime moduli** is the product of two standard
 characters, one modulo each factor: `e(x / (c₁ c₂)) = e(c₂' x₁ / c₁) e(c₁' x₂ / c₂)`, where

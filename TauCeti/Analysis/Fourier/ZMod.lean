@@ -104,12 +104,7 @@ theorem dft_comp_natCast_val (hv : v ∣ N) (f : ZMod v → E) (k : ℤ) :
     have h₂ : -(((j.val : ℕ) : ZMod v) * (m : ZMod v)) = ((-((j.val : ℤ) * m) : ℤ) : ZMod v) := by
       push_cast
       ring
-    have : NeZero L := ⟨hL⟩
-    have hcancel {N' : ℕ} [NeZero N'] (h : N' = v * L) (x : ℤ) :
-        stdAddChar (((L * x : ℤ) : ZMod N')) = stdAddChar (x : ZMod v) := by
-      subst h
-      exact stdAddChar_intCast_natCast_mul x
-    rw [h₁, h₂, hcancel hN]
+    rw [h₁, h₂, stdAddChar_intCast_natCast_mul hN]
   · -- translating by `v` fixes the reduction and multiplies the transform by `e(-v k / N) ≠ 1`
     set T : ZMod N → E := fun j ↦ stdAddChar (-(j * (k : ZMod N))) • f (j.val : ZMod v)
     have hred (j : ZMod N) : (((j + v).val : ℕ) : ZMod v) = (j.val : ZMod v) := by

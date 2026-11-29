@@ -199,21 +199,14 @@ theorem IsSymm.sum_stdAddChar_dotProduct_mulVec_of_eq_sq_mul (hA : A.IsSymm) {N 
       rw [ZMod.mulCastHom_intCast]
       push_cast
       ring
-    simp only [hmul, map_intCast]
-    rw [intCast_dotProduct_mulVec, intCast_dotProduct_mulVec]
+    simp only [hmul, map_intCast, intCast_dotProduct_mulVec]
     have hsq : (fun i ↦ (p : ℤ) * v i) ⬝ᵥ A *ᵥ (fun i ↦ (p : ℤ) * v i) =
         (p : ℤ) ^ 2 * (v ⬝ᵥ A *ᵥ v) := by
       have hpv : (fun i ↦ (p : ℤ) * v i) = (p : ℤ) • v := funext fun _ ↦ (smul_eq_mul _ _).symm
       rw [hpv, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
       ring
     -- `N = M p ^ 2`, and the character modulo `M p ^ 2` at `p ^ 2 k` is the one modulo `M` at `k`.
-    have : NeZero (p ^ 2) := ⟨pow_ne_zero 2 hp⟩
-    have hcancel {N' : ℕ} [NeZero N'] (h : N' = M * p ^ 2) (k : ℤ) :
-        stdAddChar ((((p : ℤ) ^ 2 * k : ℤ) : ZMod N')) = stdAddChar (k : ZMod M) := by
-      subst h
-      have := stdAddChar_intCast_natCast_mul (m := M) (n := p ^ 2) k
-      rwa [Nat.cast_pow] at this
-    rw [hsq, hcancel (by rw [hN, mul_comm])]
+    rw [hsq, ← Nat.cast_pow, stdAddChar_intCast_natCast_mul (hN.trans (mul_comm _ _))]
   simp_rw [hval]
   have h := ZMod.sum_comp_castHom (ι := ι) (m := p) (n := p * M) M rfl
     fun y : ι → ZMod M ↦ stdAddChar (y ⬝ᵥ A.map (Int.cast : ℤ → ZMod M) *ᵥ y)

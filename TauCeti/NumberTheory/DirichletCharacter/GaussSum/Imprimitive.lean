@@ -56,12 +56,10 @@ private lemma sum_ite_dvd_val_eq {d : ℕ} (hd : d ∣ N / χ.conductor) [NeZero
           ZMod.stdAddChar b := by
   have hdN : d ∣ N := hd.trans (Nat.div_dvd_of_dvd χ.conductor_dvd_level)
   have hNd : N / (N / d) = d := Nat.div_div_self hdN (NeZero.ne N)
-  have : NeZero d := ⟨fun h ↦ NeZero.ne N (Nat.eq_zero_of_zero_dvd (h ▸ hdN))⟩
   -- The standard character modulo `N = (N / d) d` at `d k` is the one modulo `N / d` at `k`.
-  have hstd {M : ℕ} [NeZero M] (hM : M = N / d * d) (k : ℕ) :
-      ZMod.stdAddChar ((d * k : ℕ) : ZMod M) = ZMod.stdAddChar ((k : ℕ) : ZMod (N / d)) := by
-    subst hM
-    have h := ZMod.stdAddChar_intCast_natCast_mul (m := N / d) (n := d) (k : ℤ)
+  have hstd (k : ℕ) :
+      ZMod.stdAddChar ((d * k : ℕ) : ZMod N) = ZMod.stdAddChar ((k : ℕ) : ZMod (N / d)) := by
+    have h := ZMod.stdAddChar_intCast_natCast_mul (Nat.div_mul_cancel hdN).symm (k : ℤ)
     push_cast at h ⊢
     exact h
   have h := ZMod.sum_ite_dvd_val (m := N / d) (n := N) (Nat.div_dvd_of_dvd hdN)
@@ -75,8 +73,7 @@ private lemma sum_ite_dvd_val_eq {d : ℕ} (hd : d ∣ N / χ.conductor) [NeZero
     · rfl
   · rw [mul_sum]
     refine sum_congr rfl fun b _ ↦ ?_
-    rw [hstd (Nat.div_mul_cancel hdN).symm, ZMod.natCast_zmod_val, Nat.cast_mul, map_mul,
-      mul_assoc]
+    rw [hstd, ZMod.natCast_zmod_val, Nat.cast_mul, map_mul, mul_assoc]
 
 /-- The inner sum `∑_{b mod N / d} χ^∗(b) e(b / (N / d))` is `τ(χ^∗)` for `d = N / f` and `0` for
 the other divisors `d` of `N / f`. -/
