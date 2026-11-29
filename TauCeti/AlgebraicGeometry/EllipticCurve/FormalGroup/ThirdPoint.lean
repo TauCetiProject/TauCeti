@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 /-!
 # The chord construction computes the group law
 
-Over a field, a point of a Weierstrass curve `W` away from the origin can be written in the
+Over a field, an affine point of a Weierstrass curve `W` with `y ≠ 0` can be written in the
 `(z, w)`-chart of `WeierstrassCurve.formalW` as `(z / w, -1 / w)`, coming from the substitution
 `x = z / w`, `y = -1 / w`. This file proves that the chord construction in that chart computes the
 group law: the third intersection point of the chord through two of them is, after negation, their

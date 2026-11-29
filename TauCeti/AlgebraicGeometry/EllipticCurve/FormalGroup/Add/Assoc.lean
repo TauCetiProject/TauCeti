@@ -33,10 +33,10 @@ supplies one; `map_specialize` carries the conclusion to every `W` over every co
 * `WeierstrassCurve.formalAdd_assoc` : **the associativity of the addition series**, for every
   Weierstrass curve over every commutative ring.
 * `WeierstrassCurve.thetaPoint_add_of_subst_separates` : the chord addition of parametrized
-  points, `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` on the curve `WeierstrassCurve.fracCurve` over a fraction
-  field of the series ring, whenever a substitution separates `q₁` from `q₂`. It is exported
-  because it is also how the addition series is compared with other descriptions of the group law
-  of `W`, such as the projective addition laws.
+  points, `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` on the curve `WeierstrassCurve.fracCurve` over a field
+  on which the series ring acts faithfully, whenever a substitution separates `q₁` from `q₂`. It
+  is exported because it is also how the addition series is compared with other descriptions of
+  the group law of `W`, such as the projective addition laws.
 
 ## Provenance
 
@@ -44,7 +44,7 @@ Adapted from Michael Stoll's `EllipticCurves` project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0) at commit
 `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`,
 `EllipticCurves/WeierstrassFormalGroup/GroupLaw.lean`, sections `Domain` and `Assembly`,
-declarations `rho_weierstrass`, `thetaPoint_add`, and `pair_intercept_ne_zero_of_ne`.
+declarations `thetaPoint_add` and `pair_intercept_ne_zero_of_ne`.
 
 Two of those are proved differently here, because this repository already has the content in a
 more usable form. `pair_intercept_ne_zero_of_ne` collapses the cross combination with the single
@@ -130,7 +130,7 @@ theorem subst_pair_formalAdd_ne_zero [Nontrivial O] {σ' : Type*}
 
 /-! ### Chord addition of parametrized points -/
 
-variable [IsFractionRing (MvPowerSeries σ O) KK]
+variable [FaithfulSMul (MvPowerSeries σ O) KK]
 
 variable [DecidableEq KK] in
 /-- The sum of the parametrized points `θ(q₁)` and `θ(q₂)` is the point with affine coordinates
@@ -154,7 +154,7 @@ private theorem thetaPoint_add_eq_some (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   have := MvPowerSeries.isDomain_of_isDomain (σ := σ) (R := O)
   classical
   set ρ := algebraMap (MvPowerSeries σ O) KK
-  have hinj : Function.Injective ρ := IsFractionRing.injective (MvPowerSeries σ O) KK
+  have hinj : Function.Injective ρ := FaithfulSMul.algebraMap_injective (MvPowerSeries σ O) KK
   set Λp := subst (pairSubstitution q₁ q₂) (formalSlope W)
   set Np := subst (pairSubstitution q₁ q₂) (formalIntercept W)
   subst hTp
@@ -239,13 +239,10 @@ private theorem some_eq_thetaPoint_formalAdd (hΔ : (fracCurve W σ KK).Δ ≠ 0
   have hF_eq : subst (pairSubstitution q₁ q₂) (formalAdd W) =
       PowerSeries.subst Tp (formalInverse W) :=
     (subst_pair_formalAdd W h₁ h₂).trans (PowerSeries.subst_def _ _).symm
-  have hi : constantCoeff (PowerSeries.subst Tp (formalInverse W)) = 0 :=
-    PowerSeries.constantCoeff_subst_eq_zero hTc (formalInverse W) (constantCoeff_formalInverse W)
-  have hi0 : PowerSeries.subst Tp (formalInverse W) ≠ 0 :=
-    (W.subst_formalInverse_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hTc)).not.mpr
-      hTp0
+  have ⟨hi, hi0⟩ := W.constantCoeff_subst_formalInverse_and_ne_zero hTc hTp0
   have hθ : W.thetaPoint hΔ hF hF0 = -W.thetaPoint hΔ hTc hTp0 :=
-    ((W.thetaPoint_inj hΔ hF hi hF0 hi0).mpr hF_eq).trans (W.thetaPoint_neg hΔ hTc hTp0)
+    ((W.thetaPoint_inj hΔ hF hi hF0 hi0).mpr hF_eq).trans
+      (W.thetaPoint_subst_formalInverse hΔ hTc hTp0)
   rw [hθ, W.thetaPoint_eq_some hΔ hTc hTp0 (W.thetaPoint_nonsingular hΔ hTc hTp0)]
   simp only [Affine.Point.neg_some, Affine.Point.some.injEq, Affine.negY, true_and]
   have hwT0 : algebraMap (MvPowerSeries σ O) KK (PowerSeries.subst Tp (formalW W)) ≠ 0 :=
@@ -308,13 +305,10 @@ private theorem pair_intercept_ne_zero_of_ne (hΔ : (fracCurve W σ KK).Δ ≠ 0
     simp only [Affine.Point.xRep_some, Matrix.vecCons_inj, and_true]
     exact hx
   have hcase := Affine.Point.eq_or_eq_neg_of_xRep_eq_xRep hxr
-  have hi : constantCoeff (PowerSeries.subst q₂ (formalInverse W)) = 0 :=
-    PowerSeries.constantCoeff_subst_eq_zero h₂ (formalInverse W) (constantCoeff_formalInverse W)
-  have hi0 : PowerSeries.subst q₂ (formalInverse W) ≠ 0 :=
-    (W.subst_formalInverse_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero h₂)).not.mpr hq₂0
+  have ⟨hi, hi0⟩ := W.constantCoeff_subst_formalInverse_and_ne_zero h₂ hq₂0
   rcases hcase with hc | hc
   · exact hne₁ ((W.thetaPoint_inj hΔ h₁ h₂ hq₁0 hq₂0).mp hc)
-  · rw [← W.thetaPoint_neg hΔ h₂ hq₂0] at hc
+  · rw [← W.thetaPoint_subst_formalInverse hΔ h₂ hq₂0] at hc
     exact hne₂ ((W.thetaPoint_inj hΔ h₁ hi hq₁0 hi0).mp hc)
 
 variable [DecidableEq KK] in

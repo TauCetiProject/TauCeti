@@ -37,10 +37,12 @@ what makes `formalInverse` a power series at all.
   `WeierstrassCurve.subst_formalW_subst_formalInverse`: parameter-level forms of the formal
   inverse, its denominator, and `w(ι(q))`.
 * `WeierstrassCurve.isUnit_formalInverseDenom`: the denominator is a unit.
-* `WeierstrassCurve.constantCoeff_formalInverse` and
-  `WeierstrassCurve.subst_formalInverse_eq_zero_iff`: `ι(0) = 0`, so `ι` may itself be substituted
-  into a power series (`WeierstrassCurve.hasSubst_formalInverse`), and `ι(q) = 0 ↔ q = 0` for
-  every substitutable parameter `q` over any commutative ring.
+* `WeierstrassCurve.constantCoeff_formalInverse`,
+  `WeierstrassCurve.subst_formalInverse_eq_zero_iff`, and
+  `WeierstrassCurve.constantCoeff_subst_formalInverse_and_ne_zero`: `ι(0) = 0`, so `ι` may itself
+  be substituted into a power series (`WeierstrassCurve.hasSubst_formalInverse`), `ι(q) = 0 ↔ q = 0`
+  for every substitutable parameter `q` over any commutative ring, and `ι` preserves parameters
+  with vanishing constant coefficient and nonzero value.
 
 ## Implementation notes
 
@@ -227,17 +229,6 @@ end BaseChange
 
 /-! ### The formal inverse at a parameter -/
 
-/-- Over a nontrivial commutative ring, the formal inverse `ι(z) = -z + ⋯` is nonzero. -/
-@[simp]
-theorem formalInverse_ne_zero [Nontrivial R] : formalInverse W ≠ 0 := by
-  intro h
-  have h1 := congrArg (PowerSeries.coeff 1) h
-  rw [formalInverse_def, map_neg, PowerSeries.coeff_succ_X_mul,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.constantCoeff_invOfUnit,
-    map_zero] at h1
-  simp only [inv_one, Units.val_one] at h1
-  exact one_ne_zero (neg_eq_zero.mp h1)
-
 /-- The denominator of the formal inverse, read at a parameter, still multiplies its `invOfUnit`
 to `1`: substituting is a ring map, so it carries `mul_invOfUnit_formalInverseDenom` along. -/
 theorem subst_formalInverseDenom_mul {σ : Type*} {q : MvPowerSeries σ R}
@@ -263,21 +254,25 @@ if the parameter vanishes: `ι(q) = -(q * u(q)⁻¹)` where `u(q)` is a unit. -/
 theorem subst_formalInverse_eq_zero_iff {σ : Type*} {q : MvPowerSeries σ R}
     (hq : PowerSeries.HasSubst q) :
     PowerSeries.subst q (formalInverse W) = 0 ↔ q = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by
-    rw [h, PowerSeries.subst_zero_of_constantCoeff_zero (constantCoeff_formalInverse W)]⟩
-  have hq' : q * PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 0 := by
-    rw [← neg_eq_zero]
-    exact (subst_formalInverse_eq W hq).symm.trans h
-  have hu : PowerSeries.subst q (formalInverseDenom W) *
-      PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 1 :=
-    subst_formalInverseDenom_mul W hq
-  calc
-    q = q * (PowerSeries.subst q (formalInverseDenom W) *
-        PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
-      rw [hu, mul_one]
-    _ = (q * PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) *
-        PowerSeries.subst q (formalInverseDenom W) := by ring
-    _ = 0 := by rw [hq', zero_mul]
+  have hu : IsUnit (PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) :=
+    isUnit_iff_exists_inv'.2 ⟨_, W.subst_formalInverseDenom_mul hq⟩
+  rw [W.subst_formalInverse_eq hq, neg_eq_zero, hu.mul_left_eq_zero]
+
+/-- Over a nontrivial commutative ring, the formal inverse `ι(z) = -z + ⋯` is nonzero. -/
+@[simp]
+theorem formalInverse_ne_zero [Nontrivial R] : formalInverse W ≠ 0 := by
+  simpa only [PowerSeries.X_subst] using
+    (W.subst_formalInverse_eq_zero_iff PowerSeries.HasSubst.X').not.mpr PowerSeries.X_ne_zero
+
+/-- Substituting into the formal inverse preserves parameters with vanishing constant coefficient
+and nonzero value. -/
+theorem constantCoeff_subst_formalInverse_and_ne_zero {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
+    MvPowerSeries.constantCoeff (PowerSeries.subst q (formalInverse W)) = 0 ∧
+      PowerSeries.subst q (formalInverse W) ≠ 0 :=
+  ⟨PowerSeries.constantCoeff_subst_eq_zero hq (formalInverse W) (constantCoeff_formalInverse W),
+    (W.subst_formalInverse_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)).not.mpr
+      hq0⟩
 
 /-- The denominator of the formal inverse read at a parameter, written out. -/
 theorem subst_formalInverseDenom_eq {σ : Type*} {q : MvPowerSeries σ R}

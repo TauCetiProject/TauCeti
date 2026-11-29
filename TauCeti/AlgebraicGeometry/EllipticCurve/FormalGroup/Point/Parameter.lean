@@ -12,10 +12,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Inverse
 # Parametrized affine points from formal-group parameters
 
 Over a field `KK` equipped with a faithful `MvPowerSeries σ O`-algebra structure (for instance a
-fraction field of the series ring), a nonzero parameter `q : MvPowerSeries σ O` with vanishing
-constant coefficient determines a nonsingular affine point `WeierstrassCurve.thetaPoint` of the
-base-changed curve `WeierstrassCurve.fracCurve W σ KK`, with coordinates `(q / w(q), -1 / w(q))`
-in the `(z, w)`-chart of `WeierstrassCurve.formalW`.
+fraction field of the series ring) such that the base-changed curve
+`WeierstrassCurve.fracCurve W σ KK` has nonzero discriminant, a nonzero parameter
+`q : MvPowerSeries σ O` with vanishing constant coefficient determines a nonsingular affine point
+`WeierstrassCurve.thetaPoint` of `WeierstrassCurve.fracCurve W σ KK`, with coordinates
+`(q / w(q), -1 / w(q))` in the `(z, w)`-chart of `WeierstrassCurve.formalW`.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ in the `(z, w)`-chart of `WeierstrassCurve.formalW`.
   whenever `MvPowerSeries σ O` acts faithfully on `KK`.
 * `WeierstrassCurve.thetaPoint_nonsingular`, `WeierstrassCurve.thetaPoint_eq_some`,
   `WeierstrassCurve.xCoord_thetaPoint`, `WeierstrassCurve.yCoord_thetaPoint`,
-  `WeierstrassCurve.thetaPoint_inj`, and `WeierstrassCurve.thetaPoint_neg`: nonsingularity,
-  affine coordinates, injectivity, and negation of `θ`.
+  `WeierstrassCurve.thetaPoint_inj`, and `WeierstrassCurve.thetaPoint_subst_formalInverse`:
+  nonsingularity, affine coordinates, injectivity, and negation of `θ`.
 
 ## References
 
@@ -48,7 +49,9 @@ Adapted from Michael Stoll's `EllipticCurves` project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0) at commit
 `66889eada51a74c2f5dfb7fb5909b0b5a0a2d96e`,
 `EllipticCurves/WeierstrassFormalGroup/GroupLaw.lean` (`Domain` section), declarations
-`fracCurve`, `thetaPoint`, `thetaPoint_inj`, and `thetaPoint_neg`.
+`fracCurve`, `thetaPoint`, `thetaPoint_inj`, and `thetaPoint_neg` (renamed
+`thetaPoint_subst_formalInverse` here), together with `fracCurve_Δ_ne_zero` generalizing
+`universal_Δ_ne_zero` from the `Universal` section of the same file.
 -/
 
 public section
@@ -128,17 +131,18 @@ theorem fracCurve_Δ (W : WeierstrassCurve O) (σ : Type*) (KK : Type*)
 
 variable (W : WeierstrassCurve O) {σ : Type*}
 
-variable {KK : Type*} [Field KK] [Algebra (MvPowerSeries σ O) KK]
-  [FaithfulSMul (MvPowerSeries σ O) KK]
-
-/-- A curve with nonzero discriminant stays nonsingular over a field on which its series ring
-acts faithfully: `Δ` is carried there by the injective maps `C` and
+/-- A curve with nonzero discriminant stays nonsingular over a commutative ring on which its
+series ring acts faithfully: `Δ` is carried there by the injective maps `C` and
 `algebraMap (MvPowerSeries σ O) KK`. -/
-theorem fracCurve_Δ_ne_zero (hΔ : W.Δ ≠ 0) : (fracCurve W σ KK).Δ ≠ 0 := by
+theorem fracCurve_Δ_ne_zero {KK : Type*} [CommRing KK] [Algebra (MvPowerSeries σ O) KK]
+    [FaithfulSMul (MvPowerSeries σ O) KK] (hΔ : W.Δ ≠ 0) : (fracCurve W σ KK).Δ ≠ 0 := by
   rw [fracCurve_Δ,
     map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective (MvPowerSeries σ O) KK),
     map_ne_zero_iff _ C_injective]
   exact hΔ
+
+variable {KK : Type*} [Field KK] [Algebra (MvPowerSeries σ O) KK]
+  [FaithfulSMul (MvPowerSeries σ O) KK]
 
 /-- The affine coordinates `(q / w(q), -1 / w(q))` of the parametrized point `θ(q)` define a
 nonsingular point of `fracCurve W σ KK`. -/
@@ -231,13 +235,11 @@ theorem thetaPoint_inj (hΔ : (fracCurve W σ KK).Δ ≠ 0)
 The formal inverse was built to be the parameter of the reflected point, so this identifies that
 construction with the group inverse of `fracCurve W`. Both coordinates come out of the two
 readings of the inverse, `ι(q) = -(q * u(q)⁻¹)` and `w(ι(q)) = -(w(q) * u(q)⁻¹)`. -/
-theorem thetaPoint_neg (hΔ : (fracCurve W σ KK).Δ ≠ 0)
+theorem thetaPoint_subst_formalInverse (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     {q : MvPowerSeries σ O} (hq : constantCoeff q = 0) (hq0 : q ≠ 0) :
     W.thetaPoint hΔ
-        (PowerSeries.constantCoeff_subst_eq_zero hq (formalInverse W)
-          (constantCoeff_formalInverse W))
-        ((W.subst_formalInverse_eq_zero_iff
-          (PowerSeries.HasSubst.of_constantCoeff_zero hq)).not.mpr hq0) =
+        (W.constantCoeff_subst_formalInverse_and_ne_zero hq hq0).1
+        (W.constantCoeff_subst_formalInverse_and_ne_zero hq hq0).2 =
       -W.thetaPoint hΔ hq hq0 := by
   classical
   set ρ := algebraMap (MvPowerSeries σ O) KK with hρ
@@ -254,10 +256,7 @@ theorem thetaPoint_neg (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     simpa [← fracCurve_def] using W.algebraMap_subst_formalInverseDenom_eq (T := KK) hs
   have hw0 : ρ (PowerSeries.subst q (formalW W)) ≠ 0 :=
     W.algebraMap_subst_formalW_ne_zero hq hq0
-  have hi : constantCoeff (PowerSeries.subst q (formalInverse W)) = 0 :=
-    PowerSeries.constantCoeff_subst_eq_zero hq (formalInverse W) (constantCoeff_formalInverse W)
-  have hi0 : PowerSeries.subst q (formalInverse W) ≠ 0 :=
-    (W.subst_formalInverse_eq_zero_iff hs).not.mpr hq0
+  have ⟨hi, hi0⟩ := W.constantCoeff_subst_formalInverse_and_ne_zero hq hq0
   rw [W.thetaPoint_eq_some hΔ hi hi0 (W.thetaPoint_nonsingular hΔ hi hi0),
     W.thetaPoint_eq_some hΔ hq hq0 (W.thetaPoint_nonsingular hΔ hq hq0)]
   simp only [Affine.Point.neg_some, Affine.Point.some.injEq]

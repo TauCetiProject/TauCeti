@@ -61,7 +61,8 @@ equation at the substituted parameter rather than at `z`.
   a ring transports along scalar extensions and base change.
 * `WeierstrassCurve.wEquation_of_equation` and `WeierstrassCurve.nonsingular_of_wEquation`: the
   `w`-equation is the Weierstrass equation in the coordinates `z = -x / y`, `w = -1 / y`, and
-  conversely a nonzero solution yields a nonsingular affine point.
+  conversely over a field, a solution with `w ≠ 0` yields a nonsingular affine point when
+  `W.Δ ≠ 0`.
 * `WeierstrassCurve.subst_wEquationRHS`, `WeierstrassCurve.subst_formalW_wEquation`, and
   `WeierstrassCurve.algebraMap_subst_formalW_wEquation`: substituting a series `q` into the
   equation gives the equation at `q`, so `w(q)` solves it there and across any commutative
@@ -115,6 +116,16 @@ in `MvPowerSeries σ R` already *is* that definition. And Stoll's contraction ar
 filtration by total degree, with its private predicate `LowVanish k f` and the lemmas around it,
 is replaced by a unit argument that also drops the hypothesis on the parameter: the difference of
 two solutions is killed by `1 - M`, for a series `M` with nilpotent constant coefficient.
+
+Also from Stoll's `EllipticCurves` project (at the same commit):
+* `nonsingular_of_wEquation` adapts `chord_point_nonsingular` from
+  `EllipticCurves/WeierstrassFormalGroup/ThirdPoint.lean` (`FieldChord` section).
+* `algebraMap_subst_formalW_wEquation` adapts `rho_weierstrass` from
+  `EllipticCurves/WeierstrassFormalGroup/GroupLaw.lean` (`Domain` section).
+* `subst_formalW_ne_zero` (and its faithful-algebra-map companion
+  `algebraMap_subst_formalW_ne_zero`) adapts `subst_wSeries_ne_zero` from
+  `EllipticCurves/WeierstrassFormalGroup/GroupLaw.lean` (`Domain` section), where Stoll's
+  `wSeries` is renamed `formalW` here.
 
 Changes from the AINTLIB source. Its convolution helpers `conv₂` and `conv₃`, and its
 coefficient and truncation lemmas for them, are stated only for `formalW`, although none of
@@ -693,11 +704,9 @@ theorem algebraMap_subst_formalW_ne_zero {σ KK : Type*} [CommRing KK] [IsReduce
     {q : MvPowerSeries σ R} (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
     algebraMap (MvPowerSeries σ R) KK (PowerSeries.subst q (formalW W)) ≠ 0 := by
   have hinj := FaithfulSMul.algebraMap_injective (MvPowerSeries σ R) KK
+  let := isReduced_of_injective (algebraMap (MvPowerSeries σ R) KK) hinj
   rw [ne_eq, W.algebraMap_subst_formalW_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)]
-  intro h
-  have hpow : algebraMap (MvPowerSeries σ R) KK q ^ 3 = 0 := by
-    rw [← map_pow, h, map_zero]
-  exact hq0 (hinj ((eq_zero_of_pow_eq_zero hpow).trans (map_zero _).symm))
+  exact pow_ne_zero 3 hq0
 
 /-! ### Base change
 

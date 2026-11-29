@@ -309,21 +309,11 @@ theorem subst_pair_formalW_formalAdd (h₁ : constantCoeff q₁ = 0) (h₂ : con
       -(subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) (formalW W) *
         subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
           (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
-  have hT : HasSubst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_subst_pair_formalThirdRoot W h₁ h₂
-  have hfam : (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalAdd W)) =
+  rw [show (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalAdd W)) =
       fun _ : Unit ↦ subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-          (formalInverse W) :=
-    funext fun _ ↦ subst_pair_formalAdd W h₁ h₂
-  -- `PowerSeries.subst` *is* the `Unit`-indexed `MvPowerSeries.subst` by definition, so the
-  -- middle step is `rfl`; it is needed because `subst_formalInverse_formalW` is stated in the
-  -- univariate spelling while `subst_comp_subst_apply` produces the multivariable one.
-  rw [hfam, ← subst_comp_subst_apply (hasSubst_of_constantCoeff_zero
-    fun _ ↦ constantCoeff_formalInverse W) hT,
-    show subst (fun _ : Unit ↦ formalInverse W) (formalW W) =
-      PowerSeries.subst (formalInverse W) (formalW W) from rfl,
-    subst_formalInverse_formalW, ← coe_substAlgHom hT]
-  simp only [map_neg, map_mul]
+        (formalInverse W) from funext fun _ ↦ subst_pair_formalAdd W h₁ h₂]
+  exact W.subst_formalW_subst_formalInverse
+    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
 
 /-- The denominator of the formal inverse, read at the third root `z₃(q₁, q₂)`, is still a unit:
 it times its `invOfUnit` is `1`. -/
@@ -332,12 +322,9 @@ theorem subst_pair_formalInverseDenom_mul (h₁ : constantCoeff q₁ = 0)
     subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
         (formalInverseDenom W) *
         subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-          (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 1 := by
-  have hT : HasSubst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_subst_pair_formalThirdRoot W h₁ h₂
-  have h := congrArg (substAlgHom hT) (mul_invOfUnit_formalInverseDenom W)
-  simp only [map_mul, map_one] at h
-  simpa only [coe_substAlgHom hT] using h
+          (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 1 :=
+  W.subst_formalInverseDenom_mul
+    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
 
 /-- The denominator of the formal inverse, read at the third root, written out:
 `u(z₃) = 1 - a₁ z₃ - a₃ w(z₃)`. -/
@@ -347,18 +334,9 @@ theorem subst_pair_formalInverseDenom_eq (h₁ : constantCoeff q₁ = 0)
         (formalInverseDenom W) =
       1 - C W.a₁ * subst (pairSubstitution q₁ q₂) (formalThirdRoot W) -
         C W.a₃ * subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
-            (formalW W) := by
-  have hT : HasSubst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_subst_pair_formalThirdRoot W h₁ h₂
-  rw [formalInverseDenom_def, ← coe_substAlgHom hT]
-  simp only [map_sub, map_one, map_mul]
-  rw [coe_substAlgHom hT]
-  -- `PowerSeries O` *is* `MvPowerSeries Unit O`, but the two namespaces name the constant and the
-  -- variable differently, and `subst_C`/`subst_X` are stated in the multivariable spelling. The
-  -- two identifications are `rfl`; there is no rewrite that reaches them, because the goal is
-  -- already syntactically in the univariate spelling.
-  simp only [show (PowerSeries.C : O →+* PowerSeries O) = MvPowerSeries.C from rfl,
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl, subst_C, subst_X hT]
+            (formalW W) :=
+  W.subst_formalInverseDenom_eq
+    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
 
 /-- The addition series at the pair, written out: `F(q₁, q₂) = -(z₃ * u(z₃)⁻¹)`. -/
 theorem subst_pair_formalAdd_eq (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoeff q₂ = 0) :
@@ -367,14 +345,9 @@ theorem subst_pair_formalAdd_eq (h₁ : constantCoeff q₁ = 0) (h₂ : constant
           (formalThirdRoot W) *
         subst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W))
           (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
-  have hT : HasSubst (fun _ : Unit ↦ subst (pairSubstitution q₁ q₂) (formalThirdRoot W)) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_subst_pair_formalThirdRoot W h₁ h₂
-  rw [subst_pair_formalAdd W h₁ h₂, formalInverse_def, ← coe_substAlgHom hT]
-  simp only [map_neg, map_mul]
-  -- as above: `PowerSeries.X` and `MvPowerSeries.X ()` are the same term, and `subst_X` is
-  -- stated for the latter.
-  rw [coe_substAlgHom hT,
-    show (PowerSeries.X : PowerSeries O) = MvPowerSeries.X () from rfl, subst_X hT]
+  rw [subst_pair_formalAdd W h₁ h₂]
+  exact W.subst_formalInverse_eq
+    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_subst_pair_formalThirdRoot W h₁ h₂))
 
 /-! ### The chord data at the pair, read from either point -/
 
