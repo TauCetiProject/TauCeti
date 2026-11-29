@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
 # The Hilbert–Schmidt inner product
@@ -40,7 +41,7 @@ the diagonal it is the square of the Frobenius seminorm
   and `⟪A, A⟫_HS = ‖A‖_HS²`.
 * `ContinuousLinearMap.hilbertSchmidtInner_adjoint_right`: `⟪A, B†⟫_HS = tr (B ∘ A)`.
 * `ContinuousLinearMap.sq_hilbertSchmidtNorm_sub_adjoint`:
-  `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 tr (A²)`.
+  `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`, over `ℝ` or `ℂ`.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
 -/
@@ -207,18 +208,35 @@ theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W
 
 end Adjoint
 
-/-- **The antisymmetric part of an operator.** For `A` on a finite-dimensional real inner product
-space, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 tr (A²)`. -/
-theorem sq_hilbertSchmidtNorm_sub_adjoint (A : W →L[ℝ] W) :
+section RCLike
+
+variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
+  [FiniteDimensional 𝕜 X] [CompleteSpace X]
+
+/-- **The antisymmetric part of an operator.** For `A` on a finite-dimensional inner product space
+over `𝕜 = ℝ` or `ℂ`, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`. -/
+theorem sq_hilbertSchmidtNorm_sub_adjoint (A : X →L[𝕜] X) :
     (A - adjoint A).hilbertSchmidtNorm ^ 2 =
-      2 * A.hilbertSchmidtNorm ^ 2 - 2 * LinearMap.trace ℝ W (A ∘L A).toLinearMap := by
-  have h := hilbertSchmidtInner_comm (adjoint A) A
-  rw [← hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
-    ← hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, hilbertSchmidtInner_sub_left,
-    hilbertSchmidtInner_sub_right, hilbertSchmidtInner_sub_right, h,
-    hilbertSchmidtInner_adjoint_right,
-    hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (adjoint A), hilbertSchmidtNorm_adjoint,
-    hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
-  ring
+      2 * A.hilbertSchmidtNorm ^ 2 - 2 * RCLike.re (LinearMap.trace 𝕜 X (A ∘L A).toLinearMap) := by
+  set b := stdOrthonormalBasis 𝕜 X
+  -- In each basis direction, `⟪A bᵢ, A† bᵢ⟫ = ⟪A (A bᵢ), bᵢ⟫` has the real part of the `i`-th
+  -- diagonal coefficient of `A²`.
+  have hdiag (i) : RCLike.re ⟪A (b i), adjoint A (b i)⟫_𝕜 = RCLike.re ⟪b i, A (A (b i))⟫_𝕜 := by
+    rw [adjoint_inner_right, inner_re_symm]
+  calc (A - adjoint A).hilbertSchmidtNorm ^ 2
+      = ∑ i, (‖A (b i)‖ ^ 2 - 2 * RCLike.re ⟪A (b i), adjoint A (b i)⟫_𝕜 +
+          ‖adjoint A (b i)‖ ^ 2) := by
+        simp only [sq_hilbertSchmidtNorm_eq_sum _ b, sub_apply, norm_sub_sq (𝕜 := 𝕜)]
+    _ = A.hilbertSchmidtNorm ^ 2 - 2 * ∑ i, RCLike.re ⟪b i, A (A (b i))⟫_𝕜 +
+          (adjoint A).hilbertSchmidtNorm ^ 2 := by
+        simp only [sq_hilbertSchmidtNorm_eq_sum _ b, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+          Finset.mul_sum, hdiag]
+    _ = 2 * A.hilbertSchmidtNorm ^ 2 -
+          2 * RCLike.re (LinearMap.trace 𝕜 X (A ∘L A).toLinearMap) := by
+        simp only [hilbertSchmidtNorm_adjoint, LinearMap.trace_eq_sum_inner _ b, map_sum, coe_coe,
+          comp_apply]
+        ring
+
+end RCLike
 
 end ContinuousLinearMap

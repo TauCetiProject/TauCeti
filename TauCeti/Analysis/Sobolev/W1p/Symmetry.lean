@@ -17,8 +17,9 @@ weak derivatives of `u` itself, so the commutation of weak derivatives
 (`TauCeti.HasWeakLineDerivOn.comm`) applies to them: if `∂_y u` has a weak derivative `G` in the
 direction `w`, then `∂_w u` has the same weak derivative `G` in the direction `y`. Tested against
 a test function `ψ`, the first weak derivatives of `u` pair symmetrically with those of `ψ`:
-`∫ (∂_v ψ) ∂_w u = ∫ (∂_w ψ) ∂_v u`, as both equal `-∫ (∂_v ∂_w ψ) u`. Both sides are continuous
-in `ψ` for the `W^{1,q}` norm, so the symmetry extends from test functions to `W^{1,q}_0(Ω)`.
+`∫ (∂_v ψ) ∂_w u = ∫ (∂_w ψ) ∂_v u`, as both equal `-∫ (∂_v ∂_w ψ) u`. When `p` and `q` are Hölder
+conjugate, both sides are continuous in `ψ` for the `W^{1,q}` norm, so the symmetry extends from
+test functions to `W^{1,q}_0(Ω)`.
 
 ## Main declarations
 
@@ -31,8 +32,8 @@ in `ψ` for the `W^{1,q}` norm, so the symmetry extends from test functions to `
 * `TauCeti.W1p.integral_lineDeriv_smul_inner_gradient_comm`: first derivatives of a test function
   and of a `W^{1,p}` function pair symmetrically.
 * `TauCeti.W1p.setIntegral_inner_gradient_mul_inner_gradient_comm`: the same symmetry for the first
-  derivatives of `f ∈ W^{1,p}(Ω)` and `g ∈ W^{1,q}_0(Ω)`, `∫ ∂_v f ∂_w g = ∫ ∂_w f ∂_v g`, by
-  density of test functions in `W^{1,q}_0(Ω)`.
+  derivatives of `f ∈ W^{1,p}(Ω)` and `g ∈ W^{1,q}_0(Ω)` with Hölder conjugate `p` and `q`,
+  `∫ ∂_v f ∂_w g = ∫ ∂_w f ∂_v g`, by density of test functions in `W^{1,q}_0(Ω)`.
 -/
 
 public section
@@ -43,8 +44,12 @@ open MeasureTheory TopologicalSpace
 open scoped InnerProductSpace Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [MeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {Ω : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
+
+section OpensMeasurable
+
+variable [OpensMeasurableSpace E]
 
 /-- The weak line derivative of `u ∈ W^{1,p}(Ω)` in the direction `z` is `⟪∇u, z⟫`. -/
 theorem W1p.hasWeakLineDerivOn_inner_gradient (U : W1p μ Ω p) (z : E) :
@@ -88,6 +93,8 @@ theorem W1p.integral_lineDeriv_smul_inner_gradient_comm (U : W1p μ Ω p) (ψ : 
   simp_rw [TestFunction.lineDeriv_lineDerivOp_comm ψ v w]
   rw [h v w, neg_neg]
 
+end OpensMeasurable
+
 open LineDeriv in
 /-- **Symmetric pairing of first weak derivatives.** For `f ∈ W^{1,p}(Ω)`, `g ∈ W^{1,q}_0(Ω)`
 with Hölder conjugate exponents and directions `v`, `w`, `∫_Ω ∂_v f ∂_w g = ∫_Ω ∂_w f ∂_v g`. On the
@@ -121,8 +128,7 @@ theorem W1p.setIntegral_inner_gradient_mul_inner_gradient_comm [BorelSpace E] {q
     refine integral_congr_ae ?_
     filter_upwards [W1p.gradient_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := q) φ ▸
       gradientTestFunctionLp_apply_ae (mu := μ) q φ] with x hx
-    rw [hx, TestFunction.lineDeriv_eq_fderiv, smul_eq_mul, mul_comm, _root_.gradient,
-      InnerProductSpace.toDual_symm_apply]
+    rw [hx, TestFunction.lineDeriv_eq_fderiv, smul_eq_mul, mul_comm, inner_gradient_left]
   simp only [Set.mem_ofPred_eq, hφ]
   exact W1p.integral_lineDeriv_smul_inner_gradient_comm f φ w v
 
