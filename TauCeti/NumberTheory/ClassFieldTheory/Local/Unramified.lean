@@ -100,7 +100,7 @@ theorem frobeniusCharacter_frobenius :
     Group.Abelianization.equivOfComm_symm_apply, Group.Abelianization.lift_apply_of,
     MonoidHom.id_apply,
     zmodMulEquivOfGenerator_symm_apply_generator]
-  simpa using ZMod.toRatAddCircle_natCast (Module.finrank K L) 1
+  exact ZMod.toRatAddCircle_one _
 
 /-- The Frobenius character detects every element of the abelianized Galois group. -/
 theorem injective_frobeniusCharacter : Function.Injective (frobeniusCharacter K L) := by
