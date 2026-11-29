@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz
 import TauCeti.NumberTheory.Chebyshev.Mertens.WeightedTail
-import TauCeti.NumberTheory.Chebyshev.WeightedError
 
 /-!
 # The conductor-one Riesz remainder from the prime number theorem
@@ -42,9 +41,7 @@ theorem rieszRemainder_one_eq_neg_mul_integral_psi_sub_div_sq {y : ℝ} (hy : 0 
   have hIcc : Finset.Icc 1 ⌊y⌋₊ = Finset.Ioc 0 ⌊y⌋₊ := by
     simpa only [zero_add] using Finset.Icc_add_one_left_eq_Ioc 0 ⌊y⌋₊
   rw [rieszSum_eq_sum_mul_sub_sum_of_mem_Icc _ hfloor, hIcc]
-  have hpsi : ψ y = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, Λ n := by
-    rw [Chebyshev.psi_eq_sum_Icc, ← Finset.add_sum_Ioc_eq_sum_Icc (Nat.zero_le _)]
-    simp
+  have hpsi : ψ y = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, Λ n := rfl
   have hψ := congrArg Complex.ofReal hpsi
   have h := congrArg Complex.ofReal
     (Chebyshev.sum_vonMangoldt_div_eq_log_sub_eulerMascheroniConstant_add hy)

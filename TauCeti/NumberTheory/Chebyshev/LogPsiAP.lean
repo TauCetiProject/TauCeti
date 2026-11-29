@@ -93,7 +93,8 @@ theorem logPsiAP_eq_psiAP_div_add_integral (q : ℕ) (a : ZMod q) (x : ℝ) :
 
 /-- If `E(t) = psiAP q a t - c * t` is absolutely integrable against `dt/t²` above one,
 then for `x > 0` the logarithmic sum equals `c * log x` plus the constant
-`c + ∫ t in Ioi 1, E(t) / t²` and the endpoint error, less the weighted tail.
+`c + ∫ t in Ioi 1, E(t) / t²` and the normalized endpoint error `E(x) / x`,
+less the weighted tail.
 At level one this is the transfer used by Ramaré (2013). -/
 theorem logPsiAP_eq_mul_log_add_sub_integral {q : ℕ} {a : ZMod q} {c x : ℝ} (hx : 0 < x)
     (h : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - c * t) / t ^ 2) (Ioi 1)) :
