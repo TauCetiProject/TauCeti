@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Comp
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -153,6 +156,25 @@ end MeasureTheory.Measure
 namespace TauCeti
 
 open MeasureTheory
+open scoped ContDiff
+
+/-- Dilation of the argument of a real differentiable function by a positive factor `L⁻¹`
+rescales its squared derivative integral by the same factor. -/
+theorem integral_deriv_sq_comp_div {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
+    {L : ℝ} (hLp : 0 < L) :
+    (∫ x, deriv (fun y ↦ φ (y / L)) x ^ 2) = (∫ x, deriv φ x ^ 2) / L := by
+  have hd (x : ℝ) : deriv (fun y ↦ φ (y / L)) x = deriv φ (x / L) / L := by
+    have h := ((hφ.differentiable one_ne_zero (x / L)).hasDerivAt.comp x
+      ((hasDerivAt_id x).div_const L)).deriv
+    simpa only [Function.comp_def, div_eq_mul_inv, id_eq, one_mul] using h
+  have hp (x : ℝ) :
+      deriv (fun y ↦ φ (y / L)) x ^ 2 = L⁻¹ ^ 2 * deriv φ (x / L) ^ 2 := by
+    rw [hd, div_eq_mul_inv, mul_pow, mul_comm]
+  simp_rw [hp]
+  rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
+    abs_of_pos hLp, smul_eq_mul]
+  field_simp
+
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]

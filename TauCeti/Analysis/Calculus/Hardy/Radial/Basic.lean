@@ -18,6 +18,10 @@ For a compactly supported real C¹ function, the square of its derivative with w
 r^(n-1) controls the square of the function with weight r^(n-3), with the Hardy constant
 ((n-2)/2)^2. The square completion only uses integer powers and allows a nonzero value at
 the origin. This is the radial estimate in the stability calculation for cones.
+
+## References
+
+* O. Chodosh, *Introduction to minimal surfaces*, Proposition 26.1.
 -/
 
 public section
@@ -27,24 +31,12 @@ open scoped ContDiff
 
 namespace TauCeti
 
-private theorem hasCompactSupport_pow_mul_sq {f : ℝ → ℝ} (hfc : HasCompactSupport f)
-    (m : ℕ) : HasCompactSupport (fun r : ℝ ↦ r ^ m * f r ^ 2) := by
-  apply hfc.mono'
-  intro r hr
-  by_contra hr'
-  have hz : f r = 0 := (notMem_tsupport_iff_eventuallyEq.1 hr').eq_of_nhds
-  exact hr (by simp [hz])
-
 private theorem integral_radial_hardy_cross_integrable {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
     (hfc : HasCompactSupport f) (m : ℕ) :
     Integrable (fun r : ℝ ↦ r ^ (m + 1) * f r * deriv f r) := by
   refine (((continuous_id.pow (m + 1)).mul hf.continuous).mul
     (hf.continuous_deriv le_rfl)).integrable_of_hasCompactSupport ?_
-  apply hfc.deriv.mono'
-  intro r hr
-  by_contra hr'
-  have hz : deriv f r = 0 := (notMem_tsupport_iff_eventuallyEq.1 hr').eq_of_nhds
-  exact hr (by simp [hz])
+  exact hfc.deriv.mul_left (f := fun r : ℝ ↦ r ^ (m + 1) * f r)
 
 private theorem integral_radial_hardy_cross {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
     (hfc : HasCompactSupport f) (m : ℕ) :
@@ -61,10 +53,14 @@ private theorem integral_radial_hardy_cross {f : ℝ → ℝ} (hf : ContDiff ℝ
   have hc : ContDiff ℝ 1 (fun x ↦ x ^ (m + 1) * f x ^ 2) :=
     (contDiff_id.pow _).mul (hf.pow _)
   have hs : HasCompactSupport (fun x ↦ x ^ (m + 1) * f x ^ 2) :=
-    hasCompactSupport_pow_mul_sq hfc (m + 1)
+    (HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 1))
+      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
+        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)))
   have hiA : Integrable (fun r ↦ r ^ m * f r ^ 2) :=
     ((continuous_id.pow m).mul (hf.continuous.pow 2)).integrable_of_hasCompactSupport
-      (hasCompactSupport_pow_mul_sq hfc m)
+      ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ m)
+      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
+        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
   have hiB : Integrable (fun r ↦ r ^ (m + 1) * f r * deriv f r) :=
     integral_radial_hardy_cross_integrable hf hfc m
   have h := hs.integral_Ioi_deriv_eq hc 0
@@ -86,10 +82,14 @@ theorem radialHardy_weighted_remainder {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
   let D := fun r : ℝ ↦ r ^ (m + 2) * deriv f r ^ 2
   have hfd := hf.continuous_deriv le_rfl
   have hiA : Integrable A := ((continuous_id.pow m).mul (hf.continuous.pow 2)
-    ).integrable_of_hasCompactSupport (hasCompactSupport_pow_mul_sq hfc m)
+    ).integrable_of_hasCompactSupport ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ m)
+      (show HasCompactSupport (fun r : ℝ ↦ (f) r ^ 2) from
+        hfc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
   have hiB : Integrable B := integral_radial_hardy_cross_integrable hf hfc m
   have hiD : Integrable D := ((continuous_id.pow (m + 2)).mul (hfd.pow 2)
-    ).integrable_of_hasCompactSupport (hasCompactSupport_pow_mul_sq hfc.deriv (m + 2))
+    ).integrable_of_hasCompactSupport ((HasCompactSupport.mul_left (f := fun r : ℝ ↦ r ^ (m + 2))
+      (show HasCompactSupport (fun r : ℝ ↦ (deriv f) r ^ 2) from
+        hfc.deriv.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))))
   have hsq (r : ℝ) :
       r ^ m * (r * deriv f r + a * f r) ^ 2 = (D r + (2 * a) * B r) + a ^ 2 * A r := by
     dsimp only [A, B, D]

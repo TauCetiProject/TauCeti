@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Hardy.Radial
+public import TauCeti.Analysis.Calculus.Hardy.Radial.Basic
+import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -120,21 +121,6 @@ private theorem radialLogProfile_remainder (m : ℕ) {g : ℝ → ℝ} (hg : Con
   change r ^ m * (r * deriv (radialLogProfile a g) r + a * radialLogProfile a g r) ^ 2 =
     r ^ m * radialLogProfile a (deriv g) r ^ 2
   rw [radialLogProfile_deriv_add (a := a) hg hr', radialLogProfile, ite_eq_left hr']
-
-private theorem integral_deriv_sq_comp_div {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
-    {L : ℝ} (hLp : 0 < L) :
-    (∫ x, deriv (fun y ↦ φ (y / L)) x ^ 2) = (∫ x, deriv φ x ^ 2) / L := by
-  have hd (x : ℝ) : deriv (fun y ↦ φ (y / L)) x = deriv φ (x / L) / L := by
-    have h := ((hφ.differentiable one_ne_zero (x / L)).hasDerivAt.comp x
-      ((hasDerivAt_id x).div_const L)).deriv
-    simpa only [Function.comp_def, div_eq_mul_inv, id_eq, one_mul] using h
-  have hp (x : ℝ) :
-      deriv (fun y ↦ φ (y / L)) x ^ 2 = L⁻¹ ^ 2 * deriv φ (x / L) ^ 2 := by
-    rw [hd, div_eq_mul_inv, mul_pow, mul_comm]
-  simp_rw [hp]
-  rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
-    abs_of_pos hLp, smul_eq_mul]
-  field_simp
 
 /-- The radial Hardy constant is sharp for smooth tests supported away from zero. -/
 theorem exists_smooth_radialHardy_weighted_lt {m : ℕ} {c : ℝ} (hc : ((m + 1 : ℝ) / 2) ^ 2 < c) :
