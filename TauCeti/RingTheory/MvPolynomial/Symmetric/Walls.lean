@@ -5,26 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.GroupTheory.Perm.ProdCongr
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+
+import Mathlib.Algebra.MvPolynomial.Funext
 
 /-!
 # Antisymmetric polynomials vanishing on the walls
 
 Let `Φ` be a finite type and consider the variables `X (τ, i)` of `MvPolynomial (Φ × Fin N) R`,
-for `τ : Φ` and `i : Fin N`. Fix `p : ℕ`. The Weyl group of the Levi subgroup
-`∏_τ (GL_p × GL_(N - p))` of `∏_τ GL_N` is the group `MvPolynomial.leviWeylGroup Φ N p` of the
-permutations of the variables that preserve each label `τ` and each of the two blocks `i < p` and
-`p ≤ i`. Let `Δ = ∏_τ ∏_{i < j} (X (τ, j) - X (τ, i))` be the product over `τ` of the Vandermonde
+for `τ : Φ` and `i : Fin N`. The group `MvPolynomial.leviWeylGroup Φ N p` consists of permutations
+of the variables that preserve each label `τ` and each of the two blocks `i < p` and `p ≤ i`.
+For `p ≤ N`, it is the Weyl group of the Levi subgroup `∏_τ (GL_p × GL_(N - p))` of `∏_τ GL_N`.
+For `N < p`, the first block has size `N` and the second is empty.
+Let `Δ = ∏_τ ∏_{i < j} (X (τ, j) - X (τ, i))` be the product over `τ` of the Vandermonde
 products, homogeneous of degree `D = |Φ| · N (N - 1) / 2`.
 
 Over a domain in which `2 ≠ 0`, a homogeneous polynomial `P` of degree `D + 1` that is
 antisymmetric under the Levi Weyl group (`rename w P = sign w • P`) and that, for each `τ`,
 vanishes on one non-compact wall `X (τ, a) = X (τ, b)` with `a < p ≤ b` (for instance the simple
 non-compact wall `X (τ, p - 1) = X (τ, p)`), is `Δ` times a linear form
-`∑_τ (α τ · ∑_{i < p} X (τ, i) + β τ · ∑_{p ≤ i} X (τ, i))`. Vanishing on the wall is stated as
-divisibility by `X (τ, b) - X (τ, a)`, which is equivalent by `MvPolynomial.X_sub_X_dvd_iff`.
+`∑_τ (α τ · ∑_{i < p} X (τ, i) + β τ · ∑_{p ≤ i} X (τ, i))`. The algebraic theorem assumes
+divisibility by `X (τ, b) - X (τ, a)`. Over `ℝ`, this follows from vanishing on a nonempty
+relatively open subset of the wall.
 
 The route: the Weyl group carries the given wall to every non-compact wall `X (τ, i) = X (τ, j)`
 with `i < p ≤ j`, and antisymmetry under the transpositions inside a block makes `P` vanish on the
@@ -36,7 +41,7 @@ trivial and `(X 1 - X 0) * (X 0 + 1)` vanishes on the wall but is not `Δ` times
 
 ## Main definitions
 
-* `MvPolynomial.leviWeylGroup Φ N p`: the Weyl group of the Levi subgroup `∏_τ (GL_p × GL_(N - p))`.
+* `MvPolynomial.leviWeylGroup Φ N p`: the permutations preserving the labels and blocks.
 * `MvPolynomial.leviBlockForm N p α β`: the linear form with coefficient `α τ` on the variables
   `X (τ, i)` with `i < p` and `β τ` on those with `p ≤ i`.
 
@@ -49,8 +54,10 @@ trivial and `(X 1 - X 0) * (X 0 + 1)` vanishes on the wall but is not `Δ` times
 * `MvPolynomial.exists_eq_leviBlockForm`: the linear forms invariant under the Levi Weyl group are
   the block forms; `MvPolynomial.rename_leviBlockForm` is the converse.
 * `MvPolynomial.exists_eq_prod_vandermonde_mul_leviBlockForm`: an antisymmetric homogeneous
-  polynomial of degree `D + 1` vanishing on a non-compact wall for each `τ` is `Δ` times a block
-  form.
+  polynomial of degree `D + 1` divisible by a non-compact wall factor for each `τ` is `Δ` times a
+  block form.
+* `MvPolynomial.exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn`: the real factorization
+  from vanishing on a nonempty relatively open piece of a non-compact wall for each `τ`.
 -/
 
 public section
@@ -64,9 +71,9 @@ section CommSemiring
 variable {Φ : Type*} {N p : ℕ}
 
 variable (Φ N p) in
-/-- The Weyl group of the Levi subgroup `∏_τ (GL_p × GL_(N - p))` of `∏_τ GL_N`, acting on the
-variables `(τ, i)`: the permutations that preserve each label `τ` and each of the blocks `i < p`
-and `p ≤ i`. -/
+/-- The permutations of `(τ, i)` that preserve each label `τ` and each block `i < p` and `p ≤ i`.
+For `p ≤ N`, this is the Weyl group of the Levi subgroup `∏_τ (GL_p × GL_(N - p))` of `∏_τ GL_N`.
+For `N < p`, the first block has size `N` and the second is empty. -/
 def leviWeylGroup : Subgroup (Perm (Φ × Fin N)) where
   carrier := {w | ∀ v, (w v).1 = v.1 ∧ (((w v).2 : ℕ) < p ↔ (v.2 : ℕ) < p)}
   mul_mem' hw hw' v := ⟨(hw _).1.trans (hw' v).1, (hw _).2.trans (hw' v).2⟩
@@ -262,12 +269,51 @@ theorem exists_eq_prod_vandermonde_mul_leviBlockForm [DecidableEq Φ] (h2 : (2 :
 
 end CommRing
 
-/-- The check case of the roadmap: for `|Φ| = 1`, `N = 2` and `p = 1` the Weyl group is trivial
-and a quadratic form vanishing on the wall `X 0 = X 1` is `(X 1 - X 0) * (α X 0 + β X 1)`. -/
-example {K : Type*} [Field K] [CharZero K] {P : MvPolynomial (Unit × Fin 2) K}
-    (hP : P.IsHomogeneous 2) (hwall : X ((), 1) - X ((), 0) ∣ P) :
-    ∃ α β : K, P = (X ((), 1) - X ((), 0)) * (C α * X ((), 0) + C β * X ((), 1)) := by
-  obtain ⟨α, β, h⟩ := exists_eq_prod_vandermonde_mul_leviBlockForm (p := 1) two_ne_zero hP
+/-- A real homogeneous polynomial of degree `|Φ| · N (N - 1) / 2 + 1`, antisymmetric under the
+Levi Weyl group, is a Vandermonde product times a block form if for each label it vanishes on a
+nonempty relatively open subset of a non-compact wall, for example the simple wall at `p`. -/
+theorem exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn {Φ : Type*} [Fintype Φ]
+    [DecidableEq Φ] {N p : ℕ} {P : MvPolynomial (Φ × Fin N) ℝ}
+    (hP : P.IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2) + 1))
+    (hanti : ∀ w ∈ leviWeylGroup Φ N p, rename w P = Perm.sign w • P)
+    (hwall : ∀ τ, ∃ a b : Fin N, (a : ℕ) < p ∧ p ≤ (b : ℕ) ∧
+      ∃ U : Set {x : (Φ × Fin N) → ℝ // x (τ, b) = x (τ, a)},
+        IsOpen U ∧ U.Nonempty ∧ ∀ x ∈ U, eval x.val P = 0) :
+    ∃ α β : Φ → ℝ,
+      P = (∏ τ : Φ, ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i))) * leviBlockForm N p α β := by
+  classical
+  refine exists_eq_prod_vandermonde_mul_leviBlockForm two_ne_zero hP hanti fun τ ↦ ?_
+  obtain ⟨a, b, ha, hb, U, hU, ⟨z, hz⟩, hzero⟩ := hwall τ
+  refine ⟨a, b, ha, hb, X_sub_X_dvd_iff.2 ?_⟩
+  have hab : (τ, a) ≠ (τ, b) := by
+    intro h
+    have : a = b := congrArg Prod.snd h
+    subst b
+    omega
+  -- Copy the coordinate at `a` to the coordinate at `b` to map onto the wall.
+  let f (x : (Φ × Fin N) → ℝ) : {x : (Φ × Fin N) → ℝ // x (τ, b) = x (τ, a)} :=
+    ⟨Function.update x (τ, b) (x (τ, a)), by simp [Function.update_of_ne hab]⟩
+  have hf : Continuous f :=
+    (continuous_id.update (τ, b) (continuous_apply (τ, a))).subtype_mk _
+  have hfz : f z.val = z := Subtype.ext (by simp [f, ← z.property])
+  -- The preimage of the open wall piece contains a box with infinite sides.
+  have hzpre : z.val ∈ f ⁻¹' U := by simpa only [Set.mem_preimage, hfz] using hz
+  have hpre := (hU.preimage hf).mem_nhds hzpre
+  rw [nhds_pi, Filter.mem_pi] at hpre
+  obtain ⟨I, _, s, hs, hsU⟩ := hpre
+  refine funext_set s (fun i ↦ infinite_of_mem_nhds (z.val i) (hs i)) fun x hx ↦ ?_
+  have hcomp : x ∘ Function.update id (τ, b) (τ, a) = (f x).val := by
+    simpa only [Function.comp_id] using Function.comp_update x id (τ, b) (τ, a)
+  rw [eval_rename, map_zero, hcomp]
+  exact hzero _ (hsU fun i _ ↦ hx i (Set.mem_univ i))
+
+/-- For `|Φ| = 1`, `N = 2` and `p = 1`, a quadratic form vanishing on a nonempty open piece
+of the wall `X 0 = X 1` is `(X 1 - X 0) * (α X 0 + β X 1)`. -/
+example {P : MvPolynomial (Unit × Fin 2) ℝ} (hP : P.IsHomogeneous 2)
+    {U : Set {x : (Unit × Fin 2) → ℝ // x ((), 1) = x ((), 0)}}
+    (hU : IsOpen U) (hUne : U.Nonempty) (hwall : ∀ x ∈ U, eval x.val P = 0) :
+    ∃ α β : ℝ, P = (X ((), 1) - X ((), 0)) * (C α * X ((), 0) + C β * X ((), 1)) := by
+  obtain ⟨α, β, h⟩ := exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn (p := 1) hP
     (fun w hw ↦ by
       obtain rfl : w = 1 := Equiv.ext fun v ↦ Prod.ext (hw v).1 <| Fin.ext <| by
         have := (hw v).2
@@ -276,7 +322,7 @@ example {K : Type*} [Field K] [CharZero K] {P : MvPolynomial (Unit × Fin 2) K}
         simp only [Perm.one_apply]
         omega
       simp)
-    fun _ ↦ ⟨0, 1, by simp, by simp, hwall⟩
+    fun τ ↦ by cases τ; exact ⟨0, 1, by simp, by simp, U, hU, hUne, hwall⟩
   refine ⟨α (), β (), ?_⟩
   rw [h]
   congr 1
