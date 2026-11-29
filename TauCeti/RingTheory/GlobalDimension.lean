@@ -113,8 +113,11 @@ private theorem exists_restrictScalars_iso_shrink_quotient [Small.{v} R]
   have hg : Function.Surjective g := fun y ↦ by
     obtain ⟨x, rfl⟩ := hq y
     refine ⟨Shrink.ringEquiv R x, ?_⟩
-    change (Shrink.ringEquiv R).symm (Shrink.ringEquiv R x) • q 1 = q x
-    rw [RingEquiv.symm_apply_apply, ← map_smul, smul_eq_mul, mul_one]
+    -- `g` sends `r` to `r • q 1`, and `r` acts on `Y` through `(Shrink.ringEquiv R).symm`.
+    refine (LinearMap.toSpanSingleton_apply R Y' (q 1) _).trans
+      ((ModuleCat.restrictScalars.smul_def' ((Shrink.ringEquiv.{v} R).symm : R →+* Shrink.{v} R)
+        (Shrink.ringEquiv R x) (q 1)).trans ?_)
+    rw [RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply, ← map_smul, smul_eq_mul, mul_one]
   exact ⟨LinearMap.ker g,
     ⟨((Shrink.linearEquiv.{v} R _).trans (g.quotKerEquivOfSurjective hg)).toModuleIso.symm⟩⟩
 
@@ -143,11 +146,11 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n 
   obtain ⟨I', ⟨j⟩⟩ := exists_restrictScalars_iso_shrink_quotient q
     ((ModuleCat.epi_iff_surjective q).mp this)
   have := h I'
-  -- The functor of `F.symm.trans E` is restriction of scalars after the inverse of `F`.
-  let j' : ModuleCat.of R (Shrink.{v} (R ⧸ I')) ≅
-      (F.symm.trans E).functor.obj (Limits.cokernel I.arrow) := j.symm
-  exact ((F.symm.trans E).hasProjectiveDimensionLT_functor_obj_iff _ _).mp
-    (hasProjectiveDimensionLT_of_iso j' (n + 1))
+  -- Transport along `F.symm`, then along `E`, whose functor is restriction of scalars.
+  refine (F.symm.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp
+    ((E.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp ?_)
+  rw [Equivalence.symm_functor, ModuleCat.restrictScalarsEquivalenceOfRingEquiv_functor]
+  exact hasProjectiveDimensionLT_of_iso j.symm (n + 1)
 
 /-- **The global dimension is detected on finite and on cyclic modules.** For a natural number
 `n`, the following are equivalent: the global dimension of `R` is at most `n`; every finite

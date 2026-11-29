@@ -15,8 +15,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Baer.Ext
 
 A cyclic module over a preadditive category `C` is a quotient of a representable. The global
 dimension of `ModCat.{v} C` is at most `n` exactly when every cyclic module has projective
-dimension at most `n`. The proof bounds every injective dimension by the `Ext` form of Baer's
-criterion in `TauCeti.CategoryTheory.Preadditive.ModCat.Baer.Ext`.
+dimension at most `n` (`TauCeti.ModCat.globalDimension_le_iff_cyclic`). For modules over a
+ring this is Auslander's bound of the global dimension by the cyclic modules `R ⧸ I`, stated as
+`ModuleCat.hasProjectiveDimensionLE_of_quotients`.
 
 The criterion assumes that `ModCat.{v} C` has enough injectives. This holds when `C` is
 essentially small in the universe `v`, where `ModCat.{v} C` is Grothendieck abelian.

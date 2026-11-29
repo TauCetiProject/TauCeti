@@ -15,9 +15,15 @@ import TauCeti.Algebra.Homology.Ext.Basic
 # Baer's criterion in terms of `Ext`
 
 A cyclic module over a preadditive category `C` is a quotient of a representable, that is the
-cokernel of a subobject of a representable. Baer's criterion detects injectivity of a module by
-the vanishing of `Ext¹` out of every cyclic module, and dimension shifting along injective
-presentations turns this into a test for higher injective dimension bounds.
+cokernel of a subobject of a representable. This file tests injectivity and injective dimension
+of a module against the cyclic modules.
+
+## Main results
+
+* `TauCeti.ModCat.injective_iff_subsingleton_ext_cyclic_one`: a module is injective exactly when
+  `Ext¹` from every cyclic module into it vanishes.
+* `TauCeti.ModCat.hasInjectiveDimensionLE_iff_subsingleton_ext_cyclic`: a module has injective
+  dimension at most `n` exactly when `Ext^(n+1)` from every cyclic module into it vanishes.
 
 The results concern `ModCat.{v} C` and only assume that its `Ext` groups exist in some universe
 `w` (`HasExt.{w}`) and, for the higher bounds, that it has enough injectives. Both hold when `C`
