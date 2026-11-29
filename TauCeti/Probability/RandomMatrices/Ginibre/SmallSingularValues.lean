@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import TauCeti.Analysis.Matrix.SingularValues.RowDistance
 import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.SmallBall
 import TauCeti.Probability.RandomMatrix.ColumnDistance
 import Mathlib.Analysis.PSeries
@@ -64,9 +65,8 @@ theorem measureReal_infDist_row_span_shifted_ginibreComplex_lt_le
       (fun _ ↦ by fun_prop)
   have hrange (M : Matrix (Fin m) (Fin n) ℂ) :
       range (fun j : {j // j ≠ i} ↦ toLp 2 (M j.val)) =
-        (fun j ↦ toLp 2 (M j)) '' {i}ᶜ := by
-    ext x
-    simp [mem_image]
+        (fun j ↦ toLp 2 (M j)) '' {i}ᶜ :=
+    (Set.image_eq_range (fun j ↦ toLp 2 (M j)) ({i}ᶜ : Set (Fin m))).symm
   have htranspose : Measurable (fun M : Matrix (Fin m) (Fin n) ℂ ↦ Mᵀ) := by fun_prop
   simp_rw [← hrange]
   refine hAind.measureReal_infDist_col_span_lt_le_of_forall
@@ -149,7 +149,7 @@ theorem measureReal_exists_infDist_row_span_shifted_ginibreComplex_lt_le
   let E (i : Fin m) : Set Ω := {ω | infDist (toLp 2 (A ω i))
     (span ℂ ((fun j ↦ toLp 2 (A ω j)) '' {i}ᶜ) : Set (EuclideanSpace ℂ (Fin n))) <
       ‖a‖ * (Real.sqrt d / 2)}
-  have hE : {ω | ∃ i, ω ∈ E i} = ⋃ i, E i := by ext ω; simp
+  have hE : {ω | ∃ i, ω ∈ E i} = ⋃ i, E i := Set.ofPred_exists (fun i ω ↦ ω ∈ E i)
   have htail (i : Fin m) : P.real (E i) ≤ Real.exp (-(d : ℝ) / 4) := by
     have h := hX.measureReal_infDist_row_span_shifted_ginibreComplex_lt_le D a i
       (Real.sqrt d / 2) (s := 1) zero_le_one
@@ -204,15 +204,15 @@ theorem ae_eventually_le_singularValues_last_shifted_ginibreComplex
     have hbound : N * Real.exp 1 * ((N ^ 2)⁻¹) ^ 2 = Real.exp 1 * (1 / N ^ 3) := by
       field_simp
     simpa only [E, A, hbound, N] using h
-  have hsum : Summable (fun n ↦ P.real (E n)) := by
-    refine (((Real.summable_one_div_nat_pow.mpr (by decide : 1 < 3)).comp_injective
-      (add_left_injective 1)).mul_left (Real.exp 1)).of_nonneg_of_le
-      (fun _ ↦ measureReal_nonneg) ?_
-    simpa only [Function.comp_apply, Nat.cast_add, Nat.cast_one] using htail
-  have hfin : (∑' n, P (E n)) ≠ ∞ := by
-    simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
-      hsum.tsum_ofReal_ne_top
-  simpa only [E, mem_ofPred_eq, not_lt] using ae_eventually_notMem hfin
+  have hsum : Summable (fun n : ℕ ↦ Real.exp 1 * (1 / ((n : ℝ) + 1) ^ 3)) := by
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      ((summable_nat_add_iff 1).2
+        (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 3))).mul_left (Real.exp 1)
+  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
+    (μ := P) (s := E) hsum.tsum_ofReal_lt_top (Eventually.of_forall fun n ↦ by
+      simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
+        ENNReal.ofReal_le_ofReal (htail n))
+  simpa only [E, mem_ofPred_eq, not_lt] using hae
 
 private theorem measureReal_ginibre_row_minor_distances_lt {n : ℕ}
     {Y : Ω → Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
@@ -289,14 +289,14 @@ private theorem ae_eventually_ginibre_row_minor_distances
       _ = _ := by
         simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_succ]
         field_simp
-  have hsum : Summable (fun n ↦ P.real (E n)) :=
-    ((Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)).comp_injective
-      (add_left_injective 1)).of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
-      (by simpa only [Function.comp_apply, Nat.cast_add, Nat.cast_one] using hEn)
-  have hfin : (∑' n, P (E n)) ≠ ∞ := by
-    simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
-      hsum.tsum_ofReal_ne_top
-  filter_upwards [ae_eventually_notMem hfin] with ω hω
+  have hsum : Summable (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) := by
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))
+  have hae := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
+    (μ := P) (s := E) hsum.tsum_ofReal_lt_top (Eventually.of_forall fun n ↦ by
+      simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
+        ENNReal.ofReal_le_ofReal (hEn n))
+  filter_upwards [hae] with ω hω
   filter_upwards [hω] with n hn k hk hkn
   let k' : Fin (n + 1) := ⟨k, by omega⟩
   refine ⟨e n k, fun j ↦ le_of_not_gt fun hj ↦ hn ?_⟩
@@ -337,21 +337,10 @@ theorem ae_log_tail_zero_singularValueMeasure_shifted_ginibreComplex
         ∂((A n ω).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε := by
   intro A
   filter_upwards [ae_eventually_le_singularValues_last_shifted_ginibreComplex hX D,
-    ae_eventually_le_singularValues_rev_shifted_ginibreComplex hX D] with ω hmin hintermediate
+    ae_eventually_ginibre_row_minor_distances hX D] with ω hmin hrow
   have hbudget := (Real.tendsto_natCeil_mul_log_div_mul_log_atTop_nhds_zero 16).comp
     (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop)
-  refine log_tail_zero_of_singularValues_lower_bounds (fun n ↦ A n ω)
-    (r := fun n ↦ 2 * ⌈16 * Real.log ((n : ℝ) + 1)⌉₊)
-    (b := fun n ↦ ((n : ℝ) + 1) ^ (-3 : ℝ)) (by norm_num : 0 < (1 / 4 : ℝ)) ?_ ?_
-  · have hbudget₆ := hbudget.const_mul (6 : ℝ)
-    rw [mul_zero] at hbudget₆
-    refine hbudget₆.congr fun n ↦ ?_
-    have hlog := Real.log_nonneg (le_add_of_nonneg_left (Nat.cast_nonneg (α := ℝ) n))
-    simp only [Function.comp_apply, Real.log_rpow (by positivity : 0 < (n : ℝ) + 1),
-      neg_mul, neg_neg, max_eq_right (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hlog),
-      Nat.cast_mul, Nat.cast_ofNat]
-    ring
-  · filter_upwards [hmin, hintermediate] with n hn hi
-    exact ⟨Real.rpow_pos_of_pos (by positivity) _, hn, hi⟩
+  exact log_tail_zero_of_row_distances (fun n ↦ A n ω) (B := 3) (c := 1 / 2)
+    (r := fun n ↦ ⌈16 * Real.log ((n : ℝ) + 1)⌉₊) (by norm_num) hbudget hmin hrow
 
 end TauCeti.Probability

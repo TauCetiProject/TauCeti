@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Matrix
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
@@ -31,7 +33,7 @@ public section
 noncomputable section
 
 open Matrix MeasureTheory Metric Module ProbabilityTheory Set WithLp
-open scoped ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace Pointwise
 
 namespace TauCeti.Probability
 
@@ -100,21 +102,24 @@ theorem measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar
   classical
   let d := finrank ℂ Uᗮ
   let b : OrthonormalBasis (Fin d) ℂ Uᗮ := stdOrthonormalBasis ℂ Uᗮ
-  let v (j : Fin d) : EuclideanSpace ℂ ι := b j
-  let L : Matrix (Fin d) ι ℂ := (Matrix.of fun i j ↦ v j i)ᴴ
-  have hv : Orthonormal ℂ v := (Uᗮ.subtypeₗᵢ.orthonormal_comp_iff).mpr b.orthonormal
+  let c := EuclideanSpace.basisFun ι ℂ
+  let L := LinearMap.toMatrix c.toBasis b.toBasis Uᗮ.orthogonalProjectionOnto.toLinearMap
   have hL : L * Lᴴ = 1 := by
-    rw [← Matrix.gram_eq_one_iff_orthonormal.mpr hv,
-      Matrix.gram_eq_conjTranspose_mul (EuclideanSpace.basisFun ι ℂ)]
-    simp [L]
+    dsimp only [L]
+    rw [← Submodule.adjoint_subtype, LinearMap.toMatrix_adjoint, conjTranspose_conjTranspose]
+    exact Uᗮ.subtypeₗᵢ.toMatrix_conjTranspose_mul_self b c
   have hproj (x : ι → ℂ) :
       ‖(toLp 2 (L *ᵥ x) : EuclideanSpace ℂ (Fin d))‖ =
         infDist (toLp 2 x) (U : Set (EuclideanSpace ℂ ι)) := by
     have heq : toLp 2 (L *ᵥ x) = b.repr (Uᗮ.orthogonalProjectionOnto (toLp 2 x)) := by
-      ext j
-      rw [b.repr_apply_apply,
-        Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
-      simp [L, mulVec, dotProduct, EuclideanSpace.inner_eq_star_dotProduct, v, mul_comm]
+      have hrepr : ⇑(c.toBasis.repr (toLp 2 x)) = x := by
+        ext j
+        rw [c.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
+      apply WithLp.ofLp_injective 2
+      rw [WithLp.ofLp_toLp, ← hrepr]
+      exact (LinearMap.toMatrix_mulVec_repr c.toBasis b.toBasis
+        Uᗮ.orthogonalProjectionOnto.toLinearMap (toLp 2 x)).trans
+        (funext (b.coe_toBasis_repr_apply _))
     rw [heq, LinearIsometryEquiv.norm_map]
     rw [← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_apply,
       Uᗮ.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal]
@@ -158,19 +163,17 @@ theorem measureReal_infDist_add_smul_lt_pi_properComplexGaussianScalar
   have hE : MeasurableSet E := measurableSet_le
     ((continuous_infDist_pt (U : Set (EuclideanSpace ℂ ι))).measurable.comp (by fun_prop))
     measurable_const
-  have hYE := map_measureReal_apply_of_aemeasurable hY.aemeasurable hE
-  rw [hY.map_eq] at hYE
-  refine (measureReal_mono (s₂ := Y ⁻¹' E) ?_).trans (hYE.ge.trans
+  refine (measureReal_mono (s₂ := Y ⁻¹' E) ?_).trans ((hY.measureReal_eq hE).trans_le
     (measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar U (a⁻¹ • u) t hs))
   intro ω hω
   have heq : toLp 2 (u + a • Y ω) = a • toLp 2 (a⁻¹ • u + Y ω) := by
     ext j
     simp [ha]
-  have hproj (y : EuclideanSpace ℂ ι) : ‖Uᗮ.starProjection y‖ = infDist y (U : Set _) := by
-    rw [Uᗮ.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal]
   have hscale (y : EuclideanSpace ℂ ι) :
       infDist (a • y) (U : Set _) = ‖a‖ * infDist y (U : Set _) := by
-    rw [← hproj, ← hproj, map_smul, norm_smul]
+    simpa only [← Submodule.coe_pointwise_smul,
+      Submodule.smul_eq_self_of_isUnit (isUnit_iff_ne_zero.mpr ha)] using
+      infDist_smul₀ a (U : Set _) y
   simp only [mem_ofPred_eq, heq, hscale] at hω
   exact ((mul_lt_mul_iff_right₀ (norm_pos_iff.mpr ha)).mp hω).le
 
