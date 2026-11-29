@@ -155,12 +155,13 @@ theorem exists_isCompact_norm_lt (f : C₀(α, β)) {δ : ℝ} (hδ : 0 < δ) :
 /-- A function in `C₀(ℝ, β)` has norm at most `δ > 0` outside some bounded interval `[-T, T]`. -/
 theorem exists_forall_norm_le_of_le_abs (f : C₀(ℝ, β)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ T > 0, ∀ s : ℝ, T ≤ |s| → ‖f s‖ ≤ δ := by
-  obtain ⟨K, hK, hKlt⟩ := f.exists_isCompact_norm_lt hδ
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
-  refine ⟨max R 0 + 1, by positivity, fun s hs ↦ by_contra fun hgt ↦ ?_⟩
-  have hsK : s ∈ K := by_contra fun hs_not ↦ hgt (hKlt s hs_not).le
-  have hle : |s| ≤ R := by simpa [Real.dist_eq] using Metric.mem_closedBall.1 (hR hsK)
-  linarith [hs.trans (hle.trans (le_max_left R 0))]
+  have h := (tendsto_zero_iff_norm_tendsto_zero.1 (zero_at_infty f)).eventually
+    (Metric.ball_mem_nhds 0 hδ)
+  rw [← Metric.cobounded_eq_cocompact] at h
+  obtain ⟨R, -, hR⟩ := Filter.hasBasis_cobounded_norm.eventually_iff.1 h
+  refine ⟨max R 0 + 1, by positivity, fun s hs ↦ ?_⟩
+  have hsR : R ≤ ‖s‖ := (le_max_left R 0).trans (by linarith [Real.norm_eq_abs s ▸ hs])
+  simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using (hR hsR).le
 
 end NormedExtra
 

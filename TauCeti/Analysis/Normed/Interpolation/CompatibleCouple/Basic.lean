@@ -77,18 +77,19 @@ structure CompatibleCouple (𝕜 : Type*) [Semiring 𝕜] (X₀ X₁ V : Type*)
 
 namespace CompatibleCouple
 
-variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
-  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
-  (C : CompatibleCouple 𝕜 X₀ X₁ V)
-
 /-! ### The intersection -/
 
-section Inter
+section InterAlg
+
+variable {𝕜 X₀ X₁ V : Type*} [Semiring 𝕜]
+  [AddCommMonoid X₀] [Module 𝕜 X₀] [TopologicalSpace X₀]
+  [AddCommMonoid X₁] [Module 𝕜 X₁] [TopologicalSpace X₁]
+  [AddCommMonoid V] [Module 𝕜 V] [TopologicalSpace V]
+  (C : CompatibleCouple 𝕜 X₀ X₁ V)
 
 /-- The intersection `X₀ ∩ X₁` of a compatible couple, realised as the submodule of `X₀ × X₁` of
-pairs with the same image in the ambient space. With the product norm its norm is
-`max ‖x₀‖ ‖x₁‖`. -/
+pairs with the same image in the ambient space. When `X₀` and `X₁` are normed spaces, with the
+product norm its norm is `max ‖x₀‖ ‖x₁‖`. -/
 def inter : Submodule 𝕜 (X₀ × X₁) :=
   LinearMap.eqLocus (C.embed₀.toLinearMap ∘ₗ LinearMap.fst 𝕜 X₀ X₁)
     (C.embed₁.toLinearMap ∘ₗ LinearMap.snd 𝕜 X₀ X₁)
@@ -97,16 +98,8 @@ def inter : Submodule 𝕜 (X₀ × X₁) :=
 theorem mem_inter_iff {x : X₀ × X₁} : x ∈ C.inter ↔ C.embed₀ x.1 = C.embed₁ x.2 :=
   Iff.rfl
 
-/-- The norm of an element of the intersection is the larger of the norms of its two
-components. -/
-theorem norm_inter (x : C.inter) : ‖x‖ = max ‖(x : X₀ × X₁).1‖ ‖(x : X₀ × X₁).2‖ :=
-  Prod.norm_def _
-
 instance [T2Space V] : IsClosed (C.inter : Set (X₀ × X₁)) :=
   isClosed_eq (C.embed₀.continuous.comp continuous_fst) (C.embed₁.continuous.comp continuous_snd)
-
-instance [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁] : CompleteSpace C.inter :=
-  IsClosed.completeSpace_coe
 
 /-- The inclusion of the intersection into the first space. -/
 def interFst : C.inter →L[𝕜] X₀ :=
@@ -145,12 +138,6 @@ theorem interSnd_injective : Function.Injective C.interSnd := by
   subst this
   rfl
 
-theorem norm_interFst_le (x : C.inter) : ‖C.interFst x‖ ≤ ‖x‖ :=
-  norm_fst_le (x : X₀ × X₁)
-
-theorem norm_interSnd_le (x : C.inter) : ‖C.interSnd x‖ ≤ ‖x‖ :=
-  norm_snd_le (x : X₀ × X₁)
-
 /-- The intersection is the common part of the two ranges in the ambient space. -/
 theorem range_embed₀_comp_interFst :
     (C.embed₀.comp C.interFst).range = C.embed₀.range ⊓ C.embed₁.range := by
@@ -161,6 +148,29 @@ theorem range_embed₀_comp_interFst :
     exact ⟨⟨_, rfl⟩, ⟨_, (C.embed₀_interFst x).symm⟩⟩
   · rintro ⟨⟨x₀, rfl⟩, ⟨x₁, hx⟩⟩
     exact ⟨⟨(x₀, x₁), hx.symm⟩, rfl⟩
+
+end InterAlg
+
+variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜]
+  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+  (C : CompatibleCouple 𝕜 X₀ X₁ V)
+
+section Inter
+
+/-- The norm of an element of the intersection is the larger of the norms of its two
+components. -/
+theorem norm_inter (x : C.inter) : ‖x‖ = max ‖(x : X₀ × X₁).1‖ ‖(x : X₀ × X₁).2‖ :=
+  Prod.norm_def _
+
+instance [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁] : CompleteSpace C.inter :=
+  IsClosed.completeSpace_coe
+
+theorem norm_interFst_le (x : C.inter) : ‖C.interFst x‖ ≤ ‖x‖ :=
+  norm_fst_le (x : X₀ × X₁)
+
+theorem norm_interSnd_le (x : C.inter) : ‖C.interSnd x‖ ≤ ‖x‖ :=
+  norm_snd_le (x : X₀ × X₁)
 
 end Inter
 

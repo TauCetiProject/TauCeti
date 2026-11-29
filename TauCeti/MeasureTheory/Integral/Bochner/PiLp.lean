@@ -17,8 +17,9 @@ For finite `Lᵖ` spaces `PiLp p E` (`1 ≤ p ≤ ∞`) with real normed fibers 
 coordinate functions `f i : Ω → E i`, Bochner–Minkowski gives
 `‖WithLp.toLp p (fun i ↦ ∫ t, f i t ∂μ)‖ ≤ ∫ t, ‖WithLp.toLp p (fun i ↦ f i t)‖ ∂μ`
 (`TauCeti.norm_toLp_integral_le`). We also record the weighted norm bound
-`TauCeti.norm_toLp_integral_weighted_le` for maps `f : Ω → PiLp p β` with seminormed fibers and
-a.e.-measurable coordinate norms bounded a.e. by `M ≥ 0`.
+`TauCeti.norm_toLp_integral_weighted_le` for maps `f : Ω → PiLp p β` with seminormed fibers,
+a.e.-measurable coordinate norms, `‖f t‖ ≤ M` almost everywhere, and an a.e.-nonnegative
+integrable weight of positive total mass.
 -/
 
 public section
@@ -68,17 +69,22 @@ theorem norm_toLp_integral_weighted_le {Ω ι : Type*} [Fintype ι] [MeasurableS
   have hint (i : ι) : Integrable (fun t ↦ ‖f t i‖ * w' t) μ :=
     hw'_int.bdd_mul (hf i).aestronglyMeasurable (hfM.mono fun t ht ↦
       Real.norm_of_nonneg (norm_nonneg (f t i)) ▸ (PiLp.norm_apply_le (f t) i).trans ht)
-  rw [show WithLp.toLp p (fun i ↦ α⁻¹ * ∫ t, ‖f t i‖ * w' t ∂μ) =
-      α⁻¹ • WithLp.toLp p (fun i ↦ ∫ t, ‖f t i‖ * w' t ∂μ) from PiLp.ext fun _ ↦ by simp,
-    norm_smul, Real.norm_of_nonneg (inv_pos.2 hα).le]
+  have hsmul : WithLp.toLp p (fun i ↦ α⁻¹ * ∫ t, ‖f t i‖ * w' t ∂μ) =
+      α⁻¹ • WithLp.toLp p (fun i ↦ ∫ t, ‖f t i‖ * w' t ∂μ) :=
+    WithLp.toLp_smul p α⁻¹ _
+  rw [hsmul, norm_smul, Real.norm_of_nonneg (inv_pos.2 hα).le]
   calc α⁻¹ * ‖WithLp.toLp p (fun i ↦ ∫ t, ‖f t i‖ * w' t ∂μ)‖
       ≤ α⁻¹ * ∫ t, ‖WithLp.toLp p (fun i ↦ ‖f t i‖ * w' t)‖ ∂μ :=
         mul_le_mul_of_nonneg_left (norm_toLp_integral_le _ hint) (inv_pos.2 hα).le
     _ ≤ α⁻¹ * ∫ t, M * w' t ∂μ := mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
         (ae_of_all _ fun _ ↦ norm_nonneg _) (hw'_int.const_mul M) (hfM.mono fun t ht ↦ by
-          dsimp only; rw [show WithLp.toLp p (fun i ↦ ‖f t i‖ * w' t) =
-            w' t • WithLp.toLp p (fun i ↦ ‖f t i‖) from PiLp.ext fun _ ↦ by simp [mul_comm],
-            norm_smul, Real.norm_of_nonneg (le_max_right _ _), PiLp.norm_norm (f t), mul_comm]
+          dsimp only
+          have hvec : WithLp.toLp p (fun i ↦ ‖f t i‖ * w' t) =
+              w' t • WithLp.toLp p (fun i ↦ ‖f t i‖) := by
+            simp_rw [mul_comm _ (w' t)]
+            exact WithLp.toLp_smul p (w' t) _
+          rw [hvec, norm_smul, Real.norm_of_nonneg (le_max_right _ _), PiLp.norm_norm (f t),
+            mul_comm]
           exact mul_le_mul_of_nonneg_right ht (le_max_right _ _))) (inv_pos.2 hα).le
     _ = M := by
         rw [integral_const_mul, (integral_congr_ae hw'.symm).trans hw_sum, mul_comm M,

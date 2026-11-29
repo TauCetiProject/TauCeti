@@ -16,9 +16,10 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 On a countable type with measurable singletons, the `L^p` seminorm `eLpNorm f p count` of a
 function `f` for the counting measure is its `ℓ^p` norm: the sum `(∑' i, ‖f i‖ ^ p) ^ (1 / p)` for
 `0 < p < ∞` and the supremum `⨆ i, ‖f i‖` for `p = ∞`. This file records these formulas, the
-corresponding comparison with Mathlib's sequence spaces `lp` (`f` lies in `ℓ^p` exactly when its
-counting-measure seminorm is finite, and for `f ∈ lp` the seminorm is the `lp` norm), and, for
-`s ≠ 0`, the finite-index comparison `ENNReal.ofReal ‖WithLp.toLp s f‖ = eLpNorm f s count`.
+corresponding comparison with Mathlib's sequence spaces `lp` (for `p ≠ 0`, `f` lies in `ℓ^p`
+exactly when its counting-measure seminorm is finite, and for `1 ≤ p` and `f ∈ lp` the seminorm
+is the `lp` norm), and, for `s ≠ 0`, the finite-index comparison
+`ENNReal.ofReal ‖WithLp.toLp s f‖ = eLpNorm f s count`.
 
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp` and `PiLp`.
@@ -26,8 +27,8 @@ integral kernels, be read as estimates in `lp` and `PiLp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
-* `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
-* `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
+* `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞` for `p ≠ 0`.
+* `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp` and `1 ≤ p`.
 * `TauCeti.ofReal_norm_toLp_eq_eLpNorm_count`:
   `ENNReal.ofReal ‖WithLp.toLp s f‖ = eLpNorm f s count` for finite index types `ι` and `s ≠ 0`.
 -/

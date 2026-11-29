@@ -24,9 +24,10 @@ lower semicontinuous on `s` (as `g ≥ 0 = g (0, 0)`), but not continuous at the
 defined on `s` alone may be extended to `E` arbitrarily.
 
 It also provides a weighted logarithmic Jensen inequality: for an almost everywhere nonnegative
-integrable weight `w : Ω → ℝ` of positive total mass `∫ s, w s ∂μ = α > 0` and an almost
-everywhere positive real integrand `u : Ω → ℝ` such that `u * w` and `(Real.log ∘ u) * w` are
-integrable, `α⁻¹ * ∫ s, Real.log (u s) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, u s * w s ∂μ)`.
+integrable weight `w : Ω → ℝ` of positive total mass `∫ s, w s ∂μ = α > 0` and a real integrand
+`u : Ω → ℝ` that is almost everywhere positive where `w > 0`, such that `u * w` and
+`(Real.log ∘ u) * w` are integrable,
+`α⁻¹ * ∫ s, Real.log (u s) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, u s * w s ∂μ)`.
 
 ## Implementation notes
 
@@ -193,33 +194,44 @@ theorem MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image
 namespace MeasureTheory
 
 /-- **Weighted logarithmic Jensen inequality.** For an almost everywhere nonnegative integrable
-weight `w : Ω → ℝ` with positive total mass `∫ s, w s ∂μ = α > 0`, and an almost everywhere
-positive real integrand `u : Ω → ℝ` such that `s ↦ u s * w s` and `s ↦ Real.log (u s) * w s` are
-integrable, `α⁻¹ * ∫ s, Real.log (u s) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, u s * w s ∂μ)`. -/
+weight `w : Ω → ℝ` with positive total mass `∫ s, w s ∂μ = α > 0`, and a real integrand `u : Ω → ℝ`
+that is almost everywhere positive where `w > 0`, such that `s ↦ u s * w s` and
+`s ↦ Real.log (u s) * w s` are integrable,
+`α⁻¹ * ∫ s, Real.log (u s) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, u s * w s ∂μ)`. -/
 theorem inv_mul_integral_log_mul_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {u w : Ω → ℝ} {α : ℝ} (hα : 0 < α) (hu_pos : ∀ᵐ s ∂μ, 0 < u s)
+    {u w : Ω → ℝ} {α : ℝ} (hα : 0 < α) (hu_pos : ∀ᵐ s ∂μ, 0 < w s → 0 < u s)
     (hw_int : Integrable w μ) (hw_nonneg : 0 ≤ᵐ[μ] w) (hw_sum : ∫ s, w s ∂μ = α)
     (hu_int : Integrable (fun s ↦ u s * w s) μ)
     (hlog_int : Integrable (fun s ↦ Real.log (u s) * w s) μ) :
     α⁻¹ * ∫ s, Real.log (u s) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, u s * w s ∂μ) := by
-  have huw_nn : 0 ≤ᵐ[μ] fun s ↦ u s * w s :=
-    hu_pos.mp (hw_nonneg.mono fun _ hw hu ↦ mul_nonneg hu.le hw)
+  have huw_nn : 0 ≤ᵐ[μ] fun s ↦ u s * w s := by
+    filter_upwards [hu_pos, hw_nonneg] with s hu hw
+    rcases eq_or_lt_of_le hw with h0 | hpos
+    · simp [← h0]
+    · exact mul_nonneg (hu hpos).le hw
   have hI : 0 < ∫ s, u s * w s ∂μ := by
     refine lt_of_le_of_ne (integral_nonneg_of_ae huw_nn) fun h0 ↦ hα.ne' ?_
     have huw0 : (fun s ↦ u s * w s) =ᵐ[μ] 0 :=
       (integral_eq_zero_iff_of_nonneg_ae huw_nn hu_int).1 h0.symm
-    have hw0 : w =ᵐ[μ] 0 := huw0.mp (hu_pos.mono fun _ hu h ↦ (mul_eq_zero.1 h).resolve_left hu.ne')
+    have hw0 : w =ᵐ[μ] 0 := by
+      filter_upwards [huw0, hu_pos, hw_nonneg] with s h hu hw
+      rcases eq_or_lt_of_le hw with h0 | hpos
+      · exact h0.symm
+      · exact (mul_eq_zero.1 h).resolve_left (hu hpos).ne'
     exact hw_sum.symm.trans (integral_eq_zero_of_ae hw0)
   set I := ∫ s, u s * w s ∂μ
   set c := α⁻¹ * I
   have hc : 0 < c := mul_pos (inv_pos.2 hα) hI
   have hpt : ∀ᵐ s ∂μ, Real.log (u s) * w s - Real.log c * w s ≤ c⁻¹ * (u s * w s) - w s := by
-    filter_upwards [hu_pos, hw_nonneg] with s hus hws
-    have hlog := (Real.log_le_sub_one_of_pos (div_pos hus hc)).trans_eq (by
-      rw [div_eq_inv_mul])
-    rw [Real.log_div hus.ne' hc.ne'] at hlog
-    have := mul_le_mul_of_nonneg_right hlog hws
-    linarith
+    filter_upwards [hu_pos, hw_nonneg] with s hu hws
+    rcases eq_or_lt_of_le hws with h0 | hpos
+    · simp [← h0]
+    · have hus := hu hpos
+      have hlog := (Real.log_le_sub_one_of_pos (div_pos hus hc)).trans_eq (by
+        rw [div_eq_inv_mul])
+      rw [Real.log_div hus.ne' hc.ne'] at hlog
+      have := mul_le_mul_of_nonneg_right hlog hws
+      linarith
   have hint : (∫ s, Real.log (u s) * w s ∂μ) - Real.log c * α ≤ c⁻¹ * I - α := by
     have h : (∫ s, (Real.log (u s) * w s - Real.log c * w s) ∂μ) ≤
         ∫ s, (c⁻¹ * (u s * w s) - w s) ∂μ :=

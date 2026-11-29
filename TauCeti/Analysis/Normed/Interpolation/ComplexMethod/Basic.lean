@@ -701,32 +701,31 @@ theorem exists_stripTraces_smul_of_diffContOnCl (g : C.stripTraces) {c : ℂ →
     (hK z hz).trans (le_max_left _ _)
   have hca {a : ℝ} (ha : a ∈ Icc 0 1) : Continuous fun t : ℝ => c (a + t * I) :=
     hc.continuousOn.comp_continuous (by fun_prop) fun _ => hcl (by simpa)
-  have hT : IsBoundedAnalyticFamily (fun z => c z • ContinuousLinearMap.id ℂ C.SumSpace)
-      (fun t => c (t * I) • ContinuousLinearMap.id ℂ X₀)
-      (fun t => c (1 + t * I) • ContinuousLinearMap.id ℂ X₁) :=
-    { differentiableOn := (ContinuousLinearMap.toSpanSingleton ℂ
-          (ContinuousLinearMap.id ℂ C.SumSpace)).differentiable.comp_differentiableOn
-          hc.differentiableOn
-      continuousOn_apply := fun _ => (hc.continuousOn.mono fun _ => hcl).smul continuousOn_const
-      exists_norm_le := ⟨max K 0, fun _ hz => ContinuousLinearMap.opNorm_le_bound _
-        (le_max_right _ _) fun _ =>
-          (norm_smul _ _).trans_le (mul_le_mul_of_nonneg_right (hcK hz) (norm_nonneg _))⟩
-      continuous_fst := fun x =>
-        ((hca (a := 0) ⟨le_rfl, zero_le_one⟩).smul (continuous_const (y := x))).congr
-          fun _ => by simp
-      continuous_snd := fun x =>
-        ((hca (a := 1) ⟨zero_le_one, le_rfl⟩).smul (continuous_const (y := x))).congr
-          fun _ => by simp
-      exists_norm_fst_le := ⟨max K 0, fun _ => (norm_smul _ _).trans_le
-        ((mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans
-          (hcK (by simp [verticalClosedStrip])))⟩
-      exists_norm_snd_le := ⟨max K 0, fun _ => (norm_smul _ _).trans_le
-        ((mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans
-          (hcK (by simp [verticalClosedStrip])))⟩
-      apply_mul_I := fun _ _ => by simp
-      apply_one_add_mul_I := fun _ _ => by simp }
-  refine ⟨hT.stripTracesMap g, fun t => by simp, fun t => by simp, fun θ => toSum_injective ?_⟩
-  rw [toSum_mk, map_smul, toSum_mk, hT.stripEval_stripTracesMap]; simp
+  let g₀' : C₀(ℝ, X₀) := ZeroAtInftyContinuousMap.compLeftFamily
+    (fun t : ℝ => c (t * I) • ContinuousLinearMap.id ℂ X₀)
+    (fun x => (((hca ⟨le_rfl, zero_le_one⟩).smul (continuous_const (y := x))).congr fun _ =>
+      by simp))
+    ⟨max K 0, fun _ x => (norm_smul _ _).trans_le
+      (mul_le_mul_of_nonneg_right (hcK (by simp [verticalClosedStrip])) (norm_nonneg x))⟩
+    (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1
+  let g₁' : C₀(ℝ, X₁) := ZeroAtInftyContinuousMap.compLeftFamily
+    (fun t : ℝ => c (1 + t * I) • ContinuousLinearMap.id ℂ X₁)
+    (fun x => (((hca ⟨zero_le_one, le_rfl⟩).smul (continuous_const (y := x))).congr fun _ =>
+      by simp))
+    ⟨max K 0, fun _ x => (norm_smul _ _).trans_le
+      (mul_le_mul_of_nonneg_right (hcK (by simp [verticalClosedStrip])) (norm_nonneg x))⟩
+    (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2
+  have hF' : C.IsStripFunction (fun z => c z • C.stripFunction g z) (g₀', g₁') :=
+    (C.isStripFunction_stripFunction g).smul hc hK
+      (fun _ => by simp [g₀', ZeroAtInftyContinuousMap.compLeftFamily_apply])
+      (fun _ => by simp [g₁', ZeroAtInftyContinuousMap.compLeftFamily_apply])
+  let g' : C.stripTraces := ⟨(g₀', g₁'), mem_stripTraces_iff.2 ⟨_, hF'⟩⟩
+  refine ⟨g', fun _ => by simp [g', g₀', ZeroAtInftyContinuousMap.compLeftFamily_apply],
+    fun _ => by simp [g', g₁', ZeroAtInftyContinuousMap.compLeftFamily_apply],
+    fun θ => toSum_injective ?_⟩
+  by_cases hθ : (θ : ℂ) ∈ verticalClosedStrip 0 1
+  · rw [toSum_mk, map_smul, toSum_mk, stripEval_apply, stripEval_apply, C.stripFunction_eq hF' hθ]
+  · simp [C.stripEval_eq_zero hθ]
 
 /-- Multiplying an admissible trace pair by a scalar function `c` that is holomorphic on the open
 strip and continuous and bounded on the closed strip scales `mk θ g` by `c θ` and bounds its norm

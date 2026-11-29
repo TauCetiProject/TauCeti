@@ -13,12 +13,12 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 Given an arbitrary index type `ι`, a family of compatible couples `C i` (`i : ι`), and exponents
 `q₀, q₁ : ℝ≥0∞`, `TauCeti.CompatibleCouple.piLpFamily C q₀ q₁` forms the product compatible couple
-`(PiLp q₀ X₀, PiLp q₁ X₁)` inside the ambient product `∀ i, V i`, with constant-family
+`(PiLp q₀ X₀, PiLp q₁ X₁)` inside the ambient product `∀ i, V i` (with intersection
+characterization `TauCeti.CompatibleCouple.mem_piLpFamily_inter_iff`), with constant-family
 specialization `TauCeti.CompatibleCouple.piLp C ι q₀ q₁ := piLpFamily (fun _ : ι => C) q₀ q₁`.
 
-For finite index types (`[Fintype ι]`) and `1 ≤ q₀, q₁`, this file also records the intersection
-characterization `TauCeti.CompatibleCouple.mem_piLpFamily_inter_iff`, the coordinate sum-space
-compatibility lemmas, and the canonical continuous linear equivalence
+For finite index types (`[Fintype ι]`) and `1 ≤ q₀, q₁`, this file also records the coordinate
+sum-space compatibility lemmas and the canonical continuous linear equivalence
 `TauCeti.CompatibleCouple.piLpFamilySumEquiv` identifying `(piLpFamily C q₀ q₁).SumSpace` with
 `∀ i, (C i).SumSpace`.
 -/
@@ -59,6 +59,13 @@ def piLpFamily (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) (q₀ 
     (q₀ q₁ : ℝ≥0∞) (x : PiLp q₁ X₁) (i : ι) :
     (piLpFamily C q₀ q₁).embed₁ x i = (C i).embed₁ (x i) := by simp [piLpFamily]
 
+/-- A pair of families lies in the intersection `(piLpFamily C q₀ q₁).inter` exactly when each
+pair of coordinates lies in `(C i).inter`. -/
+theorem mem_piLpFamily_inter_iff (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i))
+    {q₀ q₁ : ℝ≥0∞} {x : PiLp q₀ X₀ × PiLp q₁ X₁} :
+    x ∈ (piLpFamily C q₀ q₁).inter ↔ ∀ i, (x.1 i, x.2 i) ∈ (C i).inter := by
+  simp [funext_iff]
+
 end CoupleDef
 
 section Couple
@@ -70,18 +77,12 @@ variable {X₀ X₁ V : ι → Type*}
   [∀ i, AddCommGroup (V i)] [∀ i, Module 𝕜 (V i)]
   [∀ i, TopologicalSpace (V i)]
 
-/-- A pair of families lies in the intersection `(piLpFamily C q₀ q₁).inter` exactly when each
-pair of coordinates lies in `(C i).inter`. -/
-theorem mem_piLpFamily_inter_iff (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i))
-    {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] {x : PiLp q₀ X₀ × PiLp q₁ X₁} :
-    x ∈ (piLpFamily C q₀ q₁).inter ↔ ∀ i, (x.1 i, x.2 i) ∈ (C i).inter := by
-  simp [funext_iff]
-
 section
 variable [∀ i, ContinuousAdd (V i)]
 variable (C : ∀ i, CompatibleCouple 𝕜 (X₀ i) (X₁ i) (V i)) (q₀ q₁ : ℝ≥0∞)
   [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
 
+omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
 /-- Projecting an element of the intersection of `piLpFamily C q₀ q₁` to coordinate `i` commutes
 with the inclusions into the `i`th coordinate sum space. -/
 theorem fstToSum_proj_interFst_eq_sndToSum_proj_interSnd (i : ι)
@@ -179,6 +180,16 @@ theorem piLpFamilySumEquiv_apply_eq_sumLift (u : (piLpFamily C q₀ q₁).SumSpa
 @[simp] theorem piLpFamilySumEquiv_sndToSum (x : PiLp q₁ X₁) (i : ι) :
     piLpFamilySumEquiv C q₀ q₁ ((piLpFamily C q₀ q₁).sndToSum x) i = (C i).sndToSum (x i) := by
   simp [piLpFamilySumEquiv, piLpFamilySumFwd, sumLift_sndToSum]
+
+@[simp] theorem piLpFamilySumEquiv_symm_fstToSum (x : PiLp q₀ X₀) :
+    (piLpFamilySumEquiv C q₀ q₁).symm (fun i => (C i).fstToSum (x i)) =
+      (piLpFamily C q₀ q₁).fstToSum x :=
+  (piLpFamilySumEquiv C q₀ q₁).symm_apply_eq.2 (funext fun i => by simp)
+
+@[simp] theorem piLpFamilySumEquiv_symm_sndToSum (x : PiLp q₁ X₁) :
+    (piLpFamilySumEquiv C q₀ q₁).symm (fun i => (C i).sndToSum (x i)) =
+      (piLpFamily C q₀ q₁).sndToSum x :=
+  (piLpFamilySumEquiv C q₀ q₁).symm_apply_eq.2 (funext fun i => by simp)
 
 @[simp] theorem sumSpaceEmbed_piLpFamilySumEquiv_apply (u : (piLpFamily C q₀ q₁).SumSpace)
     (i : ι) : (C i).sumSpaceEmbed (piLpFamilySumEquiv C q₀ q₁ u i) =

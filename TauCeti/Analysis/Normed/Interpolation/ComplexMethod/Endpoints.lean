@@ -57,6 +57,15 @@ private theorem norm_mk_zero_le (g : C.stripTraces) : ‖mk 0 g‖ ≤ ‖g.val.
     exact Real.exp_le_one_iff.2 <| by
       nlinarith [(sq_le_one_iff_abs_le_one (z.re - 1)).2
         (abs_le.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩), sq_nonneg z.im, hA.le]
+  have hc_mul_I (t : ℝ) : ‖c (t * I)‖ = Real.exp (-(A * t ^ 2)) := by
+    have hre_im : ((t * I : ℂ).re - 1) ^ 2 - (t * I : ℂ).im ^ 2 = 1 - t ^ 2 := by simp
+    have hexp : -A + A * (1 - t ^ 2) = -(A * t ^ 2) := by ring
+    rw [hc_norm, hre_im, hexp]
+  have hc_one_add_mul_I (t : ℝ) : ‖c (1 + t * I)‖ = Real.exp (-(A * (1 + t ^ 2))) := by
+    have hre_im : ((1 + t * I : ℂ).re - 1) ^ 2 - (1 + t * I : ℂ).im ^ 2 = -(t ^ 2) := by simp
+    have hexp : -A + A * -(t ^ 2) = -(A * (1 + t ^ 2)) := by ring
+    rw [hc_norm, hre_im, hexp]
+  have hc_zero : ‖c ((0 : ℝ) : ℂ)‖ = 1 := by rw [hc_norm]; simp
   have hbound := norm_smul_mk_le_of_diffContOnCl 0 g
     ((differentiable_stripGaussian A 1).const_mul (Complex.exp (-(A : ℂ)))).diffContOnCl hc_le
     (B := ‖g.val.1 0‖ + ε / 2)
@@ -69,20 +78,18 @@ private theorem norm_mk_zero_le (g : C.stripTraces) : ‖mk 0 g‖ ≤ ‖g.val.
         have hA1' : 2 * ‖g.val.1‖ / ε < A * δ ^ 2 := (div_lt_iff₀ hε).2 <| by
           nlinarith [(div_lt_iff₀ (by positivity)).1
             (((le_max_left _ _).trans (le_max_right _ _)).trans_lt hAgt)]
-        rw [hc_norm, show ((t * I : ℂ).re - 1) ^ 2 - (t * I : ℂ).im ^ 2 = 1 - t ^ 2 by simp]
-        rw [show -A + A * (1 - t ^ 2) = -(A * t ^ 2) by ring]
+        rw [hc_mul_I]
         exact ((exp_neg_mul_le_div (norm_nonneg _) (g.val.1.norm_coe_le_norm t) (x := A * δ ^ 2)
           (by positivity) (by nlinarith)).trans ((div_le_iff₀ (by positivity)).2
           (by nlinarith [(div_lt_iff₀ hε).1 hA1']))).trans (le_add_of_nonneg_left (norm_nonneg _)))
     (fun t => by
-      rw [norm_smul, hc_norm, show ((1 + t * I : ℂ).re - 1) ^ 2 - (1 + t * I : ℂ).im ^ 2 =
-        -(t ^ 2) by simp, show -A + A * -(t ^ 2) = -(A * (1 + t ^ 2)) by ring]
+      rw [norm_smul, hc_one_add_mul_I]
       have hA2 : 2 * ‖g.val.2‖ / ε < A :=
         ((le_max_right _ _).trans (le_max_right _ _)).trans_lt hAgt
       exact ((exp_neg_mul_le_div (norm_nonneg _) (g.val.2.norm_coe_le_norm t) hA
         (by nlinarith [sq_nonneg t])).trans ((div_le_iff₀ hA).2
         (by nlinarith [(div_lt_iff₀ hε).1 hA2]))).trans (le_add_of_nonneg_left (norm_nonneg _)))
-  rw [norm_smul, show ‖c ((0 : ℝ) : ℂ)‖ = 1 from by rw [hc_norm]; simp, one_mul] at hbound
+  rw [norm_smul, hc_zero, one_mul] at hbound
   linarith [half_lt_self hε]
 
 /-- At `θ = 0`, the quotient norm of an admissible trace pair is the norm in `X₀` of its left

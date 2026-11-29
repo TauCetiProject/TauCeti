@@ -12,9 +12,10 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Integrability of clipped logarithmic envelopes for `C₀` functions
 
-When `f : C₀(Ω, E)`, `[R1Space Ω]`, `δ > 0`, and `μ` is finite on compact sets
-(`IsFiniteMeasureOnCompacts μ`), the clipped logarithmic envelope `TauCeti.logMaxDiv f δ` has
-compact support and is therefore `μ`-integrable (`ZeroAtInftyContinuousMap.integrable_logMaxDiv`).
+When `f : C₀(Ω, E)`, `δ > 0`, open sets in `Ω` are measurable (`OpensMeasurableSpace Ω`), and `μ`
+is finite on compact sets (`IsFiniteMeasureOnCompacts μ`), the clipped logarithmic envelope
+`TauCeti.logMaxDiv f δ` has compact support and is therefore `μ`-integrable
+(`ZeroAtInftyContinuousMap.integrable_logMaxDiv`).
 -/
 
 public section
@@ -24,9 +25,10 @@ open scoped ZeroAtInfty
 
 namespace ZeroAtInftyContinuousMap
 
-/-- For `f : C₀(Ω, E)`, `δ > 0`, and `[R1Space Ω]`, the clipped logarithmic envelope
-`TauCeti.logMaxDiv f δ` is integrable with respect to any measure `μ` finite on compact sets. -/
-theorem integrable_logMaxDiv {Ω E : Type*} [TopologicalSpace Ω] [R1Space Ω] [MeasurableSpace Ω]
+/-- For `f : C₀(Ω, E)` and `δ > 0`, when open sets in `Ω` are measurable (`OpensMeasurableSpace Ω`),
+the clipped logarithmic envelope `TauCeti.logMaxDiv f δ` is integrable with respect to any measure
+`μ` finite on compact sets. -/
+theorem integrable_logMaxDiv {Ω E : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω]
     [OpensMeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasureOnCompacts μ]
     [SeminormedAddCommGroup E] (f : C₀(Ω, E)) {δ : ℝ} (hδ : 0 < δ) :
     Integrable (TauCeti.logMaxDiv f δ) μ :=

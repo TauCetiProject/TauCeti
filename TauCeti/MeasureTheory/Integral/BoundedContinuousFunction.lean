@@ -37,9 +37,10 @@ For `δ > 0`, this file also records the weighted integrable-envelope bounds for
 * `BoundedContinuousFunction.integral_log_max_mul_eq`:
   `∫ Real.log (max ‖f s‖ δ) * w s ∂μ =`
   `(∫ Real.log δ * w s ∂μ) + (∫ TauCeti.logMaxDiv f δ s * w s ∂μ)`;
-* `BoundedContinuousFunction.inv_mul_integral_log_max_le`:
+* `BoundedContinuousFunction.inv_mul_integral_log_max_le`: for an almost everywhere nonnegative
+  integrable weight `w` of total mass `∫ w ∂μ = α > 0`,
   `α⁻¹ * ∫ Real.log (max ‖f s‖ δ) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ max ‖f s‖ δ * w s ∂μ)`;
-* `BoundedContinuousFunction.exp_integral_log_max_le_rpow`:
+* `BoundedContinuousFunction.exp_integral_log_max_le_rpow`: under the same hypotheses on `w`,
   `Real.exp (∫ Real.log (max ‖f s‖ δ) * w s ∂μ) ≤ (α⁻¹ * ∫ ‖f s‖ * w s ∂μ + δ) ^ α`.
 -/
 
@@ -156,6 +157,12 @@ theorem integrable_logMaxDiv_mul {Ω E : Type*} [TopologicalSpace Ω] [Measurabl
       exact Real.log_le_log (div_pos (hδ.trans_le (le_max_right _ _)) hδ)
         (div_le_div_of_nonneg_right (max_le_max (f.norm_coe_le_norm s) le_rfl) hδ.le))
 
+private theorem log_max_mul_eq {Ω E : Type*} [SeminormedAddCommGroup E] (f : Ω → E) {δ : ℝ}
+    (hδ : 0 < δ) (w : Ω → ℝ) :
+    (fun s ↦ Real.log (max ‖f s‖ δ) * w s) =
+      fun s ↦ Real.log δ * w s + TauCeti.logMaxDiv f δ s * w s :=
+  funext fun s ↦ by rw [← add_mul, TauCeti.log_add_logMaxDiv f hδ]
+
 /-- Splitting identity for a clipped weighted logarithmic integral of `f : Ω →ᵇ E` with threshold
 `δ > 0` and integrable weight `w`:
 `∫ Real.log (max ‖f s‖ δ) * w s ∂μ =`
@@ -164,9 +171,7 @@ theorem integral_log_max_mul_eq {Ω E : Type*} [TopologicalSpace Ω] [Measurable
     [OpensMeasurableSpace Ω] {μ : Measure Ω} [SeminormedAddCommGroup E] (f : Ω →ᵇ E) {δ : ℝ}
     (hδ : 0 < δ) {w : Ω → ℝ} (hw_int : Integrable w μ) : (∫ s, Real.log (max ‖f s‖ δ) * w s ∂μ) =
       (∫ s, Real.log δ * w s ∂μ) + (∫ s, TauCeti.logMaxDiv f δ s * w s ∂μ) := by
-  rw [show (fun s ↦ Real.log (max ‖f s‖ δ) * w s) =
-      fun s ↦ Real.log δ * w s + TauCeti.logMaxDiv f δ s * w s from
-      funext fun s ↦ by rw [← add_mul, TauCeti.log_add_logMaxDiv f hδ],
+  rw [log_max_mul_eq f hδ w,
     integral_add (hw_int.const_mul _) (f.integrable_logMaxDiv_mul hδ hw_int)]
 
 /-- Weighted logarithmic Jensen inequality for a clipped bounded continuous function `f : Ω →ᵇ E`:
@@ -178,10 +183,11 @@ theorem inv_mul_integral_log_max_le {Ω E : Type*} [TopologicalSpace Ω] [Measur
     {w : Ω → ℝ} {α δ : ℝ} (hα : 0 < α) (hδ : 0 < δ) (hw_int : Integrable w μ)
     (hw_nonneg : 0 ≤ᵐ[μ] w) (hw_sum : ∫ s, w s ∂μ = α) :
     α⁻¹ * ∫ s, Real.log (max ‖f s‖ δ) * w s ∂μ ≤ Real.log (α⁻¹ * ∫ s, max ‖f s‖ δ * w s ∂μ) :=
-  MeasureTheory.inv_mul_integral_log_mul_le hα (ae_of_all _ fun _ ↦ hδ.trans_le (le_max_right _ _))
-    hw_int hw_nonneg hw_sum (f.integrable_max_norm_mul δ hw_int)
+  MeasureTheory.inv_mul_integral_log_mul_le hα
+    (ae_of_all _ fun _ _ ↦ hδ.trans_le (le_max_right _ _)) hw_int hw_nonneg hw_sum
+    (f.integrable_max_norm_mul δ hw_int)
     (((hw_int.const_mul (Real.log δ)).add (f.integrable_logMaxDiv_mul hδ hw_int)).congr
-      (ae_of_all _ fun s ↦ by rw [Pi.add_apply, ← add_mul, TauCeti.log_add_logMaxDiv f hδ]))
+      (ae_of_all _ (congrFun (log_max_mul_eq f hδ w).symm)))
 
 /-- Weighted logarithmic mean bound for a clipped bounded continuous function `f : Ω →ᵇ E`: for a
 threshold `δ > 0` and an almost everywhere nonnegative integrable weight `w` of total mass

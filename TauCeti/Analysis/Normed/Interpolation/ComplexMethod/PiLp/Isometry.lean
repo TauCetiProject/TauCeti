@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.PiLp
+public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp.Basic
 public import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Endpoints
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Poisson
@@ -14,7 +13,7 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.MeasureTheory.Integral.ZeroAtInfty.PiLp
 
 /-!
-# Complex interpolation of finite vector-valued sequence spaces
+# Isometric complex interpolation of finite vector-valued sequence spaces
 
 Given a finite index type `ι`, exponents `1 ≤ q₀, q₁, q ≤ ∞`, a family of compatible couples
 `C : ∀ i : ι, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)` whose ambient spaces `V i` are `T₁`
@@ -35,10 +34,6 @@ We also specialize to a single compatible couple
 
 ## Main declarations
 
-* `CompatibleCouple.piLpFamilyStripTracesEquiv`: coordinatewise equivalence for boundary traces.
-* `CompatibleCouple.ComplexMethodSpace.piLpFamilyContinuousLinearEquiv`: coordinatewise continuous
-  linear equivalence
-  `(piLpFamily C q₀ q₁).ComplexMethodSpace θ ≃L[ℂ] PiLp q (fun i => [X₀ i, X₁ i]_θ)`.
 * `CompatibleCouple.ComplexMethodSpace.piLpFamilyEquiv`: **Bergh–Löfström, Theorem 5.1.2** for
   families of couples, upgrading `piLpFamilyContinuousLinearEquiv` to a linear isometric equivalence
   under the exponent relation.
@@ -60,111 +55,7 @@ public noncomputable section
 open Complex Complex.HadamardThreeLines MeasureTheory Set TauCeti.Complex.HadamardThreeLines
 open scoped ENNReal ZeroAtInfty
 
-namespace TauCeti.CompatibleCouple
-
-section ComplexTraces
-
-variable {ι : Type*} [Fintype ι]
-variable {X₀ X₁ V : ι → Type*}
-  [∀ i, NormedAddCommGroup (X₀ i)] [∀ i, NormedSpace ℂ (X₀ i)]
-  [∀ i, NormedAddCommGroup (X₁ i)] [∀ i, NormedSpace ℂ (X₁ i)]
-  [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
-  [∀ i, TopologicalSpace (V i)] [∀ i, ContinuousAdd (V i)] [∀ i, T1Space (V i)]
-
-section
-variable (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (q₀ q₁ : ℝ≥0∞)
-  [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
-
-private def piLpFamilyStripTracesFwd :
-    (piLpFamily C q₀ q₁).stripTraces →L[ℂ] ∀ i, (C i).stripTraces :=
-  ContinuousLinearMap.pi fun i => stripTracesMap (PiLp.proj q₀ X₀ i) (PiLp.proj q₁ X₁ i)
-    (fstToSum_proj_interFst_eq_sndToSum_proj_interSnd C q₀ q₁ i)
-
-private def piLpFamilyStripTracesInv :
-    (∀ i, (C i).stripTraces) →L[ℂ] (piLpFamily C q₀ q₁).stripTraces := by classical
-  exact ∑ i : ι, (stripTracesMap (PiLp.singleCLM q₀ ℂ X₀ i) (PiLp.singleCLM q₁ ℂ X₁ i)
-    (fstToSum_singleCLM_interFst_eq_sndToSum_singleCLM_interSnd C q₀ q₁ i)).comp
-    (ContinuousLinearMap.proj i)
-
-private theorem piLpFamilyStripTracesInv_apply_fst (h : ∀ i, (C i).stripTraces) (t : ℝ) (j : ι) :
-    ((piLpFamilyStripTracesInv C q₀ q₁ h : C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).1 t) j =
-      (h j : C₀(ℝ, X₀ j) × C₀(ℝ, X₁ j)).1 t := by classical
-  simp only [piLpFamilyStripTracesInv, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Submodule.coe_sum,
-    Prod.fst_sum, WithLp.ofLp_sum, stripTracesMap_apply_fst, PiLp.singleCLM_apply]
-  rw [Fintype.sum_eq_single j (fun _ h => PiLp.single_eq_of_ne _ h.symm _), PiLp.single_eq_same]
-
-private theorem piLpFamilyStripTracesInv_apply_snd (h : ∀ i, (C i).stripTraces) (t : ℝ) (j : ι) :
-    ((piLpFamilyStripTracesInv C q₀ q₁ h : C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).2 t) j =
-      (h j : C₀(ℝ, X₀ j) × C₀(ℝ, X₁ j)).2 t := by classical
-  simp only [piLpFamilyStripTracesInv, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Submodule.coe_sum,
-    Prod.snd_sum, WithLp.ofLp_sum, stripTracesMap_apply_snd, PiLp.singleCLM_apply]
-  rw [Fintype.sum_eq_single j (fun _ h => PiLp.single_eq_of_ne _ h.symm _), PiLp.single_eq_same]
-
-/-- Admissible boundary traces for `CompatibleCouple.piLpFamily C q₀ q₁` identify canonically with
-tuples of admissible boundary traces `∀ i, (C i).stripTraces` via coordinatewise projection. -/
-def piLpFamilyStripTracesEquiv : (piLpFamily C q₀ q₁).stripTraces ≃L[ℂ] ∀ i, (C i).stripTraces :=
-  ContinuousLinearEquiv.ofContinuousLinearMap (piLpFamilyStripTracesFwd C q₀ q₁)
-    (piLpFamilyStripTracesInv C q₀ q₁)
-    (ContinuousLinearMap.ext fun _ => funext fun _ => Subtype.ext (Prod.ext
-      (ZeroAtInftyContinuousMap.ext fun _ => by simp [piLpFamilyStripTracesFwd,
-        piLpFamilyStripTracesInv_apply_fst])
-      (ZeroAtInftyContinuousMap.ext fun _ => by simp [piLpFamilyStripTracesFwd,
-        piLpFamilyStripTracesInv_apply_snd])))
-    (ContinuousLinearMap.ext fun _ => Subtype.ext (Prod.ext
-      (ZeroAtInftyContinuousMap.ext fun _ => PiLp.ext fun _ => by
-        simp [piLpFamilyStripTracesInv_apply_fst, piLpFamilyStripTracesFwd])
-      (ZeroAtInftyContinuousMap.ext fun _ => PiLp.ext fun _ => by
-        simp [piLpFamilyStripTracesInv_apply_snd, piLpFamilyStripTracesFwd])))
-
-private theorem piLpFamilyStripTracesEquiv_apply_eq_fwd (g : (piLpFamily C q₀ q₁).stripTraces) :
-    piLpFamilyStripTracesEquiv C q₀ q₁ g = piLpFamilyStripTracesFwd C q₀ q₁ g := (rfl)
-
-@[simp] theorem piLpFamilyStripTracesEquiv_apply_fst (g : (piLpFamily C q₀ q₁).stripTraces)
-    (i : ι) (t : ℝ) : (piLpFamilyStripTracesEquiv C q₀ q₁ g i : C₀(ℝ, X₀ i) × C₀(ℝ, X₁ i)).1 t =
-      (g : C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).1 t i := by
-  simp [piLpFamilyStripTracesEquiv_apply_eq_fwd, piLpFamilyStripTracesFwd]
-
-@[simp] theorem piLpFamilyStripTracesEquiv_apply_snd (g : (piLpFamily C q₀ q₁).stripTraces)
-    (i : ι) (t : ℝ) : (piLpFamilyStripTracesEquiv C q₀ q₁ g i : C₀(ℝ, X₀ i) × C₀(ℝ, X₁ i)).2 t =
-      (g : C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).2 t i := by
-  simp [piLpFamilyStripTracesEquiv_apply_eq_fwd, piLpFamilyStripTracesFwd]
-
-@[simp] theorem piLpFamilyStripTracesEquiv_symm_apply_fst (h : ∀ i, (C i).stripTraces)
-    (t : ℝ) (i : ι) : (((piLpFamilyStripTracesEquiv C q₀ q₁).symm h :
-      C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).1 t) i = (h i : C₀(ℝ, X₀ i) × C₀(ℝ, X₁ i)).1 t := by
-  rw [← piLpFamilyStripTracesEquiv_apply_fst, ContinuousLinearEquiv.apply_symm_apply]
-
-@[simp] theorem piLpFamilyStripTracesEquiv_symm_apply_snd (h : ∀ i, (C i).stripTraces)
-    (t : ℝ) (i : ι) : (((piLpFamilyStripTracesEquiv C q₀ q₁).symm h :
-      C₀(ℝ, PiLp q₀ X₀) × C₀(ℝ, PiLp q₁ X₁)).2 t) i = (h i : C₀(ℝ, X₀ i) × C₀(ℝ, X₁ i)).2 t := by
-  rw [← piLpFamilyStripTracesEquiv_apply_snd, ContinuousLinearEquiv.apply_symm_apply]
-
-/-- `stripFunction` evaluation at `z` commutes coordinatewise with
-`piLpFamilyStripTracesEquiv`. -/
-@[simp] theorem stripFunction_piLpFamilyStripTracesEquiv_apply
-    (g : (piLpFamily C q₀ q₁).stripTraces) (i : ι) (z : ℂ) :
-    (C i).stripFunction (piLpFamilyStripTracesEquiv C q₀ q₁ g i) z =
-      piLpFamilySumEquiv C q₀ q₁ ((piLpFamily C q₀ q₁).stripFunction g z) i := by
-  rw [← stripEval_apply, ← stripEval_apply, piLpFamilyStripTracesEquiv_apply_eq_fwd,
-    piLpFamilyStripTracesFwd, ContinuousLinearMap.pi_apply, stripEval_stripTracesMap _ _ _,
-    ← piLpFamilySumEquiv_apply_eq_sumLift]
-
-/-- `stripFunction` evaluation at `z` on a trace pair assembled with
-`(piLpFamilyStripTracesEquiv C q₀ q₁).symm h` projects coordinatewise to
-`(C i).stripFunction (h i) z`. -/
-@[simp] theorem piLpFamilySumEquiv_stripFunction_piLpFamilyStripTracesEquiv_symm
-    (h : ∀ i, (C i).stripTraces) (z : ℂ) (i : ι) : piLpFamilySumEquiv C q₀ q₁
-      ((piLpFamily C q₀ q₁).stripFunction ((piLpFamilyStripTracesEquiv C q₀ q₁).symm h) z) i =
-    (C i).stripFunction (h i) z := by
-  rw [← stripFunction_piLpFamilyStripTracesEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
-
-end
-
-end ComplexTraces
-
-namespace ComplexMethodSpace
+namespace TauCeti.CompatibleCouple.ComplexMethodSpace
 
 section PiLpFamilyEquiv
 
@@ -174,95 +65,6 @@ variable {X₀ X₁ V : ι → Type*}
   [∀ i, NormedAddCommGroup (X₁ i)] [∀ i, NormedSpace ℂ (X₁ i)]
   [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)]
   [∀ i, TopologicalSpace (V i)] [∀ i, ContinuousAdd (V i)] [∀ i, T1Space (V i)]
-
-section
-variable (C : ∀ i, CompatibleCouple ℂ (X₀ i) (X₁ i) (V i)) (q₀ q₁ q : ℝ≥0∞)
-  [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] (θ : ℝ)
-
-private def piLpFamilyCLEFwd :
-    (piLpFamily C q₀ q₁).ComplexMethodSpace θ →L[ℂ]
-      PiLp q (fun i => (C i).ComplexMethodSpace θ) :=
-  (PiLp.continuousLinearEquiv q ℂ (fun i => (C i).ComplexMethodSpace θ)).symm
-    |>.toContinuousLinearMap.comp (ContinuousLinearMap.pi fun i => map θ (PiLp.proj q₀ X₀ i)
-      (PiLp.proj q₁ X₁ i) (fstToSum_proj_interFst_eq_sndToSum_proj_interSnd C q₀ q₁ i))
-
-private def piLpFamilyCLEInv :
-    PiLp q (fun i => (C i).ComplexMethodSpace θ) →L[ℂ]
-      (piLpFamily C q₀ q₁).ComplexMethodSpace θ := by classical
-  exact ∑ i : ι, (map θ (PiLp.singleCLM q₀ ℂ X₀ i) (PiLp.singleCLM q₁ ℂ X₁ i)
-    (fstToSum_singleCLM_interFst_eq_sndToSum_singleCLM_interSnd C q₀ q₁ i)).comp
-    (PiLp.proj q (fun j => (C j).ComplexMethodSpace θ) i)
-
-private theorem piLpFamilyCLEFwd_mk (g : (piLpFamily C q₀ q₁).stripTraces) :
-    piLpFamilyCLEFwd C q₀ q₁ q θ (mk θ g) =
-      WithLp.toLp q fun i => mk θ (piLpFamilyStripTracesEquiv C q₀ q₁ g i) := by
-  refine PiLp.ext fun i => ?_
-  simp only [piLpFamilyCLEFwd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    PiLp.continuousLinearEquiv_symm_apply, ContinuousLinearMap.pi_apply, map_mk, PiLp.toLp_apply]
-  exact congrArg (mk θ) (Subtype.ext (Prod.ext
-    (ZeroAtInftyContinuousMap.ext fun _ => by simp [piLpFamilyStripTracesEquiv_apply_fst])
-    (ZeroAtInftyContinuousMap.ext fun _ => by simp [piLpFamilyStripTracesEquiv_apply_snd])))
-
-private theorem piLpFamilyCLEInv_mk (h : ∀ i, (C i).stripTraces) :
-    piLpFamilyCLEInv C q₀ q₁ q θ (WithLp.toLp q fun i => mk θ (h i)) =
-      mk θ ((piLpFamilyStripTracesEquiv C q₀ q₁).symm h) := by classical
-  simp only [piLpFamilyCLEInv, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, PiLp.proj_apply, map_mk, ← map_sum]
-  refine congrArg (mk θ) (Subtype.ext (Prod.ext
-    (ZeroAtInftyContinuousMap.ext fun t => PiLp.ext fun j => by
-      simpa [piLpFamilyStripTracesInv] using piLpFamilyStripTracesInv_apply_fst C q₀ q₁ h t j)
-    (ZeroAtInftyContinuousMap.ext fun t => PiLp.ext fun j => by
-      simpa [piLpFamilyStripTracesInv] using piLpFamilyStripTracesInv_apply_snd C q₀ q₁ h t j)))
-
-/-- Coordinatewise continuous linear equivalence between `(piLpFamily C q₀ q₁).ComplexMethodSpace θ`
-and `PiLp q (fun i => (C i).ComplexMethodSpace θ)`. Unlike `piLpFamilyEquiv`, this topological
-isomorphism requires no relation between `q₀`, `q₁`, `q`, and `θ`, and no `1 ≤ q` assumption on
-`q`. -/
-def piLpFamilyContinuousLinearEquiv : (piLpFamily C q₀ q₁).ComplexMethodSpace θ ≃L[ℂ]
-    PiLp q (fun i => (C i).ComplexMethodSpace θ) :=
-  ContinuousLinearEquiv.ofContinuousLinearMap (piLpFamilyCLEFwd C q₀ q₁ q θ)
-    (piLpFamilyCLEInv C q₀ q₁ q θ)
-    (ContinuousLinearMap.ext fun v => by
-      choose h hh using fun i => mk_surjective (v i)
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
-        show v = WithLp.toLp q fun i => mk θ (h i) from PiLp.ext fun i => (hh i).symm,
-        piLpFamilyCLEInv_mk, piLpFamilyCLEFwd_mk]; exact PiLp.ext fun i => by simp)
-    (ContinuousLinearMap.ext fun u => by
-      obtain ⟨g, rfl⟩ := mk_surjective u; simp [piLpFamilyCLEFwd_mk, piLpFamilyCLEInv_mk])
-
-private theorem piLpFamilyContinuousLinearEquiv_apply_eq_fwd
-    (u : (piLpFamily C q₀ q₁).ComplexMethodSpace θ) :
-    piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ u = piLpFamilyCLEFwd C q₀ q₁ q θ u := (rfl)
-
-@[simp] theorem piLpFamilyContinuousLinearEquiv_mk_apply (g : (piLpFamily C q₀ q₁).stripTraces)
-    (i : ι) : piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ (mk θ g) i =
-      mk θ (piLpFamilyStripTracesEquiv C q₀ q₁ g i) := by
-  rw [piLpFamilyContinuousLinearEquiv_apply_eq_fwd, piLpFamilyCLEFwd_mk, PiLp.toLp_apply]
-
-@[simp] theorem toSum_piLpFamilyContinuousLinearEquiv_apply
-    (u : (piLpFamily C q₀ q₁).ComplexMethodSpace θ) (i : ι) :
-    toSum (piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ u i) =
-      piLpFamilySumEquiv C q₀ q₁ (toSum u) i := by
-  obtain ⟨g, rfl⟩ := mk_surjective u; simp [toSum_mk]
-
-private theorem piLpFamilyContinuousLinearEquiv_symm_apply_eq_inv
-    (v : PiLp q (fun i => (C i).ComplexMethodSpace θ)) :
-    (piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ).symm v = piLpFamilyCLEInv C q₀ q₁ q θ v := (rfl)
-
-@[simp] theorem piLpFamilyContinuousLinearEquiv_symm_mk (h : ∀ i, (C i).stripTraces) :
-    (piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ).symm (WithLp.toLp q fun i => mk θ (h i)) =
-      mk θ ((piLpFamilyStripTracesEquiv C q₀ q₁).symm h) := by
-  rw [piLpFamilyContinuousLinearEquiv_symm_apply_eq_inv, piLpFamilyCLEInv_mk]
-
-@[simp] theorem toSum_piLpFamilyContinuousLinearEquiv_symm
-    (v : PiLp q (fun i => (C i).ComplexMethodSpace θ)) :
-    toSum ((piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ).symm v) =
-      (piLpFamilySumEquiv C q₀ q₁).symm fun i => toSum (v i) := by
-  refine (piLpFamilySumEquiv C q₀ q₁).injective (funext fun i => ?_)
-  rw [ContinuousLinearEquiv.apply_symm_apply, ← toSum_piLpFamilyContinuousLinearEquiv_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-
-end
 
 /-! ### Forward and inverse norm bounds on `piLpFamilyContinuousLinearEquiv` -/
 
@@ -335,8 +137,8 @@ private theorem norm_piLpFamilyCLE_symm_le_of_mk {q : ℝ≥0∞} {θ : ℝ}
     (g : ∀ i, (C i).stripTraces) (hg_mk : ∀ i, mk θ (g i) = v i)
     (hG : ‖((piLpFamilyStripTracesEquiv C q₀ q₁).symm g).val‖ ≤ B) :
     ‖(piLpFamilyContinuousLinearEquiv C q₀ q₁ q θ).symm v‖ ≤ B := by
-  rw [show v = WithLp.toLp q fun i => mk θ (g i) from PiLp.ext fun i => (hg_mk i).symm,
-    piLpFamilyContinuousLinearEquiv_symm_mk]
+  have hv : v = WithLp.toLp q fun i => mk θ (g i) := PiLp.ext fun i => (hg_mk i).symm
+  rw [hv, piLpFamilyContinuousLinearEquiv_symm_mk]
   exact (norm_mk_le _).trans ((Submodule.norm_coe _).symm.trans_le hG)
 
 private theorem norm_symm_le_of_eq_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
@@ -367,8 +169,7 @@ private theorem norm_symm_le_of_ne_top {q : ℝ≥0∞} [Fact (1 ≤ q)] {θ : �
   have hα := TauCeti.one_sub_mul_toReal_mul_inv_add_mul_eq_one_of_inv_eq hq₀ hq₁ hq_top
     ⟨hθ.1.le, hθ.2.le⟩ hq
   refine le_of_forall_pos_le_add fun ε hε => ?_
-  obtain ⟨b, B, rfl, hB, hB_le, hb, -⟩ :=
-    PiLp.exists_pos_le_norm_add_and_norm_apply_lt_and_sum_rpow_eq hq_top v hε
+  obtain ⟨b, B, rfl, hB, hB_le, hb⟩ := PiLp.exists_pos_le_norm_add_and_norm_apply_lt v hε
   choose g hg_eq hg using fun i => norm_lt_iff.1 (hb i).2
   choose g' hg'_eq hg'_0 hg'_1 using fun i =>
     exists_stripTraces_rescale hα (hb i).1 hB (g i) (hg i).le
@@ -488,11 +289,18 @@ def piLpReflEquiv : (piLpFamily (fun i => refl ℂ (X i)) q₀ q₁).ComplexMeth
   (piLpFamilyEquiv (fun i => refl ℂ (X i)) hq).trans
     (LinearIsometryEquiv.piLpCongrRight q fun _ => reflEquiv hθ)
 
+/-- `piLpReflEquiv` is `piLpFamilyEquiv` for the reflexive couples composed coordinatewise with
+`reflEquiv`. -/
+theorem piLpReflEquiv_def :
+    piLpReflEquiv X hθ hq =
+      (piLpFamilyEquiv (fun i => refl ℂ (X i)) hq).trans
+        (LinearIsometryEquiv.piLpCongrRight q fun _ => reflEquiv hθ) := (rfl)
+
 @[simp] theorem piLpReflEquiv_apply_apply
     (u : (piLpFamily (fun i => refl ℂ (X i)) q₀ q₁).ComplexMethodSpace θ) (i : ι) :
     piLpReflEquiv X hθ hq u i =
       (piLpFamily (fun i => refl ℂ (X i)) q₀ q₁).sumSpaceEmbed (toSum u) i := by
-  rw [piLpReflEquiv, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.piLpCongrRight_apply,
+  rw [piLpReflEquiv_def, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.piLpCongrRight_apply,
     PiLp.toLp_apply, reflEquiv_apply, coe_piLpFamilyEquiv,
     toSum_piLpFamilyContinuousLinearEquiv_apply (fun j => refl ℂ (X j)),
     sumSpaceEmbed_piLpFamilySumEquiv_apply (fun j => refl ℂ (X j))]
@@ -504,6 +312,4 @@ def piLpReflEquiv : (piLpFamily (fun i => refl ℂ (X i)) q₀ q₁).ComplexMeth
 
 end Refl
 
-end ComplexMethodSpace
-
-end TauCeti.CompatibleCouple
+end TauCeti.CompatibleCouple.ComplexMethodSpace
