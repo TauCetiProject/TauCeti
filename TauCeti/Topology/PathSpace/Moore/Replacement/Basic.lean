@@ -50,6 +50,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
+  `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
 * `TauCeti.MooreLiftingFunction.IsTransitive.transport_act`: transport is strictly equivariant.
 
@@ -296,6 +298,14 @@ theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=
 @[fun_prop]
 theorem continuous_val : Continuous (val : Fiber p b → MooreReplacement p) :=
   continuous_subtypeVal
+
+/-- The fibre `F'` over `b` is embedded in the total space of the replacement. -/
+theorem isEmbedding_val : Topology.IsEmbedding (val : Fiber p b → MooreReplacement p) :=
+  Topology.IsEmbedding.subtypeVal
+
+/-- The fibre `F'` over `b` is the preimage of `b` under the endpoint map. -/
+theorem range_val : Set.range (val : Fiber p b → MooreReplacement p) = endpoint p ⁻¹' {b} :=
+  Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
 
 variable (p b) in
 /-- The projection of the Moore fibre to `E`, `(e, γ) ↦ e`. -/

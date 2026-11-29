@@ -77,16 +77,10 @@ private theorem exists_range_subset_preimage_zeroCellPoint {n : ℕ}
     {σ : SingularCube (MoorePathFrom B b) n}
     (hσ : range σ ⊆ preimageSkeleton C (MoorePathFrom.endpoint B b) 0) :
     ∃ q : cell C 0, range σ ⊆ MoorePathFrom.endpoint B b ⁻¹' {(zeroCellPoint C q : B)} := by
-  have hσ' (t : Fin n → unitInterval) :
-      MoorePathFrom.endpoint B b (σ t) ∈ skeletonLT C ((1 : ℕ) : ℕ∞) := by
-    simpa using (mem_preimageSkeleton_iff _ _ _).1 (hσ ⟨t, rfl⟩)
-  let e : (Fin n → unitInterval) → skeletonLT C ((1 : ℕ) : ℕ∞) :=
-    fun t ↦ ⟨MoorePathFrom.endpoint B b (σ t), hσ' t⟩
-  have he : Continuous e := ((map_continuous _).comp (map_continuous σ)).subtype_mk _
-  refine ⟨(zeroCellEquiv C).symm (e 0), ?_⟩
-  rintro _ ⟨t, rfl⟩
-  rw [mem_preimage, mem_singleton_iff, ← zeroCellEquiv_apply, Equiv.apply_symm_apply,
-    ← he.isConst_of_preconnectedSpace t 0]
+  obtain ⟨q, hq⟩ := exists_forall_eq_zeroCellPoint (C := C)
+    ((map_continuous (MoorePathFrom.endpoint B b)).comp (map_continuous σ))
+    fun t ↦ by simpa using (mem_preimageSkeleton_iff _ _ _).1 (hσ ⟨t, rfl⟩)
+  exact ⟨q, by rintro _ ⟨t, rfl⟩; exact hq t⟩
 
 /-- Distinct zero-cells have distinct points. -/
 private theorem pairwise_disjoint_preimage_zeroCellPoint :
