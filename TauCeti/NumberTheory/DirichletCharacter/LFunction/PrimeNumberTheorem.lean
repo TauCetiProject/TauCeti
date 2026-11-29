@@ -71,7 +71,8 @@ theorem exists_norm_sum_mul_vonMangoldt_sub_le {N : ℕ} [NeZero N]
   refine ⟨c * a ^ (1 / 26 : ℝ), by positivity, max C 1, by positivity, fun x hx ↦ ?_⟩
   have hω := TauCeti.le_inghamExponent_of_mul_log_rpow_le ha.le
     (by norm_num : (0 : ℝ) ≤ 25) hηlow (by linarith : 1 ≤ x)
-  norm_num at hω
+  have hexponent : (1 : ℝ) / (1 + 25) = 1 / 26 := by norm_num
+  rw [hexponent] at hω
   have he : Real.exp (-c * TauCeti.inghamExponent η x) ≤
       Real.exp (-(c * a ^ (1 / 26 : ℝ)) * Real.log x ^ (1 / 26 : ℝ)) := by
     rw [Real.exp_le_exp, neg_mul, neg_mul, neg_le_neg_iff, mul_assoc]

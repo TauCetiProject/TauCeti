@@ -288,7 +288,8 @@ theorem exists_entireLFunction_ne_zero_and_norm_logDeriv_le_log_pow :
   have hKl : K ≤ l := le_mul_of_one_le_right (by positivity) hlog
   have hl : L ≤ l := (le_max_left _ _).trans hKl
   have hwidth : 1 / l ^ 25 = (K ^ 25)⁻¹ / Real.log t ^ 25 := by
-    rw [hl_def, mul_pow, one_div, mul_inv, div_eq_mul_inv]
+    rw [hl_def]
+    ring
   have hσ : 1 - 1 / l ^ 25 ≤ s.re := by rwa [hwidth]
   have hσ₀ : 0 ≤ s.re := by
     have h : 1 ≤ l ^ 25 := one_le_pow₀ (by linarith)
