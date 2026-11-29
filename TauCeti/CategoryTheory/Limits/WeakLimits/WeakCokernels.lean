@@ -48,6 +48,17 @@ theorem IsWeakCokernel.nonempty_isWeakLimit {X Y Z : C} {f : X ⟶ Y} {q : Y ⟶
       simpa only [op_comp, op_zero] using congrArg Quiver.Hom.op hq.comp_eq_zero))) :=
   hq.choose_spec
 
+/-- A kernel fork in the opposite category is weakly limiting exactly when its inclusion
+gives a weak cokernel in the original category. -/
+theorem isWeakCokernel_iff_nonempty_isWeakLimit {X Y : Cᵒᵖ} {f : X ⟶ Y} (s : KernelFork f) :
+    IsWeakCokernel f.unop s.ι.unop ↔ Nonempty (IsWeakLimit s) := by
+  refine ⟨?_, fun ⟨hs⟩ ↦ hs.isWeakCokernel⟩
+  intro hq
+  obtain ⟨h⟩ := hq.nonempty_isWeakLimit
+  have hs : IsWeakLimit (KernelFork.ofι s.ι (KernelFork.condition s)) := by
+    simpa only [Quiver.Hom.op_unop] using h
+  exact ⟨hs.ofIsoWeakLimit (isoOfι s).symm⟩
+
 /-- A weak cokernel witnesses the existence of a weak kernel in the opposite category. -/
 theorem IsWeakCokernel.hasWeakKernel {X Y Z : C} {f : X ⟶ Y} {q : Y ⟶ Z}
     (hq : IsWeakCokernel f q) : HasWeakKernel f.op := by

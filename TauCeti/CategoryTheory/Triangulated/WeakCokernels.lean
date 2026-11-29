@@ -18,17 +18,17 @@ original category, which lets exactness on distinguished triangles detect flatne
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Pretriangulated
 
-namespace CategoryTheory.Pretriangulated
+namespace TauCeti
 
 variable {C : Type*} [Category* C] [Preadditive C]
 
 /-- The second arrow of a distinguished triangle is a weak cokernel of its first arrow. -/
 theorem isWeakCokernel_of_distTriang [HasZeroObject C] [HasShift C ℤ]
     [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-    {T : Triangle C} (hT : T ∈ distTriang C) : TauCeti.IsWeakCokernel T.mor₁ T.mor₂ := by
-  refine TauCeti.isWeakCokernel_iff.mpr ⟨comp_distTriang_mor_zero₁₂ T hT, fun _ k hk ↦ ?_⟩
+    {T : Triangle C} (hT : T ∈ distTriang C) : IsWeakCokernel T.mor₁ T.mor₂ := by
+  refine isWeakCokernel_iff.mpr ⟨comp_distTriang_mor_zero₁₂ T hT, fun _ k hk ↦ ?_⟩
   obtain ⟨l, hl⟩ := T.yoneda_exact₂ hT k hk
   exact ⟨l, hl.symm⟩
 
@@ -36,8 +36,8 @@ theorem isWeakCokernel_of_distTriang [HasZeroObject C] [HasShift C ℤ]
 cokernel pair in the original category. -/
 theorem isWeakCokernel_of_distTriang_op [HasZeroObject Cᵒᵖ] [HasShift Cᵒᵖ ℤ]
     [∀ n : ℤ, (shiftFunctor Cᵒᵖ n).Additive] [Pretriangulated Cᵒᵖ] {T : Triangle Cᵒᵖ}
-    (hT : T ∈ distTriang Cᵒᵖ) : TauCeti.IsWeakCokernel T.mor₂.unop T.mor₁.unop := by
+    (hT : T ∈ distTriang Cᵒᵖ) : IsWeakCokernel T.mor₂.unop T.mor₁.unop := by
   simpa only [kernelForkOfDistTriangle, KernelFork.ι_ofι] using
     (isWeakLimitKernelForkOfDistTriangle T hT).isWeakCokernel
 
-end CategoryTheory.Pretriangulated
+end TauCeti

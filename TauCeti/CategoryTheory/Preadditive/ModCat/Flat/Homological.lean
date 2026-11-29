@@ -40,7 +40,7 @@ theorem flat_iff_isHomological (F : ModCat.{w} C) : F.Flat ↔ F.obj.IsHomologic
   · let S := (shortComplexOfDistTriangle T hT).map F.obj
     have he : Function.Exact (F.obj.map T.mor₁) (F.obj.map T.mor₂) := by
       simpa only [Quiver.Hom.op_unop] using
-        Flat.exact_of_isWeakCokernel (F := F) (isWeakCokernel_of_distTriang_op hT)
+        Flat.exact_of_isWeakCokernel (F := F) (TauCeti.isWeakCokernel_of_distTriang_op hT)
     exact S.ab_exact_iff_function_exact.mpr he
   · apply (flat_iff_forall_exists_isWeakCokernel_exact F).mpr
     intro X Y f
@@ -51,7 +51,7 @@ theorem flat_iff_isHomological (F : ModCat.{w} C) : F.Flat ↔ F.obj.IsHomologic
       S.ab_exact_iff_function_exact.mp (F.obj.map_distinguished_exact T hT)
     refine ⟨Z.unop, q.unop, ?_, ?_⟩
     · simpa only [T, Triangle.mk_mor₂, Triangle.mk_mor₁, Quiver.Hom.unop_op] using
-        isWeakCokernel_of_distTriang_op hT
+        TauCeti.isWeakCokernel_of_distTriang_op hT
     · simpa only [Quiver.Hom.op_unop] using he
 
 end TauCeti.ModCat
