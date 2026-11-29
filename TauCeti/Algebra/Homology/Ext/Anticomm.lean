@@ -8,11 +8,11 @@ import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 /-!
 # Anticommutativity of `Ext¹` connecting classes in a 3 × 3 diagram
 
-For abelian categories `𝒜` and `ℬ` with `[HasExt ℬ]`, a short complex of functors
-`S : ShortComplex (𝒜 ⥤ ℬ)` that is objectwise short exact (with `S.X₁` and `S.X₃` exact) and a
-short exact sequence `T : ShortComplex 𝒜` produce a 3 × 3 diagram in `ℬ` whose row and column
-extension classes compose in two ways inside `Ext²`. This file shows that those two composites
-differ by a sign.
+In an abelian category `ℬ` with `[HasExt ℬ]`, a 3 × 3 diagram `D : ShortComplex (ShortComplex ℬ)`
+with short exact rows and short exact outer columns has two ways to compose `Ext¹` connecting
+classes from `D.X₃.X₃` to `D.X₁.X₁` in `Ext²`. This file proves that those two composites differ
+by a sign, and derives the functorial form for an objectwise short exact sequence of functors
+`S : ShortComplex (𝒜 ⥤ ℬ)` applied to a short exact sequence `T : ShortComplex 𝒜`.
 
 ## Main results
 
@@ -20,11 +20,13 @@ differ by a sign.
   sequence `S` and a commutative square from `S.f` to a monomorphism `α`, there is a morphism
   `c : S.X₃ ⟶ cokernel α` comparing `S.extClass` with the extension class of
   `0 → A → B → cokernel α → 0`.
-* `CategoryTheory.ShortComplex.ShortExact.extClass_anticomm`: in the 3 × 3 diagram obtained by
-  applying an objectwise short exact sequence of functors `S : ShortComplex (𝒜 ⥤ ℬ)` to a short
-  exact sequence `T : ShortComplex 𝒜`, the two diagrammatic composites in `Ext²` satisfy
-  `(hT.map_of_exact S.X₃).extClass.comp (hS T.X₁).extClass rfl =
-    -((hS T.X₃).extClass.comp (hT.map_of_exact S.X₁).extClass rfl)`.
+* `CategoryTheory.ShortComplex.extClass_anticomm`: for a 3 × 3 diagram
+  `D : ShortComplex (ShortComplex ℬ)` with short exact rows `hrow₁`, `hrow₂`, `hrow₃` and short
+  exact outer columns `hcol₁`, `hcol₃`, the two diagrammatic composites in `Ext²` satisfy
+  `hcol₃.extClass.comp hrow₁.extClass rfl = -(hrow₃.extClass.comp hcol₁.extClass rfl)`.
+* `CategoryTheory.ShortComplex.ShortExact.extClass_anticomm`: specialization to the 3 × 3 diagram
+  obtained by applying an objectwise short exact sequence of functors `S : ShortComplex (𝒜 ⥤ ℬ)`
+  (with `S.X₁`, `S.X₃` exact) to a short exact sequence `T : ShortComplex 𝒜`.
 
 ## Provenance
 
@@ -35,14 +37,14 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocyc
 
 public section
 
-namespace CategoryTheory.ShortComplex.ShortExact
+namespace CategoryTheory.ShortComplex
 
 open CategoryTheory Limits Abelian.Ext pushout
 open scoped ZeroObject
 
 universe w v₁ u₁ v₂ u₂
 
-section CokernelMap
+section Diagram
 
 variable {ℬ : Type u₂} [Category.{v₂} ℬ] [Abelian ℬ] [HasExt.{w} ℬ]
 
@@ -50,7 +52,7 @@ variable {ℬ : Type u₂} [Category.{v₂} ℬ] [Abelian ℬ] [HasExt.{w} ℬ]
 `b : S.X₂ ⟶ B` with `a ≫ α = S.f ≫ b`, there is a morphism `c : S.X₃ ⟶ cokernel α` commuting with
 the quotient maps such that `S.extClass` composed with `mk₀ a` equals `mk₀ c` composed with the
 extension class of `0 → A → B → cokernel α → 0`. -/
-theorem exists_cokernel_map_extClass {S : ShortComplex ℬ} (hS : S.ShortExact)
+theorem ShortExact.exists_cokernel_map_extClass {S : ShortComplex ℬ} (hS : S.ShortExact)
     {A B : ℬ} (α : A ⟶ B) [Mono α] (a : S.X₁ ⟶ A) (b : S.X₂ ⟶ B)
     (h_square : a ≫ α = S.f ≫ b) :
     ∃ c : S.X₃ ⟶ cokernel α,
@@ -62,70 +64,89 @@ theorem exists_cokernel_map_extClass {S : ShortComplex ℬ} (hS : S.ShortExact)
     (by rw [← reassoc_of% h_square, cokernel.condition, Limits.comp_zero])
   exact ⟨c, hc, hS.extClass_naturality ⟨exact_cokernel α⟩ ⟨a, b, c, h_square, hc.symm⟩⟩
 
-end CokernelMap
+/-- In a 3 × 3 diagram `D : ShortComplex (ShortComplex ℬ)` whose three rows and two outer columns
+are short exact, the two composites of `Ext¹` connecting classes from `D.X₃.X₃` to `D.X₁.X₁` in
+`Ext²` differ by a sign. -/
+theorem extClass_anticomm (D : ShortComplex (ShortComplex ℬ))
+    (hrow₁ : D.X₁.ShortExact) (hrow₂ : D.X₂.ShortExact) (hrow₃ : D.X₃.ShortExact)
+    (hcol₁ : (D.map π₁).ShortExact) (hcol₃ : (D.map π₃).ShortExact) :
+    hcol₃.extClass.comp hrow₁.extClass (rfl : 1 + 1 = 2) =
+      -(hrow₃.extClass.comp hcol₁.extClass rfl) := by
+  have : Mono D.X₁.f := hrow₁.mono_f
+  have : Mono D.X₂.f := hrow₂.mono_f
+  have : Mono D.X₃.f := hrow₃.mono_f
+  have : Epi D.X₁.g := hrow₁.epi_g
+  have : Epi D.X₂.g := hrow₂.epi_g
+  have : Mono D.f.τ₁ := hcol₁.mono_f
+  -- Factor both `Ext¹` classes ending in `D.X₁.X₁` through the diagonal monomorphism `α`.
+  let α : D.X₁.X₁ ⟶ D.X₂.X₂ := D.f.τ₁ ≫ D.X₂.f
+  have : Mono α := mono_comp _ _
+  obtain ⟨u, hu, hu_class⟩ :=
+    hrow₁.exists_cokernel_map_extClass α (𝟙 _) D.f.τ₂ (by simp [α, D.f.comm₁₂])
+  obtain ⟨v, hv, hv_class⟩ :=
+    hcol₁.exists_cokernel_map_extClass α (𝟙 _) D.X₂.f (Category.id_comp α)
+  -- Push the bottom row out along `v` to compare its `Ext¹` class with `inl`.
+  obtain ⟨c, hc, hc_class⟩ :=
+    hrow₃.exists_cokernel_map_extClass (inl v D.X₃.f) v (inr v D.X₃.f) condition
+  -- Descend `π α ≫ inl - D.g.τ₂ ≫ inr` across `D.X₂.g`; this minus sign gives `-c` on the right.
+  have h_desc : D.X₂.f ≫ (cokernel.π α ≫ pushout.inl v D.X₃.f -
+      D.g.τ₂ ≫ pushout.inr v D.X₃.f) = 0 := by
+    rw [Preadditive.comp_sub, ← reassoc_of% hv, condition, ← D.g.comm₁₂_assoc,
+      ShortComplex.map_g, ShortComplex.π₁_map, sub_self]
+  obtain ⟨b, hb⟩ := hrow₂.exact.desc' _ h_desc
+  have hfg₂ : D.f.τ₂ ≫ D.g.τ₂ = 0 := congrArg Hom.τ₂ D.zero
+  have h_left : u ≫ pushout.inl v D.X₃.f = D.f.τ₃ ≫ b := by
+    rw [← cancel_epi D.X₁.g, ← D.f.comm₂₃_assoc]
+    simp [reassoc_of% hu, hb, Preadditive.comp_sub, reassoc_of% hfg₂]
+  have h_right : b ≫ cokernel.π (pushout.inl v D.X₃.f) = D.g.τ₃ ≫ (-c) := by
+    rw [← cancel_epi D.X₂.g, Preadditive.comp_neg, Preadditive.comp_neg, ← D.g.comm₂₃_assoc]
+    simp [reassoc_of% hb, Preadditive.sub_comp, hc]
+  have h_column : hcol₃.extClass.comp (mk₀ u) (add_zero 1) =
+      (mk₀ (-c)).comp (ShortExact.mk (exact_cokernel (pushout.inl v D.X₃.f))).extClass
+        (zero_add 1) :=
+    hcol₃.extClass_naturality ⟨exact_cokernel _⟩ ⟨u, b, -c, h_left, h_right⟩
+  rw [comp_mk₀_id] at hu_class hv_class
+  rw [hu_class, hv_class]
+  simp only [← comp_assoc_of_second_deg_zero, h_column, hc_class, mk₀_neg, Abelian.Ext.neg_comp]
 
-section Anticomm
+end Diagram
+
+section Functor
 
 variable {𝒜 : Type u₁} [Category.{v₁} 𝒜] [Abelian 𝒜]
   {ℬ : Type u₂} [Category.{v₂} ℬ] [Abelian ℬ] [HasExt.{w} ℬ]
 
-/-- Let `S : ShortComplex (𝒜 ⥤ ℬ)` be an objectwise short exact sequence of functors where `S.X₁`
-and `S.X₃` preserve finite limits and colimits, and let `T : ShortComplex 𝒜` be short exact. In
-the resulting 3 × 3 diagram in `ℬ`, the two composites of `Ext¹` connecting classes from
-`S.X₃.obj T.X₃` to `S.X₁.obj T.X₁` in `Ext²` differ by a sign. -/
-theorem extClass_anticomm {T : ShortComplex 𝒜} (hT : T.ShortExact)
+/-- Specialization of `ShortComplex.extClass_anticomm` to the 3 × 3 diagram obtained by applying
+an objectwise short exact sequence of functors `S : ShortComplex (𝒜 ⥤ ℬ)` (with `S.X₁`, `S.X₃`
+exact) to a short exact sequence `T : ShortComplex 𝒜`. -/
+theorem ShortExact.extClass_anticomm {T : ShortComplex 𝒜} (hT : T.ShortExact)
     (S : ShortComplex (𝒜 ⥤ ℬ))
     [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
     [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
     (hS : ∀ K : 𝒜, (S.map ((evaluation 𝒜 ℬ).obj K)).ShortExact) :
     (hT.map_of_exact S.X₃).extClass.comp (hS T.X₁).extClass (rfl : 1 + 1 = 2) =
       -(hS T.X₃).extClass.comp (hT.map_of_exact S.X₁).extClass rfl := by
-  -- Exactness of `S.X₁`, `S.X₃` and objectwise short exactness imply `S.X₂` preserves zero.
   have hzero : IsZero (S.X₂.obj 0) :=
     (hS 0).exact.isZero_X₂
       ((Functor.map_isZero S.X₁ (isZero_zero 𝒜)).eq_of_src _ _)
       ((Functor.map_isZero S.X₃ (isZero_zero 𝒜)).eq_of_tgt _ _)
   have : S.X₂.PreservesZeroMorphisms :=
     Functor.preservesZeroMorphisms_of_map_zero_object hzero.isoZero
-  have h_mono (K : 𝒜) : Mono (S.f.app K) := (hS K).mono_f
-  have h_epi (K : 𝒜) : Epi (S.g.app K) := (hS K).epi_g
-  have h_epi_map (K : 𝒜) : Epi (S.map ((evaluation 𝒜 ℬ).obj K)).g := (hS K).epi_g
-  have hT_mono : Mono T.f := hT.mono_f
-  -- Factor both `Ext¹` classes ending in `S.X₁(T.X₁)` through the diagonal monomorphism `α`.
-  let α : S.X₁.obj T.X₁ ⟶ S.X₂.obj T.X₂ := S.X₁.map T.f ≫ S.f.app T.X₂
-  have hα : Mono α := mono_comp _ _
-  obtain ⟨u, hu, hu_class⟩ :=
-    (hS T.X₁).exists_cokernel_map_extClass α (𝟙 _) (S.X₂.map T.f) (by simp [α])
-  obtain ⟨v, hv, hv_class⟩ :=
-    (hT.map_of_exact S.X₁).exists_cokernel_map_extClass α (𝟙 _) (S.f.app T.X₂) (Category.id_comp α)
-  -- Push the `T.X₃` row out along `v` to compare its `Ext¹` class with `inl`.
-  obtain ⟨c, hc, hc_class⟩ :=
-    (hS T.X₃).exists_cokernel_map_extClass (inl v (S.f.app T.X₃)) v (inr v (S.f.app T.X₃)) condition
-  -- Descend the difference `π α ≫ inl - S.X₂(T.g) ≫ inr` across `S.g(T.X₂)`; this minus sign
-  -- produces `-c` on the right and hence the sign in `Ext²`.
-  have h_desc : S.f.app T.X₂ ≫ (cokernel.π α ≫ pushout.inl v (S.f.app T.X₃) -
-      S.X₂.map T.g ≫ pushout.inr v (S.f.app T.X₃)) = 0 := by
-    rw [Preadditive.comp_sub, ← reassoc_of% hv, condition, ← S.f.naturality_assoc,
-      ShortComplex.map_g, sub_self]
-  obtain ⟨b, hb⟩ := (hS T.X₂).exact.desc' _ h_desc
-  dsimp only [ShortComplex.map_g, evaluation_obj_map] at hu hb hc
-  have h_left : u ≫ pushout.inl v (S.f.app T.X₃) = S.X₃.map T.f ≫ b := by
-    rw [← cancel_epi (S.g.app T.X₁), ← S.g.naturality_assoc]
-    simp [reassoc_of% hu, hb, Preadditive.comp_sub, ← S.X₂.map_comp_assoc]
-  have h_right : b ≫ cokernel.π (pushout.inl v (S.f.app T.X₃)) = S.X₃.map T.g ≫ (-c) := by
-    rw [← cancel_epi (S.g.app T.X₂), Preadditive.comp_neg, Preadditive.comp_neg,
-      ← S.g.naturality_assoc]
-    simp [reassoc_of% hb, Preadditive.sub_comp, hc]
-  have h_column : (hT.map_of_exact S.X₃).extClass.comp (mk₀ u) (add_zero 1) =
-      (mk₀ (-c)).comp (ShortExact.mk (exact_cokernel (pushout.inl v (S.f.app T.X₃)))).extClass
-        (zero_add 1) :=
-    (hT.map_of_exact S.X₃).extClass_naturality ⟨exact_cokernel _⟩ ⟨u, b, -c, h_left, h_right⟩
-  rw [comp_mk₀_id] at hu_class hv_class
-  rw [hu_class, hv_class]
-  simp only [← comp_assoc_of_second_deg_zero, h_column, hc_class, mk₀_neg, Abelian.Ext.neg_comp]
+  let D : ShortComplex (ShortComplex ℬ) :=
+    { X₁ := S.map ((evaluation 𝒜 ℬ).obj T.X₁)
+      X₂ := S.map ((evaluation 𝒜 ℬ).obj T.X₂)
+      X₃ := S.map ((evaluation 𝒜 ℬ).obj T.X₃)
+      f := ⟨S.X₁.map T.f, S.X₂.map T.f, S.X₃.map T.f, S.f.naturality T.f,
+        S.g.naturality T.f⟩
+      g := ⟨S.X₁.map T.g, S.X₂.map T.g, S.X₃.map T.g, S.f.naturality T.g,
+        S.g.naturality T.g⟩
+      zero := by
+        ext <;> simp [← Functor.map_comp] }
+  exact D.extClass_anticomm (hS T.X₁) (hS T.X₂) (hS T.X₃)
+    (hT.map_of_exact S.X₁) (hT.map_of_exact S.X₃)
 
-end Anticomm
+end Functor
 
-end CategoryTheory.ShortComplex.ShortExact
+end CategoryTheory.ShortComplex
 
 end
