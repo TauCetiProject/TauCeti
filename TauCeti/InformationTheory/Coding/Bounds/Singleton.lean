@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.InformationTheory.Coding.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
-public import TauCeti.InformationTheory.Hamming
 
 /-!
 # The Singleton bound
@@ -17,15 +16,12 @@ A code `C` of length `n` with at least two words and minimum distance `d` over a
 `q` letters has at most `q ^ (n - d + 1)` words. A linear code of rank `k` over a semiring with
 the strong rank condition, for instance a field, has `k + d ≤ n + 1`. Both follow from one
 observation: if fewer than `d` coordinates lie outside a set `s` of coordinates, then two distinct
-words of `C` differ somewhere in `s`, so restriction to `s` is injective on `C`. The distance
-bound behind it is `TauCeti.hammingDist_le_card_compl_of_restrict_eq`.
+words of `C` differ somewhere in `s`, so restriction to `s` is injective on `C`
+(`Set.injOn_restrict_of_card_compl_lt_hammingMinDist`) and `|C|` is at most the product of the
+alphabet sizes on `s` (`Set.natCard_le_prod_of_card_compl_lt_hammingMinDist`).
 
 ## Main results
 
-* `Set.injOn_restrict_of_card_compl_lt_hammingMinDist`: restriction to `s` (`Finset.restrict`)
-  is injective on `C` when `#sᶜ < d(C)`.
-* `Set.natCard_le_prod_of_card_compl_lt_hammingMinDist`: then `|C| ≤ ∏_{i ∈ s} |β i|`, for
-  alphabets `β i` that may depend on the coordinate.
 * `Set.natCard_le_pow_card_sub_hammingMinDist_add_one`: **the Singleton bound**
   `|C| ≤ q ^ (n - d + 1)` for a code with at least two words.
 * `TauCeti.finrank_add_hammingMinDist_le`: **the Singleton bound for linear codes**,
@@ -47,23 +43,6 @@ namespace Set
 
 variable {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)] {C : Set (∀ i, β i)}
 
-/-- If fewer than `d(C)` coordinates lie outside `s`, then two distinct words of `C` differ
-somewhere in `s`: restriction to `s` is injective on `C`. -/
-theorem injOn_restrict_of_card_compl_lt_hammingMinDist [DecidableEq ι] (s : Finset ι)
-    (hs : #sᶜ < C.hammingMinDist) : C.InjOn s.restrict := by
-  intro x hx y hy hxy
-  by_contra hne
-  exact absurd hs (not_lt.2 ((hammingMinDist_le hx hy hne).trans
-    (TauCeti.hammingDist_le_card_compl_of_restrict_eq hxy)))
-
-/-- If fewer than `d(C)` coordinates lie outside `s`, then `|C| ≤ ∏_{i ∈ s} |β i|`. -/
-theorem natCard_le_prod_of_card_compl_lt_hammingMinDist [DecidableEq ι] [∀ i, Fintype (β i)]
-    (s : Finset ι) (hs : #sᶜ < C.hammingMinDist) : Nat.card C ≤ ∏ i ∈ s, Fintype.card (β i) :=
-  calc Nat.card C ≤ Nat.card (∀ i : s, β i) := Nat.card_le_card_of_injective _
-        (injOn_iff_injective.1 (injOn_restrict_of_card_compl_lt_hammingMinDist s hs))
-    _ = ∏ i ∈ s, Fintype.card (β i) := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_pi, prod_coe_sort s fun i ↦ Fintype.card (β i)]
-
 /-- If `C` has at least two words, some set `s` of `n - d(C) + 1` coordinates leaves fewer than
 `d(C)` coordinates outside. -/
 private theorem exists_finset_card_eq_card_compl_lt_hammingMinDist [DecidableEq ι]
@@ -78,11 +57,11 @@ private theorem exists_finset_card_eq_card_compl_lt_hammingMinDist [DecidableEq 
 /-- **The Singleton bound.** A code `C` of length `n` with at least two words and minimum
 distance `d` over an alphabet of `q` letters has `|C| ≤ q ^ (n - d + 1)`. -/
 theorem natCard_le_pow_card_sub_hammingMinDist_add_one {α : Type*} [Fintype α] [DecidableEq α]
-    {C : Set (ι → α)} (hC : C.Nontrivial) :
+    (C : Set (ι → α)) (hC : C.Nontrivial) :
     Nat.card C ≤ Fintype.card α ^ (Fintype.card ι - C.hammingMinDist + 1) := by
   classical
   obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_compl_lt_hammingMinDist hC
-  simpa [hs] using natCard_le_prod_of_card_compl_lt_hammingMinDist s hsc
+  simpa [hs] using C.natCard_le_prod_of_card_compl_lt_hammingMinDist s hsc
 
 end Set
 
@@ -105,12 +84,12 @@ theorem finrank_add_hammingMinDist_le {R ι : Type*} [Semiring R] [StrongRankCon
   -- Restriction to `n - d + 1` retained coordinates is an injective linear map on `C`.
   have hdn : (C : Set (ι → R)).hammingMinDist ≤ Fintype.card ι := hammingMinDist_le_card
   obtain ⟨s, hs, hsc⟩ := exists_finset_card_eq_card_compl_lt_hammingMinDist hC
-  have hinj := injOn_restrict_of_card_compl_lt_hammingMinDist s hsc
   have hk : Module.finrank R C ≤ #s :=
     (LinearMap.finrank_le_finrank_of_injective
-      (f := (LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C) fun x y hxy ↦
-        Subtype.ext (hinj x.property y.property
-          (funext fun i ↦ by simpa using congrFun hxy i))).trans_eq (by simp)
+      (f := (LinearMap.funLeft R R ((↑) : s → ι)).domRestrict C)
+      (injOn_iff_injective.1
+        ((C : Set (ι → R)).injOn_restrict_of_card_compl_lt_hammingMinDist s hsc))).trans_eq
+      (by simp)
   omega
 
 end TauCeti
