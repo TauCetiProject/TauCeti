@@ -8,21 +8,23 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # The discrepancy of an arithmetic function in an arithmetic progression
 
-For an arithmetic function `f` with values in a field, a real cutoff `x`, a modulus `q ≥ 1` and an
-integer `a`, the *arithmetic progression discrepancy* is
+For an arithmetic function `f` with values in a division ring `R`, a real cutoff `x`, a modulus
+`q ≥ 1` and an integer `a`, the *arithmetic progression discrepancy* is
 
-`D_f(x; q, a) = ∑_{1 ≤ n ≤ x, n ≡ a mod q} f(n) - φ(q)⁻¹ ∑_{1 ≤ n ≤ x, (n, q) = 1} f(n)`,
+`D_f(x; q, a) = ∑_{1 ≤ n ≤ x, n ≡ a mod q} f(n) - φ(q)⁻¹ ∑_{1 ≤ n ≤ x, (n, q) = 1} f(n)`.
 
-the difference between the sum of `f` over the progression and the mean, over the reduced residue
-classes, of the sum of `f` over the integers prime to `q`. The mean is taken over the integers
-prime to the modulus, not over all integers up to `x`. At the modulus `q = 0` the discrepancy is
-defined to be `0`.
+When `φ(q)` is nonzero in `R`, in particular in characteristic zero, this is the difference between
+the sum of `f` over the progression and the mean, over the reduced residue classes, of the sum of
+`f` over the integers prime to `q`; the mean is taken over the integers prime to the modulus, not
+over all integers up to `x`. When the characteristic of `R` divides `φ(q)` (for example `R = ZMod 2`
+and `q = 3`) the inverse `φ(q)⁻¹` is `0` in `R` and the definition is the displayed formal
+expression, which is then the sum over the progression and not a deviation from a mean. At the
+modulus `q = 0` the discrepancy is defined to be `0`.
 
 The discrepancy is linear in `f`, depends on `a` only through its class modulo `q`, vanishes at
 the modulus `1` and for `x < 1`, and in characteristic zero sums to `0` over the reduced residue
@@ -36,26 +38,26 @@ Barban–Davenport–Halberstam theorems bound.
 
 ## Main definitions
 
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy f x q a`: the discrepancy
+* `ArithmeticFunction.arithmeticDiscrepancy f x q a`: the discrepancy
   `D_f(x; q, a)`.
 
 ## Main results
 
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_of_ne_zero`,
-  `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_eq_sum_filter_zmod_sub`: the defining
+* `ArithmeticFunction.arithmeticDiscrepancy_of_ne_zero`,
+  `ArithmeticFunction.arithmeticDiscrepancy_eq_sum_filter_zmod_sub`: the defining
   formula at a nonzero modulus, with the progression given by an integer congruence or by
   equality in `ZMod q`.
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_add`,
-  `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_smul`: linearity in `f`.
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_congr`,
-  `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_emod`: congruent residues give the
+* `ArithmeticFunction.arithmeticDiscrepancy_add`,
+  `ArithmeticFunction.arithmeticDiscrepancy_smul`: linearity in `f`.
+* `ArithmeticFunction.arithmeticDiscrepancy_congr`,
+  `ArithmeticFunction.arithmeticDiscrepancy_emod`: congruent residues give the
   same discrepancy.
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_one_modulus`,
-  `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_of_lt_one`: the discrepancy vanishes
+* `ArithmeticFunction.arithmeticDiscrepancy_one_modulus`,
+  `ArithmeticFunction.arithmeticDiscrepancy_of_lt_one`: the discrepancy vanishes
   at the modulus `1` and for `x < 1`.
-* `TauCeti.SieveArithmeticDistribution.sum_arithmeticDiscrepancy_eq_zero`: in characteristic zero
+* `ArithmeticFunction.sum_arithmeticDiscrepancy_eq_zero`: in characteristic zero
   the sum of the discrepancies over the reduced residues `0 ≤ a < q` is `0`.
-* `TauCeti.SieveArithmeticDistribution.arithmeticDiscrepancy_eq_sum_dirichletCharacter`: for
+* `ArithmeticFunction.arithmeticDiscrepancy_eq_sum_dirichletCharacter`: for
   complex `f`, the expansion over the nonprincipal characters, for `a` prime to `q`.
 
 ## References
@@ -65,15 +67,15 @@ Barban–Davenport–Halberstam theorems bound.
 
 public section
 
-open Finset ArithmeticFunction
+open Finset
 
-namespace TauCeti.SieveArithmeticDistribution
+namespace ArithmeticFunction
 
-variable {R : Type*} [Field R] {f g : ArithmeticFunction R} {x : ℝ} {q : ℕ} {a b : ℤ}
+variable {R : Type*} [DivisionRing R] {f g : ArithmeticFunction R} {x : ℝ} {q : ℕ} {a b : ℤ}
 
 /-- The arithmetic progression discrepancy
-`D_f(x; q, a) = ∑_{1 ≤ n ≤ x, n ≡ a mod q} f(n) - φ(q)⁻¹ ∑_{1 ≤ n ≤ x, (n, q) = 1} f(n)` of a
-arithmetic function `f` with values in a field. At the modulus `q = 0` it is `0`. -/
+`D_f(x; q, a) = ∑_{1 ≤ n ≤ x, n ≡ a mod q} f(n) - φ(q)⁻¹ ∑_{1 ≤ n ≤ x, (n, q) = 1} f(n)` of an
+arithmetic function `f` with values in a division ring. At the modulus `q = 0` it is `0`. -/
 noncomputable def arithmeticDiscrepancy (f : ArithmeticFunction R) (x : ℝ) (q : ℕ) (a : ℤ) : R :=
   if q = 0 then 0 else
     ∑ n ∈ (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ℤ) ≡ a [ZMOD q]), f n -
@@ -114,8 +116,8 @@ theorem arithmeticDiscrepancy_add (f g : ArithmeticFunction R) (x : ℝ) (q : �
       arithmeticDiscrepancy f x q a + arithmeticDiscrepancy g x q a := by
   rcases eq_or_ne q 0 with rfl | hq
   · simp
-  · simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, add_apply, sum_add_distrib]
-    ring
+  · simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, add_apply, sum_add_distrib, mul_add]
+    abel
 
 /-- The discrepancy is homogeneous in the arithmetic function. -/
 @[simp]
@@ -123,8 +125,9 @@ theorem arithmeticDiscrepancy_smul (c : R) (f : ArithmeticFunction R) (x : ℝ) 
     arithmeticDiscrepancy (c • f) x q a = c * arithmeticDiscrepancy f x q a := by
   rcases eq_or_ne q 0 with rfl | hq
   · simp
-  · simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, smul_apply, smul_eq_mul, ← mul_sum]
-    ring
+  · -- The inverse of the natural number `φ(q)` commutes with `c`.
+    simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, smul_apply, smul_eq_mul, ← mul_sum]
+    rw [mul_sub, ← mul_assoc, ← mul_assoc, (q.totient.cast_commute c).inv_left₀.eq]
 
 /-- The discrepancy of the zero function is `0`. -/
 @[simp]
@@ -167,6 +170,7 @@ theorem arithmeticDiscrepancy_one_modulus (f : ArithmeticFunction R) (x : ℝ) (
   simp [arithmeticDiscrepancy_of_ne_zero _ _ one_ne_zero, Int.modEq_one]
 
 /-- For `x < 1` the sums are empty and the discrepancy is `0`. -/
+@[simp]
 theorem arithmeticDiscrepancy_of_lt_one (f : ArithmeticFunction R) (hx : x < 1) (q : ℕ)
     (a : ℤ) : arithmeticDiscrepancy f x q a = 0 := by
   rcases eq_or_ne q 0 with rfl | hq
@@ -289,4 +293,4 @@ example (f g : ArithmeticFunction R) (x : ℝ) (q : ℕ) (a : ℤ) :
       2 * arithmeticDiscrepancy f x q a - arithmeticDiscrepancy g x q a := by
   simp
 
-end TauCeti.SieveArithmeticDistribution
+end ArithmeticFunction
