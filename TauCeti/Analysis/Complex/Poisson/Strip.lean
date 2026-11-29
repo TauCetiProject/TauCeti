@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
@@ -74,9 +75,6 @@ theorem stripToUnitDisc_def (θ : ℝ) (z : ℂ) : stripToUnitDisc θ z =
 @[simp]
 theorem stripToUnitDisc_self (θ : ℝ) : stripToUnitDisc θ θ = 0 := by simp [stripToUnitDisc]
 
-private theorem sin_pi_mul_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) : 0 < Real.sin (π * θ) :=
-  Real.sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hθ.1) (by nlinarith [pi_pos, hθ.2])
-
 private theorem im_exp_I_mul_pi_mul (z : ℂ) :
     (exp (I * π * z)).im = Real.exp (-π * z.im) * Real.sin (π * z.re) := by
   rw [Complex.exp_im]; simp [mul_assoc]
@@ -95,7 +93,7 @@ private theorem sub_exp_neg_I_pi_ne_zero {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : 
   have him := congrArg Complex.im (sub_eq_zero.1 h)
   have hθ' : (exp (-I * π * θ)).im = -Real.sin (π * θ) := by
     rw [← star_exp_I_mul_pi, RCLike.star_def, conj_im, im_exp_I_mul_pi_mul]; simp
-  linarith [sin_pi_mul_pos hθ]
+  linarith [sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2]
 
 /-- For `0 < θ < 1`, `stripToUnitDisc θ` is complex-differentiable at every point of the closed
 strip. -/
@@ -136,9 +134,9 @@ theorem stripToUnitDisc_mem_ball {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalStrip 0 1) : stripToUnitDisc θ z ∈ ball 0 1 := by
   have ⟨h0, h1⟩ := mem_verticalStrip_iff.1 hz
   have hwim : 0 < (exp (I * π * z)).im := im_exp_I_mul_pi_mul z ▸ mul_pos (Real.exp_pos _)
-    (Real.sin_pos_of_pos_of_lt_pi (mul_pos pi_pos h0) (by nlinarith [pi_pos]))
+    (sin_pi_mul_pos_of_pos_of_lt_one h0 h1)
   have hpos : 0 < 1 - ‖stripToUnitDisc θ z‖ ^ 2 := by
-    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim.le, sin_pi_mul_pos hθ,
+    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim.le, sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2,
       normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ hwim.le)]
   exact mem_ball_zero_iff.2 ((sq_lt_one_iff₀ (norm_nonneg _)).1 (by linarith))
 
@@ -147,7 +145,7 @@ theorem norm_stripToUnitDisc_le_one {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalClosedStrip 0 1) : ‖stripToUnitDisc θ z‖ ≤ 1 := by
   have hwim := im_exp_nonneg_of_mem hz
   have hnonneg : 0 ≤ 1 - ‖stripToUnitDisc θ z‖ ^ 2 := by
-    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim, sin_pi_mul_pos hθ,
+    nlinarith [normSq_sub_mul_one_sub_norm_sq hθ hwim, sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2,
       normSq_pos.2 (sub_exp_neg_I_pi_ne_zero hθ hwim)]
   exact (sq_le_one_iff₀ (norm_nonneg _)).1 (by linarith)
 
@@ -240,7 +238,7 @@ private theorem cosh_add_cos_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
 
 /-- For `0 < θ < 1`, `stripPoissonKernel₁ θ` is strictly positive everywhere. -/
 theorem stripPoissonKernel₁_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) : 0 < stripPoissonKernel₁ θ t :=
-  div_pos (sin_pi_mul_pos hθ) (mul_pos two_pos (cosh_add_cos_pos hθ t))
+  div_pos (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2) (mul_pos two_pos (cosh_add_cos_pos hθ t))
 
 /-- For `0 < θ < 1`, `stripPoissonKernel₀ θ` is strictly positive everywhere. -/
 theorem stripPoissonKernel₀_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) : 0 < stripPoissonKernel₀ θ t :=
@@ -277,7 +275,8 @@ private theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (
   have hneg : exp (-I * π * θ) = (Real.cos (π * θ) : ℂ) - Real.sin (π * θ) * I := by
     rw [← star_exp_I_mul_pi, exp_I_mul_pi_ofReal, RCLike.star_def, map_add, map_mul,
       conj_ofReal, conj_ofReal, conj_I, mul_neg, ← sub_eq_add_neg]
-  rw [rightBoundaryAngle, circleMap_pi_sub_two_arctan (sin_pi_mul_pos hθ).ne', stripToUnitDisc,
+  rw [rightBoundaryAngle,
+    circleMap_pi_sub_two_arctan (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne', stripToUnitDisc,
     exp_I_mul_pi_one_add_mul_I, exp_I_mul_pi_ofReal, hneg, ofReal_add, ← neg_div_neg_eq]
   congr 1 <;> ring
 
@@ -302,7 +301,7 @@ private theorem hasDerivAt_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) 
   refine ((((Real.hasDerivAt_arctan' _).comp t hu).const_mul (-2)
     |>.const_add π).congr_of_eventuallyEq (.of_forall fun x ↦ by
       simp [rightBoundaryAngle, s, c, sub_eq_add_neg, neg_mul])).congr_deriv ?_
-  have hs : s ≠ 0 := (sin_pi_mul_pos hθ).ne'
+  have hs : s ≠ 0 := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
   have hden : 0 < Real.cosh (π * t) + c := cosh_add_cos_pos hθ t
   have h1 : 1 + ((Real.exp (-(π * t)) + c) / s) ^ 2 ≠ 0 := by positivity
   rw [stripPoissonKernel₁]; dsimp only [s, c] at *
@@ -330,7 +329,7 @@ private theorem tendsto_rightBoundaryAngle_atBot {θ : ℝ} (hθ : θ ∈ Ioo 0 
   exact ((by ring : π - 2 * (π / 2) = 0) ▸ (tendsto_const_nhds (x := π)).sub
     (((tendsto_nhdsWithin_iff.1 Real.tendsto_arctan_atTop).1.comp
       ((hexp.atTop_add (tendsto_const_nhds (x := Real.cos (π * θ)))).atTop_div_const
-        (sin_pi_mul_pos hθ))).const_mul 2)).congr fun _ ↦ rfl
+        (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2))).const_mul 2)).congr fun _ ↦ rfl
 
 private theorem tendsto_rightBoundaryAngle_atTop {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     Tendsto (rightBoundaryAngle θ) atTop (𝓝 (2 * π * θ)) := by
@@ -651,7 +650,8 @@ private theorem im_unitDiscToExpStrip (θ : ℝ) (w : ℂ) :
 
 private theorem exp_I_pi_sub_exp_neg_I_pi_ne_zero {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     exp (I * π * θ) - exp (-I * π * θ) ≠ 0 :=
-  sub_exp_neg_I_pi_ne_zero hθ (by rw [im_exp_I_mul_pi_mul]; simpa using (sin_pi_mul_pos hθ).le)
+  sub_exp_neg_I_pi_ne_zero hθ
+    (by rw [im_exp_I_mul_pi_mul]; simpa using (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).le)
 
 private theorem stripToUnitDisc_cayley {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
     (hw : w - exp (-I * π * θ) ≠ 0) :
@@ -706,7 +706,8 @@ private theorem im_unitDiscToExpStrip_pos {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w :
   have hnormSq : normSq w < 1 := by
     rw [normSq_eq_norm_sq, sq_lt_one_iff₀ (norm_nonneg _)]; exact hu_lt
   rw [im_unitDiscToExpStrip]
-  exact div_pos (mul_pos (sub_pos.2 hnormSq) (sin_pi_mul_pos hθ)) (normSq_pos.2 h1u)
+  exact div_pos (mul_pos (sub_pos.2 hnormSq) (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2))
+    (normSq_pos.2 h1u)
 
 /-- For `0 < θ < 1`, `unitDiscToStrip θ` is complex-differentiable at every point of `ball 0 1`. -/
 theorem differentiableAt_unitDiscToStrip {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {w : ℂ}
