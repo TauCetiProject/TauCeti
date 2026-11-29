@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.DisjointCover
 public import TauCeti.AlgebraicGeometry.Sites.Etale.StrictlyHenselian
 public import TauCeti.RingTheory.Henselian.FiniteDecomposition
-import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
