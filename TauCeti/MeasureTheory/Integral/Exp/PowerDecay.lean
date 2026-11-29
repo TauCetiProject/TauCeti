@@ -11,10 +11,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -92,10 +94,7 @@ theorem hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1
   · exact h.2
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w hw
     have hw_re : w.re < z.re + 1 := by
-      have hre : (w - z).re < 1 :=
-        (Complex.re_le_norm (w - z)).trans_lt (mem_ball_iff_norm.mp hw)
-      rw [Complex.sub_re] at hre
-      linarith
+      simpa only [RCLike.re_to_complex] using (RCLike.re_mem_Ioo_of_mem_ball hw).2
     rw [norm_cpow_mul_cexp_mul_sub_mul_cpow ht, Complex.add_re, Complex.one_re]
     gcongr
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w _
@@ -183,41 +182,21 @@ theorem integral_cpow_mul_cexp_neg_mul_cpow_Ioi {p : ℝ} (hp : 0 < p) {b s : �
     (hb : 0 < b.re) (hs : -1 < s.re) :
     ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)) =
       b ^ (-(s + 1) / p) * (1 / (p : ℂ)) * Complex.Gamma ((s + 1) / p) := by
-  -- Follow Mathlib's `integral_rpow_mul_exp_neg_rpow` via the substitution `t = x ^ (1 / p)` and
-  -- evaluate the resulting integral with `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`.
-  have hp_ne : (p : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hp.ne'
+  -- Apply the Mellin power substitution `mellin_comp_rpow` at `s + 1` to `x ↦ cexp (-(b * x))`,
+  -- then evaluate with `Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos`.
   have hre : 0 < ((s + 1) / (p : ℂ)).re := by
     rw [Complex.div_ofReal_re, Complex.add_re, Complex.one_re]
     exact div_pos (by linarith) hp
-  calc
-    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ))
-        = ∫ x in Ioi (0 : ℝ),
-            ((1 / p) * x ^ (1 / p - 1)) •
-              (((x ^ (1 / p) : ℝ) : ℂ) ^ s *
-                cexp (-b * ((x ^ (1 / p) : ℝ) : ℂ) ^ (p : ℂ))) := by
-          rw [← integral_comp_rpow_Ioi_of_pos (one_div_pos.mpr hp)]
-    _ = ∫ x in Ioi (0 : ℝ),
-          (1 / (p : ℂ)) * ((x : ℂ) ^ ((s + 1) / p - 1) * cexp (-(b * x))) := by
-          refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) => ?_
-          have hx0 : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.ne'
-          have hpow : ((x ^ (1 / p) : ℝ) : ℂ) ^ s = (x : ℂ) ^ (((1 / p : ℝ) : ℂ) * s) :=
-            (Complex.cpow_mul_ofReal_nonneg hx.le (1 / p) s).symm
-          have hxp : ((x ^ (1 / p) : ℝ) : ℂ) ^ (p : ℂ) = (x : ℂ) := by
-            rw [← Complex.ofReal_cpow (by positivity), ← Real.rpow_mul hx.le,
-              one_div_mul_cancel hp.ne', Real.rpow_one]
-          have hexp : (1 / (p : ℂ) - 1) + (1 / (p : ℂ)) * s = (s + 1) / p - 1 := by
-            field_simp
-            ring
-          rw [Complex.real_smul, hpow, hxp]
-          push_cast
-          rw [Complex.ofReal_cpow hx.le]
-          push_cast
-          rw [mul_assoc (1 / (p : ℂ)), ← mul_assoc ((x : ℂ) ^ _), ← Complex.cpow_add _ _ hx0,
-            hexp, neg_mul]
-    _ = b ^ (-(s + 1) / p) * (1 / (p : ℂ)) * Complex.Gamma ((s + 1) / p) := by
-          rw [integral_const_mul, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hre hb,
-            neg_div]
-          ring
+  have hm := mellin_comp_rpow (fun x : ℝ => cexp (-(b * x))) (s + 1) p
+  simp only [mellin, smul_eq_mul, add_sub_cancel_right, abs_of_pos hp, Complex.real_smul,
+    Complex.ofReal_inv] at hm
+  have hint :
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)) =
+        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (-(b * ((t ^ p : ℝ) : ℂ))) := by
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    rw [Complex.ofReal_cpow ht.le, neg_mul]
+  rw [hint, hm, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hre hb, one_div, neg_div]
+  ring
 
 /-- Natural-power companion to `TauCeti.integral_cpow_mul_cexp_neg_mul_cpow_Ioi`:
 for `0 < n`, `0 < b.re`, and `-1 < s.re`,
@@ -243,50 +222,51 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   let F : ℕ → ℝ → ℂ := fun n t =>
-    (z ^ n / (n ! : ℂ)) * ((t : ℂ) ^ (s + n) * cexp (-b * (t : ℂ) ^ (p : ℂ)))
+    ((z * t) ^ n / (n ! : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
   let bound : ℕ → ℝ → ℝ := fun n t =>
-    (‖z‖ ^ n / (n ! : ℝ)) * (t ^ (s.re + n) * rexp (-b.re * t ^ p))
+    ((‖z‖ * t) ^ n / (n ! : ℝ)) * (t ^ s.re * rexp (-b.re * t ^ p))
   have hbound_sum : ∀ t : ℝ, 0 < t →
-      HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t ht => by
+      HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t _ => by
     have hexp := (Real.exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp (‖z‖ * t)).mul_right
       (t ^ s.re * rexp (-b.re * t ^ p))
-    convert hexp using 1
-    · ext n
-      simp only [bound, mul_pow]
-      rw [Real.rpow_add ht, Real.rpow_natCast]
-      ring
-    · rw [← mul_assoc, mul_comm (rexp _), mul_assoc, ← Real.exp_add, sub_eq_add_neg, neg_mul]
+    simpa only [bound, ← mul_assoc, mul_left_comm (rexp (‖z‖ * t)), ← Real.exp_add,
+      add_comm (-(b.re * t ^ p)), sub_eq_add_neg, neg_mul] using hexp
   have hdom : HasSum (fun n => ∫ t in Ioi (0 : ℝ), F n t)
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
     refine hasSum_integral_of_dominated_convergence bound
       (fun n => Measurable.aestronglyMeasurable (by fun_prop))
       (fun n => ?_) ?_ ?_ ?_
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      have hnorm := norm_cpow_mul_cexp_mul_sub_mul_cpow (p := p) (b := b) (s := s + n) (z := 0) ht
-      simp only [zero_mul, zero_sub, zero_re, add_re, natCast_re, ← neg_mul] at hnorm
+      have hnorm := norm_cpow_mul_cexp_mul_sub_mul_cpow (p := p) (b := b) (s := s) (z := 0) ht
+      simp only [zero_mul, zero_sub, zero_re, ← neg_mul] at hnorm
       dsimp only [F, bound]
-      rw [norm_mul, norm_div, norm_pow, Complex.norm_natCast, hnorm]
+      rw [norm_mul, norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg ht.le,
+        Complex.norm_natCast, hnorm]
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
       exact (hbound_sum t ht).summable
     · refine (integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hs hb ‖z‖).congr_fun
         (fun t (ht : 0 < t) => (hbound_sum t ht).tsum_eq.symm) measurableSet_Ioi
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t _
       have hexp := (Complex.exp_eq_exp_ℂ ▸
         NormedSpace.expSeries_div_hasSum_exp (z * (t : ℂ))).mul_right
         ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
-      convert hexp using 1
-      · ext n
-        simp only [F, mul_pow]
-        rw [Complex.cpow_add _ _ ht0, Complex.cpow_natCast]
-        ring
-      · rw [← mul_assoc, mul_comm (cexp _), mul_assoc, ← Complex.exp_add, sub_eq_add_neg, neg_mul]
+      simpa only [F, ← mul_assoc, mul_left_comm (cexp (z * (t : ℂ))), ← Complex.exp_add,
+        add_comm (-(b * (t : ℂ) ^ (p : ℂ))), sub_eq_add_neg, neg_mul] using hexp
   refine hdom.congr_fun fun n => ?_
   have hsn : -1 < (s + n).re := by
     rw [Complex.add_re, Complex.natCast_re]
     linarith [n.cast_nonneg (α := ℝ)]
-  simp only [F]
-  rw [integral_const_mul, integral_cpow_mul_cexp_neg_mul_cpow_Ioi hp0 hb hsn]
+  have hF :
+      ∫ t in Ioi (0 : ℝ), F n t =
+        (z ^ n / (n ! : ℂ)) *
+          ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s + n) * cexp (-b * (t : ℂ) ^ (p : ℂ)) := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+    dsimp only [F]
+    rw [mul_pow, Complex.cpow_add _ _ ht0, Complex.cpow_natCast]
+    ring
+  rw [hF, integral_cpow_mul_cexp_neg_mul_cpow_Ioi hp0 hb hsn]
 
 /-- Natural-power companion to `TauCeti.hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`:
 for `1 < n`, `0 < b.re`, `-1 < s.re`, and every `z : ℂ`,

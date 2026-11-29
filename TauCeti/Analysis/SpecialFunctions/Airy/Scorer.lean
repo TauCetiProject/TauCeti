@@ -266,9 +266,10 @@ theorem _root_.Nat.iterate_deriv_scorerHi_zero (n : ℕ) :
   have hpow : (1 / 3 : ℂ) ^ (-((n : ℂ) + 1) / 3) * (1 / (3 : ℂ)) =
       (3 : ℂ) ^ (((n : ℂ) - 2) / 3) := by
     have hexp : ((n : ℂ) + 1) / 3 + (-1) = ((n : ℂ) - 2) / 3 := by ring
-    rw [neg_div, one_div, ← ofReal_ofNat 3,
-      inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 3), ofReal_ofNat,
-      ← cpow_neg_one, ← cpow_add _ _ (by norm_num), hexp]
+    have hinv : (1 / 3 : ℂ) ^ (-(((n : ℂ) + 1) / 3)) = (3 : ℂ) ^ (((n : ℂ) + 1) / 3) := by
+      simpa only [one_div, ofReal_ofNat] using
+        inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 3) (((n : ℂ) + 1) / 3)
+    rw [neg_div, hinv, one_div, ← cpow_neg_one, ← cpow_add _ _ (by norm_num), hexp]
   rw [Nat.iterate_deriv_scorerHi, hint,
     integral_cpow_mul_cexp_neg_mul_pow_Ioi (n := 3) (b := 1 / 3) (s := n)
       (by norm_num) (by norm_num) (by simp; linarith [n.cast_nonneg (α := ℝ)]),

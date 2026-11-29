@@ -40,10 +40,12 @@ inserts `Complex.log u` into the integrand. See
 `TauCeti.MeasureTheory.Integral.Exp.Decay` for `(0, ∞)` and `(a, ∞)` integrability (and
 `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos` / `_of_nonneg` for real majorants).
 
-At `b = 1 / 2` and `s = a + 1 / 2`, this integral is the half-line Laplace kernel of Weber's
-parabolic cylinder function `U(a, z)` (DLMF 12.5.1), providing the termwise shifted integrals,
-vertical-strip bounds, entireness in `z`, and Mellin-parameter holomorphy of the Laplace–Hermite
-rotational series.
+The Gaussian–Laplace integral itself is entire in `z` (for `0 < b.re` and `0 < s.re`), and at
+`b = 1 / 2` and `s = a + 1 / 2` it is the half-line Laplace kernel of Weber's parabolic cylinder
+function `U(a, z)` (DLMF 12.5.1), providing the termwise shifted integrals, vertical-strip bounds,
+and Mellin-parameter holomorphy used in `TauCeti.Analysis.SpecialFunctions.Hermite.Laplace.Series`
+for the Laplace–Hermite rotational series under its convergence hypotheses (`‖r‖ < 1`, or
+`‖r‖ ≤ 1` with `0 < x.re`, or `‖r‖ ≤ 1` with `0 ≤ x.re` and `s.re < 0`).
 
 ## Main results
 

@@ -171,11 +171,11 @@ private theorem hasSum_integral_airy_product_series (z : ℂ) :
   rw [hint] at hsum
   refine hsum.congr_fun fun m => ?_
   have harg : ((-1 / 2 : ℂ) + m + 1) / (3 : ℂ) = ((m : ℂ) + 1 / 2) / 3 := by ring
-  have h12 : (1 / 12 : ℂ) ^ (-((-1 / 2 : ℂ) + m + 1) / (3 : ℂ)) =
-      (12 : ℂ) ^ (((m : ℂ) + 1 / 2) / 3) := by
-    rw [neg_div, harg, one_div, ← ofReal_ofNat 12,
-      inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 12), ofReal_ofNat]
-  rw [Nat.cast_ofNat, h12, harg]
+  have hneg : -((-1 / 2 : ℂ) + m + 1) / (3 : ℂ) = -(((m : ℂ) + 1 / 2) / 3) := by ring
+  have h12 (w : ℂ) : (1 / 12 : ℂ) ^ (-w) = (12 : ℂ) ^ w := by
+    simpa only [one_div, ofReal_ofNat] using
+      inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 12) w
+  rw [Nat.cast_ofNat, hneg, h12, harg]
   ring
 
 /-! ### Duplication–triplication identification of the Maclaurin coefficients -/
