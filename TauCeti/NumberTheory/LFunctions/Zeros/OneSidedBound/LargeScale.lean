@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox.Asymptotic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
 
@@ -42,7 +42,7 @@ ternary target rank admit the prescribed separated cutoffs. In particular `b` is
 to a multiple of `q₁ * x₁` for the tower determined by that chain length. The same tower
 satisfies the sparsity threshold and the search-modulus bound for the level primes.
 A fixed digit dimension `n` works at all sufficiently large cutoffs; at each cutoff the
-side length `H` fits modulo `2 ^ s` and its sphere-count lower bound, multiplied by `log b`,
+dyadic side length `H` fits modulo `2 ^ s` and its sphere-count lower bound, multiplied by `log b`,
 covers the tower degree. The real parameter `C` is the required lower bound for `log (log b)`. -/
 theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ) {ε : ℝ}
     (hε : 0 < ε) (hε' : ε < 1 / 100) :
@@ -64,7 +64,7 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
         C ≤ log (log b) ∧ (log b) ^ (100 : ℕ) ≤ x ∧
         x ^ (10 ^ 6) ≤ x₁ ∧ x₁ ^ (10 ^ 6) ≤ b ∧ (log x₁) ^ (6 : ℕ) ≤ log b ∧
         0 < H ∧ (2 * l₀ s * H) ^ n ≤ 2 ^ s ∧
-        (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * log b := by
+        (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * log b ∧ ∃ k : ℕ, H = 2 ^ k := by
   have hranks := eventually_exists_admissible_ranks P.q₀ P.d P.q₀_pos
   have hcanonical : ∀ (x e : ℕ),
       IsLeast {u : ℕ | (∃ i : ℕ, u = 2 ^ i) ∧ √(x : ℝ) ≤ u} (2 ^ e) →
@@ -103,11 +103,12 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
       Nat.mul_pos P.q₀_pos (by rw [l₀_def]; positivity)
     rw [q₁_def, towerDeg_def, ← mul_assoc]
     exact Nat.le_mul_of_pos_left _ hfactor
-  obtain ⟨H, hH, hfit, hcard⟩ := hdigit (22 * e) (b : ℝ) (by exact_mod_cast hlo)
+  obtain ⟨H, hH, hfit, hcard, hdyadic⟩ := hdigit (22 * e) (b : ℝ) (by exact_mod_cast hlo)
     (by exact_mod_cast hup.trans horder) hlogb
   exact ⟨e, e', x₁, b, H, he, he', hm, hr, hm', hr', hlog, horder,
     by simpa only [q₂_def] using hq₂, by simpa only [l₀_def] using hsparse,
-    hx₁, hx₁pos, hbpos, hleast, hlogx₁, hlogb, hlogb', hC, hb, hxx₁, hx₁b, hlogs, hH, hfit, hcard⟩
+    hx₁, hx₁pos, hbpos, hleast, hlogx₁, hlogb, hlogb', hC, hb, hxx₁, hx₁b, hlogs, hH, hfit, hcard,
+    hdyadic⟩
 
 /-- For `0 < ε < 1 / 100`, at each sufficiently large integer `x` the least dyadic and
 ternary ranks and the rounded cutoffs admit a family of units modulo `P.q₁ (22 * e)` whose
@@ -139,7 +140,7 @@ theorem eventually_exists_admissible_sparse_labels (P : Parameters) (C : ℝ) {�
   filter_upwards [hscales] with x hx
   obtain ⟨e, e', x₁, b, H, he, he', hm, hr, hm', hr', hs, hq₁, hq₂, hcutoff,
     hx₁, hx₁pos, hbpos, hleast, hlogx₁, hlogb, hlogb', hC, hb, hxx₁, hx₁b, hlogs,
-    _, hfit, hbudget⟩ := hx
+    _, hfit, hbudget, _⟩ := hx
   obtain ⟨S, hcard, hSparse, hclass⟩ := P.exists_large_sparse_place_labels hfit hcutoff
   have hmcast : (2 : ℝ) ^ e < 2 * √(x : ℝ) := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat] using hm'
