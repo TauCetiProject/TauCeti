@@ -29,9 +29,10 @@ second moment `V₂ = ∑_x v(x)²`, the multiplicative energy of `𝒜` and `I`
 Since every `a ∈ 𝒜` is a unit modulo `p`, the pair `(a, n)` determines `x = n a⁻¹`, so sums over
 `x` weighted by `v(x)` are sums over the pairs. In particular `v(x)²` counts the pairs `(a₁, n₁)`,
 `(a₂, n₂)` with `n₁ ≡ a₁ x` and `n₂ ≡ a₂ x`, and `V₂` counts the quadruples with
-`a₂ n₁ ≡ a₁ n₂ (mod p)`. If `2 A N ≤ p`, Treviño's count `Int.card_filter_mul_eq_mul_le_max` bounds
-the solutions for one pair `(a₁, a₂)` by `N gcd(a₁, a₂) / max(a₁, a₂) + 1`, and for `a₁ = a₂` the
-solutions are the `N` pairs `n₁ = n₂`. Summing over the pairs `(a₁, a₂)` bounds `V₂`; for the
+`a₂ n₁ ≡ a₁ n₂ (mod p)`. If `(a₁ + a₂) (N - 1) < p`, which holds when `a₁, a₂ ≤ A` and
+`2 A N ≤ p`, Treviño's count `Int.card_filter_mul_eq_mul_le_max` bounds the solutions for one pair
+`(a₁, a₂)` by `N gcd(a₁, a₂) / max(a₁, a₂) + 1`, and for `a₁ = a₂` the solutions are the `N` pairs
+`n₁ = n₂`. Summing over the pairs `(a₁, a₂)` bounds `V₂`; for the
 primes up to `A`, where `gcd(a₁, a₂) = 1` for `a₁ ≠ a₂`, this is McGown's bound
 `V₂ ≤ π(A) N + 2 N ∑_{a} (π(a) - 1) / a + 2 ∑_{a} (π(a) - 1)`, the sums over the primes `a ≤ A`.
 For a prime modulus `p`, every `a` with `0 < a ≤ A` is a unit modulo `p` once `2 A N ≤ p` and
@@ -52,9 +53,10 @@ For a prime modulus `p`, every `a` with `0 < a ≤ A` is a unit modulo `p` once 
   number of `(n₁, n₂) ∈ I × I` with `a₂ n₁ ≡ a₁ n₂ (mod p)`.
 * `TauCeti.burgessEnergy_Ioc_eq_card_mul_add_sum_sum`: for `I = (M, M + N]` with `N ≤ p`, the
   pairs `a₁ = a₂` contribute `#𝒜 N` to `V₂`.
-* `TauCeti.burgessEnergy_le`: if `2 A N ≤ p`, then
+* `TauCeti.burgessEnergy_le_of_add_mul_lt`: if `(a₁ + a₂) (N - 1) < p` for all `a₁, a₂ ∈ 𝒜`, then
   `V₂ ≤ #𝒜 N + ∑_{a₁ ≠ a₂} (N gcd(a₁, a₂) / max(a₁, a₂) + 1)`;
-  `TauCeti.burgessEnergy_le_of_prime` is the case of a prime modulus.
+  `TauCeti.burgessEnergy_le` is the case `a ≤ A` and `2 A N ≤ p`, and
+  `TauCeti.burgessEnergy_le_of_prime` is its case of a prime modulus.
 * `TauCeti.burgessEnergy_primesLE_le`: McGown's bound for the primes up to `A`;
   `TauCeti.burgessEnergy_primesLE_le_of_prime` is the case of a prime modulus.
 
@@ -220,6 +222,35 @@ theorem burgessEnergy_Ioc_eq_card_mul_add_sum_sum [NeZero p] (𝒜 : Finset ℕ)
   rw [one_mul, ← add_sum_erase _ _ ha₁, filter_ne',
     Int.card_filter_mul_eq_mul_self_of_isUnit (hu a₁ ha₁) M h]
 
+/-- **The multiplicative energy count, pairwise form.** Let `𝒜` be a finite set of positive
+integers that are units modulo `p`. If `(a₁ + a₂) (N - 1) < p` for all `a₁, a₂ ∈ 𝒜`, then the
+energy `V₂` of `𝒜` and `(M, M + N]` satisfies
+`V₂ ≤ #𝒜 N + ∑_{a₁ ≠ a₂} (N gcd(a₁, a₂) / max(a₁, a₂) + 1)`. -/
+theorem burgessEnergy_le_of_add_mul_lt [NeZero p] (𝒜 : Finset ℕ) (h𝒜 : ∀ a ∈ 𝒜, 0 < a)
+    (hu : ∀ a ∈ 𝒜, IsUnit (a : ZMod p)) (M : ℤ) (N : ℕ)
+    (h : ∀ a₁ ∈ 𝒜, ∀ a₂ ∈ 𝒜, (a₁ + a₂) * (N - 1) < p) :
+    (burgessEnergy p 𝒜 (Ioc M (M + N)) : K) ≤
+      #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : K) + 1) := by
+  rcases 𝒜.eq_empty_or_nonempty with rfl | ⟨a₀, ha₀⟩
+  · simp
+  -- `N ≤ p`, since `2 (N - 1) ≤ (a₀ + a₀) (N - 1) < p` and `0 < p`.
+  have hN : N ≤ p := by
+    have h₀ := h a₀ ha₀ a₀ ha₀
+    have h₂ : 2 * (N - 1) ≤ (a₀ + a₀) * (N - 1) :=
+      Nat.mul_le_mul_right _ (by have := h𝒜 a₀ ha₀; omega)
+    have := NeZero.pos p
+    omega
+  calc (burgessEnergy p 𝒜 (Ioc M (M + N)) : K)
+      = #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁,
+          (#{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2} : K) := by
+        rw [burgessEnergy_Ioc_eq_card_mul_add_sum_sum 𝒜 hu M hN]
+        norm_cast
+    _ ≤ _ := by
+        gcongr with a₁ ha₁ a₂ ha₂
+        have ha₂' := (mem_filter.1 ha₂).1
+        exact Int.card_filter_mul_eq_mul_le_max (lt_max_of_lt_right (h𝒜 a₂ ha₂')) M
+          fun _ ↦ h a₁ ha₁ a₂ ha₂'
+
 /-- **The multiplicative energy count.** Let `𝒜` be a finite set of positive integers at most `A`
 that are units modulo `p`. If `2 A N ≤ p`, then the energy `V₂` of `𝒜` and `(M, M + N]` satisfies
 `V₂ ≤ #𝒜 N + ∑_{a₁ ≠ a₂} (N gcd(a₁, a₂) / max(a₁, a₂) + 1)`. -/
@@ -227,29 +258,13 @@ theorem burgessEnergy_le [NeZero p] (𝒜 : Finset ℕ) {A : ℕ} (h𝒜 : ∀ a
     (hu : ∀ a ∈ 𝒜, IsUnit (a : ZMod p)) (M : ℤ) (N : ℕ) (h : 2 * A * N ≤ p) :
     (burgessEnergy p 𝒜 (Ioc M (M + N)) : K) ≤
       #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁, ((N * Nat.gcd a₁ a₂ / max a₁ a₂ : K) + 1) := by
-  rcases 𝒜.eq_empty_or_nonempty with rfl | ⟨a₀, ha₀⟩
-  · simp
-  have hN : N ≤ p :=
-    (Nat.le_mul_of_pos_left N (by have := h𝒜 a₀ ha₀; omega)).trans h
-  -- Two multipliers `a₁, a₂ ≤ A` satisfy `(a₁ + a₂) (N - 1) < p`, as Treviño's count needs.
-  have hpair {a₁ a₂ : ℕ} (ha₁ : a₁ ∈ 𝒜) (ha₂ : a₂ ∈ 𝒜) : p ≠ 0 → (a₁ + a₂) * (N - 1) < p := by
-    intro hp
-    have hle : (a₁ + a₂) * N ≤ p :=
-      (Nat.mul_le_mul_right N (by have := (h𝒜 a₁ ha₁).2; have := (h𝒜 a₂ ha₂).2; omega)).trans h
-    rcases N.eq_zero_or_pos with rfl | hN₀
-    · simpa using Nat.pos_of_ne_zero hp
-    · exact (Nat.mul_lt_mul_of_pos_left (by omega) (by have := (h𝒜 a₁ ha₁).1; omega)).trans_le hle
-  calc (burgessEnergy p 𝒜 (Ioc M (M + N)) : K)
-      = #𝒜 * N + ∑ a₁ ∈ 𝒜, ∑ a₂ ∈ 𝒜 with a₂ ≠ a₁,
-          (#{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2} : K) := by
-        rw [burgessEnergy_Ioc_eq_card_mul_add_sum_sum 𝒜 hu M hN]
-        push_cast
-        rfl
-    _ ≤ _ := by
-        gcongr with a₁ ha₁ a₂ ha₂
-        have ha₂' := (mem_filter.1 ha₂).1
-        exact Int.card_filter_mul_eq_mul_le_max (lt_max_of_lt_right (h𝒜 a₂ ha₂').1) M
-          (hpair ha₁ ha₂')
+  refine burgessEnergy_le_of_add_mul_lt 𝒜 (fun a ha ↦ (h𝒜 a ha).1) hu M N fun a₁ ha₁ a₂ ha₂ ↦ ?_
+  -- Two multipliers `a₁, a₂ ≤ A` satisfy `(a₁ + a₂) (N - 1) < (a₁ + a₂) N ≤ 2 A N ≤ p`.
+  have hle : (a₁ + a₂) * N ≤ p :=
+    (Nat.mul_le_mul_right N (by have := (h𝒜 a₁ ha₁).2; have := (h𝒜 a₂ ha₂).2; omega)).trans h
+  rcases N.eq_zero_or_pos with rfl | hN₀
+  · simpa using NeZero.pos p
+  · exact (Nat.mul_lt_mul_of_pos_left (by omega) (by have := (h𝒜 a₁ ha₁).1; omega)).trans_le hle
 
 /-- **The multiplicative energy count for a prime modulus.** Let `p` be prime and `𝒜` a finite set
 of positive integers at most `A`. If `2 A N ≤ p`, then the energy `V₂` of `𝒜` and `(M, M + N]`

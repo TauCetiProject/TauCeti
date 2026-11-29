@@ -29,8 +29,9 @@ bounds the solutions of the congruence. This is the count of Treviño's Lemma 5 
 multiplicative energy in Burgess's method.
 
 For `a₁ = a₂ = a` the congruence says that the additive order `q` of `a` in `ZMod p` divides
-`n₁ - n₂`. If `q = 0` or `N ≤ q`, the solutions are exactly the `N` pairs `n₁ = n₂`. This holds when
-`0 < a` and `a N ≤ p`, and when `a` is a unit modulo `p` and `N ≤ p`.
+`n₁ - n₂`. If `q = 0` or `N ≤ q`, the solutions are exactly the `N` pairs `n₁ = n₂`; this step
+holds in any ring. The order condition holds when `0 < a` and `a N ≤ p`, and when `a` is a unit
+modulo `p` and `N ≤ p`.
 
 The bounds take values in any linear ordered semifield.
 
@@ -44,7 +45,7 @@ The bounds take values in any linear ordered semifield.
 * `Int.card_filter_mul_eq_mul_le_max`: at most `N gcd(a₁, a₂) / max(a₁, a₂) + 1` solutions of
   `a₂ n₁ ≡ a₁ n₂ (mod p)` in `I²` when `p = 0` or `(a₁ + a₂) (N - 1) < p`.
 * `Int.card_filter_mul_eq_mul_self_of_addOrderOf`: exactly `N` solutions of `a n₁ = a n₂` in
-  `I²` for `a ∈ ZMod p` of additive order `0` or at least `N`;
+  `I²` for an element `a` of a ring of additive order `0` or at least `N`;
   `Int.card_filter_mul_eq_mul_self`: the case `0 < a` and `a N ≤ p`;
   `Int.card_filter_mul_eq_mul_self_of_isUnit`: the case of a unit `a` and `N ≤ p`.
 
@@ -188,9 +189,10 @@ theorem card_filter_mul_eq_mul_le_max {p a₁ a₂ : ℕ} (ha : 0 < max a₁ a�
   have key := mul_sub_eq_mul_sub_of_cast_mul_eq h hnI hn₀I hn' hn₀'
   exact mem_filter.mpr ⟨hnI, by linear_combination -key⟩
 
-/-- If the additive order of `a ∈ ZMod p` is `0` or at least `N`, the pairs
-`(n₁, n₂) ∈ (M, M + N]²` with `a n₁ = a n₂` in `ZMod p` are the `N` pairs with `n₁ = n₂`. -/
-theorem card_filter_mul_eq_mul_self_of_addOrderOf {p : ℕ} (a : ZMod p) (M : ℤ) {N : ℕ}
+/-- If the additive order of an element `a` of a ring `R` is `0` or at least `N`, the pairs
+`(n₁, n₂) ∈ (M, M + N]²` with `a n₁ = a n₂` in `R` are the `N` pairs with `n₁ = n₂`. -/
+theorem card_filter_mul_eq_mul_self_of_addOrderOf {R : Type*} [Ring R] [DecidableEq R] (a : R)
+    (M : ℤ) {N : ℕ}
     (h : addOrderOf a = 0 ∨ N ≤ addOrderOf a) :
     #{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | a * n.1 = a * n.2} = N := by
   have hdiag : {n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | a * n.1 = a * n.2} =
@@ -201,7 +203,7 @@ theorem card_filter_mul_eq_mul_self_of_addOrderOf {p : ℕ} (a : ZMod p) (M : �
     -- `a n₁ = a n₂` says that the additive order of `a` divides `n₁ - n₂`, and `|n₁ - n₂| < N`.
     have hq : (addOrderOf a : ℤ) ∣ n₁ - n₂ := by
       rw [addOrderOf_dvd_iff_zsmul_eq_zero, zsmul_eq_mul, Int.cast_sub, sub_mul, sub_eq_zero,
-        mul_comm (n₁ : ZMod p), mul_comm (n₂ : ZMod p)]
+        (Int.cast_commute n₁ a).eq, (Int.cast_commute n₂ a).eq]
       exact hn
     rcases h with h | h
     · rwa [h, Nat.cast_zero, zero_dvd_iff, sub_eq_zero] at hq
