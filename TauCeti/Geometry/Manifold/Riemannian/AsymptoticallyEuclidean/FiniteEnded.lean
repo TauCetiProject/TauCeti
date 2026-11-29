@@ -168,15 +168,18 @@ theorem mono_radius_of_completeSpace {M : Type*} [PseudoEMetricSpace M] [Charted
           (R' a)).closure, isClosed_closure.isComplete⟩,
       subset_closure⟩
 
-/-- For a positive-order end `φ` on a Hausdorff `C¹` Riemannian manifold, the closure of the
-exterior image at radius `r + (k + 1)` is contained in the exterior image at radius `r + k`. -/
+/-- For a positive-order end `φ` on a `C¹` Riemannian manifold (with extended Riemannian distance),
+the closure of the exterior image at radius `r + (k + 1)` is contained in the exterior image at
+radius `r + k`. -/
 private theorem closure_image_compl_closedBall_succ_subset
-    {M : Type*} [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M]
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
     [IsManifold I 1 M] {r : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
     (h : IsAsymptoticallyEuclideanEnd I t r φ) (ht : 0 < t) (k : ℕ) :
     closure (φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + ((k + 1 : ℕ) : ℝ)))ᶜ) ⊆
       φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + k))ᶜ := by
+  have : T1Space M := I.t1Space M
+  have : T2Space M := inferInstance
   intro p hp
   -- Choose `a ≥ r` so `‖dφ_z v‖ ≥ (1 / 2) ‖v‖` for `‖z‖ > a` and `p ∉ φ '' (closedBall 0 a)ᶜ`.
   obtain ⟨r₀, -, hr₀⟩ :=
@@ -226,10 +229,10 @@ private theorem closure_image_compl_closedBall_succ_subset
   rw [hφA_closed.closure_eq] at hp_cl
   exact image_mono hAk hp_cl
 
-/-- A complete Hausdorff `C¹` finite-ended asymptotically Euclidean manifold (with extended
-Riemannian distance) of positive order admits a compact exhaustion whose `k`-th stage is the
-complement of the end exteriors at radii `R a + k`. -/
-def compactExhaustion {M : Type*} [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M]
+/-- A complete `C¹` finite-ended asymptotically Euclidean manifold (with extended Riemannian
+distance) of positive order admits a compact exhaustion whose `k`-th stage is the complement of
+the end exteriors at radii `R a + k`. -/
+def compactExhaustion {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
     [CompleteSpace M] [IsManifold I 1 M] {φ : ι → EuclideanSpace ℝ (Fin n) → M}
     (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) (ht : 0 < t) : CompactExhaustion M where
@@ -261,7 +264,7 @@ def compactExhaustion {M : Type*} [PseudoEMetricSpace M] [T2Space M] [ChartedSpa
 /-- The `k`-th stage of `IsFiniteEndedAsymptoticallyEuclidean.compactExhaustion` is the
 complement of the union of the end exteriors at radii `R a + k`. -/
 @[simp]
-theorem compactExhaustion_apply {M : Type*} [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M]
+theorem compactExhaustion_apply {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
     [CompleteSpace M] [IsManifold I 1 M] {φ : ι → EuclideanSpace ℝ (Fin n) → M}
     (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) (ht : 0 < t) (k : ℕ) :

@@ -10,8 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
-import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
@@ -213,38 +213,16 @@ theorem pullbackMetricCoeff_comp_smul (φ : EuclideanSpace ℝ (Fin n) → M) (a
     (x : EuclideanSpace ℝ (Fin n)) :
     pullbackMetricCoeff I (fun y ↦ φ (a • y)) x =
       a ^ 2 • pullbackMetricCoeff I φ (a • x) := by
-  by_cases ha : a = 0
-  · subst ha
-    have h0 : (fun y : EuclideanSpace ℝ (Fin n) ↦ φ ((0 : ℝ) • y)) =
-        fun _ ↦ φ ((0 : ℝ) • x) :=
-      funext fun _ ↦ by rw [zero_smul, zero_smul]
-    ext i j
-    rw [Matrix.smul_apply, smul_eq_mul, zero_pow two_ne_zero, zero_mul, pullbackMetricCoeff_apply,
-      h0, mfderiv_const]
-    -- The tangent space of `EuclideanSpace ℝ (Fin n)` is definitionally the model space itself,
-    -- so `zero_apply` applies only after viewing the basis vector as a tangent vector via
-    -- `fromTangentSpace`.
-    rw [← NormedSpace.fromTangentSpace_symm_apply x (EuclideanSpace.basisFun (Fin n) ℝ i),
-      ← NormedSpace.fromTangentSpace_symm_apply x (EuclideanSpace.basisFun (Fin n) ℝ j),
-      zero_apply, zero_apply, inner_zero_left]
-  · let A : EuclideanSpace ℝ (Fin n) ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ EuclideanSpace ℝ (Fin n) :=
-      Diffeomorph.smulAdd ∞ a 0 ha
-    have hcoeA : (⇑A : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) = fun y ↦ a • y :=
-      funext fun y ↦ by simp [A]
-    have hderiv (k : Fin n) :
-        mfderiv (𝓡 n) I (fun y ↦ φ (a • y)) x (EuclideanSpace.basisFun (Fin n) ℝ k) =
-          a • mfderiv (𝓡 n) I φ (a • x) (EuclideanSpace.basisFun (Fin n) ℝ k) := by
-      have hcomp := DFunLike.congr_fun
-        (A.mfderiv_comp_diffeomorph (K := I) (hn := by simp) (f := φ) (x := x))
-        ((NormedSpace.fromTangentSpace x).symm (EuclideanSpace.basisFun (Fin n) ℝ k))
-      rw [ContinuousLinearMap.comp_apply, hcoeA] at hcomp
-      simp only [Function.comp_def] at hcomp
-      rw [mfderiv_const_smul_apply, map_smul] at hcomp
-      exact hcomp
-    ext i j
-    rw [Matrix.smul_apply, smul_eq_mul, pullbackMetricCoeff_apply, pullbackMetricCoeff_apply,
-      hderiv i, hderiv j, real_inner_smul_left, real_inner_smul_right]
-    ring
+  have hderiv (k : Fin n) :
+      mfderiv (𝓡 n) I (fun y ↦ φ (a • y)) x (EuclideanSpace.basisFun (Fin n) ℝ k) =
+        a • mfderiv (𝓡 n) I φ (a • x) (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+    rw [show (fun y : EuclideanSpace ℝ (Fin n) ↦ φ (a • y)) = fun y ↦ φ (0 + a • y) from
+      funext fun y ↦ by rw [zero_add]]
+    exact (mfderiv_comp_const_add_smul_apply (I := I) φ 0 x a _).trans (by rw [zero_add])
+  ext i j
+  rw [Matrix.smul_apply, smul_eq_mul, pullbackMetricCoeff_apply, pullbackMetricCoeff_apply,
+    hderiv i, hderiv j, real_inner_smul_left, real_inner_smul_right]
+  ring
 
 /-! ### Asymptotically Euclidean ends -/
 
