@@ -103,7 +103,7 @@ theorem absorbingChain_map_eval (p : unitInterval) (n : ℕ) :
 
 /-- The mass at `false` at time `n` is the initial mass at `false` times the `n`-step
 survival probability. -/
-theorem absorbingChain_measure_apply_eq_false (p : unitInterval) (ν : Measure Bool) (n : ℕ) :
+theorem absorbingChain_measure_setOf_apply_eq_false (p : unitInterval) (ν : Measure Bool) (n : ℕ) :
     markovChainLaw ν (absorbingChain p) {ω | ω n = false} =
       ν {false} * (unitInterval.toNNReal p : ℝ≥0∞) ^ n := by
   have hkernel : (fun b => (absorbingChain p ^ n) b {false}) =
@@ -160,7 +160,7 @@ theorem absorbingChain_return_probability (p : unitInterval) :
       apply measure_congr
       filter_upwards [ae_hittingAfter_false_absorbingChain p (Measure.dirac false)] with ω hω
       simp [hω]
-    _ = _ := by simp [absorbingChain_measure_apply_eq_false]
+    _ = _ := by simp [absorbingChain_measure_setOf_apply_eq_false]
 
 /-- Missing a return with positive probability makes the extended mean return time infinite.
 In particular this remains true when the absorption probability is arbitrarily small. -/
