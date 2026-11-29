@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.Data.ZMod.Basic
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.PerfectPairing.Determinant
 import TauCeti.LinearAlgebra.PerfectPairing.ModN
@@ -170,8 +171,7 @@ goes to the character nontrivial on the orbit only, and the class of the orbit t
 nontrivial on the circle only. -/
 theorem intersectionCharacterEquiv_mkQ_apply_prod (h : finrank ℤ (ℤ × ℤ) = 2) (x y : ℤ × ℤ) :
     intersectionCharacterEquiv h (ModN.mkQ 2 x) y = ((x.1 * y.2 - x.2 * y.1 : ℤ) : ZMod 2) := by
-  rw [intersectionCharacterEquiv_mkQ_apply h (Basis.finTwoProd ℤ)]
-  simp [Basis.det_apply, Matrix.det_fin_two, Basis.toMatrix_apply, mul_comm]
+  rw [intersectionCharacterEquiv_mkQ_apply h (Basis.finTwoProd ℤ), Basis.det_finTwoProd_apply]
 
 /-- **The twist index indexed by classes.** The twist index of signs `s` on the sign characters
 of a lattice of rank two counts the nonzero classes of `Λ / 2Λ = H₁(C; ℤ / 2)` whose intersection
