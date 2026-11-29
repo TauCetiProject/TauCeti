@@ -499,9 +499,11 @@ along `htensor`. When `htensor` is `fun _ _ ↦ rfl`, `eqToHom_refl` simplifies 
 @[simp]
 theorem ofMonoidal_αHom (X Y Z : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).αHom X Y Z =
-      eqToHom (by dsimp only [ofMonoidal]; rw [htensor, htensor]) ≫
+      eqToHom (by rw [htensor, htensor] :
+          obj (tensorObj (tensorObj X Y) Z) = (obj X ⊗ obj Y) ⊗ obj Z) ≫
         (α_ (obj X) (obj Y) (obj Z)).hom ≫
-        eqToHom (by dsimp only [ofMonoidal]; rw [htensor, htensor]) :=
+        eqToHom (by rw [htensor, htensor] :
+          obj X ⊗ (obj Y ⊗ obj Z) = obj (tensorObj X (tensorObj Y Z))) :=
   (ofMonoidal_conj obj hunit htensor).αHom X Y Z
 
 /-- `ofMonoidal` acts on inverse associators as the inverse associator of `D` conjugated by
@@ -509,9 +511,11 @@ theorem ofMonoidal_αHom (X Y Z : Obj) :
 @[simp]
 theorem ofMonoidal_αInv (X Y Z : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).αInv X Y Z =
-      eqToHom (by dsimp only [ofMonoidal]; rw [htensor, htensor]) ≫
+      eqToHom (by rw [htensor, htensor] :
+          obj (tensorObj X (tensorObj Y Z)) = obj X ⊗ (obj Y ⊗ obj Z)) ≫
         (α_ (obj X) (obj Y) (obj Z)).inv ≫
-        eqToHom (by dsimp only [ofMonoidal]; rw [htensor, htensor]) :=
+        eqToHom (by rw [htensor, htensor] :
+          (obj X ⊗ obj Y) ⊗ obj Z = obj (tensorObj (tensorObj X Y) Z)) :=
   (ofMonoidal_conj obj hunit htensor).αInv X Y Z
 
 /-- `ofMonoidal` acts on forward left unitors as the forward left unitor of `D` preceded by
@@ -519,7 +523,8 @@ theorem ofMonoidal_αInv (X Y Z : Obj) :
 @[simp]
 theorem ofMonoidal_lHom (X : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).lHom X =
-      eqToHom (by dsimp only [ofMonoidal]; rw [htensor, hunit]) ≫ (λ_ (obj X)).hom :=
+      eqToHom (by rw [htensor, hunit] : obj (tensorObj unitObj X) = 𝟙_ D ⊗ obj X) ≫
+        (λ_ (obj X)).hom :=
   (ofMonoidal_conj obj hunit htensor).lHom X
 
 /-- `ofMonoidal` acts on inverse left unitors as the inverse left unitor of `D` followed by
@@ -527,7 +532,8 @@ theorem ofMonoidal_lHom (X : Obj) :
 @[simp]
 theorem ofMonoidal_lInv (X : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).lInv X =
-      (λ_ (obj X)).inv ≫ eqToHom (by dsimp only [ofMonoidal]; rw [htensor, hunit]) :=
+      (λ_ (obj X)).inv ≫
+        eqToHom (by rw [htensor, hunit] : 𝟙_ D ⊗ obj X = obj (tensorObj unitObj X)) :=
   (ofMonoidal_conj obj hunit htensor).lInv X
 
 /-- `ofMonoidal` acts on forward right unitors as the forward right unitor of `D` preceded by
@@ -535,7 +541,8 @@ theorem ofMonoidal_lInv (X : Obj) :
 @[simp]
 theorem ofMonoidal_ρHom (X : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).ρHom X =
-      eqToHom (by dsimp only [ofMonoidal]; rw [htensor, hunit]) ≫ (ρ_ (obj X)).hom :=
+      eqToHom (by rw [htensor, hunit] : obj (tensorObj X unitObj) = obj X ⊗ 𝟙_ D) ≫
+        (ρ_ (obj X)).hom :=
   (ofMonoidal_conj obj hunit htensor).ρHom X
 
 /-- `ofMonoidal` acts on inverse right unitors as the inverse right unitor of `D` followed by
@@ -543,7 +550,8 @@ theorem ofMonoidal_ρHom (X : Obj) :
 @[simp]
 theorem ofMonoidal_ρInv (X : Obj) :
     (ofMonoidal (unitObj := unitObj) (tensorObj := tensorObj) obj hunit htensor).ρInv X =
-      (ρ_ (obj X)).inv ≫ eqToHom (by dsimp only [ofMonoidal]; rw [htensor, hunit]) :=
+      (ρ_ (obj X)).inv ≫
+        eqToHom (by rw [htensor, hunit] : obj X ⊗ 𝟙_ D = obj (tensorObj X unitObj)) :=
   (ofMonoidal_conj obj hunit htensor).ρInv X
 
 /-- `ofMonoidal` acts on left whiskering as left whiskering in `D` conjugated by `eqToHom` along
@@ -579,7 +587,7 @@ private theorem Lawful.of_conj [MonoidalCategory D] {E : MonoidalEval unitObj te
   -- Package `E`'s operations as a `MonoidalCategoryStruct` on `InducedCategory D E.obj` and let
   -- `Monoidal.induced (inducedFunctor E.obj)` verify every monoidal coherence axiom.
   obtain ⟨eα_hom, eα_inv, el_hom, el_inv, eρ_hom, eρ_inv, ewL, ewR, etens⟩ := h
-  let : MonoidalCategoryStruct (InducedCategory D E.obj) :=
+  let inst : MonoidalCategoryStruct (InducedCategory D E.obj) :=
     { tensorObj := tensorObj
       whiskerLeft := fun X {_ _} f ↦ InducedCategory.homMk (E.whiskerLeft X f.hom)
       whiskerRight := fun {_ _} f Y ↦ InducedCategory.homMk (E.whiskerRight f.hom Y)
@@ -596,23 +604,23 @@ private theorem Lawful.of_conj [MonoidalCategory D] {E : MonoidalEval unitObj te
       { μIso := fun X Y ↦ eqToIso (htensor X Y).symm
         εIso := eqToIso hunit.symm
         whiskerLeft_eq := fun X {_ _} f ↦ by
-          change E.whiskerLeft X f.hom = _
-          simpa using ewL X f.hom
+          dsimp only [inst, MonoidalCategoryStruct.whiskerLeft]
+          simp [inducedFunctor_map, ewL]
         whiskerRight_eq := fun {_ _} f Y ↦ by
-          change E.whiskerRight f.hom Y = _
-          simpa using ewR f.hom Y
+          dsimp only [inst, MonoidalCategoryStruct.whiskerRight]
+          simp [inducedFunctor_map, ewR]
         tensorHom_eq := fun {_ _ _ _} f g ↦ by
-          change E.tensorHom f.hom g.hom = _
-          simpa using etens f.hom g.hom
+          dsimp only [inst, MonoidalCategoryStruct.tensorHom]
+          simp [inducedFunctor_map, etens]
         associator_eq := fun X Y Z ↦ by
-          change E.αHom X Y Z = _
-          simpa using eα_hom X Y Z
+          dsimp only [inst, MonoidalCategoryStruct.associator]
+          simp [inducedFunctor_map, eα_hom]
         leftUnitor_eq := fun X ↦ by
-          change E.lHom X = _
-          simpa using el_hom X
+          dsimp only [inst, MonoidalCategoryStruct.leftUnitor]
+          simp [inducedFunctor_map, el_hom]
         rightUnitor_eq := fun X ↦ by
-          change E.ρHom X = _
-          simpa using eρ_hom X }
+          dsimp only [inst, MonoidalCategoryStruct.rightUnitor]
+          simp [inducedFunctor_map, eρ_hom] }
   exact
     { tensorHom_def := fun f g ↦ congrArg InducedCategory.Hom.hom
         (MonoidalCategory.tensorHom_def (X₁ := _) (InducedCategory.homMk f)
@@ -921,34 +929,26 @@ preserving definitional `ε = 𝟙 _`, `η = 𝟙 _`, `μ = 𝟙 _`, and `δ = �
     dsimp only [lift, MonoidalEval.ofMonoidal]
     simp [free_tensor_as, eqToHom_trans_assoc]
   associativity X Y Z := by
-    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
-      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (α_ X Y Z).hom =
-        (MonoidalEval.ofMonoidal obj hunit htensor).αHom X.as Y.as Z.as from rfl]
+    have h1 := lift_map_associator_hom (E := MonoidalEval.ofMonoidal obj hunit htensor)
+      (hE := MonoidalEval.ofMonoidal_lawful obj hunit htensor) (fg := fg) (hrel := hrel) X Y Z
+    have h2 := MonoidalEval.ofMonoidal_αHom obj hunit htensor X.as Y.as Z.as
+    rw [h1, h2]
     dsimp only [lift, MonoidalEval.ofMonoidal]
-    apply eq_of_heq
-    simp only [eqToIso, eqToHom_whiskerRight, whiskerLeft_eqToHom]
-    rw [eqToHom_comp_heq_iff, eqToHom_comp_heq_iff]
-    simp only [← Category.assoc]
-    rw [heq_comp_eqToHom_iff, heq_comp_eqToHom_iff]
-    exact cast_heq _ _
+    simp [free_tensor_as, eqToIso]
   left_unitality X := by
-    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
-      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (λ_ X).hom =
-        (MonoidalEval.ofMonoidal obj hunit htensor).lHom X.as from rfl]
+    have h1 := lift_map_leftUnitor_hom (E := MonoidalEval.ofMonoidal obj hunit htensor)
+      (hE := MonoidalEval.ofMonoidal_lawful obj hunit htensor) (fg := fg) (hrel := hrel) X
+    have h2 := MonoidalEval.ofMonoidal_lHom obj hunit htensor X.as
+    rw [h1, h2]
     dsimp only [lift, MonoidalEval.ofMonoidal]
-    apply eq_of_heq
-    simp only [eqToIso, eqToHom_whiskerRight]
-    rw [heq_eqToHom_comp_iff, heq_eqToHom_comp_iff]
-    exact (cast_heq _ _).symm
+    simp [free_tensorUnit_as, eqToIso]
   right_unitality X := by
-    rw [show (lift (MonoidalEval.ofMonoidal obj hunit htensor)
-      (MonoidalEval.ofMonoidal_lawful obj hunit htensor) fg hrel).map (ρ_ X).hom =
-        (MonoidalEval.ofMonoidal obj hunit htensor).ρHom X.as from rfl]
+    have h1 := lift_map_rightUnitor_hom (E := MonoidalEval.ofMonoidal obj hunit htensor)
+      (hE := MonoidalEval.ofMonoidal_lawful obj hunit htensor) (fg := fg) (hrel := hrel) X
+    have h2 := MonoidalEval.ofMonoidal_ρHom obj hunit htensor X.as
+    rw [h1, h2]
     dsimp only [lift, MonoidalEval.ofMonoidal]
-    apply eq_of_heq
-    simp only [eqToIso, whiskerLeft_eqToHom]
-    rw [heq_eqToHom_comp_iff, heq_eqToHom_comp_iff]
-    exact (cast_heq _ _).symm
+    simp [free_tensorUnit_as, eqToIso]
 
 end Lift
 
