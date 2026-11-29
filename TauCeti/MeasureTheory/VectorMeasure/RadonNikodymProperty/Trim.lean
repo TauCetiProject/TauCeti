@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.VectorMeasure.ExtendOfTrim
 
 /-!
@@ -25,9 +26,9 @@ variation, satisfies `|ν'| ≪ μ` and agrees with `ν` on `m`-measurable sets.
 of `ν` with respect to `μ.trim hm`. If `X` is not complete, every integral valued in `X` is `0`,
 so the Radon–Nikodým property with respect to a finite measure forces the measure to be `0`.
 
-The σ-finite case reduces to the finite one: an `m`-measurable positive weight `w` with finite
-integral makes `μ.withDensity w` a finite measure equivalent to `μ` whose trim is equivalent to
-`μ.trim hm`. Equivalent σ-finite measures carry the same Radon–Nikodým property.
+The σ-finite case reduces to the finite one: `μ` is σ-finite, so the finite measure `μ.toFinite`
+is equivalent to `μ`, and its trim is equivalent to `μ.trim hm`. The Radon–Nikodým property
+passes to absolutely continuous σ-finite measures (`TauCeti.HasRNPWith.mono_ac`).
 
 ## Main declarations
 
@@ -63,12 +64,15 @@ private theorem HasRNPWith.eq_zero_of_not_completeSpace [IsFiniteMeasure μ] (h 
   obtain ⟨f, hf, hV⟩ := h.exists_density V
     ((VectorMeasure.variation_mapRangeL_absolutelyContinuous _ _).trans
       (by rw [Measure.variation_toSignedMeasure]))
-  have huniv := congrArg (fun v : VectorMeasure S X => v univ) hV
-  simp only [V, VectorMeasure.mapRangeL_apply, withDensityᵥ_apply hf MeasurableSet.univ,
-    integral_of_not_completeSpace hX, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.id_apply, Measure.toSignedMeasure_apply_measurable MeasurableSet.univ,
-    smul_eq_zero, hx, or_false] at huniv
-  exact Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top μ univ)).1 huniv)
+  -- Evaluate both sides of `V = μ.withDensityᵥ f` on `univ`; the integral side vanishes.
+  have huniv : μ.real univ • x = 0 :=
+    calc μ.real univ • x = V univ := by
+          simp only [V, VectorMeasure.mapRangeL_apply, ContinuousLinearMap.smulRight_apply,
+            ContinuousLinearMap.id_apply, Measure.toSignedMeasure_apply_measurable .univ]
+      _ = μ.withDensityᵥ f univ := by rw [hV]
+      _ = 0 := by rw [withDensityᵥ_apply hf MeasurableSet.univ, integral_of_not_completeSpace hX]
+  exact Measure.measure_univ_eq_zero.1
+    ((measureReal_eq_zero_iff (measure_ne_top μ univ)).1 ((smul_eq_zero.1 huniv).resolve_right hx))
 
 /-- **The Radon–Nikodým property passes to sub-σ-algebras of a finite measure space.** -/
 private theorem HasRNPWith.trim_of_isFiniteMeasure [IsFiniteMeasure μ] (hm : m ≤ m0)
@@ -100,19 +104,9 @@ every finite measure `μ`. -/
 theorem HasRNPWith.trim (h : HasRNPWith X μ) (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] :
     @HasRNPWith S m X _ _ (μ.trim hm) := by
   have : SigmaFinite μ := SigmaFinite.of_trim hm
-  -- A positive `m`-measurable weight of finite integral gives an equivalent finite measure.
-  obtain ⟨w, hw_pos, hw_meas, hw_int⟩ :=
-    @exists_pos_lintegral_lt_of_sigmaFinite S m (μ.trim hm) _ 1 one_ne_zero
-  have hwm : Measurable[m] fun x => (w x : ℝ≥0∞) := hw_meas.coe_nnreal_ennreal
-  have hw0 : ∀ x, (w x : ℝ≥0∞) ≠ 0 := fun x => ENNReal.coe_ne_zero.2 (hw_pos x).ne'
-  set μw := μ.withDensity fun x => (w x : ℝ≥0∞)
-  have : IsFiniteMeasure μw := isFiniteMeasure_withDensity <| by
-    rw [← lintegral_trim hm hwm]
-    exact (hw_int.trans ENNReal.one_lt_top).ne
-  have hμw : μ ≪ μw :=
-    withDensity_absolutelyContinuous' (hwm.mono hm le_rfl).aemeasurable (ae_of_all _ hw0)
-  have hwμ : μw ≪ μ := withDensity_absolutelyContinuous _ _
-  exact (@hasRNPWith_congr_ac S m X _ _ _ _ _ _ (hwμ.trim hm) (hμw.trim hm)).1
-    (((hasRNPWith_congr_ac hμw hwμ).1 h).trim_of_isFiniteMeasure hm)
+  -- Pass to the equivalent finite measure `μ.toFinite` and back after trimming.
+  exact @HasRNPWith.mono_ac S m X _ _ _ _ _ _
+    ((h.mono_ac (toFinite_absolutelyContinuous μ)).trim_of_isFiniteMeasure hm)
+    ((absolutelyContinuous_toFinite μ).trim hm)
 
 end TauCeti

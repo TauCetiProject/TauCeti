@@ -16,7 +16,11 @@ This applies to terminal densities, including conditioning at a bounded stopping
 
 The conditional expectation `μ[f | m]` of an essentially bounded function is integrable against
 every finite measure `ρ` on `m` with `ρ ≪ μ.trim hm`
-(`MeasureTheory.Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le`).
+(`MeasureTheory.Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le`); in particular so
+is the conditional expectation of the indicator of any set
+(`MeasureTheory.Measure.AbsolutelyContinuous.integrable_condExp_indicator`). These statements use
+Mathlib's convention that `μ[f | m]` is `0` when `f` is not `μ`-integrable or `μ.trim hm` is not
+σ-finite, and then they hold trivially.
 -/
 
 public section
@@ -49,7 +53,9 @@ theorem Integrable.condExp_pos {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : M
   hpos.mp (hf.ae_pos_imp_condExp_pos hm (hpos.mono fun _ h ↦ h.le))
 
 /-- If `ρ` is a finite measure on `m` with `ρ ≪ μ.trim hm`, the conditional expectation
-`μ[f | m]` of a function bounded `μ`-almost everywhere is `ρ`-integrable. -/
+`μ[f | m]` of a function bounded `μ`-almost everywhere is `ρ`-integrable. This uses Mathlib's
+convention that `μ[f | m]` is `0` when `f` is not `μ`-integrable or `μ.trim hm` is not σ-finite;
+the statement is then trivial. -/
 theorem Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le {S E : Type*}
     {m m0 : MeasurableSpace S} {μ : Measure[m0] S} {hm : m ≤ m0} {ρ : Measure[m] S}
     [IsFiniteMeasure ρ] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -60,5 +66,17 @@ theorem Measure.AbsolutelyContinuous.integrable_condExp_of_ae_norm_le {S E : Typ
     StronglyMeasurable.ae_le_trim_of_stronglyMeasurable hm hg.norm stronglyMeasurable_const
       (ae_bdd_norm_condExp_of_ae_bdd_norm hf)
   exact Integrable.of_bound hg.aestronglyMeasurable R (hac.ae_le hR)
+
+/-- If `ρ` is a finite measure on `m` with `ρ ≪ μ.trim hm`, the conditional expectation
+`μ[𝟙_A | m]` of the indicator of any set `A` is `ρ`-integrable. This uses Mathlib's convention
+that `μ[𝟙_A | m]` is `0` when `𝟙_A` is not `μ`-integrable (for instance, when `A` is not
+measurable or has infinite measure) or `μ.trim hm` is not σ-finite; the statement is then
+trivial. -/
+theorem Measure.AbsolutelyContinuous.integrable_condExp_indicator {S : Type*}
+    {m m0 : MeasurableSpace S} {μ : Measure[m0] S} {hm : m ≤ m0} {ρ : Measure[m] S}
+    [IsFiniteMeasure ρ] (hac : ρ ≪ μ.trim hm) (A : Set S) :
+    Integrable (μ[A.indicator (1 : S → ℝ) | m]) ρ :=
+  hac.integrable_condExp_of_ae_norm_le (R := 1) (ae_of_all _ fun x => by
+    by_cases hx : x ∈ A <;> simp [hx])
 
 end MeasureTheory

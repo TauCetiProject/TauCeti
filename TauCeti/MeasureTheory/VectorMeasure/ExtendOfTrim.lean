@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
-public import Mathlib.MeasureTheory.VectorMeasure.Integral
-import Mathlib.MeasureTheory.VectorMeasure.AddContent
+public import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
@@ -32,6 +32,9 @@ If `X` is complete, `ν.ofCondExpIndicator hac` agrees with `ν` on `m`-measurab
 extends `ν` to `m0`: its trim to `m` is `ν`. If `X` is not complete, every integral valued in `X`
 is `0`, and so is `ν.ofCondExpIndicator hac`.
 
+The coercion of Mathlib's constructor `VectorMeasure.of_additive_of_le_measure` to a set function
+is the set function it is built from (`VectorMeasure.coe_of_additive_of_le_measure`).
+
 The construction, including the variation bound via `variation_le_of_forall_eNorm_le`, follows the
 conditional-expectation extension built inline in the proof of Mathlib's
 `VectorMeasure.exists_extension_of_isSetSemiring_of_le_measure`
@@ -47,6 +50,8 @@ HvNVW, Lemma 1.3.17.
 * `MeasureTheory.VectorMeasure.trim_ofCondExpIndicator`: for complete `X`, its trim to `m` is `ν`.
 * `MeasureTheory.VectorMeasure.ofCondExpIndicator_measurableSet_eq`: for complete `X`, it agrees
   with `ν` on `m`-measurable sets.
+* `MeasureTheory.VectorMeasure.ofCondExpIndicator_eq_zero_of_not_completeSpace`: for incomplete
+  `X`, it is `0`.
 * `MeasureTheory.VectorMeasure.variation_ofCondExpIndicator_le`: its variation is at most
   `μ.withDensity h`.
 
@@ -62,6 +67,17 @@ open Set
 open scoped ENNReal
 
 namespace MeasureTheory.VectorMeasure
+
+/-- The vector measure `VectorMeasure.of_additive_of_le_measure f hf h'f h''f` is the set
+function `f` it is built from. -/
+@[simp]
+theorem coe_of_additive_of_le_measure {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} [IsFiniteMeasure μ] (f : Set α → E) (hf : ∀ s, ‖f s‖ₑ ≤ μ s)
+    (h'f : ∀ s t, MeasurableSet s → MeasurableSet t → Disjoint s t → f (s ∪ t) = f s + f t)
+    (h''f : ∀ s, ¬MeasurableSet s → f s = 0) :
+    ⇑(of_additive_of_le_measure f hf h'f h''f) = f := by
+  unfold of_additive_of_le_measure
+  exact coe_mk _ _ _ _
 
 variable {S X : Type*} {m m0 : MeasurableSpace S} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {μ : Measure[m0] S} {hm : m ≤ m0}
@@ -132,9 +148,8 @@ variable [IsFiniteMeasure μ] (ν : @VectorMeasure S m X _ _) [IsFiniteMeasure �
   (hac : ν.variation ≪ μ.trim hm)
 
 private theorem coe_ofCondExpIndicator :
-    ⇑(ν.ofCondExpIndicator hac) = condExpIndicatorSetFun ν μ := by
-  unfold ofCondExpIndicator of_additive_of_le_measure
-  exact coe_mk _ _ _ _
+    ⇑(ν.ofCondExpIndicator hac) = condExpIndicatorSetFun ν μ :=
+  coe_of_additive_of_le_measure _ _ _ _
 
 /-- On an `m0`-measurable set `A`, the vector measure takes the value `∫ μ[𝟙_A | m] dν`. -/
 theorem ofCondExpIndicator_apply {A : Set S} (hA : MeasurableSet A) :
@@ -159,6 +174,13 @@ theorem ofCondExpIndicator_measurableSet_eq [CompleteSpace X] {B : Set S}
 theorem trim_ofCondExpIndicator [CompleteSpace X] : (ν.ofCondExpIndicator hac).trim hm = ν := by
   ext B hB
   rw [trim_measurableSet_eq hm hB, ofCondExpIndicator_measurableSet_eq ν hac hB]
+
+/-- If `X` is not complete, every integral valued in `X` is `0`, and so is the vector measure. -/
+@[simp]
+theorem ofCondExpIndicator_eq_zero_of_not_completeSpace (hX : ¬CompleteSpace X) :
+    ν.ofCondExpIndicator hac = 0 := by
+  ext A hA
+  rw [ofCondExpIndicator_apply ν hac hA, integral_of_not_completeSpace hX, zero_apply]
 
 /-- The variation of the vector measure is at most `μ.withDensity (d|ν| / d(μ.trim hm))`. -/
 theorem variation_ofCondExpIndicator_le :

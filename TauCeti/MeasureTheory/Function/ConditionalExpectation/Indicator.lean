@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 
 /-!
@@ -22,15 +21,12 @@ the pull-out property of conditional expectation computes the `ρ`-integral of `
 
 `∫⁻ ‖μ[𝟙_A | m]‖ₑ dρ = ∫⁻_A (dρ / d(μ.trim hm)) dμ`,
 
-where both sides may be infinite. If `ρ` is finite, `μ[𝟙_A | m]` is `ρ`-integrable for every
-set `A`.
+where both sides may be infinite.
 
 ## Main declarations
 
 * `MeasureTheory.Measure.AbsolutelyContinuous.lintegral_eNorm_condExp_indicator`: the
   `ρ`-integral of `‖μ[𝟙_A | m]‖ₑ` is `∫⁻_A (dρ / d(μ.trim hm)) dμ`, for σ-finite `μ.trim hm`.
-* `MeasureTheory.Measure.AbsolutelyContinuous.integrable_condExp_indicator`: `μ[𝟙_A | m]` is
-  integrable against a finite `ρ`.
 -/
 
 public section
@@ -73,12 +69,5 @@ theorem lintegral_eNorm_condExp_indicator [SigmaFinite (μ.trim hm)]
       rw [← lintegral_indicator hA]
       congr 1 with x
       by_cases hx : x ∈ A <;> simp [hx]
-
-/-- If `ρ` is a finite measure on `m` with `ρ ≪ μ.trim hm`, the conditional expectation
-`μ[𝟙_A | m]` of the indicator of any set `A` is `ρ`-integrable. -/
-theorem integrable_condExp_indicator [IsFiniteMeasure ρ] (hac : ρ ≪ μ.trim hm) (A : Set S) :
-    Integrable (μ[A.indicator (1 : S → ℝ) | m]) ρ :=
-  hac.integrable_condExp_of_ae_norm_le (R := 1) (ae_of_all _ fun x => by
-    by_cases hx : x ∈ A <;> simp [hx])
 
 end MeasureTheory.Measure.AbsolutelyContinuous
