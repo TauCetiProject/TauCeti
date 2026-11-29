@@ -26,6 +26,9 @@ linear coefficient of a univariate power series (`PowerSeries.coeff_one_mul`).
 A linear operator that acts diagonally on the monomials, `X ^ m ↦ w m • X ^ m`, acts on the
 coefficients by the same scalars.
 
+For a finite sum of monomials with distinct exponents, the coefficient at each occurring exponent
+equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
+
 Every integer multivariate polynomial is the difference of two multivariate polynomials with
 natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
 
@@ -41,6 +44,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   `pᵢ q(0) + p(0) qᵢ`.
 * `MvPolynomial.coeff_apply_eq_mul_of_apply_monomial`: an operator multiplying each monomial
   `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
+* `MvPolynomial.coeff_sum_monomial_of_injOn`:
+  `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
   difference of two multivariate polynomials with natural-number coefficients.
 -/
@@ -58,13 +63,11 @@ natural-number coefficients. -/
 theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
     ∃ p q : MvPolynomial σ ℕ,
       MvPolynomial.map (Nat.castRingHom ℤ) p - MvPolynomial.map (Nat.castRingHom ℤ) q = f := by
-  refine ⟨∑ m ∈ f.support, MvPolynomial.monomial m (f.coeff m).toNat,
-    ∑ m ∈ f.support, MvPolynomial.monomial m (-(f.coeff m)).toNat, ?_⟩
-  simp only [map_sum, MvPolynomial.map_monomial, ← Finset.sum_sub_distrib, ← map_sub]
-  conv_rhs => rw [f.as_sum]
-  refine Finset.sum_congr rfl fun m _ => congrArg (MvPolynomial.monomial m) ?_
-  simp only [eq_natCast]
-  omega
+  refine ⟨AddMonoidAlgebra.ofCoeff (f.coeff.mapRange Int.toNat rfl),
+    AddMonoidAlgebra.ofCoeff (f.coeff.mapRange (fun z => (-z).toNat) rfl), ?_⟩
+  ext m
+  rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
+  exact Int.toNat_sub_toNat_neg (f.coeff m)
 
 end
 
@@ -118,5 +121,17 @@ theorem coeff_apply_eq_mul_of_apply_monomial {f : Module.End R (MvPolynomial σ 
   split_ifs with hm
   · rfl
   · rw [notMem_support_iff.1 hm, mul_zero]
+
+/-- If `a` is injective on `s`, then the coefficient of `∑ i ∈ s, monomial (a i) (w i)` at `a j`
+for `j ∈ s` is `w j`. -/
+theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {w : ι → R}
+    (ha : Set.InjOn a s) {j : ι} (hj : j ∈ s) :
+    (∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j := by
+  classical
+  rw [coeff_sum]
+  simp_rw [coeff_monomial]
+  rw [Finset.sum_eq_single_of_mem j hj
+    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
+  simp
 
 end MvPolynomial

@@ -45,9 +45,12 @@ section Semiring
 
 variable {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
 
-/-- Positive-negative Cayley–Hamilton identity over any commutative semiring, obtained by
-splitting the integer coefficients of the universal characteristic polynomial and evaluating at
-`A`. -/
+/-- Positive-negative Cayley–Hamilton identity over any commutative semiring. The proof uses the
+weak transfer principle of Akian, Gaubert and Guterman,
+[*Linear independence over tropical semirings and beyond*](https://arxiv.org/abs/0812.3496),
+Theorem 3.3 and Example 3.9, starting from Mathlib's `Matrix.charpoly.univ` and
+`Matrix.aeval_self_charpoly`. Splitting the integer coefficients gives an identity over natural
+coefficients, which can be evaluated at `A`. -/
 theorem exists_pow_card_add_sum_eq_sum (A : Matrix n n R) :
     ∃ c₁ c₂ : Fin (Fintype.card n) → R,
       A ^ Fintype.card n + ∑ j : Fin (Fintype.card n), c₁ j • A ^ (j : ℕ) =
@@ -75,7 +78,7 @@ theorem exists_pow_card_add_sum_eq_sum (A : Matrix n n R) :
     exact sub_eq_zero.1 hsub
   have hsmul_ι (a : MvPolynomial (n × n) ℕ) (X : Matrix n n (MvPolynomial (n × n) ℕ)) :
       ι.mapMatrix (a • X) = ι a • ι.mapMatrix X :=
-    Matrix.ext fun i j => by simp [RingHom.mapMatrix_apply]
+    Matrix.map_smul' ι a X (map_mul ι)
   have hnat : M₀ ^ Fintype.card n + ∑ j : Fin (Fintype.card n), p₁ j • M₀ ^ (j : ℕ) =
       ∑ j : Fin (Fintype.card n), p₂ j • M₀ ^ (j : ℕ) := by
     have hEq :
@@ -83,15 +86,12 @@ theorem exists_pow_card_add_sum_eq_sum (A : Matrix n n R) :
           ∑ j : Fin (Fintype.card n), p₁ j • M₀ ^ (j : ℕ)) =
           ι.mapMatrix (∑ j : Fin (Fintype.card n), p₂ j • M₀ ^ (j : ℕ)) := by
       simpa only [map_add, map_sum, map_pow, hsmul_ι, hM] using hCH
-    refine Matrix.ext fun i j =>
-      MvPolynomial.map_injective (Nat.castRingHom ℤ) Nat.cast_injective ?_
-    simpa only [RingHom.mapMatrix_apply, Matrix.map_apply] using
-      congrArg (fun X : Matrix n n _ => X i j) hEq
+    exact Matrix.map_injective (MvPolynomial.map_injective _ Nat.cast_injective) hEq
   let ev : MvPolynomial (n × n) ℕ →+* R :=
     MvPolynomial.eval₂Hom (Nat.castRingHom R) fun q => A q.1 q.2
   have hsmul_ev (a : MvPolynomial (n × n) ℕ) (X : Matrix n n (MvPolynomial (n × n) ℕ)) :
       ev.mapMatrix (a • X) = ev a • ev.mapMatrix X :=
-    Matrix.ext fun i j => by simp [RingHom.mapMatrix_apply]
+    Matrix.map_smul' ev a X (map_mul ev)
   refine ⟨fun j => ev (p₁ j), fun j => ev (p₂ j), ?_⟩
   have hev : ev.mapMatrix M₀ = A := mvPolynomialX_map_eval₂ _ A
   simpa only [map_add, map_sum, map_pow, hsmul_ev, hev] using congrArg ev.mapMatrix hnat

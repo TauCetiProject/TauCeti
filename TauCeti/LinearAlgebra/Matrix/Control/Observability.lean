@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The unobservable subspace, observability and duality
@@ -22,7 +24,7 @@ multivariate polynomials to any commutative semiring) shows that powers `A ^ k` 
 `k ≥ Fintype.card n` add no further constraints, so the unobservable subspace is already the kernel
 of `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear`. Over a commutative
 ring this identifies observability with injectivity of the finite-horizon output map
-`x ↦ (k ↦ (C * A ^ k) *ᵥ x)` for `k < Fintype.card n`; over a field, rank–nullity and
+`x ↦ (k ↦ (C * A ^ k) *ᵥ x)` for `k < Fintype.card n`. Over a field, full column rank and
 `Matrix.rank_transpose` yield Kalman duality: `(A, C)` is observable if and only if `(Aᵀ, Cᵀ)`
 is controllable.
 
@@ -55,8 +57,6 @@ is controllable.
 -/
 
 public section
-
-open Module
 
 namespace Matrix
 
@@ -95,16 +95,7 @@ theorem mem_unobservableSubspace {x : n → R} :
 is zero. -/
 theorem isObservable_iff_free_outputs_eq_zero :
     IsObservable A C ↔ ∀ x : n → R, (∀ k : ℕ, (C * A ^ k) *ᵥ x = 0) → x = 0 := by
-  rw [isObservable_iff]
-  constructor
-  · intro h x hx
-    have hx' : x ∈ unobservableSubspace A C := mem_unobservableSubspace.2 hx
-    rw [h] at hx'
-    exact (Submodule.mem_bot R).1 hx'
-  · intro h
-    apply eq_bot_iff.2
-    intro x hx
-    exact (Submodule.mem_bot R).2 (h x (mem_unobservableSubspace.1 hx))
+  simp only [isObservable_iff, Submodule.eq_bot_iff, mem_unobservableSubspace]
 
 /-- The unobservable subspace is contained in the kernel of each `C * A ^ k`. -/
 theorem unobservableSubspace_le_ker_mulVecLin_mul_pow (k : ℕ) :
@@ -146,7 +137,10 @@ theorem unobservableSubspace_eq_top_of_isEmpty [IsEmpty p] : unobservableSubspac
 theorem isObservable_of_isEmpty [IsEmpty n] : IsObservable A C :=
   (isObservable_iff A C).2 (Subsingleton.elim _ _)
 
-/-- The powers `A ^ k` with `k < Fintype.card n` already determine the unobservable subspace. -/
+/-- The powers `A ^ k` with `k < Fintype.card n` already determine the unobservable subspace.
+The semiring recurrence is the one following Example 3.9 of Akian, Gaubert and Guterman,
+[*Linear independence over tropical semirings and beyond*](https://arxiv.org/abs/0812.3496),
+applied to the free output sequence. -/
 theorem unobservableSubspace_eq_iInf_fin_card (A : Matrix n n R) (C : Matrix p n R) :
     unobservableSubspace A C =
       ⨅ k : Fin (Fintype.card n), LinearMap.ker (C * A ^ (k : ℕ)).mulVecLin := by
@@ -191,15 +185,9 @@ theorem isObservable_iff_injective :
     IsObservable A C ↔
       Function.Injective fun x : n → R => fun k : Fin (Fintype.card n) =>
         (C * A ^ (k : ℕ)) *ᵥ x := by
-  rw [isObservable_iff, ← ker_vecMulLinear_transpose_ctrbMatrix, LinearMap.ker_eq_bot,
-    ← mulVecLin_transpose]
-  have hcomp :
-      (fun x : n → R => fun k : Fin (Fintype.card n) => (C * A ^ (k : ℕ)) *ᵥ x) =
-        Equiv.curry (Fin (Fintype.card n)) p R ∘ (ctrbMatrix Aᵀ Cᵀ)ᵀ.mulVecLin := by
-    ext x k i
-    exact (transpose_ctrbMatrix_mulVec A C x k i).symm
-  rw [hcomp]
-  exact ((Equiv.curry (Fin (Fintype.card n)) p R).injective.of_comp_iff _).symm
+  rw [isObservable_iff, unobservableSubspace_eq_iInf_fin_card, ← LinearMap.ker_pi,
+    LinearMap.ker_eq_bot]
+  rfl
 
 end CommRing
 
@@ -210,11 +198,10 @@ variable [Field K] [Fintype p] (A : Matrix n n K) (C : Matrix p n K)
 /-- Duality: `(A, C)` is observable if and only if `(Aᵀ, Cᵀ)` is controllable. -/
 theorem isObservable_iff_isControllable_transpose :
     IsObservable A C ↔ IsControllable Aᵀ Cᵀ := by
-  have h := (ctrbMatrix Aᵀ Cᵀ)ᵀ.mulVecLin.finrank_range_add_finrank_ker
-  rw [finrank_range_mulVecLin, rank_transpose, mulVecLin_transpose,
-    ker_vecMulLinear_transpose_ctrbMatrix, finrank_fintype_fun_eq_card] at h
-  rw [isObservable_iff, isControllable_iff_rank_ctrbMatrix, ← Submodule.finrank_eq_zero]
-  omega
+  rw [isObservable_iff, ← ker_vecMulLinear_transpose_ctrbMatrix, ← mulVecLin_transpose,
+    LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
+    rank_eq_card_iff_mulVec_injective]
+  rfl
 
 end Field
 
