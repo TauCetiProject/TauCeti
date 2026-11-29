@@ -12,11 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
-# Real-power sums and a uniform strict power mean inequality
-
-A weighted sum of real powers is positive when the weights are nonnegative with positive
-total mass and the entries at positive weights are positive. The exponent is arbitrary;
-entries at zero weights are unrestricted.
+# A uniform strict power mean inequality
 
 For `1 ≤ q` and nonnegative `s`, `t`, the power mean inequality
 `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` is `NNReal.rpow_add_le_mul_rpow_add_rpow`. So
@@ -40,8 +36,6 @@ such a relative separation there is no uniform improvement.
 
 ## Main results
 
-* `Real.sum_mul_rpow_pos`: positivity of a finite weighted real-power sum, for nonnegative
-  weights of positive total mass and entries positive on the positive-weight support.
 * `Real.rpow_add_le_mul_rpow_add_rpow`: the power mean inequality
   `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 ≤ q`, `0 ≤ s` and `0 ≤ t`, in `ℝ`.
 * `Real.rpow_lt_mul_rpow_add_rpow_of_le_add_of_ne_or_lt_add`:
@@ -55,18 +49,6 @@ such a relative separation there is no uniform improvement.
 public section
 
 namespace Real
-
-/-- A finite weighted sum of real powers is positive when the weights are nonnegative with
-positive total mass and the entries at positive weights are positive. -/
-theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
-    (hw : ∀ i ∈ s, 0 ≤ w i) (hwpos : 0 < ∑ i ∈ s, w i)
-    (hx : ∀ i ∈ s, 0 < w i → 0 < x i) (r : ℝ) : 0 < ∑ i ∈ s, w i * x i ^ r := by
-  obtain ⟨i, hi, hwi⟩ := (Finset.sum_pos_iff_of_nonneg hw).mp hwpos
-  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, mul_pos hwi (rpow_pos_of_pos (hx i hi hwi) r)⟩
-  by_cases hwj : w j = 0
-  · simp [hwj]
-  · exact mul_nonneg (hw j hj)
-      (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
 
 /-- **The power mean inequality for two reals.** For `1 ≤ q`, `0 ≤ s` and `0 ≤ t`,
 `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)`. This is `NNReal.rpow_add_le_mul_rpow_add_rpow`

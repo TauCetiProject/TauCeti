@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MeanInequalities
-public import TauCeti.Analysis.MeanInequalities.Pow
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -54,6 +54,28 @@ open Classical in
 noncomputable def powerMean (w x : ι → ℝ) (r : ℝ) : ℝ :=
   if r = 0 then ∏ i, x i ^ w i else (∑ i, w i * x i ^ r) ^ r⁻¹
 
+/-- The defining formula for the power mean, including exponent zero. -/
+theorem powerMean_def (w x : ι → ℝ) (r : ℝ) :
+    powerMean w x r = if r = 0 then ∏ i, x i ^ w i else (∑ i, w i * x i ^ r) ^ r⁻¹ := by
+  rw [powerMean]
+
+/-- Changing entries at zero weights does not change the power mean. -/
+theorem powerMean_congr {w x y : ι → ℝ} (hxy : ∀ i, w i ≠ 0 → x i = y i) (r : ℝ) :
+    powerMean w x r = powerMean w y r := by
+  simp only [powerMean_def]
+  split
+  · apply prod_congr rfl
+    intro i _
+    by_cases hi : w i = 0
+    · simp [hi]
+    · rw [hxy i hi]
+  · congr 1
+    apply sum_congr rfl
+    intro i _
+    by_cases hi : w i = 0
+    · simp [hi]
+    · rw [hxy i hi]
+
 /-- The power mean at exponent zero is the weighted geometric mean. -/
 @[simp] theorem powerMean_zero (w x : ι → ℝ) : powerMean w x 0 = ∏ i, x i ^ w i := by
   simp [powerMean]
@@ -72,16 +94,21 @@ theorem powerMean_of_ne_zero (w x : ι → ℝ) {r : ℝ} (hr : r ≠ 0) :
     powerMean w x (-1) = (∑ i, w i / x i)⁻¹ := by
   simp [powerMean, Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- A power mean of positive entries with nonnegative weights of positive total mass is positive. -/
+/-- A power mean is positive when the weights are nonnegative with positive total mass and
+the entries at positive weights are positive. -/
 theorem powerMean_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hwpos : 0 < ∑ i, w i)
-    (hx : ∀ i, 0 < x i) (r : ℝ) : 0 < powerMean w x r := by
+    (hx : ∀ i, 0 < w i → 0 < x i) (r : ℝ) : 0 < powerMean w x r := by
   by_cases hr : r = 0
   · subst r
     rw [powerMean_zero]
-    exact prod_pos fun i _ ↦ Real.rpow_pos_of_pos (hx i) _
+    apply prod_pos
+    intro i _
+    by_cases hi : w i = 0
+    · simp [hi]
+    · exact Real.rpow_pos_of_pos (hx i (lt_of_le_of_ne (hw i) (Ne.symm hi))) _
   · rw [powerMean_of_ne_zero w x hr]
     exact Real.rpow_pos_of_pos
-      (Real.sum_mul_rpow_pos univ (fun i _ ↦ hw i) hwpos (fun i _ _ ↦ hx i) r) _
+      (Real.sum_mul_rpow_pos univ (fun i _ ↦ hw i) hwpos (fun i _ ↦ hx i) r) _
 
 /-- Negating the exponent is equivalent to inverting both entries and the resulting mean. -/
 theorem powerMean_neg {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i) (r : ℝ) :
@@ -113,44 +140,49 @@ theorem powerMean_rpow {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0
     inv_mul_cancel₀ hr, Real.rpow_one]
 
 
-private theorem powerMean_lt_of_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < x i) {r s : ℝ} (hr : 0 < r) (hrs : r < s)
-    (hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) : powerMean w x r < powerMean w x s := by
-  have hmass : 0 < ∑ i, w i := by rw [hw1]; exact zero_lt_one
-  have hs := hr.trans hrs
+private theorem exists_rpow_ne_of_nonconstant {w x : ι → ℝ}
+    (hx : ∀ i, 0 < w i → 0 ≤ x i) {r : ℝ} (hr : r ≠ 0)
+    (hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) :
+    ∃ i ∈ univ, ∃ j ∈ univ, w i ≠ 0 ∧ w j ≠ 0 ∧ x i ^ r ≠ x j ^ r := by
+  obtain ⟨i, j, hi, hj, hij⟩ := hne
+  exact ⟨i, mem_univ i, j, mem_univ j, hi.ne', hj.ne',
+    fun heq ↦ hij ((Real.rpow_left_inj (hx i hi) (hx j hj) hr).mp heq)⟩
+
+private theorem powerMean_rpow_lt_sum {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
+    (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 ≤ x i) {r s : ℝ} (hr : 0 < r) (hrs : r < s)
+    (hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) :
+    powerMean w x r ^ s < ∑ i, w i * x i ^ s := by
   have hconv := strictConvexOn_rpow ((lt_div_iff₀ hr).mpr (by simpa using hrs))
   have hstrict := hconv.map_sum_lt_iff_of_nonneg (t := univ) (p := fun i ↦ x i ^ r)
-      (fun i _ ↦ hw i) hw1 (fun i _ ↦ (Real.rpow_pos_of_pos (hx i) r).le)
-  obtain ⟨i, j, hi, hj, hij⟩ := hne
-  have h := hstrict.mpr ⟨i, mem_univ i, j, mem_univ j, hi.ne', hj.ne',
-    fun heq ↦ hij ((Real.rpow_left_inj (hx i).le (hx j).le hr.ne').mp heq)⟩
+      (fun i _ ↦ hw i) hw1 (fun i _ ↦ Real.rpow_nonneg (hx i) r)
+  have h := hstrict.mpr (exists_rpow_ne_of_nonconstant (fun i _ ↦ hx i) hr.ne' hne)
   simp only [smul_eq_mul] at h
-  apply (Real.rpow_lt_rpow_iff (powerMean_pos hw hmass hx r).le
-    (powerMean_pos hw hmass hx s).le hs).mp
-  rw [powerMean_rpow hw (fun i ↦ (hx i).le) hs.ne']
+  have hmean : 0 ≤ powerMean w x r := by
+    rw [powerMean_of_ne_zero w x hr.ne']
+    exact Real.rpow_nonneg (sum_nonneg fun i _ ↦ mul_nonneg (hw i) (Real.rpow_nonneg (hx i) r)) _
   have hexp : r * (s / r) = s := by field_simp
   have heq : powerMean w x r ^ s = (∑ i, w i * x i ^ r) ^ (s / r) := by
-    rw [← powerMean_rpow hw (fun i ↦ (hx i).le) hr.ne',
-      ← Real.rpow_mul (powerMean_pos hw hmass hx r).le, hexp]
+    rw [← powerMean_rpow hw hx hr.ne', ← Real.rpow_mul hmean, hexp]
   rw [heq]
   convert h using 1
   apply sum_congr rfl
   intro i _
-  rw [← Real.rpow_mul (hx i).le, hexp]
+  rw [← Real.rpow_mul (hx i), hexp]
 
 private theorem powerMean_zero_lt_of_pos {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < x i) {s : ℝ} (hs : 0 < s)
+    (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 ≤ x i) {s : ℝ} (hs : 0 < s)
     (hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) : powerMean w x 0 < powerMean w x s := by
-  have hmass : 0 < ∑ i, w i := by rw [hw1]; exact zero_lt_one
-  apply (Real.rpow_lt_rpow_iff (powerMean_pos hw hmass hx 0).le
-    (powerMean_pos hw hmass hx s).le hs).mp
-  rw [powerMean_zero_rpow w (fun i ↦ (hx i).le), powerMean_zero,
-    powerMean_rpow hw (fun i ↦ (hx i).le) hs.ne']
+  have hzero : 0 ≤ powerMean w x 0 := by
+    rw [powerMean_zero]
+    exact prod_nonneg fun i _ ↦ Real.rpow_nonneg (hx i) _
+  have hsmean : 0 ≤ powerMean w x s := by
+    rw [powerMean_of_ne_zero w x hs.ne']
+    exact Real.rpow_nonneg (sum_nonneg fun i _ ↦ mul_nonneg (hw i) (Real.rpow_nonneg (hx i) s)) _
+  apply (Real.rpow_lt_rpow_iff hzero hsmean hs).mp
+  rw [powerMean_zero_rpow w hx, powerMean_zero, powerMean_rpow hw hx hs.ne']
   apply (Real.geom_mean_lt_arith_mean_weighted_iff_of_nonneg univ w (fun i ↦ x i ^ s)
-    (fun i _ ↦ hw i) hw1 (fun i _ ↦ (Real.rpow_pos_of_pos (hx i) s).le)).mpr
-  obtain ⟨i, j, hi, hj, hij⟩ := hne
-  exact ⟨i, mem_univ i, j, mem_univ j, hi.ne', hj.ne',
-    fun heq ↦ hij ((Real.rpow_left_inj (hx i).le (hx j).le hs.ne').mp heq)⟩
+    (fun i _ ↦ hw i) hw1 (fun i _ ↦ Real.rpow_nonneg (hx i) s)).mpr
+  exact exists_rpow_ne_of_nonconstant (fun i _ ↦ hx i) hs.ne' hne
 
 private theorem powerMean_lt_of_nonconstant {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < x i) {r s : ℝ} (hrs : r < s)
@@ -160,8 +192,12 @@ private theorem powerMean_lt_of_nonconstant {w x : ι → ℝ} (hw : ∀ i, 0 �
       (hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ y i ≠ y j)
       {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) : powerMean w y a < powerMean w y b := by
     rcases ha.eq_or_lt with rfl | ha
-    · exact powerMean_zero_lt_of_pos hw hw1 hy hab hne
-    · exact powerMean_lt_of_pos hw hw1 hy ha hab hne
+    · exact powerMean_zero_lt_of_pos hw hw1 (fun i ↦ (hy i).le) hab hne
+    · have hb := ha.trans hab
+      apply (Real.rpow_lt_rpow_iff (powerMean_pos hw hmass (fun i _ ↦ hy i) a).le
+        (powerMean_pos hw hmass (fun i _ ↦ hy i) b).le hb).mp
+      rw [powerMean_rpow hw (fun i ↦ (hy i).le) hb.ne']
+      exact powerMean_rpow_lt_sum hw hw1 (fun i ↦ (hy i).le) ha hab hne
   have hnonpos {a b : ℝ} (hab : a < b) (hb : b ≤ 0) :
       powerMean w x a < powerMean w x b := by
     have hxinv : ∀ i, 0 < (x i)⁻¹ := fun i ↦ inv_pos.mpr (hx i)
@@ -169,8 +205,8 @@ private theorem powerMean_lt_of_nonconstant {w x : ι → ℝ} (hw : ∀ i, 0 �
       obtain ⟨i, j, hi, hj, hij⟩ := hne
       exact ⟨i, j, hi, hj, fun heq ↦ hij (inv_inj.mp heq)⟩
     have h := hnonneg hxinv hneinv (neg_nonneg.mpr hb) (neg_lt_neg hab)
-    have hinv := (inv_lt_inv₀ (powerMean_pos hw hmass hxinv (-a))
-      (powerMean_pos hw hmass hxinv (-b))).mpr h
+    have hinv := (inv_lt_inv₀ (powerMean_pos hw hmass (fun i _ ↦ hxinv i) (-a))
+      (powerMean_pos hw hmass (fun i _ ↦ hxinv i) (-b))).mpr h
     simpa only [← powerMean_neg hw (fun i ↦ (hx i).le), neg_neg] using hinv
   by_cases hr : 0 ≤ r
   · exact hnonneg hx hne hr hrs
@@ -206,7 +242,7 @@ theorem powerMean_eq_of_eq_on_support {w x : ι → ℝ} (hw1 : ∑ i, w i = 1) 
     rw [hsum, ← Real.rpow_mul hc, mul_inv_cancel₀ hr, Real.rpow_one]
 
 private theorem powerMean_eq_of_not_nonconstant {w x : ι → ℝ}
-    (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < x i)
+    (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < w i → 0 ≤ x i)
     (hconst : ¬ ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j) (r s : ℝ) :
     powerMean w x r = powerMean w x s := by
   push Not at hconst
@@ -214,8 +250,8 @@ private theorem powerMean_eq_of_not_nonconstant {w x : ι → ℝ}
   obtain ⟨j, _, hj⟩ := (sum_pos_iff_of_nonneg (fun i _ ↦ hw i)).mp hmass
   have hc (i : ι) (hi : w i ≠ 0) : x i = x j :=
     hconst i j (lt_of_le_of_ne (hw i) hi.symm) hj
-  rw [powerMean_eq_of_eq_on_support hw1 (hx j).le hc r,
-    powerMean_eq_of_eq_on_support hw1 (hx j).le hc s]
+  rw [powerMean_eq_of_eq_on_support hw1 (hx j hj) hc r,
+    powerMean_eq_of_eq_on_support hw1 (hx j hj) hc s]
 
 /-- The power-mean inequality is strict exactly when two positive-weight entries differ. -/
 theorem powerMean_lt_powerMean_iff {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
@@ -224,7 +260,7 @@ theorem powerMean_lt_powerMean_iff {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
   refine ⟨?_, powerMean_lt_of_nonconstant hw hw1 hx hrs⟩
   intro hlt
   by_contra hconst
-  exact hlt.ne (powerMean_eq_of_not_nonconstant hw hw1 hx hconst r s)
+  exact hlt.ne (powerMean_eq_of_not_nonconstant hw hw1 (fun i _ ↦ (hx i).le) hconst r s)
 
 /-- **The power-mean inequality**, for arbitrary ordered real exponents. -/
 theorem powerMean_le_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
@@ -233,7 +269,7 @@ theorem powerMean_le_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 :
   · exact le_rfl
   by_cases hne : ∃ i j, 0 < w i ∧ 0 < w j ∧ x i ≠ x j
   · exact (powerMean_lt_of_nonconstant hw hw1 hx hrs hne).le
-  · exact (powerMean_eq_of_not_nonconstant hw hw1 hx hne r s).le
+  · exact (powerMean_eq_of_not_nonconstant hw hw1 (fun i _ ↦ (hx i).le) hne r s).le
 
 /-- The weighted geometric mean as the exponential of the weighted logarithms. -/
 theorem powerMean_zero_eq_exp (w : ι → ℝ) {x : ι → ℝ} (hx : ∀ i, 0 < x i) :

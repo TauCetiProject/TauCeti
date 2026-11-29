@@ -13,6 +13,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 /-!
 # Real powers
 
+A finite weighted sum of real powers is positive when the weights are nonnegative with
+positive total mass and the entries at positive weights are positive. Entries at zero weights
+are unrestricted.
+
 The inverse square root is the real power with exponent `-1/2`: `(√x)⁻¹ = x ^ (-1 / 2)`. Like
 Mathlib's `Real.sqrt_eq_rpow`, this holds for every real `x`. For `x < 0` both sides vanish: the
 square root is `0`, and `x ^ y = exp (log x * y) * cos (y * π)` has the factor `cos (-π / 2) = 0`.
@@ -113,6 +117,8 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
+* `Real.sum_mul_rpow_pos`: positivity of finite weighted real-power sums on positive-weight support.
+
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
 * `Real.inv_sqrt_rpow_eq_rpow`: `(√t)⁻¹ ^ x = t ^ (-x/2)` for `0 ≤ t` and real `x`.
@@ -204,6 +210,19 @@ public section
 open Filter Topology Asymptotics
 
 namespace Real
+
+/-- A finite weighted sum of real powers is positive when the weights are nonnegative with
+positive total mass and the entries at positive weights are positive. -/
+theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hwpos : 0 < ∑ i ∈ s, w i)
+    (hx : ∀ i ∈ s, 0 < w i → 0 < x i) (r : ℝ) : 0 < ∑ i ∈ s, w i * x i ^ r := by
+  obtain ⟨i, hi, hwi⟩ := (Finset.sum_pos_iff_of_nonneg hw).mp hwpos
+  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, mul_pos hwi (rpow_pos_of_pos (hx i hi hwi) r)⟩
+  by_cases hwj : w j = 0
+  · simp [hwj]
+  · exact mul_nonneg (hw j hj)
+      (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
+
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
 for every real `x`. -/
