@@ -22,6 +22,7 @@ function on `[x₀, x₀ + a]` with `a` a natural number, the sum of its values 
 endpoints of the unit cells differs from its integral by at most `|f x₀ - f (x₀ + a)|`.
 `AntitoneOn.sum_Ioc_le_integral` bounds the right-endpoint sum over `a < n ≤ b`
 by the integral over `[a, b]` for a decreasing function and natural endpoints.
+`MonotoneOn.integral_le_sum_Ioc` gives the reverse bound for an increasing function.
 A nonnegative decreasing integrable function on the positive half-line vanishes at infinity.
 
 For `f` nonnegative and decreasing on `[a, ∞)`, with `a` a natural number, the differences
@@ -362,6 +363,15 @@ theorem abs_sum_Ioc_natFloor_sub_integral_sub_le (hf : AntitoneOn f (Ici (a : �
 end IntegralTestConstant
 
 end AntitoneOn
+
+/-- For an increasing function on `[a, b]` with natural endpoints `a ≤ b`, its integral
+is at most its sum at the right endpoints of the unit intervals. -/
+theorem MonotoneOn.integral_le_sum_Ioc {f : ℝ → ℝ} {a b : ℕ}
+    (hf : MonotoneOn f (Icc (a : ℝ) (b : ℝ))) (hab : a ≤ b) :
+    (∫ t in (a : ℝ)..(b : ℝ), f t) ≤ ∑ n ∈ Finset.Ioc a b, f n := by
+  have h := hf.neg.sum_Ioc_le_integral hab
+  simp only [Finset.sum_neg_distrib, intervalIntegral.integral_neg] at h
+  exact neg_le_neg_iff.mp h
 
 /-- The sum of an increasing function at the right endpoints of the unit cells of
 `[x₀, x₀ + a]` differs from its integral by at most `f (x₀ + a) - f x₀`. -/
