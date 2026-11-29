@@ -83,24 +83,16 @@ theorem lowerHalfPlaneHardyNorm_def (p : ℝ≥0∞) (F : ℂ → ℂ) :
     simpa only [neg_neg] using le_iSup₂ (f := fun (y : ℝ) (_ : 0 < y) ↦
       eLpNorm (fun x : ℝ ↦ F (x + (-y : ℝ) * I)) p) (-y) (neg_pos.mpr hy)
 
-private theorem conj_image_im_neg :
-    (starRingEnd ℂ) '' {z : ℂ | z.im < 0} = upperHalfPlaneSet := by
-  ext z
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    change w.im < 0 at hw
-    simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq, conj_im, neg_pos] using hw
-  · intro hz
-    change 0 < z.im at hz
-    exact ⟨conj z, by simpa only [mem_ofPred_eq, conj_im, neg_lt_zero] using hz, conj_conj z⟩
-
 /-- Equivalently, lower Hardy functions are holomorphic on the lower half-plane and have finite
 lower Hardy norm. -/
 theorem memLowerHalfPlaneHardy_iff (p : ℝ≥0∞) (F : ℂ → ℂ) :
     MemLowerHalfPlaneHardy p F ↔
       DifferentiableOn ℂ F {z : ℂ | z.im < 0} ∧ lowerHalfPlaneHardyNorm p F < ∞ := by
+  have hConj : (starRingEnd ℂ) '' {z : ℂ | z.im < 0} = upperHalfPlaneSet := by
+    simpa [UpperHalfPlane.upperHalfPlaneSet] using
+      image_conj_inter_im_neg_of_symmetric (Ω := Set.univ) (fun _ _ ↦ Set.mem_univ _)
   rw [memLowerHalfPlaneHardy_iff_memUpperHalfPlaneHardy, memUpperHalfPlaneHardy_iff,
-    lowerHalfPlaneHardyNorm_eq_upperHalfPlaneHardyNorm, ← conj_image_im_neg,
+    lowerHalfPlaneHardyNorm_eq_upperHalfPlaneHardyNorm, ← hConj,
     differentiableOn_conj_conj_iff]
 
 /-- A lower Hardy function is holomorphic on the lower half-plane. -/
