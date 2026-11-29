@@ -36,7 +36,10 @@ The augmentation of an injective resolution `I` of `Z` is also available as
 degree `0` object of the single complex on `Z`, so that it composes with morphisms out of `Z`
 without unfolding the single complex. For a short exact sequence `0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I`
 injective, an injective resolution `R` of `Q` extends to the injective resolution
-`X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` of `X` (`CategoryTheory.InjectiveResolution.ofShortExact`).
+`X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` of `X` (`CategoryTheory.InjectiveResolution.ofShortExact`). A map of such
+short exact sequences induces a map of the extended resolutions, the middle map in degree `0` and
+the comparison of the resolutions of the quotients in positive degrees
+(`CategoryTheory.InjectiveResolution.ofShortExactMap`).
 -/
 
 public section
@@ -239,6 +242,65 @@ lemma ofShortExact_cocomplex :
 @[simp]
 lemma ofShortExact_ι₀ : (R.ofShortExact hS).ι₀ = S.f :=
   congrArg Subtype.val ((fromSingle₀Equiv _ _).apply_symm_apply _)
+
+/-- The differential `I ⟶ R⁰` of `R.ofShortExact hS` is `S.g ≫ R.ι₀`. -/
+lemma ofShortExact_cocomplex_d_zero_one : (R.ofShortExact hS).cocomplex.d 0 1 = S.g ≫ R.ι₀ :=
+  (rfl)
+
+/-- In positive degrees, the differentials of `R.ofShortExact hS` are those of `R`. -/
+lemma ofShortExact_cocomplex_d_succ_succ (i j : ℕ) :
+    (R.ofShortExact hS).cocomplex.d (i + 1) (j + 1) = R.cocomplex.d i j :=
+  (rfl)
+
+variable {T : ShortComplex C} (hT : T.ShortExact) [Injective T.X₂] (φ : S ⟶ T)
+  (Q : InjectiveResolution T.X₃)
+
+/-- The comparison `R.ofShortExact hS ⟶ Q.ofShortExact hT` of extended injective resolutions
+induced by a map `φ : S ⟶ T` of short exact sequences with injective middle terms. It is the
+middle map `φ.τ₂` in degree `0` and the comparison `desc φ.τ₃ Q R` of the resolutions of the
+quotients in positive degrees.
+
+The body is exposed so that its components are definitionally those maps, as the statements of
+`ofShortExactMap_f_zero` and `ofShortExactMap_f_succ` require. -/
+@[expose]
+def ofShortExactMap : (R.ofShortExact hS).cocomplex ⟶ (Q.ofShortExact hT).cocomplex where
+  f
+    | 0 => φ.τ₂
+    | n + 1 => (desc φ.τ₃ Q R).f n
+  comm' i j hij := by
+    obtain rfl : j = i + 1 := hij.symm
+    cases i with
+    | zero =>
+      have h : φ.τ₂ ≫ T.g ≫ Q.ι₀ = (S.g ≫ R.ι₀) ≫ (desc φ.τ₃ Q R).f 0 := by
+        rw [← Category.assoc, φ.comm₂₃, Category.assoc, Category.assoc, ← R.ι_f_zero,
+          desc_commutes_zero, Q.ι_f_zero]
+      -- The match defining the components reduces on the literals `0` and `1`. The goal still
+      -- composes through the degree `0` and `1` objects of the augmented complexes, which are
+      -- `I` and `R⁰` only up to unfolding `augment`, so `h` is applied by unification.
+      dsimp only
+      rw [ofShortExact_cocomplex_d_zero_one, ofShortExact_cocomplex_d_zero_one]
+      exact h
+    | succ n =>
+      rw [ofShortExact_cocomplex_d_succ_succ, ofShortExact_cocomplex_d_succ_succ]
+      exact (desc φ.τ₃ Q R).comm n (n + 1)
+
+/-- The degree `0` component of `R.ofShortExactMap hS hT φ Q` is the middle map `φ.τ₂`. -/
+lemma ofShortExactMap_f_zero : (R.ofShortExactMap hS hT φ Q).f 0 = φ.τ₂ :=
+  (rfl)
+
+/-- In degree `n + 1`, `R.ofShortExactMap hS hT φ Q` is the comparison of the resolutions of the
+quotients in degree `n`. -/
+lemma ofShortExactMap_f_succ (n : ℕ) :
+    (R.ofShortExactMap hS hT φ Q).f (n + 1) = (desc φ.τ₃ Q R).f n :=
+  (rfl)
+
+/-- `R.ofShortExactMap hS hT φ Q` is compatible with the augmentations: it lifts `φ.τ₁`. -/
+@[reassoc]
+lemma ofShortExact_ι₀_comp_ofShortExactMap_f_zero :
+    (R.ofShortExact hS).ι₀ ≫ (R.ofShortExactMap hS hT φ Q).f 0 =
+      φ.τ₁ ≫ (Q.ofShortExact hT).ι₀ := by
+  rw [ofShortExactMap_f_zero, ofShortExact_ι₀, ofShortExact_ι₀]
+  exact φ.comm₁₂.symm
 
 end ShortExact
 
