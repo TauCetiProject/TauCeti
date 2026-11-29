@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.NumberTheory.QuadraticForm.Global.Operations
+import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
@@ -201,22 +202,26 @@ private noncomputable def tensorULiftEquiv {X : Type*} [AddCommGroup X] [Module 
     map_add' := e.map_add
     map_smul' r x := by
       refine TensorProduct.inductionOn x (fun a v ↦ ?_) (fun x y hx hy ↦ ?_)
-      · change TensorProduct.congr (ULift.moduleEquiv (R := K) (M := ℝ)).symm (.refl K X)
-            ((r • a) ⊗ₜ v) =
-          r • TensorProduct.congr (ULift.moduleEquiv (R := K) (M := ℝ)).symm (.refl K X)
-            (a ⊗ₜ v)
+      · rw [RingHom.id_apply, TensorProduct.smul_tmul']
+        dsimp only [e]
         simp only [TensorProduct.congr_tmul, LinearEquiv.refl_apply, ULift.moduleEquiv_symm_apply,
           TensorProduct.smul_tmul']
-        rfl
+        rw [← ULift.moduleEquiv_symm_apply (R := ℝ) (r • a), map_smul, ULift.moduleEquiv_symm_apply]
       · simp [map_add, smul_add, hx, hy] }
 
 omit [NumberField K] in
-private theorem ulift_smul_tensor {X : Type*} [AddCommGroup X] [Module K X] [Algebra K ℝ]
-    (r : ULift.{u} ℝ) (x : ULift.{u} ℝ ⊗[K] X) : r • x = r.down • x := by
-  refine TensorProduct.inductionOn x (fun a v ↦ ?_) (fun x y hx hy ↦ ?_)
-  · simp only [TensorProduct.smul_tmul']
-    rfl
-  · simp [smul_add, hx, hy]
+@[simp]
+private theorem tensorULiftEquiv_tmul {X : Type*} [AddCommGroup X] [Module K X] [Algebra K ℝ]
+    (a : ℝ) (v : X) :
+    tensorULiftEquiv (a ⊗ₜ[K] v) = ULift.up a ⊗ₜ[K] v :=
+  rfl
+
+omit [NumberField K] in
+@[simp]
+private theorem tensorULiftEquiv_symm_tmul {X : Type*} [AddCommGroup X] [Module K X]
+    [Algebra K ℝ] (a : ULift.{u} ℝ) (v : X) :
+    tensorULiftEquiv.symm (a ⊗ₜ[K] v) = a.down ⊗ₜ[K] v :=
+  rfl
 
 private theorem down_baseChange_ulift [Algebra K ℝ]
     (Q : _root_.QuadraticForm K V) (x : ℝ ⊗[K] V) :
@@ -227,10 +232,23 @@ private theorem down_baseChange_ulift [Algebra K ℝ]
   have h : Q₁ = Q.baseChange ℝ := by
     apply _root_.baseChange_ext
     intro v
-    change ((Q.baseChange (ULift.{u} ℝ)) ((1 : ULift.{u} ℝ) ⊗ₜ v)).down = Q.baseChange ℝ (1 ⊗ₜ v)
-    rw [QuadraticForm.baseChange_one_tmul, QuadraticForm.baseChange_one_tmul]
-    rfl
+    dsimp only [Q₁]
+    rw [QuadraticMap.comp_apply, LinearMap.compQuadraticMap_apply,
+      QuadraticMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, tensorULiftEquiv_tmul, ULift.moduleEquiv_apply,
+      ULift.down_injective (ULift.one_down.symm : (1 : ℝ) = (1 : ULift.{u} ℝ).down),
+      QuadraticForm.baseChange_one_tmul, QuadraticForm.baseChange_one_tmul, ULift.down_algebraMap]
   exact DFunLike.congr_fun h x
+
+omit [NumberField K] in
+private theorem tensor_smul_algebraMap {L X : Type*} [CommRing L] [Algebra ℝ L]
+    [AddCommGroup X] [Module K X] [Algebra K L] [SMulCommClass K ℝ L]
+    (c : ℝ) (z : L ⊗[K] X) :
+    (algebraMap ℝ L c) • z = c • z := by
+  refine TensorProduct.inductionOn z (fun a v ↦ ?_) (fun z₁ z₂ h₁ h₂ ↦ ?_)
+  · rw [TensorProduct.smul_tmul', TensorProduct.smul_tmul', Algebra.smul_def,
+      Algebra.algebraMap_self, RingHom.id_apply, Algebra.smul_def]
+  · rw [smul_add, smul_add, h₁, h₂]
 
 private theorem isRepresentedBy_baseChange_real_of_ulift [Algebra K ℝ]
     {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W'] [Module K W']
@@ -241,43 +259,36 @@ private theorem isRepresentedBy_baseChange_real_of_ulift [Algebra K ℝ]
       (Q.baseChange L).IsRepresentedBy (R.baseChange L) →
       (Q'.baseChange L).IsRepresentedBy (R'.baseChange L)) :
     (Q'.baseChange ℝ).IsRepresentedBy (R'.baseChange ℝ) := by
-  let : Field (ULift.{u} ℝ) :=
-    { (inferInstance : CommRing (ULift.{u} ℝ)) with
-      inv := fun x ↦ ⟨x.down⁻¹⟩
-      mul_inv_cancel := fun x hx ↦ ULift.ext (mul_inv_cancel₀ fun h ↦ hx (ULift.ext h))
-      inv_zero := ULift.ext inv_zero
-      qsmul := (· • ·)
-      nnqsmul := (· • ·)
-      nnratCast := fun q ↦ ⟨q⟩
-      nnratCast_def := fun q ↦ ULift.ext (NNRat.cast_def q)
-      ratCast := fun q ↦ ⟨q⟩
-      ratCast_def := fun q ↦ ULift.ext (Rat.cast_def q)
-      exists_pair_ne := ⟨⟨0⟩, ⟨1⟩, fun h ↦ zero_ne_one (congrArg ULift.down h)⟩ }
   obtain ⟨g, hg, hgQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp hw
   let g0 : (ULift.{u} ℝ ⊗[K] V) →ₗ[ℝ] (ULift.{u} ℝ ⊗[K] W) :=
     (tensorULiftEquiv (X := W)).toLinearMap.comp
       (g.comp (tensorULiftEquiv (X := V)).symm.toLinearMap)
-  let g' : (ULift.{u} ℝ ⊗[K] V) →ₗ[ULift.{u} ℝ] (ULift.{u} ℝ ⊗[K] W) :=
-    { toFun := g0
-      map_add' := g0.map_add
-      map_smul' r x := by
-        simp only [RingHom.id_apply, ulift_smul_tensor r x, ulift_smul_tensor r (g0 x)]
-        exact g0.map_smul r.down x }
+  have hg0_apply (x : ULift.{u} ℝ ⊗[K] V) :
+      g0 x = tensorULiftEquiv (g (tensorULiftEquiv.symm x)) := by
+    simp only [g0, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hup : (Q.baseChange (ULift.{u} ℝ)).IsRepresentedBy (R.baseChange (ULift.{u} ℝ)) := by
     refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
-      ⟨g', tensorULiftEquiv.injective.comp (hg.comp tensorULiftEquiv.symm.injective), fun x ↦ ?_⟩
+      ⟨{ toFun := g0
+         map_add' := g0.map_add
+         map_smul' r x := by
+           have hr : r = algebraMap ℝ (ULift.{u} ℝ) r.down := ULift.ext rfl
+           rw [RingHom.id_apply, hr, tensor_smul_algebraMap, tensor_smul_algebraMap]
+           exact g0.map_smul r.down x },
+        tensorULiftEquiv.injective.comp (hg.comp tensorULiftEquiv.symm.injective), fun x ↦ ?_⟩
     apply ULift.down_injective
-    change ((R.baseChange (ULift.{u} ℝ)) (tensorULiftEquiv (g (tensorULiftEquiv.symm x)))).down =
-      ((Q.baseChange (ULift.{u} ℝ)) x).down
-    rw [down_baseChange_ulift, hgQ, ← down_baseChange_ulift Q (tensorULiftEquiv.symm x),
-      LinearEquiv.apply_symm_apply]
+    rw [LinearMap.coe_mk, AddHom.coe_mk, hg0_apply, down_baseChange_ulift, hgQ,
+      ← down_baseChange_ulift Q (tensorULiftEquiv.symm x), LinearEquiv.apply_symm_apply]
   obtain ⟨f, hf, hfQ⟩ := (QuadraticMap.isRepresentedBy_iff _ _).mp (hstep (ULift.{u} ℝ) hup)
+  let f' : (ℝ ⊗[K] V') →ₗ[ℝ] (ℝ ⊗[K] W') :=
+    (tensorULiftEquiv (X := W')).symm.toLinearMap.comp
+      ((f.restrictScalars ℝ).comp (tensorULiftEquiv (X := V')).toLinearMap)
+  have hf'_apply (x : ℝ ⊗[K] V') :
+      f' x = tensorULiftEquiv.symm (f (tensorULiftEquiv x)) := by
+    simp only [f', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.coe_restrictScalars]
   refine (QuadraticMap.isRepresentedBy_iff _ _).mpr
-    ⟨(tensorULiftEquiv (X := W')).symm.toLinearMap.comp
-        ((f.restrictScalars ℝ).comp (tensorULiftEquiv (X := V')).toLinearMap),
-      tensorULiftEquiv.symm.injective.comp (hf.comp tensorULiftEquiv.injective), fun x ↦ ?_⟩
-  rw [← down_baseChange_ulift Q' x, ← down_baseChange_ulift R']
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars,
+    ⟨f', tensorULiftEquiv.symm.injective.comp (hf.comp tensorULiftEquiv.injective), fun x ↦ ?_⟩
+  rw [hf'_apply, ← down_baseChange_ulift Q' x, ← down_baseChange_ulift R',
     LinearEquiv.apply_symm_apply, hfQ]
 
 /-- If every field extension `L : Type u` of `K` carries an `IsRepresentedBy` witness for
