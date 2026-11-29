@@ -114,6 +114,15 @@ theorem isHermitian_splitGram {R : Type*} [Semiring R] [StarRing R] {ϱ : ℕ} {
   ext (a | i | a) (b | j | b) <;>
     simp [hT.apply, (isHermitian_one (n := Fin ϱ) (α := R)).apply]
 
+/-- Adding hyperbolic planes to an involutory middle block preserves involutivity. -/
+theorem splitGram_mul_self_of_mul_self_eq_one {R : Type*} [Semiring R] {ϱ : ℕ} {μ : Type*}
+    [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R} (hT : T * T = 1) :
+    splitGram ϱ T * splitGram ϱ T = 1 := by
+  have h (i j : μ) : (∑ k, T i k * T k j) = (1 : Matrix μ μ R) i j :=
+    congr_fun₂ hT i j
+  ext (i | i | i) (j | j | j) <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, h, Matrix.one_apply]
+
 section MiddleGram
 
 variable {R : Type*} [Zero R] [One R] [Neg R] {κ : Type*} [DecidableEq κ]
@@ -138,6 +147,25 @@ theorem isHermitian_middleGram {R : Type*} [Ring R] [StarRing R] {κ : Type*} [D
     {N : R} (hN : star N = N) : (middleGram (κ := κ) N).IsHermitian := by
   ext (i | u) (j | v) <;>
     simp [hN, (isHermitian_one (n := κ) (α := R)).apply]
+
+/-- The middle Gram matrix is an involution when the distinguished entry squares to one. -/
+theorem middleGram_mul_self_of_mul_self_eq_one {R : Type*} [Ring R] {κ : Type*}
+    [Fintype κ] [DecidableEq κ] {N : R} (hN : N * N = 1) :
+    middleGram (κ := κ) N * middleGram (κ := κ) N = 1 := by
+  have hz : (Matrix.of fun _ _ : Unit ↦ -N) * (Matrix.of fun _ _ : Unit ↦ -N) = 1 := by
+    ext i j
+    simp [Matrix.mul_apply, hN]
+  simp [middleGram, fromBlocks_multiply, hz, fromBlocks_one]
+
+/-- The Bessel Gram matrix with distinguished entry `-1` is itself unitary. -/
+theorem splitGram_middleGram_one_mem_unitary {R κ : Type*} [Ring R] [StarRing R]
+    [Fintype κ] [DecidableEq κ] (ϱ : ℕ) :
+    splitGram ϱ (middleGram (κ := κ) (1 : R)) ∈ unitary (Matrix _ _ R) := by
+  have hJ := isHermitian_splitGram (ϱ := ϱ) (isHermitian_middleGram (κ := κ) (star_one R))
+  have hJ₂ : splitGram ϱ (middleGram (κ := κ) (1 : R)) * splitGram ϱ (middleGram 1) = 1 :=
+    splitGram_mul_self_of_mul_self_eq_one (middleGram_mul_self_of_mul_self_eq_one (one_mul (1 : R)))
+  exact Unitary.mem_iff.mpr
+    (by simpa only [star_eq_conjTranspose, hJ.eq] using And.intro hJ₂ hJ₂)
 
 section LevelFloorFrame
 
