@@ -463,6 +463,6 @@ theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff 
       ((hu.continuous_fderiv one_ne_zero).comp e.continuous).aestronglyMeasurable
       (.of_forall hcomp)
   rw [hvalue, hderiv] at key
-  exact key
+  simpa only [sobolevConst_def] using key
 
 end TauCeti
