@@ -5,21 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.StationaryPhase.Basic
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
+import TauCeti.Analysis.Matrix.ContinuousBilinearForm
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # The averaged complex Hessian
 
-Taylor's formula with integral remainder writes a holomorphic phase `g` on `ball 0 (2 * r)` in
+Taylor's formula with integral remainder writes a holomorphic function `g` on `ball 0 (2 * r)` in
 `ℂⁿ` as `g x = g 0 + Dg 0 x + ½ B x (x, x)`, where `B x = ∫₀¹ 2 (1 - t) D²g (t • x) dt` is the
 averaged Hessian. `TauCeti.exists_bounded_analytic_taylor_matrix` shows that the matrix of `B x`
 is analytic and symmetric on `ball 0 r`, equals the Hessian of `g` at `0`, and is bounded by a
@@ -185,18 +188,9 @@ private local instance {n : ℕ} : NormedSpace ℂ ((Fin n → ℂ) →L[ℂ] (F
   ContinuousLinearMap.toNormedSpace
 
 open scoped Matrix.Norms.Operator in
-private def matrixOfContinuousBilin (n : ℕ) :
-    ((Fin n → ℂ) →L[ℂ] (Fin n → ℂ) →L[ℂ] ℂ) →L[ℂ] Matrix (Fin n) (Fin n) ℂ :=
-  (show ((Fin n → ℂ) →L[ℂ] (Fin n → ℂ) →L[ℂ] ℂ) →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ from
-    { toFun := fun B ↦ B.toBilinForm.toMatrix'
-      map_add' := by intro B C; ext i j; simp [LinearMap.BilinForm.toMatrix'_apply]
-      map_smul' := by intro c B; ext i j; simp [LinearMap.BilinForm.toMatrix'_apply] }
-    ).toContinuousLinearMap
-
-open scoped Matrix.Norms.Operator in
 /-- A bounded holomorphic phase has a uniformly bounded, analytic matrix in its quadratic Taylor
 formula. At zero the matrix is the Hessian of the phase. -/
-theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (Λ : ℝ) :
+theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (g : (Fin n → ℂ) → ℂ),
       AnalyticOnNhd ℂ g (ball 0 (2 * r)) → (∀ x ∈ ball 0 (2 * r), ‖g x‖ ≤ Λ) →
       ∃ B : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ,
@@ -205,8 +199,15 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
           iteratedFDeriv ℂ 2 g 0 ![Pi.single i 1, Pi.single j 1]) ∧
         (∀ x ∈ ball 0 r, (B x).IsSymm) ∧
         (∀ x ∈ ball 0 r, g x = g 0 + fderiv ℂ g 0 x + (2⁻¹ : ℂ) * (B x).toBilin' x x) := by
+  rcases le_or_gt r 0 with hr | hr
+  · -- For `r ≤ 0` the balls are empty, and the constant Hessian matrix works.
+    refine ⟨0, le_rfl, fun g _ _ ↦ ⟨fun _ ↦ Matrix.of fun i j : Fin n ↦
+      iteratedFDeriv ℂ 2 g 0 ![Pi.single i 1, Pi.single j 1], ?_, ?_, rfl, ?_, ?_⟩⟩ <;>
+    · intro x hx
+      rw [ball_eq_empty.2 hr] at hx
+      exact hx.elim
   -- Step 1: the Cauchy estimate bounds the Hessian of `g` by `D` on `ball 0 r`.
-  let T := matrixOfContinuousBilin n
+  let T := Matrix.ofContinuousLinearMap₂ n
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
     (E := Fin n → ℂ) (F := ℂ) 2 (c := 0) (show r < 2 * r by linarith)
   let D := max 0 (C * Λ)
@@ -222,8 +223,8 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
   have hlocal := hg.mono (ball_subset_ball (show r ≤ 2 * r by linarith))
   have hb := analyticOnNhd_averagedHessian hlocal hnorm
   have heq (Q : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ) →L[ℂ] ℂ) :
-      (T Q).toBilin' = Q.toBilinForm :=
-    Matrix.toBilin'_toMatrix' Q.toBilinForm
+      (T Q).toBilin' = Q.toBilinForm := by
+    rw [Matrix.ofContinuousLinearMap₂_eq_toMatrix', Matrix.toBilin'_toMatrix']
   refine ⟨T ∘ B, fun x hx ↦ (T.analyticAt (B x)).comp (hb x hx), ?_, ?_, ?_, ?_⟩
   · intro x hx
     have hB : ‖B x‖ ≤ 2 * D := by
@@ -235,9 +236,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
       exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) (smul_mem_ball_zero_of_mem_Icc hx ht))
         (norm_nonneg _) (by norm_num)
     have hentry (i j : Fin n) : ‖T (B x) i j‖ ≤ 2 * D := by
-      -- `T` is `toMatrix'` of the associated bilinear form.
-      change ‖(B x).toBilinForm.toMatrix' i j‖ ≤ 2 * D
-      rw [LinearMap.BilinForm.toMatrix'_apply, ContinuousLinearMap.toBilinForm_apply]
+      rw [Matrix.ofContinuousLinearMap₂_apply]
       exact ((ContinuousLinearMap.le_opNorm _ _).trans (by
         rw [Pi.norm_single, norm_one, mul_one]
         exact (ContinuousLinearMap.le_opNorm _ _).trans_eq
@@ -252,9 +251,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) {r : ℝ} (hr : 0 < r) (
     change (∑ j : Fin n, ‖T (B x) i j‖) ≤ n * (2 * D)
     exact (Finset.sum_le_sum fun j _ ↦ hentry i j).trans_eq (by simp)
   · ext i j
-    -- `T ∘ B` at `0` is `toMatrix'` of the bilinear form of `B 0`.
-    change (B 0).toBilinForm.toMatrix' i j = _
-    rw [LinearMap.BilinForm.toMatrix'_apply, ContinuousLinearMap.toBilinForm_apply]
+    rw [Function.comp_apply, Matrix.ofContinuousLinearMap₂_apply]
     simp [B, averagedHessian_zero, iteratedFDeriv_two_apply]
   · intro x hx
     rw [← Matrix.isSymm_toBilin'_iff_isSymm, Function.comp_apply, heq]

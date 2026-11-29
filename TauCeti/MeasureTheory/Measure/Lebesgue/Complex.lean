@@ -314,4 +314,28 @@ theorem volume_preserving_complexToRealPi {ι : Type*} [Fintype ι] :
   ext z k
   simp
 
+/-- The real coordinates `(x, y) ↦ (xᵢ + yᵢ i)ᵢ` of `ℂⁿ`, from the product of two real Euclidean
+spaces. -/
+noncomputable def euclideanReImEquiv (n : ℕ) :
+    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ] (Fin n → ℂ) :=
+  ((EuclideanSpace.equiv (Fin n) ℝ).prodCongr (EuclideanSpace.equiv (Fin n) ℝ)).trans
+    ((show ((Fin n → ℝ) × (Fin n → ℝ)) ≃ₗ[ℝ] (Fin n → ℝ × ℝ) from
+      { (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm.toEquiv with
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }).toContinuousLinearEquiv.trans
+      (ContinuousLinearEquiv.piCongrRight fun _ ↦ Complex.equivRealProdCLM.symm))
+
+@[simp]
+theorem euclideanReImEquiv_apply (n : ℕ)
+    (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+    euclideanReImEquiv n p i = ⟨p.1 i, p.2 i⟩ := (rfl)
+
+/-- The real coordinates `TauCeti.euclideanReImEquiv` preserve volume. -/
+theorem measurePreserving_euclideanReImEquiv (n : ℕ) :
+    MeasurePreserving (euclideanReImEquiv n) volume volume := by
+  have h₁ := (PiLp.volume_preserving_ofLp (Fin n)).prod (PiLp.volume_preserving_ofLp (Fin n))
+  have h₂ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm
+  have h₃ := volume_preserving_pi fun _ : Fin n ↦ Complex.measurePreserving_equivRealProdCLM_symm
+  exact h₃.comp (h₂.comp h₁)
+
 end TauCeti

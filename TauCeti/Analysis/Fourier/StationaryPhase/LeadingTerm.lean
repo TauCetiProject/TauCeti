@@ -11,12 +11,13 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Holomorphic
+import TauCeti.Analysis.Complex.QuadraticChart
 import TauCeti.Analysis.Complex.SmoothExtension
+import TauCeti.Analysis.Complex.Taylor.AveragedHessian
 import TauCeti.Analysis.Fourier.StationaryPhase.AwayFromCritical
-import TauCeti.Analysis.Fourier.StationaryPhase.ComplexQuadratic
-import TauCeti.Analysis.Fourier.StationaryPhase.HolomorphicCoordinates
 import TauCeti.Analysis.Fourier.StationaryPhase.QuadraticIntegral
 import TauCeti.Analysis.Fourier.StationaryPhase.Transport
+import TauCeti.Analysis.Matrix.ComplexSymmetricCongruence
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 
@@ -185,7 +186,7 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
   have hd : 0 < d := by positivity
   -- Step 1: uniform constants from the Taylor matrix, the quadratic normalization and chart, the
   -- inverse chart, the transport, the quadratic model, the cutoff and the nonstationary estimate.
-  obtain ⟨M, -, hm⟩ := exists_bounded_analytic_taylor_matrix n hr Λ
+  obtain ⟨M, -, hm⟩ := exists_bounded_analytic_taylor_matrix n r Λ
   let K : Set Mat := closedBall 0 M ∩ {H | d⁻¹ ≤ ‖H.det‖} ∩ {H | H.IsSymm}
   have hK : IsCompact K := by
     apply IsCompact.inter_right
@@ -356,8 +357,7 @@ The measure is Lebesgue measure on the complex coordinates, multiplied by
 
 The proof follows L. Hörmander, *The Analysis of Linear Partial Differential Operators I*,
 Theorem 7.7.5. -/
-theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ : ℝ} (hr : 0 < r)
-    (hΛ : 0 < Λ) :
+theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ : ℝ} (hr : 0 < r) :
     ∃ C : ℝ, ∀ (x₀ : Fin n → ℂ) (g : (Fin n → ℂ) → ℂ),
       DifferentiableOn ℂ g (Metric.ball x₀ (2 * r)) →
       (∀ x ∈ Metric.ball x₀ (2 * r), ‖g x‖ ≤ Λ) →
@@ -386,6 +386,13 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
   | succ m =>
     let n := m + 1
     let E := Fin n → ℂ
+    rcases le_or_gt Λ 0 with hΛ | hΛ
+    · -- For `Λ ≤ 0` the gradient bound fails at the points of `closedBall x₀ r` other than `x₀`.
+      refine ⟨0, fun x₀ g _ _ _ hgrad ↦ absurd (hgrad (x₀ + Pi.single 0 (r : ℂ)) ?_) ?_⟩
+      · simp [dist_eq_norm, Pi.norm_single, Complex.norm_real, Real.norm_of_nonneg hr.le]
+      · rw [add_sub_cancel_left, Pi.norm_single, Complex.norm_real, Real.norm_of_nonneg hr.le,
+          not_le]
+        exact (mul_nonpos_of_nonpos_of_nonneg hΛ (norm_nonneg _)).trans_lt hr
     obtain ⟨C, -, hc⟩ :=
       exists_norm_integral_stationaryPhase_centered.{u} n (by dsimp [n]; omega) hr hΛ
     let weight := (‖β‖ / (2 * Real.pi)) ^ n

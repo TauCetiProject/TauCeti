@@ -47,7 +47,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
       (∀ x ∈ ball 0 (ρ / 4), ‖e.symm x‖ ≤ ρ) →
       (∀ x ∈ ball 0 ρ, ‖e x‖ ≤ 3 / 2 * ‖x‖) →
       fderiv ℂ e.symm 0 = ContinuousLinearMap.id ℂ _ →
-      ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+      ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℂ V]
         (a : (Fin n → ℂ) → V) (S : ℝ), ContDiff ℝ N a →
         (∀ x ∉ closedBall 0 (ρ / 32), a x = 0) →
         (∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j a x‖ ≤ S) →
@@ -70,7 +70,7 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
   let M : ℝ := N.factorial * D ^ N
   refine ⟨(2 ^ N * B) * (2 ^ N * (M * P)) * M, by positivity, ?_⟩
   -- Step 2: derivative bounds for the Jacobian `jaco` and for `a ∘ ψ`.
-  intro e hsrc ht he0 he hei hen hinv V _ _ _ a S ha has hab
+  intro e hsrc ht he0 he hei hen hinv V _ _ a S ha has hab
   have hS : 0 ≤ S := (norm_nonneg _).trans (hab 0 (Nat.zero_le _) 0)
   obtain ⟨ψ, hψn, hψε, hψb⟩ := hψ e.symm he hei
   let jaco (x : E) := (fderiv ℝ ψ x).det
@@ -156,6 +156,9 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
         exact (hen x hxρ).trans (by linarith)
       refine ⟨e x, closedBall_subset_ball (by linarith) hex, e.left_inv ?_⟩
       rwa [hsrc]
+    by_cases hV : CompleteSpace V
+    swap
+    · simp only [integral_of_not_completeSpace hV]
     have hp : (∫ x in e.symm '' U, p x • a x) = ∫ x, p x • a x :=
       setIntegral_eq_integral_of_forall_compl_eq_zero
         (fun x hx ↦ by rw [has x (fun h ↦ hx (hsupport x h)), smul_zero])

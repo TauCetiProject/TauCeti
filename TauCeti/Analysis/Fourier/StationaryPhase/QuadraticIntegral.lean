@@ -33,26 +33,6 @@ namespace TauCeti
 
 universe u
 
-private noncomputable def splitCoordinates (n : ℕ) :
-    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ≃L[ℝ] (Fin n → ℂ) :=
-  ((EuclideanSpace.equiv (Fin n) ℝ).prodCongr (EuclideanSpace.equiv (Fin n) ℝ)).trans
-    ((show ((Fin n → ℝ) × (Fin n → ℝ)) ≃ₗ[ℝ] (Fin n → ℝ × ℝ) from
-      { (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm.toEquiv with
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun _ _ ↦ rfl }).toContinuousLinearEquiv.trans
-      (ContinuousLinearEquiv.piCongrRight fun _ ↦ Complex.equivRealProdCLM.symm))
-
-private theorem splitCoordinates_apply (n : ℕ)
-    (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    splitCoordinates n p i = ⟨p.1 i, p.2 i⟩ := rfl
-
-private theorem measurePreserving_splitCoordinates (n : ℕ) :
-    MeasurePreserving (splitCoordinates n) volume volume := by
-  have h₁ := (PiLp.volume_preserving_ofLp (Fin n)).prod (PiLp.volume_preserving_ofLp (Fin n))
-  have h₂ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin n)).symm
-  have h₃ := volume_preserving_pi fun _ : Fin n ↦ Complex.measurePreserving_equivRealProdCLM_symm
-  exact h₃.comp (h₂.comp h₁)
-
 private theorem re_neg_I_sum_sq (n : ℕ)
     (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
     ((-Complex.I / 2) * ∑ i : Fin n, (⟨p.1 i, p.2 i⟩ : ℂ) ^ 2).re = ⟪p.2, p.1⟫ := by
@@ -82,7 +62,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
             (2 * Real.pi * |s|) ^ n • a 0‖ ≤ C * S * |s| ^ (n + 1) := by
   -- Step 1: transport the amplitude to split coordinates by `T = L⁻¹ ∘ J`, with support and
   -- derivative bounds.
-  let J := splitCoordinates n
+  let J := euclideanReImEquiv n
   let R' := ‖J.symm.toContinuousLinearMap‖ * A * R
   set M := max 1 (A * ‖J.toContinuousLinearMap‖)
   obtain ⟨C, hC⟩ :=
@@ -140,7 +120,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
           ∑ i, (J p i) ^ 2).re / s : ℝ) : ℂ)) := by
     rw [Real.fourierChar_apply, real_inner_smul_right]
     have hre : ((-Complex.I / 2) * ∑ i, (J p i) ^ 2).re = ⟪p.2, p.1⟫ := by
-      simpa only [J, splitCoordinates_apply] using re_neg_I_sum_sq n p
+      simpa only [J, euclideanReImEquiv_apply] using re_neg_I_sum_sq n p
     rw [hre, mul_comm Complex.I]
     suffices 2 * Real.pi * -(σ⁻¹ * ⟪p.2, p.1⟫) = ⟪p.2, p.1⟫ / s by
       rw [this]
@@ -167,7 +147,7 @@ theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
     rw [← hi, smul_smul, mul_inv_cancel₀ hD.ne', one_smul]
   have hi : (∫ p, 𝐞 (-⟪p.2, σ⁻¹ • p.1⟫) • b p) = ∫ z, f z := by
     have hmp : MeasurePreserving (⇑J.toHomeomorph.toMeasurableEquiv) volume volume :=
-      measurePreserving_splitCoordinates n
+      measurePreserving_euclideanReImEquiv n
     rw [← hmp.integral_comp' f]
     refine integral_congr_ae (Filter.Eventually.of_forall fun p ↦ ?_)
     -- Restate the goal with the local definitions unfolded.
