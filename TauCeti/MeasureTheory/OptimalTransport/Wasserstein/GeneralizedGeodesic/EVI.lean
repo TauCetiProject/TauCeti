@@ -108,11 +108,11 @@ generalized geodesics based at every law, and never equal to `⊥`,
 theorem eviDomain_eq_closure_of_generalizedGeodesicallyConvex
     (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex lam φ ν)
     (hbot : ∀ ν, φ ν ≠ ⊥) : eviDomain lam φ = closure {μ | φ μ ≠ ⊤} :=
-  eviDomain_eq_closure_of_subset hφ fun _ hμ ↦
-    let ⟨u, hu0, hu, _⟩ :=
-      exists_isEVISolution_tendstoUniformlyOn_moreauYosidaResolvent.{_, 0} hφ hconv hbot
-        (subset_closure hμ)
-    mem_eviDomain.2 ⟨u, hu, hu0⟩
+  eviDomain_eq_closure_of_subset hφ fun μ hμ ↦
+    let ⟨_, hτ₀, h₀, hpen⟩ :=
+      exists_moreauYosida_ne_bot_and_penalizedConvex hφ hconv hμ (hbot μ)
+    mem_eviDomain.2 <|
+      exists_isEVISolution_of_mem_closure_of_penalizedConvex hφ hτ₀ hτ₀ hpen h₀ (subset_closure hμ)
 
 /-- **Existence of Wasserstein `EVI_λ` flows on `closure {μ | φ μ ≠ ⊤}`**
 (Ambrosio–Gigli–Savaré, Theorems 4.0.4 and 11.2.1). If `φ` is lower semicontinuous on `P₂(E)`,

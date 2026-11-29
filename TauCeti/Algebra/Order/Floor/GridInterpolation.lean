@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.Floor.Semifield
 
@@ -23,7 +22,7 @@ For `τ > 0`, `[0, ∞)` is covered by the uniform grid cells `[n τ, (n + 1) τ
 cell `⌊t / τ⌋₊`. `TauCeti.gridPiecewise τ g` glues `g : ℕ → ℝ → α` via `t ↦ g ⌊t / τ⌋₊ t`.
 Using `TauCeti.stepWeight τ n t = ((n + 1) τ - t) / τ`, we define `TauCeti.gridLinearInterpolant`
 and `TauCeti.gridBilinearInterpolant`, proving evaluation at grid points, cell formulas, affine
-reproduction, algebraic linearity, and monotonicity/order bounds.
+reproduction, and monotonicity/order bounds.
 
 Continuity results live in `TauCeti.Topology.ContinuousOn.GridInterpolation`, and right-hand
 derivatives together with `TauCeti.stepWeightDiffPrimitive` live in
@@ -194,18 +193,6 @@ the value `c n`. -/
     gridLinearInterpolant τ (fun _ ↦ x) t = x := by
   rw [gridLinearInterpolant_def, ← add_smul, add_sub_cancel, one_smul]
 
-/-- `gridLinearInterpolant τ` is additive in the interpolated sequence. -/
-@[simp] theorem gridLinearInterpolant_add (τ : ℝ) (c d : ℕ → E) (t : ℝ) :
-    gridLinearInterpolant τ (c + d) t =
-      gridLinearInterpolant τ c t + gridLinearInterpolant τ d t := by
-  simp only [gridLinearInterpolant_def, Pi.add_apply, smul_add]; exact add_add_add_comm _ _ _ _
-
-/-- `gridLinearInterpolant τ` commutes with scalar multiplication commuting with `ℝ`. -/
-@[simp] theorem gridLinearInterpolant_smul {R : Type*} [DistribSMul R E] [SMulCommClass ℝ R E]
-    (τ : ℝ) (r : R) (c : ℕ → E) (t : ℝ) :
-    gridLinearInterpolant τ (r • c) t = r • gridLinearInterpolant τ c t := by
-  simp only [gridLinearInterpolant_def, Pi.smul_apply, smul_comm _ r, smul_add]
-
 /-- On `[n τ, (n + 1) τ]` with `τ > 0`, `gridLinearInterpolant τ c` is the affine combination of
 `c n` and `c (n + 1)` with weight `stepWeight τ n t`. -/
 theorem gridLinearInterpolant_eq_of_mem_Icc {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) (n : ℕ) {t : ℝ}
@@ -271,39 +258,6 @@ theorem gridLinearInterpolant_le {τ : ℝ} (hτ : 0 < τ) {c : ℕ → E} {t : 
 
 end Order
 
-section Mul
-
-variable {A : Type*} [NonUnitalNonAssocSemiring A] [Module ℝ A]
-
-/-- `gridLinearInterpolant τ` commutes with left multiplication by a constant. -/
-@[simp] theorem gridLinearInterpolant_const_mul [SMulCommClass ℝ A A] (τ : ℝ) (r : A) (c : ℕ → A)
-    (t : ℝ) : gridLinearInterpolant τ (fun n ↦ r * c n) t = r * gridLinearInterpolant τ c t := by
-  simpa only [Pi.smul_def, smul_eq_mul] using gridLinearInterpolant_smul τ r c t
-
-/-- `gridLinearInterpolant τ` commutes with right multiplication by a constant. -/
-@[simp] theorem gridLinearInterpolant_mul_const [IsScalarTower ℝ A A] (τ : ℝ) (c : ℕ → A) (r : A)
-    (t : ℝ) : gridLinearInterpolant τ (fun n ↦ c n * r) t = gridLinearInterpolant τ c t * r := by
-  simp only [gridLinearInterpolant_def, add_mul, smul_mul_assoc]
-
-end Mul
-
-section Group
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- `gridLinearInterpolant τ` commutes with negation of the interpolated sequence. -/
-@[simp] theorem gridLinearInterpolant_neg (τ : ℝ) (c : ℕ → E) (t : ℝ) :
-    gridLinearInterpolant τ (-c) t = -gridLinearInterpolant τ c t := by
-  simpa only [neg_one_smul] using gridLinearInterpolant_smul τ (-1 : ℝ) c t
-
-/-- `gridLinearInterpolant τ` preserves subtraction of interpolated sequences. -/
-@[simp] theorem gridLinearInterpolant_sub (τ : ℝ) (c d : ℕ → E) (t : ℝ) :
-    gridLinearInterpolant τ (c - d) t =
-      gridLinearInterpolant τ c t - gridLinearInterpolant τ d t := by
-  simp only [sub_eq_add_neg, gridLinearInterpolant_add, gridLinearInterpolant_neg]
-
-end Group
-
 end GridLinearInterpolant
 
 /-! ### Piecewise bilinear interpolation on a uniform product grid -/
@@ -315,8 +269,8 @@ section Module
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
 /-- Piecewise bilinear interpolant of `a : ℕ → ℕ → E` at steps `τ, η`: for `τ, η ≠ 0` it
-recovers `a n k` at `(n * τ, k * η)`, and for `τ, η > 0` it is bilinear on each cell
-`[n τ, (n + 1) τ] × [k η, (k + 1) η]`. -/
+recovers `a n k` at `(n * τ, k * η)`, and for `τ, η > 0` it is affine in each coordinate
+separately on each cell `[n τ, (n + 1) τ] × [k η, (k + 1) η]`. -/
 def gridBilinearInterpolant (τ η : ℝ) (a : ℕ → ℕ → E) (s t : ℝ) : E :=
   gridLinearInterpolant η (fun k ↦ gridLinearInterpolant τ (a · k) s) t
 
@@ -385,24 +339,6 @@ theorem gridBilinearInterpolant_apply_zero {τ η : ℝ} (hτ : τ ≠ 0) (hη :
     gridBilinearInterpolant τ η (fun n _ ↦ c n) s t = gridLinearInterpolant τ c s := by
   simp [gridBilinearInterpolant_def]
 
-/-- `gridBilinearInterpolant τ η` is additive in the interpolated family. -/
-@[simp] theorem gridBilinearInterpolant_add (τ η : ℝ) (a b : ℕ → ℕ → E) (s t : ℝ) :
-    gridBilinearInterpolant τ η (a + b) s t =
-      gridBilinearInterpolant τ η a s t + gridBilinearInterpolant τ η b s t := by
-  simp only [gridBilinearInterpolant_def, Pi.add_apply, ← Pi.add_def, gridLinearInterpolant_add]
-
-/-- `gridBilinearInterpolant τ η` commutes with scalar multiplication commuting with `ℝ`. -/
-@[simp] theorem gridBilinearInterpolant_smul {R : Type*} [DistribSMul R E] [SMulCommClass ℝ R E]
-    (τ η : ℝ) (r : R) (a : ℕ → ℕ → E) (s t : ℝ) :
-    gridBilinearInterpolant τ η (r • a) s t = r • gridBilinearInterpolant τ η a s t := by
-  simp only [gridBilinearInterpolant_def, Pi.smul_apply, ← Pi.smul_def, gridLinearInterpolant_smul]
-
-/-- Swapping the two coordinates commutes with `gridBilinearInterpolant`. -/
-theorem gridBilinearInterpolant_swap (τ η : ℝ) (a : ℕ → ℕ → E) (s t : ℝ) :
-    gridBilinearInterpolant η τ (Function.swap a) t s = gridBilinearInterpolant τ η a s t := by
-  simp only [gridBilinearInterpolant_apply, Function.swap, smul_add, smul_smul,
-    mul_comm (stepWeight τ ⌊s / τ⌋₊ s), mul_comm (1 - stepWeight τ ⌊s / τ⌋₊ s)]; ac_rfl
-
 /-- On `[n τ, (n + 1) τ] × [k η, (k + 1) η]` (`τ, η > 0`), `gridBilinearInterpolant τ η a` agrees
 with the four-corner bilinear combination. -/
 theorem gridBilinearInterpolant_eq_of_mem_Icc {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η) (a : ℕ → ℕ → E)
@@ -464,41 +400,6 @@ theorem gridBilinearInterpolant_le {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η) {
     (b := fun _ _ ↦ M) h00 h10 h01 h11
 
 end Order
-
-section Mul
-
-variable {A : Type*} [NonUnitalNonAssocSemiring A] [Module ℝ A]
-
-/-- `gridBilinearInterpolant τ η` commutes with left multiplication by a constant. -/
-@[simp] theorem gridBilinearInterpolant_const_mul [SMulCommClass ℝ A A] (τ η : ℝ) (r : A)
-    (a : ℕ → ℕ → A) (s t : ℝ) : gridBilinearInterpolant τ η (fun n k ↦ r * a n k) s t =
-      r * gridBilinearInterpolant τ η a s t := by
-  simpa only [Pi.smul_def, smul_eq_mul] using gridBilinearInterpolant_smul τ η r a s t
-
-/-- `gridBilinearInterpolant τ η` commutes with right multiplication by a constant. -/
-@[simp] theorem gridBilinearInterpolant_mul_const [IsScalarTower ℝ A A] (τ η : ℝ) (a : ℕ → ℕ → A)
-    (r : A) (s t : ℝ) : gridBilinearInterpolant τ η (fun n k ↦ a n k * r) s t =
-      gridBilinearInterpolant τ η a s t * r := by
-  simp only [gridBilinearInterpolant_def, gridLinearInterpolant_mul_const]
-
-end Mul
-
-section Group
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- `gridBilinearInterpolant τ η` commutes with negation of the interpolated family. -/
-@[simp] theorem gridBilinearInterpolant_neg (τ η : ℝ) (a : ℕ → ℕ → E) (s t : ℝ) :
-    gridBilinearInterpolant τ η (-a) s t = -gridBilinearInterpolant τ η a s t := by
-  simpa only [neg_one_smul] using gridBilinearInterpolant_smul τ η (-1 : ℝ) a s t
-
-/-- `gridBilinearInterpolant τ η` preserves subtraction of interpolated families. -/
-@[simp] theorem gridBilinearInterpolant_sub (τ η : ℝ) (a b : ℕ → ℕ → E) (s t : ℝ) :
-    gridBilinearInterpolant τ η (a - b) s t =
-      gridBilinearInterpolant τ η a s t - gridBilinearInterpolant τ η b s t := by
-  simp only [sub_eq_add_neg, gridBilinearInterpolant_add, gridBilinearInterpolant_neg]
-
-end Group
 
 end GridBilinearInterpolant
 

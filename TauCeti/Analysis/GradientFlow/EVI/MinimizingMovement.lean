@@ -22,8 +22,9 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 # Convergence of minimizing movements of penalized convex energies to `EVI` solutions
 
 Let `φ : X → EReal` be a lower semicontinuous energy on a metric space which is penalized convex
-with parameter `m` (`TauCeti.PenalizedConvex`) for all small time steps. Every continuous metric
-limit of piecewise constant interpolants of minimizing movements with `τ → 0` is an `EVI_m` solution
+with parameter `m` (`TauCeti.PenalizedConvex`) for all small time steps. Whenever `∃ y, φ y ≠ ⊤`
+and `φ (u t) ≠ ⊥` for every `t > 0`, every continuous metric limit `u` of piecewise constant
+interpolants of minimizing movements with `τ → 0` is an `EVI_m` solution
 (`TauCeti.isEVISolution_of_forall_mem_moreauYosidaResolvent`), passing
 `TauCeti.PenalizedConvex.apply_le` to the limit via `TauCeti.tendsto_one_add_mul_pow` and
 `TauCeti.tendsto_mul_sum_one_add_mul_pow` to give `TauCeti.isEVISolution_iff_apply_le`. For
@@ -753,10 +754,11 @@ private lemma tendstoUniformlyOn_of_penalizedConvex_nonneg {X : Type*}
       ((add_lt_add huts hVus).trans_eq (add_halves ε))
 
 /-- **Uniform convergence of minimizing movements with converging initial data.** On a complete
-pseudometric space, under coercivity and `TauCeti.PenalizedConvex lam τ φ` for small `τ > 0`, any
-minimizing movement family `(τ j, U j)` along a filter `l` with `τ j → 0`, `0 < τ j` eventually,
-and initial points `U j 0 → u 0` converges uniformly on `[0, T]` to the `EVI_lam` solution `u`,
-without requiring bounded initial energy or `φ (u 0) ≠ ⊤`. -/
+pseudometric space, for a lower semicontinuous, coercive energy `φ` satisfying
+`TauCeti.PenalizedConvex lam τ φ` for small `τ > 0`, any minimizing movement family `(τ j, U j)`
+along a filter `l` with `τ j → 0`, `0 < τ j` eventually, and initial points `U j 0 → u 0` converges
+uniformly on `[0, T]` to the `EVI_lam` solution `u`, without requiring bounded initial energy or
+`φ (u 0) ≠ ⊤`. -/
 theorem IsEVISolution.tendstoUniformlyOn_of_penalizedConvex {X : Type*}
     [PseudoMetricSpace X] [CompleteSpace X] {lam : ℝ} {φ : X → EReal}
     {u : ℝ → X} (hu : IsEVISolution lam φ u) (hφ : LowerSemicontinuous φ)
@@ -886,8 +888,8 @@ Theorem 3.25). Let `φ` be a lower semicontinuous energy on a complete pseudomet
 the pointwise interpolation condition `TauCeti.ConvexWithDistSq lam φ` (no path continuity
 required) and never equal to `⊥`. Then for every `x₀ ∈ closure {y | φ y ≠ ⊤}` there
 is an `EVI_lam` solution `u` from `x₀` to which minimizing movement interpolants along any filter
-`l` with converging initial points `U j 0 → x₀` converge uniformly on `[0, T]`, without bounded
-initial energy. -/
+`l` with eventually positive step sizes `τ j → 0` and converging initial points `U j 0 → x₀`
+converge uniformly on `[0, T]`, without bounded initial energy. -/
 theorem ConvexWithDistSq.exists_isEVISolution_tendstoUniformlyOn {X : Type*}
     [PseudoMetricSpace X] [CompleteSpace X] {lam : ℝ} {φ : X → EReal}
     (hφ : LowerSemicontinuous φ) (hconv : ConvexWithDistSq lam φ)
@@ -911,10 +913,12 @@ theorem ConvexWithDistSq.eviDomain_eq_closure {X : Type*}
     (hφ : LowerSemicontinuous φ) (hconv : ConvexWithDistSq lam φ)
     (hbot : ∀ y, φ y ≠ ⊥) :
     eviDomain lam φ = closure {y | φ y ≠ ⊤} :=
-  eviDomain_eq_closure_of_subset hφ fun _ hx ↦
-    let ⟨u, hu0, hu, _⟩ :=
-      hconv.exists_isEVISolution_tendstoUniformlyOn.{_, 0} hφ hbot (subset_closure hx)
-    mem_eviDomain.2 ⟨u, hu, hu0⟩
+  eviDomain_eq_closure_of_subset hφ fun x hx ↦
+    let ⟨_, hτ₀, h₀⟩ :=
+      hconv.exists_moreauYosida_ne_bot (hφ.lowerSemicontinuousAt x) hx (hbot x) x
+    mem_eviDomain.2 <|
+      exists_isEVISolution_of_mem_closure_of_penalizedConvex hφ hτ₀ one_pos
+        (fun _ _ _ ↦ hconv.penalizedConvex) h₀ (subset_closure hx)
 
 /-- Under `TauCeti.ConvexWithDistSq lam φ` (pointwise interpolation, no path continuity required) on
 a complete pseudometric space, if `φ` is lower semicontinuous and never equal to `⊥`, then every

@@ -18,10 +18,12 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Continuity of piecewise gluing and grid interpolation
 
-Using the locally finite closed cover of `[0, ∞)` by `[n τ, (n + 1) τ]`
-(`TauCeti.locallyFinite_Icc_natCast_mul`), this file establishes right-neighborhood agreement and
-continuity on `[0, ∞)` (and `[0, ∞) × [0, ∞)`) for `TauCeti.gridPiecewise`, `TauCeti.stepWeight`,
-`TauCeti.gridLinearInterpolant`, and `TauCeti.gridBilinearInterpolant`.
+For `τ > 0`, using the locally finite closed cover of `[0, ∞)` by `[n τ, (n + 1) τ]`
+(`TauCeti.locallyFinite_Icc_natCast_mul`), this file establishes right-neighborhood agreement on
+`[0, ∞)` and continuity on `[0, ∞)` for `TauCeti.gridPiecewise` (when the pieces are continuous
+on their closed cells and agree at shared grid endpoints) and `TauCeti.gridLinearInterpolant`,
+along with continuity of `TauCeti.stepWeight` on `ℝ` and joint continuity of
+`TauCeti.gridBilinearInterpolant` on `[0, ∞) × [0, ∞)` (for `τ, η > 0`).
 
 ## Main results
 * `TauCeti.gridPiecewise_eventuallyEq_nhdsWithin_Ici`, `TauCeti.continuousOn_gridPiecewise`.
@@ -46,8 +48,8 @@ theorem gridPiecewise_eventuallyEq_nhdsWithin_Ici {α : Type*} {τ : ℝ} (hτ :
     Subset.rfl⟩] with s hs
   exact gridPiecewise_eq_of_mem_Ico hτ g ⌊t / τ⌋₊ ⟨hmem.1.trans hs.2, hs.1⟩
 
-/-- A `gridPiecewise` function whose pieces are continuous on `[n τ, (n + 1) τ]` and match at the
-grid points is continuous on `[0, ∞)`. -/
+/-- For `τ > 0`, a `gridPiecewise` function whose pieces are continuous on `[n τ, (n + 1) τ]`
+and match at the shared grid endpoints is continuous on `[0, ∞)`. -/
 theorem continuousOn_gridPiecewise {α : Type*} [TopologicalSpace α] {τ : ℝ} (hτ : 0 < τ)
     {g : ℕ → ℝ → α}
     (hjoin : ∀ n : ℕ, g n (((n : ℝ) + 1) * τ) = g (n + 1) (((n : ℝ) + 1) * τ))

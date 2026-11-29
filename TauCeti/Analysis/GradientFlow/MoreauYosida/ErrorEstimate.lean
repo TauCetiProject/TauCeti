@@ -19,13 +19,14 @@ import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 Let `φ : X → EReal` be an energy on a pseudometric space and `m : ℝ`. Given two minimizing movement
 sequences `U` (step `τ > 0`) and `V` (step `η > 0`) of `φ` with real energies under
-`TauCeti.PenalizedConvex m τ φ` and `TauCeti.PenalizedConvex m η φ` (Ambrosio–Gigli–Savaré,
-Assumption 4.0.1), this file proves `TauCeti.dist_ceil_sq_le_of_penalizedConvex`
-(Ambrosio–Gigli–Savaré, Theorem 4.0.4 / Section 4.1).
+`TauCeti.PenalizedConvex m τ φ`, `TauCeti.PenalizedConvex m η φ` (Ambrosio–Gigli–Savaré,
+Assumption 4.0.1), and `(-m) * τ ≤ 1 / 2`, `(-m) * η ≤ 1 / 2`, this file proves
+`TauCeti.dist_ceil_sq_le_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4 / Section 4.1).
 
 Interpolating `a_{n,k} = d(U n, V k)² / 2` bilinearly on `[n τ, (n + 1) τ] × [k η, (k + 1) η]`
-gives a continuous function `B(t)` whose right derivative is a convex combination of difference
-quotients. Summing the four discrete variational inequalities cancels the cross energies into
+gives a continuous function `B(t)` whose right derivative is the sum of two convex combinations of
+difference quotients, one for each grid direction. Summing the four discrete variational
+inequalities cancels the cross energies into
 `α_n(t) (φ(U n) - φ(U (n + 1))) + β_k(t) (φ(V k) - φ(V (k + 1)))`, while the dissipations absorb
 the `-m` metric shift terms. Right-derivative comparison (`TauCeti.stepWeightDiffPrimitive`) then
 bounds `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` in terms of `d(U 0, V 0)²`, `τ` times the energy dissipated

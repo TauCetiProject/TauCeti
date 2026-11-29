@@ -18,8 +18,9 @@ import TauCeti.Topology.ContinuousOn.GridInterpolation
 # Derivatives and primitives for uniform-grid interpolation
 
 For `τ > 0`, this file provides right-hand derivatives of `TauCeti.gridPiecewise`,
-`TauCeti.stepWeight`, `TauCeti.gridLinearInterpolant`, and `TauCeti.gridBilinearInterpolant`,
-together with the piecewise quadratic primitive `TauCeti.stepWeightDiffPrimitive` of
+`TauCeti.stepWeight`, `TauCeti.gridLinearInterpolant`, and the diagonal of
+`TauCeti.gridBilinearInterpolant`, together with the piecewise quadratic primitive
+`TauCeti.stepWeightDiffPrimitive` of
 `t ↦ stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))`.
 
 ## Main definitions
@@ -30,9 +31,7 @@ together with the piecewise quadratic primitive `TauCeti.stepWeightDiffPrimitive
 * `TauCeti.continuousOn_stepWeightDiffPrimitive`,
   `TauCeti.hasDerivWithinAt_stepWeightDiffPrimitive`, `TauCeti.stepWeightDiffPrimitive_le`.
 * `TauCeti.hasDerivWithinAt_gridLinearInterpolant`.
-* `TauCeti.hasDerivWithinAt_gridBilinearInterpolant_right`,
-  `TauCeti.hasDerivWithinAt_gridBilinearInterpolant_left`,
-  `TauCeti.hasDerivWithinAt_gridBilinearInterpolant_diag`.
+* `TauCeti.hasDerivWithinAt_gridBilinearInterpolant_diag`.
 -/
 
 public section
@@ -144,27 +143,6 @@ theorem hasDerivWithinAt_gridLinearInterpolant {E : Type*} [NormedAddCommGroup E
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Right-hand partial derivative in the second argument of `gridBilinearInterpolant` at `t ≥ 0`. -/
-theorem hasDerivWithinAt_gridBilinearInterpolant_right (τ : ℝ) {η : ℝ} (hη : 0 < η)
-    (a : ℕ → ℕ → E) (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    HasDerivWithinAt (gridBilinearInterpolant τ η a s)
-      (η⁻¹ • (gridLinearInterpolant τ (a · (⌊t / η⌋₊ + 1)) s -
-        gridLinearInterpolant τ (a · ⌊t / η⌋₊) s)) (Ici t) t := by
-  simpa only [funext (gridBilinearInterpolant_def τ η a s)] using
-    hasDerivWithinAt_gridLinearInterpolant hη (fun k ↦ gridLinearInterpolant τ (a · k) s) ht
-
-/-- Right-hand partial derivative in the first argument of `gridBilinearInterpolant` at `s ≥ 0`. -/
-theorem hasDerivWithinAt_gridBilinearInterpolant_left {τ : ℝ} (hτ : 0 < τ) (η : ℝ)
-    (a : ℕ → ℕ → E) {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
-    HasDerivWithinAt (gridBilinearInterpolant τ η a · t)
-      (τ⁻¹ • (gridLinearInterpolant η (a (⌊s / τ⌋₊ + 1)) t -
-        gridLinearInterpolant η (a ⌊s / τ⌋₊) t)) (Ici s) s :=
-  (hasDerivWithinAt_gridLinearInterpolant hτ (fun n ↦ gridLinearInterpolant η (a n) t) hs).congr
-    (fun u _ ↦ (gridBilinearInterpolant_swap τ η a u t).symm.trans
-      (gridBilinearInterpolant_def η τ (Function.swap a) t u))
-    ((gridBilinearInterpolant_swap τ η a s t).symm.trans
-      (gridBilinearInterpolant_def η τ (Function.swap a) t s))
 
 /-- Right-hand derivative of the diagonal `u ↦ gridBilinearInterpolant τ η a u u` at `t ≥ 0`. -/
 theorem hasDerivWithinAt_gridBilinearInterpolant_diag {τ η : ℝ} (hτ : 0 < τ) (hη : 0 < η)
