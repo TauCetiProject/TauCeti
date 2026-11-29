@@ -287,7 +287,7 @@ divisors is one at the powers of `p`: the colimit of `M →p M →p ⋯`. -/
 theorem isLocalizedModule_powers_of_nonZeroDivisors_padicInt {M' : Type*} [AddCommGroup M']
     [Module ℤ_[p] M'] (f : M →ₗ[ℤ_[p]] M') [IsLocalizedModule (nonZeroDivisors ℤ_[p]) f] :
     IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) f :=
-  IsLocalizedModule.of_le_of_exists_mul_mem _ (nonZeroDivisors ℤ_[p])
+  IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem _ (nonZeroDivisors ℤ_[p])
     (powers_le_nonZeroDivisors_of_noZeroDivisors
       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
     (fun s ↦ ⟨↑(PadicInt.unitCoeff (nonZeroDivisors.coe_ne_zero s))⁻¹, (s : ℤ_[p]).valuation,

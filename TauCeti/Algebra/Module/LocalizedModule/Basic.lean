@@ -22,8 +22,8 @@ element of `T` has a multiple in `S`. This is the converse of Mathlib's
 
 * `TauCeti.isLocalizedModule_id_of_bijective_smul`: if every element of a submonoid `S` acts
   bijectively, the identity is a localization map at `S`.
-* `IsLocalizedModule.of_le_of_exists_mul_mem`: a localization map at `T` is one at `S ≤ T` when
-  every element of `T` has a multiple in `S`.
+* `IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem`: a localization map at `T` is
+  one at `S ≤ T` when every element of `T` has a multiple in `S`.
 -/
 
 public section
@@ -53,7 +53,8 @@ variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCo
 /-- **Shrinking the submonoid of a localization.** If `S ≤ T` and every element of `T` has a
 multiple in `S`, a localization map at `T` is also one at `S`. This is the converse of
 `IsLocalizedModule.of_exists_mul_mem`. -/
-theorem of_le_of_exists_mul_mem (S T : Submonoid R) (h : S ≤ T) (h' : ∀ t : T, ∃ m : R, m * t ∈ S)
+theorem of_isLocalizedModule_of_le_of_exists_mul_mem (S T : Submonoid R) (h : S ≤ T)
+    (h' : ∀ t : T, ∃ m : R, m * t ∈ S)
     (f : M →ₗ[R] M') [IsLocalizedModule T f] :
     IsLocalizedModule S f where
   map_units s := IsLocalizedModule.map_units f ⟨s, h s.property⟩
