@@ -55,7 +55,7 @@ variable {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
 
 /-- The integral-closure criterion for `C → B` is equivalent to the criterion on global
 sections of the corresponding spectra, which are identified by `Scheme.ΓSpecIso`. -/
-theorem injective_and_isIntegralElem_mem_range_appTop_iff :
+theorem appTop_injective_and_isIntegralElem_mem_range_iff :
     (Function.Injective (Spec.algebraMap C B).appTop ∧
       ∀ s, (Spec.algebraMap A B).appTop.hom.IsIntegralElem s →
         s ∈ (Spec.algebraMap C B).appTop.hom.range) ↔
@@ -74,17 +74,18 @@ theorem injective_and_isIntegralElem_mem_range_appTop_iff :
   have hint (s) : (Spec.algebraMap A B).appTop.hom.IsIntegralElem s ↔
       _root_.IsIntegral A (eB.hom s) := by
     let φ := CommRingCat.ofHom (algebraMap A B)
-    have hφ : φ.hom = algebraMap A B := CommRingCat.hom_ofHom _
+    let eA := Scheme.ΓSpecIso (CommRingCat.of A)
+    rw [_root_.IsIntegral]
+    refine (RingHom.IsIntegralElem.map_iff (g := eB.hom.hom) hB.injective).symm.trans ?_
+    rw [← CommRingCat.hom_comp, Scheme.ΓSpecIso_naturality φ]
     refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
-    · have hmap : ((Spec.map φ).appTop ≫ eB.hom).hom.IsIntegralElem (eB.hom s) := by
-        simpa only [CommRingCat.hom_comp] using hs.map eB.hom.hom
-      rw [Scheme.ΓSpecIso_naturality φ, CommRingCat.hom_comp, hφ] at hmap
-      exact hmap.of_comp
-    · have hmap : (φ ≫ eB.inv).hom.IsIntegralElem (eB.inv (eB.hom s)) := by
-        rw [CommRingCat.hom_comp, hφ]
-        exact RingHom.IsIntegralElem.map hs eB.inv.hom
-      rw [Scheme.ΓSpecIso_inv_naturality φ, Iso.hom_inv_id_apply, CommRingCat.hom_comp] at hmap
-      exact hmap.of_comp
+    · rw [CommRingCat.hom_comp, CommRingCat.hom_ofHom] at hs
+      exact hs.of_comp
+    · have hpre : (eA.inv ≫ eA.hom ≫ φ).hom.IsIntegralElem (eB.hom s) := by
+        rw [← Category.assoc, Iso.inv_hom_id, Category.id_comp, CommRingCat.hom_ofHom]
+        exact hs
+      rw [CommRingCat.hom_comp] at hpre
+      exact hpre.of_comp
   have hrange : eB.hom ⁻¹' Set.range (algebraMap C B) = Set.range g.hom := by
     rw [← hC.surjective.range_comp (algebraMap C B), ← hcomp, Set.range_comp,
       hB.injective.preimage_image]
@@ -120,7 +121,7 @@ theorem isIso_normalizationDesc_spec_iff [IsIntegralHom (Spec.algebraMap A C)] :
   have hcriterion := f.isIso_normalizationDesc_app_iff g h H (isAffineOpen_top _)
   simp only [Scheme.Hom.preimage_top, htop] at hcriterion
   rw [hiso, hcriterion]
-  exact injective_and_isIntegralElem_mem_range_appTop_iff
+  exact appTop_injective_and_isIntegralElem_mem_range_iff
 
 variable [IsIntegralClosure C A B]
 

@@ -56,6 +56,17 @@ noncomputable def overNormalizationSpecIso (h : IsFiniteProductOfStandardTameCov
   Over.isoMk (AlgebraicGeometry.normalizationSpecIso A B C)
     AlgebraicGeometry.normalizationSpecIso_hom_algebraMap
 
+/-- The forward map underlying the comparison over `Spec A` is the affine normalization
+comparison, with `C` as the integral closure of `A` in `B`. -/
+private theorem overNormalizationSpecIso_hom_left
+    (h : IsFiniteProductOfStandardTameCovers A C a) (ha : a ∈ nonZeroDivisors A)
+    [IsReduced (A ⧸ Ideal.span {a})] [IsLocalization.Away (algebraMap A C a) B] :
+    (h.overNormalizationSpecIso (B := B) ha).hom.left =
+      (@AlgebraicGeometry.normalizationSpecIso A B C _ _ _ _ _ _ _
+        (h.isIntegralClosure ha B)).hom := by
+  rw [overNormalizationSpecIso]
+  exact Over.isoMk_hom_left _ _
+
 /-- The comparison over `Spec A` identifies the map from the restriction to `D(a)` with
 the localization morphism to the original product of standard tame covers. -/
 @[reassoc (attr := simp)]
@@ -64,7 +75,7 @@ theorem overNormalizationSpecIso_toNormalization
     [IsReduced (A ⧸ Ideal.span {a})] [IsLocalization.Away (algebraMap A C a) B] :
     (Spec.algebraMap A B).toNormalization ≫ (h.overNormalizationSpecIso (B := B) ha).hom.left =
       Spec.algebraMap C B := by
-  simp only [overNormalizationSpecIso, Over.isoMk_hom_left,
+  simp only [overNormalizationSpecIso_hom_left,
     AlgebraicGeometry.toNormalization_normalizationSpecIso_hom]
 
 end TauCeti.IsFiniteProductOfStandardTameCovers
