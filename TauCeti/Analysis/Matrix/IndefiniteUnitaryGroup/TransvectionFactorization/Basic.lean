@@ -152,10 +152,11 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
     rw [det_toSquareBlockProp_gram_unitaryTransvection hv]
     exact isUnit_iff_ne_zero.mpr (mul_ne_zero (prod_ofReal_ne_zero hd _)
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
+  have hJ : J.IsHermitian := by
+    simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
-      (Matrix.isHermitian_conjTranspose_mul_mul _
-        (Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d)) hminors
+      (Matrix.isHermitian_conjTranspose_mul_mul _ hJ) hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
   have hdet_le := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
