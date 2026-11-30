@@ -49,7 +49,10 @@ operators to these closed subspaces.
 
 `Op(a)` is bounded `B^s_{p,∞} → B^{s - m}_{p,∞}` (`TauCeti.Symbol.quantizeBesov`), and it sends
 every Schwartz function `f` into every little Besov space, since `Op(a) f` lies in every
-`B^r_{p,1}`. So it maps the closure of the Schwartz functions into the closure. The interior
+`B^r_{q,1}`: for `p < ∞`, `B^s_{p,1} ⊆ b^s_{p,∞}`, and for `p = ∞` one uses
+`B^{s+n}_{2,1} ⊆ b^{s+n}_{2,∞}` followed by the Bernstein embedding into `b^s_{∞,∞}`
+(`TemperedDistribution.MemBesov.memLittleBesov_top`). So it maps the closure of the Schwartz
+functions into the closure. The interior
 regularity uses the parametrix identity `ψ u = Op(ψ b) (Op(a) u) - Op(R) u` of
 `TauCeti.Symbol.exists_smulLeftCLM_eq_quantizeTempered_sub_quantizeTempered`, where `R` has
 compact spatial support and any prescribed order. Both terms on the right are little Besov by the
@@ -91,13 +94,10 @@ private theorem memLittleBesov_quantizeTempered_schwartzMap {a : Symbol n ℂ �
   have hB (r : ℝ) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
       (quantizeTempered F a ha (f : 𝓢'(CoordinateSpace n, F))).MemBesov φ r q 1 := by
     simpa using (SchwartzMap.toBesovSpaceCLM F φ (r + m) q 1 f).memBesov_toDistr.quantizeTempered ha
-  -- For `p < ∞`, `B^s_{p,1} ⊆ b^s_{p,∞}`; for `p = ∞` the Bernstein embedding passes from
-  -- `b_{2,∞}` to `b_{∞,∞}`.
+  -- For `p < ∞`, `B^s_{p,1} ⊆ b^s_{p,∞}`; for `p = ∞`, `B^{s+n}_{2,1} ⊆ b^s_{∞,∞}`.
   rcases eq_or_ne p ∞ with rfl | hp
-  · refine (((hB (s + n) 2).memLittleBesov_of_ne_top ENNReal.ofNat_ne_top
-      ENNReal.one_ne_top).mono_exponent le_top).mono ?_
-    simp only [finrank_euclideanSpace_fin, ENNReal.toReal_top, inv_zero, sub_zero,
-      ENNReal.toReal_ofNat]
+  · refine ((hB (s + n) 2).memLittleBesov_top ENNReal.one_ne_top).mono ?_
+    simp only [finrank_euclideanSpace_fin]
     linarith
   · exact (hB s p).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
 

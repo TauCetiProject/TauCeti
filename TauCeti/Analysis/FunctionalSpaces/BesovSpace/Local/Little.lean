@@ -251,11 +251,8 @@ lies in the little Besov space `b^s_{p,∞}` for some real order `s`. -/
 theorem exists_memLittleBesov_cutoffTempered (hp : 1 < p) (T : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℂ)) :
     ∃ s : ℝ, (T.cutoffTempered χ).MemLittleBesov φ s p := by
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · -- `χ T ∈ B^s_{2,1} ⊆ b^s_{2,∞}`, and the Bernstein embedding passes from `b_{2,∞}` to
-    -- `b_{∞,∞}`.
-    obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) ENNReal.one_lt_two one_ne_zero T χ
-    exact ⟨_, (hs.memLittleBesov_of_ne_top ENNReal.ofNat_ne_top ENNReal.one_ne_top).mono_exponent
-      le_top⟩
+  · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) ENNReal.one_lt_two one_ne_zero T χ
+    exact ⟨_, hs.memLittleBesov_top ENNReal.one_ne_top⟩
   · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) hp one_ne_zero T χ
     exact ⟨s, hs.memLittleBesov_of_ne_top hp_top ENNReal.one_ne_top⟩
 
