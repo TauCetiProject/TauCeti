@@ -46,8 +46,9 @@ symbol, so the composition expansion of `p # (ψ₁ Bₙ(r))` does not stop: it 
 controlled by finitely many seminorms of `p` and of `ψ₁ Bₙ(r)`
 (`TauCeti.Symbol.exists_seminorm_sharpRemainder_le`), and those of `ψ₁ Bₙ(r)` are bounded
 uniformly in `r`, since `ψ₁ Bₙ` is weakly parameter-dependent
-(`TauCeti.WeakParameterSymbol.bddAbove_seminorm_toSymbol`). The constant `1` composes exactly, so
-`(1 - r p) # (ψ₁ Bₙ(r))` is the sum of its first `N` composition terms plus `-r R_N(p, ψ₁ Bₙ(r))`.
+(`TauCeti.WeakParameterSymbol.bddAbove_seminorm_toSymbol`). The constant `1` composes exactly
+(`TauCeti.Symbol.coefficient_sharp_of_coefficient_eq_one_sub_smul`), so `(1 - r p) # (ψ₁ Bₙ(r))` is
+the sum of its first `N` composition terms plus `-r R_N(p, ψ₁ Bₙ(r))`.
 Near the support of `ψ` the cutoff `ψ₁` is `1`, so it disappears from the composition terms, which
 add up to `1 + r σ(r)`. Hence `τ(r) = σ(r) - R_N(p, ψ₁ Bₙ(r))`. It is a family of ordinary symbols
 of order `d - N` with uniformly bounded seminorms; the remainder of the composition expansion is not
@@ -87,26 +88,6 @@ section Parametrix
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {d : ℝ}
   {p : Symbol n V V d}
 
-/-- The composition `(1 - r p) # b` with a compactly supported `b` is `b - r (p # b)`: the constant
-symbol `1` composes exactly. -/
-private theorem coefficient_sharp_of_coefficient_eq_one_sub_smul {r : ℂ} {μ μ' : ℝ}
-    {a : Symbol n V V μ} (ha : a.coefficient = fun q ↦ 1 - r • p.coefficient q)
-    {b : Symbol n V V μ'} (hb : b.HasCompactSpatialSupport)
-    (q : CoordinateSpace n × CoordinateSpace n) :
-    (a.sharp b hb).coefficient q = b.coefficient q + (-r) • (p.sharp b hb).coefficient q := by
-  set a' : Symbol n V V (max 0 d) :=
-    Symbol.inclusion (le_max_left 0 d) (Symbol.const (ContinuousLinearMap.id ℂ V)) +
-      (-r) • Symbol.inclusion (le_max_right 0 d) p
-  have hcoef : a.coefficient = a'.coefficient := by
-    funext q
-    simp [a', ha, Symbol.coefficient_const, sub_eq_add_neg, ContinuousLinearMap.one_def]
-  have hsharp : (a.sharp b hb).coefficient = (a'.sharp b hb).coefficient := by
-    funext ⟨x, ξ⟩
-    simp only [Symbol.coefficient_sharp, hcoef]
-  rw [hsharp, Symbol.add_sharp, Symbol.smul_sharp, Symbol.inclusion_sharp, Symbol.inclusion_sharp,
-    Symbol.coefficient_add, Symbol.coefficient_smul, Symbol.coefficient_inclusion,
-    Symbol.coefficient_inclusion, Symbol.coefficient_const_id_sharp, Pi.add_apply, Pi.smul_apply]
-
 /-- The composition `(1 - r p) # c(r)` of `1 - r p` with the value of a weakly
 parameter-dependent symbol `c` with compact spatial support is `1 + r (S - R_N(p, c(r)))`, after
 multiplication by a scalar `t`, as soon as its first `N ≥ 1` composition terms are `1 + r S`. -/
@@ -129,7 +110,7 @@ private theorem smul_coefficient_sharp_toSymbol_eq {μ μ' : ℝ}
     rw [Symbol.sharp_eq_sum_sharpTerm_add_sharpRemainder hc N]
     simp only [Symbol.coefficient_add, Symbol.coefficient_sum, Symbol.coefficient_inclusion,
       Pi.add_apply, Finset.sum_apply]
-  rw [coefficient_sharp_of_coefficient_eq_one_sub_smul ha hc, hpc]
+  rw [Symbol.coefficient_sharp_of_coefficient_eq_one_sub_smul ha hc, hpc]
   calc _ = t • ((c.toSymbol hr).coefficient q -
           r • ∑ k ∈ range N, (p.sharpTerm (c.toSymbol hr) k).coefficient q) +
         t • ((-r) • (p.sharpRemainder (c.toSymbol hr) hc N).coefficient q) := by module
@@ -140,22 +121,24 @@ private theorem smul_coefficient_sharp_toSymbol_eq {μ μ' : ℝ}
 variable (hp : p.IsParameterElliptic R) {N : ℕ} {ψ₁ : CoordinateSpace n → ℝ}
   (hψ₁ : ContDiff ℝ ∞ ψ₁)
 
+/-- The truncated right parametrix `Bₙ` of `1 - r p` cut off by `ψ₁`, the weakly
+parameter-dependent symbol `ψ₁ Bₙ`. -/
+private def cutoffRightParametrix (N : ℕ) : WeakParameterSymbol n R V V d (0 + 0) :=
+  (ofSymbol (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
+    (hψ₁.smul contDiff_const))).comp (rightNormalizedResolventParametrix p hp N)
+
 /-- The truncated right parametrix cut off by `ψ₁` vanishes at the positions outside the support of
 `ψ₁`. -/
 private theorem coefficient_cutoff_rightNormalizedResolventParametrix_eq_zero {r : ℂ} (hr : r ∈ R)
     {x : CoordinateSpace n} (hx : x ∉ tsupport ψ₁) (ξ : CoordinateSpace n) :
-    (((ofSymbol (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
-      (hψ₁.smul contDiff_const))).comp (rightNormalizedResolventParametrix p hp N)).toSymbol
-        hr).coefficient (x, ξ) = 0 := by
-  simp [image_eq_zero_of_notMem_tsupport hx]
+    ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).coefficient (x, ξ) = 0 := by
+  simp [cutoffRightParametrix, image_eq_zero_of_notMem_tsupport hx]
 
 /-- The truncated right parametrix cut off by a compactly supported `ψ₁` has compact spatial
 support. -/
 private theorem hasCompactSpatialSupport_cutoff_rightNormalizedResolventParametrix
     (hψ₁c : HasCompactSupport ψ₁) {r : ℂ} (hr : r ∈ R) :
-    (((ofSymbol (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
-      (hψ₁.smul contDiff_const))).comp (rightNormalizedResolventParametrix p hp N)).toSymbol
-        hr).HasCompactSpatialSupport :=
+    ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).HasCompactSpatialSupport :=
   Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ₁, hψ₁c, fun _ hx ξ ↦
     coefficient_cutoff_rightNormalizedResolventParametrix_eq_zero hp hψ₁ hr hx ξ⟩
 
@@ -164,18 +147,14 @@ in `r ∈ R`, since those of `ψ₁ Bₙ(r)` are. -/
 private theorem exists_seminorm_sharpRemainder_cutoff_le (hψ₁c : HasCompactSupport ψ₁)
     (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
     ∃ C, ∀ r : R, Symbol.seminorm K α β (p.sharpRemainder
-      (((ofSymbol (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
-        (hψ₁.smul contDiff_const))).comp (rightNormalizedResolventParametrix p hp N)).toSymbol
-          r.property)
+      ((cutoffRightParametrix hp hψ₁ N).toSymbol r.property)
       (hasCompactSpatialSupport_cutoff_rightNormalizedResolventParametrix hp hψ₁ hψ₁c r.property)
         N) ≤ C := by
   set L : Compacts (CoordinateSpace n) := ⟨tsupport ψ₁, hψ₁c⟩
   obtain ⟨s, t, C, hC0, hC⟩ := Symbol.exists_seminorm_sharpRemainder_le
     (U := V) (V := V) (W := V) (m' := d) (m := 0 + 0) L K N α β
   choose D hD using fun i : List (Fin n) × List (Fin n) ↦ bddAbove_def.1
-    (((ofSymbol (R := R) (d := d) (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
-      (hψ₁.smul contDiff_const))).comp
-        (rightNormalizedResolventParametrix p hp N)).bddAbove_seminorm_toSymbol L i.1 i.2)
+    ((cutoffRightParametrix hp hψ₁ N).bddAbove_seminorm_toSymbol L i.1 i.2)
   refine ⟨C * (∑ i ∈ s, Symbol.seminorm K i.1 i.2 p) * ∑ i ∈ t, D i, fun r ↦ ?_⟩
   refine (hC p _ _ fun x hx ξ ↦
     coefficient_cutoff_rightNormalizedResolventParametrix_eq_zero hp hψ₁ r.property hx ξ).trans ?_
@@ -188,21 +167,18 @@ private theorem smul_coefficient_sharpTerm_cutoff_rightNormalizedResolventParame
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψψ₁ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ψ₁ x = 1) {r : ℂ} (hr : r ∈ R) {μ : ℝ}
     (a : Symbol n V V μ) (k : ℕ) (x ξ : CoordinateSpace n) :
-    (ψ x : ℂ) • (a.sharpTerm (((ofSymbol (Symbol.ofSpatial
-      (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V) (hψ₁.smul contDiff_const))).comp
-        (rightNormalizedResolventParametrix p hp N)).toSymbol hr) k).coefficient (x, ξ) =
+    (ψ x : ℂ) • (a.sharpTerm ((cutoffRightParametrix hp hψ₁ N).toSymbol hr) k).coefficient
+      (x, ξ) =
       (ψ x : ℂ) • (a.sharpTerm ((rightNormalizedResolventParametrix p hp N).toSymbol hr)
         k).coefficient (x, ξ) := by
   have hQB : ∀ᶠ y in 𝓝ˢ (tsupport fun y ↦ (ψ y : ℂ)), ∀ ξ,
-      (((ofSymbol (Symbol.ofSpatial (fun x => ψ₁ x • ContinuousLinearMap.id ℂ V)
-        (hψ₁.smul contDiff_const))).comp (rightNormalizedResolventParametrix p hp N)).toSymbol
-          hr).coefficient (y, ξ) =
+      ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).coefficient (y, ξ) =
         ((rightNormalizedResolventParametrix p hp N).toSymbol hr).coefficient (y, ξ) := by
     have hts : tsupport (fun y ↦ (ψ y : ℂ)) = tsupport ψ := by
       simp [tsupport, Function.support]
     rw [hts]
     filter_upwards [hψψ₁] with y hy ξ
-    simp [hy]
+    simp [cutoffRightParametrix, hy]
   -- `ψ a`, as the left factor of the composition terms.
   have hΨA (y ξ : CoordinateSpace n) :
       ((Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V)
@@ -265,13 +241,11 @@ theorem exists_smul_quantizeSchwartzValue_rightNormalizedResolventParametrix_eq_
     -- `w` is `Op(ψ₁ Bₙ(r)) u`, so the operator identity follows from the symbol identity.
     have hw' : w = ((hQ r).hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
         (Symbol.contDiff_quantizeSchwartzValue _ u) :=
-      SchwartzMap.ext fun y ↦ by rw [hw, HasCompactSupport.toSchwartzMap_toFun]
+      SchwartzMap.ext fun y ↦ by rw [hw, HasCompactSupport.toSchwartzMap_toFun]; rfl
     rw [hw', Symbol.smul_quantizeSchwartzValue_sharp_eq_add (hQ r) ((r : ℂ) •
         ((inclusion hord le_rfl σ).toSymbol r.property -
           Symbol.inclusion hord' (p.sharpRemainder _ (hQ r) N))) hψ u x
-        fun ξ ↦ (hsharp ξ).trans (by
-          simp only [Symbol.coefficient_smul, Symbol.coefficient_sub, coefficient_toSymbol,
-            coefficient_inclusion, Symbol.coefficient_inclusion, Pi.smul_apply, Pi.sub_apply]),
+        fun ξ ↦ (hsharp ξ).trans (by simp),
       Symbol.comp_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
 
 end Parametrix

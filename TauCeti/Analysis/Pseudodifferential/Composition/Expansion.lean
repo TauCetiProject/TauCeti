@@ -994,6 +994,24 @@ theorem sharpRemainder_sub (a : Symbol n W U m') {b₁ b₂ : Symbol n V W m}
         rw [sharpRemainder_add a hb₁ (hb₂.smul (-1)), sharpRemainder_smul, neg_one_smul,
           ← sub_eq_add_neg]
 
+/-- The composition `(1 - r p) # b` is `b - r (p # b)`: the constant symbol `1` composes exactly
+(`coefficient_const_id_sharp`). -/
+theorem coefficient_sharp_of_coefficient_eq_one_sub_smul {r : ℂ} {μ d : ℝ} {p : Symbol n W W d}
+    {a : Symbol n W W μ} (ha : a.coefficient = fun q ↦ 1 - r • p.coefficient q)
+    (hb : b.HasCompactSpatialSupport) (q : CoordinateSpace n × CoordinateSpace n) :
+    (a.sharp b hb).coefficient q = b.coefficient q + (-r) • (p.sharp b hb).coefficient q := by
+  set a' : Symbol n W W (max 0 d) :=
+    inclusion (le_max_left 0 d) (const (ContinuousLinearMap.id ℂ W)) +
+      (-r) • inclusion (le_max_right 0 d) p
+  have hcoef : a.coefficient = a'.coefficient := by
+    funext q
+    simp [a', ha, coefficient_const, sub_eq_add_neg, ContinuousLinearMap.one_def]
+  have hsharp : (a.sharp b hb).coefficient = (a'.sharp b hb).coefficient := by
+    funext ⟨x, ξ⟩
+    simp only [coefficient_sharp, hcoef]
+  rw [hsharp, add_sharp, smul_sharp]
+  simp [inclusion_sharp]
+
 /-! #### Seminorm estimates for the remainder -/
 
 omit [CompleteSpace W] [CompleteSpace U] in
