@@ -46,19 +46,12 @@ private theorem quantumComatrix_conj_with_X
     (S * F * T).quantumComatrix u = S * F.quantumComatrix u * T := by
   intro S T F
   let D := scalar (Fin (n + 1)) (algebraMap K A[X] (u - (n : K)))
-  have hinv (U V : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hUV : U * V = 1) :
-      Vᵀ.map (algebraMap K A[X]) * Uᵀ.map (algebraMap K A[X]) = 1 := by
-    have h := congrArg (fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) K ↦
-      Mᵀ.map (algebraMap K A[X])) hUV
-    simpa only [transpose_mul, ← Matrix.map_mul, transpose_one, Matrix.map_one _ (map_zero _)
-      (map_one _)] using h
-  have hST : S * T = 1 := hinv Q P hQP
-  have hTS : T * S = 1 := hinv P Q (mul_eq_one_comm.mp hQP)
+  have hST : S * T = 1 := transpose_map_mul_transpose_map_eq_one_of_mul_eq_one _ hQP
+  have hTS : T * S = 1 :=
+    transpose_map_mul_transpose_map_eq_one_of_mul_eq_one _ (mul_eq_one_comm.mp hQP)
   have hF : F.HasMatrixUnitLieRelations := hE.map_C_add_diagonal_X
-  have hEq : S * F * T = of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • F c d := by
-    ext i j
-    rw [map_algebraMap_mul_mul_map_algebraMap_apply, Finset.sum_comm]
-    rfl
+  have hEq : S * F * T = of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • F c d :=
+    transpose_map_algebraMap_mul_mul_transpose_map_algebraMap P F Q
   have hG : (S * F * T).HasMatrixUnitLieRelations :=
     hEq ▸ hF.change_of_basis P Q hQP
   have hdet : (S * F * T).quantumMinor u id id = F.quantumMinor u id id :=
@@ -104,12 +97,7 @@ theorem quantumComatrix_conj_of_mul_eq_one
     (P Q : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hQP : Q * P = 1) :
     (of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • E c d).quantumComatrix u =
       Pᵀ.map (algebraMap K A) * E.quantumComatrix u * Qᵀ.map (algebraMap K A) := by
-  have hEq : Pᵀ.map (algebraMap K A) * E * Qᵀ.map (algebraMap K A) =
-      of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • E c d := by
-    ext i j
-    rw [map_algebraMap_mul_mul_map_algebraMap_apply, Finset.sum_comm]
-    rfl
-  rw [← hEq]
+  rw [← transpose_map_algebraMap_mul_mul_transpose_map_algebraMap]
   let f : A[X] →ₐ[K] A :=
     { constantCoeff with
       commutes' k := by simp [Polynomial.algebraMap_apply] }
@@ -138,11 +126,8 @@ theorem quantumComatrix_contraction_conj_of_mul_eq_one
     ((algebraMap K A ∘ x) ᵥ* E.quantumComatrix u) ⬝ᵥ (algebraMap K A ∘ ξ) := by
   let S := Pᵀ.map (algebraMap K A)
   let T := Qᵀ.map (algebraMap K A)
-  have hTS : T * S = 1 := by
-    have h := congrArg (fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) K ↦
-      Mᵀ.map (algebraMap K A)) (mul_eq_one_comm.mp hQP)
-    simpa only [transpose_mul, ← Matrix.map_mul, transpose_one,
-      Matrix.map_one _ (map_zero _) (map_one _), S, T] using h
+  have hTS : T * S = 1 :=
+    transpose_map_mul_transpose_map_eq_one_of_mul_eq_one _ (mul_eq_one_comm.mp hQP)
   have hx : algebraMap K A ∘ (Q *ᵥ x) = (algebraMap K A ∘ x) ᵥ* T := by
     rw [← vecMul_transpose]
     exact funext fun i ↦ (algebraMap K A).map_vecMul _ _ i
