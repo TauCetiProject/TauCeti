@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -87,7 +89,7 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 
 public section
 
-open Bundle Set Filter VectorField
+open Bundle FiberBundle Set Filter VectorField
 open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 
 noncomputable section
@@ -199,6 +201,16 @@ theorem continuousLinearMapAt_trivializationAt_ofComplexManifold {c x : M}
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     T.symmL_continuousLinearMapAt hb] at h
   simpa using h
+
+/-- The complex structure in a holomorphic chart is multiplication by `i`
+on the chart target. -/
+theorem inChart_ofComplexManifold {x : M} {z : E}
+    (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
+    (ofComplexManifold E M).inChart x z = Complex.I • ContinuousLinearMap.id ℝ E := by
+  rw [inChart_def]
+  have hs : (extChartAt 𝓘(ℝ, E) x).symm z ∈ (chartAt E x).source :=
+    by simpa only [extChartAt_source] using (extChartAt 𝓘(ℝ, E) x).map_target hz
+  exact inTangentCoordinates_ofComplexManifold hs
 
 /-- On a complex normed space `E` viewed as a manifold over itself, `ofComplexManifold E E` is the
 constant smooth almost complex structure given by multiplication by `i`. -/
@@ -494,5 +506,30 @@ theorem nijenhuis_ofComplexManifold : (ofComplexManifold E M).nijenhuis = 0 := b
   exact key _ _ _ _
 
 end SmoothAlmostComplexStructure
+
+/-- The complex structure commutes near a point with the constant-coordinate extension in its
+preferred complex chart. -/
+theorem SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq (x : M)
+    (v : TangentSpace 𝓘(ℝ, E) x) :
+    (fun y ↦ ofComplexManifold E M y (extend E (E := TangentSpace 𝓘(ℝ, E)) v y)) =ᶠ[𝓝 x]
+      extend E (E := TangentSpace 𝓘(ℝ, E)) (ofComplexManifold E M x v) := by
+  filter_upwards [chart_source_mem_nhds E x] with y hy
+  have hy' : y ∈ (extChartAt 𝓘(ℝ, E) x).source := by simpa only [extChartAt_source] using hy
+  obtain ⟨e, he⟩ := isInvertible_mfderiv_extChartAt hy'
+  have hinj : Function.Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x) y) :=
+    he ▸ e.injective
+  apply hinj
+  have ha : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E x) y :=
+    mdifferentiableAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hy
+  have h := ha.mfderiv_ofComplexManifold_apply (extend E (E := TangentSpace 𝓘(ℝ, E)) v y)
+  have hec : ⇑(extChartAt 𝓘(ℝ, E) x) = ⇑(chartAt E x) :=
+    funext fun y ↦ extChartAt_model_apply_eq_chartAt_apply y
+  have hr := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) (ofComplexManifold E M x v) hy
+  have hv := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) v hy
+  rw [hec] at hr hv ⊢
+  have h' := h.trans (SmoothAlmostComplexStructure.ofComplexManifold_apply (M := E) _ _)
+  rw [hv] at h'
+  have hJv := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)
+  exact h'.trans (hJv.symm.trans hr.symm)
 
 end TauCeti

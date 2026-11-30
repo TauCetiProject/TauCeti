@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -19,12 +20,17 @@ also locally integrable.
 
 In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s) ^ i (1 + t) ^ j` is
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
-decay estimates in `1 + ‖ξ‖ + ‖m‖`.
+decay estimates in `1 + ‖ξ‖ + ‖m‖`. Also `(n : α) * b` is nonnegative as soon as `0 < n → 0 ≤ b`
+(`TauCeti.natCast_mul_nonneg`).
 
 In an ordered semiring, `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for `0 ≤ a ≤ 1`. With subtraction this
 reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the chord of
 `a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
 Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
+
+In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
+lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
+linear programme at `1` without losing feasibility.
 
 ## Main results
 
@@ -33,6 +39,9 @@ Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
   `s, t ≥ 0` and `i + j ≤ M`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
+* `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
+* `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
+  `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 -/
 
 public section
@@ -79,5 +88,32 @@ theorem one_add_pow_add_le_one_add_two_pow_mul {α : Type*} [Semiring α] [Parti
       _ = 1 + 2 ^ (n + 1) * a := by
           simp only [pow_succ, mul_two, add_mul]
           ac_rfl
+
+/-- In an ordered semiring, `(n : α) * b` is nonnegative whenever `0 ≤ b` holds for positive
+`n`. -/
+theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedRing α]
+    {n : ℕ} {b : α} (hb : 0 < n → 0 ≤ b) : 0 ≤ (n : α) * b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
+
+/-- Clipping `x` and `y` at a nonnegative cap `c` preserves the covering inequality
+`c ≤ a * x + y` when `x, y ≥ 0` and `a = 0` or `1 ≤ a`. The unit-cap case is the scalar
+inequality used in Alpöge's `Formalism.IncomingBounds.FlowLoadBounds.clip_dual`. -/
+theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrderedRing α]
+    {a c x y : α} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : a = 0 ∨ 1 ≤ a)
+    (h : c ≤ a * x + y) :
+    c ≤ a * min x c + min y c := by
+  have ha0 : 0 ≤ a := ha.elim (·.ge) zero_le_one.trans
+  rcases le_total y c with hyc | hyc
+  · rw [min_eq_left hyc]
+    rcases le_total x c with hxc | hxc
+    · rwa [min_eq_left hxc]
+    · rw [min_eq_right hxc]
+      rcases ha with rfl | ha
+      · simpa using h
+      · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
+  · rw [min_eq_right hyc]
+    exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
 
 end TauCeti
