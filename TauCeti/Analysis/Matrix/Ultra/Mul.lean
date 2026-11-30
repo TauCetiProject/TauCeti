@@ -15,19 +15,15 @@ import Mathlib.Data.Matrix.Mul
 
 Over an ultrametric non-unital seminormed ring `K`
 (`[NonUnitalSeminormedRing K] [IsUltrametricDist K]`), the triangle inequality
-`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from matrix–vector and matrix–matrix
-sup-norm estimates:
+`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from matrix–vector and entrywise
+matrix–matrix sup-norm estimates:
 
 * `Matrix.norm_mulVec_le_of_nonneg`: if `0 ≤ c` and `‖M i j‖ ≤ c` for all `i, j`, then
   `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm on `m → K` and `l → K`.
-* `Matrix.norm_mulVec_le`: with the elementwise sup norm on matrices (`Matrix.Norms.Elementwise`),
-  `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 * `Matrix.norm_mul_apply_le_of_nonneg`: if `0 ≤ c₁`, `0 ≤ c₂`, `‖A i j‖ ≤ c₁`, and `‖B j k‖ ≤ c₂`,
   then `‖(A * B) i k‖ ≤ c₁ * c₂`.
-* `Matrix.norm_mul_le`: the elementwise sup norm on matrices over an ultrametric non-unital
-  seminormed ring is submultiplicative: `‖A * B‖ ≤ ‖A‖ * ‖B‖`.
-* `Matrix.norm_pow_le`: over an ultrametric seminormed ring (`[SeminormedRing K]`), for `1 ≤ k`,
-  `‖A ^ k‖ ≤ ‖A‖ ^ k` in the elementwise sup norm.
+* `Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist`: with the elementwise sup norm on
+  matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 
 ## Provenance
 
@@ -35,15 +31,13 @@ sup-norm estimates:
 `grh/src/Lib/General/LinearAlgebra/MatrixNormBounds.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/MatrixNormBounds.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `[NormedField K]` to
-`[NonUnitalSeminormedRing K]` and paired with the corresponding elementwise-norm multiplication and
-power bounds.
+`[NonUnitalSeminormedRing K]` and paired with the corresponding entrywise product and elementwise
+sup-norm bounds.
 -/
 
 public section
 
 namespace Matrix
-
-section NonUnital
 
 variable {K l m n : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
 
@@ -76,39 +70,11 @@ open scoped Matrix.Norms.Elementwise
 
 /-- Over an ultrametric non-unital seminormed ring, `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖` in the elementwise
 sup norm. -/
-theorem norm_mulVec_le [Fintype l] [Fintype m] (M : Matrix l m K) (x : m → K) :
+theorem elementwise_norm_mulVec_le_of_isUltrametricDist [Fintype l] [Fintype m]
+    (M : Matrix l m K) (x : m → K) :
     ‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖ :=
   norm_mulVec_le_of_nonneg (norm_nonneg M) (fun _ _ ↦ norm_apply_le_norm M) x
 
-/-- Over an ultrametric non-unital seminormed ring, the elementwise sup norm on matrices is
-submultiplicative: `‖A * B‖ ≤ ‖A‖ * ‖B‖`. -/
-theorem norm_mul_le [Fintype l] [Fintype m] [Fintype n] (A : Matrix l m K) (B : Matrix m n K) :
-    ‖A * B‖ ≤ ‖A‖ * ‖B‖ := by
-  refine (norm_le_iff (mul_nonneg (norm_nonneg A) (norm_nonneg B))).2 fun i k ↦ ?_
-  exact norm_mul_apply_le_of_nonneg (norm_nonneg A) (norm_nonneg B)
-    (fun _ _ ↦ norm_apply_le_norm A) (fun _ _ ↦ norm_apply_le_norm B) i k
-
 end Elementwise
-
-end NonUnital
-
-section Unital
-
-open scoped Matrix.Norms.Elementwise
-
-/-- Over an ultrametric seminormed ring, `‖A ^ k‖ ≤ ‖A‖ ^ k` in the elementwise sup norm for every
-positive exponent `k ≥ 1`. -/
-theorem norm_pow_le {K n : Type*} [SeminormedRing K] [IsUltrametricDist K]
-    [Fintype n] [DecidableEq n] (A : Matrix n n K) {k : ℕ} (hk : 1 ≤ k) :
-    ‖A ^ k‖ ≤ ‖A‖ ^ k := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  clear hk
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show m + 1 + 1 = (m + 1) + 1 from rfl, pow_succ, pow_succ]
-    exact (Matrix.norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ih (norm_nonneg A))
-
-end Unital
 
 end Matrix
