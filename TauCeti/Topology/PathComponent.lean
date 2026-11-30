@@ -140,8 +140,8 @@ two points. -/
 instance _root_.Path.subsingleton_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X]
     (x y : X) : Subsingleton (Path x y) :=
   ⟨fun γ δ ↦ Path.ext <| funext fun t ↦
-    (((isPreconnected_range γ.continuous).subsingleton ⟨t, rfl⟩ ⟨0, rfl⟩).trans γ.source).trans
-      (((isPreconnected_range δ.continuous).subsingleton ⟨t, rfl⟩ ⟨0, rfl⟩).trans δ.source).symm⟩
+    ((TotallyDisconnectedSpace.eq_of_continuous γ γ.continuous t 0).trans γ.source).trans
+      ((TotallyDisconnectedSpace.eq_of_continuous δ δ.continuous t 0).trans δ.source).symm⟩
 
 /-- In a totally disconnected space, distinct points lie in distinct path components. -/
 theorem _root_.ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace

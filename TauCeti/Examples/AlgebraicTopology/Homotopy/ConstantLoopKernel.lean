@@ -165,6 +165,15 @@ end ThreeSphere
 
 section TwoPoints
 
+/-- Every loop in `Bool` is constant, and so is every loop of loops. -/
+local instance : TotallyDisconnectedSpace (Ω Bool false) :=
+  ⟨fun _ _ _ ↦ Set.subsingleton_of_subsingleton⟩
+
+/-- `Bool` is not path connected, hence not aspherical. -/
+private theorem not_isAspherical_bool : ¬IsAspherical Bool false := fun h ↦
+  Bool.false_ne_true <| have := h.pathConnectedSpace
+    isPreconnected_univ.subsingleton (Set.mem_univ _) (Set.mem_univ _)
+
 /-- **Lemma 3.41 needs path-connectedness**: without the hypothesis that the space is path
 connected, asphericity is not equivalent to the double loop space having the homology of a point.
 The two-point space is a counterexample: its double loop space is a point, and it is not
@@ -173,12 +182,7 @@ example : ¬∀ (X : Type) [TopologicalSpace X] (x : X), IsAspherical X x ↔
     PathConnectedSpace (Ω (Ω X x) (Path.refl x)) ∧
       ∀ m ≠ 0,
         IsZero (((singularChains ℤ).obj (TopCat.of (Ω (Ω X x) (Path.refl x)))).homology m) := by
-  -- Every loop in `Bool` is constant, and so is every loop of loops.
-  have : TotallyDisconnectedSpace (Ω Bool false) := ⟨fun _ _ _ ↦ Set.subsingleton_of_subsingleton⟩
-  -- `Bool` is not path connected, hence not aspherical.
-  refine fun h ↦ Bool.false_ne_true <|
-    have := ((h Bool false).2 ⟨inferInstance, fun m hm ↦ ?_⟩).pathConnectedSpace
-    isPreconnected_univ.subsingleton (Set.mem_univ _) (Set.mem_univ _)
+  refine fun h ↦ not_isAspherical_bool <| (h Bool false).2 ⟨inferInstance, fun m hm ↦ ?_⟩
   rw [← singularHomologyFunctor_obj_obj]
   exact isZero_singularHomologyFunctor_of_contractibleSpace _ _ hm
 
@@ -189,12 +193,7 @@ double loop space, which is a point; but the space is not aspherical. -/
 example : ¬∀ (Q : Type) [TopologicalSpace Q] (x : Q), IsAspherical Q x ↔ ∀ n, Function.Injective
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom := by
-  -- Every loop in `Bool` is constant, and so is every loop of loops.
-  have : TotallyDisconnectedSpace (Ω Bool false) := ⟨fun _ _ _ ↦ Set.subsingleton_of_subsingleton⟩
-  -- `Bool` is not path connected, hence not aspherical.
-  refine fun h ↦ Bool.false_ne_true <|
-    have := ((h Bool false).2 fun n ↦ ?_).pathConnectedSpace
-    isPreconnected_univ.subsingleton (Set.mem_univ _) (Set.mem_univ _)
+  refine fun h ↦ not_isAspherical_bool <| (h Bool false).2 fun n ↦ ?_
   rw [← ModuleCat.mono_iff_injective]
   exact Preadditive.mono_of_isZero_kernel _
     ((kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of ℤ ℤ) Bool false
