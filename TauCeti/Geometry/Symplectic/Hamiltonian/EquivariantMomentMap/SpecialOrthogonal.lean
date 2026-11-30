@@ -28,29 +28,29 @@ results are in the namespace `TauCeti.CotangentBundle`. The defect is the coboun
 
 `θ(g) = ν_m - Ad*_g ν_m = ν_(m - g m)`,
 
-independent of the point `z` (`momentDefect_momentMap_specialOrthogonalGroup_add`). So `μ + ν_m`
-is coadjoint-equivariant exactly when `m = 0`
-(`isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_iff_eq_zero`), although it is a
-moment map for every `m`.
+independent of the point `z` (`momentDefect_momentMap_specialOrthogonalGroup_add_const`). So
+`μ + ν_m` is coadjoint-equivariant exactly when `m = 0`
+(`isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_const_iff_eq_zero`), although it is
+a moment map for every `m`.
 
 The defect satisfies the cocycle law `θ(g h) = θ(g) + Ad*_g θ(h)` (`TauCeti.momentDefect_mul`), and
 not the additive law `θ(g h) = θ(g) + θ(h)` of a homomorphism to `𝔤*`. A half-turn `g`, the
 rotation by `π` about an axis orthogonal to `m`, reverses `m`, `g m = -m`, and satisfies `g² = 1`
 (`Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`). For it the defect is
-`θ(g) = ν_(2 m)` (`momentDefect_momentMap_specialOrthogonalGroup_add_of_mulVec_eq_neg`), so the
-cocycle law gives `θ(g²) = ν_(2 m) + ν_(-2 m) = 0 = θ(1)`
-(`momentDefect_momentMap_specialOrthogonalGroup_add_mul_self_of_mulVec_eq_neg`), while for `m ≠ 0`
-the additive law would give `θ(g) + θ(g) = ν_(4 m) ≠ 0`
-(`exists_mul_self_eq_one_and_momentDefect_add_ne_of_ne_zero`).
+`θ(g) = ν_(2 m)` (`momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg`), so
+the cocycle law gives `θ(g²) = ν_(2 m) + ν_(-2 m) = 0 = θ(1)`
+(`momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg`), while for
+`m ≠ 0` the additive law would give `θ(g) + θ(g) = ν_(4 m) ≠ 0`
+(`exists_mul_self_eq_one_and_momentDefect_momentMap_specialOrthogonalGroup_add_const_add_ne`).
 
 ## Main results
 
-* `momentDefect_momentMap_specialOrthogonalGroup_add`: the defect of the shifted angular momentum
-  `μ + ν_m` is `θ(g) = ν_(m - g m)`.
-* `isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_iff_eq_zero`: the shifted angular
-  momentum is coadjoint-equivariant exactly when `m = 0`.
-* `exists_mul_self_eq_one_and_momentDefect_add_ne_of_ne_zero`: for `m ≠ 0`, a half-turn `g` has
-  `θ(g²) = 0 ≠ θ(g) + θ(g)`.
+* `momentDefect_momentMap_specialOrthogonalGroup_add_const`: the defect of the shifted angular
+  momentum `μ + ν_m` is `θ(g) = ν_(m - g m)`.
+* `isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_const_iff_eq_zero`: the shifted
+  angular momentum is coadjoint-equivariant exactly when `m = 0`.
+* `exists_mul_self_eq_one_and_momentDefect_momentMap_specialOrthogonalGroup_add_const_add_ne`: for
+  `m ≠ 0`, a half-turn `g` has `θ(g²) = 0 ≠ θ(g) + θ(g)`.
 
 ## References
 
@@ -86,7 +86,8 @@ local notation "T*ℝ³" => CotangentBundle 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → 
 rotations of `ℝ³` to `T*ℝ³`, with moment map the angular momentum `μ(q, p) = ν_(q ⨯₃ p)`, the
 shift `μ + ν_m` by a constant `m ∈ ℝ³` has defect `θ(g) = ν_m - Ad*_g ν_m = ν_(m - g m)` at every
 point. -/
-theorem momentDefect_momentMap_specialOrthogonalGroup_add (m : Fin 3 → ℝ) (g : SO₃) (z : T*ℝ³) :
+theorem momentDefect_momentMap_specialOrthogonalGroup_add_const (m : Fin 3 → ℝ) (g : SO₃)
+    (z : T*ℝ³) :
     momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) g z =
       specialOrthogonalThreeDualEquiv (m - (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m) := by
   rw [momentDefect_add_const, momentDefect_eq_zero_iff.2 (momentMap_smul g z), zero_add,
@@ -96,7 +97,8 @@ theorem momentDefect_momentMap_specialOrthogonalGroup_add (m : Fin 3 → ℝ) (g
 angular momentum of `T*ℝ³` by a constant `m ∈ ℝ³` is a coadjoint-equivariant moment map of the
 cotangent-lifted rotations exactly when `m = 0`: for `m ≠ 0` a half-turn reverses `m`, so `ν_m`
 is not coadjoint-invariant. -/
-theorem isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_iff_eq_zero (m : Fin 3 → ℝ) :
+theorem isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_const_iff_eq_zero
+    (m : Fin 3 → ℝ) :
     (symplecticForm 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).IsEquivariantMomentMap
         (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) ↔ m = 0 := by
   have : Nonempty T*ℝ³ := ⟨⟨(0 : Fin 3 → ℝ), 0⟩⟩
@@ -112,29 +114,29 @@ theorem isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_iff_eq_zero 
 /-- **The defect of a shifted angular momentum at a rotation reversing the shift.** If the rotation
 `g` reverses `m`, `g m = -m`, the shifted angular momentum `μ + ν_m` has defect
 `θ(g) = ν_(2 m)`. -/
-theorem momentDefect_momentMap_specialOrthogonalGroup_add_of_mulVec_eq_neg {m : Fin 3 → ℝ}
+theorem momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg {m : Fin 3 → ℝ}
     {g : SO₃} (hg : (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m = -m) (z : T*ℝ³) :
     momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) g z =
       specialOrthogonalThreeDualEquiv ((2 : ℝ) • m) := by
-  rw [momentDefect_momentMap_specialOrthogonalGroup_add, hg, sub_neg_eq_add, two_smul]
+  rw [momentDefect_momentMap_specialOrthogonalGroup_add_const, hg, sub_neg_eq_add, two_smul]
 
 /-- **The defect of a shifted angular momentum at the square of a rotation reversing the shift.**
 If the rotation `g` reverses `m`, then `g²` fixes `m`, and the shifted angular momentum
 `μ + ν_m` has defect `θ(g²) = 0`, in accordance with the cocycle law
 `θ(g²) = θ(g) + Ad*_g θ(g) = ν_(2 m) + ν_(-2 m)`. -/
-theorem momentDefect_momentMap_specialOrthogonalGroup_add_mul_self_of_mulVec_eq_neg
+theorem momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg
     {m : Fin 3 → ℝ} {g : SO₃} (hg : (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ m = -m) (z : T*ℝ³) :
     momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) (g * g) z =
       0 := by
-  rw [momentDefect_momentMap_specialOrthogonalGroup_add, Submonoid.coe_mul, ← mulVec_mulVec, hg,
-    mulVec_neg, hg, neg_neg, sub_self, map_zero]
+  rw [momentDefect_momentMap_specialOrthogonalGroup_add_const, Submonoid.coe_mul, ← mulVec_mulVec,
+    hg, mulVec_neg, hg, neg_neg, sub_self, map_zero]
 
 /-- **The defect of a shifted angular momentum is not additive.** For `m ≠ 0`, the half-turn `g`
 about an axis orthogonal to `m` satisfies `g² = 1`, and the shifted angular momentum `μ + ν_m` has
 `θ(g) + θ(g) = ν_(4 m) ≠ 0 = θ(g²)`: the defect obeys the cocycle law
 `θ(g h) = θ(g) + Ad*_g θ(h)` and not the additive law `θ(g h) = θ(g) + θ(h)`. -/
-theorem exists_mul_self_eq_one_and_momentDefect_add_ne_of_ne_zero {m : Fin 3 → ℝ} (hm : m ≠ 0)
-    (z : T*ℝ³) :
+theorem exists_mul_self_eq_one_and_momentDefect_momentMap_specialOrthogonalGroup_add_const_add_ne
+    {m : Fin 3 → ℝ} (hm : m ≠ 0) (z : T*ℝ³) :
     ∃ g : SO₃, g * g = 1 ∧
       momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) g z +
           momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) g z ≠
@@ -143,8 +145,8 @@ theorem exists_mul_self_eq_one_and_momentDefect_add_ne_of_ne_zero {m : Fin 3 →
   obtain ⟨g, hgg, hg⟩ := exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg
     (by simp) m
   refine ⟨g, hgg, ?_⟩
-  rw [momentDefect_momentMap_specialOrthogonalGroup_add_mul_self_of_mulVec_eq_neg hg,
-    momentDefect_momentMap_specialOrthogonalGroup_add_of_mulVec_eq_neg hg, ← map_add,
+  rw [momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg hg,
+    momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg hg, ← map_add,
     Ne, specialOrthogonalThreeDualEquiv.map_eq_zero_iff, ← add_smul, smul_eq_zero]
   norm_num [hm]
 

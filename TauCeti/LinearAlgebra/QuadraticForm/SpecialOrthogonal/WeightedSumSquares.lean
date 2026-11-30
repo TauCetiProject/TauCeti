@@ -165,10 +165,7 @@ theorem Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg {
   -- The coordinate half-turn `d` reverses the coordinate axes `i` and `j`.
   let d : Matrix.specialOrthogonalGroup ι ℝ :=
     TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn i j hij
-  have hdd : d * d = 1 := Subtype.ext <| ext_of_mulVec_single fun k ↦ funext fun l ↦ by
-    rw [Submonoid.coe_mul, Submonoid.coe_one, ← mulVec_mulVec, one_mulVec]
-    simp only [d, TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mulVec]
-    split_ifs <;> simp
+  have hdd : d * d = 1 := TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mul_self i j hij
   -- Some `a ∈ SO(ι)` carries the axis `i`, scaled to the length of `x`, to `x`; then
   -- `a d a⁻¹` is the required half-turn.
   let y : ι → ℝ := Pi.single i √(x ⬝ᵥ x)
