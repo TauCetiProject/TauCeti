@@ -407,25 +407,6 @@ private theorem exists_pos_add_mul_nonneg_of_continuousOn {α : Type*} [Topologi
     nlinarith)
   exact absurd (hg₀ a₀ ha₀ hf0) hgle.not_gt
 
-/-- If `C` is convex, `r ∈ C`, and `r + t • v ∈ C` for some `t > 0`, then `v` lies in the
-positive tangent cone of `C` at `r`. -/
-private theorem mem_posTangentConeAt_of_add_smul_mem {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {C : Set E} (hC : Convex ℝ C) {r v : E} (hr : r ∈ C) {t : ℝ} (ht : 0 < t)
-    (hmem : r + t • v ∈ C) : v ∈ posTangentConeAt C r := by
-  refine mem_tangentConeAt_of_seq (𝓝[>] (0 : ℝ)) (fun δ ↦ Real.toNNReal δ⁻¹) (fun δ ↦ δ • v)
-    (by simpa using ((tendsto_id : Tendsto id (𝓝 (0 : ℝ)) (𝓝 0)).mono_left
-      nhdsWithin_le_nhds).smul_const v) ?_ ?_
-  · filter_upwards [Ioo_mem_nhdsGT ht] with δ hδ
-    refine hC.segment_subset hr hmem ⟨1 - δ / t, δ / t, sub_nonneg.2 ((div_le_one ht).2 hδ.2.le),
-      div_nonneg hδ.1.le ht.le, sub_add_cancel _ _, ?_⟩
-    rw [smul_add, smul_smul, div_mul_cancel₀ _ ht.ne', ← add_assoc, ← add_smul, sub_add_cancel,
-      one_smul]
-  · refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun δ hδ ↦ ?_)
-    have hδpos : 0 < δ := mem_Ioi.1 hδ
-    dsimp only
-    rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_pos.2 hδpos).le, smul_smul,
-      inv_mul_cancel₀ hδpos.ne', one_smul]
-
 /-- A closed convex cone `C` in `algebraicCurvatureSubmodule V` embeds as a closed convex set in
 `FourTensor V` and is invariant under `R' = Q(R)` once `reactionTensor r.val` lies in its
 positive tangent cone in `FourTensor V` at every `r ∈ C`. -/
@@ -467,7 +448,7 @@ theorem isReactionInvariant_nonnegCurvatureOperatorCone :
     (nonnegCurvatureOperatorCone V).convex.linear_image (algebraicCurvatureSubmodule V).subtype
   refine isReactionInvariant_image_of_forall_mem_posTangentConeAt
     (nonnegCurvatureOperatorCone V) fun r hr ↦
-      mem_posTangentConeAt_of_add_smul_mem hConv ⟨r, hr, rfl⟩ one_pos ?_
+      mem_posTangentConeAt_of_segment_subset (hConv.segment_subset ⟨r, hr, rfl⟩ ?_)
   refine ⟨r + ⟨reactionTensor r.val, reactionTensor_mem r.val r.property⟩,
     add_mem hr (reactionTensor_mem_nonnegCurvatureOperatorCone hr), ?_⟩
   simp
@@ -517,13 +498,22 @@ private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
   have hConv : Convex ℝ
       (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
     (twoNonnegCurvatureOperatorCone V).convex.linear_image (algebraicCurvatureSubmodule V).subtype
-  refine mem_posTangentConeAt_of_add_smul_mem hConv ⟨r, hr, rfl⟩ ht
-    ⟨r + t • (q + ε • roundSub), mem_twoNonnegCurvatureOperatorCone.mpr fun ω₁ ω₂ hω ↦ ?_, rfl⟩
-  have h := hmem ![ω₁, ω₂] hω
-  simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
-    LinearMap.smul_apply, inner_add_left, real_inner_smul_left, Matrix.cons_val_zero,
-    Matrix.cons_val_one] at h ⊢
-  linarith
+  have hmemC : r.val + t • (reactionTensor r.val + ε • constantCurvature V) ∈
+      Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) := by
+    refine ⟨r + t • (q + ε • roundSub), mem_twoNonnegCurvatureOperatorCone.mpr fun ω₁ ω₂ hω ↦ ?_,
+      rfl⟩
+    have h := hmem ![ω₁, ω₂] hω
+    simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
+      LinearMap.smul_apply, inner_add_left, real_inner_smul_left, Matrix.cons_val_zero,
+      Matrix.cons_val_one] at h ⊢
+    linarith
+  refine mem_posTangentConeAt_of_frequently_mem (Eventually.frequently ?_)
+  filter_upwards [Ioo_mem_nhdsGT ht] with δ hδ
+  refine hConv.segment_subset ⟨r, hr, rfl⟩ hmemC
+    ⟨1 - δ / t, δ / t, sub_nonneg.2 ((div_le_one ht).2 hδ.2.le),
+      div_nonneg hδ.1.le ht.le, sub_add_cancel _ _, ?_⟩
+  rw [smul_add, smul_smul, div_mul_cancel₀ _ ht.ne', ← add_assoc, ← add_smul, sub_add_cancel,
+    one_smul]
 
 /-- **Invariance of the 2-nonnegative-curvature-operator cone.** Solutions of `R' = Q(R)` starting
 in the 2-nonnegative-curvature-operator cone remain in it. -/

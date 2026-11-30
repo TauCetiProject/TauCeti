@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Comass
-import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import Mathlib.Algebra.Module.TransferInstance
 
 /-!
@@ -243,13 +241,15 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 /-- Pullback by a linear isometric equivalence acts isometrically on the Gram norm. -/
 def pullback (e : V ≃ₗᵢ[ℝ] W) : Covector W k ≃ₗᵢ[ℝ] Covector V k :=
   (toExteriorPower W k).trans
-    ((e.symm.exteriorPower k).trans (toExteriorPower V k).symm)
+    (((e.symm.toLinearEquiv.exteriorPower k).isometryOfInner
+      (fun x y ↦ exteriorPower.inner_map_map e.symm.toLinearIsometry x y)).trans
+        (toExteriorPower V k).symm)
 
 /-- Musical identification sends pullback to the exterior power of the inverse isometry. -/
 theorem toExteriorPower_pullback (e : V ≃ₗᵢ[ℝ] W) (α : Covector W k) :
     toExteriorPower V k (pullback k e α) =
       exteriorPower.map k e.symm.toLinearMap (toExteriorPower W k α) := by
-  simp [pullback, LinearIsometryEquiv.exteriorPower_apply]
+  simp [pullback, LinearEquiv.exteriorPower]
 
 /-- Pullback of a covector is precomposition of its native form with the isometry. -/
 @[simp] theorem ofCovector_pullback (e : V ≃ₗᵢ[ℝ] W) (α : Covector W k) :
@@ -258,7 +258,10 @@ theorem toExteriorPower_pullback (e : V ≃ₗᵢ[ℝ] W) (α : Covector W k) :
   have h := e.symm.toLinearIsometry.alternatingFormEquiv_map (toExteriorPower W k α)
   have hα : alternatingFormEquiv W k (toExteriorPower W k α) = α.ofCovector := by
     simp
-  rw [hα, e.symm.toLinearIsometry_toLinearMap, ← toExteriorPower_pullback] at h
+  have he : e.symm.toLinearIsometry.toLinearMap = e.symm.toLinearMap := by
+    ext x
+    rfl
+  rw [hα, he, ← toExteriorPower_pullback] at h
   simp only [toExteriorPower_apply, LinearEquiv.apply_symm_apply] at h
   ext v
   have hv := DFunLike.congr_fun h (e ∘ v)

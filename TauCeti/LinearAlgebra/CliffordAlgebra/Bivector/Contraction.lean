@@ -36,7 +36,7 @@ public section
 
 namespace TauCeti
 
-open CliffordAlgebra _root_.exteriorPower
+open CliffordAlgebra exteriorPower
 open scoped RealInnerProductSpace
 
 /-- **The commutator of a Clifford two-vector with a generator**: over a commutative ring in which

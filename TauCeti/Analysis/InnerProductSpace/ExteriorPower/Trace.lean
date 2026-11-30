@@ -105,7 +105,7 @@ end OrthonormalBasis
 
 namespace TauCeti
 
-open _root_.exteriorPower
+open exteriorPower
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 

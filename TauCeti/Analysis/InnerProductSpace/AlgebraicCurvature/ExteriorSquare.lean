@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.ExteriorPower.SymmetricProduct.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SymmetricProduct
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.LinearAlgebra.ExteriorPower.Bilinear
 
 /-!
@@ -48,8 +47,6 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.ofBivectorEnd_antisymm_last`,
   `TauCeti.FourTensor.isBivectorSymmetric_ofBivectorEnd_iff`,
   `TauCeti.FourTensor.curvatureEndomorphism_ofBivectorEnd`,
-  `TauCeti.FourTensor.IsBivectorSymmetric.ofBivectorEnd_curvatureEndomorphism`,
-  `TauCeti.FourTensor.IsAlgebraicCurvature.ofBivectorEnd_curvatureEndomorphism`,
   `TauCeti.FourTensor.coe_bivectorSymmetricEquivSelfAdjoint`,
   `TauCeti.FourTensor.coe_bivectorSymmetricEquivSelfAdjoint_symm`,
   `TauCeti.FourTensor.bianchiEndAlternatingMap_apply`,
@@ -58,7 +55,6 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.coe_curvatureEndomorphismEquiv`,
   `TauCeti.FourTensor.coe_curvatureEndomorphismEquiv_symm`,
   `TauCeti.FourTensor.isSymmetric_curvatureEndomorphism_of_swap_pairs`,
-  `TauCeti.FourTensor.isAlgebraicCurvature_ofBivectorEnd_iff`,
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu`,
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu_innerₗ_comp`,
   `TauCeti.FourTensor.curvatureEndomorphism_constantCurvature`,
@@ -216,20 +212,6 @@ theorem ofBivectorEnd_curvatureEndomorphism_of_antisymm {r : FourTensor V}
   refine ext_vec fun u v z w ↦ ?_
   rw [ofBivectorEnd_apply, inner_curvatureEndomorphism_ιMulti_of_antisymm h₁ h₂]
 
-/-- On bivector-symmetric four-tensors, `ofBivectorEnd (curvatureEndomorphism r) = r`. -/
-@[simp]
-theorem IsBivectorSymmetric.ofBivectorEnd_curvatureEndomorphism {r : FourTensor V}
-    (hr : IsBivectorSymmetric r) :
-    ofBivectorEnd (curvatureEndomorphism r) = r :=
-  ofBivectorEnd_curvatureEndomorphism_of_antisymm hr.antisymm_first hr.antisymm_last
-
-/-- On algebraic curvature tensors, `ofBivectorEnd (curvatureEndomorphism r) = r`. -/
-@[simp]
-theorem IsAlgebraicCurvature.ofBivectorEnd_curvatureEndomorphism {r : FourTensor V}
-    (hr : IsAlgebraicCurvature r) :
-    ofBivectorEnd (curvatureEndomorphism r) = r :=
-  hr.isBivectorSymmetric.ofBivectorEnd_curvatureEndomorphism
-
 /-- If a four-tensor is symmetric under pair interchange, its bivector operator is symmetric. -/
 theorem isSymmetric_curvatureEndomorphism_of_swap_pairs {r : FourTensor V}
     (hswap : ∀ u v z w, r ![u, v, z, w] = r ![z, w, u, v]) :
@@ -365,8 +347,9 @@ def curvatureEndomorphismEquiv :
       (mem_algebraicCurvatureEndomorphismSubmodule.mp L.property))⟩
   map_add' r q := Subtype.ext (map_add curvatureEndomorphism r.val q.val)
   map_smul' c r := Subtype.ext (map_smul curvatureEndomorphism c r.val)
-  left_inv r := Subtype.ext
-    (mem_algebraicCurvatureSubmodule.mp r.property).ofBivectorEnd_curvatureEndomorphism
+  left_inv r := Subtype.ext <|
+    have hr := mem_algebraicCurvatureSubmodule.mp r.property
+    ofBivectorEnd_curvatureEndomorphism_of_antisymm hr.antisymm_first hr.antisymm_last
   right_inv L := Subtype.ext (curvatureEndomorphism_ofBivectorEnd L.val)
 
 /-- Evaluation of `curvatureEndomorphismEquiv` is `curvatureEndomorphism`. -/
@@ -556,14 +539,17 @@ theorem map_comp_curvatureEndomorphism_compContinuousLinearMap
         curvatureEndomorphism
           (r.compContinuousLinearMap fun _ ↦ e.toLinearIsometry.toContinuousLinearMap) =
       curvatureEndomorphism r ∘ₗ exteriorPower.map 2 e.toLinearIsometry.toLinearMap := by
+  have hadj : exteriorPower.map 2 e.toLinearIsometry.toLinearMap ∘ₗ
+      LinearMap.adjoint (exteriorPower.map 2 e.toLinearIsometry.toLinearMap) = LinearMap.id :=
+    exteriorPower.linearMap_ext_inner_ιMulti_two fun _ _ z w ↦ by
+      have hzw : exteriorPower.ιMulti ℝ 2 ![z, w] =
+          exteriorPower.map 2 e.toLinearIsometry.toLinearMap
+            (exteriorPower.ιMulti ℝ 2 ![e.symm z, e.symm w]) := by
+        rw [exteriorPower.map_apply_ιMulti_two]; simp
+      rw [LinearMap.comp_apply, hzw, exteriorPower.inner_map_map e.toLinearIsometry,
+        LinearMap.adjoint_inner_left, ← hzw, LinearMap.id_apply]
   rw [e.toLinearIsometry.toContinuousLinearMap.curvatureEndomorphism_compContinuousLinearMap,
-    LinearIsometry.toLinearMap_toContinuousLinearMap, e.toLinearIsometry_toLinearMap,
-    e.adjoint_exteriorPower_map, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc]
-  have hcomp : exteriorPower.map 2 e.toLinearMap ∘ₗ exteriorPower.map 2 e.symm.toLinearMap =
-      LinearMap.id := by
-    rw [← e.exteriorPower_toLinearMap 2, ← e.symm.exteriorPower_toLinearMap 2,
-      ← e.exteriorPower_symm 2]
-    exact LinearMap.ext fun x ↦ by simp
-  rw [hcomp, LinearMap.id_comp]
+    LinearIsometry.toLinearMap_toContinuousLinearMap, ← LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc, hadj, LinearMap.id_comp]
 
 end LinearIsometryEquiv

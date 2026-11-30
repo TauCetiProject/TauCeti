@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Bracket
+import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SymmetricProduct
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Trace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -53,6 +54,8 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
 
 * `TauCeti.bivectorSharp_rankOne_self` and `TauCeti.bivectorSharp_rankOne`: the sharp product of
   rank-one operators on `⋀² V`.
+* `TauCeti.inner_bivectorAd_ιMulti_comm` and `TauCeti.inner_bivectorAd_ιMulti_self_left`:
+  ad-invariance and orthogonality of the bivector Lie bracket.
 * `TauCeti.inner_bivectorSharp_ιMulti` and `TauCeti.inner_bivectorSharp_self_ιMulti`: the sharp
   product as a contraction in an orthonormal basis.
 * `TauCeti.inner_bivectorSharp_self_of_orthonormalBasis`: spectral expansion of `⟪R# ω, ω⟫` in an
@@ -62,8 +65,6 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
 * `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionBilinear` and
   `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionTensor`:
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
-* `LinearMap.IsSymmetric.reactionBilinear_ofBivectorEnd` and
-  `LinearMap.IsSymmetric.reactionTensor_ofBivectorEnd`: the `ofBivectorEnd` reaction identities.
 * `LinearMap.IsSymmetric.inner_bivectorSharp_self_nonneg` and
   `LinearMap.IsSymmetric.inner_bivectorSharp_twoNonneg_add_nonneg`: Hamilton's positivity and
   null-eigenvector inequalities for `R#`.
@@ -171,12 +172,6 @@ theorem inner_bivectorSharp_ιMulti {ι : Type*} [Fintype ι] (b : OrthonormalBa
   simp only [LinearMap.add_apply, inner_add_left]
   ring
 
-end TauCeti
-
-namespace TauCeti
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
 namespace FourTensor
 
 /-- **The product of two bivector operators in coordinates.** Let `R` and `S` be the bivector
@@ -230,45 +225,6 @@ theorem IsBivectorSymmetric.curvatureEndomorphism_reactionTensor {r : FourTensor
   module
 
 end FourTensor
-
-end TauCeti
-
-namespace LinearMap.IsSymmetric
-
-open TauCeti TauCeti.FourTensor
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- **Polarized bivector-operator identity**: for symmetric endomorphisms `R, S` of `⋀[ℝ]^2 V`,
-`reactionBilinear V (ofBivectorEnd R) (ofBivectorEnd S)` equals
-`ofBivectorEnd (R * S + S * R + 2 • TauCeti.bivectorSharp R S)`. -/
-theorem reactionBilinear_ofBivectorEnd {R S : Module.End ℝ (⋀[ℝ]^2 V)}
-    (hR : R.IsSymmetric) (hS : S.IsSymmetric) :
-    reactionBilinear V (ofBivectorEnd R) (ofBivectorEnd S) =
-      ofBivectorEnd (R * S + S * R + (2 : ℝ) • TauCeti.bivectorSharp R S) := by
-  have hr : IsBivectorSymmetric (ofBivectorEnd R) :=
-    isBivectorSymmetric_ofBivectorEnd_iff.mpr hR
-  have hs : IsBivectorSymmetric (ofBivectorEnd S) :=
-    isBivectorSymmetric_ofBivectorEnd_iff.mpr hS
-  refine (hr.reactionBilinear hs).ofBivectorEnd_curvatureEndomorphism.symm.trans ?_
-  rw [hr.curvatureEndomorphism_reactionBilinear hs, curvatureEndomorphism_ofBivectorEnd,
-    curvatureEndomorphism_ofBivectorEnd]
-
-/-- **Bivector-operator identity**
-`Q(ofBivectorEnd R) = ofBivectorEnd (2 • (R * R + TauCeti.bivectorSharp R R))` for any symmetric
-endomorphism `R` of `⋀[ℝ]^2 V`. -/
-theorem reactionTensor_ofBivectorEnd {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : R.IsSymmetric) :
-    reactionTensor (ofBivectorEnd R) =
-      ofBivectorEnd ((2 : ℝ) • (R * R + TauCeti.bivectorSharp R R)) := by
-  rw [← reactionBilinear_self, reactionBilinear_ofBivectorEnd hR hR]
-  congr 1
-  module
-
-end LinearMap.IsSymmetric
-
-namespace TauCeti
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Ad-invariance of the bivector Lie bracket**: `⟪[X, Y], Z⟫ = ⟪X, [Y, Z]⟫`. -/
 theorem inner_bivectorAd_ιMulti_comm (X Y Z : ⋀[ℝ]^2 V) :
@@ -389,10 +345,7 @@ theorem inner_bivectorSharp_self_nonneg {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR 
   let μ := hR.eigenvalues rfl
   rw [inner_bivectorSharp_self_of_orthonormalBasis b μ (fun i ↦ hR.apply_eigenvectorBasis rfl i)]
   refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ ?_)
-  have hμ (k) : 0 ≤ μ k := by
-    have hk := hpos (b k)
-    rwa [hR.apply_eigenvectorBasis rfl k, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      b.orthonormal.1 k, one_pow, mul_one] at hk
+  have hμ (k) : 0 ≤ μ k := ((LinearMap.isPositive_iff R).2 ⟨hR, hpos⟩).nonneg_eigenvalues rfl k
   exact mul_nonneg (mul_nonneg (hμ i) (hμ j)) (sq_nonneg _)
 
 /-- Rotation of an orthonormal pair preserves the trace of any endomorphism on its span. -/
