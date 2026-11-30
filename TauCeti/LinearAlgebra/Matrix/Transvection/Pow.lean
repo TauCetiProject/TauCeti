@@ -5,27 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Matrix.Transvection
-public import Mathlib.Data.ZMod.Defs
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Basic
 
 /-!
 # Powers of transvections and commuting powers in `M₂`
 
 The `m`-th power of the elementary transvection `transvection i j c` is `transvection i j (m * c)`.
 In `M₂(R)`, the transvections `transvection 0 1 a = [[1, a], [0, 1]]` and
-`transvection 1 0 b = [[1, 0], [b, 1]]` commute exactly when `a * b = 0`. Over `𝔽_p` this shows
-that the `m`-th powers of `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` commute exactly when `p ∣ m`,
-so the power commutator identity `[x^m, y^m] = 1` fails in `GL₂(𝔽_p)` for every `m` prime to `p`.
+`transvection 1 0 b = [[1, 0], [b, 1]]` commute exactly when `a * b = 0`. Over a ring of
+characteristic `p` without zero divisors, such as `𝔽_p`, this shows that the `m`-th powers of
+`[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` commute exactly when `p ∣ m`, so the power commutator
+identity `[x^m, y^m] = 1` fails in `GL₂(𝔽_p)` for every `m` prime to `p`.
 
 ## Main results
 
 * `Matrix.transvection_pow`: `transvection i j c ^ m = transvection i j (m * c)`.
 * `Matrix.commute_transvection_fin_two_iff`: `transvection 0 1 a` and `transvection 1 0 b`
   commute exactly when `a * b = 0`.
-* `Matrix.commute_transvection_pow_fin_two_iff_dvd`: over `ZMod p`, the `m`-th powers of
-  `transvection 0 1 1` and `transvection 1 0 1` commute exactly when `p ∣ m`.
+* `Matrix.commute_transvection_pow_fin_two_iff_dvd`: over a ring of characteristic `p` without
+  zero divisors, the `m`-th powers of `transvection 0 1 1` and `transvection 1 0 1` commute
+  exactly when `p ∣ m`.
 
 ## References
 
@@ -60,11 +60,13 @@ theorem commute_transvection_fin_two_iff (a b : R) :
     simp [transvection, add_mul, mul_add, mul_comm b a, h]
     abel
 
-/-- **The power commutator identity fails in `GL₂(𝔽_p)` for exponents prime to `p`**: the
-`m`-th powers of `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]` commute exactly when `p ∣ m`. -/
-theorem commute_transvection_pow_fin_two_iff_dvd (p : ℕ) [Fact p.Prime] (m : ℕ) :
-    Commute (transvection (0 : Fin 2) 1 (1 : ZMod p) ^ m) (transvection 1 0 1 ^ m) ↔ p ∣ m := by
+/-- **The power commutator identity fails in `GL₂(𝔽_p)` for exponents prime to `p`**: over a
+ring of characteristic `p` without zero divisors, the `m`-th powers of `[[1, 1], [0, 1]]` and
+`[[1, 0], [1, 1]]` commute exactly when `p ∣ m`. -/
+theorem commute_transvection_pow_fin_two_iff_dvd [NoZeroDivisors R] (p : ℕ) [CharP R p]
+    (m : ℕ) :
+    Commute (transvection (0 : Fin 2) 1 (1 : R) ^ m) (transvection 1 0 1 ^ m) ↔ p ∣ m := by
   rw [transvection_pow zero_ne_one, transvection_pow one_ne_zero, mul_one,
-    commute_transvection_fin_two_iff, mul_self_eq_zero, ZMod.natCast_eq_zero_iff]
+    commute_transvection_fin_two_iff, mul_self_eq_zero, CharP.cast_eq_zero_iff R p]
 
 end Matrix
