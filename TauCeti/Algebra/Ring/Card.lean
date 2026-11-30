@@ -18,11 +18,19 @@ A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has
 elements (`TauCeti.four_le_enatCard_of_sq_eq_neg_one`): if `-1 = 1` then `0, 1, x, x + 1` are
 distinct, and otherwise `0, 1, -1, i` are. Both hypotheses are needed: `𝔽₃` has no square root
 of `-1`, and `𝔽₂` has no element outside `{0, 1}`.
+
+A root of `t² - t + 1` in a nontrivial ring supplies such an element
+(`TauCeti.ne_zero_and_ne_one_of_sq_sub_add_one`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- In a nontrivial ring, a root of `t² - t + 1` lies outside `{0, 1}`. -/
+theorem ne_zero_and_ne_one_of_sq_sub_add_one {R : Type*} [Ring R] [Nontrivial R] {ζ : R}
+    (hζ : ζ ^ 2 - ζ + 1 = 0) : ζ ≠ 0 ∧ ζ ≠ 1 := by
+  constructor <;> rintro rfl <;> simp at hζ
 
 /-- A nontrivial ring with a square root of `-1` and an element outside `{0, 1}` has at least four
 elements. -/

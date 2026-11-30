@@ -371,11 +371,6 @@ theorem three_nsmul_blochC_of_sq_eq_neg_one {i : F} (hi : i ^ 2 = -1) : 3 • bl
 theorem three_nsmul_blochC_of_charTwo [CharP F 2] : 3 • blochC F = 0 :=
   three_nsmul_blochC_of_sq_eq_neg_one (i := 1) (by rw [one_pow, CharTwo.neg_eq])
 
-/-- A root of `t² - t + 1` lies outside `{0, 1}`. -/
-private theorem ne_zero_and_ne_one_of_sq_sub_add_one {ζ : F} (hζ : ζ ^ 2 - ζ + 1 = 0) :
-    ζ ≠ 0 ∧ ζ ≠ 1 := by
-  constructor <;> rintro rfl <;> simp at hζ
-
 /-- If `ζ` is a root of `t² - t + 1`, then `1 - ζ = ζ⁻¹`, so the universal torsion class is the
 inversion symbol `c = ⟨ζ⟩`. -/
 theorem blochC_eq_preBlochInvSymbol {ζ : F} (hζ : ζ ^ 2 - ζ + 1 = 0) :
