@@ -96,8 +96,8 @@ theorem closure_modelCell {q : ℕ} (i : Fin q) :
         smul_eq_mul, v, modelCellRay_apply, hji, ite_false, ite_true]
       have hle : z.val j ≤ z.val i := hz j
       nlinarith [mul_pos ht hq]
-    · rw [dist_comm, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
-      dsimp only [t]
+    · simp only [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.le,
+        t]
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith [mul_nonneg hε.le (norm_nonneg v)]
 
@@ -149,6 +149,18 @@ theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
 theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin q) :
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
   simp [modelCellNormal, Submodule.coe_inner, inner_sub_right, EuclideanSpace.inner_single_right]
+
+/-- The normal between a label and itself vanishes. -/
+@[simp]
+theorem modelCellNormal_self {q : ℕ} (i : Fin q) : modelCellNormal i i = 0 :=
+  Subtype.ext (sub_self _)
+
+/-- The difference of two distinct coordinate unit vectors has length `√2`. -/
+theorem norm_modelCellNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
+    ‖modelCellNormal i j‖ = Real.sqrt 2 := by
+  apply (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).1
+  rw [Real.sq_sqrt (by norm_num), ← real_inner_self_eq_norm_sq, inner_modelCellNormal]
+  norm_num [modelCellNormal_apply, hij, hij.symm]
 
 /-- A translated model cell is the finite intersection of the open affine half-spaces
 `{z | ⟪z, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`, one for each index `j ≠ i`. -/

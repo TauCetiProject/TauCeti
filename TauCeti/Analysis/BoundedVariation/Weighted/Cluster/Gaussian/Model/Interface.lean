@@ -13,9 +13,34 @@ import TauCeti.Geometry.Euclidean.Volume.Measure
 /-!
 # Faces of canonical Gaussian model cells
 
-The closed face shared by model cells `i` and `j` consists of points where coordinates
-`i` and `j` both achieve the maximum. At points where only these two coordinates tie,
-the two cells agree locally with opposite open half-spaces.
+The closed face `TauCeti.modelInterface q i j` shared by model cells `i` and `j` consists of
+points where coordinates `i` and `j` both achieve the maximum; it is the intersection of the two
+cell closures, also after translation. At points where only these two coordinates tie, the two
+cells agree locally with opposite open half-spaces, and the reduced-boundary interface of the
+model cluster lies in the translated closed face.
+
+The outward unit normal from cell `i` to cell `j` is `TauCeti.modelInterfaceNormal i j`, the
+vector `(e_j - e_i) / √2`. For a third label `k`, the unit conormal of the face `ij` at its tie
+with cell `k` is `TauCeti.modelInterfaceConormal i j k`, the vector `(2 e_k - e_i - e_j) / √6`.
+It lies in the equality hyperplane of the face, and the three conormals around a triple tie sum
+to zero. A triple tie lies in a codimension-two affine subspace, so it has zero
+codimension-one Euclidean Hausdorff measure `μHE[q - 2]`. Consequently almost every point of a
+closed face, for this measure, is a simple tie.
+
+## Main statements
+
+* `TauCeti.modelInterface_eq_closure_inter` and `TauCeti.vadd_modelInterface_eq_closure_inter` —
+  the closed face is the intersection of the two cell closures;
+* `TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simple_tie` — near a simple tie a
+  translated cell is an open affine half-space;
+* `TauCeti.modelCluster_interface_subset_modelInterface` — the reduced-boundary interface lies in
+  the closed face;
+* `TauCeti.norm_modelInterfaceNormal`, `TauCeti.inner_modelInterfaceNormal`,
+  `TauCeti.norm_modelInterfaceConormal`, `TauCeti.inner_modelInterfaceConormal_modelInterfaceNormal`
+  and `TauCeti.modelInterfaceConormal_add_cyclic` — the normal and conormal conventions;
+* `TauCeti.euclideanHausdorffMeasure_model_tripleTie_eq_zero` — triple ties are
+  `μHE[q - 2]`-null;
+* `TauCeti.ae_modelInterface_simple_tie` — almost every point of a closed face is a simple tie.
 
 ## References
 
@@ -141,15 +166,26 @@ The normal is zero when the labels agree. -/
 def modelInterfaceNormal {q : ℕ} (i j : Fin q) : simplexTangent (Fin q) :=
   (Real.sqrt 2)⁻¹ • modelCellNormal i j
 
+/-- The interface normal between a label and itself vanishes. -/
+@[simp]
+theorem modelInterfaceNormal_self {q : ℕ} (i : Fin q) : modelInterfaceNormal i i = 0 := by
+  simp [modelInterfaceNormal]
+
+/-- Pairing with the interface normal measures the gap between the two coordinates. -/
+theorem inner_modelInterfaceNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin q) :
+    ⟪z, modelInterfaceNormal i j⟫ = (Real.sqrt 2)⁻¹ * (z.val j - z.val i) := by
+  rw [modelInterfaceNormal, real_inner_smul_right z (modelCellNormal i j), inner_modelCellNormal]
+
 /-- The normalized model interface normal has length one for distinct labels. -/
 theorem norm_modelInterfaceNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
     ‖modelInterfaceNormal i j‖ = 1 := by
-  have hnorm : ‖modelCellNormal i j‖ = Real.sqrt 2 := by
-    apply (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).1
-    rw [Real.sq_sqrt (by norm_num), ← real_inner_self_eq_norm_sq, inner_modelCellNormal]
-    norm_num [modelCellNormal_apply, hij, hij.symm]
-  rw [modelInterfaceNormal, norm_smul, hnorm, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  exact inv_mul_cancel₀ (by positivity)
+  rw [modelInterfaceNormal, ← norm_modelCellNormal hij]
+  exact norm_smul_inv_norm (modelCellNormal_ne_zero (Ne.symm hij))
+
+/-- The interface normal of distinct labels is nonzero. -/
+theorem modelInterfaceNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
+    modelInterfaceNormal i j ≠ 0 :=
+  norm_ne_zero_iff.mp (by rw [norm_modelInterfaceNormal hij]; exact one_ne_zero)
 
 /-- For three distinct labels, the outward unit conormal of face `ij` at its tie with cell `k`
 is the normalized vector `2 e_k - e_i - e_j` in the equality hyperplane of face `ij`. -/
@@ -179,16 +215,9 @@ theorem inner_modelInterfaceConormal_modelInterfaceNormal {q : ℕ} {i j k : Fin
     (hik : i ≠ k) (hjk : j ≠ k) :
     ⟪modelInterfaceConormal i j k, modelInterfaceNormal i j⟫ = 0 := by
   by_cases hij : i = j
-  · subst j
-    have hzero : modelCellNormal i i = 0 := by
-      apply Subtype.ext
-      simp
-    simp [modelInterfaceNormal, hzero]
-  · unfold modelInterfaceConormal modelInterfaceNormal
-    rw [real_inner_smul_left (modelCellNormal i k + modelCellNormal j k) _ _,
-      real_inner_smul_right _ (modelCellNormal i j) _, inner_add_left,
-      inner_modelCellNormal, inner_modelCellNormal]
-    simp [hij, Ne.symm hij, hik, hjk]
+  · simp [hij]
+  rw [inner_modelInterfaceNormal]
+  simp [modelInterfaceConormal, hij, Ne.symm hij, hik, hjk]
 
 /-- The conormal has length one for three distinct labels. -/
 theorem norm_modelInterfaceConormal {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
@@ -204,8 +233,14 @@ theorem norm_modelInterfaceConormal {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
         rw [inner_modelCellNormal, inner_modelCellNormal]
         norm_num [v, Submodule.coe_add, PiLp.add_apply, modelCellNormal_apply,
           hij, hij.symm, hik, hik.symm, hjk, hjk.symm]
-  rw [modelInterfaceConormal, norm_smul, hv, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  exact inv_mul_cancel₀ (by positivity)
+  have hv0 : v ≠ 0 := norm_ne_zero_iff.mp (by rw [hv]; positivity)
+  rw [modelInterfaceConormal, ← hv]
+  exact norm_smul_inv_norm hv0
+
+/-- The conormal of three distinct labels is nonzero. -/
+theorem modelInterfaceConormal_ne_zero {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
+    (hik : i ≠ k) (hjk : j ≠ k) : modelInterfaceConormal i j k ≠ 0 :=
+  norm_ne_zero_iff.mp (by rw [norm_modelInterfaceConormal hij hik hjk]; exact one_ne_zero)
 
 /-- The three conormals along a common triple tie sum to zero. -/
 theorem modelInterfaceConormal_add_cyclic {q : ℕ} (i j k : Fin q) :
@@ -218,37 +253,26 @@ theorem modelInterfaceConormal_add_cyclic {q : ℕ} (i j k : Fin q) :
     PiLp.zero_apply]
   ring
 
-private theorem inner_eq_zero_of_tripleTie {q : ℕ} {z : simplexTangent (Fin q)}
-    {i j k : Fin q} (h₁ : z.val i = z.val j) (h₂ : z.val i = z.val k) :
-    ⟪z, modelInterfaceNormal i j⟫ = 0 ∧ ⟪z, modelInterfaceConormal i j k⟫ = 0 := by
-  constructor
-  · unfold modelInterfaceNormal
-    rw [real_inner_smul_right z (modelCellNormal i j) _, inner_modelCellNormal, h₁, sub_self,
-      mul_zero]
-  · rw [inner_modelInterfaceConormal, ← h₁, ← h₂, sub_self, add_zero, mul_zero]
-
 private theorem dimH_model_tripleTie_le {q : ℕ}
     (x : simplexTangent (Fin q)) {i j k : Fin q} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     dimH {z : simplexTangent (Fin q) |
       (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k} ≤ (↑(q - 3 : ℕ) : ℝ≥0∞) := by
-  let n := modelInterfaceNormal i j
-  let v := modelInterfaceConormal i j k
-  have hn : n ≠ 0 := by
-    intro h
-    have hh : ‖n‖ = 1 := norm_modelInterfaceNormal hij
-    simp [h] at hh
-  have hv : v ≠ 0 := by
-    intro h
-    have hh : ‖v‖ = 1 := norm_modelInterfaceConormal hij hik hjk
-    simp [h] at hh
-  have h := dimH_orthogonal_two_le hn hv
-    (inner_modelInterfaceConormal_modelInterfaceNormal hik hjk) x
+  have hli : LinearIndependent ℝ ![modelCellNormal i j, modelCellNormal i k] := by
+    refine LinearIndependent.pair_iff.2 fun s t hst ↦ ⟨?_, ?_⟩
+    · simpa [modelCellNormal_apply, hij.symm, hjk] using
+        congrArg (fun z : simplexTangent (Fin q) ↦ z.val j) hst
+    · simpa [modelCellNormal_apply, hik.symm, hjk.symm] using
+        congrArg (fun z : simplexTangent (Fin q) ↦ z.val k) hst
   have hsub : {z : simplexTangent (Fin q) |
       (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k} ⊆
-      {z | ⟪z - x, n⟫ = 0 ∧ ⟪z - x, v⟫ = 0} :=
-    fun _ hz ↦ inner_eq_zero_of_tripleTie hz.1 hz.2
-  exact (dimH_mono hsub).trans
-    (by simpa only [finrank_simplexTangent, Fintype.card_fin, Nat.sub_sub] using h)
+      {z | ∀ l, ⟪z - x, ![modelCellNormal i j, modelCellNormal i k] l⟫ = 0} := by
+    rintro z ⟨h₁, h₂⟩
+    refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+    · exact (inner_modelCellNormal _ i j).trans (sub_eq_zero.2 h₁.symm)
+    · exact (inner_modelCellNormal _ i k).trans (sub_eq_zero.2 h₂.symm)
+  exact (dimH_mono hsub).trans (by
+    simpa only [finrank_simplexTangent, Fintype.card_fin, Nat.sub_sub] using
+      dimH_setOf_forall_inner_sub_eq_zero_le hli x)
 
 /-- The locus where three specified translated coordinates tie has zero codimension-one
 Hausdorff measure. The inequalities defining the triple face are immaterial for nullity. -/
