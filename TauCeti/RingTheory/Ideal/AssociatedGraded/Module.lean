@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.GradedModule
-public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The associated graded module of an ideal-adic filtration
@@ -28,23 +26,37 @@ finite `R`-module (for instance when `M` is finite over `R` or when `M ⧸ I M` 
 ## Main definitions
 
 * `Ideal.GradedModulePiece I M n`: the degree-`n` piece `I ^ n M ⧸ I (I ^ n M)`.
+* `Ideal.filteredSMul I M i j`: the bilinear scalar multiplication
+  `I ^ i × I ^ j M → I ^ (i + j) M` on the unquotiented filtration steps.
 * `Ideal.AssociatedGradedModule I M`: the direct sum `⨁ n, I.GradedModulePiece M n`, equipped
   with its `I.AssociatedGraded`-module structure.
 * `Ideal.AssociatedGradedModule.mk I M n`: the `R`-linear map sending `x ∈ I ^ n M` to its class in
   degree `n`.
+* `Ideal.AssociatedGradedModule.pieceZeroEquiv` and `Ideal.AssociatedGradedModule.pieceEquiv`:
+  canonical equivalences identifying degree `0` with `M ⧸ I M` and degree `n` with
+  `I ^ n M ⧸ I ^ (n + 1) M`.
 
 ## Main results
 
 * `Ideal.gradedModulePiece_mk_eq_zero_iff`: the class of `x ∈ I ^ n M` vanishes iff
   `x ∈ I ^ (n + 1) M`.
 * `Ideal.AssociatedGradedModule.mk_smul_mk`: the action rule `[r]_m • [x]_n = [r • x]_(m + n)`.
-* `Ideal.AssociatedGradedModule.moduleFinite_of_quotient`: if `M ⧸ I M` is a finite `R`-module,
-  then `gr_I(M)` is finitely generated over `gr_I(R)`.
+* `Ideal.AssociatedGradedModule.span_image_of_eq_top`: a degree-zero spanning family generates
+  `gr_I(M)` over `gr_I(R)`.
+* `Ideal.AssociatedGradedModule.moduleFinite_of_finite_quotient`: if `M ⧸ I M` is a finite
+  `R`-module, then `gr_I(M)` is finitely generated over `gr_I(R)`.
 
 ## References
 
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * The Stacks Project, [Tag 00K1](https://stacks.math.columbia.edu/tag/00K1).
+
+## Implementation notes
+
+The graded scalar action and module axioms closely follow
+`TauCeti.RingTheory.Ideal.AssociatedGraded`, adapting the construction of `Ideal.gradedMul` and its
+quotient (`gradedPreMul_ker_left`, `gradedPreMul_ker_right`) and coherence (`gradedOne_mul`,
+`gradedMul_assoc`, `gradedAlgebraMap₀_mul`) proofs to modules.
 -/
 
 public section
@@ -76,18 +88,27 @@ theorem gradedModulePiece_mk_eq_zero_iff {n : ℕ} (x : ↥(I ^ n • (⊤ : Sub
       (x : M) ∈ I ^ (n + 1) • (⊤ : Submodule R M) := by
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff, pow_succ', Submodule.mul_smul]
 
-private noncomputable def filteredSMul (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
-    (i j : ℕ) :
+variable (I M) in
+/-- The bilinear scalar multiplication `I ^ i × I ^ j M → I ^ (i + j) M` induced by the
+`R`-action on `M`. -/
+noncomputable def filteredSMul (i j : ℕ) :
     ↥(I ^ i) →ₗ[R] ↥(I ^ j • (⊤ : Submodule R M)) →ₗ[R]
       ↥(I ^ (i + j) • (⊤ : Submodule R M)) :=
-  LinearMap.mk₂ R
-    (fun r x ↦ ⟨(r : R) • (x : M), by
-      rw [pow_add, Submodule.mul_smul]
-      exact Submodule.smul_mem_smul r.property x.property⟩)
-    (fun _ _ _ ↦ Subtype.ext (add_smul _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (smul_assoc _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (smul_add _ _ _))
-    (fun _ _ _ ↦ Subtype.ext (smul_comm _ _ _))
+  ((LinearMap.lsmul R M).domRestrict₁₂ (I ^ i)
+      (I ^ j • (⊤ : Submodule R M))).codRestrict₂
+    (I ^ (i + j) • (⊤ : Submodule R M)).subtype (Submodule.injective_subtype _)
+    fun r x ↦ by
+      rw [Submodule.range_subtype, LinearMap.domRestrict₁₂_apply, LinearMap.lsmul_apply,
+        pow_add, Submodule.mul_smul]
+      exact Submodule.smul_mem_smul r.property x.property
+
+/-- On elements, `filteredSMul` is the `R`-scalar action on `M`. -/
+@[simp]
+theorem filteredSMul_apply (i j : ℕ) (r : ↥(I ^ i)) (x : ↥(I ^ j • (⊤ : Submodule R M))) :
+    ((filteredSMul I M i j r x : ↥(I ^ (i + j) • (⊤ : Submodule R M))) : M) =
+      (r : R) • (x : M) := by
+  rw [← Submodule.subtype_apply, filteredSMul, LinearMap.codRestrict₂_apply]
+  rfl
 
 private noncomputable def gradedPreSMul (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (i j : ℕ) :
@@ -101,7 +122,7 @@ private theorem gradedPreSMul_apply (i j : ℕ) (r : ↥(I ^ i))
         rw [pow_add, Submodule.mul_smul]
         exact Submodule.smul_mem_smul r.property x.property⟩ :
           ↥(I ^ (i + j) • (⊤ : Submodule R M))) :=
-  rfl
+  congrArg Submodule.Quotient.mk (Subtype.ext (filteredSMul_apply i j r x))
 
 private theorem gradedPreSMul_ker_left (i j : ℕ) :
     Submodule.comap (I ^ i).subtype (I ^ (i + 1)) ≤ (gradedPreSMul I M i j).ker := by
@@ -183,7 +204,7 @@ private theorem gradedMul_smul (i j k : ℕ) (r : I.GradedPiece i) (s : I.Graded
   induction r using Submodule.Quotient.induction_on with | _ r =>
   induction s using Submodule.Quotient.induction_on with | _ s =>
   induction x using Submodule.Quotient.induction_on with | _ x =>
-  rw [gradedMul_mk, gradedSMul_mk, gradedSMul_mk j k s x]
+  rw [gradedMul_mk, gradedSMul_mk j k s x]
   conv_rhs => rw [gradedSMul_mk]
   exact gradedSMul_mk_eq_cast (Nat.add_assoc i j k) _ x _ (mul_smul (r : R) (s : R) (x : M))
 
@@ -211,6 +232,7 @@ noncomputable instance gradedGmodule :
   one_smul := fun ⟨k, x⟩ ↦ by
     apply Sigma.ext (Nat.zero_add k)
     apply heq_of_cast_eq (congrArg (I.GradedModulePiece M) (Nat.zero_add k))
+    -- Expose the `GOne` and `GSMul` fields as the named homogeneous operations.
     change cast _ (gradedSMul I M 0 k (gradedOne I) x) = x
     rw [gradedOne_smul, cast_cast, cast_eq]
   mul_smul := fun ⟨i, r⟩ ⟨j, s⟩ ⟨k, x⟩ ↦ by
@@ -279,9 +301,8 @@ theorem mk_smul_mk {m n : ℕ} (r : ↥(I ^ m)) (x : ↥(I ^ n • (⊤ : Submod
         rw [pow_add, Submodule.mul_smul]
         exact Submodule.smul_mem_smul r.property x.property⟩ := by
   rw [AssociatedGraded.mk_apply, mk_apply, DirectSum.Gmodule.of_smul_of, gradedGSMul_smul,
-    gradedSMul_mk]
-  change DirectSum.of (I.GradedModulePiece M) (m + n) _ = _
-  rw [mk_apply]
+    gradedSMul_mk, mk_apply]
+  rfl
 
 /-- Degree-zero pieces of `gr_I(M)` are canonically `R`-linearly equivalent to `M ⧸ I • ⊤`. -/
 noncomputable def pieceZeroEquiv : I.GradedModulePiece M 0 ≃ₗ[R] M ⧸ (I • (⊤ : Submodule R M)) :=
@@ -296,78 +317,100 @@ noncomputable def pieceZeroEquiv : I.GradedModulePiece M 0 ≃ₗ[R] M ⧸ (I �
       rintro ⟨y, hy, rfl⟩
       simpa [pow_zero, one_smul] using hy)
 
+/-- On quotient representatives, `pieceZeroEquiv` sends the class of `x ∈ I ^ 0 M` to the class
+of `(x : M)`. -/
+@[simp]
+theorem pieceZeroEquiv_mk (x : ↥(I ^ 0 • (⊤ : Submodule R M))) :
+    pieceZeroEquiv (Submodule.Quotient.mk x) = Submodule.Quotient.mk (x : M) := by
+  simp [pieceZeroEquiv]
+
+/-- The inverse of `pieceZeroEquiv` sends the class of `x : M` to the class of `x` in degree
+zero. -/
+@[simp]
+theorem pieceZeroEquiv_symm_mk (x : M) :
+    (pieceZeroEquiv (I := I) (M := M)).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨x, by rw [pow_zero, one_smul]; exact Submodule.mem_top⟩ := by
+  rw [LinearEquiv.symm_apply_eq, pieceZeroEquiv_mk]
+
+/-- In arbitrary degree `n`, `I.GradedModulePiece M n` is canonically `R`-linearly equivalent to
+`I ^ n M ⧸ I ^ (n + 1) M`. -/
+noncomputable def pieceEquiv (n : ℕ) :
+    I.GradedModulePiece M n ≃ₗ[R]
+      ↥(I ^ n • (⊤ : Submodule R M)) ⧸
+        (I ^ (n + 1) • (⊤ : Submodule R M)).comap (I ^ n • (⊤ : Submodule R M)).subtype :=
+  Submodule.quotEquivOfEq _ _ (by rw [pow_succ', Submodule.mul_smul, Submodule.comap_subtype_smul])
+
+/-- On quotient representatives, `pieceEquiv` preserves the representative. -/
+@[simp]
+theorem pieceEquiv_mk {n : ℕ} (x : ↥(I ^ n • (⊤ : Submodule R M))) :
+    pieceEquiv (I := I) (M := M) n (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := by
+  simp [pieceEquiv]
+
+/-- The inverse of `pieceEquiv` preserves the representative. -/
+@[simp]
+theorem pieceEquiv_symm_mk {n : ℕ} (x : ↥(I ^ n • (⊤ : Submodule R M))) :
+    (pieceEquiv (I := I) (M := M) n).symm (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, pieceEquiv_mk]
+
 private theorem mk_zero_mem_span (s₀ : Set (I.GradedModulePiece M 0))
     (hs₀ : Submodule.span R s₀ = ⊤) (z : M) :
     mk I M 0 ⟨z, by rw [pow_zero, one_smul]; exact Submodule.mem_top⟩ ∈
       Submodule.span I.AssociatedGraded ((DirectSum.of (I.GradedModulePiece M) 0) '' s₀) := by
-  have hof (q₀ : I.GradedModulePiece M 0) : DirectSum.of (I.GradedModulePiece M) 0 q₀ ∈
-      Submodule.span I.AssociatedGraded ((DirectSum.of (I.GradedModulePiece M) 0) '' s₀) := by
-    have hq₀ : q₀ ∈ Submodule.span R s₀ := by rw [hs₀]; exact Submodule.mem_top
-    induction hq₀ using Submodule.span_induction with
-    | mem u hu => exact Submodule.subset_span (Set.mem_image_of_mem _ hu)
-    | zero => simp
-    | add u v _ _ hu hv => simpa only [map_add] using add_mem hu hv
-    | smul c u _ hu =>
-      have hsm := Submodule.smul_mem
-        (Submodule.span I.AssociatedGraded ((DirectSum.of (I.GradedModulePiece M) 0) '' s₀))
-        (algebraMap R I.AssociatedGraded c) hu
-      rwa [algebraMap_smul, ← DirectSum.lof_eq_of R, ← map_smul, DirectSum.lof_eq_of R] at hsm
-  rw [mk_apply]
-  exact hof _
+  rw [mk_apply, ← DirectSum.lof_eq_of R]
+  have hz : Submodule.Quotient.mk ⟨z, by rw [pow_zero, one_smul]; exact Submodule.mem_top⟩ ∈
+      Submodule.span R s₀ := hs₀ ▸ Submodule.mem_top
+  have hfun : (DirectSum.lof R ℕ (I.GradedModulePiece M) 0 :
+      I.GradedModulePiece M 0 → I.AssociatedGradedModule M) = DirectSum.of _ 0 :=
+    funext fun x ↦ by rw [DirectSum.lof_eq_of R]
+  refine Submodule.span_le_restrictScalars R I.AssociatedGraded _ ?_
+  rw [← hfun]
+  exact Submodule.apply_mem_span_image_of_mem_span _ hz
 
 private theorem mk_mem_span (s₀ : Set (I.GradedModulePiece M 0))
     (hs₀ : Submodule.span R s₀ = ⊤) (n : ℕ) (x : ↥(I ^ n • (⊤ : Submodule R M))) :
     mk I M n x ∈
       Submodule.span I.AssociatedGraded ((DirectSum.of (I.GradedModulePiece M) 0) '' s₀) := by
   obtain ⟨x, hx⟩ := x
-  rw [Ideal.pow_smul_eq_span_prod_smul] at hx
-  induction hx using Submodule.span_induction with
-  | mem _ hgen =>
-    obtain ⟨a, ha, z, -, rfl⟩ := hgen
-    have hprod : ∏ i : Fin n, a i ∈ I ^ n := by
-      simpa using Ideal.prod_mem_prod (s := Finset.univ) (I := fun _ ↦ I) fun i _ ↦ ha i
-    have hsm : AssociatedGraded.mk I n ⟨∏ i, a i, hprod⟩ •
+  induction hx using Submodule.smul_induction_on' with
+  | smul r hr z _ =>
+    have hsm : AssociatedGraded.mk I n ⟨r, hr⟩ •
         mk I M 0 ⟨z, by rw [pow_zero, one_smul]; exact Submodule.mem_top⟩ =
-        mk I M n ⟨(∏ i, a i) • z, Submodule.smul_mem_smul hprod Submodule.mem_top⟩ := by
+        mk I M n ⟨r • z, Submodule.smul_mem_smul hr Submodule.mem_top⟩ := by
       rw [mk_smul_mk, mk_congr (Nat.add_zero n)]
     exact hsm ▸ Submodule.smul_mem _ _ (mk_zero_mem_span s₀ hs₀ z)
-  | zero =>
-    rw [show (⟨0, Submodule.zero_mem _⟩ : ↥(I ^ n • (⊤ : Submodule R M))) = 0 from rfl, map_zero]
-    exact Submodule.zero_mem _
-  | add u v hu hv ihu ihv =>
-    have hu' : u ∈ I ^ n • (⊤ : Submodule R M) := by rwa [Ideal.pow_smul_eq_span_prod_smul]
-    have hv' : v ∈ I ^ n • (⊤ : Submodule R M) := by rwa [Ideal.pow_smul_eq_span_prod_smul]
-    have had : (⟨u + v, add_mem hu' hv'⟩ : ↥(I ^ n • (⊤ : Submodule R M))) =
-        ⟨u, hu'⟩ + ⟨v, hv'⟩ := rfl
-    rw [had, map_add]
-    exact add_mem (ihu hu') (ihv hv')
-  | smul c u hu ihu =>
-    have hu' : u ∈ I ^ n • (⊤ : Submodule R M) := by rwa [Ideal.pow_smul_eq_span_prod_smul]
-    have hsm : (⟨c • u, Submodule.smul_mem _ c hu'⟩ : ↥(I ^ n • (⊤ : Submodule R M))) =
-        c • ⟨u, hu'⟩ := rfl
-    rw [hsm, map_smul, ← algebraMap_smul I.AssociatedGraded c]
-    exact Submodule.smul_mem _ _ (ihu hu')
+  | add u hu v hv ihu ihv =>
+    have hadd : mk I M n ⟨u + v, add_mem hu hv⟩ =
+        mk I M n ⟨u, hu⟩ + mk I M n ⟨v, hv⟩ :=
+      (congrArg (mk I M n) (Subtype.ext (Submodule.coe_add ⟨u, hu⟩ ⟨v, hv⟩))).trans
+        (map_add (mk I M n) ⟨u, hu⟩ ⟨v, hv⟩)
+    exact hadd ▸ add_mem ihu ihv
 
-/-- If `M ⧸ I • ⊤` is a finite `R`-module, then `gr_I(M)` is finitely generated as a module over
-`gr_I(R)` (generated in degree zero). -/
-theorem moduleFinite_of_quotient [Module.Finite R (M ⧸ (I • (⊤ : Submodule R M)))] :
-    Module.Finite I.AssociatedGraded (I.AssociatedGradedModule M) := by
-  classical
-  have hfg₀ : (⊤ : Submodule R (I.GradedModulePiece M 0)).FG :=
-    (Module.Finite.equiv (pieceZeroEquiv (I := I) (M := M)).symm).fg_top
-  obtain ⟨s₀, hs₀⟩ := hfg₀
-  let s : Finset (I.AssociatedGradedModule M) :=
-    s₀.image (DirectSum.of (I.GradedModulePiece M) 0)
-  refine Module.finite_def.mpr ⟨s, eq_top_iff.mpr fun g hg ↦ ?_⟩
-  clear hg
-  rw [Finset.coe_image]
+/-- If `s₀` spans the degree-zero piece `I.GradedModulePiece M 0` over `R`, then its image in
+`gr_I(M)` spans `gr_I(M)` over `gr_I(R)`. -/
+theorem span_image_of_eq_top (s₀ : Set (I.GradedModulePiece M 0))
+    (hs₀ : Submodule.span R s₀ = ⊤) :
+    Submodule.span I.AssociatedGraded ((DirectSum.of (I.GradedModulePiece M) 0) '' s₀) = ⊤ := by
+  rw [eq_top_iff]
+  rintro g -
   induction g using DirectSum.induction_on with
   | zero => exact Submodule.zero_mem _
   | of n q =>
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     rw [← mk_apply]
-    exact mk_mem_span (s₀ : Set _) hs₀ n x
+    exact mk_mem_span s₀ hs₀ n x
   | add g₁ g₂ ih₁ ih₂ => exact add_mem ih₁ ih₂
+
+/-- If `M ⧸ I • ⊤` is a finite `R`-module, then `gr_I(M)` is finitely generated as a module over
+`gr_I(R)` (generated in degree zero). -/
+theorem moduleFinite_of_finite_quotient [Module.Finite R (M ⧸ (I • (⊤ : Submodule R M)))] :
+    Module.Finite I.AssociatedGraded (I.AssociatedGradedModule M) := by
+  classical
+  have hfg₀ : (⊤ : Submodule R (I.GradedModulePiece M 0)).FG :=
+    (Module.Finite.equiv (pieceZeroEquiv (I := I) (M := M)).symm).fg_top
+  obtain ⟨s₀, hs₀⟩ := hfg₀
+  refine Module.finite_def.mpr ⟨s₀.image (DirectSum.of (I.GradedModulePiece M) 0), ?_⟩
+  rw [Finset.coe_image]
+  exact span_image_of_eq_top (I := I) (M := M) (s₀ : Set _) hs₀
 
 end AssociatedGradedModule
 

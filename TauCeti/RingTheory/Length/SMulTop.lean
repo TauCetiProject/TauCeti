@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
 import TauCeti.RingTheory.Length
@@ -37,16 +38,20 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   `N ⧸ I • N` and `M ⧸ N`.
 * `TauCeti.length_quotient_smul_top_congr`: the length of `M ⧸ I • M` is a linear-equivalence
   invariant.
+* `TauCeti.length_quotient_map_smul_top_of_surjective` and
+  `TauCeti.length_quotient_map_quotientAnnihilator_smul_top`: changing scalars along a surjective
+  algebra map preserves the length of `M ⧸ I • M`.
 * `TauCeti.length_quotient_pi`: the length of `(∀ i, M i) ⧸ ∏ i, p i` is the sum of the lengths
   of the `M i ⧸ p i`.
 * `TauCeti.length_pi_quotient_smul_top`: the length of `(∀ i, M i) ⧸ I • ⊤` is the sum of the
   lengths of the `M i ⧸ I • ⊤`.
 * `Ideal.length_quotient_pow_succ_smul_top`: the length of the next adic truncation is the sum of
   the current truncation length and the graded-piece length.
-* `Ideal.isFiniteLength_smul_top_quotient_smul_top` and
-  `Ideal.isFiniteLength_quotient_pow_smul_top`: finite colength of `IM` implies finite length of
-  `(JM)/I(JM)` for finitely generated `J`, and finite colength of all powers of finitely generated
-  `I`.
+* `Ideal.isFiniteLength_smul_top_quotient_smul_top`,
+  `Ideal.isFiniteLength_quotient_smul_top_of_surjective`, and
+  `Ideal.isFiniteLength_quotient_pow_smul_top`: preservation of finite colength under generators,
+  surjective maps, and powers of finitely generated ideals.
+* `Ideal.length_quotient_pow_exact_eq`: exact-sequence splitting of the length of `M₂ ⧸ I ^ m M₂`.
 * `TauCeti.length_quotient_tensor`: the length of `(A ⧸ I) ⊗[A] M` over `A ⧸ I` is the length of
   `M ⧸ I • M` over `A`.
 * `TauCeti.rankAtStalk_quotient_tensor_eq_length`: for a maximal ideal `I` and `M` killed by `I`,
@@ -78,6 +83,34 @@ theorem length_quotient_smul_top_congr {N : Type*} [AddCommGroup N] [Module A N]
   rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
 
 end Ring
+
+/-- For a surjective algebra map `R →+* A` and a compatible `A`-module `M`, the `A`-length of
+`M ⧸ (I.map (algebraMap R A) • ⊤)` equals the `R`-length of `M ⧸ I • ⊤`. -/
+theorem length_quotient_map_smul_top_of_surjective {R A M : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (hsurj : Function.Surjective (algebraMap R A)) (I : Ideal R) :
+    Module.length A (M ⧸ (I.map (algebraMap R A) • (⊤ : Submodule A M))) =
+      Module.length R (M ⧸ (I • (⊤ : Submodule R M))) := by
+  have hsmul : (I • (⊤ : Submodule R M)) =
+      (I.map (algebraMap R A) • (⊤ : Submodule A M)).restrictScalars R := by
+    rw [Submodule.restrictScalars_map_smul_eq, Submodule.restrictScalars_top]
+  rw [← Module.length_eq_of_surjective (S := R) (R := A) hsurj,
+    (Submodule.quotEquivOfEqRestrictScalars _ _ hsmul).symm.length_eq]
+
+/-- For any `R`-module `M`, the length of `M ⧸ (I.map π • ⊤)` over `R ⧸ Module.annihilator R M`
+equals the length of `M ⧸ I • ⊤` over `R`. -/
+theorem length_quotient_map_quotientAnnihilator_smul_top {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (I : Ideal R) :
+    let A := R ⧸ Module.annihilator R M
+    let _ : Module A M := Module.quotientAnnihilator (R := R) (M := M)
+    Module.length A (M ⧸ (I.map (Ideal.Quotient.mk (Module.annihilator R M)) •
+        (⊤ : Submodule A M))) =
+      Module.length R (M ⧸ (I • (⊤ : Submodule R M))) := by
+  dsimp only
+  let _ : Module (R ⧸ Module.annihilator R M) M := Module.quotientAnnihilator (R := R) (M := M)
+  have _ : IsScalarTower R (R ⧸ Module.annihilator R M) M :=
+    (Module.isTorsionBySet_annihilator R M).isScalarTower
+  exact length_quotient_map_smul_top_of_surjective Ideal.Quotient.mk_surjective I
 
 /-- Over a finite product, the length of the quotient by a product of submodules is the sum of the
 lengths of the quotients of the factors. -/
@@ -133,7 +166,43 @@ end TauCeti
 
 namespace Ideal
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R : Type*} [CommRing R]
+
+/-- If `M₁ / I M₁` has finite length and `g : M₁ →ₗ[R] M₂` is surjective, then `M₂ / I M₂` has
+finite length. -/
+theorem isFiniteLength_quotient_smul_top_of_surjective (I : Ideal R)
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    {g : M₁ →ₗ[R] M₂} (hg : Function.Surjective g)
+    (hM₁ : IsFiniteLength R (M₁ ⧸ (I • (⊤ : Submodule R M₁)))) :
+    IsFiniteLength R (M₂ ⧸ (I • (⊤ : Submodule R M₂))) :=
+  hM₁.of_surjective (Submodule.mapQ_surjective _ _ g (Submodule.smul_top_le_comap_smul_top I g) hg)
+
+/-- Given `M₁ →[f] M₂ →[g] M₃` exact at `M₂` with `g` surjective, the length of `M₂ / I ^ m M₂`
+splits as the length of `(range f) / ((I ^ m M₂) ∩ range f)` plus the length of
+`M₃ / I ^ m M₃`. -/
+theorem length_quotient_pow_exact_eq (I : Ideal R)
+    {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₃] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hg : Function.Surjective g) (hex : Function.Exact f g) (m : ℕ) :
+    Module.length R (M₂ ⧸ (I ^ m • (⊤ : Submodule R M₂))) =
+      Module.length R (↥(LinearMap.range f) ⧸
+          (I ^ m • (⊤ : Submodule R M₂)).comap (LinearMap.range f).subtype) +
+        Module.length R (M₃ ⧸ (I ^ m • (⊤ : Submodule R M₃))) := by
+  let P : Submodule R M₂ := I ^ m • (⊤ : Submodule R M₂)
+  let N : Submodule R M₂ := LinearMap.range f
+  have hker : LinearMap.ker ((I ^ m • (⊤ : Submodule R M₃)).mkQ.comp g) = P ⊔ N := by
+    rw [LinearMap.ker_comp, Submodule.ker_mkQ,
+      Submodule.comap_smul_top_of_surjective _ g hg, hex.linearMap_ker_eq]
+  have hsurj : Function.Surjective ((I ^ m • (⊤ : Submodule R M₃)).mkQ.comp g) :=
+    (Submodule.mkQ_surjective _).comp hg
+  have heq : Module.length R (M₂ ⧸ (P ⊔ N)) =
+      Module.length R (M₃ ⧸ (I ^ m • (⊤ : Submodule R M₃))) :=
+    ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+      (LinearMap.quotKerEquivOfSurjective _ hsurj)).length_eq
+  rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup N P,
+    TauCeti.length_map_mkQ N P, heq]
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- If `M / IM` has finite length and `J` is finitely generated, then `JM / I(JM)` has finite
 length. In particular this applies to `J = I ^ n` when `I` is finitely generated. -/
@@ -159,8 +228,7 @@ theorem isFiniteLength_smul_top_quotient_smul_top (I : Ideal R) {J : Ideal R} (h
     rw [← LinearMap.range_eq_top]
     dsimp only [g]
     rw [LinearMap.range_codRestrict, hrange, Submodule.comap_subtype_self]
-  exact hfin.of_surjective (Submodule.mapQ_surjective _ _ g
-    (Submodule.smul_top_le_comap_smul_top I g) hf)
+  exact I.isFiniteLength_quotient_smul_top_of_surjective hf hfin
 
 /-- The length of `M / I ^ (n + 1) M` is the length of the degree-`n` adic graded piece plus
 that of `M / I ^ n M`, also when these lengths are infinite. -/

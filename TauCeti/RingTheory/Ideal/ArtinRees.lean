@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+public import Mathlib.RingTheory.Length
 
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.SMulTop
 
 /-!
 # Consequences of the Artin–Rees lemma for `I`-adic filtrations
@@ -57,6 +60,11 @@ the Huber development that consumes it.
   form used to compare natural topologies of finite modules over Huber rings.
 * `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
   ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
+* `Ideal.comap_pow_smul_top_le_of_artinRees`,
+  `Ideal.isFiniteLength_quotient_smul_top_of_injective`, and
+  `Ideal.length_quotient_pow_squeeze_of_exact`: Artin–Rees containment for induced filtrations,
+  preservation of finite colength under injections into finite modules, and exact-sequence
+  squeezing of `I`-adic truncation lengths.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
@@ -238,6 +246,109 @@ theorem exists_mkQ_comp_eq_factorPow_comp [IsNoetherianRing R] [Module.Finite R 
     (LinearMap.apply_mem_smul_top_of_mem_smul_top hc x)]
 
 end Hom
+
+section Length
+
+/-- Given an Artin–Rees shift `k` for `I` and `N : Submodule R M`, for every `m ≥ k` the
+preimage of `I ^ m M` in `N` is contained in `I ^ (m - k) N`. -/
+theorem comap_pow_smul_top_le_of_artinRees (I : Ideal R) (N : Submodule R M) {k : ℕ}
+    (hk : ∀ m ≥ k, I ^ m • (⊤ : Submodule R M) ⊓ N =
+      I ^ (m - k) • (I ^ k • (⊤ : Submodule R M) ⊓ N))
+    {m : ℕ} (hm : k ≤ m) :
+    (I ^ m • (⊤ : Submodule R M)).comap N.subtype ≤ I ^ (m - k) • (⊤ : Submodule R N) := by
+  intro x hx
+  have hinf : (x : M) ∈ I ^ m • (⊤ : Submodule R M) ⊓ N := ⟨hx, x.property⟩
+  rw [hk m hm] at hinf
+  exact (Submodule.mem_smul_top_iff _ N x).mpr (Submodule.smul_mono le_rfl inf_le_right hinf)
+
+private theorem isFiniteLength_quotient_smul_top_of_artinRees (I : Ideal R)
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    {f : M₁ →ₗ[R] M₂} (hf : Function.Injective f) (hI : I.FG)
+    (hM₂ : IsFiniteLength R (M₂ ⧸ (I • (⊤ : Submodule R M₂))))
+    {k : ℕ} (hk : ∀ m ≥ k, I ^ m • (⊤ : Submodule R M₂) ⊓ LinearMap.range f =
+      I ^ (m - k) • (I ^ k • (⊤ : Submodule R M₂) ⊓ LinearMap.range f)) :
+    IsFiniteLength R (M₁ ⧸ (I • (⊤ : Submodule R M₁))) := by
+  let N := LinearMap.range f
+  have hcomap : (I ^ (1 + k) • (⊤ : Submodule R M₂)).comap N.subtype ≤
+      (I • (⊤ : Submodule R N)) := by
+    simpa [Nat.add_sub_cancel, pow_one] using
+      I.comap_pow_smul_top_le_of_artinRees N hk (Nat.le_add_left k 1)
+  have hfin_pow : Module.length R (M₂ ⧸ (I ^ (1 + k) • (⊤ : Submodule R M₂))) ≠ ⊤ :=
+    Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM₂ (1 + k))
+  have hfin_map : Module.length R (N.map (I ^ (1 + k) • (⊤ : Submodule R M₂)).mkQ) ≠ ⊤ :=
+    ne_top_of_le_ne_top hfin_pow
+      (Module.length_le_of_injective _ (Submodule.injective_subtype _))
+  have hfin_N : Module.length R (↥N ⧸ (I • (⊤ : Submodule R N))) ≠ ⊤ := by
+    refine ne_top_of_le_ne_top hfin_map ?_
+    rw [TauCeti.length_map_mkQ]
+    exact TauCeti.length_quotient_anti hcomap
+  refine Module.length_ne_top_iff.mp ?_
+  rwa [TauCeti.length_quotient_smul_top_congr (LinearEquiv.ofInjective f hf) I]
+
+omit [AddCommGroup M] [Module R M] in
+/-- If `f : M₁ →ₗ[R] M₂` is injective into a finite module `M₂` over a noetherian ring `R`, and
+`M₂ / I M₂` has finite length, then `M₁ / I M₁` has finite length. -/
+theorem isFiniteLength_quotient_smul_top_of_injective [IsNoetherianRing R] (I : Ideal R)
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [Module.Finite R M₂] {f : M₁ →ₗ[R] M₂} (hf : Function.Injective f)
+    (hM₂ : IsFiniteLength R (M₂ ⧸ (I • (⊤ : Submodule R M₂)))) :
+    IsFiniteLength R (M₁ ⧸ (I • (⊤ : Submodule R M₁))) := by
+  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (LinearMap.range f)
+  exact I.isFiniteLength_quotient_smul_top_of_artinRees hf (IsNoetherian.noetherian I) hM₂ hk
+
+omit [AddCommGroup M] [Module R M] in
+/-- **Artin–Rees length squeeze for a short exact sequence.** Given `0 → M₁ →[f] M₂ →[g] M₃ → 0`
+with `I` finitely generated, `M₂ / I M₂` of finite length, and an Artin–Rees shift `k` for `I`
+and `range f`, the `I`-adic truncation lengths satisfy
+`ℓ(M₁ / I^(n-k+1) M₁) + ℓ(M₃ / I^(n+1) M₃) ≤ ℓ(M₂ / I^(n+1) M₂)` and
+`ℓ(M₂ / I^(n+1) M₂) ≤ ℓ(M₁ / I^(n+1) M₁) + ℓ(M₃ / I^(n+1) M₃)` for all `n ≥ k`. -/
+theorem length_quotient_pow_squeeze_of_exact (I : Ideal R)
+    {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₃] [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
+    (hf : Function.Injective f) (hg : Function.Surjective g) (hex : Function.Exact f g)
+    (hI : I.FG) (hM₂ : IsFiniteLength R (M₂ ⧸ (I • (⊤ : Submodule R M₂))))
+    {k : ℕ} (hk : ∀ m ≥ k, I ^ m • (⊤ : Submodule R M₂) ⊓ LinearMap.range f =
+      I ^ (m - k) • (I ^ k • (⊤ : Submodule R M₂) ⊓ LinearMap.range f))
+    {n : ℕ} (hnk : k ≤ n) :
+    (Module.length R (M₁ ⧸ (I ^ (n - k + 1) • (⊤ : Submodule R M₁)))).toNat +
+        (Module.length R (M₃ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₃)))).toNat ≤
+      (Module.length R (M₂ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₂)))).toNat ∧
+    (Module.length R (M₂ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₂)))).toNat ≤
+      (Module.length R (M₁ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₁)))).toNat +
+        (Module.length R (M₃ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₃)))).toNat := by
+  have hM₁ := I.isFiniteLength_quotient_smul_top_of_artinRees hf hI hM₂ hk
+  let N := LinearMap.range f
+  let P := I ^ (n + 1) • (⊤ : Submodule R M₂)
+  have heq := I.length_quotient_pow_exact_eq hg hex (n + 1)
+  have hfin₂ : Module.length R (M₂ ⧸ P) ≠ ⊤ :=
+    Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM₂ (n + 1))
+  have hfinN : Module.length R (↥N ⧸ P.comap N.subtype) ≠ ⊤ := fun htop ↦
+    hfin₂ (by rw [heq, htop, top_add])
+  have hfin₃ : Module.length R (M₃ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₃))) ≠ ⊤ := fun htop ↦
+    hfin₂ (by rw [heq, htop, add_top])
+  have htoNat : (Module.length R (M₂ ⧸ P)).toNat =
+      (Module.length R (↥N ⧸ P.comap N.subtype)).toNat +
+        (Module.length R (M₃ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₃)))).toNat := by
+    rw [heq, ENat.toNat_add hfinN hfin₃]
+  have hlow : (Module.length R (M₁ ⧸ (I ^ (n - k + 1) • (⊤ : Submodule R M₁)))).toNat ≤
+      (Module.length R (↥N ⧸ P.comap N.subtype)).toNat := by
+    have hcomap : P.comap N.subtype ≤ I ^ (n - k + 1) • (⊤ : Submodule R N) := by
+      simpa [show n + 1 - k = n - k + 1 by omega] using
+        I.comap_pow_smul_top_le_of_artinRees N hk (by omega : k ≤ n + 1)
+    rw [TauCeti.length_quotient_smul_top_congr (LinearEquiv.ofInjective f hf) (I ^ (n - k + 1))]
+    exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti hcomap) hfinN
+  have hupp : (Module.length R (↥N ⧸ P.comap N.subtype)).toNat ≤
+      (Module.length R (M₁ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₁)))).toNat := by
+    have hfin₁ : Module.length R (M₁ ⧸ (I ^ (n + 1) • (⊤ : Submodule R M₁))) ≠ ⊤ :=
+      Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hM₁ (n + 1))
+    rw [TauCeti.length_quotient_smul_top_congr
+      (LinearEquiv.ofInjective f hf) (I ^ (n + 1))] at hfin₁ ⊢
+    exact ENat.toNat_le_toNat
+      (TauCeti.length_quotient_anti (Submodule.smul_top_le_comap_smul_top (I ^ (n + 1)) N.subtype))
+      hfin₁
+  exact ⟨htoNat ▸ Nat.add_le_add_right hlow _, htoNat ▸ Nat.add_le_add_right hupp _⟩
+
+end Length
 
 end Ideal
 

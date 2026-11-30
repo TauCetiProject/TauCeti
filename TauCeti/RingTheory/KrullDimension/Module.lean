@@ -42,6 +42,8 @@ embedded primes.
   minimal prime of the annihilator of a finite module, its support has dimension at most zero.
 * `Module.supportDim_localizedModule_nonpos_iff`: `M_p` has zero-dimensional support exactly when
   `p` is a minimal prime of the support of `M`.
+* `Module.length_ltSeries_le_supportDim_quotient`: any chain in `support R M` whose bottom prime
+  contains `p` has length at most `supportDim R (R ⧸ p)`.
 -/
 
 public section
@@ -129,6 +131,18 @@ theorem ringKrullDim_quotient_le_supportDim_of_mem_support {p : PrimeSpectrum R}
   rw [← p.coheight_eq_ringKrullDim_quotient, Order.coheight_eq_krullDim_Ici, supportDim]
   exact Order.krullDim_le_of_strictMono (fun q : Set.Ici p ↦
     (⟨q.val, mem_support_mono q.property hp⟩ : support R M)) fun _ _ h ↦ h
+
+/-- Any strict chain in `Module.support R M` whose bottom prime contains `p` maps into
+`Module.support R (R ⧸ p)`, so its length is bounded above by `Module.supportDim R (R ⧸ p)`. -/
+theorem length_ltSeries_le_supportDim_quotient {p : Ideal R} (l : LTSeries (support R M))
+    (hp_le : p ≤ (l 0).val.asIdeal) :
+    (l.length : WithBot ℕ∞) ≤ supportDim R (R ⧸ p) := by
+  let l_sub : LTSeries (Set.Ici (l 0)) :=
+    ⟨l.length, fun i ↦ ⟨l i, l.monotone (Fin.zero_le i)⟩, l.step⟩
+  let l' : LTSeries (support R (R ⧸ p)) :=
+    l_sub.map (fun q ↦ ⟨q.val.val, mem_support_iff_of_finite.mpr
+      (by rw [Ideal.annihilator_quotient]; exact hp_le.trans q.property)⟩) fun _ _ h ↦ h
+  exact le_iSup (fun s : LTSeries (support R (R ⧸ p)) ↦ (s.length : WithBot ℕ∞)) l'
 
 /-- Under a finite bound `d` on the dimension of the support, a prime of the support
 with `dim (R ⧸ p) = d` is minimal over the annihilator. -/
