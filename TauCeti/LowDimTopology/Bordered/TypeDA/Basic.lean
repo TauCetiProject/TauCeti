@@ -120,6 +120,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
+* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single`: the box tensor differential of
+  `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: `δ¹` of `P ⊠ N` does not
@@ -536,6 +538,18 @@ theorem boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM) {n : ℕ} (hn
     simp only [boxModule_act, P.boxAct_apply_of_ne_zero dM hn, hP, zero_apply,
       continuationMap_zero, LinearMap.zero_apply]
 
+/-- The operations of `M ⊠ P` vanish from arity `K + 1` on when those of `P` vanish from arity `K`
+on. -/
+theorem boxModule_act_eq_zero_of_le (hM : IsUngradedDGRightModule dB dM) {K : ℕ}
+    (hK : ∀ k, K ≤ k → P.coeff k = 0) : ∀ k, K + 1 ≤ k → (P.boxModule hM).act k = 0 :=
+  fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))
+
+/-- The operations of `M ⊠ P` vanish from some arity on when those of `P` do. -/
+theorem exists_forall_ge_boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0 :=
+  let ⟨K, hK⟩ := hP
+  ⟨K + 1, P.boxModule_act_eq_zero_of_le hM hK⟩
+
 /-- Evaluating the operations of `M ⊠ P` on a tensor: the differential of `M` on the empty tensor,
 and the action of `δ¹_{n+1}` evaluated on the tensor. -/
 private theorem lift_boxModule_act (hM : IsUngradedDGRightModule dB dM) (n : ℕ) (x z : X)
@@ -575,7 +589,7 @@ private theorem exists_bound (hM : IsUngradedDGRightModule dB dM)
   · refine ⟨K + 1, by omega, fun n hn => ?_, fun k hk x x' => by
       rw [hK k (by omega), map_zero, LinearMap.zero_apply]⟩
     rw [(P.boxModule hM).matrixAct_eq_zero_of_act_eq_zero X
-      (P.boxModule_act_eq_zero hM (by omega) (hK n (by omega))), zero_apply]
+      (P.boxModule_act_eq_zero_of_le hM hK n hn), zero_apply]
 
 /-- **Associativity of the box tensor product, on row vectors.** For a differential right
 `B`-module `(M, dM)`, a type `DA` bimodule `P = ^B P_A` and a type `D` structure `N` over
@@ -610,6 +624,23 @@ theorem typeABoxDifferential_boxModule_apply (hM : IsUngradedDGRightModule dB dM
     exact (Finset.sum_comm.trans (Finset.sum_congr rfl fun x _ => Finset.sum_comm)).trans
       Finset.sum_comm
 
+/-- **The box tensor differential of `B ⊠ P` on a generator.** For the type `A` module `B ⊠ P` of
+the differential algebra `B` over itself, the box tensor differential with `N` sends the generator
+`1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of the
+coefficient matrix of `P ⊠ N` at `p`. -/
+theorem typeABoxDifferential_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
+    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) :
+    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
+        (fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)) =
+      fun x y => P.boxCoeff N p (y, x) := by
+  funext x y
+  rw [P.typeABoxDifferential_boxModule_apply N _ hN]
+  simp only [Prod.mk.eta]
+  rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
+  rcases eq_or_ne (y, x) p with hp | hp
+  · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
+  · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+
 /-- **The structure equation of `P ⊠ N`.** If `dB` is a differential, over a ring of characteristic
 two, and `N` is bounded or the operations of `P` vanish from some arity on, the coefficient matrix
 `δ` of `P ⊠ N` satisfies `dB δ + δ * δ = 0`. -/
@@ -624,22 +655,16 @@ theorem map_boxCoeff_add_boxCoeff_mul_boxCoeff (hdB : IsUngradedDGAlgebra dB)
   have hB := hdB.isUngradedDGRightModule
   have hsq (φ : X → Y → B) : N.typeABoxDifferential (P.boxModule hB)
       (N.typeABoxDifferential (P.boxModule hB) φ) = 0 := by
-    rcases h with hN | ⟨K, hK⟩
+    rcases h with hN | hP
     · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded _ hN φ
-    · exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ (K := K + 1)
-        (fun n hn => P.boxModule_act_eq_zero hB (by omega) (hK n (by omega))) φ
+    · obtain ⟨K, hK⟩ := P.exists_forall_ge_boxModule_act_eq_zero hB hP
+      exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ hK φ
   ext p₀ q₀
   -- The box tensor differential of the generator `1 ⊗ p₀` is the row of `δ` at `p₀`.
-  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x) with he
+  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x)
   have hrow : N.typeABoxDifferential (P.boxModule hB) e =
-      fun x y => P.boxCoeff N p₀ (y, x) := by
-    funext x y
-    rw [P.typeABoxDifferential_boxModule_apply N hB h]
-    simp only [he, Prod.mk.eta]
-    rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
-    rcases eq_or_ne (y, x) p₀ with hp | hp
-    · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
-    · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+      fun x y => P.boxCoeff N p₀ (y, x) :=
+    P.typeABoxDifferential_boxModule_single N hdB h p₀
   have h₀ := congrFun (congrFun (hsq e) q₀.2) q₀.1
   rw [hrow, P.typeABoxDifferential_boxModule_apply N hB h,
     continuationMap_apply (R := R) (M := B) (P.boxCoeff N)] at h₀
