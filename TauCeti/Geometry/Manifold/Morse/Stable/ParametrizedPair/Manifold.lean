@@ -833,13 +833,12 @@ private theorem exists_isSliceChart_chart_inter_preimage_zero {F : Type*} [Norme
   rw [hL] at hcut hspan
   exact ⟨φ, hφ, hyφ, hcut, hspan⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- **Projecting away the parameter direction.** Let `A : ℝ × E → C` be onto, and injective on
 `ℝ × W₀`. Normalize the parameter direction `A (1, 0)` by a linear form `ℓ`, project it away by a
 map `Q` onto a complement `C'` of its line, and let `D v = -ℓ (A (0, v))`, the derivative of the
-parameter along the zero set of `ℓ ∘ A`. Then `v ↦ Q (A (D v, v))` is onto, its kernel meets `W₀`
-only in `0`, and `C'` has one dimension less than `C`; moreover `Q` and `ℓ` vanish together only
-at `0`. -/
+parameter along the zero set of `ℓ ∘ A`. Then `v ↦ Q (A (D v, v))` is onto `C'`, so its kernel has
+dimension `dim E + 1 - dim C`, and its kernel meets `W₀` only in `0`; moreover `Q` and `ℓ` vanish
+together only at `0`. -/
 private theorem exists_projection_of_rigid {C : Type*} [NormedAddCommGroup C]
     [NormedSpace ℝ C] [FiniteDimensional ℝ C] (A : ℝ × E →L[ℝ] C) (hA : Surjective A)
     {W₀ : Submodule ℝ E} (hinj : ∀ v ∈ (⊤ : Submodule ℝ ℝ).prod W₀, A v = 0 → v = 0) :
@@ -847,7 +846,8 @@ private theorem exists_projection_of_rigid {C : Type*} [NormedAddCommGroup C]
       (∀ c, Q c = 0 → ℓ c = 0 → c = 0) ∧
       (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).range = ⊤ ∧
       Disjoint (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker W₀ ∧
-      Module.finrank ℝ C' + 1 = Module.finrank ℝ C := by
+      Module.finrank ℝ (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker +
+        Module.finrank ℝ C = Module.finrank ℝ E + 1 := by
   have hv₀ : A (1, 0) ≠ 0 := fun h0 ↦ by
     simpa using hinj (1, 0) (Submodule.mem_prod.2 ⟨trivial, zero_mem _⟩) h0
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv₀
@@ -862,6 +862,15 @@ private theorem exists_projection_of_rigid {C : Type*} [NormedAddCommGroup C]
     simp_all
   · have h := Submodule.finrank_add_eq_of_isCompl hC'
     rw [finrank_span_singleton hv₀] at h
+    have h₁ := LinearMap.finrank_range_add_finrank_ker
+      (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →L[ℝ] C) : E →ₗ[ℝ] C))
+    rw [hrange, finrank_top] at h₁
+    -- The kernel in the statement is that of the same map, bundled as a continuous linear map.
+    have h₂ : Module.finrank ℝ
+        (Q.toContinuousLinearMap ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker =
+        Module.finrank ℝ (LinearMap.ker
+          (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →L[ℝ] C) : E →ₗ[ℝ] C))) :=
+      rfl
     omega
 
 namespace IsParametrizedMorseSmalePair
@@ -967,7 +976,7 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
   -- `W^s(b)` read along the family is the zero set of `H`; solve `ℓ ∘ H = 0` for the parameter.
   obtain ⟨C, H, OH, A, hOH, hw₀, hH, hHd, hAs, hAi, hC, hHs⟩ :=
     exists_normalCoord_of_rigid h hf₀ hΦ hab hz
-  obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hC'⟩ := exists_projection_of_rigid A hAs hAi
+  obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hK⟩ := exists_projection_of_rigid A hAs hAi
   have hH₀ : H (s₀, χ y₀) = 0 := (hHs _ hw₀).2.2 (by simpa [χ] using hys)
   obtain ⟨Λc, V, hV, hu₀V, hΛc, hΛc₀, hΛcd, hVg, hVuniq⟩ :=
     exists_implicitParameter hOH hH hw₀ hHd hH₀ ℓ hℓ
@@ -985,21 +994,14 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
   obtain ⟨φ, hφ, hyφ, hcut, hspan⟩ := exists_isSliceChart_chart_inter_preimage_zero hVt hu₀Vt
     (Q.contDiff.comp_contDiffOn ((hH.comp (hΛc.prodMk contDiffOn_id) fun x hx ↦
       (hVg x hx).1).mono inter_subset_left)) hGd hG₀ hrange
-  -- The cut map is onto `C'`, of dimension `ind b - 1 = ind a`, so `Z` has dimension `n - ind a`.
-  have hdimK : Module.finrank ℝ (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker +
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E := by
-    have h₁ := LinearMap.finrank_range_add_finrank_ker
-      (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →ₗ[ℝ] C')
-    rw [show LinearMap.range _ = _ from hrange, finrank_top] at h₁
-    omega
+  -- `Z` has dimension `n + 1 - ind b = n - ind a`, by `hK`.
   refine ⟨fun y ↦ Λc (χ y), _, _, φ, hφ, hcut, hyφ, ⟨⟨mem_extChartAt_source y₀, hu₀Vt⟩, hG₀⟩,
-    ?_, ?_, (hΛc.continuousOn.mono fun u (hu : u ∈ Vt) ↦ hu.1).comp
+    by omega, ?_, (hΛc.continuousOn.mono fun u (hu : u ∈ Vt) ↦ hu.1).comp
       ((continuousOn_extChartAt y₀).mono fun y hy ↦ hy.1.1) fun y hy ↦ hy.1.2, hΛc₀, ?_, ?_⟩
-  · exact hdimK
   · rw [hspan]
     refine Submodule.eq_top_of_disjoint _ _ ?_ hdisj
     rw [hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hyu]
-    exact hdimK.ge
+    omega
   · -- On `Z`, `H (Λc (χ y), χ y)` is killed by `Q` and by `ℓ`, so it vanishes.
     rintro y ⟨⟨hyχ, hyV, hyO⟩, hy0⟩
     have hy := (hHs _ (hVg _ hyV).1).2.1 (hQℓ _ hy0 (hVg _ hyV).2)
