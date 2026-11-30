@@ -74,6 +74,93 @@ theorem deriv_deriv_comp_curve_of_acceleration_eq_zero
       hessian I f (γ t) (curveVelocity I γ t) (curveVelocity I γ t) := by
   simpa only [ha, map_zero, add_zero] using (hasDerivAt_deriv_comp_curve hf hγ).deriv
 
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+private theorem eventually_derivWithin_comp_curve_eq_inner_mgradient
+    {s : Set ℝ} (hs : UniqueDiffOn ℝ s) (ht : t ∈ s)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) :
+    derivWithin (f ∘ γ) s =ᶠ[𝓝[s] t]
+      fun r ↦ inner ℝ (mgradient I f (γ r)) (curveVelocityWithin I γ s r) := by
+  have hfn := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hf
+  have hγt := (hγ.continuousOn t ht).tendsto
+  filter_upwards [eventually_mem_nhdsWithin, hγt.eventually hfn] with r hrs hfr
+  rw [(hasDerivWithinAt_comp_curve (hfr.mdifferentiableAt two_ne_zero)
+    (hasMFDerivWithinAt_curveVelocityWithin
+      (hγ.mdifferentiableOn two_ne_zero r hrs))).derivWithin (hs r hrs),
+    inner_mgradient]
+
+/-- The scalar second within-derivative along a `C²` curve on a parameter set with unique
+derivatives is its Hessian on the within-set velocity plus its differential on the covariant
+acceleration. -/
+theorem hasDerivWithinAt_derivWithin_comp_curve
+    {s : Set ℝ} (hs : UniqueDiffOn ℝ s) (ht : t ∈ s)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) :
+    HasDerivWithinAt (derivWithin (f ∘ γ) s)
+      (hessian I f (γ t) (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t) +
+        mvfderiv I f (γ t) (accelerationWithin (leviCivitaConnection I M) γ s t)) s t := by
+  let _ : IsManifold I (1 + 1) M := by
+    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have hgrad := contMDiffAt_mgradient (I := I) (f := f) (n := 1)
+    (by simpa only [one_add_one_eq_two] using hf)
+  have hγd := hγ.mdifferentiableOn two_ne_zero t ht
+  have hG := (hgrad.mdifferentiableAt (by simp)).comp_mdifferentiableWithinAt t hγd
+  have hGcoord := differentiableWithinAt_sectionCoord γ (fun r ↦ mgradient I f (γ r)) hG
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  have hVcoord := differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  have hd := (isMetricCompatible_leviCivitaConnection I).hasDerivWithinAt_inner_alongCurveWithin
+    hγd hGcoord hVcoord
+  rw [alongCurveWithin_pullback_curveVelocityWithin _ _ _ (hs t ht) hγd
+      (hgrad.mdifferentiableAt (by simp)),
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient, ← accelerationWithin_def,
+    inner_mgradient] at hd
+  have hev := eventually_derivWithin_comp_curve_eq_inner_mgradient hs ht hf hγ
+  exact hd.congr_of_eventuallyEq hev (hev.self_of_nhdsWithin ht)
+
+/-- At a point of a parameter set with unique derivatives where the covariant acceleration vanishes,
+the diagonal Hessian is the second within-derivative along the curve. -/
+theorem derivWithin_derivWithin_comp_curve_of_accelerationWithin_eq_zero
+    {s : Set ℝ} (hs : UniqueDiffOn ℝ s) (ht : t ∈ s)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s)
+    (ha : accelerationWithin (leviCivitaConnection I M) γ s t = 0) :
+    derivWithin (derivWithin (f ∘ γ) s) s t =
+      hessian I f (γ t) (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t) := by
+  simpa only [ha, map_zero, add_zero] using
+    (hasDerivWithinAt_derivWithin_comp_curve hs ht hf hγ).derivWithin (hs t ht)
+
+/-- Along a geodesic on a parameter set `s`, the first within-derivative of a `C²` function `f` has
+within-derivative equal to the diagonal Hessian of `f` on the geodesic velocity. -/
+theorem IsGeodesicCurveOn.hasDerivWithinAt_derivWithin_comp
+    {s : Set ℝ} (hγ : IsGeodesicCurveOn I γ s) (ht : t ∈ s)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) :
+    HasDerivWithinAt (derivWithin (f ∘ γ) s)
+      (hessian I f (γ t) (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t)) s t := by
+  simpa only [hγ.accelerationWithin_eq_zero t ht, map_zero, add_zero] using
+    hasDerivWithinAt_derivWithin_comp_curve hγ.uniqueDiffOn ht hf hγ.contMDiffOn
+
+/-- Along a geodesic on a parameter set `s`, the second within-derivative of a `C²` function `f`
+is its diagonal Hessian on the geodesic velocity. -/
+theorem IsGeodesicCurveOn.derivWithin_derivWithin_comp
+    {s : Set ℝ} (hγ : IsGeodesicCurveOn I γ s) (ht : t ∈ s)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) :
+    derivWithin (derivWithin (f ∘ γ) s) s t =
+      hessian I f (γ t) (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t) :=
+  (hγ.hasDerivWithinAt_derivWithin_comp ht hf).derivWithin (hγ.uniqueDiffOn t ht)
+
+/-- Along an all-time geodesic, the derivative of `deriv (f ∘ γ)` is the diagonal Hessian of `f`
+on the geodesic velocity. -/
+theorem IsGeodesicCurve.hasDerivAt_deriv_comp (hγ : IsGeodesicCurve I γ) (t : ℝ)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) :
+    HasDerivAt (deriv (f ∘ γ))
+      (hessian I f (γ t) (curveVelocity I γ t) (curveVelocity I γ t)) t := by
+  simpa only [derivWithin_univ, curveVelocityWithin_univ, hasDerivWithinAt_univ] using
+    (isGeodesicCurveOn_univ.mpr hγ).hasDerivWithinAt_derivWithin_comp (Set.mem_univ t) hf
+
+/-- Along an all-time geodesic, `(f ∘ γ)'' = Hess f(γ', γ')`. -/
+theorem IsGeodesicCurve.deriv_deriv_comp (hγ : IsGeodesicCurve I γ) (t : ℝ)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (γ t)) :
+    deriv (deriv (f ∘ γ)) t = hessian I f (γ t) (curveVelocity I γ t) (curveVelocity I γ t) :=
+  (hγ.hasDerivAt_deriv_comp t hf).deriv
+
 section Exponential
 
 variable [IsManifold I ∞ M] [T2Space M] [I.Boundaryless]
