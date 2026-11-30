@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 import TauCeti.Geometry.Manifold.GroupAction.CompactLinearization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Darboux.Basic
 import TauCeti.Logic.Equiv.PartialEquiv
 
@@ -32,7 +33,10 @@ that
 So near a fixed point a compact symplectic action is its linear isotropy representation on the
 symplectic vector space `(T_{x₀} M, σ_{x₀})`, and the fixed set is, in symplectic coordinates, the
 subspace of invariant vectors, which is symplectic
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectic_invariants_tangentRepresentation`). This is the
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isSymplectic_invariants_tangentRepresentation`).
+The chart can be taken with preconnected source
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_equivariant_darbouxChart_isPreconnected`), by
+restricting it to the connected component of `x₀`, which every `g` maps to itself. This is the
 local model from which the weight normal form of a torus action near a fixed point, and with it
 the local form of its moment map, are read off.
 
@@ -206,6 +210,44 @@ theorem IsSymplectic.exists_equivariant_darbouxChart {form : SmoothTwoForm I M}
   · refine forall_congr' fun g ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · exact (hcequiv g x hx).2.symm.trans (congrArg _ h)
     · exact chart.toPartialEquiv.injOn (hcequiv g x hx).1 hx ((hcequiv g x hx).2.trans h)
+
+/-- **The equivariant Darboux theorem with a connected chart.** The chart of
+`TauCeti.SmoothTwoForm.IsSymplectic.exists_equivariant_darbouxChart` can be chosen with
+preconnected source. Its restriction to the connected component of `x₀` in the source is still
+`G`-invariant: each `g` maps that component to a connected subset of the source containing
+`g • x₀ = x₀`. -/
+theorem IsSymplectic.exists_equivariant_darbouxChart_isPreconnected {form : SmoothTwoForm I M}
+    (hform : form.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := IG) g) form = form)
+    {x₀ : M} (hx₀ : ∀ g : G, g • x₀ = x₀) :
+    ∃ chart : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞,
+      x₀ ∈ chart.source ∧ chart x₀ = 0 ∧ IsPreconnected chart.source ∧
+      (∀ g : G, ∀ x ∈ chart.source,
+        g • x ∈ chart.source ∧ chart (g • x) = mfderiv I I (g • ·) x₀ (chart x)) ∧
+      ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
+        form.eval₂ x v w = hform.isNondegenerate.symplecticFormAt x₀
+          (mvfderiv I chart x v) (mvfderiv I chart x w) := by
+  obtain ⟨c, hx₀c, hcx₀, hequiv, hc, -⟩ := hform.exists_equivariant_darbouxChart (IG := IG) hG hx₀
+  have := I.locallyPathConnectedSpace_of_chartedSpace M
+  set S := connectedComponentIn c.source x₀
+  have hSsub : S ⊆ c.source := connectedComponentIn_subset _ _
+  have hx₀S : x₀ ∈ S := mem_connectedComponentIn hx₀c
+  have hSG (g : G) {x : M} (hx : x ∈ S) : g • x ∈ S := by
+    have hcont : Continuous fun y : M ↦ g • y :=
+      (ContMDiffSMul.contMDiff_const_smul (I := IG) (I' := I) (n := ∞) g).continuous
+    refine (isPreconnected_connectedComponentIn.image _
+      hcont.continuousOn).subset_connectedComponentIn ⟨x₀, hx₀S, hx₀ g⟩ ?_ ⟨x, hx, rfl⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact (hequiv g y (hSsub hy)).1
+  let chart := c.restrOpen S c.open_source.connectedComponentIn
+  have hcoe : (chart : M → E) = c := c.coe_restrOpen _
+  have hsrc : chart.source = S := (c.restrOpen_source _).trans (inter_eq_right.2 hSsub)
+  refine ⟨chart, hsrc ▸ hx₀S, hcoe ▸ hcx₀, hsrc ▸ isPreconnected_connectedComponentIn,
+    fun g x hx ↦ ?_, fun x hx ↦ hcoe ▸ hc x (hSsub (hsrc ▸ hx))⟩
+  rw [hsrc] at hx ⊢
+  rw [hcoe]
+  exact ⟨hSG g hx, (hequiv g x (hSsub hx)).2⟩
 
 end SmoothTwoForm
 
