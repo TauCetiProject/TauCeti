@@ -98,9 +98,7 @@ theorem finrank_mul_abs_norm_rpow_le_trace [CharZero K] {x : K}
   have hweights : (0 : ℝ) < ∑ _ : K →+* ℂ, (1 : ℝ) := by simpa [Embeddings.card] using hn
   have hmean := Real.geom_mean_le_arith_mean univ (fun _ ↦ (1 : ℝ))
     (fun σ : K →+* ℂ ↦ ‖σ x‖) (by simp) hweights (fun _ _ ↦ norm_nonneg _)
-  have hre (σ : K →+* ℂ) : (σ x).re = ‖σ x‖ := by
-    simpa only [Complex.ofReal_re] using
-      congrArg Complex.re (Complex.norm_of_nonneg' (hreal σ)).symm
+  have hre (σ : K →+* ℂ) : (σ x).re = ‖σ x‖ := Complex.re_eq_norm.mpr (hreal σ)
   rw [← sum_re_embeddings_eq_trace, ← _root_.NumberField.prod_norm_embedding_eq_abs_norm, mul_comm]
   apply (le_div_iff₀ hn).mp
   simpa [Embeddings.card, hre] using hmean
