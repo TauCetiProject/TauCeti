@@ -100,7 +100,6 @@ theorem fiberMap_exteriorPowerDoubleAlongIso_inv (C : FiniteRankBundleCore ℂ X
   exact fiberMap_constIso_inv _ _ _ y
 
 /-- The forward exterior-power comparison does not change compound coordinates. -/
-@[simp]
 theorem fiberMap_exteriorPowerDoubleAlongIso_hom_apply (C : FiniteRankBundleCore ℂ X)
     (hC : C.IsRealAlong A) (k : ℕ) (y : DoubleAlong A)
     (v : Fin ((exteriorPower ℂ (DoubleAlong A) k).obj (C.doubleAlong hC)).rank → ℂ) :
@@ -109,7 +108,6 @@ theorem fiberMap_exteriorPowerDoubleAlongIso_hom_apply (C : FiniteRankBundleCore
   rfl
 
 /-- The inverse exterior-power comparison does not change compound coordinates. -/
-@[simp]
 theorem fiberMap_exteriorPowerDoubleAlongIso_inv_apply (C : FiniteRankBundleCore ℂ X)
     (hC : C.IsRealAlong A) (k : ℕ) (y : DoubleAlong A)
     (v : Fin (((exteriorPower ℂ X k).obj C).doubleAlong (hC.exteriorPower k)).rank → ℂ) :
