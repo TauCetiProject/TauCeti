@@ -226,15 +226,20 @@ theorem exists_frameMonodromy_eq_iff {ι : Type*} [Fintype ι] (hι : Fintype.ca
     (LinearEquiv.isUnit_det' M.toLinearEquiv).ne_zero
   have hdet : ((M.symm : F →L[ℝ] F).comp (R : F →L[ℝ] F)).det =
       (M : F →L[ℝ] F).det⁻¹ * (R : F →L[ℝ] F).det := by
+    -- `ContinuousLinearMap.det` is the determinant of the underlying linear map, and the
+    -- underlying linear map of a composition is the composition of the underlying linear maps.
     rw [← ContinuousLinearEquiv.det_coe_symm]
-    exact LinearMap.det_comp _ _
+    simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp]
+  have hR₀ : (R : F →L[ℝ] F).det ≠ 0 :=
+    (LinearEquiv.isUnit_det' R.toLinearEquiv).ne_zero
+  -- `det M` and `det R` are nonzero with the same sign, so `(det M)⁻¹ * det R` is positive.
   have hL : 0 < ((M.symm : F →L[ℝ] F).comp (R : F →L[ℝ] F)).det := by
     rw [hdet]
-    rcases hM₀.lt_or_gt with hM | hM
-    · refine mul_pos_of_neg_of_neg (inv_lt_zero.2 hM) ?_
-      exact (not_lt.1 fun hR ↦ hM.not_gt (hMR.2 hR)).lt_of_ne
-        (LinearEquiv.isUnit_det' R.toLinearEquiv).ne_zero
-    · exact mul_pos (inv_pos.2 hM) (hMR.1 hM)
+    rcases hM₀.lt_or_gt with hM | hM <;> rcases hR₀.lt_or_gt with hR | hR
+    · exact mul_pos_of_neg_of_neg (inv_lt_zero.2 hM) hR
+    · exact absurd (hMR.2 hR) hM.not_gt
+    · exact absurd (hMR.1 hM) hR.not_gt
+    · exact mul_pos (inv_pos.2 hM) hR
   obtain ⟨δ, hδ, hδ₀, hδ₁, hδdet⟩ := ContinuousLinearMap.exists_contDiff_det_pos _ hL
   -- Each `δ t` has positive determinant, so it is an automorphism of `F`.
   let A (t : I) : F ≃L[ℝ] F := (δ t).toContinuousLinearEquivOfDetNeZero (hδdet t).ne'
