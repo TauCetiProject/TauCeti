@@ -84,9 +84,12 @@ noncomputable def quotientComapEquivOfSupEqTop (f : M →ₗ[R] N) (W : Submodul
     (h : LinearMap.range f ⊔ W = ⊤) : (M ⧸ W.comap f) ≃ₗ[R] N ⧸ W :=
   LinearEquiv.ofBijective ((W.comap f).mapQ W f le_rfl)
     ⟨(mapQ_injective_iff _ _ f le_rfl).2 le_rfl, by
-      rintro ⟨y⟩
+      intro y
+      obtain ⟨y, rfl⟩ := Quotient.mk_surjective W y
       obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := mem_sup.1 (h.symm ▸ mem_top : y ∈ LinearMap.range f ⊔ W)
-      exact ⟨Quotient.mk x, (Quotient.eq W).2 (by simpa using W.neg_mem hz)⟩⟩
+      refine ⟨Quotient.mk x, ?_⟩
+      rw [mapQ_apply, Quotient.eq]
+      simpa using W.neg_mem hz⟩
 
 @[simp]
 theorem quotientComapEquivOfSupEqTop_mk (f : M →ₗ[R] N) (W : Submodule R N)

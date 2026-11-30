@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine
 public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # The marked line through two points meets `H × {p} × {q}` with sign `+1`
@@ -26,11 +25,11 @@ space being the multiples of `A₀` (`TauCeti.comap_markedPointsMFDeriv_markedLi
 
 This file computes the local sign of that intersection at the level of tangent spaces. Variations
 of `A₀` modulo the rescalings `𝕜 ∙ A₀` model the tangent space of the space of marked lines at
-`[A₀]`, which has dimension `2 n + 1` (`TauCeti.finrank_quotient_span_eq_two_mul_add_one`). The
-normal space of `H × {p} × {q}` at the image point is `(T_h ℙⁿ ⧸ T_h H) × T_p ℙⁿ × T_q ℙⁿ`, where
-`T_h H` is the image of `ker φ` under the derivative of the projection at the marked point `0`,
-as in `TauCeti.Geometry.Manifold.Projectivization.MarkedLine`. By transversality the derivative of
-the evaluation induces an isomorphism between the two (`TauCeti.markedLineNormalEquiv`, built from
+`[A₀]`. The normal space of `H × {p} × {q}` at the image point is
+`(T_h ℙⁿ ⧸ T_h H) × T_p ℙⁿ × T_q ℙⁿ`, where `T_h H` is the image of `ker φ` under the derivative of
+the projection at the marked point `0`, as in
+`TauCeti.Geometry.Manifold.Projectivization.MarkedLine`. By transversality the derivative of the
+evaluation induces an isomorphism between the two (`TauCeti.markedLineNormalEquiv`, built from
 the general `Submodule.quotientComapEquivOfSupEqTop`).
 
 Over `ℂ` this isomorphism is complex-linear, so it carries the canonical orientation of the
@@ -51,8 +50,6 @@ orientation with the complex one are not treated here.
 
 ## Main results
 
-* `TauCeti.finrank_quotient_span_eq_two_mul_add_one`: variations of a nonzero marked line modulo
-  rescaling form a space of dimension `2 n + 1`.
 * `TauCeti.map_complexOrientation_markedLineNormalEquiv`: over `ℂ`, the isomorphism carries the
   canonical orientation of its source to the product of the complex orientations of the normal
   spaces of `H`, `{p}` and `{q}`, so the intersection has sign `+1`.
@@ -72,17 +69,6 @@ open Module Projectivization Submodule
 open scoped LinearAlgebra.Projectivization
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ}
-
-/-- **The space of marked lines has dimension `2 n + 1`.** Variations of the homogeneous
-coordinates `A₀ : 𝕜² → 𝕜ⁿ⁺¹` of a marked line of `ℙⁿ` modulo its rescalings form a space of
-dimension `2 (n + 1) - 1 = 2 n + 1`. -/
-theorem finrank_quotient_span_eq_two_mul_add_one {A₀ : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜}
-    (hA₀ : A₀ ≠ 0) :
-    finrank 𝕜 (((Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) ⧸ (𝕜 ∙ A₀)) = 2 * n + 1 := by
-  have h := (𝕜 ∙ A₀).finrank_quotient_add_finrank
-  rw [finrank_span_singleton hA₀, finrank_linearMap, finrank_fin_fun, finrank_fin_fun] at h
-  omega
-
 variable {φ : Dual 𝕜 (Fin (n + 1) → 𝕜)} {v w : Fin (n + 1) → 𝕜}
 
 /-- **The normal derivative of the evaluation of marked lines.** At the line through `[v]` and
