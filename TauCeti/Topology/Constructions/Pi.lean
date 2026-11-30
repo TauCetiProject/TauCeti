@@ -48,8 +48,9 @@ approximation theorems at finitely many places give density in a product of comp
 * `TauCeti.isEmbedding_cons_apply_zero`: repeating the first entry of a tuple is an embedding.
 * `TauCeti.denseRange_pi_subtype_of_forall_finset`: a map into a product over a set `T` has dense
   range if it hits finitely many nonempty open sets at finitely many coordinates in `T`.
-* `TauCeti.exists_finset_forall_mem_of_mem_nhds`: a neighbourhood of a point of a product contains
-  every point agreeing with it on some finite set of indices.
+* `TauCeti.exists_finset_forall_mem_of_mem_nhds`: for a neighbourhood of a point of a product,
+  there is a finite set of indices such that the neighbourhood contains every point agreeing with
+  the given one there.
 * `Finset.continuous_extendByZero₂`: extension by zero of dependent functions on a finite set
   `s` to a finite set `t` is continuous.
 -/
@@ -198,9 +199,9 @@ theorem denseRange_pi_subtype_of_forall_finset {ι α : Type*} {Y : ι → Type*
   refine ⟨f x, hIU fun i hi ↦ ?_, x, rfl⟩
   simpa only [i.property, ↓reduceDIte] using hx i ((hI i).2 ⟨i.property, hi⟩)
 
-/-- A neighbourhood of a point `x` of an indexed product contains every point that agrees with `x`
-on some finite set of indices. Unlike `exists_finset_piecewise_mem_of_mem_nhds`, the finite set
-does not depend on the point. -/
+/-- For a neighbourhood `U` of a point `x` of an indexed product, there is a finite set `s` of
+indices such that `U` contains every point agreeing with `x` on `s`. Unlike
+`exists_finset_piecewise_mem_of_mem_nhds`, the finite set does not depend on the point. -/
 theorem exists_finset_forall_mem_of_mem_nhds {ι : Type*} {Y : ι → Type*}
     [∀ i, TopologicalSpace (Y i)] {x : ∀ i, Y i} {U : Set (∀ i, Y i)} (hU : U ∈ 𝓝 x) :
     ∃ s : Finset ι, ∀ y : ∀ i, Y i, (∀ i ∈ s, y i = x i) → y ∈ U := by

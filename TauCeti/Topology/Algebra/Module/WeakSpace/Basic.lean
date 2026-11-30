@@ -70,8 +70,7 @@ theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
     h (f.comp (ContinuousLinearMap.proj (R := 𝕜) (φ := F) i))
 
 /-- **Coordinatewise weak convergence gives weak convergence in an indexed product.** If each
-coordinate `u n i` converges weakly to `x i`, then `u n` converges weakly to `x`: a continuous
-linear functional on the product only sees finitely many coordinates up to a small error. -/
+coordinate `u n i` converges weakly to `x i`, then `u n` converges weakly to `x`. -/
 theorem tendsto_toWeakSpace_pi_of_forall {ι α : Type*} {F : ι → Type*}
     [∀ i, AddCommMonoid (F i)] [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
     {l : Filter α} {u : α → ∀ i, F i} {x : ∀ i, F i}
@@ -80,6 +79,8 @@ theorem tendsto_toWeakSpace_pi_of_forall {ι α : Type*} {F : ι → Type*}
     Tendsto (fun n ↦ toWeakSpace 𝕜 (∀ i, F i) (u n)) l (𝓝 (toWeakSpace 𝕜 (∀ i, F i) x)) := by
   classical
   rw [tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  -- A continuous linear functional on the product only sees finitely many coordinates up to a
+  -- small error.
   intro Λ
   rw [Filter.tendsto_def]
   intro U hU
