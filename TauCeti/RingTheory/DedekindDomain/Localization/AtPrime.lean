@@ -64,10 +64,11 @@ reduction of `Oᵥ ⊗[O] M` modulo `𝔪ᵥⁿ`.
   the valuation of `Oᵥ` as a discrete valuation ring is the `v`-adic valuation;
 * `Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow`: localising a product of powers of
   distinct height-one primes at one of them retains only that prime's power;
-* `IsDedekindDomain.HeightOneSpectrum.exists_smul_eq_atPrime`: on a module modulo a maximal ideal
-  power, every local scalar acts as a scalar from the original ring;
-* `IsDedekindDomain.HeightOneSpectrum.quotientTensorEquivAtPrime`: base change to a prime-power
-  quotient agrees with reduction of the localised module modulo the maximal ideal power.
+* `Ideal.exists_smul_eq_atPrime`: over any commutative ring, on a module modulo a power of a
+  maximal ideal, every localisation scalar acts as a scalar from the original ring;
+* `Ideal.quotientTensorEquivAtPrime`: over any commutative ring and maximal ideal, base change to
+  the prime-power quotient agrees with reduction of the localised module modulo the maximal ideal
+  power.
 -/
 
 public section
@@ -237,16 +238,14 @@ theorem _root_.Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow {R : Ty
 
 /-- Modulo a maximal ideal power, every localisation scalar acts on a module quotient as a
 scalar from the original ring. -/
-theorem exists_smul_eq_atPrime {R : Type*} [CommRing R] [IsDedekindDomain R]
-    (P : HeightOneSpectrum R) {M : Type*} [AddCommGroup M] [Module R M]
-    [Module (Localization.AtPrime P.asIdeal) M] [IsScalarTower R (Localization.AtPrime P.asIdeal) M]
-    (n : ℕ) (s : Localization.AtPrime P.asIdeal) :
-    ∃ r : R, ∀ x : M ⧸ (maximalIdeal (Localization.AtPrime P.asIdeal) ^ n •
-      (⊤ : Submodule (Localization.AtPrime P.asIdeal) M)), r • x = s • x := by
-  let A := Localization.AtPrime P.asIdeal
+theorem _root_.Ideal.exists_smul_eq_atPrime {R : Type*} [CommRing R] (p : Ideal R) [p.IsMaximal]
+    {M : Type*} [AddCommGroup M] [Module R M] [Module (Localization.AtPrime p) M]
+    [IsScalarTower R (Localization.AtPrime p) M] (n : ℕ) (s : Localization.AtPrime p) :
+    ∃ r : R, ∀ x : M ⧸ (maximalIdeal (Localization.AtPrime p) ^ n •
+      (⊤ : Submodule (Localization.AtPrime p) M)), r • x = s • x := by
+  let A := Localization.AtPrime p
   obtain ⟨y, hy⟩ :=
-    (IsLocalization.AtPrime.equivQuotMaximalIdealPow P.asIdeal A n).surjective
-      (Ideal.Quotient.mk _ s)
+    (IsLocalization.AtPrime.equivQuotMaximalIdealPow p A n).surjective (Ideal.Quotient.mk _ s)
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [IsLocalization.AtPrime.equivQuotMaximalIdealPow_apply_mk, Ideal.Quotient.eq] at hy
   refine ⟨r, fun x ↦ ?_⟩
@@ -255,17 +254,16 @@ theorem exists_smul_eq_atPrime {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- Reduction of the localized module modulo a maximal ideal power agrees with base
 change of the original module to the corresponding prime-power quotient. -/
-noncomputable def quotientTensorEquivAtPrime {R : Type*} [CommRing R] [IsDedekindDomain R]
-    (P : HeightOneSpectrum R) (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) :
-    ((R ⧸ P.asIdeal ^ n) ⊗[R] M) ≃ₗ[R]
-      ((Localization.AtPrime P.asIdeal ⊗[R] M) ⧸
-        maximalIdeal (Localization.AtPrime P.asIdeal) ^ n •
-          (⊤ : Submodule (Localization.AtPrime P.asIdeal)
-            (Localization.AtPrime P.asIdeal ⊗[R] M))) := by
-  let A := Localization.AtPrime P.asIdeal
+noncomputable def _root_.Ideal.quotientTensorEquivAtPrime {R : Type*} [CommRing R]
+    (p : Ideal R) [p.IsMaximal] (M : Type*) [AddCommGroup M] [Module R M] (n : ℕ) :
+    ((R ⧸ p ^ n) ⊗[R] M) ≃ₗ[R]
+      ((Localization.AtPrime p ⊗[R] M) ⧸
+        maximalIdeal (Localization.AtPrime p) ^ n •
+          (⊤ : Submodule (Localization.AtPrime p) (Localization.AtPrime p ⊗[R] M))) := by
+  let A := Localization.AtPrime p
   let B := A ⧸ maximalIdeal A ^ n
-  let e : (R ⧸ P.asIdeal ^ n) ≃ₗ[R] B :=
-    (IsLocalization.AtPrime.equivQuotMaximalIdealPow P.asIdeal A n).toLinearEquiv
+  let e : (R ⧸ p ^ n) ≃ₗ[R] B :=
+    (IsLocalization.AtPrime.equivQuotMaximalIdealPow p A n).toLinearEquiv
   exact (TensorProduct.congr e (LinearEquiv.refl R M)).trans
     (((AlgebraTensorModule.cancelBaseChange R A A B M).symm.trans
       ((TensorProduct.comm A B (A ⊗[R] M)).trans
@@ -273,12 +271,12 @@ noncomputable def quotientTensorEquivAtPrime {R : Type*} [CommRing R] [IsDedekin
 
 /-- The prime-power base change sends a pure tensor to its class in the local module quotient. -/
 @[simp]
-theorem quotientTensorEquivAtPrime_tmul {R : Type*} [CommRing R] [IsDedekindDomain R]
-    (P : HeightOneSpectrum R) {M : Type*} [AddCommGroup M] [Module R M]
-    (n : ℕ) (r : R) (m : M) :
-    P.quotientTensorEquivAtPrime M n (Ideal.Quotient.mk (P.asIdeal ^ n) r ⊗ₜ[R] m) =
-      Submodule.Quotient.mk (algebraMap R (Localization.AtPrime P.asIdeal) r ⊗ₜ[R] m) := by
-  simp only [quotientTensorEquivAtPrime, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+theorem _root_.Ideal.quotientTensorEquivAtPrime_tmul {R : Type*} [CommRing R] (p : Ideal R)
+    [p.IsMaximal] {M : Type*} [AddCommGroup M] [Module R M] (n : ℕ) (r : R) (m : M) :
+    p.quotientTensorEquivAtPrime M n (Ideal.Quotient.mk (p ^ n) r ⊗ₜ[R] m) =
+      Submodule.Quotient.mk (algebraMap R (Localization.AtPrime p) r ⊗ₜ[R] m) := by
+  simp only [Ideal.quotientTensorEquivAtPrime, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply,
     TensorProduct.congr_tmul, AlgEquiv.toLinearEquiv_apply, LinearEquiv.refl_apply,
     IsLocalization.AtPrime.equivQuotMaximalIdealPow_apply_mk,
     AlgebraTensorModule.cancelBaseChange_symm_tmul, comm_tmul, tensorQuotEquivQuotSMul_tmul_mk,

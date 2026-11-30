@@ -50,7 +50,7 @@ private abbrev StalkPower (P : HeightOneSpectrum R) (M : Type*) [AddCommGroup M]
 private noncomputable def localQuotientEquiv (P : HeightOneSpectrum R) (a : ℕ) :
     Submodule R (Stalk P M ⧸ StalkPower P M a) ≃
       {N : Submodule (PrimeLocalRing P) (Stalk P M) // StalkPower P M a ≤ N} :=
-  (equivOfScalarAction (P.exists_smul_eq_atPrime (M := Stalk P M) a)).trans
+  (equivOfScalarAction (P.asIdeal.exists_smul_eq_atPrime (M := Stalk P M) a)).trans
     (comapMkQRelIso (StalkPower P M a)).toEquiv
 
 private theorem cardQuot_localQuotientEquiv (P : HeightOneSpectrum R) (a : ℕ)
@@ -58,7 +58,7 @@ private theorem cardQuot_localQuotientEquiv (P : HeightOneSpectrum R) (a : ℕ)
     (localQuotientEquiv P a N).val.cardQuot = N.cardQuot := by
   -- The quotient correspondence takes the preimage under the quotient map after extending
   -- scalar stability. Both sides use the index of the underlying additive subgroup.
-  change (((equivOfScalarAction (P.exists_smul_eq_atPrime (M := Stalk P M) a)) N).comap
+  change (((equivOfScalarAction (P.asIdeal.exists_smul_eq_atPrime (M := Stalk P M) a)) N).comap
     (StalkPower P M a).mkQ).cardQuot = N.cardQuot
   rw [cardQuot_comap_of_surjective (mkQ_surjective _), cardQuot, cardQuot,
     toAddSubgroup_equivOfScalarAction]
@@ -77,7 +77,8 @@ private noncomputable def crtEquiv {ι : Type*} [Fintype ι]
     exact HeightOneSpectrum.inf_pow_eq_prod _ a P (fun _ _ _ _ h ↦ hP.ne h)
   exact (quotEquivOfEq _ _ (congrArg (fun J : Ideal R ↦ J • (⊤ : Submodule R M)) hinf.symm)).trans
     ((Ideal.quotientSMulTopEquivPiTensorProduct M _ hI).trans
-      (LinearEquiv.piCongrRight fun k ↦ (P k).quotientTensorEquivAtPrime M (a k)))
+      (LinearEquiv.piCongrRight fun k ↦
+        (P k).asIdeal.quotientTensorEquivAtPrime M (a k)))
 
 /-- A Chinese remainder lift of a coordinate idempotent acts on the local quotients as the
 projector onto that coordinate. -/
