@@ -57,11 +57,8 @@ theorem measurePreserving_isometryGroupToMulAut (B : BilinForm K W)
   let e : W ≃ₗ[K] W := g
   have htag : MeasurePreserving ofAdd ν (ν.map ofAdd) :=
     measurable_ofAdd.measurePreserving ν
-  have huntag : MeasurePreserving toAdd (ν.map ofAdd) ν := by
-    refine ⟨measurable_toAdd, ?_⟩
-    have hinv : (toAdd : Multiplicative W → W) ∘ (ofAdd : W → Multiplicative W) = _root_.id :=
-      funext toAdd_ofAdd
-    rw [Measure.map_map measurable_toAdd measurable_ofAdd, hinv, Measure.map_id]
+  have huntag : MeasurePreserving toAdd (ν.map ofAdd) ν :=
+    MeasurableEquiv.measurePreserving_symm ν MeasurableEquiv.multiplicative
   have hvector : MeasurePreserving e ν ν := B.measurePreserving_isometryGroup g hB ν
   have hmul : MeasurePreserving (ofAdd ∘ (e : W → W) ∘ toAdd) (ν.map ofAdd) (ν.map ofAdd) :=
     htag.comp (hvector.comp huntag)
