@@ -19,6 +19,7 @@ public import TauCeti.Algebra.Homology.Monoidal.Homology.Cross
 public import TauCeti.Algebra.Homology.Semisimple
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Künneth map on the homology of a tensor product of complexes
@@ -794,18 +795,7 @@ theorem rank_tensorObj [Nontrivial k] (n : I) :
       (DirectSum (Fin (Fintype.card P)) fun j ↦ TensorProduct k (A (ε j).val.1) (B (ε j).val.2)) :=
     (Sigma.reindex ε fun i : P ↦ A i.val.1 ⊗ B i.val.2).symm ≪≫
       ModuleCat.coprodIsoDirectSum fun j ↦ A (ε j).val.1 ⊗ B (ε j).val.2
-  -- `rank_directSum` gives a `Cardinal.sum`; over `Fin m` it is the finite sum, by induction
-  -- splitting off the last index.
-  have hsum : ∀ {m : ℕ} (f : Fin m → Cardinal.{u}), Cardinal.sum f = ∑ i, f i := by
-    intro m f
-    induction m with
-    | zero => simp [Cardinal.sum]
-    | succ m ih =>
-      rw [Fin.sum_univ_castSucc, ← ih, ← Cardinal.mk_out (f (Fin.last m)), Cardinal.sum,
-        Cardinal.sum, Cardinal.add_def]
-      exact Cardinal.mk_congr ((Equiv.sigmaCongrLeft finSumFinEquiv).symm.trans
-        ((Equiv.sumSigmaDistrib _).trans (Equiv.sumCongr (Equiv.refl _) (Equiv.uniqueSigma _))))
-  rw [iso.toLinearEquiv.rank_eq, rank_directSum, hsum,
+  rw [iso.toLinearEquiv.rank_eq, rank_directSum, Cardinal.sum_eq_finsetSum,
     ← Finset.sum_coe_sort (Finset.antidiagonal n)]
   exact Fintype.sum_equiv (ε.trans e) _ _ fun x ↦ rank_tensorProduct'
 
