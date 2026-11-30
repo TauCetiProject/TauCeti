@@ -220,20 +220,30 @@ theorem exists_coxeterPlane_bipartiteCoxeterElement_of_isFiniteType
     (b : P.Base) [Nontrivial b.support] (hft : IsFiniteType b.cartanMatrix)
     (hconn : (diagramGraph b.cartanMatrix).Preconnected)
     (col : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
-    let c := (weylCoxeterSystem P b).bipartiteCoxeterElement col
-    let h := orderOf c
-    let W := (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ)
-    let Winv := (b.colorClassMatrix col false * b.colorClassMatrix col true).map (Int.castRingHom ℝ)
     ∃ e₁ e₂ : b.support → ℝ,
       LinearIndependent ℝ ![e₁, e₂] ∧
-      W *ᵥ e₁ = Real.cos (2 * Real.pi / h) • e₁ - Real.sin (2 * Real.pi / h) • e₂ ∧
-      W *ᵥ e₂ = Real.sin (2 * Real.pi / h) • e₁ + Real.cos (2 * Real.pi / h) • e₂ ∧
+      (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ) *ᵥ e₁ =
+        Real.cos (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ -
+          Real.sin (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂ ∧
+      (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ) *ᵥ e₂ =
+        Real.sin (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ +
+          Real.cos (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂ ∧
       (∀ (k : ℕ) (φ : ℝ),
-        (Winv ^ k) *ᵥ (Real.cos φ • e₁ + Real.sin φ • e₂) =
-          Real.cos (φ + 2 * Real.pi * k / h) • e₁ + Real.sin (φ + 2 * Real.pi * k / h) • e₂) ∧
-      (∀ φ : ℝ, 0 < φ → φ < Real.pi / h →
+        (((b.colorClassMatrix col false * b.colorClassMatrix col true).map
+            (Int.castRingHom ℝ)) ^ k) *ᵥ (Real.cos φ • e₁ + Real.sin φ • e₂) =
+          Real.cos (φ + 2 * Real.pi * k /
+              orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ +
+            Real.sin (φ + 2 * Real.pi * k /
+              orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂) ∧
+      (∀ φ : ℝ, 0 < φ →
+        φ < Real.pi / orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col) →
         ∀ k : b.support, 0 < b.corootEval ℝ (k : ι) (Real.cos φ • e₁ + Real.sin φ • e₂)) := by
-  intro c h W Winv
+  set c := (weylCoxeterSystem P b).bipartiteCoxeterElement col
+  set h := orderOf c
   obtain ⟨κ, hκpos, hκlt, x, hx, hxC⟩ := hft.exists_pos_vecMul_eq_smul
     (isIndecomposable_of_preconnected_diagramGraph hconn)
   set θ : ℝ := Real.arccos ((2 - κ) / 2)
@@ -249,7 +259,7 @@ theorem exists_coxeterPlane_bipartiteCoxeterElement_of_isFiniteType
   refine ⟨b.planeBasis₁ col θ x, b.planeBasis₂ col θ x,
     coxeterPlane_linearIndependent b col hconn hx hsinθ, by rw [hWe₁, hθ_eq, mul_div_assoc],
     by rw [hWe₂, hθ_eq, mul_div_assoc],
-    fun k φ ↦ by simpa only [planePoint, Winv, hWinv_rw k φ] using hWinv_pow k φ,
+    fun k φ ↦ by simpa only [planePoint, hWinv_rw k φ] using hWinv_pow k φ,
     fun φ hφ0 hφh ↦ coxeterPlane_corootEval_pos b col hxC hμ_eq hx hθlt hsinθ hφ0
       (hθ_eq.symm ▸ hφh)⟩
 
@@ -258,18 +268,27 @@ irreducible, crystallographic root pairing of rank at least two: `(e₁, e₂)` 
 under `W` (and `+2π / h` under `Winv`), with open sector `(0, π / h)` in the open dominant cone. -/
 theorem exists_coxeterPlane_bipartiteCoxeterElement [P.IsIrreducible]
     (b : P.Base) [Nontrivial b.support] (col : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
-    let c := (weylCoxeterSystem P b).bipartiteCoxeterElement col
-    let h := orderOf c
-    let W := (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ)
-    let Winv := (b.colorClassMatrix col false * b.colorClassMatrix col true).map (Int.castRingHom ℝ)
     ∃ e₁ e₂ : b.support → ℝ,
       LinearIndependent ℝ ![e₁, e₂] ∧
-      W *ᵥ e₁ = Real.cos (2 * Real.pi / h) • e₁ - Real.sin (2 * Real.pi / h) • e₂ ∧
-      W *ᵥ e₂ = Real.sin (2 * Real.pi / h) • e₁ + Real.cos (2 * Real.pi / h) • e₂ ∧
+      (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ) *ᵥ e₁ =
+        Real.cos (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ -
+          Real.sin (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂ ∧
+      (b.bipartiteCoxeterMatrix col).map (Int.castRingHom ℝ) *ᵥ e₂ =
+        Real.sin (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ +
+          Real.cos (2 * Real.pi /
+            orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂ ∧
       (∀ (k : ℕ) (φ : ℝ),
-        (Winv ^ k) *ᵥ (Real.cos φ • e₁ + Real.sin φ • e₂) =
-          Real.cos (φ + 2 * Real.pi * k / h) • e₁ + Real.sin (φ + 2 * Real.pi * k / h) • e₂) ∧
-      (∀ φ : ℝ, 0 < φ → φ < Real.pi / h →
+        (((b.colorClassMatrix col false * b.colorClassMatrix col true).map
+            (Int.castRingHom ℝ)) ^ k) *ᵥ (Real.cos φ • e₁ + Real.sin φ • e₂) =
+          Real.cos (φ + 2 * Real.pi * k /
+              orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₁ +
+            Real.sin (φ + 2 * Real.pi * k /
+              orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) • e₂) ∧
+      (∀ φ : ℝ, 0 < φ →
+        φ < Real.pi / orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col) →
         ∀ k : b.support, 0 < b.corootEval ℝ (k : ι) (Real.cos φ • e₁ + Real.sin φ • e₂)) :=
   (exists_pair_ne b.support).elim fun i₀ _ ↦
     have : Nonempty ι := ⟨i₀.val⟩; have : NeZero (2 : R) := ⟨by norm_num⟩

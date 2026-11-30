@@ -103,13 +103,6 @@ theorem _root_.RootPairing.Base.isCoxeterElement_wordProd (b : P.Base) {l : List
     (hnd : l.Nodup) (hall : ∀ i, i ∈ l) : b.IsCoxeterElement (wordProd P b l) :=
   ⟨l, hnd, hall, rfl⟩
 
-/-- On an empty root index type, the only Coxeter element is `1`. -/
-theorem _root_.RootPairing.Base.IsCoxeterElement.eq_one_of_isEmpty [IsEmpty ι]
-    {b : P.Base} {c : P.weylGroup} (hc : b.IsCoxeterElement c) : c = 1 := by
-  obtain ⟨l, _, _, rfl⟩ := hc
-  have hl : l = [] := List.eq_nil_iff_forall_not_mem.mpr fun i _ ↦ IsEmpty.false i.val
-  simp [hl]
-
 variable (P) [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 variable (b : P.Base)

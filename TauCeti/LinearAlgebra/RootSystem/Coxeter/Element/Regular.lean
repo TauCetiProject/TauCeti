@@ -90,14 +90,14 @@ variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [Algebra R �
 
 omit [CharZero R] [Finite ι] [P.IsCrystallographic] [P.IsReduced] in
 private theorem exists_eigenvector_baseChange_isEmpty [P.IsIrreducible] [IsEmpty ι] (b : P.Base)
-    {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
-    let ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
-    ∃ v : ℂ ⊗[R] M, v ≠ 0 ∧ P.weylGroupRootRep.baseChange ℂ c v = ζ • v ∧
-      IsPrimitiveRoot ζ (orderOf c) ∧
+    {c : P.weylGroup} (_hc : b.IsCoxeterElement c) :
+    ∃ v : ℂ ⊗[R] M, v ≠ 0 ∧
+      P.weylGroupRootRep.baseChange ℂ c v =
+        Complex.exp (2 * Real.pi * Complex.I / orderOf c) • v ∧
+      IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) (orderOf c) ∧
       (∀ j : ι,
         LinearMap.liftBaseChange ℂ (Algebra.linearMap R ℂ ∘ₗ P.coroot' j) v ≠ 0) ∧
       (∀ g : P.weylGroup, P.weylGroupRootRep.baseChange ℂ g v = v → g = 1) := by
-  dsimp only
   have := IsIrreducible.nontrivial (P := P); obtain ⟨m₀, hm₀⟩ := exists_ne (0 : M)
   obtain ⟨n₀, hr₀⟩ : ∃ n₀ : N, P.toLinearMap m₀ n₀ ≠ 0 := by
     by_contra! h; exact hm₀ ((LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective
@@ -112,7 +112,7 @@ private theorem exists_eigenvector_baseChange_isEmpty [P.IsIrreducible] [IsEmpty
     LinearMap.mem_range.mp (hS_top ▸ Submodule.mem_top)
   have hp₁ : P.toLinearMap m₁ n₀ = 1 := mul_left_cancel₀ hr₀ <| by
     simpa [hm₁] using (congrArg (fun f ↦ f n₀) (P.toLinearMap.map_smul r₀ m₁)).symm
-  have hc1 : c = 1 := hc.eq_one_of_isEmpty
+  have hc1 : c = 1 := RootPairing.weylGroup.eq_one_of_isEmpty c
   refine ⟨1 ⊗ₜ[R] m₁, fun hv0 ↦ one_ne_zero (α := ℂ) <| by
       simpa [hp₁] using (congrArg (LinearMap.liftBaseChange ℂ
         (Algebra.linearMap R ℂ ∘ₗ P.toLinearMap.flip n₀)) hv0).symm,
@@ -129,15 +129,15 @@ theorem exists_eigenvector_baseChange_weylGroupRootRep_of_isFiniteType
     [Nonempty ι] (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
     (hconn : (diagramGraph b.cartanMatrix).Preconnected)
     {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
-    let ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
     ∃ v : ℂ ⊗[R] M,
-      v ≠ 0 ∧ P.weylGroupRootRep.baseChange ℂ c v = ζ • v ∧
-      IsPrimitiveRoot ζ (orderOf c) ∧
+      v ≠ 0 ∧ P.weylGroupRootRep.baseChange ℂ c v =
+        Complex.exp (2 * Real.pi * Complex.I / orderOf c) • v ∧
+      IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) (orderOf c) ∧
       (∀ j : ι,
         LinearMap.liftBaseChange ℂ (Algebra.linearMap R ℂ ∘ₗ P.coroot' j) v ≠ 0) ∧
       (∀ g : P.weylGroup, P.weylGroupRootRep.baseChange ℂ g v = v → g = 1) := by
   classical
-  dsimp only; obtain ⟨W, hW⟩ := b.exists_actsBy c
+  obtain ⟨W, hW⟩ := b.exists_actsBy c
   obtain ⟨y, -, hy_eig, hprim, hy_reg, hy_stab⟩ :=
     b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType hft hconn hc hW
   let v : ℂ ⊗[R] M := ∑ i : b.support, y i ⊗ₜ[R] P.root i
@@ -159,10 +159,10 @@ every Coxeter element `c` (`b.IsCoxeterElement c`) of order `h = orderOf c` has 
 with trivial Weyl stabilizer. -/
 theorem exists_eigenvector_baseChange_weylGroupRootRep [P.IsIrreducible] (b : P.Base)
     {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
-    let ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
     ∃ v : ℂ ⊗[R] M,
-      v ≠ 0 ∧ P.weylGroupRootRep.baseChange ℂ c v = ζ • v ∧
-      IsPrimitiveRoot ζ (orderOf c) ∧
+      v ≠ 0 ∧ P.weylGroupRootRep.baseChange ℂ c v =
+        Complex.exp (2 * Real.pi * Complex.I / orderOf c) • v ∧
+      IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) (orderOf c) ∧
       (∀ j : ι,
         LinearMap.liftBaseChange ℂ (Algebra.linearMap R ℂ ∘ₗ P.coroot' j) v ≠ 0) ∧
       (∀ g : P.weylGroup, P.weylGroupRootRep.baseChange ℂ g v = v → g = 1) := by
@@ -184,11 +184,11 @@ variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M]
 
 omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] in
 private theorem exists_isRegularWeight_eigenvector_isEmpty [Nontrivial M] [IsEmpty ι]
-    (b : P.Base) {c : P.weylGroup} (hc : b.IsCoxeterElement c) :
+    (b : P.Base) {c : P.weylGroup} (_hc : b.IsCoxeterElement c) :
     ∃ v : M, v ≠ 0 ∧ c • v = (1 : K) • v ∧ IsPrimitiveRoot (1 : K) (orderOf c) ∧
       P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
   obtain ⟨v, hv⟩ := exists_ne (0 : M)
-  have hc1 : c = 1 := hc.eq_one_of_isEmpty
+  have hc1 : c = 1 := RootPairing.weylGroup.eq_one_of_isEmpty c
   refine ⟨v, hv, by simp [hc1], by simp [hc1], (P.isRegularWeight_iff v).mpr
     fun j ↦ (IsEmpty.false j).elim, eq_bot_iff.mpr fun g _ ↦
       RootPairing.weylGroup.eq_one_of_isEmpty g⟩
@@ -203,13 +203,13 @@ theorem exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType [Nontrivia
     (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
     (hconn : (diagramGraph b.cartanMatrix).Preconnected)
     {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
-    let μ := φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))
-    ∃ v : M, v ≠ 0 ∧ c • v = μ • v ∧ IsPrimitiveRoot μ (orderOf c) ∧
+    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
+      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
       P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
   by_cases hne : Nonempty ι
   · classical
     have := charZero_of_injective_ringHom φ.injective
-    dsimp only; obtain ⟨W, hW⟩ := b.exists_actsBy c
+    obtain ⟨W, hW⟩ := b.exists_actsBy c
     obtain ⟨y, -, hy_eig, hprim, hy_reg, hy_stab⟩ :=
       b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType hft hconn hc hW
     let v : M := ∑ i : b.support, φ (y i) • P.root i; obtain ⟨j₀⟩ := ‹Nonempty ι›
@@ -227,7 +227,7 @@ theorem exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType [Nontrivia
     exact hy_stab g G hG
       (b.sum_map_smul_root_injective (hft.det_map_mem_nonZeroDivisors ℂ) φ φ.injective hg)
   · have : IsEmpty ι := not_nonempty_iff.mp hne
-    simpa [hc.eq_one_of_isEmpty, Complex.exp_two_pi_mul_I] using
+    simpa [RootPairing.weylGroup.eq_one_of_isEmpty c, Complex.exp_two_pi_mul_I] using
       exists_isRegularWeight_eigenvector_isEmpty b hc
 
 /-- **Steinberg's regular primitive-root eigenvector in `M` along a ring homomorphism
@@ -236,8 +236,8 @@ over a field `K` equipped with `φ : ℂ →+* K` has a regular `φ (exp (2πi /
 trivial Weyl stabilizer. -/
 theorem exists_isRegularWeight_eigenvector_of_ringHom [P.IsIrreducible] (b : P.Base)
     {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
-    let μ := φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))
-    ∃ v : M, v ≠ 0 ∧ c • v = μ • v ∧ IsPrimitiveRoot μ (orderOf c) ∧
+    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
+      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
       P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
   have := charZero_of_injective_ringHom φ.injective
   have := IsIrreducible.nontrivial (P := P)
@@ -245,7 +245,7 @@ theorem exists_isRegularWeight_eigenvector_of_ringHom [P.IsIrreducible] (b : P.B
   · exact b.exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType
       (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc φ
   · have : IsEmpty ι := not_nonempty_iff.mp hne
-    simpa [hc.eq_one_of_isEmpty, Complex.exp_two_pi_mul_I] using
+    simpa [RootPairing.weylGroup.eq_one_of_isEmpty c, Complex.exp_two_pi_mul_I] using
       exists_isRegularWeight_eigenvector_isEmpty b hc
 
 section PrimitiveRoot
@@ -363,7 +363,8 @@ theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_of_isFiniteType
   by_cases hne : Nonempty ι
   · exact b.exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty hft hconn hc hμ
   · have : IsEmpty ι := not_nonempty_iff.mp hne
-    have hμ1 : μ = 1 := by simpa [hc.eq_one_of_isEmpty] using hμ.pow_eq_one
+    have hμ1 : μ = 1 := by
+      simpa [RootPairing.weylGroup.eq_one_of_isEmpty c] using hμ.pow_eq_one
     obtain ⟨v, hv_ne, hv_eig, -, hv_reg, hv_stab⟩ :=
       exists_isRegularWeight_eigenvector_isEmpty (K := K) b hc
     exact ⟨v, hv_ne, hμ1 ▸ hv_eig, hv_reg, hv_stab⟩
@@ -382,7 +383,8 @@ theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot [P.IsIrreducible] 
   · exact b.exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_of_isFiniteType
       (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc hμ
   · have : IsEmpty ι := not_nonempty_iff.mp hne
-    have hμ1 : μ = 1 := by simpa [hc.eq_one_of_isEmpty] using hμ.pow_eq_one
+    have hμ1 : μ = 1 := by
+      simpa [RootPairing.weylGroup.eq_one_of_isEmpty c] using hμ.pow_eq_one
     obtain ⟨v, hv_ne, hv_eig, -, hv_reg, hv_stab⟩ :=
       exists_isRegularWeight_eigenvector_isEmpty (K := K) b hc
     exact ⟨v, hv_ne, hμ1 ▸ hv_eig, hv_reg, hv_stab⟩
