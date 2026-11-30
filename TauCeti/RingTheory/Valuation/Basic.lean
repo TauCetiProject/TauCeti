@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Elementary bounds for valuations
@@ -63,10 +62,8 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
     simpa using mul_le_mul_of_nonneg_right hratio zero_le
 
 /-- A root of unity of nonzero order has valuation `1`. -/
-theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 := by
-  have h := v.toAddValuation.map_eq_zero_of_pow_eq_one hn hz
-  rw [Valuation.toAddValuation_apply] at h
-  exact ofMul_eq_zero.mp (OrderDual.toDual.injective h)
+theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
+  (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
 
 end Valuation
 
