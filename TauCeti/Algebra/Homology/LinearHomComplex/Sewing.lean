@@ -135,15 +135,11 @@ theorem singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply
           ((HomologicalComplex.ιTensorObj A (linearDual R A) p (-p) 0
             (add_neg_cancel p)).hom (a ⊗ₜ φ)))) =
       p.negOnePow • linearDualXEquiv A (add_neg_cancel p) φ a := by
-  have hβ := congrArg (fun f => f.hom (a ⊗ₜ φ))
-    (HomologicalComplex.ιTensorObj_tensorBraiding_hom_f A (linearDual R A) p (-p) 0
-      (add_neg_cancel p))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, mul_neg,
-    Int.negOnePow_neg, Int.negOnePow_mul_self, Units.smul_def, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
   rw [linearHomComplexRightEvaluation_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
-    LinearMap.comp_apply, braiding_eq_tensorBraiding, hβ, Units.smul_def, map_zsmul,
-    map_zsmul, singleObjXSelf_hom_linearHomComplexEvaluation_f_apply]
+    LinearMap.comp_apply, braiding_eq_tensorBraiding,
+    HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul, ComplexShape.σ_up_ℤ, mul_neg,
+    Int.negOnePow_neg, Int.negOnePow_mul_self, Units.smul_def, map_zsmul, map_zsmul,
+    singleObjXSelf_hom_linearHomComplexEvaluation_f_apply, Units.smul_def]
 
 end RightEvaluation
 
@@ -172,10 +168,8 @@ theorem linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp (T : 
   simp only [Category.assoc, ModuleCat.hom_comp, LinearMap.comp_apply]
   have h := singleObjXSelf_hom_linearHomComplexTensorDualHomEquiv_symm_f_apply T a φ
   have h' := singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply B ((T.f p).hom a) φ
-  have hw := congrArg (fun f => f.hom (a ⊗ₜ φ))
-    (HomologicalComplex.ι_whiskerRight T (linearDual R B) p (-p) 0 (add_neg_cancel p))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply] at hw
+  have hw := HomologicalComplex.whiskerRight_f_ιTensorObj_tmul T (linearDual R B) p (-p) 0
+    (add_neg_cancel p) a φ
   refine h.trans ?_
   rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   exact h'.symm.trans (congrArg (fun x => (HomologicalComplex.singleObjXSelf (.up ℤ) 0
@@ -254,14 +248,8 @@ theorem linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply {ι : ℤ �
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   -- The Koszul sign of interchanging degrees `p` and `-p` is `(-1)^(p (-p)) = (-1)^p`.
-  have hβ := congrArg (fun f => f.hom (b p i ⊗ₜ
-      (linearDualXEquiv B (add_neg_cancel p)).symm ((b p).coord i)))
-    (HomologicalComplex.ιTensorObj_tensorBraiding_inv_f (linearDual R B) B (-p) p 0
-      (add_neg_cancel p))
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, neg_mul,
-    Int.negOnePow_neg, Int.negOnePow_mul_self, Units.smul_def, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_inv_apply] at hβ
-  rw [braiding_eq_tensorBraiding, hβ, Units.smul_def]
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul,
+    ComplexShape.σ_up_ℤ, neg_mul, Int.negOnePow_neg, Int.negOnePow_mul_self]
 
 /-- The sewing of functionals on `A ⊗ B∨` and `B ⊗ C∨` is the sewing along the braided exact
 pairing `(B∨, B)`. -/

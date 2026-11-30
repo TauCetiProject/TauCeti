@@ -32,8 +32,8 @@ complex of finitely generated projective modules, the **stable/unstable splittin
 
 `V ≅ R[0] ⊗ V ⟶ (U∨ ⊗ U) ⊗ V ≅ U∨ ⊗ (U ⊗ V) ⟶ U∨ ⊗ (V ⊗ U) ≅ (U∨ ⊗ V) ⊗ U`,
 
-the middle arrow being the Koszul interchange of `U` and `V`. It is a morphism of complexes, which
-is the identity relating the adjacent generators `s_(k+1) ⊗ u_k` of its value. On bases
+the middle arrow being the Koszul interchange of `U` and `V`. It is a morphism of complexes by
+construction, as a composite of the coevaluation, unitors, associators and braiding. On bases
 (`TauCeti.linearHomComplexStableSplitting_f_apply`) it sends `v` of degree `r` to
 `∑ₚ ∑ᵢ (-1)^(p + p r) (b p i* ⊗ v) ⊗ b p i`: the coevaluation of the braided pairing contributes
 `(-1)^p` (`TauCeti.linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply`) and the
@@ -158,11 +158,8 @@ theorem linearHomComplexStableSplitting_f_apply (b : ∀ p, Module.Basis (ι p) 
       (neg_add_cancel p) rfl (zero_add r) (by omega),
     HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul]
   -- The Koszul sign of interchanging `b p i` of degree `p` with `v` of degree `r` is `(-1)^(p r)`.
-  have hβ := congrArg (fun f => f.hom (b p i ⊗ₜ v))
-    (HomologicalComplex.ιTensorObj_tensorBraiding_hom_f U V p r (p + r) rfl)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ComplexShape.σ_up_ℤ, Units.smul_def,
-    ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
-  rw [braiding_eq_tensorBraiding, hβ, TensorProduct.tmul_smul, map_zsmul, map_zsmul,
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul,
+    ComplexShape.σ_up_ℤ, Units.smul_def, TensorProduct.tmul_smul, map_zsmul, map_zsmul,
     HomologicalComplex.associator_inv_f_ιTensorObj_tmul (linearDual R U) V U (-p) r p (-p + r)
       (p + r) r rfl (by omega) (by omega) (by omega), smul_smul, ← Units.val_mul,
     ← Int.negOnePow_add]

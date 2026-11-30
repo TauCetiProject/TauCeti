@@ -5,19 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 
 /-!
-# The tensor product of morphisms of complexes of modules on pure tensors
+# Morphisms of complexes of modules on pure tensors
 
-For homological complexes of modules over a commutative ring, the tensor product of two morphisms
-sends a pure tensor `a ⊗ₜ b` in the homogeneous summand `K₁.X i₁ ⊗ K₂.X i₂` to the pure tensor of
-the images.  This is the elementwise form of `HomologicalComplex.ι_tensorHom` in
-`TauCeti/Algebra/Homology/Monoidal/Summand.lean`, which holds in any preadditive monoidal category.
-On the summand `R ⊗ K.X j` of `𝟙_ _ ⊗ K`, the left unitor of homological complexes of modules is
-the scalar multiplication.
+For homological complexes of modules over a commutative ring, this file computes the structure
+maps of the tensor product on a pure tensor `x ⊗ₜ y` in a homogeneous summand `K.X p ⊗ L.X q`. They
+are the elementwise forms of the summand lemmas of
+`TauCeti/Algebra/Homology/Monoidal/Summand.lean`, `TauCeti/Algebra/Homology/Monoidal/Tensor/`
+`Differential.lean` and `TauCeti/Algebra/Homology/Monoidal/Tensor/Symmetry.lean`, which hold in any
+preadditive monoidal category. The tensor product of two morphisms and the whiskerings send a pure
+tensor to the pure tensor of the images. The differential satisfies the Leibniz rule with the tensor
+signs of the complex shape. The signed interchange sends `x ⊗ y` to `σ p q • y ⊗ x`. On the summand
+`R ⊗ K.X j` of `𝟙_ _ ⊗ K`, the left unitor is the scalar multiplication, and the associator
+regroups `(x ⊗ y) ⊗ z` as `x ⊗ (y ⊗ z)` with no sign.
 
 ## Main results
 
@@ -25,11 +30,18 @@ the scalar multiplication.
   modules on a pure tensor in a homogeneous summand.
 * `HomologicalComplex.d_ιTensorObj_tmul`: the Leibniz rule for the differential of the tensor
   product on pure tensors.
+* `HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul` and
+  `HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul`: the signed interchange and its
+  inverse on pure tensors.
 * `HomologicalComplex.leftUnitor_hom_f_ιTensorObj_tmul`: on the summand `R ⊗ K.X j` of
   `𝟙_ _ ⊗ K`, the left unitor `𝟙_ _ ⊗ K ≅ K` is the scalar multiplication, and
   `HomologicalComplex.leftUnitor_inv_f_apply`: its inverse sends `x` to `1 ⊗ x`.
+* `HomologicalComplex.whiskerRight_f_ιTensorObj_tmul` and
+  `HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul`: the whiskerings on pure tensors.
+* `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` and
+  `HomologicalComplex.associator_inv_f_ιTensorObj_tmul`: the associator and its inverse on pure
+  tensors.
 -/
-
 public section
 
 open CategoryTheory MonoidalCategory
@@ -63,6 +75,41 @@ lemma d_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c) [HasTens
   have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y)) (ιTensorObj_d_of_rel K L hpq hp hq hp')
   simpa [ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+section Braiding
+
+variable [TotalComplexShapeSymmetry c c c]
+
+/-- The signed interchange of homological complexes of modules on a pure tensor in a homogeneous
+summand: `x ⊗ y ↦ σ p q • y ⊗ x`, where `σ` is the sign of the `TotalComplexShapeSymmetry`; for
+cochain complexes indexed by `ℤ`, `σ p q = (-1)^(p q)`. This is the elementwise form of
+`HomologicalComplex.ιTensorObj_tensorBraiding_hom_f`. -/
+@[simp]
+lemma tensorBraiding_hom_f_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] [HasTensor L K] (p q j : I) (h : p + q = j) (x : K.X p) (y : L.X q) :
+    ((tensorBraiding K L).hom.f j).hom ((ιTensorObj K L p q j h).hom (x ⊗ₜ y)) =
+      c.σ c c p q • (ιTensorObj L K q p j
+        (by rw [← h]; exact ComplexShape.π_symm c c c p q)).hom (y ⊗ₜ x) := by
+  have hβ := congrArg (fun f => f.hom (x ⊗ₜ y)) (ιTensorObj_tensorBraiding_hom_f K L p q j h)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Units.smul_def, ModuleCat.hom_zsmul,
+    LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_hom_apply] at hβ
+  rw [hβ, Units.smul_def]
+
+/-- The inverse of the signed interchange of homological complexes of modules on a pure tensor in
+a homogeneous summand: `y ⊗ x ↦ σ p q • x ⊗ y`. This is the elementwise form of
+`HomologicalComplex.ιTensorObj_tensorBraiding_inv_f`. -/
+@[simp]
+lemma tensorBraiding_inv_f_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] [HasTensor L K] (p q j : I) (h : q + p = j) (x : K.X p) (y : L.X q) :
+    ((tensorBraiding K L).inv.f j).hom ((ιTensorObj L K q p j h).hom (y ⊗ₜ x)) =
+      c.σ c c p q • (ιTensorObj K L p q j
+        (by rw [← h]; exact (ComplexShape.π_symm c c c p q).symm)).hom (x ⊗ₜ y) := by
+  have hβ := congrArg (fun f => f.hom (y ⊗ₜ x)) (ιTensorObj_tensorBraiding_inv_f K L p q j h)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Units.smul_def, ModuleCat.hom_zsmul,
+    LinearMap.smul_apply, ModuleCat.MonoidalCategory.braiding_inv_apply] at hβ
+  rw [hβ, Units.smul_def]
+
+end Braiding
 
 section Unitor
 
@@ -102,6 +149,7 @@ lemma leftUnitor_hom_f_ιTensorObj_tmul (K : HomologicalComplex (ModuleCat.{v} R
 
 /-- Right whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
 `x ⊗ z ↦ f x ⊗ z`. This is the elementwise form of `HomologicalComplex.ι_whiskerRight`. -/
+@[simp]
 lemma whiskerRight_f_ιTensorObj_tmul {X Y : HomologicalComplex (ModuleCat.{v} R) c} (f : X ⟶ Y)
     (Z : HomologicalComplex (ModuleCat.{v} R) c) (p q j : I) (h : p + q = j) (x : X.X p)
     (z : Z.X q) :
@@ -114,6 +162,7 @@ lemma whiskerRight_f_ιTensorObj_tmul {X Y : HomologicalComplex (ModuleCat.{v} R
 
 /-- Left whiskering of homological complexes of modules on a pure tensor in a homogeneous summand:
 `x ⊗ y ↦ x ⊗ g y`. This is the elementwise form of `HomologicalComplex.ι_whiskerLeft`. -/
+@[simp]
 lemma whiskerLeft_f_ιTensorObj_tmul (X : HomologicalComplex (ModuleCat.{v} R) c)
     {Y Z : HomologicalComplex (ModuleCat.{v} R) c} (g : Y ⟶ Z) (p q j : I) (h : p + q = j)
     (x : X.X p) (y : Y.X q) :
