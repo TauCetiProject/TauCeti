@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
-import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
-import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -57,10 +55,10 @@ near the diagonal
 
 After identifying the model fibres with Euclidean spaces, the chart components of `T` are the real
 parts `Re ⟪w, U⟫` of the components of one vector-valued distribution `U` on `ℝⁿ`, the real Riesz
-representative of the local representative of `T`. Pairing `U` with `Op(a) (φ v)` gives the
-component of `T ∘ P` along `v`, so near the point the real parts of the components of `Op(a*) U`,
-for the adjoint symbol `a*` (`TauCeti.Symbol.properAdjoint`), are the chart components of
-`T ∘ P`. Microlocal elliptic regularity of systems for real parts,
+representative (`InnerProductSpace.reRiesz`) of the local representative of `T`. Pairing `U`
+with `Op(a) (φ v)` gives the component of `T ∘ P` along `v`, so near the point the real parts of
+the components of `Op(a*) U`, for the adjoint symbol `a*` (`TauCeti.Symbol.properAdjoint`), are
+the chart components of `T ∘ P`. Microlocal elliptic regularity of systems for real parts,
 `TauCeti.Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution`, then applies, since the
 characteristic set of `a*` is that of `a`, which is the characteristic set of `P` read in the chart
 (`TauCeti.mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet`).
@@ -102,44 +100,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
 namespace BundleTest
 
 open Bundle.Trivialization
-
-/-! ### The real Riesz representative -/
-
-section Riesz
-
-variable {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [CompleteSpace W']
-
-/-- For a complex isomorphism `e : W ≃L[ℂ] W'` onto a complex inner product space, the vector
-`w ∈ W'` representing a real functional `f` on `W` through the real inner product:
-`Re ⟪w', w⟫ = f (e⁻¹ w')` for every `w'` (`re_inner_reRiesz`). It is the Riesz representative of
-the complex-linear extension of `f ∘ e⁻¹`. -/
-private def reRiesz (e : W ≃L[ℂ] W') : (W →L[ℝ] ℝ) →L[ℝ] W' :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun f ↦ (toDual ℂ W').symm
-        (StrongDual.extendRCLike (f ∘L (e.symm : W' →L[ℂ] W).restrictScalars ℝ))
-      map_add' := fun f g ↦ ext_inner_left ℂ fun w ↦ by
-        rw [inner_add_right, inner_toDual_symm_right, inner_toDual_symm_right,
-          inner_toDual_symm_right, ← map_add, StrongDual.extendRCLike_apply,
-          StrongDual.extendRCLike_apply, StrongDual.extendRCLike_apply]
-        congr 1
-        simp only [ContinuousLinearMap.add_comp, _root_.add_apply, RCLike.ofReal_add]
-        ring
-      map_smul' := fun r f ↦ ext_inner_left ℂ fun w ↦ by
-        rw [RingHom.id_apply, RCLike.real_smul_eq_coe_smul (K := ℂ) (E := W'), inner_smul_right,
-          inner_toDual_symm_right, inner_toDual_symm_right, ← RCLike.conj_ofReal (K := ℂ) r,
-          ← map_mul, StrongDual.extendRCLike_apply, StrongDual.extendRCLike_apply]
-        congr 1
-        simp only [ContinuousLinearMap.smul_comp, _root_.smul_apply, smul_eq_mul, RCLike.ofReal_mul]
-        ring }
-
-private theorem re_inner_reRiesz (e : W ≃L[ℂ] W') (f : W →L[ℝ] ℝ) (w : W') :
-    re ⟪w, reRiesz e f⟫_ℂ = f (e.symm w) := by
-  rw [reRiesz, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
-    inner_toDual_symm_right, conj_re, ← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-    ContinuousLinearEquiv.coe_coe]
-
-end Riesz
 
 /-! ### Reading the transpose in one chart -/
 
@@ -185,25 +145,6 @@ private theorem exists_re_inner_eq_and_re_innerPairing_eq {W' : Type*} [NormedAd
     conv_rhs => rw [← b.sum_repr (g y), map_sum, Finset.smul_sum]
     simp [mul_smul]
 
-omit [FiniteDimensional ℂ W] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [VectorBundle ℂ W F] in
-/-- Multiplied by `ρ`, the extensions through a chart of two test functions on the chart target
-agree if the test functions agree on the image of the support of `ρ`. -/
-private theorem smulLeftCLM_chartTestCLM_congr {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c c.source)
-    {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
-    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {φ₁ φ₂ : 𝓓(⟨c.target, c.open_target⟩, W)}
-    (h : ∀ p ∈ tsupport ρ, φ₁ (c p) = φ₂ (c p)) :
-    smulLeftCLM ρ (tF.chartTestCLM c hc hcF φ₁) = smulLeftCLM ρ (tF.chartTestCLM c hc hcF φ₂) := by
-  ext p
-  rw [smulLeftCLM_apply, smulLeftCLM_apply]
-  by_cases hp : p ∈ c.source
-  · by_cases hρp : ρ p = 0
-    · simp [hρp]
-    rw [chartTestCLM_apply_of_mem _ _ _ _ _ hp, chartTestCLM_apply_of_mem _ _ _ _ _ hp,
-      h p (subset_tsupport _ hρp)]
-  · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hp]
-
 omit [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℂ W F] in
 /-- Over the chart target, the component of `ρ T` cut off by a function `θ` equal to `1` on the
 image of the support of `ρ` is the component of `ρ T` itself. -/
@@ -221,34 +162,8 @@ private theorem restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM
   ext φ
   rw [Distribution.restrictCLM_apply, Distribution.cutoffCLM_apply, chartComponent_apply,
     chartComponent_apply, smulLeftDualCLM_apply, smulLeftDualCLM_apply,
-    smulLeftCLM_chartTestCLM_congr hc hcF fun p hp ↦ ?_]
-  simp [TestFunction.cutoffCLM_apply, hθ1 p hp]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [∀ x, Module ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (E x)] [VectorBundle ℂ V E] in
-/-- The chart cut-off section of a Schwartz function `u` agreeing with `φ v` on the chart target
-is the extension of the test function `φ v`, for a cutoff `χ` equal to `1` on the support of
-`φ`. -/
-private theorem chartCutoffSection_eq_val_chartTestSection
-    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE] (hcE : c.source ⊆ tE.baseSet)
-    {χ φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} (hχφ : ∀ y ∈ tsupport φ, χ y = 1) (v : V)
-    {u : 𝓢(CoordinateSpace n, V)} (hu : ∀ y ∈ c.target, u y = φ y • v) :
-    tE.chartCutoffSection hc hcE χ u = (tE.chartTestSection (n := ⊤) c
-      (contMDiffOn_of_mem_maximalAtlas hc) hcE
-      (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)).val := by
-  ext p
-  by_cases hp : p ∈ c.source
-  · rw [tE.chartCutoffSection_apply_of_mem hc hcE _ _ hp,
-      tE.chartTestSection_apply_of_mem (n := ⊤) c _ hcE _ hp, hu _ (c.map_source hp),
-      TestFunction.postcompCLM_apply, comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
-      tE.symmL_apply (hcE hp)]
-    by_cases hφ : φ (c p) = 0
-    · simp [hφ]
-    · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
-  · rw [tE.chartCutoffSection_apply_of_notMem hc hcE _ _ hp,
-      tE.chartTestSection_apply_of_notMem (n := ⊤) c _ hcE _ hp]
+    tF.smulLeftCLM_chartTestCLM_congr c hc hcF ρ fun p hp ↦ ?_]
+  simp [TestFunction.cutoffCLM_apply, hθ1 p (subset_tsupport _ hp)]
 
 /-- **The transpose of `ρ T` on a chart test.** Let `a` be the chart symbol of `P` with output
 cutoff `Θ` and input cutoff `χ`, in a chart `c` over which `E` and `F` are trivialized by `tE` and
@@ -289,7 +204,7 @@ private theorem sectionPseudodifferentialDualCLM_smulLeftDualCLM_chartTestCLM [S
   have hpc : p ∈ c.source := hρ hpρ
   rw [chartTestCLM_apply_of_mem _ _ _ _ _ hpc, TestFunction.cutoffCLM_apply, hg, ha,
     c.left_inv hpc, hΘ1 p hpρ, one_smul, one_smul, val_symm_chartTestCLM,
-    ← chartCutoffSection_eq_val_chartTestSection hc hcE hχφ v hu,
+    ← tE.chartCutoffSection_eq_val_chartTestSection hc hcE hχφ v hu,
     tF.continuousLinearMapAt_apply_of_mem ℂ (hcF hpc),
     ← tF.continuousLinearMapAt_apply_of_mem ℝ (hcF hpc),
     tF.symmL_continuousLinearMapAt (R := ℝ) (hcF hpc)]
@@ -447,7 +362,8 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
   let eW : W ≃L[ℂ] EuclideanSpace ℂ (Fin (Module.finrank ℂ W)) :=
     ContinuousLinearEquiv.ofFinrankEq (by simp)
   let Φ := (eV.arrowCongr eW).toContinuousLinearMap.restrictScalars ℝ
-  have hΦ (A : V →L[ℂ] W) : Φ A = (eW : W →L[ℂ] _) ∘L A ∘L (eV.symm : _ →L[ℂ] V) := rfl
+  have hΦ (A : V →L[ℂ] W) : Φ A = (eW : W →L[ℂ] _) ∘L A ∘L (eV.symm : _ →L[ℂ] V) := by
+    ext; simp [Φ]
   have ha' : (a.map Φ).toSymbol.HasNearDiagonalKernel R :=
     (ClassicalSymbol.toSymbol_map Φ a).symm ▸ hR.map _ _ hΦ
   have hb : ((a.map Φ).properAdjoint ha').toSymbol.HasNearDiagonalKernel (R + 1) :=
@@ -460,10 +376,9 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
   have hreg := Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution hb U
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
     (notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ)
-    (by
-      convert notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' using 3
-      rw [← map_neg]
-      congr 1)
+    (fun h ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' <| by
+      -- The chart reading of `-ξ` is minus that of `ξ`: `map_neg`, then `neg_comp` by `rfl`.
+      rwa [← map_neg] at h)
     fun v ↦ by
       rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB,
         restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb
@@ -503,8 +418,8 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
   -- transpose of `ρ T = T - (1 - ρ) T`.
   have hx1 : x ∉ tsupport ⇑(1 - ρ') :=
     notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ by
-      rw [ContMDiffMap.coe_sub, ContMDiffMap.coe_one, Pi.sub_apply, Pi.one_apply, Pi.zero_apply]
-      exact sub_eq_zero.2 hy.symm)
+      rw [ContMDiffMap.coe_sub]
+      simp [ρ', hy])
   have hT : BundleTest.smulLeftDualCLM ρ' T = T - BundleTest.smulLeftDualCLM (1 - ρ') T := by
     rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
       smulLeftDualCLM_one]

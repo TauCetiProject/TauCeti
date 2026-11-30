@@ -156,9 +156,10 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   **microlocal elliptic regularity of systems**, `WF(T) ⊆ WF(Op(a) T) ∪ Char(a)`.
 * `TauCeti.Symbol.vectorWaveFrontSet_quantizeDistribution_sdiff_characteristicSet_eq`:
   `WF(Op(a) T) \ Char(a) = WF(T) \ Char(a)` for systems.
-* `TauCeti.Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution`: the same for the
-  real parts `Re ⟪v, T⟫` of the components, off `Char(a) ∪ -Char(a)`. This is how a system acts on
-  the components of a real functional on vector-valued test functions.
+* `TauCeti.Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution`: **microlocal elliptic
+  regularity of systems for real parts**: if every `Re ⟪w, Op(a) T⟫` is microlocally smooth at
+  `(x, ξ)` and neither `(x, ξ)` nor `(x, -ξ)` lies in `Char(a)`, then so is every `Re ⟪v, T⟫`. This
+  is how a system acts on the components of a real functional on vector-valued test functions.
 
 ## References
 
