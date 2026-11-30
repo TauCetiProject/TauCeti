@@ -64,7 +64,7 @@ I. M. Isaacs, *Character Theory of Finite Groups*, Theorem 2.12.
 
 The proof of `Representation.range_asAlgebraHom_primitiveCentralIdempotent` adapts the range
 argument of `ContRepresentation.range_isotypicProjector` in
-`TauCeti/RepresentationTheory/Compact/Character/IsotypicProjection.lean`: there the isotypic
+`TauCeti/RepresentationTheory/Compact/Character/Isotypic/Basic.lean`: there the isotypic
 projector of a compact group is a Haar integral, while here it is the action of the group-algebra
 element `e_ρ`, and the argument is carried out algebraically, simple submodule by simple submodule.
 -/
