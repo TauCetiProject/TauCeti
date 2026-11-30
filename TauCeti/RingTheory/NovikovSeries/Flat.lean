@@ -24,21 +24,22 @@ for `R = ℤ`.
 
 Novikov series form a submodule of the product `H → M`, and over a coherent ring products of
 flat modules are flat (`Module.Flat.pi_of_isCoherentRing`, Chase's theorem), but a submodule of a
-flat module need not be flat. A relation `∑ᵢ fᵢ xᵢ = 0` among Novikov series is a relation among
-their coefficient functions in `H → M`, so by the equational criterion it is trivial there:
+flat module need not be flat. The instance assumes only that `H → M` is flat. A relation
+`∑ᵢ fᵢ xᵢ = 0` among Novikov series is a relation among their coefficient functions in `H → M`, so
+by the equational criterion it is trivial there:
 `xᵢ = ∑ⱼ aᵢⱼ yⱼ` with `∑ᵢ fᵢ aᵢⱼ = 0`, for some functions `yⱼ : H → M`. Replacing each `yⱼ` by zero
 outside the union of the supports of the `xᵢ` keeps these equations, and makes the `yⱼ` Novikov
 series. So the relation is trivial among Novikov series as well.
 
-Coherence is not a convenience here. Over the non-coherent trivial square-zero extension of a
+Some hypothesis on `R` is needed here. Over the non-coherent trivial square-zero extension of a
 nontrivial ring by a free module of countable rank, the Novikov ring on `ℤ` is not flat
 (`TauCeti.NovikovSeries.FlatExamples`), by the argument showing that a product of copies of that
 ring is not flat.
 
 ## Main results
 
-* `TauCeti.NovikovSeries.flat`: over a coherent commutative ring, Novikov series with coefficients
-  in a flat module form a flat module.
+* `TauCeti.NovikovSeries.flat`: if the product `H → M` is flat, for instance over a coherent
+  commutative ring with `M` flat, then Novikov series with coefficients in `M` form a flat module.
 
 ## References
 
@@ -58,10 +59,11 @@ namespace TauCeti.NovikovSeries
 variable {R M H : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddZeroClass H]
   {N : H →+ ℝ}
 
-/-- **Novikov series are flat over a coherent ring.** Over a coherent commutative ring `R`, in
-particular over a noetherian one, Novikov series with coefficients in a flat `R`-module form a flat
-`R`-module. -/
-instance flat [IsCoherentRing R] [Module.Flat R M] : Module.Flat R (NovikovSeries M H N) := by
+/-- **Novikov series are flat over a coherent ring.** If the product `H → M` is a flat `R`-module,
+then so are the Novikov series with coefficients in `M`. The hypothesis holds when `R` is coherent,
+in particular noetherian, and `M` is flat (`Module.Flat.pi_of_isCoherentRing`, Chase's theorem),
+and when `H` is finite and `M` is flat (`Module.Flat.pi`). -/
+instance flat [Module.Flat R (H → M)] : Module.Flat R (NovikovSeries M H N) := by
   classical
   refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hx ↦ ?_
   -- The coefficient functions satisfy the same relation in the flat product `H → M`.
