@@ -33,7 +33,8 @@ By the projection formula `f_*(z_X ⌢ f^*α) = f_*z_X ⌢ α` (`TopCat.singular
 (`TopCat.zsmul_eq_zero_of_shriek_eq_zero`), and `f_!` is injective when `d = ±1`
 (`TopCat.injective_shriek_of_isUnit`). The other composite `f_! ∘ f_*` is not `d • id` in
 general: for a degree-one map `T² → S²` collapsing the complement of a disc, `f_!` vanishes on
-`H₁(S²) = 0`, so `f_! ∘ f_*` kills `H₁(T²) = ℤ²`.
+`H₁(S²) = 0`, so `f_! ∘ f_*` kills `H₁(T²) = ℤ²`
+(`TauCeti.HomologicalOrientation.exists_shriek_singularHomologyMap_ne_degree_smul_torus`).
 
 If capping with the class of the constant unit cocycle is the identity, as it is for the
 coefficient morphisms of fundamental classes, then `z_Y = z_Y ⌢ 1` and `f^*1 = 1`, so `f_!` sends
