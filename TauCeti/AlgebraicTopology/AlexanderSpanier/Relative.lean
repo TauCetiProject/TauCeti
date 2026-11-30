@@ -205,12 +205,12 @@ lemma relativeCohomologyMap_comp_cohomologyMap_subtypeVal (n : ℕ) :
 /-- Elementwise form of `relativeCohomologyMap_comp_cohomologyMap_subtypeVal`: the image in
 `H^n(X; M)` of a relative class restricts to zero on `A`. -/
 @[simp]
-lemma cohomologyMap_subtypeVal_relativeCohomologyMap_apply {n : ℕ}
+lemma cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero {n : ℕ}
     (b : relativeCohomology R M A n) :
     (cohomologyMap R M (ContinuousMap.subtypeVal A) n).hom
       ((relativeCohomologyMap R M A n).hom b) = 0 := by
   rw [← ConcreteCategory.comp_apply, relativeCohomologyMap_comp_cohomologyMap_subtypeVal]
-  rfl
+  simp
 
 /-- The connecting morphism followed by the map to `H^{n+1}(X; M)` is zero. -/
 @[reassoc (attr := simp)]
@@ -239,8 +239,7 @@ to `A` is the image of the relative cohomology. -/
 theorem exact_cohomologyMap_subtypeVal (n : ℕ) :
     (ShortComplex.mk (relativeCohomologyMap R M A n)
       (cohomologyMap R M (ContinuousMap.subtypeVal A) n)
-      (by rw [← HomologicalComplex.homologyMap_comp, relativeCochainComplexι_comp_restriction,
-        HomologicalComplex.homologyMap_zero])).Exact :=
+      (relativeCohomologyMap_comp_cohomologyMap_subtypeVal R M A n)).Exact :=
   (shortExact_shortComplex R M A).homology_exact₂ n
 
 variable {R M A} in

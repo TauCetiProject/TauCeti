@@ -251,7 +251,7 @@ injective. -/
 private lemma relativeCohomologyMap_cylinder_apply_eq_zero {n : ℕ}
     (z : relativeCohomology R Λ (Set.univ ×ˢ {0, 1} : Set (Y × I)) n) :
     (relativeCohomologyMap R Λ _ n).hom z = 0 := by
-  have hr := cohomologyMap_subtypeVal_relativeCohomologyMap_apply R Λ _ z
+  have hr := cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero R Λ _ z
   generalize (relativeCohomologyMap R Λ _ n).hom z = a at hr ⊢
   obtain ⟨w, rfl⟩ := cohomologyMap_fst_surjective n a
   rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at hr
