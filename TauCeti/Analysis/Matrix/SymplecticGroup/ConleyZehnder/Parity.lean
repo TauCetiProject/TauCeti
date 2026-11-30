@@ -234,10 +234,14 @@ theorem exists_int_conleyZehnderIndex_eq {A B : GLSymplectic n ℝ} (γ : Path A
     (hB : (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0) :
     ∃ k : ℤ, conleyZehnderIndex γ = k ∧
       (k.negOnePow : ℤ) = SignType.sign ((1 - ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det *
-        (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det) :=
-  Complex.exists_int_eq_of_exp_pi_mul_I_eq <| (exp_conleyZehnderIndex γ hA hB).trans <| by
-    rcases SignType.sign ((1 - ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det *
-      (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det) with _ | _ | _ <;> simp
+        (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det) := by
+  obtain ⟨k, hk, hsign⟩ := Complex.exists_int_eq_of_exp_pi_mul_I_eq
+    (u := ((SignType.sign ((1 - ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det *
+      (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det) : ℤ) : ℝ)) <|
+    (exp_conleyZehnderIndex γ hA hB).trans <| by
+      rcases SignType.sign ((1 - ((A : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det *
+        (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det) with _ | _ | _ <;> simp
+  exact ⟨k, hk, Int.cast_injective hsign⟩
 
 /-- **The parity of the Conley–Zehnder index, from the identity**, integer form. For a path `γ` of
 symplectic matrices of size `2n` from the identity to a matrix `B` without the eigenvalue `1`, the
@@ -248,13 +252,13 @@ theorem exists_int_conleyZehnderIndex_eq_of_one {B : GLSymplectic n ℝ} (γ : P
       (((Fintype.card n : ℤ) - k).negOnePow : ℤ) =
         SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det := by
   obtain ⟨k, hk, hsign⟩ := Complex.exists_int_eq_of_exp_pi_mul_I_eq
-    (u := (Fintype.card n : ℤ).negOnePow *
-      SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det)
+    (u := (((Fintype.card n : ℤ).negOnePow *
+      SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det : ℤ) : ℝ))
     ((exp_conleyZehnderIndex_of_one γ hB).trans <| by
       rcases SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det
         with _ | _ | _ <;> simp)
   refine ⟨k, hk, ?_⟩
-  rw [Int.negOnePow_sub, Units.val_mul, hsign, ← mul_assoc, ← Units.val_mul]
+  rw [Int.negOnePow_sub, Units.val_mul, Int.cast_injective hsign, ← mul_assoc, ← Units.val_mul]
   simp
 
 end GLSymplectic

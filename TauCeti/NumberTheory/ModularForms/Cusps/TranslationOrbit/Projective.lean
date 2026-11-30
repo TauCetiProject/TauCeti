@@ -234,8 +234,7 @@ theorem cuspTranslationOrbit_mk_inv_eq_mk_neg_inv_iff [Γ.FiniteIndex] (γ : SL(
   · have hsp : Matrix.GeneralLinearGroup.upperRightHom (j : ℝ) ∈ Γγ := by
       rw [← Subgroup.mem_strictPeriods_iff, not_not.mp hreg, Subgroup.periods,
         Subgroup.mem_strictPeriods_iff, Subgroup.mem_adjoinNegOne_iff]; exact Or.inr hj
-    have hneg' := Subgroup.mem_conjAct_smul_of_mem_center
-      (Subgroup.mem_center_iff.mpr fun _ ↦ by simp) (mapGL ℝ γ)
+    have hneg' := (Subgroup.mem_conjAct_smul_iff_of_commute (Commute.neg_one_right (mapGL ℝ γ))).mpr
       (by simpa only [neg_mul, mul_inv_cancel] using mul_mem hj (inv_mem hsp) :
         (-1 : GL (Fin 2) ℝ) ∈ Γγ)
     rwa [smul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul,

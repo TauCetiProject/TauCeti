@@ -81,9 +81,9 @@ theorem isRegularCusp_of_neg_one_mem (h : (-1 : SL(2, ℤ)) ∈ Γ) (C : (Γ.map
     Γ.IsRegularCusp C := by
   obtain ⟨γ, rfl⟩ := Γ.cuspOrbitOfSL2Z_surjective C
   rw [isRegularCusp_cuspOrbitOfSL2Z]
-  exact Subgroup.isRegularAtInfty_of_neg_one_mem <| Subgroup.mem_conjAct_smul_of_mem_center
-    (Subgroup.mem_center_iff.mpr fun _ ↦ by simp) (mapGL ℝ γ)⁻¹
-    (by rw [← Matrix.SpecialLinearGroup.mapGL_neg_one (R := ℤ)]; exact Subgroup.mem_map_of_mem _ h)
+  exact Subgroup.isRegularAtInfty_of_neg_one_mem <|
+    (Subgroup.mem_conjAct_smul_iff_of_commute (Commute.neg_one_right _)).mpr
+      (by rw [← Matrix.SpecialLinearGroup.mapGL_neg_one (R := ℤ)]; exact Subgroup.mem_map_of_mem _ h)
 
 end Subgroup
 
