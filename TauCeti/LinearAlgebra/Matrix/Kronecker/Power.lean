@@ -11,6 +11,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Kronecker powers of matrices
@@ -31,9 +32,7 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
 
 ## Main results
 
-* `Matrix.kroneckerPower_mul`, `Matrix.kroneckerPower_one`, `Matrix.transpose_kroneckerPower`,
-  `Matrix.reindex_kroneckerPower`: the Kronecker power is multiplicative, sends `1` to `1`, and
-  commutes with transposition and reindexing.
+* `Matrix.reindex_kroneckerPower`: the Kronecker power commutes with reindexing.
 * `Matrix.transpose_kroneckerPower_mul_self`: the Kronecker power of a matrix with `Aᵀ * A = 1`
   satisfies the same identity.
 * `Matrix.toMatrix_piTensorProductMap_mulVecLin`: the Kronecker power is the matrix of `A` acting
@@ -52,23 +51,12 @@ variable {R : Type*} {l m n : Type*} (κ : Type*)
 
 /-- The **Kronecker power** of a matrix `A : Matrix m n R`: the matrix with rows indexed by
 `κ → m` and columns indexed by `κ → n` whose `(v, u)` entry is `∏ i, A (v i) (u i)`, the matrix of
-`A` acting in every factor of the `κ`-indexed tensor power. -/
-def kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) : Matrix (κ → m) (κ → n) R :=
-  Matrix.of fun v u => ∏ i, A (v i) (u i)
-
-@[simp]
-theorem kroneckerPower_apply [CommMonoid R] [Fintype κ] (A : Matrix m n R) (v : κ → m)
-    (u : κ → n) :
-    A.kroneckerPower κ v u = ∏ i, A (v i) (u i) :=
-  (rfl)
+`A` acting in every factor of the `κ`-indexed tensor power. This is the constant-family special
+case of `TauCeti.kroneckerPi`. -/
+abbrev kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) : Matrix (κ → m) (κ → n) R :=
+  TauCeti.kroneckerPi fun _ : κ ↦ A
 
 variable {κ}
-
-/-- The Kronecker power commutes with transposition. -/
-@[simp]
-theorem transpose_kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) :
-    (A.kroneckerPower κ)ᵀ = Aᵀ.kroneckerPower κ :=
-  (rfl)
 
 /-- Reindexing the rows and columns of a Kronecker power along `Equiv.piCongrRight` is the
 Kronecker power of the reindexed matrix. -/
@@ -78,28 +66,13 @@ theorem reindex_kroneckerPower [CommMonoid R] [Fintype κ] {m' n' : Type*}
         (A.kroneckerPower κ) =
       (Matrix.reindex eₘ eₙ A).kroneckerPower κ := by
   ext v u
-  simp [kroneckerPower_apply]
-
-/-- The Kronecker power of the identity matrix is the identity matrix. -/
-@[simp]
-theorem kroneckerPower_one [CommMonoidWithZero R] [DecidableEq n] [Fintype κ] :
-    (1 : Matrix n n R).kroneckerPower κ = 1 := by
-  ext v u
-  simp only [kroneckerPower_apply, Matrix.one_apply, Fintype.prod_boole, ← funext_iff]
-
-/-- The Kronecker power is multiplicative: the `(v, u)` entry of `A^{⊗κ} * B^{⊗κ}` expands, by
-distributing the product over the sums, into the product of the entries of `A * B`. -/
-theorem kroneckerPower_mul [CommSemiring R] [Fintype m] [Fintype κ] [DecidableEq κ]
-    (A : Matrix l m R) (B : Matrix m n R) :
-    (A * B).kroneckerPower κ = A.kroneckerPower κ * B.kroneckerPower κ := by
-  ext v u
-  simp only [kroneckerPower_apply, Matrix.mul_apply, Fintype.prod_sum, ← Finset.prod_mul_distrib]
+  simp [TauCeti.kroneckerPi_apply]
 
 /-- The Kronecker power of a matrix `A` with `Aᵀ * A = 1` satisfies the same identity. -/
 theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [DecidableEq n]
     [Fintype κ] [DecidableEq κ] {A : Matrix n n R} (hA : Aᵀ * A = 1) :
     (A.kroneckerPower κ)ᵀ * A.kroneckerPower κ = 1 := by
-  rw [transpose_kroneckerPower, ← kroneckerPower_mul, hA, kroneckerPower_one]
+  rw [← TauCeti.kroneckerPi_transpose, ← TauCeti.kroneckerPi_mul, hA, TauCeti.kroneckerPi_one]
 
 /-- **The Kronecker power is the matrix of the tensor power.** The matrix of `A` acting in every
 factor of the `κ`-indexed tensor power of `m → R`, in the monomial basis built from the standard

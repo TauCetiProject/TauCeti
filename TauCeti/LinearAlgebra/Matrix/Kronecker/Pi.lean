@@ -5,35 +5,50 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Pi
-public import Mathlib.Algebra.Star.BigOperators
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
 # Kronecker product of a finite family of matrices
 
-This file defines `Matrix.kroneckerPi`, the Kronecker product of a finite family of matrices
+This file defines `TauCeti.kroneckerPi`, the Kronecker product of a finite family of matrices
 `A : ∀ s : S, Matrix (a s) (b s) R`, with entries `(β, α) ↦ ∏ s, A s (β s) (α s)`, and records
 its compatibility with matrix multiplication, the identity matrix, entrywise homomorphisms,
-transpose, and conjugate transpose.
+transpose, conjugate transpose, and the binary Kronecker product `⊗ₖ`.
 
 ## Main definitions
 
-* `Matrix.kroneckerPi`: the Kronecker product of a finite family of matrices indexed by `S`.
+* `TauCeti.kroneckerPi`: the Kronecker product of a finite family of matrices indexed by `S`.
 
 ## Main results
 
-* `Matrix.kroneckerPi_apply`: entry formula for `Matrix.kroneckerPi`.
-* `Matrix.kroneckerPi_mul`: `kroneckerPi` preserves matrix multiplication.
-* `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
-* `Matrix.kroneckerPi_map`: `kroneckerPi` commutes with entrywise monoid homomorphisms.
-* `Matrix.kroneckerPi_transpose`: `kroneckerPi` commutes with transpose.
-* `Matrix.kroneckerPi_conjTranspose`: `kroneckerPi` commutes with conjugate transpose.
+* `TauCeti.kroneckerPi_apply`: entry formula for `TauCeti.kroneckerPi`.
+* `TauCeti.kroneckerPi_mul`: `kroneckerPi` preserves matrix multiplication.
+* `TauCeti.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `TauCeti.kroneckerPi_map`: `kroneckerPi` commutes with entrywise monoid homomorphisms.
+* `TauCeti.kroneckerPi_transpose`: `kroneckerPi` commutes with transpose.
+* `TauCeti.kroneckerPi_conjTranspose`: `kroneckerPi` commutes with conjugate transpose.
+* `TauCeti.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
+  recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+
+## Provenance
+
+`TauCeti.kroneckerPi`, `TauCeti.kroneckerPi_mul`, `TauCeti.kroneckerPi_one`, and
+`TauCeti.kroneckerPi_map` are adapted from `kroneckerPi`, `kroneckerPi_mul`, `kroneckerPi_one`,
+and `kroneckerPi_map` in `grh/src/Lib/General/Groups/BesselGroups.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Groups/BesselGroups.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `[CommRing R]` and
+`Type`-valued index families to `[CommMonoid R]` / `[CommMonoidWithZero R]` / `[CommSemiring R]`,
+`[MonoidHomClass F R R']`, and universe-polymorphic `a b c : S → Type*`, and extended with
+`kroneckerPi_apply`, `kroneckerPi_transpose`, `kroneckerPi_conjTranspose`, and
+`reindex_kroneckerPi_finTwo`.
 -/
 
 public section
 
-namespace Matrix
+open scoped Kronecker Matrix
+
+namespace TauCeti
 
 variable {S : Type*} [Fintype S] {a b c : S → Type*}
 
@@ -41,13 +56,15 @@ variable {S : Type*} [Fintype S] {a b c : S → Type*}
 product over `s` of the entries of `A s` at `(β s, α s)`. -/
 def kroneckerPi {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s) (b s) R) :
     Matrix (∀ s : S, a s) (∀ s : S, b s) R :=
-  of fun β α ↦ ∏ s : S, A s (β s) (α s)
+  Matrix.of fun β α ↦ ∏ s : S, A s (β s) (α s)
 
+/-- Each entry `(β, α)` of `kroneckerPi A` is the product over `s` of the corresponding entries
+`A s (β s) (α s)` of the factor matrices. -/
 @[simp]
 theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s) (b s) R)
     (β : ∀ s : S, a s) (α : ∀ s : S, b s) :
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
-  rw [kroneckerPi, of_apply]
+  rw [kroneckerPi, Matrix.of_apply]
 
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
@@ -67,6 +84,7 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
     forall_const, ← funext_iff]
 
 /-- The Kronecker product commutes with entrywise monoid homomorphisms. -/
+@[simp]
 theorem kroneckerPi_map {R R' F : Type*} [CommMonoid R] [CommMonoid R']
     [FunLike F R R'] [MonoidHomClass F R R'] (A : ∀ s : S, Matrix (a s) (b s) R) (φ : F) :
     kroneckerPi (fun s : S ↦ (A s).map φ) = (kroneckerPi A).map φ := by
@@ -84,8 +102,19 @@ theorem kroneckerPi_transpose {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix 
 @[simp]
 theorem kroneckerPi_conjTranspose {R : Type*} [CommMonoid R] [StarMul R]
     (A : ∀ s : S, Matrix (a s) (b s) R) :
-    kroneckerPi (fun s : S ↦ (A s).conjTranspose) = (kroneckerPi A).conjTranspose := by
-  ext β α
-  simp only [kroneckerPi_apply, Matrix.conjTranspose_apply, star_prod]
+    kroneckerPi (fun s : S ↦ (A s)ᴴ) = (kroneckerPi A)ᴴ := by
+  have h₁ : (fun s : S ↦ (A s)ᴴ) = fun s : S ↦ (A s)ᵀ.map (starMulAut (R := R)) :=
+    funext fun s ↦ by ext i j; simp [Matrix.conjTranspose_apply]
+  have h₂ : (kroneckerPi A)ᴴ = (kroneckerPi A)ᵀ.map (starMulAut (R := R)) := by
+    ext β α; simp [Matrix.conjTranspose_apply]
+  rw [h₁, h₂, kroneckerPi_map, kroneckerPi_transpose]
 
-end Matrix
+/-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
+binary Kronecker product `A 0 ⊗ₖ A 1`. -/
+theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → Type*}
+    (A : ∀ s : Fin 2, Matrix (a s) (b s) R) :
+    Matrix.reindex (piFinTwoEquiv a) (piFinTwoEquiv b) (kroneckerPi A) = A 0 ⊗ₖ A 1 := by
+  ext ⟨i₀, i₁⟩ ⟨j₀, j₁⟩
+  simp [Fin.prod_univ_two]
+
+end TauCeti
