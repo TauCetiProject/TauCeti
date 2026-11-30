@@ -38,6 +38,9 @@ ring such as a field or a quadratic étale algebra over a field
 * `TauCeti.SignedHermitianSpace.det_toMatrix₂_hyperbolic`: `det H^ι = (-ε) ^ |ι|`.
 * `TauCeti.SignedHermitianSpace.isUnit_toMatrix₂`: over an artinian ring the Gram matrix is
   invertible.
+* `TauCeti.SignedHermitianSpace.conjTranspose_toMatrix₂`: for a hermitian form, `Gᴴ = ε • G`.
+* `TauCeti.SignedHermitianSpace.exists_unit_conjTranspose_smul_toMatrix₂`: given a unit `t` with
+  `star t = -t`, a unit multiple of the Gram matrix is hermitian.
 -/
 
 public section
@@ -144,6 +147,32 @@ theorem isUnit_toMatrix₂ [IsArtinianRing K] (H : SignedHermitianSpace K V σ �
   rw [← mulVec_surjective_iff_isUnit]
   exact IsArtinian.surjective_of_injective_endomorphism
     (LinearMap.toMatrix₂ b b H.form).mulVecLin (H.mulVec_toMatrix₂_injective b)
+
+section StarRing
+
+variable [StarRing K]
+
+/-- The Gram matrix of an `ε`-hermitian form is `ε`-hermitian: `Gᴴ = ε • G`. -/
+theorem conjTranspose_toMatrix₂ (H : SignedHermitianSpace K V (starRingEnd K) ε)
+    (b : Basis ι K V) :
+    (LinearMap.toMatrix₂ b b H.form)ᴴ = ε • LinearMap.toMatrix₂ b b H.form := by
+  ext i j
+  simp [LinearMap.toMatrix₂_apply, H.form_swap (b j) (b i)]
+
+/-- **The Gram matrix rescaled to be hermitian.** If there is a unit `t` with `star t = -t`, the
+Gram matrix of an `ε`-hermitian form becomes hermitian after rescaling by a unit: by `1` if
+`ε = 1`, and by `t` if `ε = -1`. -/
+theorem exists_unit_conjTranspose_smul_toMatrix₂ {t : Kˣ} (ht : (t : K) ∈ skewAdjoint K)
+    (H : SignedHermitianSpace K V (starRingEnd K) ε) (b : Basis ι K V) :
+    ∃ u : Kˣ, ((u : K) • LinearMap.toMatrix₂ b b H.form)ᴴ =
+      (u : K) • LinearMap.toMatrix₂ b b H.form := by
+  rcases Int.units_eq_one_or ε with rfl | rfl
+  · exact ⟨1, by simp [H.conjTranspose_toMatrix₂ b]⟩
+  · refine ⟨t, ?_⟩
+    rw [conjTranspose_smul, H.conjTranspose_toMatrix₂ b, skewAdjoint.mem_iff.1 ht]
+    simp
+
+end StarRing
 
 end SignedHermitianSpace
 
