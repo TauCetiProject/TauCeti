@@ -41,8 +41,9 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace TauCeti
 
-/-- The mass of clipped von Mangoldt weights on even prime powers and on powers of the primes
-of `m` is at most `D √y + 7 B log y` when at most `B` primes up to the cutoff divide `m`. -/
+/-- The mass of clipped von Mangoldt weights up to `N` on prime powers with an even exponent and
+on powers of the primes dividing `m` is at most `D √y + 7 k log y`, where `k` is the number of
+primes in `[1, N]` dividing `m`. -/
 private theorem exceptional_vonMangoldt_mass_le {D : ℝ}
     (hD : ∀ (S : Finset ℕ) (y : ℝ), 0 < y → (∀ n ∈ S, ¬n.Prime) →
       ∑ n ∈ S, Λ n * min 1 (y / n) ≤ D * √y)
@@ -57,9 +58,7 @@ private theorem exceptional_vonMangoldt_mass_le {D : ℝ}
   let P := (Icc 1 N).filter (fun p ↦ p.Prime ∧ p ∣ m)
   let E := S.filter (fun n ↦ Even (n.factorization n.minFac))
   let M := S.filter (fun n ↦ n.minFac ∣ m)
-  have hw (n : ℕ) : 0 ≤ w n := by
-    exact mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
-      (le_min zero_le_one (div_nonneg (by positivity) (Nat.cast_nonneg _)))
+  have hw (n : ℕ) : 0 ≤ w n := Chebyshev.vonMangoldt_mul_min_div_nonneg (by positivity) n
   have he : ∑ n ∈ E, w n ≤ D * √y := hD E y (by positivity) fun n hn hp ↦ by
     have hh := (mem_filter.mp hn).2
     simp [hp.minFac_eq, hp.factorization_self] at hh
@@ -72,7 +71,7 @@ private theorem exceptional_vonMangoldt_mass_le {D : ℝ}
       exact mem_filter.mpr ⟨hI, hprime, hnd⟩) w]
     calc
       _ ≤ ∑ _p ∈ P, 7 * log y := sum_le_sum fun p hp ↦
-        Chebyshev.sum_vonMangoldt_mul_min_div_filter_minFac_le (mem_filter.mp hp).2.1 hy
+        Chebyshev.sum_vonMangoldt_mul_min_div_le_of_minFac_eq (mem_filter.mp hp).2.1 hy
           fun n hn ↦ ⟨(mem_filter.mp hn).2, (mem_filter.mp (mem_filter.mp hn).1).1
             |> mem_filter.mp |>.2⟩
       _ = _ := by rw [sum_const, nsmul_eq_mul]
@@ -107,14 +106,13 @@ private theorem exceptional_vonMangoldt_mass_sq_le {y a D R : ℝ} (hy : 4 ≤ y
     linear_combination h
   have hsqrt : (D * √y) ^ 2 ≤ (D ^ 2 / log 4) * (y * log y) := by
     rw [mul_pow, sq_sqrt hy₀.le]
-    have h := mul_le_mul_of_nonneg_left ((le_div_iff₀ hlog₄).mpr (by simpa using hlog) :
-      1 ≤ log y / log 4) (show 0 ≤ D ^ 2 * y by positivity)
+    have h4 : 1 ≤ log y / log 4 := (one_le_div hlog₄).mpr hlog
+    have h := mul_le_mul_of_nonneg_left h4 (show 0 ≤ D ^ 2 * y by positivity)
     linear_combination h
   calc
     _ ≤ (D * √y + y ^ a * (7 * log y)) ^ 2 := pow_le_pow_left₀ hR₀ hR 2
-    _ ≤ 2 * (D * √y) ^ 2 + 2 * (y ^ a * (7 * log y)) ^ 2 := by
-      nlinarith [sq_nonneg (D * √y - y ^ a * (7 * log y))]
-    _ ≤ 2 * ((D ^ 2 / log 4) * (y * log y)) + 2 * ((49 / (1 - 2 * a)) * (y * log y)) := by
+    _ ≤ 2 * ((D * √y) ^ 2 + (y ^ a * (7 * log y)) ^ 2) := add_sq_le
+    _ ≤ 2 * ((D ^ 2 / log 4) * (y * log y) + (49 / (1 - 2 * a)) * (y * log y)) := by
       gcongr
     _ = _ := by ring
 
@@ -146,9 +144,7 @@ theorem exists_sum_norm_sq_jacobiSym_vonMangoldt_le {a : ℝ} (ha : a < 1 / 2) :
   refine ⟨C₁ + 2 * C₂ + 147, by positivity, ?_⟩
   intro m b N sStar P κ y η h8 hb hy hη hmod hcop hκ hcard hchar
   let w (n : ℕ) := Λ n * min 1 (y / n)
-  have hw (n : ℕ) : 0 ≤ w n := by
-    exact mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
-      (le_min zero_le_one (div_nonneg (by positivity) (Nat.cast_nonneg _)))
+  have hw (n : ℕ) : 0 ≤ w n := Chebyshev.vonMangoldt_mul_min_div_nonneg (by positivity) n
   have hsupp (n : ℕ) (hn : w n ≠ 0) : IsPrimePow n :=
     ArithmeticFunction.vonMangoldt_ne_zero_iff.mp (left_ne_zero_of_mul hn)
   let R := ∑ n ∈ (Icc 1 N).filter
@@ -163,15 +159,18 @@ theorem exists_sum_norm_sq_jacobiSym_vonMangoldt_le {a : ℝ} (ha : a < 1 / 2) :
   have hm := sum_norm_sq_jacobiSym_le (B := 7 * log y) (c := w) h8 hb hmod
     (fun q hq n hn hw₀ ↦ hcop q hq n hn (hsupp n hw₀)) (fun n _ ↦ hw n)
     (fun n _ ↦ hsupp n) hκ hη hchar fun p hp ↦
-      Chebyshev.sum_vonMangoldt_mul_min_div_filter_minFac_le (mem_filter.mp hp).2 hy
+      Chebyshev.sum_vonMangoldt_mul_min_div_le_of_minFac_eq (mem_filter.mp hp).2 hy
         fun n hn ↦ ⟨(mem_filter.mp hn).2.2, (mem_filter.mp hn).2.1⟩
   refine hm.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
   have hT := hdiag N y hy
   have hS := mul_le_mul_of_nonneg_left
     (pow_le_pow_left₀ (sum_nonneg fun n _ ↦ hw n) hsum 2) hη
   have hlog := Real.log_le_sub_one_of_pos (show 0 < y by positivity)
-  have hB := mul_le_mul_of_nonneg_right (show log y ≤ y by linarith) hlogy
-  nlinarith [sq_nonneg (7 * log y - R)]
+  -- With `B = 7 log y`: `2BR ≤ B² + R²`, `R² ≤ C₂ y log y` and `B² ≤ 49 y log y`.
+  have hBR := two_mul_le_add_sq (7 * log y) R
+  have hB : (7 * log y) ^ 2 ≤ 49 * (y * log y) := by
+    linear_combination 49 * mul_le_mul_of_nonneg_right (show log y ≤ y by linarith) hlogy
+  linear_combination hT + hBR + 2 * hR + 3 * hB + hS
 
 /-- The `O(y log y)` mean-square bound throughout `Y ≤ y ≤ Y ^ K`, when the orthogonality loss is
 at most `Y ^ (-(K + 1))` and the truncation is at most `Y ^ L`. The condition

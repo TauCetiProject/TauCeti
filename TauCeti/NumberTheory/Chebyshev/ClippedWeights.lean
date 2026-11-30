@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.Algebra.Order.BigOperators.Sum.ClippedPower
 import TauCeti.Data.Nat.Prime.Finset
 import TauCeti.NumberTheory.Chebyshev.LogFactorial
+import TauCeti.NumberTheory.Chebyshev.ResidueClass
 
 /-!
 # Clipped von Mangoldt weights
@@ -40,54 +41,33 @@ private theorem log_dyadic_le {y : ℝ} (hy : 4 ≤ y) (k : ℕ) :
       exact le_mul_of_one_le_right (log_nonneg (by linarith)) (one_le_pow₀ (by norm_num))
     linarith
 
-/-- The von Mangoldt mass up to `t` on a single prime-power fiber is at most `log t`. -/
-theorem sum_vonMangoldt_filter_minFac_le_log {S : Finset ℕ} {p : ℕ} (hp : p.Prime)
+/-- The clipped von Mangoldt weight `Λ(n) min(1, y/n)` is nonnegative for `y ≥ 0`. -/
+theorem vonMangoldt_mul_min_div_nonneg {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
+    0 ≤ Λ n * min 1 (y / n) :=
+  mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
+    (le_min zero_le_one (div_nonneg hy (Nat.cast_nonneg _)))
+
+/-- The von Mangoldt mass up to `t` on the powers of a single prime is at most `log t`. -/
+theorem sum_vonMangoldt_le_log_of_minFac_eq {S : Finset ℕ} {p : ℕ} (hp : p.Prime)
     {t : ℝ} (ht : 1 ≤ t) (hS : ∀ n ∈ S, (n : ℝ) ≤ t ∧ n.minFac = p ∧ IsPrimePow n) :
     ∑ n ∈ S, Λ n ≤ log t := by
-  classical
-  have ht₀ : 0 ≤ t := by linarith
-  have hinj : Set.InjOn (fun n : ℕ ↦ n.factorization p) (↑S : Set ℕ) := by
-    intro a ha b hb hab
-    obtain ⟨-, ha', ha''⟩ := hS a ha
-    obtain ⟨-, hb', hb''⟩ := hS b hb
-    rw [← ha''.minFac_pow_factorization_eq, ← hb''.minFac_pow_factorization_eq, ha', hb']
-    exact congrArg (fun k ↦ p ^ k) hab
-  have hmem (n : ℕ) (hn : n ∈ S) : n.factorization p ∈ Icc 1 (p.log ⌊t⌋₊) := by
-    obtain ⟨hnt, hnp, hpp⟩ := hS n hn
-    have heq : p ^ n.factorization p = n := by
-      simpa only [hnp] using hpp.minFac_pow_factorization_eq
-    have hle : p ^ n.factorization p ≤ ⌊t⌋₊ := heq.symm ▸ Nat.le_floor hnt
-    refine mem_Icc.mpr ⟨?_, Nat.le_log_of_pow_le hp.one_lt hle⟩
-    by_contra! h
-    have hz : n.factorization p = 0 := by omega
-    exact hpp.ne_one (by simpa [hz] using heq.symm)
-  have hcard := card_le_card_of_injOn (fun n : ℕ ↦ n.factorization p) hmem hinj
-  have hpc : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  have hpow : (p : ℝ) ^ p.log ⌊t⌋₊ ≤ t := by
-    have hfloor : 1 ≤ ⌊t⌋₊ := Nat.le_floor (n := 1) (by simpa using ht)
-    have hf : ⌊t⌋₊ ≠ 0 := by omega
-    exact (by exact_mod_cast Nat.pow_log_le_self p hf : (p : ℝ) ^ p.log ⌊t⌋₊ ≤ ⌊t⌋₊).trans
-      (Nat.floor_le ht₀)
-  calc
-    ∑ n ∈ S, Λ n = (S.card : ℝ) * log p := by
-      calc
-        _ = ∑ _n ∈ S, log p := sum_congr rfl fun n hn ↦ by
-          simp [ArithmeticFunction.vonMangoldt_apply, (hS n hn).2.1, (hS n hn).2.2]
-        _ = _ := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ (p.log ⌊t⌋₊ : ℝ) * log p := by
-      have hcard' : S.card ≤ p.log ⌊t⌋₊ := by simpa using hcard
-      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard') (log_nonneg hpc.le)
-    _ ≤ log t := by rw [← log_pow]; exact log_le_log (by positivity) hpow
+  refine (sum_le_sum_of_subset_of_nonneg (fun n hn ↦ ?_)
+    fun _ _ _ ↦ ArithmeticFunction.vonMangoldt_nonneg).trans
+    ((psiAP_def p 0 t).symm.le.trans (psiAP_zero_le_log hp ht))
+  obtain ⟨hnt, hnp, hpp⟩ := hS n hn
+  refine mem_filter.mpr ⟨mem_Ioc.mpr ⟨hpp.pos, Nat.le_floor hnt⟩, ?_⟩
+  rw [ZMod.natCast_eq_zero_iff, ← hnp]
+  exact Nat.minFac_dvd n
 
 /-- The clipped von Mangoldt mass at a single prime is at most `7 log y`, regardless of the
 truncation of its powers. -/
-theorem sum_vonMangoldt_mul_min_div_filter_minFac_le {S : Finset ℕ} {p : ℕ} (hp : p.Prime)
+theorem sum_vonMangoldt_mul_min_div_le_of_minFac_eq {S : Finset ℕ} {p : ℕ} (hp : p.Prime)
     {y : ℝ} (hy : 4 ≤ y) (hS : ∀ n ∈ S, n.minFac = p ∧ IsPrimePow n) :
     ∑ n ∈ S, Λ n * min 1 (y / n) ≤ 7 * log y := by
   have h := S.sum_mul_min_div_pow_le_of_dyadic (F := ℝ) (x := fun n ↦ n) (c := fun n ↦ Λ n)
     (s := 1) (y := y) (A := log y) (r := 3 / 2) (by positivity) (fun _ _ ↦ by positivity)
     (fun _ _ ↦ ArithmeticFunction.vonMangoldt_nonneg) (by norm_num) (by norm_num) fun k ↦
-      (sum_vonMangoldt_filter_minFac_le_log hp
+      (sum_vonMangoldt_le_log_of_minFac_eq hp
         (by have := one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := k); nlinarith)
         (fun n hn ↦ ⟨(mem_filter.mp hn).2, hS n (mem_filter.mp hn).1⟩)).trans (log_dyadic_le hy k)
   norm_num [pow_one] at h
@@ -198,13 +178,13 @@ private theorem sum_clipped_fiber_eq_prime_add_nonprime (N p : ℕ)
   tauto
 
 /-- The squared masses of the prime-power fibers sum to `O(y log y)`, uniformly in the
-truncation. Separate the prime terms before squaring: the combined mass of all higher
-powers is already `O(√y)`. -/
+truncation. -/
 theorem exists_sum_sq_vonMangoldt_mul_min_div_fiber_le :
     ∃ C > (0 : ℝ), ∀ (N : ℕ) (y : ℝ), 4 ≤ y →
       ∑ p ∈ (Icc 1 N).filter Nat.Prime,
         (∑ n ∈ (Icc 1 N).filter (fun n ↦ IsPrimePow n ∧ n.minFac = p),
           Λ n * min 1 (y / n)) ^ 2 ≤ C * (y * log y) := by
+  -- Separate the prime terms before squaring: the higher powers have total mass `O(√y)`.
   obtain ⟨D, hD, hnonprime⟩ := exists_sum_vonMangoldt_mul_min_div_nonprime_le
   have hlog₄ : 0 < log 4 := log_pos (by norm_num)
   refine ⟨26 * log 4 + 2 * D ^ 2 / log 4, by positivity, fun N y hy ↦ ?_⟩
@@ -213,9 +193,7 @@ theorem exists_sum_sq_vonMangoldt_mul_min_div_fiber_le :
   let P := (Icc 1 N).filter Nat.Prime
   let w (n : ℕ) := Λ n * min 1 (y / n)
   let H (p : ℕ) := ∑ n ∈ S.filter (fun n ↦ n.minFac = p), w n
-  have hw (n : ℕ) : 0 ≤ w n := by
-    exact mul_nonneg ArithmeticFunction.vonMangoldt_nonneg
-      (le_min zero_le_one (div_nonneg (by positivity) (Nat.cast_nonneg _)))
+  have hw (n : ℕ) : 0 ≤ w n := vonMangoldt_mul_min_div_nonneg (by positivity) n
   have hfiber (p : ℕ) (hp : p ∈ P) :
       ∑ n ∈ (Icc 1 N).filter (fun n ↦ IsPrimePow n ∧ n.minFac = p), w n = w p + H p :=
     sum_clipped_fiber_eq_prime_add_nonprime N p hp y
@@ -233,17 +211,16 @@ theorem exists_sum_sq_vonMangoldt_mul_min_div_fiber_le :
     refine (sum_congr rfl fun p hp ↦ ?_).le.trans
       (sum_sq_log_mul_min_div_prime_le hy fun p hp ↦ (mem_filter.mp hp).2)
     simp only [w, ArithmeticFunction.vonMangoldt_apply_prime (mem_filter.mp hp).2]
-  have hlog := log_le_log (by norm_num : (0 : ℝ) < 4) hy
   calc
-    _ ≤ ∑ p ∈ P, (2 * w p ^ 2 + 2 * H p ^ 2) := by
+    _ ≤ ∑ p ∈ P, 2 * (w p ^ 2 + H p ^ 2) := by
       refine sum_le_sum fun p hp ↦ ?_
       rw [hfiber p hp]
-      nlinarith [sq_nonneg (w p - H p)]
+      exact add_sq_le
     _ ≤ 2 * (13 * log 4 * y * log y) + 2 * (D ^ 2 * y) := by
-      rw [sum_add_distrib, ← mul_sum, ← mul_sum]
+      rw [← mul_sum, sum_add_distrib, mul_add]
       gcongr
     _ ≤ _ := by
-      have h : 1 ≤ log y / log 4 := (le_div_iff₀ hlog₄).mpr (by simpa using hlog)
+      have h : 1 ≤ log y / log 4 := (one_le_div hlog₄).mpr (log_le_log (by norm_num) hy)
       have h' := mul_le_mul_of_nonneg_right h (show 0 ≤ 2 * D ^ 2 * y by positivity)
       linear_combination h'
 
