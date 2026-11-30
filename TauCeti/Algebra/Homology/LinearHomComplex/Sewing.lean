@@ -137,9 +137,10 @@ theorem singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply
       p.negOnePow • linearDualXEquiv A (add_neg_cancel p) φ a := by
   rw [linearHomComplexRightEvaluation_def, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply, braiding_eq_tensorBraiding,
-    HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul, ComplexShape.σ_up_ℤ, mul_neg,
-    Int.negOnePow_neg, Int.negOnePow_mul_self, Units.smul_def, map_zsmul, map_zsmul,
-    singleObjXSelf_hom_linearHomComplexEvaluation_f_apply, Units.smul_def]
+    HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul, Units.smul_def, map_zsmul, map_zsmul,
+    singleObjXSelf_hom_linearHomComplexEvaluation_f_apply]
+  -- The Koszul sign `σ p (-p) = (-1)^(p (-p))` simplifies to `(-1)^p`.
+  simp [Units.smul_def]
 
 end RightEvaluation
 
@@ -248,8 +249,8 @@ theorem linearHomComplexCoevaluation_comp_braiding_inv_f_zero_apply {ι : ℤ �
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   -- The Koszul sign of interchanging degrees `p` and `-p` is `(-1)^(p (-p)) = (-1)^p`.
-  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul,
-    ComplexShape.σ_up_ℤ, neg_mul, Int.negOnePow_neg, Int.negOnePow_mul_self]
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_inv_f_ιTensorObj_tmul]
+  simp
 
 /-- The sewing of functionals on `A ⊗ B∨` and `B ⊗ C∨` is the sewing along the braided exact
 pairing `(B∨, B)`. -/

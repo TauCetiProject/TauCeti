@@ -93,21 +93,8 @@ theorem d_ιTensorObj_linearDual_tmul {p r : ℤ} {κ : Type*} [Fintype κ]
           ((linearDualXEquiv U (show p - 1 + (-p + 1) = 0 by omega)).symm (b.coord j) ⊗ₜ v) := by
   refine (HomologicalComplex.d_ιTensorObj_tmul (linearDual R U) V (p' := -p + 1) (q' := r + 1)
     rfl (by simp) (by simp) (by omega) (by omega) _ v).trans ?_
-  have h' : p - 1 + (-p + 1) = 0 := by omega
-  -- The differential of the dual complex, expanded in the dual basis of `b`.
-  have hd :
-      ((linearDual R U).d (-p) (-p + 1)).hom ((linearDualXEquiv U (add_neg_cancel p)).symm f) =
-      ((-p + 1).negOnePow : ℤ) • ∑ j, f ((U.d (p - 1) p).hom (b j)) •
-        (linearDualXEquiv U h').symm (b.coord j) := by
-    apply (linearDualXEquiv U h').injective
-    refine LinearMap.ext fun x => ?_
-    rw [linearDualXEquiv_d_apply (add_neg_cancel p) h', LinearEquiv.apply_symm_apply]
-    simp only [Units.smul_def, map_zsmul, map_sum, map_smul, LinearMap.smul_apply,
-      LinearMap.sum_apply, LinearEquiv.apply_symm_apply, Module.Basis.coord_apply, smul_eq_mul]
-    congr 1
-    conv_lhs => rw [← b.sum_repr x]
-    simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
-  rw [hv, TensorProduct.tmul_zero, map_zero, smul_zero, add_zero, hd, ← TensorProduct.smul_tmul',
+  rw [hv, TensorProduct.tmul_zero, map_zero, smul_zero, add_zero,
+    linearDual_d_linearDualXEquiv_symm_eq_sum b f, Units.smul_def, ← TensorProduct.smul_tmul',
     TensorProduct.sum_tmul]
   simp only [Units.smul_def, map_zsmul, map_sum, ← TensorProduct.smul_tmul', map_smul]
 
@@ -158,11 +145,11 @@ theorem linearHomComplexStableSplitting_f_apply (b : ∀ p, Module.Basis (ι p) 
       (neg_add_cancel p) rfl (zero_add r) (by omega),
     HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul]
   -- The Koszul sign of interchanging `b p i` of degree `p` with `v` of degree `r` is `(-1)^(p r)`.
-  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul,
-    ComplexShape.σ_up_ℤ, Units.smul_def, TensorProduct.tmul_smul, map_zsmul, map_zsmul,
-    HomologicalComplex.associator_inv_f_ιTensorObj_tmul (linearDual R U) V U (-p) r p (-p + r)
-      (p + r) r rfl (by omega) (by omega) (by omega), smul_smul, ← Units.val_mul,
-    ← Int.negOnePow_add]
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul]
+  simp only [Units.smul_def, TensorProduct.tmul_smul, map_zsmul]
+  rw [HomologicalComplex.associator_inv_f_ιTensorObj_tmul (linearDual R U) V U (-p) r p (-p + r)
+      (p + r) r rfl (by omega) (by omega) (by omega)]
+  simp [smul_smul, Int.negOnePow_add]
 
 /-- **The coefficient of the stable/unstable splitting on a line of even degree.** When `v` has even
 degree `r`, the stable/unstable splitting sends it to `∑ₚ ∑ᵢ (-1)^p ((b p i)* ⊗ v) ⊗ b p i`. In
