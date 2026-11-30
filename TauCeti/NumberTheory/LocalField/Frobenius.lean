@@ -146,7 +146,7 @@ theorem frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g
   refine frobeniusAlgEquiv_apply_of_pow_eq_one (n := Nat.card 𝓀[K] ^ g - 1) ?_ ?_
   · simpa using (isUnit_natCast_natCard_pow_sub_one K hg).map (algebraMap 𝒪[K] 𝒪[L])
   · refine mul_right_cancel₀ hx0 ?_
-    rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), hx]
+    rw [one_mul, pow_sub_one_mul (pow_ne_zero g Nat.card_pos.ne'), hx]
 
 /-- Iterates of arithmetic Frobenius on roots of `X^{q^g} − X` (`g ≠ 0`):
 `(Frob ^ m) x = x ^ q ^ m`. -/

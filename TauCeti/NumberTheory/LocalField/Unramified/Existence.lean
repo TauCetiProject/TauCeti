@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import TauCeti.NumberTheory.LocalField.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -141,11 +142,6 @@ theorem unramifiedExtension_le_iff {f : ℕ} {E : IntermediateField K Ω} :
 @[simp]
 theorem unramifiedExtension_zero : unramifiedExtension K Ω 0 = ⊥ := by
   simp [unramifiedExtension]
-
-private theorem pow_pow_eq_self {M : Type*} [Monoid M] {x : M} {a : ℕ} (hx : x ^ a = x) (k : ℕ) :
-    x ^ a ^ k = x := by
-  have h := Function.IsFixedPt.iterate (f := (· ^ a)) hx k
-  rwa [pow_iterate, Function.IsFixedPt] at h
 
 variable {K Ω} in
 /-- The unramified extension of degree `f` lies in that of degree `g` when `f ∣ g` and `g ≠ 0`:

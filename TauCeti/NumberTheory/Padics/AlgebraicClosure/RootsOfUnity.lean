@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.CharP.LocalRing
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
+import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
@@ -78,10 +79,6 @@ abbrev rootsOfUnityResidueEquiv (hm : ¬ p ∣ m) :
     rootsOfUnity m (PadicAlgCl p) ≃* rootsOfUnity m 𝓀[PadicAlgCl p] :=
   Valued.rootsOfUnityResidueEquiv
     (isUnit_natCast_iff_not_dvd.mpr (by rwa [ringChar.eq 𝓀[PadicAlgCl p] p]))
-
-private theorem pow_eq_self_of_pow_sub_one_eq_one {n : ℕ} (hn : n ≠ 0) {ζ : PadicAlgCl p}
-    (hζ : ζ ^ (n - 1) = 1) : ζ ^ n = ζ := by
-  rw [← pow_sub_one_mul hn, hζ, one_mul]
 
 /-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `(p ^ k - 1)`-th roots of unity
 (`k ≠ 0`) as `ζ ↦ ζ ^ p ^ j` for a single `j < k`. -/
