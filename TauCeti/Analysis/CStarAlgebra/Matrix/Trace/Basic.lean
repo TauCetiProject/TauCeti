@@ -34,7 +34,8 @@ norm come from the C⋆-order: `y⋆(x⋆x)y ≤ ‖x‖² y⋆y` and the trace 
   `tr_k(xy) = tr_k(yx)` and monotonicity for the C⋆-order; `CStarMatrix.normalizedTrace_matrixUnit`
   evaluates it on matrix units.
 * `CStarMatrix.normalizedTraceMap`: `tr_k` as a positive continuous linear functional, tracial
-  (`CStarMatrix.normalizedTraceMap_mul_comm`), of norm at most `1`
+  (`CStarMatrix.normalizedTraceMap_mul_comm`), faithful
+  (`CStarMatrix.eq_zero_of_normalizedTraceMap_star_mul_self_eq_zero`), of norm at most `1`
   (`CStarMatrix.norm_normalizedTraceMap_le`), with equality for `k ≠ 0`, and invariant under
   reindexing (`CStarMatrix.normalizedTraceMap_comp_reindexₐ`).
 * `CStarMatrix.normalizedTrace_blockDiagonal'`: the normalized trace of a block-diagonal matrix
@@ -460,6 +461,11 @@ theorem normalizedTraceMap_apply (x : CStarMatrix n n ℂ) :
 theorem normalizedTraceMap_mul_comm (x y : CStarMatrix n n ℂ) :
     normalizedTraceMap n (x * y) = normalizedTraceMap n (y * x) := by
   rw [normalizedTraceMap_apply, normalizedTraceMap_apply, normalizedTrace_mul_comm]
+
+/-- `normalizedTraceMap n` is faithful: `tr_k(x⋆x) = 0` only for `x = 0`. -/
+theorem eq_zero_of_normalizedTraceMap_star_mul_self_eq_zero (x : CStarMatrix n n ℂ)
+    (hx : normalizedTraceMap n (star x * x) = 0) : x = 0 :=
+  normalizedTrace_star_mul_self_eq_zero_iff.1 hx
 
 variable (n) in
 /-- The normalized trace has operator norm at most `1`. -/
