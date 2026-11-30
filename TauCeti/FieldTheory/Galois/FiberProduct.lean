@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.FieldTheory.Galois.Restriction
-import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
@@ -51,8 +50,6 @@ rather than in either of them, and the restriction maps to it are
 * `IntermediateField.mem_range_restrictNormalHom_prod_restrictNormalHom_iff`: inside any normal
   extension `E/F`, a pair of automorphisms of two normal intermediate fields `K` and `L` extends to
   `Gal(E/F)` iff its restrictions to `K ⊓ L` agree.
-* `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
-  intermediate field is determined by its fixing subgroup.
 * `AlgHom.restrictNormalHom_fixingSubgroup_injective_iff`,
   `AlgHom.restrictNormalHom_fixingSubgroup_surjective_iff`: in a Galois extension `E/F`,
   restriction to a normal subfield `K` on the subgroup fixing `M` is injective iff `K ⊔ M = E`,
@@ -322,17 +319,6 @@ theorem mem_range_restrictNormalHom_prod_restrictNormalHom_iff
 end NormalAmbient
 
 end IntermediateField
-
-namespace InfiniteGalois
-
-/-- In a Galois extension `E/F`, possibly infinite, an intermediate field is determined by its
-fixing subgroup. -/
-theorem fixingSubgroup_injective {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] :
-    Function.Injective (IntermediateField.fixingSubgroup : IntermediateField F E → _) :=
-  Function.LeftInverse.injective (g := IntermediateField.fixedField)
-    fun L ↦ fixedField_fixingSubgroup L
-
-end InfiniteGalois
 
 namespace AlgHom
 
