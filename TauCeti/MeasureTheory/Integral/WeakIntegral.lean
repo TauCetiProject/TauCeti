@@ -20,7 +20,9 @@ linear functional on `Y`, the weak set integral `TauCeti.weakSetIntegral f ι hf
 adjoint of the bounded scalar-evaluation operator `T_f = TauCeti.scalarEvalLp f ι : Y → L¹(μ)`
 applied to the set-integral functional on `L¹(μ)`, so it is bounded by `‖T_f‖`
 (`TauCeti.norm_weakSetIntegral_le`). No measurability of `f` is assumed, and the functional need
-not be represented by a vector of `X`; the Pettis integral is the case where it is.
+not be represented by a vector of `X`. Pettis integrability asks for more: weak integrability of
+`f` against the full dual `X*`, and representation by a vector of `X` of the Dunford set integral
+over every measurable set.
 
 Two choices of tests are singled out.
 
@@ -29,18 +31,19 @@ Two choices of tests are singled out.
   `TauCeti.dunfordSetIntegral f hf A ∈ X**`.
 * For a dual-valued `f : S → X*` and `ι` the canonical embedding of a Banach space `X` into its
   bidual, the tests are the evaluations at points of `X`, and the weak set integral is the
-  *weak-star* set integral `TauCeti.weakStarSetIntegral f hf A ∈ X*`. It is the restriction of the
+  *weak-star* set integral `TauCeti.weakStarSetIntegral f hf A ∈ X*`. When `f` is moreover weakly
+  integrable as an `X*`-valued function, the weak-star set integral is the restriction of the
   Dunford set integral to `X` (`TauCeti.dunfordSetIntegral_comp_inclusionInDoubleDual`).
 
 The file develops the general weak set integral: uniqueness through scalar tests, linearity in
-`f`, invariance under almost-everywhere equality, finite and countable additivity in the set,
-restriction of the measure, change of the tests along a bounded linear map, functoriality along a
-bounded linear map `T : X → W` through the restricted adjoint, its value at an indicator vector, and
-agreement with the Bochner set integral for Bochner-integrable `f`. The Dunford and weak-star set
-integrals inherit uniqueness through scalar tests, linearity, invariance under almost-everywhere
-equality, vanishing on the empty set, finite and countable additivity in the set, invariance under
-null changes of the set and restriction of the measure from it, and both are functorial along
-bounded linear maps (`TauCeti.dunfordSetIntegral_comp_left`,
+`f`, invariance under almost-everywhere equality, finite and weak-star countable additivity in the
+set, restriction of the measure, change of the tests along a bounded linear map, functoriality
+along a bounded linear map `T : X → W` through the restricted adjoint, its value at an indicator
+vector, and agreement with the Bochner set integral for Bochner-integrable `f`. The Dunford and
+weak-star set integrals inherit uniqueness through scalar tests, linearity, invariance under
+almost-everywhere equality, vanishing on the empty set, finite and weak-star countable additivity
+in the set, invariance under null changes of the set and restriction of the measure from it, and
+both are functorial along bounded linear maps (`TauCeti.dunfordSetIntegral_comp_left`,
 `TauCeti.weakStarSetIntegral_comp_left`).
 
 ## References
