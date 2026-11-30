@@ -11,14 +11,16 @@ public import Mathlib.NumberTheory.Primorial
 public import Mathlib.NumberTheory.SelbergSieve
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.PrimeCounting
+import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 
 /-!
 # The prime-interval sieve and its remainder
 
 Sift the positive integers in the half-open interval `(x, x + y]` by primes at most `z`.
-Their local density is `1 / d`. For `0 ≤ x` and `0 ≤ y`, the multiple count is a difference
-of floors and the remainder has absolute value less than one, uniformly in the interval's
-position and in every natural index. Primes lost by sifting are counted by `π(⌊z⌋₊)`.
+Their local density is `1 / d`: this is the unit-weight sieve `BoundingSieve.unitWeight` of the
+interval. For `0 ≤ x` and `0 ≤ y`, the multiple count is a difference of floors and the remainder
+has absolute value less than one, uniformly in the interval's position and in every natural
+index. Primes lost by sifting are counted by `π(⌊z⌋₊)`.
 
 These are the interval-counting inputs to the classical Selberg prime-interval upper bound.
 The construction and prime comparison are adapted from
@@ -33,55 +35,40 @@ open scoped ArithmeticFunction.zeta
 
 namespace BoundingSieve
 
-/-- Sift the positive integers in `(x, x + y]` by primes at most `z`, with reciprocal densities. -/
-def primeInterval (x y z : ℝ) : BoundingSieve where
-  support := Ioc ⌊x⌋₊ ⌊x + y⌋₊
-  prodPrimes := primorial ⌊z⌋₊
-  prodPrimes_squarefree := squarefree_primorial _
-  weights := fun _ ↦ 1
-  weights_nonneg := fun _ ↦ zero_le_one
-  totalMass := y
-  nu := (ζ : ArithmeticFunction ℝ).pdiv .id
-  nu_mult := by arith_mult
-  nu_pos_of_prime := by
-    intro p hp _
-    simp [ite_eq_right hp.ne_zero, Nat.pos_of_ne_zero hp.ne_zero]
-  nu_lt_one_of_prime := by
-    intro p hp _
-    simp only [ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
-      ArithmeticFunction.zeta_apply, hp.ne_zero, ↓reduceIte, Nat.cast_one,
-      ArithmeticFunction.id_apply, one_div]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+/-- Sift the positive integers in `(x, x + y]` by primes at most `z`, with unit weights and local
+density `1 / d` at the index `d`: the unit-weight sieve of the interval. -/
+def primeInterval (x y z : ℝ) : BoundingSieve :=
+  unitWeight (Ioc ⌊x⌋₊ ⌊x + y⌋₊) (primorial ⌊z⌋₊) (squarefree_primorial _) y
 
 /-- The interval sieve is supported on the natural numbers between its floored endpoints. -/
 @[simp]
 theorem primeInterval_support (x y z : ℝ) :
-    (primeInterval x y z).support = Ioc ⌊x⌋₊ ⌊x + y⌋₊ := by
-  rfl
+    (primeInterval x y z).support = Ioc ⌊x⌋₊ ⌊x + y⌋₊ :=
+  unitWeight_support _ _ _ _
 
 /-- The interval sieve removes all primes at most its cutoff. -/
 @[simp]
 theorem primeInterval_prodPrimes (x y z : ℝ) :
-    (primeInterval x y z).prodPrimes = primorial ⌊z⌋₊ := by
-  rfl
+    (primeInterval x y z).prodPrimes = primorial ⌊z⌋₊ :=
+  unitWeight_prodPrimes _ _ _ _
 
 /-- Every member of an interval sieve has unit weight. -/
 @[simp]
 theorem primeInterval_weights (x y z : ℝ) :
-    (primeInterval x y z).weights = fun _ ↦ 1 := by
-  rfl
+    (primeInterval x y z).weights = fun _ ↦ 1 :=
+  unitWeight_weights _ _ _ _
 
 /-- The main-term mass of an interval sieve is its interval length. -/
 @[simp]
 theorem primeInterval_totalMass (x y z : ℝ) :
-    (primeInterval x y z).totalMass = y := by
-  rfl
+    (primeInterval x y z).totalMass = y :=
+  unitWeight_totalMass _ _ _ _
 
 /-- The local density is the reciprocal of the natural index, including zero. -/
 @[simp]
 theorem primeInterval_nu_apply (x y z : ℝ) (d : ℕ) :
     (primeInterval x y z).nu d = (d : ℝ)⁻¹ := by
-  by_cases hd : d = 0 <;> simp [primeInterval, hd]
+  rw [primeInterval, unitWeight_nu, reciprocalNu_apply]
 
 /-- The multiple count for an interval sieve is an exact difference of integer quotients. -/
 theorem multSum_primeInterval (x y z : ℝ) (d : ℕ) :
@@ -113,32 +100,21 @@ theorem abs_rem_primeInterval_lt_one (x y z : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
 /-- The sifted interval sum counts exactly the integers coprime to its prime product. -/
 theorem siftedSum_primeInterval (x y z : ℝ) :
     (primeInterval x y z).siftedSum =
-      (((Ioc ⌊x⌋₊ ⌊x + y⌋₊).filter (Nat.Coprime (primorial ⌊z⌋₊))).card : ℝ) := by
-  classical
-  simp only [siftedSum, primeInterval_support, primeInterval_prodPrimes, primeInterval_weights]
-  exact (natCast_card_filter _ _).symm
+      (((Ioc ⌊x⌋₊ ⌊x + y⌋₊).filter (Nat.Coprime (primorial ⌊z⌋₊))).card : ℝ) :=
+  siftedSum_unitWeight _ _ _ _
 
 /-- A prime in the interval either survives sifting or is at most the sieving cutoff. -/
 theorem filter_prime_subset_primeInterval_union (x y z : ℝ) :
     (Ioc ⌊x⌋₊ ⌊x + y⌋₊).filter Nat.Prime ⊆
       (Ioc ⌊x⌋₊ ⌊x + y⌋₊).filter (Nat.Coprime (primorial ⌊z⌋₊)) ∪
-        Nat.primesLE ⌊z⌋₊ := by
-  intro p hp
-  obtain ⟨hpI, hp⟩ := mem_filter.mp hp
-  by_cases hpz : p ≤ ⌊z⌋₊
-  · exact mem_union_right _ (Nat.mem_primesLE.mpr ⟨hpz, hp⟩)
-  · refine mem_union_left _ (mem_filter.mpr ⟨hpI, ?_⟩)
-    apply Nat.Coprime.symm
-    rw [hp.coprime_iff_not_dvd]
-    exact fun h ↦ hpz (hp.dvd_primorial_iff.mp h)
+        Nat.primesLE ⌊z⌋₊ :=
+  filter_prime_subset_filter_coprime_union _ fun _ hp h ↦ hp.dvd_primorial_iff.1 h
 
 /-- Every prime in `(x, x + y]` survives the sieve except for primes at most `z`. -/
 theorem card_primes_primeInterval_le (x y z : ℝ) :
     (((Ioc ⌊x⌋₊ ⌊x + y⌋₊).filter Nat.Prime).card : ℝ) ≤
-      (primeInterval x y z).siftedSum + Nat.primeCounting ⌊z⌋₊ := by
-  rw [siftedSum_primeInterval, ← Nat.primesLE_card_eq_primeCounting]
-  exact_mod_cast (card_le_card (filter_prime_subset_primeInterval_union x y z)).trans
-    (card_union_le _ _)
+      (primeInterval x y z).siftedSum + Nat.primeCounting ⌊z⌋₊ :=
+  card_filter_prime_le_siftedSum_unitWeight_add _ _ _ fun _ hp h ↦ hp.dvd_primorial_iff.1 h
 
 /-- The canonical prime-counting difference is bounded by the sifted interval and the
 number of primes at most the sieving cutoff. -/
