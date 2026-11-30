@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 public import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Valuation sizes of theta functions at torsion points
@@ -175,6 +176,7 @@ theorem thetaNorm_zero : thetaNorm L v B 0 = 0 := by
   simp [thetaNorm_def]
 
 /-- The theta norm vanishes if and only if `f` vanishes at every torsion point. -/
+@[simp]
 theorem thetaNorm_eq_zero_iff (f : V → ℂ) :
     thetaNorm L v B f = 0 ↔ ∀ x : L.torsionPoints, f x = 0 := by
   simp [thetaNorm_def]

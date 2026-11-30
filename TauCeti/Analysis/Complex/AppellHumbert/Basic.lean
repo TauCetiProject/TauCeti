@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Appell–Humbert data and their factors of automorphy
@@ -156,14 +157,6 @@ noncomputable def riemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.Bili
 theorem riemannForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm u v = (B v u - B u v).im / (2 * π) := by
   simp [riemannForm, div_eq_inv_mul]
-
-/-- Scaling the two arguments of a continuous `(ℝ, ℂ)`-bilinear form by natural numbers `m` and `n`
-multiplies its value by `m * n`. -/
-theorem map_nsmul_nsmul (m n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
-    B (m • u) (n • v) = ((m * n : ℕ) : ℂ) * B u v := by
-  rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), nsmul_eq_mul, nsmul_eq_mul]
-  push_cast
-  ring
 
 /-- The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form is alternating. -/
 @[simp]
@@ -836,7 +829,7 @@ private theorem factor_four_mul_nsmul {D : AppellHumbertData L} {n : ℕ}
       (n : ℂ) * (D.form ((2 • l : L) : V) ((2 : ℂ) • z) +
         D.form ((2 • l : L) : V) ((2 • l : L) : V) / 2) := by
     rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.map_nsmul_nsmul 2 2,
-      D.form.map_nsmul_nsmul 2 2]
+      D.form.map_nsmul_nsmul 2 2, nsmul_eq_mul, nsmul_eq_mul]
     push_cast
     ring
   rw [factor_nsmul]
