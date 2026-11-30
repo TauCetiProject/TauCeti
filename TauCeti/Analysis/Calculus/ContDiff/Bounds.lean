@@ -674,6 +674,23 @@ theorem norm_iteratedFDeriv_comp_le_of_contDiffAt {n : ℕ} {f : E → F}
     rw [iteratedFDerivWithin_of_isOpen j hU hxU]
     exact hD j hj₁ hj
 
+/-- Uniform composition bound up to order `N`: if the derivatives of `g` of order at most `N` are
+bounded by `A` at `f x`, and the derivatives of `f` of orders `1, …, N` are bounded by `D ≥ 1`
+at `x`, then every derivative of `g ∘ f` at `x` of order at most `N` is bounded by
+`N! * A * D ^ N`. -/
+theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} {f : E → F}
+    (hg : ContDiff 𝕜 N g) (hf : ContDiff 𝕜 N f) (hi : i ≤ N) (x : E) {A D : ℝ}
+    (hD : 1 ≤ D) (hA : ∀ k ≤ N, ‖iteratedFDeriv 𝕜 k g (f x)‖ ≤ A)
+    (hfD : ∀ k, 1 ≤ k → k ≤ N → ‖iteratedFDeriv 𝕜 k f x‖ ≤ D) :
+    ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ N.factorial * A * D ^ N := by
+  have hA₀ : 0 ≤ A := (norm_nonneg _).trans (hA 0 (Nat.zero_le N))
+  calc
+    _ ≤ i.factorial * A * D ^ i :=
+      norm_iteratedFDeriv_comp_le hg hf (by exact_mod_cast hi) x
+        (fun k hk ↦ hA k (hk.trans hi))
+        (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
+    _ ≤ _ := by gcongr
+
 /-- On a compact set `K`, the derivatives of order at most `n` of finitely many `C^n` maps
 `f i`, `i ∈ s`, are bounded by a single nonnegative constant. -/
 theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {ι : Type*} (s : Finset ι)
@@ -735,6 +752,29 @@ theorem norm_iteratedFDeriv_smul_le_of_isOpen {𝕜' : Type*} [NormedField 𝕜'
   rw [iteratedFDerivWithin_of_isOpen k hU hx] at h
   refine h.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [iteratedFDerivWithin_of_isOpen i hU hx, iteratedFDerivWithin_of_isOpen _ hU hx]
+
+/-- **Leibniz bound from uniform bounds at a point.** If `c` and `f` are `C^N` on an open set
+containing `x`, and their derivatives of order at most `N` at `x` are bounded by `A` and `B`, then
+every derivative of order `i ≤ N` of `z ↦ c z • f z` at `x` is at most `2 ^ N * A * B`. -/
+theorem norm_iteratedFDeriv_smul_le_of_uniform_bounds {𝕜' : Type*} [NormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} {f : E → F}
+    {U : Set E} (hU : IsOpen U) {x : E} (hx : x ∈ U) {N : ℕ} (hc : ContDiffOn 𝕜 N c U)
+    (hf : ContDiffOn 𝕜 N f U) {A B : ℝ} (hcb : ∀ i ≤ N, ‖iteratedFDeriv 𝕜 i c x‖ ≤ A)
+    (hfb : ∀ i ≤ N, ‖iteratedFDeriv 𝕜 i f x‖ ≤ B) (i : ℕ) (hi : i ≤ N) :
+    ‖iteratedFDeriv 𝕜 i (fun y ↦ c y • f y) x‖ ≤ 2 ^ N * A * B := by
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hcb 0 (Nat.zero_le _))
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hfb 0 (Nat.zero_le _))
+  refine (norm_iteratedFDeriv_smul_le_of_isOpen hU hc hf hx (by exact_mod_cast hi)).trans ?_
+  calc
+    _ ≤ ∑ k ∈ Finset.range (i + 1), (i.choose k : ℝ) * A * B := by
+      gcongr with k hk
+      · exact hcb k ((Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)).trans hi)
+      · exact hfb _ ((Nat.sub_le ..).trans hi)
+    _ = 2 ^ i * A * B := by
+      rw [← Finset.sum_mul, ← Finset.sum_mul]
+      congr 2
+      exact_mod_cast Nat.sum_range_choose i
+    _ ≤ _ := by gcongr; norm_num
 
 /-- **Leibniz bound from bounds at a point.** If the derivatives of order `i ≤ n` of `c` at `x`
 are bounded by `M i` and those of `f` by a single constant `C`, then the order-`n` derivative of

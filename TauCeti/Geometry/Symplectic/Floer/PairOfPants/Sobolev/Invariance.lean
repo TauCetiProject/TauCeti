@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Invariance
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
@@ -45,13 +46,18 @@ moved data are the original ones; for `d` of class `C³` the correction is of cl
 (`TauCeti.SymplecticForm.contDiffAt_apply_clm_apply`).
 
 This is the pair-of-pants counterpart of the invariance under the data for cylinders
-(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical_data`), and the proof follows
-the same route. The two sets of data are joined by the path of data `(J_μ, K_{s,μ}, K_{t,μ})`,
-`0 ≤ μ ≤ 1`, whose almost complex structures run along the path of Cayley coordinates relative to a
-fixed compatible structure (`TauCeti.Floer.pathAlmostComplex`) and whose Hamiltonians run
-along the segment (`TauCeti.Floer.pathHamiltonian`). Every `J_μ` is compatible along
-`u`, and where the two sets of data agree, in particular on the ends, so does every member of the
-path. Far out on the ends every member of the path of data is the end data
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical_data`). It is the case `c = 0`
+of the invariance for data whose output end is recentred at `c`
+(`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_recentered_data`,
+`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_recentered_data`), whose proof
+joins the two sets of data by the path of data `(J_μ, K_{s,μ}, K_{t,μ})`, `0 ≤ μ ≤ 1`, whose almost
+complex structures run along the path of Cayley coordinates relative to a fixed compatible structure
+(`TauCeti.Floer.pathAlmostComplex`) and whose Hamiltonians run along the segment
+(`TauCeti.Floer.pathHamiltonian`). Along a path of data with fixed end data the operators form a
+continuous path of operators with finite-dimensional kernel and closed range, along which the
+Fredholm property and the index are constant. For data with the pair-of-pants end data in every end
+chart `φ'_q`, far out on the ends every member of the path of data is the end data, again as the
+case `c = 0` of its recentred version
 (`TauCeti.SymplecticForm.pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData`). So the path is
 a family of data with fixed end Hamiltonians, along which the Fredholm property and the index are
 constant (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_family` in the
@@ -88,19 +94,6 @@ namespace TauCeti.SymplecticForm
 open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-omit [FiniteDimensional ℝ V] in
-/-- Two sets of data equal to the same end data `J_q(t)` beyond the heights `R₁` and `R₁'` of the
-ends agree at every point of `S` beyond the height `max R₁ R₁'` of some end. -/
-private theorem eq_of_max_le_fst_positiveEndCoord {J J' : ℝ × ℝ → V → AlmostComplexStructure V}
-    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ R₁' : ℝ}
-    (hJeq : ∀ q (ζ : ℝ × ℝ), R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je q ζ.2)
-    (hJeq' : ∀ q (ζ : ℝ × ℝ), R₁' ≤ ζ.1 → J' (positiveEndChart q ζ) = Je q ζ.2)
-    {q : Puncture} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hR : max R₁ R₁' ≤ (positiveEndCoord q z).1) : J z = J' z := by
-  rw [← positiveEndChart_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q),
-    hJeq q _ ((le_max_left _ _).trans hR), hJeq' q _ ((le_max_right _ _).trans hR)]
 
 /-- **Far out on the ends, the path of data between two sets of pair-of-pants data with the same
 end data is that end data.** Let `(J, K_s, K_t)` and `(J', K'_s, K'_t)` be data on a space `Z`, read
@@ -140,31 +133,35 @@ theorem pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData {J₀ : AlmostC
         (pathAlmostComplex h₀ hJt hJt' (σ, ι z) (u z))
         (ω.perturbedFDeriv (fun w ↦ pathHamiltonian Ks Ks' (σ, ι w))
           (fun w ↦ pathHamiltonian Kt Kt' (σ, ι w)) u z : ℝ × ℝ →ₗ[ℝ] V)) := by
-  -- Beyond the height `R` both sets of data are the end data, hence so is the path between them.
-  have hend {q : Puncture} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-      (hzR : R ≤ (positiveEndCoord q z).1) :
-      pathAlmostComplex h₀ hJt hJt' (σ, ι z) = J (ι z) ∧
-        pathHamiltonian Ks Ks' (σ, ι z) = Ks (ι z) ∧
-          pathHamiltonian Kt Kt' (σ, ι z) = Kt (ι z) := by
-    have hJz := eq_of_max_le_fst_positiveEndCoord (J := fun w ↦ J (ι w)) (J' := fun w ↦ J' (ι w))
-      hJeq hJeq' hz ((max_le hR₁ hR₁').trans hzR)
-    obtain ⟨hs, ht⟩ := hK q z hz (hR₁.trans hzR)
-    obtain ⟨hs', ht'⟩ := hK' q z hz (hR₁'.trans hzR)
-    exact ⟨pathAlmostComplex_eq_of_eqOn h₀ (Set.eqOn_singleton.2 hJz) σ rfl,
-      pathHamiltonian_of_eq σ (hs.trans hs'.symm), pathHamiltonian_of_eq σ (ht.trans ht'.symm)⟩
-  refine ⟨fun q ζ hζ ↦ ?_, fun q z hz hzR ↦ ?_, fun q z hz hzR ↦ ?_⟩
-  · have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (hR.trans_le hζ)
-    rw [(hend hz (by rw [fst_positiveEndCoord_positiveEndChart]; exact hζ)).1,
-      hJeq q ζ (hR₁.trans hζ)]
-  · rw [(hend hz hzR).2.1, (hend hz hzR).2.2]
-    exact hK q z hz (hR₁.trans hzR)
-  · obtain ⟨hJz, hs, ht⟩ := hend hz hzR
-    rw [hJz, ω.perturbedFDeriv_congr u (Ks' := fun w ↦ Ks (ι w)) (Kt' := fun w ↦ Kt (ι w)) hs ht]
-    exact hF q z hz (hR₁.trans hzR)
+  -- This is the output end recentred at `c = 0`, read beyond the positive height `R`, where the
+  -- points of the output end lie on `S`.
+  have hS {z : ℝ × ℝ} (hzR : R ≤ (positiveEndCoord inf z).1) : z ∈ thricePuncturedSphereReal :=
+    mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hR.trans_le hzR)
+  obtain ⟨hJin, hJout, hKin, hKout, hFin, hFout⟩ :=
+    pathAlmostComplex_pathHamiltonian_eq_recentered_endData ω h₀ (c := 0) hJt hJt' le_rfl le_rfl hR
+      (fun q _ ζ hζ ↦ hJeq q ζ (hR₁.trans hζ))
+      (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq inf ζ (hR₁.trans hζ))
+      (fun q _ ζ hζ ↦ hJeq' q ζ (hR₁'.trans hζ))
+      (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq' inf ζ (hR₁'.trans hζ))
+      (fun q _ z hz hzR ↦ hK q z hz (hR₁.trans hzR))
+      (fun z hzR ↦ by
+        simpa only [Prod.mk_zero_zero, add_zero] using hK inf z (hS hzR) (hR₁.trans hzR))
+      (fun q _ z hz hzR ↦ hK' q z hz (hR₁'.trans hzR))
+      (fun z hzR ↦ by
+        simpa only [Prod.mk_zero_zero, add_zero] using hK' inf z (hS hzR) (hR₁'.trans hzR))
+      (fun q _ z hz hzR ↦ hF q z hz (hR₁.trans hzR))
+      (fun z hzR ↦ by
+        simpa only [Prod.mk_zero_zero, add_zero] using hF inf z (hS hzR) (hR₁.trans hzR)) σ
+  simp only [Prod.mk_zero_zero, add_zero] at hJout hKout hFout
+  refine ⟨fun q ζ hζ ↦ ?_, fun q z hz hzR ↦ ?_, fun q z hz hzR ↦ ?_⟩ <;>
+    obtain rfl | hq := eq_or_ne q inf
+  exacts [hJout ζ hζ, hJin q hq ζ hζ, hKout z hzR, hKin q hq z hz hzR, hFout z hzR,
+    hFin q hq z hz hzR]
 
-/-- The Fredholm property and the index pass from the data `(J, K_s, K_t)` to the data
-`(J', K'_s, K'_t)` with the same end data, along the path of data joining them. -/
-private theorem isFredholm_and_index_eq_of_pairOfPants_data (ω : SymplecticForm V)
+/-- The Fredholm property and the index of the pair-of-pants operator pass between two sets of data
+with the same end data: this is the case `c = 0` of the invariance for data whose output end is
+recentred at `c`. -/
+private theorem isFredholm_iff_and_index_eq_of_pairOfPants_data (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (L q)
@@ -207,40 +204,65 @@ private theorem isFredholm_and_index_eq_of_pairOfPants_data (ω : SymplecticForm
       (Icc 0 1))
     (hδ : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (u ∘ positiveEndChart q)
-        (s, t)) 0 atTop (Icc 0 1))
-    (h : (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm) :
-    (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).IsFredholm ∧
+        (s, t)) 0 atTop (Icc 0 1)) :
+    ((ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ↔
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).index =
-        (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index := by
-  set S := thricePuncturedSphereReal
-  set R := max (max R₁ R₁') 1
-  have hR₁ : R₁ ≤ R := (le_max_left _ _).trans (le_max_left _ _)
-  have hR₁' : R₁' ≤ R := (le_max_right _ _).trans (le_max_left _ _)
-  -- The path of data from `(J, K_s, K_t)` at `μ = 0` to `(J', K'_s, K'_t)` at `μ = 1`, in
-  -- Cayley coordinates relative to a structure compatible with `ω`.
-  have h₀ := hc (2, 0) (by norm_num [S, mem_thricePuncturedSphereReal_iff, Complex.ext_iff])
-  -- Beyond the height `R` of an end, every member of the path is the end data.
-  have hend := pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData ω h₀ (ι := fun z ↦ z)
-    hJt hJ't hR₁ hR₁'
-    (zero_lt_one.trans_le (le_max_right _ _)) hJeq hJeq' hK hK' hF
-  -- The path is a family of data whose end Hamiltonians do not move.
-  have key := isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_family ω
-    isPreconnected_univ (mem_univ 0) (mem_univ 1) (H := fun _ ↦ H) (fun _ _ ↦ hH)
-    (fun q ↦ (hHs q).comp contDiff_snd) (fun _ _ ↦ hX) (fun _ _ ↦ hx) (fun _ _ ↦ hnd) hJe hJex
-    (J := pathAlmostComplex h₀ hJt hJ't) (Ks := pathHamiltonian Ks Ks')
-    (Kt := pathHamiltonian Kt Kt') (R := R) (fun μ _ ↦ (hend μ).1) (fun μ _ ↦ (hend μ).2.1)
-    (fun μ _ z hz ↦ contDiffAt_pathAlmostComplex h₀ hJt hJ't (p := (μ, z)) (hJ z hz) (hJ' z hz))
-    (fun μ _ z hz ↦ contDiffAt_pathHamiltonian (p := (μ, z)) (hKs z hz) (hKs' z hz))
-    (fun μ _ z hz ↦ contDiffAt_pathHamiltonian (p := (μ, z)) (hKt z hz) (hKt' z hz)) hu
-    (fun μ _ z hz ↦ compatible_pathAlmostComplex h₀ (hc z hz) (hc' z hz))
-    (fun μ _ ↦ (hend μ).2.2) hux hδ
-    (by simpa only [pathAlmostComplex_zero, pathHamiltonian_zero] using h)
-  simpa only [pathAlmostComplex_zero, pathAlmostComplex_one, pathHamiltonian_zero,
-    pathHamiltonian_one] using key
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).IsFredholm) ∧
+    ((ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm →
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).index =
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index) := by
+  -- This is the output end recentred at `c = 0`, read beyond the positive heights `max R₁ 1` and
+  -- `max R₁' 1`, where the points of the output end lie on `S`.
+  have hS {R : ℝ} {z : ℝ × ℝ} (hzR : max R 1 ≤ (positiveEndCoord inf z).1) :
+      z ∈ thricePuncturedSphereReal ∧ R ≤ (positiveEndCoord inf z).1 :=
+    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
+      (zero_lt_one.trans_le ((le_max_right R 1).trans hzR)), (le_max_left R 1).trans hzR⟩
+  have hJ₀ : ∀ ζ : ℝ × ℝ, max R₁ 1 ≤ ζ.1 → J (positiveEndChart inf ζ + (0, 0)) = Je inf ζ.2 :=
+    fun ζ hζ ↦ by
+      simpa only [Prod.mk_zero_zero, add_zero] using hJeq inf ζ ((le_max_left _ _).trans hζ)
+  have hJ₀' : ∀ ζ : ℝ × ℝ, max R₁' 1 ≤ ζ.1 → J' (positiveEndChart inf ζ + (0, 0)) = Je inf ζ.2 :=
+    fun ζ hζ ↦ by
+      simpa only [Prod.mk_zero_zero, add_zero] using hJeq' inf ζ ((le_max_left _ _).trans hζ)
+  have hK₀ : ∀ z : ℝ × ℝ, max R₁ 1 ≤ (positiveEndCoord inf z).1 →
+      Ks (z + (0, 0)) = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt (z + (0, 0)) =
+          fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I :=
+    fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK inf z (hS hzR).1 (hS hzR).2
+  have hK₀' : ∀ z : ℝ × ℝ, max R₁' 1 ≤ (positiveEndCoord inf z).1 →
+      Ks' (z + (0, 0)) = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt' (z + (0, 0)) =
+          fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I :=
+    fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK' inf z (hS hzR).1 (hS hzR).2
+  have hF₀ : ∀ z : ℝ × ℝ, max R₁ 1 ≤ (positiveEndCoord inf z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (z + (0, 0)) (u (z + (0, 0))))
+        (ω.perturbedFDeriv Ks Kt u (z + (0, 0)) : ℝ × ℝ →ₗ[ℝ] V) :=
+    fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hF inf z (hS hzR).1 (hS hzR).2
+  have hux₀ : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (0, 0))) (x inf)
+      atTop (Icc 0 1) := by simpa only [Prod.mk_zero_zero, add_zero] using hux inf
+  have hδ₀ : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
+        (fun ζ ↦ u (positiveEndChart inf ζ + (0, 0))) (s, t)) 0 atTop (Icc 0 1) := by
+    simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hδ inf
+  have hJin (q : Puncture) (_ : q ≠ inf) (ζ : ℝ × ℝ) (hζ : max R₁ 1 ≤ ζ.1) :=
+    hJeq q ζ ((le_max_left _ _).trans hζ)
+  have hJin' (q : Puncture) (_ : q ≠ inf) (ζ : ℝ × ℝ) (hζ : max R₁' 1 ≤ ζ.1) :=
+    hJeq' q ζ ((le_max_left _ _).trans hζ)
+  have hKin (q : Puncture) (_ : q ≠ inf) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : max R₁ 1 ≤ (positiveEndCoord q z).1) := hK q z hz ((le_max_left _ _).trans hzR)
+  have hKin' (q : Puncture) (_ : q ≠ inf) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : max R₁' 1 ≤ (positiveEndCoord q z).1) := hK' q z hz ((le_max_left _ _).trans hzR)
+  have hFin (q : Puncture) (_ : q ≠ inf) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : max R₁ 1 ≤ (positiveEndCoord q z).1) := hF q z hz ((le_max_left _ _).trans hzR)
+  exact ⟨isFredholm_floerConformalSobolevOperator_iff_of_recentered_data ω hH hHs le_rfl
+    zero_le_one hX hx hnd hJe hJex hJin hJ₀ hJin' hJ₀' hKin hK₀ hKin' hK₀' hJ hJ' hKs hKt hKs' hKt'
+    hJt hJ't hc hc' hu hFin hF₀ (fun q _ ↦ hux q) hux₀ (fun q _ ↦ hδ q) hδ₀,
+    index_floerConformalSobolevOperator_eq_of_recentered_data ω hH hHs le_rfl zero_le_one hX hx
+      hnd hJe hJex hJin hJ₀ hJin' hJ₀' hKin hK₀ hKin' hK₀' hJ hJ' hKs hKt hKs' hKt' hJt hJ't hc
+      hc' hu hFin hF₀ (fun q _ ↦ hux q) hux₀ (fun q _ ↦ hδ q) hδ₀⟩
 
 /-- **The Fredholm property of the pair-of-pants operator does not depend on the data over the
 core.** Let `H_q` be jointly `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, on
@@ -303,23 +325,9 @@ theorem isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data (ω : S
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ↔
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).IsFredholm := by
-  refine ⟨fun h ↦ (isFredholm_and_index_eq_of_pairOfPants_data ω hH hHs hX hx hnd hJe hJex hJeq
-    hJeq' hK hK' hJ hJ' hKs hKt hKs' hKt' hJt hJ't hc hc' hu hF hux hδ h).1, fun h ↦ ?_⟩
-  -- Beyond the height `max R₁ R₁'` of an end the two sets of data agree, so `u` solves the
-  -- Floer equation of the second data there.
-  have hF' : ∀ q, ∀ z ∈ thricePuncturedSphereReal, max R₁ R₁' ≤ (positiveEndCoord q z).1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' z (u z))
-        (ω.perturbedFDeriv Ks' Kt' u z : ℝ × ℝ →ₗ[ℝ] V) := fun q z hz hzR ↦ by
-    obtain ⟨hs, ht⟩ := hK q z hz ((le_max_left _ _).trans hzR)
-    obtain ⟨hs', ht'⟩ := hK' q z hz ((le_max_right _ _).trans hzR)
-    rw [← eq_of_max_le_fst_positiveEndCoord hJeq hJeq' hz hzR,
-      ω.perturbedFDeriv_congr u (hs'.trans hs.symm) (ht'.trans ht.symm)]
-    exact hF q z hz ((le_max_left _ _).trans hzR)
-  exact (isFredholm_and_index_eq_of_pairOfPants_data ω hH hHs hX hx hnd hJe hJex
-    (fun q ζ hζ ↦ hJeq' q ζ ((le_max_right _ _).trans hζ)) hJeq
-    (fun q z hz hzR ↦ hK' q z hz ((le_max_right _ _).trans hzR)) hK hJ' hJ hKs' hKt' hKs hKt hJ't
-    hJt hc' hc hu hF' hux hδ h).1
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).IsFredholm :=
+  (isFredholm_iff_and_index_eq_of_pairOfPants_data ω hH hHs hX hx hnd hJe hJex hJeq hJeq' hK hK' hJ
+    hJ' hKs hKt hKs' hKt' hJt hJ't hc hc' hu hF hux hδ).1
 
 /-- **The index of the pair-of-pants operator does not depend on the data over the core.** Under
 the hypotheses of
@@ -376,8 +384,8 @@ theorem index_floerConformalSobolevOperator_eq_of_pairOfPants_data (ω : Symplec
       (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).index =
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index :=
-  (isFredholm_and_index_eq_of_pairOfPants_data ω hH hHs hX hx hnd hJe hJex hJeq hJeq' hK hK' hJ hJ'
-    hKs hKt hKs' hKt' hJt hJ't hc hc' hu hF hux hδ h).2
+  (isFredholm_iff_and_index_eq_of_pairOfPants_data ω hH hHs hX hx hnd hJe hJex hJeq hJeq' hK hK' hJ
+    hJ' hKs hKt hKs' hKt' hJt hJ't hc hc' hu hF hux hδ).2 h
 
 end TauCeti.SymplecticForm
 

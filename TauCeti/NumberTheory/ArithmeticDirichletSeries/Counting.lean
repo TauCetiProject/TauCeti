@@ -51,7 +51,7 @@ part of a summatory function at the rescaled cutoff `x / N(P)`.
 
 Two lemmas move a summatory function between the three carriers.
 `TauCeti.idealSummatory_eq_primePowerSummatory` reads an ideal weight vanishing off the prime
-powers as a prime-power weight, and `TauCeti.idealSummatory_eq_sum_range_normFiber` regroups an
+powers as a prime-power weight, and `TauCeti.idealSummatory_eq_sum_range_absNormFiber` regroups an
 ideal summatory function into the partial sum, over `n ≤ ⌊x⌋₊`, of the total mass on the norm
 fibre at `n`; `TauCeti.idealSummatory_eq_sum_Icc_normCoeff` writes the same regrouping as a
 partial sum of `TauCeti.normCoeff`.  Together they present a sum over prime powers as a partial
@@ -321,13 +321,13 @@ theorem idealsLE_eq_empty_of_lt_one {x : ℝ} (hx : x < 1) : idealsLE K x = ∅ 
 
 /-- At the cutoff `1` the only nonzero integral ideal counted is the unit ideal. -/
 theorem idealsLE_one : idealsLE K 1 = {1} := by
-  have h : idealsLE K 1 = normFiber K 1 := by
+  have h : idealsLE K 1 = Ideal.absNormFiber (𝓞 K) 1 := by
     ext I
-    rw [mem_normLE, mem_normFiber]
+    rw [mem_normLE, Ideal.mem_absNormFiber]
     exact ⟨fun hI ↦ by
       exact_mod_cast le_antisymm hI (one_le_absNorm_real_of_nonZeroDivisors I),
       fun hI ↦ by simp [hI]⟩
-  rw [h, normFiber_one]
+  rw [h, Ideal.absNormFiber_one]
 
 open Classical in
 /-- **The multiples of a nonzero ideal below a cutoff.** The nonzero integral ideals of absolute
@@ -553,9 +553,9 @@ open Classical in
 fibre at `n`, as soon as `n` is at most `⌊x⌋₊`. -/
 private theorem idealsLE_filter_absNorm_eq {n : ℕ} {x : ℝ} (hn : n ≤ ⌊x⌋₊) (hx : 0 ≤ x) :
     (idealsLE K x).filter (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K)) = n) =
-      normFiber K n := by
+      Ideal.absNormFiber (𝓞 K) n := by
   ext I
-  simp only [Finset.mem_filter, mem_normLE, mem_normFiber]
+  simp only [Finset.mem_filter, mem_normLE, Ideal.mem_absNormFiber]
   refine ⟨fun hI ↦ hI.2, fun hI ↦ ⟨?_, hI⟩⟩
   rw [hI]
   exact (Nat.cast_le.mpr hn).trans (Nat.floor_le hx)
@@ -566,9 +566,10 @@ the nonzero integral ideals of absolute norm at most `x` is the sum, over the na
 
 This is the finite form of norm regrouping: it reads a summatory function over ideals as a
 partial sum of the `ArithmeticFunction` obtained from the same weight by `TauCeti.normCoeff`. -/
-theorem idealSummatory_eq_sum_range_normFiber {M : Type*} [AddCommMonoid M]
+theorem idealSummatory_eq_sum_range_absNormFiber {M : Type*} [AddCommMonoid M]
     (w : (Ideal (𝓞 K))⁰ → M) (x : ℝ) :
-    idealSummatory K w x = ∑ n ∈ Finset.range (⌊x⌋₊ + 1), ∑ I ∈ normFiber K n, w I := by
+    idealSummatory K w x =
+      ∑ n ∈ Finset.range (⌊x⌋₊ + 1), ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, w I := by
   classical
   rcases lt_or_ge x 1 with hx | hx
   · rw [idealSummatory_eq_zero_of_lt_one K w hx, Nat.floor_eq_zero.mpr hx]
@@ -586,10 +587,10 @@ theorem idealSummatory_eq_sum_range_normFiber {M : Type*} [AddCommMonoid M]
 coefficients of `f`, in the `Finset.Icc 1` form of Mathlib's `LSeries_eq_mul_integral`. -/
 theorem idealSummatory_eq_sum_Icc_normCoeff (f : IdealArithmeticFunction K) (x : ℝ) :
     idealSummatory K f x = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, normCoeff K f n := by
-  rw [idealSummatory_eq_sum_range_normFiber, Nat.range_succ_eq_Icc_zero,
+  rw [idealSummatory_eq_sum_range_absNormFiber, Nat.range_succ_eq_Icc_zero,
     ← Finset.insert_Icc_add_one_left_eq_Icc (Nat.zero_le _), Finset.sum_insert (by simp),
-    normFiber_zero, Finset.sum_empty, zero_add, zero_add]
-  exact Finset.sum_congr rfl fun n _ ↦ (normCoeff_eq_sum_normFiber K f n).symm
+    Ideal.absNormFiber_zero, Finset.sum_empty, zero_add, zero_add]
+  exact Finset.sum_congr rfl fun n _ ↦ (normCoeff_eq_sum_absNormFiber K f n).symm
 
 /-- **An ideal weight concentrated on the prime powers, read as a prime-power weight.** An ideal
 weight vanishing off the prime-power ideals has the same summatory function as its restriction to
