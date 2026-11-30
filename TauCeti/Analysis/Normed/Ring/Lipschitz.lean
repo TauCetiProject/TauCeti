@@ -27,8 +27,7 @@ multiplication are eventually `K`-Lipschitz (`TauCeti.eventually_lipschitzWith_m
 `TauCeti.eventually_lipschitzWith_mul_right`), and the commutator maps `a ↦ e * a - a * e` are
 eventually `(2 * K)`-Lipschitz (`TauCeti.eventually_lipschitzWith_commutator_left`), so commutator
 convergence to `0` extends from a subset `sA` to `closure sA`
-(`TauCeti.tendsto_commutator_of_mem_closure`) and from a dense subset to all of `A`
-(`TauCeti.tendsto_commutator_of_dense`).
+(`TauCeti.tendsto_commutator_of_mem_closure`).
 -/
 
 public section
@@ -90,13 +89,5 @@ theorem tendsto_commutator_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : 
   tendsto_of_mem_closure_of_lipschitzWith
     (eventually_lipschitzWith_commutator_left hnorm)
     continuousWithinAt_const hcomm ha
-
-/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and commutators `e * b - b * e`
-tend to `0` for `b` in a dense subset `sA` of `A`, then `e * a - a * e → 0` for every `a : A`. -/
-theorem tendsto_commutator_of_dense {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K)
-    {sA : Set A} (hsA : Dense sA)
-    (hcomm : ∀ b ∈ sA, Tendsto (fun e => e * b - b * e) l (𝓝 0)) (a : A) :
-    Tendsto (fun e => e * a - a * e) l (𝓝 0) :=
-  tendsto_commutator_of_mem_closure hnorm hcomm (hsA a)
 
 end TauCeti
