@@ -12,6 +12,7 @@ import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Projection
 
@@ -326,25 +327,14 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
       rw [← ι.norm_map, ← ι.norm_map v, ι.map_smul]
       exact (ι v).opNorm_smul_le c }
   -- `ι` factors isometrically through the separation quotient of `V`, a normed space.
-  let ιQ' := SeparationQuotient.liftCLM ι.toContinuousLinearMap fun x y h ↦
-    (h.map ι.continuous).eq
-  have hιQ' (v : V) : ιQ' (SeparationQuotient.mk v) = ι v := by
-    rw [← LinearIsometry.coe_toContinuousLinearMap]
-    exact SeparationQuotient.liftCLM_mk ι.toContinuousLinearMap _ v
-  let ιQ : SeparationQuotient V →ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
-    ⟨ιQ', SeparationQuotient.surjective_mk.forall.2 fun v ↦ by
-      rw [ContinuousLinearMap.coe_coe, hιQ', ι.norm_map, SeparationQuotient.norm_mk]⟩
-  have hιQ (v : V) : ιQ (SeparationQuotient.mk v) = ι v := by
-    rw [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe, hιQ']
-  obtain ⟨T, hT, hTG, hTJ⟩ := exists_continuousLinearMap_of_doubleDual_of_normedSpace ιQ G hε
+  obtain ⟨T, hT, hTG, hTJ⟩ := exists_continuousLinearMap_of_doubleDual_of_normedSpace
+    (SeparationQuotient.liftₗᵢ (F := StrongDual 𝕜 (StrongDual 𝕜 E)) ι) G hε
   refine ⟨T.comp (SeparationQuotient.mkCLM 𝕜 V), fun v ↦ ?_, fun v g hg ↦ ?_, fun v x hv ↦ ?_⟩
-  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply,
-      ← SeparationQuotient.norm_mk v]
+  all_goals rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply]
+  · rw [← SeparationQuotient.norm_mk v]
     exact hT (SeparationQuotient.mk v)
-  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply,
-      hTG (SeparationQuotient.mk v) g hg, hιQ]
-  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply]
-    exact hTJ (SeparationQuotient.mk v) x (by rw [hιQ, hv])
+  · rw [hTG (SeparationQuotient.mk v) g hg, SeparationQuotient.liftₗᵢ_mk]
+  · exact hTJ (SeparationQuotient.mk v) x (by rw [SeparationQuotient.liftₗᵢ_mk, hv])
 
 /-- **The principle of local reflexivity**, with multiplicative bounds: under the
 hypotheses of `LinearIsometry.exists_continuousLinearMap_of_doubleDual`, some continuous linear
