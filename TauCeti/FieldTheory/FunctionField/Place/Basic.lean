@@ -760,8 +760,7 @@ noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
 
 /-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
 the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
--- Let the algebra-hom simp rules handle constants and ring operations first.
-@[simp low]
+-- Not a simp lemma: keep `rationalEval` in normal form rather than exposing the residue map.
 theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z =
       (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm
@@ -771,8 +770,7 @@ theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
 
 /-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
 (Stichtenoth, Remark 1.1.17). -/
--- Rewrite the equality before `rationalEval_apply` expands its left side.
-@[simp↓]
+@[simp]
 theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
   have hdeg : P.degree = 1 := P.isRational_iff_degree_eq_one.mp hP
@@ -782,10 +780,11 @@ theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
 
 /-- Evaluation at a rational place `P` equals `c` exactly when `z - c` has valuation less
 than `1` (Stichtenoth, Remark 1.1.17). -/
--- Not `@[simp]`: keep arbitrary equalities in the residue field algebraic.
+-- Not a simp lemma: keep equalities to arbitrary constants algebraic; only simplify the zero case.
 theorem rationalEval_eq_iff (hP : P.IsRational) (z : P.integers) (c : k) :
     P.rationalEval hP z = c ↔ P.valuation ((z : F) - algebraMap k F c) < 1 := by
-  simpa [-rationalEval_apply, -rationalEval_eq_zero_iff, sub_eq_zero] using
+  simpa only [_root_.map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_eq_zero,
+    AddSubgroupClass.coe_sub, P.coe_algebraMap_constants] using
     P.rationalEval_eq_zero_iff hP (z - algebraMap k P.integers c)
 
 /-- Evaluation at a rational place `P` is the unique `k`-algebra map from its valuation
