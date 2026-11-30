@@ -37,6 +37,9 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   bounded on `Lᵖ`, between measurable subsets of its domain and of its target, and
   `TauCeti.Wkp.IsChangeOfVariables.lpNorm_le_of_ae_le_mul_comp` the resulting bound for a function
   dominated pointwise by such a composition.
+* `TauCeti.Wkp.IsChangeOfVariables.memLp_of_ae_eq_adjoint_comp`: a vector field transported by
+  the adjoint derivative of a change of variables, the shape of the weak gradient of `u ∘ Φ`,
+  stays in `L^q`.
 * `TauCeti.Wkp.norm_value_compL_le` and `TauCeti.Wkp.norm_gradient_firstOrder_compL_le`: the
   `Lᵖ` bounds for the value and the weak gradient of `u ∘ Φ`, with
   `TauCeti.Wkp.norm_value_compOfLipschitzFDerivL_le` and
@@ -171,6 +174,22 @@ theorem memLp_comp [mu.IsAddHaarMeasure] {p : ℝ≥0∞} (h : IsChangeOfVariabl
   (hg.mono_measure (Measure.restrict_mono hST.image_subset le_rfl)).comp_restrict_of_le_abs_det
     U.isOpen h.differentiableOn (h.injOn.mono hSU) hSU hS h.pos fun x hx => h.le_abs_det x (hSU hx)
 
+/-- Transporting a vector field by the adjoint derivative preserves `L^q`: if `f ∈ L^q(V)` and
+`g` is a.e. strongly measurable with `g x = DΦ(x)* (f (Φ x))` for almost every `x ∈ U`, then
+`g ∈ L^q(U)`. This is the shape of the weak gradient of `u ∘ Φ`. -/
+theorem memLp_of_ae_eq_adjoint_comp [mu.IsAddHaarMeasure] {q : ℝ≥0∞}
+    (h : IsChangeOfVariables (k + 1) U V Φ L c) {f g : E → E} (hf : MemLp f q (mu.restrict V))
+    (hg : AEStronglyMeasurable g (mu.restrict U))
+    (hfg : g =ᵐ[mu.restrict U] fun x => (fderiv ℝ Φ x).adjoint (f (Φ x))) :
+    MemLp g q (mu.restrict U) := by
+  have hU : MeasurableSet (U : Set E) := U.isOpen.measurableSet
+  refine (h.memLp_comp hU subset_rfl h.mapsTo hf).of_le_mul (c := L) hg ?_
+  filter_upwards [hfg, ae_restrict_mem hU] with x h1 hx
+  rw [h1]
+  refine ((fderiv ℝ Φ x).adjoint.le_opNorm _).trans ?_
+  rw [LinearIsometryEquiv.norm_map]
+  exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
+
 /-- Precomposition with a change of variables is bounded on `Lᵖ`: if `Φ` maps a measurable
 `S ⊆ U` into `T`, then `‖g ∘ Φ‖_{Lᵖ(S)} ≤ c^(-1/p) ‖g‖_{Lᵖ(T)}`. -/
 theorem lpNorm_comp_le [mu.IsAddHaarMeasure] {p : ℝ≥0∞} (h : IsChangeOfVariables k U V Φ L c)
@@ -276,15 +295,27 @@ that of `compL h u` in `L^q(U)`, for any exponent `q`. -/
 theorem IsChangeOfVariables.memLp_gradient_firstOrder_compL
     (h : IsChangeOfVariables (k + 1) U V Φ L c) (u : Wkp mu V p (k + 1)) {q : ℝ≥0∞}
     (hu : MemLp (W1p.gradient (firstOrder k u)) q (mu.restrict V)) :
-    MemLp (W1p.gradient (firstOrder k (compL h u))) q (mu.restrict U) := by
-  have hU : MeasurableSet (U : Set E) := U.isOpen.measurableSet
-  refine (h.memLp_comp hU subset_rfl h.mapsTo hu).of_le_mul (c := L)
-    (Lp.aestronglyMeasurable _) ?_
-  filter_upwards [gradient_firstOrder_compL_ae h u, ae_restrict_mem hU] with x h1 hx
-  rw [h1]
-  refine ((fderiv ℝ Φ x).adjoint.le_opNorm _).trans ?_
-  rw [LinearIsometryEquiv.norm_map]
-  exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
+    MemLp (W1p.gradient (firstOrder k (compL h u))) q (mu.restrict U) :=
+  h.memLp_of_ae_eq_adjoint_comp hu (Lp.aestronglyMeasurable _) (gradient_firstOrder_compL_ae h u)
+
+/-- If the value of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does the value of
+`compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_value_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞} (hu : MemLp (value 2 u) q (mu.restrict V)) :
+    MemLp (value 2 (compOfLipschitzFDerivL h hM hp u)) q (mu.restrict U) :=
+  (h.memLp_comp U.isOpen.measurableSet subset_rfl h.mapsTo hu).ae_eq
+    (value_compOfLipschitzFDerivL_ae h hM hp u).symm
+
+/-- If the weak gradient of the first-order part of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does
+that of `compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_gradient_firstOrder_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞}
+    (hu : MemLp (W1p.gradient (firstOrder 1 u)) q (mu.restrict V)) :
+    MemLp (W1p.gradient (firstOrder 1 (compOfLipschitzFDerivL h hM hp u))) q (mu.restrict U) :=
+  h.memLp_of_ae_eq_adjoint_comp hu (Lp.aestronglyMeasurable _)
+    (gradient_firstOrder_compOfLipschitzFDerivL_ae h hM hp u)
 
 /-- **The Hessian under a change of variables.** Let `Φ` be a change of variables of order two
 from `U` into `V` with constant `L`, and `1 ≤ p < ∞`. For `u ∈ W^{2,p}(V)`, the weak Hessian of

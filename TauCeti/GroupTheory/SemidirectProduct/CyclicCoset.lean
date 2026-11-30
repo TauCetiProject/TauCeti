@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.Complement.Conjugacy
+import TauCeti.GroupTheory.OrderOfElement.Commute
 
 /-!
 # Conjugacy in the generator coset of a coprime cyclic action
@@ -38,8 +39,8 @@ coset of `inr a` modulo the normal factor `inl X`.
 * `TauCeti.isConj_inr_mul_inl_iff_of_coprime`: two such representatives are conjugate exactly when
   their normal coordinates are conjugate in `C`.
 * `TauCeti.mem_centralizer_singleton_inr_mul_inl_iff_of_coprime` and
-  `TauCeti.centralizer_singleton_inr_mul_inl_eq_of_coprime`: the centralizer of such a
-  representative.
+  `TauCeti.coe_centralizer_singleton_inr_mul_inl_eq_of_coprime`: the centralizer of such a
+  representative, as a set.
 
 ## References
 
@@ -57,13 +58,6 @@ open scoped Pointwise
 namespace SemidirectProduct
 
 variable {X S : Type*} [Group X] [Group S] [MulDistribMulAction S X] {a : S}
-
-/-- An element commuting with a power of `x` of exponent prime to the order of `x` commutes
-with `x`. -/
-private theorem commute_of_commute_pow_of_coprime {G : Type*} [Group G] {g x : G} {n : ℕ}
-    (hn : n.Coprime (orderOf x)) (h : Commute g (x ^ n)) : Commute g x := by
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime hn
-  exact hk ▸ h.pow_right k
 
 /-- If `a` generates `S`, an element commuting with `inr a` has normal coordinate fixed by `S`. -/
 private theorem left_mem_fixedPoints_of_commute_inr
@@ -88,13 +82,16 @@ theorem semiconjBy_inr_mul_inl_iff_of_coprime (g : X ⋊[MulDistribMulAction.toM
   have ht₂ := (FixedPoints.mem_subgroup S X _).mp t₂.property
   constructor
   · intro hg
-    have hpow := hg.pow_right (orderOf t₁ * orderOf t₂)
-    rw [inr_mul_inl_pow (by simpa using ht₁ a), inr_mul_inl_pow (by simpa using ht₂ a),
-      ← Subgroup.coe_pow, ← Subgroup.coe_pow, orderOf_dvd_iff_pow_eq_one.mp (dvd_mul_right _ _),
-      orderOf_dvd_iff_pow_eq_one.mp (dvd_mul_left _ _), OneMemClass.coe_one, map_one, mul_one,
-      map_pow] at hpow
-    have hf := left_mem_fixedPoints_of_commute_inr ha
-      (commute_of_commute_pow_of_coprime (by rwa [orderOf_injective _ inr_injective]) hpow)
+    have hpow : Commute g (inr a ^ (orderOf t₁ * orderOf t₂)) := by
+      have h := hg.pow_right (orderOf t₁ * orderOf t₂)
+      rwa [inr_mul_inl_pow_of_pow_eq_one (by simpa using ht₁ a)
+          (orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_coe]; exact dvd_mul_right _ _)),
+        inr_mul_inl_pow_of_pow_eq_one (by simpa using ht₂ a)
+          (orderOf_dvd_iff_pow_eq_one.mp (by rw [Subgroup.orderOf_coe]; exact dvd_mul_left _ _)),
+        map_pow] at h
+    have hf := left_mem_fixedPoints_of_commute_inr ha <|
+      (TauCeti.commute_pow_right_iff_of_coprime
+        (by rwa [orderOf_injective _ inr_injective])).mp hpow
     have hf' := (FixedPoints.mem_subgroup S X _).mp hf
     refine ⟨hf, ?_⟩
     have h := congrArg SemidirectProduct.left hg.eq
@@ -131,16 +128,10 @@ private theorem exists_conj_pow_natCard_eq_inr_pow_natCard [Finite X] [Finite S]
   let A := (inr : S →* X ⋊[MulDistribMulAction.toMulAut S X] S).range
   have hK : N.IsComplement' (zpowers (g ^ Nat.card X)) :=
     isComplement'_ker_rightHom_of_natCard (natCard_zpowers_pow_natCard hg ha hcop) hcop
-  have hA : N.IsComplement' A := isComplement'_ker_rightHom_of_natCard
-    (Nat.card_congr (MonoidHom.ofInjective inr_injective).toEquiv).symm hcop
-  have hN : Nat.Coprime (Nat.card N) N.index := by
-    rwa [natCard_ker_rightHom, index_ker_rightHom]
-  let _ : IsCyclic S := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨a, ha⟩
-  let _ : CommGroup S := IsCyclic.commGroup
-  let e : (X ⋊[MulDistribMulAction.toMulAut S X] S) ⧸ N ≃* S :=
-    QuotientGroup.quotientKerEquivOfSurjective _ rightHom_surjective
-  let _ : Group.IsSolvable ((X ⋊[MulDistribMulAction.toMulAut S X] S) ⧸ N) :=
-    Group.isSolvable_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
+  have hA : N.IsComplement' A := isComplement'_ker_rightHom_range_inr
+  have hN : Nat.Coprime (Nat.card N) N.index := coprime_card_index_ker_rightHom hcop.symm
+  -- A cyclic acting group is solvable, so the quotient by `N` is solvable.
+  have : IsCyclic S := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨a, ha⟩
   obtain ⟨z, hz, hconj⟩ := hK.exists_mem_conj_smul_eq_of_isSolvable_quotient hN hA
   have hz₀ : rightHom z = 1 := MonoidHom.mem_ker.mp hz
   have hzA : z * g ^ Nat.card X * z⁻¹ ∈ A := by
@@ -165,7 +156,8 @@ private theorem exists_conj_inr_mul_inl_fixed_of_finite [Finite X] [Finite S]
     exact Commute.self_pow _ _
   have hn : (Nat.card X).Coprime (orderOf (inr a : X ⋊[MulDistribMulAction.toMulAut S X] S)) := by
     rwa [orderOf_injective _ inr_injective, orderOf_eq_card_of_zpowers_eq_top ha]
-  have ht := left_mem_fixedPoints_of_commute_inr ha (commute_of_commute_pow_of_coprime hn hc)
+  have ht :=
+    left_mem_fixedPoints_of_commute_inr ha ((TauCeti.commute_pow_right_iff_of_coprime hn).mp hc)
   refine ⟨z, ⟨h.left, ht⟩, ?_⟩
   have ht' := (FixedPoints.mem_subgroup S X _).mp ht
   rw [← hh]
@@ -215,11 +207,11 @@ theorem isConj_inr_mul_inl_iff_of_coprime {t₁ t₂ : FixedPoints.subgroup S X}
     obtain ⟨hf, hc⟩ :=
       (semiconjBy_inr_mul_inl_iff_of_coprime (g : X ⋊[MulDistribMulAction.toMulAut S X] S) ha
         hcop).1 hg
-    exact ⟨toUnits ⟨_, hf⟩, Subtype.ext hc⟩
+    exact ⟨toUnits ⟨_, hf⟩, Subtype.ext (by simpa [SemiconjBy] using hc)⟩
   · rintro ⟨c, hc⟩
     exact ⟨toUnits (inl ((c : FixedPoints.subgroup S X) : X)),
       (semiconjBy_inr_mul_inl_iff_of_coprime _ ha hcop).2
-        ⟨by simp, congrArg Subtype.val hc⟩⟩
+        ⟨by simp, by simpa [SemiconjBy] using congrArg Subtype.val hc⟩⟩
 
 /-- Let `a` generate `S`, and let `t ∈ C` have order prime to the order of `a`. Then `g` centralizes
 the representative `inr a * inl t` exactly when its normal coordinate lies in `C` and commutes with
@@ -235,7 +227,7 @@ theorem mem_centralizer_singleton_inr_mul_inl_iff_of_coprime {t : FixedPoints.su
 /-- Let `a` generate `S`, and let `t ∈ C` have order prime to the order of `a`. Then the centralizer
 of the representative `inr a * inl t` is the pointwise product of subsets of `X ⋊ S` of the image of
 `inr` with the image under `inl` of the centralizer of `t` in `C`. -/
-theorem centralizer_singleton_inr_mul_inl_eq_of_coprime {t : FixedPoints.subgroup S X}
+theorem coe_centralizer_singleton_inr_mul_inl_eq_of_coprime {t : FixedPoints.subgroup S X}
     (ha : zpowers a = ⊤) (hcop : Nat.Coprime (orderOf t) (orderOf a)) :
     (centralizer ({inr a * inl (t : X)} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S)) :
       Set (X ⋊[MulDistribMulAction.toMulAut S X] S)) =
@@ -248,7 +240,8 @@ theorem centralizer_singleton_inr_mul_inl_eq_of_coprime {t : FixedPoints.subgrou
   · rintro ⟨hg, hcomm⟩
     have hg' := (FixedPoints.mem_subgroup S X _).mp hg
     refine ⟨inr g.right, ⟨g.right, rfl⟩, inl g.left,
-      ⟨⟨g.left, hg⟩, mem_centralizer_singleton_iff.mpr (Subtype.ext hcomm.eq), rfl⟩, ?_⟩
+      ⟨⟨g.left, hg⟩, mem_centralizer_singleton_iff.mpr (Subtype.ext (by simpa using hcomm.eq)),
+        rfl⟩, ?_⟩
     ext <;> simp [hg']
   · intro hg
     obtain ⟨_, ⟨s, rfl⟩, _, hy, rfl⟩ := Set.mem_mul.mp hg

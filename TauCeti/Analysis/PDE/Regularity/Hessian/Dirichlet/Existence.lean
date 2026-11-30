@@ -219,7 +219,9 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     hΩ hbdry ((Lp.memLp f).mono_exponent hp |>.toLp f)
   obtain ⟨v, hv0, -, hv⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq
-      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ hbdry (A := fun _ => ContinuousLinearMap.id ℝ _)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ
+      (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl hbdry)
+      (A := fun _ => ContinuousLinearMap.id ℝ _)
       (fun _ _ => continuousWithinAt_const)
       (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
       (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
