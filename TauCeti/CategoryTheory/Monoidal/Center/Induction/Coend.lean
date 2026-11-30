@@ -51,11 +51,9 @@ right adjunction `forgetInductionAdjunction : Center.forget C ⊣ Center.inducti
   `CategoryTheory.Center.inductionObj_map_hom_ext_coendι`: simple-summand assembly out of
   `F.obj (inductionObj X)`, universal coend factorization under a coproduct-preserving functor
   `F : C ⥤ D`, and uniqueness principles;
-* `CategoryTheory.Center.inductionDesc`,
-  `CategoryTheory.Center.ι_comp_inductionDesc`,
-  `CategoryTheory.Center.inductionCoendι_comp_inductionDesc`, and
-  `CategoryTheory.Center.inductionObj_hom_ext_coendι`: simple-summand assembly, universal coend
-  factorization, and uniqueness principles in `C`;
+* `CategoryTheory.Center.inductionCoendι_comp_biproduct_desc` and
+  `CategoryTheory.Center.inductionObj_hom_ext_coendι`: universal coend factorization via
+  `biproduct.desc` and uniqueness principles in `C`;
 * `CategoryTheory.Center.inductionCowedge`,
   `CategoryTheory.Center.isColimitInductionCowedge`,
   `CategoryTheory.Center.hasCoend_inductionBifunctor`, and
@@ -220,11 +218,17 @@ inclusion of the `S`-summand. -/
 @[reassoc] -- Not `@[simp]` because `k` cannot be inferred from the LHS.
 theorem inductionCoendι_repr (X : C) (S : SimpleClasses C) :
     inductionCoendι X S.repr = biproduct.ι (inductionSummand X) S := by
-  let u := IsFiniteSemisimpleCategory.chosenSimpleDecompIso S.repr
-  have hmate : S.repr ◁ X ◁ (u.inv)ᘁ ≫ S.repr ◁ X ◁ (u.hom)ᘁ = 𝟙 _ := by
-    simpa using (whiskerLeftIso S.repr (whiskerLeftIso X u.rightAdjointMate)).inv_hom_id
-  rw [inductionCoendι_of_simple X S.repr, inductionSummandTransport_hom, Category.assoc,
-    ← whisker_exchange_assoc, repr_codinatural k X u.hom, ← Category.assoc, hmate, Category.id_comp]
+  have hcls : SimpleClasses.classOf
+      (IsFiniteSemisimpleCategory.chosenSimpleFamily S.repr default) = S :=
+    (IsFiniteSemisimpleCategory.classOf_chosenSimpleFamily S.repr).trans
+      (SimpleClasses.classOf_repr S)
+  have h : inductionEndπ X S.repr ≫ inductionCoendι X S.repr =
+      biproduct.π (inductionSummand X) S ≫ biproduct.ι (inductionSummand X) S := by
+    rw [inductionEndπ_of_simple, inductionCoendι_of_simple, Category.assoc,
+      Iso.inv_hom_id_assoc, hcls]
+  have h' := congrArg (biproduct.ι (inductionSummand X) S ≫ ·) h
+  simpa only [← Category.assoc, inductionEndπ_repr k X S, biproduct.ι_π_self,
+    Category.id_comp] using h'
 
 omit [MonoidalPreadditive C] in
 /-- Naturality of `inductionCoendι` in `X` with respect to `inductionMap f`. -/
@@ -337,20 +341,6 @@ theorem map_ι_comp_inductionMapDesc {D : Type*} [Category* D]
   (isColimitOfPreserves F (biproduct.isColimit (inductionSummand X))).fac
     (Cocone.mk W (Discrete.natTrans fun T ↦ w T.as)) ⟨S⟩
 
-/-- Assemble a morphism `inductionObj X ⟶ W` from the components `w S` on the simple summands of
-`inductionObj X`. See `CategoryTheory.Center.inductionCoendι_comp_inductionDesc` for factorization
-of a dinatural family when `C` is finite semisimple and monoidal preadditive. -/
-def inductionDesc {X W : C} (w : ∀ S : SimpleClasses C, S.repr ⊗ X ⊗ S.reprᘁ ⟶ W) :
-    inductionObj X ⟶ W :=
-  inductionMapDesc (F := 𝟭 C) w
-
-/-- Evaluating `inductionDesc w` on the `S`-summand inclusion recovers `w S`. -/
-@[reassoc (attr := simp)]
-theorem ι_comp_inductionDesc {X W : C}
-    (w : ∀ S : SimpleClasses C, S.repr ⊗ X ⊗ S.reprᘁ ⟶ W) (S : SimpleClasses C) :
-    biproduct.ι (inductionSummand X) S ≫ inductionDesc w = w S :=
-  map_ι_comp_inductionMapDesc (F := 𝟭 C) w S
-
 variable [IsFiniteSemisimpleCategory C]
 
 /-- Morphisms out of `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the coproduct
@@ -428,15 +418,22 @@ theorem map_coendι_comp_inductionMapDesc {D : Type*} [Category* D]
   rw [← F.map_comp_assoc, hι, F.map_comp, Category.assoc, map_ι_comp_inductionMapDesc,
     hw (SimpleClasses.decompIncl a e i)]
 
-/-- Composing `inductionCoendι X Y` with `inductionDesc fun S ↦ w S.repr` recovers `w Y` whenever
-`w` is dinatural. -/
+/-- Composing `inductionCoendι X Y` with
+`biproduct.desc (f := inductionSummand X) fun S ↦ w S.repr` recovers `w Y` whenever `w` is
+dinatural. -/
 @[reassoc]
-theorem inductionCoendι_comp_inductionDesc {X W : C} (w : ∀ Y : C, Y ⊗ X ⊗ Yᘁ ⟶ W)
+theorem inductionCoendι_comp_biproduct_desc {X W : C} (w : ∀ Y : C, Y ⊗ X ⊗ Yᘁ ⟶ W)
     (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
       g ▷ (X ⊗ Y'ᘁ) ≫ w Y' = Y ◁ X ◁ gᘁ ≫ w Y)
     (Y : C) :
-    inductionCoendι X Y ≫ inductionDesc (fun S ↦ w S.repr) = w Y :=
-  map_coendι_comp_inductionMapDesc (F := 𝟭 C) w hw Y
+    inductionCoendι X Y ≫ biproduct.desc (f := inductionSummand X) (fun S ↦ w S.repr) = w Y := by
+  have h : biproduct.desc (f := inductionSummand X) (fun S ↦ w S.repr) =
+      inductionMapDesc (F := 𝟭 C) fun S ↦ w S.repr :=
+    biproduct.hom_ext' _ _ fun S ↦ by
+      rw [biproduct.ι_desc]
+      exact (map_ι_comp_inductionMapDesc (F := 𝟭 C) (fun S ↦ w S.repr) S).symm
+  rw [h]
+  exact map_coendι_comp_inductionMapDesc (F := 𝟭 C) w hw Y
 
 end UniversalCoend
 
@@ -471,18 +468,19 @@ theorem inductionCowedge_π (X Y : C) : (inductionCowedge k X).π Y = inductionC
 coend `∫^{Y ∈ C} Y ⊗ X ⊗ Yᘁ`. -/
 def isColimitInductionCowedge (X : C) : Limits.IsColimit (inductionCowedge k X) :=
   Limits.Multicofork.IsColimit.mk (inductionCowedge k X)
-    (fun s ↦ inductionDesc fun S : SimpleClasses C ↦ s.π S.repr)
-    (fun s Y ↦ inductionCoendι_comp_inductionDesc (fun Y' : C ↦ s.π Y')
+    (fun s ↦ biproduct.desc (f := inductionSummand X) fun S : SimpleClasses C ↦ s.π S.repr)
+    (fun s Y ↦ inductionCoendι_comp_biproduct_desc (fun Y' : C ↦ s.π Y')
       (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ (Limits.Cowedge.condition s g).symm) Y)
     (fun s _m hm ↦ inductionObj_hom_ext_coendι fun Y ↦
-      (hm Y).trans (inductionCoendι_comp_inductionDesc (fun Y' : C ↦ s.π Y')
+      (hm Y).trans (inductionCoendι_comp_biproduct_desc (fun Y' : C ↦ s.π Y')
         (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ (Limits.Cowedge.condition s g).symm) Y).symm)
 
-/-- The desc of a cowedge `s` through `isColimitInductionCowedge k X` is `inductionDesc` on the
+/-- The desc of a cowedge `s` through `isColimitInductionCowedge k X` is `biproduct.desc` on the
 simple representative legs of `s`. -/
 @[simp]
 theorem isColimitInductionCowedge_desc (X : C) (s : Limits.Cowedge (inductionBifunctor X)) :
-    (isColimitInductionCowedge k X).desc s = inductionDesc fun S : SimpleClasses C ↦ s.π S.repr :=
+    (isColimitInductionCowedge k X).desc s =
+      biproduct.desc (f := inductionSummand X) fun S : SimpleClasses C ↦ s.π S.repr :=
   (rfl)
 
 omit [Fintype (SimpleClasses C)] in

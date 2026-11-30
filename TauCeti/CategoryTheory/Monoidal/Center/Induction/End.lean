@@ -49,15 +49,14 @@ adjunction `Center.forget C ⊣ Center.induction k C`.
   `CategoryTheory.Center.inductionObj_map_hom_ext_endπ`: simple-summand assembly into
   `F.obj (inductionObj X)`, universal end factorization under a product-preserving functor
   `F : C ⥤ D`, and uniqueness principles;
-* `CategoryTheory.Center.inductionLift`, `CategoryTheory.Center.inductionLift_comp_π`,
-  `CategoryTheory.Center.inductionLift_comp_endπ`, and
-  `CategoryTheory.Center.inductionObj_hom_ext_endπ`: simple-summand assembly, universal end
-  factorization, and uniqueness principles in `C`;
-* `CategoryTheory.Center.inductionBifunctor`, `CategoryTheory.Center.inductionBifunctorMap`,
+* `CategoryTheory.Center.biproduct_lift_comp_inductionEndπ` and
+  `CategoryTheory.Center.inductionObj_hom_ext_endπ`: universal end factorization via
+  `biproduct.lift` and uniqueness principles in `C`;
+* `CategoryTheory.Center.inductionBifunctorFunctor`, `CategoryTheory.Center.inductionBifunctor`,
   `CategoryTheory.Center.inductionWedge`, `CategoryTheory.Center.isLimitInductionWedge`,
   `CategoryTheory.Center.hasEnd_inductionBifunctor`, and
-  `CategoryTheory.Center.inductionObjIsoEnd`: the bundled bifunctor `(Y', Y) ↦ Y ⊗ X ⊗ Y'ᘁ`
-  (functorial in `X` via `inductionBifunctorMap`), its wedge on `inductionObj X`, its `IsLimit`
+  `CategoryTheory.Center.inductionObjIsoEnd`: the functor `X ↦ ((Y', Y) ↦ Y ⊗ X ⊗ Y'ᘁ)`, the
+  bundled bifunctor `inductionBifunctor X`, its wedge on `inductionObj X`, its `IsLimit`
   and `HasEnd` witnesses, and its natural comparison isomorphism with Mathlib's `Limits.end_`.
 
 ## References
@@ -333,20 +332,6 @@ theorem inductionMapLift_comp_map_π {D : Type*} [Category* D]
   (isLimitOfPreserves F (biproduct.isLimit (inductionSummand X))).fac
     (Cone.mk W (Discrete.natTrans fun T ↦ w T.as)) ⟨S⟩
 
-/-- Assemble a morphism `W ⟶ inductionObj X` from the components `w S` on the simple summands of
-`inductionObj X`. See `CategoryTheory.Center.inductionLift_comp_endπ` for factorization of a
-dinatural family when `C` is finite semisimple and monoidal preadditive. -/
-def inductionLift {W X : C} (w : ∀ S : SimpleClasses C, W ⟶ S.repr ⊗ X ⊗ S.reprᘁ) :
-    W ⟶ inductionObj X :=
-  inductionMapLift (F := 𝟭 C) w
-
-/-- Evaluating `inductionLift w` at the `S`-summand projection recovers `w S`. -/
-@[reassoc (attr := simp)]
-theorem inductionLift_comp_π {W X : C}
-    (w : ∀ S : SimpleClasses C, W ⟶ S.repr ⊗ X ⊗ S.reprᘁ) (S : SimpleClasses C) :
-    inductionLift w ≫ biproduct.π (inductionSummand X) S = w S :=
-  inductionMapLift_comp_map_π (F := 𝟭 C) w S
-
 variable [IsFiniteSemisimpleCategory C]
 
 /-- Morphisms into `F.obj (inductionObj X)` for a functor `F : C ⥤ D` preserving the product
@@ -424,15 +409,21 @@ theorem inductionMapLift_comp_map_endπ {D : Type*} [Category* D]
   rw [Category.assoc, ← F.map_comp, hπ, F.map_comp, inductionMapLift_comp_map_π_assoc,
     ← hw (SimpleClasses.decompProj a e i)]
 
-/-- Composing `inductionLift fun S ↦ w S.repr` with `inductionEndπ X Y` recovers `w Y` whenever `w`
-is dinatural. -/
+/-- Composing `biproduct.lift (f := inductionSummand X) fun S ↦ w S.repr` with `inductionEndπ X Y`
+recovers `w Y` whenever `w` is dinatural. -/
 @[reassoc]
-theorem inductionLift_comp_endπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ)
+theorem biproduct_lift_comp_inductionEndπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗ X ⊗ Yᘁ)
     (hw : ∀ {Y Y' : C} (g : Y ⟶ Y'),
       w Y ≫ g ▷ (X ⊗ Yᘁ) = w Y' ≫ Y' ◁ X ◁ gᘁ)
     (Y : C) :
-    inductionLift (fun S ↦ w S.repr) ≫ inductionEndπ X Y = w Y :=
-  inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
+    biproduct.lift (f := inductionSummand X) (fun S ↦ w S.repr) ≫ inductionEndπ X Y = w Y := by
+  have h : biproduct.lift (f := inductionSummand X) (fun S ↦ w S.repr) =
+      inductionMapLift (F := 𝟭 C) fun S ↦ w S.repr :=
+    biproduct.hom_ext _ _ fun S ↦ by
+      rw [biproduct.lift_π]
+      exact (inductionMapLift_comp_map_π (F := 𝟭 C) (fun S ↦ w S.repr) S).symm
+  rw [h]
+  exact inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
 
 end UniversalEnd
 
@@ -520,18 +511,19 @@ theorem inductionWedge_ι (X Y : C) : (inductionWedge k X).ι Y = inductionEndπ
 `∫_{Y ∈ C} Y ⊗ X ⊗ Yᘁ`. -/
 def isLimitInductionWedge (X : C) : Limits.IsLimit (inductionWedge k X) :=
   Limits.Multifork.IsLimit.mk (inductionWedge k X)
-    (fun s ↦ inductionLift fun S : SimpleClasses C ↦ s.ι S.repr)
-    (fun s Y ↦ inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
+    (fun s ↦ biproduct.lift (f := inductionSummand X) fun S : SimpleClasses C ↦ s.ι S.repr)
+    (fun s Y ↦ biproduct_lift_comp_inductionEndπ (fun Y' : C ↦ s.ι Y')
       (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y)
     (fun s _m hm ↦ inductionObj_hom_ext_endπ fun Y ↦
-      (hm Y).trans (inductionLift_comp_endπ (fun Y' : C ↦ s.ι Y')
+      (hm Y).trans (biproduct_lift_comp_inductionEndπ (fun Y' : C ↦ s.ι Y')
         (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y).symm)
 
-/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `inductionLift` on the simple
+/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `biproduct.lift` on the simple
 representative legs of `s`. -/
 @[simp]
 theorem isLimitInductionWedge_lift (X : C) (s : Limits.Wedge (inductionBifunctor X)) :
-    (isLimitInductionWedge k X).lift s = inductionLift fun S : SimpleClasses C ↦ s.ι S.repr :=
+    (isLimitInductionWedge k X).lift s =
+      biproduct.lift (f := inductionSummand X) fun S : SimpleClasses C ↦ s.ι S.repr :=
   (rfl)
 
 omit [Fintype (SimpleClasses C)] in
