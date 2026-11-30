@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Defs
+import TauCeti.Data.ZMod.FinEquiv
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
@@ -59,7 +60,10 @@ identity `∂ P + P ∂ = (R_A)_* - id` holds on these cellular chains
 (`TauCeti.circlePolygonBoundary_comp_circlePolygonPrism_add`), so the sheared torus model with
 `F = (R_A)_* - id` is isomorphic, through `Φ`, to the symmetric model
 (`TauCeti.BottChainData.shearedTorusPolygonComplexIso`), although `F ≠ 0` on chains as soon as
-`k ≢ 0 (mod n)` (`TauCeti.circlePolygonRotation_eq_id_iff`).
+`k ≢ 0 (mod n)` (`TauCeti.circlePolygonRotation_eq_id_iff`). The cellular cycles are the chains
+with constant edge coefficients (`TauCeti.circlePolygonBoundary_eq_zero_iff`), and for `n > 0` the
+boundaries are the vertex chains whose coefficients sum to zero
+(`TauCeti.mem_range_circlePolygonBoundary_iff`).
 
 Only the algebraic models are constructed here: identifying them with the Bott complex of geometric
 chains or currents of the sheared metric needs its trajectory spaces and endpoint pushforwards,
@@ -74,6 +78,9 @@ which this file does not use.
   the Bott chain complex of a graded model and the isomorphism `Φ` between two of them.
 * `TauCeti.circlePolygonBoundary`, `TauCeti.circlePolygonRotation`, `TauCeti.circlePolygonPrism`:
   the cellular boundary of the `n`-gon circle, the rotation by `k` steps and its prism operator.
+* `TauCeti.BottChainData.shearedTorusPolygonComplex`,
+  `TauCeti.BottChainData.symmetricTorusPolygonComplex`: the cellular Bott complexes of the sheared
+  and of the symmetric torus.
 
 ## Main results
 
@@ -476,6 +483,52 @@ theorem circlePolygonBoundary_comp_circlePolygonPrism_add (k : ℕ) :
 
 variable {R n}
 
+/-- **The cellular cycles of the circle**: a cellular chain of the circle with `n` vertices is a
+cycle exactly when all its edge coefficients are equal. -/
+theorem circlePolygonBoundary_eq_zero_iff {x : (ZMod n → R) × (ZMod n → R)} :
+    circlePolygonBoundary R n x = 0 ↔ ∀ i, x.2 i = x.2 0 := by
+  simp only [circlePolygonBoundary_apply, Prod.mk_eq_zero, and_true, funext_iff, Pi.zero_apply,
+    sub_eq_zero]
+  refine ⟨fun h i ↦ ?_, fun h i ↦ by rw [h, h i]⟩
+  obtain ⟨z, rfl⟩ := ZMod.intCast_surjective i
+  induction z using Int.induction_on with
+  | zero => simp
+  | succ m ih => simpa [← ih] using (h ((m : ℤ) + 1 : ℤ)).symm
+  | pred m ih => simpa [← ih] using h (-(m : ℤ) : ℤ)
+
+/-- **The cellular boundaries of the circle**: for `n > 0`, a cellular chain of the circle with `n`
+vertices is a boundary exactly when it has no edge coefficients and its vertex coefficients sum to
+zero. -/
+theorem mem_range_circlePolygonBoundary_iff [NeZero n] {x : (ZMod n → R) × (ZMod n → R)} :
+    x ∈ LinearMap.range (circlePolygonBoundary R n) ↔ ∑ i, x.1 i = 0 ∧ x.2 = 0 := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    simpa [Finset.sum_sub_distrib, sub_eq_zero] using (Equiv.subRight (1 : ZMod n)).sum_comp y.2
+  · rintro ⟨h1, h2⟩
+    -- the edge chain `e_i = -(x₁ 0 + ⋯ + x₁ i)`, read on the representatives `0 ≤ i < n`
+    refine ⟨(0, fun i ↦ -∑ m ∈ Finset.range (i.val + 1), x.1 m), Prod.ext (funext fun i ↦ ?_)
+      (by simp [h2])⟩
+    obtain ⟨j, hj, rfl⟩ : ∃ j < n, (j : ZMod n) = i :=
+      ⟨i.val, ZMod.val_lt i, ZMod.natCast_zmod_val i⟩
+    simp only [circlePolygonBoundary_apply, neg_sub_neg]
+    rw [ZMod.val_natCast_of_lt hj, Finset.sum_range_succ]
+    cases j with
+    | zero =>
+      -- `0 - 1 = n - 1`, and the sum over all the vertices vanishes
+      have h : ((0 : ℕ) : ZMod n) - 1 = ((n - 1 : ℕ) : ZMod n) := by
+        rw [Nat.cast_pred (NeZero.pos n), ZMod.natCast_self, Nat.cast_zero]
+      have hsum : ∑ m ∈ Finset.range n, x.1 m = 0 := by
+        rw [← h1, ← ZMod.sum_val_eq_sum_range fun m ↦ x.1 m]
+        simp only [ZMod.natCast_zmod_val]
+      rw [h, ZMod.val_natCast_of_lt (Nat.sub_lt (NeZero.pos n) one_pos),
+        Nat.sub_add_cancel NeZero.one_le, hsum]
+      simp
+    | succ j =>
+      have h : ((j + 1 : ℕ) : ZMod n) - 1 = (j : ZMod n) := by
+        push_cast
+        ring
+      rw [h, ZMod.val_natCast_of_lt (by omega), add_sub_cancel_left]
+
 /-- The cellular boundary lowers the degree by one. -/
 theorem circlePolygonBoundary_mem_circleCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}
     (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
@@ -523,16 +576,21 @@ noncomputable abbrev shearedTorusPolygonComplex : ChainComplex (ModuleCat R) ℤ
     (fun _ _ hx ↦ (circleCellGrading R (ZMod n → R) (ZMod n → R) _).sub_mem
       (circlePolygonRotation_mem_circleCellGrading k hx) hx)
 
+/-- **The cellular Bott complex of the symmetric torus**: the Bott complex of `cos θ` on the torus
+with the cellular chains of the circle with `n` vertices on both critical circles and no
+trajectory correspondence, as for the symmetric metric. -/
+noncomputable abbrev symmetricTorusPolygonComplex : ChainComplex (ModuleCat R) ℤ :=
+  shearedTorusComplex (circlePolygonBoundary R n)
+    (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)
+    (circleCellGrading R (ZMod n → R) (ZMod n → R))
+    (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
+    (fun _ _ _ ↦ by simp)
+
 /-- **The cellular sheared torus is isomorphic to the symmetric one**: the shear by the rotation
 prism, `Φ (x, y) = (x + P y, y)`, is an isomorphism from the cellular Bott complex with
 correspondence `(R_A)_* - id` to that with correspondence `0`, the symmetric metric. -/
 noncomputable def shearedTorusPolygonComplexIso :
-    shearedTorusPolygonComplex R n k ≅
-      shearedTorusComplex (circlePolygonBoundary R n)
-        (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)
-        (circleCellGrading R (ZMod n → R) (ZMod n → R))
-        (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
-        (fun _ _ _ ↦ by simp) :=
+    shearedTorusPolygonComplex R n k ≅ symmetricTorusPolygonComplex R n :=
   shearedTorusComplexIso _ _ _ _ _ _ _ _ _ _
     (fun _ _ ↦ circlePolygonPrism_mem_circleCellGrading k)
     (by rw [circlePolygonBoundary_comp_circlePolygonPrism_add, sub_zero])
