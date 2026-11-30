@@ -483,6 +483,13 @@ theorem nondegenerate_polarBilin_binaryQuadraticForm_zero :
   ext i
   fin_cases i <;> simp [h0, h1]
 
+/-- A finite orthogonal sum of hyperbolic planes has nondegenerate polar bilinear form
+over any commutative ring. -/
+theorem nondegenerate_polarBilin_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
+    (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm R 0 0).polarBilin.Nondegenerate :=
+  QuadraticMap.nondegenerate_polarBilin_pi_iff.mpr fun _ ↦
+    nondegenerate_polarBilin_binaryQuadraticForm_zero
+
 /-- Whenever `2 * a = 0` and `2 * b = 0`, the polar bilinear form of `binaryQuadraticForm R a b`
 coincides with that of the hyperbolic plane `binaryQuadraticForm R 0 0`. -/
 theorem polarBilin_binaryQuadraticForm_of_two_mul_eq_zero {a b : R}
