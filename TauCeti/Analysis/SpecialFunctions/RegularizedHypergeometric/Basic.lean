@@ -65,6 +65,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_ofReal_sq` — the derivative of
+  `t ↦ ₀F₁(; b; A t²)` along the real line is `2 A t ₀F₁(; b + 1; A t²)`.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -278,6 +280,18 @@ theorem hasSum_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.car
 theorem hasDerivAt_regularizedHGFun_zero_singleton (b z : ℂ) :
     HasDerivAt (regularizedHGFun 0 {b}) (regularizedHGFun 0 {b + 1} z) z := by
   simpa using hasDerivAt_regularizedHGFun (a := 0) (b := {b}) (z := z) (by simp)
+
+/-- The derivative of `t ↦ ₀F₁(; b; A t²)` along the real line is `2 A r ₀F₁(; b + 1; A r²)`, for
+all complex `b` and `A`. -/
+theorem hasDerivAt_regularizedHGFun_zero_singleton_mul_ofReal_sq (b A : ℂ) (r : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ regularizedHGFun 0 {b} (A * (t : ℂ) ^ 2))
+      (2 * A * r * regularizedHGFun 0 {b + 1} (A * (r : ℂ) ^ 2)) r := by
+  have h := ((hasDerivAt_regularizedHGFun_zero_singleton b (A * (r : ℂ) ^ 2)).comp
+    (r : ℂ) ((hasDerivAt_pow 2 (r : ℂ)).const_mul A)).comp_ofReal
+  -- the chain rule gives the derivative of `F(b; ·)` times `A * (2 * r ^ (2 - 1))`
+  refine h.congr_deriv ?_
+  rw [Nat.cast_ofNat, show 2 - 1 = 1 from rfl, pow_one]
+  ring
 
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
 `1 / Γ(b + n)`. -/
