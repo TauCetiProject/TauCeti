@@ -71,7 +71,7 @@ the existence of connection forms
 `TauCeti.isSmoothForm_sum_finsupport_smul`): the weights add up to `1`, so reproduction and the
 prescribed potentials survive, and they are invariant under the action, so equivariance does.
 Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the local potentials
-`A_i` of a Hermitian connection with `A_j = A_i + i dφ_ij` on overlaps.
+`a i` of a Hermitian connection with `a j = a i + i dφ_ij` on overlaps.
 
 ## Main results
 
@@ -96,6 +96,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
+open TauCeti.ManifoldTotalSpace (proj proj_homeomorph proj_smul)
 
 namespace TauCeti.PrincipalBundle
 
@@ -325,8 +326,8 @@ private theorem localConnectionForm_apply_mfderiv_op_smul (a : RoughForm IB B EG
     (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero
   -- The base point is invariant under the action, so the potential term is pulled back along the
   -- same projection.
-  have hpot := mpullback_comp_at (F := EG) hsmul (mdifferentiableAt_proj _) a
-  rw [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_op_smul g)] at hpot
+  have hpot := mpullback_comp_at (F := EG) hsmul (ManifoldTotalSpace.mdifferentiableAt_proj _) a
+  rw [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_smul (op g))] at hpot
   have hpot' : mpullback (F := EG) (IB.prod IG) IB (proj G P) a
         (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
       mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v] := by
@@ -380,7 +381,7 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
     funext fun y ↦ proj_homeomorph G y (σ' y)
   have h := localConnectionForm_apply_sub (σ := σ) a (s' b) (mfderiv IB (IB.prod IG) s' b v)
   rw [eq_add_of_sub_eq h, ← mpullback_apply_one s',
-    ← mpullback_comp_at hs'b (mdifferentiableAt_proj _), hsπ,
+    ← mpullback_comp_at hs'b (ManifoldTotalSpace.mdifferentiableAt_proj _), hsπ,
     mpullback_id, ← mpullback_apply_one s', ← mpullback_comp_at hs'b hrel, hcomp,
     relCoord_homeomorph]
   have hg : MDifferentiableAt IB IG (fun y ↦ division G (σ y) (σ' y)) b := by
@@ -413,7 +414,7 @@ private theorem isConnectionForm_gluedForm (hU : ∀ i, IsOpen (U i))
   refine isConnectionForm_of_apply_eq_sum_finsupport_smul (congrFun hA)
     (fun i x hx ξ ↦ localConnectionForm_apply_rightFundamentalVectorField _ (hrel hx) ξ)
     fun i x hx g v ↦ localConnectionForm_apply_mfderiv_op_smul _ g (hrel hx) (hrel ?_) v
-  rwa [proj_op_smul]
+  rwa [proj_smul]
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- The local potentials of the glued form are the prescribed ones. -/

@@ -337,7 +337,7 @@ through the fibre. -/
 theorem contMDiffOn_division_section [LieGroup IG n G]
     (hσ' : ContMDiffOn IB (IB.prod IG) n (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U) :
     ContMDiffOn (IB.prod IG) IG n
-      (fun x ↦ division G (σ ((ManifoldTotalSpace.homeomorph G P).symm x).proj)
+      (fun x ↦ division G (σ (ManifoldTotalSpace.proj G P x))
         ((ManifoldTotalSpace.homeomorph G P).symm x).snd)
       ((ManifoldTotalSpace.homeomorph G P).symm ⁻¹' (π G P ⁻¹' U)) :=
   ContMDiffOn.division

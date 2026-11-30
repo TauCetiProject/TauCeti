@@ -87,6 +87,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
+open TauCeti.ManifoldTotalSpace (proj proj_homeomorph proj_smul)
 
 namespace TauCeti.PrincipalBundle
 
@@ -185,35 +186,6 @@ end IsConnectionForm
 
 variable [PrincipalBundle G P]
 
-variable (G P) in
-/-- The base point of a point of the charted total space. -/
-abbrev proj (x : ManifoldTotalSpace G P) : B :=
-  ((ManifoldTotalSpace.homeomorph G P).symm x).proj
-
-omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
-  [PrincipalBundle G P] in
-/-- The right action preserves base points. -/
-theorem proj_op_smul (g : G) (x : ManifoldTotalSpace G P) :
-    proj G P (op g • x) = proj G P x := by
-  rw [proj, ManifoldTotalSpace.homeomorph_symm_smul]
-
-omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
-  [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
-variable (G) in
-/-- The base point of the charted point over `b` is `b`. -/
-@[simp]
-theorem proj_homeomorph (b : B) (p : P b) :
-    proj G P (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) = b := by
-  rw [proj, Homeomorph.symm_apply_apply]
-
-omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
-/-- The base point depends differentiably on the point of the total space. -/
-theorem mdifferentiableAt_proj (x : ManifoldTotalSpace G P) :
-    MDifferentiableAt (IB.prod IG) IB (proj G P) x :=
-  (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG x).mdifferentiableAt one_ne_zero
-
 omit [PrincipalBundle G P] in
 /-- **Gluing connection forms with a partition of unity.** Let `ρ` be a smooth partition of unity
 on the base and `ψ k` one-forms on the total space which reproduce the generators of fundamental
@@ -242,7 +214,7 @@ theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
   · rw [hA, ContinuousAlternatingMap.sum_apply]
     simp only [ContinuousAlternatingMap.smul_apply]
     exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun k hk ↦ hrep k x (hmem hk) ξ
-  · rw [hA, hA, proj_op_smul, ContinuousAlternatingMap.sum_apply,
+  · rw [hA, hA, proj_smul, ContinuousAlternatingMap.sum_apply,
       ContinuousAlternatingMap.sum_apply]
     -- The adjoint action is read as a linear map of the model space, where the sum lives.
     refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans
