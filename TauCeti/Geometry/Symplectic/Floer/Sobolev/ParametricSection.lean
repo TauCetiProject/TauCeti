@@ -50,16 +50,19 @@ Floer section `TauCeti.SymplecticForm.floerSection` around `w`; this file adds t
 * **The parametric Floer section.** `TauCeti.SymplecticForm.parametricFloerSection` is
   `(x, λ) ↦ S(x) + ∑ λᵢ Nᵢ(x)` on `X × ℝᴺ`, with `S` the Floer section and `Nᵢ` the variation term
   of `δKᵢ`. Pointwise it is the Floer section minus `∑ λᵢ X_{δKᵢ}(w + ξ)`
-  (`TauCeti.SymplecticForm.parametricFloerSection_apply_ae`), which is `F_λ(w + ξ) - F(w)` with the
-  weak derivatives of `ξ` wherever `K_s` and the `δKᵢ` are differentiable. So for `c ∈ Lᵖ`
-  representing `F(w)` its zeros `c + P(x, λ) = 0` are exactly the weak solutions `w + ξ` of the
-  Floer equation for
-  `(J, K_s + ∑ λᵢ δKᵢ, K_t)` (`TauCeti.SymplecticForm.add_parametricFloerSection_eq_zero_iff`):
-  near a Floer solution `w` they form the universal moduli space of the family. At `(x₀, λ₀)` its
+  (`TauCeti.SymplecticForm.parametricFloerSection_apply_ae`), which is `F_λ(w + ξ) - F(w)` with
+  `∂s w + ξ_s` and `∂t w + ξ_t` in place of `∂s u` and `∂t u` for `u = w + ξ`, wherever `K_s` and
+  the `δKᵢ` are differentiable; here `∂s w` and `∂t w` are read through `fderiv`. So for `c ∈ Lᵖ`
+  representing `F(w)` its zeros `c + P(x, λ) = 0` are exactly the `(x, λ)` for which this
+  expression of the Floer equation for `(J, K_s + ∑ λᵢ δKᵢ, K_t)` vanishes almost everywhere
+  (`TauCeti.SymplecticForm.add_parametricFloerSection_eq_zero_iff`). When `w` is differentiable
+  and the slots `ξ_s, ξ_t` are the weak derivatives of `ξ`, as on `W^{1,p}`, these are the weak
+  solutions `w + ξ` of that equation: near a Floer solution `w` they form the universal moduli
+  space of the family. At `(x₀, λ₀)` its
   strict derivative is `(h, μ) ↦ (S' + ∑ λ₀ᵢ Nᵢ') h + ∑ μᵢ Nᵢ(x₀)`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_parametricFloerSection`), which at `λ₀ = 0` is the
   universal linearization `(h, μ) ↦ S' h + ∑ μᵢ Nᵢ(x₀)`
-  (`TauCeti.SymplecticForm.hasStrictFDerivAt_parametricFloerSection_mk_zero`), and it is `C¹` when
+  (`TauCeti.SymplecticForm.hasStrictFDerivAt_parametricFloerSection_mk_zero`), and it is `Cⁿ` when
   `S` and the `Nᵢ` are (`TauCeti.SymplecticForm.contDiff_parametricFloerSection`).
 * **The derivative at a solution is onto.** On `W^{1,p}(ℝ × S¹, V)`, `2 < p < ∞`, let `w` be a map
   of the cylinder along which the linearized operator `D_w` has closed range of finite codimension,
@@ -293,7 +296,8 @@ representatives `e`: the map on `X × ℝᶥ` sending `(x, λ)` to `S(x) + ∑ �
 Floer section `TauCeti.SymplecticForm.floerSection` around `w` and `Nᵢ` the variation term
 `TauCeti.SymplecticForm.floerVariationTerm` of `δKᵢ`. Pointwise it is the change
 `F_λ(w + ξ) - F(w)` of the Floer operator, with `F_λ` the Floer operator of the data
-`(J, K_s + ∑ λᵢ δKᵢ, K_t)`, wherever `K_s` and the `δKᵢ` are differentiable
+`(J, K_s + ∑ λᵢ δKᵢ, K_t)` and with `∂s w + ξ_s`, `∂t w + ξ_t` in place of the derivatives of
+`w + ξ`, wherever `K_s` and the `δKᵢ` are differentiable
 (`TauCeti.SymplecticForm.parametricFloerSection_apply_ae`,
 `TauCeti.SymplecticForm.add_parametricFloerSection_eq_zero_iff`). -/
 def parametricFloerSection (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ →ᵇ V))
@@ -366,12 +370,14 @@ theorem parametricFloerSection_apply_ae
   simp only [h₄, Finset.sum_neg_distrib]
   abel
 
-/-- **The zeros of the parametric Floer section are the weak solutions of the perturbed
-equations.** Under the hypotheses of `TauCeti.SymplecticForm.parametricFloerSection_apply_ae`, let
-`c ∈ Lᵖ` represent the Floer operator `F(w)` of the reference map, and let `K_s` and the `δKᵢ` be
-differentiable at the values of `u = w + ξ`. Then `c + P(x, λ) = 0` exactly when `u` solves the
-Floer equation of the data `(J, K_s + ∑ λᵢ δKᵢ, K_t)` almost everywhere, with the weak derivatives
-`∂s w + ξ_s` and `∂t w + ξ_t` in place of `∂s u` and `∂t u`. -/
+/-- **The zeros of the parametric Floer section solve the perturbed equations.** Under the
+hypotheses of `TauCeti.SymplecticForm.parametricFloerSection_apply_ae`, let `c ∈ Lᵖ` represent the
+Floer operator `F(w)` of the reference map, and let `K_s` and the `δKᵢ` be differentiable at the
+values of `u = w + ξ`. Then `c + P(x, λ) = 0` exactly when `u` solves the Floer equation of the
+data `(J, K_s + ∑ λᵢ δKᵢ, K_t)` almost everywhere, with `fderiv ℝ w z (1, 0) + ξ_s` and
+`fderiv ℝ w z (0, 1) + ξ_t` in place of `∂s u` and `∂t u`. These are the weak derivatives of `u`
+only when `w` is differentiable and the slots `ξ_s, ξ_t` are the weak derivatives of `ξ`, as on
+`W^{1,p}`; then the zeros are the weak solutions `u`. -/
 theorem add_parametricFloerSection_eq_zero_iff
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hJc : Continuous (uncurry J))
@@ -461,12 +467,13 @@ theorem hasStrictFDerivAt_parametricFloerSection_mk_zero {x₀ : X}
     Finset.sum_eq_zero fun i _ ↦ (congrArg (· • T i) (Pi.zero_apply i)).trans (zero_smul ℝ (T i))
   rwa [h0, add_zero] at h
 
-/-- **The parametric Floer section is `C¹`** when the Floer section and the variation terms are,
-for instance under the hypotheses of `TauCeti.SymplecticForm.contDiff_floerSection` and
-`TauCeti.SymplecticForm.contDiff_floerVariationTerm`. -/
-theorem contDiff_parametricFloerSection (hS : ContDiff ℝ 1 (ω.floerSection e J Ks Kt w))
-    (hN : ∀ i, ContDiff ℝ 1 (ω.floerVariationTerm e (δK i) w)) :
-    ContDiff ℝ 1 (ω.parametricFloerSection e J Ks Kt δK w) := by
+/-- **The parametric Floer section is `Cⁿ`** when the Floer section and the variation terms are,
+for instance with `n = 1` under the hypotheses of `TauCeti.SymplecticForm.contDiff_floerSection`
+and `TauCeti.SymplecticForm.contDiff_floerVariationTerm`. -/
+theorem contDiff_parametricFloerSection {n : WithTop ℕ∞}
+    (hS : ContDiff ℝ n (ω.floerSection e J Ks Kt w))
+    (hN : ∀ i, ContDiff ℝ n (ω.floerVariationTerm e (δK i) w)) :
+    ContDiff ℝ n (ω.parametricFloerSection e J Ks Kt δK w) := by
   rw [parametricFloerSection_def]
   exact (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
