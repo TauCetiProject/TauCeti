@@ -37,6 +37,8 @@ and scalar multiplication.
 * `LinearPMap.IsRelativelyBounded V A a b`: `V` is `A`-bounded with constants `a, b`.
 * `LinearPMap.IsRelativelyBounded.mono`: increasing the constants.
 * `LinearPMap.IsRelativelyBounded.domain_add`: the domain of `A + V` is the domain of `A`.
+* `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
+  norm of `A`.
 * `LinearPMap.IsRelativelyBounded.add`, `.sub`, `.neg`, `.smul`: the linear calculus.
 * `LinearPMap.IsRelativelyBounded.isRelativelyBounded_self_add`: for `A`-bound `b < 1`, `A` is
   `(A + V)`-bounded.
@@ -97,6 +99,29 @@ theorem norm_apply_le_abs_add_abs_mul_max (h : V.IsRelativelyBounded A a b) (x :
 theorem domain_add {V : E →ₛₗ.[τ] F} (h : V.IsRelativelyBounded A a b) :
     (A + V).domain = A.domain :=
   inf_eq_left.2 h.domain_le
+
+open Filter Topology in
+/-- An `A`-bounded partial linear map is continuous for the graph norm of `A`: if `u n → x` and
+`A (u n) → A x` along a filter, then `V (u n) → V x`. -/
+theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter ι}
+    {u : ι → A.domain} {x : A.domain}
+    (hu : Tendsto (fun i ↦ (u i : E)) l (𝓝 x)) (hAu : Tendsto (fun i ↦ A (u i)) l (𝓝 (A x))) :
+    Tendsto (fun i ↦ V ⟨u i, h.domain_le (u i).property⟩) l
+      (𝓝 (V ⟨x, h.domain_le x.property⟩)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hu hAu ⊢
+  have hbound (i : ι) : ‖V ⟨u i, h.domain_le (u i).property⟩ - V ⟨x, h.domain_le x.property⟩‖ ≤
+      a * ‖(u i : E) - x‖ + b * ‖A (u i) - A x‖ := by
+    have hsub := h.norm_apply_le (u i - x)
+    have hw : ‖((u i - x : A.domain) : E)‖ = ‖(u i : E) - x‖ := by rw [Submodule.coe_sub]
+    have hAw : A (u i - x) = A (u i) - A x := map_sub ..
+    have hV : V ⟨((u i - x : A.domain) : E), h.domain_le (u i - x).property⟩ =
+        V ⟨u i, h.domain_le (u i).property⟩ - V ⟨x, h.domain_le x.property⟩ := by
+      rw [← map_sub]
+      exact congrArg V (Subtype.ext (Submodule.coe_sub ..))
+    rw [hw, hAw, hV] at hsub
+    exact hsub
+  refine squeeze_zero (fun i ↦ norm_nonneg _) hbound ?_
+  simpa using (hu.const_mul a).add (hAu.const_mul b)
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :

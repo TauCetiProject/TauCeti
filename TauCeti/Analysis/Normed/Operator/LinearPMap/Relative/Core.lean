@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -25,11 +26,8 @@ of `A + V`.
 
 ## Main results
 
-* `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
-  norm of `A`.
 * `LinearPMap.HasCore.add_of_isRelativelyBounded`: cores of `A` are cores of a closed `A + V`.
-* `LinearPMap.vadd_eq_add_toPMap_top`, `LinearPMap.HasCore.vadd_of_isClosed`: the same for a
-  bounded perturbation written `T +ᵥ A`.
+* `LinearPMap.HasCore.vadd_of_isClosed`: the same for a bounded perturbation written `T +ᵥ A`.
 -/
 
 public section
@@ -40,28 +38,6 @@ namespace LinearPMap
 
 variable {𝕜 E F : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {A V : E →ₗ.[𝕜] F} {a b : ℝ}
-
-/-- An `A`-bounded partial linear map is continuous for the graph norm of `A`: if `u n → x` and
-`A (u n) → A x` along a filter, then `V (u n) → V x`. -/
-theorem IsRelativelyBounded.tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*}
-    {l : Filter ι} {u : ι → A.domain} {x : A.domain}
-    (hu : Tendsto (fun i ↦ (u i : E)) l (𝓝 x)) (hAu : Tendsto (fun i ↦ A (u i)) l (𝓝 (A x))) :
-    Tendsto (fun i ↦ V ⟨u i, h.domain_le (u i).property⟩) l
-      (𝓝 (V ⟨x, h.domain_le x.property⟩)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero] at hu hAu ⊢
-  have hbound (i : ι) : ‖V ⟨u i, h.domain_le (u i).property⟩ - V ⟨x, h.domain_le x.property⟩‖ ≤
-      a * ‖(u i : E) - x‖ + b * ‖A (u i) - A x‖ := by
-    have hsub := h.norm_apply_le (u i - x)
-    have hw : ‖((u i - x : A.domain) : E)‖ = ‖(u i : E) - x‖ := by rw [Submodule.coe_sub]
-    have hAw : A (u i - x) = A (u i) - A x := map_sub ..
-    have hV : V ⟨((u i - x : A.domain) : E), h.domain_le (u i - x).property⟩ =
-        V ⟨u i, h.domain_le (u i).property⟩ - V ⟨x, h.domain_le x.property⟩ := by
-      rw [← map_sub]
-      rfl
-    rw [hw, hAw, hV] at hsub
-    exact hsub
-  refine squeeze_zero (fun i ↦ norm_nonneg _) hbound ?_
-  simpa using (hu.const_mul a).add (hAu.const_mul b)
 
 /-- **Cores survive relatively bounded perturbations.** If `V` is relatively bounded with respect
 to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/
@@ -97,14 +73,6 @@ theorem HasCore.add_of_isRelativelyBounded {S : Submodule 𝕜 E} (hS : A.HasCor
   exact ((domRestrict_apply (f := A + V)
     (x := (⟨z n, hzT n⟩ : ((A + V).domRestrict S).domain))
     (y := (⟨z n, hT'⟩ : (A + V).domain)) rfl).trans (add_apply ..)).symm
-
-/-- Adding an everywhere defined linear map `T` to a partial linear map `A` by `T +ᵥ A` is the sum
-`A + T` with `T` read as a partial map on `⊤`. -/
-theorem vadd_eq_add_toPMap_top (T : E →ₗ[𝕜] F) (A : E →ₗ.[𝕜] F) :
-    T +ᵥ A = A + T.toPMap ⊤ := by
-  refine ext (inf_top_eq _).symm fun x hx hx' ↦ ?_
-  rw [vadd_apply, add_apply, add_comm]
-  rfl
 
 section Bounded
 
