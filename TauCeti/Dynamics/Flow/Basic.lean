@@ -37,6 +37,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
+* `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
+  invariant under its reversal and under its time changes.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
@@ -177,6 +180,27 @@ def timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ �
 theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α)
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
+
+/-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
+@[simp]
+theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
+    ϕ.reverse t = ϕ (-t) :=
+  (rfl)
+
+/-- The reversed flow is the time change by `-1`. -/
+theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
+    ϕ.reverse = ϕ.timeChange (-1) :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
+
+/-- A set invariant under a flow is invariant under the reversed flow. -/
+theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
+  fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
+
+/-- A set invariant under a flow is invariant under every time change of it. -/
+theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) (c : τ) : IsInvariant (ϕ.timeChange c) s :=
+  fun t ↦ by rw [timeChange_apply]; exact h (c * t)
 
 /-- **A uniform time to reach an open set.** If the forward orbit of every point of a compact set
 `C` meets an open set `W` at some positive time, then there is one time `T` such that each of these

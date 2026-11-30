@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HyperbolicSet.Flow
+public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 
 /-!
@@ -30,7 +30,6 @@ below, contradicting the decay of stable vectors.
 
 ## Main results
 
-* `Flow.generator_reverse`: the generator of the reversed flow is `−X`.
 * `TauCeti.IsFlowHyperbolicSet.reverse`, `TauCeti.IsAnosovFlow.reverse`: hyperbolicity passes to
   the reversed flow.
 * `TauCeti.IsFlowHyperbolicSet.timeChange`, `TauCeti.IsAnosovFlow.timeChange`: hyperbolicity
@@ -40,8 +39,10 @@ below, contradicting the decay of stable vectors.
 
 ## References
 
+* T. Fisher, B. Hasselblatt, *Hyperbolic Flows*, Zurich Lectures in Advanced Mathematics, EMS
+  (2019), Ch. 5 (hyperbolic sets of flows).
 * A. Katok, B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems* (1995),
-  §6.4.
+  §6.4 (hyperbolic sets of diffeomorphisms).
 -/
 
 public section
@@ -51,36 +52,6 @@ noncomputable section
 open Bundle Filter Function Set
 open scoped Manifold ContDiff Topology
 
-namespace Flow
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The time-`t` map of the reversed flow is the time-`(−t)` map. -/
-theorem coe_reverse_apply (ϕ : Flow ℝ M) (t : ℝ) : ϕ.reverse t = ϕ (-t) :=
-  funext (ϕ.reverse_apply t)
-
-/-- The reversed flow is the time change by `−1`. -/
-theorem reverse_eq_timeChange_neg_one (ϕ : Flow ℝ M) : ϕ.reverse = ϕ.timeChange (-1) :=
-  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
-
-variable (I) in
-/-- The generator of the reversed flow is the negative of the generator. -/
-@[simp]
-theorem generator_reverse (ϕ : Flow ℝ M) (x : M) :
-    ϕ.reverse.generator I x = -ϕ.generator I x := by
-  rw [reverse_eq_timeChange_neg_one, generator_timeChange, neg_one_smul]
-
-/-- Time reversal preserves the differentiability class of the joint flow. -/
-theorem contMDiff_reverse {ϕ : Flow ℝ M} {n : ℕ∞ω}
-    (hϕ : ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.toFun)) :
-    ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.reverse.toFun) := by
-  rw [reverse_eq_timeChange_neg_one]
-  exact contMDiff_timeChange hϕ (-1)
-
-end Flow
-
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -89,15 +60,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {g : Flow ℝ M} {Λ : Set M}
-
-/-- A set invariant under a flow is invariant under the reversed flow. -/
-theorem isInvariant_reverse (h : IsInvariant g Λ) : IsInvariant g.reverse Λ :=
-  fun t ↦ by rw [Flow.coe_reverse_apply]; exact h (-t)
-
-/-- A set invariant under a flow is invariant under every time change of it. -/
-theorem isInvariant_timeChange (h : IsInvariant g Λ) (a : ℝ) :
-    IsInvariant (g.timeChange a) Λ :=
-  fun t ↦ by rw [Flow.timeChange_apply]; exact h (a * t)
 
 namespace FlowHyperbolicSplitting
 
@@ -163,7 +125,7 @@ end FlowHyperbolicSplitting
 theorem IsFlowHyperbolicSet.reverse (h : IsFlowHyperbolicSet I g Λ) :
     IsFlowHyperbolicSet I g.reverse Λ :=
   h.nonempty_flowHyperbolicSplitting.some.reverse.isFlowHyperbolicSet
-    (Flow.contMDiff_reverse h.contMDiff) h.isCompact (isInvariant_reverse h.isInvariant)
+    (Flow.contMDiff_reverse h.contMDiff) h.isCompact h.isInvariant.flow_reverse
     fun x hx ↦ by
       rw [Flow.generator_reverse, neg_ne_zero]
       exact h.generator_ne_zero hx
@@ -173,7 +135,7 @@ theorem IsFlowHyperbolicSet.reverse (h : IsFlowHyperbolicSet I g Λ) :
 theorem IsFlowHyperbolicSet.timeChange (h : IsFlowHyperbolicSet I g Λ) {a : ℝ} (ha : 0 < a) :
     IsFlowHyperbolicSet I (g.timeChange a) Λ :=
   (h.nonempty_flowHyperbolicSplitting.some.timeChange ha).isFlowHyperbolicSet
-    (Flow.contMDiff_timeChange h.contMDiff a) h.isCompact (isInvariant_timeChange h.isInvariant a)
+    (Flow.contMDiff_timeChange h.contMDiff a) h.isCompact (h.isInvariant.flow_timeChange a)
     fun x hx ↦ by
       rw [Flow.generator_timeChange]
       exact smul_ne_zero ha.ne' (h.generator_ne_zero hx)
@@ -187,19 +149,8 @@ theorem IsAnosovFlow.timeChange (h : IsAnosovFlow I g) {a : ℝ} (ha : 0 < a) :
     IsAnosovFlow I (g.timeChange a) :=
   isAnosovFlow_iff.2 ⟨h.compactSpace, h.isFlowHyperbolicSet.timeChange ha⟩
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 1 M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The iterates of the time-`t` map of a differentiable flow carry the generator at `x` to the
-generator at the image point. -/
-private theorem mfderiv_iterate_generator
-    (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun)) (t : ℝ) (n : ℕ) (x : M) :
-    mfderiv I I (g t)^[n] x (g.generator I x) = g.generator I ((g t)^[n] x) := by
-  rw [← g.map_nsmul]
-  exact Flow.mfderiv_time_generator hg _ x
-
-/-- No time map of an Anosov flow on a nonempty manifold is an Anosov diffeomorphism: the time-`t`
-map carries the generator to the generator, so the forward derivative orbit of `X(x)` is bounded,
-which puts `X(x)` in the stable subspace, while `|X|` is bounded below, so it does not decay. -/
+/-- If a `C¹` diffeomorphism `f` coincides with a time map `g t` of an Anosov flow on a nonempty
+manifold, then `f` is not Anosov. -/
 theorem IsAnosovFlow.not_isAnosov_of_coe_eq [Nonempty M] (h : IsAnosovFlow I g)
     {f : M ≃ₘ^1⟮I, I⟯ M} {t : ℝ} (hf : ⇑f = g t) : ¬IsAnosov I f := by
   intro hA
@@ -210,7 +161,7 @@ theorem IsAnosovFlow.not_isAnosov_of_coe_eq [Nonempty M] (h : IsAnosovFlow I g)
   let x : (univ : Set M) := ⟨Classical.arbitrary M, mem_univ _⟩
   have horbit (n : ℕ) : ‖mfderiv I I (⇑f)^[n] x (g.generator I x)‖ =
       ‖g.generator I ((g t)^[n] x)‖ := by
-    rw [hf, mfderiv_iterate_generator hd t n x]
+    rw [hf, Flow.mfderiv_iterate_generator hd t n x]
   have hs : g.generator I x ∈ S.stable x :=
     (S.mem_stable_iff_exists_bound_norm_mfderiv_iterate x _).2
       ⟨b, fun n ↦ (horbit n).trans_le (hab _).2⟩
