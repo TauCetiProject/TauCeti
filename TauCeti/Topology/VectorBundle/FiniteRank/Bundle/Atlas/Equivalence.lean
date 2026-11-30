@@ -85,6 +85,8 @@ theorem toAtlasToBundleIso_hom_naturality {A B : FiniteRankAtlas 𝕜 X} (g : A 
       LinearMap.id_apply]
     rw [FiniteRankBundle.toAtlasFunctor_map, FiniteRankBundle.fiberMap_toAtlasMap_apply,
       fiberMap_toBundleFunctor_map_apply]
+    -- `simp` cannot rewrite through `toBundleFunctor_obj` under the dependent `Fiber` type at
+    -- reducible transparency, so restate `fiberContinuousLinearEquiv_toBundle` at `Functor.obj`.
     have hA : ((toBundleFunctor.{w} 𝕜 X).obj A).fiberContinuousLinearEquiv x =
         Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) :=
       FiniteRankBundle.fiberContinuousLinearEquiv_toBundle A x
@@ -203,15 +205,11 @@ of `E` with `(Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm`. -/
       (E.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ
         (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).toLinearMap := by
   dsimp only [atlasEquivalence]
-  refine LinearMap.ext fun v ↦ (E.fiberContinuousLinearEquiv x).injective ?_
-  have h := DFunLike.congr_fun (congrArg (fun f ↦ f.fiberMap x)
-    ((toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).symm.inv_hom_id_app E)) v
-  have hhom := fiberMap_atlasEquivalence_unitIso_hom_app E x
-  dsimp only [atlasEquivalence] at hhom
-  rw [fiberMap_comp, LinearMap.comp_apply, hhom, fiberMap_id, LinearMap.id_apply] at h
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
-    ContinuousLinearEquiv.apply_symm_apply] using
-    congrArg (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)) h
+  rw [Iso.symm_inv, toAtlasFunctorCompToBundleFunctorIso_hom_app]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [fiberMap_ofAtlasMap_apply, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_hom,
+    LinearMap.id_apply, fiberContinuousLinearEquiv_toBundle]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- On every coordinate fibre, the forward counit component of `atlasEquivalence` is the
 identity. -/

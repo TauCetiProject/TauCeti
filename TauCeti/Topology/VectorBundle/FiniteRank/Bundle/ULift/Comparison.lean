@@ -63,6 +63,8 @@ noncomputable def uliftToAtlasNatIso :
       toAtlasFunctor.{w} 𝕜 X :=
   NatIso.ofComponents uliftToAtlasIso fun {V W} f ↦
     FiniteRankAtlas.hom_ext fun x ↦ LinearMap.ext fun _ ↦ by
+      -- `simp` cannot rewrite through `uliftFunctor_obj` under the dependent `Fiber` type at
+      -- reducible transparency, so restate `fiberContinuousLinearEquiv_ulift` at `Functor.obj`.
       have hV : ((uliftFunctor.{w, w'} 𝕜 X).obj V).fiberContinuousLinearEquiv x =
           (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).trans
             (V.fiberContinuousLinearEquiv x) :=

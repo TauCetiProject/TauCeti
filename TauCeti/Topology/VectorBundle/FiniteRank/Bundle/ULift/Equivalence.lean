@@ -57,16 +57,8 @@ instance (priority := 50) [IsEmpty X] : (uliftFunctor.{w, w'} 𝕜 X).IsEquivale
 theorem essImage_uliftFunctor_iff (W : FiniteRankBundle.{max w w'} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).essImage W ↔ ∀ x : X, Small.{w} (W.Fiber x) := by
   refine ⟨fun ⟨V, ⟨e⟩⟩ x ↦ ?_, fun h ↦ ?_⟩
-  · have he : ((uliftFunctor.{w, w'} 𝕜 X).obj V).Fiber x ≃ W.Fiber x :=
-      { toFun := e.hom.fiberMap x
-        invFun := e.inv.fiberMap x
-        left_inv v := by
-          have h := DFunLike.congr_fun (congrArg (fun f ↦ f.fiberMap x) e.hom_inv_id) v
-          simpa only [fiberMap_comp, LinearMap.comp_apply, fiberMap_id, LinearMap.id_apply] using h
-        right_inv w := by
-          have h := DFunLike.congr_fun (congrArg (fun f ↦ f.fiberMap x) e.inv_hom_id) w
-          simpa only [fiberMap_comp, LinearMap.comp_apply, fiberMap_id, LinearMap.id_apply]
-            using h }
+  · have he := ((FiniteRankBundle.fiberFunctor x).mapIso e).toLinearEquiv.toEquiv
+    rw [fiberFunctor_obj, fiberFunctor_obj] at he
     exact small_map (he.symm.trans Equiv.ulift)
   · have : ∀ x : X, Small.{w} (W.toAtlas.Fiber x) := fun x ↦
       small_map (W.fiberContinuousLinearEquiv x).toEquiv.symm
@@ -80,20 +72,9 @@ theorem essImage_uliftFunctor_iff_small_or_rank_eq_zero
     (W : FiniteRankBundle.{max w w'} 𝕜 X) :
     (uliftFunctor.{w, w'} 𝕜 X).essImage W ↔ Small.{w} 𝕜 ∨ ∀ x : X, W.rank x = 0 := by
   rw [essImage_uliftFunctor_iff]
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · by_cases h0 : ∀ x : X, W.rank x = 0
-    · exact Or.inr h0
-    · push Not at h0
-      obtain ⟨x, hx⟩ := h0
-      have : Nonempty (Fin (W.rank x)) := ⟨⟨0, Nat.pos_of_ne_zero hx⟩⟩
-      exact Or.inl <| @small_of_injective 𝕜 (W.Fiber x) (h x)
-        (fun c ↦ (W.fiberContinuousLinearEquiv x).symm (fun _ ↦ c))
-        fun _ _ hc ↦ congrFun ((W.fiberContinuousLinearEquiv x).symm.injective hc)
-          (Classical.arbitrary _)
-  · rintro (h𝕜 | h0) x
-    · exact small_map (W.fiberContinuousLinearEquiv x).toEquiv
-    · have : Subsingleton (Fin (W.rank x) → 𝕜) := by rw [h0 x]; infer_instance
-      have : Subsingleton (W.Fiber x) := (W.fiberContinuousLinearEquiv x).injective.subsingleton
-      infer_instance
+  have hsmall : (∀ x : X, Small.{w} (W.Fiber x)) ↔ ∀ x : X, Small.{w} (W.toAtlas.Fiber x) :=
+    forall_congr' fun x ↦ small_congr (W.fiberContinuousLinearEquiv x).toEquiv
+  rw [hsmall, ← essImage_toAtlasFunctor_iff, essImage_toAtlasFunctor_iff_small_or_rank_eq_zero,
+    FiniteRankAtlas.rank_ofBundles]
 
 end TauCeti.FiniteRankBundle
