@@ -72,6 +72,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   proper ideal does not lie in it.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
+* `Ideal.hasFiniteMulSupport_pow_count`: for a nonzero ideal `J`, every family `v ↦ f v ^ count v J`
+  has finite multiplicative support.
 * `Ideal.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
   `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
   finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
@@ -251,6 +253,17 @@ theorem finprod_pow_count_eq_absNorm {J : Ideal R} (hJ : J ≠ ⊥) :
   refine finprod_congr fun v ↦ ?_
   simp [IsDedekindDomain.HeightOneSpectrum.maxPowDividing, Ideal.absNorm_of_ne_bot v.ne_bot,
     Submodule.cardQuot_apply]
+
+open _root_.IsDedekindDomain in
+/-- For a nonzero ideal `J` of a Dedekind domain, the family `v ↦ f v ^ count v J` in any monoid has
+finite multiplicative support, since only finitely many `v` divide `J`. This is the support
+condition for `finprod_pow_count_eq_absNorm` and its images under monoid homomorphisms. -/
+theorem hasFiniteMulSupport_pow_count {M : Type*} [Monoid M] (f : HeightOneSpectrum R → M)
+    {J : Ideal R} (hJ : J ≠ ⊥) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum R ↦
+      f v ^ (Associates.mk v.asIdeal).count (Associates.mk J).factors :=
+  (Filter.eventually_cofinite.mp (Associates.finite_factors (by rwa [Ideal.zero_eq_bot]))).subset
+    fun v hv h ↦ hv (by simp only [Int.natCast_eq_zero.mp h, pow_zero])
 
 end Ideal
 

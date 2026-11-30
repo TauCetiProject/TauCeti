@@ -52,6 +52,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
 
 * `TauCeti.GlobalNumberFields.finiteAdeleHaar_integralAdeles`,
   `TauCeti.GlobalNumberFields.finiteAdeleHaar_eq_restrictedAddHaar`.
+* `TauCeti.GlobalNumberFields.infiniteAdeleHaar_eq_map_pi`: `μ_∞` is the product of `dx` at the
+  real places and `2 dx dy` at the complex places.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_apply`, `TauCeti.GlobalNumberFields.adeleHaar_prod`:
   evaluation of the infinite and full adelic measures.
 * `TauCeti.GlobalNumberFields.distribHaarChar_finiteAdeleRing`: main's
@@ -185,6 +187,28 @@ theorem infiniteAdeleHaar_def :
       (volume : Measure (mixedEmbedding.mixedSpace K)).map
         (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm :=
   (rfl)
+
+open scoped Classical in
+/-- **`μ_∞` is a product of local measures**: transported to the mixed space `ℝ^{r₁} × ℂ^{r₂}`, it
+is the product of Lebesgue measure `dx` at the real places and of `2 dx dy` at the complex places.
+These are the self-dual measures of the standard archimedean characters
+(`Real.fourierIntegral_fourierIntegral_fourierChar`,
+`TauCeti.fourierIntegral_fourierIntegral_complexTraceChar`). -/
+theorem infiniteAdeleHaar_eq_map_pi :
+    infiniteAdeleHaar K =
+      ((Measure.pi fun _ : {w : InfinitePlace K // w.IsReal} ↦ (volume : Measure ℝ)).prod
+        (Measure.pi fun _ : {w : InfinitePlace K // w.IsComplex} ↦
+          (2 : ℝ≥0) • (volume : Measure ℂ))).map
+        (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm := by
+  have hpi : (Measure.pi fun _ : {w : InfinitePlace K // w.IsComplex} ↦
+      (2 : ℝ≥0) • (volume : Measure ℂ)) =
+      (2 : ℝ≥0∞) ^ InfinitePlace.nrComplexPlaces K •
+        Measure.pi fun _ : {w : InfinitePlace K // w.IsComplex} ↦ (volume : Measure ℂ) := by
+    refine Measure.pi_eq (μ := fun _ ↦ (2 : ℝ≥0) • (volume : Measure ℂ)) fun s _ ↦ ?_
+    simp [Finset.prod_mul_distrib, Finset.prod_const, InfinitePlace.nrComplexPlaces]
+  rw [hpi, Measure.prod_smul_right, Measure.map_smul, infiniteAdeleHaar_def,
+    Measure.volume_eq_prod, volume_pi, volume_pi]
+  exact (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm.continuous.aemeasurable
 
 open scoped Classical in
 /-- `infiniteAdeleHaar` evaluated on a set: `2 ^ r₂` times the volume of its image in the

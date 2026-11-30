@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
+public import TauCeti.NumberTheory.LocalField.Haar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -59,7 +60,11 @@ self-dual-measure statements here hold verbatim for `ψ_v⁻¹`.
   `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers`: the
   self-dual measure is `N(𝔇_v)^(-1/2) dx_v`.
 * `TauCeti.GlobalNumberFields.eventually_selfDualMeasure_adicCompletionAddChar_eq`: for all but
-  finitely many `v`, the conductor exponent is `0` and the self-dual measure is `dx_v`.
+  finitely many `v`, the conductor exponent is `0` and the self-dual measure is `dx_v`; in
+  particular it gives `𝒪_v` mass one
+  (`eventually_selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers`).
+* `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar_eq_smul_localAddHaar`: the
+  self-dual measure is `(N(v)^(d_v))^(-1/2) • localAddHaar`, with the scalar in `ℝ≥0`.
 
 ## References
 
@@ -239,5 +244,38 @@ theorem eventually_selfDualMeasure_adicCompletionAddChar_eq
   refine ⟨conductorExponent_adicCompletionAddChar.trans hv, ?_⟩
   rw [selfDualMeasure_adicCompletionAddChar, hv, Int.cast_zero, neg_zero, zero_div,
     ENNReal.rpow_zero, one_smul]
+
+variable (K) in
+/-- The self-dual measures of the `ψ_v` give `𝒪_v` mass one for all but finitely many finite
+places `v`. This is the hypothesis under which their restricted product is defined. -/
+theorem eventually_selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers
+    [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K)]
+    [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K)] :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite,
+      (adicCompletionAddChar K v).selfDualMeasure (v.adicCompletionIntegers K) = 1 := by
+  filter_upwards [FractionalIdeal.finite_factors
+    (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)] with v hv
+  rw [selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers, hv, Int.cast_zero, neg_zero,
+    zero_div, ENNReal.rpow_zero]
+
+open scoped NNReal in
+/-- **The self-dual measure of `ψ_v` as a multiple of `dx_v`.** The self-dual measure of `ψ_v` is
+`(N(v)^(d_v))^(-1/2)` times the normalized Haar measure `localAddHaar` giving `𝒪_v` mass one, with
+`d_v` the exponent of `v` in the different. This restates `selfDualMeasure_adicCompletionAddChar`
+with a scalar in `ℝ≥0` and the exponent counted in the integral different. -/
+theorem selfDualMeasure_adicCompletionAddChar_eq_smul_localAddHaar :
+    (adicCompletionAddChar K v).selfDualMeasure =
+      (((Ideal.absNorm v.asIdeal : ℝ≥0) ^ (Associates.mk v.asIdeal).count
+        (Associates.mk (differentIdeal ℤ (𝓞 K))).factors) ^ (-(1 / 2 : ℝ))) •
+        localAddHaar (v.adicCompletion K) := by
+  have hN : (Ideal.absNorm v.asIdeal : ℝ≥0) ≠ 0 := by
+    simpa using (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors).2
+      (mem_nonZeroDivisors_of_ne_zero v.ne_bot)
+  rw [selfDualMeasure_adicCompletionAddChar, localAddHaar_def,
+    FractionalIdeal.count_coeIdeal K v differentIdeal_ne_bot, ENNReal.smul_def]
+  congr 1
+  rw [← NNReal.rpow_natCast, ← NNReal.rpow_mul, ENNReal.coe_rpow_of_ne_zero hN]
+  congr 1
+  simp [div_eq_mul_inv]
 
 end TauCeti.GlobalNumberFields
