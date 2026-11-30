@@ -183,8 +183,8 @@ private theorem graphCore_of_notMem_of_notMem {a b : ℝ} {x : M}
   rw [graphCore, dite_eq_right hx, ite_eq_right hxW]
 
 variable (Z W ι) in
-/-- The set `W ∪ {φ_t(ι s) | 0 ≤ t ≤ T}`, outside which the core is the cap `2` once `T` lies
-beyond the graph. -/
+/-- The set `W ∪ {φ_t(ι s) | 0 ≤ t ≤ T}`, outside which the core is the cap `2` once
+`log f(s) + 2 ≤ T` for every `s`. -/
 private noncomputable abbrev graphCoreSupport (T : ℝ) : Set M :=
   W ∪ (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) '' (Icc 0 T ×ˢ univ)
 

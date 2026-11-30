@@ -22,7 +22,8 @@ dominates the first index at which a point enters `K`. Consequently its sublevel
 `n : ℕ` is contained in `K n`. This control is useful when choosing perturbations on successive
 compact sets. Composing with a smooth truncation, the function can moreover be chosen to vanish on
 a prescribed compact set (`TauCeti.exists_contMDiffMap_isProperMap_nonneg_eqOn_zero`), so that
-adding it to a function changes nothing there while making the sublevel sets compact.
+adding it to a function bounded below changes nothing there while making the sublevel sets
+compact.
 
 The construction uses Mathlib's
 `exists_contMDiffMap_forall_mem_convex_of_local_const`, which glues locally constant upper
