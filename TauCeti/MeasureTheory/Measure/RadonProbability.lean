@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -45,8 +46,6 @@ set (`RadonProbability.isCompact_setOf_forall_map_smul_eq`).
 
 ## Main definitions
 
-* `MeasureTheory.Measure.integralLinearMap`: integration against a finite measure on a compact
-  space, as a linear functional on `C(X, ℝ)`.
 * `TauCeti.RadonProbability X`: the regular Borel probability measures on `X`.
 * `TauCeti.RadonProbability.ofFunctional`: the Radon probability of a normalized positive linear
   functional on `C(X, ℝ)`.
@@ -78,41 +77,6 @@ noncomputable section
 
 open MeasureTheory Filter Topology Set
 open scoped ENNReal BoundedContinuousFunction
-
-namespace MeasureTheory.Measure
-
-variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [CompactSpace X]
-
-/-- Continuous functions on a compact space are integrable against a finite measure. -/
-theorem integrable_continuousMap (ν : Measure X) [IsFiniteMeasure ν] (h : C(X, ℝ)) :
-    Integrable h ν :=
-  (BoundedContinuousFunction.mkOfCompact h).integrable _
-
-/-- Integration against a finite measure on a compact space, as a linear functional on
-`C(X, ℝ)`. -/
-def integralLinearMap (ν : Measure X) [IsFiniteMeasure ν] : C(X, ℝ) →ₗ[ℝ] ℝ where
-  toFun h := ∫ x, h x ∂ν
-  map_add' h₁ h₂ := integral_add (ν.integrable_continuousMap h₁) (ν.integrable_continuousMap h₂)
-  map_smul' c h := integral_smul c h
-
-/-- The integral functional evaluates a continuous function to its integral. -/
-@[simp]
-theorem integralLinearMap_apply (ν : Measure X) [IsFiniteMeasure ν] (h : C(X, ℝ)) :
-    ν.integralLinearMap h = ∫ x, h x ∂ν :=
-  (rfl)
-
-/-- The integral functional of a probability measure takes the value `1` at `1`. -/
-theorem integralLinearMap_one (ν : Measure X) [IsProbabilityMeasure ν] :
-    ν.integralLinearMap 1 = 1 := by
-  simp
-
-/-- The integral functional is nonnegative on nonnegative functions. -/
-theorem integralLinearMap_nonneg (ν : Measure X) [IsFiniteMeasure ν] {h : C(X, ℝ)} (hh : 0 ≤ h) :
-    0 ≤ ν.integralLinearMap h :=
-  integral_nonneg fun x ↦ hh x
-
-end MeasureTheory.Measure
 
 namespace TauCeti
 
@@ -235,24 +199,24 @@ section Compact
 variable [OpensMeasurableSpace X] [CompactSpace X]
 
 /-- Integration against a Radon probability, as a linear functional on `C(X, ℝ)`: the integral
-functional of its underlying measure. -/
+functional `ContinuousMap.integralPositiveLinearMap` of its underlying measure. -/
 def integralLinearMap (μ : RadonProbability X) : C(X, ℝ) →ₗ[ℝ] ℝ :=
-  μ.toMeasure.integralLinearMap
+  (ContinuousMap.integralPositiveLinearMap (𝕜 := ℝ) μ.toMeasure).toLinearMap
 
 /-- The integral functional evaluates a continuous function to its integral. -/
 @[simp]
 theorem integralLinearMap_apply (μ : RadonProbability X) (h : C(X, ℝ)) :
-    μ.integralLinearMap h = ∫ x, h x ∂μ.toMeasure :=
-  (rfl)
+    μ.integralLinearMap h = ∫ x, h x ∂μ.toMeasure := by
+  simp [integralLinearMap]
 
 /-- The integral functional takes the value `1` at `1`. -/
-theorem integralLinearMap_one (μ : RadonProbability X) : μ.integralLinearMap 1 = 1 :=
-  μ.toMeasure.integralLinearMap_one
+theorem integralLinearMap_one (μ : RadonProbability X) : μ.integralLinearMap 1 = 1 := by
+  simp
 
 /-- The integral functional is nonnegative on nonnegative functions. -/
 theorem integralLinearMap_nonneg (μ : RadonProbability X) {h : C(X, ℝ)} (hh : 0 ≤ h) :
     0 ≤ μ.integralLinearMap h :=
-  μ.toMeasure.integralLinearMap_nonneg hh
+  map_nonneg (ContinuousMap.integralPositiveLinearMap μ.toMeasure) hh
 
 /-- **Weak-* convergence.** Radon probabilities on a compact space converge exactly when the
 integrals of every continuous function converge. -/
@@ -290,7 +254,8 @@ theorem ext_of_integral_eq_on_continuousMap {μ ν : RadonProbability X}
 /-- A Radon probability is determined by its integral functional. -/
 theorem integralLinearMap_injective :
     Function.Injective (integralLinearMap : RadonProbability X → C(X, ℝ) →ₗ[ℝ] ℝ) :=
-  fun _ _ h ↦ ext_of_integral_eq_on_continuousMap fun f ↦ LinearMap.congr_fun h f
+  fun _ _ h ↦ ext_of_integral_eq_on_continuousMap fun f ↦ by
+    simpa using LinearMap.congr_fun h f
 
 omit [OpensMeasurableSpace X] in
 /-- A linear functional `L` on `C(X, ℝ)` with `L 1 = 1` that is nonnegative on nonnegative
@@ -322,7 +287,7 @@ theorem integral_ofFunctional (L : C(X, ℝ) →ₗ[ℝ] ℝ) (hL1 : L 1 = 1)
 @[simp]
 theorem integralLinearMap_ofFunctional (L : C(X, ℝ) →ₗ[ℝ] ℝ) (hL1 : L 1 = 1)
     (hL : ∀ h, 0 ≤ h → 0 ≤ L h) : (ofFunctional L hL1 hL).integralLinearMap = L :=
-  LinearMap.ext fun h ↦ integral_ofFunctional L hL1 hL h
+  LinearMap.ext fun h ↦ by simp [integral_ofFunctional]
 
 /-- Every Radon probability is the Radon probability of its integral functional. -/
 @[simp]
@@ -358,14 +323,15 @@ theorem equivFunctional_symm_apply
 /-- The regularization of a Borel probability measure `ν`: the Radon probability with the same
 integrals of continuous functions as `ν`. -/
 def regularize (ν : ProbabilityMeasure X) : RadonProbability X :=
-  ofFunctional (ν : Measure X).integralLinearMap (ν : Measure X).integralLinearMap_one
-    fun _ hh ↦ (ν : Measure X).integralLinearMap_nonneg hh
+  ofFunctional (ContinuousMap.integralPositiveLinearMap (𝕜 := ℝ) (ν : Measure X)).toLinearMap
+    (by simp)
+    fun _ hh ↦ map_nonneg (ContinuousMap.integralPositiveLinearMap (ν : Measure X)) hh
 
 /-- The regularization of `ν` integrates continuous functions as `ν` does. -/
 @[simp]
 theorem integral_regularize (ν : ProbabilityMeasure X) (h : C(X, ℝ)) :
-    ∫ x, h x ∂(regularize ν).toMeasure = ∫ x, h x ∂(ν : Measure X) :=
-  integral_ofFunctional _ _ _ h
+    ∫ x, h x ∂(regularize ν).toMeasure = ∫ x, h x ∂(ν : Measure X) := by
+  simp [regularize, integral_ofFunctional]
 
 /-- A Radon probability is the regularization of its underlying probability measure. -/
 @[simp]
