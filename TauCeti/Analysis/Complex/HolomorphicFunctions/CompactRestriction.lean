@@ -6,9 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.RestrictionEstimate
+public import TauCeti.Analysis.Complex.Germ.HolomorphicRestrictions.Basic
+public import TauCeti.Analysis.Complex.Germ.InductiveLimit
+import Mathlib.Topology.ContinuousMap.LocallyConvex
 
 /-!
-# Small restriction to compact subsets
+# Restriction to compact subsets
+
+The value map `TauCeti.HolomorphicGermSpace.toContinuousMap` equips the algebraic
+restriction `TauCeti.holomorphicGerms.toContinuousMap` with continuity for the
+inductive-limit topology on germs and the compact-open topology on continuous maps.
+For compact `K`, the latter is the topology of the supremum norm on `C(K, ℂ)`.
 
 For a compact subset `s` of an open complex domain `U`, restriction to `s` is arbitrarily
 small on a subspace of finite codimension: given `ε > 0`, finitely many linear conditions
@@ -77,3 +85,49 @@ theorem exists_finiteDimensional_quotient_norm_le_of_isCompact {U : Opens ℂ} {
       z (ball_subset_closedBall hza)
 
 end TauCeti.HolomorphicFunctions
+
+namespace TauCeti.HolomorphicGermSpace
+
+open BoundedContinuousFunction
+open scoped Topology
+
+variable {K : Set ℂ}
+
+/-- Restrict a holomorphic germ near `K` to its values on `K`, continuously for the inductive-limit
+and compact-open topologies. For compact `K`, this is the value map into the supremum-norm algebra
+`C(K, ℂ)` used in Rainer, *Advanced Complex Analysis*, §11. -/
+def toContinuousMap : HolomorphicGermSpace K →A[ℂ] C(K, ℂ) where
+  toAlgHom := (holomorphicGerms.toContinuousMap K).comp algEquivHolomorphicGerms.toAlgHom
+  cont := by
+    let φ : HolomorphicGermSpace K →ₗ[ℂ] C(K, ℂ) :=
+      ((holomorphicGerms.toContinuousMap K).comp algEquivHolomorphicGerms.toAlgHom).toLinearMap
+    refine (continuous_iff_continuous_comp_ofBounded φ).2 fun U h => ?_
+    have hEval : Continuous (fun p : boundedHolomorphicFunctions ℂ U × K =>
+        (p.1 : U →ᵇ ℂ) (Set.inclusion h p.2)) :=
+      continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+        ((continuous_inclusion h).comp continuous_snd))
+    refine ContinuousMap.continuous_of_continuous_uncurry _ (hEval.congr fun ⟨f, x⟩ => ?_)
+    have hValue : holomorphicGerms.toContinuousMap K
+        (equivHolomorphicGerms (ofBounded h f)) x = BoundedHolomorphicFunctions.extend f x := by
+      rw [ofBounded_apply, LinearEquiv.apply_symm_apply, holomorphicGerms.toContinuousMap_ofFun]
+    simp only [Function.uncurry, Function.comp_apply, φ, AlgHom.toLinearMap_apply,
+      AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, algEquivHolomorphicGerms_apply]
+    rw [← BoundedHolomorphicFunctions.extend_apply f (Set.inclusion h x), Set.coe_inclusion]
+    exact hValue.symm
+
+/-- The underlying algebra homomorphism is the existing value map on `holomorphicGerms K`. -/
+@[simp]
+theorem coe_toContinuousMap :
+    (toContinuousMap (K := K) : HolomorphicGermSpace K →ₐ[ℂ] C(K, ℂ)) =
+      (holomorphicGerms.toContinuousMap K).comp algEquivHolomorphicGerms.toAlgHom := (rfl)
+
+/-- Restricting a germ to `K` and then evaluating at `x : K` gives the germ's value at `x`. -/
+@[simp]
+theorem toContinuousMap_apply (g : HolomorphicGermSpace K) (x : K) :
+    toContinuousMap g x = holomorphicGerms.eval (x : ℂ) x.property (equivHolomorphicGerms g) := by
+  have hValue : toContinuousMap g =
+      holomorphicGerms.toContinuousMap K (algEquivHolomorphicGerms g) := by
+    rw [← ContinuousAlgHom.coe_coe, coe_toContinuousMap, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+  rw [hValue, algEquivHolomorphicGerms_apply, holomorphicGerms.toContinuousMap_apply]
+
+end TauCeti.HolomorphicGermSpace

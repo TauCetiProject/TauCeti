@@ -18,11 +18,12 @@ import TauCeti.Topology.MetricSpace.Thickening
 
 Let `V` be a finite-dimensional complex normed space and `K ⊆ V`. The space `A[K]` of germs along
 `K` of complex-valued functions holomorphic near `K` is `TauCeti.HolomorphicGermSpace K`, the
-underlying vector space of the algebra `TauCeti.holomorphicGerms K`
-(`TauCeti.HolomorphicGermSpace.equivHolomorphicGerms`). Every bounded holomorphic function on an
-open neighbourhood `U` of `K` has a germ along `K` (`TauCeti.HolomorphicGermSpace.ofBounded`), and
-`A[K]` carries the finest locally convex topology making all these maps `H^∞(U) → A[K]`
-continuous. This topology is canonical: it involves no choice of neighbourhoods.
+algebra `TauCeti.holomorphicGerms K` with the inductive-limit topology
+(`TauCeti.HolomorphicGermSpace.algEquivHolomorphicGerms` is the algebraic identification).
+Every bounded holomorphic function on an open neighbourhood `U` of `K` has a germ along `K`
+(`TauCeti.HolomorphicGermSpace.ofBounded`), and `A[K]` carries the finest locally convex topology
+making all these maps `H^∞(U) → A[K]` continuous. This topology is canonical: it involves no choice
+of neighbourhoods.
 
 A sequence of open neighbourhoods `U n` of `K` is a *stage sequence*
 (`TauCeti.IsGermStageSequence`) when each `closure (U (n + 1))` is compact and contained in `U n`,
@@ -88,6 +89,14 @@ variable {K : Set V}
 instance : AddCommGroup (HolomorphicGermSpace K) :=
   inferInstanceAs (AddCommGroup (holomorphicGerms K))
 
+/-- The ring operations on the topologized germ space are those of `holomorphicGerms K`. -/
+instance : CommRing (HolomorphicGermSpace K) :=
+  inferInstanceAs (CommRing (holomorphicGerms K))
+
+/-- The complex algebra structure on the topologized germ space comes from `holomorphicGerms K`. -/
+instance : Algebra ℂ (HolomorphicGermSpace K) :=
+  inferInstanceAs (Algebra ℂ (holomorphicGerms K))
+
 instance : Module ℂ (HolomorphicGermSpace K) :=
   inferInstanceAs (Module ℂ (holomorphicGerms K))
 
@@ -116,6 +125,20 @@ theorem ext {g g' : HolomorphicGermSpace K} (h : toGerm g = toGerm g') : g = g' 
 `TauCeti.holomorphicGerms K`. -/
 def equivHolomorphicGerms : HolomorphicGermSpace K ≃ₗ[ℂ] holomorphicGerms K :=
   LinearEquiv.refl ℂ (holomorphicGerms K)
+
+/-- The identification of `A[K]` with its underlying algebra `holomorphicGerms K`. -/
+def algEquivHolomorphicGerms : HolomorphicGermSpace K ≃ₐ[ℂ] holomorphicGerms K :=
+  AlgEquiv.refl (R := ℂ) (A₁ := ↥(holomorphicGerms K))
+
+/-- The algebra and linear identifications of `A[K]` with `holomorphicGerms K` agree. -/
+@[simp]
+theorem algEquivHolomorphicGerms_apply (g : HolomorphicGermSpace K) :
+    algEquivHolomorphicGerms g = equivHolomorphicGerms g := (rfl)
+
+/-- The inverse algebra and linear identifications of `holomorphicGerms K` with `A[K]` agree. -/
+@[simp]
+theorem algEquivHolomorphicGerms_symm_apply (g : holomorphicGerms K) :
+    algEquivHolomorphicGerms.symm g = equivHolomorphicGerms.symm g := (rfl)
 
 @[simp]
 theorem coe_equivHolomorphicGerms (g : HolomorphicGermSpace K) :
