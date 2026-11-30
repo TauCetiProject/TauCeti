@@ -468,6 +468,13 @@ theorem fourComponentSphereIndexSpectralSequence_page_two_d_neg_three_one_eq_zer
   rw [h]
   simp [restrictProj_apply]
 
+/-- The first differential of the index spectral sequence out of the point classes of `C₀` and `N`
+vanishes: its target at `(3, -2)` is zero. -/
+theorem fourComponentSphereIndexSpectralSequence_page_two_d_one_neg_one_eq_zero :
+    ((fourComponentSphereIndexSpectralSequence R).page 2).d (1, -1) (3, -2) = 0 :=
+  (isZero_fourComponentSphereIndexSpectralSequence_page_two_X (3, -2) (by simp) (by simp)
+    (by simp) (by simp) (by simp)).eq_of_tgt _ _
+
 /-- The first differential of the index spectral sequence from `[C₃]` to `[C₀]` is bijective. -/
 theorem fourComponentSphereIndexSpectralSequence_page_two_d_neg_two_zero_bijective :
     Function.Bijective
@@ -631,12 +638,8 @@ private theorem fourComponentSphereIndexPointSum_apply
 private theorem fourComponentSphereIndexPointSum_surjective :
     Function.Surjective (fourComponentSphereIndexPointSum R) :=
   fun a ↦ ⟨⟨(fourComponentSphereIndexPointEquiv R).symm (a, 0), by
-    rw [LinearMap.mem_ker, (isZero_fourComponentSphereIndexSpectralSequence_page_two_X (3, -2)
-      (by simp) (by simp) (by simp) (by simp) (by simp)).eq_of_tgt
-        (((fourComponentSphereIndexSpectralSequence R).page 2).d (1, -1) (3, -2)) 0,
-      ModuleCat.hom_zero,
-      LinearMap.zero_apply]⟩, by
-        simp [fourComponentSphereIndexPointSum_apply]⟩
+    simp [fourComponentSphereIndexSpectralSequence_page_two_d_one_neg_one_eq_zero]⟩, by
+      simp [fourComponentSphereIndexPointSum_apply]⟩
 
 /-- The sum of the coefficients of the point classes of `C₀` and `N` vanishes exactly on the
 boundaries `(-c, c)` of the point class of `C₃`. -/
@@ -697,10 +700,7 @@ theorem fourComponentSphereIndexPointPageThreeEquiv_symm_apply (a : R) :
         (((fourComponentSphereIndexSpectralSequence R).page 2).moduleCatKerHomologyClass
           (m := (3, -2)) ((ComplexShape.up' _).next_eq' (by simp [ComplexShape.up']))
           ⟨(fourComponentSphereIndexPointEquiv R).symm (a, 0), by
-            rw [LinearMap.mem_ker, (isZero_fourComponentSphereIndexSpectralSequence_page_two_X
-              (3, -2) (by simp) (by simp) (by simp) (by simp) (by simp)).eq_of_tgt
-                (((fourComponentSphereIndexSpectralSequence R).page 2).d (1, -1) (3, -2)) 0,
-              ModuleCat.hom_zero, LinearMap.zero_apply]⟩) := by
+            simp [fourComponentSphereIndexSpectralSequence_page_two_d_one_neg_one_eq_zero]⟩) := by
   rw [LinearEquiv.symm_apply_eq, fourComponentSphereIndexPointPageThreeEquiv_iso_hom]
   simp
 
