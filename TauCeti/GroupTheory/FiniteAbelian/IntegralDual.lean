@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.Data.DFinsupp.FiniteInfinite
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # The integral basis of the dual of a finitely generated abelian group
@@ -51,10 +52,8 @@ abelian group without torsion kills the `T`-component: `f x` only depends on the
 `e x`. -/
 theorem apply_eq_apply_symm_fst {H F T G : Type*} [AddCommGroup H] [AddCommGroup F]
     [AddCommGroup T] [Finite T] [AddCommGroup G] [HasUniqueDiv G] (e : H ≃+ F × T) (f : H →+ G)
-    (x : H) : f x = f (e.symm ((e x).1, 0)) := by
-  have hx : x = e.symm ((e x).1, 0) + e.symm (0, (e x).2) := by
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add, AddEquiv.symm_apply_apply]
-  conv_lhs => rw [hx, map_add, f.apply_symm_zero_eq_zero e, add_zero]
+    (x : H) : f x = f (e.symm ((e x).1, 0)) :=
+  f.apply_eq_apply_symm_fst_of_forall e (f.apply_symm_zero_eq_zero e) x
 
 /-- If `e : H ≃+ (Fin n →₀ ℤ) × T` splits `H` into a free part and a finite group `T`, as in the
 structure theorem `AddCommGroup.equiv_free_prod_directSum_zmod`, then a homomorphism `f` from `H`

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.NovikovSeries.Field
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
+import TauCeti.Algebra.Group.Prod
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
@@ -132,10 +133,8 @@ variable {e}
 /-- If the second factor of `e : H ≃+ F × T` lies in the period kernel, the period of an exponent
 is the period of its first component. -/
 theorem apply_eq_splitPeriod (hN : ∀ t, N (e.symm (0, t)) = 0) (h : H) :
-    N h = splitPeriod N e (e h).1 := by
-  have he : e h = ((e h).1, 0) + (0, (e h).2) := by simp
-  conv_lhs => rw [← e.symm_apply_apply h, he, map_add, map_add, hN, add_zero]
-  exact (splitPeriod_apply e _).symm
+    N h = splitPeriod N e (e h).1 :=
+  (N.apply_eq_apply_symm_fst_of_forall e hN h).trans (splitPeriod_apply e _).symm
 
 /-- The first component of `e` rescales periods by `1`, so it maps Novikov series on `H` to
 Novikov series on `F` for the period map `splitPeriod N e`. -/
