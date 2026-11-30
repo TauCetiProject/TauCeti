@@ -49,8 +49,8 @@ system is a representation of `π₁(B, b)` (`TauCeti.IsDGRightModule.cohomology
 the homology of the fibres of a Hurewicz fibration with a lifting function `Λ` is a local system on
 `B`, with monodromy the transport along loops (`TauCeti.fiberLocalSystem`). Acting on the image of
 the fibre in `F'` by the Moore loop of a loop `γ` at `b` is homotopic to transporting along `γ`
-(`TauCeti.LiftingFunction.actLoop_comp_fiberIncl_homotopic`), and the point chain of a Moore loop
-acts on the homology of `C_*(F')` as the map induced by its action
+(`TauCeti.LiftingFunction.actLoop_comp_preimageFiberIncl_homotopic`), and the point chain of a
+Moore loop acts on the homology of `C_*(F')` as the map induced by its action
 (`TauCeti.op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv`). So the identification
 intertwines the action of `π₁(B, b)` on `C_*(F')` with the monodromy of the local system of fibre
 homology (`TauCeti.fiberLocalSystemCohomologyEquiv_map`,
@@ -235,7 +235,7 @@ theorem fiberLocalSystemCohomologyEquiv_map (b : B) {n : ℕ} (g : FundamentalGr
           TopCat.ofHom (Fiber.actLoop γ.toMooreLoop)).hom := by
       rw [TopCat.hom_comp, TopCat.hom_comp, fiberTransport_hom, TopCat.hom_ofHom,
         TopCat.hom_ofHom]
-      exact (Λ.actLoop_comp_fiberIncl_homotopic γ).symm
+      exact (Λ.actLoop_comp_preimageFiberIncl_homotopic γ).symm
     obtain ⟨H⟩ := h
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
       ← Functor.map_comp, ← Functor.map_comp]

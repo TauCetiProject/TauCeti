@@ -40,8 +40,8 @@ homology (`TauCeti.fiberLocalSystemCohomologyRepresentationEquiv`).
 
 ## Main results
 
-* `TauCeti.LiftingFunction.actLoop_comp_fiberIncl_homotopic`: acting by the Moore loop of `γ` on
-  the fibre is homotopic to transport along `γ`.
+* `TauCeti.LiftingFunction.actLoop_comp_preimageFiberIncl_homotopic`: acting by the Moore loop
+  of `γ` on the fibre is homotopic to transport along `γ`.
 
 ## References
 
@@ -129,7 +129,7 @@ theorem path_val_fiberActHomotopy (γ : Path b b) (y : I × p ⁻¹' {b}) :
 /-- **Acting by a loop on the fibre is transport along it**, up to homotopy in `F'`: including the
 fibre `p⁻¹(b)` into the fibre `F'` of the Moore-path replacement and acting by the Moore loop of a
 loop `γ` at `b` is homotopic to transporting along `γ` and then including the fibre. -/
-theorem actLoop_comp_fiberIncl_homotopic (γ : Path b b) :
+theorem actLoop_comp_preimageFiberIncl_homotopic (γ : Path b b) :
     ((Fiber.actLoop γ.toMooreLoop).comp (preimageFiberIncl p b)).Homotopic
       ((preimageFiberIncl p b).comp (Λ.transport γ)) :=
   ⟨Λ.fiberActHomotopy γ⟩
