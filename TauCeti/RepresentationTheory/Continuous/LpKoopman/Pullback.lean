@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.LpKoopman
+public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import Mathlib.RepresentationTheory.Continuous.Basic
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
@@ -17,8 +18,8 @@ pullback `C_m f = f ∘ (m • ·)`, Mathlib's `Lp.compMeasurePreservingₗᵢ`.
 reverse order, `C_(m * n) = C_n ∘ C_m`, so `op m ↦ C_m` is a representation of the opposite
 monoid `Mᵐᵒᵖ` by isometries, `TauCeti.lpPullback 𝕜 E p μ hμ`. Its invariant vectors are the
 classes `f` with `f (m • x) = f x` almost everywhere for every `m`. For a group, the usual
-representation `TauCeti.lpKoopman`, `π(g) f = f ∘ (g⁻¹ • ·)`, is `π(g) = C_(g⁻¹)`
-(`TauCeti.lpKoopman_apply_eq_lpPullback`).
+representation `TauCeti.lpKoopman`, `π(g) f = f ∘ (g⁻¹ • ·)`, is defined as the restriction of
+this one along `g ↦ op g⁻¹`, so that `π(g) = C_(g⁻¹)` (`TauCeti.lpKoopman_apply_eq_lpPullback`).
 
 ## Main definitions
 
@@ -30,7 +31,6 @@ representation `TauCeti.lpKoopman`, `π(g) f = f ∘ (g⁻¹ • ·)`, is `π(g)
 * `TauCeti.lpPullback_op_mul`: `C_(m * n) = C_n ∘ C_m`.
 * `TauCeti.norm_lpPullback_apply`: each `C_m` is an isometry.
 * `TauCeti.mem_invariants_lpPullback_iff`: the invariant vectors.
-* `TauCeti.lpKoopman_apply_eq_lpPullback`: for a group action, `π(g) = C_(g⁻¹)`.
 -/
 
 public section
@@ -103,13 +103,5 @@ theorem mem_invariants_lpPullback_iff {f : Lp E p μ} :
   refine forall_congr' fun m ↦ ?_
   rw [Lp.ext_iff]
   exact (coeFn_lpPullback (𝕜 := 𝕜) (hμ := hμ) (op m) f).congr_left
-
-/-- For a group action, the pullback representation `π(g) f = f ∘ (g⁻¹ • ·)` is
-`π(g) = C_(g⁻¹)`. -/
-theorem lpKoopman_apply_eq_lpPullback {G : Type*} [Group G] [MulAction G X]
-    (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (g : G) (f : Lp E p μ) :
-    lpKoopman 𝕜 E p μ hμ g f = lpPullback 𝕜 E p μ hμ (op g⁻¹) f := by
-  rw [lpKoopman_apply, lpPullback_apply]
-  rfl
 
 end TauCeti
