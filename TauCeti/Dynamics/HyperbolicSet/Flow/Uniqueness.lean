@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HyperbolicSet.Flow
+public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
@@ -52,18 +52,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [RiemannianBundle (TangentSpace I : M → Type _)] [IsManifold I 1 M]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
   {g : Flow ℝ M} {Λ : Set M} (S : FlowHyperbolicSplitting I g Λ)
-
-/-- The hyperbolicity bound `Ce^(−κt)K` tends to zero as `t → ∞`. -/
-private theorem tendsto_C_mul_exp_mul (K : ℝ) :
-    Tendsto (fun t : ℝ ↦ S.C * Real.exp (-(S.rate * t)) * K) atTop (𝓝 0) := by
-  have h := ((Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-    (tendsto_id.const_mul_atTop S.rate_pos))).const_mul S.C).mul_const K
-  simpa only [mul_zero, zero_mul, Function.comp_apply, id_eq] using h
-
-/-- For `t ≥ 0`, the hyperbolicity factor `Ce^(−κt)` is at most `C`. -/
-private theorem C_mul_exp_le {t : ℝ} (ht : 0 ≤ t) : S.C * Real.exp (-(S.rate * t)) ≤ S.C :=
-  mul_le_of_le_one_right S.C_pos.le
-    (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg S.rate_pos.le ht)))
 
 /-- An unstable vector `u` at `x ∈ Λ` satisfies `|u| ≤ Ce^(−κt)|Dg^t u|` for `t ≥ 0`: the
 backward estimate at `g^t x` applied to `Dg^t u`. -/

@@ -197,16 +197,27 @@ variable (I g) in
   norm_stable_le _ hx := hx.elim
   norm_unstable_le _ hx := hx.elim
 
+/-- The hyperbolicity bound `Ce^(−κt)K` tends to zero as `t → ∞`. -/
+theorem tendsto_C_mul_exp_mul (S : FlowHyperbolicSplitting I g Λ) (K : ℝ) :
+    Filter.Tendsto (fun t : ℝ ↦ S.C * Real.exp (-(S.rate * t)) * K) Filter.atTop (nhds 0) := by
+  have h := ((Real.tendsto_exp_atBot.comp (Filter.tendsto_neg_atTop_atBot.comp
+    (Filter.tendsto_id.const_mul_atTop S.rate_pos))).const_mul S.C).mul_const K
+  simpa only [mul_zero, zero_mul, Function.comp_apply, id_eq] using h
+
+/-- For `t ≥ 0`, the hyperbolicity factor `Ce^(−κt)` is at most `C`. -/
+theorem C_mul_exp_le (S : FlowHyperbolicSplitting I g Λ) {t : ℝ} (ht : 0 ≤ t) :
+    S.C * Real.exp (-(S.rate * t)) ≤ S.C :=
+  mul_le_of_le_one_right S.C_pos.le
+    (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg S.rate_pos.le ht)))
+
 /-- A vector `v` with `|v| ≤ Ce^(−κt)|v|` for every `t ≥ 0`, for the constants of a hyperbolic
 splitting, is zero. -/
 private theorem eq_zero_of_norm_le (S : FlowHyperbolicSplitting I g Λ) {V : Type*}
     [NormedAddCommGroup V] {v : V}
     (h : ∀ t : ℝ, 0 ≤ t → ‖v‖ ≤ S.C * Real.exp (-(S.rate * t)) * ‖v‖) : v = 0 := by
   have hlim : Filter.Tendsto (fun t : ℝ ↦ S.C * Real.exp (-(S.rate * t))) Filter.atTop
-      (nhds (S.C * 0)) :=
-    (Real.tendsto_exp_atBot.comp (Filter.tendsto_neg_atTop_atBot.comp
-      (Filter.tendsto_id.const_mul_atTop S.rate_pos))).const_mul S.C
-  rw [mul_zero] at hlim
+      (nhds 0) := by
+    simpa only [mul_one] using S.tendsto_C_mul_exp_mul 1
   obtain ⟨t, hlt, ht⟩ :=
     ((hlim.eventually_lt_const one_pos).and (Filter.eventually_ge_atTop 0)).exists
   by_contra hv
