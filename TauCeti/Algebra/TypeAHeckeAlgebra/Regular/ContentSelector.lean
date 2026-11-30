@@ -5,24 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.JucysMurphy
+public import TauCeti.Topology.Algebra.Polynomial.Lagrange
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Matrix.Transpose
 
 /-!
 # One-box content selection on the regular Hecke carrier
 
 For a preceding Young diagram, `CoxeterSystem.additiveContentSelectorMatrix` evaluates
-`Lagrange.basis` for its addable-box contents on the fixed-carrier additive Jucys–Murphy matrix.
-On a vector with one of these eigenvalues it acts as the identity for the chosen box and as
-zero for the other boxes (`CoxeterSystem.additiveContentSelectorMatrix_mulVec`). The selectors
-are symmetric and continuous for `Q > 0`, including at `Q = 1`. They are the factors used to
-refine a preceding path projection; on the full carrier their eigenvalues need not be just
-zero and one.
-
-The construction uses `CoxeterSystem.additiveJucysMurphyMatrix` and the separation of additive
-contents in `YoungDiagram.injOn_additiveContent_cellContent`.
+`Lagrange.basis` for its addable-box contents at `s ^ 2` on the fixed-carrier additive
+Jucys–Murphy matrix at `s`. For `Q > 0`, at `s = √Q` it fixes eigenvectors of the chosen
+content and kills those of the other addable contents, by
+`YoungDiagram.injOn_additiveContent_cellContent`. The selectors are symmetric and commute
+with preceding path projections that commute with their Jucys–Murphy matrix. The real
+family is continuous on `Q > 0` by `Lagrange.continuousOn_aeval_basis`.
 
 ## References
 
@@ -35,109 +33,128 @@ open Matrix Polynomial TauCeti.TypeAHeckeAlgebra
 
 namespace CoxeterSystem
 
-variable {W : Type*} [Group W] [Fintype W] [DecidableEq W] {n : ℕ}
+variable {K W : Type*} [Field K] [Group W] [Fintype W] [DecidableEq W] {n : ℕ}
 variable (cs : CoxeterSystem (CoxeterMatrix.A n) W)
 
-/-- The Lagrange selector at an addable box `c` of `μ`, evaluated on the additive
-Jucys–Murphy matrix of strand `i` at the positive-real Hecke parameter `√Q`. -/
+/-- The Lagrange selector at an addable box `c` of `μ` evaluates the basis polynomial
+for additive contents at `s ^ 2` on the additive Jucys–Murphy matrix of strand `i` at `s`.
+Over the reals the formula is defined at `s = √Q` for every `Q`; the positive-real selection
+guarantee is `additiveContentSelectorMatrix_sqrt_mulVec`. -/
 noncomputable def additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) (Q : ℝ) : Matrix W W ℝ :=
-  aeval (cs.additiveJucysMurphyMatrix (Real.sqrt Q) i)
-    (Lagrange.basis μ.addables (fun d => additiveContent Q (YoungDiagram.cellContent d)) c.val)
+    (c : {c // μ.IsAddable c}) (s : K) : Matrix W W K :=
+  aeval (cs.additiveJucysMurphyMatrix s i)
+    (Lagrange.basis μ.addables
+      (fun d => additiveContent (s ^ 2) (YoungDiagram.cellContent d)) c.val)
 
 /-- The one-box selector is the evaluation of the Lagrange basis polynomial on the
 additive Jucys–Murphy matrix. -/
+@[simp]
 theorem additiveContentSelectorMatrix_def (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) (Q : ℝ) :
-    cs.additiveContentSelectorMatrix i c Q =
-      aeval (cs.additiveJucysMurphyMatrix (Real.sqrt Q) i)
-        (Lagrange.basis μ.addables (fun d => additiveContent Q (YoungDiagram.cellContent d))
+    (c : {c // μ.IsAddable c}) (s : K) :
+    cs.additiveContentSelectorMatrix i c s =
+      aeval (cs.additiveJucysMurphyMatrix s i)
+        (Lagrange.basis μ.addables (fun d => additiveContent (s ^ 2) (YoungDiagram.cellContent d))
           c.val) :=
-  (rfl)
+  by rfl
 
-/-- For a positive parameter, the selector fixes vectors of the chosen addable content
-and kills vectors of every other addable content of the same diagram. -/
+/-- If the chosen additive content differs from the other addable contents, the selector
+fixes vectors of the chosen content and kills vectors of the other addable contents. -/
 theorem additiveContentSelectorMatrix_mulVec (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) {d : ℕ × ℕ} (hd : μ.IsAddable d) {Q : ℝ} (hQ : 0 < Q)
-    {v : W → ℝ}
-    (hv : cs.additiveJucysMurphyMatrix (Real.sqrt Q) i *ᵥ v =
-      additiveContent Q (YoungDiagram.cellContent d) • v) :
-    cs.additiveContentSelectorMatrix i c Q *ᵥ v = if c.val = d then v else 0 := by
-  let f := fun e => additiveContent Q (YoungDiagram.cellContent e)
-  have hsep : Set.InjOn f (↑μ.addables : Set (ℕ × ℕ)) := by
-    intro a ha b hb hab
-    exact μ.injOn_additiveContent_cellContent hQ
-      (YoungDiagram.mem_addables.mp ha) (YoungDiagram.mem_addables.mp hb) hab
-  have hvec : Matrix.toLinAlgEquiv' (cs.additiveJucysMurphyMatrix (Real.sqrt Q) i) v =
-      f d • v := by
+    (c : {c // μ.IsAddable c}) {s : K}
+    (hsep : ∀ e, μ.IsAddable e → e ≠ c.val →
+      additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) ≠
+        additiveContent (s ^ 2) (YoungDiagram.cellContent e))
+    {d : ℕ × ℕ} (hd : μ.IsAddable d) {v : W → K}
+    (hv : cs.additiveJucysMurphyMatrix s i *ᵥ v =
+      additiveContent (s ^ 2) (YoungDiagram.cellContent d) • v) :
+    cs.additiveContentSelectorMatrix i c s *ᵥ v = if c.val = d then v else 0 := by
+  let f := fun e => additiveContent (s ^ 2) (YoungDiagram.cellContent e)
+  have hvec : Matrix.toLinAlgEquiv' (cs.additiveJucysMurphyMatrix s i) v = f d • v := by
     rw [Matrix.toLinAlgEquiv'_apply]
     exact hv
   rw [additiveContentSelectorMatrix_def, ← Matrix.toLinAlgEquiv'_apply,
     ← aeval_algHom_apply Matrix.toLinAlgEquiv', Module.End.aeval_apply_of_mem_apply_eq_smul hvec]
   by_cases h : c.val = d
   · subst d
-    rw [ite_eq_left rfl,
-      Lagrange.eval_basis_self hsep (YoungDiagram.mem_addables.mpr c.property), one_smul]
+    have hval : (Lagrange.basis μ.addables f c.val).eval (f c.val) = 1 := by
+      rw [Lagrange.basis, eval_prod]
+      refine Finset.prod_eq_one fun e he => ?_
+      obtain ⟨hne, he⟩ := Finset.mem_erase.mp he
+      exact Lagrange.eval_basisDivisor_left_of_ne (hsep e (YoungDiagram.mem_addables.mp he) hne)
+    rw [ite_eq_left rfl, hval, one_smul]
   · rw [ite_eq_right h, Lagrange.eval_basis_of_ne h (YoungDiagram.mem_addables.mpr hd), zero_smul]
 
-/-- The selector fixes a vector of its own additive content. -/
-@[simp]
+/-- Under separation of the chosen content, the selector fixes its own additive
+Jucys–Murphy eigenvectors. In the specialization `s = √Q`, separation holds for `Q > 0`. -/
+@[simp↓]
 theorem additiveContentSelectorMatrix_mulVec_self (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) {Q : ℝ} (hQ : 0 < Q) {v : W → ℝ}
-    (hv : cs.additiveJucysMurphyMatrix (Real.sqrt Q) i *ᵥ v =
-      additiveContent Q (YoungDiagram.cellContent c.val) • v) :
-    cs.additiveContentSelectorMatrix i c Q *ᵥ v = v := by
-  rw [additiveContentSelectorMatrix_mulVec cs i c c.property hQ hv, ite_eq_left rfl]
+    (c : {c // μ.IsAddable c}) {s : K}
+    (hsep : ∀ e, μ.IsAddable e → e ≠ c.val →
+      additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) ≠
+        additiveContent (s ^ 2) (YoungDiagram.cellContent e))
+    {v : W → K}
+    (hv : cs.additiveJucysMurphyMatrix s i *ᵥ v =
+      additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) • v) :
+    cs.additiveContentSelectorMatrix i c s *ᵥ v = v := by
+  rw [additiveContentSelectorMatrix_mulVec cs i c hsep c.property hv, ite_eq_left rfl]
 
-/-- For a positive unit parameter, the selector is left multiplication by the corresponding
-polynomial in the additive Jucys–Murphy element, written in the `basisTw` coordinates. -/
+/-- At a unit parameter `q`, the selector is left multiplication by the corresponding
+polynomial in the additive Jucys–Murphy element, in `basisTw` coordinates. -/
 theorem additiveContentSelectorMatrix_eq_leftMulMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) {q : ℝˣ} (hq : 0 ≤ (q : ℝ)) :
-    cs.additiveContentSelectorMatrix i c ((q : ℝ) ^ 2) =
+    (c : {c // μ.IsAddable c}) (q : Kˣ) :
+    cs.additiveContentSelectorMatrix i c (q : K) =
       Algebra.leftMulMatrix (basisTw (n := n + 1) q cs) (aeval (additiveJucysMurphy q i)
         (Lagrange.basis μ.addables
-          (fun d => additiveContent ((q : ℝ) ^ 2) (YoungDiagram.cellContent d)) c.val)) := by
-  rw [additiveContentSelectorMatrix_def, Real.sqrt_sq hq,
-    cs.additiveJucysMurphyMatrix_eq_leftMulMatrix, aeval_algHom_apply]
-
+          (fun d => additiveContent ((q : K) ^ 2) (YoungDiagram.cellContent d)) c.val)) := by
+  rw [additiveContentSelectorMatrix_def, cs.additiveJucysMurphyMatrix_eq_leftMulMatrix,
+    aeval_algHom_apply]
 /-- The one-box selector is symmetric on the permutation-indexed regular carrier. -/
-@[simp]
+@[simp↓]
 theorem transpose_additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) (Q : ℝ) :
-    (cs.additiveContentSelectorMatrix i c Q)ᵀ = cs.additiveContentSelectorMatrix i c Q := by
-  rw [additiveContentSelectorMatrix_def]
-  apply MulOpposite.op_injective
-  rw [← Matrix.transposeAlgEquiv_apply (R := ℝ),
-    ← aeval_algHom_apply (Matrix.transposeAlgEquiv W ℝ ℝ), Matrix.transposeAlgEquiv_apply,
-    transpose_additiveJucysMurphyMatrix, aeval_op_apply]
+    (c : {c // μ.IsAddable c}) (s : K) :
+    (cs.additiveContentSelectorMatrix i c s)ᵀ = cs.additiveContentSelectorMatrix i c s := by
+  rw [additiveContentSelectorMatrix_def, ← Matrix.aeval_transpose,
+    transpose_additiveJucysMurphyMatrix]
 
-/-- For an addable box, the Lagrange selector is continuous over the whole positive-real
-parameter family. The formula uses no division by `Q - 1`. -/
+/-- A matrix commuting with the strand's additive Jucys–Murphy matrix also commutes with
+its one-box selector. -/
+theorem commute_additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
+    (c : {c // μ.IsAddable c}) {s : K} {M : Matrix W W K}
+    (hM : Commute M (cs.additiveJucysMurphyMatrix s i)) :
+    Commute M (cs.additiveContentSelectorMatrix i c s) := by
+  rw [additiveContentSelectorMatrix_def]
+  exact Algebra.commute_of_mem_adjoin_singleton_of_commute
+    (Polynomial.aeval_mem_adjoin_singleton K _) hM
+
+/-- For `Q > 0`, the selector at `√Q` fixes vectors of the chosen additive content at `Q`
+and kills vectors of the other addable contents. -/
+theorem additiveContentSelectorMatrix_sqrt_mulVec (i : Fin (n + 1)) {μ : YoungDiagram}
+    (c : {c // μ.IsAddable c}) {d : ℕ × ℕ} (hd : μ.IsAddable d) {Q : ℝ} (hQ : 0 < Q)
+    {v : W → ℝ}
+    (hv : cs.additiveJucysMurphyMatrix (√Q) i *ᵥ v =
+      additiveContent Q (YoungDiagram.cellContent d) • v) :
+    cs.additiveContentSelectorMatrix i c (√Q) *ᵥ v = if c.val = d then v else 0 := by
+  refine cs.additiveContentSelectorMatrix_mulVec i c ?_ hd ?_
+  · rw [Real.sq_sqrt hQ.le]
+    exact fun e he hne h => hne (μ.injOn_additiveContent_cellContent hQ c.property he h).symm
+  · rwa [Real.sq_sqrt hQ.le]
+
+/-- Evaluated at `√Q`, the Lagrange selector is continuous on `Q > 0`,
+including at `Q = 1`. The formula uses no division by `Q - 1`. -/
 @[fun_prop]
 theorem continuousOn_additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
     (c : {c // μ.IsAddable c}) :
-    ContinuousOn (cs.additiveContentSelectorMatrix i c) (Set.Ioi 0) := by
-  let f := fun (Q : ℝ) e => additiveContent Q (YoungDiagram.cellContent e)
-  let A : ℝ → Matrix W W ℝ := fun Q => cs.additiveJucysMurphyMatrix (Real.sqrt Q) i
-  have hA : ContinuousOn A (Set.Ioi 0) := cs.continuousOn_additiveJucysMurphyMatrix_sqrt i
-  have hprod (t : Finset (ℕ × ℕ)) (ht : t ⊆ μ.addables.erase c.val) :
-      ContinuousOn (fun Q => aeval (A Q)
-        (∏ d ∈ t, Lagrange.basisDivisor (f Q c.val) (f Q d))) (Set.Ioi 0) := by
-    induction t using Finset.induction_on with
-    | empty => simpa only [Finset.prod_empty, map_one] using continuousOn_const
-    | @insert d t hdt ih =>
-      simp only [Finset.insert_subset_iff] at ht
-      obtain ⟨hne, hd⟩ := Finset.mem_erase.mp ht.1
-      have hfactor : ContinuousOn (fun Q => aeval (A Q)
-            (Lagrange.basisDivisor (f Q c.val) (f Q d))) (Set.Ioi 0) := by
-        simp only [Lagrange.basisDivisor, map_mul, map_sub, aeval_X, aeval_C,
-          Algebra.algebraMap_eq_smul_one, smul_mul_assoc, Matrix.one_mul]
-        exact (YoungDiagram.continuousOn_inv_sub_additiveContent_cellContent c.property
-          (YoungDiagram.mem_addables.mp hd) hne.symm).smul
-            (hA.sub ((continuousOn_additiveContent_pos _).smul continuousOn_const))
-      simp only [Finset.prod_insert hdt, map_mul]
-      exact hfactor.mul (ih ht.2)
-  refine (hprod (μ.addables.erase c.val) (Finset.Subset.refl _)).congr fun Q _ => ?_
-  rw [additiveContentSelectorMatrix_def, Lagrange.basis]
+    ContinuousOn (fun Q : ℝ => cs.additiveContentSelectorMatrix i c (√Q)) (Set.Ioi 0) := by
+  refine (Lagrange.continuousOn_aeval_basis (s := μ.addables) c.val
+    (v := fun Q d => additiveContent Q (YoungDiagram.cellContent d))
+    (cs.continuousOn_additiveJucysMurphyMatrix_sqrt i)
+    (continuousOn_additiveContent_pos _)
+    (fun j _ => continuousOn_additiveContent_pos _) ?_).congr ?_
+  · intro Q hQ j hj h
+    obtain ⟨hne, hj⟩ := Finset.mem_erase.mp hj
+    exact hne (μ.injOn_additiveContent_cellContent hQ c.property
+      (YoungDiagram.mem_addables.mp hj) h).symm
+  · intro Q hQ
+    simp only [additiveContentSelectorMatrix_def, Real.sq_sqrt hQ.le]
 
 end CoxeterSystem
