@@ -458,6 +458,13 @@ theorem completionPlace_restrictConstants (P' : Place k' F') :
   ext x
   simp
 
+/-- Restricting the constant field of `P'` does not change `P'.completionPlace.integers`. -/
+theorem completionPlace_integers_restrictConstants (P' : Place k' F') :
+    (P'.restrictConstants k).completionPlace.integers = P'.completionPlace.integers := by
+  let _ := (P'.restrictConstants k).instAlgebraCompletion
+  have := P'.isScalarTower_restrictConstants_completion k
+  rw [completionPlace_restrictConstants, integers_restrictConstants]
+
 end RestrictConstants
 
 end TauCeti.Place

@@ -116,6 +116,31 @@ noncomputable def localizedQuotientDifferentIdealEquivTraceDualQuotient
     (LocalizedModule.mkLinearMap S _)
     (Localization S) (quotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) hδ)
 
+/-- On fractions, `localizedQuotientDifferentIdealEquivTraceDualQuotient` applies
+`quotientDifferentIdealEquivTraceDualQuotient` to the numerator and preserves the denominator. -/
+@[simp]
+theorem localizedQuotientDifferentIdealEquivTraceDualQuotient_mk
+    (S : Submonoid B) {δ : B} (hδ : differentIdeal A B = Ideal.span {δ})
+    (b : B ⧸ differentIdeal A B) (s : S) :
+    localizedQuotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) S hδ
+        (LocalizedModule.mk b s) =
+      LocalizedModule.mk (quotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) hδ b) s :=
+  LocalizedModule.map_mk S _ b s
+
+/-- On fractions, the inverse of `localizedQuotientDifferentIdealEquivTraceDualQuotient` applies
+the inverse of `quotientDifferentIdealEquivTraceDualQuotient` to the numerator and preserves the
+denominator. -/
+@[simp]
+theorem localizedQuotientDifferentIdealEquivTraceDualQuotient_symm_mk
+    (S : Submonoid B) {δ : B} (hδ : differentIdeal A B = Ideal.span {δ})
+    (x : (Submodule.traceDual A K (1 : Submodule B L)) ⧸
+      (1 : Submodule B L).comap (Submodule.traceDual A K (1 : Submodule B L)).subtype) (s : S) :
+    (localizedQuotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) S hδ).symm
+        (LocalizedModule.mk x s) =
+      LocalizedModule.mk
+        ((quotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) hδ).symm x) s :=
+  LocalizedModule.map_mk S _ x s
+
 /-- Localizing at a submonoid `S` of `B` preserves the equality of `A`-lengths between the
 complementary-module quotient and the quotient by the different whenever the different is
 principal. -/

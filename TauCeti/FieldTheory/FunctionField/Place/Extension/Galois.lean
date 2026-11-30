@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.LocalRing.ResidueField.Degree
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -283,17 +284,13 @@ below, which is the same for both. -/
 theorem relativeDegree_smul [Algebra.IsIntegral F F'] (σ : F' ≃ₐ[F] F') (P : Place k F') :
     relativeDegree k F (σ • P) = relativeDegree k F P := by
   rw [relativeDegree_def k F (σ • P), relativeDegree_def k F P]
-  refine Algebra.finrank_eq_of_equiv_equiv
-    (IsLocalRing.ResidueField.mapEquiv (integersEquivOfEq (restrict_smul σ P)))
-    (IsLocalRing.ResidueField.mapEquiv (integersEquivMap (σ.restrictScalars k) P).symm)
-    (RingHom.ext fun z ↦ ?_)
-  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective (R := ((σ • P).restrict k F).integers) z
-  have hAB : algebraMap (P.restrict k F).integers P.integers
-        (integersEquivOfEq (restrict_smul σ P) x) =
-      (integersEquivMap (σ.restrictScalars k) P).symm
-        (algebraMap ((σ • P).restrict k F).integers (σ • P).integers x) :=
-    Subtype.ext (by simp)
-  simpa [IsLocalRing.ResidueField.map_residue] using congrArg (IsLocalRing.residue _) hAB
+  exact finrank_residueField_eq_of_equiv_equiv (integersEquivOfEq (restrict_smul σ P))
+    (integersEquivMap (σ.restrictScalars k) P).symm
+    (RingHom.ext fun x ↦ Subtype.ext <| by
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_comp, RingHom.coe_coe,
+        Function.comp_apply, coe_algebraMap_integers, coe_integersEquivOfEq]
+      rw [coe_integersEquivMap_symm, coe_algebraMap_integers]
+      simp [AlgEquiv.commutes])
 
 end Restrict
 

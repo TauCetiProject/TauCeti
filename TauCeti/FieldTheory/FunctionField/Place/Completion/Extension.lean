@@ -477,6 +477,102 @@ theorem completionExtensionAlgebra_restrictConstants
       P.completionExtensionAlgebra P' hP :=
   congrArg RingHom.toAlgebra (P.completionExtension_restrictConstants P' hP)
 
+/-- Restricting the constant field of `P'` to `k` commutes with `completionIntegersExtension`
+under the canonical identification of completed valuation rings. -/
+theorem completionIntegersExtension_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (P.completionIntegersExtension (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP)) =
+      P.completionIntegersExtension P' hP := by
+  ext x
+  change ((P.completionIntegersExtension (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP) x :
+      (P'.restrictConstants k).Completion)) =
+    (P.completionIntegersExtension P' hP x : P'.Completion)
+  rw [coe_completionIntegersExtension, coe_completionIntegersExtension,
+    completionExtension_restrictConstants]
+
+/-- Pointwise form of `completionIntegersExtension_restrictConstants`. -/
+@[simp]
+theorem completionIntegersExtension_restrictConstants_apply
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P)
+    (x : P.completionPlace.integers) :
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P'))
+        (P.completionIntegersExtension (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP) x) =
+      P.completionIntegersExtension P' hP x :=
+  RingHom.congr_fun (P.completionIntegersExtension_restrictConstants P' hP) x
+
+/-- Restricting the constant field of `P'` to `k` commutes with the algebra map of
+`completionIntegersExtensionAlgebra` under the canonical identification of completed valuation
+rings. -/
+theorem algebraMap_completionIntegersExtensionAlgebra_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    letI := P.completionIntegersExtensionAlgebra (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP)
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (algebraMap P.completionPlace.integers
+          (P'.restrictConstants k).completionPlace.integers) =
+      algebraMap P.completionPlace.integers P'.completionPlace.integers := by
+  let _ := P.completionIntegersExtensionAlgebra (P'.restrictConstants k)
+    ((restrict_restrictConstants k F P').trans hP)
+  let _ := P.completionIntegersExtensionAlgebra P' hP
+  rw [algebraMap_completionIntegersExtensionAlgebra, algebraMap_completionIntegersExtensionAlgebra]
+  exact P.completionIntegersExtension_restrictConstants P' hP
+
+/-- Pointwise form of `algebraMap_completionIntegersExtensionAlgebra_restrictConstants`. -/
+@[simp]
+theorem algebraMap_completionIntegersExtensionAlgebra_restrictConstants_apply
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P)
+    (x : P.completionPlace.integers) :
+    letI := P.completionIntegersExtensionAlgebra (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP)
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P'))
+        (algebraMap P.completionPlace.integers
+          (P'.restrictConstants k).completionPlace.integers x) =
+      algebraMap P.completionPlace.integers P'.completionPlace.integers x :=
+  RingHom.congr_fun
+    (P.algebraMap_completionIntegersExtensionAlgebra_restrictConstants P' hP) x
+
+/-- Restricting the constant field of `P'` to `k` commutes with the algebra map of
+`completionIntegersBaseAlgebra` under the canonical identification of completed valuation rings. -/
+theorem algebraMap_completionIntegersBaseAlgebra_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    letI := P.completionIntegersBaseAlgebra (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP)
+    letI := P.completionIntegersBaseAlgebra P' hP
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (algebraMap P.integers (P'.restrictConstants k).completionPlace.integers) =
+      algebraMap P.integers P'.completionPlace.integers := by
+  let _ := P.completionIntegersBaseAlgebra (P'.restrictConstants k)
+    ((restrict_restrictConstants k F P').trans hP)
+  let _ := P.completionIntegersBaseAlgebra P' hP
+  ext r
+  simp [RingEquiv.subringCongr, Set.equivOfEq, Equiv.subtypeEquivProp]
+
+/-- Pointwise form of `algebraMap_completionIntegersBaseAlgebra_restrictConstants`. -/
+theorem algebraMap_completionIntegersBaseAlgebra_restrictConstants_apply
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) (r : P.integers) :
+    letI := P.completionIntegersBaseAlgebra (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP)
+    letI := P.completionIntegersBaseAlgebra P' hP
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (completionPlace_integers_restrictConstants (k := k) P'))
+        (algebraMap P.integers (P'.restrictConstants k).completionPlace.integers r) =
+      algebraMap P.integers P'.completionPlace.integers r :=
+  RingHom.congr_fun (P.algebraMap_completionIntegersBaseAlgebra_restrictConstants P' hP) r
+
 end RestrictConstants
 
 end TauCeti.Place

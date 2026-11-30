@@ -126,8 +126,10 @@ applies to the quotients appearing here without any further appeal to defeq.
   `I.isFiniteLength_quotient_of_isMaximal_radical`.
 * `Ideal.isFiniteLength_quotient_smul_top_of_isMaximal_radical`: `M ⧸ I M` has finite length for
   a finite module `M` over a noetherian ring when the radical of `I` is maximal.
-* `Ideal.length_localizedModule_quotient_eq_one`: for a prime `𝔭`, the localization of `A ⧸ 𝔭`
-  at `𝔭` has length one over `A_𝔭`, being its residue field.
+* `Ideal.length_localizedModule_quotient` and `Ideal.length_localizedModule_quotient_eq_one`:
+  localizing `A ⧸ J` at a submonoid `S` has the same `Localization S`-length as
+  `Localization S ⧸ J (Localization S)`; in particular, for a prime `𝔭`, `(A ⧸ 𝔭)_𝔭` has length
+  one over `A_𝔭`.
 * `MaximalSpectrum.length_quotient_eq_length_residueField` and
   `MaximalSpectrum.toNat_length_quotient_eq_finrank_residueField`: for `A` local and a maximal
   ideal `m` of an `A`-algebra `B`, the `A`-length of `B ⧸ m` is the residue degree
@@ -797,18 +799,24 @@ section Localization
 
 variable {A : Type*} [CommRing A]
 
+/-- Localizing `A ⧸ J` at a submonoid `S` has the same `Localization S`-length as
+`Localization S ⧸ J (Localization S)`. -/
+theorem length_localizedModule_quotient (J : Ideal A) (S : Submonoid A) :
+    Module.length (Localization S) (LocalizedModule S (A ⧸ J)) =
+      Module.length (Localization S) (Localization S ⧸ J.map (algebraMap A (Localization S))) := by
+  have := IsLocalization.linearMap_compatibleSMul S (Localization S)
+  let e := (IsLocalizedModule.linearEquiv S
+    (J.toLocalizedQuotient' (Localization S) S (Algebra.linearMap A (Localization S)))
+    (LocalizedModule.mkLinearMap S (A ⧸ J))).restrictScalars (Localization S)
+  rw [← e.length_eq, Ideal.localized'_eq_map]
+
 /-- **The localization of `A ⧸ 𝔭` at `𝔭` has length one.** For a prime `𝔭` of a commutative ring
 `A`, the localization `(A ⧸ 𝔭)_𝔭` is the quotient of `A_𝔭` by `𝔭 A_𝔭`, its maximal ideal, so it is
 the residue field of `A_𝔭` and a simple `A_𝔭`-module. -/
 @[simp]
 theorem length_localizedModule_quotient_eq_one (𝔭 : Ideal A) [𝔭.IsPrime] :
     Module.length (Localization.AtPrime 𝔭) (LocalizedModule 𝔭.primeCompl (A ⧸ 𝔭)) = 1 := by
-  have := IsLocalization.linearMap_compatibleSMul 𝔭.primeCompl (Localization.AtPrime 𝔭)
-  let e := (IsLocalizedModule.linearEquiv 𝔭.primeCompl
-    (𝔭.toLocalizedQuotient' (Localization.AtPrime 𝔭) 𝔭.primeCompl
-      (Algebra.linearMap A (Localization.AtPrime 𝔭)))
-    (LocalizedModule.mkLinearMap 𝔭.primeCompl (A ⧸ 𝔭))).restrictScalars (Localization.AtPrime 𝔭)
-  rw [← e.length_eq, Ideal.localized'_eq_map, Localization.AtPrime.map_eq_maximalIdeal,
+  rw [length_localizedModule_quotient, Localization.AtPrime.map_eq_maximalIdeal,
     length_quotient_eq_one]
 
 /-- For an ideal `I` of an `A`-algebra `R` and a prime `q` of `R ⧸ I` over `m`, the residue

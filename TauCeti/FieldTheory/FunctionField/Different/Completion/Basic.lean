@@ -5,16 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import TauCeti.FieldTheory.FunctionField.Different.Localization
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.Different.Discriminant
-import Mathlib.RingTheory.DedekindDomain.PID
 import TauCeti.FieldTheory.FunctionField.Place.Completion.Adic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Completion
-import TauCeti.RingTheory.DedekindDomain.Length
-import TauCeti.RingTheory.Length
 
 /-!
 # The trace-dual different of a place under completion
@@ -381,31 +377,6 @@ theorem length_quotient_differentIdeal_completionIntegers (P : Place k F) (P' : 
       (K := P.Completion) (L := P'.Completion),
     length_traceDual_completionIntegers_quotient P P' hP]
 
-private theorem length_localized_quotient_differentIdeal (P' : Place k' F') :
-    Module.length (P'.restrict k F).integers
-        (LocalizedModule.AtPrime (centerIntegralClosure k F P').asIdeal
-          ((integralClosure (P'.restrict k F).integers F') ⧸
-            differentIdeal (P'.restrict k F).integers
-              (integralClosure (P'.restrict k F).integers F'))) =
-      (differentExponent k F P' : ℕ∞) * relativeDegree k F P' := by
-  set O := (P'.restrict k F).integers
-  set B := integralClosure O F'
-  set q := centerIntegralClosure k F P'
-  let m : MaximalSpectrum B := ⟨q.asIdeal, q.isPrime.isMaximal q.ne_bot⟩
-  have hB : ∀ s : B, algebraMap B F' s ∈ P'.integers :=
-    fun s ↦ algebraMap_mem_integers_of_mem_integralClosure k F P' s
-  let _ := P'.integersAlgebra hB
-  have := P'.isScalarTower_integers hB
-  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have : IsLocalization.AtPrime P'.integers m.asIdeal :=
-    P'.isLocalization_integers_centerIntegralClosure k F
-  have : IsLocalHom (algebraMap O P'.integers) := inferInstance
-  rw [q.length_localizedModule_quotient_eq_multiplicity_mul
-      (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')),
-    ← differentExponent_def,
-    m.length_quotient_eq_length_residueField (S := P'.integers),
-    Module.length_eq_finrank, relativeDegree_def]
-
 /-- Completion preserves the length of the local-model quotient `𝒪'_P / 𝔇(𝒪'_P / 𝒪_P)` once
 localized at the centre of `P'`. -/
 theorem length_quotient_differentIdeal_completionIntegers_eq (P' : Place k' F') :
@@ -444,20 +415,8 @@ theorem length_traceDual_completionIntegers_quotient_eq (P' : Place k' F') :
                 (1 : Submodule (integralClosure (P'.restrict k F).integers F') F')).subtype)) := by
   let _ := (P'.restrict k F).completionExtensionAlgebra P' rfl
   let _ := (P'.restrict k F).completionIntegersExtensionAlgebra P' rfl
-  let O := (P'.restrict k F).integers
-  let B := integralClosure O F'
-  let q := centerIntegralClosure k F P'
-  have : Module.Finite O B := IsIntegralClosure.finite O F F' B
-  have : IsLocalization (Algebra.algebraMapSubmonoid B (maximalIdeal O).primeCompl) B :=
-    IsLocalization.of_le_isUnit fun _ ⟨_, hm, h⟩ ↦
-      h ▸ ((IsLocalRing.notMem_maximalIdeal).mp hm).map _
-  have : IsPrincipalIdealRing B :=
-    IsDedekindDomain.isPrincipalIdealRing_localization_over_prime B (maximalIdeal O)
-      (IsDiscreteValuationRing.not_a_field O)
   rw [(P'.restrict k F).length_traceDual_completionIntegers_quotient P' rfl,
-    ← length_localized_quotient_differentIdeal P',
-    length_localizedModule_traceDual_quotient_eq_length_quotient_differentIdeal
-      (K := F) (L := F') q.asIdeal.primeCompl]
+    length_localized_traceDual_quotient P']
 
 /-- **Completed discriminant valuation formula**: `Ring.ord 𝒪̂_P (discr 𝒪̂_P b) = d · f`. -/
 theorem ord_discr_completionIntegers (P : Place k F) (P' : Place k' F')

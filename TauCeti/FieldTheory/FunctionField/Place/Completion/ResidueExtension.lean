@@ -13,13 +13,14 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 For a place `P'` of an integral extension `F' / F`, completion identifies not only
 its residue field and the residue field of the place below, but also the embedding
 between them. The two completion isomorphisms form a commutative square with the
-original and completed residue embeddings.
+original and completed residue embeddings (`residueFieldEquivCompletion_algebraMap`,
+`algebraMap_comp_residueFieldEquivCompletion`), identifying the residue-field extensions
+without any finiteness or separability assumption on the fields or their residues.
 
-Consequently the full relative residue degree (`finrank_residueField_completion`) and
-separability of the residue extension are unchanged by completion. No finiteness or
-separability assumption on the fields or their residues is needed. In particular, the
-degree here includes any inseparable factor; this is the residue degree occurring in
-local different and discriminant formulas.
+Consequently, `Module.finrank` of the residue extension (`finrank_residueField_completion`,
+which equals the full residue degree including any inseparable factor when the residue
+extension is finite-dimensional, and `0` otherwise) and separability
+(`isSeparable_residueField_completion_iff`) are unchanged by completion.
 
 The algebra structure of the completed valuation-ring extension is explicit, as
 in `TauCeti.Place.completionIntegersExtensionAlgebra`. This is the intrinsic-place
@@ -76,9 +77,11 @@ theorem algebraMap_comp_residueFieldEquivCompletion :
   exact RingHom.ext fun x ↦
     (P'.residueFieldEquivCompletion_algebraMap (k := k) (F := F) x).symm
 
-/-- Completion preserves the full relative residue degree, including its inseparable
-factor. The completed residue-field algebra is induced by the canonical local map
-of completed valuation rings. -/
+/-- Completion preserves `Module.finrank` of the residue extension (`relativeDegree`, which is the
+full residue degree including its inseparable factor in the finite-dimensional case, and `0`
+otherwise), as a consequence of the commuting square `algebraMap_comp_residueFieldEquivCompletion`.
+The completed residue-field algebra is induced by the canonical local map of completed valuation
+rings. -/
 @[simp]
 theorem finrank_residueField_completion :
     letI := (P'.restrict k F).completionIntegersExtensionAlgebra P' rfl

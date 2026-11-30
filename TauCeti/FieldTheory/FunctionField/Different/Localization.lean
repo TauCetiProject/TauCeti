@@ -5,8 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
+public import Mathlib.RingTheory.Length
 public import TauCeti.FieldTheory.FunctionField.Different.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different.Localization
+
+import Mathlib.RingTheory.DedekindDomain.PID
+import TauCeti.RingTheory.DedekindDomain.Different.Length
+import TauCeti.RingTheory.DedekindDomain.Length
+import TauCeti.RingTheory.Length
 
 /-!
 # Localizing an affine model to the local model of a place
@@ -20,7 +27,8 @@ Consequently, localizing `B ⊆ C` at the centre of `P` carries the complementar
 `Submodule.traceDual B F 1` onto `Submodule.traceDual 𝒪_P F 1` and carries `differentIdeal B C`
 onto `differentIdeal 𝒪_P 𝒪'_P`. For any place `P'` of `F' / k'` lying over `P` and finite on `C`,
 this implies that the different exponent `d(P' ∣ P)` equals the coefficient of `differentIdeal B C`
-at the centre of `P'` on `C`.
+at the centre of `P'` on `C`, and that the localized quotients of `𝒪'_P / 𝔇(𝒪'_P / 𝒪_P)` and
+`C_P / 𝒪'_P` at the centre of `P'` both have `𝒪_P`-length `d(P' ∣ P) · f(P' ∣ P)`.
 
 ## Main results
 
@@ -31,6 +39,10 @@ at the centre of `P'` on `C`.
   `differentIdeal 𝒪_P 𝒪'_P`.
 * `TauCeti.Place.differentExponent_eq_multiplicity_center`: the different exponent is the
   coefficient of the different ideal of an affine model at the centre of the place.
+* `TauCeti.Place.length_localized_quotient_differentIdeal` and
+  `TauCeti.Place.length_localized_traceDual_quotient`: the localized quotients
+  `(𝒪'_P / 𝔇(𝒪'_P / 𝒪_P))_𝔮` and `(C_P / 𝒪'_P)_𝔮` at the centre `𝔮` of `P'` on `𝒪'_P` have
+  `𝒪_P`-length `d(P' ∣ P) · f(P' ∣ P)`.
 
 ## References
 
@@ -40,7 +52,7 @@ at the centre of `P'` on `C`.
 
 public section
 
-open IsDedekindDomain Module
+open IsDedekindDomain IsLocalRing Module
 
 open scoped nonZeroDivisors
 
@@ -178,6 +190,70 @@ theorem differentExponent_eq_multiplicity_center (P' : Place k' F')
     (centerIntegralClosure k F P').ne_bot
 
 end Exponent
+
+section Length
+
+variable {k : Type u} {k' : Type u'} {F : Type v} {F' : Type v'}
+variable [Field k] [Field k'] [Field F] [Field F']
+variable [Algebra k k'] [Algebra k F] [Algebra k' F'] [Algebra k F']
+variable [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
+variable [FiniteDimensional F F'] [Algebra.IsSeparable F F']
+
+attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
+
+/-- **Localized different-quotient length formula**: at the centre of `P'` on the local model
+`𝒪'_P`, `length_{𝒪_P} (𝒪'_P / 𝔇(𝒪'_P / 𝒪_P))_𝔮 = d(P' ∣ P) · f(P' ∣ P)`. -/
+theorem length_localized_quotient_differentIdeal (P' : Place k' F') :
+    Module.length (P'.restrict k F).integers
+        (LocalizedModule.AtPrime (centerIntegralClosure k F P').asIdeal
+          ((integralClosure (P'.restrict k F).integers F') ⧸
+            differentIdeal (P'.restrict k F).integers
+              (integralClosure (P'.restrict k F).integers F'))) =
+      (differentExponent k F P' : ℕ∞) * relativeDegree k F P' := by
+  set O := (P'.restrict k F).integers
+  set B := integralClosure O F'
+  set q := centerIntegralClosure k F P'
+  let m : MaximalSpectrum B := ⟨q.asIdeal, q.isPrime.isMaximal q.ne_bot⟩
+  have hB : ∀ s : B, algebraMap B F' s ∈ P'.integers :=
+    fun s ↦ algebraMap_mem_integers_of_mem_integralClosure k F P' s
+  let _ := P'.integersAlgebra hB
+  have := P'.isScalarTower_integers hB
+  have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
+  have : IsLocalization.AtPrime P'.integers m.asIdeal :=
+    P'.isLocalization_integers_centerIntegralClosure k F
+  have : IsLocalHom (algebraMap O P'.integers) := inferInstance
+  rw [q.length_localizedModule_quotient_eq_multiplicity_mul
+      (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')),
+    ← differentExponent_def,
+    m.length_quotient_eq_length_residueField (S := P'.integers),
+    Module.length_eq_finrank, relativeDegree_def]
+
+/-- **Localized complementary-module length formula**: at the centre of `P'` on the local model
+`𝒪'_P`, `length_{𝒪_P} (C_P / 𝒪'_P)_𝔮 = d(P' ∣ P) · f(P' ∣ P)`. -/
+theorem length_localized_traceDual_quotient (P' : Place k' F') :
+    Module.length (P'.restrict k F).integers
+        (LocalizedModule.AtPrime (centerIntegralClosure k F P').asIdeal
+          ((Submodule.traceDual (P'.restrict k F).integers F
+              (1 : Submodule (integralClosure (P'.restrict k F).integers F') F')) ⧸
+            (1 : Submodule (integralClosure (P'.restrict k F).integers F') F').comap
+              (Submodule.traceDual (P'.restrict k F).integers F
+                (1 : Submodule (integralClosure (P'.restrict k F).integers F') F')).subtype)) =
+      (differentExponent k F P' : ℕ∞) * relativeDegree k F P' := by
+  let O := (P'.restrict k F).integers
+  let B := integralClosure O F'
+  let q := centerIntegralClosure k F P'
+  have : Module.Finite O B := IsIntegralClosure.finite O F F' B
+  have : IsLocalization (Algebra.algebraMapSubmonoid B (maximalIdeal O).primeCompl) B :=
+    IsLocalization.of_le_isUnit fun _ ⟨_, hm, h⟩ ↦
+      h ▸ ((IsLocalRing.notMem_maximalIdeal).mp hm).map _
+  have : IsPrincipalIdealRing B :=
+    IsDedekindDomain.isPrincipalIdealRing_localization_over_prime B (maximalIdeal O)
+      (IsDiscreteValuationRing.not_a_field O)
+  rw [TauCeti.length_localizedModule_traceDual_quotient_eq_length_quotient_differentIdeal
+      (K := F) (L := F') q.asIdeal.primeCompl,
+    length_localized_quotient_differentIdeal P']
+
+end Length
 
 end Place
 

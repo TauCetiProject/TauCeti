@@ -12,12 +12,13 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 # Residue-field degrees under local ring equivalences
 
 A commuting square of ring equivalences between local ring extensions induces an equality of
-residue-field degrees.
+`Module.finrank` of the residue fields (which equals the residue-field degree in the
+finite-dimensional case and `0` otherwise).
 
 ## Main declarations
 
 * `TauCeti.finrank_residueField_eq_of_equiv_equiv`: a commuting square of ring equivalences
-  between local ring extensions induces an equality of residue-field degrees.
+  between local ring extensions induces an equality of `Module.finrank` of the residue fields.
 -/
 
 public section
@@ -29,7 +30,8 @@ namespace TauCeti
 open IsLocalRing
 
 /-- A commuting square of ring equivalences between local ring extensions induces an equality
-of residue-field degrees. -/
+of `Module.finrank` of the residue fields (the residue-field degree in the finite-dimensional case,
+and `0` otherwise). -/
 theorem finrank_residueField_eq_of_equiv_equiv
     {R₀ S₀ R₁ S₁ : Type*} [CommRing R₀] [CommRing S₀] [CommRing R₁] [CommRing S₁]
     [IsLocalRing R₀] [IsLocalRing S₀] [IsLocalRing R₁] [IsLocalRing S₁]
