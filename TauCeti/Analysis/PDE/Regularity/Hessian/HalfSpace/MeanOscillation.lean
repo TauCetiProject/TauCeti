@@ -486,7 +486,7 @@ private theorem setIntegral_norm_iteratedGradient_sub_setAverage_sq_le
 
 /-- For `w = ‖ν‖⁻¹ ν` the tangential parts `eⱼ - ⟪eⱼ, w⟫ w` of the coordinate vectors are
 orthogonal to `ν`. -/
-private theorem inner_single_sub_inner_smul_eq_zero {ν : EuclideanSpace ℝ (Fin (n + 1))}
+theorem inner_single_sub_inner_smul_eq_zero {ν : EuclideanSpace ℝ (Fin (n + 1))}
     (hν : ν ≠ 0) (j : Fin (n + 1)) :
     ⟪EuclideanSpace.single j (1 : ℝ) - ⟪EuclideanSpace.single j (1 : ℝ), ‖ν‖⁻¹ • ν⟫_ℝ •
       (‖ν‖⁻¹ • ν), ν⟫_ℝ = 0 := by
@@ -497,7 +497,7 @@ private theorem inner_single_sub_inner_smul_eq_zero {ν : EuclideanSpace ℝ (Fi
   ring
 
 /-- For a unit vector `w`, the tangential parts `eⱼ - ⟪eⱼ, w⟫ w` have norm at most `2`. -/
-private theorem norm_single_sub_inner_smul_le_two {w : EuclideanSpace ℝ (Fin (n + 1))}
+theorem norm_single_sub_inner_smul_le_two {w : EuclideanSpace ℝ (Fin (n + 1))}
     (hw : ‖w‖ = 1) (j : Fin (n + 1)) :
     ‖EuclideanSpace.single j (1 : ℝ) - ⟪EuclideanSpace.single j (1 : ℝ), w⟫_ℝ • w‖ ≤ 2 := by
   have h1 := abs_real_inner_le_norm (EuclideanSpace.single j (1 : ℝ)) w
