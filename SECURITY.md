@@ -16,23 +16,25 @@ commit of `main`. Depend only on one of these tags:
   The security-audit GitHub App creates these tags. They are annotated, name the nightly run
   and the cursor commit, and are never moved or deleted. A day with no new verified commit
   has no tag, and a tag may appear days after its date if the audit lags.
-- **A toolchain tag `vX`**, such as `v4.36.0`, when you want a Lean release. New toolchain
-  tags on `main` must lie on its first-parent history at or behind the `security-audit`
-  cursor, and toolchain tags are never moved or deleted. Two tags are not covered by the
-  audit: `v4.33.0`, made before the audit existed, and the maintenance release
-  `v4.35.0+patch1`, made on a branch off `main`.
+- **A toolchain tag `vX`**, such as `v4.36.0`, when you want a Lean release. Toolchain tags
+  are never moved or deleted, and new ones must lie on `main`'s first-parent history at or
+  behind the `security-audit` cursor. Of the existing tags, `v4.35.0` and later are covered
+  this way, except the maintenance release `v4.35.0+patch1`, made on a branch off `main`.
+  `v4.33.0` is also off `main`, and `v4.33.0-rc1` to `v4.35.0-rc3` predate the audit (see
+  below).
 
 [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin) has the details and how
 to find the newest snapshot.
 
 ## What the audit covers
 
-The audit inspects every commit, in order, to `TauCeti/` and `TauCeti.lean` for IO, executable
-metaprogramming beyond macros and notation, unsafe or foreign code and executable
-initialization. The inspection is by language models; a finding or any doubt stops the
-cursor until a human reviews it. It does not cover Mathlib or other dependencies, workflows,
-scripts or other infrastructure, and it does not judge whether proofs are correct (the Lean
-kernel does that). See [docs/security-audit.md](docs/security-audit.md).
+The audit inspects `TauCeti/` and `TauCeti.lean` for IO and executable metaprogramming beyond
+macros and notation. Commits after the bootstrap `8eecb48e` (12 October 2026) are inspected
+one by one, in order, by language models; history up to the bootstrap had a single static
+source audit of that snapshot. A finding or any doubt stops the cursor until an administrator
+reviews the code and either fixes it or attests the range by hand. The audit does not cover
+Mathlib or other dependencies, workflows, scripts or other infrastructure, and it does not
+judge whether proofs are correct. See [docs/security-audit.md](docs/security-audit.md).
 
 ## Running a worker
 
