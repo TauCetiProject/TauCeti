@@ -15,6 +15,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.TriangularRecurrence
 
 /-!
 # Indicial polynomial and formal coefficient recurrences at a regular singularity
@@ -126,82 +127,6 @@ theorem indicialPoly_add_nat_ne_zero_of_ne {f₀ g₀ α₂ : ℂ} {N s : ℕ}
   exact (indicialPoly_add_nat_ne_zero_iff hfact).mpr ⟨hs0, by simpa [add_sub_cancel_left] using hNs⟩
 
 /-! ### Recursive coefficient sequences -/
-
-private def triangularSolve (q : ℕ → ℂ) (K : ℕ → ℕ → ℂ) (e : ℕ → ℂ)
-    (p : ℕ → Prop) [DecidablePred p] (v : ℕ → ℂ) (s : ℕ) : ℂ :=
-  if p s then v s
-  else -(q s)⁻¹ *
-    ((∑ k ∈ (range s).attach, K s k.val * triangularSolve q K e p v k.val) + e s)
-termination_by s
-decreasing_by exact mem_range.mp k.property
-
-private theorem triangularSolve_of_mem {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
-    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : p s) :
-    triangularSolve q K e p v s = v s := by
-  rw [triangularSolve]; simp [hs]
-
-private theorem triangularSolve_of_notMem {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
-    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : ¬ p s) :
-    triangularSolve q K e p v s =
-      -(q s)⁻¹ * ((∑ k ∈ range s, K s k * triangularSolve q K e p v k) + e s) := by
-  conv_lhs => rw [triangularSolve]
-  simp only [hs, ↓reduceIte]
-  rw [Finset.sum_attach (range s) fun k => K s k * triangularSolve q K e p v k]
-
-private theorem triangularSolve_spec {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
-    {p : ℕ → Prop} [DecidablePred p] {v : ℕ → ℂ} {s : ℕ} (hs : ¬ p s) (hq : q s ≠ 0) :
-    q s * triangularSolve q K e p v s =
-      -(∑ k ∈ range s, K s k * triangularSolve q K e p v k) - e s := by
-  rw [triangularSolve_of_notMem hs]; field_simp [hq]; ring
-
-private theorem triangularSolve_congr_lt {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ}
-    {e₁ e₂ : ℕ → ℂ} {p₁ p₂ : ℕ → Prop} [DecidablePred p₁] [DecidablePred p₂]
-    {v₁ v₂ : ℕ → ℂ} {M : ℕ}
-    (hp : ∀ s < M, p₁ s ↔ p₂ s)
-    (hv : ∀ s < M, p₁ s → v₁ s = v₂ s)
-    (he : ∀ s < M, ¬ p₁ s → e₁ s = e₂ s)
-    {s : ℕ} (hs : s < M) :
-    triangularSolve q K e₁ p₁ v₁ s = triangularSolve q K e₂ p₂ v₂ s := by
-  induction s using Nat.strong_induction_on with
-  | ind s ih =>
-    by_cases hs1 : p₁ s
-    · have hs2 : p₂ s := (hp s hs).mp hs1
-      rw [triangularSolve_of_mem hs1, triangularSolve_of_mem hs2, hv s hs hs1]
-    · have hs2 : ¬ p₂ s := fun h => hs1 ((hp s hs).mpr h)
-      rw [triangularSolve_of_notMem hs1, triangularSolve_of_notMem hs2, he s hs hs1]
-      congr 2
-      exact sum_congr rfl fun k hk => by
-        rw [ih k (mem_range.mp hk) ((mem_range.mp hk).trans hs)]
-
-private theorem eq_of_triangular_lt {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
-    {p : ℕ → Prop} [DecidablePred p] {v a : ℕ → ℂ} {M : ℕ}
-    (hq : ∀ s < M, ¬ p s → q s ≠ 0)
-    (ha_mem : ∀ s < M, p s → a s = v s)
-    (ha_notMem : ∀ s < M, ¬ p s → q s * a s + ∑ k ∈ range s, K s k * a k + e s = 0)
-    {s : ℕ} (hs : s < M) :
-    a s = triangularSolve q K e p v s := by
-  induction s using Nat.strong_induction_on with
-  | ind s ih =>
-    by_cases hps : p s
-    · rw [ha_mem s hs hps, triangularSolve_of_mem hps]
-    · have hqs : q s ≠ 0 := hq s hs hps
-      refine mul_left_cancel₀ hqs ?_
-      rw [triangularSolve_spec hps hqs]
-      have hsum : (∑ k ∈ range s, K s k * a k) =
-          ∑ k ∈ range s, K s k * triangularSolve q K e p v k :=
-        sum_congr rfl fun k hk => by rw [ih k (mem_range.mp hk) ((mem_range.mp hk).trans hs)]
-      have heq := ha_notMem s hs hps
-      rw [hsum] at heq
-      linear_combination heq
-
-private theorem eq_of_triangular {q : ℕ → ℂ} {K : ℕ → ℕ → ℂ} {e : ℕ → ℂ}
-    {p : ℕ → Prop} [DecidablePred p] {v a : ℕ → ℂ}
-    (hq : ∀ s, ¬ p s → q s ≠ 0)
-    (ha_mem : ∀ s, p s → a s = v s)
-    (ha_notMem : ∀ s, ¬ p s → q s * a s + ∑ k ∈ range s, K s k * a k + e s = 0) :
-    a = triangularSolve q K e p v :=
-  funext fun s => eq_of_triangular_lt (M := s + 1)
-    (fun t _ => hq t) (fun t _ => ha_mem t) (fun t _ => ha_notMem t) (Nat.lt_succ_self s)
 
 /-- The normalized series coefficients `a_s` attached to an indicial exponent `ρ`, defined by
 `a₀ = 1` and, for `s ≥ 1`,
@@ -352,6 +277,8 @@ theorem regularSingularLogCoeff_eq_regularSingularCoeff_of_lt (fs gs a : ℕ →
     {N s : ℕ} (hs : s < N) :
     regularSingularLogCoeff fs gs a α₂ c N s = regularSingularCoeff fs gs α₂ s :=
   triangularSolve_congr_lt
+    (fun _ _ _ => rfl)
+    (fun _ _ _ _ _ => rfl)
     (fun j hj => by simp [hj.ne])
     (fun j hj _ => by simp [hj.ne])
     (fun j hj _ => by simp [regularSingularLogForcing_of_lt _ _ _ hj])
