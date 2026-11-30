@@ -68,16 +68,14 @@ theorem not_isRegularImmersion_residuePoint : ¬ (residuePoint K).IsRegularImmer
   obtain rfl : U = ⊤ := top_le_iff.mp fun z _ ↦ Subsingleton.elim (residuePoint K y) z ▸ hyU
   obtain ⟨a, rfl⟩ : ∃ a, rs = [a] := List.length_eq_one_iff.mp hlen
   have ha : IsSMulRegular _ a := ((RingTheory.Sequence.isRegular_cons_iff _ a []).mp hreg).1
-  -- Transport along `e : K[ε] ≃ Γ(Spec K[ε], ⊤)`. On the affine scheme `Spec K[ε]`, taking the
-  -- ideal over `⊤` inverts `ofIdealTop` (`equivOfIsAffine`), so by `ker_Spec_map` the ideal of
-  -- `residuePoint K` over `⊤` is the image of `ker fst` under `e`.
+  -- Transport along `e : K[ε] ≃ Γ(Spec K[ε], ⊤)`. On the affine scheme `Spec K[ε]`, by
+  -- `ker_Spec_map_ideal_top` the ideal of `residuePoint K` over `⊤` is the image of `ker fst`
+  -- under `e`.
   let e := (Scheme.ΓSpecIso (.of (DualNumber K))).symm.commRingCatIsoToRingEquiv
   have hker (s) : s ∈ (residuePoint K).ker.ideal ⟨⊤, hU⟩ ↔ (e.symm s).fst = 0 := by
-    rw [residuePoint, Scheme.Hom.ker_Spec_map,
-      ← Scheme.IdealSheafData.equivOfIsAffine_symm_apply,
-      ← Scheme.IdealSheafData.equivOfIsAffine_apply, OrderRingIso.apply_symm_apply,
-      ← Iso.symm_hom, ← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv,
-      Ideal.mem_comap, RingHom.mem_ker]
+    rw [residuePoint, Scheme.Hom.ker_Spec_map_ideal_top, ← Iso.symm_hom,
+      ← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv, Ideal.mem_comap,
+      RingHom.mem_ker]
     simp [e]
   have ha0 : (e.symm a).fst = 0 := (hker a).mp (hI ▸ Ideal.subset_span (by simp))
   -- `e.symm a` squares to zero and is a nonzerodivisor, so it vanishes, and hence so does `a`.

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Basic
-import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -21,7 +21,8 @@ a nonzero polynomial over a nontrivial coefficient ring, homogeneous of degree t
 parts of `leadingMinorWeight e`. Under the substitution `X ↦ gᵀ * X * h` with upper triangular
 `g` and `h`, it is multiplied by the diagonal characters of `g` and `h` with exponents
 `leadingMinorWeight e`, the characters ignoring the diagonal entries beyond `min m n`. So it is a
-joint Borel weight vector, fixed by both upper unitriangular groups.
+joint Borel weight vector, fixed by both upper unitriangular groups. Its value at the rectangular
+identity `Matrix.rectangularIdentity m n R` is `1`.
 
 Over a field of characteristic zero these products span the highest weight lines of the Cauchy
 decomposition of the polynomial functions on `m × n` matrices; this file does not prove that.
@@ -67,6 +68,20 @@ theorem rectangularLeadingMinorProd_eq_prod (e : Fin (min m n) → ℕ) :
   congr 1
   ext i j
   simp [Prod.map_apply]
+
+/-- A product of rectangular leading minors has value `1` on the rectangular identity, since each
+leading minor of the rectangular identity is the determinant of an identity matrix. -/
+@[simp]
+theorem eval_rectangularLeadingMinorProd_rectangularIdentity (e : Fin (min m n) → ℕ) :
+    eval (fun ij : Fin m × Fin n ↦ rectangularIdentity m n R ij.1 ij.2)
+      (rectangularLeadingMinorProd R e) = 1 := by
+  classical
+  rw [← aeval_eq_eval, rectangularLeadingMinorProd_eq_prod, map_prod]
+  refine prod_eq_one fun a _ ↦ ?_
+  rw [map_pow, aeval_mvPolynomialMinor, rectangularIdentity_submatrix_eq_one
+    (f := fun j : {j // j ≤ a} ↦ Fin.castLE (min_le_left m n) j.val)
+    (g := fun j : {j // j ≤ a} ↦ Fin.castLE (min_le_right m n) j.val)
+    (fun _ _ h ↦ Subtype.ext (Fin.castLE_injective _ h)) fun _ ↦ rfl, det_one, one_pow]
 
 /-- With all exponents zero the rectangular product is `1`. -/
 @[simp]
