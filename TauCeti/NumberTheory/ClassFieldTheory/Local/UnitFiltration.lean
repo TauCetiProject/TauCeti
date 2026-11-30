@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ArtinMap
 public import TauCeti.NumberTheory.LocalField.Herbrand.AbsoluteFiltration
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.UpperNumbering
@@ -323,35 +322,21 @@ theorem map_artinMap_unitFiltration_eq_upper (n : ℕ) :
   exact (map_topologicalAbelianizationEquivMaximalAbelianExtension_artinMap_unitFiltration K
     n).trans hrhs.symm
 
-open scoped IsMulCommutative in
 variable {K} in
 /-- For an abelian intermediate extension `E/K`, possibly infinite, the Artin image of
 `U(K, n)` in `Gal(E/K)` is the intersection of the pullbacks of `Gal(M/K)^n` over all finite
 Galois subextensions `M/K` of `E/K` (Serre, *Local Fields*, Chapter XV, §2). -/
 theorem _root_.IntermediateField.map_restrictNormalHom_artinMap_unitFiltration_eq_iInf
     (E : IntermediateField K (AlgebraicClosure K)) [IsAbelianGalois K E] (n : ℕ) :
-    ((unitFiltration K n).map (artinMap K)).map
-        (@TopologicalAbelianization.lift Gal(AlgebraicClosure K/K) _ _ _ Gal(E/K) _ _
-          (@T2Space.t1Space _ _ krullTopology_t2)
-          ⟨AlgEquiv.restrictNormalHom E,
-            InfiniteGalois.restrictNormalHom_continuous E⟩).toMonoidHom =
+    ((unitFiltration K n).map (artinMap K)).map E.abelianizationRestrictNormal.toMonoidHom =
       ⨅ M : FiniteGaloisIntermediateField K E,
         (finiteGaloisUpperRamificationGroup K E M ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).comap
           (AlgEquiv.restrictNormalHom M) := by
-  let f : Gal(AlgebraicClosure K/K) →ₜ* Gal(E/K) :=
-    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
-  let : T1Space Gal(E/K) := @T2Space.t1Space _ _ krullTopology_t2
-  have hcomp :
-      (TopologicalAbelianization.lift f).toMonoidHom.comp
-        (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure) =
-        AlgEquiv.restrictNormalHom E := by
-    rw [← Subgroup.coe_quotientMkContinuousMonoidHom]
-    exact congrArg ContinuousMonoidHom.toMonoidHom
-      (TopologicalAbelianization.lift_comp_quotientMk f)
   rw [map_artinMap_unitFiltration_eq_upper]
-  exact ((Subgroup.map_map (localAbsoluteUpperRamificationGroup K _) _
-    (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)).trans
-    (congrArg (fun g ↦ (localAbsoluteUpperRamificationGroup K _).map g) hcomp)).trans
+  refine (Subgroup.map_map (localAbsoluteUpperRamificationGroup K _) _
+    (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)).trans ?_
+  exact (congrArg (fun f ↦ (localAbsoluteUpperRamificationGroup K _).map f)
+    E.abelianizationRestrictNormal_comp_quotientMk).trans
     (map_restrictNormalHom_localAbsoluteUpperRamificationGroup_eq_iInf E _)
 
 /-- The image of `U(K, n)` under the absolute local Artin map is a closed subgroup of `G_K^ab`,
