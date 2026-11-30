@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RepresentationTheory.Invariants
 import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Representations on functions and averaging with a cutoff function
@@ -32,6 +33,13 @@ group and the constant function `|G|⁻¹` it is the average over the group, the
 `Representation.averageMap`. The hypothesis on `c` forces each sum to have finitely many nonzero
 terms (`hasFiniteSupport_of_finsum_eq_one`).
 
+For a finite group and a weight `u : X → ℤ` whose translates add up to `c`,
+`∑_{g ∈ G} u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function pointwise by `u`
+has conjugates adding up to `c`: `∑_g g⁻¹ Ψ g = c`
+(`Representation.sum_funLeft_inv_comp_piMap_comp_funLeft`). This is the hypothesis of the
+version of Higman's criterion up to `c`. Such weights are characterised in
+`TauCeti.MulAction.exists_sum_smul_eq_iff`.
+
 ## Main declarations
 
 * `Representation.funLeft ρ X`: the representation of `G` on `X → A`.
@@ -40,6 +48,8 @@ terms (`hasFiniteSupport_of_finsum_eq_one`).
   translates sum to one.
 * `Representation.isProj_cutoffAverage`: the cutoff average is a projection onto the invariants.
 * `Representation.cutoffAverage_comp`: naturality for pullback along equivariant maps.
+* `Representation.sum_funLeft_inv_comp_piMap_comp_funLeft`: the conjugates of multiplication by a
+  weight whose translates add up to `c` add up to `c`.
 
 ## References
 
@@ -157,5 +167,24 @@ theorem isProj_cutoffAverage {c : X → k} (hc : ∀ x, ∑ᶠ g : G, c (g • x
     rw [← finsum_smul' (hasFiniteSupport_of_finsum_eq_one (hc x)), hc, one_smul]
 
 end Ring
+
+section Weight
+
+variable {k G A : Type*} [Semiring k] [Group G] [Fintype G] [AddCommGroup A] [Module k A]
+variable (ρ : Representation k G A) {X : Type*} [MulAction G X]
+
+/-- **Conjugates of multiplication by a weight.** If `u : X → ℤ` satisfies
+`∑_g u (g • x) = c` for every `x`, the operator `Ψ` multiplying a function `X → A` pointwise by
+`u` satisfies `∑_g g⁻¹ Ψ g = c` for the representation `Representation.funLeft ρ X`. -/
+theorem sum_funLeft_inv_comp_piMap_comp_funLeft {u : X → ℤ} {c : ℤ}
+    (hu : ∀ x, ∑ g : G, u (g • x) = c) :
+    ∑ g : G, ρ.funLeft X g⁻¹ ∘ₗ LinearMap.piMap (fun x ↦ u x • (LinearMap.id : A →ₗ[k] A)) ∘ₗ
+      ρ.funLeft X g = c • LinearMap.id := by
+  ext φ x
+  simp only [LinearMap.coe_sum, Finset.sum_apply, LinearMap.comp_apply, funLeft_apply,
+    LinearMap.coe_piMap, Pi.map_apply, inv_inv, inv_smul_smul, LinearMap.smul_apply,
+    LinearMap.id_apply, map_zsmul, inv_self_apply, ← Finset.sum_smul, hu, Pi.smul_apply]
+
+end Weight
 
 end Representation
