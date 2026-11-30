@@ -15,8 +15,7 @@ For `G = U(n)`, the nearest-point retraction `π_G = ClosedSubgroup.matrixNeares
 invertible matrix `A = P U` (`P = √(A Aᴴ)` positive definite, `U` unitary) to its unitary polar
 factor `U` (`ClosedSubgroup.matrixNearestPoint_eq_polarUnitary`); equivalently
 `π_G(M) = M (Mᴴ M)^{-1/2}` for invertible `M`. More generally `π_G M = U` for every unitary `U`
-with `Uᴴ M` positive definite (`ClosedSubgroup.matrixNearestPoint_eq_of_posDef`). This is a Check of
-TauCetiRoadmap `YangMillsConnectionsAndCaloricGauge` §1.2.
+with `Uᴴ M` positive definite (`ClosedSubgroup.matrixNearestPoint_eq_of_posDef`).
 -/
 
 public section

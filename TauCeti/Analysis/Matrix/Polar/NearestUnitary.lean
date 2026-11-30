@@ -24,14 +24,18 @@ unique unitary matrix nearest to `A` (`Matrix.GeneralLinearGroup.eq_polarUnitary
 
 ## Main results
 
-* `Matrix.frobenius_norm_unitary_mul`: left multiplication by a unitary matrix preserves the
-  Frobenius norm.
 * `Matrix.frobenius_norm_sub_sq_eq_add`: the identity above.
 * `Matrix.frobenius_norm_sub_le_of_posSemidef`, `Matrix.eq_of_frobenius_norm_sub_le_of_posDef`:
   `U` is nearest to `M`, uniquely when `Uᴴ M` is positive definite.
 * `Matrix.GeneralLinearGroup.norm_sub_polarUnitary_le`,
   `Matrix.GeneralLinearGroup.eq_polarUnitary_of_norm_sub_le`: the unitary polar factor of an
   invertible matrix is its unique nearest unitary matrix.
+
+## References
+
+* K. Fan and A. J. Hoffman, *Some metric inequalities in the space of matrices*, Proc. Amer.
+  Math. Soc. 6 (1955), 111–116.
+* N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, §8.1, Theorem 8.4.
 -/
 
 public section
@@ -42,22 +46,15 @@ namespace Matrix
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- Left multiplication by a unitary matrix preserves the Frobenius norm. -/
-theorem frobenius_norm_unitary_mul {U : Matrix n n 𝕜} (hU : U ∈ unitaryGroup n 𝕜)
-    (X : Matrix n n 𝕜) : ‖U * X‖ = ‖X‖ := by
-  have hUU : Uᴴ * U = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff'.mp hU
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← re_trace_conjTranspose_mul_self,
-    ← re_trace_conjTranspose_mul_self, conjTranspose_mul, mul_assoc, ← mul_assoc Uᴴ, hUU,
-    one_mul]
-
 /-- **The distance to a unitary matrix.** If `U` and `V` are unitary and `Uᴴ M` is positive
 semidefinite, then `‖M - V‖² = ‖M - U‖² + ‖√(Uᴴ M) (Uᴴ V - 1)‖²` for the Frobenius norm. -/
 theorem frobenius_norm_sub_sq_eq_add {M U V : Matrix n n 𝕜} (hU : U ∈ unitaryGroup n 𝕜)
     (hV : V ∈ unitaryGroup n 𝕜) (hP : (Uᴴ * M).PosSemidef) :
     ‖M - V‖ ^ 2 = ‖M - U‖ ^ 2 + ‖CFC.sqrt (Uᴴ * M) * (Uᴴ * V - 1)‖ ^ 2 := by
-  have hUU : U * Uᴴ = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff.mp hU
+  have hUU : U * Uᴴ = 1 := by
+    simpa only [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem hU
   have hW : Uᴴ * V ∈ unitaryGroup n 𝕜 := by
-    rw [← star_eq_conjTranspose]; exact (unitaryGroup n 𝕜).mul_mem (Unitary.star_mem hU) hV
+    simpa only [star_eq_conjTranspose] using (unitaryGroup n 𝕜).mul_mem (Unitary.star_mem hU) hV
   set P := Uᴴ * M with hPdef
   set W := Uᴴ * V with hWdef
   set Q := CFC.sqrt P
@@ -68,9 +65,12 @@ theorem frobenius_norm_sub_sq_eq_add {M U V : Matrix n n 𝕜} (hU : U ∈ unita
   have hPh : Pᴴ = P := hP.isHermitian.eq
   have hQh : Qᴴ = Q := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg P)).isHermitian.eq
   have hQQ : Q * Q = P := CFC.sqrt_mul_sqrt_self P hP.nonneg
-  have hWW : Wᴴ * W = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff'.mp hW
-  have hWW' : W * Wᴴ = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff.mp hW
-  rw [hMV, hMU, frobenius_norm_unitary_mul hU, frobenius_norm_unitary_mul hU,
+  have hWW : Wᴴ * W = 1 := by
+    simpa only [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem hW
+  have hWW' : W * Wᴴ = 1 := by
+    simpa only [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem hW
+  rw [hMV, hMU, UnitaryGroup.frobenius_norm_mul_left ⟨U, hU⟩,
+    UnitaryGroup.frobenius_norm_mul_left ⟨U, hU⟩,
     ← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self,
     ← re_trace_conjTranspose_mul_self, ← map_add, ← trace_add]
   congr 1
@@ -107,25 +107,19 @@ theorem eq_of_frobenius_norm_sub_le_of_posDef {M U V : Matrix n n 𝕜} (hU : U 
   have h1 : Uᴴ * V = 1 := by
     rw [← sub_eq_zero]
     exact (hunit.mul_right_eq_zero).1 h0
-  have hUU : U * Uᴴ = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff.mp hU
+  have hUU : U * Uᴴ = 1 := by
+    simpa only [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem hU
   calc V = U * Uᴴ * V := by rw [hUU, one_mul]
     _ = U := by rw [mul_assoc, h1, mul_one]
 
 namespace GeneralLinearGroup
 
-/-- For the polar decomposition `A = P U`, `Uᴴ A = Uᴴ P U` is positive definite. -/
+/-- For the polar decomposition `A = P U`, `Uᴴ A = √(Aᴴ A)` is positive definite. -/
 theorem posDef_conjTranspose_polarUnitary_mul (A : GL n 𝕜) :
     (((Units.polarUnitary A : unitaryGroup n 𝕜) : Matrix n n 𝕜)ᴴ * (A : Matrix n n 𝕜)).PosDef := by
-  set U : Matrix n n 𝕜 := ((Units.polarUnitary A : unitaryGroup n 𝕜) : Matrix n n 𝕜)
-  have hA : (A : Matrix n n 𝕜) = CFC.sqrt ((A : Matrix n n 𝕜) * star (A : Matrix n n 𝕜)) * U :=
-    (Units.sqrt_mul_star_mul_polarUnitary A).symm
-  rw [hA]
-  have hUU : star U * U = 1 := Unitary.star_mul_self_of_mem (Units.polarUnitary A).property
-  have hinj : Function.Injective U.mulVec := by
-    intro x y hxy
-    have h := congrArg (fun z ↦ (star U) *ᵥ z) hxy
-    simpa only [mulVec_mulVec, hUU, one_mulVec] using h
-  simpa only [mul_assoc] using (posDef_sqrt_mul_star A).conjTranspose_mul_mul_same hinj
+  rw [← Units.polarUnitary_mul_sqrt_star_mul A, ← star_eq_conjTranspose, ← mul_assoc,
+    Unitary.star_mul_self_of_mem (Units.polarUnitary A).property, one_mul]
+  exact posDef_sqrt_star_mul A
 
 /-- The unitary polar factor of an invertible matrix is a unitary matrix nearest to it for the
 Frobenius norm. -/

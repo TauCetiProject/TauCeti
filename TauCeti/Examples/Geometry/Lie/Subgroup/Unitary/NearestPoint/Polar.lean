@@ -11,8 +11,7 @@ import Mathlib.Tactic.FinCases
 /-!
 # The nearest unitary matrix to a shear
 
-The Check of TauCetiRoadmap `YangMillsConnectionsAndCaloricGauge` §1.2 for `G = U(2)` and the shear
-`M_t = !![1, t; 0, 1]`: its nearest unitary matrix is
+For `G = U(2)` and the shear `M_t = !![1, t; 0, 1]`, the nearest unitary matrix to `M_t` is
 `π_G(M_t) = (4 + t²)^{-1/2} !![2, t; -t, 2]`, at squared distance `4 + t² - 2√(4 + t²)`, which is
 less than `t² = ‖M_t - 1‖²` for `t ≠ 0`. So the Gram–Schmidt retraction, which sends `M_t` to `1`,
 is not the nearest-point map.
@@ -46,9 +45,9 @@ theorem shearPolar_mem_unitaryGroup (t : ℝ) : shearPolar t ∈ Matrix.unitaryG
     simp [shearPolar, Matrix.mul_apply, Fin.sum_univ_two, Complex.ext_iff] <;>
     field_simp <;> nlinarith [hs2]
 
-/-- `!![2, t; t, t² + 2] = Bᴴ B` with `B = !![1, t; 1, 0; 0, √2]` injective, so it is positive
-definite. -/
-theorem posDef_two_t (t : ℝ) : (!![(2 : ℂ), t; t, t ^ 2 + 2]).PosDef := by
+/-- `!![2, t; t, t² + 2]` is positive definite for every real `t`. -/
+private theorem posDef_two_t (t : ℝ) : (!![(2 : ℂ), t; t, t ^ 2 + 2]).PosDef := by
+  -- It is `Bᴴ B` for the injective matrix `B = !![1, t; 1, 0; 0, √2]`.
   set B : Matrix (Fin 3) (Fin 2) ℂ := !![1, (t : ℂ); 1, 0; 0, (√2 : ℝ)]
   have hB : !![(2 : ℂ), t; t, t ^ 2 + 2] = Bᴴ * B := by
     have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
@@ -103,9 +102,8 @@ theorem norm_shear_sub_one_sq (t : ℝ) : ‖shear t - 1‖ ^ 2 = t ^ 2 := by
 theorem norm_shear_sub_shearPolar_sq_lt (t : ℝ) (ht : t ≠ 0) :
     ‖shear t - shearPolar t‖ ^ 2 < ‖shear t - 1‖ ^ 2 := by
   rw [norm_shear_sub_shearPolar_sq, norm_shear_sub_one_sq]
-  have h4 : 2 < √(4 + t ^ 2) := by
-    rw [show (2 : ℝ) = √4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-    exact Real.sqrt_lt_sqrt (by norm_num) (lt_add_of_pos_right _ (by positivity))
+  have h4 : 2 < √(4 + t ^ 2) :=
+    (Real.lt_sqrt (by norm_num)).2 (by nlinarith [sq_pos_of_ne_zero ht])
   linarith
 
 end TauCeti.Examples.MatrixNearestPointPolar
