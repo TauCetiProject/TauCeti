@@ -83,7 +83,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `map_complexLineCone_le`, `map_complexLineCone`: naturality under complex-linear maps.
 * `complexLineCone_eq_positiveCone`: for an orthogonal `J` the cone is the cone of positive
   `(1,1)`-forms.
-* `inner_nonneg_of_mem_complexLineCone`, `mul_norm_le_mul_inner_of_mem_complexLineCone`: pairing
+* `inner_nonneg_of_mem_complexLineCone`, `neg_mul_infDist_complexLineCone_le_inner`,
+  `mul_norm_le_mul_inner_of_mem_complexLineCone`: pairing
   with forms that are nonnegative, respectively positive, on complex lines.
 * `norm_le_inner_kahlerForm_of_mem_positiveCone`, `inner_nonneg_of_mem_positiveCone`,
   `mul_inner_kahlerForm_le_inner_of_mem_positiveCone`, `mul_norm_le_inner_of_mem_positiveCone`,
@@ -218,6 +219,28 @@ theorem inner_nonneg_of_mem_complexLineCone {Ω κ : ⋀[ℝ]^2 V}
   obtain ⟨n, v, rfl⟩ := mem_complexLineCone_iff.1 hκ
   rw [inner_sum]
   exact Finset.sum_nonneg fun i _ ↦ hΩ (v i)
+
+/-- **Pairing with a form nonnegative on complex lines, away from the cone**: if
+`Ω(v, J v) ≥ 0` for every `v`, then `⟪Ω, η⟫ ≥ -‖Ω‖ dist(η, cone)` for every two-vector `η`. -/
+theorem neg_mul_infDist_complexLineCone_le_inner {Ω : ⋀[ℝ]^2 V}
+    (hΩ : ∀ v, 0 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫) (η : ⋀[ℝ]^2 V) :
+    -(‖Ω‖ * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V))) ≤ ⟪Ω, η⟫ := by
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  -- Compare with an element `κ` of the cone at distance less than `dist(η, cone) + δ`, where
+  -- `‖Ω‖ δ < ε`.
+  set δ := ε / (‖Ω‖ + 1)
+  have hδ : ‖Ω‖ * δ < ε := by
+    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+    nlinarith [norm_nonneg Ω]
+  obtain ⟨κ, hκ, hd⟩ := (infDist_lt_iff ⟨0, zero_mem J.complexLineCone⟩).1
+    (lt_add_of_pos_right (infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)))
+      (show 0 < δ by positivity))
+  rw [dist_eq_norm] at hd
+  have h₀ := inner_nonneg_of_mem_complexLineCone hΩ hκ
+  have h₁ := (abs_le.1 (abs_real_inner_le_norm Ω (η - κ))).1
+  have h₂ := mul_le_mul_of_nonneg_left hd.le (norm_nonneg Ω)
+  rw [inner_sub_right] at h₁
+  nlinarith
 
 /-- **A taming form controls the norm on the cone of complex lines**: if `Ω(v, J v) ≥ c₀ ‖v‖²`
 with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, then `c₀ ‖κ‖ ≤ K ⟪Ω, κ⟫` for every `κ` in the
