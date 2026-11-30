@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Corner
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen
 
 /-!
 # Checks for row codes and frozen tilings

@@ -11,8 +11,9 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.RowTiling
 /-!
 # Checks for the corners of the slope triangle
 
-* `δ_{M₁}` has slope `(1, 0)`, while the mixture `(δ_{M₁} + δ_{M₂}) / 2` has slope `(1/2, 1/2)`,
-  not a corner (`lozengeSlope_dirac_frozen_zero`, `lozengeSlope_half_dirac_frozen_add`).
+* `δ_{M₁}` has slope `(1, 0)` (checked in `TauCeti.Examples.LozengeSlope`), while the mixture
+  `(δ_{M₁} + δ_{M₂}) / 2` has slope `(1/2, 1/2)`, not a corner
+  (`lozengeSlope_half_dirac_frozen_add`).
 * Invariance is used: the point mass at the row tiling `M_ε` with `ε = 1_{[0,∞)}` contains the
   edge `⟨0, 0⟩` almost surely but is not `δ_{M₁}` (`measure_setOf_apply_zero_eq_one_dirac_step`,
   `dirac_rowTiling_step_ne_dirac_frozen_zero`).
@@ -34,20 +35,13 @@ namespace TauCeti.Examples.LozengeCorner
 abbrev frozen (k : Fin 3) (e : TriEdge) : Bool :=
   decide (e.k = k)
 
-/-- `δ_{M₁}` has slope `(1, 0)`. -/
-theorem lozengeSlope_dirac_frozen_zero : lozengeSlope (Measure.dirac (frozen 0)) = (1, 0) :=
-  (lozengeSlope_eq_one_zero_iff (by
-    rw [ae_dirac_eq]
-    exact (isFrozenTiling_decide_k_eq 0).isTiling)).2 rfl
-
 /-- The mixture `(δ_{M₁} + δ_{M₂}) / 2` has slope `(1/2, 1/2)`, which is not a corner. -/
 theorem lozengeSlope_half_dirac_frozen_add :
     lozengeSlope ((2 : ℝ≥0)⁻¹ • Measure.dirac (frozen 0) + (2 : ℝ≥0)⁻¹ • Measure.dirac (frozen 1)) =
       (1 / 2, 1 / 2) ∧ (1 / 2, 1 / 2) ∉ ({(1, 0), (0, 1), (0, 0)} : Set (ℝ × ℝ)) := by
   refine ⟨?_, by norm_num⟩
   rw [lozengeSlope_add_smul, Prod.ext_iff]
-  simp [frozen, lozengeSlope_def, measureReal_def,
-    Measure.dirac_apply' _ (measurableSet_setOf_apply_eq_true _)]
+  simp
 
 /-- The step sequence `1_{[0,∞)}`. -/
 def step (x : ℤ) : Bool :=
@@ -80,7 +74,7 @@ theorem setOf_lozengeSlope_eq_one_zero :
     have := hG.isProbabilityMeasure
     exact (lozengeSlope_eq_one_zero_iff hG.ae_isTiling).1 hs
   · rintro rfl
-    exact ⟨dirac_decide_k_eq_mem_lozengeGibbsInvariant 0, lozengeSlope_dirac_frozen_zero⟩
+    exact ⟨dirac_decide_k_eq_mem_lozengeGibbsInvariant 0, by simp [Prod.ext_iff]⟩
 
 /-- The single point `δ_{M₁}` of the fibre over `(1, 0)` is a face of `𝒢_inv`. -/
 theorem isExtreme_singleton_dirac_frozen :
