@@ -17,9 +17,8 @@ On a boundaryless Riemannian manifold, let `γ` be a `1`-Lipschitz curve on `[0,
 interval at `b` with unit terminal velocity, and distance to `S` is differentiable at `γ b`,
 then its gradient equals that terminal velocity.
 
-This identity identifies the terminal directions of minimizing curves at differentiability
-points of set distance. It supplies the gradient identification used in cut-time and normal
-coverage arguments, and gives the unit-gradient identity needed for coarea applications.
+Thus the terminal velocity of a curve satisfying these hypotheses is determined by its
+endpoint. In particular, the gradient has norm `1` at such an endpoint.
 
 * `mgradient_infDist_eq_curveVelocityWithin_of_minimizing` uses the velocity within `[0, b]`.
 * `mgradient_infDist_eq_curveVelocity_of_minimizing` uses the ordinary velocity when `γ` is
