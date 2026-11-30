@@ -75,7 +75,9 @@ theorem they are compact when `q < s - m`
 negative order. Applied to the identity, an operator of order `0`, the estimate shows that
 `H^s(M; E)` does not depend on the charts, trivializations, cutoffs and basis used to read
 sections, up to an isomorphism that is the identity on smooth sections
-(`TauCeti.sectionChartSobolevSpaceCongr`).
+(`TauCeti.sectionChartSobolevSpaceCongr`). It also bounds the reading `θ · (ρ₀ ℓ(t₀ u) ∘ c⁻¹)` of
+one frame coefficient of `u` in any chart `c` by the norm of `u`, so this reading extends to
+`H^s(M; E) → H^s(ℝⁿ)` (`TauCeti.sectionChartSobolevReading`).
 
 ## The argument
 
@@ -116,6 +118,8 @@ changes of variables are bounded on `H^s`
 * `sectionChartSobolevExtension_comp_of_mem`: extensions compose.
 * `sectionChartSobolevSpaceCongr`: the Sobolev spaces of two choices of chart and frame
   data are isomorphic.
+* `sectionChartSobolevReading`: the reading `H^s(M; E) → H^s(ℝⁿ)` of a frame coefficient in a
+  chart, with `sectionChartSobolevReading_toSectionChartSobolevSpace` on smooth sections.
 
 ## References
 
@@ -675,6 +679,63 @@ theorem sectionChartSobolevExtension_eq_sectionChartSobolevSpaceCongr_comp
             s).symm : _ →L[ℂ] _) :=
   LinearMap.rangeClosureExtension_eq _ fun u ↦ by
     simp [LinearMap.rangeClosureExtension_toRangeClosure hP]
+
+/-! ### Reading in a chart and a frame -/
+
+section ChartReading
+
+variable {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+  (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (θ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (t₀ : Trivialization V (π V E))
+  [MemTrivializationAtlas t₀] (ρ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ₀ : tsupport ρ₀ ⊆ t₀.baseSet) (ℓ : V →L[ℂ] ℂ)
+
+/-- **Reading an element of `H^s(M; E)` in a chart and a frame.** The continuous linear map
+`H^s(M; E) → H^s(ℝⁿ)` extending the reading `u ↦ θ · (ρ₀ ℓ(t₀ u) ∘ c⁻¹)` of smooth sections, the
+cut-off frame coefficient `ρ₀ ℓ(t₀ u)` (`Bundle.Trivialization.cutoffFrameCoeff`) read in a chart
+`c` through a cutoff `θ`. It extends the reading when the data defining `H^s(M; E)` form a chart
+partition (`TauCeti.sectionChartSobolevReading_toSectionChartSobolevSpace`). -/
+def sectionChartSobolevReading (s : ℝ) :
+    sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] H^{s}(CoordinateSpace n) :=
+  ((SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap ∘ₗ c.cutoffPushforwardSchwartz hc θ ∘ₗ
+    t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ).extendOfNorm (toSectionChartSobolevSpace he ψ t ρ hρ b s)
+
+/-- When the cutoffs `ψᵢ` read on `M` add up to `1` and each `ρᵢ` equals `1` on
+`eᵢ⁻¹(supp ψᵢ)`, the reading of `H^s(M; E)` in the chart `c` and the frame `t₀` sends a smooth
+section `u` to its reading `θ · (ρ₀ ℓ(t₀ u) ∘ c⁻¹)`. -/
+@[simp]
+theorem sectionChartSobolevReading_toSectionChartSobolevSpace
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    sectionChartSobolevReading he ψ t ρ hρ b hc θ t₀ ρ₀ hρ₀ ℓ s
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2
+        (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ u)) := by
+  -- The Sobolev estimate for the identity, an operator of order `0`, bounds the reading.
+  obtain ⟨C, hC⟩ :=
+    exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum
+      id_mem_sectionClassicalPseudodifferentialOperators hc θ t₀ ρ₀ hρ₀ ℓ he ψ hψ t ρ hρ hρψ b s
+  -- `H^{s - 0}` is `H^s` up to the inclusion, which does not increase norms.
+  obtain ⟨C', hC'⟩ := PiLp.exists_norm_le_mul_norm_of_sum_norm_le
+    (f := fun v ↦ WithLp.toLp 2 fun _ : Unit ↦ SchwartzMap.toBesselPotentialSpaceCLM s 2
+      (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ v)))
+    (g := sectionChartReading he ψ t ρ hρ b s) fun v ↦ by
+      rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
+      simpa [sectionChartReading_apply, Fintype.sum_prod_type] using
+        (BesselPotentialSpace.norm_inclusion_apply_le (sub_zero s).ge _).trans (hC v)
+  have hle (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
+          (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ v))‖ ≤
+        C' * ‖toSectionChartSobolevSpace he ψ t ρ hρ b s v‖ := by
+    rw [LinearMap.norm_toRangeClosure]
+    exact (PiLp.norm_apply_le _ ()).trans (hC' v)
+  exact LinearMap.extendOfNorm_eq (e := toSectionChartSobolevSpace he ψ t ρ hρ b s)
+    (f := (SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap ∘ₗ
+      c.cutoffPushforwardSchwartz hc θ ∘ₗ t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ)
+    (LinearMap.denseRange_toRangeClosure _) ⟨_, hle⟩ u
+
+end ChartReading
 
 end Extension
 
