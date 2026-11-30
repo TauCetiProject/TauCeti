@@ -320,7 +320,7 @@ theorem W1p.norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed (hU : U ≤ Omega)
     exact (WithLp.ext_iff _).2 (Prod.ext (hv'.symm.trans (hv hxK)) (hg'.symm.trans (hg hxK)))
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u, W1p.coe_restrictL]
   exact Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-    U.isOpen.measurableSet.nullMeasurableSet (Sobolev1JetLp.coeFn_restrictL hU _) hJ
+    (Sobolev1JetLp.coeFn_restrictL hU _) hJ
 
 /-- Restricting a Sobolev function to its original domain does nothing. -/
 @[simp]

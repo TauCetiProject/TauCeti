@@ -313,7 +313,7 @@ theorem norm_value_restrictL_eq_of_value_ae_eq_zero (hU : U ≤ Omega) {K : Set 
     (hu : ∀ᵐ x ∂mu.restrict (Omega : Set E), x ∉ K → value k u x = 0) :
     ‖value k (restrictL hU k u)‖ = ‖value k u‖ := by
   refine Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-    U.isOpen.measurableSet.nullMeasurableSet (value_restrictL_ae hU k u) ?_
+    (value_restrictL_ae hU k u) ?_
   filter_upwards [hu, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ hxU
   exact hx fun hxK ↦ hxU (hKU ⟨hxΩ, hxK⟩)
 
@@ -339,7 +339,7 @@ theorem norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed (hU : U ≤ Omega) {K 
     have hgrad : ‖iteratedGradient (k + 1) (restrictL hU (k + 2) u)‖ =
         ‖iteratedGradient (k + 1) u‖ := by
       refine Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-        U.isOpen.measurableSet.nullMeasurableSet (iteratedGradient_restrictL_ae hU (k + 1) u) ?_
+        (iteratedGradient_restrictL_ae hU (k + 1) u) ?_
       filter_upwards [iteratedGradient_ae_eq_zero_of_value_ae_eq_zero_of_isOpen (k + 1) u
         hK.isOpen_compl hu, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ hxU
       exact hx fun hxK ↦ hxU (hKU ⟨hxΩ, hxK⟩)
