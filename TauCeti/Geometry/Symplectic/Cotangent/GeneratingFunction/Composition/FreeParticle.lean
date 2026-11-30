@@ -20,7 +20,7 @@ position that composes the motions for times `s` and `t`, in closed form and glo
   `S_t` over `(a, Q)` exactly when `(s + t) a = t q + s Q`
   (`TauCeti.cotangentGeneratingTarget_freeParticleGeneratingFunction_eq_source_iff`), that is,
   exactly when `a` is a critical point of `a ↦ S_s(q, a) + S_t(a, Q)`
-  (`TauCeti.fderiv_freeParticleGeneratingFunction_add_eq_zero_iff`).
+  (`TauCeti.fderiv_freeParticleGeneratingFunction_add_freeParticleGeneratingFunction_eq_zero_iff`).
   * If `s + t ≠ 0`, the only matched intermediate position is
     `b(q, Q) = (t q + s Q) / (s + t)` (`TauCeti.freeParticleIntermediatePosition`;
     `TauCeti.cotangentGeneratingTarget_freeParticleGeneratingFunction_eq_source_iff_eq`).
@@ -88,23 +88,27 @@ theorem smul_freeParticleIntermediatePosition (hst : s + t ≠ 0) (y : E × E) :
     (s + t) • freeParticleIntermediatePosition s t y = t • y.1 + s • y.2 := by
   rw [freeParticleIntermediatePosition_apply, smul_inv_smul₀ hst]
 
+/-- For `s + t ≠ 0`, the intermediate position is the point at parameter `s / (s + t)` on the
+segment from `q` to `Q`. -/
+theorem freeParticleIntermediatePosition_eq_lineMap (hst : s + t ≠ 0) (y : E × E) :
+    freeParticleIntermediatePosition s t y = AffineMap.lineMap y.1 y.2 (s / (s + t)) := by
+  rw [freeParticleIntermediatePosition_apply, AffineMap.lineMap_apply_module]
+  match_scalars
+  · field_simp
+    ring
+  · field_simp
+
 /-- The first leg of the motion: `q - b = (s / (s + t)) (q - Q)`. -/
 theorem fst_sub_freeParticleIntermediatePosition (hst : s + t ≠ 0) (y : E × E) :
     y.1 - freeParticleIntermediatePosition s t y = (s / (s + t)) • (y.1 - y.2) := by
-  rw [freeParticleIntermediatePosition_apply, div_eq_inv_mul, mul_smul]
-  nth_rw 1 [← inv_smul_smul₀ hst y.1]
-  rw [← smul_sub]
-  congr 1
-  module
+  rw [freeParticleIntermediatePosition_eq_lineMap hst, ← vsub_eq_sub, AffineMap.left_vsub_lineMap,
+    vsub_eq_sub]
 
 /-- The second leg of the motion: `b - Q = (t / (s + t)) (q - Q)`. -/
 theorem freeParticleIntermediatePosition_sub_snd (hst : s + t ≠ 0) (y : E × E) :
     freeParticleIntermediatePosition s t y - y.2 = (t / (s + t)) • (y.1 - y.2) := by
-  rw [freeParticleIntermediatePosition_apply, div_eq_inv_mul, mul_smul]
-  nth_rw 2 [← inv_smul_smul₀ hst y.2]
-  rw [← smul_sub]
-  congr 1
-  module
+  rw [freeParticleIntermediatePosition_eq_lineMap hst, ← vsub_eq_sub, AffineMap.lineMap_vsub_right,
+    vsub_eq_sub, one_sub_div hst, add_sub_cancel_left]
 
 end IntermediatePosition
 
@@ -183,8 +187,8 @@ theorem cotangentGeneratingTarget_freeParticleGeneratingFunction_eq_source_iff (
 
 /-- **Matching** is criticality of `a ↦ S_s(q, a) + S_t(a, Q)`: for `m, s, t ≠ 0`, `a` is a
 critical point exactly when `(s + t) a = t q + s Q`. -/
-theorem fderiv_freeParticleGeneratingFunction_add_eq_zero_iff (hm : m ≠ 0) (hs : s ≠ 0)
-    (ht : t ≠ 0) (q a Q : E) :
+theorem fderiv_freeParticleGeneratingFunction_add_freeParticleGeneratingFunction_eq_zero_iff
+    (hm : m ≠ 0) (hs : s ≠ 0) (ht : t ≠ 0) (q a Q : E) :
     fderiv ℝ (fun a' ↦ freeParticleGeneratingFunction m s (q, a') +
         freeParticleGeneratingFunction m t (a', Q)) a = 0 ↔
       (s + t) • a = t • q + s • Q := by
@@ -209,10 +213,10 @@ theorem cotangentGeneratingTarget_freeParticleGeneratingFunction_eq_source_iff_o
     (hm : m ≠ 0) (hs : s ≠ 0) (hst : s + t = 0) (q a Q : E) :
     cotangentGeneratingTarget (freeParticleGeneratingFunction m s) (q, a) =
         cotangentGeneratingSource (freeParticleGeneratingFunction m t) (a, Q) ↔ q = Q := by
-  have ht : t = -s := eq_neg_of_add_eq_zero_right hst
+  obtain rfl := eq_neg_of_add_eq_zero_right hst
   rw [cotangentGeneratingTarget_freeParticleGeneratingFunction_eq_source_iff hm hs
-      (ht ▸ neg_ne_zero.2 hs), hst, zero_smul, ht, neg_smul, eq_comm, neg_add_eq_zero,
-    smul_right_injective E hs |>.eq_iff, eq_comm]
+    (neg_ne_zero.2 hs)]
+  simp [hs, neg_add_eq_zero, eq_comm]
 
 /-! ### The eliminated generating function -/
 

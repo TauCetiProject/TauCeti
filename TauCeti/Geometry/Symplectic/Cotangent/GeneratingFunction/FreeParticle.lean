@@ -111,16 +111,18 @@ theorem fderiv_fderiv_freeParticleGeneratingFunction_apply_apply (m t : ℝ) (x 
 theorem cotangentMixedHessian_freeParticleGeneratingFunction_apply_apply (m t : ℝ) (x : E × E)
     (b a : E) :
     cotangentMixedHessian (freeParticleGeneratingFunction m t) x b a = m / t * ⟪b, a⟫ := by
-  rw [cotangentMixedHessian_apply_apply, fderiv_fderiv_freeParticleGeneratingFunction_apply_apply,
-    zero_sub, sub_zero, inner_neg_left, mul_neg, neg_mul, neg_neg]
+  rw [cotangentMixedHessian_apply_apply, fderiv_fderiv_freeParticleGeneratingFunction_apply_apply]
+  simp only [zero_sub, sub_zero, inner_neg_left]
+  ring
 
 /-- The negative `Q,Q` Hessian of the free-particle generating function is `(m / t) ⟪δQ, δQ'⟫`. -/
 theorem cotangentLegendreHessian_freeParticleGeneratingFunction_apply_apply (m t : ℝ)
     (x : E × E) (b c : E) :
     cotangentLegendreHessian (freeParticleGeneratingFunction m t) x b c = m / t * ⟪b, c⟫ := by
   rw [cotangentLegendreHessian_apply_apply,
-    fderiv_fderiv_freeParticleGeneratingFunction_apply_apply, zero_sub, zero_sub, inner_neg_left,
-    inner_neg_right, neg_neg, neg_mul, neg_neg]
+    fderiv_fderiv_freeParticleGeneratingFunction_apply_apply]
+  simp only [zero_sub, inner_neg_left, inner_neg_right, neg_neg]
+  ring
 
 /-- The momentum of the source projection of the free-particle generating function:
 `p(δq) = (m / t) ⟪Q - q, δq⟫`. -/
