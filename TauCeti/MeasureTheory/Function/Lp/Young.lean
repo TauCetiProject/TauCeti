@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Young's inequality as a continuous bilinear map
@@ -28,8 +27,6 @@ bilinearity makes such an operator depend continuously on its kernel in `Lʳ`.
 
 ## Main declarations
 
-* `MeasureTheory.MemLp.ae_convolutionExistsAt`: the convolution of an `Lʳ` and an `Lᵖ` function
-  exists almost everywhere.
 * `ContinuousLinearMap.convolutionLpL`: convolution as a continuous bilinear map `Lʳ × Lᵖ → L^q`.
 * `ContinuousLinearMap.coeFn_convolutionLpL`: it is represented by the pointwise convolution.
 * `ContinuousLinearMap.norm_convolutionLpL_apply_apply_le`: Young's inequality
@@ -51,67 +48,39 @@ variable {𝕜 G X Y Z : Type*} [NontriviallyNormedField 𝕜]
   [MeasurableSpace G] [AddCommGroup G] [MeasurableAdd₂ G] [MeasurableNeg G]
   {μ : Measure G} [SFinite μ] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {p q r : ℝ≥0∞}
 
-/-- For `k ∈ Lʳ` and `f ∈ Lᵖ` with `1 ≤ r, p ≤ ∞` and `1/r + 1/p = 1 + 1/q`, the integrand
-`t ↦ L (k t) (f (x - t))` of the convolution is integrable at almost every `x`. -/
-theorem MeasureTheory.MemLp.ae_convolutionExistsAt {k : G → X} {f : G → Y} (hk : MemLp k r μ)
-    (hf : MemLp f p μ) (hr : 1 ≤ r) (hp : 1 ≤ p) (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) :
-    ∀ᵐ x ∂μ, ConvolutionExistsAt k f x L μ := by
-  have hq : q ≠ 0 := by
-    rintro rfl
-    have : r⁻¹ + p⁻¹ ≤ 1 + 1 := add_le_add (ENNReal.inv_le_one.2 hr) (ENNReal.inv_le_one.2 hp)
-    simp [h, one_add_one_eq_two] at this
-  have hfin : eLpNorm ((fun t ↦ ‖k t‖ₑ) ⋆ₗ[μ] fun t ↦ ‖f t‖ₑ) q μ ≠ ∞ := by
-    refine ((eLpNorm_lconvolution_le hr hp h hk.aestronglyMeasurable.eNorm
-      hf.aestronglyMeasurable.eNorm).trans_lt ?_).ne
-    rw [eLpNorm_eNorm k hk.aestronglyMeasurable, eLpNorm_eNorm f hf.aestronglyMeasurable]
-    exact ENNReal.mul_lt_top hk.eLpNorm_lt_top hf.eLpNorm_lt_top
-  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hfin] with x hx
-  refine convolutionExistsAt_of_lintegral_lt_top L hk.aestronglyMeasurable
-    hf.aestronglyMeasurable ?_
-  simpa only [lconvolution_def, neg_add_eq_sub] using hx
-
 namespace ContinuousLinearMap
 
-variable [NormedSpace ℝ Z]
+variable [NormedSpace ℝ Z] [Fact (1 ≤ r)] [Fact (1 ≤ p)]
 
-private theorem memLp_convolution (hr : 1 ≤ r) (hp : 1 ≤ p) (h : r⁻¹ + p⁻¹ = 1 + q⁻¹)
-    (k : Lp X r μ) (f : Lp Y p μ) : MemLp (k ⋆[L, μ] f) q μ :=
-  (eLpNorm_convolution_le_of_inv_add_inv_eq L hr hp h (Lp.aestronglyMeasurable k)
-    (Lp.aestronglyMeasurable f)).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top (Lp.eLpNorm_lt_top k))
-      (Lp.eLpNorm_lt_top f))
+/-- The class in `L^q` of the convolution of `k ∈ Lʳ` and `f ∈ Lᵖ`. -/
+private noncomputable def convolutionToLp (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
+    (f : Lp Y p μ) : Lp Z q μ :=
+  ((Lp.memLp k).memLp_convolution L (Lp.memLp f) Fact.out Fact.out h).toLp _
 
-variable [Fact (1 ≤ r)] [Fact (1 ≤ p)]
-
-private theorem toLp_convolution_add_left (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k₁ k₂ : Lp X r μ)
+private theorem convolutionToLp_add_left (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k₁ k₂ : Lp X r μ)
     (f : Lp Y p μ) :
-    (memLp_convolution L Fact.out Fact.out h (k₁ + k₂) f).toLp _ =
-      (memLp_convolution L Fact.out Fact.out h k₁ f).toLp _ +
-        (memLp_convolution L Fact.out Fact.out h k₂ f).toLp _ := by
-  rw [← MemLp.toLp_add]
+    convolutionToLp L h (k₁ + k₂) f = convolutionToLp L h k₁ f + convolutionToLp L h k₂ f := by
+  rw [convolutionToLp, convolutionToLp, convolutionToLp, ← MemLp.toLp_add]
   refine MemLp.toLp_congr _ _ ?_
   rw [convolution_congr _ (Lp.coeFn_add k₁ k₂) .rfl]
   filter_upwards [(Lp.memLp k₁).ae_convolutionExistsAt L (Lp.memLp f) Fact.out Fact.out h,
     (Lp.memLp k₂).ae_convolutionExistsAt L (Lp.memLp f) Fact.out Fact.out h] with x h₁ h₂
   exact h₁.add_distrib h₂
 
-private theorem toLp_convolution_add_right (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
+private theorem convolutionToLp_add_right (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
     (f₁ f₂ : Lp Y p μ) :
-    (memLp_convolution L Fact.out Fact.out h k (f₁ + f₂)).toLp _ =
-      (memLp_convolution L Fact.out Fact.out h k f₁).toLp _ +
-        (memLp_convolution L Fact.out Fact.out h k f₂).toLp _ := by
-  rw [← MemLp.toLp_add]
+    convolutionToLp L h k (f₁ + f₂) = convolutionToLp L h k f₁ + convolutionToLp L h k f₂ := by
+  rw [convolutionToLp, convolutionToLp, convolutionToLp, ← MemLp.toLp_add]
   refine MemLp.toLp_congr _ _ ?_
   rw [convolution_congr _ .rfl (Lp.coeFn_add f₁ f₂)]
   filter_upwards [(Lp.memLp k).ae_convolutionExistsAt L (Lp.memLp f₁) Fact.out Fact.out h,
     (Lp.memLp k).ae_convolutionExistsAt L (Lp.memLp f₂) Fact.out Fact.out h] with x h₁ h₂
   exact h₁.distrib_add h₂
 
-private theorem norm_toLp_convolution_le (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
-    (f : Lp Y p μ) :
-    ‖(memLp_convolution L Fact.out Fact.out h k f).toLp _‖ ≤ ‖L‖ * ‖k‖ * ‖f‖ := by
-  rw [Lp.norm_toLp, Lp.norm_def, Lp.norm_def, ← toReal_eNorm L, ← ENNReal.toReal_mul,
-    ← ENNReal.toReal_mul]
+private theorem norm_convolutionToLp_le (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
+    (f : Lp Y p μ) : ‖convolutionToLp L h k f‖ ≤ ‖L‖ * ‖k‖ * ‖f‖ := by
+  rw [convolutionToLp, Lp.norm_toLp, Lp.norm_def, Lp.norm_def, ← toReal_eNorm L,
+    ← ENNReal.toReal_mul, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono
     (ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top (Lp.eLpNorm_ne_top k))
       (Lp.eLpNorm_ne_top f))
@@ -120,19 +89,15 @@ private theorem norm_toLp_convolution_le (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k :
 
 variable [SMulCommClass ℝ 𝕜 Z]
 
-private theorem toLp_convolution_smul_left (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (c : 𝕜) (k : Lp X r μ)
-    (f : Lp Y p μ) :
-    (memLp_convolution L Fact.out Fact.out h (c • k) f).toLp _ =
-      c • (memLp_convolution L Fact.out Fact.out h k f).toLp _ := by
-  rw [← MemLp.toLp_const_smul]
+private theorem convolutionToLp_smul_left (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (c : 𝕜) (k : Lp X r μ)
+    (f : Lp Y p μ) : convolutionToLp L h (c • k) f = c • convolutionToLp L h k f := by
+  rw [convolutionToLp, convolutionToLp, ← MemLp.toLp_const_smul]
   refine MemLp.toLp_congr _ _ (.of_eq ?_)
   rw [convolution_congr _ (Lp.coeFn_smul c k) .rfl, smul_convolution]
 
-private theorem toLp_convolution_smul_right (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (c : 𝕜) (k : Lp X r μ)
-    (f : Lp Y p μ) :
-    (memLp_convolution L Fact.out Fact.out h k (c • f)).toLp _ =
-      c • (memLp_convolution L Fact.out Fact.out h k f).toLp _ := by
-  rw [← MemLp.toLp_const_smul]
+private theorem convolutionToLp_smul_right (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (c : 𝕜) (k : Lp X r μ)
+    (f : Lp Y p μ) : convolutionToLp L h k (c • f) = c • convolutionToLp L h k f := by
+  rw [convolutionToLp, convolutionToLp, ← MemLp.toLp_const_smul]
   refine MemLp.toLp_congr _ _ (.of_eq ?_)
   rw [convolution_congr _ .rfl (Lp.coeFn_smul c f), convolution_smul]
 
@@ -146,21 +111,21 @@ integral, the convolution vanishes unless `Z` is complete. -/
 noncomputable def convolutionLpL (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) :
     Lp X r μ →L[𝕜] Lp Y p μ →L[𝕜] Lp Z q μ :=
   LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 (fun k f ↦ (memLp_convolution L Fact.out Fact.out h k f).toLp _)
-      (toLp_convolution_add_left L h) (toLp_convolution_smul_left L h)
-      (toLp_convolution_add_right L h) (toLp_convolution_smul_right L h))
-    ‖L‖ (norm_toLp_convolution_le L h)
+    (LinearMap.mk₂ 𝕜 (convolutionToLp L h) (convolutionToLp_add_left L h)
+      (convolutionToLp_smul_left L h) (convolutionToLp_add_right L h)
+      (convolutionToLp_smul_right L h))
+    ‖L‖ (norm_convolutionToLp_le L h)
 
 /-- The convolution of the classes `k` and `f` is represented almost everywhere by
 `x ↦ ∫ t, L (k t) (f (x - t)) ∂μ`. -/
 theorem coeFn_convolutionLpL (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ) (f : Lp Y p μ) :
     L.convolutionLpL μ h k f =ᵐ[μ] (k : G → X) ⋆[L, μ] (f : G → Y) :=
-  MemLp.coeFn_toLp (memLp_convolution L Fact.out Fact.out h k f)
+  MemLp.coeFn_toLp ((Lp.memLp k).memLp_convolution L (Lp.memLp f) Fact.out Fact.out h)
 
 /-- **Young's inequality**: `‖k ⋆[L] f‖_q ≤ ‖L‖ ‖k‖_r ‖f‖_p` for `1/r + 1/p = 1 + 1/q`. -/
 theorem norm_convolutionLpL_apply_apply_le (h : r⁻¹ + p⁻¹ = 1 + q⁻¹) (k : Lp X r μ)
     (f : Lp Y p μ) : ‖L.convolutionLpL μ h k f‖ ≤ ‖L‖ * ‖k‖ * ‖f‖ :=
-  norm_toLp_convolution_le L h k f
+  norm_convolutionToLp_le L h k f
 
 end ContinuousLinearMap
 

@@ -65,18 +65,18 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddComm
   {κ C K T t : ℝ}
 
 /-- The time weight of a bilinear expression is the product of the weights of its factors. -/
-theorem rpow_two_mul_smul_bilin (B : X →L[ℝ] X →L[ℝ] Y) (hκ : 0 < κ) {s : ℝ}
-    (hs : 0 ≤ s) (x y : X) : s ^ (2 * κ) • B x y = B (s ^ κ • x) (s ^ κ • y) := by
-  rw [map_smul, map_smul, smul_apply, smul_smul, two_mul, Real.rpow_add_of_nonneg hs hκ.le hκ.le]
+theorem rpow_two_mul_smul_bilin (B : X →L[ℝ] X →L[ℝ] Y) {s : ℝ} (hs : 0 ≤ s) (κ : ℝ) (x y : X) :
+    s ^ (2 * κ) • B x y = B (s ^ κ • x) (s ^ κ • y) := by
+  rw [map_smul, map_smul, smul_apply, smul_smul, mul_comm 2 κ, Real.rpow_mul hs, Real.rpow_two, sq]
 
 /-- If `s ^ κ • u s` and `s ^ κ • v s` are continuous on `[0, T]`, so is
 `s ^ (2 κ) • B (u s) (v s)`. -/
-theorem continuousOn_rpow_two_mul_smul_bilin (B : X →L[ℝ] X →L[ℝ] Y) (hκ : 0 < κ)
+theorem continuousOn_rpow_two_mul_smul_bilin (B : X →L[ℝ] X →L[ℝ] Y)
     (hu : ContinuousOn (fun s ↦ s ^ κ • u s) (Icc 0 T))
     (hv : ContinuousOn (fun s ↦ s ^ κ • v s) (Icc 0 T)) :
     ContinuousOn (fun s ↦ s ^ (2 * κ) • B (u s) (v s)) (Icc 0 T) :=
   ((B.continuous.comp_continuousOn hu).clm_apply hv).congr fun _ hs ↦
-    rpow_two_mul_smul_bilin B hκ hs.1 _ _
+    rpow_two_mul_smul_bilin B hs.1 κ _ _
 
 /-- **The bilinear estimate in weighted spaces.** Let `‖S t‖ ≤ C t ^ (-(1 - κ))` for `t > 0`, with
 `0 < κ < 1 / 2`, let `‖B x y‖ ≤ K ‖x‖ ‖y‖`, and let `‖s ^ κ • u s‖ ≤ M` and
@@ -91,7 +91,7 @@ theorem norm_rpow_smul_integral_clm_apply_bilin_le (hκ : 0 < κ) (hκ' : κ < 1
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 0 (left_mem_Icc.2 ht))
   have h := norm_rpow_smul_integral_clm_apply_le_beta (a := 1 - κ) (b := 2 * κ)
     (M := K * M * N) (by linarith) (by linarith) hSC ht fun s hs ↦ by
-      rw [rpow_two_mul_smul_bilin B hκ hs.1]
+      rw [rpow_two_mul_smul_bilin B hs.1]
       exact (hB _ _).trans (by gcongr; exacts [hM s hs, hN s hs])
   rw [sub_sub_cancel, show 1 - κ + 2 * κ - 1 = κ by ring] at h
   exact h.trans_eq (by ring)
@@ -109,14 +109,14 @@ theorem intervalIntegrable_clm_apply_bilin
     (hv : ContinuousOn (fun s ↦ s ^ κ • v s) (Icc 0 T)) (ht : t ∈ Icc 0 T) :
     IntervalIntegrable (fun s ↦ S (t - s) (B (u s) (v s))) volume 0 t :=
   intervalIntegrable_clm_apply_of_norm_le_rpow hS hSC
-    (continuousOn_rpow_two_mul_smul_bilin B hκ hu hv) (by linarith) (by linarith) ht
+    (continuousOn_rpow_two_mul_smul_bilin B hu hv) (by linarith) (by linarith) ht
 
 /-- The Duhamel integral of a bilinear expression in the weighted class is again in the class. -/
 theorem continuousOn_rpow_smul_integral_clm_apply_bilin
     (hv : ContinuousOn (fun s ↦ s ^ κ • v s) (Icc 0 T)) :
     ContinuousOn (fun t ↦ t ^ κ • ∫ s in 0..t, S (t - s) (B (u s) (v s))) (Icc 0 T) := by
   have h := continuousOn_rpow_smul_integral_clm_apply hS hSC
-    (continuousOn_rpow_two_mul_smul_bilin B hκ hu hv) (by linarith) (by linarith) (by linarith)
+    (continuousOn_rpow_two_mul_smul_bilin B hu hv) (by linarith) (by linarith) (by linarith)
   rwa [show 1 - κ + 2 * κ - 1 = κ by ring] at h
 
 /-- **Uniqueness for quadratic Duhamel equations in the weighted class.** Two solutions `u`, `v`
@@ -141,10 +141,8 @@ theorem eqOn_of_eq_add_integral_clm_apply_bilin
     simp only [map_sub, map_add, sub_apply]
     abel
   have hk : IntervalIntegrable
-      (fun τ : ℝ ↦ C * ‖B‖ * (τ ^ (-(2 * κ)) * (1 - τ) ^ (-(1 - κ)))) volume 0 1 := by
-    have h := (intervalIntegrable_rpow_mul_one_sub_rpow (a := 1 - 2 * κ) (b := κ) (by linarith) hκ
-      (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).const_mul (C * ‖B‖)
-    simpa only [sub_sub_cancel_left, neg_sub] using h
+      (fun τ : ℝ ↦ C * ‖B‖ * (τ ^ (-(2 * κ)) * (1 - τ) ^ (-(1 - κ)))) volume 0 1 :=
+    (intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg (by linarith) (by linarith)).const_mul _
   have hzero := eqOn_zero_of_le_integral_mul_comp_mul (φ := fun s ↦ ‖s ^ κ • (u s - v s)‖) hk
     (hu.norm.add hv.norm) (by simp [Real.zero_rpow hκ.ne']) hw.norm (fun _ _ ↦ norm_nonneg _)
     fun t ht ↦ ?_
@@ -163,7 +161,7 @@ theorem eqOn_of_eq_add_integral_clm_apply_bilin
     refine h.trans_eq (intervalIntegral.integral_congr fun τ _ ↦ ?_)
     simp only [Pi.add_apply]
     ring
-  · rw [smul_add, rpow_two_mul_smul_bilin B hκ hs.1, rpow_two_mul_smul_bilin B hκ hs.1]
+  · rw [smul_add, rpow_two_mul_smul_bilin B hs.1, rpow_two_mul_smul_bilin B hs.1]
     refine (norm_add_le_of_le (B.le_opNorm₂ _ _) (B.le_opNorm₂ _ _)).trans_eq ?_
     ring
 
@@ -320,7 +318,7 @@ theorem exists_eq_add_integral_clm_apply_bilin
   · exact ⟨0, by simp [Icc_eq_empty_of_lt hT], by simp [Icc_eq_empty_of_lt hT],
       by simp [Ioc_eq_empty_of_le hT.le]⟩
   obtain ⟨D, hD, hDt⟩ := exists_duhamel_bilin hκ hκ' hS hSC hT hK hB
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hSC 1 one_pos)
+  have hC := nonneg_of_norm_le_rpow hSC
   have hη : 0 ≤ C * beta (1 - 2 * κ) κ * K := by
     have := (beta_pos (α := 1 - 2 * κ) (by linarith) hκ).le
     positivity

@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -119,31 +118,36 @@ theorem oseenDuhamel_ae_eq (hpq : p ≤ q) (hpq' : p ≤ q') {ν t : ℝ} (ht : 
   · rw [oseenConvolutionL_of_nonpos hpq hs, oseenConvolutionL_of_nonpos hpq' hs]
     exact (Lp.coeFn_zero E q volume).trans (Lp.coeFn_zero E q' volume).symm
 
-/-- **Mild solutions of the Navier–Stokes equations.** Let `1/p = 2/r` with `p < ∞`. The path
+variable {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)]
+
+variable (p) in
+/-- **Mild solutions of the Navier–Stokes equations.** Let `1/p = 2/r` and `p₀ < ∞`. The path
 `u` with values in `Lʳ` is a mild solution on `[0, T]` with viscosity `ν` and initial datum
-`u₀ ∈ Lᵖ` if, for every `t ∈ (0, T]`,
+`u₀ ∈ L^p₀` if, for every `t ∈ (0, T]`,
 `u(t) = e^{νtΔ} u₀ - ∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ u)(s) ds` almost everywhere. The integral is
-`TauCeti.oseenDuhamel` in `Lʳ`. Regularity in time, which ensures that it converges, is not part of
-the definition; each theorem about mild solutions states the class it uses. -/
-def IsNavierStokesMildSolution (hp : p ≠ ∞) (ν T : ℝ) (u₀ : Lp E p (volume : Measure E))
+`TauCeti.oseenDuhamel` in `Lʳ`, where `u ⊗ u` takes values in `Lᵖ`. The exponent `p₀` of the datum
+is independent of `p = r/2`: for data in `L^d`, where `d` is the dimension of `E`, the two agree
+only if `r = 2d`. Regularity in time, which ensures that the integral converges, is not part of the
+definition; each theorem about mild solutions states the class it uses. -/
+def IsNavierStokesMildSolution (hp₀ : p₀ ≠ ∞) (ν T : ℝ) (u₀ : Lp E p₀ (volume : Measure E))
     (u : ℝ → Lp E r (volume : Measure E)) : Prop :=
   ∀ t ∈ Ioc 0 T, u t =ᵐ[volume]
-    ⇑((heatSemigroup hp).realOperator (ν * t) u₀) -
+    ⇑((heatSemigroup hp₀).realOperator (ν * t) u₀) -
       ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t)
 
 /-- The defining property of a mild solution. -/
-theorem isNavierStokesMildSolution_iff (hp : p ≠ ∞) {ν T : ℝ} {u₀ : Lp E p (volume : Measure E)}
-    {u : ℝ → Lp E r (volume : Measure E)} :
-    IsNavierStokesMildSolution hp ν T u₀ u ↔ ∀ t ∈ Ioc 0 T, u t =ᵐ[volume]
-      ⇑((heatSemigroup hp).realOperator (ν * t) u₀) -
+theorem isNavierStokesMildSolution_iff (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)} :
+    IsNavierStokesMildSolution p hp₀ ν T u₀ u ↔ ∀ t ∈ Ioc 0 T, u t =ᵐ[volume]
+      ⇑((heatSemigroup hp₀).realOperator (ν * t) u₀) -
         ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t) :=
   .rfl
 
 /-- The restriction of a mild solution to a shorter time interval is a mild solution. -/
-theorem IsNavierStokesMildSolution.mono {hp : p ≠ ∞} {ν T T' : ℝ} {u₀ : Lp E p (volume : Measure E)}
-    {u : ℝ → Lp E r (volume : Measure E)} (hu : IsNavierStokesMildSolution hp ν T u₀ u)
-    (hT : T' ≤ T) :
-    IsNavierStokesMildSolution hp ν T' u₀ u :=
+theorem IsNavierStokesMildSolution.mono {hp₀ : p₀ ≠ ∞} {ν T T' : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)}
+    (hu : IsNavierStokesMildSolution p hp₀ ν T u₀ u) (hT : T' ≤ T) :
+    IsNavierStokesMildSolution p hp₀ ν T' u₀ u :=
   fun t ht ↦ hu t ⟨ht.1, ht.2.trans hT⟩
 
 end TauCeti

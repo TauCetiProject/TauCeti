@@ -37,6 +37,7 @@ The last result is a uniqueness statement of Grönwall type for the same kernels
 
 ## Main results
 
+* `TauCeti.nonneg_of_norm_le_rpow`: the constant `C` is nonnegative.
 * `TauCeti.intervalIntegrable_clm_apply_of_norm_le_rpow`: the Duhamel integral converges.
 * `TauCeti.norm_rpow_smul_integral_clm_apply_le`: the scale-invariant estimate, and
   `TauCeti.norm_rpow_smul_integral_clm_apply_le_beta`: the bound with the constant
@@ -64,12 +65,6 @@ section Duhamel
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] {S : ℝ → Y →L[ℝ] X} {f : ℝ → Y} {a b C T t : ℝ}
-
-/-- The kernel `τ ^ (-b) * (1 - τ) ^ (-a)` is the integrand of a beta integral. -/
-private theorem intervalIntegrable_kernel (ha : a < 1) (hb : b < 1) :
-    IntervalIntegrable (fun τ : ℝ ↦ τ ^ (-b) * (1 - τ) ^ (-a)) volume 0 1 := by
-  simpa only [sub_sub_cancel_left] using intervalIntegrable_rpow_mul_one_sub_rpow
-    (sub_pos.2 hb) (sub_pos.2 ha) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
 
 /-- The Duhamel integrand after the substitution `s = t τ`, with the time weight. -/
 private theorem rpow_smul_clm_apply_eq (ht : 0 < t) {τ : ℝ} (hτ : 0 < τ) :
@@ -102,8 +97,9 @@ private theorem mul_mem_Icc (ht : t ∈ Icc 0 T) {τ : ℝ} (hτ : τ ∈ Icc (0
     t * τ ∈ Icc 0 T :=
   ⟨mul_nonneg ht.1 hτ.1, (mul_le_of_le_one_right ht.1 hτ.2).trans ht.2⟩
 
-/-- The constant of the singular bound is nonnegative. -/
-private theorem nonneg_of_norm_le_rpow (hSC : ∀ t, 0 < t → ‖S t‖ ≤ C * t ^ (-a)) : 0 ≤ C := by
+/-- The constant in a singular bound `‖S t‖ ≤ C t ^ (-a)`, `t > 0`, is nonnegative. -/
+theorem nonneg_of_norm_le_rpow {V : Type*} [SeminormedAddGroup V] {S : ℝ → V}
+    (hSC : ∀ t, 0 < t → ‖S t‖ ≤ C * t ^ (-a)) : 0 ≤ C := by
   simpa using (norm_nonneg _).trans (hSC 1 one_pos)
 
 /-- A strongly continuous family with the singular bound is jointly continuous on `t > 0`. -/
@@ -144,7 +140,7 @@ private theorem continuousWithinAt_comp_mul
 private theorem intervalIntegrable_bound {g : ℝ → ℝ} (hg : ContinuousOn g (Icc 0 T))
     (ha : a < 1) (hb : b < 1) (ht : t ∈ Icc 0 T) :
     IntervalIntegrable (fun τ ↦ C * (τ ^ (-b) * (1 - τ) ^ (-a) * g (t * τ))) volume 0 1 := by
-  refine ((intervalIntegrable_kernel ha hb).mul_continuousOn ?_).const_mul C
+  refine ((intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg ha hb).mul_continuousOn ?_).const_mul C
   rw [uIcc_of_le zero_le_one]
   exact hg.comp (by fun_prop) fun τ hτ ↦ mul_mem_Icc ht hτ
 
@@ -251,7 +247,7 @@ private theorem continuousWithinAt_rpow_smul_integral_of_pos (ha : a < 1) (hb : 
   refine intervalIntegral.continuousWithinAt_of_dominated_interval
     (bound := fun τ ↦ C * (τ ^ (-b) * (1 - τ) ^ (-a) * M))
     (hev.mono fun s hs ↦ aestronglyMeasurable_integrand hS hSC hf hs) ?_
-    (((intervalIntegrable_kernel ha hb).mul_const M).const_mul C) ?_
+    (((intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg ha hb).mul_const M).const_mul C) ?_
   · filter_upwards [hev] with s hs
     filter_upwards [Measure.ae_ne volume (1 : ℝ)] with τ hτ1 hτ
     rw [uIoc_of_le zero_le_one] at hτ
@@ -293,7 +289,8 @@ theorem continuousOn_rpow_smul_integral_clm_apply (ha : a < 1) (hb₀ : 0 < b) (
       (eventually_mem_nhdsWithin.mono fun t ht ↦
         (intervalIntegrable_bound hf.norm ha hb ht).aestronglyMeasurable_restrict_uIoc)
       (eventually_mem_nhdsWithin.mono fun t ht ↦ .of_forall fun τ hτ ↦ ?_)
-      (((intervalIntegrable_kernel ha hb).mul_const M).const_mul C) (.of_forall fun τ hτ ↦ ?_)
+      (((intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg ha hb).mul_const M).const_mul C)
+      (.of_forall fun τ hτ ↦ ?_)
     all_goals
       rw [uIoc_of_le zero_le_one] at hτ
       have hτ' := Ioc_subset_Icc_self hτ
