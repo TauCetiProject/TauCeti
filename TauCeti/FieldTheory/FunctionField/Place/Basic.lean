@@ -759,8 +759,8 @@ noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
     (IsScalarTower.toAlgHom k P.integers P.ResidueField)
 
 /-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
-the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17).
-This is not a simp rule: evaluation should stay folded so `rationalEval_eq_zero_iff` can fire. -/
+the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
+@[simp]
 theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z =
       (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm
@@ -769,8 +769,9 @@ theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
 /-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
-(Stichtenoth, Remark 1.1.17). -/
-@[simp]
+(Stichtenoth, Remark 1.1.17).
+Simplify the equality to zero before `rationalEval_apply` expands its left-hand side. -/
+@[simp↓]
 theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
   have hdeg : P.degree = 1 := P.isRational_iff_degree_eq_one.mp hP
@@ -778,9 +779,9 @@ theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     map_eq_zero_iff _ (P.residueFieldEquivOfDegreeEqOne hdeg).symm.injective,
     P.residue_eq_zero_iff_valuation_lt_one]
 
+-- Not `@[simp]`: comparisons with arbitrary right-hand sides should remain algebraic.
 /-- Evaluation at a rational place `P` equals `c` exactly when `z - c` has valuation less
-than `1` (Stichtenoth, Remark 1.1.17). This is not a simp rule: rewriting comparisons with
-arbitrary right-hand sides would replace algebraic equalities by valuation inequalities. -/
+than `1` (Stichtenoth, Remark 1.1.17). -/
 theorem rationalEval_eq_iff (hP : P.IsRational) (z : P.integers) (c : k) :
     P.rationalEval hP z = c ↔ P.valuation ((z : F) - algebraMap k F c) < 1 := by
   have h := P.rationalEval_eq_zero_iff hP (z - algebraMap k P.integers c)
