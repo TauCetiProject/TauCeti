@@ -38,24 +38,43 @@ composites (`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_c
 maps of box tensor products induced by morphisms of type `A` modules
 (`TauCeti.LowDimTopology.Bordered.TypeA.Basic`) apply to the morphisms of the graded theory.
 
+Homotopies forget in the same way. A homotopy `H` between `f` and `g`
+(`TauCeti.AInfinityRightModuleHom.Homotopy`) is a homotopy between the ungraded morphisms
+(`TauCeti.UngradedAInfinityRightModuleHom.Homotopy`) whose component `h_{n+1}(x, a₁, …, aₙ)` is
+the unsuspended component `H.component n x a`
+(`TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy`). Its relations are the unsuspended
+homotopy equations `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation`, in which
+`f - g = f + g` in characteristic two. Forgetting the grading sends the zero homotopy, reversal and
+concatenation to their ungraded counterparts. So homotopic morphisms of the graded theory induce
+homotopic maps of box tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Homotopy`).
+
 ## Main definitions
 
 * `TauCeti.AInfinityRightModuleHom.ungradedMap`: the unsuspended components of a morphism as
   multilinear maps in the algebra inputs with values in linear maps.
 * `TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom`: in characteristic two, a
   morphism of right `A∞` modules over a nonunital DG algebra as a morphism of the ungraded modules.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.ungradedMap`: the unsuspended components of a
+  homotopy as multilinear maps in the algebra inputs with values in linear maps.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy`: in characteristic two, a homotopy
+  of morphisms of right `A∞` modules over a nonunital DG algebra as a homotopy of the ungraded
+  morphisms.
 
 ## Main results
 
 * `TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_id` and
   `TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_comp`: forgetting the grading
   preserves identities and composition.
+* `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_refl`,
+  `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_symm` and
+  `TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_trans`: forgetting the grading
+  preserves the zero homotopy, reversal and concatenation.
 
 ## References
 
 * R. Lipshitz, P. S. Ozsváth and D. P. Thurston, *Bordered Heegaard Floer homology*, Mem. Amer.
   Math. Soc. **254** (2018), no. 1216, [arXiv:0810.0687](https://arxiv.org/abs/0810.0687),
-  Section 2.1 (morphisms of `A∞` modules over `𝔽₂`).
+  Section 2.1 (morphisms of `A∞` modules over `𝔽₂` and their homotopies).
 * B. Keller, *Introduction to A-infinity algebras and modules*, Homology Homotopy Appl. **3**
   (2001), 1–35, Section 4 (morphisms of `A∞` modules and their sign conventions).
 -/
@@ -244,6 +263,144 @@ theorem toUngradedAInfinityRightModuleHom_comp [CharP R 2] (g : AInfinityRightMo
   simp only [toUngradedAInfinityRightModuleHom_map]
   exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => g.component j)
     (fun k => f.component k x) n b).symm
+
+/-! ### Homotopies -/
+
+namespace Homotopy
+
+section UngradedMap
+
+variable {AA : AInfinityAlgebra R A} {MM : AInfinityRightModule AA M}
+  {NN : AInfinityRightModule AA N} {f g : AInfinityRightModuleHom MM NN} (H : Homotopy f g)
+
+/-- The unsuspended component `h_{n+1}` of a homotopy of right `A∞` module morphisms, with its `n`
+algebra inputs first: a multilinear map in the algebra inputs with values in the linear maps
+between the modules. This is the form of the components of a homotopy of morphisms of ungraded
+`A∞` modules (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy`). -/
+noncomputable def ungradedMap (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
+  (H.component n).flipMultilinear
+
+@[simp]
+theorem ungradedMap_apply (n : ℕ) (a : Fin n → A) (x : M) :
+    H.ungradedMap n a x = H.component n x a :=
+  (H.component n).flipMultilinear_apply_apply a x
+
+end UngradedMap
+
+variable [CharP R 2] {f g : AInfinityRightModuleHom MM NN}
+
+/-- **The relations of a homotopy over a DG algebra in characteristic two**, on homogeneous
+inputs: the unsuspended homotopy equation of length `n` is the relation of length `n` of a homotopy
+of morphisms of ungraded `A∞` modules. -/
+private theorem ungradedRelation_of_mem (H : Homotopy f g) (n : ℕ)
+    {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e) (deg : ℕ → ℤ) (b : ℕ → A)
+    (hb : ∀ i < n, b i ∈ 𝒜 (deg i)) :
+    ∑ k : Fin (n + 1), H.ungradedMap (n - k) (fun l => b (k + l))
+        (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) +
+      ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k) (fun l => b (k + l))
+        (H.ungradedMap k (fun l => b l) x) +
+      ungradedStasheffDiff H.ungradedMap d n (fun i : Fin n => b i) x +
+      ungradedStasheffMul H.ungradedMap n (fun i : Fin n => b i) x =
+    f.ungradedMap n (fun i : Fin n => b i) x + g.ungradedMap n (fun i : Fin n => b i) x := by
+  have hE := H.componentEquation n hx deg b fun i hi =>
+    h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
+  -- In characteristic two every sign `(-1) ^ k` acts trivially, and `f - g = f + g`.
+  simp only [negOnePowCast_smul_eq_self_of_charTwo, sub_eq_add_neg, neg_eq_self_of_charTwo R]
+    at hE
+  rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => H.component k x) n b] at hE
+  -- The composite terms are those of the ungraded relation.
+  have hsrc : ∑ k : Fin (n + 1), H.ungradedMap (n - k) (fun l => b (k + l))
+      (MM.toUngradedAInfinityRightModule.act k (fun l => b l) x) = ∑ k ∈ range (n + 1),
+        evalNat (H.component (n - k) (evalNat (MM.m (k + 1) x) b)) fun j => b (k + j) := by
+    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => H.component j)
+      (fun k => MM.m (k + 1) x) n b
+  have htgt : ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
+      (fun l => b (k + l)) (H.ungradedMap k (fun l => b l) x) = ∑ k ∈ range (n + 1),
+        evalNat (NN.m (n - k + 1) (evalNat (H.component k x) b)) fun j => b (k + j) := by
+    simp only [ungradedMap_apply, AInfinityRightModule.toUngradedAInfinityRightModule_act]
+    exact MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => NN.m (j + 1))
+      (fun k => H.component k x) n b
+  -- The terms collapsing a block are the differential terms and the product terms.
+  rw [hsrc, htgt,
+    ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => H.ungradedMap_apply k a x,
+    ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => H.ungradedMap_apply k a x,
+    f.ungradedMap_apply, g.ungradedMap_apply, ← evalNat_def, ← evalNat_def, hE]
+  abel
+
+/-- **Forgetting the grading of a homotopy in characteristic two.** Over a ring of characteristic
+two, a homotopy `H` between morphisms `f` and `g` of `ℤ`-graded right `A∞` modules over a nonunital
+DG algebra `(A, d)` is a homotopy between the ungraded morphisms
+`f.toUngradedAInfinityRightModuleHom` and `g.toUngradedAInfinityRightModuleHom`, with the same
+components: `h_{n+1}(x, a₁, …, aₙ)` is `H.component n x a`
+(`TauCeti.AInfinityRightModuleHom.Homotopy.toUngradedHomotopy_map`). Its relations are the
+unsuspended homotopy equations, whose signs disappear in characteristic two; they hold on
+homogeneous inputs, hence on all inputs by multilinearity. -/
+noncomputable def toUngradedHomotopy (H : Homotopy f g) :
+    UngradedAInfinityRightModuleHom.Homotopy f.toUngradedAInfinityRightModuleHom
+      g.toUngradedAInfinityRightModuleHom where
+  map := H.ungradedMap
+  stasheff n a x := by
+    -- The relation minus `f_{n+1} + g_{n+1}`, as a multilinear map in the algebra inputs.
+    set Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
+      ∑ k : Fin (n + 1), (H.ungradedMap (n - k)).compSplit
+          (MM.toUngradedAInfinityRightModule.act k) (by omega) +
+        ∑ k : Fin (n + 1), (NN.toUngradedAInfinityRightModule.act (n - k)).compSplit
+          (H.ungradedMap k) (by omega) +
+        ungradedStasheffDiffMultilinear H.ungradedMap d n +
+        ungradedStasheffMulMultilinear H.ungradedMap n - (f.ungradedMap n + g.ungradedMap n)
+      with hΦ
+    have hΦa (a : Fin n → A) (x : M) : Φ a x =
+        ∑ k : Fin (n + 1), H.ungradedMap (n - k) (fun l => a ⟨k + l, by omega⟩)
+            (MM.toUngradedAInfinityRightModule.act k (fun l => a ⟨l, by omega⟩) x) +
+          ∑ k : Fin (n + 1), NN.toUngradedAInfinityRightModule.act (n - k)
+            (fun l => a ⟨k + l, by omega⟩)
+            (H.ungradedMap k (fun l => a ⟨l, by omega⟩) x) +
+          ungradedStasheffDiff H.ungradedMap d n a x + ungradedStasheffMul H.ungradedMap n a x -
+          (f.ungradedMap n a x + g.ungradedMap n a x) := by
+      simp only [hΦ, _root_.sub_apply, LinearMap.sub_apply, _root_.add_apply, LinearMap.add_apply,
+        _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.compSplit_apply,
+        ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply]
+    rw [toUngradedAInfinityRightModuleHom_map, toUngradedAInfinityRightModuleHom_map,
+      ← f.ungradedMap_apply, ← g.ungradedMap_apply, ← sub_eq_zero, ← hΦa,
+      MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
+        MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
+    rw [evalNat_def, hΦa, sub_eq_zero]
+    exact H.ungradedRelation_of_mem n hx deg b hb
+
+/-- The component `h_{n+1}` of the ungraded homotopy is the unsuspended component of `H` with `n`
+algebra inputs. -/
+@[simp]
+theorem toUngradedHomotopy_map (H : Homotopy f g) (n : ℕ) (a : Fin n → A) (x : M) :
+    H.toUngradedHomotopy.map n a x = H.component n x a :=
+  H.ungradedMap_apply n a x
+
+/-- **Forgetting the grading preserves the zero homotopy.** -/
+@[simp]
+theorem toUngradedHomotopy_refl (f : AInfinityRightModuleHom MM NN) :
+    (refl f).toUngradedHomotopy =
+      UngradedAInfinityRightModuleHom.Homotopy.refl f.toUngradedAInfinityRightModuleHom := by
+  ext n a x
+  simp
+
+/-- **Forgetting the grading preserves reversal of homotopies.** In characteristic two the
+reversed graded homotopy, with negated components, has the same components as `H`. -/
+@[simp]
+theorem toUngradedHomotopy_symm (H : Homotopy f g) :
+    H.symm.toUngradedHomotopy = H.toUngradedHomotopy.symm := by
+  ext n a x
+  simp [neg_eq_self_of_charTwo R]
+
+/-- **Forgetting the grading preserves concatenation of homotopies.** -/
+@[simp]
+theorem toUngradedHomotopy_trans {k : AInfinityRightModuleHom MM NN} (H : Homotopy f g)
+    (H' : Homotopy g k) :
+    (H.trans H').toUngradedHomotopy = H.toUngradedHomotopy.trans H'.toUngradedHomotopy := by
+  ext n a x
+  simp
+
+end Homotopy
 
 end AInfinityRightModuleHom
 
