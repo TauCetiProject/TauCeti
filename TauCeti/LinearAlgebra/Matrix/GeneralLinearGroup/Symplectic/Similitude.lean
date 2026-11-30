@@ -26,7 +26,7 @@ read through the reindexing along `finSumFinEquiv` that defines `Jₘ`.
 * `TauCeti.mul_JFin_mul_transpose_eq_smul_iff`: the similitude condition read in
   `Fin m ⊕ Fin m` coordinates.
 * `TauCeti.mul_JFin_one_mul_transpose_eq_smul_iff`: in rank two, `M J₁ Mᵀ = d J₁` exactly when
-  `det M = d`; the case `d = det M` is `TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`.
+  `det M = d`; the case `d = det M` is `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`.
 -/
 
 public section
