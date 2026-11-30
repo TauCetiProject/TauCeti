@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 
 /-!
@@ -99,5 +100,36 @@ theorem nielsenMul_symm_of_ne {α : Type u} (a b i : α) (hab : a ≠ b) (n : �
     · simp [hca, nielsenMul_symm_of_ne]
   | inv_of c hc => simp [hc]
   | mul x y hx hy => simp [hx, hy]
+
+/-- The automorphism of `F_ι` inverting the generator `g_i` and fixing the others. -/
+noncomputable def invAt {ι : Type u} [DecidableEq ι] (i : ι) : MulAut (FreeGroup ι) :=
+  let f : FreeGroup ι →* FreeGroup ι :=
+    FreeGroup.lift fun k => if k = i then (FreeGroup.of i)⁻¹ else FreeGroup.of k
+  have hf : f.comp f = MonoidHom.id (FreeGroup ι) :=
+    FreeGroup.ext_hom _ _ fun k => by by_cases hk : k = i <;> simp [f, hk]
+  MonoidHom.toMulEquiv f f hf hf
+
+/-- `invAt i` inverts `g_i`. -/
+@[simp] theorem invAt_of_self {ι : Type u} [DecidableEq ι] (i : ι) :
+    invAt i (FreeGroup.of i) = (FreeGroup.of i)⁻¹ := by
+  simp [invAt]
+
+/-- `invAt i` fixes the generators other than `g_i`. -/
+@[simp] theorem invAt_of_of_ne {ι : Type u} [DecidableEq ι] {i k : ι} (hk : k ≠ i) :
+    invAt i (FreeGroup.of k) = FreeGroup.of k := by
+  simp [invAt, hk]
+
+/-- `invAt i` is an involution. -/
+@[simp] theorem invAt_mul_self {ι : Type u} [DecidableEq ι] (i : ι) :
+    invAt i * invAt i = 1 :=
+  MulEquiv.toMonoidHom_injective <| FreeGroup.ext_hom _ _ fun k => by
+    by_cases hk : k = i
+    · subst hk; simp [MulAut.mul_apply]
+    · simp [MulAut.mul_apply, invAt_of_of_ne hk]
+
+/-- `invAt i` is its own inverse. -/
+@[simp] theorem inv_invAt {ι : Type u} [DecidableEq ι] (i : ι) :
+    (invAt i)⁻¹ = invAt i :=
+  inv_eq_of_mul_eq_one_right (invAt_mul_self i)
 
 end TauCeti.FreeGroup
