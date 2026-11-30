@@ -271,9 +271,7 @@ theorem mixedSemiclassicalSobolevNorm_comp_le (hf : ContDiff ℝ j f)
     V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) ≤
       (j + 1) * TauCeti.Wkp.compLBound 2 j L c * 2 ^ j * V.mixedSemiclassicalSobolevNorm j h f :=
   (V.memLp_mixedIteratedFDeriv_comp_and_mixedSemiclassicalSobolevNorm_comp_le hf hfm hh hΦ'
-    (fun x _ ↦ hconj x) (by
-      rw [Opens.coe_top, Set.image_univ_of_surjective (V.normalDilation_surjective hh.ne')]
-      exact Set.subset_univ _)).2
+    (fun x _ ↦ hconj x) ((Set.subset_univ _).trans (V.normalDilation_image_univ hh.ne').superset)).2
 
 /-- **Equivalence of the mixed norms under a change of tube chart.** If `Φ` is a chart as in
 `Submodule.mixedSemiclassicalSobolevNorm_comp_le`, read in the rescaled normal coordinate as
@@ -294,9 +292,8 @@ theorem mixedSemiclassicalSobolevNorm_le_mul_mixedSemiclassicalSobolevNorm_comp 
       (j + 1) * TauCeti.Wkp.compLBound 2 j L' c' * 2 ^ j *
         V.mixedSemiclassicalSobolevNorm j h (f ∘ Φ) := by
   have hfΦ : (f ∘ Φ) ∘ Ψ = f := funext fun y ↦ congrArg f (hΦΨ y)
-  have hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' (⊤ : Opens E) := by
-    rw [Opens.coe_top, Set.image_univ_of_surjective (V.normalDilation_surjective hh.ne')]
-    exact Set.subset_univ _
+  have hsupp : tsupport (f ∘ Φ) ⊆ V.normalDilation h '' (⊤ : Opens E) :=
+    (Set.subset_univ _).trans (V.normalDilation_image_univ hh.ne').superset
   have hle := V.mixedSemiclassicalSobolevNorm_comp_le
     (V.contDiff_comp_of_tsupport_subset_normalDilation_image hf hh.ne' hΦ'.contDiffOn
       (fun x _ ↦ hconj x) hsupp)
