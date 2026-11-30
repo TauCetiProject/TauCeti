@@ -389,10 +389,10 @@ theorem quotientMap_map_pow_bijective_iff {A : Type*} [CommRing A] {φ : A →+*
     {H₂ : I.map φ ^ n ≤ (((I.map φ).map g) ^ n).comap g} :
     Function.Bijective (Ideal.quotientMap ((I ^ n).map ψ) g H₁) ↔
       Function.Bijective (Ideal.quotientMap (((I.map φ).map g) ^ n) g H₂) :=
-  ⟨fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _)
-      (by rw [← Ideal.map_pow, ← Ideal.map_pow, Ideal.map_map, hcomp]) h,
-   fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _).symm
-      (by rw [← Ideal.map_pow, ← Ideal.map_pow, Ideal.map_map, hcomp]) h⟩
+  let hJ : (I ^ n).map ψ = (I.map φ).map g ^ n := by
+    simp only [Ideal.map_pow, Ideal.map_map, hcomp]
+  ⟨fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _) hJ h,
+   fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _).symm hJ.symm h⟩
 
 /-- For any ring homomorphism `f : R →+* S` and ideals `I` and `J`, the induced map modulo zero
 powers `R ⧸ I ^ 0 → S ⧸ J ^ 0` is bijective, since both quotients are trivial. -/

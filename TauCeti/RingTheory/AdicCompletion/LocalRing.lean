@@ -85,21 +85,15 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
 theorem isLocalHom_evalOneₐ_of_le_maximalIdeal (hI : I ≤ maximalIdeal R) :
     IsLocalHom (evalOneₐ I).toRingHom := by
   have hI_ne : I ≠ ⊤ := (lt_of_le_of_lt hI (maximalIdeal.isMaximal R).lt_top).ne
-  have hπ0 : ((AdicCompletion.quotientPowSuccCone I).π.app (Opposite.op 0)).hom =
-      (evalₐ I 1).toRingHom := by
-    rw [AdicCompletion.quotientPowSuccCone_π_app]
-    rfl
-  have hmap (n : ℕ) :
-      ((Ideal.quotientPowSuccDiagram I).map (CategoryTheory.homOfLE (Nat.le_succ n)).op).hom =
-        Ideal.Quotient.factor (Ideal.pow_le_pow_right (I := I) (Nat.succ_le_succ n.le_succ)) := by
-    rw [Ideal.quotientPowSuccDiagram_map]
-    rfl
   have hπ : IsLocalHom (evalₐ I 1).toRingHom :=
-    hπ0 ▸ (AdicCompletion.isLimitQuotientPowSuccCone I).isLocalHom_π_app_zero_of_isLocalHom_map
-      fun n ↦ hmap n ▸ Ideal.Quotient.isLocalHom_factor
-        (Ideal.pow_le_pow_right (I := I) (Nat.succ_le_succ n.le_succ))
-        ((Ideal.pow_le_self n.succ_ne_zero).trans_lt (lt_of_le_of_lt hI
-          (maximalIdeal.isMaximal R).lt_top)).ne
+    AdicCompletion.quotientPowSuccCone_π_app_hom I (Opposite.op 0) ▸
+      (AdicCompletion.isLimitQuotientPowSuccCone I).isLocalHom_π_app_zero_of_isLocalHom_map
+        fun n ↦ Ideal.quotientPowSuccDiagram_map_hom I
+          (CategoryTheory.homOfLE (Nat.le_succ n)).op ▸
+          Ideal.Quotient.isLocalHom_factor
+            (Ideal.pow_le_pow_right (I := I) (Nat.succ_le_succ n.le_succ))
+            ((Ideal.pow_le_self n.succ_ne_zero).trans_lt (lt_of_le_of_lt hI
+              (maximalIdeal.isMaximal R).lt_top)).ne
   have hfac : IsLocalHom (Ideal.Quotient.factor (pow_one I).le) :=
     Ideal.Quotient.isLocalHom_factor _ hI_ne
   have hcomp : (Ideal.Quotient.factor (pow_one I).le).comp (evalₐ I 1).toRingHom =
@@ -200,10 +194,10 @@ variable {R S S' : Type*} [CommRing R] [CommRing S] [CommRing S']
 `S ⧸ J ^ n → S' ⧸ (J S') ^ n` for an ideal `J ≤ 𝔪_S` and every `n ≥ 1`, then `f` induces a
 bijection between the maximal-ideal-adic completions of `S` and `S'`. -/
 theorem mapₐ_maximalIdeal_bijective_of_quotientMap_pow_bijective (f : S →ₐ[R] S')
-    (hf : maximalIdeal S ≤ (maximalIdeal S').comap f) {J : Ideal S} (hJ : J ≤ maximalIdeal S)
-    (hbij : f.toRingHom.QuotientMapPowBijective J) :
-    Function.Bijective (mapₐ f hf) := by
-  refine mapₐ_bijective f hf fun n ↦ ?_
+    {J : Ideal S} (hJ : J ≤ maximalIdeal S) (hbij : f.toRingHom.QuotientMapPowBijective J) :
+    Function.Bijective (mapₐ f fun _ hx ↦
+      f.toRingHom.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij hx) := by
+  refine mapₐ_bijective f _ fun n ↦ ?_
   rcases n with _ | n
   · exact f.toRingHom.quotientMap_pow_zero_bijective _ _
   · exact f.toRingHom.quotientMap_maximalIdeal_pow_bijective
@@ -232,7 +226,7 @@ noncomputable def adicCompletionMaximalIdealRingEquivOfQuotientMap :
   (AlgEquiv.ofBijective
     (mapₐ f.toIntAlgHom (maximalIdeal_le_comap_toIntAlgHom f hJ hbij))
     (AdicCompletion.mapₐ_maximalIdeal_bijective_of_quotientMap_pow_bijective
-      f.toIntAlgHom (maximalIdeal_le_comap_toIntAlgHom f hJ hbij) hJ
+      f.toIntAlgHom hJ
       (fun n hn ↦ f.quotientMap_bijective_congr
         (RingHom.ext (RingHom.toIntAlgHom_apply f)).symm rfl rfl (hbij n hn)))).toRingEquiv
 

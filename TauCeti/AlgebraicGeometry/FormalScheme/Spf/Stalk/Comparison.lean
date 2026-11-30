@@ -247,10 +247,15 @@ theorem toStalk_bijective_of_isLocalRing [IsLocalRing A]
       (bijective_algebraMap_localization p hp)
     exact funext fun _ ↦ by simp [← IsScalarTower.algebraMap_apply]
   refine ⟨Function.Injective.of_comp hcomp_bij.1, fun s ↦ ?_⟩
-  obtain ⟨f, x, rfl⟩ := exists_completedAway_rep p s
-  have hf_unit : IsUnit f.elem := by rw [← notMem_maximalIdeal, ← hp]; exact f.notMem
-  obtain ⟨a, ha⟩ := (CompletedAway.algebraMap_bijective_of_isUnit hf_unit).2 x
-  exact ⟨a, (completedAwayToStalk_algebraMap p f a).symm.trans (by rw [ha])⟩
+  obtain ⟨U, hpU, t, rfl⟩ := (Spf A).presheaf.exists_germ_eq s
+  have hp' : (p : PrimeSpectrum A) = closedPoint A := PrimeSpectrum.ext hp
+  have hU : U = ⊤ := eq_top_iff.mpr fun (q : carrier A) _ ↦
+    ((subtype_specializes_iff q p).mpr <|
+      hp'.symm ▸ specializes_closedPoint (q : PrimeSpectrum A)).mem_open
+      U.isOpen hpU
+  subst hU
+  exact ⟨(topSectionsIso A).hom t, (toStalk_apply p _).trans <|
+    congrArg ((Spf A).presheaf.germ ⊤ p trivial) ((topSectionsIso A).hom_inv_id_apply t)⟩
 
 /-- For a complete local adic ring `A` at its closed point `p`, `A_𝔭 → 𝒪_{Spf A, p}` is
 bijective. -/

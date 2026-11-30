@@ -191,8 +191,7 @@ theorem map_maximalIdeal_stalkToCompletedAtPrime :
       maximalIdeal (CompletedAtPrime p) := by
   have := (Spf A).isLocalRing p
   rw [← map_maximalIdeal_localizationToStalk p, Ideal.map_map,
-    stalkToCompletedAtPrime_comp_localizationToStalk, ← Localization.AtPrime.map_eq_maximalIdeal,
-    Ideal.map_map, ← IsScalarTower.algebraMap_eq, maximalIdeal_completedAtPrime]
+    stalkToCompletedAtPrime_comp_localizationToStalk, map_maximalIdeal_completedAtPrime]
 
 /-- For a noetherian adic ring `A`, the map `O_{Spf A, p} → Â_𝔭` is faithfully flat. -/
 theorem faithfullyFlat_stalkToCompletedAtPrime [IsNoetherianRing A] :
@@ -480,11 +479,8 @@ theorem stalkQuotientEquivQuotientLocalization_mk_toStalk {J : Ideal A} (hJ : Is
       algebraMap (A ⧸ J) (Localization.AtPrime (p : PrimeSpectrum A).asIdeal ⧸
         J.map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)))
         (Ideal.Quotient.mk J a) := by
-    rw [RingEquiv.symm_apply_eq]
-    change Ideal.Quotient.mk _ (toStalk p a) =
-      localizationQuotientEquivStalkQuotient p hJ
-        (Ideal.Quotient.mk _ (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a))
-    rw [localizationQuotientEquivStalkQuotient_mk, localizationToStalk_algebraMap_eq_toStalk]
+    rw [RingEquiv.symm_apply_eq, Ideal.Quotient.algebraMap_quotient_map_quotient,
+      localizationQuotientEquivStalkQuotient_mk, localizationToStalk_algebraMap_eq_toStalk]
   rw [stalkQuotientEquivQuotientLocalization, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
     hsymm]
   exact (IsLocalization.algEquiv Q.primeCompl _ (Localization.AtPrime Q)).commutes
