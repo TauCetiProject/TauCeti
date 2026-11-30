@@ -284,24 +284,22 @@ private theorem quadraticGaussIntegral_comp_linearEquiv (g : (ι → K) ≃ₗ[K
   have hS : MeasurableSet S := (isOpen_valuationBox m).measurableSet
   have hgS : MeasurableSet (g '' S) := ((isCompact_valuationBox m).image
     (IsModuleTopology.continuous_of_linearMap (R := K) g.toLinearMap)).isClosed.measurableSet
-  have himg : ((valuationBox K ι m).map g.toAddMonoidHom : Set (ι → K)) = g '' S := rfl
+  have himg : ((valuationBox K ι m).map g.toAddMonoidHom : Set (ι → K)) = g '' S := by
+    simp [S, AddSubgroup.coe_map]
   have hind : (S.indicator fun x ↦ (ψ (Q.comp (g : (ι → K) →ₗ[K] (ι → K)) x) : ℂ)) =
       fun x ↦ (g '' S).indicator (fun y ↦ (ψ (Q y) : ℂ)) (g x) := by
     ext x
     by_cases hx : x ∈ S
-    · rw [indicator_of_mem hx, indicator_of_mem (mem_image_of_mem g hx)]
-      rfl
+    · rw [indicator_of_mem hx, indicator_of_mem (mem_image_of_mem g hx), QuadraticMap.comp_apply,
+        LinearEquiv.coe_coe]
     · rw [indicator_of_notMem hx, indicator_of_notMem (by rwa [g.injective.mem_set_image])]
   rw [quadraticGaussIntegral_def, ← coe_valuationBox, himg, ← integral_indicator hS,
     ← integral_indicator hgS, hind,
     Measure.integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField, Complex.real_smul]
 
-/-- **Invariance of the Weil index under linear changes of variables.** For a linear automorphism
-`g` of `K^ι`, the forms `Q ∘ g` and `Q` have the same Weil index: the Gauss integrals of `Q ∘ g`
-are `|det g|⁻¹` times integrals of `ψ ∘ Q` over the images of boxes, which are eventually the
-stable value, and the determinant of the polar form of `Q ∘ g` is `det g ^ 2 det B_Q`. -/
-theorem weilIndex_comp_linearEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) (g : (ι → K) ≃ₗ[K] (ι → K)) :
+/-- **Invariance of the Weil index under linear changes of variables.** For a continuous nontrivial
+`ψ`, a quadratic form `Q` on `K^ι` and a linear automorphism `g` of `K^ι`, `γ_ψ(Q ∘ g) = γ_ψ(Q)`. -/
+theorem weilIndex_comp_linearEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1) (g : (ι → K) ≃ₗ[K] (ι → K)) :
     ψ.weilIndex (Q.comp (g : (ι → K) →ₗ[K] (ι → K))) = ψ.weilIndex Q := by
   set g' : (ι → K) →ₗ[K] (ι → K) := g.toLinearMap
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
@@ -313,14 +311,18 @@ theorem weilIndex_comp_linearEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       LinearMap.det g' ^ 2 * A.det := by
     rw [hA', Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, LinearMap.det_toMatrix']
     ring
+  have hnd : ∀ Q₀ : QuadraticForm K (ι → K), (QuadraticMap.polarBilin Q₀).Nondegenerate ↔
+      (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q₀)).det ≠ 0 := fun _ ↦ by
+    rw [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
   have hg0 : LinearMap.det g' ≠ 0 := (LinearEquiv.isUnit_det' g).ne_zero
-  have hA0 : A.det ≠ 0 := by
-    rwa [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
+  by_cases hQ : (QuadraticMap.polarBilin Q).Nondegenerate
+  swap
+  · -- Both Gram determinants vanish, so both Weil indices are `0`.
+    rw [hnd, not_not] at hQ
+    simp [weilIndex_def, hdet, A, hQ]
   have hQ' : (QuadraticMap.polarBilin (Q.comp g')).Nondegenerate := by
-    refine LinearMap.BilinForm.nondegenerate_toMatrix'_iff.mp
-      (Matrix.nondegenerate_iff_det_ne_zero.mpr ?_)
-    rw [hdet]
-    exact mul_ne_zero (pow_ne_zero 2 hg0) hA0
+    rw [hnd, hdet]
+    exact mul_ne_zero (pow_ne_zero 2 hg0) ((hnd Q).mp hQ)
   obtain ⟨m₀, hm₀⟩ := exists_setIntegral_eq_quadraticGaussIntegral hψ h1 hQ
   obtain ⟨m₁, hm₁⟩ := exists_weilIndex_eq hψ h1 hQ
   obtain ⟨m₂, hm₂⟩ := exists_weilIndex_eq hψ h1 hQ'
@@ -336,21 +338,16 @@ theorem weilIndex_comp_linearEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     rw [AddSubgroup.coe_map]
     exact (isCompact_valuationBox m).image
       (IsModuleTopology.continuous_of_linearMap (R := K) g.toLinearMap)
-  have hG : ψ.quadraticGaussIntegral Q (min m₀ m₁) = ψ.quadraticGaussIntegral Q m₀ := by
-    rw [quadraticGaussIntegral_def, ← coe_valuationBox]
-    exact hm₀ _ (valuationBox_anti (min_le_left _ _)) (isCompact_valuationBox _)
   rw [hm₂ m (min_le_left _ _), quadraticGaussIntegral_comp_linearEquiv, hm₀ _ hbox hcpt,
-    hm₁ _ (min_le_right _ _), hG, hdet, map_mul, map_pow]
-  set a : ℝ := (normalizedAbsoluteValue K (LinearMap.det g') : ℝ)
-  have ha : 0 < a := by
-    simp only [a, NNRat.cast_pos]
-    exact (normalizedAbsoluteValue K).pos hg0
+    hm₁ _ (min_le_right m₀ m₁), quadraticGaussIntegral_def ψ Q (min m₀ m₁), ← coe_valuationBox,
+    hm₀ _ (valuationBox_anti (min_le_left _ _)) (isCompact_valuationBox _), hdet, map_mul, map_pow]
+  have ha : (normalizedAbsoluteValue K (LinearMap.det g') : ℂ) ≠ 0 := by
+    exact_mod_cast (normalizedAbsoluteValue K).pos hg0 |>.ne'
+  simp only [g', A] at ha ⊢
   push_cast
-  rw [Real.sqrt_mul (by positivity), Real.sqrt_sq ha.le]
-  have ha' : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
+  rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
   push_cast
   field_simp
-  exact mul_comm _ _
 
 omit [DecidableEq ι] in
 /-- Reindexing the coordinates does not change the quadratic Gauss integrals. -/
@@ -363,7 +360,12 @@ private theorem quadraticGaussIntegral_comp_funCongrLeft {ι' : Type*} [Fintype 
   have he : MeasurePreserving e (Measure.pi fun _ : ι ↦ ψ.selfDualMeasure)
       (Measure.pi fun _ : ι' ↦ ψ.selfDualMeasure) :=
     measurePreserving_arrowCongr' _ _ σ _ fun _ ↦ MeasurePreserving.id _
-  have he' : ∀ x : ι → K, e x = x ∘ σ.symm := fun _ ↦ rfl
+  have he' : ∀ x : ι → K, e x = x ∘ σ.symm := fun x ↦ by
+    ext i
+    simp [e, MeasurableEquiv.arrowCongr', ← MeasurableEquiv.coe_toEquiv]
+  have hr : ∀ x : ι → K, LinearEquiv.funCongrLeft K K σ.symm x = e x := fun x ↦ by
+    ext i
+    simp [he']
   have hpre : e ⁻¹' (Set.univ.pi fun _ : ι' ↦ {a : K | valuation K a ≤ uniformizer K ^ m}) =
       Set.univ.pi fun _ : ι ↦ {a : K | valuation K a ≤ uniformizer K ^ m} := by
     ext x
@@ -371,7 +373,7 @@ private theorem quadraticGaussIntegral_comp_funCongrLeft {ι' : Type*} [Fintype 
     exact (σ.forall_congr_left (p := fun i ↦ valuation K (x i) ≤ uniformizer K ^ m)).symm
   rw [quadraticGaussIntegral_def, quadraticGaussIntegral_def, ← hpre,
     ← he.setIntegral_preimage_emb e.measurableEmbedding]
-  rfl
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, hr]
 
 /-- **Invariance of the Weil index under reindexing.** Precomposing a quadratic form on `K^ι'` with
 the coordinate permutation `K^ι ≃ K^ι'` induced by `σ : ι ≃ ι'` does not change its Weil index. -/
@@ -393,11 +395,10 @@ theorem weilIndex_comp_funCongrLeft {ι' : Type*} [Fintype ι'] [DecidableEq ι'
   simp only [weilIndex_def, hA, Matrix.det_submatrix_equiv_self,
     quadraticGaussIntegral_comp_funCongrLeft]
 
-/-- **Isometric quadratic forms have equal Weil index.** For an isometry `Q ≃ Q'` between quadratic
-forms on `K^ι` and `K^ι'` with nondegenerate polar forms, `γ_ψ(Q) = γ_ψ(Q')`. -/
+/-- **Isometric quadratic forms have equal Weil index.** For a continuous nontrivial `ψ` and an
+isometry `Q ≃ Q'` between quadratic forms on `K^ι` and `K^ι'`, `γ_ψ(Q) = γ_ψ(Q')`. -/
 theorem weilIndex_eq_of_isometryEquiv {ι' : Type*} [Fintype ι'] [DecidableEq ι']
-    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {Q' : QuadraticForm K (ι' → K)}
-    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) (e : Q.IsometryEquiv Q') :
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {Q' : QuadraticForm K (ι' → K)} (e : Q.IsometryEquiv Q') :
     ψ.weilIndex Q = ψ.weilIndex Q' := by
   have hcard : Fintype.card ι = Fintype.card ι' := by
     simpa only [Module.finrank_fintype_fun_eq_card] using e.toLinearEquiv.finrank_eq
@@ -409,7 +410,7 @@ theorem weilIndex_eq_of_isometryEquiv {ι' : Type*} [Fintype ι'] [DecidableEq �
     ext x
     simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
     exact (e.symm.map_app (r x)).symm
-  rw [← weilIndex_comp_funCongrLeft σ Q', ← weilIndex_comp_linearEquiv hψ h1 hQ
+  rw [← weilIndex_comp_funCongrLeft σ Q', ← weilIndex_comp_linearEquiv hψ h1
     (r.trans e.symm.toLinearEquiv), ← hQr]
 
 end AddChar
