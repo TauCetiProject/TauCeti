@@ -24,16 +24,21 @@ Fibonacci and Sylvester terminates. If `r ≤ 1` and the remainder is not `0`, t
 denominator is larger than `c`, because `r - 1 / c < 1 / (c (c - 1))`.
 
 The statements are in terms of `⌈r⁻¹⌉₊`; no separate name is given to the greedy denominator.
+The facts that do not involve numerators and denominators (the greedy unit fraction is at most
+`r`, and the greedy denominators increase) are stated for a positive element of any linearly
+ordered field with a floor function; the statements about `m` and `n` are for rational numbers.
 
 ## Main results
 
-* `Rat.one_div_natCeil_inv_le`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`.
+* `TauCeti.one_div_natCeil_inv_le`: `1 / ⌈x⁻¹⌉₊ ≤ x` for `x > 0` in a linearly ordered field with a
+  floor function.
+* `TauCeti.two_le_natCeil_inv_iff`: for `x > 0`, `2 ≤ ⌈x⁻¹⌉₊ ↔ x < 1`.
 * `Rat.sub_one_div_natCeil_inv_eq`: `r - 1 / c = (m c - n) / (n c)`.
 * `Rat.num_mul_natCeil_inv_sub_den_eq_emod`: the unreduced numerator `m c - n` is `(-n) % m`.
 * `Rat.num_sub_one_div_natCeil_inv_lt`: the numerator of `r - 1 / c` is less than the numerator of
   `r`.
-* `Rat.natCeil_inv_lt_natCeil_inv_sub`: for `r ≤ 1` with positive remainder, the next greedy
-  denominator exceeds `c`.
+* `TauCeti.natCeil_inv_lt_natCeil_inv_sub`: for `x ≤ 1` with positive remainder, the next greedy
+  denominator exceeds `⌈x⁻¹⌉₊`.
 
 ## References
 
@@ -42,6 +47,71 @@ The statements are in terms of `⌈r⁻¹⌉₊`; no separate name is given to t
 -/
 
 public section
+
+namespace TauCeti
+
+/-! ### The greedy unit fraction in an ordered field -/
+
+section Field
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K] {x : K}
+
+/-- The greedy unit fraction does not exceed `x`: `1 / ⌈x⁻¹⌉₊ ≤ x` for `x > 0`. -/
+theorem one_div_natCeil_inv_le (hx : 0 < x) : 1 / (⌈x⁻¹⌉₊ : K) ≤ x := by
+  have hc : (0 : K) < ⌈x⁻¹⌉₊ := Nat.cast_pos.2 (Nat.ceil_pos.2 (inv_pos.2 hx))
+  rw [one_div_le hc hx, one_div]
+  exact Nat.le_ceil x⁻¹
+
+/-- The greedy remainder `x - 1 / ⌈x⁻¹⌉₊` is nonnegative for `x > 0`. -/
+theorem sub_one_div_natCeil_inv_nonneg (hx : 0 < x) : 0 ≤ x - 1 / (⌈x⁻¹⌉₊ : K) :=
+  sub_nonneg.2 (one_div_natCeil_inv_le hx)
+
+/-- For `x > 0`, the greedy denominator `⌈x⁻¹⌉₊` is at least `2` exactly when `x < 1`. -/
+theorem two_le_natCeil_inv_iff (hx : 0 < x) : 2 ≤ ⌈x⁻¹⌉₊ ↔ x < 1 := by
+  rw [Nat.succ_le_iff, Nat.lt_ceil, Nat.cast_one, one_lt_inv₀ hx]
+
+/-- **The greedy denominators increase.** If `x ≤ 1` and the greedy remainder
+`x - 1 / ⌈x⁻¹⌉₊` is positive, then its greedy denominator exceeds that of `x`. -/
+theorem natCeil_inv_lt_natCeil_inv_sub (hx1 : x ≤ 1) (h : 0 < x - 1 / (⌈x⁻¹⌉₊ : K)) :
+    ⌈x⁻¹⌉₊ < ⌈(x - 1 / (⌈x⁻¹⌉₊ : K))⁻¹⌉₊ := by
+  have hx : 0 < x := by
+    by_contra hx0
+    rw [Nat.ceil_eq_zero.2 (inv_nonpos.2 (not_lt.1 hx0)), Nat.cast_zero, div_zero,
+      sub_zero] at h
+    exact hx0 h
+  have hlt1 : x < 1 := by
+    refine lt_of_le_of_ne hx1 fun h1 ↦ ?_
+    rw [h1, inv_one, Nat.ceil_one, Nat.cast_one, div_one, sub_self] at h
+    exact lt_irrefl _ h
+  -- With `c = ⌈x⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`, and `c ≤ c (c - 1)`.
+  set c := ⌈x⁻¹⌉₊
+  have hc2 : (2 : K) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff hx).2 hlt1
+  have hcx : (c : K) - 1 < x⁻¹ := by
+    have := Nat.ceil_lt_add_one (inv_nonneg.2 hx.le)
+    linarith
+  have hxlt : x < 1 / ((c : K) - 1) := by
+    rw [lt_div_iff₀ (by linarith)]
+    have := mul_lt_mul_of_pos_left hcx hx
+    rwa [mul_inv_cancel₀ hx.ne'] at this
+  have hrem : x - 1 / (c : K) < 1 / ((c : K) * (c - 1)) := by
+    have hid : 1 / ((c : K) - 1) - 1 / c = 1 / (c * (c - 1)) := by
+      have h1 : (c : K) ≠ 0 := by linarith
+      have h2 : (c : K) - 1 ≠ 0 := by linarith
+      field_simp
+      ring
+    linarith
+  rw [Nat.lt_ceil]
+  have hpos : (0 : K) < c * (c - 1) := mul_pos (by linarith) (by linarith)
+  calc (c : K) ≤ c * (c - 1) := le_mul_of_one_le_right (by linarith) (by linarith)
+    _ < (x - 1 / (c : K))⁻¹ := by
+        rw [lt_inv_comm₀ hpos h, ← one_div]
+        exact hrem
+
+end Field
+
+end TauCeti
+
+/-! ### Numerators and denominators of the greedy remainder of a rational number -/
 
 namespace Rat
 
@@ -72,12 +142,6 @@ theorem num_mul_natCeil_inv_sub_den_mem_Ico (hr : 0 < r) :
       linarith
     exact_mod_cast this
 
-/-- The greedy unit fraction does not exceed `r`: `1 / ⌈r⁻¹⌉₊ ≤ r` for `r > 0`. -/
-theorem one_div_natCeil_inv_le (hr : 0 < r) : 1 / (⌈r⁻¹⌉₊ : ℚ) ≤ r := by
-  have hc : (0 : ℚ) < ⌈r⁻¹⌉₊ := Nat.cast_pos.2 (Nat.ceil_pos.2 (inv_pos.2 hr))
-  rw [one_div_le hc hr, one_div]
-  exact Nat.le_ceil r⁻¹
-
 /-- **The greedy remainder.** For `r = m / n > 0` in lowest terms and `c = ⌈r⁻¹⌉₊`,
 `r - 1 / c = (m c - n) / (n c)`. -/
 theorem sub_one_div_natCeil_inv_eq (hr : 0 < r) :
@@ -107,59 +171,12 @@ theorem num_sub_one_div_natCeil_inv_lt (hr : 0 < r) :
   rw [Rat.divInt_eq_div] at hdvd
   have hx : r - 1 / (⌈r⁻¹⌉₊ : ℚ) =
       ((r.num * (⌈r⁻¹⌉₊ : ℤ) - r.den : ℤ) : ℚ) / (((r.den : ℤ) * (⌈r⁻¹⌉₊ : ℤ) : ℤ) : ℚ) := by
-    rw [sub_one_div_natCeil_inv_eq r hr]
-    push_cast
-    rfl
+    rw [sub_one_div_natCeil_inv_eq r hr, Int.cast_mul, Int.cast_natCast, Int.cast_natCast]
   rcases h0.eq_or_lt with h0 | h0
   · rw [hx, ← h0, Int.cast_zero, zero_div, Rat.num_zero]
     exact Rat.num_pos.2 hr
   · rw [← hx] at hdvd
     exact (Int.le_of_dvd h0 hdvd).trans_lt h1
-
-/-- The greedy remainder is nonnegative. -/
-theorem sub_one_div_natCeil_inv_nonneg (hr : 0 < r) : 0 ≤ r - 1 / (⌈r⁻¹⌉₊ : ℚ) :=
-  sub_nonneg.2 (one_div_natCeil_inv_le r hr)
-
-/-- For `r > 0`, the greedy denominator `⌈r⁻¹⌉₊` is at least `2` exactly when `r < 1`. -/
-theorem two_le_natCeil_inv_iff (hr : 0 < r) : 2 ≤ ⌈r⁻¹⌉₊ ↔ r < 1 := by
-  rw [Nat.succ_le_iff, Nat.lt_ceil, Nat.cast_one, one_lt_inv₀ hr]
-
-/-- **The greedy denominators increase.** If `r ≤ 1` and the greedy remainder
-`r - 1 / ⌈r⁻¹⌉₊` is positive, then its greedy denominator exceeds that of `r`. -/
-theorem natCeil_inv_lt_natCeil_inv_sub (hr1 : r ≤ 1) (h : 0 < r - 1 / (⌈r⁻¹⌉₊ : ℚ)) :
-    ⌈r⁻¹⌉₊ < ⌈(r - 1 / (⌈r⁻¹⌉₊ : ℚ))⁻¹⌉₊ := by
-  have hr : 0 < r := by
-    by_contra hr0
-    rw [Nat.ceil_eq_zero.2 (inv_nonpos.2 (not_lt.1 hr0)), Nat.cast_zero, div_zero,
-      sub_zero] at h
-    exact hr0 h
-  have hlt1 : r < 1 := by
-    refine lt_of_le_of_ne hr1 fun h1 ↦ ?_
-    rw [h1, inv_one, Nat.ceil_one, Nat.cast_one, div_one, sub_self] at h
-    exact lt_irrefl _ h
-  -- With `c = ⌈r⁻¹⌉₊ ≥ 2`, the remainder is less than `1 / (c (c - 1))`, and `c ≤ c (c - 1)`.
-  set c := ⌈r⁻¹⌉₊
-  have hc2 : (2 : ℚ) ≤ c := by exact_mod_cast (two_le_natCeil_inv_iff r hr).2 hlt1
-  have hcr : (c : ℚ) - 1 < r⁻¹ := by
-    have := Nat.ceil_lt_add_one (inv_nonneg.2 hr.le)
-    linarith
-  have hrlt : r < 1 / ((c : ℚ) - 1) := by
-    rw [lt_div_iff₀ (by linarith)]
-    have := mul_lt_mul_of_pos_left hcr hr
-    rwa [mul_inv_cancel₀ hr.ne'] at this
-  have hx : r - 1 / (c : ℚ) < 1 / ((c : ℚ) * (c - 1)) := by
-    have hid : 1 / ((c : ℚ) - 1) - 1 / c = 1 / (c * (c - 1)) := by
-      have h1 : (c : ℚ) ≠ 0 := by linarith
-      have h2 : (c : ℚ) - 1 ≠ 0 := by linarith
-      field_simp
-      ring
-    linarith
-  rw [Nat.lt_ceil]
-  have hpos : (0 : ℚ) < c * (c - 1) := mul_pos (by linarith) (by linarith)
-  calc (c : ℚ) ≤ c * (c - 1) := le_mul_of_one_le_right (by linarith) (by linarith)
-    _ < (r - 1 / (c : ℚ))⁻¹ := by
-        rw [lt_inv_comm₀ hpos h, ← one_div]
-        exact hx
 
 /-! ### Examples -/
 
