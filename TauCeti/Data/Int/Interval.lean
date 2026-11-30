@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Finset.Max
 
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
@@ -72,6 +73,28 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
 theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
   rw [card_Icc]
   omega
+
+/-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
+elements. -/
+theorem cast_card_le_of_forall_sub_le {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ℤ) {d : R} (hd : -1 ≤ d)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : R) - m ≤ d) : (#s : R) ≤ d + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simpa using add_le_add_left hd 1
+  have hlo := s.isLeast_min' hs
+  have hhi := s.isGreatest_max' hs
+  have hcard := card_le_card (t := Icc (s.min' hs) (s.max' hs))
+    (fun n hn ↦ mem_Icc.mpr ⟨hlo.2 hn, hhi.2 hn⟩)
+  have hendpoints : s.min' hs ≤ s.max' hs + 1 := by
+    have := hlo.2 hhi.1
+    omega
+  have hcast : (#s : ℤ) ≤ (#(Icc (s.min' hs) (s.max' hs)) : ℤ) := by exact_mod_cast hcard
+  rw [card_Icc_of_le _ _ hendpoints] at hcast
+  have hspan := h _ hlo.1 _ hhi.1 (hlo.2 hhi.1)
+  calc
+    (#s : R) ≤ (s.max' hs : R) + 1 - s.min' hs := by exact_mod_cast hcast
+    _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
+    _ ≤ d + 1 := add_le_add_left hspan 1
 
 end Int
 
