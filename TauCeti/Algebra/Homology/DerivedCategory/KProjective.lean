@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.CategoryTheory.Linear.Conj
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 
+import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.Homotopy
 
 /-!
@@ -26,9 +27,8 @@ Over a commutative semiring `R`, the endomorphism and action-range APIs below ta
 `[(Qh (C := C)).Linear R]` for `homotopyToDerivedEndEquiv`, `homotopyToDerivedEndEquivQ`, and
 `homotopyToDerivedActionRangeEquiv`, `[(Q (C := C)).Linear R]` for `Q_mapEndAlgHom_surjective`,
 and both `[(Qh (C := C)).Linear R]` and `[(Q (C := C)).Linear R]` for
-`homotopyToDerivedActionRangeEquivQ` and the comparisons with direct descent through `Q`
-(`DerivedCategory.conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom` and
-`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom`). When `R` is
+`homotopyToDerivedActionRangeEquivQ` and the comparison with direct descent through `Q`
+(`CochainComplex.IsKProjective.homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom`). When `R` is
 a commutative ring, importing `Mathlib.Algebra.Homology.DerivedCategory.Linear` supplies the
 standard derived-category and localization linearity instances from `[Linear R C]`. Given these
 instances and a K-projective cochain complex `K`, the localization functor `Qh` induces `R`-algebra
@@ -57,24 +57,6 @@ public section
 open CategoryTheory DerivedCategory
 
 universe t' t w v u
-
-namespace DerivedCategory
-
-/-- Descending a chain-level endomorphism through `HomotopyCategory.quotient` and then
-`DerivedCategory.Qh` agrees with descending directly through `DerivedCategory.Q`, up to conjugation
-by `quotientCompQhIso`. -/
-theorem conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom (R : Type t) [CommSemiring R]
-    {C : Type u} [Category.{v} C] [Abelian C] [Linear R C] [HasDerivedCategory.{w} C]
-    [Linear R (DerivedCategory C)] [(Qh (C := C)).Linear R] [(Q (C := C)).Linear R]
-    (K : CochainComplex C ℤ) :
-    (((quotientCompQhIso C).app K).conjAlgEquiv R).toAlgHom.comp
-      ((Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)).comp
-        ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K)) =
-      Q.mapEndAlgHom R K := by
-  ext f
-  simp [Iso.conjAlgEquiv_apply, quotientCompQhIso_hom_naturality]
-
-end DerivedCategory
 
 namespace CochainComplex.IsKProjective
 
@@ -155,8 +137,9 @@ theorem homotopyToDerivedEndEquivQ_comp_quotient_mapEndAlgHom [(Qh (C := C)).Lin
         End ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) →ₐ[R] End (Q.obj K)).comp
         ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K) =
       Q.mapEndAlgHom R K := by
-  exact AlgHom.ext fun f ↦ End.ext (by
-    simp [homotopyToDerivedEndEquivQ, Iso.conjAlgEquiv_apply, quotientCompQhIso_hom_naturality])
+  rw [← conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom R K]
+  ext f
+  simp [homotopyToDerivedEndEquivQ]
 
 /-- For a K-projective cochain complex `K`, `Q` induces a surjective `R`-algebra homomorphism
 from chain endomorphisms to derived endomorphisms. -/

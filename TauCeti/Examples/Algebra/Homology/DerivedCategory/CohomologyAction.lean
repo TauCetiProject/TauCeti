@@ -102,8 +102,7 @@ private theorem singleFunctor_Z_algebraMap_injective :
   have h1 : (X.cohomologyAction ℤ (algebraMap ℤ (End X) a) 0).asHom =
       (X.cohomologyAction ℤ (algebraMap ℤ (End X) b) 0).asHom := by
     rw [hab]
-  rw [cohomologyAction_apply_asHom, cohomologyAction_apply_asHom, End.algebraMap_asHom,
-    End.algebraMap_asHom, Functor.map_zsmul, Functor.map_zsmul,
+  simp only [cohomologyAction_apply_asHom, End.algebraMap_asHom, Functor.map_zsmul,
     CategoryTheory.Functor.map_id] at h1
   have h2 := congrArg (fun g ↦ e.hom (g.hom (e.inv 1))) h1
   simpa [Iso.inv_hom_id_apply] using h2
@@ -254,31 +253,32 @@ private theorem zmod2_biprod_isGE_isLE : zmod2M.IsGE 0 ∧ zmod2M.IsLE 1 :=
       ((TStructure.t.le_iff_isLE _ 1).mpr (TStructure.t.isLE_of_le _ 0 1 (by omega)))
       ((TStructure.t.le_iff_isLE _ 1).mpr inferInstance)⟩
 
-private theorem zmod2_two_smul_id_eq_zero :
-    (2 : ℤ) • (1 : End zmod2M) = 0 ∧ (2 : ℤ) • zmod2Ext1Map = 0 ∧
-      (2 : ℤ) • 𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 ∧
-      𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) ≠ 0 := by
+private theorem single_zmod2_two_smul_id (n : ℤ) :
+    (2 : ℤ) • 𝟙 ((singleFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
   have h2F₂ : (2 : ℤ) • 𝟙 (ModuleCat.of ℤ (ZMod 2)) = 0 := by
     ext (a : ZMod 2); fin_cases a <;> decide
-  have h2s : ∀ n : ℤ,
-      (2 : ℤ) • 𝟙 ((singleFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
-    intro n
-    rw [← (singleFunctor (ModuleCat.{0} ℤ) n).map_id,
-      ← (singleFunctor (ModuleCat.{0} ℤ) n).map_zsmul, h2F₂, Functor.map_zero]
-  have hcomp : ∀ {X Y : DerivedCategory (ModuleCat.{0} ℤ)} (f : X ⟶ Y),
-      (2 : ℤ) • 𝟙 X = 0 → (2 : ℤ) • f = 0 := fun f h ↦ by
-    rw [← Category.id_comp f, ← Preadditive.zsmul_comp, h, zero_comp]
-  refine ⟨?_, ?_, h2s 0, ?_⟩
-  · apply End.ext
-    rw [End.smul_asHom, End.one_asHom, End.zero_asHom]
-    apply biprod.hom_ext'
-    · simpa [Preadditive.comp_zsmul] using hcomp biprod.inl (h2s 0)
-    · simpa [Preadditive.comp_zsmul] using hcomp biprod.inr (h2s 1)
-  · exact hcomp zmod2Ext1Map (h2s 1)
-  · intro h
-    have hF₂ : 𝟙 (ModuleCat.of ℤ (ZMod 2)) = 0 :=
-      (singleFunctor (ModuleCat.{0} ℤ) 0).map_injective (by simpa using h)
-    exact (by decide : (1 : ZMod 2) ≠ 0) (congrArg (fun f : ModuleCat.of ℤ (ZMod 2) ⟶ _ ↦ f 1) hF₂)
+  rw [← (singleFunctor (ModuleCat.{0} ℤ) n).map_id,
+    ← (singleFunctor (ModuleCat.{0} ℤ) n).map_zsmul, h2F₂, Functor.map_zero]
+
+private theorem zmod2M_two_smul_one : (2 : ℤ) • (1 : End zmod2M) = 0 := by
+  apply End.ext
+  rw [End.smul_asHom, End.one_asHom, End.zero_asHom]
+  apply biprod.hom_ext'
+  · simpa [Preadditive.comp_zsmul, Preadditive.zsmul_comp] using
+      congrArg (· ≫ biprod.inl) (single_zmod2_two_smul_id 0)
+  · simpa [Preadditive.comp_zsmul, Preadditive.zsmul_comp] using
+      congrArg (· ≫ biprod.inr) (single_zmod2_two_smul_id 1)
+
+private theorem zmod2Ext1Map_two_smul : (2 : ℤ) • zmod2Ext1Map = 0 := by
+  rw [← Category.id_comp zmod2Ext1Map, ← Preadditive.zsmul_comp,
+    single_zmod2_two_smul_id 1, zero_comp]
+
+private theorem single_zmod2_id_ne_zero :
+    𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) ≠ 0 := by
+  intro h
+  have hF₂ : 𝟙 (ModuleCat.of ℤ (ZMod 2)) = 0 :=
+    (singleFunctor (ModuleCat.{0} ℤ) 0).map_injective (by simpa using h)
+  exact (by decide : (1 : ZMod 2) ≠ 0) (congrArg (fun f : ModuleCat.of ℤ (ZMod 2) ⟶ _ ↦ f 1) hF₂)
 
 private theorem zmod2_ghost_sq : zmod2Ghost ^ 2 = 0 :=
   End.ext (by simp [sq, Category.assoc])
@@ -290,97 +290,96 @@ private theorem zmod2Action_apply (p : Polynomial ℤ) :
     PowerSeries.aeval_trunc, Finset.sum_range_succ, Finset.sum_range_one]
   simp [Polynomial.coeff_coe]
 
+private theorem zmod2Action_two : zmod2Action 2 = 0 := by
+  rw [map_ofNat]
+  simpa [zsmul_one] using zmod2M_two_smul_one
+
 private theorem zmod2_addOrderOf_id :
     addOrderOf (𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2)))) = 2 := by
-  have ⟨_, _, h2s0, hid0⟩ := zmod2_two_smul_id_eq_zero
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact addOrderOf_eq_prime (by simpa [← natCast_zsmul] using h2s0) hid0
+  exact addOrderOf_eq_prime (by simpa [← natCast_zsmul] using single_zmod2_two_smul_id 0)
+    single_zmod2_id_ne_zero
 
 private theorem zmod2_two_dvd_of_zsmul_id_eq_zero {m : ℤ}
     (hm : m • 𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0) :
     (2 : ℤ) ∣ m := by
   simpa [zmod2_addOrderOf_id] using addOrderOf_dvd_iff_zsmul_eq_zero.mpr hm
 
+private theorem mem_span_two_X_pow_of_two_dvd_coeff (k : ℕ) {p : Polynomial ℤ}
+    (hp : ∀ d < k, (2 : ℤ) ∣ p.coeff d) :
+    p ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ k} := by
+  let a : Polynomial ℤ := ∑ d ∈ Finset.range k, Polynomial.C (p.coeff d / 2) * Polynomial.X ^ d
+  have hdvd : Polynomial.X ^ k ∣ p - 2 * a := by
+    rw [Polynomial.X_pow_dvd_iff]
+    intro d hd
+    have h2mul : (2 : Polynomial ℤ) * a = Polynomial.C (2 : ℤ) * a := by norm_num
+    have ha : a.coeff d = p.coeff d / 2 := by
+      dsimp only [a]
+      rw [← Polynomial.lcoeff_apply, map_sum]
+      simp [Polynomial.lcoeff_apply, hd]
+    rw [Polynomial.coeff_sub, h2mul, Polynomial.coeff_C_mul, ha, Int.mul_ediv_cancel' (hp d hd),
+      sub_self]
+  obtain ⟨b, hb⟩ := hdvd
+  exact Ideal.mem_span_pair.mpr ⟨a, b, by rw [mul_comm a 2, mul_comm b, ← hb]; ring⟩
+
 private theorem zmod2_ghost_ker :
     RingHom.ker zmod2Action = Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} := by
-  have ⟨h2M, h2δ, _, _⟩ := zmod2_two_smul_id_eq_zero
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hordδ : addOrderOf zmod2Ext1Map = 2 :=
-    addOrderOf_eq_prime (by simpa [← natCast_zsmul] using h2δ) zmod2Ext1Map_ne_zero
-  refine le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.mpr ?_)
-  · have hp0 : (p.coeff 0 : ℤ) • (1 : End zmod2M) + (p.coeff 1 : ℤ) • zmod2Ghost = 0 := by
-      rwa [← zmod2Action_apply]
-    obtain ⟨k₀, hk₀⟩ : (2 : ℤ) ∣ p.coeff 0 := by
-      have hcomp := congrArg (fun g : End zmod2M ↦ biprod.inl ≫ g.asHom ≫ biprod.fst) hp0
-      have h0 : (p.coeff 0 : ℤ) •
-          𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
-        simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
-          Category.assoc] using hcomp
-      exact zmod2_two_dvd_of_zsmul_id_eq_zero h0
-    obtain ⟨k₁, hk₁⟩ : (2 : ℤ) ∣ p.coeff 1 := by
-      have hcomp := congrArg (fun g : End zmod2M ↦ biprod.inr ≫ g.asHom ≫ biprod.fst) hp0
-      have h1 : (p.coeff 1 : ℤ) • zmod2Ext1Map = 0 := by
-        simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
-          Category.assoc] using hcomp
-      simpa [hordδ] using (addOrderOf_dvd_iff_zsmul_eq_zero).mpr h1
-    let a : Polynomial ℤ := Polynomial.C k₀ + Polynomial.C k₁ * Polynomial.X
-    have hdvd : Polynomial.X ^ 2 ∣ p - 2 * a := by
-      rw [Polynomial.X_pow_dvd_iff]
-      intro d hd
-      rcases d with _ | _ | d
-      · simp [a, hk₀, two_mul]
-      · simp [a, hk₁, -eq_intCast]
-      · omega
-    obtain ⟨b, hb⟩ := hdvd
-    exact Ideal.mem_span_pair.mpr ⟨a, b, by rw [mul_comm a 2, mul_comm b, ← hb]; ring⟩
-  · intro p hp
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-    rcases hp with rfl | rfl
-    · rw [SetLike.mem_coe, RingHom.mem_ker, map_ofNat]
-      simpa [zsmul_one] using h2M
-    · simp [RingHom.mem_ker, zmod2_ghost_sq]
+    addOrderOf_eq_prime (by simpa [← natCast_zsmul] using zmod2Ext1Map_two_smul)
+      zmod2Ext1Map_ne_zero
+  refine le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.mpr
+    (Set.pair_subset zmod2Action_two (by simp [RingHom.mem_ker, zmod2_ghost_sq])))
+  have hp0 : (p.coeff 0 : ℤ) • (1 : End zmod2M) + (p.coeff 1 : ℤ) • zmod2Ghost = 0 := by
+    rwa [← zmod2Action_apply]
+  have hdvd0 : (2 : ℤ) ∣ p.coeff 0 := by
+    have hcomp := congrArg (fun g : End zmod2M ↦ biprod.inl ≫ g.asHom ≫ biprod.fst) hp0
+    have h0 : (p.coeff 0 : ℤ) •
+        𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
+      simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
+        Category.assoc] using hcomp
+    exact zmod2_two_dvd_of_zsmul_id_eq_zero h0
+  have hdvd1 : (2 : ℤ) ∣ p.coeff 1 := by
+    have hcomp := congrArg (fun g : End zmod2M ↦ biprod.inr ≫ g.asHom ≫ biprod.fst) hp0
+    have h1 : (p.coeff 1 : ℤ) • zmod2Ext1Map = 0 := by
+      simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
+        Category.assoc] using hcomp
+    simpa [hordδ] using (addOrderOf_dvd_iff_zsmul_eq_zero).mpr h1
+  exact mem_span_two_X_pow_of_two_dvd_coeff 2 fun d hd ↦ by
+    rcases d with _ | _ | d
+    · exact hdvd0
+    · exact hdvd1
+    · omega
 
 private theorem zmod2_action_ghost_ker :
     zmod2Ghost.IsGhost ∧
       actionGhostKer zmod2Action = Ideal.span {(2 : Polynomial ℤ), Polynomial.X} := by
-  have ⟨h2M, _, _, _⟩ := zmod2_two_smul_id_eq_zero
   have hghostx : zmod2Ghost.IsGhost := End.isGhost_iff.mpr fun i ↦ by
     have hδi : (homologyFunctor (ModuleCat.{0} ℤ) i).map zmod2Ext1Map = 0 := by
       rcases lt_or_ge i 1 with hlt | hge'
       · exact (isZero_of_isGE _ 1 i hlt).eq_of_src _ _
       · exact (isZero_of_isLE _ 0 i (by omega)).eq_of_tgt _ _
     simp [hδi]
-  refine ⟨hghostx, le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.mpr ?_)⟩
-  · have hp0 : zmod2M.cohomologyAction ℤ (zmod2Action p) = 0 :=
-      (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp (mem_actionGhostKer_iff.mp hp)
-    have hcohx : zmod2M.cohomologyAction ℤ zmod2Ghost = 0 :=
-      (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp hghostx
-    have h0 : (p.coeff 0 : ℤ) •
-        𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
-      rw [zmod2Action_apply] at hp0
-      have hcomp := congrArg (fun g ↦ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.inl ≫
-        (g 0).asHom ≫ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.fst) hp0
-      rw [← homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE _ 0]
-      simpa [hcohx, End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
-        ← Functor.map_comp] using hcomp
-    obtain ⟨k₀, hk₀⟩ : (2 : ℤ) ∣ p.coeff 0 := zmod2_two_dvd_of_zsmul_id_eq_zero h0
-    have hdvd : Polynomial.X ∣ p - 2 * Polynomial.C k₀ := by
-      rw [← pow_one Polynomial.X, Polynomial.X_pow_dvd_iff]
-      intro d hd
-      rcases d with _ | d
-      · simp [hk₀, two_mul]
-      · omega
-    obtain ⟨b, hb⟩ := hdvd
-    exact Ideal.mem_span_pair.mpr
-      ⟨Polynomial.C k₀, b, by rw [mul_comm (Polynomial.C k₀) 2, mul_comm b, ← hb]; ring⟩
-  · intro p hp
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-    rcases hp with rfl | rfl
-    · rw [SetLike.mem_coe, mem_actionGhostKer_iff]
-      have h2 : zmod2Action 2 = 0 := by rw [map_ofNat]; simpa [zsmul_one] using h2M
-      rw [h2]
-      exact End.isGhost_zero
-    · simpa [mem_actionGhostKer_iff] using hghostx
+  refine ⟨hghostx, le_antisymm (fun p hp ↦ ?_) (Ideal.span_le.mpr
+    (Set.pair_subset (by simp [mem_actionGhostKer_iff, zmod2Action_two])
+      (mem_actionGhostKer_iff.mpr (by simpa using hghostx))))⟩
+  have hp0 : zmod2M.cohomologyAction ℤ (zmod2Action p) = 0 :=
+    (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp (mem_actionGhostKer_iff.mp hp)
+  have hcohx : zmod2M.cohomologyAction ℤ zmod2Ghost = 0 :=
+    (End.isGhost_iff_cohomologyAction_eq_zero ℤ).mp hghostx
+  have h0 : (p.coeff 0 : ℤ) •
+      𝟙 ((singleFunctor (ModuleCat.{0} ℤ) 0).obj (ModuleCat.of ℤ (ZMod 2))) = 0 := by
+    rw [zmod2Action_apply] at hp0
+    have hcomp := congrArg (fun g ↦ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.inl ≫
+      (g 0).asHom ≫ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.fst) hp0
+    rw [← homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE _ 0]
+    simpa [hcohx, End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
+      ← Functor.map_comp] using hcomp
+  have hdvd0 : (2 : ℤ) ∣ p.coeff 0 := zmod2_two_dvd_of_zsmul_id_eq_zero h0
+  simpa using mem_span_two_X_pow_of_two_dvd_coeff 1 fun d hd ↦ by
+    rcases d with _ | d
+    · exact hdvd0
+    · omega
 
 /-- There exists an object `X` in `DerivedCategory (ModuleCat ℤ)` concentrated in `[0, 1]` and an
 algebra action `α : Polynomial ℤ →ₐ[ℤ] End X` whose image ghost ideal is nonzero and square-zero,
@@ -402,7 +401,6 @@ theorem exists_nonzero_sq_zero_ghost :
       α.imageGhostIdealQuotientEquivCohomologyImage
         (Ideal.Quotient.mk _ (α.rangeRestrict 1)) ≠ 0 := by
   have ⟨hge, hle⟩ := zmod2_biprod_isGE_isLE
-  have ⟨_, _, _, hid0⟩ := zmod2_two_smul_id_eq_zero
   have ⟨hghostx, hghostker⟩ := zmod2_action_ghost_ker
   have hUR : biprod.inr ≫ zmod2Ghost.asHom ≫ biprod.fst = zmod2Ext1Map := by
     simp [Category.assoc]
@@ -420,7 +418,7 @@ theorem exists_nonzero_sq_zero_ghost :
       have := congrArg (fun f ↦ (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.inl ≫ f ≫
         (homologyFunctor (ModuleCat.{0} ℤ) 0).map biprod.fst) (End.isGhost_iff.mp h1g 0)
       simpa [Category.id_comp, ← Functor.map_comp] using this
-    exact hid0 ((homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE _ 0).mp hidH)
+    exact single_zmod2_id_ne_zero ((homologyFunctor_map_eq_zero_iff_of_isLE_of_isGE _ 0).mp hidH)
   exact ⟨zmod2M, zmod2Action, zmod2Ghost, hge, hle, Polynomial.aeval_X zmod2Ghost,
     hxne, zmod2_ghost_sq, hcohx,
     mem_ghostIdeal_iff.mpr hghostx, zmod2_ghost_ker, hghostker, by simpa using hghostx,

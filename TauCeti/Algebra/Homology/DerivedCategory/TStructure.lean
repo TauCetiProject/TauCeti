@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
 
@@ -27,6 +29,11 @@ objects.
   the map `X ⟶ τ_{≥n} X` induces an isomorphism on `Hᵠ` for `n ≤ q`
   (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
   All follow from the long exact cohomology sequence of the truncation triangle.
+* Any isomorphism-closed `ObjectProperty C` (containing zero when all degrees are included)
+  passes from `Hⁱ(X)` to `Hⁱ(τ_{≤ n} X)` and `Hⁱ(τ_{≥ n} X)`
+  (`DerivedCategory.prop_homology_truncLE_obj`, `DerivedCategory.prop_homology_truncGE_obj`),
+  yielding an amplitude induction principle for bounded objects whose cohomology lies in `Q`
+  (`DerivedCategory.induction_of_isGE_of_isLE_of_prop_homology`).
 * An object `Y` that is both `≥ q` and `≤ q` is isomorphic to its cohomology `Hᵠ(Y)` placed in
   degree `q` (`DerivedCategory.isoSingleFunctorHomology`), by an isomorphism which induces the
   canonical one on `Hᵠ` (`DerivedCategory.homologyFunctor_map_isoSingleFunctorHomology_hom`).
@@ -47,9 +54,10 @@ objects.
   dually, when `Y.IsGE a₀` and `H^{a₀}(f) = 0`, `f` factors through `X ⟶ τ_{≥ a₁} X`
   (`a₀ + 1 = a₁`).
 
-The isomorphism lemmas allow degreewise finiteness of cohomology to pass to truncations
-(`TauCeti.Algebra.Homology.DerivedCategory.FiniteHom`), while the factorization lemmas drive
-ghost-nilpotence inductions (`TauCeti.Algebra.Homology.DerivedCategory.CohomologyAction`).
+The isomorphism lemmas and induction principle allow degreewise finiteness of cohomology to pass
+to truncations and yield Hom finiteness (`TauCeti.Algebra.Homology.DerivedCategory.FiniteHom`),
+while the factorization lemmas drive ghost-nilpotence inductions
+(`TauCeti.Algebra.Homology.DerivedCategory.CohomologyAction`).
 
 ## References
 
@@ -312,5 +320,80 @@ theorem exists_truncGEπ_comp_of_isGE_of_homologyFunctor_map_eq_zero {X Y : Deri
   obtain ⟨g, hg⟩ := Triangle.yoneda_exact₂ _
     (TStructure.t.triangleLEGE_distinguished a₀ a₁ ha X) f hcomp
   exact ⟨g, hg.symm⟩
+
+section ObjectProperty
+
+/-- If `Q : ObjectProperty C` is closed under isomorphisms and holds for `H^i(X)` with `i ≤ n`,
+then `Q` holds for `H^i(τ_{≤ n} X)`. -/
+lemma prop_homology_truncLE_obj_of_le (Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
+    (X : DerivedCategory C) {n i : ℤ} (hi : i ≤ n) (hX : Q ((homologyFunctor C i).obj X)) :
+    Q ((homologyFunctor C i).obj ((TStructure.t.truncLE n).obj X)) := by
+  have := isIso_homologyFunctor_map_truncLEι_app X hi
+  exact Q.prop_of_iso
+    (asIso ((homologyFunctor C i).map ((TStructure.t.truncLEι n).app X))).symm hX
+
+/-- If `Q : ObjectProperty C` is closed under isomorphisms and contains zero, and `Q` holds for
+`H^i(X)`, then `Q` holds for `H^i(τ_{≤ n} X)`. -/
+lemma prop_homology_truncLE_obj (Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
+    [Q.ContainsZero] (X : DerivedCategory C) (n i : ℤ) (hX : Q ((homologyFunctor C i).obj X)) :
+    Q ((homologyFunctor C i).obj ((TStructure.t.truncLE n).obj X)) := by
+  by_cases hi : i ≤ n
+  · exact prop_homology_truncLE_obj_of_le Q X hi hX
+  · exact Q.prop_of_isZero (isZero_of_isLE ((TStructure.t.truncLE n).obj X) n i (by omega))
+
+/-- If `Q : ObjectProperty C` is closed under isomorphisms and holds for `H^i(X)` with `n ≤ i`,
+then `Q` holds for `H^i(τ_{≥ n} X)`. -/
+lemma prop_homology_truncGE_obj_of_le (Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
+    (X : DerivedCategory C) {n i : ℤ} (hi : n ≤ i) (hX : Q ((homologyFunctor C i).obj X)) :
+    Q ((homologyFunctor C i).obj ((TStructure.t.truncGE n).obj X)) := by
+  have := isIso_homologyFunctor_map_truncGEπ_app X hi
+  exact Q.prop_of_isIso ((homologyFunctor C i).map ((TStructure.t.truncGEπ n).app X)) hX
+
+/-- If `Q : ObjectProperty C` is closed under isomorphisms and contains zero, and `Q` holds for
+`H^i(X)`, then `Q` holds for `H^i(τ_{≥ n} X)`. -/
+lemma prop_homology_truncGE_obj (Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
+    [Q.ContainsZero] (X : DerivedCategory C) (n i : ℤ) (hX : Q ((homologyFunctor C i).obj X)) :
+    Q ((homologyFunctor C i).obj ((TStructure.t.truncGE n).obj X)) := by
+  by_cases hi : n ≤ i
+  · exact prop_homology_truncGE_obj_of_le Q X hi hX
+  · exact Q.prop_of_isZero (isZero_of_isGE ((TStructure.t.truncGE n).obj X) n i (by omega))
+
+/-- Amplitude induction for bounded objects in `DerivedCategory C` with cohomology in an
+isomorphism-closed property `Q : ObjectProperty C`: to prove `P X` for every `X` concentrated in
+`[a, b]` with `Q (H^i(X))` for `a ≤ i ≤ b`, it suffices to prove `P` for single-degree objects with
+`H^n(X)` in `Q`, for zero objects, and across the truncation step `(τ_{≤ b₀} X, τ_{≥ b₁} X)` with
+`b₀ + 1 = b₁`. -/
+theorem induction_of_isGE_of_isLE_of_prop_homology (Q : ObjectProperty C)
+    [Q.IsClosedUnderIsomorphisms] (P : DerivedCategory C → Prop)
+    (hsingle : ∀ (X : DerivedCategory C) (n : ℤ) [X.IsGE n] [X.IsLE n],
+      Q ((homologyFunctor C n).obj X) → P X)
+    (hzero : ∀ X, IsZero X → P X)
+    (htri : ∀ (X : DerivedCategory C) (b₀ b₁ : ℤ), b₀ + 1 = b₁ →
+      P ((TStructure.t.truncLE b₀).obj X) → P ((TStructure.t.truncGE b₁).obj X) → P X)
+    (X : DerivedCategory C) (a b : ℤ) [X.IsGE a] [X.IsLE b]
+    (hX : ∀ i, a ≤ i → i ≤ b → Q ((homologyFunctor C i).obj X)) :
+    P X := by
+  suffices h : ∀ (k : ℕ) (X : DerivedCategory C) (a b : ℤ), b - a ≤ k → [X.IsGE a] → [X.IsLE b] →
+      (∀ i, a ≤ i → i ≤ b → Q ((homologyFunctor C i).obj X)) → P X from
+    h (b - a).toNat X a b (by omega) hX
+  intro k
+  induction k with
+  | zero =>
+    intro X a b hk _ _ hX
+    by_cases hab : a = b
+    · subst hab
+      exact hsingle X a (hX a le_rfl le_rfl)
+    · exact hzero X (TStructure.t.isZero X b a (by omega))
+  | succ k ih =>
+    intro X a b hk _ _ hX
+    by_cases hk' : b - a ≤ k
+    · exact ih X a b hk' hX
+    · refine htri X (b - 1) b (by omega) ?_ ?_
+      · exact ih _ a (b - 1) (by omega) fun i hia hib ↦
+          prop_homology_truncLE_obj_of_le Q X hib (hX i hia (by omega))
+      · exact ih _ b b (by omega) fun i hib₁ hib₂ ↦
+          prop_homology_truncGE_obj_of_le Q X hib₁ (hX i (by omega) hib₂)
+
+end ObjectProperty
 
 end DerivedCategory

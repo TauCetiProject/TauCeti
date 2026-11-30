@@ -61,35 +61,30 @@ section TruncFinite
 
 variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
+private def moduleFiniteProperty (A : Type u) [Ring A] : ObjectProperty (ModuleCat.{v} A) :=
+  fun M ↦ Module.Finite A M
+
+private instance (A : Type u) [Ring A] :
+    (moduleFiniteProperty.{v} A).IsClosedUnderIsomorphisms where
+  of_iso e h := letI : Module.Finite A _ := h; Module.Finite.equiv e.toLinearEquiv
+
+private instance (A : Type u) [Ring A] : (moduleFiniteProperty.{v} A).ContainsZero where
+  exists_zero := ⟨ModuleCat.of A PUnit, ModuleCat.isZero_iff_subsingleton.mpr inferInstance,
+    show Module.Finite A PUnit from inferInstance⟩
+
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≤ n} X)` (for `i > n` it is zero). -/
 theorem moduleFinite_homology_truncLE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
     [Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)] :
     Module.Finite A
-      ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncLE n).obj X)) := by
-  by_cases hi : i ≤ n
-  · have : IsIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncLEι n).app X)) :=
-      isIso_homologyFunctor_map_truncLEι_app X hi
-    let e : (homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncLE n).obj X) ≅
-        (homologyFunctor (ModuleCat.{v} A) i).obj X :=
-      asIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncLEι n).app X))
-    exact Module.Finite.equiv e.symm.toLinearEquiv
-  · exact ModuleCat.moduleFinite_of_isZero
-      (isZero_of_isLE ((TStructure.t.truncLE n).obj X) n i (by omega))
+      ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncLE n).obj X)) :=
+  prop_homology_truncLE_obj (moduleFiniteProperty A) X n i ‹_›
 
 /-- If `H^i(X)` is a finite `A`-module, then so is `H^i(τ_{≥ n} X)` (for `i < n` it is zero). -/
 theorem moduleFinite_homology_truncGE_obj (X : DerivedCategory (ModuleCat.{v} A)) (n i : ℤ)
     [Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)] :
     Module.Finite A
-      ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncGE n).obj X)) := by
-  by_cases hi : n ≤ i
-  · have : IsIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncGEπ n).app X)) :=
-      isIso_homologyFunctor_map_truncGEπ_app X hi
-    let e : (homologyFunctor (ModuleCat.{v} A) i).obj X ≅
-        (homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncGE n).obj X) :=
-      asIso ((homologyFunctor (ModuleCat.{v} A) i).map ((TStructure.t.truncGEπ n).app X))
-    exact Module.Finite.equiv e.toLinearEquiv
-  · exact ModuleCat.moduleFinite_of_isZero
-      (isZero_of_isGE ((TStructure.t.truncGE n).obj X) n i (by omega))
+      ((homologyFunctor (ModuleCat.{v} A) i).obj ((TStructure.t.truncGE n).obj X)) :=
+  prop_homology_truncGE_obj (moduleFiniteProperty A) X n i ‹_›
 
 /-- Amplitude induction for bounded objects in `DerivedCategory (ModuleCat.{v} A)` with degreewise
 finite cohomology: to prove `P X` for every `X` concentrated in `[a, b]` with finite cohomology on
@@ -105,31 +100,8 @@ theorem induction_of_isGE_of_isLE_of_moduleFinite_homology
     (X : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ) [X.IsGE a] [X.IsLE b]
     (hX : ∀ i, a ≤ i → i ≤ b →
       Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) :
-    P X := by
-  suffices h : ∀ (k : ℕ) (X : DerivedCategory (ModuleCat.{v} A)) (a b : ℤ),
-      b - a ≤ k → [X.IsGE a] → [X.IsLE b] →
-      (∀ i, a ≤ i → i ≤ b → Module.Finite A ((homologyFunctor (ModuleCat.{v} A) i).obj X)) →
-      P X from
-    h (b - a).toNat X a b (by omega) hX
-  intro k
-  induction k with
-  | zero =>
-    intro X a b hk _ _ hX
-    by_cases hab : a = b
-    · subst hab
-      exact hsingle X a (hX a le_rfl le_rfl)
-    · exact hzero X (TStructure.t.isZero X b a (by omega))
-  | succ k ih =>
-    intro X a b hk _ _ hX
-    by_cases hk' : b - a ≤ k
-    · exact ih X a b hk' hX
-    · refine htri X (b - 1) b (by omega) ?_ ?_
-      · exact ih _ a (b - 1) (by omega) fun i hia hib ↦
-          have := hX i hia (by omega)
-          moduleFinite_homology_truncLE_obj X (b - 1) i
-      · exact ih _ b b (by omega) fun i hib₁ hib₂ ↦
-          have := hX i (by omega) hib₂
-          moduleFinite_homology_truncGE_obj X b i
+    P X :=
+  induction_of_isGE_of_isLE_of_prop_homology (moduleFiniteProperty A) P hsingle hzero htri X a b hX
 
 end TruncFinite
 
@@ -182,6 +154,34 @@ private theorem moduleFinite_hom_of_isGE_of_isLE_single_single
   exact Module.Finite.equiv
     (Linear.homCongr A (isoSingleFunctorHomology M a) (isoSingleFunctorHomology N c)).symm
 
+omit [Small.{v} A] in
+private theorem moduleFinite_hom_of_truncLE_of_truncGE_right
+    (Z Y : DerivedCategory (ModuleCat.{v} A)) (b₀ b₁ : ℤ) (hb : b₀ + 1 = b₁)
+    (h₁ : Module.Finite A (Z ⟶ (TStructure.t.truncLE b₀).obj Y))
+    (h₃ : Module.Finite A (Z ⟶ (TStructure.t.truncGE b₁).obj Y)) :
+    Module.Finite A (Z ⟶ Y) := by
+  let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj Y
+  have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
+    TStructure.t.triangleLEGE_distinguished b₀ b₁ hb Y
+  rw [← TStructure.t.triangleLEGE_obj_obj₁ b₀ b₁ hb Y] at h₁
+  rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb Y] at h₃
+  have : IsNoetherian A (Z ⟶ T.obj₃) := isNoetherian_of_isNoetherianRing_of_finite A _
+  exact T.moduleFinite_hom_of_distTriang_right hT Z
+
+omit [Small.{v} A] in
+private theorem moduleFinite_hom_of_truncLE_of_truncGE_left
+    (X Z : DerivedCategory (ModuleCat.{v} A)) (b₀ b₁ : ℤ) (hb : b₀ + 1 = b₁)
+    (h₁ : Module.Finite A ((TStructure.t.truncLE b₀).obj X ⟶ Z))
+    (h₃ : Module.Finite A ((TStructure.t.truncGE b₁).obj X ⟶ Z)) :
+    Module.Finite A (X ⟶ Z) := by
+  let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj X
+  have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
+    TStructure.t.triangleLEGE_distinguished b₀ b₁ hb X
+  rw [← TStructure.t.triangleLEGE_obj_obj₁ b₀ b₁ hb X] at h₁
+  rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb X] at h₃
+  have : IsNoetherian A (T.obj₁ ⟶ Z) := isNoetherian_of_isNoetherianRing_of_finite A _
+  exact T.moduleFinite_hom_of_distTriang_left hT Z
+
 private theorem moduleFinite_hom_of_isGE_of_isLE
     (M N : DerivedCategory (ModuleCat.{v} A)) (a b c e : ℤ)
     [M.IsGE a] [M.IsLE b] [N.IsGE c] [N.IsLE e]
@@ -195,26 +195,12 @@ private theorem moduleFinite_hom_of_isGE_of_isLE
     induction_of_isGE_of_isLE_of_moduleFinite_homology (fun Y ↦ Module.Finite A (M' ⟶ Y))
       (fun Y d _ _ hY ↦ moduleFinite_hom_of_isGE_of_isLE_single_single M' Y a' d hM' hY)
       (fun Y hY ↦ Linear.moduleFinite_hom_of_isZero (Or.inr hY))
-      (fun Y b₀ b₁ hb h₁ h₃ ↦ by
-        let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj Y
-        have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
-          TStructure.t.triangleLEGE_distinguished b₀ b₁ hb Y
-        rw [← TStructure.t.triangleLEGE_obj_obj₁ b₀ b₁ hb Y] at h₁
-        rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb Y] at h₃
-        have : IsNoetherian A (M' ⟶ T.obj₃) := isNoetherian_of_isNoetherianRing_of_finite A _
-        exact T.moduleFinite_hom_of_distTriang_right hT M')
+      (fun Y b₀ b₁ hb h₁ h₃ ↦ moduleFinite_hom_of_truncLE_of_truncGE_right M' Y b₀ b₁ hb h₁ h₃)
       N c e hN
   exact induction_of_isGE_of_isLE_of_moduleFinite_homology (fun X ↦ Module.Finite A (X ⟶ N))
     (fun X d _ _ hX ↦ hleft_single X d hX)
     (fun X hX ↦ Linear.moduleFinite_hom_of_isZero (Or.inl hX))
-    (fun X b₀ b₁ hb h₁ h₃ ↦ by
-      let T := (TStructure.t.triangleLEGE b₀ b₁ hb).obj X
-      have hT : T ∈ distTriang (DerivedCategory (ModuleCat.{v} A)) :=
-        TStructure.t.triangleLEGE_distinguished b₀ b₁ hb X
-      rw [← TStructure.t.triangleLEGE_obj_obj₁ b₀ b₁ hb X] at h₁
-      rw [← TStructure.t.triangleLEGE_obj_obj₃ b₀ b₁ hb X] at h₃
-      have : IsNoetherian A (T.obj₁ ⟶ N) := isNoetherian_of_isNoetherianRing_of_finite A _
-      exact T.moduleFinite_hom_of_distTriang_left hT N)
+    (fun X b₀ b₁ hb h₁ h₃ ↦ moduleFinite_hom_of_truncLE_of_truncGE_left X N b₀ b₁ hb h₁ h₃)
     M a b hM
 
 /-- Over a commutative Noetherian ring `A` with `[Small.{v} A]`, if `M` is concentrated in

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import TauCeti.CategoryTheory.Linear.Conj
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.Algebra.Homology.Linear
 
 /-!
@@ -19,7 +21,10 @@ structure for which `DerivedCategory.Q` and `DerivedCategory.Qh` are `R`-linear,
 
 This file descends that linearity across localization via Mathlib's
 `CategoryTheory.Localization.functor_linear_iff`, showing that
-`DerivedCategory.homologyFunctor C n : DerivedCategory C ⥤ C` is `R`-linear for every integer `n`.
+`DerivedCategory.homologyFunctor C n : DerivedCategory C ⥤ C` is `R`-linear for every integer `n`,
+and compares direct endomorphism descent through `DerivedCategory.Q` with descent through
+`HomotopyCategory.quotient` and `DerivedCategory.Qh` up to conjugation by `quotientCompQhIso`
+(`DerivedCategory.conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom`).
 
 When `R` is a commutative ring, this allows endomorphisms in `DerivedCategory C` to induce
 `R`-algebra homomorphisms on cohomology endomorphism algebras via
@@ -47,5 +52,19 @@ instance (n : ℤ) : (homologyFunctor C n).Linear R := by
   exact (Localization.functor_linear_iff Q
     (HomologicalComplex.quasiIso C (.up ℤ)) R
     (HomologicalComplex.homologyFunctor C (.up ℤ) n) (homologyFunctor C n)).mp inferInstance
+
+/-- Descending a chain-level endomorphism through `HomotopyCategory.quotient` and then
+`DerivedCategory.Qh` agrees with descending directly through `DerivedCategory.Q`, up to conjugation
+by `quotientCompQhIso`. -/
+theorem conjAlgEquiv_comp_Qh_mapEndAlgHom_comp_quotient_mapEndAlgHom (R : Type t) [CommSemiring R]
+    {C : Type u} [Category.{v} C] [Abelian C] [Linear R C] [HasDerivedCategory.{w} C]
+    [Linear R (DerivedCategory C)] [(Qh (C := C)).Linear R] [(Q (C := C)).Linear R]
+    (K : CochainComplex C ℤ) :
+    (((quotientCompQhIso C).app K).conjAlgEquiv R).toAlgHom.comp
+      ((Qh.mapEndAlgHom R ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K)).comp
+        ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).mapEndAlgHom R K)) =
+      Q.mapEndAlgHom R K := by
+  ext f
+  simp [Iso.conjAlgEquiv_apply, quotientCompQhIso_hom_naturality]
 
 end DerivedCategory
