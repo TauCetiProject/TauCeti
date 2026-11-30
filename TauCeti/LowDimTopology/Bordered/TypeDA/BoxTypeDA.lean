@@ -342,11 +342,9 @@ theorem boxTypeDACoeff_stasheff (hdB : IsUngradedDGAlgebra dB)
         ungradedStasheffDiff (P.boxTypeDACoeff Q hdB) dC n c +
       ungradedStasheffMul (P.boxTypeDACoeff Q hdB) n c = 0 := by
   have hB := hdB.isUngradedDGRightModule
-  obtain ⟨K, hK⟩ := hP
-  have hM : ∃ K, ∀ k, K ≤ k → (P.boxModule hB).act k = 0 :=
-    ⟨K + 1, fun k hk => P.boxModule_act_eq_zero hB (by omega) (hK k (by omega))⟩
   ext p₀ q₀
-  have h := congrFun (congrFun ((Q.typeABoxModule (P.boxModule hB) hM).stasheff n c
+  have h := congrFun (congrFun ((Q.typeABoxModule (P.boxModule hB)
+    (P.boxModule_act_eventually_eq_zero hB hP)).stasheff n c
     (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z))) q₀.2) q₀.1
   simp only [typeABoxModule_act, Pi.add_apply, Pi.zero_apply] at h
   -- The differential and product terms only involve the operations on the unit row.
@@ -365,7 +363,7 @@ theorem boxTypeDACoeff_stasheff (hdB : IsUngradedDGAlgebra dB)
       rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ, Finset.sum_apply,
         Finset.sum_apply, Matrix.sum_apply]
       exact Finset.sum_congr rfl fun l _ => (P.boxTypeDACoeff_apply Q hdB n _ p₀ q₀).symm
-  rw [P.ungradedStasheffComp_typeABoxAct_single_apply Q hdB ⟨K, hK⟩, hdiff, hmul] at h
+  rw [P.ungradedStasheffComp_typeABoxAct_single_apply Q hdB hP, hdiff, hmul] at h
   simpa only [Matrix.add_apply, Matrix.zero_apply] using h
 
 end Relations
@@ -458,6 +456,16 @@ theorem boxTypeDACoeff_eq_zero_of_mul_lt (hdB : IsUngradedDGAlgebra dB) {K L : �
     omega
   rw [(P.coeff k).map_coord_zero t (by rw [ht, Matrix.zero_apply]), Matrix.zero_apply]
 
+/-- The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do, so that
+`P ⊠ Q` can be paired again. -/
+theorem boxTypeDA_coeff_eventually_eq_zero (hdB : IsUngradedDGAlgebra dB)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB hP).coeff k = 0 :=
+  let ⟨K, hK⟩ := hP
+  let ⟨L, hL⟩ := hQ
+  ⟨K * L + 1, fun k hk => by
+    rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
+
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCommClass R Bᵐᵒᵖ M]
   [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
 
@@ -467,10 +475,9 @@ from some arity on: the operations of the type `A` module `(M ⊠ P) ⊠ Q` are 
 `M ⊠ (P ⊠ Q)`, under the identification of the row vectors `Z → Y → M` with the row vectors
 `Y × Z → M`. -/
 theorem typeABoxModule_boxModule_act_apply (hdB : IsUngradedDGAlgebra dB)
-    (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (h : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0) (n : ℕ) (c : Fin n → C)
-    (ψ : Z → Y → M) (z : Z) (y : Y) :
-    (Q.typeABoxModule (P.boxModule hM) h).act n c ψ z y =
+    (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
+    (c : Fin n → C) (ψ : Z → Y → M) (z : Z) (y : Y) :
+    (Q.typeABoxModule (P.boxModule hM) (P.boxModule_act_eventually_eq_zero hM hP)).act n c ψ z y =
       ((P.boxTypeDA Q hdB hP).boxModule hM).act n c (fun p => ψ p.2 p.1) (y, z) := by
   rw [typeABoxModule_act, P.typeABoxAct_boxModule_apply Q hdB hM hP, boxModule_act_apply,
     Pi.add_apply, boxTypeDA_coeff]
@@ -494,28 +501,25 @@ on, and a type `D` structure `N` over `C`, the box tensor differential of the ty
 vectors `X → Y × Z → M` with the row vectors `X → Z → Y → M`. -/
 theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (h : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0)
-    (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
+    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
     N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) φ x (y, z) =
-      N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM) h) (fun u z y => φ u (y, z)) x
-        z y := by
-  obtain ⟨K, hK⟩ := hP
-  obtain ⟨L, hL⟩ := hQ
-  -- Both modules have no operations of arity at least `K * L + 2`.
-  have hact : ∀ k, K * L + 2 ≤ k → ((P.boxTypeDA Q hdB ⟨K, hK⟩).boxModule hM).act k = 0 :=
-    fun k hk => (P.boxTypeDA Q hdB ⟨K, hK⟩).boxModule_act_eq_zero hM (by omega) (by
-      rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)])
-  have hact' : ∀ k, K * L + 2 ≤ k → (Q.typeABoxModule (P.boxModule hM) h).act k = 0 :=
+      N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
+        (P.boxModule_act_eventually_eq_zero hM hP)) (fun u z y => φ u (y, z)) x z y := by
+  -- Both modules have no operations from some arity `K` on.
+  obtain ⟨K, hact⟩ := (P.boxTypeDA Q hdB hP).boxModule_act_eventually_eq_zero hM
+    (P.boxTypeDA_coeff_eventually_eq_zero Q hdB hP hQ)
+  have hact' : ∀ k, K ≤ k → (Q.typeABoxModule (P.boxModule hM)
+      (P.boxModule_act_eventually_eq_zero hM hP)).act k = 0 :=
     fun k hk => MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext
       fun y => by
-        rw [P.typeABoxModule_boxModule_act_apply Q hdB hM ⟨K, hK⟩ h, hact k hk]
+        rw [P.typeABoxModule_boxModule_act_apply Q hdB hM hP, hact k hk]
         simp only [zero_apply, LinearMap.zero_apply, Pi.zero_apply]
   rw [N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact,
     N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact']
   simp only [Finset.sum_apply]
   refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun w _ => ?_
   split_ifs
-  · rw [P.typeABoxModule_boxModule_act_apply Q hdB hM ⟨K, hK⟩ h]
+  · rw [P.typeABoxModule_boxModule_act_apply Q hdB hM hP]
   · rfl
 
 /-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
@@ -530,20 +534,14 @@ theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlg
     (P.boxTypeDA Q hdB hP).boxCoeff N ((y, z), x) ((y', z'), x') =
       P.boxCoeff (Q.boxTypeD N hdA (Or.inr hQ)) (y, (z, x)) (y', (z', x')) := by
   have hB := hdB.isUngradedDGRightModule
-  obtain ⟨K, hK⟩ := hP
-  obtain ⟨L, hL⟩ := hQ
-  have hBP : ∃ K, ∀ k, K ≤ k → (P.boxModule hB).act k = 0 :=
-    ⟨K + 1, fun k hk => P.boxModule_act_eq_zero hB (by omega) (hK k (by omega))⟩
-  have hPQ : ∃ K', ∀ k, K' ≤ k → (P.boxTypeDA Q hdB ⟨K, hK⟩).coeff k = 0 :=
-    ⟨K * L + 1, fun k hk => by
-      rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
   -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
-  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB ⟨K, hK⟩).typeABoxDifferential_boxModule_single
-    N hdB (Or.inr hPQ) ((y, z), x)) x') (y', z')
+  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hP).typeABoxDifferential_boxModule_single
+    N hdB (Or.inr (P.boxTypeDA_coeff_eventually_eq_zero Q hdB hP hQ)) ((y, z), x)) x') (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
-    (Q.boxTypeD N hdA (Or.inr ⟨L, hL⟩)) hdB (Or.inr ⟨K, hK⟩) (y, (z, x))) (z', x')) y'
-  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB ⟨K, hK⟩ ⟨L, hL⟩ hBP,
-    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA hBP (Or.inr ⟨L, hL⟩)]
+    (Q.boxTypeD N hdA (Or.inr hQ)) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
+  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP hQ,
+    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA
+      (P.boxModule_act_eventually_eq_zero hB hP) (Or.inr hQ)]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =

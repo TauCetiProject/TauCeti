@@ -465,6 +465,12 @@ theorem boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM) {n : ℕ} (hn
     simp only [boxModule_act, P.boxAct_apply_of_ne_zero dM hn, hP, zero_apply,
       continuationMap_zero, LinearMap.zero_apply]
 
+/-- The operations of `M ⊠ P` vanish from some arity on when those of `P` do. -/
+theorem boxModule_act_eventually_eq_zero (hM : IsUngradedDGRightModule dB dM)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0 :=
+  let ⟨K, hK⟩ := hP
+  ⟨K + 1, fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))⟩
+
 /-- Evaluating the operations of `M ⊠ P` on a tensor: the differential of `M` on the empty tensor,
 and the action of `δ¹_{n+1}` evaluated on the tensor. -/
 private theorem lift_boxModule_act (hM : IsUngradedDGRightModule dB dM) (n : ℕ) (x z : X)
@@ -570,10 +576,10 @@ theorem map_boxCoeff_add_boxCoeff_mul_boxCoeff (hdB : IsUngradedDGAlgebra dB)
   have hB := hdB.isUngradedDGRightModule
   have hsq (φ : X → Y → B) : N.typeABoxDifferential (P.boxModule hB)
       (N.typeABoxDifferential (P.boxModule hB) φ) = 0 := by
-    rcases h with hN | ⟨K, hK⟩
+    rcases h with hN | hP
     · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded _ hN φ
-    · exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ (K := K + 1)
-        (fun n hn => P.boxModule_act_eq_zero hB (by omega) (hK n (by omega))) φ
+    · obtain ⟨K, hK⟩ := P.boxModule_act_eventually_eq_zero hB hP
+      exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ hK φ
   ext p₀ q₀
   -- The box tensor differential of the generator `1 ⊗ p₀` is the row of `δ` at `p₀`.
   set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x)
