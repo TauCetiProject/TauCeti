@@ -12,15 +12,20 @@ import Mathlib.Data.Finset.Lattice.Fold
 # Closest predecessors on a cycle
 
 In `ZMod n`, the forward distance from `x` to `y` is `(y - x).val`. In a nonempty finite
-set of marked positions, the closest predecessor of `y` is the mark minimizing that distance.
-This includes wrap-around and permits `y` itself when it is marked.
+set of marked positions, the closest predecessor of `y` is `y` minus the least such distance.
+For `n ≠ 0` it is the mark minimizing that distance; this includes wrap-around and permits `y`
+itself when it is marked. The definition makes sense for every `n`, but for `n = 0`
+(`ZMod 0 = ℤ`) the result need not be marked, so the lemmas assume `[NeZero n]`.
 -/
 
 public section
 
 namespace ZMod
 
-/-- The first position in `s` reached by moving backwards from `y`, starting at `y` itself. -/
+/-- The point `y` minus the least forward distance `(y - x).val` from a mark `x ∈ s` to `y`.
+For `n ≠ 0` this is the first position in `s` reached by moving backwards from `y`, starting at
+`y` itself (`closestPredecessor_mem`, `closestPredecessor_eq_iff`); for `n = 0` it need not lie
+in `s`. -/
 def closestPredecessor {n : ℕ} (y : ZMod n) (s : Finset (ZMod n))
     (hs : s.Nonempty) : ZMod n :=
   y - (s.inf' hs fun x ↦ (y - x).val : ℕ)
