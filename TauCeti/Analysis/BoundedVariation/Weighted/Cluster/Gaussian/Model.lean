@@ -128,8 +128,9 @@ theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : F
 private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) :
     Pairwise fun i j : Fin q ↦ Disjoint (translatedModelCell x i) (translatedModelCell x j) := by
   intro i j hij
-  exact disjoint_left.2 fun z hi hj ↦
-    (not_lt_of_ge ((hi j hij.symm).le)) (hj i hij)
+  refine disjoint_left.2 fun z hi hj ↦ ?_
+  rw [mem_translatedModelCell, mem_modelCell] at hi hj
+  exact (not_lt_of_ge (hi j hij.symm).le) (hj i hij)
 
 private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
     (x : simplexTangent (Fin q)) : volume (⋃ i, translatedModelCell x i)ᶜ = 0 := by
@@ -140,11 +141,11 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
       Measure.addHaar_setOf_inner_eq volume (modelCellNormal_ne_zero j.property) _
   intro z hz
   let : Nonempty (Fin q) := Fin.pos_iff_nonempty.mp hq
-  let y := (z - x).val
-  obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ y Finset.univ_nonempty
-  have hfail : ¬ ∀ j : Fin q, j ≠ i → y j < y i := by
+  obtain ⟨i, _, hi⟩ :=
+    Finset.exists_max_image Finset.univ (z - x).val Finset.univ_nonempty
+  have hfail : ¬ ∀ j : Fin q, j ≠ i → (z - x).val j < (z - x).val i := by
     intro hi'
-    exact hz (mem_iUnion.2 ⟨i, hi'⟩)
+    exact hz (mem_iUnion.2 ⟨i, mem_translatedModelCell.2 (mem_modelCell.2 hi')⟩)
   push Not at hfail
   obtain ⟨j, hji, hj⟩ := hfail
   refine mem_iUnion.2 ⟨i, mem_iUnion.2 ⟨⟨j, hji⟩, ?_⟩⟩
