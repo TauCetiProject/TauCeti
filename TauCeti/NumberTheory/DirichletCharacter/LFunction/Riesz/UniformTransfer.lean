@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.PrimeNumberTransfer
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.Chebyshev
-import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.VonMangoldt
 

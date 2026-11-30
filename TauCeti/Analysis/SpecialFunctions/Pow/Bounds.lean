@@ -94,6 +94,9 @@ For `0 < b` and `0 ≤ ε ≤ 1`, `b ^ ε - b ^ (-ε) ≤ 2 (b - 1) ε`. With `b
 length `(2 ^ ε - 2 ^ (-ε)) X` of the window `(2 ^ (-ε) X, 2 ^ ε X)` on which a sharp cutoff at
 `X` and its smoothing at scale `ε` differ.
 
+For `1 ≤ t` and `1/2 ≤ β ≤ 1`, `t ^ β / β ≤ 2 t`. This pays for the lower endpoint of an
+exceptional-zero term `t ^ β / β` in an explicit formula by a multiple of `t`.
+
 For a natural number `n ≤ x` and every real exponent `p`, `n ^ p ≤ max 1 (x ^ p)`. This bounds
 all the weights `n ^ p` of a partial sum `∑_{n ≤ x}` at once, whatever the sign of `p`.
 
@@ -582,6 +585,15 @@ theorem antitoneOn_rpow_inv_log_div_log (z : ℝ) :
 end Real
 
 namespace TauCeti
+
+/-- For `1 ≤ t` and `1/2 ≤ β ≤ 1`, the exceptional term `t ^ β / β` is at most `2 * t`. -/
+theorem rpow_div_le_two_mul {t β : ℝ} (ht : 1 ≤ t) (hβ : 1 / 2 ≤ β) (hβ₁ : β ≤ 1) :
+    t ^ β / β ≤ 2 * t :=
+  calc
+    t ^ β / β ≤ t / (1 / 2) :=
+      div_le_div₀ (by linarith) (by simpa using Real.rpow_le_rpow_of_exponent_le ht hβ₁)
+        (by norm_num) hβ
+    _ = 2 * t := by ring
 
 /-- For `1 ≤ x`, `0 < ε`, and `0 ≤ p`, the `p`-th real power of `log x` is bounded by
 `(p / ε) ^ p * x ^ ε`. -/

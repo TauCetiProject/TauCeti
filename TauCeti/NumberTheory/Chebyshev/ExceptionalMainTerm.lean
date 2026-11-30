@@ -112,15 +112,6 @@ theorem mul_min_one_gap_div_le_mul_sub_mul_rpow_div {x ℒ κ a : ℝ} (hx : 0 <
     _ = (4 * M) * (x * (min 1 u / 4)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hmain (by positivity)
 
-/-- For `1 ≤ t` and `1/2 ≤ β ≤ 1`, the exceptional term `t ^ β / β` is at most `2 * t`. -/
-theorem rpow_div_le_two_mul {t β : ℝ} (ht : 1 ≤ t) (hβ : 1 / 2 ≤ β) (hβ₁ : β ≤ 1) :
-    t ^ β / β ≤ 2 * t :=
-  calc
-    t ^ β / β ≤ t / (1 / 2) :=
-      div_le_div₀ (by linarith) (by simpa using rpow_le_rpow_of_exponent_le ht hβ₁)
-        (by norm_num) hβ
-    _ = 2 * t := by ring
-
 namespace Real
 
 /-- The logarithmic-integral main term with exceptional coefficient `a ≤ 1` is bounded below by

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.IntervalKernel
-import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
 
 /-!
 # Zero sums for whole-interval Perron formulas
