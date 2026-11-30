@@ -58,6 +58,9 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
 * `Matrix.unitaryTransvection_smul`: rescaling the vector, `τ_{c v,a} = τ_{v, a c σ(c)}`.
 * `Matrix.mul_unitaryTransvection`: the conjugation law `g τ_{v,a} = τ_{g v,a} g` for `g`
   preserving `B`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul`: for Hermitian `A`,
+  `τ_{v,a}ᴴ * A * τ_{v,a} = A + (a + star a + a * star a * (star v ⬝ᵥ A *ᵥ v)) •`
+  `(A * vecMulVec v (star v) * A)`.
 * `Matrix.transpose_map_unitaryTransvection_mul_mul`: the isometry defect
   `σ(τ_{v,a})ᵀ Q τ_{v,a} - Q = (a + ε σ(a) + ε a σ(a) B(v, v)) (Q v) (σ(v)ᵀ Q)` for the
   `ε`-Hermitian form `B`, giving isometries when the coefficient vanishes
@@ -206,6 +209,19 @@ theorem transpose_map_unitaryTransvection_mul_mul_self (hσ : Function.Involutiv
 section StarRing
 
 variable [StarRing R] {A : Matrix n n R} {a : R}
+
+/-- **Gram identity for a Hermitian unitary transvection.** For a Hermitian matrix `A` and any
+vector `v`, the Gram matrix of `τ_{v,a} = A.unitaryTransvection (starRingEnd R) v a` is
+`A + (a + star a + a * star a * (star v ⬝ᵥ A *ᵥ v)) • (A * vecMulVec v (star v) * A)`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul (hA : A.IsHermitian) (a : R) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a =
+      A + (a + star a + a * star a * (star v ⬝ᵥ A *ᵥ v)) •
+        (A * vecMulVec v (star v) * A) := by
+  have h := transpose_map_unitaryTransvection_mul_mul (v := v) (Q := A) (σ := starRingEnd R)
+    starRingEnd_self_apply (by rw [one_smul, transpose_map_starRingEnd, hA.eq]) a
+  simpa [transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, starRingEnd_apply,
+    mul_vecMulVec, vecMulVec_mul, Matrix.mul_assoc] using h
 
 /-- **Admissible unitary transvections preserve a Hermitian form.** For Hermitian `A`, the unitary
 transvection `τ_{v,a} = 1 + a • v (star v ᵥ* A)` satisfies `star τ_{v,a} * A * τ_{v,a} = A` when

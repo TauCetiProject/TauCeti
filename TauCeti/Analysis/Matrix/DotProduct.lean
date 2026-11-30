@@ -21,8 +21,9 @@ off-diagonal form `star v ⬝ᵥ (A - diagonal A.diag) *ᵥ v`
 `Matrix.re_star_dotProduct_mulVec_eq_sum_diag_add`.
 
 The form of a diagonal matrix is the weighted sum `∑ i, d i * ‖v i‖ ^ 2`
-(`Matrix.star_dotProduct_diagonal_mulVec`), and the form of `B * diagonal d * Bᴴ` is the same
-sum for the coordinates of `Bᴴ *ᵥ v`
+(`Matrix.star_dotProduct_diagonal_mulVec`), so isotropy of `v` for a real diagonal Hermitian form
+gives `∑ k, d k * ‖v k‖ ^ 2 = 0` (`Matrix.sum_mul_norm_sq_eq_zero_of_isotropic`), and the form of
+`B * diagonal d * Bᴴ` is the same sum for the coordinates of `Bᴴ *ᵥ v`
 (`Matrix.star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec`). With `B` the eigenvector
 unitary of a Hermitian matrix, the latter expands a quadratic form over the eigenbasis.
 
@@ -50,6 +51,15 @@ theorem star_dotProduct_diagonal_mulVec (d v : n → 𝕜) :
   simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_left_comm, RCLike.star_def, RCLike.conj_mul]; norm_cast
+
+/-- Isotropy of `v : n → 𝕜` for a real diagonal Hermitian form `diagonal (fun i ↦ (d i : 𝕜))`
+translates to the real sum identity `∑ k, d k * ‖v k‖ ^ 2 = 0`. -/
+theorem sum_mul_norm_sq_eq_zero_of_isotropic {d : n → ℝ} {v : n → 𝕜}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : 𝕜)) *ᵥ v = 0) :
+    ∑ k : n, d k * ‖v k‖ ^ 2 = 0 :=
+  RCLike.ofReal_eq_zero.mp <| by
+    rw [star_dotProduct_diagonal_mulVec] at hv
+    simpa only [RCLike.ofReal_sum, RCLike.ofReal_mul] using hv
 
 /-- The form of `B * diagonal d * Bᴴ` at `v` is the weighted sum of the squared moduli of the
 coordinates of `Bᴴ *ᵥ v`. -/

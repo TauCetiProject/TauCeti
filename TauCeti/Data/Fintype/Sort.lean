@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Order.WellFounded
@@ -16,6 +17,11 @@ import Mathlib.Order.WellFounded
 Exactly one permutation of a finite linear order sorts the values of an injective map to a linear
 order (`Equiv.Perm.existsUnique_strictMono_comp`). It is obtained from the order isomorphism of
 the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
+
+Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
+the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`). For any
+injective map `o : n → α` into a linear order, `{j | o j ≤ o k} = insert k {j | o j < o k}`
+(`Finset.filter_le_eq_insert_filter_lt`).
 -/
 
 public section
@@ -41,3 +47,33 @@ theorem existsUnique_strictMono_comp {α β : Type*} [LinearOrder α] [Finite α
   exact congrFun ((StrictMono.range_inj_of_wellFoundedLT hq hp).1 hrange) a
 
 end Equiv.Perm
+
+namespace Finset
+
+/-- The image of a down-closed finset `T` under an order isomorphism `e : n ≃o Fin N` is the
+initial segment `{j : Fin N | j.val < #T}`. -/
+theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
+    (T : Finset n) (e : n ≃o Fin N) (hT : ∀ a b : n, a ≤ b → b ∈ T → a ∈ T) :
+    T.image e = Finset.univ.filter fun j : Fin N ↦ j.val < #T := by
+  let p : Fin N → Prop := (· ∈ T.image e)
+  have hp : ∀ i j : Fin N, j ≤ i → p i → p j := fun i j hji hi ↦ by
+    obtain ⟨b, hbT, hbe⟩ := Finset.mem_image.mp hi
+    exact Finset.mem_image.mpr
+      ⟨e.symm j, hT _ _ (e.le_iff_le.mp (by simpa [hbe] using hji)) hbT, e.apply_symm_apply j⟩
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+    ← Finset.card_image_of_injective T e.injective]
+  have h := (Fin.lt_card_filter_univ_iff_apply_of_imp p hp (j := j)).symm
+  simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
+
+/-- For an injective map `o : n → α` into a linear order, the closed initial segment
+`{j | o j ≤ o k}` is `insert k {j | o j < o k}`. -/
+theorem filter_le_eq_insert_filter_lt {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α]
+    {o : n → α} (ho : Function.Injective o) (k : n) :
+    Finset.univ.filter (fun j : n ↦ o j ≤ o k) =
+      insert k (Finset.univ.filter fun j : n ↦ o j < o k) := by
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, le_iff_lt_or_eq,
+    ho.eq_iff, or_comm]
+
+end Finset
