@@ -370,6 +370,16 @@ theorem commutatorElement_h_h_eq_steinbergSymbol {i j k : ℕ} (hij : i ≠ j) (
     rw [MulAut.conjNormal_apply, coe_toElementarySubgroup, coe_toElementarySubgroup,
       of_permutationGL_mul_toStableGL_h_mul_inv σ (he₁.ne hab) w]
     exact congrArg _ (h_congr (congrArg Fin.val (hσ a).symm) (congrArg Fin.val (hσ b).symm) rfl)
+  -- Evaluate both embeddings explicitly at the three coordinates used below.
+  have hu : toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 1) u) =
+      MulAut.conjNormal g (toElementarySubgroup R (h hij u)) := by
+    simpa only [e₁, e₂, Fin.castLEEmb_apply, Fin.val_castLE, Matrix.cons_val_zero,
+      Matrix.cons_val_one] using hconj (a := 0) (b := 1) (by decide) u
+  have hv : toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 2) v) =
+      MulAut.conjNormal g (toElementarySubgroup R (h hik v)) := by
+    simpa only [e₁, e₂, Fin.castLEEmb_apply, Fin.val_castLE, Matrix.cons_val_zero,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] using
+      hconj (a := 0) (b := 2) (by decide) v
   -- The images of `h_{01}(u)` and `h_{02}(v)` commute, since their commutator `{u, v}` lies in
   -- `K₂(R)`; conjugating back by `g`, so do the images of `h_{ij}(u)` and `h_{ik}(v)`.
   have hcomm₀ : Commute (toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 1) u))
@@ -378,16 +388,14 @@ theorem commutatorElement_h_h_eq_steinbergSymbol {i j k : ℕ} (hij : i ≠ j) (
       ← coe_steinbergSymbol_eq_commutatorElement_h huv]
     exact (steinbergSymbol u v huv).property
   have hcomm : Commute (toElementarySubgroup R (h hij u)) (toElementarySubgroup R (h hik v)) :=
-    Commute.of_map (MulEquiv.injective (MulAut.conjNormal g)) ((congrArg₂ Commute
-      (hconj (a := 0) (b := 1) (by decide) u) (hconj (a := 0) (b := 2) (by decide) v)).mp hcomm₀)
+    Commute.of_map (MulEquiv.injective (MulAut.conjNormal g)) ((congrArg₂ Commute hu hv).mp hcomm₀)
   calc ⁅h hij u, h hik v⁆
       = (AlgebraicK2.starProduct _ _ hcomm : SteinbergGroup R) :=
         (AlgebraicK2.coe_starProduct_toElementarySubgroup hcomm).symm
     _ = (AlgebraicK2.starProduct _ _ (hcomm.map (MulAut.conjNormal g)) : SteinbergGroup R) := by
         rw [AlgebraicK2.starProduct_conjNormal]
     _ = ⁅h (by decide : (0 : ℕ) ≠ 1) u, h (by decide : (0 : ℕ) ≠ 2) v⁆ :=
-        AlgebraicK2.coe_starProduct_eq_commutatorElement _
-          (hconj (a := 0) (b := 1) (by decide) u) (hconj (a := 0) (b := 2) (by decide) v)
+        AlgebraicK2.coe_starProduct_eq_commutatorElement _ hu hv
     _ = (steinbergSymbol u v huv : SteinbergGroup R) :=
         (coe_steinbergSymbol_eq_commutatorElement_h _).symm
 
