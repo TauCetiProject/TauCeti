@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Nilpotent self-adjoint elements, anticommutation and star transposition
@@ -58,9 +61,27 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
 * `IsSelfAdjoint.eq_of_mul_eq_right`: uniqueness from mutual multiplication identities.
 * `TauCeti.infinite_selfAdjoint`: an infinite commutative ring without zero divisors has
   infinitely many self-adjoint elements.
+* `TauCeti.selfAdjointProdEquiv`: over a field `k` with a nontrivial involution (`star a ≠ a`),
+  `(x, y) ↦ x + a * y` is a bijection `selfAdjoint k × selfAdjoint k ≃ k`, with `@[simp]`
+  coordinate formulas (`selfAdjointProdEquiv_apply`, `coe_selfAdjointProdEquiv_symm_fst`,
+  `coe_selfAdjointProdEquiv_symm_snd`).
+* `TauCeti.natCard_selfAdjoint_sq`: `Nat.card (selfAdjoint k) ^ 2 = Nat.card k` whenever `k` is a
+  field with a nontrivial involution.
+* `TauCeti.not_isSquare_neg_one_selfAdjoint`: in a commutative ring without zero divisors whose
+  involution moves a square root of `-1`, `-1` is not a square in `selfAdjoint k`.
 * `TauCeti.isSelfAdjoint_neg_fact`: packages `Fact (IsSelfAdjoint (-x))` from
   `Fact (IsSelfAdjoint x)`.
 * `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`: polarization of the self-adjoint square law.
+
+## Provenance
+
+`TauCeti.selfAdjointProdEquiv`, `TauCeti.natCard_selfAdjoint_sq`, and
+`TauCeti.not_isSquare_neg_one_selfAdjoint` are adapted from `New.card_selfAdjoint` in
+`grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary nontrivial
+field involutions (`selfAdjointProdEquiv`, `natCard_selfAdjoint_sq`) and commutative rings without
+zero divisors (`not_isSquare_neg_one_selfAdjoint`).
 -/
 
 public section
@@ -210,6 +231,90 @@ theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRi
     push Not at h
     exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
       fun _ _ hxy ↦ congrArg Subtype.val hxy
+
+section InvolutionCard
+
+/-- If a field `k` has a ring involution moving `a : k` (`star a ≠ a`), then
+`(x, y) ↦ (x : k) + a * (y : k)` is a bijection `selfAdjoint k × selfAdjoint k ≃ k`, valid in all
+characteristics. -/
+def selfAdjointProdEquiv {k : Type*} [Field k] [StarRing k] {a : k} (ha : star a ≠ a) :
+    selfAdjoint k × selfAdjoint k ≃ k :=
+  have hd : a - star a ≠ 0 := sub_ne_zero.mpr ha.symm
+  let toF : selfAdjoint k × selfAdjoint k → k := fun p ↦ (p.1 : k) + a * (p.2 : k)
+  let invFst : k → selfAdjoint k := fun z ↦
+    ⟨(a * star z - star a * z) / (a - star a), selfAdjoint.mem_iff.mpr <| by
+      simp only [star_div₀, star_sub, star_mul', star_star]
+      rw [mul_comm (star a) z, mul_comm z (star a), ← neg_sub (a * star z) (star a * z),
+        ← neg_sub a (star a), neg_div_neg_eq]⟩
+  let invSnd : k → selfAdjoint k := fun z ↦
+    ⟨(z - star z) / (a - star a), selfAdjoint.mem_iff.mpr <| by
+      simp only [star_div₀, star_sub, star_star]
+      rw [← neg_sub z (star z), ← neg_sub a (star a), neg_div_neg_eq]⟩
+  let invF : k → selfAdjoint k × selfAdjoint k := fun z ↦ (invFst z, invSnd z)
+  { toFun := toF
+    invFun := invF
+    left_inv := by
+      rintro ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
+      apply Prod.ext <;> apply Subtype.ext
+      · simp only [invF, invFst, toF, star_add, star_mul', hx.star_eq, hy.star_eq]
+        field_simp [hd]
+        ring
+      · simp only [invF, invSnd, toF, star_add, star_mul', hx.star_eq, hy.star_eq]
+        field_simp [hd]
+        ring
+    right_inv := fun z ↦ by
+      simp only [toF, invF, invFst, invSnd]
+      field_simp [hd]
+      ring }
+
+/-- Forward formula for `selfAdjointProdEquiv`: `(x, y) ↦ (x : k) + a * (y : k)`. -/
+@[simp]
+theorem selfAdjointProdEquiv_apply {k : Type*} [Field k] [StarRing k] {a : k} (ha : star a ≠ a)
+    (p : selfAdjoint k × selfAdjoint k) :
+    selfAdjointProdEquiv ha p = (p.1 : k) + a * (p.2 : k) := by
+  rw [selfAdjointProdEquiv]
+  rfl
+
+/-- First coordinate of the inverse of `selfAdjointProdEquiv`. -/
+@[simp]
+theorem coe_selfAdjointProdEquiv_symm_fst {k : Type*} [Field k] [StarRing k] {a : k}
+    (ha : star a ≠ a) (z : k) :
+    (((selfAdjointProdEquiv ha).symm z).1 : k) = (a * star z - star a * z) / (a - star a) := by
+  rw [selfAdjointProdEquiv]
+  rfl
+
+/-- Second coordinate of the inverse of `selfAdjointProdEquiv`. -/
+@[simp]
+theorem coe_selfAdjointProdEquiv_symm_snd {k : Type*} [Field k] [StarRing k] {a : k}
+    (ha : star a ≠ a) (z : k) :
+    (((selfAdjointProdEquiv ha).symm z).2 : k) = (z - star z) / (a - star a) := by
+  rw [selfAdjointProdEquiv]
+  rfl
+
+/-- If a field `k` has a nontrivial ring involution, then
+`Nat.card (selfAdjoint k) ^ 2 = Nat.card k`. -/
+theorem natCard_selfAdjoint_sq {k : Type*} [Field k] [StarRing k] (h : ∃ a : k, star a ≠ a) :
+    Nat.card (selfAdjoint k) ^ 2 = Nat.card k := by
+  obtain ⟨a, ha⟩ := h
+  rw [sq, ← Nat.card_prod]
+  exact Nat.card_congr (selfAdjointProdEquiv ha)
+
+/-- In a commutative ring `k` without zero divisors, if a ring involution moves a square root `i`
+of `-1`, then `-1` is not a square in `selfAdjoint k`. -/
+theorem not_isSquare_neg_one_selfAdjoint {k : Type*} [CommRing k] [NoZeroDivisors k] [StarRing k]
+    {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
+    ¬IsSquare (-1 : selfAdjoint k) := by
+  rintro ⟨⟨x, hx⟩, hx_sq⟩
+  have hx_val : x * x = (-1 : k) := by
+    have hval := congrArg Subtype.val hx_sq
+    simp only [selfAdjoint.val_mul, AddSubgroup.coe_neg] at hval
+    exact hval.symm
+  have hx_eq : x * x = i * i := hx_val.trans hi_sq.symm
+  rcases mul_self_eq_mul_self_iff.mp hx_eq with rfl | rfl
+  · exact hi_moved hx.star_eq
+  · exact hi_moved (by simpa only [star_neg, neg_inj] using hx.star_eq)
+
+end InvolutionCard
 
 end TauCeti
 
