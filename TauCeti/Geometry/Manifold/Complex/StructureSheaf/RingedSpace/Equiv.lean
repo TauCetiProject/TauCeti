@@ -31,22 +31,27 @@ come from complex analytic maps:
   (`c_app_apply_of_c_app_top_algebraMap`), and is determined by `φ.base`
   (`toPresheafedSpace_hom_ext_of_c_app_top_algebraMap`,
   `locallyRingedSpace_hom_ext_of_c_app_top_algebraMap`). When `φ.base` is globally analytic, `φ`
-  agrees with `locallyRingedSpaceMap` (`locallyRingedSpaceMap_eq_of_c_app_top_algebraMap`); when
+  agrees with `(locallyRingedSpaceMap φ.base hf).toHom`, i.e., with `locallyRingedSpaceMap` after
+  forgetting stalk locality (`locallyRingedSpaceMap_toHom_eq_of_c_app_top_algebraMap`, and
+  `locallyRingedSpaceMap_eq_of_c_app_top_algebraMap` for locally ringed-space morphisms); when
   `φ.base` is analytic near `x`, its stalk map agrees with `stalkPullbackAlgHom`
   (`stalkAlgHomOfCAppTopAlgebraMap_eq_stalkPullbackAlgHom`). Complex linearity is essential:
   conjugation along an antiholomorphic map fixes only real constants.
 * Via `toSpecComplex I X` to `(Spec (CommRingCat.of (ULift.{0} ℂ))).toLocallyRingedSpace`,
-  `comp_toSpecComplex_eq_iff` shows fixing complex constants is equivalent to commuting over
-  `Spec (ULift ℂ)`, giving `LocallyRingedSpaceCLinearHom.equivOver` without manifold hypotheses.
+  `comp_toSpecComplex_eq_iff` shows fixing complex constants is equivalent to commuting in
+  `Over (Spec (CommRingCat.of (ULift.{0} ℂ))).toLocallyRingedSpace`, without manifold hypotheses,
+  inducing `sectionAlgHom` on sections and `stalkAlgHom` on stalks.
 * For `Y` modelled over a finite-dimensional space `E'` via `(J, H')`, pulling back extended-chart
   linear coordinate sections expresses `φ.base` on `φ.base ⁻¹' e.source` in every holomorphic chart
-  `e ∈ maximalAtlas J ω Y`, basis `b`, and `z : E'` as `w ↦ (e.extend J).symm (z + ∑ i, tᵢ w • b i)`
+  `e ∈ maximalAtlas J ω Y`, finitely indexed basis `b` of `E'`, and `z : E'` as
+  `w ↦ (e.extend J).symm (z + ∑ i, tᵢ w • b i)`
   (`OpenPartialHomeomorph.base_eq_symm_sum_of_c_app_top_algebraMap`). When `J` is boundaryless
   and `Y` is a complex manifold, `contMDiff_base_of_c_app_top_algebraMap` proves
   `ContMDiff I J ω φ.base`.
 * `holomorphicMapLocalRingedEquivalence` gives the equivalence
-  `C^ω⟮I, X; J, Y⟯ ≃ LocallyRingedSpaceCLinearHom I X J Y`, compatible with identity, composition,
-  open restriction, and (for `IsHausdorff` source stalks) `analyticMapGermEquivStalkAlgHom`.
+  `C^ω⟮I, X; J, Y⟯ ≃ (Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))`, compatible
+  with identity, composition, open restriction, and (for `IsHausdorff` source stalks)
+  `analyticMapGermEquivStalkAlgHom`.
 
 ## References
 * H. Grauert and R. Remmert, *Coherent Analytic Sheaves*, Springer, 1984, Chapter 1, §1.
@@ -298,29 +303,30 @@ theorem comp_toSpecComplex_eq_iff (φ : locallyRingedSpace I X ⟶ locallyRinged
       ∀ (U : Opens Y) (c : ℂ), (φ.c.app (op U)).hom (algebraMap ℂ _ c) =
         algebraMap ℂ
           ((holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.base).obj U))) c := by
-  have hadj : φ ≫ toSpecComplex J Y = toSpecComplex I X ↔
-      toSpecΓ (CommRingCat.of (ULift.{0} ℂ)) ≫ LocallyRingedSpace.Γ.map (φ ≫ toSpecComplex J Y).op =
-        toSpecΓ (CommRingCat.of (ULift.{0} ℂ)) ≫ LocallyRingedSpace.Γ.map (toSpecComplex I X).op :=
-    ⟨fun h ↦ by rw [h], fun h ↦
-      (ΓSpec.locallyRingedSpaceAdjunction.homEquiv _ _).symm.injective (Opposite.unop_injective h)⟩
-  have hmap : LocallyRingedSpace.Γ.map (φ ≫ toSpecComplex J Y).op =
-      LocallyRingedSpace.Γ.map (toSpecComplex J Y).op ≫ LocallyRingedSpace.Γ.map φ.op :=
-    (congrArg LocallyRingedSpace.Γ.map op_comp).trans (Functor.map_comp _ _ _)
-  have hcomp : toSpecΓ (CommRingCat.of (ULift.{0} ℂ)) ≫
-        LocallyRingedSpace.Γ.map (φ ≫ toSpecComplex J Y).op =
-      CommRingCat.ofHom ((algebraMap ℂ ((holomorphicStructureSheaf J Y).obj.obj (op ⊤))).comp
-          ULift.ringEquiv.toRingHom) ≫ LocallyRingedSpace.Γ.map φ.op :=
-    (congrArg (toSpecΓ _ ≫ ·) hmap).trans <|
-      (Category.assoc _ _ _).symm.trans <|
-        congrArg (fun k : CommRingCat.of (ULift.{0} ℂ) ⟶
-            (CommRingCat.of ((holomorphicStructureSheaf J Y).obj.obj (op ⊤))) ↦
-              k ≫ LocallyRingedSpace.Γ.map φ.op)
-          (toSpecΓ_comp_Γ_map_toSpecComplex (I := J) (X := Y))
-  refine hadj.trans ?_
-  rw [hcomp, toSpecΓ_comp_Γ_map_toSpecComplex]
-  exact Iff.trans ⟨fun h c ↦ congrArg (fun k ↦ k.hom (ULift.up c)) h,
-      fun h ↦ CommRingCat.hom_ext <| RingHom.ext fun c ↦ h c.down⟩
-    ((c_app_algebraMap_tfae φ.toHom).out 2 1 rfl rfl)
+  let cX : CommRingCat.of (ULift.{0} ℂ) ⟶
+      LocallyRingedSpace.Γ.obj (op (locallyRingedSpace I X)) :=
+    CommRingCat.ofHom
+      ((algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤))).comp
+        ULift.ringEquiv.toRingHom)
+  let cY : CommRingCat.of (ULift.{0} ℂ) ⟶
+      LocallyRingedSpace.Γ.obj (op (locallyRingedSpace J Y)) :=
+    CommRingCat.ofHom
+      ((algebraMap ℂ ((holomorphicStructureSheaf J Y).obj.obj (op ⊤))).comp
+        ULift.ringEquiv.toRingHom)
+  have hsq : φ ≫ toSpecComplex J Y = toSpecComplex I X ↔
+      cY ≫ LocallyRingedSpace.Γ.map φ.op = cX := by
+    have hadj := (ΓSpec.locallyRingedSpaceAdjunction.homEquiv_naturality_left_square_iff
+      φ cY.op cX.op (𝟙 (op (CommRingCat.of (ULift.{0} ℂ))))).symm
+    rw [Spec.toLocallyRingedSpace.map_id, Category.comp_id, Category.comp_id] at hadj
+    change LocallyRingedSpace.Γ.rightOp.map φ ≫ cY.op = cX.op ↔
+      φ ≫ toSpecComplex J Y = toSpecComplex I X at hadj
+    rw [show LocallyRingedSpace.Γ.rightOp.map φ ≫ cY.op =
+      (cY ≫ LocallyRingedSpace.Γ.map φ.op).op from
+        (op_comp (f := cY) (g := LocallyRingedSpace.Γ.map φ.op)).symm] at hadj
+    exact hadj.symm.trans Quiver.Hom.op_inj.eq_iff
+  refine hsq.trans (Iff.trans ?_ ((c_app_algebraMap_tfae φ.toHom).out 2 1 rfl rfl))
+  exact ⟨fun h c ↦ congrArg (fun k ↦ k.hom (ULift.up c)) h,
+    fun h ↦ CommRingCat.hom_ext <| RingHom.ext fun c ↦ h c.down⟩
 
 /-- Every complex-analytic map induces a morphism over `Spec (ULift ℂ)`. -/
 @[reassoc (attr := simp)]
@@ -328,297 +334,180 @@ theorem locallyRingedSpaceMap_comp_toSpecComplex (f : X → Y) (hf : ContMDiff I
     locallyRingedSpaceMap f hf ≫ toSpecComplex J Y = toSpecComplex I X :=
   (comp_toSpecComplex_eq_iff _).2 (locallyRingedSpaceMap_c_app_algebraMap f hf)
 
-/-- The type of `ℂ`-linear morphisms between `locallyRingedSpace I X` and `locallyRingedSpace J Y`,
-i.e., morphisms fixing the constant sections `algebraMap ℂ _ c` on every open set. -/
-abbrev LocallyRingedSpaceCLinearHom
-    (I : ModelWithCorners ℂ E H) (X : Type) [TopologicalSpace X] [ChartedSpace H X]
-    (J : ModelWithCorners ℂ E' H') (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y] : Type :=
-  {φ : locallyRingedSpace I X ⟶ locallyRingedSpace J Y //
-    ∀ (U : Opens Y) (c : ℂ), (φ.c.app (op U)).hom (algebraMap ℂ _ c) =
-      algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.base).obj U))) c}
-
-namespace LocallyRingedSpaceCLinearHom
-
-/-- Two `ℂ`-linear morphisms of holomorphic locally ringed spaces agree iff their bases agree. -/
-@[ext] theorem ext {φ ψ : LocallyRingedSpaceCLinearHom I X J Y} (w : φ.val.base = ψ.val.base) :
-    φ = ψ :=
-  Subtype.ext <| locallyRingedSpace_hom_ext_of_c_app_top_algebraMap w (φ.property ⊤) (ψ.property ⊤)
-
--- Exposed so `.val.toHom` and `.val.base` reduce definitionally across module boundaries.
-/-- Promote a presheafed-space morphism preserving `ℂ`-constants on global sections to a bundled
-`ℂ`-linear morphism of holomorphic locally ringed spaces. -/
-@[expose] def ofPresheafedSpaceHom
+/-- Promote a presheafed-space morphism preserving `ℂ`-constants on global sections to a morphism
+in `Over (Spec (CommRingCat.of (ULift.{0} ℂ))).toLocallyRingedSpace`. -/
+def ofPresheafedSpaceHom
     (φ : (locallyRingedSpace I X).toPresheafedSpace ⟶ (locallyRingedSpace J Y).toPresheafedSpace)
     (hφ : ∀ c : ℂ, (φ.c.app (op ⊤)).hom (algebraMap ℂ _ c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.base).obj ⊤))) c) :
-    LocallyRingedSpaceCLinearHom I X J Y :=
-  ⟨⟨φ, isLocalHom_stalkMap_of_c_app_top_algebraMap φ hφ⟩,
-    ((c_app_algebraMap_tfae φ).out 2 1 rfl rfl).1 hφ⟩
+    Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y) :=
+  Over.homMk ⟨φ, isLocalHom_stalkMap_of_c_app_top_algebraMap φ hφ⟩
+    ((comp_toSpecComplex_eq_iff _).2 (((c_app_algebraMap_tfae φ).out 2 1 rfl rfl).1 hφ))
 
-/-- Forgetting stalk locality on `(ofPresheafedSpaceHom φ hφ).val` recovers `φ`. -/
-@[simp] theorem val_toHom_ofPresheafedSpaceHom
+/-- Forgetting stalk locality on `(ofPresheafedSpaceHom φ hφ).left` recovers `φ`. -/
+@[simp] theorem left_toHom_ofPresheafedSpaceHom
     (φ : (locallyRingedSpace I X).toPresheafedSpace ⟶ (locallyRingedSpace J Y).toPresheafedSpace)
     (hφ : ∀ c : ℂ, (φ.c.app (op ⊤)).hom (algebraMap ℂ _ c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.base).obj ⊤))) c) :
-    (ofPresheafedSpaceHom φ hφ).val.toHom = φ := (rfl)
+    (ofPresheafedSpaceHom φ hφ).left.toHom = φ := (rfl)
 
--- Exposed so `.val.base` reduces definitionally in the dependent types of `stalkAlgHom` lemmas.
-/-- The identity `ℂ`-linear morphism on `locallyRingedSpace I X`. -/
-@[expose] def id (I : ModelWithCorners ℂ E H) (X : Type) [TopologicalSpace X] [ChartedSpace H X] :
-    LocallyRingedSpaceCLinearHom I X I X :=
-  ⟨𝟙 (locallyRingedSpace I X), id_c_app_algebraMap I X⟩
-
-/-- The underlying locally ringed-space morphism of `id I X` is `𝟙 (locallyRingedSpace I X)`. -/
-@[simp] theorem val_id (I : ModelWithCorners ℂ E H) (X : Type) [TopologicalSpace X]
-    [ChartedSpace H X] :
-    (LocallyRingedSpaceCLinearHom.id I X).val = 𝟙 (locallyRingedSpace I X) := (rfl)
-
--- Exposed so `.val.base` reduces definitionally in the dependent types of `stalkAlgHom` lemmas.
-/-- Composition of `ℂ`-linear morphisms `locallyRingedSpace I X ⟶ locallyRingedSpace J Y` and
-`locallyRingedSpace J Y ⟶ locallyRingedSpace K Z`. -/
-@[expose] def comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E''] {H'' : Type*}
-    [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''} {Z : Type} [TopologicalSpace Z]
-    [ChartedSpace H'' Z]
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    LocallyRingedSpaceCLinearHom I X K Z :=
-  ⟨φ.val ≫ ψ.val,
-    comp_c_app_algebraMap (φ := φ.val.toHom) (ψ := ψ.val.toHom) φ.property ψ.property⟩
-
-/-- The underlying locally ringed-space morphism of `ψ.comp φ` is `φ.val ≫ ψ.val`. -/
-@[simp] theorem val_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E''] {H'' : Type*}
-    [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''} {Z : Type} [TopologicalSpace Z]
-    [ChartedSpace H'' Z]
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    (ψ.comp φ).val = φ.val ≫ ψ.val := (rfl)
-
-/-- Left composition with `LocallyRingedSpaceCLinearHom.id` is the identity. -/
-@[simp] theorem id_comp (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    (LocallyRingedSpaceCLinearHom.id J Y).comp φ = φ := Subtype.ext (Category.comp_id φ.val)
-
-/-- Right composition with `LocallyRingedSpaceCLinearHom.id` is the identity. -/
-@[simp] theorem comp_id (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    φ.comp (LocallyRingedSpaceCLinearHom.id I X) = φ := Subtype.ext (Category.id_comp φ.val)
-
-/-- Composition of `ℂ`-linear morphisms of holomorphic locally ringed spaces is associative. -/
-theorem comp_assoc {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E''] {H'' : Type*}
-    [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''} {Z : Type} [TopologicalSpace Z]
-    [ChartedSpace H'' Z]
-    {E''' : Type*} [NormedAddCommGroup E'''] [NormedSpace ℂ E'''] {H''' : Type*}
-    [TopologicalSpace H'''] {L : ModelWithCorners ℂ E''' H'''} {W : Type} [TopologicalSpace W]
-    [ChartedSpace H''' W]
-    (χ : LocallyRingedSpaceCLinearHom K Z L W) (ψ : LocallyRingedSpaceCLinearHom J Y K Z)
-    (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) := Subtype.ext (Category.assoc φ.val ψ.val χ.val).symm
-
-/-- Bundled `ℂ`-linear morphisms `LocallyRingedSpaceCLinearHom I X J Y` are equivalent to locally
-ringed-space morphisms over `Spec (ULift ℂ)` with structure maps `toSpecComplex`. No manifold,
-boundaryless, or finite-dimensionality hypotheses are required. -/
-def equivOver (I : ModelWithCorners ℂ E H) (X : Type) [TopologicalSpace X] [ChartedSpace H X]
-    (J : ModelWithCorners ℂ E' H') (Y : Type) [TopologicalSpace Y] [ChartedSpace H' Y] :
-    LocallyRingedSpaceCLinearHom I X J Y ≃
-      (Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)) where
-  toFun φ := Over.homMk φ.val ((comp_toSpecComplex_eq_iff φ.val).2 φ.property)
-  invFun φ := ⟨φ.left, (comp_toSpecComplex_eq_iff φ.left).1 φ.w⟩
-  left_inv _ := (rfl)
-  right_inv _ := Over.OverMorphism.ext rfl
-
-/-- Extracting `.left` from `equivOver I X J Y φ` recovers `φ.val`. -/
-@[simp] theorem equivOver_apply_left (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    (equivOver I X J Y φ).left = φ.val := (rfl)
-
-/-- Extracting `.val` from `(equivOver I X J Y).symm φ` recovers `φ.left`. -/
-@[simp] theorem equivOver_symm_apply_val
-    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)) :
-    ((equivOver I X J Y).symm φ).val = φ.left := (rfl)
-
-/-- `equivOver` sends `LocallyRingedSpaceCLinearHom.id` to `𝟙 (Over.mk (toSpecComplex I X))`. -/
-@[simp] theorem equivOver_id (I : ModelWithCorners ℂ E H) (X : Type) [TopologicalSpace X]
-    [ChartedSpace H X] :
-    equivOver I X I X (LocallyRingedSpaceCLinearHom.id I X) = 𝟙 (Over.mk (toSpecComplex I X)) :=
-  Over.OverMorphism.ext rfl
-
-/-- `equivOver` sends `ψ.comp φ` to `equivOver _ _ _ _ φ ≫ equivOver _ _ _ _ ψ`. -/
-@[simp] theorem equivOver_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
-    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
-    {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y) :
-    equivOver I X K Z (ψ.comp φ) = equivOver I X J Y φ ≫ equivOver J Y K Z ψ :=
-  Over.OverMorphism.ext rfl
-
--- Exposed so `.val.base` reduces definitionally in the dependent types of `stalkAlgHom` lemmas.
-/-- Bundle a complex analytic map `f : X → Y` as a `ℂ`-linear morphism of holomorphic locally
-ringed spaces. No manifold, boundaryless, or finite-dimensionality hypotheses are required. -/
-@[expose] def ofContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :
-    LocallyRingedSpaceCLinearHom I X J Y :=
-  ⟨locallyRingedSpaceMap f hf, locallyRingedSpaceMap_c_app_algebraMap f hf⟩
-
-/-- The underlying locally ringed-space morphism of `ofContMDiff f hf` is
-`locallyRingedSpaceMap`. -/
-@[simp] theorem val_ofContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :
-    (ofContMDiff f hf).val = locallyRingedSpaceMap f hf := (rfl)
-
-variable (I X) in
-/-- `LocallyRingedSpaceCLinearHom.ofContMDiff` sends `id` to `LocallyRingedSpaceCLinearHom.id`. -/
-@[simp] theorem ofContMDiff_id :
-    ofContMDiff (I := I) (J := I) (_root_.id : X → X) contMDiff_id =
-      LocallyRingedSpaceCLinearHom.id I X :=
-  Subtype.ext (locallyRingedSpaceMap_id I X)
-
-/-- `LocallyRingedSpaceCLinearHom.ofContMDiff` is covariantly functorial under composition. -/
-theorem ofContMDiff_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
-    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
-    {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
-    {f : X → Y} (hf : ContMDiff I J ω f) {g : Y → Z} (hg : ContMDiff J K ω g) :
-    ofContMDiff (g ∘ f) (hg.comp hf) = (ofContMDiff g hg).comp (ofContMDiff f hf) :=
-  Subtype.ext (locallyRingedSpaceMap_comp hf hg)
-
-/-- The `ℂ`-algebra homomorphism induced on holomorphic sections over `U : Opens Y` by a
-`ℂ`-linear morphism `φ : LocallyRingedSpaceCLinearHom I X J Y`. -/
-def sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y) :
+/-- The `ℂ`-algebra homomorphism induced on holomorphic sections over `U : Opens Y` by a morphism
+`φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)`. -/
+def sectionAlgHom (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (U : Opens Y) :
     (holomorphicStructureSheaf J Y).obj.obj (op U) →ₐ[ℂ]
-      (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.val.base).obj U)) where
-  __ := (φ.val.c.app (op U)).hom
-  commutes' := φ.property U
+      (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.left.base).obj U)) where
+  __ := (φ.left.c.app (op U)).hom
+  commutes' := (comp_toSpecComplex_eq_iff φ.left).1 φ.w U
 
-/-- Coercing `φ.sectionAlgHom U` to a ring homomorphism recovers `(φ.val.c.app (op U)).hom`. -/
+/-- Coercing `sectionAlgHom φ U` to a ring homomorphism recovers `(φ.left.c.app (op U)).hom`. -/
 @[simp]
-theorem toRingHom_sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y) :
-    (φ.sectionAlgHom U :
+theorem toRingHom_sectionAlgHom
+    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)) (U : Opens Y) :
+    (sectionAlgHom φ U :
       (holomorphicStructureSheaf J Y).obj.obj (op U) →+*
-        (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.val.base).obj U))) =
-      (φ.val.c.app (op U)).hom := (rfl)
+        (holomorphicStructureSheaf I X).obj.obj (op ((Opens.map φ.left.base).obj U))) =
+      (φ.left.c.app (op U)).hom := (rfl)
 
-/-- `φ.sectionAlgHom U` acts on sections by `(φ.val.c.app (op U)).hom`. -/
+/-- `sectionAlgHom φ U` acts on sections by `(φ.left.c.app (op U)).hom`. -/
 @[simp]
-theorem sectionAlgHom_apply (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y)
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
-    φ.sectionAlgHom U s = (φ.val.c.app (op U)).hom s := (rfl)
+theorem sectionAlgHom_apply (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (U : Opens Y) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    sectionAlgHom φ U s = (φ.left.c.app (op U)).hom s := (rfl)
 
-/-- Evaluating `φ.sectionAlgHom U s` at `x` gives `s` evaluated at `φ.val.base x`. -/
-theorem toFun_sectionAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (U : Opens Y)
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op U))
-    (x : ↥((Opens.map φ.val.base).obj U)) :
-    toFun I X (op ((Opens.map φ.val.base).obj U)) (φ.sectionAlgHom U s) x =
-      toFun J Y (op U) s ⟨φ.val.base x.val, x.property⟩ :=
-  c_app_apply_of_c_app_top_algebraMap φ.val.toHom (φ.property ⊤) U s x
+/-- Evaluating `sectionAlgHom φ U s` at `x` gives `s` evaluated at `φ.left.base x`. -/
+@[simp↓]
+theorem toFun_sectionAlgHom (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (U : Opens Y) (s : (holomorphicStructureSheaf J Y).obj.obj (op U))
+    (x : ↥((Opens.map φ.left.base).obj U)) :
+    toFun I X (op ((Opens.map φ.left.base).obj U)) (sectionAlgHom φ U s) x =
+      toFun J Y (op U) s ⟨φ.left.base x.val, x.property⟩ :=
+  c_app_apply_of_c_app_top_algebraMap φ.left.toHom
+    ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤) U s x
 
 /-- `sectionAlgHom` commutes with `restrictAlgHom` on open subsets. -/
-theorem sectionAlgHom_comp_restrictAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y)
+theorem sectionAlgHom_comp_restrictAlgHom
+    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
     {U V : Opens Y} (h : V ≤ U) :
-    (φ.sectionAlgHom V).comp (restrictAlgHom J h) =
-      (restrictAlgHom I ((Opens.map φ.val.base).monotone h)).comp (φ.sectionAlgHom U) := by
+    (sectionAlgHom φ V).comp (restrictAlgHom J h) =
+      (restrictAlgHom I (X := X) ((Opens.map φ.left.base).monotone h)).comp
+        (sectionAlgHom φ U) := by
   refine AlgHom.ext fun s ↦ holomorphicStructureSheaf.ext fun x ↦ ?_
-  change toFun I X _ (φ.sectionAlgHom V (restrictAlgHom J h s)) x =
-    (restrictAlgHom I _ (φ.sectionAlgHom U s)) x
+  change toFun I X _ (sectionAlgHom φ V (restrictAlgHom J h s)) x =
+    (restrictAlgHom I _ (sectionAlgHom φ U s)) x
   rw [toFun_sectionAlgHom, restrictAlgHom_apply, restrictAlgHom_apply, toFun_sectionAlgHom]
 
 /-- `sectionAlgHom` applied to a restricted section agrees with restricting the pulled-back
 section. -/
-theorem sectionAlgHom_restrictAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y)
+@[simp↓]
+theorem sectionAlgHom_restrictAlgHom
+    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
     {U V : Opens Y} (h : V ≤ U) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
-    φ.sectionAlgHom V (restrictAlgHom J h s) =
-      restrictAlgHom I ((Opens.map φ.val.base).monotone h) (φ.sectionAlgHom U s) :=
-  AlgHom.congr_fun (φ.sectionAlgHom_comp_restrictAlgHom h) s
+    sectionAlgHom φ V (restrictAlgHom J h s) =
+      restrictAlgHom I (X := X) ((Opens.map φ.left.base).monotone h) (sectionAlgHom φ U s) :=
+  AlgHom.congr_fun (sectionAlgHom_comp_restrictAlgHom φ h) s
 
-/-- The `ℂ`-algebra section map of `LocallyRingedSpaceCLinearHom.id I X` is `AlgHom.id`. -/
+/-- The `ℂ`-algebra section map of `𝟙 (Over.mk (toSpecComplex I X))` is `AlgHom.id`. -/
 @[simp]
 theorem sectionAlgHom_id (U : Opens X) :
-    (LocallyRingedSpaceCLinearHom.id I X).sectionAlgHom U =
+    sectionAlgHom (𝟙 (Over.mk (toSpecComplex I X))) U =
       AlgHom.id ℂ ((holomorphicStructureSheaf I X).obj.obj (op U)) :=
   AlgHom.ext fun s ↦ holomorphicStructureSheaf.ext fun x ↦
-    toFun_sectionAlgHom (LocallyRingedSpaceCLinearHom.id I X) U s x
+    toFun_sectionAlgHom (𝟙 (Over.mk (toSpecComplex I X))) U s x
 
-/-- The `ℂ`-algebra section map of a composite `ψ.comp φ` is the contravariant composite of the
+/-- The `ℂ`-algebra section map of a composite `φ ≫ ψ` is the contravariant composite of the
 `ℂ`-algebra section maps of `ψ` and `φ`. -/
 @[simp]
 theorem sectionAlgHom_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
     {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
     {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y)
+    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (ψ : Over.mk (toSpecComplex J Y) ⟶ Over.mk (toSpecComplex K Z))
     (U : Opens Z) :
-    (ψ.comp φ).sectionAlgHom U =
-      (φ.sectionAlgHom ((Opens.map ψ.val.base).obj U)).comp (ψ.sectionAlgHom U) :=
+    sectionAlgHom (φ ≫ ψ) U =
+      (sectionAlgHom φ ((Opens.map ψ.left.base).obj U)).comp (sectionAlgHom ψ U) :=
   AlgHom.ext fun s ↦ (sectionAlgHom_apply _ U s).trans <|
-    PresheafedSpace.comp_c_app_apply φ.val.toHom ψ.val.toHom (op U) s
+    PresheafedSpace.comp_c_app_apply φ.left.toHom ψ.left.toHom (op U) s
 
-/-- Evaluating `(ofContMDiff f hf).sectionAlgHom U s` at `x` gives `s` evaluated at `f x`. -/
-theorem toFun_sectionAlgHom_ofContMDiff (f : X → Y) (hf : ContMDiff I J ω f) (U : Opens Y)
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op U))
-    (x : ↥((Opens.map (ofContMDiff f hf).val.base).obj U)) :
-    toFun I X (op ((Opens.map (ofContMDiff f hf).val.base).obj U))
-        ((ofContMDiff f hf).sectionAlgHom U s) x =
-      toFun J Y (op U) s ⟨f x.val, x.property⟩ :=
-  toFun_sectionAlgHom (ofContMDiff f hf) U s x
-
-/-- On sections over `U`, `(ofContMDiff f hf).sectionAlgHom U` acts by `precomp I X f hf (op U)`. -/
-theorem sectionAlgHom_ofContMDiff (f : X → Y) (hf : ContMDiff I J ω f) (U : Opens Y)
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
-    (ofContMDiff f hf).sectionAlgHom U s = precomp I X f hf (op U) s :=
+/-- On sections over `U`, `sectionAlgHom (Over.homMk (locallyRingedSpaceMap f hf) h) U` acts by
+`precomp I X f hf (op U)`. -/
+theorem sectionAlgHom_homMk_locallyRingedSpaceMap (f : X → Y) (hf : ContMDiff I J ω f)
+    (h : locallyRingedSpaceMap f hf ≫ toSpecComplex J Y = toSpecComplex I X)
+    (U : Opens Y) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    sectionAlgHom (Over.homMk (locallyRingedSpaceMap f hf) h) U s =
+      precomp I X f hf (op U) s :=
   holomorphicStructureSheaf.ext fun x ↦
-    (toFun_sectionAlgHom (ofContMDiff f hf) U s x).trans (precomp_apply I X f hf (op U) s x).symm
+    (toFun_sectionAlgHom (Over.homMk (locallyRingedSpaceMap f hf) h) U s x).trans
+      (precomp_apply I X f hf (op U) s x).symm
 
-/-- The `ℂ`-algebra homomorphism induced on holomorphic stalks at `x : X` by a `ℂ`-linear morphism
-`φ : LocallyRingedSpaceCLinearHom I X J Y`. -/
-def stalkAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X) :
-    (holomorphicStructureSheaf J Y).presheaf.stalk (φ.val.base x) →ₐ[ℂ]
+/-- The `ℂ`-algebra homomorphism induced on holomorphic stalks at `x : X` by a morphism
+`φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)`. -/
+def stalkAlgHom (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)) (x : X) :
+    (holomorphicStructureSheaf J Y).presheaf.stalk (φ.left.base x) →ₐ[ℂ]
       (holomorphicStructureSheaf I X).presheaf.stalk x :=
-  stalkAlgHomOfCAppTopAlgebraMap φ.val.toHom (φ.property ⊤) x
+  stalkAlgHomOfCAppTopAlgebraMap φ.left.toHom ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤) x
 
-/-- Coercing `φ.stalkAlgHom x` to a ring homomorphism recovers `(φ.val.stalkMap x).hom`. -/
+/-- Coercing `stalkAlgHom φ x` to a ring homomorphism recovers `(φ.left.stalkMap x).hom`. -/
 @[simp]
-theorem toRingHom_stalkAlgHom (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X) :
-    (φ.stalkAlgHom x :
-      (holomorphicStructureSheaf J Y).presheaf.stalk (φ.val.base x) →+*
-        (holomorphicStructureSheaf I X).presheaf.stalk x) = (φ.val.stalkMap x).hom := (rfl)
+theorem toRingHom_stalkAlgHom (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (x : X) :
+    (stalkAlgHom φ x :
+      (holomorphicStructureSheaf J Y).presheaf.stalk (φ.left.base x) →+*
+        (holomorphicStructureSheaf I X).presheaf.stalk x) = (φ.left.stalkMap x).hom := (rfl)
 
-/-- `φ.stalkAlgHom x` acts on germs by `(φ.val.stalkMap x).hom`. -/
-@[simp]
-theorem stalkAlgHom_apply (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X)
-    (s : (holomorphicStructureSheaf J Y).presheaf.stalk (φ.val.base x)) :
-    φ.stalkAlgHom x s = (φ.val.stalkMap x).hom s := (rfl)
+/-- `stalkAlgHom φ x` acts on germs by `(φ.left.stalkMap x).hom`. -/
+theorem stalkAlgHom_apply (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (x : X) (s : (holomorphicStructureSheaf J Y).presheaf.stalk (φ.left.base x)) :
+    stalkAlgHom φ x s = (φ.left.stalkMap x).hom s := (rfl)
 
-/-- `φ.stalkAlgHom x` sends the germ of a section `s` on `U` to the germ of
-`φ.sectionAlgHom U s`. -/
-theorem stalkAlgHom_germ (φ : LocallyRingedSpaceCLinearHom I X J Y) (x : X) (U : Opens Y)
-    (hx : φ.val.base x ∈ U) (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
-    φ.stalkAlgHom x ((holomorphicStructureSheaf J Y).presheaf.germ U (φ.val.base x) hx s) =
+/-- `stalkAlgHom φ x` sends the germ of a section `s` on `U` to the germ of
+`sectionAlgHom φ U s`. -/
+@[simp↓]
+theorem stalkAlgHom_germ (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (x : X) (U : Opens Y) (hx : φ.left.base x ∈ U)
+    (s : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
+    stalkAlgHom φ x ((holomorphicStructureSheaf J Y).presheaf.germ U (φ.left.base x) hx s) =
       (holomorphicStructureSheaf I X).presheaf.germ
-        ((Opens.map φ.val.base).obj U) x hx (φ.sectionAlgHom U s) :=
-  LocallyRingedSpace.stalkMap_germ_apply φ.val U x hx s
+        ((Opens.map φ.left.base).obj U) x hx (sectionAlgHom φ U s) :=
+  LocallyRingedSpace.stalkMap_germ_apply φ.left U x hx s
 
-/-- The `ℂ`-algebra stalk map of `LocallyRingedSpaceCLinearHom.id I X` is `AlgHom.id`. -/
+/-- The `ℂ`-algebra stalk map of `𝟙 (Over.mk (toSpecComplex I X))` is `AlgHom.id`. -/
 @[simp]
 theorem stalkAlgHom_id (x : X) :
-    (LocallyRingedSpaceCLinearHom.id I X).stalkAlgHom x =
+    stalkAlgHom (𝟙 (Over.mk (toSpecComplex I X))) x =
       AlgHom.id ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
   AlgHom.ext fun s ↦ (stalkAlgHom_apply _ x s).trans <|
     (congrArg (fun k ↦ CommRingCat.Hom.hom k s)
       (LocallyRingedSpace.stalkMap_id (locallyRingedSpace I X) x)).trans
       (CommRingCat.id_apply _ s)
 
-/-- The `ℂ`-algebra stalk map of a composite `ψ.comp φ` is the contravariant composite of the
+/-- The `ℂ`-algebra stalk map of a composite `φ ≫ ψ` is the contravariant composite of the
 `ℂ`-algebra stalk maps of `ψ` and `φ`. -/
 @[simp]
 theorem stalkAlgHom_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
     {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
     {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) (φ : LocallyRingedSpaceCLinearHom I X J Y)
-    (x : X) :
-    (ψ.comp φ).stalkAlgHom x = (φ.stalkAlgHom x).comp (ψ.stalkAlgHom (φ.val.base x)) :=
+    (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
+    (ψ : Over.mk (toSpecComplex J Y) ⟶ Over.mk (toSpecComplex K Z)) (x : X) :
+    stalkAlgHom (φ ≫ ψ) x = (stalkAlgHom φ x).comp (stalkAlgHom ψ (φ.left.base x)) :=
   AlgHom.ext fun s ↦ (stalkAlgHom_apply _ x s).trans <|
     (congrArg (fun k ↦ CommRingCat.Hom.hom k s)
-      (LocallyRingedSpace.stalkMap_comp (f := φ.val) (g := ψ.val) x)).trans
+      (LocallyRingedSpace.stalkMap_comp (f := φ.left) (g := ψ.left) x)).trans
       (CommRingCat.comp_apply _ _ s)
 
-/-- The `ℂ`-algebra stalk map of `ofContMDiff f hf` at `x` is `stalkPullbackAlgHom`. -/
+/-- The `ℂ`-algebra stalk map of `Over.homMk (locallyRingedSpaceMap f hf) h` at `x` is
+`stalkPullbackAlgHom`. -/
 @[simp]
-theorem stalkAlgHom_ofContMDiff (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
-    (ofContMDiff f hf).stalkAlgHom x =
-      stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ hf.contMDiffAt) :=
-  stalkAlgHomOfCAppTopAlgebraMap_eq_stalkPullbackAlgHom (locallyRingedSpaceMap f hf).toHom
-    (locallyRingedSpaceMap_c_app_algebraMap f hf ⊤) x (Eventually.of_forall fun _ ↦ hf.contMDiffAt)
-
-end LocallyRingedSpaceCLinearHom
+theorem stalkAlgHom_homMk_locallyRingedSpaceMap (f : X → Y) (hf : ContMDiff I J ω f)
+    (h : locallyRingedSpaceMap f hf ≫ toSpecComplex J Y = toSpecComplex I X) (x : X) :
+    stalkAlgHom (Over.homMk (locallyRingedSpaceMap f hf) h) x =
+      stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ hf.contMDiffAt) := by
+  apply AlgHom.toRingHom_injective
+  change ((locallyRingedSpaceMap f hf).stalkMap x).hom =
+    (stalkPullbackAlgHom (a := x) (Eventually.of_forall fun _ ↦ hf.contMDiffAt) :
+      (holomorphicStructureSheaf J Y).presheaf.stalk (f x) →+*
+        (holomorphicStructureSheaf I X).presheaf.stalk x)
+  rw [locallyRingedSpaceMap_stalkMap, toRingHom_stalkPullbackAlgHom, stalkPullback_eq_stalkPrecomp]
 
 end CLinearity
 
@@ -653,11 +542,11 @@ private theorem extend_base_sub_eq_sum_of_c_app_top_algebraMap
     (b.sum_repr (e.extend J (φ.base w.val) - z))
 
 include he in
-/-- **Chart-independent local coordinate recovery.** In *any* holomorphic chart `e` for a model
-`(J, H')`, *any* basis `b` of `E'`, and *any* translation vector `z : E'`, the base map `φ.base` of
-a `ℂ`-linear morphism is given on `φ.base ⁻¹' e.source` by
-`w ↦ (e.extend J).symm (z + ∑ i, tᵢ w • b i)` where `tᵢ` is the pulled-back extended-chart
-linear coordinate section centered at `z`. -/
+/-- **Chart-independent local coordinate recovery.** For a finite-dimensional model space `E'`
+over `ℂ`, in *any* holomorphic chart `e` for `(J, H')`, *any* finitely indexed basis `b` of `E'`,
+and *any* translation vector `z : E'`, the base map `φ.base` of a `ℂ`-linear morphism is given on
+`φ.base ⁻¹' e.source` by `w ↦ (e.extend J).symm (z + ∑ i, tᵢ w • b i)` where `tᵢ` is the
+pulled-back extended-chart linear coordinate section centered at `z`. -/
 theorem base_eq_symm_sum_of_c_app_top_algebraMap
     {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ E')
     (φ : (locallyRingedSpace I X).toPresheafedSpace ⟶
@@ -744,21 +633,24 @@ theorem analyticMapGermEquivStalkAlgHom_symm_stalkAlgHomOfCAppTopAlgebraMap (x :
 
 end PresheafedRecovery
 
--- Exposed so `(holomorphicMapLocalRingedEquivalence ... f).val.base` and `(.symm φ : X → Y)`
+-- Exposed so `(holomorphicMapLocalRingedEquivalence ... f).left.base` and `(.symm φ : X → Y)`
 -- reduce definitionally in dependent stalk types.
 variable (I X J Y) in
-/-- **Equivalence between holomorphic maps and `ℂ`-linear morphisms of locally ringed spaces.**
+/-- **Equivalence between holomorphic maps and locally ringed morphisms over `Spec (ULift ℂ)`.**
 For any complex charted space `(X, I)` and any finite-dimensional boundaryless complex manifold
 `(Y, J)`, bundled complex-analytic maps `C^ω⟮I, X; J, Y⟯` correspond bijectively via
-`locallyRingedSpaceMap` to `ℂ`-linear morphisms `LocallyRingedSpaceCLinearHom I X J Y`. -/
+`locallyRingedSpaceMap` to morphisms `Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)`. -/
 @[expose]
 def holomorphicMapLocalRingedEquivalence :
-    C^ω⟮I, X; J, Y⟯ ≃ LocallyRingedSpaceCLinearHom I X J Y where
-  toFun f := LocallyRingedSpaceCLinearHom.ofContMDiff f f.contMDiff
-  invFun φ := ⟨φ.val.base, contMDiff_base_of_c_app_top_algebraMap φ.val.toHom (φ.property ⊤)⟩
+    C^ω⟮I, X; J, Y⟯ ≃ (Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)) where
+  toFun f := Over.homMk (locallyRingedSpaceMap f f.contMDiff)
+    (locallyRingedSpaceMap_comp_toSpecComplex f f.contMDiff)
+  invFun φ := ⟨φ.left.base, contMDiff_base_of_c_app_top_algebraMap
+    φ.left.toHom ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤)⟩
   left_inv _ := ContMDiffMap.ext fun _ ↦ rfl
-  right_inv φ := Subtype.ext <| locallyRingedSpaceMap_eq_of_c_app_top_algebraMap φ.val
-    (φ.property ⊤) (contMDiff_base_of_c_app_top_algebraMap φ.val.toHom (φ.property ⊤))
+  right_inv φ := Over.OverMorphism.ext <| locallyRingedSpaceMap_eq_of_c_app_top_algebraMap φ.left
+    ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤) (contMDiff_base_of_c_app_top_algebraMap
+      φ.left.toHom ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤))
 
 /-- A morphism `φ : locallyRingedSpace I X ⟶ locallyRingedSpace J Y` into a finite-dimensional
 boundaryless complex manifold `Y` is induced by a unique complex-analytic map `f : C^ω⟮I, X; J, Y⟯`
@@ -771,125 +663,139 @@ theorem existsUnique_contMDiffMap_locallyRingedSpaceMap_eq_iff
           (op ((Opens.map φ.base).obj U))) c := by
   refine ⟨fun ⟨f, h, _⟩ U c ↦ h ▸ locallyRingedSpaceMap_c_app_algebraMap f f.contMDiff U c,
     fun hφ ↦ ?_⟩
-  obtain ⟨f, hf, huniq⟩ :=
-    (holomorphicMapLocalRingedEquivalence I X J Y).bijective.existsUnique ⟨φ, hφ⟩
-  exact ⟨f, congrArg Subtype.val hf, fun g hg ↦ huniq g (Subtype.ext hg)⟩
+  obtain ⟨f, hf, huniq⟩ := (holomorphicMapLocalRingedEquivalence I X J Y).bijective.existsUnique
+    (Over.homMk φ ((comp_toSpecComplex_eq_iff φ).2 hφ))
+  exact ⟨f, congrArg CommaMorphism.left hf, fun g hg ↦ huniq g (Over.OverMorphism.ext hg)⟩
 
 /-- In the forward direction, `holomorphicMapLocalRingedEquivalence` sends `f` to
-`LocallyRingedSpaceCLinearHom.ofContMDiff f f.contMDiff`. -/
+`Over.homMk (locallyRingedSpaceMap f f.contMDiff) _`. -/
 theorem holomorphicMapLocalRingedEquivalence_apply (f : C^ω⟮I, X; J, Y⟯) :
     holomorphicMapLocalRingedEquivalence I X J Y f =
-      LocallyRingedSpaceCLinearHom.ofContMDiff f f.contMDiff := (rfl)
+      Over.homMk (locallyRingedSpaceMap f f.contMDiff)
+        (locallyRingedSpaceMap_comp_toSpecComplex f f.contMDiff) := (rfl)
 
 /-- In the forward direction, `holomorphicMapLocalRingedEquivalence` sends `⟨f, hf⟩` to
-`LocallyRingedSpaceCLinearHom.ofContMDiff f hf`. -/
+`Over.homMk (locallyRingedSpaceMap f hf) _`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_mk (f : X → Y) (hf : ContMDiff I J ω f) :
     holomorphicMapLocalRingedEquivalence I X J Y ⟨f, hf⟩ =
-      LocallyRingedSpaceCLinearHom.ofContMDiff f hf := (rfl)
+      Over.homMk (locallyRingedSpaceMap f hf)
+        (locallyRingedSpaceMap_comp_toSpecComplex f hf) := (rfl)
 
 /-- In the forward direction, the underlying locally ringed-space morphism of
 `holomorphicMapLocalRingedEquivalence` is `locallyRingedSpaceMap f f.contMDiff`. -/
-@[simp] theorem holomorphicMapLocalRingedEquivalence_apply_val (f : C^ω⟮I, X; J, Y⟯) :
-    (holomorphicMapLocalRingedEquivalence I X J Y f).val = locallyRingedSpaceMap f f.contMDiff :=
+@[simp] theorem holomorphicMapLocalRingedEquivalence_apply_left (f : C^ω⟮I, X; J, Y⟯) :
+    (holomorphicMapLocalRingedEquivalence I X J Y f).left =
+      locallyRingedSpaceMap f f.contMDiff :=
   rfl
 
 /-- The `ℂ`-algebra stalk map of `holomorphicMapLocalRingedEquivalence I X J Y f` at `x` is
 `stalkPullbackAlgHom`. -/
 @[simp] theorem stalkAlgHom_holomorphicMapLocalRingedEquivalence (f : C^ω⟮I, X; J, Y⟯) (x : X) :
-    (holomorphicMapLocalRingedEquivalence I X J Y f).stalkAlgHom x =
+    stalkAlgHom (holomorphicMapLocalRingedEquivalence I X J Y f) x =
       stalkPullbackAlgHom (Eventually.of_forall fun _ ↦ f.contMDiff.contMDiffAt) :=
-  LocallyRingedSpaceCLinearHom.stalkAlgHom_ofContMDiff f f.contMDiff x
+  stalkAlgHom_homMk_locallyRingedSpaceMap f f.contMDiff
+    (locallyRingedSpaceMap_comp_toSpecComplex f f.contMDiff) x
 
 /-- `holomorphicMapLocalRingedEquivalence` sends `ContMDiffMap.id` to
-`LocallyRingedSpaceCLinearHom.id`. -/
+`𝟙 (Over.mk (toSpecComplex I X))`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_id [FiniteDimensional ℂ E] [I.Boundaryless]
     [IsManifold I 1 X] :
     holomorphicMapLocalRingedEquivalence I X I X ContMDiffMap.id =
-      LocallyRingedSpaceCLinearHom.id I X := Subtype.ext (locallyRingedSpaceMap_id I X)
+      𝟙 (Over.mk (toSpecComplex I X)) :=
+  Over.OverMorphism.ext (locallyRingedSpaceMap_id I X)
 
-/-- `holomorphicMapLocalRingedEquivalence.symm` sends `LocallyRingedSpaceCLinearHom.id` to
+/-- `holomorphicMapLocalRingedEquivalence.symm` sends `𝟙 (Over.mk (toSpecComplex I X))` to
 `ContMDiffMap.id`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_symm_id [FiniteDimensional ℂ E]
     [I.Boundaryless] [IsManifold I 1 X] :
-    (holomorphicMapLocalRingedEquivalence I X I X).symm (LocallyRingedSpaceCLinearHom.id I X) =
+    (holomorphicMapLocalRingedEquivalence I X I X).symm (𝟙 (Over.mk (toSpecComplex I X))) =
       ContMDiffMap.id :=
   (holomorphicMapLocalRingedEquivalence I X I X).symm_apply_eq.2
     (holomorphicMapLocalRingedEquivalence_id (I := I) (X := X)).symm
 
-/-- `holomorphicMapLocalRingedEquivalence.symm` sends `ofContMDiff f hf` to `⟨f, hf⟩`. -/
-@[simp] theorem holomorphicMapLocalRingedEquivalence_symm_ofContMDiff (f : X → Y)
-    (hf : ContMDiff I J ω f) :
+/-- `holomorphicMapLocalRingedEquivalence.symm` sends
+`Over.homMk (locallyRingedSpaceMap f hf) h` to `⟨f, hf⟩`. -/
+@[simp] theorem holomorphicMapLocalRingedEquivalence_symm_homMk_locallyRingedSpaceMap
+    (f : X → Y) (hf : ContMDiff I J ω f)
+    (h : locallyRingedSpaceMap f hf ≫ toSpecComplex J Y = toSpecComplex I X) :
     (holomorphicMapLocalRingedEquivalence I X J Y).symm
-        (LocallyRingedSpaceCLinearHom.ofContMDiff f hf) = ⟨f, hf⟩ :=
+        (Over.homMk (locallyRingedSpaceMap f hf) h) = ⟨f, hf⟩ :=
   (holomorphicMapLocalRingedEquivalence I X J Y).symm_apply_eq.2
     (holomorphicMapLocalRingedEquivalence_mk f hf).symm
 
 section SymmAndComp
 
-variable (φ : LocallyRingedSpaceCLinearHom I X J Y)
+variable (φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y))
 
 /-- Coercing `(holomorphicMapLocalRingedEquivalence I X J Y).symm φ` to a function gives
-`φ.val.base`. -/
+`φ.left.base`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_symm_apply_coe :
-    ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ : X → Y) = φ.val.base := (rfl)
+    ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ : X → Y) = φ.left.base := (rfl)
 
 /-- Evaluating `(holomorphicMapLocalRingedEquivalence I X J Y).symm φ` at `x` gives
-`φ.val.base x`. -/
+`φ.left.base x`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_symm_apply (x : X) :
-    (holomorphicMapLocalRingedEquivalence I X J Y).symm φ x = φ.val.base x := (rfl)
+    (holomorphicMapLocalRingedEquivalence I X J Y).symm φ x = φ.left.base x := (rfl)
 
 /-- When `𝒪_{X, x}` is maximal-ideal separated (`IsHausdorff`), the inverse germ equivalence
-`(analyticMapGermEquivStalkAlgHom x (φ.val.base x)).symm` applied to `φ.stalkAlgHom x` recovers
+`(analyticMapGermEquivStalkAlgHom x (φ.left.base x)).symm` applied to `stalkAlgHom φ x` recovers
 the germ at `x` of `(holomorphicMapLocalRingedEquivalence I X J Y).symm φ`. -/
 theorem analyticMapGermEquivStalkAlgHom_symm_stalkAlgHom (x : X)
     [IsHausdorff (IsLocalRing.maximalIdeal ((holomorphicStructureSheaf I X).presheaf.stalk x))
       ((holomorphicStructureSheaf I X).presheaf.stalk x)] :
-    (analyticMapGermEquivStalkAlgHom (I := I) (J := J) x (φ.val.base x)).symm (φ.stalkAlgHom x) =
+    (analyticMapGermEquivStalkAlgHom (I := I) (J := J) (X := X) (Y := Y) x (φ.left.base x)).symm
+        (stalkAlgHom φ x) =
       AnalyticMapGerm.mk (X := X) (Y := Y) ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ)
         (Eventually.of_forall fun _ ↦
           ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ).contMDiff.contMDiffAt) rfl :=
-  analyticMapGermEquivStalkAlgHom_symm_stalkAlgHomOfCAppTopAlgebraMap φ.val.toHom (φ.property ⊤) x
+  analyticMapGermEquivStalkAlgHom_symm_stalkAlgHomOfCAppTopAlgebraMap φ.left.toHom
+    ((comp_toSpecComplex_eq_iff φ.left).1 φ.w ⊤) x
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E''] [FiniteDimensional ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''} [K.Boundaryless]
   {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z] [IsManifold K 1 Z]
 
-/-- `holomorphicMapLocalRingedEquivalence` sends composition of analytic maps to composition of
-`LocallyRingedSpaceCLinearHom`s. -/
+/-- `holomorphicMapLocalRingedEquivalence` sends composition of analytic maps to composition over
+`Spec (ULift ℂ)`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_comp (g : C^ω⟮J, Y; K, Z⟯)
     (f : C^ω⟮I, X; J, Y⟯) :
     holomorphicMapLocalRingedEquivalence I X K Z (g.comp f) =
-      (holomorphicMapLocalRingedEquivalence J Y K Z g).comp
-        (holomorphicMapLocalRingedEquivalence I X J Y f) :=
-  Subtype.ext (locallyRingedSpaceMap_comp f.contMDiff g.contMDiff)
+      holomorphicMapLocalRingedEquivalence I X J Y f ≫
+        holomorphicMapLocalRingedEquivalence J Y K Z g :=
+  Over.OverMorphism.ext (locallyRingedSpaceMap_comp f.contMDiff g.contMDiff)
 
-/-- `holomorphicMapLocalRingedEquivalence.symm` sends composition of `LocallyRingedSpaceCLinearHom`s
-to composition of analytic maps. -/
+/-- `holomorphicMapLocalRingedEquivalence.symm` sends composition over `Spec (ULift ℂ)` to
+composition of analytic maps. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_symm_comp
-    (ψ : LocallyRingedSpaceCLinearHom J Y K Z) :
-    (holomorphicMapLocalRingedEquivalence I X K Z).symm (ψ.comp φ) =
+    (ψ : Over.mk (toSpecComplex J Y) ⟶ Over.mk (toSpecComplex K Z)) :
+    (holomorphicMapLocalRingedEquivalence I X K Z).symm (φ ≫ ψ) =
       ((holomorphicMapLocalRingedEquivalence J Y K Z).symm ψ).comp
         ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ) :=
   (holomorphicMapLocalRingedEquivalence I X K Z).injective (by simp)
 
 /-- Restricting a holomorphic map `f : C^ω⟮I, X; J, Y⟯` to an open subset `U : Opens X` corresponds
-under `holomorphicMapLocalRingedEquivalence` to precomposing in `LocallyRingedSpaceCLinearHom`
-with `LocallyRingedSpaceCLinearHom.ofContMDiff Subtype.val contMDiff_subtypeVal`. -/
+under `holomorphicMapLocalRingedEquivalence` to precomposing over `Spec (ULift ℂ)` with
+`Over.homMk (locallyRingedSpaceMap Subtype.val contMDiff_subtypeVal) _`. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_restrict (f : C^ω⟮I, X; J, Y⟯)
     (U : Opens X) :
     holomorphicMapLocalRingedEquivalence I U J Y
         (f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^ω⟮I, U; I, X⟯)) =
-      (holomorphicMapLocalRingedEquivalence I X J Y f).comp
-        (LocallyRingedSpaceCLinearHom.ofContMDiff Subtype.val contMDiff_subtypeVal) :=
-  Subtype.ext (locallyRingedSpaceMap_comp contMDiff_subtypeVal f.contMDiff)
+      Over.homMk (locallyRingedSpaceMap (I := I) (J := I) (X := U) (Y := X)
+          Subtype.val contMDiff_subtypeVal)
+          (locallyRingedSpaceMap_comp_toSpecComplex Subtype.val contMDiff_subtypeVal) ≫
+        holomorphicMapLocalRingedEquivalence I X J Y f :=
+  Over.OverMorphism.ext (locallyRingedSpaceMap_comp contMDiff_subtypeVal f.contMDiff)
 
-/-- Restricting a `ℂ`-linear morphism `φ : LocallyRingedSpaceCLinearHom I X J Y` to an open
-subset `U : Opens X` corresponds under `(holomorphicMapLocalRingedEquivalence _ _ _ _).symm` to
-restricting `(holomorphicMapLocalRingedEquivalence I X J Y).symm φ` to `U`. No manifold,
+/-- Restricting a morphism `φ : Over.mk (toSpecComplex I X) ⟶ Over.mk (toSpecComplex J Y)` to an
+open subset `U : Opens X` corresponds under `(holomorphicMapLocalRingedEquivalence _ _ _ _).symm`
+to restricting `(holomorphicMapLocalRingedEquivalence I X J Y).symm φ` to `U`. No manifold,
 boundaryless, or finite-dimensionality hypotheses on `X` are required. -/
 @[simp] theorem holomorphicMapLocalRingedEquivalence_symm_restrict (U : Opens X) :
     (holomorphicMapLocalRingedEquivalence I U J Y).symm
-        (φ.comp (LocallyRingedSpaceCLinearHom.ofContMDiff Subtype.val contMDiff_subtypeVal)) =
+        (Over.homMk (V := Over.mk (toSpecComplex I X))
+            (locallyRingedSpaceMap (I := I) (J := I) (X := U) (Y := X)
+              Subtype.val contMDiff_subtypeVal)
+            (locallyRingedSpaceMap_comp_toSpecComplex Subtype.val contMDiff_subtypeVal) ≫ φ) =
       ((holomorphicMapLocalRingedEquivalence I X J Y).symm φ).comp
         (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^ω⟮I, U; I, X⟯) :=
   (holomorphicMapLocalRingedEquivalence I U J Y).injective (by simp)
@@ -897,15 +803,16 @@ boundaryless, or finite-dimensionality hypotheses on `X` are required. -/
 /-- Restricting a holomorphic map `f : C^ω⟮I, X; J, Y⟯` to an open subset `U : Opens X` corresponds
 on underlying locally ringed-space morphisms to precomposing with the open immersion
 `(restrictLocallyRingedSpaceIso I X U).inv ≫ (locallyRingedSpace I X).ofRestrict _`. -/
-theorem holomorphicMapLocalRingedEquivalence_restrict_val (f : C^ω⟮I, X; J, Y⟯) (U : Opens X) :
+theorem holomorphicMapLocalRingedEquivalence_restrict_left (f : C^ω⟮I, X; J, Y⟯) (U : Opens X) :
     (holomorphicMapLocalRingedEquivalence I U J Y
-      (f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^ω⟮I, U; I, X⟯))).val =
+      (f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^ω⟮I, U; I, X⟯))).left =
       (restrictLocallyRingedSpaceIso I X U).inv ≫
         (locallyRingedSpace I X).ofRestrict (Opens.isOpenEmbedding (X := TopCat.of X) U) ≫
-        (holomorphicMapLocalRingedEquivalence I X J Y f).val := by
+        (holomorphicMapLocalRingedEquivalence I X J Y f).left := by
   rw [restrictLocallyRingedSpaceIso_inv_comp_ofRestrict_assoc,
-    holomorphicMapLocalRingedEquivalence_restrict,
-    LocallyRingedSpaceCLinearHom.val_comp, LocallyRingedSpaceCLinearHom.val_ofContMDiff]
+    holomorphicMapLocalRingedEquivalence_restrict, Over.comp_left,
+    holomorphicMapLocalRingedEquivalence_apply_left]
+  rfl
 
 end SymmAndComp
 

@@ -524,9 +524,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ω X]
   {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-/-- For a boundaryless model, chart comparison identifies a holomorphic stalk with a stalk on a
-chosen continuously linearly equivalent model space. The choice of `V : Type` also covers
-higher-universe manifold models. -/
+/-- For a boundaryless model and an analytic complex manifold (`[IsManifold I ω X]`, ensuring that
+the preferred chart belongs to the analytic atlas), chart comparison identifies a holomorphic stalk
+with a stalk on a chosen continuously linearly equivalent model space. The choice of `V : Type`
+also covers higher-universe manifold models. -/
 def stalkEquivModelSpace
     (x : X) (e : E ≃L[ℂ] V) :
     (holomorphicStructureSheaf I X).presheaf.stalk x ≃+*

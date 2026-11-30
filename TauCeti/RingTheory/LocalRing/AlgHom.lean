@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Algebra homomorphisms of local algebras
 
-Over any commutative semiring `k`, every `k`-algebra augmentation `R →ₐ[k] k` of a local
-`k`-algebra `R` (not assumed commutative) reflects units (`AlgHom.isLocalHom_to_ring`), so whenever
-a `k`-algebra `S` admits a `k`-algebra augmentation `S →ₐ[k] k`, every `k`-algebra homomorphism
-`R →ₐ[k] S` out of `R` automatically reflects units (`AlgHom.isLocalHom_of_augmentation`). When
-`k` is a field, `R` admits at most one `k`-algebra homomorphism `R →ₐ[k] k`
+Over any commutative ring `k`, whenever a `k`-algebra `S` admits a `k`-algebra augmentation
+`S →ₐ[k] k`, every `k`-algebra homomorphism `R →ₐ[k] S` out of a commutative local `k`-algebra `R`
+automatically reflects units (`AlgHom.isLocalHom_of_augmentation`). When `k` is a field, any local
+`k`-algebra `R` (not assumed commutative) admits at most one `k`-algebra homomorphism `R →ₐ[k] k`
 (`AlgHom.subsingleton_of_isLocalRing`).
 
 In the commutative case over a commutative ring `k`, whenever `R` admits a `k`-algebra
@@ -26,10 +26,8 @@ see `TauCeti.RingTheory.AdicCompletion.Uniqueness`.
 
 ## Main results
 
-* `AlgHom.isLocalHom_to_ring`: any `k`-algebra augmentation `R →ₐ[k] k` of a local `k`-algebra over
-  a commutative semiring `k` reflects units.
-* `AlgHom.isLocalHom_of_augmentation`: any `φ : R →ₐ[k] S` from a local `k`-algebra into a
-  `k`-algebra admitting `S →ₐ[k] k` reflects units.
+* `AlgHom.isLocalHom_of_augmentation`: any `φ : R →ₐ[k] S` from a commutative local `k`-algebra
+  into a `k`-algebra admitting `S →ₐ[k] k` reflects units.
 * `AlgHom.subsingleton_of_isLocalRing`: `R →ₐ[k] k` is a subsingleton for a local `k`-algebra `R`
   over a field `k`.
 * `AlgHom.surjective_algebraMap_residueField`: if a commutative local `k`-algebra `R` over a
@@ -47,43 +45,28 @@ namespace AlgHom
 
 section Augmentation
 
-/-- Over any commutative semiring `k`, every `k`-algebra augmentation `R →ₐ[k] k` of a local ring
-`R` (not assumed commutative) reflects units. -/
-instance isLocalHom_to_ring {k R : Type*} [CommSemiring k] [Ring R] [IsLocalRing R] [Algebra k R]
-    (ε : R →ₐ[k] k) : IsLocalHom ε where
-  map_nonunit r hr := by
-    have : Nontrivial k := (algebraMap k R).domain_nontrivial
-    by_contra hnr
-    have hker : ¬ IsUnit (algebraMap k R (ε r) - r) := fun hu ↦ by
-      -- `k` is only a `CommSemiring`, so cancel `+ algebraMap k R (ε r)` in the `Ring` `R`.
-      have h0 : algebraMap k R (ε (algebraMap k R (ε r) - r)) = 0 :=
-        add_right_cancel (b := algebraMap k R (ε r)) <| by
-          rw [zero_add, ← map_add, ← map_add, sub_add_cancel, ε.commutes,
-            Algebra.algebraMap_self_apply]
-      have hε : ε (algebraMap k R (ε r) - r) = 0 :=
-        (ε.commutes _).symm.trans ((congrArg ε h0).trans (map_zero ε))
-      exact not_isUnit_zero (hε ▸ hu.map ε)
-    have hsum : IsUnit ((algebraMap k R (ε r) - r) + r) := by
-      rw [sub_add_cancel]; exact hr.map (algebraMap k R)
-    exact (IsLocalRing.isUnit_or_isUnit_of_isUnit_add hsum).elim hker hnr
-
 /-- Over a field `k`, a local `k`-algebra `R` (not assumed commutative) admits at most one
 `k`-algebra homomorphism `R →ₐ[k] k`. -/
 instance subsingleton_of_isLocalRing {k R : Type*} [Field k] [Ring R] [IsLocalRing R]
     [Algebra k R] : Subsingleton (R →ₐ[k] k) where
   allEq φ ψ := ext fun r ↦ by
-    have hx : ¬ IsUnit (r - algebraMap k R (ψ r)) := fun hu ↦
-      not_isUnit_zero (by simpa [ψ.commutes] using hu.map ψ : IsUnit (0 : k))
     by_contra hne
-    exact hx (isUnit_of_map_unit φ _ (IsUnit.mk0 _ (by simpa [φ.commutes, sub_eq_zero] using hne)))
+    have hsum : IsUnit ((algebraMap k R (φ r) - r) + (r - algebraMap k R (ψ r))) := by
+      rw [sub_add_sub_cancel, ← map_sub]
+      exact (IsUnit.mk0 _ (sub_ne_zero.mpr hne)).map (algebraMap k R)
+    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add hsum with hu | hu
+    · exact not_isUnit_zero (by simpa [φ.commutes] using hu.map φ : IsUnit (0 : k))
+    · exact not_isUnit_zero (by simpa [ψ.commutes] using hu.map ψ : IsUnit (0 : k))
 
-/-- Over any commutative semiring `k`, any `k`-algebra homomorphism `R →ₐ[k] S` out of a local
-`k`-algebra `R` into a `k`-algebra `S` admitting a `k`-algebra augmentation `S →ₐ[k] k` reflects
-units. -/
-theorem isLocalHom_of_augmentation {k R S : Type*} [CommSemiring k] [Ring R] [IsLocalRing R]
+/-- Over a commutative ring `k`, any `k`-algebra homomorphism `R →ₐ[k] S` out of a commutative
+local `k`-algebra `R` into a `k`-algebra `S` admitting a `k`-algebra augmentation `S →ₐ[k] k`
+reflects units. -/
+theorem isLocalHom_of_augmentation {k R S : Type*} [CommRing k] [CommRing R] [IsLocalRing R]
     [Semiring S] [Algebra k R] [Algebra k S] (φ : R →ₐ[k] S) (εS : S →ₐ[k] k) :
     IsLocalHom φ := by
-  have : IsLocalHom (εS.toRingHom.comp φ.toRingHom) := isLocalHom_toRingHom (εS.comp φ)
+  have : Nontrivial k := (algebraMap k R).domain_nontrivial
+  have : IsLocalHom (εS.toRingHom.comp φ.toRingHom) :=
+    IsLocalHom.of_surjective _ (εS.comp φ).surjective_to_ring
   exact ⟨(isLocalHom_of_comp φ.toRingHom εS.toRingHom).map_nonunit⟩
 
 /-- If a commutative local `k`-algebra `R` over a commutative ring `k` admits a `k`-algebra

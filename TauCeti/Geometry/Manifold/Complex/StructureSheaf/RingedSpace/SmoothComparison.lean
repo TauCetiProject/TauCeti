@@ -104,14 +104,14 @@ private theorem smoothLocallyRingedSpaceIso_inv_c_app_hom_apply (U : Opens X)
 `(smoothStalkIso I X x).inv`. -/
 @[simp] theorem smoothLocallyRingedSpaceIso_hom_stalkMap (x : X) :
     (smoothLocallyRingedSpaceIso I X).hom.stalkMap x = (smoothStalkIso I X x).inv := by
-  unfold smoothStalkIso
+  rw [smoothStalkIso_eq_mapIso]
   exact LocallyRingedSpace.isoOfSheafIso_hom_stalkMap _ _ (smoothSheafIso I X) x
 
 /-- On stalks at `x`, `(smoothLocallyRingedSpaceIso I X).inv` agrees with
 `(smoothStalkIso I X x).hom`. -/
 @[simp] theorem smoothLocallyRingedSpaceIso_inv_stalkMap (x : X) :
     (smoothLocallyRingedSpaceIso I X).inv.stalkMap x = (smoothStalkIso I X x).hom := by
-  unfold smoothStalkIso
+  rw [smoothStalkIso_eq_mapIso]
   exact LocallyRingedSpace.isoOfSheafIso_inv_stalkMap _ _ (smoothSheafIso I X) x
 
 /-- On sections over `U`, `(smoothLocallyRingedSpaceIso I X).hom` preserves pointwise values. -/
