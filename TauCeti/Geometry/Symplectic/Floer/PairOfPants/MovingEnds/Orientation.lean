@@ -691,13 +691,7 @@ point, and compatible with `ω`, that the two paths have the same data and the s
 operator at `a₀` to `b₀` along the first path, and along the second path, gives the same
 orientation of the determinant line of the operator at `b₀`, once the determinant lines of the
 equal operators of the two paths at `a₀` and at `b₀` are identified by
-`LinearMap.detLineCongrOfEq`.
-
-Moving the map is moving the data
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): along
-`u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. So this is the statement along `u` for the
-two moved paths of data. -/
+`LinearMap.detLineCongrOfEq`. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun_add_congr
     (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ} {Hout : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
