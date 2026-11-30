@@ -13,6 +13,8 @@ import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz.ScaleBounds
 import TauCeti.NumberTheory.FrobeniusRiesz.TranslateAverage
 import TauCeti.NumberTheory.FrobeniusRiesz.TopComparison
 import TauCeti.NumberTheory.MulChar.Lemmas
+import TauCeti.Analysis.Normed.Ring.Finite
+import TauCeti.NumberTheory.FrobeniusRiesz.CapReplacement
 import TauCeti.RepresentationTheory.LinearCharacter.QuadraticCoset
 
 /-!
@@ -78,9 +80,8 @@ theorem norm_expect_sum_frobeniusRiesz_sub_projected_le {ι : Type*}
       sum_congr rfl fun k hk ↦ hbalance u t ht k hk
   rw [havg]
   simp_rw [frobeniusRieszCharAverage_def]
-  have hdiv : 0 ≤ b / x := ((by positivity : 0 ≤
-    (Fintype.card (G →* ℂˣ) : ℝ) * (3 * (x + 1) * D)).trans hthickCost)
-  have hb₀ : 0 ≤ b := by simpa using (le_div_iff₀ (by linarith : 0 < x)).mp hdiv
+  have hb₀ : 0 ≤ b :=
+    nonneg_of_mul_thickCost_le_div (Nat.cast_nonneg _) hD (by linarith) hthickCost
   have hsurv (χ : G →* ℂˣ) : ((Units.coeHom ℂ).comp χ).comp H.subtype = 1 ↔
       χ.comp H.subtype = 1 := by
     simp [MonoidHom.ext_iff, ← Units.val_eq_one]
@@ -102,6 +103,12 @@ theorem norm_expect_sum_frobeniusRiesz_sub_projected_le {ι : Type*}
         simpa only [min_eq_right hv.1, abs_of_nonneg (sub_nonneg.mpr hv.1)] using
           (P χ).norm_mul_rieszRemainder_div_sub_le ha (hb.trans_le hv.1) hb)
       (by simpa using hthickCost) (by simpa using hthinCost)
+
+end MonoidHom
+
+namespace TauCeti.PrimitiveDirichletCharacter
+
+open MonoidHom
 
 open scoped Classical in
 private theorem exists_cyclicFamily_le_projected (ψ : PrimitiveDirichletCharacter) (C' : ℝ)
@@ -141,8 +148,7 @@ private theorem exists_cyclicFamily_le_projected (ψ : PrimitiveDirichletCharact
       ⟨hχ, fun hm ↦ hnot (hK ▸ mem_image_of_mem P hm)⟩))
   have hnorm (χ : G →* ℂˣ) : ‖conj (χ d : ℂ)‖ ≤ 1 := by
     have : Finite G := Finite.of_surjective f hf
-    rw [Complex.norm_conj, ← Units.coeHom_apply, ← comp_apply,
-      (((Units.coeHom ℂ).comp χ).isOfFinOrder (isOfFinOrder_of_finite d)).norm_eq_one]
+    rw [Complex.norm_conj, χ.norm_coe_apply_eq_one_of_finite]
   have hb := htop x hx hQ.le tops p I K hKI hI ρ (fun χ ↦ conj (χ d : ℂ))
     (fun χ ↦ (P χ).rieszRemainder x) (fun χ t ↦ (P χ).rieszRemainder (y t)) hν
     (fun χ _ ↦ hnorm χ) (fun χ hχ ↦ by simp [(hkeep χ hχ).1])
@@ -215,18 +221,19 @@ theorem exists_cyclicFamily_riesz_le_of_frobeniusRiesz (ψ : PrimitiveDirichletC
     hx3 hD hXb hscale hJ hw hthick hthin hcoset hthickCost hthinCost hsaving
   rw [norm_sub_rev] at he
   have hle := (Complex.re_le_norm _).trans he
-  have hb : 0 ≤ b := by
-    have hdiv := (show 0 ≤ (Fintype.card (G →* ℂˣ) : ℝ) * (3 * (x + 1) * D) by positivity).trans
-      hthickCost
-    simpa using (le_div_iff₀ (by linarith : 0 < x)).mp hdiv
-  rw [← Complex.ofReal_natCast, ← Complex.ofReal_natCast (T.card),
-    ← Complex.ofReal_natCast J.card, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
-    ← Complex.ofReal_div, Complex.sub_re, Complex.re_ofReal_mul] at hle
+  have hb : 0 ≤ b :=
+    nonneg_of_mul_thickCost_le_div (Nat.cast_nonneg _) hD (by linarith) hthickCost
+  -- The scalar in front of the projected sum is real, so its real part factors out.
+  have hscalar : (steps.card : ℂ) * (b : ℂ) * T.card / J.card =
+      ((steps.card * b * T.card / J.card : ℝ) : ℂ) := by
+    push_cast
+    rfl
+  rw [hscalar, Complex.sub_re, Complex.re_ofReal_mul] at hle
   simp only [Complex.re_expect, Complex.re_sum, Complex.sub_re, ← Complex.ofReal_ofNat,
     ← Complex.ofReal_mul, Complex.ofReal_re] at hle
-  have hmul := mul_le_mul_of_nonneg_left htop'
-    (show 0 ≤ (steps.card : ℝ) * b * T.card / J.card by positivity)
+  have hscale₀ : 0 ≤ (steps.card : ℝ) * b * T.card / J.card := by positivity
+  have hmul := mul_le_mul_of_nonneg_left htop' hscale₀
   rw [Complex.re_sum] at hmul
   convert hmul.trans (sub_le_iff_le_add.mp hle) using 1 <;> ring
 
-end MonoidHom
+end TauCeti.PrimitiveDirichletCharacter

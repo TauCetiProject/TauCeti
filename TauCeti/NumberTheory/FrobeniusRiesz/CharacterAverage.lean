@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.FrobeniusRiesz.PrimeSide
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FrobeniusMainTerm
 import TauCeti.NumberTheory.MulChar.Lemmas
+import TauCeti.Analysis.Normed.Ring.Finite
 
 /-!
 # The character average of a Frobenius Riesz remainder
@@ -162,8 +163,7 @@ theorem two_mul_frobeniusRieszSum_sub_frobeniusRieszMainTerm [Fintype G]
     hw _ (MonoidHom.mem_ker.mpr ((hmem g).mp hg))), ← mul_assoc, hnorm, ← div_eq_inv_mul,
     ← expect_eq_sum_div_card]
   have hconj (χ : G →* ℂˣ) (g : G) : (↑(χ g)⁻¹ : ℂ) = conj (χ g : ℂ) :=
-    (Units.val_inv_eq_inv_val _).trans (Complex.inv_eq_conj
-      (((Units.coeHom ℂ).comp χ).isOfFinOrder (isOfFinOrder_of_finite g)).norm_eq_one)
+    (Units.val_inv_eq_inv_val _).trans (Complex.inv_eq_conj (χ.norm_coe_apply_eq_one_of_finite g))
   simp_rw [hconj]
   apply sub_eq_iff_eq_add.mpr
   -- In the main term only the trivial and quadratic characters survive the coset mean.

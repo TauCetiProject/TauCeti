@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.Analysis.Normed.Ring.Finite
 import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.NumberTheory.FrobeniusRiesz.CapReplacement
 
@@ -118,13 +118,13 @@ theorem norm_expect_sum_scaledRemainder_sub_card_mul_sum_filter_le [Finite G]
   -- The frozen average in the cap estimate is normalized by `J`, so it projects exactly.
   rw [← H.expect_sum_sum_expect_ite_mem_image_eq_card_mul_sum_filter J tops T steps C χ d b
     (fun i t ↦ R i (a t / b))
-    (fun i _ t _ ↦ ((χ i).isOfFinOrder (isOfFinOrder_of_finite t)).norm_eq_one) hJ]
+    (fun i _ t _ ↦ (χ i).norm_apply_eq_one_of_finite t) hJ]
   refine TauCeti.norm_expect_sum_scaledRemainder_sub_thick_le_of_costs J C (univ : Finset H)
     tops steps (fun (u : H) t ↦ T.image fun s : H ↦ d * u * s * t⁻¹)
     (fun g i ↦ conj (χ i g)) R a w
     hx hD hXb hscale (fun g _ i _ ↦ ?_) (fun u _ t ht k hk g _ hg ↦ ?_)
     (fun u _ t ht k hk g hg hnot ↦ ?_) hsaving hvariation hthickCost hthinCost
-  · rw [Complex.norm_conj, ((χ i).isOfFinOrder (isOfFinOrder_of_finite g)).norm_eq_one]
+  · rw [Complex.norm_conj, (χ i).norm_apply_eq_one_of_finite]
   · obtain ⟨s, hs, rfl⟩ := mem_image.mp hg
     exact hthick u t ht k hk s hs
   · exact hthin u t ht k hk g hg (fun s hs heq ↦ hnot (mem_image.mpr ⟨s, hs, heq⟩))

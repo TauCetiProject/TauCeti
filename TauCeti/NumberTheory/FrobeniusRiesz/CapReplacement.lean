@@ -31,6 +31,13 @@ open scoped BigOperators
 
 namespace TauCeti
 
+/-- The thick-cap cost condition `k * (3 * (x + 1) * D) ≤ b / x` with `0 ≤ k`, `0 ≤ D` and
+`0 < x` forces the frozen weight `b` to be nonnegative. -/
+theorem nonneg_of_mul_thickCost_le_div {k x b D : ℝ} (hk : 0 ≤ k) (hD : 0 ≤ D) (hx : 0 < x)
+    (hcost : k * (3 * (x + 1) * D) ≤ b / x) : 0 ≤ b := by
+  have hcost₀ : 0 ≤ k * (3 * (x + 1) * D) := mul_nonneg hk (mul_nonneg (by linarith) hD)
+  simpa only [zero_mul] using (le_div_iff₀ hx).mp (hcost₀.trans hcost)
+
 /-- In an average of scaled character remainders, discard the terms outside `T` and replace
 all caps in `T` by `b`. A thin argument above `X` costs at most `S * a`, and a thick cap within
 `D` of `b` costs at most `3 * (a / b) * D`, per character. Both averages use the original
@@ -110,9 +117,7 @@ theorem norm_expect_sum_scaledRemainder_sub_thick_le_of_costs
       (tops.card : ℝ) * steps.card * (b / x) := by
   have hx₀ : 0 < x := by linarith
   have hx₁ : 0 ≤ x - 1 := by linarith
-  have hcost₀ : 0 ≤ (C.card : ℝ) * (3 * (x + 1) * D) := by positivity
-  have hb₀ : 0 ≤ b := by
-    simpa only [zero_mul] using (le_div_iff₀ hx₀).mp (hcost₀.trans hthickCost)
+  have hb₀ : 0 ≤ b := nonneg_of_mul_thickCost_le_div (Nat.cast_nonneg _) hD hx₀ hthickCost
   have hcap (u) (hu : u ∈ translates) (t) (ht : t ∈ tops) (k) (hk : k ∈ steps) :
       ‖(𝔼 g ∈ J, ∑ i ∈ C, phase g i * ((w u t k g : ℂ) * R i (a t / w u t k g))) -
         (𝔼 g ∈ J, if g ∈ thick u t then ∑ i ∈ C, phase g i * ((b : ℂ) * R i (a t / b))
