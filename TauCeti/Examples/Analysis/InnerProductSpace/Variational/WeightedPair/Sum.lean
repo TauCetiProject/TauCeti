@@ -58,7 +58,7 @@ def negThreePair : CompactFormPair 𝕜 𝕜 𝕜 :=
     simp [mul_comm]
 
 @[simp]
-theorem negThreePair_inclusion (x : 𝕜) : (negThreePair 𝕜).inclusion x = x := by
+theorem negThreePair_inclusion_apply (x : 𝕜) : (negThreePair 𝕜).inclusion x = x := by
   simp [negThreePair]
 
 @[simp]
@@ -106,20 +106,27 @@ variable (𝕜) in
 def sumPair : CompactFormPair 𝕜 (PiLp 2 (Summand 𝕜)) (PiLp 2 (Summand 𝕜)) :=
   CompactFormPair.pi (summandPair 𝕜)
 
+@[simp]
+theorem sumPair_inclusion_apply (u : PiLp 2 (Summand 𝕜)) (b : Bool) :
+    (sumPair 𝕜).inclusion u b = (summandPair 𝕜 b).inclusion (u b) :=
+  CompactFormPair.pi_inclusion_apply _ u b
+
+@[simp]
+theorem sumPair_form_apply (u v : PiLp 2 (Summand 𝕜)) :
+    (sumPair 𝕜).form u v = ⟪u true, v true⟫_𝕜 + -3 * (conj (u false) * v false) := by
+  simp [sumPair]
+
 /-- The energy of the sum is `q(u) = ‖u true‖² - 3 ‖u false‖²`. -/
 @[simp]
 theorem sumPair_energy (u : PiLp 2 (Summand 𝕜)) :
     (sumPair 𝕜).energy u = ‖u true‖ ^ 2 - 3 * ‖u false‖ ^ 2 := by
-  rw [sumPair, CompactFormPair.pi_energy, Fintype.sum_bool, summandPair_true, summandPair_false,
-    weightedPair_energy, negThreePair_energy]
+  simp [sumPair]
   ring
 
 /-- The norm of the inclusion of the sum: `‖j u‖² = ‖j (u true)‖² + ‖u false‖²`. -/
 theorem norm_sumPair_inclusion_sq (u : PiLp 2 (Summand 𝕜)) :
     ‖(sumPair 𝕜).inclusion u‖ ^ 2 = ‖j 𝕜 (u true)‖ ^ 2 + ‖u false‖ ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_bool, sumPair, CompactFormPair.pi_inclusion_apply,
-    CompactFormPair.pi_inclusion_apply, summandPair_true, summandPair_false,
-    weightedPair_inclusion, negThreePair_inclusion]
+  simp [PiLp.norm_sq_eq_of_L2]
 
 /-- **The bound of the sum holds with `c = 1` and `ω = 4`**:
 `‖u‖² ≤ q(u) + 4 ‖j u‖²`. -/
@@ -135,9 +142,7 @@ theorem isLeast_sumPair_shift :
       ω * ‖(sumPair 𝕜).inclusion u‖ ^ 2} 4 := by
   refine ⟨norm_sq_le_sumPair_energy, fun ω hω ↦ ?_⟩
   have h := hω (PiLp.single 2 false (1 : 𝕜))
-  rw [sumPair_energy, norm_sumPair_inclusion_sq, PiLp.norm_sq_eq_of_L2, Fintype.sum_bool,
-    PiLp.single_eq_same, PiLp.single_eq_of_ne' 2 Bool.false_ne_true] at h
-  simp only [map_zero, norm_zero, norm_one] at h
+  simp [PiLp.norm_sq_eq_of_L2] at h
   linarith
 
 end TauCeti.Examples.WeightedPair
