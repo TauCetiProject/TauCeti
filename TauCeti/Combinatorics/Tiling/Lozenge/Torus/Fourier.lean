@@ -31,12 +31,12 @@ nodes, hence invertible, so `det K_{ab}` is the product of the eigenvalues.
 
 ## Main definitions
 
-* `TauCeti.torusCharacter z₁ z₂`: the twisted character `v ↦ z₁^{v₁} z₂^{v₂}` on
+* `TauCeti.twistedTorusCharacter z₁ z₂`: the twisted character `v ↦ z₁^{v₁} z₂^{v₂}` on
   `Fin n₁ × Fin n₂`.
 
 ## Main statements
 
-* `TauCeti.twistedKasteleyn_mulVec_torusCharacter`: for `z₁^{n₁} = (−1)^a` and
+* `TauCeti.twistedKasteleyn_mulVec_twistedTorusCharacter`: for `z₁^{n₁} = (−1)^a` and
   `z₂^{n₂} = (−1)^b`, `K_{ab} χ_{z₁,z₂} = (w₃ + w₂ z₁ + w₁ z₂⁻¹) χ_{z₁,z₂}`.
 * `TauCeti.det_twistedKasteleyn_typeWeight`:
   `det K_{ab} = ∏_{j₁, j₂} (w₃ + w₂ z₁(j₁) + w₁ z₂(j₂)⁻¹)` over the twisted roots.
@@ -57,11 +57,11 @@ namespace TauCeti
 variable {n₁ n₂ : ℕ}
 
 /-- The twisted character `v ↦ z₁^{v₁} z₂^{v₂}` on the fundamental domain `Fin n₁ × Fin n₂`. -/
-def torusCharacter (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) : ℂ :=
+def twistedTorusCharacter (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) : ℂ :=
   z₁ ^ (u.1 : ℕ) * z₂ ^ (u.2 : ℕ)
 
-theorem torusCharacter_def (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) :
-    torusCharacter z₁ z₂ u = z₁ ^ (u.1 : ℕ) * z₂ ^ (u.2 : ℕ) :=
+theorem twistedTorusCharacter_def (z₁ z₂ : ℂ) (u : Fin n₁ × Fin n₂) :
+    twistedTorusCharacter z₁ z₂ u = z₁ ^ (u.1 : ℕ) * z₂ ^ (u.2 : ℕ) :=
   (rfl)
 
 variable [NeZero n₁] [NeZero n₂]
@@ -69,16 +69,16 @@ variable [NeZero n₁] [NeZero n₂]
 /-- **The twisted characters are eigenvectors of `K_{ab}`.** For type weights `w₁, w₂, w₃` (the
 Lean `w 0`, `w 1`, `w 2`) and `z₁^{n₁} = (−1)^a`, `z₂^{n₂} = (−1)^b`,
 `K_{ab} χ_{z₁,z₂} = (w₃ + w₂ z₁ + w₁ z₂⁻¹) χ_{z₁,z₂}`. -/
-theorem twistedKasteleyn_mulVec_torusCharacter (w : Fin 3 → ℝ) {a b : Fin 2} {z₁ z₂ : ℂ}
+theorem twistedKasteleyn_mulVec_twistedTorusCharacter (w : Fin 3 → ℝ) {a b : Fin 2} {z₁ z₂ : ℂ}
     (hz₁ : z₁ ^ n₁ = (-1) ^ (a : ℕ)) (hz₂ : z₂ ^ n₂ = (-1) ^ (b : ℕ)) :
     ((twistedKasteleyn n₁ n₂ (fun e => w e.k) a b).map ((↑) : ℝ → ℂ)).mulVec
-        (torusCharacter z₁ z₂) =
-      ((w 2 : ℂ) + w 1 * z₁ + w 0 * z₂⁻¹) • torusCharacter z₁ z₂ := by
+        (twistedTorusCharacter z₁ z₂) =
+      ((w 2 : ℂ) + w 1 * z₁ + w 0 * z₂⁻¹) • twistedTorusCharacter z₁ z₂ := by
   funext u
   simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, twistedKasteleyn_apply, ofReal_add,
     ofReal_mul, apply_ite ((↑) : ℝ → ℂ), ofReal_zero, add_mul, ite_mul, zero_mul,
     Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Pi.smul_apply,
-    smul_eq_mul, torusCharacter_def, ofReal_one, ofReal_pow, ofReal_neg]
+    smul_eq_mul, twistedTorusCharacter_def, ofReal_one, ofReal_pow, ofReal_neg]
   have h₁ := pow_val_add_one_mul_twist hz₁ u.1
   have h₂ := pow_val_sub_one_mul_twist hz₂ u.2
   split_ifs at h₁ h₂ ⊢ <;>
@@ -89,9 +89,9 @@ omit [NeZero n₁] [NeZero n₂] in
 private theorem kronecker_vandermonde_apply (a b : Fin 2) (u j : Fin n₁ × Fin n₂) :
     ((Matrix.vandermonde (twistedRoot n₁ a)).transpose ⊗ₖ
         (Matrix.vandermonde (twistedRoot n₂ b)).transpose) u j =
-      torusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) u := by
+      twistedTorusCharacter (twistedRoot n₁ a j.1) (twistedRoot n₂ b j.2) u := by
   rw [Matrix.kroneckerMap_apply, Matrix.transpose_apply, Matrix.transpose_apply,
-    Matrix.vandermonde_apply, Matrix.vandermonde_apply, torusCharacter_def]
+    Matrix.vandermonde_apply, Matrix.vandermonde_apply, twistedTorusCharacter_def]
 
 /-- **`det K_{ab}` is the product of the eigenvalues** `w₃ + w₂ z₁ + w₁ z₂⁻¹` over the twisted
 roots `z₁^{n₁} = (−1)^a`, `z₂^{n₂} = (−1)^b`, for type weights `w₁, w₂, w₃` (the Lean `w 0`,
@@ -107,7 +107,7 @@ theorem det_twistedKasteleyn_typeWeight (w : Fin 3 → ℝ) (a b : Fin 2) :
     (w 2 : ℂ) + w 1 * twistedRoot n₁ a j.1 + w 0 * (twistedRoot n₂ b j.2)⁻¹
   have hKP : K * P = P * Matrix.diagonal ev := by
     ext u j
-    have := congrFun (twistedKasteleyn_mulVec_torusCharacter w (twistedRoot_pow a j.1)
+    have := congrFun (twistedKasteleyn_mulVec_twistedTorusCharacter w (twistedRoot_pow a j.1)
       (twistedRoot_pow b j.2)) u
     simp only [Matrix.mulVec, dotProduct, ← kronecker_vandermonde_apply, Pi.smul_apply,
       smul_eq_mul] at this
