@@ -99,6 +99,12 @@ def minCStarTensorNorm : CStarTensorNorm A B where
 theorem minCStarTensorNorm_apply (x : A ⊗[ℂ] B) : minCStarTensorNorm A B x = minTensorNorm A B x :=
   (rfl)
 
+variable {A B} in
+/-- The minimal C*-norm satisfies the cross-norm bound `‖a ⊗ b‖ ≤ ‖a‖ ‖b‖`. -/
+theorem minCStarTensorNorm_tmul_le (a : A) (b : B) :
+    minCStarTensorNorm A B (a ⊗ₜ b) ≤ ‖a‖ * ‖b‖ :=
+  minTensorNorm_tmul_le a b
+
 /-- The **minimal tensor product** of C*-algebras `A` and `B`: the completion of the
 algebraic tensor product `A ⊗[ℂ] B` in the minimal C*-norm. It is a C*-algebra, and the
 canonical map `TauCeti.CStarTensorProduct.of (TauCeti.minCStarTensorNorm A B)` from `A ⊗[ℂ] B` is
