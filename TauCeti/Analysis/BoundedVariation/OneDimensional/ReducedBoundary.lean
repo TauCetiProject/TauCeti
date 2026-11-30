@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.BoundedVariation.Coarea
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # The reduced boundary on the line
@@ -16,7 +18,11 @@ In dimension one the reduced boundary and the essential boundary agree. Let `s �
 null-measurable with locally finite perimeter in an open set `Ω`. Then
 `∂*s = ∂ᵉs ∩ Ω` (`TauCeti.Real.reducedBoundary_eq_essentialBoundary_inter`): the points of the
 reduced boundary are the essential boundary points of `s` in `Ω`, and each carries a unit atom of
-the perimeter measure `|Dχ_s|`. Null-measurability is only needed on `Ω`.
+the perimeter measure `|Dχ_s|`. Null-measurability is only needed on `Ω`. Hence `|Dχ_s|` is
+counting measure on `∂ᵉs ∩ Ω` (`TauCeti.Real.variationMeasure_eq_count_restrict`), that is, the
+zero-dimensional Hausdorff measure on the reduced boundary
+(`TauCeti.Real.variationMeasure_eq_comap_restrict_reducedBoundary`), the one-dimensional case of
+`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`, which assumes dimension at least two.
 
 The inclusion `∂*s ⊆ ∂ᵉs` needs neither measurability nor finiteness
 (`TauCeti.Real.reducedBoundary_subset_essentialBoundary`). In higher dimensions the comparison is
@@ -36,7 +42,8 @@ every point of the reduced boundary charges each closed ball around it
 (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). If it is one, the ball has perimeter
 measure `1` and the punctured ball `0`, so the centre is an atom of the perimeter measure; the
 perimeter measure is concentrated on the reduced boundary (`TauCeti.ae_mem_reducedBoundary`), so
-the atom lies in it.
+the atom lies in it. Locally finite in `Ω`, the essential boundary is countable, so the perimeter
+measure, concentrated on it, is the sum of its unit atoms.
 
 ## Main results
 
@@ -47,6 +54,8 @@ the atom lies in it.
   perimeter measure.
 * `TauCeti.Real.reducedBoundary_eq_essentialBoundary_inter`: `∂*s = ∂ᵉs ∩ Ω` for `s` of locally
   finite perimeter in `Ω`.
+* `TauCeti.Real.variationMeasure_eq_count_restrict`: `|Dχ_s|` is counting measure on `∂ᵉs ∩ Ω`.
+* `TauCeti.Real.variationMeasure_eq_comap_restrict_reducedBoundary`: `|Dχ_s| = H⁰ ⌊ ∂*s`.
 
 ## References
 
@@ -163,5 +172,78 @@ theorem reducedBoundary_eq_essentialBoundary_inter (hs : NullMeasurableSet s (vo
     measure_mono_null (singleton_subset_iff.mpr hxr) hnull
   rw [variationMeasure_singleton_eq_one hs hfin hx hxΩ] at h0
   exact one_ne_zero h0
+
+/-- The essential boundary points of `s` in `Ω`, as a subset of `Ω`, are countable when `s` is
+null-measurable on `Ω` and has locally finite perimeter in `Ω`. -/
+private theorem countable_preimage_essentialBoundary
+    (hs : NullMeasurableSet s (volume.restrict Ω))
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
+      perimeter volume U s ≠ ∞) :
+    (((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s).Countable := by
+  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
+  set B : Set Ω := ((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s
+  have hK : ∀ n, (B ∩ compactCovering Ω n).Finite := fun n ↦ by
+    obtain ⟨U, hKU, hU⟩ := hfin _ ((isCompact_compactCovering Ω n).image continuous_subtypeVal)
+      (image_subset_iff.mpr fun y _ ↦ y.property)
+    have hF : (essentialBoundary volume s ∩ ((U : Set ℝ) ∩ Ω)).Finite := by
+      refine encard_lt_top_iff.mp (lt_top_iff_ne_top.mpr fun h ↦ hU (top_le_iff.mp ?_))
+      rw [← ENat.toENNReal_top, ← h, ← Opens.coe_inf,
+        ← perimeter_eq_encard_essentialBoundary_inter_of_le hs inf_le_right]
+      exact perimeter_mono inf_le_left
+    exact (hF.preimage Subtype.val_injective.injOn).subset
+      fun y ⟨hyB, hyK⟩ ↦ ⟨hyB, hKU ⟨y, hyK, rfl⟩, y.property⟩
+  have hB : B = ⋃ n, B ∩ compactCovering Ω n := by
+    rw [← inter_iUnion, iUnion_compactCovering, inter_univ]
+  rw [hB]
+  exact countable_iUnion fun n ↦ (hK n).countable
+
+/-- **The perimeter measure on the line is counting measure.** For `s ⊆ ℝ` null-measurable on
+`Ω` and of locally finite perimeter in the open set `Ω`, the perimeter measure `|Dχ_s|` of `s` in
+`Ω` is counting measure on the essential boundary points of `s` in `Ω`. -/
+theorem variationMeasure_eq_count_restrict (hs : NullMeasurableSet s (volume.restrict Ω))
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
+      perimeter volume U s ≠ ∞) :
+    variationMeasure volume Ω (s.indicator 1) =
+      Measure.count.restrict (((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s) := by
+  set B : Set Ω := ((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s
+  have hB : B.Countable := countable_preimage_essentialBoundary hs hfin
+  have hsub : Bᶜ ⊆ {y : Ω | (y : ℝ) ∉ reducedBoundary volume Ω s} :=
+    fun y hy hyr ↦ hy (reducedBoundary_subset_essentialBoundary hyr)
+  have hconc : variationMeasure volume Ω (s.indicator 1) Bᶜ = 0 :=
+    measure_mono_null hsub (ae_iff.mp (ae_mem_reducedBoundary (μ := volume) (Ω := Ω) (s := s)))
+  ext A hA
+  have hAB : (A ∩ B).Countable := hB.mono inter_subset_right
+  rw [Measure.restrict_apply hA,
+    ← measure_inter_add_sdiff₀ (t := B) A hB.measurableSet.nullMeasurableSet,
+    measure_mono_null (sdiff_subset_compl A B) hconc, add_zero]
+  have key : ∀ μ : Measure Ω, μ (A ∩ B) = ∑' b : ↥(A ∩ B), μ {(b : Ω)} := fun μ ↦ by
+    simpa using (tsum_measure_preimage_singleton hAB (f := id)
+      (fun y _ ↦ measurableSet_singleton y) (μ := μ)).symm
+  rw [key, key]
+  refine tsum_congr fun b ↦ ?_
+  rw [Measure.count_singleton]
+  exact variationMeasure_singleton_eq_one hs hfin b.property.2 _
+
+/-- **De Giorgi's structure theorem on the line.** For `s ⊆ ℝ` null-measurable on `Ω` and of
+locally finite perimeter in the open set `Ω`, the perimeter measure `|Dχ_s|` of `s` in `Ω` is the
+zero-dimensional Euclidean Hausdorff measure `μHE[0]`, counting measure, restricted to the reduced
+boundary of `s` and transported to the subtype `Ω`. -/
+theorem variationMeasure_eq_comap_restrict_reducedBoundary
+    (hs : NullMeasurableSet s (volume.restrict Ω))
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
+      perimeter volume U s ≠ ∞) :
+    variationMeasure volume Ω (s.indicator 1) =
+      ((μHE[0] : Measure ℝ).restrict (reducedBoundary volume Ω s)).comap ((↑) : Ω → ℝ) := by
+  have hB := (countable_preimage_essentialBoundary hs hfin).measurableSet
+  have hemb : MeasurableEmbedding ((↑) : Ω → ℝ) :=
+    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
+  ext A hA
+  rw [hemb.comap_apply,
+    Measure.restrict_apply (hemb.measurableSet_image' hA),
+    euclideanHausdorffMeasure_zero_apply, variationMeasure_eq_count_restrict hs hfin,
+    Measure.restrict_apply hA, Measure.count_apply (hA.inter hB),
+    reducedBoundary_eq_essentialBoundary_inter hs hfin, ← image_inter_preimage,
+    Subtype.val_injective.injOn.encard_image, preimage_inter, Subtype.coe_preimage_self,
+    inter_univ]
 
 end TauCeti.Real
