@@ -49,7 +49,7 @@ Suppose `s` has finite positive volume and `P(s)^n = n^n ω_n |s|^(n - 1)` in po
 of `t ↦ t^n` forces `P(S_e s) = P(s)`
 (`MeasureTheory.NullMeasurableSet.perimeter_steinerSymmetrization_eq_of_perimeter_pow_eq`). By
 Steiner perimeter rigidity
-(`TauCeti.ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrization_eq`), almost
+(`TauCeti.ae_lineSection_ordConnected_of_perimeter_steinerSymmetrization_eq`), almost
 every line section of `s` in every unit direction agrees almost everywhere with an interval.
 Essential convexity (`TauCeti.exists_convex_ae_eq_of_ae_lineSection_ordConnected`) and
 Brunn–Minkowski equality rigidity
@@ -119,7 +119,7 @@ theorem perimeter_pow_eq_iff_exists_ae_eq_ball
   refine ⟨fun heq => ?_, ?_⟩
   · have hPfin := perimeter_ne_top_of_perimeter_pow_eq hn hμs heq
     have hsec (e : E) (he : ‖e‖ = 1) :=
-      ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrization_eq e he hs hμs
+      ae_lineSection_ordConnected_of_perimeter_steinerSymmetrization_eq e he hs hμs
         hPfin (hs.perimeter_steinerSymmetrization_eq_of_perimeter_pow_eq hμs e he heq)
     exact (hs.perimeter_pow_eq_iff_exists_ae_eq_ball_of_ae_lineSection_ordConnected hn
       (pos_iff_ne_zero.2 hs0) hμs hsec).mp heq

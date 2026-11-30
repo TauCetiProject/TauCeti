@@ -20,7 +20,6 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # Divergence calculus identities

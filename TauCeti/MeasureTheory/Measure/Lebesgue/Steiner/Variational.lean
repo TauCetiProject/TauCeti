@@ -35,7 +35,7 @@ over transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying
 ## Proof strategy
 
 The lower bound `≥` in `TauCeti.perimeter_steinerSymmetrization_eq_slicingSup` is immediate from
-`TauCeti.slicingSup_le_perimeter`, which supplies both the exact
+`MeasureTheory.NullMeasurableSet.slicingSup_le_perimeter`, which supplies both the exact
 variational functional and the lower bound when applied to `S_e s`. For the upper bound `≤`, if
 `|D| = ∞` then `φ = 0` already makes the supremum `∞`. When `|D| < ∞`, we test `S_e s` against an
 arbitrary `ψ₀ ∈ 𝓓(⊤, E)` with `‖ψ₀‖ ≤ 1`, write
@@ -73,7 +73,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Given `ψ₀` with `‖ψ₀‖ ≤ 1` and an integrable section-length function `L`, construct the
-mollified transverse test field `φ = ρ ⋆ slabHorizAvg ψ₀ L_ρ` satisfying `‖φ‖² + (ρ ⋆ d)² ≤ 1`
+mollified transverse test field `φ = ρ ⋆ slabHorizontalAvg ψ₀ L_ρ` satisfying `‖φ‖² + (ρ ⋆ d)² ≤ 1`
 and the exact slab-divergence integration-by-parts identity against `L`. -/
 private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : 𝓓(⊤, E))
     (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {L : (ℝ ∙ e)ᗮ → ℝ} (hLi : Integrable L volume)
@@ -90,7 +90,7 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
         ∫ z : (ℝ ∙ e)ᗮ, divergenceCLM φ z * L z := by
   set L_ρ := ρ.normed volume ⋆[lsmul ℝ ℝ, volume] L
   have hLρ_s : ContDiff ℝ ∞ L_ρ := ρ.contDiff_normed_convolution hLi.locallyIntegrable
-  set B := slabHorizAvg e he ψ₀ hLρ_s with hB_def
+  set B := slabHorizontalAvg e he ψ₀ hLρ_s with hB_def
   set φ := B.mollify volume ρ (subset_univ _) with hφ_def
   set d : (ℝ ∙ e)ᗮ → ℝ := fun y => slabVerticalHalfDiff e ψ₀ y (L_ρ y)
   obtain ⟨-, hdi⟩ : Continuous d ∧ Integrable d volume :=
@@ -102,10 +102,10 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
         (μ := volume) (f₁ := B) (f₂ := d) (M := 1)
         (.of_forall fun y => by
           rw [hB_def, Real.norm_eq_abs, sq_abs]
-          exact norm_sq_slabHorizAvg_add_slabVerticalHalfDiff_sq_le_one e he ψ₀ hψ1 hLρ_s y) z
+          exact norm_sq_slabHorizontalAvg_add_slabVerticalHalfDiff_sq_le_one e he ψ₀ hψ1 hLρ_s y) z
   · have hLρ_1 : ContDiff ℝ 1 L_ρ := hLρ_s.of_le (by simp)
     have hslab := (integrable_and_integral_intervalIntegral_divergenceCLM_eq e he ψ₀ hLρ_1).2
-    have hB_coe (y : (ℝ ∙ e)ᗮ) : slabHorizAvg e he ψ₀ hLρ_1 y = B y := by simp [hB_def]
+    have hB_coe (y : (ℝ ∙ e)ᗮ) : slabHorizontalAvg e he ψ₀ hLρ_1 y = B y := by simp [hB_def]
     simp_rw [hB_coe] at hslab
     have hibp := (ρ.integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convolution
       (hLi.locallyIntegrable.locallyIntegrableOn _) B (subset_univ _)).symm
@@ -355,7 +355,7 @@ theorem perimeter_steinerSymmetrization_eq_slicingSup (e : E) (he : ‖e‖ = 1)
     have hslic : slicingSup e (steinerSymmetrization e he s) = slicingSup e s := by
       simp only [slicingSup_def, slicingFunctional_def, measureReal_def,
         volume_lineSection_steinerSymmetrization]
-    exact hslic ▸ slicingSup_le_perimeter (nullMeasurableSet_steinerSymmetrization e he hs)
+    exact hslic ▸ (nullMeasurableSet_steinerSymmetrization e he hs).slicingSup_le_perimeter
       hfinS e he
 
 end SmoothSymmetricSlab

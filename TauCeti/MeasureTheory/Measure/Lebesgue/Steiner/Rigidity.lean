@@ -35,8 +35,9 @@ null-measurable set of finite volume with Steiner symmetral `S_e s = steinerSymm
 2. **Steiner equality forces interval sections.** When `P(s) < ∞` and `P(S_e s) = P(s)`, almost
    every line section `{t | y + t • e ∈ s}` agrees almost everywhere with an order-connected set (an
    interval, possibly empty;
-   `TauCeti.ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrization_eq`),
-   following directly from `TauCeti.ae_lineSection_ordConnected_of_perimeter_le_slicingSup` and
+   `TauCeti.ae_lineSection_ordConnected_of_perimeter_steinerSymmetrization_eq`),
+   following directly from
+   `MeasureTheory.NullMeasurableSet.ae_lineSection_ordConnected_of_perimeter_le_slicingSup` and
    `TauCeti.perimeter_steinerSymmetrization_eq_slicingSup`. Finiteness of `P(s)` is essential: both
    `P(s)` and `P(S_e s)` can be `∞` even when noninterval sections have positive transverse measure.
 
@@ -108,13 +109,13 @@ theorem perimeter_steinerSymmetrization_sq_add_four_mul_volume_noninterval_sq_le
 volume and finite perimeter satisfies `P(S_e s) = P(s)`, then for almost every `y ∈ (ℝ ∙ e)ᗮ` the
 line section `{t | y + t • e ∈ s}` agrees almost everywhere with an order-connected set (an
 interval, possibly empty). -/
-theorem ae_exists_ordConnected_lineSection_ae_eq_of_perimeter_steinerSymmetrization_eq
+theorem ae_lineSection_ordConnected_of_perimeter_steinerSymmetrization_eq
     (e : E) (he : ‖e‖ = 1) {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤)
     (hPfin : perimeter volume ⊤ s ≠ ⊤)
     (heq : perimeter volume ⊤ (steinerSymmetrization e he s) = perimeter volume ⊤ s) :
     ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume, ∃ I : Set ℝ, I.OrdConnected ∧
       {t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume] I := by
-  refine ae_lineSection_ordConnected_of_perimeter_le_slicingSup hs hfin hPfin e he ?_
+  refine hs.ae_lineSection_ordConnected_of_perimeter_le_slicingSup hfin hPfin e he ?_
   rw [← perimeter_steinerSymmetrization_eq_slicingSup e he hs hfin, heq]
 
 end SteinerEqualityRigidity

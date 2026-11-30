@@ -30,7 +30,7 @@ It localizes the extra cost to `A`, giving
 (`TauCeti.two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter`).
 Taking `A = ∅` shows that the slicing supremum `TauCeti.slicingSup e s` — the supremum of
 `TauCeti.slicingFunctional e s φ` over such `φ` — is at most `P(s)`
-(`TauCeti.slicingSup_le_perimeter`).
+(`MeasureTheory.NullMeasurableSet.slicingSup_le_perimeter`).
 
 Replacing `φ` by `(1 - τ) • φ` with `0 ≤ τ ≤ 1` scales the divergence pairing `∫ div φ · L` by
 `1 - τ` while keeping the square-root weight `√(1 - ‖(1 - τ) • φ‖²)` bounded below by both
@@ -166,15 +166,6 @@ theorem slicingSup_def (e : E) (s : Set E) :
       ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ :=
   (rfl)
 
-/-- **The slicing lower bound for perimeter, as a supremum.** For a null-measurable set `s` of
-finite volume and a unit vector `e`, `TauCeti.slicingSup e s ≤ P(s)`. -/
-theorem slicingSup_le_perimeter {s : Set E}
-    (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1) :
-    slicingSup e s ≤ perimeter volume ⊤ s :=
-  iSup₂_le fun φ hφ ↦ le_trans (by simp [slicingFunctional_def])
-    (two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter hs hfin e he
-      (A := ∅) nullMeasurableSet_empty (.of_forall fun _ h ↦ h.elim) φ hφ)
-
 end TauCeti
 
 section
@@ -184,6 +175,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 namespace MeasureTheory.NullMeasurableSet
+
+/-- **The slicing lower bound for perimeter, as a supremum.** For a null-measurable set `s` of
+finite volume and a unit vector `e`, `TauCeti.slicingSup e s ≤ P(s)`. -/
+theorem slicingSup_le_perimeter {s : Set E}
+    (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (e : E) (he : ‖e‖ = 1) :
+    slicingSup e s ≤ perimeter volume ⊤ s :=
+  iSup₂_le fun φ hφ ↦ le_trans (by simp [slicingFunctional_def])
+    (two_mul_setLIntegral_add_two_mul_setLIntegral_add_ofReal_integral_le_perimeter hs hfin e he
+      (A := ∅) nullMeasurableSet_empty (.of_forall fun _ h ↦ h.elim) φ hφ)
 
 /-- The slicing bound at the shrunken field `(1 - τ) • φ`: for `0 ≤ τ ≤ 1`, any test field
 `φ` with `∀ y, ‖φ y‖ ≤ 1`, and any family `A` whose sections for almost every `y ∈ A` do not
@@ -304,7 +304,7 @@ theorem slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq
   set P₀ := slicingSup e s
   rcases eq_or_ne P ⊤ with hPtop | hPfin
   · simp [hPtop]
-  have hP₀_le : P₀ ≤ P := slicingSup_le_perimeter hs hfin e he
+  have hP₀_le : P₀ ≤ P := hs.slicingSup_le_perimeter hfin e he
   have hP₀_fin : P₀ ≠ ⊤ := ne_top_of_le_ne_top hPfin hP₀_le
   have h2A : 2 * volume A ≤ P := by
     have h1 := hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad

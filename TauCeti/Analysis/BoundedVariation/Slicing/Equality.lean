@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Slicing.Excess
-import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
 
 /-!
 # Equality in the joint slicing inequality forces interval sections
@@ -14,9 +13,9 @@ import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
 Let `s` be a finite-volume Lebesgue-measurable set and `e` a unit direction. Write
 `L y = volume.real {t | y + t • e ∈ s}` for the real-valued section lengths over the orthogonal
 hyperplane `(ℝ ∙ e)ᗮ`, and `D = {y | 0 < volume {t | y + t • e ∈ s}}` for the positive-section
-set. By `TauCeti.slicingSup_le_perimeter`, the slicing supremum `TauCeti.slicingSup e s`
-— the `ℝ≥0∞`-supremum over transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` with `‖φ‖ ≤ 1` of
-`TauCeti.slicingFunctional e s φ`, namely
+set. By `MeasureTheory.NullMeasurableSet.slicingSup_le_perimeter`, the slicing supremum
+`TauCeti.slicingSup e s` — the `ℝ≥0∞`-supremum over transverse test vector fields
+`φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` with `‖φ‖ ≤ 1` of `TauCeti.slicingFunctional e s φ`, namely
 
 `2 * (∫⁻ y in D, ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) + ENNReal.ofReal (∫ y, divergenceCLM φ y * L y)`
 
@@ -27,7 +26,7 @@ By the Pythagorean noninterval excess bound
 `TauCeti.Analysis.BoundedVariation.Slicing.Excess`, whenever `P(s)` is finite and equals (or is
 at most) `TauCeti.slicingSup e s`, cancelling `P(s)²` forces the full noninterval-section set to
 have measure zero, so almost every line section of `s` agrees almost everywhere with an interval
-(`TauCeti.ae_lineSection_ordConnected_of_perimeter_le_slicingSup`).
+(`MeasureTheory.NullMeasurableSet.ae_lineSection_ordConnected_of_perimeter_le_slicingSup`).
 
 In the rigidity argument for the isoperimetric inequality this is applied to a set with the
 same perimeter as its Steiner symmetral, whose perimeter equals `TauCeti.slicingSup e s`.
@@ -43,10 +42,10 @@ same perimeter as its Steiner symmetral, whose perimeter equals `TauCeti.slicing
 
 public section
 
-open MeasureTheory Set TestFunction Filter
+open MeasureTheory Set TestFunction Filter TauCeti
 open scoped ENNReal Distributions Topology
 
-namespace TauCeti
+namespace MeasureTheory.NullMeasurableSet
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -54,8 +53,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- **Equality in the joint slicing inequality forces interval sections.** Let `s` be a
 null-measurable set of finite volume and finite perimeter and `e` a unit vector. If `P(s)` is at
 most `TauCeti.slicingSup e s`, then almost every line section `{t | y + t • e ∈ s}` agrees almost
-everywhere with an interval. By `TauCeti.slicingSup_le_perimeter` the hypothesis is equivalent to
-equality. -/
+everywhere with an interval. By `MeasureTheory.NullMeasurableSet.slicingSup_le_perimeter` the
+hypothesis is equivalent to equality. -/
 theorem ae_lineSection_ordConnected_of_perimeter_le_slicingSup {s : Set E}
     (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) (hP : perimeter volume ⊤ s ≠ ∞)
     (e : E) (he : ‖e‖ = 1) (h : perimeter volume ⊤ s ≤ slicingSup e s) :
@@ -73,4 +72,4 @@ theorem ae_lineSection_ordConnected_of_perimeter_le_slicingSup {s : Set E}
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hA0] with y hy
   simpa [A] using hy
 
-end TauCeti
+end MeasureTheory.NullMeasurableSet
