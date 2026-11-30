@@ -19,6 +19,7 @@ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Module
@@ -79,7 +80,7 @@ Adapted from `lsernau/grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC, comm
 `grh/src/Lib/General/NumberTheory/PadicLimitsValuation.lean`, with subsequent edits from
 `leanprover-community/riemann-hypothesis` (commits `47fcde57c4`, `dba5aded4b`, `481b12ae76`,
 `05482aea96`, `c062f892f6`, `8fb11c2f6e`), unified onto `TauCeti`'s `AddValuation.ofNorm`,
-`Valued.integer`, and `TauCeti.PadicAlgCl.isIntegral_padicIntToInteger` APIs.
+`Valued.integer`, and `TauCeti.PadicAlgCl.isIntegral_of_norm_le_one` APIs.
 -/
 
 public section
@@ -93,9 +94,8 @@ namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The scalar action of `ℤ_p` on `PadicAlgCl p` is faithful. -/
-instance _root_.PadicAlgCl.instFaithfulSMulPadicInt : FaithfulSMul ℤ_[p] (PadicAlgCl p) :=
-  .trans ℤ_[p] ℚ_[p] (PadicAlgCl p)
+private lemma one_lt_p : (1 : ℝ) < p :=
+  Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
 
 /-- The valuation ring `𝒪[PadicAlgCl p]` viewed as a `ℤ_p`-subalgebra of `PadicAlgCl p`. -/
 def integerSubalgebra (p : ℕ) [Fact p.Prime] : Subalgebra ℤ_[p] (PadicAlgCl p) :=
@@ -110,6 +110,16 @@ def integerSubalgebra (p : ℕ) [Fact p.Prime] : Subalgebra ℤ_[p] (PadicAlgCl 
 theorem mem_integerSubalgebra_iff {x : PadicAlgCl p} : x ∈ integerSubalgebra p ↔ ‖x‖ ≤ 1 :=
   Valued.integer.mem_iff
 
+/-- Multiplying any element `x : PadicAlgCl p` by a sufficiently large power of `p` puts it in the
+closed unit ball. -/
+theorem exists_pow_mul_norm_le_one (x : PadicAlgCl p) :
+    ∃ m : ℕ, ‖(p : PadicAlgCl p) ^ m * x‖ ≤ 1 := by
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖x‖ (one_lt_p (p := p))
+  refine ⟨m, ?_⟩
+  rw [norm_mul, norm_pow, TauCeti.norm_natCast_p, inv_pow,
+    inv_mul_le_iff₀ (pow_pos (zero_lt_one.trans one_lt_p) m), mul_one]
+  exact hm.le
+
 /-- The p-adic coefficient rings inside `PadicAlgCl p`: the `ℤ_p`-subalgebras cut out as
 `𝒪[PadicAlgCl p] ∩ K` for finite Galois extensions `K` of `ℚ_p` inside `PadicAlgCl p`. -/
 abbrev CoeffRing (p : ℕ) [Fact p.Prime] : Type :=
@@ -123,50 +133,47 @@ of `PadicAlgCl p / ℚ_p`. -/
 def ofField (K : FiniteGaloisIntermediateField ℚ_[p] (PadicAlgCl p)) : CoeffRing p :=
   ⟨integerSubalgebra p ⊓ K.toSubalgebra.restrictScalars ℤ_[p], K, rfl⟩
 
+/-- Every coefficient ring is of the form `ofField K` for some finite Galois intermediate field
+`K` of `PadicAlgCl p / ℚ_p`. -/
+theorem ofField_surjective : Function.Surjective (ofField (p := p)) :=
+  fun ⟨_, K, hK⟩ ↦ ⟨K, Subtype.ext hK⟩
+
 /-- An element of `PadicAlgCl p` lies in `ofField K` iff it has norm at most `1` and lies in `K`. -/
 @[simp]
 theorem mem_ofField_iff {K : FiniteGaloisIntermediateField ℚ_[p] (PadicAlgCl p)}
     {x : PadicAlgCl p} :
-    x ∈ (ofField K).val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
-  Iff.rfl
+    x ∈ (ofField K).val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
+  simp only [ofField, Algebra.mem_inf, mem_integerSubalgebra_iff, Subalgebra.mem_restrictScalars,
+    IntermediateField.mem_toSubalgebra]
 
 /-- Every coefficient ring is cut out by some finite Galois extension `K` of `ℚ_p` inside
 `PadicAlgCl p`. -/
 theorem exists_mem_iff (O : CoeffRing p) :
     ∃ K : FiniteGaloisIntermediateField ℚ_[p] (PadicAlgCl p),
       ∀ x : PadicAlgCl p, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
-  obtain ⟨_, K, rfl⟩ := O
-  exact ⟨K, fun _ ↦ Iff.rfl⟩
+  obtain ⟨K, rfl⟩ := ofField_surjective O
+  exact ⟨K, fun _ ↦ mem_ofField_iff⟩
 
 /-- Elements of a coefficient ring have norm at most `1`. -/
 @[simp]
-theorem norm_le_one {O : CoeffRing p} (x : O.val) : ‖(x : PadicAlgCl p)‖ ≤ 1 :=
-  (exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.property).1
+theorem norm_le_one {O : CoeffRing p} (x : O.val) : ‖(x : PadicAlgCl p)‖ ≤ 1 := by
+  obtain ⟨K, rfl⟩ := ofField_surjective O
+  exact (mem_ofField_iff.1 x.property).1
 
 /-- Inclusion of coefficient rings `ofField K₁ ≤ ofField K₂` is equivalent to `K₁ ≤ K₂`. -/
 @[simp]
 theorem ofField_le_iff {K₁ K₂ : FiniteGaloisIntermediateField ℚ_[p] (PadicAlgCl p)} :
     ofField K₁ ≤ ofField K₂ ↔ K₁ ≤ K₂ := by
-  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ⟨hx.1, h hx.2⟩⟩
-  have hp_lt : ‖(p : PadicAlgCl p)‖ < 1 := by
-    rw [TauCeti.norm_natCast_p]
-    exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, ‖(p : PadicAlgCl p) ^ m * x‖ ≤ 1 := by
-    by_cases hx0 : x = 0
-    · exact ⟨0, by simp [hx0]⟩
-    have hx_pos : 0 < ‖x‖ := norm_pos_iff.2 hx0
-    obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (inv_pos.2 hx_pos) hp_lt
-    refine ⟨m, ?_⟩
-    rw [norm_mul, norm_pow]
-    exact (mul_le_mul_of_nonneg_right hm.le hx_pos.le).trans (by rw [inv_mul_cancel₀ hx_pos.ne'])
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦
+    mem_ofField_iff.2 ⟨(mem_ofField_iff.1 hx).1, h (mem_ofField_iff.1 hx).2⟩⟩
+  obtain ⟨m, hm⟩ := exists_pow_mul_norm_le_one x
   have hpx_mem : (p : PadicAlgCl p) ^ m * x ∈ (ofField K₁).val :=
-    ⟨hm, mul_mem (pow_mem (natCast_mem _ p) m) hx⟩
-  have hpx_K₂ : (p : PadicAlgCl p) ^ m * x ∈ K₂.toIntermediateField := (h hpx_mem).2
-  have hp_ne : ((p : PadicAlgCl p) ^ m) ≠ 0 :=
+    mem_ofField_iff.2 ⟨hm, mul_mem (pow_mem (natCast_mem _ p) m) hx⟩
+  have hpx_K₂ : (p : PadicAlgCl p) ^ m * x ∈ K₂.toIntermediateField :=
+    (mem_ofField_iff.1 (h hpx_mem)).2
+  have hp_ne : (p : PadicAlgCl p) ^ m ≠ 0 :=
     pow_ne_zero m (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  have hx_eq : x = ((p : PadicAlgCl p) ^ m * x) / (p : PadicAlgCl p) ^ m :=
-    (mul_div_cancel_left₀ x hp_ne).symm
-  rw [hx_eq]
+  rw [← mul_div_cancel_left₀ x hp_ne]
   exact div_mem hpx_K₂ (pow_mem (natCast_mem _ p) m)
 
 /-- `ofField` is monotone with respect to inclusion. -/
@@ -181,23 +188,16 @@ theorem ofField_injective : Function.Injective (ofField (p := p)) :=
 
 /-- Every coefficient ring is a finite `ℤ_p`-module. -/
 instance instModuleFinite (O : CoeffRing p) : Module.Finite ℤ_[p] O.val := by
-  obtain ⟨K, hK⟩ := exists_mem_iff O
+  obtain ⟨K, rfl⟩ := ofField_surjective O
   have hfin : Module.Finite ℤ_[p] (integralClosure ℤ_[p] K.toIntermediateField) :=
     IsIntegralClosure.finite ℤ_[p] ℚ_[p] K (integralClosure ℤ_[p] K)
   let incl : integralClosure ℤ_[p] K.toIntermediateField →ₐ[ℤ_[p]] PadicAlgCl p :=
     (K.toIntermediateField.val.restrictScalars ℤ_[p]).comp (integralClosure ℤ_[p] K).val
-  refine .of_fg ((hfin.fg_top.map incl.toLinearMap).of_le (S := O.val.toSubmodule) fun x hx ↦ ?_)
-  obtain ⟨hnorm, hmem⟩ := (hK x).mp hx
-  obtain ⟨Q, hQm, hQx⟩ := isIntegral_padicIntToInteger ⟨x, Valued.integer.mem_iff.2 hnorm⟩
-  have hx_int : IsIntegral ℤ_[p] x := by
-    refine ⟨Q, hQm, ?_⟩
-    have hcomp : (𝒪[PadicAlgCl p]).subtype.comp (padicIntToInteger p) =
-        algebraMap ℤ_[p] (PadicAlgCl p) :=
-      RingHom.ext fun r ↦ by
-        simp [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p)]
-    have h0 := congrArg (𝒪[PadicAlgCl p]).subtype hQx
-    rwa [map_zero, Polynomial.hom_eval₂, hcomp] at h0
-  exact ⟨⟨⟨x, hmem⟩, IntermediateField.coe_isIntegral_iff.mp hx_int⟩, trivial, rfl⟩
+  refine .of_fg ((hfin.fg_top.map incl.toLinearMap).of_le
+    (S := (ofField K).val.toSubmodule) fun x hx ↦ ?_)
+  obtain ⟨hnorm, hmem⟩ := mem_ofField_iff.1 hx
+  exact ⟨⟨⟨x, hmem⟩, IntermediateField.coe_isIntegral_iff.mp (isIntegral_of_norm_le_one hnorm)⟩,
+    trivial, rfl⟩
 
 /-- Every coefficient ring is a free `ℤ_p`-module. -/
 instance instModuleFree (O : CoeffRing p) : Module.Free ℤ_[p] O.val :=
@@ -206,17 +206,17 @@ instance instModuleFree (O : CoeffRing p) : Module.Free ℤ_[p] O.val :=
 /-- In a coefficient ring, `x` divides `y` iff `‖y‖ ≤ ‖x‖`. -/
 theorem dvd_iff_norm_le {O : CoeffRing p} {x y : O.val} :
     x ∣ y ↔ ‖(y : PadicAlgCl p)‖ ≤ ‖(x : PadicAlgCl p)‖ := by
-  obtain ⟨K, hK⟩ := exists_mem_iff O
+  obtain ⟨K, rfl⟩ := ofField_surjective O
   refine ⟨?_, fun hle ↦ ?_⟩
   · rintro ⟨c, rfl⟩
     simpa [Subalgebra.coe_mul, norm_mul] using
       mul_le_of_le_one_right (norm_nonneg (x : PadicAlgCl p)) (norm_le_one c)
-  · have hmem (z : O.val) : (z : PadicAlgCl p) ∈ K.toIntermediateField :=
-      ((hK z.val).mp z.property).2
+  · have hmem (z : (ofField K).val) : (z : PadicAlgCl p) ∈ K.toIntermediateField :=
+      (mem_ofField_iff.1 z.property).2
     have hnorm : ‖(y : PadicAlgCl p) / (x : PadicAlgCl p)‖ ≤ 1 := by
       simpa [norm_div] using div_le_one_of_le₀ hle (norm_nonneg _)
-    have hquot : (y : PadicAlgCl p) / (x : PadicAlgCl p) ∈ O.val :=
-      (hK _).mpr ⟨hnorm, div_mem (hmem y) (hmem x)⟩
+    have hquot : (y : PadicAlgCl p) / (x : PadicAlgCl p) ∈ (ofField K).val :=
+      mem_ofField_iff.2 ⟨hnorm, div_mem (hmem y) (hmem x)⟩
     have hzero (hx : (x : PadicAlgCl p) = 0) : (y : PadicAlgCl p) = 0 := by
       simpa [hx] using hle
     exact ⟨⟨(y : PadicAlgCl p) / (x : PadicAlgCl p), hquot⟩,
@@ -265,7 +265,7 @@ instance instIsDirectedOrder : IsDirectedOrder (CoeffRing p) :=
 theorem exists_mem_of_mem_adjoin (s : Set (PadicAlgCl p)) [Finite s] :
     ∃ O : CoeffRing p, ∀ x ∈ IntermediateField.adjoin ℚ_[p] s, ‖x‖ ≤ 1 → x ∈ O.val :=
   ⟨ofField (FiniteGaloisIntermediateField.adjoin ℚ_[p] s),
-    fun _ hx hnorm ↦ ⟨hnorm, IntermediateField.le_normalClosure _ hx⟩⟩
+    fun _ hx hnorm ↦ mem_ofField_iff.2 ⟨hnorm, IntermediateField.le_normalClosure _ hx⟩⟩
 
 /-- Every element of `PadicAlgCl p` of norm at most `1` belongs to all sufficiently large
 coefficient rings. -/
@@ -347,7 +347,7 @@ private lemma neg_logb_norm_pos {O : CoeffRing p} {x : O.val}
     (hx₀ : x ≠ 0) (hxu : ¬IsUnit x) :
     0 < -Real.logb p ‖(x : PadicAlgCl p)‖ :=
   neg_pos.2 <|
-    Real.logb_neg (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
+    Real.logb_neg one_lt_p
       (norm_pos_iff.2 fun h ↦ hx₀ (Subtype.ext h))
       (lt_of_le_of_ne (norm_le_one x) fun h ↦ hxu (isUnit_iff_norm_eq_one.2 h))
 
@@ -388,18 +388,17 @@ theorem normLength_addVal (O : CoeffRing p) (x : O.val) :
     O.normLength (addVal O.val x) =
       AddValuation.ofNorm (p : ℝ) (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
         (x : PadicAlgCl p) := by
-  obtain ⟨ϖ, hϖ⟩ := exists_irreducible O.val
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
-  have hp : (1 : ℝ) < (p : ℝ) := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-  have hu : AddValuation.ofNorm (p : ℝ) hp ((u : O.val) : PadicAlgCl p) = 0 := by
-    rw [← WithTop.coe_zero, AddValuation.ofNorm_eq_coe_iff, neg_zero, Real.rpow_zero]
-    exact isUnit_iff_norm_eq_one.1 u.isUnit
-  have hϖ_norm : ‖(ϖ : PadicAlgCl p)‖ ≠ 0 := norm_ne_zero_iff.2 fun h ↦ hϖ.ne_zero (Subtype.ext h)
-  rw [addVal_def' u hϖ n, normLength_natCast_of_irreducible hϖ n, Subalgebra.coe_mul,
-    Subalgebra.coe_pow, AddValuation.map_mul, AddValuation.map_pow, hu, zero_add,
-    AddValuation.ofNorm_of_norm_ne_zero hp hϖ_norm, ← WithTop.coe_nsmul, nsmul_eq_mul]
+  set ϖ := (exists_irreducible O.val).choose
+  have hϖ : Irreducible ϖ := (exists_irreducible O.val).choose_spec
+  have hϖ_pos : 0 < ‖(ϖ : PadicAlgCl p)‖ := norm_pos_iff.2 fun h ↦ hϖ.ne_zero (Subtype.ext h)
+  have hϖ_lt : ‖(ϖ : PadicAlgCl p)‖ < 1 :=
+    lt_of_le_of_ne (norm_le_one ϖ) fun h ↦ hϖ.not_isUnit (isUnit_iff_norm_eq_one.2 h)
+  have hb : 1 < ‖(ϖ : PadicAlgCl p)‖⁻¹ := (one_lt_inv₀ hϖ_pos).2 hϖ_lt
+  have hval : AddValuation.ofNorm ‖(ϖ : PadicAlgCl p)‖⁻¹ hb (x : PadicAlgCl p) =
+      (addVal O.val x).map ((↑) : ℕ → ℝ) :=
+    AddValuation.ofNorm_map_eq_addVal O.val.val.toRingHom norm_le_one hb hϖ (inv_inv _).symm x
+  rw [AddValuation.ofNorm_eq_map_ofNorm hb one_lt_p (x : PadicAlgCl p), hval]
+  cases addVal O.val x <;> simp [normLength, ϖ, Real.logb, Real.log_inv, neg_div, mul_comm]
 
 /-- For any uniformizer `ϖ` of `O.val`, `O.normLength 1` equals `AddValuation.ofNorm (p : ℝ)` of
 `ϖ`. -/
@@ -413,16 +412,15 @@ theorem normLength_one_of_irreducible {O : CoeffRing p} {ϖ : O.val} (hϖ : Irre
 `p`-adic multiplicity `multiplicity p n`. -/
 theorem normLength_addVal_natCast (O : CoeffRing p) {n : ℕ} (hn : n ≠ 0) :
     O.normLength (addVal O.val (n : O.val)) = ((multiplicity p n : ℝ) : WithTop ℝ) := by
-  rw [normLength_addVal, ← Subalgebra.val_apply, map_natCast, AddValuation.ofNorm_eq_coe_iff,
-    TauCeti.norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.2 hn),
-    Padic.valuation_natCast n, ← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast]
+  rw [normLength_addVal, AddValuation.ofNorm_eq_coe_iff]
+  simp [TauCeti.norm_natCast_eq_norm_padic (p := p),
+    Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.2 hn), Padic.valuation_natCast]
 
 /-- The normalized length of `addVal O.val (p : O.val)` is `1`. -/
 theorem normLength_addVal_p (O : CoeffRing p) :
     O.normLength (addVal O.val (p : O.val)) = ((1 : ℝ) : WithTop ℝ) := by
-  rw [normLength_addVal, ← Subalgebra.val_apply, map_natCast, AddValuation.ofNorm_eq_coe_iff,
-    Real.rpow_neg_one, TauCeti.norm_natCast_p]
+  rw [normLength_addVal, AddValuation.ofNorm_eq_coe_iff]
+  simp [TauCeti.norm_natCast_p, Real.rpow_neg_one]
 
 /-- Multiplying an `ℕ∞`-valued length by a natural number scales its normalized length by `k`. -/
 @[simp]
