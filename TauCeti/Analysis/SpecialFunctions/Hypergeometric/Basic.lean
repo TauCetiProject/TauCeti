@@ -32,12 +32,15 @@ shifts in `c` (DLMF 15.5.15) and `b` (DLMF 15.5.16_5) constructs a global contin
 `ℂ × ℂ × ℂ × {z | 1 - z ∈ slitPlane}`. Off the cut plane, both functions take `0`.
 
 From uniqueness and joint holomorphy we obtain:
-* the shift relations `Complex.regularizedGaussHypergeometric_shift_c` and
-  `Complex.regularizedGaussHypergeometric_shift_b`, and Euler's integral representation
-  `Complex.regularizedGaussHypergeometric_eq_eulerIntegral` (DLMF 15.6.1);
-* joint holomorphy of `𝐅` and `F` (`Complex.analyticOnNhd_regularizedGaussHypergeometric`,
-  `Complex.differentiableOn_regularizedGaussHypergeometric`,
-  `Complex.analyticOnNhd_gaussHypergeometric`, `Complex.differentiableOn_gaussHypergeometric`).
+* the shift relations `Complex.regularizedGaussHypergeometric_eq_sub_mul_add_mul` and
+  `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHypergeometric_sub_mul_mul`, and
+  Euler's integral representation `Complex.regularizedGaussHypergeometric_eq_eulerIntegral`
+  (DLMF 15.6.1);
+* joint and argument-wise holomorphy of `𝐅` and `F`
+  (`Complex.analyticOnNhd_regularizedGaussHypergeometric_joint`,
+  `Complex.differentiableOn_regularizedGaussHypergeometric_joint`,
+  `Complex.analyticOnNhd_gaussHypergeometric_joint`,
+  `Complex.differentiableOn_gaussHypergeometric_joint`).
 
 Series expansions, nonpositive-integer reductions, terminating polynomial formulas, and
 parameter/conjugation symmetries appear in
@@ -100,66 +103,15 @@ theorem IsEulerContinuation.eq_eulerIntegral {G : ℂ → ℂ → ℂ → ℂ �
 `Complex.eulerIntegral` agree at every point `(a, b, c, z)` with `1 - z ∈ slitPlane`. -/
 theorem IsEulerContinuation.eq {G₁ G₂ : ℂ → ℂ → ℂ → ℂ → ℂ} (h₁ : IsEulerContinuation G₁)
     (h₂ : IsEulerContinuation G₂) {a b c z : ℂ} (hz : 1 - z ∈ slitPlane) :
-    G₁ a b c z = G₂ a b c z := by
-  have step1 {b' : ℂ} (hb' : 0 < b'.re) (c' : ℂ) : G₁ a b' c' z = G₂ a b' c' z :=
-    (h₁.differentiable_c a b' hz).differentiableOn.eqOn_of_eqOn_re_gt
-      (h₂.differentiable_c a b' hz).differentiableOn (a := c'.re - 1) (b := b'.re)
-      (fun w hw => by
-        dsimp only
-        rw [h₁.eq_eulerIntegral a hz hb' hw, h₂.eq_eulerIntegral a hz hb' hw])
-      (by simp only [mem_ofPred_eq]; linarith)
-  exact (h₁.differentiable_b a c hz).differentiableOn.eqOn_of_eqOn_re_gt
-    (h₂.differentiable_b a c hz).differentiableOn (a := b.re - 1) (b := 0)
-    (fun w hw => step1 hw c) (by simp only [mem_ofPred_eq]; linarith)
+    G₁ a b c z = G₂ a b c z :=
+  congr_fun₂ (TauCeti.eq_of_differentiable_of_re_gt 0 0
+    (fun _ => h₁.differentiable_b a _ hz) (fun _ => h₂.differentiable_b a _ hz)
+    (fun _ => h₁.differentiable_c a _ hz) (fun _ => h₂.differentiable_c a _ hz)
+    (fun {b' c'} hb' hbc' => by
+      have hbc'' : b'.re < c'.re := by simpa using hbc'
+      rw [h₁.eq_eulerIntegral a hz hb' hbc'', h₂.eq_eulerIntegral a hz hb' hbc''])) b c
 
 /-! ### Existence by contiguous shifts of Euler's integral -/
-
-private theorem eulerIntegral_shift_c (a : ℂ) {b c z : ℂ}
-    (hb : 0 < b.re) (hbc : b.re < c.re) (hz : 1 - z ∈ slitPlane) :
-    eulerIntegral a b c z =
-      (c - a) * eulerIntegral a b (c + 1) z + a * eulerIntegral (a + 1) b (c + 1) z := by
-  have hbc1 : b.re < (c + 1).re := by simp only [add_re, one_re]; linarith
-  have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_eulerIntegral hb hbc).comp (analyticOnNhd_const.prod analyticOnNhd_id)
-      fun _ h => h
-  have hR : AnalyticOnNhd ℂ (fun ζ => (c - a) * eulerIntegral a b (c + 1) ζ +
-      a * eulerIntegral (a + 1) b (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_const.mul ((analyticOnNhd_eulerIntegral hb hbc1).comp
-      (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h)).add
-      (analyticOnNhd_const.mul ((analyticOnNhd_eulerIntegral hb hbc1).comp
-        (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h))
-  refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral a hb hbc1 hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb hbc1 hζ',
-    regularizedGaussHGFun_eq_sub_mul_add_mul a b c hζ']
-
-private theorem eulerIntegral_shift_b (a : ℂ) {b c z : ℂ}
-    (hb : 0 < b.re) (hbc : (b + 1).re < c.re) (hz : 1 - z ∈ slitPlane) :
-    eulerIntegral a b c z =
-      eulerIntegral a (b + 1) c z - a * z * eulerIntegral (a + 1) (b + 1) (c + 1) z := by
-  have hb1 : 0 < (b + 1).re := by simp only [add_re, one_re]; linarith
-  have hbc0 : b.re < c.re := by simp only [add_re, one_re] at hbc; linarith
-  have hbc1 : (b + 1).re < (c + 1).re := by simp only [add_re, one_re] at hbc ⊢; linarith
-  have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_eulerIntegral hb hbc0).comp (analyticOnNhd_const.prod analyticOnNhd_id)
-      fun _ h => h
-  have hR : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a (b + 1) c ζ -
-      a * ζ * eulerIntegral (a + 1) (b + 1) (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    ((analyticOnNhd_eulerIntegral hb1 hbc).comp
-      (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h).sub
-      ((analyticOnNhd_const.mul analyticOnNhd_id).mul
-        ((analyticOnNhd_eulerIntegral hb1 hbc1).comp
-          (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h))
-  refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc0 hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral a hb1 hbc hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb1 hbc1 hζ',
-    regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hζ']
 
 private def eulerShift : ℕ → ℕ → ℂ → ℂ → ℂ → ℂ → ℂ
   | 0, 0, a, b, c, z => eulerIntegral a b c z
@@ -184,6 +136,15 @@ private theorem isOpen_eulerShiftRegion (p q : ℕ) : IsOpen (eulerShiftRegion p
       (isOpen_slitPlane.preimage
         (by fun_prop : Continuous fun x : ℂ × ℂ × ℂ × ℂ => 1 - x.2.2.2)))
 
+private theorem analyticAt_eulerCoords (x : ℂ × ℂ × ℂ × ℂ) :
+    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ × ℂ => p.1) x ∧
+    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ × ℂ => p.2.1) x ∧
+    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ × ℂ => p.2.2.1) x ∧
+    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ × ℂ => p.2.2.2) x :=
+  ⟨analyticAt_fst, analyticAt_fst.comp analyticAt_snd,
+    analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd),
+    analyticAt_snd.comp (analyticAt_snd.comp analyticAt_snd)⟩
+
 private theorem analyticOnNhd_eulerShift_zero (q : ℕ) :
     AnalyticOnNhd ℂ (fun x : ℂ × ℂ × ℂ × ℂ => eulerShift 0 q x.1 x.2.1 x.2.2.1 x.2.2.2)
       (eulerShiftRegion 0 q) := by
@@ -196,14 +157,7 @@ private theorem analyticOnNhd_eulerShift_zero (q : ℕ) :
       ⟨by simpa using hb, hcb', hz⟩
   | succ q ih =>
     rintro ⟨a, b, c, z⟩ ⟨hb, hcb, hz⟩
-    have ha : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.1) (a, b, c, z) :=
-      analyticAt_fst
-    have hb_at : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.1) (a, b, c, z) :=
-      analyticAt_fst.comp analyticAt_snd
-    have hc : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.2.1) (a, b, c, z) :=
-      analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd)
-    have hz_at : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.2.2) (a, b, c, z) :=
-      analyticAt_snd.comp (analyticAt_snd.comp analyticAt_snd)
+    obtain ⟨ha, hb_at, hc, hz_at⟩ := analyticAt_eulerCoords (a, b, c, z)
     have hmem : ∀ a', (a', b, c + 1, z) ∈ eulerShiftRegion 0 q := fun a' => by
       dsimp only [eulerShiftRegion, mem_ofPred_eq] at hb hcb ⊢
       simp only [Nat.cast_zero, Nat.cast_add, Nat.cast_one, zero_sub, sub_re, add_re,
@@ -213,9 +167,8 @@ private theorem analyticOnNhd_eulerShift_zero (q : ℕ) :
       (ha.prod (hb_at.prod ((hc.add analyticAt_const).prod hz_at))) rfl
     have h₂ := (ih _ (hmem (a + 1))).comp_of_eq
       ((ha.add analyticAt_const).prod (hb_at.prod ((hc.add analyticAt_const).prod hz_at))) rfl
-    simp only [eulerShift]
-    convert ((hc.sub ha).mul h₁).add (ha.mul h₂)
-    rfl
+    refine (((hc.sub ha).mul h₁).add (ha.mul h₂)).congr (Eventually.of_forall fun x => ?_)
+    simp only [Function.comp_def, Pi.add_apply, Pi.mul_apply, Pi.sub_apply, eulerShift]
 
 private theorem analyticOnNhd_eulerShift (p q : ℕ) :
     AnalyticOnNhd ℂ (fun x : ℂ × ℂ × ℂ × ℂ => eulerShift p q x.1 x.2.1 x.2.2.1 x.2.2.2)
@@ -224,14 +177,7 @@ private theorem analyticOnNhd_eulerShift (p q : ℕ) :
   | zero => exact analyticOnNhd_eulerShift_zero q
   | succ p ih =>
     rintro ⟨a, b, c, z⟩ ⟨hb, hcb, hz⟩
-    have ha : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.1) (a, b, c, z) :=
-      analyticAt_fst
-    have hb_at : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.1) (a, b, c, z) :=
-      analyticAt_fst.comp analyticAt_snd
-    have hc : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.2.1) (a, b, c, z) :=
-      analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd)
-    have hz_at : AnalyticAt ℂ (fun x : ℂ × ℂ × ℂ × ℂ => x.2.2.2) (a, b, c, z) :=
-      analyticAt_snd.comp (analyticAt_snd.comp analyticAt_snd)
+    obtain ⟨ha, hb_at, hc, hz_at⟩ := analyticAt_eulerCoords (a, b, c, z)
     have hmem₁ : (a, b + 1, c, z) ∈ eulerShiftRegion p q := by
       dsimp only [eulerShiftRegion, mem_ofPred_eq] at hb hcb ⊢
       simp only [Nat.cast_add, Nat.cast_one, add_re, one_re, sub_re] at hb hcb ⊢
@@ -244,9 +190,8 @@ private theorem analyticOnNhd_eulerShift (p q : ℕ) :
       (ha.prod ((hb_at.add analyticAt_const).prod (hc.prod hz_at))) rfl
     have h₂ := (ih _ hmem₂).comp_of_eq ((ha.add analyticAt_const).prod
       ((hb_at.add analyticAt_const).prod ((hc.add analyticAt_const).prod hz_at))) rfl
-    simp only [eulerShift]
-    convert h₁.sub ((ha.mul hz_at).mul h₂)
-    rfl
+    refine (h₁.sub ((ha.mul hz_at).mul h₂)).congr (Eventually.of_forall fun x => ?_)
+    simp only [Function.comp_def, Pi.sub_apply, Pi.mul_apply, Pi.add_apply, eulerShift]
 
 private theorem eulerShift_eq_eulerIntegral_of_lt (p q : ℕ) {a b c z : ℂ}
     (hb : 0 < b.re) (hcb : (p : ℝ) < (c - b).re) (hz : 1 - z ∈ slitPlane) :
@@ -259,7 +204,7 @@ private theorem eulerShift_eq_eulerIntegral_of_lt (p q : ℕ) {a b c z : ℂ}
       have hcb0 : b.re < c.re := by simp only [Nat.cast_zero, sub_re] at hcb; linarith
       have hcb1 : ((0 : ℕ) : ℝ) < (c + 1 - b).re := by
         simp only [Nat.cast_zero, sub_re, add_re, one_re] at hcb ⊢; linarith
-      rw [eulerShift, ih hcb1, ih hcb1, ← eulerIntegral_shift_c a hb hcb0 hz]
+      rw [eulerShift, ih hcb1, ih hcb1, ← eulerIntegral_eq_sub_mul_add_mul a hb hcb0 hz]
   | succ p ih =>
     have hb1 : 0 < (b + 1).re := by simp only [add_re, one_re]; linarith
     have hcb1 : (p : ℝ) < (c - (b + 1)).re := by
@@ -270,7 +215,8 @@ private theorem eulerShift_eq_eulerIntegral_of_lt (p q : ℕ) {a b c z : ℂ}
       simp only [Nat.cast_add, Nat.cast_one, sub_re] at hcb
       simp only [add_re, one_re]
       linarith [(p.cast_nonneg : (0 : ℝ) ≤ p)]
-    rw [eulerShift, ih hb1 hcb1, ih hb1 hcb2, ← eulerIntegral_shift_b a hb hbc' hz]
+    rw [eulerShift, ih hb1 hcb1, ih hb1 hcb2,
+      ← eulerIntegral_eq_eulerIntegral_sub_mul_mul a hb hbc' hz]
 
 private theorem eulerShift_eq_eulerIntegral (p q : ℕ) {a b c z : ℂ}
     (hb : 0 < b.re) (hcb0 : 0 < (c - b).re) (hcb : (p : ℝ) - q < (c - b).re)
@@ -345,35 +291,39 @@ private theorem eulerShift_compat {p q p' q' : ℕ} {x : ℂ × ℂ × ℂ × �
   simpa [d] using han₁.differentiableOn.eqOn_of_eqOn_re_gt han₂.differentiableOn
     (b := 0) (fun w hw => eulerShift_compat_fixed_u hw hd hz) (max_lt hb hb')
 
+private def glueP (b : ℂ) : ℕ :=
+  Nat.floor (max 0 (-b.re)) + 1
+
+private def glueQ (b c : ℂ) : ℕ :=
+  Nat.floor (max 0 ((glueP b : ℝ) - (c - b).re)) + 1
+
 private def eulerGlue (a b c z : ℂ) : ℂ :=
-  let p := Nat.floor (max 0 (-b.re)) + 1
-  let q := Nat.floor (max 0 ((p : ℝ) - (c - b).re)) + 1
-  eulerShift p q a b c z
+  eulerShift (glueP b) (glueQ b c) a b c z
+
+private theorem eulerGlue_eq (a b c z : ℂ) :
+    eulerGlue a b c z = eulerShift (glueP b) (glueQ b c) a b c z :=
+  rfl
 
 private theorem mem_eulerShiftRegion_glue {a b c z : ℂ} (hz : 1 - z ∈ slitPlane) :
-    (a, b, c, z) ∈ eulerShiftRegion
-      (Nat.floor (max 0 (-b.re)) + 1)
-      (Nat.floor (max 0 (((Nat.floor (max 0 (-b.re)) + 1 : ℕ) : ℝ) - (c - b).re)) + 1) := by
-  set p := Nat.floor (max 0 (-b.re)) + 1
-  set q := Nat.floor (max 0 ((p : ℝ) - (c - b).re)) + 1
-  have hp : -b.re < (p : ℝ) :=
-    (le_max_right 0 (-b.re)).trans_lt (by simpa [p] using Nat.lt_floor_add_one (max 0 (-b.re)))
-  have hq : (p : ℝ) - (c - b).re < (q : ℝ) :=
-    (le_max_right 0 ((p : ℝ) - (c - b).re)).trans_lt
-      (by simpa [q] using Nat.lt_floor_add_one (max 0 ((p : ℝ) - (c - b).re)))
+    (a, b, c, z) ∈ eulerShiftRegion (glueP b) (glueQ b c) := by
+  have hp : -b.re < (glueP b : ℝ) :=
+    (le_max_right 0 (-b.re)).trans_lt
+      (by simpa [glueP] using Nat.lt_floor_add_one (max 0 (-b.re)))
+  have hq : (glueP b : ℝ) - (c - b).re < (glueQ b c : ℝ) :=
+    (le_max_right 0 ((glueP b : ℝ) - (c - b).re)).trans_lt
+      (by simpa [glueQ] using Nat.lt_floor_add_one (max 0 ((glueP b : ℝ) - (c - b).re)))
   exact ⟨by linarith, by linarith, hz⟩
 
 private theorem analyticOnNhd_eulerGlue :
     AnalyticOnNhd ℂ (fun x : ℂ × ℂ × ℂ × ℂ => eulerGlue x.1 x.2.1 x.2.2.1 x.2.2.2)
       {x | 1 - x.2.2.2 ∈ slitPlane} := by
   rintro ⟨a₀, b₀, c₀, z₀⟩ hz₀
-  set p₀ := Nat.floor (max 0 (-b₀.re)) + 1
-  set q₀ := Nat.floor (max 0 ((p₀ : ℝ) - (c₀ - b₀).re)) + 1
-  have hx₀ : (a₀, b₀, c₀, z₀) ∈ eulerShiftRegion p₀ q₀ :=
+  have hx₀ : (a₀, b₀, c₀, z₀) ∈ eulerShiftRegion (glueP b₀) (glueQ b₀ c₀) :=
     mem_eulerShiftRegion_glue hz₀
-  refine (analyticOnNhd_eulerShift p₀ q₀ (a₀, b₀, c₀, z₀) hx₀).congr ?_
-  filter_upwards [(isOpen_eulerShiftRegion p₀ q₀).mem_nhds hx₀] with ⟨a, b, c, z⟩ hx
-  exact (eulerShift_compat hx (mem_eulerShiftRegion_glue hx.2.2))
+  refine (analyticOnNhd_eulerShift (glueP b₀) (glueQ b₀ c₀) (a₀, b₀, c₀, z₀) hx₀).congr ?_
+  filter_upwards [(isOpen_eulerShiftRegion _ _).mem_nhds hx₀] with ⟨a, b, c, z⟩ hx
+  rw [eulerGlue_eq]
+  exact eulerShift_compat hx (mem_eulerShiftRegion_glue hx.2.2)
 
 private theorem isEulerContinuation_eulerGlue : IsEulerContinuation eulerGlue := by
   refine ⟨?_, ?_, ?_⟩
@@ -386,6 +336,7 @@ private theorem isEulerContinuation_eulerGlue : IsEulerContinuation eulerGlue :=
       analyticAt_const.prod (analyticAt_const.prod (analyticAt_id.prod analyticAt_const))
     exact ((analyticOnNhd_eulerGlue (a, b, w, z) hz).comp_of_eq hcomp rfl).differentiableAt
   · intro a b c z hz hb hbc
+    rw [eulerGlue_eq]
     exact eulerShift_eq_eulerIntegral _ _ hb (by simpa [sub_re] using sub_pos.mpr hbc)
       (mem_eulerShiftRegion_glue (a := a) (b := b) (c := c) hz).2.1 hz
 
@@ -499,7 +450,7 @@ theorem regularizedGaussHypergeometric_eq_eulerIntegral {a b c z : ℂ} (hz : 1 
 /-- **Shift relation in `c`** (regularized form of DLMF 15.5.15; Lebedev (9.2.5)):
 `𝐅(a, b; c; z) = (c - a) 𝐅(a, b; c + 1; z) + a 𝐅(a + 1, b; c + 1; z)` for all complex
 parameters `a`, `b`, `c` and `z : ℂ`. -/
-theorem regularizedGaussHypergeometric_shift_c (a b c z : ℂ) :
+theorem regularizedGaussHypergeometric_eq_sub_mul_add_mul (a b c z : ℂ) :
     regularizedGaussHypergeometric a b c z =
       (c - a) * regularizedGaussHypergeometric a b (c + 1) z +
         a * regularizedGaussHypergeometric (a + 1) b (c + 1) z := by
@@ -519,54 +470,45 @@ theorem regularizedGaussHypergeometric_shift_c (a b c z : ℂ) :
       · have hbc1 : b'.re < (c' + 1).re := by simp only [add_re, one_re]; linarith
         dsimp only [G₁]
         rw [hreg.eq_eulerIntegral a' hz' hb hbc1, hreg.eq_eulerIntegral (a' + 1) hz' hb hbc1,
-          ← eulerIntegral_shift_c a' hb hbc hz']
+          ← eulerIntegral_eq_sub_mul_add_mul a' hb hbc hz']
     exact isEulerContinuation_regularizedGaussHypergeometric.eq hG₁ hz
   · simp [hz]
 
 /-- **Shift relation in `b`** (regularized form of DLMF 15.5.16_5; Lebedev (9.2.13)):
 `𝐅(a, b; c; z) = 𝐅(a, b + 1; c; z) - a z 𝐅(a + 1, b + 1; c + 1; z)` for all complex
 parameters `a`, `b`, `c` and `z : ℂ`. -/
-theorem regularizedGaussHypergeometric_shift_b (a b c z : ℂ) :
+theorem regularizedGaussHypergeometric_eq_regularizedGaussHypergeometric_sub_mul_mul
+    (a b c z : ℂ) :
     regularizedGaussHypergeometric a b c z =
       regularizedGaussHypergeometric a (b + 1) c z -
         a * z * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z := by
   by_cases hz : 1 - z ∈ slitPlane
   · have hreg := isEulerContinuation_regularizedGaussHypergeometric
-    have hb1 (b' : ℂ) (hb : 0 < b'.re) : 0 < (b' + 1).re := by
-      simp only [add_re, one_re]; linarith
-    let G₁ : ℂ → ℂ → ℂ → ℂ → ℂ := fun a' b' c' z' =>
-      regularizedGaussHypergeometric a' (b' + 1) c' z' -
-        a' * z' * regularizedGaussHypergeometric (a' + 1) (b' + 1) (c' + 1) z'
-    have hd_b : Differentiable ℂ fun b' => G₁ a b' c z :=
-      ((hreg.differentiable_b a c hz).comp (differentiable_id.add_const 1)).sub
-        (((hreg.differentiable_b (a + 1) (c + 1) hz).comp
-          (differentiable_id.add_const 1)).const_mul _)
-    have hd_c (b' : ℂ) : Differentiable ℂ fun c' => G₁ a b' c' z :=
-      (hreg.differentiable_c a (b' + 1) hz).sub
+    refine congr_fun₂ (TauCeti.eq_of_differentiable_of_re_gt 0 1
+      (fun c' => hreg.differentiable_b a c' hz)
+      (fun c' => ((hreg.differentiable_b a c' hz).comp (differentiable_id.add_const 1)).sub
+        (((hreg.differentiable_b (a + 1) (c' + 1) hz).comp
+          (differentiable_id.add_const 1)).const_mul (a * z)))
+      (fun b' => hreg.differentiable_c a b' hz)
+      (fun b' => (hreg.differentiable_c a (b' + 1) hz).sub
         (((hreg.differentiable_c (a + 1) (b' + 1) hz).comp
-          (differentiable_id.add_const 1)).const_mul _)
-    have step_c {b' : ℂ} (hb' : 0 < b'.re) (c' : ℂ) :
-        regularizedGaussHypergeometric a b' c' z = G₁ a b' c' z := by
-      refine (hreg.differentiable_c a b' hz).differentiableOn.eqOn_of_eqOn_re_gt
-        (hd_c b').differentiableOn (a := c'.re - 1) (b := (b' + 1).re)
-        (fun w hw => ?_) (by simp only [mem_ofPred_eq]; linarith)
-      have hbw : (b' + 1).re < w.re := hw
-      have hw0 : b'.re < w.re := by simp only [add_re, one_re] at hbw; linarith
-      have hw1 : (b' + 1).re < (w + 1).re := by simp only [add_re, one_re] at hbw ⊢; linarith
-      dsimp only [G₁]
-      rw [hreg.eq_eulerIntegral a hz hb' hw0, hreg.eq_eulerIntegral a hz (hb1 b' hb') hbw,
-        hreg.eq_eulerIntegral (a + 1) hz (hb1 b' hb') hw1,
-        ← eulerIntegral_shift_b a hb' hbw hz]
-    exact (hreg.differentiable_b a c hz).differentiableOn.eqOn_of_eqOn_re_gt
-      hd_b.differentiableOn (a := b.re - 1) (b := 0) (fun w hw => step_c hw c)
-      (by simp only [mem_ofPred_eq]; linarith)
+          (differentiable_id.add_const 1)).const_mul (a * z)))
+      (fun {b' c'} hb' hbc' => ?_)) b c
+    have hb1 : 0 < (b' + 1).re := by simp only [add_re, one_re]; linarith
+    have hbw : (b' + 1).re < c'.re := by simp only [add_re, one_re] at hbc' ⊢; exact hbc'
+    have hw0 : b'.re < c'.re := by simp only [add_re, one_re] at hbw; linarith
+    have hw1 : (b' + 1).re < (c' + 1).re := by simp only [add_re, one_re] at hbw ⊢; linarith
+    simp only [Pi.sub_apply, Function.comp_def, id_eq]
+    rw [hreg.eq_eulerIntegral a hz hb' hw0, hreg.eq_eulerIntegral a hz hb1 hbw,
+      hreg.eq_eulerIntegral (a + 1) hz hb1 hw1,
+      ← eulerIntegral_eq_eulerIntegral_sub_mul_mul a hb' hbw hz]
   · simp [hz]
 
 /-! ### Joint holomorphy and the cut-plane analyticity API -/
 
 /-- **Joint holomorphy of `𝐅`** in `(a, b, c, z)` on
 `ℂ × ℂ × ℂ × {z | 1 - z ∈ slitPlane}`. -/
-theorem analyticOnNhd_regularizedGaussHypergeometric :
+theorem analyticOnNhd_regularizedGaussHypergeometric_joint :
     AnalyticOnNhd ℂ
       (fun q : ℂ × ℂ × ℂ × ℂ => regularizedGaussHypergeometric q.1 q.2.1 q.2.2.1 q.2.2.2)
       (univ ×ˢ univ ×ˢ univ ×ˢ {z | 1 - z ∈ slitPlane}) := by
@@ -582,11 +524,11 @@ theorem analyticOnNhd_regularizedGaussHypergeometric :
 
 /-- `Complex.regularizedGaussHypergeometric` is complex-differentiable jointly in `(a, b, c, z)`
 on `ℂ³` times the cut plane `{z | 1 - z ∈ slitPlane}`. -/
-theorem differentiableOn_regularizedGaussHypergeometric :
+theorem differentiableOn_regularizedGaussHypergeometric_joint :
     DifferentiableOn ℂ
       (fun q : ℂ × ℂ × ℂ × ℂ => regularizedGaussHypergeometric q.1 q.2.1 q.2.2.1 q.2.2.2)
       (univ ×ˢ univ ×ˢ univ ×ˢ {z | 1 - z ∈ slitPlane}) :=
-  analyticOnNhd_regularizedGaussHypergeometric.differentiableOn
+  analyticOnNhd_regularizedGaussHypergeometric_joint.differentiableOn
 
 /-- Composition of `Complex.regularizedGaussHypergeometric` with four analytic maps is analytic
 wherever the argument avoids `[1, ∞)`. -/
@@ -596,7 +538,7 @@ theorem _root_.AnalyticAt.regularizedGaussHypergeometric {E : Type*} [NormedAddC
     (hz_cut : 1 - fz x ∈ slitPlane) :
     AnalyticAt ℂ
       (fun w => Complex.regularizedGaussHypergeometric (fa w) (fb w) (fc w) (fz w)) x :=
-  (analyticOnNhd_regularizedGaussHypergeometric _
+  (analyticOnNhd_regularizedGaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, mem_univ _, hz_cut⟩).comp (ha.prod (hb.prod (hc.prod hz)))
 
 /-- Composition of `Complex.regularizedGaussHypergeometric` with four differentiable maps at `x`
@@ -607,7 +549,7 @@ theorem _root_.DifferentiableAt.regularizedGaussHypergeometric {E : Type*} [Norm
     (hz : DifferentiableAt ℂ fz x) (hz_cut : 1 - fz x ∈ slitPlane) :
     DifferentiableAt ℂ
       (fun w => Complex.regularizedGaussHypergeometric (fa w) (fb w) (fc w) (fz w)) x :=
-  (analyticOnNhd_regularizedGaussHypergeometric _
+  (analyticOnNhd_regularizedGaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, mem_univ _, hz_cut⟩).differentiableAt.comp x
     (ha.prodMk (hb.prodMk (hc.prodMk hz)))
 
@@ -620,7 +562,7 @@ theorem _root_.DifferentiableWithinAt.regularizedGaussHypergeometric {E : Type*}
     (hz_cut : 1 - fz x ∈ slitPlane) :
     DifferentiableWithinAt ℂ
       (fun w => Complex.regularizedGaussHypergeometric (fa w) (fb w) (fc w) (fz w)) s x :=
-  (analyticOnNhd_regularizedGaussHypergeometric _
+  (analyticOnNhd_regularizedGaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, mem_univ _, hz_cut⟩).differentiableAt.comp_differentiableWithinAt x
     (ha.prodMk (hb.prodMk (hc.prodMk hz)))
 
@@ -636,20 +578,20 @@ theorem _root_.DifferentiableOn.regularizedGaussHypergeometric {E : Type*} [Norm
 
 /-- For fixed parameters `a`, `b`, `c`, `z ↦ 𝐅(a, b; c; z)` is analytic on the cut plane
 `{z | 1 - z ∈ slitPlane}`. -/
-theorem analyticOnNhd_regularizedGaussHypergeometric_arg (a b c : ℂ) :
+theorem analyticOnNhd_regularizedGaussHypergeometric (a b c : ℂ) :
     AnalyticOnNhd ℂ (regularizedGaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
   fun _ hz => analyticAt_const.regularizedGaussHypergeometric analyticAt_const analyticAt_const
     analyticAt_id hz
 
 /-- For fixed parameters `a`, `b`, `c`, `z ↦ 𝐅(a, b; c; z)` is holomorphic on the cut plane
 `{z | 1 - z ∈ slitPlane}`. -/
-theorem differentiableOn_regularizedGaussHypergeometric_arg (a b c : ℂ) :
+theorem differentiableOn_regularizedGaussHypergeometric (a b c : ℂ) :
     DifferentiableOn ℂ (regularizedGaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
-  (analyticOnNhd_regularizedGaussHypergeometric_arg a b c).differentiableOn
+  (analyticOnNhd_regularizedGaussHypergeometric a b c).differentiableOn
 
 /-- **Joint holomorphy of `F`** in `(a, b, c, z)` away from the poles `c ∈ {0, -1, -2, …}` and
 the branch cut `[1, ∞)`. -/
-theorem analyticOnNhd_gaussHypergeometric :
+theorem analyticOnNhd_gaussHypergeometric_joint :
     AnalyticOnNhd ℂ
       (fun q : ℂ × ℂ × ℂ × ℂ => gaussHypergeometric q.1 q.2.1 q.2.2.1 q.2.2.2)
       (univ ×ˢ univ ×ˢ {c | ∀ k : ℕ, c ≠ -(k : ℂ)} ×ˢ {z | 1 - z ∈ slitPlane}) := by
@@ -657,16 +599,16 @@ theorem analyticOnNhd_gaussHypergeometric :
   have hΓ : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ × ℂ => Gamma q.2.2.1) q :=
     AnalyticAt.comp (g := Gamma) (analyticAt_Gamma hc)
       (analyticAt_fst.comp (analyticAt_snd.comp analyticAt_snd))
-  exact hΓ.mul (analyticOnNhd_regularizedGaussHypergeometric q
+  exact hΓ.mul (analyticOnNhd_regularizedGaussHypergeometric_joint q
     ⟨mem_univ _, mem_univ _, mem_univ _, hz⟩)
 
 /-- `Complex.gaussHypergeometric` is jointly complex-differentiable on
 `ℂ × ℂ × {c | c ∉ -ℕ} × {z | 1 - z ∈ slitPlane}`. -/
-theorem differentiableOn_gaussHypergeometric :
+theorem differentiableOn_gaussHypergeometric_joint :
     DifferentiableOn ℂ
       (fun q : ℂ × ℂ × ℂ × ℂ => gaussHypergeometric q.1 q.2.1 q.2.2.1 q.2.2.2)
       (univ ×ˢ univ ×ˢ {c | ∀ k : ℕ, c ≠ -(k : ℂ)} ×ˢ {z | 1 - z ∈ slitPlane}) :=
-  analyticOnNhd_gaussHypergeometric.differentiableOn
+  analyticOnNhd_gaussHypergeometric_joint.differentiableOn
 
 /-- Composition of `Complex.gaussHypergeometric` with four analytic maps is analytic wherever the
 third parameter avoids `{0, -1, -2, …}` and the argument avoids `[1, ∞)`. -/
@@ -676,7 +618,7 @@ theorem _root_.AnalyticAt.gaussHypergeometric {E : Type*} [NormedAddCommGroup E]
     (hz_cut : 1 - fz x ∈ slitPlane) :
     AnalyticAt ℂ
       (fun w => Complex.gaussHypergeometric (fa w) (fb w) (fc w) (fz w)) x :=
-  (analyticOnNhd_gaussHypergeometric _
+  (analyticOnNhd_gaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, hc_pole, hz_cut⟩).comp (ha.prod (hb.prod (hc.prod hz)))
 
 /-- Composition of `Complex.gaussHypergeometric` with four differentiable maps at `x` is
@@ -688,7 +630,7 @@ theorem _root_.DifferentiableAt.gaussHypergeometric {E : Type*} [NormedAddCommGr
     (hz_cut : 1 - fz x ∈ slitPlane) :
     DifferentiableAt ℂ
       (fun w => Complex.gaussHypergeometric (fa w) (fb w) (fc w) (fz w)) x :=
-  (analyticOnNhd_gaussHypergeometric _
+  (analyticOnNhd_gaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, hc_pole, hz_cut⟩).differentiableAt.comp x
     (ha.prodMk (hb.prodMk (hc.prodMk hz)))
 
@@ -701,7 +643,7 @@ theorem _root_.DifferentiableWithinAt.gaussHypergeometric {E : Type*} [NormedAdd
     (hc_pole : ∀ k : ℕ, fc x ≠ -(k : ℂ)) (hz_cut : 1 - fz x ∈ slitPlane) :
     DifferentiableWithinAt ℂ
       (fun w => Complex.gaussHypergeometric (fa w) (fb w) (fc w) (fz w)) s x :=
-  (analyticOnNhd_gaussHypergeometric _
+  (analyticOnNhd_gaussHypergeometric_joint _
     ⟨mem_univ _, mem_univ _, hc_pole, hz_cut⟩).differentiableAt.comp_differentiableWithinAt x
     (ha.prodMk (hb.prodMk (hc.prodMk hz)))
 
@@ -719,14 +661,14 @@ theorem _root_.DifferentiableOn.gaussHypergeometric {E : Type*} [NormedAddCommGr
 
 /-- For fixed parameters `a`, `b`, `c`, `z ↦ F(a, b; c; z)` is analytic on the cut plane
 `{z | 1 - z ∈ slitPlane}` for every `c` (vanishing identically at `c ∈ -ℕ`). -/
-theorem analyticOnNhd_gaussHypergeometric_arg (a b c : ℂ) :
+theorem analyticOnNhd_gaussHypergeometric (a b c : ℂ) :
     AnalyticOnNhd ℂ (gaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
-  fun _ hz => analyticAt_const.mul (analyticOnNhd_regularizedGaussHypergeometric_arg a b c _ hz)
+  fun _ hz => analyticAt_const.mul (analyticOnNhd_regularizedGaussHypergeometric a b c _ hz)
 
 /-- For fixed parameters `a`, `b`, `c`, `z ↦ F(a, b; c; z)` is holomorphic on the cut plane
 `{z | 1 - z ∈ slitPlane}`. -/
-theorem differentiableOn_gaussHypergeometric_arg (a b c : ℂ) :
+theorem differentiableOn_gaussHypergeometric (a b c : ℂ) :
     DifferentiableOn ℂ (gaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
-  (analyticOnNhd_gaussHypergeometric_arg a b c).differentiableOn
+  (analyticOnNhd_gaussHypergeometric a b c).differentiableOn
 
 end Complex

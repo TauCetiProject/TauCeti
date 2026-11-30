@@ -69,9 +69,10 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
-* `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
-  positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
-  the real axis.
+* `Complex.ne_neg_natCast_of_re_pos`, `Complex.ne_neg_natCast_of_dist_lt_one`,
+  `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with positive real part, within distance `1`
+  of `-n` (other than `-n`), or with nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not
+  vanish there.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
@@ -92,8 +93,9 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `(-k, -k + 1)`, `k ≥ 1`, with the even case `Real.pi_div_factorial_le_Gamma_of_mem_Ioo`.
 * `Real.ne_neg_natCast_of_mem_Ioo` — a real number strictly between `-(k + 1)` and `-k` avoids
   `−ℕ`.
-* `Real.eventually_ne_neg_natCast`, `Complex.eventually_ne_neg_natCast` — the points near a
-  number off `−ℕ` are off `−ℕ`.
+* `Real.eventually_ne_neg_natCast`, `Complex.eventually_ne_neg_natCast`,
+  `Complex.eventually_ne_neg_natCast_nhdsWithin_neg_natCast` — the points near a number off `−ℕ`,
+  or in a punctured neighborhood of `-n`, are off `−ℕ`.
 * `Complex.norm_inv_Gamma_add_natCast_le` — `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!` for `1 ≤ Re s`, the
   complex counterpart of the half-line bound used for series with coefficients `1 / Γ(b + k)`.
 * `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` —
@@ -312,6 +314,21 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
   simp only [neg_re, natCast_re] at heq
   linarith [n.cast_nonneg (α := ℝ)]
 
+/-- A point within distance `1` of `-n`, other than `-n` itself, is not a nonpositive integer. -/
+theorem ne_neg_natCast_of_dist_lt_one {w : ℂ} {n : ℕ}
+    (hdist : dist w (-(n : ℂ)) < 1) (hne : w ≠ -(n : ℂ)) (k : ℕ) :
+    w ≠ -(k : ℂ) := by
+  rintro rfl
+  have hkn : |(n : ℝ) - k| < 1 := by
+    have heq : -(k : ℂ) - -(n : ℂ) = (((n : ℝ) - k : ℝ) : ℂ) := by push_cast; ring
+    rwa [dist_eq_norm, heq, Complex.norm_real, Real.norm_eq_abs] at hdist
+  have hkeq : k = n := by
+    rcases abs_lt.mp hkn with ⟨h₁, h₂⟩
+    have hlt₁ : n < k + 1 := by exact_mod_cast (by linarith : (n : ℝ) < k + 1)
+    have hlt₂ : k < n + 1 := by exact_mod_cast (by linarith : (k : ℝ) < n + 1)
+    omega
+  exact hne (by simp [hkeq])
+
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) := by
@@ -320,6 +337,13 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
   filter_upwards [differentiable_one_div_Gamma.continuous.continuousAt.eventually_ne hne]
     with w hw m hm
   exact hw (by simp [hm, Gamma_neg_nat_eq_zero])
+
+/-- Points in a punctured neighborhood of `-n` avoid all nonpositive integers. -/
+theorem eventually_ne_neg_natCast_nhdsWithin_neg_natCast (n : ℕ) :
+    ∀ᶠ w in 𝓝[≠] (-(n : ℂ)), ∀ k : ℕ, w ≠ -(k : ℂ) := by
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds _ one_pos),
+    self_mem_nhdsWithin] with w hball hne
+  exact ne_neg_natCast_of_dist_lt_one hball hne
 
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=

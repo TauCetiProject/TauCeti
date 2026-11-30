@@ -60,7 +60,8 @@ half-plane.
 ## Main declarations
 
 * `Complex.closedBall_one_subset_slitPlane_iff`
-* `Complex.conj_mem_slitPlane`, `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.conj_mem_slitPlane`, `Complex.one_sub_conj_mem_slitPlane`,
+  `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
 * `Complex.neg_mem_slitPlane_of_norm_eq_one`, `Complex.re_one_sub_pos`
 * `Complex.one_sub_mul_ofReal_mem_slitPlane`, `Complex.one_sub_ofReal_mul_mem_slitPlane`,
   `Complex.one_sub_sub_neg_mul_ofReal_mem_slitPlane`,
@@ -477,6 +478,13 @@ theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im =
 @[simp]
 theorem conj_mem_slitPlane {z : ℂ} : (starRingEnd ℂ) z ∈ slitPlane ↔ z ∈ slitPlane := by
   simp [mem_slitPlane_iff]
+
+/-- Complex conjugation preserves membership in the principal cut plane
+`{z | 1 - z ∈ slitPlane}`. -/
+@[simp]
+theorem one_sub_conj_mem_slitPlane {z : ℂ} :
+    1 - (starRingEnd ℂ) z ∈ slitPlane ↔ 1 - z ∈ slitPlane := by
+  simpa using conj_mem_slitPlane (z := 1 - z)
 
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/

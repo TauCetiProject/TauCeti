@@ -13,7 +13,10 @@ public import Mathlib.Analysis.Complex.Convex
 # Identity theorem on a right half-plane
 
 Functions holomorphic on the right half-plane `Re s > a` that agree on some right half-plane
-`Re s > b` agree throughout `Re s > a`. The codomain is any complete complex normed space.
+`Re s > b` agree throughout `Re s > a` (`DifferentiableOn.eqOn_of_eqOn_re_gt`). Two functions
+`f g : ℂ → ℂ → E` that are entire in each variable separately and agree on the wedge
+`b₀ < b.re` and `b.re + r < c.re` are equal everywhere
+(`TauCeti.eq_of_differentiable_of_re_gt`). The codomain is any complete complex normed space.
 -/
 
 public section
@@ -31,3 +34,27 @@ theorem DifferentiableOn.eqOn_of_eqOn_re_gt {E : Type*} [NormedAddCommGroup E]
     (hg.analyticOnNhd (hopen a)) (convex_halfSpace_re_gt a).isPreconnected
     (z₀ := ((max a b + 1 : ℝ) : ℂ)) ?_ (hfg.eventuallyEq_of_mem ((hopen b).mem_nhds ?_)) <;>
     simp <;> grind
+
+namespace TauCeti
+
+/-- **Two-variable half-plane identity theorem.** Two functions `ℂ → ℂ → E` that are entire in
+each variable separately and agree on the wedge `b₀ < b.re` and `b.re + r < c.re` are equal
+everywhere. -/
+theorem eq_of_differentiable_of_re_gt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {f g : ℂ → ℂ → E} (b₀ r : ℝ)
+    (hf₁ : ∀ c, Differentiable ℂ fun b => f b c)
+    (hg₁ : ∀ c, Differentiable ℂ fun b => g b c)
+    (hf₂ : ∀ b, Differentiable ℂ fun c => f b c)
+    (hg₂ : ∀ b, Differentiable ℂ fun c => g b c)
+    (hfg : ∀ {b c : ℂ}, b₀ < b.re → b.re + r < c.re → f b c = g b c) :
+    f = g := by
+  funext b c
+  have step_c {b' : ℂ} (hb' : b₀ < b'.re) (c' : ℂ) : f b' c' = g b' c' :=
+    (hf₂ b').differentiableOn.eqOn_of_eqOn_re_gt (hg₂ b').differentiableOn
+      (a := c'.re - 1) (b := b'.re + r) (fun _ hw => hfg hb' hw)
+      (by simp only [mem_ofPred_eq]; grind)
+  exact (hf₁ c).differentiableOn.eqOn_of_eqOn_re_gt (hg₁ c).differentiableOn
+    (a := b.re - 1) (b := b₀) (fun _ hw => step_c hw c)
+    (by simp only [mem_ofPred_eq]; grind)
+
+end TauCeti

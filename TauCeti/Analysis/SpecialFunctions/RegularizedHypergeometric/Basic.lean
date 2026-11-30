@@ -123,8 +123,11 @@ with no condition on the lower parameters.
 * `Complex.hasSum_choose_mul_coeff_regularizedGaussHGFunSeries`,
   `Complex.hasSum_norm_choose_mul_coeff_regularizedGaussHGFunSeries` — the absolutely convergent
   binomial double series of `𝐅(a, b; c; u + z)` in powers of `u` and `z` for `‖u‖ + ‖z‖ < 1`.
-* `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul` — the shift of DLMF 15.5.15 for
-  the coefficients of the series, which holds for every `z`.
+* `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul`,
+  `Complex.coeff_regularizedGaussHGFunSeries_neg_natCast_add` — the shift of DLMF 15.5.15 and
+  index-shift at `-n` for the coefficients of the series, which hold for every `z`.
+* `Complex.regularizedGaussHGFun_conj` — conjugation symmetry
+  `𝐅(ā, b̄; c̄; z̄) = conj 𝐅(a, b; c; z)`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
   `DifferentiableAt.regularizedGaussHGFun`, `DifferentiableWithinAt.regularizedGaussHGFun`,
   `DifferentiableOn.regularizedGaussHGFun`, `Differentiable.regularizedGaussHGFun` — joint
@@ -557,6 +560,24 @@ theorem regularizedGaussHGFun_eq_tsum_coeff_mul_pow (a b c z : ℂ) :
       ∑' n : ℕ, (regularizedGaussHGFunSeries a b c).coeff n * z ^ n := by
   simp [regularizedGaussHGFun, FormalMultilinearSeries.sum, mul_comm]
 
+open scoped ComplexConjugate in
+/-- Conjugation symmetry of `Complex.regularizedGaussHGFun`:
+`𝐅(ā, b̄; c̄; z̄) = conj 𝐅(a, b; c; z)` for all complex `a`, `b`, `c`, `z`. -/
+theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
+    regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
+      conj (regularizedGaussHGFun a b c z) := by
+  have heval (n : ℕ) (w : ℂ) :
+      (ascPochhammer ℂ n).eval (conj w) = conj ((ascPochhammer ℂ n).eval w) := by
+    rw [TauCeti.ascPochhammer_eval_eq_prod_range, TauCeti.ascPochhammer_eval_eq_prod_range,
+      map_prod]
+    exact Finset.prod_congr rfl fun j _ => by simp
+  rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
+    Complex.conj_tsum]
+  refine tsum_congr fun n => ?_
+  simp only [coeff_regularizedGaussHGFunSeries, map_mul, map_div₀, map_natCast, map_pow, heval]
+  have hconj_add : conj c + (n : ℂ) = conj (c + n) := by simp
+  rw [hconj_add, Gamma_conj]
+
 /-- At `z = 0`, the regularized Gaussian hypergeometric function evaluates to `(Gamma c)⁻¹` for all
 complex parameters `a`, `b`, `c`. -/
 @[simp]
@@ -641,6 +662,24 @@ theorem coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul (a b c : ℂ) (n : 
   rw [add_right_comm c 1 (n : ℂ), hΓ]
   linear_combination
     (ascPochhammer ℂ n).eval b * (n ! : ℂ)⁻¹ * (Gamma (c + n + 1))⁻¹ * (-hap)
+
+/-- Index-shift identity for the coefficients of `regularizedGaussHGFunSeries` at lower
+parameter `-n`. -/
+theorem coeff_regularizedGaussHGFunSeries_neg_natCast_add (a b : ℂ) (n m : ℕ) :
+    (regularizedGaussHGFunSeries a b (-n)).coeff (m + (n + 1)) =
+      (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ (n + 1)).eval b *
+        (regularizedGaussHGFunSeries (a + n + 1) (b + n + 1) (n + 2)).coeff m := by
+  simp only [coeff_regularizedGaussHGFunSeries]
+  have hcm1 : -(n : ℂ) + ((n + 1 + m : ℕ) : ℂ) = (m : ℂ) + 1 := by push_cast; ring
+  have hcm2 : (n : ℂ) + 2 + m = (((n + 1 + m : ℕ) : ℂ)) + 1 := by push_cast; ring
+  rw [add_comm m (n + 1), TauCeti.ascPochhammer_add_eval a (n + 1) m,
+    TauCeti.ascPochhammer_add_eval b (n + 1) m,
+    hcm1, Gamma_nat_eq_factorial m, hcm2, Gamma_nat_eq_factorial (n + 1 + m)]
+  have hfac₁ : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+  have hfac₂ : ((n + 1 + m)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  push_cast
+  rw [← add_assoc a, ← add_assoc b]
+  field_simp [hfac₁, hfac₂]
 
 private theorem coeff_regularizedGaussHGFunSeries_b_shift (a b c : ℂ) (k : ℕ) :
     (regularizedGaussHGFunSeries a b c).coeff (k + 1) =
