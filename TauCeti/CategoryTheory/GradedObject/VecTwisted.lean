@@ -230,6 +230,22 @@ theorem support_delta [Nontrivial R] (g : G) :
   have := ModuleCat.isZero_iff_subsingleton.mp hz
   exact zero_ne_one (Subsingleton.elim (0 : R) 1)
 
+/-- A morphism out of `δ_g` is determined by the image of the element corresponding to `1`. -/
+theorem hom_ext_delta {X : VecTwisted R G c} {g : G} {f₁ f₂ : delta g ⟶ X}
+    (h : (f₁.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) =
+      (f₂.hom (Additive.ofMul g)).hom
+        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :
+    f₁ = f₂ := by
+  refine InducedCategory.hom_ext (funext fun n ↦ ?_)
+  by_cases hn : n = Additive.ofMul g
+  · -- In degree `g` the component is identified with `R`, where a linear map is determined by
+    -- its value at `1`.
+    subst n
+    exact (cancel_epi (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv).1
+      (ModuleCat.hom_ext (LinearMap.ext_ring h))
+  · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
+
 /-- `δ_g` has scalar endomorphisms: every endomorphism of `δ_g` is multiplication by a unique
 element of `R`, namely the image of `1` in degree `g`. -/
 theorem bijective_algebraMap_delta (g : G) :
@@ -240,14 +256,7 @@ theorem bijective_algebraMap_delta (g : G) :
   · -- Evaluate both endomorphisms on the element of degree `g` corresponding to `1`.
     simpa [Algebra.algebraMap_eq_smul_one, e] using
       congr(e.hom.hom ((($h).asHom.hom (Additive.ofMul g)).hom (e.inv.hom 1)))
-  · refine InducedCategory.hom_ext (funext fun n ↦ ?_)
-    by_cases hn : n = Additive.ofMul g
-    · -- In degree `g` the component is identified with `R`, where a linear map is determined by
-      -- its value at `1`.
-      subst n
-      refine (cancel_epi e.inv).1 (ModuleCat.hom_ext (LinearMap.ext_ring ?_))
-      simp [Algebra.algebraMap_eq_smul_one, ← map_smul]
-    · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
+  · exact hom_ext_delta (by simp [Algebra.algebraMap_eq_smul_one, ← map_smul, e])
 
 /-- The morphism `δ_g ⟶ X` sending `1` to the element `x` of the component of `X` in degree `g`. -/
 def deltaHom (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul g)) : delta g ⟶ X :=
@@ -272,22 +281,6 @@ theorem deltaHom_apply (X : VecTwisted R G c) (g : G) (x : X.obj (Additive.ofMul
     ((deltaHom X g x).hom (Additive.ofMul g)).hom
       ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) = x := by
   simp [deltaHom_hom]
-
-/-- A morphism out of `δ_g` is determined by the image of the element corresponding to `1`. -/
-theorem hom_ext_delta {X : VecTwisted R G c} {g : G} {f₁ f₂ : delta g ⟶ X}
-    (h : (f₁.hom (Additive.ofMul g)).hom
-        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1) =
-      (f₂.hom (Additive.ofMul g)).hom
-        ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :
-    f₁ = f₂ := by
-  refine InducedCategory.hom_ext (funext fun n ↦ ?_)
-  by_cases hn : n = Additive.ofMul g
-  · -- In degree `g` the component is identified with `R`, where a linear map is determined by
-    -- its value at `1`.
-    subst n
-    exact (cancel_epi (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv).1
-      (ModuleCat.hom_ext (LinearMap.ext_ring h))
-  · exact (GradedObject.isInitialSingleObjApply _ _ n hn).isZero.eq_of_src _ _
 
 /-- Every morphism out of `δ_g` is `VecTwisted.deltaHom` of the image of the element
 corresponding to `1`. -/
