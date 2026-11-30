@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Vortex.Kernel.Decay
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.WindowEstimate
-import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
 
 /-!
@@ -97,7 +96,8 @@ same duality then gives `‖exp(c d_D) Π f‖₂ ≤ K ‖exp(c d_D) f‖₂` a
 `‖exp(c d_D) (f - Π f)‖₂ ≤ K ‖exp(c d_D) f‖₂` with `K` depending only on `m` and `c`
 (`exists_forall_eLpNorm_exp_mul_infDist_smul_starProjection_le`,
 `exists_forall_eLpNorm_exp_mul_infDist_smul_sub_starProjection_le`). These cover vortices whose
-zeros collide, separate into clusters or move off to infinity, where no window of divisors applies.
+zeros separate without bound or move off to infinity, where no window of divisors applies; the
+constant is also uniform through collisions of zeros.
 
 ## Main results
 

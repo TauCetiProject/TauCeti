@@ -30,8 +30,9 @@ and onto its orthogonal complement preserve decay at the rate `c`:
 `‖exp(c φ) Π f‖₂ ≤ K ‖exp(c φ) f‖₂` (`Submodule.eLpNorm_exp_mul_smul_starProjection_le`) and
 `‖exp(c φ) (f - Π f)‖₂ ≤ (1 + K) ‖exp(c φ) f‖₂`
 (`Submodule.eLpNorm_exp_mul_smul_sub_starProjection_le`). Elliptic operators on noncompact spaces
-have finite-dimensional kernels of exponentially decaying functions, and these estimates carry the
-decay of the kernel to the projections that split off the kernel; the weight `φ` may be the
+whose essential spectrum avoids zero, such as gauge-fixed vortex operators, have finite-dimensional
+kernels of exponentially decaying functions, and these estimates carry the decay of the kernel to
+the projections that split off the kernel; the weight `φ` may be the
 distance to a finite set, centred where the kernel functions concentrate.
 
 The radial weights `exp(c √(b + ‖z‖²))` are the case `φ z = √(b + ‖z‖²)`, studied in
