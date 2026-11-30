@@ -335,7 +335,7 @@ private theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul {μ μ'
 /-- The first `K ≥ 1` composition terms of a symbol `a` with coefficient `1 - r p` with the value
 `c(r)` of a weakly parameter-dependent symbol add up to `c(r)` minus `r` times those of `p` with
 `c`: the constant `1` only contributes to the term without derivatives. -/
-private theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : ℝ}
+theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : ℝ}
     (c : WeakParameterSymbol n R V V d μ') {r : ℂ} (hr : r ∈ R) {a : Symbol n V V μ}
     (ha : a.coefficient = fun q ↦ 1 - r • p.coefficient q) {K : ℕ} (hK : K ≠ 0)
     (q : CoordinateSpace n × CoordinateSpace n) :
