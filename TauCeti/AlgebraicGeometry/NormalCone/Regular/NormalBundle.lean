@@ -208,8 +208,7 @@ theorem isIso_normalConeToNormalSheaf (h : i.IsRegularImmersion d) :
 /-- **The normal bundle of a regular immersion** of codimension `d`: the dual `N = (I/I²)^∨` of
 its conormal sheaf, a finite locally free sheaf of constant rank `d`. Its total space is the normal
 cone (`normalConeOverIsoTotalSpaceScheme`). -/
--- Exposed so that the total space of the normal bundle is visibly that of the dual conormal sheaf.
-@[expose] noncomputable def normalBundle (h : i.IsRegularImmersion d) :
+noncomputable def normalBundle (h : i.IsRegularImmersion d) :
     FiniteLocallyFreeSheaf.FixedRank X d :=
   h.conormal.dual
 
@@ -217,7 +216,7 @@ cone (`normalConeOverIsoTotalSpaceScheme`). -/
 @[simp]
 theorem normalBundle_obj (h : i.IsRegularImmersion d) :
     h.normalBundle.obj = FiniteLocallyFreeSheaf.dual h.conormal.obj :=
-  (rfl)
+  FiniteLocallyFreeSheaf.FixedRank.dual_obj _
 
 /-- **The normal cone of a regular immersion is its normal bundle** (Fulton, *Intersection
 Theory*, §B.7.1): the normal cone `C_X Y` is, over `X`, the total space of `normalBundle`, the
@@ -226,14 +225,16 @@ noncomputable def normalConeOverIsoTotalSpaceScheme (h : i.IsRegularImmersion d)
     i.normalConeOver ≅ (totalSpaceScheme X).obj h.normalBundle.obj :=
   have := h.isIso_normalConeToNormalSheafOver
   asIso i.normalConeToNormalSheafOver ≪≫
-    i.normalSheafOverIsoTotalSpaceScheme h.conormal.obj h.toQuasicoherentConormalIso
+    i.normalSheafOverIsoTotalSpaceScheme h.conormal.obj h.toQuasicoherentConormalIso ≪≫
+    (totalSpaceScheme X).mapIso (eqToIso h.normalBundle_obj.symm)
 
 /-- The isomorphism of the normal cone with the normal bundle is the embedding of the normal cone
 into the normal sheaf, followed by the identification of the normal sheaf with the total space of
-the dual of the conormal sheaf. -/
+the dual of the conormal sheaf, which is the normal bundle (`normalBundle_obj`). -/
 theorem normalConeOverIsoTotalSpaceScheme_hom (h : i.IsRegularImmersion d) :
     h.normalConeOverIsoTotalSpaceScheme.hom = i.normalConeToNormalSheafOver ≫
-      (i.normalSheafOverIsoTotalSpaceScheme h.conormal.obj h.toQuasicoherentConormalIso).hom :=
+      (i.normalSheafOverIsoTotalSpaceScheme h.conormal.obj h.toQuasicoherentConormalIso).hom ≫
+        (totalSpaceScheme X).map (eqToHom h.normalBundle_obj.symm) :=
   (rfl)
 
 end IsRegularImmersion

@@ -68,9 +68,7 @@ variable {r : ℕ}
 
 /-- The dual `E^∨ = 𝓗om(E, 𝒪_X)` of a finite locally free sheaf of constant rank `r`, of constant
 rank `r` (`rank_dual_apply`). -/
--- Exposed so that the underlying finite locally free sheaf of `dual E` is visibly the dual of
--- that of `E` in modules that build on it.
-@[expose] def dual (E : FixedRank X r) : FixedRank X r :=
+def dual (E : FixedRank X r) : FixedRank X r :=
   ⟨FiniteLocallyFreeSheaf.dual E.obj,
     (isConstantRank_iff _ _).mpr fun x ↦ by rw [rank_dual_apply, rank_apply]⟩
 
