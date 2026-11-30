@@ -50,7 +50,7 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
 * `Matrix.differentiable_det`: the determinant is differentiable at every matrix.
 * `Matrix.fderiv_det_eq_sum_updateRow`: its differential is the sum of row replacements.
-* `Matrix.fderiv_det_of_apply_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
+* `Matrix.fderiv_det_comp_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
 * `Matrix.fderiv_det_updateRow`: the row-replacement formula for a field with one row fixed.
 * `Matrix.fderiv_det_apply_adjugate`: Jacobi's formula, including singular matrices.
 * `Matrix.hasDerivAt_det_one_add_smul`: `t ↦ det (1 + t • B)` has derivative `trace B` at `0`.
@@ -99,7 +99,7 @@ theorem fderiv_det_eq_sum_updateRow (A H : Matrix n n 𝕜) :
 whose entries are differentiable at `x`, the differential of `y ↦ det (A y)` at `x` in direction
 `v` is the sum over the rows `k` of the determinants of `A x` with row `k` replaced by its
 derivative. No completeness assumption is needed. -/
-theorem fderiv_det_of_apply_eq_sum_updateRow
+theorem fderiv_det_comp_eq_sum_updateRow
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     (A : E → n → n → 𝕜) (x : E)
     (hA : ∀ k l, DifferentiableAt 𝕜 (fun y => A y k l) x) (v : E) :
@@ -127,16 +127,20 @@ theorem fderiv_det_of_apply_eq_sum_updateRow
     have heval := h.trans (houter.trans
       (congrArg (fderiv 𝕜 Matrix.det (rowsToMatrix (A x))) hinner))
     simpa only [Function.comp_def, rowsToMatrix_apply] using heval
+  -- Row `k` of `D v` is the derivative of row `k` of `A`.
+  have hrow (k : n) : Matrix.of (D v) k = fun l => fderiv 𝕜 (fun y => A y k l) x v := by
+    funext l
+    simp only [D, Matrix.of_apply, ContinuousLinearMap.pi_apply]
   rw [hd, fderiv_det_eq_sum_updateRow]
-  rfl
+  simp only [hrow]
 
-/-- The determinant of a differentiable matrix field with one row fixed has differential equal
-to the sum of row replacements over the other rows. No completeness assumption is needed. -/
+/-- The determinant of a matrix field with one row fixed, whose other rows are differentiable,
+has differential equal to the sum of row replacements over the other rows. No completeness
+assumption is needed. -/
 theorem fderiv_det_updateRow
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (A : E → n → n → 𝕜) (x : E)
-    (hA : ∀ k l, DifferentiableAt 𝕜 (fun y => A y k l) x)
-    (j : n) (c : n → 𝕜) (v : E) :
+    (A : E → n → n → 𝕜) (x : E) (j : n)
+    (hA : ∀ k, k ≠ j → ∀ l, DifferentiableAt 𝕜 (fun y => A y k l) x) (c : n → 𝕜) (v : E) :
     fderiv 𝕜 (fun y => (Matrix.updateRow (A y) j c).det) x v =
       ∑ k, if k = j then 0
         else ((Matrix.updateRow (A x) j c).updateRow k
@@ -146,7 +150,7 @@ theorem fderiv_det_updateRow
   have hB (k l : n) : DifferentiableAt 𝕜 (fun y => B y k l) x := by
     by_cases h : k = j
     · simp only [B, h, ite_true, differentiableAt_const]
-    · simpa only [B, h, ite_false] using hA k l
+    · simpa only [B, h, ite_false] using hA k h l
   have he : (fun y => (Matrix.updateRow (A y) j c).det) = fun y => (Matrix.of (B y)).det := by
     funext y
     congr 1
@@ -155,7 +159,7 @@ theorem fderiv_det_updateRow
   have hBx : Matrix.of (B x) = Matrix.updateRow (A x) j c := by
     ext k l
     exact Matrix.updateRow_apply.symm
-  rw [he, fderiv_det_of_apply_eq_sum_updateRow B x hB v, hBx]
+  rw [he, fderiv_det_comp_eq_sum_updateRow B x hB v, hBx]
   refine Finset.sum_congr rfl fun k _ => ?_
   by_cases h : k = j
   · subst k
