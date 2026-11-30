@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
@@ -718,13 +719,6 @@ namespace MulAction
 
 open scoped Pointwise
 
-/-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
-@[to_additive]
-theorem orbit_submonoid_mono {M X : Type*} [Monoid M] [MulAction M X] {S T : Submonoid M}
-    (hST : S ≤ T) (x : X) : orbit S x ⊆ orbit T x := by
-  rintro _ ⟨g, rfl⟩
-  exact ⟨⟨g, hST g.property⟩, rfl⟩
-
 section OrbitFiniteness
 
 variable {G X : Type*} [Group G] [MulAction G X]
@@ -735,12 +729,6 @@ theorem finite_orbit_iff_finiteIndex_stabilizer (x : X) :
     (orbit G x).Finite ↔ (stabilizer G x).FiniteIndex := by
   rw [← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
   exact (orbitEquivQuotientStabilizer G x).finite_iff
-
-/-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
-@[to_additive]
-theorem orbit_subgroup_mono {L H : Subgroup G} (hLH : L ≤ H) (x : X) :
-    orbit L x ⊆ orbit H x :=
-  orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH x
 
 /-- Finiteness of a point's orbit passes from a subgroup `L` to a subgroup `H` relative to which
 `L` has finite index. -/
