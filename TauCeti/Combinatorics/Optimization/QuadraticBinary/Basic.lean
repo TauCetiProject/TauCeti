@@ -365,11 +365,8 @@ theorem isingQuboMatrix_apply [DecidableEq ι] (J : Matrix ι ι ℝ) (h : ι �
 theorem isingQuboMatrix_apply_self [DecidableEq ι] (J : Matrix ι ι ℝ) (h : ι → ℝ) (i : ι) :
     isingQuboMatrix J h i i = -2 * ((∑ j with i ≠ j, (J i j + J j i)) + h i) := by
   simp only [isingQuboMatrix_apply, ↓reduceIte]
-  rw [← Finset.add_sum_erase Finset.univ (fun j ↦ J i j + J j i) (Finset.mem_univ i)]
-  have herase : Finset.univ.erase i = Finset.univ.filter fun j ↦ i ≠ j := by
-    ext j
-    simp [ne_comm]
-  rw [herase]
+  rw [← Finset.add_sum_erase Finset.univ (fun j ↦ J i j + J j i) (Finset.mem_univ i),
+    ← Finset.filter_ne]
   ring
 
 @[simp]
@@ -705,11 +702,7 @@ private theorem qubo_eq_diag_add_offDiag [Fintype ι] [DecidableEq ι] (Q : Matr
       (∑ j, Q i j * bit x i * bit x j) =
         Q i i * bit x i + ∑ j with i ≠ j, Q i j * bit x i * bit x j := by
     rw [← Finset.add_sum_erase Finset.univ (fun j ↦ Q i j * bit x i * bit x j)
-      (Finset.mem_univ i), mul_assoc, bit_mul_bit]
-    congr 1
-    refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-    ext j
-    simp [ne_comm]
+      (Finset.mem_univ i), mul_assoc, bit_mul_bit, ← Finset.filter_ne]
   simp_rw [hrow, Finset.sum_add_distrib]
 
 private theorem sum_prod_bit_eq_qubo_add_const [Fintype ι] [DecidableEq ι] {d : Finset ι → ℝ}
