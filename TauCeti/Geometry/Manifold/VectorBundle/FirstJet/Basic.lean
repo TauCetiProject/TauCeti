@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Analysis.Calculus.Jet.FirstOrder
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.FiberBundle.Pullback
@@ -975,8 +976,8 @@ theorem jet_smul {f : M → 𝕜} {s : ∀ x, V x} {x : M}
     jet I F (f • s) x = f x • jet I F s x +
       ofDeriv I F x ((mvfderiv I f x).smulRight (s x)) := by
   have hx := mem_baseSet_self (H := H) F V x
-  have hrep : writtenInExtChartAt I 𝓘(𝕜) x f = f ∘ (extChartAt I x).symm := by
-    simp [writtenInExtChartAt]
+  have hrep : writtenInExtChartAt I 𝓘(𝕜) x f = f ∘ (extChartAt I x).symm :=
+    writtenInExtChartAt_modelWithCornersSelf f x
   have hf' : DifferentiableWithinAt 𝕜 (f ∘ (extChartAt I x).symm)
       (range I) (extChartAt I x x) := by
     rw [← hrep]
