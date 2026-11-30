@@ -113,8 +113,9 @@ theorem prod_eq_prod_of_involution {ι M : Type*} [CommMonoid M] (s : Finset ι)
     ∏ x ∈ s, f x = ∏ x ∈ s, g x := by
   -- The pairs `(f x, g x)` have their product in the diagonal of `M × M`.
   have h : ∏ x ∈ s, (f x, g x) ∈ (MonoidHom.fst M M).eqLocusM (MonoidHom.snd M M) :=
-    prod_mem_of_involution s τ hmem hτ hfix horb
-  rwa [MonoidHom.mem_eqLocusM, MonoidHom.coe_fst, MonoidHom.coe_snd, Prod.fst_prod,
-    Prod.snd_prod] at h
+    prod_mem_of_involution s τ hmem hτ
+      (fun x hx hfx ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using hfix x hx hfx))
+      (fun x hx hne ↦ MonoidHom.mem_eqLocusM.mpr (by simpa using horb x hx hne))
+  simpa [Prod.fst_prod, Prod.snd_prod] using MonoidHom.mem_eqLocusM.mp h
 
 end Finset

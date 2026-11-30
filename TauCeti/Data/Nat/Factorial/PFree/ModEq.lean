@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Nat.ModEq
 public import TauCeti.Data.Nat.Factorial.PFree.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
@@ -33,12 +32,14 @@ of `p ^ α` that is a multiple of `p` and is odd or a multiple of `2 * p`:
 
 ## Main results
 
-* `Nat.prod_filter_not_dvd_add_modEq`: for `q ∣ M`, the product of the `M + j` over the
-  `1 ≤ j ≤ q` not divisible by `p` is congruent to `f_p(q)` modulo `q ^ 2`.
-* `Nat.pFreeFactorial_mul_modEq`: `f_p(q * N) ≡ f_p(q) ^ N (mod q ^ 2)`.
+In the first two, `q` is a multiple of `p` that is odd or a multiple of `2 * p`.
+
+* `Nat.prod_filter_not_dvd_add_modEq_pFreeFactorial`: for such `p`, `q` and `q ∣ M`, the product
+  of the `M + j` over the `1 ≤ j ≤ q` not divisible by `p` is congruent to `f_p(q)` modulo `q ^ 2`.
+* `Nat.pFreeFactorial_mul_modEq`: for such `p` and `q`, `f_p(q * N) ≡ f_p(q) ^ N (mod q ^ 2)`.
 * `Nat.pFreeFactorial_pow_mul_modEq`: `f_p(p ^ α * N) ≡ f_p(p ^ α) ^ N (mod p ^ (2 * α))` when
   `p = 0`, `p` is odd or `α ≠ 1`.
-* `Nat.cast_pFreeFactorial_two_two_mul_modEq`: `f_2(2 * N) ≡ (-1) ^ (N / 2) (mod 4)`.
+* `Nat.natCast_pFreeFactorial_two_two_mul_modEq`: `f_2(2 * N) ≡ (-1) ^ (N / 2) (mod 4)`.
 
 ## References
 
@@ -58,12 +59,13 @@ variable {p q : ℕ}
 /-- **The block congruence.** Let `q` be a multiple of `p` that is odd or a multiple of `2 * p`.
 For `q ∣ M`, the product of the `M + j` over the `1 ≤ j ≤ q` not divisible by `p` is congruent
 to `f_p(q)` modulo `q ^ 2`. -/
-theorem prod_filter_not_dvd_add_modEq (hpq : p ∣ q) (h : Odd q ∨ 2 * p ∣ q) {M : ℕ}
+theorem prod_filter_not_dvd_add_modEq_pFreeFactorial (hpq : p ∣ q) (h : Odd q ∨ 2 * p ∣ q) {M : ℕ}
     (hM : q ∣ M) :
     ∏ j ∈ (Icc 1 q).filter (fun j ↦ ¬p ∣ j), (M + j) ≡ pFreeFactorial p q [MOD q ^ 2] := by
   obtain ⟨k, rfl⟩ := hM
   have hq2 : (q : ZMod (q ^ 2)) ^ 2 = 0 := mod_cast ZMod.natCast_self (q ^ 2)
-  rw [pFreeFactorial_def, ← ZMod.natCast_eq_natCast_iff, Nat.cast_prod, Nat.cast_prod]
+  rw [← ZMod.natCast_eq_natCast_iff]
+  simp only [pFreeFactorial_def, Nat.cast_prod]
   -- Pair `j` with `q - j`.
   refine prod_eq_prod_of_involution _ (fun j ↦ q - j) (fun j hj ↦ ?_) (fun j hj ↦ ?_)
     (fun j hj hfix ↦ ?_) (fun j hj _ ↦ ?_)
@@ -92,7 +94,7 @@ theorem pFreeFactorial_mul_modEq (hpq : p ∣ q) (h : Odd q ∨ 2 * p ∣ q) (N 
   | zero => rw [mul_zero, pFreeFactorial_zero_right, pow_zero]
   | succ N ih =>
     rw [mul_add_one, pFreeFactorial_add_of_dvd (hpq.mul_right N), pow_succ]
-    exact ih.mul (prod_filter_not_dvd_add_modEq hpq h (dvd_mul_right q N))
+    exact ih.mul (prod_filter_not_dvd_add_modEq_pFreeFactorial hpq h (dvd_mul_right q N))
 
 /-- **The Luo–Zhu congruence.** If `p = 0`, `p` is odd or `α ≠ 1`, then
 `f_p(p ^ α * N) ≡ f_p(p ^ α) ^ N (mod p ^ (2 * α))` for every `N`. -/
@@ -117,22 +119,30 @@ theorem pFreeFactorial_pow_mul_modEq {α : ℕ} (h : p = 0 ∨ Odd p ∨ α ≠ 
     · exact Or.inl hp.pow
 
 /-- **The Luo–Zhu congruence for `p = 2`, `α = 1`.** `f_2(2 * N) ≡ (-1) ^ ⌊N / 2⌋ (mod 4)`. -/
-theorem cast_pFreeFactorial_two_two_mul_modEq (N : ℕ) :
+theorem natCast_pFreeFactorial_two_two_mul_modEq (N : ℕ) :
     (pFreeFactorial 2 (2 * N) : ℤ) ≡ (-1) ^ (N / 2) [ZMOD 4] := by
-  induction N using Nat.twoStepInduction with
-  | zero => simp
-  | one => simp
-  | more N ih _ =>
-    -- `f_2(2 * (N + 2)) = f_2(2 * N) * (2 * N + 1) * (2 * N + 3)`, and the product of two
-    -- consecutive odd numbers is `-1` modulo `4`.
-    have hfilter : (Icc 1 4).filter (fun j ↦ ¬2 ∣ j) = {1, 3} := by decide
-    have hblock : pFreeFactorial 2 (2 * (N + 2)) =
-        pFreeFactorial 2 (2 * N) * ((2 * N + 1) * (2 * N + 3)) := by
-      rw [mul_add, pFreeFactorial_add_of_dvd (dvd_mul_right 2 N), hfilter,
-        prod_pair (by decide)]
-    rw [hblock, Nat.add_div_right N two_pos, pow_succ]
+  have h4 : pFreeFactorial 2 4 = 3 := by
+    simp only [pFreeFactorial_def]
+    decide
+  -- `f_2(4 * k) ≡ f_2(4) ^ k = 3 ^ k (mod 16)`, by the general congruence with `q = 4`.
+  have hk (k : ℕ) : (pFreeFactorial 2 (4 * k) : ℤ) ≡ (-1) ^ k [ZMOD 4] := by
+    have h := (pFreeFactorial_mul_modEq (p := 2) (q := 4) (by decide) (Or.inr (by decide))
+      k).of_dvd (by decide : 4 ∣ 4 ^ 2)
+    rw [h4] at h
+    have h' := Int.natCast_modEq_iff.2 h
+    push_cast at h'
+    exact h'.trans (Int.ModEq.pow k (by decide))
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' N
+  · have e : 2 * (2 * k) = 4 * k := by ring
+    rw [Nat.mul_div_cancel_left k two_pos, e]
+    exact hk k
+  · -- `f_2(4 * k + 2) = f_2(4 * k) * (4 * k + 1)`, and `4 * k + 1 ≡ 1 (mod 4)`.
+    have e : 2 * (2 * k + 1) = 4 * k + 2 := by ring
+    have hdiv : (2 * k + 1) / 2 = k := by omega
+    have hfilter : (Icc 1 2).filter (fun j ↦ ¬2 ∣ j) = {1} := by decide
+    rw [e, hdiv, pFreeFactorial_add_of_dvd ⟨2 * k, by ring⟩ 2, hfilter, prod_singleton]
     push_cast
-    exact ih.mul (Int.modEq_iff_dvd.2 ⟨-((N : ℤ) + 1) ^ 2, by ring⟩)
+    simpa using (hk k).mul (Int.modEq_iff_dvd.2 ⟨-k, by ring⟩ : (4 * k + 1 : ℤ) ≡ 1 [ZMOD 4])
 
 /-! ### Examples -/
 
@@ -157,6 +167,6 @@ example : ¬pFreeFactorial 2 4 ≡ pFreeFactorial 2 2 ^ 2 [MOD 4] := by
 
 /-- `f_2(4) = 3 ≡ -1 = (-1) ^ ⌊2 / 2⌋ (mod 4)`. -/
 example : (pFreeFactorial 2 4 : ℤ) ≡ -1 [ZMOD 4] :=
-  cast_pFreeFactorial_two_two_mul_modEq 2
+  natCast_pFreeFactorial_two_two_mul_modEq 2
 
 end Nat
