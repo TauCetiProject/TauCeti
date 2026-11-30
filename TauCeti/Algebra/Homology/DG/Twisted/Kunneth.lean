@@ -53,15 +53,11 @@ the coefficients with the classical complex (`TauCeti.TwistingCocycle.mapTrivial
   by scalars is the tensor product of the coefficients with the complex of the graded matrix.
 * `TauCeti.TwistingCocycle.twistedHomologyKunnethIso`: its Künneth isomorphism over a semisimple
   ring.
-* `TauCeti.TwistingCocycle.augmentedMatrix`, `TauCeti.TwistingCocycle.augmentedCochainComplex`:
-  the matrix `ε(m x y)` of an augmented cocycle and its complex.
+* `TauCeti.TwistingCocycle.augmentedCochainComplex`: the complex of the augmented matrix
+  `ε(m x y)` of a cocycle (`TauCeti.TwistingCocycle.augmentedMatrix`).
 * `TauCeti.TwistingCocycle.mapTrivialActionTensorIso`: the twisted complex of `ε ∘ m` is the tensor
   product of the coefficients with the augmented complex, and
   `TauCeti.TwistingCocycle.mapTrivialActionHomologyKunnethIso` is its Künneth isomorphism.
-
-## Main results
-
-* `TauCeti.TwistingCocycle.augmentedMatrix_mul_self`: the augmented matrix squares to zero.
 
 ## References
 
@@ -525,46 +521,6 @@ variable {R : Type u} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
   (m : TwistingCocycle 𝒜 d P ind) (e : DGAlgAugmentation h)
 
-/-- The **augmented matrix** of a twisting cocycle: the matrix of the augmentations `ε(m x y)` of
-its entries, the entries of `ε ∘ m` read as scalars. -/
-def augmentedMatrix : Matrix P P R :=
-  Matrix.of fun x y ↦ e (m.m x y)
-
-@[simp]
-theorem augmentedMatrix_apply (x y : P) : m.augmentedMatrix e x y = e (m.m x y) :=
-  (rfl)
-
-/-- The augmented matrix vanishes outside index difference one, where the entries of `m` have
-degree zero. -/
-theorem augmentedMatrix_eq_zero {x y : P} (hxy : ind y + 1 ≠ ind x) :
-    m.augmentedMatrix e x y = 0 :=
-  e.map_eq_zero_of_mem_ne_zero (m.mem_graded x y) (by omega)
-
-/-- The augmented matrix raises the degree `-ind` by one: this is the degree hypothesis of
-`TauCeti.gradedMatrixComplex`. -/
-theorem augmentedMatrix_degree {x y : P} (hxy : m.augmentedMatrix e x y ≠ 0) :
-    -ind y = -ind x + 1 := by
-  by_contra h
-  exact hxy (m.augmentedMatrix_eq_zero e (by omega))
-
-/-- **The augmented matrix squares to zero**: the augmentation of the twisting equation, in which
-only the terms of index difference one survive, each with the sign `-1`. -/
-theorem augmentedMatrix_mul_self : m.augmentedMatrix e * m.augmentedMatrix e = 0 := by
-  ext x y
-  have htw := congrArg e (m.twisting x y)
-  rw [e.map_d, map_sum] at htw
-  have hterm (z : P) : e ((ind x - ind z).negOnePow • (m.m x z * m.m z y)) =
-      -(m.augmentedMatrix e x z * m.augmentedMatrix e z y) := by
-    rw [Units.smul_def, map_zsmul, map_mul]
-    by_cases hz : ind z + 1 = ind x
-    · rw [show ind x - ind z = 1 by omega, Int.negOnePow_one]
-      simp
-    · have hz0 : e (m.m x z) = 0 := m.augmentedMatrix_eq_zero e hz
-      simp [hz0]
-  simp_rw [hterm, Finset.sum_neg_distrib] at htw
-  rw [Matrix.mul_apply, Matrix.zero_apply]
-  exact neg_eq_zero.1 htw.symm
-
 /-- The **augmented complex** of a twisting cocycle: the complex of free modules on `P` whose
 differential is the augmented matrix `ε(m x y)`. For the Barraud–Cornea cocycle of a Morse
 function it is the complex of augmented counts of trajectories. -/
@@ -576,12 +532,6 @@ variable {M : Type u} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsSca
   {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
   {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM)
-
-/-- The entries of `ε ∘ m` act on every module by the entries of the augmented matrix. -/
-theorem op_smul_map_trivialAction_m (x y : P) (α : M) :
-    op ((m.map e.trivialAction).m x y) • α = m.augmentedMatrix e x y • α := by
-  rw [map_m, DGAlgAugmentation.trivialAction_apply, ← MulOpposite.algebraMap_apply,
-    algebraMap_smul, augmentedMatrix_apply]
 
 /-- **The twisted complex of `ε ∘ m` is a tensor product**: for every differential graded right
 module `(ℳ, dM)`, the twisted complex of the image `ε ∘ m` of `m` under the trivial action of an
