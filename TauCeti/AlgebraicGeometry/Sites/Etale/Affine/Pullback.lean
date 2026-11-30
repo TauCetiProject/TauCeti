@@ -158,11 +158,8 @@ theorem affineEtaleSourceRestrictPullbackAdjunction_unit_app (F : Sheaf Y.smallE
           Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).unit.app ((eY).inverse.obj F)) ≫
           (f.affineEtaleSourceExtendPushforwardIso A).hom.app
             ((f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
-              X.affineEtaleSourceTopology).obj ((eY).inverse.obj F)) := by
-  simp [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight,
-    Adjunction.comp_unit_app]
-  -- The sides differ only in how the affine-source categories are spelled in implicit arguments.
-  rfl
+              X.affineEtaleSourceTopology).obj ((eY).inverse.obj F)) :=
+  (congrArg (· ≫ _) (Adjunction.comp_unit_app _ _ F)).trans (Category.assoc _ _ _)
 
 omit [(f.smallEtalePushforward A).IsRightAdjoint] in
 /-- The counit of `affineEtaleSourceRestrictPullbackAdjunction` at an affine-source sheaf `G` is
@@ -177,10 +174,9 @@ theorem affineEtaleSourceRestrictPullbackAdjunction_counit_app
             ((f.affineEtaleSourceExtendPushforwardIso A).inv.app G) ≫
               (eY).unitInv.app ((q).obj G)) ≫
         (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A
-          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).counit.app G := by
-  simp [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight]
-  -- As above, the remaining difference is only in implicit category arguments.
-  rfl
+          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).counit.app G :=
+  (congrArg (_ ≫ ·) (Adjunction.comp_counit_app _ _ G)).trans
+    (Functor.map_comp_assoc _ _ _ _).symm
 
 /-- Small étale inverse image followed by restriction to affine sources is left adjoint to the
 dense-subsite extension followed by small étale direct image. -/
