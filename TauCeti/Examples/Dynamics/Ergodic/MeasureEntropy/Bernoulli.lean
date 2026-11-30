@@ -21,12 +21,14 @@ import Mathlib.Probability.Independence.InfinitePi
 On one-sided paths `ℕ → Bool` with the i.i.d. law of fair bits, the itinerary of length `n` of
 the coordinate label `x ↦ x 0` under the shift reads the first `n` coordinates. Its `2 ^ n` atoms
 each have mass `2⁻¹ ^ n`, so it has entropy `n log 2`, and the coordinate label has entropy rate
-`log 2`. Hence the fair Bernoulli shift has entropy at least `log 2`. The same holds for the
-two-sided shift `x ↦ (m ↦ x (1 + m))` on `ℤ → Bool`, whose itineraries read the coordinates
-`0, …, n - 1`; both reduce to the entropy of an injective block of i.i.d. fair bits.
+`log 2`. The same holds for the two-sided shift `x ↦ (m ↦ x (1 + m))` on `ℤ → Bool`, whose
+itineraries read the coordinates `0, …, n - 1`; both reduce to the entropy of an injective block
+of i.i.d. fair bits. Hence the two-sided fair Bernoulli shift has entropy at least `log 2`.
 
-The equality `measureEntropy = log 2` needs the Kolmogorov-Sinai generator theorem. The identity
-has measure entropy `0` (`TauCeti.measureEntropy_id`, illustrated on the fair bit in
+For the one-sided shift the equality `measureEntropy = log 2` follows from the Kolmogorov-Sinai
+generator theorem (`TauCeti.MeasureEntropyExamples.measureEntropy_fairBernoulli`, in
+`TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator`). The identity has measure entropy
+`0` (`TauCeti.measureEntropy_id`, illustrated on the fair bit in
 `TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic`).
 -/
 
@@ -106,12 +108,6 @@ theorem partitionEntropyRate_fairBernoulli :
   partitionEntropyRate_eq_of_countablePartitionEntropy_eq_mul fun n _ ↦ by
     rw [countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli,
       ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
-
-/-- The fair Bernoulli shift has entropy at least `log 2`. -/
-theorem ofReal_log_two_le_measureEntropy_fairBernoulli :
-    ENNReal.ofReal (log 2) ≤ measureEntropy fairBernoulli (shift Bool) :=
-  partitionEntropyRate_fairBernoulli.symm.le.trans
-    (partitionEntropyRate_le_measureEntropy_of_finite _ measurable_coordZero)
 
 /-! ### The two-sided fair Bernoulli shift -/
 
