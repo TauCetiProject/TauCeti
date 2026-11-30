@@ -100,6 +100,12 @@ theorem comp_iso {I J K : Interpretation S D} (φ : I ⟶ J) (ψ : J ⟶ K) (a :
     (φ ≫ ψ).iso a = φ.iso a ≪≫ ψ.iso a :=
   (rfl)
 
+/-- The forward morphism of a composite of interpretation morphisms at a generating object is
+the composite of their forward morphisms. -/
+theorem comp_iso_hom {I J K : Interpretation S D} (φ : I ⟶ J) (ψ : J ⟶ K) (a : S.Obj) :
+    ((φ ≫ ψ).iso a).hom = (φ.iso a).hom ≫ (ψ.iso a).hom :=
+  (rfl)
+
 @[simp]
 theorem inv_iso {I J : Interpretation S D} (φ : I ⟶ J) (a : S.Obj) :
     (inv φ).iso a = (φ.iso a).symm := by
@@ -196,6 +202,12 @@ def restriction : Core (MonoidalFunctor S.FreeMonoidal D) ⥤ Interpretation S D
         simp }
   map_id F := hom_ext fun a ↦ by simp
   map_comp α β := hom_ext fun a ↦ by simp
+
+variable {S D} in
+theorem restriction_map_iso_hom {F G : Core (MonoidalFunctor S.FreeMonoidal D)}
+    (α : F ⟶ G) (a : S.Obj) :
+    (((restriction S D).map α).iso a).hom = α.iso.hom.hom.hom.app (of a) :=
+  (rfl)
 
 variable {S D} in
 /-- Restricting the extension of an interpretation gives back its coupons. -/

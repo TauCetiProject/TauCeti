@@ -193,6 +193,11 @@ theorem comp_hom {F G H : MonoidalFunctor C D} (α : F ⟶ G) (β : G ⟶ H) :
     (α ≫ β).hom = α.hom ≫ β.hom :=
   (rfl)
 
+/-- Component of the composite of two monoidal natural transformations. -/
+theorem comp_hom_hom_app {F G H : MonoidalFunctor C D} (α : F ⟶ G) (β : G ⟶ H) (X : C) :
+    (α ≫ β).hom.hom.app X = α.hom.hom.app X ≫ β.hom.hom.app X :=
+  (rfl)
+
 /-- Constructor for morphisms of strong monoidal functors. -/
 @[expose, simps]
 def homMk {F G : MonoidalFunctor C D} (f : F.toFunctor ⟶ G.toFunctor) [NatTrans.IsMonoidal f] :
@@ -279,11 +284,9 @@ def precompNatIso {F₁ F₂ : C ⥤ D} [F₁.Monoidal] [F₂.Monoidal] (e : F�
     (fun G ↦ @isoMk _ _ _ _ _ _ (.of _) (.of _) (Functor.isoWhiskerRight e G.toFunctor)
       (by simp only [Functor.isoWhiskerRight_hom]; exact NatTrans.IsMonoidal.whiskerRight e.hom))
     fun {G H} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
-      change (Functor.whiskerLeft F₁ α.hom.hom ≫
-          Functor.whiskerRight e.hom H.toFunctor).app X =
-        (Functor.whiskerRight e.hom G.toFunctor ≫
-          Functor.whiskerLeft F₂ α.hom.hom).app X
-      simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+      rw [comp_hom_hom_app, comp_hom_hom_app]
+      -- `precomp.map` and `isoMk` unfold definitionally to `α.hom.hom.app (F₁.obj X)` and
+      -- `H/G.toFunctor.map (e.hom.app X)`.
       exact (α.hom.hom.naturality (e.hom.app X)).symm))
 
 @[simp]
@@ -298,9 +301,10 @@ def precompIdIso : precomp (E := E) (𝟭 D) ≅ 𝟭 (MonoidalFunctor D E) :=
     (fun G ↦ @isoMk _ _ _ _ _ _ (.of _) G (Functor.leftUnitor G.toFunctor)
       (inferInstanceAs (NatTrans.IsMonoidal (Functor.leftUnitor G.toFunctor).hom)))
     fun {G H} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
-      change (Functor.whiskerLeft (𝟭 D) α.hom.hom ≫ (Functor.leftUnitor H.toFunctor).hom).app X =
-        ((Functor.leftUnitor G.toFunctor).hom ≫ α.hom.hom).app X
-      simp))
+      rw [comp_hom_hom_app, comp_hom_hom_app]
+      -- `leftUnitor` components are `𝟙 _` and `(precomp (𝟭 D)).map α` is `α` at `X`
+      -- definitionally.
+      exact (Category.comp_id _).trans (Category.id_comp _).symm))
 
 @[simp]
 theorem precompIdIso_hom_app_hom_hom (G : MonoidalFunctor D E) :
@@ -316,11 +320,10 @@ def precompCompIso {B : Type u₄} [Category.{v₄} B] [MonoidalCategory B]
     (fun H ↦ @isoMk _ _ _ _ _ _ (.of _) (.of _) (Functor.associator F G H.toFunctor)
       (inferInstanceAs (NatTrans.IsMonoidal (Functor.associator F G H.toFunctor).hom)))
     fun {H₁ H₂} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
-      change (Functor.whiskerLeft (F ⋙ G) α.hom.hom ≫
-          (Functor.associator F G H₂.toFunctor).hom).app X =
-        ((Functor.associator F G H₁.toFunctor).hom ≫
-          Functor.whiskerLeft F (Functor.whiskerLeft G α.hom.hom)).app X
-      simp))
+      rw [comp_hom_hom_app, comp_hom_hom_app]
+      -- `associator` components are `𝟙 _` and both `precomp` composites act as `α` at
+      -- `G.obj (F.obj X)` definitionally.
+      exact (Category.comp_id _).trans (Category.id_comp _).symm))
 
 @[simp]
 theorem precompCompIso_hom_app_hom_hom {B : Type u₄} [Category.{v₄} B] [MonoidalCategory B]

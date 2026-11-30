@@ -85,6 +85,23 @@ theorem FullyFaithful.core_preimage_iso {F : C ⥤ D} (hF : F.FullyFaithful) {X 
 instance core_full (F : C ⥤ D) [F.Full] [F.Faithful] : F.core.Full :=
   (FullyFaithful.ofFullyFaithful F).core.full
 
+/-- The underlying isomorphism of a component of `Functor.coreComp F G` is the identity
+isomorphism `Iso.refl (G.obj (F.obj x.of))`. -/
+@[simp]
+theorem coreComp_hom_app_iso (F : C ⥤ D) (G : D ⥤ E) (x : Core C) :
+    ((coreComp F G).hom.app x).iso = Iso.refl (G.obj (F.obj x.of)) :=
+  (rfl)
+
 end Functor
+
+namespace Iso
+
+/-- The underlying isomorphism of a component of `α.core` at `x : Core C` is `α.app x.of`. -/
+@[simp]
+theorem core_hom_app_iso {F G : C ⥤ D} (α : F ≅ G) (x : Core C) :
+    (α.core.hom.app x).iso = α.app x.of :=
+  (rfl)
+
+end Iso
 
 end CategoryTheory

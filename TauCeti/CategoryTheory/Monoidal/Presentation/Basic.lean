@@ -56,8 +56,10 @@ interpretation isomorphisms (`mapSubstCompLiftIso_natural`).
   `TauCeti.TensorSignature.Presented.lift_map`, functoriality in interpretation morphisms
   `TauCeti.TensorSignature.Presented.liftIso`, satisfaction invariance
   `TauCeti.TensorSignature.Presented.satisfies_iff_of_iso`, the factorization
-  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`, and the canonical factorization
-  isomorphism `TauCeti.TensorSignature.Presented.isLiftIso`.
+  `TauCeti.TensorSignature.Presented.quotientFunctor_comp_lift`, the canonical factorization
+  isomorphism `TauCeti.TensorSignature.Presented.isLiftIso`, and the exact `↔` descent
+  characterizations `TauCeti.TensorSignature.Presented.exists_lift_iff` and
+  `TauCeti.TensorSignature.Presented.exists_iso_lift_iff`.
 * `TauCeti.TensorSignature.Presented.monoidalNatIso`: two strong monoidal functors out of
   `S.Presented R` agreeing up to isomorphism on the generating objects, compatibly with the
   coupons, are monoidally naturally isomorphic; `TauCeti.TensorSignature.Presented.natTrans_ext`:
@@ -67,7 +69,9 @@ interpretation isomorphisms (`mapSubstCompLiftIso_natural`).
   and `TauCeti.TensorSignature.Presented.mapHom`: strong monoidal functors between presented
   monoidal categories descended from substitutions and signature morphisms, with canonical
   factorization isomorphism `TauCeti.TensorSignature.Presented.mapSubstIsLiftIso` and exact `↔`
-  characterization `TauCeti.TensorSignature.Presented.respects_iff`.
+  characterizations `TauCeti.TensorSignature.Presented.respects_iff`,
+  `TauCeti.TensorSignature.Presented.exists_mapSubst_iff`, and
+  `TauCeti.TensorSignature.Presented.exists_iso_mapSubst_iff`.
 * `TauCeti.TensorSignature.Presented.mapSubstIdIso`,
   `TauCeti.TensorSignature.Presented.mapSubstCompIso`, and
   `TauCeti.TensorSignature.Presented.mapSubstCompLiftIso`: canonical monoidal natural isomorphisms
@@ -198,6 +202,22 @@ theorem quotientFunctor_comp_lift : quotientFunctor R ⋙ lift fo fc h = FreeMon
 
 @[simp] theorem lift_δ (X Y : S.Presented R) : Functor.OplaxMonoidal.δ (lift fo fc h) X Y = 𝟙 _ :=
   (CategoryTheory.Quotient.lift_δ _ _ X.as Y.as).trans (FreeMonoidal.lift_δ fo fc X.as Y.as)
+
+/-- Exact descent characterization: `FreeMonoidal.lift fo fc` factors strictly through the quotient
+functor `quotientFunctor R` if and only if it identifies the two sides of every equation in `R`. -/
+theorem exists_lift_iff :
+    (∃ F : S.Presented R ⥤ D, quotientFunctor R ⋙ F = FreeMonoidal.lift fo fc) ↔
+      Satisfies R fo fc :=
+  CategoryTheory.Quotient.exists_lift_monoidalClosure_iff R (FreeMonoidal.lift fo fc)
+
+/-- Exact descent characterization up to monoidal natural isomorphism: `FreeMonoidal.lift fo fc`
+factors through `quotientFunctor R` via a strong monoidal functor and a monoidal natural
+isomorphism if and only if it identifies the two sides of every equation in `R`. -/
+theorem exists_iso_lift_iff :
+    (∃ (F : S.Presented R ⥤ D) (_ : F.Monoidal)
+        (e : quotientFunctor R ⋙ F ≅ FreeMonoidal.lift fo fc), NatTrans.IsMonoidal e.hom) ↔
+      Satisfies R fo fc :=
+  CategoryTheory.Quotient.exists_iso_lift_monoidalClosure_iff R (FreeMonoidal.lift fo fc)
 
 /-- The canonical monoidal natural isomorphism identifying `quotientFunctor R ⋙ lift fo fc h`
 with `FreeMonoidal.lift fo fc`. -/
@@ -441,6 +461,26 @@ theorem mapSubst_congr {σ₁ σ₂ : Substitution S T} (h : σ₁ = σ₂)
     mapSubst σ₁ hσ₁ = mapSubst σ₂ hσ₂ := by
   subst h
   rfl
+
+/-- Exact descent characterization for substitutions: `σ.toFunctor ⋙ quotientFunctor R'` factors
+strictly through `quotientFunctor R` if and only if every equation in `R` becomes an equality in
+`T.Presented R'` after applying `σ.toFunctor`. -/
+theorem exists_mapSubst_iff (σ : Substitution S T) :
+    (∃ F : S.Presented R ⥤ T.Presented R',
+        quotientFunctor R ⋙ F = σ.toFunctor ⋙ quotientFunctor R') ↔
+      Respects R R' σ :=
+  CategoryTheory.Quotient.exists_lift_monoidalClosure_iff R (σ.toFunctor ⋙ quotientFunctor R')
+
+/-- Exact descent characterization for substitutions up to monoidal natural isomorphism:
+`σ.toFunctor ⋙ quotientFunctor R'` factors through `quotientFunctor R` via a strong monoidal
+functor and a monoidal natural isomorphism if and only if every equation in `R` becomes an
+equality in `T.Presented R'` after applying `σ.toFunctor`. -/
+theorem exists_iso_mapSubst_iff (σ : Substitution S T) :
+    (∃ (F : S.Presented R ⥤ T.Presented R') (_ : F.Monoidal)
+        (e : quotientFunctor R ⋙ F ≅ σ.toFunctor ⋙ quotientFunctor R'),
+        NatTrans.IsMonoidal e.hom) ↔
+      Respects R R' σ :=
+  CategoryTheory.Quotient.exists_iso_lift_monoidalClosure_iff R (σ.toFunctor ⋙ quotientFunctor R')
 
 /-- Descend a substitution `σ : Substitution S T` when `σ.toFunctor` maps every generating relation
 in `R` directly into `R'`. -/
