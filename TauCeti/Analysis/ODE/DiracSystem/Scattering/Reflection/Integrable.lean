@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.UniformLimit
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Uniform Dirac reflection limits for integrable potentials
@@ -28,54 +29,23 @@ open scoped Interval
 
 namespace TauCeti
 
-variable {q : ℝ → ℂ} {T : ℝ}
-
-/-- The finite reflection ratio is continuous on the closed upper half-plane. -/
-theorem continuousOn_diracScatteringRho (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
-    ContinuousOn (fun z ↦ diracScatteringRho q T z) {z | 0 ≤ z.im} := by
-  simp only [diracScatteringRho_def]
-  have hq' : IntegrableOn q (uIcc 0 T) := uIcc_of_le hT ▸ hq
-  exact (differentiable_diracScatteringB hq').continuous.continuousOn.div
-    (differentiable_diracScatteringA hq').continuous.continuousOn
-    (fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq hT hz)
-
-private theorem norm_div_sub_div_le {a b c d : ℂ} (ha : 1 ≤ ‖a‖) (hc : 1 ≤ ‖c‖)
-    (hd : ‖d‖ ≤ ‖c‖) : ‖b / a - d / c‖ ≤ ‖b - d‖ + ‖a - c‖ := by
-  have ha' := norm_pos_iff.mp (zero_lt_one.trans_le ha)
-  have hc' := norm_pos_iff.mp (zero_lt_one.trans_le hc)
-  have he : b / a - d / c = ((b - d) - (d / c) * (a - c)) / a := by
-    field_simp
-    ring
-  rw [he, norm_div]
-  refine (div_le_self (norm_nonneg _) ha).trans
-    ((norm_sub_le (b - d) ((d / c) * (a - c))).trans ?_)
-  rw [norm_mul, norm_div]
-  exact add_le_add_right (mul_le_of_le_one_left (norm_nonneg (a - c)) (div_le_one
-    (zero_lt_one.trans_le hc) |>.2 hd)) _
+variable {q : ℝ → ℂ}
 
 private theorem tendsto_zero_of_tendstoUniformlyOn_diracScatteringRho {R : ℂ → ℂ}
     (hq : IntegrableOn q (Ici 0))
     (hR : TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z) R atTop {z | 0 ≤ z.im}) :
     Tendsto R (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) (𝓝 0) := by
-  rw [Metric.tendsto_nhds]
-  intro ε hε
-  obtain ⟨t, ht, hclose⟩ := ((eventually_ge_atTop (0 : ℝ)).and
-    ((Metric.tendstoUniformlyOn_iff.mp hR) (ε / 2) (half_pos hε))).exists
+  apply (hR.tendstoUniformlyOnFilter.mono_right inf_le_right).tendsto_of_eventually_tendsto
+    (L := fun _ ↦ 0) ?_ tendsto_const_nhds
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hqt : IntegrableOn q (Icc 0 t) := hq.mono_set Icc_subset_Ici_self
   have hB := (tendsto_diracScatteringA_diracScatteringB_cocompact hqt ht).snd_nhds
-  have hsmall := (Metric.tendsto_nhds.mp hB) (ε / 2) (half_pos hε)
-  have hzmem : ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, z ∈ {z | 0 ≤ z.im} :=
+  refine squeeze_zero_norm' ?_ (by simpa only [norm_zero] using hB.norm)
+  have hzmem : ∀ᶠ z : ℂ in cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}, 0 ≤ z.im :=
     mem_inf_of_right (by simp)
-  filter_upwards [hsmall, hzmem] with z hzB hz
-  have hr : ‖diracScatteringRho q t z‖ ≤ ‖diracScatteringB q t z‖ := by
-    rw [diracScatteringRho_def, norm_div]
-    exact div_le_self (norm_nonneg _) (one_le_norm_diracScatteringA hqt ht hz)
-  refine (dist_triangle _ (diracScatteringRho q t z) _).trans_lt ?_
-  have h₁ := hclose z hz
-  have h₂ : dist (diracScatteringRho q t z) 0 < ε / 2 := by
-    rw [dist_zero_right]
-    exact hr.trans_lt (by simpa only [dist_zero_right] using hzB)
-  linarith
+  filter_upwards [hzmem] with z hz
+  rw [diracScatteringRho_def, norm_div]
+  exact div_le_self (norm_nonneg _) (one_le_norm_diracScatteringA hqt ht hz)
 
 /-- The finite reflection ratios for an integrable half-line potential converge uniformly to a
 continuous function on the closed upper half-plane. The limit vanishes at infinity there and
@@ -99,7 +69,7 @@ theorem exists_tendstoUniformlyOn_diracScatteringRho_of_integrable
         ‖(F z).2 - diracScatteringB q t z‖ + ‖(F z).1 - diracScatteringA q t z‖ := by
     have hqt : IntegrableOn q (Icc 0 t) := hq.mono_set Icc_subset_Ici_self
     rw [diracScatteringRho_def]
-    exact norm_div_sub_div_le (hA z hz) (one_le_norm_diracScatteringA hqt ht hz)
+    exact norm_div_sub_div_le_of_one_le_norm (hA z hz)
       (norm_diracScatteringB_lt_norm_diracScatteringA hqt ht hz).le
   have hR : TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z) R atTop {z | 0 ≤ z.im} := by
     have h := Metric.tendstoUniformlyOn_iff.mp hF
