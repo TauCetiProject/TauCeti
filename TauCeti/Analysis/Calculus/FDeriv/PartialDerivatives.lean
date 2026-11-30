@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Continuous partial derivatives give `C¹`
@@ -56,19 +57,11 @@ namespace TauCeti
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- The linear map `v ↦ ∑ᵢ vᵢ cᵢ` with prescribed values `cᵢ` on the standard basis. -/
-noncomputable def piLinearOfSingle (c : ι → G) : (ι → ℝ) →L[ℝ] G :=
-  ∑ i, (ContinuousLinearMap.proj i).smulRight (c i)
-
-omit [DecidableEq ι] in
-@[simp]
-theorem piLinearOfSingle_apply (c : ι → G) (v : ι → ℝ) :
-    piLinearOfSingle c v = ∑ i, v i • c i := by
-  simp [piLinearOfSingle]
-
-theorem piLinearOfSingle_single (c : ι → G) (i : ι) :
-    piLinearOfSingle c (Pi.single i 1) = c i := by
-  simp [Pi.single_apply]
+/-- Evaluation of `(ContinuousLinearEquiv.piRing ι).symm c`, the linear map `v ↦ ∑ᵢ vᵢ cᵢ`; Mathlib
+states it only for `LinearEquiv.piRing`. -/
+private theorem piRing_symm_apply (c : ι → G) (v : ι → ℝ) :
+    (ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm c v = ∑ i, v i • c i :=
+  LinearEquiv.piRing_symm_apply (S := ℝ) c v
 
 /-- The step from `z` towards `y` along the coordinates in `S`. -/
 private noncomputable def stepPoint (z y : ι → ℝ) (S : Finset ι) : ι → ℝ :=
@@ -166,7 +159,7 @@ theorem hasStrictFDerivAt_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : �
     {u : ι → ℝ}
     (hf : ∀ᶠ x in 𝓝 u, ∀ i, HasDerivAt (fun r : ℝ ↦ f (x + r • Pi.single i 1)) (g i x) 0)
     (hg : ∀ i, ContinuousAt (g i) u) :
-    HasStrictFDerivAt f (piLinearOfSingle fun i ↦ g i u) u := by
+    HasStrictFDerivAt f ((ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm fun i ↦ g i u) u := by
   rw [hasStrictFDerivAt_iff_isLittleO]
   refine Asymptotics.IsLittleO.of_bound fun c hc ↦ ?_
   obtain ⟨δ₁, hδ₁, hf'⟩ := Metric.eventually_nhds_iff_ball.mp hf
@@ -184,7 +177,7 @@ theorem hasStrictFDerivAt_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : �
     (fun x hx ↦ hf' x (ball_subset_ball (min_le_left _ _) hx))
     (fun x hx ↦ hg'' x (ball_subset_ball (min_le_right _ _) hx)) hp.1 hp.2 Finset.univ
   rw [stepPoint_univ, Finset.card_univ] at h
-  simp only [piLinearOfSingle_apply, Pi.sub_apply]
+  simp only [piRing_symm_apply, Pi.sub_apply]
   refine h.trans ?_
   have hcard : (Fintype.card ι : ℝ) * ε ≤ c := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
@@ -198,12 +191,14 @@ theorem contDiffOn_one_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : ι �
     {s : Set (ι → ℝ)} (hs : IsOpen s)
     (hf : ∀ x ∈ s, ∀ i, HasDerivAt (fun r : ℝ ↦ f (x + r • Pi.single i 1)) (g i x) 0)
     (hg : ∀ i, ContinuousOn (g i) s) :
-    ContDiffOn ℝ 1 f s ∧ ∀ x ∈ s, fderiv ℝ f x = piLinearOfSingle fun i ↦ g i x := by
+    ContDiffOn ℝ 1 f s ∧
+      ∀ x ∈ s, fderiv ℝ f x = (ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm fun i ↦ g i x := by
   have hd (x : ι → ℝ) (hx : x ∈ s) :
-      HasStrictFDerivAt f (piLinearOfSingle fun i ↦ g i x) x :=
+      HasStrictFDerivAt f ((ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm fun i ↦ g i x) x :=
     hasStrictFDerivAt_of_hasDerivAt_piSingle (eventually_of_mem (hs.mem_nhds hx) hf)
       fun i ↦ (hg i).continuousAt (hs.mem_nhds hx)
-  have hfd (x : ι → ℝ) (hx : x ∈ s) : fderiv ℝ f x = piLinearOfSingle fun i ↦ g i x :=
+  have hfd (x : ι → ℝ) (hx : x ∈ s) :
+      fderiv ℝ f x = (ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm fun i ↦ g i x :=
     (hd x hx).hasFDerivAt.fderiv
   refine ⟨?_, hfd⟩
   rw [show (1 : WithTop ℕ∞) = 0 + 1 by simp, contDiffOn_succ_iff_fderiv_of_isOpen hs]
@@ -211,7 +206,7 @@ theorem contDiffOn_one_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : ι �
   rw [contDiffOn_zero]
   refine ContinuousOn.congr ?_ hfd
   refine continuousOn_clm_apply.mpr fun v ↦ ?_
-  simp only [piLinearOfSingle_apply]
+  simp only [piRing_symm_apply]
   exact continuousOn_finsetSum _ fun i _ ↦ (hg i).const_smul (v i)
 
 /-! ### Coordinates on a finite-dimensional space -/
@@ -235,9 +230,11 @@ theorem hasStrictFDerivAt_of_hasDerivAt_coord {f : E → G} {g : κ → E → G}
     (hf : ∀ᶠ x in 𝓝 u, ∀ k,
       HasDerivAt (fun r : ℝ ↦ f (x + r • e.symm (Pi.single k 1))) (g k x) 0)
     (hg : ∀ k, ContinuousAt (g k) u) :
-    HasStrictFDerivAt f ((piLinearOfSingle fun k ↦ g k u).comp (e : E →L[ℝ] κ → ℝ)) u := by
-  have hF : HasStrictFDerivAt (f ∘ e.symm) (piLinearOfSingle fun k ↦ (g k ∘ e.symm) (e u))
-      (e u) := by
+    HasStrictFDerivAt f
+      (((ContinuousLinearEquiv.piRing (𝕜 := ℝ) κ).symm fun k ↦ g k u).comp
+        (e : E →L[ℝ] κ → ℝ)) u := by
+  have hF : HasStrictFDerivAt (f ∘ e.symm)
+      ((ContinuousLinearEquiv.piRing (𝕜 := ℝ) κ).symm fun k ↦ (g k ∘ e.symm) (e u)) (e u) := by
     refine hasStrictFDerivAt_of_hasDerivAt_piSingle ?_ fun k ↦ ?_
     · have : Tendsto e.symm (𝓝 (e u)) (𝓝 u) := by
         simpa using e.symm.continuous.tendsto (e u)
@@ -269,10 +266,10 @@ theorem contDiffOn_one_of_hasDerivAt_coord [Finite κ] {f : E → G} {g : κ →
     have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
     refine ContinuousOn.congr ?_ fun x hx ↦ (hd x hx).hasFDerivAt.fderiv
     refine continuousOn_clm_apply.mpr fun v ↦ ?_
-    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, piLinearOfSingle_apply]
+    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, piRing_symm_apply]
     exact continuousOn_finsetSum _ fun k _ ↦ (hg k).const_smul _
   · rw [(hd x hx).hasFDerivAt.fderiv]
-    simp [Pi.single_apply]
+    simp [piRing_symm_apply, Pi.single_apply]
 
 end Coordinates
 
@@ -286,7 +283,7 @@ theorem hasStrictFDerivAt_of_hasDerivAt_single {f : EuclideanSpace ℝ ι → G}
     (hf : ∀ᶠ x in 𝓝 u, ∀ i,
       HasDerivAt (fun r : ℝ ↦ f (x + r • EuclideanSpace.single i 1)) (g i x) 0)
     (hg : ∀ i, ContinuousAt (g i) u) :
-    HasStrictFDerivAt f ((piLinearOfSingle fun i ↦ g i u).comp
+    HasStrictFDerivAt f (((ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm fun i ↦ g i u).comp
       (EuclideanSpace.equiv ι ℝ : EuclideanSpace ℝ ι →L[ℝ] ι → ℝ)) u :=
   hasStrictFDerivAt_of_hasDerivAt_coord (EuclideanSpace.equiv ι ℝ) hf hg
 
@@ -351,13 +348,8 @@ theorem hasDerivAt_single_of_contDiffOn {f : EuclideanSpace ℝ ι → G}
     {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ s) (i : ι) :
     HasDerivAt (fun r : ℝ ↦ f (x + r • EuclideanSpace.single i 1))
-      (fderiv ℝ f x (EuclideanSpace.single i 1)) 0 := by
-  have hfx : HasFDerivAt f (fderiv ℝ f x) (x + (0 : ℝ) • EuclideanSpace.single i 1) := by
-    simpa using ((hf.contDiffAt (hs.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt
-  have hline : HasDerivAt (fun r : ℝ ↦ x + r • EuclideanSpace.single i (1 : ℝ))
-      (EuclideanSpace.single i 1) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add x
-  exact hfx.comp_hasDerivAt 0 hline
+      (fderiv ℝ f x (EuclideanSpace.single i 1)) 0 :=
+  ((hf.contDiffAt (hs.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt.hasLineDerivAt _
 
 /-- **Conversely, the partial derivatives of a `C¹` function are continuous** on an open set
 where it is `C¹`. -/

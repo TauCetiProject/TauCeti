@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -15,7 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 * `f(x) = x₁ x₂` on `ℝ²` has partial derivatives `g₁ = x₂` and `g₂ = x₁`, so it is `C¹` with
   `fderiv ℝ f x v = x₂ v₁ + x₁ v₂`.
 * Continuity of the partial derivatives is needed: `f(x) = x₁ x₂ / (x₁² + x₂²)`, `f(0) = 0`, has
-  both partial derivatives `0` at the origin but is not continuous there.
+  partial derivatives at every point (both `0` at the origin) but is not continuous at the origin.
 
 Coordinates are indexed by `Fin 2`, so `x₁ = x 0` and `x₂ = x 1`.
 -/
@@ -53,17 +56,41 @@ example :
 /-- The function `x₁ x₂ / (x₁² + x₂²)`, which vanishes at the origin. -/
 def ratio (x : EuclideanSpace ℝ (Fin 2)) : ℝ := x 0 * x 1 / (x 0 ^ 2 + x 1 ^ 2)
 
-/-- Both partial derivatives of `x₁ x₂ / (x₁² + x₂²)` exist at the origin (and vanish), but the
-function is not continuous there, so it is not `C¹`. -/
+/-- The partial derivatives of `x₁ x₂ / (x₁² + x₂²)` exist at every point: they are
+`x₂ (x₂² - x₁²) / (x₁² + x₂²)²` and `x₁ (x₁² - x₂²) / (x₁² + x₂²)²`, both `0` at the origin. But the
+function is not continuous at the origin, so it is not `C¹`. -/
 example :
-    (∀ i : Fin 2, HasDerivAt (fun r : ℝ ↦ ratio (0 + r • EuclideanSpace.single i 1)) 0 0) ∧
+    (∀ x : EuclideanSpace ℝ (Fin 2), ∀ i : Fin 2,
+      HasDerivAt (fun r : ℝ ↦ ratio (x + r • EuclideanSpace.single i 1))
+        (![fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1 * (x 1 ^ 2 - x 0 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2,
+          fun x ↦ x 0 * (x 0 ^ 2 - x 1 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2] i x) 0) ∧
       ¬ContinuousAt ratio 0 := by
-  refine ⟨fun i ↦ ?_, fun h ↦ ?_⟩
-  · have : (fun r : ℝ ↦ ratio (0 + r • EuclideanSpace.single i 1)) = fun _ ↦ 0 := by
-      funext r
-      fin_cases i <;> simp [ratio]
-    rw [this]
-    exact hasDerivAt_const 0 0
+  refine ⟨fun x i ↦ ?_, fun h ↦ ?_⟩
+  · by_cases hx : x 0 ^ 2 + x 1 ^ 2 = 0
+    · have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
+      have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
+      have : (fun r : ℝ ↦ ratio (x + r • EuclideanSpace.single i 1)) = fun _ ↦ 0 := by
+        funext r
+        fin_cases i <;> simp [ratio, h0, h1]
+      rw [this]
+      fin_cases i <;> simpa [h0, h1] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
+    · fin_cases i
+      · have hn := ((hasDerivAt_id (0 : ℝ)).const_add (x 0)).mul_const (x 1)
+        have hd := (((hasDerivAt_id (0 : ℝ)).const_add (x 0)).pow 2).add_const (x 1 ^ 2)
+        convert hn.div hd (by simpa using hx) using 1
+        · funext r
+          simp [ratio]
+        · simp
+          field_simp
+          ring
+      · have hn := ((hasDerivAt_id (0 : ℝ)).const_add (x 1)).const_mul (x 0)
+        have hd := (((hasDerivAt_id (0 : ℝ)).const_add (x 1)).pow 2).const_add (x 0 ^ 2)
+        convert hn.div hd (by simpa using hx) using 1
+        · funext r
+          simp [ratio]
+        · simp
+          field_simp
+          ring
   · have hdiag : Tendsto (fun t : ℝ ↦ ratio (t • (EuclideanSpace.single 0 1 +
         EuclideanSpace.single 1 1))) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
       refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun t ht ↦ ?_)
