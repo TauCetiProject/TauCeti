@@ -43,6 +43,8 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   identified with native analytic sections, preserving their values in the original fibres.
 * `TauCeti.holomorphicSectionSheaf`: the sheaf of holomorphic sections, as a
   `TopCat.Sheaf (ModuleCat.{max u v} ℂ)`.
+* `TauCeti.holomorphicSectionSheaf.sectionEval`: evaluation of the sections over an open set at
+  one of its points, a linear map to the fibre.
 * `TauCeti.holomorphicSectionSheaf.homOfLinearMap`: the sheaf morphism induced by a fibrewise
   linear map whose total-space map is analytic.
 * `TauCeti.holomorphicSectionSheaf.isoOfLinearEquiv`: the sheaf isomorphism induced by an
@@ -60,6 +62,9 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
+* `TauCeti.holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv`: isomorphic
+  holomorphic vector bundles have sections taking every value at the same points; a bundle whose
+  global sections take every value at every point is globally generated.
 * `TauCeti.holomorphicSectionSheaf.prodBiconeIsBilimit`: the sheaf of sections of a direct sum
   `V₁ ×ᵇ V₂` is the biproduct of the two sheaves of sections.
 * `TauCeti.holomorphicSectionSheaf.prodIso`: the resulting isomorphism with `⊞`. Finite direct
@@ -285,6 +290,20 @@ theorem existsUnique_gluing {ι : Type*} (U : ι → Opens X)
   obtain ⟨t, ht, hu⟩ := (holomorphicSectionSheaf I F V).existsUnique_gluing U s hc
   refine ⟨t, fun i x ↦ congrArg (fun r ↦ toFun I F V r x) (ht i), fun t' ht' ↦ hu t' ?_⟩
   exact fun i ↦ ext fun x ↦ ht' i x
+
+variable (I F V) in
+/-- Evaluation of holomorphic sections of `V` over an open set `U` at a point `x ∈ U`, as a linear
+map to the fibre `V x`. -/
+def sectionEval (U : Opens X) (x : X) (hx : x ∈ U) :
+    (holomorphicSectionSheaf I F V).obj.obj (op U) →ₗ[ℂ] V x where
+  toFun s := s ⟨x, hx⟩
+  map_add' _ _ := add_apply _ _ _
+  map_smul' _ _ := smul_apply _ _ _
+
+@[simp]
+theorem sectionEval_apply (U : Opens X) (x : X) (hx : x ∈ U)
+    (s : (holomorphicSectionSheaf I F V).obj.obj (op U)) :
+    sectionEval I F V U x hx s = s ⟨x, hx⟩ := (rfl)
 
 section LocalCoordinates
 
@@ -518,6 +537,33 @@ theorem isoOfLinearEquiv_inv_app_apply (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
     {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F₂ V₂).obj.obj U)
     (x : ↥(unop U)) :
     (isoOfLinearEquiv φ hφ hφ').inv.hom.app U s x = (φ x).symm (s x) := (rfl)
+
+/-- If the sections of `V₁` over `U` take every value at `x`, and a fibrewise linear map
+`φ : V₁ → V₂` with analytic total-space map is onto at `x`, then the sections of `V₂` over `U`
+take every value at `x`. -/
+theorem sectionEval_surjective_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
+    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
+    {U : Opens X} {x : X} (hx : x ∈ U) (hφx : Function.Surjective (φ x))
+    (h : Function.Surjective (sectionEval I F₁ V₁ U x hx)) :
+    Function.Surjective (sectionEval I F₂ V₂ U x hx) := by
+  intro w
+  obtain ⟨v, rfl⟩ := hφx w
+  obtain ⟨s, rfl⟩ := h v
+  exact ⟨(homOfLinearMap φ hφ).hom.app (op U) s, homOfLinearMap_app_apply φ hφ s ⟨x, hx⟩⟩
+
+/-- Isomorphic holomorphic vector bundles have sections taking every value at the same points. -/
+theorem sectionEval_surjective_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
+    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
+    (hφ' : ContMDiff (I.prod 𝓘(ℂ, F₂)) (I.prod 𝓘(ℂ, F₁)) ω
+      (fun v : TotalSpace F₂ V₂ ↦ TotalSpace.mk' F₁ v.proj ((φ v.proj).symm v.snd)))
+    {U : Opens X} {x : X} (hx : x ∈ U) :
+    Function.Surjective (sectionEval I F₁ V₁ U x hx) ↔
+      Function.Surjective (sectionEval I F₂ V₂ U x hx) :=
+  ⟨sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).toLinearMap) hφ hx (φ x).surjective,
+    sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).symm.toLinearMap) hφ' hx
+      (φ x).symm.surjective⟩
 
 /-! ### The trivial line bundle -/
 
