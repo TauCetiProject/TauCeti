@@ -44,7 +44,7 @@ statements. The global statement does not: on a bounded domain the integrability
 is recovered from the equation by the Sobolev embedding. It is the regularity input of the
 solvability of the Dirichlet problem in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` (Gilbarg–Trudinger,
 Theorem 9.15), whose a priori estimate is
-`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph`.
+`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`.
 
 ## The argument
 
