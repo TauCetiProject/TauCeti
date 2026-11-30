@@ -47,6 +47,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.abs_mul_exp_add_mul_le`: for `0 < δ` and `|t - t₀| ≤ δ`,
+  `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
@@ -257,6 +259,39 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
+`exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. This bound, uniform in `t` near
+`t₀`, dominates the `t`-derivative of `exp (a + t * b)` when differentiating under an integral. -/
+theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t₀| ≤ δ) :
+    |b * exp (a + t * b)| ≤ δ⁻¹ * (exp (a + (t₀ + 2 * δ) * b) + exp (a + (t₀ - 2 * δ) * b)) := by
+  -- The bound `|b| ≤ δ⁻¹ exp (δ |b|)` gives `|b e^(a + t b)| ≤ δ⁻¹ e^(a + t₀ b) e^|2 δ b|`, and
+  -- `e^|x| ≤ e^x + e^(-x)`.
+  have hv1 : |b| ≤ δ⁻¹ * exp (δ * |b|) := by
+    rw [le_inv_mul_iff₀ hδ]
+    linarith [add_one_le_exp (δ * |b|)]
+  have htv : t * b ≤ t₀ * b + δ * |b| := by
+    have : (t - t₀) * b ≤ δ * |b| := by
+      calc (t - t₀) * b ≤ |(t - t₀) * b| := le_abs_self _
+        _ = |t - t₀| * |b| := abs_mul _ _
+        _ ≤ δ * |b| := by gcongr
+    linarith
+  rw [abs_mul, abs_exp]
+  calc |b| * exp (a + t * b)
+      ≤ δ⁻¹ * exp (δ * |b|) * exp (a + t * b) := by gcongr
+    _ = δ⁻¹ * exp (a + t * b + δ * |b|) := by
+      rw [mul_assoc, ← exp_add]; ring_nf
+    _ ≤ δ⁻¹ * exp (a + t₀ * b + 2 * δ * |b|) := by
+      gcongr δ⁻¹ * exp ?_
+      linarith
+    _ = δ⁻¹ * (exp (a + t₀ * b) * exp |2 * δ * b|) := by
+      rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * δ), ← exp_add]
+    _ ≤ δ⁻¹ * (exp (a + t₀ * b) * (exp (2 * δ * b) + exp (-(2 * δ * b)))) := by
+      gcongr
+      exact exp_abs_le _
+    _ = _ := by
+      rw [mul_add, ← exp_add, ← exp_add]
+      ring_nf
 
 /-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`: it tends
 to `0` at infinity, and on a bounded interval `x ^ σ` is bounded. -/

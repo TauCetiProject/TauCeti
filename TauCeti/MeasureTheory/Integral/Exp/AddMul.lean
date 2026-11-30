@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Derivative of the integral of `exp (u + t v)`
@@ -38,38 +39,6 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-/-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
-`exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. -/
-private theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t₀| ≤ δ) :
-    |b * Real.exp (a + t * b)| ≤
-      δ⁻¹ * (Real.exp (a + (t₀ + 2 * δ) * b) + Real.exp (a + (t₀ - 2 * δ) * b)) := by
-  -- The bound `|b| ≤ δ⁻¹ exp (δ |b|)` gives `|b e^(a + t b)| ≤ δ⁻¹ e^(a + t₀ b + 2 δ |b|)`,
-  -- which is at most `δ⁻¹ (e^(a + (t₀ + 2δ) b) + e^(a + (t₀ - 2δ) b))`.
-  have hv1 : |b| ≤ δ⁻¹ * Real.exp (δ * |b|) := by
-    rw [le_inv_mul_iff₀ hδ]
-    linarith [Real.add_one_le_exp (δ * |b|)]
-  have htv : t * b ≤ t₀ * b + δ * |b| := by
-    have : (t - t₀) * b ≤ δ * |b| := by
-      calc (t - t₀) * b ≤ |(t - t₀) * b| := le_abs_self _
-        _ = |t - t₀| * |b| := abs_mul _ _
-        _ ≤ δ * |b| := by gcongr
-    linarith
-  rw [abs_mul, Real.abs_exp]
-  calc |b| * Real.exp (a + t * b)
-      ≤ δ⁻¹ * Real.exp (δ * |b|) * Real.exp (a + t * b) := by gcongr
-    _ = δ⁻¹ * Real.exp (a + t * b + δ * |b|) := by
-      rw [mul_assoc, ← Real.exp_add]; ring_nf
-    _ ≤ δ⁻¹ * Real.exp (a + t₀ * b + 2 * δ * |b|) := by
-      gcongr δ⁻¹ * Real.exp ?_
-      linarith
-    _ ≤ _ := by
-      gcongr
-      rcases le_total 0 b with h | h
-      · rw [abs_of_nonneg h, show a + t₀ * b + 2 * δ * b = a + (t₀ + 2 * δ) * b by ring]
-        exact le_add_of_nonneg_right (Real.exp_pos _).le
-      · rw [abs_of_nonpos h, show a + t₀ * b + 2 * δ * -b = a + (t₀ - 2 * δ) * b by ring]
-        exact le_add_of_nonneg_left (Real.exp_pos _).le
-
 /-- **Differentiating `∫ exp (u + t v) dμ`.** Let `exp (u + s v)` be integrable for every real `s`
 near `t₀`. Then the derivative of `t ↦ ∫ exp (u + t v) dμ` at `t₀` is `∫ v exp (u + t₀ v) dμ`. -/
 theorem hasDerivAt_integral_exp_add_mul {u v : X → ℝ} {t₀ : ℝ}
@@ -96,7 +65,7 @@ theorem hasDerivAt_integral_exp_add_mul {u v : X → ℝ} {t₀ : ℝ}
       ‖v x * Real.exp (u x + t * v x)‖ ≤
         δ⁻¹ * (Real.exp (u x + (t₀ + 2 * δ) * v x) + Real.exp (u x + (t₀ - 2 * δ) * v x)) := by
     rw [Real.norm_eq_abs]
-    exact abs_mul_exp_add_mul_le hδ0 (Real.dist_eq t t₀ ▸ Metric.mem_ball.1 ht).le
+    exact TauCeti.abs_mul_exp_add_mul_le hδ0 (Real.dist_eq t t₀ ▸ Metric.mem_ball.1 ht).le
   have hderiv (x : X) (t : ℝ) :
       HasDerivAt (fun t ↦ Real.exp (u x + t * v x)) (v x * Real.exp (u x + t * v x)) t := by
     have := (((hasDerivAt_id' t).mul_const (v x)).const_add (u x)).exp
