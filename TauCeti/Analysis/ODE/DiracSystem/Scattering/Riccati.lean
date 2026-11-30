@@ -33,6 +33,8 @@ potential square-integrable on the positive half-line, it also makes the potenti
 Riccati variable absolutely integrable there, with a common integrable majorant above each positive
 imaginary height. The full and tail Riccati primitives are then bounded by the product of the
 corresponding `L²` norm of the potential and its half-line `L²` norm, divided by `Im z`.
+Multiplied by `Im z`, the difference between the half-line and cutoff Riccati primitives is
+bounded by the product of the potential's tail and half-line `L²` norms.
 
 ## References
 
@@ -609,5 +611,19 @@ theorem norm_setIntegral_Ioi_mul_diracScatteringRiccati_le
       lpNorm q 2 (volume.restrict (Ioi t)) * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) :=
   norm_integral_mul_diracScatteringRiccati_le hq hz
     (Measure.restrict_mono (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht)) le_rfl)
+
+/-- For `Im z > 0`, multiplying the difference between the infinite and cutoff Riccati
+primitives by `Im z` bounds its norm by the product of the potential's tail and full
+half-line quadratic norms. -/
+theorem norm_ofReal_im_mul_setIntegral_Ioi_sub_intervalIntegral_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (hz : 0 < z.im) :
+    ‖(z.im : ℂ) * (∫ s in Ioi 0, q s * diracScatteringRiccati q s z) -
+      (z.im : ℂ) * ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z‖ ≤
+        lpNorm q 2 (volume.restrict (Ioi t)) * lpNorm q 2 (volume.restrict (Ici 0)) := by
+  have hi := integrableOn_mul_diracScatteringRiccati hq hz
+  have hsplit := intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set (Ioi_subset_Ioi ht))
+  rw [← mul_sub, ← hsplit, add_sub_cancel_left, norm_mul, norm_real, Real.norm_of_nonneg hz.le]
+  have hb := norm_setIntegral_Ioi_mul_diracScatteringRiccati_le hq ht hz
+  exact (mul_le_mul_of_nonneg_left hb hz.le).trans_eq (by field_simp)
 
 end TauCeti

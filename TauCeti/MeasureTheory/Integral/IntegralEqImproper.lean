@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -43,6 +44,9 @@ The tail integral of a function nonnegative on `(a, ∞)` is antitone there
 and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 `∫ x in Ioi a, f' x = -f a`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
+For a finite positive exponent `p` and any measure `ν` on `ℝ`, the `Lᵖ` norm on a right tail
+vanishes in the limit: `lpNorm f p (ν.restrict (Ioi t)) → 0` as `t → +∞`
+(`MeasureTheory.tendsto_lpNorm_restrict_Ioi_atTop`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
 ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). For a compactly
@@ -300,6 +304,19 @@ theorem integral_Ioi_of_hasDerivAt_of_integrableOn {E : Type*} [NormedAddCommGro
     ∫ x in Ioi a, f' x = -f a := by
   rw [integral_Ioi_of_hasDerivAt_of_tendsto hcont hderiv f'int
     (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi hderiv f'int fint), zero_sub]
+
+open scoped ENNReal in
+/-- For a finite positive exponent, the real-valued `Lᵖ` norm of an almost everywhere strongly
+measurable function on a right tail tends to zero as the tail escapes. -/
+theorem tendsto_lpNorm_restrict_Ioi_atTop {F : Type*} [NormedAddCommGroup F] {ν : Measure ℝ}
+    {f : ℝ → F} {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f ν) :
+    Tendsto (fun t : ℝ ↦ lpNorm f p (ν.restrict (Ioi t))) atTop (𝓝 0) := by
+  have ht : Tendsto (fun t : ℝ ↦ ∫ s in Ioi t, ‖f s‖ ^ p.toReal ∂ν) atTop (𝓝 0) :=
+    tendsto_integral_Ioi_zero tendsto_id
+  have hpos := inv_pos.mpr (ENNReal.toReal_pos hp₀ hp)
+  have h := (Real.continuous_rpow_const hpos.le).continuousAt.tendsto.comp ht
+  rw [Real.zero_rpow hpos.ne'] at h
+  exact h.congr fun t ↦ (lpNorm_eq_integral_norm_rpow_toReal hp₀ hp hf.restrict).symm
 
 end MeasureTheory
 

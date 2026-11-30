@@ -10,7 +10,7 @@ import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.HighFrequency
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # High-frequency asymptotics of the infinite transmission coefficient
