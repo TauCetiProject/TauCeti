@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Derivative
+public import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Quotient.Concave
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -16,9 +16,10 @@ import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
 /-!
 # Strict ellipticity of normalized Hessian quotients
 
-On `Γ_k`, each coordinate derivative of `(σ_k/σ_l)^(1/(k-l))` is strictly positive
-for `l < k`. This provides the ellipticity inequalities for Hessian quotient operators
-and for constructing admissible pairs from these quotients.
+On `Γ_k`, each coordinate derivative of the normalized Hessian quotient `(σ_k/σ_l)^(1/(k-l))`
+(`TauCeti.hessianQuotient`) is strictly positive for `l < k`. This provides the ellipticity
+inequalities for Hessian quotient operators and for constructing admissible pairs from these
+quotients.
 
 ## References
 
@@ -97,8 +98,7 @@ private theorem deriv_hessianQuotient_coordinate_pos {n k l : ℕ} {μ : Fin n �
 is positive on `Γ_k` for `l < k`. -/
 theorem fderiv_hessianQuotient_single_pos {n k l : ℕ} {μ : Fin n → ℝ}
     (hμ : μ ∈ hessianCone n k) (hlk : l < k) (i : Fin n) :
-    0 < fderiv ℝ (fun ν ↦ (eval ν (esymm (Fin n) ℝ k) /
-      eval ν (esymm (Fin n) ℝ l)) ^ ((k - l : ℕ) : ℝ)⁻¹) μ (Pi.single i 1) := by
+    0 < fderiv ℝ (hessianQuotient k l) μ (Pi.single i 1) := by
   let e : Fin n → ℝ := Pi.single i 1
   have hkpos := eval_esymm_pos_of_mem_hessianCone hμ
   have hlpos : 0 < eval μ (esymm (Fin n) ℝ l) :=
@@ -113,7 +113,7 @@ theorem fderiv_hessianQuotient_single_pos {n k l : ℕ} {μ : Fin n → ℝ}
     simpa only [one_smul, id_eq] using ((hasDerivAt_id (0 : ℝ)).smul_const e).const_add μ
   simp only [Pi.div_apply] at hpow
   have hcomp := hpow.comp_hasDerivAt_of_eq 0 hline (by simp)
-  rw [hpow.fderiv, ← hcomp.deriv]
+  rw [funext (hessianQuotient_def (n := n) k l), hpow.fderiv, ← hcomp.deriv]
   exact deriv_hessianQuotient_coordinate_pos hμ hlk i
 
 end TauCeti

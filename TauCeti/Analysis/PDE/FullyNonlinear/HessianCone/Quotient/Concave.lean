@@ -9,6 +9,10 @@ public import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Derivative
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.MeanInequalities
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Concavity of Hessian quotients
@@ -25,6 +29,10 @@ Here `λ|i` is obtained by zeroing coordinate `i`. Deletion positivity puts `λ|
 `Γ_{k+1}` when `λ ∈ Γ_{k+2}`. Each denominator is positive and concave, so
 each square-over-denominator term is convex (`TauCeti.mul_add_mul_sq_div_le`).
 The general normalized quotient is the geometric mean of the intervening adjacent quotients.
+
+The file also records the basic properties of `TauCeti.hessianQuotient` on `Γ_k`: smoothness
+(`TauCeti.contDiffOn_hessianQuotient`), symmetry (`TauCeti.hessianQuotient_comp_perm`) and, for
+`l < k`, positive homogeneity of degree one (`TauCeti.hessianQuotient_smul`).
 
 ## References
 
@@ -170,6 +178,40 @@ theorem hessianQuotient_pos {l : ℕ} {μ : Fin n → ℝ} (hμ : μ ∈ hessian
   rw [hessianQuotient_def]
   exact Real.rpow_pos_of_pos (div_pos (eval_esymm_pos_of_mem_hessianCone hμ)
     (eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone (by omega) hμ))) _
+
+/-- The normalized Hessian quotient is smooth on `Γ_k`. In the degenerate case `k ≤ l` it is the
+constant `1`. -/
+theorem contDiffOn_hessianQuotient (n k l : ℕ) {m : WithTop ℕ∞} :
+    ContDiffOn ℝ m (hessianQuotient (n := n) k l) (hessianCone n k) := by
+  by_cases hkl : k ≤ l
+  · exact contDiffOn_const.congr fun μ _ ↦ hessianQuotient_of_le hkl μ
+  intro μ hμ
+  have hk := eval_esymm_pos_of_mem_hessianCone hμ
+  have hl := eval_esymm_pos_of_mem_hessianCone
+    (hessianCone_subset_hessianCone (Nat.le_of_not_ge hkl) hμ)
+  have hp (j : ℕ) : ContDiff ℝ m fun ν : Fin n → ℝ ↦ eval ν (esymm (Fin n) ℝ j) :=
+    (AnalyticOnNhd.eval_mvPolynomial (esymm (Fin n) ℝ j)).contDiff
+  exact (((hp k).contDiffAt.div (hp l).contDiffAt hl.ne').rpow_const_of_ne
+    (div_pos hk hl).ne').contDiffWithinAt
+
+/-- The normalized Hessian quotient is symmetric. -/
+@[simp]
+theorem hessianQuotient_comp_perm (k l : ℕ) (σ : Equiv.Perm (Fin n)) (μ : Fin n → ℝ) :
+    hessianQuotient k l (μ ∘ σ) = hessianQuotient k l μ := by
+  simp only [hessianQuotient_def, eval_comp_perm_esymm]
+
+/-- The normalized Hessian quotient is positively homogeneous of degree one on `Γ_k`, for
+`l < k`. -/
+theorem hessianQuotient_smul {l : ℕ} (hlk : l < k) {t : ℝ} (ht : 0 < t) {μ : Fin n → ℝ}
+    (hμ : μ ∈ hessianCone n k) :
+    hessianQuotient k l (t • μ) = t * hessianQuotient k l μ := by
+  have hk := eval_esymm_pos_of_mem_hessianCone hμ
+  have hl := eval_esymm_pos_of_mem_hessianCone (hessianCone_subset_hessianCone hlk.le hμ)
+  have hkl : 0 < k - l := Nat.sub_pos_of_lt hlk
+  have ht' : t ^ k / t ^ l = t ^ (k - l) := (pow_sub₀ t ht.ne' hlk.le).symm
+  rw [hessianQuotient_def, hessianQuotient_def, (isHomogeneous_esymm k).eval_smul,
+    (isHomogeneous_esymm l).eval_smul, mul_div_mul_comm, ht',
+    Real.mul_rpow (pow_nonneg ht.le _) (div_pos hk hl).le, Real.pow_rpow_inv_natCast ht.le hkl.ne']
 
 /-- For adjacent degrees the exponent is `1`, so the normalized quotient is the adjacent
 quotient `σ_{k+1}/σ_k`. -/
