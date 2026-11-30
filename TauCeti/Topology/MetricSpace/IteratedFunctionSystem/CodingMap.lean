@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
+public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Topology.ContinuousMap.Compact
-public import Mathlib.Topology.MetricSpace.PiNat
 
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.UniformSpace.CompactConvergence
@@ -62,29 +62,6 @@ namespace TauCeti.IFS
 
 variable {ι X : Type*} [MetricSpace X]
 
-section Prepend
-
-/-- The sequence `ω|n` followed by `η`: it lies in the `n`-th cylinder of `ω`, and its `n`-th shift
-is `η`. -/
-private def prepend (ω η : ℕ → ι) (n : ℕ) : ℕ → ι :=
-  fun m ↦ if m < n then ω m else η (m - n)
-
-private theorem prepend_mem_cylinder (ω η : ℕ → ι) (n : ℕ) : prepend ω η n ∈ cylinder ω n :=
-  fun _ hm ↦ by simp [prepend, hm]
-
-private theorem prepend_add (ω η : ℕ → ι) (n : ℕ) : (fun m ↦ prepend ω η n (m + n)) = η := by
-  ext m
-  simp [prepend]
-
-private theorem prepend_zero (i : ι) (η : ℕ → ι) : prepend (fun _ ↦ i) η 1 0 = i := by
-  simp [prepend]
-
-private theorem ofFn_eq_of_mem_cylinder {ω ω' : ℕ → ι} {n : ℕ} (h : ω' ∈ cylinder ω n) :
-    (List.ofFn fun k : Fin n ↦ ω' k) = List.ofFn fun k : Fin n ↦ ω k :=
-  congrArg List.ofFn (funext fun k ↦ h k k.isLt)
-
-end Prepend
-
 section Ratio
 
 variable (F : IFS ι X)
@@ -132,15 +109,16 @@ theorem apply_eq_wordMap (hπ : F.IsCodingMap π) (ω : ℕ → ι) (n : ℕ) :
     simp [add_assoc]
 
 /-- A coding map sends the sequence `i` followed by `η` to `F i (π η)`. -/
-private theorem apply_prepend_const (hπ : F.IsCodingMap π) (i : ι) (η : ℕ → ι) :
-    π (prepend (fun _ ↦ i) η 1) = F i (π η) := by
-  rw [hπ.apply_eq, prepend_add, prepend_zero]
+private theorem apply_cons (hπ : F.IsCodingMap π) (i : ι) (η : ℕ → ι) :
+    π (Stream'.cons i η) = F i (π η) :=
+  -- `Stream'.cons i η` has first term `i` and shift `η` by definition
+  hπ.apply_eq _
 
 /-- The range of a coding map is invariant under the system. -/
 theorem iUnion_image_range (hπ : F.IsCodingMap π) : ⋃ i, F i '' range π = range π := by
   refine Subset.antisymm (iUnion_subset fun i ↦ ?_) fun x ⟨ω, hω⟩ ↦ ?_
   · rintro _ ⟨_, ⟨η, rfl⟩, rfl⟩
-    exact ⟨_, hπ.apply_prepend_const i η⟩
+    exact ⟨_, hπ.apply_cons i η⟩
   · exact mem_iUnion.2 ⟨ω 0, _, mem_range_self _, (hπ.apply_eq ω).symm.trans hω⟩
 
 /-- A coding map is bounded, its domain being compact. -/
@@ -282,8 +260,12 @@ theorem image_cylinder (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) (ω : ℕ
   · rintro _ ⟨_, hy, rfl⟩
     rw [← hπ.range_eq hK] at hy
     obtain ⟨η, rfl⟩ := hy
-    refine ⟨prepend ω η n, prepend_mem_cylinder ω η n, ?_⟩
-    rw [hπ.apply_eq_wordMap _ n, prepend_add, ofFn_eq_of_mem_cylinder (prepend_mem_cylinder ω η n)]
+    have hmem := prependWord_ofFn_mem_cylinder ω η n
+    refine ⟨_, hmem, ?_⟩
+    rw [hπ.apply_eq_wordMap (prependWord _ η) n, ofFn_eq_of_mem_cylinder hmem]
+    congr
+    ext m
+    simpa [add_comm] using prependWord_apply_length_add (List.ofFn fun k : Fin n ↦ ω k) η m
 
 /-- Two sequences agreeing in their first `n` terms have images at distance at most
 `(max rᵢ)ⁿ · diam K` under a coding map. -/
@@ -333,15 +315,14 @@ theorem injective_iff (hπ : F.IsCodingMap π) (hK : F.IsAttractor K) :
     rw [← hπ.range_eq hK] at ha hb
     obtain ⟨α, rfl⟩ := ha
     obtain ⟨β, rfl⟩ := hb
-    have := congrFun (h ((hπ.apply_prepend_const j β).trans
-      (hb'.trans (hπ.apply_prepend_const i α).symm))) 0
-    rw [prepend_zero, prepend_zero] at this
+    have := congrFun (h ((hπ.apply_cons j β).trans
+      (hb'.trans (hπ.apply_cons i α).symm))) 0
     exact hij this.symm
   · rw [← hπ.range_eq hK] at ha hb
     obtain ⟨α, rfl⟩ := ha
     obtain ⟨β, rfl⟩ := hb
-    have := h ((hπ.apply_prepend_const i α).trans (hab.trans (hπ.apply_prepend_const i β).symm))
-    rw [← prepend_add (fun _ ↦ i) α 1, ← prepend_add (fun _ ↦ i) β 1, this]
+    have := h ((hπ.apply_cons i α).trans (hab.trans (hπ.apply_cons i β).symm))
+    exact congrArg (π ∘ Stream'.tail) this
   · rintro ⟨hd, hinj⟩
     -- Equal images force equal first terms, by disjointness, and then equal images of the shifts,
     -- by injectivity; induction on the position gives equality of all terms.
