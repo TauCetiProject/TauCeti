@@ -214,7 +214,7 @@ variable {M : Type*} [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O
 
 /-- On the successive support-torsion quotient for inserting `x`, the action of `g` is
 scalar multiplication by its value at `x`. -/
-theorem smul_sub_smul_mem_torsionBySet_insert {S : Set X} {x : X} {m : M}
+theorem smul_sub_smul_mem_torsionBySet_supportIdeal_insert {S : Set X} {x : X} {m : M}
     (hm : m ∈ torsionBySet A M (A.supportIdeal S)) (g : A) :
     (g : X → O) x • m - g • m ∈ torsionBySet A M (A.supportIdeal (insert x S)) := by
   rw [mem_torsionBySet_iff] at hm ⊢
@@ -241,7 +241,7 @@ theorem mem_torsionBySet_supportIdeal_insert_iff
   apply (mem_torsionBySet_iff _ _).mpr
   intro g
   have h := (mem_torsionBySet_iff _ _).mp
-    (smul_sub_smul_mem_torsionBySet_insert (x := x) hm b) g
+    (smul_sub_smul_mem_torsionBySet_supportIdeal_insert (x := x) hm b) g
   rw [hbm, sub_zero, smul_comm (g : A) ((b : X → O) x) m] at h
   exact hbx (h.trans (smul_zero _).symm)
 
@@ -254,7 +254,7 @@ theorem smul_mem_torsionBySet_eval_eq_zero {S : Set X} {x : X} {b : A}
   intro k
   have hk : ((k : A) : X → O) x = 0 := k.property
   have heq := (mem_torsionBySet_iff _ _).mp
-    (smul_sub_smul_mem_torsionBySet_insert hm (k : A)) ⟨b, hb⟩
+    (smul_sub_smul_mem_torsionBySet_supportIdeal_insert hm (k : A)) ⟨b, hb⟩
   rwa [hk, zero_smul, zero_sub, smul_neg, neg_eq_zero, smul_comm b (k : A) m] at heq
 
 /-- If the singleton relative ideal is nonzero, the singleton relative quotient of a torsion-free
@@ -360,7 +360,7 @@ private theorem length_coordinate_step {Z S : Set X} {x : X}
       (smul_mem_torsionBySet_supportIdeal_compl hg (n : M)))
   have hdiff : (g : X → O) x • (n : M) - g • (n : M) ∈ N' := by
     rw [hN', Submodule.restrictScalars_mem]
-    exact smul_sub_smul_mem_torsionBySet_insert hn g
+    exact smul_sub_smul_mem_torsionBySet_supportIdeal_insert hn g
   rw [hK, Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower]
   exact mem_sup.mpr ⟨_, hdiff, g • (n : M), Submodule.mem_inf.mpr ⟨hgn, hgP⟩, sub_add_cancel _ _⟩
 
