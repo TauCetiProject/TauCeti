@@ -58,6 +58,15 @@ noncomputable def chartFormMatrix (x₀ : X) (H : X → E → E → ℂ) (y : X)
   Matrix.of fun i j ↦ H y (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E i))
     (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E j))
 
+/-- The entries of `TauCeti.chartFormMatrix` are the values of `H y` on the transported basis
+vectors. -/
+@[simp]
+theorem chartFormMatrix_apply (x₀ : X) (H : X → E → E → ℂ) (y : X)
+    (i j : Fin (finrank ℂ E)) :
+    chartFormMatrix x₀ H y i j = H y (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E i))
+      (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E j)) := by
+  rw [chartFormMatrix, Matrix.of_apply]
+
 /-- On the source of the chart at `x₀`, the tangent coordinate change to the chart at `y` is a
 linear equivalence `e`. The coordinate matrix of `H` at `y` is then the matrix, in the basis
 `Module.finBasis ℂ E`, of any sesquilinear form agreeing with `H y`, pulled back along `e`. -/
@@ -71,7 +80,7 @@ theorem exists_toMatrix₂_eq_chartFormMatrix {x₀ y : X} (hy : y ∈ (chartAt 
       ((tangentBundleCore 𝓘(ℂ, E) X).trivializationAt_coordChangeL ⟨hy, mem_chart_source E y⟩)⟩
   refine ⟨e, he, fun H s hs ↦ ?_⟩
   ext i j
-  simp [chartFormMatrix, LinearMap.toMatrix₂_apply, he, hs]
+  simp [LinearMap.toMatrix₂_apply, he, hs]
 
 /-- The coordinate matrix of `H_{α + i ∂∂bar u}` is Hermitian where `α` has type (1,1) and `u` is
 `C²`. -/
@@ -80,8 +89,7 @@ theorem isHermitian_chartFormMatrix_ddbarHermitianForm {x₀ y : X}
     (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ y) :
     (chartFormMatrix x₀ (ddbarHermitianForm E χ φ) y).IsHermitian := by
   ext i j
-  simp only [chartFormMatrix, Matrix.conjTranspose_apply, Matrix.of_apply,
-    ← ddbarSesqForm_apply hχ]
+  simp only [Matrix.conjTranspose_apply, chartFormMatrix_apply, ← ddbarSesqForm_apply hχ]
   exact LinearMap.isSymm_def.mp (isSymm_ddbarSesqForm hχ hφ) _ _
 
 open scoped ComplexOrder in
@@ -163,7 +171,7 @@ theorem continuousOn_chartFormMatrix_ddbarHermitianForm (hχc : IsSmoothForm �
     (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 φ) (x₀ : X) :
     ContinuousOn (chartFormMatrix x₀ (ddbarHermitianForm E χ φ)) (chartAt E x₀).source := by
   refine continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_
-  simp only [chartFormMatrix, Matrix.of_apply, ddbarHermitianForm_def]
+  simp only [chartFormMatrix_apply, ddbarHermitianForm_def]
   exact (hχc.continuousOn_twoFormHermitianForm_tangentCoordChange x₀ _ _).add
     (continuousOn_const.mul
       (continuousOn_manifoldLeviForm_tangentCoordChange hφ.contMDiffOn _ _))
@@ -184,7 +192,7 @@ theorem chartFormMatrix_ddbarHermitianForm_sub {x₀ y : X} (hy : y ∈ (chartAt
   have h := manifoldLeviForm_tangentCoordChange hy hw (Module.finBasis ℂ E i)
     (Module.finBasis ℂ E j)
   rw [hL] at h
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply, chartFormMatrix,
+  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.of_apply, chartFormMatrix_apply,
     ddbarHermitianForm_def, smul_eq_mul, ← h, LinearMap.sub_apply]
   ring
 

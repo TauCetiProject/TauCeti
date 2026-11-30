@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.HessianEquation
-public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
 import TauCeti.Analysis.PDE.FullyNonlinear.SpectralLinearization
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Chart
@@ -332,11 +332,11 @@ theorem IsAdmissiblePotential.eventually_sub_eq_of_isLocalMax
       change (ψ - φ) (Y z) ≤ (ψ - φ) (Y (P x₀))
       rw [hYP x₀ (mem_chart_source E x₀)]
       exact (hball hz).2.1)
-  filter_upwards [((τ.symm.continuous.comp T.symm.continuous).continuousAt.comp
-      (c.continuousAt (mem_chart_source E x₀))).preimage_mem_nhds (Metric.ball_mem_nhds _ hr),
+  have hP : ContinuousAt P x₀ := (τ.symm.continuous.comp T.symm.continuous).continuousAt.comp
+    (c.continuousAt (mem_chart_source E x₀))
+  filter_upwards [hP.preimage_mem_nhds (Metric.ball_mem_nhds _ hr),
     c.open_source.mem_nhds (mem_chart_source E x₀)] with y hy hys
-  have h : (ψ - φ) (Y (P y)) = (ψ - φ) (Y (P x₀)) :=
-    hconst (show P y ∈ Metric.ball (P x₀) r from hy)
+  have h : (ψ - φ) (Y (P y)) = (ψ - φ) (Y (P x₀)) := hconst hy
   rwa [hYP y hys, hYP x₀ (mem_chart_source E x₀)] at h
 
 /-- **The difference of two solutions with the same constant is constant.** On a compact
