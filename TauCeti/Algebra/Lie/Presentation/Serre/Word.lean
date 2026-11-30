@@ -90,8 +90,9 @@ theorem rightNormedBracket_mem_iInf_eigenspace_ad (i : B) (w : List B) :
   rightNormedBracket_mem_of_bracket_mem E
     (fun χ : B → ℤ => ⨅ k, (ad R L (H k)).eigenspace ((χ k : ℤ) : R))
     (fun h₁ h₂ => by
-      simp only [Pi.add_apply, Int.cast_add]
-      exact lie_mem_iInf_eigenspace_toEnd_add h₁ h₂)
+      rw [ad_eq_toEnd] at h₂
+      simpa only [Pi.add_apply, Int.cast_add, ad_eq_toEnd] using
+        lie_mem_iInf_eigenspace_toEnd_add h₁ h₂)
     (fun j => by simp [h.lie_H_E, Int.cast_smul_eq_zsmul]) i w
 
 /-- The bracket words of a given weight span a subspace of the weight space of that weight. -/

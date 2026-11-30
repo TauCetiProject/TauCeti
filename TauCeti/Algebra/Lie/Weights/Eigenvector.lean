@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
+public import TauCeti.Algebra.Lie.OfAssociative
+public import TauCeti.Algebra.Module.Torsion.Hom
+public import TauCeti.LinearAlgebra.Eigenspace.IntCast
+public import TauCeti.LinearAlgebra.Graded.Nilpotent
 
 /-!
 # Simultaneous eigenvectors of a subalgebra
@@ -253,8 +257,8 @@ theorem apply_eq_of_mem_genWeightSpace {N : Type*} [AddCommGroup N] [Module R N]
     | zero => simp
     | succ n ih =>
       rw [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, map_sub, toEnd_apply_apply, hφ,
-        LinearMap.smul_apply, one_apply_eq_self, map_smul, ih, smul_smul, smul_smul, ← sub_smul,
-        ← sub_mul, pow_succ']
+        LinearMap.smul_apply, one_apply_eq_self, map_smul, ih, pow_succ']
+      module
   have h0 := key k
   rw [hk, map_zero, eq_comm, smul_eq_zero] at h0
   exact (sub_eq_zero.mp (pow_eq_zero_iff'.mp (h0.resolve_right hv0)).1).symm
@@ -263,22 +267,12 @@ end Domain
 
 section PositiveDegree
 
+-- `Module.End R M` is a Lie algebra under the commutator, which grades it below.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 variable {R : Type u} {L : Type v} [CommRing R] [LieRing L] [LieAlgebra R L] {M : Type w}
   [AddCommGroup M] [Module R M] [HasUniqueDiv M] [IsNoetherian R M] [LieRingModule L M]
   [LieModule R L M]
-
-/-- Only finitely many eigenspaces at the integers of an endomorphism of a Noetherian module that
-is torsion-free as an abelian group are nonzero: they are its eigenspaces as an endomorphism of
-the abelian group, hence independent. -/
-private theorem finite_ne_bot_eigenspace_intCast (f : Module.End R M) :
-    {j : ℤ | f.eigenspace (j : R) ≠ ⊥}.Finite := by
-  have hE (j : ℤ) : (f.eigenspace (j : R)).restrictScalars ℤ =
-      Module.End.eigenspace (f.restrictScalars ℤ) j := by
-    ext v
-    simp [Int.cast_smul_eq_zsmul]
-  refine Submodule.finite_ne_bot_of_iSupIndep fun j ↦ ?_
-  simpa [← Submodule.disjoint_restrictScalars_iff ℤ, hE] using
-    Module.End.eigenspaces_iSupIndep (f.restrictScalars ℤ) j
 
 /-- **Elements of positive degree act nilpotently.** Let `h : L` act on a Noetherian module `M`
 that is torsion-free as an abelian group, for instance a finite-dimensional vector space in
@@ -292,53 +286,16 @@ particular `h` itself need not act with integer eigenvalues. -/
 theorem isNilpotent_toEnd_of_mem_iSup_eigenspace_ad {h x : L}
     (hx : x ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad R L h).eigenspace (j : R)) :
     IsNilpotent (toEnd R L M x) := by
-  have : HasUniqueDiv (Module.End R M) := ⟨fun n hn A B hAB ↦ LinearMap.ext fun m ↦
-    nsmul_right_injective hn (by simpa using LinearMap.congr_fun hAB m)⟩
-  set E : ℤ → Submodule R (Module.End R M) :=
-    fun j ↦ (toEnd R L (Module.End R M) h).eigenspace (j : R)
-  set F : ℤ → Submodule R (Module.End R M) := fun n ↦ ⨆ (q : ℤ) (_ : n ≤ q), E q
-  -- the commutator with the action of `h` is a derivation, so the degrees of a product add
-  have hmul (a b : ℤ) : E a * E b ≤ E (a + b) := Submodule.mul_le.mpr fun A hA B hB ↦ by
-    simp only [E, Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hA hB ⊢
-    ext m
-    have hA' := LinearMap.congr_fun hA (B m)
-    have hB' := LinearMap.congr_fun hB m
-    simp only [LieHom.lie_apply, LinearMap.smul_apply] at hA' hB' ⊢
-    have hB'' : B ⁅h, m⁆ = ⁅h, B m⁆ - (b : R) • B m := by rw [← hB']; abel
-    have hA'' : A ⁅h, B m⁆ = ⁅h, A (B m)⁆ - (a : R) • A (B m) := by rw [← hA']; abel
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hB'', map_sub, map_smul, hA'', Int.cast_add,
-      add_smul]
-    abel
+  set D := ad R (Module.End R M) (toEnd R L M h)
+  refine Submodule.isNilpotent_of_mem_iSup_pos (E := fun j : ℤ ↦ D.eigenspace (j : R))
+    (fun a b ↦ by simpa only [Int.cast_add] using eigenspace_ad_mul_le _ (a : R) b)
+    (Module.End.finite_ne_bot_eigenspace_intCast D) ?_
   -- the action of `x` has positive degree, since the action is a morphism of Lie algebras
-  have hxE : toEnd R L M x ∈ ⨆ (k : ℤ) (_ : 0 < k), E k := by
-    refine (iSup₂_le fun k hk y hy ↦ ?_ : _ ≤ (⨆ (k : ℤ) (_ : 0 < k), E k).comap
-      (toEnd R L M : L →ₗ[R] Module.End R M)) hx
-    refine le_iSup₂_of_le (f := fun (k : ℤ) (_ : 0 < k) ↦ E k) k hk le_rfl ?_
-    rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
-    simp only [E, Module.End.mem_eigenspace_iff, toEnd_apply_apply]
-    ext m
-    simp [LieHom.lie_apply, ← lie_lie, hy, smul_lie]
-  have hstep (n : ℤ) : (⨆ (k : ℤ) (_ : 0 < k), E k) * F n ≤ F (n + 1) := by
-    simp only [F, Submodule.iSup_mul, Submodule.mul_iSup]
-    exact iSup₂_le fun q hq ↦ iSup₂_le fun k hk ↦ (hmul k q).trans <|
-      le_iSup₂_of_le (f := fun (q : ℤ) (_ : n + 1 ≤ q) ↦ E q) (k + q) (by omega) le_rfl
-  have hpow (n : ℕ) : toEnd R L M x ^ (n + 1) ∈ F (n + 1) := by
-    induction n with
-    | zero =>
-      simpa using (iSup₂_le fun k hk ↦ le_iSup₂_of_le (f := fun (q : ℤ) (_ : 1 ≤ q) ↦ E q) k
-        (by omega) le_rfl : ⨆ (k : ℤ) (_ : 0 < k), E k ≤ F 1) hxE
-    | succ n ih =>
-      rw [pow_succ', Nat.cast_succ]
-      exact hstep _ (Submodule.mul_mem_mul hxE ih)
-  -- above the finitely many degrees that occur, `F` vanishes
-  obtain ⟨hi, hhi⟩ := (finite_ne_bot_eigenspace_intCast (toEnd R L (Module.End R M) h)).bddAbove
-  have hF : F (hi.toNat + 1) = ⊥ := eq_bot_iff.mpr <| iSup₂_le fun q hq ↦ by
-    by_contra hne
-    have := hhi (show E q ≠ ⊥ from fun h ↦ hne h.le)
-    omega
-  have := hpow hi.toNat
-  rw [hF, Submodule.mem_bot] at this
-  exact ⟨_, this⟩
+  refine (iSup₂_le fun k hk y hy ↦ ?_ : _ ≤ (⨆ (k : ℤ) (_ : 0 < k), D.eigenspace (k : R)).comap
+    (toEnd R L M : L →ₗ[R] Module.End R M)) hx
+  refine le_iSup₂_of_le (f := fun (k : ℤ) (_ : 0 < k) ↦ D.eigenspace (k : R)) k hk le_rfl ?_
+  rw [Module.End.mem_eigenspace_iff, ad_apply] at hy ⊢
+  simp [← LieHom.map_lie, hy]
 
 end PositiveDegree
 

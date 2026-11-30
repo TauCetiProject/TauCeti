@@ -13,7 +13,6 @@ import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Presentation.Serre.Killing
 import TauCeti.Algebra.Lie.Sl2.Centralizer
-import TauCeti.Algebra.Lie.Sl2.Spectrum
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Killing
