@@ -287,6 +287,22 @@ private theorem shiftedL_apply
   rw [shiftedL, _root_.sub_apply, ContinuousLinearMap.comp_apply, _root_.smul_apply,
     Wkp.iteratedGradientL_apply, Wkp.valueL_apply]
 
+/-- The defining formula of `shiftedL`, pointwise almost everywhere. -/
+private theorem coeFn_shiftedL
+    (T : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
+    (μ : ℝ) (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2) :
+    (shiftedL T μ u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume]
+      fun x => T (Wkp.iteratedGradient 1 u) x - μ * Wkp.value 2 u x := by
+  filter_upwards [(Lp.coeFn_sub (T (Wkp.iteratedGradient 1 u)) (μ • Wkp.value 2 u)).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top,
+    (Lp.coeFn_smul μ (Wkp.value 2 u)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
+    with x h₁ h₂
+  rw [shiftedL_apply, h₁, Pi.sub_apply, h₂, Pi.smul_apply, smul_eq_mul]
+
 /-- If `T t G` is the contraction of `G` with `t a + (1 - t) I`, then `T t (D²u) - μ u` is
 `∑ᵢⱼ (t a + (1 - t) I)ᵢⱼ ∂ᵢ∂ⱼu - μ u` almost everywhere. -/
 private theorem ae_sum_mul_inner_sub_mul_eq_shiftedL
@@ -301,11 +317,8 @@ private theorem ae_sum_mul_inner_sub_mul_eq_shiftedL
     ∀ᵐ x, ∑ i, ∑ j, (t • a x + (1 - t) • 1) i j * ⟪Wkp.iteratedGradient 1 u x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x =
         shiftedL (T t) μ u x := by
-  filter_upwards [hTa t (Wkp.iteratedGradient 1 u), (Lp.coeFn_sub (T t (Wkp.iteratedGradient 1 u))
-      (μ • Wkp.value 2 u)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.value 2 u)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x h₁ h₂ h₃
-  rw [shiftedL_apply, h₂, Pi.sub_apply, h₃, Pi.smul_apply, h₁, contraction_apply, smul_eq_mul]
+  filter_upwards [hTa t (Wkp.iteratedGradient 1 u), coeFn_shiftedL (T t) μ u] with x h₁ h₂
+  rw [h₂, h₁, contraction_apply]
 
 /-- For `μ ≥ 1`, `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖` bounds the `W^{2,p}` norm of `u`. -/
 private theorem norm_le_mul_norm_add {μ : ℝ} (hμ : 1 ≤ μ)
@@ -335,20 +348,14 @@ private theorem surjective_shiftedL_of_contraction_one (hp : 1 < p) (hp_top : p 
     Function.Surjective (shiftedL T μ) := by
   intro f
   obtain ⟨w, hw⟩ := Wkp.smul_valueL_sub_laplacianL_surjective hp hp_top hμ (-f)
-  refine ⟨w, ?_⟩
-  rw [shiftedL_apply]
-  refine Lp.ext ?_
+  refine ⟨w, Lp.ext ?_⟩
   have hf := Lp.coeFn_neg f
   rw [← hw] at hf
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hf ⊢
   filter_upwards [hf, Wkp.smul_valueL_sub_laplacianL_ae μ w, hT (Wkp.iteratedGradient 1 w),
-    (Lp.coeFn_sub (T (Wkp.iteratedGradient 1 w)) (μ • Wkp.value 2 w)).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.value 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x h₁ h₂ h₃ h₄ h₅
+    coeFn_shiftedL T μ w] with x h₁ h₂ h₃ h₄
   rw [h₂, Pi.neg_apply] at h₁
-  simp only [h₄, Pi.sub_apply, h₅, Pi.smul_apply, h₃, contraction_one,
-    traceCLM_apply, smul_eq_mul]
+  rw [h₄, h₃, contraction_one, traceCLM_apply]
   linarith
 
 /-- **The method of continuity from `Δ - μ`.** Let `T t`, `t ∈ [0, 1]`, be operators on the `Lᵖ`
@@ -512,16 +519,8 @@ private theorem value_ae_eq_of_shiftedL_ae_eq_of_contraction_one {r : ℝ≥0∞
     (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
   refine Wkp.value_ae_eq_of_smul_value_sub_trace_ae_eq hp_top hr_top hμ ?_
   filter_upwards [h, hT (Wkp.iteratedGradient 1 v), hT' (Wkp.iteratedGradient 1 w),
-    (Lp.coeFn_sub (T (Wkp.iteratedGradient 1 v)) (μ • Wkp.value 2 v)).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.value 2 v)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_sub (T' (Wkp.iteratedGradient 1 w)) (μ • Wkp.value 2 w)).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_smul μ (Wkp.value 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x hx h₁ h₂ h₃ h₄ h₅ h₆
-  rw [shiftedL_apply, shiftedL_apply, h₃, h₅, Pi.sub_apply, Pi.sub_apply, h₄, h₆, Pi.smul_apply,
-    Pi.smul_apply, h₁, h₂, contraction_one, traceCLM_apply, traceCLM_apply, smul_eq_mul,
-    smul_eq_mul] at hx
+    coeFn_shiftedL T μ v, coeFn_shiftedL T' μ w] with x hx h₁ h₂ h₃ h₄
+  rw [h₃, h₄, h₁, h₂, contraction_one, traceCLM_apply, traceCLM_apply] at hx
   linarith
 
 /-- **The iteration along the segment.** Let `u ↦ T t (D²u) - μ u` be onto `Lᵖ` and bounded below
@@ -546,14 +545,15 @@ private theorem exists_contractingWith_shiftedL
       ∀ z, shiftedL (T t) μ (Φ z) = shiftedL (T s) μ v +
         (T t (Wkp.iteratedGradient 1 z) - T s (Wkp.iteratedGradient 1 z)) := by
   choose S hS using hsurj
-  refine ⟨fun z => S (shiftedL (T s) μ v +
-    (T t (Wkp.iteratedGradient 1 z) - T s (Wkp.iteratedGradient 1 z))), ⟨by norm_num,
-    LipschitzWith.of_dist_le_mul fun z z' => ?_⟩, ?_, fun z => hS _⟩
-  · have hdiff : shiftedL (T t) μ (S (shiftedL (T s) μ v + (T t (Wkp.iteratedGradient 1 z) -
-          T s (Wkp.iteratedGradient 1 z)))) - shiftedL (T t) μ (S (shiftedL (T s) μ v +
-          (T t (Wkp.iteratedGradient 1 z') - T s (Wkp.iteratedGradient 1 z')))) =
+  -- The right-hand side `T s (D²v) - μ v + T t (D²z) - T s (D²z)` of the equation for `Φ z`.
+  let g := fun z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2 =>
+    shiftedL (T s) μ v + (T t (Wkp.iteratedGradient 1 z) - T s (Wkp.iteratedGradient 1 z))
+  refine ⟨fun z => S (g z), ⟨by norm_num, LipschitzWith.of_dist_le_mul fun z z' => ?_⟩, ?_,
+    fun z => hS (g z)⟩
+  · have hdiff : shiftedL (T t) μ (S (g z)) - shiftedL (T t) μ (S (g z')) =
         T t (Wkp.iteratedGradient 1 (z - z')) - T s (Wkp.iteratedGradient 1 (z - z')) := by
       rw [hS, hS, Wkp.iteratedGradient_sub, map_sub, map_sub]
+      dsimp only [g]
       abel
     rw [dist_eq_norm, dist_eq_norm]
     refine (hnorm _).trans ?_
@@ -568,12 +568,12 @@ private theorem exists_contractingWith_shiftedL
           exact mul_le_mul_of_nonneg_right (by rwa [mul_assoc]) (norm_nonneg _)
       _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖z - z'‖ := by norm_num
   · -- `v` is a fixed point, since `T t (D²·) - μ` is injective.
-    have hLv : shiftedL (T t) μ (S (shiftedL (T s) μ v + (T t (Wkp.iteratedGradient 1 v) -
-        T s (Wkp.iteratedGradient 1 v)))) = shiftedL (T t) μ v := by
-      rw [hS, shiftedL_apply, shiftedL_apply]
+    have hLv : shiftedL (T t) μ (S (g v)) = shiftedL (T t) μ v := by
+      rw [hS]
+      dsimp only [g]
+      rw [shiftedL_apply, shiftedL_apply]
       abel
-    have h := hnorm (S (shiftedL (T s) μ v + (T t (Wkp.iteratedGradient 1 v) -
-      T s (Wkp.iteratedGradient 1 v))) - v)
+    have h := hnorm (S (g v) - v)
     rw [map_sub, hLv, sub_self, norm_zero, mul_zero] at h
     exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
