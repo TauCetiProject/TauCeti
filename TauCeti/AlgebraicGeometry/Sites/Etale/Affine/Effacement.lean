@@ -19,10 +19,10 @@ import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
 /-!
 # Local effacement on the small étale site
 
-Every positive cohomology class on an affine object of the small étale site
+Every positive cohomology class on a quasi-compact object of the small étale site
 vanishes after restriction to a single surjective étale map with affine source.
 First refine a covering sieve that kills the class by affine objects. The
-affine target is quasi-compact, so finitely many of their open images suffice.
+target is quasi-compact, so finitely many of their open images suffice.
 Restrictions to the pieces of their coproduct detect zero cohomology classes.
 
 This is the local step in the proof of Stacks Project, Theorem 59.22.4 (tag 03P2).
@@ -30,19 +30,21 @@ This is the local step in the proof of Stacks Project, Theorem 59.22.4 (tag 03P2
 
 public noncomputable section
 
-open CategoryTheory Limits Opposite
+open AlgebraicGeometry CategoryTheory Limits Opposite
 
-namespace AlgebraicGeometry.Scheme.Etale
+namespace CategoryTheory.InjectiveResolution
+
+open AlgebraicGeometry.Scheme
 
 universe u
 
 variable {S : Scheme.{u}}
 
-/-- Every positive cohomology class on an affine object of the small étale site
+/-- Every positive cohomology class on a quasi-compact object of the small étale site
 is killed by one surjective étale map with affine source. -/
-theorem exists_affine_surjective_restriction_eq_zero
+theorem exists_affine_surjective_etale_restriction_eq_zero
     {F : Sheaf (smallEtaleTopology S) AddCommGrpCat.{u}} (R : InjectiveResolution F)
-    {U : S.Etale} [IsAffine U.left] (n : ℕ)
+    {U : S.Etale} [CompactSpace U.left] (n : ℕ)
     (x : (F.cohomologyPresheaf (n + 1)).obj (op U)) :
     ∃ (W : S.Etale) (f : W ⟶ U), IsAffine W.left ∧ Surjective f.left ∧
       (F.cohomologyPresheaf (n + 1)).map f.op x = 0 := by
@@ -59,8 +61,10 @@ theorem exists_affine_surjective_restriction_eq_zero
     let k : Etale.mk (q ≫ V.hom) ⟶ V := MorphismProperty.Over.homMk q rfl
     refine ⟨_, k ≫ f, w, ?_, T.downward_closed hf k, ?_⟩
     · exact inferInstanceAs (IsAffine (V.left.affineCover.X i))
-    · change f.left (q w) = f.left v
-      exact congrArg f.left hw
+    · have hcomp : (k ≫ f).left = q ≫ f.left :=
+        MorphismProperty.Comma.comp_left k f
+      exact (congrArg (fun g : V.left.affineCover.X i ⟶ U.left ↦ g w) hcomp).trans
+        ((Scheme.Hom.comp_apply q f.left w).trans (congrArg f.left hw))
   choose V f y hV hf hy using hpoint
   have hs : Set.univ ⊆ ⋃ z, Set.range (f z).left := fun z _ ↦
     Set.mem_iUnion.mpr ⟨z, y z, hy z⟩
@@ -97,7 +101,7 @@ theorem exists_affine_surjective_restriction_eq_zero
     have (i : t) : Mono (j i).left :=
       @IsOpenImmersion.mono _ _ (Sigma.ι W i) ((sigmaOpenCover W).map_prop i)
     refine R.cohomologyPresheaf_eq_zero_of_isLimit_restrictions n j (fun G ↦ ?_) _ fun i ↦ ?_
-    · apply isLimitSectionsDisjointCover
+    · apply Scheme.Etale.isLimitSectionsDisjointCover
       · ext z
         rw [Set.mem_iUnion]
         exact iff_true_intro ((sigmaOpenCover W).exists_eq z)
@@ -110,4 +114,4 @@ theorem exists_affine_surjective_restriction_eq_zero
     · rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hj]
       simpa [T, Presheaf.equalizerSieve] using hf i
 
-end AlgebraicGeometry.Scheme.Etale
+end CategoryTheory.InjectiveResolution
