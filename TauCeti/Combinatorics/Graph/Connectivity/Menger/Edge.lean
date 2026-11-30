@@ -37,7 +37,7 @@ allowed.
 
 ## Main results
 
-* `Graph.card_le_encard_of_not_reachable_deleteEdges`: **weak duality**, a family of pairwise
+* `Graph.card_le_encard_of_isEdgeSeparator`: **weak duality**, a family of pairwise
   edge-disjoint `s`–`t` walks has at most as many members as any set of edges separating `s` from
   `t`.
 * `Graph.exists_paths_edgeSeparator_card_eq`: **Menger's theorem** for edge-disjoint paths in a
@@ -45,7 +45,7 @@ allowed.
   of actual edges separating `s` from `t` of the same size.
 * `Graph.isEdgeReachable_iff_exists_paths`: the predicate form, `s` and `t` are `k`-edge-reachable
   exactly when there are `k` pairwise edge-disjoint `s`–`t` paths.
-* `Graph.card_le_encard_of_forall_not_reachable_deleteEdges`: set-to-set weak duality.
+* `Graph.card_le_encard_of_isEdgeSetSeparator`: set-to-set weak duality.
 * `Graph.exists_paths_setEdgeSeparator_card_eq`: the corresponding witness theorem between
   disjoint vertex sets.
 * `Graph.forall_exists_reachable_deleteEdges_iff_exists_paths`: its predicate form.
@@ -92,7 +92,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β} {s t : α}
 `A` to a vertex of `B`, of which no two traverse a common edge has at most as many members as any
 set of edges whose deletion leaves no vertex of `B` reachable from a vertex of `A`. No finiteness
 assumption is needed, but every walk must start at an actual vertex. -/
-theorem card_le_encard_of_forall_not_reachable_deleteEdges {A B : Set α} {ι : Type*}
+theorem card_le_encard_of_isEdgeSetSeparator {A B : Set α} {ι : Type*}
     {a b : ι → α} {P : ∀ i, G.Walk (a i) (b i)} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B)
     (hstart : ∀ i, a i ∈ V(G))
     (hP : Pairwise fun i j ↦ (P i).edges.Disjoint (P j).edges) {F : Set β}
@@ -196,17 +196,17 @@ theorem exists_paths_setEdgeSeparator_card_eq [Finite V(G)] [Finite E(G)] {A B :
 /-- **Weak duality for edge-disjoint walks.** A family of `s`–`t` walks, from an actual vertex `s`,
 of which no two traverse a common edge has at most as many members as any set of edges whose
 deletion leaves `s` and `t` unreachable. -/
-theorem card_le_encard_of_not_reachable_deleteEdges {ι : Type*} {P : ι → G.Walk s t}
+theorem card_le_encard_of_isEdgeSeparator {ι : Type*} {P : ι → G.Walk s t}
     (hP : Pairwise fun i j ↦ (P i).edges.Disjoint (P j).edges) (hs : s ∈ V(G)) {F : Set β}
     (hF : G.IsEdgeSeparator F s t) : ENat.card ι ≤ F.encard :=
-  card_le_encard_of_forall_not_reachable_deleteEdges (G := G) (A := {s}) (B := {t})
+  card_le_encard_of_isEdgeSetSeparator (G := G) (A := {s}) (B := {t})
     (a := fun _ ↦ s) (b := fun _ ↦ t) (P := P) (by simp) (by simp) (fun _ ↦ hs) hP
       (isEdgeSeparator_iff_isEdgeSetSeparator.mp hF)
 
 /-- **Menger's theorem for edge-disjoint paths in a multigraph.** For distinct points `s` and `t`
 of a multigraph with finitely many actual vertices and edges, some family of `s`–`t` paths, no two
 of which traverse a common edge, has as many members as some set of actual edges whose deletion
-leaves `s` and `t` unreachable. By `Graph.card_le_encard_of_not_reachable_deleteEdges`, the family
+leaves `s` and `t` unreachable. By `Graph.card_le_encard_of_isEdgeSeparator`, the family
 is then largest and the set of edges smallest. -/
 theorem exists_paths_edgeSeparator_card_eq [Finite V(G)] [Finite E(G)] (hst : s ≠ t) :
     ∃ (k : ℕ) (P : Fin k → G.Walk s t) (F : Finset β), (∀ i, (P i).IsPath) ∧
@@ -239,7 +239,7 @@ theorem isEdgeReachable_iff_exists_paths [Finite V(G)] [Finite E(G)] (hs : s ∈
     exact ⟨fun i ↦ P (Fin.castLE hkm i), fun i ↦ hP _,
       hdisj.comp_of_injective (Fin.castLE_injective hkm)⟩
   · by_contra h
-    have hle := card_le_encard_of_not_reachable_deleteEdges hP hs
+    have hle := card_le_encard_of_isEdgeSeparator hP hs
       (isEdgeSeparator_def.mpr h)
     exact hF.not_ge (by simpa using hle)
 
@@ -270,7 +270,7 @@ theorem forall_exists_reachable_deleteEdges_iff_exists_paths [Finite V(G)] [Fini
       have hpos : 0 < (P i).length := Nat.pos_of_ne_zero fun hzero ↦
         hab ((P i).eq_of_length_eq_zero hzero)
       exact (P i).support_subset_vertexSet_of_pos hpos _ (P i).start_mem_support
-    have hle := card_le_encard_of_forall_not_reachable_deleteEdges (G := G)
+    have hle := card_le_encard_of_isEdgeSetSeparator (G := G)
       (A := (A : Set α)) (B := (B : Set α)) ha hb hstart hP (F := (F : Set β))
         (isEdgeSetSeparator_def.mpr h)
     exact hF.not_ge (by simpa using hle)
@@ -328,7 +328,7 @@ theorem card_le_encard_of_forall_not_reachable_deleteEdges {A B : Set α} {ι : 
     {a b : ι → α} {P : ∀ i, G.Walk (a i) (b i)} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B)
     (hP : Pairwise fun i j ↦ (P i).edges.Disjoint (P j).edges) {F : Set (Sym2 α)}
     (hF : ∀ a ∈ A, ∀ b ∈ B, ¬(G.deleteEdges F).Reachable a b) : ENat.card ι ≤ F.encard :=
-  Graph.card_le_encard_of_forall_not_reachable_deleteEdges (G := Graph.ofSimpleGraph G)
+  Graph.card_le_encard_of_isEdgeSetSeparator (G := Graph.ofSimpleGraph G)
     (P := fun i ↦ (P i).toGraph) ha hb (fun _ ↦ Set.mem_univ _) (by simpa using hP)
     (Graph.isEdgeSetSeparator_def.mpr <| by
       simpa only [Graph.ofSimpleGraph_deleteEdges, reachable_ofSimpleGraph_iff] using hF)

@@ -27,7 +27,7 @@ edge set, so loops and arbitrary parallel edges are allowed.
 
 ## Main results
 
-* `Graph.card_le_sum_of_forall_not_reachable_deleteVerts`: weak duality for vertex-capacitated
+* `Graph.card_le_sum_of_isVertexSetSeparator`: weak duality for vertex-capacitated
   packings between vertex sets.
 * `Graph.exists_paths_setSeparator_sum_eq`: vertex-capacitated set-to-set Menger in witness form.
 * `Graph.exists_paths_setSeparator_card_eq`: set-to-set Menger for vertex-disjoint paths.
@@ -59,7 +59,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 vertex of `A` to a vertex of `B`, in which every vertex `v` lies on at most `c v` members, has at
 most `∑ v ∈ X, c v` members whenever deleting `X` destroys reachability from every vertex of `A`
 to every vertex of `B`. -/
-theorem card_le_sum_of_forall_not_reachable_deleteVerts [DecidableEq α] {A B : Finset α}
+theorem card_le_sum_of_isVertexSetSeparator [DecidableEq α] {A B : Finset α}
     (hA : (A : Set α) ⊆ V(G)) {ι : Type*} [Fintype ι] {a b : ι → α}
     {P : ∀ i, G.Walk (a i) (b i)} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) {c : α → ℕ}
     (hP : ∀ x, #{i | x ∈ (P i).support} ≤ c x) {X : Finset α}
@@ -123,14 +123,14 @@ theorem exists_paths_setSeparator_sum_eq [Finite V(G)] [DecidableEq α] (c : α 
 /-- **Weak duality for vertex-disjoint set-to-set walks.** A family of pairwise vertex-disjoint
 walks, each from a vertex of `A` to a vertex of `B`, has at most `#X` members whenever deleting
 `X` destroys reachability from every vertex of `A` to every vertex of `B`. -/
-theorem card_le_card_of_forall_not_reachable_deleteVerts {A B : Finset α}
+theorem card_le_card_of_isVertexSetSeparator {A B : Finset α}
     (hA : (A : Set α) ⊆ V(G)) {ι : Type*} [Fintype ι] {a b : ι → α}
     {P : ∀ i, G.Walk (a i) (b i)} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B)
     (hP : Pairwise fun i j ↦ (P i).support.Disjoint (P j).support) {X : Finset α}
     (hX : G.IsVertexSetSeparator X A B) :
     Fintype.card ι ≤ #X := by
   classical
-  refine (card_le_sum_of_forall_not_reachable_deleteVerts (P := P) hA ha hb (c := 1)
+  refine (card_le_sum_of_isVertexSetSeparator (P := P) hA ha hb (c := 1)
     (fun x ↦ ?_) hX).trans_eq (by simp)
   refine card_le_one.2 fun i hi j hj ↦ ?_
   by_contra hij
@@ -181,7 +181,7 @@ theorem forall_exists_reachable_deleteVerts_iff_exists_paths [Finite V(G)] (A B 
       fun i ↦ hint _, fun i j hij ↦ hdisj fun h ↦ hij (Fin.castLE_injective hkm h)⟩
   · by_contra h
     push Not at h
-    have hle := card_le_card_of_forall_not_reachable_deleteVerts hA ha hb hP
+    have hle := card_le_card_of_isVertexSetSeparator hA ha hb hP
       (isVertexSetSeparator_def.mpr h)
     exact hX.not_ge (by simpa using hle)
 

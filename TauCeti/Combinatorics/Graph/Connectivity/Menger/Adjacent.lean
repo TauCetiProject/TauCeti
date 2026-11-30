@@ -29,7 +29,7 @@ the walk equivalence preserves paths and internal disjointness.
 
 ## Main results
 
-* `Graph.card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts`: weak duality.
+* `Graph.card_le_card_add_card_of_isVertexSeparator_deleteEdges`: weak duality.
 * `Graph.exists_paths_vertexSeparator_card_add_card_eq`: adjacent-terminal Menger in witness form.
 * `Graph.forall_reachable_deleteEdges_deleteVerts_iff_exists_paths`: the predicate form.
 
@@ -82,7 +82,7 @@ private theorem not_reachable_deleteEdges_deleteVerts_of_isMixedSeparator
 Let `X` be a finite set of points avoiding `s` and `t`.  If deleting `X` and every edge
 joining `s` to `t` separates the terminals, then a finite family of distinct internally disjoint
 `s`–`t` paths has at most `#X` plus the number of direct edge identities members. -/
-theorem card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
+theorem card_le_card_add_card_of_isVertexSeparator_deleteEdges
     [Fintype {e : β // G.IsLink e s t}] {I : Type*} [Fintype I] {P : I → G.Walk s t}
     (hinj : Function.Injective P) (hP : ∀ i, (P i).IsPath)
     (hdisj : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) (hs : s ∈ V(G))
@@ -96,7 +96,7 @@ theorem card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
       (P i.val).transfer G.deleteEdges_le fun e he ↦ by
         rw [edgeSet_deleteEdges]
         exact ⟨(P i.val).edges_subset_edgeSet he, i.property e he⟩
-    have hle := card_le_encard_of_not_reachable_deleteVerts
+    have hle := card_le_encard_of_isVertexSeparator
       (G := G.deleteEdges {e | G.IsLink e s t}) (P := Q)
       (fun i j hij ↦ by
         simpa [Q, Walk.internallyDisjoint_def] using
@@ -194,7 +194,7 @@ theorem forall_reachable_deleteEdges_deleteVerts_iff_exists_paths [Finite V(G)]
   · by_contra hreach
     have hs : s ∈ V(G) := (P (.inl ⟨0, by omega⟩)).support_subset_vertexSet_of_pos
       (Nat.pos_of_ne_zero fun h ↦ hst (Walk.eq_of_length_eq_zero h)) s (Walk.start_mem_support _)
-    have hle := card_le_card_add_card_of_not_reachable_deleteEdges_deleteVerts
+    have hle := card_le_card_add_card_of_isVertexSeparator_deleteEdges
       hinj hP hdisj hs (isVertexSeparator_def.mpr ⟨hsX, htX, hreach⟩)
     simp only [Fintype.card_sum, Fintype.card_fin] at hle
     omega

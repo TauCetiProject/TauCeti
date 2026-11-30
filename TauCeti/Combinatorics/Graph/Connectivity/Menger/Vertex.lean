@@ -33,11 +33,11 @@ edge from `s` to `t` could be repeated arbitrarily often in a packing.
 
 ## Main results
 
-* `Graph.card_le_sum_of_not_reachable_deleteVerts`: **weak duality** for vertex-capacitated
+* `Graph.card_le_sum_of_isVertexSeparator`: **weak duality** for vertex-capacitated
   packings.
 * `Graph.exists_paths_vertexSeparator_sum_eq`: **vertex-capacitated Menger's theorem**, a packing
   and a vertex separator of equal size and weight.
-* `Graph.card_le_encard_of_not_reachable_deleteVerts`: weak duality for families of pairwise
+* `Graph.card_le_encard_of_isVertexSeparator`: weak duality for families of pairwise
   internally disjoint walks.
 * `Graph.exists_paths_vertexSeparator_card_eq`: **Menger's theorem** for internally
   vertex-disjoint paths in a multigraph, in witness form.
@@ -93,7 +93,7 @@ variable {α : Type u} {β : Type v} {G : Graph α β} {s t : α}
 vertex `s`, in which every vertex `v` other than `s` and `t` lies on at most `c v` members has at
 most `∑ v ∈ X, c v` members, for every set `X` of vertices avoiding `s` and `t` whose deletion
 leaves `s` and `t` unreachable. -/
-theorem card_le_sum_of_not_reachable_deleteVerts [DecidableEq α] {ι : Type*} [Fintype ι]
+theorem card_le_sum_of_isVertexSeparator [DecidableEq α] {ι : Type*} [Fintype ι]
     {P : ι → G.Walk s t} {c : α → ℕ} (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).support} ≤ c v)
     (hs : s ∈ V(G)) {X : Finset α} (hX : G.IsVertexSeparator X s t) :
     Fintype.card ι ≤ ∑ v ∈ X, c v := by
@@ -113,7 +113,7 @@ theorem card_le_sum_of_not_reachable_deleteVerts [DecidableEq α] {ι : Type*} [
 /-- **Weak duality for internally vertex-disjoint walks.** A family of `s`–`t` walks, from an
 actual vertex `s`, pairwise sharing no vertex other than `s` and `t` has at most as many members as
 any set of vertices avoiding `s` and `t` whose deletion leaves `s` and `t` unreachable. -/
-theorem card_le_encard_of_not_reachable_deleteVerts {ι : Type*} {P : ι → G.Walk s t}
+theorem card_le_encard_of_isVertexSeparator {ι : Type*} {P : ι → G.Walk s t}
     (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) (hs : s ∈ V(G)) {X : Set α}
     (hX : G.IsVertexSeparator X s t) :
     ENat.card ι ≤ X.encard := by
@@ -137,7 +137,7 @@ with finitely many actual vertices, joined by no edge, and let `c v` be a capaci
 Some family of `k` paths from `s` to `t`, in which every vertex `v` other than `s` and `t` lies on
 at most `c v` members, and some set `X` of actual vertices avoiding `s` and `t`, whose deletion
 leaves `s` and `t` unreachable, satisfy `∑ v ∈ X, c v = k`. By
-`Graph.card_le_sum_of_not_reachable_deleteVerts`, the family is then largest and the separator of
+`Graph.card_le_sum_of_isVertexSeparator`, the family is then largest and the separator of
 least weight. -/
 theorem exists_paths_vertexSeparator_sum_eq [Finite V(G)] [DecidableEq α] (c : α → ℕ)
     (hst : s ≠ t) (hadj : ¬G.Adj s t) :
@@ -172,7 +172,7 @@ theorem exists_paths_vertexSeparator_sum_eq [Finite V(G)] [DecidableEq α] (c : 
 points of a multigraph with finitely many actual vertices, joined by no edge. Some family of `k`
 distinct paths from `s` to `t`, pairwise sharing no vertex other than `s` and `t`, and some set of
 `k` actual vertices avoiding `s` and `t`, whose deletion leaves `s` and `t` unreachable, exist. By
-`Graph.card_le_encard_of_not_reachable_deleteVerts`, the family is then largest and the separator
+`Graph.card_le_encard_of_isVertexSeparator`, the family is then largest and the separator
 smallest. -/
 theorem exists_paths_vertexSeparator_card_eq [Finite V(G)] (hst : s ≠ t) (hadj : ¬G.Adj s t) :
     ∃ (k : ℕ) (P : Fin k → G.Walk s t) (X : Finset α), Function.Injective P ∧
@@ -214,7 +214,7 @@ theorem forall_reachable_deleteVerts_iff_exists_paths [Finite V(G)] (hst : s ≠
     -- Some member exists, and as `s ≠ t` it has positive length, so `s` is an actual vertex.
     have hs : s ∈ V(G) := (P ⟨0, by omega⟩).support_subset_vertexSet_of_pos
       (Nat.pos_of_ne_zero fun h ↦ hst (Walk.eq_of_length_eq_zero h)) s (Walk.start_mem_support _)
-    have := card_le_encard_of_not_reachable_deleteVerts hP hs
+    have := card_le_encard_of_isVertexSeparator hP hs
       (isVertexSeparator_def.mpr ⟨hsX, htX, h⟩)
     rw [ENat.card_eq_coe_fintype_card, Fintype.card_fin, Set.encard_coe_eq_coe_finsetCard,
       Nat.cast_le] at this
@@ -229,7 +229,7 @@ theorem isVertexReachable_of_pairwise_internallyDisjoint {s t : V(G)} {n : ℕ}
   rw [isVertexReachable_iff]
   intro X hX hs ht
   by_contra hn
-  have hle := card_le_encard_of_not_reachable_deleteVerts hP s.property
+  have hle := card_le_encard_of_isVertexSeparator hP s.property
     (isVertexSeparator_def.mpr ⟨hs, ht, hn⟩)
   exact hX.not_ge (by simpa using hle)
 
