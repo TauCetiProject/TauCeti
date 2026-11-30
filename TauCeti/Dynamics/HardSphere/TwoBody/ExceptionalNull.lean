@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 # Null exceptional sets for the Euclidean two-body map
 
 The reduced collision discriminant has nonzero differential at a grazing state with
-nonzero velocity and positive radius. At the tangent contact point, a displacement
+nonzero velocity and nonzero radius. At the tangent contact point, a displacement
 variation along the contact point leaves the radial inner product unchanged and changes
 the squared displacement. Thus grazing states are null by the Haar submersion theorem.
 
@@ -50,7 +50,7 @@ private theorem fderiv_collisionDiscriminant_apply_fst (ε : ℝ) (p : E × E) (
     fderivInnerCLM_apply, zero_apply, innerSL_apply_apply]
   simp [smul_eq_mul]
 
-private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (hε : 0 < ε)
+private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (hε : ε ≠ 0)
     {p : E × E} (hu : p.snd ≠ 0) (hD : collisionDiscriminant ε p.fst p.snd = 0) :
     Function.Surjective (fderiv ℝ (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) p) := by
   let t := collisionTime ε p.fst p.snd
@@ -58,7 +58,12 @@ private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (h
   have hqu : inner ℝ q p.snd = 0 := by
     dsimp only [q, t]
     rw [inner_collisionTime_velocity ε p.fst hu, hD, Real.sqrt_zero, neg_zero]
-  have hn : ‖q‖ = ε := norm_collisionTime hε.le hu (by rw [hD])
+  have hn : ‖q‖ ^ 2 = ε ^ 2 := by
+    have h : ‖p.snd‖ ^ 2 * (‖q‖ ^ 2 - ε ^ 2) =
+        inner ℝ q p.snd ^ 2 - collisionDiscriminant ε p.fst p.snd :=
+      norm_sq_sub_radius_sq_mul_velocity_sq ε p.fst p.snd t
+    rw [hqu, hD, zero_pow two_ne_zero, sub_zero] at h
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.mpr hu)))
   have ha : p.fst = q - t • p.snd := (add_sub_cancel_right _ _).symm
   have haq : inner ℝ p.fst q = ε ^ 2 := by
     rw [ha, inner_sub_left, real_inner_smul_left, real_inner_comm q p.snd, hqu, mul_zero,
@@ -68,17 +73,17 @@ private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (h
     dsimp only [f]
     rw [fderiv_collisionDiscriminant_apply_fst, hqu, haq, mul_zero, zero_sub]
     exact neg_ne_zero.mpr (mul_ne_zero (pow_ne_zero _ (norm_ne_zero_iff.mpr hu))
-      (mul_ne_zero two_ne_zero (pow_ne_zero _ hε.ne')))
-  intro y
-  exact ⟨(y / f (q, 0)) • (q, 0), by rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hf]⟩
+      (mul_ne_zero two_ne_zero (pow_ne_zero _ hε)))
+  exact LinearMap.surjective_iff_ne_zero (f := f.toLinearMap) |>.mpr fun h ↦
+    hf (by rw [← ContinuousLinearMap.coe_coe, h, LinearMap.zero_apply])
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   (μ : Measure (E × E)) [μ.IsAddHaarMeasure]
 
 /-- Grazing states with nonzero relative velocity are null for every additive Haar measure on
-phase space at positive collision radius. This version also covers zero-dimensional position
+phase space at nonzero collision radius. This version also covers zero-dimensional position
 spaces. -/
-theorem addHaar_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
+theorem addHaar_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : ε ≠ 0) :
     μ {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
   let D (z : E × E) := collisionDiscriminant ε z.fst z.snd
   have hs : volume ({0} : Set ℝ) = 0 := measure_singleton _
@@ -93,20 +98,17 @@ theorem addHaar_grazing_nonzeroVelocity_eq_zero {ε : ℝ} (hε : 0 < ε) :
   exact h
 
 /-- The zero-discriminant set is null for every additive Haar measure on phase space in
-positive dimension. -/
-theorem addHaar_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
+positive dimension at nonzero collision radius. -/
+theorem addHaar_grazing_eq_zero [Nontrivial E] {ε : ℝ} (hε : ε ≠ 0) :
     μ {p : E × E | collisionDiscriminant ε p.fst p.snd = 0} = 0 := by
-  have hL : Function.Surjective (snd ℝ E E) := fun y ↦ ⟨(0, y), rfl⟩
-  have hzero : μ {p : E × E | p.snd = 0} = 0 :=
-    ((snd ℝ E E).toLinearMap.quasiMeasurePreserving_of_surjective hL μ addHaar).preimage_null
-      (measure_singleton (0 : E))
-  refine measure_mono_null (t := {p : E × E | p.snd = 0} ∪
-    {p : E × E | p.snd ≠ 0 ∧ collisionDiscriminant ε p.fst p.snd = 0}) ?_
-    (measure_union_null hzero (addHaar_grazing_nonzeroVelocity_eq_zero μ hε))
-  intro p hp
-  by_cases hz : p.snd = 0
-  · exact Or.inl hz
-  · exact Or.inr ⟨hz, hp⟩
+  have hzero : μ {p : E × E | p.snd ≠ 0}ᶜ = 0 := by
+    rw [compl_ofPred]
+    simp only [not_not]
+    exact ((LinearMap.snd ℝ E E).quasiMeasurePreserving_of_surjective LinearMap.snd_surjective
+      μ addHaar).preimage_null (measure_singleton (0 : E))
+  rw [← measure_inter_conull hzero]
+  refine measure_mono_null ?_ (addHaar_grazing_nonzeroVelocity_eq_zero μ hε)
+  exact fun _ hp ↦ ⟨hp.2, hp.1⟩
 
 end Grazing
 
@@ -119,7 +121,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 for every additive Haar measure on phase space. -/
 theorem addHaar_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ) :
     μ {p : E × E | ‖p.fst + s • p.snd‖ = ε} = 0 := by
-  let L : (E × E) →L[ℝ] E := fst ℝ E E + s • snd ℝ E E
+  let L : (E × E) →L[ℝ] E :=
+    (ContinuousLinearMap.id ℝ E).coprod (s • ContinuousLinearMap.id ℝ E)
   have hL : Function.Surjective L := fun x ↦ ⟨(x, 0), by simp [L]⟩
   have h := (L.toLinearMap.quasiMeasurePreserving_of_surjective hL μ addHaar).preimage_null
     (Measure.addHaar_sphere_of_ne_zero (addHaar : Measure E) 0 hε)
