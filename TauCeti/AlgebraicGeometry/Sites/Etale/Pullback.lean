@@ -635,6 +635,46 @@ noncomputable abbrev smallEtalePullbackCompSheafFiberIso
   (pointSmallEtale s).sheafPullbackCompSheafFiberIso
     f.smallEtaleBaseChange (f.pointSmallEtaleFiberCompIso s) A
 
+section DirectImageStalk
+
+variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
+
+/-- Restrict the geometric stalk of a direct image at `s ≫ f` to the stalk of the
+original sheaf at the chosen lift `s`. These are the components of the product comparison
+in [Stacks Project, Lemma 59.55.3](https://stacks.math.columbia.edu/tag/0959). -/
+noncomputable def smallEtalePushforwardStalkComponent :
+    f.smallEtalePushforward A ⋙ (pointSmallEtale (s ≫ f)).sheafFiber ⟶
+      (pointSmallEtale s).sheafFiber :=
+  (pointSmallEtale s).sheafPushforwardCompSheafFiber f.smallEtaleBaseChange
+    (f.pointSmallEtaleFiberCompIso s).inv A
+
+/-- A germ in the stalk of a direct image restricts to the germ of the same section over the
+pulled-back étale object, using the lift obtained by the pullback universal property. -/
+@[reassoc]
+theorem toPresheafFiber_smallEtalePushforwardStalkComponent_app
+    (F : Sheaf (smallEtaleTopology X) A) (V : Y.Etale)
+    (y : (pointSmallEtale (s ≫ f)).fiber.obj V) :
+    (pointSmallEtale (s ≫ f)).toPresheafFiber V y ((f.smallEtalePushforward A).obj F).obj ≫
+        (f.smallEtalePushforwardStalkComponent A s).app F =
+      (pointSmallEtale s).toPresheafFiber (f.smallEtaleBaseChange.obj V)
+         ((f.pointSmallEtaleFiberCompIso s).inv.app V y) F.obj :=
+  (pointSmallEtale s).toPresheafFiber_sheafPushforwardCompSheafFiber_app f.smallEtaleBaseChange
+    (f.pointSmallEtaleFiberCompIso s).inv A F V y
+
+/-- The geometric direct-image stalk component is the inverse-image stalk comparison followed
+by the stalk of the direct-image adjunction counit. -/
+theorem smallEtalePushforwardStalkComponent_app_eq_counit
+    [HasProducts.{u} A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    (F : Sheaf (smallEtaleTopology X) A) :
+    (f.smallEtalePushforwardStalkComponent A s).app F =
+      (f.smallEtalePullbackCompSheafFiberIso A s).inv.app ((f.smallEtalePushforward A).obj F) ≫
+        (pointSmallEtale s).sheafFiber.map ((f.smallEtaleAdjunction A).counit.app F) :=
+  (pointSmallEtale s).sheafPushforwardCompSheafFiber_app_eq_counit f.smallEtaleBaseChange A
+    (f.pointSmallEtaleFiberCompIso s) F
+
+end DirectImageStalk
+
 /-- Inverse image of small étale sheaves preserves finite limits when `f.smallEtalePushforward A`
 is a right adjoint and `A` is a concrete category with finite limits, `u`-products, `u`-small
 colimits, and `AB5OfSize.{u, u}` whose forgetful functor reflects isomorphisms, preserves
