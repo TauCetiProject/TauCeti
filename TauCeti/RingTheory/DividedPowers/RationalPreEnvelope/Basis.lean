@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.RingTheory.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # One-variable basis of the rational divided power pre-envelope
@@ -146,9 +146,10 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
         dpowGen (Set.mem_singleton z) j.snd) := by
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_
-  convert Algebra.TensorProduct.linearIndependent_basis_tmul_natCast_inv
+  convert Algebra.TensorProduct.linearIndependent_basis_tmul
     (Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective)
-    b (fun j => j.snd !) (fun j => Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)) using 1
+    b (fun j => ((j.snd)! : ℚ)⁻¹)
+    (fun j => inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))) using 1
   ext ⟨a, n⟩
   simp [hb, val_dpowGen, Algebra.TensorProduct.algebraMap_apply,
     Algebra.TensorProduct.tmul_mul_tmul]
