@@ -9,7 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.MaxTensor.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 import Mathlib.Analysis.RCLike.ContinuousMap
-import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
 # `C(X) ⊗min B ≅ C(X, B)`
@@ -71,30 +71,21 @@ theorem denseRange_continuousMapSMulTensorHom :
   have hε2 : 0 < ε / 2 := half_pos hε
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ closeSet g x (ε / 2))
     (isOpen_closeSet g · _) (fun x _ ↦ Set.mem_iUnion.2 ⟨x, by simpa [closeSet] using hε2⟩)
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate (isClosed_tsupport g)
     (fun i : t ↦ closeSet g i (ε / 2)) (fun i ↦ isOpen_closeSet g i _) fun x' _ ↦ by
       obtain ⟨i, hi, hx'⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ x'))
       exact Set.mem_iUnion.2 ⟨⟨i, hi⟩, hx'⟩
   refine ⟨∑ i : t, ContinuousMap.realToRCLike ℂ (ρ i) ⊗ₜ g i, ?_⟩
   refine lt_of_le_of_lt ((ContinuousMap.dist_le hε2.le).2 fun x' ↦ ?_) (half_lt_self hε)
-  have hsum : ∑ i : t, ρ i x' = 1 := by
-    rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (Set.mem_univ x')]
-  have hg : g x' = ∑ i : t, ρ i x' • g x' := by rw [← Finset.sum_smul, hsum, one_smul]
   have happ : continuousMapSMulTensorHom X B
       (∑ i : t, ContinuousMap.realToRCLike ℂ (ρ i) ⊗ₜ g i) x' = ∑ i : t, ρ i x' • g i := by
     rw [map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [continuousMapSMulTensorHom_tmul_apply, ContinuousMap.realToRCLike_apply]
     exact (RCLike.real_smul_eq_coe_smul (K := ℂ) _ _).symm
-  rw [dist_eq_norm, happ, hg, ← Finset.sum_sub_distrib]
-  calc ‖∑ i : t, (ρ i x' • g x' - ρ i x' • g i)‖
-      ≤ ∑ i : t, ‖ρ i x' • g x' - ρ i x' • g i‖ := norm_sum_le _ _
-    _ ≤ ∑ i : t, ρ i x' * (ε / 2) := Finset.sum_le_sum fun i _ ↦ by
-        rw [← smul_sub, norm_smul, Real.norm_of_nonneg (ρ.nonneg i x')]
-        by_cases h0 : ρ i x' = 0
-        · simp [h0]
-        · exact mul_le_mul_of_nonneg_left (hρ i (subset_tsupport _ h0)).le (ρ.nonneg i x')
-    _ = ε / 2 := by rw [← Finset.sum_mul, hsum, one_mul]
+  rw [dist_eq_norm, happ]
+  exact ρ.norm_sub_sum_smul_le g (fun i ↦ g i) hε2.le
+    (fun i _ h ↦ (hρ i (subset_tsupport _ h)).le) x'
 
 end Density
 
