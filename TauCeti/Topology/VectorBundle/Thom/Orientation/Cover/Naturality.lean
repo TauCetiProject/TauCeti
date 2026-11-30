@@ -28,10 +28,10 @@ where the class defining `θ'` is the pull-back along `Φ` of the class defining
 (`thomPairSingularHomologyIsoTwistedHomologyOfClass_hom_naturality_of_fiberwise`). For the Thom
 classes with coefficients in the orientation systems (`TauCeti.twistedThomClass`), which
 correspond under `Φ`, this compares the Thom isomorphisms of `E` and `E'` themselves
-(`thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality`). Over a
-Morse–Bott critical submanifold the relative homology across the critical level is computed by
-these Thom isomorphisms of the negative normal bundle, and two choices of data, such as two fibre
-metrics or a function and its composite with a diffeomorphism, give negative normal bundles
+(`thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality_of_fiberwise`).
+Over a Morse–Bott critical submanifold the relative homology across the critical level is computed
+by these Thom isomorphisms of the negative normal bundle, and two choices of data, such as two
+fibre metrics or a function and its composite with a diffeomorphism, give negative normal bundles
 identified by such a fibrewise isomorphism.
 
 The Thom isomorphism of `E` is induced by a chain map `C(E, E₀; k) ⟶ C(B; o(E) ⊗ k)[r]`
@@ -66,8 +66,9 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   isomorphisms of a deck-anti-invariant Thom cocycle and of its pull-back along `Ψ`.
 * `thomPairSingularHomologyIsoTwistedHomologyOfClass_hom_naturality_of_fiberwise`: the same for
   the Thom isomorphisms of a class of `Hʳ(E, E₀; π^*o(E), k)` and of its pull-back along `Φ`.
-* `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality`: the same for
-  the Thom isomorphisms of the Thom classes with coefficients in the orientation systems.
+* `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality_of_fiberwise`:
+  the same for the Thom isomorphisms of the Thom classes with coefficients in the orientation
+  systems.
 
 ## References
 
@@ -542,7 +543,8 @@ with coefficients in the orientation systems (`TauCeti.twistedThomClass`), norma
 orientation `ω` of the model fibre, correspond under `Φ_*` and the change of coefficients along
 `o(E') ≅ o(E)`, over every commutative ring `k`. -/
 @[reassoc]
-theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality
+theorem
+    thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_hom_naturality_of_fiberwise
     (ω : Orientation ℝ F ι) (p : ℕ) :
     TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
         (ModuleCat.of k k) (p + finrank ℝ F) ≫
