@@ -32,8 +32,7 @@ what makes `formalInverse` a power series at all.
   `WeierstrassCurve.subst_formalInverse_formalInverseDenom`: the two substitution identities the
   involution is assembled from, giving the `w`-coordinate and the denominator at the negative
   point.
-* `WeierstrassCurve.subst_formalInverse_eq`, `WeierstrassCurve.subst_formalInverseDenom_eq`,
-  `WeierstrassCurve.algebraMap_subst_formalInverseDenom_eq`, and
+* `WeierstrassCurve.subst_formalInverse_eq`, `WeierstrassCurve.subst_formalInverseDenom_eq`, and
   `WeierstrassCurve.subst_formalW_subst_formalInverse`: parameter-level forms of the formal
   inverse, its denominator, and `w(ι(q))`.
 * `WeierstrassCurve.isUnit_formalInverseDenom`: the denominator is a unit.
@@ -282,20 +281,6 @@ theorem subst_formalInverseDenom_eq {σ : Type*} {q : MvPowerSeries σ R}
   rw [formalInverseDenom_def, ← PowerSeries.coe_substAlgHom hq]
   simp only [map_sub, map_one, map_mul, PowerSeries.substAlgHom_X,
     PowerSeries.coe_substAlgHom, PowerSeries.subst_C]
-
-/-- The denominator of the formal inverse read at a parameter, pushed into any commutative
-`MvPowerSeries σ R`-algebra `T`, where `W` is base-changed along the composite map
-`R → MvPowerSeries σ R → T`. -/
-theorem algebraMap_subst_formalInverseDenom_eq {σ T : Type*} [CommRing T]
-    [Algebra (MvPowerSeries σ R) T] {q : MvPowerSeries σ R} (hq : PowerSeries.HasSubst q) :
-    algebraMap (MvPowerSeries σ R) T (PowerSeries.subst q (formalInverseDenom W)) =
-      1 - (W.map ((algebraMap (MvPowerSeries σ R) T).comp
-            (algebraMap R (MvPowerSeries σ R)))).a₁ * algebraMap (MvPowerSeries σ R) T q -
-        (W.map ((algebraMap (MvPowerSeries σ R) T).comp
-            (algebraMap R (MvPowerSeries σ R)))).a₃ *
-          algebraMap (MvPowerSeries σ R) T (PowerSeries.subst q (formalW W)) := by
-  rw [W.subst_formalInverseDenom_eq hq]
-  simp [MvPowerSeries.c_eq_algebraMap]
 
 /-- The `w`-expansion at the inverted parameter: `w(ι(q)) = -(w(q) * u(q)⁻¹)`.
 

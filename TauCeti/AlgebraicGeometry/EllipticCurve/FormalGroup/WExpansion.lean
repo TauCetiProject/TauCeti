@@ -68,13 +68,12 @@ equation at the substituted parameter rather than at `z`.
   equation gives the equation at `q`, so `w(q)` solves it there and across any commutative
   algebra. When moreover `constantCoeff q = 0`, `eq_subst_formalW_of_wEquation` combines this with
   `eq_of_wEquation` to identify `w(q)` as the only such solution.
-* `WeierstrassCurve.subst_formalW_eq_zero_iff`,
-  `WeierstrassCurve.algebraMap_subst_formalW_eq_zero_iff`,
-  `WeierstrassCurve.subst_formalW_ne_zero`, and `WeierstrassCurve.algebraMap_subst_formalW_ne_zero`:
-  over any commutative ring, `w(q) = 0 ↔ q ^ 3 = 0` for every substitutable `q`, and the same
-  after any faithful algebra map; when `q ≠ 0`, `subst_formalW_ne_zero` deduces `w(q) ≠ 0` from
-  `HasSubst q` and `NoZeroDivisors S`, and `algebraMap_subst_formalW_ne_zero` deduces nonvanishing
-  in `KK` from `IsReduced KK`, `FaithfulSMul`, and `constantCoeff q = 0`.
+* `WeierstrassCurve.subst_formalW_eq_zero_iff`, `WeierstrassCurve.subst_formalW_ne_zero`, and
+  `WeierstrassCurve.algebraMap_subst_formalW_ne_zero`: over any commutative ring,
+  `w(q) = 0 ↔ q ^ 3 = 0` for every substitutable `q`; when `q ≠ 0`, `subst_formalW_ne_zero`
+  deduces `w(q) ≠ 0` from `HasSubst q` and `IsReduced (MvPowerSeries σ S)`, and
+  `algebraMap_subst_formalW_ne_zero` deduces nonvanishing in `KK` from `IsReduced KK`,
+  `FaithfulSMul`, and `constantCoeff q = 0`.
 * `WeierstrassCurve.formalWCoeff_recurrence`: the coefficientwise recurrence — each coefficient
   of `w(z)` above the leading one, from the strictly earlier ones. This is the form to compute
   with; the strong recursion behind `formalWCoeff` is an implementation detail.
@@ -678,19 +677,11 @@ theorem subst_formalW_eq_zero_iff {σ S : Type*} [CommRing S] [Algebra R S]
       PowerSeries.substAlgHom_X]
   rw [hw, hsu.mul_left_eq_zero]
 
-/-- The `w`-expansion at a substitutable parameter vanishes after being pushed into a commutative
-algebra `T` on which `MvPowerSeries σ S` acts faithfully if and only if `q ^ 3 = 0`. -/
-theorem algebraMap_subst_formalW_eq_zero_iff {σ S T : Type*} [CommRing S] [Algebra R S]
-    [CommRing T] [Algebra (MvPowerSeries σ S) T] [FaithfulSMul (MvPowerSeries σ S) T]
-    {q : MvPowerSeries σ S} (hq : PowerSeries.HasSubst q) :
-    algebraMap (MvPowerSeries σ S) T (PowerSeries.subst q (formalW W)) = 0 ↔ q ^ 3 = 0 := by
-  rw [map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective (MvPowerSeries σ S) T),
-    W.subst_formalW_eq_zero_iff hq]
-
-/-- Over a ring without zero divisors, the `w`-expansion at a nonzero substitutable parameter is
-itself nonzero. -/
-theorem subst_formalW_ne_zero {σ S : Type*} [CommRing S] [Algebra R S] [NoZeroDivisors S]
-    {q : MvPowerSeries σ S} (hq : PowerSeries.HasSubst q) (hq0 : q ≠ 0) :
+/-- Over a commutative algebra `S` whose multivariate power series ring is reduced, the
+`w`-expansion at a nonzero substitutable parameter is itself nonzero. -/
+theorem subst_formalW_ne_zero {σ S : Type*} [CommRing S] [Algebra R S]
+    [IsReduced (MvPowerSeries σ S)] {q : MvPowerSeries σ S} (hq : PowerSeries.HasSubst q)
+    (hq0 : q ≠ 0) :
     PowerSeries.subst q (formalW W) ≠ 0 := by
   rw [ne_eq, W.subst_formalW_eq_zero_iff hq]
   exact pow_ne_zero 3 hq0
@@ -703,7 +694,8 @@ theorem algebraMap_subst_formalW_ne_zero {σ KK : Type*} [CommRing KK] [IsReduce
     algebraMap (MvPowerSeries σ R) KK (PowerSeries.subst q (formalW W)) ≠ 0 := by
   have hinj := FaithfulSMul.algebraMap_injective (MvPowerSeries σ R) KK
   have := isReduced_of_injective (algebraMap (MvPowerSeries σ R) KK) hinj
-  rw [ne_eq, W.algebraMap_subst_formalW_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)]
+  rw [ne_eq, map_eq_zero_iff _ hinj,
+    W.subst_formalW_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)]
   exact pow_ne_zero 3 hq0
 
 /-! ### Base change

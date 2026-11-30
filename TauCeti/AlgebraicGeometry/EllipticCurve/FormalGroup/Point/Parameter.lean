@@ -237,6 +237,7 @@ theorem thetaPoint_inj (hΔ : (fracCurve W σ KK).Δ ≠ 0)
 The formal inverse was built to be the parameter of the reflected point, so this identifies that
 construction with the group inverse of `fracCurve W`. Both coordinates come out of the two
 readings of the inverse, `ι(q) = -(q * u(q)⁻¹)` and `w(ι(q)) = -(w(q) * u(q)⁻¹)`. -/
+@[simp]
 theorem thetaPoint_subst_formalInverse (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     {q : MvPowerSeries σ O} (hq : constantCoeff q = 0) (hq0 : q ≠ 0) :
     W.thetaPoint hΔ
@@ -255,8 +256,8 @@ theorem thetaPoint_subst_formalInverse (hΔ : (fracCurve W σ KK).Δ ≠ 0)
   have hueq : ρ (PowerSeries.subst q (formalInverseDenom W)) =
       1 - (fracCurve W σ KK).a₁ * ρ q -
         (fracCurve W σ KK).a₃ * ρ (PowerSeries.subst q (formalW W)) := by
-    rw [fracCurve_def]
-    exact W.algebraMap_subst_formalInverseDenom_eq (T := KK) hs
+    rw [W.subst_formalInverseDenom_eq hs, fracCurve_a₁, fracCurve_a₃]
+    simp only [map_sub, map_mul, map_one, ← hρ]
   have hw0 : ρ (PowerSeries.subst q (formalW W)) ≠ 0 :=
     W.algebraMap_subst_formalW_ne_zero hq hq0
   have ⟨hi, hi0⟩ := W.constantCoeff_subst_formalInverse_and_ne_zero hq hq0
