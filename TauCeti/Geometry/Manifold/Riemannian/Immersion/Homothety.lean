@@ -27,6 +27,12 @@ times one for `g`. The metric that `c • f` induces from a metric `g` induced b
 on the copy `TauCeti.WithMetric` of `M` carrying `c² g` the map `c • f` has mean curvature vector
 `c⁻¹ H` (`TauCeti.immersionMeanCurvatureVector_const_smul_rescale`).
 
+For `r ≠ 0`, the sphere of radius `|r|` in a Euclidean space `E`, `dim E = n + 1`, is the image of
+the unit sphere `Sⁿ` under `x ↦ r x`, which induces the metric `r² g` for the round metric `g` of
+`Sⁿ`. With the unit sphere's `H = -x`, its mean curvature vector at `r x` is `-x / r`
+(`TauCeti.immersionMeanCurvatureVector_const_smul_sphere`): the mean curvature of a round sphere is
+the inverse of its radius.
+
 ## Main results
 
 * `TauCeti.orthogonalNormalSpace_const_smul`: `ν_{c • f} = ν_f`.
@@ -35,6 +41,8 @@ on the copy `TauCeti.WithMetric` of `M` carrying `c² g` the map `c • f` has m
 * `TauCeti.immersionMeanCurvatureVector_rescale_const`: `H = a⁻¹ H^g` for the metric `a g`.
 * `TauCeti.immersionMeanCurvatureVector_const_smul_rescale`: `H^{c • f} = c⁻¹ H^f` for the
   induced metrics `c² g` and `g`.
+* `TauCeti.immersionMeanCurvatureVector_const_smul_sphere`: `H = -x / r` on the sphere of radius
+  `|r|`.
 -/
 
 public section
@@ -54,24 +62,43 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Normal spaces under a homothety**: for `c ≠ 0`, the map `c • f` has the normal spaces of
 `f`. -/
-theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M}
-    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) {c : ℝ} (hc : c ≠ 0) :
+theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0) :
     orthogonalNormalSpace I 𝓘(ℝ, F) (fun y ↦ c • f y) x = orthogonalNormalSpace I 𝓘(ℝ, F) f x := by
-  have hd : mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) x = c • mfderiv I 𝓘(ℝ, F) f x :=
-    (hf.hasMFDerivAt.const_smul c).mfderiv
+  have hd : mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) x = c • mfderiv I 𝓘(ℝ, F) f x := by
+    by_cases hf : MDifferentiableAt I 𝓘(ℝ, F) f x
+    · exact (hf.hasMFDerivAt.const_smul c).mfderiv
+    -- Otherwise `c • f` is not differentiable either, since `f = c⁻¹ • (c • f)`.
+    have hcf : ¬ MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ c • f y) x := fun h ↦ hf <|
+      (h.const_smul c⁻¹).congr_of_eventuallyEq <| Filter.Eventually.of_forall fun y ↦ by
+        rw [Pi.smul_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
+    rw [mfderiv_zero_of_not_mdifferentiableAt hf, smul_zero,
+      mfderiv_zero_of_not_mdifferentiableAt hcf]
+    -- The two zero maps take values in the tangent spaces of `F` at `c • f x` and `f x`, which are
+    -- both `F` by definition, so they agree by `rfl`.
+    rfl
   rw [orthogonalNormalSpace_def, orthogonalNormalSpace_def, hd,
     ContinuousLinearMap.toLinearMap_smul]
   exact congrArg Submodule.orthogonal (LinearMap.range_smul _ _ hc)
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I 2 M]
 
-/-- **The second fundamental form under a homothety**: for `c ≠ 0` and `f` of class `C²` at `x`,
+/-- **The second fundamental form under a homothety**: for `c ≠ 0`,
 `B^{c • f}_x(v, w) = c B^f_x(v, w)`. -/
-theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M}
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) {c : ℝ} (hc : c ≠ 0) (v w : TangentSpace I x) :
+theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0)
+    (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x v
         w =
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
+  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x
+  swap
+  · -- Both forms vanish: `c • f` is not `C²` either, since `f = c⁻¹ • (c • f)`.
+    have hcf : ¬ ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x := fun h ↦ hf <|
+      ((contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c⁻¹)).smul h).congr_of_eventuallyEq <|
+        Filter.Eventually.of_forall fun y ↦ by
+          rw [Pi.smul_apply', smul_smul, inv_mul_cancel₀ hc, one_smul]
+    rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt hcf]
+    exact (smul_zero c).symm
   have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x :=
     (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c)).smul hf
   let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
@@ -99,7 +126,6 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M}
   have hD : mfderiv I 𝓘(ℝ, F) U₁ x = c • mfderiv I 𝓘(ℝ, F) U₂ x := by
     rw [heq.mfderiv_eq]
     exact (hdW.hasMFDerivAt.const_smul c).mfderiv
-  have hN := orthogonalNormalSpace_const_smul (hf.mdifferentiableAt two_ne_zero) hc
   rw [← hVx, ← hWx, immersionSecondFundamentalFormAt_apply hcf hV hW,
     immersionSecondFundamentalFormAt_apply hf hV hW,
     immersionSecondFundamentalForm_model_space (hcf.mdifferentiableAt two_ne_zero) hdcW,
@@ -110,7 +136,7 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M}
   change (orthogonalNormalSpace I 𝓘(ℝ, F) (fun y ↦ c • f y) x).starProjection
       (mfderiv I 𝓘(ℝ, F) U₁ x (V x)) =
     c • (orthogonalNormalSpace I 𝓘(ℝ, F) f x).starProjection (mfderiv I 𝓘(ℝ, F) U₂ x (V x))
-  simp only [hD, hN]
+  simp only [hD, orthogonalNormalSpace_const_smul hc]
   exact map_smul _ c _
 
 /-! ### The mean curvature vector for the induced metric -/
@@ -119,15 +145,14 @@ section MeanCurvature
 
 variable [RiemannianBundle (fun y : M ↦ TangentSpace I y)]
 
-/-- **The mean curvature vector under a homothety of the target**: for `c ≠ 0` and `f` of class
-`C²` at `x`, `H^{c • f}_x = c H^f_x` for the same metric on `M`. -/
-theorem immersionMeanCurvatureVector_const_smul {f : M → F} {x : M}
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) {c : ℝ} (hc : c ≠ 0) :
+/-- **The mean curvature vector under a homothety of the target**: for `c ≠ 0`,
+`H^{c • f}_x = c H^f_x` for the same metric on `M`. -/
+theorem immersionMeanCurvatureVector_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0) :
     immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) (fun y ↦ c • f y) x =
       c • immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
   rw [immersionMeanCurvatureVector_eq_sum b, immersionMeanCurvatureVector_eq_sum b]
-  simp only [immersionSecondFundamentalFormAt_const_smul hf hc]
+  simp only [immersionSecondFundamentalFormAt_const_smul hc]
   -- The two sides lie in the tangent spaces of `F` at `c • f x` and `f x`, which are `F` by
   -- definition but carry different instance terms, so the last steps are applied by `exact`.
   exact (congrArg (_ • ·) Finset.smul_sum.symm).trans (smul_comm _ _ _)
@@ -140,13 +165,23 @@ of `M` and `a > 0`. On the copy of `M` carrying `a g`, the map `f` has mean curv
 `(√a)⁻¹` times one for `g`. -/
 theorem immersionMeanCurvatureVector_rescale_const
     (hg : ∀ y (v w : TangentSpace I y), g.inner y v w = ⟪v, w⟫_ℝ) {a : ℝ} (ha : 0 < a)
-    {f : M → F} (p : WithMetric (g.rescale (fun _ ↦ a) contMDiff_const fun _ ↦ ha))
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.ofWithMetric) :
+    {f : M → F} (p : WithMetric (g.rescale (fun _ ↦ a) contMDiff_const fun _ ↦ ha)) :
     immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
         (fun q : WithMetric (g.rescale (fun _ ↦ a) contMDiff_const fun _ ↦ ha) ↦
           f q.ofWithMetric) p =
       a⁻¹ • immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f
         p.ofWithMetric := by
+  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.ofWithMetric
+  swap
+  · -- Both second fundamental forms vanish: `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
+    have hf' : ¬ ContMDiffAt I 𝓘(ℝ, F) 2 (fun q : WithMetric (g.rescale (fun _ ↦ a)
+        contMDiff_const fun _ ↦ ha) ↦ f q.ofWithMetric) p := fun h ↦
+      hf (h.comp_of_eq WithMetric.contMDiff_toWithMetric.contMDiffAt
+        (WithMetric.toWithMetric_ofWithMetric _ p))
+    rw [immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
+        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf'),
+      immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
+        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf), smul_zero]
   set b := stdOrthonormalBasis ℝ (TangentSpace I p.ofWithMetric)
   set s := (√a)⁻¹
   have hs : s * s = a⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt ha.le]
@@ -189,22 +224,46 @@ the copy of `M` carrying `c² g`, the metric induced by `c • f` when `f` induc
 `c • f` has mean curvature vector `c⁻¹ H`, where `H` is the mean curvature vector of `f`. -/
 theorem immersionMeanCurvatureVector_const_smul_rescale
     (hg : ∀ y (v w : TangentSpace I y), g.inner y v w = ⟪v, w⟫_ℝ) {c : ℝ} (hc : c ≠ 0)
-    {f : M → F} (p : WithMetric (g.rescale (fun _ ↦ c ^ 2) contMDiff_const fun _ ↦ by positivity))
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.ofWithMetric) :
+    {f : M → F} (p : WithMetric (g.rescale (fun _ ↦ c ^ 2) contMDiff_const fun _ ↦ by positivity)) :
     immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F)
         (fun q : WithMetric (g.rescale (fun _ ↦ c ^ 2) contMDiff_const fun _ ↦ by positivity) ↦
           c • f q.ofWithMetric) p =
       c⁻¹ • immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f
         p.ofWithMetric := by
-  have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) p.ofWithMetric :=
-    (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c)).smul hf
   have hc' : (c ^ 2)⁻¹ * c = c⁻¹ := by field_simp
-  rw [immersionMeanCurvatureVector_rescale_const hg _ p hcf,
-    immersionMeanCurvatureVector_const_smul hf hc]
+  rw [immersionMeanCurvatureVector_rescale_const hg _ (f := fun y ↦ c • f y) p,
+    immersionMeanCurvatureVector_const_smul hc]
   -- `H^{c • f}` and `c H^f` lie in the tangent spaces of `F` at `c • f x` and `f x`, which are
   -- both `F`, so `smul_smul` is applied by `exact` rather than by `rw`.
   exact (smul_smul _ _ _).trans (congrArg (· • _) hc')
 
 end MeanCurvature
+
+/-! ### Round spheres of any radius -/
+
+section Sphere
+
+open Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+
+/-- **The mean curvature vector of a round sphere**: for `r ≠ 0`, the unit sphere `Sⁿ`, `n > 0`,
+carrying the metric `r² g` induced by `x ↦ r x` has mean curvature vector `H = -x / r` at `r x`. -/
+theorem immersionMeanCurvatureVector_const_smul_sphere (hn : n ≠ 0) {r : ℝ} (hr : r ≠ 0)
+    (p : WithMetric ((sphereRoundMetric (E := E) (n := n)).rescale (fun _ ↦ r ^ 2) contMDiff_const
+      fun _ ↦ by positivity)) :
+    (immersionMeanCurvatureVector (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+        (fun q : WithMetric ((sphereRoundMetric (E := E) (n := n)).rescale (fun _ ↦ r ^ 2)
+          contMDiff_const fun _ ↦ by positivity) ↦ r • (q.ofWithMetric : E)) p : E) =
+      -r⁻¹ • (p.ofWithMetric : E) := by
+  rw [immersionMeanCurvatureVector_const_smul_rescale
+    (fun y v w ↦ by rw [sphereRoundMetric_inner, inner_tangentSpace_sphere]) hr p,
+    immersionMeanCurvatureVector_subtypeVal_sphere hn]
+  -- The left side is a vector of the tangent space of `E` at `x`, which is `E` by definition but
+  -- carries a different instance term, so the sign is moved by `exact` rather than by `rw`.
+  exact (smul_neg _ _).trans (neg_smul _ _).symm
+
+end Sphere
 
 end TauCeti
