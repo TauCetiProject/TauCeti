@@ -189,9 +189,9 @@ lemma coverAction_coverMap (A' : Sheaf K' AddCommGrpCat.{w} ⥤ Sheaf K' AddComm
   rw [coverAction_apply, coverMap_apply, coverMap_apply, coverAction_apply,
     pullback_naturality, ← H.map_comp_apply, pullback_naturality, ← H.map_comp_apply]
   simp only [Functor.comp_obj]
-  rw [← pullback_comp_apply (pb := Hf) (pb₂ := A') (G := P.obj F),
-    ← pullback_comp_apply (pb := A) (pb₂ := Hf) (G := P.obj F)]
-  rw [hφ]
+  -- Both sides are now pullbacks along a composite functor, `Hf ⋙ A'` on the left and
+  -- `A ⋙ Hf` on the right; `hφ` and `hκ` identify them through `φ : A ⋙ Hf ≅ Hf ⋙ A'`.
+  rw [← pullback_comp_apply, ← pullback_comp_apply, hφ]
   conv_rhs => rw [H.map_comp_apply, map_app_pullback, hκ]
 
 end Intertwine

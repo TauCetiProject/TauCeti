@@ -115,9 +115,8 @@ lemma coverMap_id (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
       (Functor.rightUnitor P ≪≫ (Functor.leftUnitor P).symm).inv.app _ ≫ (𝟭 _).map ε.inv =
         𝟙 _ := by
     simp
-  rw [AddMonoidHom.id_apply, coverMap_apply, hκ, pullback_id_apply, Iso.trans_hom, Iso.symm_hom,
-    NatTrans.comp_app, Functor.rightUnitor_hom_app, Functor.leftUnitor_inv_app, Category.comp_id]
-  exact H.map_id_apply x
+  rw [AddMonoidHom.id_apply, coverMap_apply, hκ, pullback_id_apply]
+  simp
 
 /-- The map is natural in the coefficient sheaf. -/
 lemma coverMap_naturality {F₁ F₂ : Sheaf J AddCommGrpCat.{w}} (f : F₁ ⟶ F₂) {n : ℕ}
