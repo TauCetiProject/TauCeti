@@ -27,7 +27,12 @@ bounds the components of any vector along them
 `TauCeti.AlmostComplexStructure.norm_re_smul_add_im_smul`, the parametrization
 `z ↦ Re z • n + Im z • J n` of the complex line of a unit vector `n` is isometric.
 
-In finite dimension, a linear map `S` preserving the form `⟪J u, v⟫` satisfies `S J S† = J`
+The form `⟪J u, v⟫` is the **Kähler form** of `J`, a symplectic form
+(`TauCeti.AlmostComplexStructure.kahlerSymplecticForm`) compatible with `J`
+(`TauCeti.AlmostComplexStructure.compatible_kahlerSymplecticForm`), whose compatible metric
+`ω(u, J v)` is the inner product
+(`TauCeti.AlmostComplexStructure.kahlerSymplecticForm_apply_apply`). In finite dimension, a
+linear map `S` preserving it satisfies `S J S† = J`
 (`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`).
 
 Conversely, on a complex normed space whose norm comes from a real inner product, such as
@@ -206,6 +211,35 @@ theorem real_inner_ofComplexModule_ofComplexModule {E : Type*} [NormedAddCommGro
     ⟪ofComplexModule E v, ofComplexModule E w⟫ = ⟪v, w⟫ :=
   ({ (ofComplexModule E).toLinearMap with
       norm_map' := fun u ↦ by simp [norm_smul] } : E →ₗᵢ[ℝ] E).inner_map_map v w
+
+/-- The **Kähler form** `ω(v, w) = ⟪J v, w⟫` of an orthogonal almost complex structure `J`, as a
+symplectic form. It is alternating since `J` turns every vector by a right angle, and it tames
+`J`, with `ω(v, J v) = ‖v‖²`. Its compatible metric `ω(·, J ·)` is the inner product
+(`TauCeti.AlmostComplexStructure.kahlerSymplecticForm_apply_apply`). -/
+noncomputable def kahlerSymplecticForm (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) : SymplecticForm V :=
+  SymplecticForm.ofTames ((innerₗ V).compl₁₂ J.toLinearMap LinearMap.id) (J := J)
+    (show LinearMap.BilinForm.IsAlt _ from fun v ↦ by simpa using J.inner_apply_self hJ v)
+    fun v hv ↦ by simpa [hJ] using real_inner_self_pos.2 hv
+
+/-- The Kähler form of an orthogonal almost complex structure is `ω(v, w) = ⟪J v, w⟫`. -/
+@[simp]
+theorem kahlerSymplecticForm_apply (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v w : V) : J.kahlerSymplecticForm hJ v w = ⟪J v, w⟫ := by
+  simp [kahlerSymplecticForm]
+
+/-- The compatible metric of the Kähler form of an orthogonal almost complex structure `J` is the
+inner product: `ω(v, J w) = ⟪v, w⟫`. -/
+theorem kahlerSymplecticForm_apply_apply (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (v w : V) : J.kahlerSymplecticForm hJ v (J w) = ⟪v, w⟫ := by
+  rw [kahlerSymplecticForm_apply, hJ]
+
+/-- The Kähler form of an orthogonal almost complex structure `J` is compatible with `J`. -/
+theorem compatible_kahlerSymplecticForm (J : AlmostComplexStructure V)
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) : (J.kahlerSymplecticForm hJ).Compatible J :=
+  .of_tames ((SymplecticForm.invariant_iff _ _).2 fun v w ↦ by
+      rw [kahlerSymplecticForm_apply, kahlerSymplecticForm_apply, hJ])
+    fun v hv ↦ by rw [kahlerSymplecticForm_apply_apply]; exact real_inner_self_pos.2 hv
 
 end TauCeti.AlmostComplexStructure
 
