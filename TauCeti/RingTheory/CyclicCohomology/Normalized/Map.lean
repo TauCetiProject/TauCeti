@@ -41,10 +41,12 @@ noncomputable section
 
 namespace TauCeti.normalizedHochschildChains
 
-universe u v
+universe u v w x
 
-variable {R : Type u} {A A' A'' : Type v} [CommRing R] [Ring A] [Ring A'] [Ring A'']
-  [Algebra R A] [Algebra R A'] [Algebra R A'']
+section Chains
+
+variable {R : Type u} {A : Type v} {A' : Type w} {A'' : Type x} [CommRing R] [Ring A] [Ring A']
+  [Ring A''] [Algebra R A] [Algebra R A'] [Algebra R A'']
 
 /-- The map `a₀ ⊗ ⋯ ⊗ aₙ ↦ f a₀ ⊗ ⋯ ⊗ f aₙ` on normalized Hochschild chains induced by an
 algebra homomorphism `f`. -/
@@ -59,7 +61,7 @@ def map (f : A →ₐ[R] A') (n : ℕ) :
 theorem map_tensor (f : A →ₐ[R] A') (n : ℕ) (a : Fin (n + 1) → A) :
     map f n (tensor R A n a) = tensor R A' n (f ∘ a) := by
   rw [map, lift_tensor, Submodule.coe_mk, MultilinearMap.compLinearMap_apply]
-  rfl
+  simp only [AlgHom.toLinearMap_apply, Function.comp_def]
 
 /-- The induced maps commute with the Hochschild boundary. -/
 theorem b_comp_map (f : A →ₐ[R] A') (n : ℕ) :
@@ -97,6 +99,13 @@ theorem map_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ) :
 theorem map_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : ℕ)
     (x : normalizedHochschildChains R A n) : map (g.comp f) n x = map g n (map f n x) := by
   rw [map_comp, LinearMap.comp_apply]
+
+end Chains
+
+section Complex
+
+variable {R : Type u} {A A' A'' : Type v} [CommRing R] [Ring A] [Ring A'] [Ring A'']
+  [Algebra R A] [Algebra R A'] [Algebra R A'']
 
 /-- The chain map of normalized Hochschild complexes induced by `f`. -/
 def chainMap (f : A →ₐ[R] A') : chainComplex R A ⟶ chainComplex R A' :=
@@ -176,5 +185,7 @@ theorem homologyMap_comp_apply (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') (n : 
     (h : (chainComplex R A).homology n) :
     homologyMap (g.comp f) n h = homologyMap g n (homologyMap f n h) := by
   rw [homologyMap_comp, LinearMap.comp_apply]
+
+end Complex
 
 end TauCeti.normalizedHochschildChains

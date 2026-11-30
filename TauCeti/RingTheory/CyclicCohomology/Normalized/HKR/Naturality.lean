@@ -37,9 +37,11 @@ noncomputable section
 
 namespace TauCeti.normalizedHochschildChains
 
-universe u v
+universe u v w
 
-variable {R : Type u} {A A' : Type v} [CommRing R] [CommRing A] [CommRing A']
+section Chains
+
+variable {R : Type u} {A : Type v} {A' : Type w} [CommRing R] [CommRing A] [CommRing A']
   [Algebra R A] [Algebra R A'] (f : A →ₐ[R] A')
 
 /-- The map induced by `f` sends the antisymmetrized chain of `a₀, a₁, …, aₙ` to that of
@@ -50,6 +52,27 @@ theorem map_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
   rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Units.smul_def, Units.smul_def, map_zsmul, map_tensor, Fin.comp_cons, comp_assoc]
+
+/-- **Naturality of the HKR projection** on chains: `π_n (f x) = f^* (π_n x)`. -/
+@[simp]
+theorem hkrProjection_map (n : ℕ) (x : normalizedHochschildChains R A n) :
+    hkrProjection R A' n (map f n x) = TauCeti.DeRham.pullback f n (hkrProjection R A n x) := by
+  have h : hkrProjection R A' n ∘ₗ map f n =
+      TauCeti.DeRham.pullbackLinear f n ∘ₗ hkrProjection R A n := by
+    apply hom_ext
+    intro a
+    simp only [LinearMap.comp_apply, map_tensor, hkrProjection_tensor,
+      TauCeti.DeRham.pullbackLinear_apply, map_smulₛₗ, RingHom.coe_coe,
+      TauCeti.DeRham.pullback_ιMulti, KaehlerDifferential.mapSemilinear_D, Function.comp_def]
+  have hx := LinearMap.congr_fun h x
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, TauCeti.DeRham.pullbackLinear_apply] at hx
+
+end Chains
+
+section Complex
+
+variable {R : Type u} {A A' : Type v} [CommRing R] [CommRing A] [CommRing A']
+  [Algebra R A] [Algebra R A'] (f : A →ₐ[R] A')
 
 /-- The map induced by `f` on homology sends `ε(a₀; a₁, …, aₙ)` to `ε(f a₀; f a₁, …, f aₙ)`. -/
 @[simp]
@@ -74,22 +97,6 @@ theorem homologyMap_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) 
       TauCeti.DeRham.elementary_def, hkrAntisymmetrization_smul_ιMulti,
       hkrAntisymmetrization_smul_ιMulti, homologyMap_antisymmetrizedClass]
 
-/-- **Naturality of the HKR projection** on chains: `π_n (f x) = f^* (π_n x)`. -/
-@[simp]
-theorem hkrProjection_map (n : ℕ) (x : normalizedHochschildChains R A n) :
-    hkrProjection R A' n (map f n x) = TauCeti.DeRham.pullback f n (hkrProjection R A n x) := by
-  have h : hkrProjection R A' n ∘ₗ map f n =
-      TauCeti.DeRham.pullbackLinear f n ∘ₗ hkrProjection R A n := by
-    apply hom_ext
-    intro a
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, map_tensor, hkrProjection_tensor,
-      hkrProjection_tensor, TauCeti.DeRham.pullbackLinear_apply]
-    rw [← TauCeti.DeRham.elementary_def (A := R) (a 0) (fun i ↦ a i.succ),
-      TauCeti.DeRham.pullback_elementary, TauCeti.DeRham.elementary_def]
-    rfl
-  have hx := LinearMap.congr_fun h x
-  rwa [LinearMap.comp_apply, LinearMap.comp_apply, TauCeti.DeRham.pullbackLinear_apply] at hx
-
 /-- **Naturality of the HKR projection** on homology: `π_n (f h) = f^* (π_n h)`. -/
 @[simp]
 theorem hkrHomologyProjection_homologyMap (n : ℕ) (h : (chainComplex R A).homology n) :
@@ -98,5 +105,7 @@ theorem hkrHomologyProjection_homologyMap (n : ℕ) (h : (chainComplex R A).homo
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n h
   rw [homologyMap_homologyπ, hkrHomologyProjection_homologyπ, hkrHomologyProjection_homologyπ,
     iCycles_cyclesMap_chainMap, hkrProjection_map]
+
+end Complex
 
 end TauCeti.normalizedHochschildChains
