@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # Bounds for the real-valued `Lᵖ` norm
@@ -39,10 +38,6 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 (`MeasureTheory.lpNorm_natCast_pow_eq_integral_norm_pow`); for `n = 2` this is the squared `L²`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
-
-Hölder's inequality in `lpNorm` form bounds `‖∫ f g‖` by `lpNorm f p μ * lpNorm g q μ` for
-Hölder-conjugate exponents `p` and `q`
-(`MeasureTheory.MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm`).
 
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
@@ -190,16 +185,6 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
   rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
-
-/-- Hölder's inequality bounds the norm of the integral of a product by the product of the
-two norms with conjugate exponents. -/
-theorem MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm {R : Type*} [NonUnitalNormedRing R]
-    [NormedSpace ℝ R] {f g : α → R} {p q : ℝ≥0∞} [p.HolderConjugate q]
-    (hf : MemLp f p μ) (hg : MemLp g q μ) :
-    ‖∫ s, f s * g s ∂μ‖ ≤ lpNorm f p μ * lpNorm g q μ := by
-  have h := TauCeti.enorm_integral_mul_le (p := p) (q := q) (μ := μ) (u := f) (v := g)
-  simpa only [ENNReal.toReal_mul, toReal_eNorm, toReal_eLpNorm] using
-    ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top) h
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/

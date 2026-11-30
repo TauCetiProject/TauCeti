@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
@@ -77,6 +78,8 @@ is `∞` outside the almost everywhere strongly measurable functions.
 ## Main declarations
 
 * `TauCeti.enorm_integral_mul_le`: Hölder's inequality `‖∫ u v‖ ≤ ‖u‖_p ‖v‖_q` for an integral.
+* `MeasureTheory.MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm`: the same inequality in real-valued
+  `lpNorm` form for `u ∈ Lᵖ` and `v ∈ L^q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top`: the duality bound
   for `q < ∞`.
 * `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite`
@@ -321,6 +324,16 @@ theorem norm_innerLpCLM_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace
   rw [innerLpCLM_apply, Lp.norm_def, ← ENNReal.toReal_mul, ← toReal_eNorm]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top hG.eLpNorm_ne_top (Lp.eLpNorm_ne_top f))
     (TauCeti.enorm_integral_inner_le (p := q) (q := q'))
+
+/-- Hölder's inequality bounds the norm of the integral of a product by the product of the
+two norms with conjugate exponents. -/
+theorem norm_integral_mul_le_lpNorm_mul_lpNorm {R : Type*} [NonUnitalNormedRing R]
+    [NormedSpace ℝ R] {f g : α → R} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (hf : MemLp f p μ) (hg : MemLp g q μ) :
+    ‖∫ s, f s * g s ∂μ‖ ≤ lpNorm f p μ * lpNorm g q μ := by
+  have h := TauCeti.enorm_integral_mul_le (p := p) (q := q) (μ := μ) (u := f) (v := g)
+  simpa only [ENNReal.toReal_mul, toReal_eNorm, toReal_eLpNorm] using
+    ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top) h
 
 end MemLp
 
