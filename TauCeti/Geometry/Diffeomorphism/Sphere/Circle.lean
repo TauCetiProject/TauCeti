@@ -14,6 +14,7 @@ import TauCeti.Geometry.Diffeomorphism.Diffeotopy.AddCircle
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 import TauCeti.Geometry.Diffeomorphism.Sphere.Orientation
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The path components of the diffeomorphism group of the circle
@@ -122,7 +123,9 @@ theorem orientationPreservingSubgroup_circle_eq_connectedComponentOfOne (hm : m 
       Subgroup.connectedComponentOfOne
         (Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) m) := by
   have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 1 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  refine SetLike.coe_injective <| Set.Subset.antisymm ?_
+  apply SetLike.coe_injective
+  rw [Subgroup.coe_connectedComponentOfOne]
+  refine Set.Subset.antisymm ?_
     ((isClopen_orientationPreservingSubgroup_sphere hm o).connectedComponent_subset (one_mem _))
   exact (isPathConnected_iff_pathConnectedSpace.2
     (pathConnectedSpace_orientationPreservingSubgroup_circle hm o)).isConnected.isPreconnected
