@@ -65,8 +65,8 @@ def conjugacyClassEquivTuple :
 theorem conjugacyClassEquivTuple_conjugacyClass (ρ : FreeGroup α →* K) :
     conjugacyClassEquivTuple α K ρ.conjugacyClass =
       Quotient.mk (MulAction.orbitRel (ConjAct K) (α → K)) fun a ↦ ρ (of a) := by
-  rw [← quotient_mk_eq_conjugacyClass]
-  rfl
+  rw [← quotient_mk_eq_conjugacyClass, conjugacyClassEquivTuple, Quotient.congr_mk]
+  exact congrArg _ (funext (FreeGroup.lift_symm_apply ρ))
 
 /-- The class of a tuple comes from the homomorphism it defines. -/
 @[simp]
