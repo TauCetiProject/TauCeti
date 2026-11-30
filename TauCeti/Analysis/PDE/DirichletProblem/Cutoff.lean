@@ -98,8 +98,7 @@ theorem aestronglyMeasurable_cutoffData {Omega : Opens (EuclideanSpace ℝ ι)}
 
 /-- **A cutoff of a weak solution, as `f - div G`.** In the setting of
 `TauCeti.PDE.energyFormH1_contDiffSMul_eq_setIntegral`, `η w` solves
-`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = f - div G` against `H¹₀(Ω)` with `f = -⟪∇η, a ∇w⟫` and `G = w a ∇η`, both
-pairings with a test function being integrable. -/
+`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = f - div G` against `H¹₀(Ω)` with `f = -⟪∇η, a ∇w⟫` and `G = w a ∇η`. -/
 theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
