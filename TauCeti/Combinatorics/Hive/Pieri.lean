@@ -357,6 +357,14 @@ def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ 
     (Nat.sub_le n p.x),
     show n - p.x = p.y + p.z by omega]
 
+/-- The difference pattern of the horizontal Pieri hive of `λ ⊆ γ` is the first-column pattern
+of `γ - λ`. -/
+@[simp] theorem toGTPattern_horizontalPieriHive (hle : ∀ i, lam.val i ≤ γ.val i)
+    (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
+    (horizontalPieriHive lam γ hle hgap).toGTPattern =
+      GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i) :=
+  toGTPattern_ofGTPattern ..
+
 /-- The side `A → B` of the horizontal Pieri hive of `λ ⊆ γ` is `λ`. -/
 @[simp] theorem boundary_horizontalPieriHive_zero (hle : ∀ i, lam.val i ≤ γ.val i)
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
