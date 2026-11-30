@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Matrix
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
@@ -111,18 +112,8 @@ theorem measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar
   have hproj (x : ι → ℂ) :
       ‖(toLp 2 (L *ᵥ x) : EuclideanSpace ℂ (Fin d))‖ =
         infDist (toLp 2 x) (U : Set (EuclideanSpace ℂ ι)) := by
-    have heq : toLp 2 (L *ᵥ x) = b.repr (Uᗮ.orthogonalProjectionOnto (toLp 2 x)) := by
-      have hrepr : ⇑(c.toBasis.repr (toLp 2 x)) = x := by
-        ext j
-        rw [c.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-      apply WithLp.ofLp_injective 2
-      rw [WithLp.ofLp_toLp, ← hrepr]
-      exact (LinearMap.toMatrix_mulVec_repr c.toBasis b.toBasis
-        Uᗮ.orthogonalProjectionOnto.toLinearMap (toLp 2 x)).trans
-        (funext (b.coe_toBasis_repr_apply _))
-    rw [heq, LinearIsometryEquiv.norm_map]
-    rw [← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_apply,
-      Uᗮ.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal]
+    simpa only [L, c, EuclideanSpace.basisFun_repr_symm_apply, Submodule.orthogonal_orthogonal]
+      using Uᗮ.norm_toLp_toMatrix_orthogonalProjectionOnto_mulVec c b x
   let f (x : ι → ℂ) := L *ᵥ (x + a)
   have hf : Measurable f := by
     unfold f
