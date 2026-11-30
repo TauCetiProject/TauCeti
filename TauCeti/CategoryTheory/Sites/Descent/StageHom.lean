@@ -21,8 +21,9 @@ For a pseudofunctor to categories and an object in one stage, base change along 
 gives a cocone of Hom weights on the slice over that stage. The pointwise colimit criterion
 uses descent of morphisms and descent of equality at a common later stage.
 
-For a fixed source stage `i`, reindexing this cocone along `TauCeti.underEquivOpOverOp` gives
-the Hom cocone on `Under i`, the row of arrows leaving `i`. Weighting it by one fixed
+For a fixed source stage `i`, reindexing this cocone along the equivalence
+`(Over.opEquivOpUnder i).symm.rightOp : Under i ≌ (Over (op i))ᵒᵖ` gives the Hom cocone on
+`Under i`, the row of arrows leaving `i`. Weighting it by one fixed
 coefficient presheaf gives a cocone of weighted colimits on that row, and it is colimiting
 whenever the row Hom cocone is pointwise colimiting. This fixed-source row is an ingredient
 of the varying-stage section comparison of Lemma 7.18.4 below, not that comparison itself.
@@ -524,7 +525,7 @@ variable (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v₁, u₁}) (D : I ⥤ Cᵒ�
 /-- The fixed-stage Hom diagram indexed by arrows emanating from the stage. -/
 abbrev sourceRowHomDiagram (V : F.obj (.mk (D.obj i))) :
     Under i ⥤ F.obj (.mk (D.obj i)) ⥤ Type v₁ :=
-  (TauCeti.underEquivOpOverOp i).functor ⋙ F.stageHomDiagram (i := op i) D.leftOp V
+  (Over.opEquivOpUnder i).symm.rightOp.functor ⋙ F.stageHomDiagram (i := op i) D.leftOp V
 
 /-- The Hom weight on the row acts on its variable by postcomposition. -/
 @[simp↓]
@@ -536,7 +537,7 @@ theorem sourceRowHomDiagram_obj_map_apply (V : F.obj (.mk (D.obj i))) (a : Under
   -- The under/over equivalence reverses the structure map, and postcomposition by D.leftOp
   -- reverses it back to the base-change arrow D.map a.hom.
   F.presheafHomPostcomp_app_apply V f ((Over.post D.leftOp).op.obj
-    ((TauCeti.underEquivOpOverOp i).functor.obj a)) g
+    ((Over.opEquivOpUnder i).symm.rightOp.functor.obj a)) g
 
 /-- The fixed-source Hom transition pulls back along the right side of the square. -/
 @[simp↓]
@@ -549,14 +550,15 @@ theorem sourceRowHomDiagram_map_app_apply (V : F.obj (.mk (D.obj i))) {a b : Und
         (D.map_under_w_unop f) :=
   -- The reversed comma map has left component f.right.op. Applying D.leftOp therefore
   -- gives the pullback transition D.map f.right.
-  F.stageHomDiagram_map_apply D.leftOp V W ((TauCeti.underEquivOpOverOp i).functor.map f) g
+  F.stageHomDiagram_map_apply D.leftOp V W ((Over.opEquivOpUnder i).symm.rightOp.functor.map f) g
 
 /-- At an arrow leaving the stage, the row's Hom weight is given by base change along it. -/
 def sourceRowHomDiagramObjIso (V : F.obj (.mk (D.obj i))) (a : Under i) :
     (F.sourceRowHomDiagram D V).obj a ≅
       (F.map (D.map a.hom).toLoc).toFunctor ⋙
         coyoneda.obj (op ((F.map (D.map a.hom).toLoc).toFunctor.obj V)) :=
-  F.stageHomDiagramObjIso (i := op i) D.leftOp V ((TauCeti.underEquivOpOverOp i).functor.obj a)
+  F.stageHomDiagramObjIso (i := op i) D.leftOp V
+    ((Over.opEquivOpUnder i).symm.rightOp.functor.obj a)
 
 /-- The row identification sends each morphism to the same morphism in the Hom weight. -/
 @[simp]
@@ -564,8 +566,8 @@ theorem sourceRowHomDiagramObjIso_hom_app_apply (V : F.obj (.mk (D.obj i))) (a :
     (W : F.obj (.mk (D.obj i))) (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
     dsimp% only [Functor.comp_obj, Functor.flip_obj_obj, Functor.op_obj, Over.post_obj,
       Functor.leftOp_obj, Functor.leftOp_map, op_unop, Quiver.Hom.unop_op,
-      TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
-      TauCeti.underEquivOpOverOp_functor_obj_unop_left, yoneda_obj_obj]
+      Equivalence.rightOp_functor_obj, Equivalence.symm_functor, Over.opEquivOpUnder_inverse_obj,
+      Over.mk_hom, Over.mk_left, yoneda_obj_obj]
       (((F.sourceRowHomDiagramObjIso D V a).hom.app W) g = g) :=
   (rfl)
 
@@ -575,8 +577,8 @@ theorem sourceRowHomDiagramObjIso_inv_app_apply (V : F.obj (.mk (D.obj i))) (a :
     (W : F.obj (.mk (D.obj i))) (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
     dsimp% only [Functor.comp_obj, Functor.flip_obj_obj, Functor.op_obj, Over.post_obj,
       Functor.leftOp_obj, Functor.leftOp_map, op_unop, Quiver.Hom.unop_op,
-      TauCeti.underEquivOpOverOp_functor_obj_unop_hom,
-      TauCeti.underEquivOpOverOp_functor_obj_unop_left, yoneda_obj_obj]
+      Equivalence.rightOp_functor_obj, Equivalence.symm_functor, Over.opEquivOpUnder_inverse_obj,
+      Over.mk_hom, Over.mk_left, yoneda_obj_obj]
       (((F.sourceRowHomDiagramObjIso D V a).inv.app W) g = g) :=
   (rfl)
 
@@ -587,7 +589,7 @@ variable (V : F.obj (.mk (D.obj i))) (c : Cocone D)
 /-- The fixed Hom cocone reindexed along the source row. -/
 abbrev sourceRowHomCocone : Cocone (F.sourceRowHomDiagram D V) :=
   (F.stageHomCocone (i := op i) D.leftOp V (coneLeftOpOfCocone c)).whisker
-    (TauCeti.underEquivOpOverOp i).functor
+    (Over.opEquivOpUnder i).symm.rightOp.functor
 
 /-- The source-row Hom cocone pulls back a stage morphism along the cocone leg. -/
 @[simp↓]
@@ -597,15 +599,15 @@ theorem sourceRowHomCocone_ι_app_app_apply (a : Under i) (W : F.obj (.mk (D.obj
       pullHom g (c.ι.app a.right).unop (c.ι.app i).unop (c.ι.app i).unop
         (congrArg Quiver.Hom.unop (c.w a.hom)) (congrArg Quiver.Hom.unop (c.w a.hom)) :=
   F.stageHomComparison_app_apply (i := op i) D.leftOp V (coneLeftOpOfCocone c)
-    ((TauCeti.underEquivOpOverOp i).functor.obj a) W g
+    ((Over.opEquivOpUnder i).symm.rightOp.functor.obj a) W g
 
 /-- If the fixed-stage Hom cocone is colimiting at `W`, so is the source-row Hom cocone, by
-reindexing along `underEquivOpOverOp`. -/
+reindexing along `(Over.opEquivOpUnder i).symm.rightOp`. -/
 def isColimitSourceRowHomCoconeAt (W : F.obj (.mk (D.obj i)))
     (h : IsColimit (((evaluation _ _).obj W).mapCocone
       (F.stageHomCocone (i := op i) D.leftOp V (coneLeftOpOfCocone c)))) :
     IsColimit (((evaluation _ _).obj W).mapCocone (F.sourceRowHomCocone D V c)) :=
-  (Functor.Final.isColimitWhiskerEquiv (TauCeti.underEquivOpOverOp i).functor _).symm h
+  (Functor.Final.isColimitWhiskerEquiv (Over.opEquivOpUnder i).symm.rightOp.functor _).symm h
 
 end HomCocone
 
