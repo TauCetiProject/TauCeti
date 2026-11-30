@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Patching
-import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -157,12 +156,8 @@ theorem
         ‖ω.floerLinearizationAdjoint (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd q x u v R) η z‖ ^ 2 := by
   -- The orbit `x` is `C¹`, as an integral curve of a `C¹` vector field.
-  have hx₁ : ContDiff ℝ 1 x := by
-    have hX : ContDiff ℝ (0 : ℕ∞) (uncurry fun t y ↦
-        ω.hamiltonianVectorField (positiveEndHamiltonian H q t) y) := by
-      exact_mod_cast ω.contDiff_hamiltonianVectorField_uncurry (n := 0)
-        ((contDiff_uncurry_positiveEndHamiltonian (hHs q)).of_le one_le_two)
-    exact contDiff_succ_of_hasDerivAt hX hx
+  have hx₁ : ContDiff ℝ 1 x := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
+    ((contDiff_uncurry_positiveEndHamiltonian (hHs q)).of_le one_le_two) hx
   have hC₁ : 0 ≤ 320 * Real.pi ^ 2 * Cv := by positivity
   -- The far estimate against the weight `|z - c_q|²`, for covector fields beyond `R / 2`.
   have hfar :=
