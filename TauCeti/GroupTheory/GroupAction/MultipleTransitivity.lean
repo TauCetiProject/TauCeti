@@ -80,8 +80,7 @@ theorem is_two_pretransitive_of_card_eq_succ_of_smul_ne
   set O := orbit (Subgroup.zpowers a) y
   have hO : O.ncard = p := by
     rw [← Nat.card_coe_set_eq, natCard_orbit_zpowers,
-      Function.minimalPeriod_eq_prime (by simpa [Function.IsPeriodicPt, Function.IsFixedPt,
-        smul_iterate] using hy) hay]
+      Function.minimalPeriod_eq_prime (isPeriodicPt_smul_iff.mpr hy) hay]
   have hOc := Set.ncard_add_ncard_compl O
   obtain ⟨x, hxO⟩ := Set.nonempty_of_ncard_ne_zero (s := Oᶜ) (by omega)
   have haxO : a • x ∈ Oᶜ := fun h ↦ hxO <| by
