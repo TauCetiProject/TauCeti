@@ -28,9 +28,9 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothEmbedding
 
-universe u
+universe u v
 
-variable {E H G N : Type*} {V M : Type u}
+variable {E H G N : Type*} {V : Type v} {M : Type u}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [TopologicalSpace H] [TopologicalSpace G]
@@ -45,7 +45,7 @@ variable {E H G N : Type*} {V M : Type u}
 /-- The signed radial cover transported by a tubular chart. It has two sheets, and its
 zero slice is exactly the embedded hypersurface. -/
 structure IsCrossingTube {B : Type u} [TopologicalSpace B]
-    (W : B → Type u) [TopologicalSpace (TotalSpace ℝ W)]
+    (W : B → Type v) [TopologicalSpace (TotalSpace ℝ W)]
     [∀ b, NormedAddCommGroup (W b)] [∀ b, InnerProductSpace ℝ (W b)]
     [FiberBundle ℝ W] [VectorBundle ℝ ℝ W]
     {U : TopologicalSpace.Opens N} (Ψ : TotalSpace ℝ W ≃ₜ U) (g : B → N) : Prop where
@@ -60,7 +60,7 @@ structure IsCrossingTube {B : Type u} [TopologicalSpace B]
 
 omit [T2Space N] [SecondCountableTopology N] in
 private theorem crossingTube_properties {B : Type u} [TopologicalSpace B]
-    (W : B → Type u) [TopologicalSpace (TotalSpace ℝ W)]
+    (W : B → Type v) [TopologicalSpace (TotalSpace ℝ W)]
     [∀ b, NormedAddCommGroup (W b)] [∀ b, InnerProductSpace ℝ (W b)]
     [FiberBundle ℝ W] [VectorBundle ℝ ℝ W] [IsContinuousRiemannianBundle ℝ W]
     {U : TopologicalSpace.Opens N} (Ψ : TotalSpace ℝ W ≃ₜ U) (g : B → N)
@@ -111,7 +111,7 @@ theorem exists_crossingTube
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     let hline : Module.finrank ℝ ℝ = Module.finrank ℝ V - Module.finrank ℝ E := by
       rw [hdim, Nat.add_sub_cancel_left, Module.finrank_self]
-    let ν : M → Type u := fun x ↦ f.isImmersion.NormalSpace x hn
+    let ν : M → Type v := fun x ↦ f.isImmersion.NormalSpace x hn
     letI := f.normalSpaceFiberBundle hn hline
     letI := f.normalSpaceVectorBundle hn hline
     letI : RiemannianBundle ν := ⟨f.normalRiemannianMetric hn⟩

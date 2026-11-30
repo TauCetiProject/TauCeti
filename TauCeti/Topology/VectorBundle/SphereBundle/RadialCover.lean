@@ -49,10 +49,10 @@ private def pullbackTotalSpaceHomeomorph {B Y F : Type*} [TopologicalSpace Y]
         Pullback.continuous_fst.congr fun w ↦ (hv w).symm⟩ }
 
 section Radial
-universe u
+universe u v
 
 variable {B : Type u} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (E : B → Type u) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+    (E : B → Type v) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
     [∀ b, InnerProductSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
     [IsContinuousRiemannianBundle F E]
 
@@ -120,25 +120,54 @@ theorem isCoveringMap_sphereBundleRadialMap (hF : finrank ℝ F = 1) :
   have he' : Pullback.fst ∘ e = sphereBundleRadialMap F E := funext he
   rwa [he'] at hl
 
-/-- The radial cover has two points in every fibre, including over zero. -/
+omit [IsContinuousRiemannianBundle F E] in
+/-- Projecting a radial preimage to its unit vector identifies it with a fibre of the
+unit sphere projection. The signed coefficient is the inner product with that unit vector. -/
+def sphereBundleRadialFiberEquiv (hF : finrank ℝ F = 1) (v : TotalSpace F E) :
+    (sphereBundleRadialMap F E ⁻¹' {v}) ≃ (sphereBundleProj F E ⁻¹' {v.proj}) := by
+  let forget (z : sphereBundleRadialMap F E ⁻¹' {v}) :
+      sphereBundleProj F E ⁻¹' {v.proj} := by
+    refine ⟨z.val.1, ?_⟩
+    rw [mem_preimage, mem_singleton_iff, sphereBundleProj_apply]
+    have hz : sphereBundleRadialMap F E z.val = v := mem_singleton_iff.1 z.property
+    change (sphereBundleRadialMap F E z.val).proj = v.proj
+    exact congrArg TotalSpace.proj hz
+  refine Equiv.ofBijective forget ⟨?_, ?_⟩
+  · intro z z' he
+    have hu : z.val.1 = z'.val.1 := congrArg Subtype.val he
+    have hval : sphereBundleRadialMap F E z.val = sphereBundleRadialMap F E z'.val :=
+      (mem_singleton_iff.1 z.property).trans (mem_singleton_iff.1 z'.property).symm
+    rcases z with ⟨⟨u, t⟩, ht⟩
+    rcases z' with ⟨⟨u', t'⟩, ht'⟩
+    change u = u' at hu
+    subst u'
+    have hs : t • u.val.snd = t' • u.val.snd :=
+      TotalSpace.mk_injective u.val.proj hval
+    have hcoef := congrArg (fun w : E u.val.proj ↦ inner ℝ w u.val.snd) hs
+    simp only [real_inner_smul_left, real_inner_self_eq_norm_sq,
+      mem_sphereBundle.1 u.property, one_pow, mul_one] at hcoef
+    exact Subtype.ext (Prod.ext rfl hcoef)
+  · rintro ⟨⟨⟨b, u⟩, hu⟩, hb⟩
+    have he : b = v.proj :=
+      (sphereBundleProj_apply F E ⟨⟨b, u⟩, hu⟩).symm.trans (mem_singleton_iff.1 hb)
+    cases v with
+    | mk b' w =>
+      change b = b' at he
+      subst b'
+      let t := inner ℝ w u
+      let z : sphereBundle F E := ⟨⟨b, u⟩, hu⟩
+      have hz : sphereBundleRadialMap F E (z, t) = ⟨b, w⟩ := by
+        have hu' : ‖u‖ = 1 := mem_sphereBundle.1 hu
+        exact congrArg (TotalSpace.mk b) (VectorBundle.inner_smul_eq_of_finrank_eq_one F hF hu' w)
+      exact ⟨⟨(z, t), mem_singleton_iff.2 hz⟩, rfl⟩
+
+omit [IsContinuousRiemannianBundle F E] in
+/-- There are two signed radial preimages of every vector in a real line bundle, including
+over zero. This count only uses the fibre inner products. -/
 theorem natCard_sphereBundleRadialMap_preimage_singleton (hF : finrank ℝ F = 1)
-    (v : TotalSpace F E) : Nat.card (sphereBundleRadialMap F E ⁻¹' {v}) = 2 := by
-  obtain ⟨e, he⟩ := exists_radialPullbackHomeomorph F E hF
-  let p : sphereBundle F E → B := sphereBundleProj F E
-  let π₁ : Pullback (π F E) p → TotalSpace F E := Pullback.fst
-  let i : (sphereBundleRadialMap F E ⁻¹' {v}) ≃ (π₁ ⁻¹' {v}) :=
-    e.toEquiv.subtypeEquiv fun z ↦ by
-      change sphereBundleRadialMap F E z ∈ ({v} : Set (TotalSpace F E)) ↔
-        (e z).fst ∈ ({v} : Set (TotalSpace F E))
-      rw [he]
-  let j : (π₁ ⁻¹' {v}) ≃ (p ⁻¹' {v.proj}) :=
-    { toFun := fun z ↦ ⟨z.val.snd, z.val.property.symm.trans
-        (congrArg TotalSpace.proj (mem_singleton_iff.1 z.property))⟩
-      invFun := fun z ↦ ⟨⟨(v, z.val), (mem_singleton_iff.1 z.property).symm⟩, rfl⟩
-      left_inv := fun z ↦ Subtype.ext (Subtype.ext
-        (Prod.ext (mem_singleton_iff.1 z.property).symm rfl))
-      right_inv := fun _ ↦ rfl }
-  exact (Nat.card_congr (i.trans j)).trans (natCard_sphereBundleProj_preimage_singleton F E hF _)
+    (v : TotalSpace F E) : Nat.card (sphereBundleRadialMap F E ⁻¹' {v}) = 2 :=
+  (Nat.card_congr (sphereBundleRadialFiberEquiv F E hF v)).trans
+    (natCard_sphereBundleProj_preimage_singleton F E hF _)
 
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
