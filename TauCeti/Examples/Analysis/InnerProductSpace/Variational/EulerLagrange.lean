@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.FormKernel
+import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
@@ -22,10 +23,10 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
   `S_H` the minimum `1` is attained at `e₀`
   (`TauCeti.EulerLagrangeExamples.isMinOn_energy_e_zero`), which satisfies the
   Euler–Lagrange equation `a(e₀, v) = q(e₀) ⟪e₀, v⟫` for every `v`
-  (`TauCeti.EulerLagrangeExamples.form_e_zero_diagOneTwoPair`). The unit vector
+  (`TauCeti.EulerLagrangeExamples.form_diagOneTwoPair_e_zero_eq_mul_inner`). The unit vector
   `u = (1, 1)/√2` (`TauCeti.EulerLagrangeExamples.invSqrtTwoVec`) has `q(u) = 3/2`, is not a
   minimizer, and fails the equation at `e₁`: `a(u, e₁) = 2/√2 ≠ (3/2) ⟪u, e₁⟫ = 3/(2√2)`
-  (`TauCeti.EulerLagrangeExamples.form_invSqrtTwoVec_e_one_ne_diagOneTwoPair`).
+  (`TauCeti.EulerLagrangeExamples.form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner`).
 -/
 
 public section
@@ -36,7 +37,7 @@ open scoped lp InnerProductSpace
 
 namespace TauCeti.EulerLagrangeExamples
 
-open FormKernelExamples
+open FormKernelExamples VariationalExamples
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
@@ -113,18 +114,18 @@ theorem e_zero_mem_unitConstraint : (e₀ : EuclideanSpace 𝕜 (Fin 2)) ∈
 /-- **`e₀` minimizes the energy on `S_H`**: `q(u) = |u₀|² + 2 |u₁|² ≥ ‖u‖² = 1 = q(e₀)`. -/
 theorem isMinOn_energy_e_zero :
     IsMinOn (diagOneTwoPair (𝕜 := 𝕜)).energy ((diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤) e₀ := by
-  intro u hu
+  refine isMinOn_iff.2 fun u hu ↦ ?_
   have h1 := (CompactFormPair.mem_unitConstraint.1 hu).2
   simp only [diagOneTwoPair, idPair_inclusion, ContinuousLinearMap.id_apply] at h1
   have hn := EuclideanSpace.norm_sq_eq u
   rw [Fin.sum_univ_two, h1] at hn
   have he₀ : (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ = 1 := by simp [energy_diagOneTwoPair]
-  rw [Set.mem_ofPred_eq, he₀, energy_diagOneTwoPair]
+  rw [he₀, energy_diagOneTwoPair]
   nlinarith [sq_nonneg ‖u 1‖]
 
 /-- **The Euler–Lagrange equation at `e₀`**: `a(e₀, v) = q(e₀) ⟪e₀, v⟫` for every `v`, including
 the phase-rotated test vectors `I v` used over `ℂ`. -/
-theorem form_e_zero_diagOneTwoPair (v : EuclideanSpace 𝕜 (Fin 2)) :
+theorem form_diagOneTwoPair_e_zero_eq_mul_inner (v : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneTwoPair.form e₀ v = ((diagOneTwoPair (𝕜 := 𝕜)).energy e₀ : 𝕜) *
       ⟪diagOneTwoPair.inclusion e₀, diagOneTwoPair.inclusion v⟫_𝕜 :=
   diagOneTwoPair.form_apply_eq_mul_inner_of_isMinOn e_zero_mem_unitConstraint
@@ -138,7 +139,7 @@ def invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2) :=
 @[simp]
 theorem invSqrtTwoVec_apply (i : Fin 2) :
     (invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2)) i = ((√2)⁻¹ : ℝ) := by
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [invSqrtTwoVec]
 
 /-- Both coordinates of `(1, 1)/√2` have `|1/√2|² = 1/2`. -/
 theorem norm_invSqrtTwoVec_apply_sq (i : Fin 2) :
@@ -168,13 +169,13 @@ theorem not_isMinOn_energy_invSqrtTwoVec :
   intro h
   have h1 : (diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwoVec ≤
       (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ :=
-    h e_zero_mem_unitConstraint
+    isMinOn_iff.1 h _ e_zero_mem_unitConstraint
   rw [energy_invSqrtTwoVec, energy_diagOneTwoPair] at h1
   norm_num at h1
 
 /-- **`(1, 1)/√2` fails the Euler–Lagrange equation at `e₁`**:
 `a((1, 1)/√2, e₁) = 2/√2`, while `q((1, 1)/√2) ⟪(1, 1)/√2, e₁⟫ = 3/(2√2)`. -/
-theorem form_invSqrtTwoVec_e_one_ne_diagOneTwoPair :
+theorem form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner :
     (diagOneTwoPair (𝕜 := 𝕜)).form invSqrtTwoVec e₁ ≠
       ((diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwoVec : 𝕜) *
         ⟪(diagOneTwoPair (𝕜 := 𝕜)).inclusion invSqrtTwoVec,
@@ -188,12 +189,6 @@ theorem form_invSqrtTwoVec_e_one_ne_diagOneTwoPair :
     exact_mod_cast inv_ne_zero (Real.sqrt_ne_zero'.2 two_pos)
   rw [he0, he1]
   intro h
-  apply hs
-  have h2 : ((2 : 𝕜) - 3 / 2) * (((√2)⁻¹ : ℝ) : 𝕜) = 0 := by
-    push_cast at h ⊢
-    linear_combination h
-  rcases mul_eq_zero.1 h2 with h3 | h3
-  · norm_num at h3
-  · exact h3
+  exact hs (by push_cast at h ⊢; linear_combination 2 * h)
 
 end TauCeti.EulerLagrangeExamples
