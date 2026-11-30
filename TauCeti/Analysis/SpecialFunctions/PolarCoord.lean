@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -60,23 +59,23 @@ theorem polarCoord_symm_mem_firstQuadrant_iff {r ψ : ℝ} (hr : 0 < r)
 theorem lintegral_Ioo_cos_mul_sin_comp_two_mul (g : ℝ → ℝ≥0∞) :
     ∫⁻ ψ in Ioo 0 (Real.pi / 2), ENNReal.ofReal (Real.cos ψ * Real.sin ψ) * g (2 * ψ) =
       (4 : ℝ≥0∞)⁻¹ * ∫⁻ β in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin β) * g β := by
-  have hpre : (fun ψ : ℝ ↦ 0 + (2 : ℝ) • ψ) ⁻¹' Ioo 0 Real.pi = Ioo 0 (Real.pi / 2) := by
+  have hpre : (fun ψ : ℝ ↦ 0 + 2 * ψ) ⁻¹' Ioo 0 Real.pi = Ioo 0 (Real.pi / 2) := by
     ext ψ
-    simp only [mem_preimage, zero_add, smul_eq_mul, mem_Ioo]
+    simp only [mem_preimage, zero_add, mem_Ioo]
     exact ⟨fun h ↦ ⟨by linarith, by linarith⟩, fun h ↦ ⟨by linarith, by linarith⟩⟩
   let F : ℝ → ℝ≥0∞ := fun β ↦ ENNReal.ofReal (Real.cos (β / 2) * Real.sin (β / 2)) * g β
-  have hdil := Measure.setLIntegral_comp_add_smul (volume : Measure ℝ) F 0 two_ne_zero
+  have hdil := Measure.setLIntegral_comp_add_mul (volume : Measure ℝ) F 0 two_ne_zero
     (Ioo 0 Real.pi)
-  rw [hpre, Module.finrank_self, pow_one, abs_of_pos (inv_pos.mpr zero_lt_two),
-    ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat] at hdil
+  rw [hpre, abs_two, ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat] at hdil
   have hLHS :
       (∫⁻ ψ in Ioo 0 (Real.pi / 2), ENNReal.ofReal (Real.cos ψ * Real.sin ψ) * g (2 * ψ)) =
-        ∫⁻ ψ in Ioo 0 (Real.pi / 2), F (0 + (2 : ℝ) • ψ) := by
+        ∫⁻ ψ in Ioo 0 (Real.pi / 2), F (0 + 2 * ψ) := by
     refine setLIntegral_congr_fun measurableSet_Ioo fun ψ _ ↦ ?_
     simp [F, mul_div_cancel_left₀ ψ two_ne_zero]
   have hRHS (β : ℝ) : F β = (2 : ℝ≥0∞)⁻¹ * (ENNReal.ofReal (Real.sin β) * g β) := by
-    have h : Real.cos (β / 2) * Real.sin (β / 2) = 2⁻¹ * Real.sin β := by
-      linarith [two_mul_sin_half_mul_cos_half β]
+    have hsin : Real.sin β = 2 * Real.sin (β / 2) * Real.cos (β / 2) := by
+      simpa [mul_div_cancel₀] using Real.sin_two_mul (β / 2)
+    have h : Real.cos (β / 2) * Real.sin (β / 2) = 2⁻¹ * Real.sin β := by linarith
     simp only [F, h, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2⁻¹),
       ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat, mul_assoc]
   rw [hLHS, hdil]

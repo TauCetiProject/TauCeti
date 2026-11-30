@@ -39,7 +39,9 @@ volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`
 time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
 measure (`AddCircle.measurePreserving_translationFlow`). For the
 normalized Haar measure, the Fourier mode `fourier n` has integral `1` for `n = 0` and `0`
-otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+otherwise (`AddCircle.integral_fourier_haarAddCircle`). Lifting real-valued measurable functions to
+`AddCircle T` and viewing them in `ℂ` via `AddCircle.toCircle` is measurable for every period
+`T : ℝ` (`Measurable.addCircle_mk`, `Measurable.coe_toCircle`).
 -/
 
 public section
@@ -50,6 +52,21 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace AddCircle
+
+/-- Lifting a measurable real-valued function to `AddCircle T` is measurable, for every period
+`T : ℝ`. -/
+@[fun_prop]
+theorem _root_.Measurable.addCircle_mk {α : Type*} [MeasurableSpace α] {T : ℝ} {f : α → ℝ}
+    (hf : Measurable f) : Measurable fun x ↦ (f x : AddCircle T) :=
+  AddCircle.measurable_mk'.comp hf
+
+/-- Viewing a measurable `AddCircle T`-valued function on the unit circle `ℂ` via
+`AddCircle.toCircle` is measurable, for every period `T : ℝ`. -/
+@[fun_prop]
+theorem _root_.Measurable.coe_toCircle {α : Type*} [MeasurableSpace α] {T : ℝ}
+    {a : α → AddCircle T} (ha : Measurable a) :
+    Measurable fun x ↦ ((AddCircle.toCircle (a x) : Circle) : ℂ) :=
+  (continuous_subtypeVal.comp AddCircle.continuous_toCircle).measurable.comp ha
 
 /-- Mathlib's translation action of `ℝ` on `AddCircle T` adds the image of `t` in the circle. -/
 @[simp]

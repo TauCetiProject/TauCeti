@@ -87,6 +87,8 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.toComplexMatrix_ofFirstColumn` and `Quaternion.ofFirstColumn_mem_unitary_iff`: the
   matrix with first column `(a, b)` is `!![a, -conj b; b, conj a]`, and its quaternion is a unit
   exactly when `(a, b)` is a unit vector.
+* `Quaternion.sq_norm_toComplexMatrix_apply_zero`: the squared Hermitian norm of the first column
+  of `toComplexMatrix q` equals `‖q‖ ^ 2`.
 * `Quaternion.firstColumnLinearIsometryEquiv_apply` and
   `Quaternion.firstColumnLinearIsometryEquiv_symm_apply`: forward and inverse formulas for
   `Quaternion.firstColumnLinearIsometryEquiv`.
@@ -358,6 +360,13 @@ theorem ofFirstColumn_smul (c : ℂ) (z : Fin 2 → ℂ) :
     ofFirstColumn (c • z) = ofFirstColumn z * (c : ℍ[ℝ]) := by
   ext <;> simp [ofFirstColumn] <;> ring
 
+/-- The squared Hermitian norm of the first column of `toComplexMatrix q` equals `‖q‖ ^ 2`. -/
+theorem sq_norm_toComplexMatrix_apply_zero (q : ℍ[ℝ]) :
+    ‖toComplexMatrix q 0 0‖ ^ 2 + ‖toComplexMatrix q 1 0‖ ^ 2 = ‖q‖ ^ 2 := by
+  have h := congrArg normSq (ofFirstColumn_toComplexMatrix_apply_zero q)
+  rw [normSq_ofFirstColumn, normSq_eq_norm_mul_self] at h
+  simpa [sq] using h
+
 /-- The real-linear isometric equivalence `ℍ[ℝ] ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin 2)` given by reading
 off the first column of `Quaternion.toComplexMatrix`, with inverse `Quaternion.ofFirstColumn`. -/
 noncomputable def firstColumnLinearIsometryEquiv :
@@ -375,12 +384,7 @@ noncomputable def firstColumnLinearIsometryEquiv :
   norm_map' q := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
       Fin.sum_univ_two]
-    dsimp
-    rw [toComplexMatrix_apply]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      Complex.sq_norm, ← Complex.ofReal_neg, Complex.normSq_add_mul_I]
-    rw [sq ‖q‖, ← normSq_eq_norm_mul_self, normSq_def']
-    ring
+    exact sq_norm_toComplexMatrix_apply_zero q
 
 /-- The image of a quaternion under `firstColumnLinearIsometryEquiv` is the first column of its
 complex matrix. -/

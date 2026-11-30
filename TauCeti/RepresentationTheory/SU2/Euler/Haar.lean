@@ -17,7 +17,9 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.RepresentationTheory.SU2.Sphere
 
@@ -189,29 +191,6 @@ private def eulerSpherePt (β : ℝ) (a b : AddCircle (2 * Real.pi)) :
       simp [Real.cos_sq_add_sin_sq, -Complex.ofReal_cos, -Complex.ofReal_sin]⟩
 
 @[fun_prop]
-private theorem measurable_addCircle_mk {α : Type*} [MeasurableSpace α] {f : α → ℝ}
-    (hf : Measurable f) :
-    Measurable fun x ↦ (f x : AddCircle (2 * Real.pi)) :=
-  AddCircle.measurable_mk'.comp hf
-
-@[fun_prop]
-private theorem measurable_toCircle_coe {α : Type*} [MeasurableSpace α]
-    {a : α → AddCircle (2 * Real.pi)} (ha : Measurable a) :
-    Measurable fun x ↦ ((AddCircle.toCircle (a x) : Circle) : ℂ) :=
-  (continuous_subtypeVal.comp AddCircle.continuous_toCircle).measurable.comp ha
-
-@[fun_prop]
-private theorem measurable_vecEmpty {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
-    Measurable fun _ : α ↦ (Matrix.vecEmpty : Fin 0 → β) :=
-  measurable_const
-
-@[fun_prop]
-private theorem measurable_vecCons {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {n : ℕ} {a : α → β} {b : α → Fin n → β} (ha : Measurable a) (hb : Measurable b) :
-    Measurable fun x ↦ Matrix.vecCons (a x) (b x) :=
-  Measurable.of_eval (Fin.cases ha fun i ↦ (measurable_pi_apply i).comp hb)
-
-@[fun_prop]
 private theorem measurable_eulerSpherePt {α : Type*} [MeasurableSpace α]
     {β : α → ℝ} {a b : α → AddCircle (2 * Real.pi)}
     (hβ : Measurable β) (ha : Measurable a) (hb : Measurable b) :
@@ -240,7 +219,6 @@ private theorem eulerSpherePt_euler (α β γ : ℝ) :
   | 0 =>
     simp only [eulerSpherePt, Fin.isValue, AddCircle.toCircle_apply_mk, div_self hp, one_mul,
       Circle.coe_exp, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.of_apply]
-    congr 2; push_cast; ring
   | 1 =>
     simp only [eulerSpherePt, Fin.isValue, AddCircle.toCircle_apply_mk, div_self hp, one_mul,
       Circle.coe_exp, PiLp.toLp_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
@@ -286,7 +264,7 @@ private theorem addCircle_lintegral_euler_change
       AddCircle.lintegral_Ico_add_div
         (fun u : AddCircle (2 * Real.pi) ↦
           G u (u + ((-α + Real.pi : ℝ) : AddCircle (2 * Real.pi))))
-        (-(2 * Real.pi)) α zero_lt_two
+        (-(2 * Real.pi)) α 2
   have hH_meas : Measurable (fun p : ℝ × AddCircle (2 * Real.pi) ↦
       G p.2 (p.2 + ((-p.1 + Real.pi : ℝ) : AddCircle (2 * Real.pi)))) :=
     hG.comp (by

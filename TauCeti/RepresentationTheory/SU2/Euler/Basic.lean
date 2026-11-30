@@ -152,12 +152,13 @@ theorem continuous_euler : Continuous fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.
     (continuous_torusExp.comp ((continuous_snd.comp continuous_snd).div_const 2))
 
 /-- The explicit `2 × 2` complex matrix of `euler α β γ`. -/
+@[simp]
 theorem coe_euler (α β γ : ℝ) :
     (euler α β γ : Matrix (Fin 2) (Fin 2) ℂ) =
-      !![(Real.cos (β / 2) : ℂ) * Complex.exp (Complex.I * ((α + γ) / 2)),
-          (Real.sin (β / 2) : ℂ) * Complex.exp (Complex.I * ((α - γ) / 2));
-        -((Real.sin (β / 2) : ℂ) * Complex.exp (-(Complex.I * ((α - γ) / 2)))),
-          (Real.cos (β / 2) : ℂ) * Complex.exp (-(Complex.I * ((α + γ) / 2)))] := by
+      !![(Real.cos (β / 2) : ℂ) * Complex.exp ((((α + γ) / 2 : ℝ) : ℂ) * Complex.I),
+          (Real.sin (β / 2) : ℂ) * Complex.exp ((((α - γ) / 2 : ℝ) : ℂ) * Complex.I);
+        -((Real.sin (β / 2) : ℂ) * Complex.exp (-((((α - γ) / 2 : ℝ) : ℂ) * Complex.I))),
+          (Real.cos (β / 2) : ℂ) * Complex.exp (-((((α + γ) / 2 : ℝ) : ℂ) * Complex.I))] := by
   rw [euler_def, Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp, coe_eulerMiddle, coe_torusExp]
   have hexp (a b c : ℂ) : Complex.exp a * b * Complex.exp c = b * Complex.exp (a + c) := by
     rw [mul_right_comm, ← Complex.exp_add, mul_comm]
@@ -239,6 +240,7 @@ theorem exists_euler_eq (g : SU2) :
   have hab : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 := by
     simpa [a, b, Complex.sq_norm] using normSq_apply_zero_zero_add_zero_one g
   have ha_le : ‖a‖ ≤ 1 := by nlinarith [sq_nonneg ‖b‖, norm_nonneg a]
+  -- Modulus step: `‖a‖ = cos (β / 2)` and `‖b‖ = sin (β / 2)` for `β = 2 arccos ‖a‖ ∈ [0, π]`.
   let β : ℝ := 2 * Real.arccos ‖a‖
   have hβ_half : β / 2 = Real.arccos ‖a‖ := by ring
   have hcos : Real.cos (β / 2) = ‖a‖ := by
@@ -249,6 +251,7 @@ theorem exists_euler_eq (g : SU2) :
   have hβ_mem : β ∈ Set.Icc 0 Real.pi :=
     ⟨mul_nonneg (by norm_num) (Real.arccos_nonneg _),
       by linarith [Real.arccos_le_pi_div_two.mpr (norm_nonneg a)]⟩
+  -- Phase step: choose `α ∈ [0, 2π)` and `γ = 2δ ∈ [-2π, 2π)` matching `arg a` and `arg b`.
   let u := Circle.exp (Complex.arg a)
   let v := Circle.exp (Complex.arg b)
   have hexp (l : ℝ) (z : Circle) : ∃ x ∈ Set.Ico l (l + 2 * Real.pi), Circle.exp x = z := by
@@ -264,19 +267,13 @@ theorem exists_euler_eq (g : SU2) :
     apply mul_right_cancel (b := u)
     rw [← hpA, ← Circle.exp_add, show (α - 2 * δ) / 2 + (α + 2 * δ) / 2 = α by ring,
       hαphase, hpA, mul_comm]
-  have harg (x : ℝ) (z : ℂ) (hx : Circle.exp x = Circle.exp z.arg) :
-      Complex.exp (Complex.I * (x : ℂ)) = Complex.exp (z.arg * Complex.I) := by
-    rw [mul_comm Complex.I]
-    exact congrArg (fun w : Circle ↦ (w : ℂ)) hx
   refine ⟨α, β, 2 * δ, by simpa only [zero_add] using hα, hβ_mem,
     ⟨by linarith [hδ.1], by linarith [hδ.2]⟩, eq_of_zero_zero_eq_of_zero_one_eq ?_ ?_⟩
   · rw [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_zero, hcos,
-      show (((α : ℂ) + ↑(2 * δ)) / 2) = (((α + 2 * δ) / 2 : ℝ) : ℂ) by push_cast; rfl,
-      harg _ a hpA]
+      ← Circle.coe_exp, hpA, Circle.coe_exp]
     exact Complex.norm_mul_exp_arg_mul_I a
   · rw [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hsin,
-      show (((α : ℂ) - ↑(2 * δ)) / 2) = (((α - 2 * δ) / 2 : ℝ) : ℂ) by push_cast; rfl,
-      harg _ b hpB]
+      ← Circle.coe_exp, hpB, Circle.coe_exp]
     exact Complex.norm_mul_exp_arg_mul_I b
 
 private theorem injOn_euler :
@@ -285,32 +282,32 @@ private theorem injOn_euler :
   obtain ⟨hα, hβ, hγ⟩ := mem_eulerBox.mp hmem
   obtain ⟨hα', hβ', hγ'⟩ := mem_eulerBox.mp hmem'
   have hpi := Real.pi_pos
-  have hcos_pos : 0 < Real.cos (β / 2) := TauCeti.cos_half_pos (by linarith [hβ.1, hpi]) hβ.2
-  have hcos'_pos : 0 < Real.cos (β' / 2) := TauCeti.cos_half_pos (by linarith [hβ'.1, hpi]) hβ'.2
-  have hsin_pos : 0 < Real.sin (β / 2) := TauCeti.sin_half_pos hβ.1 (by linarith [hβ.2, hpi])
+  have hcos_pos : 0 < Real.cos (β / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, hpi], by linarith [hβ.2]⟩
+  have hcos'_pos : 0 < Real.cos (β' / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ'.1, hpi], by linarith [hβ'.2]⟩
+  have hsin_pos : 0 < Real.sin (β / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, hpi])
   have h00 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   have h01 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) h
   simp only [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one] at h00 h01
+  -- Modulus step: `cos (β / 2)` determines `β = β'`.
   have hnorm00 := congrArg norm h00
-  have hnorm_exp (t : ℝ) : ‖Complex.exp (Complex.I * (t : ℂ))‖ = 1 := by
-    rw [mul_comm Complex.I]; exact Complex.norm_exp_ofReal_mul_I t
-  have hcast (a c : ℝ) : ((a : ℂ) + c) / 2 = (((a + c) / 2 : ℝ) : ℂ) := by push_cast; ring
   rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hcos_pos.le,
-    Real.norm_of_nonneg hcos'_pos.le, hcast α γ, hcast α' γ', hnorm_exp, hnorm_exp, mul_one,
-    mul_one] at hnorm00
+    Real.norm_of_nonneg hcos'_pos.le, Complex.norm_exp_ofReal_mul_I, Complex.norm_exp_ofReal_mul_I,
+    mul_one, mul_one] at hnorm00
   have hβ_eq : β = β' := by
     linarith [Real.strictAntiOn_cos.injOn ⟨by linarith [hβ.1], by linarith [hβ.2, hpi]⟩
       ⟨by linarith [hβ'.1], by linarith [hβ'.2, hpi]⟩ hnorm00]
   subst β'
-  have hcircle (t : ℝ) : (Circle.exp t : ℂ) = Complex.exp (Complex.I * ((t : ℝ) : ℂ)) := by
-    rw [Circle.coe_exp, mul_comm Complex.I]
+  -- Phase step: cancel positive moduli and recover `α = α'` from `Ico 0 (2π)`, then `γ = γ'`.
   have hpA : Circle.exp ((α + γ) / 2) = Circle.exp ((α' + γ') / 2) := Circle.coe_injective <| by
-    rw [hcircle, hcircle]; push_cast
-    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hcos_pos.ne') h00
+    simpa only [Circle.coe_exp] using
+      mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hcos_pos.ne') h00
   have hpB : Circle.exp ((α - γ) / 2) = Circle.exp ((α' - γ') / 2) := Circle.coe_injective <| by
-    rw [hcircle, hcircle]; push_cast
-    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hsin_pos.ne') h01
+    simpa only [Circle.coe_exp] using
+      mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hsin_pos.ne') h01
   have hα_eq : α = α' := Circle.exp_injOn_Ico (by simp) hα hα' (by
     rw [← show (α + γ) / 2 + (α - γ) / 2 = α by ring, Circle.exp_add, hpA, hpB,
       ← Circle.exp_add, show (α' + γ') / 2 + (α' - γ') / 2 = α' by ring])
@@ -331,9 +328,9 @@ theorem bijOn_euler :
   · rintro ⟨α, β, γ⟩ hmem
     obtain ⟨-, hβ, -⟩ := mem_eulerBox.mp hmem
     have hcos_ne : Real.cos (β / 2) ≠ 0 :=
-      (TauCeti.cos_half_pos (by linarith [hβ.1, Real.pi_pos]) hβ.2).ne'
+      (Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, Real.pi_pos], by linarith [hβ.2]⟩).ne'
     have hsin_ne : Real.sin (β / 2) ≠ 0 :=
-      (TauCeti.sin_half_pos hβ.1 (by linarith [hβ.2, Real.pi_pos])).ne'
+      (Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, Real.pi_pos])).ne'
     simp only [Set.mem_ofPred_eq, coe_euler, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, ne_eq, mul_eq_zero,
       Complex.ofReal_eq_zero, Complex.exp_ne_zero, or_false, not_or]
@@ -364,8 +361,8 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
   have hcos : Real.cos (β / 2) ^ 2 - Real.sin (β / 2) ^ 2 = Real.cos β := by
     rw [TauCeti.cos_half_sq, TauCeti.sin_half_sq]
     ring
-  have hsin : 2 * Real.sin (β / 2) * Real.cos (β / 2) = Real.sin β :=
-    TauCeti.two_mul_sin_half_mul_cos_half β
+  have hsin : 2 * Real.sin (β / 2) * Real.cos (β / 2) = Real.sin β := by
+    simpa [mul_div_cancel₀] using (Real.sin_two_mul (β / 2)).symm
   have hmat : rotationY (-β) =
       !![Real.cos (β / 2) ^ 2 - Real.sin (β / 2) ^ 2, 0,
           -(2 * Real.sin (β / 2) * Real.cos (β / 2));
@@ -376,18 +373,8 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
   rw [hmat]
   ext i
   fin_cases i <;>
-    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, pauli_apply, Fin.isValue, Matrix.cons_mul,
-      Matrix.vecMul_cons, Matrix.head_cons, Matrix.smul_cons, smul_eq_mul, Matrix.smul_empty,
-      Matrix.tail_cons, mul_neg, Matrix.empty_vecMul, add_zero, Matrix.add_cons,
-      Matrix.empty_add_empty, Matrix.symm_of, neg_smul, neg_cons, Matrix.neg_empty,
-      Matrix.empty_mul, Matrix.coe_rowEquiv, Matrix.row_of, Matrix.mul_apply, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.star_apply,
-      Matrix.cons_val_zero, RCLike.star_def, Fin.sum_univ_two, Complex.conj_ofReal, Complex.add_re,
-      Complex.mul_re, Complex.neg_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
-      Complex.I_re, Complex.I_im, mul_one, sub_self, Complex.add_im, Complex.mul_im, zero_add,
-      zero_mul, Complex.neg_im, neg_zero, Complex.sub_re, Complex.sub_im, zero_sub, neg_neg,
-      Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.mulVec, dotProduct,
-      Real.cos_sq_add_sin_sq, Fin.sum_univ_three, Matrix.cons_val, neg_mul, one_mul]
+    simp [pauli_apply, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
   · ring
   · linear_combination x 1 * hsq
   · ring

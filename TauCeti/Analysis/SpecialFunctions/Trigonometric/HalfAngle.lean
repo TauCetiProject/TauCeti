@@ -18,11 +18,9 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 
 ## Main declarations
 
-* `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`, `TauCeti.two_mul_sin_half_mul_cos_half`: the
-  half-angle identities `cos² (θ/2) = (1 + cos θ)/2`, `sin² (θ/2) = (1 - cos θ)/2`, and
-  `2 sin (θ/2) cos (θ/2) = sin θ`.
-* `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`, `TauCeti.cos_half_pos`,
-  `TauCeti.sin_half_pos`: positivity of `1 ∓ cos θ`, `cos (θ/2)`, and `sin (θ/2)`.
+* `TauCeti.cos_half_sq`, `TauCeti.sin_half_sq`: the half-angle identities
+  `cos² (θ/2) = (1 + cos θ)/2` and `sin² (θ/2) = (1 - cos θ)/2`.
+* `TauCeti.one_sub_cos_pos`, `TauCeti.one_add_cos_pos`: positivity of `1 ∓ cos θ`.
 * `TauCeti.injOn_one_sub_cos_div_one_add_cos`: `θ ↦ (1 - cos θ)/(1 + cos θ)` is injective on
   `[0, π)`.
 * `TauCeti.image_one_sub_cos_div_one_add_cos_Ioo`: it maps `(0, π)` onto `(0, ∞)`.
@@ -44,10 +42,6 @@ theorem sin_half_sq (θ : ℝ) : sin (θ / 2) ^ 2 = (1 - cos θ) / 2 := by
   rw [sin_sq, cos_half_sq]
   ring
 
-/-- The half-angle product identity `2 sin (θ/2) cos (θ/2) = sin θ`. -/
-theorem two_mul_sin_half_mul_cos_half (θ : ℝ) : 2 * sin (θ / 2) * cos (θ / 2) = sin θ := by
-  simpa [mul_div_cancel₀] using (sin_two_mul (θ / 2)).symm
-
 /-- For `θ ∈ (0, 2π)`, `1 - cos θ` is positive. -/
 theorem one_sub_cos_pos {θ : ℝ} (h₀ : 0 < θ) (h₁ : θ < 2 * π) : 0 < 1 - cos θ :=
   sub_pos.2 <| (cos_le_one θ).lt_of_ne fun h ↦
@@ -56,14 +50,6 @@ theorem one_sub_cos_pos {θ : ℝ} (h₀ : 0 < θ) (h₁ : θ < 2 * π) : 0 < 1 
 /-- For `θ ∈ (-π, π)`, `1 + cos θ` is positive. -/
 theorem one_add_cos_pos {θ : ℝ} (h₀ : -π < θ) (h₁ : θ < π) : 0 < 1 + cos θ := by
   simpa [cos_add_pi] using one_sub_cos_pos (θ := θ + π) (by linarith) (by linarith)
-
-/-- For `θ ∈ (-π, π)`, `cos (θ / 2)` is positive. -/
-theorem cos_half_pos {θ : ℝ} (h₀ : -π < θ) (h₁ : θ < π) : 0 < cos (θ / 2) :=
-  cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-
-/-- For `θ ∈ (0, 2π)`, `sin (θ / 2)` is positive. -/
-theorem sin_half_pos {θ : ℝ} (h₀ : 0 < θ) (h₁ : θ < 2 * π) : 0 < sin (θ / 2) :=
-  sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
 
 /-- The map `θ ↦ (1 - cos θ)/(1 + cos θ)` is injective on `[0, π)`. -/
 theorem injOn_one_sub_cos_div_one_add_cos :
