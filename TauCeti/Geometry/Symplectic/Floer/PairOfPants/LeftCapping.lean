@@ -52,7 +52,9 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   output end recentred at `c` lies off the disc `|w - c| ≤ 2`
   (`TauCeti.Floer.two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub`), and the coordinate of
   that end is bounded above on every compact set
-  (`TauCeti.Floer.exists_forall_fst_positiveEndCoord_inf_sub_le`);
+  (`TauCeti.Floer.exists_forall_fst_positiveEndCoord_inf_sub_le`), so a compact subset of `ℂ ∖ {1}`
+  lies below some height of the input end and of the recentred output end
+  (`TauCeti.Floer.exists_forall_notMem_of_isCompact_capped`);
 * off the disc `‖w‖ < 3/2` its member `c` at `w + c` is the pair-of-pants datum at `w`
   (`TauCeti.Floer.cappedExchangePerturbation_add`); in real coordinates, it is the pair-of-pants
   datum on the part `s > 0` of the input end at `1`
@@ -334,6 +336,35 @@ theorem exists_forall_fst_positiveEndCoord_inf_sub_le {K : Set (ℝ × ℝ)} (hK
   -- `M ≤ |M| ≤ 2 exp (2π|M|)`, from `exp x ≥ 1 + x`.
   have h₁ := add_one_le_exp (2 * π * |M|)
   nlinarith [le_abs_self M, abs_nonneg M, two_le_pi]
+
+/-- **A compact subset of the capped surface stays below some height of its ends.** For a compact
+set `K` of the capped surface `ℂ ∖ {1}` and any `c`, there is a positive height `R` such that no
+point of the pair of pants beyond `R` on the input end at `1` lies in `K`, and every point beyond
+`R` on the output end, moved by `c`, lies in `ℂ ∖ {1}` but not in `K`. -/
+theorem exists_forall_notMem_of_isCompact_capped {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    (hKU : K ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1}) (c : ℝ) :
+    ∃ R, 0 < R ∧
+      (∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord one z).1 → z ∉ K) ∧
+      ∀ z : ℝ × ℝ, R ≤ (positiveEndCoord inf z).1 →
+        Complex.equivRealProdCLM.symm (z + (c, 0)) ≠ 1 ∧ z + (c, 0) ∉ K := by
+  -- The coordinate of the input end is continuous on `ℂ ∖ {1}`, so it is bounded on `K`.
+  obtain ⟨N₁, hN₁⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦ (positiveEndCoord one z).1)
+    fun z hz ↦ (continuousAt_fst_positiveEndCoord one
+      (by rw [endCenter_one]; exact hKU hz)).continuousWithinAt
+  -- The coordinate of the output end recentred at `c` is bounded on `K ∪ {1}`.
+  obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := c)
+    (hK.union (isCompact_singleton (x := ((1 : ℝ), (0 : ℝ)))))
+  refine ⟨max (max N₁ N + 1) 1, lt_max_of_lt_right one_pos, fun z _ hR hzK ↦ ?_, fun z hR ↦ ?_⟩
+  · linarith [(Real.le_norm_self _).trans (hN₁ z hzK), le_max_left N₁ N,
+      le_max_left (max N₁ N + 1) 1]
+  -- On the output end, a point beyond the height `N` moved by `c` lies off `K ∪ {1}`.
+  · have hnot : z + (c, 0) ∉ K ∪ {((1 : ℝ), (0 : ℝ))} := fun h ↦ by
+      have := hN _ h
+      rw [add_sub_cancel_right] at this
+      linarith [le_max_right N₁ N, le_max_left (max N₁ N + 1) 1]
+    refine ⟨fun h ↦ hnot (Or.inr ?_), fun h ↦ hnot (Or.inl h)⟩
+    rw [mem_singleton_iff, ← Complex.equivRealProdCLM.symm.injective.eq_iff, h]
+    simp [Complex.ext_iff]
 
 /-- Beyond the height `1` of the end at `0`, points lie in the disc `|w| < 1/4`. -/
 theorem norm_lt_of_one_lt_fst_positiveEndCoord_zero {z : ℝ × ℝ}
