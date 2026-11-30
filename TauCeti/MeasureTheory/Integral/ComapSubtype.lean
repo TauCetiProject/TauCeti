@@ -146,9 +146,9 @@ theorem aestronglyMeasurable_comap_subtypeVal_congr {β : Type*} [TopologicalSpa
 lower Lebesgue integral equals its integral on `(s, μ.comap (↑))`. -/
 theorem lintegral_eq_subtype_comap_of_ae_eq_zero (hs : MeasurableSet s) {f : α → ℝ≥0∞}
     (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    ∫⁻ x, f x ∂μ = ∫⁻ x : s, f x ∂(μ.comap ((↑) : s → α)) := by
-  rw [← lintegral_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero hs hf),
-    lintegral_indicator hs, lintegral_subtype_comap hs]
+    ∫⁻ x, f x ∂μ = ∫⁻ x : s, f x ∂(μ.comap ((↑) : s → α)) :=
+  (setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero hs.nullMeasurableSet hf).symm.trans
+    (lintegral_subtype_comap hs f).symm
 
 /-- Independence of the carrier for the lower Lebesgue integral of `f : α → ℝ≥0∞` vanishing almost
 everywhere outside `s₁` and `s₂`. -/
@@ -199,10 +199,9 @@ theorem memLp_comap_subtypeVal_congr {ε : Type*} [TopologicalSpace ε] [ESemino
 equivalent to integrability on `(s, μ.comap (↑))`. -/
 theorem integrable_iff_comap_subtypeVal_of_ae_eq_zero {ε : Type*} [TopologicalSpace ε]
     [ESeminormedAddMonoid ε] (hs : MeasurableSet s) {f : α → ε} (hf : f =ᵐ[μ.restrict sᶜ] 0) :
-    Integrable f μ ↔ Integrable (fun x : s ↦ f x) (μ.comap ((↑) : s → α)) := by
-  rw [← integrable_congr (indicator_ae_eq_of_restrict_compl_ae_eq_zero hs hf),
-    integrable_indicator_iff hs, integrableOn_iff_comap_subtypeVal hs]
-  rfl
+    Integrable f μ ↔ Integrable (fun x : s ↦ f x) (μ.comap ((↑) : s → α)) :=
+  (integrable_iff_integrableOn_of_ae_restrict_compl_eq_zero hs.nullMeasurableSet hf).trans
+    (integrableOn_iff_comap_subtypeVal hs)
 
 /-- Independence of the carrier for integrability of a function vanishing almost everywhere outside
 `s₁` and `s₂`. -/
