@@ -290,9 +290,14 @@ theorem isIso_fppfHomogeneousQuotientToPointsSheaf_of_forall_exists_smul
           ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))),
         g • x = y) :
     IsIso (fppfHomogeneousQuotientToPointsSheaf H x) := by
-  have : IsNoetherian ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
-    { __ := LocallyOfFiniteType.isLocallyNoetherian
-        ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom }
+  -- `orbit_eq_univ_iff_forall_exists_smul` requires `QuasiCompact` on the orbit map, which
+  -- follows from `IsNoetherian` on the finite-type group scheme over `Spec k`.
+  have : QuasiCompact
+      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left := by
+    have : IsNoetherian ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
+      { __ := LocallyOfFiniteType.isLocallyNoetherian
+          ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom }
+    infer_instance
   exact isIso_fppfHomogeneousQuotientToPointsSheaf H x
     ((orbit_eq_univ_iff_forall_exists_smul _ x).mpr htrans)
 
@@ -395,7 +400,11 @@ theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_forall_exists_smu
     [IsAlgClosed k] [GeometricallyReduced G.hom] [IsReduced X.left]
     (htrans : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
     Sheaf.IsLocallySurjective ((TauCeti.CommAlgCat.pointsSheafFunctor k).map (orbitMap G x)) := by
-  have : IsNoetherian G.left := { __ := LocallyOfFiniteType.isLocallyNoetherian G.hom }
+  -- `orbit_eq_univ_iff_forall_exists_smul` requires `QuasiCompact` on the orbit map, which
+  -- follows from `IsNoetherian` on the compact locally finite-type group scheme `G`.
+  have : QuasiCompact (orbitMap G x).left := by
+    have : IsNoetherian G.left := { __ := LocallyOfFiniteType.isLocallyNoetherian G.hom }
+    infer_instance
   exact isLocallySurjective_pointsSheafFunctor_map_orbitMap_of_orbit_eq_univ G x
     ((orbit_eq_univ_iff_forall_exists_smul G x).mpr htrans)
 

@@ -111,9 +111,9 @@ theorem toProjectiveOrbitPoints_app_apply (m : M) (hm : Module.IsUnimodular k m)
         (SpecMap_toProjectiveOrbit_projectiveOrbitToSpec m hm g.ofConv)) := by
   simp only [toProjectiveOrbitPoints, CommHopfAlgCat.specPointsHomEquiv_apply_app_apply]
   congr 1
-  ext1
-  simp [toProjectiveOrbitOver_left, TauCeti.CommHopfAlgCat.mapMulEquiv_left]
-  rfl
+  refine Over.OverMorphism.ext ?_
+  rw [Over.comp_left, toProjectiveOrbitOver_left, TauCeti.CommHopfAlgCat.mapMulEquiv_left]
+  exact (Over.homMk_left _ _).symm
 
 /-- Two algebra-valued group points have the same orbit point exactly when their matrix
 coefficients at `m` differ by one unit of the value algebra. -/
