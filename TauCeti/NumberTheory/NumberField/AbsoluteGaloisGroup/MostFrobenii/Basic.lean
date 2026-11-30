@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.Topology.Maps.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
 # The filter of most Frobenii
@@ -30,9 +31,10 @@ The filter is first built for any type `D` of data with maps `place : D → P` t
 `frob : D → G` to a topological space (`TauCeti.GaloisRep.mostFrobeniiOf`), where its filter
 properties, the passage from cofinitely many places
 (`TauCeti.GaloisRep.tendsto_place_mostFrobeniiOf`), the transport along an open embedding
-(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`) and the abstract density
+(`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`), and the abstract density
 implication (`Filter.Eventually.dense_of_mostFrobeniiOf`) are proved; the number-field statements
-specialise these.
+specialise these, together with the general topological-group convergence theorem
+`TauCeti.tendsto_of_tendsto_map_nhds`.
 
 Nothing here shows that the filter is proper: without Chebotarev's density theorem it may be `⊥`,
 for instance when there are no Frobenius data at all. Density of the Frobenius elements of a member,
@@ -54,8 +56,10 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
   `mostFrobeniiOf place frob` holds on a dense subset.
 * `TauCeti.GaloisRep.mem_mostFrobenii_iff`: membership in `mostFrobenii F`, unfolded.
 * `TauCeti.GaloisRep.mostFrobeniiAt_le_mostFrobenii`,
-  `TauCeti.GaloisRep.tendsto_frob_mostFrobeniiAt`: most Frobenii at `g` is finer than most
-  Frobenii, and along it the Frobenius element tends to `g`.
+  `TauCeti.GaloisRep.tendsto_frob_mostFrobeniiAt`,
+  `TauCeti.GaloisRep.tendsto_mostFrobeniiAt_of_approx`: most Frobenii at `g` is finer than most
+  Frobenii, along it the Frobenius element tends to `g`, and fiberwise approximations along
+  `mostFrobeniiAt F (j x)` converge when `j` sends neighborhoods of `x` to neighborhoods of `j x`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii`: a property of all but finitely many finite places
   of `F` holds at the place of most Frobenius data.
 * `TauCeti.GaloisRep.eventually_mostFrobenii_of_isOpenEmbedding`: for an open embedding
@@ -68,7 +72,9 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
 * The statements follow the formal proof in the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
   `Lib/GaloisRep/Main/Defs` (`New.FrobeniusDatum`, `New.mostFrobenii`, `New.mostFrobeniiAt`,
-  `New.eventually_mostFrobenii`, `New.eventually_mostFrobenii_of_isOpenEmbedding`).
+  `New.eventually_mostFrobenii`, `New.eventually_mostFrobenii_of_isOpenEmbedding`), and
+  `Lib/GaloisRep/Main/AttachedRepresentations` (`New.GaloisRep.Attached.tendsto_charpoly_coeff`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -220,6 +226,24 @@ theorem tendsto_frob_mostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
     Tendsto FrobeniusDatum.frob (mostFrobeniiAt F g) (𝓝 g) := by
   rw [mostFrobeniiAt_def]
   exact tendsto_comap.mono_left inf_le_right
+
+/-- If `j : H → G_F` maps neighborhoods of `x` to neighborhoods of `j x`, `c : H → α` is continuous
+at `x` into a topological additive group, and `a : FrobeniusDatum F → α` satisfies the fiberwise
+approximation condition along `mostFrobeniiAt F (j x)` (for each neighborhood `U` of `0`,
+eventually `c z - a y ∈ U` for every `z : H` with `j z = y.frob`), then `a` tends to `c x` along
+`mostFrobeniiAt F (j x)`. -/
+theorem tendsto_mostFrobeniiAt_of_approx {H α : Type*} [TopologicalSpace H]
+    [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α]
+    {j : H → Field.absoluteGaloisGroup F} {x : H}
+    (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x)) {c : H → α} (hc : ContinuousAt c x)
+    {a : FrobeniusDatum F → α}
+    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+      ∀ z : H, j z = y.frob → c z - a y ∈ U) :
+    Tendsto a (mostFrobeniiAt F (j x)) (𝓝 (c x)) :=
+  TauCeti.tendsto_of_tendsto_map_nhds
+    ((tendsto_frob_mostFrobeniiAt (j x)).mono_right fun _ hs ↦
+      Filter.mem_of_superset (hj _ (Filter.mem_map.mp hs)) (Set.image_preimage_subset _ _))
+    hc h_approx
 
 /-- A set `X` of Frobenius data contains most Frobenii if and only if every nonempty open
 `V ⊆ G_F` contains a nonempty open `O` such that, for all but finitely many finite places `w`,
