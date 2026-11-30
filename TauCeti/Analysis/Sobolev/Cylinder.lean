@@ -241,6 +241,13 @@ theorem comp_add_right_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
   rw [add_neg_cancel_right, abs_neg] at this
   simpa using hR (s + a) t (by linarith)
 
+/-- A test section multiplied by a `C²` function of `s` is a test section. -/
+theorem smul_comp_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) (hξ : ξ ∈ testSection V) :
+    (fun z : ℝ × ℝ ↦ β z.1 • ξ z) ∈ testSection V := by
+  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
+  exact ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp], R,
+    fun s t hs ↦ by simp [hR s t hs]⟩
+
 /-- **Periodizing a map supported in the open strip.** A `C²` map `ξ` with compact support in the
 open strip `ℝ × (0, 1)`, read through the fractional part `Int.fract` of `t`, is a test section.
 On the open strip it agrees with `ξ` near every point
