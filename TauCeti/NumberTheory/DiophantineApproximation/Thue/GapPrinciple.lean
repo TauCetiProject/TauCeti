@@ -33,7 +33,7 @@ rational solutions `ξ`.
 * `TauCeti.thueC₂_def`: the explicit formula for `C₂`.
 * `TauCeti.thue_gap_principle`: Thue's gap principle with explicit constants, for complex
   algebraic `α`.
-* `TauCeti.thue_gap_principle_explicit_constants`: Evertse's choice of `ε`, height threshold
+* `TauCeti.thue_gap_principle_evertse`: Evertse's choice of `ε`, height threshold
   and gap exponent, using `Algebra.natDenominator` and `thue_gap_principle`.
 * `TauCeti.thue_approximation`: Thue's approximation theorem, for complex algebraic `α`.
 * `TauCeti.thue_approximation_real`: Thue's approximation theorem for real algebraic `α`.
@@ -324,7 +324,7 @@ For `α` of degree `d ≥ 2` and `κ > d / 2 + 1`, take
 `C₂ = thueC₂ α (Algebra.natDenominator α) ε`. If both rationals approximate `α` with
 error at most their height to the power `-κ`, and `H(ξ₁) ≥ max(e, (2 C₂) ^ (2 / (ε d)))`,
 then `H(ξ) ≤ H(ξ₁) ^ (1 + 2 (1 + κ d) / (d ε))`. -/
-theorem thue_gap_principle_explicit_constants {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree)
+theorem thue_gap_principle_evertse {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree)
     {κ : ℝ} (hκ : (minpoly ℚ α).natDegree / 2 + 1 < κ)
     {ξ₁ ξ : ℚ} (h₁ : ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ))
     (hC : max (exp 1) ((2 * thueC₂ α (Algebra.natDenominator α)
@@ -348,7 +348,6 @@ theorem thue_gap_principle_explicit_constants {α : ℂ} (hd : 2 ≤ (minpoly �
       ((2 * κ + 2) * (minpoly ℚ α).natDegree) :=
     div_pos (by linarith) (mul_pos (by linarith) (by linarith))
   rw [mul_comm ((minpoly ℚ α).natDegree : ℝ)]
-  rw [thueC₂_def] at hC
   exact thue_gap_principle hd hκ hb hbα hε le_rfl h₁ ((le_max_right _ _).trans hC) h
 
 /-- **Thue's approximation theorem**, for complex `α`. Let `α` be a complex algebraic number of
@@ -361,7 +360,7 @@ theorem thue_approximation {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree) {�
   obtain ⟨C, lam, hgap⟩ : ∃ C lam : ℝ, ∀ ξ₁ ξ : ℚ, ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ) →
       C ≤ mulHeight₁ ξ₁ → ‖(ξ : ℂ) - α‖ ≤ mulHeight₁ ξ ^ (-κ) →
         mulHeight₁ ξ ≤ mulHeight₁ ξ₁ ^ lam :=
-    ⟨_, _, fun _ _ ↦ thue_gap_principle_explicit_constants hd hκ⟩
+    ⟨_, _, fun _ _ ↦ thue_gap_principle_evertse hd hκ⟩
   by_cases h : ∃ ξ₁ : ℚ, ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ) ∧ C ≤ mulHeight₁ ξ₁
   · -- One solution of height at least `C` bounds the heights of all others.
     obtain ⟨ξ₁, h₁, hC⟩ := h
