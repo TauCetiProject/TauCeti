@@ -48,9 +48,10 @@ the real chart of a map injective on a set, on the corresponding set
 of its image (`TauCeti.Complex.image_realChart_preimage`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
-`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`). In real coordinates, every part
-`‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as large as desired
-(`TauCeti.exists_le_exp_lt_norm_subset`).
+`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
+is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
+coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
+large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
 -/
 
 public section
@@ -106,6 +107,15 @@ theorem det_fderiv_realChart {f : ℂ → ℂ} {f' : ℂ} {w : ℝ × ℝ}
     (fderiv ℝ (realChart f) w).det = Complex.normSq f' := by
   rw [(hasFDerivAt_realChart hf).fderiv]
   simp [ContinuousLinearMap.det, LinearMap.det_restrictScalars, Algebra.norm_complex_apply]
+
+/-- In real coordinates, the derivative of a map with complex derivative `f'` along `(1, 0)` is
+`(Re f', Im f')`, whose squared norm `|f'|²` is the Jacobian determinant. -/
+theorem sq_add_sq_fderiv_realChart {f : ℂ → ℂ} {f' : ℂ} {w : ℝ × ℝ}
+    (hf : HasDerivAt f f' (Complex.equivRealProdCLM.symm w)) :
+    (fderiv ℝ (realChart f) w (1, 0)).1 ^ 2 + (fderiv ℝ (realChart f) w (1, 0)).2 ^ 2 =
+      (fderiv ℝ (realChart f) w).det := by
+  rw [fderiv_realChart_apply hf, det_fderiv_realChart hf, Complex.normSq_apply]
+  simp [sq]
 
 /-- In real coordinates, the Jacobian determinant of a map with a complex derivative is
 nonnegative. -/
@@ -250,6 +260,12 @@ theorem realChart_injective {f : ℂ → ℂ} (hf : Function.Injective f) :
 /-- In real coordinates, subtracting `(c, 0)` is subtracting the real number `c`. -/
 theorem equivRealProdCLM_symm_sub_prodMk_zero (z : ℝ × ℝ) (c : ℝ) :
     Complex.equivRealProdCLM.symm (z - (c, 0)) = Complex.equivRealProdCLM.symm z - c := by
+  apply Complex.ext <;> simp
+
+/-- In real coordinates, `z ↦ (c, 0) - z` is the point reflection `w ↦ c - w` through the real
+number `c`. -/
+theorem equivRealProdCLM_symm_prodMk_zero_sub (c : ℝ) (z : ℝ × ℝ) :
+    Complex.equivRealProdCLM.symm ((c, 0) - z) = c - Complex.equivRealProdCLM.symm z := by
   apply Complex.ext <;> simp
 
 /-- In real coordinates, adding `(c, 0)` is adding the real number `c`. -/

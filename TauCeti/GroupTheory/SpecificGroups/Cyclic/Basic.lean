@@ -14,7 +14,8 @@ For `n ≠ 0`, this file gives the standard computable enumeration of
 `Multiplicative (ZMod n)`, transported from the additive group `ZMod n`.
 It also records that `Multiplicative.ofAdd 1` generates `Multiplicative ℤ` and has infinite order,
 that the `n`-th powers of `Multiplicative ℤ` are the multiples of `n`, that an element corresponding
-to `1` under an equivalence with `Multiplicative ℤ` generates its group, and reindexes finite sums
+to `1` under an equivalence with `Multiplicative ℤ` generates its group (and, more precisely, which
+elements generate it or have finite order), and reindexes finite sums
 by the powers of a generator.
 
 ## Main definitions
@@ -29,7 +30,17 @@ by the powers of a generator.
 * `Int.mem_range_zpowGroupHom_iff`: `x` is an `n`-th power in `Multiplicative ℤ` iff `n ∣ x.toAdd`.
 * `MulEquiv.zpowers_eq_top_of_apply_eq_ofAdd_one`: an element sent to `1` by an equivalence with
   `Multiplicative ℤ` generates its group.
+* `MulEquiv.zpowers_eq_top_iff_isUnit_toAdd`: under such an equivalence, an element generates its
+  group iff it is sent to `±1`.
+* `MulEquiv.isOfFinOrder_iff_toAdd_eq_zero`: under such an equivalence, an element has finite order
+  iff it is sent to `0`.
 * `TauCeti.sum_range_orderOf_eq_sum`: summing over powers of a generator enumerates a finite group.
+* `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
+  element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
+  and an element `g : G` with `f g = y`.
+* `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
+  commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
+  elements.
 
 ## References
 
@@ -89,4 +100,72 @@ theorem _root_.MulEquiv.zpowers_eq_top_of_apply_eq_ofAdd_one {G : Type*} [Group 
   (Subgroup.eq_top_iff' _).mpr fun y => ⟨(e y).toAdd,
     e.injective (by simp [hg, ← ofAdd_zsmul])⟩
 
+/-- Under a group equivalence `e` with `Multiplicative ℤ`, an element generates its group
+exactly when `e` sends it to a unit `±1` of `ℤ`. -/
+theorem _root_.MulEquiv.zpowers_eq_top_iff_isUnit_toAdd {G : Type*} [Group G]
+    (e : G ≃* Multiplicative ℤ) (g : G) :
+    Subgroup.zpowers g = ⊤ ↔ IsUnit (e g).toAdd := by
+  refine ⟨fun h ↦ ?_, fun hu ↦ ?_⟩
+  · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp
+      (h ▸ Subgroup.mem_top (e.symm (Multiplicative.ofAdd 1)))
+    rw [e.eq_symm_apply, map_zpow, ← ofAdd_toAdd (e g), ← ofAdd_zsmul,
+      EmbeddingLike.apply_eq_iff_eq, smul_eq_mul] at hk
+    exact .of_mul_eq_one_right _ hk
+  rcases Int.isUnit_iff.mp hu with hu | hu
+  · exact e.zpowers_eq_top_of_apply_eq_ofAdd_one (by rw [← hu, ofAdd_toAdd])
+  · rw [← Subgroup.zpowers_inv]
+    exact e.zpowers_eq_top_of_apply_eq_ofAdd_one
+      (by rw [map_inv, ← ofAdd_toAdd (e g), hu, ofAdd_neg, inv_inv])
+
+/-- Under a group equivalence `e` with `Multiplicative ℤ`, an element has finite order exactly
+when `e` sends it to `0 : ℤ`. -/
+theorem _root_.MulEquiv.isOfFinOrder_iff_toAdd_eq_zero {G : Type*} [Group G]
+    (e : G ≃* Multiplicative ℤ) {g : G} : IsOfFinOrder g ↔ (e g).toAdd = 0 := by
+  rw [← e.injective.isOfFinOrder_iff (f := e.toMonoidHom), isOfFinOrder_iff_eq_one,
+    MulEquiv.coe_toMonoidHom, toAdd_eq_zero]
+
 end TauCeti
+
+namespace IsCyclic
+
+/-- If `G` is cyclic and `y : M` has order dividing `Nat.card G`, then there exist a group
+homomorphism `f : G →* M` and an element `g : G` with `f g = y`. -/
+theorem exists_monoidHom_apply_eq_of_orderOf_dvd_natCard {G M : Type*} [Group G] [IsCyclic G]
+    [Group M] {y : M} (hy : orderOf y ∣ Nat.card G) :
+    ∃ (f : G →* M) (g : G), f g = y := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_zpow_surjective (G := G)
+  have hgen (x : G) : x ∈ Subgroup.zpowers g := Subgroup.mem_zpowers_iff.mpr (hg x)
+  have hord : orderOf y ∣ orderOf g := by
+    rwa [orderOf_eq_card_of_forall_mem_zpowers hgen]
+  exact ⟨monoidHomOfForallMemZpowers hgen hord, g,
+    monoidHomOfForallMemZpowers_apply_gen hgen hord⟩
+
+end IsCyclic
+
+namespace Subgroup
+
+/-- **Torsion through a cyclic quotient.** Let `T` be a subgroup of a finite commutative group `G`
+with `G ⧸ T` cyclic. A subgroup `H` all of whose elements satisfy `x ^ e = 1`, with `e > 0`, has at
+most `Nat.card T * e` elements: the kernel of `H → G ⧸ T` lies in `T`, and its image lies in the
+`e`-torsion of the cyclic group `G ⧸ T`, which has at most `e` elements. -/
+theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite G]
+    {T H : Subgroup G} [IsCyclic (G ⧸ T)] {e : ℕ} (he : 0 < e) (hH : ∀ x ∈ H, x ^ e = 1) :
+    Nat.card H ≤ Nat.card T * e := by
+  let f := (QuotientGroup.mk' T).comp H.subtype
+  have hker : Nat.card f.ker ≤ Nat.card T := by
+    refine Nat.card_le_card_of_injective (fun x : f.ker ↦ (⟨x.val.val, ?_⟩ : T)) ?_
+    · simpa only [f, MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
+        QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] using x.property
+    · intro x y hxy
+      exact Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.val) hxy))
+  have hrange : Nat.card f.range ≤ e := by
+    have hle : f.range ≤ (powMonoidHom (α := G ⧸ T) e).ker := by
+      rintro _ ⟨x, rfl⟩
+      have hx : (x : G) ^ e = 1 := hH x x.property
+      simp only [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, f, MonoidHom.comp_apply,
+        Subgroup.coe_subtype, hx, map_one]
+    exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
+      ((IsCyclic.card_powMonoidHom_ker (G ⧸ T) e).trans_le (Nat.gcd_le_right _ he))
+  exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
+
+end Subgroup
