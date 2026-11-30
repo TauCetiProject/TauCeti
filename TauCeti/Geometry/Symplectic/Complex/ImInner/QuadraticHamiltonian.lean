@@ -84,8 +84,6 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   `-n (⌊a / π⌋ + ⌈a / π⌉)`.
 * `TauCeti.conleyZehnderIndex_eq_of_toMatrix_fderiv_timeDependentHamiltonianFlow_mul_norm_sq`:
   in the coordinates of `ℂⁿ` it is `n (⌊a / π⌋ + ⌈a / π⌉)`.
-* `TauCeti.ceil_div_two_div_pi`, `TauCeti.mem_Ioo_floor_div_two_pi`: a rate `c ∉ 2π ℤ` lies
-  strictly inside the window `(2π ⌊c / 2π⌋, 2π (⌊c / 2π⌋ + 1))`.
 
 ## References
 
@@ -364,45 +362,6 @@ theorem orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo {a : ℝ} {k : ℤ}
   rw [orbitConleyZehnderIndex_mul_norm_sq, hfloor, hceil]
   push_cast
   ring
-
-/-! ### Non-resonant rates
-
-The origin of `(c / 2) ‖z‖²` is nondegenerate when the rate `c` is not a multiple of `2π`. Such a
-rate lies strictly inside one window `(2π k, 2π (k + 1))`. -/
-
-/-- The rate `π` is not a multiple of `2π`. -/
-theorem pi_ne_two_pi_mul (k : ℤ) : Real.pi ≠ 2 * Real.pi * k := fun h ↦ by
-  have h₁ : (1 : ℝ) = 2 * k := mul_left_cancel₀ Real.pi_ne_zero (by linarith)
-  have h₂ : (1 : ℤ) = 2 * k := by exact_mod_cast h₁
-  omega
-
-/-- For a rate `c` that is not a multiple of `2π`, `c / 2π` is not an integer, so its ceiling is
-its floor plus one. -/
-theorem ceil_div_two_div_pi {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * Real.pi * k) :
-    ⌈c / 2 / Real.pi⌉ = ⌊c / (2 * Real.pi)⌋ + 1 := by
-  rw [div_div, Int.ceil_eq_floor_add_one_iff_notMem]
-  rintro ⟨k, hk⟩
-  exact hc k (by rw [hk]; field_simp)
-
-/-- A rate `c` that is not a multiple of `2π` lies strictly between `2π ⌊c / 2π⌋` and
-`2π (⌊c / 2π⌋ + 1)`. -/
-theorem mem_Ioo_floor_div_two_pi {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * Real.pi * k) :
-    c ∈ Set.Ioo (2 * Real.pi * ⌊c / (2 * Real.pi)⌋) (2 * Real.pi * (⌊c / (2 * Real.pi)⌋ + 1)) := by
-  have h2π : 0 < 2 * Real.pi := by positivity
-  refine ⟨lt_of_le_of_ne ?_ (hc _).symm, ?_⟩
-  · rw [← le_div_iff₀' h2π]
-    exact Int.floor_le _
-  · rw [← div_lt_iff₀' h2π]
-    exact Int.lt_floor_add_one _
-
-/-- A rate `c` that is not a multiple of `2π`, with `⌊c / 2π⌋ ∈ {k - 1, k}`, satisfies
-`|c - 2π k| < 2π`. -/
-theorem abs_sub_two_pi_mul_lt {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * Real.pi * k) {k : ℤ}
-    (hk : ⌊c / (2 * Real.pi)⌋ = k ∨ ⌊c / (2 * Real.pi)⌋ = k - 1) :
-    |c - 2 * Real.pi * k| < 2 * Real.pi := by
-  obtain ⟨h₁, h₂⟩ := mem_Ioo_floor_div_two_pi hc
-  rw [abs_sub_lt_iff]
-  rcases hk with hk | hk <;> rw [hk] at h₁ h₂ <;> push_cast at h₁ h₂ <;> constructor <;> linarith
 
 /-- **The index of the origin in the coordinates of `ℂⁿ`.** Let `e` be an orthonormal basis of a
 complex inner product space indexed by `ι`, and read the linearized evolutions of `a ‖z‖²` at the
