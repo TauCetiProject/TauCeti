@@ -32,8 +32,10 @@ The notion does not depend on the bump function (`Distribution.IsLocallyMemBesov
 it can be tested with a single cutoff equal to one near `x`
 (`Distribution.isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered`), or merely not vanishing
 at `x` (`Distribution.isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered`), since
-smooth multipliers preserve the Besov spaces (`TemperedDistribution.MemBesov.smulLeftCLM`). If
-`T` is `B^s_{p,q}` near every point of the support of a test function `ψ`, then `ψ T ∈ B^s_{p,q}`
+smooth multipliers preserve the Besov spaces (`TemperedDistribution.MemBesov.smulLeftCLM`); so a
+smooth multiple `g T` with `g x ≠ 0` is `B^s_{p,q}` near `x` exactly when `T` is
+(`Distribution.isLocallyMemBesovAt_smulLeftCLM_iff`). If `T` is `B^s_{p,q}` near every point of
+the support of a test function `ψ`, then `ψ T ∈ B^s_{p,q}`
 (`Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt`). The notion is local: it
 is unchanged by restricting `T` to a smaller open set containing `x`
 (`Distribution.isLocallyMemBesovAt_restrictCLM_iff`), every distribution is `B^s_{p,q}` near the
@@ -209,6 +211,18 @@ theorem isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered [Fact (1 
       ∃ χ : 𝓓(Ω, ℂ), χ x ≠ 0 ∧ (T.cutoffTempered χ).MemBesov φ s p q :=
   exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero (P := (·.MemBesov φ s p q))
     fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ
+
+/-- A smooth multiple `g T` with `g x ≠ 0` is `B^s_{p,q}` near `x` exactly when `T` is. -/
+theorem isLocallyMemBesovAt_smulLeftCLM_iff [Fact (1 ≤ q)] {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
+    (hgx : g x ≠ 0) :
+    (Distribution.smulLeftCLM hg T).IsLocallyMemBesovAt φ s p q x ↔
+      T.IsLocallyMemBesovAt φ s p q x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
+  -- `χ (g T) = (g χ) T`, and `g χ` does not vanish at `x` when `χ` does not.
+  obtain ⟨χ, hχx, hχ⟩ := isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered.1 h
+  rw [cutoffTempered_smulLeftCLM] at hχ
+  exact isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered.2
+    ⟨_, by simpa [TestFunction.smulLeftCLM_apply] using ⟨hgx, hχx⟩, hχ⟩
 
 /-- A tempered distribution in `B^s_{p,q}` is `B^s_{p,q}` near every point, as a distribution on
 `Ω`. -/

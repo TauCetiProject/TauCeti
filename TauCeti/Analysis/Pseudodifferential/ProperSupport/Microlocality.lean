@@ -117,6 +117,9 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `WF(Op(a) T) ⊆ WF(T)` for every distribution `T`.
 * `TauCeti.Symbol.singularSupport_quantizeDistribution_subset`: **pseudolocality**,
   `singsupp (Op(a) T) ⊆ singsupp T`.
+* `TauCeti.Symbol.smul_add_apply_eq_re_quantizeTestFunctionCLM`: the transpose
+  `φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` is the average of `Op(a*) T` and of the
+  conjugate of `Op(a*)` applied to the conjugate of `T`.
 * `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt`:
   for a distribution `T`, the transpose `φ ↦ T (Re (Op(a) φ))` is a distribution which is
   microlocally smooth wherever `T` is. This is how operators between bundles act on the components
@@ -408,7 +411,7 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
 `φ ↦ T (Re (Op(a) φ))` is the average of the quantization on distributions of the adjoint symbol
 applied to `T` (`TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`) and of the conjugate of
 the same quantization applied to the conjugate of `T`. -/
-private theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKernel R)
+theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKernel R)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
     ((2⁻¹ : ℂ) • (quantizeDistribution (ha.properAdjoint (lt_add_one R)) T +
       mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap

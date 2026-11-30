@@ -10,6 +10,10 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothin
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.ChangeOfVariables
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.Smoothness
+import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
@@ -47,6 +51,15 @@ On the Sobolev scale the transpose loses at most the order `m` of `P`, for every
   `WF_{s - m}(T ∘ P) ⊆ WF_s(T)`;
 * `TauCeti.BundleTest.sobolevSingularSupport_sectionPseudodifferentialDualCLM_subset`: the
   `H^{s - m}` singular support of `T ∘ P` lies in the `H^s` singular support of `T`.
+
+On the Besov scale `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, which for `p = q = ∞` is the Hölder–Zygmund
+scale `𝒞^s`, the transpose also loses at most `m` orders, near each point:
+
+* `TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`: if `T` is
+  `B^{s + m}_{p,q}` near `x`, then `T ∘ P` is `B^s_{p,q}` near `x`;
+* `TauCeti.SquareChartPartition.MemBesov.sectionPseudodifferentialDualCLM`: on a compact manifold,
+  `T ∘ P` lies in the Besov space `B^s_{p,q}` of `E`, defined through a square chart partition,
+  when `T` lies in `B^{s + m}_{p,q}` of `F`.
 
 For differential operators, which are local, this is
 `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`. A pseudodifferential operator is not
@@ -86,6 +99,13 @@ For `Pr = Qr = C^∞` these are the Euclidean statements above; for `Pr = H^s` a
 the first is
 `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt`,
 and the second follows since smooth distributions are `H^{s - m}`.
+Local regularity is the case of a notion that ignores the covector
+(`TauCeti.BundleTest.isMicrolocallyAt_iff_isLocallyAt`): for `Pr = B^{s + m}_{p,q}` and
+`Qr = B^s_{p,q}` near a point the first is
+`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`, and
+the second follows since smooth distributions are locally in every Besov space
+(`Distribution.isLocallyMemBesovAt_of_notMem_singularSupport`). Reading local regularity at a
+covector needs a nonzero covector, so these statements assume `n ≠ 0`.
 
 ## References
 
@@ -93,7 +113,8 @@ and the second follows since smooth distributions are `H^{s - m}`.
   (pseudodifferential operators on manifolds and between sections of vector bundles, and the wave
   front sets of their values).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I,
-  Proposition 7.3 and §8.
+  Proposition 7.3, (3.32)–(3.34) (the Zygmund spaces) and §8.
+* H. Triebel, *Theory of Function Spaces II*, Birkhäuser, 1992, §7.2 (Besov spaces on manifolds).
 -/
 
 public section
@@ -101,7 +122,7 @@ public section
 noncomputable section
 
 open Bundle Set Filter Function TopologicalSpace ContMDiffSection Complex InnerProductSpace
-open scoped ContDiff Manifold Distributions SchwartzMap CompactConvergenceCLM Topology
+open scoped ContDiff Manifold Distributions SchwartzMap CompactConvergenceCLM Topology ENNReal
 
 namespace TauCeti
 
@@ -585,6 +606,64 @@ theorem sobolevSingularSupport_sectionPseudodifferentialDualCLM_subset [SigmaCom
   rw [← proj_image_sobolevWaveFrontSet, ← proj_image_sobolevWaveFrontSet]
   exact image_mono (sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset hP s T)
 
+/-! ### The order shift of local Besov regularity -/
+
+section Besov
+
+variable {φ : ContDiffBump (0 : CoordinateSpace n)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+  [Fact (1 ≤ q)]
+
+/-- **Pseudodifferential operators between bundles on the Besov scale** (Taylor, Lecture I,
+(3.32)–(3.34), and §8). If a functional `T` on the bundle tests of `F` is `B^{s + m}_{p,q}` near
+`x`, then its transpose `T ∘ P` by a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
+order `m` is `B^s_{p,q}` near `x`, for every real `s` and all `1 ≤ p, q ≤ ∞`. For `p = q = ∞` this
+is the order shift on the local Hölder–Zygmund scale `𝒞^s`. No regularity of `T` away from `x` is
+needed. -/
+theorem IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M] [NeZero n]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    (h : IsLocallyMemBesovAt φ (s + m) p q T x) :
+    IsLocallyMemBesovAt φ s p q (sectionPseudodifferentialDualCLM P hP T) x := by
+  -- Local Besov regularity is a notion of microlocal regularity ignoring the covector, so the
+  -- chart argument applies at any nonzero covector at `x`.
+  obtain ⟨v, hv⟩ := exists_ne (0 : CoordinateSpace n)
+  let ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ := innerSL ℝ v
+  have hξ : ξ ≠ 0 :=
+    norm_ne_zero_iff.1 ((innerSL_apply_norm (𝕜 := ℝ) v).trans_ne (norm_ne_zero_iff.2 hv))
+  rw [isLocallyMemBesovAt_def, ← isMicrolocallyAt_iff_isLocallyAt (ξ := ξ)] at h ⊢
+  exact IsMicrolocallyAt.sectionPseudodifferentialDualCLM
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt φ p q (s + m))
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt φ p q s)
+    (fun _ ha S ↦
+      let ⟨D, hD, hDs⟩ :=
+        Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt
+          (φ := φ) (p := p) (q := q) ha S
+      -- For a smoothing symbol, the transpose is smooth, hence locally Besov.
+      ⟨D, hD, fun y _ _ h ↦ h.elim (hDs s y) fun has ↦
+        Distribution.isLocallyMemBesovAt_of_singularSupport_eq_empty (by
+          rw [← Distribution.fst_image_waveFrontSet,
+            Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM ha has hD,
+            image_empty]) trivial⟩)
+    hP hξ (.inl h)
+
+end Besov
+
 end BundleTest
+
+/-- **Pseudodifferential operators between bundles on the Besov spaces of a compact manifold.** Let
+`A` and `B` be square chart partitions of `F` and `E`. If a functional `T` on the bundle tests of
+`F` is `B^{s + m}_{p,q}` with respect to `A`, then its transpose `T ∘ P` by a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is `B^s_{p,q}` with respect to `B`, for
+every real `s` and all `1 ≤ p, q ≤ ∞`. For `p = q = ∞` these are the Hölder–Zygmund spaces `𝒞^s`. -/
+theorem SquareChartPartition.MemBesov.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
+    [NeZero n] {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F}
+    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {φ : ContDiffBump (0 : CoordinateSpace n)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} (h : A.MemBesov φ (s + m) p q T) :
+    B.MemBesov φ s p q (BundleTest.sectionPseudodifferentialDualCLM P hP T) :=
+  (B.memBesov_iff_forall_isLocallyMemBesovAt φ).2 fun x ↦
+    ((A.memBesov_iff_forall_isLocallyMemBesovAt φ).1 h x).sectionPseudodifferentialDualCLM hP
 
 end TauCeti

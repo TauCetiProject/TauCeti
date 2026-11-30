@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.LocalRegularity
+public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfVariables
@@ -51,6 +52,9 @@ follows as for any such notion, by pulling back along `e⁻¹`.
   `Distribution.isInvariantLocalRegularity_isLocallyMemBesovAt`: being `B^s_{p,q}` near a point
   is a notion of local regularity (`Distribution.IsLocalRegularity`), invariant for `1 ≤ q`
   (`Distribution.IsInvariantLocalRegularity`).
+* `Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt`: read as a condition on a
+  point and a covector that ignores the covector, it is also an invariant notion of microlocal
+  regularity (`Distribution.IsInvariantMicrolocalRegularity`), for `1 ≤ q`.
 
 ## References
 
@@ -117,5 +121,23 @@ theorem isLocallyMemBesovAt_compCLMOfOpenPartialHomeomorph_iff {s : ℝ} {T : �
     (compCLMOfOpenPartialHomeomorph e he he' hU hUΩ T).IsLocallyMemBesovAt φ s p q x ↔
       T.IsLocallyMemBesovAt φ s p q (e x) :=
   (isInvariantLocalRegularity_isLocallyMemBesovAt φ p q s).compCLMOfOpenPartialHomeomorph_iff hx
+
+variable (φ p q) in
+/-- For `1 ≤ q`, being `B^s_{p,q}` near a point, read as a condition on a point and a covector
+that ignores the covector, is an invariant notion of microlocal regularity. So local Besov
+regularity can be transported by the constructions stated for invariant notions of microlocal
+regularity, for instance through the components of a functional on bundle tests in charts. -/
+theorem isInvariantMicrolocalRegularity_isLocallyMemBesovAt (s : ℝ) :
+    IsInvariantMicrolocalRegularity
+      fun (_ : Opens E) T x (_ : E) ↦ T.IsLocallyMemBesovAt φ s p q x where
+  isOpen_setOf _ T := (isOpen_setOf_isLocallyMemBesovAt φ s p q T).preimage continuous_fst
+  zero hx _ := isLocallyMemBesovAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+  smul_covector _ hT := hT
+  smulLeftCLM hg hT := hT.smulLeftCLM hg
+  smulLeftCLM_iff hg hgx := isLocallyMemBesovAt_smulLeftCLM_iff hg hgx
+  restrictCLM_iff h _ _ hx _ := isLocallyMemBesovAt_restrictCLM_iff h hx
+  compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ _ hx hT := hT.compCLMOfOpenPartialHomeomorph hx
 
 end Distribution
