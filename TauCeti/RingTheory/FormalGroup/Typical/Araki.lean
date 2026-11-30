@@ -54,8 +54,8 @@ determined by its Araki coefficients and every family of Araki coefficients occu
   generators are free polynomial generators.
 * `TauCeti.arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X`: Hazewinkel's generators
   written in Araki's.
-* `TauCeti.coeff_nsmulSeries_arakiAlgEquiv_symm_X`: the universal `p`-series in these coordinates,
-  using `FormalGroup.coeff_nsmulSeries_eq_sum_arakiCoeff`.
+* `TauCeti.coeff_nsmulSeries_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X`: equality in degree
+  `k < p ^ n` with the formal-group sum of the first `n` Araki monomials.
 
 ## References
 
@@ -297,7 +297,8 @@ Suppose every prime `q ≠ p` is invertible in `R`. In degree `k < p ^ n`, the `
 of the universal law over `R[v₁, v₂, …]` in Araki coordinates agrees with the sum in that law
 of `vⱼ X ^ (p ^ j)` for `j < n`, where `v₀ = p`. Since `p` is prime, these truncations
 determine the full series. -/
-theorem coeff_nsmulSeries_arakiAlgEquiv_symm_X {n k : ℕ} (hk : k < p ^ n) :
+theorem coeff_nsmulSeries_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X
+    {n k : ℕ} (hk : k < p ^ n) :
     PowerSeries.coeff k
         ((hazewinkelIntegralFormalGroup p
           fun i ↦ (arakiAlgEquiv p hunit).symm (.X i)).nsmulSeries p) =
@@ -319,7 +320,8 @@ theorem coeff_nsmulSeries_arakiAlgEquiv_symm_X {n k : ℕ} (hk : k < p ^ n) :
     cases j with
     | zero => exact FormalGroup.arakiCoeff_zero _ hp.out
     | succ i =>
-      exact arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X p hunit i.succPNat
+      simpa only [Nat.succPNat_coe] using
+        arakiCoeff_hazewinkelIntegralFormalGroup_arakiAlgEquiv_symm_X p hunit i.succPNat
   rw [FormalGroup.coeff_nsmulSeries_eq_sum_arakiCoeff _ hp.out htyp
     (isUnit_natCast_mvPolynomial p hunit) hk]
   simp only [hcoeff, v]
