@@ -95,9 +95,8 @@ theorem natCard_conjugacyClass_mzmod_two_GL_fin_two :
     rw [MonoidHom.conjugacyClass_eq_iff_isConj_mzmod, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
   have hinj : Function.Injective f := by
     intro i j hij
-    have key : IsConj (v i) (v j) := by
-      simp only [f] at hij
-      rwa [hf, zmodMonoidHomEquiv_symm_apply_ofAdd_one] at hij
+    have key := (hf i ((zmodMonoidHomEquiv 2 _).symm ⟨v j, hv j⟩)).mp hij
+    rw [zmodMonoidHomEquiv_symm_apply_ofAdd_one] at key
     fin_cases i <;> fin_cases j <;>
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hv0, hv1, hv2] at key ⊢
     all_goals first
