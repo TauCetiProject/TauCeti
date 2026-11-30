@@ -103,6 +103,7 @@ diffeomorphism at `x` with `D x` the preimage of `D' (f x)` under `df_x`. A cove
 corresponds to the covector `q ∘ (df_x)⁻¹ ∈ D'⁰_(f x)`, and the functional on
 `T_(f x) N ⧸ D' (f x)` given by the latter takes at the image of `a` under the isomorphism of
 normal spaces `[v] ↦ [df_x v]` the value that the functional given by `q` takes at `a`. -/
+@[simp]
 theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_symm_apply {n : WithTop ℕ∞}
     {f : M → N} {x : M} (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
     (hD : (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
@@ -117,6 +118,7 @@ theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_symm_apply {n : Wi
 open subset `U` of `M` and `x ∈ U`, the annihilator and the normal space of the restriction of `D`
 to `U` at `x` are those of `D` at `x`, and pulling an annihilating covector back along the
 inclusion of `U` does not change the functional it induces on the normal space. -/
+@[simp]
 theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_subtype_val
     {U : TopologicalSpace.Opens M} {x : U} {n : WithTop ℕ∞}
     (hf : IsLocalDiffeomorphAt I I n (Subtype.val : U → M) x) (hn : n ≠ 0)
