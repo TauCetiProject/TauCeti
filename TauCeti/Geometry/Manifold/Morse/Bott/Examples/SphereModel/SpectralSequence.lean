@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
-public import TauCeti.Algebra.Homology.ComplexShape.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
@@ -418,8 +417,8 @@ theorem isZero_twoCapSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ r) (pq 
     have := (ModuleCat.epi_iff_surjective _).2
       (twoCapSphereSpectralSequence_page_two_d_surjective (R := R))
     exact (twoCapSphereSpectralSequence R).isZero_page_X_add_one_of_epi le_rfl (pq₀ := (-3, 1))
-      (pq₁ := (1, -1)) (ComplexShape.prev_up' _ (by norm_num))
-      (ComplexShape.next_up' _ (by norm_num))
+      (pq₁ := (1, -1)) ((ComplexShape.up' _).prev_eq' (by norm_num))
+      ((ComplexShape.up' _).next_eq' (by norm_num))
       ((isZero_twoCapSphereSpectralSequence_page_two_X (1, -1) (by simp) (by simp)
         (by simp)).eq_of_tgt _ _)
   · exact (twoCapSphereSpectralSequence R).isZero_page_X_of_le le_rfl
@@ -464,8 +463,8 @@ noncomputable def twoCapSpherePolesPageThreeEquiv :
     ((twoCapSphereSpectralSequence R).page 3).X (-3, 1) ≃ₗ[R] R :=
   ((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).symm.toLinearEquiv ≪≫ₗ
     ((twoCapSphereSpectralSequence R).page 2).homologyLinearEquivOfSurjective
-      (ComplexShape.next_up' _ (by norm_num))
-      (ComplexShape.prev_up' _ (by norm_num)) (twoCapSphereKerCoeff R)
+      ((ComplexShape.up' _).next_eq' (by norm_num))
+      ((ComplexShape.up' _).prev_eq' (by norm_num)) (twoCapSphereKerCoeff R)
       twoCapSphereKerCoeff_surjective twoCapSphereKerCoeff_eq_zero_iff
 
 /-- The identification of the second page of the two-cap model at the poles with `R` sends the
@@ -475,7 +474,7 @@ theorem twoCapSpherePolesPageThreeEquiv_iso_hom
     (z : LinearMap.ker (((twoCapSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0)).hom) :
     twoCapSpherePolesPageThreeEquiv R (((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).hom.hom
       (((twoCapSphereSpectralSequence R).page 2).moduleCatKerHomologyClass
-        (ComplexShape.next_up' _ (by norm_num)) z)) = (twoCapSpherePolesEquiv R z).1 := by
+        ((ComplexShape.up' _).next_eq' (by norm_num)) z)) = (twoCapSpherePolesEquiv R z).1 := by
   simp [twoCapSpherePolesPageThreeEquiv, twoCapSphereKerCoeff]
 
 variable (R) in
@@ -747,27 +746,29 @@ theorem isZero_fourComponentSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ 
   by_cases h₁ : pq = (-1, 0)
   · subst h₁
     exact E.isZero_page_X_add_one_of_epi le_rfl
-      (ComplexShape.prev_up' (i := (-3, 1)) _ (by norm_num))
-      (ComplexShape.next_up' (j := (1, -1)) _ (by norm_num)) ((hz _ (by norm_num)).eq_of_tgt _ _)
+      ((ComplexShape.up' _).prev_eq' (j := (-3, 1)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (1, -1)) (by norm_num))
+      ((hz _ (by norm_num)).eq_of_tgt _ _)
   by_cases h₂ : pq = (-3, 1)
   · subst h₂
     exact E.isZero_page_X_add_one_of_mono le_rfl
-      (ComplexShape.prev_up' (i := (-5, 2)) _ (by norm_num))
-      (ComplexShape.next_up' (j := (-1, 0)) _ (by norm_num))
+      ((ComplexShape.up' _).prev_eq' (j := (-5, 2)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (-1, 0)) (by norm_num))
       ((isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne _ (by simp) (by simp)
         (by simp) (by simp) (by simp) (by simp)).eq_of_src _ _)
   by_cases h₃ : pq = (-2, 2)
   · subst h₃
     exact E.isZero_page_X_add_one_of_epi le_rfl
-      (ComplexShape.prev_up' (i := (-4, 3)) _ (by norm_num))
-      (ComplexShape.next_up' (j := (0, 1)) _ (by norm_num))
+      ((ComplexShape.up' _).prev_eq' (j := (-4, 3)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (0, 1)) (by norm_num))
       ((isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne _ (by simp) (by simp)
         (by simp) (by simp) (by simp) (by simp)).eq_of_tgt _ _)
   by_cases h₄ : pq = (-4, 3)
   · subst h₄
     exact E.isZero_page_X_add_one_of_mono le_rfl
-      (ComplexShape.prev_up' (i := (-6, 4)) _ (by norm_num))
-      (ComplexShape.next_up' (j := (-2, 2)) _ (by norm_num)) ((hz _ (by norm_num)).eq_of_src _ _)
+      ((ComplexShape.up' _).prev_eq' (j := (-6, 4)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (-2, 2)) (by norm_num))
+      ((hz _ (by norm_num)).eq_of_src _ _)
   exact E.isZero_page_X_of_le le_rfl
     (isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne pq h₀ h₁ h₂ h₃ h₄ h₅) 3
     (by norm_num)
