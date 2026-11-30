@@ -31,8 +31,8 @@ In the form used for attaching cells, the map sends the standard generator of
 `H_redₙ₊₁(TopCat.sphere (n + 1); R)` to `m` times the generator determined by the standard basis
 of `EuclideanSpace ℝ (Fin (n + 2))`
 (`TauCeti.reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree`). This is the
-degree hypothesis of the Moore spaces `Sⁿ⁺¹ ∪_f Dⁿ⁺²` of `TauCeti.sphereMappingCone`, so for every
-`m` and every `n` they include the Moore space `M(ℤ/m, n + 1)`.
+degree hypothesis of the cones `Sⁿ⁺¹ ∪_f Dⁿ⁺²` of `TauCeti.sphereMappingCone`, so it holds for
+`f = TauCeti.sphereMapOfDegree n m` for every `m` and every `n`.
 
 ## Main declarations
 
@@ -64,16 +64,6 @@ namespace TauCeti
 
 variable (n : ℕ)
 
-/-- **The class `[ι] ∈ πₙ(Sⁿ)` of the tautological loop** `TauCeti.sphereGenLoop n`, the collapse
-`Iⁿ → Sⁿ` of the boundary of the cube to the north pole. -/
-def sphereGenLoopClass (n : ℕ) :
-    HomotopyGroup (Fin n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) :=
-  ⟦sphereGenLoop n⟧
-
-theorem sphereGenLoopClass_def (n : ℕ) :
-    sphereGenLoopClass n = ⟦sphereGenLoop n⟧ :=
-  (rfl)
-
 /-- **A self-map of the sphere `Sⁿ⁺¹` of degree `m`.** It is `GenLoop.toSphere` of a representative
 of the `m`-th power of the class `TauCeti.sphereGenLoopClass (n + 1)` of the tautological loop in
 `πₙ₊₁(Sⁿ⁺¹)`. It acts on the top homology of `Sⁿ⁺¹` by `m`
@@ -98,7 +88,7 @@ theorem homotopyGroupMap_sphereMapOfDegree (m : ℤ) :
   -- The proof that the map is pointed mentions `sphereMapOfDegree`, so the map is not unfolded by
   -- rewriting; `GenLoop.map_toSphere_sphereGenLoop` applies to it as `GenLoop.toSphere` of the
   -- chosen representative.
-  rw [sphereGenLoopClass_def, HomotopyGroup.map_mk]
+  conv_lhs => rw [sphereGenLoopClass_def, HomotopyGroup.map_mk]
   exact (congrArg (fun p ↦ (⟦p⟧ : HomotopyGroup (Fin (n + 1)) _ (sphereNorthPole (n + 1))))
     (GenLoop.map_toSphere_sphereGenLoop _)).trans (Quotient.out_eq _)
 
