@@ -222,13 +222,7 @@ private theorem evalNat_component_comp_of_mem [CharP R 2] (g : AInfinityRightMod
   have hc := (g.comp f).taylor_tmul_of_tprod_of_mem n hx deg b hb'
   rw [taylor_comp, LinearMap.comp_apply, barMap_tmul_of_tprod, map_sum,
     Finset.sum_congr rfl fun k hk ↦
-      AInfinityRightModule.apply_comp_subword_of_mem
-        (f := fun r ↦ f.component r) (h := fun r ↦ g.component r)
-        f.taylor_tmul_of_tprod
-        (fun r y p hy b db hb ↦ by
-          simpa only [zero_sub, sub_eq_add_neg, zero_add] using
-            f.component_mem_piece r hy b db hb)
-        g.taylor_tmul_of_tprod (q := 0)
+      f.apply_taylor_subword_of_mem (h := fun r ↦ g.component r) g.taylor_tmul_of_tprod
         (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx deg b hb'] at hc
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
   simpa only [negOnePowCast_smul_eq_self_of_charTwo] using hc.symm

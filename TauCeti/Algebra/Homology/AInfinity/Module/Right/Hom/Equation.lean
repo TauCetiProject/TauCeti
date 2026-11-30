@@ -24,6 +24,8 @@ carry the same insertion sign as in the module Stasheff equation.
 
 * `TauCeti.AInfinityRightModuleHom.barMap_tmul_of_tprod`: the bar map expanded over all cuts.
 * `TauCeti.AInfinityRightModuleHom.suspendedComponentEquation`: the suspended component equation.
+* `TauCeti.AInfinityRightModuleHom.apply_taylor_subword_of_mem`: a Taylor map applied after the
+  Taylor map of a morphism on a cut of a homogeneous word, in unsuspended components.
 * `TauCeti.AInfinityRightModuleHom.componentEquation`: the full unsuspended component equation on
   homogeneous inputs.
 
@@ -83,6 +85,31 @@ theorem suspendedComponentEquation (f : AInfinityRightModuleHom MM NN) (n : ℕ)
     AInfinityRightModule.gradedCoderiv_tmul_of_tprod, map_add, map_sum] at h
   exact h
 
+/-- A Taylor map `H` with unsuspended components `h` applied after the Taylor map of `f`, on a cut
+after `k` of a homogeneous pure word with `n` algebra inputs: the composite of `h (n - k)` with the
+component `f.component k`, with the sign `(-1) ^ (k * (n - k))` of passing the remaining inputs past
+a component of degree `-k`, and the global suspension sign. -/
+theorem apply_taylor_subword_of_mem {P : Type*} [AddCommGroup P] [Module R P]
+    (f : AInfinityRightModuleHom MM NN) {H : (N ⊗[R] TensorWords R A) →ₗ[R] P}
+    {h : (n : ℕ) → N →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) P}
+    (hHh : ∀ (n : ℕ) (y : N) (a : Fin n → A),
+      H (y ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+        h n (NN.grading.koszulTwist n y)
+          fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+    {n k : ℕ} (hk : k ≤ n) {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e)
+    (d : ℕ → ℤ) (a : ℕ → A) (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
+    H (f.taylor (x ⊗ₜ[R] TensorWords.subword R (fun i : Fin n ↦ a i) 0 k) ⊗ₜ[R]
+        TensorWords.subword R (fun i : Fin n ↦ a i) k (n - k)) =
+      negOnePowCast R (n * e + suspExp n d) •
+        negOnePowCast R ((k : ℤ) * ((n : ℤ) - k)) •
+          evalNat (h (n - k) (evalNat (f.component k x) a)) fun j ↦ a (k + j) := by
+  simpa only [add_zero] using
+    AInfinityRightModule.apply_comp_subword_of_mem (f := fun r ↦ f.component r) (h := h)
+      f.taylor_tmul_of_tprod
+      (fun r y p hy b db hb ↦ by
+        simpa only [zero_sub, sub_eq_add_neg, zero_add] using f.component_mem_piece r hy b db hb)
+      hHh (q := 0) hk hx d a ha
+
 /-- **The unsuspended module-morphism equation** with `n` algebra inputs.  The module input `x`
 has degree `e`, and `a 0, …, a (n - 1)` have degrees `d 0, …, d (n - 1)`.
 
@@ -107,13 +134,7 @@ theorem componentEquation (f : AInfinityRightModuleHom MM NN) (n : ℕ)
               (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j))) := by
   have h := f.suspendedComponentEquation n x (fun i : Fin n ↦ a i)
   rw [Finset.sum_congr rfl fun k hk ↦
-      AInfinityRightModule.apply_comp_subword_of_mem
-        (f := fun r ↦ f.component r) (h := fun r ↦ NN.m (r + 1))
-        f.taylor_tmul_of_tprod
-        (fun r y p hy b db hb ↦ by
-          simpa only [zero_sub, sub_eq_add_neg, zero_add] using
-            f.component_mem_piece r hy b db hb)
-        NN.taylor_tmul_of_tprod (q := 0)
+      f.apply_taylor_subword_of_mem (h := fun r ↦ NN.m (r + 1)) NN.taylor_tmul_of_tprod
         (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx d a ha,
     Finset.sum_congr rfl fun k hk ↦
       AInfinityRightModule.apply_comp_subword_of_mem
