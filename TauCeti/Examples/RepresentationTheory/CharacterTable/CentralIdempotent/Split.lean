@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Character
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 public import TauCeti.RepresentationTheory.Irreducible
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
 # Examples: central idempotents of characters over a splitting field
@@ -57,12 +57,6 @@ example : ePlus.coeff (-1) = 1 / 2 ∧ eMinus.coeff (-1) = -1 / 2 ∧
   simp only [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter, signCharacter,
     Nat.card_eq_fintype_card, Fintype.card_units_int]
   norm_num
-
-/-- The base change of a linear character to any field extension is still a line, hence
-irreducible. -/
-instance {G k L : Type*} [Monoid G] [Field k] [Field L] [Algebra k L] (χ : G →* kˣ) :
-    ((Representation.ofLinearCharacter χ).baseChange L).IsIrreducible :=
-  Representation.isIrreducible_of_finrank_eq_one _ (by simp)
 
 /-- The base changes of the trivial and sign characters to `ℚ₂^alg` are not isomorphic: their
 characters differ at `t = -1`. -/
