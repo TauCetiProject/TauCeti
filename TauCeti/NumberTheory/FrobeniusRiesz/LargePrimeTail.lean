@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.PrimeCounting
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt.RampTail
+import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt.ShortIntervalTail
 import TauCeti.NumberTheory.SumPrimePow
 
 /-!
@@ -29,12 +29,12 @@ public section
 open ArithmeticFunction Filter Finset
 open scoped BigOperators
 
-namespace TauCeti
+namespace Finset
 
 /-- Bound the odd-power contribution of any selected primes beyond `X`, with caps at least `w`.
 The prime-power cutoff `M` is arbitrary. The factor `2` is the off-kernel weight at an
 unramified prime inert in the quadratic subfield. -/
-theorem sum_prime_power_ramp_tail_le (S : Finset ℕ) (M : ℕ) (cap : ℕ → ℕ → ℝ)
+theorem sum_prime_power_max_div_sub_zero_tail_le (S : Finset ℕ) (M : ℕ) (cap : ℕ → ℕ → ℝ)
     {X w a θ : ℝ} (hw : 0 ≤ w) (hθ : 0 ≤ θ) (ha : a ≤ w * (X * (1 + θ)))
     (hc : ∀ p ∈ Nat.primesLE M, p ∈ S → X < (p : ℝ) →
       ∀ k ∈ Icc 1 (p.log M), Odd k → w ≤ cap p k) :
@@ -78,17 +78,23 @@ theorem sum_prime_power_ramp_tail_le (S : Finset ℕ) (M : ℕ) (cap : ℕ → �
     exact hc _ (Nat.mem_primesLE.mpr ⟨hp_le.trans hnM, hp⟩) hnP.1 hnP.2.1 _
       (mem_Icc.mpr ⟨Nat.le_log_of_pow_le hp.one_lt (by simpa using hp_le),
         Nat.log_mono_right hnM⟩) hnP.2.2
-  convert mul_le_mul_of_nonneg_left (sum_vonMangoldt_mul_ramp_tail_le s c hw hθ ha hx hcap)
+  convert mul_le_mul_of_nonneg_left
+    (s.sum_vonMangoldt_mul_max_div_sub_zero_tail_le c hw hθ ha hx hcap)
     (zero_le_two : (0 : ℝ) ≤ 2) using 1
   · rw [hsum, mul_sum]
     exact sum_congr rfl fun p _ ↦ by rw [mul_assoc]
   · rw [mul_assoc]
 
+end Finset
+
+namespace TauCeti
+
 open scoped Topology in
 /-- The large-prime contribution is `o(b)` uniformly in the selected primes, cutoff and caps.
 The nominal scale is `x * b`, the caps are at least `x * b / X`, and the relative excess of the
 actual scale is at most `1 / x`. The logarithmic budget allows the cutoff `X` to grow with `x`. -/
-theorem eventually_sum_prime_power_ramp_tail_le (C : ℝ) {δ η : ℝ} (hδ : δ < 1) (hη : 0 < η) :
+theorem eventually_sum_prime_power_max_div_sub_zero_tail_le (C : ℝ) {δ η : ℝ} (hδ : δ < 1)
+    (hη : 0 < η) :
     ∀ᶠ x : ℝ in atTop, ∀ (S : Finset ℕ) (M : ℕ) (cap : ℕ → ℕ → ℝ) {X b a : ℝ},
       x ≤ X → Real.log (2 * X) ≤ C * x ^ δ → 0 ≤ b → a ≤ x * b * (1 + 1 / x) →
       (∀ p ∈ Nat.primesLE M, p ∈ S → X < (p : ℝ) →
@@ -124,7 +130,8 @@ theorem eventually_sum_prime_power_ramp_tail_le (C : ℝ) {δ η : ℝ} (hδ : �
   calc
     _ ≤ 2 * Real.log (max 1 (X * (1 + 1 / x))) *
         (w * X * (1 / x) ^ 2 + w * (1 / x)) :=
-      sum_prime_power_ramp_tail_le S M cap hw (by positivity) (by rwa [← mul_assoc, hscale]) hc
+      S.sum_prime_power_max_div_sub_zero_tail_le M cap hw (by positivity)
+        (by rwa [← mul_assoc, hscale]) hc
     _ ≤ 2 * (C * x ^ δ) * (2 * b / x) := by
       refine mul_le_mul ?_ hcost (by positivity) ?_
       · exact mul_le_mul_of_nonneg_left
