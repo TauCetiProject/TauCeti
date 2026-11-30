@@ -40,8 +40,8 @@ coefficients nonnegative. At `m = 5`, `b = 2` the coefficients at `[3]` and `[2]
 * `TauCeti.smoothedStickelberger_add_self`: `s_{m,b+m} = s_{m,b} + s_{m,m}`.
 * `TauCeti.smoothedStickelberger_mul`: for `d` prime to `m` and every natural `b`,
   `s_{m,bd} = b s_{m,d} + [d] s_{m,b}`.
-* `TauCeti.stickelbergerIdeal_three_eq_top`: at conductor three, `s_{3,2} = [2]` is a unit, so the
-  integral Stickelberger ideal is the whole group ring.
+* `TauCeti.stickelbergerIdeal_two_eq_top` and `TauCeti.stickelbergerIdeal_three_eq_top`: at
+  conductors two and three the integral Stickelberger ideal is the whole group ring.
 
 ## References
 
@@ -153,6 +153,19 @@ theorem smoothedStickelberger_mul (b : ℕ) {d : ℕ} (hd : d.Coprime m) :
   rw [h]
   push_cast
   ring
+
+/-- At conductor two the integral Stickelberger ideal is the whole group ring:
+`s_{2,3} = 1` lies in `I_2`. -/
+@[simp]
+theorem stickelbergerIdeal_two_eq_top : stickelbergerIdeal 2 = ⊤ := by
+  refine (Ideal.eq_top_iff_one _).mpr ?_
+  have h1 : (1 : MonoidAlgebra ℤ (ZMod 2)ˣ) = smoothedStickelberger 2 3 := by
+    refine MonoidAlgebra.ext (Finsupp.ext fun c ↦ ?_)
+    have hc : c = 1 := Subsingleton.elim c 1
+    subst hc
+    simp only [coeff_one_one, coeff_smoothedStickelberger, inv_one, Units.val_one]
+    decide
+  exact h1 ▸ smoothedStickelberger_mem_stickelbergerIdeal (b := 3) (by decide)
 
 /-- At conductor three the floors of `2 a₀ / 3` are `0` and `1`, so `s_{3,2} = [2⁻¹] = [2]`. -/
 theorem smoothedStickelberger_three_two :

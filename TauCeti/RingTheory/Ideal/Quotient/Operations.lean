@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.Algebra.Algebra.ZMod
+public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
+import Mathlib.Algebra.CharP.Basic
 
 /-!
 # Operations on ideal quotients
@@ -58,8 +62,13 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
+
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`).
+
+A proper two-sided ideal lying over `(p)` for a rational prime `p` gives a quotient ring of
+characteristic `p` (`Ideal.Quotient.charP_of_liesOver`) and a canonical `ZMod p`-algebra structure
+(`Ideal.Quotient.zmodAlgebraOfLiesOver`).
 -/
 
 public section
@@ -258,6 +267,25 @@ theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommR
   convert hexact using 1 <;> ext b
   · simp [mul_comm]
   · simp [Quotient.mkₐ_eq_mk, ← Quotient.mk_eq_mk]
+
+/-- If a proper two-sided ideal `P` lies over `(p)` for a rational prime `p`, then `R ⧸ P` has
+characteristic `p`. -/
+theorem Quotient.charP_of_liesOver {R : Type*} [Ring R] [Algebra ℤ R] (P : Ideal R)
+    [P.IsTwoSided] (hP : P ≠ ⊤) (p : ℕ) (hp : p.Prime) [P.LiesOver (span {(p : ℤ)})] :
+    CharP (R ⧸ P) p := by
+  let _ : Nontrivial (R ⧸ P) := Quotient.nontrivial_iff.mpr hP
+  refine (CharP.charP_iff_prime_eq_zero hp).mpr ?_
+  rw [← map_natCast (Quotient.mk P), Quotient.eq_zero_iff_mem]
+  simpa using (mem_of_liesOver P (span {(p : ℤ)}) (p : ℤ)).1 (mem_span_singleton_self _)
+
+/-- If a proper two-sided ideal `P` lies over `(p)` for a rational prime `p`, then `R ⧸ P`
+carries a canonical `ZMod p`-algebra structure. -/
+@[instance_reducible]
+def Quotient.zmodAlgebraOfLiesOver {R : Type*} [Ring R] [Algebra ℤ R] (P : Ideal R)
+    [P.IsTwoSided] (hP : P ≠ ⊤) (p : ℕ) (hp : p.Prime) [P.LiesOver (span {(p : ℤ)})] :
+    Algebra (ZMod p) (R ⧸ P) :=
+  letI := Quotient.charP_of_liesOver P hP p hp
+  ZMod.algebra (R ⧸ P) p
 
 end Ideal
 

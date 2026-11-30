@@ -20,7 +20,8 @@ apply there, since `Φ_n` need not be irreducible over `ℚ(μ_m)`.
 An intermediate field that is a `{1}`-cyclotomic extension of the base is `⊥`:
 `IntermediateField.eq_bot_of_isCyclotomicExtension_one`. The compositum of an `m`-th and an `n`-th
 cyclotomic extension with `m` and `n` coprime is an `mn`-th cyclotomic extension:
-`IntermediateField.isCyclotomicExtension_sup_of_coprime`.
+`IntermediateField.isCyclotomicExtension_sup_of_coprime`. Cyclotomicity also transports along a
+base-ring algebra isomorphism (`IsCyclotomicExtension.of_algEquiv`).
 -/
 
 public section
@@ -38,6 +39,25 @@ theorem tower_top {S : Set ℕ} (A B C : Type*) [CommRing A] [CommRing B] [CommR
       (Algebra.adjoin B {b : C | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}).restrictScalars A :=
     Algebra.adjoin_le Algebra.subset_adjoin
   exact hle (h.2 x)
+
+/-- **Transporting cyclotomicity along a base-ring isomorphism.** If `L'` is an `S`-cyclotomic
+extension of `K'` and `e : K ≃ₐ[F] K'` is an `F`-algebra isomorphism compatible with `K →+* L'`
+and `K' →+* L'`, then `L'` is also an `S`-cyclotomic extension of `K`. -/
+theorem of_algEquiv {S : Set ℕ} {F K K' L' : Type*} [CommRing F] [CommRing K] [CommRing K']
+    [CommRing L'] [Algebra F K] [Algebra F K'] [Algebra F L'] [Algebra K' L']
+    [IsScalarTower F K' L'] [Algebra K L'] (e : K ≃ₐ[F] K')
+    (he : ∀ k : K, algebraMap K L' k = algebraMap K' L' (e k))
+    [h : IsCyclotomicExtension S K' L'] :
+    IsCyclotomicExtension S K L' := by
+  have : IsScalarTower F K L' := IsScalarTower.of_algebraMap_eq fun r ↦ by
+    rw [he, AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply F K' L']
+  have hadj : (Algebra.adjoin K {b : L' | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}).restrictScalars F =
+      (Algebra.adjoin K' {b : L' | ∃ n ∈ S, n ≠ 0 ∧ b ^ n = 1}).restrictScalars F :=
+    Algebra.restrictScalars_adjoin_of_algEquiv e (funext he) _
+  rw [isCyclotomicExtension_iff]
+  refine ⟨fun hn hn0 ↦ h.exists_isPrimitiveRoot hn hn0, fun y ↦ ?_⟩
+  rw [← Subalgebra.mem_restrictScalars F, hadj, Subalgebra.mem_restrictScalars]
+  exact h.adjoin_roots y
 
 end IsCyclotomicExtension
 

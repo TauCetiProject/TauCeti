@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.SModEq.Basic
+public import Mathlib.NumberTheory.AddCharacter.Trace
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Algebra.CharP.Quotient
@@ -77,6 +78,8 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   characteristic `p`, `q = p ^ n` and `χ ^ q = χ`.
 * `TauCeti.apply_pow_char_of_trace`: `ψ (x ^ p) = ψ x` when `ψ` factors through the trace to
   `𝔽_p`.
+* `MulChar.map_gaussSum_traceChar`: an endomorphism fixing `χ` and sending `ζ ↦ ζ ^ b` scales
+  `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`.
 * `MulChar.gaussSum_ringHomComp`: `g(f ∘ χ, f ∘ ψ) = f (g(χ, ψ))` for a ring homomorphism `f` of
   the coefficients.
 * `TauCeti.map_gaussSum_of_compAddChar_eq_pow`: `σ (g(χ, ψ)) = χ'⁻¹ (c) g(χ', ψ)` if a ring
@@ -371,5 +374,29 @@ theorem gaussSum_pow_char_left {R : Type*} [CommRing R] {p : ℕ} [CharP F p]
   conv_rhs => rw [gaussSum, ← (frobeniusEquiv F p).toEquiv.sum_comp]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp [frobenius_def, hψ, MulChar.pow_apply' χ (Fact.out : p.Prime).ne_zero]
+
+/-- Any ring endomorphism `τ` of `L` fixing the values of `χ` and sending `ζ ↦ ζ ^ b` scales the
+Gauss sum `g(χ, AddChar.traceChar F hζ)` by `χ⁻¹ b`. -/
+theorem map_gaussSum_traceChar {p : ℕ} [NeZero p] {F L : Type*} [CommRing F] [Fintype F]
+    [Algebra (ZMod p) F] [CommRing L] (χ : MulChar F L) {ζ : L} (hζ : IsPrimitiveRoot ζ p)
+    (τ : L →+* L) (b : (ZMod p)ˣ) (hτχ : ∀ t, τ (χ t) = χ t)
+    (hτζ : τ ζ = ζ ^ (b : ZMod p).val) :
+    τ (gaussSum χ (AddChar.traceChar F hζ)) =
+      χ⁻¹ (algebraMap (ZMod p) F b) * gaussSum χ (AddChar.traceChar F hζ) := by
+  let u_b : Fˣ := Units.map (algebraMap (ZMod p) F).toMonoidHom b
+  have hub : ((b : ZMod p).val : F) = (u_b : F) := by
+    simp [u_b, ← map_natCast (algebraMap (ZMod p) F)]
+  have hτψ (t : F) : τ (AddChar.traceChar F hζ t) =
+      ((AddChar.traceChar F hζ).mulShift (u_b : F)) t := by
+    rw [AddChar.map_traceChar_apply_eq_mulShift hζ hτζ, hub]
+  have hτgs : τ (gaussSum χ (AddChar.traceChar F hζ)) =
+      gaussSum χ ((AddChar.traceChar F hζ).mulShift (u_b : F)) := by
+    rw [← MulChar.gaussSum_ringHomComp]
+    congr 1
+    · exact MulChar.ext fun t ↦ hτχ t
+    · ext t
+      simpa [MonoidHom.coe_compAddChar] using hτψ t
+  rw [hτgs, gaussSum_mulShift_eq χ (AddChar.traceChar F hζ) u_b]
+  simp only [u_b, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 end MulChar
