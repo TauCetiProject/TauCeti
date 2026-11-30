@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Order.Preorder.Finite
 
@@ -492,24 +493,30 @@ the Gram matrix of the leading principal submatrix. -/
 theorem IsLowerTriangular.submatrix_mul {ι κ μ ν : Type*} [LinearOrder ι] [Fintype ι] [Fintype κ]
     {L : Matrix ι ι R} (hL : L.IsLowerTriangular) (U : Matrix ι ν R) {e : κ → ι}
     (he : Function.Injective e) (hlow : IsLowerSet (Set.range e)) (f : μ → ν) :
-    (L * U).submatrix e f = L.submatrix e e * U.submatrix e f := by
-  ext i j
-  simp only [submatrix_apply, Matrix.mul_apply]
-  symm
-  refine Fintype.sum_of_injective e he _ _ (fun k hk ↦ ?_) fun _ ↦ rfl
-  -- an index `k` outside the lower set lies strictly above `e i`
-  rw [hL (lt_of_not_ge fun hki ↦ hk (hlow hki ⟨i, rfl⟩)), zero_mul]
+    (L * U).submatrix e f = L.submatrix e e * U.submatrix e f :=
+  -- an index `k` with `L (e i) k ≠ 0` lies below `e i`, hence in the lower set
+  submatrix_mul_of_injective L U e e f he fun i _ hk ↦
+    hlow (le_of_not_gt fun h ↦ hk (hL h)) ⟨i, rfl⟩
+
+/-- In a linearly ordered semiring, a nonnegative square root of `1` is `1`. -/
+private theorem eq_one_of_nonneg_of_mul_self_eq_one {K : Type*} [Semiring K] [LinearOrder K]
+    [IsOrderedRing K] {x : K} (hx : 0 ≤ x) (h : x * x = 1) : x = 1 := by
+  -- either strict inequality is self-defeating
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hlt <;>
+  · have := mul_le_mul_of_nonneg_left hlt.le hx
+    rw [mul_one, h] at this
+    exact this.not_gt hlt
 
 /-- A lower-triangular matrix over a linearly ordered semiring with nonnegative diagonal whose
-product with its transpose is the identity is itself the identity.
-
-Column by column from the left: once the earlier columns are known to be those of the identity,
-`(Q * Qᵀ) i j = Q i j * Q j j`, so `Q j j` is a nonnegative square root of `1` and the other entries
-of the column vanish. -/
+product with its transpose is the identity is itself the identity. -/
 theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
     {K : Type*} [Semiring K] [LinearOrder K] [IsOrderedRing K]
     {Q : Matrix n n K} (hQ : Q.IsLowerTriangular) (hQnonneg : ∀ i, 0 ≤ Q i i)
     (hQorth : Q * Qᵀ = 1) : Q = 1 := by
+  -- Column by column from the left: once the earlier columns are known to be those of the
+  -- identity, `(Q * Qᵀ) i j = Q i j * Q j j`, so `Q j j` is a nonnegative square root of `1` and
+  -- the other entries of the column vanish.
   ext i j
   induction j using WellFoundedLT.induction generalizing i with
   | _ j ih =>
@@ -519,20 +526,12 @@ theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
       rcases hkj.lt_or_gt with h | h
       · rw [ih k h j, one_apply_ne h.ne', mul_zero]
       · rw [hQ h, mul_zero]
-    have hjj : Q j j * Q j j = 1 := by rw [← hcol, hQorth, one_apply_eq]
-    -- a nonnegative square root of `1` is `1`: either strict inequality is self-defeating
-    have hle : Q j j ≤ 1 := le_of_not_gt fun h ↦ by
-      have := mul_le_mul_of_nonneg_left h.le (hQnonneg j)
-      rw [mul_one, hjj] at this
-      exact this.not_gt h
-    have hge : 1 ≤ Q j j := le_of_not_gt fun h ↦ by
-      have := mul_le_mul_of_nonneg_left h.le (hQnonneg j)
-      rw [mul_one, hjj] at this
-      exact this.not_gt h
+    have hjj : Q j j = 1 :=
+      eq_one_of_nonneg_of_mul_self_eq_one (hQnonneg j) (by rw [← hcol, hQorth, one_apply_eq])
     obtain rfl | hij := eq_or_ne i j
-    · rw [one_apply_eq, hle.antisymm hge]
+    · rw [one_apply_eq, hjj]
     · have h := hcol i
-      rw [hQorth, one_apply_ne hij, hle.antisymm hge, mul_one] at h
+      rw [hQorth, one_apply_ne hij, hjj, mul_one] at h
       rw [one_apply_ne hij, h]
 
 /-- Lower-triangular matrices over an ordered field with positive diagonal are determined by
@@ -861,9 +860,7 @@ theorem isUpperTriangular_transvection_iff {n : Type*} [DecidableEq n] [Preorder
 
 /-- **A triangular selection of coordinates makes the rows independent.** If some choice `e` of a
 coordinate for each row makes the matrix upper triangular - `M i (e j) = 0` for `j < i` - with a
-nonzero diagonal, then the rows are independent over any ring without zero divisors: in a vanishing
-combination of the rows, the coordinate `e j` isolates the coefficient of row `j` once those of the
-earlier rows are known to vanish. -/
+nonzero diagonal, then the rows are independent over any ring without zero divisors. -/
 theorem vecMul_injective_of_submatrix_isUpperTriangular {K ι κ : Type*} [Ring K]
     [NoZeroDivisors K] [Fintype ι] [LinearOrder ι] {M : Matrix ι κ K}
     (e : ι → κ) (hlt : ∀ i j, j < i → M i (e j) = 0) (hdiag : ∀ i, M i (e i) ≠ 0) :
@@ -871,6 +868,8 @@ theorem vecMul_injective_of_submatrix_isUpperTriangular {K ι κ : Type*} [Ring 
   intro x y hxy
   have hv : (x - y) ᵥ* M = 0 := by rw [Matrix.sub_vecMul, sub_eq_zero]; exact hxy
   suffices ∀ j, (x - y) j = 0 from sub_eq_zero.1 (funext this)
+  -- Back-substitution: in the vanishing combination `(x - y) ᵥ* M` of the rows, the coordinate
+  -- `e j` isolates the coefficient of row `j` once those of the earlier rows are known to vanish.
   intro j
   induction j using WellFoundedLT.induction with
   | _ j ih =>
