@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 import TauCeti.Analysis.PDE.Regularity.Boundary.Meyers
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # The global `W^{1,p}` estimate on a bounded `C¹` domain for `1 < p ≤ 2`
@@ -56,10 +56,10 @@ For a bounded field `g` vanishing off a set of finite measure, let `v ∈ H¹₀
 `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ`. Its coefficient `aᵀ` satisfies the same hypotheses as `a`, so for `q > 2` the
 regularity statement gives `∇v ∈ L^q(Ω)` with `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`; for `q = 2` this is the
 energy estimate. So `v` is an admissible test function for `u`, and the equation of `v` holds
-against `u` (`TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq`), which
-gives `∫_Ω ⟪∇u, g⟫ = ∫_Ω ⟪F, ∇v⟫`. Hölder's inequality bounds this by `C ‖F‖_{Lᵖ} ‖g‖_{L^q}`, and
-such fields `g` norm `Lᵖ`
-(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`).
+against `u`, which gives `∫_Ω ⟪∇u, g⟫ = ∫_Ω ⟪F, ∇v⟫`. Hölder's inequality bounds this by
+`C ‖F‖_{Lᵖ} ‖g‖_{L^q}`, and such fields `g` norm `Lᵖ`. This duality argument is
+`TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`, shared with Meyers'
+estimate below `2` on general domains.
 
 Existence follows by density
 (`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`): the estimate
@@ -158,37 +158,13 @@ theorem exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le
             -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq : 2 ≤ q := ENNReal.inv_le_inv.1 <| ENNReal.HolderConjugate.one_sub_inv p q ▸
-    ENNReal.one_sub_inv_two ▸ tsub_le_tsub_left (ENNReal.inv_le_inv.2 hp2) 1
+  have hq : 2 ≤ q :=
+    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := exists_memLp_gradient_and_eLpNorm_le_of_forall_energyFormH1_transpose_eq hq
     hq_top hΩ hbdry ha hcont hell
-  refine ⟨C, fun u F hu => ?_⟩
-  have hfin : volume (Ω : Set E) ≠ ∞ := hΩ.measure_lt_top.ne
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hfin
-  have hΩell := hell.mono_set subset_closure
-  -- Norm `∇u` in `Lᵖ` against bounded test fields `g`, which lie in `L²(Ω)` and `L^q(Ω)`.
-  refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ)
-    (q' := q) fun g s _ _ hg => ?_
-  have hg2 : MemLp g 2 (volume.restrict Ω) := hg.mono_exponent le_top
-  have hgq : MemLp g q (volume.restrict Ω) := hg.mono_exponent le_top
-  -- Test the equation of `u` with the solution `v` of the adjoint problem with datum `g`.
-  obtain ⟨v, hv⟩ := hΩell.transpose.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top
-    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) hfin hg2
-  obtain ⟨hvQ, hvq⟩ := hC v g hg2 hgq hv
-  have hid : ∫ x in Ω, ⟪W1p.gradient (u : W1p volume Ω p) x, g x⟫_ℝ =
-      ∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ := by
-    have hvu := setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq hΩell ha hgq hvQ hv u
-    rw [hu v hvQ, neg_inj] at hvu
-    simp_rw [real_inner_comm (g _) (W1p.gradient (u : W1p volume Ω p) _)]
-    exact hvu.symm
-  -- Hölder's inequality and the adjoint estimate.
-  rw [hid]
-  refine (enorm_integral_inner_le (p := p) (q := q)).trans ?_
-  calc eLpNorm F p (volume.restrict Ω) *
-        eLpNorm (W1p.gradient (v : W1p volume Ω 2)) q (volume.restrict Ω)
-      ≤ eLpNorm F p (volume.restrict Ω) * (C * eLpNorm g q (volume.restrict Ω)) := by gcongr
-    _ = C * eLpNorm F p (volume.restrict Ω) * eLpNorm g q (volume.restrict Ω) := by ring
+  exact ⟨C, fun u F hu => eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose
+    (hell.mono_set subset_closure) ha hΩ.measure_lt_top.ne hC hu⟩
 
 /-- **The Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data, `1 < p ≤ 2`.** Let
 `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹`
