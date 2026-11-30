@@ -145,11 +145,16 @@ lemma preimageSkeletonPairToComplFiber_fst (n : ℕ) {b : B} (hb : b ∉ (skelet
     TopPair.Hom.fst (preimageSkeletonPairToComplFiber p C n hb) = 𝟙 _ :=
   (rfl)
 
+/-- The part of `E` over `skeletonLT C n` misses the fibre over the centre of an `n`-cell. -/
+lemma preimage_skeletonLT_subset_compl_fiber (n : ℕ) (j : cell C n) :
+    p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ :=
+  fun _ hx h ↦ map_zero_notMem_skeletonLT j (mem_singleton_iff.1 h ▸ hx)
+
 /-- The identity of `E` sends the part over `skeletonLT C n` off the fibre over the centre of an
 `n`-cell: this is the condition for it to be a map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(b))`. -/
 lemma mapsTo_preimage_skeletonLT_compl_fiber (n : ℕ) (j : cell C n) :
     MapsTo (𝟙 E) (p ⁻¹' (skeletonLT C n : Set B)) (p ⁻¹' {map n j 0})ᶜ :=
-  fun _ hx h ↦ map_zero_notMem_skeletonLT j (mem_singleton_iff.1 h ▸ hx)
+  preimage_skeletonLT_subset_compl_fiber n j
 
 variable (p C) in
 /-- The map of pairs `(E, p⁻¹(Xⁿ⁻¹)) ⟶ (E, E ∖ p⁻¹(χⱼ(0)))` given by the identity of `E`, for the
@@ -458,7 +463,7 @@ variable [T2Space B] {n : ℕ}
 
 /-- Over the `n`-skeleton, the complement of the fibre over the centre of the `n`-cell `j` is the
 part over the punctured skeleton. -/
-private lemma preimage_skeletonDiffCenter_eq {j : cell C n}
+lemma preimage_skeletonDiffCenter_eq {j : cell C n}
     (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ) :
     p ⁻¹' skeletonDiffCenter j = (p ⁻¹' {map n j 0})ᶜ := by
   ext x
@@ -549,8 +554,7 @@ complex `C ⊆ B` whose `n`-skeleton `Xⁿ = skeletonLT C (n + 1)` is all of `B`
 module `M`. -/
 theorem isIso_singularHomologyMap_preimageSkeletonLTToComplFiber (k : ℕ) :
     IsIso (TopPair.singularHomologyMap (preimageSkeletonLTToComplFiber p C n j) M k) := by
-  have hsub : p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ :=
-    mapsTo_preimage_skeletonLT_compl_fiber n j
+  have hsub := preimage_skeletonLT_subset_compl_fiber (p := p) n j
   have hz (m : ℕ) := (TopPair.isZero_singularHomology_ofInclusion_congr M
     (preimage_mono (f := p) (skeletonLT_subset_skeletonDiffCenter j)) hsub
     (preimage_skeletonDiffCenter_eq hB) rfl m).1

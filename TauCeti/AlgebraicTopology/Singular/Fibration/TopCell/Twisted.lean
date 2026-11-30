@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Compression
 public import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology.Twisted
+public import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton.Twisted
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TopCell
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Equivalence
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
 
 /-!
@@ -69,11 +68,6 @@ exact sequence of the triple `(E, E ∖ F, p⁻¹(Xⁿ⁻¹))` gives the isomorp
 
 ## Main results
 
-* `TauCeti.TopCat.isZero_twistedHomology_preimage_of_relHomotopyGroup`: the homology of a Serre
-  fibration relative to the preimage of a subspace vanishes, with all local coefficients, below the
-  connectivity of the base pair.
-* `TauCeti.TopCat.isZero_twistedHomology_preimage_of_homotopyRel`: a Serre fibration over a pair
-  which deforms into its subspace has acyclic preimage pair with all local coefficients.
 * `TauCeti.TopCat.isZero_twistedHomology_preimage_skeletonDiffCenter`: with a single `n`-cell, the
   pair `(p⁻¹(Xⁿ ∖ {b}), p⁻¹(Xⁿ⁻¹))` is acyclic with all local coefficients.
 * `TauCeti.TopCat.isIso_twistedHomologyTotalToOuter_preimageSkeletonLT`: over an `n`-dimensional
@@ -107,66 +101,11 @@ namespace TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} {R : Type*} [Ring R]
 
-/-! ### Acyclic preimage pairs with local coefficients -/
-
-/-- **Homology of a preimage pair with local coefficients vanishes below the connectivity of the
-base pair.** Let `p : E ⟶ B` be a Serre fibration and `A ⊆ B`. If every point of `B` is joined by a
-path to a point of `A`, and the relative homotopy set `π_{k+1}(B, A, a)` is trivial for every
-`k + 1 < n` and every `a ∈ A`, then `Hₘ(E, p⁻¹(A); K) = 0` for every `m < n` and every local
-coefficient system `K` on `E`. -/
-theorem isZero_twistedHomology_preimage_of_relHomotopyGroup (hp : serreFibrations p)
-    {A : Set B} {n : ℕ} (h₀ : ∀ b : B, ∃ a ∈ A, Joined b a)
-    (h : ∀ k : ℕ, k + 1 < n → ∀ a : A,
-      Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset A, a⟩))
-    (K : LocalCoefficientSystem.{_, u, u} R E) {m : ℕ} (hm : m < n) :
-    IsZero ((TopPair.ofSubset (p ⁻¹' A)).twistedHomology.{_, _, u} K m) :=
-  isZero_twistedHomology_ofSubset_of_relHomotopyGroup
-    (exists_joined_preimage_of_mem_serreFibrations hp h₀)
-    (fun k hk e ↦ subsingleton_relHomotopyGroup_preimage_of_mem_serreFibrations hp e
-      (h k hk ⟨p e, e.property⟩)) K hm
-
-/-- **A Serre fibration over a deformation has acyclic preimage pair, with local coefficients.**
-Let `p : E ⟶ B` be a Serre fibration and `A ⊆ S ⊆ B`. If the identity of `S` is homotopic,
-relative to `A`, to a map with values in `A`, then `Hₘ(p⁻¹(S), p⁻¹(A); K) = 0` in every degree `m`
-and for every local coefficient system `K` on `p⁻¹(S)`. -/
-theorem isZero_twistedHomology_preimage_of_homotopyRel (hp : serreFibrations p) {A S : Set B}
-    (hAS : A ⊆ S) {g : C(S, S)} (H : (ContinuousMap.id S).HomotopyRel g (Subtype.val ⁻¹' A))
-    (hg : ∀ x, (g x : B) ∈ A) (m : ℕ)
-    (K : LocalCoefficientSystem.{_, u, u} R
-      (TopPair.ofInclusion (X := E) (preimage_mono (f := p) hAS)).fst) :
-    IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hAS)).twistedHomology.{_, _, u}
-      K m) := by
-  let A' : Set (_root_.TopCat.of S) := Subtype.val ⁻¹' A
-  have h₀ (b : _root_.TopCat.of S) : ∃ a ∈ A', Joined b a :=
-    ⟨g b, hg b, ⟨{ toFun t := H (t, b), source' := by simp, target' := by simp }⟩⟩
-  have h (k : ℕ) (_ : k + 1 < m + 1) (a : A') :
-      Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset A', a⟩) := by
-    refine RelHomotopyGroup.subsingleton_of_homotopyRel (g := g) ?_ fun x ↦ ?_
-    · rw [TopPair.range_ofSubset_map]
-      exact H
-    · rw [TopPair.range_ofSubset_map]
-      exact hg x
-  -- The preimage pair of the restriction of `p` over `S` is the pair `(p⁻¹(S), p⁻¹(A))`, written
-  -- inside `p⁻¹(S)`; it is isomorphic to the pair written inside `E`.
-  exact (isZero_twistedHomology_preimage_of_relHomotopyGroup
-    (mem_serreFibrations_restrictPreimage hp S) h₀ h _ (Nat.lt_succ_self m)).of_iso
-      (asIso (TopPair.twistedHomologyMap.{_, _, u}
-        (TopPair.ofSubsetPreimageValIso (X := E) (preimage_mono (f := p) hAS)).hom K m)).symm
-
 /-! ### A single top cell -/
 
 section SingleTopCell
 
 variable [T2Space B] {C D : Set B} [RelCWComplex C D] {n : ℕ}
-
-/-- Over the `n`-skeleton, the complement of the fibre over the centre of the `n`-cell `j` is the
-part over the punctured skeleton. -/
-private lemma preimage_skeletonDiffCenter_eq {j : cell C n}
-    (hB : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) = univ) :
-    p ⁻¹' skeletonDiffCenter j = (p ⁻¹' {map n j 0})ᶜ := by
-  ext x
-  rw [mem_preimage, mem_skeletonDiffCenter, hB, mem_compl_iff, mem_preimage, mem_singleton_iff]
-  exact and_iff_right (mem_univ _)
 
 variable [Subsingleton (cell C n)] (j : cell C n) (hp : serreFibrations p)
 
@@ -219,17 +158,14 @@ include hB
 coefficients, for the fibre `F` over the centre of the cell. -/
 private lemma isZero_twistedHomology_complFiber_preimageSkeletonLT (m : ℕ)
     (K : LocalCoefficientSystem.{_, u, u} R (TopPair.ofInclusion (X := E)
-      (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-        p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)).fst) :
+      (preimage_skeletonLT_subset_compl_fiber (p := p) n j)).fst) :
     IsZero ((TopPair.ofInclusion (X := E)
-      (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-        p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)).twistedHomology.{_, _, u} K m) :=
+      (preimage_skeletonLT_subset_compl_fiber (p := p) n j)).twistedHomology.{_, _, u} K m) :=
   (isZero_twistedHomology_preimage_skeletonDiffCenter j hp m _).of_iso
     (asIso (TopPair.twistedHomologyMap.{_, _, u} (eqToHom (TopPair.ofInclusion_congr
       (preimage_mono (f := p) (skeletonLT_subset_skeletonDiffCenter j))
-      (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-        p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)
-      rfl (preimage_skeletonDiffCenter_eq hB))) K m)).symm
+      (preimage_skeletonLT_subset_compl_fiber (p := p) n j) rfl
+      (preimage_skeletonDiffCenter_eq hB))) K m)).symm
 
 /-- **The skeletal quotient of an `n`-dimensional complex with a single `n`-cell is the local
 homology along the fibre over its centre, with local coefficients.** For a Serre fibration
@@ -239,12 +175,11 @@ of `B` and which has a single `n`-cell `j`, with centre `b = χⱼ(0)`, the quot
 isomorphism in every degree, for every local coefficient system `K` on `E`. -/
 theorem isIso_twistedHomologyTotalToOuter_preimageSkeletonLT
     (K : LocalCoefficientSystem.{_, u, u} R E) (k : ℕ) :
-    IsIso ((TopTriple.ofSubset (X := E) (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-      p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)).twistedHomologyTotalToOuter.{_, _, u}
+    IsIso ((TopTriple.ofSubset (X := E)
+      (preimage_skeletonLT_subset_compl_fiber (p := p) n j)).twistedHomologyTotalToOuter.{_, _, u}
         K k) :=
   TopTriple.isIso_twistedHomologyTotalToOuter_of_isZero
-    (TopTriple.ofSubset (X := E) (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-      p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)) K k
+    (TopTriple.ofSubset (X := E) (preimage_skeletonLT_subset_compl_fiber (p := p) n j)) K k
     (isZero_twistedHomology_complFiber_preimageSkeletonLT hp hB k _)
     fun m _ ↦ isZero_twistedHomology_complFiber_preimageSkeletonLT hp hB m _
 
@@ -272,8 +207,7 @@ theorem livesOverFundamentalClass_iff_twistedHomologyπ_ne_zero
     K.LivesOverFundamentalClass p (map n j 0) α ↔
       ((TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).twistedHomologyπ.{_, _, u}
         K k).hom α ≠ 0 := by
-  let T := TopTriple.ofSubset (X := E) (TopCat.mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-    p ⁻¹' (skeletonLT C n : Set B) ⊆ (p ⁻¹' {map n j 0})ᶜ)
+  let T := TopTriple.ofSubset (X := E) (TopCat.preimage_skeletonLT_subset_compl_fiber (p := p) n j)
   have := TopCat.isIso_twistedHomologyTotalToOuter_preimageSkeletonLT (j := j) hp hB K k
   -- The localization at the fibre factors through the skeletal quotient.
   have h : (TopPair.ofSubset (X := E) (p ⁻¹' (skeletonLT C n : Set B))).twistedHomologyπ.{_, _, u}
@@ -345,10 +279,9 @@ def twistedHomologyTopCellFiberIso (q m : ℕ) (h : q + finrank ℝ V = m) :
 `(E, E ∖ p⁻¹(b), p⁻¹(Xⁿ⁻¹))` followed by `TauCeti.TopCat.twistedHomologyComplFiberIso`. -/
 lemma twistedHomologyTopCellFiberIso_hom (q m : ℕ) (h : q + finrank ℝ V = m) :
     (twistedHomologyTopCellFiberIso L e hb hε hε₀ hp hB q m h).hom =
-      (TopTriple.ofSubset (X := E) (mapsTo_preimage_skeletonLT_compl_fiber (p := p) n j :
-        p ⁻¹' (skeletonLT C n : Set B) ⊆
-          (p ⁻¹' {map n j 0})ᶜ)).twistedHomologyTotalToOuter.{_, _, u}
-            ((LocalCoefficientSystem.pullback p.hom).obj L) m ≫
+      (TopTriple.ofSubset (X := E)
+        (preimage_skeletonLT_subset_compl_fiber (p := p) n j)).twistedHomologyTotalToOuter.{_, _, u}
+          ((LocalCoefficientSystem.pullback p.hom).obj L) m ≫
         (twistedHomologyComplFiberIso L e hb hε hε₀ hp q m h).hom :=
   (rfl)
 
