@@ -229,12 +229,23 @@ theorem iterateWindow_mono : Monotone (iterateWindow T) :=
   fun _ _ hmn _ hg ↦ (mem_iterateWindow T).2 (((mem_iterateWindow T).1 hg).trans_le hmn)
 
 /-- The window `{0, …, n - 1}` of `IterateMulAct T` is equivalent to `Fin n` by `g ↦ g.val`. -/
-@[expose, simps]
 def iterateWindowEquivFin (n : ℕ) : iterateWindow T n ≃ Fin n where
   toFun g := ⟨(g : IterateMulAct T).val, (mem_iterateWindow T).1 g.property⟩
   invFun k := ⟨IterateMulAct.mk k, (mem_iterateWindow T).2 k.isLt⟩
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- `iterateWindowEquivFin T n` sends `g` to `g.val`. -/
+@[simp]
+theorem iterateWindowEquivFin_apply_val (n : ℕ) (g : iterateWindow T n) :
+    ((iterateWindowEquivFin T n g : Fin n) : ℕ) = (g : IterateMulAct T).val :=
+  (rfl)
+
+/-- The inverse of `iterateWindowEquivFin T n` sends `k` to `IterateMulAct.mk k`. -/
+@[simp]
+theorem iterateWindowEquivFin_symm_apply_coe (n : ℕ) (k : Fin n) :
+    ((iterateWindowEquivFin T n).symm k : IterateMulAct T) = IterateMulAct.mk k :=
+  (rfl)
 
 /-- Window sums of `IterateMulAct T` along `{0, …, n - 1}` are Birkhoff sums. -/
 @[simp]
