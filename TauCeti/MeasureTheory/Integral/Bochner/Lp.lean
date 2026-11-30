@@ -20,34 +20,36 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 /-!
 # Integrating representatives of Lᵖ curves
 
-On an s-finite sample measure, an integrable curve in `Lp E p`, with `1 ≤ p ≤ ∞` and
-Banach codomain `E`, can be integrated samplewise whenever its representatives are jointly
-almost everywhere strongly measurable. The resulting ordinary integral represents the
+When the parameter and sample measures are s-finite, an integrable curve in `Lp E p`, with
+`1 ≤ p ≤ ∞` and Banach codomain `E`, can be integrated samplewise whenever its representatives are
+jointly almost everywhere strongly measurable. The resulting ordinary integral represents the
 Bochner integral in `Lp E p`. This connects mean-square process integrals to ordinary
 time integrals, and `Lᵖ`-valued integrals of evolution semigroups on `ℝⁿ` to pointwise
-integrals, without treating point evaluation as a continuous functional on `Lᵖ`. On a finite
-sample measure the representatives are moreover jointly integrable, and on an s-finite one almost
+integrals, without treating point evaluation as a continuous functional on `Lᵖ`. On every finite
+measure below the sample measure the representatives are moreover jointly integrable, and almost
 every sample function `t ↦ X t ω` is integrable.
 
-Such representatives always exist. An integrable curve `F` in `Lp E p P` has a jointly strongly
-measurable representative `X`, with `F t = X t` almost everywhere for almost every `t`, whose
-sample functions are integrable and integrate to the Bochner integral of `F` at almost every sample
-point. This holds for arbitrary measures when `p < ∞`, and for an arbitrary parameter measure and
-an s-finite sample measure when `p = ∞`. The representative is the pointwise limit of the joint
-functions `(t, ω) ↦ G k t ω` of simple approximants `G k` of `F` converging at a summable rate in
-`L¹`, as in the proof of the Riesz–Fischer theorem. The parameter measure can then be restricted to
-a σ-finite piece carrying `F`, and the sample measure to an s-finite piece carrying the
-representative.
+Such representatives exist when `p < ∞` or the sample measure is s-finite, for an arbitrary
+parameter measure. An integrable curve `F` in `Lp E p P` then has a jointly strongly measurable
+representative `X`, with `F t = X t` almost everywhere for almost every `t`, whose sample functions
+are integrable and integrate to the Bochner integral of `F` at almost every sample point. It is
+built from simple approximants `G k` of `F` converging at a summable rate in `L¹`, as in the proof
+of the Riesz–Fischer theorem: for almost every `t`, the functions `G k t` converge to `F t` at
+almost every sample point. The limit of the joint functions `(t, ω) ↦ G k t ω` is then cut off in
+the parameter variable outside a set carrying `F` on which the parameter measure is σ-finite, and
+the sample measure is restricted to an s-finite piece carrying the representative.
 
 ## Main results
 
-* `MeasureTheory.Integrable.coeFn_integral_Lp`: on an s-finite sample measure, the samplewise
-  integral of a jointly measurable representative represents the Bochner integral.
-* `MeasureTheory.Integrable.ae_integrable_of_ae_eq_Lp`: on an s-finite sample measure, almost
-  every sample function of a jointly measurable representative is integrable.
-* `MeasureTheory.Integrable.exists_integral_Lp_representative`: every integrable curve in `Lᵖ` has
-  a jointly strongly measurable representative whose samplewise integrals represent its Bochner
-  integral.
+* `MeasureTheory.Integrable.coeFn_integral_Lp`: for s-finite parameter and sample measures, the
+  samplewise integral of a jointly almost everywhere strongly measurable representative represents
+  the Bochner integral.
+* `MeasureTheory.Integrable.ae_integrable_of_ae_eq_Lp`: for s-finite parameter and sample measures,
+  almost every sample function of a jointly almost everywhere strongly measurable representative is
+  integrable.
+* `MeasureTheory.Integrable.exists_integral_Lp_representative`: when `p < ∞` or the sample measure
+  is s-finite, every integrable curve in `Lᵖ` has a jointly strongly measurable representative whose
+  samplewise integrals represent its Bochner integral.
 
 ## References
 
@@ -93,23 +95,27 @@ variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
   {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {F : α → Lp E p P} {X : α → Ω → E}
 
-/-- Jointly measurable representatives of an integrable Lᵖ curve, with `1 ≤ p ≤ ∞`,
-are integrable on the product of the parameter measure and a finite sample measure. -/
-theorem Integrable.integrable_uncurry_of_ae_eq_Lp [IsFiniteMeasure P] (hF : Integrable F μ)
-    (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod P))
+/-- Jointly almost everywhere strongly measurable representatives of an integrable Lᵖ curve on a
+sample measure `P`, with `1 ≤ p ≤ ∞`, are integrable on the product of the parameter measure and
+any finite measure `Q ≤ P`. -/
+theorem Integrable.integrable_uncurry_of_ae_eq_Lp {Q : Measure Ω} [IsFiniteMeasure Q]
+    (hF : Integrable F μ) (hQP : Q ≤ P)
+    (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod Q))
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
-    Integrable (Function.uncurry X) (μ.prod P) := by
+    Integrable (Function.uncurry X) (μ.prod Q) := by
   refine (integrable_prod_iff hX).2 ⟨?_, ?_⟩
   · filter_upwards [heq] with t ht
-    exact ((Lp.memLp (F t)).integrable Fact.out).congr ht
+    exact (((Lp.memLp (F t)).mono_measure hQP).integrable Fact.out).congr (ae_mono hQP ht)
   · refine (hF.norm.const_mul
-      ((P Set.univ ^ (1 - 1 / p.toReal)).toReal)).mono'
+      ((Q Set.univ ^ (1 - 1 / p.toReal)).toReal)).mono'
       hX.norm.integral_prod_right' ?_
     filter_upwards [heq] with t ht
     simp only [Function.uncurry_apply_pair]
     rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _),
-      ← integral_congr_ae (ht.mono fun ω hω ↦ congrArg (‖·‖) hω)]
-    exact Lp.integral_norm_le_mul_norm (F t)
+      ← integral_congr_ae ((ht.filter_mono (ae_mono hQP)).mono fun ω hω ↦ congrArg (‖·‖) hω)]
+    refine ((Lp.memLp (F t)).mono_measure hQP).integral_norm_le_mul_eLpNorm Fact.out |>.trans ?_
+    gcongr
+    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_measure _ hQP)
 
 /-- A jointly strongly measurable representative of an integrable curve in `Lp E p P`. For finite
 `p` it vanishes outside a set of samples on which `P` is σ-finite. -/
@@ -171,7 +177,7 @@ private theorem Integrable.coeFn_integral_Lp_of_isFiniteMeasure [IsFiniteMeasure
     (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod P))
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
     ⇑(∫ t, F t ∂μ) =ᵐ[P] fun ω ↦ ∫ t, X t ω ∂μ := by
-  have hi := hF.integrable_uncurry_of_ae_eq_Lp hX heq
+  have hi := hF.integrable_uncurry_of_ae_eq_Lp le_rfl hX heq
   refine Integrable.ae_eq_of_forall_setIntegral_eq _ _
     ((Lp.memLp _).integrable Fact.out) hi.integral_prod_right fun s hs _ ↦ ?_
   let q := ENNReal.conjExponent p
@@ -194,9 +200,9 @@ private theorem Integrable.coeFn_integral_Lp_of_isFiniteMeasure [IsFiniteMeasure
   rw [hL]
   exact integral_congr_ae (ae_restrict_of_ae ht)
 
-/-- The ordinary samplewise integral of jointly measurable representatives of an
-integrable Lᵖ curve, with `1 ≤ p ≤ ∞`, represents its Lᵖ-valued Bochner integral, on an
-s-finite sample measure. -/
+/-- The ordinary samplewise integral of jointly almost everywhere strongly measurable
+representatives of an integrable Lᵖ curve, with `1 ≤ p ≤ ∞`, represents its Lᵖ-valued Bochner
+integral, when the parameter and sample measures are s-finite. -/
 theorem Integrable.coeFn_integral_Lp [SFinite P] (hF : Integrable F μ)
     (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod P))
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
@@ -212,22 +218,17 @@ theorem Integrable.coeFn_integral_Lp [SFinite P] (hF : Integrable F μ)
   rw [R.integral_comp_comm hF] at h
   exact (Lp.coeFn_LpToLpOfMeasureLeSMul _ hle _).symm.trans h
 
-omit [CompleteSpace E] in
-/-- Almost every sample function `t ↦ X t ω` of jointly measurable representatives of an integrable
-Lᵖ curve, with `1 ≤ p ≤ ∞`, is integrable, on an s-finite sample measure. -/
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- Almost every sample function `t ↦ X t ω` of jointly almost everywhere strongly measurable
+representatives of an integrable Lᵖ curve, with `1 ≤ p ≤ ∞`, is integrable, when the parameter and
+sample measures are s-finite. -/
 theorem Integrable.ae_integrable_of_ae_eq_Lp [SFinite P] (hF : Integrable F μ)
     (hX : AEStronglyMeasurable (Function.uncurry X) (μ.prod P))
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
-    ∀ᵐ ω ∂P, Integrable (fun t ↦ X t ω) μ := by
-  -- On each finite summand `sfiniteSeq P n` of `P`, map the curve into its `Lp` space.
-  refine ae_of_forall_ae_sfiniteSeq fun n ↦ ?_
-  have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (sfiniteSeq_le P n).trans_eq (one_smul _ _).symm
-  set R := Lp.LpToLpOfMeasureLeSMul (E := E) (p := p) ENNReal.one_ne_top hle
-  refine Integrable.prod_left_ae (f := Function.uncurry X) ?_
-  refine (R.integrable_comp hF).integrable_uncurry_of_ae_eq_Lp
-    (hX.mono_measure (Measure.prod_mono le_rfl (sfiniteSeq_le P n))) ?_
-  filter_upwards [heq] with t ht
-  exact (Lp.coeFn_LpToLpOfMeasureLeSMul _ hle (F t)).trans (ae_mono (sfiniteSeq_le P n) ht)
+    ∀ᵐ ω ∂P, Integrable (fun t ↦ X t ω) μ :=
+  ae_of_forall_ae_sfiniteSeq fun n ↦ Integrable.prod_left_ae (f := Function.uncurry X) <|
+    hF.integrable_uncurry_of_ae_eq_Lp (sfiniteSeq_le P n)
+      (hX.mono_measure (Measure.prod_mono le_rfl (sfiniteSeq_le P n))) heq
 
 end SFinite
 
