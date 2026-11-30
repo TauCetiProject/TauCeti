@@ -35,9 +35,6 @@ and homotopies can be modified on the base or on a skeleton and extended over th
 * `TauCeti.hasHomotopyExtensionProperty_range_of_coe_map_eq`: the range of a map between CW
   complexes carrying every cell onto a cell, characteristic maps included, has the homotopy
   extension property, being a subcomplex.
-* `TauCeti.hasHomotopyExtensionProperty_of_base_subset_of_subset_skeletonLT_one` and
-  `TauCeti.hasHomotopyExtensionProperty_of_subset_skeletonLT_one`: every subset between the
-  base and the `0`-skeleton is a subcomplex and hence has the homotopy extension property.
 * `TauCeti.hasHomotopyExtensionProperty_singleton`: **every point of a relative CW complex outside
   its base has the homotopy extension property inside the complex**, and
   `TauCeti.hasHomotopyExtensionProperty_singleton_of_cwComplex` states this for a CW structure on
@@ -221,22 +218,6 @@ theorem hasHomotopyExtensionProperty_range_of_coe_map_eq {W Y : Type*} [Topologi
         rw [openCell, himage]
         exact mem_image_of_mem g hw)
   exact E.hasHomotopyExtensionProperty_univ
-
-/-- **Every subset between the base and the `0`-skeleton has the homotopy extension property.**
-Such a subset is the base together with a collection of `0`-cells, each a singleton closed cell,
-so it is a subcomplex of `C`. -/
-theorem hasHomotopyExtensionProperty_of_base_subset_of_subset_skeletonLT_one
-    {S : Set X} (hDS : D ⊆ S) (hS : S ⊆ (skeletonLT C 1 : Set X)) :
-    HasHomotopyExtensionProperty (Subtype.val ⁻¹' S : Set C) := by
-  have h := (Subcomplex.ofBaseSubsetSkeletonLTOne hDS hS).hasHomotopyExtensionProperty
-  rwa [Subcomplex.coe_ofBaseSubsetSkeletonLTOne] at h
-
-/-- **Every subset of the `0`-skeleton of a CW complex has the homotopy extension property.** -/
-theorem hasHomotopyExtensionProperty_of_subset_skeletonLT_one [CWComplex (univ : Set X)]
-    {S : Set X} (hS : S ⊆ (skeletonLT (univ : Set X) 1 : Set X)) :
-    HasHomotopyExtensionProperty S := by
-  simpa only [Subcomplex.coe_ofBaseSubsetSkeletonLTOne] using
-    (Subcomplex.ofBaseSubsetSkeletonLTOne (empty_subset S) hS).hasHomotopyExtensionProperty_univ
 
 /-- **A point of a relative CW complex outside its base has the homotopy extension property
 inside the complex.** -/

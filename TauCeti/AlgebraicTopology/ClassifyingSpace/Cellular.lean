@@ -292,7 +292,9 @@ theorem isEilenbergMacLaneSpaceOne_cellularClassifyingSpace_ker (G : Type u) [Gr
   let φ : FreeGroup G →* G := FreeGroup.lift id
   have hφ : Function.Surjective φ := fun g ↦ ⟨FreeGroup.of g, FreeGroup.lift_apply_of⟩
   let P := Group.Presentation.ofFreeGroupHom φ hφ φ.ker (Subgroup.normalClosure_eq_self _).symm
-  exact (isEilenbergMacLaneSpaceOne_cellularClassifyingSpace P.rel).of_mulEquiv
+  -- `Group.Presentation.ofFreeGroupHom` sets `rel := φ.ker` definitionally.
+  have hR : P.rel = (φ.ker : Set (FreeGroup G)) := rfl
+  exact hR ▸ (isEilenbergMacLaneSpaceOne_cellularClassifyingSpace P.rel).of_mulEquiv
     P.presentedGroupEquiv
 
 end TauCeti
