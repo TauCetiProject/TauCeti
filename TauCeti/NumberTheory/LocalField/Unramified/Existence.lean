@@ -115,13 +115,19 @@ theorem rootSet_subset_unramifiedExtension (f : ℕ) :
     (X ^ Nat.card 𝓀[K] ^ f - X : K[X]).rootSet Ω ⊆ unramifiedExtension K Ω f :=
   subset_adjoin _ _
 
+private theorem mem_rootSet_X_pow_sub_X {K Ω : Type*} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Field Ω] [Algebra K Ω] {f : ℕ} {x : Ω} :
+    x ∈ (X ^ Nat.card 𝓀[K] ^ f - X : K[X]).rootSet Ω ↔
+      (X ^ Nat.card 𝓀[K] ^ f - X : K[X]) ≠ 0 ∧ x ^ Nat.card 𝓀[K] ^ f = x := by
+  simp [Polynomial.mem_rootSet, sub_eq_zero]
+
 variable {K Ω} in
 /-- Every root of `X^{q^f} − X` (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
 theorem mem_unramifiedExtension_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
     (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f :=
   rootSet_subset_unramifiedExtension K Ω f <|
-    (Polynomial.mem_rootSet_of_ne
-      (Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card))).mpr (by simp [hx])
+    mem_rootSet_X_pow_sub_X.mpr
+      ⟨Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card), hx⟩
 
 variable {K Ω} in
 /-- The unramified extension of degree `f` is the least intermediate field of `Ω / K` containing
@@ -144,9 +150,8 @@ theorem unramifiedExtension_le_of_dvd {f g : ℕ} (hg : g ≠ 0) (h : f ∣ g) :
   obtain ⟨k, rfl⟩ := h
   refine unramifiedExtension_le_iff.2 fun x hx ↦
     mem_unramifiedExtension_of_pow_natCard_pow_eq_self hg ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
   -- `x` is fixed by `y ↦ y ^ (q ^ f)`, hence by its `k`-th iterate `y ↦ y ^ (q ^ (f * k))`.
-  have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := hx.2
+  have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := (mem_rootSet_X_pow_sub_X.mp hx).2
   have h := hfix.iterate k
   rwa [pow_iterate, Function.IsFixedPt, ← pow_mul] at h
 
@@ -174,9 +179,8 @@ theorem unramifiedExtension_le_restrictScalars_unramifiedExtension (L : Type*) [
   · simp
   refine unramifiedExtension_le_iff.2 fun x hx ↦
     mem_unramifiedExtension_of_pow_natCard_pow_eq_self (K := L) hf ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
   -- `x` is fixed by `y ↦ y ^ (q ^ f)`, hence by its `f(L/K)`-th iterate `y ↦ y ^ (q' ^ f)`.
-  have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := hx.2
+  have hfix : Function.IsFixedPt (· ^ Nat.card 𝓀[K] ^ f) x := (mem_rootSet_X_pow_sub_X.mp hx).2
   have h := hfix.iterate (inertiaDegree K L)
   rwa [pow_iterate, Function.IsFixedPt, ← pow_mul, mul_comm f, pow_mul,
     ← natCard_residueField] at h
@@ -492,8 +496,8 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   have : IsUnramified K M := isUnramified_unramifiedExtension
   -- Step 2: lift `σ|_L` along `φ₀ : L →ₐ[K] M` to `τ ∈ Gal(M / K)` and write `τ = Frob ^ j`
   -- with `j < [M : K] = f`.
-  let φ₀ : L →ₐ[K] M := (IntermediateField.inclusion (map_unramifiedExtension_le f ι)).comp
-    (L.equivMapOfInjective ι ι.injective).toAlgHom
+  let φ₀ : L →ₐ[K] M := (ι.comp L.val).codRestrict M.toSubalgebra
+    fun y ↦ map_unramifiedExtension_le f ι ⟨y.val, y.property, rfl⟩
   let ψ₀ : L →ₐ[K] M := φ₀.comp (σ.restrictNormal L).toAlgHom
   let τ : M ≃ₐ[K] M := (φ₀.equivFieldRange.symm.trans ψ₀.equivFieldRange).liftNormal M
   obtain ⟨j, hj, hτ⟩ := TauCeti.exists_lt_finrank_eq_pow
@@ -502,7 +506,7 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
   -- Step 3: evaluate `τ` on `φ₀ ⟨x, hxL⟩` both as the lift of `σ` and as `Frob ^ j`.
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
   have hφ_val (y : L) : (φ₀ y : AlgebraicClosure Ω) = ι y :=
-    Subalgebra.coe_equivMapOfInjective_apply L.toSubalgebra ι ι.injective y
+    AlgHom.coe_codRestrict (ι.comp L.val) M.toSubalgebra _ y
   have hpow : (φ₀ ⟨x, hxL⟩) ^ Nat.card 𝓀[K] ^ f = φ₀ ⟨x, hxL⟩ :=
     Subtype.ext (by rw [M.coe_pow, hφ_val, ← map_pow, hx])
   have h1 : τ (φ₀ ⟨x, hxL⟩) = ψ₀ ⟨x, hxL⟩ := AlgHom.liftNormal_equivFieldRange_apply φ₀ ψ₀ ⟨x, hxL⟩
@@ -510,8 +514,8 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
     (AlgEquiv.ext_iff.mp hτ (φ₀ ⟨x, hxL⟩)).trans
       (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hpow j)
   have hval := congrArg Subtype.val (h1.symm.trans h2)
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hφ_val, M.coe_pow, hφ_val,
-    ← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes, ← map_pow] at hval
+  simp only [ψ₀, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hφ_val, ← map_pow] at hval
+  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes] at hval
   exact ι.injective hval
 
 variable {K Ω} in
