@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Action
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.RightMul
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
 
 /-!
@@ -35,10 +34,16 @@ such an image. An equivariant morphism is determined by its value at the base po
 `g⁻¹Pg ⊆ Q`, the morphism `xP ↦ xgQ` of sheaves, `CommHopfAlgCat.fppfHomogeneousQuotientRightMul`,
 is induced by an equivariant morphism of schemes
 (`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`. For
-`g = 1` it is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is therefore equivariant. Over an
-algebraically closed field every rational point of `Y` is a coset `gQ`, so evaluation at `eP`
-shows that these are all the equivariant morphisms
-(`CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`).
+`g = 1` it is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is therefore equivariant.
+
+**Transfer from sheaves.** A morphism `X ⟶ Y` is equivariant exactly when the morphism
+`G/P ⟶ G/Q` of sheaves it induces is
+(`CommHopfAlgCat.isModHom_iff_isFppfHomogeneousQuotientEquivariant`). So the sheaf-level
+classification transfers to schemes: over any `R`, evaluation at `eP` identifies the equivariant
+morphisms `X ⟶ Y` with the `R`-points of `G/Q` fixed by `P`
+(`CommHopfAlgCat.representedQuotientEquivariantEquiv`). Over an algebraically closed field every
+rational point of `G/Q` is a coset `gQ`, so the equivariant morphisms are exactly the morphisms
+`xP ↦ xgQ` (`CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`).
 
 No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q`.
 
@@ -57,6 +62,10 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
   with `CommHopfAlgCat.isModHom_representedQuotientRightMul` and
   `CommHopfAlgCat.representedQuotientRightMul_eq_representedQuotientRightMul_iff`.
 * `CommHopfAlgCat.isModHom_fppfHomogeneousQuotientSchemeMap`: the projections are equivariant.
+* `CommHopfAlgCat.isModHom_iff_isFppfHomogeneousQuotientEquivariant`: equivariance of a morphism
+  of schemes is equivariance of the induced morphism of sheaves.
+* `CommHopfAlgCat.representedQuotientEquivariantEquiv`: evaluation at the base point identifies
+  the equivariant morphisms `X ⟶ Y` with the `R`-points of `G/Q` fixed by `P`.
 * `CommHopfAlgCat.isModHom_iff_exists_eq_representedQuotientRightMul`: over an algebraically
   closed field, the equivariant morphisms `X ⟶ Y` are the morphisms `xP ↦ xgQ` with
   `g⁻¹Pg ⊆ Q`.
@@ -133,8 +142,8 @@ private theorem representedQuotientSMulPoints_app {A : CommAlgCat.{u} R}
   have h₂ : (((CommAlgCat.pointsSheafFunctor R).map (snd _ X)).hom ≫ e.inv.hom).app (op (op A))
       (ULift.up (lift (Spec.mapMulEquiv x) z)) = e.inv.hom.app (op (op A)) (ULift.up z) :=
     congrArg (fun q ↦ e.inv.hom.app (op (op A)) (ULift.up q)) (lift_snd (Spec.mapMulEquiv x) z)
-  rw [h₁, h₂]
-  rfl
+  rw [h₁, h₂, pointSMul]
+  exact (ULift.up_down _).symm
 
 private theorem lift_representedQuotientSMul {A : CommAlgCat.{u} R}
     (x : HopfAlgebra.points (R := R) (H := H) A)
@@ -150,13 +159,17 @@ private theorem inv_hom_app_hom_hom_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (w : (fppfHomogeneousQuotient H I).obj.obj A) : e.inv.hom.app A (e.hom.hom.app A w) = w :=
   congrArg (fun φ ↦ φ.hom.app A w) e.hom_inv_id
 
+private theorem hom_hom_app_inv_hom_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (w : (CommAlgCat.pointsSheaf X).obj.obj A) : e.hom.hom.app A (e.inv.hom.app A w) = w :=
+  congrArg (fun φ ↦ φ.hom.app A w) e.inv_hom_id
+
 private theorem pointSMul_one {A : CommAlgCat.{u} R}
     (z : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ X) :
     pointSMul H I e 1 z = z :=
   (congrArg (fun w ↦ (e.hom.hom.app (op (op A)) w).down)
     ((instMulActionPointsFppfHomogeneousQuotient H I (op (op A))).one_smul
       (e.inv.hom.app (op (op A)) (ULift.up z)))).trans
-    (congrArg ULift.down (congrArg (fun φ ↦ φ.hom.app (op (op A)) (ULift.up z)) e.inv_hom_id))
+    (congrArg ULift.down (hom_hom_app_inv_hom_app H I e _ _))
 
 private theorem pointSMul_mul {A : CommAlgCat.{u} R}
     (x y : HopfAlgebra.points (R := R) (H := H) A)
@@ -179,18 +192,34 @@ private theorem pointSMul_mapMulEquiv_comp_representedQuotientProjection {A : Co
       (inv_hom_app_hom_hom_app H I e _ _)).trans
       (smul_fppfHomogeneousQuotientProjection_app H I (op (op A)) x g))
 
+/-- Two morphisms out of `G ⊗ W` are equal when they agree on the affine points
+`lift (Spec.mapMulEquiv x) z`, since every affine point of `G` is the image of a point of `G`. -/
+private theorem tensor_hom_ext_of_mapMulEquiv {W Z : Over (Spec (CommRingCat.of R))}
+    {f₁ f₂ : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⊗ W ⟶ Z}
+    (h : ∀ (A : CommAlgCat.{u} R) (x : HopfAlgebra.points (R := R) (H := H) A)
+      (z : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ W),
+      lift (Spec.mapMulEquiv x) z ≫ f₁ = lift (Spec.mapMulEquiv x) z ≫ f₂) :
+    f₁ = f₂ :=
+  CommAlgCat.over_hom_ext_of_spec fun A p ↦ by
+    obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _)
+    have hp : p = lift (Spec.mapMulEquiv x) (p ≫ snd _ _) :=
+      CartesianMonoidalCategory.hom_ext _ _ (by rw [hx, lift_fst]) (lift_snd _ _).symm
+    rw [hp]
+    exact h A x _
+
 private theorem representedQuotientSMul_one :
-    η ▷ X ≫ representedQuotientSMul H I e = (λ_ X).hom := over_hom_ext_of_spec fun A p ↦ by
-  have hp : p = lift (toUnit _) (p ≫ snd _ _) :=
-    CartesianMonoidalCategory.hom_ext _ _ (toUnit_unique _ _) (lift_snd _ _).symm
-  rw [hp, lift_whiskerRight_assoc, ← Hom.one_def,
-    ← map_one (Spec.mapMulEquiv (R := R) (S := H) (T := A)), lift_representedQuotientSMul,
-    pointSMul_one, leftUnitor_hom, lift_snd]
+    η ▷ X ≫ representedQuotientSMul H I e = (λ_ X).hom :=
+  CommAlgCat.over_hom_ext_of_spec fun A p ↦ by
+    have hp : p = lift (toUnit _) (p ≫ snd _ _) :=
+      CartesianMonoidalCategory.hom_ext _ _ (toUnit_unique _ _) (lift_snd _ _).symm
+    rw [hp, lift_whiskerRight_assoc, ← Hom.one_def,
+      ← map_one (Spec.mapMulEquiv (R := R) (S := H) (T := A)), lift_representedQuotientSMul,
+      pointSMul_one, leftUnitor_hom, lift_snd]
 
 private theorem representedQuotientSMul_mul :
     μ ▷ X ≫ representedQuotientSMul H I e =
       (α_ _ _ X).hom ≫ _ ◁ representedQuotientSMul H I e ≫ representedQuotientSMul H I e :=
-  over_hom_ext_of_spec fun A p ↦ by
+  CommAlgCat.over_hom_ext_of_spec fun A p ↦ by
     obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _ ≫ fst _ _)
     obtain ⟨y, hy⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _ ≫ snd _ _)
     have hp : p = lift (lift (Spec.mapMulEquiv x) (Spec.mapMulEquiv y)) (p ≫ snd _ _) :=
@@ -224,12 +253,9 @@ theorem isModHom_representedQuotientProjection :
   let := representedQuotientModObj H I e
   have key : μ ≫ representedQuotientProjection H I e =
       _ ◁ representedQuotientProjection H I e ≫ representedQuotientSMul H I e :=
-    over_hom_ext_of_spec fun A p ↦ by
-      obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _)
-      obtain ⟨g, hg⟩ := Spec.mapMulEquiv.surjective (p ≫ snd _ _)
-      have hp : p = lift (Spec.mapMulEquiv x) (Spec.mapMulEquiv g) :=
-        CartesianMonoidalCategory.hom_ext _ _ (by rw [hx, lift_fst]) (by rw [hg, lift_snd])
-      rw [hp, ← Category.assoc, ← Hom.mul_def, ← map_mul, lift_whiskerLeft_assoc,
+    tensor_hom_ext_of_mapMulEquiv H fun A x z ↦ by
+      obtain ⟨g, rfl⟩ := Spec.mapMulEquiv.surjective z
+      rw [← Category.assoc, ← Hom.mul_def, ← map_mul, lift_whiskerLeft_assoc,
         lift_representedQuotientSMul, pointSMul_mapMulEquiv_comp_representedQuotientProjection]
   -- `IsModHom.smul_hom` unfolds to `key`: the regular action map is `μ`, and the action of the
   -- monoidal category on itself is whiskering.
@@ -244,17 +270,6 @@ attribute [local instance] ModObj.regular
 variable {I J : HopfIdeal R H} {X Y : Over (Spec (CommRingCat.of R))}
   (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
   (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
-
-/-- Restricting a ground-ring point `g` of `G` to `Spec A` gives its extension to `A`. -/
-private theorem spec_map_comp_mapMulEquiv_extendPoint (A : CommAlgCat.{u} R)
-    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
-    (Spec.map (CommRingCat.ofHom (CommAlgCat.ofHom (Algebra.ofId R A)).hom.toRingHom)).asOver
-        (Spec (CommRingCat.of R)) ≫ Spec.mapMulEquiv g =
-      Spec.mapMulEquiv (HopfAlgebra.extendPoint H A g) := by
-  rw [← mapMulEquiv_mapValue]
-  congr 1
-  conv_lhs => rw [← HopfAlgebra.extendPoint_self H g]
-  exact HopfAlgebra.mapPoints_extendPoint _ g
 
 variable {H}
 
@@ -363,6 +378,20 @@ theorem representedQuotientRightMul_eq_representedQuotientRightMul_iff
     pointsSheafFunctor_map_representedQuotientRightMul,
     pointsSheafFunctor_map_representedQuotientRightMul, cancel_epi, cancel_mono]
 
+/-- The morphism of fppf homogeneous quotients induced by `f` sends the image of `g ∈ G(A)` to
+the point of `G/Q` corresponding under `eJ` to the value of `f` at the image of `g` in `X`. -/
+private theorem hom_app_fppfHomogeneousQuotientProjection (f : X ⟶ Y) {A : CommAlgCat.{u} R}
+    (g : HopfAlgebra.points (R := R) (H := H) A) :
+    (eI.hom ≫ (CommAlgCat.pointsSheafFunctor R).map f ≫ eJ.inv).hom.app (op (op A))
+        ((fppfHomogeneousQuotientProjection H I).app (op (op A)) (ULift.up g)) =
+      eJ.inv.hom.app (op (op A))
+        (ULift.up (Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI ≫ f)) := by
+  rw [← Category.assoc]
+  -- The functor of points acts on `A`-points by postcomposition
+  -- (`CommAlgCat.pointsSheafFunctor_map_hom_app`, which holds by definition).
+  exact congrArg (fun w ↦ eJ.inv.hom.app (op (op A)) (ULift.up (w ≫ f)))
+    (mapMulEquiv_comp_representedQuotientProjection H I eI g).symm
+
 variable {g} {h}
 
 variable [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X]
@@ -378,8 +407,7 @@ theorem mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection
     {A : CommAlgCat.{u} R} (x g : HopfAlgebra.points (R := R) (H := H) A) :
     Spec.mapMulEquiv x • (Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI) =
       Spec.mapMulEquiv (x * g) ≫ representedQuotientProjection H I eI := by
-  rw [← IsModHom.map_smul, map_mul]
-  rfl
+  rw [← IsModHom.map_smul, map_mul, Hom.smul_def, ModObj.smul_eq_mul, Hom.mul_def]
 
 /-- **Equivariance from cosets.** Let `G` act on `X` and `Y` so that the projection
 `Spec H ⟶ X` is equivariant. A morphism `f : X ⟶ Y` is `G`-equivariant as soon as it commutes
@@ -394,16 +422,28 @@ theorem isModHom_of_mapMulEquiv_mul_comp
     IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) f := by
   have key : γ[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), X] ≫ f =
       _ ◁ f ≫ γ[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), Y] :=
-    over_hom_ext_of_spec fun A p ↦ by
-      obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _)
-      have hp : p = lift (Spec.mapMulEquiv x) (p ≫ snd _ _) :=
-        CartesianMonoidalCategory.hom_ext _ _ (by rw [hx, lift_fst]) (lift_snd _ _).symm
-      rw [hp, ← Category.assoc, ← Hom.smul_def, lift_whiskerLeft_assoc, ← Hom.smul_def]
-      refine eq_of_forall_spec_map_comp_eq_mapMulEquiv_comp eI (p ≫ snd _ _) fun B φ g hg ↦ ?_
+    tensor_hom_ext_of_mapMulEquiv H fun A x z ↦ by
+      rw [← Category.assoc, ← Hom.smul_def, lift_whiskerLeft_assoc, ← Hom.smul_def]
+      refine eq_of_forall_spec_map_comp_eq_mapMulEquiv_comp eI z fun B φ g hg ↦ ?_
       rw [← Category.assoc, ModObj.comp_smul, ModObj.comp_smul, hg, ← mapMulEquiv_mapValue,
         mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, ← Category.assoc, hg,
         Category.assoc, hf, Category.assoc]
   exact ⟨key⟩
+
+/-- An action of `G` on `X` making the projection `Spec H ⟶ X` equivariant has action map
+`representedQuotientSMul`. -/
+private theorem smul_eq_representedQuotientSMul
+    [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+      (representedQuotientProjection H I eI)] :
+    γ[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), X] =
+      representedQuotientSMul H I eI :=
+  tensor_hom_ext_of_mapMulEquiv H fun A x z ↦ by
+    rw [← Hom.smul_def]
+    refine eq_of_forall_spec_map_comp_eq_mapMulEquiv_comp eI z fun B φ g hg ↦ ?_
+    rw [ModObj.comp_smul, hg, ← mapMulEquiv_mapValue,
+      mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, comp_lift_assoc, hg,
+      ← mapMulEquiv_mapValue, lift_representedQuotientSMul,
+      pointSMul_mapMulEquiv_comp_representedQuotientProjection]
 
 /-- **Uniqueness of the action.** An action of `G` on a scheme representing `G/N` for which the
 projection `Spec H ⟶ X` is equivariant is the action `representedQuotientModObj`. -/
@@ -411,25 +451,8 @@ theorem eq_representedQuotientModObj
     [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
       (representedQuotientProjection H I eI)] :
     ‹ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X› =
-      representedQuotientModObj H I eI := by
-  have key : γ[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), X] =
-      representedQuotientSMul H I eI := over_hom_ext_of_spec fun A p ↦ by
-    obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _)
-    have hp : p = lift (Spec.mapMulEquiv x) (p ≫ snd _ _) :=
-      CartesianMonoidalCategory.hom_ext _ _ (by rw [hx, lift_fst]) (lift_snd _ _).symm
-    rw [hp, ← Hom.smul_def]
-    refine eq_of_forall_spec_map_comp_eq_mapMulEquiv_comp eI (p ≫ snd _ _) fun B φ g hg ↦ ?_
-    rw [ModObj.comp_smul, hg, ← mapMulEquiv_mapValue,
-      mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, comp_lift_assoc, hg,
-      ← mapMulEquiv_mapValue, lift_representedQuotientSMul,
-      pointSMul_mapMulEquiv_comp_representedQuotientProjection]
-  have hext (i₁ i₂ : ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X)
-      (h : i₁.smul = i₂.smul) : i₁ = i₂ := by
-    obtain ⟨s₁, _, _⟩ := i₁
-    obtain ⟨s₂, _, _⟩ := i₂
-    obtain rfl : s₁ = s₂ := h
-    rfl
-  exact hext _ _ key
+      representedQuotientModObj H I eI :=
+  ModObj.ext _ _ (smul_eq_representedQuotientSMul eI)
 
 variable [IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
     (representedQuotientProjection H I eI)]
@@ -461,7 +484,7 @@ private theorem mapMulEquiv_comp_representedQuotientProjection_comp_eq_smul (f :
           (Spec (CommRingCat.of R)) ≫
         Spec.mapMulEquiv (1 : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) =
       Spec.mapMulEquiv (1 : HopfAlgebra.points (R := R) (H := H) A) := by
-    rw [spec_map_comp_mapMulEquiv_extendPoint, map_one]
+    rw [← mapMulEquiv_extendPoint, map_one]
   calc Spec.mapMulEquiv x ≫ representedQuotientProjection H I eI ≫ f
       = (Spec.mapMulEquiv (x * 1) ≫ representedQuotientProjection H I eI) ≫ f := by
         rw [mul_one, Category.assoc]
@@ -496,6 +519,77 @@ theorem isModHom_representedQuotientRightMul :
       mapMulEquiv_comp_representedQuotientProjection_comp_representedQuotientRightMul,
       mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, mul_assoc]
 
+/-- Under `eJ`, the action of a point of `G` on `Y` is its action on the points of `G/Q`. -/
+private theorem inv_hom_app_mapMulEquiv_smul {A : CommAlgCat.{u} R}
+    (x : HopfAlgebra.points (R := R) (H := H) A)
+    (z : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ Y) :
+    eJ.inv.hom.app (op (op A)) (ULift.up (Spec.mapMulEquiv x • z)) =
+      (fppfHomogeneousQuotientAction H J).app (op (op A))
+        (ULift.up x, eJ.inv.hom.app (op (op A)) (ULift.up z)) := by
+  rw [Hom.smul_def, smul_eq_representedQuotientSMul eJ, lift_representedQuotientSMul]
+  -- `pointSMul` is the action read through `eJ`, up to the eta rule `ULift.up w.down = w`.
+  exact inv_hom_app_hom_hom_app H J eJ _ _
+
+/-- **Equivariance on schemes and on sheaves.** Let `G` act on `X` and `Y` so that the
+projections from `Spec H` are equivariant. A morphism `f : X ⟶ Y` is `G`-equivariant exactly when
+the morphism `G/P ⟶ G/Q` of fppf homogeneous quotients it induces through `eI` and `eJ` is. -/
+theorem isModHom_iff_isFppfHomogeneousQuotientEquivariant {f : X ⟶ Y} :
+    IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) f ↔
+      IsFppfHomogeneousQuotientEquivariant
+        (eI.hom ≫ (CommAlgCat.pointsSheafFunctor R).map f ≫ eJ.inv) := by
+  -- Both conditions say that `f` commutes with the action on the images of points of `G`,
+  -- read in `Y` or, through `eJ`, in `G/Q`. Below, the action of points on `G/Q` is the action
+  -- morphism (`fppfHomogeneousQuotientAction_app`), and `A` is `op (op A.unop.unop)`.
+  refine ⟨fun hf ↦ isFppfHomogeneousQuotientEquivariant_of_app_projection_mul fun A x g ↦ ?_,
+    fun hf ↦ isModHom_of_mapMulEquiv_mul_comp eI f fun A x g ↦ ?_⟩
+  · have hx : Spec.mapMulEquiv (x * g) ≫ representedQuotientProjection H I eI ≫ f =
+        Spec.mapMulEquiv x • (Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI ≫ f) := by
+      rw [← Category.assoc, ← mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection,
+        IsModHom.map_smul, Category.assoc]
+    exact (hom_app_fppfHomogeneousQuotientProjection eI eJ f (x * g)).trans
+      ((congrArg (fun w ↦ eJ.inv.hom.app _ (ULift.up w)) hx).trans
+        ((inv_hom_app_mapMulEquiv_smul eJ x _).trans
+          (congrArg (fun w ↦ (fppfHomogeneousQuotientAction H J).app _ (ULift.up x, w))
+            (hom_app_fppfHomogeneousQuotientProjection eI eJ f g).symm)))
+  · have hs (B : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+        (x g : HopfAlgebra.points (R := R) (H := H) B.unop.unop) :
+        (eI.hom ≫ (CommAlgCat.pointsSheafFunctor R).map f ≫ eJ.inv).hom.app B
+            ((fppfHomogeneousQuotientProjection H I).app B (ULift.up (x * g))) =
+          x • (eI.hom ≫ (CommAlgCat.pointsSheafFunctor R).map f ≫ eJ.inv).hom.app B
+            ((fppfHomogeneousQuotientProjection H I).app B (ULift.up g)) := by
+      rw [hf.app_projection B (x * g), mul_smul, ← hf.app_projection B g]
+    have hx := (hom_app_fppfHomogeneousQuotientProjection eI eJ f (x * g)).symm.trans
+      ((hs (op (op A)) x g).trans
+        ((congrArg (fun w ↦ (fppfHomogeneousQuotientAction H J).app (op (op A)) (ULift.up x, w))
+          (hom_app_fppfHomogeneousQuotientProjection eI eJ f g)).trans
+          (inv_hom_app_mapMulEquiv_smul eJ x _).symm))
+    exact congrArg ULift.down ((hom_hom_app_inv_hom_app H J eJ _ _).symm.trans
+      ((congrArg (eJ.hom.hom.app _) hx).trans (hom_hom_app_inv_hom_app H J eJ _ _)))
+
+/-- **Evaluation at the base point.** Let `G` act on `X` and `Y` so that the projections from
+`Spec H` are equivariant. The `G`-equivariant morphisms `X ⟶ Y` correspond to the `R`-points of
+`G/Q` fixed by `P`, by evaluating at the base point `eP` and reading the value in `G/Q` through
+`eJ`. This transfers `CommHopfAlgCat.fppfHomogeneousQuotientEquivariantEquiv` along `eI`, `eJ`
+and the functor of points. -/
+def representedQuotientEquivariantEquiv :
+    {f : X ⟶ Y // IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) f} ≃
+      fppfHomogeneousQuotientFixedPoints H I J :=
+  (((CommAlgCat.fullyFaithfulPointsSheafFunctor R).homEquiv.trans
+      (eI.symm.homCongr eJ.symm)).subtypeEquiv
+    fun _ ↦ isModHom_iff_isFppfHomogeneousQuotientEquivariant eI eJ).trans
+    (fppfHomogeneousQuotientEquivariantEquiv I J)
+
+/-- Evaluation at the base point sends an equivariant morphism `f` to the point of `G/Q`
+corresponding under `eJ` to the value of `f` at the base point `eP`. -/
+theorem representedQuotientEquivariantEquiv_apply
+    (f : {f : X ⟶ Y // IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) f}) :
+    (representedQuotientEquivariantEquiv eI eJ f).val =
+      eJ.inv.hom.app (op (op (CommAlgCat.of R R))) (ULift.up
+        (Spec.mapMulEquiv (1 : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) ≫
+          representedQuotientProjection H I eI ≫ f.val)) :=
+  (fppfHomogeneousQuotientEquivariantEquiv_apply _).trans
+    (hom_app_fppfHomogeneousQuotientProjection eI eJ f.val 1)
+
 end Equivariance
 
 section AlgClosed
@@ -522,36 +616,12 @@ theorem isModHom_iff_exists_eq_representedQuotientRightMul {f : X ⟶ Y} :
     IsModHom ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) f ↔
       ∃ (g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k))
         (h : J.conjugate g ≤ I), f = representedQuotientRightMul H eI eJ g h := by
-  refine ⟨fun hf ↦ ?_, fun ⟨g, h, hfg⟩ ↦ hfg ▸ isModHom_representedQuotientRightMul eI eJ g h⟩
-  -- The base point of `f` is a rational point of `Y`, hence the image `gQ` of some `g ∈ G(k)`.
-  obtain ⟨g, hg⟩ := exists_mapMulEquiv_comp_representedQuotientProjection_eq H J eJ
-    (Spec.mapMulEquiv (1 : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k)) ≫
-      representedQuotientProjection H I eI ≫ f)
-  -- Equivariance then gives `f(xP) = xgQ` on points of `G` with values in every algebra.
-  have hfx {A : CommAlgCat.{u} k} (x : HopfAlgebra.points (R := k) (H := H) A) :
-      Spec.mapMulEquiv x ≫ representedQuotientProjection H I eI ≫ f =
-        Spec.mapMulEquiv (x * HopfAlgebra.extendPoint H A g) ≫
-          representedQuotientProjection H J eJ := by
-    rw [mapMulEquiv_comp_representedQuotientProjection_comp_eq_smul eI f, ← hg, ← Category.assoc,
-      spec_map_comp_mapMulEquiv_extendPoint,
-      mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection]
-  -- Since `pP = P` for `p ∈ P(A)`, the coset `gQ` is fixed by `P`, that is, `g⁻¹Pg ⊆ Q`.
-  have h : J.conjugate g ≤ I := by
-    refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A p hp ↦ ?_
-    refine (extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate J g A p).mp ?_
-    have hpg : Spec.mapMulEquiv (HopfAlgebra.extendPoint H A g) ≫
-        representedQuotientProjection H J eJ =
-        Spec.mapMulEquiv (p * HopfAlgebra.extendPoint H A g) ≫
-          representedQuotientProjection H J eJ := by
-      rw [← hfx, ← one_mul (HopfAlgebra.extendPoint H A g), ← hfx, ← Category.assoc,
-        ← Category.assoc, ← mapMulEquiv_mul_comp_representedQuotientProjection H I eI 1 ⟨p, hp⟩,
-        one_mul]
-    simpa only [mul_assoc] using
-      (mapMulEquiv_comp_representedQuotientProjection_eq_iff H J eJ _ _).mp hpg
-  have := isModHom_representedQuotientRightMul eI eJ g h
-  exact ⟨g, h, eq_of_isModHom_of_mapMulEquiv_one_comp_eq eI (hg.symm.trans
-    (mapMulEquiv_one_comp_representedQuotientProjection_comp_representedQuotientRightMul
-      eI eJ g h).symm)⟩
+  rw [isModHom_iff_isFppfHomogeneousQuotientEquivariant eI eJ,
+    isFppfHomogeneousQuotientEquivariant_iff_exists_eq_rightMul]
+  refine exists₂_congr fun g h ↦ ?_
+  rw [← (CommAlgCat.pointsSheafFunctor k).map_injective.eq_iff,
+    pointsSheafFunctor_map_representedQuotientRightMul, Iso.eq_inv_comp, ← Iso.comp_inv_eq,
+    Category.assoc]
 
 end AlgClosed
 

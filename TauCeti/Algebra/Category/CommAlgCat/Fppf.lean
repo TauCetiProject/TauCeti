@@ -46,6 +46,8 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.pointsSheafFunctor` and `TauCeti.CommAlgCat.fullyFaithfulPointsSheafFunctor`:
   the functor of points to affine fppf sheaves is fully faithful, so a morphism of sheaves of
   points is a morphism of schemes over `Spec R`.
+* `TauCeti.CommAlgCat.over_hom_ext_of_spec`: morphisms of schemes over `Spec R` are determined
+  by their affine points.
 * `TauCeti.CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map`: a morphism
   inducing a locally surjective map of fppf sheaves of points is surjective.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
@@ -367,6 +369,17 @@ noncomputable def fullyFaithfulPointsSheafFunctor : (pointsSheafFunctor R).Fully
 instance : (pointsSheafFunctor R).Full := (fullyFaithfulPointsSheafFunctor R).full
 
 instance : (pointsSheafFunctor R).Faithful := (fullyFaithfulPointsSheafFunctor R).faithful
+
+variable {R} in
+/-- Two morphisms of schemes over `Spec R` are equal when they agree on all affine points, that is,
+after precomposition with every morphism `Spec A ⟶ W` over `Spec R`. -/
+theorem over_hom_ext_of_spec {W Y : Over (Spec (CommRingCat.of R))} {f₁ f₂ : W ⟶ Y}
+    (h : ∀ (A : CommAlgCat.{u} R)
+      (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ W), p ≫ f₁ = p ≫ f₂) :
+    f₁ = f₂ := by
+  apply (pointsSheafFunctor R).map_injective
+  ext A ⟨p⟩
+  exact congrArg ULift.up (h A.unop.unop p)
 
 variable {R} in
 /-- **Locally surjective maps of points come from surjective morphisms.** If a morphism of
