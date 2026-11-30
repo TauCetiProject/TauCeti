@@ -95,9 +95,9 @@ private theorem crossingTube_properties {B : Type u} [TopologicalSpace B]
       rw [sphereBundleRadialMap_zero, hΨ]
       exact mem_range_self _
 
-/-- The tubular crossing map of a smooth hypersurface embedding is a two-sheeted covering.
-Its zero slice maps to the hypersurface, and simultaneous reversal of the unit normal and the
-real coordinate exchanges the signed parametrizations over each point. -/
+/-- For a codimension-one smooth embedding `f` and any open set `O` containing `range f`, there
+is an open set `U ⊆ O` containing `range f` and a smooth diffeomorphism `Φ` from the total space
+of the normal bundle onto `U` that makes `U` a crossing tube for `f` (`IsCrossingTube`). -/
 theorem exists_crossingTube
     (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ V = Module.finrank ℝ E + 1)

@@ -14,9 +14,18 @@ import TauCeti.Topology.VectorBundle.UnitSection
 /-!
 # The signed radial cover of a real line bundle
 
-For a metric real line bundle, the map from its unit sphere bundle times the real line given
-by scalar multiplication is the pullback of the unit double cover to the total space.
-The tautological unit section trivializes the pulled-back line bundle.
+This file defines the signed radial map `sphereBundleRadialMap : S(E) × ℝ → E` of a bundle `E`
+with fibrewise inner products, sending a unit vector `v` and a real number `t` to `t • v` in
+the same fibre, and proves:
+
+* `isCoveringMap_sphereBundleRadialMap`: for a real line bundle with a continuous fibre
+  metric, the signed radial map is a covering map, including over the zero section;
+* `natCard_sphereBundleRadialMap_preimage_singleton`: for a real line bundle, every vector has
+  exactly two signed radial preimages; this uses only the fibre inner products, not continuity
+  of the metric;
+* `sphereBundleRadialMap_zero`: the zero slice maps onto the zero section;
+* `sphereBundleRadialMap_neg_neg`: the map is invariant under simultaneous negation of the
+  unit vector and the real coordinate.
 
 ## References
 
