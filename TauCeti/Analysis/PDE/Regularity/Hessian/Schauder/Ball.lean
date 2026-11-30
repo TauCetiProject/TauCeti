@@ -23,10 +23,10 @@ Let `0 < α < 1` and let `B = ball x₀ R` be a ball in `ℝ^{n+1}`. This file p
 on `B`: for every `α`-Hölder `f` on `B`, the Dirichlet problem `Δu = f` in `B`, `u = 0` on the
 sphere, has a solution in `C^{2,α}(B)`. In the language of the method of continuity, the Laplacian
 maps the elements of `C^{2,α}(B)` vanishing on `∂B` onto `C^{0,α}(B)`
-(`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`). This is the hypothesis
-under which the method of continuity solves the Dirichlet problem in `C^{2,α}` for a general
-uniformly elliptic operator with Hölder coefficients and `c ≤ 0`
-(`TauCeti.CkHolderSpaceOn.isInvertible_nonDivergenceOperatorL_comp_subtypeL`).
+(`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`). Kellogg's theorem on
+every bounded domain with `C^{2,α}` boundary, balls included, is
+`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`, proved through weak solutions; the
+proof here instead regularizes Perron's solution at the sphere by the Kelvin transform.
 
 Perron's method produces a solution that is only `C²` in `B` and continuous on its closure
 (`TauCeti.PDE.exists_contDiffOn_laplacian_eq_continuousOn_closure_eqOn_frontier`). The content is
