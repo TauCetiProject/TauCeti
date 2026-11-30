@@ -11,6 +11,7 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Group.Equiv.Basic
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
 /-!
@@ -18,7 +19,9 @@ import Mathlib.Tactic.Ring
 
 The grid pairing sums over the support of the first argument. The second argument is
 an arbitrary lattice function. A translation of a finitely supported state is an
-additive equivalence, and reindexing this pairing gives the signed adjoint rules.
+additive equivalence, and reindexing this pairing gives the signed adjoint rules. Shifts
+compose additively and commute with the difference quotients; the backward quotient is the
+forward one after the opposite shift, and the centered quotient is their average.
 
 This develops the lattice pairing and summation by parts from Kim Morrison's
 [earlier formalization](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/8009).
@@ -59,17 +62,31 @@ theorem coe_shift (d : Fin n → ℤ) (v : State n N) :
     (shift d v : (Fin n → ℤ) → Fin N → ℝ) = translate d v :=
   funext fun j ↦ shift_apply d j v
 
-/-- Applying a shift and its inverse recovers the original state. -/
-@[simp] theorem shift_neg_shift (d : Fin n → ℤ) (v : State n N) :
-    shift (-d) (shift d v) = v := by
+/-- The shift by zero is the identity. -/
+@[simp] theorem shift_zero (v : State n N) : shift 0 v = v := by
+  ext j
+  simp
+
+/-- Composing shifts adds the translations. -/
+@[simp] theorem shift_shift (d d' : Fin n → ℤ) (v : State n N) :
+    shift d (shift d' v) = shift (d + d') v := by
   ext j
   simp [add_assoc]
 
+/-- Shifts commute. -/
+theorem shift_comm (d d' : Fin n → ℤ) (v : State n N) :
+    shift d (shift d' v) = shift d' (shift d v) := by
+  rw [shift_shift, shift_shift, add_comm]
+
+/-- Applying a shift and its inverse recovers the original state. -/
+theorem shift_neg_shift (d : Fin n → ℤ) (v : State n N) :
+    shift (-d) (shift d v) = v := by
+  simp
+
 /-- Applying an inverse shift and then the shift recovers the original state. -/
-@[simp] theorem shift_shift_neg (d : Fin n → ℤ) (v : State n N) :
+theorem shift_shift_neg (d : Fin n → ℤ) (v : State n N) :
     shift d (shift (-d) v) = v := by
-  ext j
-  simp [add_assoc]
+  simp
 
 /-- The inverse of a shift is the shift in the opposite direction. -/
 @[simp] theorem shift_symm (d : Fin n → ℤ) : (shift d).symm = shift (N := N) (-d) :=
@@ -156,6 +173,52 @@ theorem coe_ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
   ext j : 1
   simp
 
+/-- The forward difference quotient as a scaled difference of states. -/
+theorem fwdQuot_eq_smul_sub (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    fwdQuot h d v = h⁻¹ • (shift d v - v) := by
+  ext j : 1
+  simp
+
+/-- The backward difference quotient as a scaled difference of states. -/
+theorem bwdQuot_eq_smul_sub (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    bwdQuot h d v = h⁻¹ • (v - shift (-d) v) := by
+  ext j : 1
+  simp [sub_eq_add_neg]
+
+/-- The centered difference quotient as a scaled difference of states. -/
+theorem ctrQuot_eq_smul_sub (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    ctrQuot h d v = (2 * h)⁻¹ • (shift d v - shift (-d) v) := by
+  ext j : 1
+  simp [sub_eq_add_neg]
+
+/-- Shifts commute with forward difference quotients. -/
+theorem shift_fwdQuot (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
+    shift d (fwdQuot h d' v) = fwdQuot h d' (shift d v) := by
+  ext j
+  simp [add_right_comm j d d']
+
+/-- Forward difference quotients in two directions commute. -/
+theorem fwdQuot_comm (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
+    fwdQuot h d (fwdQuot h d' v) = fwdQuot h d' (fwdQuot h d v) := by
+  ext j : 1
+  simp only [fwdQuot_apply, add_right_comm j d d']
+  module
+
+/-- The backward difference quotient is the forward one after the opposite shift:
+`D₋ = D₊ τ⁻¹`. -/
+theorem bwdQuot_eq_fwdQuot_shift_neg (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    bwdQuot h d v = fwdQuot h d (shift (-d) v) := by
+  ext j
+  simp [sub_eq_add_neg, add_assoc]
+
+/-- The centered difference quotient is the average of the forward and backward ones. -/
+theorem ctrQuot_eq_smul_add (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    ctrQuot h d v = (1 / 2 : ℝ) • (fwdQuot h d v + bwdQuot h d v) := by
+  ext j : 1
+  simp only [ctrQuot_apply, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply, bwdQuot_apply,
+    mul_inv]
+  module
+
 /-- Mesh-scaled Euclidean pairing, summed over the support of the first state. -/
 noncomputable def gridPairing (h : ℝ) (v : State n N) (w : (Fin n → ℤ) → Fin N → ℝ) : ℝ :=
   h ^ n * v.sum (fun j a ↦ a ⬝ᵥ w j)
@@ -164,6 +227,21 @@ noncomputable def gridPairing (h : ℝ) (v : State n N) (w : (Fin n → ℤ) →
 theorem gridPairing_def (h : ℝ) (v : State n N) (w : (Fin n → ℤ) → Fin N → ℝ) :
     gridPairing h v w = h ^ n * v.sum (fun j a ↦ a ⬝ᵥ w j) := by
   rw [gridPairing]
+
+/-- The pairing sums over any finite set of lattice points containing the support of the first
+state. -/
+theorem gridPairing_eq_sum_of_subset (h : ℝ) (v : State n N) (w : (Fin n → ℤ) → Fin N → ℝ)
+    {s : Finset (Fin n → ℤ)} (hs : v.support ⊆ s) :
+    gridPairing h v w = h ^ n * ∑ j ∈ s, v j ⬝ᵥ w j := by
+  rw [gridPairing_def,
+    Finsupp.sum_of_support_subset v hs (fun j a ↦ a ⬝ᵥ w j) fun j _ ↦ zero_dotProduct _]
+
+/-- The pairing of two finitely supported states is symmetric. -/
+theorem gridPairing_comm (h : ℝ) (v w : State n N) : gridPairing h v w = gridPairing h w v := by
+  classical
+  rw [gridPairing_eq_sum_of_subset h v w (Finset.subset_union_left (s₂ := w.support)),
+    gridPairing_eq_sum_of_subset h w v (Finset.subset_union_right (s₁ := v.support))]
+  simp only [dotProduct_comm (v _)]
 
 /-- A function with finite support can be paired directly with an arbitrary right-hand function. -/
 theorem gridPairing_ofSupportFinite (h : ℝ) (v : (Fin n → ℤ) → Fin N → ℝ)
