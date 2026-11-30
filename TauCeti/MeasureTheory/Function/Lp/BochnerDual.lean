@@ -47,6 +47,9 @@ This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
   norms `TauCeti.linftySigma 𝕜 X μ`, and `TauCeti.linftySigma 𝕜 X⋆ μ` norms `L¹(μ; X)`.
 * `TauCeti.bochnerDualMap_inclusionInDoubleDual_compLp_apply`: pairing `g` with `f` is pairing
   the bidual image of `f` with `g`.
+* `ContinuousLinearMap.lpPairing_eq_bochnerDualMap_compLp`: for a continuous bilinear form
+  `B : E →L[𝕜] F →L[𝕜] 𝕜`, the functional `B.lpPairing μ p q g` is the integral pairing
+  `TauCeti.bochnerDualMap 𝕜 F μ q p (B.compLp g)`.
 * `ContinuousLinearMap.norm_le_norm_lpPairing_apply_of_ne_top` and
   `ContinuousLinearMap.norm_le_norm_lpPairing_apply`: more generally, for a continuous bilinear
   form `B : E →L[𝕜] F →L[𝕜] 𝕜` that norms `E`, in the sense that `‖e‖ ≤ ‖B e‖` for every `e`,
@@ -366,9 +369,10 @@ variable {α 𝕜 E F : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {μ : Me
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-/-- The pairing of `g ∈ Lᵖ(μ; E)` through `B` is the integral pairing of
-`B.compLp g ∈ Lᵖ(μ; F⋆)`. -/
-private theorem lpPairing_eq_bochnerDualMap_compLp (B : E →L[𝕜] F →L[𝕜] 𝕜) (g : Lp E p μ) :
+/-- The pairing of `g ∈ Lᵖ(μ; E)` through a continuous bilinear form `B` is the integral pairing
+of `B.compLp g ∈ Lᵖ(μ; F⋆)`. This lets the `TauCeti.bochnerDualMap` norm theorems apply to
+`B.lpPairing`. -/
+theorem lpPairing_eq_bochnerDualMap_compLp (B : E →L[𝕜] F →L[𝕜] 𝕜) (g : Lp E p μ) :
     B.lpPairing μ p q g = TauCeti.bochnerDualMap 𝕜 F μ q p (B.compLp g) := by
   ext f
   rw [lpPairing_eq_integral, TauCeti.bochnerDualMap_apply_of_ae_eq (B.coeFn_compLp g) .rfl]
