@@ -186,6 +186,25 @@ theorem coe_monomial [IsUltrametricDist R] [CompleteSpace R] (n : ℤ) (c : R) :
     (monomial (r := r) (s := s) n c : ℤ → R) = Pi.single n c :=
   IsConvolutionRing.coe_monomial (S := closedAnnulusCoeff R r s) n c
 
+variable [IsUltrametricDist R] [CompleteSpace R]
+
+@[simp]
+theorem monomial_zero_right (n : ℤ) : (monomial n 0 : ClosedAnnulusRing R r s) = 0 :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.monomial_zero_right (S := closedAnnulusCoeff R r s) n
+
+@[simp]
+theorem monomial_add (n : ℤ) (a b : R) :
+    (monomial n (a + b) : ClosedAnnulusRing R r s) = monomial n a + monomial n b :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.monomial_add (S := closedAnnulusCoeff R r s) n a b
+
+@[simp]
+theorem monomial_neg (n : ℤ) (a : R) :
+    (monomial n (-a) : ClosedAnnulusRing R r s) = -monomial n a :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.monomial_neg (S := closedAnnulusCoeff R r s) n a
+
 end ClosedAnnulusRing
 
 end Coeff
@@ -459,6 +478,12 @@ theorem monomial_zero_left (c : R) :
 @[simp]
 theorem coe_smul (c : R) (f : ClosedAnnulusRing R r s) :
     ((c • f : ClosedAnnulusRing R r s) : ℤ → R) = c • (f : ℤ → R) := (rfl)
+
+@[simp]
+theorem smul_monomial (c : R) (n : ℤ) (a : R) :
+    c • (monomial n a : ClosedAnnulusRing R r s) = monomial n (c * a) :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.smul_monomial (S := closedAnnulusCoeff R r s) c n a
 
 /-- Convolution is commutative over commutative coefficients. -/
 noncomputable instance instNormedCommRing : NormedCommRing (ClosedAnnulusRing R r s) :=
