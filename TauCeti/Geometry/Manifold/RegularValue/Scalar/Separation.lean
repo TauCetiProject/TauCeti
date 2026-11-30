@@ -35,18 +35,9 @@ theorem IsRegularPoint.not_isPreconnected_compl_level
     ¬ IsPreconnected ({y | f y = a}ᶜ : Set M) := by
   have hr : range f ∈ 𝓝 a := by
     rw [← hx, ← hreg.map_nhds_eq hfx one_ne_zero]
-    exact Filter.mem_map.2 (Filter.Eventually.of_forall fun y ↦ mem_range_self y)
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hr
-  have hm : a - ε / 2 ∈ Metric.ball a ε := by
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith
-  have hp : a + ε / 2 ∈ Metric.ball a ε := by
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith
-  obtain ⟨u, hu⟩ := hball hm
-  obtain ⟨v, hv⟩ := hball hp
-  have hlu : f u < a := by rw [hu]; linarith
-  have hlv : a < f v := by rw [hv]; linarith
+    exact Filter.range_mem_map
+  obtain ⟨_, hlu, u, rfl⟩ := Filter.Eventually.exists_lt hr
+  obtain ⟨_, hlv, v, rfl⟩ := Filter.Eventually.exists_gt hr
   intro hc
   obtain ⟨y, hy, hay⟩ := hc.intermediate_value
     (show u ∈ ({z | f z = a}ᶜ : Set M) from hlu.ne)
