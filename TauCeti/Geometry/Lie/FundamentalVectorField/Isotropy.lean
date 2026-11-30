@@ -201,38 +201,20 @@ theorem hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply
     (hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization ξ)
 
 /-- **Linearizing maps send fundamental vector fields to the linearized isotropy action.** Let `f`
-be a map from `M` to the model space `T_p M`, differentiable at `x`, through which every `g` acts
-near `x` by its differential at a fixed point `p`: `f (g • x) = d(g • ·)_p (f x)`. Then for `ξ` in
-the isotropy algebra of `p`, the differential of `f` at `x` sends `ξ_M(x)` to `A_ξ (f x)`, where
-`A_ξ` is the generator of `t ↦ d(exp (t ξ))_p`. -/
+be a map from `M` to the model space `T_p M`, differentiable at `x`, such that
+`f (g • x) = d(g • ·)_p (f x)` for every `g`. Then for `ξ` in the isotropy algebra of a point `p`,
+the differential of `f` at `x` sends `ξ_M(x)` to `A_ξ (f x)`, where `A_ξ` is the generator of
+`t ↦ d(exp (t ξ))_p`. -/
 theorem mfderiv_fundamentalVectorField_eq_isotropyLinearization {f : M → E'} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, E') f x)
     (hequiv : ∀ g : G, f (g • x) = mfderiv I' I' (fun y : M ↦ g • y) p (f x))
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
     mfderiv I' 𝓘(ℝ, E') f x (fundamentalVectorField I' (ξ : GroupLieAlgebra I G) x) =
       isotropyLinearization I' p ξ (f x) := by
-  set ξ' : GroupLieAlgebra I G := (ξ : GroupLieAlgebra I G)
-  have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ') • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- Differentiate `t ↦ f (exp (t ξ) • x) = d(exp (t ξ))_p (f x)` at `t = 0` in two ways.
-  have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ' x 0)
-  have hmodel := hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ (f x)
-  rw [show (fun t : ℝ ↦ (mfderiv I' I' (fun y : M ↦ mulInvariantExp (t • ξ') • y) p : E' →L[ℝ] E')
-      (f x)) = f ∘ fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ') • x from
-    funext fun t ↦ (hequiv _).symm] at hmodel
-  have hd := congrArg (fun T ↦ T (1 : ℝ))
-    (hcomp.mfderiv.symm.trans hmodel.hasFDerivAt.hasMFDerivAt.mfderiv)
-  beta_reduce at hd
-  rw [hx] at hd
-  have e₁ : ((mfderiv I' 𝓘(ℝ, E') f x).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ' x))) (1 : ℝ) =
-      mfderiv I' 𝓘(ℝ, E') f x (fundamentalVectorField I' ξ' x) := by
-    simp
-  have e₂ : ContinuousLinearMap.toSpanSingleton ℝ (isotropyLinearization I' p ξ (f x)) (1 : ℝ) =
-      isotropyLinearization I' p ξ (f x) := by
-    simp
-  exact e₁.symm.trans (hd.trans e₂)
+  -- Along `t ↦ exp (t ξ) • x`, the map `f` is `t ↦ d(exp (t ξ))_p (f x)`.
+  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+    ((hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ (f x)).congr_of_eventuallyEq
+      (.of_forall fun _ ↦ hequiv _))
 
 /-- **The linearized isotropy action preserves invariant closed subspaces.** If every
 `d(exp (t ξ))_p` maps the tangent vector `u` into a closed subspace `S` of `T_p M`, then so does
