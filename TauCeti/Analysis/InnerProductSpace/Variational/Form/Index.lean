@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
+public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 
 /-!
@@ -15,7 +16,7 @@ Let `J : V → H` be compact with dense range and `Q` a symmetric bounded form o
 `B = Q + c ⟪J·, J·⟫` coercive, so that `Q` is represented by the self-adjoint operator
 `A = IsCoercive.formOperator` with a Hilbert basis of eigenvectors. Only finitely many of its
 eigenvalues are negative. This file proves the **index statement**
-(`IsCoercive.exists_hilbertBasis_formOperator_finrank_le_card`): the largest dimension of a
+(`IsCoercive.exists_hilbertBasis_formOperator_negativeIndex_eq_card`): the largest dimension of a
 subspace of `V` on which `Q` is negative definite is the number of negative eigenvalues of `A`,
 counted with multiplicity, and it is attained on the span of the corresponding eigenfunctions.
 
@@ -24,8 +25,8 @@ minimal submanifold on a domain `D`: the number of negative Dirichlet eigenvalue
 operator.
 
 The index bound for an arbitrary supplied Hilbert basis is
-`TauCeti.finrank_span_neg_eq_card`. Its algebraic form only requires that the shifted form is
-nonnegative and that the set of negative modes is finite.
+`TauCeti.negativeIndex_eq_card_of_hilbertBasis`. Its algebraic form only requires that the shifted
+form is nonnegative and that the set of negative modes is finite.
 
 ## The argument
 
@@ -85,26 +86,29 @@ theorem apply_self_nonneg_of_forall_inner_eq_zero (hnonneg : ∀ v, 0 ≤ B v v)
 
 /-- **The index bound for a given eigenbasis.** Suppose `B = Q + c ⟪J·, J·⟫` is symmetric and
 nonnegative and `J uᵢ` is a Hilbert basis diagonalizing `Q` with eigenvalues `μᵢ`. If only finitely
-many eigenvalues are negative, their eigenvectors span a negative definite space of that
-dimension, and every negative definite subspace has dimension at most that number. -/
-theorem finrank_span_neg_eq_card (hnonneg : ∀ v, 0 ≤ B v v)
+many eigenvalues are negative, `LinearMap.BilinForm.negativeIndex Q` is their number. Their
+eigenvectors span a negative definite space of that dimension, and every negative definite
+subspace is finite dimensional with dimension at most that number. -/
+theorem negativeIndex_eq_card_of_hilbertBasis (hnonneg : ∀ v, 0 ≤ B v v)
     (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) (hsymmB : ∀ u v, B u v = B v u)
     {ι : Type*} (b : HilbertBasis ι ℝ H) {μ : ι → ℝ} {u : ι → V}
     (hJu : ∀ x, J (u x) = b x) (heq : ∀ x v, Q (u x) v = μ x * ⟪J (u x), J v⟫_ℝ)
     (hfin : {x | μ x < 0}.Finite) :
-    finrank ℝ (span ℝ (u '' {x | μ x < 0})) = Nat.card {x | μ x < 0} ∧
+    LinearMap.BilinForm.negativeIndex Q = Nat.card {x | μ x < 0} ∧
+      finrank ℝ (span ℝ (u '' {x | μ x < 0})) = Nat.card {x | μ x < 0} ∧
       (∀ w ∈ span ℝ (u '' {x | μ x < 0}), w ≠ 0 → Q w w < 0) ∧
       ∀ W : Submodule ℝ V, (∀ w ∈ W, w ≠ 0 → Q w w < 0) →
         FiniteDimensional ℝ W ∧ finrank ℝ W ≤ Nat.card {x | μ x < 0} := by
   have hu : Orthonormal ℝ fun x ↦ J (u x) := by simpa only [hJu] using b.orthonormal
   set N := {x | μ x < 0}
   have := hfin.fintype
-  refine ⟨?_, ?_, fun W hW ↦ ?_⟩
-  · have hli : LinearIndependent ℝ (u ∘ ((↑) : N → ι)) :=
+  have hdim : finrank ℝ (span ℝ (u '' N)) = Nat.card N := by
+    have hli : LinearIndependent ℝ (u ∘ ((↑) : N → ι)) :=
       (hu.linearIndependent.of_comp J).comp _ Subtype.val_injective
     rw [Nat.card_eq_fintype_card, ← finrank_span_eq_card hli, Set.range_comp,
       Subtype.range_coe]
-  · intro w hw hw0
+  have hneg : ∀ w ∈ span ℝ (u '' N), w ≠ 0 → Q w w < 0 := by
+    intro w hw hw0
     obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination ℝ).1 hw
     rw [Finsupp.linearCombination_apply, Finsupp.sum,
       apply_sum_smul_sum_smul_eq_sum_mul_sq b.orthonormal hJu heq]
@@ -112,7 +116,9 @@ theorem finrank_span_neg_eq_card (hnonneg : ∀ v, 0 ≤ B v v)
     refine (Finset.sum_lt_sum_of_nonempty hne fun x hx ↦ ?_).trans_eq Finset.sum_const_zero
     exact mul_neg_of_neg_of_pos (hl hx) (pow_pos (abs_pos.2 (Finsupp.mem_support_iff.1 hx)) 2
       |>.trans_eq (sq_abs _))
-  · let T : W →ₗ[ℝ] (N → ℝ) := LinearMap.pi fun x ↦
+  have hbound (W : Submodule ℝ V) (hW : ∀ w ∈ W, w ≠ 0 → Q w w < 0) :
+      FiniteDimensional ℝ W ∧ finrank ℝ W ≤ Nat.card N := by
+    let T : W →ₗ[ℝ] (N → ℝ) := LinearMap.pi fun x ↦
       (innerₛₗ ℝ (b x)).comp (J.comp W.subtype)
     have heqB (x : ι) (v : V) : B (u x) v = (μ x + c) * ⟪J (u x), J v⟫_ℝ := by
       rw [hBQ, heq, add_mul]
@@ -128,6 +134,14 @@ theorem finrank_span_neg_eq_card (hnonneg : ∀ v, 0 ≤ B v v)
     refine ⟨inferInstance, ?_⟩
     rw [Nat.card_eq_fintype_card, ← Module.finrank_fintype_fun_eq_card ℝ]
     exact LinearMap.finrank_le_finrank_of_injective hT
+  have : FiniteDimensional ℝ (span ℝ (u '' N)) := (hbound _ hneg).1
+  refine ⟨?_, hdim, hneg, hbound⟩
+  rw [LinearMap.BilinForm.negativeIndex_def]
+  apply le_antisymm
+  · exact (LinearMap.BilinForm.negativeIndexOn_le_iff Q).2 fun W _ _ hW ↦ by
+      exact_mod_cast (hbound W hW).2
+  · rw [← hdim]
+    exact LinearMap.BilinForm.finrank_le_negativeIndexOn Q _ le_top hneg
 
 end TauCeti
 
@@ -146,9 +160,9 @@ operator, with eigenvalues `μₓ`, only finitely many of them negative, such th
 * every subspace of `V` on which `Q` is negative definite is finite-dimensional, of dimension at
   most that number.
 
-So the index of `Q`, the largest dimension of a subspace on which it is negative definite, is the
-number of negative eigenvalues of the form operator. -/
-theorem exists_hilbertBasis_formOperator_finrank_le_card (hB : IsCoercive B)
+So `LinearMap.BilinForm.negativeIndex Q.toLinearMap₁₂`, the largest dimension of a subspace on
+which `Q` is negative definite, is the number of negative eigenvalues of the form operator. -/
+theorem exists_hilbertBasis_formOperator_negativeIndex_eq_card (hB : IsCoercive B)
     (hJc : IsCompactOperator J) (hJ : DenseRange J)
     (hBQ : ∀ u v, B u v = Q u v + c * ⟪J u, J v⟫_ℝ) (hsymm : ∀ u v, Q u v = Q v u) :
     ∃ (s : Set H) (b : HilbertBasis s ℝ H) (μ : s → ℝ) (u : s → V), ⇑b = ((↑) : s → H) ∧
@@ -156,6 +170,7 @@ theorem exists_hilbertBasis_formOperator_finrank_le_card (hB : IsCoercive B)
       (∀ x : s, ∃ hx : (x : H) ∈ (hB.formOperator J c).domain,
         hB.formOperator J c ⟨x, hx⟩ = μ x • (x : H)) ∧
       {x : s | μ x < 0}.Finite ∧
+      LinearMap.BilinForm.negativeIndex Q.toLinearMap₁₂ = Nat.card {x : s | μ x < 0} ∧
       finrank ℝ (span ℝ (u '' {x | μ x < 0})) = Nat.card {x : s | μ x < 0} ∧
       (∀ w ∈ span ℝ (u '' {x | μ x < 0}), w ≠ 0 → Q w w < 0) ∧
       ∀ W : Submodule ℝ V, (∀ w ∈ W, w ≠ 0 → Q w w < 0) →
@@ -170,7 +185,7 @@ theorem exists_hilbertBasis_formOperator_finrank_le_card (hB : IsCoercive B)
       fun x hx ↦ by simp only [Set.mem_ofPred_eq] at hx ⊢; linarith
   have heqQ (x : s) (v : V) : Q (u x) v = (κ x - c) * ⟪J (u x), J v⟫_ℝ := by
     linarith [heq x v, hBQ (u x) v]
-  have hindex := TauCeti.finrank_span_neg_eq_card (B := B.toLinearMap₁₂)
+  have hindex := TauCeti.negativeIndex_eq_card_of_hilbertBasis (B := B.toLinearMap₁₂)
     (Q := Q.toLinearMap₁₂) (J := J.toLinearMap) hB.apply_self_nonneg hBQ hsymmB b
     (by simpa only [ContinuousLinearMap.coe_coe, hb] using hJu) heqQ hfin
   refine ⟨s, b, fun x ↦ κ x - c, u, hb, hJu, fun x ↦ ?_, hfin, ?_⟩
