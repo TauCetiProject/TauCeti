@@ -28,11 +28,6 @@ open Filter Real
 
 namespace TauCeti.ThetaLift
 
--- Shared exponent bookkeeping for the eventual estimates below.
-private theorem rpow_pow_eq_rpow_mul {x : ℝ} (hx : 0 ≤ x) (t : ℝ) (n : ℕ) :
-    (x ^ t) ^ n = x ^ (n * t) := by
-  rw [mul_comm, rpow_mul_natCast hx]
-
 -- A quantity above `x ^ K` with `K ≥ 1` and `x ≥ e` has logarithm at least one.
 private theorem one_le_log_of_rpow_le {x K k : ℝ} (hx : exp 1 ≤ x) (hK : 1 ≤ K)
     (hk : x ^ K ≤ k) : 1 ≤ log k := by
@@ -87,30 +82,30 @@ theorem eventually_chain_word_count_bounds {ε : ℝ} (hε : 0 < ε) (C : ℝ) :
   let F : ℝ := 2 + 8 * ε
   let K : ℝ := 9 / 2 + 10 * ε
   filter_upwards [eventually_ge_atTop (1 : ℝ),
-    eventually_const_mul_rpow_le_rpow (show 4 * M < F by dsimp [M, F]; linarith) 16,
-    eventually_const_mul_rpow_le_rpow (show 5 * M + F + 2 * ε + ε / 100 < K by
+    eventually_const_mul_rpow_le_rpow (show M * 4 < F by dsimp [M, F]; linarith) 16,
+    eventually_const_mul_rpow_le_rpow (show M * 5 + F + 2 * ε + ε / 100 < K by
       dsimp [M, F, K]; linarith) 128,
-    eventually_const_mul_rpow_le_rpow (show 5 * M + F + ε < K by
+    eventually_const_mul_rpow_le_rpow (show M * 5 + F + ε < K by
       dsimp [M, F, K]; linarith) (64 * |C|)] with x hx h4 h5 hC A m k hA hA₂ hm₀ hm hk
   have hx₀ := zero_lt_one.trans_le hx
   have hA₀ := (rpow_pos_of_pos hx₀ F).le.trans hA
-  have hpow := rpow_pow_eq_rpow_mul hx₀.le M
+  have hpow (n : ℕ) : (x ^ M) ^ n = x ^ (M * n) := (rpow_mul_natCast hx₀.le M n).symm
   refine ⟨?_, ?_, ?_⟩
   · calc
       m ^ 4 ≤ (2 * x ^ M) ^ 4 := by gcongr
-      _ = 16 * x ^ (4 * M) := by rw [mul_pow, hpow]; norm_num
+      _ = 16 * x ^ (M * 4) := by rw [mul_pow, hpow]; norm_num
       _ ≤ x ^ F := h4
       _ ≤ 2 * A := by linarith
   · calc
       _ ≤ x ^ (ε / 100) * (2 * x ^ M) ^ 5 * (2 * (2 * x ^ F)) * x ^ (2 * ε) := by gcongr
-      _ = 128 * x ^ (5 * M + F + 2 * ε + ε / 100) := by
+      _ = 128 * x ^ (M * 5 + F + 2 * ε + ε / 100) := by
         rw [mul_pow, hpow]
         simp only [rpow_add hx₀, Nat.cast_ofNat]
         ring
       _ ≤ k := h5.trans hk
   · calc
       _ ≤ |C| * (2 * x ^ M) ^ 5 * (2 * x ^ F) * x ^ ε := by gcongr; exact le_abs_self C
-      _ = (64 * |C|) * x ^ (5 * M + F + ε) := by
+      _ = (64 * |C|) * x ^ (M * 5 + F + ε) := by
         rw [mul_pow, hpow]
         simp only [rpow_add hx₀, Nat.cast_ofNat]
         ring
@@ -131,16 +126,16 @@ theorem eventually_chain_rank_comparison {ε : ℝ} (hε : 0 < ε) :
   let K : ℝ := 9 / 2 + 10 * ε
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     eventually_const_mul_rpow_le_rpow (show 1 + M < K by dsimp [M, K]; linarith) 2,
-    eventually_const_mul_rpow_le_rpow (show K < 2 * F + (1 / 2 - ε) by dsimp [K, F]; linarith) 2,
+    eventually_const_mul_rpow_le_rpow (show K < F * 2 + (1 / 2 - ε) by dsimp [K, F]; linarith) 2,
     eventually_const_mul_rpow_le_rpow (show F < K by dsimp [F, K]; linarith) 4,
-    eventually_const_mul_rpow_le_rpow (show K < M + 2 * (F - ε) by dsimp [K, F, M]; linarith) 2,
-    eventually_const_mul_rpow_le_rpow (show 2 * M + ε < K by dsimp [K, M]; linarith) 4]
+    eventually_const_mul_rpow_le_rpow (show K < M + (F - ε) * 2 by dsimp [K, F, M]; linarith) 2,
+    eventually_const_mul_rpow_le_rpow (show M * 2 + ε < K by dsimp [K, M]; linarith) 4]
     with x hx hxm hkA hf hsq hm_sq A m k hA hA₂ hm₁ hm₂ hk₁ hk₂
   have hx₀ := zero_lt_one.trans_le hx
   have hm₀ := (rpow_pos_of_pos hx₀ M).trans_le hm₁
   have hA₀ := (rpow_pos_of_pos hx₀ F).trans_le hA
-  have hpow (t : ℝ) : (x ^ t) ^ 2 = x ^ (2 * t) := by
-    simpa using rpow_pow_eq_rpow_mul hx₀.le t 2
+  have hpow (t : ℝ) : (x ^ t) ^ 2 = x ^ (t * 2) := by
+    simpa using (rpow_mul_natCast hx₀.le t 2).symm
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · calc
       x * m ≤ x * (2 * x ^ M) := by gcongr
@@ -160,7 +155,7 @@ theorem eventually_chain_rank_comparison {ε : ℝ} (hε : 0 < ε) :
     gcongr
   · calc
       _ ≤ (2 * x ^ M) ^ 2 * x ^ ε := by gcongr
-      _ = 4 * x ^ (2 * M + ε) := by rw [mul_pow, hpow, rpow_add hx₀]; ring
+      _ = 4 * x ^ (M * 2 + ε) := by rw [mul_pow, hpow, rpow_add hx₀]; ring
       _ ≤ k := hm_sq.trans hk₁
 
 /-- The logarithm-dependent comparisons between the chain length and the source rank.
@@ -177,16 +172,16 @@ theorem eventually_chain_rank_log_comparison {ε : ℝ} (hε : 0 ≤ ε) (D : �
     (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 16)).eventuallyLE,
     eventually_const_mul_rpow_le_rpow (show M + 1 / 2 + 1 / 16 < K by
       dsimp [M, K]; linarith) 2,
-    eventually_const_mul_rpow_le_rpow (show 6 * M + ε + ε / 100 < K by
+    eventually_const_mul_rpow_le_rpow (show M * 6 + ε + ε / 100 < K by
       dsimp [M, K]; linarith) 64,
-    eventually_const_mul_rpow_le_rpow (show 3 * M + 2 * ε + ε / 100 < K by
+    eventually_const_mul_rpow_le_rpow (show M * 3 + 2 * ε + ε / 100 < K by
       dsimp [M, K]; linarith) (8 * |D|)] with x hx hlog hb₁ hb₂ hb₃ m k rd hm₀ hm hk hrd
   have hx₀ := (exp_pos _).trans_le hx
   have hlog₁ : 1 ≤ log x := (le_log_iff_exp_le hx₀).2 hx
   rw [Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by positivity)] at hlog
   have hk₀ := (rpow_pos_of_pos hx₀ K).trans_le hk
   have hlogk : 1 ≤ log k := one_le_log_of_rpow_le hx (by linarith) hk
-  have hpow := rpow_pow_eq_rpow_mul hx₀.le M
+  have hpow (n : ℕ) : (x ^ M) ^ n = x ^ (M * n) := (rpow_mul_natCast hx₀.le M n).symm
   refine ⟨?_, ?_, ?_⟩
   · calc
       _ ≤ (2 * x ^ M) * x ^ (1 / 2 : ℝ) * x ^ (1 / 16 : ℝ) := by rw [sqrt_eq_rpow]; gcongr
@@ -194,7 +189,7 @@ theorem eventually_chain_rank_log_comparison {ε : ℝ} (hε : 0 ≤ ε) (D : �
       _ ≤ k := hb₁.trans hk
   · calc
       _ ≤ x ^ (ε / 100) * (2 * x ^ M) ^ 6 * x ^ ε := by gcongr
-      _ = 64 * x ^ (6 * M + ε + ε / 100) := by
+      _ = 64 * x ^ (M * 6 + ε + ε / 100) := by
         rw [mul_pow, hpow]; simp only [rpow_add hx₀, Nat.cast_ofNat]; ring
       _ ≤ k := hb₂.trans hk
       _ ≤ _ := le_mul_of_one_le_right hk₀.le hlogk
@@ -203,7 +198,7 @@ theorem eventually_chain_rank_log_comparison {ε : ℝ} (hε : 0 ≤ ε) (D : �
         gcongr
         exact hrd.trans (mul_le_mul_of_nonneg_right (le_abs_self D) (by positivity))
       _ ≤ x ^ (ε / 100) * (2 * x ^ M) ^ 3 * x ^ ε * (|D| * x ^ ε) := by gcongr
-      _ = (8 * |D|) * x ^ (3 * M + 2 * ε + ε / 100) := by
+      _ = (8 * |D|) * x ^ (M * 3 + 2 * ε + ε / 100) := by
         rw [mul_pow, hpow, show 2 * ε = ε + ε by ring]
         simp only [rpow_add hx₀, Nat.cast_ofNat]; ring
       _ ≤ k := hb₃.trans hk
@@ -244,7 +239,7 @@ theorem eventually_chain_host_log_bounds {ε : ℝ} (hε : ε < 8) :
     _ ≤ _ := hlog
   have hlogf_sq : (log f) ^ 2 ≤ x ^ (M / 2) := calc
     _ ≤ (x ^ (M / 2 / 2)) ^ 2 := by gcongr; exact log_nonneg hf
-    _ = x ^ (M / 2) := by rw [rpow_pow_eq_rpow_mul hx₀.le]; congr 1; ring
+    _ = x ^ (M / 2) := by rw [← rpow_mul_natCast hx₀.le]; congr 1; push_cast; ring
   refine ⟨(le_sqrt (log_nonneg hf) (by linarith)).2 (by linarith [hb.trans hm]), ?_⟩
   calc
     _ ≤ x ^ (M / 2) := hlogf_sq
