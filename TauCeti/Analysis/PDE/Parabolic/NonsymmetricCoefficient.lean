@@ -30,11 +30,12 @@ symmetric, when `a - aₛ` is Lipschitz on `Ω`:
   `V` whose closure is compact and contained in `Ω`, `u ∈ L²(t₀, t₁; H²(V))`
   (`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_lipschitzOnWith`).
 
-Both hypotheses hold for `a` Lipschitz on `Ω`, and for `a` symmetric, when `a - aₛ = 0`; in the
-symmetric case these are the statements
+Both hypotheses hold for `a` Lipschitz on `Ω`. For `a` symmetric on `Ω` the first is trivial
+(`a - aₛ = 0`), and the statements reduce to
 `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm` and
-`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_isSymm`. As there, no regularity of `∂Ω`, no
-boundedness of `Ω` and no sign condition on `c` is needed.
+`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_of_isSymm`, the `H²` one still requiring `a`
+locally Lipschitz. As there, no regularity of `∂Ω`, no boundedness of `Ω` and no sign condition
+on `c` is needed.
 
 ## The argument
 

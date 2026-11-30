@@ -9,13 +9,14 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.RowDivergence
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.PDE.EnergyForm.Drift
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
@@ -42,7 +43,7 @@ and `g` are bounded, and then it needs only entries of `K` that are locally Lips
 `g` defined almost everywhere by Rademacher's theorem
 (`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg`). This covers `K` Lipschitz on `Ω`, whose
 row divergence is bounded in terms of its Lipschitz constant
-(`TauCeti.PDE.norm_le_of_eq_sum_fderiv_of_lipschitzOnWith`), and adding such a `K` to a bounded
+(`TauCeti.norm_le_of_eq_sum_fderiv_of_lipschitzOnWith`), and adding such a `K` to a bounded
 principal coefficient `a` is the same as adding `g` to the drift
 (`TauCeti.PDE.energyFormH1_add_eq_of_transpose_eq_neg`). In particular a uniformly elliptic `a`
 whose antisymmetric part `a - aₛ` is Lipschitz on `Ω` has, on `H¹(Ω) × H¹₀(Ω)`, the energy form of
@@ -104,9 +105,6 @@ All in the `TauCeti.PDE` namespace.
   principal coefficient adds its row divergence to the drift.
 * `exists_energyFormH1_eq_coefficientSymmetricPart`: a uniformly elliptic coefficient with
   Lipschitz antisymmetric part may be replaced by its symmetric part and a bounded drift.
-* `aestronglyMeasurable_of_ae_eq_sum_fderiv` and `norm_le_of_eq_sum_fderiv_of_lipschitzOnWith`:
-  the row divergence of a matrix field is measurable, and bounded by `n² L` when the entries are
-  `L`-Lipschitz.
 * `energyFormH1_add_const_eq_of_transpose_eq_neg`: adding a constant antisymmetric matrix to the
   principal coefficient does not change the energy form on `H¹(Ω) × H¹₀(Ω)`.
 * `energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport` and
@@ -200,16 +198,6 @@ private theorem contDiffOn_of_eq_sum_fderiv (hK : ∀ i j, ContDiffOn ℝ ∞ (f
       fun x hx ↦ hg x hx i
 
 omit [DecidableEq ι] in
-/-- A matrix field with entries smooth on `Ω` has entries locally Lipschitz on `Ω`. -/
-private theorem locallyLipschitzOn_apply_of_contDiffOn
-    (hK : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ K x i j) Ω) (i j : ι) :
-    LocallyLipschitzOn (Ω : Set (EuclideanSpace ℝ ι)) (fun x ↦ K x i j) := by
-  intro x hx
-  obtain ⟨L, t, ht, hL⟩ :=
-    (((hK i j).contDiffAt (Ω.isOpen.mem_nhds hx)).of_le (by simp)).exists_lipschitzOnWith
-  exact ⟨L, t, mem_nhdsWithin_of_mem_nhds ht, hL⟩
-
-omit [DecidableEq ι] in
 /-- A matrix field with entries locally Lipschitz on `Ω` is continuous on `Ω`. -/
 private theorem continuousOn_of_locallyLipschitzOn_apply
     (hK : ∀ i j, LocallyLipschitzOn (Ω : Set (EuclideanSpace ℝ ι)) (fun x ↦ K x i j)) :
@@ -229,37 +217,6 @@ private theorem memLp_energyIntegrand_of_locallyLipschitzOn_apply
   memLp_energyIntegrand_of_continuousOn_of_norm_le (b := 0) (c := 0)
     (continuousOn_of_locallyLipschitzOn_apply hK) continuousOn_const continuousOn_const hKb
     (beta := 0) (fun _ _ ↦ by simp) (gamma := 0) (fun _ _ ↦ by simp)
-
-/-- A field that agrees almost everywhere on `Ω` with the row divergence of a matrix field is
-almost everywhere strongly measurable there: derivatives are measurable. -/
-theorem aestronglyMeasurable_of_ae_eq_sum_fderiv
-    (hg : ∀ᵐ x ∂mu.restrict Ω, ∀ i,
-      g x i = ∑ j, fderiv ℝ (fun y ↦ K y i j) x (EuclideanSpace.single j 1)) :
-    AEStronglyMeasurable g (mu.restrict Ω) := by
-  have hm : Measurable fun x ↦ (EuclideanSpace.equiv ι ℝ).symm fun i ↦
-      ∑ j, fderiv ℝ (fun y ↦ K y i j) x (EuclideanSpace.single j 1) :=
-    (EuclideanSpace.equiv ι ℝ).symm.continuous.measurable.comp
-      (measurable_pi_iff.2 fun i ↦ Finset.measurable_fun_sum _ fun j _ ↦
-        measurable_fderiv_apply_const ℝ _ _)
-  refine hm.aestronglyMeasurable.congr ?_
-  filter_upwards [hg] with x hx
-  ext i
-  simp [hx i]
-
-/-- The row divergence `gᵢ = ∑ⱼ ∂ⱼ Kᵢⱼ` of a matrix field whose entries are `L`-Lipschitz on `Ω` is
-bounded on `Ω` by `n² L`, since each partial derivative is bounded by `L`. -/
-theorem norm_le_of_eq_sum_fderiv_of_lipschitzOnWith {L : ℝ≥0}
-    (hK : ∀ i j, LipschitzOnWith L (fun x ↦ K x i j) Ω) {x : EuclideanSpace ℝ ι} (hx : x ∈ Ω)
-    (hg : ∀ i, g x i = ∑ j, fderiv ℝ (fun y ↦ K y i j) x (EuclideanSpace.single j 1)) :
-    ‖g x‖ ≤ Fintype.card ι ^ 2 * L := by
-  have hentry : ∀ i j, ‖fderiv ℝ (fun y ↦ K y i j) x (EuclideanSpace.single j 1)‖ ≤ L :=
-    fun i j ↦ ((fderiv ℝ (fun y ↦ K y i j) x).le_opNorm _).trans <| by
-      simpa using norm_fderiv_le_of_lipschitzOn ℝ (Ω.isOpen.mem_nhds hx) (hK i j)
-  calc ‖g x‖ ≤ ∑ i, ‖g x i‖ := PiLp.norm_le_sum_norm _
-    _ ≤ ∑ _i : ι, ∑ _j : ι, (L : ℝ) := Finset.sum_le_sum fun i _ ↦ by
-        rw [hg i]
-        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ hentry i j)
-    _ = Fintype.card ι ^ 2 * L := by simp [Finset.sum_const, Finset.card_univ, sq, mul_assoc]
 
 /-- The essentially bounded row divergence of a matrix field, as a drift alone, has an essentially
 bounded field of pointwise energy forms on `Ω`. -/
@@ -561,7 +518,7 @@ theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ 
   have hgi : ∀ x i, g x i = ∑ j, fderiv ℝ (fun y ↦ K y i j) x (EuclideanSpace.single j 1) :=
     fun x i ↦ by simp [g]
   have hgb : ∀ x ∈ Ω, ‖g x‖ ≤ Fintype.card ι ^ 2 * L := fun x hx ↦
-    norm_le_of_eq_sum_fderiv_of_lipschitzOnWith hKij hx (hgi x)
+    norm_le_of_eq_sum_fderiv_of_lipschitzOnWith hKij (Ω.isOpen.mem_nhds hx) (hgi x)
   have hKb : ∀ x ∈ Ω, ‖matrixBilinearForm (K x)‖ ≤ Lam + Lam := fun x hx ↦ by
     rw [matrixBilinearForm_sub]
     exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm (S x))).trans
@@ -663,7 +620,8 @@ theorem energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport
       (fun x _ hx ↦ ⟨image_eq_zero_of_notMem_tsupport hx, rfl, rfl⟩) hjet,
     energyFormH1_eq_of_ae_jetField_eq (a := 0) (b := g) (c := 0)
       (fun x hxΩ hx ↦ ⟨rfl, eq_zero_of_notMem_tsupport_of_eq_sum_fderiv hg hxΩ hx, rfl⟩) hjet]
-  exact energyFormH1_eq_of_transpose_eq_neg (locallyLipschitzOn_apply_of_contDiffOn hK) hKt
+  exact energyFormH1_eq_of_transpose_eq_neg
+    (fun i j ↦ ((hK i j).of_le (by simp)).locallyLipschitzOn_of_isOpen Ω.isOpen) hKt
     (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hg) hKb
     (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hgb) u ⟨w, hw⟩
 
@@ -681,7 +639,8 @@ theorem energyFormH1_add_eq_of_transpose_eq_neg_of_hasCompactSupport
     (hKc : HasCompactSupport K) (hKΩ : tsupport K ⊆ Ω) (u v : W1p mu Ω 2) :
     energyFormH1 (a + K) b c u v = energyFormH1 a (b + g) c u v := by
   obtain ⟨Λ, β, hKb, hgb⟩ := exists_bounds_of_hasCompactSupport hK hg hKc hKΩ
-  exact energyFormH1_add_eq_add_drift_of_eq hcoeff (locallyLipschitzOn_apply_of_contDiffOn hK)
+  exact energyFormH1_add_eq_add_drift_of_eq hcoeff
+    (fun i j ↦ ((hK i j).of_le (by simp)).locallyLipschitzOn_of_isOpen Ω.isOpen)
     (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hg) hKb
     (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hgb)
     (energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport hK hKt hg hKc hKΩ u v)
