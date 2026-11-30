@@ -71,6 +71,8 @@ linear maps is identified with the product of their sources.
   and only if `Set.range f` and `Set.range g` are bounded.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
+* `ContinuousLinearMap.range_withLpProdMap` — the range of `f ⊕ g` is the product of the
+  ranges of `f` and `g`.
 * `LinearMap.rank_withLpMap` — lifting a linear map to `WithLp` preserves its rank.
 * `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`.
 * `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g`.
@@ -345,6 +347,16 @@ theorem coe_withLpProdMap (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
     (f.withLpProdMap p g : WithLp p (α × β) →ₗ[𝕜] WithLp p (α' × β')) =
       ((f : α →ₗ[𝕜] α').prodMap (g : β →ₗ[𝕜] β')).withLpMap p :=
   (rfl)
+
+/-- The range of a block sum is the product of the ranges of its blocks, transported to `WithLp`. -/
+theorem range_withLpProdMap (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
+    (f.withLpProdMap p g).range =
+      (f.range.prod g.range).map (WithLp.linearEquiv p 𝕜 (α' × β')).symm.toLinearMap := by
+  change LinearMap.range
+      ((f.withLpProdMap p g : WithLp p (α × β) →L[𝕜] WithLp p (α' × β')) :
+        WithLp p (α × β) →ₗ[𝕜] WithLp p (α' × β')) = _
+  rw [coe_withLpProdMap, LinearMap.withLpMap, LinearMap.range_comp,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.range_prodMap]
 
 /-- The block sum of zero maps is zero. -/
 @[simp]

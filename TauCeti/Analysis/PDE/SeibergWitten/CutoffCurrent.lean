@@ -203,6 +203,13 @@ theorem covariantDeriv_smul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ 
       Pi.smul_apply, ← Complex.coe_smul]
     module
 
+/-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
+theorem covariantDeriv_smul_const {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (hα : DifferentiableAt ℝ α x) (u₀ : W) (v : E) :
+    covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
+  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
+  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+
 /-- The covariant derivative sends the zero section to zero. -/
 @[simp]
 theorem covariantDeriv_zero {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]

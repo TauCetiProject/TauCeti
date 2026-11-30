@@ -32,9 +32,10 @@ Hilbert-basis cardinality.
 
 The file also records elementary constructions: nonemptiness of `{f : ι → E | Orthonormal 𝕜 f}`
 in finite dimension (`TauCeti.nonempty_setOfPred_orthonormal_iff`), extracting orthonormal pairs
-(`Orthonormal.pair`), normalized orthogonal sums from a real orthonormal four-tuple
-(`Orthonormal.inv_sqrt_two_add_pair`), and orthonormal bases from orthonormal families of `dim E`
-vectors (`Orthonormal.exists_orthonormalBasis_coe_eq`).
+(`Orthonormal.pair`, `Orthonormal.pair_of_inner_eq_zero`), normalized orthogonal sums from a real
+orthonormal four-tuple (`Orthonormal.inv_sqrt_two_add_pair`), and orthonormal bases from orthonormal
+families of `dim E` vectors (`Orthonormal.exists_orthonormalBasis_coe_eq`,
+`OrthonormalBasis.ofPair`).
 
 ## References
 
@@ -159,6 +160,12 @@ theorem pair {f : ι → E} (hf : Orthonormal 𝕜 f) {i j : ι} (hij : i ≠ j)
     Orthonormal 𝕜 ![f i, f j] := by
   simp [hf.norm_eq_one i, hf.norm_eq_one j, hf.inner_eq_zero hij]
 
+/-- Two orthogonal unit vectors form an orthonormal pair `![u, v]`. -/
+theorem pair_of_inner_eq_zero {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_𝕜 = 0) :
+    Orthonormal 𝕜 ![u, v] :=
+  ⟨fun i ↦ by fin_cases i <;> assumption, fun {i j} _ ↦ by
+    fin_cases i <;> fin_cases j <;> simp_all [inner_eq_zero_symm]⟩
+
 /-- For an orthonormal four-tuple `![x₁, x₂, y₁, y₂]` in a real inner product space, the
 normalized sums `(√2)⁻¹ • (x₁ + x₂)` and `(√2)⁻¹ • (y₁ + y₂)` form an orthonormal pair. -/
 theorem inv_sqrt_two_add_pair {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -185,3 +192,18 @@ theorem exists_orthonormalBasis_coe_eq {F : Type*} [NormedAddCommGroup F] [Inner
   exact ⟨w, funext fun i ↦ hw i (Set.mem_univ i)⟩
 
 end Orthonormal
+
+namespace OrthonormalBasis
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+/-- An orthonormal basis `![u, v]` of a `2`-dimensional inner product space formed from two
+orthogonal unit vectors `u` and `v`. -/
+noncomputable def ofPair {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_𝕜 = 0)
+    (hdim : Module.finrank 𝕜 E = 2) : OrthonormalBasis (Fin 2) 𝕜 E :=
+  have hv' : Orthonormal 𝕜 ![u, v] := Orthonormal.pair_of_inner_eq_zero hu hv huv
+  (basisOfOrthonormalOfCardEqFinrank hv' (by rw [Fintype.card_fin, hdim])).toOrthonormalBasis
+    (by rw [coe_basisOfOrthonormalOfCardEqFinrank]; exact hv')
+/-- Coercion of `OrthonormalBasis.ofPair` to a family of vectors is `![u, v]`. -/
+@[simp] theorem coe_ofPair {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_𝕜 = 0)
+    (hdim : Module.finrank 𝕜 E = 2) : ⇑(ofPair hu hv huv hdim) = ![u, v] := by
+  ext i; rw [ofPair, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank]
+end OrthonormalBasis

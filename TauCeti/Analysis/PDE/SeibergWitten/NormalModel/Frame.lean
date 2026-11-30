@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Analysis.PDE.Vortex.Deformation
 import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # Eight-component normal frame intertwiners for the Seiberg–Witten model
@@ -27,12 +28,14 @@ multiplication `c(v)† = -c(v)`) together with a unit canonical spinor `u₀ �
 of `W⁺` (where `β₀ = pairedSpinor e u₀`) and `(c(e₂) u₀, c(e₀) u₀)` of `W⁻` from
 `TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line`,
 this file constructs the eight-real-component domain and target linear equivalences
-`normalDomainEquiv` and `normalTargetEquiv` together with `normalFrameForm`, `normalFrameSpinor`,
-`normalFrameSelfDual`, `normalFrameNegSpinor`, and their weighted component norm identities.
+`normalDomainEquiv` and `normalTargetEquiv` together with `normalFrameForm`, `normalFrameFormL`,
+`normalFrameSpinor`, `normalFrameSelfDual`, `normalFrameNegSpinor`, and their weighted component
+norm identities.
 
 ## Main definitions
 
-* `SeibergWitten.normalFrameForm`: the one-form `-η₀ e₀* + η₁ e₁* + y₀ e₂* + y₁ e₃*`.
+* `SeibergWitten.normalFrameForm`, `SeibergWitten.normalFrameFormL`: the one-form
+  `-η₀ e₀* + η₁ e₁* + y₀ e₂* + y₁ e₃*` and its bundled continuous `ℝ`-linear map in `(y, η)`.
 * `SeibergWitten.normalFrameSpinor`: the spinor `2(y₂ + i y₃) u₀ - 2(η₂ + i η₃) β₀`.
 * `SeibergWitten.normalFrameSelfDual`: the self-dual two-vector `L₁ ω_u + A₀ ρ₁ + A₁ ρ₂`.
 * `SeibergWitten.normalFrameNegSpinor`: the negative half-spinor
@@ -111,6 +114,17 @@ theorem normalFrameForm_smul (e : OrthonormalBasis (Fin 4) ℝ V) (r : ℝ)
 /-- `normalFrameForm e` maps `(0, 0)` to `0`. -/
 @[simp] theorem normalFrameForm_zero (e : OrthonormalBasis (Fin 4) ℝ V) :
     normalFrameForm e 0 0 = 0 := by ext v; simp [normalFrameForm]
+/-- `normalFrameForm e` as a continuous `ℝ`-linear map in `(y, η)`. -/
+def normalFrameFormL (e : OrthonormalBasis (Fin 4) ℝ V) :
+    (EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) →L[ℝ] (V [⋀^Fin 1]→L[ℝ] ℝ) :=
+  LinearMap.toContinuousLinearMap {
+    toFun p := normalFrameForm e p.1 p.2
+    map_add' p q := normalFrameForm_add e p.1 q.1 p.2 q.2
+    map_smul' r p := normalFrameForm_smul e r p.1 p.2 }
+/-- Pointwise evaluation of `normalFrameFormL`. -/
+@[simp] theorem normalFrameFormL_apply (e : OrthonormalBasis (Fin 4) ℝ V)
+    (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
+    normalFrameFormL e p = normalFrameForm e p.1 p.2 := (rfl)
 /-- Any continuous real `1`-form `ω` is reconstructed by `normalFrameForm e` from its frame
 evaluations on `e 0, e 1, e 2, e 3`. -/
 theorem normalFrameForm_eq_of_apply {e : OrthonormalBasis (Fin 4) ℝ V}
@@ -240,23 +254,8 @@ variable (o ρ) (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
   {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
   (hu₀₁ : ‖u₀‖ = 1)
-private lemma orthonormal_spinorPair {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    {u v : S} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℂ = 0) : Orthonormal ℂ ![u, v] :=
-  ⟨fun i ↦ by fin_cases i <;> assumption, fun {i j} _ ↦ by
-    fin_cases i <;> fin_cases j <;> simp_all [inner_eq_zero_symm]⟩
-private def spinorOrthonormalBasis {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    {u v : S} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_ℂ = 0)
-    (hdim : finrank ℂ S = 2) : OrthonormalBasis (Fin 2) ℂ S :=
-  (basisOfOrthonormalOfCardEqFinrank (orthonormal_spinorPair hu hv huv)
-    (by rw [Fintype.card_fin, hdim])).toOrthonormalBasis
-    (by rw [coe_basisOfOrthonormalOfCardEqFinrank]; exact orthonormal_spinorPair hu hv huv)
-@[simp] private lemma spinorOrthonormalBasis_apply {S : Type*} [NormedAddCommGroup S]
-    [InnerProductSpace ℂ S] {u v : S} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (huv : ⟪u, v⟫_ℂ = 0) (hdim : finrank ℂ S = 2) (i : Fin 2) :
-    spinorOrthonormalBasis hu hv huv hdim i = ![u, v] i := by
-  rw [spinorOrthonormalBasis, Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank]
 private def posSpinorBasis : OrthonormalBasis (Fin 2) ℂ (positiveHalfSpinors o ρ) :=
-  spinorOrthonormalBasis hu₀₁ (norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁)
+  OrthonormalBasis.ofPair hu₀₁ (norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁)
     (inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀) h₂
 private def negSpinorBasis :
     OrthonormalBasis (Fin 2) ℂ (Module.End.eigenspace (ρ (chirality Q o)) (-1)) :=
@@ -265,7 +264,7 @@ private def negSpinorBasis :
     rw [norm_halfSpinCliffordMul o hQ hρ, e.orthonormal.1 k, one_mul]
     simpa [LinearEquiv.coe_ofEq_apply] using hu₀₁
   have hv0 : Q (e 0) ≠ 0 := by rw [hQ, e.orthonormal.1 0]; norm_num
-  spinorOrthonormalBasis (hnorm 2) (hnorm 0)
+  OrthonormalBasis.ofPair (hnorm 2) (hnorm 0)
     (inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀) <| by
       rw [← h₂]
       exact ((halfSpinCliffordMulEquiv o ρ 1 hv0).symm.trans

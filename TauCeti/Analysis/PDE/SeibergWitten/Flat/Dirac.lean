@@ -20,9 +20,8 @@ Let `V` be a finite-dimensional real inner product space and `W` a Hermitian Cli
 `c(v) = ρ (ι Q v)`. Given a real one-form `b` on `V` (representing the imaginary connection form
 `a = i b` of a line) and a spinor field `ψ : V → W`, this file defines the **flat Dirac operator**
 `D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ` (`flatDirac`) as the metric trace of the Clifford pairing
-`(v, w) ↦ c(v) ∇_w ψ` (`flatDirac_def`, `flatDirac_eq_sum`), together with
-`covariantDeriv_smul_const`, linearity and connection-shift identities, and the norm and local
-Lipschitz bounds for `i c(b) φ`.
+`(v, w) ↦ c(v) ∇_w ψ` (`flatDirac_def`, `flatDirac_eq_sum`), together with linearity and
+connection-shift identities, and the norm and local Lipschitz bounds for `i c(b) φ`.
 
 ## Main definitions
 
@@ -37,16 +36,6 @@ namespace TauCeti.SeibergWitten
 
 open CliffordAlgebra Module Complex
 open scoped RealInnerProductSpace InnerProductSpace
-
-section CovariantDeriv
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Type*} [NormedAddCommGroup W]
-  [NormedSpace ℂ W] {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {x : V}
-/-- The covariant derivative of `α u₀` for a constant spinor `u₀` is `(∇_a α) u₀`. -/
-theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) (u₀ : W) (v : V) :
-    covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
-  rw [covariantDeriv_apply, fderiv_smul_const hα, covariantDeriv_apply]
-  simp only [ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
-end CovariantDeriv
 
 section Dirac
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -82,14 +71,12 @@ theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ :
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
 theorem flatDirac_add {ζ : V → W} (hψ : DifferentiableAt ℝ ψ x) (hζ : DifferentiableAt ℝ ζ x) :
     flatDirac ρ b (ψ + ζ) x = flatDirac ρ b ψ x + flatDirac ρ b ζ x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_add hψ hζ,
-    add_apply, Pi.add_apply, smul_add, map_add, Finset.sum_add_distrib]; abel
+  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_add b hψ hζ,
+    add_apply, map_add, Finset.sum_add_distrib]
 /-- The flat Dirac operator is complex-linear in the field. -/
 theorem flatDirac_smul (c : ℂ) : flatDirac ρ b (c • ψ) x = c • flatDirac ρ b ψ x := by
-  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply,
-    fderiv_const_smul_field, smul_apply, Pi.smul_apply, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← LinearMap.map_smul, smul_add, smul_comm c (b x _), smul_comm c I]
+  simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_smul b c ψ x,
+    smul_apply, map_smul, Finset.smul_sum]
 /-- `i c(b) φ`, the flat Dirac operator of a constant field, is linear in `b`. -/
 theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by

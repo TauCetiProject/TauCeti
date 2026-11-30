@@ -161,17 +161,10 @@ theorem pairedConnection_apply (η : ℂ → EuclideanSpace ℝ (Fin 4)) (y v : 
 theorem differentiableAt_pairedConnection {η : ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
     (hη : DifferentiableAt ℝ η (normalCoord e y)) :
     DifferentiableAt ℝ (pairedConnection e η) y := by
-  have hc (i : Fin 4) : DifferentiableAt ℝ (fun y' ↦ η (normalCoord e y') i) y :=
-    (differentiableAt_euclidean.1 hη i).comp y (normalCoord e).differentiableAt
-  have hfn : pairedConnection e η = fun y' ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1)
-      (η (normalCoord e y') 0 • innerSL ℝ (e 0) - η (normalCoord e y') 1 • innerSL ℝ (e 1)) := by
-    funext y'
-    rw [pairedConnection, normalFrameForm_def]
-    congr 1
-    simp [sub_eq_add_neg]
-  rw [hfn]
-  exact (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
-    (0 : Fin 1)).differentiableAt.comp y (((hc 0).smul_const _).sub ((hc 1).smul_const _))
+  rw [show pairedConnection e η = fun y' ↦ normalFrameFormL e (0, -η (normalCoord e y')) from
+    funext fun y' ↦ by simp [pairedConnection]]
+  exact (normalFrameFormL e).differentiableAt.comp y ((differentiableAt_const _).prodMk
+    (hη.comp y (normalCoord e).differentiableAt).neg)
 
 /-- The paired connection of the zero plane field vanishes. -/
 @[simp]
@@ -216,6 +209,13 @@ theorem normalModelConnection_zero_right (ξ : ℂ → EuclideanSpace ℝ (Fin 4
     normalModelConnection e ξ 0 = normalConnection e ξ := by
   funext y
   apply normalFrameForm_eq_of_apply <;> simp [normalConnection_apply]
+
+/-- The connection of the normal model splits as `normalConnection e ξ + pairedConnection e η`. -/
+theorem normalModelConnection_eq_add (ξ η : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    normalModelConnection e ξ η = normalConnection e ξ + pairedConnection e η := by
+  funext y; rw [← normalModelConnection_zero_right]
+  simp only [Pi.add_apply, normalModelConnection, pairedConnection, Pi.zero_apply, neg_zero,
+    ← normalFrameForm_add, add_zero, zero_add]
 
 /-- The connection of the normal model on `e₀` is `η₀(z)`. -/
 -- These four frame values take priority over the general `normalModelConnection_apply`.
@@ -605,12 +605,7 @@ variable {ξ η : ℂ → EuclideanSpace ℝ (Fin 4)} {Ξ Η : ℂ × ℂ → Eu
 theorem differentiableAt_normalModelConnection (hξ : DifferentiableAt ℝ ξ (normalCoord e y))
     (hη : DifferentiableAt ℝ η (normalCoord e y)) :
     DifferentiableAt ℝ (normalModelConnection e ξ η) y := by
-  have hadd : normalModelConnection e ξ η = normalConnection e ξ + pairedConnection e η := by
-    funext y'
-    rw [← normalModelConnection_zero_right]
-    simp only [Pi.add_apply, normalModelConnection, pairedConnection, Pi.zero_apply, neg_zero,
-      ← normalFrameForm_add, add_zero, zero_add]
-  rw [hadd]
+  rw [normalModelConnection_eq_add]
   exact (differentiableAt_normalConnection hξ).add (differentiableAt_pairedConnection hη)
 
 variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
