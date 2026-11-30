@@ -68,18 +68,7 @@ theorem thetaChainFramePenalty_le {u U z b D F : ℝ}
     (hu : 0 ≤ u) (huU : u ≤ U) (hz : 0 ≤ z) (hb : 0 ≤ b) (hD : 0 ≤ D) :
     D * (4 * u * Real.log (1 + (z * b) / u) + F * (z * b)) ≤
       D * 4 * Real.log (1 + z) * (U + b) + D * (F * z) * b := by
-  have hUb : 0 ≤ U + b := add_nonneg (hu.trans huU) hb
-  have hmon := Real.monotoneOn_mul_log_one_add_div (mul_nonneg hz hb) hu hUb
-    (huU.trans (le_add_of_nonneg_right hb))
-  have hratio : z * b / (U + b) ≤ z := by
-    rcases hUb.eq_or_lt with h | h
-    · rw [← h, div_zero]
-      exact hz
-    · exact (div_le_iff₀ h).mpr (mul_le_mul_of_nonneg_left
-        (le_add_of_nonneg_left (hu.trans huU)) hz)
-  have hlog := Real.log_le_log (by positivity : 0 < 1 + z * b / (U + b))
-    (add_le_add_right hratio 1)
-  have hbound := hmon.trans (mul_le_mul_of_nonneg_left hlog hUb)
+  have hbound := Real.mul_log_one_add_mul_div_le hu huU hz hb
   calc
     _ ≤ D * (4 * ((U + b) * Real.log (1 + z)) + F * (z * b)) :=
       mul_le_mul_of_nonneg_left (by linarith only [hbound]) hD
