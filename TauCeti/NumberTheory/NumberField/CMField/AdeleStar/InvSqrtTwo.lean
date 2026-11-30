@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 /-!
 # Conjugation of the infinite adele `1/√2` of a CM field
 
-For a totally complex field `E`, `TauCeti.invSqrtTwo E` (in
+For any field `E`, `TauCeti.invSqrtTwo E` (in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Basic`) is the infinite adele with component
 `1/√2` at every infinite place, satisfying `2 · r · r = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`).
 When `E` is an algebraic CM field, with the conjugation of the infinite adeles
