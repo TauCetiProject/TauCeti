@@ -298,16 +298,48 @@ section Dimension
 
 variable [Field k]
 
+/-- The carrier of the induction of a representation `σ` of a finite-index subgroup `S`, on a
+module in any universe, is a product of copies of the carrier of `σ` indexed by the right cosets
+of `S`: Mathlib's identification of induction with coinduction, followed by the coset model. -/
+private noncomputable def indVEquivPi [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
+    {W : Type*} [AddCommGroup W] [Module k W] (σ : Representation k S W) :
+    Representation.IndV S.subtype σ ≃ₗ[k] (Quotient (QuotientGroup.rightRel S) → W) :=
+  (Representation.indCoindEquiv σ).toLinearEquiv.trans (coindSubtypeEquivPi (Rep.of σ))
+
+/-- Induction from a finite-index subgroup preserves finite-dimensionality, for a representation
+on a module in any universe. -/
+instance _root_.Representation.finiteDimensional_indV [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W] (σ : Representation k S W) :
+    FiniteDimensional k (Representation.IndV S.subtype σ) := by
+  classical
+  let := S.fintypeQuotientOfFiniteIndex
+  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
+  exact (indVEquivPi σ).symm.finiteDimensional
+
 /-- Induction from a finite-index subgroup preserves finite-dimensionality. -/
 noncomputable instance finiteDimensional_ind [S.FiniteIndex] (A : Rep.{max w u} k S)
-    [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
+    [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) :=
+  Representation.finiteDimensional_indV A.ρ
+
+/-- **The dimension of an induced representation**, for a representation `σ` of a finite-index
+subgroup `S` on a module in any universe: it is the index of `S` times the dimension of `σ`. Both
+sides are `0` when `σ` is infinite-dimensional. -/
+theorem _root_.Representation.finrank_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] (σ : Representation k S W) :
+    Module.finrank k (Representation.IndV S.subtype σ) = S.index * Module.finrank k W := by
+  classical
   let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) :=
-    QuotientGroup.fintypeQuotientRightRel
-  let : FiniteDimensional k
-      (Quotient (QuotientGroup.rightRel S) → A) := inferInstance
-  exact (indSubtypeEquivPi A).symm.finiteDimensional
+  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
+  -- Transfer the computation to the explicit finite product supplied by the coset model.
+  rw [LinearEquiv.finrank_eq (indVEquivPi σ)]
+  by_cases hW : FiniteDimensional k W
+  · rw [Module.finrank_pi_fintype]
+    simp [QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card]
+  · -- An infinite-dimensional factor makes the product infinite-dimensional, so both sides are `0`.
+    let q : Quotient (QuotientGroup.rightRel S) := Quotient.mk _ 1
+    have hpi : ¬FiniteDimensional k (Quotient (QuotientGroup.rightRel S) → W) := fun _ ↦
+      hW (.of_surjective (LinearMap.proj (R := k) (φ := fun _ ↦ W) q) (LinearMap.proj_surjective q))
+    rw [Module.finrank_of_not_finite hpi, Module.finrank_of_not_finite hW, mul_zero]
 
 /-- The dimension of induction from a finite-index subgroup is the index times the original
 dimension. Both sides are `0` when `A` is infinite-dimensional.
@@ -317,21 +349,8 @@ with a goal it cannot recover `w` from that universe, so in a universe-polymorph
 fires only with its universes given, as `simp [finrank_ind.{u, v, w}]`. The left-hand side is still
 stated through `dsimp% only`, so that `simp [finrank_ind]` fires when the universes are concrete. -/
 theorem finrank_ind [S.FiniteIndex] (A : Rep.{max w u} k S) :
-    (dsimp% only (Module.finrank k (Rep.ind S.subtype A))) = S.index * Module.finrank k A := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) :=
-    QuotientGroup.fintypeQuotientRightRel
-  -- Transfer the computation to the explicit finite product supplied by the coset model.
-  rw [LinearEquiv.finrank_eq (indSubtypeEquivPi A)]
-  by_cases hA : FiniteDimensional k A
-  · rw [Module.finrank_pi_fintype]
-    simp [QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card]
-  · -- An infinite-dimensional factor makes the product infinite-dimensional, so both sides are `0`.
-    let q : Quotient (QuotientGroup.rightRel S) := Quotient.mk _ 1
-    have hpi : ¬FiniteDimensional k (Quotient (QuotientGroup.rightRel S) → A) := fun _ ↦
-      hA (.of_surjective (LinearMap.proj (R := k) (φ := fun _ ↦ A) q) (LinearMap.proj_surjective q))
-    rw [Module.finrank_of_not_finite hpi, Module.finrank_of_not_finite hA, mul_zero]
+    (dsimp% only (Module.finrank k (Rep.ind S.subtype A))) = S.index * Module.finrank k A :=
+  Representation.finrank_indV A.ρ
 
 end Dimension
 
