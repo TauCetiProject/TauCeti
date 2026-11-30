@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
@@ -177,17 +178,12 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
 theorem copySubst_rename {τ : Type*} (e : τ ↪ σ) (a : K → R) (G : MvPowerSeries τ R) :
     copySubst a (rename e G) =
       rename (e.prodMap (Function.Embedding.refl K)) (copySubst a G) := by
-  have ha' := hasSubst_sum_smul_X (σ := τ) a
-  have he' := HasSubst.X_comp (R := R) (σ := τ × K) (e.prodMap (Function.Embedding.refl K))
-  rw [copySubst_apply, copySubst_apply, subst_rename e G (hasSubst_sum_smul_X a), rename_eq_subst,
-    subst_comp_subst_apply ha' he']
+  rw [copySubst_apply, copySubst_apply, subst_rename e G (hasSubst_sum_smul_X a),
+    rename_subst _ G (hasSubst_sum_smul_X a)]
   congr 1
   funext t
   -- Both sides are the linear form `∑ a_k z_(e t, k)`.
-  rw [Function.comp_apply, ← coe_substAlgHom he', map_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [map_smul, coe_substAlgHom, subst_X he']
-  rfl
+  simp [map_sum, map_smul, rename_X]
 
 /-- **Locality of the coefficients.** If every variable `(x, k)` in `γ` has `x` in the range of
 an embedding `e`, then the coefficient of `z ^ γ` in `F (∑ a_k z_k)` does not change when the
@@ -196,39 +192,37 @@ theorem coeff_copySubst_rename_killCompl {τ : Type*} (e : τ ↪ σ) (a : K →
     (F : MvPowerSeries σ R) {γ : σ × K →₀ ℕ} (hγ : ∀ y ∈ γ.support, y.1 ∈ Set.range e) :
     coeff γ (copySubst a (rename e (killCompl e F))) = coeff γ (copySubst a F) := by
   classical
-  rw [← sub_eq_zero, ← map_sub, ← map_sub, copySubst_apply,
-    coeff_subst (hasSubst_sum_smul_X a)]
-  refine finsum_eq_zero_of_forall_eq_zero fun d ↦ ?_
-  by_cases hd : ∀ x ∈ d.support, x ∈ Set.range e
+  -- Weigh the copies of the variables outside the range of `e`: `γ` has weight `0`, and every
+  -- monomial of the difference of the two series has a variable outside the range.
+  let w : σ × K → ℕ := fun y ↦ if y.1 ∈ Set.range e then 0 else 1
+  have hγw : Finsupp.weight w γ = 0 := by
+    rw [Finsupp.weight_apply, Finsupp.sum,
+      sum_eq_zero fun y hy ↦ by simp only [w, hγ y hy, ite_true, smul_zero]]
+  have hL (x : σ) (hx : x ∉ Set.range e) :
+      1 ≤ (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R)).weightedOrder w := by
+    refine nat_le_weightedOrder w fun d' hd' ↦ ?_
+    simp only [map_sum, coeff_smul, coeff_X]
+    refine sum_eq_zero fun k _ ↦ ?_
+    have hk : d' ≠ Finsupp.single (x, k) 1 := fun h ↦
+      hx (by simpa [h, w, Finsupp.weight_single] using hd')
+    simp [hk]
+  rw [copySubst_apply, copySubst_apply]
+  have h_ord := le_weightedOrder_subst w (hasSubst_sum_smul_X a)
+    (rename e (killCompl e F) - F)
+  rw [subst_sub (hasSubst_sum_smul_X a)] at h_ord
+  refine coeff_eq_of_lt_weightedOrder_sub w
+    (lt_of_lt_of_le (b := 1) ?_ ((le_iInf₂ fun d hd ↦ ?_).trans h_ord))
+  · rw [hγw]; exact zero_lt_one
   · -- On the range of `e`, the two series have the same coefficients.
-    obtain ⟨d', rfl⟩ : d ∈ Set.range (Finsupp.embDomain e) :=
-      (Finsupp.mem_range_embDomain_iff _ _).2 fun x hx ↦ hd x hx
-    simp [coeff_killCompl]
-  · -- A variable `x` outside the range occurs in `d`, but no copy of it occurs in `γ`.
-    push Not at hd
-    obtain ⟨x, hx, hxe⟩ := hd
-    let w : σ × K → ℕ := fun y ↦ if y.1 = x then 1 else 0
-    have hγw : Finsupp.weight w γ = 0 := by
-      rw [Finsupp.weight_apply, Finsupp.sum, sum_eq_zero fun y hy ↦ ?_]
-      simp only [w, smul_eq_mul, mul_eq_zero, ite_eq_right_iff, one_ne_zero, imp_false]
-      exact Or.inr fun h ↦ hxe (h ▸ hγ y hy)
-    have hL : 1 ≤ (∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R)).weightedOrder w := by
-      refine nat_le_weightedOrder w fun d' hd' ↦ ?_
-      simp only [map_sum, coeff_smul, coeff_X]
-      refine sum_eq_zero fun k _ ↦ ?_
-      have hk : d' ≠ Finsupp.single (x, k) 1 := fun h ↦ by simp [h, w, Finsupp.weight_single] at hd'
-      simp [hk]
-    have hpow : 1 ≤ (d.prod fun y n ↦
-        (∑ k : K, a k • (X (y, k) : MvPowerSeries (σ × K) R)) ^ n).weightedOrder w := by
-      rw [Finsupp.prod, ← mul_prod_erase _ _ hx]
-      refine le_trans ?_ (le_weightedOrder_mul w)
-      refine le_trans ?_ le_self_add
-      refine le_trans ?_ (le_weightedOrder_pow w _)
-      calc (1 : ℕ∞) ≤ d x • 1 := by
-            simpa using Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hx)
-        _ ≤ _ := nsmul_le_nsmul_right hL _
-    rw [smul_eq_mul, coeff_eq_zero_of_lt_weightedOrder w
-      (by rw [hγw]; exact lt_of_lt_of_le zero_lt_one hpow), mul_zero]
+    obtain ⟨x, hx, hxe⟩ : ∃ x ∈ d.support, x ∉ Set.range e := by
+      by_contra! h
+      obtain ⟨d', rfl⟩ : d ∈ Set.range (Finsupp.embDomain e) :=
+        (Finsupp.mem_range_embDomain_iff _ _).2 fun x hx ↦ h x hx
+      simp [coeff_killCompl] at hd
+    refine (hL x hxe).trans ?_
+    exact Finsupp.le_weight_of_ne_zero'
+      (weightedOrder w ∘ fun x ↦ ∑ k : K, a k • (X (x, k) : MvPowerSeries (σ × K) R))
+      (Finsupp.mem_support_iff.1 hx)
 
 section Fintype
 
@@ -310,10 +304,9 @@ theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametri
   let s : Finset σ := γ.support.image Prod.fst
   let e : s ↪ σ := Function.Embedding.subtype _
   have hγ : ∀ y ∈ γ.support, y.1 ∈ Set.range e := fun y hy ↦ ⟨⟨y.1, mem_image_of_mem _ hy⟩, rfl⟩
-  obtain ⟨γ', hγ'⟩ : γ ∈ Set.range (Finsupp.embDomain (e.prodMap (Function.Embedding.refl K))) :=
-    (Finsupp.mem_range_embDomain_iff _ _).2 fun y hy ↦ by
-      obtain ⟨x, hx⟩ := hγ y hy
-      exact ⟨(x, y.2), by simp [hx]⟩
+  obtain ⟨γ', hγ'⟩ : γ ∈ Set.range (Finsupp.embDomain (e.prodMap (Function.Embedding.refl K))) := by
+    rw [Finsupp.mem_range_embDomain_iff, Function.Embedding.coe_prodMap, Set.range_prodMap]
+    exact fun y hy ↦ ⟨hγ y hy, by simp⟩
   have h_fst : γ.mapDomain Prod.fst = Finsupp.embDomain e (γ'.mapDomain Prod.fst) := by
     rw [← hγ', Finsupp.embDomain_eq_mapDomain, Finsupp.embDomain_eq_mapDomain,
       ← Finsupp.mapDomain_comp, ← Finsupp.mapDomain_comp]

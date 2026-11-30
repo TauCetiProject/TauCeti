@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Pushing forward along a projection of a product
@@ -52,9 +53,12 @@ theorem mapDomain_fst_apply [Fintype β] (f : α × β →₀ M) (a : α) :
 `f.mapDomain Prod.snd` at `b` is `∑ a, f (a, b)`. -/
 theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
     f.mapDomain Prod.snd b = ∑ a : α, f (a, b) := by
-  -- Swap the factors and push forward along the first projection.
-  rw [show Prod.snd = Prod.fst ∘ Equiv.prodComm α β from rfl, mapDomain_comp,
-    ← equivMapDomain_eq_mapDomain, mapDomain_fst_apply]
-  simp
+  classical
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp [mapDomain_add, hf, hg, Finset.sum_add_distrib]
+  | single p m =>
+    obtain ⟨a', b'⟩ := p
+    simp [mapDomain_single, single_apply, Prod.ext_iff, ite_and]
 
 end Finsupp

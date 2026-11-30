@@ -28,8 +28,8 @@ Witnesses multiply: the product of witnesses for `f` and `g` is a witness for `f
 This is bookkeeping for bounding least valuations of coefficients of products of copies of a
 series: a product of factors with known witnesses has a known coefficient at the exponent of the
 product of the witnesses. The rules identify that one coefficient of the product. Its valuation is
-an upper bound for the least valuation over any set of coefficients containing it, when that least
-valuation exists; nothing here says that the coefficient attains it.
+an upper bound for the least valuation over any set of coefficients containing it; nothing here
+says that it attains the least valuation.
 
 ## Main definitions and results
 
@@ -39,7 +39,6 @@ valuation exists; nothing here says that the coefficient attains it.
 * `MvPowerSeries.IsLowestTerm.coeff_eq`, `MvPowerSeries.IsLowestTerm.coeff_eq_zero`: the
   coefficient of `f` at `m` is `c`, and at every other exponent of weight at most `m.weight w`
   it is `0`.
-* `MvPowerSeries.IsLowestTerm.unique`: two witnesses with nonzero coefficients agree.
 * `MvPowerSeries.IsLowestTerm.monomial`, `MvPowerSeries.IsLowestTerm.one`: monomials and `1`.
 * `MvPowerSeries.IsLowestTerm.mul`, `MvPowerSeries.IsLowestTerm.prod`,
   `MvPowerSeries.IsLowestTerm.pow`: witnesses for products and powers.
@@ -92,17 +91,6 @@ exponent `d ≠ m` with `d.weight w ≤ m.weight w`, including the exponents of 
 theorem coeff_eq_zero (hf : IsLowestTerm w f m c) {d : σ →₀ ℕ} (hd : d.weight w ≤ m.weight w)
     (hdm : d ≠ m) : coeff d f = 0 := by
   rw [hf d hd, coeff_monomial_ne hdm]
-
-/-- **Witnesses with nonzero coefficients are unique.** If `c * X ^ m` and `c' * X ^ m'` are both
-lowest-term witnesses for `f`, with `c ≠ 0` and `c' ≠ 0`, then `m = m'` and `c = c'`. -/
-theorem unique (hf : IsLowestTerm w f m c) (hf' : IsLowestTerm w f m' c') (hc : c ≠ 0)
-    (hc' : c' ≠ 0) : m = m' ∧ c = c' := by
-  -- The witness of smaller weight sees the coefficient of the other one.
-  rcases le_total (m.weight w) (m'.weight w) with h | h
-  · obtain rfl : m = m' := by_contra fun hm ↦ hc (hf.coeff_eq ▸ hf'.coeff_eq_zero h hm)
-    exact ⟨rfl, hf.coeff_eq.symm.trans hf'.coeff_eq⟩
-  · obtain rfl : m' = m := by_contra fun hm ↦ hc' (hf'.coeff_eq ▸ hf.coeff_eq_zero h hm)
-    exact ⟨rfl, hf.coeff_eq.symm.trans hf'.coeff_eq⟩
 
 /-- The monomial `c * X ^ m` is a lowest-term witness for itself, for every weight. -/
 theorem monomial (w : σ → ℕ) (m : σ →₀ ℕ) (c : R) :
