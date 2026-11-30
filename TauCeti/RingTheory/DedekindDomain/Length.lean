@@ -16,10 +16,10 @@ import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.RingTheory.Length
 
 /-!
-# Lengths of quotients of Dedekind domains
+# Lengths of quotients over Dedekind domains
 
-Let `J` be a nonzero ideal of a Dedekind domain `B`. This file reads the factorization of `J` off
-lengths of quotients.
+This file relates quotient lengths to the factorization of a nonzero ideal `J` in a Dedekind
+domain `B` and gives length bounds for quotients of finite torsion-free modules.
 
 * For a prime `P` of `B`, the localization `B_P` is a discrete valuation ring (or the fraction
   field), and `length_{B_P} (B_P ⧸ J B_P)` is the exponent of `P` in the factorization of `J`.
@@ -27,6 +27,11 @@ lengths of quotients.
   `Ideal.length_quotient_eq_finsum_length_localization` becomes
   `length_A (B ⧸ J) = Σ_m v_m(J) · length_A (B ⧸ m)`, the sum over the maximal ideals `m` of `B`,
   where `length_A (B ⧸ m)` is the residue degree `[κ(m) : κ(A)]`.
+* Over a Dedekind domain `O`, for a finite torsion-free module `E` and an ideal `I`,
+  `length_O (E / IE) ≤ rank_O E · length_O (O / I)`. The same bound applies to the colength
+  of a submodule of `N` containing both the kernel of a map `N →ₗ[O] E` and `I • N`.
+  This form is used for the support filtration in
+  `TauCeti/RingTheory/CongruenceModule/RelativeLength.lean`.
 
 ## Main results
 

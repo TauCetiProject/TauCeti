@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Group.Pi.Units
@@ -160,6 +160,40 @@ theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
   · subst hj
     simp [mul_comm]
   · simp [hb j hj]
+
+variable {O X : Type*}
+
+variable [CommSemiring O] {A : Subalgebra O (X → O)} in
+/-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
+theorem supportIdeal_compl_singleton_eq_ker (x : X) :
+    A.supportIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+  ext f
+  simp [RingHom.mem_ker]
+
+variable [CommRing O] {A : Subalgebra O (X → O)} in
+/-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
+exactly the annihilator of the kernel of evaluation at `x`. -/
+theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    A.supportIdeal {x} =
+      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
+  ext a
+  rw [mem_supportIdeal, Submodule.mem_annihilator]
+  constructor
+  · intro ha b hb
+    have hbx : (b : X → O) x = 0 := by simpa using hb
+    rw [smul_eq_mul, A.mul_eq_smul_of_support_subset_singleton
+      (fun y hy ↦ ha y (Set.mem_singleton_iff.not.mpr hy)) b, hbx, zero_smul]
+  · intro ha y hy
+    obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
+    let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
+    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+      simp [c]
+    have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
+    simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+      RingHom.id_apply, AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.coe_val, map_zero]
+      at hy'
+    exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
 
 end SupportIdeal
 

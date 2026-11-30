@@ -121,12 +121,6 @@ theorem relCongruenceIdeal_eq_bot_of_notMem {Z : Set X} {x : X} (hx : x ∉ Z) :
 theorem relCongruenceIdeal_univ (x : X) : A.relCongruenceIdeal Set.univ x = ⊤ := by
   rw [relCongruenceIdeal_def, supportIdeal_univ, Ideal.map_top]
 
-/-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
-theorem supportIdeal_compl_singleton_eq_ker (x : X) :
-    A.supportIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
-  ext f
-  simp [RingHom.mem_ker]
-
 variable {M : Type*} [AddCommMonoid M] [Module A M]
 
 /-- An element of `A` vanishing off `Z` sends `M` into the torsion of the elements vanishing
@@ -194,29 +188,6 @@ end Semiring
 section Ring
 
 variable [CommRing O] {A : Subalgebra O (X → O)}
-
-/-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
-exactly the annihilator of the kernel of evaluation at `x`. -/
-theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
-    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
-    A.supportIdeal {x} =
-      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
-  ext a
-  rw [mem_supportIdeal, Submodule.mem_annihilator]
-  constructor
-  · intro ha b hb
-    have hbx : (b : X → O) x = 0 := by simpa using hb
-    rw [smul_eq_mul, A.mul_eq_smul_of_support_subset_singleton
-      (fun y hy ↦ ha y (Set.mem_singleton_iff.not.mpr hy)) b, hbx, zero_smul]
-  · intro ha y hy
-    obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
-    let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
-    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
-      simp [c]
-    have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
-    simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-      RingHom.id_apply, evalAlgHom_comp_val_apply, map_zero] at hy'
-    exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
 
 /-- For the singleton cut at a point separated from every other point, the relative congruence
 ideal is the congruence ideal of evaluation at that point. -/
