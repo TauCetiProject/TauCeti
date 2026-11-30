@@ -21,7 +21,7 @@ restricts to the identity on `M i`. Elements of distinct factors are conjugate o
 
 * `Monoid.CoprodI.isConj_of_iff`: two elements of `M i` are conjugate in `CoprodI M` if and only
   if they are conjugate in `M i`.
-* `Monoid.CoprodI.isConj_of_of_ne`: elements of distinct factors are conjugate in `CoprodI M` if
+* `Monoid.CoprodI.isConj_of_of_ne_iff`: elements of distinct factors are conjugate in `CoprodI M` if
   and only if both are `1`.
 * `Monoid.CoprodI.eq_of_isConj_of`: if a nonidentity element of `M i` is conjugate in `CoprodI M`
   to an element of `M j`, then `i = j`.
@@ -44,7 +44,7 @@ theorem isConj_of_iff {i : ι} {x y : M i} :
 
 /-- Elements from distinct factors of `CoprodI M` are conjugate if and only if both are `1`. -/
 @[simp high]
-theorem isConj_of_of_ne {i j : ι} (hij : i ≠ j) {x : M i} {y : M j} :
+theorem isConj_of_of_ne_iff {i j : ι} (hij : i ≠ j) {x : M i} {y : M j} :
     IsConj (of x : CoprodI M) (of y) ↔ x = 1 ∧ y = 1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · classical
@@ -63,6 +63,6 @@ theorem isConj_of_of_ne {i j : ι} (hij : i ≠ j) {x : M i} {y : M j} :
 theorem eq_of_isConj_of {i j : ι} {x : M i} {y : M j} (hx : x ≠ 1)
     (h : IsConj (of x : CoprodI M) (of y)) : i = j := by
   by_contra hij
-  exact hx ((isConj_of_of_ne hij).mp h).1
+  exact hx ((isConj_of_of_ne_iff hij).mp h).1
 
 end Monoid.CoprodI

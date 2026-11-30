@@ -40,6 +40,8 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `Multiplicative (ZMod 6)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv`: the additive abelianization
   `Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6`.
+* `TauCeti.ModularGroup.abelianizationMulEquiv_of_coe_S`, `_of_coe_T`, `_of_coe_U`,
+  `_of_coe_R`: the images `3`, `1`, `2` and `4` of `S`, `T`, `U` and `R = S T`.
 * `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_one`,
   `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_intCast`: values of
   `psl2zAbelianizationAddEquiv.symm`.

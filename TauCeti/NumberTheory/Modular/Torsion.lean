@@ -195,7 +195,7 @@ theorem not_isConj_coe_R_coe_R_sq : ¬ IsConj (R : PSL(2, ℤ)) ((R : PSL(2, ℤ
 
 /-- In `PSL(2, ℤ)`, `U` is not conjugate to `U²`. -/
 @[simp high]
-theorem not_isConj_coe_U_sq : ¬ IsConj (U : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) :=
+theorem not_isConj_coe_U_coe_U_sq : ¬ IsConj (U : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) :=
   fun h ↦ not_isConj_coe_R_coe_R_sq
     ((isConj_coe_R_coe_U_sq.trans h.symm).trans isConj_coe_U_coe_R_sq)
 
