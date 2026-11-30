@@ -41,6 +41,13 @@ theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
 noncomputable def saturation [UniversallyOpen p] (U : X.left.Opens) : X.left.Opens :=
   ⟨a '' (r ⁻¹' (U : Set X.left)), D.isOpenMap_act _ (U.isOpen.preimage (Scheme.Hom.continuous r))⟩
 
+/-- The underlying set of the saturation is the image under the action of the arrows whose
+source lies in the open. -/
+@[simp]
+theorem coe_saturation [UniversallyOpen p] (U : X.left.Opens) :
+    (D.saturation U : Set X.left) = a '' (r ⁻¹' (U : Set X.left)) :=
+  (rfl)
+
 /-- A point lies in the saturation when it is the image of an action with source in the open. -/
 @[simp]
 theorem mem_saturation [UniversallyOpen p] (U : X.left.Opens) (x : X.left) :
@@ -53,7 +60,7 @@ theorem le_saturation [UniversallyOpen p] (U : X.left.Opens) : U ≤ D.saturatio
   refine (D.mem_saturation U x).mpr ⟨pullback.lift X.hom (𝟙 _) (by simp) x, ?_, ?_⟩
   · rwa [← Scheme.Hom.comp_apply, pullback.lift_snd]
   · rw [← Scheme.Hom.comp_apply, D.lift_act]
-    rfl
+    simp
 
 /-- The saturation of an open is stable under the descent datum. -/
 @[simp]
@@ -78,9 +85,29 @@ theorem saturation_le_iff [UniversallyOpen p] {U V : X.left.Opens} (hV : D.IsSta
   exact (isStable_iff.mp hV z).mpr (h hz)
 
 /-- Saturation is monotone in the open being saturated. -/
+@[gcongr]
 theorem saturation_mono [UniversallyOpen p] {U V : X.left.Opens} (h : U ≤ V) :
     D.saturation U ≤ D.saturation V :=
   (D.saturation_le_iff (D.isStable_saturation V)).mpr (h.trans (D.le_saturation V))
+
+/-- Saturation is a monotone operation on opens. -/
+theorem saturation_monotone [UniversallyOpen p] : Monotone D.saturation :=
+  fun _ _ ↦ D.saturation_mono
+
+/-- The saturation of the empty open is empty. -/
+@[simp]
+theorem saturation_bot [UniversallyOpen p] : D.saturation ⊥ = ⊥ :=
+  Opens.ext (by simp)
+
+/-- Saturation commutes with binary unions of opens. -/
+theorem saturation_sup [UniversallyOpen p] (U V : X.left.Opens) :
+    D.saturation (U ⊔ V) = D.saturation U ⊔ D.saturation V :=
+  Opens.ext (by simp [Set.preimage_union, Set.image_union])
+
+/-- Saturation commutes with arbitrary unions of opens. -/
+theorem saturation_iSup [UniversallyOpen p] {ι : Sort*} (U : ι → X.left.Opens) :
+    D.saturation (⨆ i, U i) = ⨆ i, D.saturation (U i) :=
+  Opens.ext (by simp [Set.preimage_iUnion, Set.image_iUnion])
 
 /-- A stable open is its own saturation. -/
 @[simp]
@@ -102,11 +129,12 @@ theorem saturation_saturation [UniversallyOpen p] (U : X.left.Opens) :
 is quasi-compact. -/
 theorem isCompact_saturation [UniversallyOpen p] [QuasiCompact p] (U : X.left.Opens)
     (hU : IsCompact (U : Set X.left)) : IsCompact (D.saturation U : Set X.left) := by
+  rw [coe_saturation]
   exact (Scheme.Hom.isCompact_preimage r hU).image (Scheme.Hom.continuous a)
 
 /-- Saturations of affine opens give a stable open cover. -/
 theorem iSup_saturation_affineOpens_eq_top [UniversallyOpen p] :
-    (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ :=
-  top_unique ((iSup_affineOpens_eq_top X.left).ge.trans (iSup_mono fun U ↦ D.le_saturation U.val))
+    (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ := by
+  rw [← saturation_iSup, iSup_affineOpens_eq_top, D.saturation_eq_self D.isStable_top]
 
 end TauCeti.DescentDatum

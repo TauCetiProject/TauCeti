@@ -129,20 +129,24 @@ theorem act_comp_hom_comp {X : Over S'} (D : DescentDatum p X) :
     D.act ≫ X.hom ≫ p = pullback.snd p (X.hom ≫ p) ≫ X.hom ≫ p := by
   rw [D.act_hom_assoc, pullback.condition]
 
-/-- Acting by `π x` undoes the action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every
-point `x` of `X` is obtained by acting with `π x` on the point `s · x` in the fibre over any `s`
-with the same image in `S`. -/
+/-- The inverse of an action arrow `(s, x)` goes from `s · x` back to `x`. -/
+noncomputable def invActionArrow {X : Over S'} (D : DescentDatum p X) :
+    pullback p (X.hom ≫ p) ⟶ pullback p (X.hom ≫ p) :=
+  pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
+    (by rw [Category.assoc, D.act_comp_hom_comp])
+
+/-- The target of the inverse action arrow is the original source. Acting by `π x` undoes the
+action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every point `x` of `X` is obtained by
+acting with `π x` on the point `s · x` in the fibre over any `s` with the same image in `S`. -/
 @[reassoc (attr := simp)]
-theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
-    pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
-        (by rw [Category.assoc, D.act_comp_hom_comp]) ≫ D.act =
-      pullback.snd p (X.hom ≫ p) := by
+theorem invActionArrow_comp_act {X : Over S'} (D : DescentDatum p X) :
+    D.invActionArrow ≫ D.act = pullback.snd p (X.hom ≫ p) := by
   -- Evaluate the cocycle condition at `(π x, (s, x))`.
   have h := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p)
     (pullback.snd p (X.hom ≫ p) ≫ X.hom) (𝟙 _) (by simp [pullback.condition]) ≫= D.act_assoc
   simp only [← Category.assoc] at h
   convert h using 2
-  · exact pullback.hom_ext (by simp) (by simp)
+  · exact pullback.hom_ext (by simp [invActionArrow]) (by simp [invActionArrow])
   · symm
     calc _ = (pullback.snd p (X.hom ≫ p) ≫ pullback.lift X.hom (𝟙 X.left) (by simp)) ≫ D.act := by
           congr 1
@@ -164,10 +168,6 @@ private theorem composeActionArrows_lift_condition :
     pullback.condition (f := r) (g := a), Category.assoc, D.act_hom_assoc,
     pullback.condition (f := p) (g := X.hom ≫ p)]
 
-/-- The inverse of an action arrow `(s, x)` goes from `s · x` back to `x`. -/
-noncomputable def invActionArrow : A ⟶ A :=
-  pullback.lift (r ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
-
 /-- The base point of the inverse action arrow is the projection of its original source. -/
 @[reassoc (attr := simp)]
 theorem invActionArrow_comp_fst : D.invActionArrow ≫ l = r ≫ X.hom :=
@@ -177,11 +177,6 @@ theorem invActionArrow_comp_fst : D.invActionArrow ≫ l = r ≫ X.hom :=
 @[reassoc (attr := simp)]
 theorem invActionArrow_comp_snd : D.invActionArrow ≫ r = a :=
   pullback.lift_snd _ _ _
-
-/-- The target of the inverse action arrow is the original source. -/
-@[reassoc (attr := simp)]
-theorem invActionArrow_comp_act : D.invActionArrow ≫ a = r :=
-  D.lift_act_comp_act
 
 /-- Taking the inverse of an action arrow twice is the identity. -/
 @[reassoc (attr := simp)]
