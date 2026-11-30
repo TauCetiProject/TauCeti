@@ -30,7 +30,7 @@ The path is the first set of data at `μ = 0` and the second at `μ = 1`
 structures are already `J` for `μ ≤ 0` and `J'` for `μ ≥ 1`
 (`TauCeti.Floer.pathAlmostComplex_of_nonpos`, `TauCeti.Floer.pathAlmostComplex_of_one_le`). It is
 their common value where the two sets of data agree (`TauCeti.Floer.pathAlmostComplex_of_eq`,
-`TauCeti.Floer.pathHamiltonian_of_eq`), is
+`TauCeti.Floer.pathAlmostComplex_eq_of_eqOn`, `TauCeti.Floer.pathHamiltonian_of_eq`), is
 compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
@@ -121,6 +121,12 @@ theorem pathAlmostComplex_of_eq (h₀ : ω.Compatible J₀) (μ : ℝ) {z : Z} {
     (h : J z y = J' z y) : pathAlmostComplex h₀ hJt hJ't (μ, z) y = J z y := by
   rw [pathAlmostComplex]
   exact continuationAlmostComplex_of_eq h₀ h
+
+/-- On a set where `J` and `J'` agree, every member of the path of almost complex structures is
+`J`. -/
+theorem pathAlmostComplex_eq_of_eqOn (h₀ : ω.Compatible J₀) {S : Set Z} (h : Set.EqOn J J' S)
+    (μ : ℝ) {z : Z} (hz : z ∈ S) : pathAlmostComplex h₀ hJt hJ't (μ, z) = J z :=
+  funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (h hz) y)
 
 /-- At each parameter, the path of almost complex structures at `z` depends only on `J z` and
 `J' z`. -/
