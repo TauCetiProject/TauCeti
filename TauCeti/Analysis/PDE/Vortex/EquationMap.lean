@@ -112,8 +112,9 @@ theorem equation_referenceField_apply_mem_realSobolevFunctions (f : ContDiffBump
 
 /-! ### The deformation complex and the equation map -/
 
-/-- A first derivative of a `C¹` variation in `H^(k+1)` lies in `H^k`. -/
-private theorem fderiv_apply_mem_of_mem_sobolevFields {k : ℕ}
+/-- A first directional derivative of a coordinate of a `C¹` variation in `H^(k+1)` lies in
+`H^k`. -/
+theorem fderiv_apply_mem_of_mem_sobolevFields {k : ℕ}
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y)
     (b : Fin 4) (v : ℂ) :
     (fun z ↦ fderiv ℝ (fun w ↦ y w b) z v) ∈ realSobolevFunctions ℂ k 2 :=

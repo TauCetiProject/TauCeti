@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.EquationMap
+public import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Slice
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 
 /-!
@@ -48,6 +50,17 @@ Thus the kernel of the gauge-fixed operator is the tangent space of the vortex m
 computed by the deformation complex, which is the infinitesimal form of the Coulomb slice theorem.
 These are statements about classical representatives on the Sobolev scale.
 
+The splitting is `L²`-orthogonal. For `C¹` data in `H¹`, the Green identity
+`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` holds without compact support
+(`TauCeti.Vortex.integral_mul_gaugeAdjoint_of_memLp`), so every infinitesimal gauge transformation
+`d₀ u`, `u ∈ H¹`, is `L²`-orthogonal to the variations `y ∈ H¹` of the Coulomb slice `d₀* y = 0`
+(`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero`), in particular to
+the kernel of `L_x` in `H¹`
+(`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`). The kernel is
+preserved by the complex structure `J` of variations, so the rotations `J d₀ u` are orthogonal to
+it as well
+(`integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`).
+
 ## Main results
 
 All in the namespace `TauCeti.Vortex`:
@@ -60,6 +73,12 @@ All in the namespace `TauCeti.Vortex`:
   and every cocycle differs from an element of the kernel of `L_x` by a coboundary.
 * `gaugeFixedKernelEquivDeformationCohomology`: the kernel of `L_x` in `H^(k+1)` is linearly
   equivalent to the first cohomology `ker d₁ / im d₀`.
+* `integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero`: the infinitesimal gauge
+  transformations of phases in `H¹` are `L²`-orthogonal to the Coulomb slice in `H¹`.
+* `integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`,
+  `integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`: the
+  infinitesimal gauge transformations of phases in `H¹`, and their rotations by `J`, are
+  `L²`-orthogonal to the kernel of `L_x` in `H¹`.
 
 ## References
 
@@ -220,5 +239,72 @@ theorem gaugeFixedKernelEquivDeformationCohomology_apply {k : ℕ} (hk : 3 ≤ k
         ⟨y, gaugeFixedKernel_inf_sobolevFields_le_deformationCocycles k y.property⟩ := by
   unfold gaugeFixedKernelEquivDeformationCohomology
   rfl
+
+/-! ### Orthogonality of the coboundaries to the kernel -/
+
+section Orthogonality
+
+open scoped RealInnerProductSpace
+
+/-- **Infinitesimal gauge transformations are `L²`-orthogonal to the Coulomb slice.** At any field
+`x`, for a `C¹` phase `u ∈ H¹` and a `C¹` variation `y ∈ H¹` with `d₀* y = 0`,
+`∫ ⟪d₀ u, y⟫ = ∫ u d₀* y = 0`. -/
+theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero {u : ℂ → ℝ}
+    (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields 1) (hyc : ContDiff ℝ 1 y)
+    (hd : ∀ z, gaugeAdjoint x y z = 0) :
+    ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
+  rw [← integral_mul_gaugeAdjoint_of_memLp hyc huc (memLp_of_mem_sobolevFields hy)
+    (fun i v ↦ memLp_of_mem_realSobolevFunctions
+      (fderiv_apply_mem_of_mem_sobolevFields (k := 0) (by simpa using hy) hyc i v))
+    (memLp_of_mem_realSobolevFunctions hu)
+    fun v ↦ memLp_of_mem_realSobolevFunctions (fderiv_apply_mem_realSobolevFunctions (s := 0)
+      (by norm_num) (by norm_num) le_rfl huc (by simpa using hu) v)]
+  simp only [hd, mul_zero, integral_zero]
+
+/-- **Infinitesimal gauge transformations are `L²`-orthogonal to the kernel of `L_x`.** At any
+field `x`, for a `C¹` phase `u ∈ H¹` and an element `y` of the kernel of the gauge-fixed operator
+lying in `H¹`, `∫ ⟪d₀ u, y⟫ = 0`. In particular the coboundaries of the deformation complex are
+orthogonal to its harmonic representatives. -/
+theorem integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel {u : ℂ → ℝ}
+    (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hyK : y ∈ gaugeFixedKernel x)
+    (hy : y ∈ sobolevFields 1) :
+    ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 :=
+  integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero hu huc hy
+    ((mem_gaugeFixedKernel.1 hyK).1.of_le (by norm_num)) fun z ↦ by
+      simpa using congrArg (· 0) ((mem_gaugeFixedKernel.1 hyK).2.2 z)
+
+/-- `J` preserves the Sobolev fields: it permutes the coordinates of a variation up to sign. -/
+theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields s) :
+    (fun z ↦ variationComplexStructure (y z)) ∈ sobolevFields s := by
+  have hy' := mem_sobolevFields.1 hy
+  refine mem_sobolevFields.2 fun i ↦ ?_
+  fin_cases i
+  · convert neg_mem (hy' 1) using 1
+    ext z
+    simp
+  · simpa using hy' 0
+  · convert neg_mem (hy' 3) using 1
+    ext z
+    simp
+  · simpa using hy' 2
+
+/-- **The rotations by `J` of infinitesimal gauge transformations are `L²`-orthogonal to the
+kernel of `L_x`.** At any field `x`, for a `C¹` phase `u ∈ H¹` and an element `y` of the kernel of
+the gauge-fixed operator lying in `H¹`, `∫ ⟪J (d₀ u), y⟫ = -∫ ⟪d₀ u, J y⟫ = 0`, since the kernel
+is preserved by `J`. -/
+theorem integral_inner_variationComplexStructure_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel
+    {u : ℂ → ℝ} (hu : u ∈ realSobolevFunctions ℂ 1 2) (huc : ContDiff ℝ 1 u)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hyK : y ∈ gaugeFixedKernel x)
+    (hy : y ∈ sobolevFields 1) :
+    ∫ z, ⟪variationComplexStructure (gaugeDirection x u z), y z⟫ = 0 := by
+  simp_rw [inner_variationComplexStructure_left]
+  rw [integral_neg, integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel hu huc
+    (variationComplexStructure_comp_mem_gaugeFixedKernel hyK)
+    (variationComplexStructure_comp_mem_sobolevFields hy), neg_zero]
+
+end Orthogonality
 
 end TauCeti.Vortex
