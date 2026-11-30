@@ -68,6 +68,13 @@ def restrict (S : StronglyContinuousSemigroup X) (hK : ∀ t : ℝ≥0, ∀ x �
 
 variable (S : StronglyContinuousSemigroup X) (hK : ∀ t : ℝ≥0, ∀ x ∈ K, S t x ∈ K)
 
+/-- The operators of the subspace semigroup are the restrictions of those of `S`.
+
+This is not a `simp` lemma: the simp normal form evaluates the subspace semigroup by
+`TauCeti.Semigroups.StronglyContinuousSemigroup.coe_restrict_apply`. -/
+theorem restrict_apply (t : ℝ≥0) : S.restrict hK t = (S t).restrict (hK t) :=
+  (rfl)
+
 /-- The operators of the subspace semigroup act as those of `S`. -/
 @[simp]
 theorem coe_restrict_apply (t : ℝ≥0) (x : K) : (S.restrict hK t x : X) = S t x :=
@@ -149,6 +156,13 @@ theorem toStronglyContinuousSemigroup_restrict :
     (S.restrict hK).toStronglyContinuousSemigroup =
       S.toStronglyContinuousSemigroup.restrict hK :=
   (rfl)
+
+/-- The operators of the subspace semigroup are the restrictions of those of `S`.
+
+This is not a `simp` lemma: the simp normal form evaluates the subspace semigroup by
+`TauCeti.Semigroups.ContractionSemigroup.coe_restrict_apply`. -/
+theorem restrict_apply (t : ℝ≥0) : S.restrict hK t = (S t).restrict (hK t) :=
+  S.toStronglyContinuousSemigroup.restrict_apply hK t
 
 /-- The operators of the subspace semigroup act as those of `S`. -/
 @[simp]

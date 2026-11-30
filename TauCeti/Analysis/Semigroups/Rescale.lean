@@ -159,4 +159,31 @@ theorem toStronglyContinuousSemigroup_rescale (S : ContractionSemigroup X) (c : 
 theorem rescale_apply (S : ContractionSemigroup X) (c t : ℝ≥0) : S.rescale c t = S (c * t) :=
   S.toStronglyContinuousSemigroup.rescale_apply c t
 
+/-- In real time the rescaled contraction semigroup is `t ↦ S (c * t)` as well.
+
+This is not a `simp` lemma: `simp` proves it from `toStronglyContinuousSemigroup_rescale` and
+`StronglyContinuousSemigroup.realOperator_rescale`. -/
+theorem realOperator_rescale (S : ContractionSemigroup X) (c : ℝ≥0) (t : ℝ) :
+    (S.rescale c).realOperator t = S.realOperator (c * t) := by
+  rw [toStronglyContinuousSemigroup_rescale, StronglyContinuousSemigroup.realOperator_rescale]
+
+/-- Rescaling a contraction semigroup by `1` does nothing. -/
+@[simp]
+theorem rescale_one (S : ContractionSemigroup X) : S.rescale 1 = S :=
+  ext fun t => by rw [rescale_apply, one_mul]
+
+/-- Rescaling a contraction semigroup twice multiplies the speeds. -/
+@[simp]
+theorem rescale_rescale (S : ContractionSemigroup X) (c d : ℝ≥0) :
+    (S.rescale c).rescale d = S.rescale (c * d) :=
+  ext fun t => by rw [rescale_apply, rescale_apply, rescale_apply, mul_assoc]
+
+/-- Rescaling a contraction semigroup by `0` gives the identity contraction semigroup. -/
+@[simp]
+theorem rescale_zero (S : ContractionSemigroup X) :
+    S.rescale 0 = ContractionSemigroup.id X :=
+  ext fun t => by
+    rw [rescale_apply, zero_mul, id_apply, ← toStronglyContinuousSemigroup_apply,
+      StronglyContinuousSemigroup.map_zero]
+
 end TauCeti.Semigroups.ContractionSemigroup

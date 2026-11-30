@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
 import TauCeti.Analysis.PDE.HeatKernel.SobolevDomain
 import TauCeti.Analysis.PDE.Incompressible.Convolution
@@ -115,7 +116,10 @@ theorem coe_realOperator_stokesSemigroup_apply (hp : p ≠ ∞) (ν : ℝ≥0) (
     (u : (solenoidalLp E p (volume : Measure E)).toSubmodule) :
     ((stokesSemigroup E hp ν).realOperator t u : Lp E p (volume : Measure E)) =
       (heatSemigroup hp).realOperator (ν * t) u := by
-  simp [StronglyContinuousSemigroup.realOperator_def, Real.toNNReal_mul]
+  rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.realOperator_def,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply, coe_stokesSemigroup_apply,
+    Real.toNNReal_mul ν.coe_nonneg, Real.toNNReal_coe]
 
 /-! ### The generator -/
 
@@ -191,10 +195,10 @@ theorem mem_domain_stokesSemigroup_iff_forall_memSobolev (hp₁ : 1 < p) (hp : p
 /-- **The Stokes semigroup is self-adjoint** on `L²_σ(E)`. -/
 theorem isSelfAdjoint_stokesSemigroup (ν t : ℝ≥0) :
     IsSelfAdjoint (stokesSemigroup E (p := 2) ENNReal.ofNat_ne_top ν t) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-  intro u v
-  simpa using (isSelfAdjoint_heatSemigroup (H := E) (ν * t)).isSymmetric
-    (u : Lp E 2 (volume : Measure E)) v
+  rw [stokesSemigroup, ContractionSemigroup.restrict_apply]
+  refine IsSelfAdjoint.restrict ?_ _
+  rw [ContractionSemigroup.rescale_apply]
+  exact isSelfAdjoint_heatSemigroup (ν * t)
 
 /-- **The weak gradient of the Stokes flow.** For `ν, t > 0` the Stokes flow `S_ν(t) u` of
 `u ∈ Lᵖ_σ(E)`, `1 ≤ p < ∞`, has a weak derivative in `Lᵖ` on the whole space. -/
@@ -232,6 +236,8 @@ theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_stokesSemigro
       ENNReal.ofReal (2 * ν)⁻¹ * ‖u₀‖ₑ ^ 2 := by
   refine lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_heatSemigroup
     (f := (u₀ : Lp E 2 (volume : Measure E))) (by positivity) fun t ht ↦ ?_
-  simpa [StronglyContinuousSemigroup.realOperator_def, Real.toNNReal_mul] using hD t ht
+  have h := hD t ht
+  rwa [coe_realOperator_stokesSemigroup_apply, StronglyContinuousSemigroup.realOperator_def,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply] at h
 
 end TauCeti

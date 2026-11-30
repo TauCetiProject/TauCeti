@@ -63,7 +63,7 @@ the scalar case by continuous linear functionals.
 * `TauCeti.mem_graph_weakLaplacianLp_of_contDiff`: it extends the classical Laplacian.
 * `TauCeti.mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq`: it extends the
   Laplacian of tempered distributions.
-* `TauCeti.compLpL_mem_graph_weakLaplacianLp` and
+* `ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp` and
   `TauCeti.mem_domain_weakLaplacianLp_iff_forall_strongDual`: it commutes with postcomposition by
   continuous linear maps, and for finite-dimensional `F` its domain is described componentwise.
 * `TauCeti.eq_zero_of_mem_graph_weakLaplacianLp_smul`: an `Lᵖ` solution of `Δf = c f`, `c > 0`,
@@ -201,8 +201,8 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G
 /-- **The distributional Laplacian commutes with postcomposition.** If `Δf = g` in the sense of
 distributions on `Lᵖ(E; F)`, then `Δ(L ∘ f) = L ∘ g` for every continuous linear map
 `L : F →L[ℝ] G`. -/
-theorem compLpL_mem_graph_weakLaplacianLp (L : F →L[ℝ] G) {f g : Lp F p (volume : Measure E)}
-    (h : (f, g) ∈ (weakLaplacianLp E F p).graph) :
+theorem _root_.ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp (L : F →L[ℝ] G)
+    {f g : Lp F p (volume : Measure E)} (h : (f, g) ∈ (weakLaplacianLp E F p).graph) :
     (L.compLpL p volume f, L.compLpL p volume g) ∈ (weakLaplacianLp E G p).graph := by
   rw [mem_graph_weakLaplacianLp_iff] at h ⊢
   intro φ
@@ -216,11 +216,11 @@ theorem compLpL_mem_graph_weakLaplacianLp (L : F →L[ℝ] G) {f g : Lp F p (vol
 
 /-- Postcomposition with a continuous linear map preserves the domain of the distributional
 Laplacian. -/
-theorem compLpL_mem_domain_weakLaplacianLp (L : F →L[ℝ] G) {f : Lp F p (volume : Measure E)}
-    (hf : f ∈ (weakLaplacianLp E F p).domain) :
+theorem _root_.ContinuousLinearMap.compLpL_mem_domain_weakLaplacianLp (L : F →L[ℝ] G)
+    {f : Lp F p (volume : Measure E)} (hf : f ∈ (weakLaplacianLp E F p).domain) :
     L.compLpL p volume f ∈ (weakLaplacianLp E G p).domain := by
   obtain ⟨g, hg⟩ := LinearPMap.mem_domain_iff.1 hf
-  exact LinearPMap.mem_domain_iff.2 ⟨_, compLpL_mem_graph_weakLaplacianLp L hg⟩
+  exact LinearPMap.mem_domain_iff.2 ⟨_, L.compLpL_mem_graph_weakLaplacianLp hg⟩
 
 /-- **The domain of the distributional Laplacian, componentwise.** If `F` is finite-dimensional,
 `f ∈ Lᵖ(E; F)` has its distributional Laplacian in `Lᵖ` if and only if every component `ℓ ∘ f`,
@@ -229,7 +229,7 @@ theorem mem_domain_weakLaplacianLp_iff_forall_strongDual [FiniteDimensional ℝ 
     {f : Lp F p (volume : Measure E)} :
     f ∈ (weakLaplacianLp E F p).domain ↔
       ∀ ℓ : StrongDual ℝ F, ℓ.compLpL p volume f ∈ (weakLaplacianLp E ℝ p).domain := by
-  refine ⟨fun hf ℓ ↦ compLpL_mem_domain_weakLaplacianLp ℓ hf, fun h ↦ ?_⟩
+  refine ⟨fun hf ℓ ↦ ℓ.compLpL_mem_domain_weakLaplacianLp hf, fun h ↦ ?_⟩
   -- In a basis `b` of `F`, `f` is the sum of the functions `(bᵢ* ∘ f) • bᵢ`.
   let b := Module.finBasis ℝ F
   let ℓ : Fin (Module.finrank ℝ F) → StrongDual ℝ F := fun i ↦ (b.coord i).toContinuousLinearMap
@@ -307,7 +307,7 @@ theorem eq_zero_of_mem_graph_weakLaplacianLp_smul {c : ℝ} (hc : 0 < c)
   -- Apply the scalar statement to `ℓ ∘ f`.
   have hscal (ψ : 𝓓((⊤ : Opens E), ℝ)) : ∫ x, Δ (ψ : E → ℝ) x • ℓ.compLpL p volume f x =
       ∫ x, ψ x • (c * ℓ.compLpL p volume f x) := by
-    rw [mem_graph_weakLaplacianLp_iff.1 (compLpL_mem_graph_weakLaplacianLp ℓ h) ψ, map_smul]
+    rw [mem_graph_weakLaplacianLp_iff.1 (ℓ.compLpL_mem_graph_weakLaplacianLp h) ψ, map_smul]
     exact integral_congr_ae <| (Lp.coeFn_smul c (ℓ.compLpL p volume f)).mono fun x hx ↦ by
       simp only [hx, Pi.smul_apply, smul_eq_mul]
   rw [← ℓ.integral_comp_comm (φ.integrable_smul_of_memLp (Lp.memLp f))]
