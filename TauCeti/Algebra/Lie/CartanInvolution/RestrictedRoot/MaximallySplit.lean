@@ -87,10 +87,18 @@ variable (θ 𝔞) in
 /-- A maximal abelian subspace of `𝔪 = 𝔤_0 ∩ 𝔨`: a submodule `𝔱` of the intersection of the
 centralizer `𝔤_0` of `𝔞` with the fixed subalgebra `𝔨` of `θ` on which the bracket vanishes,
 maximal under inclusion among such submodules (`Submodule.IsMaximalAbelianIn` for `S = 𝔪`).
-Its general API applies by dot notation: `h𝔱.mem_of_forall_lie_eq_zero` says that `𝔱` is its
-own centralizer in `𝔪`, and `h𝔱.eq_bot_iff` that `𝔱 = 0` exactly when `𝔪 = 0`. -/
+`LieEquiv.isMaximalAbelianInM_iff_isMaximalAbelianIn` converts it to and from that predicate,
+whose general API then applies: `IsMaximalAbelianIn.mem_of_forall_lie_eq_zero` says that `𝔱` is
+its own centralizer in `𝔪`, and `IsMaximalAbelianIn.eq_bot_iff` that `𝔱 = 0` exactly when
+`𝔪 = 0`. -/
 def IsMaximalAbelianInM (𝔱 : Submodule R L) : Prop :=
   𝔱.IsMaximalAbelianIn (𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule)
+
+/-- `IsMaximalAbelianInM` is `Submodule.IsMaximalAbelianIn` for `S = 𝔪 = 𝔤_0 ∩ 𝔨`. -/
+theorem isMaximalAbelianInM_iff_isMaximalAbelianIn :
+    θ.IsMaximalAbelianInM 𝔞 𝔱 ↔
+      𝔱.IsMaximalAbelianIn (𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule) :=
+  Iff.rfl
 
 namespace IsMaximalAbelianInM
 
