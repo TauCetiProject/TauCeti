@@ -63,11 +63,13 @@ def topNilpotentPointModule :
     letI := ρ.isComm
     Module A (F.TopNilpotentPoint S) :=
   letI := ρ.isComm
-  letI action : SMul A (F.TopNilpotentPoint S) := ⟨fun a ↦ (ρ.act a).toTopNilpotentPointHom S⟩
+  letI : SMul A (F.TopNilpotentPoint S) := ⟨fun a ↦ (ρ.act a).toTopNilpotentPointHom S⟩
+  have hsmul (a : A) (x : F.TopNilpotentPoint S) :
+      a • x = (ρ.act a).toTopNilpotentPointHom S x := rfl
   Module.ofMinimalAxioms (fun a ↦ map_add ((ρ.act a).toTopNilpotentPointHom S))
     ρ.toTopNilpotentPointHom_act_add
-    (fun a b x ↦ by simp [HSMul.hSMul, SMul.smul, action, ρ.act_mul])
-    (fun x ↦ by simp [HSMul.hSMul, SMul.smul, action])
+    (fun a b x ↦ by simp [hsmul, ρ.act_mul])
+    (fun x ↦ by simp [hsmul])
 
 /-- Scalar multiplication on a convergent point evaluates the scalar endomorphism. -/
 @[simp]
@@ -106,8 +108,7 @@ theorem mem_idealPointSubmodule (I : Ideal S) (x : F.TopNilpotentPoint S) :
 /-- Two points in the ideal submodule are equal exactly when their coordinates agree. -/
 theorem idealPointSubmodule_ext_iff {I : Ideal S} {x y : ρ.idealPointSubmodule I} :
     x = y ↔ x.val.val = y.val.val :=
-  ⟨fun h ↦ congrArg (fun z : ρ.idealPointSubmodule I ↦ z.val.val) h,
-    fun h ↦ Subtype.ext (TopNilpotentPoint.ext h)⟩
+  Subtype.ext_iff.trans TopNilpotentPoint.ext_iff
 
 /-- The coordinates of points in the ideal submodule are exactly the topologically
 nilpotent elements of the ideal. -/
@@ -115,6 +116,8 @@ theorem range_val_idealPointSubmodule (I : Ideal S) :
     Set.range (fun x : ρ.idealPointSubmodule I ↦ x.val.val) =
       (I : Set S) ∩ {s | IsTopologicallyNilpotent s} := by
   let _ := ρ.isComm
+  -- A submodule and its underlying additive subgroup have the same carrier.
+  -- Express the range over that subgroup to apply its coordinate range theorem.
   change Set.range (fun x : (ρ.idealPointSubmodule I).toAddSubgroup ↦ x.val.val) = _
   rw [idealPointSubmodule_toAddSubgroup, range_val_idealPointSubgroup]
 
@@ -220,19 +223,19 @@ theorem mapTopNilpotentPoint_comp (ψ : T →A[R] U) (φ : S →A[R] T) :
 /-- A continuous algebra map carrying `I` into `J` induces a continuous linear map
 between the corresponding point modules. -/
 def mapIdealPoint {I : Ideal S} {J : Ideal T} (φ : S →A[R] T) (hφ : Set.MapsTo φ I J) :
-    ρ.idealPointSubmodule I →L[A] ρ.idealPointSubmodule J := by
+    ρ.idealPointSubmodule I →L[A] ρ.idealPointSubmodule J :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule S
   letI := ρ.topNilpotentPointModule T
-  apply (ρ.mapTopNilpotentPoint φ).restrict
-  intro x hx
-  rw [mem_idealPointSubmodule, mapTopNilpotentPoint_apply, TopNilpotentPoint.val_map]
-  exact hφ ((ρ.mem_idealPointSubmodule I x).1 hx)
+  (ρ.mapTopNilpotentPoint φ).restrict fun x hx ↦ by
+    rw [mem_idealPointSubmodule, mapTopNilpotentPoint_apply, TopNilpotentPoint.val_map]
+    exact hφ ((ρ.mem_idealPointSubmodule I x).1 hx)
 
 @[simp]
 theorem coe_mapIdealPoint {I : Ideal S} {J : Ideal T} (φ : S →A[R] T) (hφ : Set.MapsTo φ I J)
     (x : ρ.idealPointSubmodule I) :
-    (ρ.mapIdealPoint φ hφ x : F.TopNilpotentPoint T) = TopNilpotentPoint.map F φ x := (rfl)
+    (ρ.mapIdealPoint φ hφ x : F.TopNilpotentPoint T) = TopNilpotentPoint.map F φ x := by
+  simp only [mapIdealPoint, ContinuousLinearMap.coe_restrict_apply, mapTopNilpotentPoint_apply]
 
 /-- An injective coefficient map acts injectively on ideal points. -/
 theorem mapIdealPoint_injective {I : Ideal S} {J : Ideal T}
@@ -333,22 +336,23 @@ theorem toTopNilpotentPointContinuousLinearMap_comp {H : FormalGroup R}
 
 /-- A homomorphism of formal modules preserves the point submodule of every ideal. -/
 def toIdealPointContinuousLinearMap (f : ρ.Hom τ) (I : Ideal S) :
-    ρ.idealPointSubmodule I →L[A] τ.idealPointSubmodule I := by
+    ρ.idealPointSubmodule I →L[A] τ.idealPointSubmodule I :=
   letI := ρ.isComm
   letI := τ.isComm
   letI := ρ.topNilpotentPointModule S
   letI := τ.topNilpotentPointModule S
-  apply (f.toTopNilpotentPointContinuousLinearMap S).restrict
-  intro x hx
-  rw [mem_idealPointSubmodule, toTopNilpotentPointContinuousLinearMap_apply]
-  exact f.toFormalGroupHom.val_toTopNilpotentPointHom_mem I
-    ((ρ.mem_idealPointSubmodule I x).1 hx)
+  (f.toTopNilpotentPointContinuousLinearMap S).restrict fun x hx ↦ by
+    rw [mem_idealPointSubmodule, toTopNilpotentPointContinuousLinearMap_apply]
+    exact f.toFormalGroupHom.val_toTopNilpotentPointHom_mem I
+      ((ρ.mem_idealPointSubmodule I x).1 hx)
 
 @[simp]
 theorem coe_toIdealPointContinuousLinearMap (f : ρ.Hom τ) (I : Ideal S)
     (x : ρ.idealPointSubmodule I) :
     (f.toIdealPointContinuousLinearMap I x : G.TopNilpotentPoint S) =
-      f.toFormalGroupHom.toTopNilpotentPointHom S x := (rfl)
+      f.toFormalGroupHom.toTopNilpotentPointHom S x := by
+  simp only [toIdealPointContinuousLinearMap, ContinuousLinearMap.coe_restrict_apply,
+    toTopNilpotentPointContinuousLinearMap_apply]
 
 /-- The identity formal-module homomorphism acts identically on ideal points. -/
 @[simp]
@@ -390,33 +394,32 @@ end Hom
 linear equivalence on points in each ideal. -/
 def idealPointContinuousLinearEquiv {τ : FormalModule A G} (e : FormalGroupIso F G)
     (he : ∀ a, e.toHom.comp (ρ.act a) = (τ.act a).comp e.toHom) (I : Ideal S) :
-    ρ.idealPointSubmodule I ≃L[A] τ.idealPointSubmodule I := by
-  let _ := ρ.isComm
-  let _ := τ.isComm
+    ρ.idealPointSubmodule I ≃L[A] τ.idealPointSubmodule I :=
+  letI := ρ.isComm
+  letI := τ.isComm
   let f : ρ.Hom τ := ⟨e.toHom, he⟩
   let eρ := AddEquiv.addSubgroupCongr (ρ.idealPointSubmodule_toAddSubgroup I)
   let eτ := AddEquiv.addSubgroupCongr (τ.idealPointSubmodule_toAddSubgroup I)
   let E : ρ.idealPointSubmodule I ≃+ τ.idealPointSubmodule I :=
     (eρ.trans (e.toIdealPointEquiv I)).trans eτ.symm
-  have heval (x : ρ.idealPointSubmodule I) :
-      (E x : G.TopNilpotentPoint S) = e.toHom.toTopNilpotentPointHom S x :=
-    e.coe_toIdealPointEquiv I (eρ x)
-  have heval_inv (x : τ.idealPointSubmodule I) :
-      (E.symm x : F.TopNilpotentPoint S) = e.invHom.toTopNilpotentPointHom S x :=
-    e.coe_toIdealPointEquiv_symm I (eτ x)
   have hf (x : ρ.idealPointSubmodule I) :
-      E x = f.toIdealPointContinuousLinearMap I x :=
-    Subtype.ext <| (heval x).trans (f.coe_toIdealPointContinuousLinearMap I x).symm
+      E x = f.toIdealPointContinuousLinearMap I x := by
+    apply Subtype.ext
+    simp only [E, eρ, eτ, AddEquiv.trans_apply, Hom.coe_toIdealPointContinuousLinearMap, f]
+    rw [AddEquiv.addSubgroupCongr_symm_apply, FormalGroupIso.coe_toIdealPointEquiv,
+      AddEquiv.addSubgroupCongr_apply]
   have hcont : Continuous (fun x ↦ E x) := by
     simpa only [hf] using (f.toIdealPointContinuousLinearMap I).continuous
   have hcont_inv : Continuous E.symm := by
     apply continuous_induced_rng.2
-    convert e.invHom.continuous_toTopNilpotentPointHom.comp continuous_subtypeVal using 1
-    exact funext heval_inv
-  exact
-    { E.toLinearEquiv (fun a x ↦ by simp only [hf, map_smul]) with
-      continuous_toFun := hcont
-      continuous_invFun := hcont_inv }
+    refine (e.invHom.continuous_toTopNilpotentPointHom.comp continuous_subtypeVal).congr ?_
+    intro x
+    simp only [Function.comp_apply, E, eρ, eτ, AddEquiv.symm_trans_apply, AddEquiv.symm_symm]
+    rw [AddEquiv.addSubgroupCongr_symm_apply, FormalGroupIso.coe_toIdealPointEquiv_symm,
+      AddEquiv.addSubgroupCongr_apply]
+  { E.toLinearEquiv (fun a x ↦ by simp only [hf, map_smul]) with
+    continuous_toFun := hcont
+    continuous_invFun := hcont_inv }
 
 @[simp]
 theorem coe_idealPointContinuousLinearEquiv {τ : FormalModule A G} (e : FormalGroupIso F G)
@@ -424,8 +427,10 @@ theorem coe_idealPointContinuousLinearEquiv {τ : FormalModule A G} (e : FormalG
     (x : ρ.idealPointSubmodule I) :
     (ρ.idealPointContinuousLinearEquiv e he I x : G.TopNilpotentPoint S) =
       e.toHom.toTopNilpotentPointHom S x := by
-  let x' := AddEquiv.addSubgroupCongr (ρ.idealPointSubmodule_toAddSubgroup I) x
-  exact e.coe_toIdealPointEquiv I x'
+  rw [← ContinuousLinearEquiv.coe_toLinearEquiv]
+  simp only [idealPointContinuousLinearEquiv, AddEquiv.coe_toLinearEquiv, AddEquiv.trans_apply]
+  rw [AddEquiv.addSubgroupCongr_symm_apply, FormalGroupIso.coe_toIdealPointEquiv,
+    AddEquiv.addSubgroupCongr_apply]
 
 /-- The inverse point equivalence evaluates the inverse formal-group isomorphism. -/
 theorem coe_idealPointContinuousLinearEquiv_symm {τ : FormalModule A G} (e : FormalGroupIso F G)
@@ -433,8 +438,11 @@ theorem coe_idealPointContinuousLinearEquiv_symm {τ : FormalModule A G} (e : Fo
     (x : τ.idealPointSubmodule I) :
     ((ρ.idealPointContinuousLinearEquiv e he I).symm x : F.TopNilpotentPoint S) =
       e.invHom.toTopNilpotentPointHom S x := by
-  let x' := AddEquiv.addSubgroupCongr (τ.idealPointSubmodule_toAddSubgroup I) x
-  exact e.coe_toIdealPointEquiv_symm I x'
+  rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv]
+  simp only [idealPointContinuousLinearEquiv, AddEquiv.coe_toLinearEquiv_symm,
+    AddEquiv.symm_trans_apply, AddEquiv.symm_symm]
+  rw [AddEquiv.addSubgroupCongr_symm_apply, FormalGroupIso.coe_toIdealPointEquiv_symm,
+    AddEquiv.addSubgroupCongr_apply]
 
 /-- The identity formal-group isomorphism induces the identity equivalence on ideal points. -/
 @[simp]

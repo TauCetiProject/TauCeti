@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FormalGroup.Logarithm.AdicPoint
+public import TauCeti.RingTheory.FormalGroup.Logarithm.IdealPoint
 import TauCeti.RingTheory.Ideal.IsPrincipal
 
 /-!
