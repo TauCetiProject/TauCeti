@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.RadonProbability
+public import TauCeti.MeasureTheory.Measure.RadonProbability.Barycenter
 
 /-!
 # Worked examples: Radon probabilities on two points
@@ -13,7 +13,10 @@ public import TauCeti.MeasureTheory.Measure.RadonProbability
 On the two-point space `Bool` every Radon probability is `t δ_true + (1 - t) δ_false` for some
 `t ∈ [0, 1]`. Every Radon probability is invariant under the identity, while under the swap
 `not` exactly the uniform one is: `μ {true} = 1/2`. The Radon probabilities invariant under the
-swap form a compact set (`TauCeti.RadonProbability.isClosed_setOf_map_eq`).
+swap form a compact set (`TauCeti.RadonProbability.isClosed_setOf_map_eq`). In the convex
+structure of `TauCeti.RadonProbability.convexComb`, the Radon probabilities are the segment from
+`δ_false` to `δ_true`, and the invariant ones of the swap form a convex set containing the
+midpoint.
 -/
 
 public section
@@ -83,5 +86,33 @@ theorem map_swap_eq_iff (μ : RadonProbability Bool) :
 /-- **Check.** The invariant Radon probabilities of the swap form a compact set. -/
 example : IsCompact {μ : RadonProbability Bool | map swap μ = μ} :=
   (isClosed_setOf_map_eq swap).isCompact
+
+/-- **Check.** Every Radon probability on two points is the convex combination
+`t δ_true + (1 - t) δ_false` of `TauCeti.RadonProbability.convexComb`, with `t = μ {true}`. -/
+example (μ : RadonProbability Bool) :
+    μ = convexComb ⟨μ.toMeasure.real {true}, measureReal_nonneg, measureReal_le_one⟩
+      (dirac true) (dirac false) := by
+  refine ext_of_integral_eq_on_continuousMap fun h ↦ ?_
+  rw [integral_convexComb, integral_bool]
+  simp only [toMeasure_dirac, integral_dirac]
+  rw [show 1 - μ.toMeasure.real {true} = μ.toMeasure.real {false} by
+    linarith [real_true_add_real_false μ]]
+
+/-- The midpoint `1/2` of the unit interval. -/
+def half : unitInterval :=
+  ⟨1 / 2, by norm_num, by norm_num⟩
+
+/-- **Check.** The midpoint `(δ_true + δ_false)/2` is invariant under the swap. -/
+example : map swap (convexComb half (dirac true) (dirac false)) =
+    convexComb half (dirac true) (dirac false) := by
+  rw [map_convexComb, map_dirac, map_dirac]
+  refine ext_of_integral_eq_on_continuousMap fun h ↦ ?_
+  simp [half, swap]
+  ring
+
+/-- **Check.** The invariant Radon probabilities of the swap form a convex set. -/
+example {μ ν : RadonProbability Bool} (hμ : map swap μ = μ) (hν : map swap ν = ν)
+    (t : unitInterval) : map swap (convexComb t μ ν) = convexComb t μ ν :=
+  map_convexComb_eq hμ hν t
 
 end TauCeti.RadonProbabilityExamples
