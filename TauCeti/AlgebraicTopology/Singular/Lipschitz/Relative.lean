@@ -84,8 +84,8 @@ def relativeLipschitzSingularChainInclusion :
       let R := ModuleCat.of ℤ (ULift.{u} ℤ)
       let S := (ordinaryPair A).singularChainComplexShortComplex R
       let π := (ordinaryPair A).singularChainComplexπ R
-      -- The ordinary quotient projection is the second arrow of this short complex.
-      have hzero : S.f ≫ π = 0 := S.zero
+      have hzero : S.f ≫ π = 0 := by
+        simpa only [S, π, TopPair.singularChainComplexShortComplex_g] using S.zero
       refine (lipschitzSingularChainSubtypeInclusion_comp_inclusion_assoc A π).trans ?_
       exact (congrArg (lipschitzSingularChainInclusion A ≫ ·) hzero).trans comp_zero)
 
@@ -106,7 +106,9 @@ private def relativeLipschitzSingularShortComplexHom :
   τ₂ := lipschitzSingularChainInclusion X
   τ₃ := relativeLipschitzSingularChainInclusion A
   comm₁₂ := (lipschitzSingularChainSubtypeInclusion_comp_inclusion A).symm
-  comm₂₃ := (cokernel_π_relativeLipschitzSingularChainInclusion A).symm
+  comm₂₃ := by
+    rw [TopPair.singularChainComplexShortComplex_g]
+    exact (cokernel_π_relativeLipschitzSingularChainInclusion A).symm
 
 /-- Quasi-isomorphisms of absolute Lipschitz chains on the ambient space and subspace
 induce a quasi-isomorphism of the relative complexes. -/

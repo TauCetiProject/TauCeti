@@ -396,6 +396,13 @@ relative chains. -/
 noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainComplex C ℕ) :=
   (toSSetPair.obj P).chainComplexShortComplex R
 
+/-- The second map in the singular chain sequence of a pair is the quotient map from ambient
+to relative singular chains. -/
+@[simp]
+lemma singularChainComplexShortComplex_g :
+    (P.singularChainComplexShortComplex R).g = P.singularChainComplexπ R :=
+  rfl
+
 /-- For a pair defined by a subset, the first map in the singular chain sequence is
 ordinary singular pushforward along the subtype inclusion. -/
 @[simp]
