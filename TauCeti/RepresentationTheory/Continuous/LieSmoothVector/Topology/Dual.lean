@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Real continuous functionals on the smooth-vector topology
@@ -46,10 +47,7 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
   classical
   let q : SeminormFamily ℝ (LieSmoothSpace I π X) ℕ :=
     fun k ↦ (seminormFamily I π X k).restrictScalars ℝ
-  have hq : WithSeminorms q :=
-    q.withSeminorms_iff_nhds_eq_iInf.2 (by
-      simpa only [q, Seminorm.coe_restrictScalars] using
-        (seminormFamily I π X).withSeminorms_iff_nhds_eq_iInf.1 (withSeminorms I π X))
+  have hq : WithSeminorms q := (withSeminorms I π X).restrictScalars ℝ
   let p := (normSeminorm ℝ ℝ).comp ℓ.toLinearMap
   have hp : Continuous p := by
     have he (z : LieSmoothSpace I π X) : p z = ‖ℓ z‖ := by
@@ -72,10 +70,12 @@ public theorem exists_comp_wordJet_eq (ℓ : StrongDual ℝ (LieSmoothSpace I π
     have hz : ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := by
       simpa only [p, Seminorm.comp_apply, coe_normSeminorm, _root_.smul_apply,
         NNReal.smul_def, smul_eq_mul] using hC z
-    exact hz.trans (by
-      rw [show D * ‖J z‖ = (C : ℝ) *
-        ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) from mul_assoc _ _ _]
-      exact mul_le_mul_of_nonneg_left ((hsup z).trans (hj z)) C.coe_nonneg)
+    calc
+      ‖ℓ.toLinearMap z‖ ≤ (C : ℝ) * (s.sup q) z := hz
+      _ ≤ (C : ℝ) * q k z := mul_le_mul_of_nonneg_left (hsup z) C.coe_nonneg
+      _ ≤ (C : ℝ) * ((Fintype.card (BoundedWord ι k) : ℝ) * ‖J z‖) :=
+        mul_le_mul_of_nonneg_left (hj z) C.coe_nonneg
+      _ = D * ‖J z‖ := (mul_assoc _ _ _).symm
   obtain ⟨L, hL, -⟩ := ℓ.toLinearMap.exists_comp_eq_of_norm_le J (by positivity) hbound
   exact ⟨k, L, hL⟩
 

@@ -39,6 +39,9 @@ former and the two factorization criteria. The pointwise bound needs no norms on
 which may be any division rings; it still needs `G` to be a seminormed and `F` a normed additive
 group, each a module over its scalars, while `E` is any module over `𝕜`.
 
+For scalar functionals over the reals or the complex numbers, Hahn–Banach extends the range
+factor to the whole intermediate space without increasing its norm.
+
 ## Main results
 
 * `LinearMap.rangeMapOfBound_apply`: the range factor agrees with the original map.
@@ -59,6 +62,8 @@ group, each a module over its scalars, while `E` is any module over `𝕜`.
   norm at most `C` iff `‖f x‖ ≤ C ‖g x‖` for all `x`.
 * `ContinuousLinearMap.exists_eq_comp_codRestrict_topologicalClosure_iff`: the same criterion for
   factorizations through the closure of the range, when the target is complete.
+* `LinearMap.exists_comp_eq_of_norm_le`: a scalar functional dominated by a multiple of the norm
+  of a linear map factors through that map with the same bound.
 -/
 
 public section
