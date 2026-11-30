@@ -28,7 +28,7 @@ is chosen by the set of `i` coordinates where it differs, and at each of them by
 * `TauCeti.card_filter_hammingDist_eq`: exactly `(n choose i) (q - 1)^i` words are at distance
   `i` from `x`.
 * `TauCeti.card_hammingBall`: exactly `V_q(n, t)` words are at distance at most `t` from `x`.
-* `TauCeti.pairwise_disjoint_hammingBalls`: closed Hamming balls of radius `t` centred at words
+* `TauCeti.pairwiseDisjoint_hammingBall`: closed Hamming balls of radius `t` centred at words
   pairwise at distance more than `2 t` are pairwise disjoint.
 
 ## References
@@ -141,7 +141,7 @@ theorem card_hammingBall (x : ι → α) (t : ℕ) :
 
 /-- Closed Hamming balls of radius `t` centred at words pairwise at distance more than `2 t`
 are pairwise disjoint. -/
-theorem pairwise_disjoint_hammingBalls {β : ι → Type*} [∀ j, Fintype (β j)]
+theorem pairwiseDisjoint_hammingBall {β : ι → Type*} [∀ j, Fintype (β j)]
     [∀ j, DecidableEq (β j)] {C : Set (∀ j, β j)} {t : ℕ}
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
     C.PairwiseDisjoint fun x ↦ Finset.univ.filter fun y : ∀ j, β j ↦ hammingDist x y ≤ t := by

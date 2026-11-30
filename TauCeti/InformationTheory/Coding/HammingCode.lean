@@ -43,7 +43,8 @@ shows that every Hamming code is perfect of radius `1`.
   Hamming points.
 * `TauCeti.rank_hammingParityCheckMatrix`: the parity-check matrix has rank `r`.
 * `TauCeti.finrank_hammingCode_add`: `Module.finrank F (hammingCode F r) + r = n`.
-* `TauCeti.three_le_hammingNorm_of_mem_hammingCode`: every nonzero word has weight at least `3`.
+* `TauCeti.three_le_hammingNorm_of_mem_hammingCode`: every nonzero codeword of `hammingCode F r` has
+  weight at least `3`.
 * `TauCeti.hammingMinDist_hammingCode`: for `2 ≤ r`, the minimum distance is `3`.
 * `TauCeti.isPerfect_hammingCode`: every Hamming code is perfect of radius `1`.
 
@@ -57,8 +58,9 @@ public section
 
 namespace TauCeti
 
-/-- A vector in `Fin r → F` whose first nonzero coordinate is `1`: one canonical representative
-for each one-dimensional subspace of `F^r`. -/
+/-- A vector in `Fin r → F` whose first nonzero coordinate is `1`; over a division ring
+these are canonical representatives of the one-dimensional subspaces
+(`HammingPoint.equivProjectivization`). -/
 structure HammingPoint (F : Type*) [Zero F] [One F] (r : ℕ) where
   /-- The underlying coordinate vector in `Fin r → F`. -/
   toFun : Fin r → F
@@ -125,49 +127,69 @@ section Projectivization
 
 open scoped LinearAlgebra.Projectivization
 
-private noncomputable def normalizeVec {F : Type*} [DivisionRing F] {r : ℕ}
-    (v : {w : Fin r → F // w ≠ 0}) : HammingPoint F r := by
+private noncomputable def firstNonzero {F : Type*} [Zero F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) : Fin r := by
   classical
-  let s : Finset (Fin r) := Finset.univ.filter fun i ↦ v.val i ≠ 0
-  have hs : s.Nonempty := by
+  exact (Finset.univ.filter fun i ↦ v.val i ≠ 0).min' <| by
     obtain ⟨i, hi⟩ := Function.ne_iff.mp v.property
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-  let i₀ := s.min' hs
-  have hi₀ : v.val i₀ ≠ 0 := (Finset.mem_filter.mp (s.min'_mem hs)).2
-  exact
-    { toFun := (v.val i₀)⁻¹ • v.val
-      exists_first_one := ⟨i₀, by simp [inv_mul_cancel₀ hi₀], fun j hj ↦ by
-        have hj' : j ∉ s := fun hmem ↦ not_lt_of_ge (s.min'_le j hmem) hj
-        simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hj'
-        simp [hj']⟩ }
+
+private lemma apply_firstNonzero_ne_zero {F : Type*} [Zero F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) : v.val (firstNonzero v) ≠ 0 := by
+  classical
+  exact (Finset.mem_filter.mp
+    (Finset.min'_mem (Finset.univ.filter fun i ↦ v.val i ≠ 0) _)).2
+
+private lemma apply_eq_zero_of_lt_firstNonzero {F : Type*} [Zero F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) {j : Fin r} (hj : j < firstNonzero v) : v.val j = 0 := by
+  classical
+  by_contra hne
+  exact not_lt_of_ge (Finset.min'_le _ j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩)) hj
+
+private lemma firstNonzero_eq {F : Type*} [Zero F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) {i : Fin r} (hi : v.val i ≠ 0)
+    (hfirst : ∀ j < i, v.val j = 0) : firstNonzero v = i := by
+  classical
+  refine le_antisymm
+    (Finset.min'_le _ i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)) ?_
+  by_contra! hlt
+  exact apply_firstNonzero_ne_zero v (hfirst _ hlt)
+
+private noncomputable def normalizeVec {F : Type*} [DivisionRing F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) : HammingPoint F r where
+  toFun := (v.val (firstNonzero v))⁻¹ • v.val
+  exists_first_one := ⟨firstNonzero v,
+    by simp [inv_mul_cancel₀ (apply_firstNonzero_ne_zero v)],
+    fun j hj ↦ by simp [apply_eq_zero_of_lt_firstNonzero v hj]⟩
+
+private lemma coe_normalizeVec {F : Type*} [DivisionRing F] {r : ℕ}
+    (v : {w : Fin r → F // w ≠ 0}) {i : Fin r} (hi : v.val i ≠ 0)
+    (hfirst : ∀ j < i, v.val j = 0) :
+    (normalizeVec v : Fin r → F) = (v.val i)⁻¹ • v.val := by
+  rw [← toFun_eq_coe]
+  dsimp only [normalizeVec]
+  rw [firstNonzero_eq v hi hfirst]
 
 private lemma normalizeVec_smul {F : Type*} [DivisionRing F] {r : ℕ}
     (a b : {w : Fin r → F // w ≠ 0}) (t : F) (ht : a.val = t • b.val) :
     normalizeVec a = normalizeVec b := by
-  classical
   have ht0 : t ≠ 0 := by
     intro h0
     rw [h0, zero_smul] at ht
     exact a.property ht
-  let sa : Finset (Fin r) := Finset.univ.filter fun i ↦ a.val i ≠ 0
-  let sb : Finset (Fin r) := Finset.univ.filter fun i ↦ b.val i ≠ 0
-  have hsab : sa = sb := by
-    ext i
-    simp [sa, sb, ht, ht0]
-  have ha : sa.Nonempty := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp a.property
-    exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-  have hb : sb.Nonempty := hsab ▸ ha
-  have hmin : sa.min' ha = sb.min' hb := by
-    refine le_antisymm ?_ ?_
-    · exact Finset.min'_le _ _ (by rw [hsab]; exact sb.min'_mem hb)
-    · exact Finset.min'_le _ _ (by rw [← hsab]; exact sa.min'_mem ha)
+  have ha_ne : a.val (firstNonzero b) ≠ 0 := by
+    rw [congrFun ht (firstNonzero b), Pi.smul_apply, smul_eq_mul]
+    exact mul_ne_zero ht0 (apply_firstNonzero_ne_zero b)
+  have ha_first : ∀ j < firstNonzero b, a.val j = 0 := fun j hj ↦ by
+    rw [congrFun ht j, Pi.smul_apply, smul_eq_mul,
+      apply_eq_zero_of_lt_firstNonzero b hj, mul_zero]
   ext j
-  dsimp only [normalizeVec]
-  rw [coe_mk, coe_mk]
-  change (a.val (sa.min' ha))⁻¹ * a.val j = (b.val (sb.min' hb))⁻¹ * b.val j
-  rw [← hmin]
-  have ha_eval : a.val (sa.min' ha) = t * b.val (sa.min' ha) := congrFun ht (sa.min' ha)
+  rw [coe_normalizeVec a ha_ne ha_first,
+    coe_normalizeVec b (apply_firstNonzero_ne_zero b)
+      (fun k hk ↦ apply_eq_zero_of_lt_firstNonzero b hk),
+    Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+  have ha_eval : a.val (firstNonzero b) = t * b.val (firstNonzero b) :=
+    congrFun ht (firstNonzero b)
   have haj : a.val j = t * b.val j := congrFun ht j
   rw [ha_eval, haj, mul_inv_rev, mul_assoc, ← mul_assoc t⁻¹ t, inv_mul_cancel₀ ht0, one_mul]
 
@@ -178,41 +200,36 @@ noncomputable def equivProjectivization (F : Type*) [DivisionRing F] (r : ℕ) :
   toFun p := Projectivization.mk F (p : Fin r → F) p.ne_zero
   invFun := Projectivization.lift normalizeVec normalizeVec_smul
   left_inv p := by
-    classical
     dsimp only [Projectivization.lift_mk]
-    let s : Finset (Fin r) := Finset.univ.filter fun i ↦ p i ≠ 0
-    have hs : s.Nonempty := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp p.ne_zero
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
     obtain ⟨i, hi1, hi0⟩ := p.exists_first_one
     rw [toFun_eq_coe] at hi1 hi0
-    have hmin : s.min' hs = i := by
-      refine le_antisymm (s.min'_le i ?_) (s.le_min' hs i fun j hj ↦ ?_)
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, by simp [hi1]⟩
-      · by_contra! hlt
-        exact (Finset.mem_filter.mp hj).2 (hi0 j hlt)
     ext j
-    dsimp only [normalizeVec]
-    rw [coe_mk]
-    change (p (s.min' hs))⁻¹ * p j = p j
-    rw [hmin, hi1, inv_one, one_mul]
+    rw [coe_normalizeVec ⟨(p : Fin r → F), p.ne_zero⟩ (by simp [hi1]) hi0,
+      Pi.smul_apply, smul_eq_mul]
+    dsimp only
+    rw [hi1, inv_one, one_mul]
   right_inv q := by
-    classical
     induction q using Projectivization.ind with | h v hv =>
     dsimp only [Projectivization.lift_mk]
-    let s : Finset (Fin r) := Finset.univ.filter fun i ↦ v i ≠ 0
-    have hs : s.Nonempty := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-    refine (Projectivization.mk_eq_mk_iff' F _ v _ hv).mpr ⟨(v (s.min' hs))⁻¹, ?_⟩
-    ext j
-    rfl
+    refine (Projectivization.mk_eq_mk_iff' F _ v _ hv).mpr ⟨(v (firstNonzero ⟨v, hv⟩))⁻¹, ?_⟩
+    exact (coe_normalizeVec ⟨v, hv⟩ (apply_firstNonzero_ne_zero ⟨v, hv⟩)
+      (fun j hj ↦ apply_eq_zero_of_lt_firstNonzero ⟨v, hv⟩ hj)).symm
 
 /-- `equivProjectivization` sends a Hamming point `p` to its line in `ℙ F (Fin r → F)`. -/
 @[simp]
 theorem equivProjectivization_apply {F : Type*} [DivisionRing F] {r : ℕ}
     (p : HammingPoint F r) :
     equivProjectivization F r p = Projectivization.mk F (p : Fin r → F) p.ne_zero := (rfl)
+
+/-- Evaluating the inverse of `equivProjectivization` on the line spanned by `v`: if `i` is the
+first nonzero coordinate of `v`, then `(equivProjectivization F r).symm (mk F v hv)` coerces to
+`(v i)⁻¹ • v`. -/
+theorem equivProjectivization_symm_mk {F : Type*} [DivisionRing F] {r : ℕ}
+    (v : Fin r → F) (hv : v ≠ 0) {i : Fin r} (hi : v i ≠ 0) (hfirst : ∀ j < i, v j = 0) :
+    ((equivProjectivization F r).symm (Projectivization.mk F v hv) : Fin r → F) =
+      (v i)⁻¹ • v := by
+  dsimp only [equivProjectivization, Projectivization.lift_mk]
+  exact coe_normalizeVec ⟨v, hv⟩ hi hfirst
 
 /-- There are `1 + q + ⋯ + q^(r - 1)` Hamming points of dimension `r` over a finite field of
 size `q`. -/

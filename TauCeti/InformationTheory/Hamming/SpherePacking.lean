@@ -147,7 +147,7 @@ private theorem natCard_mul_hammingBallVolume_eq_card_biUnion [DecidableEq ι] [
     rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite]
   have hsep : ∀ x ∈ C₀, ∀ y ∈ C₀, x ≠ y → 2 * t < hammingDist x y := by
     simpa only [C₀, Set.Finite.mem_toFinset] using hC
-  rw [hcard, Nat.card_eq_fintype_card, Finset.card_biUnion (pairwise_disjoint_hammingBalls hsep)]
+  rw [hcard, Nat.card_eq_fintype_card, Finset.card_biUnion (pairwiseDisjoint_hammingBall hsep)]
   simp_rw [card_hammingBall]
   rw [Finset.sum_const, smul_eq_mul]
 
@@ -183,7 +183,7 @@ theorem natCard_mul_hammingBallVolume_eq_iff [Finite α] (C : Set (ι → α)) (
       exact (Finset.mem_filter.mp hcy).2
     refine ⟨c, ⟨hc, hcy'⟩, fun c' ⟨hc', hc'y⟩ ↦ ?_⟩
     by_contra hne
-    have hdisj := (pairwise_disjoint_hammingBalls hC) hc' hc hne
+    have hdisj := (pairwiseDisjoint_hammingBall hC) hc' hc hne
     rw [Function.onFun, Finset.disjoint_left] at hdisj
     refine hdisj ?_ hcy
     rw [Finset.mem_filter, hammingDist_comm]
