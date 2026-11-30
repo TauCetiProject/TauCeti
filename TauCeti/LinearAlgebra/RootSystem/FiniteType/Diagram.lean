@@ -37,6 +37,8 @@ the root-system case is irreducibility, which Mathlib packages as
 
 * `TauCeti.diagramGraph_submatrix`: the diagram of a principal submatrix is the pullback of the
   diagram along the reindexing.
+* `TauCeti.isIndecomposable_of_preconnected_diagramGraph`: a finite-indexed integer matrix with
+  preconnected diagram is indecomposable.
 * `TauCeti.DynkinType.diagramGraph_cartanMatrix_A` and
   `TauCeti.DynkinType.diagramGraph_cartanMatrix_of_not_isSimplyLaced`: the type `Aₙ` diagram and
   the unweighted diagram of every multiply-laced `DynkinType` (`Bₙ`, `Cₙ`, `F₄`, `G₂`) equal the
@@ -114,6 +116,17 @@ theorem diagramGraph_submatrix {C : Type*} {f : C → B} (hf : Function.Injectiv
   ext i j
   rw [diagramGraph_adj, SimpleGraph.comap_adj, diagramGraph_adj, Matrix.submatrix_apply,
     Matrix.submatrix_apply, hf.ne_iff]
+
+/-- If the diagram of an integer matrix on a finite index type is preconnected, then the matrix is
+indecomposable. -/
+theorem isIndecomposable_of_preconnected_diagramGraph [Finite B]
+    (hconn : (diagramGraph A).Preconnected) : A.IsIndecomposable :=
+  (Matrix.isIndecomposable_iff_reflTransGen A).2 fun i j ↦ by
+    obtain ⟨w⟩ := hconn i j
+    induction w with
+    | nil => exact .refl
+    | @cons _ _ _ hadj _ ih =>
+      exact Relation.ReflTransGen.head (diagramGraph_adj.mp hadj).2.1 ih
 
 namespace DynkinType
 

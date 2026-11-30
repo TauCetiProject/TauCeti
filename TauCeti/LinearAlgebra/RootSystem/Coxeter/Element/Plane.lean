@@ -234,9 +234,8 @@ theorem exists_coxeterPlane_bipartiteCoxeterElement_of_isFiniteType
       (∀ φ : ℝ, 0 < φ → φ < Real.pi / h →
         ∀ k : b.support, 0 < b.corootEval ℝ (k : ι) (Real.cos φ • e₁ + Real.sin φ • e₂)) := by
   intro c h W Winv
-  obtain ⟨κ, hκpos, hκlt, x, hx, hxC⟩ := hft.exists_pos_vecMul_eq_smul <|
-    (Matrix.isIndecomposable_iff_reflTransGen b.cartanMatrix).2 fun i j ↦ let ⟨w⟩ := hconn i j
-      w.recOn .refl fun {_ _ _} hadj _ ih ↦ .head (diagramGraph_adj.mp hadj).2.1 ih
+  obtain ⟨κ, hκpos, hκlt, x, hx, hxC⟩ := hft.exists_pos_vecMul_eq_smul
+    (isIndecomposable_of_preconnected_diagramGraph hconn)
   set θ : ℝ := Real.arccos ((2 - κ) / 2)
   have hθlt : θ < Real.pi / 2 := Real.arccos_lt_pi_div_two.mpr (by linarith)
   have hμ_eq : 2 - κ = 2 * Real.cos θ := by rw [Real.cos_arccos (by linarith) (by linarith)]; ring

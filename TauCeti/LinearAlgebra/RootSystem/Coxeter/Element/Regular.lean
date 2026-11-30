@@ -341,9 +341,8 @@ private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
   · rw [hW.smul_sum_map_smul_root φ u, hu_eig, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Pi.smul_apply, smul_eq_mul, map_mul]
-    simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_smul]
-    rw [show ψ (IntermediateField.AdjoinSimple.gen ℚ _) = μ from
-      IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hζ_int ⟨μ, hμ_mem⟩]
+    simp only [φ, ψ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_smul]
+    rw [IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hζ_int ⟨μ, hμ_mem⟩]
   · rw [MulAction.mem_stabilizer_iff, (hG_of g).smul_sum_map_smul_root φ u] at hg
     exact hu_stab g
       (b.sum_map_smul_root_injective (hft.det_map_mem_nonZeroDivisors L) φ φ.injective hg)

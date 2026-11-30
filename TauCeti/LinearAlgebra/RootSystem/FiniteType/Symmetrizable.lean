@@ -42,20 +42,15 @@ variable {I : Type*} (A : SymmetrizableDatum I)
 `A.cartan` is indecomposable. -/
 theorem connected_diagramGraph_iff [Finite I] :
     (diagramGraph A.cartan).Connected ↔ Nonempty I ∧ A.cartan.IsIndecomposable := by
-  rw [SimpleGraph.connected_iff, and_comm, Matrix.isIndecomposable_iff_reflTransGen]
-  refine and_congr_right fun _ ↦ ⟨fun hpre i j ↦ ?_, fun hind i j ↦ ?_⟩
-  · obtain ⟨w⟩ := hpre i j
-    induction w with
-    | nil => exact .refl
-    | @cons u v z hadj _ ih =>
-      exact Relation.ReflTransGen.head (diagramGraph_adj.mp hadj).2.1 ih
-  · induction hind i j with
-    | refl => exact .refl _
-    | @tail k l _ hkl ih =>
-      rcases eq_or_ne k l with rfl | hne
-      · exact ih
-      · exact ih.trans (SimpleGraph.Adj.reachable
-          (diagramGraph_adj.mpr ⟨hne, hkl, (A.zero_comm k l).not.mp hkl⟩))
+  rw [SimpleGraph.connected_iff, and_comm]
+  refine and_congr_right fun _ ↦ ⟨isIndecomposable_of_preconnected_diagramGraph, fun hind i j ↦ ?_⟩
+  induction (Matrix.isIndecomposable_iff_reflTransGen A.cartan).mp hind i j with
+  | refl => exact .refl _
+  | @tail k l _ hkl ih =>
+    rcases eq_or_ne k l with rfl | hne
+    · exact ih
+    · exact ih.trans (SimpleGraph.Adj.reachable
+        (diagramGraph_adj.mpr ⟨hne, hkl, (A.zero_comm k l).not.mp hkl⟩))
 
 /-- Explicit normalized symmetrizer of a datum reindexed from a valid `DynkinType`, given by
 `r / rootLength` where `r` is the lacing number. -/

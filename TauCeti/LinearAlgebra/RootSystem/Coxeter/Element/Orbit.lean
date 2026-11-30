@@ -431,14 +431,9 @@ theorem HasCartanType.natCard_eq_card_support_mul_orderOf_wordProd [Finite ι] [
     [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
-    Nat.card ι = b.support.card * orderOf (wordProd P b l) := by
-  have ⟨i₀, _⟩ := Finset.card_pos.mp (h.card_support ▸ DynkinType.rank_pos ht)
-  have : Nonempty ι := ⟨i₀⟩
-  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
-  have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
-  exact b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
-    (hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective)
-    (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    Nat.card ι = b.support.card * orderOf (wordProd P b l) :=
+  b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
     (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **The order of any Coxeter element of a base of valid Cartan type `t` equals `|Φ| / r`.** -/
@@ -446,14 +441,10 @@ theorem HasCartanType.orderOf_wordProd_eq_natCard_div_card_support [Finite ι] [
     [IsDomain R] [P.IsCrystallographic] [P.IsReduced] {b : P.Base} {t : DynkinType}
     (h : HasCartanType P b t) (ht : t.Valid) {l : List b.support} (hnd : l.Nodup)
     (hall : ∀ i, i ∈ l) :
-    orderOf (wordProd P b l) = Nat.card ι / b.support.card := by
-  have ⟨i₀, _⟩ := Finset.card_pos.mp (h.card_support ▸ DynkinType.rank_pos ht)
-  have : Nonempty ι := ⟨i₀⟩
-  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
-  have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
-  exact b.orderOf_eq_natCard_div_card_support_of_isFiniteType
-    (hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective)
-    (h.connected_diagramGraph_cartanMatrix ht).preconnected
+    orderOf (wordProd P b l) = Nat.card ι / b.support.card :=
+  have : Nonempty ι := ⟨(h.connected_diagramGraph_cartanMatrix ht).nonempty.some.val⟩
+  b.orderOf_eq_natCard_div_card_support_of_isFiniteType
+    h.isFiniteType_cartanMatrix (h.connected_diagramGraph_cartanMatrix ht).preconnected
     (b.isCoxeterElement_wordProd hnd hall)
 
 /-- **Positive-root count `2 * |Φ⁺| = r * h`** for a base of valid Cartan type `t`. -/

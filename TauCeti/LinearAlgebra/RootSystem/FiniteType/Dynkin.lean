@@ -48,6 +48,8 @@ recorded in `TauCeti.DynkinType.rootLength_F4` and `TauCeti.DynkinType.rootLengt
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix_G2`
 * `TauCeti.DynkinType.isFiniteType_cartanMatrix`: every standard Cartan matrix in
   `TauCeti.DynkinType` is of finite type.
+* `TauCeti.HasCartanType.isFiniteType_cartanMatrix`: every base of a standard Cartan type has a
+  finite-type Cartan matrix.
 * `TauCeti.DynkinType.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct
   nodes of a standard Cartan matrix lies in `{0, 1, 2, 3}`.
 * `TauCeti.posDef_map_intCast_cartanMatrix_E6`, `TauCeti.posDef_map_intCast_cartanMatrix_E7` and
@@ -238,3 +240,16 @@ lemma cartanMatrix_mul_cartanMatrix_mem_of_ne (t : DynkinType) {i j : Fin t.rank
   t.isFiniteType_cartanMatrix.apply_mul_apply_mem_of_ne hij
 
 end TauCeti.DynkinType
+
+namespace TauCeti
+
+/-- A base of any standard Cartan type has a finite-type Cartan matrix. -/
+theorem HasCartanType.isFiniteType_cartanMatrix {ι R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [P.IsCrystallographic]
+    {b : P.Base} {t : DynkinType} (h : HasCartanType P b t) :
+    IsFiniteType b.cartanMatrix := by
+  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
+  have hmat : b.cartanMatrix = t.cartanMatrix.submatrix e e := Matrix.ext he
+  exact hmat ▸ t.isFiniteType_cartanMatrix.submatrix e.injective
+
+end TauCeti
