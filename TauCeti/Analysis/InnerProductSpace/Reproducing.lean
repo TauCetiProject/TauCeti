@@ -10,9 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
-# Orthonormal basis expansion of scalar reproducing kernels
+# Scalar reproducing kernels
 
-The scalar reproducing kernel of a real or complex RKHS is the sum of the products of
+The scalar reproducing kernel `RKHS.kernel H x y 1` of a real or complex RKHS is conjugate
+symmetric (`RKHS.kernel_one_eq_conj`), its diagonal value at `x` is the squared norm of the kernel
+vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), and it is the sum of the products of
 evaluations of any finite orthonormal basis, conjugating the second factor
 (`OrthonormalBasis.sum_apply_mul_conj_apply`), and more generally of any Hilbert basis, as an
 unconditionally convergent sum (`HilbertBasis.hasSum_apply_mul_conj_apply`).
@@ -21,6 +23,24 @@ unconditionally convergent sum (`HilbertBasis.hasSum_apply_mul_conj_apply`).
 public section
 
 open scoped ComplexConjugate InnerProductSpace
+
+namespace RKHS
+
+variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
+
+/-- **Conjugate symmetry of a scalar reproducing kernel**: `K(x, y) = conj K(y, x)`. -/
+theorem kernel_one_eq_conj (x y : X) : kernel H x y 1 = conj (kernel H y x 1) := by
+  simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
+    (inner_conj_symm (𝕜 := 𝕜) (kerFun H x 1) (kerFun H y 1)).symm
+
+/-- The diagonal value of a scalar reproducing kernel at `x` is the squared norm of the kernel
+vector at `x`. -/
+theorem kernel_self_one_eq_norm_sq (x : X) : kernel H x x 1 = (‖kerFun H x 1‖ : 𝕜) ^ 2 := by
+  simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
+    inner_self_eq_norm_sq_to_K (𝕜 := 𝕜) (kerFun H x 1)
+
+end RKHS
 
 namespace OrthonormalBasis
 
