@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -362,6 +363,14 @@ theorem adeleEquiv_trans (M : Type*) [Field M] [NumberField M]
 
 end Equiv
 
+/-- If a square of field isomorphisms commutes (`e.trans τ' = τ.trans e`), then the induced
+transport maps on finite adeles commute as well. -/
+theorem finiteAdeleEquiv_comm {L L' : Type*} [Field L] [NumberField L] [Field L'] [NumberField L']
+    (e : L ≃+* L') (τ : L ≃+* L) (τ' : L' ≃+* L') (h : e.trans τ' = τ.trans e) :
+    (finiteAdeleEquiv L L' e).trans (finiteAdeleEquiv L' L' τ') =
+      (finiteAdeleEquiv L L τ).trans (finiteAdeleEquiv L L' e) := by
+  rw [finiteAdeleEquiv_trans, h, ← finiteAdeleEquiv_trans]
+
 section Galois
 
 variable [NumberField L] [Algebra K L]
@@ -379,18 +388,9 @@ noncomputable def finiteAdeleGaloisAction :
 
 /-- Evaluation of the Galois action on finite adeles uses transport along the underlying field
 automorphism. -/
+@[simp]
 theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
-  (rfl)
-
-/-- The underlying finite adele of a finite idele mapped by `finiteAdeleGaloisAction` is given by
-`finiteAdeleEquiv`. -/
-@[simp]
-theorem coe_map_finiteAdeleGaloisAction (σ : L ≃ₐ[K] L) (a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-    ((Units.map (finiteAdeleGaloisAction K L σ :
-        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) a :
-      (FiniteAdeleRing (𝓞 L) L)ˣ) : FiniteAdeleRing (𝓞 L) L) =
-      finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
 
 /-- A power of finite-adele transport along a field automorphism equals transport along the
@@ -400,11 +400,14 @@ corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
 @[simp]
 theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
     (finiteAdeleEquiv L L σ) ^ i = finiteAdeleEquiv L L (σ ^ i) := by
-  induction i with
-  | zero => exact (finiteAdeleEquiv_refl L).symm
-  | succ i ih =>
-    rw [pow_succ, pow_succ, ih]
-    exact finiteAdeleEquiv_trans L L L σ (σ ^ i)
+  have hbase : finiteAdeleGaloisAction ℚ L σ.toRatAlgEquiv = finiteAdeleEquiv L L σ :=
+    RingEquiv.ext fun a ↦ by
+      simp only [finiteAdeleGaloisAction_apply, RingEquiv.toRingEquiv_toRatAlgEquiv]
+  have hpow := (map_pow (finiteAdeleGaloisAction ℚ L) σ.toRatAlgEquiv i).symm
+  rw [hbase] at hpow
+  refine hpow.trans (RingEquiv.ext fun a ↦ ?_)
+  simp only [finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow,
+    RingEquiv.toRingEquiv_toRatAlgEquiv]
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/
