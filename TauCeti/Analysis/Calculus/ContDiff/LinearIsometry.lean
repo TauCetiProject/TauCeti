@@ -20,9 +20,10 @@ restriction. The analytic order `ω` is not covered by this criterion.
 The main result `LinearIsometry.comp_contDiffOn_iff` states this criterion for `ContDiffOn` on
 sets of unique differentiability, and `LinearIsometry.comp_contDiff_iff` is its global case.
 `LinearIsometry.comp_contDiffWithinAt_iff` is the pointwise version at a point of a set of unique
-differentiability, the form used in manifold charts. `ContDiffOn.of_subtypeVal_comp` and
-`ContDiffWithinAt.of_subtypeVal_comp` specialize these criteria to maps into a closed submodule
-through `Subtype.val`.
+differentiability, the form used in manifold charts, and `LinearIsometry.comp_contDiffAt_iff` is
+its case on the whole space. `ContDiffOn.of_subtypeVal_comp`, `ContDiff.of_subtypeVal_comp`,
+`ContDiffWithinAt.of_subtypeVal_comp` and `ContDiffAt.of_subtypeVal_comp` specialize these
+criteria to maps into a closed submodule through `Subtype.val`.
 -/
 
 public section
@@ -65,6 +66,12 @@ theorem ContDiffOn.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S :
     (hf : ContDiffOn 𝕜 n (Subtype.val ∘ f) s) : ContDiffOn 𝕜 n f s :=
   (S.subtypeₗᵢ.comp_contDiffOn_iff (by simpa using hS) hs).1 hf
 
+/-- For finite orders and `∞`, smoothness is reflected by inclusion into an ambient normed space
+for maps with values in a closed submodule. -/
+theorem ContDiff.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F))
+    {f : D → S} {n : ℕ∞} (hf : ContDiff 𝕜 n (Subtype.val ∘ f)) : ContDiff 𝕜 n f :=
+  (S.subtypeₗᵢ.comp_contDiff_iff (by simpa using hS)).1 hf
+
 /-- At a point of a set of unique differentiability, a closed linear isometric inclusion reflects
 finite-order and infinite-order smoothness within that set. -/
 theorem LinearIsometry.comp_contDiffWithinAt_iff (i : E →ₗᵢ[𝕜] F)
@@ -84,3 +91,18 @@ theorem ContDiffWithinAt.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClose
     {s : Set D} (hs : UniqueDiffOn 𝕜 s) {f : D → S} {x : D} (hx : x ∈ s) {n : ℕ∞}
     (hf : ContDiffWithinAt 𝕜 n (Subtype.val ∘ f) s x) : ContDiffWithinAt 𝕜 n f s x :=
   (S.subtypeₗᵢ.comp_contDiffWithinAt_iff (by simpa using hS) hs hx).1 hf
+
+/-- At a point, a closed linear isometric inclusion reflects finite-order and infinite-order
+smoothness. -/
+theorem LinearIsometry.comp_contDiffAt_iff (i : E →ₗᵢ[𝕜] F)
+    (hi : IsClosed (range i)) {f : D → E} {x : D} {n : ℕ∞} :
+    ContDiffAt 𝕜 n (i ∘ f) x ↔ ContDiffAt 𝕜 n f x := by
+  simpa only [contDiffWithinAt_univ] using
+    i.comp_contDiffWithinAt_iff (f := f) (n := n) hi uniqueDiffOn_univ (mem_univ x)
+
+/-- For finite orders and `∞`, smoothness at a point is reflected by inclusion into an ambient
+normed space for maps with values in a closed submodule. -/
+theorem ContDiffAt.of_subtypeVal_comp {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F))
+    {f : D → S} {x : D} {n : ℕ∞} (hf : ContDiffAt 𝕜 n (Subtype.val ∘ f) x) :
+    ContDiffAt 𝕜 n f x :=
+  (S.subtypeₗᵢ.comp_contDiffAt_iff (by simpa using hS)).1 hf
