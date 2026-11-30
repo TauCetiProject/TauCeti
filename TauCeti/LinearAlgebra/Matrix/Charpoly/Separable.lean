@@ -15,8 +15,10 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 /-!
 # Matrices with separable characteristic polynomial
 
-A square matrix over a field whose characteristic polynomial splits with distinct roots is
-diagonalizable: its eigenvectors for the distinct roots form a basis
+A square matrix over a field with distinct prescribed eigenvalues, one for each index, is
+diagonalizable with exactly those diagonal entries: its eigenvectors for these eigenvalues form a
+basis (`Matrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly`). In particular a matrix whose
+characteristic polynomial splits with distinct roots is diagonalizable
 (`Matrix.exists_mul_eq_mul_diagonal_of_separable`). When the matrix is invertible, the diagonal
 entries of any such diagonalization are units (`Matrix.isUnit_of_mul_eq_mul_diagonal`). Conversely,
 the diagonal entries of any diagonalization of a matrix with separable characteristic polynomial
@@ -24,6 +26,8 @@ are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
 
 ## Main results
 
+* `Matrix.exists_mul_eq_mul_diagonal_of_isRoot_charpoly`: a matrix with distinct prescribed
+  eigenvalues is conjugate to the diagonal matrix of these eigenvalues.
 * `Matrix.exists_mul_eq_mul_diagonal_of_separable`: a matrix with split separable characteristic
   polynomial is conjugate to a diagonal matrix.
 * `Matrix.isUnit_of_mul_eq_mul_diagonal`: an invertible matrix conjugate to a diagonal matrix has
@@ -40,35 +44,46 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- **A matrix with distinct prescribed eigenvalues is diagonalizable with exactly those diagonal
+entries.** If `x` is injective and every `x i` is a root of the characteristic polynomial of `M`,
+eigenvectors for the `x i` form a basis, and the matrix `P` of this basis satisfies
+`M * P = P * diagonal x`. -/
+theorem exists_mul_eq_mul_diagonal_of_isRoot_charpoly {F : Type*} [Field F] (M : Matrix ι ι F)
+    {x : ι → F} (hx : Function.Injective x) (hM : ∀ i, M.charpoly.IsRoot (x i)) :
+    ∃ P : GL ι F, M * P = P * diagonal x := by
+  classical
+  cases isEmpty_or_nonempty ι
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  set f := Matrix.toLin' M
+  have hev (i : ι) : Module.End.HasEigenvalue f (x i) := by
+    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+    exact hM i
+  choose v hv using fun i ↦ (hev i).exists_hasEigenvector
+  have hli : LinearIndependent F v := Module.End.eigenvectors_linearIndependent' f x hx v hv
+  let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
+  let _ := (Pi.basisFun F ι).invertibleToMatrix b
+  refine ⟨unitOfInvertible ((Pi.basisFun F ι).toMatrix b), ?_⟩
+  ext r c
+  have h := congrFun (hv c).apply_eq_smul r
+  simp only [f, Matrix.toLin'_apply, mulVec, dotProduct] at h
+  simp [Matrix.mul_apply, Module.Basis.toMatrix_apply, b, h, diagonal_apply, mul_comm]
+
 /-- **A matrix with split separable characteristic polynomial is diagonalizable**: there are an
 invertible `P` and a diagonal matrix `diagonal d` with `M * P = P * diagonal d`. -/
 theorem exists_mul_eq_mul_diagonal_of_separable {F : Type*} [Field F] (M : Matrix ι ι F)
     (hs : M.charpoly.Splits) (hM : M.charpoly.Separable) :
     ∃ (P : GL ι F) (d : ι → F), M * P = P * diagonal d := by
   classical
-  cases isEmpty_or_nonempty ι
-  · exact ⟨1, 0, Subsingleton.elim _ _⟩
-  set f := Matrix.toLin' M
   set s := M.charpoly.roots.toFinset
-  have hev (μ : s) : Module.End.HasEigenvalue f μ := by
-    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
-    have := μ.property
-    rw [Multiset.mem_toFinset, mem_roots hM.ne_zero] at this
-    exact this
-  choose v hv using fun μ : s ↦ (hev μ).exists_hasEigenvector
-  have hli : LinearIndependent F v :=
-    Module.End.eigenvectors_linearIndependent' f (fun μ : s ↦ (μ : F)) Subtype.coe_injective v hv
   have hcard : Fintype.card s = Fintype.card ι := by
     rw [Fintype.card_coe, Multiset.toFinset_card_of_nodup (nodup_roots hM),
       ← hs.natDegree_eq_card_roots, charpoly_natDegree_eq_dim]
   let e : ι ≃ s := Fintype.equivOfCardEq hcard.symm
-  let b := basisOfLinearIndependentOfCardEqFinrank (hli.comp e e.injective) (by simp)
-  let _ := (Pi.basisFun F ι).invertibleToMatrix b
-  refine ⟨unitOfInvertible ((Pi.basisFun F ι).toMatrix b), fun i ↦ (e i : F), ?_⟩
-  ext r c
-  have h := congrFun (hv (e c)).apply_eq_smul r
-  simp only [f, Matrix.toLin'_apply, mulVec, dotProduct] at h
-  simp [Matrix.mul_apply, Module.Basis.toMatrix_apply, b, h, diagonal_apply, mul_comm]
+  obtain ⟨P, hP⟩ := M.exists_mul_eq_mul_diagonal_of_isRoot_charpoly
+    (Subtype.coe_injective.comp e.injective) fun i ↦ by
+      have := (e i).property
+      rwa [Multiset.mem_toFinset, mem_roots hM.ne_zero] at this
+  exact ⟨P, _, hP⟩
 
 /-- If an invertible matrix `M` satisfies `M * P = P * diagonal d` for an invertible `P`, then every
 diagonal entry `d i` is a unit. -/
