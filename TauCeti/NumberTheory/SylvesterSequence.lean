@@ -31,7 +31,8 @@ indexed here from `0`.
 ## Main results
 
 * `Nat.sylvester_eq_prod_add_one`: `sylvester k = ∏ j ∈ Finset.range k, sylvester j + 1`.
-* `Nat.cast_sylvester_succ_sub_one`: `s (k + 1) - 1 = s k * (s k - 1)` in any ring.
+* `Nat.cast_sylvester_succ_sub_one`: `s (k + 1) - 1 = s k * (s k - 1)` in any nonassociative
+  ring.
 * `Nat.sylvester_strictMono`: the sequence is strictly increasing.
 * `Nat.coprime_sylvester_sylvester_iff`: two terms are coprime exactly when their indices differ.
 * `Nat.two_pow_two_pow_add_one_le_sylvester_succ`: `2 ^ 2 ^ k + 1 ≤ sylvester (k + 1)`.
@@ -90,8 +91,9 @@ theorem sylvester_succ_eq_mul_sub_one_add_one (k : ℕ) :
     sylvester (k + 1) = sylvester k * (sylvester k - 1) + 1 := by
   rw [sylvester_succ, Nat.mul_sub_one, sq]
 
-/-- The recursion in a ring: `s (k + 1) - 1 = s k * (s k - 1)`. -/
-theorem cast_sylvester_succ_sub_one {R : Type*} [Ring R] (k : ℕ) :
+/-- The recursion in a (not necessarily associative) ring:
+`s (k + 1) - 1 = s k * (s k - 1)`. -/
+theorem cast_sylvester_succ_sub_one {R : Type*} [NonAssocRing R] (k : ℕ) :
     (sylvester (k + 1) : R) - 1 = sylvester k * (sylvester k - 1) := by
   have h1 : 1 ≤ sylvester k := Nat.le_of_succ_le (two_le_sylvester k)
   have h : (sylvester (k + 1) : R) = sylvester k * (sylvester k - 1) + 1 := by
