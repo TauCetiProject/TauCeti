@@ -33,7 +33,9 @@ the value of the word for a suitable `ρ`.
 * `FreeGroup.starVal_unique`: `starVal ρ` is the only map on signed words respecting the empty
   word, concatenation and formal inverses that sends each positive letter to the value of its
   generator.
-* `FreeGroup.starVal_flatMap_substituteLetter`: values are compatible with substitution.
+* `FreeGroup.starVal_flatMap_substituteLetter`: values are compatible with substitution;
+  `FreeGroup.starVal_substituteVars` and `FreeGroup.starVal_substituteConsts` state this for
+  substitution for the variables and for the letters of a word in variables and letters.
 * `FreeGroup.starVal_eq_lift_mk`: in a group, for values whose `star` is their inverse, the
   value of a signed word is the image of the element of the free group it represents.
 
@@ -127,6 +129,28 @@ theorem starVal_flatMap_substituteLetter (ψ : α → List (β × Bool)) (w : Li
   | nil => simp
   | cons p w ih =>
     obtain ⟨a, _ | _⟩ := p <;> simp [ih]
+
+/-- The value of a word with words substituted for its variables is the value of the word for the
+valuation that sends a variable to the value of its word and keeps the values of the letters. -/
+theorem starVal_substituteVars {X : Type*} (σ : X → List (β × Bool))
+    (w : List ((X ⊕ β) × Bool)) :
+    starVal ρ (substituteVars σ w) = starVal (Sum.elim (fun x => starVal ρ (σ x)) ρ) w := by
+  rw [substituteVars, starVal_flatMap_substituteLetter]
+  congr 1
+  funext y
+  rcases y with x | b <;> simp
+
+/-- The value of a word with words substituted for its letters is the value of the word for the
+valuation that keeps the values of the variables and sends a letter to the value of its word. -/
+theorem starVal_substituteConsts {X A : Type*} (ρ : X ⊕ β → N) (ψ : A → List (β × Bool))
+    (w : List ((X ⊕ A) × Bool)) :
+    starVal ρ (substituteConsts ψ w) =
+      starVal (Sum.elim (fun x => ρ (Sum.inl x)) fun a => starVal (fun b => ρ (Sum.inr b)) (ψ a))
+        w := by
+  rw [substituteConsts_def, starVal_flatMap_substituteLetter]
+  congr 1
+  funext y
+  rcases y with x | a <;> simp [starVal_def, Function.comp_def]
 
 end StarMul
 

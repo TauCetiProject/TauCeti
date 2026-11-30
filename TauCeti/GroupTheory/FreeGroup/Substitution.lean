@@ -25,6 +25,9 @@ depends on the words assigned to the generators that occur, so changing the word
 changes the substitution only at the letters of that generator, and substituting words of length at
 most `k` multiplies the length of a word by at most `k`. Two such substitutions compose to the
 substitution of the substituted words, and substituting every generator by itself is the identity.
+Substitution is the only map on signed words that respects concatenation and formal inverses and
+sends each positive letter to the word assigned to its generator
+(`FreeGroup.flatMap_substituteLetter_unique`).
 
 Dually, `FreeGroup.substituteConsts` substitutes words for the constant letters of a word in
 variables and letters and keeps the variables; this is the replacement of letters in the steps of
@@ -32,7 +35,11 @@ recompression for word equations. Replacing variables by words in variables and 
 the letters, is `FreeGroup.substituteVars` applied to the word with its letters retagged as letters
 of the output (`FreeGroup.substituteVars_substituteVars_map`). Both operations have the same
 composition and identity laws, and substitution for the variables commutes with substitution for
-the letters (`FreeGroup.substituteVars_substituteConsts`).
+the letters (`FreeGroup.substituteVars_substituteConsts`). Substituting words of length at most
+`k` for the variables, or for the letters, multiplies the length of a word by at most `max 1 k`,
+since the other symbols are kept (`FreeGroup.length_substituteVars_le`,
+`FreeGroup.length_substituteConsts_le`), and `FreeGroup.substituteConsts_unique` characterizes
+substitution for the letters by its values on positive symbols.
 -/
 
 public section
@@ -109,6 +116,7 @@ theorem flatMap_substituteLetter_invRev (f : α → List (β × Bool)) (w : List
     obtain ⟨x, _ | _⟩ := a <;> simp [hs, invRev_invRev]
 
 /-- Substituting words for letters twice is substituting the substituted words. -/
+@[simp]
 theorem flatMap_substituteLetter_flatMap_substituteLetter {γ : Type*} (f : α → List (β × Bool))
     (g : β → List (γ × Bool)) (w : List (α × Bool)) :
     (w.flatMap (substituteLetter f)).flatMap (substituteLetter g) =
@@ -124,6 +132,25 @@ theorem flatMap_substituteLetter_singleton_true (w : List (α × Bool)) :
   conv_rhs => rw [← List.flatMap_singleton' w]
   refine List.flatMap_congr fun a _ => ?_
   obtain ⟨a, _ | _⟩ := a <;> simp [invRev]
+
+/-- Uniqueness of substitution without free reduction: a map on signed words that sends
+concatenations to concatenations, formal inverses to formal inverses and each positive letter to
+the word assigned to its generator is the substitution. -/
+theorem flatMap_substituteLetter_unique {f : α → List (β × Bool)}
+    (g : List (α × Bool) → List (β × Bool)) (happend : ∀ u w, g (u ++ w) = g u ++ g w)
+    (hinvRev : ∀ w, g (invRev w) = invRev (g w)) (htrue : ∀ a, g [(a, true)] = f a) :
+    g = fun w => w.flatMap (substituteLetter f) := by
+  -- `g []` is its own square, hence empty.
+  have hnil : g [] = [] := by simpa using happend [] []
+  funext w
+  induction w with
+  | nil => simpa using hnil
+  | cons p w ih =>
+    rw [← List.singleton_append, happend, ih, List.flatMap_append]
+    obtain ⟨a, _ | _⟩ := p
+    · simpa [invRev, htrue] using congrArg (· ++ w.flatMap (substituteLetter f))
+        (hinvRev [(a, true)])
+    · simp [htrue]
 
 /-- If the generators occurring in a word are assigned words of length at most `k`, substitution
 without free reduction multiplies the length of the word by at most `k`. -/
@@ -338,6 +365,18 @@ theorem length_le_length_substituteVars {U : X → List (A × Bool)} {w : List (
     rw [substituteVars_cons, List.length_append, List.length_cons]
     lia
 
+/-- If the variables occurring in a word are assigned words of length at most `k`, substituting
+them, without free reduction, multiplies the length of the word by at most `max 1 k`: a letter
+stays one letter. -/
+theorem length_substituteVars_le {U : X → List (A × Bool)} {k : ℕ} {w : List ((X ⊕ A) × Bool)}
+    (hU : ∀ x b, (Sum.inl x, b) ∈ w → (U x).length ≤ k) :
+    (substituteVars U w).length ≤ w.length * max 1 k := by
+  rw [substituteVars, mul_comm]
+  refine length_flatMap_substituteLetter_le fun ⟨y, b⟩ hy => ?_
+  rcases y with x | a
+  · exact (hU x b hy).trans (le_max_right 1 k)
+  · exact le_max_left 1 k
+
 /-- Substituting for the variables after replacing each variable `x` by a word `τ x` in variables
 and letters, keeping the letters, is substituting the composite assignment. -/
 @[simp]
@@ -413,7 +452,7 @@ theorem substituteConsts_singleton_inr (a : A) :
 theorem substituteConsts_singleton_inr_false (a : A) :
     substituteConsts (X := X) ψ [(Sum.inr a, false)] =
       (invRev (ψ a)).map (Prod.map Sum.inr id) := by
-  simp [substituteConsts_def, invRev, List.map_reverse]
+  simp [substituteConsts_def]
 
 /-- Substitution for the letters only depends on the words assigned to the letters that occur. -/
 theorem substituteConsts_congr {ψ ψ' : A → List (B × Bool)} {w : List ((X ⊕ A) × Bool)}
@@ -426,9 +465,35 @@ theorem substituteConsts_congr {ψ ψ' : A → List (B × Bool)} {w : List ((X �
   · simp [h a b hy]
 
 /-- Substitution for the letters commutes with formal inverses. -/
+@[simp]
 theorem substituteConsts_invRev (w : List ((X ⊕ A) × Bool)) :
     substituteConsts ψ (invRev w) = invRev (substituteConsts ψ w) :=
   flatMap_substituteLetter_invRev _ w
+
+/-- Uniqueness of substitution for the letters: a map on words in variables and letters that sends
+concatenations to concatenations and formal inverses to formal inverses, keeps each positive
+variable and replaces each positive letter `a` by `ψ a` is `substituteConsts ψ`. -/
+theorem substituteConsts_unique (f : List ((X ⊕ A) × Bool) → List ((X ⊕ B) × Bool))
+    (happend : ∀ u w, f (u ++ w) = f u ++ f w) (hinvRev : ∀ w, f (invRev w) = invRev (f w))
+    (hinl : ∀ x, f [(Sum.inl x, true)] = [(Sum.inl x, true)])
+    (hinr : ∀ a, f [(Sum.inr a, true)] = (ψ a).map (Prod.map Sum.inr id)) :
+    f = substituteConsts ψ :=
+  flatMap_substituteLetter_unique f happend hinvRev fun
+    | .inl x => hinl x
+    | .inr a => hinr a
+
+variable {ψ} in
+/-- If the letters occurring in a word are assigned words of length at most `k`, substituting
+them, without free reduction, multiplies the length of the word by at most `max 1 k`: a variable
+stays one letter. -/
+theorem length_substituteConsts_le {k : ℕ} {w : List ((X ⊕ A) × Bool)}
+    (hψ : ∀ a b, (Sum.inr a, b) ∈ w → (ψ a).length ≤ k) :
+    (substituteConsts ψ w).length ≤ w.length * max 1 k := by
+  rw [substituteConsts_def, mul_comm]
+  refine length_flatMap_substituteLetter_le fun ⟨y, b⟩ hy => ?_
+  rcases y with x | a
+  · exact le_max_left 1 k
+  · simpa using (hψ a b hy).trans (le_max_right 1 k)
 
 /-- Substituting for every letter its own one-letter word leaves a word unchanged. -/
 @[simp]

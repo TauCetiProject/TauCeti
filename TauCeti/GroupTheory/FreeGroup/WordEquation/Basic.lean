@@ -215,13 +215,10 @@ theorem IsSolution.substituteVars {E : InvWordEq X β N} {E₁ : InvWordEq Y β 
     rw [← substituteVars_substituteVars_map, ← substituteVars_substituteVars_map, ← hl, ← hr,
       h.substituteVars_eq]
   starVal_eq x := by
-    have hρ : (fun s => starVal E.val (Sum.elim σ (fun b => [(b, true)]) s)) =
-        Sum.elim E₁.varVal E.val := by
-      funext s
-      rcases s with y | b
-      · simpa [hval] using h.starVal_eq y
-      · simp
-    rw [← hvar x, FreeGroup.substituteVars, starVal_flatMap_substituteLetter, hρ]
+    have hρ : (fun y => starVal E.val (σ y)) = E₁.varVal := by
+      funext y
+      rw [← hval, h.starVal_eq]
+    rw [← hvar x, starVal_substituteVars, hρ]
 
 /-- If an equation `E₁` with the same values of the letters is obtained from `E` by replacing
 each variable `x` by a word `τ x` of length at most `k` in variables and letters, keeping the
@@ -236,15 +233,9 @@ theorem HasSolutionLE.of_substituteVars {E : InvWordEq X β N} {E₁ : InvWordEq
     (hval : E₁.val = E.val)
     (hvar : ∀ x, starVal (Sum.elim E₁.varVal E.val) (τ x) = E.varVal x) :
     E.HasSolutionLE (k * max 1 s) :=
-  let ⟨σ, hσ, hs⟩ := h
-  (hσ.substituteVars hl hr hval hvar).hasSolutionLE fun x => by
-    rw [FreeGroup.substituteVars]
-    refine (length_flatMap_substituteLetter_le (k := max 1 s) fun a _ => ?_).trans ?_
-    · rcases a with ⟨y | b, _⟩
-      · exact (hs y).trans (le_max_right 1 s)
-      · exact le_max_left 1 s
-    · rw [mul_comm]
-      exact Nat.mul_le_mul_right _ (hτ x)
+  let ⟨_, hσ, hs⟩ := h
+  (hσ.substituteVars hl hr hval hvar).hasSolutionLE fun x =>
+    (length_substituteVars_le fun y _ _ => hs y).trans (Nat.mul_le_mul_right _ (hτ x))
 
 end Transport
 
