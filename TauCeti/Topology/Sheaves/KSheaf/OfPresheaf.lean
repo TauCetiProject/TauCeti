@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sheaves.KSheaf
 public import Mathlib.Topology.Sheaves.Sheaf
 public import Mathlib.Topology.Sets.BaseChangeNhds
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
+public import TauCeti.Topology.Sheaves.Presheaf
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
@@ -308,13 +309,9 @@ private theorem exists_toKPresheaf_map_eq [T2Space X] {P : Presheaf (Type w) X}
   have key (j₂ : U₂' ⊓ U₃' ⟶ U₂) (j₃ : U₂' ⊓ U₃' ⟶ U₃) : P.map j₂.op s₂ = P.map j₃.op s₃ := by
     rw [Subsingleton.elim j₂ (homOfLE hW' ≫ i₂), Subsingleton.elim j₃ (homOfLE hW' ≫ i₃)]
     simp only [op_comp, Functor.map_comp_apply, e]
-  obtain ⟨s, hs₂, hs₃⟩ : ∃ s : P.obj (op (U₂' ⊔ U₃')),
-      P.map (homOfLE le_sup_left : U₂' ⟶ _).op s = P.map (homOfLE inf_le_left : U₂' ⟶ U₂).op s₂ ∧
-        P.map (homOfLE le_sup_right : U₃' ⟶ _).op s =
-          P.map (homOfLE inf_le_left : U₃' ⟶ U₃).op s₃ :=
-    Types.exists_of_isPullback (IsPullback.of_isLimit
-      (Sheaf.isLimitPullbackCone ⟨P, hP⟩ U₂' U₃')) _ _ <| by
-        simpa only [← Functor.map_comp_apply, ← op_comp] using key _ _
+  obtain ⟨s, ⟨hs₂, hs₃⟩, -⟩ := hP.existsUnique_gluing_sup
+    (P.map (homOfLE inf_le_left : U₂' ⟶ U₂).op s₂) (P.map (homOfLE inf_le_left : U₃' ⟶ U₃).op s₃)
+    (by simpa only [← Functor.map_comp_apply, ← op_comp] using key _ _)
   have hK₄ : (K₄ : Set X) ⊆ U₂' ⊔ U₃' := sq.sup_eq ▸ Compacts.coe_sup_subset_coe_sup hK₂ hK₃
   refine ⟨P.kGerm K₄ _ hK₄ s, ?_, ?_⟩
   · rw [kGerm_toKPresheaf_map_apply, ← P.kGerm_res_apply K₂ (homOfLE le_sup_left) hK₂, hs₂,
