@@ -210,6 +210,12 @@ give the two-sided form: if `‖f' r‖ ≤ C |r - s| ^ n` on `[a, b]`, then
 `‖f u - f s‖ ≤ C |u - s| ^ (n + 1) / (n + 1)` for `s`, `u` in `[a, b]`
 (`TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`). These integrate the bounds on the
 derivatives of Taylor residuals.
+
+## Coordinate increments on a product
+
+On a convex subset of `U × S`, a derivative bound `δ` bounds the increment between `x` and `y` by
+`δ (‖x.1 - y.1‖ + ‖x.2 - y.2‖)` (`Convex.norm_image_sub_le_of_norm_fderivWithin_le_prod`). This
+is the form of the nonlinear increment bounds in the Hadamard–Perron cone estimates.
 -/
 
 public section

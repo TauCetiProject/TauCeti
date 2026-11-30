@@ -13,9 +13,9 @@ import TauCeti.Analysis.Calculus.MeanValue
 
 On the unstable cone, bounds on the nonlinear increments give a lower factor
 `μ - (1 + γ) * δ` for the unstable component and preserve the cone. This factor gives
-expansion when it exceeds one. On the complementary cone, the stable component grows
-by at most the factor `λ + (1 + γ⁻¹) * δ`. On a convex subset of `U × S`, derivative bounds
-imply the required nonlinear increment bounds.
+expansion when it exceeds one. On the complementary cone, the norm of the new stable component
+is at most `λ + (1 + γ⁻¹) * δ` times the original one. On a convex subset of `U × S`,
+derivative bounds imply the required nonlinear increment bounds.
 
 ## References
 
@@ -36,7 +36,7 @@ variable {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
   [NormedAddCommGroup S] [NormedSpace ℝ S]
 
 /-- Under the Hadamard–Perron smallness inequality, the unstable cone is preserved and the norm
-of its unstable component grows by at least the factor `μ - (1 + γ) * δ`. -/
+of the new unstable component is at least `μ - (1 + γ) * δ` times the original norm `‖u‖`. -/
 theorem hadamardPerron_cone_step
     (A : U →L[ℝ] U) (B : S →L[ℝ] S) {μ lam δ γ : ℝ}
     (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
@@ -66,8 +66,9 @@ theorem hadamardPerron_cone_step
       exact mul_le_mul_of_nonneg_left hu hγ
 
 omit [NormedSpace ℝ U] in
-/-- In the complementary cone, the stable increment grows by at most
-`λ + (1 + γ⁻¹) * δ`, the factor λ′ of Climenhaga and Pesin (2016), Theorem 11.1. -/
+/-- In the complementary cone, the norm of the new stable component is at most
+`λ + (1 + γ⁻¹) * δ` times `‖v‖`; this is the factor λ′ of Climenhaga and Pesin (2016),
+Theorem 11.1. -/
 theorem hadamardPerron_stable_increment_le
     (B : S →L[ℝ] S) {lam δ γ : ℝ} (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
     (hδ : 0 ≤ δ) (hγ : 0 < γ)
@@ -84,7 +85,8 @@ theorem hadamardPerron_stable_increment_le
 
 /-- For the map `(u, v) ↦ (A u + r (u, v), B v + s (u, v))` on a convex subset of
 `U × S`, derivative bounds on `r` and `s` preserve the unstable-cone condition on differences.
-The norm of the unstable difference grows by at least the factor `μ - (1 + γ) * δ`. -/
+The norm of the new unstable difference is at least `μ - (1 + γ) * δ` times the original norm
+`‖x.1 - y.1‖`. -/
 theorem hadamardPerron_map_cone_step
     (A : U →L[ℝ] U) (B : S →L[ℝ] S) {μ lam δ γ : ℝ}
     (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
