@@ -32,10 +32,10 @@ namespace TauCeti.GlobalNumberFields
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-/-- The denominator `a * q` clears the flip scalar of `t * α` when `a` clears the inverse
-of the integral generator `t` and `q` is a multiple of the integer inverted in the Weil
-idele `α`. The same denominator clears the inverse flip scalar, by conjugation. -/
-theorem natCast_mul_finiteWeilIdele_flip_mem_integralAdeles
+/-- The denominator `a * q` clears `star (t * α) / (t * α)`, where `t` is integral and
+`a` clears `t⁻¹`. Here `α` is the finite Weil idele and the algebraic integer `c` inverted at
+its selected places divides the image of `q` in `𝓞 E`. -/
+theorem natCast_mul_star_div_finiteWeilIdele_mem_integralAdeles
     {t : 𝔸ᶠ[E]ˣ} {a q : ℕ} {β c : 𝓞 E} (hc : c ≠ 0) (hq : c ∣ (q : 𝓞 E))
     (ht : (t : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E)
     (ha : (a : 𝔸ᶠ[E]) * (↑t⁻¹ : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E) :
@@ -46,15 +46,10 @@ theorem natCast_mul_finiteWeilIdele_flip_mem_integralAdeles
   have hα : (q : 𝔸ᶠ[E]) * (α : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
     simpa only [map_natCast] using
       algebraMap_mul_finiteWeilIdele_mem_integralAdeles_of_dvd E β hc hq
-  have hαi : (↑α⁻¹ : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E :=
-    inv_finiteWeilIdele_mem_integralAdeles E β hc
-  have hstar : star ((q : 𝔸ᶠ[E]) * (α : 𝔸ᶠ[E])) ∈ integralAdeles (𝓞 E) E :=
-    star_mem_integralAdeles_iff.mpr hα
-  simp only [star_mul', star_natCast] at hstar
-  simp only [div_eq_mul_inv, mul_inv, Units.val_mul, Units.coe_star, star_mul']
-  convert mul_mem (mul_mem ha hstar) (mul_mem (star_mem_integralAdeles_iff.mpr ht) hαi) using 1
-  dsimp only [α]
-  simp only [mul_assoc, mul_comm, mul_left_comm]
+  apply (t * α).natCast_mul_star_div_mem_integralAdeles
+  · simpa only [Units.val_mul, mul_assoc, mul_comm, mul_left_comm] using mul_mem ht hα
+  · simpa only [mul_inv, Units.val_mul, mul_assoc] using
+      mul_mem ha (inv_finiteWeilIdele_mem_integralAdeles E β hc)
 
 end TauCeti.GlobalNumberFields
 
@@ -62,11 +57,11 @@ namespace RingHom
 
 open TauCeti.GlobalNumberFields
 
-/-- At a prime `p` coprime to the twisting norm `N`, the integer `(A * q)^|k|` clears the
-`k`-th power of the flip scalar of `t * α`. Here `A * N` clears the inverse of the integral
-modulus generator `t`, and `q` clears the finite Weil idele `α`. The same bound holds for
-positive and negative powers, since conjugation inverts the flip scalar. -/
-theorem norm_natCast_mul_finiteWeilIdele_flip_zpow_le_one
+/-- At a prime `p` coprime to the twisting norm `N`, multiplying the image of the `k`-th
+power of `star (t * α) / (t * α)` under `σ.finiteAdeleRingExtension p` by `(A * q)^|k|`
+gives norm at most one. Here `t` is integral, `A * N` clears `t⁻¹`, and the element `c`
+inverted at the selected places of the finite Weil idele `α` divides `q` in `𝓞 E`. -/
+theorem norm_pow_mul_finiteAdeleRingExtension_star_div_zpow_le_one
     {E F : Type*} [Field E] [NumberField E] [IsCMField E] [NormedDivisionRing F] (σ : E →+* F)
     (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {t : 𝔸ᶠ[E]ˣ} {A N q : ℕ}
     {β c : 𝓞 E} (hc : c ≠ 0) (hq : c ∣ (q : 𝓞 E)) (hp : p.Coprime N)
@@ -74,31 +69,17 @@ theorem norm_natCast_mul_finiteWeilIdele_flip_zpow_le_one
     (hA : (A : 𝔸ᶠ[E]) * N * (↑t⁻¹ : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E) (k : ℤ) :
     ‖((A * q : ℕ) : F) ^ k.natAbs * σ.finiteAdeleRingExtension p
       (↑((star (t * finiteWeilIdele E β hc) / (t * finiteWeilIdele E β hc)) ^ k) : 𝔸ᶠ[E])‖ ≤ 1 := by
-  let e := σ.finiteAdeleRingExtension p
   let u := t * finiteWeilIdele E β hc
   let v := star u / u
-  let D : 𝔸ᶠ[E] := (↑(A * N * q : ℕ) : 𝔸ᶠ[E])
-  have h : (↑(A * N * q : ℕ) : 𝔸ᶠ[E]) * (v : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
-    simpa only [Nat.cast_mul, v, u] using
-      natCast_mul_finiteWeilIdele_flip_mem_integralAdeles (a := A * N) hc hq ht
+  have hv : (↑(A * q : ℕ) : 𝔸ᶠ[E]) * N * (v : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
+    simpa only [Nat.cast_mul, v, u, mul_assoc, mul_comm, mul_left_comm] using
+      natCast_mul_star_div_finiteWeilIdele_mem_integralAdeles (a := A * N) hc hq ht
         (by simpa only [Nat.cast_mul] using hA)
-  have hi : (↑(A * N * q : ℕ) : 𝔸ᶠ[E]) * (↑v⁻¹ : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
-    simpa only [star_mul', star_natCast, ← Units.coe_star, v, star_div, star_star, inv_div] using
-      star_mem_integralAdeles_iff.mpr h
-  have hN : ‖(N : F)‖ = 1 := by
-    rw [← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap']
-    exact Padic.norm_natCast_eq_one_iff.mpr hp
-  have clear (w : 𝔸ᶠ[E]ˣ) (hw : D * (w : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E) (n : ℕ) :
-      ‖((A * q : ℕ) : F) ^ n * e (↑(w ^ n) : 𝔸ᶠ[E])‖ ≤ 1 := by
-    -- The twisting norm is a local unit, so removing it does not change the norm.
-    have hle := σ.norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles p hw
-    have hbase : ‖((A * q : ℕ) : F) * e (w : 𝔸ᶠ[E])‖ ≤ 1 := by
-      simpa only [D, e, map_mul, map_natCast, Nat.cast_mul, norm_mul, hN, mul_one] using hle
-    rw [Units.val_pow_eq_pow_val, map_pow, norm_mul, norm_pow, norm_pow, ← mul_pow, ← norm_mul]
-    exact pow_le_one₀ (norm_nonneg _) hbase
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · simpa only [Int.natAbs_natCast, zpow_natCast, u, v, e] using clear v h n
-  · simpa only [Int.natAbs_neg, Int.natAbs_natCast, zpow_neg, zpow_natCast, inv_pow, u, v, e]
-      using clear v⁻¹ hi n
+  have hstar : star v = v⁻¹ := by
+    simp only [v, star_div, star_star, inv_div]
+  have hi : (↑(A * q : ℕ) : 𝔸ᶠ[E]) * N * (↑v⁻¹ : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E := by
+    simpa only [star_mul', star_natCast, ← Units.coe_star, hstar] using
+      star_mem_integralAdeles_iff.mpr hv
+  exact σ.norm_pow_mul_finiteAdeleRingExtension_zpow_le_one p hp hv hi k
 
 end RingHom
