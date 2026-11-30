@@ -9,10 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Marginal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Complex
 import TauCeti.LinearAlgebra.Matrix.Determinant.StarRankOne
@@ -34,7 +31,10 @@ complex matrices, where `M` is positive definite.
   positive definite `G`.
 * `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`:
   the two-sided affine bound without the factor `(π ^ card κ / (card κ)!) ^ card ι`
-  when `card κ = 0` or `7 ≤ card κ`; taking `T = 1` and `r = card κ` gives the one-sided case.
+  when `card κ = 0` or `7 ≤ card κ`.
+* `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card`:
+  the one-sided affine bound without that factor for `7 ≤ card κ`, with exponent
+  `card κ + card ι`.
 
 ## References
 
@@ -241,4 +241,20 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_s
           (‖S.det‖⁻¹ ^ (2 * card κ) * (‖T.det‖⁻¹ ^ (2 * card ι) * ‖G.det‖⁻¹ ^ r))) :=
       TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS hT c hG hr
     _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) h_factor)
+
+/-- The one-sided affine Hua bound for positive definite `G` and invertible `S`,
+at exponent `card κ + card ι`, without the π-factor when there are at least seven columns.
+This is the `T = 1` case of
+`Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`. -/
+theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {G : Matrix κ κ ℂ} (hG : G.PosDef) {S : Matrix ι ι ℂ} (hS : S.det ≠ 0)
+    (c : Matrix ι κ ℂ) (hκ : 7 ≤ card κ) :
+    (∫⁻ A : ι → κ → ℂ,
+      ENNReal.ofReal (‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι))) ≤
+      ENNReal.ofReal (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ) := by
+  simpa only [Matrix.mul_one, Matrix.det_one, norm_one, inv_one, one_pow, one_mul] using
+    hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le
+      hS (T := 1) (by simp) c le_rfl (Or.inr hκ)
+
 end Matrix.PosDef
