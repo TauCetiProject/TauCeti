@@ -55,6 +55,7 @@ Laplace equation; it needs no hypothesis on `R`.
 ## Main definitions
 
 * `TauCeti.twistedReflection`: the reflection of a function across the real axis twisted by `R`.
+* `TauCeti.reflectFDerivL`: the induced action `D ↦ R ∘ D ∘ conj` on derivative fields.
 
 ## Main results
 
@@ -133,6 +134,25 @@ theorem twistedReflection_def (R : V →L[ℝ] V) (ξ : ℂ → V) (z : ℂ) :
     twistedReflection R ξ z =
       {w : ℂ | 0 < w.im}.indicator ξ z + R ({w : ℂ | 0 < w.im}.indicator ξ (conj z)) :=
   (rfl)
+
+/-- The action of the twisted reflection by `R` on derivative fields: a real-linear map
+`D : ℂ →L[ℝ] V` becomes `R ∘ D ∘ conj`. Below the real axis, the derivative of the twisted
+reflection of `ξ` is the twisted reflection of the derivative of `ξ` by this map. -/
+def reflectFDerivL (R : V →L[ℝ] V) : (ℂ →L[ℝ] V) →L[ℝ] ℂ →L[ℝ] V :=
+  (ContinuousLinearMap.compL ℝ ℂ V V R).comp
+    ((ContinuousLinearMap.compL ℝ ℂ ℂ V).flip (conjCLE : ℂ →L[ℝ] ℂ))
+
+/-- The defining formula of `TauCeti.reflectFDerivL`, as a composition of continuous linear
+maps. -/
+theorem reflectFDerivL_def (R : V →L[ℝ] V) :
+    reflectFDerivL R = (ContinuousLinearMap.compL ℝ ℂ V V R).comp
+      ((ContinuousLinearMap.compL ℝ ℂ ℂ V).flip (conjCLE : ℂ →L[ℝ] ℂ)) :=
+  (rfl)
+
+@[simp]
+theorem reflectFDerivL_apply (R : V →L[ℝ] V) (D : ℂ →L[ℝ] V) (w : ℂ) :
+    reflectFDerivL R D w = R (D (conj w)) := by
+  simp [reflectFDerivL]
 
 /-- The twisted reflection by `0` is the cutoff to the open upper half-plane. -/
 @[simp]

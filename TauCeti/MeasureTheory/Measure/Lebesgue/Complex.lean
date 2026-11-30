@@ -11,8 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Complex.Isometry
@@ -28,11 +29,15 @@ The set `s ×ℂ t = {z | z.re ∈ s ∧ z.im ∈ t}` is measurable when `s` and
 (`MeasurableSet.reProdIm`).
 Coordinate lines and continuous graphs over compact intervals have zero planar Lebesgue measure,
 so a half-disc `Ω ∩ {0 ≤ im}` agrees almost everywhere with its interior
-(`TauCeti.inter_setOf_im_nonneg_ae_eq_interior`), and an integral over `ℂ` is the integral over
+(`TauCeti.inter_setOf_im_nonneg_ae_eq_interior`) and carries the restricted measure of the open
+upper half (`TauCeti.restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf`), and an integral over
+`ℂ` is the integral over
 the open upper half-plane of the function plus its composition with conjugation
 (`Complex.integral_eq_setIntegral_add_comp_conj`), and an almost-everywhere property on the upper
 part of a set containing the conjugates of its lower points holds at the conjugate points of its
 lower part (`TauCeti.ae_restrict_im_neg_of_ae_restrict_im_pos`).
+Conjugation preserves Lebesgue measure restricted to a disc centred on the real axis
+(`TauCeti.measurePreserving_conjLIE_restrict_ball`).
 Interchanging the real and imaginary coordinates preserves planar area. On a rectangle
 `s ×ℂ t`, planar measure is the product of the restrictions to the sides
 (`Complex.volume_reProdIm`, `Complex.volume_real_reProdIm_Icc` for the area), so a function of the
@@ -269,6 +274,26 @@ theorem inter_setOf_im_nonneg_ae_eq_interior (Ω : Opens ℂ) :
       (Opens.interior ((Ω : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) : Set ℂ) := by
   rw [Opens.coe_interior, interior_inter_setOf_im_nonneg Ω.isOpen]
   exact ae_eq_set_inter (by rfl) (Complex.setOf_le_im_ae_eq 0)
+
+/-- On an open set `Ω`, the half `Ω ∩ {0 ≤ im}` and the open upper half `Ω.upperHalf` carry the
+same restricted Lebesgue measure. -/
+theorem restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf (Ω : Opens ℂ) :
+    volume.restrict ((Ω : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) = volume.restrict Ω.upperHalf := by
+  rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior Ω),
+    Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
+
+/-- Conjugation preserves Lebesgue measure restricted to a disc centred on the real axis. -/
+theorem measurePreserving_conjLIE_restrict_ball {x : ℂ} (hx : x.im = 0) (ρ : ℝ) :
+    MeasurePreserving (Complex.conjLIE : ℂ → ℂ)
+      (volume.restrict (Metric.ball x ρ)) (volume.restrict (Metric.ball x ρ)) := by
+  have hpre : (Complex.conjLIE : ℂ → ℂ) ⁻¹' Metric.ball x ρ = Metric.ball x ρ := by
+    ext z
+    rw [mem_preimage, Complex.conjLIE_apply]
+    exact ⟨fun hz ↦ by simpa using conj_mem_ball_of_im_eq_zero hx hz,
+      conj_mem_ball_of_im_eq_zero hx⟩
+  have hmp := Complex.conjLIE.measurePreserving.restrict_preimage_emb
+    Complex.conjLIE.toHomeomorph.measurableEmbedding (Metric.ball x ρ)
+  rwa [hpre] at hmp
 
 /-- Almost every point, indeed every point, of the interior `Ω ∩ {0 < im}` of the half-disc
 `Ω ∩ {0 ≤ im}` lies in the open upper half-plane. -/

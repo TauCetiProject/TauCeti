@@ -82,6 +82,8 @@ a continuous `J` with weak derivative up to the boundary it holds when `J(s)` an
 * `TauCeti.eLpNorm_twistedReflection_le`: on a conjugation-invariant set, the twisted reflection
   by a map `L` with `‖L v‖ ≤ ‖v‖` at most doubles the `Lᵖ` norm up to the axis, for `1 ≤ p`;
   the measurability is `MeasureTheory.AEStronglyMeasurable.twistedReflection`.
+  So the twisted reflection of an `Lᵖ` function lies in `Lᵖ`
+  (`MeasureTheory.MemLp.twistedReflection`).
 * `TauCeti.eLpNorm_crReflectionCoeff_le`, `TauCeti.eLpNorm_crReflectionDeriv_le`,
   `TauCeti.eLpNorm_crReflectionZeroth_le`: for an isometry `R`, the reflected coefficients have at
   most twice the `Lᵖ` norms of the coefficients up to the axis.
@@ -256,6 +258,16 @@ theorem eLpNorm_twistedReflection_le {U : Set ℂ} (hU : MapsTo (starRingEnd ℂ
   · simpa [hz, imDilation_higherReflectionNode_fin_one, higherReflectionCoeff_one] using
       hL (f (conj z))
   · simp [hz, hz.le]
+
+/-- On a conjugation-invariant set `U`, the twisted reflection by a map `L` with `‖L v‖ ≤ ‖v‖` of
+a function in `Lᵖ` up to the real axis lies in `Lᵖ(U)`, for `1 ≤ p`. -/
+theorem _root_.MeasureTheory.MemLp.twistedReflection {U : Set ℂ}
+    (hf : MemLp f p (volume.restrict (U ∩ {z | 0 ≤ z.im}))) (hU : MapsTo (starRingEnd ℂ) U U)
+    {L : F →L[ℝ] F} (hL : ∀ v, ‖L v‖ ≤ ‖v‖) (hp : 1 ≤ p) :
+    MemLp (TauCeti.twistedReflection L f) p (volume.restrict U) :=
+  -- Finiteness of the extended norm includes the required a.e. strong measurability.
+  memLp_iff.mpr ((eLpNorm_twistedReflection_le hU hL hp f).trans_lt
+    (ENNReal.mul_lt_top (by simp) hf.eLpNorm_lt_top))
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {R : W ≃L[ℝ] W}
   {J S : ℂ → W →L[ℝ] W} {DJ : ℂ → ℂ →L[ℝ] W →L[ℝ] W} {U : Set ℂ}

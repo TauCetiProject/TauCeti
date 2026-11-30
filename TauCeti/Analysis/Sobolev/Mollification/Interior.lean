@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 
 /-!
 # Interior mollification of domain Sobolev functions
@@ -27,6 +29,10 @@ with the geometric condition that the closed ball of the outer radius lies insid
 fixed direction, with the bump as the left factor of the convolution.
 The vector-valued formulation applies to successive weak derivative fields when constructing
 smooth local approximations in higher-order Sobolev spaces.
+
+Mollifying along shrinking bumps approximates a field in `Lᵖ(Ω)` and its weak derivative
+simultaneously, in `Lᵖ` of any set whose points keep a fixed distance from the complement of `Ω`,
+by smooth fields (`HasWeakFDerivOn.exists_contDiff_tendsto_eLpNorm`).
 
 `HasWeakFDerivOn.exists_testFunction_convolution_normed` packages the mollifications of a compactly
 supported field as test functions on `Ω` whose derivatives near the support are the mollifications
@@ -187,5 +193,63 @@ theorem HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply
   by_cases hy : x - y ∈ (Omega : Set E)
   · simp [Set.indicator_of_mem hy]
   · simp [Set.indicator_of_notMem hy]
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+open Filter Topology in
+/-- **Simultaneous smooth `Lᵖ` approximation of a Sobolev field and its weak derivative.** If `u`
+and its weak derivative `U` lie in `Lᵖ(Ω)`, `1 ≤ p < ∞`, and every point of a measurable set `V`
+has its closed `ε`-ball inside `Ω`, then smooth fields `v n` converge to `u` in `Lᵖ(V)` while their
+derivatives converge to `U` in `Lᵖ(V)`. The fields are mollifications of the zero extension of `u`
+by bumps of outer radius at most `ε`. -/
+theorem HasWeakFDerivOn.exists_contDiff_tendsto_eLpNorm [FiniteDimensional ℝ E]
+    [HasContDiffBump E] [mu.IsAddHaarMeasure] [CompleteSpace F] (h : HasWeakFDerivOn mu Omega u U)
+    (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U p (mu.restrict Omega)) (hp : 1 ≤ p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {V : Set E} (hVm : MeasurableSet V) {ε : ℝ} (hε : 0 < ε)
+    (hball : ∀ z ∈ V, Metric.closedBall z ε ⊆ Omega) :
+    ∃ v : ℕ → E → F, (∀ n, ContDiff ℝ ∞ (v n)) ∧
+      (∀ n, MemLp (v n) p (mu.restrict V) ∧ MemLp (fderiv ℝ (v n)) p (mu.restrict V)) ∧
+      Tendsto (fun n ↦ eLpNorm (v n - u) p (mu.restrict V)) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ eLpNorm (fderiv ℝ (v n) - U) p (mu.restrict V)) atTop (𝓝 0) := by
+  let ρ := ContDiffBump.shrinking (c := (0 : E)) hε
+  have hρ := ContDiffBump.tendsto_rOut_shrinking (c := (0 : E)) hε
+  let u₀ := (Omega : Set E).indicator u
+  let U₀ := (Omega : Set E).indicator U
+  have hu₀ : MemLp u₀ p mu :=
+    (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 hu
+  have hU₀ : MemLp U₀ p mu :=
+    (memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2 hU
+  let v : ℕ → E → F := fun n ↦ (ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u₀
+  let W : ℕ → E → E →L[ℝ] F := fun n ↦
+    (ρ n).normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U₀
+  have hv (n : ℕ) : ContDiff ℝ ∞ (v n) :=
+    (ρ n).hasCompactSupport_normed.contDiff_convolution_left _ (ρ n).contDiff_normed
+      (hu₀.locallyIntegrable hp)
+  have hW (n : ℕ) : EqOn (fderiv ℝ (v n)) (W n) V := by
+    intro z hz
+    have h := h.fderiv_indicator_convolution_normed hu hU hp hp (ρ n) z
+      ((Metric.closedBall_subset_closedBall (ContDiffBump.rOut_shrinking_le hε n)).trans
+        (hball z hz))
+    rwa [convolution_flip, convolution_flip] at h
+  -- Almost every point of `V` lies in `Ω`, where both zero extensions are the original fields.
+  have hVΩ : ∀ᵐ z ∂mu.restrict V, z ∈ (Omega : Set E) :=
+    ae_restrict_of_forall_mem hVm fun z hz ↦ hball z hz (Metric.mem_closedBall_self hε.le)
+  have huV : u₀ =ᵐ[mu.restrict V] u := hVΩ.mono fun _ hz ↦ indicator_of_mem hz _
+  have hUV : U₀ =ᵐ[mu.restrict V] U := hVΩ.mono fun _ hz ↦ indicator_of_mem hz _
+  have hV (n : ℕ) : fderiv ℝ (v n) =ᵐ[mu.restrict V] W n :=
+    (ae_restrict_mem hVm).mono fun _ hz ↦ hW n hz
+  let : Fact (1 ≤ p) := ⟨hp⟩
+  have hμ : mu.restrict V ≤ mu := Measure.restrict_le_self
+  refine ⟨v, hv, fun n ↦ ⟨?_, ?_⟩, ?_, ?_⟩
+  · exact ((Lp.memLp _).ae_eq (normedBumpLp_ae_eq_convolution hp_top (ρ n) hu₀)).mono_measure hμ
+  · exact (((Lp.memLp _).ae_eq (normedBumpLp_ae_eq_convolution hp_top (ρ n) hU₀)).mono_measure
+      hμ).ae_eq (hV n).symm
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_eLpNorm_normed_convolution_sub hp_top hρ hu₀) (fun _ ↦ zero_le) fun n ↦ ?_
+    rw [eLpNorm_congr_ae (EventuallyEq.rfl.sub huV.symm)]
+    exact eLpNorm_mono_measure _ hμ
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_eLpNorm_normed_convolution_sub hp_top hρ hU₀) (fun _ ↦ zero_le) fun n ↦ ?_
+    rw [eLpNorm_congr_ae ((hV n).sub hUV.symm)]
+    exact eLpNorm_mono_measure _ hμ
 
 end TauCeti

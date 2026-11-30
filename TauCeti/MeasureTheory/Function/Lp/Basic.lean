@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -34,6 +35,9 @@ composition and identity laws, and that for `1 ≤ p` the postcomposition
 Specializing `compLpₗᵢ` and `compLpL` to `RCLike.ofRealLI`, `RCLike.reCLM`, and `RCLike.imCLM`
 defines the scalar inclusion `MeasureTheory.Lp.ofRealLI` and the real and imaginary coordinate
 operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ p μ` and `Lp 𝕜 p μ`.
+
+Convergence in `Lᵖ` gives convergence of the `Lᵖ` seminorms
+(`MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_sub`).
 
 ## Main declarations
 
@@ -332,6 +336,24 @@ theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
 
 end TauCeti
+
+namespace MeasureTheory
+
+open Filter Topology in
+/-- Convergence in `Lᵖ`, `1 ≤ p`, gives convergence of the `Lᵖ` seminorms: if
+`‖v n - u‖ₚ → 0` then `‖v n‖ₚ → ‖u‖ₚ`. -/
+theorem tendsto_eLpNorm_of_tendsto_eLpNorm_sub {α G ι : Type*} {m : MeasurableSpace α}
+    [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure α} {l : Filter ι}
+    {v : ι → α → G} {u : α → G} (hv : ∀ n, MemLp (v n) p μ) (hu : MemLp u p μ)
+    (h : Tendsto (fun n ↦ eLpNorm (v n - u) p μ) l (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (v n) p μ) l (𝓝 (eLpNorm u p μ)) := by
+  have hc (n : ι) : ⇑((hv n).toLp (v n)) =ᵐ[μ] v n := (hv n).coeFn_toLp
+  have ht : Tendsto (fun n ↦ (hv n).toLp (v n)) l (𝓝 (hu.toLp u)) := by
+    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).2 (h.congr fun n ↦ ?_)
+    exact eLpNorm_congr_ae (((hc n).sub hu.coeFn_toLp).symm)
+  simpa only [Function.comp_def, Lp.eNorm_toLp] using continuous_eNorm.continuousAt.tendsto.comp ht
+
+end MeasureTheory
 
 namespace MeasureTheory.Lp
 

@@ -18,7 +18,13 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 A small measurable perturbation of the Cauchy–Riemann operator on the upper half of a symmetric
 coordinate domain satisfies an `Lᵖ` estimate on smaller half-domains, including at the flat side.
 The target real boundary subspace is the fixed subspace of an isometric conjugation. Conjugation
-reflects the error of the coefficient from multiplication by `I` with the same pointwise bound.
+reflects the error of the coefficient from multiplication by `I` with the same pointwise bound:
+below the axis the reflected coefficient is `-R A(z̄) R`, as in McDuff–Salamon's reflection.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Appendix B.4, equation (B.4.3) and Lemma B.4.6.
 -/
 
 public noncomputable section
@@ -28,42 +34,22 @@ open scoped ComplexConjugate ENNReal NNReal
 
 namespace TauCeti
 
-private theorem restrict_inter_im_nonneg_eq_upperHalf (U : Opens ℂ) :
-    volume.restrict ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) =
-      volume.restrict U.upperHalf := by
-  rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior U),
-    Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
-
-/-- Reflection by a contraction preserves `Lᵖ` membership and at most doubles the norm. -/
-private theorem memLp_twistedReflection_bound {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {U : Opens ℂ} (hU : ∀ z ∈ U, conj z ∈ U)
-    (L : G →L[ℝ] G) (hL : ∀ w, ‖L w‖ ≤ ‖w‖) {g : ℂ → G}
-    (hg : MemLp g p (volume.restrict U.upperHalf)) :
-    MemLp (twistedReflection L g) p (volume.restrict U) ∧
-      eLpNorm (twistedReflection L g) p (volume.restrict U) ≤
-        2 * eLpNorm g p (volume.restrict U.upperHalf) := by
-  have hU' : MapsTo (starRingEnd ℂ) (U : Set ℂ) U := fun _ hz ↦ hU _ hz
-  have hbound := eLpNorm_twistedReflection_le hU' hL hp g
-  rw [restrict_inter_im_nonneg_eq_upperHalf U] at hbound
-  -- Finiteness of the extended norm includes the required a.e. strong measurability.
-  exact ⟨memLp_iff.mpr (hbound.trans_lt (ENNReal.mul_lt_top (by simp) hg.eLpNorm_lt_top)), hbound⟩
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
-/-- The action on derivative fields induced by conjugating both source and target. -/
-private def reflectFDerivL (L : F →L[ℝ] F) : (ℂ →L[ℝ] F) →L[ℝ] ℂ →L[ℝ] F :=
-  (ContinuousLinearMap.compL ℝ ℂ F F L).comp
-    ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))
 
 omit [CompleteSpace F] in
 private theorem norm_reflectFDerivL_le (R : F ≃ₗᵢ[ℝ] F) (D : ℂ →L[ℝ] F) :
     ‖reflectFDerivL R.toContinuousLinearEquiv.toContinuousLinearMap D‖ ≤ ‖D‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-  change ‖R (D (conj z))‖ ≤ ‖D‖ * ‖z‖
+  rw [reflectFDerivL_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
   simpa only [R.norm_map, Complex.norm_conj] using D.le_opNorm (conj z)
 
 /-- Multiplication by the imaginary unit as a real-linear map. -/
 private def mulIL : F →L[ℝ] F := I • ContinuousLinearMap.id ℝ F
+
+omit [CompleteSpace F] in
+@[simp]
+private theorem mulIL_apply (w : F) : mulIL w = I • w := rfl
 
 omit [CompleteSpace F] in
 private theorem reflectedCoefficient_bound (R : F ≃ₗᵢ[ℝ] F)
@@ -75,16 +61,16 @@ private theorem reflectedCoefficient_bound (R : F ≃ₗᵢ[ℝ] F)
       (fun z ↦ A z - mulIL) z) w - I • w‖ ≤ δ * ‖w‖ := by
   let A₀ := crReflectionCoeff R.toContinuousLinearEquiv (fun z ↦ A z - mulIL)
   have heq : ((mulIL (F := F)) + A₀ z) w - I • w = A₀ z w := by
-    rw [add_apply]
-    change I • w + A₀ z w - I • w = A₀ z w
+    rw [add_apply, mulIL_apply]
     abel
   rw [heq]
   dsimp only [A₀]
   rcases lt_trichotomy z.im 0 with hneg | hzero | hpos
   · rw [crReflectionCoeff_apply_of_im_neg hneg, norm_neg]
-    change ‖R ((A (conj z) - mulIL (F := F) : F →L[ℝ] F) (R.symm w))‖ ≤ _
-    rw [R.norm_map, sub_apply]
-    change ‖A (conj z) (R.symm w) - I • R.symm w‖ ≤ _
+    -- The inverse of `R` as a continuous linear equivalence is the inverse isometry.
+    rw [show R.toContinuousLinearEquiv.symm w = R.symm w from rfl]
+    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv, R.norm_map, sub_apply,
+      mulIL_apply]
     have h := hA (conj z) (Opens.mem_upperHalf.2 ⟨hU z hz, by simpa using hneg⟩) (R.symm w)
     simpa only [R.symm.norm_map] using h
   · rw [crReflectionCoeff_of_im_eq_zero hzero, zero_apply, norm_zero]
@@ -116,14 +102,15 @@ private theorem ae_reflectedEquation (R : F ≃ₗᵢ[ℝ] F)
       R.injective ((R.toContinuousLinearEquiv.apply_symm_apply w).trans (hR w).symm)
     have hA' (w : F) : A' z w = -R (A (conj z) (R w)) := by
       dsimp only [A']
-      rw [add_apply, crReflectionCoeff_apply_of_im_neg hzneg, hRinv]
-      change I • w + -R (A (conj z) (R w) - I • R w) = _
+      rw [add_apply, crReflectionCoeff_apply_of_im_neg hzneg, hRinv, mulIL_apply, sub_apply,
+        mulIL_apply]
+      simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv]
       rw [map_sub, hRI, hR]
       abel
     dsimp only [D']
     rw [twistedReflection_of_im_neg hzneg, hA', twistedReflection_of_im_neg hzneg]
-    change R (D (conj z) (conj 1)) + -R (A (conj z) (R (R (D (conj z) (conj I))))) =
-      R (f (conj z))
+    simp only [L, reflectFDerivL_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv]
     rw [map_one, conj_I, map_neg, hR, map_neg, map_neg, neg_neg, ← map_add]
     exact congrArg R (hn ⟨hzU, hzneg⟩)
   · have hA' : A' z = A z := by
@@ -146,8 +133,7 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
       eLpNorm D p (volume.restrict K) ≤
         C * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U)))
     {u f : ℂ → F} {D : ℂ → ℂ →L[ℝ] F} {A : ℂ → F →L[ℝ] F}
-    (hu : MemLp u p (volume.restrict U.upperHalf)) (hf : MemLp f p (volume.restrict U.upperHalf))
-    (hDp : MemLp D p (volume.restrict U.upperHalf))
+    (hu : MemLp u p (volume.restrict U.upperHalf)) (hDp : MemLp D p (volume.restrict U.upperHalf))
     (hA : AEStronglyMeasurable A (volume.restrict U.upperHalf))
     (hAδ : ∀ z ∈ U.upperHalf, ∀ w, ‖A z w - I • w‖ ≤ δ * ‖w‖)
     (heq : ∀ᵐ z ∂volume.restrict U.upperHalf, D z 1 + A z (D z I) = f z)
@@ -161,13 +147,17 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
   let A' : ℂ → F →L[ℝ] F := fun z ↦
     mulIL + crReflectionCoeff R.toContinuousLinearEquiv (fun z ↦ A z - mulIL) z
   have hL (w : F) : ‖L w‖ ≤ ‖w‖ := le_of_eq (R.norm_map w)
-  have hLp := memLp_twistedReflection_bound hp hU L hL hu
-  have hfLp := memLp_twistedReflection_bound hp hU L hL hf
-  have hDLp := memLp_twistedReflection_bound hp hU (reflectFDerivL L) (norm_reflectFDerivL_le R) hDp
+  have hU' : MapsTo (starRingEnd ℂ) (U : Set ℂ) U := fun _ hz ↦ hU _ hz
+  have hμ := restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf U
+  have hbound (g : ℂ → F) : eLpNorm (twistedReflection L g) p (volume.restrict U) ≤
+      2 * eLpNorm g p (volume.restrict U.upperHalf) := by
+    simpa only [hμ] using eLpNorm_twistedReflection_le hU' hL hp g
+  have hLp := (hμ ▸ hu).twistedReflection hU' hL hp
+  have hDLp := (hμ ▸ hDp).twistedReflection hU' (norm_reflectFDerivL_le R) hp
   have hm : AEStronglyMeasurable A' (volume.restrict U) := by
     have hc : AEStronglyMeasurable (fun z ↦ A z - mulIL)
         (volume.restrict ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im})) := by
-      rw [restrict_inter_im_nonneg_eq_upperHalf U]
+      rw [hμ]
       exact hA.sub (aestronglyMeasurable_const (b := (mulIL : F →L[ℝ] F)))
     simp only [A', crReflectionCoeff_def]
     exact aestronglyMeasurable_const.add (hc.twistedReflection hU _)
@@ -180,14 +170,14 @@ private theorem halfDiscEstimate {p : ℝ≥0∞} (hp : 1 ≤ p) {δ C : ℝ≥0
       eLpNorm_mono_measure _ (Measure.restrict_mono_set _ inter_subset_left)
     _ ≤ C * (eLpNorm (twistedReflection L f) p (volume.restrict U) +
         eLpNorm (twistedReflection L u) p (volume.restrict U)) :=
-      hC _ _ _ _ hD hLp.1 hDLp.1 hm (fun z hz w ↦ reflectedCoefficient_bound R hU hAδ hz w)
+      hC _ _ _ _ hD hLp hDLp hm (fun z hz w ↦ reflectedCoefficient_bound R hU hAδ hz w)
         (ae_reflectedEquation R hR hRI hU heq)
     _ ≤ _ := by
       push_cast
       rw [mul_comm (2 : ℝ≥0∞) (C : ℝ≥0∞), mul_assoc, mul_add (2 : ℝ≥0∞)]
       gcongr
-      · exact hfLp.2
-      · exact hLp.2
+      · exact hbound f
+      · exact hbound u
 
 /-- A weak derivative of the twisted reflection gives the perturbation estimate on the upper
 half of a symmetric domain. The reflected derivative is obtained by conjugating its input and
@@ -200,9 +190,8 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0
         ∀ (u f : ℂ → F) (D : ℂ → ℂ →L[ℝ] F) (A : ℂ → F →L[ℝ] F),
         (let L := R.toContinuousLinearEquiv.toContinuousLinearMap
          HasWeakFDerivOn volume U (twistedReflection L u)
-           (twistedReflection ((ContinuousLinearMap.compL ℝ ℂ F F L).comp
-             ((ContinuousLinearMap.compL ℝ ℂ ℂ F).flip (conjCLE : ℂ →L[ℝ] ℂ))) D)) →
-        MemLp u p (volume.restrict U.upperHalf) → MemLp f p (volume.restrict U.upperHalf) →
+           (twistedReflection (reflectFDerivL L) D)) →
+        MemLp u p (volume.restrict U.upperHalf) →
         MemLp D p (volume.restrict U.upperHalf) →
         AEStronglyMeasurable A (volume.restrict U.upperHalf) →
         (∀ z ∈ U.upperHalf, ∀ w, ‖A z w - I • w‖ ≤ δ * ‖w‖) →
@@ -210,18 +199,19 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection {p : ℝ≥0
         eLpNorm D p (volume.restrict (K ∩ {z : ℂ | 0 < z.im})) ≤
           C * (eLpNorm f p (volume.restrict U.upperHalf) +
             eLpNorm u p (volume.restrict U.upperHalf)) := by
-  obtain ⟨δ, hδ, hEstimate⟩ := exists_eLpNorm_weakFDeriv_le_of_near_I_smul (F := F) hp hp_top
+  obtain ⟨δ, hδ, hEstimate⟩ :=
+    exists_eLpNorm_weakFDeriv_le_of_norm_sub_I_smul_le (F := F) hp hp_top
   refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
   obtain ⟨C, hC⟩ := hEstimate hK hKU
-  exact ⟨2 * C, fun R hR hRI u f D A hD hu hf hDp hA hAδ heq ↦
-    halfDiscEstimate hp.le R hR hRI hU hK.measurableSet hC hu hf hDp hA hAδ heq hD⟩
+  exact ⟨2 * C, fun R hR hRI u f D A hD hu hDp hA hAδ heq ↦
+    halfDiscEstimate hp.le R hR hRI hU hK.measurableSet hC hu hDp hA hAδ heq hD⟩
 
 /-- Estimate on the upper half of a symmetric domain for the strong Sobolev equation
 `∂ₛu + A ∂ₜu = f`. The larger half-domain includes continuous boundary values in the fixed
-real subspace of the target conjugation. The coefficient is specified only on the open half,
-and may have any bounded perturbation value near the flat side. Taking the larger domain to
+real subspace of the target conjugation. The coefficient is constrained only on the open upper
+half; its values on the real axis are irrelevant. Taking the larger domain to
 be a disc centred on the real axis gives the estimate on a smaller half-disc. -/
-theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p)
+theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_norm_sub_I_smul_le {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ ∞) :
     ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃U : Opens ℂ⦄ ⦃K : Set ℂ⦄, (∀ z ∈ U, conj z ∈ U) →
       IsCompact K → K ⊆ U → ∃ C : ℝ≥0,
@@ -230,7 +220,7 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_near_I_smul {p : ℝ≥0∞} (
         HasWeakFDerivOn volume U.upperHalf u D →
         ContinuousOn u ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) →
         (∀ x : ℝ, (x : ℂ) ∈ U → R (u x) = u x) →
-        MemLp u p (volume.restrict U.upperHalf) → MemLp f p (volume.restrict U.upperHalf) →
+        MemLp u p (volume.restrict U.upperHalf) →
         MemLp D p (volume.restrict U.upperHalf) →
         AEStronglyMeasurable A (volume.restrict U.upperHalf) →
         (∀ z ∈ U.upperHalf, ∀ w, ‖A z w - I • w‖ ≤ δ * ‖w‖) →
@@ -242,16 +232,14 @@ theorem exists_eLpNorm_weakFDeriv_upperHalf_le_of_near_I_smul {p : ℝ≥0∞} (
     exists_eLpNorm_weakFDeriv_upperHalf_le_of_twistedReflection (F := F) hp hp_top
   refine ⟨δ, hδ, fun U K hU hK hKU ↦ ?_⟩
   obtain ⟨C, hC⟩ := hEstimate hU hK hKU
-  refine ⟨C, fun R hR hRI u f D A hD hc hfix hu hf hDp hA hAδ heq ↦ ?_⟩
-  refine hC R hR hRI u f D A ?_ hu hf hDp hA hAδ heq
-  have hμ : volume.restrict ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) =
-      volume.restrict U.upperHalf := by
-    rw [Measure.restrict_congr_set (inter_setOf_im_nonneg_ae_eq_interior U),
-      Opens.interior_inter_setOf_im_nonneg_eq_upperHalf]
+  refine ⟨C, fun R hR hRI u f D A hD hc hfix hu hDp hA hAδ heq ↦ ?_⟩
+  refine hC R hR hRI u f D A ?_ hu hDp hA hAδ heq
+  have hμ := restrict_inter_setOf_im_nonneg_eq_restrict_upperHalf U
   have hD₁ : MemLpLoc 1 ((U : Set ℂ) ∩ {z : ℂ | 0 ≤ z.im}) D := by
     apply MemLpLoc.mono_exponent (p := p) _ hp.le
     exact MemLp.memLpLoc (hμ ▸ hDp)
   rw [← Opens.interior_inter_setOf_im_nonneg_eq_upperHalf] at hD
+  simp only [reflectFDerivL_def]
   exact hD.twistedReflection (fun z hz _ ↦ hU z hz)
     R.toContinuousLinearEquiv.toContinuousLinearMap hc hfix hD₁
 
