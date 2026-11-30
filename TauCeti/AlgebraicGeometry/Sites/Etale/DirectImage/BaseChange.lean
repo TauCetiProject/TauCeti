@@ -21,7 +21,11 @@ natural base-change map on sheaves.
 For a Cartesian square whose base change arrow is étale, inverse image along the étale arrows is
 restriction along postcomposition, and the base-change map is that restriction applied to the
 site-level comparison `smallEtaleBaseChangeCompMapIso`
-(`smallEtalePushforwardBaseChangeMap_eq_of_isPullback`). In particular it is an isomorphism
+(`smallEtalePushforwardBaseChangeMap_eq_of_isPullback`). The same identifications give an
+isomorphism between the two composites without any adjointness hypotheses
+(`smallEtalePushforwardCompPullbackIsoOfIsPullback`), whose forward map is the base-change map
+whenever the latter is defined (`smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq`). In
+particular the base-change map is an isomorphism
 (`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
 
 See [Stacks Project, Section 7.45](https://stacks.math.columbia.edu/tag/06UM) and
@@ -108,6 +112,62 @@ section Etale
 
 variable {X' X Y' Y : Scheme.{u}} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {j : Y' ⟶ Y} {p : X ⟶ Y}
 
+/-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` and `g'` étale, inverse image after direct
+image is direct image after inverse image: inverse image along `j` and `g'` is restriction along
+postcomposition (`smallEtalePullbackIsoMapPushforward`), and the two restrictions agree by the
+site-level comparison `smallEtaleBaseChangeCompMapIso sq`. Unlike
+`smallEtalePushforwardBaseChangeMap`, this requires no left adjoints of the direct images. -/
+def smallEtalePushforwardCompPullbackIsoOfIsPullback (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (A : Type*) [Category* A] :
+    p.smallEtalePushforward A ⋙ j.smallEtalePullback A ≅
+      g'.smallEtalePullback A ⋙ f'.smallEtalePushforward A :=
+  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+    (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+  Functor.isoWhiskerLeft _ (j.smallEtalePullbackIsoMapPushforward A) ≪≫
+    (Functor.sheafPushforwardContinuousIso (smallEtaleBaseChangeCompMapIso sq) A
+      (smallEtaleTopology Y') (smallEtaleTopology X)).symm ≪≫
+    Functor.isoWhiskerRight (g'.smallEtalePullbackIsoMapPushforward A).symm
+      (f'.smallEtalePushforward A)
+
+/-- The forward map of `smallEtalePushforwardCompPullbackIsoOfIsPullback`: identify inverse image
+along `j` with restriction, restrict along the site-level comparison
+`smallEtaleBaseChangeCompMapIso sq`, and identify restriction along `g'` with inverse image. -/
+theorem smallEtalePushforwardCompPullbackIsoOfIsPullback_hom (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (A : Type*) [Category* A] :
+    letI := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+      (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+    letI := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+      (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+    (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).hom =
+      Functor.whiskerLeft (p.smallEtalePushforward A)
+          (j.smallEtalePullbackIsoMapPushforward A).hom ≫
+        Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
+          (smallEtaleTopology Y') (smallEtaleTopology X) ≫
+        Functor.whiskerRight (g'.smallEtalePullbackIsoMapPushforward A).inv
+          (f'.smallEtalePushforward A) := by
+  unfold smallEtalePushforwardCompPullbackIsoOfIsPullback
+  rfl
+
+/-- The inverse map of `smallEtalePushforwardCompPullbackIsoOfIsPullback`, the reverse of the
+composite in `smallEtalePushforwardCompPullbackIsoOfIsPullback_hom`. -/
+theorem smallEtalePushforwardCompPullbackIsoOfIsPullback_inv (sq : IsPullback f' g' j p) [Etale j]
+    [Etale g'] (A : Type*) [Category* A] :
+    letI := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+      (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+    letI := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+      (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+    (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).inv =
+      Functor.whiskerRight (g'.smallEtalePullbackIsoMapPushforward A).hom
+          (f'.smallEtalePushforward A) ≫
+        Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).inv A
+          (smallEtaleTopology Y') (smallEtaleTopology X) ≫
+        Functor.whiskerLeft (p.smallEtalePushforward A)
+          (j.smallEtalePullbackIsoMapPushforward A).inv := by
+  unfold smallEtalePushforwardCompPullbackIsoOfIsPullback
+  exact Category.assoc _ _ _
+
 /-- For a Cartesian square `f' ≫ j = g' ≫ p` with `j` and `g'` étale, inverse image along `j`
 and `g'` is restriction along postcomposition (`smallEtalePullbackIsoMapPushforward`). Under these
 identifications the base-change map is restriction along the site-level comparison
@@ -180,6 +240,33 @@ theorem smallEtalePushforwardBaseChangeMap_eq_of_isPullback (sq : IsPullback f' 
       (j.smallEtaleMapBaseChangeAdj.sheafPushforwardContinuous
         (smallEtaleTopology Y') (smallEtaleTopology Y)) α).symm
 
+/-- When the direct images along `p` and `f'` admit left adjoints, the adjoint-free isomorphism
+`smallEtalePushforwardCompPullbackIsoOfIsPullback` is the canonical base-change map
+`smallEtalePushforwardBaseChangeMap`. -/
+theorem smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq (sq : IsPullback f' g' j p)
+    [Etale j] [Etale g'] (A : Type*) [Category* A]
+    [(p.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePushforwardCompPullbackIsoOfIsPullback sq A).hom =
+      p.smallEtalePushforwardBaseChangeMap j f' g' A sq.w := by
+  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
+    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
+  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
+    (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
+  -- The two composition isomorphisms of sheaf pushforwards are identities.
+  have hα : (Functor.sheafPushforwardContinuousComp j.smallEtaleMap p.smallEtaleBaseChange A
+        (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)).hom ≫
+      Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
+        (smallEtaleTopology Y') (smallEtaleTopology X) ≫
+      (Functor.sheafPushforwardContinuousComp f'.smallEtaleBaseChange g'.smallEtaleMap A
+        (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)).inv =
+      Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom A
+        (smallEtaleTopology Y') (smallEtaleTopology X) :=
+    (Category.id_comp _).trans (Category.comp_id _)
+  rw [smallEtalePushforwardBaseChangeMap_eq_of_isPullback sq A, hα,
+    smallEtalePushforwardCompPullbackIsoOfIsPullback_hom]
+  -- `TwoSquare.whiskerLeft` and `TwoSquare.whiskerRight` unfold to this same composite.
+  rfl
+
 /-- For an étale base change `j` of any morphism of schemes `p`, the canonical small étale
 direct-image base-change map of a Cartesian square is an isomorphism. The direct images along `p`
 and along its base change `f'` must admit left adjoints for sheaves valued in `A`, so that the
@@ -193,16 +280,7 @@ theorem isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (sq : IsPullback 
     haveI : Etale g' := MorphismProperty.of_isPullback sq ‹_›
     IsIso (p.smallEtalePushforwardBaseChangeMap j f' g' A sq.w) := by
   have : Etale g' := MorphismProperty.of_isPullback sq ‹_›
-  have := Functor.isContinuous_comp f'.smallEtaleBaseChange g'.smallEtaleMap
-    (smallEtaleTopology Y') (smallEtaleTopology X') (smallEtaleTopology X)
-  have := Functor.isContinuous_comp j.smallEtaleMap p.smallEtaleBaseChange
-    (smallEtaleTopology Y') (smallEtaleTopology Y) (smallEtaleTopology X)
-  rw [smallEtalePushforwardBaseChangeMap_eq_of_isPullback sq A]
-  have : IsIso (Functor.sheafPushforwardContinuousNatTrans (smallEtaleBaseChangeCompMapIso sq).hom
-      A (smallEtaleTopology Y') (smallEtaleTopology X)) :=
-    (Functor.sheafPushforwardContinuousIso (smallEtaleBaseChangeCompMapIso sq).symm A
-      (smallEtaleTopology Y') (smallEtaleTopology X)).isIso_hom
-  dsimp only [TwoSquare.whiskerLeft, TwoSquare.whiskerRight]
+  rw [← smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq sq A]
   infer_instance
 
 end Etale
