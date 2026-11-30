@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Dual.Submodule
 
 /-!
 # Duals of lattices for a sesquilinear form
@@ -36,7 +37,8 @@ taken for lattices on which the form need not be integral.
 The route goes through linear forms. The vector `x` gives the `K`-linear form `B x`, and
 `x ↦ B x` is a `σ`-semilinear bijection of `V` onto its dual space
 (`LinearMap.exists_eq_of_separatingRight`). Every `R`-linear form on a full lattice `L` extends
-uniquely to a `K`-linear form on `V`, so `L^∨` is identified with the forms mapping `L` into `R`
+uniquely to a `K`-linear form on `V` (`Submodule.exists_dual_apply_eq_algebraMap`), so `L^∨` is
+identified with the forms mapping `L` into `R`
 (`LinearMap.exists_mem_dualSubmodule_apply_eq`). A vector `y` with `B x y ∈ R` for all `x ∈ L^∨`
 therefore evaluates every `R`-linear form on `L` into `R`, and reflexivity of the finite projective
 module `L` (every finitely generated torsion-free module over a Dedekind domain is projective)
@@ -151,32 +153,11 @@ theorem exists_mem_dualSubmodule_apply_eq (hσs : Function.Surjective σ) (hB : 
     (L : Submodule R V) [L.IsFullLattice K] (f : L →ₗ[R] R) :
     ∃ x ∈ B.dualSubmodule hσ L, ∀ y : L, B x y = algebraMap R K (f y) := by
   have := Module.Finite.of_isFullLattice (A := K) L
-  have := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R)
-    (Submodule.IsFullLattice.span_eq_top (A := K))
-  let fK : Dual K V :=
-    IsLocalizedModule.mapExtendScalars (nonZeroDivisors R) L.subtype (Algebra.linearMap R K) K f
-  have hfK (y : L) : fK y = algebraMap R K (f y) :=
-    IsLocalizedModule.map_apply (nonZeroDivisors R) L.subtype (Algebra.linearMap R K) f y
+  obtain ⟨fK, hfK⟩ := L.exists_dual_apply_eq_algebraMap K (nonZeroDivisors R) f
   obtain ⟨x, hx⟩ := exists_eq_of_separatingRight B hσs hB fK
   refine ⟨x, mem_dualSubmodule.2 fun y hy ↦ ?_, fun y ↦ by rw [hx, hfK]⟩
   rw [hx, show y = ((⟨y, hy⟩ : L) : V) from rfl, hfK]
   exact Submodule.mem_one.2 ⟨_, rfl⟩
-
-/-- **Integral forms separate vectors.** If every `K`-linear form taking values in `R` on a
-finitely generated `R`-submodule `L` vanishes at `v`, then `v = 0`: clearing denominators makes any
-form integral on `L` after multiplication by a nonzero scalar. -/
-theorem eq_zero_of_forall_dual_apply_eq_zero {L : Submodule R V} (hL : L.FG)
-    {v : V} (h : ∀ F : Dual K V, (∀ y ∈ L, F y ∈ (1 : Submodule R K)) → F v = 0) : v = 0 := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
-  refine (Module.forall_dual_apply_eq_zero_iff K v).1 fun F ↦ ?_
-  obtain ⟨c, hc, hcL⟩ := (hL.map (F.restrictScalars R)).exists_smul_mem_of_le_span (F := K)
-    (nonZeroDivisors R) (M := 1) fun x _ ↦ by
-      simpa using Submodule.smul_mem _ x
-        (Submodule.subset_span (Submodule.mem_one.2 ⟨(1 : R), map_one (algebraMap R K)⟩))
-  have := h (algebraMap R K c • F) fun y hy ↦ by
-    simpa [Algebra.smul_def] using hcL _ (Submodule.mem_map_of_mem hy)
-  rw [LinearMap.smul_apply, smul_eq_mul] at this
-  exact (mul_eq_zero.1 this).resolve_left (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hc)
 
 end Lattice
 
@@ -326,11 +307,13 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
     LinearMap.congr_fun ((Module.evalEquiv R L).apply_symm_apply ev) g
   -- `y - l` is killed by every linear form, hence is zero
   have hzero : y - l = 0 := by
-    refine eq_zero_of_forall_dual_apply_eq_zero (K := K) (Submodule.IsLattice.fg (A := K) L)
-      fun F hF ↦ ?_
+    by_contra hne
+    obtain ⟨F, hF, hFv⟩ := (Submodule.IsLattice.fg (A := K) L).exists_dual_ne_zero K
+      (nonZeroDivisors R) hne
+    refine hFv ?_
     let G : L →ₗ[R] K := F.restrictScalars R ∘ₗ L.subtype
     let g := G.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
-      fun v ↦ Submodule.mem_one.1 (hF v v.property)
+      fun v ↦ hF v v.property
     have hgF : ext g = F := LinearMap.ext_on hspan fun v hv ↦ by
       rw [show v = ((⟨v, hv⟩ : L) : V) from rfl, hext]
       exact LinearMap.congr_fun (G.comp_codLift (Algebra.linearMap R K) _ _) ⟨v, hv⟩
