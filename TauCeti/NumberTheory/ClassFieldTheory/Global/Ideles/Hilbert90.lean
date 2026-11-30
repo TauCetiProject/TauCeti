@@ -121,20 +121,6 @@ private theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_of_prod_eq_on
   simpa only [map_div, toFiniteIdele_smul, IdeleGroup.toFiniteIdele_ofFiniteIdele] using
     congrArg (IdeleGroup.toFiniteIdele (𝓞 L) L) hy
 
-/-- The twisted norm product of a finite idele over `Finset.range (orderOf σ)` equals `1` in the
-finite idele group iff the corresponding product equals `1` in the finite adele ring. -/
-private theorem prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff {K L : Type*}
-    [Field K] [Field L] [NumberField L] [Algebra K L] (σ : L ≃ₐ[K] L)
-    (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-    ∏ i ∈ Finset.range (orderOf σ),
-        Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
-          FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = 1 ↔
-      ∏ i ∈ Finset.range (orderOf σ.toRingEquiv),
-        finiteAdeleEquiv L L (σ.toRingEquiv ^ i) (x : FiniteAdeleRing (𝓞 L) L) = 1 := by
-  rw [Units.ext_iff, Units.coe_prod, Units.val_one]
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
-    AlgEquiv.toRingEquiv_pow, AlgEquiv.orderOf_toRingEquiv]
-
 end TauCeti.GlobalNumberFields
 
 namespace RingEquiv
@@ -224,22 +210,6 @@ namespace AlgEquiv
 
 open TauCeti.GlobalNumberFields
 
-/-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
-of `σ`. -/
-private theorem units_map_finiteAdeleGaloisAction_pow {K L : Type*} [Field K] [Field L]
-    [NumberField L] [Algebra K L] (σ : L ≃ₐ[K] L) (i : ℕ) (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-    Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
-        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z =
-      (Units.map (finiteAdeleGaloisAction K L σ :
-        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))^[i] z := by
-  apply Units.ext
-  have hsc : Function.Semiconj Units.val
-      (Units.map (finiteAdeleGaloisAction K L σ :
-        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))
-      (finiteAdeleGaloisAction K L σ) :=
-    fun u ↦ by simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
-
 /-- **Cyclic Hilbert's Theorem 90 on bundled finite ideles.** For any algebra automorphism
 `σ : L ≃ₐ[K] L` of a number field `L`, a finite idele `x` is of the form `y / σ(y)` if and only if
 its twisted norm product over `Finset.range (orderOf σ)` is `1`. -/
@@ -277,6 +247,6 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff {K L : Type*} 
   rw [g.exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_orderOf,
     Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two K L hg,
     Finset.prod_range_succ, Finset.prod_range_one, pow_one,
-    AlgEquiv.units_map_finiteAdeleGaloisAction_pow, Function.iterate_zero_apply]
+    units_map_finiteAdeleGaloisAction_pow, Function.iterate_zero_apply]
 
 end TauCeti.GlobalNumberFields
