@@ -268,7 +268,7 @@ theorem hamiltonianVectorField_coverForm_im :
       fun y ↦ ((I * exp (-y.1), 0) : TangentSpace 𝓘(ℝ, ℂ × ℂ) y) := by
   rw [im_eq_inner, hamiltonianVectorField_coverForm_inner]
 
-/-- The lifts of `p₁` and `p₂` Poisson-commute, so they satisfy the hypotheses of
+/-- The lifts of `p₁` and `p₂` Poisson-commute, so they satisfy the first-integral hypothesis of
 `TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm`. -/
 theorem isFirstIntegral_coverForm_re_im :
     coverForm.IsFirstIntegral (fun y ↦ y.2.re) (fun y ↦ y.2.im) := by
