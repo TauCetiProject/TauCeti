@@ -172,8 +172,7 @@ private theorem contMDiff_totalSpaceMap_cotangentDetChangeBasisIso_hom
     (cotangentDetChangeBasisIso I b₁ b₂ M).hom T (fun x ↦ by
       ext u : 1; apply (FiniteRankBundleCore.detScalarEquiv (cotangentCore I b₂ M)).injective
       rw [detScalarEquiv_fiberMap_cotangentDetChangeBasisIso_hom]; simp [T]) fun i j x hi hj ↦ ?_
-  rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_det,
-    baseSet_cotangentCore] at hi hj
+  rw [FiniteRankBundleCore.baseSet_det, baseSet_cotangentCore] at hi hj
   rw [coordChange_cotangentCore_det b₁ hi hj, coordChange_cotangentCore_det b₂ hi hj]
   simp [ContinuousLinearMap.smul_comp]
 
@@ -258,8 +257,11 @@ theorem coordChange_canonicalCore (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) {x�
     (canonicalCore I b M).core.coordChange x₀ x₁ x =
       LinearMap.det (tangentCoordChange I x₁ x₀ x : E →ₗ[𝕜] E) •
         ContinuousLinearMap.id 𝕜 (Fin (canonicalCore I b M).rank → 𝕜) := by
-  refine (FiniteRankBundleCore.coordChange_ofLinearEquiv b.canonicalModelCoords
-    (CanonicalBundle I M) x₀ x₁ x).trans ?_
+  suffices h : (FiniteRankBundleCore.ofLinearEquiv b.canonicalModelCoords
+      (CanonicalBundle I M)).core.coordChange x₀ x₁ x =
+      LinearMap.det (tangentCoordChange I x₁ x₀ x : E →ₗ[𝕜] E) •
+        ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜) from h
+  rw [FiniteRankBundleCore.coordChange_ofLinearEquiv]
   ext (u : Fin 1 → 𝕜) (i : Fin 1)
   have hb₀ : x ∈ (trivializationAt (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)
       (CanonicalBundle I M) x₀).baseSet := by simpa using hx₀
@@ -270,13 +272,12 @@ theorem coordChange_canonicalCore (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) {x�
     Trivialization.apply_mk_symm _ hb₀, Basis.canonicalModelCoords_symm_apply]
   obtain rfl : i = 0 := Subsingleton.elim i 0
   simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, b.continuousDet_apply, b.det_self,
-    mul_one]; rfl
+    mul_one, smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply]
 
 private theorem baseSet_cotangentCore_det_eq_canonicalCore
     (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) (x₀ : M) :
     (cotangentCore I b M).det.core.baseSet x₀ = (canonicalCore I b M).core.baseSet x₀ := by
-  rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_det,
-    baseSet_cotangentCore, baseSet_canonicalCore]
+  rw [FiniteRankBundleCore.baseSet_det, baseSet_cotangentCore, baseSet_canonicalCore]
 private noncomputable def cotangentDetCanonicalCoords (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) :
     (Fin (cotangentCore I b M).det.rank → 𝕜) ≃L[𝕜] (Fin (canonicalCore I b M).rank → 𝕜) :=
   (FiniteRankBundleCore.detScalarEquiv (cotangentCore I b M)).trans
@@ -293,8 +294,7 @@ private theorem coordChange_comp_cotangentDetCanonicalCore
         ((cotangentCore I b M).det.core.coordChange x₀ x₁ x)) =
       ((canonicalCore I b M).core.coordChange x₀ x₁ x).comp
         (cotangentDetCanonicalCoords (I := I) (M := M) b).toContinuousLinearMap := by
-  rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_det,
-    baseSet_cotangentCore] at hx₀ hx₁
+  rw [FiniteRankBundleCore.baseSet_det, baseSet_cotangentCore] at hx₀ hx₁
   let e := cotangentDetCanonicalCoords (I := I) (M := M) b; ext u : 1
   exact (congrArg e (DFunLike.congr_fun (coordChange_cotangentCore_det b hx₀ hx₁) u)).trans <|
     (e.map_smul _ u).trans (DFunLike.congr_fun (coordChange_canonicalCore b hx₀ hx₁) (e u)).symm
@@ -573,6 +573,29 @@ noncomputable def cotangentDetBundleCanonicalEquiv (x : M) :
 
 variable {I M}
 
+private theorem cotangentDetBundleCanonicalEquiv_apply (x : M)
+    (a : DetBundle 𝕜 (E →L[𝕜] 𝕜) (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x) :
+    cotangentDetBundleCanonicalEquiv I M x a = cotangentDetBundleCanonicalLinearEquiv I M x a := rfl
+
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] in
+private theorem canonicalBundle_equivAt_symm_apply (x : M)
+    (η : E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (w : Fin (finrank 𝕜 E) → TangentSpace I x) :
+    (VectorBundle.continuousLinearEquivAt 𝕜 (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)
+      (CanonicalBundle I M) x).symm η w =
+      η (fun j ↦ (trivializationAt E (TangentSpace I) x).continuousLinearEquivAt
+        𝕜 x (mem_baseSet_trivializationAt E (TangentSpace I) x) (w j)) := by
+  let eT : TangentSpace I x ≃L[𝕜] E :=
+    (trivializationAt E (TangentSpace I) x).continuousLinearEquivAt
+      𝕜 x (mem_baseSet_trivializationAt E (TangentSpace I) x)
+  let eK := VectorBundle.continuousLinearEquivAt 𝕜 (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)
+    (CanonicalBundle I M) x
+  have htriv := (CanonicalBundle.trivializationAt_apply_snd_basis x (eK.symm η)
+    (fun j ↦ eT (w j))).symm
+  have hsymm : (fun j ↦ (trivializationAt E (TangentSpace I) x).symmL 𝕜 x (eT (w j))) = w := by
+    ext j; rw [Trivialization.symmL_apply _ (mem_baseSet_trivializationAt E (TangentSpace I) x)]
+    exact eT.symm_apply_apply (w j)
+  rw [hsymm] at htriv; exact htriv.trans (congrArg (· (fun j ↦ eT (w j))) (eK.apply_symm_apply η))
+
 /-- On `p₁ ∧ ⋯ ∧ pₙ`, `cotangentDetBundleCanonicalEquiv` evaluates on `v` as `det (pᵢ(vⱼ))`. -/
 theorem cotangentDetBundleCanonicalEquiv_ιMulti (x : M)
     (p : Fin (finrank 𝕜 (E →L[𝕜] 𝕜)) → (TangentSpace I x →L[𝕜] 𝕜))
@@ -584,24 +607,13 @@ theorem cotangentDetBundleCanonicalEquiv_ιMulti (x : M)
   let eT : TangentSpace I x ≃L[𝕜] E :=
     (trivializationAt E (TangentSpace I) x).continuousLinearEquivAt
       𝕜 x (mem_baseSet_trivializationAt E (TangentSpace I) x)
-  let eK := VectorBundle.continuousLinearEquivAt 𝕜 (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)
-    (CanonicalBundle I M) x
-  have heK : ∀ (η : E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (w : Fin (finrank 𝕜 E) → TangentSpace I x),
-      eK.symm η w = η (fun j ↦ eT (w j)) := fun η w ↦ by
-    have htriv := (CanonicalBundle.trivializationAt_apply_snd_basis x (eK.symm η)
-      (fun j ↦ eT (w j))).symm
-    have hsymm : (fun j ↦ (trivializationAt E (TangentSpace I) x).symmL 𝕜 x (eT (w j))) = w := by
-      ext j; rw [Trivialization.symmL_apply _ (mem_baseSet_trivializationAt E (TangentSpace I) x)]
-      exact eT.symm_apply_apply (w j)
-    rw [hsymm] at htriv; exact htriv.trans (congrArg (· (fun j ↦ eT (w j))) (eK.apply_symm_apply η))
-  change cotangentDetBundleCanonicalLinearEquiv I M x _ v = _
-  rw [cotangentDetBundleCanonicalLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.apply_symm_apply, exteriorPower.ofEq_ιMulti ContinuousLinearMap.dual_finrank_eq,
-    LinearEquiv.exteriorPower_apply_ιMulti]
-  change eK.symm _ v = _
-  rw [heK, exteriorPower.continuousAlternatingMapLinearEquiv_symm_apply,
-    exteriorPower.pairingDualEquiv_ιMulti_ιMulti, ← Matrix.det_transpose]
+  simp only [cotangentDetBundleCanonicalEquiv_apply, cotangentDetBundleCanonicalLinearEquiv,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+    exteriorPower.ofEq_ιMulti ContinuousLinearMap.dual_finrank_eq,
+    LinearEquiv.exteriorPower_apply_ιMulti, canonicalBundle_equivAt_symm_apply,
+    exteriorPower.continuousAlternatingMapLinearEquiv_symm_apply,
+    exteriorPower.pairingDualEquiv_ιMulti_ιMulti]
+  rw [← Matrix.det_transpose]
   congr 1; ext i j
   dsimp only [Matrix.transpose_apply, Matrix.of_apply, Function.comp_apply]
   rw [LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
@@ -643,7 +655,9 @@ theorem cotangentDetBundleCanonicalEquiv_ofLinearEquivDetFiberEquiv
           (mem_baseSet_trivializationAt E (TangentSpace I) x),
           Basis.dualCoords_equivFunL_symm_apply]
       simp [Pi.single_apply, Matrix.one_apply, eq_comm]
-    rw [hmat, Matrix.det_one, mul_one]; rfl
+    rw [hmat, Matrix.det_one, mul_one]
+    dsimp only [V, cotangentCore]
+    rfl
   refine (CanonicalBundle.eq_smul_coordForm (b := b) (mem_chart_source H x) _).trans ?_
   rw [CanonicalBundle.trivializationAt_apply_snd_basis, heval,
     ← cotangentDetCanonicalFiberEquiv_apply b x u]
@@ -655,12 +669,8 @@ canonical line bundle.** Basis-independent `C^k` diffeomorphism from cotangent `
 noncomputable def cotangentDetBundleCanonicalDiffeomorph (k : ℕ∞ω) :
     TotalSpace 𝕜 (DetBundle 𝕜 (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜)) ≃ₘ^k⟮
       I.prod 𝓘(𝕜, 𝕜), I.prod 𝓘(𝕜, E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)⟯
-        TotalSpace (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M) where
-  toFun p := ⟨p.proj, cotangentDetBundleCanonicalEquiv I M p.proj p.snd⟩
-  invFun p := ⟨p.proj, (cotangentDetBundleCanonicalEquiv I M p.proj).symm p.snd⟩
-  left_inv p := by simp
-  right_inv p := by simp
-  contMDiff_toFun := by
+        TotalSpace (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M) :=
+  bundleDiffeomorph (cotangentDetBundleCanonicalEquiv I M) <| by
     let b := Module.finBasis 𝕜 E; let V : M → Type _ := fun x ↦ TangentSpace I x →L[𝕜] 𝕜
     let d := DetBundle.ofLinearEquivDetDiffeomorph V b.equivFunL.dualCoords I k
     let c := cotangentDetCanonicalDiffeomorph I b M k
@@ -674,26 +684,16 @@ noncomputable def cotangentDetBundleCanonicalDiffeomorph (k : ℕ∞ω) :
         (congrArg (cotangentDetBundleCanonicalEquiv I M x)
           ((DetBundle.ofLinearEquivDetFiberEquiv V b.equivFunL.dualCoords x).apply_symm_apply
             w))).symm).trans h₁.symm
-  contMDiff_invFun := by
-    let b := Module.finBasis 𝕜 E; let V : M → Type _ := fun x ↦ TangentSpace I x →L[𝕜] 𝕜
-    let d := DetBundle.ofLinearEquivDetDiffeomorph V b.equivFunL.dualCoords I k
-    let c := cotangentDetCanonicalDiffeomorph I b M k
-    refine (c.symm.trans d).contMDiff.congr fun ⟨x, η⟩ ↦ ?_
-    have h₁ : d (c.symm ⟨x, η⟩) = ⟨x, DetBundle.ofLinearEquivDetFiberEquiv V b.equivFunL.dualCoords
-        x ((cotangentDetCanonicalFiberEquiv I b M x).symm η)⟩ :=
-      (congrArg d (cotangentDetCanonicalDiffeomorph_symm_apply b k ⟨x, η⟩)).trans
-        (DetBundle.ofLinearEquivDetDiffeomorph_apply _ _ _)
-    exact (congrArg (TotalSpace.mk' 𝕜 x) ((cotangentDetBundleCanonicalEquiv I M x).symm_apply_eq.mpr
-      ((cotangentDetBundleCanonicalEquiv_ofLinearEquivDetFiberEquiv b x _).trans
-        ((cotangentDetCanonicalFiberEquiv I b M x).apply_symm_apply η)).symm)).trans h₁.symm
 
 @[simp] theorem cotangentDetBundleCanonicalDiffeomorph_apply (k : ℕ∞ω)
     (p : TotalSpace 𝕜 (DetBundle 𝕜 (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜))) :
     cotangentDetBundleCanonicalDiffeomorph I M k p =
-      ⟨p.proj, cotangentDetBundleCanonicalEquiv I M p.proj p.snd⟩ := (rfl)
+      ⟨p.proj, cotangentDetBundleCanonicalEquiv I M p.proj p.snd⟩ :=
+  bundleDiffeomorph_apply _ _ p
 @[simp] theorem cotangentDetBundleCanonicalDiffeomorph_symm_apply (k : ℕ∞ω)
     (p : TotalSpace (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M)) :
     (cotangentDetBundleCanonicalDiffeomorph I M k).symm p =
-      ⟨p.proj, (cotangentDetBundleCanonicalEquiv I M p.proj).symm p.snd⟩ := (rfl)
+      ⟨p.proj, (cotangentDetBundleCanonicalEquiv I M p.proj).symm p.snd⟩ :=
+  bundleDiffeomorph_symm_apply _ _ p
 end BasisIndependent
 end TauCeti

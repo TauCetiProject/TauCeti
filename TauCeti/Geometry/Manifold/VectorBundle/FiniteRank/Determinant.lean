@@ -96,8 +96,7 @@ theorem contMDiff_dualDetTopFormFiberEquiv (A : FiniteRankBundleCore 𝕜 B) :
     ((detScalarEquiv A.dual).trans
       (Pi.basisFun 𝕜 (Fin A.rank)).topFormEquiv.symm).toContinuousLinearMap
     fun b ⟨x, u⟩ hx ↦ dualDetTopFormFiberEquiv_inCoordinates A b x
-      (by simpa only [VectorBundleCore.baseSet_at, localTriv_baseSet_det,
-        localTriv_baseSet_dual] using hx) u
+      (by simpa only [baseSet_det, baseSet_dual] using hx) u
 /-- `C^n` diffeomorphism from `A.dual.det` to top-degree continuous alternating forms on
 `A.core.Fiber`. -/
 noncomputable def dualDetTopFormTotalSpaceDiffeomorph (A : FiniteRankBundleCore 𝕜 B)

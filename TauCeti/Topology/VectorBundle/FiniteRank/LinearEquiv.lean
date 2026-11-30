@@ -61,7 +61,8 @@ noncomputable def ofLinearEquivChangeIso : ofLinearEquiv e₁ V ≅ ofLinearEqui
     ofLinearEquivChangeIso e₁ e₁ V = Iso.refl (ofLinearEquiv e₁ V) :=
   Iso.ext <| hom_ext fun x ↦ by
     rw [Iso.refl_hom, fiberMap_id, fiberMap_ofLinearEquivChangeIso_hom,
-      ContinuousLinearEquiv.symm_trans_self, ContinuousLinearEquiv.coe_refl]; rfl
+      ContinuousLinearEquiv.symm_trans_self, ContinuousLinearEquiv.coe_refl]
+    dsimp only [ofLinearEquiv]
 /-- Inverting a coordinate-change isomorphism reverses the two coordinate equivalences. -/
 @[simp] theorem ofLinearEquivChangeIso_symm :
     (ofLinearEquivChangeIso e₁ e₂ V).symm = ofLinearEquivChangeIso e₂ e₁ V :=
@@ -118,7 +119,7 @@ theorem coordChange_ofLinearEquiv_dualCoords {i j x : B}
 /-- The chart domain of `(ofLinearEquiv e V).dual` at `i` is `(trivializationAt F V i).baseSet`. -/
 theorem baseSet_ofLinearEquiv_dual (i : B) :
     (ofLinearEquiv e V).dual.core.baseSet i = (trivializationAt F V i).baseSet :=
-  (localTriv_baseSet_dual (ofLinearEquiv e V) i).trans (baseSet_ofLinearEquiv e V i)
+  (baseSet_dual (ofLinearEquiv e V) i).trans (baseSet_ofLinearEquiv e V i)
 /-- Chart domain of `ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)` at `i`. -/
 theorem baseSet_ofLinearEquiv_dualCoords (i : B) :
     (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).core.baseSet i =

@@ -137,12 +137,12 @@ theorem coordChangeL_pullback (e e' : Trivialization F (π F E)) [e.IsLinear �
     (e.pullback f).coordChangeL 𝕜 (e'.pullback f) x = e.coordChangeL 𝕜 e' (f x) := by
   have hmem : x ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet ↔
       f x ∈ e.baseSet ∩ e'.baseSet := by
-    rw [pullback_baseSet, pullback_baseSet]
-    rfl
+    simp only [pullback_baseSet, Set.mem_inter_iff, Set.mem_preimage]
   by_cases hx : x ∈ (e.pullback f).baseSet ∩ (e'.pullback f).baseSet
   · ext v
-    rw [e.coordChangeL_apply e' (hmem.1 hx), (e.pullback f).coordChangeL_apply' (e'.pullback f) hx]
-    rfl
+    have hfx := hmem.1 hx
+    rw [e.coordChangeL_apply e' hfx, (e.pullback f).coordChangeL_apply (e'.pullback f) hx,
+      symm_pullback e f hfx.1, pullback_apply, Pullback.lift_mk]
   · rw [(e.pullback f).coordChangeL_of_notMem 𝕜 (e'.pullback f) hx,
       e.coordChangeL_of_notMem 𝕜 e' (fun h ↦ hx (hmem.2 h))]
 

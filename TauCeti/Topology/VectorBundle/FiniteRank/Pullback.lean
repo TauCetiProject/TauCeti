@@ -587,6 +587,25 @@ noncomputable def pullbackOfLinearEquivHomeomorph :
     (p : TotalSpace F ((⇑f) *ᵖ E)) :
     (pullbackOfLinearEquivHomeomorph e E f).symm p =
       ⟨p.proj, (ofLinearEquivFiberEquiv e E (f p.proj)).symm p.snd⟩ := (rfl)
+
+/-- On a pullback bundle, the inverse fibre equivalence of `ofLinearEquiv` at `x` agrees with
+the original inverse fibre equivalence at `f x`. -/
+theorem ofLinearEquivFiberEquiv_pullback_symm_apply (x : X) (w : ((⇑f) *ᵖ E) x) :
+    (ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x).symm w =
+      (ofLinearEquivFiberEquiv e E (f x)).symm w := by
+  rw [ofLinearEquivFiberEquiv_symm_apply, trivializationAt,
+    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
+    Pullback.lift_mk (F := F) (E := E) (⇑f) x w]
+  exact (ofLinearEquivFiberEquiv_symm_apply e E (f x) w).symm
+
+/-- On a pullback bundle, the fibre equivalence `ofLinearEquivFiberEquiv` at `x` agrees with the
+original fibre equivalence at `f x`. -/
+theorem ofLinearEquivFiberEquiv_pullback_apply (x : X) (v : Fin r → 𝕜) :
+    ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x v = ofLinearEquivFiberEquiv e E (f x) v := by
+  let eP := ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x
+  let eE := ofLinearEquivFiberEquiv e E (f x)
+  exact eE.symm.injective <| (ofLinearEquivFiberEquiv_pullback_symm_apply e E f x _).symm.trans <|
+    (eP.symm_apply_apply v).trans (eE.symm_apply_apply v).symm
 end OfLinearEquiv
 
 variable (𝕜) in

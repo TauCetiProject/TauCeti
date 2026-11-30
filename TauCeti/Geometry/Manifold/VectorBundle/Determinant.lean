@@ -50,7 +50,8 @@ instance isContMDiff_vectorPrebundle : (vectorPrebundle 𝕜 F E).IsContMDiff I 
         (contMDiffOn_coordChangeL (IB := I) e e')).smul contMDiffOn_const).congr fun _ _ ↦ rfl
     · rw [mem_inter_iff, pretrivialization_baseSet, pretrivialization_baseSet] at hx
       rw [pretrivialization_symm_apply e hx.1, pretrivialization_apply_mk e' hx.2,
-        chartCoord_chartCoord_symm]; rfl
+        chartCoord_chartCoord_symm]
+      simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
 /-- If `E` is `C^n` with finite-dimensional model over complete `𝕜`, `DetBundle 𝕜 F E` is `C^n`. -/
 instance contMDiffVectorBundle : ContMDiffVectorBundle n 𝕜 (DetBundle 𝕜 F E) I :=
   (vectorPrebundle 𝕜 F E).contMDiffVectorBundle I
@@ -69,8 +70,7 @@ theorem contMDiff_ofLinearEquivDetHomeomorph :
     (ofLinearEquivDetScale e • (FiniteRankBundleCore.detScalarEquiv A).toContinuousLinearMap)
     fun b p hp ↦ ?_
   have hp' : p.proj ∈ (trivializationAt F E b).baseSet := by
-    rwa [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_det,
-      FiniteRankBundleCore.baseSet_ofLinearEquiv] at hp
+    rwa [FiniteRankBundleCore.baseSet_det, FiniteRankBundleCore.baseSet_ofLinearEquiv] at hp
   simpa only [smul_apply, ContinuousLinearEquiv.coe_coe, smul_eq_mul] using
     trivializationAt_ofLinearEquivDetHomeomorph E e b p hp'
 /-- Inverse map of `ofLinearEquivDetHomeomorph` is `C^n` at every order. -/

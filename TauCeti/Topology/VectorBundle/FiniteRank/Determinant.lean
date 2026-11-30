@@ -85,51 +85,85 @@ theorem normalizedFiberMap_apply {r : ℕ} {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B) (v : Fin r → 𝕜) (i : Fin r) :
     normalizedFiberMap f hA hD x v i =
       f.fiberMap x (fun j ↦ v (Fin.cast hA j)) (Fin.cast hD.symm i) := by
-  simp only [normalizedFiberMap, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-  rfl
+  have hv :
+      (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finCongr hA)).symm v =
+        fun j ↦ v (Fin.cast hA j) :=
+    funext fun j ↦
+      (ContinuousLinearEquiv.piCongrLeft_symm_apply 𝕜 (fun _ ↦ 𝕜) (finCongr hA) v j).trans
+        (congrArg v (finCongr_apply hA j))
+  rw [normalizedFiberMap, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.piCongrLeft_const_apply, hv, finCongr_symm, finCongr_apply]
+
+private theorem of_rank_eq {r : ℕ}
+    (motive : ∀ (A D : FiniteRankBundleCore 𝕜 B), A.rank = r → D.rank = r → Prop)
+    (h : ∀ {cA cD : VectorBundleCore 𝕜 B (Fin r → 𝕜) B}
+      (hcA : ∀ x, cA.indexAt x = x) (hcD : ∀ x, cD.indexAt x = x),
+      motive ⟨r, cA, hcA⟩ ⟨r, cD, hcD⟩ rfl rfl)
+    {A D : FiniteRankBundleCore 𝕜 B} (hA : A.rank = r) (hD : D.rank = r) :
+    motive A D hA hD := by
+  rcases A with ⟨nA, cA, hcA⟩; rcases D with ⟨nD, cD, hcD⟩
+  dsimp only at hA hD; subst hA hD; exact h hcA hcD
+
 /-- If `HEq (f.fiberMap x) T`, then `normalizedFiberMap f hA hD x = T`. -/
 theorem normalizedFiberMap_eq_of_heq {r : ℕ} {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B)
     (T : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) (hf : HEq (f.fiberMap x) T) :
     normalizedFiberMap f hA hD x = T := by
-  rcases A with ⟨nA, cA, hcA⟩; rcases D with ⟨nD, cD, hcD⟩
-  dsimp only at hA hD hf; subst hA hD; cases eq_of_heq hf
+  refine of_rank_eq (fun A D hA hD ↦ ∀ (f : A ⟶ D),
+      HEq (f.fiberMap x) T → normalizedFiberMap f hA hD x = T)
+    (fun _ _ f hf ↦ ?_) hA hD f hf
+  cases eq_of_heq hf
   ext v i; rw [normalizedFiberMap_apply]; simp only [Fin.cast_eq_self]
 
-private theorem fiberMap_eqToHom_zero {A D : FiniteRankBundleCore 𝕜 B} (h : A = D)
-    (hA : A.rank = 1) (hD : D.rank = 1) (x : B) (v : Fin A.rank → 𝕜) :
-    (eqToHom h).fiberMap x v ⟨0, hD ▸ Nat.zero_lt_one⟩ = v ⟨0, hA ▸ Nat.zero_lt_one⟩ :=
-  (fiberMap_eqToHom_apply h x v _).trans (congrArg v (Fin.ext (Fin.val_cast _ _)))
+private def exteriorPowerTopScalar (A : FiniteRankBundleCore 𝕜 B) {r : ℕ} (hA : A.rank = r)
+    (w : Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜) : 𝕜 :=
+  w ⟨0, by rw [rank_exteriorPower_obj, hA, Nat.choose_self]; exact Nat.zero_lt_one⟩
+
+private theorem exteriorPowerTopScalar_detExteriorPowerIso_hom (A : FiniteRankBundleCore 𝕜 B)
+    {r : ℕ} (hA : A.rank = r) (x : B) (u : Fin A.det.rank → 𝕜) :
+    exteriorPowerTopScalar A hA ((detExteriorPowerIso A hA).hom.fiberMap x u) =
+      detScalarEquiv A u := by
+  rw [exteriorPowerTopScalar, detExteriorPowerIso_hom, fiberMap_eqToHom_apply,
+    detScalarEquiv_apply]
+  exact congrArg u (Fin.ext (Fin.val_cast _ _))
+
+private theorem detScalarEquiv_detExteriorPowerIso_inv (D : FiniteRankBundleCore 𝕜 B)
+    {r : ℕ} (hD : D.rank = r) (x : B) (w : Fin ((exteriorPower 𝕜 B r).obj D).rank → 𝕜) :
+    detScalarEquiv D ((detExteriorPowerIso D hD).inv.fiberMap x w) =
+      exteriorPowerTopScalar D hD w := by
+  rw [detScalarEquiv_apply, detExteriorPowerIso_inv, fiberMap_eqToHom_apply,
+    exteriorPowerTopScalar]
+  exact congrArg w (Fin.ext (Fin.val_cast _ _))
 
 private theorem fiberMap_exteriorPower_top_zero {r : ℕ} {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B)
     (w : Fin ((exteriorPower 𝕜 B r).obj A).rank → 𝕜) :
-    (((exteriorPower 𝕜 B r).map f).fiberMap x w)
-        ⟨0, by rw [rank_exteriorPower_obj, hD, Nat.choose_self]; exact Nat.zero_lt_one⟩ =
-      (normalizedFiberMap f hA hD x).det *
-        w ⟨0, by rw [rank_exteriorPower_obj, hA, Nat.choose_self]; exact Nat.zero_lt_one⟩ := by
-  rcases A with ⟨nA, cA, hcA⟩; rcases D with ⟨nD, cD, hcD⟩; dsimp only at hA hD; subst hA hD
-  let w' : Fin (nD.choose nD) → 𝕜 := w
-  refine (congrFun (DFunLike.congr_fun ((fiberMap_exteriorPower_map nD f x).trans
+    exteriorPowerTopScalar D hD (((exteriorPower 𝕜 B r).map f).fiberMap x w) =
+      (normalizedFiberMap f hA hD x).det * exteriorPowerTopScalar A hA w := by
+  refine of_rank_eq (fun A D hA hD ↦ ∀ (f : A ⟶ D) w,
+      exteriorPowerTopScalar D hD (((exteriorPower 𝕜 B r).map f).fiberMap x w) =
+        (normalizedFiberMap f hA hD x).det * exteriorPowerTopScalar A hA w)
+    (fun _ _ f w ↦ ?_) hA hD f w
+  let w' : Fin (r.choose r) → 𝕜 := w
+  refine (congrFun (DFunLike.congr_fun ((fiberMap_exteriorPower_map r f x).trans
       (ContinuousLinearMap.exteriorPowerCoords_self (f.fiberMap x))) w') _).trans ?_
-  refine (congrFun (smul_apply (ContinuousLinearMap.id 𝕜 (Fin (nD.choose nD) → 𝕜))
+  refine (congrFun (smul_apply (ContinuousLinearMap.id 𝕜 (Fin (r.choose r) → 𝕜))
     (f.fiberMap x).det w') _).trans ?_
-  refine (congrArg (fun u : Fin (nD.choose nD) → 𝕜 ↦ u _)
+  refine (congrArg (fun u : Fin (r.choose r) → 𝕜 ↦ u _)
     (congrArg ((f.fiberMap x).det • ·) (ContinuousLinearMap.id_apply w'))).trans ?_
   refine (Pi.smul_apply (f.fiberMap x).det w' _).trans ?_
-  rw [smul_eq_mul, normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]; rfl
+  rw [smul_eq_mul, normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  rfl
 
 /-- On scalar coordinates, `detMap r f hA hD` multiplies by `(normalizedFiberMap f hA hD x).det`. -/
 theorem detScalarEquiv_fiberMap_detMap (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B) (u : Fin A.det.rank → 𝕜) :
     detScalarEquiv D ((detMap r f hA hD).fiberMap x u) =
       (normalizedFiberMap f hA hD x).det * detScalarEquiv A u := by
-  rw [detScalarEquiv_apply, detMap, fiberMap_comp, fiberMap_comp, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, detExteriorPowerIso_inv,
-    fiberMap_eqToHom_zero _ (by rw [rank_exteriorPower_obj, hD, Nat.choose_self]) D.rank_det,
-    fiberMap_exteriorPower_top_zero f hA hD x, detExteriorPowerIso_hom,
-    fiberMap_eqToHom_zero _ A.rank_det (by rw [rank_exteriorPower_obj, hA, Nat.choose_self]),
-    detScalarEquiv_apply]
+  rw [detMap, fiberMap_comp, fiberMap_comp, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, detScalarEquiv_detExteriorPowerIso_inv,
+    fiberMap_exteriorPower_top_zero f hA hD x, exteriorPowerTopScalar_detExteriorPowerIso_hom]
 /-- If `f.fiberMap x` acts in normalized coordinates as `T`, `detMap` multiplies by `T.det`. -/
 theorem detScalarEquiv_fiberMap_detMap_of_apply (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B) (T : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))
@@ -215,7 +249,9 @@ theorem coordChange_det_dual (A : FiniteRankBundleCore 𝕜 B) (i j x : B) :
     A.det.dual.core.coordChange i j x =
       (A.core.coordChange j i x).det • ContinuousLinearMap.id 𝕜 (Fin A.det.dual.rank → 𝕜) := by
   rw [coordChange_dual, coordChange_det, ContinuousLinearMap.piTranspose_smul,
-    ContinuousLinearMap.piTranspose_id]; rfl
+    ContinuousLinearMap.piTranspose_id]
+  -- `A.det.dual.rank = A.det.rank` definitionally (`rank_dual`).
+  rfl
 /-- Scalar coordinates intertwine the transitions of `A.dual.det` and `A.det.dual`. -/
 theorem coordChange_comp_dualDet (A : FiniteRankBundleCore 𝕜 B) (i j x : B) :
     (((detScalarEquiv A.dual).trans (detScalarEquiv A).symm :
@@ -231,8 +267,8 @@ theorem coordChange_comp_dualDet (A : FiniteRankBundleCore 𝕜 B) (i j x : B) :
 /-- The chart domains of `A.dual.det` and `A.det.dual` coincide. -/
 theorem baseSet_dual_det_eq (A : FiniteRankBundleCore 𝕜 B) (i : B) :
     A.dual.det.core.baseSet i = A.det.dual.core.baseSet i :=
-  (localTriv_baseSet_det A.dual i).trans ((localTriv_baseSet_dual A i).trans
-    ((localTriv_baseSet_det A i).symm.trans (localTriv_baseSet_dual A.det i).symm))
+  (baseSet_det A.dual i).trans ((baseSet_dual A i).trans
+    ((baseSet_det A i).symm.trans (baseSet_dual A.det i).symm))
 
 /-- Canonical isomorphism `A.dual.det ≅ A.det.dual` preserving scalar coordinates. -/
 noncomputable def dualDetIso (A : FiniteRankBundleCore 𝕜 B) : A.dual.det ≅ A.det.dual :=
@@ -275,7 +311,10 @@ theorem normalizedFiberMap_dualMap {r : ℕ} {A D : FiniteRankBundleCore 𝕜 B}
     (f : A ⟶ D) (hA : A.rank = r) (hD : D.rank = r) (x : B) :
     normalizedFiberMap (dualMap f) ((rank_dual D).trans hD) ((rank_dual A).trans hA) x =
       (normalizedFiberMap f hA hD x).piTranspose := by
-  rcases A with ⟨nA, cA, hcA⟩; rcases D with ⟨nD, cD, hcD⟩; dsimp only at hA hD; subst hA hD
+  refine of_rank_eq (fun A D hA hD ↦ ∀ (f : A ⟶ D),
+      normalizedFiberMap (dualMap f) ((rank_dual D).trans hD) ((rank_dual A).trans hA) x =
+        (normalizedFiberMap f hA hD x).piTranspose)
+    (fun _ _ f ↦ ?_) hA hD f
   rw [normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
   exact normalizedFiberMap_eq_of_heq (dualMap f) _ _ x _ (heq_of_eq (fiberMap_dualMap f x))
 /-- `dualDetIso` is natural with respect to `detMap` and `dualMap`. -/
@@ -355,8 +394,7 @@ theorem continuous_dualDetTopFormFiberEquiv (A : FiniteRankBundleCore 𝕜 B) :
     ((detScalarEquiv A.dual).trans
       (Pi.basisFun 𝕜 (Fin A.rank)).topFormEquiv.symm).toContinuousLinearMap
     fun b ⟨x, u⟩ hx ↦ dualDetTopFormFiberEquiv_inCoordinates A b x
-      (by simpa only [VectorBundleCore.baseSet_at, localTriv_baseSet_det,
-        localTriv_baseSet_dual] using hx) u
+      (by simpa only [baseSet_det, baseSet_dual] using hx) u
 /-- Total-space homeomorphism from `A.dual.det` to top-degree continuous alternating forms on
 `A.core.Fiber`. -/
 noncomputable def dualDetTopFormTotalSpaceHomeomorph (A : FiniteRankBundleCore 𝕜 B) :

@@ -84,9 +84,13 @@ noncomputable def dual (A : FiniteRankBundleCore 𝕜 B) : FiniteRankBundleCore 
 
 @[simp] theorem rank_dual (A : FiniteRankBundleCore 𝕜 B) : A.dual.rank = A.rank := (rfl)
 
+/-- The dual has the same chart domains as the original core. -/
+theorem baseSet_dual (A : FiniteRankBundleCore 𝕜 B) (i : B) :
+    A.dual.core.baseSet i = A.core.baseSet i := (rfl)
+
 /-- The dual has the same charts as the original core. -/
 @[simp] theorem localTriv_baseSet_dual (A : FiniteRankBundleCore 𝕜 B) (i : B) :
-    (A.dual.core.localTriv i).baseSet = A.core.baseSet i := (rfl)
+    (A.dual.core.localTriv i).baseSet = A.core.baseSet i := baseSet_dual A i
 
 /-- The transition of the dual from chart `i` to chart `j` is the transpose of the transition
 of the original core from `j` to `i`. -/

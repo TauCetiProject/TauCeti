@@ -97,6 +97,20 @@ theorem reindex_finCongr_comp_cast {R M : Type*} [Semiring R] [AddCommMonoid M] 
   funext i
   simp
 
+/-- A linear equivalence `M ≃ₗ[R] (Fin r → R)` induces a basis of `M` indexed by
+`Fin (finrank R M)`. -/
+def ofEquivFunFinrank {R M : Type*} [Semiring R] [StrongRankCondition R] [AddCommMonoid M]
+    [Module R M] {r : ℕ} (e : M ≃ₗ[R] (Fin r → R)) : Basis (Fin (finrank R M)) R M :=
+  (Basis.ofEquivFun e).reindex
+    (finCongr (e.finrank_eq.trans (finrank_fin_fun R)).symm)
+
+/-- Evaluating `ofEquivFunFinrank e` at `j` yields `e.symm` on the `j`-th standard basis vector. -/
+@[simp] theorem ofEquivFunFinrank_apply {R M : Type*} [Semiring R] [StrongRankCondition R]
+    [AddCommMonoid M] [Module R M] {r : ℕ} (e : M ≃ₗ[R] (Fin r → R)) (j : Fin (finrank R M)) :
+    ofEquivFunFinrank e j =
+      e.symm (Pi.single (Fin.cast (e.finrank_eq.trans (finrank_fin_fun R)) j) 1) := by
+  simp [ofEquivFunFinrank, Basis.coe_ofEquivFun]
+
 section Prod
 
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]

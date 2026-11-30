@@ -260,8 +260,12 @@ theorem det_def (A : FiniteRankBundleCore 𝕜 B) : A.det = (exteriorPower 𝕜 
 @[simp] theorem rank_det (A : FiniteRankBundleCore 𝕜 B) : A.det.rank = 1 := by
   rw [det_def, rank_exteriorPower_obj, Nat.choose_self]
 
+/-- The determinant line has the same chart domains as the original core. -/
+theorem baseSet_det (A : FiniteRankBundleCore 𝕜 B) (i : B) :
+    A.det.core.baseSet i = A.core.baseSet i := (rfl)
+
 @[simp] theorem localTriv_baseSet_det (A : FiniteRankBundleCore 𝕜 B) (i : B) :
-    (A.det.core.localTriv i).baseSet = A.core.baseSet i := (rfl)
+    (A.det.core.localTriv i).baseSet = A.core.baseSet i := baseSet_det A i
 
 /-- The transitions of the determinant line are multiplication by the determinants of the
 transitions of the core. -/

@@ -338,32 +338,6 @@ section Bijection
 variable {𝕜 : Type*} [RCLike 𝕜] {X : Type*} [TopologicalSpace X]
 open finiteGrassmannian (toInfiniteContinuousMap toInfiniteTautologicalEquiv
   toInfiniteTautologicalHomeomorph toInfiniteTautologicalHomeomorph_apply)
-private theorem ofLinearEquivFiberEquiv_toInfinite_pullback_symm_apply
-    {k n : ℕ} (V : finiteGrassmannian 𝕜 k n) (w : Tautological 𝕜 k V.toInfinite) :
-    (ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (stagePullback k n) V).symm w =
-      (ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-        (Tautological 𝕜 k) V.toInfinite).symm w := by
-  let f := toInfiniteContinuousMap (𝕜 := 𝕜) (k := k) (n := n)
-  let z : TotalSpace (Fin k → 𝕜) ((f : _ → _) *ᵖ (Tautological 𝕜 k)) := ⟨V, w⟩
-  refine (ofLinearEquivFiberEquiv_symm_apply (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-    ((f : _ → _) *ᵖ (Tautological 𝕜 k)) V z.snd).trans ?_
-  rw [trivializationAt, FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply]
-  exact (congrArg (fun p ↦ (trivializationAt (Fin k → 𝕜) (Tautological 𝕜 k) (f V) p).2)
-    (Pullback.lift_mk (F := Fin k → 𝕜) (E := Tautological 𝕜 k) f V w)).trans
-      (ofLinearEquivFiberEquiv_symm_apply (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-        (Tautological 𝕜 k) (f V) w).symm
-private theorem ofLinearEquivFiberEquiv_toInfinite_pullback_apply
-    {k n : ℕ} (V : finiteGrassmannian 𝕜 k n) (v : Fin k → 𝕜) :
-    ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (stagePullback k n) V v =
-      ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-        (Tautological 𝕜 k) V.toInfinite v :=
-  let eS := ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (stagePullback k n) V
-  let eT := ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-    (Tautological 𝕜 k) V.toInfinite
-  eT.symm.injective <| (ofLinearEquivFiberEquiv_toInfinite_pullback_symm_apply V _).symm.trans <|
-    (eS.symm_apply_apply v).trans (eT.symm_apply_apply v).symm
 private theorem continuous_toInfiniteTautologicalEquiv (k n : ℕ) :
     Continuous fun p : TotalSpace (Fin k → 𝕜) (finiteGrassmannian.Tautological 𝕜 k n) ↦
       TotalSpace.mk' (Fin k → 𝕜) (E := stagePullback k n)
@@ -405,7 +379,9 @@ def _root_.TauCeti.finiteGrassmannian.pullbackTautologicalCoreIso (k n : ℕ) :
   rw [ContinuousLinearMap.comp_apply, hv, hIso]
   exact congrArg ((ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
       (finiteGrassmannian.Tautological 𝕜 k n) V).symm ∘ V.toInfiniteTautologicalEquiv.symm)
-    (ofLinearEquivFiberEquiv_toInfinite_pullback_apply V v)
+    (FiniteRankBundleCore.ofLinearEquivFiberEquiv_pullback_apply
+      (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
+      toInfiniteContinuousMap V v)
 @[simp] theorem _root_.TauCeti.finiteGrassmannian.fiberMap_pullbackTautologicalCoreIso_inv
     (k n : ℕ) (V : finiteGrassmannian 𝕜 k n) :
     (finiteGrassmannian.pullbackTautologicalCoreIso (𝕜 := 𝕜) k n).inv.fiberMap V =
@@ -424,7 +400,9 @@ def _root_.TauCeti.finiteGrassmannian.pullbackTautologicalCoreIso (k n : ℕ) :
   refine ContinuousLinearMap.ext fun v ↦ funext fun i ↦ ?_
   rw [ContinuousLinearMap.comp_apply, fiberMap_eqToHom_apply, hIso]
   simp only [Fin.cast_refl, id_eq]
-  exact congrArg (· i) (ofLinearEquivFiberEquiv_toInfinite_pullback_symm_apply V _)
+  exact congrArg (· i) (FiniteRankBundleCore.ofLinearEquivFiberEquiv_pullback_symm_apply
+    (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
+    toInfiniteContinuousMap V _)
 
 section Paracompact
 variable [ParacompactSpace X] [R1Space X]
