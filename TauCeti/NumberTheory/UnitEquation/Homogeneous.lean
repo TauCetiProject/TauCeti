@@ -52,9 +52,10 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
 * `TauCeti.encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le`: the
   nondegenerate solutions `y ∈ Γⁿ` of `∑ aᵢyᵢ = 0` with `y_{i₀} = 1` are at most as many as the
   nondegenerate solutions in `Γⁿ⁻¹` of `∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1`.
-* `TauCeti.exists_set_submodule_lt_ker_and_encard_le`: for `n ≥ 3`, all
-  solutions `x ∈ Γⁿ` of `∑ aᵢxᵢ = 0` lie in proper subspaces of the hyperplane `∑ aᵢyᵢ = 0`, at
-  most `2 ^ n` plus the number of nondegenerate solutions of that inhomogeneous equation.
+* `TauCeti.exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem`:
+  for `n ≥ 3`, all solutions `x ∈ Γⁿ` of `∑ aᵢxᵢ = 0` lie in proper subspaces of the hyperplane
+  `∑ aᵢyᵢ = 0`, at most `2 ^ n` plus the number of nondegenerate solutions of that inhomogeneous
+  equation.
 
 ## References
 
@@ -164,8 +165,8 @@ subspaces of the hyperplane `∑ aᵢyᵢ = 0` in `Kⁿ` contains every solution
 `∑ aᵢxᵢ = 0`, and it has at most `2 ^ n` members plus as many as there are nondegenerate solutions
 `z ∈ Γⁿ⁻¹` of `∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1`. The unit equation finiteness theorem supplies
 a finite bound when `K` has characteristic zero and `Γ` is finitely generated. -/
-theorem exists_set_submodule_lt_ker_and_encard_le (ha : ∀ i, a i ≠ 0)
-    (hι : 3 ≤ Fintype.card ι) (Γ : Subgroup Kˣ) (i₀ : ι) :
+theorem exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem
+    (ha : ∀ i, a i ≠ 0) (hι : 3 ≤ Fintype.card ι) (Γ : Subgroup Kˣ) (i₀ : ι) :
     ∃ T : Set (Submodule K (ι → K)),
       T.encard ≤ 2 ^ Fintype.card ι + {z : {i : ι // i ≠ i₀} → Γ |
         IsNondegenerateSolution (fun j : {i : ι // i ≠ i₀} ↦ -a j / a i₀)
