@@ -100,7 +100,7 @@ def openCoverCechTupleAugmentation {p : ℕ} (a : Fin (p + 1) → ι) :
 
 /-- The tuple augmentation factors through the inclusion of the tuple intersection into its
 Čech term, followed by the augmentation of the small singular nerve. -/
-theorem openCoverCechTupleAugmentation_eq {p : ℕ} (a : Fin (p + 1) → ι) :
+theorem openCoverCechTupleAugmentation_def {p : ℕ} (a : Fin (p + 1) → ι) :
     openCoverCechTupleAugmentation U a =
       TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫
         (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌) := by
@@ -121,7 +121,7 @@ theorem openCoverCechTupleAugmentation_ι {p : ℕ} (a : Fin (p + 1) → ι) :
   calc
     openCoverCechTupleAugmentation U a ≫ j =
         TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ (f ≫ j) :=
-      (congrArg (· ≫ j) (openCoverCechTupleAugmentation_eq U a)).trans (Category.assoc _ _ _)
+      (congrArg (· ≫ j) (openCoverCechTupleAugmentation_def U a)).trans (Category.assoc _ _ _)
     _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ TopCat.toSSet.map b :=
       congrArg (fun g ↦ TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ g) hbase
     _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a ≫ b) := (Functor.map_comp ..).symm

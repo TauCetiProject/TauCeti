@@ -57,7 +57,7 @@ theorem openCoverCechTupleSubcomplex_eq_preimage_preimage {p : ℕ} (a : Fin (p 
       (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).preimage
         (TopCat.toSSet.map (openCoverCechTupleInclusion U a)) := by
   rw [openCoverCechTupleSubcomplex_def]
-  exact (congrArg S.preimage (openCoverCechTupleAugmentation_eq U a)).trans (S.preimage_comp _ _)
+  exact (congrArg S.preimage (openCoverCechTupleAugmentation_def U a)).trans (S.preimage_comp _ _)
 
 /-- The restriction of a tuple summand is the preimage, along the inclusion of the tuple
 intersection into the space, of the image of the chosen small subcomplex. -/
@@ -158,6 +158,7 @@ theorem quasiIso_openCoverSubcomplexSingularChainMap_of_tuples
     QuasiIso (SSet.chainComplexMap
       (S.ι ≫ (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι) R) := by
   have := hasCoproducts_shrink.{0, u} (C := C)
+  have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
   apply quasiIso_openCoverSubcomplexSingularChainMap_of_columns U S R hU
   intro p
   have := hasExactColimitsOfShape_discrete_pi C (ι := ι) (Fin (p + 1))
