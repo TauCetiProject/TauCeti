@@ -14,7 +14,10 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 
 /-!
-# The identity coefficient of the good-label sum at admissible scales
+# Good-label weights at admissible scales
+
+The good polynomial tuples carry all but `1/(2b⁸)` of the uniform lower weight at either
+auxiliary level. This count does not need splitting extensions or Green characters.
 
 For fields of size `p ∈ [b¹⁰, b¹¹]`, indexed by as many indices as the host has infinite places,
 the good tuples of degree `3 ^ e'` for modulus `q₂` have summed Green identity coefficient with
@@ -41,17 +44,17 @@ private theorem log_q₂_le_log_cutoff_sq : log (P.q₂ (22 * D.e) : ℝ) ≤ lo
   have hx := D.three_pow_eight_le_cutoff
   have hlogx : 1 ≤ log (x : ℝ) := (le_log_iff_exp_le (Nat.cast_pos.mpr D.x_pos)).mpr
     (exp_one_lt_three.le.trans (Nat.cast_le.mpr (by omega : (3 : ℕ) ≤ x)))
-  have hparams := (P.max_le_constantBound vacuumBound).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
-  have hq : (P.q₀ : ℝ) ≤ log D.b := by grind
-  have hd : (P.d : ℝ) ≤ log D.b := by grind
+  have hparams : max (P.d : ℝ) (P.q₀ : ℝ) ≤ log D.b := (le_max_right _ _).trans D.max_le_log_b
+  have hq : (P.q₀ : ℝ) ≤ log D.b := (le_max_right _ _).trans hparams
+  have hd : (P.d : ℝ) ≤ log D.b := (le_max_left _ _).trans hparams
   have hlog := log_le_log (pow_pos hL 100) D.log_b_pow_le
   norm_num only [log_pow, Nat.cast_ofNat] at hlog
   have hqlog := log_le_log (Nat.cast_pos.mpr P.q₀_pos) hq
   have hdlog := log_le_log (Nat.cast_pos.mpr P.prime_d.pos) hd
-  rw [P.q₂_def, Nat.cast_pow, Nat.cast_mul, log_pow,
-    log_mul (Nat.cast_ne_zero.mpr P.q₀_ne_zero) (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)]
   calc
+    log (P.q₂ (22 * D.e) : ℝ) = ((22 * D.e + 6 : ℕ) : ℝ) * (log P.q₀ + log P.d) := by
+      simp only [P.q₂_def, Nat.cast_pow, Nat.cast_mul, log_pow,
+        log_mul (Nat.cast_ne_zero.mpr P.q₀_ne_zero) (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)]
     _ ≤ (38 * log (x : ℝ)) * (log (x : ℝ) / 50) := by
       gcongr
       · have hs := D.exponent_le
@@ -71,7 +74,7 @@ private theorem host_place_count_mul_sixteen_le :
       exact Nat.mul_le_mul (Nat.totient_le _) hx₁
     _ ≤ D.b := Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
 
-private theorem good_tuple_primitive_budget {p : ℕ} (hp : p ≤ D.b ^ 11) :
+private theorem mul_mul_log_b_le_host_place_count {p : ℕ} (hp : p ≤ D.b ^ 11) :
     let r : ℕ := 3 ^ D.e'
     2 * (r : ℝ) * (2 * r * log p + 1) * (10 * log (D.b : ℝ)) ≤
       Fintype.card (InfinitePlace (P.hostField (22 * D.e))) := by
@@ -122,9 +125,7 @@ private theorem good_tuple_allowed_budget {p : ℕ} (hp : D.b ^ 10 ≤ p) :
   have hx' : (1 : ℝ) ≤ x := Nat.one_le_cast.mpr (by omega)
   have hlogx₁ : 1 ≤ log (D.x₁ : ℝ) := (le_log_iff_exp_le (Nat.cast_pos.mpr D.x₁_pos)).mpr
     (exp_one_lt_three.le.trans (Nat.cast_le.mpr ((by omega : 3 ≤ x).trans D.x_le_x₁_and_x₁_le_b.1)))
-  have hq₂pos : (0 : ℝ) < P.q₂ (22 * D.e) := by
-    rw [P.q₂_def, Nat.cast_pow, Nat.cast_mul]
-    exact pow_pos (mul_pos (Nat.cast_pos.mpr P.q₀_pos) (Nat.cast_pos.mpr P.prime_d.pos)) _
+  have hq₂pos : (0 : ℝ) < P.q₂ (22 * D.e) := Nat.cast_pos.mpr (P.q₂_pos _)
   have hq : (P.q₂ (22 * D.e) : ℝ) ≤ D.b :=
     (log_le_log_iff hq₂pos (Nat.cast_pos.mpr D.b_pos)).mp <| calc
       _ ≤ log (x : ℝ) ^ 2 := D.log_q₂_le_log_cutoff_sq
@@ -143,7 +144,7 @@ private theorem good_tuple_allowed_budget {p : ℕ} (hp : D.b ^ 10 ≤ p) :
       · linarith
     _ = _ := by field_simp; ring
 
-private theorem good_tuple_loss_le {p : ℕ} (hp : D.b ^ 10 ≤ p) :
+private theorem good_tuple_combined_loss_le {p : ℕ} (hp : D.b ^ 10 ≤ p) :
     let f := Fintype.card (InfinitePlace (P.hostField (22 * D.e)))
     let ε : ℝ := (1 + P.q₂ (22 * D.e) + 2 * (3 ^ D.e' : ℕ)) / p
     ε ≤ 1 ∧ f * ε + exp (-(10 * log (D.b : ℝ))) ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
@@ -161,14 +162,39 @@ private theorem good_tuple_loss_le {p : ℕ} (hp : D.b ^ 10 ≤ p) :
       _ ≤ 1 := (div_le_one (by positivity)).mpr (by
         have h : (1 : ℝ) ≤ (D.b : ℝ) ^ 8 := one_le_pow₀ (by linarith)
         linarith)
-  · have hprim : exp (-(10 * log (D.b : ℝ))) ≤ 1 / (4 * (D.b : ℝ) ^ 8) := by
-      rw [exp_neg, ← Nat.cast_ofNat (R := ℝ) (n := 10), exp_natCast_mul,
-        exp_log (Nat.cast_pos.mpr D.b_pos), ← one_div]
-      gcongr
-      rw [show (10 : ℕ) = 2 + 8 by decide, pow_add]
-      gcongr
-      nlinarith only [hb, sq_nonneg ((D.b : ℝ) - 4)]
+  · have hprim : exp (-(10 * log (D.b : ℝ))) ≤ 1 / (4 * (D.b : ℝ) ^ 8) := calc
+      _ = 1 / (D.b : ℝ) ^ 10 := by
+        have he : exp (10 * log (D.b : ℝ)) = (D.b : ℝ) ^ 10 := by
+          simpa only [Nat.cast_ofNat, exp_log (Nat.cast_pos.mpr D.b_pos)] using
+            exp_natCast_mul 10 (log (D.b : ℝ))
+        rw [exp_neg, he, one_div]
+      _ ≤ _ := by
+        gcongr
+        calc
+          4 * (D.b : ℝ) ^ 8 ≤ (D.b : ℝ) ^ 2 * (D.b : ℝ) ^ 8 := by
+            gcongr
+            nlinarith only [hb, sq_nonneg ((D.b : ℝ) - 4)]
+          _ = (D.b : ℝ) ^ 10 := (pow_add _ 2 8).symm
     exact (add_le_add hallow hprim).trans_eq (by ring)
+
+/-- At either auxiliary level the good polynomial tuples carry all but `1/(2b⁸)` of the
+uniform lower weight for the Green idempotents. The fields have the same size `q`, and the
+number of indices equals the number of infinite places of the cyclotomic host. -/
+theorem one_sub_ncard_isGoodTuple_mul_le_admissible {ι : Type*} [Fintype ι]
+    {K : ι → Type*} [∀ w, Field (K w)] {q : ℕ}
+    (hq : q ∈ Icc (D.b ^ 10) (D.b ^ 11)) (hK : ∀ w, Nat.card (K w) = q)
+    (hι : Fintype.card ι = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))) :
+    let r : ℕ := 3 ^ D.e'
+    1 - {c : ∀ w, (K w)[X] | (∀ w, (c w).natDegree = r) ∧ IsGoodTuple (P.q₂ (22 * D.e)) c}.ncard *
+      ((1 - r / (q : ℝ)) / (q : ℝ) ^ r) ^ Fintype.card ι ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
+  intro r
+  have hq₀ : 0 < q := (pow_pos D.b_pos _).trans_le hq.1
+  let (w : ι) : Finite (K w) := Nat.finite_of_card_ne_zero (hK w ▸ hq₀.ne')
+  have ⟨hε, hbudget⟩ := D.good_tuple_combined_loss_le hq.1
+  have hprim := D.mul_mul_log_b_le_host_place_count hq.2
+  rw [← hι] at hprim hbudget
+  exact (one_sub_ncard_isGoodTuple_mul_le hK (P.q₂_pos _).ne' (pow_pos (by decide) _)
+    le_rfl hε hprim).trans hbudget
 
 open scoped Classical in
 /-- Suppose the fields `K w` all have `p` elements with `p ∈ [b¹⁰, b¹¹]`, and there is one
@@ -192,7 +218,7 @@ theorem re_coeff_one_sub_sum_good_tuple_idempotent_le {ι : Type*} [Fintype ι]
       ((1 - ∑ c ∈ s, tupleIdempotent T (Fin r) c).coeff 1).re ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
   intro r s hsplit
   let wt : ℝ := (1 - r / (p : ℝ)) / (p : ℝ) ^ r
-  have ⟨hε, hbudget⟩ := D.good_tuple_loss_le hp.1
+  have hε := (D.good_tuple_combined_loss_le hp.1).1
   have hp₀ : (0 : ℝ) < p := Nat.cast_pos.mpr ((pow_pos D.b_pos _).trans_le hp.1)
   have hnum := (div_le_one hp₀).mp hε
   have hwt : 0 ≤ wt :=
@@ -212,16 +238,12 @@ theorem re_coeff_one_sub_sum_good_tuple_idempotent_le {ι : Type*} [Fintype ι]
       one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T w) (hlabel w) (hdeg w) (hsplit c hc w)
   have hsum := Finset.sum_le_sum htuple
   rw [Finset.sum_const, nsmul_eq_mul] at hsum
-  have hq : P.q₂ (22 * D.e) ≠ 0 := by
-    rw [P.q₂_def]
-    exact pow_ne_zero _ (Nat.mul_ne_zero P.q₀_ne_zero P.prime_d.ne_zero)
-  have hcount := one_sub_ncard_isGoodTuple_mul_le hK hq (r := r)
-    (pow_pos (by decide) _) le_rfl hε (by rw [hι]; exact D.good_tuple_primitive_budget hp.2)
+  have hcount := D.one_sub_ncard_isGoodTuple_mul_le_admissible hp hK hι
+  dsimp only at hcount
   rw [Set.ncard_eq_toFinset_card _ (finite_setOf_natDegree_eq_and_isGoodTuple _ r)] at hcount
   simp only [MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
     MonoidAlgebra.coeff_one_one, Complex.sub_re, Complex.one_re, Complex.re_sum]
-  rw [hι] at hcount hsum
   dsimp only [s, wt, r] at hcount hsum ⊢
-  linarith only [hcount, hsum, hbudget]
+  linarith only [hcount, hsum]
 
 end TauCeti.OneSidedBound.AdmissibleData

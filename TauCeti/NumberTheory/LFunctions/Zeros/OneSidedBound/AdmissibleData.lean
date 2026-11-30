@@ -184,10 +184,14 @@ namespace AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 
+/-- The logarithm of the large cutoff dominates `64` and both arithmetic parameters. -/
+theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
+    max 64 (max (P.d : ℝ) (P.q₀ : ℝ)) ≤ log (D.b : ℝ) :=
+  (P.max_le_constantBound vacuumBound).trans (P.constantBound_le_log vacuumBound D.constant_le)
+
 /-- The large cutoff of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
-  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
+  (le_max_left _ _).trans D.max_le_log_b
 
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
