@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.BlochGroup.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Set.Card
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # Inversion symbols and the universal torsion class of the pre-Bloch group
@@ -49,7 +50,8 @@ The cardinality hypothesis cannot be dropped: over `𝔽₃` the pre-Bloch group
   `2 • ⟨x⟩ = 0` and `⟨x y⟩ = ⟨x⟩ + ⟨y⟩`.
 * `TauCeti.preBlochInvSymbol_neg_one_mem_blochGroup`: `⟨-1⟩ ∈ B(A)` for every commutative ring.
 * `TauCeti.preBlochInvSymbol_mem_blochGroup_iff`: `⟨u⟩ ∈ B(F)` exactly when `u ∧ (-u) = 0`.
-* `TauCeti.blochC_eq`: `c = [x] + [1 - x]` for every `x ∉ {0, 1}`.
+* `TauCeti.blochC_eq`: `c = [x] + [1 - x]` for every `x ∉ {0, 1}`, and
+  `TauCeti.blochC_eq_zero_of_forall`: `c = 0` over `𝔽₂`.
 * `TauCeti.blochC_mem_blochGroup`, `TauCeti.preBloch.map_blochC`: `c ∈ B(F)`, and field
   homomorphisms preserve `c` when the source has at least three elements.
 * `TauCeti.three_nsmul_blochC` and `TauCeti.six_nsmul_blochC`: for `|F| ≥ 4`, `3 • c = ⟨-1⟩`
@@ -178,7 +180,9 @@ theorem preBlochInvSymbol_neg_one_mem_blochGroup :
     have huv : ((-1 : Aˣ) : A) + v = 1 := by rw [hv]; simp
     have hb := preBloch.boundary_preBlochSymbol_coe huv
     push_cast at hb
-    rw [mem_blochGroup, map_nsmul, hb, ← LinearMap.smul_apply, ← map_nsmul, ← ofMul_pow]
+    -- Move the `2` into the first argument, where `2 • ofMul (-1) = ofMul ((-1)²) = 0`.
+    have h2 : (2 : ℕ) • ofMul (-1 : Aˣ) = 0 := by simp [← ofMul_pow]
+    rw [mem_blochGroup, map_nsmul, hb, ← LinearMap.smul_apply, ← map_nsmul, h2]
     simp
   · rw [preBlochSymbol_eq_zero_of_notMem_exceptionalUnits
       fun hx => h (mem_exceptionalUnits.1 hx).2, smul_zero]
@@ -275,40 +279,11 @@ theorem preBlochInvSymbolHom_apply (hF : 4 ≤ ENat.card F) (u : Additive Fˣ) :
 
 /-! ### The universal torsion class -/
 
-/-- A field with an admissible pair `(x, y)` has the four distinct elements `0, 1, x, y`. -/
-private theorem IsFiveTermAdmissible.four_le_enatCard {x y : F} (h : IsFiveTermAdmissible x y) :
-    4 ≤ ENat.card F := by
-  classical
-  obtain ⟨hx0, hx1, hy0, hy1, hxy⟩ := isFiveTermAdmissible_iff_ne.1 h
-  have : ({0, 1, x, y} : Finset F).card = 4 := by
-    rw [Finset.card_insert_of_notMem (by simp [hx0.symm, hy0.symm]),
-      Finset.card_insert_of_notMem (by simp [hx1.symm, hy1.symm]), Finset.card_pair hxy]
-  exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, x, y} : Finset F)
-
-/-- A field with a square root of `-1` and an element outside `{0, 1}` has at least four
-elements. -/
-private theorem four_le_enatCard_of_sq_eq_neg_one {i x : F} (hi : i ^ 2 = -1) (hx0 : x ≠ 0)
-    (hx1 : x ≠ 1) : 4 ≤ ENat.card F := by
-  rcases eq_or_ne (-1 : F) 1 with h | h
-  · -- In characteristic two, `(x, x + 1)` is an admissible pair.
-    refine IsFiveTermAdmissible.four_le_enatCard (y := x + 1) (isFiveTermAdmissible_iff_ne.2
-      ⟨hx0, hx1, fun h' => hx1 ?_, fun h' => hx0 (by simpa using h'),
-        fun h' => one_ne_zero (α := F) ?_⟩)
-    · linear_combination h' + h
-    · linear_combination h'.symm
-  · -- Otherwise `(-1, i)` is an admissible pair.
-    refine IsFiveTermAdmissible.four_le_enatCard (x := -1) (y := i)
-      (isFiveTermAdmissible_iff_ne.2
-        ⟨neg_ne_zero.2 one_ne_zero, h, fun h' => ?_, fun h' => h ?_, fun h' => h ?_⟩)
-    · simp [h'] at hi
-    · simpa [h'] using hi.symm
-    · simpa [← h'] using hi.symm
-
 variable (F) in
 /-- The *universal torsion class* `c ∈ P(F)` of a field: the common value of `[x] + [1 - x]` over
-`x ∈ F ∖ {0, 1}` (`TauCeti.blochC_eq`), and zero for `𝔽₂`, where there is no such `x`. It lies in
-the Bloch group (`TauCeti.blochC_mem_blochGroup`), and `6 • c = 0` when `F` has at least four
-elements (`TauCeti.six_nsmul_blochC`). -/
+`x ∈ F ∖ {0, 1}` (`TauCeti.blochC_eq`), and zero for `𝔽₂`, where there is no such `x`
+(`TauCeti.blochC_eq_zero_of_forall`). It lies in the Bloch group (`TauCeti.blochC_mem_blochGroup`),
+and `6 • c = 0` when `F` has at least four elements (`TauCeti.six_nsmul_blochC`). -/
 noncomputable def blochC : preBloch F := by
   classical
   exact if h : ∃ x : F, x ≠ 0 ∧ x ≠ 1 then
@@ -325,12 +300,19 @@ theorem blochC_eq {x : F} (hx0 : x ≠ 0) (hx1 : x ≠ 1) :
   · exact preBlochSymbol_add_preBlochSymbol_one_sub
       (isFiveTermAdmissible_iff_ne.2 ⟨hz0, hz1, hx0, hx1, hzx⟩)
 
+/-- The universal torsion class of `𝔽₂`, a field with no element outside `{0, 1}`, is zero. -/
+theorem blochC_eq_zero_of_forall (h : ∀ x : F, x = 0 ∨ x = 1) : blochC F = 0 := by
+  rw [blochC, dite_eq_right_of_eq_false (eq_false fun ⟨x, hx0, hx1⟩ => (h x).elim hx0 hx1)]
+
 /-- The universal torsion class lies in the Bloch group: `∂c = x ∧ (1 - x) + (1 - x) ∧ x = 0`. -/
 theorem blochC_mem_blochGroup : blochC F ∈ blochGroup F := by
-  rw [blochC]
-  split_ifs
-  · exact preBlochSymbol_add_preBlochSymbol_one_sub_mem_blochGroup _
-  · exact zero_mem _
+  by_cases h : ∀ x : F, x = 0 ∨ x = 1
+  · rw [blochC_eq_zero_of_forall h]
+    exact zero_mem _
+  · push Not at h
+    obtain ⟨x, hx0, hx1⟩ := h
+    rw [blochC_eq hx0 hx1]
+    exact preBlochSymbol_add_preBlochSymbol_one_sub_mem_blochGroup _
 
 /-- A homomorphism of fields maps the universal torsion class to the universal torsion class,
 provided the source has an element outside `{0, 1}`. -/
@@ -378,26 +360,27 @@ theorem six_nsmul_blochC (hF : 4 ≤ ENat.card F) : 6 • blochC F = 0 := by
 
 /-- Over a field in which `-1` is a square, `3 • c = 0`. -/
 theorem three_nsmul_blochC_of_sq_eq_neg_one {i : F} (hi : i ^ 2 = -1) : 3 • blochC F = 0 := by
-  by_cases h : ∃ x : F, x ≠ 0 ∧ x ≠ 1
-  · obtain ⟨x, hx0, hx1⟩ := h
+  by_cases h : ∀ x : F, x = 0 ∨ x = 1
+  · rw [blochC_eq_zero_of_forall h, smul_zero]
+  · push Not at h
+    obtain ⟨x, hx0, hx1⟩ := h
     have hF := four_le_enatCard_of_sq_eq_neg_one hi hx0 hx1
     rw [three_nsmul_blochC hF, ← hi, preBlochInvSymbol_sq hF]
-  · rw [blochC, dite_eq_right_of_eq_false (eq_false h), smul_zero]
 
 /-- Over a field of characteristic two, `3 • c = 0`. -/
 theorem three_nsmul_blochC_of_charTwo [CharP F 2] : 3 • blochC F = 0 :=
   three_nsmul_blochC_of_sq_eq_neg_one (i := 1) (by rw [one_pow, CharTwo.neg_eq])
 
+/-- A root of `t² - t + 1` lies outside `{0, 1}`. -/
+private theorem ne_zero_and_ne_one_of_sq_sub_add_one {ζ : F} (hζ : ζ ^ 2 - ζ + 1 = 0) :
+    ζ ≠ 0 ∧ ζ ≠ 1 := by
+  constructor <;> rintro rfl <;> simp at hζ
+
 /-- If `ζ` is a root of `t² - t + 1`, then `1 - ζ = ζ⁻¹`, so the universal torsion class is the
 inversion symbol `c = ⟨ζ⟩`. -/
 theorem blochC_eq_preBlochInvSymbol {ζ : F} (hζ : ζ ^ 2 - ζ + 1 = 0) :
     blochC F = preBlochInvSymbol ζ := by
-  have hζ0 : ζ ≠ 0 := by
-    rintro rfl
-    simp at hζ
-  have hζ1 : ζ ≠ 1 := by
-    rintro rfl
-    simp at hζ
+  obtain ⟨hζ0, hζ1⟩ := ne_zero_and_ne_one_of_sq_sub_add_one hζ
   have hinv : ζ⁻¹ = 1 - ζ := inv_eq_of_mul_eq_one_right (by linear_combination -hζ)
   rw [blochC_eq hζ0 hζ1, preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv, hinv]
 
@@ -411,7 +394,7 @@ theorem two_nsmul_blochC_of_sq_sub_add_one (hF : 4 ≤ ENat.card F) {ζ : F}
 torsion class vanishes. -/
 theorem blochC_eq_zero {i ζ : F} (hi : i ^ 2 = -1) (hζ : ζ ^ 2 - ζ + 1 = 0) : blochC F = 0 := by
   -- `c` is killed by both two and three.
-  obtain ⟨hζ0, hζ1⟩ : ζ ≠ 0 ∧ ζ ≠ 1 := by constructor <;> rintro rfl <;> simp at hζ
+  obtain ⟨hζ0, hζ1⟩ := ne_zero_and_ne_one_of_sq_sub_add_one hζ
   have hF := four_le_enatCard_of_sq_eq_neg_one hi hζ0 hζ1
   have h₃ := three_nsmul_blochC_of_sq_eq_neg_one hi
   have h₂ := two_nsmul_blochC_of_sq_sub_add_one hF hζ
