@@ -54,26 +54,26 @@ open scoped Matrix.Norms.L2Operator MatrixOrder
 
 /-- The symmetric part `coefficientSymmetricPart (of p)` of an array of entries, as a continuous
 linear map into the matrices with the operator norm. -/
-private def symmPartCLM (n : Type*) [Fintype n] [DecidableEq n] :
+private def symmPartCLM (n : Type*) [Fintype n] :
     (n → n → ℝ) →L[ℝ] Matrix n n ℝ :=
   LinearMap.toContinuousLinearMap ((1 / 2 : ℝ) •
     ((transposeLinearEquiv n n ℝ ℝ).toLinearMap + LinearMap.id) ∘ₗ
       (ofLinearEquiv ℝ (m := n) (n := n) (α := ℝ)).toLinearMap)
 
-private theorem symmPartCLM_apply [DecidableEq n] (p : n → n → ℝ) :
+private theorem symmPartCLM_apply (p : n → n → ℝ) :
     symmPartCLM n p = coefficientSymmetricPart (of p) := by
   simp [symmPartCLM, coefficientSymmetricPart_def, add_comm]
 
 /-- `Matrix.of.symm` as a continuous linear map out of the matrices with the operator norm. -/
-private def ofSymmCLM (n : Type*) [Fintype n] [DecidableEq n] : Matrix n n ℝ →L[ℝ] (n → n → ℝ) :=
+private def ofSymmCLM (n : Type*) [Fintype n] : Matrix n n ℝ →L[ℝ] (n → n → ℝ) :=
   LinearMap.toContinuousLinearMap (ofLinearEquiv ℝ).symm.toLinearMap
 
-private theorem ofSymmCLM_apply [DecidableEq n] (P : Matrix n n ℝ) : ofSymmCLM n P = of.symm P :=
+private theorem ofSymmCLM_apply (P : Matrix n n ℝ) : ofSymmCLM n P = of.symm P :=
   rfl
 
 /-- The symmetric part maps the arrays with positive quadratic form into the positive definite
 matrices. -/
-private theorem mapsTo_symmPartCLM_posQuadForm [DecidableEq n] :
+private theorem mapsTo_symmPartCLM_posQuadForm :
     MapsTo (symmPartCLM n) (posQuadForm n) {P | P.PosDef} := fun p hp ↦ by
   rw [mem_ofPred_eq, symmPartCLM_apply]
   exact posDef_coefficientSymmetricPart_of_mem_posQuadForm hp
