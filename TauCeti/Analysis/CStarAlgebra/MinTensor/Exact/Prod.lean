@@ -17,8 +17,8 @@ Under the distributivity isomorphism `TauCeti.MinTensorProduct.prodLeft :
 so an element of its kernel has components in the kernels for `A` and `A'`; their preimages in
 `A ⊗min J` and `A' ⊗min J` assemble to a preimage in `(A × A') ⊗min J`.
 
-This is permanence of exactness (CStarAlgebras C7.1) under finite direct sums, the step from
-full matrix algebras (`TauCeti.CStarAlgebra.isExact_cstarMatrix`) to finite direct sums of them.
+This is permanence of exactness under finite direct sums, the step from full matrix algebras
+(`TauCeti.CStarAlgebra.isExact_cstarMatrix`) to finite direct sums of them.
 -/
 
 public section
