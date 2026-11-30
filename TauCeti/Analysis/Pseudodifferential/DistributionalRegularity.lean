@@ -25,6 +25,8 @@ import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
 import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
+import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
+import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Adjugate
 
 /-!
 # Elliptic regularity of differential operators on distributions
@@ -123,6 +125,18 @@ so the theorems above apply (`Distribution.IsLocallyMemSobolevAt.of_mem_differen
 its analogues). This is the form in which differential operators between vector bundles reach this
 file through their chart compressions.
 
+In local frames a differential operator between vector bundles is a square system: distributions
+`S i` and the transposes `R j : φ ↦ ∑ i, S i (D i j φ)` by differential operators `D i j` of order
+at most `m`. If the matrix of the principal symbols `σ(D i j)(x, ⟪ξ, ·⟫)` is invertible and every
+`R j` is microlocally `H^s` at `(x, ξ)`, then every `S i` is microlocally `H^(s + m)` there
+(`Distribution.IsMicrolocallySobolevAt.of_forall_mem_differentialOperators`). The cofactors `C j k`
+of the system, differential operators of order at most `(N - 1) m` whose principal symbols form
+the adjugate of the principal symbol matrix (`TauCeti.exists_smoothPrincipalSymbol_eq_adjugate`),
+reduce it to the scalar case: `∑ j, D i j ∘ C j k` has principal symbol `det σ(D)` for `i = k` and
+lower order otherwise. The transposes of the `S i` by the off-diagonal operators therefore cost
+one order less, and each application of the scalar theorem raises the microlocal regularity of
+all the `S i` by one, starting from their local Sobolev order, until it reaches `s + m`.
+
 ## Main results
 
 * `TauCeti.differentialSymbol_filter_smul_id`,
@@ -150,6 +164,12 @@ file through their chart compressions.
   `Distribution.IsLocallyMemBesovAt.of_mem_differentialOperators`,
   `Distribution.IsLocallyCkHolderAt.of_mem_differentialOperators`: the same for the transposes of
   differential operators on `C^∞(ℝⁿ)` in Grothendieck's sense.
+* `Distribution.IsMicrolocallySobolevAt.of_mem_differentialOperators`: microlocal elliptic
+  regularity on `H^s` for the transpose of a differential operator in Grothendieck's sense.
+* `Distribution.IsMicrolocallySobolevAt.of_forall_mem_differentialOperators` and
+  `sobolevWaveFrontSet_subset_iUnion_sobolevWaveFrontSet_union_of_forall_mem_differentialOperators`
+  in the namespace `Distribution`: microlocal elliptic regularity on `H^s` for square systems of
+  such transposes, `WF_(s + m)(S i) ⊆ (⋃ j, WF_s(R j)) ∪ Char(D)`.
 * `Distribution.sobolevSingularSupport_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_forall_ne_zero`,
   `Distribution.sobolevSingularSupport_laplacianCLM`: elliptic operators shift the `H^s` singular
   support by their order.
@@ -758,6 +778,274 @@ theorem IsLocallyCkHolderAt.of_mem_differentialOperators
   obtain ⟨_, _, _, _, _, hg, hk, hσ', rfl⟩ :=
     exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_and_forall_ne_zero hD hR hσ
   exact .of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk hα0 hα1 hσ' h
+
+/-- **Microlocal Sobolev elliptic regularity for differential operators.** Let `D` be a
+differential operator of order at most `r` on `C^∞(ℝⁿ)`, in Grothendieck's sense, and let `ξ` be
+noncharacteristic for `D` at `x`: its principal symbol `σ(D)(x, ⟪ξ, ·⟫)` does not vanish. If the
+transpose `R : φ ↦ S (D φ)` of a distribution `S` is microlocally `H^s` at `(x, ξ)`, then `S` is
+microlocally `H^(s + r)` there. -/
+theorem IsMicrolocallySobolevAt.of_mem_differentialOperators
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
+    (hR : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = D f → R φ = S ψ)
+    {x ξ : CoordinateSpace n} {s : ℝ} (hξ : TauCeti.smoothPrincipalSymbol
+      𝓘(ℝ, CoordinateSpace n) (x := x) BoundarylessManifold.isInteriorPoint ⟨D, hD⟩
+      (innerSL ℝ ξ : CoordinateSpace n →L[ℝ] ℝ) ≠ 0)
+    (h : R.IsMicrolocallySobolevAt s x ξ) : S.IsMicrolocallySobolevAt (s + r) x ξ := by
+  obtain ⟨_, _, _, _, _, hg, hk, hσD, hRS⟩ :=
+    exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators hD
+  rw [hRS Ω S R hR] at h
+  refine h.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk ?_
+  rw [hσD]
+  exact Complex.ofReal_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (by norm_num)) hξ)
+
+/-- A differential operator sends a smooth function `f` agreeing with a test function `φ` to a
+function agreeing with a test function. -/
+private theorem exists_coe_eq_apply_of_mem_differentialOperators
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
+    {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} (hf : ⇑f = φ) :
+    ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
+  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
+    (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
+
+/-- A distribution `P` with `P φ = T (D φ)` for all test functions `φ` is determined by `T` and
+the differential operator `D`. -/
+private theorem eq_of_forall_apply_eq_of_mem_differentialOperators
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
+    {T P₁ P₂ : 𝓓'(Ω, ℂ)}
+    (h₁ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = D f → P₁ φ = T ψ)
+    (h₂ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = D f → P₂ φ = T ψ) : P₁ = P₂ := by
+  ext φ
+  obtain ⟨ψ, hψ⟩ := exists_coe_eq_apply_of_mem_differentialOperators hD
+    (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
+  rw [h₁ φ ψ _ rfl hψ, h₂ φ ψ _ rfl hψ]
+
+/-- **Operators of vanishing principal symbol gain one order.** If the differential operator `G`
+of order at most `M` has vanishing principal symbol of order `M` at every point, then the transpose
+`φ ↦ T (G φ)` of a distribution `T` is microlocally `H^(t + 1 - M)` wherever `T` is microlocally
+`H^t`. For `M ≥ 1` the operator has order at most `M - 1`; for `M = 0` it is zero. -/
+private theorem exists_forall_apply_eq_and_isMicrolocallySobolevAt_add_one_sub
+    {G : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} {M : ℕ}
+    (hG : G ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ M)
+    (h0 : ∀ (y : CoordinateSpace n) (η : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ),
+      TauCeti.smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := y)
+        BoundarylessManifold.isInteriorPoint ⟨G, hG⟩ η = 0)
+    (T : 𝓓'(Ω, ℂ)) :
+    ∃ P : 𝓓'(Ω, ℂ),
+      (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+        ⇑f = φ → ⇑ψ = G f → P φ = T ψ) ∧
+      ∀ t x ξ, T.IsMicrolocallySobolevAt t x ξ →
+        P.IsMicrolocallySobolevAt (t + 1 - M) x ξ := by
+  rcases Nat.eq_zero_or_pos M with rfl | hM
+  · -- An operator of order `0` is multiplication by `G 1`, which vanishes with the symbol.
+    have hG1 : G 1 = 0 := ContMDiffMap.ext fun y ↦ by
+      simpa [TauCeti.smoothPrincipalSymbol_eq_apply_one] using h0 y 0
+    have hGf (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯) : G f = 0 := by
+      simpa [hG1] using (TauCeti.mem_differentialOperators_zero_iff.1 hG) f 1
+    refine ⟨0, fun φ ψ f _ hψ ↦ ?_, fun t x ξ hT ↦
+      (isMicrolocallySmoothAt_zero hT.mem ξ).isMicrolocallySobolevAt _⟩
+    rw [show ψ = 0 from TestFunction.ext fun y ↦ by simp [hψ, hGf]]
+    simp
+  · -- Otherwise `G` has order at most `M - 1`.
+    obtain ⟨M', rfl⟩ := Nat.exists_eq_add_of_lt hM
+    have hG' := (TauCeti.forall_smoothPrincipalSymbol_eq_zero_iff ⟨G, hG⟩).1 fun y η ↦ h0 y η
+    obtain ⟨P, hP, hPreg, -⟩ :=
+      exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators hG' T
+    refine ⟨P, hP, fun t x ξ hT ↦ ?_⟩
+    convert hPreg t x ξ hT using 1
+    push_cast
+    ring
+
+/-- Transposition by a matrix product of differential operators: if `R j` is the transpose
+`φ ↦ ∑ i, S i (D i j φ)`, `Q j` the transpose `φ ↦ R j (C j φ)` and `P i` the transpose
+`φ ↦ S i (∑ j, D i j (C j φ))`, then `∑ j, Q j = ∑ i, P i`. -/
+private theorem sum_eq_sum_of_forall_apply_eq_sum {ι : Type*} [Fintype ι]
+    {D C : ι → ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} {r r' : ℕ}
+    (hD : ∀ i j, D i j ∈ TauCeti.differentialOperators ℝ
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
+    (hC : ∀ j k, C j k ∈ TauCeti.differentialOperators ℝ
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r')
+    {S R Q P : ι → 𝓓'(Ω, ℂ)}
+    (hR : ∀ j (φ : 𝓓(Ω, ℝ)) (ψ : ι → 𝓓(Ω, ℝ))
+      (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯), ⇑f = φ →
+      (∀ i, ⇑(ψ i) = D i j f) → R j φ = ∑ i, S i (ψ i)) (k : ι)
+    (hQ : ∀ j (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = C j k f → Q j φ = R j ψ)
+    (hP : ∀ i (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = (∑ j, D i j ∘ₗ C j k) f → P i φ = S i ψ) :
+    ∑ j, Q j = ∑ i, P i := by
+  ext φ
+  set f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ :=
+    ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩
+  -- The test functions `C j k φ`, `D i j (C j k φ)` and `∑ j, D i j (C j k φ)`.
+  choose χ hχ using fun j ↦ exists_coe_eq_apply_of_mem_differentialOperators (hC j k)
+    (φ := φ) (f := f) rfl
+  choose w hw using fun i j ↦ exists_coe_eq_apply_of_mem_differentialOperators (hD i j)
+    (φ := χ j) (f := C j k f) (hχ j).symm
+  choose u hu using fun i ↦ exists_coe_eq_apply_of_mem_differentialOperators
+    (D := ∑ j, D i j ∘ₗ C j k)
+    (Submodule.sum_mem _ fun j _ ↦ TauCeti.comp_mem_differentialOperators (hD i j) (hC j k))
+    (φ := φ) (f := f) rfl
+  have hwu (i : ι) : ∑ j, w i j = u i := TestFunction.ext fun y ↦ by
+    simp [hw, hu, LinearMap.sum_apply]
+  simp only [_root_.sum_apply]
+  rw [Finset.sum_congr rfl fun j _ ↦ (hQ j φ (χ j) f rfl (hχ j)).trans
+      (hR j (χ j) (fun i ↦ w i j) (C j k f) (hχ j).symm fun i ↦ hw i j),
+    Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ hP i φ (u i) f rfl (hu i)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← map_sum, hwu]
+
+/-- **Bootstrapping microlocal Sobolev regularity.** If, whenever finitely many distributions `S i`
+are all microlocally `H^t` at `(x, ξ)`, each of them is microlocally `H^(min a (t + 1))` there, then
+each of them is microlocally `H^a` there: every distribution is `H^t` near `x` for some `t`. -/
+private theorem isMicrolocallySobolevAt_of_forall_isMicrolocallySobolevAt_min_add_one
+    {ι : Type*} [Finite ι] {S : ι → 𝓓'(Ω, ℂ)} {x ξ : CoordinateSpace n} (hx : x ∈ Ω) {a : ℝ}
+    (hstep : ∀ t : ℝ, (∀ i, (S i).IsMicrolocallySobolevAt t x ξ) →
+      ∀ i, (S i).IsMicrolocallySobolevAt (min a (t + 1)) x ξ) (i : ι) :
+    (S i).IsMicrolocallySobolevAt a x ξ := by
+  -- A common local Sobolev order `b` of the `S i` at `x`.
+  choose t₀ ht₀ using fun i ↦ (S i).exists_forall_isLocallySobolevAt isCompact_singleton
+    (Set.singleton_subset_iff.2 hx)
+  obtain ⟨b, hb⟩ := (Set.finite_range t₀).bddBelow
+  have hind (d : ℕ) (i : ι) : (S i).IsMicrolocallySobolevAt (min a (b + d)) x ξ := by
+    induction d generalizing i with
+    | zero =>
+      exact (((ht₀ i x rfl).isMicrolocallySobolevAt ξ).mono (hb ⟨i, rfl⟩)).mono (by simp)
+    | succ d ih =>
+      refine (hstep _ ih i).mono (le_min (min_le_left _ _) ?_)
+      rw [← min_add_add_right]
+      exact min_le_min (by linarith) (by push_cast; linarith)
+  have hd : a ≤ b + ⌈a - b⌉₊ := by linarith [Nat.le_ceil (a - b)]
+  exact (hind _ i).mono (le_min le_rfl hd)
+
+/-- **Microlocal Sobolev elliptic regularity for systems of differential operators** (Hörmander I,
+Theorem 8.3.1, on the `H^s` scale). Let `D i j`, for `i j` in a finite type `ι`, be differential
+operators of order at most `m` on `C^∞(ℝⁿ)`, in Grothendieck's sense, and let `ξ` be
+noncharacteristic for the system at `x`: the matrix of the principal symbols
+`σ(D i j)(x, ⟪ξ, ·⟫)` is invertible. If `R j` is the transpose `φ ↦ ∑ i, S i (D i j φ)` of
+distributions `S i` on `Ω`, and every `R j` is microlocally `H^s` at `(x, ξ)`, then every `S i` is
+microlocally `H^(s + m)` there. -/
+theorem IsMicrolocallySobolevAt.of_forall_mem_differentialOperators {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {D : ι → ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} {m : ℕ}
+    (hD : ∀ i j, D i j ∈ TauCeti.differentialOperators ℝ
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    {S R : ι → 𝓓'(Ω, ℂ)}
+    (hR : ∀ j (φ : 𝓓(Ω, ℝ)) (ψ : ι → 𝓓(Ω, ℝ))
+      (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯), ⇑f = φ →
+      (∀ i, ⇑(ψ i) = D i j f) → R j φ = ∑ i, S i (ψ i))
+    {x ξ : CoordinateSpace n} (hξ : (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol
+      𝓘(ℝ, CoordinateSpace n) (x := x) BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩
+      (innerSL ℝ ξ : CoordinateSpace n →L[ℝ] ℝ)).det ≠ 0)
+    {s : ℝ} (h : ∀ j, (R j).IsMicrolocallySobolevAt s x ξ) (i : ι) :
+    (S i).IsMicrolocallySobolevAt (s + m) x ξ := by
+  have hx : x ∈ Ω := (h i).mem
+  -- The cofactors `C j k`, of order at most `c = (card ι - 1) m`, and the composites
+  -- `G i k = ∑ j, D i j ∘ C j k` of order at most `m + c`, with principal symbols `det σ(D)` on
+  -- the diagonal and `0` off it.
+  set c := (Fintype.card ι - 1) * m
+  obtain ⟨C, hC, hσC⟩ := TauCeti.exists_smoothPrincipalSymbol_eq_adjugate
+    (I := 𝓘(ℝ, CoordinateSpace n)) (M := CoordinateSpace n) hD
+  set G : ι → ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ := fun i k ↦ ∑ j, D i j ∘ₗ C j k
+  have hG (i k : ι) : G i k ∈ TauCeti.differentialOperators ℝ
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ (m + c) :=
+    Submodule.sum_mem _ fun j _ ↦ TauCeti.comp_mem_differentialOperators (hD i j) (hC j k)
+  have hσG (y : CoordinateSpace n) (η : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ)
+      (i k : ι) : TauCeti.smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := y)
+        BoundarylessManifold.isInteriorPoint ⟨G i k, hG i k⟩ η =
+      if i = k then (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        (x := y) BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩ η).det else 0 :=
+    TauCeti.smoothPrincipalSymbol_sum_comp_of_eq_adjugate hD hC _ (hσC y _ η) i k
+  -- The transposes `Q j k : φ ↦ R j (C j k φ)` and `P i k : φ ↦ S i (G i k φ)`.
+  choose Q hQ hQreg _ using fun j k ↦
+    exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators (hC j k) (R j)
+  choose P hP _ _ using fun i k ↦
+    exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators (hG i k) (S i)
+  -- They are related by `∑ j, Q j k = ∑ i, P i k`, since `∑ j, R j ∘ C j k = ∑ i, S i ∘ G i k`.
+  have hQP (k : ι) : ∑ j, Q j k = ∑ i, P i k :=
+    sum_eq_sum_of_forall_apply_eq_sum hD hC hR k (fun j ↦ hQ j k) fun i ↦ hP i k
+  -- Off the diagonal the transposes `P i k` gain an order: `G i k` has vanishing principal symbol.
+  have hPoff (i k : ι) (hik : i ≠ k) (t : ℝ) (hS : (S i).IsMicrolocallySobolevAt t x ξ) :
+      (P i k).IsMicrolocallySobolevAt (t + 1 - (m + c : ℕ)) x ξ := by
+    obtain ⟨P', hP', hP'reg⟩ := exists_forall_apply_eq_and_isMicrolocallySobolevAt_add_one_sub
+      (hG i k) (fun y η ↦ (hσG y η i k).trans (by simp [hik])) (S i)
+    rw [eq_of_forall_apply_eq_of_mem_differentialOperators (hG i k) (hP i k) hP']
+    exact hP'reg t x ξ hS
+  -- One step: if every `S i` is microlocally `H^t`, every `S k` is microlocally
+  -- `H^(min (s + m) (t + 1))`, by the scalar theorem for `G k k`.
+  have hstep (t : ℝ) (hS : ∀ i, (S i).IsMicrolocallySobolevAt t x ξ) (k : ι) :
+      (S k).IsMicrolocallySobolevAt (min (s + m) (t + 1)) x ξ := by
+    have hPkk : P k k = ∑ j, Q j k - ∑ i ∈ Finset.univ.erase k, P i k := by
+      rw [hQP k, ← Finset.add_sum_erase _ _ (Finset.mem_univ k), add_sub_cancel_right]
+    set r := min (s - c) (t + 1 - (m + c : ℕ))
+    have hQs : (∑ j, Q j k).IsMicrolocallySobolevAt r x ξ :=
+      IsMicrolocallySobolevAt.sum _ hx fun j _ ↦ (hQreg j k s x ξ (h j)).mono (min_le_left _ _)
+    have hPs : (∑ i ∈ Finset.univ.erase k, P i k).IsMicrolocallySobolevAt r x ξ :=
+      IsMicrolocallySobolevAt.sum _ hx fun i hi ↦
+        (hPoff i k (Finset.ne_of_mem_erase hi) t (hS i)).mono (min_le_right _ _)
+    have hPkk' : (P k k).IsMicrolocallySobolevAt r x ξ := by
+      rw [hPkk, sub_eq_add_neg, ← neg_one_smul ℂ]
+      exact hQs.add (hPs.smul (-1))
+    -- `G k k` has principal symbol `det σ(D) ≠ 0` at `(x, ξ)`.
+    have hσ := hσG x (innerSL ℝ ξ) k k
+    simp only [↓reduceIte] at hσ
+    convert (hPkk'.of_mem_differentialOperators (hG k k) (hP k k) (hσ ▸ hξ)) using 1
+    simp only [r]
+    push_cast
+    rw [← min_add_add_right]
+    congr 1 <;> ring
+  exact isMicrolocallySobolevAt_of_forall_isMicrolocallySobolevAt_min_add_one hx hstep i
+
+/-- **Microlocal Sobolev elliptic regularity for systems of differential operators**: if `R j` is
+the transpose `φ ↦ ∑ i, S i (D i j φ)` of distributions `S i` on `Ω` by differential operators
+`D i j` of order at most `m`, then `WF_(s + m)(S i) ⊆ (⋃ j, WF_s(R j)) ∪ Char(D)` for every `i`,
+where `Char(D)` is the set of `(x, ξ)` at which the matrix of the principal symbols
+`σ(D i j)(x, ⟪ξ, ·⟫)` is not invertible. -/
+theorem
+    sobolevWaveFrontSet_subset_iUnion_sobolevWaveFrontSet_union_of_forall_mem_differentialOperators
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {D : ι → ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ →ₗ[ℝ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} {m : ℕ}
+    (hD : ∀ i j, D i j ∈ TauCeti.differentialOperators ℝ
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    {S R : ι → 𝓓'(Ω, ℂ)}
+    (hR : ∀ j (φ : 𝓓(Ω, ℝ)) (ψ : ι → 𝓓(Ω, ℝ))
+      (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯), ⇑f = φ →
+      (∀ i, ⇑(ψ i) = D i j f) → R j φ = ∑ i, S i (ψ i)) (s : ℝ) (i : ι) :
+    (S i).sobolevWaveFrontSet (s + m) ⊆ (⋃ j, (R j).sobolevWaveFrontSet s) ∪
+      {p | (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        (x := p.1) BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩
+        (innerSL ℝ p.2 : CoordinateSpace n →L[ℝ] ℝ)).det = 0} := by
+  rintro ⟨x, ξ⟩ hp
+  obtain ⟨hx, hξ, hS⟩ := mem_sobolevWaveFrontSet_iff.1 hp
+  by_contra h
+  simp only [mem_union, mem_iUnion, mem_sobolevWaveFrontSet_iff, mem_ofPred_eq, not_or,
+    not_exists, not_and, not_not] at h
+  exact hS (IsMicrolocallySobolevAt.of_forall_mem_differentialOperators hD hR h.2
+    (fun j ↦ h.1 j hx hξ) i)
 
 end DifferentialOperators
 
