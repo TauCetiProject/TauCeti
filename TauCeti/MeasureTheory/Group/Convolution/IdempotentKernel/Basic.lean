@@ -53,6 +53,8 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
 * `TauCeti.IsIdempotentKernel.apply_one_eq_integral_norm_sq`,
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
+* `TauCeti.IsIdempotentKernel.norm_apply_le`: `‖e y‖ ≤ ‖e 1‖`, for a left-invariant `μ`, so that
+  an idempotent kernel is bounded.
 * `TauCeti.IsIdempotentKernel.isIdempotentElem_rightRegularIntegral`: `ρ(e)` is idempotent, for
   an s-finite left-invariant `μ`.
 * `TauCeti.IsIdempotentKernel.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral`:
@@ -128,6 +130,38 @@ theorem integral_norm_sq_pos (he : IsIdempotentKernel e μ) : 0 < ∫ z, ‖e z�
 theorem memLp_two (he : IsIdempotentKernel e μ) : MemLp e 2 μ :=
   (memLp_two_iff_integrable_sq_norm he.integrable.aestronglyMeasurable).2 <|
     Integrable.of_integral_ne_zero he.integral_norm_sq_pos.ne'
+
+/-- The value at `1` of an idempotent kernel is the positive real number `‖e 1‖`. -/
+theorem ofReal_norm_apply_one (he : IsIdempotentKernel e μ) : ((‖e 1‖ : ℝ) : ℂ) = e 1 := by
+  rw [he.apply_one_eq_integral_norm_sq, Complex.norm_real,
+    Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+
+/-- **An idempotent kernel is bounded by its value at `1`**: `‖e y‖ ≤ ‖e 1‖`, for a
+left-invariant measure `μ`. This is the bound `|⟨π(g) v, v⟩| ≤ ‖v‖²` for a matrix coefficient. -/
+theorem norm_apply_le [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant]
+    (he : IsIdempotentKernel e μ) (y : G) : ‖e y‖ ≤ ‖e 1‖ := by
+  -- `e y = ∫ z, e z * e (z⁻¹ * y)`, and `z ↦ e (z⁻¹ * y)` has the same `L²` norm as `e`.
+  have hnorm (z : G) : ‖e (z⁻¹ * y)‖ = ‖e (y⁻¹ * z)‖ := by
+    rw [← inv_inv (z⁻¹ * y), mul_inv_rev, inv_inv, he.apply_inv, Complex.norm_conj]
+  have hmem : MemLp (fun z => e (z⁻¹ * y)) 2 μ :=
+    (he.memLp_two.comp_measurePreserving (measurePreserving_mul_left μ y⁻¹)).congr_norm
+      (he.continuous.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun z => (hnorm z).symm)
+  have hA : 0 ≤ ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := integral_nonneg fun _ => by positivity
+  have htrans : ∫ z, ‖e (z⁻¹ * y)‖ ^ (2 : ℝ) ∂μ = ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := by
+    simp_rw [hnorm]
+    exact integral_mul_left_eq_self (fun z => ‖e z‖ ^ (2 : ℝ)) y⁻¹
+  calc ‖e y‖ = ‖∫ z, e z * e (z⁻¹ * y) ∂μ‖ := by rw [he.integral_mul_inv_mul]
+    _ ≤ ∫ z, ‖e z‖ * ‖e (z⁻¹ * y)‖ ∂μ := by
+      simpa only [norm_mul] using norm_integral_le_integral_norm fun z => e z * e (z⁻¹ * y)
+    _ ≤ (∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) *
+        (∫ z, ‖e (z⁻¹ * y)‖ ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) :=
+      integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two (by simpa using he.memLp_two)
+        (by simpa using hmem)
+    _ = ‖e 1‖ := by
+      rw [htrans, ← Real.sqrt_eq_rpow, Real.mul_self_sqrt hA, he.apply_one_eq_integral_norm_sq,
+        Complex.norm_real, Real.norm_of_nonneg he.integral_norm_sq_pos.le]
+      simp only [Real.rpow_two]
 
 variable [IsTopologicalGroup G] [FirstCountableTopology G] [BorelSpace G] [MeasurableMul₂ G]
   [μ.IsMulLeftInvariant] [SFinite μ]
