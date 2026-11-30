@@ -79,6 +79,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanCLM_left_of_conjTranspose_eq_neg`,
   `Matrix.re_inner_toEuclideanCLM_self_eq_zero_of_conjTranspose_eq_neg` — a skew-Hermitian matrix
   acts by a skew-adjoint operator, whose quadratic form has zero real part;
+* `Matrix.im_inner_toEuclideanCLM_zero_one_neg_one_zero` — the quadratic form of
+  `!![0, 1; -1, 0]` on `EuclideanSpace ℂ (Fin 2)` has imaginary part `2 Im (conj v₀ v₁)`;
 * `Matrix.UnitaryGroup.toLinearIsometryEquiv` — the group isomorphism from the unitary group to
   the linear isometry group of Euclidean space, acting as the matrix does
   (`Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`); it preserves determinants
@@ -413,6 +415,18 @@ theorem re_inner_toEuclideanCLM_self_eq_zero_of_conjTranspose_eq_neg {A : Matrix
   have h := congrArg RCLike.re (inner_toEuclideanCLM_left_of_conjTranspose_eq_neg hA x x)
   rw [← inner_conj_symm, RCLike.conj_re, map_neg] at h
   linarith
+
+open ComplexConjugate in
+/-- The quadratic form of the skew matrix `!![0, 1; -1, 0]` on `EuclideanSpace ℂ (Fin 2)` has
+imaginary part `Im ⟪v, !![0, 1; -1, 0] v⟫ = 2 Im (conj v₀ v₁)`. -/
+theorem im_inner_toEuclideanCLM_zero_one_neg_one_zero (v : EuclideanSpace ℂ (Fin 2)) :
+    (⟪v, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] v⟫_ℂ).im = 2 * (conj (v 0) * v 1).im := by
+  rw [EuclideanSpace.inner_eq_star_dotProduct]
+  simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, Complex.star_def,
+    toEuclideanCLM_apply_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    zero_mul, one_mul, neg_mul, zero_add, add_zero,
+    Complex.add_im, Complex.mul_im, Complex.neg_im, Complex.conj_re, Complex.conj_im]
+  ring
 
 /-- Congruence by `A` on the operator side: the sesquilinear form of `A * B * Aᴴ` at `x, y` is
 the sesquilinear form of `B` at `Aᴴ x, Aᴴ y`. -/

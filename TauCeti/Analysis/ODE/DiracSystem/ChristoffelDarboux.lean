@@ -183,16 +183,6 @@ open scoped InnerProductSpace
 
 local notation "V" => EuclideanSpace ℂ (Fin 2)
 
-private theorem im_inner_diracJ (v : V) :
-    (⟪v, toEuclideanCLM (𝕜 := ℂ) !![0, 1; -1, 0] v⟫_ℂ).im =
-      2 * (conj (v 0) * v 1).im := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct]
-  simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, Complex.star_def,
-    toEuclideanCLM_apply_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    zero_mul, one_mul, neg_mul, zero_add, add_zero,
-    add_im, mul_im, neg_im, conj_re, conj_im]
-  ring
-
 /-- **The kernel identity for a fixed initial vector.** If `q` is integrable on `[0, t]` (or
 `[t, 0]`), then for every initial vector `v` the solution `X = M_q(·, z) v` satisfies
 `Im (conj X₀(t) X₁(t)) - Im (conj v₀ v₁) = Im z ∫₀ᵗ (|X₀(s)|² + |X₁(s)|²) ds`. -/
@@ -233,7 +223,7 @@ theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
       (z - conj z) * ((∫ r in (0 : ℝ)..t, ‖M r e‖ ^ 2 : ℝ) : ℂ) at hC
   have hI := congrArg Complex.im hC
   simp only [sub_im, mul_im, conj_im, sub_re, conj_re, sub_self, zero_mul, zero_add,
-    ofReal_re, im_inner_diracJ] at hI
+    ofReal_re, im_inner_toEuclideanCLM_zero_one_neg_one_zero] at hI
   have hcoord (r : ℝ) (i : Fin 2) :
       M r e i = (diracFundamentalMatrix q r z *ᵥ v) i := by
     exact congrFun (ofLp_toEuclideanCLM (diracFundamentalMatrix q r z) e) i
