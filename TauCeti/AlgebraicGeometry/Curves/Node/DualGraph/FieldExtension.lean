@@ -108,7 +108,7 @@ omit [Algebra K L] in
 private theorem ends_eq_of_isPullback
     (hB : IsPullback (Y.singularLocus L).blowupToBase b g
       (X.singularLocus K).blowupToBase)
-    (v : (Y.dualGraph (K := L) (ι := Empty) Empty.elim).Vertex ≃
+    (v : (Y.dualGraph (K := L) (ι := Empty) Empty.elim).Vertex →
       (X.dualGraph (K := K) (ι := Empty) Empty.elim).Vertex)
     (hv : ∀ w, (Y.dualGraphVertexEquiv (K := L) Empty.elim w : Set _) =
       b ⁻¹' (X.dualGraphVertexEquiv (K := K) Empty.elim (v w) : Set _))
