@@ -47,6 +47,13 @@ theorem additiveWhiskeringLeft_map_hom (J : C ⥤ D) [J.Additive] {F G : D ⥤+ 
 instance (J : C ⥤ D) [J.Additive] : (J.additiveWhiskeringLeft E).Additive :=
   inferInstanceAs (ObjectProperty.lift _ (_ ⋙ (whiskeringLeft C D E).obj J) _).Additive
 
+/-- Fully faithful precomposition remains fully faithful on additive functors. -/
+def fullyFaithfulAdditiveWhiskeringLeft (J : C ⥤ D) [J.Additive]
+    (h : ((whiskeringLeft C D E).obj J).FullyFaithful) :
+    (J.additiveWhiskeringLeft E).FullyFaithful :=
+  FullyFaithful.ofCompFaithful (G := (additiveFunctor C E).ι)
+    ((additiveFunctor D E).fullyFaithfulι.comp h)
+
 /-- If every object of the target of a full additive functor `J` is a retract of some `J.obj X`,
 then additivity of a functor out of the target can be tested by precomposing with `J`. -/
 theorem additive_of_full_comp_of_retract (J : C ⥤ D) [J.Full] [J.Additive]
