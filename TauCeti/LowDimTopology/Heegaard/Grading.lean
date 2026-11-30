@@ -142,6 +142,8 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   have degree `-1`.
 * `TauCeti.HeegaardRegionSystem.isHomogeneous_monomialGradedPiece`: a map given by polynomial
   coefficients on the chains `U ^ k x` is homogeneous for a monomial grading.
+* `TauCeti.HeegaardRegionSystem.coeff_decompose_monomialGrading`: the degree-`a` component of a
+  chain for a monomial grading keeps its terms `U ^ k x` of degree `a`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
   `TauCeti.HeegaardRegionSystem.X_smul_mem_infinityGradedPiece` and
   `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_piece`: `U` has degree `-2`, and
@@ -624,6 +626,36 @@ theorem isHomogeneous_monomialGradedPiece [Add ι] {d : ι}
     simp only [Set.mem_ofPred_eq] at hi
     rw [hcoef x y k i hj, hi]
   · exact absurd rfl hj
+
+/-- **The homogeneous components of a chain.** The degree-`a` component of a chain `c` for the
+monomial grading keeps the terms `U ^ k x` of `c` with `deg x k = a` and drops the others. -/
+theorem coeff_decompose_monomialGrading [DecidableEq ι] (c : H.Generator →₀ (ZMod 2)[X]) (a : ι)
+    (x : H.Generator) (k : ℕ) :
+    ((DirectSum.decompose (H.monomialGrading deg).piece c a : H.Generator →₀ (ZMod 2)[X]) x).coeff
+        k = if deg x k = a then (c x).coeff k else 0 := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd =>
+    simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, Finsupp.add_apply,
+      coeff_add, hc, hd]
+    split_ifs <;> simp
+  | single y p =>
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq =>
+      simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
+        Submodule.coe_add, Finsupp.add_apply, coeff_add, hp, hq]
+      split_ifs <;> simp
+    | monomial j r =>
+      -- The chain `r U ^ j y` is homogeneous of degree `deg y j`.
+      have hm : Finsupp.single y (monomial j r) ∈ (H.monomialGrading deg).piece (deg y j) := by
+        rw [← C_mul_X_pow_eq_monomial, ← Polynomial.smul_eq_C_mul, ← Finsupp.smul_single,
+          monomialGrading_piece]
+        exact Submodule.smul_mem _ r (single_X_pow_mem_monomialGradedPiece y j)
+      by_cases ha : deg y j = a
+      · rw [DirectSum.decompose_of_mem_same _ (ha ▸ hm)]
+        by_cases hy : y = x <;> by_cases hk : j = k <;> simp_all [coeff_monomial]
+      · rw [DirectSum.decompose_of_mem_ne _ hm ha]
+        by_cases hy : y = x <;> by_cases hk : j = k <;> simp_all [coeff_monomial]
 
 end Monomial
 
