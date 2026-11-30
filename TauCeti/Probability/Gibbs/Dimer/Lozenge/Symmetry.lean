@@ -64,21 +64,6 @@ theorem setOf_edgePermConfig_eq_true (π : Equiv.Perm TriEdge) (ω : TriEdge →
   rw [Equiv.image_eq_preimage_symm]
   simp
 
-/-- A plane tiling is a set of edges meeting every face in exactly one edge. -/
-private theorem isTiling_univ_iff' {M : Set TriEdge} :
-    IsTiling univ M ↔ ∀ f : TriFace, ∃! e, e ∈ M ∧ e ∈ f.edges := by
-  rw [isTiling_def]
-  simp
-
-/-- A permutation of the edges carrying faces to faces carries plane tilings to plane tilings. -/
-theorem isTiling_univ_image_iff {π : Equiv.Perm TriEdge} {σ : Equiv.Perm TriFace}
-    (hπσ : ∀ e f, π e ∈ (σ f).edges ↔ e ∈ f.edges) {M : Set TriEdge} :
-    IsTiling univ (π '' M) ↔ IsTiling univ M := by
-  rw [isTiling_univ_iff', isTiling_univ_iff', ← σ.forall_congr_right]
-  refine forall_congr' fun f => ?_
-  rw [← π.existsUnique_congr_right]
-  simp [hπσ]
-
 /-- **Lozenge Gibbs measures are preserved by the permutations of the edges that carry faces to
 faces.** -/
 theorem IsLozengeGibbs.map_edgePermConfig {μ : Measure (TriEdge → Bool)} (h : IsLozengeGibbs μ)
@@ -143,7 +128,7 @@ private theorem setOf_not_isTiling_subset :
       ⋃ (f : TriFace) (p : Fin 3 → Bool) (_ : ¬ ∃! k, p k = true),
         {η | ∀ e ∈ f.edges, η e = p e.k} := by
   intro ω hω
-  rw [mem_ofPred_eq, isTiling_univ_iff', not_forall] at hω
+  rw [mem_ofPred_eq, isTiling_univ_iff, not_forall] at hω
   obtain ⟨f, hf⟩ := hω
   refine mem_iUnion.2 ⟨f, mem_iUnion.2 ⟨fun k => ω (f.edge k), mem_iUnion.2 ⟨fun h' => hf ?_,
     fun e he => ?_⟩⟩⟩
