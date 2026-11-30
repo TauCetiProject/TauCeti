@@ -18,6 +18,7 @@ public import Mathlib.Topology.Separation.Basic
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Topology.Instances.AddCircle.Cover
+import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.GroupTheory.Archimedean
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -173,6 +174,22 @@ theorem periods_eq_of_mem_orbit {x y : α} (h : y ∈ orbit ϕ x) : ϕ.periods y
   exact ϕ.periods_apply s x
 
 end AddCommGroup
+
+/-- An open surjective orbit map of a real flow on a compact space has a positive return time. -/
+theorem exists_pos_eq_self_of_isOpenMap_of_surjective [CompactSpace α] (ϕ : Flow ℝ α) (x : α)
+    (hopen : IsOpenMap fun t ↦ ϕ t x) (hsurj : Function.Surjective fun t ↦ ϕ t x) :
+    ∃ t : ℝ, 0 < t ∧ ϕ t x = x := by
+  by_contra! h
+  have hinj : Function.Injective (fun t ↦ ϕ t x) := by
+    intro s t hst
+    simp only at hst
+    by_contra hne
+    have hperiod : s - t ∈ ϕ.periods x := (ϕ.mem_periods).2 (by
+      rw [sub_eq_add_neg, add_comm, ϕ.map_add, hst, ϕ.map_neg_apply_map])
+    exact h _ (abs_pos.mpr (sub_ne_zero.mpr hne)) ((ϕ.mem_periods).1 (abs_mem_iff.2 hperiod))
+  let e := (Equiv.ofBijective _ ⟨hinj, hsurj⟩).toHomeomorphOfContinuousOpen
+    (ϕ.continuous continuous_id continuous_const) hopen
+  exact (not_compactSpace_iff.mpr (inferInstance : NoncompactSpace ℝ)) e.symm.compactSpace
 
 /-! ### The minimal period of a point under a real flow -/
 
