@@ -356,7 +356,7 @@ private theorem contDiff_comp_add_right (ω : SymplecticForm F)
   -- The `t`-derivative of the maps of the path is `C²` jointly in the parameter and the point.
   have hc : ContDiff ℝ 2 fun p : ℝ × (ℝ × ℝ) ↦
       fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag := contDiff_iff_contDiffAt.2 fun _ ↦
-    (hd.contDiffAt.fderiv_slice (m := 2) (by norm_num)).clm_apply contDiffAt_const
+    hd.contDiffAt.fderiv_snd_apply (m := 2) (by norm_num) stdComplexLineImag
   refine ⟨contDiff_iff_contDiffAt.2 fun _ ↦ ?_, contDiff_iff_contDiffAt.2 fun _ ↦ ?_,
     contDiff_iff_contDiffAt.2 fun _ ↦ ?_⟩
   · exact hJ.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
@@ -423,11 +423,10 @@ same maps at `μ = a` and at `μ = b`. Then transporting an orientation of the d
 same orientation of the determinant line at `b`, once the determinant lines of the equal operators
 of the two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
 
-Moving the map is moving the data
-(`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`): the operator along
-`u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, ·)`, with `K_t`
-corrected by `-ω(∂t d(μ, ·), ·)`. These moved data form paths of Floer data along `u` to which
-`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_congr` applies. -/
+The continuity and the Fredholm property of the two paths of operators (`hT_i`, `hF_i`) can be
+discharged by rewriting with `TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`
+and applying `TauCeti.SymplecticForm.continuousOn_floerSobolevOperator_family` and
+`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`. -/
 theorem detLineOrientationTransport_floerSobolevOperator_fun_add_congr (ω : SymplecticForm F)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     {J₁ J₂ : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → F → ℝ}
