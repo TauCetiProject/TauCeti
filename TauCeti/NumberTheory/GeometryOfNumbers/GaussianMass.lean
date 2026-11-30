@@ -77,25 +77,31 @@ theorem latticeGaussianSum_smul {c : ℝ} (hc : c ≠ 0) (s : ℝ) (u : E) :
   refine tsum_congr fun x ↦ ?_
   simp only [e, LinearEquiv.coe_toEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply, f, DistribSMul.toLinearMap_apply]
-  rw [← smul_add, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, sq_abs]
+  simp only [← smul_add, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   congr 1
-  rw [div_mul_eq_div_div_swap, ← mul_assoc, neg_mul, div_mul_cancel₀ _ (pow_ne_zero _ hc)]
+  field_simp [hc]
+
+/-- At nonzero scale, the Gaussian weights of a discrete lattice translate sum to its mass. -/
+theorem hasSum_latticeGaussianSum [FiniteDimensional ℝ E] [DiscreteTopology L]
+    {s : ℝ} (hs : s ≠ 0) (u : E) :
+    HasSum (fun x : L ↦ Real.exp (-(π / s ^ 2) * ‖u + (x : E)‖ ^ 2))
+      (latticeGaussianSum L s u) := by
+  rw [latticeGaussianSum_def]
+  exact (summable_exp_neg_mul_norm_add_sq L (div_pos Real.pi_pos (sq_pos_of_ne_zero hs)) u).hasSum
 
 /-- The zero vector contributes `1` to the unshifted Gaussian mass of a discrete lattice. -/
 theorem one_le_latticeGaussianSum_zero [FiniteDimensional ℝ E] [DiscreteTopology L]
     {s : ℝ} (hs : s ≠ 0) : 1 ≤ latticeGaussianSum L s 0 := by
-  have hf := summable_exp_neg_mul_norm_add_sq L (div_pos Real.pi_pos (sq_pos_of_ne_zero hs)) 0
-  simpa [latticeGaussianSum_def] using hf.le_tsum (0 : L) (fun _ _ ↦ Real.exp_nonneg _)
+  simpa [latticeGaussianSum_def] using
+    (hasSum_latticeGaussianSum L hs 0).summable.le_tsum (0 : L) (fun _ _ ↦ Real.exp_nonneg _)
 
 /-- Gaussian mass is monotone in the positive scale. -/
 theorem latticeGaussianSum_mono [FiniteDimensional ℝ E] [DiscreteTopology L]
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (u : E) :
     latticeGaussianSum L s u ≤ latticeGaussianSum L t u := by
   rw [latticeGaussianSum_def, latticeGaussianSum_def]
-  have hb {a : ℝ} (ha : 0 < a) : 0 < π / a ^ 2 :=
-    div_pos Real.pi_pos (sq_pos_of_ne_zero ha.ne')
-  refine (summable_exp_neg_mul_norm_add_sq L (hb hs) u).tsum_le_tsum (fun x ↦ ?_)
-    (summable_exp_neg_mul_norm_add_sq L (hb (hs.trans_le hst)) u)
+  refine (hasSum_latticeGaussianSum L hs.ne' u).summable.tsum_le_tsum (fun x ↦ ?_)
+    (hasSum_latticeGaussianSum L (hs.trans_le hst).ne' u).summable
   apply Real.exp_le_exp.mpr
   have h := div_le_div_of_nonneg_left Real.pi_pos.le (sq_pos_of_ne_zero hs.ne')
     (pow_le_pow_left₀ hs.le hst 2)
@@ -107,7 +113,7 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [DiscreteTopology L
 
 /-- Poisson summation for a shifted Gaussian. The dual sum has reciprocal scale and the
 positive Fourier phase. -/
-theorem latticeGaussianSum_poisson [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+theorem latticeGaussianSum_eq_tsum_dual [MeasurableSpace E] [BorelSpace E] {s : ℝ}
     (hs : 0 < s) (u : E) :
     (latticeGaussianSum L s u : ℂ) = (covolume L : ℂ)⁻¹ * (s : ℂ) ^ finrank ℝ E *
       ∑' y : dual L, (Real.exp (-(Real.pi / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) : ℂ) *
@@ -146,7 +152,7 @@ theorem latticeGaussianSum_zero_eq [MeasurableSpace E] [BorelSpace E] {s : ℝ} 
   apply ofReal_injective
   simpa only [zero_add, inner_zero_left, ofReal_zero, mul_zero, Complex.exp_zero,
     mul_one, ofReal_mul, ofReal_inv, ofReal_pow, latticeGaussianSum_def (dual L), ofReal_tsum]
-    using latticeGaussianSum_poisson L hs (0 : E)
+    using latticeGaussianSum_eq_tsum_dual L hs (0 : E)
 
 /-- Among all translates of a full lattice, the unshifted lattice maximizes Gaussian mass. -/
 theorem latticeGaussianSum_le_latticeGaussianSum_zero {s : ℝ} (hs : 0 < s) (u : E) :
@@ -161,14 +167,13 @@ theorem latticeGaussianSum_le_latticeGaussianSum_zero {s : ℝ} (hs : 0 < s) (u 
     rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Complex.norm_exp]
     simp [mul_assoc]
   have hvol : 0 ≤ covolume L := covolume_nonneg L
-  rw [← hn u, latticeGaussianSum_poisson L hs, latticeGaussianSum_zero_eq L hs]
+  rw [← hn u, latticeGaussianSum_eq_tsum_dual L hs, latticeGaussianSum_zero_eq L hs]
   simp only [norm_mul, norm_inv, norm_pow, norm_real, Real.norm_eq_abs,
     abs_of_nonneg hs.le, abs_of_nonneg hvol]
   apply mul_le_mul_of_nonneg_left _ (mul_nonneg (inv_nonneg.mpr hvol) (pow_nonneg hs.le _))
   rw [latticeGaussianSum_def]
-  have hb : 0 < π / (s⁻¹) ^ 2 := div_pos Real.pi_pos (sq_pos_of_ne_zero (inv_ne_zero hs.ne'))
   have hsum := norm_tsum_le_tsum_norm
-    ((summable_exp_neg_mul_norm_add_sq (dual L) hb (0 : E)).congr
+    ((hasSum_latticeGaussianSum (dual L) (inv_ne_zero hs.ne') 0).summable.congr
       fun y ↦ by rw [hterm, zero_add])
   simp_rw [hterm] at hsum
   simpa only [zero_add] using hsum
@@ -198,8 +203,7 @@ theorem tsum_gaussian_outside_le {σ r : ℝ} (hσ : 1 ≤ σ) (hr : 0 ≤ r) (u
   let g : L → ℝ := fun x ↦ Real.exp (-(π / σ ^ 2) * ‖u + (x : E)‖ ^ 2)
   let c := Real.exp (-(π - π / σ ^ 2) * r ^ 2)
   have hσpos := zero_lt_one.trans_le hσ
-  have hg : Summable g :=
-    summable_exp_neg_mul_norm_add_sq L (div_pos Real.pi_pos (sq_pos_of_ne_zero hσpos.ne')) u
+  have hg : Summable g := (hasSum_latticeGaussianSum L hσpos.ne' u).summable
   have hc : 0 ≤ c := Real.exp_nonneg _
   calc
     _ ≤ ∑' x : A, c * g x := by
