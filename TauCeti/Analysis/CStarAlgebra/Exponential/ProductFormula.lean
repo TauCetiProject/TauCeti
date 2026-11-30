@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.Geometry.Lie.Exponential.Unitary
+import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
 # The first-order product formula with commutator scaling
@@ -62,14 +62,12 @@ section Real
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] [StarRing A]
   [CStarRing A]
 
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
+attribute [local instance] TauCeti.normedAlgebraRatOfReal ContinuousStar.starModule_real
 
 /-- **The commutator with a unitary one-parameter group.** For a skew-adjoint `a` and any `b`, the
 commutator of the unitary `exp (s a)` with `b` has norm at most `|s| ‖a b - b a‖`. -/
 theorem norm_exp_smul_mul_sub_mul_exp_smul_le {a : A} (ha : a ∈ skewAdjoint A) (b : A) (s : ℝ) :
     ‖exp (s • a) * b - b * exp (s • a)‖ ≤ |s| * ‖a * b - b * a‖ := by
-  have hu {x : A} (hx : x ∈ skewAdjoint A) (r : ℝ) : exp (r • x) ∈ unitary A :=
-    (forall_exp_smul_mem_unitary_iff_mem_skewAdjoint x).2 hx r
   -- The conjugate `G r = exp (r a) b exp (-r a)` has derivative `exp (r a) (a b - b a) exp (-r a)`,
   -- whose norm is `‖a b - b a‖`.
   set G : ℝ → A := fun r ↦ exp (r • a) * b * exp (r • -a) with hGdef
@@ -77,8 +75,10 @@ theorem norm_exp_smul_mul_sub_mul_exp_smul_le {a : A} (ha : a ∈ skewAdjoint A)
     (((hasDerivAt_exp_smul_const (𝕂 := ℝ) a r).mul_const b).mul
       (hasDerivAt_exp_smul_const' (𝕂 := ℝ) (-a) r)).congr_deriv (by noncomm_ring)
   have hbound (r : ℝ) : ‖exp (r • a) * (a * b - b * a) * exp (r • -a)‖ = ‖a * b - b * a‖ := by
-    rw [CStarRing.norm_mul_mem_unitary _ (hu (neg_mem ha) r),
-      CStarRing.norm_mem_unitary_mul _ (hu ha r)]
+    rw [CStarRing.norm_mul_mem_unitary _
+        (exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem r (neg_mem ha))),
+      CStarRing.norm_mem_unitary_mul _
+        (exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem r ha))]
   have hmv := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun r _ ↦ (hG r).hasDerivWithinAt) (fun r _ ↦ (hbound r).le) convex_univ (mem_univ 0)
     (mem_univ s)
@@ -88,7 +88,8 @@ theorem norm_exp_smul_mul_sub_mul_exp_smul_le {a : A} (ha : a ∈ skewAdjoint A)
       neg_add_cancel, exp_zero]
   have hcomm : exp (s • a) * b - b * exp (s • a) = (G s - G 0) * exp (s • a) := by
     simp only [hGdef, zero_smul, exp_zero, one_mul, mul_one, sub_mul, mul_assoc, hinv]
-  rw [hcomm, CStarRing.norm_mul_mem_unitary _ (hu ha s), mul_comm]
+  rw [hcomm, CStarRing.norm_mul_mem_unitary _
+    (exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem s ha)), mul_comm]
   simpa [Real.norm_eq_abs] using hmv
 
 /-- **The first-order product formula with commutator scaling**, for skew-adjoint elements of a
@@ -99,8 +100,6 @@ theorem norm_exp_smul_add_sub_exp_smul_mul_exp_smul_le {a b : A} (ha : a ∈ ske
   -- Negative times reduce to positive times for `-a` and `-b`.
   wlog ht : 0 ≤ t generalizing a b t
   · simpa [smul_add, neg_mul_neg] using this (neg_mem ha) (neg_mem hb) (-t) (by linarith)
-  have hu {x : A} (hx : x ∈ skewAdjoint A) (r : ℝ) : exp (r • x) ∈ unitary A :=
-    (forall_exp_smul_mem_unitary_iff_mem_skewAdjoint x).2 hx r
   -- Along `F s = exp ((t - s) (a + b)) exp (s a) exp (s b)` the derivative is a commutator term.
   set F : ℝ → A := fun s ↦ exp ((t - s) • (a + b)) * exp (s • a) * exp (s • b) with hFdef
   have hF (s : ℝ) : HasDerivAt F
@@ -111,8 +110,10 @@ theorem norm_exp_smul_add_sub_exp_smul_mul_exp_smul_le {a b : A} (ha : a ∈ ske
   have hbound {s : ℝ} (hs : s ∈ Ico 0 t) :
       ‖exp ((t - s) • (a + b)) * (exp (s • a) * b - b * exp (s • a)) * exp (s • b)‖ ≤
         s * ‖a * b - b * a‖ := by
-    rw [CStarRing.norm_mul_mem_unitary _ (hu hb s),
-      CStarRing.norm_mem_unitary_mul _ (hu (add_mem ha hb) _)]
+    rw [CStarRing.norm_mul_mem_unitary _
+        (exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem s hb)),
+      CStarRing.norm_mem_unitary_mul _
+        (exp_mem_unitary_of_mem_skewAdjoint (skewAdjoint.smul_mem _ (add_mem ha hb)))]
     simpa [abs_of_nonneg hs.1] using norm_exp_smul_mul_sub_mul_exp_smul_le ha b s
   -- Compare `F s - F 0` with the boundary function `s² / 2 ‖a b - b a‖`.
   have hB (s : ℝ) : HasDerivAt (fun s : ℝ ↦ s ^ 2 / 2 * ‖a * b - b * a‖)
