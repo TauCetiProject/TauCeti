@@ -56,14 +56,14 @@ the `Ω`-orthogonal of `ker ds_g`, of dimension `dim M`. Hence:
 
 * the kernels of `dt_g` and `ds_g` are each other's `Ω`-orthogonal complements, the inclusion
   `ker dt_g ≤ (ker ds_g)^Ω` holding in every dimension
-  (`TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_right_le_orthogonal`,
-  `TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_right_eq_orthogonal`,
-  `TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_left_eq_orthogonal`);
+  (`TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_target_le_orthogonal`,
+  `TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_target_eq_orthogonal`,
+  `TauCeti.SmoothTwoForm.IsMultiplicative.ker_mfderiv_source_eq_orthogonal`);
 * the unit section is a Lagrangian embedding
   (`TauCeti.SmoothTwoForm.IsMultiplicative.isLagrangianEmbedding_unit`).
 
 For every two-form `ω` on the base, `t^* ω - s^* ω` is multiplicative
-(`TauCeti.SmoothTwoForm.isMultiplicative_mpullback_right_sub_mpullback_left`), since `m` is
+(`TauCeti.SmoothTwoForm.isMultiplicative_mpullback_target_sub_mpullback_source`), since `m` is
 followed by `t` as `pr₂` is and by `s` as `pr₁` is, and `t ∘ pr₁ = s ∘ pr₂` on `Γ⁽²⁾`. On the pair
 groupoid of a symplectic manifold `(M, ω)`, with arrows identified with `M × M` in
 `(target, source)` coordinates, this is the twisted product `pr₁^* ω - pr₂^* ω`
@@ -392,7 +392,7 @@ include hΩ hnd
 
 /-- For a nondegenerate multiplicative two-form, the target kernel lies in the `Ω`-orthogonal of
 the source kernel: `ker dt_g ≤ (ker ds_g)^Ω`. -/
-theorem ker_mfderiv_right_le_orthogonal (g : Quiver.Total C) :
+theorem ker_mfderiv_target_le_orthogonal (g : Quiver.Total C) :
     (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g).ker ≤
       (hnd.symplecticFormAt g).orthogonal
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker := fun _ hw ↦
@@ -406,7 +406,7 @@ private theorem finrank_le_two_mul_finrank (g : Quiver.Total C) :
     finrank ℝ E' ≤ 2 * finrank ℝ E := by
   have hs := IsLieGroupoid.finrank_ker_mfderiv_source_add I J g
   have ht := IsLieGroupoid.finrank_ker_mfderiv_target_add I J g
-  have := Submodule.finrank_mono (hΩ.ker_mfderiv_right_le_orthogonal hnd g)
+  have := Submodule.finrank_mono (hΩ.ker_mfderiv_target_le_orthogonal hnd g)
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace] at this
   omega
 
@@ -425,7 +425,7 @@ theorem finrank_eq_two_mul [Nonempty C] : finrank ℝ E' = 2 * finrank ℝ E := 
 
 /-- **The target kernel is the `Ω`-orthogonal of the source kernel** for a nondegenerate
 multiplicative two-form: `ker dt_g = (ker ds_g)^Ω`. -/
-theorem ker_mfderiv_right_eq_orthogonal (g : Quiver.Total C) :
+theorem ker_mfderiv_target_eq_orthogonal (g : Quiver.Total C) :
     (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g).ker =
       (hnd.symplecticFormAt g).orthogonal
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker := by
@@ -433,17 +433,17 @@ theorem ker_mfderiv_right_eq_orthogonal (g : Quiver.Total C) :
   have hs := IsLieGroupoid.finrank_ker_mfderiv_source_add I J g
   have ht := IsLieGroupoid.finrank_ker_mfderiv_target_add I J g
   have hdim := hΩ.finrank_eq_two_mul hnd
-  refine Submodule.eq_of_le_of_finrank_eq (hΩ.ker_mfderiv_right_le_orthogonal hnd g) ?_
+  refine Submodule.eq_of_le_of_finrank_eq (hΩ.ker_mfderiv_target_le_orthogonal hnd g) ?_
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace]
   omega
 
 /-- **The source kernel is the `Ω`-orthogonal of the target kernel** for a nondegenerate
 multiplicative two-form: `ker ds_g = (ker dt_g)^Ω`. -/
-theorem ker_mfderiv_left_eq_orthogonal (g : Quiver.Total C) :
+theorem ker_mfderiv_source_eq_orthogonal (g : Quiver.Total C) :
     (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker =
       (hnd.symplecticFormAt g).orthogonal
         (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g).ker := by
-  rw [hΩ.ker_mfderiv_right_eq_orthogonal hnd, SymplecticForm.orthogonal_orthogonal]
+  rw [hΩ.ker_mfderiv_target_eq_orthogonal hnd, SymplecticForm.orthogonal_orthogonal]
 
 /-- **The unit section of a symplectic groupoid is a Lagrangian embedding.** -/
 theorem isLagrangianEmbedding_unit :
@@ -467,7 +467,7 @@ end IsMultiplicative
 /-- **Coboundaries are multiplicative.** For every two-form `σ` on the objects of a Lie groupoid,
 the two-form `t^* σ - s^* σ` on its arrows is multiplicative, since `t(a ≫ b) = t(b)`,
 `s(a ≫ b) = s(a)` and `t(a) = s(b)`. -/
-theorem isMultiplicative_mpullback_right_sub_mpullback_left (σ : SmoothTwoForm I C) :
+theorem isMultiplicative_mpullback_target_sub_mpullback_source (σ : SmoothTwoForm I C) :
     IsMultiplicative
       (SmoothForm.mpullback Quiver.Total.right (IsLieGroupoid.contMDiff_target I J C) σ -
         SmoothForm.mpullback Quiver.Total.left (IsLieGroupoid.contMDiff_source I J C) σ) I := by
@@ -535,7 +535,7 @@ theorem isSymplecticGroupoid_mpullback_arrowDiffeomorph_twistedProd {σ : Smooth
       SmoothForm.mpullback_mpullback_of_comp_eq (arrowDiffeomorph I ∞ M).contMDiff contMDiff_snd
         (IsLieGroupoid.contMDiff_source I (I.prod I) (Codiscrete M)) ho
         (funext fun a ↦ by simp)]
-    exact SmoothTwoForm.isMultiplicative_mpullback_right_sub_mpullback_left _
+    exact SmoothTwoForm.isMultiplicative_mpullback_target_sub_mpullback_source _
 
 end PairGroupoid
 
