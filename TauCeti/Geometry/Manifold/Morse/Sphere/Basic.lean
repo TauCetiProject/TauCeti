@@ -65,6 +65,7 @@ multiple of `x`.
   `TauCeti.manifoldMorseIndex_sphereHeight_neg`: the north pole has index `n` and the south pole
   has index `0`.
 * `TauCeti.criticalPoints_sphereHeight`: the critical points of the height function are the poles.
+* `TauCeti.boolEquivCriticalPointsSphereHeight`: the two poles, indexed by `Bool`.
 * `TauCeti.totalCriticalCount_sphereHeight`: so it has exactly two critical points.
 * `TauCeti.criticalCount_sphereHeight`: it has one critical point of index `n` and one of index
   `0`.
@@ -606,6 +607,35 @@ theorem criticalPoints_sphereHeight (v : sphere (0 : E) 1) :
     criticalPoints (𝓡 n) (sphereHeight v) = {v, -v} := by
   ext x
   simp
+
+/-- A point of the sphere is a critical point of the height function exactly when it is one of
+the poles `v` and `-v`. -/
+theorem mem_criticalPoints_sphereHeight_iff {v x : sphere (0 : E) 1} :
+    x ∈ criticalPoints (𝓡 n) (sphereHeight v) ↔ x = v ∨ x = -v := by
+  rw [criticalPoints_sphereHeight, mem_insert_iff, mem_singleton_iff]
+
+/-- The critical points of the height function, indexed by `Bool`: `true` is the north pole `v`
+and `false` the south pole `-v`. -/
+def boolEquivCriticalPointsSphereHeight (v : sphere (0 : E) 1) :
+    Bool ≃ criticalPoints (𝓡 n) (sphereHeight v) :=
+  Equiv.ofBijective (fun b ↦ if b then ⟨v, by simp⟩ else ⟨-v, by simp⟩) <| by
+    have hv : v ≠ -v := ne_neg_of_mem_unit_sphere ℝ v
+    refine ⟨fun b c hbc ↦ ?_, fun x ↦ ?_⟩
+    · cases b <;> cases c <;> simp only [Bool.false_eq_true, ↓reduceIte, Subtype.mk.injEq] at hbc
+        <;> first | rfl | exact absurd hbc hv | exact absurd hbc.symm hv
+    · rcases mem_criticalPoints_sphereHeight_iff.1 x.property with h | h
+      · exact ⟨true, Subtype.ext h.symm⟩
+      · exact ⟨false, Subtype.ext h.symm⟩
+
+@[simp]
+theorem coe_boolEquivCriticalPointsSphereHeight_true (v : sphere (0 : E) 1) :
+    (boolEquivCriticalPointsSphereHeight (n := n) v true : sphere (0 : E) 1) = v :=
+  (rfl)
+
+@[simp]
+theorem coe_boolEquivCriticalPointsSphereHeight_false (v : sphere (0 : E) 1) :
+    (boolEquivCriticalPointsSphereHeight (n := n) v false : sphere (0 : E) 1) = -v :=
+  (rfl)
 
 /-- The height function on the sphere has exactly two critical points, the two poles. -/
 @[simp]

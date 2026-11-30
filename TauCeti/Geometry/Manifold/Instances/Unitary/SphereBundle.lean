@@ -73,6 +73,8 @@ points.
 * `TauCeti.contMDiffFiberBundle_specialUnitarySphereAtlas`: the fibres of `A ↦ A e₀` form a smooth
   fibre bundle over `S^(2n+1)` with fibre `SU(n)`.
 * `TauCeti.isRegularPoint_specialUnitarySphereMap`: `A ↦ A e₀` is a submersion.
+* `TauCeti.isRegularValue_specialUnitarySphereMap`: every point of `S^(2n+1)` is a regular value of
+  `A ↦ A e₀`.
 
 ## References
 
@@ -417,5 +419,13 @@ theorem isRegularPoint_specialUnitarySphereMap (A : specialUnitaryGroup (Fin (1 
     IsRegularPoint (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1))
       (specialUnitarySphereMap n) A :=
   isContMDiff_specialUnitarySphereAtlas.isRegularPoint_proj (by simp) A
+
+/-- For `n ≥ 1`, every point of `S^(2n+1)` is a regular value of the evaluation map
+`SU(1 + n) → S^(2n+1)`, `A ↦ A e₀`. -/
+theorem isRegularValue_specialUnitarySphereMap
+    (c : sphere (0 : EuclideanSpace ℂ (Fin (1 + n))) 1) :
+    IsRegularValue (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1))
+      (specialUnitarySphereMap n) c :=
+  isRegularValue_iff.2 fun A _ ↦ isRegularPoint_specialUnitarySphereMap A
 
 end TauCeti
