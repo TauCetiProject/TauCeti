@@ -19,9 +19,6 @@ the class of `a₀ ⊗ a₁` to `a₀ da₁`; it is the degree-one HKR projectio
 antisymmetrization `ε₁`, the `A`-linear map `Ω[A⁄R] → HH₁(A/R)` induced by the derivation
 `a ↦ [1 ⊗ a]`, for the action of `A` on the zeroth tensor factor.
 
-The antisymmetrized classes are `A`-linear in the initial coefficient for that action in every
-degree (`zerothFactorHomologyAction_antisymmetrizedClass`).
-
 ## Main declarations
 
 * `TauCeti.normalizedHochschildChains.hkrOneDerivation`: the derivation `a ↦ [1 ⊗ a]` into
@@ -46,39 +43,7 @@ noncomputable section
 
 namespace TauCeti.normalizedHochschildChains
 
-section Ring
-
-variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
-
-/-- Multiplying the zeroth factor of an antisymmetrized chain multiplies its coefficient. -/
-@[simp]
-theorem zerothFactorMul_antisymmetrizedChain (n : ℕ) (x a₀ : A) (a : Fin n → A) :
-    zerothFactorMul R A n x (antisymmetrizedChain R A n a₀ a) =
-      antisymmetrizedChain R A n (x * a₀) a := by
-  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
-  simp only [Units.smul_def, map_zsmul, zerothFactorMul_tensor, Fin.cons_zero, Fin.tail_cons]
-
-end Ring
-
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
-
-/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
-private theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
-    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
-      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
-  (chainComplex R A).moduleCat_iCycles_injective n
-    ((chainComplexXIso R A n).toLinearEquiv.injective h)
-
-/-- **Antisymmetrized classes are linear in the coefficient**: the zeroth-factor action of `x`
-sends `ε(a₀; a)` to `ε(x a₀; a)`. -/
-theorem zerothFactorHomologyAction_antisymmetrizedClass (n : ℕ) (x a₀ : A) (a : Fin n → A) :
-    zerothFactorHomologyAction R A n x (antisymmetrizedClass R A n a₀ a) =
-      antisymmetrizedClass R A n (x * a₀) a := by
-  rw [antisymmetrizedClass_apply, antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
-  congr 1
-  apply cycles_ext
-  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle, iCycles_antisymmetrizedCycle,
-    zerothFactorMul_antisymmetrizedChain]
 
 /-- The derivation `a ↦ [1 ⊗ a]` into the first Hochschild homology, an `A`-module through the
 zeroth tensor factor. -/
@@ -97,9 +62,8 @@ def hkrOneDerivation :
         tensor_eq_zero R A _ 1 (by simp) (by simp)]
     leibniz' x y := by
       simp only [AlternatingMap.ofSubsingleton_symm_apply_apply]
-      -- In the transported module, scalar multiplication evaluates the endomorphism.
-      change _ = zerothFactorHomologyAction R A 1 x _ + zerothFactorHomologyAction R A 1 y _
-      rw [zerothFactorHomologyAction_antisymmetrizedClass,
+      rw [zerothFactorHomologyModule_smul, zerothFactorHomologyModule_smul,
+        zerothFactorHomologyAction_antisymmetrizedClass,
         zerothFactorHomologyAction_antisymmetrizedClass, antisymmetrizedClass_one_mul, one_mul,
         one_mul, mul_one, mul_one] }
 
@@ -119,9 +83,8 @@ private theorem hkrOneInv_smul (x : A) (ω : Ω[A⁄R]) :
     hkrOneInv R A (x • ω) = zerothFactorHomologyAction R A 1 x (hkrOneInv R A ω) := by
   let _ := zerothFactorHomologyModule R A 1
   have _ := zerothFactorHomologyTower R A 1
-  rw [hkrOneInv, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, map_smul]
-  -- In the transported module, scalar multiplication evaluates the endomorphism.
-  rfl
+  rw [hkrOneInv, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, map_smul,
+    zerothFactorHomologyModule_smul]
 
 private theorem hkrOneInv_smul_D (a₀ a : A) :
     hkrOneInv R A (a₀ • KaehlerDifferential.D R A a) =

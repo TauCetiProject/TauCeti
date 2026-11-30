@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.CoefficientAction
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Basic
@@ -21,7 +22,8 @@ Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signe
 permutation tensors give cycles and homology classes alternating in the entries
 after the initial coefficient. In degree one these homology classes satisfy the
 Leibniz relation with multiplication on the initial coefficient, as required for
-the map from Kähler differentials.
+the map from Kähler differentials. In every degree the classes are linear in the initial
+coefficient for the zeroth-factor action (`zerothFactorHomologyAction_antisymmetrizedClass`).
 
 ## References
 
@@ -68,6 +70,20 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   simp
 
 end Chain
+
+section Ring
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+/-- Multiplying the zeroth factor of an antisymmetrized chain multiplies its coefficient. -/
+@[simp]
+theorem zerothFactorMul_antisymmetrizedChain (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorMul R A n x (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A n (x * a₀) a := by
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
+  simp only [Units.smul_def, map_zsmul, zerothFactorMul_tensor, Fin.cons_zero, Fin.tail_cons]
+
+end Ring
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
@@ -152,6 +168,13 @@ theorem b_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
 
 open CategoryTheory CategoryTheory.Limits
 
+/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
+theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
+      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
+  (chainComplex R A).moduleCat_iCycles_injective n
+    ((chainComplexXIso R A n).toLinearEquiv.injective h)
+
 private def antisymmetrizedToTerm (n : ℕ) (a₀ : A) :
     A [⋀^Fin n]→ₗ[R] (chainComplex R A).X n :=
   (chainComplexXIso R A n).inv.hom.compAlternatingMap (antisymmetrizedChain R A n a₀)
@@ -200,6 +223,17 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
     antisymmetrizedClass R A n a₀ a =
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
+
+/-- **Antisymmetrized classes are linear in the coefficient**: the zeroth-factor action of `x`
+sends `ε(a₀; a)` to `ε(x a₀; a)`. -/
+theorem zerothFactorHomologyAction_antisymmetrizedClass (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorHomologyAction R A n x (antisymmetrizedClass R A n a₀ a) =
+      antisymmetrizedClass R A n (x * a₀) a := by
+  rw [antisymmetrizedClass_apply, antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
+  congr 1
+  apply cycles_ext
+  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle, iCycles_antisymmetrizedCycle,
+    zerothFactorMul_antisymmetrizedChain]
 
 /-- The degree-one homology classes satisfy the Leibniz relation, with multiplication
 by the corresponding factor on the initial coefficient. -/
