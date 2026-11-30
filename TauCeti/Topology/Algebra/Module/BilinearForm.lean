@@ -46,6 +46,8 @@ use.
   continuous linear map into the dual is left-separating if and only if the map is injective.
 * `ContinuousLinearMap.isSymm_toBilinForm_iff`: the bilinear form of a continuous linear map into
   the dual is symmetric if and only if the map takes symmetric values.
+* `ContinuousLinearMap.toBilinForm_smul`: forgetting continuity commutes with scalar
+  multiplication.
 * `ContinuousLinearMap.ker_toBilinForm`: the kernel of the bilinear form of a continuous linear
   map into the dual is the kernel of the map.
 * `ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton`: a vector spanning the kernel of a
@@ -157,6 +159,13 @@ the map takes symmetric values. -/
 theorem _root_.ContinuousLinearMap.isSymm_toBilinForm_iff {L : E →L[𝕜] E →L[𝕜] 𝕜} :
     L.toBilinForm.IsSymm ↔ ∀ v w, L v w = L w v :=
   LinearMap.BilinForm.isSymm_def
+
+/-- Forgetting continuity commutes with scalar multiplication of a continuous bilinear form. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.toBilinForm_smul (c : 𝕜) (L : E →L[𝕜] E →L[𝕜] 𝕜) :
+    (c • L).toBilinForm = c • L.toBilinForm := by
+  ext v w
+  simp
 
 /-- A vector spanning the kernel of a continuous linear map is killed by it. -/
 theorem _root_.ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton {F : Type*}

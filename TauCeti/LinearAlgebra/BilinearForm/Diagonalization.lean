@@ -55,6 +55,9 @@ bilinear forms, which is the input to the normal forms of one-relator pro-`2` gr
   is the diagonal matrix of its self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.equivalent_weightedSumSquares`: an orthogonal basis
   identifies the associated quadratic form with a weighted sum of squares.
+* `LinearMap.BilinForm.exists_basis_toMatrix_eq_diagonal_of_equivalent`: an isometry with a
+  diagonal matrix form `Matrix.toBilin' (Matrix.diagonal w)` yields an orthogonal basis with Gram
+  matrix `Matrix.diagonal w`.
 * `LinearMap.BilinForm.iIsOrtho.dvd_apply`: divisibility from diagonal values.
 * `LinearMap.BilinForm.isUnit_two_of_iIsOrtho_toBilin'_hyperbolic`: an orthogonal basis of the
   hyperbolic plane forces `2` to be a unit.
@@ -141,6 +144,23 @@ theorem iIsOrtho.equivalent_weightedSumSquares
     simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, Module.Basis.equivFun_apply,
       smul_eq_mul]
     ring
+
+/-- Transporting the standard basis along an isometry from `B` to a diagonal matrix form yields an
+orthogonal basis of `B` with that diagonal Gram matrix. -/
+theorem exists_basis_toMatrix_eq_diagonal_of_equivalent {R M ι : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm R M}
+    {w : ι → R} (hequiv : B.Equivalent (Matrix.toBilin' (Matrix.diagonal w))) :
+    ∃ b : Module.Basis ι R M, B.toMatrix b = Matrix.diagonal w ∧ B.iIsOrtho b := by
+  obtain ⟨e⟩ := hequiv
+  let b : Module.Basis ι R M := (Pi.basisFun R ι).map e.symm.toLinearEquiv
+  have hval (i j : ι) : B (b i) (b j) = Matrix.diagonal w i j := by
+    simp only [b, Module.Basis.map_apply, Pi.basisFun_apply,
+      LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv, e.symm.map_app, Matrix.toBilin'_single]
+  refine ⟨b, ?_, fun i j hij ↦ ?_⟩
+  · ext i j
+    rw [toMatrix_apply, hval]
+  · dsimp [Function.onFun]
+    rw [hval, Matrix.diagonal_apply_ne _ hij]
 
 open LinearMap (BilinForm)
 open Module

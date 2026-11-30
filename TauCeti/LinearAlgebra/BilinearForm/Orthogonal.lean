@@ -64,11 +64,18 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.IsRefl.polar_toQuadraticMap_eq_zero_of_mem_orthogonal`: for a reflexive
   form, `W` and `W^⊥` are orthogonal for the polar of the associated quadratic map.
 * `LinearMap.BilinForm.mem_map_subtype_ker_restrict_iff`,
+  `LinearMap.BilinForm.IsRefl.mem_ker_restrict_iff_mem_orthogonal`,
+  `LinearMap.BilinForm.IsRefl.ker_restrict_eq_comap_orthogonal`,
+  `LinearMap.BilinForm.IsRefl.map_subtype_ker_restrict_eq_inf_orthogonal`,
+  `LinearMap.BilinForm.IsRefl.finrank_ker_restrict_eq_finrank_inf_orthogonal`,
+  `LinearMap.BilinForm.orthogonal_smul_of_ne_zero`,
+  `LinearMap.BilinForm.orthogonal_span_singleton_toDual_symm`,
+  `LinearMap.BilinForm.IsRefl.orthogonal_ker_eq_span_singleton_toDual_symm`,
+  `LinearMap.BilinForm.IsRefl.map_subtype_ker_restrict_ker`,
   `LinearMap.BilinForm.map_subtype_ker_restrict_sup` and
-  `LinearMap.BilinForm.finrank_ker_restrict_sup`: the kernel of a restricted form, and its
-  invariance under adjoining an orthogonal summand on which the form is anisotropic; this is the
-  nullity half of the finite reduction for the Morse index theorem, whose index half is
-  `LinearMap.BilinForm.negativeIndexOn_sup_eq_left`.
+  `LinearMap.BilinForm.finrank_ker_restrict_sup`: the kernel of a restricted form, hyperplane
+  duality, scaling invariance of orthogonals, and nullity invariance under adjoining an orthogonal
+  anisotropic summand.
 * `LinearMap.BilinForm.IsRefl.exists_orthogonal_basis_of_orthogonal_span_singleton`: an
   orthogonal basis of `x^⊥` extends by `x` to an orthogonal basis of the whole space.
 * `LinearMap.BilinForm.IsSymm.exists_orthogonal_basis_apply_zero_eq` and
@@ -396,6 +403,39 @@ theorem finrank_ker_restrict_sup {B : LinearMap.BilinForm K V} {A C : Submodule 
       Module.finrank K (LinearMap.ker (B.restrict A)) := by
   rw [← Submodule.finrank_map_subtype_eq, map_subtype_ker_restrict_sup hAC hC,
     Submodule.finrank_map_subtype_eq]
+
+/-- For a reflexive bilinear form `B`, a vector of `W` belongs to the kernel of `B.restrict W` if
+and only if it lies in `B.orthogonal W`. -/
+theorem IsRefl.mem_ker_restrict_iff_mem_orthogonal {B : LinearMap.BilinForm K V} (hB : B.IsRefl)
+    {W : Submodule K V} (x : W) :
+    x ∈ LinearMap.ker (B.restrict W) ↔ (x : V) ∈ B.orthogonal W := by
+  simp only [LinearMap.mem_ker, LinearMap.ext_iff, restrict_apply, LinearMap.zero_apply,
+    mem_orthogonal_iff, Subtype.forall]
+  exact forall₂_congr fun w _ ↦ ⟨fun h ↦ hB _ _ h, fun h ↦ hB _ _ h⟩
+
+/-- For a reflexive bilinear form `B`, the kernel of `B.restrict W` is the preimage of
+`B.orthogonal W` under the subspace inclusion. -/
+theorem IsRefl.ker_restrict_eq_comap_orthogonal {B : LinearMap.BilinForm K V} (hB : B.IsRefl)
+    (W : Submodule K V) :
+    LinearMap.ker (B.restrict W) = (B.orthogonal W).comap W.subtype := by
+  ext x
+  exact hB.mem_ker_restrict_iff_mem_orthogonal x
+
+/-- For a reflexive bilinear form `B`, the radical of `B.restrict W` inside `V` is
+`W ⊓ B.orthogonal W`. -/
+theorem IsRefl.map_subtype_ker_restrict_eq_inf_orthogonal {B : LinearMap.BilinForm K V}
+    (hB : B.IsRefl) (W : Submodule K V) :
+    (LinearMap.ker (B.restrict W)).map W.subtype = W ⊓ B.orthogonal W := by
+  rw [hB.ker_restrict_eq_comap_orthogonal W, Submodule.map_comap_subtype]
+
+/-- Scaling a bilinear form by a nonzero scalar over a domain-like semiring preserves orthogonal
+complements. -/
+@[simp]
+theorem orthogonal_smul_of_ne_zero [NoZeroDivisors K] (B : LinearMap.BilinForm K V)
+    {a : K} (ha : a ≠ 0) (W : Submodule K V) : (a • B).orthogonal W = B.orthogonal W := by
+  ext x
+  simp only [mem_orthogonal_iff, LinearMap.smul_apply, smul_eq_mul]
+  exact forall₂_congr fun y _ ↦ by simp [ha]
 
 end LinearMap.BilinForm
 
@@ -919,6 +959,42 @@ theorem Nondegenerate.eq_sum_apply_smul (hB : B.Nondegenerate) {ι : Type*} [Fin
       exact Submodule.mem_top)
   rintro _ rfl _ ⟨j, rfl⟩
   simp [h]
+
+omit [FiniteDimensional K V] in
+/-- The radical dimension of `B.restrict W` equals the dimension of `W ⊓ B.orthogonal W`. -/
+theorem IsRefl.finrank_ker_restrict_eq_finrank_inf_orthogonal {B : LinearMap.BilinForm K V}
+    (hB : B.IsRefl) (W : Submodule K V) :
+    finrank K (LinearMap.ker (B.restrict W)) = finrank K ↥(W ⊓ B.orthogonal W) := by
+  rw [← hB.map_subtype_ker_restrict_eq_inf_orthogonal W,
+    Submodule.finrank_map_subtype_eq W (LinearMap.ker (B.restrict W))]
+
+/-- Under a nondegenerate bilinear form `B`, the orthogonal complement of the line spanned by the
+dual vector `(B.toDual hnd).symm ξ` is `LinearMap.ker ξ`. -/
+theorem orthogonal_span_singleton_toDual_symm {B : LinearMap.BilinForm K V} (hnd : B.Nondegenerate)
+    (ξ : Module.Dual K V) :
+    B.orthogonal (K ∙ (B.toDual hnd).symm ξ) = LinearMap.ker ξ := by
+  ext x
+  simp only [mem_orthogonal_iff, Submodule.mem_span_singleton, LinearMap.mem_ker]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simpa only [BilinForm.apply_toDual_symm_apply] using h _ ⟨1, one_smul _ _⟩
+  · rintro hx _ ⟨a, rfl⟩
+    simp only [smul_left, BilinForm.apply_toDual_symm_apply, hx, mul_zero]
+
+/-- For a reflexive nondegenerate bilinear form `B`, the orthogonal complement of `LinearMap.ker ξ`
+is the line spanned by `(B.toDual hnd).symm ξ`. -/
+theorem IsRefl.orthogonal_ker_eq_span_singleton_toDual_symm {B : LinearMap.BilinForm K V}
+    (hB : B.IsRefl) (hnd : B.Nondegenerate) (ξ : Module.Dual K V) :
+    B.orthogonal (LinearMap.ker ξ) = K ∙ (B.toDual hnd).symm ξ := by
+  rw [← orthogonal_span_singleton_toDual_symm hnd ξ, orthogonal_orthogonal hnd hB]
+
+/-- For a reflexive nondegenerate bilinear form `B`, the radical of `B` restricted to
+`LinearMap.ker ξ` is `LinearMap.ker ξ ⊓ (K ∙ (B.toDual hnd).symm ξ)`. -/
+theorem IsRefl.map_subtype_ker_restrict_ker {B : LinearMap.BilinForm K V} (hB : B.IsRefl)
+    (hnd : B.Nondegenerate) (ξ : Module.Dual K V) :
+    (LinearMap.ker (B.restrict (LinearMap.ker ξ))).map (LinearMap.ker ξ).subtype =
+      LinearMap.ker ξ ⊓ (K ∙ (B.toDual hnd).symm ξ) := by
+  rw [hB.map_subtype_ker_restrict_eq_inf_orthogonal,
+    hB.orthogonal_ker_eq_span_singleton_toDual_symm hnd ξ]
 
 variable [Invertible (2 : K)]
 

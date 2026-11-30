@@ -42,20 +42,6 @@ public section
 
 namespace TauCeti
 
-private lemma bilinearForm_orthogonal_smul {R : Type*} {M : Type*}
-    [CommSemiring R] [NoZeroDivisors R] [AddCommMonoid M] [Module R M]
-    (B : _root_.LinearMap.BilinForm R M) {L : Submodule R M} {c : R} (hc : c ≠ 0) :
-    (c • B).orthogonal L = B.orthogonal L := by
-  ext x
-  rw [_root_.LinearMap.BilinForm.mem_orthogonal_iff,
-    _root_.LinearMap.BilinForm.mem_orthogonal_iff]
-  constructor
-  · intro h y hy
-    have hyx : c * B y x = 0 := by simpa using h y hy
-    exact (mul_eq_zero.mp hyx).resolve_left hc
-  · intro h y hy
-    simp [h y hy]
-
 namespace SymplecticForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
@@ -116,7 +102,7 @@ variable {L : Submodule ℝ V}
 lemma orthogonal_rescale (c : ℝ) (hc : c ≠ 0) :
     (ω.rescale c hc).orthogonal L = ω.orthogonal L := by
   rw [orthogonal_def, orthogonal_def, rescale_toBilinForm,
-    bilinearForm_orthogonal_smul ω.toBilinForm hc]
+    _root_.LinearMap.BilinForm.orthogonal_smul_of_ne_zero ω.toBilinForm hc]
 
 /-- Nonzero rescaling preserves and reflects isotropic subspaces. -/
 @[simp]
