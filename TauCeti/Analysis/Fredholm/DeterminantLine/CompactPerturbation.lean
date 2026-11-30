@@ -266,10 +266,7 @@ theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[�
     rw [show ⇑(A' - A) = ⇑(K - K') from funext fun v ↦ by simp only [sub_apply, hsplit]]
     simpa using hK.sub hK'
   have hBℝ (s : ℝ) : (B s).restrictScalars ℝ =
-      A.restrictScalars ℝ + s • (A' - A).restrictScalars ℝ := by
-    rw [hB]
-    ext v
-    simp
+      A.restrictScalars ℝ + s • (A' - A).restrictScalars ℝ := by rw [hB]; ext v; simp
   have hBF (s : ℝ) : IsFredholm ((B s).restrictScalars ℝ) := by
     rw [hBℝ]
     exact hA.add_of_isCompactOperator (by simpa using hdiff.smul s)
@@ -281,9 +278,7 @@ theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[�
     ext v
     simp only [add_apply, coe_restrictScalars', smul_apply, sub_apply, hsplit]
     module
-  have hBc : Continuous fun s ↦ (B s).restrictScalars ℝ := by
-    simp_rw [hBℝ]
-    fun_prop
+  have hBc : Continuous fun s ↦ (B s).restrictScalars ℝ := by simp_rw [hBℝ]; fun_prop
   have hLc' : Continuous L := by rw [hL]; fun_prop
   have hB₀ : A = B 0 := by simp [hB]
   have hL₀ : K = L 0 := by simp [hL]
