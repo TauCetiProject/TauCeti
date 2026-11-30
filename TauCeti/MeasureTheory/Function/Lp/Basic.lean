@@ -39,6 +39,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.coeFn_add_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_sub_ae_eq_of_ae_eq`,
   `MeasureTheory.Lp.coeFn_neg_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_smul_ae_eq_of_ae_eq`: if
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
+* `MeasureTheory.Lp.coeFn_finsetSum_smul`:
+  `⇑(∑ i ∈ s, c i • f i) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x`.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
@@ -114,6 +116,16 @@ theorem coeFn_neg_ae_eq_of_ae_eq (hu : ⇑u =ᵐ[μ] g) : ⇑(-u) =ᵐ[μ] -g :=
 theorem coeFn_smul_ae_eq_of_ae_eq [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (c : 𝕜)
     (hu : ⇑u =ᵐ[μ] g) : ⇑(c • u) =ᵐ[μ] c • g :=
   (coeFn_smul c u).trans (hu.const_smul c)
+
+/-- The representative of a linear combination `∑ i ∈ s, c i • f i` in `Lp` is almost everywhere
+`x ↦ ∑ i ∈ s, c i • f i x`. -/
+theorem coeFn_finsetSum_smul [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
+    (s : Finset ι) (c : ι → 𝕜) (f : ι → Lp E p μ) :
+    ⇑(∑ i ∈ s, c i • f i) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x := by
+  filter_upwards [coeFn_fun_finsetSum s fun i ↦ c i • f i,
+    (Filter.eventually_all_finset s).2 fun i _ ↦ coeFn_smul (c i) (f i)] with x hx hc
+  rw [hx]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hc i hi, Pi.smul_apply]
 
 end MeasureTheory.Lp
 
