@@ -138,10 +138,8 @@ theorem isUnimodular_basePointsRepresentation_iff
     (g : WithConv (H →ₐ[R] R)) (m : M) :
     Module.IsUnimodular R (basePointsRepresentation (H := H) M g m) ↔
       Module.IsUnimodular R m := by
-  simpa [Representation.asGroupHom_apply] using
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
-      (Representation.asGroupHom
-        (basePointsRepresentation (R := R) (H := H) M) g)).isUnimodular_apply_iff (m := m)
+  simpa using (Representation.toLinearEquivHom
+    (basePointsRepresentation (R := R) (H := H) M) g).isUnimodular_apply_iff (m := m)
 
 /-- A base-valued point acts on a vector of group-like weight `c` by the scalar `g c`. -/
 theorem basePointsRepresentation_apply_of_mem_weightSpace (g : WithConv (H →ₐ[R] R))
