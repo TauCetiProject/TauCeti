@@ -59,9 +59,12 @@ errors `TauCeti.NeymanPearson.npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` 
 * `TauCeti.NeymanPearson.npLikelihoodRatio_ae_eq_toReal_rnDeriv`,
   `TauCeti.NeymanPearson.npLikelihoodRatio_self`: agreement of `npLikelihoodRatio P Q` with
   `(Q.rnDeriv P ·).toReal` `P`-almost everywhere for σ-finite `P` and `Q`.
+* `TauCeti.NeymanPearson.npTest_def`, `TauCeti.NeymanPearson.npTest_apply`: unfolding lemmas for
+  `npTest` as a `ratioThresholdTest` and in terms of `npLikelihoodRatio`.
 * `TauCeti.NeymanPearson.npSumError_const`, `TauCeti.NeymanPearson.npSumError_zero`,
-  `TauCeti.NeymanPearson.npSumError_one`, `TauCeti.NeymanPearson.npSumError_congr_ae`: evaluation
-  and `(P + Q)`-almost-everywhere congruence of the weighted sum of errors.
+  `TauCeti.NeymanPearson.npSumError_one`, `TauCeti.NeymanPearson.npSumError_congr_ae`,
+  `TauCeti.NeymanPearson.npSumError_eq_sub_integral`: evaluation, `(P + Q)`-almost-everywhere
+  congruence, and score-integral representation of the weighted sum of errors.
 * `TauCeti.NeymanPearson.neyman_pearson`: for finite `P` and `Q`, `t > 0`, and `η ∈ [0, 1]`,
   `npTest P Q t η` minimizes `npSumError P Q t` over `{T | IsStatisticalTest T}`.
 
@@ -404,37 +407,54 @@ def npTest (t η : ℝ) : X → ℝ :=
   ratioThresholdTest (fun x ↦ (P.rnDeriv (P + Q) x).toReal)
     (fun x ↦ (Q.rnDeriv (P + Q) x).toReal) t⁻¹ η
 
-/-- Unfolding lemma for `TauCeti.NeymanPearson.npTest`. -/
+/-- Definitional unfolding of `TauCeti.NeymanPearson.npTest` as a `ratioThresholdTest`. -/
+theorem npTest_def (t η : ℝ) :
+    npTest P Q t η = ratioThresholdTest (fun x ↦ (P.rnDeriv (P + Q) x).toReal)
+      (fun x ↦ (Q.rnDeriv (P + Q) x).toReal) t⁻¹ η := (rfl)
+
+/-- Unfolding lemma for `TauCeti.NeymanPearson.npTest` in terms of
+`TauCeti.NeymanPearson.npLikelihoodRatio`. -/
 theorem npTest_apply (t η : ℝ) (x : X) :
     npTest P Q t η x =
       if (P.rnDeriv (P + Q) x).toReal = 0 then 1
-      else thresholdTest (npLikelihoodRatio P Q) t⁻¹ η x := (rfl)
+      else thresholdTest (npLikelihoodRatio P Q) t⁻¹ η x := by
+  have hlr : (fun y ↦ (Q.rnDeriv (P + Q) y).toReal / (P.rnDeriv (P + Q) y).toReal) =
+      npLikelihoodRatio P Q :=
+    (funext (npLikelihoodRatio_apply P Q)).symm
+  rw [npTest_def, ratioThresholdTest_apply, hlr]
 
 /-- On `{x | (P.rnDeriv (P + Q) x).toReal = 0}`, `npTest` always rejects (`1`). -/
 @[simp]
 theorem npTest_of_toReal_rnDeriv_eq_zero {t η : ℝ} {x : X}
-    (h : (P.rnDeriv (P + Q) x).toReal = 0) : npTest P Q t η x = 1 :=
-  ratioThresholdTest_of_eq_zero h
+    (h : (P.rnDeriv (P + Q) x).toReal = 0) : npTest P Q t η x = 1 := by
+  rw [npTest_def]
+  exact ratioThresholdTest_of_eq_zero h
 
 /-- Where the likelihood ratio strictly exceeds `t⁻¹`, `npTest` rejects (`1`). -/
 @[simp]
 theorem npTest_of_lt {t η : ℝ} {x : X} (h : t⁻¹ < npLikelihoodRatio P Q x) :
-    npTest P Q t η x = 1 :=
-  ratioThresholdTest_of_lt h
+    npTest P Q t η x = 1 := by
+  rw [npLikelihoodRatio_apply] at h
+  rw [npTest_def]
+  exact ratioThresholdTest_of_lt h
 
 /-- On the boundary `npLikelihoodRatio P Q x = t⁻¹` with positive denominator, `npTest`
 randomizes with weight `η`. -/
 @[simp]
 theorem npTest_of_eq {t η : ℝ} {x : X} (hp : (P.rnDeriv (P + Q) x).toReal ≠ 0)
-    (h : npLikelihoodRatio P Q x = t⁻¹) : npTest P Q t η x = η :=
-  ratioThresholdTest_of_eq hp h
+    (h : npLikelihoodRatio P Q x = t⁻¹) : npTest P Q t η x = η := by
+  rw [npLikelihoodRatio_apply] at h
+  rw [npTest_def]
+  exact ratioThresholdTest_of_eq hp h
 
 /-- Below the threshold `npLikelihoodRatio P Q x < t⁻¹` with positive denominator, `npTest`
 accepts (`0`). -/
 @[simp]
 theorem npTest_of_gt {t η : ℝ} {x : X} (hp : (P.rnDeriv (P + Q) x).toReal ≠ 0)
-    (h : npLikelihoodRatio P Q x < t⁻¹) : npTest P Q t η x = 0 :=
-  ratioThresholdTest_of_gt hp h
+    (h : npLikelihoodRatio P Q x < t⁻¹) : npTest P Q t η x = 0 := by
+  rw [npLikelihoodRatio_apply] at h
+  rw [npTest_def]
+  exact ratioThresholdTest_of_gt hp h
 
 /-- Where `(P.rnDeriv (P + Q) x).toReal < t * (Q.rnDeriv (P + Q) x).toReal`, `npTest` rejects
 (`1`). -/
@@ -449,6 +469,7 @@ theorem npTest_of_toReal_rnDeriv_lt_mul {t η : ℝ} {x : X}
     linarith [ENNReal.toReal_nonneg (a := P.rnDeriv (P + Q) x)]
   have h' : t⁻¹ * (P.rnDeriv (P + Q) x).toReal < (Q.rnDeriv (P + Q) x).toReal := by
     rwa [inv_mul_lt_iff₀ ht]
+  rw [npTest_def]
   exact (ratioThresholdTest_threshold
     (f₀ := fun x ↦ (P.rnDeriv (P + Q) x).toReal)
     (f₁ := fun x ↦ (Q.rnDeriv (P + Q) x).toReal)
@@ -462,6 +483,7 @@ theorem npTest_of_mul_lt_toReal_rnDeriv {t η : ℝ} {x : X} (ht : 0 < t)
     npTest P Q t η x = 0 := by
   have h' : (Q.rnDeriv (P + Q) x).toReal < t⁻¹ * (P.rnDeriv (P + Q) x).toReal := by
     rwa [lt_inv_mul_iff₀ ht]
+  rw [npTest_def]
   exact (ratioThresholdTest_threshold
     (f₀ := fun x ↦ (P.rnDeriv (P + Q) x).toReal)
     (f₁ := fun x ↦ (Q.rnDeriv (P + Q) x).toReal)
@@ -469,19 +491,22 @@ theorem npTest_of_mul_lt_toReal_rnDeriv {t η : ℝ} {x : X} (ht : 0 < t)
 
 /-- `npTest P Q t η` is measurable for every `t` and `η`. -/
 @[fun_prop]
-theorem measurable_npTest (t η : ℝ) : Measurable (npTest P Q t η) :=
-  measurable_ratioThresholdTest (P.measurable_rnDeriv (P + Q)).ennreal_toReal
+theorem measurable_npTest (t η : ℝ) : Measurable (npTest P Q t η) := by
+  rw [npTest_def]
+  exact measurable_ratioThresholdTest (P.measurable_rnDeriv (P + Q)).ennreal_toReal
     (Q.measurable_rnDeriv (P + Q)).ennreal_toReal t⁻¹ η
 
 /-- For `η ∈ [0, 1]`, `npTest P Q t η` takes values in `[0, 1]`. -/
 theorem npTest_mem_Icc {t η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) (x : X) :
-    npTest P Q t η x ∈ Icc (0 : ℝ) 1 :=
-  ratioThresholdTest_mem_Icc _ _ t⁻¹ hη x
+    npTest P Q t η x ∈ Icc (0 : ℝ) 1 := by
+  rw [npTest_def]
+  exact ratioThresholdTest_mem_Icc _ _ t⁻¹ hη x
 
 /-- For `η ∈ [0, 1]`, `npTest P Q t η` is a statistical test. -/
 theorem isStatisticalTest_npTest {t η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) :
-    IsStatisticalTest (npTest P Q t η) :=
-  isStatisticalTest_ratioThresholdTest (P.measurable_rnDeriv (P + Q)).ennreal_toReal
+    IsStatisticalTest (npTest P Q t η) := by
+  rw [npTest_def]
+  exact isStatisticalTest_ratioThresholdTest (P.measurable_rnDeriv (P + Q)).ennreal_toReal
     (Q.measurable_rnDeriv (P + Q)).ennreal_toReal t⁻¹ hη
 
 /-- The weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ` for a test `T`.
@@ -520,6 +545,38 @@ theorem npSumError_congr_ae {t : ℝ} {T₁ T₂ : X → ℝ} (h : T₁ =ᵐ[P +
   have hQ' : (fun x ↦ 1 - T₁ x) =ᵐ[Q] fun x ↦ 1 - T₂ x := hQ.mono fun x hx ↦ by simp [hx]
   rw [npSumError_apply, npSumError_apply, integral_congr_ae hP, integral_congr_ae hQ']
 
+/-- Rewrites the weighted sum of errors `npSumError P Q t T` as `t * Q.real univ` minus the
+`(P + Q)`-integral of `T` against the score
+`t * (Q.rnDeriv (P + Q) ·).toReal - (P.rnDeriv (P + Q) ·).toReal`. -/
+theorem npSumError_eq_sub_integral [SigmaFinite P] [IsFiniteMeasure Q] (t : ℝ)
+    {T : X → ℝ} (hT : Integrable T (P + Q)) :
+    npSumError P Q t T = t * Q.real univ -
+      ∫ x, T x * (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal) ∂(P + Q) := by
+  let μ := P + Q
+  let p : X → ℝ := fun x ↦ (P.rnDeriv μ x).toReal
+  let q : X → ℝ := fun x ↦ (Q.rnDeriv μ x).toReal
+  have hp_dens : HasDensity P μ p :=
+    hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl))
+  have hq_dens : HasDensity Q μ q :=
+    hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl))
+  have hTP : Integrable T P := hT.mono_measure (Measure.le_add_right le_rfl)
+  have hTQ : Integrable T Q := hT.mono_measure (Measure.le_add_left le_rfl)
+  have hTp : Integrable (fun x ↦ T x * p x) μ :=
+    (hp_dens.integrable_iff.1 hTP).congr (ae_of_all _ fun x ↦ by simp [mul_comm])
+  have hTq : Integrable (fun x ↦ T x * (t * q x)) μ :=
+    ((hq_dens.integrable_iff.1 hTQ).const_mul t).congr (ae_of_all _ fun x ↦ by simp; ring)
+  have hmul : ∫ x, T x * (t * q x - p x) ∂μ = t * ∫ x, T x ∂Q - ∫ x, T x ∂P := by
+    simp_rw [mul_sub]
+    rw [integral_sub hTq hTp, ← hp_dens.integral_mul_eq]
+    have hqmul : ∫ x, T x * (t * q x) ∂μ = t * ∫ x, T x ∂Q := by
+      have heq : (fun x ↦ T x * (t * q x)) = fun x ↦ t * (T x * q x) := funext fun x ↦ by ring
+      rw [heq, integral_const_mul, ← hq_dens.integral_mul_eq]
+    rw [hqmul]
+  have hQone : ∫ x, (1 - T x) ∂Q = Q.real univ - ∫ x, T x ∂Q := by
+    rw [integral_sub (integrable_const 1) hTQ, integral_const, smul_eq_mul, mul_one]
+  rw [npSumError_apply, hQone, hmul]
+  ring
+
 /-- **The Neyman–Pearson lemma (sum-of-errors form).** For finite measures `P` and `Q`, `t > 0`,
 and `η ∈ [0, 1]`, the test `npTest P Q t η` minimizes `npSumError P Q t` over
 `{T | IsStatisticalTest T}`. -/
@@ -530,41 +587,23 @@ theorem neyman_pearson [IsFiniteMeasure P] [IsFiniteMeasure Q] (t η : ℝ) (ht 
   intro T hT
   have hφ_test : IsStatisticalTest (npTest P Q t η) := isStatisticalTest_npTest P Q hη
   let μ := P + Q
-  let p : X → ℝ := fun x ↦ (P.rnDeriv μ x).toReal
-  let q : X → ℝ := fun x ↦ (Q.rnDeriv μ x).toReal
-  have hp_dens : HasDensity P μ p :=
+  have hp_dens : HasDensity P μ (fun x ↦ (P.rnDeriv μ x).toReal) :=
     hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl))
-  have hq_dens : HasDensity Q μ q :=
+  have hq_dens : HasDensity Q μ (fun x ↦ (Q.rnDeriv μ x).toReal) :=
     hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl))
-  have hscore_int : Integrable (fun x ↦ t * q x - p x) μ :=
+  have hscore_int : Integrable (fun x ↦ t * (Q.rnDeriv μ x).toReal - (P.rnDeriv μ x).toReal) μ :=
     (hq_dens.integrable.const_mul t).sub hp_dens.integrable
-  have hsum_eq {g : X → ℝ} (hg : IsStatisticalTest g) :
-      npSumError P Q t g = t * Q.real univ - ∫ x, g x * (t * q x - p x) ∂μ := by
-    have hgp : Integrable (fun x ↦ g x * p x) μ := hg.integrable_mul hp_dens.integrable
-    have hgq : Integrable (fun x ↦ g x * (t * q x)) μ :=
-      hg.integrable_mul (hq_dens.integrable.const_mul t)
-    have hmul : ∫ x, g x * (t * q x - p x) ∂μ =
-        t * ∫ x, g x ∂Q - ∫ x, g x ∂P := by
-      simp_rw [mul_sub]
-      rw [integral_sub hgq hgp, ← hp_dens.integral_mul_eq]
-      have hqmul : ∫ x, g x * (t * q x) ∂μ = t * ∫ x, g x ∂Q := by
-        have heq : (fun x ↦ g x * (t * q x)) = fun x ↦ t * (g x * q x) := funext fun x ↦ by ring
-        rw [heq, integral_const_mul, ← hq_dens.integral_mul_eq]
-      rw [hqmul]
-    have hQone : ∫ x, (1 - g x) ∂Q = Q.real univ - ∫ x, g x ∂Q := by
-      rw [integral_sub (integrable_const 1) (hg.integrable Q), integral_const, smul_eq_mul,
-        mul_one]
-    rw [npSumError_apply, hQone, hmul]
-    ring
-  have hle : ∫ x, T x * (t * q x - p x) ∂μ ≤ ∫ x, npTest P Q t η x * (t * q x - p x) ∂μ := by
-    refine integral_le_of_generalized_neyman_pearson μ (fun x ↦ t * q x - p x)
-      Empty.elim Empty.elim hscore_int (fun i ↦ i.elim) (npTest P Q t η) T hφ_test hT ?_ ?_
+  have hle : ∫ x, T x * (t * (Q.rnDeriv μ x).toReal - (P.rnDeriv μ x).toReal) ∂μ ≤
+      ∫ x, npTest P Q t η x * (t * (Q.rnDeriv μ x).toReal - (P.rnDeriv μ x).toReal) ∂μ := by
+    refine integral_le_of_generalized_neyman_pearson μ _ Empty.elim Empty.elim hscore_int
+      (fun i ↦ i.elim) (npTest P Q t η) T hφ_test hT ?_ ?_
     · refine ae_of_all _ fun x ↦ ?_
       simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_pos, sub_neg]
       exact ⟨fun h ↦ npTest_of_toReal_rnDeriv_lt_mul P Q h,
         fun h ↦ npTest_of_mul_lt_toReal_rnDeriv P Q ht h⟩
     · simp
-  rw [hsum_eq hφ_test, hsum_eq hT]
+  rw [npSumError_eq_sub_integral P Q t (hφ_test.integrable μ),
+    npSumError_eq_sub_integral P Q t (hT.integrable μ)]
   exact sub_le_sub_left hle _
 
 end NeymanPearson
