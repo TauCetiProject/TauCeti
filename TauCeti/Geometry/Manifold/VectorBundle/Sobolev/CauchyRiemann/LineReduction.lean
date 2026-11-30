@@ -42,6 +42,10 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
+namespace IsRealCauchyRiemannOperator
+
+section LineReduction
+
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
   [FiniteDimensional ℝ F]
@@ -58,11 +62,10 @@ local instance instFiniteDimensionalComplexLineReduction : FiniteDimensional ℂ
 
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-namespace IsRealCauchyRiemannOperator
-
 /-- On a closed Riemann surface, a smooth complex bundle of rank `n + 1` admits a smooth line
-subbundle with the same first Chern class. Its smooth real Cauchy–Riemann operator contributes the
-remaining index after subtracting `n` copies of the index of `∂bar` on complex functions. -/
+subbundle `L` with the same first Chern class and a smooth real Cauchy–Riemann operator on `L`.
+For `1 < p < ∞` and arbitrary finite atlases, the index on the original bundle is `n` times the
+index of `∂bar` on functions plus the index of the constructed operator on `L`. -/
 theorem exists_lineSubbundle_index_sobolevL {n : ℕ} (hn : finrank ℂ F = n + 1)
     (A : FiniteBundleAtlas ℂ M F V)
     {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -117,33 +120,48 @@ theorem exists_lineSubbundle_index_sobolevL {n : ℕ} (hn : finrank ℂ F = n + 
       hDbarSmooth volume hp_top,
     hDₗ.index_sobolevL_eq_of_atlas C (A'.ofBaseSet hA') hDₗs volume hp_top]
 
-/-- A chart tuple with a zero-dimensional model fibre has no components. -/
-private theorem subsingleton_sobolevSections_of_finrank_eq_zero
-    {G S : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-    [AddCommGroup S] [Module ℝ S] (C : SectionChartData ℂ G S)
-    (k : ℕ) (hG : finrank ℝ G = 0) : Subsingleton (C.sobolevSections volume p k) := by
-  refine ⟨fun a b ↦ Subtype.ext (funext fun i ↦ funext fun j ↦ ?_)⟩
-  exact (Nat.not_lt_zero _ (j.isLt.trans_le hG.le)).elim
+end LineReduction
 
-/-- A real Cauchy–Riemann operator on a rank zero bundle has index zero: its Sobolev realization
-has zero domain and codomain. -/
+section RankZero
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V]
+
+local instance instVectorBundleRealRankZero : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+local instance instFiniteDimensionalComplexRankZero : FiniteDimensional ℂ F :=
+  Module.Finite.of_restrictScalars_finite ℝ ℂ F
+
+variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- A real Cauchy–Riemann operator on a rank zero bundle has index zero. Its Sobolev realization
+has zero domain and codomain for every additive Haar measure and every exponent `1 ≤ p ≤ ∞`. -/
 theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0)
     (A : FiniteBundleAtlas ℂ M F V)
     {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
     (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
-    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ) :
-    (hD.sobolevL A hDs volume p).index = 0 := by
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    (μ : Measure ℂ) [μ.IsAddHaarMeasure] :
+    (hD.sobolevL A hDs μ p).index = 0 := by
   have hFR : finrank ℝ F = 0 := by rw [← Module.finrank_mul_finrank ℝ ℂ F, hF, mul_zero]
   have : Subsingleton F := (Module.finrank_eq_zero_iff_of_free ℝ F).mp hFR
   have : Subsingleton (ℂ →L[ℝ] F) :=
     ⟨fun f g ↦ ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have : Subsingleton (SobolevSection A volume p 1) :=
-    subsingleton_sobolevSections_of_finrank_eq_zero A.sectionChartData 1 hFR
-  have : Subsingleton (SobolevSection A.tangentHom volume p 0) :=
-    subsingleton_sobolevSections_of_finrank_eq_zero A.tangentHom.sectionChartData 0
+  have : Subsingleton (SobolevSection A μ p 1) :=
+    A.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 1 hFR
+  have : Subsingleton (SobolevSection A.tangentHom μ p 0) :=
+    A.tangentHom.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 0
       (Module.finrank_eq_zero_of_subsingleton _ _)
-  have : Subsingleton (zeroOneSobolevSections A volume p 0) := inferInstance
+  have : Subsingleton (zeroOneSobolevSections A μ p 0) := inferInstance
   simp [ContinuousLinearMap.index_eq_finrank_sub, Module.finrank_eq_zero_of_subsingleton]
+
+end RankZero
 
 end IsRealCauchyRiemannOperator
 
