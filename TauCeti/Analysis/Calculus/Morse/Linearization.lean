@@ -81,6 +81,8 @@ results that identify the operator as the derivative of the gradient and prove s
   `TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_fderiv_sq` near a nondegenerate
   critical point, which hold on any normed space and are proved in
   `TauCeti.Analysis.Calculus.Morse.Basic`.
+* `TauCeti.exists_mul_abs_sub_le_norm_gradient_sq_neg`: Łojasiewicz's gradient inequality for
+  `f` at a point gives the same inequality for `-f`.
 * `TauCeti.isNondegenerateCriticalPoint_iff_neg_gradient_linearization`: nondegenerate critical
   points are exactly the equilibria with invertible negative-gradient linearization, under `C²`
   regularity.
@@ -463,6 +465,14 @@ theorem IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq
     (h : IsNondegenerateCriticalPoint f x) :
     ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |f y - f x| ≤ ‖∇ f y‖ ^ 2 := by
   simpa only [norm_gradient_eq_norm_fderiv] using h.exists_mul_abs_sub_le_norm_fderiv_sq
+
+/-- Łojasiewicz's gradient inequality at `p` for `f` is the same inequality for `-f`, with the same
+constant. This is what reversing time along a negative gradient trajectory needs. -/
+theorem exists_mul_abs_sub_le_norm_gradient_sq_neg {p : E}
+    (h : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖∇ f y‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |(-f) y - (-f) p| ≤ ‖∇ (-f) y‖ ^ 2 := by
+  obtain ⟨lam, hlam, h⟩ := h
+  exact ⟨lam, hlam, h.mono fun y hy ↦ by simpa [neg_add_eq_sub, abs_sub_comm] using hy⟩
 
 /-- On a real Hilbert space, nondegeneracy can be read entirely from the gradient and its Hessian
 operator. -/

@@ -93,6 +93,10 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
+* `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot` and
+  `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop`: a continuous function
+  bounded by an exponential near an end is bounded by a two-sided exponential `C exp (-μ |s|)` on
+  every half-line towards that end.
 -/
 
 public section
@@ -638,3 +642,61 @@ theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
     _ = 1 := exp_zero
 
 end TauCeti
+
+namespace Continuous
+
+/-- **An exponential bound at `-∞` extends to a half-line.** If a continuous function `g` is
+bounded by `C exp (μ s)` for all sufficiently negative `s`, with `μ ≥ 0`, then on every half-line
+`s ≤ b` it is bounded by `C' exp (-μ |s|)` for some constant `C'`. -/
+theorem exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot {g : ℝ → ℝ} (hg : Continuous g)
+    {μ C : ℝ} (hμ : 0 ≤ μ) (h : ∀ᶠ s in atBot, g s ≤ C * exp (μ * s)) (b : ℝ) :
+    ∃ C', ∀ s ≤ b, g s ≤ C' * exp (-(μ * |s|)) := by
+  obtain ⟨T, hT⟩ := eventually_atBot.1 h
+  set T' : ℝ := min T 0
+  -- On the compact interval `[T', b]` the function `g` is bounded, by `M`.
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := T') (b := b)).bddAbove_image hg.continuousOn
+  set R : ℝ := max |T'| |b|
+  refine ⟨max C (|M| * exp (μ * R)), fun s hs ↦ ?_⟩
+  rcases le_or_gt s T' with hsT | hsT
+  · -- Far out, the given bound is already of the required form.
+    have hs0 : s ≤ 0 := hsT.trans (min_le_right _ _)
+    have hexp : exp (μ * s) = exp (-(μ * |s|)) := by
+      rw [abs_of_nonpos hs0]
+      ring_nf
+    calc g s ≤ C * exp (μ * s) := hT s (hsT.trans (min_le_left _ _))
+      _ ≤ max C (|M| * exp (μ * R)) * exp (-(μ * |s|)) := by
+          rw [hexp]
+          gcongr
+          exact le_max_left _ _
+  · -- On the compact piece, `exp (-μ |s|)` is at least `exp (-μ R)`.
+    have hsR : |s| ≤ R := by
+      rw [abs_le]
+      constructor
+      · linarith [neg_abs_le T', le_max_left |T'| |b|]
+      · linarith [le_abs_self b, le_max_right |T'| |b|]
+    have hone : 1 ≤ exp (μ * R) * exp (-(μ * |s|)) := by
+      rw [← exp_add, one_le_exp_iff]
+      nlinarith
+    calc g s ≤ M := hM ⟨s, ⟨hsT.le, hs⟩, rfl⟩
+      _ ≤ |M| := le_abs_self M
+      _ ≤ |M| * (exp (μ * R) * exp (-(μ * |s|))) :=
+          le_mul_of_one_le_right (abs_nonneg M) hone
+      _ = |M| * exp (μ * R) * exp (-(μ * |s|)) := by ring
+      _ ≤ max C (|M| * exp (μ * R)) * exp (-(μ * |s|)) := by
+          gcongr
+          exact le_max_right _ _
+
+/-- **An exponential bound at `+∞` extends to a half-line.** If a continuous function `g` is
+bounded by `C exp (-μ s)` for all sufficiently large `s`, with `μ ≥ 0`, then on every half-line
+`b ≤ s` it is bounded by `C' exp (-μ |s|)` for some constant `C'`. -/
+theorem exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop {g : ℝ → ℝ} (hg : Continuous g)
+    {μ C : ℝ} (hμ : 0 ≤ μ) (h : ∀ᶠ s in atTop, g s ≤ C * exp (-(μ * s))) (b : ℝ) :
+    ∃ C', ∀ s, b ≤ s → g s ≤ C' * exp (-(μ * |s|)) := by
+  have h' : ∀ᶠ s in atBot, g (-s) ≤ C * exp (μ * s) := by
+    filter_upwards [tendsto_neg_atBot_atTop.eventually h] with s hs
+    simpa using hs
+  obtain ⟨C', hC'⟩ :=
+    (hg.comp continuous_neg).exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hμ h' (-b)
+  exact ⟨C', fun s hs ↦ by simpa using hC' (-s) (neg_le_neg hs)⟩
+
+end Continuous
