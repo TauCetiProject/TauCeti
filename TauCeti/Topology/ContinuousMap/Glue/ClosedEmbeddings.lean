@@ -41,6 +41,26 @@ noncomputable section
 
 open Set Topology
 
+/-- In a binary cover, adjoining an open neighbourhood of the overlap to the piece
+opposite a closed piece gives an open set. -/
+theorem IsClosed.isOpen_union_of_union_eq_univ {X : Type*} [TopologicalSpace X]
+    {L R W : Set X} (hR : IsClosed R) (hW : IsOpen W) (hCover : L ∪ R = univ)
+    (hLR : L ∩ R ⊆ W) : IsOpen (L ∪ W) := by
+  have heq : L ∪ W = Rᶜ ∪ W := by
+    ext z
+    constructor
+    · rintro (hz | hz)
+      · by_cases hr : z ∈ R
+        · exact Or.inr (hLR ⟨hz, hr⟩)
+        · exact Or.inl hr
+      · exact Or.inr hz
+    · rintro (hz | hz)
+      · have h : z ∈ L ∪ R := hCover.symm ▸ mem_univ z
+        exact Or.inl (((mem_union z L R).1 h).resolve_right hz)
+      · exact Or.inr hz
+  rw [heq]
+  exact hR.isOpen_compl.union hW
+
 namespace ContinuousMap
 
 variable {X₁ X₂ Y Z : Type*} [TopologicalSpace Y] {i : X₁ → Y} {j : X₂ → Y}
