@@ -85,11 +85,13 @@ open Set Function Filter MeasureTheory Metric Topology TauCeti.ThricePuncturedSp
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal NNReal Manifold
 
-namespace TauCeti.SymplecticForm
+/-! ### Pair-of-pants end hypotheses are recentred end hypotheses at `c = 0`
 
-open Floer ConformalSobolev
+A hypothesis on all three ends beyond the height `R` gives the matching hypotheses of the
+input-exchange family at `c = 0` beyond the positive height `max R 1`: on the input ends, and on
+the output end read in the end chart `φ'_∞ + (0, 0)`. -/
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+namespace TauCeti.Floer
 
 /-- Beyond a positive height of an end, a point of the plane lies in the pair of pants `S`. -/
 private theorem mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord {q : Puncture} {R : ℝ}
@@ -97,6 +99,75 @@ private theorem mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord {q : Pu
     z ∈ thricePuncturedSphereReal := by
   rw [← positiveEndChart_positiveEndCoord_of_pos (hR.trans_le hz)]
   exact positiveEndChart_mem_thricePuncturedSphereReal (hR.trans_le hz)
+
+/-- A function on the plane equal to end data `g_q(t)` beyond the height `R` of every positive end
+chart `φ'_q` is equal to them beyond the height `max R 1` on the input ends and on the output end
+read in the end chart `φ'_∞ + (0, 0)` recentred at `0`. -/
+theorem forall_positiveEndChart_eq_recentered_zero {β : Type*} {f : ℝ × ℝ → β}
+    {g : Puncture → ℝ → β} {R : ℝ}
+    (h : ∀ q (ζ : ℝ × ℝ), R ≤ ζ.1 → f (positiveEndChart q ζ) = g q ζ.2) :
+    (∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, max R 1 ≤ ζ.1 → f (positiveEndChart q ζ) = g q ζ.2) ∧
+      ∀ ζ : ℝ × ℝ, max R 1 ≤ ζ.1 → f (positiveEndChart inf ζ + (0, 0)) = g inf ζ.2 :=
+  ⟨fun q _ ζ hζ ↦ h q ζ (le_of_max_le_left hζ), fun ζ hζ ↦ by
+    simpa only [Prod.mk_zero_zero, add_zero] using h inf ζ (le_of_max_le_left hζ)⟩
+
+/-- A property of the points of `S` beyond the height `R` of every end holds beyond the height
+`max R 1` on the input ends and, on the output end, at every point `z + (0, 0)` with `z` beyond the
+height `max R 1`; such a point `z` lies in `S`. -/
+theorem forall_positiveEndCoord_recentered_zero {P : ℝ × ℝ → Prop} {R : ℝ}
+    (h : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 → P z) :
+    (∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, max R 1 ≤ (positiveEndCoord q z).1 → P z) ∧
+      ∀ z : ℝ × ℝ, max R 1 ≤ (positiveEndCoord inf z).1 → P (z + (0, 0)) :=
+  ⟨fun q _ z hz hzR ↦ h q z hz (le_of_max_le_left hzR), fun z hzR ↦ by
+    simpa only [Prod.mk_zero_zero, add_zero] using h inf z
+      (mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord one_pos (le_of_max_le_right hzR))
+      (le_of_max_le_left hzR)⟩
+
+/-- Two functions on the plane equal to the functions `Φ_s`, `Φ_t` at the points of `S` beyond the
+height `R` of every end are equal to them beyond the height `max R 1` on the input ends and, on the
+output end, at `z + (0, 0)` equal to them at every `z` beyond the height `max R 1`. -/
+theorem forall_eq_and_eq_recentered_zero {β : Type*} {Ks Kt Φs Φt : ℝ × ℝ → β} {R : ℝ}
+    (h : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      Ks z = Φs z ∧ Kt z = Φt z) :
+    (∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, max R 1 ≤ (positiveEndCoord q z).1 →
+      Ks z = Φs z ∧ Kt z = Φt z) ∧
+      ∀ z : ℝ × ℝ, max R 1 ≤ (positiveEndCoord inf z).1 →
+        Ks (z + (0, 0)) = Φs z ∧ Kt (z + (0, 0)) = Φt z := by
+  refine ⟨(forall_positiveEndCoord_recentered_zero h).1, fun z hzR ↦ ?_⟩
+  simpa only [Prod.mk_zero_zero, add_zero] using (forall_positiveEndCoord_recentered_zero h).2 z hzR
+
+/-- If the loops of a map in the positive end chart `φ'_q` of every end converge uniformly to `x_q`,
+then so do they on the input ends and, on the output end, in the end chart `φ'_∞ + (0, 0)`. -/
+theorem tendstoUniformlyOn_positiveEndChart_recentered_zero {β : Type*} [UniformSpace β]
+    {u : ℝ × ℝ → β} {x : Puncture → ℝ → β}
+    (h : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop
+      (Icc 0 1)) :
+    (∀ q, q ≠ inf →
+      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (0, 0))) (x inf) atTop
+        (Icc 0 1) :=
+  ⟨fun q _ ↦ h q, by simpa only [Prod.mk_zero_zero, add_zero] using h inf⟩
+
+/-- If the slice defects of a map read in the positive end chart `φ'_q` of every end, for vector
+fields `X_q`, tend uniformly to zero, then so do they on the input ends and, on the output end, read
+in the end chart `φ'_∞ + (0, 0)`. -/
+theorem tendstoUniformlyOn_sliceDefect_recentered_zero {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {X : Puncture → ℝ → V → V} {u : ℝ × ℝ → V}
+    (h : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) (u ∘ positiveEndChart q) (s, t)) 0
+      atTop (Icc 0 1)) :
+    (∀ q, q ≠ inf → TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (X q) (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect (X inf)
+        (fun ζ ↦ u (positiveEndChart inf ζ + (0, 0))) (s, t)) 0 atTop (Icc 0 1) :=
+  ⟨fun q _ ↦ h q, by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using h inf⟩
+
+end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer ConformalSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Continuity of the pair-of-pants operators along a family of data with fixed end data.** Let
 `(J_p, K_{s,p}, K_{t,p})`, for `p` in a subset `s` of a normed space `P`, be a family of Floer data
@@ -137,23 +208,19 @@ theorem continuousOn_floerConformalSobolevOperator_pairOfPants_family (ω : Symp
     ContinuousOn (fun p ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal
       cylindricalWeight (fun z y ↦ (J (p, z) y).toLinearMap.toContinuousLinearMap)
       (fun z ↦ Ks (p, z)) (fun z ↦ Kt (p, z)) u) s := by
-  -- The end data are recentred at `c = 0`, read beyond the positive height `max R 1`, where the
-  -- output end lies in `S`.
-  have hmem {z : ℝ × ℝ} (hz : max R 1 ≤ (positiveEndCoord inf z).1) :
-      z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord one_pos ((le_max_right _ _).trans hz)
-  have hR {w : ℝ} (hw : max R 1 ≤ w) : R ≤ w := (le_max_left _ _).trans hw
+  -- The end data are recentred at `c = 0`, read beyond the positive height `max R 1`.
   exact ω.continuousOn_floerConformalSobolevOperator_recentered_family hH hHs (c := 0)
-    (by simp) hx hJe (R := max R 1) (fun p hp q _ ζ hζ ↦ hJeq p hp q ζ (hR hζ))
-    (fun p hp ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq p hp inf ζ (hR hζ))
-    (fun p hp q _ z hz hzR ↦ hK p hp q z hz (hR hzR))
-    (fun p hp z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hK p hp inf z (hmem hzR) (hR hzR))
-    hJ hKs hKt hu (fun p hp q _ z hz hzR ↦ hF p hp q z hz (hR hzR))
-    (fun p hp z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hF p hp inf z (hmem hzR) (hR hzR))
-    (fun q _ ↦ hux q) (by simpa only [Prod.mk_zero_zero, add_zero] using hux inf)
-    (fun q _ ↦ hδ q) (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hδ inf)
+    (by simp) hx hJe (R := max R 1)
+    (fun p hp ↦ (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (p, w)) (hJeq p hp)).1)
+    (fun p hp ↦ (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (p, w)) (hJeq p hp)).2)
+    (fun p hp ↦ (forall_eq_and_eq_recentered_zero (hK p hp)).1)
+    (fun p hp ↦ (forall_eq_and_eq_recentered_zero (hK p hp)).2) hJ hKs hKt hu
+    (fun p hp ↦ (forall_positiveEndCoord_recentered_zero (hF p hp)).1)
+    (fun p hp ↦ (forall_positiveEndCoord_recentered_zero (hF p hp)).2)
+    (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).1
+    (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).2
+    (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).1
+    (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).2
 
 /-- **The Fredholm property of the pair-of-pants operator does not depend on the data over the
 core.** Let `H_q` be jointly `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, on
@@ -218,26 +285,17 @@ theorem isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data (ω : S
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u).IsFredholm := by
   -- The end data are recentred at `c = 0`, read beyond the positive heights `max R₁ 1` and
-  -- `max R₁' 1`, where the output end lies in `S`.
-  have hmem {R : ℝ} {z : ℝ × ℝ} (hz : max R 1 ≤ (positiveEndCoord inf z).1) :
-      z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord one_pos ((le_max_right _ _).trans hz)
-  have hR {R w : ℝ} (hw : max R 1 ≤ w) : R ≤ w := (le_max_left _ _).trans hw
+  -- `max R₁' 1`.
+  obtain ⟨hJeq, hJeq_inf⟩ := forall_positiveEndChart_eq_recentered_zero hJeq
+  obtain ⟨hJeq', hJeq_inf'⟩ := forall_positiveEndChart_eq_recentered_zero hJeq'
+  obtain ⟨hK, hK_inf⟩ := forall_eq_and_eq_recentered_zero hK
+  obtain ⟨hK', hK_inf'⟩ := forall_eq_and_eq_recentered_zero hK'
+  obtain ⟨hF, hF_inf⟩ := forall_positiveEndCoord_recentered_zero hF
+  obtain ⟨hux, hux_inf⟩ := tendstoUniformlyOn_positiveEndChart_recentered_zero hux
+  obtain ⟨hδ, hδ_inf⟩ := tendstoUniformlyOn_sliceDefect_recentered_zero hδ
   exact isFredholm_floerConformalSobolevOperator_iff_of_recentered_data ω hH hHs (c := 0) le_rfl
-    zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1) (R₁' := max R₁' 1)
-    (fun q _ ζ hζ ↦ hJeq q ζ (hR hζ))
-    (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq inf ζ (hR hζ))
-    (fun q _ ζ hζ ↦ hJeq' q ζ (hR hζ))
-    (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq' inf ζ (hR hζ))
-    (fun q _ z hz hzR ↦ hK q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK inf z (hmem hzR) (hR hzR))
-    (fun q _ z hz hzR ↦ hK' q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK' inf z (hmem hzR) (hR hzR))
-    hJ hJ' hKs hKt hKs' hKt' hJt hJ't hc hc' hu (fun q _ z hz hzR ↦ hF q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hF inf z (hmem hzR) (hR hzR))
-    (fun q _ ↦ hux q) (by simpa only [Prod.mk_zero_zero, add_zero] using hux inf)
-    (fun q _ ↦ hδ q)
-    (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hδ inf)
+    zero_le_one hX hx hnd hJe hJex hJeq hJeq_inf hJeq' hJeq_inf' hK hK_inf hK' hK_inf' hJ hJ' hKs
+    hKt hKs' hKt' hJt hJ't hc hc' hu hF hF_inf hux hux_inf hδ hδ_inf
 
 /-- **The index of the pair-of-pants operator does not depend on the data over the core.** Under
 the hypotheses of
@@ -295,26 +353,17 @@ theorem index_floerConformalSobolevOperator_eq_of_pairOfPants_data (ω : Symplec
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index := by
   -- The end data are recentred at `c = 0`, read beyond the positive heights `max R₁ 1` and
-  -- `max R₁' 1`, where the output end lies in `S`.
-  have hmem {R : ℝ} {z : ℝ × ℝ} (hz : max R 1 ≤ (positiveEndCoord inf z).1) :
-      z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord one_pos ((le_max_right _ _).trans hz)
-  have hR {R w : ℝ} (hw : max R 1 ≤ w) : R ≤ w := (le_max_left _ _).trans hw
+  -- `max R₁' 1`.
+  obtain ⟨hJeq, hJeq_inf⟩ := forall_positiveEndChart_eq_recentered_zero hJeq
+  obtain ⟨hJeq', hJeq_inf'⟩ := forall_positiveEndChart_eq_recentered_zero hJeq'
+  obtain ⟨hK, hK_inf⟩ := forall_eq_and_eq_recentered_zero hK
+  obtain ⟨hK', hK_inf'⟩ := forall_eq_and_eq_recentered_zero hK'
+  obtain ⟨hF, hF_inf⟩ := forall_positiveEndCoord_recentered_zero hF
+  obtain ⟨hux, hux_inf⟩ := tendstoUniformlyOn_positiveEndChart_recentered_zero hux
+  obtain ⟨hδ, hδ_inf⟩ := tendstoUniformlyOn_sliceDefect_recentered_zero hδ
   exact index_floerConformalSobolevOperator_eq_of_recentered_data ω hH hHs (c := 0) le_rfl
-    zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1) (R₁' := max R₁' 1)
-    (fun q _ ζ hζ ↦ hJeq q ζ (hR hζ))
-    (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq inf ζ (hR hζ))
-    (fun q _ ζ hζ ↦ hJeq' q ζ (hR hζ))
-    (fun ζ hζ ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hJeq' inf ζ (hR hζ))
-    (fun q _ z hz hzR ↦ hK q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK inf z (hmem hzR) (hR hzR))
-    (fun q _ z hz hzR ↦ hK' q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hK' inf z (hmem hzR) (hR hzR))
-    hJ hJ' hKs hKt hKs' hKt' hJt hJ't hc hc' hu (fun q _ z hz hzR ↦ hF q z hz (hR hzR))
-    (fun z hzR ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hF inf z (hmem hzR) (hR hzR))
-    (fun q _ ↦ hux q) (by simpa only [Prod.mk_zero_zero, add_zero] using hux inf)
-    (fun q _ ↦ hδ q)
-    (by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hδ inf) h
+    zero_le_one hX hx hnd hJe hJex hJeq hJeq_inf hJeq' hJeq_inf' hK hK_inf hK' hK_inf' hJ hJ' hKs
+    hKt hKs' hKt' hJt hJ't hc hc' hu hF hF_inf hux hux_inf hδ hδ_inf h
 
 end TauCeti.SymplecticForm
 

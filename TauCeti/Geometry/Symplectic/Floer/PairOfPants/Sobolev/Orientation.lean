@@ -175,34 +175,28 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
         Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta])) =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb])) ∘
         detLineOrientationTransport a b hT₁ hFr₁ := by
-  -- The end data are recentred at `c = 0`, read beyond positive heights, where the output end lies
-  -- in `S`.
-  have hmem {R : ℝ} {z : ℝ × ℝ} (hz : max R 1 ≤ (positiveEndCoord inf z).1) :
-      z ∈ thricePuncturedSphereReal := by
-    have hz₀ := one_pos.trans_le ((le_max_right _ _).trans hz)
-    rw [← positiveEndChart_positiveEndCoord_of_pos hz₀]
-    exact positiveEndChart_mem_thricePuncturedSphereReal hz₀
-  have hR {R w : ℝ} (hw : max R 1 ≤ w) : R ≤ w := (le_max_left _ _).trans hw
+  -- The end data are recentred at `c = 0`, read beyond the positive heights `max R₁ 1` and
+  -- `max R₂ 1`.
   exact detLineOrientationTransport_floerConformalSobolevOperator_recentered_congr ω hH hHs
     (c := 0) le_rfl zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1) (R₂ := max R₂ 1)
-    (hJeq₁ := fun μ hμ q _ ζ hζ ↦ hJeq₁ μ hμ q ζ (hR hζ))
-    (hJeq_inf₁ := fun μ hμ ζ hζ ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hJeq₁ μ hμ inf ζ (hR hζ))
-    (hK₁ := fun μ hμ q _ z hz hzR ↦ hK₁ μ hμ q z hz (hR hzR))
-    (hK_inf₁ := fun μ hμ z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hK₁ μ hμ inf z (hmem hzR) (hR hzR))
-    (hJeq₂ := fun μ hμ q _ ζ hζ ↦ hJeq₂ μ hμ q ζ (hR hζ))
-    (hJeq_inf₂ := fun μ hμ ζ hζ ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hJeq₂ μ hμ inf ζ (hR hζ))
-    (hK₂ := fun μ hμ q _ z hz hzR ↦ hK₂ μ hμ q z hz (hR hzR))
-    (hK_inf₂ := fun μ hμ z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hK₂ μ hμ inf z (hmem hzR) (hR hzR))
-    (hF₁ := fun μ hμ q _ z hz hzR ↦ hF₁ μ hμ q z hz (hR hzR))
-    (hF_inf₁ := fun μ hμ z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hF₁ μ hμ inf z (hmem hzR) (hR hzR))
-    (hux := fun q _ ↦ hux q) (hux_inf := by simpa only [Prod.mk_zero_zero, add_zero] using hux inf)
-    (hδ := fun q _ ↦ hδ q)
-    (hδ_inf := by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hδ inf)
+    (hJeq₁ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₁ (μ, w)) (hJeq₁ μ hμ)).1)
+    (hJeq_inf₁ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₁ (μ, w)) (hJeq₁ μ hμ)).2)
+    (hK₁ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₁ μ hμ)).1)
+    (hK_inf₁ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₁ μ hμ)).2)
+    (hJeq₂ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₂ (μ, w)) (hJeq₂ μ hμ)).1)
+    (hJeq_inf₂ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₂ (μ, w)) (hJeq₂ μ hμ)).2)
+    (hK₂ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₂ μ hμ)).1)
+    (hK_inf₂ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₂ μ hμ)).2)
+    (hF₁ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF₁ μ hμ)).1)
+    (hF_inf₁ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF₁ μ hμ)).2)
+    (hux := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).1)
+    (hux_inf := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).2)
+    (hδ := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).1)
+    (hδ_inf := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).2)
     hJ₁ hKs₁ hKt₁ hJ₂ hKs₂ hKt₂ hJt₁ hJt₂ hc₁ hc₂ hu hJa hKsa hKta hJb hKsb hKtb hT₁ hFr₁ hT₂ hFr₂
 
 /-- **Orientation transport around a loop of pair-of-pants data is trivial.** Under the
@@ -259,28 +253,21 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_eq
       (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) u).IsFredholm) :
     ∀ o, detLineOrientationTransport a b hT hFr o =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hKsab, hKtab])) o := by
-  -- The end data are recentred at `c = 0`, read beyond positive heights, where the output end lies
-  -- in `S`.
-  have hmem {R : ℝ} {z : ℝ × ℝ} (hz : max R 1 ≤ (positiveEndCoord inf z).1) :
-      z ∈ thricePuncturedSphereReal := by
-    have hz₀ := one_pos.trans_le ((le_max_right _ _).trans hz)
-    rw [← positiveEndChart_positiveEndCoord_of_pos hz₀]
-    exact positiveEndChart_mem_thricePuncturedSphereReal hz₀
-  have hR {R w : ℝ} (hw : max R 1 ≤ w) : R ≤ w := (le_max_left _ _).trans hw
+  -- The end data are recentred at `c = 0`, read beyond the positive height `max R₁ 1`.
   exact detLineOrientationTransport_floerConformalSobolevOperator_recentered_eq_map ω hH hHs
     (c := 0) le_rfl zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1)
-    (hJeq := fun μ hμ q _ ζ hζ ↦ hJeq μ hμ q ζ (hR hζ))
-    (hJeq_inf := fun μ hμ ζ hζ ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hJeq μ hμ inf ζ (hR hζ))
-    (hK := fun μ hμ q _ z hz hzR ↦ hK μ hμ q z hz (hR hzR))
-    (hK_inf := fun μ hμ z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hK μ hμ inf z (hmem hzR) (hR hzR))
-    (hF := fun μ hμ q _ z hz hzR ↦ hF μ hμ q z hz (hR hzR))
-    (hF_inf := fun μ hμ z hzR ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hF μ hμ inf z (hmem hzR) (hR hzR))
-    (hux := fun q _ ↦ hux q) (hux_inf := by simpa only [Prod.mk_zero_zero, add_zero] using hux inf)
-    (hδ := fun q _ ↦ hδ q)
-    (hδ_inf := by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using hδ inf)
+    (hJeq := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (μ, w)) (hJeq μ hμ)).1)
+    (hJeq_inf := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (μ, w)) (hJeq μ hμ)).2)
+    (hK := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK μ hμ)).1)
+    (hK_inf := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK μ hμ)).2)
+    (hF := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF μ hμ)).1)
+    (hF_inf := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF μ hμ)).2)
+    (hux := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).1)
+    (hux_inf := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).2)
+    (hδ := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).1)
+    (hδ_inf := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).2)
     hJ hKs hKt hJt hc hu hJab hKsab hKtab hT hFr
 
 end TauCeti.SymplecticForm
