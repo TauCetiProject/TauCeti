@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.Propagator
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # One-sided growth bounds for linear ODEs and propagators
@@ -71,27 +72,6 @@ private theorem hasDerivWithinAt_exp_neg_two_mul_norm_sq {H : Type*} [NormedAddC
   refine (hexp.mul hnorm).congr_deriv ?_
   ring
 
-/-- Convert a weighted squared-norm bound `exp (-2 ω τ) a² ≤ b²` (`b ≥ 0`) into
-`a ≤ exp (ω τ) b`. -/
-private theorem le_exp_mul_of_exp_neg_two_mul_sq_le {a b ω τ : ℝ} (hb : 0 ≤ b)
-    (h : Real.exp (-2 * ω * τ) * a ^ 2 ≤ b ^ 2) :
-    a ≤ Real.exp (ω * τ) * b := by
-  have hsq : a ^ 2 ≤ (Real.exp (ω * τ) * b) ^ 2 := by
-    have hmul := mul_le_mul_of_nonneg_left h (Real.exp_pos (2 * ω * τ)).le
-    have hcancel : Real.exp (2 * ω * τ) * Real.exp (-2 * ω * τ) = 1 := by
-      rw [← Real.exp_add]
-      ring_nf
-      exact Real.exp_zero
-    have hexp_sq : Real.exp (2 * ω * τ) = Real.exp (ω * τ) ^ 2 := by
-      rw [sq, ← Real.exp_add]
-      ring_nf
-    calc a ^ 2
-        = (Real.exp (2 * ω * τ) * Real.exp (-2 * ω * τ)) * a ^ 2 := by rw [hcancel, one_mul]
-      _ = Real.exp (2 * ω * τ) * (Real.exp (-2 * ω * τ) * a ^ 2) := mul_assoc _ _ _
-      _ ≤ Real.exp (2 * ω * τ) * b ^ 2 := hmul
-      _ = (Real.exp (ω * τ) * b) ^ 2 := by rw [mul_pow, hexp_sq]
-  exact le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.exp_pos _).le hb) hsq
-
 /-- **The one-sided growth bound (classical regularity).** Variant of
 `TauCeti.norm_le_exp_mul_norm_of_inner_le` assuming continuity of `x` on `[s, t₁]` and
 differentiability on the open interval `(s, t₁)`. -/
@@ -126,7 +106,7 @@ theorem norm_le_exp_mul_norm_of_inner_le_of_continuousOn {H : Type*} [NormedAddC
       ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
   dsimp [f] at hle
   simp only [sub_self, mul_zero, Real.exp_zero, one_mul] at hle
-  exact le_exp_mul_of_exp_neg_two_mul_sq_le (norm_nonneg _) hle
+  exact le_exp_mul_of_exp_neg_two_mul_sq_le (norm_nonneg _) (by simpa only [mul_assoc] using hle)
 
 /-- **The one-sided growth bound.** On a real inner product space `H`, if
 `⟪A r v, v⟫ ≤ ω * ‖v‖ ^ 2` for all `r ∈ [s, t₁]` and `v : H`, then any solution of `x' = A(r) x`

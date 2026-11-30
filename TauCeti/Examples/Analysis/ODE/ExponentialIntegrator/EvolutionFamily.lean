@@ -109,8 +109,9 @@ theorem oscScalar_le (t : ℝ) : oscScalar t ≤ 1 / 2 := by
 
 /-- At `t = π / 10`, `|oscScalar t| = 39.5`, much larger than the one-sided upper bound `1 / 2`. -/
 theorem abs_oscScalar_pi_div_ten : |oscScalar (Real.pi / 10)| = 79 / 2 := by
+  have harg : (5 : ℝ) * (Real.pi / 10) = Real.pi / 2 := by ring
   have hsin : Real.sin (5 * (Real.pi / 10)) = 1 := by
-    rw [show (5 : ℝ) * (Real.pi / 10) = Real.pi / 2 by ring, Real.sin_pi_div_two]
+    rw [harg, Real.sin_pi_div_two]
   simp only [oscScalar, hsin]
   norm_num
 

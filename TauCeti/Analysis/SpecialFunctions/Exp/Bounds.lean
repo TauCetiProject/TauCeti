@@ -86,6 +86,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
+* `TauCeti.le_exp_mul_of_exp_neg_two_mul_sq_le`: `exp (-2 x) a² ≤ b²` (`0 ≤ b`) implies
+  `a ≤ exp x * b`.
 -/
 
 public section
@@ -598,5 +600,23 @@ theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
         rw [← exp_add, ← exp_add, sub_eq_add_neg]
     _ ≤ exp 0 := exp_le_exp.2 (by push_cast; linarith)
     _ = 1 := exp_zero
+
+/-- Convert a weighted quadratic bound `exp (-2 * x) * a ^ 2 ≤ b ^ 2` (`0 ≤ b`) into
+`a ≤ exp x * b`. -/
+theorem le_exp_mul_of_exp_neg_two_mul_sq_le {a b x : ℝ} (hb : 0 ≤ b)
+    (h : Real.exp (-2 * x) * a ^ 2 ≤ b ^ 2) :
+    a ≤ Real.exp x * b := by
+  have hsq : a ^ 2 ≤ (Real.exp x * b) ^ 2 := by
+    have hmul := mul_le_mul_of_nonneg_left h (Real.exp_pos (2 * x)).le
+    have hcancel : Real.exp (2 * x) * Real.exp (-2 * x) = 1 := by
+      rw [← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
+    have hexp_sq : Real.exp (2 * x) = Real.exp x ^ 2 := by
+      rw [two_mul, Real.exp_add, sq]
+    calc a ^ 2
+        = (Real.exp (2 * x) * Real.exp (-2 * x)) * a ^ 2 := by rw [hcancel, one_mul]
+      _ = Real.exp (2 * x) * (Real.exp (-2 * x) * a ^ 2) := mul_assoc _ _ _
+      _ ≤ Real.exp (2 * x) * b ^ 2 := hmul
+      _ = (Real.exp x * b) ^ 2 := by rw [mul_pow, hexp_sq]
+  exact le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.exp_pos x).le hb) hsq
 
 end TauCeti
