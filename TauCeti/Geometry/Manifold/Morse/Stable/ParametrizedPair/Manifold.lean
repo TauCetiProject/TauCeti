@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Chart
 
 /-!
 # Parametrized intersections are manifolds, with endpoints at transverse edge points
@@ -190,25 +192,6 @@ private theorem exists_isSliceChart_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
   · rw [Submodule.prod_coe, Submodule.top_coe]
     exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The normal coordinates `P ∘ ψ` of a slice chart `ψ`, read along `(λ, y) ↦ Φ λ y`, are as
-smooth as `Φ` and `ψ` where defined, with derivative `P ∘ dψ ∘ dΦ`. -/
-private theorem contMDiffOn_and_hasMFDerivAt_comp_uncurry {C : Type*} [NormedAddCommGroup C]
-    [NormedSpace ℝ C] {n : ℕ∞ω} (hn : 1 ≤ n)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) n (uncurry Φ))
-    {ψ : OpenPartialHomeomorph M E} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M)
-    (hzψ : uncurry Φ z ∈ ψ.source) (P : E →L[ℝ] C) :
-    ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) n (fun w ↦ P (ψ (uncurry Φ w)))
-        (uncurry Φ ⁻¹' ψ.source) ∧
-      HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) (fun w ↦ P (ψ (uncurry Φ w))) z
-        (P.comp ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (uncurry Φ z)).comp
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z))) :=
-  ⟨P.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas hψ).comp hΦ.contMDiffOn
-      fun _ hw ↦ hw),
-    P.hasMFDerivAt.comp z ((mdifferentiableAt_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_of_le hn hψ) hzψ).hasMFDerivAt.comp z
-      (hΦ.mdifferentiableAt (by positivity)).hasMFDerivAt)⟩
-
 /-- The tangent space of `ℝ × W^u_{X₀}(a)` at `z` is `ℝ × T W^u_{X₀}(a)`. -/
 private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     (hz : z.2 ∈ hX₀.flow.unstableSet a) :
@@ -309,7 +292,7 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   set P : E →ₗ[ℝ] C := C.projectionOnto L₂ hC.symm
   have hU : IsOpen (uncurry Φ ⁻¹' ψ.source) := ψ.open_source.preimage hΦ.continuous
   obtain ⟨hgs, hg⟩ :=
-    contMDiffOn_and_hasMFDerivAt_comp_uncurry le_rfl hΦ hψ₁ hyψ P.toContinuousLinearMap
+    contMDiffOn_and_hasMFDerivAt_chart_comp le_rfl hΦ hψ₁ hyψ P.toContinuousLinearMap
   rw [← modelWithCornersSelf_prod] at hgs hg
   obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart hz htr hψ₁ hyψ hs₂
     (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
@@ -616,140 +599,6 @@ theorem exists_homeomorph_Ico_of_edge (hX₀ : IsAdaptedPseudoGradient f₀ X₀
 
 /-! ### Rigid points: the parameter as a function of the point -/
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- **Normal coordinates read in charts.** For `(λ, y) ↦ Φ λ y` smooth, a chart `ψ` of the maximal
-atlas at `Φ s₀ y₀` and a continuous linear map `P`, the map `H (λ, u) = P (ψ (Φ λ (χ⁻¹ u)))`, for
-`χ` the extended chart at `y₀`, is smooth on the open set where it is defined, with derivative
-`P ∘ dψ ∘ dΦ` at `(s₀, χ y₀)`. -/
-private theorem hasFDerivAt_normalCoord {C : Type*} [NormedAddCommGroup C] [NormedSpace ℝ C]
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
-    {ψ : OpenPartialHomeomorph M E} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    {s₀ : ℝ} {y₀ : M} (hyψ : Φ s₀ y₀ ∈ ψ.source) (P : E →L[ℝ] C) :
-    IsOpen {w : ℝ × E | w.2 ∈ (extChartAt 𝓘(ℝ, E) y₀).target ∧
-        Φ w.1 ((extChartAt 𝓘(ℝ, E) y₀).symm w.2) ∈ ψ.source} ∧
-      ContDiffOn ℝ ∞ (fun w : ℝ × E ↦ P (ψ (Φ w.1 ((extChartAt 𝓘(ℝ, E) y₀).symm w.2))))
-        {w : ℝ × E | w.2 ∈ (extChartAt 𝓘(ℝ, E) y₀).target ∧
-          Φ w.1 ((extChartAt 𝓘(ℝ, E) y₀).symm w.2) ∈ ψ.source} ∧
-      HasFDerivAt (fun w : ℝ × E ↦ P (ψ (Φ w.1 ((extChartAt 𝓘(ℝ, E) y₀).symm w.2))))
-        (P.comp ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ s₀ y₀)).comp
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (s₀, y₀))))
-        (s₀, extChartAt 𝓘(ℝ, E) y₀ y₀) := by
-  set χ := extChartAt 𝓘(ℝ, E) y₀
-  set O := {w : ℝ × E | w.2 ∈ χ.target ∧ Φ w.1 (χ.symm w.2) ∈ ψ.source}
-  -- `w ↦ (w.1, χ⁻¹ w.2)` is smooth on `ℝ × χ.target`.
-  have hκ : ContMDiffOn 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod 𝓘(ℝ, E)) ∞
-      (fun w : ℝ × E ↦ (w.1, χ.symm w.2)) {w | w.2 ∈ χ.target} :=
-    (contDiff_fst.contMDiff (n := ∞)).contMDiffOn.prodMk ((contMDiffOn_extChartAt_symm y₀).comp
-      (contDiff_snd.contMDiff (n := ∞)).contMDiffOn fun _ hw ↦ hw)
-  have hO : IsOpen O :=
-    hκ.continuousOn.isOpen_inter_preimage ((isOpen_extChartAt_target y₀).preimage continuous_snd)
-      (ψ.open_source.preimage hΦ.continuous)
-  obtain ⟨hg, hmf⟩ := contMDiffOn_and_hasMFDerivAt_comp_uncurry (z := (s₀, y₀)) (by simp) hΦ hψ
-    hyψ P
-  have hH : ContDiffOn ℝ ∞ (fun w : ℝ × E ↦ P (ψ (Φ w.1 (χ.symm w.2)))) O :=
-    (hg.comp (hκ.mono fun (w : ℝ × E) (hw : w ∈ O) ↦ hw.1) fun (w : ℝ × E) (hw : w ∈ O) ↦
-      hw.2).contDiffOn
-  refine ⟨hO, hH, ?_⟩
-  have hz : (s₀, χ y₀) ∈ O := ⟨mem_extChartAt_target y₀, by simpa [χ] using hyψ⟩
-  have hd := (hH.contDiffAt (hO.mem_nhds hz)).differentiableAt (by simp)
-  -- The coordinate expression of `w ↦ P (ψ (Φ w))` in the product chart at `(s₀, y₀)`.
-  have hfd := mvfderiv_eq_fderiv_comp_extChartAt_symm (I := 𝓘(ℝ).prod 𝓘(ℝ, E))
-    (f := fun w ↦ P (ψ (uncurry Φ w))) (x := (s₀, y₀))
-  have hpt : extChartAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (s₀, y₀) (s₀, y₀) = (s₀, χ y₀) := by simp [χ]
-  rw [hpt] at hfd
-  -- In the product chart the first coordinate is the parameter itself.
-  have hHe : (fun w : ℝ × E ↦ P (ψ (Φ w.1 (χ.symm w.2)))) =
-      (fun w ↦ P (ψ (uncurry Φ w))) ∘ (extChartAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (s₀, y₀)).symm := by
-    funext w
-    simp [χ, PartialEquiv.prod]
-  refine hd.hasFDerivAt.congr_fderiv ?_
-  rw [hHe, ← hfd]
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, hmf.mfderiv]
-  -- The two sides differ only by the identification of `TangentSpace` with the model space.
-  rfl
-
-omit [FiniteDimensional ℝ E] in
-/-- The linear algebra of a rigid point. Let `A : ℝ × E → C` be onto and injective on `ℝ × W₀`,
-`ℓ` a linear form with `ℓ (A (1, 0)) = 1`, and `Q` a surjection with kernel the line of
-`A (1, 0)`. Then `B v = A (-ℓ (A (0, v)), v)` composed with `Q` is onto, and its kernel meets `W₀`
-only in `0`. -/
-private theorem rigid_linearAlgebra {C C' : Type*} [AddCommGroup C] [Module ℝ C]
-    [AddCommGroup C'] [Module ℝ C']
-    (A : ℝ × E →ₗ[ℝ] C) (hA : Surjective A) {W₀ : Submodule ℝ E}
-    (hinj : ∀ v ∈ (⊤ : Submodule ℝ ℝ).prod W₀, A v = 0 → v = 0)
-    (ℓ : C →ₗ[ℝ] ℝ) (hℓ : ℓ (A (1, 0)) = 1) (Q : C →ₗ[ℝ] C') (hQ : Surjective Q)
-    (hQker : LinearMap.ker Q = ℝ ∙ A (1, 0)) (B : E →ₗ[ℝ] C)
-    (hB : ∀ v, B v = A (-ℓ (A (0, v)), v)) :
-    LinearMap.range (Q ∘ₗ B) = ⊤ ∧ Disjoint (LinearMap.ker (Q ∘ₗ B)) W₀ := by
-  -- `B v = A (D v, v)` with `D v = -ℓ (A (0, v))`, which lies in the kernel of `ℓ`.
-  have hAσ (v : E) : B v = (-ℓ (A (0, v))) • A (1, 0) + A (0, v) := by
-    rw [hB, ← map_smul, ← map_add]
-    simp
-  have hℓB (v : E) : ℓ (B v) = 0 := by
-    simp [hAσ, hℓ]
-  have hQ0 : Q (A (1, 0)) = 0 := by
-    rw [← LinearMap.mem_ker, hQker]
-    exact Submodule.mem_span_singleton_self _
-  refine ⟨LinearMap.range_eq_top.2 fun c' ↦ ?_, ?_⟩
-  · obtain ⟨c, rfl⟩ := hQ c'
-    obtain ⟨w, rfl⟩ := hA c
-    -- `A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0)`, and `Q` kills `A (1, 0)`.
-    have hw : A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0) := by
-      rw [hB, ← map_smul, ← map_add]
-      congr 1
-      ext <;> simp
-    exact ⟨w.2, by simp [hw, hQ0]⟩
-  · rw [Submodule.disjoint_def]
-    intro v hv hvW
-    -- `Q (B v) = 0` puts `B v` on the line of `A (1, 0)`, and `ℓ (B v) = 0` makes it `0`.
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1
-      (hQker ▸ LinearMap.mem_ker.2 (LinearMap.mem_ker.1 hv) : B v ∈ ℝ ∙ A (1, 0))
-    have ht0 : t = 0 := by simpa [← ht, hℓ] using hℓB v
-    have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
-      ((hB v).symm.trans (by simp [← ht, ht0]))
-    exact congrArg Prod.snd h0
-
-/-- **Projecting away the parameter direction.** Let `A : ℝ × E → C` be onto, and injective on
-`ℝ × W₀`. Normalize the parameter direction `A (1, 0)` by a linear form `ℓ`, project it away by a
-map `Q` onto a complement `C'` of its line, and let `D v = -ℓ (A (0, v))`, the derivative of the
-parameter along the zero set of `ℓ ∘ A`. Then `v ↦ Q (A (D v, v))` is onto `C'`, so its kernel has
-dimension `dim E + 1 - dim C`, and its kernel meets `W₀` only in `0`; moreover `Q` and `ℓ` vanish
-together only at `0`. -/
-private theorem exists_projection_of_rigid {C : Type*} [NormedAddCommGroup C]
-    [NormedSpace ℝ C] [FiniteDimensional ℝ C] (A : ℝ × E →L[ℝ] C) (hA : Surjective A)
-    {W₀ : Submodule ℝ E} (hinj : ∀ v ∈ (⊤ : Submodule ℝ ℝ).prod W₀, A v = 0 → v = 0) :
-    ∃ (ℓ : C →L[ℝ] ℝ) (C' : Submodule ℝ C) (Q : C →L[ℝ] C'), ℓ (A (1, 0)) = 1 ∧
-      (∀ c, Q c = 0 → ℓ c = 0 → c = 0) ∧
-      (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).range = ⊤ ∧
-      Disjoint (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker W₀ ∧
-      Module.finrank ℝ (Q ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker +
-        Module.finrank ℝ C = Module.finrank ℝ E + 1 := by
-  have hv₀ : A (1, 0) ≠ 0 := fun h0 ↦ by
-    simpa using hinj (1, 0) (Submodule.mem_prod.2 ⟨trivial, zero_mem _⟩) h0
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hv₀
-  obtain ⟨C', hC'⟩ := (ℝ ∙ A (1, 0)).exists_isCompl
-  set Q : C →ₗ[ℝ] C' := C'.projectionOnto (ℝ ∙ A (1, 0)) hC'.symm
-  have hQker : LinearMap.ker Q = ℝ ∙ A (1, 0) := Submodule.ker_projectionOnto hC'.symm
-  obtain ⟨hrange, hdisj⟩ := rigid_linearAlgebra (A : ℝ × E →ₗ[ℝ] C) hA hinj (ℓ : C →ₗ[ℝ] ℝ) hℓ Q
-    (Submodule.projectionOnto_surjective hC'.symm) hQker
-    (A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →L[ℝ] C) fun v ↦ by simp
-  refine ⟨ℓ, C', Q.toContinuousLinearMap, hℓ, fun c hQc hℓc ↦ ?_, hrange, hdisj, ?_⟩
-  · obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hQker ▸ LinearMap.mem_ker.2 hQc)
-    simp_all
-  · have h := Submodule.finrank_add_eq_of_isCompl hC'
-    rw [finrank_span_singleton hv₀] at h
-    have h₁ := LinearMap.finrank_range_add_finrank_ker
-      (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →L[ℝ] C) : E →ₗ[ℝ] C))
-    rw [hrange, finrank_top] at h₁
-    -- The kernel in the statement is that of the same map, bundled as a continuous linear map.
-    have h₂ : Module.finrank ℝ
-        (Q.toContinuousLinearMap ∘L A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E)).ker =
-        Module.finrank ℝ (LinearMap.ker
-          (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr ℝ ℝ E)).prod (.id ℝ E) : E →L[ℝ] C) : E →ₗ[ℝ] C))) :=
-      rfl
-    omega
-
 namespace IsParametrizedMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -814,7 +663,9 @@ private theorem exists_normalCoord_of_rigid (h : IsParametrizedMorseSmalePair hX
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hys) hys
   obtain ⟨C, hC⟩ := L₂.exists_isCompl
   set P : E →ₗ[ℝ] C := C.projectionOnto L₂ hC.symm
-  obtain ⟨hOH, hH, hHd⟩ := hasFDerivAt_normalCoord hΦ hψ hyψ P.toContinuousLinearMap
+  obtain ⟨hOH, hH, hHd⟩ :=
+    isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm (by simp) hΦ hψ hyψ
+      P.toContinuousLinearMap
   obtain ⟨hAs, hAi⟩ := surjective_and_eq_zero_of_rigid h hf₀ hab hz
     (IsManifold.maximalAtlas_subset_of_le (by simp) hψ) hyψ hs₂
     (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
@@ -853,7 +704,8 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
   -- `W^s(b)` read along the family is the zero set of `H`; solve `ℓ ∘ H = 0` for the parameter.
   obtain ⟨C, H, OH, A, hOH, hw₀, hH, hHd, hAs, hAi, hC, hHs⟩ :=
     exists_normalCoord_of_rigid h hf₀ hΦ hab hz
-  obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hK⟩ := exists_projection_of_rigid A hAs hAi
+  obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hK⟩ :=
+    A.exists_range_comp_prod_eq_top_and_disjoint_ker hAs hAi
   have hH₀ : H (s₀, χ y₀) = 0 := (hHs _ hw₀).2.2 (by simpa [χ] using hys)
   obtain ⟨Λc, V, hV, hu₀V, hΛc, hΛc₀, hΛcd, hVg, hVuniq⟩ :=
     hH.exists_isOpen_contDiffOn_implicitParameter hOH hw₀ (by simp) hHd hH₀ ℓ hℓ

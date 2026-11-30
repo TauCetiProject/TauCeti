@@ -190,7 +190,7 @@ theorem exists_isOpen_contDiffOn_implicitParameter {E C : Type*} [NormedAddCommG
   set u : E × 𝕜 := (w₀.2, w₀.1)
   set σ : E × 𝕜 →L[𝕜] 𝕜 × E := (ContinuousLinearMap.snd 𝕜 E 𝕜).prod (ContinuousLinearMap.fst 𝕜 E 𝕜)
   have hOs : IsOpen (σ ⁻¹' O) := hO.preimage σ.continuous
-  have hu : u ∈ σ ⁻¹' O := hw₀
+  have hu : u ∈ σ ⁻¹' O := by simpa [σ, u] using hw₀
   have hf : ContDiffOn 𝕜 n f (σ ⁻¹' O) :=
     ℓ.contDiff.comp_contDiffOn (hH.comp σ.contDiff.contDiffOn fun _ hp ↦ hp)
   have hfd : HasFDerivAt f (ℓ ∘L A ∘L σ) u := ℓ.hasFDerivAt.comp u (hA.comp u σ.hasFDerivAt)
