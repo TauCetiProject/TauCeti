@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Poisson
 public import TauCeti.Analysis.Fourier.Hardy.RadialMean
 import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
