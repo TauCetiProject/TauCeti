@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 On a Lindelöf group with a real `C^1` manifold structure, the volume of a Riemannian metric
 invariant under left translations is a left Haar measure. Neither smoothness nor continuity of the
 group operations is assumed: tangent maps preserving the inner product force each left translation
-to be differentiable.
+to be differentiable. The additive version gives an additive Haar measure on an additive group.
 
 ## References
 
@@ -37,6 +37,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x)]
 
 /-- The Riemannian volume of a left-invariant metric is a left Haar measure. -/
+@[to_additive /-- The Riemannian volume of a translation-invariant metric on an additive group is
+an additive Haar measure. -/]
 theorem isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left
     (h : ∀ (g x : G) (u v : TangentSpace I x),
       ⟪mfderiv I I (g * ·) x u, mfderiv I I (g * ·) x v⟫_ℝ = ⟪u, v⟫_ℝ) :
