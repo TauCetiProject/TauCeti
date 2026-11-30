@@ -35,6 +35,8 @@ the inverse of its radius.
 
 ## Main results
 
+* `TauCeti.mdifferentiableAt_const_smul_iff₀`, `TauCeti.contMDiffAt_const_smul_iff₀`: for `c ≠ 0`,
+  `c • f` is differentiable, or `C^n`, at a point exactly when `f` is.
 * `TauCeti.orthogonalNormalSpace_const_smul`: `ν_{c • f} = ν_f`.
 * `TauCeti.immersionSecondFundamentalFormAt_const_smul`: `B^{c • f} = c B^f`.
 * `TauCeti.immersionMeanCurvatureVector_const_smul`: `H^{c • f} = c H^f` for the same metric.
@@ -56,6 +58,31 @@ namespace TauCeti
 
 open TauCeti.Manifold CovariantDerivative
 
+section ConstSMul
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H M : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
+  [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : M → F} {x : M}
+  {c : 𝕜}
+
+/-- For `c ≠ 0`, the map `c • f` into a normed space is differentiable at `x` exactly when `f`
+is, since `f = c⁻¹ • (c • f)`. -/
+theorem mdifferentiableAt_const_smul_iff₀ (hc : c ≠ 0) :
+    MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ c • f y) x ↔ MDifferentiableAt I 𝓘(𝕜, F) f x := by
+  refine ⟨fun h ↦ (h.const_smul c⁻¹).congr_of_eventuallyEq <| Filter.Eventually.of_forall
+    fun y ↦ ?_, fun h ↦ h.const_smul c⟩
+  rw [Pi.smul_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+/-- For `c ≠ 0`, the map `c • f` into a normed space is `C^n` at `x` exactly when `f` is, since
+`f = c⁻¹ • (c • f)`. -/
+theorem contMDiffAt_const_smul_iff₀ {n : WithTop ℕ∞} (hc : c ≠ 0) :
+    ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ c • f y) x ↔ ContMDiffAt I 𝓘(𝕜, F) n f x := by
+  refine ⟨fun h ↦ ((contMDiffAt_const (I' := 𝓘(𝕜)) (c := c⁻¹)).smul h).congr_of_eventuallyEq <|
+    Filter.Eventually.of_forall fun y ↦ ?_, fun h ↦ (contMDiffAt_const (I' := 𝓘(𝕜))).smul h⟩
+  rw [Pi.smul_apply', smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+end ConstSMul
+
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -67,12 +94,8 @@ theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c
   have hd : mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) x = c • mfderiv I 𝓘(ℝ, F) f x := by
     by_cases hf : MDifferentiableAt I 𝓘(ℝ, F) f x
     · exact (hf.hasMFDerivAt.const_smul c).mfderiv
-    -- Otherwise `c • f` is not differentiable either, since `f = c⁻¹ • (c • f)`.
-    have hcf : ¬ MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ c • f y) x := fun h ↦ hf <|
-      (h.const_smul c⁻¹).congr_of_eventuallyEq <| Filter.Eventually.of_forall fun y ↦ by
-        rw [Pi.smul_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
     rw [mfderiv_zero_of_not_mdifferentiableAt hf, smul_zero,
-      mfderiv_zero_of_not_mdifferentiableAt hcf]
+      mfderiv_zero_of_not_mdifferentiableAt ((mdifferentiableAt_const_smul_iff₀ hc).not.2 hf)]
     -- The two zero maps take values in the tangent spaces of `F` at `c • f x` and `f x`, which are
     -- both `F` by definition, so they agree by `rfl`.
     rfl
@@ -91,16 +114,12 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : �
       c • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x v w := by
   by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x
   swap
-  · -- Both forms vanish: `c • f` is not `C²` either, since `f = c⁻¹ • (c • f)`.
-    have hcf : ¬ ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x := fun h ↦ hf <|
-      ((contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c⁻¹)).smul h).congr_of_eventuallyEq <|
-        Filter.Eventually.of_forall fun y ↦ by
-          rw [Pi.smul_apply', smul_smul, inv_mul_cancel₀ hc, one_smul]
+  · -- Both forms vanish, as `c • f` is not `C²` either.
     rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
-      immersionSecondFundamentalFormAt_of_not_contMDiffAt hcf]
+      immersionSecondFundamentalFormAt_of_not_contMDiffAt
+        ((contMDiffAt_const_smul_iff₀ hc).not.2 hf)]
     exact (smul_zero c).symm
-  have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x :=
-    (contMDiffAt_const (I := I) (I' := 𝓘(ℝ)) (c := c)).smul hf
+  have hcf : ContMDiffAt I 𝓘(ℝ, F) 2 (fun y ↦ c • f y) x := (contMDiffAt_const_smul_iff₀ hc).2 hf
   let V : Π y : M, TangentSpace I y := FiberBundle.extend E v
   let W : Π y : M, TangentSpace I y := FiberBundle.extend E w
   have hV : MDiffAt (T% V) x := FiberBundle.mdifferentiableAt_extend I E v
