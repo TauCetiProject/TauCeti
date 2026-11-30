@@ -33,8 +33,11 @@ Convergence forces `σ > 0`: there are infinitely many generalized integers, all
   `∑_a norm(a) ^ (-σ)` implies `σ > 0`.
 * `TauCeti.BeurlingPrimeSystem.integerCount_le_tsum_mul_rpow`: `N_P(x) ≤ S x ^ σ`.
 * `TauCeti.BeurlingPrimeSystem.primeCount_le_tsum_mul_rpow`: `π_P(x) ≤ S x ^ σ`.
+* `TauCeti.BeurlingPrimeSystem.isBigO_integerCount_rpow`,
+  `TauCeti.BeurlingPrimeSystem.isBigO_primeCount_rpow`: convergence at `σ` gives `O(x ^ σ)`.
 * `TauCeti.BeurlingPrimeSystem.isBigO_integerCount_rpow_one_add`,
-  `TauCeti.BeurlingPrimeSystem.isBigO_primeCount_rpow_one_add`: the `O(x ^ (1 + ε))` bounds.
+  `TauCeti.BeurlingPrimeSystem.isBigO_primeCount_rpow_one_add`: the `O(x ^ (1 + ε))` bounds when
+  the series converges for every `σ > 1`.
 
 ## References
 
@@ -90,25 +93,35 @@ theorem primeCount_le_tsum_mul_rpow
     (P.primeCount x : ℝ) ≤ (∑' a : ℕ →₀ ℕ, P.integerNorm a ^ (-σ)) * x ^ σ :=
   (Nat.cast_le.2 (P.primeCount_le_integerCount x)).trans (P.integerCount_le_tsum_mul_rpow hS hx)
 
+/-- If `∑_a norm(a) ^ (-σ)` converges, then `N_P(x) = O(x ^ σ)` as `x → ∞`. -/
+theorem isBigO_integerCount_rpow (hS : Summable fun a : ℕ →₀ ℕ ↦ P.integerNorm a ^ (-σ)) :
+    (fun x : ℝ ↦ (P.integerCount x : ℝ)) =O[atTop] fun x ↦ x ^ σ := by
+  refine IsBigO.of_bound (∑' a : ℕ →₀ ℕ, P.integerNorm a ^ (-σ)) ?_
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Real.rpow_nonneg hx _)]
+  exact P.integerCount_le_tsum_mul_rpow hS hx
+
+/-- If `∑_a norm(a) ^ (-σ)` converges, then `π_P(x) = O(x ^ σ)` as `x → ∞`. -/
+theorem isBigO_primeCount_rpow (hS : Summable fun a : ℕ →₀ ℕ ↦ P.integerNorm a ^ (-σ)) :
+    (fun x : ℝ ↦ (P.primeCount x : ℝ)) =O[atTop] fun x ↦ x ^ σ := by
+  refine IsBigO.trans (IsBigO.of_bound 1 (Eventually.of_forall fun x ↦ ?_))
+    (P.isBigO_integerCount_rpow hS)
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _), one_mul]
+  exact Nat.cast_le.2 (P.primeCount_le_integerCount x)
+
 /-- If `∑_a norm(a) ^ (-σ)` converges for every `σ > 1`, then `N_P(x) = O(x ^ (1 + ε))` for
 every `ε > 0`. -/
 theorem isBigO_integerCount_rpow_one_add
     (hS : ∀ σ : ℝ, 1 < σ → Summable fun a : ℕ →₀ ℕ ↦ P.integerNorm a ^ (-σ)) {ε : ℝ}
-    (hε : 0 < ε) : (fun x : ℝ ↦ (P.integerCount x : ℝ)) =O[atTop] fun x ↦ x ^ (1 + ε) := by
-  refine IsBigO.of_bound (∑' a : ℕ →₀ ℕ, P.integerNorm a ^ (-(1 + ε))) ?_
-  filter_upwards [eventually_ge_atTop 0] with x hx
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Real.rpow_nonneg hx _)]
-  exact P.integerCount_le_tsum_mul_rpow (hS (1 + ε) (by linarith)) hx
+    (hε : 0 < ε) : (fun x : ℝ ↦ (P.integerCount x : ℝ)) =O[atTop] fun x ↦ x ^ (1 + ε) :=
+  P.isBigO_integerCount_rpow (hS (1 + ε) (by linarith))
 
 /-- If `∑_a norm(a) ^ (-σ)` converges for every `σ > 1`, then `π_P(x) = O(x ^ (1 + ε))` for
 every `ε > 0`. -/
 theorem isBigO_primeCount_rpow_one_add
     (hS : ∀ σ : ℝ, 1 < σ → Summable fun a : ℕ →₀ ℕ ↦ P.integerNorm a ^ (-σ)) {ε : ℝ}
-    (hε : 0 < ε) : (fun x : ℝ ↦ (P.primeCount x : ℝ)) =O[atTop] fun x ↦ x ^ (1 + ε) := by
-  refine IsBigO.trans (IsBigO.of_bound 1 (Eventually.of_forall fun x ↦ ?_))
-    (P.isBigO_integerCount_rpow_one_add hS hε)
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _), one_mul]
-  exact Nat.cast_le.2 (P.primeCount_le_integerCount x)
+    (hε : 0 < ε) : (fun x : ℝ ↦ (P.primeCount x : ℝ)) =O[atTop] fun x ↦ x ^ (1 + ε) :=
+  P.isBigO_primeCount_rpow (hS (1 + ε) (by linarith))
 
 /-! ### Examples -/
 
