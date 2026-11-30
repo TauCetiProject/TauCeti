@@ -508,11 +508,9 @@ private theorem ideal_map_toStalk_le_comap_ofId (I : Ideal A) :
     I.map (toStalk p) ≤
       (I.map (algebraMap A (CompletedAtPrime p))).comap
         (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)) := by
-  refine Ideal.map_le_iff_le_comap.mp ?_
-  change (I.map (toStalk p)).map
-      (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)).toRingHom ≤
-    I.map (algebraMap A (CompletedAtPrime p))
-  rw [toRingHom_ofId_stalkAlgebra, map_stalkToCompletedAtPrime_map]
+  rw [← Ideal.comap_coe (Algebra.ofId ((Spf A).presheaf.stalk p) (CompletedAtPrime p)),
+    ← AlgHom.toRingHom_eq_coe, toRingHom_ofId_stalkAlgebra, ← Ideal.map_le_iff_le_comap,
+    map_stalkToCompletedAtPrime_map]
 
 /-- For every ideal of definition `I` of `A`, the map `𝒪_{Spf A, p} → Â_𝔭` identifies `Â_𝔭` with
 the `I`-adic completion of `𝒪_{Spf A, p}` (EGA I, Ch. 0, 7.6.17). -/
