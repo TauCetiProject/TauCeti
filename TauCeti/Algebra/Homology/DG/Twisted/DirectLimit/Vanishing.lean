@@ -127,7 +127,7 @@ theorem isZero_of_isColimit_homologyFunctor
 
 /-- **The direct limit of the classical homology of a continuation system whose indices escape
 upwards is zero**: if every `i` has some `j ≥ i` whose generators share no index with those at `i`,
-then the second page of the colimit spectral sequence vanishes. -/
+then every colimit of the classical homology of the system vanishes, in every bidegree. -/
 theorem isZero_of_isColimit_indexClassicalHomologyFunctor
     (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x ≠ S.ind j y) (k q : ℤ)
     {c : Cocone (S.indexClassicalHomologyFunctor hM h𝒜 k q)} (hc : IsColimit c) : IsZero c.pt :=
