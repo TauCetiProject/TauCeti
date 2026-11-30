@@ -97,8 +97,12 @@ def integralCurrentChainComplex : ChainComplex (ModuleCat ℤ) ℕ :=
       apply Subtype.ext
       simp [ContinuousLinearMap.comp_assoc, extDerivCLM_comp_extDerivCLM])
 
+/-- The objects of the supported complex are the supported integral-current subgroups. -/
+theorem integralCurrentChainComplex_X (k : ℕ) :
+    (integralCurrentChainComplex Ω K).X k = ModuleCat.of ℤ (integralCurrentsSupported Ω K k) :=
+  rfl
+
 /-- The differential acts by the current boundary. -/
-@[simp]
 theorem integralCurrentChainComplex_d (k : ℕ) :
     (integralCurrentChainComplex Ω K).d (k + 1) k =
       ModuleCat.ofHom (integralCurrentsSupportedBoundary Ω K k) := by
@@ -111,6 +115,14 @@ theorem integralCurrentChainComplex_d_apply (k : ℕ)
       integralCurrentsSupportedBoundary Ω K k T := by
   rw [integralCurrentChainComplex_d]
   exact LinearMap.congr_fun (ModuleCat.hom_ofHom _) T
+
+/-- On underlying currents, the differential precomposes with the exterior derivative. -/
+@[simp]
+theorem integralCurrentChainComplex_d_apply_coe (k : ℕ)
+    (T : (integralCurrentChainComplex Ω K).X (k + 1)) :
+    (((integralCurrentChainComplex Ω K).d (k + 1) k).hom T).val = T.val ∘L extDerivCLM :=
+  (congrArg Subtype.val (integralCurrentChainComplex_d_apply Ω K k T)).trans
+    (integralCurrentsSupportedBoundary_apply_coe Ω K k T)
 
 /-- Degreewise integer-linear inclusion of currents supported in a smaller set. -/
 def integralCurrentsSupportedInclusion (hAK : A ⊆ K) (k : ℕ) :
@@ -148,7 +160,7 @@ def integralCurrentChainInclusion (hAK : A ⊆ K) :
 
 /-- A supported inclusion leaves the underlying current unchanged in each degree. -/
 @[simp]
-theorem integralCurrentChainInclusion_f_apply (hAK : A ⊆ K) (k : ℕ)
+theorem integralCurrentChainInclusion_f_apply_coe (hAK : A ⊆ K) (k : ℕ)
     (T : (integralCurrentChainComplex Ω A).X k) :
     (((integralCurrentChainInclusion Ω A K hAK).f k).hom T).val = T.val := by
   simp only [integralCurrentChainInclusion]
