@@ -56,7 +56,7 @@ noncomputable def jordanBlock (hp : p ≠ 2) :
     rw [Module.End.mul_eq_comp, ← Matrix.toLin'_mul]
     congr 1
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three, key, add_comm]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three, key] <;> ring
 
 /-- The action of `a` on the Jordan block, as a matrix. -/
 @[simp]
@@ -83,10 +83,9 @@ theorem not_isSemisimpleRepresentation_soc_prod_quotient (hp : p ≠ 2) :
   intro h
   have htriv := h.eq_trivial_of_isPGroup (ZModModule.isPGroup_multiplicative p (ZMod p))
   set g : Multiplicative (ZMod p) := Multiplicative.ofAdd 1
-  have h1 := congrArg (fun σ ↦ (σ g (0, Submodule.Quotient.mk (Pi.single 2 1))).2) htriv
-  simp only [prod_apply_apply, trivial_apply, Subrepresentation.quotient, quotient_apply,
-    Submodule.mapQ_apply] at h1
-  rw [Submodule.Quotient.eq, toSubmodule_invariantsSubrepresentation] at h1
+  have h1 := congrArg (fun σ ↦ (σ g (0, ⟦Pi.single 2 1⟧)).2) htriv
+  simp only [prod_apply_apply, trivial_apply, Subrepresentation.quotient_apply_mk] at h1
+  rw [Quotient.eq, Submodule.quotientRel_def, toSubmodule_invariantsSubrepresentation] at h1
   have h2 := congrFun ((mem_invariants _ _).1 h1 g) 0
   simp [g, Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h2
 
