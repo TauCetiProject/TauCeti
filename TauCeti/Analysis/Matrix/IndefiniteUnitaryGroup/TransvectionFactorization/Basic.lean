@@ -366,21 +366,6 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
       linarith
     exact log_character_bound_of_nonneg hB hB₂ hsum_all hsign hsum_pos hlog_ge hy
 
-omit [Fintype n] in
-/-- Prefix positivity `0 < 1 - τ * ∑ l with q l, x l` for any bipartition-downward-closed
-predicate `q`, deduced from positivity on the positive part `p`. -/
-private theorem one_sub_mul_sum_filter_pos {S : Finset n} {p q : n → Prop} [DecidablePred p]
-    [DecidablePred q] {x : n → ℝ} {τ : ℝ} (hq : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → q j → q i)
-    (hsum : ∑ k ∈ S, x k = 0) (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0)
-    (h1 : 0 < 1 - τ * ∑ k ∈ S with p k, x k) :
-    0 < 1 - τ * ∑ l ∈ S with q l, x l := by
-  have hnn : 0 ≤ ∑ l ∈ S with q l, x l := sum_filter_nonneg_of_sum_eq_zero hq hsum hpos hneg
-  have hle : ∑ l ∈ S with q l, x l ≤ ∑ l ∈ S with p l, x l :=
-    sum_filter_le_sum_filter_of_nonneg_of_nonpos hpos hneg
-  rcases le_total τ 0 with hc | hc
-  · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg hc hnn).trans_lt zero_lt_one)
-  · exact h1.trans_le (sub_le_sub_left (mul_le_mul_of_nonneg_left hle hc) 1)
-
 /-- **Completing-squares factorization with diagonal character decay.** Let `o : n → α` be an
 injective ranking into a linear order putting signs `+1` before `-1`, let `u : n → ℤ` have gap `1`
 across signs and `|u i| ≤ B` with `2⁻¹ ≤ B`, and let `v` be isotropic for
@@ -400,41 +385,39 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
       (diagonal (fun i ↦ (s i : ℂ))).unitaryTransvection (starRingEnd ℂ) v (-t) =
         ((h : GL n ℂ) : Matrix n n ℂ) * b ∧
       ‖∏ k : n, b k k ^ u k‖ ≤ Real.exp (2 * B * η) / √y := by
-  -- 1. Set up the zero-sum, sign-coherent weights `x k = s k * ‖v k‖ ^ 2` and positive-sign sum.
   set d : n → ℝ := fun k ↦ (s k : ℝ) with hd_def
   have hd : ∀ k : n, d k ≠ 0 := fun k ↦ Int.cast_ne_zero.mpr (Units.ne_zero (s k))
   have hd_coe : (fun k : n ↦ (d k : ℂ)) = fun k : n ↦ (s k : ℂ) := funext fun k ↦ by simp [hd_def]
   set x : n → ℝ := fun k ↦ d k * ‖v k‖ ^ 2
-  have hx (k : n) : x k = d k * ‖v k‖ ^ 2 := rfl
   have hx_sign (k : n) : 0 ≤ (s k : ℝ) * x k := by
-    rw [hx, hd_def, ← mul_assoc]; exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
-  have hsum_x : ∑ k : n, x k = 0 := by
-    simpa only [← hx] using
-      sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
+    rw [show x k = d k * ‖v k‖ ^ 2 from rfl, hd_def, ← mul_assoc]
+    exact mul_nonneg (mul_self_nonneg _) (sq_nonneg _)
+  have hx_sgn (k : n) := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)
+  have hsum_x : ∑ k : n, x k = 0 :=
+    sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
-    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ (p := fun k ↦ s k = 1) x hsum_x
-      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).1 hk)
-      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).2 hk)
+    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ x hsum_x
+      (fun k _ ↦ (hx_sgn k).1) (fun k _ ↦ (hx_sgn k).2)
     rw [two_nsmul, ← two_mul] at hbal
     exact hbal.trans (Finset.sum_congr rfl fun k _ ↦ by
-      rcases Int.units_eq_one_or (s k) with h | h <;> simp [hx, hd_def, h])
+      rcases Int.units_eq_one_or (s k) with h | h <;> simp [x, hd_def, h])
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith
-  -- 2. Verify positivity of all prefix Gram minors and invoke the completing-squares factorization.
   have hp_le (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l :=
-    one_sub_mul_sum_filter_pos (S := Finset.univ) (p := fun l ↦ s l = 1) (q := fun l ↦ o l ≤ o k)
-      (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
-      hsum_x
-      (fun l _ hl ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l)).1 hl)
-      (fun l _ hl ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l)).2 hl)
-      (by linarith)
+      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l := by
+    rcases le_total (2 * t.re) 0 with hc | hc
+    · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg hc (sum_filter_nonneg_of_sum_eq_zero
+        (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
+        hsum_x (fun k _ ↦ (hx_sgn k).1) (fun k _ ↦ (hx_sgn k).2))).trans_lt zero_lt_one)
+    · exact (by linarith : 0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ s l = 1), x l)
+        |>.trans_le (sub_le_sub_left (mul_le_mul_of_nonneg_left
+          (sum_filter_le_sum_filter_of_nonneg_of_nonpos (fun k _ ↦ (hx_sgn k).1)
+            (fun k _ ↦ (hx_sgn k).2)) hc) 1)
   obtain ⟨h, b, hb_tri, hb_det, h_eq, hb_diag⟩ :=
     exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd ho_inj
-      (by rwa [hd_coe]) (fun k ↦ by simpa only [hx] using hp_le k)
+      (by rwa [hd_coe]) hp_le
   refine ⟨⟨h.val, by simpa only [hd_coe] using h.property⟩, b, hb_tri, hb_det,
     by simpa only [hd_coe] using h_eq, ?_⟩
-  -- 3. Exponentiate the logarithmic character bound to control `‖∏ k, b k k ^ u k‖`.
   have hlog_bound := log_character_bound_of_sign_weight ho_inj ho_pos hu hB hB₂ hx_sign hsum_x
     hp_le hpos_eq hy hη hη'
   calc ‖∏ k : n, b k k ^ u k‖
@@ -442,7 +425,7 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
           (Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
             Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)) *
               u k) / 2) := by
-        simp only [hb_diag, ← hx, norm_prod, norm_zpow, Complex.norm_real, Real.norm_eq_abs,
+        simp only [hb_diag, norm_prod, norm_zpow, Complex.norm_real, Real.norm_eq_abs,
           abs_of_pos (Real.exp_pos _), ← Real.exp_mul_intCast, ← Real.exp_sum]
         congr 1; rw [div_eq_mul_inv, Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ ↦ by ring
