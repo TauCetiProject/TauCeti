@@ -215,12 +215,18 @@ theorem transvectionHom_apply (hij : i ≠ j) (c : Multiplicative A) :
     transvectionHom hij c = transvectionUnit hij (Multiplicative.toAdd c) :=
   (rfl)
 
+/-- The `(i, j)` entry of the transvection `1 + c Eᵢⱼ` is `c`. -/
+@[simp]
+theorem transvectionUnit_apply_self (hij : i ≠ j) (c : A) :
+    (transvectionUnit hij c : Matrix n n A) i j = c := by
+  simp [coe_transvectionUnit_eq_one_add_single, hij]
+
 /-- Distinct parameters give distinct transvections: the parameter is the `(i, j)` entry. So the
 root subgroup is a copy of the additive group of `A` inside `GL n A`, not a quotient of it. -/
 theorem transvectionUnit_injective (hij : i ≠ j) :
     Function.Injective fun c : A => transvectionUnit hij c := by
   intro c d h
-  simpa [coe_transvectionUnit_eq_one_add_single, hij] using
+  simpa [transvectionUnit_apply_self] using
     congrArg (fun u : GL n A => (u : Matrix n n A) i j) h
 
 /-- The bundled root subgroup homomorphism is injective. -/

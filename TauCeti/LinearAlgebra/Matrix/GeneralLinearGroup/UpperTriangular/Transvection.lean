@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
@@ -49,5 +49,28 @@ theorem transvectionUnit_mem_upperUnitriangularGroup [Ring R] {i j : m} (hij : i
   · rw [Matrix.add_apply, Matrix.one_apply_eq,
       Matrix.single_apply_of_ne
         (h := fun h : i = k ∧ j = k ↦ hij.ne (h.1.trans h.2.symm)), add_zero]
+
+/-- A transvection `x_{ij}(a)` (`i ≠ j`) over a commutative ring lies in the upper-unitriangular
+congruence subgroup modulo `I` iff `i < j` or `a ∈ I`. -/
+@[simp]
+theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing R]
+    {I : Ideal R} {i j : m} (hij : i ≠ j) (a : R) :
+    transvectionUnit hij a ∈ upperUnitriangularCongruenceSubgroup m I ↔ i < j ∨ a ∈ I := by
+  constructor
+  · intro h
+    rcases lt_or_gt_of_ne hij with hlt | hgt
+    · exact Or.inl hlt
+    · exact Or.inr (by
+        simpa [transvectionUnit_apply_self] using
+          (mem_upperUnitriangularCongruenceSubgroup_iff.mp h).1 hgt)
+  · have hcomap : (upperUnitriangularGroup m (R ⧸ I)).comap
+        (GeneralLinearGroup.map (Ideal.Quotient.mk I)) =
+        upperUnitriangularCongruenceSubgroup m I := by
+      rw [comap_generalLinearGroupMap_upperUnitriangularGroup, Ideal.mk_ker]
+    rw [← hcomap, Subgroup.mem_comap, map_transvectionUnit]
+    rintro (hlt | ha)
+    · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
+    · rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, transvectionUnit_zero]
+      exact one_mem _
 
 end TauCeti
