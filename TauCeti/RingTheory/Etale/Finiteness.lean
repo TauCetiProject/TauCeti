@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.RingTheory.Etale.Discriminant
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Trace.Regular
 
@@ -123,8 +124,7 @@ theorem etale_tensorProduct_of_isLocalization [Algebra.Etale Ax Rx] (hx : x ≠ 
   let : Algebra Ax K := (IsLocalization.Away.lift x hxK).toAlgebra
   have : IsScalarTower A Ax K := .of_algebraMap_eq fun a ↦
     (IsLocalization.Away.lift_eq x hxK a).symm
-  have : IsLocalization (Algebra.algebraMapSubmonoid R (.powers x)) Rx := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
+  have := IsLocalization.Away.isLocalization_algebraMapSubmonoid_powers x R Rx
   have : Algebra.IsPushout A Ax R Rx :=
     (Algebra.isPushout_of_isLocalization (.powers x) Ax R Rx).symm
   -- `K ⊗[A] R ≃ K ⊗[A_x] (A_x ⊗[A] R) ≃ K ⊗[A_x] R_x`.
@@ -147,10 +147,8 @@ theorem finite_of_isWeaklyRegular_of_isLocalization [IsNoetherianRing A] [IsInte
     (((RingTheory.Sequence.isWeaklyRegular_cons_iff A x [y]).1 hxy).1 (by simp [h] :
       x • (1 : A) = x • 0))
   have := etale_tensorProduct_of_isLocalization (R := R) (FractionRing A) Ax Rx hx0
-  have : IsLocalization (Algebra.algebraMapSubmonoid R (.powers x)) Rx := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
-  have : IsLocalization (Algebra.algebraMapSubmonoid R (.powers y)) Ry := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
+  have := IsLocalization.Away.isLocalization_algebraMapSubmonoid_powers x R Rx
+  have := IsLocalization.Away.isLocalization_algebraMapSubmonoid_powers y R Ry
   refine finite_of_isWeaklyRegular_of_isIntegral_pow_smul (FractionRing A) hxy (fun r ↦ ?_)
     (fun r ↦ ?_)
   · obtain ⟨_, ⟨n, rfl⟩, h⟩ := TauCeti.exists_isIntegral_smul_of_isLocalization (.powers x) Ax Rx r

@@ -70,6 +70,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
   if and only if `x` is regular.
+* `IsLocalization.Away.isLocalization_algebraMapSubmonoid_powers`: a localization of an
+  `R`-algebra `S` away from the image of `r` is the localization of `S` at the image of the powers
+  of `r`.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
@@ -113,6 +116,9 @@ directly from Mathlib's `mk'` API.
 
 `IsLocalization.Away.injective_iff_isRegular` is **also a later addition with no AINTLIB analogue**,
 proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`.
+
+`IsLocalization.Away.isLocalization_algebraMapSubmonoid_powers` is **also a later addition with no
+AINTLIB analogue**, proved here directly from Mathlib's `Algebra.algebraMapSubmonoid_powers`.
 
 `IsLocalization.Away.isSMulRegular_algebraMap_iff`, which says when an element becomes a
 nonzerodivisor in the localisation, is **also a later addition with no AINTLIB analogue**, proved
@@ -526,6 +532,14 @@ theorem injective_iff_isRegular {A S : Type*} [CommSemiring A] [CommSemiring S] 
     Function.Injective (algebraMap A S) ↔ IsRegular x := by
   rw [IsLocalization.injective_iff_isRegular (Submonoid.powers x)]
   exact ⟨fun h ↦ h ⟨x, Submonoid.mem_powers x⟩, fun hx ⟨_, k, hk⟩ ↦ hk ▸ hx.pow k⟩
+
+/-- A localization of an `R`-algebra `S` away from the image of `r : R` is the localization of
+`S` at the image of the powers of `r`. -/
+theorem isLocalization_algebraMapSubmonoid_powers {R : Type*} [CommSemiring R] (r : R)
+    (S T : Type*) [CommSemiring S] [CommSemiring T] [Algebra R S] [Algebra S T]
+    [IsLocalization.Away (algebraMap R S r) T] :
+    IsLocalization (Algebra.algebraMapSubmonoid S (.powers r)) T := by
+  rwa [Algebra.algebraMapSubmonoid_powers]
 
 section Map
 
