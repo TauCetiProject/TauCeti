@@ -117,7 +117,7 @@ theorem forall_powMinor_eq_zero_iff [IsDomain R] {y : Matrix N N R} {m : ℕ} :
       ¬LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ) := by
   rw [← linearIndependent_powRows_row_iff, linearIndependent_row_iff_exists_det_submatrix_ne_zero]
   push Not
-  refine ⟨fun h e ↦ h e, fun h a ↦ ?_⟩
+  refine ⟨fun h e ↦ by rw [← powMinor_def]; exact h e, fun h a ↦ ?_⟩
   rw [powMinor_def]
   by_cases ha : Function.Injective a
   · exact h ⟨a, ha⟩

@@ -77,7 +77,7 @@ theorem natDegree_minpoly_lt_of_not_linearIndependent {y : Matrix N N R} {m : �
   refine hy ((linearIndependent_powRows_row_iff y m).mp
     (linearIndependent_row_of_map (algebraMap R F) ?_))
   rw [← powRows_map, linearIndependent_powRows_row_iff, ← hφ]
-  exact hz
+  simpa [Function.comp_def] using hz
 
 /-- Over an integrally closed domain, if the matrices `y ^ j` for `j < m` are linearly dependent,
 then a monic factor `p` of `y.charpoly` of degree less than `m` satisfies `p(y) = 0`. -/
