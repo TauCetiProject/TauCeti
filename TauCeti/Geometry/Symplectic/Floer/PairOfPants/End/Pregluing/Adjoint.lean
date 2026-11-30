@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
@@ -603,14 +604,14 @@ private theorem setIntegral_covectorPullback_le_of_preglueEnd (ω : SymplecticFo
     by_contra hz'
     simp [hDp, floerLinearizationAdjoint_of_notMem_tsupport hz'] at hz
   -- The adjoint along the pre-glued cylinder is continuous.
+  have hJe' : ContDiff ℝ 1 (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+    hJe.of_le one_le_two
   have hmD : Continuous (ω.floerLinearizationAdjoint
       (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ positiveEndHamiltonian H q p.2) (preglue x (endExtension q R₁ x u) v R) ξ) :=
     continuous_floerLinearizationAdjoint
-      (fun _ ↦ ((hJe.of_le one_le_two).comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ ((contDiff_uncurry_positiveEndHamiltonian (hHs q)).comp
-        (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
+      (fun _ ↦ hJe'.uncurry_comp_snd.contDiffAt) (fun _ ↦ contDiffAt_const)
+      (fun _ ↦ (contDiff_uncurry_positiveEndHamiltonian (hHs q)).uncurry_comp_snd.contDiffAt)
       ((contDiff_preglue hx (contDiff_endExtension hx hu) hv).of_le one_le_two)
       (hξ.of_le one_le_two)
   -- On the support of `η`, beyond `R / 2 > R₁`, the data are the pair-of-pants data.

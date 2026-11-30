@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # The formal adjoint along the pre-glued map
@@ -224,14 +225,6 @@ private theorem exists_pos_eight_mul_mul_sq_le_one {C : ℝ} (hC : 0 ≤ C) :
   rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
   nlinarith
 
-/-- Cylindrical data `f_t` that are `C^n` jointly in `t` are `C^n` as data on the cylinder, at
-every point of the graph of a map `w`. -/
-private theorem contDiffAt_uncurry_comp_snd {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : WithTop ℕ∞} {f : ℝ → E → F}
-    (hf : ContDiff ℝ n (uncurry f)) (w : ℝ × ℝ → E) (z : ℝ × ℝ) :
-    ContDiffAt ℝ n (uncurry fun p : ℝ × ℝ ↦ f p.2) (z, w z) :=
-  (hf.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
-
 /-- The translate of `v` by `(-R, 0)` is `v(· - R, ·)`. -/
 private theorem comp_add_neg_eq_comp_sub {M : Type*} (v : ℝ × ℝ → M) (R : ℝ) :
     (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
@@ -281,11 +274,13 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
   -- Regularity of the data and of the three maps.
   have hxc : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
-  have hJ' := contDiffAt_uncurry_comp_snd hJ
+  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hJ.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
   have hKs' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
       ContDiffAt ℝ 2 (uncurry fun (_ : ℝ × ℝ) (_ : V) ↦ (0 : ℝ)) (z, w z) :=
     contDiffAt_const
-  have hKt' := contDiffAt_uncurry_comp_snd hH
+  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hH.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
   filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε,
     eventually_ge_atTop (16 * (C + 1))] with R hclose hR
@@ -350,12 +345,14 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
   obtain ⟨ε, hε, hCε⟩ := exists_pos_eight_mul_mul_sq_le_one hC
   have hxc : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
-  have hJ' := contDiffAt_uncurry_comp_snd hJ
-  have hKt' := contDiffAt_uncurry_comp_snd hH
+  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hJ.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
+  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hH.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
   filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx (hu.differentiable one_ne_zero)
     (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε] with R hclose η hη hper a b ha hab hη₀
   have hJd : Differentiable ℝ (uncurry fun p : ℝ × ℝ ↦ J p.2) :=
-    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).differentiable one_ne_zero
+    hJ.uncurry_comp_snd.differentiable one_ne_zero
   have hwd := (contDiff_preglue (R := R) hxc hu hv).differentiable one_ne_zero
   have hvd : Differentiable ℝ fun w : ℝ × ℝ ↦ v (w - (R, 0)) :=
     (hv.differentiable one_ne_zero).comp (differentiable_id.sub_const _)
