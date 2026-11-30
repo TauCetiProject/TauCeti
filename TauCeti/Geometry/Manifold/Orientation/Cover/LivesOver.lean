@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
+public import TauCeti.AlgebraicTopology.Singular.Transfer.LivesOver
 public import TauCeti.Geometry.Manifold.Orientation.Cover.FundamentalClass
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 
@@ -35,7 +35,8 @@ sheets carries `[M]_or` to the class of `[M']` in the homology of `M` twisted by
 local system `ℤ[π⁻¹ x]`, and localization commutes with this change of coefficients. Relative to
 the complement of the fibre `p⁻¹(b)`, the twisted homology of `M` with coefficients in `ℤ[π⁻¹ x]`
 is the relative singular homology of `(M', M' ∖ π⁻¹(p⁻¹(b)))`, compatibly with the absolute
-comparison (`IsCoveringMap.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom`). So the
+comparison (`IsCoveringMap.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom`,
+`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero`). So the
 localization of `[M]_or` at `b` vanishes only if the image of `[M']` in
 `Hₙ₊₁(M', M' ∖ π⁻¹(p⁻¹(b)); ℤ)` does, and then so does its further image in the local homology
 `Hₙ₊₁(M', M' ∖ {x}; ℤ)` at a point `x` over `p⁻¹(b)`. That image is the local orientation of `M'`
@@ -106,28 +107,13 @@ theorem livesOverFundamentalClass_twistedFundamentalClass {N : Type*} (p : M →
     (hb : b ∈ Set.range p) :
     ((isCoveringMap_projHom E M).signLocalSystem ℤ _
       VectorBundleOrientationCover.proj_comp_deck).LivesOverFundamentalClass p b
-        (twistedFundamentalClass M hE) := by
-  refine LivesOverFundamentalClass.of_twistedHomologyCoefficientMap
-    ((isCoveringMap_projHom E M).signLocalSystemToPermutation ℤ
-      VectorBundleOrientationCover.proj_comp_deck (finite_preimage_projHom M)) ?_
-  -- Read on the cover, the twisted fundamental class is `[M']`.
-  have hcover := congrArg ((isCoveringMap_projHom E M).singularHomologyPermutationIso ℤ
-    (n + 1)).hom.hom (singularHomologyPermutationIso_inv_twistedFundamentalClass hE)
-  rw [← ModuleCat.comp_apply, Iso.inv_hom_id, ModuleCat.id_apply] at hcover
-  -- Relative to the complement of the fibre, the homology of `M` twisted by the permutation system
-  -- is the relative homology of the cover, so a vanishing localization would kill the image of
-  -- `[M']`.
-  refine (LocalCoefficientSystem.livesOverFundamentalClass_iff
-    ((isCoveringMap_projHom E M).permutationLocalSystem ℤ) p b _).2 fun h ↦ ?_
-  refine singularHomologyπ_coverFundamentalClass_ne_zero hE p hb <|
-    (ModuleCat.mono_iff_injective ((isCoveringMap_projHom E M).singularPairHomologyPermutationIso
-      ℤ (p ⁻¹' {b})ᶜ (n + 1)).hom).1 inferInstance ?_
-  exact (congrArg (fun φ ↦ φ.hom (coverFundamentalClass M hE))
-    ((isCoveringMap_projHom E M).singularHomologyπ_comp_singularPairHomologyPermutationIso_hom ℤ
-      (p ⁻¹' {b})ᶜ (n + 1))).trans <|
-    ((congrArg _ hcover.symm).trans h).trans (map_zero (ModuleCat.Hom.hom
-      ((isCoveringMap_projHom E M).singularPairHomologyPermutationIso ℤ (p ⁻¹' {b})ᶜ
-        (n + 1)).hom)).symm
+        (twistedFundamentalClass M hE) :=
+  (isCoveringMap_projHom E M).livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero
+    ℤ p b VectorBundleOrientationCover.proj_comp_deck (finite_preimage_projHom M) <| by
+      -- Read on the cover, the twisted fundamental class is `[M']`.
+      rw [IsCoveringMap.signHomologyToCover_def, ModuleCat.comp_apply,
+        singularHomologyPermutationIso_inv_twistedFundamentalClass]
+      exact singularHomologyπ_coverFundamentalClass_ne_zero hE p hb
 
 /-- **The twisted fundamental class lives over the fundamental class at every point**: the
 localization `Hₙ₊₁(M; o(TM)) → Hₙ₊₁(M, M ∖ {b}; o(TM))` sends the orientation-twisted fundamental
