@@ -1034,6 +1034,37 @@ theorem exists_sum_complexCutoffPullback_eq_one [CompactSpace M]
     OpenPartialHomeomorph.complexCutoffPullback_one_apply, hρ, ContMDiffMap.coe_one, Pi.one_apply]
   exact_mod_cast hsum
 
+/-- **Cutoffs in prescribed charts whose squares sum to one on a compact manifold.** If `M` is
+compact and each point `x` lies in the source of a chart `eₓ` of the maximal atlas, there are
+finitely many points `x` and cutoffs `ρₓ` with compact supports in the targets of the `eₓ` whose
+pullbacks `ρₓ ∘ eₓ`, extended by `0` off the chart sources
+(`OpenPartialHomeomorph.complexCutoffPullback`), have squares adding up to `1`. This is the square
+counterpart of `TauCeti.exists_sum_complexCutoffPullback_eq_one`. -/
+theorem exists_sum_sq_complexCutoffPullback_eq_one [CompactSpace M]
+    (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (hmem : ∀ x, x ∈ (e x).source) :
+    ∃ (s : Finset M) (ρ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
+      ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 ^ 2 = 1 := by
+  -- Normalize a smooth partition of unity `f` subordinate to the chart sources to a square
+  -- partition `g`, with the same supports; on the compact space `M` only the finitely many
+  -- `x ∈ s` have `g x ≠ 0`, and each `g x` is the pullback of a cutoff.
+  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ
+    (fun x ↦ (e x).source) (fun x ↦ (e x).open_source) fun x _ ↦ mem_iUnion.2 ⟨x, hmem x⟩
+  set g := f.sqrtNormalized
+  have hs := f.locallyFinite.finite_nonempty_of_compact
+  choose ρ hρ using fun x ↦ (e x).exists_cutoffPullback_one_eq (he x)
+    (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
+    (hf.tsupport_sqrtNormalized_subset x)
+  refine ⟨hs.toFinset, ρ, ?_⟩
+  ext p
+  have hsum : ∑ x ∈ hs.toFinset, g x p ^ 2 = 1 := by
+    rw [← f.sum_sq_sqrtNormalized_eq_one (mem_univ p)]
+    refine (finsum_eq_sum_of_support_subset _ fun x hx ↦ hs.mem_toFinset.2 ⟨p, ?_⟩).symm
+    simpa [g] using hx
+  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_pow, Finset.sum_apply, Pi.pow_apply,
+    OpenPartialHomeomorph.complexCutoffPullback_one_apply, hρ, ContMDiffMap.coe_one, Pi.one_apply]
+  exact_mod_cast hsum
+
 end TauCeti
 
 end ChartPartition
