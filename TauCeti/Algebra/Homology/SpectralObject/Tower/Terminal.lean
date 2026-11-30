@@ -17,6 +17,11 @@ The endpoint differentials at bottom and top define cycles and boundaries in the
 page. Their subquotient is the spectral object's `EInfty`. They bound the cycle and boundary
 towers even if neither tower stabilizes.
 
+The file also proves when the towers reach these bounds. The cycles equal the terminal cycles
+once `H^{n+1}(⊥ ≤ i)` vanishes, and the boundaries equal the terminal boundaries once
+`H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism. Together these give a page from which the
+spectral sequence stabilises at a position (`stabilisesAt_of_vanishing_of_mono`).
+
 See the Stacks Project, Tags 012Q and 012V, for filtered complexes.
 -/
 
@@ -42,6 +47,18 @@ noncomputable def terminalShortComplex (pq : ℤ × ℤ) : ShortComplex C :=
 noncomputable def terminalMiddleIso (pq : ℤ × ℤ) :
     ((X.spectralSequence E₂).page 2).X pq ≅ (X.terminalShortComplex pq).X₂ :=
   X.spectralSequenceFirstPageXIso E₂ pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl _ rfl
+
+/-- The first map of the terminal short complex is the connecting map from the top endpoint. -/
+theorem terminalShortComplex_f (pq : ℤ × ℤ) :
+    (X.terminalShortComplex pq).f =
+      X.δ (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤))
+        (pq.1 + pq.2 - 1) (pq.1 + pq.2) := (rfl)
+
+/-- The terminal middle isomorphism is the first-page identification of the spectral object. -/
+theorem terminalMiddleIso_hom (pq : ℤ × ℤ) :
+    (X.terminalMiddleIso pq).hom =
+      (X.spectralSequenceFirstPageXIso E₂ pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl
+        (pq.1 + pq.2) rfl).hom := (rfl)
 
 /-- The terminal complex with its middle object expressed on the initial page. -/
 private noncomputable def terminalPageComplex (pq : ℤ × ℤ) : ShortComplex C :=
@@ -104,8 +121,6 @@ theorem boundariesSubobject_le_terminalBoundaries (pq : ℤ × ℤ) (r : ℤ) (h
     (X.spectralSequence E₂).boundariesSubobject pq r hr ≤ X.terminalBoundaries pq := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq r hr _ _ _
     rfl rfl rfl _ rfl, terminalBoundaries_eq_imageSubobject]
-  dsimp only [terminalShortComplex, shortComplex_f, coreE₂Cohomological_deg]
-  unfold terminalMiddleIso
   let α : mk₁ (homOfLE (coreE₂Cohomological.le₂₃ r pq)) ⟶
       mk₁ (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) :=
     homMk₁ (𝟙 _) (homOfLE le_top) (Subsingleton.elim _ _)
@@ -208,14 +223,15 @@ theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r
     (twoδ₂Toδ₁' (pq.2 : EInt) (j : EInt) ⊤ ((coe_le_coe_add_one pq.2).trans h₁) le_top)),
     zero_comp, ← cancel_epi (factorThruImageSubobject
       ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)), comp_zero]
-  have e : (X.terminalMiddleIso pq).inv ≫ (X.spectralSequenceFirstPageXIso E₂ pq pq.2
-      ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom = 𝟙 _ := by
-    unfold terminalMiddleIso
-    exact Iso.inv_hom_id _
+  have e : ∀ {Z : C}
+      (g : (X.H (pq.1 + pq.2)).obj (mk₁ (homOfLE (coe_le_coe_add_one pq.2))) ⟶ Z),
+      (X.terminalMiddleIso pq).inv ≫ (X.spectralSequenceFirstPageXIso E₂ pq pq.2
+        ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom ≫ g = g := by
+    intro Z g
+    rw [← terminalMiddleIso_hom]
+    exact Iso.inv_hom_id_assoc _ _
   simp only [Category.assoc, imageSubobject_arrow_comp_assoc]
-  rw [reassoc_of% e, ← Functor.map_comp]
-  dsimp only [terminalShortComplex, shortComplex_f]
-  rw [Category.id_comp]
+  rw [e, ← Functor.map_comp, terminalShortComplex_f]
   refine Eq.trans ?_ (X.zero₁ (homOfLE (coe_le_coe_add_one pq.2))
     (homOfLE (le_top : _ ≤ (⊤ : EInt))) _ rfl (pq.1 + pq.2 - 1) (pq.1 + pq.2) (by omega))
   -- Morphisms of arrows in a preorder are unique.
