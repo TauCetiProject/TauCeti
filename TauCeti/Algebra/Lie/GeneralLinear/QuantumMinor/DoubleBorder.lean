@@ -15,7 +15,13 @@ import TauCeti.Data.Fin.Tuple.Basic
 
 Expand a quantum minor with a common first and last border. Successive deletions use the
 induced order on the surviving positions, so cofactor signs need no sorting of labels.
-The source identity is L. Alpöge's `Formalism.FourierDecayAlt.P.border_full_expansion`.
+The source identity is L. Alpöge's `Formalism.FourierDecayAlt.P.border_full_expansion`
+([`OperatorPreservesFusionForms.lean`][alpoege-identity]) in his formalization of the Riemann
+hypothesis for Dirichlet L-functions (<https://github.com/leanprover-community/riemann-hypothesis>).
+The proof follows his outline in `PI.qmBorderFull_of` ([`QmBorderFullOf.lean`][alpoege-outline]).
+
+[alpoege-identity]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/HermitianCurvature/HermitianCurvatureProofs/OperatorPreservesFusionForms.lean
+[alpoege-outline]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/PeriodIntegrals/UnitaryGroupMassFormula/BorderMinorRotation/QmBorderFullOf.lean
 -/
 
 public section
