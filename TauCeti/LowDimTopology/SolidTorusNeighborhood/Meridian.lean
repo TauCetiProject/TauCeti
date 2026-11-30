@@ -68,11 +68,6 @@ namespace TauCeti
 
 namespace SolidTorus
 
-/-- The inclusion `S¹ × S¹ → D² × S¹` of the boundary torus
-(`TauCeti.SolidTorus.boundaryInclusion`), bundled as a continuous map. -/
-abbrev boundaryInclusionContinuousMap : C(Circle × Circle, SolidTorus) :=
-  ⟨boundaryInclusion, isEmbedding_boundaryInclusion.continuous⟩
-
 /-- The map `(u, z) ↦ (0, z)` of the boundary torus onto the core circle of the solid torus. -/
 private def toCore : C(Circle × Circle, SolidTorus) :=
   ⟨fun q ↦ (⟨0, by simp⟩, q.2), by fun_prop⟩
