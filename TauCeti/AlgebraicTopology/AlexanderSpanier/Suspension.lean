@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Relative
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Homotopy
+import TauCeti.Topology.Homotopy.HomotopyEquiv
 
 /-!
 # The suspension isomorphism of a cylinder in Alexander–Spanier cohomology
@@ -30,7 +31,8 @@ packaged as `TauCeti.AlexanderSpanier.cylinderSuspensionEquiv`). The proof runs 
 sequence of the pair `(Y × I, Y × ∂I)`:
 
 * by homotopy invariance every class of the compact cylinder is pulled back from `Y`, through the
-  deformation of the cylinder onto its bottom;
+  deformation of the cylinder onto its bottom (`ContinuousMap.HomotopyEquiv.prodIcc` and
+  `TauCeti.AlexanderSpanier.cohomologyIsoOfHomotopyEquiv`);
 * a class on the ends is determined by its restrictions to the two ends, which are clopen
   (`TauCeti.AlexanderSpanier.eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen`);
 * the connecting morphism is linear over the cohomology of the cylinder up to sign
@@ -85,8 +87,7 @@ private lemma endsFst_comp_endIncl (t : I) (ht : t = 0 ∨ t = 1) :
 private lemma cohomologyMap_endIncl_endsFst (t : I) (ht : t = 0 ∨ t = 1) {n : ℕ}
     (v : cohomology R Y Λ n) :
     (cohomologyMap R Λ (endIncl t ht) n).hom ((cohomologyMap R Λ endsFst n).hom v) = v := by
-  rw [← cohomologyMap_comp_apply, endsFst_comp_endIncl, cohomologyMap_id]
-  rfl
+  rw [← cohomologyMap_comp_apply, endsFst_comp_endIncl, cohomologyMap_id, ModuleCat.id_apply]
 
 /-- The top end `Y × {1}`, as a subset of the ends `Y × {0, 1}`. -/
 private def top : Set (Set.univ ×ˢ {0, 1} : Set (Y × I)) :=
@@ -147,15 +148,6 @@ private lemma eq_zero_of_cohomologyMap_endIncl_eq_zero {n : ℕ}
         exact congrArg Subtype.val (h.resolve_right p.property)
     rw [this, cohomologyMap_comp_apply, h₀, map_zero]
 
-/-- The cylinder deforms onto its bottom: `(y, t) ↦ (y, 0)` is homotopic to the identity. -/
-private lemma homotopic_bottom :
-    (((ContinuousMap.id Y).prodMk (ContinuousMap.const Y (0 : I))).comp
-      ContinuousMap.fst).Homotopic (ContinuousMap.id (Y × I)) :=
-  ⟨{ toFun := fun p ↦ (p.2.1, ⟨p.1 * p.2.2, unitInterval.mul_mem p.1.property p.2.2.property⟩)
-     continuous_toFun := by fun_prop
-     map_zero_left := fun p ↦ Prod.ext rfl (Subtype.ext (zero_mul _))
-     map_one_left := fun p ↦ Prod.ext rfl (Subtype.ext (one_mul _)) }⟩
-
 variable (R Λ Y) in
 /-- The **suspension class** `u ∈ H¹(Y × I, Y × {0, 1}; Λ)` of the cylinder over `Y`: the image
 under the connecting morphism of the class in `H⁰(Y × {0, 1}; Λ)` of the function equal to `1` on
@@ -175,8 +167,7 @@ theorem connectingHom_cohomologyZeroIso_inv_eq_cylinderClass
   have : ψ = LocallyConstant.charFn Λ isClopen_top := by
     ext p
     by_cases h : (p : Y × I).2 = 1 <;> simp [hψ, LocallyConstant.coe_charFn, top, h]
-  rw [this]
-  rfl
+  rw [this, cylinderClass, endsClass]
 
 end Cylinder
 
@@ -209,8 +200,8 @@ private lemma relativeCohomologyCup_cylinderClass_eq (j : ℕ) (v : cohomology R
         ((cohomologyMap R Λ ContinuousMap.fst j).hom v) (cylinderClass R Λ Y) =
       (-1 : ℤ) ^ j • (connectingHom R Λ _ j).hom (topCup R Λ Y j v) := by
   rw [topCup, LinearMap.comp_apply, LinearMap.flip_apply, endsFst, cohomologyMap_comp_apply,
-    connectingHom_cohomologyCup, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-  rfl
+    connectingHom_cohomologyCup, cylinderClass]
+  simp [smul_smul, ← mul_pow]
 
 /-- Restricting to the ends a class pulled back from `Y` is pulling it back along
 `Y × {0, 1} → Y`. -/
@@ -226,14 +217,15 @@ private lemma eq_zero_of_cohomologyMap_endsFst_eq_zero {n : ℕ} {w : cohomology
 
 variable [CompactSpace Y]
 
-/-- Every class of the compact cylinder is pulled back from `Y`, through the deformation of the
-cylinder onto its bottom. -/
-private lemma cohomologyMap_fst_cohomologyMap_bottom {n : ℕ} (a : cohomology R (Y × I) Λ n) :
-    (cohomologyMap R Λ ContinuousMap.fst n).hom ((cohomologyMap R Λ
-      ((ContinuousMap.id Y).prodMk (ContinuousMap.const Y (0 : I))) n).hom a) = a := by
-  rw [← cohomologyMap_comp_apply, cohomologyMap_eq_of_homotopic R Λ homotopic_bottom,
-    cohomologyMap_id]
-  rfl
+/-- Every class of the compact cylinder is pulled back from `Y`, by homotopy invariance for the
+deformation of the cylinder onto its bottom. -/
+private lemma exists_cohomologyMap_fst_eq {n : ℕ} (a : cohomology R (Y × I) Λ n) :
+    ∃ w, (cohomologyMap R Λ ContinuousMap.fst n).hom w = a := by
+  have hinv : (ContinuousMap.HomotopyEquiv.prodIcc (X := Y) (0 : I)).invFun = ContinuousMap.fst :=
+    ContinuousMap.ext (ContinuousMap.HomotopyEquiv.prodIcc_symm_apply 0)
+  have h := Iso.hom_inv_id_apply (cohomologyIsoOfHomotopyEquiv R Λ (.prodIcc (X := Y) (0 : I)) n) a
+  rw [cohomologyIsoOfHomotopyEquiv_inv, hinv] at h
+  exact ⟨_, h⟩
 
 /-- If `δ (v ⌣ e) = 0`, then `v ⌣ e` is restricted from the cylinder, hence pulled back from `Y`,
 and comparing the two ends gives `v = 0`. -/
@@ -243,7 +235,8 @@ private lemma injective_connectingHom_topCup (j : ℕ) :
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
   rw [LinearMap.comp_apply] at hv
   obtain ⟨a, ha⟩ := (ShortComplex.moduleCat_exact_iff _).1 (exact_connectingHom R Λ _ j) _ hv
-  rw [← cohomologyMap_fst_cohomologyMap_bottom a, cohomologyMap_subtypeVal_cohomologyMap_fst] at ha
+  obtain ⟨w, rfl⟩ := exists_cohomologyMap_fst_eq a
+  rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at ha
   have h₀ := congrArg (cohomologyMap R Λ (endIncl 0 (.inl rfl)) j).hom ha
   have h₁ := congrArg (cohomologyMap R Λ (endIncl 1 (.inr rfl)) j).hom ha
   rw [cohomologyMap_endIncl_endsFst, cohomologyMap_endIncl_zero_topCup] at h₀
@@ -258,13 +251,13 @@ private lemma relativeCohomologyMap_cylinder_apply_eq_zero {n : ℕ}
     (relativeCohomologyMap R Λ _ n).hom z = 0 := by
   have hr : (cohomologyMap R Λ (ContinuousMap.subtypeVal (Set.univ ×ˢ {0, 1} : Set (Y × I)))
       n).hom ((relativeCohomologyMap R Λ _ n).hom z) = 0 := by
-    rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.homologyMap_comp,
-      relativeCochainComplexι_comp_restriction, HomologicalComplex.homologyMap_zero]
-    rfl
+    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.homologyMap_comp,
+      relativeCochainComplexι_comp_restriction, HomologicalComplex.homologyMap_zero,
+      ModuleCat.hom_zero, LinearMap.zero_apply]
   generalize (relativeCohomologyMap R Λ _ n).hom z = a at hr ⊢
-  rw [← cohomologyMap_fst_cohomologyMap_bottom a, cohomologyMap_subtypeVal_cohomologyMap_fst] at hr
-  rw [← cohomologyMap_fst_cohomologyMap_bottom a, eq_zero_of_cohomologyMap_endsFst_eq_zero hr,
-    map_zero]
+  obtain ⟨w, rfl⟩ := exists_cohomologyMap_fst_eq a
+  rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at hr
+  rw [eq_zero_of_cohomologyMap_endsFst_eq_zero hr, map_zero]
 
 /-- Every relative class is `δ (v ⌣ e)`. By exactness it is `δ b` for a class `b` on the ends, and
 `b` is the sum of a class restricted from the cylinder, killed by `δ`, and of
@@ -275,7 +268,6 @@ private lemma surjective_connectingHom_topCup (j : ℕ) :
   intro z
   obtain ⟨b, hbz⟩ := (ShortComplex.moduleCat_exact_iff _).1
     (exact_relativeCohomologyMap R Λ _ j) z (relativeCohomologyMap_cylinder_apply_eq_zero z)
-  have hbz : (connectingHom R Λ (Set.univ ×ˢ {0, 1} : Set (Y × I)) j).hom b = z := hbz
   set w := (cohomologyMap R Λ (endIncl 0 (.inl rfl)) j).hom b
   refine ⟨(cohomologyMap R Λ (endIncl 1 (.inr rfl)) j).hom b - w, ?_⟩
   have hb : b = (cohomologyMap R Λ endsFst j).hom w +
@@ -307,13 +299,12 @@ theorem bijective_relativeCohomologyCup_cylinderClass (j : ℕ) :
         ((cohomologyMap R Λ ContinuousMap.fst j).hom v) (cylinderClass R Λ Y)) =
       ((connectingHom R Λ _ j).hom ∘ₗ topCup R Λ Y j) ∘ fun v ↦ (-1 : ℤ) ^ j • v := by
     funext v
-    rw [relativeCohomologyCup_cylinderClass_eq, Function.comp_apply, map_zsmul]
-    rfl
+    rw [relativeCohomologyCup_cylinderClass_eq, Function.comp_apply, map_zsmul,
+      LinearMap.comp_apply]
   rw [hΦ]
   exact Function.Bijective.comp
     ⟨injective_connectingHom_topCup j, surjective_connectingHom_topCup j⟩
-    (Function.Involutive.bijective fun v ↦ by
-      rw [smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul])
+    (Function.Involutive.bijective fun v ↦ by simp [smul_smul, ← mul_pow])
 
 variable (R Λ Y) in
 /-- **The suspension isomorphism of the cylinder** `Hʲ(Y; Λ) ≃ H^{j+1}(Y × I, Y × ∂I; Λ)`, for a

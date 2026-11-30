@@ -234,15 +234,15 @@ end Cohomology
 section Connecting
 
 /-- **The connecting morphism is linear over the cohomology of `X`**, up to the Koszul sign:
-`δ(α|_A ⌣ β) = (-1) ^ p α ⌣ δβ` for `α ∈ Hᵖ(X; Λ)` and `β ∈ H^q(A; Λ)`. On cochains, if `x` lifts
-a cocycle `b` of `A`, then `a ⌣ x` lifts `a|_A ⌣ b` and the Leibniz rule gives
-`δ(a ⌣ x) = (-1) ^ p a ⌣ δx` for a cocycle `a`. -/
+`δ(α|_A ⌣ β) = (-1) ^ p α ⌣ δβ` for `α ∈ Hᵖ(X; Λ)` and `β ∈ H^q(A; Λ)`. -/
 theorem connectingHom_cohomologyCup {p q n : ℕ} (h : p + q = n) (α : cohomology R X Λ p)
     (β : cohomology R A Λ q) :
     (connectingHom R Λ A n).hom (cohomologyCup R A Λ p q n h
         ((cohomologyMap R Λ (ContinuousMap.subtypeVal A) p).hom α) β) =
       (-1 : ℤ) ^ p • relativeCohomologyCup R Λ A p (q + 1) (n + 1) (by omega) α
         ((connectingHom R Λ A q).hom β) := by
+  -- On cochains, if `x` lifts a cocycle `b` of `A`, then `a ⌣ x` lifts `a|_A ⌣ b`, and the Leibniz
+  -- rule gives `δ(a ⌣ x) = (-1) ^ p a ⌣ δx` for a cocycle `a`.
   obtain ⟨a, rfl⟩ := (cochainComplex R X Λ).moduleCat_homologyπ_surjective p α
   obtain ⟨b, rfl⟩ := (cochainComplex R A Λ).moduleCat_homologyπ_surjective q β
   obtain ⟨x, hx⟩ := restriction_f_surjective R Λ A q (((cochainComplex R A Λ).iCycles q).hom b)
@@ -253,8 +253,8 @@ theorem connectingHom_cohomologyCup {p q n : ℕ} (h : p + q = n) (α : cohomolo
     simp
   have hdy : ((relativeCochainComplex R Λ A).d (q + 1) (q + 2)).hom y = 0 := by
     apply relativeCochainComplexι_f_injective R Λ A (q + 2)
-    rw [← Hom.comm_apply, hy, ← ConcreteCategory.comp_apply, d_comp_d, map_zero]
-    rfl
+    rw [← Hom.comm_apply, hy, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, d_comp_d,
+      ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
   set z := (relativeCochainComplex R Λ A).moduleCatCyclesMk y (q + 2) (by simp) hdy
   have hz : ((relativeCochainComplex R Λ A).iCycles (q + 1)).hom z = y :=
     iCycles_moduleCatCyclesMk _ _ _ _ _ _
@@ -313,9 +313,7 @@ theorem cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero {U V : Set X} (hU :
 
 
 /-- **A class is determined by its restrictions to a clopen set and its complement.** If a class
-restricts to zero on a clopen set `U` and on its complement, then it is zero. The class `χ` of the
-characteristic function of `U` vanishes on `Uᶜ` and `1 - χ` vanishes on `U`, so
-`c = c ⌣ χ + c ⌣ (1 - χ)` is a sum of two cup products vanishing on `U ∪ Uᶜ`. -/
+restricts to zero on a clopen set `U` and on its complement, then it is zero. -/
 theorem eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen {U : Set X} (hU : IsClopen U)
     {n : ℕ} {c : cohomology R X Λ n}
     (hcU : (cohomologyMap R Λ (ContinuousMap.subtypeVal U) n).hom c = 0)
@@ -334,9 +332,9 @@ theorem eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen {U : Set X} (hU 
       0 := by
     have : (1 - LocallyConstant.charFn Λ hU).comap (ContinuousMap.subtypeVal U) = 0 := by
       ext z
-      change (1 : Λ) - Set.indicator U 1 (z : X) = 0
-      rw [Set.indicator_of_mem z.property, Pi.one_apply, sub_self]
+      simp [LocallyConstant.sub_apply, LocallyConstant.coe_charFn]
     rw [hone, ← map_sub, cohomologyMap_cohomologyZeroIso_inv_apply, this, map_zero]
+  -- So `c = c ⌣ χ + c ⌣ (1 - χ)` is a sum of two cup products vanishing on `U ∪ Uᶜ`.
   have huniv : (Set.univ : Set X) ⊆ U ∪ Uᶜ := by simp
   have h₁ := cohomologyMap_subtypeVal_apply_eq_zero_of_subset R Λ huniv
     (cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero hU.isOpen hU.isClosed.isOpen_compl

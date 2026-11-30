@@ -579,14 +579,16 @@ lemma cohomologyMap_zero_comp_cohomologyZeroIso_hom {Y : Type u} [TopologicalSpa
 variable {R X M} in
 /-- Pulling back along a continuous map `f` the class in `H⁰(X; M)` of a locally constant function
 `ψ` gives the class of `ψ ∘ f`. -/
+@[simp]
 lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
     (ψ : LocallyConstant X M) :
     (cohomologyMap R M f 0).hom ((cohomologyZeroIso R X M).inv.hom ψ) =
       (cohomologyZeroIso R Y M).inv.hom (ψ.comap f) := by
   apply (ModuleCat.mono_iff_injective (cohomologyZeroIso R Y M).hom).1 inferInstance
   rw [← ConcreteCategory.comp_apply, cohomologyMap_zero_comp_cohomologyZeroIso_hom,
-    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply]
-  rfl
+    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply, ModuleCat.ofHom_apply]
+  ext x
+  rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
 end DegreeZero
 
