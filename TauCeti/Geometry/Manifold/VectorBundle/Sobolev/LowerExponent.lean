@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 
 /-!
 # Lowering the exponent of the spaces `H^{s,p}` of a square chart partition
@@ -81,30 +80,6 @@ variable {ι : Type*} [Fintype ι]
   [ContMDiffVectorBundle ∞ F V I]
 
 variable (A : SquareChartPartition ι I F V)
-
-omit [MeasurableSpace E] [BorelSpace E] [IsManifold I ∞ M] [T2Space M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] in
-/-- There is a Schwartz function equal to `1` on every chart support `A.chartSupport i`: these are
-finitely many compact sets. -/
-theorem exists_schwartzMap_eqOn_one_chartSupport :
-    ∃ φ : 𝓢(E, ℂ), ∀ i, EqOn φ 1 (A.chartSupport i) := by
-  obtain ⟨φ, -, -, hφ1⟩ :=
-    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
-      (subset_univ _)
-  exact ⟨φ, fun i y hy ↦ hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)⟩
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **Localizations are fixed by cutoffs equal to one on the chart supports.** If a function `g` of
-temperate growth equals `1` on the compact set `A.chartSupport i`, then multiplication by `g` fixes
-every localization `χᵢ Tᵢⱼ` of a functional `T` on bundle tests in the `i`-th chart. -/
-theorem smulLeftCLM_localization_of_eqOn_one {g : E → ℂ} (hg : g.HasTemperateGrowth) {i : ι}
-    (hgi : EqOn g 1 (A.chartSupport i)) (j : Fin (Module.finrank ℝ F))
-    (T : BundleTest I F V →L_c[ℝ] ℝ) :
-    TemperedDistribution.smulLeftCLM ℂ g (A.localization i j T) = A.localization i j T := by
-  rw [localization_apply]
-  exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ hg
-    (hgi.mono (A.tsupport_chartCutoff_subset i))
 
 variable {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
