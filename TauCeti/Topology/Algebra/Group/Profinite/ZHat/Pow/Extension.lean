@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.UnitBall
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
+import Mathlib.Topology.Instances.ZMod
 import TauCeti.Analysis.Normed.Field.UnitSphere
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
@@ -19,9 +20,9 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 An element `a` of a topological monoid `M` is the value at `zHat.gen` of a continuous homomorphism
 `ℤ̂ → M` exactly when `n ↦ a ^ n` extends continuously from `ℤ` to `ℤ̂`. This is the hypothesis
 under which an unramified character `Φ ↦ a` of the absolute Galois group of a local field exists.
-Every element of finite order of a Hausdorff monoid extends
-(`TauCeti.zHat.exists_hom_gen_of_isOfFinOrder`): it generates a finite discrete group, to which
-`zHat.lift` applies. This file decides the question in three cases.
+Every element of finite order extends (`TauCeti.zHat.exists_hom_gen_of_isOfFinOrder`): it is the
+image of a generator of a finite discrete cyclic group, to which `zHat.lift` applies. This file
+decides the question in three cases.
 
 * **Normed division rings.** A continuous homomorphism from a compact group such as `ℤ̂` into a
   normed division ring takes values of norm `1`
@@ -64,15 +65,18 @@ namespace zHat
 
 universe u v
 
-/-- **Elements of finite order extend to `ℤ̂`.** In a Hausdorff monoid, an element `a` of finite
-order is the value at `zHat.gen` of a continuous homomorphism `ℤ̂ → M`: the cyclic group generated
-by `a` is finite, hence discrete, and `zHat.lift` applies to it. -/
-theorem exists_hom_gen_of_isOfFinOrder {M : Type v} [Monoid M] [TopologicalSpace M] [T2Space M]
+/-- **Elements of finite order extend to `ℤ̂`.** In a topological monoid, an element `a` of finite
+order is the value at `zHat.gen` of a continuous homomorphism `ℤ̂ → M`: it factors through the
+finite discrete group `Multiplicative (ZMod (orderOf a))`, to which `zHat.lift` applies. -/
+theorem exists_hom_gen_of_isOfFinOrder {M : Type v} [Monoid M] [TopologicalSpace M]
     {a : M} (ha : IsOfFinOrder a) : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a := by
-  have : Finite (Subgroup.zpowers ha.unit) := (Units.isOfFinOrder_val.1 ha).finite_zpowers
-  let val : Mˣ →ₜ* M := ⟨Units.coeHom M, Units.continuous_val⟩
-  exact ha.val_unit ▸ exists_hom_gen_map (val.comp (ContinuousMonoidHom.subgroupSubtype _))
-    ⟨lift ⟨ha.unit, Subgroup.mem_zpowers _⟩, lift_gen _⟩
+  let n : ℕ+ := ⟨orderOf a, ha.orderOf_pos⟩
+  let g : {g : ℤ →+ Additive Mˣ // g n = 0} := ⟨zmultiplesHom _ (.ofMul ha.unit), by
+    simp [← ofMul_pow, n, Units.ext_iff, pow_orderOf_eq_one]⟩
+  let χ : Multiplicative (ZMod n) →ₜ* M :=
+    ⟨(Units.coeHom M).comp (ZMod.lift n g).toMultiplicativeLeft, continuous_of_discreteTopology⟩
+  refine ⟨χ.comp (lift (.ofAdd 1)), ?_⟩
+  simpa [χ, g] using congrArg (fun x ↦ ((x.toMul : Mˣ) : M)) (ZMod.lift_coe n g 1)
 
 section NormedDivisionRing
 
