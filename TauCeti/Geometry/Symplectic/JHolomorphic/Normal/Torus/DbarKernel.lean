@@ -29,8 +29,8 @@ constant is only twisted by the trivial character, so:
 * for `χ ≠ 0` the twisted operator has no nonzero solution
   (`TauCeti.signTwisted_inf_cauchyRiemannKernel_zero_eq_bot`);
 * for `χ = 0` the solutions are exactly the constants
-  (`TauCeti.constSignTwistedZeroInfCauchyRiemannKernelZero`), a real vector space of dimension two
-  (`TauCeti.finrank_signTwisted_zero_inf_cauchyRiemannKernel_zero`).
+  (`TauCeti.constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero`), a real vector space of
+  dimension two (`TauCeti.finrank_signTwisted_zero_inf_cauchyRiemannKernel_zero`).
 
 **On the torus.** For `1 < p`, the realization `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` of `∂bar`
 (`TauCeti.torusCauchyRiemannSobolevL` with zero coefficients) has a kernel of real dimension two,
@@ -40,7 +40,7 @@ since the lift of its kernel to periodic solutions on the plane
 character `χ`, lifted to a real linear form `c` with `exp (2π i c ω) = (-1) ^ χ ω` on `L`, the
 twisted operator becomes, in the phase frame of `c` (`TauCeti.phaseKernelEquiv`), the periodic
 operator `∂bar + π i (c 1 + i c i)` with a constant coefficient, and its realization on `C` is
-injective (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_ne_zero`).
+injective (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted_ne_zero`).
 
 The cokernels, and with them the index `0` that the Riemann–Roch theorem gives for the trivial line
 over a torus, are not computed here.
@@ -51,13 +51,13 @@ over a torus, are not computed here.
   `∂bar v = 0` are constant.
 * `TauCeti.signTwisted_inf_cauchyRiemannKernel_zero_eq_bot`: for a nonzero sign character there is
   no nonzero twisted solution.
-* `TauCeti.constSignTwistedZeroInfCauchyRiemannKernelZero`,
+* `TauCeti.constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero`,
   `TauCeti.finrank_signTwisted_zero_inf_cauchyRiemannKernel_zero`: the periodic solutions are the
   constants, of real dimension two.
 * `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_zero`: the kernel of the realization of `∂bar` on
   `ℂ ⧸ L` has real dimension two.
-* `TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_ne_zero`: the realization of `∂bar` twisted by
-  a nonzero sign character, in its phase frame, is injective.
+* `TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted_ne_zero`: the realization of
+  `∂bar` twisted by a nonzero sign character, in its phase frame, is injective.
 
 ## References
 
@@ -93,7 +93,9 @@ theorem exists_eq_const_of_mem_signTwisted_inf_cauchyRiemannKernel_zero
     (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero (hdiff z)).2 (by simpa using hdbar z)
   -- The modulus of `v` is `L`-periodic, since the twist only changes the sign.
   refine ⟨v 0, funext fun z ↦ hhol.apply_eq_apply_of_norm_add_eq L (fun z w hw ↦ ?_) z 0⟩
-  rw [show v (z + w) = hilbertSign (χ ⟨w, hw⟩) • v z from mem_signTwisted.1 htw ⟨w, hw⟩ z]
+  have hz := mem_signTwisted.1 htw ⟨w, hw⟩ z
+  simp only [AddSubgroup.coe_subtype] at hz
+  rw [hz]
   rcases Int.units_eq_one_or (hilbertSign (χ ⟨w, hw⟩)) with h | h <;> simp [h]
 
 /-- **No twisted holomorphic maps for a nonzero sign character.** If `χ ≠ 0`, the only
@@ -124,7 +126,7 @@ variable (L) in
 /-- **The periodic solutions of `∂bar v = 0` are the constants.** The real linear isomorphism from
 `ℂ` onto the real-differentiable `L`-periodic maps `v` with `∂bar v = 0`, sending `a` to the
 constant map `fun _ ↦ a`; its inverse evaluates at `0`. -/
-def constSignTwistedZeroInfCauchyRiemannKernelZero :
+def constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero :
     ℂ ≃ₗ[ℝ] ↥(signTwisted ℝ L.toAddSubgroup.subtype 0 ⊓ cauchyRiemannKernel 0 0) where
   toFun a := ⟨fun _ ↦ a, const_mem_signTwisted_zero_inf_cauchyRiemannKernel_zero a⟩
   invFun v := (v : ℂ → ℂ) 0
@@ -135,24 +137,26 @@ def constSignTwistedZeroInfCauchyRiemannKernelZero :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-/-- `TauCeti.constSignTwistedZeroInfCauchyRiemannKernelZero` sends `a` to the constant map. -/
+/-- `TauCeti.constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero` sends `a` to the constant
+map. -/
 @[simp]
-theorem coe_constSignTwistedZeroInfCauchyRiemannKernelZero_apply (a : ℂ) :
-    (constSignTwistedZeroInfCauchyRiemannKernelZero L a : ℂ → ℂ) = fun _ ↦ a :=
+theorem coe_constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero_apply (a : ℂ) :
+    (constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero L a : ℂ → ℂ) = fun _ ↦ a :=
   (rfl)
 
-/-- The inverse of `TauCeti.constSignTwistedZeroInfCauchyRiemannKernelZero` evaluates at `0`. -/
+/-- The inverse of `TauCeti.constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero` evaluates
+at `0`. -/
 @[simp]
-theorem constSignTwistedZeroInfCauchyRiemannKernelZero_symm_apply
+theorem constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero_symm_apply
     (v : ↥(signTwisted ℝ L.toAddSubgroup.subtype 0 ⊓ cauchyRiemannKernel 0 0)) :
-    (constSignTwistedZeroInfCauchyRiemannKernelZero L).symm v = (v : ℂ → ℂ) 0 :=
+    (constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero L).symm v = (v : ℂ → ℂ) 0 :=
   (rfl)
 
 variable (L) in
 /-- **The periodic solutions of `∂bar v = 0` form a real plane.** -/
 theorem finrank_signTwisted_zero_inf_cauchyRiemannKernel_zero :
     finrank ℝ ↥(signTwisted ℝ L.toAddSubgroup.subtype 0 ⊓ cauchyRiemannKernel 0 0) = 2 := by
-  rw [← (constSignTwistedZeroInfCauchyRiemannKernelZero L).finrank_eq,
+  rw [← (constLinearEquivSignTwistedZeroInfCauchyRiemannKernelZero L).finrank_eq,
     Complex.finrank_real_complex]
 
 /-! ### The realizations on the torus -/
@@ -184,7 +188,7 @@ theorem finrank_ker_torusCauchyRiemannSobolevL_zero (hp : 1 < p) :
 of `L`, lifted to a real linear form `c` with `exp (2π i c ω) = (-1) ^ χ ω` on `L`. In the phase
 frame of `c`, `∂bar` twisted by `χ` is the periodic operator `∂bar + π i (c 1 + i c i)`
 (`TauCeti.phaseKernelEquiv`), and for `1 < p` its realization on `ℂ ⧸ L` is injective. -/
-theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_ne_zero (c : ℂ →L[ℝ] ℝ)
+theorem ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted_ne_zero (c : ℂ →L[ℝ] ℝ)
     {χ : L.toAddSubgroup →+ ZMod 2} (hχ : χ ≠ 0)
     (hc : ∀ g, cexp (2 * π * I * c (L.toAddSubgroup.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
     (hp : 1 < p) :
