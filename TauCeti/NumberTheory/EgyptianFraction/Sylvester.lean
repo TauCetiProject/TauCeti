@@ -11,23 +11,19 @@ public import TauCeti.NumberTheory.EgyptianFraction
 public import TauCeti.NumberTheory.SylvesterSequence
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
 # The Egyptian fraction identity of Sylvester's sequence
 
-Let `s` be Sylvester's sequence `2, 3, 7, 43, …` (`Nat.sylvester`). The reciprocals of its first
-`k` terms sum to `1 - 1 / (s k - 1)`:
+Let `s` be Sylvester's sequence `2, 3, 7, 43, …` (`Nat.sylvester`). This file proves that
 
-`1 / s 0 + ⋯ + 1 / s (k - 1) = 1 - 1 / (s k - 1)`,
-
-because `1 / s k = 1 / (s k - 1) - 1 / (s (k + 1) - 1)`, which is the recursion
-`s (k + 1) - 1 = s k (s k - 1)`, and the sum telescopes from `1 / (s 0 - 1) = 1`. Hence the
-first `k` terms are an Egyptian fraction expansion of `1 - 1 / (s k - 1)`, the reciprocals of all
-the terms sum to `1`, and `s k` is the greedy choice for the remainder:
-`s k = ⌊1 / (1 - (1 / s 0 + ⋯ + 1 / s (k - 1)))⌋ + 1`, the least denominator of a unit fraction
-strictly below the remainder.
+* the reciprocals of its first `k` terms sum to `1 - 1 / (s k - 1)`, so these terms are an
+  Egyptian fraction expansion of that number;
+* `s k` is the greedy choice for the remainder,
+  `s k = ⌊1 / (1 - (1 / s 0 + ⋯ + 1 / s (k - 1)))⌋ + 1`, the least denominator of a unit fraction
+  strictly below the remainder;
+* the reciprocals of all the terms sum to `1`.
 
 ## Main results
 
@@ -69,14 +65,6 @@ private theorem cast_sylvester_sub_one_ne_zero (k : ℕ) : (sylvester k : K) - 1
   have := two_le_sylvester k
   omega
 
-omit [CharZero K] in
-/-- The recursion of Sylvester's sequence in a field: `s (k + 1) - 1 = s k (s k - 1)`. -/
-theorem cast_sylvester_succ_sub_one (k : ℕ) :
-    (sylvester (k + 1) : K) - 1 = sylvester k * (sylvester k - 1) := by
-  have h := congrArg (Nat.cast : ℕ → K) (sylvester_succ_add_sylvester k)
-  push_cast at h
-  linear_combination h
-
 /-- `1 / s k = 1 / (s k - 1) - 1 / (s (k + 1) - 1)`: the telescoping step. -/
 theorem one_div_sylvester_eq_sub (k : ℕ) :
     (1 : K) / sylvester k = 1 / ((sylvester k : K) - 1) - 1 / ((sylvester (k + 1) : K) - 1) := by
@@ -89,11 +77,16 @@ theorem one_div_sylvester_eq_sub (k : ℕ) :
 `∑ j ∈ range k, 1 / s j = 1 - 1 / (s k - 1)`, in a field of characteristic zero. -/
 theorem sum_range_one_div_sylvester (k : ℕ) :
     ∑ j ∈ range k, (1 : K) / sylvester j = 1 - 1 / ((sylvester k : K) - 1) := by
-  induction k with
-  | zero => norm_num [sylvester_zero]
-  | succ k ih =>
-    rw [sum_range_succ, ih, one_div_sylvester_eq_sub]
-    ring
+  calc ∑ j ∈ range k, (1 : K) / sylvester j
+      = ∑ j ∈ range k,
+          (-1 / ((sylvester (j + 1) : K) - 1) - -1 / ((sylvester j : K) - 1)) :=
+        sum_congr rfl fun j _ ↦ by
+          rw [one_div_sylvester_eq_sub]
+          ring
+    _ = 1 - 1 / ((sylvester k : K) - 1) :=
+        (sum_range_sub (fun j ↦ -1 / ((sylvester j : K) - 1)) k).trans <| by
+          rw [sylvester_zero, Nat.cast_ofNat]
+          ring
 
 end Field
 
@@ -143,17 +136,5 @@ end TauCeti
 
 /-- `1 / 2 + 1 / 3 + 1 / 7 + 1 / 43 = 1805 / 1806 = 1 - 1 / 1806`. -/
 example : ∑ j ∈ range 4, (1 : ℚ) / Nat.sylvester j = 1805 / 1806 := by
-  have h1 : Nat.sylvester 1 = 3 := by
-    rw [show (1 : ℕ) = 0 + 1 from rfl, Nat.sylvester_succ, Nat.sylvester_zero]
-    norm_num
-  have h2 : Nat.sylvester 2 = 7 := by
-    rw [show (2 : ℕ) = 1 + 1 from rfl, Nat.sylvester_succ, h1]
-    norm_num
-  have h3 : Nat.sylvester 3 = 43 := by
-    rw [show (3 : ℕ) = 2 + 1 from rfl, Nat.sylvester_succ, h2]
-    norm_num
-  have h4 : Nat.sylvester 4 = 1807 := by
-    rw [show (4 : ℕ) = 3 + 1 from rfl, Nat.sylvester_succ, h3]
-    norm_num
-  rw [Nat.sum_range_one_div_sylvester, h4]
-  norm_num
+  rw [Nat.sum_range_one_div_sylvester]
+  norm_num [Nat.sylvester_succ]

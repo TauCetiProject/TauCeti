@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Data.Int.Cast.Basic
+import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Sylvester's sequence
@@ -28,6 +31,7 @@ indexed here from `0`.
 ## Main results
 
 * `Nat.sylvester_eq_prod_add_one`: `sylvester k = ∏ j ∈ Finset.range k, sylvester j + 1`.
+* `Nat.cast_sylvester_succ_sub_one`: `s (k + 1) - 1 = s k * (s k - 1)` in any ring.
 * `Nat.sylvester_strictMono`: the sequence is strictly increasing.
 * `Nat.coprime_sylvester_sylvester_iff`: two terms are coprime exactly when their indices differ.
 * `Nat.two_pow_two_pow_add_one_le_sylvester_succ`: `2 ^ 2 ^ k + 1 ≤ sylvester (k + 1)`.
@@ -85,6 +89,13 @@ theorem sylvester_succ_add_sylvester (k : ℕ) :
 theorem sylvester_succ_eq_mul_sub_one_add_one (k : ℕ) :
     sylvester (k + 1) = sylvester k * (sylvester k - 1) + 1 := by
   rw [sylvester_succ, Nat.mul_sub_one, sq]
+
+/-- The recursion in a ring: `s (k + 1) - 1 = s k * (s k - 1)`. -/
+theorem cast_sylvester_succ_sub_one {R : Type*} [Ring R] (k : ℕ) :
+    (sylvester (k + 1) : R) - 1 = sylvester k * (sylvester k - 1) := by
+  have h1 : 1 ≤ sylvester k := Nat.le_of_succ_le (two_le_sylvester k)
+  rw [sylvester_succ_eq_mul_sub_one_add_one, Nat.cast_add, Nat.cast_one, add_sub_cancel_right,
+    Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one]
 
 /-- **Each term is one more than the product of the earlier terms**:
 `s k = s 0 * s 1 * ⋯ * s (k - 1) + 1`. For `k = 0` the product is empty and `s 0 = 2`. -/
