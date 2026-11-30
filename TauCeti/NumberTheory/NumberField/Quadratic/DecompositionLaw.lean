@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
 public import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.Radicand
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -52,7 +53,7 @@ public section
 
 open NumberField Ideal Module
 open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
-  fundamentalDiscriminantChar_isQuadratic fundamentalDiscriminantChar_discr_eq_zero_iff
+  fundamentalDiscriminantChar_isQuadratic fundamentalDiscriminantChar_discr_eq_zero_iff_dvd
   fundamentalDiscriminantChar_discr_eq_one_iff fundamentalDiscriminantChar_discr_eq_neg_one_iff)
 
 namespace QuadraticAlgebra
@@ -81,26 +82,18 @@ private theorem isPrime_span_natCast_iff_isMaximal :
   rw [Ne, span_singleton_eq_bot]
   exact_mod_cast (Fact.out : p.Prime).ne_zero
 
-/-- The character `χ_D` of a quadratic field vanishes at `p` exactly when `p` divides `D`. -/
-private theorem fundamentalDiscriminantChar_discr_eq_zero_iff_dvd :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
-      (p : ℤ) ∣ NumberField.discr K :=
-  (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).trans
-    (mem_ramifiedPrimes_iff_dvd_discr Fact.out)
-
 include hmax hPmax hP'max hprod heq hram in
 /-- **Inert primes from an explicit factorization.** `χ_D(p) = -1` exactly when `p 𝓞 K` is prime:
 then `p 𝓞 K` is the only prime above `p`, while over a root `r` lie the two primes `P r ≠ P' r`. -/
 private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ↔
       (span {(p : 𝓞 K)}).IsPrime := by
-  have hzero := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (p := p) hK
+  have hzero := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   -- A prime of `𝓞 K` lies over `p` exactly when it contains `p`.
   have hover : ∀ Q : Ideal (𝓞 K), Q.IsPrime →
-      (Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) ↔ (p : 𝓞 K) ∈ Q) := fun Q hQ => by
-    have h := liesOver_span_iff hQ.ne_top (Nat.prime_iff_prime_int.mp (Fact.out : p.Prime))
-    simp only [algebraMap_int_eq, eq_intCast, Int.cast_natCast] at h
-    exact ⟨fun h' => h.mp h'.2, fun h' => ⟨hQ, h.mpr h'⟩⟩
+      (Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) ↔ (p : 𝓞 K) ∈ Q) := fun Q hQ =>
+    ⟨fun h' => (TauCeti.NumberField.liesOver_span_natCast_iff hQ.ne_top).mp h'.2,
+      fun h' => ⟨hQ, (TauCeti.NumberField.liesOver_span_natCast_iff hQ.ne_top).mpr h'⟩⟩
   rw [isPrime_span_natCast_iff_isMaximal, hmax]
   constructor
   · -- Over a root `r` lie the two primes `P r ≠ P' r`, but an inert `p` has a single prime over it.
@@ -145,7 +138,7 @@ include hPmax hprod heq hram in
 private theorem fundamentalDiscriminantChar_discr_eq_zero_iff_exists_sq :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
       ∃ r, root r ∧ P r ^ 2 = span {(p : 𝓞 K)} := by
-  rw [fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK]
+  rw [fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p]
   refine ⟨fun h => ?_, fun ⟨r, hr, hsq⟩ => (heq r hr).mp ?_⟩
   · obtain ⟨r, hr⟩ := hram h
     exact ⟨r, hr, by rw [sq, ← hprod r hr, (heq r hr).mpr h]⟩
@@ -158,7 +151,7 @@ include hmax hPmax hP'max hprod heq hram in
 private theorem fundamentalDiscriminantChar_discr_eq_one_iff_exists_mul :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 ↔
       ∃ r, root r ∧ P r ≠ P' r ∧ P r * P' r = span {(p : 𝓞 K)} := by
-  have h0 := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (p := p) hK
+  have h0 := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   have h1 := (fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization hK hmax
     hPmax hP'max hprod heq hram).trans (isPrime_span_natCast_iff_isMaximal.trans hmax)
   constructor

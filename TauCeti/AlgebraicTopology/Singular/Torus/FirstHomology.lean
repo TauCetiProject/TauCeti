@@ -210,6 +210,31 @@ theorem circleProdFirstHomologyEquiv_torusClass (p q : ℤ) :
     circleProdFirstHomologyEquiv (Homeomorph.refl (Circle × Circle)) (torusClass p q) = ![p, q] :=
   circleProdFirstHomologyEquiv_torusCurve (Homeomorph.refl _) p q
 
+/-- The identification of the first homology of a torus parametrized by `e : S¹ × S¹ ≃ₜ Y` with
+`ℤ²` sends the image under `e` of the class of the `(p, q)` curve to `(p, q)`. -/
+@[simp]
+theorem circleProdFirstHomologyEquiv_singularHomologyMap_torusClass {Y : Type}
+    [TopologicalSpace Y] (e : Circle × Circle ≃ₜ Y) (p q : ℤ) :
+    circleProdFirstHomologyEquiv e
+      (singularHomologyMap ℤ 1 (e : C(Circle × Circle, Y)) (torusClass p q)) = ![p, q] := by
+  rw [ContinuousMap.singularHomologyMap_torusClass, circleProdFirstHomologyEquiv_torusCurve]
+
+/-- Torus curve classes are equal exactly when their winding numbers are. -/
+@[simp]
+theorem torusClass_inj {p q p' q' : ℤ} :
+    torusClass p q = torusClass p' q' ↔ p = p' ∧ q = q' := by
+  rw [← (circleProdFirstHomologyEquiv (Homeomorph.refl (Circle × Circle))).injective.eq_iff,
+    circleProdFirstHomologyEquiv_torusClass, circleProdFirstHomologyEquiv_torusClass]
+  simp [funext_iff, Fin.forall_fin_two]
+
+/-- An integer multiple of a torus curve class is the class of the multiplied curve. -/
+@[simp]
+theorem zsmul_torusClass (k p q : ℤ) : k • torusClass p q = torusClass (k * p) (k * q) := by
+  apply (circleProdFirstHomologyEquiv (Homeomorph.refl (Circle × Circle))).injective
+  rw [map_zsmul, circleProdFirstHomologyEquiv_torusClass, circleProdFirstHomologyEquiv_torusClass]
+  ext i
+  fin_cases i <;> simp
+
 /-- Every torus curve class is the corresponding integral combination of the coordinate curves. -/
 theorem torusClass_eq (p q : ℤ) :
     torusClass p q = p • torusClass 1 0 + q • torusClass 0 1 := by

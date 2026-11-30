@@ -29,6 +29,7 @@ and determinant on `V^ss` as on `V`.
 * `Representation.isSemisimpleRepresentation_semisimplification`: `V^ss` is semisimple.
 * `Representation.nonempty_equiv_semisimplification_iff`: `V^ss ≅ V` exactly when `ρ` is
   semisimple.
+* `Representation.finrank_semisimplification`: `V^ss` has the dimension of `V`.
 * `Representation.charpoly_semisimplification_apply`,
   `Representation.trace_semisimplification_apply`, `Representation.char_semisimplification`,
   `Representation.det_semisimplification_apply`: `V^ss` and `V` have the same characteristic
@@ -121,6 +122,13 @@ theorem charpoly_semisimplification_apply (g : G) :
     (ρ.semisimplification g).charpoly = (ρ g).charpoly := by
   rw [semisimplification_apply_eq_lsmul, ← charpoly_lsmul_asModule_of ρ g,
     TauCeti.charpoly_lsmul_semisimplification]
+
+/-- Semisimplification preserves the dimension of the representation space. -/
+@[simp]
+theorem finrank_semisimplification :
+    Module.finrank k (TauCeti.semisimplification k[G] ρ.asModule) = Module.finrank k V := by
+  simpa only [LinearMap.charpoly_natDegree] using
+    congrArg Polynomial.natDegree (ρ.charpoly_semisimplification_apply 1)
 
 /-- The semisimplification has the traces of `ρ`. -/
 @[simp]
