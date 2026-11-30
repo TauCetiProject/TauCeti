@@ -73,6 +73,13 @@ def stepWeightDiffPrimitive {E : Type*} [AddCommGroup E] [Module ℝ E]
   gridPiecewise τ fun n t ↦
     (τ / 2) • (c 0 - c (n + 1) + stepWeight τ n t ^ 2 • (c (n + 1) - c n))
 
+/-- Expresses `stepWeightDiffPrimitive τ c` as a `gridPiecewise` family of quadratic pieces. -/
+private theorem stepWeightDiffPrimitive_eq_gridPiecewise {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (τ : ℝ) (c : ℕ → E) :
+    stepWeightDiffPrimitive τ c = gridPiecewise τ fun n t ↦
+      (τ / 2) • (c 0 - c (n + 1) + stepWeight τ n t ^ 2 • (c (n + 1) - c n)) :=
+  (rfl)
+
 /-- Unconditional defining equation of `stepWeightDiffPrimitive`. -/
 theorem stepWeightDiffPrimitive_def {E : Type*} [AddCommGroup E] [Module ℝ E]
     (τ : ℝ) (c : ℕ → E) (t : ℝ) :
@@ -90,8 +97,8 @@ theorem stepWeightDiffPrimitive_def {E : Type*} [AddCommGroup E] [Module ℝ E]
 @[simp] theorem stepWeightDiffPrimitive_natCast_mul {E : Type*} [AddCommGroup E] [Module ℝ E]
     {τ : ℝ} (hτ : τ ≠ 0) (c : ℕ → E) (n : ℕ) :
     stepWeightDiffPrimitive τ c ((n : ℝ) * τ) = (τ / 2) • (c 0 - c n) := by
-  simp only [stepWeightDiffPrimitive, gridPiecewise_natCast_mul hτ, stepWeight_natCast_mul hτ,
-    one_pow, one_smul]; module
+  simp only [stepWeightDiffPrimitive_eq_gridPiecewise, gridPiecewise_natCast_mul hτ,
+    stepWeight_natCast_mul hτ, one_pow, one_smul]; module
 
 /-- For antitone `c` and `τ ≥ 0`, `stepWeightDiffPrimitive τ c t` is bounded by
 `(τ / 2) • (c 0 - c (⌊t / τ⌋₊ + 1))`. -/
@@ -107,8 +114,9 @@ theorem stepWeightDiffPrimitive_le {E : Type*} [AddCommGroup E] [PartialOrder E]
 /-- For `τ > 0`, `stepWeightDiffPrimitive τ c` is continuous on `[0, ∞)`. -/
 theorem continuousOn_stepWeightDiffPrimitive {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-    {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) : ContinuousOn (stepWeightDiffPrimitive τ c) (Ici 0) :=
-  continuousOn_gridPiecewise hτ (fun _ ↦ by simp [hτ.ne']) fun _ ↦ by fun_prop
+    {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) : ContinuousOn (stepWeightDiffPrimitive τ c) (Ici 0) := by
+  rw [stepWeightDiffPrimitive_eq_gridPiecewise]
+  exact continuousOn_gridPiecewise hτ (fun _ ↦ by simp [hτ.ne']) fun _ ↦ by fun_prop
 
 /-- For `τ > 0` and `t ≥ 0`, `stepWeightDiffPrimitive τ c` has right-hand derivative
 `stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))` at `t`. -/
@@ -116,7 +124,7 @@ theorem hasDerivWithinAt_stepWeightDiffPrimitive {E : Type*} [NormedAddCommGroup
     [NormedSpace ℝ E] {τ : ℝ} (hτ : 0 < τ) (c : ℕ → E) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt (stepWeightDiffPrimitive τ c)
       (stepWeight τ ⌊t / τ⌋₊ t • (c ⌊t / τ⌋₊ - c (⌊t / τ⌋₊ + 1))) (Ici t) t := by
-  unfold stepWeightDiffPrimitive; rw [hasDerivWithinAt_gridPiecewise_iff hτ ht]
+  rw [stepWeightDiffPrimitive_eq_gridPiecewise, hasDerivWithinAt_gridPiecewise_iff hτ ht]
   have hd := (((((hasDerivAt_stepWeight τ ⌊t / τ⌋₊ t).pow 2).smul_const
     (c (⌊t / τ⌋₊ + 1) - c ⌊t / τ⌋₊)).const_add (c 0 - c (⌊t / τ⌋₊ + 1))).const_smul (τ / 2))
   refine (hd.congr_deriv ?_).hasDerivWithinAt; have : τ ≠ 0 := hτ.ne'

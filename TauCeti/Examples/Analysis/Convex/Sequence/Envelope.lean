@@ -106,9 +106,10 @@ functions on `[0, ∞)`, although both are convex there (`convexOn_gridLinearInt
 theorem not_eqOn_gridLinearInterpolant_sq :
     ¬EqOn (gridLinearInterpolant 1 fun n : ℕ => (n : ℝ) ^ 2) (fun x => x ^ 2) (Ici 0) := by
   intro h
-  have := h (show (1 / 2 : ℝ) ∈ Ici 0 by norm_num)
-  rw [gridLinearInterpolant_sq_one_half] at this
-  norm_num at this
+  have hmem : (1 / 2 : ℝ) ∈ Ici 0 := by norm_num
+  have hval := h hmem
+  rw [gridLinearInterpolant_sq_one_half] at hval
+  norm_num at hval
 
 /-! ### Negative squares -/
 

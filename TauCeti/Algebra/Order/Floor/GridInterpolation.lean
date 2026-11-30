@@ -75,7 +75,7 @@ theorem gridPiecewise_def {α : Type*} (τ : ℝ) (g : ℕ → ℝ → α) (t : 
 @[simp] theorem gridPiecewise_const {α : Type*} (τ : ℝ) (f : ℝ → α) (t : ℝ) :
     gridPiecewise τ (fun _ ↦ f) t = f t := (rfl)
 
-/-- On the half-open cell `[n τ, (n + 1) τ)`, `gridPiecewise τ g` agrees with `g n`. -/
+/-- For `τ > 0`, on the half-open cell `[n τ, (n + 1) τ)`, `gridPiecewise τ g` agrees with `g n`. -/
 theorem gridPiecewise_eq_of_mem_Ico {α : Type*} {τ : ℝ} (hτ : 0 < τ) (g : ℕ → ℝ → α) (n : ℕ)
     {t : ℝ} (ht : t ∈ Ico ((n : ℝ) * τ) (((n : ℝ) + 1) * τ)) :
     gridPiecewise τ g t = g n t := by
@@ -84,8 +84,8 @@ theorem gridPiecewise_eq_of_mem_Ico {α : Type*} {τ : ℝ} (hτ : 0 < τ) (g : 
     (Nat.floor_eq_iff ht0).2 ⟨(le_div_iff₀ hτ).2 ht.1, (div_lt_iff₀ hτ).2 ht.2⟩
   simp [gridPiecewise_def, hfl]
 
-/-- When `g n` and `g (n + 1)` agree at `(n + 1) τ`, `gridPiecewise τ g` agrees with `g n` on
-`[n τ, (n + 1) τ]`. -/
+/-- For `τ > 0`, when `g n` and `g (n + 1)` agree at `(n + 1) τ`, `gridPiecewise τ g` agrees with
+`g n` on `[n τ, (n + 1) τ]`. -/
 theorem gridPiecewise_eq_of_mem_Icc {α : Type*} {τ : ℝ} (hτ : 0 < τ) {g : ℕ → ℝ → α} {n : ℕ}
     (hjoin : g n (((n : ℝ) + 1) * τ) = g (n + 1) (((n : ℝ) + 1) * τ))
     {t : ℝ} (ht : t ∈ Icc ((n : ℝ) * τ) (((n : ℝ) + 1) * τ)) :

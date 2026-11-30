@@ -29,8 +29,10 @@ gives a continuous function `B(t)` on `[0, ∞)` whose right derivative is the s
 combinations of difference quotients, one for each grid direction. Summing the four discrete
 variational inequalities cancels the cross energies into
 `α_n(t) (φ(U n) - φ(U (n + 1))) + β_k(t) (φ(V k) - φ(V (k + 1)))`, while the dissipations absorb
-the `-m` metric shift terms. Right-derivative comparison (`TauCeti.stepWeightDiffPrimitive`) then
-bounds `d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` at every `t ≥ 0` in terms of `d(U 0, V 0)²`, `τ` times the
+the `-m` metric shift terms. Subtracting the weighted energy drops via
+`TauCeti.stepWeightDiffPrimitive`, right-derivative comparison
+(`TauCeti.image_le_of_liminf_slope_right_le_deriv_boundary`) then bounds
+`d(U ⌈t / τ⌉₊, V ⌈t / η⌉₊)²` at every `t ≥ 0` in terms of `d(U 0, V 0)²`, `τ` times the
 energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up
 to step `⌊t / η⌋₊ + 1`.
 
@@ -179,6 +181,14 @@ private theorem bilin_deriv_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace
     (mul_half_dist_sq_sub_le (U n) (U (n + 1)) (V k) hτ hmτ hα)
     (mul_half_dist_sq_sub_le (U n) (U (n + 1)) (V (k + 1)) hτ hmτ hα) hs3 hs4
 
+/-- Along a minimizing movement sequence with real energies, the real energy sequence is
+antitone. -/
+private theorem antitone_of_forall_mem_moreauYosidaResolvent {X : Type*} [PseudoMetricSpace X]
+    {φ : X → EReal} {δ : ℝ≥0} {W : ℕ → X}
+    (hW : ∀ i, W (i + 1) ∈ moreauYosidaResolvent φ δ (W i)) {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) :
+    Antitone e := fun i j hij ↦
+  EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hW hij)
+
 /-- Nonpositive right-hand derivative of the exponentially weighted auxiliary function
 `s ↦ exp (-twoStepRate m τ η * s) * gridBilinearInterpolant τ η (halfDistSq U V) s s - ...`
 for `s ≥ 0`. -/
@@ -189,11 +199,13 @@ private theorem exists_hasDerivWithinAt_exp_bilinInterp_sub {X : Type*} [PseudoM
     (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
     (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ η (V k))
     {eU eV : ℕ → ℝ} (heU : ∀ n, φ (U n) = eU n) (heV : ∀ k, φ (V k) = eV k)
-    (hantiU : Antitone eU) (hantiV : Antitone eV) {s : ℝ} (hs : 0 ≤ s) :
+    {s : ℝ} (hs : 0 ≤ s) :
     ∃ d : ℝ, d ≤ 0 ∧ HasDerivWithinAt
       (fun r ↦ exp (-twoStepRate m τ η * r) * gridBilinearInterpolant τ η (halfDistSq U V) r r -
         stepWeightDiffPrimitive τ eU r - stepWeightDiffPrimitive η eV r) d (Ici s) s := by
   set K := twoStepRate m τ η; have hK0 : 0 ≤ K := le_max_left _ _
+  have hantiU := antitone_of_forall_mem_moreauYosidaResolvent hU heU
+  have hantiV := antitone_of_forall_mem_moreauYosidaResolvent hV heV
   have hexp : HasDerivWithinAt (fun r ↦ exp (-K * r)) (-K * exp (-K * s)) (Ici s) s :=
     (((hasDerivAt_id' s).const_mul (-K)).exp).hasDerivWithinAt.congr_deriv (by ring)
   obtain ⟨dB, hdB, hbd⟩ := bilin_deriv_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV hs
@@ -220,7 +232,7 @@ private theorem two_mul_bilinInterp_le_of_penalizedConvex {X : Type*} [PseudoMet
     (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
     (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ η (V k))
     {eU eV : ℕ → ℝ} (heU : ∀ n, φ (U n) = eU n) (heV : ∀ k, φ (V k) = eV k)
-    (hantiU : Antitone eU) (hantiV : Antitone eV) {t : ℝ} (ht : 0 ≤ t) :
+    {t : ℝ} (ht : 0 ≤ t) :
     2 * gridBilinearInterpolant τ η (halfDistSq U V) t t ≤
       exp (twoStepRate m τ η * t) * dist (U 0) (V 0) ^ 2 +
         exp (twoStepRate m τ η * t) *
@@ -239,13 +251,15 @@ private theorem two_mul_bilinInterp_le_of_penalizedConvex {X : Type*} [PseudoMet
     (B' := fun _ ↦ 0) le_rfl continuousOn_const (fun s _ ↦ hasDerivWithinAt_const s _ (G 0))
     (fun s hs r hr ↦ by
       obtain ⟨d, hd0, hd⟩ := exists_hasDerivWithinAt_exp_bilinInterp_sub hτc hηc hτ hη hmτ hmη
-        hU hV heU heV hantiU hantiV hs.1
+        hU hV heU heV hs.1
       exact hd.liminf_right_slope_le (hd0.trans_lt hr))
     ⟨ht, le_rfl⟩
   have hG0 : G 0 = dist (U 0) (V 0) ^ 2 / 2 := by
     simp [G, (NNReal.coe_pos.2 hτ).ne', (NNReal.coe_pos.2 hη).ne', halfDistSq]
-  have hpU := stepWeightDiffPrimitive_le (τ := τ) (t := t) (NNReal.coe_nonneg τ) hantiU
-  have hpV := stepWeightDiffPrimitive_le (τ := η) (t := t) (NNReal.coe_nonneg η) hantiV
+  have hpU := stepWeightDiffPrimitive_le (τ := τ) (t := t) (NNReal.coe_nonneg τ)
+    (antitone_of_forall_mem_moreauYosidaResolvent hU heU)
+  have hpV := stepWeightDiffPrimitive_le (τ := η) (t := t) (NNReal.coe_nonneg η)
+    (antitone_of_forall_mem_moreauYosidaResolvent hV heV)
   simp only [smul_eq_mul] at hpU hpV
   have hcan : exp (K * t) * exp (-K * t) = 1 := by rw [← exp_add]; simp [neg_mul]
   have hmul := mul_le_mul_of_nonneg_left (by linarith [hgr, hG0, hpU, hpV] :
@@ -273,21 +287,18 @@ theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
       2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) * t) * dist (U 0) (V 0) ^ 2 +
         (2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) * t) + 8) *
           (τ * (eU 0 - eU (⌊t / τ⌋₊ + 1)) + η * (eV 0 - eV (⌊t / η⌋₊ + 1))) := by
-  have hanti {δ : ℝ≥0} {W : ℕ → X} (hW : ∀ i, W (i + 1) ∈ moreauYosidaResolvent φ δ (W i))
-      {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) : Antitone e := fun i j hij ↦
-    EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hW hij)
-  have hantiU := hanti hU heU; have hantiV := hanti hV heV
   have hstep {δ : ℝ≥0} {W : ℕ → X} (hW : ∀ i, W (i + 1) ∈ moreauYosidaResolvent φ δ (W i))
-      {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) (ha : Antitone e) (i : ℕ) :
+      {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) (i : ℕ) :
       dist (W i) (W (i + 1)) ^ 2 ≤ 2 * δ * (e 0 - e (i + 1)) := by
     have h1 := toReal_edist_sq_le_mul_sub_of_forall_mem_moreauYosidaResolvent hW
       (Nat.le_add_right i 1) (he i) (he (i + 1))
     simp only [← dist_edist, Nat.add_sub_cancel_left, Nat.cast_one, one_mul] at h1
-    exact h1.trans <|
-      mul_le_mul_of_nonneg_left (sub_le_sub_right (ha (Nat.zero_le i)) _) (by positivity)
+    exact h1.trans <| mul_le_mul_of_nonneg_left
+      (sub_le_sub_right (antitone_of_forall_mem_moreauYosidaResolvent hW he (Nat.zero_le i)) _)
+      (by positivity)
   set n := ⌊t / (τ : ℝ)⌋₊; set k := ⌊t / (η : ℝ)⌋₊
   set ΔU := dist (U n) (U (n + 1)); set ΔV := dist (V k) (V (k + 1))
-  have hΔU := hstep hU heU hantiU n; have hΔV := hstep hV heV hantiV k
+  have hΔU := hstep hU heU n; have hΔV := hstep hV heV k
   have hcd (W : ℕ → X) (δ : ℝ≥0) {a : ℕ} (ha : a = ⌊t / δ⌋₊ ∨ a = ⌊t / δ⌋₊ + 1) :
       dist (W ⌈t / δ⌉₊) (W a) ≤ dist (W ⌊t / δ⌋₊) (W (⌊t / δ⌋₊ + 1)) := by
     rcases ceil_eq_floor_or_add_one (t / (δ : ℝ)) with hc | hc <;>
@@ -306,8 +317,7 @@ theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
   have hbilin := le_gridBilinearInterpolant (NNReal.coe_pos.2 hτ) (NNReal.coe_pos.2 hη) ht ht
     (hcell n k (.inl rfl) (.inl rfl)) (hcell (n + 1) k (.inr rfl) (.inl rfl))
     (hcell n (k + 1) (.inl rfl) (.inr rfl)) (hcell (n + 1) (k + 1) (.inr rfl) (.inr rfl))
-  have hb := two_mul_bilinInterp_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV
-    hantiU hantiV ht
+  have hb := two_mul_bilinInterp_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV ht
   dsimp only [twoStepRate] at hb; linarith [hΔU, hΔV, hb, hbilin]
 
 end TwoStepBound

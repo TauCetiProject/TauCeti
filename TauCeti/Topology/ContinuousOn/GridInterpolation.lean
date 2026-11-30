@@ -40,7 +40,8 @@ open Set Topology
 
 namespace TauCeti
 
-/-- On a right neighborhood of `t ≥ 0`, `gridPiecewise τ g` coincides with `g ⌊t / τ⌋₊`. -/
+/-- For `τ > 0`, on a right neighborhood of `t ≥ 0`, `gridPiecewise τ g` coincides with
+`g ⌊t / τ⌋₊`. -/
 theorem gridPiecewise_eventuallyEq_nhdsWithin_Ici {α : Type*} {τ : ℝ} (hτ : 0 < τ)
     (g : ℕ → ℝ → α) {t : ℝ} (ht : 0 ≤ t) : gridPiecewise τ g =ᶠ[𝓝[Ici t] t] g ⌊t / τ⌋₊ := by
   have hmem := mem_Ico_floor_div_mul hτ ht
@@ -80,7 +81,12 @@ theorem continuousOn_gridBilinearInterpolant {E : Type*} [AddCommMonoid E] [Modu
     simpa only [Set.prod_eq] using
       ((locallyFinite_Icc_natCast_mul hτ).preimage_continuous continuous_fst).inter
         ((locallyFinite_Icc_natCast_mul hη).preimage_continuous continuous_snd)
-  nth_rw 1 [← iUnion_Icc_natCast_mul hτ]; rw [← iUnion_Icc_natCast_mul hη, ← iUnion_prod]
+  have hcov : (⋃ p : ℕ × ℕ,
+      Icc ((p.1 : ℝ) * τ) (((p.1 : ℝ) + 1) * τ) ×ˢ Icc ((p.2 : ℝ) * η) (((p.2 : ℝ) + 1) * η)) =
+      Ici 0 ×ˢ Ici 0 :=
+    (iUnion_prod _ _).trans
+      (congrArg₂ (· ×ˢ ·) (iUnion_Icc_natCast_mul hτ) (iUnion_Icc_natCast_mul hη))
+  rw [← hcov]
   refine hlf.continuousOn_iUnion (fun _ ↦ isClosed_Icc.prod isClosed_Icc) fun ⟨n, k⟩ ↦
     (by fun_prop : ContinuousOn (fun p : ℝ × ℝ ↦
       stepWeight η k p.2 • (stepWeight τ n p.1 • a n k + (1 - stepWeight τ n p.1) • a (n + 1) k) +
