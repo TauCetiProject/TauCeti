@@ -47,7 +47,7 @@ the change of variables `h` (`sin²`, `cos` or `cosh`) on an open set `U`. Diffe
 `h ∘ g = id` gives `h′(g) g′ = 1`, so `U` contains no critical value of `h`: these are the finite
 singular points of the algebraic equations, `0` and `1` for DLMF 28.2.2 and `±1` for DLMF 28.2.3
 and 28.20.2, where the formulations do not apply. For such a branch, the second-order chain rule
-(Mathlib's `iteratedDeriv_comp_two`) gives `h′(g ζ)² u″(ζ) + h″(g ζ) u′(ζ) = w″(g ζ)`, and the
+(Mathlib's `iteratedDeriv_comp_two`) gives `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`, and the
 equation for `w` turns into the one for `u`.
 
 ## References
@@ -170,7 +170,7 @@ theorem isMathieuSolution_comp_neg_I_mul_iff {v : ℂ → ℂ} :
   rwa [hv] at h'
 
 /-- **The second-order chain rule through a right-inverse branch.** If `h ∘ g = id` near `ζ`,
-then `u = w ∘ g` satisfies `h′(g ζ)² u″(ζ) + h″(g ζ) u′(ζ) = w″(g ζ)`. -/
+then `u = w ∘ g` satisfies `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`. -/
 private theorem deriv_deriv_comp_of_comp_eventuallyEq_id {h g w : ℂ → ℂ} {ζ : ℂ}
     (hh : ContDiffAt ℂ 2 h (g ζ)) (hg : ContDiffAt ℂ 2 g ζ) (hw : ContDiffAt ℂ 2 w (g ζ))
     (hhg : h ∘ g =ᶠ[𝓝 ζ] id) :
