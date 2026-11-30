@@ -33,6 +33,10 @@ local notation "IC" => 𝓘(ℝ, ℂ)
 def cayleyTangentFactor (x : 𝕔𝔻) : ℂ :=
   -2 * chartCenter x * I / ((extChartAt ID x x) + I) ^ 2
 
+theorem cayleyTangentFactor_def (x : 𝕔𝔻) :
+    cayleyTangentFactor x = -2 * chartCenter x * I / (extChartAt ID x x + I) ^ 2 :=
+  (rfl)
+
 private theorem add_I_extChartAt_ne_zero (x : 𝕔𝔻) : extChartAt ID x x + I ≠ 0 := by
   apply add_I_ne_zero_of_im_nonneg
   have h : extChartAt ID x x ∈ range ID := mem_range_self _
@@ -92,9 +96,6 @@ theorem hasMFDerivAt_coe (x : 𝕔𝔻) :
 theorem mvfderiv_coe_apply (x : 𝕔𝔻) (v : TangentSpace ID x) :
     mvfderiv ID ((↑) : 𝕔𝔻 → ℂ) x v = ambientTangentEquiv x v := by
   rw [mvfderiv_apply_eq_mfderiv_apply, (hasMFDerivAt_coe x).mfderiv]
-  change (((ambientTangentEquiv x).restrictScalars ℝ).toContinuousLinearMap : ℂ →L[ℝ] ℂ) v =
-    ambientTangentEquiv x v
-  rw [ContinuousLinearEquiv.coe_coe]
   exact ContinuousLinearEquiv.restrictScalars_apply ℝ (ambientTangentEquiv x) (v : ℂ)
 
 /-- The tangent reading intertwines the intrinsic almost complex structure and ambient
@@ -150,6 +151,17 @@ theorem contMDiff_ambientTangentBundleDiffeomorph_symm {n : ℕ∞ω} :
     rw [ambientTangentBundleDiffeomorph_symm_apply, bundleDiffeomorphOfHom_symm_apply]
     exact congrArg (TotalSpace.mk' ℂ (E := TangentSpace ID) p.proj)
       (ContinuousLinearEquiv.restrictScalars_symm_apply ℝ (ambientTangentEquiv p.proj) p.snd).symm
+
+/-- The ambient tangent trivialization preserves every regularity order,
+including real analyticity. -/
+theorem contMDiff_ambientTangentBundleDiffeomorph {n : ℕ∞ω} :
+    ContMDiff closedUpperHalfPlaneModel.tangent (closedUpperHalfPlaneModel.prod IC) n
+      ambientTangentBundleDiffeomorph :=
+  ((bundleDiffeomorphOfHom ambientTangentRealEquiv
+    (contMDiff_ambientTangentHom (n := n))).contMDiff).congr fun p ↦ by
+    rw [ambientTangentBundleDiffeomorph_apply, bundleDiffeomorphOfHom_apply]
+    exact congrArg (TotalSpace.mk' ℂ (E := Trivial 𝕔𝔻 ℂ) p.proj)
+      (ContinuousLinearEquiv.restrictScalars_apply ℝ (ambientTangentEquiv p.proj) p.snd).symm
 
 /-- The intrinsic vector with ambient value `I * w`. At a circle point this is the
 counterclockwise unit angular vector. -/

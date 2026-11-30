@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.HalfTwist
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.Tangent
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.UnitDisc.AdjointBoundary
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ConjCovector
 
 /-!
 # Scalar `(0,1)`-forms on the bordered disc in the ambient complex coordinate
@@ -21,7 +21,13 @@ The actual covector `d(conj z)` identifies native scalar `(0,1)`-forms with thei
 in the ambient complex coordinate, smoothly up to the circle. Evaluating `a d(conj z)` on
 the angular tangent vector at `w` gives `-I * conj w * a`. For `a = conj c`, the real-line
 boundary condition with twist `k` becomes the rotating-line condition of twist `-k - 2` on
-`I * c`.
+`I * c`. This is the pointwise form of the boundary duality between the Cauchy–Riemann problem
+of twist `k` and its formal adjoint of twist `-k - 2`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications 52, 2012, Section C.1.3 (the boundary adjoint duality).
 -/
 
 public noncomputable section
@@ -67,13 +73,17 @@ intrinsic vector that reads as one in the complex plane. -/
 def zeroOneCoefficient {w : 𝕔𝔻} (η : TangentSpace ID w →L[ℝ] ℂ) : ℂ :=
   η ((ambientTangentEquiv w).symm 1)
 
+theorem zeroOneCoefficient_def {w : 𝕔𝔻} (η : TangentSpace ID w →L[ℝ] ℂ) :
+    zeroOneCoefficient η = η ((ambientTangentEquiv w).symm 1) :=
+  (rfl)
+
 @[simp]
 theorem zeroOneCoefficient_smul_dzbar (w : 𝕔𝔻) (a : ℂ) :
     zeroOneCoefficient (a • dzbar w) = a := by
   let v : TangentSpace ID w := (ambientTangentEquiv w).symm 1
   have hv : ambientTangentEquiv w v = 1 := ContinuousLinearEquiv.apply_symm_apply _ _
   calc
-    zeroOneCoefficient (a • dzbar w) = a • dzbar w v := (rfl)
+    zeroOneCoefficient (a • dzbar w) = a • dzbar w v := zeroOneCoefficient_def _
     _ = a • conj (ambientTangentEquiv w v) := congrArg (a • ·) (dzbar_apply w v)
     _ = a • conj 1 := congrArg (fun z : ℂ ↦ a • conj z) hv
     _ = a := by simp
@@ -83,24 +93,21 @@ theorem eq_zeroOneCoefficient_smul_dzbar {w : 𝕔𝔻} {η : TangentSpace ID w 
     (hη : (ofBorderedHolomorphic 𝕔𝔻).IsZeroOneForm (V := Trivial 𝕔𝔻 ℂ) η) :
     η = zeroOneCoefficient η • dzbar w := by
   let e := ambientTangentEquiv w
-  let η' : ℂ →L[ℝ] ℂ := η.comp (e.symm.restrictScalars ℝ).toContinuousLinearMap
-  have hη' : η' ∈ antilinearCovectors ℂ := by
-    refine mem_antilinearCovectors_iff.2 fun v ↦ ?_
+  let η' : ℂ →L[ℝ] ℂ := η.comp (e.symm.restrictScalars ℝ : ℂ →L[ℝ] ℂ)
+  have hη'_apply (u : ℂ) : η' u = η (e.symm u) :=
+    congrArg η (ContinuousLinearEquiv.restrictScalars_apply ℝ e.symm u)
+  have hη' (v : ℂ) : η' (I • v) = -(I • η' v) := by
     have hj : e.symm (I • v) = ofBorderedHolomorphic 𝕔𝔻 w (e.symm v) :=
       (map_smul e.symm I v).trans (ofBorderedHolomorphic_apply w (e.symm v)).symm
-    exact (congrArg η hj).trans (isZeroOneForm_iff.1 hη (e.symm v))
+    rw [hη'_apply, hη'_apply, hj]
+    exact isZeroOneForm_iff.1 hη (e.symm v)
   ext v
+  have h := DFunLike.congr_fun
+    (ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear η' hη') (e v)
+  rw [ContinuousLinearMap.antilinearOfOneL_apply_apply, hη'_apply, hη'_apply, smul_eq_mul] at h
   calc
-    η v = η' (e v) := (congrArg η (e.symm_apply_apply v)).symm
-    _ = η' 1 * conj (e v) := apply_eq_apply_one_mul_conj_of_mem_antilinearCovectors hη' (e v)
-    _ = (zeroOneCoefficient η • dzbar w) v := by
-      rw [smul_apply, dzbar_apply, smul_eq_mul]
-      have h : η' 1 = zeroOneCoefficient η := by
-        change η (((e.symm.restrictScalars ℝ).toContinuousLinearMap : ℂ →L[ℝ] ℂ) 1) =
-          η (e.symm 1)
-        rw [ContinuousLinearEquiv.coe_coe]
-        exact congrArg η (ContinuousLinearEquiv.restrictScalars_apply ℝ e.symm (1 : ℂ))
-      exact congrArg (fun c : ℂ ↦ c * conj (e v)) h
+    η v = η (e.symm (e v)) := (congrArg η (e.symm_apply_apply v)).symm
+    _ = _ := by rw [← h, smul_apply, dzbar_apply, smul_eq_mul, zeroOneCoefficient_def, mul_comm]
 
 /-- Smooth scalar `(0,1)`-forms have smooth coefficient functions in the ambient coordinate. -/
 theorem contMDiff_zeroOneCoefficient {n : ℕ∞ω} {η : ∀ z : 𝕔𝔻, TangentSpace ID z →L[ℝ] ℂ}
@@ -142,7 +149,7 @@ theorem dzbar_angularTangent (w : 𝕔𝔻) :
     dzbar w (angularTangent w) = -I * conj (w : ℂ) := by
   rw [dzbar_apply, ambientTangentEquiv_angularTangent, map_mul, conj_I]
 
-/-- At a circle point, the angular evaluation of a form with ambient coefficient `a` is
+/-- The angular evaluation of a scalar `(0,1)`-form with ambient coefficient `a` is
 `-I * conj w * a`. -/
 theorem zeroOneForm_apply_angularTangent {w : 𝕔𝔻} {η : TangentSpace ID w →L[ℝ] ℂ}
     (hη : (ofBorderedHolomorphic 𝕔𝔻).IsZeroOneForm (V := Trivial 𝕔𝔻 ℂ) η) :
@@ -177,6 +184,8 @@ theorem zeroOneForm_angularTangent_halfTwist_iff (k : ℤ) {w : 𝕔𝔻}
       ((halfTwistIso j).hom.fiberMap w (fun _ : Fin 1 ↦ (r : ℂ))) (0 : Fin 1) =
         (w : ℂ) ^ ((j : ℂ) / 2) * (r : ℂ) := by
     rw [fiberMap_halfTwistIso_hom_of_norm_eq_one j hw]
+    -- The fibre map is typed by `Fin (halfTwistCore j).rank`, which is `Fin 1` only by unfolding
+    -- the bundle core, so `simp` cannot see the scalar multiple of the identity. Retype it first.
     change (((w : ℂ) ^ ((j : ℂ) / 2) • ContinuousLinearMap.id ℂ (Fin 1 → ℂ))
       (fun _ : Fin 1 ↦ (r : ℂ))) (0 : Fin 1) = _
     simp only [smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply, smul_eq_mul]
