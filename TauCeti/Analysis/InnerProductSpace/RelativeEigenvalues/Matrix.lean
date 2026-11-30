@@ -19,6 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 For a positive definite reference matrix, conjugating a Hermitian matrix by the inverse
 square root of the reference converts relative eigenvalues to ordinary eigenvalues.
 This change of metric varies continuously on positive definite reference matrices.
+In a finite basis, a Hermitian form with positive real part on nonzero vectors has a positive
+definite matrix, so it can serve as the reference.
 -/
 
 public section
@@ -121,6 +123,18 @@ open Matrix
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
 local notation "Hermitian" => selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)
+
+/-- The matrix of a Hermitian sesquilinear form with positive real part on nonzero vectors is
+positive definite, in any finite basis. -/
+theorem posDef_toMatrix₂ {E : Type*} [AddCommGroup E] [Module 𝕜 E] (b : Module.Basis ι 𝕜 E)
+    {g : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜} (hg : g.IsSymm) (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (g v v)) :
+    (LinearMap.toMatrix₂ b b g).PosDef := by
+  refine posDef_iff_dotProduct_mulVec.mpr
+    ⟨(LinearMap.isSymm_iff_isHermitian_toMatrix b).mp hg, fun x hx ↦ ?_⟩
+  rw [star_dotProduct_toMatrix₂_mulVec]
+  have hv : b.equivFun.symm x ≠ 0 := fun h ↦
+    hx (b.equivFun.symm.injective (h.trans (map_zero _).symm))
+  exact RCLike.pos_iff.mpr ⟨hpos _ hv, RCLike.conj_eq_iff_im.mp (LinearMap.isSymm_def.mp hg _ _)⟩
 
 /-- In any finite basis, the sorted relative eigenvalues of two sesquilinear forms are the
 ordered eigenvalues of the normalized Hermitian matrix of the second form. -/
