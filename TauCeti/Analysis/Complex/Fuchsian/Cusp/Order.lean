@@ -48,17 +48,13 @@ theorem meromorphicOrderAt_cuspExtension_eq_orderTop_laurentQExpansion
   have hshift := cuspExtension_eventuallyEq_zpow_mul_twistedExtension D k f
   have hf : MeromorphicAt (cuspExtension D f) 0 :=
     (((MeromorphicAt.id 0).zpow (-k)).mul han.meromorphicAt).congr hshift.symm
-  have hrep : mk (cuspExtension D f) hf =
-      meromorphicGerms.coordinate 0 ^ (-k) * mk (twistedExtension D k f) han.meromorphicAt := by
-    rw [coordinate_zpow_eq_mk, ← mk_mul, mk_eq_mk_iff]
-    exact hshift.mono fun q hq ↦ by simpa only [Pi.mul_apply, sub_zero] using hq
   have hTaylor : twistedQExpansion D k f = taylorSeries (twistedExtension D k f) 0 := by
     rw [twistedQExpansion_def, twistedExtension_def, cuspExtension_def]
     exact TauCeti.UpperHalfPlane.qExpansion_eq_taylorSeries
       (by simpa only [twistedExtension_def, cuspExtension_def] using han)
   have hexp : laurentSeries 0 (mk (cuspExtension D f) hf) = laurentQExpansion D k f := by
-    rw [hrep, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
-      laurentSeries_mk_of_analyticAt han, laurentQExpansion_def, hTaylor]
+    rw [laurentSeries_eq_zpow han (by simpa only [sub_zero] using hshift),
+      laurentQExpansion_def, hTaylor]
   rw [← hexp, orderTop_laurentSeries, order_mk]
 
 /-- A meromorphic cusp order is at least `m` exactly when every Laurent coefficient of exponent

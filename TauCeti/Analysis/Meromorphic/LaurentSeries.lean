@@ -212,6 +212,17 @@ theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 :
   rw [hc, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
 
+/-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
+its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
+theorem laurentSeries_eq_zpow {f u : 𝕜 → 𝕜} {hf : MeromorphicAt f a} {m : ℤ}
+    (hu : AnalyticAt 𝕜 u a) (h : f =ᶠ[𝓝[≠] a] fun z ↦ (z - a) ^ m * u z) :
+    laurentSeries a (mk f hf) = single m 1 * ofPowerSeries ℤ 𝕜 (taylorSeries u a) := by
+  have hφ : mk f hf = coordinate a ^ m * mk u hu.meromorphicAt := by
+    rw [coordinate_zpow_eq_mk, ← mk_mul, mk_eq_mk_iff]
+    exact h.mono fun z hz ↦ by simpa only [Pi.mul_apply] using hz
+  rw [hφ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
+    laurentSeries_mk_of_analyticAt hu]
+
 /-- **Uniqueness of Laurent expansions.** A meromorphic germ is determined by its Laurent
 expansion. -/
 theorem laurentSeries_injective : Injective (laurentSeries (𝕜 := 𝕜) a) :=
@@ -228,15 +239,10 @@ theorem orderTop_laurentSeries (φ : meromorphicGerms 𝕜 a) :
     obtain ⟨f, hf, rfl⟩ := exists_mk φ
     rw [order_mk] at ho
     obtain ⟨u, hu, hua, hfu⟩ := (meromorphicOrderAt_eq_int_iff hf).mp ho
-    -- Separate the coordinate power from the analytic unit before expanding the product.
-    have hφ : mk f hf = coordinate a ^ m * mk u hu.meromorphicAt := by
-      rw [coordinate_zpow_eq_mk, ← mk_mul, mk_eq_mk_iff]
-      exact hfu.mono fun z hz ↦ by simpa only [smul_eq_mul, Pi.mul_apply] using hz
     have hu₀ : (taylorSeries u a).order = 0 :=
       PowerSeries.order_zero_of_isUnit <|
         PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hua)
-    rw [hφ, map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow,
-      laurentSeries_mk_of_analyticAt hu]
+    rw [laurentSeries_eq_zpow hu (hfu.mono fun z hz ↦ by simpa only [smul_eq_mul] using hz)]
     simp [orderTop_mul, orderTop_single, hu₀]
 
 /-- In any integer degree, the Laurent coefficient of a product is the finite convolution
