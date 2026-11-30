@@ -21,11 +21,6 @@ smooth topology of the trivial representation is the norm topology.
 * `ContRepresentation.LieSmoothSpace.trivialEquiv`: for the trivial representation, the inclusion
   `LieSmoothSpace I (trivial 𝕜 G V) X ≃L[𝕜] V`.
 
-## Main results
-
-* `ContRepresentation.LieSmoothSpace.seminormFamily_trivial`: every word seminorm of the trivial
-  representation is the norm.
-
 ## References
 
 * J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*,
@@ -83,11 +78,6 @@ theorem trivialEquiv_apply (v : LieSmoothSpace I (trivial 𝕜 G V) X) :
 theorem toSmooth_trivialEquiv_symm_apply (v : V) :
     ((trivialEquiv 𝕜 V X).symm v).toSmooth = v := by
   simpa only [trivialEquiv_apply] using (trivialEquiv 𝕜 V X).apply_symm_apply v
-
-/-- For the trivial representation, every word seminorm `P_k` on `LieSmoothSpace` is the norm. -/
-theorem seminormFamily_trivial (k : ℕ) (v : LieSmoothSpace I (trivial 𝕜 G V) X) :
-    seminormFamily I (trivial 𝕜 G V) X k v = ‖trivialEquiv 𝕜 V X v‖ := by
-  simp
 
 end LieSmoothSpace
 
