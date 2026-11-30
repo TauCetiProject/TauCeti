@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -44,22 +45,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {γ : E → ℝ} {ν : E}
 
-/-- Linear coordinates `L : E ≃ E' × ℝ` in which a nonzero vector `ν` is the last basis vector
-`(0, 1)`. This construction follows Mathlib's
-`integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
-(`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`). -/
-private lemma exists_continuousLinearEquiv_prod_apply_eq (hν : ν ≠ 0) :
-    ∃ L : E ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ, L ν = (0, 1) := by
-  have : Nontrivial E := nontrivial_iff.2 ⟨ν, 0, hν⟩
-  have hdim : finrank ℝ ((Fin (finrank ℝ E - 1) → ℝ) × ℝ) = finrank ℝ E := by
-    simpa using Nat.sub_add_cancel finrank_pos
-  let L₀ : E ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ :=
-    (ContinuousLinearEquiv.ofFinrankEq hdim).symm
-  obtain ⟨M, hM⟩ : ∃ M : ((Fin (finrank ℝ E - 1) → ℝ) × ℝ) ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ,
-      M (L₀ ν) = (0, 1) :=
-    SeparatingDual.exists_continuousLinearEquiv_apply_eq (by simpa using hν) (by simp)
-  exact ⟨L₀.trans M, by simp [hM]⟩
-
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **The shear along a direction preserves volume.** If `γ` is measurable and invariant under
@@ -72,8 +57,10 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
     exact h ▸ MeasurePreserving.id μ
   -- Linear coordinates `L : E ≃ E' × ℝ` in which `ν` is the last basis vector `(0, 1)`.
   let E' := Fin (finrank ℝ E - 1) → ℝ
+  have : Nontrivial E := nontrivial_iff.2 ⟨ν, 0, hν⟩
   obtain ⟨L, hL⟩ : ∃ L : E ≃L[ℝ] (E' × ℝ), L ν = (0, 1) :=
-    exists_continuousLinearEquiv_prod_apply_eq hν
+    exists_continuousLinearEquiv_prod_apply_eq (by simpa [E'] using Nat.sub_add_cancel finrank_pos)
+      hν
   -- In these coordinates the shear is the skew product `S (x, t) = (x, t + g x)`.
   let g : E' → ℝ := fun x => γ (L.symm (x, 0))
   have hg : Measurable g := hγ.comp (L.symm.continuous.comp (Continuous.prodMk_left 0)).measurable
