@@ -20,7 +20,8 @@ the admissible open region and satisfies the equations with derivatives within i
 domain. The principal symbol pairs the time and spatial coefficient matrices with a covector.
 A round cone dominates at a state when every covector in its dual cone gives a positive
 semidefinite symbol. Domination is monotone under cone enlargement and closed in the admissible
-state space for fixed cone parameters.
+state space for fixed cone parameters. Cone domination bounds the propagation speeds of the system,
+which the domain of dependence and energy estimates of the local theory rely on.
 
 See Friedrichs, *Symmetric hyperbolic linear differential equations* (1954), and
 Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space Variables*,
@@ -63,14 +64,17 @@ namespace QuasilinearSystem
 variable {n N : ℕ} (Q : QuasilinearSystem n N)
 
 /-- A continuously differentiable field satisfies the first-order system on its region.
-All derivatives are taken within that region. -/
+All derivatives are taken within that region, which has unique tangent cones, so that these
+derivatives are determined by the field. -/
 structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
     (U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)) : Prop where
+  /-- Derivatives within the spacetime region are unique. -/
+  uniqueDiffOn : UniqueDiffOn ℝ D
   /-- The state field is continuously differentiable on the spacetime region. -/
   contDiffOn_state : ContDiffOn ℝ 1 U D
   /-- The state field takes admissible values. -/
   mapsTo_state : MapsTo U D Q.domain
-  /-- Time and spatial derivatives satisfy the balance law at each point. -/
+  /-- Time and spatial derivatives satisfy the quasilinear first-order system at each point. -/
   equation : ∀ z ∈ D,
     Q.timeCoefficient (U z) *ᵥ (fderivWithin ℝ U D z (1, 0)).ofLp +
       ∑ i, Q.spaceCoefficient i (U z) *ᵥ
@@ -102,6 +106,7 @@ theorem posDef_symbol_fst {U : EuclideanSpace ℝ (Fin N)} (hU : U ∈ Q.domain)
   exact Q.posDef_timeCoefficient U hU
 
 /-- The symbol is additive in the covector. -/
+@[simp]
 theorem symbol_add (U : EuclideanSpace ℝ (Fin N))
     (ζ η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     Q.symbol U (ζ + η) = Q.symbol U ζ + Q.symbol U η := by
@@ -109,6 +114,7 @@ theorem symbol_add (U : EuclideanSpace ℝ (Fin N))
   abel
 
 /-- The symbol commutes with scalar multiplication of covectors. -/
+@[simp]
 theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
