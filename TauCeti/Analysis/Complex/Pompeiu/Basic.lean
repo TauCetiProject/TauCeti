@@ -79,7 +79,8 @@ integrable `f` it is holomorphic off the closed support `tsupport f`, with compl
   supported `C¹` map is differentiable, with derivative the transform of the derivative.
 * `HasCompactSupport.fderiv_cauchyTransform` and `HasCompactSupport.fderiv_cauchyTransform_apply`:
   the same commutation `D (T f) = T (D f)` for the normalized transform, also in directional form.
-* `TauCeti.cauchyTransform_add` and `TauCeti.cauchyTransform_smul`: the normalized transform is
+* `TauCeti.cauchyTransform_add`, `TauCeti.cauchyTransform_sub` and `TauCeti.cauchyTransform_smul`:
+  the normalized transform is
   additive on continuous compactly supported data and commutes with scalar multiplication.
 * `ContinuousLinearEquiv.cauchyTransform_comp_comm`: it commutes with complex-linear equivalences
   of the codomain, for arbitrary data.
@@ -283,6 +284,14 @@ theorem cauchyTransform_add {f g : ℂ → F} (hf : Continuous f) (hfc : HasComp
   simp only [cauchyTransform_apply, Pi.add_apply, smul_add]
   rw [integral_add ((locallyIntegrable_sub_inv w).integrable_smul_right_of_hasCompactSupport hf hfc)
     ((locallyIntegrable_sub_inv w).integrable_smul_right_of_hasCompactSupport hg hgc), smul_add]
+
+/-- The Cauchy transform commutes with subtraction of continuous compactly supported data. -/
+theorem cauchyTransform_sub {f g : ℂ → F} (hf : Continuous f) (hfc : HasCompactSupport f)
+    (hg : Continuous g) (hgc : HasCompactSupport g) :
+    cauchyTransform (f - g) = cauchyTransform f - cauchyTransform g := by
+  have h := cauchyTransform_add (hf.sub hg) (hfc.sub hgc) hg hgc
+  rw [sub_add_cancel] at h
+  exact eq_sub_iff_add_eq.mpr h.symm
 
 /-- The Cauchy transform commutes with scalar multiplications that commute with the complex and
 real actions, in particular with real and complex scalars. -/
