@@ -34,6 +34,8 @@ the map that sends `b` to `a` and fixes every other point.
 * `Function.update_id_apply_eq_update_id_apply_iff`, `Function.update_id_swap_apply`: two points
   have the same image under `Function.update id b a` exactly when they agree up to
   `Equiv.swap a b`.
+* `Function.eq_or_swap_eq_of_update_id_eq`: the two identified points form the only distinct
+  pair with the same image under `Function.update id b a`, up to reversal.
 * `Function.comp_update_id_eq_self_iff`: a map factors through `Function.update id b a` if and
   only if it assigns the same value to `a` and `b`.
 * `Function.Embedding.update_id_comp_eq_update_id_comp_iff`: two embeddings have the same
@@ -106,6 +108,17 @@ theorem update_id_apply_eq_update_id_apply_iff {x y : α} :
     update id b a y = update id b a x ↔ y = x ∨ y = Equiv.swap a b x := by
   simp only [update_apply, id_eq, Equiv.swap_apply_def]
   split_ifs <;> grind
+
+/-- Identifying `j` with `i` can identify two distinct indices only when they are `i` and `j`. -/
+theorem eq_or_swap_eq_of_update_id_eq {i j k l : α} (hkl : k ≠ l)
+    (h : update id j i l = update id j i k) :
+    (i, j) = (k, l) ∨ (i, j).swap = (k, l) := by
+  have hl := (update_id_apply_eq_update_id_apply_iff.mp h).resolve_left hkl.symm
+  have hk : k = i ∨ k = j := (Equiv.swap_apply_ne_self_iff.mp
+    (fun he ↦ hkl (he.symm.trans hl.symm))).2
+  rcases hk with rfl | rfl
+  · exact Or.inl (by simp [hl])
+  · exact Or.inr (by simp [hl])
 
 /-- `update id b a` is invariant under swapping `a` and `b`. -/
 @[simp]

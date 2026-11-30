@@ -10,6 +10,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 /-!
 # Capped prime sums at cyclotomic places
 
+Fix the cutoff, caps, and place and write `S y` for the sum at order `y`.
+For the jet size `J` at order `y` (cf. `New.Data.jetSize_sub_primeSum_mem_Icc` in grh-lean),
+`placePrimeSum_nonneg` gives `J - S y ≤ J`, and `placePrimeSum_monotone` gives
+`J - S a ≤ J - S y` when `y ≤ a`.
+
 At a place `τ`, each prime power `n` is charged against the cutoff weight at the
 translated place `[-n] * τ`. The cap can therefore depend on `n`, unlike in a Riesz
 sum with a single cutoff. A common lower bound on the weights shows when enlarging
@@ -18,7 +23,7 @@ at the full order and at smaller derivative orders.
 
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
-at revision `72fead1`.
+(Apache 2.0, Copyright 2026 Anthropic, PBC) at revision `72fead1`.
 -/
 
 public section
@@ -45,6 +50,24 @@ theorem placePrimeSum_def (P : Parameters) (s N : ℕ)
     {κ : (ZMod (P.q₁ s))ˣ → ℝ} (hκ : ∀ τ, 0 ≤ κ τ) (τ : (ZMod (P.q₁ s))ˣ) :
     P.placePrimeSum s N κ 0 τ = 0 := by
   simp [placePrimeSum_def, max_eq_right (neg_nonpos.mpr (hκ _))]
+
+/-- The capped prime sum at `τ` is nonnegative at every real order `y`. -/
+theorem placePrimeSum_nonneg (P : Parameters) {s : ℕ} (N : ℕ)
+    (κ : (ZMod (P.q₁ s))ˣ → ℝ) (y : ℝ) (τ : (ZMod (P.q₁ s))ˣ) :
+    0 ≤ P.placePrimeSum s N κ y τ := by
+  rw [placePrimeSum_def]
+  exact Finset.sum_nonneg fun n _ ↦ mul_nonneg (primeWeight_nonneg P.d 1 n) (le_max_right ..)
+
+/-- With cutoff `N`, caps `κ`, and place `τ` fixed, the capped prime sum is monotone
+in the order. -/
+theorem placePrimeSum_monotone (P : Parameters) {s : ℕ} (N : ℕ)
+    (κ : (ZMod (P.q₁ s))ˣ → ℝ) (τ : (ZMod (P.q₁ s))ˣ) :
+    Monotone (fun y ↦ P.placePrimeSum s N κ y τ) := by
+  intro y z hyz
+  simp only [placePrimeSum_def]
+  refine Finset.sum_le_sum fun n _ ↦ ?_
+  have hweight : 0 ≤ primeWeight P.d 1 n := primeWeight_nonneg P.d 1 n
+  gcongr
 
 /-- Scaling the order and all cap weights by the same nonnegative factor scales the prime
 sum by that factor. -/

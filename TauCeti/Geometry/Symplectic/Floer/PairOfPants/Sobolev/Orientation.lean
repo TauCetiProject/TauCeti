@@ -190,9 +190,12 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
       hJt₂ (Ks := Ks₁) (Kt := Kt₁) (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂ hR (hJeq₁ p.2 hp)
       (hJeq₂ p.2 hp) (hK₁ p.2 hp) (hK₂ p.2 hp) (hF₁ p.2 hp) p.1
   have hreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    contDiffAt_pathAlmostComplex_and_pathHamiltonian_family h₀ hJt₁ hJt₂ (p := p)
-      (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz) (hKs₁ p.2 hp z hz) (hKs₂ p.2 hp z hz) (hKt₁ p.2 hp z hz)
-      (hKt₂ p.2 hp z hz)
+    And.intro (contDiffAt_pathAlmostComplex_comp_prodAssoc (μ := p.1) h₀ hJt₁ hJt₂
+      (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz))
+      (And.intro (contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKs₁ p.2 hp z hz)
+        (hKs₂ p.2 hp z hz))
+        (contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKt₁ p.2 hp z hz)
+          (hKt₂ p.2 hp z hz)))
   refine detLineOrientationTransport_eq_of_homotopy_of_eq (s₀ := 0) (s₁ := 1)
     (H := fun p ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦
