@@ -25,6 +25,9 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`: if `Q` is a formal adjoint of `P`
   for the real inner products, then `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for compactly supported
   sections `a` and `b`.
+* `LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`: on a compact manifold
+  the converse holds, so formal adjunction of complex-linear operators may be checked on the
+  complex pairings.
 -/
 
 public section
@@ -88,5 +91,29 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
   have h₂ := hPQ.integral_inner_eq (s := a) (t := Complex.I • b) (Or.inl ha)
   simp only [LinearMap.coe_restrictScalars] at h₁ h₂
   rw [h₁, h₂]
+
+/-- **Formal adjoints on a compact manifold through the complex pairings.** On a compact manifold,
+for a measure finite on compact sets, a complex-linear operator `Q` is a formal adjoint of a
+complex-linear operator `P` for the real inner products exactly when
+`∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for all smooth sections `a` and `b`, for the complex pairings
+(`ContMDiffSection.complexInnerSection`). -/
+theorem isFormalAdjoint_iff_forall_integral_complexInnerSection_eq [MeasurableSpace M]
+    [OpensMeasurableSpace M] [CompactSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯} :
+    (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ ↔
+      ∀ a b, ∫ x, ContMDiffSection.complexInnerSection (P a) b x ∂μ =
+        ∫ x, ContMDiffSection.complexInnerSection a (Q b) x ∂μ := by
+  refine ⟨fun h a b ↦ h.integral_complexInnerSection_eq
+    (ContMDiffSection.isClosed_tsupport a).isCompact
+    (ContMDiffSection.isClosed_tsupport b).isCompact,
+    fun h ↦ isFormalAdjoint_iff.2 fun a b _ ↦ ?_⟩
+  -- The real inner products are the real parts of the complex pairings, which are continuous,
+  -- hence integrable on the compact manifold.
+  have hint (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : Integrable f μ :=
+    f.contMDiff.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have h' := congrArg Complex.re (h a b)
+  rw [← RCLike.re_to_complex, ← integral_re (hint _), ← RCLike.re_to_complex,
+    ← integral_re (hint _)] at h'
+  simpa [TauCeti.extendRCLike_innerₗ_apply] using h'
 
 end LinearMap

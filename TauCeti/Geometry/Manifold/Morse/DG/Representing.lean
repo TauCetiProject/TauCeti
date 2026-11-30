@@ -132,8 +132,7 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
       Set.isEmpty_coe_sort.2 (h.morseBrokenTrajectorySpaceBoundary_eq_empty hf
         (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
         (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) h₁)
-    exact (HomologicalComplex.homologyFunctor _ _ _).map_isZero
-      (isZero_normalizedCubicalChainComplex_obj_of_isEmpty (R := k) _)
+    exact isZero_normalizedCubicalChainComplex_homology_of_isEmpty (R := k) _ _
   · -- In index difference two the boundary is discrete, so it has no homology in degree one.
     -- The subspace of the pair is the boundary itself, with the subspace topology.
     have := h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxy

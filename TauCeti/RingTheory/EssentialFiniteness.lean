@@ -19,9 +19,13 @@ smoothness and regularity.
 
 ## Main results
 
+* `Algebra.EssFiniteType.mem_submonoid_iff`: membership in `Algebra.EssFiniteType.submonoid` is
+  being a unit of `S`.
 * `Algebra.EssFiniteType.isLocalization_atPrime_subalgebra`: a local algebra essentially of
   finite type is the localization of `Algebra.EssFiniteType.subalgebra R S` at the contraction of
   its maximal ideal.
+* `Algebra.EssFiniteType.isFractionRing_subalgebra`: a field essentially of finite type is the
+  fraction field of `Algebra.EssFiniteType.subalgebra R S`.
 -/
 
 public section
@@ -33,6 +37,14 @@ namespace Algebra.EssFiniteType
 variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] [EssFiniteType R S]
   [IsLocalRing S]
 
+omit [IsLocalRing S] in
+variable {R S} in
+/-- An element of `Algebra.EssFiniteType.subalgebra R S` lies in `Algebra.EssFiniteType.submonoid`
+exactly when it is a unit of `S`. -/
+theorem mem_submonoid_iff {a : subalgebra R S} :
+    a ∈ submonoid R S ↔ IsUnit (algebraMap (subalgebra R S) S a) := by
+  rw [submonoid, Submonoid.mem_comap, IsUnit.mem_submonoid_iff]
+
 /-- A local algebra `S` essentially of finite type over `R` is the localization of its finite type
 subalgebra `Algebra.EssFiniteType.subalgebra R S` at the prime `𝔪_S ∩ subalgebra R S`. -/
 theorem isLocalization_atPrime_subalgebra :
@@ -40,6 +52,23 @@ theorem isLocalization_atPrime_subalgebra :
   IsLocalization.of_le (submonoid R S) _
     (fun r hr h ↦ (maximalIdeal.isMaximal S).ne_top
       (Ideal.eq_top_of_isUnit_mem _ h (IsLocalization.map_units S ⟨r, hr⟩)))
-    fun _ hr ↦ not_not.mp ((mem_maximalIdeal _).not.mp hr)
+    fun _ hr ↦ mem_submonoid_iff.mpr (not_not.mp ((mem_maximalIdeal _).not.mp hr))
+
+end Algebra.EssFiniteType
+
+namespace Algebra.EssFiniteType
+
+variable (R S : Type*) [CommRing R] [Field S] [Algebra R S] [EssFiniteType R S]
+
+/-- A field `S` essentially of finite type over `R` is the fraction field of its finite type
+subalgebra `Algebra.EssFiniteType.subalgebra R S`. -/
+theorem isFractionRing_subalgebra : IsFractionRing (subalgebra R S) S :=
+  -- `S` is the localization at a submonoid of nonzero elements, and every nonzero element of the
+  -- subalgebra is a unit of the field `S`.
+  IsLocalization.of_le (submonoid R S) _
+    (fun a ha ↦ mem_nonZeroDivisors_of_ne_zero fun h0 ↦ by
+      simpa [h0] using mem_submonoid_iff.mp ha)
+    (fun a ha ↦ ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective _ S)).mpr
+      (nonZeroDivisors.ne_zero ha)).isUnit)
 
 end Algebra.EssFiniteType
