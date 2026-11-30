@@ -130,36 +130,6 @@ theorem siegelUnipotentHom_siegelLeviConj [Invertible (2 : E)] (a d : V ≃ₗ[E
 
 end LeviAction
 
-section Determinant
-
-variable {E : Type*} [CommRing E] [StarRing E] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The conjugation `M ↦ D M A'` in the coordinates `P = U M`, for a hermitian unit `U` with
-`Dᴴ U A = c U` and `A A' = 1`, is the scaled congruence `P ↦ c⁻¹ C P Cᴴ` by `C = U D U⁻¹`. -/
-private theorem mul_mul_mul_eq_smul_mul_mul_conjTranspose (U : (Matrix ι ι E)ˣ)
-    (hU : (U : Matrix ι ι E)ᴴ = U) {A A' D : Matrix ι ι E} (hA : A * A' = 1) (c : Eˣ)
-    (hD : Dᴴ * (U : Matrix ι ι E) * A = (c : E) • (U : Matrix ι ι E)) (M : Matrix ι ι E) :
-    (U : Matrix ι ι E) * (D * M * A') =
-      ((c⁻¹ : Eˣ) : E) • ((U : Matrix ι ι E) * D * (↑U⁻¹ : Matrix ι ι E) *
-        ((U : Matrix ι ι E) * M) * ((U : Matrix ι ι E) * D * (↑U⁻¹ : Matrix ι ι E))ᴴ) := by
-  have hUinv : (↑U⁻¹ : Matrix ι ι E)ᴴ = ↑U⁻¹ :=
-    calc (↑U⁻¹ : Matrix ι ι E)ᴴ
-        = (↑U⁻¹ : Matrix ι ι E)ᴴ * ((U : Matrix ι ι E)ᴴ * ↑U⁻¹) := by
-          rw [hU, U.mul_inv, Matrix.mul_one]
-      _ = ((U : Matrix ι ι E) * ↑U⁻¹)ᴴ * ↑U⁻¹ := by rw [conjTranspose_mul, Matrix.mul_assoc]
-      _ = ↑U⁻¹ := by rw [U.mul_inv, conjTranspose_one, Matrix.one_mul]
-  have hC : ((U : Matrix ι ι E) * D * (↑U⁻¹ : Matrix ι ι E))ᴴ = (c : E) • A' :=
-    calc ((U : Matrix ι ι E) * D * (↑U⁻¹ : Matrix ι ι E))ᴴ
-        = ↑U⁻¹ * (Dᴴ * (U : Matrix ι ι E) * A * A') := by
-          rw [Matrix.mul_assoc _ A, hA, Matrix.mul_one, conjTranspose_mul, conjTranspose_mul, hU,
-            hUinv]
-      _ = (c : E) • A' := by
-          rw [hD, smul_mul_assoc, Matrix.mul_smul, ← Matrix.mul_assoc, U.inv_mul, Matrix.one_mul]
-  rw [hC, Matrix.mul_smul, smul_smul, Units.inv_mul, one_smul]
-  simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left]
-
-end Determinant
-
 section Modulus
 
 variable {F E V : Type*} [Field F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
