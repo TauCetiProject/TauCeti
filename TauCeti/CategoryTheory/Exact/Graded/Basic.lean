@@ -271,9 +271,10 @@ end Abelian
 
 end GradedConflationExact
 
-/-- A **graded exact equivalence** between graded exact categories: an equivalence of the
-underlying additive categories whose functor and whose inverse are both conflation-exact,
-together with a chosen isomorphism commuting the functor with the two grading shifts.
+/-- A **graded exact equivalence** between graded exact categories: an exact equivalence of the
+underlying exact categories (`TauCeti.ExactEquiv`), whose functor and whose inverse are both
+conflation-exact, together with a chosen isomorphism commuting the functor with the two grading
+shifts.
 
 Conflation-exactness of the inverse is again an extra hypothesis, for the reason recorded on
 `TauCeti.GradedExactStructure`: it supplies the inverse map on Grothendieck groups induced by the
@@ -281,20 +282,10 @@ inverse functor. -/
 structure GradedExactEquiv {C : Type u₁} {D : Type u₂}
     [Category.{v₁} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
     [Category.{v₂} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
-    (E : GradedExactStructure C) (E' : GradedExactStructure D) where
-  /-- The underlying equivalence of the additive categories. -/
-  equiv : C ≌ D
-  /-- The underlying equivalence is additive. -/
-  [functor_additive : equiv.functor.Additive]
-  /-- The equivalence is conflation-exact. -/
-  isConflationExact : E.toExactStructure.IsConflationExact E'.toExactStructure equiv.functor
-  /-- The inverse equivalence is conflation-exact. -/
-  inverse_isConflationExact :
-    E'.toExactStructure.IsConflationExact E.toExactStructure equiv.inverse
+    (E : GradedExactStructure C) (E' : GradedExactStructure D) extends
+    ExactEquiv E.toExactStructure E'.toExactStructure where
   /-- The chosen isomorphism commuting the equivalence with the two grading shifts. -/
   commShift : E.shift.functor ⋙ equiv.functor ≅ equiv.functor ⋙ E'.shift.functor
-
-attribute [instance] GradedExactEquiv.functor_additive
 
 namespace GradedExactEquiv
 
@@ -331,6 +322,11 @@ protected def refl (E : GradedExactStructure C) : GradedExactEquiv E E :=
 theorem refl_equiv (E : GradedExactStructure C) :
     (GradedExactEquiv.refl E).equiv = CategoryTheory.Equivalence.refl :=
   (rfl)
+
+/-- The exact equivalence underlying the identity graded exact equivalence is the identity. -/
+theorem refl_toExactEquiv (E : GradedExactStructure C) :
+    (GradedExactEquiv.refl E).toExactEquiv = ExactEquiv.refl E.toExactStructure :=
+  ExactEquiv.ext (by simp)
 
 /-- The identity graded exact equivalence commutes with the shift by the canonical identity
 morphism. -/
@@ -372,6 +368,12 @@ protected def symm (h : GradedExactEquiv E E') : GradedExactEquiv E' E :=
 theorem symm_equiv (h : GradedExactEquiv E E') : h.symm.equiv = h.equiv.symm :=
   (rfl)
 
+/-- The exact equivalence underlying the inverse of a graded exact equivalence is the inverse of
+its underlying exact equivalence. -/
+theorem symm_toExactEquiv (h : GradedExactEquiv E E') :
+    h.symm.toExactEquiv = h.toExactEquiv.symm :=
+  ExactEquiv.ext (by simp)
+
 /-- The shift commutation of the inverse equivalence is the inverse of the original commutation,
 conjugated by the unit and counit of the equivalence. -/
 @[simp]
@@ -406,6 +408,12 @@ protected def trans (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
 theorem trans_equiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
     (h.trans h').equiv = h.equiv.trans h'.equiv :=
   (rfl)
+
+/-- The exact equivalence underlying a composite of graded exact equivalences is the composite of
+the underlying exact equivalences. -/
+theorem trans_toExactEquiv (h : GradedExactEquiv E E') (h' : GradedExactEquiv E' E'') :
+    (h.trans h').toExactEquiv = h.toExactEquiv.trans h'.toExactEquiv :=
+  ExactEquiv.ext (by simp)
 
 /-- The shift commutation of a composite equivalence composes the two shift commutations. -/
 @[simp]
