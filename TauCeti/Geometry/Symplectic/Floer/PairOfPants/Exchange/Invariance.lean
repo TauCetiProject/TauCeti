@@ -119,7 +119,7 @@ theorem pathAlmostComplex_eq_recentered_endData {ω : SymplecticForm V}
   -- Where both structures are the same end structure, so is every member of the path.
   have key {w : ℝ × ℝ} {G : V → AlmostComplexStructure V} (hJw : J (ι w) = G)
       (hJw' : J' (ι w) = G) : pathAlmostComplex h₀ hJt hJt' (σ, ι w) = G :=
-    funext fun y ↦ (pathAlmostComplex_of_eq h₀ σ (by rw [hJw, hJw'])).trans (congrFun hJw y)
+    (pathAlmostComplex_eq_of_eqOn h₀ (Set.eqOn_singleton.2 (hJw.trans hJw'.symm)) σ rfl).trans hJw
   exact ⟨fun q hq ζ hζ ↦ key (hJeq q hq ζ (hR₁.trans hζ)) (hJeq' q hq ζ (hR₁'.trans hζ)),
     fun ζ hζ ↦ key (hJeq_inf ζ (hR₁.trans hζ)) (hJeq_inf' ζ (hR₁'.trans hζ))⟩
 
