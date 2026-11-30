@@ -74,8 +74,8 @@ theorem ker_mixedOperator_laplacian_empty (htop : w1pVanishingOnSubmodule mu Ome
   -- Every `u ∈ H¹(Ω)` lies in `H¹_∅(Ω)`.
   rw [Submodule.map_comap_subtype, inf_eq_right.2]
   intro u _
-  change u ∈ w1pVanishingOnSubmodule mu Omega 2 ∅
-  exact htop ▸ ClosedSubmodule.mem_top
+  rw [ClosedSubmodule.mem_toSubmodule_iff, htop]
+  exact ClosedSubmodule.mem_top
 
 /-- **The multiplicity of the Neumann eigenvalue `0` is the number of components.** Let `Ω` be an
 open set of finite measure with finitely many connected components, on which
