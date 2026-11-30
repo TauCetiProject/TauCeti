@@ -50,9 +50,9 @@ the invariance statements it unlocks.
   irreducible models `Zᵢ = TauCeti.irreducibleRepresentation k i`.
 * `TauCeti.existsUnique_nonempty_linearEquiv_irreducibleRepresentation`: the same lookup for simple
   `k[G]`-modules. This is the lookup assigning its class to a simple summand of a representation.
-* `TauCeti.SimpleClasses.equivFinCardConjClasses` and
-  `TauCeti.card_simpleClasses_fdRep_eq_card_conjClasses`:
-  bijection from `SimpleClasses (FDRep k G)` onto `Fin (Nat.card (ConjClasses G))` and the
+* `TauCeti.SimpleFDRepClasses.equivFinCardConjClasses` and
+  `TauCeti.card_simpleFDRepClasses_eq_card_conjClasses`:
+  bijection from `SimpleFDRepClasses k G` onto `Fin (Nat.card (ConjClasses G))` and the
   resulting cardinality equality.
 
 ## Implementation notes
@@ -232,7 +232,7 @@ theorem existsUnique_nonempty_linearEquiv_irreducibleRepresentation (N : Type w)
 
 end Models
 
-section SimpleClasses
+section SimpleFDRepClasses
 
 variable (k : Type u) (G : Type v) [Field k] [IsAlgClosed k] [Group G]
   [Invertible (Nat.card G : k)]
@@ -241,60 +241,61 @@ variable (k : Type u) (G : Type v) [Field k] [IsAlgClosed k] [Group G]
 character table**: over an algebraically closed field in which `|G|` is invertible, sending each
 row `i` to the class of `FDRep.of (irreducibleRepresentation k i)` is a bijection, inverted here so
 that each class maps to its row. -/
-noncomputable def SimpleClasses.equivFinCardConjClasses :
-    SimpleClasses (FDRep k G) ≃ Fin (Nat.card (ConjClasses G)) :=
+noncomputable def SimpleFDRepClasses.equivFinCardConjClasses :
+    SimpleFDRepClasses k G ≃ Fin (Nat.card (ConjClasses G)) :=
   (Equiv.ofBijective
     (fun i : Fin (Nat.card (ConjClasses G)) ↦
-      SimpleClasses.classOf (FDRep.of (irreducibleRepresentation k i)))
+      SimpleFDRepClasses.mk (FDRep.of (irreducibleRepresentation k i)))
     ⟨fun i j hij ↦ by
-      rw [SimpleClasses.classOf_eq_iff_nonempty_iso, nonempty_fdRepIso_iff, FDRep.of_ρ',
+      rw [SimpleFDRepClasses.mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ',
         FDRep.of_ρ', Representation.nonempty_equiv_iff_eq _
           (pairwise_isEmpty_equiv_irreducibleRepresentation k)] at hij
       exact hij,
-     fun S ↦ by
+     fun c ↦ by
       have : Finite G := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-      induction S using SimpleClasses.ind with
-      | h X =>
+      induction c using SimpleFDRepClasses.ind with
+      | h X hX =>
         have : _root_.Representation.IsIrreducible X.ρ := FDRep.isIrreducible_of_simple X
         obtain ⟨i, ⟨φ⟩, -⟩ :=
           _root_.Representation.existsUnique_nonempty_equiv_irreducibleRepresentation X.ρ
-        exact ⟨i, (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mpr
+        exact ⟨i, (SimpleFDRepClasses.mk_eq_mk_iff _ _).mpr
           (nonempty_fdRepIso_iff.mpr ⟨by rw [FDRep.of_ρ']; exact φ.symm⟩)⟩⟩).symm
 
-/-- The inverse of `TauCeti.SimpleClasses.equivFinCardConjClasses` sends row `i` to the class
+/-- The inverse of `TauCeti.SimpleFDRepClasses.equivFinCardConjClasses` sends row `i` to the class
 of the `i`-th irreducible model. -/
 @[simp]
-theorem SimpleClasses.equivFinCardConjClasses_symm_apply (i : Fin (Nat.card (ConjClasses G))) :
-    (SimpleClasses.equivFinCardConjClasses k G).symm i =
-      SimpleClasses.classOf (FDRep.of (irreducibleRepresentation k i)) := (rfl)
+theorem SimpleFDRepClasses.equivFinCardConjClasses_symm_apply
+    (i : Fin (Nat.card (ConjClasses G))) :
+    (SimpleFDRepClasses.equivFinCardConjClasses k G).symm i =
+      SimpleFDRepClasses.mk (FDRep.of (irreducibleRepresentation k i)) := (rfl)
 
 variable {k G} in
-/-- Evaluating `TauCeti.SimpleClasses.equivFinCardConjClasses` on the class of the `i`-th
+/-- Evaluating `TauCeti.SimpleFDRepClasses.equivFinCardConjClasses` on the class of the `i`-th
 irreducible model recovers `i`. -/
 @[simp]
-theorem SimpleClasses.equivFinCardConjClasses_classOf_irreducibleRepresentation
+theorem SimpleFDRepClasses.equivFinCardConjClasses_mk_irreducibleRepresentation
     (i : Fin (Nat.card (ConjClasses G))) :
-    SimpleClasses.equivFinCardConjClasses k G
-      (SimpleClasses.classOf (FDRep.of (irreducibleRepresentation k i))) = i :=
-  (SimpleClasses.equivFinCardConjClasses k G).apply_symm_apply i
+    SimpleFDRepClasses.equivFinCardConjClasses k G
+      (SimpleFDRepClasses.mk (FDRep.of (irreducibleRepresentation k i))) = i :=
+  (SimpleFDRepClasses.equivFinCardConjClasses k G).apply_symm_apply i
 
 variable {k G} in
 /-- A simple object `X` of `FDRep k G` belongs to row `i` of the character table exactly when `X.ρ`
 is equivalent to `irreducibleRepresentation k i`. -/
-theorem SimpleClasses.equivFinCardConjClasses_classOf_eq_iff (X : FDRep k G)
+theorem SimpleFDRepClasses.equivFinCardConjClasses_mk_eq_iff (X : FDRep k G)
     [CategoryTheory.Simple X] (i : Fin (Nat.card (ConjClasses G))) :
-    SimpleClasses.equivFinCardConjClasses k G (SimpleClasses.classOf X) = i ↔
+    SimpleFDRepClasses.equivFinCardConjClasses k G (SimpleFDRepClasses.mk X) = i ↔
       Nonempty (_root_.Representation.Equiv X.ρ (irreducibleRepresentation k i)) := by
   rw [← Equiv.eq_symm_apply, eq_comm, equivFinCardConjClasses_symm_apply,
-    SimpleClasses.classOf_eq_iff_nonempty_iso, nonempty_fdRepIso_iff, FDRep.of_ρ']
+    SimpleFDRepClasses.mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ']
   exact ⟨fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩⟩
 
 /-- **Over an algebraically closed field in which `|G|` is invertible, `FDRep k G` has as many
 simple isomorphism classes as `G` has conjugacy classes.** -/
-theorem card_simpleClasses_fdRep_eq_card_conjClasses :
-    Nat.card (SimpleClasses (FDRep k G)) = Nat.card (ConjClasses G) :=
-  (Nat.card_congr (SimpleClasses.equivFinCardConjClasses k G)).trans (Nat.card_fin _)
+theorem card_simpleFDRepClasses_eq_card_conjClasses :
+    Nat.card (SimpleFDRepClasses k G) = Nat.card (ConjClasses G) :=
+  (Nat.card_congr (SimpleFDRepClasses.equivFinCardConjClasses k G)).trans (Nat.card_fin _)
 
-end SimpleClasses
+end SimpleFDRepClasses
 
 end TauCeti

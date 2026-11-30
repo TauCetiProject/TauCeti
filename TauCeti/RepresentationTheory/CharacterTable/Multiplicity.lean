@@ -71,8 +71,8 @@ non-isomorphic.
   multiplicities are congruent modulo `p`.
 * `Representation.intrinsicMultiplicity_leftRegular`: `Zᵢ` occurs in the left regular
   representation with multiplicity its degree.
-* `TauCeti.SimpleClasses.finrankHom_equivFinCardConjClasses_symm`: compatibility between
-  `TauCeti.SimpleClasses.finrankHom` and `Representation.intrinsicMultiplicity`.
+* `TauCeti.SimpleFDRepClasses.finrankHom_equivFinCardConjClasses_symm`: compatibility between
+  `TauCeti.SimpleFDRepClasses.finrankHom` and `Representation.intrinsicMultiplicity`.
 
 ## References
 
@@ -306,13 +306,13 @@ theorem intrinsicMultiplicity_leftRegular (i : Fin (Nat.card (ConjClasses G))) :
   rw [intrinsicMultiplicity_def, finrank_intertwiningMap_comm,
     (leftRegularMapEquiv (irreducibleRepresentation k i)).finrank_eq, finrank_fin_fun]
 
-/-- `SimpleClasses.finrankHom` at row `i` of `equivFinCardConjClasses` agrees with
+/-- `SimpleFDRepClasses.finrankHom` at row `i` of `equivFinCardConjClasses` agrees with
 `Representation.intrinsicMultiplicity`. -/
-theorem _root_.TauCeti.SimpleClasses.finrankHom_equivFinCardConjClasses_symm
+theorem _root_.TauCeti.SimpleFDRepClasses.finrankHom_equivFinCardConjClasses_symm
     (W : FDRep k G) (i : Fin (Nat.card (ConjClasses G))) :
-    ((SimpleClasses.equivFinCardConjClasses k G).symm i).finrankHom W =
+    ((SimpleFDRepClasses.equivFinCardConjClasses k G).symm i).finrankHom W =
       intrinsicMultiplicity W.ρ i := by
-  rw [SimpleClasses.equivFinCardConjClasses_symm_apply, SimpleClasses.finrankHom_classOf,
+  rw [SimpleFDRepClasses.equivFinCardConjClasses_symm_apply, SimpleFDRepClasses.finrankHom_mk,
     FDRep.intrinsicMultiplicity_ρ_eq_finrank_hom]
 
 end Representation

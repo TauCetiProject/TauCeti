@@ -6,7 +6,7 @@ Authors: Jeromie Beasley
 module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
-public import TauCeti.RepresentationTheory.InvariantForm.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.ClassicalGroups.Restriction
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.LinearAlgebra.BilinearForm.Properties

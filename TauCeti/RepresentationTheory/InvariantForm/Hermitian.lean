@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
-public import TauCeti.RepresentationTheory.InvariantForm.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 
 /-!
 # Invariant sesquilinear forms on a representation

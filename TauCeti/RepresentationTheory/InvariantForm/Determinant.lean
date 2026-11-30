@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.LinearAlgebra.Determinant.FinTwo
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.FDRep.Rigid
-public import TauCeti.RepresentationTheory.InvariantForm.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 
 /-!
 # Determinant alternating forms and self-duality in rank two

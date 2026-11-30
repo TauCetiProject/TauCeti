@@ -24,7 +24,7 @@ namespace TauCeti.SU2
 
 /-- **The McKay correspondence for finite nontrivial subgroups of `SU(2)`.** -/
 theorem exists_isMcKayLabeling (H : Subgroup SU2) [Finite H] [Nontrivial H] :
-    ∃ (t : AffineDynkinType) (e : SimpleClasses (FDRep ℂ H) ≃ Fin t.nodes),
+    ∃ (t : AffineDynkinType) (e : SimpleFDRepClasses ℂ H ≃ Fin t.nodes),
       t.Valid ∧ FDRep.IsMcKayLabeling (stdFDRep H) t e :=
   (stdFDRep H).exists_isMcKayLabeling (finrank_stdFDRep H) (stdFDRep_ρ_injective H)
     (det_stdFDRep_ρ H)
@@ -33,11 +33,11 @@ theorem exists_isMcKayLabeling (H : Subgroup SU2) [Finite H] [Nontrivial H] :
 conjugate subgroups `H` and `K = H.map (MulAut.conj g : SU2 →* SU2)`. -/
 theorem isMcKayLabeling_conj_iff {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (t : AffineDynkinType)
-    (e : SimpleClasses (FDRep ℂ K) ≃ Fin t.nodes) :
+    (e : SimpleFDRepClasses ℂ K ≃ Fin t.nodes) :
     FDRep.IsMcKayLabeling (stdFDRep H) t
-        ((SimpleClasses.equiv (Action.resEquiv (FGModuleCat ℂ)
+        ((SimpleFDRepClasses.resEquiv ℂ
             (((MulAut.conj g).subgroupMap H).trans
-              (MulEquiv.subgroupCongr hK.symm)))).symm.trans e) ↔
+              (MulEquiv.subgroupCongr hK.symm))).symm.trans e) ↔
       FDRep.IsMcKayLabeling (stdFDRep K) t e := by
   rw [← FDRep.isMcKayLabeling_congr (stdFDRepConjIso hK) t, FDRep.isMcKayLabeling_res_iff]
 
@@ -45,11 +45,11 @@ theorem isMcKayLabeling_conj_iff {H K : Subgroup SU2} {g : SU2}
 `K = H.map (MulAut.conj g : SU2 →* SU2)`. -/
 theorem isMcKayLabeling_conj {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) {t : AffineDynkinType}
-    {e : SimpleClasses (FDRep ℂ K) ≃ Fin t.nodes} (h : FDRep.IsMcKayLabeling (stdFDRep K) t e) :
+    {e : SimpleFDRepClasses ℂ K ≃ Fin t.nodes} (h : FDRep.IsMcKayLabeling (stdFDRep K) t e) :
     FDRep.IsMcKayLabeling (stdFDRep H) t
-      ((SimpleClasses.equiv (Action.resEquiv (FGModuleCat ℂ)
+      ((SimpleFDRepClasses.resEquiv ℂ
           (((MulAut.conj g).subgroupMap H).trans
-            (MulEquiv.subgroupCongr hK.symm)))).symm.trans e) :=
+            (MulEquiv.subgroupCongr hK.symm))).symm.trans e) :=
   h.of_mulEquiv _ (stdFDRepConjIso hK)
 
 end TauCeti.SU2

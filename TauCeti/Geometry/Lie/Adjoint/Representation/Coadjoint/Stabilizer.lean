@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
-public import TauCeti.RepresentationTheory.InvariantForm.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer

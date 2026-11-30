@@ -24,7 +24,7 @@ The Specht module `S^μ` is defined over `ℚ`, and this file extends its scalar
 nothing is lost and nothing is gained in the passage — the complex Specht modules are again
 **simple**, again pairwise **non-isomorphic**, and again **all** of the simple objects — so the
 partitions of `n` classify the irreducible complex representations of the symmetric group exactly as
-they classify the rational ones (`TauCeti.partitionEquivSimpleClasses`).
+they classify the rational ones (`TauCeti.partitionEquivSimpleFDRepClasses`).
 
 Simplicity is where the rational theory could fail and does not, and the reason is **absolute
 irreducibility**: irreducibility over `ℚ` alone says nothing about `ℂ ⊗_ℚ S^μ`, but
@@ -48,7 +48,7 @@ irreducible complex characters of `Sₙ` are exactly the `χ^μ`.
 
 * `TauCeti.spechtModuleℂ`: the complex Specht module `ℂ ⊗_ℚ S^μ`.
 * `TauCeti.spechtModuleℂFDRepClass`: its isomorphism class as a simple object of `FDRep ℂ Sₙ`.
-* `TauCeti.partitionEquivSimpleClassesℂ`: **the classification**, `μ ↦ ℂ ⊗_ℚ S^μ` as a
+* `TauCeti.partitionEquivSimpleFDRepClassesℂ`: **the classification**, `μ ↦ ℂ ⊗_ℚ S^μ` as a
   bijection from `Nat.Partition n` to the isomorphism classes of simple objects of `FDRep ℂ Sₙ`.
 
 ## Main results
@@ -88,7 +88,7 @@ private noncomputable instance : Invertible ((Nat.card (Equiv.Perm (Fin n)) : �
 /-- **The complex Specht module** `ℂ ⊗_ℚ S^μ`, the scalar extension of the rational Specht module
 `TauCeti.spechtModule` to `ℂ`. It is simple (`TauCeti.instSimpleSpechtModuleℂ`), and as `μ` ranges
 over the partitions of `n` these exhaust the simple objects of `FDRep ℂ Sₙ` without repetition
-(`TauCeti.partitionEquivSimpleClassesℂ`). -/
+(`TauCeti.partitionEquivSimpleFDRepClassesℂ`). -/
 noncomputable def spechtModuleℂ (μ : n.Partition) : FDRep ℂ (Equiv.Perm (Fin n)) :=
   FDRep.of (Representation.baseChange ℂ (spechtModule (R := ℚ) μ).ρ)
 
@@ -207,56 +207,56 @@ theorem spechtModuleℂ_character_injective :
 /-- **The isomorphism class of the complex Specht module `ℂ ⊗_ℚ S^μ`** as a simple object of
 `FDRep ℂ Sₙ`. The complex counterpart of `TauCeti.spechtModuleFDRepClass`. -/
 noncomputable def spechtModuleℂFDRepClass (μ : n.Partition) :
-    SimpleClasses (FDRep ℂ (Equiv.Perm (Fin n))) :=
-  SimpleClasses.classOf (spechtModuleℂ μ)
+    SimpleFDRepClasses ℂ (Equiv.Perm (Fin n)) :=
+  SimpleFDRepClasses.mk (spechtModuleℂ μ)
 
 @[simp]
 theorem spechtModuleℂFDRepClass_def (μ : n.Partition) :
-    spechtModuleℂFDRepClass μ = SimpleClasses.classOf (spechtModuleℂ μ) :=
+    spechtModuleℂFDRepClass μ = SimpleFDRepClasses.mk (spechtModuleℂ μ) :=
   (rfl)
 
 /-- **The complex Specht modules exhaust the simple objects of `FDRep ℂ Sₙ`.** They are pairwise
 non-isomorphic and as many as the conjugacy classes of `Sₙ`, and over a field whose group algebra
 is semisimple, as `ℂ[Sₙ]` is, the conjugacy classes bound the isomorphism classes of simple objects
-(`TauCeti.SimpleClasses.bijective_of_injective_of_card_conjClasses_le`), so there is no room
+(`TauCeti.SimpleFDRepClasses.bijective_of_injective_of_card_conjClasses_le`), so there is no room
 for any other. -/
 theorem spechtModuleℂFDRepClass_bijective :
     Function.Bijective (spechtModuleℂFDRepClass (n := n)) := by
-  refine SimpleClasses.bijective_of_injective_of_card_conjClasses_le ?_
+  refine SimpleFDRepClasses.bijective_of_injective_of_card_conjClasses_le ?_
     (Nat.card_congr (partitionEquivConjClasses n).symm).le
   intro μ ν h
   rw [spechtModuleℂFDRepClass_def, spechtModuleℂFDRepClass_def,
-    SimpleClasses.classOf_eq_iff_nonempty_iso] at h
+    SimpleFDRepClasses.mk_eq_mk_iff] at h
   exact (spechtModuleℂ_iso_iff μ ν).mp h
 
 /-- **The classification of the irreducible complex representations of the symmetric group**:
 `μ ↦ ℂ ⊗_ℚ S^μ` is a bijection from the partitions of `n` to the isomorphism classes of simple
 objects of `FDRep ℂ Sₙ`. It is the complex counterpart of
-`TauCeti.partitionEquivSimpleClasses`, indexed by the same partitions. -/
-noncomputable def partitionEquivSimpleClassesℂ (n : ℕ) :
-    n.Partition ≃ SimpleClasses (FDRep ℂ (Equiv.Perm (Fin n))) :=
+`TauCeti.partitionEquivSimpleFDRepClasses`, indexed by the same partitions. -/
+noncomputable def partitionEquivSimpleFDRepClassesℂ (n : ℕ) :
+    n.Partition ≃ SimpleFDRepClasses ℂ (Equiv.Perm (Fin n)) :=
   Equiv.ofBijective _ spechtModuleℂFDRepClass_bijective
 
 @[simp]
-theorem partitionEquivSimpleClassesℂ_apply (μ : n.Partition) :
-    partitionEquivSimpleClassesℂ n μ = spechtModuleℂFDRepClass μ :=
+theorem partitionEquivSimpleFDRepClassesℂ_apply (μ : n.Partition) :
+    partitionEquivSimpleFDRepClassesℂ n μ = spechtModuleℂFDRepClass μ :=
   (rfl)
 
 /-- The partition a complex Specht module's class names is the partition it was built from: the
-`symm` companion of `TauCeti.partitionEquivSimpleClassesℂ_apply`. -/
+`symm` companion of `TauCeti.partitionEquivSimpleFDRepClassesℂ_apply`. -/
 @[simp]
-theorem partitionEquivSimpleClassesℂ_symm_classOf_spechtModuleℂ (μ : n.Partition) :
-    (partitionEquivSimpleClassesℂ n).symm
-      (SimpleClasses.classOf (spechtModuleℂ μ)) = μ := by
-  rw [← spechtModuleℂFDRepClass_def, ← partitionEquivSimpleClassesℂ_apply,
+theorem partitionEquivSimpleFDRepClassesℂ_symm_mk_spechtModuleℂ (μ : n.Partition) :
+    (partitionEquivSimpleFDRepClassesℂ n).symm
+      (SimpleFDRepClasses.mk (spechtModuleℂ μ)) = μ := by
+  rw [← spechtModuleℂFDRepClass_def, ← partitionEquivSimpleFDRepClassesℂ_apply,
     Equiv.symm_apply_apply]
 
 /-- **Every simple object of `FDRep ℂ Sₙ` is a complex Specht module for exactly one
 partition.** -/
 theorem existsUnique_nonempty_iso_spechtModuleℂ (X : FDRep ℂ (Equiv.Perm (Fin n))) [Simple X] :
     ∃! μ : n.Partition, Nonempty (X ≅ spechtModuleℂ μ) := by
-  obtain ⟨μ, hμ⟩ := spechtModuleℂFDRepClass_bijective.surjective (SimpleClasses.classOf X)
-  rw [spechtModuleℂFDRepClass_def, SimpleClasses.classOf_eq_iff_nonempty_iso] at hμ
+  obtain ⟨μ, hμ⟩ := spechtModuleℂFDRepClass_bijective.surjective (SimpleFDRepClasses.mk X)
+  rw [spechtModuleℂFDRepClass_def, SimpleFDRepClasses.mk_eq_mk_iff] at hμ
   refine ⟨μ, ⟨hμ.some.symm⟩, fun ν hν => ?_⟩
   exact (spechtModuleℂ_iso_iff ν μ).mp ⟨hν.some.symm.trans hμ.some.symm⟩
 
