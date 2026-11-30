@@ -105,6 +105,13 @@ noncomputable def cycleSigmaEquiv : α ≃ (q : σ.CycleIndex) × σ.CycleCarrie
     (Equiv.sigmaCongrRight fun _ ↦ Equiv.subtypeEquivRight
       fun _ ↦ σ.sameCycle_out_iff.symm)
 
+/-- The cycle index of a point is its class modulo the same-cycle relation. -/
+@[simp] theorem cycleSigmaEquiv_apply_fst (x : α) : (σ.cycleSigmaEquiv x).1 = ⟦x⟧ := (rfl)
+
+/-- The carrier point of a point's cycle coordinates is the point itself. -/
+@[simp] theorem cycleSigmaEquiv_apply_snd_coe (x : α) : ((σ.cycleSigmaEquiv x).2 : α) = x :=
+  (rfl)
+
 /-- Forgetting a cycle index and its carrier proof recovers the underlying point. -/
 @[simp] theorem cycleSigmaEquiv_symm_apply (x : (q : σ.CycleIndex) × σ.CycleCarrier q) :
     σ.cycleSigmaEquiv.symm x = x.2.val := (rfl)

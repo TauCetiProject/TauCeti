@@ -97,11 +97,11 @@ private theorem trace_ind_eq_sum_terms [S.FiniteIndex] [Fintype (RightCosets S)]
   apply Finset.sum_congr rfl
   intro q _
   by_cases hq : Quotient.mk'' (q.out * g) = q
-  · have hmem := (rightCosetConj_mem_iff S g q).mpr hq
+  · have hmem := (S.rightCosetConj_mem_iff g q).mpr hq
     rw [ite_eq_left hq, Function.indTerm_apply, dite_eq_left (by simpa [mul_assoc] using hmem),
       rightCosetFactor_eq_of_fixed S g q hq]
     simp only [Representation.character, inv_inv]
-  · have hmem := mt (rightCosetConj_mem_iff S g q).mp hq
+  · have hmem := mt (S.rightCosetConj_mem_iff g q).mp hq
     rw [ite_eq_right hq, Function.indTerm_apply, dite_eq_right (by simpa [mul_assoc] using hmem)]
 
 end Rep

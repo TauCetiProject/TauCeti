@@ -101,19 +101,11 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
 /-- Right cosets of a subgroup, as used by the finite-dimensional induction model. -/
 abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
 
-/-- The conjugate lies in the subgroup exactly when the right coset is fixed. -/
-theorem rightCosetConj_mem_iff (S : Subgroup G) (g : G) (q : RightCosets S) :
-    q.out * g * q.out⁻¹ ∈ S ↔ Quotient.mk'' (q.out * g) = q := by
-  rw [← Quotient.out_eq' q, Quotient.eq'', QuotientGroup.rightRel_apply]
-  simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
-  exact ⟨fun h => by simpa [mul_assoc] using S.inv_mem h, fun h => by
-    simpa [mul_assoc] using S.inv_mem h⟩
-
 /-- At a fixed right coset the subgroup factor is the conjugated group element. -/
 theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G) (q : RightCosets S)
     (hfix : Quotient.mk'' (q.out * g) = q) :
     rightCosetFactor (S := S) (q.out * g) =
-      ⟨q.out * g * q.out⁻¹, (rightCosetConj_mem_iff S g q).mpr hfix⟩ := by
+      ⟨q.out * g * q.out⁻¹, (S.rightCosetConj_mem_iff g q).mpr hfix⟩ := by
   apply Subtype.ext
   have h := rightCosetFactor_mul_out (S := S) (q.out * g)
   rw [hfix] at h

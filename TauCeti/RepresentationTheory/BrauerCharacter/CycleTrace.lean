@@ -86,11 +86,10 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
     (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = 0 := by
   classical
   let := Fintype.ofFinite {x : α // p.SameCycle a x}
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
   have hper : Function.IsPeriodicPt p m a := by
     simpa [Function.IsPeriodicPt, Function.IsFixedPt, ← Equiv.Perm.coe_pow] using
       Equiv.congr_fun hp a
-  obtain ⟨u, w, hu, hw⟩ := p.exists_cycleWeight_rootsOfUnity (NeZero.pos m) hζ hper ha
+  obtain ⟨u, w, hu, hw⟩ := p.exists_cycleWeight_rootsOfUnity (k := k) hper ha
   let e := LinearEquiv.piCongrRight (fun x => LinearEquiv.smulOfUnit (M := V) (w x))
   apply brauerLiftedRootSum_eq_zero_of_conj_smul τ f hpow u hu e.symm
   apply LinearMap.ext
@@ -102,10 +101,8 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
     simp [e, LinearEquiv.smulOfUnit]
   have he' (v) (x) : e.symm v x = (w x)⁻¹ • v x := by
     simp [e, LinearEquiv.smulOfUnit]
-  rw [he', hf, hf, he]
-  rw [hw x.val x.property]
-  simp only [Units.smul_def, Units.val_mul, map_smul, smul_smul]
-  rw [mul_left_comm, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
+  rw [he', hf, hf, he, hw x.val x.property]
+  simp [Units.smul_def, smul_smul, mul_left_comm]
 
 
 open Equiv.Perm (CycleIndex CycleCarrier cycleCoordinates cycleCoordinates_apply
@@ -145,8 +142,7 @@ private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
   have heq := (hs.iterate_right m) v
   simpa only [← FunLike.coe_pow_eq_iterate, hpow, one_apply_eq_self, hv] using heq.symm
 
-private theorem rootSum_cycleBlock [DecidableEq α] (p : Equiv.Perm α)
-    [DecidableRel p.SameCycle] (A : α → Module.End k V)
+private theorem rootSum_cycleBlock [DecidableEq α] (p : Equiv.Perm α) (A : α → Module.End k V)
     {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (hp : p ^ m = 1)
     (q : CycleIndex p) (hpow : cycleBlock p A q ^ m = 1) :
