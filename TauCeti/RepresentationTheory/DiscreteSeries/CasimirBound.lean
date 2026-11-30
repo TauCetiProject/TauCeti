@@ -107,14 +107,14 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
           μ a * (μ a + twoRhoOn l (fun a b ↦ ε a = ε b) a)) : ℤ) : ℂ) • x +
         (glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a) x +
           glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a) x) := by
-  let rem : Module.End ℂ H := glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a)
+  set rem : Module.End ℂ H := glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a) with hrem
   have hnoncompact : glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b) =
       (∑ a : n, twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a • ρ (single a a 1)) + 2 • rem := by
     have hhl : ∀ a b, ε a ≠ ε b → (-l) a = (-l) b → a = b :=
       fun _ _ _ h ↦ hl (neg_injective h)
     have h := glRelationCasimir_eq_sum_twoRhoOn_smul_add_two_nsmul_of_irrefl ρ hhl
       (r := fun a b ↦ ε a ≠ ε b) (fun _ _ h ↦ h.symm) (fun _ h ↦ h rfl)
-    simpa only [rem, Pi.neg_apply, neg_lt_neg_iff] using h
+    simpa only [hrem, Pi.neg_apply, neg_lt_neg_iff] using h
   rw [glRelationCasimir_top_eq_noncompact_add_block ρ ε, LinearMap.add_apply, hnoncompact,
     LinearMap.add_apply, hx.glBlockCasimir_apply (fun _ _ _ h ↦ hl h),
     glBlockCasimirEigenvalue_def]
@@ -122,7 +122,7 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
     LinearMap.add_apply, ← Int.cast_smul_eq_zsmul ℂ, smul_smul, ← Finset.sum_smul]
   rw [add_right_comm, ← add_smul, ← Finset.sum_add_distrib]
   push_cast
-  rfl
+  simp only [hrem]
 
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy
