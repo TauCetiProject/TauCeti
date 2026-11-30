@@ -48,7 +48,8 @@ theorem apply_eq_apply_zero_iff_even {k : ℕ} {b : Fin (k + 1) → Bool}
   induction t using Fin.induction with
   | zero => simp
   | succ t ih =>
-    rw [Fin.val_castSucc] at ih
-    rw [Fin.val_succ, Nat.even_add_one, ← ih, Bool.eq_not_iff.mpr (hb t).symm, Bool.not_eq_iff]
+    -- Consecutive values are complements, so each step flips both the value and the parity.
+    have hflip : b t.succ = !b t.castSucc := Bool.eq_not_iff.mpr (hb t).symm
+    simp [hflip, Nat.even_add_one, Bool.eq_not_iff, ih]
 
 end Fin
