@@ -19,6 +19,8 @@ either side, are equivalent to the twist, so they are semisimple exactly when `�
 
 ## Main results
 
+* `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
+  preserves and reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_charTwist_iff`: the twist of `ρ` by a linear character
   is semisimple exactly when `ρ` is.
 * `Representation.isSemisimpleRepresentation_ofLinearCharacter_tprod_iff` and
@@ -29,6 +31,14 @@ either side, are equivalent to the twist, so they are semisimple exactly when `�
 public section
 
 namespace Representation
+
+/-- An equivalence of representations preserves and reflects semisimplicity. -/
+theorem Equiv.isSemisimpleRepresentation_iff {k G V W : Type*} [Field k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} (e : ρ.Equiv σ) :
+    ρ.IsSemisimpleRepresentation ↔ σ.IsSemisimpleRepresentation :=
+  ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
+    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] (χ : G →* kˣ)
   (ρ : Representation k G V)
@@ -51,20 +61,16 @@ representation is semisimple exactly when the representation is.** -/
 @[simp]
 theorem isSemisimpleRepresentation_ofLinearCharacter_tprod_iff :
     ((ofLinearCharacter χ).tprod ρ).IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation := by
-  rw [← isSemisimpleRepresentation_charTwist_iff χ ρ]
-  let e := tprodEquivCharTwist χ ρ
-  exact ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
-    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
+  rw [(tprodEquivCharTwist χ ρ).isSemisimpleRepresentation_iff,
+    isSemisimpleRepresentation_charTwist_iff]
 
 /-- **The tensor product of a representation with the one-dimensional representation of a linear
 character is semisimple exactly when the representation is.** -/
 @[simp]
 theorem isSemisimpleRepresentation_tprod_ofLinearCharacter_iff :
     (ρ.tprod (ofLinearCharacter χ)).IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation := by
-  rw [← isSemisimpleRepresentation_charTwist_iff χ ρ]
-  let e := tprodOfLinearCharacterEquivCharTwist χ ρ
-  exact ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
-    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
+  rw [(tprodOfLinearCharacterEquivCharTwist χ ρ).isSemisimpleRepresentation_iff,
+    isSemisimpleRepresentation_charTwist_iff]
 
 /-- The instance form of `Representation.isSemisimpleRepresentation_ofLinearCharacter_tprod_iff`:
 the tensor product of a one-dimensional representation with a semisimple representation is
