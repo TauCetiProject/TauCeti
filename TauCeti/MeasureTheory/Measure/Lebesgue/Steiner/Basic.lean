@@ -339,4 +339,29 @@ theorem eLpNorm_indicator_steinerSymmetrization_sub_le (e : E) (he : ‖e‖ = 1
     eLpNorm_indicator_const (hs.symmDiff hu) one_ne_zero ENNReal.one_ne_top]
   simpa using volume_steinerSymmetrization_symmDiff_le e he hs hu
 
+/-- For a Lebesgue-measurable set of finite volume, the Steiner symmetral agrees almost everywhere
+with the open symmetric subgraph of its real section lengths
+`y ↦ volume.real {t : ℝ | (y : E) + t • e ∈ s}`. -/
+theorem steinerSymmetrization_ae_eq_setOf_abs_inner_lt_div_two (e : E) (he : ‖e‖ = 1)
+    {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ∞) :
+    steinerSymmetrization e he s =ᵐ[volume]
+      {x : E | |⟪e, x⟫| <
+        volume.real {t : ℝ | (((orthogonalLineEquiv e he).symm x).1 : E) + t • e ∈ s} / 2} := by
+  let v : (ℝ ∙ e)ᗮ → ℝ := fun y ↦ volume.real {t : ℝ | (y : E) + t • e ∈ s}
+  have hv : AEMeasurable v volume := (aemeasurable_volume_lineSection e he hs).ennreal_toReal
+  let S0 : Set E := {x : E | |⟪e, x⟫| < v ((orthogonalLineEquiv e he).symm x).1 / 2}
+  have hS0 : NullMeasurableSet S0 volume := nullMeasurableSet_setOf_abs_inner_lt_div_two e he hv
+  rw [← measure_symmDiff_eq_zero_iff,
+    volume_eq_zero_iff_ae_volume_lineSection_eq_zero e he
+      ((nullMeasurableSet_steinerSymmetrization e he hs).symmDiff hS0)]
+  filter_upwards [ae_volume_lineSection_lt_top e he hs hfin] with y hyfin
+  have hsec :
+      {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s ∆ S0} =
+        {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s} ∆
+          {t : ℝ | (y : E) + t • e ∈ S0} :=
+    preimage_symmDiff (f := fun t : ℝ ↦ (y : E) + t • e) (steinerSymmetrization e he s) S0
+  rw [hsec, lineSection_steinerSymmetrization e he, ← ofReal_measureReal hyfin.ne,
+    ← lineSection_setOf_abs_inner_lt_div_two e he v y, symmDiff_self]
+  simp
+
 end TauCeti

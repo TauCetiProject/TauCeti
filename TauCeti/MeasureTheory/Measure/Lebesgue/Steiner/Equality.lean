@@ -126,14 +126,16 @@ private theorem perimeter_trunc_mollified_le {s : Set E} {e : E} {he : ‖e‖ =
   let H := (ℝ ∙ e)ᗮ
   let Eε : Set H := {y : H | ε < mollifiedSectionLength s e ρ y}
   have hw_smooth : ContDiff ℝ 1 (mollifiedSectionLength s e ρ) :=
-    (S.contDiff_mollifiedSectionLength ρ).of_le (by simp)
+    (contDiff_mollifiedSectionLength s e ρ S.hv_int.locallyIntegrable).of_le (by simp)
   have hEε_m : MeasurableSet Eε := measurableSet_lt measurable_const hw_smooth.continuous.measurable
-  have hEε_fin : volume Eε ≠ ∞ := ((S.integrable_mollifiedSectionLength ρ).measure_gt_lt_top hε).ne
-  have hsqrt_int := S.integrable_sqrt_mollifiedPositiveSectionWeight_sq_add_norm_fderiv_sq ρ
+  have hEε_fin : volume Eε ≠ ∞ :=
+    ((integrable_mollifiedSectionLength s e ρ S.hv_int).measure_gt_lt_top hε).ne
+  have hsqrt_int := integrable_sqrt_mollifiedPositiveSectionWeight_sq_add_norm_fderiv_sq
+    s e ρ S.hD S.hDfin S.hv_int.locallyIntegrable S.hv_tv_fin
   have hdiff_int : Integrable (fun y : H ↦
       |Eε.indicator (fun _ ↦ (2 : ℝ)) y - mollifiedPositiveSectionWeight s e ρ y|) volume :=
     (((integrableOn_const hEε_fin).integrable_indicator hEε_m).sub
-      (S.integrable_mollifiedPositiveSectionWeight ρ)).abs
+      (integrable_mollifiedPositiveSectionWeight s e ρ S.hD S.hDfin)).abs
   have hsum_int : Integrable
       (fun y : H ↦
         √(mollifiedPositiveSectionWeight s e ρ y ^ 2 +
@@ -246,6 +248,46 @@ private theorem mul_perimeter_subgraph_mollified_add_le
             (mul_nonneg hM_nonneg (integral_nonneg fun _ ↦ abs_nonneg _)),
           ENNReal.ofReal_mul hM_nonneg, ENNReal.ofReal_toReal hP]
 
+/-- Triangle-inequality bound for the `L¹` error between `2 · 1_{E₁}` and the mollified weight
+`d = ρ ⋆ (2 · 1_D)` via an intermediate subset `E₂ ⊆ D`. -/
+private theorem integral_abs_indicator_sub_mollifiedPositiveSectionWeight_le
+    {s : Set E} {e : E} {A : Set (ℝ ∙ e)ᗮ} (S : MollifiedSetup s e A)
+    (ρ : ContDiffBump (0 : (ℝ ∙ e)ᗮ)) {E₁ E₂ : Set (ℝ ∙ e)ᗮ}
+    (hE₁ : NullMeasurableSet E₁ volume) (hE₁_fin : volume E₁ ≠ ∞)
+    (hE₂ : NullMeasurableSet E₂ volume) (hE₂_sub : E₂ ⊆ steinD s e) :
+    ∫ y : (ℝ ∙ e)ᗮ,
+        |E₁.indicator (fun _ ↦ (2 : ℝ)) y - mollifiedPositiveSectionWeight s e ρ y| ≤
+      2 * volume.real (E₁ ∆ E₂) + 2 * volume.real (steinD s e \ E₂) +
+        ∫ y : (ℝ ∙ e)ᗮ, |steinFD s e y - mollifiedPositiveSectionWeight s e ρ y| := by
+  let H := (ℝ ∙ e)ᗮ
+  let fE₁ : H → ℝ := E₁.indicator (fun _ ↦ 2)
+  let fE₂ : H → ℝ := E₂.indicator (fun _ ↦ 2)
+  have hfE₁_int : Integrable fE₁ volume := (integrableOn_const hE₁_fin).integrable_indicator₀ hE₁
+  have hfE₂_int : Integrable fE₂ volume :=
+    (integrableOn_const (ne_top_of_le_ne_top S.hDfin (measure_mono hE₂_sub))).integrable_indicator₀
+      hE₂
+  have hd_int := integrable_mollifiedPositiveSectionWeight s e ρ S.hD S.hDfin
+  have hD_int := integrable_two_mul_indicator_posSection s e S.hD S.hDfin
+  have hi1 : Integrable (fun y : H ↦ |fE₁ y - fE₂ y|) volume := (hfE₁_int.sub hfE₂_int).abs
+  have hi2 : Integrable (fun y : H ↦ |fE₂ y - steinFD s e y|) volume :=
+    (hfE₂_int.sub hD_int).abs
+  have hi12 : Integrable (fun y : H ↦ |fE₁ y - fE₂ y| + |fE₂ y - steinFD s e y|) volume :=
+    hi1.add hi2
+  have hi3 : Integrable (fun y : H ↦ |steinFD s e y - mollifiedPositiveSectionWeight s e ρ y|)
+      volume :=
+    (hD_int.sub hd_int).abs
+  have hI1 : ∫ y : H, |fE₁ y - fE₂ y| = 2 * volume.real (E₁ ∆ E₂) :=
+    hE₁.integral_abs_indicator_sub_indicator hE₂ zero_le_two
+  have hI2 : ∫ y : H, |fE₂ y - steinFD s e y| = 2 * volume.real (steinD s e \ E₂) := by
+    rw [hE₂.integral_abs_indicator_sub_indicator S.hD zero_le_two, symmDiff_of_le hE₂_sub]
+  calc ∫ y : H, |fE₁ y - mollifiedPositiveSectionWeight s e ρ y|
+      ≤ ∫ y : H, (|fE₁ y - fE₂ y| + |fE₂ y - steinFD s e y| +
+          |steinFD s e y - mollifiedPositiveSectionWeight s e ρ y|) :=
+        integral_mono (hfE₁_int.sub hd_int).abs (hi12.add hi3) fun y ↦ by
+          linarith [abs_sub_le (fE₁ y) (fE₂ y) (mollifiedPositiveSectionWeight s e ρ y),
+            abs_sub_le (fE₂ y) (steinFD s e y) (mollifiedPositiveSectionWeight s e ρ y)]
+    _ = _ := by rw [integral_add hi12 hi3, integral_add hi1 hi2, hI1, hI2]
+
 /-- Fixed-threshold limit (`j → ∞`) along a shrinking bump subsequence for any `ε > 0` at which
 the superlevel sets `{w_j > ε}` converge in measure to `{v > ε}`. -/
 private theorem mul_perimeter_trunc_add_four_mul_sq_le
@@ -268,18 +310,16 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
       (mollifiedSectionLength s e (ρ j) ((orthogonalLineEquiv e he).symm x).1 - ε) / 2}
   let Ej : ℕ → Set H := fun j ↦ {y : H | ε < mollifiedSectionLength s e (ρ j) y}
   let Eε : Set H := {y : H | ε < steinV s e y}
-  let fEj : ℕ → H → ℝ := fun j ↦ (Ej j).indicator (fun _ ↦ 2)
-  let fEε : H → ℝ := Eε.indicator (fun _ ↦ 2)
   have hEj_m (j : ℕ) : MeasurableSet (Ej j) :=
     measurableSet_lt measurable_const
-      (S.contDiff_mollifiedSectionLength (ρ j)).continuous.measurable
+      (contDiff_mollifiedSectionLength s e (ρ j) S.hv_int.locallyIntegrable).continuous.measurable
   have hEε_nm : NullMeasurableSet Eε volume :=
     nullMeasurableSet_lt aemeasurable_const S.hv_int.aestronglyMeasurable.aemeasurable
   have hEj_fin (j : ℕ) : volume (Ej j) ≠ ∞ :=
-    ((S.integrable_mollifiedSectionLength (ρ j)).measure_gt_lt_top hε).ne
+    ((integrable_mollifiedSectionLength s e (ρ j) S.hv_int).measure_gt_lt_top hε).ne
   have hSj_nm (j : ℕ) : NullMeasurableSet (Sj j) volume :=
     nullMeasurableSet_setOf_abs_inner_lt_div_two e he
-      ((S.integrable_mollifiedSectionLength (ρ j)).aestronglyMeasurable.aemeasurable.sub
+      ((integrable_mollifiedSectionLength s e (ρ j) S.hv_int).aestronglyMeasurable.aemeasurable.sub
         aemeasurable_const)
   have hST_nm : NullMeasurableSet (steinSTrunc s e he ε) volume :=
     nullMeasurableSet_setOf_abs_inner_lt_div_two e he
@@ -292,7 +332,8 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
               √(mollifiedPositiveSectionWeight s e (ρ j) y)) ^ 2) ≤
         ENNReal.ofReal (steinM s e) * perimeter volume ⊤ s +
           ENNReal.ofReal (steinM s e *
-            ∫ y : H, |fEj j y - mollifiedPositiveSectionWeight s e (ρ j) y|) :=
+            ∫ y : H, |(Ej j).indicator (fun _ ↦ (2 : ℝ)) y -
+              mollifiedPositiveSectionWeight s e (ρ j) y|) :=
     mul_perimeter_subgraph_mollified_add_le hs hfin hP hbad S (ρ j) hε
   -- Limit 1: `Sj j → steinSTrunc s e he ε` in `L¹`, so `P(steinSTrunc ε) ≤ liminf P(Sj j)`.
   have hSj_lim : Tendsto (fun j ↦ volume (Sj j ∆ steinSTrunc s e he ε)) atTop (𝓝 0) := by
@@ -305,20 +346,12 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hL1 (fun _ ↦ zero_le)
       fun j ↦ ?_
     refine (volume_symmDiff_setOf_abs_inner_lt_div_two_le e he
-      ((S.integrable_mollifiedSectionLength (ρ j)).aestronglyMeasurable.aemeasurable.sub
+      ((integrable_mollifiedSectionLength s e (ρ j) S.hv_int).aestronglyMeasurable.aemeasurable.sub
         aemeasurable_const)
       (S.hv_int.aestronglyMeasurable.aemeasurable.sub aemeasurable_const)).trans ?_
-    refine lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_
-    set a := mollifiedSectionLength s e (ρ j) y - ε
-    set b := steinV s e y - ε
-    have hab := abs_sub_le_iff.1 (le_rfl : |a - b| ≤ |a - b|)
-    have hle1 : max a 0 - max b 0 ≤ |a - b| := sub_le_iff_le_add.2
-      (max_le (by linarith [le_max_left b 0]) (by linarith [le_max_right b 0, abs_nonneg (a - b)]))
-    have hle2 : max b 0 - max a 0 ≤ |a - b| := sub_le_iff_le_add.2
-      (max_le (by linarith [le_max_left a 0]) (by linarith [le_max_right a 0, abs_nonneg (a - b)]))
-    calc |max a 0 - max b 0| ≤ |a - b| := abs_sub_le_iff.2 ⟨hle1, hle2⟩
-      _ = |mollifiedSectionLength s e (ρ j) y - steinV s e y| := by
-          rw [sub_sub_sub_cancel_right]
+    exact lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal
+      ((abs_max_sub_max_le_abs _ _ 0).trans_eq
+        (by rw [Pi.sub_apply, Pi.sub_apply, sub_sub_sub_cancel_right]))
   -- Limit 2: `2 (∫ a_j √d_j)² → 4 |A|²`.
   have ha_sq_lim :
       Tendsto (fun j ↦
@@ -345,37 +378,6 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
   have hEε_sub_D : Eε ⊆ steinD s e := fun y (hy : ε < steinV s e y) ↦ by
     rw [mem_ofPred_eq]
     exact pos_iff_ne_zero.2 fun h0 ↦ (hε.trans hy).ne' (by simp [measureReal_def, h0])
-  have herr_upper (j : ℕ) :
-      ∫ y : H, |fEj j y - mollifiedPositiveSectionWeight s e (ρ j) y| ≤
-        2 * volume.real (Ej j ∆ Eε) + 2 * volume.real (steinD s e \ Eε) +
-          ∫ y : H, |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y| := by
-    have hfEj_int : Integrable (fEj j) volume :=
-      (integrableOn_const (hEj_fin j)).integrable_indicator (hEj_m j)
-    have hfEε_int : Integrable fEε volume :=
-      (integrableOn_const (ne_top_of_le_ne_top S.hDfin
-        (measure_mono hEε_sub_D))).integrable_indicator₀ hEε_nm
-    have hi1 : Integrable (fun y : H ↦ |fEj j y - fEε y|) volume := (hfEj_int.sub hfEε_int).abs
-    have hi2 : Integrable (fun y : H ↦ |fEε y - steinFD s e y|) volume :=
-      (hfEε_int.sub S.integrable_two_mul_indicator_posSection).abs
-    have hi12 : Integrable (fun y : H ↦ |fEj j y - fEε y| + |fEε y - steinFD s e y|) volume :=
-      hi1.add hi2
-    have hi3 :
-        Integrable (fun y : H ↦ |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y|)
-          volume :=
-      (S.integrable_two_mul_indicator_posSection.sub
-        (S.integrable_mollifiedPositiveSectionWeight (ρ j))).abs
-    have hI1 : ∫ y : H, |fEj j y - fEε y| = 2 * volume.real (Ej j ∆ Eε) :=
-      (hEj_m j).nullMeasurableSet.integral_abs_indicator_sub_indicator hEε_nm zero_le_two
-    have hI2 : ∫ y : H, |fEε y - steinFD s e y| = 2 * volume.real (steinD s e \ Eε) := by
-      rw [hEε_nm.integral_abs_indicator_sub_indicator S.hD zero_le_two, symmDiff_of_le hEε_sub_D]
-    calc ∫ y : H, |fEj j y - mollifiedPositiveSectionWeight s e (ρ j) y|
-        ≤ ∫ y : H, (|fEj j y - fEε y| + |fEε y - steinFD s e y| +
-            |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y|) :=
-          integral_mono (hfEj_int.sub (S.integrable_mollifiedPositiveSectionWeight (ρ j))).abs
-            (hi12.add hi3) fun y ↦ by
-              linarith [abs_sub_le (fEj j y) (fEε y) (mollifiedPositiveSectionWeight s e (ρ j) y),
-                abs_sub_le (fEε y) (steinFD s e y) (mollifiedPositiveSectionWeight s e (ρ j) y)]
-      _ = _ := by rw [integral_add hi12 hi3, integral_add hi1 hi2, hI1, hI2]
   have herr_lim : Tendsto (fun j ↦ ENNReal.ofReal (steinM s e * (2 * volume.real (Ej j ∆ Eε) +
       2 * volume.real (steinD s e \ Eε) +
       ∫ y : H, |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y|)))
@@ -385,7 +387,7 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
         Tendsto (fun j ↦ ∫ y : H, |steinFD s e y - mollifiedPositiveSectionWeight s e (ρ j) y|)
           atTop (𝓝 0) := by
       have hconv := (tendsto_integral_abs_normed_convolution_sub hρ_lim
-        S.integrable_two_mul_indicator_posSection).congr
+        (integrable_two_mul_indicator_posSection s e S.hD S.hDfin)).congr
         fun j ↦ integral_congr_ae (.of_forall fun _ ↦ abs_sub_comm _ _)
       simpa only [mollifiedPositiveSectionWeight_apply] using hconv
     refine ENNReal.tendsto_ofReal (Tendsto.const_mul (steinM s e) ?_)
@@ -394,7 +396,10 @@ private theorem mul_perimeter_trunc_add_four_mul_sq_le
   exact ENNReal.mul_add_le_of_le_liminf_of_tendsto
     (perimeter_le_liminf_of_tendsto_measure_symmDiff (.of_forall hSj_nm) hST_nm hSj_lim)
     ha_sq_lim.liminf_eq.ge
-    (.of_forall fun j ↦ (hper_j j).trans (by gcongr; exact herr_upper j))
+    (.of_forall fun j ↦ (hper_j j).trans (by
+      gcongr
+      exact integral_abs_indicator_sub_mollifiedPositiveSectionWeight_le S (ρ j)
+        (hEj_m j).nullMeasurableSet (hEj_fin j) hEε_nm hEε_sub_D))
     (herr_lim.const_add _)
 
 /-- As `ε k → 0⁺`, the truncated symmetric subgraphs `steinSTrunc s e he (ε k)` converge in measure
@@ -407,23 +412,8 @@ private theorem tendsto_measure_symmDiff_trunc_steinerSymmetrization
       atTop (𝓝 0) := by
   let H := (ℝ ∙ e)ᗮ
   let S0 : Set E := {x : E | |⟪e, x⟫_ℝ| < steinV s e ((orthogonalLineEquiv e he).symm x).1 / 2}
-  have hS0_nm : NullMeasurableSet S0 volume :=
-    nullMeasurableSet_setOf_abs_inner_lt_div_two e he S.hv_int.aestronglyMeasurable.aemeasurable
-  have hS_ae : steinerSymmetrization e he s =ᵐ[volume] S0 := by
-    rw [← measure_symmDiff_eq_zero_iff,
-      volume_eq_zero_iff_ae_volume_lineSection_eq_zero e he
-        ((nullMeasurableSet_steinerSymmetrization e he hs).symmDiff hS0_nm)]
-    filter_upwards [ae_volume_lineSection_lt_top e he hs hfin] with y hyfin
-    have hsec : {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s ∆ S0} = ∅ := by
-      have heq : {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s} =
-          {t : ℝ | (y : E) + t • e ∈ S0} := by
-        rw [lineSection_steinerSymmetrization e he, ← ofReal_measureReal hyfin.ne,
-          ← lineSection_setOf_abs_inner_lt_div_two e he (steinV s e) y]
-      ext t
-      have ht := Set.ext_iff.1 heq t
-      simp only [Set.mem_symmDiff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      exact fun h ↦ h.elim (fun ⟨h1, h2⟩ ↦ h2 (ht.1 h1)) (fun ⟨h1, h2⟩ ↦ h2 (ht.2 h1))
-    simp [hsec]
+  have hS_ae : steinerSymmetrization e he s =ᵐ[volume] S0 :=
+    steinerSymmetrization_ae_eq_setOf_abs_inner_lt_div_two e he hs hfin
   have hv_nonneg (y : H) : 0 ≤ steinV s e y := measureReal_nonneg
   have hdom : Tendsto (fun k ↦ ∫⁻ y : H, ENNReal.ofReal (min (steinV s e y) (ε k)))
       atTop (𝓝 0) := by
@@ -511,7 +501,8 @@ theorem mul_perimeter_steinerSymmetrization_add_four_mul_sq_le
   obtain ⟨ns, hns, hlevel_ae⟩ :=
     volume.exists_strictMono_ae_tendsto_measure_symmDiff_setOf_lt
       (f := fun j ↦ mollifiedSectionLength s e (ρ₀ j))
-      (fun j ↦ (S.integrable_mollifiedSectionLength (ρ₀ j)).aestronglyMeasurable.aemeasurable)
+      (fun j ↦
+        (integrable_mollifiedSectionLength s e (ρ₀ j) S.hv_int).aestronglyMeasurable.aemeasurable)
       S.hv_int.aestronglyMeasurable.aemeasurable
       (by simpa only [mollifiedSectionLength_apply] using
         tendsto_lintegral_enorm_normed_convolution_sub hρ₀_lim S.hv_int)
