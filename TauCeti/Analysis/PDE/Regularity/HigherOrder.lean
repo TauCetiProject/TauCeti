@@ -8,13 +8,16 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 public import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Regularity.SobolevCoefficients
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
+import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
@@ -41,7 +44,7 @@ values on compact subsets of `Ω` enter, where continuity bounds them.
 
 ## Differentiating the equation
 
-The induction on `k` rests on differentiating the equation. When `A` is constant, a weak
+Interior regularity rests on differentiating the equation. When `A` is constant, a weak
 derivative of a weak solution is again a weak solution, with the derivative of the data as
 right-hand side. If `u` solves `-div(A ∇u) = f`, `∂ₑu ∈ H¹(Ω)` and `∂ₑf ∈ L²(Ω)`, then `∂ₑu`
 solves `-div(A ∇(∂ₑu)) = ∂ₑf` (`TauCeti.PDE.energyFormH1_eq_setIntegral_of_hasWeakLineDerivOn`).
@@ -50,34 +53,27 @@ from `∂ⱼ(∂ₑu)` onto the test function, so `a(∂ₑu, φ) = -a(u, ∂ₑ
 
 For a variable field the derivative also falls on `a`, and `∂ₑu` solves
 `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = ∂ₑf + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`
-(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`). On a set `Ω`
-with compact closure inside the open set where `a` is `C^{k+2}`, multiplication by the first and
-second derivatives of `a`, which are `Cᵏ`, preserves `W^{k,2}(Ω)`
-(`TauCeti.Wkp.exists_value_ae_eq_mul_of_contDiffOn`), so for
-`u ∈ H^{k+2}(Ω)` and `f ∈ W^{k+1,2}(Ω)` the right-hand side lies in `W^{k,2}(Ω)`
-(`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_contDiffOn`).
+(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`). When `a` is
+`C^{k+2}` with bounded derivatives on `Ω`, multiplication by its first and second derivatives
+preserves `W^{k,2}(Ω)`, so for `u ∈ H^{k+2}(Ω)` and `f ∈ W^{k+1,2}(Ω)` the right-hand side lies in
+`W^{k,2}(Ω)`
+(`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn`).
 
-## Lower-order terms
+## Regularity
 
-The drift and mass terms move to the right-hand side: `u` solves the principal equation
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - ⟪b, ∇u⟫ - c u` (`TauCeti.PDE.energyFormH1_principal_eq_setIntegral_sub`). If
-`u ∈ H^{k+1}(Ω)` and `f ∈ W^{k,2}(Ω)`, this forcing lies in `W^{k,2}(Ω)` on sets with compact
-closure where `b` and `c` are `Cᵏ`
-(`TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn`). So each derivative of
-`u` gained by the induction below is spent once more on the forcing, and the bootstrap closes
-with no smallness of `b` and no sign of `c`.
-
-## The induction
-
-The case `k = 0` is interior `H²` regularity for locally Lipschitz coefficients, for instance `C¹`
-ones, and locally bounded lower-order terms
-(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitzOn`). For the
-step, fix `V` and an open `W` with `closure V ⊆ W` and `closure W` compact in `Ω`. By the
-induction hypothesis the solution lies in `H^{k+2}(W)`, so it solves the principal equation on `W`
-with data in `W^{k+1,2}(W)`, and each `∂ᵢu` lies in `H¹(W)` and solves a principal equation on `W`
-with data in `W^{k,2}(W)`. The induction hypothesis, with no lower-order terms, puts `∂ᵢu` in
-`W^{k+2,2}(V)` for every `i`, and a function whose first weak derivatives lie in `W^{k+2,2}(V)`
-lies in `W^{k+3,2}(V)` (`TauCeti.Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn`).
+Interior `H^{k+2}` regularity holds for principal coefficients in `W^{k+1,∞}` and lower-order
+coefficients in `W^{k,∞}`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`), by an induction
+on `k` that differentiates the equation and moves the drift and mass terms to the right-hand side,
+with no smallness of `b` and no sign of `c`. Differentiable coefficients are a special case.
+Given `V`, choose an open `W` with `closure V ⊆ W` and `closure W` compact in `Ω`, on which `u`
+still solves the equation (`TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`). The
+derivatives of coefficients of class `C^{k+1}` and `Cᵏ` on `Ω` are bounded on `W`, so these
+coefficients lie in `W^{k+1,∞}(W)` and `W^{k,∞}(W)`
+(`TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact`), and regularity on `W` gives
+`u ∈ H^{k+2}(V)`. In the same way, the forcing `f - ⟪b, ∇u⟫ - c u` of the principal equation lies
+in `W^{k,2}(Ω)` for `u ∈ H^{k+1}(Ω)` and drift and mass of class `Cᵏ` near the compact set
+`closure Ω` (`TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn`).
 
 ## The estimate
 
@@ -121,17 +117,12 @@ there is a constant `C`, depending on `k`, `V`, `Ω` and the coefficients, with
 * `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn`: for
   `C^{k+2}` coefficients with bounded derivatives, `u ∈ H^{k+2}` and data in `W^{k+1,2}`, each
   first derivative of a weak solution solves an equation with data in `W^{k,2}`.
-* `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_contDiffOn`: the same
-  for `C^{k+2}` coefficients on a neighbourhood of the compact set `closure Ω`.
-* `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
-  `W^{k,2}(Ω)` restricts to a weak solution on an open set between a compactly contained `V` and
-  `Ω`.
 * `TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn`: for `Cᵏ` drift
   and mass, `u ∈ H^{k+1}` and data in `W^{k,2}`, the forcing of the principal equation lies in
   `W^{k,2}`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`: interior
   `H^{k+2}` regularity for principal coefficients of class `C^{k+1}`, lower-order coefficients of
-  class `Cᵏ` and data in `W^{k,2}`.
+  class `Cᵏ` and data in `W^{k,2}`, as a case of coefficients with bounded weak derivatives.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL`: its constant-coefficient
   case.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDiffOn`: the
@@ -409,40 +400,6 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn
     (hu₁.mono fun x h i _ j _ ↦ h i j) (hu₂.mono fun x h i _ j _ ↦ h i j)] with x hx
   rw [hx]
 
-/-- **The derivative of a weak solution with `C^{k+2}` coefficients.** Let the entries of `a` be
-of class `C^{k+2}` on an open set `U`, let `Ω` have compact closure contained in `U`, let
-`F ∈ W^{k+1,2}(Ω)`, and let `u ∈ H^{k+2}(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω`,
-in the sense that `∫_Ω ⟨∇v, a ∇u⟩ = ∫_Ω F v` for every `v ∈ H¹₀(Ω)`. Then in every direction `e`
-the weak derivative `∂ₑu` lies in `H¹(Ω)` and is a weak solution of
-
-`-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = G` in `Ω`
-
-for some `G ∈ W^{k,2}(Ω)`. The differentiated equation
-(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`) has right-hand
-side `∂ₑF + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`, which lies in `W^{k,2}(Ω)` because multiplication
-by the first and second derivatives of `a`, which are `Cᵏ`, preserves it. This is the case of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn` in which the
-compactness of `closure Ω` bounds the derivatives of `a` on `Ω`.
-
-No ellipticity is needed, and no boundary condition is imposed on `u`. -/
-theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_contDiffOn
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {U : Set (EuclideanSpace ℝ ι)} (hU : IsOpen U)
-    (hΩ : IsCompact (closure (Omega : Set (EuclideanSpace ℝ ι))))
-    (hΩU : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ U) (k : ℕ)
-    (ha : ∀ i j, ContDiffOn ℝ (k + 2) (fun x => a x i j) U) {F : Wkp mu Omega 2 (k + 1)}
-    {u : W1p mu Omega 2} (hw : ∃ w : Wkp mu Omega 2 (k + 2), Wkp.value (k + 2) w = W1p.value u)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-      ∫ x in Omega, Wkp.value (k + 1) F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
-    (e : EuclideanSpace ℝ ι) :
-    ∃ (d : W1p mu Omega 2) (G : Wkp mu Omega 2 k),
-      HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value d) e ∧
-      ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
-        ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  -- The compactness of `closure Ω` bounds the derivatives of the entries on `Ω`.
-  exact exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn k
-    (fun i j => ContDiffOn.bddDerivOn_of_isCompact_closure (by exact_mod_cast ha i j)
-      hU.uniqueDiffOn Omega.isOpen hΩ hΩU) hw hu e
-
 /-! ### Moving differentiable lower-order terms to the right-hand side -/
 
 /-- **The forcing of the principal equation inherits the regularity of the solution.** Let the
@@ -453,8 +410,10 @@ contained in `U`, let the principal energy density of `a` be essentially bounded
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`.
 
 Then `u` is a weak solution of the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = G` in `Ω` with
-`G = F - ⟪b, ∇u⟫ - c u ∈ W^{k,2}(Ω)`: multiplication by the `Cᵏ` coefficients preserves
-`W^{k,2}(Ω)`, and `∇u` and `u` lie in it.
+`G = F - ⟪b, ∇u⟫ - c u ∈ W^{k,2}(Ω)`. The compactness of `closure Ω` bounds the derivatives of `b`
+and `c` on `Ω`, so this is the case of
+`TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top` for coefficients in
+`W^{k,∞}(Ω)`.
 
 No ellipticity is needed, and no boundary condition is imposed on `u`. -/
 theorem exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn
@@ -469,63 +428,14 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn
       ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
     ∃ G : Wkp mu Omega 2 k, ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  obtain ⟨w, hw⟩ := hw
-  set e := EuclideanSpace.basisFun ι ℝ
-  have hmΩ := Omega.isOpen.measurableSet
-  -- The drift is `⟪b, ∇u⟫ = ∑ᵢ ⟪b, eᵢ⟫ ∂ᵢu`, a sum of `Cᵏ` multiples of first derivatives.
-  choose D hD using fun i => Wkp.exists_hasWeakLineDerivOn_value k w (e i)
-  rw [hw] at hD
-  choose M hM using fun i => Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ hΩU k
-    (hb.inner ℝ (contDiffOn_const (c := e i))) (D i)
-  obtain ⟨N, hN⟩ := Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ hΩU
-    k hc (Wkp.lowerOrder k w)
-  refine ⟨F - ∑ i, M i - N, fun v => ?_⟩
-  rw [energyFormH1_principal_eq_setIntegral_sub ha
-    ((hb.continuousOn.mono hΩU).memLp_top_restrict_of_subset_isCompact hΩ hmΩ subset_closure)
-    ((hc.continuousOn.mono hΩU).memLp_top_restrict_of_subset_isCompact hΩ hmΩ subset_closure) hu v]
-  refine integral_congr_ae ?_
-  have hDi : ∀ᵐ x ∂mu.restrict Omega, ∀ i, Wkp.value k (D i) x = ⟪e i, W1p.gradient u x⟫_ℝ :=
-    Filter.eventually_all.2 fun i => by
-      filter_upwards [(hD i).ae_eq ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (e i))] with x hx
-      rw [hx, innerSL_apply_apply, real_inner_comm]
-  have hMi : ∀ᵐ x ∂mu.restrict Omega, ∀ i, Wkp.value k (M i) x = ⟪b x, e i⟫_ℝ *
-      Wkp.value k (D i) x := Filter.eventually_all.2 hM
-  have hval : Wkp.value k (Wkp.lowerOrder k w) = W1p.value u := by rw [← Wkp.value_succ, hw]
-  rw [Wkp.value_sub, Wkp.value_sub]
-  filter_upwards [Lp.coeFn_sub (Wkp.value k F - Wkp.value k (∑ i, M i)) (Wkp.value k N),
-    Lp.coeFn_sub (Wkp.value k F) (Wkp.value k (∑ i, M i)),
-    Wkp.value_finsetSum_ae k Finset.univ M, hDi, hMi, hN] with x h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₆, hval,
-    ← e.sum_inner_mul_inner (b x) (W1p.gradient u x)]
-  simp only [h₅, h₄]
+  -- On `Ω`, whose closure is a compact subset of `U`, the `Cᵏ` coefficients lie in `W^{k,∞}(Ω)`.
+  have hwkp : ∀ {f : EuclideanSpace ℝ ι → ℝ}, ContDiffOn ℝ k f U →
+      ∃ A : Wkp mu Omega ∞ k, (Wkp.value k A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] f :=
+    fun hf => Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k hU hf hΩ subset_closure hΩU
+  exact exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top ha k
+    (fun i => hwkp ((contDiffOn_piLp _).1 hb i)) (hwkp hc) hw hu
 
 /-! ### Interior `H^{k+2}` regularity -/
-
-/-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
-`Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
-the restriction of `u` solves the same equation with the restricted data. -/
-theorem exists_energyFormH1_restrictL_eq_setIntegral
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    {c : EuclideanSpace ℝ ι → ℝ} {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
-    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
-    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
-    ∃ (W : Opens (EuclideanSpace ℝ ι)) (hWΩ : W ≤ Omega),
-      closure (V : Set (EuclideanSpace ℝ ι)) ⊆ W ∧
-      closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega ∧
-      IsCompact (closure (W : Set (EuclideanSpace ℝ ι))) ∧
-      ∀ v : W1p0 mu W 2, energyFormH1 a b c (W1p.restrictL hWΩ u) (v : W1p mu W 2) =
-        ∫ x in W, Wkp.value k (Wkp.restrictL hWΩ k F) x * W1p.value (v : W1p mu W 2) x ∂mu := by
-  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
-    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
-  have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
-    SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
-  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
-  refine integral_congr_ae ?_
-  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
-  rw [hx]
 
 /-- **Interior `H^{k+2}` regularity for differentiable coefficients.** Let `a` be uniformly
 elliptic on `Ω`, with entries of class `C^{k+1}` on `Ω`, let the drift `b` and the mass `c` be of
@@ -539,7 +449,9 @@ compact and contained in `Ω`, the restriction of `u` is the value of an element
 `W^{k+2,2}(V)`.
 
 No regularity of `∂Ω`, sign of `c` or smallness of `b` is assumed, and the coefficients and
-their derivatives need not be bounded on `Ω`. -/
+their derivatives need not be bounded on `Ω`: on an open set between `V` and `Ω` with compact
+closure in `Ω` they lie in `W^{k+1,∞}` and `W^{k,∞}`, so this is a case of
+`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`. -/
 theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn [DecidableEq ι]
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
@@ -553,60 +465,17 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn [Decid
     (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
     ∃ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U =
       W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) := by
-  induction k generalizing Omega V b c u with
-  | zero =>
-    -- Interior `H²` regularity with bounded lower-order terms on an intermediate set `W`.
-    obtain ⟨W, hWΩ, hVW₀, hWΩ₀, hWc, huW⟩ := exists_energyFormH1_restrictL_eq_setIntegral hu hV hVΩ
-    have hmW := W.isOpen.measurableSet
-    obtain ⟨U, hU⟩ := (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
-      |>.exists_lowerOrder_eq_restrictL_of_locallyLipschitzOn
-      (locallyLipschitzOn_matrixBilinearForm_of_contDiffOn W.isOpen
-        fun i j => ((hdiff i j).mono (SetLike.coe_subset_coe.mpr hWΩ)).of_le (by simp))
-      (ContinuousOn.memLp_top_restrict_of_subset_isCompact (hb.continuousOn.mono hWΩ₀) hWc hmW
-        subset_closure)
-      (ContinuousOn.memLp_top_restrict_of_subset_isCompact (hc.continuousOn.mono hWΩ₀) hWc hmW
-        subset_closure)
-      huW hV hVW₀
-    exact ⟨U, by rw [Wkp.value_succ, Wkp.value_one, hU, W1p.restrictL_restrictL]⟩
-  | succ k ih =>
-    set e := EuclideanSpace.basisFun ι ℝ
-    obtain ⟨W, hWΩ, hVW₀, hWΩ₀, hWc, huW⟩ := exists_energyFormH1_restrictL_eq_setIntegral hu hV hVΩ
-    have hVW : V ≤ W := SetLike.coe_subset_coe.mp (subset_closure.trans hVW₀)
-    have hVΩ' : V ≤ Omega := hVW.trans hWΩ
-    -- By induction, `u ∈ H^{k+2}(W)`, so on `W` it solves the principal equation with data in
-    -- `W^{k+1,2}(W)`.
-    -- The coefficients are one order more regular than the induction hypothesis needs.
-    have hdiff' : ∀ i j, ContDiffOn ℝ (k + 1 + 1) (fun x => a x i j) Omega := fun i j => by
-      simpa only [Nat.cast_add, Nat.cast_one] using hdiff i j
-    have hb' : ContDiffOn ℝ (k + 1) b Omega := by simpa only [Nat.cast_add, Nat.cast_one] using hb
-    have hc' : ContDiffOn ℝ (k + 1) c Omega := by simpa only [Nat.cast_add, Nat.cast_one] using hc
-    obtain ⟨U₂, hU₂⟩ := ih ha (fun i j => (hdiff' i j).of_le le_self_add)
-      (hb'.of_le le_self_add) (hc'.of_le le_self_add) (F := Wkp.lowerOrder k F)
-      (fun v => by rw [hu v, Wkp.value_succ]) (V := W) hWc hWΩ₀
-    have haW : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict W) :=
-      memLp_energyIntegrand_of_continuousOn hWc
-        ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-          (hdiff i j).continuousOn).mono hWΩ₀) continuousOn_const continuousOn_const
-    obtain ⟨G, hG⟩ := exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn Omega.isOpen
-      haW hWc hWΩ₀ (k + 1) hb hc ⟨U₂, hU₂⟩ huW
-    -- Each `∂ₗu` solves a principal equation on `W` with data in `W^{k,2}(W)`, so by induction,
-    -- with no lower-order terms, it lies in `W^{k+2,2}(V)`.
-    have hderiv : ∀ l, ∃ Z : Wkp mu V 2 (k + 2), HasWeakLineDerivOn mu V
-        (W1p.value (W1p.restrictL hVΩ' u)) (Wkp.value (k + 2) Z) (e l) := fun l => by
-      obtain ⟨d, G', hd, hdG⟩ :=
-        exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_contDiffOn Omega.isOpen
-          hWc hWΩ₀ k (fun i j => by simpa only [add_assoc, one_add_one_eq_two] using hdiff' i j)
-          ⟨U₂, hU₂⟩ hG (e l)
-      obtain ⟨Z, hZ⟩ := ih (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
-        (fun i j => ((hdiff' i j).mono (SetLike.coe_subset_coe.mpr hWΩ)).of_le le_self_add)
-        contDiffOn_const contDiffOn_const hdG hV hVW₀
-      refine ⟨Z, ((hd.mono hVW).congr_ae ?_).congr_ae_deriv ?_⟩
-      · exact ((W1p.value_restrictL_ae hWΩ u).filter_mono
-          (ae_mono (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hVW)))).trans
-          (W1p.value_restrictL_ae hVΩ' u).symm
-      · rw [hZ]
-        exact (W1p.value_restrictL_ae hVW d).symm
-    exact Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn e _ (k + 2) hderiv
+  -- On an intermediate `W` with compact closure in `Ω`, the `C^{k+1}` and `Cᵏ` coefficients lie
+  -- in `W^{k+1,∞}(W)` and `W^{k,∞}(W)`.
+  obtain ⟨W, hWΩ, hVW₀, hWΩ₀, hWc, huW⟩ := exists_energyFormH1_restrictL_eq_setIntegral hu hV hVΩ
+  have hwkp : ∀ {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}, ContDiffOn ℝ m f Omega →
+      ∃ A : Wkp mu W ∞ m, (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict W] f :=
+    fun hf => Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact _ Omega.isOpen hf hWc
+      subset_closure hWΩ₀
+  obtain ⟨U, hU⟩ := (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
+    |>.exists_value_eq_value_restrictL_of_wkp_top k (fun i j => hwkp (by exact_mod_cast hdiff i j))
+      (fun i => hwkp ((contDiffOn_piLp _).1 hb i)) (hwkp hc) huW hV hVW₀
+  exact ⟨U, by rw [hU, W1p.restrictL_restrictL]⟩
 
 /-- **Interior `H^{k+2}` regularity for a constant principal coefficient.** Let `A` be a
 constant, uniformly elliptic matrix, let the drift `b` and the mass `c` be of class `Cᵏ` on `Ω`,
