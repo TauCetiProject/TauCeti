@@ -203,7 +203,7 @@ theorem integrable_laplacian_of_integrable_of_le {f g : E → ℝ} (hf : ContDif
 /-- The Laplacian of an integrable `C²` function has integral zero. No decay of its first
 derivatives at infinity is required: against the dilated cutoffs `χ_R`, both derivatives move to
 the cutoff, whose Laplacian is `O(R⁻²)`. -/
-theorem integral_laplacian_eq_zero_of_integrable {f : E → ℝ} (hf : ContDiff ℝ 2 f)
+theorem integral_laplacian_eq_zero_of_integrable (hf : ContDiff ℝ 2 f)
     (hfi : Integrable f μ) : ∫ x, Δ f x ∂μ = 0 := by
   by_cases hΔ : Integrable (Δ f) μ
   swap
@@ -211,26 +211,26 @@ theorem integral_laplacian_eq_zero_of_integrable {f : E → ℝ} (hf : ContDiff 
   obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
   choose χ hχ hχc hχ1 _ _ hΔχ hχr using fun n : ℕ ↦ hC (n + 1) (by positivity)
   -- `∫ χₙ Δf → ∫ Δf` by dominated convergence, since `χₙ = 1` on the ball of radius `n + 1`.
-  have h₁ : Tendsto (fun n ↦ ∫ x, χ n x * Δ f x ∂μ) atTop (𝓝 (∫ x, Δ f x ∂μ)) := by
+  have h₁ : Tendsto (fun n ↦ ∫ x, χ n x • Δ f x ∂μ) atTop (𝓝 (∫ x, Δ f x ∂μ)) := by
     refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖Δ f x‖)
-      (fun n ↦ (hχ n).continuous.aestronglyMeasurable.mul hΔ.aestronglyMeasurable) hΔ.norm
+      (fun n ↦ (hχ n).continuous.aestronglyMeasurable.smul hΔ.aestronglyMeasurable) hΔ.norm
       (fun n ↦ ae_of_all _ fun x ↦ ?_) (ae_of_all _ fun x ↦ ?_)
-    · rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (hχr n x).1]
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hχr n x).1]
       exact mul_le_of_le_one_left (norm_nonneg _) (hχr n x).2
     · obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
       refine tendsto_const_nhds.congr' ((eventually_ge_atTop N).mono fun n hn ↦ ?_)
       have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
-      simp only [(hχ1 n x (by linarith)).self_of_nhds, one_mul]
+      simp only [(hχ1 n x (by linarith)).self_of_nhds, one_smul]
   -- By Green's identity `∫ χₙ Δf = ∫ Δχₙ f`, which is at most `C / (n + 1)² ∫ ‖f‖`.
-  have h₂ : Tendsto (fun n ↦ ∫ x, χ n x * Δ f x ∂μ) atTop (𝓝 0) := by
-    have hgreen (n : ℕ) : ∫ x, χ n x * Δ f x ∂μ = ∫ x, Δ (χ n) x * f x ∂μ := by
+  have h₂ : Tendsto (fun n ↦ ∫ x, χ n x • Δ f x ∂μ) atTop (𝓝 0) := by
+    have hgreen (n : ℕ) : ∫ x, χ n x • Δ f x ∂μ = ∫ x, Δ (χ n) x • f x ∂μ := by
       let φ : TestFunction (⊤ : TopologicalSpace.Opens E) ℝ ⊤ :=
         ⟨χ n, (hχ n).of_le (by simp), hχc n, Set.subset_univ _⟩
       exact (hf.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian φ).symm
-    have hle (n : ℕ) : ‖∫ x, χ n x * Δ f x ∂μ‖ ≤ C * (∫ x, ‖f x‖ ∂μ) / ((n : ℝ) + 1) ^ 2 := by
+    have hle (n : ℕ) : ‖∫ x, χ n x • Δ f x ∂μ‖ ≤ C * (∫ x, ‖f x‖ ∂μ) / ((n : ℝ) + 1) ^ 2 := by
       rw [hgreen, mul_div_right_comm, ← integral_const_mul]
       refine norm_integral_le_of_norm_le (hfi.norm.const_mul _) (ae_of_all _ fun x ↦ ?_)
-      rw [norm_mul]
+      rw [norm_smul]
       exact mul_le_mul_of_nonneg_right (hΔχ n x) (norm_nonneg _)
     refine squeeze_zero_norm hle (tendsto_const_nhds.div_atTop ?_)
     exact (tendsto_pow_atTop two_ne_zero).comp

@@ -60,8 +60,9 @@ clusters of zeros that collide, separate or move off to infinity. The cross term
   `∫ |y|⁴ ≤ (∫ |y|²) (∫ (|∇b|² + |∇_a ψ|²))`
   (`TauCeti.Vortex.integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity`), with no
   bound on the connection coefficients.
-* **Cauchy–Schwarz.** The cross term is at most `|y|² (|∇₁ α| + |∇₂ α|) / 2`, whose integral is at
-  most `√(4π m)` times `‖y‖₄²`.
+* **Cauchy–Schwarz.** The cross term is at most `|∇₁ α| |y|²`
+  (`TauCeti.Vortex.neg_mul_norm_sq_le_gaugeFixedPotential`), whose integral is at most `√(2π m)`
+  times `‖y‖₄²`.
 
 Multiplying the variation by a weight `w` with `|dw| ≤ |c| w` gives the weighted form
 `∫ G(w y) ≤ 4 ∫ w² |L_x y|² + (4 c² + 1/4 + 2π m) ∫ w² |y|²`, where `G` is the covariant gradient
@@ -80,9 +81,8 @@ These are estimates for compactly supported classical test fields.
 
 All in the namespace `TauCeti.Vortex`:
 
-* `integral_norm_covariantDerivative_sq_add_eq`: the kinetic energy of a vortex with `|α| → 1`.
-* `integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_inv_pow`: it is at
-  most `2π m` in degree `m`.
+* `integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_inv_pow`: the kinetic
+  energy of a vortex is at most `2π m` in degree `m`.
 * `integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity`: Ladyzhenskaya's inequality
   with the covariant gradient.
 * `integral_gaugeFixedGradientDensity_le_of_tendsto_sectionValue_mul_inv_pow`: the Gårding
@@ -116,55 +116,6 @@ variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
 
 /-! ### The kinetic energy of a vortex -/
 
-/-- **The kinetic energy of a plane vortex.** For a `C²` vortex on the whole plane with
-`|α| → 1` at infinity, `∫ (|∇₁ α|² + |∇₂ α|²) = ∫ (1 - |α|²) |α|² / 8`, where `∇ = d + a` is the
-covariant derivative of the section `α`. -/
-theorem integral_norm_covariantDerivative_sq_add_eq (hx : ContDiff ℝ 2 x)
-    (hsol : ∀ z, equation x z = 0)
-    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
-    ∫ z, (‖covariantDerivative x z 1‖ ^ 2 + ‖covariantDerivative x z I‖ ^ 2) =
-      ∫ z, (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) / 8 := by
-  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
-  set s : ℂ → ℝ := fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)
-  have hs : ContDiff ℝ 2 s := contDiff_normSq (hxi 2) (hxi 3)
-  have hs1 (z : ℂ) : s z ≤ 1 := normSq_le_one_of_tendsto (hxi 2) (hxi 3) hsol hlim z
-  have hsi : Integrable (fun z ↦ 1 - s z) :=
-    integrable_one_sub_normSq volume (hxi 2) (hxi 3) hsol hlim
-  have hK := integrable_covariantDerivative_norm_sq volume ((hxi 0).differentiable (by simp))
-    ((hxi 1).differentiable (by simp)) (hxi 2) (hxi 3) hsol hlim
-  -- The covariant Bochner identity `Δ s = 2 K - (1 - s) s / 4`.
-  have hid (z : ℂ) := laplacian_normSq_of_equation_eq_zero
-    (((hxi 0).differentiable (by simp)) z) (((hxi 1).differentiable (by simp)) z)
-    (hxi 2).contDiffAt (hxi 3).contDiffAt (Eventually.of_forall hsol)
-  have hprod : Integrable (fun z ↦ (1 - s z) * s z / 8) := by
-    refine (hsi.div_const 8).mono' ((continuous_const.sub hs.continuous).mul
-      hs.continuous |>.div_const 8 |>.aestronglyMeasurable) (ae_of_all _ fun z ↦ ?_)
-    have h₀ : 0 ≤ s z := by positivity
-    have h₁ := hs1 z
-    rw [Real.norm_eq_abs, abs_of_nonneg (by nlinarith [h₀, h₁])]
-    nlinarith [h₀, h₁]
-  have hsub (z : ℂ) : Δ (fun w ↦ s w - 1) z = Δ s z := by
-    rw [← Pi.sub_def, hs.contDiffAt.laplacian_sub contDiffAt_const,
-      InnerProductSpace.laplacian_const, Pi.zero_apply, sub_zero]
-  have hΔ : Integrable (Δ s) :=
-    ((hK.const_mul 2).sub (hprod.const_mul 2)).congr (ae_of_all _ fun z ↦ by
-      simp only [Pi.sub_apply, s] at hid ⊢
-      rw [hid z]
-      ring)
-  -- The Laplacian integrates to zero.
-  have h0 : ∫ z, Δ s z = 0 := by
-    have := integral_laplacian_eq_zero_of_integrable (μ := volume) (hs.sub contDiff_const)
-      (by simpa only [Pi.neg_def, neg_sub] using hsi.neg)
-    simpa only [hsub] using this
-  calc ∫ z, (‖covariantDerivative x z 1‖ ^ 2 + ‖covariantDerivative x z I‖ ^ 2)
-      = ∫ z, (Δ s z / 2 + (1 - s z) * s z / 8) := by
-        congr 1 with z
-        simp only [s] at hid ⊢
-        rw [hid z]
-        ring
-    _ = ∫ z, (1 - s z) * s z / 8 := by
-        rw [integral_add (hΔ.div_const 2) hprod, integral_div, h0, zero_div, zero_add]
-
 /-- **The kinetic energy of a framed plane vortex is at most `2π m`.** A `C²` vortex with the
 degree-`m` end framing has `∫ (|∇₁ α|² + |∇₂ α|²) ≤ 2π m`, independently of the position of its
 zeros. -/
@@ -177,7 +128,7 @@ theorem integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_
   set s : ℂ → ℝ := fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)
   have hsi : Integrable (fun z ↦ 1 - s z) :=
     integrable_one_sub_normSq volume (hxi 2) (hxi 3) hsol hlim
-  rw [integral_norm_covariantDerivative_sq_add_eq hx hsol hlim]
+  rw [integral_norm_covariantDerivative_sq_add_eq volume hx hsol hlim]
   calc ∫ z, (1 - s z) * s z / 8
       ≤ ∫ z, (1 - s z) / 8 := by
         refine integral_mono_of_nonneg (ae_of_all _ fun z ↦ ?_) (hsi.div_const 8)
@@ -198,6 +149,18 @@ theorem integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_
         ring
 
 /-! ### Ladyzhenskaya's inequality with the covariant gradient -/
+
+/-- The regularized modulus `√(t² + ε²) - ε` of `t ≥ 0` lies between `0` and `t`. -/
+private theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) :
+    √(t ^ 2 + ε ^ 2) - ε ∈ Set.Icc 0 t :=
+  ⟨sub_nonneg.2 (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg t])),
+    sub_le_iff_le_add.2 (Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [mul_nonneg ht hε]⟩)⟩
+
+/-- A positive power of the norm of a continuous compactly supported field is integrable. -/
+private theorem integrable_norm_pow_of_hasCompactSupport (hy : Continuous y)
+    (hyc : HasCompactSupport y) {n : ℕ} (hn : n ≠ 0) : Integrable fun z ↦ ‖y z‖ ^ n :=
+  Continuous.integrable_of_hasCompactSupport (f := fun z ↦ ‖y z‖ ^ n) (hy.norm.pow n)
+    (hyc.comp_left (g := fun v ↦ ‖v‖ ^ n) (by simp [hn]))
 
 /-- **Kato's inequality** for the regularized modulus `√(|y|² + ε²)` of a variation: its
 gradient is at most the covariant gradient of `y`, since the connection of `x` rotates the
@@ -235,10 +198,8 @@ private theorem norm_fderiv_sqrt_sq_le_gaugeFixedGradientDensity (x : ℂ → Eu
     nlinarith
   have h₁ := hdir 1 (x z 0)
   have hI := hdir I (x z 1)
-  have hgrad : ‖fderiv ℝ (fun w ↦ √(‖y w‖ ^ 2 + ε ^ 2) - ε) z‖ =
-      ‖∇ (fun w ↦ √(‖y w‖ ^ 2 + ε ^ 2) - ε) z‖ := by
-    simp [gradient]
-  rw [hgrad, norm_gradient_sq_eq_fderiv_one_sq_add_fderiv_I_sq, gaugeFixedGradientDensity_def]
+  rw [← norm_gradient_eq_norm_fderiv, norm_gradient_sq_eq_fderiv_one_sq_add_fderiv_I_sq,
+    gaugeFixedGradientDensity_def]
   linarith
 
 /-- The `ε`-regularized form of
@@ -254,16 +215,11 @@ private theorem integral_sqrt_sq_sub_pow_four_le (hx : Continuous x) (hy : ContD
   have hhc : HasCompactSupport h := hyc.mono fun w hw hzero ↦ hw (by
     simp [h, hzero, Real.sqrt_sq hε.le])
   -- `0 ≤ h ≤ |y|`.
-  have hh0 (w : ℂ) : 0 ≤ h w := by
-    simp only [h, sub_nonneg]
-    exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg ‖y w‖])
-  have hhy (w : ℂ) : h w ≤ ‖y w‖ := by
-    simp only [h, sub_le_iff_le_add]
-    exact Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [norm_nonneg (y w)]⟩
+  have hh0 (w : ℂ) : 0 ≤ h w := (sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).1
+  have hhy (w : ℂ) : h w ≤ ‖y w‖ := (sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).2
   have hL := integral_norm_pow_four_le_of_finrank_eq_two Complex.finrank_real_complex hhc hh
   have hy2 : Integrable (fun w ↦ ‖y w‖ ^ 2) :=
-    Continuous.integrable_of_hasCompactSupport (f := fun w ↦ ‖y w‖ ^ 2)
-      (hy.continuous.norm.pow 2) (hyc.comp_left (g := fun v ↦ ‖v‖ ^ 2) (by simp))
+    hy.continuous.integrable_norm_sq_of_hasCompactSupport hyc
   have hh2 : ∫ w, ‖h w‖ ^ 2 ≤ ∫ w, ‖y w‖ ^ 2 :=
     integral_mono_of_nonneg (ae_of_all _ fun w ↦ sq_nonneg _) hy2 (ae_of_all _ fun w ↦ by
       dsimp only
@@ -293,19 +249,14 @@ theorem integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity (hx : C
   set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
   have hε (n : ℕ) : 0 < ε n := by positivity
   have hε0 : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  have hy4 : Integrable (fun w ↦ ‖y w‖ ^ 4) :=
-    Continuous.integrable_of_hasCompactSupport (f := fun w ↦ ‖y w‖ ^ 4)
-      (hy.continuous.norm.pow 4) (hyc.comp_left (g := fun v ↦ ‖v‖ ^ 4) (by simp))
+  have hy4 := integrable_norm_pow_of_hasCompactSupport hy.continuous hyc four_ne_zero
   have hlim : Tendsto (fun n ↦ ∫ w, (√(‖y w‖ ^ 2 + ε n ^ 2) - ε n) ^ 4) atTop
       (𝓝 (∫ w, ‖y w‖ ^ 4)) := by
     refine tendsto_integral_of_dominated_convergence (fun w ↦ ‖y w‖ ^ 4) (fun n ↦ ?_) hy4
       (fun n ↦ ae_of_all _ fun w ↦ ?_) (ae_of_all _ fun w ↦ ?_)
     · exact (((((hy.continuous.norm.pow 2).add continuous_const).sqrt).sub
         continuous_const).pow 4).aestronglyMeasurable
-    · have h0 : 0 ≤ √(‖y w‖ ^ 2 + ε n ^ 2) - ε n :=
-        sub_nonneg.2 (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg ‖y w‖]))
-      have h1 : √(‖y w‖ ^ 2 + ε n ^ 2) - ε n ≤ ‖y w‖ := sub_le_iff_le_add.2
-        (Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [norm_nonneg (y w), (hε n).le]⟩)
+    · obtain ⟨h0, h1⟩ := sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) (hε n).le
       rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 4)]
       exact pow_le_pow_left₀ h0 h1 4
     · have hc : Continuous fun t : ℝ ↦ (√(‖y w‖ ^ 2 + t ^ 2) - t) ^ 4 := by fun_prop
@@ -315,94 +266,50 @@ theorem integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity (hx : C
 
 /-! ### The Gårding inequality uniformly over the moduli space -/
 
-/-- At a point where the vortex equation holds, the potential of `L_x* L_x` is at least
-`-(1 / 8 + (|∇₁ α| + |∇₂ α|) / 2) |v|²`. -/
-private theorem neg_mul_norm_sq_le_gaugeFixedPotential {z : ℂ} (hsol : equation x z = 0)
-    (v : EuclideanSpace ℝ (Fin 4)) :
-    -(1 / 8 + (‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖) / 2) * ‖v‖ ^ 2 ≤
-      gaugeFixedPotential x z v := by
-  have hcurv := curvature_eq_of_equation_eq_zero hsol
-  rw [← curvature_apply] at hcurv
-  have hv : ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 + v 2 ^ 2 + v 3 ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_four]
-  set P : ℝ := ‖(v 0 : ℂ) + v 1 * I‖
-  set Q : ℝ := ‖(v 2 : ℂ) - v 3 * I‖
-  have hP : P ^ 2 = v 0 ^ 2 + v 1 ^ 2 := by
-    simp only [P, Complex.sq_norm, Complex.normSq_add_mul_I]
-  have hQ : Q ^ 2 = v 2 ^ 2 + v 3 ^ 2 := by
-    simp only [Q, Complex.sq_norm, Complex.normSq_apply]
-    simp
-    ring
-  -- The cross term is at most `P Q (|∇₁ α| + |∇₂ α|)`.
-  have hc : ‖covariantDerivative x z 1 - I * covariantDerivative x z I‖ ≤
-      ‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖ := by
-    refine (norm_sub_le _ _).trans_eq ?_
-    rw [norm_mul, Complex.norm_I, one_mul]
-  have him : -(P * Q * (‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖)) ≤
-      (((v 0 : ℂ) + v 1 * I) * ((v 2 : ℂ) - v 3 * I) *
-        (covariantDerivative x z 1 - I * covariantDerivative x z I)).im := by
-    refine neg_le_of_abs_le ((Complex.abs_im_le_norm _).trans ?_)
-    rw [norm_mul, norm_mul]
-    exact mul_le_mul_of_nonneg_left hc (by positivity)
-  have hPQ : P * Q ≤ ‖v‖ ^ 2 / 2 := by nlinarith [sq_nonneg (P - Q)]
-  have hs : 0 ≤ x z 2 ^ 2 + x z 3 ^ 2 := by positivity
-  have hn : 0 ≤ ‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖ := by positivity
-  rw [gaugeFixedPotential_def, hcurv]
-  nlinarith [mul_le_mul_of_nonneg_right hPQ hn, mul_nonneg hs (sq_nonneg ‖v‖),
-    sq_nonneg (v 2), sq_nonneg (v 3), sq_nonneg (v 0), sq_nonneg (v 1)]
-
 /-- The cross term of the potential in `L²`: at a `C²` vortex with the degree-`m` end framing,
 every compactly supported `C²` variation `y` satisfies
-`∫ (|∇₁ α| + |∇₂ α|) |y|² ≤ 2π m ∫ |y|² + (1 / 2) ∫ G(y)`, by Cauchy–Schwarz, the kinetic energy
-bound and Ladyzhenskaya's inequality with the covariant gradient. -/
+`∫ |∇₁ α| |y|² ≤ π m ∫ |y|² + (1 / 2) ∫ G(y)`, by Cauchy–Schwarz, the kinetic energy bound and
+Ladyzhenskaya's inequality with the covariant gradient. -/
 private theorem integral_mul_norm_sq_le_of_tendsto_sectionValue_mul_inv_pow
     (hx : ContDiff ℝ 2 x) (hsol : ∀ z, equation x z = 0) {m : ℕ}
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     (hy : ContDiff ℝ 2 y) (hyc : HasCompactSupport y) :
-    ∫ z, (‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖) * ‖y z‖ ^ 2 ≤
-      2 * π * m * (∫ z, ‖y z‖ ^ 2) + (∫ z, gaugeFixedGradientDensity x y z) / 2 := by
+    ∫ z, ‖covariantDerivative x z 1‖ * ‖y z‖ ^ 2 ≤
+      π * m * (∫ z, ‖y z‖ ^ 2) + (∫ z, gaugeFixedGradientDensity x y z) / 2 := by
   have hx₁ : ContDiff ℝ 1 x := hx.of_le (by norm_num)
-  set k : ℂ → ℝ := fun z ↦ ‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖
-  have hkc : Continuous k :=
-    (continuous_covariantDerivative hx₁ 1).norm.add (continuous_covariantDerivative hx₁ I).norm
+  set k : ℂ → ℝ := fun z ↦ ‖covariantDerivative x z 1‖
+  have hkc : Continuous k := (continuous_covariantDerivative hx₁ 1).norm
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   have hK := integrable_covariantDerivative_norm_sq volume ((hxi 0).differentiable (by simp))
     ((hxi 1).differentiable (by simp)) (hxi 2) (hxi 3) hsol
     (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe)
-  have hk2 (z : ℂ) : k z ^ 2 ≤ 2 * (‖covariantDerivative x z 1‖ ^ 2 +
-      ‖covariantDerivative x z I‖ ^ 2) := by
-    nlinarith [sq_nonneg (‖covariantDerivative x z 1‖ - ‖covariantDerivative x z I‖)]
+  have hk2 (z : ℂ) : k z ^ 2 ≤ ‖covariantDerivative x z 1‖ ^ 2 +
+      ‖covariantDerivative x z I‖ ^ 2 := le_add_of_nonneg_right (sq_nonneg _)
   have hk2i : Integrable fun z ↦ k z ^ 2 :=
-    (hK.const_mul 2).mono' (hkc.pow 2).aestronglyMeasurable (ae_of_all _ fun z ↦ by
+    hK.mono' (hkc.pow 2).aestronglyMeasurable (ae_of_all _ fun z ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       exact hk2 z)
-  -- `∫ k² ≤ 4π m` by the kinetic energy bound.
-  have hk2int : ∫ z, k z ^ 2 ≤ 4 * π * m := by
-    calc ∫ z, k z ^ 2 ≤ ∫ z, 2 * (‖covariantDerivative x z 1‖ ^ 2 +
-          ‖covariantDerivative x z I‖ ^ 2) := integral_mono hk2i (hK.const_mul 2) hk2
-      _ ≤ 2 * (2 * π * m) := by
-          rw [integral_const_mul]
-          gcongr
-          exact integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_inv_pow hx
-            hsol hframe
-      _ = 4 * π * m := by ring
+  -- `∫ k² ≤ 2π m` by the kinetic energy bound.
+  have hk2int : ∫ z, k z ^ 2 ≤ 2 * π * m := (integral_mono hk2i hK hk2).trans
+    (integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_inv_pow hx hsol hframe)
   set A := ∫ z, ‖y z‖ ^ 2
   set B := ∫ z, gaugeFixedGradientDensity x y z
   set J := ∫ z, k z * ‖y z‖ ^ 2
   have hB : 0 ≤ B := integral_nonneg fun z ↦ gaugeFixedGradientDensity_nonneg x y z
-  -- `J² ≤ (∫ k²) (∫ |y|⁴) ≤ 4π m A B`, by Cauchy–Schwarz and Ladyzhenskaya.
-  have hJ2 : J ^ 2 ≤ 4 * π * m * (A * B) := by
+  -- `J² ≤ (∫ k²) (∫ |y|⁴) ≤ 2π m A B`, by Cauchy–Schwarz and Ladyzhenskaya.
+  have hJ2 : J ^ 2 ≤ 2 * π * m * (A * B) := by
+    have hy4 := integrable_norm_pow_of_hasCompactSupport hy.continuous hyc four_ne_zero
     have hcs := sq_integral_mul_le_integral_sq_mul_integral_sq
       ((memLp_two_iff_integrable_sq hkc.aestronglyMeasurable).2 hk2i)
-      (Continuous.memLp_of_hasCompactSupport (f := fun z ↦ ‖y z‖ ^ 2)
-        (hy.continuous.norm.pow 2) (hyc.comp_left (g := fun v ↦ ‖v‖ ^ 2) (by simp)))
+      ((memLp_two_iff_integrable_sq (f := fun z ↦ ‖y z‖ ^ 2)
+        (hy.continuous.norm.pow 2).aestronglyMeasurable).2 (by simpa only [← pow_mul] using hy4))
     have h4 : ∫ z, (‖y z‖ ^ 2) ^ 2 ≤ A * B := by
       simpa only [← pow_mul] using integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity
         hx.continuous (hy.of_le (by norm_num)) hyc
     exact hcs.trans (mul_le_mul hk2int h4 (integral_nonneg fun z ↦ by positivity)
       (by positivity))
   refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) (hJ2.trans ?_)
-  nlinarith [sq_nonneg (2 * π * m * A - B / 2)]
+  nlinarith [sq_nonneg (π * m * A - B / 2)]
 
 /-- **The Gårding inequality at a framed plane vortex, uniformly over the moduli space.** Every
 `C²` vortex `x` with the degree-`m` end framing and every compactly supported `C²` variation `y`
@@ -419,34 +326,32 @@ theorem integral_gaugeFixedGradientDensity_le_of_tendsto_sectionValue_mul_inv_po
     ∫ z, gaugeFixedGradientDensity x y z ≤
       2 * (∫ z, ‖gaugeFixedOperator x y z‖ ^ 2) + (1 / 4 + 2 * π * m) * ∫ z, ‖y z‖ ^ 2 := by
   have hx₁ : ContDiff ℝ 1 x := hx.of_le (by norm_num)
-  set k : ℂ → ℝ := fun z ↦ ‖covariantDerivative x z 1‖ + ‖covariantDerivative x z I‖
-  have hkc : Continuous k :=
-    (continuous_covariantDerivative hx₁ 1).norm.add (continuous_covariantDerivative hx₁ I).norm
+  set k : ℂ → ℝ := fun z ↦ ‖covariantDerivative x z 1‖
+  have hkc : Continuous k := (continuous_covariantDerivative hx₁ 1).norm
   have hy2 : Integrable fun z ↦ ‖y z‖ ^ 2 :=
-    Continuous.integrable_of_hasCompactSupport (f := fun z ↦ ‖y z‖ ^ 2)
-      (hy.continuous.norm.pow 2) (hyc.comp_left (g := fun v ↦ ‖v‖ ^ 2) (by simp))
+    hy.continuous.integrable_norm_sq_of_hasCompactSupport hyc
   have hky : Integrable fun z ↦ k z * ‖y z‖ ^ 2 :=
     (hkc.mul (hy.continuous.norm.pow 2)).integrable_of_hasCompactSupport
       (hyc.mono fun z hz hzero ↦ hz (by simp [hzero]))
   set A := ∫ z, ‖y z‖ ^ 2
   set B := ∫ z, gaugeFixedGradientDensity x y z
   set J := ∫ z, k z * ‖y z‖ ^ 2
-  have hB : 0 ≤ B := integral_nonneg fun z ↦ gaugeFixedGradientDensity_nonneg x y z
-  have hJ : J ≤ 2 * π * m * A + B / 2 :=
+  have hJ : J ≤ π * m * A + B / 2 :=
     integral_mul_norm_sq_le_of_tendsto_sectionValue_mul_inv_pow hx hsol hframe hy hyc
-  -- The Weitzenböck formula, with the potential at least `-(1 / 8 + k / 2) |y|²`.
+  -- The Weitzenböck formula, with the potential at least `-(1 / 8 + k) |y|²`.
   have hW : ∫ z, ‖gaugeFixedOperator x y z‖ ^ 2 = B + ∫ z, gaugeFixedPotential x z (y z) :=
     integral_norm_sq_gaugeFixedOperator (μ := volume) hx₁ hy hyc
-  have hlow : -(A / 8) - J / 2 ≤ ∫ z, gaugeFixedPotential x z (y z) := by
-    have hle : ∫ z, (-(1 / 8 + k z / 2) * ‖y z‖ ^ 2) ≤ ∫ z, gaugeFixedPotential x z (y z) :=
-      integral_mono ((hy2.const_mul (-(1 / 8))).sub (hky.div_const 2) |>.congr
+  have hlow : -(A / 8) - J ≤ ∫ z, gaugeFixedPotential x z (y z) := by
+    have hle : ∫ z, (-(1 / 8 + k z) * ‖y z‖ ^ 2) ≤ ∫ z, gaugeFixedPotential x z (y z) :=
+      integral_mono ((hy2.const_mul (-(1 / 8))).sub hky |>.congr
         (ae_of_all _ fun z ↦ by simp only [Pi.sub_apply]; ring))
         (integrable_gaugeFixedPotential (μ := volume) hx₁ hy.continuous hyc)
-        fun z ↦ neg_mul_norm_sq_le_gaugeFixedPotential (hsol z) _
-    have heq : ∫ z, (-(1 / 8 + k z / 2) * ‖y z‖ ^ 2) = -(A / 8) - J / 2 := by
-      rw [show (fun z ↦ -(1 / 8 + k z / 2) * ‖y z‖ ^ 2) =
-          fun z ↦ -(1 / 8) * ‖y z‖ ^ 2 - (k z * ‖y z‖ ^ 2) / 2 from funext fun z ↦ by ring,
-        integral_sub (hy2.const_mul _) (hky.div_const 2), integral_const_mul, integral_div]
+        fun z ↦ neg_mul_norm_sq_le_gaugeFixedPotential (hx₁.differentiable one_ne_zero z)
+          fun _ ↦ hsol z
+    have heq : ∫ z, (-(1 / 8 + k z) * ‖y z‖ ^ 2) = -(A / 8) - J := by
+      rw [show (fun z ↦ -(1 / 8 + k z) * ‖y z‖ ^ 2) =
+          fun z ↦ -(1 / 8) * ‖y z‖ ^ 2 - k z * ‖y z‖ ^ 2 from funext fun z ↦ by ring,
+        integral_sub (hy2.const_mul _) hky, integral_const_mul]
       ring
     linarith
   nlinarith
