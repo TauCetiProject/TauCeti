@@ -34,9 +34,9 @@ these statements on examples.
   the inclusion of path spaces in degree zero contains a copy of `ℤ`, so it is not injective. A
   form of Proposition 5.11 for unspecified coefficients would be false.
 * **Lemma 3.41 on `S²` and `S³`.** `Ω²S²` is not path connected, since `π₂(S²) ≅ ℤ`, so `S²` is not
-  aspherical. `Ω²S³` is path connected, but the kernel of the inclusion of path spaces in degree
-  one is a copy of `π₃(S³) ≅ ℤ`, which is not killed by `2`: this is the third case of
-  Proposition 5.11 for `d = 2`.
+  aspherical. `Ω²S³` is path connected, but `π₃(S³) ≅ ℤ` is annihilated by no power of `2`, so
+  by the third case of Proposition 5.11 for `d = 2` some class in the kernel of the inclusion of
+  path spaces is not killed by `2`.
 * **Path-connectedness is needed in Lemma 3.41.** For the two-point space `Bool`, every path is
   constant, so `Ω²Bool` is a point and has the homology of a point, and the inclusion of path
   spaces is injective on homology. But `Bool` is not path connected, hence not aspherical. So
@@ -144,8 +144,8 @@ example : PathConnectedSpace (Ω (Ω (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
 
 /-- **On `S³` the kernel of the inclusion of path spaces is not `2`-torsion**: some integral
 homology class of `P_{⋆→S³} 𝓛₀S³` killed by the inclusion into `P_{⋆→𝓛₀S³} 𝓛₀S³` is not killed by
-`2`. The homotopy groups of `S³` detect the degree `2`: `π₃(S³) ≅ ℤ` is the first nontrivial higher
-homotopy group, and the square of its generator is not trivial. -/
+`2`. The homotopy groups of `S³` detect the degree `2` through the third case of Proposition 5.11:
+`π₃(S³) ≅ ℤ` is annihilated by no power `2 ^ m`, since no such power of its generator is trivial. -/
 example : ∃ i, ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).obj
       (TopCat.of (BasedConstContractibleMoorePaths (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x)),
     (((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (ModuleCat.of ℤ ℤ)).map
@@ -153,10 +153,9 @@ example : ∃ i, ∃ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj (M
           (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x))).hom z = 0 ∧ (2 : ℤ) • z ≠ 0 := by
   let e := homotopyGroupSphereAddEquivOfFinrankEq (n := 1) (finrank_euclideanSpace_fin (n := 4)) x
   have hd : HomotopyGroupsDetectDegree (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x 2 :=
-    .of_zpow_ne_one (k := 0) (fun j hj ↦ absurd hj (Nat.not_lt_zero j))
-      (Additive.toMul (e.symm 1)) fun h ↦ by
-        have h' := congrArg (fun a ↦ e (Additive.ofMul a)) h
-        simp at h'
+    .of_forall_exists_zpow_pow_ne_one (ℓ := 0) fun m _ ↦ ⟨Additive.toMul (e.symm 1), fun h ↦ by
+      have h' := congrArg (fun a ↦ e (Additive.ofMul a)) h
+      simp at h'⟩
   exact hd.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
 
 end ThreeSphere
