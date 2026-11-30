@@ -541,7 +541,6 @@ theorem dualBasis_equivFun (b : Basis κ ℤ N) (x : StrongDual ℝ V) (j : κ) 
 
 /-- The dual basis of `b` takes the value `1` on the matching lattice vector and `0` on the
 others. -/
-@[simp]
 theorem dualBasis_apply_apply [DecidableEq κ] (b : Basis κ ℤ N) (j k : κ) :
     h.dualBasis b j (i (b k)) = if k = j then 1 else 0 := by
   rw [← h.dualBasis_repr, Basis.repr_self, Finsupp.single_apply]
@@ -636,13 +635,10 @@ theorem isZLattice_weightLattice :
   exact ZSpan.span_top _
 
 /-- The dual basis of `b` reads off the coordinates in `b` of a lattice vector. -/
+@[simp]
 theorem dualBasis_apply_apply_eq_repr (b : Basis κ ℤ N) (j : κ) (m : N) :
     h.dualBasis b j (i m) = b.repr m j := by
-  have := Fintype.ofFinite κ
-  classical
-  conv_lhs => rw [← b.sum_repr m, map_sum, map_sum]
-  simp only [map_zsmul, dualBasis_apply_apply, zsmul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simpa [dualBasis, Basis.dualBasis_apply] using h.isBaseChange.basis_repr_comp_apply b m j
 
 open Filter Topology in
 include h in

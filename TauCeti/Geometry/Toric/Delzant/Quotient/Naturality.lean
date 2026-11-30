@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
+
 /-!
 # Naturality of the Delzant quotient
 
@@ -483,21 +485,17 @@ theorem mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel :
   let _ := hΔ'.delzantLevelChartedSpace hi'
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ'.isManifold_delzantLevel hi' ∞
-  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence `L`, which
-  -- preserves the standard symplectic forms.
-  let L : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃L[ℝ]
-      EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv.prodCongr
-      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv
+  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence
+  -- `weightReindex e`, which preserves the standard symplectic forms.
   have hL : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
-      (L : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
+      (weightReindex e : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
         EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
-    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ by
-      simp [L, LinearIsometryEquiv.inner_map_map]
+    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ stdSymplecticForm_weightReindex e v w
   rw [SmoothForm.mpullback_mpullback_of_comp_eq
       (hΔ.delzantLevelCongrDiffeomorph hΔ' hi hi' e hZ).contMDiff
       (hΔ.contMDiff_coe_delzantLevel hi) (hΔ'.contMDiff_coe_delzantLevel hi')
-      L.toDiffeomorph.contMDiff (funext fun x ↦ coe_delzantLevelCongr e hZ x),
+      (weightReindex e).toDiffeomorph.contMDiff
+      (funext fun x ↦ (coe_delzantLevelCongr e hZ x).trans (weightReindex_apply e x).symm),
     SymplecticForm.IsSymplectomorphism.mpullback_constSmooth hL]
 
 /-- **Changing the presentation of a Delzant quotient is a symplectomorphism.** The

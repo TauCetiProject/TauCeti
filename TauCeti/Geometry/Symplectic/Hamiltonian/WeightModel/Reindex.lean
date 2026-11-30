@@ -31,7 +31,8 @@ compared.
 
 * `TauCeti.stdSymplecticForm_weightReindex`: it preserves the standard symplectic form.
 * `TauCeti.norm_fst_sq_add_norm_snd_sq_weightReindex`: it preserves the squared radius.
-* `TauCeti.weightReindex_weightRotation`: it intertwines the rotations by `θ` and `θ ∘ e.symm`.
+* `TauCeti.weightReindex_weightRotation`, `TauCeti.weightReindex_torusRotation`: it intertwines
+  the rotations by `θ` and `θ ∘ e.symm`.
 * `TauCeti.weightMomentMap_weightReindex`: it intertwines the moment maps of `α` and
   `α ∘ e.symm`.
 -/
@@ -52,6 +53,13 @@ def weightReindex [Fintype ι] [Fintype κ] (e : ι ≃ κ) :
     (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv
 
 variable [Fintype ι] [Fintype κ] (e : ι ≃ κ)
+
+/-- The reindexing along `e` relabels both components `q` and `p` of a point with
+`LinearIsometryEquiv.piLpCongrLeft`. -/
+theorem weightReindex_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightReindex e x = Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
+      (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x :=
+  (rfl)
 
 /-- The coordinate `k` of the first component of the reindexed point is the coordinate
 `e.symm k` of the original point. -/
@@ -92,6 +100,13 @@ angle. -/
 theorem weightReindex_weightRotation (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     weightReindex e (weightRotation θ x) = weightRotation (θ ∘ e.symm) (weightReindex e x) := by
   ext k <;> simp
+
+/-- **Reindexing intertwines the torus rotations**: rotating `ℂ^ι` by `θ ∈ (ℝ / 2πℤ)^ι` and then
+reindexing along `e` is rotating the reindexed point by the relabelled angles `θ ∘ e.symm`. -/
+theorem weightReindex_torusRotation (θ : ι → AddCircle (2 * Real.pi))
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightReindex e (torusRotation θ x) = torusRotation (θ ∘ e.symm) (weightReindex e x) := by
+  ext k <;> simp [torusRotation_apply_fst, torusRotation_apply_snd]
 
 /-- **Reindexing intertwines the moment maps**: the moment map of the relabelled weights
 `α ∘ e.symm` at the reindexed point is the moment map of `α` at the original point. -/

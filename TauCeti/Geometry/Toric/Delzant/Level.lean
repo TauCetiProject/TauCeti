@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Toric.Delzant.Torus
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Fredholm.LevelSet.Inclusion
+import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
 
 /-!
 # The level set of the Delzant construction
@@ -456,7 +457,7 @@ theorem delzantLevelCongr_vadd (θ : ι' → AddCircle (2 * π)) (x : delzantLev
     delzantLevelCongr e hZ (θ +ᵥ x) = (θ ∘ e.symm) +ᵥ delzantLevelCongr e hZ x :=
   Subtype.ext (by
     rw [coe_delzantLevelCongr, coe_vadd_delzantLevel, coe_vadd_delzantLevel, coe_delzantLevelCongr,
-      prodMap_piLpCongrLeft_torusRotation])
+      ← weightReindex_apply, ← weightReindex_apply, weightReindex_torusRotation])
 
 /-- The inverse relabelling of coordinates intertwines the torus actions on the levels. -/
 @[simp]
