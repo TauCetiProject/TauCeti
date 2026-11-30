@@ -102,8 +102,10 @@ theorem exists_aeval_eq.{u} {A : Type u} [CommRing A] [HenselianLocalRing A]
     simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
   have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
     rw [Z.jacobian_eq_jacobiMatrix_det]
+    -- `algebraMap Z.Ring Q` for `Algebra.Presentation.ofSurjective` is `Ideal.Quotient.mk`.
     have hdet : Ideal.Quotient.liftₐ _ origin hker (algebraMap Z.Ring Q Z.jacobiMatrix.det) =
-        origin Z.jacobiMatrix.det := rfl
+        origin Z.jacobiMatrix.det :=
+      Ideal.Quotient.liftₐ_apply _ origin hker Z.jacobiMatrix.det
     rw [hdet, origin.map_det, hjac, Matrix.det_one]
     exact isUnit_one
   -- Lift the residue-field section across the étale localization via `comp_bijective`.

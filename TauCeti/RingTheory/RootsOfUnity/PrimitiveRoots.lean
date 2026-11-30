@@ -334,15 +334,17 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
 
-/-- If `ℓ` is a unit in a commutative ring `A` and `ζ : A` is a root of the `ℓ`-th cyclotomic
-polynomial, then its image under any ring homomorphism into an integral domain `S` is a primitive
-`ℓ`-th root of unity. -/
-theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {A S : Type*} [CommRing A] [CommRing S]
-    [IsDomain S] {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) {ζ : A}
-    (hζ : (Polynomial.cyclotomic ℓ A).IsRoot ζ) (ψ : A →+* S) :
-    IsPrimitiveRoot (ψ ζ) ℓ := by
-  have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
-  rw [← Polynomial.isRoot_cyclotomic_iff, ← Polynomial.map_cyclotomic ℓ ψ]
-  exact hζ.map (f := ψ)
+/-- In a domain with a primitive `ℓ`-th root of unity `ζ`, if `W ^ ℓ = u ^ ℓ`, then `W = ζ ^ i * u`
+for some `i < ℓ`. -/
+theorem _root_.IsPrimitiveRoot.exists_pow_mul_eq_of_pow_eq_pow {R : Type*} [CommRing R]
+    [IsDomain R] {ℓ : ℕ} (hℓ : 0 < ℓ) {ζ W u : R} (hζ : IsPrimitiveRoot ζ ℓ)
+    (hW : W ^ ℓ = u ^ ℓ) : ∃ i < ℓ, ζ ^ i * u = W := by
+  by_cases hu0 : u = 0
+  · rw [hu0, zero_pow hℓ.ne'] at hW
+    exact ⟨0, hℓ, by simp [hu0, eq_zero_of_pow_eq_zero hW]⟩
+  · have hmem : W ∈ Polynomial.nthRoots ℓ (u ^ ℓ) := by
+      rw [Polynomial.mem_nthRoots hℓ, hW]
+    rw [hζ.nthRoots_eq (a := u ^ ℓ) (α := u) rfl] at hmem
+    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
 
 end TauCeti

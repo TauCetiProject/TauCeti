@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.Lifting
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 
@@ -37,9 +38,11 @@ exactness of locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
   single element of `A`.
 * `TauCeti.exists_eq_locallyConstant_sub_of_lineChart`: when `A`, `D` are domains, `A`, `B`, `C`
   are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `I` satisfies the
-  extension-divisibility property, and either `A` is local or the charts satisfy the line-chart
-  condition over `I`, every locally constant `ZMod ℓ`-valued function on `Spec (D / K)` is a
-  difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`.
+  extension-divisibility property, and either `A` is local or some `a : A` satisfies
+  `a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either
+  `a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant
+  `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
+  `Spec (C / L)`.
 
 ## Provenance
 
@@ -597,108 +600,6 @@ private theorem exists_pow_eq_mul_of_away {a : A} (ha : algebraMap A B a * (1 - 
             (algebraMap A D c * V)))) := by
         linear_combination -(algebraMap A D ϖ * algebraMap A D ε * algebraMap A D j) * h_sum
 
-private theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
-    (hℓ : IsUnit (ℓ : A)) {ζ : A} (hζ : (Polynomial.cyclotomic ℓ A).IsRoot ζ)
-    {S : Type*} [CommRing S] [Algebra A S] {y : S} (hy : y ^ ℓ = 1) :
-    ∃ e : LocallyConstant (PrimeSpectrum S) ℕ, ∀ p : PrimeSpectrum S,
-      y - algebraMap A S ζ ^ e p ∈ p.asIdeal := by
-  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap A (S ⧸ p.asIdeal) ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ _
-  have h_exists (p : PrimeSpectrum S) :
-      ∃ i < ℓ, algebraMap A (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=
-    (h_prim p).eq_pow_of_pow_eq_one (by rw [← map_pow, hy, map_one])
-  choose e h_lt he using h_exists
-  refine ⟨⟨e, fun s ↦ ?_⟩, fun p ↦ Ideal.Quotient.eq.mp (he p).symm⟩
-  have h_eq : e ⁻¹' s =
-      ⋂ i ∈ sᶜ ∩ Iio ℓ, (PrimeSpectrum.basicOpen (y - algebraMap A S ζ ^ i) : Set _) := by
-    ext p
-    simp only [mem_preimage, mem_iInter, mem_inter_iff, mem_compl_iff, mem_Iio,
-      SetLike.mem_coe, PrimeSpectrum.mem_basicOpen, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem,
-      ← he, map_pow, Ideal.Quotient.mk_algebraMap]
-    refine ⟨fun hp i hi hpow ↦ hi.1 ?_, fun h ↦ by_contra fun hnot ↦ h (e p) ⟨hnot, h_lt p⟩ rfl⟩
-    have h_eq_i : e p = i := (h_prim p).pow_inj (h_lt p) hi.2 hpow
-    rwa [← h_eq_i]
-  rw [h_eq]
-  exact (toFinite _).isOpen_biInter fun i _ ↦ (PrimeSpectrum.basicOpen _).isOpen
-
-/-- Power of a linear combination weighted by the complete orthogonal fiber idempotents of a
-locally constant function into a finite type. -/
-private theorem pow_sum_mul_fiberIdempotent {R ι : Type*} [CommRing R] [Fintype ι]
-    (v : LocallyConstant (PrimeSpectrum R) ι) (f : ι → R) (n : ℕ) :
-    (∑ c : ι, f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) ^ n =
-      ∑ c : ι, f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c := by
-  classical
-  have h_orth := PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-    (s := Finset.univ) (by simp)
-  induction n with
-  | zero => simpa using h_orth.complete.symm
-  | succ n ih =>
-    rw [pow_succ, ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single c]
-    · have hidem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
-          PrimeSpectrum.fiberIdempotent v.isLocallyConstant c =
-          PrimeSpectrum.fiberIdempotent v.isLocallyConstant c :=
-        PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant c
-      rw [pow_succ]
-      calc f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
-            (f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c)
-          = (f c ^ n * f c) * (PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
-              PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) := by ring
-        _ = f c ^ n * f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c := by rw [hidem]
-    · intro d _ hdc
-      have hzero :=
-        PrimeSpectrum.fiberIdempotent_mul_fiberIdempotent_of_ne v.isLocallyConstant hdc.symm
-      calc f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
-            (f d * PrimeSpectrum.fiberIdempotent v.isLocallyConstant d)
-          = (f c ^ n * f d) * (PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
-              PrimeSpectrum.fiberIdempotent v.isLocallyConstant d) := by ring
-        _ = 0 := by rw [hzero, mul_zero]
-    · intro hc; exact (hc (Finset.mem_univ c)).elim
-
-/-- Evaluating a sum weighted by the fiber idempotents of `v` in the residue field at `p` picks out
-the `v p`-th coefficient. -/
-private theorem algebraMap_residueField_sum_mul_fiberIdempotent {R ι : Type*} [CommRing R]
-    [Fintype ι] (v : LocallyConstant (PrimeSpectrum R) ι) (f : ι → R)
-    (p : PrimeSpectrum R) :
-    algebraMap R p.asIdeal.ResidueField
-      (∑ c : ι, f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) =
-      algebraMap R p.asIdeal.ResidueField (f (v p)) := by
-  classical
-  rw [map_sum, Finset.sum_eq_single (v p)]
-  · have hidem :=
-      (PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant (v p)).mul_one_sub_self
-    have hnotmem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p) ∉ p.asIdeal := by
-      rw [PrimeSpectrum.fiberIdempotent_mem_iff]; exact not_not.mpr rfl
-    have h1 : 1 - PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p) ∈ p.asIdeal :=
-      (p.isPrime.mem_or_mem (hidem ▸ p.asIdeal.zero_mem)).resolve_left hnotmem
-    have he1 : algebraMap R p.asIdeal.ResidueField
-        (PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p)) = 1 := by
-      have h0 : algebraMap R p.asIdeal.ResidueField
-          (1 - PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p)) = 0 :=
-        p.asIdeal.algebraMap_residueField_eq_zero.mpr h1
-      rw [map_sub, map_one, sub_eq_zero] at h0
-      exact h0.symm
-    rw [map_mul, he1, mul_one]
-  · intro c _ hc
-    have hmem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant c ∈ p.asIdeal :=
-      (PrimeSpectrum.fiberIdempotent_mem_iff v.isLocallyConstant).mpr (Ne.symm hc)
-    rw [map_mul, p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem, mul_zero]
-  · intro hp; exact (hp (Finset.mem_univ _)).elim
-
-/-- In a domain with a primitive `ℓ`-th root of unity `ζ`, if `W ^ ℓ = u ^ ℓ`, then `W = ζ ^ i * u`
-for some `i < ℓ`. -/
-private theorem exists_pow_mul_eq_of_pow_eq_pow {R : Type*} [CommRing R] [IsDomain R] {ℓ : ℕ}
-    (hℓ : 0 < ℓ) {ζ W u : R} (hζ : IsPrimitiveRoot ζ ℓ) (hW : W ^ ℓ = u ^ ℓ) :
-    ∃ i < ℓ, ζ ^ i * u = W := by
-  by_cases hu0 : u = 0
-  · rw [hu0, zero_pow hℓ.ne'] at hW
-    exact ⟨0, hℓ, by simp [hu0, eq_zero_of_pow_eq_zero hW]⟩
-  · have hmem : W ∈ Polynomial.nthRoots ℓ (u ^ ℓ) := by
-      rw [Polynomial.mem_nthRoots hℓ, hW]
-    rw [hζ.nthRoots_eq (a := u ^ ℓ) (α := u) rfl] at hmem
-    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
-
 /-- Kummer surjectivity from multiplicative factorization: if every `ℓ`-th root of unity in `D / K`
 lifts to an `ℓ`-th power product of `1`-congruent elements from `B` and `C`, then every locally
 constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks. -/
@@ -722,12 +623,12 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
     IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
       (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
   have hζ_pow : ζ ^ ℓ = 1 :=
-    (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (RingHom.id A)).pow_eq_one
+    (Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (RingHom.id A)).pow_eq_one
   -- Encode `v` as an `ℓ`-th root of unity `z ∈ D ⧸ K` via fiber idempotents and factor `z`.
   let z : D ⧸ K := ∑ c : ZMod ℓ,
     algebraMap A (D ⧸ K) ζ ^ c.val * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c
   have h_root : z ^ ℓ = 1 := by
-    rw [pow_sum_mul_fiberIdempotent]
+    rw [PrimeSpectrum.pow_sum_mul_fiberIdempotent]
     have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
       rw [← pow_mul, mul_comm c.val ℓ, pow_mul, ← map_pow (algebraMap A (D ⧸ K)) ζ ℓ, hζ_pow,
         map_one, one_pow]
@@ -737,14 +638,14 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
   obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : ℓ.Prime).pos
   obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (Fact.out : ℓ.Prime).pos
-  obtain ⟨i, -, rfl⟩ := exists_pow_mul_eq_of_pow_eq_pow (Fact.out : ℓ.Prime).pos
-    (u := algebraMap B D x * algebraMap C D y)
-    (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D))
-    (by simpa [mul_pow, map_pow] using hW)
+  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
+  obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (Fact.out : ℓ.Prime).pos
+    (u := algebraMap B D x * algebraMap C D y) (by simpa [mul_pow, map_pow] using hW)
   -- Read off the discrete-log exponents `ex` on `Spec (B ⧸ J)` and `ey` on `Spec (C ⧸ L)`.
-  obtain ⟨ex, hex⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
+  obtain ⟨ex, hex⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
-  obtain ⟨ey, hey⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
+  obtain ⟨ey, hey⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk L y) (by rwa [← map_pow])
   refine ⟨ex.map fun m : ℕ ↦ (i : ZMod ℓ) + m, -ey.map fun m : ℕ ↦ (m : ZMod ℓ),
     LocallyConstant.ext fun p ↦ ?_⟩
@@ -753,7 +654,7 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
   let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
   let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
   have hη : IsPrimitiveRoot η ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
   have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB := by
     have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr (hex pB)
     simpa [ρ, η, pB, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using h0
@@ -763,7 +664,7 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
   have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
     have hW_eq : ρ (Ideal.Quotient.mk K
         (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
-    rw [algebraMap_residueField_sum_mul_fiberIdempotent] at hW_eq
+    rw [PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent] at hW_eq
     simpa [ρ, η, pow_add, hx, hy, mul_assoc, ← IsScalarTower.algebraMap_apply] using hW_eq
   have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
     have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
@@ -776,9 +677,10 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
 /-- Kummer surjectivity for two charts of a line modulo `I`: assuming `A` and `D` are domains,
 `A`, `B`, and `C` are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `t * s = 1`
 in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
-`i ∈ I`, and either `A` is local or the line-chart condition `h_cases` holds over `I`, every
-locally constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from
-`Spec (B / J)` and `Spec (C / L)`. -/
+`i ∈ I`, and either `A` is local or some `a : A` satisfies `a * (1 - t) = 1` in `B`,
+`(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either `a * (a - 1) ∈ I` or every `r ∈ I`
+admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant `ZMod ℓ`-valued function on
+`Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`. -/
 theorem exists_eq_locallyConstant_sub_of_lineChart
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)

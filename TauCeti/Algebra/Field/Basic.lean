@@ -22,7 +22,8 @@ unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational func
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`).
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). In a field, `b * (1 - t) = 1` with
+`t ≠ 0` implies `(1 - b) * (1 - t⁻¹) = 1` (`TauCeti.one_sub_mul_one_sub_inv_eq_one`).
 -/
 
 public section
@@ -92,6 +93,15 @@ theorem inv_sq_div_one_sub_inv_cube_eq_neg_sub (x : K) :
     (x⁻¹) ^ 2 / (1 - x⁻¹) ^ 3 = -(x ^ 2 / (1 - x) ^ 3) - x / (1 - x) ^ 2 := by
   rw [inv_sq_div_one_sub_inv_cube, neg_div, ← div_one_sub_sq_add_sq_div_one_sub_cube]
   abel
+
+/-- If `t ≠ 0` and `b * (1 - t) = 1` in a field `F`, then `(1 - b) * (1 - t⁻¹) = 1`. -/
+theorem one_sub_mul_one_sub_inv_eq_one {F : Type*} [Field F] {b t : F} (ht : t ≠ 0)
+    (hb : b * (1 - t) = 1) : (1 - b) * (1 - t⁻¹) = 1 := by
+  have h1 : 1 - b = -(b * t) := by
+    rw [mul_one_sub] at hb
+    rw [← hb]
+    abel
+  rw [h1, neg_mul, mul_assoc, mul_one_sub, mul_inv_cancel₀ ht, ← mul_neg, neg_sub, hb]
 
 end TauCeti
 

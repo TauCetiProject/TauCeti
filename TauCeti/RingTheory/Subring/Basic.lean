@@ -33,6 +33,10 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 ## Main results
 
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
+* `Subring.isUnit_of_inv_mem`: a nonzero element of a subring of a field whose inverse lies in the
+  subring is a unit of the subring.
+* `Subring.exists_inclusion_eq_and_inclusion_eq_of_inf_eq`: if `S₁ ⊓ S₂ = S`, a pair in `S₁ × S₂`
+  agreeing in `T` lifts to `S`.
 * `Subring.map_equiv_eq_of_le_comap`: a ring equivalence `e` maps `S` onto `S'` when `e(S) ⊆ S'`
   and `e⁻¹(S') ⊆ S`.
 * `Subring.coe_algebraMap_algebraOfMem`, `Subring.coe_smul_algebraOfMem`: the algebra map and
@@ -60,6 +64,22 @@ namespace Subring
 theorem inclusion_rfl {A : Type*} [Ring A] (R : Subring A) :
     R.inclusion le_rfl = RingHom.id R :=
   rfl
+
+/-- An element `a` of a subring `S` of a field `K` with `a ≠ 0` and `a⁻¹ ∈ S` is a unit of `S`. -/
+theorem isUnit_of_inv_mem {K : Type*} [Field K] {S : Subring K} (a : S) (ha : (a : K) ≠ 0)
+    (hmem : (a : K)⁻¹ ∈ S) : IsUnit a :=
+  isUnit_iff_exists_inv.mpr ⟨⟨(a : K)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ ha)⟩
+
+/-- If `S₁ ⊓ S₂ = S` for subrings `S ≤ S₁, S₂ ≤ T` of `K`, then any pair `(x, y) : S₁ × S₂`
+whose components agree in `T` lifts to a common element of `S`. -/
+theorem exists_inclusion_eq_and_inclusion_eq_of_inf_eq {K : Type*} [Ring K]
+    {S T S₁ S₂ : Subring K} (h₁ : S ≤ S₁) (h₂ : S ≤ S₂) (h₁T : S₁ ≤ T) (h₂T : S₂ ≤ T)
+    (hinf : S₁ ⊓ S₂ = S) (x : S₁) (y : S₂)
+    (hxy : Subring.inclusion h₁T x = Subring.inclusion h₂T y) :
+    ∃ a : S, Subring.inclusion h₁ a = x ∧ Subring.inclusion h₂ a = y := by
+  have hval : (x : K) = y := congrArg Subtype.val hxy
+  have hx : (x : K) ∈ S := hinf.le ⟨x.property, hval ▸ y.property⟩
+  exact ⟨⟨x, hx⟩, Subtype.ext rfl, Subtype.ext hval⟩
 
 /-- If a ring equivalence `e : A ≃+* B` maps `S` into `S'` and `e.symm` maps `S'` into `S`,
 then `S.map e = S'`. -/

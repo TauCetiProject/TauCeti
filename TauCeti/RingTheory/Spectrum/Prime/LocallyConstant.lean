@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.RingTheory.Idempotents.Prime
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -177,6 +180,87 @@ theorem isInternal_smul_top_fiberIdempotent [DecidableEq α] (M : Type*) [AddCom
     [Module R M] {s : Finset α} (hs : Set.range f ⊆ s) :
     DirectSum.IsInternal fun a : s ↦ fiberIdempotent hf a • (⊤ : Submodule R M) :=
   TauCeti.isInternal_smul_top (completeOrthogonalIdempotents_fiberIdempotent hf hs)
+
+/-- Power of a linear combination weighted by the complete orthogonal fiber idempotents of a
+locally constant function into a finite type. -/
+theorem pow_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι]
+    (v : LocallyConstant (PrimeSpectrum R) ι) (g : ι → R) (n : ℕ) :
+    (∑ c : ι, g c * fiberIdempotent v.isLocallyConstant c) ^ n =
+      ∑ c : ι, g c ^ n * fiberIdempotent v.isLocallyConstant c := by
+  classical
+  have h_orth := completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
+    (s := Finset.univ) (by simp)
+  induction n with
+  | zero => simpa using h_orth.complete.symm
+  | succ n ih =>
+    rw [pow_succ, ih, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_eq_single c]
+    · have hidem : fiberIdempotent v.isLocallyConstant c *
+          fiberIdempotent v.isLocallyConstant c = fiberIdempotent v.isLocallyConstant c :=
+        isIdempotentElem_fiberIdempotent v.isLocallyConstant c
+      rw [pow_succ, mul_mul_mul_comm, hidem]
+    · intro d _ hdc
+      have hzero := fiberIdempotent_mul_fiberIdempotent_of_ne v.isLocallyConstant hdc.symm
+      rw [mul_mul_mul_comm, hzero, mul_zero]
+    · intro hc; exact (hc (Finset.mem_univ c)).elim
+
+/-- Evaluating a sum weighted by the fiber idempotents of `v` in the residue field at `p` picks out
+the `v p`-th coefficient. -/
+theorem algebraMap_residueField_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι]
+    (v : LocallyConstant (PrimeSpectrum R) ι) (g : ι → R) (p : PrimeSpectrum R) :
+    algebraMap R p.asIdeal.ResidueField
+      (∑ c : ι, g c * fiberIdempotent v.isLocallyConstant c) =
+      algebraMap R p.asIdeal.ResidueField (g (v p)) := by
+  classical
+  rw [map_sum, Finset.sum_eq_single (v p)]
+  · have hidem :=
+      (isIdempotentElem_fiberIdempotent v.isLocallyConstant (v p)).mul_one_sub_self
+    have hnotmem : fiberIdempotent v.isLocallyConstant (v p) ∉ p.asIdeal := by
+      rw [fiberIdempotent_mem_iff]; exact not_not.mpr rfl
+    have h1 : 1 - fiberIdempotent v.isLocallyConstant (v p) ∈ p.asIdeal :=
+      (p.isPrime.mem_or_mem (hidem ▸ p.asIdeal.zero_mem)).resolve_left hnotmem
+    have he1 : algebraMap R p.asIdeal.ResidueField
+        (fiberIdempotent v.isLocallyConstant (v p)) = 1 := by
+      have h0 : algebraMap R p.asIdeal.ResidueField
+          (1 - fiberIdempotent v.isLocallyConstant (v p)) = 0 :=
+        p.asIdeal.algebraMap_residueField_eq_zero.mpr h1
+      rw [map_sub, map_one, sub_eq_zero] at h0
+      exact h0.symm
+    rw [map_mul, he1, mul_one]
+  · intro c _ hc
+    have hmem : fiberIdempotent v.isLocallyConstant c ∈ p.asIdeal :=
+      (fiberIdempotent_mem_iff v.isLocallyConstant).mpr (Ne.symm hc)
+    rw [map_mul, p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem, mul_zero]
+  · intro hp; exact (hp (Finset.mem_univ _)).elim
+
+/-- For an `R`-algebra `S` where `ℓ` is a unit in `R` and `ζ : R` is a root of the `ℓ`-th
+cyclotomic polynomial, any `ℓ`-th root of unity `y : S` agrees locally constantly on `Spec S` with
+powers of `algebraMap R S ζ`. -/
+theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
+    (hℓ : IsUnit (ℓ : R)) {ζ : R} (hζ : (Polynomial.cyclotomic ℓ R).IsRoot ζ)
+    {S : Type*} [CommRing S] [Algebra R S] {y : S} (hy : y ^ ℓ = 1) :
+    ∃ e : LocallyConstant (PrimeSpectrum S) ℕ, ∀ p : PrimeSpectrum S,
+      y - algebraMap R S ζ ^ e p ∈ p.asIdeal := by
+  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap R (S ⧸ p.asIdeal) ζ) ℓ :=
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ _
+  have h_exists (p : PrimeSpectrum S) :
+      ∃ i < ℓ, algebraMap R (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=
+    (h_prim p).eq_pow_of_pow_eq_one (by rw [← map_pow, hy, map_one])
+  choose e h_lt he using h_exists
+  refine ⟨⟨e, fun s ↦ ?_⟩, fun p ↦ Ideal.Quotient.eq.mp (he p).symm⟩
+  have h_eq : e ⁻¹' s =
+      ⋂ i ∈ sᶜ ∩ Set.Iio ℓ, (basicOpen (y - algebraMap R S ζ ^ i) : Set _) := by
+    ext p
+    simp only [Set.mem_preimage, Set.mem_iInter, Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_Iio,
+      SetLike.mem_coe, mem_basicOpen, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← he, map_pow,
+      Ideal.Quotient.mk_algebraMap]
+    refine ⟨fun hp i hi hpow ↦ hi.1 ?_, fun h ↦ by_contra fun hnot ↦ h (e p) ⟨hnot, h_lt p⟩ rfl⟩
+    have h_eq_i : e p = i := (h_prim p).pow_inj (h_lt p) hi.2 hpow
+    rwa [← h_eq_i]
+  rw [h_eq]
+  exact ((Set.finite_Iio ℓ).subset Set.inter_subset_right).isOpen_biInter fun i _ ↦
+    (basicOpen _).isOpen
 
 variable {hf} in
 /-- Each piece `eₐ • M` cut out by a fibre idempotent of a projective module is projective: it is

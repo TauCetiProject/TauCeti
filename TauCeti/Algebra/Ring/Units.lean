@@ -40,8 +40,6 @@ product into its two factors.
 * `Units.mul_inv_eq_inv_mul_sub_inv`: if `[p, u] = u` for a unit `u`, then `[p, u⁻¹] = -u⁻¹`.
 * `TauCeti.add_mul_mul_add_of_mul_eq_one`: if `p q = q p = 1` and `n₁ q n₂ = 0`, then
   `(p + n₁) q (p + n₂) = p + n₁ + n₂`.
-* `Subring.isUnit_of_inv_mem`: a nonzero element of a subring of a field whose inverse lies in the
-  subring is a unit of the subring.
 -/
 
 public section
@@ -109,12 +107,3 @@ theorem val_sub_val_inv_ne_zero {u : Rˣ} (hu₁ : u ≠ 1) (hu₂ : u ≠ -1) :
   ((inv_eq_self_iff u).1 (Units.ext (sub_eq_zero.1 h).symm)).elim hu₁ hu₂
 
 end Units
-
-namespace Subring
-
-/-- An element `a` of a subring `S` of a field `K` with `a ≠ 0` and `a⁻¹ ∈ S` is a unit of `S`. -/
-theorem isUnit_of_inv_mem {K : Type*} [Field K] {S : Subring K} (a : S) (ha : (a : K) ≠ 0)
-    (hmem : (a : K)⁻¹ ∈ S) : IsUnit a :=
-  isUnit_iff_exists_inv.mpr ⟨⟨(a : K)⁻¹, hmem⟩, Subtype.ext (mul_inv_cancel₀ ha)⟩
-
-end Subring
