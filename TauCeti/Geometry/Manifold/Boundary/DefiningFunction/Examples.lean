@@ -171,8 +171,11 @@ theorem mvfderiv_intervalDefiningFunction_one (x : Icc a b) :
   have hd : HasDerivAt (fun r : ℝ ↦ (r - a) * (b - r)) (1 * (b - (x : ℝ)) + ((x : ℝ) - a) * (0 - 1))
       (x : ℝ) :=
     ((hasDerivAt_id _).sub_const a).mul ((hasDerivAt_const _ _).sub (hasDerivAt_id _))
+  have hcomp : intervalDefiningFunction a b =
+      (fun r : ℝ ↦ (r - a) * (b - r)) ∘ (Subtype.val : Icc a b → ℝ) := rfl
   -- `HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one` is stated at `𝓡∂ 1`; it applies at
   -- `𝓡∂ (0 + 1)` because the two models, and their interval charts, agree by definition.
+  rw [hcomp]
   refine hd.mvfderiv_comp_subtypeVal_Icc_one.trans ?_
   ring
 

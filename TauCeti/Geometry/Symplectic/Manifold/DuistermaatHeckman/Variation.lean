@@ -40,9 +40,10 @@ properties.
   statement for a single Hamiltonian function `f` with `f ∘ Φ = a + t b` is
   `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.homotopyOperator_mpullback_apply_eq_neg`.
 * **Variation.** Its exterior derivative is the difference of the forms induced on `P` by the two
-  end slices, `d η = Φ_1^* σ - Φ_0^* σ`, by the homotopy formula. So if a map `π : P → B`
-  identifies the reduced spaces of both levels with `B`, with reduced forms `ω₀` and `ω₁`
-  characterized by `π^* ω_i = Φ_i^* σ`, then
+  end slices, `d η = Φ_1^* σ - Φ_0^* σ`, by the homotopy formula for closed forms
+  (`TauCeti.mextDeriv_homotopyOperator_mpullback`). So if a map `π : P → B` identifies the
+  reduced spaces of both levels with `B`, with reduced forms `ω₀` and `ω₁` characterized by
+  `π^* ω_i = Φ_i^* σ`, then
   `π^* (ω₁ - ω₀) = d η`
   (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`, stated for closed forms of
   any positive degree).
@@ -201,11 +202,9 @@ theorem mpullback_sub_eq_mextDeriv_homotopyOperator {k : ℕ} {σ : SmoothForm I
     (mpullback π hπ (ω₁ - ω₀)).val = mextDeriv (homotopyOperator (mpullback Φ hΦ σ).val) := by
   have : IsManifold J 2 P := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hd := mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv
-    (hΦ.of_le (by simp)) (σ.isSmoothForm.of_le (by simp))
-  rw [(isClosed_def σ).1 hσ, TauCeti.mpullback_zero, homotopyOperator_zero, add_zero] at hd
-  rw [coe_mpullback Φ hΦ σ, hd, map_sub, h₀, h₁, Submodule.coe_sub, coe_mpullback,
-    coe_mpullback]
+  rw [coe_mpullback Φ hΦ σ, mextDeriv_homotopyOperator_mpullback (hΦ.of_le (by simp))
+    (σ.isSmoothForm.of_le (by simp)) ((isClosed_def σ).1 hσ), map_sub, h₀, h₁, Submodule.coe_sub,
+    coe_mpullback, coe_mpullback]
 
 end SmoothForm
 

@@ -76,6 +76,8 @@ the unit tangent vector at every time.
 * `TauCeti.mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv`: the
   homotopy formula `d (h (Φ^* θ)) + h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ` for a `C²` map
   `Φ : M × [0, 1] → N`.
+* `TauCeti.mextDeriv_homotopyOperator_mpullback`: for a closed form `θ`,
+  `d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`.
 * `TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`: for a form whose end slices vanish,
   `h (d φ) = -d (h φ)`.
 * `TauCeti.mextDeriv_homotopyOperator_homotopyOperator`: for a closed form `φ` on the double
@@ -656,6 +658,20 @@ theorem mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mext
     ← mpullback_comp (hslice 1) hΦd, ← mpullback_comp (hslice 0) hΦd]
   -- `Φ ∘ fun x ↦ (x, c)` is `fun x ↦ Φ (x, c)` by definition of composition.
   rfl
+
+/-- **The homotopy formula for closed forms.** Let `Φ : M × [0, 1] → N` be a `C²` map between
+`C²` manifolds possibly with boundary or corners. For a closed `C¹` form `θ` on `N` with values in a
+Banach space, the difference of the pullbacks along the ends of `Φ` is exact:
+`d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem mextDeriv_homotopyOperator_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F]
+    {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ)
+    {θ : RoughForm I' N F (k + 1)} (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) :
+    mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  rw [← mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv hΦ hθ,
+    hclosed, mpullback_zero, homotopyOperator_zero, add_zero]
 
 /-! ### Forms vanishing at the ends of the cylinder, and the double cylinder -/
 
