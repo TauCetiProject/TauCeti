@@ -52,7 +52,6 @@ theorem apply_mem_coeIdeal_differentIdeal_iff :
     TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply ℤ τ r⟩
 
 /-- A field automorphism preserves the codifferent, the inverse of the absolute different. -/
-@[simp]
 theorem apply_mem_inv_coeIdeal_differentIdeal_iff :
     σ a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ ↔
       a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
