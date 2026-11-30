@@ -57,7 +57,7 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
   have hqw : inner ℝ q (-w) < 0 := by
     rw [inner_neg_right]
     exact neg_lt_zero.mpr hout
-  have hwn : -w ≠ 0 := TauCeti.ne_zero_of_inner_ne_zero hqw.ne
+  have hwn : -w ≠ 0 := TauCeti.right_ne_zero_of_inner_ne_zero hqw.ne
   have hpr : b = q + (-d) • (-w) := by simp [b]
   have hrD := collisionDiscriminant_pos_of_norm_eq hq hqw.ne
   have hrTime : collisionTime ε b (-w) = d := by

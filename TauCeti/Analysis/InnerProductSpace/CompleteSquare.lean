@@ -127,7 +127,7 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
 /-- A nonzero real inner product forces the second vector to be nonzero. -/
-theorem ne_zero_of_inner_ne_zero {a u : F} (h : inner ℝ a u ≠ 0) : u ≠ 0 := by
+theorem right_ne_zero_of_inner_ne_zero {a u : F} (h : inner ℝ a u ≠ 0) : u ≠ 0 := by
   rintro rfl
   simp at h
 

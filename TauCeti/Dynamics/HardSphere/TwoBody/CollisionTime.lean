@@ -227,8 +227,9 @@ theorem collisionTime_le_neg_collisionTime_neg_velocity (ε : ℝ) (a u : E) :
   gcongr
   linarith [Real.sqrt_nonneg (collisionDiscriminant ε a u)]
 
-/-- For a strictly separated pair with positive reduced discriminant, a nonpositive larger root
-forces the pair to be approaching. -/
+/-- For a strictly separated pair with positive reduced discriminant, a nonnegative larger root
+(equivalently, a nonpositive smaller-root formula for the negated velocity) forces the pair to be
+approaching. -/
 theorem inner_neg_of_collisionTime_neg_velocity_nonpos {ε : ℝ} {a u : E} (hε : 0 ≤ ε)
     (ha : ε < ‖a‖) (hD : 0 < collisionDiscriminant ε a u)
     (h : collisionTime ε a (-u) ≤ 0) : inner ℝ a u < 0 := by
