@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.PSeries.Sparse
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
 import TauCeti.NumberTheory.ArithmeticFunction.MeanValue
@@ -42,6 +43,11 @@ which the binary sieve's Euler denominator bounds below by a constant times
 `(p - 2) / (p - 1) ≤ 1 - 1 / p` at the primes dividing `c`, Mertens's theorem gives
 `G(y) ≫ (log y)² / 𝔖(c)`. The level `y = x^(1/4)` then makes the remainder `O(x^(1/2) (log x)⁵)`.
 
+Since `𝔖(c)` does not depend on `x`, the prime pairs `p, p + h` with `h ≠ 0` up to `x` number
+`O(x / (log x)²)`. A dyadic decomposition turns this into Brun's theorem: the sum of `1 / p` over
+these `p` converges. In particular the twin primes have a finite sum of reciprocals, in contrast
+with the divergence of `∑ 1 / p` over all primes.
+
 The classical statements carry the twin-prime constant
 `C₂ = ∏_{p > 2} (1 - 1 / (p - 1)²)`. It is an absolute positive constant, so it is absorbed
 into `C` here; no value of `C` is claimed.
@@ -59,7 +65,8 @@ into `C` here; no value of `C` is claimed.
 
 ## References
 
-* D. R. Heath-Brown, *Lectures on sieves*, §3, Corollary 3.2 and Theorems 3.1–3.2.
+* D. R. Heath-Brown, *Lectures on sieves*, §3, Corollary 3.2, Theorems 3.1–3.2 and
+  Corollary 3.3 (Brun).
 * H. Halberstam and H.-E. Richert, *Sieve Methods*, Theorem 3.11 and Corollary 3.11.2.
 -/
 
@@ -690,5 +697,44 @@ theorem exists_card_filter_primesLE_prime_sub_le_mul_div_log_sq :
   rw [Int.natAbs_natCast] at this
   refine le_trans ?_ this
   exact_mod_cast card_le_card hsub
+
+/-- **Brun's theorem for prime pairs.** For every `h ≠ 0`, the sum of `1 / p` over the primes `p`
+such that `p + h` is also prime converges. -/
+theorem summable_one_div_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p := by
+  obtain ⟨C, -, hC⟩ := exists_card_filter_prime_and_prime_sub_le_mul_div_log_sq
+  refine Set.summable_one_div_of_ncard_isBigO _ one_lt_two <| .of_bound
+    (C * ∏ p ∈ (-(h : ℤ)).natAbs.primeFactors with p ≠ 2, ((p : ℝ) - 1) / (p - 2)) ?_
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
+  -- The pairs up to `x` are those counted by the bound with the shift `c = -h`.
+  have hset : {n : ℕ | (n.Prime ∧ (n + h).Prime) ∧ (n : ℝ) ≤ x} =
+      ↑({n ∈ Ioc 0 ⌊x⌋₊ | n.Prime ∧ (((n : ℕ) : ℤ) - -(h : ℤ)).natAbs.Prime}) := by
+    ext n
+    simp only [Set.mem_ofPred_eq, coe_filter, mem_Ioc, sub_neg_eq_add]
+    rw [show (n : ℤ) + h = ((n + h : ℕ) : ℤ) by push_cast; ring, Int.natAbs_natCast,
+      Nat.le_floor_iff (by linarith)]
+    constructor
+    · rintro ⟨⟨hp, hph⟩, hn⟩
+      exact ⟨⟨hp.pos, hn⟩, hp, hph⟩
+    · rintro ⟨⟨-, hn⟩, hp, hph⟩
+      exact ⟨⟨hp, hph⟩, hn⟩
+  rw [hset, Set.ncard_coe_finset, Real.rpow_two, Real.norm_of_nonneg (Nat.cast_nonneg _),
+    Real.norm_of_nonneg (div_nonneg (by linarith) (by positivity))]
+  refine (hC (-(h : ℤ)) (by simpa using hh) x (by linarith)).trans_eq ?_
+  ring
+
+/-- For every `h ≠ 0`, the sum of `1 / p + 1 / (p + h)` over the prime pairs `p, p + h`
+converges. -/
+theorem summable_one_div_add_one_div_add_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p + 1 / (p + h) := by
+  have hs := summable_one_div_prime_and_prime_add hh
+  refine hs.add (hs.of_nonneg_of_le (fun _ ↦ by positivity) fun p ↦ ?_)
+  exact one_div_le_one_div_of_le (by exact_mod_cast p.property.1.pos) (by simp)
+
+/-- **Brun's theorem.** The sum of `1 / p + 1 / (p + 2)` over the twin prime pairs `p, p + 2`
+converges. -/
+theorem summable_one_div_add_one_div_add_two_prime_and_prime_add_two :
+    Summable fun p : {p : ℕ | p.Prime ∧ (p + 2).Prime} ↦ (1 : ℝ) / p + 1 / (p + 2) := by
+  simpa using summable_one_div_add_one_div_add_prime_and_prime_add two_ne_zero
 
 end TauCeti
