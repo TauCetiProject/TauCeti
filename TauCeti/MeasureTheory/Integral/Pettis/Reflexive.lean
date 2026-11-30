@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
+public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Weakly integrable functions with values in a reflexive space are Pettis integrable
@@ -16,10 +15,10 @@ Let `X` be a normed space over `𝕜`, for instance `ℝ` or `ℂ`, and let `f :
 integrable*: every scalar test `s ↦ x' (f s)`, for `x'` in the dual `X⋆`, is integrable. For each
 set `A`, the scalar integrals `x' ↦ ∫ s in A, x' (f s) ∂μ` form a linear functional on `X⋆`. By
 Dunford's lemma this functional is bounded, so it lies in the bidual `X⋆⋆`: the scalar-evaluation
-map `x' ↦ [x' ∘ f]` from `X⋆` to `L¹(μ)` is bounded by the closed graph theorem
-(`TauCeti.scalarEvalLp`), and integration is a bounded functional on `L¹(μ)`. This bidual element
-is the Dunford integral of `f` over `A`, and `f` is Pettis integrable when, for every measurable
-`A`, it is represented by a vector of `X`.
+map `x' ↦ [x' ∘ f]` from `X⋆` to `L¹(μ)` is bounded by the closed graph theorem, and integration is
+a bounded functional on `L¹(μ)` (`ContinuousLinearMap.exists_apply_eq_integral`). This bidual
+element is the Dunford integral of `f` over `A`, and `f` is Pettis integrable when, for every
+measurable `A`, it is represented by a vector of `X`.
 
 When `X` is reflexive, that is, when the canonical embedding `X → X⋆⋆` is onto, every element of
 the bidual is represented by a vector. Hence every weakly integrable function with values in a
@@ -68,16 +67,12 @@ theorem exists_forall_strongDual_apply_eq_integral_of_surjective_inclusionInDoub
     {μ : Measure S} (hX : Function.Surjective (inclusionInDoubleDual 𝕜 X)) {f : S → X}
     (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s, x' (f s) ∂μ := by
-  -- Dunford's lemma: integrating the bounded scalar-evaluation map `X⋆ → L¹(μ)` gives a bounded
-  -- functional on `X⋆`, which reflexivity represents by a vector of `X`.
-  have hf₁ (x' : StrongDual 𝕜 X) : MemLp (fun s ↦ x' (f s)) 1 μ :=
-    memLp_one_iff_integrable.2 (hf x')
-  obtain ⟨x, hx⟩ := hX ((L1.integralCLM' 𝕜).comp
-    (scalarEvalLp f (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)) hf₁))
-  refine ⟨x, fun x' ↦ ?_⟩
-  rw [← dual_def 𝕜 X x x', hx, ContinuousLinearMap.comp_apply, ← L1.integral_eq',
-    L1.integral_eq_integral]
-  exact integral_congr_ae (coeFn_scalarEvalLp x')
+  -- Dunford's lemma: `x' ↦ ∫ s, x' (f s) ∂μ` is a bounded functional on `X⋆`, which reflexivity
+  -- represents by a vector of `X`.
+  obtain ⟨A, hA⟩ := ContinuousLinearMap.exists_apply_eq_integral
+    (F := fun s ↦ inclusionInDoubleDual 𝕜 X (f s)) hf
+  obtain ⟨x, rfl⟩ := hX A
+  exact ⟨x, hA⟩
 
 /-- **Pettis integrability in reflexive spaces.** If `X` is reflexive, every function
 `f : S → X` whose scalar tests `s ↦ x' (f s)` are all integrable has a weak set integral in `X`
