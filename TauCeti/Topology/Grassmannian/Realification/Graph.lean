@@ -32,33 +32,19 @@ accounts for the row-vector convention of the Grassmannian chart. -/
       (A.transpose.realify).transpose
     map e.toLinearMap e.injective (graph A).realify = graph B := by
   intro e B
-  let s := LinearEquiv.piFinAppend ℂ ℂ r q
   let t := LinearEquiv.piFinAppend ℝ ℝ (2 * r) (2 * q)
-  let c := (complexPiEquivRealPi r).toLinearEquiv
-  let d := (complexPiEquivRealPi q).toLinearEquiv
   apply Subtype.ext
   simp only [coe_map, coe_realify]
   apply Submodule.map_injective_of_injective t.injective
-  have hs : t.toLinearMap.comp
-        (e.toLinearMap.comp (complexPiEquivRealPi (r + q)).toLinearEquiv.toLinearMap) =
-      (c.prodCongr d).toLinearMap.comp (s.toLinearMap.restrictScalars ℝ) := by
-    apply LinearMap.ext
-    intro z
-    simpa only [t, e, c, d, s, LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.prodCongr_apply, LinearEquiv.piFinAppend_apply, splitCoords_apply,
-      LinearMap.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
-      splitCoords_complexPiEquivRealPi (m := r) (n := q) z
-  simp only [← Submodule.map_comp, hs]
+  simp only [t, e, ← Submodule.map_comp, piFinAppend_comp_complexPiEquivRealPi]
   rw [Submodule.map_comp, ← Submodule.restrictScalars_map]
-  rw [map_piFinAppend_graph, map_piFinAppend_graph, LinearMap.map_graph_restrictScalars]
+  rw [map_piFinAppend_graph, map_piFinAppend_graph, ← LinearMap.restrictScalars_graph,
+    LinearEquiv.coe_prodCongr, LinearMap.map_graph]
   congr 1
   apply LinearMap.ext
   intro w
-  obtain ⟨z, rfl⟩ := c.surjective w
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
-    LinearMap.restrictScalars_apply, Matrix.toLin'_apply]
-  simpa only [B, c, d, ContinuousLinearEquiv.coe_toLinearEquiv, Matrix.transpose_reindex,
-    Matrix.transpose_transpose] using
+  obtain ⟨z, rfl⟩ := (complexPiEquivRealPi r).surjective w
+  simpa [B, Matrix.toLin'_apply, -Matrix.toLin'_submatrix] using
     complexPiEquivRealPi_mulVec A.transpose z
 
 end finiteGrassmannian

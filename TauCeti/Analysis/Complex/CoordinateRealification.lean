@@ -153,6 +153,7 @@ theorem complexPiEquivRealPi_apply_two_mul_add_one {n : ℕ} (z : Fin n → ℂ)
   simpa only [complexPiEquivRealPi_symm_apply] using h
 
 /-- At an interleaved index, the second component selects the real or imaginary part. -/
+@[simp]
 theorem complexPiEquivRealPi_apply_complexRealIndexEquiv {n : ℕ} (z : Fin n → ℂ)
     (i : Fin n) (k : Fin 2) :
     complexPiEquivRealPi n z (complexRealIndexEquiv n (i, k)) = ![(z i).re, (z i).im] k := by
@@ -164,27 +165,30 @@ theorem complexPiEquivRealPi_apply_complexRealIndexEquiv {n : ℕ} (z : Fin n �
     · exact Fin.ext (by simp)
     · rfl
 
-/-- Restricting interleaved coordinates to the two consecutive complex blocks realifies each
-block separately. -/
-theorem splitCoords_complexPiEquivRealPi {m n : ℕ} (z : Fin (m + n) → ℂ) :
-    splitCoords (𝕜 := ℝ) (2 * m) (2 * n)
-        (LinearEquiv.funCongrLeft ℝ ℝ (finCongr (Nat.mul_add 2 m n).symm)
-          (complexPiEquivRealPi (m + n) z)) =
-      (complexPiEquivRealPi m (splitCoords (𝕜 := ℂ) m n z).1,
-        complexPiEquivRealPi n (splitCoords (𝕜 := ℂ) m n z).2) := by
+/-- Splitting interleaved real coordinates after reindexing by distributivity agrees with
+splitting the complex coordinates first and realifying each block. -/
+theorem piFinAppend_comp_complexPiEquivRealPi (m n : ℕ) :
+    (LinearEquiv.piFinAppend ℝ ℝ (2 * m) (2 * n)).toLinearMap.comp
+        ((LinearEquiv.funCongrLeft ℝ ℝ (finCongr (Nat.mul_add 2 m n).symm)).toLinearMap.comp
+          (complexPiEquivRealPi (m + n)).toLinearEquiv.toLinearMap) =
+      ((complexPiEquivRealPi m).toLinearEquiv.prodCongr
+        (complexPiEquivRealPi n).toLinearEquiv).toLinearMap.comp
+          ((LinearEquiv.piFinAppend ℂ ℂ m n).toLinearMap.restrictScalars ℝ) := by
+  apply LinearMap.ext
+  intro z
   apply Prod.ext
   · funext j
     obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv m).surjective j
-    simp [finCongr_apply, complexPiEquivRealPi_apply_complexRealIndexEquiv]
+    simp [finCongr_apply]
   · funext j
     obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
-    simp [finCongr_apply, complexPiEquivRealPi_apply_complexRealIndexEquiv]
+    simp [finCongr_apply]
 
 /-- Reading interleaved coordinates in split order gives the real and imaginary blocks. -/
 theorem complexPiEquivRealPi_comp_complexRealSumIndexEquiv {n : ℕ} (z : Fin n → ℂ) :
     complexPiEquivRealPi n z ∘ complexRealSumIndexEquiv n = complexToRealPi (Fin n) z := by
   funext k
-  cases k <;> simp [complexPiEquivRealPi_apply_complexRealIndexEquiv]
+  cases k <;> simp
 
 /-- In interleaved real coordinates, a complex matrix acts by its realification reindexed
 from split to interleaved order. -/
