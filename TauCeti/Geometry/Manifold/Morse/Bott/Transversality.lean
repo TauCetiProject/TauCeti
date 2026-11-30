@@ -177,10 +177,9 @@ private theorem transverse_inter
     span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hψ₁ hψ₂ h₁ h₂ hy₁
       hy₂ htr (.of_finiteDimensional _) (.of_finiteDimensional _) (.of_finiteDimensional _)⟩
 
-/-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** If `W^u(C)` and
-`W^s(D)` meet transversally at `y`, then near `y` a chart of the maximal atlas flattens their
-intersection, the set of points on trajectories from `C` to `D`, onto the intersection of their
-tangent spaces. -/
+/-- **A slice chart for a transverse intersection.** If `W^u(C)` and `W^s(D)` meet transversally at
+`y`, then near `y` a chart of the maximal atlas flattens their intersection, the set of points on
+trajectories from `C` to `D`, onto the intersection of their tangent spaces. -/
 theorem exists_biUnion_unstableSet_inter_biUnion_stableSet_chart
     (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)
     (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊔
@@ -298,10 +297,10 @@ private theorem level_slice
   exact ⟨hX.exists_isSliceChart_inter_level_of_isInvariant hfs hT hy hy0 hψ hyψ hs hye,
     hX.span_mtangentConeAt_inter_level_of_isInvariant hfs hT hy hy0 hψ hyψ hs hye⟩
 
-/-- **The level slice of a transverse trajectory space is an embedded submanifold.** If `W^u(C)`
-and `W^s(D)` meet transversally at `y`, with `C` and `D` disjoint, and `f y = e`, then near `y` a
-chart of the maximal atlas flattens the level slice `W^u(C) ∩ W^s(D) ∩ {f = e}` onto the
-intersection of the tangent spaces of `W^u(C)` and `W^s(D)` with `ker df_y`. -/
+/-- **A slice chart for a transverse level slice.** If `W^u(C)` and `W^s(D)` meet transversally at
+`y`, with `C` and `D` disjoint, and `f y = e`, then near `y` a chart of the maximal atlas flattens
+the level slice `W^u(C) ∩ W^s(D) ∩ {f = e}` onto the intersection of the tangent spaces of `W^u(C)`
+and `W^s(D)` with `ker df_y`. -/
 theorem exists_biUnion_unstableSet_inter_biUnion_stableSet_level_chart
     (hy : y ∈ (⋃ p ∈ C, hX.flow.unstableSet p) ∩ ⋃ q ∈ D, hX.flow.stableSet q)
     (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (⋃ p ∈ C, hX.flow.unstableSet p) y) ⊔
