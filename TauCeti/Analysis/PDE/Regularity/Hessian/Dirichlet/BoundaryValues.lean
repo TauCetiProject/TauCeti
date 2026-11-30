@@ -226,7 +226,11 @@ theorem
     rw [← h₁, map_sub, h₂, Pi.sub_apply, h₃, h₄, h₅, h₆, h₇, h₈, h₉]
   obtain ⟨v, hv0, hv, -⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq hp
-      hp_top hΩ hbdry hcont hell hb hbβ hc hcγ hu0 heqw hpq hq_top
+      hp_top hΩ (fun x hx => by
+        obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hgraph⟩ := hbdry x hx
+        exact ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ.differentiable two_ne_zero,
+          (hφ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
+      hcont hell hb hbβ hc hcγ hu0 heqw hpq hq_top
       (hf.sub (Lp.memLp (Tq ψ)))
   have hval : (value 2 (v + ψ) : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] value 2 u := by

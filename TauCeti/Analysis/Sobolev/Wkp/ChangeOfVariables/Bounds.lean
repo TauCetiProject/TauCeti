@@ -286,6 +286,32 @@ theorem IsChangeOfVariables.memLp_gradient_firstOrder_compL
   rw [LinearIsometryEquiv.norm_map]
   exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
 
+/-- If the value of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does the value of
+`compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_value_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞} (hu : MemLp (value 2 u) q (mu.restrict V)) :
+    MemLp (value 2 (compOfLipschitzFDerivL h hM hp u)) q (mu.restrict U) :=
+  (h.memLp_comp U.isOpen.measurableSet subset_rfl h.mapsTo hu).ae_eq
+    (value_compOfLipschitzFDerivL_ae h hM hp u).symm
+
+/-- If the weak gradient of the first-order part of `u ∈ W^{2,p}(V)` lies in `L^q(V)`, so does
+that of `compOfLipschitzFDerivL h hM hp u` in `L^q(U)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_gradient_firstOrder_compOfLipschitzFDerivL
+    (h : IsChangeOfVariables 1 U V Φ L c) {M : ℝ≥0} (hM : LipschitzOnWith M (fderiv ℝ Φ) U)
+    (hp : p ≠ ⊤) (u : Wkp mu V p 2) {q : ℝ≥0∞}
+    (hu : MemLp (W1p.gradient (firstOrder 1 u)) q (mu.restrict V)) :
+    MemLp (W1p.gradient (firstOrder 1 (compOfLipschitzFDerivL h hM hp u))) q (mu.restrict U) := by
+  have hU : MeasurableSet (U : Set E) := U.isOpen.measurableSet
+  refine (h.memLp_comp hU subset_rfl h.mapsTo hu).of_le_mul (c := L)
+    (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [gradient_firstOrder_compOfLipschitzFDerivL_ae h hM hp u, ae_restrict_mem hU]
+    with x h1 hx
+  rw [h1]
+  refine ((fderiv ℝ Φ x).adjoint.le_opNorm _).trans ?_
+  rw [LinearIsometryEquiv.norm_map]
+  exact mul_le_mul_of_nonneg_right (h.norm_fderiv_le x hx) (norm_nonneg _)
+
 /-- **The Hessian under a change of variables.** Let `Φ` be a change of variables of order two
 from `U` into `V` with constant `L`, and `1 ≤ p < ∞`. For `u ∈ W^{2,p}(V)`, the weak Hessian of
 `u ∘ Φ` satisfies `‖D²(u ∘ Φ)(x)‖ ≤ L² ‖D²u(Φ x)‖ + L ‖∇u(Φ x)‖` for almost every `x ∈ U`. -/

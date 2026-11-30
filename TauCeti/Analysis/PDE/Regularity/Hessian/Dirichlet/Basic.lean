@@ -377,7 +377,11 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_c
     (ENNReal.lt_add_right (ENNReal.natCast_ne_top _) one_ne_zero).trans_le (le_max_right _ _)
   obtain ⟨v, hv0, hv, hvD⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq hp
-      hp_top hΩ hbdry hcont hell hb hbβ hc hcγ hu0 (f := 0) (by simpa using heq) (le_max_left _ _)
+      hp_top hΩ (fun x hx => by
+        obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hgraph⟩ := hbdry x hx
+        exact ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ.differentiable two_ne_zero,
+          (hφ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
+      hcont hell hb hbβ hc hcγ hu0 (f := 0) (by simpa using heq) (le_max_left _ _)
       hq_top MemLp.zero
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_contDiff one_le_two hΩ hbdry
   have hpos : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
