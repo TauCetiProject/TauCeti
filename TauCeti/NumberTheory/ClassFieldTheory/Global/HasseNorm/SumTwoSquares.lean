@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-import Mathlib.Algebra.QuadraticAlgebra.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Quadratic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
@@ -163,7 +163,6 @@ theorem exists_sq_add_sq_add_mul_eq {p q B : F} (hp : IsTotallyPositive p)
     exact ⟨x, 0, y, 0, by simpa using hxy.symm, by ring⟩
   · -- Otherwise write `p = (a + b ω)² + (c + d ω)²` in `F(ω)`, `ω² = q p - B²`.
     have : Fact (¬ IsSquare (q * p - B ^ 2)) := ⟨hμ⟩
-    have : NumberField (QuadraticAlgebra F (q * p - B ^ 2) 0) := NumberField.of_module_finite F _
     obtain ⟨x, y, hxy⟩ := exists_algebraMap_eq_sq_add_sq_of_sq_eq (B := B)
       (m := (QuadraticAlgebra.omega : QuadraticAlgebra F (q * p - B ^ 2) 0))
       ((pow_two _).trans (QuadraticAlgebra.omega_mul_omega_eq_algebraMap.trans
