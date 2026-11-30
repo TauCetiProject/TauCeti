@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Round balls and linear maps on a product of normed spaces
@@ -66,9 +66,10 @@ onto a complement `C'` of its line, and let `D v = -ℓ (A (0, v))`, the derivat
 coordinate along the zero set of `ℓ ∘ A`. Then `v ↦ Q (A (D v, v))` is onto `C'`, so its kernel
 has dimension `dim E + 1 - dim C`, and its kernel meets `W₀` only in `0`; moreover `Q` and `ℓ`
 vanish together only at `0`. -/
-theorem exists_range_comp_prod_eq_top_and_disjoint_ker {𝕜 E C : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [NormedAddCommGroup C]
-    [NormedSpace 𝕜 C] [FiniteDimensional 𝕜 C] (A : 𝕜 × E →L[𝕜] C) (hA : Function.Surjective A)
+theorem exists_range_comp_prod_eq_top_and_disjoint_ker {𝕜 E C : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [NormedAddCommGroup C] [NormedSpace 𝕜 C] [FiniteDimensional 𝕜 C]
+    (A : 𝕜 × E →L[𝕜] C) (hA : Function.Surjective A)
     {W₀ : Submodule 𝕜 E} (hinj : ∀ v ∈ (⊤ : Submodule 𝕜 𝕜).prod W₀, A v = 0 → v = 0) :
     ∃ (ℓ : C →L[𝕜] 𝕜) (C' : Submodule 𝕜 C) (Q : C →L[𝕜] C'), ℓ (A (1, 0)) = 1 ∧
       (∀ c, Q c = 0 → ℓ c = 0 → c = 0) ∧
@@ -78,7 +79,10 @@ theorem exists_range_comp_prod_eq_top_and_disjoint_ker {𝕜 E C : Type*} [RCLik
         Module.finrank 𝕜 C = Module.finrank 𝕜 E + 1 := by
   have hv₀ : A (1, 0) ≠ 0 := fun h0 ↦ by
     simpa using hinj (1, 0) (Submodule.mem_prod.2 ⟨trivial, zero_mem _⟩) h0
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := 𝕜) hv₀
+  -- On the finite-dimensional `C` every linear form is continuous.
+  obtain ⟨ℓ₀, hℓ₀⟩ := Module.Projective.exists_dual_eq_one 𝕜 hv₀
+  set ℓ : C →L[𝕜] 𝕜 := LinearMap.toContinuousLinearMap ℓ₀
+  have hℓ : ℓ (A (1, 0)) = 1 := hℓ₀
   obtain ⟨C', hC'⟩ := (𝕜 ∙ A (1, 0)).exists_isCompl
   set Q : C →ₗ[𝕜] C' := C'.projectionOnto (𝕜 ∙ A (1, 0)) hC'.symm
   have hQker : LinearMap.ker Q = 𝕜 ∙ A (1, 0) := Submodule.ker_projectionOnto hC'.symm
