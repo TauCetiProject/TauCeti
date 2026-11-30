@@ -237,7 +237,7 @@ private theorem morseTrajectoryPairs_subset_range_readings
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hwB
     (hw₁ ▸ hy₁) j₂.property
   obtain rfl : t' = t :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr hy₁ j₂.property.1
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy₁ j₂.property.1
       j₂.property.2).unique
       (by rw [← hw₁, ht']; exact hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords hwB j₂)
       (by rw [ht, hf₂])
