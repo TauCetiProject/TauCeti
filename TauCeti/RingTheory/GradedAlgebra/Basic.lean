@@ -17,9 +17,11 @@ degree-zero components, as for gradings by a canonically ordered monoid
 idempotent with no degree-zero component vanishes: a minimal degree of it is not a degree of its
 square.
 
-In any graded ring, multiplication by a homogeneous element `a` of degree `i` shifts every
-homogeneous component by `i`. If `a` is moreover not a left zero divisor (for instance, left
-regular), then the components of `b` can be read off from those of `a * b`; in particular, if
+In any graded ring, multiplication by a homogeneous element `a` of degree `i` sends the
+component of `b` of degree `k` to the component of `a * b` of degree `i + k`. Suppose the grading
+monoid is left cancellative, so that the degree shift `k ↦ i + k` is injective, and `a` is not a
+left zero divisor: `a * y = 0` forces `y = 0` (for instance, `a` is left regular). Then a
+component of `b` vanishes whenever the matching component of `a * b` does. In particular, if
 `a * b` is homogeneous of degree `i + j`, then `b` is homogeneous of degree `j`. For instance,
 dividing a homogeneous polynomial by a linear form that divides it produces a homogeneous
 polynomial of one degree less. Pairing against a functional that vanishes off a single degree `d`
@@ -33,8 +35,9 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   component is multiplicative.
 * `TauCeti.GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero`: in nonnegative degrees,
   an idempotent with zero degree-zero component is zero.
-* `TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft`: if `a ∈ 𝒜 i` is not a
-  left zero divisor and `a * b ∈ 𝒜 (i + j)`, then `b ∈ 𝒜 j`.
+* `TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft`: for a grading by a
+  left-cancellative monoid, so that `k ↦ i + k` is injective, if `a ∈ 𝒜 i` is not a left zero
+  divisor and `a * b ∈ 𝒜 (i + j)`, then `b ∈ 𝒜 j`.
 * `TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self`: if `a` has degree `i`, `a * b` and `b * a` have
   degree `0` and `b * a * b = b`, then `b` is homogeneous of every degree `j` with `i + j = 0`;
   `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar.
@@ -137,9 +140,12 @@ section Regular
 variable {A ι σ : Type*} [AddLeftCancelMonoid ι] [DecidableEq ι] [Semiring A] [SetLike σ A]
   [AddSubmonoidClass σ A] (𝒜 : ι → σ) [GradedRing 𝒜]
 
-/-- **Cancelling a homogeneous factor that is not a left zero divisor.** If `a` is homogeneous of
-degree `i` and not a left zero divisor (for instance, left regular), and `a * b` is homogeneous of
-degree `i + j`, then `b` is homogeneous of degree `j`. -/
+/-- **Cancelling a homogeneous factor that is not a left zero divisor.** Let the grading monoid be
+left cancellative, so that the degree shift `k ↦ i + k` is injective. If `a` is homogeneous of
+degree `i` and not a left zero divisor, meaning that `a * y = 0` forces `y = 0` (for instance, `a`
+is left regular), and `a * b` is homogeneous of degree `i + j`, then `b` is homogeneous of degree
+`j`. Indeed, for `k ≠ j` and `b_k` the degree-`k` component of `b`, the degree-`(i + k)`
+component of `a * b` is `a * b_k`; it vanishes since `i + k ≠ i + j`, so `b_k = 0`. -/
 theorem mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft {a b : A} {i j : ι} (ha : a ∈ 𝒜 i)
     (hreg : a ∈ nonZeroDivisorsLeft A) (hab : a * b ∈ 𝒜 (i + j)) : b ∈ 𝒜 j := by
   classical
