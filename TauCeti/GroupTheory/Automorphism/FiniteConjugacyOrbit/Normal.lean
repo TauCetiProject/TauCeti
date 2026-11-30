@@ -18,10 +18,11 @@ the automorphism group of `N` fixes the conjugacy class of `ρ|_N`, and the clas
 under every group of automorphisms of `N` in which this image has finite index. When `Γ` has
 finite index in `P`, this applies to the image of `P` acting on `N` by conjugation.
 
-For the pure mapping class group `P = PMod(g, n + 1)` and its point-pushing subgroup
-`N = π₁(Σ_{g,n})`, this is the point-pushing restriction theorem: the restriction to `π₁(Σ_{g,n})`
-of a representation of a finite-index subgroup of `PMod(g, n + 1)` containing the point-pushing
-subgroup is MCG-finite.
+The motivating application is the point-pushing restriction theorem. Take `P = PMod(g, n + 1)`
+and `N` its point-pushing subgroup. Combined with the Birman exact sequence, which identifies `N`
+with `π₁(Σ_{g,n})` and the conjugation action with the mapping class group action (not proved
+here), the last statement shows that the restriction to `π₁(Σ_{g,n})` of a representation of a
+finite-index subgroup of `PMod(g, n + 1)` containing the point-pushing subgroup is MCG-finite.
 
 ## Main results
 
@@ -88,16 +89,13 @@ theorem hasFiniteConjugacyOrbitUnder_comp_inclusion (hN : N ≤ Γ) (ρ : Γ →
     (hH : (Γ.map (MulAut.conjNormal : P →* MulAut N)).IsFiniteRelIndex H) :
     HasFiniteConjugacyOrbitUnder H (ρ.comp (Subgroup.inclusion hN)) := by
   refine HasFiniteConjugacyOrbitUnder.of_finiteRelIndex ?_ hH
-  have htop : stabilizer (Γ.map (MulAut.conjNormal : P →* MulAut N))
-      (ρ.comp (Subgroup.inclusion hN)).conjugacyClass = ⊤ :=
-    eq_top_iff.2 fun φ _ ↦ mem_stabilizer_iff.2 <| by
-      rw [Subgroup.smul_def]
-      exact map_conjNormal_le_stabilizer_comp_inclusion hN ρ φ.property
-  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, htop]
-  infer_instance
+  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, Subgroup.finiteIndex_iff, index_stabilizer,
+    orbit_map_conjNormal_conjugacyClass_comp_inclusion hN ρ, Set.ncard_singleton]
+  exact one_ne_zero
 
-/-- **The point-pushing restriction theorem**, algebraically: if `Γ` has finite index in `P`, the
-class of `ρ|_N` has finite orbit under the conjugation action of `P` on `N`. -/
+/-- **Restriction along a finite-index subgroup.** If `Γ` has finite index in `P`, the class of
+`ρ|_N` has finite orbit under the conjugation action of `P` on `N`. Through the Birman exact
+sequence (not proved here), this gives the point-pushing restriction theorem. -/
 theorem hasFiniteConjugacyOrbitUnder_range_conjNormal_comp_inclusion (hN : N ≤ Γ) (ρ : Γ →* K)
     [Γ.FiniteIndex] :
     HasFiniteConjugacyOrbitUnder (MulAut.conjNormal : P →* MulAut N).range
