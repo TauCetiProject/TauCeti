@@ -147,7 +147,8 @@ variable {N O : C} {n m l : ℕ}
   (f : X.compactSupportCohomologyDiagram R k M n ⟶ X.compactSupportCohomologyDiagram R k N m)
   (g : X.compactSupportCohomologyDiagram R k N m ⟶ X.compactSupportCohomologyDiagram R k O l)
 
-/-- A natural transformation of compact-support diagrams induces a map on their colimits. -/
+/-- Apply `colim.map` to a natural transformation of compact-support diagrams, with source
+and target expressed as `TopCat.compactSupportCohomology`. -/
 def compactSupportCohomologyMapOfNatTrans :
     X.compactSupportCohomology R k M n ⟶ X.compactSupportCohomology R k N m :=
   colim.map f
@@ -158,6 +159,14 @@ lemma compactSupportCohomologyι_mapOfNatTrans : ∀ K : Compacts X,
     compactSupportCohomologyι n K ≫ compactSupportCohomologyMapOfNatTrans f =
       f.app K ≫ compactSupportCohomologyι m K :=
   ι_colimMap f
+
+/-- The identity transformation of a compact-support diagram induces the identity on its
+cohomology with compact supports. -/
+@[simp]
+lemma compactSupportCohomologyMapOfNatTrans_id (n : ℕ) :
+    compactSupportCohomologyMapOfNatTrans (𝟙 (X.compactSupportCohomologyDiagram R k M n)) =
+      𝟙 (X.compactSupportCohomology R k M n) :=
+  colim.map_id _
 
 /-- The compact-support colimit sends composition of transformations to composition of maps. -/
 lemma compactSupportCohomologyMapOfNatTrans_comp :
@@ -234,8 +243,11 @@ lemma compactSupportCohomologyCoefficientMap_id (n : ℕ) :
   have h : X.compactSupportCohomologyDiagramCoefficientMap R k (𝟙 M) n = 𝟙 _ := by
     refine NatTrans.ext (funext fun K ↦ ?_)
     simp only [compactSupportCohomologyDiagramCoefficientMap_app, NatTrans.id_app,
-      ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_id]; rfl
-  exact (congrArg colim.map h).trans (colim.map_id _)
+      ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_id]
+    -- The identity on the diagram object is the identity on relative cohomology.
+    rfl
+  simpa only [compactSupportCohomologyMapOfNatTrans_coefficient,
+    compactSupportCohomologyMapOfNatTrans_id] using congrArg compactSupportCohomologyMapOfNatTrans h
 
 /-- Changing coefficients on compactly supported cohomology preserves composition. -/
 @[reassoc]
@@ -248,8 +260,12 @@ lemma compactSupportCohomologyCoefficientMap_comp {N O : C} (f : M ⟶ N) (g : N
         X.compactSupportCohomologyDiagramCoefficientMap R k g n := by
     refine NatTrans.ext (funext fun K ↦ ?_)
     simp only [compactSupportCohomologyDiagramCoefficientMap_app, NatTrans.comp_app,
-      ChainComplex.linearYonedaObjMap_comp, HomologicalComplex.homologyMap_comp]; rfl
-  exact (congrArg colim.map h).trans (colim.map_comp _ _)
+      ChainComplex.linearYonedaObjMap_comp, HomologicalComplex.homologyMap_comp]
+    -- The compact-support diagram object is definitionally the relative cohomology of this pair.
+    rfl
+  simpa only [compactSupportCohomologyMapOfNatTrans_comp,
+    compactSupportCohomologyMapOfNatTrans_coefficient] using
+    congrArg compactSupportCohomologyMapOfNatTrans h
 
 /-- Restricting from `X ∖ K` to `X ∖ L` and then to `X ∖ N` is the restriction from `X ∖ K` to
 `X ∖ N`. -/

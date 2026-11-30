@@ -147,13 +147,15 @@ lemma compactSupportCohomology_exact_coefficient₁ (hS : S.ShortExact) (n m : �
     (h : n + 1 = m := by lia) :
     Function.Exact (X.compactSupportCohomologyBockstein R k hS n m h)
       (X.compactSupportCohomologyCoefficientMap R k S.f m) := by
-  rw [← compactSupportCohomologyMapOfNatTrans_bockstein hS n m h,
-    ← compactSupportCohomologyMapOfNatTrans_coefficient]
-  refine compactSupportCohomologyMapOfNatTrans_exact _ _ fun K ↦ ?_
-  rw [compactSupportCohomologyDiagramCoefficientMap_app,
-    compactSupportCohomologyDiagramBockstein_app hS n m K h]
-  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    ((TopPair.ofSubset (K : Set X)ᶜ).singularCohomology_exact_coefficient₁ R k hS n m h)
+  simpa only [compactSupportCohomologyMapOfNatTrans_bockstein,
+    compactSupportCohomologyMapOfNatTrans_coefficient] using
+    compactSupportCohomologyMapOfNatTrans_exact
+      (X.compactSupportCohomologyDiagramBockstein R k hS n m h)
+      (X.compactSupportCohomologyDiagramCoefficientMap R k S.f m) fun K ↦ by
+      rw [compactSupportCohomologyDiagramCoefficientMap_app,
+        compactSupportCohomologyDiagramBockstein_app hS n m K h]
+      exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+          ((TopPair.ofSubset (K : Set X)ᶜ).singularCohomology_exact_coefficient₁ R k hS n m h)
 
 /-- The compact-support coefficient sequence is exact at `Hⁿ_c(X; S.X₂)`. -/
 lemma compactSupportCohomology_exact_coefficient₂ (hS : S.ShortExact) (n : ℕ) :
@@ -172,12 +174,14 @@ lemma compactSupportCohomology_exact_coefficient₃ (hS : S.ShortExact) (n m : �
     (h : n + 1 = m := by lia) :
     Function.Exact (X.compactSupportCohomologyCoefficientMap R k S.g n)
       (X.compactSupportCohomologyBockstein R k hS n m h) := by
-  rw [← compactSupportCohomologyMapOfNatTrans_bockstein hS n m h,
-    ← compactSupportCohomologyMapOfNatTrans_coefficient]
-  refine compactSupportCohomologyMapOfNatTrans_exact _ _ fun K ↦ ?_
-  rw [compactSupportCohomologyDiagramCoefficientMap_app,
-    compactSupportCohomologyDiagramBockstein_app hS n m K h]
-  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    ((TopPair.ofSubset (K : Set X)ᶜ).singularCohomology_exact_coefficient₃ R k hS n m h)
+  simpa only [compactSupportCohomologyMapOfNatTrans_bockstein,
+    compactSupportCohomologyMapOfNatTrans_coefficient] using
+    compactSupportCohomologyMapOfNatTrans_exact
+      (X.compactSupportCohomologyDiagramCoefficientMap R k S.g n)
+      (X.compactSupportCohomologyDiagramBockstein R k hS n m h) fun K ↦ by
+      rw [compactSupportCohomologyDiagramCoefficientMap_app,
+        compactSupportCohomologyDiagramBockstein_app hS n m K h]
+      exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+          ((TopPair.ofSubset (K : Set X)ᶜ).singularCohomology_exact_coefficient₃ R k hS n m h)
 
 end TopCat
