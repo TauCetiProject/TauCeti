@@ -20,7 +20,16 @@ the generalized continued fraction with head `0`, first partial pair `(1, z - α
 `k`-th partial pair `(-β_k, z - α_k)` for `k ≥ 1`. Its continuant recurrence is the three-term
 recurrence of `Polynomial.monicThreeTerm α β`, so over a field its continuants are the values at
 `z` of the corecursive polynomials `p_n^{(0)}` (numerators) and of the recurrence polynomials
-`p_n` (denominators), and its `n`-th convergent is `p_n^{(0)}(z) / p_n(z)`.
+`p_n` (denominators), and its `n`-th continuant quotient `GenContFract.convs` is
+`p_n^{(0)}(z) / p_n(z)`.
+
+The continuant quotient `convs` is not in general the nested approximant
+`F_n = 1 / (z - α₀ - β₁ / (⋯ - β_{n-1} / (z - α_{n-1})))` of DLMF 18.2.35, obtained by truncating
+the fraction, which is `GenContFract.convs'`. The two agree when the intermediate denominators
+do not vanish (Mathlib's `GenContFract.convs_eq_convs'` gives this for fractions with positive
+partial pairs over a linearly ordered field). With a vanishing intermediate denominator they can
+differ even when `p_n(z) ≠ 0`, because `x / 0 = 0` in the nested form: for `n = 2` and `z = α₁`,
+`convs' 2 = 1 / (z - α₀)` while `convs 2 = 0 / (-β₁) = 0`.
 
 ## Main definitions
 
@@ -30,7 +39,7 @@ recurrence of `Polynomial.monicThreeTerm α β`, so over a field its continuants
 
 * `TauCeti.conts_jFraction`: the `n`-th continuants of `jFraction α β z` are
   `(p_n^{(0)}(z), p_n(z))`.
-* `TauCeti.convs_jFraction`: the `n`-th convergent of `jFraction α β z` is
+* `TauCeti.convs_jFraction`: the `n`-th continuant quotient `convs` of `jFraction α β z` is
   `p_n^{(0)}(z) / p_n(z)`.
 
 ## References
@@ -99,9 +108,11 @@ theorem conts_jFraction (n : ℕ) :
     simp only [corecursive_add_two, monicThreeTerm_add_two, eval_sub, eval_mul, eval_X, eval_C]
     congr 1 <;> ring
 
-/-- The `n`-th convergent of the J-fraction is the quotient `p_n^{(0)}(z) / p_n(z)` of the
-values at `z` of the corecursive and of the recurrence polynomials (DLMF 18.2.35). When
-`p_n(z) = 0` both sides are `0`, by the convention `x / 0 = 0`. -/
+/-- The `n`-th continuant quotient `convs n = A_n / B_n` of the J-fraction is the quotient
+`p_n^{(0)}(z) / p_n(z)` of the values at `z` of the corecursive and of the recurrence polynomials.
+When `p_n(z) = 0` both sides are `0`, by the convention `x / 0 = 0`. DLMF 18.2.35 states this
+quotient for the nested approximant `F_n`, which is `GenContFract.convs'`; identifying `convs`
+with `convs'` requires the intermediate denominators to be nonzero. -/
 theorem convs_jFraction (n : ℕ) :
     (jFraction α β z).convs n = (corecursive α β n).eval z / (monicThreeTerm α β n).eval z := by
   rw [GenContFract.conv_eq_num_div_den, GenContFract.num_eq_conts_a,
