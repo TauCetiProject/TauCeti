@@ -154,12 +154,11 @@ theorem isHausdorff_map_C {I : Ideal R} (hI : I.FG) [IsHausdorff I R] :
 theorem isPrecomplete_map_C {I : Ideal R} (hI : I.FG) [IsPrecomplete I R] :
     IsPrecomplete (I.map C) R⟦X⟧ := by
   refine ⟨fun f hf ↦ ?_⟩
+  simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at hf ⊢
   obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m k ↦ coeff k (f m)) fun m k ↦ by
     rw [← map_sub]
-    simpa only [neg_sub] using (mem_map_C_pow_iff_of_fg hI m).mp
-      (neg_mem ((Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mp (hf (Nat.le_succ m)))) k
-  refine ⟨mk L, fun n ↦ (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr
-    ((mem_map_C_pow_iff_of_fg hI n).mpr fun k ↦ ?_)⟩
+    simpa only [neg_sub] using (mem_map_C_pow_iff_of_fg hI m).mp (neg_mem (hf (Nat.le_succ m))) k
+  refine ⟨mk L, fun n ↦ (mem_map_C_pow_iff_of_fg hI n).mpr fun k ↦ ?_⟩
   simpa only [map_sub, coeff_mk, neg_sub] using neg_mem (hL n k)
 
 /-- If `I` is finitely generated and `R` is `I`-adically complete, then `R⟦X⟧` is
@@ -217,8 +216,9 @@ theorem isCompleteFiltration_coeffIdealFiltration (ι : Type*) [IsAdicComplete I
     TauCeti.IsCompleteFiltration (coeffIdealFiltration I ι) := by
   have hI : TauCeti.IsCompleteFiltration (fun m : ℕ ↦ (I ^ m : Submodule R R)) :=
     ⟨fun _ _ h ↦ Ideal.pow_le_pow_right h,
-     fun x hx ↦ IsHausdorff.haus (I := I) inferInstance x fun n ↦
-       (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr (by simpa using hx n),
+     fun x hx ↦ IsHausdorff.haus (I := I) inferInstance x fun n ↦ by
+       rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+       simpa using hx n,
      fun x hx ↦ by
        obtain ⟨L, hL⟩ := TauCeti.exists_forall_sub_mem_pow I (fun m (_ : Unit) ↦ x m)
          fun m _ ↦ hx m

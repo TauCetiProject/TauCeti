@@ -209,11 +209,11 @@ private theorem eq_normProjectorUnit_of_sub_iterate (σ : O ≃+* O)
     (hg : ∀ n : ℕ, (g : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
       Ideal.span {(p : O⟦X⟧)} ^ (n + 1)) :
     g = normProjectorUnit σ hσ f :=
-  Units.ext <| (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : O⟦X⟧)})).mpr fun n ↦
-    (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr <|
-      Ideal.pow_le_pow_right (Nat.le_succ n) <| by
-        simpa only [sub_sub_sub_cancel_right] using
-          sub_mem (hg n) (normProjectorUnit_sub_iterate σ hσ f n)
+  Units.ext <| (IsHausdorff.eq_iff_smodEq (I := Ideal.span {(p : O⟦X⟧)})).mpr fun n ↦ by
+    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+    exact Ideal.pow_le_pow_right (Nat.le_succ n) <| by
+      simpa only [sub_sub_sub_cancel_right] using
+        sub_mem (hg n) (normProjectorUnit_sub_iterate σ hσ f n)
 
 private theorem correctedNorm_normProjectorUnit (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
