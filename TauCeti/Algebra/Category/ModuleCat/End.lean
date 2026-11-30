@@ -166,8 +166,8 @@ theorem regularMulRightEndRingEquiv_apply_asHom {R₀ : S.FullSubcategory} (eR :
       ((S.regularMulRightEndRingEquiv eR r).asHom.unop).hom =
         S.ι.map ((S.fullyFaithfulι.ringEquivEnd R₀).symm g).asHom := by
     simp only [regularMulRightEndRingEquiv, RingEquiv.trans_apply, endOpRingEquiv_apply_asHom,
-      Quiver.Hom.unop_op]
-    rfl
+      Quiver.Hom.unop_op, RingEquiv.opOp_apply, RingEquiv.op_apply_apply,
+      MulOpposite.unop_op, ObjectProperty.ι_map, g, f]
   have h2 :
       S.ι.map ((S.fullyFaithfulι.ringEquivEnd R₀).symm g).asHom = g.asHom := by
     rw [S.fullyFaithfulι.ringEquivEnd_symm_apply_asHom]

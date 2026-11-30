@@ -58,8 +58,9 @@ Artinian ring, in the indecomposable-projective and simple bases.
 ## Main definitions
 
 * `ModuleCat.isFG` and `TauCeti.finiteProjectiveModules`: the two object properties.
-* `TauCeti.finiteProjectiveModulesRegular`: the regular module `R`, as a finitely generated
-  projective `R`-module.
+* `TauCeti.finiteProjectiveModulesRegular` and `TauCeti.finiteProjectiveModulesRegularLinearEquiv`:
+  the regular module `R`, as a finitely generated projective `R`-module, and its canonical linear
+  equivalence with `R`.
 * `TauCeti.FiniteProjectiveModules.of R P`: a finitely generated projective `R`-module `P` as an
   object of the subcategory of finitely generated projective modules.
 * `TauCeti.finiteModulesExactStructure`, `TauCeti.finiteProjectiveModulesExactStructure` and
@@ -196,6 +197,26 @@ instance : (finiteProjectiveModules R).ContainsZero where
 @[simp]
 theorem finiteProjectiveModulesRegular_obj :
     (finiteProjectiveModulesRegular R).obj = ModuleCat.of R R :=
+  (rfl)
+
+/-- The canonical `R`-linear equivalence between `TauCeti.finiteProjectiveModulesRegular R` and
+`R`. -/
+noncomputable def finiteProjectiveModulesRegularLinearEquiv :
+    (finiteProjectiveModulesRegular R).obj ≃ₗ[R] R :=
+  (eqToIso (finiteProjectiveModulesRegular_obj R)).toLinearEquiv
+
+/-- `TauCeti.finiteProjectiveModulesRegularLinearEquiv` acts as the identity on elements. -/
+@[simp]
+theorem finiteProjectiveModulesRegularLinearEquiv_apply
+    (y : (finiteProjectiveModulesRegular R).obj) :
+    finiteProjectiveModulesRegularLinearEquiv R y = y :=
+  (rfl)
+
+/-- The inverse of `TauCeti.finiteProjectiveModulesRegularLinearEquiv` acts as the identity on
+elements. -/
+@[simp]
+theorem finiteProjectiveModulesRegularLinearEquiv_symm_apply (y : R) :
+    (finiteProjectiveModulesRegularLinearEquiv R).symm y = y :=
   (rfl)
 
 namespace FiniteProjectiveModules

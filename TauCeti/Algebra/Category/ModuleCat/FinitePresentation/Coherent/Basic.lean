@@ -108,14 +108,14 @@ theorem isCoherentRing_of_hasWeakKernels_finiteProjectiveModules
   refine ⟨inferInstance, fun n f ↦ ?_⟩
   let F : (finiteProjectiveModules R).FullSubcategory :=
     FiniteProjectiveModules.of R (Fin n → R)
-  let eR : (finiteProjectiveModulesRegular R).obj ≅ ModuleCat.of R R :=
-    eqToIso (finiteProjectiveModulesRegular_obj R)
+  let eR := finiteProjectiveModulesRegularLinearEquiv R
   let φ : F ⟶ finiteProjectiveModulesRegular R :=
-    ObjectProperty.homMk (ModuleCat.ofHom f ≫ eR.inv)
+    ObjectProperty.homMk (ModuleCat.ofHom f ≫ eR.symm.toModuleIso.hom)
   have hker : LinearMap.ker φ.hom.hom = LinearMap.ker f := by
-    rw [ObjectProperty.homMk_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-    exact eR.toLinearEquiv.symm.ker_comp f
-  rw [← hker, ← (finiteProjectiveModules R).range_weakKernel_ι_eq_ker eR.toLinearEquiv φ]
+    rw [ObjectProperty.homMk_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
+      LinearEquiv.toModuleIso_hom]
+    exact eR.symm.ker_comp f
+  rw [← hker, ← (finiteProjectiveModules R).range_weakKernel_ι_eq_ker eR φ]
   exact Submodule.fg_range (weakKernel.ι φ).hom.hom
 
 variable {R}
