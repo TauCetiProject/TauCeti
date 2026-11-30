@@ -8,10 +8,10 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
 
@@ -68,54 +68,44 @@ theorem hasDerivAt_truncatedPerronKernel {x c : ℝ} (hx : 0 < x) (hc : c ≠ 0)
   · exact .of_forall fun t _ y hy ↦
       hasDerivAt_perronIntegrand ((half_pos hx).trans_le hy.1).ne' hc t
 
-private theorem norm_integral_cpow_vertical_le {x c T : ℝ} (hx : 0 < x) :
-    ‖∫ t in -T..T, (x : ℂ) ^ ((c : ℂ) + t * I - 1)‖ ≤ 2 * x ^ (c - 1) * |T| := by
-  simpa [mul_assoc, mul_left_comm, ← two_mul, abs_mul] using
-    (intervalIntegral.norm_integral_le_of_norm_le_const (C := x ^ (c - 1))
-      (f := fun t : ℝ ↦ (x : ℂ) ^ ((c : ℂ) + t * I - 1)) (a := -T) (b := T)
-      (fun t _ ↦ by simp [norm_cpow_eq_rpow_re_of_pos hx]))
-
-private theorem norm_integral_cpow_vertical_le_inv_log {x c T : ℝ} (hx : 0 < x) (hx₁ : x ≠ 1) :
-    ‖∫ t in -T..T, (x : ℂ) ^ ((c : ℂ) + t * I - 1)‖ ≤ 2 * x ^ (c - 1) * |Real.log x|⁻¹ := by
-  have hlog : Real.log x ≠ 0 := (Real.log_ne_zero_of_pos_of_ne_one hx hx₁)
-  have hi : I * (Real.log x : ℂ) ≠ 0 := mul_ne_zero I_ne_zero (ofReal_ne_zero.mpr hlog)
-  have heq (t : ℝ) : (x : ℂ) ^ ((c : ℂ) + t * I - 1) =
-      (x : ℂ) ^ ((c : ℂ) - 1) * cexp (I * (Real.log x : ℂ) * t) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx.ne'),
-      cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx.ne'), ← exp_add, ← ofReal_log hx.le]
-    congr 1
-    ring
-  rw [intervalIntegral.integral_congr (fun t _ ↦ heq t), intervalIntegral.integral_const_mul,
-    integral_exp_mul_complex hi, norm_mul, norm_div, norm_mul, norm_I, norm_real, one_mul,
-    norm_cpow_eq_rpow_re_of_pos hx, sub_re, ofReal_re, one_re]
-  have hunit (t : ℝ) : ‖cexp (I * (Real.log x : ℂ) * t)‖ = 1 := by
-    simp [Complex.norm_exp, Complex.mul_re, Complex.mul_im]
-  rw [Real.norm_eq_abs, div_eq_mul_inv, ← mul_assoc, mul_comm 2]
-  gcongr
-  exact (norm_sub_le _ _).trans (by rw [hunit, hunit]; norm_num)
-
 /-- A cutoff derivative bound from either the height or the oscillation frequency. The height
 bound is available even when `x = 1`. -/
 theorem norm_deriv_truncatedPerronKernel_le {x c T D : ℝ} (hx : 0 < x) (hc : c ≠ 0)
     (hD : |T| ≤ D ∨ 1 ≤ D * |Real.log x|) :
     ‖deriv (fun y ↦ truncatedPerronKernel y c T) x‖ ≤ x ^ (c - 1) * D := by
-  have hInt : ‖∫ t in -T..T, (x : ℂ) ^ ((c : ℂ) + t * I - 1)‖ ≤ 2 * x ^ (c - 1) * D := by
+  have hphase (t : ℝ) : (x : ℂ) ^ ((c : ℂ) + t * I - 1) =
+      (x : ℂ) ^ ((c : ℂ) - 1) * cexp (↑(t * Real.log x) * I) := by
+    have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
+    have hsplit : (c : ℂ) + t * I - 1 = ((c : ℂ) - 1) + t * I := by ring
+    rw [hsplit, cpow_add _ _ hx₀]
+    congr 1
+    rw [cpow_def_of_ne_zero hx₀, ← ofReal_log hx.le, ofReal_mul]
+    congr 1
+    ring
+  have hosc : ‖∫ t in -T..T, cexp (↑(t * Real.log x) * I)‖ ≤ 2 * D := by
     rcases hD with hT | hlog
-    · exact (norm_integral_cpow_vertical_le hx).trans (by gcongr)
+    · have hdiff : T - -T = 2 * T := by ring
+      have hlen : |T - -T| = 2 * |T| := by rw [hdiff, abs_mul, abs_of_nonneg (by norm_num)]
+      calc _ ≤ |T - -T| := norm_integral_cexp_le _ _ _
+        _ = 2 * |T| := hlen
+        _ ≤ 2 * D := by gcongr
     · have hne : Real.log x ≠ 0 := fun h ↦ (not_le_of_gt zero_lt_one)
         (by simpa only [h, abs_zero, mul_zero] using hlog)
-      have hx₁ : x ≠ 1 := fun h ↦ hne (h ▸ Real.log_one)
-      exact (norm_integral_cpow_vertical_le_inv_log hx hx₁).trans
-        (mul_le_mul_of_nonneg_left ((inv_le_iff_one_le_mul₀ (abs_pos.2 hne)).mpr hlog)
-          (by positivity))
+      exact (norm_integral_cexp_le_of_ne_zero hne (-T) T).trans
+        ((div_le_iff₀ (abs_pos.2 hne)).2 (by nlinarith only [hlog]))
+  have hInt : ‖∫ t in -T..T, (x : ℂ) ^ ((c : ℂ) + t * I - 1)‖ ≤ 2 * (x ^ (c - 1) * D) := by
+    rw [intervalIntegral.integral_congr (fun t _ ↦ hphase t), intervalIntegral.integral_const_mul,
+      norm_mul, norm_cpow_eq_rpow_re_of_pos hx, sub_re, ofReal_re, one_re]
+    calc _ ≤ x ^ (c - 1) * (2 * D) := by gcongr
+      _ = _ := by ring
   rw [(hasDerivAt_truncatedPerronKernel hx hc T).deriv, norm_mul, norm_inv, norm_real,
     Real.norm_eq_abs, abs_of_pos (by positivity : 0 < 2 * π)]
   rw [← div_eq_inv_mul, div_le_iff₀ (by positivity : 0 < 2 * π)]
   have hpi : (2 : ℝ) ≤ 2 * π := by linarith [Real.pi_gt_three]
   have hpos : 0 ≤ x ^ (c - 1) * D := by
     nlinarith only [hInt, norm_nonneg (∫ t in -T..T, (x : ℂ) ^ ((c : ℂ) + t * I - 1))]
-  calc _ ≤ 2 * x ^ (c - 1) * D := hInt
-    _ = (x ^ (c - 1) * D) * 2 := by ring
+  calc _ ≤ 2 * (x ^ (c - 1) * D) := hInt
+    _ = (x ^ (c - 1) * D) * 2 := mul_comm _ _
     _ ≤ _ := mul_le_mul_of_nonneg_left hpi hpos
 
 /-- The norm of a differentiated Perron summand, bounded by a frequency or height budget. -/
@@ -259,13 +249,15 @@ private theorem cutoff_distance_le {m n : ℕ} {x : ℝ} (hx : x ∈ Icc (m : �
     push_cast
     exact (sub_le_sub_left hx.2 _).trans (by simpa [abs_sub_comm] using le_abs_self ((n : ℝ) - x))
 
-private theorem perron_abscissa_bounds {m : ℕ} (hm : 0 < m) :
-    let A := 1 + Real.log (2 * ((m : ℝ) + 1 / 2))
-    1 ≤ A ∧ Real.log (2 * (m + 1)) ≤ A := by
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  dsimp
+private noncomputable def cutoffLogScale (m : ℕ) : ℝ :=
+  1 + Real.log (2 * ((m : ℝ) + 1 / 2))
+
+private theorem cutoffLogScale_bounds (m : ℕ) :
+    1 ≤ cutoffLogScale m ∧ Real.log (2 * (m + 1)) ≤ cutoffLogScale m := by
+  have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+  unfold cutoffLogScale
   constructor
-  · linarith [Real.log_nonneg (show (1 : ℝ) ≤ 2 * ((m : ℝ) + 1 / 2) by linarith)]
+  · linarith [Real.log_nonneg (show (1 : ℝ) ≤ 2 * ((m : ℝ) + 1 / 2) by linarith only [hm])]
   · have h : (0 : ℝ) < 2 * ((m : ℝ) + 1 / 2) := by positivity
     have hlog := Real.log_le_sub_one_of_pos (div_pos (by positivity : (0 : ℝ) < 2 * (m + 1)) h)
     rw [Real.log_div (by positivity) h.ne'] at hlog
@@ -273,16 +265,13 @@ private theorem perron_abscissa_bounds {m : ℕ} (hm : 0 < m) :
       (div_le_iff₀ h).2 (by linarith)
     linarith
 
-private theorem perron_rpow_le_exp_one {m : ℕ} (hm : 0 < m) {x : ℝ}
-    (hx : x ∈ Icc (m : ℝ) (m + 1)) :
-    let A := 1 + Real.log (2 * ((m : ℝ) + 1 / 2))
+private theorem perron_rpow_le_exp_one {m : ℕ} (hm : 0 < m) {x A : ℝ}
+    (hx : x ∈ Icc (m : ℝ) (m + 1)) (hlog : Real.log (2 * (m + 1)) ≤ A) :
     x ^ ((1 + A⁻¹) - 1) ≤ Real.exp 1 := by
-  let A := 1 + Real.log (2 * ((m : ℝ) + 1 / 2))
-  have hA : 0 < A := zero_lt_one.trans_le (perron_abscissa_bounds hm).1
+  have hA := (Real.log_pos (by linarith [Nat.cast_nonneg (α := ℝ) m])).trans_le hlog
   have hx' : 0 < x := (Nat.cast_pos.mpr hm).trans_le hx.1
-  have hl := (Real.log_le_log hx' (show x ≤ 2 * ((m : ℝ) + 1) by linarith [hx.2])).trans
-    (perron_abscissa_bounds hm).2
-  dsimp only
+  have hx₂ : x ≤ 2 * ((m : ℝ) + 1) := by linarith [hx.2]
+  have hl := (Real.log_le_log hx' hx₂).trans hlog
   rw [add_sub_cancel_left, Real.rpow_def_of_pos hx', Real.exp_le_exp, ← div_eq_mul_inv]
   exact (div_le_one hA).2 hl
 
@@ -305,22 +294,24 @@ private theorem perron_endpoint_height_le {m n : ℕ} {T : ℝ} (hm : 0 < m)
   · linarith
   · rw [h, Nat.cast_add, Nat.cast_one]; linarith
 
-private theorem perron_increment_term_le {f : ℕ → ℂ} {m n : ℕ} {x y T : ℝ}
+private noncomputable def perronCutoffWeight (m : ℕ) (A : ℝ) (n : ℕ) : ℝ :=
+  (if n ∈ ({m, m + 1} : Finset ℕ) then 3 * A else 0) +
+    (if n ∈ Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ) then
+      A * ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹ else 0)
+
+private theorem perron_increment_term_le {f : ℕ → ℂ} {m n : ℕ} {x y T A : ℝ}
     (hm : 0 < m) (hx : x ∈ Icc (m : ℝ) (m + 1)) (hy : y ∈ Icc (m : ℝ) (m + 1))
+    (hlogA : Real.log (2 * (m + 1)) ≤ A)
     (hT : |T| ≤ (m : ℝ) + 2) (hf : 0 < n → ‖f n‖ ≤ Λ n) :
-    let A := 1 + Real.log (2 * ((m : ℝ) + 1 / 2))
     let c := 1 + A⁻¹
     let w := ‖LSeries.term f (c : ℂ) n‖
-    let d := ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)
-    let e := (if n ∈ ({m, m + 1} : Finset ℕ) then 3 * A else 0) +
-      (if n ∈ (Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ)) then A * d⁻¹ else 0)
     ‖f n * truncatedPerronKernel (x / n) c T - f n * truncatedPerronKernel (y / n) c T‖ ≤
-      Real.exp 1 * (3 * w + e) * |x - y| := by
-  intro A c w d e
-  have hA := perron_abscissa_bounds hm
-  have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr (zero_lt_one.trans_le hA.1))
+      Real.exp 1 * (3 * w + perronCutoffWeight m A n) * |x - y| := by
+  intro c w
+  have hA := (Real.log_pos (by linarith [Nat.cast_nonneg (α := ℝ) m])).trans_le hlogA
+  have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr hA)
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [w, e, Finset.mem_insert, Finset.mem_singleton, hm.ne', Ne.symm hm.ne']
+  · simp [w, perronCutoffWeight, Finset.mem_insert, Finset.mem_singleton, hm.ne', Ne.symm hm.ne']
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hw : w = ‖f n‖ / (n : ℝ) ^ c := by
     simp [w, LSeries.term_of_ne_zero hn.ne', norm_natCast_cpow_of_pos hn]
@@ -332,57 +323,64 @@ private theorem perron_increment_term_le {f : ℕ → ℂ} {m n : ℕ} {x y T : 
     rw [mul_comm (n : ℝ)]
     exact ((le_div_iff₀ hn').mp hw₁).trans ((hf hn).trans ArithmeticFunction.vonMangoldt_le_log)
   have hsum (D : ℝ) (hD₀ : 0 ≤ D) (hD : ∀ z ∈ Icc (m : ℝ) (m + 1),
-      |T| ≤ D ∨ 1 ≤ D * |Real.log (z / n)|) (hb : w * D ≤ 3 * w + e) :
+      |T| ≤ D ∨ 1 ≤ D * |Real.log (z / n)|) (hb : w * D ≤ 3 * w + perronCutoffWeight m A n) :
       ‖f n * truncatedPerronKernel (x / n) c T - f n * truncatedPerronKernel (y / n) c T‖ ≤
-        Real.exp 1 * (3 * w + e) * |x - y| := by
+        Real.exp 1 * (3 * w + perronCutoffWeight m A n) * |x - y| := by
     refine (norm_perronSummand_sub_le hm hn (zero_lt_one.trans hc).ne' hx hy hD
-      (fun _ hz ↦ perron_rpow_le_exp_one hm hz) hD₀).trans ?_
+      (fun _ hz ↦ perron_rpow_le_exp_one hm hz hlogA) hD₀).trans ?_
     rw [← hw, mul_assoc (Real.exp 1)]
     gcongr
   by_cases hnear : n ≤ 2 * (m + 1)
-  · have hlog : Real.log n ≤ A := (Real.log_le_log hn' (by exact_mod_cast hnear)).trans hA.2
+  · have hlog : Real.log n ≤ A := (Real.log_le_log hn' (by exact_mod_cast hnear)).trans hlogA
     by_cases he : n ∈ ({m, m + 1} : Finset ℕ)
     · refine hsum |T| (abs_nonneg _) (fun _ _ ↦ Or.inl le_rfl) ?_
       have h := mul_le_mul_of_nonneg_left (perron_endpoint_height_le hm hT he) hw₀
-      dsimp only [e]
-      rw [ite_eq_left he, ite_eq_right (fun h ↦ (Finset.mem_sdiff.mp h).2 he), add_zero]
+      rw [perronCutoffWeight, ite_eq_left he,
+        ite_eq_right (fun h ↦ (Finset.mem_sdiff.mp h).2 he), add_zero]
       nlinarith only [h, ha.trans hlog, hw₀]
-    · have hd : 0 < d := by
+    · let d : ℝ := ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)
+      have hd : 0 < d := by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at he
         dsimp only [d]
         exact_mod_cast (show 0 < (m - n) + (n - (m + 1)) by omega)
       refine hsum (1 + n / d) (by positivity) (fun z hz ↦ Or.inr
         (cutoff_log_weight ((Nat.cast_pos.mpr hm).trans_le hz.1) hn' hd (cutoff_distance_le hz))) ?_
       have hh := mul_le_mul_of_nonneg_right (ha.trans hlog) (inv_nonneg.mpr hd.le)
-      dsimp only [e]
-      rw [ite_eq_right he, ite_eq_left (Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr ⟨hn, hnear⟩, he⟩),
-        zero_add, div_eq_mul_inv]
+      rw [perronCutoffWeight, ite_eq_right he,
+        ite_eq_left (Finset.mem_sdiff.mpr ⟨Finset.mem_Icc.mpr ⟨hn, hnear⟩, he⟩), zero_add,
+        div_eq_mul_inv]
+      dsimp only [d] at hh ⊢
       nlinarith only [hh, hw₀]
   · have he : n ∉ ({m, m + 1} : Finset ℕ) := by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; omega
     refine hsum 3 (by norm_num)
       (fun _ hz ↦ Or.inr (perron_far_frequency hm (lt_of_not_ge hnear) hz)) ?_
-    dsimp only [e]
-    rw [ite_eq_right he, ite_eq_right (fun h ↦ hnear (Finset.mem_Icc.mp
+    rw [perronCutoffWeight, ite_eq_right he, ite_eq_right (fun h ↦ hnear (Finset.mem_Icc.mp
       (Finset.mem_sdiff.mp h).1).2), add_zero, add_zero, mul_comm w]
 
-private theorem tsum_cutoff_weights_le {m : ℕ} (hm : 0 < m) :
-    let A := 1 + Real.log (2 * ((m : ℝ) + 1 / 2))
-    (∑' n : ℕ, if n ∈ ({m, m + 1} : Finset ℕ) then 3 * A else 0) +
-      (∑' n : ℕ, if n ∈ Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ) then
-        A * ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹ else 0) ≤ 10 * A ^ 2 := by
-  intro A
+private theorem summable_perronCutoffWeight (m : ℕ) (A : ℝ) :
+    Summable (perronCutoffWeight m A) := by
+  refine summable_of_ne_finset_zero (s := {m, m + 1} ∪ Finset.Icc 1 (2 * (m + 1))) fun n hn ↦ ?_
+  simp only [Finset.mem_union, not_or] at hn
+  rw [perronCutoffWeight, ite_eq_right hn.1,
+    ite_eq_right (fun h ↦ hn.2 (Finset.mem_sdiff.mp h).1), add_zero]
+
+private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
+    (hA : 1 ≤ A) (hlogA : Real.log (2 * (m + 1)) ≤ A) :
+    ∑' n, perronCutoffWeight m A n ≤ 10 * A ^ 2 := by
   let s := Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ)
   have hs (n : ℕ) (hn : n ∈ s) : n ≤ 2 * (m + 1) ∧ n ≠ m ∧ n ≠ m + 1 := by
     obtain ⟨hi, he⟩ := Finset.mem_sdiff.mp hn
     exact ⟨(Finset.mem_Icc.mp hi).2, by simpa using he⟩
   have hb := sum_inv_distance_le s hs
-  have ha := perron_abscissa_bounds hm
-  have hA : 1 ≤ A := ha.1
   have hH : (harmonic (2 * (m + 1)) : ℝ) ≤ 1 + A := by
     refine (harmonic_le_one_add_log _).trans ?_
     push_cast
-    linarith [ha.2]
+    linarith
+  simp only [perronCutoffWeight]
+  rw [Summable.tsum_add
+    (summable_of_ne_finset_zero (s := {m, m + 1}) (fun n hn ↦ ite_eq_right hn))
+    (summable_of_ne_finset_zero (s := s) (fun n hn ↦ ite_eq_right hn))]
   rw [tsum_eq_sum (s := {m, m + 1}) (fun n hn ↦ by simp [hn]),
     tsum_eq_sum (s := s) (fun n hn ↦ ite_eq_right hn)]
   rw [Finset.sum_congr rfl (fun n hn ↦ ite_eq_left hn),
@@ -397,7 +395,7 @@ private theorem tsum_cutoff_weights_le {m : ℕ} (hm : 0 < m) :
 Perron integral by at most `C |x-y| (1 + log (2m+1))²`. The coefficients are bounded by von
 Mangoldt, and the integration line is held fixed at the abscissa for the midpoint of the interval.
 In particular, there is no loss from a cutoff coinciding with a prime power. -/
-theorem exists_norm_truncatedPerron_LSeries_sub_le_on_unit_interval :
+theorem exists_norm_truncatedPerron_LSeries_sub_le_on_Icc_natCast_add_one :
     ∃ C : ℝ, 0 < C ∧ ∀ {f : ℕ → ℂ}, (∀ n, 0 < n → ‖f n‖ ≤ Λ n) →
       ∀ {m : ℕ}, 0 < m → ∀ {x y T : ℝ}, x ∈ Icc (m : ℝ) (m + 1) →
         y ∈ Icc (m : ℝ) (m + 1) → 0 ≤ T → T ≤ (m : ℝ) + 2 →
@@ -409,7 +407,10 @@ theorem exists_norm_truncatedPerron_LSeries_sub_le_on_unit_interval :
   obtain ⟨K, hK, hζ⟩ := exists_neg_re_logDeriv_riemannZeta_one_add_le
   refine ⟨Real.exp 1 * (13 + 3 * K), by positivity, ?_⟩
   intro f hf m hm x y T hx hy hT hTm A c P
-  have hA : 1 ≤ A := (perron_abscissa_bounds hm).1
+  have hscale : A = cutoffLogScale m := by rw [cutoffLogScale]
+  have ⟨hA, hlogA⟩ : 1 ≤ A ∧ Real.log (2 * (m + 1)) ≤ A := by
+    rw [hscale]
+    exact cutoffLogScale_bounds m
   have hA₀ : 0 < A := zero_lt_one.trans_le hA
   have hc : 1 < c := lt_add_of_pos_right _ (inv_pos.mpr hA₀)
   have hcp : 0 < c := zero_lt_one.trans hc
@@ -430,25 +431,20 @@ theorem exists_norm_truncatedPerron_LSeries_sub_le_on_unit_interval :
   rw [truncatedPerron_LSeries hx' hcp hT hsf, truncatedPerron_LSeries hy' hcp hT hsf,
     ← Summable.tsum_sub (summable_mul_truncatedPerronKernel_div hx' hcp hsf)
       (summable_mul_truncatedPerronKernel_div hy' hcp hsf)]
-  let E (n : ℕ) : ℝ := if n ∈ ({m, m + 1} : Finset ℕ) then 3 * A else 0
-  let H (n : ℕ) : ℝ := if n ∈ Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ) then
-    A * ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹ else 0
-  have hE : Summable E := summable_of_ne_finset_zero (s := {m, m + 1}) (fun n hn ↦ ite_eq_right hn)
-  have hH : Summable H := summable_of_ne_finset_zero (fun n hn ↦ ite_eq_right hn)
   have hT' : |T| ≤ (m : ℝ) + 2 := by rwa [abs_of_nonneg hT]
-  have hdom (n : ℕ) := perron_increment_term_le (f := f) (n := n) hm hx hy hT' (hf n)
-  have hsum := ((hw.mul_left 3).add (hE.add hH)).mul_left (Real.exp 1) |>.mul_right |x - y|
+  have hdom (n : ℕ) := perron_increment_term_le hm hx hy hlogA hT' (hf n)
+  have hE := summable_perronCutoffWeight m A
+  have hsum := ((hw.mul_left 3).add hE).mul_left (Real.exp 1) |>.mul_right |x - y|
   have hnorm := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hdom hsum
   refine (norm_tsum_le_tsum_norm hnorm).trans ((hnorm.tsum_le_tsum hdom hsum).trans ?_)
-  rw [tsum_mul_right, tsum_mul_left, (hw.mul_left 3).tsum_add (hE.add hH), hE.tsum_add hH,
-    tsum_mul_left]
-  have hsumE : (∑' n, E n) + ∑' n, H n ≤ 10 * A ^ 2 := tsum_cutoff_weights_le hm
+  rw [tsum_mul_right, tsum_mul_left, (hw.mul_left 3).tsum_add hE, tsum_mul_left]
+  have hsumE := tsum_cutoff_weights_le hA hlogA
   calc _ ≤ Real.exp 1 * (3 * (A + K) + 10 * A ^ 2) * |x - y| := by gcongr
-    _ ≤ _ := by
+    _ ≤ Real.exp 1 * ((13 + 3 * K) * A ^ 2) * |x - y| := by
       have he : 3 * (A + K) + 10 * A ^ 2 ≤ (13 + 3 * K) * A ^ 2 := by
         nlinarith [mul_nonneg (sub_nonneg.mpr hA) hA₀.le,
           mul_nonneg hK (show 0 ≤ A ^ 2 - 1 by nlinarith)]
-      simpa [mul_assoc, mul_left_comm, mul_comm] using
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left he (Real.exp_pos _).le) (abs_nonneg _)
+      gcongr
+    _ = _ := by ring
 
 end TauCeti
