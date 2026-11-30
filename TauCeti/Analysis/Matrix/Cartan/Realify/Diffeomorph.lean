@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
-public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
-public import TauCeti.Analysis.Matrix.Cartan.Realify
-import TauCeti.Analysis.Calculus.ContDiff.Star
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Diffeomorph
+public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 import TauCeti.Analysis.Matrix.SymplecticGroup.Connected
-import TauCeti.Geometry.Manifold.ContMDiff.Submodule
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
@@ -35,10 +33,10 @@ manifold structure on `G` whose inclusion into `GL (n ⊕ n) ℝ` is a smooth em
 closed-subgroup charts. The unitary factor of `g` realifies to the orthogonal polar factor of `g`,
 and the symmetric factor is the logarithm `log √(gᵀ g)` of its positive polar factor.
 
-Both directions are read off the smooth Cartan decomposition
-`Matrix.GeneralLinearGroup.cartanDiffeomorph` of `GL(2n, ℝ)`. Realification is a real linear map
-of matrices, so it is smooth from `U(n)` to `O(2n)`. In the other direction, the unitary factor
-is the image of the orthogonal polar factor under a linear left inverse of realification.
+It is the generic smooth Cartan decomposition `Subgroup.cartanDiffeomorphOfIsClosed`, with compact
+factor `U(n)` embedded in `O(2n)` by realification. Realification is an injective real linear map
+of matrices, so it is a smooth embedding of `U(n)` into `O(2n)`: a linear left inverse recovers
+the inclusion of `U(n)` into its matrices, which is an immersion.
 
 Two subgroups satisfy these hypotheses: the real symplectic group `Sp(2n, ℝ)`
 (`TauCeti.GLSymplectic.cartanDiffeomorph`) and the realification `C_ℝ` of `GL(n, ℂ)`, the
@@ -70,10 +68,6 @@ to use these declarations, open the `Matrix.Norms.L2Operator` scope and enable
 
 ## Main results
 
-* `TauCeti.GLSymplectic.mem_hermitianLieSubmodule_iff`: the symmetric part of the Lie algebra of
-  `Sp(2n, ℝ)` consists of the symmetric matrices in `𝔰𝔭(2n, ℝ)`.
-* `Matrix.GeneralLinearGroup.mem_hermitianLieSubmodule_range_realify_iff`: the symmetric part of
-  the Lie algebra of the realified `GL(n, ℂ)` consists of the symmetric matrices commuting with `J`.
 * `Subgroup.val_realifyUnitaryCartanDiffeomorph_apply`,
   `Subgroup.realify_realifyUnitaryCartanDiffeomorph_symm_apply_fst`,
   `Subgroup.coe_realifyUnitaryCartanDiffeomorph_symm_apply_snd`, and their specializations: the
@@ -106,100 +100,47 @@ variable (hG : G ⊓ unitarySubgroup (GL (n ⊕ n) ℝ) = (unitarySubgroup (GL n
   (hH : IsClosed (G : Set (GL (n ⊕ n) ℝ))) (hstar : ∀ g ∈ G, star g ∈ G)
   (hfin : Finite (ConnectedComponents G))
 
-/-- The Cartan decomposition `(U, X) ↦ realify U * exp X` of `G`, as a homeomorphism: the generic
-Cartan decomposition of `G`, with its orthogonal factor identified with `U(n)` by realification. -/
-private def realifyUnitaryCartanHomeomorph : unitaryGroup n ℂ × G.hermitianLieSubmodule ≃ₜ G :=
-  (((realifyUnitaryHomeomorph hG).trans
-      { toFun u := ⟨u.val, mem_unitaryPart.2 u.property⟩
-        invFun k := ⟨k.val, mem_unitaryPart.1 k.property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl
-        continuous_toFun := continuous_subtypeVal.subtype_mk _
-        continuous_invFun := continuous_subtypeVal.subtype_mk _ }).prodCongr
-    (Homeomorph.refl _)).trans (G.cartanHomeomorphOfIsClosed hH hstar hfin)
+/-- Realification is a smooth embedding of `U(n)` into `O(2n)`: realification is an injective real
+linear map of matrices, and the inclusions of both unitary groups into the matrices are smooth
+embeddings. -/
+private theorem isSmoothEmbedding_realifyUnitaryHomeomorph :
+    IsSmoothEmbedding (Unitary.model (Matrix n n ℂ)) (Unitary.model (Matrix (n ⊕ n) (n ⊕ n) ℝ)) ∞
+      (fun U ↦ (realifyUnitaryHomeomorph hG U : unitaryGroup (n ⊕ n) ℝ)) := by
+  have hr : ContMDiff (Unitary.model (Matrix n n ℂ)) 𝓘(ℝ, Matrix (n ⊕ n) (n ⊕ n) ℝ) ∞
+      (fun U : unitaryGroup n ℂ ↦ (U : Matrix n n ℂ).realify) :=
+    ((realifyLinearMap n n ℂ).toContinuousLinearMap.contDiff.comp_contMDiff
+      Unitary.contMDiff_val).congr fun _ ↦ by simp
+  have hU : ContMDiff (Unitary.model (Matrix n n ℂ)) (Unitary.model (Matrix (n ⊕ n) (n ⊕ n) ℝ))
+      ∞ (fun U ↦ (realifyUnitaryHomeomorph hG U : unitaryGroup (n ⊕ n) ℝ)) :=
+    Unitary.contMDiff_iff.2 (hr.congr (coe_realifyUnitaryHomeomorph_apply hG))
+  -- A linear left inverse of realification recovers the inclusion of `U(n)`, an immersion.
+  obtain ⟨L, hL⟩ := (realifyLinearMap n n ℂ).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.2 fun _ _ h ↦ Matrix.realify_injective (by simpa using h))
+  have himm : IsImmersion (Unitary.model (Matrix n n ℂ)) 𝓘(ℝ, Matrix (n ⊕ n) (n ⊕ n) ℝ) ∞
+      (fun U : unitaryGroup n ℂ ↦ (U : Matrix n n ℂ).realify) :=
+    have hLr : (L.toContinuousLinearMap ∘ fun U : unitaryGroup n ℂ ↦ (U : Matrix n n ℂ).realify) =
+        Subtype.val :=
+      funext fun U ↦ by simpa using LinearMap.congr_fun hL (U : Matrix n n ℂ)
+    ContMDiff.isImmersion_of_isImmersion_comp hr (by simp)
+      (fun _ ↦ L.toContinuousLinearMap.contDiff.contMDiff.mdifferentiableAt one_ne_zero)
+      (by rw [hLr]; exact Unitary.isImmersion_val)
+  refine ⟨ContMDiff.isImmersion_of_isImmersion_comp hU (by simp)
+    (fun _ ↦ Unitary.contMDiff_val.mdifferentiableAt (by simp)) ?_,
+    Topology.IsEmbedding.subtypeVal.comp (realifyUnitaryHomeomorph hG).isEmbedding⟩
+  rwa [show Subtype.val ∘ _ = _ from funext (coe_realifyUnitaryHomeomorph_apply hG)]
 
-private theorem val_realifyUnitaryCartanHomeomorph_apply
-    (p : unitaryGroup n ℂ × G.hermitianLieSubmodule) :
-    ((realifyUnitaryCartanHomeomorph hG hH hstar hfin p : GL (n ⊕ n) ℝ) :
-        Matrix (n ⊕ n) (n ⊕ n) ℝ) =
-      (p.1 : Matrix n n ℂ).realify * NormedSpace.exp (p.2 : Matrix (n ⊕ n) (n ⊕ n) ℝ) := by
-  simp [realifyUnitaryCartanHomeomorph]
-
-private theorem realify_realifyUnitaryCartanHomeomorph_symm_apply_fst (g : G) :
-    ((((realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm g).1 : unitaryGroup n ℂ) :
-        Matrix n n ℂ).realify =
-      ((g : GL (n ⊕ n) ℝ).polarUnitary : Matrix (n ⊕ n) (n ⊕ n) ℝ) := by
-  simp [realifyUnitaryCartanHomeomorph]
-
-private theorem coe_realifyUnitaryCartanHomeomorph_symm_apply_snd (g : G) :
-    (((realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm g).2 :
-        Matrix (n ⊕ n) (n ⊕ n) ℝ) =
-      cfc Real.log (CFC.sqrt (star ((g : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) *
-        ((g : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))) := by
-  simp [realifyUnitaryCartanHomeomorph]
+/-- The realified unitary matrices are the unitary part of `G`. -/
+private theorem range_realifyUnitaryHomeomorph :
+    Set.range (fun U ↦ (realifyUnitaryHomeomorph hG U : unitaryGroup (n ⊕ n) ℝ)) =
+      G.unitaryPart := by
+  ext u
+  refine ⟨?_, fun hu ↦ ⟨(realifyUnitaryHomeomorph hG).symm ⟨u, mem_unitaryPart.1 hu⟩, by simp⟩⟩
+  rintro ⟨U, rfl⟩
+  exact mem_unitaryPart.2 (realifyUnitaryHomeomorph hG U).property
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E G]
   (hGe : IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, Matrix (n ⊕ n) (n ⊕ n) ℝ) ∞
     (Subtype.val : G → GL (n ⊕ n) ℝ))
-
-include hGe in
-/-- The Cartan decomposition map of `G` is smooth. -/
-private theorem contMDiff_realifyUnitaryCartanHomeomorph :
-    ContMDiff ((Unitary.model (Matrix n n ℂ)).prod 𝓘(ℝ, G.hermitianLieSubmodule)) 𝓘(ℝ, E) ∞
-      (realifyUnitaryCartanHomeomorph hG hH hstar hfin) := by
-  -- Read in `GL (n ⊕ n) ℝ`, the map is the Cartan diffeomorphism of `GL (n ⊕ n) ℝ` composed with
-  -- realification on the unitary factor and the inclusion of `𝔭_G` into the symmetric matrices.
-  refine hGe.contMDiff_iff_comp.2 ?_
-  let ι : G.hermitianLieSubmodule →ₗ[ℝ] selfAdjoint (Matrix (n ⊕ n) (n ⊕ n) ℝ) :=
-    { toFun X := ⟨X, (mem_hermitianLieSubmodule.1 X.property).1⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  -- Realification is a real linear map of matrices, so it is smooth from `U(n)` to `O(2n)`.
-  have hU : ContMDiff (Unitary.model (Matrix n n ℂ)) (Unitary.model (Matrix (n ⊕ n) (n ⊕ n) ℝ))
-      ∞ (fun U ↦ (realifyUnitaryHomeomorph hG U : unitaryGroup (n ⊕ n) ℝ)) :=
-    Unitary.contMDiff_iff.2 <|
-      ((realifyLinearMap n n ℂ).toContinuousLinearMap.contDiff.comp_contMDiff
-        Unitary.contMDiff_val).congr fun _ ↦ by simp
-  have h := (cartanDiffeomorph (n ⊕ n) ℝ).contMDiff.comp
-    ((hU.comp contMDiff_fst).prodMk
-      (ι.toContinuousLinearMap.contDiff.contMDiff.comp contMDiff_snd))
-  refine h.congr fun p ↦ Units.ext ?_
-  simp [ι, val_realifyUnitaryCartanHomeomorph_apply]
-
-include hGe in
-/-- The inverse of the Cartan decomposition map of `G` is smooth. -/
-private theorem contMDiff_realifyUnitaryCartanHomeomorph_symm :
-    ContMDiff 𝓘(ℝ, E) ((Unitary.model (Matrix n n ℂ)).prod 𝓘(ℝ, G.hermitianLieSubmodule)) ∞
-      (realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm := by
-  have hsymm := (cartanDiffeomorph (n ⊕ n) ℝ).symm.contMDiff.comp hGe.contMDiff
-  refine ContMDiff.prodMk ?_ ?_
-  · -- The unitary factor is a linear left inverse of realification applied to the orthogonal
-    -- polar factor.
-    obtain ⟨L, hL⟩ := (realifyLinearMap n n ℂ).exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.2 fun _ _ h ↦ Matrix.realify_injective (by simpa using h))
-    refine Unitary.contMDiff_iff.2 ((L.toContinuousLinearMap.contDiff.comp_contMDiff
-      (Unitary.contMDiff_val.comp (contMDiff_fst.comp hsymm))).congr fun g ↦ ?_)
-    have hL' := LinearMap.congr_fun hL
-      (((realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm g).1 : Matrix n n ℂ)
-    simp only [LinearMap.comp_apply, realifyLinearMap_apply, LinearMap.id_apply,
-      realify_realifyUnitaryCartanHomeomorph_symm_apply_fst] at hL'
-    simp only [Function.comp_apply, cartanDiffeomorph_symm_apply_fst,
-      LinearMap.coe_toContinuousLinearMap']
-    exact hL'.symm
-  · -- The symmetric factor is the one of `GL (n ⊕ n) ℝ`, which lies in the subspace `𝔭_G`.
-    have hsnd (g : G) :
-        ((((cartanDiffeomorph (n ⊕ n) ℝ).symm g).2 : selfAdjoint (Matrix (n ⊕ n) (n ⊕ n) ℝ)) :
-          Matrix (n ⊕ n) (n ⊕ n) ℝ) =
-          (((realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm g).2 :
-            Matrix (n ⊕ n) (n ⊕ n) ℝ) :=
-      (coe_cartanDiffeomorph_symm_apply_snd _).trans
-        (coe_realifyUnitaryCartanHomeomorph_symm_apply_snd hG hH hstar hfin g).symm
-    refine (((selfAdjoint.contDiff_subtype_val ℝ).contMDiff.comp
-      (contMDiff_snd.comp hsymm)).codRestrict_submodule
-        (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)) fun g ↦ by
-          simpa only [Function.comp_apply, hsnd] using
-            ((realifyUnitaryCartanHomeomorph hG hH hstar hfin).symm g).2.property).congr fun g ↦
-        Subtype.ext (hsnd g).symm
 
 variable (G) in
 /-- **The smooth Cartan decomposition of a closed matrix group with realified unitary compact
@@ -213,10 +154,9 @@ Matrices carry the `ℓ²` operator norm: open the `Matrix.Norms.L2Operator` sco
 `Matrix.l2OpNormedAlgebraReal` as a local instance. -/
 def realifyUnitaryCartanDiffeomorph :
     (unitaryGroup n ℂ × G.hermitianLieSubmodule) ≃ₘ^∞⟮
-      (Unitary.model (Matrix n n ℂ)).prod 𝓘(ℝ, G.hermitianLieSubmodule), 𝓘(ℝ, E)⟯ G where
-  toEquiv := (realifyUnitaryCartanHomeomorph hG hH hstar hfin).toEquiv
-  contMDiff_toFun := contMDiff_realifyUnitaryCartanHomeomorph hG hH hstar hfin hGe
-  contMDiff_invFun := contMDiff_realifyUnitaryCartanHomeomorph_symm hG hH hstar hfin hGe
+      (Unitary.model (Matrix n n ℂ)).prod 𝓘(ℝ, G.hermitianLieSubmodule), 𝓘(ℝ, E)⟯ G :=
+  G.cartanDiffeomorphOfIsClosed hH hstar hfin hGe (isSmoothEmbedding_realifyUnitaryHomeomorph hG)
+    (range_realifyUnitaryHomeomorph hG)
 
 /-- The smooth Cartan decomposition of `G` sends `(U, X)` to `realify U * exp X`. -/
 @[simp]
@@ -225,7 +165,8 @@ theorem val_realifyUnitaryCartanDiffeomorph_apply
     ((G.realifyUnitaryCartanDiffeomorph hG hH hstar hfin hGe p : GL (n ⊕ n) ℝ) :
         Matrix (n ⊕ n) (n ⊕ n) ℝ) =
       (p.1 : Matrix n n ℂ).realify * NormedSpace.exp (p.2 : Matrix (n ⊕ n) (n ⊕ n) ℝ) :=
-  val_realifyUnitaryCartanHomeomorph_apply hG hH hstar hfin p
+  (val_cartanDiffeomorphOfIsClosed_apply hH hstar hfin hGe _ _ p).trans
+    (congrArg (· * _) (coe_realifyUnitaryHomeomorph_apply hG p.1))
 
 /-- The unitary factor of the smooth Cartan decomposition of `g ∈ G` realifies to the orthogonal
 polar factor of `g`. -/
@@ -234,7 +175,9 @@ theorem realify_realifyUnitaryCartanDiffeomorph_symm_apply_fst (g : G) :
     ((((G.realifyUnitaryCartanDiffeomorph hG hH hstar hfin hGe).symm g).1 : unitaryGroup n ℂ) :
         Matrix n n ℂ).realify =
       ((g : GL (n ⊕ n) ℝ).polarUnitary : Matrix (n ⊕ n) (n ⊕ n) ℝ) :=
-  realify_realifyUnitaryCartanHomeomorph_symm_apply_fst hG hH hstar hfin g
+  (coe_realifyUnitaryHomeomorph_apply hG _).symm.trans
+    (congrArg Subtype.val (apply_cartanDiffeomorphOfIsClosed_symm_apply_fst hH hstar hfin hGe
+      (isSmoothEmbedding_realifyUnitaryHomeomorph hG) (range_realifyUnitaryHomeomorph hG) g))
 
 /-- The symmetric factor of the smooth Cartan decomposition of `g ∈ G` is the logarithm of
 `√(gᵀ g)`. -/
@@ -244,7 +187,7 @@ theorem coe_realifyUnitaryCartanDiffeomorph_symm_apply_snd (g : G) :
         Matrix (n ⊕ n) (n ⊕ n) ℝ) =
       cfc Real.log (CFC.sqrt (star ((g : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) *
         ((g : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))) :=
-  coe_realifyUnitaryCartanHomeomorph_symm_apply_snd hG hH hstar hfin g
+  coe_cartanDiffeomorphOfIsClosed_symm_apply_snd hH hstar hfin hGe _ _ g
 
 end Subgroup
 
@@ -253,17 +196,6 @@ end Subgroup
 namespace TauCeti.GLSymplectic
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The symmetric part of the Lie algebra of `Sp(2n, ℝ)` consists of the symmetric matrices in the
-symplectic Lie algebra `𝔰𝔭(2n, ℝ)`. -/
-theorem mem_hermitianLieSubmodule_iff {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
-    X ∈ (GLSymplectic n ℝ).hermitianLieSubmodule ↔
-      X.IsHermitian ∧ X ∈ LieAlgebra.Symplectic.sp n ℝ := by
-  rw [Subgroup.mem_hermitianLieSubmodule,
-    Subgroup.mem_linearLieSubalgebra_iff (isClosed_GLSymplectic n ℝ),
-    Subgroup.mem_linearLieAlgebra_iff, ← isHermitian_iff_isSelfAdjoint]
-  simp only [mem_iff_mem_symplecticGroup, expUnit_coe,
-    forall_exp_smul_mem_symplecticGroup_iff_mem_sp]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E (GLSymplectic n ℝ)]
   (hGe : IsSmoothEmbedding 𝓘(ℝ, E) 𝓘(ℝ, Matrix (n ⊕ n) (n ⊕ n) ℝ) ∞
@@ -327,17 +259,6 @@ end TauCeti.GLSymplectic
 namespace Matrix.GeneralLinearGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The symmetric part of the Lie algebra of the realified `GL(n, ℂ)` consists of the symmetric
-matrices commuting with `J`. -/
-theorem mem_hermitianLieSubmodule_range_realify_iff {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
-    X ∈ (realify n ℂ).range.hermitianLieSubmodule ↔ X.IsHermitian ∧ Commute (J n ℝ) X := by
-  rw [Subgroup.mem_hermitianLieSubmodule,
-    Subgroup.mem_linearLieSubalgebra_iff (isClosed_range_realify n ℂ),
-    Subgroup.mem_linearLieAlgebra_iff, ← isHermitian_iff_isSelfAdjoint]
-  simp only [mem_range_realify_iff, expUnit_coe]
-  exact and_congr_right fun hX ↦ ⟨fun h ↦ hX.commute_exp_iff.1 (by simpa using h 1),
-    fun h t ↦ (h.smul_right t).exp_right⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace E (realify n ℂ).range]
