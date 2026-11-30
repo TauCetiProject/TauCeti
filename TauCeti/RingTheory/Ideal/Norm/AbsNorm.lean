@@ -106,7 +106,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   Dedekind domain with finite quotients.
 * `IsDedekindDomain.HeightOneSpectrum.one_lt_absNorm`: in that case the norm is greater than one.
 * `Ideal.absNormFiber`: the finite set of nonzero ideals of a given norm in a Dedekind domain with
-  finite quotients, with membership `Ideal.mem_absNormFiber`.
+  finite quotients, with membership `Ideal.mem_absNormFiber` and set coercion
+  `Ideal.coe_absNormFiber`. The fibre at zero is empty and the fibre at one contains the unit ideal.
 * `Int.absNorm_span_singleton`, `Int.absNorm_le_natAbs_of_dvd_span_singleton`: the absolute norm
   of the ideal `(n)` of `ℤ` is `|n|`, and that of an ideal dividing `(n)`, for `n ≠ 0`, is at most
   `|n|`.
@@ -579,18 +580,41 @@ namespace Ideal
 
 variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R]
 
-open scoped nonZeroDivisors in
+open scoped nonZeroDivisors
+
+/-- The fibre of nonzero ideals of absolute norm `i` is finite. -/
+theorem finite_absNormFiber (i : ℕ) : {J : (Ideal R)⁰ | absNorm (J : Ideal R) = i}.Finite :=
+  (Ring.HasFiniteQuotients.finite_absNorm_eq (S := R) i).preimage Subtype.val_injective.injOn
+
 /-- The finite set of nonzero ideals of absolute norm `i` in a Dedekind domain with finite
 quotients. -/
 noncomputable def absNormFiber (i : ℕ) : Finset (Ideal R)⁰ :=
-  ((Ring.HasFiniteQuotients.finite_absNorm_eq (S := R) i).preimage
-    (f := fun J : (Ideal R)⁰ ↦ (J : Ideal R)) Subtype.val_injective.injOn).toFinset
+  (finite_absNormFiber R i).toFinset
 
 variable {R} in
-open scoped nonZeroDivisors in
+/-- A nonzero ideal belongs to the fibre at `i` exactly when its absolute norm is `i`. -/
 @[simp]
 theorem mem_absNormFiber {i : ℕ} {J : (Ideal R)⁰} :
     J ∈ absNormFiber R i ↔ absNorm (J : Ideal R) = i := by
   simp [absNormFiber]
+
+/-- The absolute-norm fibre, viewed as a set, is the preimage of `{i}` under the absolute norm. -/
+theorem coe_absNormFiber (i : ℕ) :
+    (absNormFiber R i : Set (Ideal R)⁰) = (fun J : (Ideal R)⁰ ↦ absNorm (J : Ideal R)) ⁻¹' {i} := by
+  ext J
+  simp
+
+/-- No nonzero ideal has absolute norm zero. -/
+@[simp]
+theorem absNormFiber_zero : absNormFiber R 0 = ∅ := by
+  ext J
+  simpa only [mem_absNormFiber, Finset.notMem_empty, iff_false] using
+    absNorm_ne_zero_of_nonZeroDivisors J
+
+/-- The unit ideal is the unique nonzero ideal of absolute norm one. -/
+@[simp]
+theorem absNormFiber_one : absNormFiber R 1 = {1} := by
+  ext J
+  simp [absNorm_eq_one_iff, Subtype.ext_iff]
 
 end Ideal

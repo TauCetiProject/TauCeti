@@ -45,10 +45,10 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 /-- **`ℚ(i)` has two integral ideals of absolute norm `5`**, namely `(2 + θ)` and `(2 − θ)`. -/
 theorem dedekindZetaCoeff_five (hmin : minpoly ℤ θ = X ^ 2 + 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : dedekindZetaCoeff K 5 = 2 := by
-  have hfiber : (normFiber K 5).map (Function.Embedding.subtype _) =
+  have hfiber : (Ideal.absNormFiber (𝓞 K) 5).map (Function.Embedding.subtype _) =
       {span {2 + θ}, span {2 - θ}} := by
     ext J
-    simp only [Finset.mem_map, mem_normFiber, Function.Embedding.subtype_apply,
+    simp only [Finset.mem_map, Ideal.mem_absNormFiber, Function.Embedding.subtype_apply,
       Finset.mem_insert, Finset.mem_singleton, ← absNorm_eq_five_iff hmin hgen]
     constructor
     · rintro ⟨I, hI, rfl⟩
@@ -65,11 +65,11 @@ nonzero ideal arithmetic function with a negative value whose norm coefficients 
 theorem exists_normCoeff_eq_zero_not_forall_nonneg (hmin : minpoly ℤ θ = X ^ 2 + 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     ∃ f : IdealArithmeticFunction K, f ≠ 0 ∧ normCoeff K f = 0 ∧ ¬ ∀ I, 0 ≤ f I := by
-  have hcard : 1 < (normFiber K 5).card := by
+  have hcard : 1 < (Ideal.absNormFiber (𝓞 K) 5).card := by
     rw [card_normFiber_eq_dedekindZetaCoeff K (by norm_num), dedekindZetaCoeff_five hmin hgen]
     norm_num
   obtain ⟨A, hA, B, hB, hAB⟩ := Finset.one_lt_card.mp hcard
   exact exists_forall_normCoeff_nonneg_not_forall_nonneg K hAB
-    (((mem_normFiber K).mp hA).trans ((mem_normFiber K).mp hB).symm)
+    ((Ideal.mem_absNormFiber.mp hA).trans (Ideal.mem_absNormFiber.mp hB).symm)
 
 end TauCeti.NumberField.GaussianRationals

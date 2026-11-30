@@ -279,13 +279,13 @@ variable (K L) in
 `𝔭 ^ j` of absolute norm `n` whose `j`-th powered Artin class is `C`. -/
 noncomputable def frobeniusVonMangoldtCoeff (C : ConjClasses (L ≃ₐ[K] L)) :
     ArithmeticFunction ℝ where
-  toFun n := ∑ I ∈ normFiber K n, frobeniusVonMangoldtWeight K L C I
-  map_zero' := by rw [normFiber_zero, Finset.sum_empty]
+  toFun n := ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, frobeniusVonMangoldtWeight K L C I
+  map_zero' := by rw [Ideal.absNormFiber_zero, Finset.sum_empty]
 
 /-- The Frobenius von Mangoldt coefficient is the sum of its ideal weights over the norm fibre. -/
 theorem frobeniusVonMangoldtCoeff_apply (C : ConjClasses (L ≃ₐ[K] L)) (n : ℕ) :
     frobeniusVonMangoldtCoeff K L C n =
-      ∑ I ∈ normFiber K n, frobeniusVonMangoldtWeight K L C I :=
+      ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, frobeniusVonMangoldtWeight K L C I :=
   (rfl)
 
 /-- Frobenius von Mangoldt coefficients are nonnegative. -/
@@ -333,11 +333,11 @@ private theorem primePowerWeight_le_frobeniusVonMangoldtCoeff_of_artinSymbol_ord
             (A : (Ideal (𝓞 K))⁰) := by
         rw [frobeniusVonMangoldtWeight_idealPrimePower,
           frobeniusPrimePowerWeight_of_artinSymbol_pow_eq hur hpowered]
-      _ ≤ ∑ I ∈ normFiber K (Ideal.absNorm (A : Ideal (𝓞 K))),
+      _ ≤ ∑ I ∈ Ideal.absNormFiber (𝓞 K) (Ideal.absNorm (A : Ideal (𝓞 K))),
           frobeniusVonMangoldtWeight K L (ConjClasses.mk (g ^ 2)) I :=
         Finset.single_le_sum
           (fun I _ ↦ frobeniusVonMangoldtWeight_nonneg (ConjClasses.mk (g ^ 2)) I)
-          ((mem_normFiber K).mpr rfl)
+          (Ideal.mem_absNormFiber.mpr rfl)
   · refine frobeniusPrimePowerWeight_of_notMem fun hmem ↦ hne ?_
     exact ((mem_frobeniusPrimePowerSet_iff_artinSymbol_pow_eq hur _).mp hmem).symm.trans hpowered
 
@@ -348,7 +348,7 @@ theorem frobeniusVonMangoldtCoeff_eq_zero_of_not_isPrimePow
   rw [frobeniusVonMangoldtCoeff_apply]
   refine Finset.sum_eq_zero fun I hI ↦
     frobeniusVonMangoldtWeight_eq_zero_of_not_isPrimePow C fun h ↦ hn ?_
-  rw [← (mem_normFiber K).mp hI]
+  rw [← Ideal.mem_absNormFiber.mp hI]
   exact isPrimePow_absNorm ⟨I, h⟩
 
 /-- The Frobenius von Mangoldt coefficient vanishes at `1`. -/

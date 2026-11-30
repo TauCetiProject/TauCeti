@@ -461,12 +461,12 @@ This is the nonnegative arithmetic function whose inclusive partial sums are Che
 `TauCeti.primePsi_eq_sum_range`, and whose Dirichlet series is the one a Tauberian theorem sees. -/
 noncomputable def primeVonMangoldtCoeff (S : Set (HeightOneSpectrum (𝓞 K))) :
     ArithmeticFunction ℝ where
-  toFun n := ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I
-  map_zero' := by rw [normFiber_zero, Finset.sum_empty]
+  toFun n := ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I
+  map_zero' := by rw [Ideal.absNormFiber_zero, Finset.sum_empty]
 
 /-- The von Mangoldt coefficient at `n` is the total weight of the absolute-norm fibre at `n`. -/
 theorem primeVonMangoldtCoeff_apply (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
-    primeVonMangoldtCoeff K S n = ∑ I ∈ normFiber K n, primeVonMangoldtWeight K S I :=
+    primeVonMangoldtCoeff K S n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, primeVonMangoldtWeight K S I :=
   (rfl)
 
 /-- The von Mangoldt coefficients are nonnegative, as the Tauberian input requires. -/
@@ -487,7 +487,7 @@ norm one, and it is not a prime power. -/
 @[simp]
 theorem primeVonMangoldtCoeff_apply_one (S : Set (HeightOneSpectrum (𝓞 K))) :
     primeVonMangoldtCoeff K S 1 = 0 := by
-  rw [primeVonMangoldtCoeff_apply, normFiber_one, Finset.sum_singleton]
+  rw [primeVonMangoldtCoeff_apply, Ideal.absNormFiber_one, Finset.sum_singleton]
   exact primeVonMangoldtWeight_eq_zero_of_not_isPrimePow
     (by simpa using (isUnit_one (M := Ideal (𝓞 K))).not_isPrimePow)
 
@@ -504,7 +504,7 @@ theorem primeVonMangoldtCoeff_eq_zero_of_not_isPrimePow (S : Set (HeightOneSpect
   rw [primeVonMangoldtCoeff_apply]
   refine Finset.sum_eq_zero fun I hI ↦
     primeVonMangoldtWeight_eq_zero_of_not_isPrimePow fun h ↦ hn ?_
-  rw [← (mem_normFiber K).mp hI]
+  rw [← Ideal.mem_absNormFiber.mp hI]
   exact isPrimePow_absNorm ⟨I, h⟩
 
 /-- **The coefficient system is the Layer 1 norm regrouping of the von Mangoldt weight of `S`**,

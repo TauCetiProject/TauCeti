@@ -35,11 +35,10 @@ theorem card_submodule_cardQuot_eq_sum_gaussianBinomial
     (L : Type*) [AddCommGroup L] [Module (𝓞 E) L] [Module.Finite (𝓞 E) L]
     [Module.Flat (𝓞 E) L] {i j : ℕ} (hi : i ≠ 0) (hL : finrank (𝓞 E) L = j + 1) :
     Nat.card {N : Submodule (𝓞 E) L // N.cardQuot = i} =
-      ∑ J ∈ normFiber E i, ∏ᶠ P : HeightOneSpectrum (𝓞 E),
+      ∑ J ∈ Ideal.absNormFiber (𝓞 E) i, ∏ᶠ P : HeightOneSpectrum (𝓞 E),
         gaussianBinomial (absNorm P.asIdeal)
-          ((Associates.mk P.asIdeal).count (Associates.mk (J : Ideal (𝓞 E))).factors + j) j := by
-  rw [normFiber_eq_absNormFiber]
-  exact card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain L
+          ((Associates.mk P.asIdeal).count (Associates.mk (J : Ideal (𝓞 E))).factors + j) j :=
+  card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain L
     (Nat.cast_ne_zero.mpr hi) hL
 
 /-- For a finite flat module of rank `r` over the ring of integers of
@@ -66,15 +65,15 @@ theorem card_submodule_cardQuot_le_rpow
   obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hL.ne'
   rw [hj]
   have hsum : Nat.card {N : Submodule (𝓞 E) L // N.cardQuot = i} ≤
-      (normFiber E i).card * i ^ (j + 1) := by
+      (Ideal.absNormFiber (𝓞 E) i).card * i ^ (j + 1) := by
     rw [card_submodule_cardQuot_eq_sum_gaussianBinomial E L hi hj,
       ← Nat.nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_le_sum fun J hJ ↦ ?_
-    rw [← (mem_normFiber E).mp hJ]
+    rw [← Ideal.mem_absNormFiber.mp hJ]
     exact Ideal.finprod_gaussianBinomial_le_absNorm_pow (J : Ideal (𝓞 E))
       (mem_nonZeroDivisors_iff_ne_zero.mp J.property) j
   calc
-    _ ≤ ((normFiber E i).card : ℝ) * (i : ℝ) ^ (j + 1) := by exact_mod_cast hsum
+    _ ≤ ((Ideal.absNormFiber (𝓞 E) i).card : ℝ) * (i : ℝ) ^ (j + 1) := by exact_mod_cast hsum
     _ ≤ (i : ℝ) ^ Real.logb 2 (finrank ℚ E) * (i : ℝ) ^ (j + 1) := by
       rw [card_normFiber_eq_dedekindZetaCoeff E hi]
       exact mul_le_mul_of_nonneg_right

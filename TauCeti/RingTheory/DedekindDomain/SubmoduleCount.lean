@@ -73,10 +73,8 @@ private noncomputable def crtEquiv {ι : Type*} [Fintype ι]
   classical
   have hI := HeightOneSpectrum.pairwise_isCoprime_pow P hP a
   have hinf : (⨅ k, (P k).asIdeal ^ a k) = span {(i : R)} := by
-    rw [← ha]
-    simpa only [Finset.mem_univ, iInf_pos] using
-      (Ideal.prod_eq_iInf_of_pairwise_isCoprime
-        (s := Finset.univ) (hI.set_pairwise _)).symm
+    rw [← ha, ← Finset.inf_univ_eq_iInf]
+    exact HeightOneSpectrum.inf_pow_eq_prod _ a P (fun _ _ _ _ h ↦ hP.ne h)
   exact (quotEquivOfEq _ _ (congrArg (fun J : Ideal R ↦ J • (⊤ : Submodule R M)) hinf.symm)).trans
     ((Ideal.quotientSMulTopEquivPiTensorProduct M _ hI).trans
       (LinearEquiv.piCongrRight fun k ↦ (P k).quotientTensorEquivAtPrime M (a k)))

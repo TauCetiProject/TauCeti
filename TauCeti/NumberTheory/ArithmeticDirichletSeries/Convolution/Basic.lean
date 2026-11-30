@@ -408,7 +408,7 @@ theorem normCoeff_delta : normCoeff K IdealArithmeticFunction.delta = 1 := by
     apply IdealArithmeticFunction.delta_of_ne_one
     intro hI_one
     subst I
-    have hnorm := (mem_normFiber K).mp hI
+    have hnorm := Ideal.mem_absNormFiber.mp hI
     exact hn (by simpa using hnorm.symm)
 
 /-- Regrouping by absolute norm transports ideal convolution to Mathlib's Dirichlet convolution
@@ -428,7 +428,7 @@ theorem normCoeff_convolution (f g : IdealArithmeticFunction K) :
       ⟨(Ideal.absNorm (p.1 : Ideal (𝓞 K)), Ideal.absNorm (p.2 : Ideal (𝓞 K))),
         ⟨p.1, p.2⟩⟩)
     (fun ⟨_d, ⟨B, C⟩⟩ ↦ ⟨B * C, (B, C)⟩) ?_ ?_ ?_ ?_ ?_ <;>
-    simp only [Finset.mem_sigma, mem_normFiber, Ideal.mem_divisorsAntidiagonal,
+    simp only [Finset.mem_sigma, Ideal.mem_absNormFiber, Ideal.mem_divisorsAntidiagonal,
       Nat.mem_divisorsAntidiagonal] <;>
     aesop (add simp [map_mul])
 

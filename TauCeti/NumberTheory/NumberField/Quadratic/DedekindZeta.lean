@@ -257,14 +257,15 @@ theorem dedekindZetaCoeff_le_card_divisors {n : ℕ} (hn : n ≠ 0) :
 `B (B + 1) / 2` nonzero integral ideals of norm at most `x`, where `B = ⌊x⌋₊`. -/
 theorem two_mul_card_idealsLE_le (x : ℝ) : 2 * (idealsLE K x).card ≤ ⌊x⌋₊ * (⌊x⌋₊ + 1) := by
   classical
-  have hsum : (idealsLE K x).card = ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (normFiber K n).card := by
+  have hsum : (idealsLE K x).card =
+      ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (Ideal.absNormFiber (𝓞 K) n).card := by
     have h := idealSummatory_eq_sum_range_normFiber K (fun _ ↦ 1) x
     rw [idealSummatory_apply] at h
     simpa only [Finset.card_eq_sum_ones] using h
   -- There are at most `n` ideals of norm `n`, so at most `∑_{n ≤ ⌊x⌋} n` in all.
-  have hfib (n : ℕ) : (normFiber K n).card ≤ n := by
+  have hfib (n : ℕ) : (Ideal.absNormFiber (𝓞 K) n).card ≤ n := by
     rcases eq_or_ne n 0 with rfl | hn
-    · simp [normFiber_zero]
+    · simp [Ideal.absNormFiber_zero]
     · rw [card_normFiber_eq_dedekindZetaCoeff K hn]
       exact (dedekindZetaCoeff_le_card_divisors hK hn).trans (Nat.card_divisors_le_self n)
   have hle := Finset.sum_le_sum fun n (_ : n ∈ Finset.range (⌊x⌋₊ + 1)) ↦ hfib n
