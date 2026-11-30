@@ -29,7 +29,7 @@ Mathlib's three-lines theorem is stated on the open strip `verticalStrip a b` an
 strip `verticalClosedStrip a b`, the preimages of `Ioo a b` and `Icc a b` under `Complex.re`.
 This file records their membership criteria, behavior under reflection (including preservation of
 `DiffContOnCl` under the conjugated reflection `z ↦ a + b - conj z`,
-`DiffContOnCl.conj_comp_sub_conj`), convexity, closure,
+`DiffContOnCl.conj_comp_sub_conj_verticalStrip`), convexity, closure,
 their images in annuli under the translated exponential `w ↦ z₀ + exp w`, unique
 differentiability (`uniqueDiffOn_verticalClosedStrip`), vanishing of imaginary parts of iterated
 derivatives along the real segment for functions real-valued on `[a, b]`
@@ -272,7 +272,8 @@ variable {a b : ℝ}
 /-- Conjugated reflection in the middle line `re z = (a + b) / 2` preserves holomorphy on the open
 strip and continuity on its closure: if `g` satisfies `DiffContOnCl` on `verticalStrip a b`, so does
 `z ↦ conj (g (a + b - conj z))`. -/
-theorem DiffContOnCl.conj_comp_sub_conj {g : ℂ → ℂ} (hg : DiffContOnCl ℂ g (verticalStrip a b)) :
+theorem DiffContOnCl.conj_comp_sub_conj_verticalStrip {g : ℂ → ℂ}
+    (hg : DiffContOnCl ℂ g (verticalStrip a b)) :
     DiffContOnCl ℂ (fun z ↦ conj (g (((a + b : ℝ) : ℂ) - conj z))) (verticalStrip a b) := by
   have hmaps : MapsTo (fun z : ℂ ↦ ((a + b : ℝ) : ℂ) - conj z) (verticalStrip a b)
       (verticalStrip a b) := fun z hz ↦ by

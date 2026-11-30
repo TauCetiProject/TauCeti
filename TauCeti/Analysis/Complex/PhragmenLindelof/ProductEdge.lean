@@ -227,7 +227,7 @@ private theorem diffContOnCl_conj_comp_reflect {g : ℂ → ℂ}
     (hg : DiffContOnCl ℂ g (re ⁻¹' Ioo a b)) :
     DiffContOnCl ℂ (fun z ↦ conj (g (reflect a b z))) (re ⁻¹' Ioo a b) := by
   unfold reflect
-  exact hg.conj_comp_sub_conj
+  exact hg.conj_comp_sub_conj_verticalStrip
 
 /-! ### The midpoint case -/
 
