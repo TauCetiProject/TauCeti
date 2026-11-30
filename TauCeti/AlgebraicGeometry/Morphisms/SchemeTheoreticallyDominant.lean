@@ -36,10 +36,11 @@ containing its image
 image of a scheme-theoretically dominant morphism is its whole target
 (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι`). Two opens, one
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
-(`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). For a reduced
-open, restricting a morphism out of it to a dense smaller open does not change its kernel
-(`AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp`), so kernels of morphisms out of opens can be
-compared on a dense open (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq`).
+(`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). The inclusion of a
+dense open `V` of a reduced open `U` is scheme-theoretically dominant
+(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`). If `a : U ⟶ T` precomposed with
+a scheme-theoretically dominant morphism factors through `b : A ⟶ T`, then the kernel of `b` lies
+in that of `a` (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`).
 Taking the fibre product with a flat scheme preserves schematic dominance for quasi-compact
 morphisms. The fibre product of two such morphisms is schematically dominant if the target of the
 first and the source of the second are flat over the base
@@ -77,22 +78,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoretically
     V.ι.ker = V'.ι.ker := by
   rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant (X.homOfLE h) V'.ι, Scheme.homOfLE_ι]
 
-/-- For a reduced open `U` and an open `V ⊆ U` dense in `U`, precomposition with the inclusion of
-`V` into `U` does not change the kernel of a morphism out of `U`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp {U V : X.Opens} [IsReduced U]
-    (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U) (φ : U.toScheme ⟶ Y) :
-    (X.homOfLE hVU ≫ φ).ker = φ.ker := by
+/-- For a reduced open `U` and an open `V ⊆ U` dense in `U`, the inclusion of `V` into `U` is
+scheme-theoretically dominant. -/
+theorem _root_.AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE {U V : X.Opens}
+    [IsReduced U] (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U) :
+    IsSchemeTheoreticallyDominant (X.homOfLE hVU) :=
   have := (Opens.isDominant_homOfLE_iff hVU).mpr hV
-  have := IsSchemeTheoreticallyDominant.of_isDominant (X.homOfLE hVU)
-  exact Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant _ _
+  IsSchemeTheoreticallyDominant.of_isDominant _
 
-/-- For a reduced open `U`, if `a : U ⟶ T` restricted to an open `V ⊆ U` dense in `U` factors as
+/-- If `a : X ⟶ T` precomposed with a scheme-theoretically dominant `i : W ⟶ X` factors as
 `m ≫ b`, then `ker b ≤ ker a`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq {T A : Scheme.{u}}
-    {U V : X.Opens} [IsReduced U] (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U)
-    (a : U.toScheme ⟶ T) (m : V.toScheme ⟶ A) (b : A ⟶ T) (h : X.homOfLE hVU ≫ a = m ≫ b) :
-    b.ker ≤ a.ker := by
-  rw [← Scheme.Hom.ker_homOfLE_comp hV hVU a, h]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq {T A : Scheme.{u}}
+    (i : W ⟶ X) [IsSchemeTheoreticallyDominant i] (a : X ⟶ T) (m : W ⟶ A) (b : A ⟶ T)
+    (h : i ≫ a = m ≫ b) : b.ker ≤ a.ker := by
+  rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant i a, h]
   exact Scheme.Hom.le_ker_comp m b
 
 /-- The scheme-theoretic image of a scheme-theoretically dominant morphism is the whole target. -/
@@ -114,15 +113,21 @@ theorem ext_of_isSchemeTheoreticallyDominant
   let g' : X' ⟶ Y' := Over.homMk g h.symm
   let ι' : W' ⟶ X' := Over.homMk ι
   have : IsSeparated Y'.hom := inferInstanceAs (IsSeparated s)
+  have hι' : ι' ≫ f' = ι' ≫ g' := by
+    ext1
+    simpa only [Over.comp_left, ι', f', g', Over.homMk_left] using hι
   -- `ι` factors through the closed equalizer, so the equalizer is scheme-theoretically dominant
-  have : IsSchemeTheoreticallyDominant (equalizer.ι f' g').left := by
-    apply +allowSynthFailures IsSchemeTheoreticallyDominant.of_comp (equalizer.lift ι' ?_).left
-    · rwa [← Over.comp_left, equalizer.lift_ι]
-    · ext1; exact hι
+  have : IsSchemeTheoreticallyDominant
+      ((equalizer.lift ι' hι').left ≫ (equalizer.ι f' g').left) := by
+    rw [← Over.comp_left, equalizer.lift_ι]
+    simpa only [ι', Over.homMk_left]
+  have := IsSchemeTheoreticallyDominant.of_comp (equalizer.lift ι' hι').left
+    (equalizer.ι f' g').left
   have : IsIso (equalizer.ι f' g').left :=
     IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (equalizer.ι f' g').left.ker_eq_bot
   rw [← cancel_epi (equalizer.ι f' g').left]
-  congrm $(equalizer.condition f' g').left
+  simpa only [Over.comp_left, f', g', Over.homMk_left] using
+    congrArg Over.Hom.left (equalizer.condition f' g')
 
 end TauCeti
 
