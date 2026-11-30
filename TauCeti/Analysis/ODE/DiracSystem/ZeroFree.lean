@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.HermiteBiehler
 public import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The Hermite–Biehler property of the Dirac system
@@ -116,39 +115,37 @@ theorem isHermiteBiehler_diracFundamentalMatrix (hq : IntegrableOn q (Icc 0 t)) 
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
 
 /-- **The Hermite–Biehler functions have no zeros in the closed upper half-plane.** For a potential
-`q` locally integrable on `[0, ∞)`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the
+`q` integrable on `[0, t]`, `t ≥ 0` and `Im z ≥ 0`, the `j`-th column `X` of the
 fundamental matrix satisfies `X₀(t, z) - i X₁(t, z) ≠ 0`: neither `E(t, ·)` nor `F(t, ·)` vanishes
 in the closed upper half-plane. -/
-theorem diracFundamentalMatrix_sub_I_mul_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+theorem diracFundamentalMatrix_sub_I_mul_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     {z : ℂ} (hz : 0 ≤ z.im) (j : Fin 2) :
     diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j ≠ 0 := by
-  have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   rcases hz.lt_or_eq with hz | hz
   · rcases ht.lt_or_eq with ht | rfl
-    · exact (isHermiteBiehler_diracFundamentalMatrix hqt ht j).ne_zero hz
+    · exact (isHermiteBiehler_diracFundamentalMatrix hq ht j).ne_zero hz
     · fin_cases j <;> simp
   -- On the real axis `X₀` and `X₁` are real, so `X₀ - iX₁ = 0` forces `X₀ = X₁ = 0`.
   have hx : z = (z.re : ℂ) := ext rfl (by simp [hz])
   have hreal (i : Fin 2) : (diracFundamentalMatrix q t z i j).im = 0 := by
     rw [hx, ← conj_eq_iff_im]
-    exact conj_diracFundamentalMatrix_ofReal hqt ht z.re i j
+    exact conj_diracFundamentalMatrix_ofReal hq ht z.re i j
   intro h
   have hre := congrArg re h
   have him := congrArg im h
   simp only [sub_re, sub_im, mul_re, mul_im, I_re, I_im, zero_re, zero_im, hreal] at hre him
-  have := norm_sq_add_norm_sq_diracFundamentalMatrix_pos (hq.integrableOn_uIcc_of_Ici ht) z j
+  have := norm_sq_add_norm_sq_diracFundamentalMatrix_pos (uIcc_of_le ht ▸ hq) z j
   rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_apply, normSq_apply, hreal, hreal] at this
   nlinarith
 
 /-- `E(t, z)` does not vanish in the closed upper half-plane `0 ≤ Im z`. -/
-theorem diracHermiteBiehler_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) {z : ℂ}
+theorem diracHermiteBiehler_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {z : ℂ}
     (hz : 0 ≤ z.im) : diracHermiteBiehler q t z ≠ 0 := by
   rw [diracHermiteBiehler_def]
   exact diracFundamentalMatrix_sub_I_mul_ne_zero hq ht hz 0
 
 /-- `E~(t, z)` does not vanish in the closed upper half-plane `0 ≤ Im z`. -/
-theorem diracHermiteBiehlerDirichlet_ne_zero (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+theorem diracHermiteBiehlerDirichlet_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     {z : ℂ} (hz : 0 ≤ z.im) : diracHermiteBiehlerDirichlet q t z ≠ 0 := by
   rw [diracHermiteBiehlerDirichlet_def]
   exact diracFundamentalMatrix_sub_I_mul_ne_zero hq ht hz 1
