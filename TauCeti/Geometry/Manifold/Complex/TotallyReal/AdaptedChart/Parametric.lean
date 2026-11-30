@@ -67,7 +67,7 @@ extension of `ι` and `J` read in the extended charts `φ` at `x₀` and `χ` at
 inverse and source over the domain of `ι` read in `φ`, and an open `O ∋ ι x₀` such that the
 points `z` with `ι z ∈ O` have `((s, φ z), 0)` in the source of `e`, the slice of `e` at `s`
 gives an adapted chart for `ι (N)` and `J s`. -/
-private theorem exists_isAdaptedChart_slice [IsManifold I' k N]
+theorem exists_isAdaptedChart_slice [IsManifold I' k N]
     {J : P → ContMDiffAlmostComplexStructure I ℓ M} {x₀ : N} {s : P}
     (hι : ContMDiff I' I k ι) (hℓ : 1 ≤ ℓ) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
     {e : OpenPartialHomeomorph ((P × F) × F) (P × E)}
