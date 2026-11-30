@@ -61,7 +61,7 @@ interior.
 * `TauCeti.HasDensityAt μ s x d`: the set `s` has density `d` at `x` with respect to `μ`.
 * `TauCeti.essentialInterior`, `TauCeti.essentialExterior`, `TauCeti.essentialBoundary`.
 * `TauCeti.essentialInterior_congr_ae` and its companions: invariance under null modification.
-* `TauCeti.hasDensityAt_congr_inter_closedBall` and its companions: densities and the essential
+* `TauCeti.hasDensityAt_congr_of_eventuallyEq` and its companions: densities and the essential
   interior, exterior and boundary at `x` only depend on the set near `x`.
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
 * `TauCeti.essentialBoundary_union_subset` and `TauCeti.essentialBoundary_inter_subset`.
@@ -130,14 +130,17 @@ theorem congr_ae (h : HasDensityAt μ s x d) (hst : s =ᵐ[μ] t) : HasDensityAt
     measure_congr (hst.inter Filter.EventuallyEqSet.rfl)
   simpa only [HasDensityAt, hm] using h
 
-/-- **Densities are local.** If `s` and `t` agree in a closed ball of positive radius around `x`,
-they have the same densities at `x`. -/
-theorem congr_inter_closedBall {ε : ℝ} (h : HasDensityAt μ s x d) (hε : 0 < ε)
-    (hst : s ∩ closedBall x ε = t ∩ closedBall x ε) : HasDensityAt μ t x d := by
+/-- **Densities are local.** If `s` and `t` agree near `x`, they have the same densities at
+`x`. -/
+theorem congr_of_eventuallyEq (h : HasDensityAt μ s x d) (hst : s =ᶠ[𝓝 x] t) :
+    HasDensityAt μ t x d := by
+  obtain ⟨ε, hε, hεst⟩ := Metric.eventually_nhds_iff.mp hst.mem_iff
   refine hasDensityAt_iff.mpr ((hasDensityAt_iff.mp h).congr' ?_)
   filter_upwards [Ioo_mem_nhdsGT hε] with r hr
-  have hsub : closedBall x r ⊆ closedBall x ε := closedBall_subset_closedBall hr.2.le
-  rw [← inter_eq_right.mpr hsub, ← inter_assoc, hst, inter_assoc]
+  have heq : s ∩ closedBall x r = t ∩ closedBall x r := by
+    ext y
+    exact and_congr_left fun hy ↦ hεst ((mem_closedBall.mp hy).trans_lt (mem_Ioo.mp hr).2)
+  rw [heq]
 
 /-- A positive density forces closed balls of small positive radius around the point to have
 positive finite measure: otherwise the proportions vanish. -/
@@ -210,12 +213,11 @@ theorem hasDensityAt_compl_one_iff (hs : NullMeasurableSet s μ)
 theorem hasDensityAt_congr_ae (hst : s =ᵐ[μ] t) : HasDensityAt μ s x d ↔ HasDensityAt μ t x d :=
   ⟨fun h => h.congr_ae hst, fun h => h.congr_ae hst.symm⟩
 
-/-- **Densities are local.** If `s` and `t` agree in a closed ball of positive radius around `x`,
-they have the same densities at `x`. -/
-theorem hasDensityAt_congr_inter_closedBall {ε : ℝ} (hε : 0 < ε)
-    (hst : s ∩ closedBall x ε = t ∩ closedBall x ε) :
+/-- **Densities are local.** If `s` and `t` agree near `x`, they have the same densities at
+`x`. -/
+theorem hasDensityAt_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
     HasDensityAt μ s x d ↔ HasDensityAt μ t x d :=
-  ⟨fun h => h.congr_inter_closedBall hε hst, fun h => h.congr_inter_closedBall hε hst.symm⟩
+  ⟨fun h => h.congr_of_eventuallyEq hst, fun h => h.congr_of_eventuallyEq hst.symm⟩
 
 /-- Small closed balls around a point either all have positive finite measure, or every set has
 density zero at the point: the measures of the closed balls increase with the radius, so either
@@ -300,36 +302,32 @@ theorem essentialBoundary_congr_ae (h : s =ᵐ[μ] t) :
   rw [essentialBoundary_def, essentialBoundary_def, essentialInterior_congr_ae h,
     essentialExterior_congr_ae h]
 
-/-- **The essential interior is local.** If `s` and `t` agree in a closed ball of positive radius
-around `x`, then `x` is in the essential interior of `s` exactly when it is in that of `t`. -/
-theorem mem_essentialInterior_congr_inter_closedBall {ε : ℝ} (hε : 0 < ε)
-    (hst : s ∩ closedBall x ε = t ∩ closedBall x ε) :
+/-- **The essential interior is local.** If `s` and `t` agree near `x`, then `x` is in the
+essential interior of `s` exactly when it is in that of `t`. -/
+theorem mem_essentialInterior_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
     x ∈ essentialInterior μ s ↔ x ∈ essentialInterior μ t :=
-  hasDensityAt_congr_inter_closedBall hε hst
+  hasDensityAt_congr_of_eventuallyEq hst
 
-/-- **The essential exterior is local.** If `s` and `t` agree in a closed ball of positive radius
-around `x`, then `x` is in the essential exterior of `s` exactly when it is in that of `t`. -/
-theorem mem_essentialExterior_congr_inter_closedBall {ε : ℝ} (hε : 0 < ε)
-    (hst : s ∩ closedBall x ε = t ∩ closedBall x ε) :
+/-- **The essential exterior is local.** If `s` and `t` agree near `x`, then `x` is in the
+essential exterior of `s` exactly when it is in that of `t`. -/
+theorem mem_essentialExterior_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
     x ∈ essentialExterior μ s ↔ x ∈ essentialExterior μ t :=
-  hasDensityAt_congr_inter_closedBall hε hst
+  hasDensityAt_congr_of_eventuallyEq hst
 
-/-- **The essential boundary is local.** If `s` and `t` agree in a closed ball of positive radius
-around `x`, then `x` is an essential boundary point of `s` exactly when it is one of `t`. -/
-theorem mem_essentialBoundary_congr_inter_closedBall {ε : ℝ} (hε : 0 < ε)
-    (hst : s ∩ closedBall x ε = t ∩ closedBall x ε) :
+/-- **The essential boundary is local.** If `s` and `t` agree near `x`, then `x` is an essential
+boundary point of `s` exactly when it is one of `t`. -/
+theorem mem_essentialBoundary_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
     x ∈ essentialBoundary μ s ↔ x ∈ essentialBoundary μ t := by
   rw [mem_essentialBoundary, mem_essentialBoundary,
-    mem_essentialInterior_congr_inter_closedBall hε hst,
-    mem_essentialExterior_congr_inter_closedBall hε hst]
+    mem_essentialInterior_congr_of_eventuallyEq hst,
+    mem_essentialExterior_congr_of_eventuallyEq hst]
 
-/-- At a point `x` of an open set `U`, the set `s ∩ U` has the same essential boundary points as
-`s`. -/
-theorem mem_essentialBoundary_inter_iff_of_isOpen {U : Set α} (hU : IsOpen U) (hx : x ∈ U) :
+/-- For a neighbourhood `U` of `x`, the set `s ∩ U` has `x` as an essential boundary point exactly
+when `s` does. -/
+theorem mem_essentialBoundary_inter_iff_of_mem_nhds {U : Set α} (hU : U ∈ 𝓝 x) :
     x ∈ essentialBoundary μ (s ∩ U) ↔ x ∈ essentialBoundary μ s := by
-  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.mp hU x hx
-  refine mem_essentialBoundary_congr_inter_closedBall (half_pos hε) ?_
-  rw [inter_assoc, inter_eq_right.mpr ((closedBall_subset_ball (half_lt_self hε)).trans hεU)]
+  refine mem_essentialBoundary_congr_of_eventuallyEq (inter_eventuallyEqSet_left.mpr ?_)
+  filter_upwards [hU] with y hy _ using hy
 
 /-! ### Monotonicity, unions and intersections -/
 

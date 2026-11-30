@@ -19,7 +19,8 @@ A worked example of the reduced boundary on the line. In `ℝ`, let `s = (0, 1) 
 
 public section
 
-open MeasureTheory Set TopologicalSpace Metric
+open Filter MeasureTheory Set TopologicalSpace
+open scoped Topology
 
 namespace TauCeti.Examples.ReducedBoundaryLine
 
@@ -34,26 +35,21 @@ theorem twoIntervals_def : twoIntervals = Ioo 0 1 ∪ Ioo 2 3 :=
 theorem measurableSet_twoIntervals : MeasurableSet twoIntervals :=
   measurableSet_Ioo.union measurableSet_Ioo
 
-/-- If an interval misses the closed ball of radius `1/2` around `x`, the union agrees with the
-other interval in that ball. -/
-private theorem union_inter_closedBall_eq {A B : Set ℝ} {x : ℝ}
-    (h : B ∩ closedBall x (1 / 2) = ∅) :
-    (A ∪ B) ∩ closedBall x (1 / 2) = A ∩ closedBall x (1 / 2) := by
-  rw [union_inter_distrib_right, h, union_empty]
-
 /-- The two intervals have the essential boundary `{0, 1, 2, 3}`. -/
 theorem essentialBoundary_twoIntervals :
     essentialBoundary volume twoIntervals = {0, 1, 2, 3} := by
-  have h01 : ∀ x ∈ ({0, 1} : Set ℝ), Ioo (2 : ℝ) 3 ∩ closedBall x (1 / 2) = ∅ := by
+  have h01 : ∀ x ∈ ({0, 1} : Set ℝ), Ioo (2 : ℝ) 3 =ᶠ[𝓝 x] (∅ : Set ℝ) := by
     intro x hx
-    refine eq_empty_of_forall_notMem fun y ⟨⟨hy2, _⟩, hy⟩ ↦ ?_
-    rw [mem_closedBall, Real.dist_eq, abs_le] at hy
-    rcases hx with rfl | rfl <;> linarith [hy.2]
-  have h23 : ∀ x ∈ ({2, 3} : Set ℝ), Ioo (0 : ℝ) 1 ∩ closedBall x (1 / 2) = ∅ := by
+    have hx2 : x < 2 := by rcases hx with rfl | rfl <;> norm_num
+    refine eventuallyEqSet_empty.mpr ?_
+    filter_upwards [Iio_mem_nhds hx2] with y hy hy'
+    exact lt_asymm (mem_Iio.mp hy) (mem_Ioo.mp hy').1
+  have h23 : ∀ x ∈ ({2, 3} : Set ℝ), Ioo (0 : ℝ) 1 =ᶠ[𝓝 x] (∅ : Set ℝ) := by
     intro x hx
-    refine eq_empty_of_forall_notMem fun y ⟨⟨_, hy1⟩, hy⟩ ↦ ?_
-    rw [mem_closedBall, Real.dist_eq, abs_le] at hy
-    rcases hx with rfl | rfl <;> linarith [hy.1]
+    have hx1 : 1 < x := by rcases hx with rfl | rfl <;> norm_num
+    refine eventuallyEqSet_empty.mpr ?_
+    filter_upwards [Ioi_mem_nhds hx1] with y hy hy'
+    exact lt_asymm (mem_Ioi.mp hy) (mem_Ioo.mp hy').2
   refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
   · have := essentialBoundary_union_subset hx
     rw [Real.essentialBoundary_Ioo zero_lt_one, Real.essentialBoundary_Ioo (by norm_num)] at this
@@ -62,11 +58,13 @@ theorem essentialBoundary_twoIntervals :
       simp only [mem_insert_iff, mem_singleton_iff] at hx ⊢
       tauto
     rcases hx' with hx' | hx'
-    · rw [twoIntervals_def, mem_essentialBoundary_congr_inter_closedBall (by norm_num)
-        (union_inter_closedBall_eq (h01 x hx')), Real.essentialBoundary_Ioo zero_lt_one]
+    · rw [twoIntervals_def, mem_essentialBoundary_congr_of_eventuallyEq
+        ((EventuallyEqSet.rfl.union (h01 x hx')).trans (union_empty _).eventuallyEqSet),
+        Real.essentialBoundary_Ioo zero_lt_one]
       exact hx'
-    · rw [twoIntervals_def, union_comm, mem_essentialBoundary_congr_inter_closedBall (by norm_num)
-        (union_inter_closedBall_eq (h23 x hx')), Real.essentialBoundary_Ioo (by norm_num)]
+    · rw [twoIntervals_def, union_comm, mem_essentialBoundary_congr_of_eventuallyEq
+        ((EventuallyEqSet.rfl.union (h23 x hx')).trans (union_empty _).eventuallyEqSet),
+        Real.essentialBoundary_Ioo (by norm_num)]
       exact hx'
 
 /-- The two intervals have perimeter `4`. -/
@@ -81,7 +79,8 @@ theorem perimeter_twoIntervals : perimeter volume ⊤ twoIntervals = 4 := by
 private theorem locallyFinite_perimeter_twoIntervals :
     ∀ K, IsCompact K → K ⊆ (⊤ : Opens ℝ) → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
       perimeter volume U twoIntervals ≠ ⊤ :=
-  fun _ _ _ ↦ ⟨⊤, subset_univ _, by rw [perimeter_twoIntervals]; exact ENNReal.ofNat_ne_top⟩
+  fun K _ _ ↦ ⟨⊤, by rw [Opens.coe_top]; exact subset_univ K,
+    by rw [perimeter_twoIntervals]; exact ENNReal.ofNat_ne_top⟩
 
 /-- **The reduced boundary of `(0, 1) ∪ (2, 3)` is `{0, 1, 2, 3}`.** -/
 theorem reducedBoundary_twoIntervals :
@@ -93,9 +92,9 @@ theorem reducedBoundary_twoIntervals :
 /-- Each point of the reduced boundary of `(0, 1) ∪ (2, 3)` is a unit atom of its perimeter
 measure. -/
 theorem variationMeasure_singleton_twoIntervals {x : ℝ} (hx : x ∈ ({0, 1, 2, 3} : Set ℝ)) :
-    variationMeasure volume ⊤ (twoIntervals.indicator 1) {⟨x, mem_univ x⟩} = 1 :=
+    variationMeasure volume ⊤ (twoIntervals.indicator 1) {⟨x, Opens.mem_top x⟩} = 1 :=
   Real.variationMeasure_singleton_eq_one measurableSet_twoIntervals.nullMeasurableSet
-    locallyFinite_perimeter_twoIntervals (essentialBoundary_twoIntervals ▸ hx) (mem_univ x)
+    locallyFinite_perimeter_twoIntervals (essentialBoundary_twoIntervals ▸ hx) (Opens.mem_top x)
 
 /-- **The perimeter measure of `(0, 1) ∪ (2, 3)` has total mass `4`.** -/
 theorem variationMeasure_univ_twoIntervals :

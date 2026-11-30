@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Analysis.BoundedVariation.Coarea
 
 /-!
 # The reduced boundary on the line
@@ -64,6 +64,21 @@ namespace TauCeti.Real
 
 variable {s : Set ℝ} {Ω : Opens ℝ} {x : ℝ}
 
+/-- The perimeter of `s` in an open `U ⊆ Ω` is the number of essential boundary points of `s` in
+`U`, for `s` null-measurable on `Ω`. -/
+private theorem perimeter_eq_encard_of_le (hs : NullMeasurableSet s (volume.restrict Ω))
+    {U : Opens ℝ} (hU : U ≤ Ω) :
+    perimeter volume U s = (essentialBoundary volume s ∩ U).encard := by
+  have hs' : NullMeasurableSet (s ∩ Ω) :=
+    (nullMeasurableSet_restrict Ω.isOpen.measurableSet.nullMeasurableSet).1 hs
+  have hUΩ : (U : Set ℝ) ⊆ Ω := SetLike.coe_subset_coe.mpr hU
+  rw [perimeter_congr_of_inter_eq (t := s ∩ Ω) (by rw [inter_assoc, inter_eq_right.mpr hUΩ]),
+    perimeter_eq_encard_essentialBoundary_inter hs']
+  congr 2
+  ext y
+  exact and_congr_left fun hy ↦
+    mem_essentialBoundary_inter_iff_of_mem_nhds (Ω.isOpen.mem_nhds (hUΩ hy))
+
 /-- **The perimeter measure counts essential boundary points.** For `s` null-measurable and of
 locally finite perimeter in `Ω`, the perimeter measure of `s` in `Ω` gives an open set `U ⊆ Ω`
 the number of essential boundary points of `s` in `U`. -/
@@ -73,17 +88,7 @@ theorem variationMeasure_preimage_eq_encard (hs : NullMeasurableSet s (volume.re
     {U : Opens ℝ} (hU : U ≤ Ω) :
     variationMeasure volume Ω (s.indicator 1) ((↑) ⁻¹' (U : Set ℝ)) =
       (essentialBoundary volume s ∩ U).encard := by
-  have hs' : NullMeasurableSet (s ∩ Ω) :=
-    (nullMeasurableSet_restrict Ω.isOpen.measurableSet.nullMeasurableSet).1 hs
-  rw [variationMeasure_preimage_coe (u := s.indicator (1 : ℝ → ℝ))
-    (locallyIntegrableOn_indicator_const hs 1) (by simpa only [perimeter_def] using hfin) hU,
-    ← perimeter_def,
-    perimeter_congr_of_inter_eq (t := s ∩ Ω)
-      (by rw [inter_assoc, inter_eq_right.mpr (show (U : Set ℝ) ⊆ Ω from hU)]),
-    perimeter_eq_encard_essentialBoundary_inter hs']
-  congr 2
-  ext y
-  exact and_congr_left fun hy ↦ mem_essentialBoundary_inter_iff_of_isOpen Ω.isOpen (hU hy)
+  rw [variationMeasure_indicator_preimage_coe hs hfin hU, perimeter_eq_encard_of_le hs hU]
 
 /-- Near a point of `Ω`, a set of locally finite perimeter in `Ω` has a ball inside `Ω` meeting its
 essential boundary at most in the centre. -/
@@ -94,17 +99,13 @@ private theorem exists_ball_essentialBoundary_inter_subset
     (hx : x ∈ Ω) :
     ∃ ρ > 0, ball x ρ ⊆ Ω ∧ essentialBoundary volume s ∩ ball x ρ ⊆ {x} := by
   obtain ⟨U, hxU, hU⟩ := hfin {x} isCompact_singleton (singleton_subset_iff.mpr hx)
-  have hV : U ⊓ Ω ≤ Ω := inf_le_right
-  have hF : (essentialBoundary volume s ∩ ((U ⊓ Ω : Opens ℝ) : Set ℝ)).Finite := by
-    refine encard_lt_top_iff.mp (lt_top_iff_ne_top.mpr fun h ↦ hU ?_)
-    rw [← top_le_iff, ← ENat.toENNReal_top, ← h, ← variationMeasure_preimage_eq_encard hs hfin hV,
-      variationMeasure_preimage_coe (u := s.indicator (1 : ℝ → ℝ))
-        (locallyIntegrableOn_indicator_const hs 1) (by simpa only [perimeter_def] using hfin) hV,
-      ← perimeter_def]
+  have hF : (essentialBoundary volume s ∩ ((U : Set ℝ) ∩ Ω)).Finite := by
+    refine encard_lt_top_iff.mp (lt_top_iff_ne_top.mpr fun h ↦ hU (top_le_iff.mp ?_))
+    rw [← ENat.toENNReal_top, ← h, ← Opens.coe_inf, ← perimeter_eq_encard_of_le hs inf_le_right]
     exact perimeter_mono inf_le_left
   obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.mp
-    ((U ⊓ Ω).isOpen.inter (hF.sdiff (t := {x})).isClosed.isOpen_compl) x
-    ⟨⟨singleton_subset_iff.mp hxU, hx⟩, fun h ↦ h.2 rfl⟩
+    ((U.isOpen.inter Ω.isOpen).inter (hF.sdiff (t := {x})).isClosed.isOpen_compl) x
+    ⟨⟨singleton_subset_iff.mp hxU, hx⟩, fun h ↦ h.2 (mem_singleton x)⟩
   refine ⟨ρ, hρ, fun y hy ↦ (hball hy).1.2, fun y ⟨hy, hyb⟩ ↦ ?_⟩
   by_contra hyx
   exact (hball hyb).2 ⟨⟨hy, (hball hyb).1⟩, hyx⟩
@@ -120,11 +121,13 @@ theorem reducedBoundary_subset_essentialBoundary :
   obtain ⟨ρ, hρ, hball, hF⟩ :=
     exists_ball_essentialBoundary_inter_subset hs hfin (reducedBoundary_subset hx)
   by_contra hxb
-  let V : Opens ℝ := ⟨ball x ρ, isOpen_ball⟩
-  have hV : variationMeasure volume Ω (s.indicator 1) ((↑) ⁻¹' (V : Set ℝ)) = 0 := by
-    rw [variationMeasure_preimage_eq_encard hs hfin hball, ENat.toENNReal_eq_zero, encard_eq_zero]
-    exact eq_empty_of_forall_notMem fun y hy ↦ hxb (by
-      rw [show y = x from hF hy] at hy; exact hy.1)
+  have hVΩ : (⟨ball x ρ, isOpen_ball⟩ : Opens ℝ) ≤ Ω := by
+    rw [← SetLike.coe_subset_coe, Opens.coe_mk]
+    exact hball
+  have hF0 : essentialBoundary volume s ∩ ball x ρ = ∅ :=
+    eq_empty_of_forall_notMem fun y hy ↦ hxb (by rw [← mem_singleton_iff.mp (hF hy)]; exact hy.1)
+  have hV := variationMeasure_preimage_eq_encard hs hfin hVΩ
+  rw [Opens.coe_mk, hF0, encard_empty, ENat.toENNReal_zero] at hV
   refine variationMeasure_preimage_closedBall_ne_zero hx (half_pos hρ) (measure_mono_null ?_ hV)
   exact preimage_mono (closedBall_subset_ball (half_lt_self hρ))
 
@@ -137,26 +140,26 @@ theorem variationMeasure_singleton_eq_one (hs : NullMeasurableSet s (volume.rest
     (hx : x ∈ essentialBoundary volume s) (hxΩ : x ∈ Ω) :
     variationMeasure volume Ω (s.indicator 1) {⟨x, hxΩ⟩} = 1 := by
   obtain ⟨ρ, hρ, hball, hF⟩ := exists_ball_essentialBoundary_inter_subset hs hfin hxΩ
-  let V : Opens ℝ := ⟨ball x ρ, isOpen_ball⟩
-  let W : Opens ℝ := ⟨ball x ρ ∩ {x}ᶜ, isOpen_ball.inter isOpen_compl_singleton⟩
-  have hVeq : essentialBoundary volume s ∩ V = {x} :=
-    Subset.antisymm hF (singleton_subset_iff.mpr ⟨hx, mem_ball_self hρ⟩)
-  have hWeq : essentialBoundary volume s ∩ W = ∅ :=
-    eq_empty_of_forall_notMem fun y ⟨hy, hyV, hyx⟩ ↦ hyx (hF ⟨hy, hyV⟩)
-  have hWΩ : W ≤ Ω := fun y hy ↦ hball hy.1
-  have hV := variationMeasure_preimage_eq_encard hs hfin (U := V) hball
-  have hW := variationMeasure_preimage_eq_encard hs hfin (U := W) hWΩ
-  rw [hVeq, encard_singleton, ENat.toENNReal_one] at hV
-  rw [hWeq, encard_empty, ENat.toENNReal_zero] at hW
+  have hVΩ : (⟨ball x ρ, isOpen_ball⟩ : Opens ℝ) ≤ Ω := by
+    rw [← SetLike.coe_subset_coe, Opens.coe_mk]
+    exact hball
+  have hWΩ : (⟨ball x ρ \ {x}, isOpen_ball.sdiff isClosed_singleton⟩ : Opens ℝ) ≤ Ω := by
+    rw [← SetLike.coe_subset_coe, Opens.coe_mk]
+    exact sdiff_subset.trans hball
+  have hV := variationMeasure_preimage_eq_encard hs hfin hVΩ
+  have hW := variationMeasure_preimage_eq_encard hs hfin hWΩ
+  rw [Opens.coe_mk, Subset.antisymm hF (singleton_subset_iff.mpr ⟨hx, mem_ball_self hρ⟩),
+    encard_singleton, ENat.toENNReal_one] at hV
+  rw [Opens.coe_mk, ← inter_sdiff_assoc, sdiff_eq_empty.mpr hF, encard_empty,
+    ENat.toENNReal_zero] at hW
   -- the ball is the punctured ball together with its centre
-  have hsplit : ((↑) : Ω → ℝ) ⁻¹' (V : Set ℝ) =
-      ((↑) : Ω → ℝ) ⁻¹' (W : Set ℝ) ∪ {⟨x, hxΩ⟩} := by
+  have hsplit : ((↑) : Ω → ℝ) ⁻¹' ball x ρ = ((↑) : Ω → ℝ) ⁻¹' (ball x ρ \ {x}) ∪ {⟨x, hxΩ⟩} := by
     ext ⟨y, hy⟩
     by_cases hyx : y = x
-    · subst hyx; simp [V, W, mem_ball_self hρ]
-    · simp [V, W, hyx]
-  have hdisj : Disjoint (((↑) : Ω → ℝ) ⁻¹' (W : Set ℝ)) {⟨x, hxΩ⟩} :=
-    disjoint_singleton_right.mpr fun h ↦ h.2 rfl
+    · subst hyx; simp [mem_ball_self hρ]
+    · simp [hyx]
+  have hdisj : Disjoint (((↑) : Ω → ℝ) ⁻¹' (ball x ρ \ {x})) {⟨x, hxΩ⟩} :=
+    disjoint_singleton_right.mpr fun h ↦ (mem_preimage.mp h).2 (mem_singleton x)
   rwa [hsplit, measure_union hdisj (measurableSet_singleton _), hW, zero_add] at hV
 
 /-- **Reduced and essential boundaries agree on the line.** For `s ⊆ ℝ` null-measurable and of
