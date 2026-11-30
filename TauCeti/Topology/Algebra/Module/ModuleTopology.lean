@@ -27,7 +27,8 @@ coordinate topology through that basis. This identifies the canonical topology u
 spaces and their endomorphisms with a finite product of copies of the scalars. In particular, over
 a Hausdorff locally compact division ring equipped with a topological semiring structure, the
 module topology of a finite-dimensional space is Hausdorff and locally compact; every subspace of
-a module with the module topology is closed; over σ-compact scalars it is σ-compact. No norm or
+a module with the module topology is closed; over σ-compact (respectively second-countable) scalars
+it is σ-compact (respectively second countable). No norm or
 completeness hypothesis on the scalars is needed.
 
 Separation of the scalars cannot be dropped from the Hausdorff and closed-subspace statements:
@@ -48,12 +49,20 @@ exactly when `ker q` is closed (`TauCeti.t2Space_moduleTopology_iff_isClosed_ker
 linear map out of a module with the module topology is strict whenever its range carries the module
 topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_range`).
 
+A submodule with a linear retraction carries the module topology as its subspace topology
+(`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
+(`IsModuleTopology.instSubmodule`).
+
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
 In a finite module with the module topology, the multiples `I • M` of an open ideal `I` of the
 scalars form an open submodule (`IsModuleTopology.isOpen_smul_top`).
 Over finite index types, matrices with entries in a module with the module topology carry the
 module topology (`IsModuleTopology.instMatrix`).
+
+Every `R`-linear endomorphism and automorphism acts continuously on a module carrying its
+`R`-module topology (`TauCeti.instContinuousConstSMulLinearMapOfIsModuleTopology`,
+`TauCeti.instContinuousConstSMulLinearEquivOfIsModuleTopology`).
 
 A family `f : X → (M →ₗ[R] N)` of linear maps out of a finite module `M` with its module topology,
 into a topological module `N`, is jointly continuous on `X × M` exactly when each orbit map
@@ -248,6 +257,33 @@ theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologic
     rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul]
   exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
 
+/-- **A retract carries the module topology.** If a submodule `P` of a module with the module
+topology admits a linear retraction `p : M → P`, then its subspace topology is the module
+topology: the inclusion is continuous out of the module topology of `P`, and the identity of `P`
+from the subspace topology factors as `p` after the inclusion. -/
+theorem submodule_of_retraction {R M : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+    (P : Submodule R M) (p : M →ₗ[R] P) (hp : ∀ x : P, p x = x) : IsModuleTopology R P := by
+  have := toContinuousAdd R M
+  have : ContinuousAdd P := inferInstanceAs (ContinuousAdd P.toAddSubmonoid)
+  refine of_continuous_id ?_
+  have hp' : @Continuous M P _ (moduleTopology R P) p := by
+    let _ : TopologicalSpace P := moduleTopology R P
+    have := ModuleTopology.continuousAdd R P
+    have := ModuleTopology.continuousSMul R P
+    exact continuous_of_linearMap p
+  -- The identity from the subspace topology to the module topology is `p ∘ P.subtype`.
+  exact @Continuous.congr P P _ (moduleTopology R P) _ _
+    (@Continuous.comp P M P _ _ (moduleTopology R P) _ _ hp' continuous_subtypeVal) hp
+
+/-- **Subspaces carry the module topology.** Over a division ring, every subspace of a space with
+the module topology carries the module topology as its subspace topology, being a retract. -/
+instance instSubmodule {K V : Type*} [DivisionRing K] [TopologicalSpace K]
+    [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
+    (P : Submodule K V) : IsModuleTopology K P :=
+  have ⟨p, hp⟩ := P.exists_isCompl
+  submodule_of_retraction P (P.projectionOnto p hp) (P.projectionOnto_apply_left hp)
+
 end IsModuleTopology
 
 namespace LinearEquiv
@@ -430,6 +466,12 @@ theorem sigmaCompactSpace (b : _root_.Module.Basis ι K V) [SigmaCompactSpace K]
     SigmaCompactSpace V :=
   (equivFunHomeomorph b).isClosedEmbedding.sigmaCompactSpace
 
+/-- The module topology is second countable when the scalars are second countable and the module
+has a finite basis. -/
+theorem secondCountableTopology (b : _root_.Module.Basis ι K V) [SecondCountableTopology K] :
+    SecondCountableTopology V :=
+  (equivFunHomeomorph b).isEmbedding.secondCountableTopology
+
 section Repr
 
 variable {R M N X ι κ : Type*} [Semiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
@@ -559,6 +601,27 @@ instance instIsTopologicalAddGroupTensorProductOfIsModuleTopology
     [TopologicalSpace (TensorProduct 𝕜 M N)] [IsModuleTopology 𝕜 (TensorProduct 𝕜 M N)] :
     IsTopologicalAddGroup (TensorProduct 𝕜 M N) :=
   IsModuleTopology.isTopologicalAddGroup 𝕜 (TensorProduct 𝕜 M N)
+
+section ContinuousConstSMul
+
+variable {R V : Type*} [Semiring R] [TopologicalSpace R]
+  [AddCommMonoid V] [Module R V] [TopologicalSpace V] [IsModuleTopology R V]
+
+/-- Every `R`-linear endomorphism acts continuously on a module carrying its `R`-module topology;
+via `Units.continuousConstSMul`, this also equips `LinearMap.GeneralLinearGroup R V` with a
+`ContinuousConstSMul` instance on `V`. -/
+instance instContinuousConstSMulLinearMapOfIsModuleTopology :
+    ContinuousConstSMul (V →ₗ[R] V) V :=
+  have := IsModuleTopology.toContinuousAdd R V
+  ⟨fun f ↦ IsModuleTopology.continuous_of_linearMap f⟩
+
+/-- Every `R`-linear automorphism acts continuously on a module carrying its `R`-module topology. -/
+instance instContinuousConstSMulLinearEquivOfIsModuleTopology :
+    ContinuousConstSMul (V ≃ₗ[R] V) V :=
+  have := IsModuleTopology.toContinuousAdd R V
+  ⟨fun T ↦ IsModuleTopology.continuous_of_linearMap (T : V →ₗ[R] V)⟩
+
+end ContinuousConstSMul
 
 end TauCeti
 

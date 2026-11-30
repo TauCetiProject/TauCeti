@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The additive character `e(α) = exp(2πiα)` and geometric sums
@@ -25,7 +27,7 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
 * `TauCeti.distInt α = ‖α‖ = |α - round α|`, the distance from `α` to the nearest integer. It is
   the norm of `α` in `UnitAddCircle` (`TauCeti.distInt_eq_norm`), hence `1`-periodic, even and at
   most `1 / 2`, and it controls the sine: `2‖α‖ ≤ |sin (πα)|`
-  (`TauCeti.two_mul_distInt_le_abs_sin`).
+  (`Real.two_mul_norm_unitAddCircle_le_abs_sin`).
 * `TauCeti.sum_expTwoPiI_eq`: the geometric sum
   `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers, and
   `TauCeti.norm_sum_expTwoPiI_le`, the bound `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its
@@ -117,10 +119,8 @@ theorem expTwoPiI_intCast_mul (m : ℤ) (α : ℝ) : expTwoPiI (m * α) = expTwo
 
 /-- `e(α) = 1` exactly when `α` is an integer. -/
 theorem expTwoPiI_eq_one_iff {α : ℝ} : expTwoPiI α = 1 ↔ ∃ m : ℤ, α = m := by
-  rw [expTwoPiI_def, Complex.exp_eq_one_iff]
-  have h2πI : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-  refine ⟨fun ⟨m, hm⟩ ↦ ⟨m, ?_⟩, fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; push_cast; ring⟩⟩
-  exact_mod_cast mul_left_cancel₀ h2πI (hm.trans (mul_comm _ _))
+  rw [expTwoPiI_def]
+  exact Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff α
 
 @[simp]
 theorem expTwoPiI_intCast (m : ℤ) : expTwoPiI m = 1 :=
@@ -253,19 +253,6 @@ theorem one_div_le_distInt_intCast_div {q : ℕ} {k : ℤ} (hk : ¬(q : ℤ) ∣
     push_cast; field_simp, abs_div, abs_of_pos hq']
   exact div_le_div_of_nonneg_right h1 hq'.le
 
-/-- `2‖α‖ ≤ |sin (πα)|`, from Jordan's inequality `2|x| / π ≤ |sin x|` for `|x| ≤ π / 2`. -/
-theorem two_mul_distInt_le_abs_sin (α : ℝ) : 2 * distInt α ≤ |Real.sin (π * α)| := by
-  -- `|sin (π ·)|` is `1`-periodic, so it is unchanged when `α` is replaced by `r = α - round α`.
-  set r := α - round α with hr
-  have hsin : |Real.sin (π * α)| = |Real.sin (π * r)| := by
-    rw [show π * α = π * r + (round α : ℤ) * π by rw [hr]; ring]
-    simp [Real.sin_add_int_mul_pi, abs_mul]
-  have hr' : |r| ≤ 1 / 2 := abs_sub_round α
-  rw [hsin, distInt_def, ← hr]
-  have := Real.mul_abs_le_abs_sin (x := π * r)
-    (by rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith [Real.pi_pos])
-  rwa [abs_mul, abs_of_pos Real.pi_pos, ← mul_assoc, div_mul_cancel₀ _ Real.pi_ne_zero] at this
-
 /-! ### Geometric sums -/
 
 /-- At an integer `β`, `∑_{n=1}^N e(nβ) = N`. -/
@@ -294,7 +281,8 @@ theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠
   have hpos : 0 < 2 * distInt β := by
     have := distInt_nonneg β
     positivity
-  have hsin := two_mul_distInt_le_abs_sin β
+  have hsin : 2 * distInt β ≤ |Real.sin (π * β)| :=
+    distInt_eq_norm β ▸ Real.two_mul_norm_unitAddCircle_le_abs_sin β
   have hden : 0 < ‖expTwoPiI β - 1‖ := by
     rw [norm_expTwoPiI_sub_one]
     linarith

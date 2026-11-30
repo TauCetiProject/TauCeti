@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.NewtonPolynomial
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.IntegralNewton
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Algebra.Regular.NatCast
@@ -41,8 +42,15 @@ without additive torsion, such as a field of characteristic zero, or over a fiel
 characteristic `p > d`, the traces of the first `d` powers of a `d × d` matrix determine its
 characteristic polynomial.
 
+Evaluating an integral Newton polynomial at the traces gives the corresponding factorially
+scaled, signed coefficient of the reversed characteristic polynomial. In degree one greater
+than the matrix size it vanishes, without characteristic assumptions.
+
 ## Main results
 
+* `Matrix.eval_integralNewtonPolynomial_trace_pow`: the factorially scaled coefficient formula.
+* `Matrix.eval_integralNewtonPolynomial_trace_pow_eq_zero`: the integral Newton vanishing
+  identity over any commutative ring.
 * `Matrix.mul_coeff_charpolyRev_eq_neg_sum`: **Newton's identities** for the traces of the powers
   of a matrix over any commutative ring; `LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum` is the
   same statement for an endomorphism of a finite free module.
@@ -71,6 +79,14 @@ characteristic polynomial.
 * `Matrix.pow_card_eq_zero_of_trace_pow_eq_zero` and
   `LinearMap.pow_finrank_eq_zero_of_trace_pow_eq_zero`: without additive torsion, if these traces
   all vanish then `A ^ d = 0`, by `Matrix.pow_eq_zero_of_charpoly_eq_X_pow`.
+
+## Provenance
+
+`Matrix.eval_integralNewtonPolynomial_trace_pow_eq_zero` adapts the Newton-vanishing
+step of `New.exists_rep_of_trace_identities` in
+`src/Lib/GaloisRep/Pseudocharacter/Pseudorepresentations.lean` in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). The commutative-ring formulation is new here.
 
 ## References
 
@@ -134,16 +150,67 @@ end Splits
 an algebraically closed field, in which the characteristic polynomial of the universal matrix
 splits. Identities in the coefficients of `det (1 - X A)` and the traces of the powers of `A`
 proved in the split case pull back along this embedding, then specialise to every matrix along
-`Xᵢⱼ ↦ Aᵢⱼ` (`Matrix.mvPolynomialX_map_eval₂`). -/
+`Xᵢⱼ ↦ Aᵢⱼ` (`Matrix.mvPolynomialX_mapMatrix_aeval`). -/
 private noncomputable def universalEmbedding (n : Type*) :
     MvPolynomial (n × n) ℤ →+* AlgebraicClosure (FractionRing (MvPolynomial (n × n) ℤ)) :=
   (algebraMap (FractionRing (MvPolynomial (n × n) ℤ)) _).comp
     (algebraMap (MvPolynomial (n × n) ℤ) (FractionRing (MvPolynomial (n × n) ℤ)))
 
+/-- The embedding `Matrix.universalEmbedding` of `ℤ[Xᵢⱼ]` into an algebraically closed field is
+injective. -/
 private theorem universalEmbedding_injective (n : Type*) :
     Function.Injective (universalEmbedding n) :=
   (algebraMap (FractionRing (MvPolynomial (n × n) ℤ)) _).injective.comp
     (IsFractionRing.injective _ _)
+
+private theorem map_eval_integralNewtonPolynomial_trace_pow
+    {k S n : Type*} [CommRing k] [CommRing S] [Fintype n] [DecidableEq n]
+    (f : k →+* S) (A : Matrix n n k) (j m : ℕ) :
+    f (MvPolynomial.eval (fun i : ℕ ↦ (A ^ i).trace)
+      (TauCeti.integralNewtonPolynomial j m)) =
+    MvPolynomial.eval (fun i : ℕ ↦ ((A.map f) ^ i).trace)
+      (TauCeti.integralNewtonPolynomial j m) := by
+  rw [MvPolynomial.map_eval, TauCeti.map_integralNewtonPolynomial]
+  simp only [Function.comp_def, AddMonoidHom.map_trace, Matrix.map_pow]
+
+/-- Evaluating the integral Newton polynomial at traces of powers gives the factorially scaled,
+signed coefficient of the reversed characteristic polynomial, over any commutative ring. -/
+theorem eval_integralNewtonPolynomial_trace_pow
+    {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (A : Matrix n n k) (j : ℕ) :
+    MvPolynomial.eval (fun i : ℕ ↦ (A ^ i).trace)
+      (TauCeti.integralNewtonPolynomial j 1) =
+        (-1 : k) ^ j * (j.factorial : k) * A.charpolyRev.coeff j := by
+  -- Prove the identity on the universal matrix after embedding into an algebraically closed field.
+  let U := mvPolynomialX n n ℤ
+  have hsplit := IsAlgClosed.splits (U.map (universalEmbedding n)).charpoly
+  have hp (i : ℕ) : ((U.map (universalEmbedding n)) ^ i).trace =
+      ((U.map (universalEmbedding n)).charpoly.roots.map fun a ↦ a ^ i).sum := by
+    simpa using trace_aeval_eq_sum_roots_charpoly_of_splits hsplit (Polynomial.X ^ i)
+  have hU : MvPolynomial.eval (fun i : ℕ ↦ (U ^ i).trace)
+      (TauCeti.integralNewtonPolynomial j 1) =
+        (-1) ^ j * (j.factorial : MvPolynomial (n × n) ℤ) * U.charpolyRev.coeff j := by
+    apply universalEmbedding_injective n
+    rw [map_eval_integralNewtonPolynomial_trace_pow]
+    simp_rw [hp]
+    rw [Multiset.eval_integralNewtonPolynomial]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, ← Polynomial.coeff_map,
+      ← charpolyRev_map, coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits hsplit]
+    rw [mul_mul_mul_comm, ← mul_pow]
+    simp
+  -- Every matrix is a specialization of the universal matrix.
+  let g := (MvPolynomial.aeval (R := ℤ) fun p : n × n ↦ A p.1 p.2).toRingHom
+  have hmap : U.map g = A := mvPolynomialX_mapMatrix_aeval ℤ A
+  have h := congrArg g hU
+  simpa only [map_eval_integralNewtonPolynomial_trace_pow, map_mul, map_pow, map_neg,
+    map_one, map_natCast, ← Polynomial.coeff_map, ← charpolyRev_map, hmap] using h
+
+/-- Traces of powers of a square matrix annihilate the integral Newton polynomial of degree
+one greater than its size, over any commutative ring. -/
+theorem eval_integralNewtonPolynomial_trace_pow_eq_zero
+    {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n] (A : Matrix n n k) :
+    MvPolynomial.eval (fun i : ℕ ↦ (A ^ i).trace)
+      (TauCeti.integralNewtonPolynomial (Fintype.card n + 1) 1) = 0 := by
+  rw [eval_integralNewtonPolynomial_trace_pow, coeff_charpolyRev_eq_zero A (by omega), mul_zero]
 
 variable {n m R : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [CommRing R]
 
@@ -163,11 +230,11 @@ theorem mul_coeff_charpolyRev_eq_neg_sum (A : Matrix n n R) (r : ℕ) :
       (IsAlgClosed.splits (U.map (universalEmbedding n)).charpoly) r
     simpa [charpolyRev_map, coeff_map, ← Matrix.map_pow, AddMonoidHom.map_trace] using h
   -- Specialise the universal identity along `Xᵢⱼ ↦ Aᵢⱼ`.
-  let φ : MvPolynomial (n × n) ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R)
-    fun p ↦ A p.1 p.2
-  have hφ : U.map φ = A := mvPolynomialX_map_eval₂ _ A
+  let φ := (MvPolynomial.aeval (R := ℤ) fun p : n × n ↦ A p.1 p.2).toRingHom
+  have hmap : U.map φ = A := mvPolynomialX_mapMatrix_aeval ℤ A
   have h := congrArg φ hU
-  simpa [← hφ, charpolyRev_map, coeff_map, ← Matrix.map_pow, AddMonoidHom.map_trace] using h
+  simpa only [map_mul, map_natCast, map_neg, map_sum, ← Polynomial.coeff_map,
+    ← charpolyRev_map, AddMonoidHom.map_trace, Matrix.map_pow, hmap] using h
 
 /-- **The power sums are integer polynomials in the coefficients.** Over any commutative ring, the
 trace of the `k`-th power of a `d × d` matrix `A` is the integer Newton polynomial
@@ -192,13 +259,13 @@ theorem trace_pow_eq_aeval_newtonMvPolynomial (A : Matrix n n R) (k : ℕ) :
       MvPolynomial.map_id]
     simpa [charpolyRev_map, coeff_map, ← Matrix.map_pow, AddMonoidHom.map_trace] using h
   -- Specialise the universal identity along `Xᵢⱼ ↦ Aᵢⱼ`.
-  let φ : MvPolynomial (n × n) ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R)
-    fun p ↦ A p.1 p.2
-  have hφ : U.map φ = A := mvPolynomialX_map_eval₂ _ A
+  let φ := (MvPolynomial.aeval (R := ℤ) fun p : n × n ↦ A p.1 p.2).toRingHom
+  have hmap : U.map φ = A := mvPolynomialX_mapMatrix_aeval ℤ A
   have h := congrArg φ hU
-  rw [MvPolynomial.map_aeval_eq_aeval_map (RingHom.id ℤ) φ (Subsingleton.elim _ _),
+  rw [MvPolynomial.map_aeval_eq_aeval_map (RingHom.id ℤ) _ (Subsingleton.elim _ _),
     MvPolynomial.map_id] at h
-  simpa [← hφ, charpolyRev_map, coeff_map, ← Matrix.map_pow, AddMonoidHom.map_trace] using h
+  simpa only [AddMonoidHom.map_trace, Matrix.map_pow, map_mul, map_pow, map_neg, map_one,
+    ← Polynomial.coeff_map, ← charpolyRev_map, hmap] using h
 
 /-- Over any commutative ring, `det (1 - X A)` determines the traces of all positive powers of `A`:
 matrices with the same `det (1 - X A)`, possibly of different sizes, have the same `tr (A ^ j)`

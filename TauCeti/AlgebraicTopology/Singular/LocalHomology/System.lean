@@ -54,6 +54,10 @@ compatibility with composition characterizes the transport
   the identity, and is compatible with restriction on both sides. Restricted to a point of `T`
   outside the range of `j` it is zero
   (`TauCeti.localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range`).
+* `TauCeti.localHomologyMap_comp_localHomologyMap_symm`,
+  `TauCeti.isIso_localHomologyMap_homeomorph`: a homeomorphism `e : M ≃ₜ N` with
+  `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an isomorphism from the local homology along `S`
+  to the local homology along `T`, with inverse induced by `e.symm`.
 * `TauCeti.homologyMap_comp_singularHomologyπ_ofSubset`: passing from `Hₖ(M)` to `Hₖ(M, M ∖ S)`
   is natural in continuous maps.
 * `TauCeti.singularHomologyπ_univ_singularHomologyMap`: its element-level form for
@@ -409,6 +413,25 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   rw [localHomologyMap, localHomologyMap, localHomologyMap, ← TopPair.singularHomologyMap_comp]
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
+
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
+the local homology along `S` to the local homology along `T` with left inverse the map induced
+by `e.symm`. -/
+@[reassoc]
+lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    localHomologyMap R (e : C(M, N)) h k ≫ localHomologyMap R (e.symm : C(N, M)) h' k = 𝟙 _ := by
+  rw [localHomologyMap_comp]
+  exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ k
+
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an
+isomorphism from the local homology along `S` to the local homology along `T`. -/
+theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    IsIso (localHomologyMap R (e : C(M, N)) h k) :=
+  ⟨localHomologyMap R (e.symm : C(N, M)) h' k,
+    localHomologyMap_comp_localHomologyMap_symm R e h h' k,
+    localHomologyMap_comp_localHomologyMap_symm R e.symm h' h k⟩
 
 /-- Restricting before the map of local homology is the map from the larger set. -/
 @[reassoc (attr := simp)]
