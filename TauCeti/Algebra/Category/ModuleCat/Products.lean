@@ -81,15 +81,6 @@ open Opposite
 
 variable {T : Type u} [Category.{v} T]
 
-/-- The limit fan `Fan.mk (F.obj (op c.pt)) (fun j ↦ F.map (c.inj j).op)` induced by a colimit
-cofan `c` and a product-preserving contravariant functor `F`. -/
-private def isLimitMapFanOp {D : Type*} [Category* D] {J : Type w} {f : J → T} {c : Cofan f}
-    (hc : IsColimit c) (F : Tᵒᵖ ⥤ D)
-    [PreservesLimit (Discrete.functor fun j ↦ Opposite.op (f j)) F] :
-    IsLimit (Fan.mk (F.obj (Opposite.op c.pt)) fun j ↦ F.map (c.inj j).op) :=
-  (isLimitMapConeFanMkEquiv F (fun j ↦ Opposite.op (f j)) (fun j ↦ (c.inj j).op)).toFun
-    (isLimitOfPreserves F (Cofan.IsColimit.op hc))
-
 /-- A contravariant `ModuleCat R`-valued functor preserving the `J`-indexed product of
 `fun j ↦ op (f j)` identifies its value on any colimit cofan `c` over `f : J → T` with the
 concrete product `∀ j, F.obj (op (f j))`, compatibly with the projections `F.map (c.inj j).op`. -/
@@ -97,7 +88,8 @@ def cofanOpToPiLinearEquiv {R : Type uR} [Ring R] {J : Type w} {f : J → T} {c 
     (hc : IsColimit c) (F : Tᵒᵖ ⥤ ModuleCat.{max w s} R)
     [PreservesLimit (Discrete.functor fun j ↦ Opposite.op (f j)) F] :
     F.obj (Opposite.op c.pt) ≃ₗ[R] ∀ j, F.obj (Opposite.op (f j)) :=
-  ((hc.isLimitMapFanOp F).conePointUniqueUpToIso
+  ((isLimitFanMkObjOfIsLimit F (fun j ↦ Opposite.op (f j)) (fun j ↦ (c.inj j).op)
+    (Cofan.IsColimit.op hc)).conePointUniqueUpToIso
     (ModuleCat.productConeIsLimit fun j ↦ F.obj (Opposite.op (f j)))).toLinearEquiv
 
 @[simp]
@@ -107,7 +99,8 @@ theorem cofanOpToPiLinearEquiv_apply {R : Type uR} [Ring R] {J : Type w} {f : J 
     (x : F.obj (Opposite.op c.pt)) (j : J) :
     hc.cofanOpToPiLinearEquiv F x j = F.map (c.inj j).op x :=
   congrArg (fun φ : F.obj (Opposite.op c.pt) ⟶ F.obj (Opposite.op (f j)) ↦ φ x) <|
-    (hc.isLimitMapFanOp F).conePointUniqueUpToIso_hom_comp
+    (isLimitFanMkObjOfIsLimit F (fun j ↦ Opposite.op (f j)) (fun j ↦ (c.inj j).op)
+      (Cofan.IsColimit.op hc)).conePointUniqueUpToIso_hom_comp
       (ModuleCat.productConeIsLimit fun j ↦ F.obj (Opposite.op (f j))) ⟨j⟩
 
 @[simp]

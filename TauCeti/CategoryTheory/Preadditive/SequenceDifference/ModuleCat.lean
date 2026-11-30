@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.CategoryTheory.Preadditive.SequenceDifference.Basic
-public import TauCeti.CategoryTheory.Shift.Limits
-
-import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Sequence–difference maps and `ModuleCat`-valued contravariant functors
@@ -56,7 +54,8 @@ theorem cofanOpToPiLinearEquiv_map_eq_shift {R : Type uR} [Ring R]
       ModuleTower.shift (Y.op ⋙ F) (hc.cofanOpToPiLinearEquiv F x) := by
   funext n
   have h := congrArg (fun φ ↦ F.map φ.op x) (hd n)
-  simp only [map_op_comp_apply, op_sub, F.map_sub, ModuleCat.hom_sub, LinearMap.sub_apply] at h
+  simp only [op_comp, F.map_comp_apply, op_sub, F.map_sub, ModuleCat.hom_sub,
+    LinearMap.sub_apply] at h
   simpa [ModuleTower.transition_def] using h
 
 /-- Coordinatewise, `F.map X.sequenceDifference.op` corresponds under
@@ -82,14 +81,17 @@ theorem cofanOpToPiLinearEquiv_map_shift_sequenceDifference {R : Type uR} [Ring 
     (X : ℕ ⥤ T) [HasCoproduct X.obj]
     [PreservesLimit (Discrete.functor fun n ↦ op ((X.obj n)⟦(1 : ℤ)⟧)) F]
     (y : F.obj (op ((∐ X.obj)⟦(1 : ℤ)⟧))) :
-    (isColimitShiftedCoproductCofan X.obj (1 : ℤ)).cofanOpToPiLinearEquiv F
+    (isColimitOfHasCoproductOfPreservesColimit (shiftFunctor T (1 : ℤ))
+          X.obj).cofanOpToPiLinearEquiv F
         (F.map ((X.sequenceDifference)⟦(1 : ℤ)⟧').op y) =
       ModuleTower.shift ((X ⋙ shiftFunctor T (1 : ℤ)).op ⋙ F)
-        ((isColimitShiftedCoproductCofan X.obj (1 : ℤ)).cofanOpToPiLinearEquiv F y) := by
+        ((isColimitOfHasCoproductOfPreservesColimit (shiftFunctor T (1 : ℤ))
+          X.obj).cofanOpToPiLinearEquiv F y) := by
   let : PreservesLimit (Discrete.functor fun n ↦ op ((X ⋙ shiftFunctor T (1 : ℤ)).obj n)) F :=
     ‹_›
   exact cofanOpToPiLinearEquiv_map_eq_shift F (X ⋙ shiftFunctor T (1 : ℤ))
-    (isColimitShiftedCoproductCofan X.obj (1 : ℤ)) ((X.sequenceDifference)⟦(1 : ℤ)⟧')
+    (isColimitOfHasCoproductOfPreservesColimit (shiftFunctor T (1 : ℤ)) X.obj)
+    ((X.sequenceDifference)⟦(1 : ℤ)⟧')
     (X.map_ι_comp_map_sequenceDifference (shiftFunctor T (1 : ℤ))) y
 
 end Shift

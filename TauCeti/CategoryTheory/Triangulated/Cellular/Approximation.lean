@@ -11,8 +11,8 @@ public import TauCeti.CategoryTheory.Triangulated.HomotopyColimit
 import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import Mathlib.CategoryTheory.Triangulated.Opposite.Pretriangulated
-import TauCeti.Algebra.Category.Grp.Products
-import TauCeti.CategoryTheory.ConcreteCategory.Basic
+import TauCeti.Algebra.Category.Grp.ZModuleEquivalence
+import TauCeti.Algebra.Category.ModuleCat.Products
 import TauCeti.CategoryTheory.Preadditive.Yoneda
 import TauCeti.CategoryTheory.Triangulated.HomologicalFunctor
 
@@ -69,7 +69,8 @@ private def approxStageZero (G : I → T) (E : Tᵒᵖ ⥤ AddCommGrpCat.{v})
   have : PreservesLimitsOfShape (Discrete J₀) E := hE J₀
   { obj := ∐ f₀
     cell := InCellClosure.coproduct f₀ fun p ↦ InCellClosure.generator G p.1
-    pt := ((coproductIsCoproduct f₀).cofanOpToPiAddEquiv E).symm fun p ↦ p.2 }
+    pt := ((coproductIsCoproduct f₀).cofanOpToPiLinearEquiv
+      (E ⋙ AddCommGrpCat.toIntModule.{v})).symm fun p ↦ p.2 }
 
 private lemma approxStageZero_map_ι (G : I → T) (E : Tᵒᵖ ⥤ AddCommGrpCat.{v})
     (hE : ∀ J : Type v, PreservesLimitsOfShape (Discrete J) E)
@@ -79,8 +80,8 @@ private lemma approxStageZero_map_ι (G : I → T) (E : Tᵒᵖ ⥤ AddCommGrpCa
   let J₀ := Σ i : I, E.obj (op (G i))
   let f₀ : J₀ → T := fun p ↦ G p.1
   have : PreservesLimitsOfShape (Discrete J₀) E := hE J₀
-  exact IsColimit.map_inj_cofanOpToPiAddEquiv_symm (coproductIsCoproduct f₀) E
-    (fun p : J₀ ↦ p.2) ⟨i, y⟩
+  exact IsColimit.map_inj_cofanOpToPiLinearEquiv_symm (coproductIsCoproduct f₀)
+    (E ⋙ AddCommGrpCat.toIntModule.{v}) (fun p : J₀ ↦ p.2) ⟨i, y⟩
 
 /-- One inductive step attaching cells along all morphisms from `G i` that annihilate the current
 cohomology class `s.pt`. -/
@@ -107,11 +108,16 @@ private def approxStep (G : I → T) (E : Tᵒᵖ ⥤ AddCommGrpCat.{v}) [E.IsHo
       (InCellClosure.coproduct g fun p ↦ InCellClosure.generator G p.1) s.cell
   have hk0 : E.map k.op s.pt = 0 := by
     have := hE K
-    apply ((coproductIsCoproduct g).cofanOpToPiAddEquiv E).injective
-    rw [map_zero]; funext p; rw [IsColimit.cofanOpToPiAddEquiv_apply]
-    dsimp only [Cofan.inj, Cofan.mk_ι_app]
-    rw [← CategoryTheory.Functor.map_op_comp_apply, Sigma.ι_comp_desc]
-    exact p.2.property
+    let pt' : (E ⋙ AddCommGrpCat.toIntModule.{v}).obj (op s.obj) := s.pt
+    have hk0' : (E ⋙ AddCommGrpCat.toIntModule.{v}).map k.op pt' = 0 := by
+      refine ((coproductIsCoproduct g).cofanOpToPiLinearEquiv
+        (E ⋙ AddCommGrpCat.toIntModule.{v})).injective (Eq.trans ?_ (map_zero _).symm)
+      funext p
+      rw [IsColimit.cofanOpToPiLinearEquiv_apply]
+      dsimp only [Cofan.inj, Cofan.mk_ι_app]
+      rw [← Functor.map_comp_apply, ← op_comp, Sigma.ι_comp_desc]
+      exact (AddCommGrpCat.toIntModule_map_apply _ _).trans p.2.property
+    exact (AddCommGrpCat.toIntModule_map_apply (E.map k.op) s.pt).symm.trans hk0'
   have hlift : ∃ u : E.obj (op nextObj), E.map j.op u = s.pt :=
     E.exists_map_op_mor₂_eq_of_addCommGrpCat ht hk0
   exact
@@ -153,7 +159,7 @@ theorem exists_inCellClosure_bijective_map_op (G : I → T) (hG : ∀ i, IsCompa
     obtain ⟨N, h, hfac⟩ := exists_factor_of_milnorTriangle ht (f₁ - f₂)
     rw [hfac] at hf ⊢
     have hh : E.map h.op (stage N).pt = 0 := by
-      rw [← hx N, ← CategoryTheory.Functor.map_op_comp_apply]; exact hf
+      rw [← hx N, ← Functor.map_comp_apply, ← op_comp]; exact hf
     have hkill : h ≫ X.map (homOfLE (Nat.le_add_right N 1)) = 0 := by
       rw [Functor.ofSequence_map_homOfLE_succ]; exact (approxStep G E hE (stage N)).kill i h hh
     have hψ : X.sequenceDifference ≫ ψ = 0 := comp_distTriang_mor_zero₁₂ _ ht
@@ -161,7 +167,7 @@ theorem exists_inCellClosure_bijective_map_op (G : I → T) (hG : ∀ i, IsCompa
       ← Category.assoc, hkill, zero_comp]
   · let ι₀ : G i ⟶ X.obj 0 := Sigma.ι (fun p : Σ i : I, E.obj (op (G i)) ↦ G p.1) ⟨i, y⟩
     refine ⟨ι₀ ≫ Sigma.ι X.obj 0 ≫ ψ, ?_⟩
-    dsimp only; rw [CategoryTheory.Functor.map_op_comp_apply, hx 0]
+    dsimp only; rw [op_comp, Functor.map_comp_apply, hx 0]
     exact approxStageZero_map_ι G E hE i y
 
 /-- **Cellular approximation of an object:** for a small family `G` of compact objects and any
