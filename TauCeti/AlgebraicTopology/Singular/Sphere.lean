@@ -126,6 +126,9 @@ Coefficients are an object `R` of an abelian category with coproducts.
   of its antipodal map `TauCeti.diskBoundaryNeg`, and
   `TauCeti.reducedSingularHomologyFunctor_map_diskBoundaryMap`: an orthogonal map acts on the
   homology of `TopCat.sphere n` by the sign of its determinant.
+* `TauCeti.reducedSingularHomologyTopCatSphereIso_hom_eq`: read along `ULift.down`, the standard
+  generator of `TopCat.sphere n` is the generator determined by the standard basis of
+  `EuclideanSpace ℝ (Fin (n + 1))`.
 * `TauCeti.singularHomology_topCatSphere_eq_smul_generator`: with coefficients in a ring, the top
   homology of `TopCat.sphere (m + 1)` is spanned by the standard generator.
 * `TauCeti.isZero_singularHomologyFunctor_topCatSphere_of_ne`: the ordinary homology of
@@ -1008,6 +1011,50 @@ theorem isZero_reducedSingularHomologyFunctor_two_sphere_euclideanSpace_fin_four
   isZero_reducedSingularHomologyFunctor_sphere_of_ne R (n := 3) (by simp) (by norm_num)
 
 end ThreeSphere
+
+section TopCatSphereBasisFun
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C)
+
+/-- **The standard generator of `TopCat.sphere n` is the one of the standard basis.** Read along
+`ULift.down : TopCat.sphere n → Sⁿ`, the standard generator of `H_redₙ(TopCat.sphere n)`
+(`TauCeti.reducedSingularHomologyTopCatSphereIso`) is the generator of `H_redₙ(Sⁿ)` determined by
+the standard basis of `EuclideanSpace ℝ (Fin (n + 1))`
+(`TauCeti.reducedSingularHomologySphereIso`). -/
+theorem reducedSingularHomologyTopCatSphereIso_hom_eq (n : ℕ) :
+    (reducedSingularHomologyTopCatSphereIso R n).hom =
+      (reducedSingularHomologyFunctor R n).map
+          (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+            TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) ≫
+        (reducedSingularHomologySphereIso R (EuclideanSpace.basisFun (Fin (n + 1)) ℝ)).hom := by
+  -- The coordinate reindexing `L` matches the two standard bases and carries the image of a point
+  -- under `TauCeti.diskBoundaryHomeomorph` to the point itself.
+  set L := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+    (Equiv.ulift.{0} : ULift.{0} (Fin (n + 1)) ≃ Fin (n + 1))
+  have hb (i : Fin (n + 1)) : L.toLinearIsometry
+      (((EuclideanSpace.basisFun (ULift.{0} (Fin (n + 1))) ℝ).reindex Equiv.ulift) i) =
+        EuclideanSpace.basisFun (Fin (n + 1)) ℝ i := by
+    simp [L]
+  have hcomp : TopCat.ofHom (diskBoundaryHomeomorph (n + 1)).toHomotopyEquiv.toFun ≫
+      TopCat.ofHom ⟨L.toLinearIsometry.unitSphereMap, L.toLinearIsometry.continuous_unitSphereMap⟩ =
+        (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+          TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) := by
+    ext x : 1
+    apply Subtype.ext
+    ext i
+    simp [L, coe_diskBoundaryHomeomorph_apply]
+    -- The point `x` lies in `TopCat.sphere n` only up to unfolding to
+    -- `TopCat.diskBoundary (n + 1)`, so `TopCat.hom_ofHom` does not fire and the evaluation of
+    -- `ULift.down` is closed by `rfl`.
+    rfl
+  rw [reducedSingularHomologyTopCatSphereIso_hom,
+    ← reducedSingularHomologySphereIso_hom_naturality R _ _ L.toLinearIsometry hb,
+    ← Category.assoc, ← Functor.map_comp, hcomp]
+  -- The two sides differ only in the presentation of the source, `TopCat.sphere n` and
+  -- `TopCat.diskBoundary (n + 1)`.
+  rfl
+
+end TopCatSphereBasisFun
 
 section UnitCircle
 
