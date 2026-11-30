@@ -244,6 +244,36 @@ theorem isInvertible_iff_surjective_of_finrank_eq [FiniteDimensional 𝕜 U] {A 
   (isInvertible_iff_injective_of_finrank_eq hdim).trans
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := (A : U →ₗ[𝕜] G)) hdim)
 
+/-- A nonzero continuous linear map between lines over a complete normed field is an
+equivalence. -/
+noncomputable def continuousLinearEquivOfRankOne {𝕜 X Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [TopologicalSpace X] [TopologicalSpace Y]
+    [AddCommGroup X] [AddCommGroup Y] [Module 𝕜 X] [Module 𝕜 Y]
+    [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y] [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y]
+    [T2Space X] [T2Space Y] (f : X →L[𝕜] Y)
+    (hX : Module.finrank 𝕜 X = 1) (hY : Module.finrank 𝕜 Y = 1) (hf : f ≠ 0) : X ≃L[𝕜] Y :=
+  have _hfinX := Module.finite_of_finrank_eq_succ hX
+  have _hfinY := Module.finite_of_finrank_eq_succ hY
+  have hn : f.toLinearMap ≠ 0 := fun h ↦ hf (ContinuousLinearMap.ext fun x ↦ DFunLike.congr_fun h x)
+  have hs := surjective_of_ne_zero_of_finrank_eq_one hY hn
+  have hi := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (hX.trans hY.symm)).mpr hs
+  (LinearEquiv.ofBijective f.toLinearMap ⟨hi, hs⟩).toContinuousLinearEquiv
+
+/-- The rank-one equivalence acts by the original continuous linear map. -/
+@[simp]
+theorem continuousLinearEquivOfRankOne_apply {𝕜 X Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [TopologicalSpace X] [TopologicalSpace Y] [AddCommGroup X] [AddCommGroup Y]
+    [Module 𝕜 X] [Module 𝕜 Y] [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
+    [ContinuousSMul 𝕜 X] [ContinuousSMul 𝕜 Y] [T2Space X] [T2Space Y]
+    (f : X →L[𝕜] Y) (hX : Module.finrank 𝕜 X = 1) (hY : Module.finrank 𝕜 Y = 1)
+    (hf : f ≠ 0) (x : X) :
+    f.continuousLinearEquivOfRankOne hX hY hf x = f x := by
+  rw [continuousLinearEquivOfRankOne]
+  rfl
+
 /-- **Completing a surjection to an isomorphism.** A surjective continuous linear map
 `A : U → G` out of a finite-dimensional Hausdorff topological vector space extends, for every
 finite-dimensional Hausdorff `F` with `dim F + dim G = dim U`, to an invertible map

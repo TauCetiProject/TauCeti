@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Integrability and interval integrals with a complex exponential kernel
@@ -18,6 +21,8 @@ the complex exponential kernel `t ↦ Complex.exp (-s * t)`.
 
 ## Main results
 
+* `LipschitzOnWith.integrableOn_cexp_smul`: a Lipschitz function on `(0, ∞)` becomes integrable
+  after damping at a rate of positive real part.
 * `TauCeti.integrable_cexp_neg_mul_smul_of_re_le`: for a measure supported on `[0, ∞)`,
   integrability of `t ↦ exp (-s₀ * t) • f t` implies integrability of `t ↦ exp (-s * t) • f t`
   whenever `s₀.re ≤ s.re`.
@@ -34,7 +39,32 @@ the complex exponential kernel `t ↦ Complex.exp (-s * t)`.
 public section
 
 open MeasureTheory Set
-open scoped Interval
+open scoped Interval NNReal
+
+/-- A function Lipschitz on the positive ray is integrable there after exponential damping
+at any complex rate with positive real part. -/
+theorem LipschitzOnWith.integrableOn_cexp_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {K : ℝ≥0} {f : ℝ → E} {s : ℂ}
+    (hf : LipschitzOnWith K f (Ioi 0)) (hs : 0 < s.re) :
+    IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0) := by
+  -- Take the anchor at `1`, as the function need not be Lipschitz at `0`.
+  have hconst := (integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hs) 0).const_mul (‖f 1‖ + K)
+  have hlin := (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi 1 hs).const_mul (K : ℝ)
+  refine (hconst.add hlin).mono' ?_ ?_
+  · have he : Continuous (fun t : ℝ ↦ Complex.exp (-s * t)) := by fun_prop
+    exact (he.continuousOn.smul hf.continuousOn).aestronglyMeasurable measurableSet_Ioi
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    have ht₀ : 0 ≤ t := (mem_Ioi.mp ht).le
+    have hnorm : ‖f t‖ ≤ ‖f 1‖ + (K : ℝ) * (t + 1) := calc
+      ‖f t‖ ≤ ‖f 1‖ + ‖f t - f 1‖ := norm_le_norm_add_norm_sub' ..
+      _ ≤ ‖f 1‖ + (K : ℝ) * ‖t - 1‖ := add_le_add_right (hf.norm_sub_le ht one_pos) _
+      _ ≤ _ := by
+        gcongr
+        simpa [Real.norm_of_nonneg ht₀] using _root_.norm_sub_le t (1 : ℝ)
+    simp only [Pi.add_apply, norm_smul, neg_mul, Complex.norm_exp_neg_mul_ofReal, pow_one]
+    calc
+      _ ≤ Real.exp (-(s.re * t)) * (‖f 1‖ + (K : ℝ) * (t + 1)) := by gcongr
+      _ = _ := by ring
 
 namespace TauCeti
 
