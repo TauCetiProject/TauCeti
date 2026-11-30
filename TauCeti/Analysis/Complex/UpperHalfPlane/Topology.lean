@@ -76,6 +76,7 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
   `TauCeti.injOn_update_comp_const_sub_inv`: moving infinity to a real point.
 * `TauCeti.continuousOn_update_div_sub_neg_inv`, `TauCeti.injOn_update_div_sub_neg_inv`: the
   reciprocal `b / (f (-w⁻¹) - c)`, extended by `0` at the origin.
+* `TauCeti.upperHalfPlaneOpens`: the upper half-plane as an open subset of `ℂ`.
 * `TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff`.
 * `TauCeti.UpperHalfPlane.closure_preimage_re`, `closure_setOfPred_lt_re`,
   `closure_setOfPred_re_lt`.
@@ -408,6 +409,20 @@ theorem injOn_update_div_sub_neg_inv {f : ℂ → ℂ} {r : ℝ} {c b : ℂ} (hb
   have h' := congrArg (·⁻¹) h
   simp only [inv_div, div_left_inj₀ hb, sub_left_inj] at h'
   simpa using hfi (im_neg_inv_nonneg.mpr hw₁.1.2) (im_neg_inv_nonneg.mpr hw₂.1.2) h'
+
+/-- The upper half-plane `{z | 0 < z.im}` as an open subset of `ℂ`. -/
+def upperHalfPlaneOpens : TopologicalSpace.Opens ℂ :=
+  ⟨upperHalfPlaneSet, isOpen_upperHalfPlaneSet⟩
+
+/-- The underlying set of `TauCeti.upperHalfPlaneOpens` is `UpperHalfPlane.upperHalfPlaneSet`. -/
+@[simp]
+theorem coe_upperHalfPlaneOpens : (upperHalfPlaneOpens : Set ℂ) = upperHalfPlaneSet :=
+  (rfl)
+
+/-- Membership in `TauCeti.upperHalfPlaneOpens` is positivity of the imaginary part. -/
+@[simp]
+theorem mem_upperHalfPlaneOpens {z : ℂ} : z ∈ upperHalfPlaneOpens ↔ 0 < z.im :=
+  Iff.rfl
 
 end TauCeti
 
