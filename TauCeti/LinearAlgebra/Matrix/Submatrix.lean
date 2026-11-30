@@ -7,7 +7,7 @@ module
 
 -- `Matrix.submatrix` and `Matrix.submatrix_submatrix` occur in the statements and proofs below.
 public import Mathlib.LinearAlgebra.Matrix.Defs
--- `Matrix.submatrix_mul` is used by `Matrix.submatrix_one_mul_submatrix_one`.
+-- `Matrix.submatrix_mul` is used by the product restriction identities below.
 public import Mathlib.Data.Matrix.Mul
 -- `Subgroup` and the group structure on `Equiv.Perm` are used by `TauCeti.matrixSymmetryGroup`.
 public import Mathlib.Algebra.Group.Subgroup.Defs
@@ -21,7 +21,8 @@ A permutation `σ` of the index set of a square matrix `M` *preserves* `M` when
 `TauCeti.submatrix_perm_refl`, `TauCeti.submatrix_perm_trans` and `TauCeti.submatrix_perm_symm`,
 and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`. It also reads
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
-(`Matrix.apply_apply_of_reindex_eq`), and shows that the `n × m` matrix of an injection
+(`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
+(`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
@@ -73,6 +74,16 @@ theorem mem_matrixSymmetryGroup_iff : σ ∈ matrixSymmetryGroup M ↔ M.submatr
 end TauCeti
 
 namespace Matrix
+
+/-- **A product restricted to some rows and columns** is the product of the first factor
+restricted to those rows and the last factor restricted to those columns:
+`(X A Y).submatrix f g = X.submatrix f id * A * Y.submatrix id g`. -/
+theorem submatrix_mul_mul_submatrix {l m n o a b R : Type*} [Fintype m] [Fintype n] [Mul R]
+    [AddCommMonoid R] (X : Matrix l m R) (A : Matrix m n R) (Y : Matrix n o R)
+    (f : a → l) (g : b → o) :
+    X.submatrix f id * A * Y.submatrix id g = (X * A * Y).submatrix f g := by
+  rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
+    Function.bijective_id, submatrix_id_id]
 
 /-- If `A.reindex eₘ eₙ = A'`, then `A'` has the entry `A a b` at `(eₘ a, eₙ b)`. For a
 permutation `σ` with `A.reindex σ σ = A`, this says `A (σ a) (σ b) = A a b`. -/
