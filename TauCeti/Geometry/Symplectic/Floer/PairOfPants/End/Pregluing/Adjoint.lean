@@ -526,12 +526,13 @@ private theorem exists_covectorPullback_preglueEnd_comp_add {q : Puncture}
   refine ⟨b, hRb, (contDiff_covectorPullback_of_chart hJe
     (fun ζ _ ↦ (contDiff_positiveEndChart q 3).contDiffAt) (fun ζ hζ ↦ hJeq ζ hζ.le)
     (fun ζ hζ ↦ hwC ζ hζ.le) hη hR hvan).comp
-    (contDiff_id.add contDiff_const), fun s t ↦ ?_, fun s t hs ↦ ?_,
-    setIntegral_sobolevDensity_eq_setIntegral_comp_add hR₀ hvan'⟩
+    (contDiff_id.add contDiff_const), fun s t ↦ ?_, fun s t hs ↦ ?_, ?_⟩
   · simpa only [Prod.mk_add_mk, add_zero] using covectorPullback_add_snd_of_periodic_snd
       (positiveEndChart_add_one q) _ (preglueEnd q x u v R) η (s + R) t
   · simp only [Prod.mk_add_mk, add_zero]
     exact hvan' _ _ fun h ↦ hs ⟨by linarith [h.1], by linarith [h.2]⟩
+  · rw [← show R / 2 - R = -(R / 2) by ring]
+    exact setIntegral_sobolevDensity_eq_setIntegral_comp_add (half_pos hR₀) hvan'
 
 /-- **The estimate at one gluing parameter.** Let `R₁ ≥ 2` be a height beyond which `J` is the end
 structure, the perturbation is the pair-of-pants perturbation and `u` is `C²`, and let `R` be a

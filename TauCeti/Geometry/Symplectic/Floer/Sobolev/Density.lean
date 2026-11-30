@@ -209,20 +209,19 @@ theorem setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo {f : ℝ × ℝ → V
   rw [sobolevDensity_congr_of_eventuallyEq (eventuallyEq_zero_of_forall_notMem_Ioo_of_fst_notMem_Icc
     hvan fun h ↦ hζ.2 ⟨h, hζ.1.2⟩), sobolevDensity_zero]
 
-/-- The `W^{1,2}` energy over the half-cylinder `(0, ∞) × [0, 1]` of a map `f` vanishing outside
-`(R / 2, b) × ℝ` is the energy of its translate `f (· + (R, 0))` over
-`[-R / 2, b - R] × [0, 1]`. -/
+/-- The `W^{1,2}` energy over a half-cylinder `(R₁, ∞) × [0, 1]` of a map `f` vanishing outside a
+band `(a, b) × ℝ` with `R₁ < a` is the energy of its translate `f (· + (L, 0))` over
+`[a - L, b - L] × [0, 1]`. -/
 theorem setIntegral_sobolevDensity_eq_setIntegral_comp_add {f : ℝ × ℝ → V}
-    {R b : ℝ} (hR : 0 < R) (hf : ∀ s t, s ∉ Ioo (R / 2) b → f (s, t) = 0) :
-    ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
-      ∫ z in Icc (-(R / 2)) (b - R) ×ˢ Icc (0 : ℝ) 1,
-        (‖fderiv ℝ (fun z ↦ f (z + (R, 0))) z stdComplexLineReal‖ ^ 2 +
-          ‖fderiv ℝ (fun z ↦ f (z + (R, 0))) z stdComplexLineImag‖ ^ 2 +
-          ‖f (z + (R, 0))‖ ^ 2) := by
-  have hshift := setIntegral_Icc_add_prod_eq (sobolevDensity f) (-(R / 2)) (b - R) R (Icc 0 1)
-  rw [show -(R / 2) + R = R / 2 by ring, sub_add_cancel] at hshift
-  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo (by positivity : (0 : ℝ) < R / 2) hf,
-    hshift]
+    {R₁ a b L : ℝ} (hR : R₁ < a) (hf : ∀ s t, s ∉ Ioo a b → f (s, t) = 0) :
+    ∫ ζ in Ioi R₁ ×ˢ Icc (0 : ℝ) 1, sobolevDensity f ζ =
+      ∫ z in Icc (a - L) (b - L) ×ˢ Icc (0 : ℝ) 1,
+        (‖fderiv ℝ (fun z ↦ f (z + (L, 0))) z stdComplexLineReal‖ ^ 2 +
+          ‖fderiv ℝ (fun z ↦ f (z + (L, 0))) z stdComplexLineImag‖ ^ 2 +
+          ‖f (z + (L, 0))‖ ^ 2) := by
+  have hshift := setIntegral_Icc_add_prod_eq (sobolevDensity f) (a - L) (b - L) L (Icc 0 1)
+  rw [sub_add_cancel, sub_add_cancel] at hshift
+  rw [setIntegral_sobolevDensity_eq_of_forall_notMem_Ioo hR hf, hshift]
   simp only [sobolevDensity_apply, fderiv_comp_add_right]
 
 end TauCeti.Floer
