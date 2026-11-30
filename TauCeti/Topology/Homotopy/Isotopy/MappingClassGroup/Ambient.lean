@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup
+
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 
 /-!
@@ -47,5 +49,23 @@ instance ambientIsotopicToIdSubgroup.normal : (ambientIsotopicToIdSubgroup X).No
 /-- The self-homeomorphisms of a space modulo ambient isotopy. -/
 abbrev AmbientMappingClassGroup (X : Type*) [TopologicalSpace X] :=
   (X ≃ₜ X) ⧸ ambientIsotopicToIdSubgroup X
+
+namespace AmbientMappingClassGroup
+
+/-- Every ambient isotopy is an isotopy, so ambient mapping classes map to topological mapping
+classes of the same homeomorphism. -/
+noncomputable def toMappingClassGroupFull (X : Type*) [TopologicalSpace X] :
+    AmbientMappingClassGroup X →* MappingClassGroupFull X :=
+  QuotientGroup.lift _ (MappingClassGroupFull.mk X) fun f hf ↦ by
+    obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.mp hf
+    exact MappingClassGroupFull.mk_finalHomeomorph_eq_one Φ
+
+/-- An ambient mapping class maps to the ordinary isotopy class of the same homeomorphism. -/
+@[simp]
+theorem toMappingClassGroupFull_mk (f : X ≃ₜ X) :
+    toMappingClassGroupFull X (QuotientGroup.mk f) = MappingClassGroupFull.mk X f := by
+  rw [toMappingClassGroupFull, QuotientGroup.lift_mk']
+
+end AmbientMappingClassGroup
 
 end TauCeti

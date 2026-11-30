@@ -27,6 +27,23 @@ refs and repeats the coverage check immediately before publishing. This is a bou
 source inspection, with the scope and bootstrap limits described in that policy.
 Tag creation is admin-only, and published `v*` tags cannot be changed or deleted.
 
+## Which commits to pin
+
+A project that depends on Tau Ceti should pin one of two kinds of tagged commit, and Palomar
+accepts no other TauCeti pin:
+
+- a toolchain tag `vX`, when the project wants a Lean release;
+- a nightly snapshot tag `main-YYYY-MM-DD`, when it wants something newer. The nightly
+  verification pushes one each day it builds `main` from source cleanly
+  ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)).
+
+A tag gets an exact map in the trusted Lake cache channel once its clean build has run and
+published. Every `main-YYYY-MM-DD` tag has one, since the tag is pushed only after publication.
+A toolchain tag has one only if its clean build ran (automatic for new tags, by hand for older
+ones) and passed; otherwise it is still a valid pin but builds from source. The newest snapshot is the last
+line of `git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`; put its commit
+(or the tag name) in the project's `lakefile` and run `lake update TauCeti`.
+
 ## What it does not cover
 
 The tool tags only commits on `main`. A release mathlib has tagged but `main` has not
