@@ -282,8 +282,8 @@ private lemma total_map_totalAugmentation₂ {P : ProjectiveResolution M} {N : C
         (((categoryChainComplexFunctor C A).mapHomologicalComplex _).map φ)) _ ≫
       totalAugmentation₂ Q =
         totalAugmentation₂ P ≫ ((colim : (C ⥤ A) ⥤ A).mapHomologicalComplex _).map φ := by
-  -- `(flipFunctor A _ _).obj K` is by definition `K.flip`, which `rw` does not see through.
-  erw [HomologicalComplex₂.total_map_totalAugmentation]
+  dsimp only [HomologicalComplex₂.flipFunctor_obj]
+  rw [HomologicalComplex₂.total_map_totalAugmentation]
   rw [HomologicalComplex₂.totalAugmentation_comp]
   congr 1
   ext p

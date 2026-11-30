@@ -287,8 +287,9 @@ to `(K ⊗ L).X n` is a quasi-isomorphism. -/
 lemma quasiIso_kunnethBicomplex_row (n : ℕ) :
     QuasiIso ((ChainComplex.toSingle₀Equiv
       (((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).obj (kunnethBicomplex K L))
-      ((K ⊗ kernels L 0).X n)).symm ⟨(K ◁ rowπ L 0).f n,
-        kunnethBicomplex_row_d_comp_whiskerLeft_rowπ_f K L n⟩) := by
+      ((K ⊗ L).X n)).symm ⟨(kunnethBicomplexε K L).f n,
+        HomologicalComplex₂.row_d_comp_f_eq_zero _ _ (kunnethBicomplex_d_comp_ε K L) n⟩) := by
+  simp only [kunnethBicomplexε_def, cartanEilenbergResolutionπ_eq]
   let X := ((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).obj (kunnethBicomplex K L)
   let S (p : ℕ) :=
     HomologicalComplex.tensorLeftShortComplex K (ShortComplex.mk _ _ (rowι_rowπ L p))
@@ -314,13 +315,7 @@ lemma quasiIso_kunnethBicomplex_row (n : ℕ) :
 of the total complex of the Künneth bicomplex to `K ⊗ L` is a quasi-isomorphism. -/
 theorem quasiIso_kunnethBicomplexAugmentation : QuasiIso (kunnethBicomplexAugmentation K L) := by
   rw [kunnethBicomplexAugmentation_def]
-  apply HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows
-  intro n
-  -- The row theorem targets `K ⊗ kernels L 0`, and `kernels L 0` is `L`.
-  convert quasiIso_kunnethBicomplex_row K L n using 1 <;>
-    simp only [kunnethBicomplexε_def, cartanEilenbergResolutionπ_eq, kernels_zero]
-  -- Only heterogeneous equality of the augmentation maps remains; their boundary witnesses
-  -- are proofs of the same proposition after identifying `kernels L 0` with `L`.
-  rfl
+  exact HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _
+    (quasiIso_kunnethBicomplex_row K L)
 
 end HomologicalComplex
