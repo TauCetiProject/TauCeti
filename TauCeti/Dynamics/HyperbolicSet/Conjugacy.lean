@@ -49,6 +49,8 @@ private theorem map_mfderiv_map_mfderiv_of_semiconj {f : M → M} {g : N → N}
     (hc : Semiconj h f g) (x : M) (V : Submodule ℝ (TangentSpace I x)) :
     (V.map (mfderiv I J h x).toLinearMap).map (mfderiv J J g (h x)).toLinearMap =
       (V.map (mfderiv I I f x).toLinearMap).map (mfderiv I J h (f x)).toLinearMap := by
+  -- The two sides are subspaces of the tangent spaces at `g (h x)` and `h (f x)`, equal points by
+  -- `hc x`; both tangent spaces are `F`, and the equation is stated in that common fibre.
   rw [← Submodule.map_comp, ← Submodule.map_comp]
   congr 1
   ext v
@@ -60,16 +62,20 @@ private noncomputable def pushSubspace
     (h : M ≃ₘ^1⟮I, J⟯ N) (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
     (y : h '' Λ) : Submodule ℝ (TangentSpace J (y : N)) :=
   let x := (h.toEquiv.image Λ).symm y
+  -- The image lies in the tangent space at `h x`, which is the point `y`. Every tangent space
+  -- `TangentSpace J z` is `F`, so it is used as a subspace at `y` directly; a cast along
+  -- `h x = y` would not reduce at `y = h x` and would only obstruct `pushSubspace_apply_image`.
   (V x).map (mfderiv I J h x).toLinearMap
 
 private theorem pushSubspace_apply_image
-    (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) (x : Λ) :
-    pushSubspace h V (h.toEquiv.image Λ x) = (V x).map (mfderiv I J h x).toLinearMap := by
+    (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) {x : M} (hx : x ∈ Λ) :
+    pushSubspace h V ⟨h x, mem_image_of_mem h hx⟩ =
+      (V ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
   -- Every tangent space `TangentSpace J z` is `F`, so a subspace of the tangent space at
-  -- `h z` is regarded as one at `h x`; this is intended, and `W x` is the right-hand side.
+  -- `h z` is regarded as one at `h x`; this is intended, and `W ⟨x, hx⟩` is the right-hand side.
   let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
     (V z).map (mfderiv I J h z).toLinearMap
-  exact congrArg W ((h.toEquiv.image Λ).symm_apply_apply x)
+  exact congrArg W ((h.toEquiv.image Λ).symm_apply_apply ⟨x, hx⟩)
 
 /-- Invariance of a subspace family transfers to its image under the conjugating derivative. -/
 private theorem map_pushSubspace {f : M → M} {g : N → N}
@@ -79,12 +85,14 @@ private theorem map_pushSubspace {f : M → M} {g : N → N}
     (y : h '' Λ) :
     (pushSubspace h V y).map (mfderiv J J g y).toLinearMap =
       pushSubspace h V ⟨g y, hg y.property⟩ := by
-  obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
-  have hy : (⟨g (h.toEquiv.image Λ x), hg (h.toEquiv.image Λ x).property⟩ : h '' Λ) =
-      h.toEquiv.image Λ ⟨f x, hf x.property⟩ := Subtype.ext (hc x).symm
-  rw [hy, pushSubspace_apply_image, pushSubspace_apply_image]
-  exact (map_mfderiv_map_mfderiv_of_semiconj hc x (V x)).trans
-    (congrArg (fun W ↦ W.map (mfderiv I J h (f x)).toLinearMap) (hV x))
+  obtain ⟨_, x, hx, rfl⟩ := y
+  have hy : (⟨g (h x), hg (mem_image_of_mem h hx)⟩ : h '' Λ) =
+      ⟨h (f x), mem_image_of_mem h (hf hx)⟩ := Subtype.ext (hc x).symm
+  rw [hy, pushSubspace_apply_image V hx, pushSubspace_apply_image V (hf hx)]
+  -- As in `map_mfderiv_map_mfderiv_of_semiconj`, the fibres at `g (h x)` and `h (f x)` are
+  -- both `F`.
+  exact (map_mfderiv_map_mfderiv_of_semiconj hc x (V ⟨x, hx⟩)).trans
+    (congrArg (fun W ↦ W.map (mfderiv I J h (f x)).toLinearMap) (hV ⟨x, hx⟩))
 
 section Norm
 
@@ -135,23 +143,21 @@ private theorem norm_mfderiv_le_of_mem_pushSubspace {a : M → M} {b : N → N}
     (hV : ∀ x : Λ, ∀ v ∈ V x, ‖mfderiv I I a x v‖ ≤ c * ‖v‖)
     (y : h '' Λ) (v : TangentSpace J (y : N)) (hv : v ∈ pushSubspace h V y) :
     ‖mfderiv J J b y v‖ ≤ A * c * B * ‖v‖ := by
-  obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
-  rw [pushSubspace_apply_image] at hv
-  obtain ⟨w, hw, rfl⟩ := hv
-  -- The point `h.toEquiv.image Λ x` of `h '' Λ` has value `h x` by definition.
-  exact norm_mfderiv_apply_le_of_semiconj hab (hAB (a x) (ha x.property))
-    (hBA (h x) (h.toEquiv.image Λ x).property) (hV x w hw)
+  obtain ⟨_, x, hx, rfl⟩ := y
+  rw [pushSubspace_apply_image V hx] at hv
+  obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hv
+  exact norm_mfderiv_apply_le_of_semiconj hab (hAB (a x) (ha hx))
+    (hBA (h x) (mem_image_of_mem h hx)) (hV ⟨x, hx⟩ w hw)
 
 namespace HyperbolicSplitting
 
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {g : N ≃ₘ^1⟮J, J⟯ N} {A B : ℝ}
 
-variable (h) in
 /-- The image of a hyperbolic splitting of `f` over `Λ` under a `C¹` diffeomorphism `h`
 conjugating `f` to `g`, a hyperbolic splitting of `g` over `h '' Λ`. Its subspaces are the images
 under `Dh`, the rate is unchanged, and the constant `C` becomes `A * C * B` for bounds `A` and `B`
 on `‖Dh‖` over `Λ` and on `‖D(h⁻¹)‖` over `h '' Λ`. -/
-noncomputable def map (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
+noncomputable def map (S : HyperbolicSplitting I f Λ) (h : M ≃ₘ^1⟮I, J⟯ N) (hc : Semiconj h f g)
     (himage : ⇑f '' Λ = Λ) (hA : 0 < A) (hB : 0 < B)
     (hAB : ∀ x ∈ Λ, ‖mfderiv I J h x‖ ≤ A) (hBA : ∀ y ∈ h '' Λ, ‖mfderiv J I h.symm y‖ ≤ B) :
     HyperbolicSplitting J g (h '' Λ) where
@@ -159,17 +165,15 @@ noncomputable def map (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
   rate := S.rate
   stable := pushSubspace h S.stable
   unstable := pushSubspace h S.unstable
-  mapsTo := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨f x, S.mapsTo hx, hc x⟩
+  mapsTo := hc.mapsTo_image S.mapsTo
   C_pos := mul_pos (mul_pos hA S.C_pos) hB
   rate_pos := S.rate_pos
   rate_lt_one := S.rate_lt_one
   isCompl y := by
-    obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
-    rw [pushSubspace_apply_image, pushSubspace_apply_image,
+    obtain ⟨_, x, hx, rfl⟩ := y
+    rw [pushSubspace_apply_image _ hx, pushSubspace_apply_image _ hx,
       ← h.mfderivToContinuousLinearEquiv_toLinearMap (by simp)]
-    exact Submodule.isCompl_map _ (S.isCompl x)
+    exact Submodule.isCompl_map _ (S.isCompl ⟨x, hx⟩)
   map_stable := map_pushSubspace hc S.mapsTo _ _ S.map_stable
   map_unstable := map_pushSubspace hc S.mapsTo _ _ S.map_unstable
   norm_stable_le y n v hv :=
@@ -180,8 +184,8 @@ noncomputable def map (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
       rintro x hx
       obtain ⟨a, ha, rfl⟩ := himage.symm ▸ hx
       rwa [f.symm_apply_apply]
-    have hcsymm : Semiconj h f.symm g.symm := fun x ↦
-      g.injective (by simpa using (hc (f.symm x)).symm)
+    have hcsymm : Semiconj h f.symm g.symm :=
+      hc.inverses_right f.apply_symm_apply g.symm_apply_apply
     exact (norm_mfderiv_le_of_mem_pushSubspace (hcsymm.iterate_right n) (hfsymm.iterate n) hAB
       hBA S.unstable (fun x ↦ S.norm_unstable_le x n) y v hv).trans_eq (by ring)
 
@@ -205,7 +209,7 @@ subspace of `S` at `x` under `Dh_x`. -/
 theorem stable_map {x : M} (hx : x ∈ Λ) :
     (S.map h hc himage hA hB hAB hBA).stable ⟨h x, mem_image_of_mem h hx⟩ =
       (S.stable ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushSubspace_apply_image _ ⟨x, hx⟩
+  unfold map; exact pushSubspace_apply_image _ hx
 
 /-- The unstable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the
 unstable subspace of `S` at `x` under `Dh_x`. -/
@@ -213,7 +217,7 @@ unstable subspace of `S` at `x` under `Dh_x`. -/
 theorem unstable_map {x : M} (hx : x ∈ Λ) :
     (S.map h hc himage hA hB hAB hBA).unstable ⟨h x, mem_image_of_mem h hx⟩ =
       (S.unstable ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
-  unfold map; exact pushSubspace_apply_image _ ⟨x, hx⟩
+  unfold map; exact pushSubspace_apply_image _ hx
 
 end Map
 
