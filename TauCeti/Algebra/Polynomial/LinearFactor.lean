@@ -62,6 +62,8 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   `Polynomial.natDegree_hasseDerivCofactor_le`: over a field, the exact quotient
   `f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N` as a linear map of `B`, and its degree bound
   `ℓ * f.natDegree + B.natDegree`.
+* `Polynomial.pow_mul_pow_mul_hasseDeriv_div_pow`: the exactness of that division, as a simp
+  lemma.
 * `Polynomial.IsRoot.exists_eq_pow_succ_mul`: factor out a positive power of `X - C x`, leaving a
   cofactor nonzero at `x`.
 * `Polynomial.rootMultiplicity_add_eq_left_of_dvd`: adding a multiple of a higher power of
@@ -278,11 +280,13 @@ theorem hasseDerivCofactor_apply (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N := by
   simp [hasseDerivCofactor, div_def]
 
-/-- The characteristic identity of `Polynomial.hasseDerivCofactor`:
-`f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. It determines the map
-when `f ^ N ≠ 0`. -/
-theorem pow_mul_hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
-    f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
+/-- The division of `f ^ ℓ * hasseDeriv ℓ (f ^ N * B)` by `f ^ N` is exact:
+`f ^ N * (f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N) = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`.
+This is the simp normal form of `Polynomial.pow_mul_hasseDerivCofactor` after
+`Polynomial.hasseDerivCofactor_apply`, so `simp` proves that identity. -/
+@[simp]
+theorem pow_mul_pow_mul_hasseDeriv_div_pow (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
+    f ^ N * (f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N) = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
   rcases eq_or_ne (f ^ N) 0 with hN | hN
   · simp [hN]
   -- `f ^ N` divides `f ^ ℓ * f ^ (N - ℓ)`, and `f ^ (N - ℓ)` divides the Hasse derivative.
@@ -290,8 +294,15 @@ theorem pow_mul_hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     refine (pow_dvd_pow f (by omega : N ≤ ℓ + (N - ℓ))).trans ?_
     rw [pow_add]
     exact mul_dvd_mul_left _ (pow_sub_dvd_hasseDeriv_of_pow_dvd ℓ (dvd_mul_right _ _))
-  rw [hasseDerivCofactor_apply]
   exact EuclideanDomain.mul_div_cancel' hN hdvd
+
+/-- The characteristic identity of `Polynomial.hasseDerivCofactor`:
+`f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. It determines the map
+when `f ^ N ≠ 0`. It is not a simp lemma: `Polynomial.hasseDerivCofactor_apply` rewrites its
+left side first, and `Polynomial.pow_mul_pow_mul_hasseDeriv_div_pow` closes the result. -/
+theorem pow_mul_hasseDerivCofactor (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
+    f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
+  simp
 
 /-- `Polynomial.hasseDerivCofactor f N ℓ B` has degree at most `ℓ * f.natDegree + B.natDegree`. -/
 theorem natDegree_hasseDerivCofactor_le (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
