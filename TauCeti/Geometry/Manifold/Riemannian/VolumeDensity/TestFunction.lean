@@ -28,6 +28,11 @@ test functions.
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176,
   2018, Chapter 2 (Riemannian volume and integration).
+* J. Dixmier, P. Malliavin, *Factorisations de fonctions et de vecteurs indéfiniment
+  différentiables*, Bull. Sci. Math. (2) 102 (1978), 307–330.
+* Lecture notes on the Dixmier–Malliavin theorem, Grand Valley State University,
+  <https://faculty.gvsu.edu/alayontf/notes/dixmier_malliavin.pdf>, Theorem 3.1, step (1)
+  (the local transport of coordinate kernels to test functions on the group).
 -/
 
 public section
