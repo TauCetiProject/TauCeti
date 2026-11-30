@@ -25,6 +25,9 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`: if `Q` is a formal adjoint of `P`
   for the real inner products, then `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for compactly supported
   sections `a` and `b`.
+* `LinearMap.IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal`: for a formally
+  self-adjoint `P` and fibre inner products invariant under multiplication by `i`, the integral of
+  `⟪s, P s⟫_ℂ` over a compactly supported section `s` is the real number `∫ ⟪s, P s⟫ dμ`.
 * `LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`: on a compact manifold
   the converse holds, so formal adjunction of complex-linear operators may be checked on the
   complex pairings.
@@ -91,6 +94,34 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
   have h₂ := hPQ.integral_inner_eq (s := a) (t := Complex.I • b) (Or.inl ha)
   simp only [LinearMap.coe_restrictScalars] at h₁ h₂
   rw [h₁, h₂]
+
+/-- **The complex pairing of a formally self-adjoint operator is real.** Let `P` be a
+complex-linear operator on the sections of `V` that is its own formal adjoint for the real inner
+products, and suppose that multiplication by `i` preserves these inner products, so that the
+complex pairings `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` are Hermitian. Then for a compactly supported
+section `s` the integral of `⟪s, P s⟫_ℂ` is the real number `∫ ⟪s, P s⟫ dμ`. -/
+theorem IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hV : ∀ x (v w : V x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯}
+    (hP : (P.restrictScalars ℝ).IsFormalAdjoint (P.restrictScalars ℝ) μ)
+    {s : Cₛ^∞⟮I; F, V⟯} (hs : IsCompact s.tsupport) :
+    ∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ = ((∫ x, ⟪s x, P s x⟫ ∂μ : ℝ) : ℂ) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have hint : Integrable (fun x ↦ ContMDiffSection.complexInnerSection s (P s) x) μ := by
+    simp only [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_apply]
+    exact (ContMDiffSection.integrable_inner (Or.inl hs)).ofReal.sub
+      (((ContMDiffSection.integrable_inner (t := Complex.I • P s) (Or.inl hs)).ofReal.const_mul
+        Complex.I).congr (.of_forall fun x ↦ by simp))
+  -- Pointwise `⟪P s, s⟫_ℂ` is the conjugate of `⟪s, P s⟫_ℂ`, and the two integrals agree by formal
+  -- self-adjointness, so the integral is its own conjugate.
+  have hconj : (starRingEnd ℂ) (∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ) =
+      ∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ := by
+    rw [← integral_conj, ← hP.integral_complexInnerSection_eq hs hs]
+    simp only [ContMDiffSection.complexInnerSection_apply, TauCeti.conj_extendRCLike_innerₗ (hV _)]
+  rw [← Complex.conj_eq_iff_re.1 hconj, ← RCLike.re_to_complex, ← integral_re hint]
+  simp [ContMDiffSection.complexInnerSection_apply]
 
 /-- **Formal adjoints on a compact manifold through the complex pairings.** On a compact manifold,
 for a measure finite on compact sets, a complex-linear operator `Q` is a formal adjoint of a
