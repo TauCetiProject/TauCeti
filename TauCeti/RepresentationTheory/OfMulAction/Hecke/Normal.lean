@@ -171,12 +171,10 @@ theorem coe_rightAction_indicator_orbit {V : Type*} [AddCommGroup V] [Module A V
       (((1 : G) : G ⧸ U), (g : G ⧸ U))⟩ : HeckeAlgebraLevel G U A) ((1 : G) : G ⧸ U) =
       Finsupp.single ((g⁻¹ : G) : G ⧸ U) 1 := by
     ext t
+    -- Through `H(G, U; A) ≃ A[G ⧸ U]` the column entry at `t` is the coefficient of `t` in `gU`.
     rw [PermutationHecke.column_apply, apply_eq_apply_one_inv_mul,
-      ← coeff_toMonoidAlgebraAlgEquiv_apply, toMonoidAlgebraAlgEquiv_indicator_orbit,
-      MonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    refine if_congr ?_ rfl rfl
-    rw [QuotientGroup.mk_one, inv_one, one_mul, mul_one, QuotientGroup.mk_inv, inv_eq_iff_eq_inv,
-      eq_comm]
+      ← coeff_toMonoidAlgebraAlgEquiv_apply, toMonoidAlgebraAlgEquiv_indicator_orbit]
+    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv, eq_comm]
   rw [coe_rightAction_apply, hcol, Finsupp.sum_single_index (by rw [zero_smul]), one_smul]
   obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U g⁻¹
   rw [hu, map_mul, mul_apply_eq_comp]
