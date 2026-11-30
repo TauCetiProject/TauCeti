@@ -275,10 +275,8 @@ isomorphism. -/
 instance isIso_normalConeToPullback (h : IsPullback i' g f i) :
     IsIso (normalConeToPullback h) := by
   rw [normalConeToPullback_def]
-  have : IsIso (normalConeQuasicoherentAlgebraPullbackHom h).hom :=
-    Functor.map_isIso (ObjectProperty.ι _) (normalConeQuasicoherentAlgebraPullbackHom h)
   -- Instance search fails on the unfolded composite, so both factors are named.
-  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (CommMon.isIso_relativeSpecMap _) (Iso.isIso_hom _)
+  exact IsIso.comp_isIso' (CommMon.isIso_relativeSpecMap _) (Iso.isIso_hom _)
 
 end Flat
 
