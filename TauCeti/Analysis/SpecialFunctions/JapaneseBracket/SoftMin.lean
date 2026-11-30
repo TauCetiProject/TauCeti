@@ -350,46 +350,6 @@ theorem norm_fderiv_exp_mul_softMinDist_sq_le (hb : 0 < b) (s : Finset E) (c : �
 
 /-! ### Higher derivatives -/
 
-/-- **The regularized distance has bounded derivatives.** For `b > 0` and every order `n`, the
-derivatives of `t ↦ √(b + ‖t - a‖²)` of orders `1` through `n` are bounded by one constant,
-uniformly in the center `a`. -/
-theorem exists_forall_norm_iteratedFDeriv_sqrt_add_norm_sub_sq_le (hb : 0 < b) (n : ℕ) :
-    ∃ M, ∀ (a z : E) (j : ℕ), 1 ≤ j → j ≤ n →
-      ‖iteratedFDeriv ℝ j (fun t ↦ √(b + ‖t - a‖ ^ 2)) z‖ ≤ M := by
-  -- `√(b + ‖t‖²) = √b (1 + ‖(√b)⁻¹ t‖²) ^ (1 / 2)`, whose `j`-th derivative is
-  -- `O((1 + ‖t‖²) ^ ((1 - j) / 2))`, bounded for `j ≥ 1`.
-  have hsb : 0 < √b := Real.sqrt_pos.2 hb
-  have heq : (fun t : E ↦ √(b + ‖t‖ ^ 2)) =
-      fun t ↦ √b • (1 + ‖(√b)⁻¹ • t‖ ^ 2) ^ (1 / 2 : ℝ) := by
-    funext t
-    rw [smul_eq_mul, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul hb.le, norm_smul]
-    congr 1
-    simp [mul_pow, Real.sq_sqrt hb.le, abs_of_pos hsb]
-    field_simp
-  choose C hC using fun j : Fin (n + 1) ↦
-    exists_norm_iteratedFDeriv_one_add_norm_smul_sq_rpow_le (E := E) (inv_ne_zero hsb.ne')
-      (1 / 2) j
-  refine ⟨√b * ∑ j, |C j|, fun a z j hj hjn ↦ ?_⟩
-  have hg : ContDiff ℝ j fun t : E ↦ (1 + ‖(√b)⁻¹ • t‖ ^ 2) ^ (1 / 2 : ℝ) :=
-    (contDiff_one_add_norm_sq_rpow (1 / 2)).comp (contDiff_const_smul _)
-  rw [iteratedFDeriv_comp_sub (f := fun t : E ↦ √(b + ‖t‖ ^ 2)), heq,
-    iteratedFDeriv_const_smul_apply' hg.contDiffAt, norm_smul, Real.norm_of_nonneg hsb.le]
-  gcongr
-  -- The bracket power of order `1 - j ≤ 0` is at most one.
-  have hw : (1 + ‖z - a‖ ^ 2) ^ (1 / 2 - (j : ℝ) / 2) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos (le_add_of_nonneg_right (sq_nonneg _))
-      (by have : (1 : ℝ) ≤ j := by exact_mod_cast hj
-          linarith)
-  calc ‖iteratedFDeriv ℝ j (fun t : E ↦ (1 + ‖(√b)⁻¹ • t‖ ^ 2) ^ (1 / 2 : ℝ)) (z - a)‖
-      ≤ C ⟨j, by omega⟩ * (1 + ‖z - a‖ ^ 2) ^ (1 / 2 - (j : ℝ) / 2) := hC ⟨j, by omega⟩ (z - a)
-    _ ≤ |C ⟨j, by omega⟩| * 1 := by
-        gcongr
-        · exact le_abs_self _
-    _ ≤ ∑ j, |C j| := by
-        rw [mul_one]
-        exact Finset.single_le_sum (f := fun j ↦ |C j|) (fun _ _ ↦ abs_nonneg _)
-          (Finset.mem_univ _)
-
 /-- The derivative of the soft minimum is `∑ p_a dρ_a`, where `ρ_a = √(b + ‖· - a‖²)` are the
 regularized distances and `p_a = exp (Φ - ρ_a)` their weights. -/
 private theorem fderiv_softMinDist (hb : 0 < b) (s : Finset E) :
