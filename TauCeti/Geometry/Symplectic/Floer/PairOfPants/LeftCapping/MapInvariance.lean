@@ -48,7 +48,7 @@ in `(ν, z)` over `K`, so the operators `D_{u_ν}` depend continuously on `ν` i
 (`TauCeti.SymplecticForm.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`), and along
 a continuous family of operators with finite-dimensional kernel and closed range the Fredholm
 property and the index are constant
-(`isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub`, in the same
+(`isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub`, in the same
 namespace).
 
 The target is a symplectic vector space.
@@ -329,7 +329,7 @@ private theorem isFredholm_iff_and_index_eq_of_cappedExchange_map (ω : Symplect
   -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
   -- finite-dimensional kernels and closed ranges.
   have hρ := isWeight_cappedCylindricalWeight
-  exact ω.isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub
+  exact ω.isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
     hρ.isOpen.measurableSet hK (fun z hz ↦ hJ z (hKU hz)) (fun z hz y _ ↦ hK₀ 1 z hz y)
     (fun z hz y _ ↦ hK₀ Complex.I z hz y) (fun z hz ↦ hu z (hKU hz)) hu'
     (fun z hz ↦ hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds (hKU hz)))

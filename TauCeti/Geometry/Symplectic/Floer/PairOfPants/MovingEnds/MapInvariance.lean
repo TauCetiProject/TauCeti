@@ -51,7 +51,7 @@ and on `Σ_2` they are jointly continuous in `(ν, z)`
 (`TauCeti.SymplecticForm.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`), and along
 a continuous family of operators with finite-dimensional kernel and closed range the Fredholm
 property and the index are constant
-(`isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub`, in the same
+(`isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub`, in the same
 namespace).
 
 The target is a symplectic vector space.
@@ -319,7 +319,7 @@ private theorem isFredholm_iff_and_index_eq_of_movingEnds_map
   -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
   -- finite-dimensional kernels and closed ranges.
   have hρ := isWeight_movingEndsWeight c
-  exact ω.isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub
+  exact ω.isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
     hρ.isOpen.measurableSet (isCompact_preimage_puncturedSphereTruncation c a 2)
     (fun z hz ↦ hJ z (hKU hz)) (fun z hz ↦ hKs z (hKU hz)) (fun z hz ↦ hKt z (hKU hz))
     (fun z hz ↦ hu z (hKU hz)) (fun z hz ↦ hu' z (hKU hz))

@@ -79,7 +79,7 @@ point off a compact set, the realizations along the members of the segment depen
 the parameter in operator norm (`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`),
 which compares the operators along two maps: when every member has finite-dimensional kernel and
 closed range, the realization along `u'` is Fredholm exactly when that along `u` is, with the same
-index (`isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub`).
+index (`isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub`).
 Translating the data by `v` changes the coefficient field only through the point at which the
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
@@ -784,7 +784,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 to `u'` have finite-dimensional kernel and closed range. Then `D_{u'}` is Fredholm exactly when
 `D_u` is, and then the two have the same index: the realizations form a continuous family over the
 connected parameter line. -/
-theorem isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub
+theorem isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
     (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)} (hU : MeasurableSet U) (hK : IsCompact K)
     {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
     (hJ : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1 (uncurry J) (z, y))
