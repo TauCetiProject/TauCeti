@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Weakly differentiable gauge transformations stay in one component of `G`
@@ -72,15 +73,10 @@ theorem exists_ae_mem_image_connectedComponent_of_hasWeakFDerivOn
   obtain ⟨g, rfl⟩ := hy
   refine ⟨g, hae.mono fun x hx => ?_⟩
   -- The component of `ι g` in the range of the embedding `ι` is the image of that of `g`.
-  set C := connectedComponentIn (range ι) (ι g)
-  have hCι : C ⊆ range ι := connectedComponentIn_subset _ _
-  have hpre : IsPreconnected (ι ⁻¹' C) := by
-    rw [← hι.isInducing.isPreconnected_image, image_preimage_eq_of_subset hCι]
-    exact isPreconnected_connectedComponentIn
-  obtain ⟨h, hh⟩ := hCι hx
-  have hhC : ι h ∈ C := hh ▸ hx
-  exact ⟨h, hpre.subset_connectedComponent (mem_connectedComponentIn (mem_range_self g)) hhC,
-    hh⟩
+  have himage := hι.isInducing.image_connectedComponentIn_preimage (F := range ι) (y := g)
+    (connectedComponentIn_subset _ _)
+  rw [preimage_range, connectedComponentIn_univ] at himage
+  rwa [himage]
 
 /-- **A weakly differentiable map into a finite subgroup is constant.** If `G` is finite and `O`
 has a weak derivative on a preconnected open set `Ω` and takes values in `G` almost everywhere on
