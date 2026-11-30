@@ -46,6 +46,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 
 * `Submodule.cardQuot_eq_relIndex_map_subtype`: for a submodule `N` of a submodule `p`,
   `#(p ⧸ N)` is the index of the image of `N` in `p`.
+* `Submodule.cardQuot_comap_subtype`: the restriction of `N` to `p` has index the index of `N`
+  in `p`.
 * `Submodule.cardQuot_ne_zero`: a submodule with finite quotient has nonzero index.
 * `Submodule.finite_quotient_of_cardQuot_ne_zero`: conversely, a submodule with nonzero index has
   finite quotient.
@@ -100,6 +102,17 @@ theorem cardQuot_eq_relIndex_map_subtype {R M : Type*} [Ring R] [AddCommGroup M]
     simp
   rw [cardQuot, ← AddSubgroup.relIndex_top_right, map_toAddSubgroup, ← hp,
     AddSubgroup.relIndex_map_map_of_injective _ _ p.injective_subtype]
+
+/-- The cardinality of the quotient of `p` by the restriction of `N` to `p` is the index of `N`
+in `p`, as additive subgroups of the ambient module. -/
+theorem cardQuot_comap_subtype {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (p N : Submodule R M) :
+    (N.comap p.subtype).cardQuot = N.toAddSubgroup.relIndex p.toAddSubgroup := by
+  rw [cardQuot_eq_relIndex_map_subtype, map_comap_subtype,
+    ← AddSubgroup.inf_relIndex_right N.toAddSubgroup]
+  congr 1
+  ext x
+  simp [and_comm]
 
 /-- A submodule with finite quotient has nonzero index. -/
 theorem cardQuot_ne_zero {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
