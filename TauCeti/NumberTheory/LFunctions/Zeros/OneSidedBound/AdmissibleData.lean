@@ -240,4 +240,25 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
     hx₁, hb, hm, hr, hlogx₁, hlogb, hlogb'⟩
 
 end Parameters
+
+namespace AdmissibleData
+
+variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+
+/-- The scale of admissible data has logarithm at least `64`. -/
+theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
+  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
+    (P.constantBound_le_log vacuumBound D.constant_le)
+
+/-- The short cutoff is large enough to absorb the ternary rank factor in the half-gap. -/
+theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
+  have hL := D.sixty_four_le_log_b
+  have h : (3 : ℝ) ^ 8 ≤ x := calc
+    _ ≤ (64 : ℝ) ^ 3 := by norm_num
+    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
+    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
+    _ ≤ x := D.log_b_pow_le
+  exact_mod_cast h
+
+end AdmissibleData
 end TauCeti.OneSidedBound

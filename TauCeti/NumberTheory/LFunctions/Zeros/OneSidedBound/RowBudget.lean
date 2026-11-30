@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # Row budgets for admissible theta-lift chains
@@ -29,16 +29,6 @@ open Real
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
-
-private theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
-  have hL : 64 ≤ log (D.b : ℝ) := (le_max_left _ _).trans
-    ((P.max_le_constantBound vacuumBound).trans (P.constantBound_le_log vacuumBound D.constant_le))
-  have h : (3 : ℝ) ^ 8 ≤ x := calc
-    _ ≤ (64 : ℝ) ^ 3 := by norm_num
-    _ ≤ log (D.b : ℝ) ^ 3 := by gcongr
-    _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
-  exact_mod_cast h
 
 /-- At admissible scales the dyadic chain length is bounded by the short cutoff. -/
 theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ x := by
