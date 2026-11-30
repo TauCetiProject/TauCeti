@@ -17,7 +17,8 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.TraceDualBounds
 # Tight frames from powers of a root of unity
 
 The powers of a cyclotomic generator, read through the complex embeddings over a fixed
-base field, form a tight frame. Repeating the powers repeats the frame bound. In particular,
+base field, form a tight frame. The inverse powers have the same coordinate orthogonality.
+Repeating the powers repeats the frame bound. In particular,
 repeating them `n` times and dividing by `n` gives a resolution of the identity. This is the
 normalization used to pull back the Hermitian forms of theta functions along the frame.
 
@@ -69,6 +70,25 @@ theorem sum_conj_mul_apply_gen_pow [CommRing E] [Algebra K E] (pb : PowerBasis K
     rw [ite_eq_right h, Fin.sum_univ_eq_sum_range, geom_sum_eq hratio, mul_pow,
       inv_pow, hσ, ← map_pow, hζ, map_one]
     simp
+
+open Classical in
+/-- The inverse powers of a root generating a power basis satisfy the same orthogonality
+relation as its powers. -/
+theorem sum_conj_mul_apply_gen_inv_pow [Field E] [Algebra K E] (pb : PowerBasis K E)
+    (hζ : pb.gen ^ n = 1) (σ τ : E →ₐ[K] ℂ) :
+    ∑ i : Fin n, conj (σ (pb.gen⁻¹ ^ (i : ℕ))) * τ (pb.gen⁻¹ ^ (i : ℕ)) =
+      if σ = τ then (n : ℂ) else 0 := by
+  by_cases hn : n = 0
+  · subst n
+    simp
+  have hc (ρ : E →ₐ[K] ℂ) (i : Fin n) :
+      ρ (pb.gen⁻¹ ^ (i : ℕ)) = conj (ρ (pb.gen ^ (i : ℕ))) := by
+    have hρ : (ρ pb.gen) ^ n = 1 := by rw [← map_pow, hζ, map_one]
+    simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hρ hn)]
+  simp only [hc, Complex.conj_conj]
+  rw [eq_comm (a := σ)]
+  exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans
+    (pb.sum_conj_mul_apply_gen_pow hζ τ σ)
 
 open Classical in
 /-- The frame operator of the first `n` powers of an `n`-th root of unity generating a
