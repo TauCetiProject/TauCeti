@@ -206,11 +206,9 @@ theorem isNull_neg_iff : (-b).IsNull v ↔ b.IsNull v := by
 
 omit [PartialOrder R] in
 /-- A nonzero multiple of a null vector is null. -/
-theorem isNull_smul_iff [NoZeroDivisors R] [NoZeroSMulDivisors R M] {c : R} (hc : c ≠ 0) :
+theorem isNull_smul_iff [NoZeroDivisors R] [Module.IsTorsionFree R M] {c : R} (hc : c ≠ 0) :
     b.IsNull (c • v) ↔ b.IsNull v := by
-  have hcv : c • v ≠ 0 ↔ v ≠ 0 :=
-    ⟨fun h hv ↦ h (by simp [hv]), fun hv h ↦ (eq_zero_or_eq_zero_of_smul_eq_zero h).elim hc hv⟩
-  simp [IsNull, hc, hcv]
+  simp [IsNull, hc, smul_ne_zero_iff_right hc]
 
 end Defs
 
@@ -289,12 +287,12 @@ theorem isTimelike_smul_iff (hc : c ≠ 0) : b.IsTimelike (c • v) ↔ b.IsTime
   exact ⟨fun h ↦ by nlinarith, fun h ↦ mul_neg_of_pos_of_neg hcc h⟩
 
 /-- A nonzero multiple of a causal vector is causal. -/
-theorem isCausal_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) :
+theorem isCausal_smul_iff [Module.IsTorsionFree R M] (hc : c ≠ 0) :
     b.IsCausal (c • v) ↔ b.IsCausal v := by
   rw [IsCausal, IsCausal, isTimelike_smul_iff hc, isNull_smul_iff hc]
 
 /-- A nonzero multiple of a spacelike vector is spacelike. -/
-theorem isSpacelike_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) :
+theorem isSpacelike_smul_iff [Module.IsTorsionFree R M] (hc : c ≠ 0) :
     b.IsSpacelike (c • v) ↔ b.IsSpacelike v := by
   rw [isSpacelike_iff_not_isCausal, isSpacelike_iff_not_isCausal, isCausal_smul_iff hc]
 
