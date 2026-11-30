@@ -195,7 +195,8 @@ def W1p.restrictOddNormalReflectionL (hp : p ≠ ⊤) (a : ℝ) :
       exact W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd hp a (w : 𝓦)
         (by simpa only [neg_one_mul] using hw))
 
-@[simp]
+-- `simp↓`: these fire before `Opens.coe_top` rewrites the implicit whole-space type.
+@[simp↓]
 theorem W1p.coe_restrictOddNormalReflectionL (hp : p ≠ ⊤) (a : ℝ)
     (w : W1p.normalReflectionEigenspace (E := E) hp a (-1)) :
     (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a w : W1p volume (𝓗 a) p) =
@@ -247,14 +248,16 @@ def W1p0.oddReflectionEquiv (hp : p ≠ ⊤) (a : ℝ) :
     (ContinuousLinearMap.ext fun u ↦ Subtype.ext
       (W1p0.restrictL_extendByOddReflectionL hp a u))
 
-@[simp]
+-- `simp↓`: these fire before `Opens.coe_top` rewrites the implicit whole-space type.
+@[simp↓]
 theorem W1p0.coe_oddReflectionEquiv_apply (hp : p ≠ ⊤) (a : ℝ)
     (u : W1p0 (volume : Measure 𝓧) (𝓗 a) p) :
     (W1p0.oddReflectionEquiv (E := E) (p := p) hp a u : 𝓦) =
       W1p0.extendByOddReflectionL hp a u :=
   (rfl)
 
-@[simp]
+-- `simp↓`: these fire before `Opens.coe_top` rewrites the implicit whole-space type.
+@[simp↓]
 theorem W1p0.oddReflectionEquiv_symm_apply (hp : p ≠ ⊤) (a : ℝ)
     (w : W1p.normalReflectionEigenspace (E := E) hp a (-1)) :
     (W1p0.oddReflectionEquiv (E := E) (p := p) hp a).symm w =
@@ -275,7 +278,8 @@ def W1p.normalReflectionProjectionL (hp : p ≠ ⊤) (a ε : ℝ) (hε : ε * ε
         ContinuousLinearMap.id_apply, map_smul, map_add, W1p.normalReflectionL_normalReflectionL]
       linear_combination (norm := module) hε • (-(2⁻¹ : ℝ) • W1p.normalReflectionL hp a w)
 
-@[simp]
+-- `simp↓`: these fire before `Opens.coe_top` rewrites the implicit whole-space type.
+@[simp↓]
 theorem W1p.coe_normalReflectionProjectionL_apply (hp : p ≠ ⊤) (a ε : ℝ)
     (hε : ε * ε = 1) (w : 𝓦) :
     (W1p.normalReflectionProjectionL (E := E) (p := p) hp a ε hε w : 𝓦) =
