@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Basic.Real.Sign
 
 /-!
 # Lévy inversion on intervals
@@ -55,11 +55,12 @@ private theorem norm_levyKernel_le (a b t x : ℝ) : ‖levyKernel a b t x‖ �
     congr 2
     push_cast
     ring
-  rw [levyKernel, norm_div, hfactor, norm_mul, norm_exp_ofReal_mul_I, one_mul,
-    norm_mul, norm_real, norm_I, mul_one, Real.norm_eq_abs,
-    div_le_iff₀ (abs_pos.mpr ht)]
-  simpa [Real.norm_eq_abs, abs_mul, mul_comm] using
-    (Real.norm_exp_I_mul_ofReal_sub_one_le (x := t * (b - a)))
+  have hbound : ‖cexp (I * ↑(t * (b - a))) - 1‖ / |t| ≤ |b - a| := by
+    rw [div_le_iff₀ (abs_pos.mpr ht)]
+    simpa [abs_mul, mul_comm] using
+      (Real.norm_exp_I_mul_ofReal_sub_one_le (x := t * (b - a)))
+  rw [levyKernel, norm_div, hfactor]
+  simpa [Complex.norm_exp, Complex.mul_re] using hbound
 
 private theorem intervalIntegrable_levyKernel (a b x c d : ℝ) :
     IntervalIntegrable (fun t ↦ levyKernel a b t x) volume c d := by
@@ -83,10 +84,7 @@ private theorem integral_levyKernel (a b x T : ℝ) :
     ∫ t in (-T)..T, levyKernel a b t x =
       2 * ((Real.sineIntegral (T * (x - a)) - Real.sineIntegral (T * (x - b)) : ℝ) : ℂ) := by
   have hsin (u : ℝ) : IntervalIntegrable (fun t ↦ Real.sin (t * u) / t) volume 0 T := by
-    have hcont : Continuous fun t : ℝ ↦ u * Real.sinc (t * u) := by fun_prop
-    refine (hcont.intervalIntegrable 0 T).congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with t ht
-    exact Real.mul_sinc_mul_of_ne_zero (by simpa using ht) u
+    simpa only [mul_comm] using Real.intervalIntegrable_sin_mul_div u 0 T
   have hint (u : ℝ) : (∫ t in (0 : ℝ)..T, Real.sin (t * u) / t) =
       Real.sineIntegral (T * u) := by
     simpa only [mul_comm, mul_zero, Real.sineIntegral_zero, sub_zero] using
@@ -142,30 +140,14 @@ private theorem tendsto_levyWeight {a b : ℝ} (hab : a < b) (x : ℝ) :
       (𝓝 ((Ioo a b).indicator (1 : ℝ → ℝ) x +
         (({a} : Set ℝ).indicator (1 : ℝ → ℝ) x +
           ({b} : Set ℝ).indicator (1 : ℝ → ℝ) x) / 2)) := by
-  have hsingle (u : ℝ) : Tendsto (fun T ↦ Real.sineIntegral (T * u)) atTop
-      (𝓝 (if 0 < u then Real.pi / 2 else if u < 0 then -(Real.pi / 2) else 0)) := by
-    split_ifs with hu hu
-    · have htop : Tendsto Real.sineIntegral atTop (𝓝 (Real.pi / 2)) := by
-        simpa only [Real.integral_sinc_eq_sub, Real.sineIntegral_zero, sub_zero] using
-          TauCeti.Contour.tendsto_integral_sinc_atTop
-      exact htop.comp (tendsto_id.atTop_mul_const hu)
-    · exact Real.tendsto_sineIntegral_atBot.comp (tendsto_id.atTop_mul_const_of_neg hu)
-    · have : u = 0 := by grind
-      simp [this]
-  have h := ((hsingle (x - a)).sub (hsingle (x - b))).div_const Real.pi
+  have h := ((Real.tendsto_sineIntegral_mul_atTop (x - a)).sub
+    (Real.tendsto_sineIntegral_mul_atTop (x - b))).div_const Real.pi
   convert h using 1
   congr 1
-  simp only [indicator_apply, mem_Ioo, mem_singleton_iff, Pi.one_apply, sub_pos, sub_neg]
-  rcases lt_trichotomy x a with hxa | rfl | hax
-  · have hxb := hxa.trans hab
-    simp [hxa, hxb, hxa.ne, hxb.ne, hxa.not_gt, hxb.not_gt]
-  · simp [hab, hab.ne, hab.not_gt]
-    field_simp
-  · rcases lt_trichotomy x b with hxb | rfl | hbx
-    · simp [hax, hxb, hax.ne', hxb.ne, hxb.not_gt]
-    · simp [hab, hab.ne']
-      field_simp
-    · simp [hax, hbx, hax.ne', hbx.ne', hbx.not_gt]
+  rw [← Real.sign_sub_sub_sign_sub_div_two hab x, ← neg_sub a x, ← neg_sub b x,
+    Real.sign_neg, Real.sign_neg]
+  field_simp [Real.pi_ne_zero]
+  ring
 
 private theorem integral_levyWeight (μ : Measure ℝ) [IsFiniteMeasure μ] (a b : ℝ) :
     (∫ x, (Ioo a b).indicator (1 : ℝ → ℝ) x +

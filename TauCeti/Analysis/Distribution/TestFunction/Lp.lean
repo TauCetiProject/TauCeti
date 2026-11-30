@@ -171,10 +171,11 @@ private theorem hasLocallyFiniteMass_memLp_toLp :
       (memLp_subtype (p := p) (μ := μ) φ).toLp fun x : Ω => φ x := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK hKΩ =>
     ⟨(μ ((↑) ⁻¹' K) ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _
     (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
       (by simpa using hKΩ)).measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg (φ : E →ᵇ F))
     (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
 
 variable (p μ) in
@@ -254,8 +255,9 @@ private theorem hasLocallyFiniteMass_memLp_ambientToLp :
       (φ.continuous.memLp_of_hasCompactSupport (p := p) (μ := ν) φ.hasCompactSupport).toLp φ := by
   refine Distribution.hasLocallyFiniteMass_def.2 fun K hK _ =>
     ⟨(ν K ^ p.toReal⁻¹).toReal, ENNReal.toReal_nonneg, fun φ hφK => ?_⟩
-  exact MemLp.norm_toLp_le_of_support_subset _ hK.measure_ne_top
-    (fun x hx => hφK (subset_tsupport _ hx)) (norm_nonneg (φ : E →ᵇ F))
+  exact MemLp.norm_toLp_le_of_ae_compl_eq_zero _ hK.measure_ne_top
+    (.of_forall <| Function.support_subset_iff'.1 fun x hx => hφK (subset_tsupport _ hx))
+    (norm_nonneg (φ : E →ᵇ F))
     (ae_of_all _ fun x => BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x)
 
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]

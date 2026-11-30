@@ -47,7 +47,8 @@ origin. Over the open unit ball the height `√(1 - ‖x‖²)` of the unit hemi
 (`TauCeti.sqrt_one_sub_norm_sq_pos`). The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point
 `x₀` has derivative `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫`, of norm `‖x - x₀‖ / √(b + ‖x - x₀‖²)`,
 wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq`,
-`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`).
+`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`), and for `b > 0` it is smooth
+(`TauCeti.contDiff_sqrt_add_norm_sub_sq`, `TauCeti.contDiff_sqrt_add_norm_sq`).
 
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
@@ -234,6 +235,16 @@ theorem norm_fderiv_sqrt_add_norm_sub_sq {b : ℝ} {x₀ x : F} (hx : b + ‖x -
     ‖fderiv ℝ (fun y : F ↦ √(b + ‖y - x₀‖ ^ 2)) x‖ = ‖x - x₀‖ / √(b + ‖x - x₀‖ ^ 2) := by
   rw [(hasFDerivAt_sqrt_add_norm_sub_sq hx).fderiv, norm_smul, innerSL_apply_norm,
     Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _), inv_mul_eq_div]
+
+/-- The regularized distance `√(b + ‖t - a‖²)` is smooth for `b > 0`. -/
+theorem contDiff_sqrt_add_norm_sub_sq {b : ℝ} (hb : 0 < b) (a : F) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t : F ↦ √(b + ‖t - a‖ ^ 2) :=
+  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity
+
+/-- The regularized norm `√(b + ‖t‖²)` is smooth for `b > 0`. -/
+theorem contDiff_sqrt_add_norm_sq {b : ℝ} (hb : 0 < b) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t : F ↦ √(b + ‖t‖ ^ 2) :=
+  (contDiff_const.add (contDiff_id.norm_sq ℝ)).sqrt fun t ↦ by positivity
 
 /-- The radial directional derivative of `sphereExtend f` at `x` along `x` vanishes unconditionally,
 as `sphereExtend f` is constant on positive rays. -/
