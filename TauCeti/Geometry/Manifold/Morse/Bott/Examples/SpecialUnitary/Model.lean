@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SpecialUnitary.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.IndexFiltration
 public import TauCeti.AlgebraicTopology.Singular.SpecialUnitary
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # The finite Bott model of `SU(2) → SU(3) → S⁵`
@@ -311,7 +312,8 @@ theorem specialUnitaryThreeComplex_d (i j : ℤ) : (specialUnitaryThreeComplex R
 /-- **Any Bott data of the shape of the model has the Bott complex of the model.** Bott data on the
 two critical fibres of ranks `0` and `5`, with chains `R × R` graded like the homology of `S³`,
 has the same chains as the model in every total degree, and the same Bott differential, zero for
-degree reasons; so its Bott complex is that of the model, by the identity on chains. -/
+degree reasons; so its Bott complex is that of the model, by the identity on chains
+(`TauCeti.BottChainData.chainComplexIsoSpecialUnitaryThreeComplex_hom_f_apply`). -/
 noncomputable def chainComplexIsoSpecialUnitaryThreeComplex
     (B : BottChainData R SpecialUnitaryThreeComponent fun _ ↦ R × R)
     (hrank : B.rank = SpecialUnitaryThreeComponent.rank)
@@ -323,6 +325,38 @@ noncomputable def chainComplexIsoSpecialUnitaryThreeComplex
   B.chainComplexIsoOfLinearEquiv (specialUnitaryThree R) hboundary hpushforward (by simp)
     (by simp) (LinearEquiv.refl R _) (fun k ↦ by ext; simp [mem_totalDegree_iff, hrank])
     (fun x ↦ by simp [differential_eq_zero_of_sphereCellGrading_three hrank hboundary hpushforward])
+
+/-- The isomorphism `TauCeti.BottChainData.chainComplexIsoSpecialUnitaryThreeComplex` is the
+identity on chains. -/
+@[simp]
+theorem chainComplexIsoSpecialUnitaryThreeComplex_hom_f_apply
+    (B : BottChainData R SpecialUnitaryThreeComponent fun _ ↦ R × R)
+    (hrank : B.rank = SpecialUnitaryThreeComponent.rank)
+    (hboundary : ∀ C j, ∀ x ∈ sphereCellGrading R R R 3 j,
+      B.boundary C x ∈ sphereCellGrading R R R 3 (j - 1))
+    (hpushforward : ∀ C D j, ∀ x ∈ sphereCellGrading R R R 3 j,
+      B.pushforward C D x ∈ sphereCellGrading R R R 3 (j + bottDegreeShift B.rank C D))
+    (k : ℤ) (x : B.totalDegree (fun _ ↦ sphereCellGrading R R R 3) k) :
+    (((chainComplexIsoSpecialUnitaryThreeComplex B hrank hboundary hpushforward).hom.f k).hom x :
+      specialUnitaryThreeChains R k).val = x.val :=
+  B.chainComplexIsoOfLinearEquiv_hom_f_apply (specialUnitaryThree R) hboundary hpushforward _ _ _ _
+    _ k x
+
+/-- The inverse of `TauCeti.BottChainData.chainComplexIsoSpecialUnitaryThreeComplex` is the
+identity on chains. -/
+@[simp]
+theorem chainComplexIsoSpecialUnitaryThreeComplex_inv_f_apply
+    (B : BottChainData R SpecialUnitaryThreeComponent fun _ ↦ R × R)
+    (hrank : B.rank = SpecialUnitaryThreeComponent.rank)
+    (hboundary : ∀ C j, ∀ x ∈ sphereCellGrading R R R 3 j,
+      B.boundary C x ∈ sphereCellGrading R R R 3 (j - 1))
+    (hpushforward : ∀ C D j, ∀ x ∈ sphereCellGrading R R R 3 j,
+      B.pushforward C D x ∈ sphereCellGrading R R R 3 (j + bottDegreeShift B.rank C D))
+    (k : ℤ) (x : specialUnitaryThreeChains R k) :
+    (((chainComplexIsoSpecialUnitaryThreeComplex B hrank hboundary hpushforward).inv.f k).hom x :
+      B.totalDegree (fun _ ↦ sphereCellGrading R R R 3) k).val = x.val :=
+  B.chainComplexIsoOfLinearEquiv_inv_f_apply (specialUnitaryThree R) hboundary hpushforward _ _ _ _
+    _ k x
 
 /-! ### Homology -/
 
@@ -400,30 +434,23 @@ theorem specialUnitaryThreeHomologyEquiv_homologyπ {k : ℤ} (hk : k = 0 ∨ k 
     specialUnitaryThreeHomologyEquiv R hk (((specialUnitaryThreeComplex R).homologyπ k).hom y) =
       specialUnitaryThreeChainsEquiv R hk (((specialUnitaryThreeComplex R).iCycles k).hom y) := by
   -- The class of `y` is the image of the chain `iCycles y` under `XIsoHomologyOfDEqZero`.
-  have h : (((specialUnitaryThreeComplex R).XIsoHomologyOfDEqZero k (by simp) (by simp)).hom.hom
-      (((specialUnitaryThreeComplex R).iCycles k).hom y)) =
-        ((specialUnitaryThreeComplex R).homologyπ k).hom y := by
-    rw [HomologicalComplex.XIsoHomologyOfDEqZero_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ← HomologicalComplex.iCyclesIso_hom _ k ((ComplexShape.down ℤ).next k) rfl (by simp),
-      Iso.hom_inv_id_apply]
   rw [specialUnitaryThreeHomologyEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
-    Iso.symm_hom, ← h, Iso.hom_inv_id_apply]
+    Iso.symm_hom, ← HomologicalComplex.iCycles_XIsoHomologyOfDEqZero_hom _ k (by simp) (by simp),
+    ModuleCat.hom_comp, LinearMap.comp_apply, Iso.hom_inv_id_apply]
 
 /-- **The other homology groups of the model vanish.** -/
 theorem isZero_homology_specialUnitaryThreeComplex {k : ℤ} (h₀ : k ≠ 0) (h₃ : k ≠ 3) (h₅ : k ≠ 5)
     (h₈ : k ≠ 8) : IsZero ((specialUnitaryThreeComplex R).homology k) :=
-  have : Subsingleton (specialUnitaryThreeChains R k) :=
-    ⟨fun x y ↦ Subtype.ext ((eq_zero_of_mem_specialUnitaryThreeChains h₀ h₃ h₅ h₈ x.property).trans
-      (eq_zero_of_mem_specialUnitaryThreeChains h₀ h₃ h₅ h₈ y.property).symm)⟩
-  ShortComplex.isZero_homology_of_isZero_X₂ _
-    (ModuleCat.isZero_of_subsingleton (ModuleCat.of R (specialUnitaryThreeChains R k)))
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_forall_mem_eq_zero
+    fun _ ↦ eq_zero_of_mem_specialUnitaryThreeChains h₀ h₃ h₅ h₈)
 
 /-- **The model has the homology of `SU(3)`**: in every degree `k`, the homology of the Bott
 complex of the model is isomorphic to the singular homology `H_k(SU(3); R)`. Both are `R` in the
 degrees `0`, `3`, `5` and `8` and zero otherwise; in those four degrees the isomorphism is
 `TauCeti.BottChainData.specialUnitaryThreeHomologyEquiv` followed by the inverse of
-`TauCeti.singularHomologySpecialUnitaryGroupThreeIso`. The isomorphisms are not induced by chain
-maps between the model and singular chains. -/
+`TauCeti.singularHomologySpecialUnitaryGroupThreeIso`
+(`TauCeti.BottChainData.specialUnitaryThreeSingularHomologyEquiv_apply`). The isomorphisms are not
+induced by chain maps between the model and singular chains. -/
 noncomputable def specialUnitaryThreeSingularHomologyEquiv (R : Type) [Ring R] (k : ℕ) :
     (specialUnitaryThreeComplex R).homology k ≃ₗ[R]
       ((singularHomologyFunctor (ModuleCat.{0} R) k).obj (ModuleCat.of R R)).obj
@@ -439,6 +466,17 @@ noncomputable def specialUnitaryThreeSingularHomologyEquiv (R : Type) [Ring R] (
     ((isZero_homology_specialUnitaryThreeComplex (by exact_mod_cast h₀) (by exact_mod_cast h₃)
       (by exact_mod_cast h₅) (by exact_mod_cast h₈)).iso
         (isZero_singularHomology_specialUnitaryGroup_three R h₀ h₃ h₅ h₈)).toLinearEquiv
+
+/-- In the degrees `k ∈ {0, 3, 5, 8}`, the comparison with singular homology is
+`TauCeti.BottChainData.specialUnitaryThreeHomologyEquiv` followed by the inverse of
+`TauCeti.singularHomologySpecialUnitaryGroupThreeIso`. -/
+theorem specialUnitaryThreeSingularHomologyEquiv_apply (R : Type) [Ring R] {k : ℕ}
+    (hk : k = 0 ∨ k = 3 ∨ k = 5 ∨ k = 8) (x : (specialUnitaryThreeComplex R).homology k) :
+    specialUnitaryThreeSingularHomologyEquiv R k x =
+      (singularHomologySpecialUnitaryGroupThreeIso R hk).inv.hom
+        (specialUnitaryThreeHomologyEquiv R (k := k) (by exact_mod_cast hk) x) := by
+  simp only [specialUnitaryThreeSingularHomologyEquiv, hk, ↓reduceDIte]
+  rfl
 
 /-! ### The spectral sequences collapse -/
 
@@ -572,7 +610,8 @@ variable (R) in
 `(p, q)` with `p + q = -n`, the first page is `R` when `q = -1` and `n ∈ {0, 3}`, the vertex and
 the top cell of the low fibre, and when `q = 4` and `n ∈ {5, 8}`, those of the high fibre: in the
 homological indexing `E¹_(0,0)`, `E¹_(0,3)`, `E¹_(5,0)` and `E¹_(5,3)`. A chain corresponds to
-its coefficient on the cell. -/
+its coefficient on the cell (`TauCeti.BottChainData.specialUnitaryThreeIndexFirstPageEquiv_apply`).
+-/
 noncomputable def specialUnitaryThreeIndexFirstPageEquiv (pq : ℤ × ℤ) {n : ℤ}
     (hn : pq.1 + pq.2 = -n) (hq : (pq.2 = -1 ∧ (n = 0 ∨ n = 3)) ∨ (pq.2 = 4 ∧ (n = 5 ∨ n = 8))) :
     ((specialUnitaryThreeIndexSpectralSequence R).page 2).X pq ≃ₗ[R] R :=
@@ -583,6 +622,25 @@ noncomputable def specialUnitaryThreeIndexFirstPageEquiv (pq : ℤ × ℤ) {n : 
         (p := fun C ↦ ((specialUnitaryThree R).rank C : ℝ) ∈ Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))
         ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2) hq) ≪≫ₗ
     specialUnitaryThreeChainsEquiv R (k := n) (by omega)
+
+/-- An entry of the first page of the index spectral sequence at a cell corresponds to the
+coefficient, on that cell, of the chain of the band it comes from
+(`TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX`): the sum of the four coefficients of
+the chain, all but one of which vanish. -/
+theorem specialUnitaryThreeIndexFirstPageEquiv_apply (pq : ℤ × ℤ) {n : ℤ}
+    (hn : pq.1 + pq.2 = -n) (hq : (pq.2 = -1 ∧ (n = 0 ∨ n = 3)) ∨ (pq.2 = 4 ∧ (n = 5 ∨ n = 8)))
+    (y : ((specialUnitaryThree R).complexOn (fun C ↦ ((specialUnitaryThree R).rank C : ℝ))
+      ((specialUnitaryThree R).pushforward_eq_zero_of_natCast_rank_le
+        fun C D _ ↦ specialUnitaryThree_pushforward C D)
+      specialUnitaryThree_boundary_mem specialUnitaryThree_pushforward_mem
+      (Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))).X n) :
+    specialUnitaryThreeIndexFirstPageEquiv R pq hn hq
+        (((specialUnitaryThree R).indexSpectralSequenceFirstPageXIsoX _ _ _
+          specialUnitaryThree_boundary pq n hn).inv.hom y) =
+      (y.val lowFiber).1 + (y.val lowFiber).2 + (y.val highFiber).1 + (y.val highFiber).2 := by
+  -- `LinearEquiv.ofEq` keeps the underlying chain, whose coefficients the last step adds up.
+  exact congrArg (fun z ↦ (z.val lowFiber).1 + (z.val lowFiber).2 +
+    (z.val highFiber).1 + (z.val highFiber).2) (Iso.inv_hom_id_apply _ y)
 
 /-- **The other entries of the first page of the index spectral sequence vanish.** -/
 theorem isZero_specialUnitaryThreeIndexSpectralSequence_page_two_X (pq : ℤ × ℤ) {n : ℤ}
@@ -602,11 +660,9 @@ theorem isZero_specialUnitaryThreeIndexSpectralSequence_page_two_X (pq : ℤ × 
     · obtain ⟨h₃, h₄⟩ := mem_sphereCellGrading_iff.1 (h₁ hC)
       refine Prod.ext (h₃ ?_) (h₄ ?_) <;> cases C <;> simp at hC ⊢ <;> omega
     · exact h₂ hC
-  refine @ModuleCat.isZero_of_subsingleton _ _ _ ⟨fun x y ↦ Subtype.ext ?_⟩
-  rw [h₀ _ ((mem_specialUnitaryThree_restrict_totalDegree_iff
-      ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2)).1 x.property),
-    h₀ _ ((mem_specialUnitaryThree_restrict_totalDegree_iff
-      ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2)).1 y.property)]
+  exact ModuleCat.isZero_of_forall_mem_eq_zero fun z hz ↦ h₀ z
+    ((mem_specialUnitaryThree_restrict_totalDegree_iff
+      ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2)).1 hz)
 
 end Index
 

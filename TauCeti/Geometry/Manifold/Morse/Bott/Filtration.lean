@@ -17,6 +17,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
 import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # The critical-value filtration of the Bott complex
@@ -1095,12 +1096,8 @@ is zero, then on the first page of the critical-value spectral sequence the obje
 theorem isZero_spectralSequence_page_two_X_of_forall_eq_zero (pq : ℤ × ℤ) (n : ℤ)
     (hn : pq.1 + pq.2 = -n) (h : ∀ x ∈ B.totalDegree S n, x = 0) :
     IsZero (((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq) :=
-  have : Subsingleton ((B.complexOn v hv hboundary hpushforward
-      (Ioc (a pq.2) (a (pq.2 + 1)))).X n) :=
-    ⟨fun x y ↦ Subtype.ext ((h _ (B.restrict_totalDegree_le_totalDegree _ _ n x.property)).trans
-      (h _ (B.restrict_totalDegree_le_totalDegree _ _ n y.property)).symm)⟩
-  (ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_subsingleton
-    ((B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).X n))).of_iso
+  (ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_forall_mem_eq_zero
+    fun _ hx ↦ h _ (B.restrict_totalDegree_le_totalDegree _ _ n hx))).of_iso
     (B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn)
 
 /-- **The abutment of the critical-value spectral sequence** in degree `-n` is the homology in
