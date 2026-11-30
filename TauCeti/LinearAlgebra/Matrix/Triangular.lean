@@ -11,9 +11,8 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.Reindex
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Order.Preorder.Finite
 
