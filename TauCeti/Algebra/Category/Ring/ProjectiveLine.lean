@@ -37,7 +37,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `unimodularRow_map`, `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
   `isUnit_unimodularRow_map_fst_iff`, and `isUnit_unimodularRow_map_snd_iff`.
 * `TauCeti.projLine.affinePt`: the affine point `(1 : x)`, with `map_affinePt`,
-  `affinePt_injective`, `affinePt_mem_affineChart`, and `affinePt_mem_inftyChart_iff`.
+  `affinePt_injective`, `exists_unit_smul_unimodularRow_affinePt`, `affinePt_mem_affineChart`,
+  and `affinePt_mem_inftyChart_iff`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -115,8 +116,8 @@ theorem exists_unit_smul_unimodularRow (x : B × B) :
     ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) =
       ε.val • unimodularRow (Quotient.mk (projLineSetoid B) x) := by
   let y : B × B := (Quotient.mk (projLineSetoid B) x).out
-  have hdet : (1 + y.fst * y.snd) * x.snd = y.snd * (1 + x.fst * x.snd) :=
-    Quotient.mk_out (s := projLineSetoid B) x
+  have hdet : (projLineSetoid B).r y x := Quotient.mk_out (s := projLineSetoid B) x
+  rw [projLineSetoid_r] at hdet
   have hmul : (1 + (x.fst - y.fst) * x.snd) * (1 + (y.fst - x.fst) * y.snd) = 1 := by
     linear_combination (x.fst - y.fst) * hdet
   refine ⟨Units.mkOfMulEqOne _ _ hmul, ?_⟩
@@ -150,8 +151,10 @@ theorem unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
   have hq : projLine.map f q = Quotient.mk (projLineSetoid B') (Prod.map f.hom f.hom q.out) := by
     conv_lhs => rw [← Quotient.out_eq q]
     rw [projLine_map_mk, Prod.map_apply]
-  have hspec := (exists_unit_smul_unimodularRow (Prod.map f.hom f.hom q.out)).choose_spec
-  rw [hq, ← rowUnit] at *
+  have hspec : (1 + f.hom q.out.fst * f.hom q.out.snd, f.hom q.out.snd) =
+      (rowUnit f q).val • unimodularRow (projLine.map f q) := by
+    rw [hq]
+    exact (exists_unit_smul_unimodularRow (Prod.map f.hom f.hom q.out)).choose_spec
   rw [← hspec]
   ext <;> simp [unimodularRow]
 
@@ -208,9 +211,8 @@ def affinePt (x : B) : projLine.obj B :=
 
 @[simp]
 theorem map_affinePt (f : B ⟶ B') (x : B) : projLine.map f (affinePt x) = affinePt (f.hom x) := by
-  rw [affinePt, affinePt, projLine_map_mk]
-  congr 1
-  ext <;> simp
+  simp only [affinePt, projLine_map_mk, map_zero]
+  rfl
 
 theorem affinePt_injective : Function.Injective (affinePt (B := B)) := by
   intro x y h
@@ -219,8 +221,7 @@ theorem affinePt_injective : Function.Injective (affinePt (B := B)) := by
   linear_combination -hrel
 
 /-- The standard affine chart of `projLine`, consisting of points whose chosen unimodular row has
-a unit first coordinate. It contains every affine point `affinePt x = (1 : x)` and excludes the
-point at infinity `(0 : 1)`. -/
+a unit first coordinate. It contains every affine point `affinePt x = (1 : x)`. -/
 def affineChart : Subfunctor projLine.{u} where
   obj _ := {q | IsUnit (unimodularRow q).fst}
   map f _ hq := (isUnit_unimodularRow_map_fst_iff f _).mpr (hq.map f.hom)
@@ -242,21 +243,24 @@ lemma mem_inftyChart_iff (q : projLine.obj B) :
     q ∈ inftyChart.obj B ↔ IsUnit (unimodularRow q).snd :=
   Iff.rfl
 
+/-- The row `(1, x)` is a unit multiple of `unimodularRow (affinePt x)`. -/
+theorem exists_unit_smul_unimodularRow_affinePt (x : B) :
+    ∃ ε : Bˣ, (1, x) = ε.val • unimodularRow (affinePt x) := by
+  simpa [affinePt] using exists_unit_smul_unimodularRow (B := B) (0, x)
+
 /-- Every affine point `affinePt x = (1 : x)` lies in `affineChart`. -/
 @[simp]
 theorem affinePt_mem_affineChart (x : B) : affinePt x ∈ affineChart.obj B := by
-  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow (B := B) (0, x)
-  have hfst : (1 : B) = ε.val * (unimodularRow (affinePt x)).fst := by
-    simpa [affinePt] using congrArg Prod.fst hε
+  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
+  have hfst : (1 : B) = ε.val * (unimodularRow (affinePt x)).fst := congrArg Prod.fst hε
   rw [mem_affineChart_iff, ← ε.isUnit_units_mul, ← hfst]
   exact isUnit_one
 
 /-- An affine point `affinePt x = (1 : x)` lies in `inftyChart` iff `x` is a unit. -/
 @[simp]
 theorem affinePt_mem_inftyChart_iff (x : B) : affinePt x ∈ inftyChart.obj B ↔ IsUnit x := by
-  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow (B := B) (0, x)
-  have hsnd : x = ε.val * (unimodularRow (affinePt x)).snd := by
-    simpa [affinePt] using congrArg Prod.snd hε
+  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
+  have hsnd : x = ε.val * (unimodularRow (affinePt x)).snd := congrArg Prod.snd hε
   rw [mem_inftyChart_iff, ← ε.isUnit_units_mul, ← hsnd]
 
 /-- For any ring-valued functor `g : C ⥤ CommRingCat.{u}`, any point `q ∈ (g ⋙ projLine).obj A`,
