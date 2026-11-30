@@ -59,6 +59,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
   norms.
 * `TauCeti.GlobalNumberFields.distribHaarChar_infiniteAdeleRing`, from the local characters
   `NumberField.InfinitePlace.distribHaarChar_completion`.
+* `TauCeti.GlobalNumberFields.distribHaarChar_adeleRing_eq_mul`: the Haar character of `𝔸_K`
+  is the product of those of `K_∞` and `𝔸_{K,f}`.
 * `TauCeti.GlobalNumberFields.distribHaarChar_adeleRing`: the idele norm is the Haar character of
   `𝔸_K`.
 * `TauCeti.GlobalNumberFields.map_adeleHaar_mul`,
@@ -227,12 +229,13 @@ instance isAddHaarMeasure_adeleHaar : (adeleHaar K).IsAddHaarMeasure :=
   inferInstanceAs <|
     ((infiniteAdeleHaar K).prod (finiteAdeleHaar K)).IsAddHaarMeasure
 
-/-- **The idele norm is the Haar character of the adeles.** Multiplication by an idele `x`
-scales additive Haar measure on `𝔸_K` by the idele norm `‖x‖`: `μ (x • s) = ‖x‖ * μ s` for
-regular additive Haar measures `μ`. -/
-@[simp]
-theorem distribHaarChar_adeleRing (x : IdeleGroup (𝓞 K) K) :
-    distribHaarChar (AdeleRing (𝓞 K) K) x = ideleNorm x := by
+/-- **The Haar character of the adeles factors through `𝔸_K = K_∞ × 𝔸_{K,f}`.** The Haar
+character of an idele on `𝔸_K` is the product of the Haar characters of its infinite part on
+`K_∞` and of its finite part on `𝔸_{K,f}`. -/
+theorem distribHaarChar_adeleRing_eq_mul (x : IdeleGroup (𝓞 K) K) :
+    distribHaarChar (AdeleRing (𝓞 K) K) x =
+      distribHaarChar (InfiniteAdeleRing K) (Units.map (RingHom.fst _ _).toMonoidHom x) *
+        distribHaarChar (FiniteAdeleRing (𝓞 K) K) (Units.map (RingHom.snd _ _).toMonoidHom x) := by
   let fi : IdeleGroup (𝓞 K) K →* (InfiniteAdeleRing K)ˣ :=
     Units.map (RingHom.fst _ _).toMonoidHom
   let ff : IdeleGroup (𝓞 K) K →* (FiniteAdeleRing (𝓞 K) K)ˣ :=
@@ -250,17 +253,24 @@ theorem distribHaarChar_adeleRing (x : IdeleGroup (𝓞 K) K) :
         distribHaarChar (FiniteAdeleRing (𝓞 K) K) x :=
     distribHaarChar_prod (A := InfiniteAdeleRing K) (B := FiniteAdeleRing (𝓞 K) K) x
   rw [h, distribHaarChar_compHom fi, distribHaarChar_compHom ff]
-  rw [distribHaarChar_infiniteAdeleRing, distribHaarChar_finiteAdeleRing]
+
+/-- **The idele norm is the Haar character of the adeles.** Multiplication by an idele `x`
+scales additive Haar measure on `𝔸_K` by the idele norm `‖x‖`: `μ (x • s) = ‖x‖ * μ s` for
+regular additive Haar measures `μ`. -/
+@[simp]
+theorem distribHaarChar_adeleRing (x : IdeleGroup (𝓞 K) K) :
+    distribHaarChar (AdeleRing (𝓞 K) K) x = ideleNorm x := by
+  rw [distribHaarChar_adeleRing_eq_mul, distribHaarChar_infiniteAdeleRing,
+    distribHaarChar_finiteAdeleRing]
   refine NNReal.eq ?_
   rw [coe_ideleNorm, NNReal.coe_mul, NNReal.coe_prod]
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
-    simp [fi, InfinitePlace.completionNormalizedAbsValue_apply,
-      InfinitePlace.coe_ideleInfiniteCoord]
+    simp [InfinitePlace.completionNormalizedAbsValue_apply, InfinitePlace.coe_ideleInfiniteCoord]
     rfl
   · refine ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective _).trans
       (finprod_congr fun v ↦ ?_)
-    simp [ff, HeightOneSpectrum.coe_ideleFiniteCoord]
+    simp [HeightOneSpectrum.coe_ideleFiniteCoord]
     rfl
 
 /-- **Pushforward of the adelic Haar measure.** Multiplication by an idele `x` pushes `adeleHaar`
