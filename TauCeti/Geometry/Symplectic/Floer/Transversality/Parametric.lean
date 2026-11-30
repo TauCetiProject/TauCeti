@@ -140,9 +140,10 @@ theorem floerVariationTerm_of_not_memLp {δK : ℝ × ℝ → V → ℝ} {w : �
 variable (ω) in
 /-- **The family Floer section.** For variations `δKᵢ` of `K_s`, indexed by a finite type `ι`, the
 map on `X × ℝ^ι` sending `(x, c)` to `-∑ cᵢ X_{δKᵢ}(w) + S_c(x)`, where `S_c` is the Floer section
-around `w` (`TauCeti.SymplecticForm.floerSection`) of the perturbation `K_s + ∑ cᵢ δKᵢ`. Its zeros
-at the parameter `c` are the weak solutions near the Floer cylinder `w` of the Floer equation of
-that perturbation (`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`). -/
+around `w` (`TauCeti.SymplecticForm.floerSection`) of the perturbation `K_s + ∑ cᵢ δKᵢ`. When `w`
+solves the Floer equation, the functions `-X_{δKᵢ}(w)` lie in `Lᵖ`, and the regularity hypotheses
+of `TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff` hold, its zeros at the parameter `c` are
+the weak solutions near `w` of the Floer equation of that perturbation. -/
 def floerFamilySection (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (J : ℝ × ℝ → V → V →L[ℝ] V)
     (Ks Kt : ℝ × ℝ → V → ℝ) (δK : ι → ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V)
     (xc : X × (ι → ℝ)) : Lp V p μ :=
