@@ -15,7 +15,7 @@ import TauCeti.Analysis.CStarAlgebra.Module.AdjointPair
 Within the `CStarMatrix` module split, choose `Map` for coefficients and reindexing, `Norm` for
 operator-norm estimates (`toCLM_mul`, `norm_mul_le`, `isAdjointPair_toCLM_conjTranspose`,
 `norm_conjTranspose`, `norm_self_mul_conjTranspose`, `norm_conjTranspose_mul_self`, `norm_reindexₐ`,
-`norm_reindexₗ`, `norm_single`) and entrywise continuity (`continuous_ofMatrix`,
+`norm_reindexₗ`, `norm_ofMatrix_single`) and entrywise continuity (`continuous_ofMatrix`,
 `continuous_ofMatrix_symm`, `continuous_iff`), and `Block` for block direct sums and amplification.
 
 ## References
@@ -75,14 +75,13 @@ theorem isAdjointPair_toCLM_conjTranspose (M : CStarMatrix m n A) :
     rw [← norm_conjTranspose_mul_self, conjTranspose_reindexₗ, reindexₗ_mul,
       reindexₗ_self_eq_reindexₐ, norm_reindexₐ, norm_conjTranspose_mul_self]
 /-- A matrix with a single entry `a` at `(i, j)` has operator norm `‖a‖`. -/
-@[simp] theorem norm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : A) :
+@[simp] theorem norm_ofMatrix_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : A) :
     ‖ofMatrix (Matrix.single i j a)‖ = ‖a‖ :=
   (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     have hmul : (ofMatrix (Matrix.single i j a)).conjTranspose * ofMatrix (Matrix.single i j a) =
-        singleNonUnitalStarAlgHom ℂ j (star a * a) := ofMatrix.symm.injective <| by simp only
-          [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, Equiv.symm_apply_apply,
-          Matrix.conjTranspose_single, Matrix.single_mul_single_same,
-          singleNonUnitalStarAlgHom_apply]
+        singleNonUnitalStarAlgHom ℂ j (star a * a) := by
+      rw [conjTranspose_ofMatrix_single, ofMatrix_single_mul_ofMatrix_single_same,
+        singleNonUnitalStarAlgHom_apply]
     rw [← norm_conjTranspose_mul_self, hmul, NonUnitalStarAlgHom.norm_map
       (singleNonUnitalStarAlgHom ℂ (A := A) j) (singleNonUnitalStarAlgHom_injective j) _,
       CStarRing.norm_star_mul_self, sq]
@@ -97,8 +96,10 @@ variable {m n X A : Type*} [TopologicalSpace X] [NonUnitalCStarAlgebra A]
   rw [ofMatrix_eq_ofMatrixL]; exact ofMatrixL.continuous
 /-- `CStarMatrix.ofMatrix.symm` is continuous. -/
 @[fun_prop] theorem continuous_ofMatrix_symm :
-    Continuous (ofMatrix.symm : CStarMatrix m n A → Matrix m n A) :=
-  (ofMatrixL (A := A) (m := m) (n := n)).symm.continuous
+    Continuous (ofMatrix.symm : CStarMatrix m n A → Matrix m n A) := by
+  rw [show (ofMatrix.symm : CStarMatrix m n A → Matrix m n A) = ofMatrixL.symm from
+    funext fun M => (ofMatrixL_symm_apply M).symm]
+  exact ofMatrixL.symm.continuous
 /-- A map into `CStarMatrix m n A` is continuous iff every entry function is continuous. -/
 theorem continuous_iff {f : X → CStarMatrix m n A} :
     Continuous f ↔ ∀ i j, Continuous fun x => f x i j :=

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Unitization
 public import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
+import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # Unitization descent for rectangular Murray–von Neumann equivalence
@@ -38,10 +39,16 @@ theorem _root_.IsStarProjection.murrayVonNeumannEquiv_of_conj_unitization
   let ι := Unitization.inrNonUnitalStarAlgHom R A
   let w : CStarMatrix n m (Unitization R A) := u * p.map ι
   let v : CStarMatrix n m A := ofMatrix fun i j => (w i j).snd
-  have hv_map : v.map ι = w := CStarMatrix.ext fun i j => Unitization.ext (by
-    simp only [map_apply, ι, Unitization.inrNonUnitalStarAlgHom_apply, Unitization.fst_inr]
-    dsimp only [w]; rw [mul_apply, ← Unitization.fstHom_apply, map_sum]
-    exact (Finset.sum_eq_zero fun k _ => by simp [ι, Unitization.fst_mul]).symm) rfl
+  have hw_fst : ∀ i j, (w i j).fst = 0 := by
+    have h0 : w.map (Unitization.fstHom R A) = 0 := by
+      rw [show w = u * p.map ι from rfl, CStarMatrix.map_mul]
+      have hp0 : (p.map ι).map (Unitization.fstHom R A) = 0 := by
+        ext i j; simp [ι, Unitization.fst_inr]
+      rw [hp0, CStarMatrix.mul_zero]
+    intro i j
+    simpa [Unitization.fstHom_apply] using congrFun (congrFun h0 i) j
+  have hv_map : v.map ι = w := CStarMatrix.ext fun i j =>
+    Unitization.inr_snd_of_fst_eq_zero (hw_fst i j)
   have hpι : IsStarProjection (p.map ι) := by rw [← mapₙₐ_eq_map]; exact hp.map (mapₙₐ ι)
   have hv : v.IsPartialIsometry := isPartialIsometry_iff.mpr <|
     CStarMatrix.map_injective (f := ⇑ι) Unitization.inr_injective <| by

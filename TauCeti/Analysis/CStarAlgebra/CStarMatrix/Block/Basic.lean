@@ -619,17 +619,22 @@ variable [DecidableEq k]
     (amplify k M).map f = amplify k (M.map f) := ofMatrix.symm.injective <| by
   simp only [ofMatrix_symm_map, ofMatrix_symm_amplify, Matrix.reindex_apply, ← Matrix.submatrix_map,
     Matrix.blockDiagonal_map _ f hf]
-@[simp] theorem amplify_zero [Zero A] : amplify k (0 : CStarMatrix m n A) = 0 := by ext; simp
+@[simp] theorem amplify_zero [Zero A] : amplify k (0 : CStarMatrix m n A) = 0 :=
+  ofMatrix.symm.injective <| congrArg (Matrix.reindex (.prodComm m k) (.prodComm n k))
+    (Matrix.blockDiagonal_zero (m := m) (n := n) (o := k) (α := A))
 @[simp] theorem amplify_one [DecidableEq n] [Zero A] [One A] :
     amplify k (1 : CStarMatrix n n A) = 1 := by
   ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩; simp [amplify_apply, one_apply, Prod.ext_iff, ite_and]
 @[simp] theorem amplify_add [AddZeroClass A] (M N : CStarMatrix m n A) :
-    amplify k M + amplify k N = amplify k (M + N) := by
-  ext i j; by_cases h : i.1 = j.1 <;> simp [h]
+    amplify k M + amplify k N = amplify k (M + N) := ofMatrix.symm.injective <|
+  congrArg (Matrix.reindex (.prodComm m k) (.prodComm n k))
+    (Matrix.blockDiagonal_add (fun _ : k => ofMatrix.symm M) (fun _ : k => ofMatrix.symm N)).symm
 @[simp] theorem amplify_sub [SubNegZeroMonoid A] (M N : CStarMatrix m n A) :
     amplify k M - amplify k N = amplify k (M - N) := by ext i j; by_cases h : i.1 = j.1 <;> simp [h]
 @[simp] theorem amplify_smul [Zero A] [SMulZeroClass R A] (r : R) (M : CStarMatrix m n A) :
-    r • amplify k M = amplify k (r • M) := by ext i j; by_cases h : i.1 = j.1 <;> simp [h]
+    r • amplify k M = amplify k (r • M) := ofMatrix.symm.injective <|
+  congrArg (Matrix.reindex (.prodComm m k) (.prodComm n k))
+    (Matrix.blockDiagonal_smul r (fun _ : k => ofMatrix.symm M)).symm
 @[simp] theorem amplify_mul [Fintype k] [Fintype m] [NonUnitalNonAssocSemiring A]
     (M : CStarMatrix l m A) (N : CStarMatrix m n A) :
     amplify k M * amplify k N = amplify k (M * N) := ofMatrix.symm.injective <| by

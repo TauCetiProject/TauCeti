@@ -16,9 +16,10 @@ import Mathlib.Tactic.NormNum
 Algebraic identities relating star projections (`IsStarProjection`) and unitaries (`unitary`):
 multiplication by elements whose square norm acts as the identity on a projection
 (`mul_star_self_mul`, `star_mul_self_mul_of_star_mul_self_mul_eq`,
-`star_mul_self_mul_of_star_mul_self_eq_one`, `star_mul_self_unitary_mul`), unitary
-conjugation (`IsStarProjection.conj_unitary`), and the reflection projection `2⁻¹ • (1 - u)` of a
-self-adjoint unitary (`Unitary.isStarProjection_half_one_sub`).
+`star_mul_self_mul_of_star_mul_self_eq_one`, `star_mul_self_unitary_mul`), projection
+conjugation (`IsStarProjection.conj_of_star_mul_self_mul_eq`, `IsStarProjection.conj_unitary`),
+and the reflection projection `2⁻¹ • (1 - u)` of a self-adjoint unitary
+(`Unitary.isStarProjection_half_one_sub`).
 -/
 
 public section
@@ -36,6 +37,16 @@ theorem IsStarProjection.star_mul_self_mul_of_star_mul_self_mul_eq (hp : IsStarP
     {u : R} (hu : star u * u * p = p) : star (u * p) * (u * p) = p := by
   rw [star_mul, hp.isSelfAdjoint.star_eq, mul_assoc, ← mul_assoc (star u), hu,
     hp.isIdempotentElem.eq]
+/-- If `star u * u` acts as the identity on the range of a star projection `p`, then
+`u * p * star u` is a star projection. -/
+theorem IsStarProjection.conj_of_star_mul_self_mul_eq (hp : IsStarProjection p)
+    {u : R} (hu : star u * u * p = p) : IsStarProjection (u * p * star u) where
+  isIdempotentElem := by
+    rw [IsIdempotentElem, mul_assoc (u * p) (star u) (u * p * star u),
+      ← mul_assoc (star u) (u * p) (star u), ← mul_assoc (star u) u p, hu,
+      ← mul_assoc (u * p) p (star u), mul_assoc u p p, hp.isIdempotentElem.eq]
+  isSelfAdjoint := by
+    simp [isSelfAdjoint_iff, star_mul, hp.isSelfAdjoint.star_eq, mul_assoc]
 end
 
 section
@@ -51,10 +62,7 @@ theorem IsStarProjection.star_mul_self_unitary_mul (hp : IsStarProjection p) (u 
 /-- Conjugating a star projection `p` by a unitary `u` produces a star projection. -/
 theorem IsStarProjection.conj_unitary (hp : IsStarProjection p) (u : unitary R) :
     IsStarProjection ((u : R) * p * star (u : R)) :=
-  ⟨by simp only [IsIdempotentElem, mul_assoc]
-      rw [← mul_assoc (star (u : R)) (u : R), Unitary.coe_star_mul_self, one_mul,
-        ← mul_assoc p, hp.isIdempotentElem.eq],
-   by simp [isSelfAdjoint_iff, star_mul, hp.isSelfAdjoint.star_eq, mul_assoc]⟩
+  hp.conj_of_star_mul_self_mul_eq (by rw [Unitary.coe_star_mul_self, one_mul])
 end
 
 /-- For a self-adjoint unitary `u` in a real star-algebra, `(2⁻¹ : ℝ) • (1 - u)` is a projection. -/

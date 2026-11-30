@@ -171,9 +171,8 @@ private theorem stabilizedNegProj_mul_fromRows_zero [NonUnitalRing A] [StarRing 
     [IsScalarTower ℝ A A] (hv : v.IsPartialIsometry) (hp : v.conjTranspose * v = p) :
     stabilizedNegProj v p q * fromRows p (0 : CStarMatrix n m A) = (2⁻¹ : ℝ) • fromRows p (-v) := by
   have hp_idem : p * p = p := (hp ▸ hv.isStarProjection_conjTranspose_mul_self).isIdempotentElem.eq
-  rw [stabilizedNegProj_def, CStarMatrix.smul_mul, fromBlocks_mul_fromRows, CStarMatrix.mul_zero,
-    _root_.add_zero, CStarMatrix.neg_mul, CStarMatrix.mul_zero, _root_.add_zero, hp_idem,
-    hv.mul_eq_self_of_conjTranspose_mul_self_eq hp]
+  rw [stabilizedNegProj_def, CStarMatrix.smul_mul, fromBlocks_mul_fromRows]
+  simp [hp_idem, hv.mul_eq_self_of_conjTranspose_mul_self_eq hp]
 section
 variable [NonUnitalSemiring A] [StarRing A] [Module ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [StarModule ℂ A] (hv : v.IsPartialIsometry) (hp : v.conjTranspose * v = p)
@@ -207,9 +206,10 @@ private theorem isPartialIsometry_stabilizedProjRotRows (t : ℝ) :
       Complex.star_def, Complex.conj_ofReal, Complex.conj_I, neg_neg, CStarMatrix.smul_mul_smul,
       hp_proj.isIdempotentElem.eq, hp, ← add_smul]
     simpa only [c, s, one_smul] using congrArg (fun z : ℂ => z • p) htrig
-  rw [isPartialIsometry_iff, mul_assoc_rectangular, hinit, stabilizedProjRotRows, fromRows_mul,
-    CStarMatrix.smul_mul, CStarMatrix.smul_mul, hp_proj.isIdempotentElem.eq,
-    hv.mul_eq_self_of_conjTranspose_mul_self_eq hp]
+  have hsupp : stabilizedProjRotRows v p t * p = stabilizedProjRotRows v p t := by
+    rw [stabilizedProjRotRows, fromRows_mul]
+    simp [hp_proj.isIdempotentElem.eq, hv.mul_eq_self_of_conjTranspose_mul_self_eq hp]
+  rw [isPartialIsometry_iff, mul_assoc_rectangular, hinit, hsupp]
 /-- Every point on `stabilizedProjRot v p q` is a star projection when `p = vᴴ * v` and
 `q = v * vᴴ` are the initial and final projections of a partial isometry `v`. -/
 theorem isStarProjection_stabilizedProjRot (hq : v * v.conjTranspose = q) (t : ℝ) :
@@ -251,8 +251,11 @@ private theorem expUnitary_smul_stabilizedNegProj_mul_fromRows (t : ℝ) :
     _ = fromRows p 0 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) •
           ((2⁻¹ : ℝ) • fromRows p (-v)) := by rw [CStarMatrix.add_mul, CStarMatrix.one_mul,
             CStarMatrix.smul_mul, hv.stabilizedNegProj_mul_fromRows_zero hp]
-    _ = fromRows ((1 + α) • p) ((-α) • v) := by rw [hcast, smul_smul, hα_mul, fromRows_smul,
-          smul_neg, ← neg_smul, fromRows_add, _root_.zero_add]; congr 1; rw [add_smul, one_smul]
+    _ = fromRows p 0 + α • fromRows p (-v) := by rw [hcast, smul_smul, hα_mul]
+    _ = fromRows ((1 + α) • p) ((-α) • v) := by
+        rw [fromRows_smul, fromRows_add]
+        exact fromRows_inj.mpr
+          ⟨by rw [add_smul, one_smul], by rw [_root_.zero_add, smul_neg, neg_smul]⟩
     _ = z • stabilizedProjRotRows v p t := by
         rw [h1α, hnα, stabilizedProjRotRows, fromRows_smul, smul_smul, smul_smul]
 /-- Over a star-ordered unital C⋆-algebra, `selfAdjoint.expUnitary` with generator
@@ -268,9 +271,15 @@ theorem expUnitary_conj_blockSum_eq_stabilizedProjRot (t : ℝ) :
   have hzz : z * star z = 1 := by
     rw [Complex.star_def, Complex.mul_conj, hz, Complex.normSq_add_mul_I]; simp
   have hp_proj : IsStarProjection p := hp ▸ hv.isStarProjection_conjTranspose_mul_self
-  rw [star_eq_conjTranspose, ← hp_proj.fromRows_zero_mul_conjTranspose_fromRows_zero,
-    ← mul_assoc_rectangular, mul_assoc_rectangular (_ * fromRows p 0), ← conjTranspose_mul,
-    hv.expUnitary_smul_stabilizedNegProj_mul_fromRows hp hq t, conjTranspose_smul,
+  let U : CStarMatrix (m ⊕ n) (m ⊕ n) A := (selfAdjoint.expUnitary ((t * Real.pi) •
+    ⟨stabilizedNegProj v p q, (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩) :
+    unitary _)
+  have hfact :
+      U * blockSum p 0 * star U = (U * fromRows p 0) * (U * fromRows p 0).conjTranspose := by
+    rw [star_eq_conjTranspose, ← hp_proj.fromRows_zero_mul_conjTranspose_fromRows_zero,
+      conjTranspose_mul]
+    simp only [mul_assoc_rectangular]
+  rw [hfact, hv.expUnitary_smul_stabilizedNegProj_mul_fromRows hp hq t, conjTranspose_smul,
     CStarMatrix.smul_mul_smul, hzz, one_smul, hv.stabilizedProjRotRows_mul_conjTranspose hp hq t]
 /-- Continuous path `t ↦ expUnitary ((t * π) • stabilizedNegProj v p q)` from `1` to
 `stabilizedConjUnitary` over a star-ordered unital C⋆-algebra (`selfAdjoint.expUnitaryPath`). -/

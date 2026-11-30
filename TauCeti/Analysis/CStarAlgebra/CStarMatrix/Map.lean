@@ -211,14 +211,16 @@ variable [Fintype n] [DecidableEq n] [Semiring R] [NonUnitalNonAssocSemiring A] 
 /-- Diagonal `(i, i)`-corner embedding `a ↦ single i i a` as a non-unital `⋆`-algebra morphism. -/
 def singleNonUnitalStarAlgHom (R : Type*) [Semiring R] [Module R A] (i : n) :
     A →⋆ₙₐ[R] CStarMatrix n n A where
-  toFun a := ofMatrix (Matrix.single i i a)
-  map_smul' _ _ := by simp [smul_of, Matrix.smul_single]
-  map_zero' := by rw [Matrix.single_zero, of_zero]
-  map_add' _ _ := by rw [of_add_of, Matrix.single_add]
-  map_mul' _ _ := ofMatrix.symm.injective (by simp)
-  map_star' _ := by rw [star_of, Matrix.conjTranspose_single]
+  toFun a := ofMatrix (Matrix.singleNonUnitalAlgHom R i a)
+  map_smul' c a := by simp only [_root_.map_smul, smul_of, MonoidHom.id_apply]
+  map_zero' := by rw [_root_.map_zero, of_zero]
+  map_add' a b := by rw [_root_.map_add, of_add_of]
+  map_mul' a b := by rw [_root_.map_mul, of_mul_of]
+  map_star' _ := by
+    simp only [Matrix.singleNonUnitalAlgHom_apply, star_of, Matrix.conjTranspose_single]
 @[simp low] theorem singleNonUnitalStarAlgHom_apply (i : n) (a : A) :
-    singleNonUnitalStarAlgHom R i a = ofMatrix (Matrix.single i i a) := (rfl)
+    singleNonUnitalStarAlgHom R i a = ofMatrix (Matrix.single i i a) :=
+  congrArg ofMatrix (Matrix.singleNonUnitalAlgHom_apply R i a)
 /-- The diagonal `(i, i)`-corner embedding `singleNonUnitalStarAlgHom` is injective. -/
 theorem singleNonUnitalStarAlgHom_injective (i : n) :
     Function.Injective (singleNonUnitalStarAlgHom R i : A → CStarMatrix n n A) := fun _ _ h => by

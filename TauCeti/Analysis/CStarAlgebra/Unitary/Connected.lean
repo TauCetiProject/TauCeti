@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Connected
 public import Mathlib.Topology.Algebra.Star.Unitary
-public import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.RCLike.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
 import Mathlib.Analysis.Normed.Module.Connected
@@ -27,9 +26,8 @@ III §7, Lemma 7.7, p. 203.
 
 Self-adjoint unitaries in a complete normed complex algebra with continuous conjugate-linear
 involution are joined to `1` via `selfAdjoint.expUnitaryPath` and
-`Unitary.joined_one_of_isSelfAdjoint`, provided by `TauCeti.Analysis.CStarAlgebra.Exponential` and
-re-exported here. Neither result asserts connectedness of the unitary group of a general
-C⋆-algebra.
+`Unitary.joined_one_of_isSelfAdjoint` in `TauCeti.Analysis.CStarAlgebra.Exponential`. Neither
+result asserts connectedness of the unitary group of a general C⋆-algebra.
 
 Separately, multiplying a unitary by a unimodular scalar other than `-1` stays in its path
 component (`Unitary.joined_smul`). Hence a unitary whose spectrum misses a point `z` of the unit

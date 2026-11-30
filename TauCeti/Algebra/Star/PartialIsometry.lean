@@ -150,25 +150,15 @@ theorem IsPartialIsometry.star_mul_eq_zero_iff [SemigroupWithZero R] [StarMul R]
       _ = star v * (v * star v * (w * star w)) * w := by simp only [mul_assoc]
       _ = 0 := by rw [h, mul_zero, zero_mul]
 
-section
-
-variable [Monoid R] [StarMul R]
-
-namespace IsPartialIsometry
-
 /-- An isometry, that is an element with `star u * u = 1`, is a partial isometry. -/
-theorem of_star_mul_self_eq_one {u : R} (h : star u * u = 1) :
-    IsPartialIsometry u := by
+theorem IsPartialIsometry.of_star_mul_self_eq_one [Monoid R] [Star R] {u : R}
+    (h : star u * u = 1) : IsPartialIsometry u := by
   rw [isPartialIsometry_iff, mul_assoc, h, mul_one]
 
 /-- A unitary element is a partial isometry. -/
-theorem of_mem_unitary {u : R} (hu : u ∈ unitary R) :
+theorem IsPartialIsometry.of_mem_unitary [Monoid R] [StarMul R] {u : R} (hu : u ∈ unitary R) :
     IsPartialIsometry u :=
   of_star_mul_self_eq_one (Unitary.star_mul_self_of_mem hu)
-
-end IsPartialIsometry
-
-end
 
 /-- A coisometry, that is an element with `u * star u = 1`, is a partial isometry. -/
 theorem IsPartialIsometry.of_mul_star_self_eq_one [MulOneClass R] [Star R] {u : R}

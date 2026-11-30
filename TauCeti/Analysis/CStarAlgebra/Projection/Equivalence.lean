@@ -43,79 +43,53 @@ variable [NonUnitalSemiring A] [StarRing A]
 /-- Two matrix projections are Murray–von Neumann equivalent when a rectangular matrix has
 them as its initial and final projections. The projection conditions are part of the relation. -/
 def MurrayVonNeumannEquiv (p : CStarMatrix m m A) (q : CStarMatrix n n A) : Prop :=
-  IsStarProjection p ∧ IsStarProjection q ∧
-    ∃ v : CStarMatrix n m A, v.conjTranspose * v = p ∧ v * v.conjTranspose = q
+  Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q)
 
 namespace MurrayVonNeumannEquiv
 
 /-- The initial matrix of a Murray–von Neumann equivalence is a projection. -/
 theorem isStarProjection_left (h : MurrayVonNeumannEquiv p q) : IsStarProjection p :=
-  h.1
+  isStarProjection_ofMatrix_symm_iff.mp
+    (Matrix.IsMurrayVonNeumannEquivalent.isStarProjection_left h)
 
 /-- The final matrix of a Murray–von Neumann equivalence is a projection. -/
 theorem isStarProjection_right (h : MurrayVonNeumannEquiv p q) : IsStarProjection q :=
-  h.2.1
+  isStarProjection_ofMatrix_symm_iff.mp
+    (Matrix.IsMurrayVonNeumannEquivalent.isStarProjection_right h)
 
 /-- Extract a rectangular implementing matrix. -/
 theorem exists_matrix (h : MurrayVonNeumannEquiv p q) :
     ∃ v : CStarMatrix n m A, v.conjTranspose * v = p ∧ v * v.conjTranspose = q :=
-  h.2.2
+  let ⟨v, hvp, hvq⟩ := h.exists_conjTranspose_mul_self_eq
+  ⟨ofMatrix v, ofMatrix.symm.injective (by simp [hvp]), ofMatrix.symm.injective (by simp [hvq])⟩
 
 /-- Every matrix projection is Murray–von Neumann equivalent to itself. -/
 protected theorem refl (hp : IsStarProjection p) : MurrayVonNeumannEquiv p p :=
-  ⟨hp, hp, p, by simpa only [← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq] using
-    hp.isIdempotentElem.eq, by simpa only [← star_eq_conjTranspose,
-      hp.isSelfAdjoint.star_eq] using hp.isIdempotentElem.eq⟩
+  Matrix.IsMurrayVonNeumannEquivalent.refl (isStarProjection_ofMatrix_symm_iff.mpr hp)
 
 /-- Rectangular Murray–von Neumann equivalence is symmetric. -/
-protected theorem symm (h : MurrayVonNeumannEquiv p q) : MurrayVonNeumannEquiv q p := by
-  obtain ⟨hp, hq, v, hv, hv'⟩ := h
-  exact ⟨hq, hp, v.conjTranspose, by simpa using hv', by simpa using hv⟩
+protected theorem symm (h : MurrayVonNeumannEquiv p q) : MurrayVonNeumannEquiv q p :=
+  Matrix.IsMurrayVonNeumannEquivalent.symm h
 
 /-- Zero projections of any two finite sizes are equivalent. -/
 protected theorem zero : MurrayVonNeumannEquiv (0 : CStarMatrix m m A)
-    (0 : CStarMatrix n n A) :=
-  ⟨.zero _, .zero _, 0, by simp, by simp⟩
+    (0 : CStarMatrix n n A) := by
+  simp [MurrayVonNeumannEquiv]
 
 /-- A Murray–von Neumann equivalence is implemented by a matrix supported on its initial
 projection. -/
 theorem exists_matrix_mul_eq_self (h : MurrayVonNeumannEquiv p q) :
     ∃ v : CStarMatrix n m A,
       v.conjTranspose * v = p ∧ v * v.conjTranspose = q ∧ v * p = v := by
-  obtain ⟨hp, hq, v, hv, hv'⟩ := h
-  have hpp : p * p = p := hp.isIdempotentElem.eq
-  have hpc : p.conjTranspose = p := by rw [← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq]
-  refine ⟨v * p, ?_, ?_, by rw [mul_assoc_rectangular, hpp]⟩
-  · calc
-      _ = p * (v.conjTranspose * v) * p := by
-        simp only [conjTranspose_mul, hpc, mul_assoc_rectangular]
-      _ = p := by rw [hv, hpp, hpp]
-  · calc
-      _ = v * (p * p) * v.conjTranspose := by
-        simp only [conjTranspose_mul, hpc, mul_assoc_rectangular]
-      _ = (v * v.conjTranspose) * (v * v.conjTranspose) := by
-        rw [hpp, ← hv]
-        simp only [mul_assoc_rectangular]
-      _ = q := by rw [hv', hq.isIdempotentElem.eq]
+  obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+  exact ⟨ofMatrix v, ofMatrix.symm.injective (by simp [hvp]),
+    ofMatrix.symm.injective (by simp [hvq]),
+    ofMatrix.symm.injective (by simp [← hvp, ← Matrix.mul_assoc, hv])⟩
 
 /-- Rectangular Murray–von Neumann equivalence is transitive. -/
 protected theorem trans (h : MurrayVonNeumannEquiv p q) (h' : MurrayVonNeumannEquiv q r) :
-    MurrayVonNeumannEquiv p r := by
-  obtain ⟨v, hv, hv', hvp⟩ := h.exists_matrix_mul_eq_self
-  obtain ⟨w, hw, hw', hwq⟩ := h'.exists_matrix_mul_eq_self
-  have hqv : q * v = v := by
-    rw [← hv', mul_assoc_rectangular, hv, hvp]
-  refine ⟨h.isStarProjection_left, h'.isStarProjection_right, w * v, ?_, ?_⟩
-  · calc
-      _ = v.conjTranspose * (w.conjTranspose * w) * v := by
-        simp only [conjTranspose_mul, mul_assoc_rectangular]
-      _ = v.conjTranspose * v := by rw [hw, mul_assoc_rectangular, hqv]
-      _ = p := hv
-  · calc
-      _ = w * (v * v.conjTranspose) * w.conjTranspose := by
-        simp only [conjTranspose_mul, mul_assoc_rectangular]
-      _ = w * w.conjTranspose := by rw [hv', hwq]
-      _ = r := hw'
+    MurrayVonNeumannEquiv p r :=
+  Matrix.IsMurrayVonNeumannEquivalent.trans h h'
 
 end MurrayVonNeumannEquiv
 
@@ -123,32 +97,29 @@ end MurrayVonNeumannEquiv
 theorem murrayVonNeumannEquiv_iff (hp : IsStarProjection p) (hq : IsStarProjection q) :
     MurrayVonNeumannEquiv p q ↔
       ∃ v : CStarMatrix n m A, v.conjTranspose * v = p ∧ v * v.conjTranspose = q :=
-  ⟨MurrayVonNeumannEquiv.exists_matrix, fun h => ⟨hp, hq, h⟩⟩
+  ⟨MurrayVonNeumannEquiv.exists_matrix, fun ⟨v, hvp, hvq⟩ =>
+    ⟨isStarProjection_ofMatrix_symm_iff.mpr hp, isStarProjection_ofMatrix_symm_iff.mpr hq,
+      ofMatrix.symm v, by simp [← ofMatrix_symm_conjTranspose, ← ofMatrix_symm_mul, hvp],
+      by simp [← ofMatrix_symm_conjTranspose, ← ofMatrix_symm_mul, hvq]⟩⟩
 
 /-- Reflexivity characterizes the matrices on which the relation is defined. -/
 @[simp]
 theorem murrayVonNeumannEquiv_self_iff : MurrayVonNeumannEquiv p p ↔ IsStarProjection p :=
-  ⟨MurrayVonNeumannEquiv.isStarProjection_left, MurrayVonNeumannEquiv.refl⟩
+  Matrix.isMurrayVonNeumannEquivalent_self_iff.trans isStarProjection_ofMatrix_symm_iff
 
 /-- Only the zero projection is equivalent to a zero projection, in any matrix size. -/
 @[simp]
 theorem murrayVonNeumannEquiv_zero_iff :
-    MurrayVonNeumannEquiv p (0 : CStarMatrix n n A) ↔ p = 0 := by
-  refine ⟨?_, fun h => h ▸ .zero⟩
-  rintro ⟨hp, _, v, hv, hv'⟩
-  calc
-    p = p * p := hp.isIdempotentElem.eq.symm
-    _ = v.conjTranspose * (v * v.conjTranspose) * v := by
-      rw [← hv]
-      simp only [mul_assoc_rectangular]
-    _ = 0 := by rw [hv', CStarMatrix.mul_zero, CStarMatrix.zero_mul]
+    MurrayVonNeumannEquiv p (0 : CStarMatrix n n A) ↔ p = 0 :=
+  (Matrix.isMurrayVonNeumannEquivalent_zero_right_iff (p := ofMatrix.symm p) (n := n)).trans
+    (by rw [← ofMatrix_symm_zero, ofMatrix.symm.injective.eq_iff])
 
 /-- Only zero is equivalent to the zero projection on the initial side. -/
 @[simp]
 theorem zero_murrayVonNeumannEquiv_iff :
     MurrayVonNeumannEquiv (0 : CStarMatrix n n A) p ↔ p = 0 :=
-  ⟨fun h => murrayVonNeumannEquiv_zero_iff.mp h.symm,
-    fun h => h ▸ MurrayVonNeumannEquiv.zero⟩
+  (Matrix.isMurrayVonNeumannEquivalent_zero_left_iff (m := n) (q := ofMatrix.symm p)).trans
+    (by rw [← ofMatrix_symm_zero, ofMatrix.symm.injective.eq_iff])
 
 end Algebraic
 
@@ -159,17 +130,8 @@ underlying matrices via `ofMatrix.symm`. -/
 theorem murrayVonNeumannEquiv_iff_matrix [NonUnitalSemiring A] [StarRing A]
     {p : CStarMatrix m m A} {q : CStarMatrix n n A} :
     p.MurrayVonNeumannEquiv q ↔
-      Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q) := by
-  rw [Matrix.isMurrayVonNeumannEquivalent_iff]
-  refine ⟨fun h => let ⟨v, hvp, hvq⟩ := h.exists_matrix
-    ⟨isStarProjection_ofMatrix_symm_iff.mpr h.isStarProjection_left,
-     isStarProjection_ofMatrix_symm_iff.mpr h.isStarProjection_right, ofMatrix.symm v,
-     by rw [← ofMatrix_symm_conjTranspose, ← ofMatrix_symm_mul, hvp],
-     by rw [← ofMatrix_symm_conjTranspose, ← ofMatrix_symm_mul, hvq]⟩,
-    fun ⟨hp, hq, v, hvp, hvq⟩ => (murrayVonNeumannEquiv_iff
-      (isStarProjection_ofMatrix_symm_iff.mp hp) (isStarProjection_ofMatrix_symm_iff.mp hq)).mpr
-        ⟨ofMatrix v, ofMatrix.symm.injective (by simp [hvp]),
-          ofMatrix.symm.injective (by simp [hvq])⟩⟩
+      Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q) :=
+  Iff.rfl
 /-- Murray–von Neumann equivalence of C⋆-matrix projections is symmetric. -/
 theorem murrayVonNeumannEquiv_comm [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A}
     {q : CStarMatrix n n A} : p.MurrayVonNeumannEquiv q ↔ q.MurrayVonNeumannEquiv p :=
@@ -186,8 +148,9 @@ theorem IsPartialIsometry.murrayVonNeumannEquiv {v : CStarMatrix n m A} (hv : v.
 theorem MurrayVonNeumannEquiv.exists_isPartialIsometry (h : p.MurrayVonNeumannEquiv q) :
     ∃ v : CStarMatrix n m A, v.IsPartialIsometry ∧ v.conjTranspose * v = p ∧
       v * v.conjTranspose = q :=
-  let ⟨v, hvp, hvq, hvp_eq⟩ := h.exists_matrix_mul_eq_self
-  ⟨v, isPartialIsometry_iff.mpr <| by rw [mul_assoc_rectangular, hvp, hvp_eq], hvp, hvq⟩
+  let ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+  ⟨ofMatrix v, isPartialIsometry_iff.mpr <| ofMatrix.symm.injective (by simpa using hv),
+    ofMatrix.symm.injective (by simp [hvp]), ofMatrix.symm.injective (by simp [hvq])⟩
 /-- Rectangular `MurrayVonNeumannEquiv` holds iff witnessed by a rectangular partial isometry. -/
 theorem murrayVonNeumannEquiv_iff_exists_isPartialIsometry :
     p.MurrayVonNeumannEquiv q ↔ ∃ v : CStarMatrix n m A, v.IsPartialIsometry ∧
