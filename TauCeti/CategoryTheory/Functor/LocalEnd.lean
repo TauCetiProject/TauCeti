@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
@@ -32,17 +33,6 @@ restricts to the full subcategories of such objects
 -/
 
 public section
-
-namespace TauCeti
-
-open CategoryTheory CategoryTheory.Limits
-
-/-- An object with more than one endomorphism is nonzero. -/
-theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
-    ¬ IsZero X :=
-  fun hX ↦ not_subsingleton (End X) ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
-
-end TauCeti
 
 namespace CategoryTheory.Functor
 
