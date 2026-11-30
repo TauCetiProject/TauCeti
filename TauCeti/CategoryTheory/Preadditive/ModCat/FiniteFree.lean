@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Small
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
@@ -19,7 +20,7 @@ category itself.
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Opposite
 
@@ -51,6 +52,18 @@ theorem isFiniteFree_def {F : ModCat.{v} C} :
   · rintro ⟨n, Y, ⟨e⟩⟩
     exact ⟨n, Y, ⟨(ι C).mapIso e ≪≫ (yonedaCoproductIso Y).symm⟩⟩
 
+/-- Finite free modules are represented up to isomorphism by finite families in a small
+model of the source category. -/
+instance [EssentiallySmall.{w} C] :
+    ObjectProperty.EssentiallySmall.{w} (isFiniteFree C) := by
+  let e := equivSmallModel.{w} C
+  let P := ObjectProperty.ofObj fun X : Σ n : ℕ, Fin n → SmallModel.{w} C ↦
+    ∐ fun j ↦ (yoneda C).obj (e.inverse.obj (X.2 j))
+  refine ⟨P, inferInstance, fun F hF ↦ ?_⟩
+  obtain ⟨n, X, ⟨hX⟩⟩ := isFiniteFree_def.mp hF
+  refine ⟨_, ⟨⟨n, e.functor.obj ∘ X⟩⟩, ⟨hX ≪≫ ?_⟩⟩
+  exact Sigma.mapIso fun j ↦ (yoneda C).mapIso (e.unitIso.app (X j))
+
 /-- Finite free modules are equivalently the finite biproducts of representable modules,
 up to isomorphism. -/
 theorem isFiniteFree_iff_exists_iso_biproduct {F : ModCat.{v} C} :
@@ -79,6 +92,13 @@ theorem isFiniteFree_biproduct_yoneda {n : ℕ} (Y : Fin n → C) :
 /-- A representable module is finite free. -/
 theorem isFiniteFree_yoneda_obj (X : C) : isFiniteFree C ((yoneda C).obj X) :=
   isFiniteSumOfRepresentables_preadditiveYoneda_obj X
+
+/-- The binary biproduct of two finite free modules is finite free. -/
+theorem isFiniteFree_biprod {U V : ModCat.{v} C}
+    (hU : isFiniteFree C U) (hV : isFiniteFree C V) : isFiniteFree C (U ⊞ V) := by
+  simp only [isFiniteFree] at hU hV ⊢
+  have := preservesBinaryBiproducts_of_preservesBinaryProducts (ι C)
+  simpa only [ObjectProperty.ι_obj] using (hU.biprod hV).of_iso ((ι C).mapBiprod U V).symm
 
 /-- A finite free module is projective. -/
 theorem projective_of_isFiniteFree {P : ModCat.{v} C} (hP : isFiniteFree C P) :
