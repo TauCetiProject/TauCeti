@@ -22,7 +22,7 @@ local Weil group of `K` lying in `G_L`, and the embedding restricts to the **Wei
 
 `TauCeti.ClassFieldTheory.weilTransfer K L ι : W_L →* W_K`,
 
-a continuous injection with open image of index `[L : K]`, along which the degree is multiplied by
+an open embedding with image of index `[L : K]`, along which the degree is multiplied by
 the residue degree: `deg_K (weilTransfer w) = f · deg_L w`. The degrees agree only when `L/K` is
 totally ramified.
 
@@ -50,6 +50,8 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
   `TauCeti.ClassFieldTheory.isOpen_range_weilTransfer`,
   `TauCeti.ClassFieldTheory.index_range_weilTransfer`: its image is the part of `W_K` lying in
   `G_L`, an open subgroup of index `[L : K]`.
+* `TauCeti.ClassFieldTheory.isOpenEmbedding_weilTransfer`: the Weil transfer is an open
+  embedding for the Weil topologies.
 * `TauCeti.ClassFieldTheory.surjective_weilRestrict`,
   `TauCeti.ClassFieldTheory.range_weilTransfer_eq_ker_weilRestrict`: for `L/K` normal, the
   restriction `W_K → Gal(L/K)` is surjective with kernel the image of the Weil transfer.
@@ -63,6 +65,8 @@ transfer: `1 → W_L → W_K → Gal(L/K) → 1` is exact.
 public section
 
 noncomputable section
+
+open Topology
 
 namespace TauCeti.ClassFieldTheory
 
@@ -151,6 +155,34 @@ theorem continuous_weilTransfer : Continuous (weilTransfer K L ι) := by
   exact ((continuous_absoluteGaloisGroupExtend K L ι).comp (continuous_weilToAbsolute L)).prodMk
     ((continuous_weilDegree L).pow _)
 
+/-- **The Weil transfer is a topological embedding** for the Weil topologies: under
+`w ↦ (w, deg w)` it becomes the product of the embedding `G_L → G_K`, a continuous injection of
+compact Hausdorff groups, with multiplication by the residue degree on the discrete `ℤ`. -/
+theorem isEmbedding_weilTransfer : IsEmbedding (weilTransfer K L ι) := by
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
+  have hext : IsEmbedding (absoluteGaloisGroupExtend K L ι) :=
+    ((continuous_absoluteGaloisGroupExtend K L ι).isClosedEmbedding
+      (injective_absoluteGaloisGroupExtend K L ι)).isEmbedding
+  have hinj : Function.Injective fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L := fun a b h ↦ by
+    have := congrArg Multiplicative.toAdd h
+    simp only [toAdd_pow, nsmul_eq_mul] at this
+    exact Multiplicative.toAdd.injective
+      (mul_left_cancel₀ (by exact_mod_cast (inertiaDegree_pos (K := K) (L := L)).ne') this)
+  have hpow : IsEmbedding fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L := by
+    refine .mk' _ hinj fun x ↦ ?_
+    rw [nhds_discrete, Filter.comap_pure, ← Filter.principal_singleton]
+    congr 1
+    ext y
+    exact hinj.eq_iff
+  refine .of_comp (continuous_weilTransfer K L ι)
+    (isEmbedding_weilToAbsolute_prod_weilDegree K).continuous ?_
+  have h : (weilToAbsolute K).prod (weilDegree K) ∘ weilTransfer K L ι =
+      Prod.map (absoluteGaloisGroupExtend K L ι) (fun n ↦ n ^ inertiaDegree K L) ∘
+        (weilToAbsolute L).prod (weilDegree L) :=
+    funext fun w ↦ Prod.ext (weilToAbsolute_weilTransfer ι w) (weilDegree_weilTransfer ι w)
+  rw [h]
+  exact (hext.prodMap hpow).comp (isEmbedding_weilToAbsolute_prod_weilDegree L)
+
 variable [FiniteDimensional K L] in
 /-- **The image of the Weil transfer** consists of the elements of `W_K` lying in `G_L`. -/
 theorem range_weilTransfer :
@@ -173,6 +205,14 @@ theorem isOpen_range_weilTransfer :
   rw [range_weilTransfer]
   exact (isOpen_range_absoluteGaloisGroupExtend K L ι).preimage (continuous_weilToAbsolute K)
 
+/-- **The Weil transfer is an open embedding**: an embedding with open image. -/
+theorem isOpenEmbedding_weilTransfer : IsOpenEmbedding (weilTransfer K L ι) :=
+  ⟨isEmbedding_weilTransfer K L ι, isOpen_range_weilTransfer K L ι⟩
+
+/-- **The Weil transfer is an open map.** -/
+theorem isOpenMap_weilTransfer : IsOpenMap (weilTransfer K L ι) :=
+  (isOpenEmbedding_weilTransfer K L ι).isOpenMap
+
 /-- **The image of the Weil transfer has index `[L : K]`** in `W_K`, as the image of `G_L` has in
 `G_K`, since `W_K` is dense in `G_K`. -/
 theorem index_range_weilTransfer :
@@ -182,6 +222,11 @@ theorem index_range_weilTransfer :
     Subgroup.index_comap_of_denseRange (denseRange_weilToAbsolute K)
       (isOpen_range_absoluteGaloisGroupExtend K L ι),
     index_range_absoluteGaloisGroupExtend]
+
+/-- The image of the Weil transfer has finite index `[L : K]` in `W_K`. -/
+instance finiteIndex_range_weilTransfer : (weilTransfer K L ι).range.FiniteIndex :=
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
+  ⟨by rw [index_range_weilTransfer]; exact Module.finrank_pos.ne'⟩
 
 end Transfer
 
