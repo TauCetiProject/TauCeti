@@ -190,12 +190,17 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
+/-- A section of a separated morphism is a closed immersion. -/
+theorem Scheme.Hom.isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [IsSeparated f]
+    (hs : s ≫ f = 𝟙 S) : IsClosedImmersion s :=
+  have : IsClosedImmersion (s ≫ f) := hs ▸ inferInstance
+  .of_comp s f
+
 /-- A section of a separated morphism with dense range is surjective: it is a closed immersion,
 so its range is closed as well as dense. -/
 theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
     [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : Surjective s := by
-  have : IsClosedImmersion (s ≫ r) := hsr ▸ inferInstance
-  have : IsClosedImmersion s := IsClosedImmersion.of_comp s r
+  have := s.isClosedImmersion_of_comp_eq_id hsr
   exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
 
 /-- If `f ≫ g` and `g` are affine, then so is `f`, because affine morphisms are separated. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
-# Open immersions: ranges under base change and stalks
+# Open immersions: ranges, stalks, and sections
 
 In a cartesian square of schemes, the preimage of an open immersion's range is the
 range of the base-changed immersion.
@@ -23,6 +23,10 @@ exactly when it restricts to zero on the image `j ''ᵁ (j ⁻¹ᵁ W)`
 
 An open immersion out of an empty scheme has empty range
 (`AlgebraicGeometry.Scheme.Hom.opensRange_eq_bot_of_isEmpty`).
+
+Composing an open immersion with a further morphism gives an isomorphism exactly when the
+inclusion of its image gives an isomorphism with the same morphism
+(`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 -/
 
 public section
@@ -63,5 +67,11 @@ lemma Hom.opensRange_eq_bot_of_isEmpty {U X : Scheme.{u}} [IsEmpty U] (j : U ⟶
     [IsOpenImmersion j] : j.opensRange = ⊥ := by
   ext
   simp [Scheme.Hom.coe_opensRange]
+
+/-- Composing with the inclusion of an open immersion's image gives an isomorphism exactly
+when composing with the open immersion does. -/
+theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
+    [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
+  rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
 end AlgebraicGeometry.Scheme
