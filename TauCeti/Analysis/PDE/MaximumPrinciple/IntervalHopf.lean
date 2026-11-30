@@ -590,12 +590,8 @@ private theorem IsIntervalWeakSupersolution.integrable_mul_gradient_mul (hx : x�
 private theorem abs_mul_add_mul_le {m M d e E c f w₁ w₂ : ℝ} (hm : 0 ≤ m) (hmM : m ≤ M)
     (he : |e| ≤ E) (hf : |f| ≤ |c|) :
     |m * ((d - e) * w₁ + (c - f) * w₂)| ≤ M * ((|d| + E) * |w₁| + 2 * |c * w₂|) := by
-  have h₁ : |d - e| ≤ |d| + E := by
-    rw [sub_eq_add_neg]
-    exact (abs_add_le _ _).trans (by rw [abs_neg]; linarith)
-  have h₂ : |c - f| ≤ 2 * |c| := by
-    rw [sub_eq_add_neg]
-    exact (abs_add_le _ _).trans (by rw [abs_neg]; linarith)
+  have h₁ : |d - e| ≤ |d| + E := (abs_sub d e).trans (by linarith)
+  have h₂ : |c - f| ≤ 2 * |c| := (abs_sub c f).trans (by linarith)
   rw [abs_mul, abs_of_nonneg hm, abs_mul c]
   refine mul_le_mul hmM ?_ (abs_nonneg _) (hm.trans hmM)
   calc |(d - e) * w₁ + (c - f) * w₂| ≤ |d - e| * |w₁| + |c - f| * |w₂| := by
