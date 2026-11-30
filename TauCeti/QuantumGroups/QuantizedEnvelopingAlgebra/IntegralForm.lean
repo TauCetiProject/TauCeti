@@ -27,9 +27,9 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.laurentParameter K`: the image of `v` in `K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormGenerators D K`: the generating set.
-* `TauCeti.QuantizedEnvelopingAlgebra.integralForm D K`: the `A`-subalgebra `U_A` it generates.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralForm D K`: the `A`-subalgebra `U_A` it generates,
+  with the induction principle `integralForm_induction`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormCounit D K`: the counit `U_A →ₐ[A] A`, when
   `A → K` is injective.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormSubmodule`: a generator-stable `A`-lattice as a
@@ -62,36 +62,6 @@ open Finset LaurentPolynomial
 namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
-
-section Parameter
-
-variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-/-- The image `v ∈ K` of the variable `T` of `ℤ[v, v⁻¹] = ℤ[T;T⁻¹]`. -/
-noncomputable def laurentParameter : K := algebraMap ℤ[T;T⁻¹] K (T 1)
-
-theorem laurentParameter_def : laurentParameter K = algebraMap ℤ[T;T⁻¹] K (T 1) := (rfl)
-
-@[simp] theorem algebraMap_T (n : ℤ) : algebraMap ℤ[T;T⁻¹] K (T n) = laurentParameter K ^ n := by
-  have h := congrArg Units.val (map_zpow (Units.map (algebraMap ℤ[T;T⁻¹] K : ℤ[T;T⁻¹] →* K))
-    (LaurentPolynomial.genericUnit ℤ) n)
-  rw [laurentParameter_def, ← LaurentPolynomial.genericUnit_zpow_val,
-    ← LaurentPolynomial.genericUnit_val]
-  exact h.trans (Units.val_zpow_eq_zpow_val _ _)
-
-theorem laurentParameter_ne_zero : laurentParameter K ≠ 0 := by
-  refine left_ne_zero_of_mul_eq_one (b := algebraMap ℤ[T;T⁻¹] K (T (-1))) ?_
-  rw [laurentParameter_def, ← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
-
-/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is not a root of unity. -/
-theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
-    IsGenericQuantumParameter (laurentParameter K) := by
-  refine isGenericQuantumParameter_iff.mpr ⟨laurentParameter_ne_zero K, fun n hn h => ?_⟩
-  rw [← zpow_natCast, ← algebraMap_T, ← map_one (algebraMap ℤ[T;T⁻¹] K), ← T_zero] at h
-  exact T_sub_T_ne_zero (R := ℤ) (by omega)
-    (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
-
-end Parameter
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
@@ -144,18 +114,44 @@ theorem subset_integralForm : integralFormGenerators D K ⊆ integralForm D K :=
 
 variable {D K}
 
+/-- Induction on `U_A`: a predicate holding on the five generator families and on the scalars,
+and closed under addition and multiplication, holds on every element of `U_A`. -/
+@[elab_as_elim]
+theorem integralForm_induction {P : QuantizedEnvelopingAlgebra D (laurentParameter K) → Prop}
+    (e : ∀ i m, P (quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
+      (QuantizedEnvelopingAlgebra.e D (laurentParameter K) i) m))
+    (f : ∀ i m, P (quantumDividedPower (laurentParameter K ^ D.symmetrizer i)
+      (QuantizedEnvelopingAlgebra.f D (laurentParameter K) i) m))
+    (k : ∀ y, P (QuantizedEnvelopingAlgebra.k D (laurentParameter K) y))
+    (simple : ∀ i m, P (simpleToralBinomial D (laurentParameter K) i m))
+    (toral : ∀ y c m, P (toralBinomial D (laurentParameter K) (laurentParameter K) y c m))
+    (scalar : ∀ a : ℤ[T;T⁻¹],
+      P (algebraMap ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) a))
+    (add : ∀ x y, P x → P y → P (x + y)) (mul : ∀ x y, P x → P y → P (x * y))
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) : P x := by
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx =>
+    rcases hx with (((⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨y, rfl⟩) | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩
+    exacts [e i m, f i m, k y, simple i m, toral y c m]
+  | algebraMap a => exact scalar a
+  | add x y _ _ hx hy => exact add x y hx hy
+  | mul x y _ _ hx hy => exact mul x y hx hy
+
 /-! ### Membership of the generators -/
 
+/-- `Eᵢ^(m)` in `vᵢ = v^(dᵢ)` lies in `U_A`. -/
 theorem quantumDividedPower_e_mem_integralForm (i : ι) (m : ℕ) :
     quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i) m ∈
       integralForm D K :=
   ((integralFormGenerators_subset_iff D K).mp (subset_integralForm D K)).1 i m
 
+/-- `Fᵢ^(m)` in `vᵢ = v^(dᵢ)` lies in `U_A`. -/
 theorem quantumDividedPower_f_mem_integralForm (i : ι) (m : ℕ) :
     quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D (laurentParameter K) i) m ∈
       integralForm D K :=
   ((integralFormGenerators_subset_iff D K).mp (subset_integralForm D K)).2.1 i m
 
+/-- Every toral generator `K_y`, `y ∈ Y`, lies in `U_A`. -/
 theorem k_mem_integralForm (y : Y) : k D (laurentParameter K) y ∈ integralForm D K :=
   ((integralFormGenerators_subset_iff D K).mp (subset_integralForm D K)).2.2.1 y
 
@@ -166,10 +162,12 @@ theorem simpleKInv_mem_integralForm (i : ι) :
     simpleKInv D (laurentParameter K) i ∈ integralForm D K := by
   rw [simpleKInv_def]; exact k_mem_integralForm _
 
+/-- The simple-coroot binomial `[Kᵢ; 0 choose m]` in `vᵢ` lies in `U_A`. -/
 theorem simpleToralBinomial_mem_integralForm (i : ι) (m : ℕ) :
     simpleToralBinomial D (laurentParameter K) i m ∈ integralForm D K :=
   ((integralFormGenerators_subset_iff D K).mp (subset_integralForm D K)).2.2.2.1 i m
 
+/-- The full-lattice binomial `[K_y; c choose m]` in `v` lies in `U_A`. -/
 theorem toralBinomial_mem_integralForm (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K) y c m ∈ integralForm D K :=
   ((integralFormGenerators_subset_iff D K).mp (subset_integralForm D K)).2.2.2.2 y c m
@@ -191,15 +189,14 @@ theorem pow_zpow_smul_mem_integralForm (d : ℕ) (n : ℤ)
   rw [← zpow_natCast, ← zpow_mul]
   exact zpow_smul_mem_integralForm _ hx
 
-/-- `Eᵢ ∈ U_A`, as `Eᵢ = Eᵢ^(1)` when `vᵢ ≠ vᵢ⁻¹`; this holds when `ℤ[v, v⁻¹] → K` is
-injective (`isGenericQuantumParameter_laurentParameter`). -/
+/-- `Eᵢ` lies in `U_A` when `vᵢ ≠ vᵢ⁻¹`. -/
 theorem e_mem_integralForm {i : ι}
     (hi : laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ ≠ 0) :
     e D (laurentParameter K) i ∈ integralForm D K := by
   simpa [quantumDividedPower_one hi] using
     quantumDividedPower_e_mem_integralForm (D := D) (K := K) i 1
 
-/-- `Fᵢ ∈ U_A`, as `Fᵢ = Fᵢ^(1)` when `vᵢ ≠ vᵢ⁻¹`. -/
+/-- `Fᵢ` lies in `U_A` when `vᵢ ≠ vᵢ⁻¹`. -/
 theorem f_mem_integralForm {i : ι}
     (hi : laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ ≠ 0) :
     f D (laurentParameter K) i ∈ integralForm D K := by
@@ -208,8 +205,7 @@ theorem f_mem_integralForm {i : ι}
 
 /-! ### Shifted and inverted simple-coroot binomials -/
 
-/-- `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every `c ≥ 0`, by the shift formula
-`toralBinomial_add_one`. -/
+/-- `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every `c ≥ 0`. -/
 theorem toralBinomial_simpleTorus_mem_integralForm (i : ι) (c m : ℕ) :
     toralBinomial D (laurentParameter K) (laurentParameter K ^ D.symmetrizer i) (D.simpleTorus i)
       c m ∈ integralForm D K := by
@@ -254,59 +250,55 @@ theorem smul_mem_integralForm_of_algebraMap_eq (a : ℤ[T;T⁻¹]) {c : K}
 theorem antipodeLinearEquiv_mem_integralForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
     antipodeLinearEquiv D (laurentParameter K) x ∈ integralForm D K := by
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    rcases hx with (((⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨y, rfl⟩) | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩
-    · rw [antipodeLinearEquiv_quantumDividedPower_e]
-      refine smul_mem_integralForm_of_algebraMap_eq
-        ((-1) ^ m * T ((D.symmetrizer i * (m * (m - 1)) : ℕ) : ℤ)) ?_
-        (mul_mem (pow_mem (simpleKInv_mem_integralForm _) _)
-          (quantumDividedPower_e_mem_integralForm _ _))
-      rw [map_mul, map_pow, map_neg, map_one, algebraMap_T, zpow_natCast, pow_mul]
-    · rw [antipodeLinearEquiv_quantumDividedPower_f]
-      refine smul_mem_integralForm_of_algebraMap_eq
-        ((-1) ^ m * T (-(D.symmetrizer i * (m * (m - 1)) : ℕ))) ?_
-        (mul_mem (quantumDividedPower_f_mem_integralForm _ _)
-          (pow_mem (simpleK_mem_integralForm _) _))
-      rw [map_mul, map_pow, map_neg, map_one, algebraMap_T, zpow_neg, zpow_natCast, pow_mul,
-        inv_pow]
-    · simpa using k_mem_integralForm (D := D) (K := K) (-y)
-    · simpa [simpleToralBinomial_def] using
-        toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
-    · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
-  | algebraMap a =>
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, Algebra.algebraMap_eq_smul_one, map_smul,
+  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
+    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
+  · rw [antipodeLinearEquiv_quantumDividedPower_e]
+    refine smul_mem_integralForm_of_algebraMap_eq
+      ((-1) ^ m * T ((D.symmetrizer i * (m * (m - 1)) : ℕ) : ℤ)) ?_
+      (mul_mem (pow_mem (simpleKInv_mem_integralForm _) _)
+        (quantumDividedPower_e_mem_integralForm _ _))
+    rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, zpow_natCast,
+      pow_mul]
+  · rw [antipodeLinearEquiv_quantumDividedPower_f]
+    refine smul_mem_integralForm_of_algebraMap_eq
+      ((-1) ^ m * T (-(D.symmetrizer i * (m * (m - 1)) : ℕ))) ?_
+      (mul_mem (quantumDividedPower_f_mem_integralForm _ _)
+        (pow_mem (simpleK_mem_integralForm _) _))
+    rw [map_mul, map_pow, map_neg, map_one, algebraMap_T_eq_laurentParameter_zpow, zpow_neg,
+      zpow_natCast, pow_mul, inv_pow]
+  · simpa using k_mem_integralForm (D := D) (K := K) (-y)
+  · simpa [simpleToralBinomial_def] using
+      toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
+  · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, Algebra.algebraMap_eq_smul_one, map_smul,
       antipodeLinearEquiv_one, ← Algebra.algebraMap_eq_smul_one,
       ← IsScalarTower.algebraMap_apply]
     exact Subalgebra.algebraMap_mem _ a
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | mul x y _ _ hx hy => rw [antipodeLinearEquiv_mul]; exact mul_mem hy hx
+  · rw [map_add]; exact add_mem hx hy
+  · rw [antipodeLinearEquiv_mul]; exact mul_mem hy hx
 
 /-- The Chevalley involution maps `U_A` into itself. -/
 theorem chevalleyInvolution_mem_integralForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
     chevalleyInvolution D (laurentParameter K) x ∈ integralForm D K := by
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    rcases hx with (((⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨y, rfl⟩) | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩
-    · simpa using quantumDividedPower_f_mem_integralForm (D := D) (K := K) i m
-    · simpa using quantumDividedPower_e_mem_integralForm (D := D) (K := K) i m
-    · simpa using k_mem_integralForm (D := D) (K := K) (-y)
-    · simpa [simpleToralBinomial_def] using
-        toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
-    · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
-  | algebraMap a =>
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, AlgEquiv.commutes,
+  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
+    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_f_mem_integralForm (D := D) (K := K) i m
+  · simpa using quantumDividedPower_e_mem_integralForm (D := D) (K := K) i m
+  · simpa using k_mem_integralForm (D := D) (K := K) (-y)
+  · simpa [simpleToralBinomial_def] using
+      toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
+  · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, AlgEquiv.commutes,
       ← IsScalarTower.algebraMap_apply]
     exact Subalgebra.algebraMap_mem _ a
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | mul x y _ _ hx hy => rw [map_mul]; exact mul_mem hx hy
+  · rw [map_add]; exact add_mem hx hy
+  · rw [map_mul]; exact mul_mem hx hy
 
 /-! ### The counit -/
 
 /-- The counit of a full-lattice binomial is the signed Laurent Gaussian:
-`ε([K_y; c choose m]) = [c choose m]_v` whenever `[m]_v! ≠ 0`, for instance when
-`ℤ[v, v⁻¹] → K` is injective. -/
+`ε([K_y; c choose m]) = [c choose m]_v` whenever `[m]_v! ≠ 0`. -/
 theorem counitAlgHom_toralBinomial_laurentParameter (y : Y) (c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     counitAlgHom D (laurentParameter K)
@@ -314,11 +306,11 @@ theorem counitAlgHom_toralBinomial_laurentParameter (y : Y) (c : ℤ) {m : ℕ}
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
   rcases Nat.eq_zero_or_pos m with rfl | hm₀
   · simp
-  have hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0 := fun h =>
-    hm (quantumFactorial_eq_zero_iff.mpr ⟨0, hm₀, by simp [quantumInteger_def, h]⟩)
+  have hv := sub_inv_ne_zero_of_quantumFactorial_ne_zero hm₀.ne' hm
   let u : Kˣ := Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
   have hev (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] K p = laurentEval u p :=
-    DFunLike.congr_fun (laurentEval_unique u (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom rfl) p
+    DFunLike.congr_fun (laurentEval_unique u (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+      (laurentParameter_def K).symm) p
   have hprod := congrArg (laurentEval u)
     (signedLaurentQuantumBinomial_mul_laurentQuantumFactorial c m)
   have hu : (u : K) - (u : K)⁻¹ ≠ 0 := hv
@@ -335,32 +327,29 @@ theorem counitAlgHom_toralBinomial_laurentParameter (y : Y) (c : ℤ) {m : ℕ}
 theorem counitAlgHom_mem_range_of_mem_integralForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
     counitAlgHom D (laurentParameter K) x ∈ (algebraMap ℤ[T;T⁻¹] K).range := by
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    rcases hx with (((⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨y, rfl⟩) | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩
-    · cases m <;> simp [one_mem, zero_mem]
-    · cases m <;> simp [one_mem, zero_mem]
-    · simp
-    · cases m with
-      | zero => simp
-      | succ t => simp [simpleToralBinomial_def, prod_range_succ', zero_mem]
-    · dsimp only
-      by_cases hm : quantumFactorial (laurentParameter K) m = 0
-      · -- Some denominator `v^(s+1) - v^(-(s+1))` vanishes, and with it the binomial.
-        obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
-        rw [quantumInteger_def, div_eq_zero_iff] at h
-        obtain ⟨s, hs, h⟩ : ∃ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
-            laurentParameter K ^ (-((s : ℤ) + 1)) = 0 :=
-          h.elim (fun h => ⟨s, hs, h⟩) fun h => ⟨0, by omega, by simpa using h⟩
-        rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
-        exact zero_mem _
-      · rw [counitAlgHom_toralBinomial_laurentParameter _ _ hm]
-        exact RingHom.mem_range_self _ _
-  | algebraMap a =>
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, AlgHom.commutes]
+  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
+    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
+  · cases m <;> simp [one_mem, zero_mem]
+  · cases m <;> simp [one_mem, zero_mem]
+  · simp
+  · cases m with
+    | zero => simp
+    | succ t => simp [simpleToralBinomial_def, prod_range_succ', zero_mem]
+  · by_cases hm : quantumFactorial (laurentParameter K) m = 0
+    · -- Some denominator `v^(s+1) - v^(-(s+1))` vanishes, and with it the binomial.
+      obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
+      rw [quantumInteger_def, div_eq_zero_iff] at h
+      obtain ⟨s, hs, h⟩ : ∃ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
+          laurentParameter K ^ (-((s : ℤ) + 1)) = 0 :=
+        h.elim (fun h => ⟨s, hs, h⟩) fun h => ⟨0, by omega, by simpa using h⟩
+      rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
+      exact zero_mem _
+    · rw [counitAlgHom_toralBinomial_laurentParameter _ _ hm]
+      exact RingHom.mem_range_self _ _
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, AlgHom.commutes]
     exact RingHom.mem_range_self _ _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | mul x y _ _ hx hy => rw [map_mul]; exact mul_mem hx hy
+  · rw [map_add]; exact add_mem hx hy
+  · rw [map_mul]; exact mul_mem hx hy
 
 variable (D K) in
 /-- The counit `U_A →ₐ[A] A` of the integral form, the restriction of `counitAlgHom` through the

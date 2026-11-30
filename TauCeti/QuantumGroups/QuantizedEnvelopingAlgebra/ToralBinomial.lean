@@ -126,29 +126,29 @@ theorem toralBinomialPolynomial_add_one {u : K} {t : ℕ}
   set N : ℤ → ℕ → K[T;T⁻¹] := fun c s => C (u ^ (c - s)) * T 1 - C (u ^ ((s : ℤ) - c)) * T (-1)
   have hshift : ∀ s : ℕ, N (c + 1) (s + 1) = N c s := fun s => by
     simp only [N, Nat.cast_add_one, add_sub_add_right_eq_sub]
-  -- The new first factor `N (c + 1) 0` against the old last factor `N c t`.
   have e₁ : C (u ^ ((t : ℤ) + 1)) * C (u ^ (c - t)) = C (u ^ (c + 1)) := by
     rw [← map_mul, ← zpow_add₀ hu]; ring_nf
   have e₂ : C (u ^ (-((t : ℤ) + 1))) * C (u ^ ((t : ℤ) - c)) = C (u ^ (-(c + 1))) := by
     rw [← map_mul, ← zpow_add₀ hu]; ring_nf
+  -- The one-factor relation: the new first numerator `N (c + 1) 0` is `u^(t+1)` times the old last
+  -- numerator `N c t` plus `(u^(t+1) - u^(-(t+1))) u^(t-c) T⁻¹`.
+  have hone : N (c + 1) 0 = C (u ^ ((t : ℤ) + 1)) * N c t +
+      (C (u ^ ((t : ℤ) + 1)) - C (u ^ (-((t : ℤ) + 1)))) * C (u ^ ((t : ℤ) - c)) * T (-1) := by
+    simp only [N, Nat.cast_zero, sub_zero, zero_sub]
+    linear_combination -(e₁ * T 1) + e₂ * T (-1)
   have hinv : C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹ *
-      C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1))) = 1 := by
-    rw [← map_mul, inv_mul_cancel₀ ht, map_one]
-  have hd := map_sub C (u ^ ((t : ℤ) + 1)) (u ^ (-((t : ℤ) + 1)))
+      (C (u ^ ((t : ℤ) + 1)) - C (u ^ (-((t : ℤ) + 1)))) = 1 := by
+    rw [← map_sub, ← map_mul, inv_mul_cancel₀ ht, map_one]
   rw [toralBinomialPolynomial_eq_C_mul_prod, toralBinomialPolynomial_eq_C_mul_prod,
     toralBinomialPolynomial_eq_C_mul_prod, prod_range_succ' (fun s => N (c + 1) s),
     prod_range_succ (fun s => N c s), prod_range_succ _ t, map_mul]
   simp only [hshift]
-  simp only [N, Nat.cast_zero, sub_zero, zero_sub]
+  -- Multiply the one-factor relation by the common factor `C (∏ s < t, dₛ⁻¹) · ∏ s < t, N c s`.
   linear_combination (C (∏ s ∈ range t, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-      (∏ s ∈ range t, N c s) * C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹) *
-    (-(e₁ * T 1) + e₂ * T (-1)) +
-    C (u ^ ((t : ℤ) - c)) * T (-1) *
+      C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹ * ∏ s ∈ range t, N c s) * hone +
+    (C (u ^ ((t : ℤ) - c)) * T (-1) *
       C (∏ s ∈ range t, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-      (∏ s ∈ range t, N c s) * hinv -
-    C (∏ s ∈ range t, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹) *
-      C (u ^ ((t : ℤ) + 1) - u ^ (-((t : ℤ) + 1)))⁻¹ * (∏ s ∈ range t, N c s) * T (-1) *
-        C (u ^ ((t : ℤ) - c)) * hd
+      ∏ s ∈ range t, N c s) * hinv
 
 /-- The value of the toral binomial polynomial at a unit `a`. -/
 @[simp] theorem laurentEval_toralBinomialPolynomial (u : K) (c : ℤ) (m : ℕ) (a : Kˣ) :
@@ -189,10 +189,6 @@ theorem simpleToralBinomial_def (i : ι) (m : ℕ) :
 
 @[simp] theorem simpleToralBinomial_zero (i : ι) : simpleToralBinomial D q i 0 = 1 :=
   toralBinomial_zero D q _ _ _
-
-theorem kUnitsHom_zpow (y : Y) (n : ℤ) :
-    kUnitsHom D q (.ofAdd y) ^ n = kUnitsHom D q (.ofAdd (n • y)) := by
-  rw [← map_zpow, ofAdd_zsmul]
 
 /-- The product formula for `[K_y; c choose m]_u`, one factor at a time. -/
 theorem toralBinomial_succ (u : K) (y : Y) (c : ℤ) (m : ℕ) :
@@ -268,13 +264,15 @@ theorem toralBinomial_neg_zero (u : K) (y : Y) (m : ℕ) :
     ← toralBinomial_def]
   simp
 
+/-- The Chevalley involution sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem chevalleyInvolution_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     chevalleyInvolution D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
   have hu : Units.map ((chevalleyInvolution D q).toAlgHom : _ →* _) (kUnitsHom D q (.ofAdd y)) =
       kUnitsHom D q (.ofAdd (-y)) := Units.ext (by simp)
-  rw [toralBinomial_def, toralBinomial_def, ← hu, ← comp_laurentEval]
-  rfl
+  rw [toralBinomial_def, toralBinomial_def, ← hu, ← comp_laurentEval, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom]
 
+/-- The antipode sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem antipodeLinearEquiv_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     antipodeLinearEquiv D q (toralBinomial D q u y c m) = toralBinomial D q u (-y) c m := by
   have h : (antipodeOp D q).comp (laurentEval (kUnitsHom D q (.ofAdd y))) =
@@ -282,9 +280,11 @@ theorem toralBinomial_neg_zero (u : K) (y : Y) (m : ℕ) :
         (commute_laurentEval_kUnitsHom D q _ _) := by
     rw [comp_laurentEval]
     exact (laurentEval_unique _ _ (by simp)).symm
-  rw [antipodeLinearEquiv_apply, toralBinomial_def, ← AlgHom.comp_apply, h]
-  rfl
+  rw [antipodeLinearEquiv_apply, toralBinomial_def, ← AlgHom.comp_apply, h,
+    AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, toralBinomial_def]
 
+/-- The counit of `[K_y; c choose m]_u` is
+`∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1)) / (u^s - u^(-s))`. -/
 @[simp] theorem counitAlgHom_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     counitAlgHom D q (toralBinomial D q u y c m) =
       ∏ s ∈ range m, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)))⁻¹ *
