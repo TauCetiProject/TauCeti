@@ -42,10 +42,9 @@ theorem exists_isGeodesicSegment_infDist_of_isClosed {S : Set X} (hS : IsClosed 
     dist_comm q p] at hbound
   nlinarith [ht.1]
 
-omit [ProperSpace X] [IsLengthSpace X] in
 /-- Every prefix of a genuine metric segment to a nearest point remains an actual
 nearest-set minimizing segment, with the exact affine distance parameter. -/
-theorem IsGeodesicSegment.infDist_apply_eq
+theorem IsGeodesicSegment.infDist_apply_eq {X : Type*} [PseudoMetricSpace X]
     {γ : ℝ → X} {p q : X} (hγ : IsGeodesicSegment γ p q) {S : Set X}
     (hp : p ∈ S) (hmin : dist p q = infDist q S)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : infDist (γ t) S = t * dist p q := by
