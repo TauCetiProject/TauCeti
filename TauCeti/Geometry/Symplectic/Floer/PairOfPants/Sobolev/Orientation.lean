@@ -225,7 +225,8 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
       (fun z ↦ pathHamiltonian Ks₁ Ks₂ (p.1, (p.2, z)))
       (fun z ↦ pathHamiltonian Kt₁ Kt₂ (p.1, (p.2, z))) u)
     ?_ ?_ ?_ ?_ ?_ ?_ hT₁ hFr₁ hT₂ hFr₂ _ _ o
-  · exact ω.continuousOn_floerConformalSobolevOperator_pairOfPants_family hH hHs
+  · exact ω.continuousOn_floerConformalSobolevOperator_pairOfPants_family (H := fun _ ↦ H)
+      (fun _ _ ↦ hH) (fun q ↦ (hHs q).comp contDiff_snd)
       (fun q ↦ continuous_iff_continuousAt.2 (fun t ↦ (hx q t).continuousAt) |>.continuousOn) hJe
       (s := uIcc (0 : ℝ) 1 ×ˢ uIcc a b)
       (J := fun r ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (r.1.1, (r.1.2, r.2)))
@@ -233,7 +234,8 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
       (fun p hp ↦ (hdata p hp.2).1) (fun p hp ↦ (hdata p hp.2).2.1)
       (fun p hp z hz ↦ (hreg p hp.2 z hz).1) (fun p hp z hz ↦ (hreg p hp.2 z hz).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hdata p hp.2).2.2) hux hδ
+      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hdata p hp.2).2.2) hux
+      (fun _ _ ↦ hδ)
   -- Each member differs from the data of the first path at `μ` only over the core of `S`.
   · exact fun p hp ↦ (isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data ω hH hHs hX
       hx hnd hJe hJex (J := fun z ↦ J₁ (p.2, z))
