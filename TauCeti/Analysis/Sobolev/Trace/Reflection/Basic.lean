@@ -51,7 +51,7 @@ Dominated convergence then passes to the limit.
   its measure preservation and derivative. It is the special case of
   `TauCeti.hyperplaneReflection` with normal `(1, 0)`
   (`TauCeti.normalReflection_eq_hyperplaneReflection`).
-* `TauCeti.normalReflectionTestFunction` and `TauCeti.projectNormalReflectionTestFunction`:
+* `TauCeti.normalReflectionTestFunction` and `TauCeti.normalReflectionProjectionTestFunction`:
   reflection and parity averaging of compactly supported smooth tests.
 * `TauCeti.gradient_normalReflection_of_forall_eq_neg`: the gradient of a function odd under the
   normal reflection `ρ` satisfies `∇h (ρ x) = -R (∇h x)`, where `R` is the linear part of `ρ`.
@@ -288,29 +288,31 @@ theorem normalReflectionTestFunction_apply {a : ℝ} {U : Opens (WithLp 2 (ℝ �
 
 /-- Average a test function with its normal reflection, with weights `1 / 2` and `ε / 2`.
 When `ε * ε = 1`, the result transforms by the sign `ε` under reflection. -/
-@[expose] def projectNormalReflectionTestFunction (a ε : ℝ)
+def normalReflectionProjectionTestFunction (a ε : ℝ)
     (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) :=
   (2⁻¹ : ℝ) • (φ + ε • normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ)
 
+theorem normalReflectionProjectionTestFunction_def (a ε : ℝ)
+    (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) :
+    normalReflectionProjectionTestFunction a ε φ =
+      (2⁻¹ : ℝ) • (φ + ε • normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ) :=
+  (rfl)
+
 @[simp]
-theorem projectNormalReflectionTestFunction_apply (a ε : ℝ)
+theorem normalReflectionProjectionTestFunction_apply (a ε : ℝ)
     (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
-    projectNormalReflectionTestFunction a ε φ x =
+    normalReflectionProjectionTestFunction a ε φ x =
       (2⁻¹ : ℝ) * (φ x + ε * φ (normalReflection E a x)) := by
-  simp only [projectNormalReflectionTestFunction, FunLike.coe_smul, FunLike.coe_add,
+  simp only [normalReflectionProjectionTestFunction_def, FunLike.coe_smul, FunLike.coe_add,
     Pi.smul_apply, Pi.add_apply, smul_eq_mul, normalReflectionTestFunction_apply]
 
 /-- The smooth parity projection transforms by `ε` under normal reflection if `ε * ε = 1`. -/
-theorem projectNormalReflectionTestFunction_parity (a ε : ℝ) (hε : ε * ε = 1)
+theorem normalReflectionProjectionTestFunction_parity (a ε : ℝ) (hε : ε * ε = 1)
     (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
-    projectNormalReflectionTestFunction a ε φ (normalReflection E a x) =
-      ε * projectNormalReflectionTestFunction a ε φ x := by
-  have h : ε * (φ x + ε * φ (normalReflection E a x)) =
-      φ (normalReflection E a x) + ε * φ x := by
-    rw [mul_add, ← mul_assoc ε ε, hε, one_mul, add_comm]
-  simp only [projectNormalReflectionTestFunction_apply, normalReflection_normalReflection]
-  rw [← h]
-  ring
+    normalReflectionProjectionTestFunction a ε φ (normalReflection E a x) =
+      ε * normalReflectionProjectionTestFunction a ε φ x := by
+  simp only [normalReflectionProjectionTestFunction_apply, normalReflection_normalReflection]
+  linear_combination (-(2⁻¹ : ℝ) * φ (normalReflection E a x)) * hε
 
 /-- **Gradients of odd functions.** Let `h` be odd under the reflection `ρ` in `{a} × E` on an
 open set `U`, that is `h (ρ x) = -h x` for `x ∈ U`. Then its gradient transforms by minus the

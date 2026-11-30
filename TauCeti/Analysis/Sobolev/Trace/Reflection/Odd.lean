@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Sobolev.Trace.Kernel
 public import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 
 /-!
@@ -25,10 +26,10 @@ either parity.
   parity.
 * `TauCeti.W1p0.extendByOddReflectionL`: odd extension, with its almost-everywhere formula.
 * `TauCeti.W1p0.oddReflectionEquiv`: the continuous linear equivalence, with inverse restriction.
-* `TauCeti.W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunction`:
-  odd smooth approximation in the zero-trace Sobolev space.
-* `TauCeti.W1p.denseRange_restrict_projectNormalReflectionTestFunction_even`: even smooth
-  approximation on the half-space.
+* Odd smooth approximation in the zero-trace Sobolev space:
+  `W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunctionₗ`.
+* Even smooth approximation on the half-space:
+  `W1p.denseRange_restrictL_ofTestFunctionₗ_normalReflectionProjectionTestFunction_even`.
 -/
 
 public section
@@ -71,10 +72,7 @@ theorem W1p.norm_normalReflectionL_le (hp : p ≠ ⊤) (a : ℝ) (w : 𝓦) :
   have htop : ((⊤ : Opens 𝓧) : Set 𝓧) = normalReflection E a ⁻¹' (⊤ : Opens 𝓧) := by simp
   have h : W1p.normalReflectionL hp a w =
       W1p.compAffineIsometryEquivL (normalReflection E a) htop w := by
-    apply W1p.ext_value
-    apply Lp.ext
-    rw [Measure.ae_restrict_coe_opens_top]
-    refine (W1p.value_normalReflectionL_ae hp a w).trans ?_
+    refine W1p.ext_value_ae_top ((W1p.value_normalReflectionL_ae hp a w).trans ?_)
     simpa only [Measure.ae_restrict_coe_opens_top] using
       (W1p.value_compAffineIsometryEquivL_ae (normalReflection E a) htop w).symm
   rw [h]
@@ -114,9 +112,7 @@ theorem W1p.mem_normalReflectionEigenspace_iff_ae (hp : p ≠ ⊤) (a ε : ℝ) 
     filter_upwards [hR, hε] with x hx hy
     simpa only [Pi.smul_apply, smul_eq_mul] using hx.symm.trans hy
   · intro h
-    apply W1p.ext_value
-    apply Lp.ext
-    rw [Measure.ae_restrict_coe_opens_top]
+    refine W1p.ext_value_ae_top ?_
     filter_upwards [h, hR, hε] with x hx hy hz
     simp only [Pi.smul_apply, smul_eq_mul] at hz
     exact hy.trans (hx.trans hz.symm)
@@ -136,7 +132,7 @@ theorem W1p0.extendByOddReflectionL_apply (hp : p ≠ ⊤) (a : ℝ)
         W1p.normalReflectionL hp a (W1p0.extendByZeroL le_top u : 𝓦) :=
   (rfl)
 
-/-- The odd extension has operator norm at most two. -/
+/-- The odd extension at most doubles the Sobolev norm. -/
 theorem W1p0.norm_extendByOddReflectionL_le (hp : p ≠ ⊤) (a : ℝ)
     (u : W1p0 (volume : Measure 𝓧) (𝓗 a) p) :
     ‖W1p0.extendByOddReflectionL hp a u‖ ≤ 2 * ‖u‖ := by
@@ -199,6 +195,7 @@ def W1p.restrictOddNormalReflectionL (hp : p ≠ ⊤) (a : ℝ) :
       exact W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd hp a (w : 𝓦)
         (by simpa only [neg_one_mul] using hw))
 
+@[simp]
 theorem W1p.coe_restrictOddNormalReflectionL (hp : p ≠ ⊤) (a : ℝ)
     (w : W1p.normalReflectionEigenspace (E := E) hp a (-1)) :
     (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a w : W1p volume (𝓗 a) p) =
@@ -216,9 +213,7 @@ theorem W1p0.extendByOddReflectionL_restrictOddNormalReflectionL (hp : p ≠ ⊤
   have hi := (ae_eq_restrict_iff_indicator_ae_eq (𝓗 a).isOpen.measurableSet).1
     (W1p.value_restrictL_ae (le_top : 𝓗 a ≤ ⊤) (w : 𝓦))
   have hw := (W1p.mem_normalReflectionEigenspace_iff_ae hp a (-1) (w : 𝓦)).1 w.property
-  apply W1p.ext_value
-  apply Lp.ext
-  rw [Measure.ae_restrict_coe_opens_top]
+  refine W1p.ext_value_ae_top ?_
   filter_upwards [hz, hi, hw,
     (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hi]
     with x hx hix hodd hiρ
@@ -252,23 +247,19 @@ def W1p0.oddReflectionEquiv (hp : p ≠ ⊤) (a : ℝ) :
     (ContinuousLinearMap.ext fun u ↦ Subtype.ext
       (W1p0.restrictL_extendByOddReflectionL hp a u))
 
+@[simp]
 theorem W1p0.coe_oddReflectionEquiv_apply (hp : p ≠ ⊤) (a : ℝ)
     (u : W1p0 (volume : Measure 𝓧) (𝓗 a) p) :
     (W1p0.oddReflectionEquiv (E := E) (p := p) hp a u : 𝓦) =
       W1p0.extendByOddReflectionL hp a u :=
   (rfl)
 
+@[simp]
 theorem W1p0.oddReflectionEquiv_symm_apply (hp : p ≠ ⊤) (a : ℝ)
     (w : W1p.normalReflectionEigenspace (E := E) hp a (-1)) :
     (W1p0.oddReflectionEquiv (E := E) (p := p) hp a).symm w =
       W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a w :=
   (rfl)
-
-theorem W1p.halfSpaceTrace_restrictL_eq_zero_of_mem_normalReflectionEigenspace
-    (hp : p ≠ ⊤) (a : ℝ) (w : 𝓦) (hw : w ∈ W1p.normalReflectionEigenspace hp a (-1)) :
-    W1p.halfSpaceTrace hp a (W1p.restrictL le_top w) = 0 :=
-  (W1p.mem_w1p0Submodule_iff_halfSpaceTrace_eq_zero hp a _).1
-    (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a ⟨w, hw⟩).property
 
 /-! ### Smooth approximation respecting reflection parity -/
 
@@ -282,10 +273,9 @@ def W1p.normalReflectionProjectionL (hp : p ≠ ⊤) (a ε : ℝ) (hε : ε * ε
       dsimp only [P]
       simp only [smul_apply, add_apply,
         ContinuousLinearMap.id_apply, map_smul, map_add, W1p.normalReflectionL_normalReflectionL]
-      rw [smul_comm ε (2⁻¹ : ℝ)]
-      congr 1
-      rw [smul_add, smul_smul, hε, one_smul, add_comm]
+      linear_combination (norm := module) hε • (-(2⁻¹ : ℝ) • W1p.normalReflectionL hp a w)
 
+@[simp]
 theorem W1p.coe_normalReflectionProjectionL_apply (hp : p ≠ ⊤) (a ε : ℝ)
     (hε : ε * ε = 1) (w : 𝓦) :
     (W1p.normalReflectionProjectionL (E := E) (p := p) hp a ε hε w : 𝓦) =
@@ -298,16 +288,16 @@ theorem W1p.normalReflectionProjectionL_apply_of_mem (hp : p ≠ ⊤) (a ε : �
     W1p.normalReflectionProjectionL (E := E) (p := p) hp a ε hε (w : 𝓦) = w := by
   apply Subtype.ext
   rw [W1p.coe_normalReflectionProjectionL_apply,
-    (W1p.mem_normalReflectionEigenspace hp a ε (w : 𝓦)).1 w.property,
-    smul_smul, hε, one_smul, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ (by norm_num : (2 : ℝ) ≠ 0),
-    one_smul]
+    (W1p.mem_normalReflectionEigenspace hp a ε (w : 𝓦)).1 w.property]
+  simp only [smul_smul, hε, one_smul]
+  module
 
 /-- The Sobolev projection of a test function is represented by its smooth parity projection. -/
-theorem W1p.normalReflectionProjectionL_ofTestFunction (hp : p ≠ ⊤) (a ε : ℝ)
+theorem W1p.normalReflectionProjectionL_ofTestFunctionₗ (hp : p ≠ ⊤) (a ε : ℝ)
     (hε : ε * ε = 1) (φ : 𝓓((⊤ : Opens 𝓧), ℝ)) :
     (W1p.normalReflectionProjectionL (E := E) (p := p) hp a ε hε
       (W1p.ofTestFunctionₗ volume ⊤ p φ) : 𝓦) =
-      W1p.ofTestFunctionₗ volume ⊤ p (projectNormalReflectionTestFunction a ε φ) := by
+      W1p.ofTestFunctionₗ volume ⊤ p (normalReflectionProjectionTestFunction a ε φ) := by
   have hcomp :
       W1p.normalReflectionL hp a (W1p.ofTestFunctionₗ volume ⊤ p φ) =
         W1p.ofTestFunctionₗ volume ⊤ p
@@ -316,17 +306,17 @@ theorem W1p.normalReflectionProjectionL_ofTestFunction (hp : p ≠ ⊤) (a ε : 
     have hψ := W1p.value_ofTestFunctionₗ_ae (mu := volume) (p := p)
       (normalReflectionTestFunction (a := a) (mapsTo_univ _ _) φ)
     rw [Measure.ae_restrict_coe_opens_top] at hφ hψ
-    apply W1p.ext_value
-    apply Lp.ext
-    rw [Measure.ae_restrict_coe_opens_top]
+    refine W1p.ext_value_ae_top ?_
     filter_upwards [W1p.value_normalReflectionL_ae hp a (W1p.ofTestFunctionₗ volume ⊤ p φ),
       (measurePreserving_normalReflection (E := E) a).quasiMeasurePreserving.ae_eq_comp hφ, hψ]
       with x h₁ h₂ h₃
     simpa only [h₁, h₃, normalReflectionTestFunction_apply, Function.comp_apply] using h₂
-  rw [W1p.coe_normalReflectionProjectionL_apply, projectNormalReflectionTestFunction,
+  rw [W1p.coe_normalReflectionProjectionL_apply, normalReflectionProjectionTestFunction_def,
     map_smul, map_add, map_smul, hcomp]
 
-theorem W1p.denseRange_normalReflectionProjectionL_ofTestFunction (hp : p ≠ ⊤)
+/-- Parity projections of whole-space test functions are dense in the reflection eigenspace of
+sign `ε`. -/
+theorem W1p.denseRange_normalReflectionProjectionL_ofTestFunctionₗ (hp : p ≠ ⊤)
     (a ε : ℝ) (hε : ε * ε = 1) :
     DenseRange fun φ : 𝓓((⊤ : Opens 𝓧), ℝ) ↦
       W1p.normalReflectionProjectionL (E := E) (p := p) hp a ε hε
@@ -338,7 +328,7 @@ theorem W1p.denseRange_normalReflectionProjectionL_ofTestFunction (hp : p ≠ �
 
 /-- Odd smooth compactly supported functions have dense restrictions in the zero-trace
 half-space Sobolev space. -/
-theorem W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunction
+theorem W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunctionₗ
     (hp : p ≠ ⊤) (a : ℝ) :
     DenseRange fun φ : 𝓓((⊤ : Opens 𝓧), ℝ) ↦
       W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a
@@ -347,29 +337,30 @@ theorem W1p0.denseRange_restrictOddNormalReflectionL_normalReflectionProjectionL
   have hsurj : Function.Surjective (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a) := by
     intro u
     refine ⟨W1p0.oddReflectionEquiv (E := E) (p := p) hp a u, ?_⟩
+    rw [← W1p0.oddReflectionEquiv_symm_apply]
     exact (W1p0.oddReflectionEquiv (E := E) (p := p) hp a).symm_apply_apply u
   exact hsurj.denseRange.comp
-    (W1p.denseRange_normalReflectionProjectionL_ofTestFunction hp a (-1) (by norm_num))
+    (W1p.denseRange_normalReflectionProjectionL_ofTestFunctionₗ hp a (-1) (by norm_num))
     (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a).continuous
 
 /-- The canonical approximant in the zero-trace space is the restriction of the smooth odd
 projection of the original compactly supported test function. -/
-theorem W1p.coe_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunction
+theorem W1p.coe_restrictOddNormalReflectionL_normalReflectionProjectionL_ofTestFunctionₗ
     (hp : p ≠ ⊤) (a : ℝ) (φ : 𝓓((⊤ : Opens 𝓧), ℝ)) :
     (W1p.restrictOddNormalReflectionL (E := E) (p := p) hp a
       (W1p.normalReflectionProjectionL (E := E) (p := p) hp a (-1) (by norm_num)
         (W1p.ofTestFunctionₗ volume ⊤ p φ)) : W1p volume (𝓗 a) p) =
       W1p.restrictL le_top
-        (W1p.ofTestFunctionₗ volume ⊤ p (projectNormalReflectionTestFunction a (-1) φ)) := by
-  rw [W1p.coe_restrictOddNormalReflectionL, W1p.normalReflectionProjectionL_ofTestFunction]
+        (W1p.ofTestFunctionₗ volume ⊤ p (normalReflectionProjectionTestFunction a (-1) φ)) := by
+  rw [W1p.coe_restrictOddNormalReflectionL, W1p.normalReflectionProjectionL_ofTestFunctionₗ]
 
 /-- Even smooth compactly supported functions have dense restrictions in the entire half-space
 Sobolev space. -/
-theorem W1p.denseRange_restrict_projectNormalReflectionTestFunction_even
+theorem W1p.denseRange_restrictL_ofTestFunctionₗ_normalReflectionProjectionTestFunction_even
     (hp : p ≠ ⊤) (a : ℝ) :
     DenseRange fun φ : 𝓓((⊤ : Opens 𝓧), ℝ) ↦
       W1p.restrictL (le_top : 𝓗 a ≤ ⊤)
-        (W1p.ofTestFunctionₗ volume ⊤ p (projectNormalReflectionTestFunction a 1 φ)) := by
+        (W1p.ofTestFunctionₗ volume ⊤ p (normalReflectionProjectionTestFunction a 1 φ)) := by
   let T := (W1p.restrictL (le_top : 𝓗 a ≤ ⊤)).comp
     (W1p.normalReflectionEigenspace (E := E) (p := p) hp a 1).subtypeL
   have hsurj : Function.Surjective T := by
@@ -383,10 +374,10 @@ theorem W1p.denseRange_restrict_projectNormalReflectionTestFunction_even
     simp only [Function.comp_apply, normalReflection_normalReflection] at hρ
     rw [hx, hρ, one_mul, add_comm]
   have hdense := hsurj.denseRange.comp
-    (W1p.denseRange_normalReflectionProjectionL_ofTestFunction hp a 1 (by norm_num)) T.continuous
+    (W1p.denseRange_normalReflectionProjectionL_ofTestFunctionₗ hp a 1 (by norm_num)) T.continuous
   convert hdense using 1
   funext φ
   simp only [Function.comp_def, T, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-  rw [W1p.normalReflectionProjectionL_ofTestFunction]
+  rw [W1p.normalReflectionProjectionL_ofTestFunctionₗ]
 
 end TauCeti
