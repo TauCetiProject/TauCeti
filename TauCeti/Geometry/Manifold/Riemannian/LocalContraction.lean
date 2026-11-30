@@ -13,11 +13,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 /-!
 # Bi-Lipschitz convex charts for Riemannian manifolds with corners
 
-Every point of a Riemannian manifold, including boundary and corner points, has an open
-neighborhood on which its extended chart is a bi-Lipschitz homeomorphism onto a small centered
-ball intersected with the convex model range. Straight-line homotopies in that convex set give
-locally Lipschitz contractions fixing the centre. Both results use the extended Riemannian
-distance, so they need no connectedness assumption on the manifold.
+Every neighborhood of a point of a Riemannian manifold, including boundary and corner points,
+contains an open neighborhood of that point on which its extended chart is a bi-Lipschitz
+homeomorphism onto a small centered ball intersected with the convex model range.
+Straight-line homotopies in that convex set give locally Lipschitz contractions fixing the
+centre. Both results use the extended Riemannian distance, so they need no connectedness
+assumption on the manifold.
 
 The pairwise forward and inverse chart estimates are
 `TauCeti.Manifold.exists_open_enorm_apply_extChartAt_sub_le` and
@@ -25,10 +26,10 @@ The pairwise forward and inverse chart estimates are
 
 ## Main results
 
-* `TauCeti.Manifold.exists_bilipschitz_chart_ball_inter_range`: a bi-Lipschitz extended chart
-  onto a small centered ball intersected with the model range.
-* `TauCeti.Manifold.exists_locallyLipschitz_contraction`: a locally Lipschitz contraction of an
-  open neighborhood to its centre, fixing the centre.
+* `TauCeti.Manifold.exists_bilipschitz_chart_ball_inter_range`: inside any given neighborhood, a
+  bi-Lipschitz extended chart onto a small centered ball intersected with the model range.
+* `TauCeti.Manifold.exists_locallyLipschitz_contraction`: inside any given neighborhood, a locally
+  Lipschitz contraction of an open neighborhood to its centre, fixing the centre.
 -/
 
 public noncomputable section
@@ -46,11 +47,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- Every point has an open neighborhood inside the source of its extended chart on which that
-chart is a bi-Lipschitz homeomorphism onto a small centered ball intersected with the model
-range. -/
-theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
-    ∃ U : Opens M, x ∈ U ∧ (U : Set M) ⊆ (extChartAt I x).source ∧ ∃ r > 0,
+/-- Every neighborhood `s` of a point `x` contains an open neighborhood of `x` inside the source of
+its extended chart on which that chart is a bi-Lipschitz homeomorphism onto a small centered ball
+intersected with the model range. -/
+theorem exists_bilipschitz_chart_ball_inter_range {x : M} {s : Set M} (hs : s ∈ 𝓝 x) :
+    ∃ U : Opens M, x ∈ U ∧ (U : Set M) ⊆ (extChartAt I x).source ∧ (U : Set M) ⊆ s ∧ ∃ r > 0,
       ∃ e : U ≃ₜ (ball (extChartAt I x x) r ∩ range I : Set E),
         (∀ y, (e y : E) = extChartAt I x y) ∧
         (∃ C, LipschitzWith C e) ∧ (∃ D, LipschitzWith D e.symm) := by
@@ -66,7 +67,7 @@ theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
     exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) x (r := 2) one_lt_two
   have hxsource : x ∈ c.source := mem_extChartAt_source x
   obtain ⟨r, hr, hsmall⟩ := exists_ball_inter_range_subset_extChartAt (I := I)
-    (inter_mem (hU₁.mem_nhds hxU₁) (hU₂.mem_nhds hxU₂))
+    (inter_mem hs (inter_mem (hU₁.mem_nhds hxU₁) (hU₂.mem_nhds hxU₂)))
   let V := ball (c x) r ∩ range I
   let U : Opens M := ⟨c.source ∩ c ⁻¹' ball (c x) r,
     (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x)
@@ -77,16 +78,16 @@ theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
     have hz := (hsmall z.property).1
     exact ⟨c.symm z, c.map_target hz, by simpa only [mem_preimage, c.right_inv hz]
       using z.property.1⟩
-  have hU (y : U) : (y : M) ∈ U₁ ∩ U₂ := by
+  have hU (y : U) : (y : M) ∈ s ∩ (U₁ ∩ U₂) := by
     have h := (hsmall (f y).property).2
     simpa only [mem_preimage, f, c, (extChartAt I x).left_inv y.property.1] using h
   have hf : LipschitzWith (2 * ‖A‖₊) f := fun y z ↦ by
-    have h := h₁ y (hU y).1 z (hU z).1 A
+    have h := h₁ y (hU y).2.1 z (hU z).2.1 A
     rw [hA, ← eDist_eq_eNorm_sub, edist_comm] at h
     simpa [Subtype.edist_eq, f, c, eNorm_eq_nnNorm] using h
   let Ts := T.symmL ℝ x
   have hg : LipschitzWith (2 * ‖Ts‖₊) g := fun a b ↦ by
-    have h := h₂ _ (hU (g a)).2 _ (hU (g b)).2
+    have h := h₂ _ (hU (g a)).2.2 _ (hU (g b)).2.2
     have hca : extChartAt I x (g a) = a := c.right_inv (hsmall a.property).1
     have hcb : extChartAt I x (g b) = b := c.right_inv (hsmall b.property).1
     rw [hca, hcb] at h
@@ -97,18 +98,19 @@ theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
       left_inv := fun y ↦ Subtype.ext (c.left_inv y.property.1)
       right_inv := fun z ↦ Subtype.ext (c.right_inv (hsmall z.property).1)
       continuous_toFun := hf.continuous, continuous_invFun := hg.continuous }
-  exact ⟨U, ⟨hxsource, mem_ball_self hr⟩, inter_subset_left, r, hr, e, fun _ ↦ rfl,
-    ⟨_, hf⟩, ⟨_, hg⟩⟩
+  exact ⟨U, ⟨hxsource, mem_ball_self hr⟩, inter_subset_left, fun y hy ↦ (hU ⟨y, hy⟩).1, r, hr,
+    e, fun _ ↦ rfl, ⟨_, hf⟩, ⟨_, hg⟩⟩
 
+variable (I) in
 include I in
-/-- Every point has an open neighborhood with a locally Lipschitz contraction to that point
-fixing it at all times, including boundary and corner points. -/
-theorem exists_locallyLipschitz_contraction (x : M) :
-    ∃ (U : Opens M) (hx : x ∈ U),
+/-- Every neighborhood `s` of a point `x`, including boundary and corner points, contains an open
+neighborhood of `x` with a locally Lipschitz contraction to `x` fixing it at all times. -/
+theorem exists_locallyLipschitz_contraction {x : M} {s : Set M} (hs : s ∈ 𝓝 x) :
+    ∃ (U : Opens M) (hx : x ∈ U), (U : Set M) ⊆ s ∧
       ∃ h : (ContinuousMap.id U).Homotopy (ContinuousMap.const U ⟨x, hx⟩),
         LocallyLipschitz h ∧ ∀ t, h (t, ⟨x, hx⟩) = ⟨x, hx⟩ := by
-  obtain ⟨U, hx, -, r, -, e, -, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
-    exists_bilipschitz_chart_ball_inter_range (I := I) x
+  obtain ⟨U, hx, -, hUs, r, -, e, -, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
+    exists_bilipschitz_chart_ball_inter_range (I := I) hs
   let xU : U := ⟨x, hx⟩
   let V := ball (extChartAt I x x) r ∩ range I
   have hconvex : Convex ℝ V := (convex_ball _ _).inter I.convex_range
@@ -129,7 +131,7 @@ theorem exists_locallyLipschitz_contraction (x : M) :
   have hh (p : unitInterval × U) : h p = e.symm (a p) := rfl
   -- `f` is `e` as a continuous map, so both sides are `e xU`.
   have hfg : f xU = g xU := (ContinuousMap.const_apply _ _).symm
-  refine ⟨U, hx, h, hD.locallyLipschitz.comp ha, fun t ↦ ?_⟩
+  refine ⟨U, hx, hUs, h, hD.locallyLipschitz.comp ha, fun t ↦ ?_⟩
   rw [hh, ContinuousMap.Homotopy.affineOfConvex_eq_of_eq _ _ hfg]
   exact e.symm_apply_apply xU
 
