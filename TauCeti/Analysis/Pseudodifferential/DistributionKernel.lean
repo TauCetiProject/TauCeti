@@ -98,14 +98,6 @@ namespace Symbol
 
 variable {n : ℕ} {m : ℝ}
 
-/-- The open set `ℝⁿ × ℝⁿ` is the product of the open sets `ℝⁿ`. -/
-private theorem coe_top_eq_prod :
-    ((⊤ : Opens (CoordinateSpace n × CoordinateSpace n)) :
-        Set (CoordinateSpace n × CoordinateSpace n)) =
-      ((⊤ : Opens (CoordinateSpace n)) : Set (CoordinateSpace n)) ×ˢ
-        ((⊤ : Opens (CoordinateSpace n)) : Set (CoordinateSpace n)) := by
-  simp
-
 /-- The operator `ψ ↦ Op(a) ψ` from real test functions to complex-valued distributions. -/
 private def quantizeOfFunₗ (a : Symbol n ℂ ℂ m) :
     𝓓((⊤ : Opens (CoordinateSpace n)), ℝ) →ₗ[ℝ] 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) where
@@ -171,7 +163,7 @@ distribution `K_a` on `ℝⁿ × ℝⁿ` with `K_a (φ ⊗ ψ) = ∫ φ · Op(a)
 def schwartzKernel (a : Symbol n ℂ ℂ m) :
     𝓓'((⊤ : Opens (CoordinateSpace n × CoordinateSpace n)), ℂ) :=
   (LinearMap.existsUnique_kernelOperator_eq (quantizeOfFunₗ a)
-    (continuous_quantizeOfFunₗ_apply a) coe_top_eq_prod).exists.choose
+    (continuous_quantizeOfFunₗ_apply a) Opens.coe_top_prod).exists.choose
 
 /-- **The kernel recovers the operator.** The operator with Schwartz kernel `K_a` sends a real test
 function `ψ` to the distribution of the function `Op(a) ψ`. -/
@@ -182,7 +174,7 @@ theorem kernelOperator_schwartzKernel (a : Symbol n ℂ ℂ m)
       a.coefficient (SchwartzMap.postcompCLM Complex.ofRealCLM
         (TestFunction.toSchwartzMapCLM ℝ ψ))) volume ⊤ :=
   LinearMap.congr_fun (LinearMap.existsUnique_kernelOperator_eq (quantizeOfFunₗ a)
-    (continuous_quantizeOfFunₗ_apply a) coe_top_eq_prod).exists.choose_spec ψ
+    (continuous_quantizeOfFunₗ_apply a) Opens.coe_top_prod).exists.choose_spec ψ
 
 /-- The Schwartz kernel `K_a` takes the value `∫ φ · Op(a) ψ` on the tensor product `φ ⊗ ψ` of real
 test functions. -/
@@ -202,7 +194,7 @@ theorem eq_schwartzKernel_iff (a : Symbol n ℂ ℂ m)
     K = a.schwartzKernel ↔ ∀ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ),
       kernelOperator (subset_univ _) K ψ = ofFun ⊤ (quantizeSchwartzValue a.coefficient
         (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ))) volume ⊤ :=
-  ⟨fun h ↦ h ▸ kernelOperator_schwartzKernel a, fun h ↦ kernelOperator_injective coe_top_eq_prod
+  ⟨fun h ↦ h ▸ kernelOperator_schwartzKernel a, fun h ↦ kernelOperator_injective Opens.coe_top_prod
     (LinearMap.ext fun ψ ↦ (h ψ).trans (kernelOperator_schwartzKernel a ψ).symm)⟩
 
 /-- The Schwartz kernel only depends on the coefficient of the symbol, whatever its order. -/
@@ -390,7 +382,8 @@ theorem HasNearDiagonalKernel.dsupport_schwartzKernel_subset {a : Symbol n ℂ �
   have hrect (p : CoordinateSpace n × CoordinateSpace n) :
       IsVanishingOn a.schwartzKernel
         (Metric.ball p.1 ((dist p.1 p.2 - R) / 2) ×ˢ Metric.ball p.2 ((dist p.1 p.2 - R) / 2)) := by
-    rw [isVanishingOn_prod_iff_kernelOperator coe_top_eq_prod Metric.isOpen_ball Metric.isOpen_ball]
+    rw [isVanishingOn_prod_iff_kernelOperator Opens.coe_top_prod Metric.isOpen_ball
+      Metric.isOpen_ball]
     intro ψ hψ
     rw [kernelOperator_schwartzKernel]
     -- The output `Op(a) ψ` vanishes on the ball around `p.1`, hence so does its distribution.
@@ -432,7 +425,7 @@ theorem dsupport_schwartzKernel_subset_prod_univ (a : Symbol n ℂ ℂ m)
     (ha : ∀ x ∉ C, ∀ ξ, a.coefficient (x, ξ) = 0) :
     dsupport a.schwartzKernel ⊆ C ×ˢ univ := by
   have hvan : IsVanishingOn a.schwartzKernel (Cᶜ ×ˢ univ) :=
-    (dsupport_kernelOperator_subset_iff coe_top_eq_prod hC _).1 fun ψ ↦ by
+    (dsupport_kernelOperator_subset_iff Opens.coe_top_prod hC _).1 fun ψ ↦ by
       rw [kernelOperator_schwartzKernel]
       refine (dsupport_ofFun_subset_tsupport _ volume).trans (closure_minimal (fun x hx ↦ ?_) hC)
       by_contra hxC
