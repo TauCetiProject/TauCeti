@@ -35,8 +35,8 @@ Schwartz functions vanish at infinity, and conversely cutting off a function van
 by a smooth bump and taking a support-preserving smooth approximation produces a Schwartz uniform
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
-In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the inner product of
-`h` with the class of `χ` (`SchwartzMap.integral_inner_eq_inner_toLp`).
+In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
+`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
 
 ## Main declarations
 
