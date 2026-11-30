@@ -64,7 +64,7 @@ theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_edges 
 
 /-- Any two edges of the simplification of a two-vertex-connected finite multigraph lie on a common
 cycle of the simplification, based at either endpoint of the first edge. -/
-theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_two_edges [Finite V(G)]
+theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_edges_mem_edges [Finite V(G)]
     (hG : G.IsVertexConnected 2) {x : V(G)} {e f : Sym2 V(G)}
     (he : e ∈ G.toSimpleGraph.edgeSet) (hf : f ∈ G.toSimpleGraph.edgeSet) (hx : x ∈ e) :
     ∃ c : G.toSimpleGraph.Walk x x, c.IsCycle ∧ e ∈ c.edges ∧ f ∈ c.edges :=
@@ -72,7 +72,8 @@ theorem IsVertexConnected.exists_isCycle_toSimpleGraph_mem_two_edges [Finite V(G
 
 /-- For a connected multigraph with at least three actual vertices, two-vertex-connectivity is
 equivalent to every pair of distinct edges of the simplification lying on a common cycle. -/
-theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_two_edges [Finite V(G)]
+theorem isVertexConnected_two_iff_forall_exists_isCycle_toSimpleGraph_mem_edges_mem_edges
+    [Finite V(G)]
     (hconn : G.Connected) (hcard : 3 ≤ Nat.card V(G)) :
     G.IsVertexConnected 2 ↔
       ∀ ⦃e f : Sym2 V(G)⦄, e ∈ G.toSimpleGraph.edgeSet →
