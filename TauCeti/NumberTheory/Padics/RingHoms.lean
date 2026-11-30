@@ -42,6 +42,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 * `PadicInt.isLocalHom_toZModPow`: for `n ≠ 0`, truncation modulo `p ^ n` is a local ring
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
+* `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
+  when they have the same truncation modulo `p ^ n`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -158,6 +160,13 @@ This is the `p ^ n` analogue of `PadicInt.val_toZMod_eq_zmodRepr`. -/
 theorem val_toZModPow_eq_appr (x : ℤ_[p]) (n : ℕ) : (toZModPow n x).val = x.appr n := by
   rw [toZModPow_eq_natCast_appr, ZMod.val_natCast_of_lt (appr_lt x n)]
 
+/-- Two `p`-adic integers lie within distance `p ^ (-n)` of each other exactly when they have the
+same truncation modulo `p ^ n`. -/
+theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
+    dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ toZModPow n x = toZModPow n y := by
+  rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
+    sub_eq_zero]
+
 /-- Truncation modulo `p ^ n` is continuous: its fibres are the closed balls of radius
 `p ^ (-n)`, which are open because the `p`-adic distance is ultrametric. -/
 theorem continuous_toZModPow (n : ℕ) : Continuous (toZModPow (p := p) n) := by
@@ -165,8 +174,8 @@ theorem continuous_toZModPow (n : ℕ) : Continuous (toZModPow (p := p) n) := by
   have h : (toZModPow (p := p) n) ⁻¹' {toZModPow n x}
       = Metric.closedBall x ((p : ℝ) ^ (-n : ℤ)) := by
     ext y
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Metric.mem_closedBall, dist_eq_norm]
-    rw [norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub, sub_eq_zero]
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Metric.mem_closedBall,
+      dist_le_pow_iff_toZModPow_eq]
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.out.pos
   rw [h]
   exact IsUltrametricDist.isOpen_closedBall _ (zpow_ne_zero _ hp0.ne')
