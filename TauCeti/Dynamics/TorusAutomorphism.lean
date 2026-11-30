@@ -171,6 +171,15 @@ theorem finite_ptsOfPeriod_generalLinearGroup_smul_iff (A : GL ι ℤ) (n : ℕ)
     simp [IsPeriodicPt, IsFixedPt, smul_iterate]
   rw [h, finite_fixedPoints_generalLinearGroup_smul_iff, Units.val_pow_eq_pow_val]
 
+/-- The points of period `n` of the toral automorphism `x ↦ A • x` are the kernel of the map of the
+torus induced by the integer matrix `1 - Aⁿ`. -/
+theorem isPeriodicPt_generalLinearGroup_smul_iff (A : GL ι ℤ) (n : ℕ) {x : ι → AddCircle p} :
+    IsPeriodicPt (fun x : ι → AddCircle p ↦ A • x) n x ↔
+      x ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
+        (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [← SetLike.mem_coe, ← Units.val_pow_eq_pow_val, ← fixedPoints_generalLinearGroup_smul_eq_ker]
+  simp [IsPeriodicPt, IsFixedPt, smul_iterate]
+
 /-- **The number of fixed points of a toral automorphism.** For `p ≠ 0`, the set of fixed points of
 the map `x ↦ A • x` of the torus `ι → AddCircle p` has `Nat.card` equal to `|det (1 - A)|`. When
 `det (1 - A) ≠ 0` there are exactly `|det (1 - A)|` fixed points; when `det (1 - A) = 0` there are
