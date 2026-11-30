@@ -172,8 +172,7 @@ theorem realAddVal_le_realAddVal_iff {x y : R} :
 /-- The multiplicative form of `Valuation.realAddVal v` is equivalent to `v`. -/
 theorem isEquiv_toValuation_realAddVal :
     (AddValuation.toValuation v.realAddVal).IsEquiv v := fun x y ↦ by
-  rw [AddValuation.toValuation_apply, AddValuation.toValuation_apply, Multiplicative.ofAdd_le,
-    OrderDual.toDual_le_toDual, realAddVal_le_realAddVal_iff]
+  rw [AddValuation.toValuation_le_toValuation_iff, realAddVal_le_realAddVal_iff]
 
 /-- **Class and scale for rank-one valuations.** The real additive valuations whose multiplicative
 forms are equivalent to `v` are exactly the positive real multiples of `Valuation.realAddVal v`. -/
@@ -182,10 +181,8 @@ theorem isEquiv_toValuation_iff_exists_map_mul_realAddVal_eq (w : AddValuation R
       ∃ c : ℝ, 0 < c ∧ ∀ x, WithTop.map (c * ·) (v.realAddVal x) = w x := by
   rw [← AddValuation.isEquiv_iff_exists_map_mul_eq, AddValuation.isEquiv_iff_val_le_val]
   refine ⟨fun h x y ↦ ?_, fun h x y ↦ ?_⟩
-  · rw [realAddVal_le_realAddVal_iff, ← h y x, AddValuation.toValuation_apply,
-      AddValuation.toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
-  · rw [AddValuation.toValuation_apply, AddValuation.toValuation_apply, Multiplicative.ofAdd_le,
-      OrderDual.toDual_le_toDual, ← h, realAddVal_le_realAddVal_iff]
+  · rw [realAddVal_le_realAddVal_iff, ← h y x, AddValuation.toValuation_le_toValuation_iff]
+  · rw [AddValuation.toValuation_le_toValuation_iff, ← h, realAddVal_le_realAddVal_iff]
 
 end RankLeOne
 
