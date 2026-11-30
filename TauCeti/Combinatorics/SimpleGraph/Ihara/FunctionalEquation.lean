@@ -7,27 +7,33 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 import TauCeti.Combinatorics.SimpleGraph.Degree
-import TauCeti.Combinatorics.SimpleGraph.Ihara.Regular
+import TauCeti.Combinatorics.SimpleGraph.Ihara.Bass
 
 /-!
 # The functional equation of the Ihara zeta function of a regular graph
 
 Let `G` be a finite `(q + 1)`-regular simple graph with `q ≥ 1`, with `n` vertices, `e` edges,
-adjacency matrix `A` and Hashimoto matrix `B`. The Ihara zeta function of `G` is
-`ζ(u) = det (1 - u B)⁻¹` (`SimpleGraph.iharaZeta_eq_inv_charpolyRev`). With
-`ξ(u) = (1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n ζ(u)`, the functional equation is
-`ξ(u) = ξ(1 / (q u))`. This file proves it cross-multiplied, so that no determinant is inverted:
+adjacency matrix `A` and Hashimoto matrix `B`. The Ihara zeta function of `G` is the formal power
+series `ζ = det (1 - X B)⁻¹` (`SimpleGraph.iharaZeta_eq_inv_charpolyRev`, an identity in `ℚ⟦X⟧`),
+so it is the rational function `ζ(u) = det (1 - u B)⁻¹`. With
+`ξ(u) = (1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n ζ(u)`, the functional equation is the identity
+of rational functions `ξ(u) = ξ(1 / (q u))`. This file proves it cross-multiplied, at every `u`,
+so that no determinant is inverted:
 
 `(1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n det (1 - w B)`
 `  = (1 + w) ^ (e - n) (1 - w) ^ e (1 - u⁻¹) ^ n det (1 - u B)` for `w = (q u)⁻¹`.
 
+If `u ≠ 0`, `det (1 - u B) ≠ 0` and `det (1 - w B) ≠ 0`, division by both determinants gives the
+pointwise equality `ξ(u) = ξ(w)`. At `u = 0` both sides of the cross-multiplied identity are `1`,
+by the convention `0⁻¹ = 0`.
+
 The identity holds over every field in which `q` is nonzero. Bass's formula for a regular graph
 gives `det (1 - u B) = (1 - u²) ^ (e - n) det ((1 + q u²) - u A)` over every commutative ring
-(`SimpleGraph.det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree`). At
-`w` the vertex matrix is `(1 + q w²) - w A = (q u²)⁻¹ ((1 + q u²) - u A)`, and
-`(1 - w) (1 - q w) = (1 - u) (1 - q u) / (q u²)`; these two facts give the identity. At `u = 0`
-both sides are `1`, by the convention `0⁻¹ = 0`. Connectivity is not used. The hypothesis on `q`
-is needed: for `K₂` (`q = 0`) at `u = 2` the left side is `-1` and the right side is `1 / 4`.
+(`SimpleGraph.det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree`). For `u ≠ 0`, the vertex
+matrix at `w` is `(1 + q w²) - w A = (q u²)⁻¹ ((1 + q u²) - u A)`, and
+`(1 - w) (1 - q w) = (1 - u) (1 - q u) / (q u²)`; these two facts give the identity for `u ≠ 0`.
+Connectivity is not used. The hypothesis on `q` is needed: for `K₂` (`q = 0`) at `u = 2` the left
+side is `-1` and the right side is `1 / 4`.
 
 ## Main results
 
@@ -55,9 +61,11 @@ variable {V : Type*} {G : SimpleGraph V} [Fintype V] [DecidableEq V] [DecidableR
 `w = (q u)⁻¹`, `n` vertices and `e` edges,
 `(1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n det (1 - w B)`
 `  = (1 + w) ^ (e - n) (1 - w) ^ e (1 - u⁻¹) ^ n det (1 - u B)`.
-For `u ≠ 0` this is `ξ(u) = ξ(w)`, cross-multiplied, for
-`ξ(u) = (1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n ζ(u)`. At `u = 0` both sides are `1`, since
-`0⁻¹ = 0`. Over `ℂ`, or any field of characteristic zero, the hypothesis on `q` is `1 ≤ q`. -/
+This is the functional equation `ξ(u) = ξ(w)` of the rational function
+`ξ(u) = (1 + u) ^ (e - n) (1 - u) ^ e (1 - q u) ^ n det (1 - u B)⁻¹`, cross-multiplied. If `u ≠ 0`
+and both determinants are nonzero, it gives the pointwise equality `ξ(u) = ξ(w)`. At `u = 0` both
+sides are `1`, since `0⁻¹ = 0`. Over `ℂ`, or any field of characteristic zero, the hypothesis on
+`q` is `1 ≤ q`. -/
 theorem det_one_sub_smul_hashimotoMatrix_functional_equation_of_isRegularOfDegree
     {K : Type*} [Field K] (hq : (q : K) ≠ 0) (hG : G.IsRegularOfDegree (q + 1)) (u : K) :
     (1 + u) ^ (#G.edgeFinset - Fintype.card V) * (1 - u) ^ #G.edgeFinset *
@@ -67,7 +75,7 @@ theorem det_one_sub_smul_hashimotoMatrix_functional_equation_of_isRegularOfDegre
   rcases eq_or_ne u 0 with rfl | hu
   · simp
   have hq1 : 1 ≤ q := Nat.one_le_iff_ne_zero.2 fun h ↦ hq (by simp [h])
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (hG.card_le_card_edgeFinset (by omega))
+  have hne := hG.card_le_card_edgeFinset (by omega)
   set c : K := (q * u ^ 2)⁻¹
   -- The vertex matrix at `w = (q u)⁻¹` is the vertex matrix at `u` scaled by `(q u²)⁻¹`.
   have hscale : scalar V (1 + q * (q * u)⁻¹ ^ 2) - (q * u)⁻¹ • G.adjMatrix K =
@@ -79,20 +87,22 @@ theorem det_one_sub_smul_hashimotoMatrix_functional_equation_of_isRegularOfDegre
     simp only [c]
     field_simp
     ring
-  have hsq : ∀ x : K, 1 - x ^ 2 = (1 + x) * (1 - x) := fun x ↦ by ring
+  have hsq (x : K) : 1 - x ^ 2 = (1 + x) * (1 - x) := by simpa only [one_pow] using sq_sub_sq 1 x
   rw [det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree hG hq1,
-    det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree hG hq1, hscale, det_smul, hk,
-    Nat.add_sub_cancel_left]
-  simp only [hsq]
-  -- Make every base an atom, so that `ring` splits no power with a variable exponent.
-  generalize (scalar V (1 + q * u ^ 2) - u • G.adjMatrix K).det = P
-  generalize 1 + u = a
-  generalize 1 + (q * u)⁻¹ = a'
-  generalize 1 - (q * u)⁻¹ = b' at hkey ⊢
-  generalize 1 - u⁻¹ = d' at hkey ⊢
-  generalize 1 - q * u = d at hkey ⊢
-  generalize 1 - u = b at hkey ⊢
-  calc _ = a ^ k * b ^ k * a' ^ k * b' ^ k * P * (b * d * c) ^ Fintype.card V := by ring
-    _ = _ := by rw [← hkey]; ring
+    det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree hG hq1, hscale, det_smul]
+  set P := (scalar V (1 + q * u ^ 2) - u • G.adjMatrix K).det
+  -- Split `e = (e - n) + n` in the edge power of each side and factor `1 - x²`; then the factors
+  -- with exponent `n` are the two sides of `hkey`.
+  calc _ = (1 + u) ^ (#G.edgeFinset - Fintype.card V) * (1 - u) ^ (#G.edgeFinset - Fintype.card V) *
+        (1 + (q * u)⁻¹) ^ (#G.edgeFinset - Fintype.card V) *
+        (1 - (q * u)⁻¹) ^ (#G.edgeFinset - Fintype.card V) * P *
+        ((1 - u) * (1 - q * u) * c) ^ Fintype.card V := by
+        rw [← pow_sub_mul_pow (1 - u) hne]
+        simp only [hsq, mul_pow]
+        ring
+    _ = _ := by
+        rw [← hkey, ← pow_sub_mul_pow (1 - (q * u)⁻¹) hne]
+        simp only [hsq, mul_pow]
+        ring
 
 end SimpleGraph
