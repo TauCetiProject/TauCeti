@@ -43,12 +43,12 @@ vector bundle of higher rank.
   decomposable vectors.
 * `TauCeti.HermitianMetric.exteriorPower_rescale`: `⋀ⁿ (Ē(c)) = (⋀ⁿ Ē)(n c)`.
 * `TauCeti.HermitianBundle.rank_det`: the determinant of a hermitian vector bundle is a line.
-* `TauCeti.HermitianMetric.exteriorPowerBaseChangeIso`: the canonical comparison
+* `TauCeti.HermitianMetric.isometryEquivExteriorPowerBaseChange`: the canonical comparison
   `TauCeti.exteriorPower.equivBaseChange` preserves the Gram metrics after scalar extension.
-* `TauCeti.HermitianBundle.detBaseChangeIso`: the top-degree exterior-power comparison and
+* `TauCeti.HermitianBundle.isometryEquivDetBaseChange`: the top-degree exterior-power comparison and
   `TauCeti.HermitianBundle.rank_baseChange` identify the determinant before and after base change.
-  The formula `TauCeti.HermitianBundle.detBaseChangeIso_tmul_ιMulti` computes this isometry on
-  decomposable wedges.
+  The formula `TauCeti.HermitianBundle.isometryEquivDetBaseChange_tmul_ιMulti` computes this
+  isometry on pure wedges.
 
 ## References
 
@@ -267,7 +267,7 @@ variable {L : Type*} [Field L] [Algebra K L]
 
 /-- Extension of scalars commutes isometrically with exterior powers. The underlying
 equivalence is the canonical exterior-power comparison for scalar extension. -/
-def exteriorPowerBaseChangeIso (n : ℕ) :
+def isometryEquivExteriorPowerBaseChange (n : ℕ) :
     IsometryEquiv ((h.exteriorPower n).baseChange (L := L)) (h.baseChange.exteriorPower n) where
   toLinearEquiv := (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n (R := 𝓞 K) (M := E)).symm
   form_tmul τ x y := by
@@ -299,15 +299,15 @@ def exteriorPowerBaseChangeIso (n : ℕ) :
 
 /-- The underlying linear equivalence is the scalar-extension comparison for exterior powers. -/
 @[simp]
-theorem toLinearEquiv_exteriorPowerBaseChangeIso (n : ℕ) :
-    (h.exteriorPowerBaseChangeIso (L := L) n).toLinearEquiv =
+theorem toLinearEquiv_isometryEquivExteriorPowerBaseChange (n : ℕ) :
+    (h.isometryEquivExteriorPowerBaseChange (L := L) n).toLinearEquiv =
       (TauCeti.exteriorPower.equivBaseChange (𝓞 L) n (R := 𝓞 K) (M := E)).symm :=
   (rfl)
 
 /-- The exterior-power isometry sends a tensor of a wedge to the scaled wedge of the images. -/
 @[simp]
-theorem exteriorPowerBaseChangeIso_tmul_ιMulti (n : ℕ) (a : 𝓞 L) (x : Fin n → E) :
-    h.exteriorPowerBaseChangeIso n (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x) =
+theorem isometryEquivExteriorPowerBaseChange_tmul_ιMulti (n : ℕ) (a : 𝓞 L) (x : Fin n → E) :
+    h.isometryEquivExteriorPowerBaseChange n (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x) =
       a • exteriorPower.ιMulti (𝓞 L) n (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i) :=
   TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti (𝓞 L) a x
 
@@ -379,11 +379,11 @@ variable {L : Type*} [Field L] [Algebra K L]
 /-- The determinant of a hermitian vector bundle commutes isometrically with base change.
 The comparison is the scalar-extension equivalence in top degree, reindexed by rank
 invariance. -/
-def detBaseChangeIso (E : HermitianBundle K) :
+def isometryEquivDetBaseChange (E : HermitianBundle K) :
     HermitianMetric.IsometryEquiv (E.det.baseChange (L := L)).metric
       (E.baseChange.det).metric where
   toLinearEquiv :=
-    (E.metric.exteriorPowerBaseChangeIso (L := L) E.rank).toLinearEquiv.trans <|
+    (E.metric.isometryEquivExteriorPowerBaseChange (L := L) E.rank).toLinearEquiv.trans <|
       LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E))
         (E.rank_baseChange (L := L)).symm)
   form_tmul τ x y := by
@@ -397,17 +397,15 @@ def detBaseChangeIso (E : HermitianBundle K) :
         (E.metric.baseChange.exteriorPower E.rank).form τ (1 ⊗ₜ u) (1 ⊗ₜ v) := by
       subst m
       rfl
-    let e := E.metric.exteriorPowerBaseChangeIso (L := L) E.rank
-    have hform := (form_ofEq _ (E.rank_baseChange (L := L)).symm (e x) (e y)).trans
-      (e.form_tmul τ x y)
-    exact hform
+    let e := E.metric.isometryEquivExteriorPowerBaseChange (L := L) E.rank
+    exact (form_ofEq _ (E.rank_baseChange (L := L)).symm (e x) (e y)).trans (e.form_tmul τ x y)
 
 /-- The underlying determinant comparison is the exterior-power comparison
 in top degree, reindexed by rank invariance. -/
 @[simp]
-theorem toLinearEquiv_detBaseChangeIso (E : HermitianBundle K) :
-    (E.detBaseChangeIso (L := L)).toLinearEquiv =
-      (E.metric.exteriorPowerBaseChangeIso (L := L) E.rank).toLinearEquiv.trans
+theorem toLinearEquiv_isometryEquivDetBaseChange (E : HermitianBundle K) :
+    (E.isometryEquivDetBaseChange (L := L)).toLinearEquiv =
+      (E.metric.isometryEquivExteriorPowerBaseChange (L := L) E.rank).toLinearEquiv.trans
         (LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 L]^· (𝓞 L ⊗[𝓞 K] E))
           (E.rank_baseChange (L := L)).symm)) :=
   (rfl)
@@ -415,15 +413,19 @@ theorem toLinearEquiv_detBaseChangeIso (E : HermitianBundle K) :
 /-- On a tensor of a top wedge, the determinant isometry wedges the base-changed vectors in
 the same order. -/
 @[simp]
-theorem detBaseChangeIso_tmul_ιMulti (E : HermitianBundle K) (a : 𝓞 L) (x : Fin E.rank → E) :
-    E.detBaseChangeIso (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) E.rank x) =
+theorem isometryEquivDetBaseChange_tmul_ιMulti (E : HermitianBundle K) (a : 𝓞 L)
+    (x : Fin E.rank → E) :
+    E.isometryEquivDetBaseChange (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) E.rank x) =
       a • exteriorPower.ιMulti (𝓞 L) (E.baseChange (L := L)).rank
         (fun i ↦ (1 : 𝓞 L) ⊗ₜ x (Fin.cast (E.rank_baseChange (L := L)) i)) := by
-  refine (DFunLike.congr_fun (E.toLinearEquiv_detBaseChangeIso (L := L)) _).trans ?_
+  -- The bundled determinants hide the exterior-power types from rewriting.
+  refine (DFunLike.congr_fun (E.toLinearEquiv_isometryEquivDetBaseChange (L := L)) _).trans ?_
   refine (LinearEquiv.trans_apply _).trans ?_
-  refine (congrArg _ (E.metric.exteriorPowerBaseChangeIso_tmul_ιMulti E.rank a x)).trans ?_
-  refine (LinearEquiv.map_smul (N₂ := ⋀[𝓞 L]^(E.baseChange (L := L)).rank
-    (𝓞 L ⊗[𝓞 K] E)) _ a _).trans ?_
+  refine (congrArg _
+    (E.metric.isometryEquivExteriorPowerBaseChange_tmul_ιMulti E.rank a x)).trans ?_
+  refine (LinearEquiv.map_smul (_ :
+    ⋀[𝓞 L]^E.rank (𝓞 L ⊗[𝓞 K] E) ≃ₗ[𝓞 L]
+      ⋀[𝓞 L]^(E.baseChange (L := L)).rank (𝓞 L ⊗[𝓞 K] E)) a _).trans ?_
   exact congrArg (a • ·) (exteriorPower.ofEq_ιMulti (R := 𝓞 L)
     (E.rank_baseChange (L := L)).symm (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i))
 
