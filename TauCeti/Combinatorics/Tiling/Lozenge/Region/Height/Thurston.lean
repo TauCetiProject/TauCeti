@@ -16,15 +16,15 @@ steps (`TauCeti.positiveSteps`) of a walk from `u` to `v` in the edge graph of a
 height function on `R` rises by at most `ρ_R(u, v)` from `u` to `v`
 (`TauCeti.IsHeightFunctionOn.sub_le_orientedDist`).
 
-Let `R` be finite and connected, and let `h` be a boundary height of `R` (its increment along every
+Let `R` be finite, and let `h` be a boundary height of `R` (its increment along every
 boundary edge is the neutral one) with `h(v) − h(u) ≤ ρ_R(u, v)` for all boundary vertices `u`,
 `v`. Then `H(v) = min_{u ∈ ∂R} (h(u) + ρ_R(u, v))` (`TauCeti.thurstonHeight R h`) is a height
 function on `R`: along an edge from `v` to `v + e_k`, appending the edge to a walk adds one positive
 step, and appending its reverse adds none, so `H(v) ≤ H(v + e_k) ≤ H(v) + 1`. It agrees with `h` on
 `∂R`, hence is a boundary height, so its free tiling is a tiling of `R`, whose height cochain has
-the primitive `H` on `R`. Conversely the height function of a tiling with exact height cochain
-gives such an `h`. For a simply connected region every tiling has an exact height cochain, so `R`
-is tileable if and only if such an `h` exists.
+the primitive `H` on `R`. Conversely, if `R` is connected, the height function of a tiling with
+exact height cochain gives such an `h`. For a simply connected region every tiling has an exact
+height cochain, so `R` is tileable if and only if such an `h` exists.
 
 ## Main definitions
 
@@ -91,9 +91,12 @@ theorem orientedDist_of_not_reachable (h : ¬ (regionGraph R).Reachable u v) :
 
 /-- Along a dart `v → w`, the oriented distance from `u` grows by at most one if the dart is
 positive and does not grow otherwise. -/
-theorem orientedDist_le_add_of_adj (hr : (regionGraph R).Reachable u v)
-    (h : (regionGraph R).Adj v w) :
+theorem orientedDist_le_add_of_adj (h : (regionGraph R).Adj v w) :
     orientedDist R u w ≤ orientedDist R u v + if IsPositiveStep v w then 1 else 0 := by
+  by_cases hr : (regionGraph R).Reachable u v
+  swap
+  · rw [orientedDist_of_not_reachable fun h' => hr (h'.trans h.symm.reachable)]
+    exact Nat.zero_le _
   obtain ⟨p, hp⟩ := exists_positiveSteps_eq_orientedDist hr
   rw [← hp, ← positiveSteps_concat p h]
   exact orientedDist_le_positiveSteps _
@@ -134,27 +137,22 @@ theorem exists_thurstonHeight_eq (hR : R.Finite) (hb : (boundaryVertices R).None
     ((hR.regionVertices.subset boundaryVertices_subset_regionVertices).image _).bddBelow
   exact ⟨u, hu, hu'.symm⟩
 
-/-- **Thurston's height is a height function** on a finite connected region. -/
-theorem isHeightFunctionOn_thurstonHeight (hR : R.Finite) (hc : IsConnectedRegion R)
-    (h : ℤ × ℤ → ℤ) : IsHeightFunctionOn R (thurstonHeight R h) := by
+/-- **Thurston's height is a height function** on a finite region. -/
+theorem isHeightFunctionOn_thurstonHeight (hR : R.Finite) (h : ℤ × ℤ → ℤ) :
+    IsHeightFunctionOn R (thurstonHeight R h) := by
   refine isHeightFunctionOn_def.2 fun e he => ?_
   rcases (boundaryVertices R).eq_empty_or_nonempty with hb | hb
   · simp [thurstonHeight_of_boundaryVertices_eq_empty hb]
   have hadj := adj_of_mem_regionEdges he
-  have hv : e.v ∈ regionVertices R := regionGraph_support R ▸ ⟨_, hadj⟩
-  have ht : e.target ∈ regionVertices R := regionGraph_support R ▸ ⟨_, hadj.symm⟩
   have hpos : IsPositiveStep e.v e.target := by
     cases e
     simp
-  have hreach : ∀ u ∈ boundaryVertices R, ∀ x ∈ regionVertices R, (regionGraph R).Reachable u x :=
-    fun u hu x hx =>
-      isConnectedRegion_def.1 hc u (boundaryVertices_subset_regionVertices hu) x hx
   obtain ⟨u, hu, hHu⟩ := exists_thurstonHeight_eq (h := h) hR hb e.v
   obtain ⟨u', hu', hHu'⟩ := exists_thurstonHeight_eq (h := h) hR hb e.target
   have h₁ := thurstonHeight_le (h := h) hR hu e.target
   have h₂ := thurstonHeight_le (h := h) hR hu' e.v
-  have h₃ := orientedDist_le_add_of_adj (hreach u hu _ hv) hadj
-  have h₄ := orientedDist_le_add_of_adj (hreach u' hu' _ ht) hadj.symm
+  have h₃ := orientedDist_le_add_of_adj (u := u) hadj
+  have h₄ := orientedDist_le_add_of_adj (u := u') hadj.symm
   simp only [hpos, hpos.asymm, ite_true, ite_false, add_zero] at h₃ h₄
   omega
 
@@ -171,15 +169,14 @@ theorem thurstonHeight_eqOn (hR : R.Finite)
   rw [orientedDist_self, Nat.cast_zero, add_zero] at h₁
   omega
 
-/-- **The tiling of Thurston's height.** For a finite connected region `R` and a boundary height
-`h` with `h(v) − h(u) ≤ ρ_R(u, v)` on the boundary, the free tiling of Thurston's height is a
-tiling of `R`. -/
-theorem isTiling_tilingOfHeightOn_thurstonHeight (hR : R.Finite) (hc : IsConnectedRegion R)
-    (hb : IsBoundaryHeight R h)
+/-- **The tiling of Thurston's height.** For a finite region `R` and a boundary height `h` with
+`h(v) − h(u) ≤ ρ_R(u, v)` on the boundary, the free tiling of Thurston's height is a tiling of
+`R`. -/
+theorem isTiling_tilingOfHeightOn_thurstonHeight (hR : R.Finite) (hb : IsBoundaryHeight R h)
     (hineq : ∀ u ∈ boundaryVertices R, ∀ v ∈ boundaryVertices R,
       h v - h u ≤ orientedDist R u v) :
     IsTiling R (tilingOfHeightOn R (thurstonHeight R h)) :=
-  (isHeightFunctionOn_thurstonHeight hR hc h).isTiling_tilingOfHeightOn_iff.2
+  (isHeightFunctionOn_thurstonHeight hR h).isTiling_tilingOfHeightOn_iff.2
     (hb.congr (thurstonHeight_eqOn hR hineq).symm)
 
 /-- **Thurston's criterion on connected regions.** A finite connected region has a tiling whose
@@ -198,8 +195,8 @@ theorem exists_isTiling_isExactCochainOn_iff (hR : R.Finite) (hc : IsConnectedRe
     exact hgH.sub_le_orientedDist (isConnectedRegion_def.1 hc u
       (boundaryVertices_subset_regionVertices hu) v (boundaryVertices_subset_regionVertices hv))
   · rintro ⟨h, hb, hineq⟩
-    exact ⟨_, isTiling_tilingOfHeightOn_thurstonHeight hR hc hb hineq, isExactCochainOn_def.2
-      ⟨_, (isHeightFunctionOn_thurstonHeight hR hc h).isCochainPrimitiveOn⟩⟩
+    exact ⟨_, isTiling_tilingOfHeightOn_thurstonHeight hR hb hineq, isExactCochainOn_def.2
+      ⟨_, (isHeightFunctionOn_thurstonHeight hR h).isCochainPrimitiveOn⟩⟩
 
 /-- **Thurston's criterion.** A finite simply connected region is tileable if and only if it has a
 boundary height `h` with `h(v) − h(u) ≤ ρ_R(u, v)` for all boundary vertices `u`, `v`. -/
