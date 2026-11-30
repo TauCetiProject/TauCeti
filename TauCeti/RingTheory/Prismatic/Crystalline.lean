@@ -30,7 +30,6 @@ the prisms `(ℤ_[p], (p))` and `(W(k), (p))` are perfect, and they are bounded.
 * `TauCeti.Prism.crystalline`: the crystalline prism `(B, (p))` of a `p`-regular derived
   `p`-complete `δ`-ring, with `TauCeti.Prism.crystalline_ideal` and
   `TauCeti.Prism.isBounded_crystalline`.
-* `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
 * `TauCeti.Prism.padicInt`: the prism `(ℤ_[p], (p))`, bounded.
 * `TauCeti.Prism.wittVector`: the prism `(W(k), (p))`, bounded.
 
@@ -69,12 +68,6 @@ theorem crystalline_ideal (hB : IsRegular (p : B))
     (hc : IsDerivedComplete (Ideal.span {(p : B)}) B) :
     (crystalline hB hc).ideal = Ideal.span {(p : B)} :=
   (rfl)
-
-/-- A prism whose ideal contains `p` is bounded: `p = 0` in `B ⧸ I`. -/
-theorem isBounded_of_natCast_mem (P : Prism p B) (h : (p : B) ∈ P.ideal) : P.IsBounded :=
-  isBounded_of_pow_eq_zero (n := 1) P <| by
-    rw [pow_one, ← map_natCast (Ideal.Quotient.mk P.ideal)]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr h
 
 /-- The crystalline prism is bounded. -/
 theorem isBounded_crystalline (hB : IsRegular (p : B))
