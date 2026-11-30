@@ -35,8 +35,6 @@ bracket preservation follow directly from the multiplicative property of eigenva
 
 * `LieEquiv.eigenvalue_ne_zero_of_apply_basis`: eigenvalues of a Lie algebra automorphism on a
   basis vector are nonzero.
-* `Matrix.toLin_diagonal_apply_basis`: evaluating a diagonal matrix endomorphism on a basis
-  vector scales that vector by the corresponding diagonal entry.
 * `Matrix.toLin_diagonal_rpow_comp`: composition law for diagonal real powers on a real module.
 * `LieEquiv.toLin_diagonal_rpow_map_lie`: bracket preservation for diagonal real powers.
 * `LieEquiv.rpowLieEquiv_apply`, `LieEquiv.rpowLieEquiv_symm_apply`, `LieEquiv.rpowLieEquiv_one`,
@@ -49,18 +47,6 @@ bracket preservation follow directly from the multiplicative property of eigenva
 public section
 
 open LieAlgebra Module
-
-section DiagonalMatrix
-
-variable {ι R V : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R]
-  [AddCommMonoid V] [Module R V]
-
-/-- A diagonal matrix in a basis `B` scales each basis vector `B i` by `d i`. -/
-theorem _root_.Matrix.toLin_diagonal_apply_basis (B : Basis ι R V) (d : ι → R) (i : ι) :
-    Matrix.toLin B B (Matrix.diagonal d) (B i) = d i • B i := by
-  simp [Matrix.diagonal_apply]
-
-end DiagonalMatrix
 
 section DiagonalRpow
 
@@ -124,8 +110,8 @@ private theorem toLin_diagonal_comp_lie_basis (B : Basis ι ℝ L) {lam : ι →
     Matrix.toLin B B (Matrix.diagonal (fun k ↦ g (lam k))) ⁅B i, B j⁆ =
       g (lam i * lam j) • ⁅B i, B j⁆ :=
   B.apply_eq_smul_of_apply_basis (f := (P : L →ₗ[ℝ] L)) hB
-    (Matrix.toLin_diagonal_apply_basis B _) (apply_lie_basis_of_apply_basis B hB i j)
-    fun _ hk ↦ congrArg g hk
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (apply_lie_basis_of_apply_basis B hB i j) fun _ hk ↦ congrArg g hk
 
 /-- Diagonal real powers of a positively diagonalizable Lie automorphism preserve the bracket. -/
 theorem toLin_diagonal_rpow_map_lie (B : Basis ι ℝ L)
@@ -137,12 +123,19 @@ theorem toLin_diagonal_rpow_map_lie (B : Basis ι ℝ L)
   have h := ext_basis_lie B (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s))) 0 0 (fun i j ↦ by
-      rw [toLin_diagonal_comp_lie_basis B hB (· ^ s),
-        Matrix.toLin_diagonal_apply_basis B (fun i ↦ lam i ^ s) i,
-        Matrix.toLin_diagonal_apply_basis B (fun i ↦ lam i ^ s) j,
-        LinearMap.zero_apply, LinearMap.zero_apply, lie_zero, add_zero, smul_lie, lie_smul,
-        smul_smul, Real.mul_rpow (hlam i).le (hlam j).le]) x y
+      rw [toLin_diagonal_comp_lie_basis B hB (· ^ s)]
+      simp [Matrix.toLin_self, Matrix.diagonal_apply, Real.mul_rpow (hlam i).le (hlam j).le,
+        smul_lie, lie_smul, smul_smul, mul_comm (lam i ^ s)]) x y
   simpa using h
+
+private theorem toLin_diagonal_rpow_comp_apply_of_add_eq_zero (B : Basis ι ℝ L) {lam : ι → ℝ}
+    (hlam : ∀ i, 0 < lam i) {a b : ℝ} (hab : a + b = 0) (y : L) :
+    Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ a))
+      (Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ b)) y) = y := by
+  have h := LinearMap.congr_fun (Matrix.toLin_diagonal_rpow_comp B hlam a b) y
+  have hone : (fun i : ι ↦ lam i ^ (a + b)) = 1 := by ext i; simp [hab]
+  simpa only [LinearMap.comp_apply, hone, Matrix.diagonal_one', Matrix.toLin_one,
+    LinearMap.id_apply] using h
 
 /-- Real power `P ^ s` of a positively diagonalizable Lie automorphism as a Lie automorphism. -/
 noncomputable def rpowLieEquiv (B : Basis ι ℝ L)
@@ -151,15 +144,9 @@ noncomputable def rpowLieEquiv (B : Basis ι ℝ L)
   __ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s))
   invFun := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (-s)))
   left_inv y := by
-    have h := LinearMap.congr_fun (Matrix.toLin_diagonal_rpow_comp B hlam (-s) s) y
-    have hone : (fun i : ι ↦ lam i ^ (-s + s)) = 1 := by ext i; simp
-    simpa only [LinearMap.toFun_eq_coe, LinearMap.comp_apply, hone, Matrix.diagonal_one',
-      Matrix.toLin_one, LinearMap.id_apply] using h
+    simpa using toLin_diagonal_rpow_comp_apply_of_add_eq_zero B hlam (neg_add_cancel s) y
   right_inv y := by
-    have h := LinearMap.congr_fun (Matrix.toLin_diagonal_rpow_comp B hlam s (-s)) y
-    have hone : (fun i : ι ↦ lam i ^ (s + -s)) = 1 := by ext i; simp
-    simpa only [LinearMap.toFun_eq_coe, LinearMap.comp_apply, hone, Matrix.diagonal_one',
-      Matrix.toLin_one, LinearMap.id_apply] using h
+    simpa using toLin_diagonal_rpow_comp_apply_of_add_eq_zero B hlam (add_neg_cancel s) y
   map_lie' := toLin_diagonal_rpow_map_lie B hlam hB s _ _
 
 /-- Evaluating `rpowLieEquiv B hlam hB s` gives the diagonal power endomorphism. -/
@@ -186,8 +173,7 @@ theorem rpowLieEquiv_one (B : Basis ι ℝ L)
   suffices h : Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (1 : ℝ))) = (P : L →ₗ[ℝ] L) from
     congr($h y)
   exact B.ext fun i ↦ by
-    rw [Matrix.toLin_diagonal_apply_basis, Real.rpow_one]
-    exact (hB i).symm
+    simp [Matrix.toLin_self, Matrix.diagonal_apply, Real.rpow_one, hB i]
 
 /-- `P ^ s (P ^ t y) = P ^ (s + t) y`. -/
 theorem rpowLieEquiv_add (B : Basis ι ℝ L)
@@ -208,10 +194,8 @@ theorem toLin_diagonal_log_leibniz (B : Basis ι ℝ L)
     LinearMap.id (Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)))
     (Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam))) LinearMap.id (fun i j ↦ by
       dsimp only [Function.comp_def]
-      rw [toLin_diagonal_comp_lie_basis B hB Real.log,
-        Matrix.toLin_diagonal_apply_basis B (fun k ↦ Real.log (lam k)) i,
-        Matrix.toLin_diagonal_apply_basis B (fun k ↦ Real.log (lam k)) j,
-        LinearMap.id_apply, LinearMap.id_apply,
+      rw [toLin_diagonal_comp_lie_basis B hB Real.log]
+      simp [Matrix.toLin_self, Matrix.diagonal_apply,
         Real.log_mul (eigenvalue_ne_zero_of_apply_basis B (hB i))
           (eigenvalue_ne_zero_of_apply_basis B (hB j)),
         add_smul, lie_smul, smul_lie, add_comm]) x y
@@ -245,10 +229,9 @@ theorem rpowLieEquiv_apply_of_log_eq_smul (B : Basis ι ℝ L)
     simpa [heq, logLieDerivation_apply] using hy
   exact B.apply_eq_smul_of_apply_basis
     (a := fun i ↦ s * Real.log (lam i)) (c := fun i ↦ lam i ^ s)
-    (Matrix.toLin_diagonal_apply_basis B _)
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
     (fun i ↦ by
-      simp only [LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom, rpowLieEquiv_apply,
-        Matrix.toLin_diagonal_apply_basis])
+      simp [rpowLieEquiv_apply, Matrix.toLin_self, Matrix.diagonal_apply])
     hlin fun i hi ↦ by
       rw [Real.rpow_def_of_pos (hlam i), mul_comm, hi]
 

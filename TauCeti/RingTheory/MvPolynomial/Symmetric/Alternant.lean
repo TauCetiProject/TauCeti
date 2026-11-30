@@ -50,6 +50,7 @@ sign appears: that is the dual Pieri rule.
 
 ## Main statements
 
+* `TauCeti.eval_alternant`: the value of `a_α` at `x` is `det (x_i ^ α_j)`.
 * `TauCeti.alternant_eq_sum`: the Leibniz expansion of the alternant as a signed sum of monomials,
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
@@ -63,6 +64,8 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
+  product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.psum_mul_alternant`: the power-sum multiplication rule `p_r · a_α = ∑_j a_{α + r e_j}`.
 * `TauCeti.psum_mul_alternant_eq_sum_filter`: for `r > 0`, only the exponent moves onto a free
   position contribute to `p_r · a_α`.
@@ -102,6 +105,14 @@ variable {σ R}
 theorem alternant_def (α : σ → ℕ) :
     alternant σ R α = (Matrix.of fun i j => (X i : MvPolynomial σ R) ^ α j).det :=
   (rfl)
+
+/-- Evaluating the alternant `a_α` at `x` gives the determinant `det (x i ^ α j)`. -/
+theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
+    eval x (alternant σ R α) = (Matrix.of fun i j => x i ^ α j).det := by
+  rw [alternant_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp
 
 /-- **The Leibniz expansion of an alternant**: `a_α` is the signed sum, over the permutations `τ`
 of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
@@ -334,3 +345,25 @@ theorem esymm_mul_alternant (r : ℕ) (α : σ → ℕ) :
   simp [Finsupp.finsetSum_apply, Finsupp.single_apply]
 
 end TauCeti
+
+namespace MvPolynomial
+
+open Equiv Finset
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- **The Vandermonde product is antisymmetric**: renaming the variables along a permutation `e`
+multiplies `∏_{i < j} (X j - X i)` by the sign of `e`. -/
+theorem rename_vandermonde (e : Perm (Fin n)) :
+    rename e (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)) =
+      Perm.sign e • ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) := by
+  rw [← TauCeti.alternant_fin_val_eq_vandermonde, TauCeti.rename_alternant]
+
+/-- **The Vandermonde product is nonzero** over a nontrivial ring: it is the alternant of the
+pairwise distinct exponents `0, 1, …, n - 1`. -/
+theorem vandermonde_ne_zero [Nontrivial R] :
+    ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R) ≠ 0 := by
+  rw [← TauCeti.alternant_fin_val_eq_vandermonde]
+  exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
+
+end MvPolynomial

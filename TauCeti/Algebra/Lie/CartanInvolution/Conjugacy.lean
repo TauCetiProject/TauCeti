@@ -90,7 +90,7 @@ private theorem exists_pos_eigenbasis_trans_sq {θ θ' : L ≃ₗ⁅ℝ⁆ L}
     have hωne : ω x ≠ 0 := fun h ↦ hx (by simpa using congrArg ω.symm h)
     simpa only [P, trans_apply, hω_symm_form] using hθ.twistedKillingForm_pos hωne
   obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_linearEquiv_euclideanSpace_apply_apply
-    hθ.twistedKillingForm_isSymm (fun v hv ↦ hθ.twistedKillingForm_pos hv)
+    hθ.isSymm_twistedKillingForm (fun v hv ↦ hθ.twistedKillingForm_pos hv)
   let P_E :
       EuclideanSpace ℝ (Fin (finrank ℝ L)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) :=
     e.symm.conj (P : L →ₗ[ℝ] L)
@@ -142,8 +142,8 @@ private theorem rpowLieEquiv_apply_involutive {ι : Type*} [Fintype ι] [Decidab
     (g₁ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (-s))))
     (φ := (θ : L →ₗ[ℝ] L)) (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ (-s)) hB
-    (Matrix.toLin_diagonal_apply_basis B _)
-    (Matrix.toLin_diagonal_apply_basis B _)
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
     (·⁻¹) (fun i ↦ trans_sq_apply_involutive hθ hθ' (hlam i).ne' (hB i))
     fun i j hj ↦ by rw [hj, Real.inv_rpow (hlam i).le, Real.rpow_neg (hlam i).le]
   simpa only [rpowLieEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
@@ -162,8 +162,8 @@ private theorem rpowLieEquiv_comm_trans {ι : Type*} [Fintype ι] [DecidableEq �
     (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (φ := ((θ.trans θ' : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
     (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ s) hB
-    (Matrix.toLin_diagonal_apply_basis B _)
-    (Matrix.toLin_diagonal_apply_basis B _)
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
     id
     (fun i ↦ by
       simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
@@ -188,19 +188,19 @@ private theorem rpowLieEquiv_apply_involutive' {ι : Type*} [Fintype ι] [Decida
     simpa only [neg_neg] using (rpowLieEquiv_apply_involutive B hθ hθ' hlam hB (-s) y).symm
   rw [hθ'_eq (rpowLieEquiv B hlam hB s y), hθP, rpowLieEquiv_comm_trans, ← hθ'_eq]
 
-/-- For `P = (θ' ∘ θ)²` and `φ = P^{1/4}`, `θ'` commutes with `φ⁻¹ ∘ θ ∘ φ`. -/
+/-- For `P = (θ' ∘ θ)²` and `φ = P^{1/4}`, `θ'` commutes with `φ.conj θ`. -/
 private theorem commute_conj_rpowLieEquiv_quarter {ι : Type*} [Fintype ι] [DecidableEq ι]
     (B : Basis ι ℝ L) {lam : ι → ℝ} {θ θ' : L ≃ₗ⁅ℝ⁆ L}
     (hθ : Function.Involutive θ) (hθ' : Function.Involutive θ')
     (hlam : ∀ i, 0 < lam i)
     (hB : ∀ i, ((θ.trans θ').trans (θ.trans θ')) (B i) = lam i • B i) (y : L) :
     let φ := rpowLieEquiv B hlam hB (1 / 4)
-    θ' ((φ.symm.trans (θ.trans φ)) y) = (φ.symm.trans (θ.trans φ)) (θ' y) := by
+    θ' ((φ.conj θ) y) = (φ.conj θ) (θ' y) := by
   let Ppow (s : ℝ) : L ≃ₗ⁅ℝ⁆ L := rpowLieEquiv B hlam hB s
   let ω : L ≃ₗ⁅ℝ⁆ L := θ.trans θ'
   have hθ''_apply (z : L) :
-      ((Ppow (1 / 4)).symm.trans (θ.trans (Ppow (1 / 4)))) z = Ppow (1 / 2) (θ z) := by
-    simp only [trans_apply, Ppow, rpowLieEquiv_symm_apply]
+      ((Ppow (1 / 4)).conj θ) z = Ppow (1 / 2) (θ z) := by
+    simp only [conj_apply, Ppow, rpowLieEquiv_symm_apply]
     rw [← rpowLieEquiv_apply_involutive B hθ hθ' hlam hB (1 / 4) z, rpowLieEquiv_add]
     norm_num
   have hω_eq : ω y = Ppow 1 (ω.symm y) := by
@@ -210,14 +210,14 @@ private theorem commute_conj_rpowLieEquiv_quarter {ι : Type*} [Fintype ι] [Dec
     rw [LieEquiv.symm_apply_eq]
     simp [ω, hθ _, hθ' _]
   calc
-    θ' (((Ppow (1 / 4)).symm.trans (θ.trans (Ppow (1 / 4)))) y)
+    θ' (((Ppow (1 / 4)).conj θ) y)
       = θ' (Ppow (1 / 2) (θ y)) := by rw [hθ''_apply]
     _ = Ppow (-(1 / 2)) (θ' (θ y)) :=
           rpowLieEquiv_apply_involutive' B hθ hθ' hlam hB (1 / 2) (θ y)
     _ = Ppow (-(1 / 2)) (Ppow 1 (ω.symm y)) := by rw [← trans_apply θ θ' y, hω_eq]
     _ = Ppow (1 / 2) (ω.symm y) := by dsimp only [Ppow]; rw [rpowLieEquiv_add]; norm_num
     _ = Ppow (1 / 2) (θ (θ' y)) := by rw [hω_symm]
-    _ = ((Ppow (1 / 4)).symm.trans (θ.trans (Ppow (1 / 4)))) (θ' y) :=
+    _ = ((Ppow (1 / 4)).conj θ) (θ' y) :=
           (hθ''_apply (θ' y)).symm
 
 /-- `log P` anticommutes with `θ` for `P = (θ' ∘ θ)²`. -/
@@ -232,8 +232,8 @@ private theorem logLieDerivation_apply_involutive {ι : Type*} [Fintype ι] [Dec
     (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ -Real.log (lam i))))
     (φ := (θ : L →ₗ[ℝ] L))
     (c₁ := Real.log ∘ lam) (c₂ := fun i ↦ -Real.log (lam i)) hB
-    (Matrix.toLin_diagonal_apply_basis B _)
-    (Matrix.toLin_diagonal_apply_basis B _)
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
     (·⁻¹)
     (fun i ↦ trans_sq_apply_involutive hθ hθ' (eigenvalue_ne_zero_of_apply_basis B (hB i))
       (hB i))
@@ -277,7 +277,7 @@ theorem exists_conj_spectral {θ θ' : L ≃ₗ⁅ℝ⁆ L}
   obtain ⟨B, lam, hlam_pos, hB_eig⟩ := exists_pos_eigenbasis_trans_sq hθ hθ'
   -- `φ = P^{1/4}` conjugates `θ` to a Cartan involution commuting with `θ'`, hence `θ'`.
   let φ : L ≃ₗ⁅ℝ⁆ L := rpowLieEquiv B hlam_pos hB_eig (1 / 4)
-  have hθ'_eq : θ' = φ.symm.trans (θ.trans φ) :=
+  have hθ'_eq : θ' = φ.conj θ :=
     hθ'.eq_of_commute (hθ.conj φ)
       (commute_conj_rpowLieEquiv_quarter B hθ.involutive hθ'.involutive hlam_pos hB_eig)
   have hφ_intertwine (y : L) : θ' (φ y) = φ (θ y) := by

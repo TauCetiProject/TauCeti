@@ -5,18 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 
 /-!
-# Translation boundaries of integer intervals
+# Integer intervals: translation boundaries and absolute-value balls
 
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
+
+For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
+interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`). They are therefore finitely many,
+and at most `3 Y` of them once `Y ≥ 1`. This is the one-coefficient count behind boxes of integer
+polynomials with real coefficient bounds.
+
+The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q`
+(`TauCeti.intCast_mem_Ioc_sub_one_iff`), and the cut values `q ↦ q - c` are monotone
+(`TauCeti.monotone_intCast_sub`).
 -/
 
 public section
@@ -54,4 +66,51 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
   rw [Finset.symmDiff_def, card_union_of_disjoint disjoint_sdiff_sdiff, hdiff]
   omega
 
+/-- The symmetric interval `[-n, n]` of integers has `2 n + 1` elements. -/
+theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
+  rw [card_Icc]
+  omega
+
 end Int
+
+namespace TauCeti
+
+/-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
+theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    {m q : ℤ} : (m : K) ∈ Set.Ioc ((q : K) - 1) q ↔ m = q := by
+  rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
+  omega
+
+/-- The map `q ↦ q - c` from the integers to an ordered ring is monotone. -/
+theorem monotone_intCast_sub {K : Type*} [Ring K] [PartialOrder K] [IsOrderedRing K] (c : K) :
+    Monotone fun q : ℤ ↦ (q : K) - c :=
+  fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) c
+
+section Ring
+
+variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
+
+/-- The integers of absolute value less than `Y` are the interval `(-⌈Y⌉, ⌈Y⌉)`. -/
+theorem setOf_abs_intCast_lt_eq_Ioo (Y : K) :
+    {c : ℤ | |(c : K)| < Y} = ↑(Finset.Ioo (-⌈Y⌉) ⌈Y⌉) := by
+  ext c
+  simp [abs_lt, Int.lt_ceil, neg_lt]
+
+/-- There are finitely many integers of absolute value less than `Y`. -/
+theorem finite_setOf_abs_intCast_lt (Y : K) : {c : ℤ | |(c : K)| < Y}.Finite := by
+  rw [setOf_abs_intCast_lt_eq_Ioo]
+  exact Finset.finite_toSet _
+
+end Ring
+
+/-- For `Y ≥ 1`, there are at most `3 Y` integers of absolute value less than `Y`. -/
+theorem ncard_setOf_abs_intCast_lt_le {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {Y : K} (hY : 1 ≤ Y) :
+    ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 3 * Y := by
+  have hceil : (1 : ℤ) ≤ ⌈Y⌉ := Int.one_le_ceil_iff.mpr (zero_lt_one.trans_le hY)
+  rw [setOf_abs_intCast_lt_eq_Ioo, Set.ncard_coe_finset, Int.card_Ioo, ← Int.cast_natCast,
+    Int.toNat_of_nonneg (by omega)]
+  push_cast
+  linarith [Int.ceil_lt_add_one Y]
+
+end TauCeti

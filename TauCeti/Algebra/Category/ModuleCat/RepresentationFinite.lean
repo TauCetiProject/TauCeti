@@ -16,7 +16,7 @@ import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
-import TauCeti.CategoryTheory.ObjectProperty
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.Skeletal
 import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
@@ -299,8 +299,8 @@ theorem skeletonFiniteIndecomposableModulesEquiv_toSkeleton_eq_toSkeleton_iff
       toSkeleton ((congrFiniteIndecomposable e).functor.obj M) := by
     rw [skeletonFiniteIndecomposableModulesEquiv, Functor.objEquiv, Equiv.ofBijective_apply,
       Functor.mapSkeleton_obj_toSkeleton]
-  rw [hM, ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso, congrFiniteIndecomposable,
-    congrFullSubcategory_functor_obj_obj]
+  rw [hM, ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso]
+  simp [congrFiniteIndecomposable]
 
 /-- The inverse of the correspondence induced by an equivalence of module categories is the
 correspondence induced by the inverse equivalence. -/
@@ -448,5 +448,19 @@ theorem card_skeleton_finite_indecomposable_eq_card_maximalSpectrum [IsSemisimpl
   (Nat.card_congr (maximalSpectrumEquivSkeletonFiniteIndecomposable R)).symm
 
 end CommSemisimple
+
+/-- **The product of two fields has exactly two finitely generated indecomposable modules** up to
+isomorphism, the two factors: it has two maximal ideals. -/
+theorem card_skeleton_finite_indecomposable_prod_field (k ℓ : Type*) [Field k] [Field ℓ]
+    [Small.{v} k] [Small.{v} ℓ] :
+    Nat.card (Skeleton (ObjectProperty.FullSubcategory
+        fun M : ModuleCat.{v} (k × ℓ) ↦ Module.Finite (k × ℓ) M ∧ Indecomposable M)) = 2 :=
+  calc _ = Nat.card (MaximalSpectrum (k × ℓ)) :=
+        card_skeleton_finite_indecomposable_eq_card_maximalSpectrum (k × ℓ)
+    _ = Nat.card (PrimeSpectrum (k × ℓ)) :=
+        (Nat.card_congr (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := k × ℓ))).symm
+    _ = Nat.card (PrimeSpectrum k ⊕ PrimeSpectrum ℓ) :=
+        Nat.card_congr (PrimeSpectrum.primeSpectrumProd k ℓ)
+    _ = 2 := by simp only [Nat.card_sum, Nat.card_unique]
 
 end TauCeti

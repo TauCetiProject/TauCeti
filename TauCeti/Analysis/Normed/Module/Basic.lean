@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Algebra.BigOperators.Module
+import Mathlib.Analysis.Normed.Module.RCLike.Real
+import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # Basic lemmas on normed scalar actions and modules
@@ -30,6 +35,10 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
+  times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
+  The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
+  the interval bound `TauCeti.norm_sum_Ioc_smul_le`.
 * `TauCeti.norm_sqrt_smul_sq`: scaling a vector by `√a`, `a ≥ 0`, multiplies its squared norm by
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
@@ -39,6 +48,7 @@ normed spaces:
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
 * `TauCeti.norm_smul_sq_div_add_norm_smul_sq`: the ratio `‖u‖² / (‖u‖² + ‖v‖²)` is unchanged when
   `u` and `v` are scaled by the same nonzero scalar.
+* `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
 * `TauCeti.mul_norm_le_two_mul_norm_of_norm_sub_smul_le`: a vector within `K * a ^ 2` of the real
@@ -60,8 +70,18 @@ normed spaces:
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
+* `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
+  midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
+  their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
+  a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
   diameter.
+* `Units.norm_coe_zpow_smul`, `Units.exists_zpow_smul_mem_annulus`: on the nonzero vectors of a
+  normed space, the dilation by `cᵏ` for a unit `c` of the scalar field multiplies norms by
+  `‖c‖ ^ k`, so for `1 < ‖c‖` every orbit meets the annulus `1 ≤ ‖v‖ < ‖c‖`.
+* `Units.coe_zpow_smul_of_eq_algebraMap`: a unit that is the image of a real `r` acts on nonzero
+  vectors by powers of `r`.
 * `LipschitzWith.smul_const`: if a scalar function `f` is `K`-Lipschitz, then `y ↦ f y • c` is
   `K ‖c‖`-Lipschitz.
 * `LinearMap.norm_apply_le_sum_norm_mul`: for a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a
@@ -74,6 +94,13 @@ normed spaces:
   action of a normed division ring, and `σ t ≠ 0`, rescaling by `(σ t)⁻¹` turns the error at
   `t • v` into the error at `v`: `‖(σ t)⁻¹ • w - L v‖ = ‖σ t‖⁻¹ * ‖w - L (t • v)‖`. No continuity
   of `L` is needed.
+* `NormedSpace.Core.induced`: pulling back a `NormedSpace.Core` along an injective
+  norm-preserving linear map.
+* `NormedAddCommGroup.ofCore_toPseudoMetricSpace`,
+  `NormedAddCommGroup.ofCore_toTopologicalSpace`, and
+  `NormedAddCommGroup.completeSpace_ofCore`: constructing a `NormedAddCommGroup` via `ofCore`
+  on a type already carrying a `SeminormedAddCommGroup` recovers the same pseudometric,
+  topological, and completeness structures.
 
 The coordinate bound is adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -135,6 +162,76 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
 
+section SummationByParts
+
+open Finset
+
+/-- If the prefix sums of `a` through length `n` have norm at most `B`, the weighted sum is
+bounded by `B` times the sum of `‖w (n - 1)‖` and the variation of the weights. -/
+theorem norm_sum_range_smul_le_of_bounded_prefix {R E : Type*} [SeminormedRing R]
+    [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] {a : ℕ → E} {w : ℕ → R}
+    {B : ℝ} {n : ℕ} (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤
+      B * (‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖) := by
+  rw [sum_range_by_parts, mul_add, mul_comm B ‖w (n - 1)‖, mul_comm B (∑ _ ∈ _, _)]
+  refine norm_sub_le_of_le ((norm_smul_le _ _).trans ?_) ?_
+  · exact mul_le_mul_of_nonneg_left (ha n le_rfl) (norm_nonneg _)
+  · exact norm_sum_smul_le_sum_norm_mul fun i hi ↦ ha (i + 1) (by
+      have hi' := mem_range.mp hi
+      lia)
+
+/-- **Abel's inequality** for a finite sum. If the prefix sums of `a` through length `n` have
+norm at most `B` and the weights are antitone on `Set.Iio n` with `0 ≤ w (n - 1)`, the
+weighted sum has norm at most `B * w 0`. For `n = 0`, the weight condition is `0 ≤ w 0`. -/
+theorem norm_sum_range_smul_le_of_antitoneOn {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {n : ℕ}
+    (ha : ∀ k ≤ n, ‖∑ i ∈ range k, a i‖ ≤ B)
+    (hw : AntitoneOn w (Set.Iio n)) (hw₀ : 0 ≤ w (n - 1)) :
+    ‖∑ i ∈ range n, w i • a i‖ ≤ B * w 0 := by
+  have hvar : ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 - w (n - 1) := by
+    rw [← sum_range_sub' w (n - 1)]
+    refine sum_congr rfl fun i hi ↦ ?_
+    have hi' := mem_range.mp hi
+    have h := hw (Set.mem_Iio.mpr (by lia : i < n))
+      (Set.mem_Iio.mpr (by lia : i + 1 < n)) (Nat.le_succ i)
+    rw [Real.norm_of_nonpos (sub_nonpos.mpr h), neg_sub]
+  have htotal : ‖w (n - 1)‖ + ∑ i ∈ range (n - 1), ‖w (i + 1) - w i‖ = w 0 := by
+    rw [Real.norm_of_nonneg hw₀, hvar]
+    ring
+  simpa only [htotal] using norm_sum_range_smul_le_of_bounded_prefix (w := w) ha
+
+/-- **Abel's inequality** for a block of a series. If the partial sums `∑ k ∈ Icc 1 n, a k`
+for `K ≤ n ≤ max K M` have norm at most `B`, and the real weights are antitone on `(K, M]` with
+nonnegative last weight, then `‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1)`.
+For an empty block the weight condition is `0 ≤ w (K + 1)`. Mathlib's
+`Finset.abs_sum_mul_le_mul_of_abs_sum_range_le` is the corresponding inequality in a linearly
+ordered ring. -/
+theorem norm_sum_Ioc_smul_le {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]
+    [IsBoundedSMul ℝ E] {a : ℕ → E} {w : ℕ → ℝ} {B : ℝ} {K M : ℕ}
+    (hw : AntitoneOn w (Set.Ioc K M)) (hw₀ : 0 ≤ w (max (K + 1) M))
+    (ha : ∀ n, K ≤ n → n ≤ max K M → ‖∑ k ∈ Icc 1 n, a k‖ ≤ B) :
+    ‖∑ n ∈ Ioc K M, w n • a n‖ ≤ 2 * B * w (K + 1) := by
+  have hshift (n : ℕ) : ∑ i ∈ Icc 1 n, a i = ∑ i ∈ range n, a (1 + i) := by
+    rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  have hprefix (k : ℕ) (hk : k ≤ M - K) : ‖∑ i ∈ range k, a (K + 1 + i)‖ ≤ 2 * B := by
+    have hsub := sum_range_add_sub_sum_range (fun i ↦ a (1 + i)) K k
+    simp only [← hshift, ← Nat.add_assoc, Nat.add_comm 1 K] at hsub
+    rw [← hsub, two_mul]
+    exact norm_sub_le_of_le (ha _ (by omega) (by omega)) (ha K le_rfl (le_max_left _ _))
+  have hanti : AntitoneOn (fun i ↦ w (K + 1 + i)) (Set.Iio (M - K)) := by
+    intro i hi j hj hij
+    have hi' := Set.mem_Iio.mp hi
+    have hj' := Set.mem_Iio.mp hj
+    exact hw (Set.mem_Ioc.mpr ⟨by omega, by omega⟩)
+      (Set.mem_Ioc.mpr ⟨by omega, by omega⟩) (by omega)
+  have hlast : K + 1 + (M - K - 1) = max (K + 1) M := by omega
+  rw [sum_Ioc_eq_sum_range]
+  have h := norm_sum_range_smul_le_of_antitoneOn (n := M - K)
+    hprefix hanti (by simpa only [hlast] using hw₀)
+  simpa only [Nat.add_zero] using h
+
+end SummationByParts
+
 /-- The squared norm of a vector scaled by the square root of `a ≥ 0` is multiplied by `a`. -/
 theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
     (ha : 0 ≤ a) (x : E) : ‖√a • x‖ ^ 2 = a * ‖x‖ ^ 2 := by
@@ -168,6 +265,13 @@ theorem norm_smul_sq_div_add_norm_smul_sq {𝕜 E F : Type*} [NormedDivisionRing
     ‖t • u‖ ^ 2 / (‖t • u‖ ^ 2 + ‖t • v‖ ^ 2) = ‖u‖ ^ 2 / (‖u‖ ^ 2 + ‖v‖ ^ 2) := by
   simp only [norm_smul, mul_pow, ← mul_add]
   exact mul_div_mul_left _ _ (pow_ne_zero 2 (norm_ne_zero_iff.2 ht))
+
+/-- A nonzero pair has nonzero squared norm `‖p.1‖² + ‖p.2‖²`. -/
+theorem norm_sq_add_norm_sq_ne_zero {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {p : E × F} (hp : p ≠ 0) : ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 ≠ 0 := by
+  rcases not_and_or.1 (mt Prod.ext_iff.2 hp) with h | h
+  · exact (add_pos_of_pos_of_nonneg (pow_pos (norm_pos_iff.2 h) 2) (sq_nonneg _)).ne'
+  · exact (add_pos_of_nonneg_of_pos (sq_nonneg _) (pow_pos (norm_pos_iff.2 h) 2)).ne'
 
 /-- **Cauchy–Schwarz for a combination of two vectors.** For real scalars `a`, `b`,
 `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)`. -/
@@ -268,6 +372,22 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
 
+/-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
+difference `2⁻¹ • (x - y)`, which add up to `x`
+(`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
+theorem norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub {R E : Type*}
+    [DivisionSemiring R] [NeZero (2 : R)] [SeminormedAddCommGroup E] [Module R E] (x y : E) :
+    ‖x‖ ≤ ‖(2⁻¹ : R) • (x + y)‖ + ‖(2⁻¹ : R) • (x - y)‖ :=
+  (norm_add_le _ _).trans_eq' (by rw [inv_two_smul_add_add_inv_two_smul_sub])
+
+/-- A bound on the absolute values of a real function on the sphere of radius `R ≥ 0` about the
+origin of a nontrivial real normed space is nonnegative, since that sphere is nonempty. -/
+theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Nontrivial E] {f : E → ℝ} {R M : ℝ} (hR : 0 ≤ R) (hbd : ∀ z, ‖z‖ = R → |f z| ≤ M) :
+    0 ≤ M := by
+  obtain ⟨z, hz⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 hR
+  exact (abs_nonneg _).trans (hbd z (mem_sphere_zero_iff_norm.1 hz))
+
 end TauCeti
 
 /-- A nonempty bounded open set in a nontrivial real normed space has positive diameter. -/
@@ -279,6 +399,41 @@ theorem IsOpen.diam_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
     _ = Metric.diam (Metric.ball x r) := (Metric.diam_ball_eq x hr.le).symm
     _ ≤ Metric.diam s := Metric.diam_mono hball hb
 
+namespace Units
+
+section Norm
+
+/-! ### Norms of dilated nonzero vectors -/
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E]
+
+/-- The dilation by `cᵏ` multiplies the norm of a nonzero vector by `‖c‖ ^ k`. -/
+theorem norm_coe_zpow_smul (c : 𝕜ˣ) (k : ℤ) (v : {v : E // v ≠ 0}) :
+    ‖((c ^ k • v : {v : E // v ≠ 0}) : E)‖ = ‖(c : 𝕜)‖ ^ k * ‖(v : E)‖ := by
+  rw [Units.smul_coe, Units.smul_def, norm_smul, Units.val_zpow_eq_zpow_val, norm_zpow]
+
+/-- For `1 < ‖c‖` every nonzero vector has a multiple by a power of `c` in the annulus
+`1 ≤ ‖v‖ < ‖c‖`. -/
+theorem exists_zpow_smul_mem_annulus {c : 𝕜ˣ} (hc : 1 < ‖(c : 𝕜)‖) (v : {v : E // v ≠ 0}) :
+    ∃ k : ℤ, 1 ≤ ‖((c ^ k • v : {v : E // v ≠ 0}) : E)‖ ∧
+      ‖((c ^ k • v : {v : E // v ≠ 0}) : E)‖ < ‖(c : 𝕜)‖ := by
+  obtain ⟨k, -, hk₂, hk₁, -⟩ := rescale_to_shell_zpow hc (one_pos.trans hc) v.property
+  rw [div_self (one_pos.trans hc).ne'] at hk₁
+  refine ⟨k, ?_, ?_⟩ <;>
+    rwa [Units.smul_coe, Units.smul_def, Units.val_zpow_eq_zpow_val]
+
+/-- A power of a unit of a normed `ℝ`-algebra `𝕜` that is the image of a real `r` acts on
+nonzero vectors as the real scalar `r ^ k`. -/
+theorem coe_zpow_smul_of_eq_algebraMap [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ E]
+    [IsScalarTower ℝ 𝕜 E] {c : 𝕜ˣ} {r : ℝ} (hc : (c : 𝕜) = algebraMap ℝ 𝕜 r) (k : ℤ)
+    (v : {v : E // v ≠ 0}) : ((c ^ k • v : {v : E // v ≠ 0}) : E) = (r ^ k) • (v : E) := by
+  rw [Units.smul_coe, Units.smul_def, Units.val_zpow_eq_zpow_val, hc, ← map_zpow₀,
+    algebraMap_smul]
+
+end Norm
+
+end Units
 /-- If a scalar function `f` is `K`-Lipschitz, then `y ↦ f y • c` is `K ‖c‖`-Lipschitz. -/
 theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [SeminormedRing 𝕜]
     [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {K : NNReal} {f : α → 𝕜}
@@ -378,5 +533,48 @@ theorem Continuous.div_norm_smul {X F : Type*} [TopologicalSpace X] [SeminormedA
   refine squeeze_zero_norm hle ?_
   simpa [hτ0 p hpf, hp] using
     ((hτ.norm.tendsto p).add (hy.norm.tendsto p)).add hfract.norm
+
+/-- Pull back a `NormedSpace.Core` along an injective norm-preserving linear map. -/
+theorem NormedSpace.Core.induced {𝕜 E F : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [Norm E]
+    [AddCommGroup F] [Module 𝕜 F] [Norm F]
+    (core : NormedSpace.Core 𝕜 F) (f : E →ₗ[𝕜] F) (hf : Function.Injective f)
+    (hnorm : ∀ x : E, ‖f x‖ = ‖x‖) : NormedSpace.Core 𝕜 E where
+  norm_nonneg x := hnorm x ▸ core.norm_nonneg (f x)
+  norm_smul c x := by
+    rw [← hnorm (c • x), map_smul, core.norm_smul, hnorm]
+  norm_triangle x y := by
+    rw [← hnorm (x + y), map_add, ← hnorm x, ← hnorm y]
+    exact core.norm_triangle (f x) (f y)
+  norm_eq_zero_iff x := by
+    rw [← hnorm x, core.norm_eq_zero_iff, map_eq_zero_iff f hf]
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a
+`SeminormedAddCommGroup` instance recovers the same underlying pseudometric space. -/
+theorem NormedAddCommGroup.ofCore_toPseudoMetricSpace {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] (core : NormedSpace.Core 𝕜 E) :
+    (NormedAddCommGroup.ofCore core).toPseudoMetricSpace = hE.toPseudoMetricSpace := by
+  ext f g
+  rw [@dist_eq_norm_neg_add _
+      (NormedAddCommGroup.ofCore core).toSeminormedAddCommGroup.toSeminormedAddGroup,
+    norm_neg_add, dist_eq_norm]
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a
+`SeminormedAddCommGroup` instance recovers the same topology. -/
+theorem NormedAddCommGroup.ofCore_toTopologicalSpace {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] (core : NormedSpace.Core 𝕜 E) :
+    (NormedAddCommGroup.ofCore core).toUniformSpace.toTopologicalSpace =
+      hE.toUniformSpace.toTopologicalSpace :=
+  congrArg (fun m : PseudoMetricSpace E => m.toUniformSpace.toTopologicalSpace)
+    (NormedAddCommGroup.ofCore_toPseudoMetricSpace core)
+
+/-- Constructing a `NormedAddCommGroup` via `ofCore` on a type that already carries a complete
+`SeminormedAddCommGroup` instance preserves completeness. -/
+theorem NormedAddCommGroup.completeSpace_ofCore {𝕜 E : Type*} [NormedField 𝕜]
+    [hE : SeminormedAddCommGroup E] [Module 𝕜 E] [hc : CompleteSpace E]
+    (core : NormedSpace.Core 𝕜 E) :
+    @CompleteSpace E (NormedAddCommGroup.ofCore core).toUniformSpace := by
+  have := NormedAddCommGroup.ofCore_toPseudoMetricSpace core
+  convert hc using 2
 
 end
