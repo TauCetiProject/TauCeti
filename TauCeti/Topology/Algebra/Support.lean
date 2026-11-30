@@ -45,6 +45,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
+* `TauCeti.mem_of_tsupport_subset_of_apply_eq_one`: a point where `f` equals `1` lies in every
+  set containing the topological support of `f`.
 * `HasCompactSupport.comp_of_forall_mem_imp_mem`: a function of `Ψ y` that vanishes outside `T` is
   compactly supported when the preimage of `T` under `Ψ` lies in a compact set.
 * `HasCompactSupport.comp_subtypeVal`: the restriction of a compactly supported function to a set
@@ -134,6 +136,12 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+/-- A point where `f` equals `1` lies in every set containing the topological support of `f`. -/
+theorem mem_of_tsupport_subset_of_apply_eq_one {Y M : Type*} [TopologicalSpace Y] [Zero M]
+    [One M] [NeZero (1 : M)] {f : Y → M} {s : Set Y} (hs : tsupport f ⊆ s) {y : Y}
+    (hy : f y = 1) : y ∈ s :=
+  hs (subset_tsupport _ (Function.mem_support.2 (hy ▸ one_ne_zero)))
 
 end TauCeti
 

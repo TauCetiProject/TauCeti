@@ -135,7 +135,7 @@ theorem contDiffOn_densityChart_symm_trans_symm (x₁ x₂ : M) :
 variable (I) in
 /-- The open set of the target of the preferred density chart `c` at `x` read from an open set `W`
 of `M`: the points `z` of the target with `c⁻¹ z ∈ W`. -/
-@[expose] def densityChartOpens (x : M) (W : Opens M) : Opens E :=
+def densityChartOpens (x : M) (W : Opens M) : Opens E :=
   ⟨(densityChart I M x).target ∩ (densityChart I M x).symm ⁻¹' W,
     (densityChart I M x).isOpen_inter_preimage_symm W.isOpen⟩
 

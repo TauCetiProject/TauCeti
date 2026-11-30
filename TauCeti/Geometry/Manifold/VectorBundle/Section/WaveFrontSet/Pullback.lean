@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Pulling back distributions along smooth maps of manifolds
@@ -122,7 +123,7 @@ lies in the source of the preferred density chart at `f x`. -/
 theorem mem_pullbackChartDomain {x : X} {z : E} :
     z ∈ pullbackChartDomain f x ↔ z ∈ (densityChart I X x).target ∧
       f ((densityChart I X x).symm z) ∈ (densityChart J Y (f x)).source :=
-  Iff.rfl
+  mem_densityChartOpens
 
 /-- The coordinate expression `c' ∘ f ∘ c⁻¹` of `f` in the preferred density charts `c` at `x`
 and `c'` at `f x`. -/
@@ -147,15 +148,16 @@ theorem contDiffOn_pullbackChartMap (x : X) :
   rw [← contMDiffOn_iff_contDiffOn]
   exact (contMDiffOn_densityChart (f x)).comp
     ((f.contMDiff.contMDiffOn (s := univ)).comp
-      ((contMDiffOn_densityChart_symm x).mono fun z hz ↦ hz.1) fun _ _ ↦ mem_univ _)
-      fun _ hz ↦ hz.2
+      ((contMDiffOn_densityChart_symm x).mono fun _ hz ↦ ((mem_pullbackChartDomain f).1 hz).1)
+        fun _ _ ↦ mem_univ _)
+      fun _ hz ↦ ((mem_pullbackChartDomain f).1 hz).2
 
 /-- The coordinate expression of `f` takes values in the target of the preferred density chart at
 `f x`. -/
 theorem mapsTo_pullbackChartMap (x : X) :
     MapsTo (pullbackChartMap f x) (pullbackChartDomain f x)
       (⟨(densityChart J Y (f x)).target, (densityChart J Y (f x)).open_target⟩ : Opens E') :=
-  fun _ hz ↦ (densityChart J Y (f x)).map_source hz.2
+  fun _ hz ↦ (densityChart J Y (f x)).map_source ((mem_pullbackChartDomain f).1 hz).2
 
 variable {f} in
 /-- **Covectors along `f`, read in charts.** Let `c` and `c'` be the preferred density charts at `x`
@@ -195,7 +197,7 @@ theorem adjoint_fderiv_pullbackChartMap_ne_zero
   intro z hz η hη h0
   set c := densityChart I X x
   set c' := densityChart J Y (f x)
-  obtain ⟨hzc, hzf⟩ := hz
+  obtain ⟨hzc, hzf⟩ := (mem_pullbackChartDomain f).1 hz
   set p := c.symm z
   have hzf : f p ∈ c'.source := hzf
   have hp : p ∈ c.source := c.map_target hzc
@@ -293,14 +295,14 @@ theorem restrictCLM_chartPullback (x₁ x₂ : X) {B : Opens E}
   have hB'c : MapsTo κ' B' (⟨c'₁.target, c'₁.open_target⟩ : Opens E') :=
     fun _ hy ↦ (κ'.map_source hy).1
   have hΦ₂B' : MapsTo (pullbackChartMap f x₂) B B' := fun z hz ↦ by
-    have hz₂ := hB₂ hz
+    have hz₂ := ((mem_pullbackChartDomain f).1 (hB₂ hz)).2
     -- `f (c₂⁻¹ z) = f (c₁⁻¹ (κ z))` lies in the source of `c'₁`.
-    have hzf := (hBc hz).2
-    rw [mem_preimage, Opens.coe_mk, mem_preimage, OpenPartialHomeomorph.coe_trans, comp_apply,
+    have hzf := ((mem_pullbackChartDomain f).1 (hBc hz)).2
+    rw [OpenPartialHomeomorph.coe_trans, comp_apply,
       (densityChart I X x₁).left_inv (show c₂.symm z ∈ c₁.source from (hB hz).2)] at hzf
     rw [SetLike.mem_coe, Opens.mem_mk, OpenPartialHomeomorph.trans_source, pullbackChartMap_apply,
       OpenPartialHomeomorph.symm_source]
-    exact ⟨c'₂.map_source hz₂.2, by rw [mem_preimage, c'₂.left_inv hz₂.2]; exact hzf⟩
+    exact ⟨c'₂.map_source hz₂, by rw [mem_preimage, c'₂.left_inv hz₂]; exact hzf⟩
   have hsurj : ∀ z ∈ (B : Set E), Surjective (fderiv ℝ κ z) := fun _ hz ↦
     (κ.isInvertible_fderiv_of_contDiffOn he he' (by simp) (hB hz)).surjective
   have hsurj' : ∀ y ∈ (B' : Set E'), Surjective (fderiv ℝ κ' y) := fun _ hy ↦
@@ -312,7 +314,7 @@ theorem restrictCLM_chartPullback (x₁ x₂ : X) {B : Opens E}
     have hz₁ : c₂.symm z ∈ c₁.source := (hB hz).2
     simp only [comp_apply, pullbackChartMap_apply, κ, κ', c₁, c₂, c'₁, c'₂,
       OpenPartialHomeomorph.coe_trans]
-    rw [(densityChart I X x₁).left_inv hz₁, (densityChart J Y (f x₂)).left_inv (hB₂ hz).2]
+    rw [c₁.left_inv hz₁, c'₂.left_inv ((mem_pullbackChartDomain f).1 (hB₂ hz)).2]
   -- The reading of `u` at `f x₂` is the pullback along `κ'` of its reading at `f x₁`.
   have hread : (restrictCLM (densityChartComponent u (f x₂)) : 𝓓'(B', ℂ)) =
       compCLMOfSubmersion volume volume κ' (hk.mono subset_rfl) hB'c hsurj'
@@ -340,14 +342,6 @@ section LocalPiece
 
 variable [T2Space X] {x : X} {ψ : C^∞⟮I, X; ℝ⟯} (hψ : HasCompactSupport ψ)
   (hψS : tsupport ψ ⊆ (densityChart I X x).source ∩ f ⁻¹' (densityChart J Y (f x)).source)
-
-omit [T2Space X] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
-  [T2Space Y] in
-/-- A point where a cutoff equals `1` lies in its support, hence in every set containing the
-support. -/
-private theorem mem_of_cutoff_eq_one {ψ : X → ℝ} {S : Set X} (hψS : tsupport ψ ⊆ S) {y : X}
-    (hy : ψ y = 1) : y ∈ S :=
-  hψS (subset_tsupport _ (by simp [hy]))
 
 include hψ hψS in
 /-- The image of the support of the cutoff `ψ` in the preferred density chart at `x`. -/
@@ -449,7 +443,8 @@ private theorem le_pullbackChartDomain {R : Opens E}
     (hR : (R : Set E) ⊆ (densityChart I X x).target)
     (hRψ : ∀ z ∈ (R : Set E), ψ ((densityChart I X x).symm z) = 1) :
     R ≤ pullbackChartDomain f x := fun z hz ↦
-  ⟨hR hz, (mem_of_cutoff_eq_one hψS (hRψ z hz)).2⟩
+  (mem_pullbackChartDomain f).2
+    ⟨hR hz, (mem_of_tsupport_subset_of_apply_eq_one hψS (hRψ z hz)).2⟩
 
 /-- **The cut-off chart pullback read in its chart.** Where `ψ = 1`, the reading of the cut-off
 chart pullback at `x` in the preferred density chart at `x` is the real part of the chart
@@ -484,7 +479,7 @@ private theorem restrictCLM_densityChartComponent_eq_of_restrictCLM_eq
   have he := contDiffOn_densityChart_symm_trans (I := I) x₁ x₂
   have he' := contDiffOn_densityChart_symm_trans_symm (I := I) x₁ x₂
   have hR₁c : R₁ ≤ ⟨(densityChart I X x₁).target, (densityChart I X x₁).open_target⟩ :=
-    fun _ hz ↦ (hR₁ hz).1
+    fun _ hz ↦ ((mem_pullbackChartDomain f).1 (hR₁ hz)).1
   have hBc : MapsTo ((densityChart I X x₂).symm.trans (densityChart I X x₁)) B
       (⟨(densityChart I X x₁).target, (densityChart I X x₁).open_target⟩ : Opens E) :=
     fun _ hz ↦ hR₁c (hBR hz)
@@ -519,13 +514,18 @@ private theorem cutoffChartPullback_apply_eq {x₁ x₂ : X} {ψ₁ ψ₂ : C^�
     cutoffChartPullback hu hψ₁ hψ₁S s = cutoffChartPullback hu hψ₂ hψ₂S s := by
   set c₁ := densityChart I X x₁
   set c₂ := densityChart I X x₂
-  have hW₁c : W₁ ⊆ c₁.source := fun y hy ↦ (mem_of_cutoff_eq_one hψ₁S (hψW₁ y hy)).1
+  have hW₁c : W₁ ⊆ c₁.source := fun y hy ↦
+    (mem_of_tsupport_subset_of_apply_eq_one hψ₁S (hψW₁ y hy)).1
   -- The open sets `B` and `R₁` of the chart targets at `x₂` and `x₁` read from `W₁ ∩ W₂` and `W₁`.
   let W₁₂ : Opens X := ⟨W₁ ∩ W₂, hW₁.inter hW₂⟩
   let B := densityChartOpens I x₂ W₁₂
   let R₁ := densityChartOpens I x₁ ⟨W₁, hW₁⟩
-  have hR₁ψ : ∀ z ∈ (R₁ : Set E), ψ₁ (c₁.symm z) = 1 := fun z hz ↦ hψW₁ _ hz.2
-  have hBψ : ∀ z ∈ (B : Set E), ψ₂ (c₂.symm z) = 1 := fun z hz ↦ hψW₂ _ hz.2.2
+  have hR₁c : (R₁ : Set E) ⊆ c₁.target := fun _ hz ↦ (mem_densityChartOpens.1 hz).1
+  have hBc : (B : Set E) ⊆ c₂.target := fun _ hz ↦ (mem_densityChartOpens.1 hz).1
+  have hR₁ψ : ∀ z ∈ (R₁ : Set E), ψ₁ (c₁.symm z) = 1 := fun _ hz ↦
+    hψW₁ _ (mem_densityChartOpens.1 hz).2
+  have hBψ : ∀ z ∈ (B : Set E), ψ₂ (c₂.symm z) = 1 := fun _ hz ↦
+    hψW₂ _ (mem_densityChartOpens.1 hz).2.2
   have hW₁₂c : (W₁₂ : Set X) ⊆ c₁.source := fun y hy ↦ hW₁c hy.1
   have hB : (B : Set E) ⊆ (c₂.symm.trans c₁).source :=
     densityChartOpens_subset_source_trans hW₁₂c
@@ -533,17 +533,16 @@ private theorem cutoffChartPullback_apply_eq {x₁ x₂ : X} {ψ₁ ψ₂ : C^�
     mapsTo_densityChartOpens (fun _ hy ↦ hy.1) hW₁₂c
   -- Both readings at `x₂` are the real part of the chart pullback at `x₂` on `B`.
   have h₁ := restrictCLM_densityChartComponent_eq_of_restrictCLM_eq hu
-    (cutoffChartPullback hu hψ₁ hψ₁S) (le_pullbackChartDomain hψ₁S (R := R₁) (fun _ hz ↦ hz.1) hR₁ψ)
-    (restrictCLM_densityChartComponent_cutoffChartPullback hu hψ₁ hψ₁S (fun _ hz ↦ hz.1) hR₁ψ)
-    hB (le_pullbackChartDomain hψ₂S (R := B) (fun _ hz ↦ hz.1) hBψ) hBR
-  have h₂ := restrictCLM_densityChartComponent_cutoffChartPullback hu hψ₂ hψ₂S
-    (R := B) (fun _ hz ↦ hz.1) hBψ
+    (cutoffChartPullback hu hψ₁ hψ₁S) (le_pullbackChartDomain hψ₁S hR₁c hR₁ψ)
+    (restrictCLM_densityChartComponent_cutoffChartPullback hu hψ₁ hψ₁S hR₁c hR₁ψ)
+    hB (le_pullbackChartDomain hψ₂S hBc hBψ) hBR
+  have h₂ := restrictCLM_densityChartComponent_cutoffChartPullback hu hψ₂ hψ₂S hBc hBψ
   -- So their difference vanishes on `W₁ ∩ W₂`, read in the chart at `x₂`.
   have hvan := isVanishingOn_sub_of_restrictCLM_densityChartComponent_eq
-    (R := B) (fun _ hz ↦ hz.1) (h₁.trans h₂.symm)
+    hBc (h₁.trans h₂.symm)
   refine sub_eq_zero.1 (BundleTest.isVanishingOn_iff.1 hvan s fun y hy ↦ ?_)
   have hy' := hs hy
-  have hy₂ : y ∈ c₂.source := (mem_of_cutoff_eq_one hψ₂S (hψW₂ y hy'.2)).1
+  have hy₂ : y ∈ c₂.source := (mem_of_tsupport_subset_of_apply_eq_one hψ₂S (hψW₂ y hy'.2)).1
   exact ⟨hy₂, densityChart_mem_densityChartOpens hy₂ hy'⟩
 
 end LocalPiece
@@ -632,24 +631,25 @@ private theorem restrictCLM_densityChartComponent_pullback_eq_mapCLM (x : X) :
   have hψW' : ∀ y ∈ W', (exists_cutoff_pullbackChartDomain f x').choose y = 1 :=
     hspec.2.2.choose_spec.2.2
   have hW'c : W' ⊆ (densityChart I X x').source := fun y hy ↦
-    (mem_of_cutoff_eq_one hspec.2.1 (hψW' y hy)).1
+    (mem_of_tsupport_subset_of_apply_eq_one hspec.2.1 (hψW' y hy)).1
   -- The reading of the pullback at `x'` over `W'` is that of the local piece at `x'`.
   let R' := densityChartOpens I x' (cutoffOpens f x')
   have hR'ψ : ∀ w ∈ (R' : Set E),
       (exists_cutoff_pullbackChartDomain f x').choose ((densityChart I X x').symm w) = 1 :=
-    fun w hw ↦ hψW' _ hw.2
+    fun w hw ↦ hψW' _ (mem_densityChartOpens.1 hw).2
   have hR' : R' ≤ pullbackChartDomain f x' :=
-    le_pullbackChartDomain hspec.2.1 (R := R') (fun _ hw ↦ hw.1) hR'ψ
+    le_pullbackChartDomain hspec.2.1 (R := R') (fun _ hw ↦ (mem_densityChartOpens.1 hw).1) hR'ψ
   have hT : (restrictCLM (densityChartComponent (pullback f u hu) x') : 𝓓'(R', ℂ)) =
       mapCLM (Complex.ofRealCLM ∘L Complex.reCLM) (restrictCLM (chartPullback hu x')) := by
     rw [restrictCLM_densityChartComponent_congr (T := pullback f u hu) (T' := localPiece hu x')
       (cutoffOpens f x')
       (fun s hs ↦ glue_apply_of_tsupport_subset _ _ x' hs) x']
     exact restrictCLM_densityChartComponent_cutoffChartPullback hu hspec.1 hspec.2.1
-      (fun _ hw ↦ hw.1) hR'ψ
+      (fun _ hw ↦ (mem_densityChartOpens.1 hw).1) hR'ψ
   -- Near `z`, transport this reading to the chart at `x`.
   let B : Opens E := densityChartOpens I x (cutoffOpens f x') ⊓ pullbackChartDomain f x
-  have hzB : z ∈ B := ⟨⟨hz.1, hspec.2.2.choose_spec.2.1⟩, hz⟩
+  have hzB : z ∈ B := ⟨mem_densityChartOpens.2
+    ⟨((mem_pullbackChartDomain f).1 hz).1, hspec.2.2.choose_spec.2.1⟩, hz⟩
   have hB : (B : Set E) ⊆ (c.symm.trans (densityChart I X x')).source :=
     fun w hw ↦ densityChartOpens_subset_source_trans hW'c hw.1
   have hBR : MapsTo (c.symm.trans (densityChart I X x')) B R' :=
@@ -659,7 +659,8 @@ private theorem restrictCLM_densityChartComponent_pullback_eq_mapCLM (x : X) :
   refine ⟨B, B.isOpen, hzB, fun φ hφ ↦ ?_⟩
   obtain ⟨φ', rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset
     (inf_le_right : B ≤ pullbackChartDomain f x) hφ
-  have hΩc : pullbackChartDomain f x ≤ ⟨c.target, c.open_target⟩ := fun _ hw ↦ hw.1
+  have hΩc : pullbackChartDomain f x ≤ ⟨c.target, c.open_target⟩ := fun _ hw ↦
+    ((mem_pullbackChartDomain f).1 hw).1
   rw [AddMonoidHom.coe_ofClass, ← restrictCLM_apply Δ φ', map_sub,
     restrictCLM_restrictCLM inf_le_right hΩc,
     ← mapCLM_restrictCLM, key, sub_self, _root_.zero_apply]
@@ -691,7 +692,7 @@ theorem eq_pullback_iff {T : BundleTest I ℝ (DensityBundle I X) →L_c[ℝ] �
     (S' := (0 : BundleTest I ℝ (DensityBundle I X) →L_c[ℝ] ℝ)) fun x s hs ↦ ?_)
   exact BundleTest.isVanishingOn_iff.1
     (isVanishingOn_sub_of_restrictCLM_densityChartComponent_eq (R := pullbackChartDomain f x)
-      (fun _ hz ↦ hz.1)
+      (fun _ hz ↦ ((mem_pullbackChartDomain f).1 hz).1)
       ((h x).trans (restrictCLM_densityChartComponent_pullback hu x).symm)) s hs
 
 /-- **The wave front set of the pullback, pointwise** (Hörmander I, Theorem 8.2.4, on manifolds).
@@ -718,7 +719,7 @@ theorem isMicrolocallySmoothAt_pullback {x : X} {ξ : TangentSpace I x →L[ℝ]
     Finset.sum_singleton]
   refine Distribution.IsMicrolocallySmoothAt.smul ?_ _
   rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := pullbackChartDomain f x)
-    (fun _ hz ↦ hz.1) hxΩ]
+    (fun _ hz ↦ ((mem_pullbackChartDomain f).1 hz).1) hxΩ]
   rw [← densityChartComponent_def, restrictCLM_densityChartComponent_pullback]
   refine Distribution.isMicrolocallySmoothAt_pullback _ _ _ hxΩ
     (fun h0 ↦ hξ ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hc hcs
