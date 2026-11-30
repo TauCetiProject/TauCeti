@@ -297,16 +297,22 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
       rw [RingHom.map_det, RingHom.mapMatrix_apply, ← map_toSquareBlockProp]
       exact BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual
         (b := OrderDual.toDual ∘ lev) hqK hqdet fun _ _ h₁ h₂ ↦ h₁.trans_lt h₂
+  -- The ranking `toDual ∘ toDual ∘ lev` orders blocks as `lev` does.
+  have hlt {i j : m} (h : lev j < lev i) :
+      (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) j <
+        (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) i :=
+    OrderDual.toDual_lt_toDual.mpr (OrderDual.toDual_lt_toDual.mpr h)
   have hU' : U.BlockUnitriangular lev := blockUnitriangular_iff.mpr
-    ⟨fun _ _ h ↦ hU.blockTriangular h, fun _ _ h ↦ hU.apply_of_eq (by simp [h])⟩
+    ⟨fun _ _ h ↦ hU.blockTriangular (hlt h), fun _ _ h ↦ hU.apply_of_eq (by simp [h])⟩
+  have hDlev : D.BlockTriangular lev := fun _ _ h ↦ hD' (hlt h)
   have hDdet : IsUnit D.det := by
     have := isUnits_det_units q
     rwa [hUDN, det_mul, det_mul, hU'.det_eq_one, hN.det_eq_one, one_mul, mul_one] at this
-  refine ⟨U, D, N, hU', fun _ _ h ↦ hD' h, hD, hN, fun i j hij ↦ ?_, hDdet, hUDN⟩
+  refine ⟨U, D, N, hU', hDlev, hD, hN, fun i j hij ↦ ?_, hDdet, hUDN⟩
   -- Modulo `K`, `N = (U * D)⁻¹ * q` is block upper triangular for `lev`.
   have hX : (f (U * D)).BlockTriangular lev := by
     rw [map_mul]
-    exact (hU'.map (Ideal.Quotient.mk K)).blockTriangular.mul fun _ _ h ↦ by simp [f, hD' h]
+    exact (hU'.map (Ideal.Quotient.mk K)).blockTriangular.mul fun _ _ h ↦ by simp [f, hDlev h]
   have hXdet : IsUnit (f (U * D)).det := by
     rw [← RingHom.map_det, det_mul, hU'.det_eq_one, one_mul]
     exact hDdet.map _
