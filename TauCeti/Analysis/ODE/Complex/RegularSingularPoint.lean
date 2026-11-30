@@ -61,7 +61,8 @@ solution of this recursion gives a convergent series and a solution of the equat
 (`TauCeti.regularSingular_log_solution`); the Frobenius solution is its case `c = 0`, `N = 0`. With
 DLMF's normalization (`c = 1` when `N = 0`; `b₀ = 1` and `b_N = 0` when `N ≥ 1`), together with
 the additional convention `b₀ = 0` when `N = 0`, which fixes the free multiple of `w₁`, the
-recursion has exactly one solution (`TauCeti.existsUnique_regularSingular_log_coeff`).
+recursion has exactly one canonical solution (`TauCeti.regularSingularSecondCoeff_rec`,
+`TauCeti.eq_regularSingularSecondCoeff_of_rec`).
 
 By Abel's identity, the Wronskian `w₁ w₂' - w₁' w₂` of any two
 solutions on the slit punctured disc is `C (z - z₀)^{-f₀} exp(-∑_{s ≥ 1} fₛ (z - z₀)ˢ / s)` for a
@@ -305,7 +306,8 @@ and solves `w'' + f w' + g w = 0` there.
 
 The theorem does not need `α₂` to be a root of `Q`. When `α₂` is the second root, so that
 `Q(α) = (α - α₁)(α - α₂)`, coefficients with the normalization of DLMF 2.7.6, and `b₀ = 0` when
-`N = 0`, exist and are unique (`TauCeti.existsUnique_regularSingular_log_coeff`). -/
+`N = 0`, exist and are unique (`TauCeti.regularSingularSecondCoeff_rec`,
+`TauCeti.eq_regularSingularSecondCoeff_of_rec`). -/
 theorem regularSingular_log_solution {z₀ α₁ α₂ c : ℂ} {N : ℕ} {r : ℝ} {f g w : ℂ → ℂ}
     {fs gs a b : ℕ → ℂ}
     (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
@@ -396,51 +398,6 @@ theorem regularSingular_solution {z₀ ρ : ℂ} {r : ℝ} {f g w : ℂ → ℂ}
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · simpa using congrArg (· * a 0) hρ
   · simpa using ha s hs
-
-/-! ### The coefficients of the logarithmic solution -/
-
-/-- **The coefficients of the logarithmic solution** (DLMF 2.7.6). Let `α₁` and `α₂` be the roots
-of the indicial polynomial, `Q(α) = indicialPoly (fs 0) (gs 0) α = (α - α₁)(α - α₂)`, with
-`α₁ = α₂ + N` for a natural number `N`, and let `a₀ ≠ 0`. Then the recursions of
-`TauCeti.regularSingular_log_solution`,
-
-* `Q(α₂ + s) bₛ = -∑_{k < s} ((α₂ + k) f_{s-k} + g_{s-k}) bₖ` for `s < N`, and
-* `Q(α₁ + s) b_{s+N} = -∑_{k < s + N} ((α₂ + k) f_{s+N-k} + g_{s+N-k}) bₖ -`
-  `c * regularSingularLogForcing fs a α₂ N (s + N)` for all `s`,
-
-have exactly one solution `(b, c)` with DLMF's normalization (`c = 1` when `N = 0`; `b₀ = 1` and
-`b_N = 0` when `N ≥ 1`), together with the additional convention `b₀ = 0` when `N = 0`, which
-fixes the free multiple of `w₁`. -/
-theorem existsUnique_regularSingular_log_coeff {α₁ α₂ : ℂ} {N : ℕ} {fs gs a : ℕ → ℂ}
-    (hQ : ∀ α : ℂ, indicialPoly (fs 0) (gs 0) α = (α - α₁) * (α - α₂)) (hN : α₁ = α₂ + N)
-    (ha₀ : a 0 ≠ 0) :
-    ∃! bc : (ℕ → ℂ) × ℂ, (N = 0 → bc.2 = 1 ∧ bc.1 0 = 0) ∧ (N ≠ 0 → bc.1 0 = 1 ∧ bc.1 N = 0) ∧
-      (∀ s < N, indicialPoly (fs 0) (gs 0) (α₂ + s) * bc.1 s =
-        -∑ k ∈ range s, ((α₂ + k) * fs (s - k) + gs (s - k)) * bc.1 k) ∧
-      ∀ s : ℕ, indicialPoly (fs 0) (gs 0) (α₁ + s) * bc.1 (s + N) =
-        -∑ k ∈ range (s + N), ((α₂ + k) * fs (s + N - k) + gs (s + N - k)) * bc.1 k -
-          bc.2 * regularSingularLogForcing fs a α₂ N (s + N) := by
-  subst hN
-  set c : ℂ := if N = 0 then 1 else (a 0)⁻¹ * regularSingularLogMultiplier fs gs α₂ N
-  have hc : 1 ≤ N → c * a 0 = regularSingularLogMultiplier fs gs α₂ N := fun hN1 ↦ by
-    simp only [c, show N ≠ 0 by omega, ↓reduceIte]
-    rw [mul_right_comm, inv_mul_cancel₀ ha₀, one_mul]
-  set b := regularSingularLogCoeff fs gs a α₂ c N
-  have hrec := regularSingularLogCoeff_rec hQ hc
-  refine ⟨(b, c), ?_, ?_⟩
-  · exact ⟨fun hN0 ↦ ⟨by simp [c, hN0], by simp [b, hN0]⟩,
-      fun hN0 ↦ ⟨regularSingularLogCoeff_zero_of_pos fs gs a α₂ c (Nat.pos_of_ne_zero hN0),
-        regularSingularLogCoeff_self fs gs a α₂ c N⟩,
-      (forall_regularSingularLogForcing_rec_iff rfl).mp hrec⟩
-  · rintro ⟨b', c'⟩ ⟨h0, hne, hlt, hge⟩
-    have hb'N : b' N = 0 := by
-      rcases eq_or_ne N 0 with rfl | hN0
-      · exact (h0 rfl).2
-      · exact (hne hN0).2
-    obtain ⟨rfl, rfl⟩ := eq_regularSingularLogCoeff_of_rec hQ ha₀ hc hb'N
-      (fun hN0 ↦ by simp only [c, hN0, ↓reduceIte]; exact (h0 hN0).1)
-      (fun hN1 ↦ (hne (by omega)).1) ((forall_regularSingularLogForcing_rec_iff rfl).mpr ⟨hlt, hge⟩)
-    rfl
 
 /-- A check of the hypotheses with coincident indicial roots: `z² w'' + z w' = 0`, that is
 `f(z) = 1/z` and `g = 0` at `z₀ = 0`, has the double indicial root `0`, the Frobenius solution
@@ -623,12 +580,10 @@ private theorem wronskian_eq_of_regularSingular_of_tsum {z₀ α₁ α₂ c : �
   -- the two series as functions on the disc of radius `r` about the origin
   set S : ℂ → ℂ := fun y ↦ ∑' s, a s * y ^ s
   set T : ℂ → ℂ := fun y ↦ ∑' s, b s * y ^ s
-  have hS := FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable a
-    (ENNReal.ofReal_pos.2 hr) fun u _ hu ↦ by
-      simpa using hsa (z₀ + u) (by simpa using eNorm_lt_ofReal_iff.mp hu)
-  have hT := FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable b
-    (ENNReal.ofReal_pos.2 hr) fun u _ hu ↦ by
-      simpa using hsb (z₀ + u) (by simpa using eNorm_lt_ofReal_iff.mp hu)
+  have hS := hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.2 hr)
+    (le_radius_ofScalars_of_summable_sub a fun u _ hu ↦ hsa u hu)
+  have hT := hasFPowerSeriesOnBall_tsum_mul_pow b (ENNReal.ofReal_pos.2 hr)
+    (le_radius_ofScalars_of_summable_sub b fun u _ hu ↦ hsb u hu)
   have hcS := hS.analyticAt.continuousAt
   have hcT := hT.analyticAt.continuousAt
   have hcS' := hS.analyticAt.deriv.continuousAt

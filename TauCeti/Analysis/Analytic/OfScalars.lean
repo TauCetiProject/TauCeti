@@ -48,10 +48,8 @@ scalar series of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of 
 algebra with `‖1‖ = 1`. Over a densely normed field, summability on a punctured disk about the
 origin bounds the convergence radius below
 (`FormalMultilinearSeries.le_radius_ofScalars_of_summable`, translated variant
-`TauCeti.le_radius_ofScalars_of_summable_sub`) and yields a `HasFPowerSeriesOnBall`
-representation without assuming completeness
-(`FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable`), as well as
-analyticity on the punctured disc
+`TauCeti.le_radius_ofScalars_of_summable_sub`), yielding analyticity on the punctured disc
+over a complete field
 (`FormalMultilinearSeries.analyticOnNhd_of_hasSum_ofScalars_of_norm_sub_lt`); in particular, a
 scalar series
 whose sum has no zero in a disk about the origin converges on that disk, because the sum is `0`
@@ -419,23 +417,6 @@ theorem le_radius_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
   refine (ENNReal.coe_le_coe.mpr htz.le).trans (le_radius_of_tendsto _ (l := 0) ?_)
   simpa [ofScalars_norm] using hsum.tendsto_atTop_zero.norm
 
-/-- Over a densely normed field, if `∑ a n * z ^ n` is summable at every nonzero point of the open
-disk `‖z‖ₑ < r` (`0 < r`), then `fun z ↦ ∑' n, a n * z ^ n` has formal power series
-`ofScalars 𝕜 a` on `eball 0 r`. -/
-theorem hasFPowerSeriesOnBall_tsum_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
-    (a : ℕ → 𝕜) {r : ℝ≥0∞} (hr : 0 < r)
-    (hsum : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n : ℕ ↦ a n * z ^ n) :
-    HasFPowerSeriesOnBall (fun z : 𝕜 ↦ ∑' n : ℕ, a n * z ^ n) (ofScalars 𝕜 a) 0 r where
-  r_le := le_radius_ofScalars_of_summable a hsum
-  r_pos := hr
-  hasSum {y} hy := by
-    simp only [ofScalars_apply_eq, smul_eq_mul, zero_add]
-    rcases eq_or_ne y 0 with rfl | hy0
-    · exact (summable_of_ne_finset_zero (s := {0}) fun n hn ↦ by
-        simp [zero_pow (Finset.mem_singleton.not.mp hn)]).hasSum
-    · exact (hsum y hy0 (mem_eball_zero_iff.mp hy)).hasSum
-
-
 /-- **Zero-freeness of the analytic sum forces the disk into the disk of convergence.** Over a
 densely normed field, if the sum of a scalar series, which is `0` where the series does not
 converge, has no zero in a disk about the origin, then that disk lies in the disk of convergence. -/
@@ -554,10 +535,9 @@ theorem _root_.FormalMultilinearSeries.analyticOnNhd_of_hasSum_ofScalars_of_norm
   by_cases hr : 0 < r
   · have han : AnalyticOnNhd 𝕜 (fun u : 𝕜 ↦ ∑' n : ℕ, c n * u ^ n) (Metric.ball 0 r) :=
       Metric.eball_ofReal (x := (0 : 𝕜)) (ε := r) ▸
-        (FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable c
-          (ENNReal.ofReal_pos.mpr hr) fun u hu0 hur ↦ by
-            simpa using (hf (z₀ + u) (by simpa using hu0)
-              (by simpa using eNorm_lt_ofReal_iff.mp hur)).summable).analyticOnNhd
+        (hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
+          (le_radius_ofScalars_of_summable_sub c fun z hz0 hzr ↦
+            (hf z hz0 hzr).summable)).analyticOnNhd
     have hq : AnalyticOnNhd 𝕜 (fun w : 𝕜 ↦ ((w - z₀) ^ k)⁻¹ * ∑' n : ℕ, c n * (w - z₀) ^ n)
         (Metric.ball z₀ r \ {z₀}) := fun w hw ↦ by
       have hsub : AnalyticAt 𝕜 (fun u : 𝕜 ↦ u - z₀) w := analyticAt_id.sub analyticAt_const

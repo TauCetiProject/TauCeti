@@ -125,8 +125,8 @@ theorem hasSum_eulerOperator_ofScalars_of_norm_sub_lt {z₀ σ : ℂ} {r : ℝ} 
         (∑' s, c s * u ^ s) * (∑' s, gs s * u ^ s)) := by
   have hr : 0 < r := (norm_nonneg u).trans_lt hu
   have hue : ‖u‖ₑ < ENNReal.ofReal r := eNorm_lt_ofReal_iff.mpr hu
-  have hpA := hasFPowerSeriesOnBall_tsum_ofScalars_of_summable c (ENNReal.ofReal_pos.mpr hr)
-    fun w _ hwr ↦ by simpa using hc (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)
+  have hpA := hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
+    (le_radius_ofScalars_of_summable_sub c fun z _ hz ↦ hc z hz)
   have hfr := le_radius_ofScalars_of_summable_sub fs hf
   have hgr := le_radius_ofScalars_of_summable_sub gs hg
   have hf_sum := (summable_norm_mul_pow_of_lt_radius fs (hue.trans_le hfr)).of_norm
@@ -159,9 +159,8 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum {z₀ σ : ℂ} {r : ℝ
   set u : ℂ := z - z₀
   have hr : 0 < r := (norm_nonneg u).trans_lt hzb
   have hu0 : u ≠ 0 := Complex.slitPlane_ne_zero hzs
-  have han := (hasFPowerSeriesOnBall_tsum_ofScalars_of_summable c (ENNReal.ofReal_pos.mpr hr)
-    fun w _ hwr ↦
-      by simpa using hc (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)).analyticOnNhd
+  have han := (hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
+    (le_radius_ofScalars_of_summable_sub c fun w _ hw ↦ hc w hw)).analyticOnNhd
   have hu_mem : u ∈ Metric.eball (0 : ℂ) (ENNReal.ofReal r) := by
     simpa [Metric.mem_eball, edist_zero_right] using eNorm_lt_ofReal_iff.mpr hzb
   have hsub : HasDerivAt (fun w : ℂ ↦ w - z₀) 1 z := (hasDerivAt_id z).sub_const z₀
@@ -288,8 +287,8 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum_add_log {z₀ α₂ c : 
           (∑' s, a s * u ^ s) + F * ∑' s, a s * u ^ s)) := fun {u F} hu hF ↦ by
     have hr : 0 < r := (norm_nonneg u).trans_lt hu
     have hue : ‖u‖ₑ < ENNReal.ofReal r := eNorm_lt_ofReal_iff.mpr hu
-    have hpA := hasFPowerSeriesOnBall_tsum_ofScalars_of_summable a (ENNReal.ofReal_pos.mpr hr)
-      fun w _ hwr ↦ by simpa using ha_sum (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)
+    have hpA := hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.mpr hr)
+      (le_radius_ofScalars_of_summable_sub a fun w _ hw ↦ ha_sum w hw)
     exact hasSum_regularSingularLogForcing_ofScalars (α₂ := α₂) (c := c) (N := N) hpA hue
       (hue.trans_le hfr) hF
   have hD_hasSum : ∀ {u F : ℂ} (hu : ‖u‖ < r) (hF : HasSum (fun s ↦ fs s * u ^ s) F),

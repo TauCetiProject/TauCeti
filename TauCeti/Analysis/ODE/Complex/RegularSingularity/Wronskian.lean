@@ -81,9 +81,10 @@ theorem wronskian_regularSingular_ne_zero {z₀ α₁ α₂ : ℂ} {r : ℝ} {f 
     regularSingularSolution fs gs z₀ α₁ z * deriv (regularSingularSolution fs gs z₀ α₂) z -
         deriv (regularSingularSolution fs gs z₀ α₁) z * regularSingularSolution fs gs z₀ α₂ z ≠
       0 := by
-  rw [wronskian_regularSingular_eq hf hg hfact hres₁ hres₂ hzs hzb]
-  exact mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr hne.symm)
-    (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hzs)))) (Complex.exp_ne_zero _)
+  exact regularSingular_wronskian_ne_zero hf hg hfact hne
+    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₁ s hs))
+    (fun s hs => indicialPoly_mul_regularSingularCoeff hs (hres₂ s hs))
+    (by simp) (by simp) (regularSingularSolution_eq ..) (regularSingularSolution_eq ..) hzs hzb
 
 /-- **Abel–Liouville Wronskian formula** in the resonant/logarithmic case `α₁ - α₂ = N ∈ ℕ`:
 for `w₁ = regularSingularSolution fs gs z₀ α₁` and
@@ -148,12 +149,26 @@ theorem wronskian_regularSingular_second_ne_zero {z₀ α₁ α₂ : ℂ} {N : �
         deriv (regularSingularSolution fs gs z₀ α₁) z *
           regularSingularSecondSolution fs gs z₀ α₂ N z ≠
       0 := by
-  rw [wronskian_regularSingular_second_eq hf hg hfact hdiff hzs hzb]
-  refine mul_ne_zero (mul_ne_zero ?_ (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hzs))))
-    (Complex.exp_ne_zero _)
-  split_ifs with hN0
-  · exact one_ne_zero
-  · exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hN0)
+  have hα₁ : α₁ = α₂ + N := by linear_combination hdiff
+  subst hα₁
+  obtain ⟨hb, hc⟩ := (forall_regularSingularLogForcing_rec_iff rfl).mp
+    (regularSingularSecondCoeff_rec hfact)
+  exact regularSingular_log_wronskian_ne_zero
+    (a := regularSingularCoeff fs gs (α₂ + N))
+    (b := regularSingularSecondCoeff fs gs α₂ N)
+    (c := regularSingularLogMultiplier fs gs α₂ N)
+    hf hg hfact rfl
+    (fun s hs => indicialPoly_mul_regularSingularCoeff hs
+      (indicialPoly_add_nat_ne_zero_of_re_le hfact (by simp) hs))
+    hb hc
+    (by simp [regularSingularCoeff_zero])
+    (fun hN0 => by simp [hN0, regularSingularLogMultiplier_zero])
+    (fun hN0 => by simp [regularSingularSecondCoeff_zero_of_pos _ _ _ (Nat.pos_of_ne_zero hN0)])
+    (regularSingularSolution_eq fs gs z₀ (α₂ + N))
+    (by
+      funext w
+      simp only [regularSingularSecondSolution_apply, regularSingularSolution_apply, mul_assoc])
+    hzs hzb
 
 /-- **Existence of a fundamental pair of `LinearEquation` solutions at every regular singularity**:
 on `regularSingularSlitDisc z₀ r`, `regularSingularEquation hf hg` always possesses two solutions
