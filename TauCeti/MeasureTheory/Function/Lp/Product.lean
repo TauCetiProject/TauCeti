@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Pointwise products of `Lᵖ` functions on a product measure
@@ -58,46 +59,31 @@ theorem eLpNorm_op_fst_snd_le {op : E → F → G} (hop : Continuous op.uncurry)
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) :
     eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) ≤
       c * eLpNorm f p μ * eLpNorm g p ν := by
-  have hmeas : AEStronglyMeasurable (fun z : α × β => op (f z.1) (g z.2)) (μ.prod ν) :=
-    hop.comp_aestronglyMeasurable₂ hf.comp_fst hg.comp_snd
-  have hmul (z : α × β) : ‖op (f z.1) (g z.2)‖ₑ ≤ c * ‖f z.1‖ₑ * ‖g z.2‖ₑ := by
-    simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
-      NNReal.coe_mul, coe_nnNorm] using hop_norm (f z.1) (g z.2)
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp [eLpNorm_exponent_zero hmeas]
-  rcases eq_or_ne p ∞ with rfl | hptop
-  · rw [eLpNorm_exponent_top hmeas, eLpNorm_exponent_top hf, eLpNorm_exponent_top hg]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
-        (ae_le_eLpNormEssSup (f := f)),
-      Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
-        (ae_le_eLpNormEssSup (f := g))] with z hz₁ hz₂
-    exact (hmul z).trans (by gcongr)
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
-  have hc : (c : ℝ≥0∞) = ((c : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
-    rw [one_div, ENNReal.rpow_rpow_inv hr.ne']
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hg, hc,
-    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_assoc]
-  gcongr
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  -- Bound `op` by the real tensor `(c * ‖f x‖) • ‖g y‖`, whose seminorm factors.
+  have hfn : AEStronglyMeasurable (fun x => ‖f x‖) μ := continuous_norm.comp_aestronglyMeasurable hf
+  have hgn : AEStronglyMeasurable (fun y => ‖g y‖) ν := continuous_norm.comp_aestronglyMeasurable hg
+  have hf' : eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
+    eLpNorm_congr_eNorm_ae hfn hf (.of_forall fun x =>
+      (Real.eNorm_of_nonneg (norm_nonneg _)).trans (ofReal_norm _))
+  have hg' : eLpNorm (fun y => ‖g y‖) p ν = eLpNorm g p ν :=
+    eLpNorm_congr_eNorm_ae hgn hg (.of_forall fun y =>
+      (Real.eNorm_of_nonneg (norm_nonneg _)).trans (ofReal_norm _))
+  have hcf : eLpNorm (fun x => (c : ℝ) * ‖f x‖) p μ = c * eLpNorm f p μ := by
+    rw [← hf']
+    exact (eLpNorm_const_smul (c : ℝ) (fun x => ‖f x‖) p μ).trans (by simp)
   calc
-    ∫⁻ z : α × β, ‖op (f z.1) (g z.2)‖ₑ ^ p.toReal ∂(μ.prod ν)
-        ≤ ∫⁻ z : α × β, (c : ℝ≥0∞) ^ p.toReal * (‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal)
-          ∂(μ.prod ν) := by
-      refine lintegral_mono fun z => ?_
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.mul_rpow_of_nonneg _ _ hr.le,
-        ← mul_assoc]
-      exact ENNReal.rpow_le_rpow (hmul z) hr.le
-    _ = (c : ℝ≥0∞) ^ p.toReal *
-          ∫⁻ z : α × β, ‖f z.1‖ₑ ^ p.toReal * ‖g z.2‖ₑ ^ p.toReal ∂(μ.prod ν) :=
-      lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hr.le ENNReal.coe_ne_top)
-    _ ≤ (c : ℝ≥0∞) ^ p.toReal * ∫⁻ x, ∫⁻ y, ‖f x‖ₑ ^ p.toReal * ‖g y‖ₑ ^ p.toReal ∂ν ∂μ := by
-      gcongr
-      exact lintegral_prod_le _
-    _ = (c : ℝ≥0∞) ^ p.toReal * ((∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) * ∫⁻ y, ‖g y‖ₑ ^ p.toReal ∂ν) := by
-      rw [lintegral_lintegral_mul (hf.eNorm.pow_const _) (hg.eNorm.pow_const _)]
+    eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν)
+        ≤ eLpNorm (fun z : α × β => ((c : ℝ) * ‖f z.1‖) • ‖g z.2‖) p (μ.prod ν) := by
+      refine eLpNorm_mono_eNorm (hop.comp_aestronglyMeasurable₂ hf.comp_fst hg.comp_snd)
+        fun z => ?_
+      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
+        coe_nnNorm, coe_nnNorm, smul_eq_mul, Real.norm_eq_abs]
+      exact (hop_norm _ _).trans (le_abs_self _)
+    _ = c * eLpNorm f p μ * eLpNorm g p ν := by
+      rw [TauCeti.eLpNorm_prod_smul (hfn.const_mul _) hgn, hcf, hg']
 
 /-- The function `(x, y) ↦ op (f x) (g y)` is `Lᵖ` for the product measure `μ ⊗ ν` when `f` is
 `Lᵖ(μ)`, `g` is `Lᵖ(ν)`, and `op` is continuous with `‖op a b‖ ≤ C * ‖a‖ * ‖b‖` for some `C`,
