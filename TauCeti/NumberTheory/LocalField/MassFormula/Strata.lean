@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Main
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -89,8 +90,7 @@ theorem tsum_ncard_wildExponent_div_natCard_residueField_pow (n : ℕ) :
         {E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.encard *
           (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ j) := fun j ↦ by
     rw [div_eq_mul_one_div,
-      ← (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).cast_ncard_eq,
-      ENat.toENNReal_coe]
+      (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard]
   simp_rw [hcast]
   rw [ENNReal.tsum_encard_sep_eq_mul _ IntermediateField.wildExponent
     fun j ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ j]
@@ -124,8 +124,7 @@ theorem IsRepresentativeSet.tsum_one_div_natCard_algEquiv_wildExponent_eq {n : �
     rw [tsum_subtype_ite (totallyRamifiedOfDegree K n) (fun E ↦ E.wildExponent = j)
         fun _ ↦ 1,
       ENNReal.tsum_set_one,
-      ← (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).cast_ncard_eq,
-      ENat.toENNReal_coe]
+      (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard]
   let gR : IntermediateField K (SeparableClosure K) → ℝ≥0∞ :=
     fun M ↦ 1 / (Nat.card (M ≃ₐ[K] M) : ℝ≥0∞)
   have hrhs : ∑' M : R, (n : ℝ≥0∞) / Nat.card (M ≃ₐ[K] M) * f M =
@@ -143,9 +142,8 @@ theorem tsum_ncard_mem_totallyRamifiedOfDegree_wildExponent_eq (n : ℕ) :
       (totallyRamifiedOfDegree K n).encard := by
   have hcast : ∀ j : ℕ,
       ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) =
-        {E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.encard := fun j ↦ by
-    rw [← (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).cast_ncard_eq,
-      ENat.toENNReal_coe]
+        {E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.encard := fun j ↦
+    ((finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard).symm
   simp_rw [hcast]
   have h := ENNReal.tsum_encard_sep_eq_mul (totallyRamifiedOfDegree K n)
     IntermediateField.wildExponent fun _ ↦ 1
@@ -163,7 +161,7 @@ theorem ncard_totallyRamifiedOfDegree_eq_sum {n : ℕ} (hnK : (n : K) ≠ 0) :
       rw [tsum_one_div_natCard_residueField_pow_wildExponent]
       exact ENNReal.natCast_ne_top n
   have htot := tsum_ncard_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n
-  rw [← hfin.cast_ncard_eq, ENat.toENNReal_coe,
+  rw [hfin.toENNReal_encard,
     tsum_eq_sum (s := Finset.range (n * natCastValuation K n hnK + 1))] at htot
   · rw [← Nat.cast_sum] at htot
     exact_mod_cast htot.symm

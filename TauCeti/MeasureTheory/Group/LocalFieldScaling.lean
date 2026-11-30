@@ -16,6 +16,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Scaling of Haar measure on `ι → K` under integral matrices
@@ -61,9 +62,12 @@ integers of an extension of `K` in an integral basis and `k` is the valuation of
   integer boxes are compact, and for a uniformizer `ϖ` they exhaust `ι → K`.
 * `TauCeti.univ_pi_image_maximalIdeal_pow_subset`,
   `TauCeti.isClosed_univ_pi_image_maximalIdeal_pow`,
+  `TauCeti.isOpen_univ_pi_image_maximalIdeal_pow`,
+  `TauCeti.isClopen_univ_pi_image_maximalIdeal_pow`,
   `TauCeti.measurableSet_univ_pi_image_maximalIdeal_pow`,
-  `TauCeti.mem_idealBoxSdiff`, `TauCeti.measurableSet_idealBoxSdiff`: boxes of ideal powers shrink
-  as the exponents grow, are closed and measurable, and coordinatewise membership in
+  `TauCeti.mem_idealBoxSdiff`, `TauCeti.isClopen_idealBoxSdiff`,
+  `TauCeti.measurableSet_idealBoxSdiff`: boxes of ideal powers shrink as the exponents grow, are
+  closed and measurable (and clopen on a finite index type), and coordinatewise membership in
   `idealBoxSdiff` characterizes the single-coordinate deepening difference.
 
 * `MeasureTheory.Measure.measure_image_mulVec_integerBox`: for a left-invariant `μ`,
@@ -74,7 +78,7 @@ integers of an extension of `K` in an integral basis and `k` is the valuation of
   `MeasureTheory.Measure.measure_idealBoxSdiff`: for a left-invariant `μ`, the box with factors
   `𝓂[K] ^ e i` has `q ^ (-∑ i, e i)` times the volume of the integer box; deepening one
   coordinate by `1` gives a set difference `idealBoxSdiff` of `q ^ (-∑ i, d i) * (1 - q⁻¹)` times
-  the original volume.
+  the volume of `integerBox K ι`.
 * `MeasureTheory.Measure.measure_integerBox_inter_coord_eq_zero`: a coordinate hyperplane
   inside an integer box of finite measure is null.
 
@@ -212,11 +216,27 @@ theorem isClosed_univ_pi_image_maximalIdeal_pow (e : ι → ℕ) :
   rw [hϖ.image_maximalIdeal_pow_eq_smul]
   exact IsClosed.smul₀ _ Valuation.isClosed_integer
 
+/-- A box of ideal powers on a finite index type is open. -/
+theorem isOpen_univ_pi_image_maximalIdeal_pow [Finite ι] (e : ι → ℕ) :
+    IsOpen (univ.pi fun i ↦ ((↑) : 𝒪[K] → K) '' ↑(𝓂[K] ^ e i)) :=
+  isOpen_set_pi finite_univ fun i _ ↦ isOpen_image_maximalIdeal_pow K (e i)
+
+/-- A box of ideal powers on a finite index type is clopen. -/
+theorem isClopen_univ_pi_image_maximalIdeal_pow [Finite ι] (e : ι → ℕ) :
+    IsClopen (univ.pi fun i ↦ ((↑) : 𝒪[K] → K) '' ↑(𝓂[K] ^ e i)) :=
+  ⟨isClosed_univ_pi_image_maximalIdeal_pow e, isOpen_univ_pi_image_maximalIdeal_pow e⟩
+
 /-- A box of ideal powers is measurable. -/
 theorem measurableSet_univ_pi_image_maximalIdeal_pow [MeasurableSpace (ι → K)]
     [OpensMeasurableSpace (ι → K)] (e : ι → ℕ) :
     MeasurableSet (univ.pi fun i ↦ ((↑) : 𝒪[K] → K) '' ↑(𝓂[K] ^ e i)) :=
   (isClosed_univ_pi_image_maximalIdeal_pow e).measurableSet
+
+/-- A difference of ideal-power boxes on a finite index type is clopen. -/
+theorem isClopen_idealBoxSdiff [Finite ι] [DecidableEq ι] (d : ι → ℕ) (k : ι) :
+    IsClopen (idealBoxSdiff K d k) :=
+  (isClopen_univ_pi_image_maximalIdeal_pow d).diff
+    (isClopen_univ_pi_image_maximalIdeal_pow _)
 
 /-- A difference of ideal-power boxes is measurable. -/
 theorem measurableSet_idealBoxSdiff [DecidableEq ι] [MeasurableSpace (ι → K)]
@@ -281,7 +301,7 @@ theorem measure_image_mulVec_integerBox (μ : Measure (ι → K)) [μ.IsAddLeftI
   have _ := IsAddLeftInvariant.comap μ hj
   have h := MeasureTheory.AddSubgroup.index_mul_measure H hH (μ.comap j)
   rw [hj.comap_apply, hj.comap_apply, image_univ, hindex, himage, hrange] at h
-  have hq : (Nat.card 𝓀[K] : ℝ≥0∞) ^ k ≠ 0 := pow_ne_zero _ (by simp [Nat.card_pos.ne'])
+  have hq : (Nat.card 𝓀[K] : ℝ≥0∞) ^ k ≠ 0 := pow_ne_zero _ (natCard_residueField_ne_zero K)
   rw [← h, Nat.cast_pow, ← mul_assoc, one_div, ENNReal.inv_mul_cancel hq (by simp), one_mul]
 
 omit [DecidableEq ι] in
@@ -324,7 +344,7 @@ theorem measure_idealBoxSdiff (μ : Measure (ι → K)) [μ.IsAddLeftInvariant]
   have h₁ := measure_univ_pi_image_maximalIdeal_pow μ d
   have h₂ := measure_univ_pi_image_maximalIdeal_pow μ d'
   rw [hsum] at h₂
-  have hq : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ 0 := by simp [Nat.card_pos.ne']
+  have hq : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ 0 := natCard_residueField_ne_zero K
   have hq_top : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
   rcases eq_or_ne (μ (integerBox K ι)) ∞ with hμ | hμ
   · -- When `μ (integerBox K ι) = ∞`, the difference contains a translate of the inner subbox.

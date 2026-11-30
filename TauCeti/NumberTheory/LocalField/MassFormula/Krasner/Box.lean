@@ -43,8 +43,9 @@ outside `eisensteinBox K n L.wildExponent`, localizing Serre's root-count integr
   `TauCeti.setOf_mem_eisensteinSet_separable_eq_iUnion_eisensteinBox`,
   `TauCeti.ae_mem_iUnion_eisensteinBox_restrict_eisensteinSet`: the discriminant boxes
   partition the separable Eisenstein polynomials and almost all of `eisensteinSet K n`.
-* `TauCeti.measurableSet_eisensteinBox`, `TauCeti.measure_eisensteinBox`: measurability and Haar
-  volume of `eisensteinBox K n j`.
+* `TauCeti.isClopen_eisensteinBox`, `TauCeti.measurableSet_eisensteinBox`,
+  `TauCeti.measure_eisensteinBox`: topology (clopenness), measurability, and Haar volume of
+  `eisensteinBox K n j`.
 * `TauCeti.mem_eisensteinBox_iff_wildExponent_adjoin_eq`,
   `TauCeti.adjoin_mem_totallyRamifiedOfDegree_and_wildExponent_eq_of_mem_eisensteinBox`,
   `IntermediateField.rootCount_eq_zero_of_notMem_eisensteinBox`,
@@ -255,6 +256,14 @@ private def oreBoxExponent (K : Type*) [Field K] [ValuativeRel K] [IsDiscreteVal
     (n j : ℕ) (i : Fin n) : ℕ :=
   if (i : ℕ) = 0 then 1 else oreCoefficientDepth 𝒪[K] n j i
 
+private theorem oreBoxExponent_zero {n j : ℕ} (hn : 0 < n) :
+    oreBoxExponent K n j ⟨0, hn⟩ = 1 :=
+  rfl
+
+private theorem oreBoxExponent_of_ne_zero {n j : ℕ} {i : Fin n} (hi : (i : ℕ) ≠ 0) :
+    oreBoxExponent K n j i = oreCoefficientDepth 𝒪[K] n j i :=
+  ite_eq_right hi
+
 private theorem sum_oreBoxExponent (n j : ℕ) (hn : 0 < n) :
     ∑ i : Fin n, oreBoxExponent K n j i =
       1 + ∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[K] n j h := by
@@ -272,23 +281,25 @@ private theorem mem_idealBoxSdiff_oreBoxExponent_iff {n j : ℕ} (hn : 0 < n) {a
       a ∈ eisensteinSet K n ∧
         ∀ i : Fin n, 1 ≤ (i : ℕ) →
           a i ∈ ((↑) : 𝒪[K] → K) '' ↑(𝓂[K] ^ oreCoefficientDepth 𝒪[K] n j i) := by
-  set i₀ : Fin n := ⟨0, hn⟩
-  set e := oreBoxExponent K n j
-  have he₀ : e i₀ + 1 = 2 := by simp [e, oreBoxExponent, i₀]
+  have he₀ : oreBoxExponent K n j ⟨0, hn⟩ + 1 = 2 := by rw [oreBoxExponent_zero hn]
   rw [mem_idealBoxSdiff, eisensteinSet_eq_idealBoxSdiff hn, mem_idealBoxSdiff, he₀]
   refine ⟨fun ⟨hae, ha0⟩ ↦ ⟨⟨fun i ↦ ?_, ha0⟩, fun i hipos ↦ ?_⟩,
     fun ⟨⟨ha1, ha0⟩, hlow⟩ ↦ ⟨fun i ↦ ?_, ha0⟩⟩
-  · have h1 : 1 ≤ e i := by
-      dsimp [e, oreBoxExponent]
-      split_ifs
-      · exact le_rfl
-      · exact one_le_oreCoefficientDepth 𝒪[K] n j i
+  · have h1 : 1 ≤ oreBoxExponent K n j i := by
+      rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
+      · obtain rfl : i = ⟨0, hn⟩ := Fin.ext hi0
+        rw [oreBoxExponent_zero hn]
+      · rw [oreBoxExponent_of_ne_zero hipos.ne']
+        exact one_le_oreCoefficientDepth 𝒪[K] n j i
     exact Set.image_mono (Ideal.pow_le_pow_right h1) (hae i)
-  · exact (ite_eq_right (by omega : (i : ℕ) ≠ 0) : e i = oreCoefficientDepth 𝒪[K] n j i) ▸ hae i
+  · have hi := hae i
+    rwa [oreBoxExponent_of_ne_zero (by omega : (i : ℕ) ≠ 0)] at hi
   · rcases Nat.eq_zero_or_pos (i : ℕ) with hi0 | hipos
-    · have hi : i = i₀ := Fin.ext hi0
-      simpa [hi, e, oreBoxExponent, i₀] using ha1 i₀
-    · simpa only [e, oreBoxExponent, ite_eq_right hipos.ne'] using hlow i hipos
+    · obtain rfl : i = ⟨0, hn⟩ := Fin.ext hi0
+      rw [oreBoxExponent_zero hn]
+      exact ha1 ⟨0, hn⟩
+    · rw [oreBoxExponent_of_ne_zero hipos.ne']
+      exact hlow i hipos
 
 /-- Box-difference presentation of `eisensteinBox K n j` when `j % n = 0`. -/
 private theorem eisensteinBox_eq_sdiff_of_mod_eq_zero {n j : ℕ} (hadm : IsOreAdmissible 𝒪[K] n j)
@@ -301,18 +312,18 @@ private theorem eisensteinBox_eq_sdiff_of_mod_eq_zero {n j : ℕ} (hadm : IsOreA
 /-- Box-difference presentation of `eisensteinBox K n j` when `0 < j % n`. -/
 private theorem eisensteinBox_eq_sdiff_of_mod_pos {n j : ℕ} (hadm : IsOreAdmissible 𝒪[K] n j)
     (hmod : 0 < j % n) :
-    let e := oreBoxExponent K n j
-    let i₀ : Fin n := ⟨0, hadm.pos⟩
-    let ib : Fin n := ⟨j % n, Nat.mod_lt j hadm.pos⟩
-    let e₂ := Function.update e ib (e ib + 1)
-    eisensteinBox K n j = idealBoxSdiff K e i₀ \ idealBoxSdiff K e₂ i₀ := by
-  dsimp only
+    eisensteinBox K n j =
+      idealBoxSdiff K (oreBoxExponent K n j) ⟨0, hadm.pos⟩ \
+        idealBoxSdiff K
+          (Function.update (oreBoxExponent K n j) ⟨j % n, Nat.mod_lt j hadm.pos⟩
+            (oreBoxExponent K n j ⟨j % n, Nat.mod_lt j hadm.pos⟩ + 1))
+          ⟨0, hadm.pos⟩ := by
   set e := oreBoxExponent K n j
   set i₀ : Fin n := ⟨0, hadm.pos⟩
   set ib : Fin n := ⟨j % n, Nat.mod_lt j hadm.pos⟩
   set e₂ := Function.update e ib (e ib + 1) with he₂
   have hib0 : ib ≠ i₀ := fun h ↦ hmod.ne' (congrArg Fin.val h)
-  have heb : e ib = oreCoefficientDepth 𝒪[K] n j ib := ite_eq_right hmod.ne'
+  have heb : e ib = oreCoefficientDepth 𝒪[K] n j ib := oreBoxExponent_of_ne_zero hmod.ne'
   ext a
   have hbase := mem_idealBoxSdiff_oreBoxExponent_iff (K := K) (j := j) hadm.pos (a := a)
   rw [Set.mem_sdiff, mem_idealBoxSdiff, mem_idealBoxSdiff]
@@ -336,17 +347,21 @@ section ValuativeTopology
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsValuativeTopology K]
   [IsDiscreteValuationRing 𝒪[K]]
 
-/-- Every discriminant box is measurable. -/
-theorem measurableSet_eisensteinBox {n j : ℕ} [MeasurableSpace (Fin n → K)]
-    [OpensMeasurableSpace (Fin n → K)] : MeasurableSet (eisensteinBox K n j) := by
+/-- Every discriminant box is clopen. -/
+theorem isClopen_eisensteinBox {n j : ℕ} : IsClopen (eisensteinBox K n j) := by
   by_cases hadm : IsOreAdmissible 𝒪[K] n j
   · rcases Nat.eq_zero_or_pos (j % n) with hmod | hmod
     · rw [eisensteinBox_eq_sdiff_of_mod_eq_zero hadm hmod]
-      exact measurableSet_idealBoxSdiff _ _
+      exact isClopen_idealBoxSdiff _ _
     · rw [eisensteinBox_eq_sdiff_of_mod_pos hadm hmod]
-      exact (measurableSet_idealBoxSdiff _ _).diff (measurableSet_idealBoxSdiff _ _)
+      exact (isClopen_idealBoxSdiff _ _).diff (isClopen_idealBoxSdiff _ _)
   · rw [eisensteinBox_of_not_isOreAdmissible hadm]
-    exact MeasurableSet.empty
+    exact isClopen_empty
+
+/-- Every discriminant box is measurable. -/
+theorem measurableSet_eisensteinBox {n j : ℕ} [MeasurableSpace (Fin n → K)]
+    [OpensMeasurableSpace (Fin n → K)] : MeasurableSet (eisensteinBox K n j) :=
+  isClopen_eisensteinBox.isClosed.measurableSet
 
 end ValuativeTopology
 
@@ -400,7 +415,7 @@ theorem measure_eisensteinBox {n j : ℕ} (hadm : IsOreAdmissible 𝒪[K] n j)
       have hsub := univ_pi_image_maximalIdeal_pow_subset (K := K) (e' := e) (e := e₂)
         (le_update_iff.2 ⟨Nat.le_succ _, fun _ _ ↦ le_rfl⟩) (Set.mem_univ_pi.mpr ha.1)
       exact ⟨Set.mem_univ_pi.mp hsub, by simpa [e₂, Function.update_of_ne hib0.symm] using ha.2⟩
-    have hq : q ≠ 0 := by simp [q, Nat.card_pos.ne']
+    have hq : q ≠ 0 := natCard_residueField_ne_zero K
     have hqt : q ≠ ∞ := ENNReal.natCast_ne_top _
     have hY_vol : μ (idealBoxSdiff K e₂ i₀) = (1 / q ^ N * (1 - 1 / q)) * (1 / q) := by
       rw [Measure.measure_idealBoxSdiff μ e₂ i₀, hμ, mul_one, hsum₂]

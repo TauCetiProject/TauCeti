@@ -36,6 +36,8 @@ via `TauCeti.sum_Ico_sub_padicValNat_add_sum_Icc_div` and `Nat.Ico_filter_not_dv
 * `TauCeti.isOreAdmissible_padic_iff`: Ore's inequality characterizing admissible wild exponents for
   degree-`n` totally ramified subextensions of `SeparableClosure ℚ_[p]` (Pauli–Roblot,
   Proposition 3.1).
+* `TauCeti.oreCoefficientDepth_padic`: closed form for `oreCoefficientDepth 𝒪[ℚ_[p]] n j h` when
+  `0 < h`.
 * `TauCeti.sum_oreCoefficientDepth_padic_of_mod_eq_zero`,
   `TauCeti.sum_oreCoefficientDepth_padic_of_mod_pos`: closed-form identities for the sum of Ore
   coefficient depths over `𝒪[ℚ_[p]]`.
@@ -128,6 +130,14 @@ theorem isOreAdmissible_padic_iff (p : ℕ) [Fact p.Prime] {n j : ℕ} :
         exact ⟨Nat.lt_succ_iff.mp (Nat.lt_of_mul_lt_mul_right hm_lt), hdiv_lt⟩
       · exact absurd (le_antisymm h2 hmin) hj_ne
 
+/-- Over `𝒪[ℚ_[p]]` (for prime `p`), the Ore coefficient depth at `0 < h` equals
+`max 1 (j / n + 1 + (if h < j % n then 1 else 0) - padicValNat p h)`. -/
+theorem oreCoefficientDepth_padic (p : ℕ) [Fact p.Prime] {n j h : ℕ} (hh : 0 < h) :
+    oreCoefficientDepth 𝒪[ℚ_[p]] n j h =
+      max 1 (j / n + 1 + (if h < j % n then 1 else 0) - padicValNat p h) := by
+  rw [oreCoefficientDepth_of_natCast_ne_zero ℚ_[p] n j (Nat.cast_ne_zero.mpr hh.ne'),
+    _root_.Padic.natCastValuation_eq_padicValNat]
+
 /-- **Sum of Ore coefficient depths over `𝒪[ℚ_[p]]` when `n ∣ j`**: for an Ore-admissible pair
 `(n, j)` with `j % n = 0`, `(∑_{1 ≤ h < n} ν_h) + ∑_{1 ≤ i ≤ j / n} n / p ^ i = n + j - 1`. -/
 theorem sum_oreCoefficientDepth_padic_of_mod_eq_zero (p : ℕ) [Fact p.Prime] {n j : ℕ}
@@ -139,9 +149,7 @@ theorem sum_oreCoefficientDepth_padic_of_mod_eq_zero (p : ℕ) [Fact p.Prime] {n
   have hdepth : ∀ h ∈ Finset.Ico 1 n,
       oreCoefficientDepth 𝒪[ℚ_[p]] n j h = 1 + (j / n - padicValNat p h) := by
     intro h hh
-    rw [Finset.mem_Ico] at hh
-    rw [oreCoefficientDepth_of_natCast_ne_zero ℚ_[p] n j (Nat.cast_ne_zero.mpr (by omega)),
-      _root_.Padic.natCastValuation_eq_padicValNat, hmod]
+    rw [oreCoefficientDepth_padic p (Finset.mem_Ico.mp hh).1, hmod]
     simp only [not_lt_zero, ↓reduceIte, add_zero]
     omega
   have hj : (j / n) * n = j := by
@@ -169,13 +177,12 @@ theorem sum_oreCoefficientDepth_padic_of_mod_pos (p : ℕ) [Fact p.Prime] {n j :
         1 + (j / n - padicValNat p h) +
           if h < j % n then (if ¬ p ^ (j / n + 1) ∣ h then 1 else 0) else 0 := by
     intro h hh
-    rw [Finset.mem_Ico] at hh
-    rw [oreCoefficientDepth_of_natCast_ne_zero ℚ_[p] n j (Nat.cast_ne_zero.mpr (by omega)),
-      _root_.Padic.natCastValuation_eq_padicValNat]
+    have hh0 : 0 < h := (Finset.mem_Ico.mp hh).1
+    rw [oreCoefficientDepth_padic p hh0]
     by_cases hlt : h < j % n
     · rw [ite_eq_left hlt, ite_eq_left hlt]
       have hdvd : p ^ (j / n + 1) ∣ h ↔ j / n + 1 ≤ padicValNat p h := by
-        rw [Nat.padicValNat_def, multiplicity_dvd_iff_le (by omega)]
+        rw [Nat.padicValNat_def, multiplicity_dvd_iff_le hh0.ne']
       by_cases hle : j / n + 1 ≤ padicValNat p h
       · rw [ite_eq_right (not_not.mpr (hdvd.mpr hle))]; omega
       · rw [ite_eq_left (mt hdvd.mp hle)]; omega

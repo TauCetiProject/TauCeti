@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 import Mathlib.RingTheory.Polynomial.GaussLemma
@@ -226,10 +227,8 @@ theorem measure_eisensteinSet_pos {n : ℕ} [MeasurableSpace (Fin n → K)]
   set i₀ : Fin n := ⟨0, hn⟩
   have hϖ𝓂 : ϖ ∈ 𝓂[K] := hϖ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self ϖ
   refine IsOpen.measure_pos μ ?_ ⟨Function.update 0 i₀ (ϖ : K), ?_⟩
-  · rw [eisensteinSet_eq_idealBoxSdiff hn, idealBoxSdiff_def]
-    refine IsOpen.sdiff (isOpen_set_pi Set.finite_univ fun i _ ↦ ?_)
-      (isClosed_univ_pi_image_maximalIdeal_pow _)
-    simpa only [pow_one] using isOpen_image_maximalIdeal_pow (K := K) 1
+  · rw [eisensteinSet_eq_idealBoxSdiff hn]
+    exact (isClopen_idealBoxSdiff _ _).isOpen
   · rw [eisensteinSet_eq_idealBoxSdiff hn, mem_idealBoxSdiff]
     refine ⟨fun i ↦ ?_, fun ⟨c, hc, hca⟩ ↦ ?_⟩
     · simp only [pow_one]
@@ -238,10 +237,7 @@ theorem measure_eisensteinSet_pos {n : ℕ} [MeasurableSpace (Fin n → K)]
         exact ⟨ϖ, hϖ𝓂, by simp⟩
       · exact ⟨0, zero_mem _, by simp [Function.update_of_ne hi]⟩
     · obtain rfl : c = ϖ := Subtype.ext (by simpa [i₀] using hca)
-      rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, SetLike.mem_coe,
-        Ideal.mem_span_singleton, pow_two] at hc
-      exact hϖ.not_isUnit (isUnit_of_dvd_one
-        ((mul_dvd_mul_iff_left hϖ.ne_zero).1 (by rwa [mul_one])))
+      exact hϖ.notMem_maximalIdeal_sq hc
 
 end Measure
 

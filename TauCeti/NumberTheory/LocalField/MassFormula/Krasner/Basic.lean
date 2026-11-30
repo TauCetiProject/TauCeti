@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Krasner.Box
 public import TauCeti.NumberTheory.LocalField.MassFormula.Strata
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.NumberTheory.LocalField.MassFormula.Total
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -115,7 +116,7 @@ theorem krasnerCount_eq_zero_iff {n j : ℕ} :
   by_cases hadm : IsOreAdmissible 𝒪[K] n j
   · rw [iff_false_right (not_not.mpr hadm), krasnerCount_of_isOreAdmissible hadm]
     have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hadm.pos.ne'
-    have hq0 : (Nat.card 𝓀[K] : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    have hq0 : (Nat.card 𝓀[K] : ℚ) ≠ 0 := natCard_residueField_ne_zero K
     have hsub : (if j % n = 0 then (1 : ℚ) else 1 - (Nat.card 𝓀[K] : ℚ)⁻¹) ≠ 0 := by
       split_ifs
       · exact one_ne_zero
@@ -187,14 +188,11 @@ theorem ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_mul_measure {n j : 
       n * (Nat.card 𝓀[K] : ℝ≥0∞) ^ (n + j) * μ (eisensteinBox K n j) /
         (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) := by
   have hid := encard_wildExponent_eq_mul_eq_mul_measure_eisensteinBox (j := j) μ hμ
-  rw [← (finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).cast_ncard_eq,
-    ENat.toENNReal_coe] at hid
+  rw [(finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard] at hid
   set q : ℝ≥0∞ := (Nat.card 𝓀[K] : ℝ≥0∞)
-  have hpow : q ^ (n + j) * (1 / q ^ (n + j)) = 1 := by
-    rw [one_div, ENNReal.mul_inv_cancel
-      (pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
-      (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _))]
-  refine (ENNReal.eq_div_iff (by simpa [one_div] using one_sub_inv_natCard_residueField_ne_zero K)
+  have hpow : q ^ (n + j) * (1 / q ^ (n + j)) = 1 :=
+    natCard_residueField_pow_mul_one_div_eq_one K (n + j)
+  refine (ENNReal.eq_div_iff (one_sub_one_div_natCard_residueField_ne_zero K)
     (ENNReal.sub_ne_top ENNReal.one_ne_top)).mpr ?_
   calc (1 - 1 / q) * ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞)
       = q ^ (n + j) * (1 / q ^ (n + j)) *
@@ -221,27 +219,34 @@ theorem ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow {n j : ℕ}
   rw [measure_eisensteinBox hadm μ hμ] at hid
   set S := ∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[K] n j h
   set q : ℝ≥0∞ := (Nat.card 𝓀[K] : ℝ≥0∞)
-  have hq0 : q ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have hq0 : q ≠ 0 := natCard_residueField_ne_zero K
   have hqt : q ≠ ∞ := ENNReal.natCast_ne_top _
-  have hsub0 : 1 - 1 / q ≠ 0 := by simpa [one_div] using one_sub_inv_natCard_residueField_ne_zero K
+  have hsub0 : 1 - 1 / q ≠ 0 := one_sub_one_div_natCard_residueField_ne_zero K
   have hsubt : 1 - 1 / q ≠ ∞ := ENNReal.sub_ne_top ENNReal.one_ne_top
   have hq_sub : q * (1 - 1 / q) = q - 1 := by
     rw [ENNReal.mul_sub fun _ _ ↦ hqt, mul_one, one_div, ENNReal.mul_inv_cancel hq0 hqt]
   have hpowS : q ^ (2 + S) = q * q ^ (1 + S) := by
     simp [pow_add, pow_two, mul_assoc]
-  have hpow_cancel : q ^ (1 + S) * (1 / q ^ (1 + S)) = 1 := by
-    rw [one_div, ENNReal.mul_inv_cancel (pow_ne_zero _ hq0) (ENNReal.pow_ne_top hqt)]
+  have hpow_cancel : q ^ (1 + S) * (1 / q ^ (1 + S)) = 1 :=
+    natCard_residueField_pow_mul_one_div_eq_one K (1 + S)
+  have hmul : (1 - 1 / q) * ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) =
+      n * q ^ (n + j) *
+        (1 / q ^ (1 + S) * (1 - 1 / q) * (if j % n = 0 then 1 else 1 - 1 / q)) :=
+    (ENNReal.eq_div_iff hsub0 hsubt).mp hid
   apply Nat.cast_injective (R := ℝ≥0∞)
   push_cast [Nat.cast_sub Finite.one_lt_card.le]
-  calc ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) * q ^ (2 + S)
-      = (n * q ^ (n + j) * (1 / q ^ (1 + S) * (if j % n = 0 then 1 else 1 - 1 / q)) *
-          (1 - 1 / q) / (1 - 1 / q)) * q ^ (2 + S) := by rw [hid]; ring_nf
+  rw [← ENNReal.mul_left_inj hsub0 hsubt]
+  calc ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) * q ^ (2 + S) *
+        (1 - 1 / q)
+      = ((1 - 1 / q) *
+          ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞)) *
+          q ^ (2 + S) := by ring
     _ = n * q ^ (n + j) * (q ^ (1 + S) * (1 / q ^ (1 + S))) *
-          (if j % n = 0 then q else q * (1 - 1 / q)) := by
-          rw [ENNReal.mul_div_cancel_right hsub0 hsubt, hpowS]
+          (if j % n = 0 then q else q * (1 - 1 / q)) * (1 - 1 / q) := by
+          rw [hmul, hpowS]
           split_ifs <;> ring
-    _ = n * q ^ (n + j) * (if j % n = 0 then q else q - 1) := by
-          rw [hpow_cancel, mul_one, hq_sub]
+    _ = n * q ^ (n + j) * (if j % n = 0 then q else q - 1) * (1 - 1 / q) := by
+          simp only [hpow_cancel, mul_one, hq_sub]
 
 /-- **Krasner's discriminant-refined count**: for all `n` and `j`, the number of totally ramified
 degree-`n` subextensions of `SeparableClosure K` with wild exponent `j` equals
@@ -253,7 +258,7 @@ theorem natCast_ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_krasnerCoun
   · have hQ := congrArg (Nat.cast (R := ℚ))
       (ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow (K := K) hadm)
     have hn := hadm.pos
-    have hq0 : (Nat.card 𝓀[K] : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    have hq0 : (Nat.card 𝓀[K] : ℚ) ≠ 0 := natCard_residueField_ne_zero K
     have hpow0 :
         (Nat.card 𝓀[K] : ℚ) ^ (2 + ∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[K] n j h) ≠ 0 :=
       pow_ne_zero _ hq0
@@ -283,7 +288,7 @@ theorem hasSum_krasnerCount_div_natCard_residueField_pow (n : ℕ) :
   have hsum_ne_top : ∑' j : ℕ, f j ≠ ⊤ := htsum ▸ ENNReal.natCast_ne_top n
   have hf_ne_top : ∀ j, f j ≠ ⊤ := fun j ↦
     ENNReal.div_ne_top (ENNReal.natCast_ne_top _)
-      (pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+      (pow_ne_zero _ (natCard_residueField_ne_zero K))
   have hreal := ENNReal.hasSum_toReal hsum_ne_top
   rw [← ENNReal.tsum_toReal_eq hf_ne_top, htsum, ENNReal.toReal_natCast] at hreal
   refine hreal.congr_fun fun j ↦ ?_

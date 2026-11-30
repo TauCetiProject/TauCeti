@@ -91,7 +91,7 @@ theorem tsum_one_div_natCard_residueField_pow_wildExponent_eq_iff :
 /-- The weight `q ^ (-k)` in `ℝ≥0∞` is the cast of the weight in `ℝ≥0`. -/
 private theorem coe_one_div_natCard_residueField_pow (k : ℕ) :
     ((1 / (Nat.card 𝓀[K] : ℝ≥0) ^ k : ℝ≥0) : ℝ≥0∞) = 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ k := by
-  rw [ENNReal.coe_div (pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'))]
+  rw [ENNReal.coe_div (pow_ne_zero _ (natCard_residueField_ne_zero K))]
   push_cast
   rfl
 
