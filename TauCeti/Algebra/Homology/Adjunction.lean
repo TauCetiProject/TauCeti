@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.HomotopyCategory
 public import Mathlib.CategoryTheory.Adjunction.Additive
-public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Localization.Adjunction
 
 /-!

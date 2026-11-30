@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Shift.ShiftSequence
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 
 /-!
@@ -58,23 +58,14 @@ noncomputable def derivedGlobalSectionsSingleIso (p : ℕ) :
     singleFunctor (Sheaf J AddCommGrpCat.{v}) 0 ⋙
         (derivedGlobalSections (J := J)).shift (p : ℤ) ≅
       Abelian.extFunctorObj
-        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) p := by
-  let e : (derivedGlobalSections (J := J)).shift (p : ℤ) ≅
-      shiftFunctor _ (p : ℤ) ⋙ derivedGlobalSections (J := J) :=
-    (derivedGlobalSections (J := J)).isoShift (p : ℤ)
-  refine isoWhiskerLeft _ e ≪≫ ?_
-  apply Iso.symm
-  refine NatIso.ofComponents (fun _ ↦ Abelian.Ext.homAddEquiv.toAddCommGrpIso) ?_
-  intro S T f
-  ext x
-  exact Abelian.Ext.comp_hom x (Abelian.Ext.mk₀ f) (add_zero p) |>.trans <| by
-    rw [Abelian.Ext.mk₀_hom, ShiftedHom.comp_mk₀]
-    rfl
+        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) p :=
+  isoWhiskerLeft _ ((derivedGlobalSections (J := J)).isoShift (p : ℤ)) ≪≫
+    (Abelian.extFunctorObjIsoPreadditiveCoyoneda _ p).symm
 
 variable {D : Type*} [Category* D] {K : GrothendieckTopology D}
   [HasSheafify K AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf K AddCommGrpCat.{v})]
   [TauCeti.HasKInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
-  (pf : Sheaf K AddCommGrpCat.{v} ⥤ Sheaf J AddCommGrpCat.{v}) [pf.Additive]
+  (pf : Sheaf K AddCommGrpCat.{v} ⥤ Sheaf J AddCommGrpCat.{v})
 
 variable {pb : Sheaf J AddCommGrpCat.{v} ⥤ Sheaf K AddCommGrpCat.{v}}
   [pb.Additive] [Limits.PreservesFiniteLimits pb] [Limits.PreservesFiniteColimits pb]
@@ -85,8 +76,10 @@ variable {pb : Sheaf J AddCommGrpCat.{v} ⥤ Sheaf K AddCommGrpCat.{v}}
 /-- Derived global sections commute with total derived pushforward when the exact pullback
 carries the constant integral sheaf to the constant integral sheaf. -/
 noncomputable def derivedPushforwardCompGlobalSectionsIso (n : ℤ) :
+    letI := adj.right_adjoint_additive
     pf.rightDerivedFunctor ⋙ ((derivedGlobalSections (J := J)).shift n) ≅
       (derivedGlobalSections (J := K)).shift n := by
+  letI := adj.right_adjoint_additive
   let Z := (singleFunctor (Sheaf J AddCommGrpCat.{v}) 0).obj
     ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
   let Z' := (singleFunctor (Sheaf K AddCommGrpCat.{v}) 0).obj

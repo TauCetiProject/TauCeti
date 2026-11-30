@@ -137,25 +137,31 @@ variable {pb : Sheaf J AddCommGrpCat.{v} ⥤ Sheaf K AddCommGrpCat.{v}}
   (c : (constantSheaf K AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)) ≅
     pb.obj ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))
 
+omit [pf.Additive] in
 /-- The Leray spectral object abuts to ordinary cohomology of the coefficient sheaf on the
 source site. -/
 noncomputable def leraySpectralObjectCohomologyAbutmentIso (F : Sheaf K AddCommGrpCat.{v})
-    (n : ℕ) : (leraySpectralObject pf F).abutment n ≅ AddCommGrpCat.of (Sheaf.H F n) :=
+    (n : ℕ) :
+    letI := adj.right_adjoint_additive
+    (leraySpectralObject pf F).abutment n ≅ AddCommGrpCat.of (Sheaf.H F n) :=
+  letI := adj.right_adjoint_additive
   leraySpectralObjectAbutmentIso pf F n ≪≫
     (derivedPushforwardCompGlobalSectionsIso pf adj c n).app ((singleFunctor _ 0).obj F) ≪≫
     (derivedGlobalSectionsSingleIso (J := K) n).app F
 
-omit [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
+omit [pf.Additive] [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
 /-- The identification of the abutment with sheaf cohomology is natural in the coefficient. -/
 @[reassoc]
 lemma leraySpectralObjectCohomologyAbutmentIso_hom_naturality
     {F G : Sheaf K AddCommGrpCat.{v}} (f : F ⟶ G) (n : ℕ) :
+    letI := adj.right_adjoint_additive
     (((leraySpectralObjectFunctor pf).map f).hom (n : ℤ)).app
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (leraySpectralObjectCohomologyAbutmentIso pf adj c G n).hom =
     (leraySpectralObjectCohomologyAbutmentIso pf adj c F n).hom ≫
       AddCommGrpCat.ofHom (Sheaf.H.map f n) := by
+  let := adj.right_adjoint_additive
   have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality
     (derivedGlobalSections (J := J))
     (pf.rightDerivedFunctor.map ((singleFunctor _ 0).map f)) (n : ℤ)
