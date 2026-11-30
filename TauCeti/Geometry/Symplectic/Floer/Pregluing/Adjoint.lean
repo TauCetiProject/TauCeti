@@ -217,6 +217,26 @@ theorem eventually_forall_norm_sub_le_preglue (ω : SymplecticForm V) {J : ℝ �
       exact hnear z.2 ht (preglue x u v R z, fderiv ℝ (preglue x u v R) z stdComplexLineImag)
         (v (z - (R, 0)), fderiv ℝ v (z - (R, 0)) stdComplexLineImag) hw hv₀
 
+/-- The spliced estimates are good enough once the coefficients are `ε`-close, `8 C ε² ≤ 1`. -/
+private theorem exists_pos_eight_mul_mul_sq_le_one {C : ℝ} (hC : 0 ≤ C) :
+    ∃ ε > 0, 8 * C * ε ^ 2 ≤ 1 := by
+  refine ⟨1 / (8 * C + 1), by positivity, ?_⟩
+  rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
+  nlinarith
+
+/-- Cylindrical data `f_t` that are `C^n` jointly in `t` are `C^n` as data on the cylinder, at
+every point of the graph of a map `w`. -/
+private theorem contDiffAt_uncurry_comp_snd {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : WithTop ℕ∞} {f : ℝ → E → F}
+    (hf : ContDiff ℝ n (uncurry f)) (w : ℝ × ℝ → E) (z : ℝ × ℝ) :
+    ContDiffAt ℝ n (uncurry fun p : ℝ × ℝ ↦ f p.2) (z, w z) :=
+  (hf.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+
+/-- The translate of `v` by `(-R, 0)` is `v(· - R, ·)`. -/
+private theorem comp_add_neg_eq_comp_sub {M : Type*} (v : ℝ × ℝ → M) (R : ℝ) :
+    (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
+  funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
+
 /-- **The uniform estimate for the formal adjoint along the pre-glued map.** Let `J_t` be `C¹` and
 `H_t` be `C²`, jointly in `t`, let `x` be an orbit of `X_{H_t}`, and let `u` and `v` be `C¹` maps
 converging to `x` together with their `t`-derivatives, uniformly in `t ∈ [0, 1]`, as `s → +∞` and
@@ -257,32 +277,21 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
             ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
           64 * C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
             (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) η z‖ ^ 2 := by
-  -- The comparison is good enough once the coefficients are `ε`-close, `8 C ε² ≤ 1`.
-  set ε := 1 / (8 * C + 1)
-  have hε : 0 < ε := by positivity
-  have hCε : 8 * C * ε ^ 2 ≤ 1 := by
-    rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
-    nlinarith
+  obtain ⟨ε, hε, hCε⟩ := exists_pos_eight_mul_mul_sq_le_one hC
   -- Regularity of the data and of the three maps.
   have hxc : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
-  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 1 (uncurry fun p : ℝ × ℝ ↦ J p.2) (z, w z) :=
-    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+  have hJ' := contDiffAt_uncurry_comp_snd hJ
   have hKs' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
       ContDiffAt ℝ 2 (uncurry fun (_ : ℝ × ℝ) (_ : V) ↦ (0 : ℝ)) (z, w z) :=
     contDiffAt_const
-  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 2 (uncurry fun p : ℝ × ℝ ↦ H p.2) (z, w z) :=
-    (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+  have hKt' := contDiffAt_uncurry_comp_snd hH
   filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε,
     eventually_ge_atTop (16 * (C + 1))] with R hclose hR
   intro η hη hper a b hab hη₀
   have hR0 : 0 < R / 2 := by linarith
   have hCT : 64 * C ≤ (R / 2) ^ 2 := by nlinarith
-  have hvR : (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
-    funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   -- The estimates for the translates of `u` and `v` come from translation invariance.
   exact setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjoint_of_splice ω
     (u₁ := fun w ↦ u (w + (R, 0))) (u₂ := fun w ↦ v (w - (R, 0)))
@@ -297,7 +306,7 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
           (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ u η (R, 0) z) hestu hη hper
           hab hη₀)
     (fun η hη hper a b hab hη₀ ↦ by
-      simpa only [Prod.snd_add, add_zero, hvR] using
+      simpa only [Prod.snd_add, add_zero, comp_add_neg_eq_comp_sub] using
         Floer.setIntegral_sobolev_le_mul_setIntegral_of_comp_add_right (-R)
           (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ v η (-R, 0) z) hestv hη
           hper hab hη₀)
@@ -338,24 +347,13 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
             ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
           4 * C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
             (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) η z‖ ^ 2 := by
-  -- The comparison is good enough once the coefficients are `ε`-close, `8 C ε² ≤ 1`.
-  set ε := 1 / (8 * C + 1)
-  have hε : 0 < ε := by positivity
-  have hCε : 8 * C * ε ^ 2 ≤ 1 := by
-    rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
-    nlinarith
+  obtain ⟨ε, hε, hCε⟩ := exists_pos_eight_mul_mul_sq_le_one hC
   have hxc : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
-  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 1 (uncurry fun p : ℝ × ℝ ↦ J p.2) (z, w z) :=
-    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
-  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 2 (uncurry fun p : ℝ × ℝ ↦ H p.2) (z, w z) :=
-    (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+  have hJ' := contDiffAt_uncurry_comp_snd hJ
+  have hKt' := contDiffAt_uncurry_comp_snd hH
   filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx (hu.differentiable one_ne_zero)
     (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε] with R hclose η hη hper a b ha hab hη₀
-  have hvR : (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
-    funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   have hJd : Differentiable ℝ (uncurry fun p : ℝ × ℝ ↦ J p.2) :=
     (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).differentiable one_ne_zero
   have hwd := (contDiff_preglue (R := R) hxc hu hv).differentiable one_ne_zero
@@ -365,7 +363,7 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
   have hest := Floer.setIntegral_sobolev_le_mul_setIntegral_of_comp_add_right (-R)
     (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ v η (-R, 0) z) hestv hη hper hab
     hη₀
-  simp only [Prod.snd_add, add_zero, hvR] at hest
+  simp only [Prod.snd_add, add_zero, comp_add_neg_eq_comp_sub] at hest
   refine Floer.setIntegral_sobolev_le_of_norm_le_add (hη.of_le one_le_two)
     (continuous_floerLinearizationAdjoint (hJ' _) (fun _ ↦ contDiffAt_const) (hKt' _)
       (contDiff_preglue hxc hu hv) (hη.of_le one_le_two))

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Adjoint
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
