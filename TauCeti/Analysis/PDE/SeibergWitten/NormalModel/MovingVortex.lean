@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
+public import TauCeti.Analysis.PDE.Vortex.Kernel.Coboundary
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -65,10 +66,18 @@ for two phases `u₁, u₂ ∈ H^(k+2)` of class `C³`, for any given `k ≥ 3`
 (`exists_pairedBaseCoupling_fderiv_normalizedVortex_eq`). So, apart from an infinitesimal gauge
 transformation and the rotation by `J` of another, the defect of the moving normalized vortices is
 the kernel field with divisor coordinates `∂_s σ + i ∂_t σ = 2 ∂bar σ`, the term behind Taubes's
-leading slow equation `∂bar σ = 0` for the divisor of a vortex along a curve. The projection onto
-the kernel, which removes the gauge terms, is not carried out here. The frozen version, for
-kernel-valued variations of one vortex, is
+leading slow equation `∂bar σ = 0` for the divisor of a vortex along a curve. The frozen version,
+for kernel-valued variations of one vortex, is
 `TauCeti.SeibergWitten.pairedBaseCoupling_fderiv_gaugeFixedKernelEquivCoeff_symm`.
+
+**The projection onto the moving kernel.** The gauge terms are `L²`-orthogonal to the kernel of
+the gauge-fixed operator at `y_{σ w}`: its elements satisfy `d₀* κ = 0`, and the kernel is
+preserved by `J` (`TauCeti.Vortex.integral_inner_gaugeDirection_eq_zero_of_mem_gaugeFixedKernel`).
+So `P` is square integrable over the normal plane
+(`memLp_pairedBaseCoupling_fderiv_normalizedVortex`), and its `L²`-orthogonal projection onto the
+kernel is exactly the kernel field `E⁻¹ (2 ∂bar σ)`
+(`starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex`): the slow
+component of the defect of the moving normalized vortices is `2 ∂bar σ` in divisor coordinates.
 
 ## Main results
 
@@ -86,6 +95,8 @@ kernel-valued variations of one vortex, is
 * `TauCeti.SeibergWitten.exists_pairedBaseCoupling_fderiv_normalizedVortex_eq`: for the moving
   normalized vortices, `∂_s Φ + J ∂_t Φ` is the kernel field with divisor coordinates `2 ∂bar σ` up
   to the infinitesimal gauge transformations and their rotations by `J`.
+* `starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex`: its
+  `L²`-orthogonal projection onto the kernel is that kernel field.
 
 ## References
 
@@ -434,6 +445,68 @@ theorem exists_pairedBaseCoupling_fderiv_normalizedVortex_eq (hm : 0 < m) {k : �
     congrFun h₂ z, map_add, Submodule.coe_add, Vortex.normalizedVortexKernelEquiv_symm_I_smul]
   simp only [Pi.add_apply, Vortex.coe_gaugeFixedKernelAlmostComplexStructure_apply, map_add]
   abel
+
+/-- The decomposition `exists_pairedBaseCoupling_fderiv_normalizedVortex_eq`, with phases in
+`H¹(ℂ)` of class `C¹`. -/
+private theorem exists_pairedBaseCoupling_fderiv_normalizedVortex_eq_of_one (hm : 0 < m)
+    {σ : ℂ → Fin m → ℂ} {w : ℂ} (hσ : DifferentiableAt ℝ σ w) :
+    ∃ u₁ ∈ realSobolevFunctions ℂ 1 2, ∃ u₂ ∈ realSobolevFunctions ℂ 1 2,
+      ContDiff ℝ 1 u₁ ∧ ContDiff ℝ 1 u₂ ∧ ∀ z,
+        pairedBaseCoupling (fderiv ℝ (fun w' ↦ Vortex.normalizedVortex (σ w') z) w) =
+          ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
+              (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I) : ℂ → EuclideanSpace ℝ (Fin 4)) z +
+            Vortex.gaugeDirection (Vortex.normalizedVortex (σ w)) u₁ z +
+            Vortex.variationComplexStructure
+              (Vortex.gaugeDirection (Vortex.normalizedVortex (σ w)) u₂ z) := by
+  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁c, hu₂c, h⟩ :=
+    exists_pairedBaseCoupling_fderiv_normalizedVortex_eq hm le_rfl hσ
+  have hH : realSobolevFunctions ℂ ((3 : ℕ) + 2) 2 ≤ realSobolevFunctions ℂ 1 2 :=
+    realSobolevFunctions_mono (by norm_num) (by norm_num) (by norm_num)
+  exact ⟨u₁, hH hu₁, u₂, hH hu₂, hu₁c.of_le (by norm_num), hu₂c.of_le (by norm_num), h⟩
+
+/-- **The base coupling of the moving normalized vortices is square integrable.** For `m ≥ 1`
+and `σ : ℂ → ℂᵐ` real differentiable at `w`, the base coupling
+`pairedBaseCoupling (D_w Φ) = ∂_s Φ + J ∂_t Φ` of the family `Φ (w', z) = y_{σ w'} (z)` of
+normalized plane vortices is square integrable over the normal plane. -/
+theorem memLp_pairedBaseCoupling_fderiv_normalizedVortex (hm : 0 < m) {σ : ℂ → Fin m → ℂ}
+    {w : ℂ} (hσ : DifferentiableAt ℝ σ w) :
+    MeasureTheory.MemLp
+      (fun z ↦ pairedBaseCoupling (fderiv ℝ (fun w' ↦ Vortex.normalizedVortex (σ w') z) w)) 2 := by
+  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁c, hu₂c, h⟩ :=
+    exists_pairedBaseCoupling_fderiv_normalizedVortex_eq_of_one hm hσ
+  have hx := Vortex.contDiff_normalizedVortex (σ w)
+  obtain ⟨C, hC⟩ := Vortex.exists_norm_le_of_mem_framedFieldSpace one_lt_two
+    (Vortex.normalizedVortex_mem_framedFieldSpace hm default (σ w) 2) hx.continuous
+  rw [funext h]
+  exact ((Vortex.memLp_of_mem_gaugeFixedKernel (Subtype.property _)).add
+    (Vortex.memLp_gaugeDirection hx.continuous.aestronglyMeasurable hC hu₁ hu₁c)).add
+    (Vortex.variationComplexStructure.toContinuousLinearEquiv.toContinuousLinearMap.comp_memLp'
+      (Vortex.memLp_gaugeDirection hx.continuous.aestronglyMeasurable hC hu₂ hu₂c))
+
+/-- **The projection of the base coupling onto the moving kernel.** For `m ≥ 1` let `σ : ℂ → ℂᵐ`
+be real differentiable at `w`, and let `Φ (w', z) = y_{σ w'} (z)` be the family of normalized plane
+vortices with divisor coordinates `σ w'`. The `L²`-orthogonal projection onto the kernel of the
+gauge-fixed operator at `y_{σ w}` sends the base coupling `∂_s Φ + J ∂_t Φ` to the kernel field
+`E⁻¹ (∂_s σ + i ∂_t σ)` with divisor coordinates `2 ∂bar σ`, where
+`E : ker L_{y_{σ w}} ≃ ℂᵐ` are the divisor coordinates of the kernel
+(`TauCeti.Vortex.normalizedVortexKernelEquiv`). The gauge directions `d₀ u₁ + J d₀ u₂` of
+`TauCeti.SeibergWitten.exists_pairedBaseCoupling_fderiv_normalizedVortex_eq` are orthogonal to
+the kernel. -/
+theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex
+    (hm : 0 < m) {σ : ℂ → Fin m → ℂ} {w : ℂ} (hσ : DifferentiableAt ℝ σ w) :
+    (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
+      Vortex.gaugeFixedKernelToLp _ ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
+        (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)) := by
+  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁c, hu₂c, h⟩ :=
+    exists_pairedBaseCoupling_fderiv_normalizedVortex_eq_of_one hm hσ
+  have hP := memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ
+  rw [funext h] at hP
+  rw [MeasureTheory.MemLp.toLp_congr _ hP (.of_forall h)]
+  exact Vortex.starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add
+    (Vortex.contDiff_normalizedVortex (σ w))
+    (Vortex.exists_bound_iteratedFDeriv_normalizedVortex hm _) (Subtype.property _) hu₁ hu₁c hu₂
+    hu₂c hP
 
 end NormalizedVortex
 
