@@ -324,9 +324,7 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
 `du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
 theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :
     extDeriv R S ((↑u⁻¹ : S) • ExteriorAlgebra.ι S (KaehlerDifferential.D R S u)) = 0 := by
-  rw [extDeriv_smul, extDeriv_ι_D, smul_zero, add_zero,
-    (KaehlerDifferential.D R S).leibniz_of_mul_eq_one u.inv_mul, map_smul, smul_mul_assoc,
-    ExteriorAlgebra.ι_sq_zero, smul_zero]
+  simp [extDeriv_smul, (KaehlerDifferential.D R S).leibniz_of_mul_eq_one u.inv_mul]
 
 /-- The graded Leibniz rule for a left factor in the `n`-th exterior power `⋀[S]^n Ω[S⁄R]`. -/
 theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}

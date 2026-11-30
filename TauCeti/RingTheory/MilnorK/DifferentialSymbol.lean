@@ -125,7 +125,8 @@ theorem extDeriv_dlog (x : MilnorK R) : KaehlerDeRham.extDeriv A R (dlog A x) = 
     | nil => simp
     | cons a l ih =>
       rw [List.map_cons, List.prod_cons, KaehlerDeRham.extDeriv_mul,
-        KaehlerDeRham.extDeriv_units_inv_smul_ι_D, ih, zero_mul, mul_zero, add_zero]
+        KaehlerDeRham.extDeriv_units_inv_smul_ι_D, ih]
+      simp
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul n x _ hx => rw [map_zsmul, map_zsmul, hx, smul_zero]
@@ -174,9 +175,7 @@ theorem dlog_ofUnit_eq_zero_iff (hA : ∀ r : A, algebraMap A k r ∈ (frobenius
 theorem dlog_eq_zero_iff_exists_nsmul_eq
     (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange) {x : MilnorK k}
     (hx : x ∈ degree k 1) : dlog A x = 0 ↔ ∃ y ∈ degree k 1, p • y = x := by
-  obtain ⟨a, rfl⟩ : ∃ a : kˣ, ofUnit a = x :=
-    ⟨(degreeOneEquiv.symm ⟨x, hx⟩).toMul, by
-      rw [← coe_degreeOneEquiv, LinearEquiv.apply_symm_apply]⟩
+  obtain ⟨a, rfl⟩ := mem_degree_one_iff.mp hx
   constructor
   · intro h
     obtain ⟨b, rfl⟩ := (dlog_ofUnit_eq_zero_iff hA a).mp h

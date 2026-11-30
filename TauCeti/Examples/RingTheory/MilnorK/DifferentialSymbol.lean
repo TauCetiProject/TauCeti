@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.FieldTheory.Frobenius.Range
 import TauCeti.FieldTheory.RatFunc.Kaehler
 import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 
@@ -29,12 +30,9 @@ does not vanish. -/
 example (p : ℕ) [Fact p.Prime] :
     ¬ ∃ y ∈ degree (RatFunc (ZMod p)) 1,
       p • y = ofUnit (Units.mk0 RatFunc.X RatFunc.X_ne_zero) := by
-  have hA : ∀ r : ZMod p,
-      algebraMap (ZMod p) (RatFunc (ZMod p)) r ∈ (frobenius (RatFunc (ZMod p)) p).fieldRange :=
-    fun r ↦ ⟨algebraMap (ZMod p) (RatFunc (ZMod p)) r, by
-      rw [frobenius_def, ← map_pow, ZMod.pow_card]⟩
-  rw [← dlog_eq_zero_iff_exists_nsmul_eq hA (ofUnit_mem_degree_one _),
-    dlog_ofUnit_eq_zero_iff_D_eq_zero]
+  rw [← dlog_eq_zero_iff_exists_nsmul_eq
+    (algebraMap_mem_fieldRange_frobenius_of_perfectRing (R := ZMod p) p)
+    (ofUnit_mem_degree_one _), dlog_ofUnit_eq_zero_iff_D_eq_zero]
   exact RatFunc.D_X_ne_zero (ZMod p)
 
 end TauCeti.MilnorK.DifferentialSymbolChecks

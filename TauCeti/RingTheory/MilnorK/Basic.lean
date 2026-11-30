@@ -82,6 +82,8 @@ Permutation-sign rules and general repeated-entry torsion live in
   or onto degree `n`, as soon as it hits every symbol, or every symbol of length `n`.
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
 * `TauCeti.MilnorK.instCharZero`, `TauCeti.MilnorK.ofUnit_injective`: `ℤ` and `Rˣ` embed.
+* `TauCeti.MilnorK.mem_degree_one_iff`: the degree-one elements are exactly the classes `{a}`
+  of units.
 * `TauCeti.MilnorK.ofUnit_mul_ofUnit_neg_self`, `TauCeti.MilnorK.ofUnit_mul_ofUnit_comm`,
   `TauCeti.MilnorK.ofUnit_mul_ofUnit_self`, `TauCeti.MilnorK.symbol_append_cons_cons_swap`: over a
   field, `{a, -a} = 0`, `{a, b} = -{b, a}`, `{a, a} = {a, -1}`, and swapping adjacent entries
@@ -752,6 +754,13 @@ theorem degreeOneEquiv_symm_ofUnit (a : Rˣ) :
   rw [LinearEquiv.symm_apply_eq]
   ext
   simp
+
+/-- An element of the Milnor K-ring lies in degree one exactly when it is the symbol `{a}` of a
+unit `a`. -/
+theorem mem_degree_one_iff {x : MilnorK R} : x ∈ degree R 1 ↔ ∃ a : Rˣ, ofUnit a = x :=
+  ⟨fun hx ↦ ⟨(degreeOneEquiv.symm ⟨x, hx⟩).toMul, by
+    rw [← coe_degreeOneEquiv, LinearEquiv.apply_symm_apply]⟩,
+    by rintro ⟨a, rfl⟩; exact ofUnit_mem_degree_one a⟩
 
 /-! ### Signs over a field -/
 

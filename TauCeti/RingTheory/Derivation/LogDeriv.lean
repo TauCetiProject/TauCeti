@@ -48,12 +48,7 @@ multiplicative group of units. -/
 noncomputable def logDeriv : Additive Aˣ →+ M where
   toFun u := (↑u.toMul⁻¹ : A) • D u.toMul
   map_zero' := by simp
-  map_add' u v := by
-    simp only [toMul_add, mul_inv_rev, Units.val_mul, leibniz, smul_add, smul_smul]
-    rw [add_comm]
-    congr 2
-    · rw [mul_right_comm, Units.inv_mul, one_mul]
-    · rw [mul_assoc, Units.inv_mul, mul_one]
+  map_add' u v := by simp [smul_smul, mul_right_comm _ (↑u.toMul⁻¹ : A), add_comm]
 
 @[simp]
 theorem logDeriv_apply (u : Aˣ) : D.logDeriv (.ofMul u) = (↑u⁻¹ : A) • D u :=
