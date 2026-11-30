@@ -43,6 +43,7 @@ in each degree is what makes that comparison a closed immersion.
   `reesAlgebraPullbackHom_hom_hom_hom`;
 * `Scheme.IdealSheafData.epi_reesAlgebraPullbackHom_hom_hom_hom`: it is an epimorphism in each
   degree.
+* `Scheme.IdealSheafData.isIso_reesAlgebraPullbackHom`: for flat `f` it is an isomorphism.
 
 ## References
 
@@ -99,6 +100,12 @@ private lemma reesPullbackComponent_sheafιUnit (n : ℕ) :
 
 /-- The degree-`n` comparison is an epimorphism. -/
 instance epi_reesPullbackComponent (n : ℕ) : Epi (I.reesPullbackComponent f n) := by
+  rw [reesPullbackComponent_def]
+  infer_instance
+
+/-- The degree-`n` comparison of Rees algebras is an isomorphism along a flat morphism. -/
+instance isIso_reesPullbackComponent [Flat f] (n : ℕ) :
+    IsIso (I.reesPullbackComponent f n) := by
   rw [reesPullbackComponent_def]
   infer_instance
 
@@ -201,6 +208,15 @@ instance epi_reesAlgebraPullbackHom_hom_hom_hom (n : ℕ) :
   exact epi_comp' (IsIso.epi_of_iso (eqToIso (congrFun (pullback_obj_reesAlgebra_obj_X I f) n)).hom)
     (epi_comp' inferInstance
       (IsIso.epi_of_iso (eqToIso (congrFun (I.comap f).reesAlgebra_obj_X n).symm).hom))
+
+/-- The Rees algebra of an ideal sheaf commutes with flat pullback. -/
+instance isIso_reesAlgebraPullbackHom [Flat f] :
+    IsIso (I.reesAlgebraPullbackHom f) := by
+  refine GradedQuasicoherentAlgebra.isIso_of_isIso_hom_hom_hom _ fun n ↦ ?_
+  rw [reesAlgebraPullbackHom_hom_hom_hom]
+  exact IsIso.comp_isIso' (eqToIso (congrFun (pullback_obj_reesAlgebra_obj_X I f) n)).isIso_hom
+    (IsIso.comp_isIso' inferInstance
+      (eqToIso (congrFun (I.comap f).reesAlgebra_obj_X n).symm).isIso_hom)
 
 end
 
