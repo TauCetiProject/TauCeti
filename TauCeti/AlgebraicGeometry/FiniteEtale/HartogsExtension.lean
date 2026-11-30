@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FullyFaithful
-public import TauCeti.AlgebraicGeometry.FiniteEtale.SpreadingOut
+public import TauCeti.AlgebraicGeometry.FiniteEtale.GlobalPurity
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.RelativeSpec.MorphismProperties
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Restrict
@@ -24,7 +24,7 @@ finite étale cover of `X`
 is then also fully faithful (`TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackιOfTwoLeDepthStalk`),
 it is an equivalence of categories: in the language of SGA 2, the pair `(X, X ∖ U)` is pure. For
 `X` Noetherian the depth hypothesis is not needed
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`, Stacks 0EY7), but a locally
+(`AlgebraicGeometry.Scheme.Opens.finiteEtale_extend_of_purity`, Stacks 0EY7), but a locally
 Noetherian scheme admits no Noetherian induction. The depth hypothesis replaces it: by the
 algebraic Hartogs principle, it makes the sections over each affine open of the function algebra
 of a finite étale cover of `U`, described below, equal to the finite étale algebra given by
@@ -88,7 +88,7 @@ private theorem finite_etale_appTop_of_purityHolds_of_two_le_depth {R : CommRing
     TauCeti.AlgebraicGeometry.StructureSheaf.exists_isWeaklyRegular_basicOpen_le_of_two_le_depth
       (M := R) W fun p hp ↦ p.asIdeal.depth_localizedModule_self.trans_ge (hdepth p hp)
   -- By purity, `V` extends to `Spec C` for a finite étale `R`-algebra `C`.
-  have := essSurj_pullback_ι_of_purityHolds W hpur
+  have := W.finiteEtale_extend_of_purity hpur
   let Y := (pullback W.ι).objPreimage V
   let C := (spec R).objPreimage Y
   let e : (pullback W.ι).obj ((spec R).obj C) ≅ V :=

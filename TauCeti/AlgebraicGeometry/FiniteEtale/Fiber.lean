@@ -638,6 +638,30 @@ theorem pullbackCompIsoOfEq_inv_map_hom_fst_inv_fst
   exact
     Over.pullbackCompIsoOfEq_inv_map_hom_fst_inv_fst h ((finiteEtaleSchemeProperty U).ι.mapIso e)
 
+/-- Gluing compatibility along `pullbackCompIsoOfEq` for finite étale schemes: if chart
+isomorphisms `e₁ : j₁^* Y ≅ Y₁` and `e₂ : j₂^* Y ≅ Y₂` satisfy underlying projection
+compatibility with `e : i₁^* Y₁ ⟶ i₂^* Y₂` on a commuting square `i₁ ≫ j₁ = ij = i₂ ≫ j₂`, then
+the transported compatibility equation holds in `FiniteEtaleScheme Inf`. -/
+theorem pullbackCompIsoOfEq_inv_map_comp_eq_of_fst_eq
+    {Inf W₁ W₂ S : Scheme.{u}} {i₁ : Inf ⟶ W₁} {i₂ : Inf ⟶ W₂} {j₁ : W₁ ⟶ S} {j₂ : W₂ ⟶ S}
+    {ij : Inf ⟶ S} (h₁ : i₁ ≫ j₁ = ij) (h₂ : i₂ ≫ j₂ = ij)
+    {Y : FiniteEtaleScheme S} {Y₁ : FiniteEtaleScheme W₁} {Y₂ : FiniteEtaleScheme W₂}
+    [Mono (Limits.pullback.fst Y.obj.hom j₂)]
+    (e₁ : (pullback j₁).obj Y ≅ Y₁) (e₂ : (pullback j₂).obj Y ≅ Y₂)
+    (e : (pullback i₁).obj Y₁ ⟶ (pullback i₂).obj Y₂)
+    (hcompat :
+      Limits.pullback.fst Y₁.obj.hom i₁ ≫ e₁.inv.hom.left ≫ Limits.pullback.fst Y.obj.hom j₁ =
+        e.hom.left ≫ Limits.pullback.fst Y₂.obj.hom i₂ ≫ e₂.inv.hom.left ≫
+          Limits.pullback.fst Y.obj.hom j₂) :
+    (pullbackCompIsoOfEq i₁ j₁ ij h₁).inv.app Y ≫ (pullback i₁).map e₁.hom ≫ e =
+      (pullbackCompIsoOfEq i₂ j₂ ij h₂).inv.app Y ≫ (pullback i₂).map e₂.hom := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackCompIsoOfEq_inv_app_hom,
+    pullback_map_hom]
+  exact Over.pullbackCompIsoOfEq_inv_map_comp_eq_of_fst_eq (Y := Y.obj) (Y₁ := Y₁.obj)
+    (Y₂ := Y₂.obj) h₁ h₂ ((finiteEtaleSchemeProperty W₁).ι.mapIso e₁)
+    ((finiteEtaleSchemeProperty W₂).ι.mapIso e₂) e.hom hcompat
+
 end CompIsoOfEq
 
 /-- Base change of finite étale schemes along a scheme isomorphism is an equivalence, with unit and

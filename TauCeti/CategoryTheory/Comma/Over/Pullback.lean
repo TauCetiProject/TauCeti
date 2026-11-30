@@ -554,7 +554,7 @@ theorem pullbackTransportIso_trans {A B S₁ S₂ S₃ : C} {m : A ⟶ B}
   ext1; exact pullbackTransport_comp_hom h₁ h₂ h₃ e₁.hom e₂.hom
 
 /-- First projection of `(pullbackTransport h₁ h₂ φ).left`. -/
-@[reassoc] theorem pullbackTransport_left_fst {A B S₁ S₂ : C} {m : A ⟶ B}
+@[reassoc (attr := simp)] theorem pullbackTransport_left_fst {A B S₁ S₂ : C} {m : A ⟶ B}
     {g₁ : B ⟶ S₁} {g₂ : B ⟶ S₂} {a₁ : A ⟶ S₁} {a₂ : A ⟶ S₂}
     [HasPullbacksAlong m] [HasPullbacksAlong g₁] [HasPullbacksAlong g₂]
     [HasPullbacksAlong a₁] [HasPullbacksAlong a₂]
@@ -839,6 +839,33 @@ theorem pullbackCompIsoOfEq_inv_map_hom_fst_inv_fst
   rw [hfst]
   simp only [Over.pullback_obj_hom, pullbackCompIsoOfEq_inv_app_left_fst_assoc,
     Limits.pullback.lift_fst, Category.comp_id]
+
+/-- Gluing compatibility along `pullbackCompIsoOfEq`: if isomorphisms `e₁ : j₁^* Y ≅ Y₁` and
+`e₂ : j₂^* Y ≅ Y₂` satisfy underlying projection compatibility with `e : i₁^* Y₁ ⟶ i₂^* Y₂` on
+a commuting square `i₁ ≫ j₁ = ij = i₂ ≫ j₂`, then the transported compatibility equation holds in
+`Over Inf`. -/
+theorem pullbackCompIsoOfEq_inv_map_comp_eq_of_fst_eq
+    {Inf W₁ W₂ S : C} {i₁ : Inf ⟶ W₁} {i₂ : Inf ⟶ W₂} {j₁ : W₁ ⟶ S} {j₂ : W₂ ⟶ S} {ij : Inf ⟶ S}
+    [HasPullbacksAlong i₁] [HasPullbacksAlong i₂] [HasPullbacksAlong j₁]
+    [HasPullbacksAlong j₂] [HasPullbacksAlong ij]
+    (h₁ : i₁ ≫ j₁ = ij) (h₂ : i₂ ≫ j₂ = ij)
+    {Y : Over S} {Y₁ : Over W₁} {Y₂ : Over W₂}
+    [Mono (Limits.pullback.fst Y.hom j₂)]
+    (e₁ : (pullback j₁).obj Y ≅ Y₁) (e₂ : (pullback j₂).obj Y ≅ Y₂)
+    (e : (pullback i₁).obj Y₁ ⟶ (pullback i₂).obj Y₂)
+    (hcompat : Limits.pullback.fst Y₁.hom i₁ ≫ e₁.inv.left ≫ Limits.pullback.fst Y.hom j₁ =
+      e.left ≫ Limits.pullback.fst Y₂.hom i₂ ≫ e₂.inv.left ≫ Limits.pullback.fst Y.hom j₂) :
+    (pullbackCompIsoOfEq h₁).inv.app Y ≫ (pullback i₁).map e₁.hom ≫ e =
+      (pullbackCompIsoOfEq h₂).inv.app Y ≫ (pullback i₂).map e₂.hom := by
+  apply pullback_hom_ext
+  have : IsIso e₂.inv.left := (forget W₂).map_isIso e₂.inv
+  apply (cancel_mono e₂.inv.left).mp
+  apply (cancel_mono (Limits.pullback.fst Y.hom j₂)).mp
+  simp only [Over.comp_left, Category.assoc]
+  rw [← hcompat]
+  simpa only [Over.comp_left, Category.assoc] using
+    (pullbackCompIsoOfEq_inv_map_hom_fst_inv_fst h₁ e₁).trans
+      (pullbackCompIsoOfEq_inv_map_hom_fst_inv_fst h₂ e₂).symm
 
 end SymmetryBridge
 

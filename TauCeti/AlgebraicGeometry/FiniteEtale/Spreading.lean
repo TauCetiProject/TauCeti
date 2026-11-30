@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.Stalk
 import TauCeti.AlgebraicGeometry.FiniteEtale.BaseChange
 import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Etale.DirectLimit
+import TauCeti.RingTheory.Etale.Localization
 
 /-!
 # Spreading out finite étale schemes from stalks and cofiltered limits
 
 For a scheme `X`, an open `U : X.Opens`, and `s : X`, this file proves stalk object descent
-(`exists_pullback_fromSpecStalkOfMem_iso`), cofiltered affine-transition limit descent
+(`exists_pullback_fromSpecStalkOfMem_iso`), localization-cone object descent
+(`exists_pullback_localizationAwaySpecCone_iso`), cofiltered affine-transition limit descent
 (`exists_hom_pullback_of_isLimit`, `exists_pullback_map_eq_of_isLimit`,
 `exists_iso_pullback_of_isLimit`), binary open gluing (`exists_sup_of_iso_inf`), and spreading of
 finite étale extensions from `Spec (X.presheaf.stalk s)` (`exists_spread_fromSpecStalk`).
@@ -77,6 +81,42 @@ theorem exists_pullback_fromSpecStalkOfMem_iso {X : Scheme.{u}} (s : X)
       (pullback (Spec.map φ.hom)).mapIso heL ≪≫
       (pullbackCompIsoOfEq (Spec.map φ.hom) (Spec.map φ.inv) (𝟙 _) hφ).app Ys ≪≫
       pullbackId.app Ys⟩⟩
+
+section Localization
+
+variable {R : Type u} [CommRing R] (M : Submonoid R) (S : Type u) [CommRing S] [Algebra R S]
+  [IsLocalization M S]
+
+/-- **Finite étale covers descend to a principal localization.** Every finite étale scheme over
+`Spec (M⁻¹R)` is the base change of a finite étale scheme over the spectrum of a principal
+localization `R[1/∏ s]`, a member of the limit presentation
+`Submonoid.localizationAwaySpecConeIsLimit`. -/
+theorem exists_pullback_localizationAwaySpecCone_iso
+    (Y : FiniteEtaleScheme (Spec (.of S))) :
+    ∃ (s : (Finset M)ᵒᵖ) (Y₀ : FiniteEtaleScheme (M.localizationAwaySpecDiagram.obj s)),
+      Nonempty ((pullback ((M.localizationAwaySpecCone S).π.app s)).obj Y₀ ≅ Y) := by
+  let F := M.localizationAwayDiagram ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}
+  -- `Y` is the spectrum of a finite étale `M⁻¹R`-algebra `B`, which descends to a stage.
+  have := essSurj_spec (.of S)
+  obtain ⟨B, ⟨eB⟩⟩ := Functor.EssSurj.mem_essImage (spec (.of S)) Y
+  obtain ⟨s, B₀, _, iB, hét, hfin, ⟨e⟩⟩ :=
+    TauCeti.Algebra.exists_etale_finite_algEquiv_tensorProduct_localizationAwayRingCocone
+      (S := S) B.unop.obj M
+  -- Restate the model's structure over the underlying ring of the stage.
+  let : Algebra (F.obj s) B₀ := iB
+  have : Algebra.Etale (F.obj s) B₀ := hét
+  have : Module.Finite (F.obj s) B₀ := hfin
+  let : Algebra (F.obj s) S := ((M.localizationAwayRingCocone S).ι.app s).hom.toAlgebra
+  let : Algebra (M.localizationAwayDiagram.obj s) S := ‹Algebra (F.obj s) S›
+  refine ⟨Opposite.op s, (spec (F.obj s)).obj (Opposite.op (CommAlgCat.FiniteEtale.of _ B₀)),
+    ⟨?_ ≪≫ eB⟩⟩
+  apply ObjectProperty.isoMk
+  -- `Over.pullback` bundles `pullback.snd` and `algSpec` bundles `Spec.algebraMap`, so the objects
+  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `essSurj_pullback_of_essSurj_baseChange`.
+  rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
+  exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv (F.obj s) B₀ S B.unop.obj e.symm
+
+end Localization
 
 section LimitSpreading
 
