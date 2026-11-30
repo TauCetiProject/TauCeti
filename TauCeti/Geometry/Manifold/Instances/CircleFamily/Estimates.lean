@@ -47,8 +47,9 @@ In both cases `T` and `T⁻¹` are the fibrewise multiplications `(b, t) ↦ (b,
 normed algebra `ℝ` or `ι → ℝ` for `g b = (p i b)⁻¹ᵢ` and `g b = (p i b)ᵢ` respectively, and a
 single Leibniz estimate
 (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`) serves both, through its
-consequences `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv` and
-`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le`.
+consequences
+`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow` and
+`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le`.
 
 The estimates are carried through base change. For a `C^n` map `f : E' → E` with
 `‖D^i f b'‖ ≤ D^i` for `1 ≤ i ≤ k`, `1 ≤ D`, and periods with `‖D^i p_j (f b')‖ ≤ C` for `i ≤ k`,
@@ -109,8 +110,8 @@ theorem norm_iteratedFDeriv_realNormalization_le (hp : ContMDiff 𝓘(ℝ, E) �
     funext w
     rw [realNormalization_apply, div_eq_mul_inv]
   rw [hcoe]
-  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv (hq.inv fun x ↦ (p x).property.ne') hk
-    (by rwa [Real.norm_eq_abs]) hε hε₁ hC fun j hj ↦ ?_
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    (hq.inv fun x ↦ (p x).property.ne') hk (by rwa [Real.norm_eq_abs]) hε hε₁ hC fun j hj ↦ ?_
   exact norm_iteratedFDeriv_inv_comp_le (hq.of_le (by exact_mod_cast hj)) hε hε₁
     (hpz.trans (Real.le_norm_self _)) hC fun i hi₁ hi ↦ hD i hi₁ (hi.trans hj)
 
@@ -127,8 +128,8 @@ theorem norm_iteratedFDeriv_realNormalization_symm_le (hp : ContMDiff 𝓘(ℝ, 
     funext w
     rw [realNormalization_symm_apply]
   rw [hcoe]
-  exact norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le ((contDiff_coe_period hp).of_le hkn) hk
-    (by rwa [Real.norm_eq_abs]) hC hD
+  exact norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le
+    ((contDiff_coe_period hp).of_le hkn) hk (by rwa [Real.norm_eq_abs]) hC hD
 
 end CircleFamily.Pullback
 
@@ -158,7 +159,8 @@ theorem norm_iteratedFDeriv_realNormalization_le (hp : ∀ i, ContMDiff 𝓘(ℝ
     · rfl
     · simp [div_eq_mul_inv]
   rw [hcoe]
-  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv hg hk hz hε hε₁ hC fun j hj ↦ ?_
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    hg hk hz hε hε₁ hC fun j hj ↦ ?_
   exact norm_iteratedFDeriv_pi_le
     (div_nonneg (mul_nonneg (by positivity) (pow_nonneg (zero_le_one.trans hC) _))
       (pow_pos hε _).le)
@@ -181,10 +183,9 @@ theorem norm_iteratedFDeriv_realNormalization_symm_le
   have hcoe : ⇑(realNormalization p 𝓘(ℝ, E) hp).symm =
       fun w : E × (ι → ℝ) ↦ (w.1, w.2 * fun i ↦ (p i w.1 : ℝ)) := by
     funext w
-    rw [realNormalization_symm_apply]
-    rfl
+    rw [realNormalization_symm_apply, Pi.mul_def]
   rw [hcoe]
-  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le hg hk hz hC fun j hj ↦ ?_
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le hg hk hz hC fun j hj ↦ ?_
   exact norm_iteratedFDeriv_pi_le (zero_le_one.trans hC)
     (fun i ↦ ((contDiff_coe_period (hp i)).of_le hkn).contDiffAt.of_le (by exact_mod_cast hj))
     fun i ↦ hD i j hj

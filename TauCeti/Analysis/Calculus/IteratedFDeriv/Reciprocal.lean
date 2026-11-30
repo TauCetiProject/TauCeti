@@ -46,8 +46,8 @@ enough in `k` that `k + 1` times one of them is at most the next
 `1 ≤ k` and the derivatives of order at most `k` of a function `g` with values in a normed algebra
 `A` obey these bounds, then the `k`-th iterated derivative of the fibrewise multiplication
 `(b, t) ↦ (b, t * g b)` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` where `‖t‖ ≤ R`
-(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv`). For `g = p⁻¹` this bounds the
-derivatives of the normalization `(b, t) ↦ (b, t / p b)`.
+(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow`).
+For `g = p⁻¹` this bounds the derivatives of the normalization `(b, t) ↦ (b, t / p b)`.
 
 ## References
 
@@ -290,8 +290,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCom
 for all `j ≤ k`, with `0 < ε ≤ 1` and `1 ≤ C`, as for `g = p⁻¹` in
 `TauCeti.norm_iteratedFDeriv_inv_comp_le`, then the `k`-th iterated derivative of
 `w ↦ (w.1, w.2 * g w.1)` on `E × A` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` at `z`. -/
-theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv (hg : ContDiff 𝕜 k g)
-    (hk : 1 ≤ k) {R ε C : ℝ} (hz : ‖z.2‖ ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1) (hC : 1 ≤ C)
+theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    (hg : ContDiff 𝕜 k g) (hk : 1 ≤ k) {R ε C : ℝ} (hz : ‖z.2‖ ≤ R) (hε : 0 < ε)
+    (hε₁ : ε ≤ 1) (hC : 1 ≤ C)
     (hD : ∀ j, j ≤ k → ‖iteratedFDeriv 𝕜 j g z.1‖ ≤ (j ! : ℝ) ^ 2 * C ^ j / ε ^ (j + 1)) :
     ‖iteratedFDeriv 𝕜 k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤
       (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
