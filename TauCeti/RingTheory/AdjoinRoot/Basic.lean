@@ -190,8 +190,9 @@ lemma algHomOfDvd_mk [Algebra R S] {f g : S[X]} (h : g ∣ f) (p : S[X]) :
 /-- The reduction map `AdjoinRoot.algHomOfDvd` to the quotient by a divisor `g ∣ f` is
 surjective. -/
 lemma algHomOfDvd_surjective [Algebra R S] {f g : S[X]} (h : g ∣ f) :
-    Function.Surjective (algHomOfDvd R f g h) :=
-  map_surjective Function.surjective_id (by simpa)
+    Function.Surjective (algHomOfDvd R f g h) := by
+  simp only [algHomOfDvd, coe_mapAlgHom]
+  exact map_surjective Function.surjective_id (by simpa)
 
 /-- Reducing modulo `g ∣ f` and then modulo `k ∣ g` is reducing modulo `k`. -/
 @[simp]
