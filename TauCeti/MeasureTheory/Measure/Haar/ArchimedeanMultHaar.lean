@@ -10,10 +10,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The multiplicative Haar measures of `ℝˣ` and `ℂˣ`
@@ -374,9 +374,6 @@ theorem integral_realMultHaar_comp_abs (G : ℝ → E) :
 theorem integral_complexMultHaar_comp_norm (G : ℝ → E) :
     ∫ z, G ‖z‖ ∂complexMultHaar = (4 * π) • ∫ t, G t ∂multHaar := by
   have h := integral_fun_norm_addHaar (volume : Measure ℂ) (fun r ↦ (2 * (r ^ 2)⁻¹) • G r)
-  have hball : (volume : Measure ℂ).real (Metric.ball 0 1) = π := by
-    rw [Measure.real, Complex.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.coe_toReal, NNReal.coe_real_pi]
   have hint : ∫ y in Ioi (0 : ℝ), y ^ (2 - 1) • (2 * (y ^ 2)⁻¹) • G y =
       (2 : ℝ) • ∫ y in Ioi (0 : ℝ), y⁻¹ • G y := by
     rw [← integral_smul]
@@ -386,7 +383,7 @@ theorem integral_complexMultHaar_comp_norm (G : ℝ → E) :
     field_simp
     ring
   rw [integral_complexMultHaar, h, integral_multHaar_eq_setIntegral, Complex.finrank_real_complex,
-    hball, hint]
+    Complex.volume_real_ball 0 zero_le_one, hint]
   module
 
 /-- Polar coordinates as a product: `2 dx dy / (x² + y²)` is twice the image of

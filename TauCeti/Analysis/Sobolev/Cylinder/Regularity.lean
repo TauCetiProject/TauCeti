@@ -167,10 +167,11 @@ private theorem exists_eLpNorm_jet_smul_fst_le (hM : MemLp M ∞ stripMeasure)
     refine (norm_apply_jet_smul_fst_le (hρd z.1) (hρ01 z.1) (hρ'B z.1) (hξd z)).trans ?_
     simp only [G]
     gcongr
-  have hTη : ‖restrictValue T (jetLp 2 (testSection V) η)‖ ≤ (eLpNorm ξ 2 stripMeasure).toReal := by
-    have hae : restrictValue T (jetLp 2 (testSection V) η)
+  have hTη :
+      ‖restrictValue 2 T (jetLp 2 (testSection V) η)‖ ≤ (eLpNorm ξ 2 stripMeasure).toReal := by
+    have hae : restrictValue 2 T (jetLp 2 (testSection V) η)
         =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)] fun w ↦ ρ w.1 • ξ w := by
-      filter_upwards [coeFn_restrictValue T (jetLp 2 (testSection V) η),
+      filter_upwards [coeFn_restrictValue 2 T (jetLp 2 (testSection V) η),
         ae_restrict_of_ae (coeFn_jetLp 2 η)] with z h₁ h₂
       rw [h₁, h₂, jet_apply]
     rw [Lp.norm_def, eLpNorm_congr_ae hae]
