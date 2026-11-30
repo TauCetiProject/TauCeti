@@ -16,8 +16,8 @@ Let `K = ℚ(ζ₃)`, so that `𝓞 K = ℤ[ζ]` for a primitive cube root of un
 elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
 
 * `TauCeti.finrank_ringOfIntegers_three`: `𝓞 K` has rank `2` over `ℤ`;
-* `IsPrimitiveRoot.toInteger_sub_one_sq_dvd_three`: the square of `ζ - 1`, the prime above `3`,
-  divides `3`;
+* `IsPrimitiveRoot.toInteger_sub_one_dvd_three`, `IsPrimitiveRoot.toInteger_sub_one_sq_dvd_three`:
+  `ζ - 1`, the prime above `3`, and its square divide `3`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_X_add_one`: the minimal polynomial of `ζ` over
   `ℤ` is `X² + X + 1`;
 * `IsPrimitiveRoot.trace_toInteger_of_three`, `IsPrimitiveRoot.norm_toInteger_of_three`: `ζ` has
@@ -49,6 +49,10 @@ variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 theorem toInteger_sub_one_sq_dvd_three : (hζ.toInteger - 1) ^ 2 ∣ (3 : 𝓞 K) := by
   obtain ⟨z, _, hz⟩ := hζ.toInteger_isPrimitiveRoot.self_sub_one_pow_dvd_order (k := 2) (by decide)
   exact ⟨z, by simpa only [Nat.cast_ofNat, mul_comm] using hz⟩
+
+/-- `ζ - 1`, the prime above `3`, divides `3` in `𝓞 K`. -/
+theorem toInteger_sub_one_dvd_three : hζ.toInteger - 1 ∣ (3 : 𝓞 K) :=
+  (dvd_pow_self _ two_ne_zero).trans hζ.toInteger_sub_one_sq_dvd_three
 
 /-- The minimal polynomial over `ℤ` of a primitive cube root of unity `ζ ∈ 𝓞 K` is
 `X² + X + 1`. -/

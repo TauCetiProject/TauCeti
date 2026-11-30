@@ -38,8 +38,9 @@ case of the realization on spheres with moving input ends,
 `TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`, for Floer
 data equal to `Σ_τ` on the ends.
 
-The target is a symplectic vector space. The finiteness of the cokernel and the Fredholm index are
-not treated here.
+The target is a symplectic vector space. The finiteness of the cokernel, and so the Fredholm
+property, is `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Fredholm`; the Fredholm
+index is not treated here.
 
 ## References
 

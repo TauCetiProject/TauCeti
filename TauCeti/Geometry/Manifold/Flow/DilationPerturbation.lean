@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
-public import TauCeti.Geometry.Manifold.Flow.TransverseDilation
+public import TauCeti.Geometry.Manifold.Flow.Transverse.Dilation
 public import TauCeti.LinearAlgebra.Eigenspace.Smul
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -28,7 +28,7 @@ of the axis so that, for all but countably many values of the perturbation param
 orbit and all its covers become nondegenerate.
 
 **The perturbation.** Fix `ℓ` with `ℓ u = 1`. The transverse dilation fields of
-`TauCeti.Geometry.Manifold.Flow.TransverseDilation` give a smooth field `Z` supported in a slab
+`TauCeti.Geometry.Manifold.Flow.Transverse.Dilation` give a smooth field `Z` supported in a slab
 `s₀ < ℓ z < s₁` and vanishing on the axis, such that `u + a • Z` dilates the directions of `ker ℓ`
 by `exp a` across the slab. Cut off away from a compact segment of the axis, `W = χ • Z` is a
 smooth compactly supported field, supported in any prescribed neighbourhood of `0`, and vanishing

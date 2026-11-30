@@ -1,0 +1,250 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
+
+/-!
+# Represented double isomorphism of mates
+
+The left-adjoint and right-adjoint path double categories have the same chosen composites:
+horizontal composition in the ambient bicategory, and composition of specified adjunctions
+vertically. The comparison cells for the right-adjoint structure are the mates of those for
+the left-adjoint structure. Mapping globular isomorphisms gives their inverses as well as
+their forward cells, including for the nullary comparisons between empty paths and singleton
+identity generators.
+
+`representedMatesDoubleIso` packages mates as a represented implicit double isomorphism.
+It therefore preserves the recursively derived comparison of every path, in addition to
+the chosen binary and nullary comparisons, and its inverse satisfies the same conditions.
+The ambient bicategory need not be strict.
+
+## References
+
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; Definitions 3.1–3.3 and Example 3.10.
+* G. M. Kelly and R. Street, *Review of the elements of 2-categories*, Category Seminar,
+  Lecture Notes in Mathematics **420** (1974), Proposition 2.2. Our vertical generators
+  point along left adjoints, whereas their displayed arrows point along right adjoints.
+
+The cell correspondence is Mathlib's `CategoryTheory.Bicategory.mateEquiv`, by
+Yuma Mizuno and Joël Riou. The chosen left-adjoint representations are reused unchanged.
+-/
+
+public section
+
+universe w v u
+
+namespace TauCeti.Bicategory
+
+open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
+
+variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
+
+namespace leftAdjointDoubleCategory
+
+/-- Represent horizontal paths by their composites and vertical paths by their full
+specified composite adjunctions, including units and counits. -/
+def representation : (leftAdjointDoubleCategory B).Representation where
+  horizontal := horizontalRepresentation B
+  vertical := verticalRepresentation B
+
+@[simp]
+theorem representation_horizontal :
+    (representation B).horizontal = horizontalRepresentation B := (rfl)
+
+@[simp]
+theorem representation_vertical :
+    (representation B).vertical = verticalRepresentation B := (rfl)
+
+end leftAdjointDoubleCategory
+
+namespace rightAdjointDoubleCategory
+
+/-- The horizontal representation with the ambient identity and composition as generators.
+Its globular comparisons are the mates of the left-adjoint comparisons. The body is exposed
+so chosen generators compute in comparison boundary types. -/
+@[expose]
+def horizontalRepresentation : (rightAdjointDoubleCategory B).HorizontalRepresentation where
+  unit := (leftAdjointDoubleCategory.horizontalRepresentation B).unit
+  mul := (leftAdjointDoubleCategory.horizontalRepresentation B).mul
+  unitIso a := ((matesDoubleIso B).hom.horizontalGlobularFunctor a a).mapIso
+    ((leftAdjointDoubleCategory.horizontalRepresentation B).unitIso a)
+  mulIso {a _ c} f g := ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
+    ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g)
+
+/-- The vertical representation chooses identity and composite specified adjunctions.
+Mapping the globular comparisons retains the reversed order of their right adjoints. The body
+is exposed so specified composites compute in comparison boundary types. -/
+@[expose]
+def verticalRepresentation : (rightAdjointDoubleCategory B).transpose.HorizontalRepresentation where
+  unit := (leftAdjointDoubleCategory.verticalRepresentation B).unit
+  mul := (leftAdjointDoubleCategory.verticalRepresentation B).mul
+  unitIso a := ((matesDoubleIso B).hom.verticalGlobularFunctor a a).mapIso
+    ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a)
+  mulIso {a _ c} f g := ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+    ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g)
+
+/-- Right-adjoint path squares carry both horizontal and vertical representations. -/
+def representation : (rightAdjointDoubleCategory B).Representation where
+  horizontal := horizontalRepresentation B
+  vertical := verticalRepresentation B
+
+@[simp]
+theorem representation_horizontal :
+    (representation B).horizontal = horizontalRepresentation B := (rfl)
+
+@[simp]
+theorem representation_vertical :
+    (representation B).vertical = verticalRepresentation B := (rfl)
+
+@[simp]
+theorem horizontalRepresentation_unit (a : B) :
+    (horizontalRepresentation B).unit a = 𝟙 a := (rfl)
+
+@[simp]
+theorem horizontalRepresentation_mul {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (horizontalRepresentation B).mul f g = f ≫ g := (rfl)
+
+@[simp]
+theorem verticalRepresentation_unit (a : B) :
+    (verticalRepresentation B).unit a = Adj.Hom.mk (Adjunction.id a) := (rfl)
+
+@[simp]
+theorem verticalRepresentation_mul {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (verticalRepresentation B).mul f g = Adj.Hom.mk (f.adj.comp g.adj) := (rfl)
+
+/-- The horizontal nullary comparison is the image of the left-adjoint comparison. -/
+@[simp]
+theorem horizontalRepresentation_unitIso_hom (a : B) :
+    ((horizontalRepresentation B).unitIso a).hom.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).unitIso a).hom.cell := (rfl)
+
+@[simp]
+theorem horizontalRepresentation_unitIso_inv (a : B) :
+    ((horizontalRepresentation B).unitIso a).inv.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).unitIso a).inv.cell := (rfl)
+
+/-- Both sides of the horizontal binary comparison have the same evaluated composite. -/
+@[simp]
+theorem horizontalRepresentation_mulIso_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((horizontalRepresentation B).mulIso f g).hom.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g).hom.cell := (rfl)
+
+@[simp]
+theorem horizontalRepresentation_mulIso_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((horizontalRepresentation B).mulIso f g).inv.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g).inv.cell := (rfl)
+
+/-- The vertical nullary comparison uses the full specified identity adjunction. -/
+@[simp]
+theorem verticalRepresentation_unitIso_hom (a : B) :
+    ((verticalRepresentation B).unitIso a).hom.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a).hom.cell := (rfl)
+
+@[simp]
+theorem verticalRepresentation_unitIso_inv (a : B) :
+    ((verticalRepresentation B).unitIso a).inv.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.verticalRepresentation B).unitIso a).inv.cell := (rfl)
+
+/-- The vertical binary comparison uses the same specified composite on both sides. -/
+@[simp]
+theorem verticalRepresentation_mulIso_hom {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((verticalRepresentation B).mulIso f g).hom.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).hom.cell := (rfl)
+
+@[simp]
+theorem verticalRepresentation_mulIso_inv {a b c : B} (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    ((verticalRepresentation B).mulIso f g).inv.cell =
+      (matesDoubleIso B).hom.map
+        ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g).inv.cell := (rfl)
+
+/-- Mates preserves the chosen horizontal composites and their comparison cells. -/
+theorem mates_preservesHorizontalRepresentation :
+    (matesFunctor B).PreservesHorizontalRepresentation
+      (leftAdjointDoubleCategory.horizontalRepresentation B) (horizontalRepresentation B) where
+  map_unit _ := rfl
+  map_mul _ _ := rfl
+  map_unitIso_hom _ := rfl
+  map_mulIso_hom _ _ := rfl
+
+/-- Mates preserves specified composite adjunctions and their vertical comparison cells. -/
+theorem mates_preservesVerticalRepresentation :
+    (matesFunctor B).transpose.PreservesHorizontalRepresentation
+      (leftAdjointDoubleCategory.verticalRepresentation B) (verticalRepresentation B) where
+  map_unit _ := rfl
+  map_mul _ _ := rfl
+  map_unitIso_hom _ := rfl
+  map_mulIso_hom _ _ := rfl
+
+/-- The right-adjoint horizontal representation recovers left-associated path evaluation. -/
+@[simp]
+theorem horizontalRepresentation_rep {a b : B} (p : Path a b) :
+    (horizontalRepresentation B).rep p = p.eval := by
+  have h := (mates_preservesHorizontalRepresentation B).map_rep p
+  convert h.symm.trans (leftAdjointDoubleCategory.horizontalRepresentation_rep p) using 1
+  rfl
+
+/-- A right-adjoint vertical path represents its specified evaluated adjunction, including
+its unit and counit; the right adjoints compose in reverse path order. -/
+@[simp]
+theorem verticalRepresentation_rep {a b : B} (p : @Path B (adjunctionQuiver B) a b) :
+    (verticalRepresentation B).rep p = p.evalAdjunction := by
+  have h := (mates_preservesVerticalRepresentation B).map_rep p
+  convert h.symm.trans (leftAdjointDoubleCategory.verticalRepresentation_rep B p) using 1
+  rfl
+
+end rightAdjointDoubleCategory
+
+/-- Taking mates is a represented implicit double isomorphism. Both strict inverse laws
+hold as equalities of represented functors, and all objects and generators are fixed. The
+body is exposed so the boundary maps compute when applying its cell map. -/
+@[expose]
+def representedMatesDoubleIso :
+    RepresentedImplicitDoubleIso (leftAdjointDoubleCategory.representation B)
+      (rightAdjointDoubleCategory.representation B) :=
+  RepresentedImplicitDoubleIso.ofCellEquiv
+    (D := leftAdjointDoubleCategory B) (E := rightAdjointDoubleCategory B)
+    (fun {a b c d} {p q l r} ↦ leftAdjointDoubleCategory.mateCellEquiv B
+      (p := p) (q := q) (l := l) (r := r))
+    (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun α β ↦ by
+      convert (matesDoubleIso B).hom.map_hComp α β using 1 <;> rfl)
+    (fun α β ↦ by
+      convert (matesDoubleIso B).hom.map_vComp α β using 1 <;> rfl)
+    (by
+      convert rightAdjointDoubleCategory.mates_preservesHorizontalRepresentation B using 1 <;> rfl)
+    (by
+      convert rightAdjointDoubleCategory.mates_preservesVerticalRepresentation B using 1 <;> rfl)
+
+/-- Forgetting representations recovers the original strict double isomorphism of mates. -/
+@[simp]
+theorem representedMatesDoubleIso_toStrictDoubleIso :
+    (representedMatesDoubleIso B).toStrictDoubleIso = matesDoubleIso B := by
+  apply StrictDoubleIso.ext
+  rfl
+
+/-- The forward functor is the existing generator-preserving mates functor. -/
+@[simp]
+theorem representedMatesDoubleIso_hom_toImplicitDoubleFunctor :
+    (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor = matesFunctor B := (rfl)
+
+/-- The inverse is the existing generator-preserving inverse mates functor. -/
+@[simp]
+theorem representedMatesDoubleIso_inv_toImplicitDoubleFunctor :
+    (representedMatesDoubleIso B).inv.toImplicitDoubleFunctor = inverseMatesFunctor B := (rfl)
+
+end TauCeti.Bicategory

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
-import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 
 /-!
