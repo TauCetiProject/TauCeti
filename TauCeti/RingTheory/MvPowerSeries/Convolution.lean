@@ -14,8 +14,8 @@ import Mathlib.RingTheory.MvPowerSeries.LexOrder
 /-!
 # Convolution of power series with coefficient families
 
-Let `R` be a semiring and `E` an `R`-module. A formal power series `f : MvPowerSeries σ R` acts
-on a coefficient family `a : (σ →₀ ℕ) → E` by convolution,
+Let `R` be a semiring acting on an additive commutative monoid `E`. A formal power series
+`f : MvPowerSeries σ R` acts on a coefficient family `a : (σ →₀ ℕ) → E` by convolution,
 
 ```text
 (f • a) t = ∑_{p + q = t} f_p • a_q.
@@ -23,12 +23,14 @@ on a coefficient family `a : (σ →₀ ℕ) → E` by convolution,
 
 This file defines the convolution `MvPowerSeries.convSMul` and proves its module laws: it is
 additive in both arguments, constant series act through their constants, and it is compatible
-with multiplication of series. For `E = R` it is the coefficient family of the product
-(`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`, `MvPowerSeries.convSMul_coeff_map`),
-and linear maps of coefficient modules commute with it (`MvPowerSeries.convSMul_comp`). When `E` is
-`R`-torsion-free over a cancellative `R`, nonzero power series act faithfully on nonzero
-coefficient families (`MvPowerSeries.convSMul_eq_zero`), which implies coefficientwise descent along
-submodules (`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`). No norm or topology is needed.
+with multiplication of series. Each law assumes only the axioms of the action of `R` on `E` that it
+uses, so all of them hold when `E` is an `R`-module. For `E = R` the convolution is the coefficient
+family of the product (`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`,
+`MvPowerSeries.convSMul_coeff_map`), and additive `R`-equivariant maps, such as linear maps, commute
+with it (`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a cancellative
+`R`, nonzero power series act faithfully on nonzero coefficient families
+(`MvPowerSeries.convSMul_eq_zero`), which implies coefficientwise descent along submodules
+(`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`). No norm or topology is needed.
 
 ## Implementation notes
 
@@ -42,38 +44,40 @@ open Finset
 
 namespace MvPowerSeries
 
-variable {σ R E F : Type*} [Semiring R] [AddCommMonoid E] [Module R E]
+variable {σ R E F : Type*} [Semiring R] [AddCommMonoid E]
 
 /-- The convolution action of a formal power series `f` on a coefficient family `a`: the
 coefficient of `f • a` at `t` is `∑_{p + q = t} f_p • a_q`. For `E = R` this is the coefficient
 family of the product (`MvPowerSeries.convSMul_coeff`). -/
-noncomputable def convSMul (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) : (σ →₀ ℕ) → E :=
+noncomputable def convSMul [SMul R E] (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) : (σ →₀ ℕ) → E :=
   letI := Classical.decEq σ
   fun t ↦ ∑ p ∈ antidiagonal t, coeff p.1 f • a p.2
 
-theorem convSMul_apply [DecidableEq σ] (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
+theorem convSMul_apply [SMul R E] [DecidableEq σ] (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
     (t : σ →₀ ℕ) : convSMul f a t = ∑ p ∈ antidiagonal t, coeff p.1 f • a p.2 := by
   rw [convSMul, Subsingleton.elim (Classical.decEq σ) ‹DecidableEq σ›]
 
 @[simp]
-theorem zero_convSMul (a : (σ →₀ ℕ) → E) : convSMul (0 : MvPowerSeries σ R) a = 0 := by
+theorem zero_convSMul [SMulWithZero R E] (a : (σ →₀ ℕ) → E) :
+    convSMul (0 : MvPowerSeries σ R) a = 0 := by
   classical
   ext t
   simp [convSMul_apply]
 
 @[simp]
-theorem convSMul_zero (f : MvPowerSeries σ R) : convSMul f (0 : (σ →₀ ℕ) → E) = 0 := by
+theorem convSMul_zero [SMulZeroClass R E] (f : MvPowerSeries σ R) :
+    convSMul f (0 : (σ →₀ ℕ) → E) = 0 := by
   classical
   ext t
   simp [convSMul_apply]
 
-theorem add_convSMul (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
+theorem add_convSMul [Module R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
     convSMul (f + g) a = convSMul f a + convSMul g a := by
   classical
   ext t
   simp [convSMul_apply, add_smul, Finset.sum_add_distrib]
 
-theorem convSMul_add (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E) :
+theorem convSMul_add [DistribSMul R E] (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E) :
     convSMul f (a + b) = convSMul f a + convSMul f b := by
   classical
   ext t
@@ -81,7 +85,8 @@ theorem convSMul_add (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E) :
 
 /-- A constant series acts on coefficient families through its constant. -/
 @[simp]
-theorem C_convSMul (r : R) (a : (σ →₀ ℕ) → E) : convSMul (C r : MvPowerSeries σ R) a = r • a := by
+theorem C_convSMul [SMulWithZero R E] (r : R) (a : (σ →₀ ℕ) → E) :
+    convSMul (C r : MvPowerSeries σ R) a = r • a := by
   classical
   ext t
   rw [convSMul_apply, Finset.sum_eq_single_of_mem (0, t) (by simp)]
@@ -93,11 +98,12 @@ theorem C_convSMul (r : R) (a : (σ →₀ ℕ) → E) : convSMul (C r : MvPower
     simp [coeff_C, hp]
 
 @[simp]
-theorem one_convSMul (a : (σ →₀ ℕ) → E) : convSMul (1 : MvPowerSeries σ R) a = a := by
+theorem one_convSMul [MulActionWithZero R E] (a : (σ →₀ ℕ) → E) :
+    convSMul (1 : MvPowerSeries σ R) a = a := by
   simpa using C_convSMul (σ := σ) (1 : R) a
 
 /-- Convolution is compatible with multiplication of series. -/
-theorem mul_convSMul (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
+theorem mul_convSMul [Module R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
     convSMul (f * g) a = convSMul f (convSMul g a) := by
   classical
   ext t
@@ -106,8 +112,10 @@ theorem mul_convSMul (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
   apply Finset.sum_nbij' (fun ⟨⟨_i, j⟩, ⟨k, l⟩⟩ ↦ ⟨(k, l + j), (l, j)⟩)
     (fun ⟨⟨i, _j⟩, ⟨k, l⟩⟩ ↦ ⟨(i + k, l), (i, k)⟩) <;> aesop (add simp [add_assoc])
 
-/-- An `R`-linear map of coefficient modules commutes with convolution. -/
-theorem convSMul_comp [AddCommMonoid F] [Module R F] (φ : E →ₗ[R] F) (f : MvPowerSeries σ R)
+/-- An additive `R`-equivariant map of coefficient monoids, such as an `R`-linear map, commutes
+with convolution. -/
+theorem convSMul_comp {Φ : Type*} [SMul R E] [AddCommMonoid F] [SMul R F] [FunLike Φ E F]
+    [AddMonoidHomClass Φ E F] [MulActionHomClass Φ R E F] (φ : Φ) (f : MvPowerSeries σ R)
     (a : (σ →₀ ℕ) → E) : convSMul f (φ ∘ a) = φ ∘ convSMul f a := by
   classical
   ext t
@@ -132,7 +140,8 @@ theorem convSMul_coeff_map {R S : Type*} [CommSemiring R] [Semiring S] [Algebra 
 
 /-- When `E` is `R`-torsion-free over a cancellative `R`, the convolution of a nonzero series with
 a nonzero coefficient family is nonzero. -/
-theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [IsCancelMulZero R] [Module.IsTorsionFree R E]
+theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [Module R E] [IsCancelMulZero R]
+    [Module.IsTorsionFree R E]
     {f : MvPowerSeries σ R} {a : (σ →₀ ℕ) → E} (h : convSMul f a = 0) :
     f = 0 ∨ a = 0 := by
   classical
@@ -159,7 +168,7 @@ theorem eq_zero_or_eq_zero_of_convSMul_eq_zero [IsCancelMulZero R] [Module.IsTor
     (coeff_ne_zero_of_lexOrder hp.symm) hq_ne
 
 @[simp]
-theorem convSMul_eq_zero [IsCancelMulZero R] [Module.IsTorsionFree R E]
+theorem convSMul_eq_zero [Module R E] [IsCancelMulZero R] [Module.IsTorsionFree R E]
     {f : MvPowerSeries σ R} {a : (σ →₀ ℕ) → E} :
     convSMul f a = 0 ↔ f = 0 ∨ a = 0 :=
   ⟨eq_zero_or_eq_zero_of_convSMul_eq_zero,

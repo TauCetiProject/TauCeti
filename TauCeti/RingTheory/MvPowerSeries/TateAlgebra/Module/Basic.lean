@@ -496,7 +496,7 @@ theorem mapLinearMap_isRestrictedSubring_smul {F : Type*} [SeminormedAddCommGrou
     (hφ : ∀ e, ‖φ e‖ ≤ C * ‖e‖) (f : IsRestricted.subring (R := R) c)
     (a : IsRestrictedFamily.addSubgroup E c) :
     mapLinearMap φ hφ (f • a) = f • mapLinearMap φ hφ a :=
-  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) a).symm
+  Subtype.ext (convSMul_comp φ (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)).symm
 
 /-- Applying a bounded `R`-linear functional `φ : E →ₗ[R] R` (`‖φ e‖ ≤ C * ‖e‖`) coefficientwise
 to an `E`-valued restricted family produces a restricted-series-linear functional on
