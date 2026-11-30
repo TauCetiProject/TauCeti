@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Complex
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # The nonnegative Laplacian on complex functions
@@ -20,8 +22,8 @@ conjugate-linear in `v`.
 On a manifold without boundary, Green's formula reads `∫ conj(v) Δu dV = ∫ ⟨dv, du⟩_g dV` for a
 `C²` function `u` and a `C¹` function `v`, one of them compactly supported
 (`TauCeti.Manifold.integral_conj_mul_complexNegLaplacian`), and hence
-`∫ conj(v) Δu dV = ∫ conj(Δv) u dV` when both are `C²`
-(`TauCeti.Manifold.integral_conj_mul_complexNegLaplacian_eq`).
+`∫ conj(v) Δu dV = ∫ conj(Δv) u dV` when both are `C²` and one of them is compactly supported
+(`TauCeti.Manifold.integral_conj_mul_complexNegLaplacian_right_eq_left`).
 
 ## Main definitions
 
@@ -31,51 +33,29 @@ On a manifold without boundary, Green's formula reads `∫ conj(v) Δu dV = ∫ 
 
 ## Main results
 
-* `TauCeti.Manifold.complexNegLaplacian_add`, `complexNegLaplacian_smul`: complex linearity on
-  `C²` functions; `complexNegLaplacian_conj`: commutation with complex conjugation;
+* `TauCeti.Manifold.complexNegLaplacian_add`, `complexNegLaplacian_smul`,
+  `complexNegLaplacian_neg`, `complexNegLaplacian_sub`: complex linearity on `C²` functions;
+  `complexNegLaplacian_conj`: commutation with complex conjugation;
   `complexNegLaplacian_const`: constants are killed.
+* `TauCeti.Manifold.gradientPairing_add_left`, `gradientPairing_add_right`,
+  `gradientPairing_smul_left`, `gradientPairing_smul_right`: the pairing is conjugate-linear in
+  `v` and linear in `u` on differentiable functions.
 * `TauCeti.Manifold.gradientPairing_self`: `⟨du, du⟩_g = |∇ Re u|² + |∇ Im u|²`.
 * `TauCeti.Manifold.integral_conj_mul_complexNegLaplacian`: Green's formula.
-* `TauCeti.Manifold.integral_conj_mul_complexNegLaplacian_eq`: symmetry of `Δ`.
+* `TauCeti.Manifold.integral_conj_mul_complexNegLaplacian_right_eq_left`: symmetry of `Δ`.
 
 ## References
 
-README §3.1 of the TauCetiRoadmap roadmap `SchrodingerOperatorsAndSpectralTypes`.
+* A. Grigor'yan, *Heat Kernel and Analysis on Manifolds*, AMS/IP Studies in Advanced
+  Mathematics 47 (2009), Chapter 3 (the Laplace operator and Green's formula).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 open Bundle MeasureTheory ComplexConjugate
 open scoped ContDiff Manifold
-
-section Parts
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The real part of a `C^n` complex function is `C^n`. -/
-theorem _root_.ContMDiff.re {n : ℕ∞ω} {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) n u) :
-    ContMDiff I 𝓘(ℝ) n (fun y ↦ (u y).re) :=
-  Complex.reCLM.contDiff.contMDiff.comp hu
-
-/-- The imaginary part of a `C^n` complex function is `C^n`. -/
-theorem _root_.ContMDiff.im {n : ℕ∞ω} {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) n u) :
-    ContMDiff I 𝓘(ℝ) n (fun y ↦ (u y).im) :=
-  Complex.imCLM.contDiff.contMDiff.comp hu
-
-/-- The integral of `F + i G` for integrable real functions `F` and `G`. -/
-private theorem integral_ofReal_add_I_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {F G : X → ℝ} (hF : Integrable F μ)
-    (hG : Integrable G μ) :
-    ∫ x, ((F x : ℂ) + Complex.I * (G x : ℂ)) ∂μ =
-      ((∫ x, F x ∂μ : ℝ) : ℂ) + Complex.I * ((∫ x, G x ∂μ : ℝ) : ℂ) := by
-  rw [integral_add hF.ofReal (hG.ofReal.const_mul _), integral_const_mul,
-    integral_complex_ofReal, integral_complex_ofReal]
-
-end Parts
 
 namespace TauCeti.Manifold
 
@@ -101,17 +81,38 @@ def gradientPairing (v u : M → ℂ) (x : M) : ℂ :=
       ((inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).im) x) -
         inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).re) x) : ℝ) : ℂ)
 
+/-- Unfolding `complexNegLaplacian` into the Laplace–Beltrami operator of the real and
+imaginary parts. -/
+theorem complexNegLaplacian_def (u : M → ℂ) (x : M) :
+    complexNegLaplacian I u x =
+      -((laplaceBeltrami I (fun y ↦ (u y).re) x : ℂ) +
+        Complex.I * (laplaceBeltrami I (fun y ↦ (u y).im) x : ℂ)) := by
+  rw [complexNegLaplacian]
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- Unfolding `gradientPairing` into inner products of the gradients of the real and imaginary
+parts. -/
+theorem gradientPairing_def (v u : M → ℂ) (x : M) :
+    gradientPairing I v u x =
+      ((inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).re) x) +
+          inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).im) x) : ℝ) :
+        ℂ) + Complex.I *
+        ((inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).im) x) -
+          inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).re) x) : ℝ) :
+        ℂ) := by
+  rw [gradientPairing]
+
 /-- The real part of `Δu` is `−Δ_g (Re u)`. -/
 @[simp]
 theorem re_complexNegLaplacian (u : M → ℂ) (x : M) :
     (complexNegLaplacian I u x).re = -laplaceBeltrami I (fun y ↦ (u y).re) x := by
-  simp [complexNegLaplacian]
+  simp [complexNegLaplacian_def]
 
 /-- The imaginary part of `Δu` is `−Δ_g (Im u)`. -/
 @[simp]
 theorem im_complexNegLaplacian (u : M → ℂ) (x : M) :
     (complexNegLaplacian I u x).im = -laplaceBeltrami I (fun y ↦ (u y).im) x := by
-  simp [complexNegLaplacian]
+  simp [complexNegLaplacian_def]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The real part of `⟨dv, du⟩_g` is `g(∇ Re v, ∇ Re u) + g(∇ Im v, ∇ Im u)`. -/
@@ -120,7 +121,7 @@ theorem re_gradientPairing (v u : M → ℂ) (x : M) :
     (gradientPairing I v u x).re =
       inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).re) x) +
         inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).im) x) := by
-  simp [gradientPairing]
+  simp [gradientPairing_def]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The imaginary part of `⟨dv, du⟩_g` is `g(∇ Re v, ∇ Im u) − g(∇ Im v, ∇ Re u)`. -/
@@ -129,7 +130,7 @@ theorem im_gradientPairing (v u : M → ℂ) (x : M) :
     (gradientPairing I v u x).im =
       inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).im) x) -
         inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).re) x) := by
-  simp [gradientPairing]
+  simp [gradientPairing_def]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The pairing is Hermitian: `conj ⟨du, dv⟩_g = ⟨dv, du⟩_g`. -/
@@ -151,30 +152,82 @@ theorem gradientPairing_self (u : M → ℂ) (x : M) :
     gradientPairing I u u x =
       ((‖mgradient I (fun y ↦ (u y).re) x‖ ^ 2 + ‖mgradient I (fun y ↦ (u y).im) x‖ ^ 2 : ℝ) :
         ℂ) := by
-  rw [gradientPairing, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
+  rw [gradientPairing_def, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
     real_inner_comm (mgradient I (fun y ↦ (u y).re) x) (mgradient I (fun y ↦ (u y).im) x),
     sub_self, Complex.ofReal_zero, mul_zero, add_zero]
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing is additive in its second argument on differentiable functions. -/
+theorem gradientPairing_add_right (v : M → ℂ) {u w : M → ℂ} (hu : MDifferentiable I 𝓘(ℝ, ℂ) u)
+    (hw : MDifferentiable I 𝓘(ℝ, ℂ) w) (x : M) :
+    gradientPairing I v (u + w) x = gradientPairing I v u x + gradientPairing I v w x := by
+  have hre : mgradient I (fun y ↦ ((u + w) y).re) x =
+      mgradient I (fun y ↦ (u y).re) x + mgradient I (fun y ↦ (w y).re) x :=
+    congrFun (mgradient_add (Complex.reCLM.differentiable.comp_mdifferentiable hu)
+      (Complex.reCLM.differentiable.comp_mdifferentiable hw)) x
+  have him : mgradient I (fun y ↦ ((u + w) y).im) x =
+      mgradient I (fun y ↦ (u y).im) x + mgradient I (fun y ↦ (w y).im) x :=
+    congrFun (mgradient_add (Complex.imCLM.differentiable.comp_mdifferentiable hu)
+      (Complex.imCLM.differentiable.comp_mdifferentiable hw)) x
+  apply Complex.ext <;> simp only [re_gradientPairing, im_gradientPairing, Complex.add_re,
+    Complex.add_im, hre, him, inner_add_right] <;> ring
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing is linear over `ℂ` in its second argument on differentiable functions. -/
+theorem gradientPairing_smul_right (v : M → ℂ) (c : ℂ) {u : M → ℂ}
+    (hu : MDifferentiable I 𝓘(ℝ, ℂ) u) (x : M) :
+    gradientPairing I v (c • u) x = c * gradientPairing I v u x := by
+  have hur : MDifferentiable I 𝓘(ℝ) (fun y ↦ (u y).re) :=
+    Complex.reCLM.differentiable.comp_mdifferentiable hu
+  have hui : MDifferentiable I 𝓘(ℝ) (fun y ↦ (u y).im) :=
+    Complex.imCLM.differentiable.comp_mdifferentiable hu
+  have hre : mgradient I (fun y ↦ ((c • u) y).re) x =
+      c.re • mgradient I (fun y ↦ (u y).re) x - c.im • mgradient I (fun y ↦ (u y).im) x := by
+    have h : (fun y ↦ ((c • u) y).re) = c.re • (fun y ↦ (u y).re) + (-c.im) • fun y ↦ (u y).im := by
+      funext y; simp [sub_eq_add_neg]
+    rw [h, mgradient_add (hur.const_smul _) (hui.const_smul _), Pi.add_apply, mgradient_smul,
+      mgradient_smul, Pi.smul_apply, Pi.smul_apply, neg_smul, sub_eq_add_neg]
+  have him : mgradient I (fun y ↦ ((c • u) y).im) x =
+      c.re • mgradient I (fun y ↦ (u y).im) x + c.im • mgradient I (fun y ↦ (u y).re) x := by
+    have h : (fun y ↦ ((c • u) y).im) = c.re • (fun y ↦ (u y).im) + c.im • fun y ↦ (u y).re := by
+      funext y; simp
+    rw [h, mgradient_add (hui.const_smul _) (hur.const_smul _), Pi.add_apply, mgradient_smul,
+      mgradient_smul, Pi.smul_apply, Pi.smul_apply]
+  apply Complex.ext <;> simp only [re_gradientPairing, im_gradientPairing, Complex.mul_re,
+    Complex.mul_im, hre, him, inner_add_right, inner_sub_right, inner_smul_right] <;> ring
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing is additive in its first argument on differentiable functions. -/
+theorem gradientPairing_add_left {v w : M → ℂ} (hv : MDifferentiable I 𝓘(ℝ, ℂ) v)
+    (hw : MDifferentiable I 𝓘(ℝ, ℂ) w) (u : M → ℂ) (x : M) :
+    gradientPairing I (v + w) u x = gradientPairing I v u x + gradientPairing I w u x := by
+  rw [← conj_gradientPairing, gradientPairing_add_right I u hv hw, map_add, conj_gradientPairing,
+    conj_gradientPairing]
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The pairing is conjugate-linear in its first argument on differentiable functions. -/
+theorem gradientPairing_smul_left (c : ℂ) {v : M → ℂ} (hv : MDifferentiable I 𝓘(ℝ, ℂ) v)
+    (u : M → ℂ) (x : M) :
+    gradientPairing I (c • v) u x = conj c * gradientPairing I v u x := by
+  rw [← conj_gradientPairing, gradientPairing_smul_right I u c hv, map_mul, conj_gradientPairing]
 
 /-- The nonnegative Laplacian vanishes on constants. -/
 @[simp]
 theorem complexNegLaplacian_const (c : ℂ) (x : M) :
     complexNegLaplacian I (fun _ ↦ c) x = 0 := by
-  simp [complexNegLaplacian]
+  simp [complexNegLaplacian_def]
 
 /-- The nonnegative Laplacian is additive on `C²` functions. -/
 theorem complexNegLaplacian_add {u v : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u)
     (hv : ContMDiff I 𝓘(ℝ, ℂ) 2 v) (x : M) :
     complexNegLaplacian I (u + v) x = complexNegLaplacian I u x + complexNegLaplacian I v x := by
-  have hre := laplaceBeltrami_add I (hu.re I) (hv.re I) x
-  have him := laplaceBeltrami_add I (hu.im I) (hv.im I) x
+  have hre : (fun y ↦ ((u + v) y).re) = (fun y ↦ (u y).re) + fun y ↦ (v y).re := by
+    funext y; simp
+  have him : (fun y ↦ ((u + v) y).im) = (fun y ↦ (u y).im) + fun y ↦ (v y).im := by
+    funext y; simp
   apply Complex.ext <;> simp only [re_complexNegLaplacian, im_complexNegLaplacian,
-    Complex.add_re, Complex.add_im, Pi.add_apply]
-  · rw [show (fun y ↦ (u y).re + (v y).re) = (fun y ↦ (u y).re) + fun y ↦ (v y).re from rfl,
-      hre]
-    ring
-  · rw [show (fun y ↦ (u y).im + (v y).im) = (fun y ↦ (u y).im) + fun y ↦ (v y).im from rfl,
-      him]
-    ring
+    Complex.add_re, Complex.add_im, hre, him, laplaceBeltrami_add I (hu.re I) (hv.re I),
+    laplaceBeltrami_add I (hu.im I) (hv.im I)] <;> ring
 
 /-- The nonnegative Laplacian commutes with multiplication by a complex scalar on `C²`
 functions. -/
@@ -195,12 +248,25 @@ theorem complexNegLaplacian_smul (c : ℂ) {u : M → ℂ} (hu : ContMDiff I �
   · rw [him, hsi, laplaceBeltrami_smul I _ (hu.im I), laplaceBeltrami_smul I _ (hu.re I)]
     ring
 
+/-- The nonnegative Laplacian commutes with negation on `C²` functions. -/
+theorem complexNegLaplacian_neg {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u) (x : M) :
+    complexNegLaplacian I (-u) x = -complexNegLaplacian I u x := by
+  simpa using complexNegLaplacian_smul I (-1) hu x
+
+/-- The nonnegative Laplacian commutes with subtraction on `C²` functions. -/
+theorem complexNegLaplacian_sub {u v : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u)
+    (hv : ContMDiff I 𝓘(ℝ, ℂ) 2 v) (x : M) :
+    complexNegLaplacian I (u - v) x = complexNegLaplacian I u x - complexNegLaplacian I v x := by
+  have hv' : ContMDiff I 𝓘(ℝ, ℂ) 2 (-v) := hv.neg
+  rw [sub_eq_add_neg, complexNegLaplacian_add I hu hv', complexNegLaplacian_neg I hv,
+    sub_eq_add_neg]
+
 /-- The nonnegative Laplacian commutes with complex conjugation on `C²` functions. -/
 theorem complexNegLaplacian_conj {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u) (x : M) :
     complexNegLaplacian I (fun y ↦ conj (u y)) x = conj (complexNegLaplacian I u x) := by
   apply Complex.ext <;> simp only [re_complexNegLaplacian, im_complexNegLaplacian,
     Complex.conj_re, Complex.conj_im]
-  rw [show (fun y ↦ -(u y).im) = -fun y ↦ (u y).im from rfl, laplaceBeltrami_neg I (hu.im I)]
+  rw [← Pi.neg_def, laplaceBeltrami_neg I (hu.im I)]
 
 section Green
 
@@ -215,22 +281,17 @@ private theorem real_green {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 1 f)
       Integrable (fun x ↦ inner ℝ (mgradient I f x) (mgradient I g x)) (riemannianVolume I M) ∧
       ∫ x, f x * laplaceBeltrami I g x ∂riemannianVolume I M =
         -∫ x, inner ℝ (mgradient I f x) (mgradient I g x) ∂riemannianVolume I M := by
-  have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
   have hcont₁ := hf.continuous.mul (continuous_laplaceBeltrami hg)
   have hcont₂ := continuous_inner_mgradient hf (hg.of_le (by norm_num))
   rcases hfg with hfc | hgc
-  · exact ⟨hcont₁.integrable_of_hasCompactSupport (hfc.mul_right),
+  · exact ⟨hcont₁.integrable_of_hasCompactSupport hfc.mul_right,
       hcont₂.integrable_of_hasCompactSupport (hfc.inner_mgradient _),
       integral_mul_laplaceBeltrami hf hfc hg⟩
-  · have hΔc : HasCompactSupport (laplaceBeltrami I g) :=
-      hgc.mono' fun x hx ↦ by_contra fun h ↦ hx (laplaceBeltrami_eq_zero_of_notMem_tsupport I h)
-    have hic : HasCompactSupport fun x ↦ inner ℝ (mgradient I f x) (mgradient I g x) := by
+  · have hic : HasCompactSupport fun x ↦ inner ℝ (mgradient I f x) (mgradient I g x) := by
       simpa only [real_inner_comm] using hgc.inner_mgradient (mgradient I f)
-    refine ⟨hcont₁.integrable_of_hasCompactSupport hΔc.mul_left,
-      hcont₂.integrable_of_hasCompactSupport hic, ?_⟩
-    simp only [laplaceBeltrami_def, inner_mgradient]
-    exact integral_mul_divergence_of_hasCompactSupport_right hf
-      (contMDiff_mgradient (n := 1) (by rwa [one_add_one_eq_two])) (hgc.mgradient I)
+    exact ⟨hcont₁.integrable_of_hasCompactSupport (hgc.laplaceBeltrami I).mul_left,
+      hcont₂.integrable_of_hasCompactSupport hic,
+      integral_mul_laplaceBeltrami_of_hasCompactSupport_right hf hg hgc⟩
 
 /-- **Green's formula** for the nonnegative Laplacian on a manifold without boundary: for a `C²`
 function `u` and a `C¹` function `v`, one of which has compact support,
@@ -239,51 +300,51 @@ theorem integral_conj_mul_complexNegLaplacian {u v : M → ℂ} (hu : ContMDiff 
     (hv : ContMDiff I 𝓘(ℝ, ℂ) 1 v) (hvu : HasCompactSupport v ∨ HasCompactSupport u) :
     ∫ x, conj (v x) * complexNegLaplacian I u x ∂riemannianVolume I M =
       ∫ x, gradientPairing I v u x ∂riemannianVolume I M := by
-  have hc (w : M → ℂ) (hw : HasCompactSupport w) :
-      HasCompactSupport (fun y ↦ (w y).re) ∧ HasCompactSupport (fun y ↦ (w y).im) :=
-    ⟨hw.comp_left Complex.zero_re, hw.comp_left Complex.zero_im⟩
-  have hpair {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 1 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
-      (hfv : HasCompactSupport v → HasCompactSupport f)
-      (hgu : HasCompactSupport u → HasCompactSupport g) :=
-    real_green I hf hg (hvu.imp hfv hgu)
-  obtain ⟨h₁, h₁', e₁⟩ := hpair (hv.re I) (hu.re I) (fun h ↦ (hc v h).1) (fun h ↦ (hc u h).1)
-  obtain ⟨h₂, h₂', e₂⟩ := hpair (hv.im I) (hu.im I) (fun h ↦ (hc v h).2) (fun h ↦ (hc u h).2)
-  obtain ⟨h₃, h₃', e₃⟩ := hpair (hv.re I) (hu.im I) (fun h ↦ (hc v h).1) (fun h ↦ (hc u h).2)
-  obtain ⟨h₄, h₄', e₄⟩ := hpair (hv.im I) (hu.re I) (fun h ↦ (hc v h).2) (fun h ↦ (hc u h).1)
-  have hL (x : M) : conj (v x) * complexNegLaplacian I u x =
-      ((-((v x).re * laplaceBeltrami I (fun y ↦ (u y).re) x +
-          (v x).im * laplaceBeltrami I (fun y ↦ (u y).im) x) : ℝ) : ℂ) +
-        Complex.I * ((-((v x).re * laplaceBeltrami I (fun y ↦ (u y).im) x -
-          (v x).im * laplaceBeltrami I (fun y ↦ (u y).re) x) : ℝ) : ℂ) := by
-    apply Complex.ext <;> simp [complexNegLaplacian] <;> ring
-  have hR (x : M) : gradientPairing I v u x =
-      ((inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).re) x) +
-          inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).im) x) : ℝ) :
-        ℂ) + Complex.I *
-        ((inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).im) x) -
-          inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).re) x) : ℝ) :
-        ℂ) := rfl
-  simp_rw [hL, hR]
-  rw [integral_ofReal_add_I_mul (F := fun x ↦ -((v x).re * laplaceBeltrami I (fun y ↦ (u y).re) x +
-      (v x).im * laplaceBeltrami I (fun y ↦ (u y).im) x))
-      (G := fun x ↦ -((v x).re * laplaceBeltrami I (fun y ↦ (u y).im) x -
-      (v x).im * laplaceBeltrami I (fun y ↦ (u y).re) x)) (h₁.add h₂).neg (h₃.sub h₄).neg,
-    integral_ofReal_add_I_mul (F := fun x ↦
-      inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).re) x) +
-        inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).im) x))
-      (G := fun x ↦
-      inner ℝ (mgradient I (fun y ↦ (v y).re) x) (mgradient I (fun y ↦ (u y).im) x) -
-        inner ℝ (mgradient I (fun y ↦ (v y).im) x) (mgradient I (fun y ↦ (u y).re) x))
-      (h₁'.add h₂') (h₃'.sub h₄'), integral_neg, integral_neg,
-    integral_add h₁ h₂, integral_sub h₃ h₄, integral_add h₁' h₂', integral_sub h₃' h₄',
-    e₁, e₂, e₃, e₄]
-  push_cast
-  ring
+  obtain ⟨h₁, h₁', e₁⟩ := real_green I (hv.re I) (hu.re I) (hvu.imp (·.re) (·.re))
+  obtain ⟨h₂, h₂', e₂⟩ := real_green I (hv.im I) (hu.im I) (hvu.imp (·.im) (·.im))
+  obtain ⟨h₃, h₃', e₃⟩ := real_green I (hv.re I) (hu.im I) (hvu.imp (·.re) (·.im))
+  obtain ⟨h₄, h₄', e₄⟩ := real_green I (hv.im I) (hu.re I) (hvu.imp (·.im) (·.re))
+  have hLre (x : M) : (conj (v x) * complexNegLaplacian I u x).re =
+      -((v x).re * laplaceBeltrami I (fun y ↦ (u y).re) x +
+        (v x).im * laplaceBeltrami I (fun y ↦ (u y).im) x) := by
+    simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im, re_complexNegLaplacian,
+      im_complexNegLaplacian]
+    ring
+  have hLim (x : M) : (conj (v x) * complexNegLaplacian I u x).im =
+      -((v x).re * laplaceBeltrami I (fun y ↦ (u y).im) x -
+        (v x).im * laplaceBeltrami I (fun y ↦ (u y).re) x) := by
+    simp only [Complex.mul_im, Complex.conj_re, Complex.conj_im, re_complexNegLaplacian,
+      im_complexNegLaplacian]
+    ring
+  have hL : Integrable (fun x ↦ conj (v x) * complexNegLaplacian I u x) (riemannianVolume I M) := by
+    refine Integrable.re_im_iff.1 ⟨?_, ?_⟩
+    · simp only [RCLike.re_to_complex, hLre]
+      exact (h₁.add h₂).neg
+    · simp only [RCLike.im_to_complex, hLim]
+      exact (h₃.sub h₄).neg
+  have hR : Integrable (gradientPairing I v u) (riemannianVolume I M) := by
+    refine Integrable.re_im_iff.1 ⟨?_, ?_⟩
+    · simp only [RCLike.re_to_complex, re_gradientPairing]
+      exact h₁'.add h₂'
+    · simp only [RCLike.im_to_complex, im_gradientPairing]
+      exact h₃'.sub h₄'
+  apply Complex.ext
+  · have hLi := integral_re hL
+    have hRi := integral_re hR
+    simp only [RCLike.re_to_complex, hLre, re_gradientPairing] at hLi hRi
+    rw [← hLi, ← hRi, integral_neg, integral_add h₁ h₂, integral_add h₁' h₂', e₁, e₂]
+    ring
+  · have hLi := integral_im hL
+    have hRi := integral_im hR
+    simp only [RCLike.im_to_complex, hLim, im_gradientPairing] at hLi hRi
+    rw [← hLi, ← hRi, integral_neg, integral_sub h₃ h₄, integral_sub h₃' h₄', e₃, e₄]
+    ring
 
 /-- The nonnegative Laplacian is symmetric on a manifold without boundary: for `C²` functions
 `u` and `v`, one of which has compact support, `∫ conj(v) Δu dV = ∫ conj(Δv) u dV`. -/
-theorem integral_conj_mul_complexNegLaplacian_eq {u v : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u)
-    (hv : ContMDiff I 𝓘(ℝ, ℂ) 2 v) (hvu : HasCompactSupport v ∨ HasCompactSupport u) :
+theorem integral_conj_mul_complexNegLaplacian_right_eq_left {u v : M → ℂ}
+    (hu : ContMDiff I 𝓘(ℝ, ℂ) 2 u) (hv : ContMDiff I 𝓘(ℝ, ℂ) 2 v)
+    (hvu : HasCompactSupport v ∨ HasCompactSupport u) :
     ∫ x, conj (v x) * complexNegLaplacian I u x ∂riemannianVolume I M =
       ∫ x, conj (complexNegLaplacian I v x) * u x ∂riemannianVolume I M := by
   have h₁ := integral_conj_mul_complexNegLaplacian I hu (hv.of_le (by norm_num)) hvu
