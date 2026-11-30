@@ -21,6 +21,8 @@ This file collects reusable trace facts for field extensions.
   specialization saying that `x² ∈ ℚ`, `x ∉ ℚ` implies `Tr x = 0`.
 * `TauCeti.Algebra.trace_eq_zero_of_sq_algebraMap_of_not_mem_range`: the corresponding
   trace-vanishing statement for any field extension.
+* `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
+  trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
 * `TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap`: in a quadratic extension, the
   trace-form discriminant of the square-root basis `{1, x}` is `4a` when `x² = a` and
   `x ∉ F`.
@@ -78,6 +80,30 @@ theorem trace_eq_zero_of_sq_algebraMap_of_not_mem_range {F L : Type*} [Field F] 
     simp [Polynomial.coeff_X_pow]
   rw [hnc]; simp
 
+section IsQuadraticExtension
+
+variable {R S : Type*} [CommRing R] [Nontrivial R] [CommRing S] [Algebra R S]
+  [Algebra.IsQuadraticExtension R S]
+
+/-- In a quadratic algebra `S / R`, the trace-form discriminant of the pair `{1, x}` is the
+discriminant `tr(x)² - 4 N(x)` of the characteristic polynomial `X² - tr(x) X + N(x)` of `x`.
+No hypothesis on `x` is needed: for `x ∈ R` both sides vanish. -/
+theorem discr_one_elem_eq_trace_sq_sub_four_mul_norm (x : S) :
+    Algebra.discr R ![1, x] = Algebra.trace R S x ^ 2 - 4 * Algebra.norm R x := by
+  have hx2 : x * x = Algebra.trace R S x • x - algebraMap R S (Algebra.norm R x) := by
+    rw [← pow_two, Algebra.IsQuadraticExtension.sq_eq_trace_smul_sub_norm R]
+  have h1 : Algebra.trace R S 1 = 2 := by
+    rw [← map_one (algebraMap R S), Algebra.trace_algebraMap,
+      Algebra.IsQuadraticExtension.finrank_eq_two R S, two_nsmul, one_add_one_eq_two]
+  rw [Algebra.discr_def, Matrix.det_fin_two]
+  simp only [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, mul_one, one_mul, hx2, map_sub, map_smul, smul_eq_mul, h1]
+  rw [← mul_one (algebraMap R S (Algebra.norm R x)), ← Algebra.smul_def, map_smul, h1,
+    smul_eq_mul]
+  ring
+
+end IsQuadraticExtension
+
 variable {F L : Type*} [Field F] [Field L] [Algebra F L]
 
 /-- For a quadratic extension `L / F` and an element `x ∉ F` whose square is `a ∈ F`, the
@@ -85,32 +111,15 @@ trace-form discriminant of the square-root basis `{1, x}` equals `4 a`. -/
 theorem discr_one_elem_eq_of_sq_algebraMap {x : L} {a : F} (hfin : finrank F L = 2)
     (hx2 : x ^ 2 = algebraMap F L a) (hx : x ∉ (algebraMap F L).range) :
     Algebra.discr F ![1, x] = 4 * a := by
-  have : FiniteDimensional F L := Module.finite_of_finrank_eq_succ hfin
+  have : Algebra.IsQuadraticExtension F L := ⟨hfin⟩
   have htr0 : Algebra.trace F L x = 0 :=
     trace_eq_zero_of_sq_algebraMap_of_not_mem_range hx2 hx
-  have hone : (1 : L) = algebraMap F L 1 := (map_one _).symm
-  have hxmul : x * x = algebraMap F L a := by
-    rw [← pow_two]
-    exact hx2
-  have e00 : Algebra.traceMatrix F ![1, x] 0 0 = 2 := by
-    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply]
-    simp only [Matrix.cons_val_zero, mul_one]
-    rw [hone, Algebra.trace_algebraMap, hfin]
-    simp
-  have e11 : Algebra.traceMatrix F ![1, x] 1 1 = 2 * a := by
-    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply]
-    simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
-    rw [hxmul, Algebra.trace_algebraMap, hfin]
-    simp [nsmul_eq_mul]
-  have e01 : Algebra.traceMatrix F ![1, x] 0 1 = 0 := by
-    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
-    exact htr0
-  have e10 : Algebra.traceMatrix F ![1, x] 1 0 = 0 := by
-    rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mul_one]
-    exact htr0
-  rw [Algebra.discr_def, Matrix.det_fin_two, e00, e11, e01, e10]
+  have hnorm : algebraMap F L (Algebra.norm F x) = algebraMap F L (-a) := by
+    have := Algebra.IsQuadraticExtension.sq_eq_trace_smul_sub_norm F x
+    rw [htr0, zero_smul, zero_sub, hx2] at this
+    rw [map_neg, this, neg_neg]
+  rw [discr_one_elem_eq_trace_sq_sub_four_mul_norm, htr0,
+    (algebraMap F L).injective hnorm]
   ring
 
 /-- In a finite separable extension `L / F`, a nonzero `x` has some `y` with `Tr (x * y) ≠ 0`,
