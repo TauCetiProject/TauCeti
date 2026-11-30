@@ -67,16 +67,6 @@ theorem lerayFiveTermCokernelMap_naturality (hS : S.ShortExact) (hT : T.ShortExa
 
 variable [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{w})]
 
-/-- The Leray map to degree-zero cohomology of the first derived direct image
-commutes with maps of injective presentations. -/
-theorem lerayFiveTermMap_naturality_of_shortComplexHom
-    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
-    (φ : S ⟶ T) (x : H S.X₁ 1) :
-    lerayFiveTermMap adj c hT (H.map φ.τ₁ 1 x) =
-      H.map ((pf.rightDerived 1).map φ.τ₁) 0 (lerayFiveTermMap adj c hS x) := by
-  simp only [lerayFiveTermMap_apply_cokernel, lerayFiveTermCokernelMap_naturality adj c hS hT φ,
-    ← H.map_comp_apply, pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
-
 /-- The Leray map is natural in the coefficient sheaf, for any injective
 presentations of its source and target. -/
 theorem lerayFiveTermMap_naturality
@@ -84,7 +74,8 @@ theorem lerayFiveTermMap_naturality
     (f : S.X₁ ⟶ T.X₁) (x : H S.X₁ 1) :
     lerayFiveTermMap adj c hT (H.map f 1 x) =
       H.map ((pf.rightDerived 1).map f) 0 (lerayFiveTermMap adj c hS x) := by
-  simpa only [ShortComplex.ShortExact.homOfInjective_τ₁] using
-    lerayFiveTermMap_naturality_of_shortComplexHom adj c hS hT (hS.homOfInjective f) x
+  obtain ⟨φ, rfl⟩ : ∃ φ : S ⟶ T, φ.τ₁ = f := ⟨hS.homOfInjective f, hS.homOfInjective_τ₁ f⟩
+  simp only [lerayFiveTermMap_apply_cokernel, lerayFiveTermCokernelMap_naturality adj c hS hT φ,
+    ← H.map_comp_apply, pf.rightDerivedOneIsoCokernel_inv_naturality hS hT φ]
 
 end CategoryTheory.Sheaf.H

@@ -55,4 +55,11 @@ lemma f_homOfInjective_τ₂ (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ 
     S.f ≫ (hS.homOfInjective f).τ₂ = f ≫ T.f :=
   by simpa only [homOfInjective_τ₁] using (hS.homOfInjective f).comm₁₂.symm
 
+/-- The last component of `homOfInjective hS f` is induced by its middle component on the
+cokernel `S.X₃` of `S.f`. -/
+@[reassoc (attr := simp)]
+lemma g_homOfInjective_τ₃ (hS : S.ShortExact) [Injective T.X₂] (f : S.X₁ ⟶ T.X₁) :
+    S.g ≫ (hS.homOfInjective f).τ₃ = (hS.homOfInjective f).τ₂ ≫ T.g :=
+  (hS.homOfInjective f).comm₂₃.symm
+
 end CategoryTheory.ShortComplex.ShortExact
