@@ -42,7 +42,9 @@ of the coorientations of hyperplane fields
 (`Diffeomorph.preservesCoorientation_iff_pullbackCoorientation_eq`). A contactomorphism preserves
 and reflects contactness (`Diffeomorph.IsContactomorphism.isContactForm_iff`), and a strict
 contactomorphism carries the Reeb vector field of `α` to that of `β`
-(`Diffeomorph.IsStrictContactomorphism.mfderiv_reebVectorField`).
+(`Diffeomorph.IsStrictContactomorphism.mfderiv_reebVectorField`). The same holds pointwise for a
+partial diffeomorphism pulling `β` back to `α` on its source
+(`PartialDiffeomorph.mfderiv_reebVectorField_of_mpullback_eq`).
 
 The differential of a map pulling `β` back to a multiple of `α` is conformally symplectic for the
 Levi forms: if a partial diffeomorphism `φ` pulls `β` back to `h α` for a pointwise multiplier `h`,
@@ -76,6 +78,8 @@ when `c > 0`, and it is strict exactly when `c = 1`
   contactomorphism preserves or reverses the coorientation.
 * `Diffeomorph.preservesCoorientation_iff_pullbackCoorientation_eq`: preserving the coorientation
   is pulling back the coorientation of the hyperplane field.
+* `PartialDiffeomorph.mfderiv_reebVectorField_of_mpullback_eq`: a partial diffeomorphism pulling
+  `β` back to `α` carries the Reeb vector field of `α` to that of `β`.
 * `PartialDiffeomorph.mextDeriv_mfderiv_eq_mul_of_mpullback_eq_smul`: a partial diffeomorphism
   pulling `β` back to a multiple of `α` is conformally symplectic for the Levi forms.
 * `TauCeti.exists_isContactomorphism_not_preservesCoorientation`,
@@ -363,9 +367,49 @@ theorem IsStrictContactomorphism.mfderiv_reebVectorField [FiniteDimensional ℝ 
 
 end Diffeomorph
 
-/-! ### Levi forms under conformal pullbacks -/
-
 namespace PartialDiffeomorph
+
+/-! ### Reeb fields under strict pullbacks -/
+
+/-- **Strict pullbacks carry Reeb vectors to Reeb vectors.** Let `φ` be a partial diffeomorphism
+from `M` to `N` which pulls `β` back to `α` on its source, and let `β` be a contact form at `φ x`
+for a point `x` of the source. Then the differential of `φ` at `x` carries the Reeb vector
+`R_α(x)` to `R_β(φ x)`. -/
+theorem mfderiv_reebVectorField_of_mpullback_eq [FiniteDimensional ℝ F]
+    {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1} (φ : PartialDiffeomorph I J M N ∞)
+    (hφ : ∀ y ∈ φ.source, TauCeti.mpullback I J φ β.val y = α.val y) {x : M}
+    (hx : x ∈ φ.source) (hβ : IsContactFormAt β.val (φ x)) :
+    mfderiv I J φ x (α.reebVectorField x) = β.reebVectorField (φ x) := by
+  have hφx : ContMDiffAt I J 2 φ x :=
+    (φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hx)).of_le (by simp)
+  have hβx : ContMDiffAt J (J.prod 𝓘(ℝ, F [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ Bundle.TotalSpace.mk' (F [⋀^Fin 1]→L[ℝ] ℝ) y (β.val y)) (φ x) :=
+    (β.contMDiff (φ x)).of_le (by simp)
+  have hdφ := φ.isInvertible_mfderiv (by simp) hx
+  have : FiniteDimensional ℝ E := LinearEquiv.finiteDimensional
+    (LinearEquiv.ofBijective (mfderiv I J φ x).toLinearMap hdφ.bijective :
+      TangentSpace I x ≃ₗ[ℝ] TangentSpace J (φ x)).symm
+  -- Near `x`, `φ^* β` and `α` agree, so their exterior derivatives agree at `x`.
+  have hd : mextDeriv (TauCeti.mpullback I J φ β.val) x = mextDeriv α.val x :=
+    mextDeriv_congr_of_eventuallyEq (Filter.eventually_of_mem (φ.open_source.mem_nhds hx) hφ)
+  have hαx : IsContactFormAt α.val x :=
+    (isContactFormAt_congr (hφ x hx).symm fun v _ w _ ↦ by rw [hd]).2
+      ((isContactFormAt_mpullback_iff hφx hβx hdφ.bijective).2 hβ)
+  refine (SmoothForm.eq_reebVectorField_iff_of_isContactFormAt hβ).2 ⟨?_, fun w ↦ ?_⟩
+  · have h := SmoothForm.apply_reebVectorField_of_isContactFormAt hαx
+    rw [← hφ x hx, TauCeti.mpullback_apply] at h
+    convert h using 2
+    ext i
+    fin_cases i
+    rfl
+  · obtain ⟨u, rfl⟩ := hdφ.surjective w
+    have h := SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
+    rw [← hd, ← mpullback_mextDeriv_at hφx hβx, TauCeti.mpullback_apply] at h
+    convert h using 2
+    ext i
+    fin_cases i <;> rfl
+
+/-! ### Levi forms under conformal pullbacks -/
 
 variable [FiniteDimensional ℝ E] {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
 
