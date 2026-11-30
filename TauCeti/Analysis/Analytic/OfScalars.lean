@@ -514,6 +514,16 @@ theorem hasFPowerSeriesOnBall_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNor
   simpa only [FormalMultilinearSeries.ofScalarsSum, zero_add] using
     ((FormalMultilinearSeries.ofScalars E c).hasFPowerSeriesOnBall hr).comp_sub z₀
 
+/-- A shifted scalar power series `z ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀)` is analytic
+on its open ball of convergence around `z₀`. -/
+theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing E] [NormedAlgebra 𝕜 E] [CompleteSpace E] (c : ℕ → 𝕜) (z₀ : E) :
+    AnalyticOnNhd 𝕜 (fun z : E ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀))
+      (Metric.eball z₀ (FormalMultilinearSeries.ofScalars E c).radius) :=
+  (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.comp
+    (analyticOnNhd_id.sub analyticOnNhd_const) fun z hz ↦ by
+      simpa [Metric.mem_eball, edist_zero_right, eDist_eq_eNorm_sub] using hz
+
 /-- Over a complete nontrivially normed field, the sum `∑ cₙ zⁿ` of a scalar series has that
 series as power series on every disc about the origin of positive radius at most the radius of
 convergence. -/
@@ -545,27 +555,20 @@ theorem _root_.FormalMultilinearSeries.analyticOnNhd_of_hasSum_ofScalars_of_norm
     (hf : ∀ z : 𝕜, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
       HasSum (fun n : ℕ ↦ c n * (z - z₀) ^ n) ((z - z₀) ^ k * f z)) :
     AnalyticOnNhd 𝕜 f (Metric.ball z₀ r \ {z₀}) := by
-  by_cases hr : 0 < r
-  · have han : AnalyticOnNhd 𝕜 (fun u : 𝕜 ↦ ∑' n : ℕ, c n * u ^ n) (Metric.ball 0 r) :=
-      Metric.eball_ofReal (x := (0 : 𝕜)) (ε := r) ▸
-        (hasFPowerSeriesOnBall_tsum_mul_pow_of_summable_sub c hr fun z hz0 hzr ↦
-          (hf z hz0 hzr).summable).analyticOnNhd
-    have hq : AnalyticOnNhd 𝕜 (fun w : 𝕜 ↦ ((w - z₀) ^ k)⁻¹ * ∑' n : ℕ, c n * (w - z₀) ^ n)
-        (Metric.ball z₀ r \ {z₀}) := fun w hw ↦ by
-      have hsub : AnalyticAt 𝕜 (fun u : 𝕜 ↦ u - z₀) w := analyticAt_id.sub analyticAt_const
-      have hcomp : AnalyticAt 𝕜 (fun u : 𝕜 ↦ ∑' n : ℕ, c n * (u - z₀) ^ n) w :=
-        (han (w - z₀) (by simpa [Metric.mem_ball, dist_eq_norm] using hw.1)).comp
-          (f := fun u : 𝕜 ↦ u - z₀) (x := w) hsub
-      exact (((analyticAt_id.sub analyticAt_const).pow k).inv
-        (pow_ne_zero k (sub_ne_zero.mpr hw.2))).mul hcomp
-    refine hq.congr (Metric.isOpen_ball.sdiff isClosed_singleton) fun w hw ↦ ?_
-    have hw0 : w - z₀ ≠ 0 := sub_ne_zero.mpr hw.2
-    have hwr : ‖w - z₀‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hw.1
-    rw [(hf w (norm_pos_iff.mpr hw0) hwr).tsum_eq, inv_mul_cancel_left₀ (pow_ne_zero k hw0)]
-  · have hemp : Metric.ball z₀ r \ {z₀} = ∅ := by
-      simp [Metric.ball_eq_empty.mpr (not_lt.mp hr)]
-    rw [hemp]
-    exact fun _ hx ↦ False.elim hx
+  have han : AnalyticOnNhd 𝕜 (fun w : 𝕜 ↦ ∑' n : ℕ, c n * (w - z₀) ^ n) (Metric.ball z₀ r) := by
+    have hrad : ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars 𝕜 c).radius :=
+      le_radius_ofScalars_of_summable_sub c fun z hz0 hzr ↦ (hf z hz0 hzr).summable
+    simpa only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul,
+      Metric.eball_ofReal] using (analyticOnNhd_ofScalarsSum_sub c z₀).mono
+        (Metric.eball_subset_eball hrad)
+  have hq : AnalyticOnNhd 𝕜 (fun w : 𝕜 ↦ ((w - z₀) ^ k)⁻¹ * ∑' n : ℕ, c n * (w - z₀) ^ n)
+      (Metric.ball z₀ r \ {z₀}) := fun w hw ↦
+    (((analyticAt_id.sub analyticAt_const).pow k).inv
+      (pow_ne_zero k (sub_ne_zero.mpr hw.2))).mul (han w hw.1)
+  refine hq.congr (Metric.isOpen_ball.sdiff isClosed_singleton) fun w hw ↦ ?_
+  have hw0 : w - z₀ ≠ 0 := sub_ne_zero.mpr hw.2
+  have hwr : ‖w - z₀‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hw.1
+  rw [(hf w (norm_pos_iff.mpr hw0) hwr).tsum_eq, inv_mul_cancel_left₀ (pow_ne_zero k hw0)]
 
 /-- Over `ℝ` or `ℂ`, dividing the coefficients of a scalar series by their index does not decrease
 the radius of convergence. -/
@@ -624,15 +627,5 @@ theorem hasDerivAt_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜] {c : ℕ �
   convert hd using 1
   rw [h2.unique h1]
   field_simp
-
-/-- A shifted scalar power series `z ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀)` is analytic
-on its open ball of convergence around `z₀`. -/
-theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedRing E] [NormedAlgebra 𝕜 E] [CompleteSpace E] (c : ℕ → 𝕜) (z₀ : E) :
-    AnalyticOnNhd 𝕜 (fun z : E ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀))
-      (Metric.eball z₀ (FormalMultilinearSeries.ofScalars E c).radius) :=
-  (FormalMultilinearSeries.ofScalars E c).analyticOnNhd.comp
-    (analyticOnNhd_id.sub analyticOnNhd_const) fun z hz ↦ by
-      simpa [Metric.mem_eball, edist_zero_right, eDist_eq_eNorm_sub] using hz
 
 end TauCeti

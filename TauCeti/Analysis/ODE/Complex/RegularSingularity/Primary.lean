@@ -324,11 +324,13 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum_add_log {z₀ α₂ c : 
           (z - z₀) * deriv (fun w ↦ ∑' s, a s * w ^ s) (z - z₀)) :=
       (hasDerivAt_cpow_mul_tsum ha_sum hzs hzb).deriv
     have e1 : (z - z₀) ^ (α₂ + (N : ℂ) - 1) = (z - z₀) ^ (α₂ - 2) * (z - z₀) ^ N * (z - z₀) := by
-      rw [show α₂ + (N : ℂ) - 1 = α₂ - 2 + (N : ℂ) + 1 by ring, cpow_add _ _ hu0,
-        cpow_add _ _ hu0, cpow_natCast, cpow_one]
+      rw [cpow_eq_cpow_sub_natCast_mul_pow hu0 (α₂ + (N : ℂ) - 1) 1,
+        cpow_eq_cpow_sub_natCast_mul_pow hu0 (α₂ + (N : ℂ) - 1 - (1 : ℕ)) N,
+        show α₂ + (N : ℂ) - 1 - (1 : ℕ) - N = α₂ - 2 by ring, pow_one]
     have e2 : (z - z₀) ^ (α₂ + (N : ℂ)) = (z - z₀) ^ (α₂ - 2) * (z - z₀) ^ N * (z - z₀) ^ 2 := by
-      rw [show α₂ + (N : ℂ) = α₂ - 2 + (N : ℂ) + 2 by ring, cpow_add _ _ hu0,
-        cpow_add _ _ hu0, cpow_natCast, show (2 : ℂ) = (2 : ℕ) by norm_num, cpow_natCast]
+      rw [cpow_eq_cpow_sub_natCast_mul_pow hu0 (α₂ + (N : ℂ)) 2,
+        cpow_eq_cpow_sub_natCast_mul_pow hu0 (α₂ + (N : ℂ) - (2 : ℕ)) N,
+        show α₂ + (N : ℂ) - (2 : ℕ) - N = α₂ - 2 by ring]
     rw [hw₂_eq, hlin,
       deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum (σ := α₂) hf hg hb_sum hzs hzb,
       hΦ_op z hzU, (hD_hasSum hzb (hf z (norm_pos_iff.mpr hu0) hzb)).tsum_eq, hdw₁]

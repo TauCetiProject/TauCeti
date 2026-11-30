@@ -111,16 +111,17 @@ theorem wronskian_cpow_mul_log_eq {α₁ α₂ c y : ℂ} {N : ℕ} {r : ℝ} {a
   set dS := deriv (fun u ↦ ∑' s, a s * u ^ s) y
   set dT := deriv (fun u ↦ ∑' s, b s * u ^ s) y
   have e₁ : y ^ α₁ = y ^ (α₁ - 1) * y := by
-    conv_lhs => rw [show α₁ = α₁ - 1 + 1 by ring, cpow_add _ _ hy0, cpow_one]
+    simpa [Nat.cast_one, pow_one] using cpow_eq_cpow_sub_natCast_mul_pow hy0 α₁ 1
   have e₂ : y ^ α₂ = y ^ (α₂ - 1) * y := by
-    conv_lhs => rw [show α₂ = α₂ - 1 + 1 by ring, cpow_add _ _ hy0, cpow_one]
+    simpa [Nat.cast_one, pow_one] using cpow_eq_cpow_sub_natCast_mul_pow hy0 α₂ 1
   have e₁₂ : y ^ (α₁ + α₂ - 1) = y ^ (α₁ - 1) * y ^ (α₂ - 1) * y := by
     rw [show α₁ + α₂ - 1 = α₁ - 1 + (α₂ - 1) + 1 by ring, cpow_add _ _ hy0, cpow_add _ _ hy0,
       cpow_one]
   have eN : c * y ^ (α₁ - 1) = c * (y ^ (α₂ - 1) * y ^ N) := by
     rcases hc with rfl | rfl
     · simp only [zero_mul]
-    · rw [show α₂ + N - 1 = α₂ - 1 + N by ring, cpow_add _ _ hy0, cpow_natCast]
+    · rw [cpow_eq_cpow_sub_natCast_mul_pow hy0 (α₂ + N - 1) N,
+        show α₂ + N - 1 - N = α₂ - 1 by ring]
   rw [e₁, e₂, e₁₂]
   linear_combination c * y ^ (α₁ - 1) * y ^ (α₁ - 1) * y * S ^ 2 * mul_inv_cancel₀ hy0 +
     y ^ (α₁ - 1) * y * S ^ 2 * eN
