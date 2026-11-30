@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.Analysis.Complex.Conformal.UnitDisc.Automorphism.Parametrization
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Boundary values of disc automorphisms and the stability of marked discs
@@ -56,7 +56,7 @@ ends of the strip `ℝ × (0, 1)`, these are the real translations of the strip
 
 ## References
 
-* L. Ahlfors, *Complex Analysis*, 3rd ed., McGraw–Hill, 1979, Ch. 1, Section 3 (fixed points of
+* L. Ahlfors, *Complex Analysis*, 3rd ed., McGraw–Hill, 1979, Ch. 3, Section 3 (fixed points of
   linear fractional transformations) and Ch. 4, Section 3 (the automorphisms of the disc).
 * C.-C. M. Liu, *Moduli of J-holomorphic curves with Lagrangian boundary conditions and open
   Gromov–Witten invariants for an S¹-equivariant pair*, arXiv:math/0210257 (stable bordered
@@ -67,19 +67,6 @@ public section
 
 open Complex Filter Metric Set Topology
 open scoped ComplexConjugate
-
-namespace Complex.UnitDisc
-
-/-- A point of the closed unit disc is a limit of points of the open disc: its neighbourhood
-filter, pulled back to `𝔻`, is nontrivial. -/
-theorem comap_coe_nhds_neBot {w : ℂ} (hw : ‖w‖ ≤ 1) :
-    (comap ((↑) : Complex.UnitDisc → ℂ) (𝓝 w)).NeBot :=
-  comap_neBot fun t ht ↦ by
-    obtain ⟨z, hzt, hz⟩ := mem_closure_iff_nhds.1
-      (by rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]) t ht
-    exact ⟨.mk z (mem_ball_zero_iff.1 hz), by rwa [coe_mk]⟩
-
-end Complex.UnitDisc
 
 namespace TauCeti
 
@@ -172,10 +159,10 @@ theorem tendsto_unitDiscAut_smul_comap_nhds_iff {e : unitDiscAut} {ζ : Circle} 
   have := Complex.UnitDisc.comap_coe_nhds_neBot ζ.norm_coe.le
   exact tendsto_nhds_unique (tendsto_unitDiscAut_smul_comap_nhds e ζ) h
 
-/-- **`Aut(𝔻)` acts on the unit circle** by the boundary values of its elements. Both action
-laws hold because boundary values are limits (`TauCeti.tendsto_unitDiscAut_smul_comap_nhds_iff`)
-and the action of `Aut(𝔻)` on the disc satisfies them. -/
+/-- **`Aut(𝔻)` acts on the unit circle** by the boundary values of its elements: `e • ζ` is the
+limit of `e • z` as `z ∈ 𝔻` tends to `ζ` (`TauCeti.tendsto_unitDiscAut_smul_comap_nhds_iff`). -/
 noncomputable instance unitDiscAut.instMulActionCircle : MulAction unitDiscAut Circle where
+  -- Both action laws pass to the limit from the action of `Aut(𝔻)` on the disc.
   one_smul ζ := Circle.ext <| tendsto_unitDiscAut_smul_comap_nhds_iff.1 <| by
     simpa only [one_smul] using tendsto_comap
   mul_smul e f ζ := Circle.ext <| tendsto_unitDiscAut_smul_comap_nhds_iff.1 <| by
@@ -269,8 +256,6 @@ private theorem unitDiscAutEquivProd_symm_smul_zero (v : Circle) :
 mark. -/
 theorem infinite_fixingSubgroup_unitDiscAut_singleton (p : Complex.UnitDisc) :
     Infinite (fixingSubgroup unitDiscAut ({p} : Set Complex.UnitDisc)) := by
-  have : Infinite Circle := Set.infinite_univ_iff.1 <|
-    ((Ico_infinite Real.two_pi_pos).image (Circle.exp_injOn_Ico (by simp))).mono (subset_univ _)
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq unitDiscAut (0 : Complex.UnitDisc) p
   -- The rotation by `v`, conjugated by an automorphism `g` sending `0` to `p`.
   let r (v : Circle) : unitDiscAut := unitDiscAutEquivProd.symm (v, 0)
@@ -281,46 +266,18 @@ theorem infinite_fixingSubgroup_unitDiscAut_singleton (p : Complex.UnitDisc) :
   · have h := mul_right_cancel (mul_left_cancel (congrArg Subtype.val hvw))
     exact congrArg Prod.fst (unitDiscAutEquivProd.symm.injective h)
 
-/-- For distinct points `x ≠ y` of the unit circle, `Re (x conj y) < 1`. -/
-private theorem re_mul_conj_lt_one {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y) :
-    (x * conj y).re < 1 := by
-  have hn : ‖x * conj y‖ = 1 := by rw [norm_mul, norm_conj, hx, hy, one_mul]
-  refine lt_of_le_of_ne (hn ▸ re_le_norm _) fun h ↦ hxy ?_
-  have h1 : x * conj y = 1 := by
-    rw [eq_coe_norm_of_nonneg (re_eq_norm.1 (h.trans hn.symm)), hn, ofReal_one]
-  have hyy : conj y * y = 1 := by rw [conj_mul', hy, ofReal_one, one_pow]
-  linear_combination y * h1 - x * hyy
-
-/-- For distinct points `x ≠ y` of the unit circle and `t > 0`, `|t - 1| < ‖t x - y‖`. -/
-private theorem abs_sub_one_lt_norm_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
-    (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : |t - 1| < ‖(t : ℂ) * x - y‖ := by
-  refine abs_lt_of_sq_lt_sq ?_ (norm_nonneg _)
-  rw [← normSq_eq_norm_sq, normSq_sub, normSq_mul, normSq_ofReal, normSq_eq_norm_sq x,
-    normSq_eq_norm_sq y, hx, hy, mul_assoc (t : ℂ), re_ofReal_mul]
-  nlinarith [re_mul_conj_lt_one hx hy hxy]
-
-/-- For points `x`, `y` of the unit circle and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
-private theorem norm_sub_mul_eq_norm_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (t : ℝ) :
-    ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
-  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_sub, normSq_sub, normSq_mul, normSq_mul,
-    normSq_ofReal, normSq_eq_norm_sq x, normSq_eq_norm_sq y, hx, hy, map_mul, conj_ofReal,
-    mul_left_comm, re_ofReal_mul, mul_assoc (t : ℂ), re_ofReal_mul]
-  ring
-
 /-- The rotation parameter `u = (x - t y) / (t x - y)` of the hyperbolic automorphism fixing two
 distinct points `x`, `y` of the unit circle, for `t > 0`, lies on the unit circle. -/
 private theorem norm_sub_mul_div_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y)
     {t : ℝ} (ht : 0 < t) : ‖(x - t * y) / (t * x - y)‖ = 1 := by
-  have hd := norm_pos_iff.2 <| norm_pos_iff.1 <|
-    (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_mul_sub hx hy hxy ht)
-  rw [norm_div, norm_sub_mul_eq_norm_mul_sub hx hy, div_self hd.ne']
+  rw [norm_div, norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub hx hy,
+    div_self (norm_ne_zero_iff.2 (ofReal_mul_sub_ne_zero hx hy hxy ht))]
 
 /-- The centre parameter `a = (t - 1) / conj (t x - y)` of the hyperbolic automorphism fixing two
 distinct points `x`, `y` of the unit circle, for `t > 0`, lies in the unit disc. -/
 private theorem norm_sub_one_div_conj_mul_sub_lt_one {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : ‖((t : ℂ) - 1) / conj ((t : ℂ) * x - y)‖ < 1 := by
-  have hd := abs_sub_one_lt_norm_mul_sub hx hy hxy ht
+  have hd := abs_sub_one_lt_norm_ofReal_mul_sub hx hy hxy ht
   rw [norm_div, norm_conj, div_lt_one ((abs_nonneg _).trans_lt hd), ← ofReal_one, ← ofReal_sub,
     norm_real, Real.norm_eq_abs]
   exact hd
@@ -331,20 +288,16 @@ private theorem hyperbolicFormula_eq_self {x y : ℂ} (hx : ‖x‖ = 1) (hy : �
     {t : ℝ} (ht : 0 < t) {w : ℂ} (hw : w = x ∨ w = y) :
     (x - t * y) / (t * x - y) * ((w - ((t : ℂ) - 1) / conj ((t : ℂ) * x - y)) /
       (1 - conj (((t : ℂ) - 1) / conj ((t : ℂ) * x - y)) * w)) = w := by
-  have hd₁0 : (t : ℂ) * x - y ≠ 0 := norm_pos_iff.1 <|
-    (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_mul_sub hx hy hxy ht)
-  have hd₂0 : (t : ℂ) * y - x ≠ 0 := norm_pos_iff.1 <|
-    (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_mul_sub hy hx hxy.symm ht)
+  have hd₁0 := ofReal_mul_sub_ne_zero hx hy hxy ht
+  have hd₂0 := ofReal_mul_sub_ne_zero hy hx hxy.symm ht
   have hd₁0' : x * t - y ≠ 0 := by rwa [mul_comm]
   have hx0 : x ≠ 0 := norm_ne_zero_iff.1 (hx ▸ one_ne_zero)
   have hy0 : y ≠ 0 := norm_ne_zero_iff.1 (hy ▸ one_ne_zero)
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
   have hxy' : x - y ≠ 0 := sub_ne_zero.2 hxy
   -- On the unit circle `conj w = w⁻¹`, and the identities are rational.
-  have hcx : conj x = x⁻¹ := by
-    rw [inv_def, normSq_eq_norm_sq, hx, one_pow, inv_one, ofReal_one, mul_one]
-  have hcy : conj y = y⁻¹ := by
-    rw [inv_def, normSq_eq_norm_sq, hy, one_pow, inv_one, ofReal_one, mul_one]
+  have hcx : conj x = x⁻¹ := (inv_eq_conj hx).symm
+  have hcy : conj y = y⁻¹ := (inv_eq_conj hy).symm
   have hca : conj (((t : ℂ) - 1) / conj ((t : ℂ) * x - y)) = ((t : ℂ) - 1) / ((t : ℂ) * x - y) :=
     by rw [map_div₀, Complex.conj_conj, map_sub, conj_ofReal, map_one]
   have hcd : conj ((t : ℂ) * x - y) = (t : ℂ) * x⁻¹ - y⁻¹ := by
@@ -381,8 +334,8 @@ private theorem infinite_fixingSubgroup_unitDiscAut_pair_of_ne {ζ₁ ζ₂ : Ci
     have ha := congrArg (fun p : Circle × Complex.UnitDisc ↦ ((p.snd : ℂ)))
       (unitDiscAutEquivProd.symm.injective (congrArg Subtype.val hst))
     simp only [a, Complex.UnitDisc.coe_mk] at ha
-    have hd (r : Ioi (0 : ℝ)) : ((r : ℝ) : ℂ) * ζ₁ - ζ₂ ≠ 0 := norm_pos_iff.1 <|
-      (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_mul_sub ζ₁.norm_coe ζ₂.norm_coe hne r.property)
+    have hd (r : Ioi (0 : ℝ)) : ((r : ℝ) : ℂ) * ζ₁ - ζ₂ ≠ 0 :=
+      ofReal_mul_sub_ne_zero ζ₁.norm_coe ζ₂.norm_coe hne r.property
     have hc := congrArg conj ha
     simp only [map_div₀, Complex.conj_conj, map_sub, conj_ofReal, map_one] at hc
     rw [div_eq_div_iff (hd s) (hd t)] at hc
