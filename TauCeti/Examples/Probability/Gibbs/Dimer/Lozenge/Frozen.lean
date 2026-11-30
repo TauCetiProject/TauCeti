@@ -28,7 +28,8 @@ lozenge, and `M_ε` for the row tiling of `ε : ℤ → Bool`.
 * The three frozen tilings are fixed by every translation, and their point masses are invariant
   lozenge Gibbs measures, since their completion sets are singletons (`vadd_frozen`,
   `dirac_frozen_mem_lozengeGibbsInvariant`); so is the average `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3`
-  (`frozenAverage_mem_lozengeGibbsInvariant`).
+  (`frozenAverage_mem_lozengeGibbsInvariant`), which is not ergodic: the invariant event `{M₁}`
+  has mass `1/3` (`not_ergodicVAdd_frozenAverage`).
 -/
 
 public section
@@ -171,5 +172,32 @@ theorem frozenAverage_mem_lozengeGibbsInvariant : frozenAverage ∈ lozengeGibbs
     exact ⟨⟨isFrozenTiling_frozen 0, isFrozenTiling_frozen 1⟩, isFrozenTiling_frozen 2⟩
   · unfold frozenAverage
     infer_instance
+
+theorem frozen_injective : Function.Injective frozen := fun k j h => by
+  simpa [frozen] using congrFun h ⟨0, k⟩
+
+/-- `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` is not ergodic: the invariant event `{M₁}` has mass `1/3`. -/
+theorem not_ergodicVAdd_frozenAverage :
+    ¬ ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) frozenAverage := by
+  intro h
+  have hpre : ∀ w : ℤ × ℤ,
+      (w +ᵥ ·) ⁻¹' ({frozen 0} : Set (TriEdge → Bool)) = {frozen 0} := fun w => by
+    ext ω
+    simp only [mem_preimage, mem_singleton_iff]
+    constructor
+    · intro hω
+      simpa [vadd_frozen] using congrArg (-w +ᵥ ·) hω
+    · rintro rfl
+      exact vadd_frozen w 0
+  have hc := aeconst_of_forall_preimage_vadd_ae_eq (μ := frozenAverage) (ℤ × ℤ)
+    (measurableSet_singleton (frozen 0)).nullMeasurableSet fun w => by rw [hpre w]
+  have h01 : frozen 0 ≠ frozen 1 := frozen_injective.ne (by decide)
+  rcases Filter.eventuallyEmptyOrUniv_iff.1 hc with h1 | h1
+  · have := measure_mono_null (show ({frozen 1} : Set (TriEdge → Bool)) ⊆
+      {x | ¬ x ∈ ({frozen 0} : Set (TriEdge → Bool))} by simpa using h01.symm) (ae_iff.1 h1)
+    simp [frozenAverage] at this
+  · have := ae_iff.1 h1
+    simp only [mem_singleton_iff, not_not, ofPred_eq_eq_singleton] at this
+    simp [frozenAverage] at this
 
 end TauCeti.Examples.LozengeFrozen
