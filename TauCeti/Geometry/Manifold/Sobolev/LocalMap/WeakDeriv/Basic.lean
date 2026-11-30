@@ -307,10 +307,10 @@ theorem HasWeakMFDerivOnGroupoid.congr_deriv_of_isNullSet [IsManifold J 1 X]
   exact chartTangentHom_congr
     (not_not.1 fun hne ↦ hz (interior_subset hzV).1 ⟨(interior_subset hzV).2.1, hne⟩)
 
-/-- A subset `A` of an open set `s` on which `u` is continuous is chart-null as soon as, in every pair
-of preferred charts, almost every point of the interior of the chart overlap is sent outside `A` by
-the inverse source chart. The boundary of the overlap is null, and countably many target charts
-cover its interior. -/
+/-- A subset `A` of an open set `s` on which `u` is continuous is chart-null as soon as, in every
+pair of preferred charts, almost every point of the interior of the chart overlap is sent outside
+`A` by the inverse source chart. The boundary of the overlap is null, and countably many target
+charts cover its interior. -/
 theorem isNullSet_of_forall_ae_extChartAt_symm_notMem {A : Set X}
     (hAs : A ⊆ s) (hs : IsOpen s) (hu : ContinuousOn u s)
     (hA : ∀ (a : X) (b : M), ∀ᵐ z ∂volume.restrict (interior ((extChartAt J a).target ∩
@@ -354,7 +354,8 @@ theorem HasWeakMFDerivOnGroupoid.isNullSet_ne [IsManifold J 1 X] [HasGroupoid X 
     [IsManifold I ∞ M] (hs : IsOpen s) (h₁ : HasWeakMFDerivOnGroupoid G J I u du s)
     (h₂ : HasWeakMFDerivOnGroupoid G J I u du' s) : IsNullSet J {x ∈ s | du x ≠ du' x} := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (fun _ hx ↦ hx.1) hs h₁.1 fun a b ↦ ?_
+  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H := H) (fun _ hx ↦ hx.1) hs h₁.1
+    fun a b ↦ ?_
   have ha := StructureGroupoid.chart_mem_maximalAtlas G a
   have hb : chartAt H b ∈ IsManifold.maximalAtlas I ∞ M := IsManifold.chart_mem_maximalAtlas b
   have heq := (h₁.hasWeakFDerivOn_chart ha hb).ae_eq (h₂.hasWeakFDerivOn_chart ha hb)
