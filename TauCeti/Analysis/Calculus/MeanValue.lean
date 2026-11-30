@@ -1154,3 +1154,22 @@ theorem norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow {f f' : ℝ → E} {a
 end PolynomialMajorant
 
 end TauCeti
+
+namespace Convex
+
+/-- A derivative bound on a convex subset of a product bounds an increment by the sum of the
+two coordinate distances. -/
+theorem norm_image_sub_le_of_norm_fderivWithin_le_prod
+    {U S V : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {D : Set (U × S)} (hD : Convex ℝ D) {r : U × S → V}
+    (hr : DifferentiableOn ℝ r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin ℝ r D z‖ ≤ δ)
+    {x y : U × S} (hx : x ∈ D) (hy : y ∈ D) :
+    ‖r x - r y‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖) := by
+  have hδ := (norm_nonneg _).trans (hderiv x hx)
+  refine (hD.norm_image_sub_le_of_norm_fderivWithin_le hr hderiv hy hx).trans
+    (mul_le_mul_of_nonneg_left ?_ hδ)
+  rw [Prod.norm_def]
+  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
+
+end Convex
