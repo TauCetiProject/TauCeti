@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import TauCeti.Dynamics.Ergodic.Action.Map
-import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Weak compactness of lozenge Gibbs measures
@@ -116,9 +114,7 @@ theorem setOf_mem_lozengeGibbsInvariant_eq_image :
   rw [mem_lozengeGibbsInvariant_iff, isLozengeGibbs_iff_isDimerGibbs,
     lozengeConfigEquiv.map_map_symm,
     mem_dimerGibbsInvariant_iff, mem_invariantMeasuresOfMeasureUnivEq_iff,
-    vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative,
-    ← lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
-      fun g ω => lozengeConfigEquiv_vadd g.toAdd ω, lozengeConfigEquiv.map_map_symm]
+    ← smulInvariantMeasure_map_lozengeConfigEquiv_iff, lozengeConfigEquiv.map_map_symm]
   simp only [measure_univ, and_true]
   exact and_comm
 
