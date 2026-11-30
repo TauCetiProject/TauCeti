@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Positive currents of bidimension `(1,1)` and their weak limits
@@ -118,33 +119,39 @@ def IsPositiveCurrent (T : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ) : P
 
 variable {T S : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ}
 
+/-- A current is positive if and only if it is nonnegative on every test two-form that is
+nonnegative on complex lines. -/
+theorem isPositiveCurrent_iff : IsPositiveCurrent J T ↔
+    ∀ ζ : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ), (∀ x ∈ Ω, ∀ v, 0 ≤ ζ x ![v, J x v]) → 0 ≤ T ζ :=
+  Iff.rfl
+
 /-- A positive current is nonnegative on every test two-form that is nonnegative on complex
 lines. -/
 theorem IsPositiveCurrent.apply_nonneg (hT : IsPositiveCurrent J T)
     {ζ : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ)} (hζ : ∀ x ∈ Ω, ∀ v, 0 ≤ ζ x ![v, J x v]) : 0 ≤ T ζ :=
-  hT ζ hζ
+  isPositiveCurrent_iff.1 hT ζ hζ
 
 /-- The zero current is positive. -/
 theorem isPositiveCurrent_zero :
     IsPositiveCurrent J (0 : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ) :=
-  fun _ _ ↦ le_rfl
+  isPositiveCurrent_iff.2 fun _ _ ↦ le_rfl
 
 /-- A sum of positive currents is positive. -/
 theorem IsPositiveCurrent.add (hT : IsPositiveCurrent J T) (hS : IsPositiveCurrent J S) :
     IsPositiveCurrent J (T + S) :=
-  fun ζ hζ ↦ add_nonneg (hT ζ hζ) (hS ζ hζ)
+  isPositiveCurrent_iff.2 fun _ hζ ↦ add_nonneg (hT.apply_nonneg hζ) (hS.apply_nonneg hζ)
 
 /-- A nonnegative multiple of a positive current is positive. -/
 theorem IsPositiveCurrent.smul (hT : IsPositiveCurrent J T) {c : ℝ} (hc : 0 ≤ c) :
     IsPositiveCurrent J (c • T) :=
-  fun ζ hζ ↦ mul_nonneg hc (hT ζ hζ)
+  isPositiveCurrent_iff.2 fun _ hζ ↦ mul_nonneg hc (hT.apply_nonneg hζ)
 
 variable (J) in
 /-- **Positivity is a closed condition** for pointwise convergence on test forms, the weak
 topology of currents. -/
 theorem isClosed_setOf_isPositiveCurrent :
     IsClosed {T : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ | IsPositiveCurrent J T} := by
-  simp only [IsPositiveCurrent, ofPred_forall]
+  simp only [isPositiveCurrent_iff, ofPred_forall]
   exact isClosed_iInter fun ζ ↦ isClosed_iInter fun _ ↦
     isClosed_le continuous_const (continuous_apply ζ)
 
@@ -189,9 +196,9 @@ theorem IsPositiveCurrent.localMass_le (hT : IsPositiveCurrent J T) {U : Set E}
         _ ≤ K / c₀ * θ x ![v, J x v] := mul_le_mul_of_nonneg_left (hθU x hxU v) hKc
     · rw [image_eq_zero_of_notMem_tsupport hxφ]
       simpa using mul_nonneg hKc (hθ x hx v)
-  have h₁ := hT ((K / c₀) • θ - φ) fun x hx v ↦ by
+  have h₁ := hT.apply_nonneg (ζ := (K / c₀) • θ - φ) fun x hx v ↦ by
     simpa using sub_nonneg.2 (le_of_abs_le (hline x hx v))
-  have h₂ := hT ((K / c₀) • θ + φ) fun x hx v ↦ by
+  have h₂ := hT.apply_nonneg (ζ := (K / c₀) • θ + φ) fun x hx v ↦ by
     have h := (abs_le.1 (hline x hx v)).1
     simp only [add_apply, smul_apply, ContinuousAlternatingMap.add_apply,
       ContinuousAlternatingMap.smul_apply, smul_eq_mul]
@@ -278,8 +285,6 @@ theorem ofReal_neg_formCurrent_apply_le {Θ : E → E [⋀^Fin 2]→L[ℝ] ℝ}
   have hvol : b.toBasis.addHaar = volume := b.addHaar_eq_volume
   rw [o.formCurrent_apply Ω b.toBasis hb hΘ ζ, hvol]
   set f : E → ℝ := fun x ↦ (Θ x).wedge (ζ x) b.toBasis
-  have hf : Integrable f := by
-    simpa [f] using ζ.integrable_bilin (ContinuousAlternatingMap.wedgeApplyCLM ⇑b.toBasis) hΘ
   set d : E → ℝ := fun x ↦ infDist (o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (Θ x)))
     ((J x).complexLineCone : Set (⋀[ℝ]^2 E))
   -- Pointwise, `-f ≤ M d` on the support `K` of `ζ`, and `f = 0` off it.
@@ -295,9 +300,8 @@ theorem ofReal_neg_formCurrent_apply_le {Θ : E → E [⋀^Fin 2]→L[ℝ] ℝ}
         ((alternatingFormEquiv E 2).symm (Θ x))) (s := ((J x).complexLineCone : Set (⋀[ℝ]^2 E))))]
     · simp [indicator_of_notMem hx, f, image_eq_zero_of_notMem_tsupport hx]
   calc ENNReal.ofReal (-∫ x, f x) ≤ ∫⁻ x, ENNReal.ofReal (-f x) := by
-        refine ENNReal.ofReal_le_of_le_toReal ?_
-        rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hf]
-        linarith [ENNReal.toReal_nonneg (a := ∫⁻ x, ENNReal.ofReal (f x))]
+        simpa [integral_neg] using
+          TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal (f := fun x ↦ -f x)
     _ ≤ ∫⁻ x, K.indicator (fun x ↦ ENNReal.ofReal M * ENNReal.ofReal (d x)) x := lintegral_mono hpt
     _ = ENNReal.ofReal M * ∫⁻ x in K, ENNReal.ofReal (d x) := by
         rw [lintegral_indicator (ζ.hasCompactSupport.isCompact.isClosed.measurableSet),
@@ -319,7 +323,7 @@ theorem isPositiveCurrent_of_mapClusterPt_formCurrent {ι : Type*} {l : Filter �
     (hT : MapClusterPt T l fun i ↦
       ⇑(o.formCurrent (j := 2) (l := 2) Ω (Θ i) : 𝓓^{n}(Ω, E [⋀^Fin 2]→L[ℝ] ℝ) →L[ℝ] ℝ)) :
     IsPositiveCurrent J T := by
-  intro ζ hζ
+  refine isPositiveCurrent_iff.2 fun ζ hζ ↦ ?_
   -- The two-vectors representing `ζ` are bounded by some `M`.
   have hξ := LinearMap.continuous_of_finiteDimensional
     (alternatingFormEquiv E 2).symm.toLinearMap |>.comp ζ.continuous
