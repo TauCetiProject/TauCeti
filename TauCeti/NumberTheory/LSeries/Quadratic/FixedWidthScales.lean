@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Data.Nat.PrimeFin
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
@@ -36,14 +37,6 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- Any fixed multiple of `(log Y)^2` is eventually at most `Y ^ s` for `s > 0`. -/
-private theorem eventually_mul_log_sq_le_rpow {s : ℝ} (hs : 0 < s) (c : ℝ) :
-    ∀ᶠ Y : ℝ in atTop, c * log Y ^ 2 ≤ Y ^ s := by
-  filter_upwards [eventually_ge_atTop (0 : ℝ),
-    ((isLittleO_log_rpow_rpow_atTop 2 hs).const_mul_left c).eventuallyLE] with Y hY h
-  rw [Real.norm_of_nonneg (rpow_nonneg hY _), rpow_two] at h
-  exact (Real.le_norm_self _).trans h
-
 /-- For all sufficiently large `Y`, the two lower bounds in the fixed-width search give
 `C * log Y * (log m + log Y) ≤ log U`, uniformly in the progression modulus `m` and the
 prime-search endpoint `U`. -/
@@ -54,7 +47,7 @@ theorem eventually_mul_log_mul_log_add_log_le_log_of_fixedWidth {ε : ℝ} (hε 
   let D := max C 0
   have hD : 0 ≤ D := le_max_right _ _
   filter_upwards [tendsto_log_atTop.eventually_ge_atTop (8 * D),
-    eventually_mul_log_sq_le_rpow (by positivity : 0 < ε / 6) (2 * D)] with Y hlog hpow
+    eventually_const_mul_log_pow_le_rpow (by positivity : 0 < ε / 6) 2 (2 * D)] with Y hlog hpow
   intro m U hm hU
   have hy₀ : 0 ≤ log Y := (mul_nonneg (by norm_num) hD).trans hlog
   have h₁ : 2 * D * log Y * log m ≤ log U := calc
@@ -77,7 +70,7 @@ theorem eventually_log_mul_le_rpow_of_fixedWidth {ε b : ℝ} (hb : ε / 5 < b) 
     ∀ᶠ Y : ℝ in atTop, ∀ {U F : ℝ}, log U ≤ Y ^ (ε / 5) * log Y ^ 2 →
       0 ≤ F → F ≤ √U → log (F * U) ≤ Y ^ b := by
   filter_upwards [eventually_gt_atTop (0 : ℝ),
-    eventually_mul_log_sq_le_rpow (sub_pos.mpr hb) (3 / 2)] with Y hY hpow
+    eventually_const_mul_log_pow_le_rpow (sub_pos.mpr hb) 2 (3 / 2)] with Y hY hpow
   intro U F hU hF hFU
   rcases hF.eq_or_lt with rfl | hF
   · simpa using rpow_nonneg hY.le b

@@ -32,7 +32,8 @@ On a seminormed group, as `‖s‖ → ∞`:
   `0 < c`, so a polynomial weight turns `O(exp (-c ‖s‖))` decay into `O(exp (-a ‖s‖))` decay for
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
-  (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
+  (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`, and likewise
+  `K * (log x) ^ n ≤ x ^ b` for every natural `n` when `0 < b`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
   whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`.
 
@@ -297,6 +298,15 @@ theorem eventually_const_mul_rpow_le_rpow {a b : ℝ} (hab : a < b) (K : ℝ) :
   calc K * x ^ a ≤ x ^ (b - a) * x ^ a :=
         mul_le_mul_of_nonneg_right hx (Real.rpow_nonneg hx0.le _)
     _ = x ^ b := by rw [← Real.rpow_add hx0, sub_add_cancel]
+
+/-- For `0 < s`, any natural `n` and any constant `c`, eventually `c * (log x) ^ n ≤ x ^ s` as
+`x → ∞`. -/
+theorem eventually_const_mul_log_pow_le_rpow {s : ℝ} (hs : 0 < s) (n : ℕ) (c : ℝ) :
+    ∀ᶠ x : ℝ in atTop, c * log x ^ n ≤ x ^ s := by
+  filter_upwards [eventually_ge_atTop (0 : ℝ),
+    ((isLittleO_log_rpow_rpow_atTop n hs).const_mul_left c).eventuallyLE] with x hx h
+  rw [Real.norm_of_nonneg (rpow_nonneg hx _), rpow_natCast] at h
+  exact (Real.le_norm_self _).trans h
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
