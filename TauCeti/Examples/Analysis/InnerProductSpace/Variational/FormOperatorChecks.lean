@@ -37,21 +37,19 @@ private theorem formOperator_eq_of_mul {B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ} (hB
     (hBQ : ∀ u v, B u v = q • ContinuousLinearMap.mul ℝ ℝ u v + c * ⟪u, v⟫_ℝ) :
     hB.formOperator (ContinuousLinearMap.id ℝ ℝ) c =
       (q • (LinearMap.id : ℝ →ₗ[ℝ] ℝ)).toPMap ⊤ := by
-  apply eq_of_eq_graph
-  ext x
-  rw [hB.mem_graph_formOperator_iff (Q := q • ContinuousLinearMap.mul ℝ ℝ) denseRange_id
-    (fun u v ↦ by simpa using hBQ u v)]
+  refine (hB.eq_formOperator_of_mem_graph_iff (Q := q • ContinuousLinearMap.mul ℝ ℝ)
+    denseRange_id (fun u v ↦ by simpa using hBQ u v) fun x ↦ ?_).symm
   simp only [ContinuousLinearMap.id_apply, exists_eq_left]
   simp only [_root_.smul_apply, ContinuousLinearMap.mul_apply', smul_eq_mul, RCLike.inner_apply,
     conj_trivial, mem_graph_iff, LinearMap.toPMap_domain, LinearMap.toPMap_apply,
     LinearMap.smul_apply, LinearMap.id_coe, id_eq, Subtype.exists, Submodule.mem_top,
     exists_const, exists_eq_left]
   constructor
-  · intro h
-    simpa using h 1
   · intro h v
     rw [← h]
     ring
+  · intro h
+    simpa using h 1
 
 /-- On the real line, the solution operator of a coercive multiplication form divides by its
 coefficient. -/
