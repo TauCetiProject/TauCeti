@@ -162,12 +162,12 @@ theorem mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient {P B : Type*} 
     (Algebra.IsAlgebraic.isAlgebraic _) hq'
 
 /-- **Primes over a minimal prime are minimal.** Along an integral algebra `R → S`, a prime `Q` of
-`S` lying over a prime `P` minimal over an ideal `I` of `R` is minimal over `I S`: a prime between
-`I S` and `Q` contracts to a prime between `I` and `P`, hence to `P`, and `Q` is minimal over `P S`
-by incomparability. -/
+`S` lying over a prime `P` minimal over an ideal `I` of `R` is minimal over `I S`. -/
 theorem mem_minimalPrimes_map_of_liesOver {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.IsIntegral R S] {I P : Ideal R} (hP : P ∈ I.minimalPrimes) (Q : Ideal S) [Q.IsPrime]
     [Q.LiesOver P] : Q ∈ (I.map (algebraMap R S)).minimalPrimes := by
+  -- A prime between `I S` and `Q` contracts to a prime between `I` and `P`, hence to `P`, and `Q`
+  -- is minimal over `P S` by incomparability.
   obtain rfl := Q.over_def P
   refine ⟨⟨‹_›, map_le_of_le_comap hP.1.2⟩, fun Q' hQ' hQ'Q ↦ ?_⟩
   have : Q'.IsPrime := hQ'.1

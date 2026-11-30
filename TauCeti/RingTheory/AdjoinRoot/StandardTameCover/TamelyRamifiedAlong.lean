@@ -34,8 +34,9 @@ trivial, in particular separable.
 
 * `TauCeti.standardTameCover_ramificationIdx_eq`: a prime of `C` minimal over `fC` has
   ramification index `e` over `A`.
-* `TauCeti.standardTameCover_surjective_algebraMap_residueField`: at a prime of `C` containing
-  `f`, the residue field extension is trivial.
+* `TauCeti.standardTameCover_algebraMap_residueField_surjective` and
+  `TauCeti.standardTameCover_isSeparable_residueField`: at a prime of `C` containing `f`, the
+  residue field extension is trivial, in particular separable.
 * `TauCeti.standardTameCover_isTamelyRamifiedAlong_iff` and
   `TauCeti.standardTameCover_isTamelyRamifiedAlong`: `C` is tamely ramified along `f` iff `e` is
   invertible at the primes minimal over `f`, in particular when `e` is invertible in `A`.
@@ -57,8 +58,8 @@ variable {A : Type*} [CommRing A] {f : A} {e : ℕ}
 
 /-- **The residue fields of a standard cover over its divisor.** At a prime `Q` of
 `A[x]/(x^e − f)` containing `f`, for `e ≠ 0`, the residue field extension `κ(Q) / κ(Q ∩ A)` is
-trivial: every element of the cover is congruent modulo the root `x ∈ Q` to an element of `A`. -/
-theorem standardTameCover_surjective_algebraMap_residueField (he : e ≠ 0)
+trivial. -/
+theorem standardTameCover_algebraMap_residueField_surjective (he : e ≠ 0)
     (Q : Ideal (standardTameCover A f e)) [Q.IsPrime]
     (hfQ : algebraMap A (standardTameCover A f e) f ∈ Q)
     [Algebra (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q)]
@@ -67,7 +68,7 @@ theorem standardTameCover_surjective_algebraMap_residueField (he : e ≠ 0)
   have hxQ : AdjoinRoot.root (X ^ e - C f) ∈ Q := by
     refine Ideal.IsPrime.mem_of_pow_mem ‹_› e ?_
     rwa [AdjoinRoot.root_X_pow_sub_C_pow, ← AdjoinRoot.algebraMap_eq]
-  -- Modulo `x`, every element of the cover comes from `A`.
+  -- Every element of the cover is congruent modulo the root `x ∈ Q` to an element of `A`.
   have hA (c : standardTameCover A f e) :
       ∃ a : A, algebraMap _ Q.ResidueField c = algebraMap A Q.ResidueField a := by
     let φ := standardTameCoverQuotientSpanRootAlgEquiv f he
@@ -91,6 +92,18 @@ theorem standardTameCover_surjective_algebraMap_residueField (he : e ≠ 0)
   rw [map_div₀, Ideal.algebraMap_quotient_residueField_mk,
     Ideal.algebraMap_quotient_residueField_mk, ha, hb, ← IsScalarTower.algebraMap_apply,
     ← IsScalarTower.algebraMap_apply]
+
+/-- At a prime `Q` of `A[x]/(x^e − f)` containing `f`, for `e ≠ 0`, the residue field extension
+`κ(Q) / κ(Q ∩ A)` is separable. -/
+theorem standardTameCover_isSeparable_residueField (he : e ≠ 0)
+    (Q : Ideal (standardTameCover A f e)) [Q.IsPrime]
+    (hfQ : algebraMap A (standardTameCover A f e) f ∈ Q)
+    [Algebra (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q)]
+    [IsScalarTower A (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q)] :
+    Algebra.IsSeparable (Q.under A).ResidueField Q.ResidueField := by
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := standardTameCover_algebraMap_residueField_surjective he Q hfQ z
+  exact isSeparable_algebraMap y
 
 /-- **The ramification index of a standard cover along its divisor.** Let `A` be Noetherian, `f` a
 nonzerodivisor with `A ⧸ (f)` reduced and `e ≠ 0`. Every prime of `A[x]/(x^e − f)` minimal over
@@ -123,12 +136,17 @@ theorem standardTameCover_ramificationIdx_eq [IsNoetherianRing A] (hf : f ∈ no
     Ideal.under_mem_minimalPrimes_of_mem_minimalPrimes_map
       (by rwa [Ideal.map_span, Set.image_singleton])
   have hAP := maximalIdeal_eq_span_algebraMap_of_mem_minimalPrimes AP hP
+  -- Hence `P C_Q = f C_Q`.
+  have hPCQ : P.map (algebraMap A CQ) = Ideal.span {algebraMap A CQ f} := by
+    rw [IsScalarTower.algebraMap_eq A AP CQ, ← Ideal.map_map,
+      Localization.AtPrime.map_eq_maximalIdeal, hAP, Ideal.map_span, Set.image_singleton,
+      RingHom.comp_apply]
+  -- In `C_Q`, `f = x ^ e`.
+  have hfx : algebraMap A CQ f = algebraMap _ CQ x ^ e := by
+    rw [IsScalarTower.algebraMap_apply A (standardTameCover A f e) CQ, AdjoinRoot.algebraMap_eq,
+      ← AdjoinRoot.root_X_pow_sub_C_pow e f, map_pow]
   refine Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow P Q e ?_
-  rw [IsScalarTower.algebraMap_eq A AP CQ, ← Ideal.map_map,
-    Localization.AtPrime.map_eq_maximalIdeal, hAP, Ideal.map_span, Set.image_singleton,
-    ← IsScalarTower.algebraMap_apply,
-    IsScalarTower.algebraMap_apply A (standardTameCover A f e) CQ, AdjoinRoot.algebraMap_eq,
-    ← AdjoinRoot.root_X_pow_sub_C_pow e f, map_pow, hirr.maximalIdeal_eq, Ideal.span_singleton_pow]
+  rw [hPCQ, hfx, hirr.maximalIdeal_eq, Ideal.span_singleton_pow]
 
 /-- For `e ≠ 0`, every prime of `A` minimal over `f` lies under a prime of `A[x]/(x^e − f)`
 minimal over `f`. -/
@@ -162,11 +180,9 @@ theorem standardTameCover_isTamelyRamifiedAlong_iff [IsNoetherianRing A]
     simpa only [standardTameCover_ramificationIdx_eq hf he Q hQ] using
       h.isUnit_ramificationIdx Q hQ hP
   · let := Localization.AtPrime.algebraOfLiesOver (Q.under A) Q
-    have hsurj := standardTameCover_surjective_algebraMap_residueField he Q
-      (hQ.1.2 (Ideal.mem_span_singleton_self _))
-    refine ⟨⟨fun z ↦ ?_⟩, by rw [standardTameCover_ramificationIdx_eq hf he Q hQ]; exact h _ hP⟩
-    obtain ⟨y, rfl⟩ := hsurj z
-    exact isSeparable_algebraMap y
+    exact ⟨standardTameCover_isSeparable_residueField he Q
+      (hQ.1.2 (Ideal.mem_span_singleton_self _)),
+      by rw [standardTameCover_ramificationIdx_eq hf he Q hQ]; exact h _ hP⟩
 
 /-- **Standard covers are tamely ramified along their divisor.** If `A` is Noetherian, `f` is a
 nonzerodivisor with `A ⧸ (f)` reduced and `e` is invertible in `A`, the standard cover
@@ -197,10 +213,7 @@ theorem standardTameCover_isUnramifiedAlong_iff [IsNoetherianRing A]
     obtain ⟨Q, _, hQ, rfl⟩ := exists_mem_minimalPrimes_under_eq he hP
     rw [← standardTameCover_ramificationIdx_eq hf he Q hQ, h.ramificationIdx_eq_one Q hQ hP]
   · let := Localization.AtPrime.algebraOfLiesOver (Q.under A) Q
-    have hsurj := standardTameCover_surjective_algebraMap_residueField he Q
-      (hQ.1.2 (Ideal.mem_span_singleton_self _))
-    refine ⟨(standardTameCover_ramificationIdx_eq hf he Q hQ).trans he1, ⟨fun z ↦ ?_⟩⟩
-    obtain ⟨y, rfl⟩ := hsurj z
-    exact isSeparable_algebraMap y
+    exact ⟨(standardTameCover_ramificationIdx_eq hf he Q hQ).trans he1,
+      standardTameCover_isSeparable_residueField he Q (hQ.1.2 (Ideal.mem_span_singleton_self _))⟩
 
 end TauCeti

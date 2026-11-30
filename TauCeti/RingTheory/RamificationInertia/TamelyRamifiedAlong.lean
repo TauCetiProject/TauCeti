@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.RingTheory.RamificationInertia.Unramified
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Algebras unramified or tamely ramified along a principal divisor
@@ -91,14 +92,6 @@ theorem isTamelyRamifiedAlong_def :
             IsUnit ((Q.ramificationIdx R : ℕ) : (Q.under R).ResidueField) :=
   Iff.rfl
 
-/-- Any algebra structure between the localizations compatible with that of `R` is the one given by
-`Localization.AtPrime.algebraOfLiesOver`, used in the definitions. -/
-private theorem algebra_eq_algebraOfLiesOver (Q : Ideal S) [Q.IsPrime]
-    [alg : Algebra (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)]
-    [IsScalarTower R (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)] :
-    Localization.AtPrime.algebraOfLiesOver (Q.under R) Q = alg :=
-  Algebra.algebra_ext _ _ <| RingHom.ext_iff.mp (Localization.AtPrime.algebraMap_eq _ Q).symm
-
 section Elim
 
 variable (Q : Ideal S) [Q.IsPrime] (hQ : Q ∈ (Ideal.span {algebraMap R S a}).minimalPrimes)
@@ -116,7 +109,7 @@ theorem IsUnramifiedAlong.isSeparable (h : IsUnramifiedAlong R S a)
     [Algebra (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)]
     [IsScalarTower R (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)] :
     Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField :=
-  algebra_eq_algebraOfLiesOver (R := R) Q ▸ (h Q hQ hP).2
+  Localization.AtPrime.algebraOfLiesOver_eq (Q.under R) Q ▸ (h Q hQ hP).2
 
 /-- Along a tamely ramified divisor, the relevant primes have separable residue field extensions,
 for any algebra structure between the localizations compatible with that of `R`. -/
@@ -124,7 +117,7 @@ theorem IsTamelyRamifiedAlong.isSeparable (h : IsTamelyRamifiedAlong R S a)
     [Algebra (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)]
     [IsScalarTower R (Localization.AtPrime (Q.under R)) (Localization.AtPrime Q)] :
     Algebra.IsSeparable (Q.under R).ResidueField Q.ResidueField :=
-  algebra_eq_algebraOfLiesOver (R := R) Q ▸ (h Q hQ hP).1
+  Localization.AtPrime.algebraOfLiesOver_eq (Q.under R) Q ▸ (h Q hQ hP).1
 
 /-- Along a tamely ramified divisor, the relevant primes have ramification indices invertible in
 the residue field below. -/
