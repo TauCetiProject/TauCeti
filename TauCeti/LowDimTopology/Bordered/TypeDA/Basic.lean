@@ -97,6 +97,7 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 * `TauCeti.TypeDAStructure`: a type `DA` bimodule, given by its generators, their idempotents and
   its coefficient matrices.
 * `TauCeti.TypeDAStructure.boxModule`: the type `A` module `M ⊠ P`.
+* `TauCeti.TypeDAStructure.morphisms`: the morphisms of type `DA` bimodules.
 * `TauCeti.typeDABoxMap`: the matrix `F ⊠ N` of a family `F` of coefficient matrices, such as
   the coefficients of a bimodule or a morphism of bimodules, with a type `D` structure `N`.
 * `TauCeti.TypeDAStructure.boxCoeff` and `TauCeti.TypeDAStructure.boxTypeD`: the coefficient
@@ -188,6 +189,14 @@ theorem typeDABoxMap_apply {dA : A →ₗ[R] A} {T : Type*} {ιA : T → A} {X :
       ∑ᶠ k, PiTensorProduct.lift (coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
   (rfl)
 
+/-- Two evaluations of a family of multilinear maps on tuples of equal lengths with equal entries
+agree. -/
+theorem multilinearFamily_apply_congr {V : Type*} [AddCommGroup V] [Module R V]
+    (f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V) {m n : ℕ} (h : m = n)
+    {b : Fin m → A} {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : f m b = f n a := by
+  subst h
+  exact congrArg _ (funext hab)
+
 end Relations
 
 variable (dA : A →ₗ[R] A) (dB : B →ₗ[R] B) {S : Type*} (ιB : S → B) (Y : Type*) [Fintype Y]
@@ -263,10 +272,8 @@ private theorem boxAct_apply_of_ne_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n �
 
 /-- A coefficient matrix only depends on the length and the entries of its tuple of inputs. -/
 theorem coeff_congr {m n : ℕ} (h : m = n) {b : Fin m → A} {a : Fin n → A}
-    (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a := by
-  subst h
-  congr 1
-  exact funext hab
+    (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a :=
+  multilinearFamily_apply_congr P.coeff h hab
 
 /-- The composite terms of the `A∞` relations of `M ⊠ P`: the composites of the products with
 `δᵢ` and `δⱼ` give the composite terms of the type `DA` relation, the differential of `M` after
@@ -356,6 +363,44 @@ noncomputable def boxModule {dM : M →ₗ[R] M} (hM : IsUngradedDGRightModule d
 
 end BoxModule
 
+/-! ### Morphisms -/
+
+section Morphisms
+
+variable {Y' : Type*} [Fintype Y'] (P : TypeDAStructure dA dB ιB Y)
+  (P' : TypeDAStructure dA dB ιB Y')
+
+/-- The **morphisms** from `P` to `P'`: families `f` of coefficient matrices, multilinear in the
+inputs, describing maps `f¹_{n+1} : P ⊗ A^{⊗ n} → B ⊗ P'` by
+`f¹_{n+1}(y, a₁, …, aₙ) = ∑ y', f n a y y' ⊗ y'`, whose coefficients lie in the summands of the
+idempotents of their source and target generators. Their differential and action on box tensor
+products are in `TauCeti.LowDimTopology.Bordered.TypeDA.Hom`. -/
+def morphisms : Submodule R
+    ((n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)) where
+  carrier := {f | ∀ n a y y', ιB (P.idem y) * f n a y y' = f n a y y' ∧
+    f n a y y' * ιB (P'.idem y') = f n a y y'}
+  add_mem' {f g} hf hg n a y y' := by
+    simp [mul_add, add_mul, (hf n a y y').1, (hf n a y y').2, (hg n a y y').1, (hg n a y y').2]
+  zero_mem' := by simp
+  smul_mem' r f hf n a y y' := by
+    simp [(hf n a y y').1, (hf n a y y').2]
+
+variable {P P'}
+
+@[simp]
+theorem mem_morphisms_iff
+    {f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)} :
+    f ∈ morphisms P P' ↔ ∀ n a y y', ιB (P.idem y) * f n a y y' = f n a y y' ∧
+      f n a y y' * ιB (P'.idem y') = f n a y y' :=
+  Iff.rfl
+
+variable (P) in
+/-- The coefficients of a type `DA` bimodule are a morphism from it to itself. -/
+theorem coeff_mem_morphisms : P.coeff ∈ morphisms P P :=
+  fun n a y y' => ⟨P.idem_mul_coeff n a y y', P.coeff_mul_idem n a y y'⟩
+
+end Morphisms
+
 /-! ### The type `D` structure `P ⊠ N` -/
 
 section BoxTypeD
@@ -392,26 +437,43 @@ theorem boxCoeff_eq_sum {K : ℕ}
   by_contra hlt
   exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
 
-/-- A coefficient of `δ¹_{k+1}` evaluated on a tensor lies in the summand of the idempotent of its
+/-- A coefficient of a morphism evaluated on a tensor lies in the summand of the idempotent of its
 source on the left and of its target on the right. -/
-private theorem idem_mul_lift_coeff_mul_idem (k : ℕ) (t : PiTensorProduct R fun _ : Fin k => A)
-    (y y' : Y) :
-    ιB (P.idem y) * PiTensorProduct.lift (P.coeff k) t y y' =
-        PiTensorProduct.lift (P.coeff k) t y y' ∧
-      PiTensorProduct.lift (P.coeff k) t y y' * ιB (P.idem y') =
-        PiTensorProduct.lift (P.coeff k) t y y' := by
+private theorem idem_mul_lift_mul_idem {Y' : Type*} [Fintype Y']
+    {P' : TypeDAStructure dA dB ιB Y'}
+    {f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)}
+    (hf : f ∈ morphisms P P') (k : ℕ) (t : PiTensorProduct R fun _ : Fin k => A) (y : Y) (y' : Y') :
+    ιB (P.idem y) * PiTensorProduct.lift (f k) t y y' = PiTensorProduct.lift (f k) t y y' ∧
+      PiTensorProduct.lift (f k) t y y' * ιB (P'.idem y') = PiTensorProduct.lift (f k) t y y' := by
   induction t using PiTensorProduct.induction_on with
   | smul_tprod r a =>
     simp only [map_smul, PiTensorProduct.lift.tprod, Matrix.smul_apply, mul_smul_comm,
-      smul_mul_assoc, P.idem_mul_coeff, P.coeff_mul_idem, and_self]
+      smul_mul_assoc, (hf k a y y').1, (hf k a y y').2, and_self]
   | add t t' ht ht' =>
     simp only [map_add, Matrix.add_apply, mul_add, add_mul, ht.1, ht.2, ht'.1, ht'.2, and_self]
 
+variable {P} in
+/-- The coefficients of `f ⊠ N` lie in the summand of the idempotent of their source on the left. -/
+theorem idem_mul_typeDABoxMap {Y' : Type*} [Fintype Y'] {P' : TypeDAStructure dA dB ιB Y'}
+    {f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)}
+    (hf : f ∈ morphisms P P') (p : Y × X) (q : Y' × X) :
+    ιB (P.idem p.1) * typeDABoxMap f N p q = typeDABoxMap f N p q :=
+  mul_finsum_of_forall fun k => (idem_mul_lift_mul_idem P hf k _ p.1 q.1).1
+
+variable {P} in
+/-- The coefficients of `f ⊠ N` lie in the summand of the idempotent of their target on the
+right. -/
+theorem typeDABoxMap_mul_idem {Y' : Type*} [Fintype Y'] {P' : TypeDAStructure dA dB ιB Y'}
+    {f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)}
+    (hf : f ∈ morphisms P P') (p : Y × X) (q : Y' × X) :
+    typeDABoxMap f N p q * ιB (P'.idem q.1) = typeDABoxMap f N p q :=
+  finsum_mul_of_forall fun k => (idem_mul_lift_mul_idem P hf k _ p.1 q.1).2
+
 theorem idem_mul_boxCoeff (p q : Y × X) : ιB (P.idem p.1) * P.boxCoeff N p q = P.boxCoeff N p q :=
-  mul_finsum_of_forall fun k => (P.idem_mul_lift_coeff_mul_idem k _ p.1 q.1).1
+  idem_mul_typeDABoxMap N P.coeff_mem_morphisms p q
 
 theorem boxCoeff_mul_idem (p q : Y × X) : P.boxCoeff N p q * ιB (P.idem q.1) = P.boxCoeff N p q :=
-  finsum_mul_of_forall fun k => (P.idem_mul_lift_coeff_mul_idem k _ p.1 q.1).2
+  typeDABoxMap_mul_idem N P.coeff_mem_morphisms p q
 
 /-- **The coefficients of `P ⊠ N` for a differential bimodule.** If `δ¹_{k+1}` vanishes for
 `k ≥ 2`, the coefficient from `(y, x)` to `(y', z)` is the `(y, y')` entry of `δ₀` if `x = z`, plus
