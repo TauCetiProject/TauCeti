@@ -115,10 +115,15 @@ theorem affineEtaleSourceExtendPushforwardIso_inv_app_hom_app
   refine Iso.inv_ext (f := (sheafToPresheaf _ A ⋙
     (CategoryTheory.evaluation _ A).obj (op U.obj)).mapIso
       ((f.affineEtaleSourceExtendPushforwardIso A).app G)) ?_
-  have hY := ((sheafToPresheaf _ A ⋙ (CategoryTheory.evaluation _ A).obj (op U)).mapIso
-    ((eY).unitIso.app ((q).obj G))).inv_hom_id
-  have hX := ((sheafToPresheaf _ A ⋙ (CategoryTheory.evaluation _ A).obj
-    (op (f.affineEtaleSourceBaseChange.obj U))).mapIso ((eX).unitIso.app G)).hom_inv_id
+  -- The `hom` of this evaluated isomorphism is the section of the `hom` component.
+  dsimp only [Functor.mapIso_hom, Functor.comp_map, ObjectProperty.ι_map, evaluation_obj_map,
+    Iso.app_hom]
+  have hY : ((eY).unitIso.inv.app ((q).obj G)).hom.app (op U) ≫
+      ((eY).unitIso.hom.app ((q).obj G)).hom.app (op U) = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← ObjectProperty.FullSubcategory.comp_hom]
+  have hX : ((eX).unitIso.hom.app G).hom.app (op (f.affineEtaleSourceBaseChange.obj U)) ≫
+      ((eX).unitIso.inv.app G).hom.app (op (f.affineEtaleSourceBaseChange.obj U)) = 𝟙 _ := by
+    simp [← NatTrans.comp_app, ← ObjectProperty.FullSubcategory.comp_hom]
   have hm : ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.inv.app U).op ≫
       ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.hom.app U).op = 𝟙 _ := by
     simp [← Functor.map_comp, ← op_comp]
@@ -158,8 +163,13 @@ theorem affineEtaleSourceRestrictPullbackAdjunction_unit_app (F : Sheaf Y.smallE
           Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).unit.app ((eY).inverse.obj F)) ≫
           (f.affineEtaleSourceExtendPushforwardIso A).hom.app
             ((f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
-              X.affineEtaleSourceTopology).obj ((eY).inverse.obj F)) :=
-  (congrArg (· ≫ _) (Adjunction.comp_unit_app _ _ F)).trans (Category.assoc _ _ _)
+              X.affineEtaleSourceTopology).obj ((eY).inverse.obj F)) := by
+  simp only [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight_unit,
+    NatTrans.comp_app, Adjunction.comp_unit_app, Functor.whiskerLeft_app, Category.assoc,
+    Equivalence.toAdjunction_unit, Equivalence.symm_unit, Equivalence.symm_inverse,
+    Equivalence.symm_functor, Functor.comp_obj]
+  -- Both sides now agree up to reducible unfolding of their implicit intermediate objects.
+  with_reducible rfl
 
 omit [(f.smallEtalePushforward A).IsRightAdjoint] in
 /-- The counit of `affineEtaleSourceRestrictPullbackAdjunction` at an affine-source sheaf `G` is
@@ -174,9 +184,13 @@ theorem affineEtaleSourceRestrictPullbackAdjunction_counit_app
             ((f.affineEtaleSourceExtendPushforwardIso A).inv.app G) ≫
               (eY).unitInv.app ((q).obj G)) ≫
         (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A
-          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).counit.app G :=
-  (congrArg (_ ≫ ·) (Adjunction.comp_counit_app _ _ G)).trans
-    (Functor.map_comp_assoc _ _ _ _).symm
+          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).counit.app G := by
+  simp only [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight_counit,
+    NatTrans.comp_app, Adjunction.comp_counit_app, Functor.whiskerRight_app,
+    Functor.map_comp_assoc, Functor.comp_map, Equivalence.toAdjunction_counit,
+    Equivalence.symm_counit, Equivalence.symm_functor, Functor.comp_obj]
+  -- Both sides now agree up to reducible unfolding of their implicit intermediate objects.
+  with_reducible rfl
 
 /-- Small étale inverse image followed by restriction to affine sources is left adjoint to the
 dense-subsite extension followed by small étale direct image. -/
