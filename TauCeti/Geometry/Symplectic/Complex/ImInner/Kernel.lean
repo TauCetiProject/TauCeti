@@ -113,7 +113,8 @@ private theorem exists_continuous_inner_eq_of_isLagrangian (hB : Continuous B)
   -- `K y` takes values in the real orthogonal complement `i Λ y` of the Lagrangian `Λ y`.
   have hKmem (y : Y) (u : F) : ∃ w ∈ (B y).ker, K y u = Complex.I • w := by
     have hperp : K y u ∈ ((B y).ker)ᗮ := fun v hv ↦ by
-      rw [real_inner_comm, hKinner, show B y v = 0 from hv, inner_zero_right]
+      rw [real_inner_comm, hKinner, ← ContinuousLinearMap.coe_coe, LinearMap.mem_ker.1 hv,
+        inner_zero_right]
     rw [isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq.1 (hker y)] at hperp
     obtain ⟨w, hw, hwu⟩ := hperp
     exact ⟨w, hw, hwu.symm.trans (AlmostComplexStructure.ofComplexModule_apply w)⟩
