@@ -46,7 +46,8 @@ nonidentity elements: one homomorphism to a free group can keep any two nonident
 nontrivial, and the CSA property is witnessed by pairs of elements. Consequently a nonabelian
 fully residually free group is a domain in the sense of algebraic geometry over groups.
 Every power `ℤ^ι` of the infinite cyclic group, in particular the free abelian group `ℤⁿ`, is
-discriminated by `ℤ` through integer linear forms, hence fully residually free.
+discriminated by `ℤ`, since it is separated by its coordinate projections and `ℤ` is torsion-free
+abelian (`TauCeti.GroupAlgGeom.isDiscriminatedBy_pi`), hence fully residually free.
 Residual freeness passes to arbitrary products, so `FreeGroup (Fin 2) × Multiplicative ℤ` is
 residually free; like every product of a nonabelian group and a nontrivial group it is not
 commutative transitive, hence not fully residually free. Thus the two notions differ. For the
