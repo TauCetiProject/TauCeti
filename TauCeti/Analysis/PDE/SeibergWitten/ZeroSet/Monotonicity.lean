@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Taubes's monotonicity inequality for the defect energy
@@ -245,8 +246,8 @@ private lemma integral_inner_fluxField_le {J : AlmostComplexStructure E}
     ∫ θ : sphere (0 : E) 1, ⟪fluxField e c F (c + σ • (θ : E)), θ⟫ ∂μ.toSphere ≤
       σ / 2 * (1 + κ) * ∫ θ : sphere (0 : E) 1, δ (c + σ • (θ : E)) ∂μ.toSphere +
         σ / 2 * K * μ.toSphere.real univ := by
-  have hnorm : ∀ θ : sphere (0 : E) 1, ‖σ • (θ : E)‖ = σ := fun θ ↦ by
-    rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hσ.le]
+  have hnorm : ∀ θ : sphere (0 : E) 1, ‖σ • (θ : E)‖ = σ := fun θ ↦
+    norm_smul_of_mem_sphere hσ.le θ
   -- Pointwise, `σ ⟪V (c + σ θ), θ⟫ = F(w, J w) / 2` with `‖w‖ = σ`.
   have hbdry : ∀ θ : sphere (0 : E) 1, ⟪fluxField e c F (c + σ • (θ : E)), θ⟫ ≤
       σ / 2 * ((1 + κ) * δ (c + σ • (θ : E)) + K) := fun θ ↦ by
