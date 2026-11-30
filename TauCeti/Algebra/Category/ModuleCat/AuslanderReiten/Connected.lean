@@ -83,8 +83,8 @@ theorem forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_leng
         x.vertex.representative_property.2 = x :=
     congrArg ValuedQuiver.of (IrreducibleMorphismQuiver.of_representative x.vertex)
   have hne : ∃ X, S X := by
-    induction c using Quotient.ind' with
-    | h x => exact ⟨_, x.vertex.representative_property.2, congrArg mk (hrep x)⟩
+    obtain ⟨x, rfl⟩ := Quiver.WeaklyConnectedComponent.mk_surjective c
+    exact ⟨_, x.vertex.representative_property.2, congrArg mk (hrep x)⟩
   have hclosed {X Y : FGModuleCat.{w} A} (f : X ⟶ Y) (hf : IsIrreducibleMorphism f)
       (hX : Indecomposable X.obj) (hY : Indecomposable Y.obj) : S X ↔ S Y := by
     obtain ⟨e⟩ := (nonempty_hom_valuedQuiver_of_iff R _ hX _ hY).mpr
@@ -114,9 +114,8 @@ theorem subsingleton_weaklyConnectedComponent_valuedQuiver
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨b, hb⟩ := h.exists_length_le
   refine ⟨fun c d ↦ ?_⟩
-  induction d using Quotient.ind' with
-  | h x =>
-    exact ((forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_length_le R hA c b
-      (fun y _ ↦ hb _ inferInstance y.vertex.representative_property.2)).1 x).symm
+  obtain ⟨x, rfl⟩ := Quiver.WeaklyConnectedComponent.mk_surjective d
+  exact ((forall_weaklyConnectedComponent_mk_eq_and_isRepresentationFinite_of_length_le R hA c b
+    (fun y _ ↦ hb _ inferInstance y.vertex.representative_property.2)).1 x).symm
 
 end ModuleCat
