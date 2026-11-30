@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.Prismatic.Prism
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
@@ -27,7 +29,8 @@ characteristic `p`. A Frobenius lift on a ring in which `p` is a nonzerodivisor 
 * on `ℤ_[p]` the identity is a Frobenius lift, as `x ^ p ≡ x` modulo `p` by Fermat's little
   theorem in `ℤ_[p] ⧸ (p) = ℤ/p`; the resulting prism `(ℤ_[p], (p))` is perfect and bounded;
 * on `W(k)`, for a perfect ring `k` of characteristic `p`, the Witt vector Frobenius is a Frobenius
-  lift, since both sides of `F x ≡ x ^ p` have zeroth coordinate `x₀ ^ p`; the resulting prism
+  lift (`WittVector.isFrobeniusLift_frobenius`) and `p` is a nonzerodivisor
+  (`WittVector.p_mem_nonZeroDivisors`); the resulting prism
   `(W(k), (p))` is perfect, since the Witt vector Frobenius is bijective.
 
 ## Main declarations
@@ -134,29 +137,16 @@ section WittVector
 
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
 
-/-- `p` is a nonzerodivisor in the Witt vectors of a perfect ring of characteristic `p`. -/
-theorem isRegular_natCast_wittVector : IsRegular (p : WittVector p k) :=
-  have hr : IsRightRegular (p : WittVector p k) := fun x y h ↦ by
-    rw [← sub_eq_zero]
-    exact WittVector.eq_zero_of_p_mul_eq_zero (x - y) (by rw [sub_mul]; exact sub_eq_zero.mpr h)
-  ⟨fun x y h ↦ hr (by simpa only [mul_comm] using h), hr⟩
-
-/-- The Witt vector Frobenius is a Frobenius lift: `F x ≡ x ^ p` modulo `p`, as both sides have
-zeroth coordinate `x₀ ^ p`. -/
-theorem isFrobeniusLift_wittVectorFrobenius :
-    IsFrobeniusLift p (WittVector.frobenius : WittVector p k →+* _) := by
-  refine (isFrobeniusLift_iff _).mpr fun x ↦ ?_
-  rw [← Ideal.mem_span_singleton, ← WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub,
-    map_pow, WittVector.constantCoeff_apply, WittVector.constantCoeff_apply,
-    WittVector.coeff_frobenius_charP, sub_self]
-
 /-- The `δ`-structure on `W(k)` whose Frobenius lift is the Witt vector Frobenius. -/
 noncomputable instance instDeltaRingWittVector : DeltaRing p (WittVector p k) :=
-  ofFrobeniusLift isRegular_natCast_wittVector _ isFrobeniusLift_wittVectorFrobenius
+  ofFrobeniusLift (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors) _
+    (WittVector.isFrobeniusLift_frobenius p k)
 
 /-- The Frobenius lift of `W(k)` is the Witt vector Frobenius. -/
 theorem frobenius_wittVector : frobenius p (WittVector p k) = WittVector.frobenius :=
-  frobenius_ofFrobeniusLift isRegular_natCast_wittVector _ isFrobeniusLift_wittVectorFrobenius
+  frobenius_ofFrobeniusLift
+    (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors) _
+    (WittVector.isFrobeniusLift_frobenius p k)
 
 /-- `W(k)` is a perfect `δ`-ring. -/
 theorem isPerfect_wittVector : IsPerfect p (WittVector p k) := by
@@ -165,7 +155,8 @@ theorem isPerfect_wittVector : IsPerfect p (WittVector p k) := by
 
 /-- The **perfect crystalline prism** `(W(k), (p))`. -/
 def Prism.wittVector : Prism p (WittVector p k) :=
-  Prism.crystalline isRegular_natCast_wittVector IsDerivedComplete.of_isAdicComplete
+  Prism.crystalline (isRegular_iff_mem_nonZeroDivisors.mpr WittVector.p_mem_nonZeroDivisors)
+    IsDerivedComplete.of_isAdicComplete
 
 /-- The ideal of the prism `(W(k), (p))` is `(p)`. -/
 @[simp]
