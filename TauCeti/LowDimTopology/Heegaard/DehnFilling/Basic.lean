@@ -163,8 +163,8 @@ theorem heegaardGenus_le_one_of_unknot
     {s : Slope isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.H}
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus s Y)
     [Nonempty (HeegaardSplitting Y)] : heegaardGenus Y ≤ 1 :=
-  F.heegaardGenus_le_one unknotExteriorHomeomorph fun q ↦
-    ⟨q.swap, (unknotExteriorHomeomorph_exteriorBoundaryInclusion q).symm⟩
+  F.heegaardGenus_le_one unknotExteriorHomeomorph
+    unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range
 
 end DehnFilling
 
@@ -175,16 +175,20 @@ section CircleProdSphere
 /-- `S¹ × S²` has a Heegaard splitting: the genus-one splitting into the solid tori `S¹ × D²₊` and
 `S¹ × D²₋` of the `0`-surgery on the unknot. -/
 instance : Nonempty (HeegaardSplitting (Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) :=
-  ⟨unknotZeroDehnFilling.heegaardSplitting unknotExteriorHomeomorph fun q ↦
-    ⟨q.swap, (unknotExteriorHomeomorph_exteriorBoundaryInclusion q).symm⟩⟩
+  ⟨unknotZeroDehnFilling.heegaardSplitting unknotExteriorHomeomorph
+    unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range⟩
+
+/-- The product charts of `S¹ × S²` (`TauCeti.chartedSpaceProd`), with values in `ℝ¹ × ℝ²`: the
+charts of the circle and of the sphere. -/
+noncomputable instance instChartedSpaceCircleProdSphere :
+    ChartedSpace (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2))
+      (Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
+  chartedSpaceProd _ _ _ _
 
 /-- The fundamental group of `S¹ × S²` is finitely generated. -/
 instance fg_fundamentalGroup_circle_prod_sphere
     (x : Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     Group.FG (FundamentalGroup (Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) x) :=
-  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  letI := chartedSpaceProd (EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 2)) Circle
-    (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
   (Classical.arbitrary (HeegaardSplitting _)).fg_fundamentalGroup
     (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp) x
 
@@ -193,9 +197,6 @@ private theorem rank_fundamentalGroup_le_heegaardGenus_circle_prod_sphere
     (x : Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     Group.rank (FundamentalGroup (Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) x) ≤
       heegaardGenus (Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  letI := chartedSpaceProd (EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 2)) Circle
-    (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
   rank_fundamentalGroup_le_heegaardGenus
     (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp) x
 

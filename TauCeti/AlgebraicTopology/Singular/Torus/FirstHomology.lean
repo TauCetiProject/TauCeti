@@ -47,6 +47,8 @@ boundaries of solid tori `D² × S¹`.
 
 * `TauCeti.torusClass`: the class of an integer-winding curve on `S¹ × S¹`, with its
   coordinates, decomposition into the coordinate curves, and induced-map formula.
+* `ContinuousMap.singularHomologyMap_torusClass_eq_of_apply_torusCurve`: maps agreeing along two
+  torus curves send their classes to the same class.
 * `ContinuousMap.exists_singularHomologyMap_prodMap_torusClass_zero_one`: reparametrizing the second
   circle keeps the `(0, 1)` curve a `(0, q)` curve.
 
@@ -199,6 +201,15 @@ theorem singularHomologyMap_torusClass {Y : Type} [TopologicalSpace Y] (g : C(Ci
     singularHomologyMap ℤ 1 g (torusClass p q) =
       H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ ((torusCurve p q).map g.continuous)) :=
   homologyMap_H₁AddEquivHomology_loopClass (TopCat.ofHom g) _
+
+/-- Two maps of the torus which agree along the `(a, b)` curve and the `(c, d)` curve respectively
+send the classes of these curves to the same class. -/
+theorem singularHomologyMap_torusClass_eq_of_apply_torusCurve {Y : Type} [TopologicalSpace Y]
+    (g g' : C(Circle × Circle, Y)) {a b c d : ℤ}
+    (hg : ∀ t, g (torusCurve a b t) = g' (torusCurve c d t)) :
+    singularHomologyMap ℤ 1 g (torusClass a b) = singularHomologyMap ℤ 1 g' (torusClass c d) := by
+  rw [singularHomologyMap_torusClass, singularHomologyMap_torusClass]
+  exact congrArg _ (loopClass_eq_of_apply_eq _ _ hg)
 
 end ContinuousMap
 
