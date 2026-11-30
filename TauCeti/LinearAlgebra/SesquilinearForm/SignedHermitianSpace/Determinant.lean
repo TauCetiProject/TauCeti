@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
+public import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Gram determinants of signed hermitian spaces
@@ -22,7 +23,10 @@ under orthogonal sums (`TauCeti.SignedHermitianSpace.det_toMatrix₂_prod`). For
 the Gram determinant is fixed by `σ`, so for a quadratic extension `E/F` this is the determinant
 class `det V ∈ F^×/N(E^×)`. The hyperbolic space `H^ι` has Gram determinant `(-ε) ^ |ι|`
 (`TauCeti.SignedHermitianSpace.det_toMatrix₂_hyperbolic`); in particular the hyperbolic plane has
-Gram determinant `-ε`.
+Gram determinant `-ε`. Nondegeneracy makes the Gram matrix injective on coordinate vectors
+(`TauCeti.SignedHermitianSpace.mulVec_toMatrix₂_injective`), hence invertible over an artinian
+ring such as a field or a quadratic étale algebra over a field
+(`TauCeti.SignedHermitianSpace.isUnit_toMatrix₂`).
 
 ## Main statements
 
@@ -32,6 +36,8 @@ Gram determinant `-ε`.
   sums.
 * `TauCeti.SignedHermitianSpace.apply_det_toMatrix₂`: `σ (det G_b) = ε ^ n • det G_b`.
 * `TauCeti.SignedHermitianSpace.det_toMatrix₂_hyperbolic`: `det H^ι = (-ε) ^ |ι|`.
+* `TauCeti.SignedHermitianSpace.isUnit_toMatrix₂`: over an artinian ring the Gram matrix is
+  invertible.
 -/
 
 public section
@@ -114,6 +120,30 @@ theorem det_toMatrix₂_hyperbolic [RingHomInvPair σ σ] (ι : Type*) [Fintype 
       simp [he₀, he₁, blockDiagonal_apply, Pi.single_apply, eq_comm, Int.units_smul_eq_cast_mul]
   rw [this, det_blockDiagonal, det_fin_two_of, Finset.prod_const, Finset.card_univ]
   ring
+
+/-- The Gram matrix of a signed hermitian space is injective on coordinate vectors: `G w = 0`
+says that the vector with coordinates `w` is orthogonal to every basis vector. -/
+theorem mulVec_toMatrix₂_injective (H : SignedHermitianSpace K V σ ε) (b : Basis ι K V) :
+    Function.Injective (LinearMap.toMatrix₂ b b H.form).mulVec := by
+  refine (injective_iff_map_eq_zero (LinearMap.toMatrix₂ b b H.form).mulVecLin).2 fun w hw ↦ ?_
+  have hb (i : ι) : H.form (b i) (b.equivFun.symm w) = 0 := by
+    have := congrFun hw i
+    simp only [mulVecLin_apply, mulVec, dotProduct, LinearMap.toMatrix₂_apply, Pi.zero_apply]
+      at this
+    simpa [Basis.equivFun_symm_apply, mul_comm] using this
+  have hflip : H.form.flip (b.equivFun.symm w) = 0 := b.ext fun i ↦ by simpa using hb i
+  exact (LinearEquiv.map_eq_zero_iff b.equivFun.symm).1
+    (H.separatingRight _ fun x ↦ LinearMap.congr_fun hflip x)
+
+/-- **The Gram matrix of a signed hermitian space over an artinian ring is invertible**, for
+instance over a field or a quadratic étale algebra over a field. Over a general ring
+nondegeneracy only makes it injective (`mulVec_toMatrix₂_injective`): the form `2 x y` on `ℤ` is
+nondegenerate with Gram matrix `(2)`. -/
+theorem isUnit_toMatrix₂ [IsArtinianRing K] (H : SignedHermitianSpace K V σ ε)
+    (b : Basis ι K V) : IsUnit (LinearMap.toMatrix₂ b b H.form) := by
+  rw [← mulVec_surjective_iff_isUnit]
+  exact IsArtinian.surjective_of_injective_endomorphism
+    (LinearMap.toMatrix₂ b b H.form).mulVecLin (H.mulVec_toMatrix₂_injective b)
 
 end SignedHermitianSpace
 
