@@ -101,48 +101,21 @@ theorem hkrAntisymmetrization_smul_ιMulti (n : ℕ) (a₀ : A) (a : Fin n → A
   rw [hkrAntisymmetrization_smul, hkrAntisymmetrization_ιMulti,
     zerothFactorHomologyAction_antisymmetrizedClass, mul_one]
 
-/-- `ε_n` is additive. -/
-theorem hkrAntisymmetrization_add (n : ℕ) (ω η : ⋀[A]^n (Ω[A⁄R])) :
-    hkrAntisymmetrization R A n (ω + η) =
-      hkrAntisymmetrization R A n ω + hkrAntisymmetrization R A n η :=
-  letI := zerothFactorHomologyModule R A n
-  (hkrAntisymmetrization R A n).map_add ω η
-
-/-- A statement about all elements of `⋀[A]^n Ω[A⁄R]` that holds on `a₀ da₁ ∧ ⋯ ∧ daₙ` and is
-closed under addition holds everywhere. -/
-private theorem exteriorPower_induction {n : ℕ} {P : ⋀[A]^n (Ω[A⁄R]) → Prop}
-    (zero : P 0) (add : ∀ ω η, P ω → P η → P (ω + η))
-    (smul_ιMulti : ∀ (a₀ : A) (a : Fin n → A),
-      P (a₀ • exteriorPower.ιMulti A n fun i ↦ KaehlerDifferential.D R A (a i)))
-    (ω : ⋀[A]^n (Ω[A⁄R])) : P ω := by
-  suffices h : ∀ x : A, P (x • ω) by simpa using h 1
-  have hω : ω ∈ Submodule.span A (exteriorPower.ιMulti A n ''
-      {a | Set.range a ⊆ Set.range (KaehlerDifferential.D R A)}) := by
-    rw [exteriorPower.ιMulti_span_of_span A n (Ω[A⁄R])
-      (KaehlerDifferential.span_range_derivation R A)]
-    trivial
-  induction hω using Submodule.span_induction with
-  | mem η hη =>
-    obtain ⟨v, hv, rfl⟩ := hη
-    choose a ha using fun i ↦ hv (Set.mem_range_self i)
-    intro x
-    simpa only [ha] using smul_ιMulti x a
-  | zero => simpa using zero
-  | add η θ _ _ hη hθ => intro x; rw [smul_add]; exact add _ _ (hη x) (hθ x)
-  | smul c η _ hη => intro x; rw [smul_smul]; exact hη _
-
 /-- **`π_n ∘ ε_n = n!`**: the HKR projection of the antisymmetrization of a form `ω` is
 `n! • ω`. -/
 @[simp]
 theorem hkrHomologyProjection_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
     hkrHomologyProjection R A n (hkrAntisymmetrization R A n ω) = n.factorial • ω := by
-  induction ω using exteriorPower_induction R A with
+  induction ω using TauCeti.DeRham.induction_elementary with
   | zero =>
     rw [show hkrAntisymmetrization R A n 0 = 0 from
       letI := zerothFactorHomologyModule R A n; map_zero _, map_zero, smul_zero]
-  | add ω η hω hη => rw [hkrAntisymmetrization_add, map_add, hω, hη, smul_add]
-  | smul_ιMulti a₀ a =>
-    rw [hkrAntisymmetrization_smul_ιMulti, hkrHomologyProjection_antisymmetrizedClass]
+  | add ω η hω hη =>
+    rw [show hkrAntisymmetrization R A n (ω + η) = _ from
+      letI := zerothFactorHomologyModule R A n; map_add _ ω η, map_add, hω, hη, smul_add]
+  | elem a₀ a =>
+    rw [TauCeti.DeRham.elementary_def, hkrAntisymmetrization_smul_ιMulti,
+      hkrHomologyProjection_antisymmetrizedClass]
 
 /-- When `n!` is a unit in `A`, the antisymmetrization map `ε_n` is injective, with retraction
 `(n!)⁻¹ π_n`. -/
