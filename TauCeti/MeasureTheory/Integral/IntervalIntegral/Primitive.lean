@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -57,6 +58,9 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `[a, b]`; this is the `Icc` form of Mathlib's
   `intervalIntegral.continuousOn_primitive_interval_left`.
 * `Continuous.contDiff_one_primitive`: the primitive of a continuous function is `C¹`.
+* `Continuous.contDiff_two_integral_sub_smul` and `Continuous.deriv_integral_sub_smul`: the
+  second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g` is `C²`, with derivative
+  `t ↦ ∫ s in T..t, g s`, so it vanishes with its derivative at `T` and has second derivative `g`.
 * `TauCeti.intervalIntegral.memLp_primitive`: on a bounded interval `(a, b)`, the primitive based
   at a point of `[a, b]` of a function integrable on `(a, b)` lies in every `Lᵖ(a, b)`, for any
   measure finite on compact sets.
@@ -490,3 +494,43 @@ theorem Continuous.contDiff_one_primitive {E : Type*} [NormedAddCommGroup E] [No
   contDiff_one_iff_deriv.2
     ⟨fun y ↦ (hf.integral_hasStrictDerivAt a y).hasDerivAt.differentiableAt,
       by rw [funext (hf.deriv_integral _ a)]; exact hf⟩
+
+section SecondPrimitive
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E}
+
+/-- The second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g`, which vanishes with
+its derivative at `T`, has derivative `∫ s in T..t, g s`. -/
+theorem Continuous.hasDerivAt_integral_sub_smul (hg : Continuous g) (T t : ℝ) :
+    HasDerivAt (fun t ↦ ∫ s in t..T, (s - t) • g s) (∫ s in T..t, g s) t := by
+  -- Write `∫_t^T (s - t) g(s) ds = t ∫_T^t g - ∫_T^t s g(s) ds`.
+  have heq : (fun t ↦ ∫ s in t..T, (s - t) • g s) =
+      fun t ↦ t • (∫ s in T..t, g s) - ∫ s in T..t, s • g s := by
+    funext t
+    simp_rw [sub_smul]
+    rw [intervalIntegral.integral_sub (f := fun s ↦ s • g s) (g := fun s ↦ t • g s)
+      ((continuous_id.smul hg).intervalIntegrable _ _)
+      ((continuous_const.smul hg).intervalIntegrable _ _), intervalIntegral.integral_smul,
+      intervalIntegral.integral_symm t T, intervalIntegral.integral_symm t T, smul_neg]
+    abel
+  rw [heq]
+  convert (HasDerivAt.fun_smul (hasDerivAt_id' t)
+    (hg.integral_hasStrictDerivAt T t).hasDerivAt).fun_sub
+    ((continuous_id.smul hg).integral_hasStrictDerivAt T t).hasDerivAt using 1
+  · rfl
+  · rw [Pi.smul_apply', id_eq, one_smul, add_sub_cancel_left]
+
+/-- The derivative of the second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g`
+is the primitive `t ↦ ∫ s in T..t, g s`. -/
+theorem Continuous.deriv_integral_sub_smul (hg : Continuous g) (T : ℝ) :
+    deriv (fun t ↦ ∫ s in t..T, (s - t) • g s) = fun t ↦ ∫ s in T..t, g s :=
+  funext fun t ↦ (hg.hasDerivAt_integral_sub_smul T t).deriv
+
+/-- The second primitive `t ↦ ∫ s in t..T, (s - t) • g s` of a continuous `g` is `C²`. -/
+theorem Continuous.contDiff_two_integral_sub_smul (hg : Continuous g) (T : ℝ) :
+    ContDiff ℝ 2 fun t ↦ ∫ s in t..T, (s - t) • g s :=
+  contDiff_succ_iff_deriv (n := 1).2
+    ⟨fun t ↦ (hg.hasDerivAt_integral_sub_smul T t).differentiableAt, by simp,
+      hg.deriv_integral_sub_smul T ▸ hg.contDiff_one_primitive T⟩
+
+end SecondPrimitive

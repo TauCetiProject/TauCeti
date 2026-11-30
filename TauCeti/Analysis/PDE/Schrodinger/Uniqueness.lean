@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Uniqueness of distributional solutions of the Schrödinger equation in `L¹_t L^r_x`
@@ -183,14 +182,10 @@ theorem eqOn_zero_of_forall_integral_smul_eq_I_smul_setIntegral_integral_laplaci
   have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
   have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
   have h0 := eqOn_zero_of_forall_apply_eq_I_smul_setIntegral_apply_laplacian
-    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu (fun s _ φ ↦ ?_) fun φ t ht ↦ ?_
+    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu
+    (fun s _ φ ↦ Lp.norm_toTemperedDistribution_apply_le hr' (u s) φ) fun φ t ht ↦ ?_
   · intro t ht
     exact Lp.toTemperedDistribution_injective (by simpa using h0 ht)
-  · -- Hölder's inequality `‖∫ φ u(s)‖ ≤ ‖φ‖_{r'} ‖u(s)‖_r`.
-    rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
-      ← ENNReal.toReal_mul, ← toReal_eNorm]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp r' volume).eLpNorm_ne_top
-      (Lp.memLp _).eLpNorm_ne_top) enorm_integral_smul_le
   · simpa only [Lp.toTemperedDistribution_apply] using h φ t ht
 
 end TauCeti

@@ -14,7 +14,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Uniqueness of distributional solutions of the wave equation in `L¹_t L^r_x`
@@ -43,13 +42,14 @@ which the solutions need not take values in `L²`, unlike in
 `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_integral_smul_inner_toLp_laplacian`, where `u` is
 continuous with values in `L²`.
 
-Solutions obtained as sums of series of solutions in mixed norms, such as the dyadic Duhamel series
-of `TauCeti.Analysis.PDE.Wave.CauchyProblem`, satisfy the wave equation tested against `θ(t) φ(x)`
-rather than Taylor's formula: for every `C²` function `θ` with `θ(T) = θ'(T) = 0`,
+For solutions obtained as limits in mixed norms, the natural form of the equation is the wave
+equation tested against `θ(t) φ(x)` rather than Taylor's formula. Once the Cauchy data are taken
+into account, this weak formulation with zero Cauchy data reads: for every `C²` function `θ` with
+`θ(T) = θ'(T) = 0`,
 
-`∫_{[0,T]} θ''(t) u(t)(φ) dt = ∫_{[0,T]} θ(t) u(t)(Δφ) dt`
+`∫_{[0,T]} θ''(t) u(t)(φ) dt = ∫_{[0,T]} θ(t) u(t)(Δφ) dt`,
 
-when the Cauchy data vanish, since `θ` need not vanish near `0`. This weak formulation in time is
+where `θ` need not vanish near `0`, which imposes the Cauchy data. This weak formulation in time is
 Taylor's formula for almost every `t`
 (`TauCeti.ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq`), so its
 solutions vanish too
@@ -70,6 +70,11 @@ All declarations are in the `TauCeti` namespace.
   for the weak formulation of the Cauchy problem tested against `θ(t) φ(x)`.
 
 ## The argument
+
+The argument follows the Schrödinger analogue
+`TauCeti.eqOn_zero_of_forall_apply_eq_I_smul_setIntegral_apply_laplacian` in
+`TauCeti.Analysis.PDE.Schrodinger.Uniqueness`, with its first-order kernel `i` replaced by the
+Taylor kernel `t - s`.
 
 The weak formulation can be iterated. Since `0 ≤ t - s ≤ T` for `0 < s ≤ t ≤ T`, by induction on
 `k`,
@@ -165,8 +170,7 @@ private theorem ae_norm_apply_le_of_ae_apply_eq {u : ℝ → 𝓢'(E, F)} {T : �
             (continuous_pow k)).integrableOn_Icc).mono_set Ioc_subset_Icc_self) hih
       _ = T * c * (t ^ (k + 1) / (k + 1)) := by
         rw [integral_const_mul, ← intervalIntegral.integral_of_le htT.1.le, integral_pow]
-        simp only [ne_eq, Nat.add_eq_zero_iff, one_ne_zero, and_false, not_false_eq_true,
-          zero_pow, sub_zero]
+        rw [zero_pow (Nat.succ_ne_zero k), sub_zero]
         ring
       _ = _ := by
         simp only [hc, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
@@ -306,13 +310,9 @@ theorem ae_integral_smul_eq_zero_of_ae_integral_smul_eq_setIntegral_sub_smul_int
   have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
   have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
   have h0 := ae_apply_eq_zero_of_ae_apply_eq_setIntegral_sub_smul_apply_laplacian
-    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu (ae_of_all _ fun s φ ↦ ?_) (fun φ ↦ ?_) φ
+    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu
+    (ae_of_all _ fun s φ ↦ Lp.norm_toTemperedDistribution_apply_le hr' (u s) φ) (fun φ ↦ ?_) φ
   · simpa only [Lp.toTemperedDistribution_apply] using h0
-  · -- Hölder's inequality `‖∫ φ u(s)‖ ≤ ‖φ‖_{r'} ‖u(s)‖_r`.
-    rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
-      ← ENNReal.toReal_mul, ← toReal_eNorm]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp r' volume).eLpNorm_ne_top
-      (Lp.memLp _).eLpNorm_ne_top) enorm_integral_smul_le
   · simpa only [Lp.toTemperedDistribution_apply] using h φ
 
 /-- **Uniqueness for the wave equation in `L¹_t L^r_x`.** Let `1 ≤ r ≤ ∞` and let
@@ -330,20 +330,16 @@ theorem eqOn_zero_of_forall_integral_smul_eq_setIntegral_sub_smul_integral_lapla
     (h : ∀ φ : 𝓢(E, ℂ), ∀ t ∈ Icc 0 T, ∫ x, φ x • u t x =
       ∫ s in Ioc 0 t, (t - s) • ∫ x, (Δ φ) x • u s x) :
     EqOn u 0 (Icc 0 T) := by
-  have h0 :=
-    ae_integral_smul_eq_zero_of_ae_integral_smul_eq_setIntegral_sub_smul_integral_laplacian_smul
-      hu fun φ ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦
-        h φ t (Ioc_subset_Icc_self ht)
-  intro t ht
-  have hzero : ((u t : Lp F r volume) : 𝓢'(E, F)) = 0 := by
-    ext φ
-    -- The integrand `(t - s) ∫ (Δφ) u(s)` vanishes for almost every `s ∈ (0, t]`.
-    rw [Lp.toTemperedDistribution_apply, h φ t ht, zero_apply]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) (h0 (Δ φ))]
-      with s hs
-    simp [hs]
-  exact Lp.toTemperedDistribution_injective (hzero.trans Lp.toTemperedDistribution_zero.symm)
+  -- Pair with Schwartz functions in the conjugate exponent `r'`.
+  set r' : ℝ≥0∞ := (1 - r⁻¹)⁻¹
+  have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
+  have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
+  have h0 := eqOn_zero_of_forall_apply_eq_setIntegral_sub_smul_apply_laplacian
+    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu
+    (ae_of_all _ fun s φ ↦ Lp.norm_toTemperedDistribution_apply_le hr' (u s) φ) fun φ t ht ↦ ?_
+  · intro t ht
+    exact Lp.toTemperedDistribution_injective (by simpa using h0 ht)
+  · simpa only [Lp.toTemperedDistribution_apply] using h φ t ht
 
 /-- **Uniqueness for the Cauchy problem of the wave equation in the sense of distributions.** Let
 `u : ℝ → 𝓢'(E, F)` solve the free wave equation `∂ₜ²u = Δu` with zero Cauchy data
@@ -404,15 +400,10 @@ theorem ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral
   have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
   have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
   have h0 := ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq
-    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu (fun φ ↦ ?_) (ae_of_all _ fun s φ ↦ ?_)
-    (fun φ ↦ ?_) φ
+    (u := fun t ↦ (u t : 𝓢'(E, F))) (p := r') hu (fun φ ↦ ?_)
+    (ae_of_all _ fun s φ ↦ Lp.norm_toTemperedDistribution_apply_le hr' (u s) φ) (fun φ ↦ ?_) φ
   · simpa only [Lp.toTemperedDistribution_apply] using h0
   · simpa only [Lp.toTemperedDistribution_apply] using hmeas φ
-  · -- Hölder's inequality `‖∫ φ u(s)‖ ≤ ‖φ‖_{r'} ‖u(s)‖_r`.
-    rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
-      ← ENNReal.toReal_mul, ← toReal_eNorm]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp r' volume).eLpNorm_ne_top
-      (Lp.memLp _).eLpNorm_ne_top) enorm_integral_smul_le
   · simpa only [Lp.toTemperedDistribution_apply] using h φ
 
 end TauCeti
