@@ -49,8 +49,8 @@ value can vanish when a Gamma factor has a pole.
 ## Main results
 
 * `Complex.eulerIntegral` — Euler's normalized integral representation.
-* `Complex.analyticOnNhd_eulerIntegral` — joint holomorphy in `(a, z)` on
-  `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
+* `Complex.analyticOnNhd_eulerIntegral`, `Complex.analyticOnNhd_eulerIntegral_right` —
+  holomorphy in `(a, z)` and in `z` on `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
@@ -174,6 +174,14 @@ theorem analyticOnNhd_eulerIntegral {b c : ℂ} (hb : 0 < b.re)
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ => eulerIntegral p.1 b c p.2)
       {p | 1 - p.2 ∈ slitPlane} := by
   exact analyticOnNhd_const.mul (analyticOnNhd_integral_eulerIntegrand hb hbc)
+
+/-- For fixed `a` and `0 < b.re < c.re`, `z ↦ eulerIntegral a b c z` is holomorphic on the
+principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
+theorem analyticOnNhd_eulerIntegral_right (a : ℂ) {b c : ℂ} (hb : 0 < b.re)
+    (hbc : b.re < c.re) :
+    AnalyticOnNhd ℂ (eulerIntegral a b c) {z | 1 - z ∈ slitPlane} :=
+  (analyticOnNhd_eulerIntegral hb hbc).comp (analyticOnNhd_const.prod analyticOnNhd_id)
+    fun _ h => h
 
 /-- With first parameter zero the normalized Euler integral is constant, even when
 its argument lies on the cut. This statement does not identify a continued function there. -/
@@ -318,14 +326,11 @@ theorem eulerIntegral_eq_sub_mul_add_mul (a : ℂ) {b c z : ℂ}
       (c - a) * eulerIntegral a b (c + 1) z + a * eulerIntegral (a + 1) b (c + 1) z := by
   have hbc1 : b.re < (c + 1).re := by simp only [add_re, one_re]; linarith
   have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_eulerIntegral hb hbc).comp (analyticOnNhd_const.prod analyticOnNhd_id)
-      fun _ h => h
+    analyticOnNhd_eulerIntegral_right a hb hbc
   have hR : AnalyticOnNhd ℂ (fun ζ => (c - a) * eulerIntegral a b (c + 1) ζ +
       a * eulerIntegral (a + 1) b (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_const.mul ((analyticOnNhd_eulerIntegral hb hbc1).comp
-      (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h)).add
-      (analyticOnNhd_const.mul ((analyticOnNhd_eulerIntegral hb hbc1).comp
-        (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h))
+    (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right a hb hbc1)).add
+      (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right (a + 1) hb hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
   have hζ' : ‖ζ‖ < 1 := by simpa using hζ
   dsimp only
@@ -345,15 +350,12 @@ theorem eulerIntegral_eq_eulerIntegral_sub_mul_mul (a : ℂ) {b c z : ℂ}
   have hbc0 : b.re < c.re := by simp only [add_re, one_re] at hbc; linarith
   have hbc1 : (b + 1).re < (c + 1).re := by simp only [add_re, one_re] at hbc ⊢; linarith
   have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    (analyticOnNhd_eulerIntegral hb hbc0).comp (analyticOnNhd_const.prod analyticOnNhd_id)
-      fun _ h => h
+    analyticOnNhd_eulerIntegral_right a hb hbc0
   have hR : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a (b + 1) c ζ -
       a * ζ * eulerIntegral (a + 1) (b + 1) (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
-    ((analyticOnNhd_eulerIntegral hb1 hbc).comp
-      (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h).sub
+    (analyticOnNhd_eulerIntegral_right a hb1 hbc).sub
       ((analyticOnNhd_const.mul analyticOnNhd_id).mul
-        ((analyticOnNhd_eulerIntegral hb1 hbc1).comp
-          (analyticOnNhd_const.prod analyticOnNhd_id) fun _ h => h))
+        (analyticOnNhd_eulerIntegral_right (a + 1) hb1 hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
   have hζ' : ‖ζ‖ < 1 := by simpa using hζ
   dsimp only

@@ -28,7 +28,7 @@ principal branches `Complex.regularizedGaussHypergeometric` (`𝐅(a, b; c; z)`)
 * agreement with Mathlib's unit-disk series `Complex.regularizedGaussHGFun` (DLMF 15.2.2) and
   `ordinaryHypergeometric` (`₂F₁`, DLMF 15.2.1), plus `HasSum` expansions on `‖z‖ < 1`;
 * the lower-parameter nonpositive-integer reduction `DLMF 15.2.3_5`
-  (`Complex.regularizedGaussHypergeometric_neg_natCast_lower`), the limit
+  (`Complex.regularizedGaussHypergeometric_neg_nat`), the limit
   `F / Γ(c) → 𝐅(a, b; -n; z)`, and the simple-pole residue limit
   `(c + n) F(a, b; c; z) → (-1)^n / n! · 𝐅(a, b; -n; z)`;
 * terminating binomial polynomials at `a = -m` (DLMF 15.2.4), the iterated limit at `c = -m - ℓ`
@@ -77,7 +77,7 @@ theorem regularizedGaussHypergeometric_eq_regularizedGaussHGFun (a b c : ℂ) {z
     regularizedGaussHypergeometric a b c z = regularizedGaussHGFun a b c z := by
   have hz_cut : 1 - z ∈ slitPlane := one_sub_mem_slitPlane_of_norm_lt_one hz
   have hreg := isEulerContinuation_regularizedGaussHypergeometric
-  refine congr_fun₂ (TauCeti.eq_of_differentiable_of_re_gt 0 0
+  refine congr_fun₂ (TauCeti.eq_of_differentiable₂_of_eqOn_wedge 0 0
     (fun c' => hreg.differentiable_b a c' hz_cut)
     (fun c' => Differentiable.regularizedGaussHGFun (differentiable_const _) differentiable_id
       (differentiable_const _) (differentiable_const _) fun _ => hz)
@@ -168,19 +168,19 @@ private theorem regularizedGaussHGFun_neg_natCast_lower_ball (a b : ℂ) (n : �
 /-- **Regularized Gauss function at a nonpositive integer third parameter** (DLMF 15.2.3_5):
 `𝐅(a, b; -n; z) = ((a)_{n+1} (b)_{n+1} / (n + 1)!) z^{n+1} F(a + n + 1, b + n + 1; n + 2; z)`
 for all `a`, `b`, `n`, and `z` (both sides vanish off `{z | 1 - z ∈ slitPlane}`). -/
-theorem regularizedGaussHypergeometric_neg_natCast_lower (a b : ℂ) (n : ℕ) (z : ℂ) :
+theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
     regularizedGaussHypergeometric a b (-n) z =
       (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ (n + 1)).eval b / ((n + 1)! : ℂ) *
         z ^ (n + 1) * gaussHypergeometric (a + n + 1) (b + n + 1) (n + 2) z := by
   by_cases hz : 1 - z ∈ slitPlane
   · have hL : AnalyticOnNhd ℂ (fun ζ => regularizedGaussHypergeometric a b (-n) ζ)
-        {ζ | 1 - ζ ∈ slitPlane} := analyticOnNhd_regularizedGaussHypergeometric a b (-n)
+        {ζ | 1 - ζ ∈ slitPlane} := analyticOnNhd_regularizedGaussHypergeometric_z a b (-n)
     have hR : AnalyticOnNhd ℂ (fun ζ =>
         (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ (n + 1)).eval b / ((n + 1)! : ℂ) *
           ζ ^ (n + 1) * gaussHypergeometric (a + n + 1) (b + n + 1) (n + 2) ζ)
         {ζ | 1 - ζ ∈ slitPlane} :=
       ((analyticOnNhd_const.mul (analyticOnNhd_id.pow _)).mul
-        (analyticOnNhd_gaussHypergeometric (a + n + 1) (b + n + 1) (n + 2)))
+        (analyticOnNhd_gaussHypergeometric_z (a + n + 1) (b + n + 1) (n + 2)))
     refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
     have hζ' : ‖ζ‖ < 1 := by simpa using hζ
     dsimp only
@@ -210,7 +210,7 @@ theorem regularizedGaussHypergeometric_neg_natCast_left (m : ℕ) (b c : ℂ) {z
     regularizedGaussHypergeometric (-m) b c z =
       ∑ k ∈ Finset.range (m + 1),
         (-1) ^ k * m.choose k * (ascPochhammer ℂ k).eval b / Gamma (c + k) * z ^ k := by
-  have hL := analyticOnNhd_regularizedGaussHypergeometric (-m) b c
+  have hL := analyticOnNhd_regularizedGaussHypergeometric_z (-m) b c
   have hR : AnalyticOnNhd ℂ (fun ζ : ℂ => ∑ k ∈ Finset.range (m + 1),
       (-1) ^ k * m.choose k * (ascPochhammer ℂ k).eval b / Gamma (c + k) * ζ ^ k)
       {ζ | 1 - ζ ∈ slitPlane} :=
@@ -304,8 +304,8 @@ theorem tendsto_gaussHypergeometric_sub_natCast (m ℓ : ℕ) (b z : ℂ) :
 theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
     regularizedGaussHypergeometric a b c z = regularizedGaussHypergeometric b a c z := by
   by_cases hz : 1 - z ∈ slitPlane
-  · have hL := analyticOnNhd_regularizedGaussHypergeometric a b c
-    have hR := analyticOnNhd_regularizedGaussHypergeometric b a c
+  · have hL := analyticOnNhd_regularizedGaussHypergeometric_z a b c
+    have hR := analyticOnNhd_regularizedGaussHypergeometric_z b a c
     refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
     have hζ' : ‖ζ‖ < 1 := by simpa using hζ
     rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hζ',
@@ -337,7 +337,7 @@ theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ 
 @[simp]
 theorem regularizedGaussHypergeometric_zero_left (b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     regularizedGaussHypergeometric 0 b c z = (Gamma c)⁻¹ := by
-  refine (analyticOnNhd_regularizedGaussHypergeometric 0 b
+  refine (analyticOnNhd_regularizedGaussHypergeometric_z 0 b
     c).eqOn_one_sub_slitPlane_of_eqOn_ball analyticOnNhd_const (fun ζ hζ => ?_) hz
   have hζ' : ‖ζ‖ < 1 := by simpa using hζ
   dsimp only
@@ -378,11 +378,11 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
       conj ∘ regularizedGaussHypergeometric (conj a) (conj b) (conj c) ∘ conj
     have hg₁ : DifferentiableOn ℂ g₁ {ζ | 1 - ζ ∈ slitPlane} := fun ζ hζ =>
       (differentiableAt_conj_conj_iff.mpr
-        ((analyticOnNhd_regularizedGaussHypergeometric (conj a) (conj b) (conj c) (conj ζ)
+        ((analyticOnNhd_regularizedGaussHypergeometric_z (conj a) (conj b) (conj c) (conj ζ)
           (one_sub_conj_mem_slitPlane.mpr hζ)).differentiableAt)).differentiableWithinAt
     have hg₂ : DifferentiableOn ℂ (regularizedGaussHypergeometric a b c)
         {ζ | 1 - ζ ∈ slitPlane} :=
-      differentiableOn_regularizedGaussHypergeometric a b c
+      differentiableOn_regularizedGaussHypergeometric_z a b c
     have heq := hg₁.eqOn_one_sub_slitPlane_of_eqOn_ball hg₂ (fun ζ hζ => by
       have hζ' : ‖ζ‖ < 1 := by simpa using hζ
       dsimp only [g₁, Function.comp_def]

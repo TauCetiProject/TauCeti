@@ -16,7 +16,7 @@ Functions holomorphic on the right half-plane `Re s > a` that agree on some righ
 `Re s > b` agree throughout `Re s > a` (`DifferentiableOn.eqOn_of_eqOn_re_gt`). Two functions
 `f g : ℂ → ℂ → E` that are entire in each variable separately and agree on the wedge
 `b₀ < b.re` and `b.re + r < c.re` are equal everywhere
-(`TauCeti.eq_of_differentiable_of_re_gt`). The codomain is any complete complex normed space.
+(`TauCeti.eq_of_differentiable₂_of_eqOn_wedge`). The codomain is any complete complex normed space.
 -/
 
 public section
@@ -40,7 +40,7 @@ namespace TauCeti
 /-- **Two-variable half-plane identity theorem.** Two functions `ℂ → ℂ → E` that are entire in
 each variable separately and agree on the wedge `b₀ < b.re` and `b.re + r < c.re` are equal
 everywhere. -/
-theorem eq_of_differentiable_of_re_gt {E : Type*} [NormedAddCommGroup E]
+theorem eq_of_differentiable₂_of_eqOn_wedge {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [CompleteSpace E] {f g : ℂ → ℂ → E} (b₀ r : ℝ)
     (hf₁ : ∀ c, Differentiable ℂ fun b => f b c)
     (hg₁ : ∀ c, Differentiable ℂ fun b => g b c)

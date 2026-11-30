@@ -53,8 +53,7 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`,
   `TauCeti.ordinaryHypergeometric_neg_natCast_left`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms, with explicit binomial coefficients; it is continuous in `c` off
-  `{0, …, −(n − 1)}` (`TauCeti.continuousAt_ordinaryHypergeometric_neg_natCast_left`,
-  `TauCeti.tendsto_ordinaryHypergeometric_neg_natCast_left_neg_natCast_add`).
+  `{0, …, −(n − 1)}` (`TauCeti.continuousAt_ordinaryHypergeometric_neg_natCast_left`).
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.iteratedDeriv_ordinaryHypergeometric_zero`: the iterated derivatives at `0`; in
@@ -276,18 +275,6 @@ theorem continuousAt_ordinaryHypergeometric_neg_natCast_left [CharZero 𝕂] [To
     exact hc₀ j (hj.trans_le hk_le) (by rw [hzero, neg_neg])
   exact ((continuousAt_const.div (ascPochhammer 𝕂 k).continuous.continuousAt hne).smul
     continuousAt_const)
-
-/-- **DLMF 15.2.5 (outer limit)** (Temme Remark 5.1):
-`₂F₁(-m, b; c; z) → ₂F₁(-m, b; -(m + ℓ); z)` as `c → -(m + ℓ : ℕ)`. -/
-theorem tendsto_ordinaryHypergeometric_neg_natCast_left_neg_natCast_add [CharZero 𝕂]
-    [TopologicalSpace 𝕂] [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸] (m ℓ : ℕ) (b : 𝕂)
-    (z : 𝔸) :
-    Filter.Tendsto (fun c : 𝕂 => ₂F₁ (-m : 𝕂) b c z) (nhds (-((m + ℓ : ℕ) : 𝕂)))
-      (nhds (₂F₁ (-m : 𝕂) b (-((m + ℓ : ℕ) : 𝕂)) z)) :=
-  (continuousAt_ordinaryHypergeometric_neg_natCast_left m b (fun j hj h => by
-    have : (j : 𝕂) = ((m + ℓ : ℕ) : 𝕂) := neg_inj.mp h.symm
-    have : j = m + ℓ := Nat.cast_injective this
-    omega) z).tendsto
 
 end Terminating
 
