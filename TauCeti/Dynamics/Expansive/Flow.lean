@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import TauCeti.Dynamics.Flow.Conjugacy
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Algebra.AddCircle
@@ -51,31 +52,36 @@ theorem isExpansiveFlow_iff :
         (∀ t, dist (f t x) (f (s t) y) < δ) → ∃ u : ℝ, |u| < ε ∧ y = f u x :=
   Iff.rfl
 
-/-- A conjugacy with a uniformly continuous inverse preserves flow expansiveness. -/
-theorem IsExpansiveFlow.of_conjugacy (hf : IsExpansiveFlow f) (e : X ≃ₜ Y)
-    (he : ∀ t : ℝ, Function.Semiconj e (f t) (g t)) (huc : UniformContinuous e.symm) :
-    IsExpansiveFlow g := by
+/-- An injective uniformly continuous map intertwining two flows pulls flow expansiveness back
+from its target. It need not be surjective, so this also covers restriction to an invariant
+subset. -/
+theorem IsExpansiveFlow.of_semiconj (hf : IsExpansiveFlow f) {φ : Y → X}
+    (hφ : Function.Injective φ) (huc : UniformContinuous φ)
+    (h : ∀ t : ℝ, Function.Semiconj φ (g t) (f t)) : IsExpansiveFlow g := by
   apply isExpansiveFlow_iff.2
   intro ε hε
   obtain ⟨δ, hδ, hsep⟩ := isExpansiveFlow_iff.1 hf ε hε
   obtain ⟨η, hη, hdist⟩ := Metric.uniformContinuous_iff.1 huc δ hδ
   refine ⟨η, hη, fun x y s hs hs₀ hxy ↦ ?_⟩
-  have hconj (t : ℝ) (z : Y) : e.symm (g t z) = f t (e.symm z) :=
-    e.injective (by simpa using (he t (e.symm z)).symm)
-  obtain ⟨u, hu, hshift⟩ := hsep (e.symm x) (e.symm y) s hs hs₀ (fun t ↦ by
-    rw [← hconj, ← hconj]
+  obtain ⟨u, hu, hshift⟩ := hsep (φ x) (φ y) s hs hs₀ (fun t ↦ by
+    rw [← h, ← h]
     exact hdist (hxy t))
-  exact ⟨u, hu, e.symm.injective (by rwa [hconj])⟩
+  exact ⟨u, hu, hφ (by rwa [h])⟩
+
+/-- A conjugacy with a uniformly continuous inverse preserves flow expansiveness. -/
+theorem IsExpansiveFlow.of_conjugacy (hf : IsExpansiveFlow f) (e : X ≃ₜ Y)
+    (he : Flow.IsSemiconjugacy e f g) (huc : UniformContinuous e.symm) :
+    IsExpansiveFlow g :=
+  hf.of_semiconj e.symm.injective huc (e.map_flow_symm he)
 
 /-- Conjugate real flows on compact spaces are simultaneously Bowen–Walters expansive. -/
-theorem isExpansiveFlow_iff_of_conjugacy [CompactSpace X] [CompactSpace Y] (e : X ≃ₜ Y)
-    (he : ∀ t : ℝ, Function.Semiconj e (f t) (g t)) :
-    IsExpansiveFlow f ↔ IsExpansiveFlow g := by
-  refine ⟨fun hf ↦ hf.of_conjugacy e he
-    (CompactSpace.uniformContinuous_of_continuous e.symm.continuous),
-    fun hg ↦ hg.of_conjugacy e.symm (fun t z ↦ ?_)
-      (CompactSpace.uniformContinuous_of_continuous e.continuous)⟩
-  exact e.injective (by simpa using (he t (e.symm z)).symm)
+theorem isExpansiveFlow_iff_of_conjugacy [CompactSpace X] (e : X ≃ₜ Y)
+    (he : Flow.IsSemiconjugacy e f g) :
+    IsExpansiveFlow f ↔ IsExpansiveFlow g :=
+  have := e.compactSpace
+  ⟨fun hf ↦ hf.of_conjugacy e he (CompactSpace.uniformContinuous_of_continuous e.symm.continuous),
+    fun hg ↦ hg.of_semiconj e.injective
+      (CompactSpace.uniformContinuous_of_continuous e.continuous) he.semiconj⟩
 
 /-- The identity flow is not expansive on a space with a non-isolated point: points arbitrarily
 close to it stay close forever without lying on its orbit. -/
@@ -103,10 +109,9 @@ theorem isExpansiveFlow {p : ℝ} {f : Flow ℝ (AddCircle p)} (hf : ∀ t x, f 
   refine ⟨ε, hε, fun x y s _ hs₀ h ↦ ?_⟩
   obtain ⟨z, hz⟩ := QuotientAddGroup.mk_surjective (y - x)
   refine ⟨z - round (p⁻¹ * z) * p, ?_, ?_⟩
-  · have := h 0
-    rwa [hs₀, f.map_zero_apply, f.map_zero_apply, dist_comm, dist_eq_norm, ← hz, norm_eq] at this
-  · rw [hf, coe_sub, ← zsmul_eq_mul, coe_zsmul, coe_period, zsmul_zero, sub_zero, hz,
-      add_sub_cancel]
+  · rw [← norm_eq, hz, ← dist_eq_norm, dist_comm]
+    simpa [hs₀] using h 0
+  · simp [hf, hz, coe_period]
 
 /-- The identity flow on the circle `AddCircle p` is not expansive. -/
 theorem not_isExpansiveFlow_id (p : ℝ) : ¬ IsExpansiveFlow (Flow.id ℝ (AddCircle p)) :=
