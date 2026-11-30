@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Oriented.Basic
+import Mathlib.Analysis.Normed.Module.Completion
 
 /-!
 # The Saks–Henstock lemma
@@ -21,11 +22,12 @@ every Henstock tagged prepartition `π` subordinate to `r`, with intervals `Jⱼ
 * for real `f`, `∑ⱼ |f(tⱼ) (dⱼ - cⱼ) - (F(dⱼ) - F(cⱼ))| ≤ ε` (the strong form,
   `TauCeti.BoxIntegral.sum_abs_sub_le_of_hasHenstockIntervalIntegral`).
 
-The weak form is Mathlib's estimate
-`BoxIntegral.Integrable.dist_integralSum_sum_integral_le_of_memBaseSet` once the box integral
-over each subbox `(c, d]` is identified with `F(d) - F(c)`. The strong form applies the weak form
-for `ε / 2` separately to the intervals on which the term is nonnegative and to those on which it
-is negative.
+The normed space `E` need not be complete. The estimates say that the Riemann sums of a
+Henstock–Kurzweil integrable function are close to the increments of its primitive uniformly over
+all fine tagged families of intervals, not only over partitions of `[a, b]`. They are used to show
+that the primitive is differentiable almost everywhere with derivative `f`, and that a
+Henstock–Kurzweil integrable function whose primitive has bounded variation is Lebesgue
+integrable.
 
 ## References
 
@@ -40,34 +42,12 @@ open Set BoxIntegral
 
 namespace TauCeti.BoxIntegral
 
-/-- A one-dimensional box is the interval box of its endpoints. -/
-theorem eq_intervalBox_lower_upper (J : Box (Fin 1)) :
-    J = intervalBox (J.lower 0) (J.upper 0) (J.lower_lt_upper 0) :=
-  Box.ext fun x => by simp [Box.mem_def, Fin.forall_fin_one]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f F : ℝ → E} {a b : ℝ}
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f F : ℝ → E}
-  {a b : ℝ}
-
-/-- If `F x` is the integral of `f` on `[a, x]` for every `x ∈ [a, b]`, then on every subbox
-`(c, d]` of `(a, b]` the box integral of `f` is `F d - F c`. -/
-theorem hasIntegral_of_le_intervalBox (hab : a < b)
-    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {J : Box (Fin 1)}
-    (hJ : J ≤ intervalBox a b hab) :
-    HasIntegral J IntegrationParams.Henstock (fun x => f (x 0)) BoxAdditiveMap.volume
-      (F (J.upper 0) - F (J.lower 0)) := by
-  have hcd := J.lower_lt_upper 0
-  rw [eq_intervalBox_lower_upper J, intervalBox_le_intervalBox_iff] at hJ
-  obtain ⟨y₁, y₂, h₁, h₂, hy⟩ :=
-    (hF _ ⟨hJ.1.trans hcd.le, hJ.2⟩).split_of_le hJ.1 hcd.le
-  rw [h₁.unique (hF _ ⟨hJ.1, hcd.le.trans hJ.2⟩)] at hy
-  rw [← hy, add_sub_cancel_left, eq_intervalBox_lower_upper J]
-  exact (hasHenstockIntervalIntegral_iff_of_lt hcd).1 h₂
-
-/-- **The Saks–Henstock lemma, weak form.** If `F x` is the integral of `f` on `[a, x]` for every
-`x ∈ [a, b]`, `a < b`, then for every `ε > 0` there is a gauge such that every Henstock tagged
-prepartition subordinate to it satisfies `‖∑ⱼ ((dⱼ - cⱼ) • f(tⱼ) - (F(dⱼ) - F(cⱼ)))‖ ≤ ε`, the
-sum over its intervals `Jⱼ = (cⱼ, dⱼ]` with tags `tⱼ`. -/
-theorem norm_sum_sub_le_of_hasHenstockIntervalIntegral (hab : a < b)
+/-- The weak form of the Saks–Henstock lemma in a complete space: Mathlib's estimate
+`BoxIntegral.Integrable.dist_integralSum_sum_integral_le_of_memBaseSet`, with the box integral
+over each subbox `(c, d]` identified with `F(d) - F(c)`. -/
+private theorem norm_sum_sub_le_of_completeSpace [CompleteSpace E] (hab : a < b)
     (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition (intervalBox a b hab),
       π.IsHenstock → π.IsSubordinate r →
@@ -82,6 +62,24 @@ theorem norm_sum_sub_le_of_hasHenstockIntervalIntegral (hab : a < b)
   refine le_of_eq_of_le (congrArg _ (Finset.sum_congr rfl fun J hJ => ?_)) hle
   rw [BoxAdditiveMap.volume_apply, Fin.prod_univ_one,
     (hasIntegral_of_le_intervalBox hab hF (π.le_of_mem hJ)).integral_eq]
+
+/-- **The Saks–Henstock lemma, weak form.** If `F x` is the integral of `f` on `[a, x]` for every
+`x ∈ [a, b]`, `a < b`, then for every `ε > 0` there is a gauge such that every Henstock tagged
+prepartition subordinate to it satisfies `‖∑ⱼ ((dⱼ - cⱼ) • f(tⱼ) - (F(dⱼ) - F(cⱼ)))‖ ≤ ε`, the
+sum over its intervals `Jⱼ = (cⱼ, dⱼ]` with tags `tⱼ`. -/
+theorem norm_sum_sub_le_of_hasHenstockIntervalIntegral (hab : a < b)
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition (intervalBox a b hab),
+      π.IsHenstock → π.IsSubordinate r →
+        ‖∑ J ∈ π.boxes, ((J.upper 0 - J.lower 0) • f (π.tag J 0) -
+          (F (J.upper 0) - F (J.lower 0)))‖ ≤ ε := by
+  -- apply the complete case in the completion of `E`, an isometric copy of `E`
+  let e := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
+  obtain ⟨r, hr⟩ := norm_sum_sub_le_of_completeSpace (f := fun t ↦ e (f t))
+    (F := fun x ↦ e (F x)) hab (fun x hx ↦ e.hasHenstockIntervalIntegral_comp_iff.2 (hF x hx)) hε
+  refine ⟨r, fun π hH hs => ?_⟩
+  rw [← e.norm_map]
+  simpa only [map_sum, map_sub, map_smul] using hr π hH hs
 
 /-- **The Saks–Henstock lemma.** If `F x` is the integral of `f : ℝ → ℝ` on `[a, x]` for every
 `x ∈ [a, b]`, `a < b`, then for every `ε > 0` there is a gauge such that every Henstock tagged
