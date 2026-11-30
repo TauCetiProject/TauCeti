@@ -626,19 +626,25 @@ theorem tameCharacterGraded_mk (σ : ramificationGroup G S 0) :
     tameCharacterGraded G S (σ : RamificationGroupGraded G S 0) = tameCharacter G S σ :=
   (rfl)
 
+variable (G S) in
+/-- The graded tame character `tameCharacterGraded G S` is injective if and only if the kernel of
+`tameCharacter G S` is `G_1`. -/
+theorem tameCharacterGraded_injective_iff :
+    Function.Injective (tameCharacterGraded G S) ↔
+      (tameCharacter G S).ker = (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
+  rw [tameCharacterGraded, QuotientGroup.injective_lift_iff, zero_add, eq_comm]
+
 /-- For a separable residue extension, the tame character embeds `G_0 / G_1` into `kˣ`. -/
 theorem tameCharacterGraded_injective (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
-    Function.Injective (tameCharacterGraded G S) := by
-  unfold tameCharacterGraded
-  rw [QuotientGroup.injective_lift_iff, zero_add]
-  exact (ker_tameCharacter R).symm
+    Function.Injective (tameCharacterGraded G S) :=
+  (tameCharacterGraded_injective_iff G S).mpr (ker_tameCharacter R)
 
 /-- **The tame quotient is cyclic**: a finite `G_0 / G_1` embeds into the multiplicative group of
 the residue field, when the residue extension is separable. -/
 theorem isCyclic_ramificationGroupGraded_zero (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
     [Finite (RamificationGroupGraded G S 0)] :
     IsCyclic (RamificationGroupGraded G S 0) :=
@@ -673,7 +679,7 @@ theorem isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot (R : Typ
 separable. The quotient embeds into `kˣ`, which has no element of order `p` when `k` has
 characteristic `p`, and for `p = 0` the statement is the nonvanishing of the index. -/
 theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
     [Finite (RamificationGroupGraded G S 0)] (p : ℕ) [CharP (ResidueField S) p] :
     ¬ p ∣ ((ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0)).index := by
@@ -830,22 +836,32 @@ theorem ramificationGroupGradedToResidueField_mk {π : S} (hπ : Irreducible π)
       ramificationGroupToResidueField hπ n σ :=
   (rfl)
 
+/-- The positive-depth graded map `ramificationGroupGradedToResidueField hπ n` is injective if
+and only if the kernel of `ramificationGroupToResidueField hπ n` is `G_{n+2}`. -/
+theorem ramificationGroupGradedToResidueField_injective_iff {π : S} (hπ : Irreducible π)
+    (n : ℕ) :
+    Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) ↔
+      (ramificationGroupToResidueField (G := G) hπ n).ker =
+        (ramificationGroup G S ((n : ℤ) + 1 + 1)).subgroupOf
+          (ramificationGroup G S ((n : ℤ) + 1)) := by
+  rw [ramificationGroupGradedToResidueField, QuotientGroup.injective_lift_iff, eq_comm]
+
 /-- For a separable residue extension, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds
 into the additive group of the residue field. -/
 theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
-    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) := by
-  unfold ramificationGroupGradedToResidueField
-  rw [QuotientGroup.injective_lift_iff]
-  exact (ker_ramificationGroupToResidueField R hπ n).symm
+    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) :=
+  (ramificationGroupGradedToResidueField_injective_iff hπ n).mpr
+    (ker_ramificationGroupToResidueField R hπ n)
 
 /-! ### Wild inertia as the Sylow subgroup of inertia -/
 
 section
 
 variable (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S] [IsLocalHom (algebraMap R S)]
-  [SMulCommClass G R S] [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
+  [SMulCommClass (ramificationGroup G S 0) R S]
+  [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
 variable (G S)
 include R
 
@@ -938,6 +954,22 @@ section CharZero
 
 variable [CharZero (ResidueField S)] [Finite (ramificationGroup G S 0)]
 
+private theorem isSeparable_residueField_fixedPoints_of_charZero :
+    Algebra.IsSeparable
+      (ResidueField (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)))
+      (ResidueField S) := by
+  let R := FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)
+  have : Algebra.IsInvariant R S (ramificationGroup G S 0) := inferInstance
+  have : Algebra.IsIntegral R S := Algebra.IsInvariant.isIntegral R S (ramificationGroup G S 0)
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := by
+    -- No `Algebra.IsIntegral` instance is registered on `ResidueField`; use the quotient
+    -- instance (`Ideal.Quotient.algebra_isIntegral_of_liesOver`) via `ResidueField = _ ⧸ 𝔪`.
+    change Algebra.IsIntegral (R ⧸ maximalIdeal R) (S ⧸ maximalIdeal S)
+    infer_instance
+  have : CharZero (ResidueField R) :=
+    (algebraMap (ResidueField R) (ResidueField S)).charZero
+  infer_instance
+
 variable (G S) in
 /-- In residue characteristic zero with finite inertia `G_0`, the kernel of `tameCharacter` is
 `G_1` (without any base ring `R`, separability, or faithfulness hypothesis). -/
@@ -945,15 +977,8 @@ variable (G S) in
 theorem ker_tameCharacter_of_charZero :
     (tameCharacter G S).ker =
       (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) := by
-  let R := FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)
-  have : Algebra.IsInvariant R S (ramificationGroup G S 0) := inferInstance
-  have : Algebra.IsIntegral R S := Algebra.IsInvariant.isIntegral R S (ramificationGroup G S 0)
-  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := by
-    change Algebra.IsIntegral (R ⧸ maximalIdeal R) (S ⧸ maximalIdeal S)
-    infer_instance
-  have : CharZero (ResidueField R) :=
-    (algebraMap (ResidueField R) (ResidueField S)).charZero
-  exact ker_tameCharacter R
+  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  exact ker_tameCharacter (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
 
 variable (G S) in
 /-- **Tame character embedding in characteristic zero.** In residue characteristic zero with
@@ -961,9 +986,8 @@ finite inertia `G_0`, `G_0 / G_1` embeds into `(ResidueField S)ˣ` (without any 
 separability, or faithfulness hypothesis). -/
 theorem tameCharacterGraded_injective_of_charZero :
     Function.Injective (tameCharacterGraded G S) := by
-  unfold tameCharacterGraded
-  rw [QuotientGroup.injective_lift_iff, zero_add]
-  exact (ker_tameCharacter_of_charZero G S).symm
+  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  exact tameCharacterGraded_injective (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
 
 variable (G S) in
 /-- In residue characteristic zero with faithful action and finite inertia `G_0`, the tame
@@ -973,18 +997,23 @@ theorem tameCharacter_injective_of_charZero [FaithfulSMul G S] :
     Function.Injective (tameCharacter G S) := by
   have : Finite (ramificationGroup G S 1) :=
     finite_ramificationGroup_of_le G S zero_le_one
-  rw [← MonoidHom.ker_eq_bot_iff, ker_tameCharacter_of_charZero G S,
-    ramificationGroup_one_eq_bot_of_charZero G S, Subgroup.bot_subgroupOf]
+  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  exact (tameCharacter_injective_iff G S
+    (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))).mpr
+    (ramificationGroup_one_eq_bot_of_charZero G S)
 
 variable (G S) in
 /-- **Inertia is cyclic in residue characteristic zero.** When `S` is a discrete valuation ring,
 `ResidueField S` has characteristic zero, the action is faithful, and `G_0` is finite, `G_0`
 itself is cyclic (without any base ring `R` or separability hypothesis). -/
 theorem isCyclic_ramificationGroup_zero_of_charZero [FaithfulSMul G S] :
-    IsCyclic (ramificationGroup G S 0) :=
-  isCyclic_of_injective_ringHom
-    ((Units.coeHom (ResidueField S)).comp (tameCharacter G S))
-    (Units.val_injective.comp (tameCharacter_injective_of_charZero G S))
+    IsCyclic (ramificationGroup G S 0) := by
+  have : Finite (ramificationGroup G S 1) :=
+    finite_ramificationGroup_of_le G S zero_le_one
+  have := isSeparable_residueField_fixedPoints_of_charZero (G := G) (S := S)
+  exact isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot G S
+    (FixedPoints.subalgebra ℤ S (ramificationGroup G S 0))
+    (ramificationGroup_one_eq_bot_of_charZero G S)
 
 end CharZero
 
