@@ -11,7 +11,6 @@ public import Mathlib.Basic.Real.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Even.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Real
-import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -20,8 +19,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 For a bilinear form `b` on a module over an ordered ring, a vector `v` is *timelike* if
 `b v v < 0`, *null* if `b v v = 0` and `v ≠ 0`, *causal* if it is timelike or null, and
 *spacelike* if `b v v > 0` or `v = 0`. No symmetry, nondegeneracy, signature or finiteness
-hypothesis enters the definitions. The zero vector is spacelike and not causal, and every vector
-is exactly one of spacelike and causal.
+hypothesis enters the definitions. The zero vector is spacelike and not causal, and when the order
+on the ring is linear, every vector is exactly one of spacelike and causal.
 
 With the sign convention `(−, +, …, +)`, the timelike vectors of a Lorentzian scalar product are
 those of negative square. For a form on a finite-dimensional space over a linearly ordered field,
@@ -345,18 +344,11 @@ theorem exists_isTimelike_and_isSpacelike_of_isNull (hb : b.IsSymm) (hv : b.IsNu
 positive negative and positive indices of inertia. -/
 theorem IsNull.sigNeg_pos_and_sigPos_pos (hb : b.IsSymm) (hnd : b.Nondegenerate)
     (hv : b.IsNull v) : 0 < sigNeg b.toQuadraticMap ∧ 0 < sigPos b.toQuadraticMap := by
-  have hrad : b.toQuadraticMap.radical = ⊥ := (b.radical_toQuadraticMap hb).trans hnd.ker_eq_bot
-  have hiso : ¬b.toQuadraticMap.Anisotropic :=
-    (not_anisotropic_iff_exists _).mpr ⟨v, hv.2, (isNull_iff_toQuadraticMap.mp hv).1⟩
-  obtain ⟨n, hn⟩ :=
-    (represents_iff _ _).mp <| represents_of_radical_eq_bot_of_not_anisotropic _ hrad hiso (-1)
-  obtain ⟨p, hp⟩ :=
-    (represents_iff _ _).mp <| represents_of_radical_eq_bot_of_not_anisotropic _ hrad hiso 1
-  refine ⟨(exists_isTimelike_iff b).mp ⟨n, by rw [isTimelike_iff_toQuadraticMap, hn]; norm_num⟩,
-    (exists_isSpacelike_ne_zero_iff b).mp
-      ⟨p, by rw [isSpacelike_iff_toQuadraticMap, hp]; norm_num, ?_⟩⟩
-  rintro rfl
-  simp at hp
+  obtain ⟨w, hw⟩ : ∃ w, b v w ≠ 0 := by
+    by_contra! h
+    exact hv.ne_zero (hnd.1 v h)
+  obtain ⟨ht, hs⟩ := exists_isTimelike_and_isSpacelike_of_isNull hb hv hw
+  exact ⟨(exists_isTimelike_iff b).mp ht, (exists_isSpacelike_ne_zero_iff b).mp hs⟩
 
 end Field
 
