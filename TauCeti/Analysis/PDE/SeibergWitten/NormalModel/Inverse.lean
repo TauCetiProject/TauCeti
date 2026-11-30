@@ -15,7 +15,8 @@ import TauCeti.Analysis.PDE.Vortex.AdjointKernel
 /-!
 # Normal slow projections, kernel identifications, and complementary `L²` inverse
 
-By `gaugeFixedFlatOperator_normalPerturbation`, linearizing the four-dimensional gauge-fixed flat
+By `gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator`, linearizing
+the four-dimensional gauge-fixed flat
 Seiberg–Witten operator along a normal plane around a pulled-back configuration `x : ℂ → ℝ⁴` gives
 the decoupled pair `𝓜_x (y, η) = (L_x y, L_x* η)` (`normalModelOperator`) with formal `L²` adjoint
 `𝓜_x* (ϕ, ψ) = (L_x* ϕ, L_x ψ)` (`normalModelAdjoint`), where `L_x = Vortex.gaugeFixedOperator x`
@@ -311,9 +312,10 @@ end SlowProj
 section ComplementaryInverse
 variable {μ : Measure ℂ}
   (Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ)
-/-- The block-diagonal operator `𝒬(f, g) = (Q f, Q† g)` on `NormalL2 μ`. For `μ = volume` and a
-weak right inverse `Q` orthogonal to `Vortex.weakGaugeFixedKernel x`, `𝒬` satisfies
-`IsNormalComplementaryInverse x 𝒬`. -/
+/-- The block-diagonal operator `𝒬(f, g) = (Q f, Q† g)` on `NormalL2 μ`. For `μ = volume`,
+continuous `x`, and a weak right inverse `Q` orthogonal to `Vortex.weakGaugeFixedKernel x`, `𝒬`
+satisfies `IsNormalComplementaryInverse x 𝒬`
+(`isNormalComplementaryInverse_normalComplementaryInverse`). -/
 def normalComplementaryInverse : NormalL2 μ →L[ℝ] NormalL2 μ :=
   Q.withLpProdMap 2 (ContinuousLinearMap.adjoint Q)
 /-- Pointwise component formula for `normalComplementaryInverse Q`. -/
@@ -418,98 +420,47 @@ theorem integral_inner_normalComplementaryInverse_normalModelAdjoint (hx : Conti
       ← inner_sub_left, ← hr2, L2.inner_toLp r.snd hψ_lp]
 /-- `𝒬` is a **complementary weak `L²` inverse** of `normalModelOperator x` relative to `Π₊`
 (`normalDomainSlowProj x`) and `Π₋` (`normalTargetSlowProj x`). -/
-def IsNormalComplementaryInverse (x : ℂ → EuclideanSpace ℝ (Fin 4))
-    (𝒬 : NormalL2 volume →L[ℝ] NormalL2 volume) : Prop :=
-  normalDomainSlowProj x ∘L 𝒬 = 0 ∧ 𝒬 ∘L normalTargetSlowProj x = 0 ∧
-    (∀ (y η : ℂ → EuclideanSpace ℝ (Fin 4)) (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y)
-        (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η),
-      let w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (y z, η z)
-      let hy_lp : MemLp y 2 volume := hy.continuous.memLp_of_hasCompactSupport hyc
-      let hη_lp : MemLp η 2 volume := hη.continuous.memLp_of_hasCompactSupport hηc
-      ∀ (hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume)
-        (hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume),
-        𝒬 (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
-            hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
-          (1 - normalDomainSlowProj x) (WithLp.toLp 2 (hy_lp.toLp y, hη_lp.toLp η))) ∧
-    ∀ (w : NormalL2 volume) (ϕ ψ : ℂ → EuclideanSpace ℝ (Fin 4)),
-      ContDiff ℝ 2 ϕ → HasCompactSupport ϕ → ContDiff ℝ 1 ψ → HasCompactSupport ψ →
-      let ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (ϕ z, ψ z)
-      let q := WithLp.ofLp (𝒬 w)
-      let r := WithLp.ofLp ((1 - normalTargetSlowProj x) w)
-      (∫ z, ⟪q.fst z, (normalModelAdjoint x ξ z).fst⟫) +
-          (∫ z, ⟪q.snd z, (normalModelAdjoint x ξ z).snd⟫) =
-        (∫ z, ⟪r.fst z, (ξ z).fst⟫) + (∫ z, ⟪r.snd z, (ξ z).snd⟫)
-namespace IsNormalComplementaryInverse
-variable {𝒬 : NormalL2 volume →L[ℝ] NormalL2 volume}
-/-- Introduction rule for `IsNormalComplementaryInverse x 𝒬`. -/
-theorem mk (hdom : normalDomainSlowProj x ∘L 𝒬 = 0) (htgt : 𝒬 ∘L normalTargetSlowProj x = 0)
-    (hleft : ∀ (y η : ℂ → EuclideanSpace ℝ (Fin 4)) (hy : ContDiff ℝ 1 y)
-        (hyc : HasCompactSupport y) (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η),
-      let w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (y z, η z)
-      let hy_lp : MemLp y 2 volume := hy.continuous.memLp_of_hasCompactSupport hyc
-      let hη_lp : MemLp η 2 volume := hη.continuous.memLp_of_hasCompactSupport hηc
-      ∀ (hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume)
-        (hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume),
-        𝒬 (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
-            hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
-          (1 - normalDomainSlowProj x) (WithLp.toLp 2 (hy_lp.toLp y, hη_lp.toLp η)))
-    (hright : ∀ (w : NormalL2 volume) (ϕ ψ : ℂ → EuclideanSpace ℝ (Fin 4)),
-      ContDiff ℝ 2 ϕ → HasCompactSupport ϕ → ContDiff ℝ 1 ψ → HasCompactSupport ψ →
-      let ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (ϕ z, ψ z)
-      let q := WithLp.ofLp (𝒬 w)
-      let r := WithLp.ofLp ((1 - normalTargetSlowProj x) w)
-      (∫ z, ⟪q.fst z, (normalModelAdjoint x ξ z).fst⟫) +
-          (∫ z, ⟪q.snd z, (normalModelAdjoint x ξ z).snd⟫) =
-        (∫ z, ⟪r.fst z, (ξ z).fst⟫) + (∫ z, ⟪r.snd z, (ξ z).snd⟫)) :
-    IsNormalComplementaryInverse x 𝒬 := ⟨hdom, htgt, hleft, hright⟩
-/-- A complementary weak `L²` inverse annihilates `normalDomainSlowProj x` on the left. -/
-theorem normalDomainSlowProj_comp (h : IsNormalComplementaryInverse x 𝒬) :
-    normalDomainSlowProj x ∘L 𝒬 = 0 := h.1
-/-- A complementary weak `L²` inverse annihilates `normalTargetSlowProj x` on the right. -/
-theorem comp_normalTargetSlowProj (h : IsNormalComplementaryInverse x 𝒬) :
-    𝒬 ∘L normalTargetSlowProj x = 0 := h.2.1
-/-- Left-inverse identity `𝒬 (𝓜_x (y, η)) = (1 - Π₊) (y, η)` on compactly supported `C¹ × C²`. -/
-theorem toLp_normalModelOperator (h : IsNormalComplementaryInverse x 𝒬) (hx : Continuous x)
-    {y η : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y)
-    (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η) :
+structure IsNormalComplementaryInverse (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    (𝒬 : NormalL2 volume →L[ℝ] NormalL2 volume) : Prop where
+  /-- A complementary weak `L²` inverse annihilates `normalDomainSlowProj x` on the left. -/
+  normalDomainSlowProj_comp : normalDomainSlowProj x ∘L 𝒬 = 0
+  /-- A complementary weak `L²` inverse annihilates `normalTargetSlowProj x` on the right. -/
+  comp_normalTargetSlowProj : 𝒬 ∘L normalTargetSlowProj x = 0
+  /-- Left-inverse identity `𝒬 (𝓜_x (y, η)) = (1 - Π₊) (y, η)` on compactly supported `C¹ × C²`. -/
+  toLp_normalModelOperator {y η : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 1 y)
+      (hyc : HasCompactSupport y) (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η) :
     let w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (y z, η z)
     let hy_lp : MemLp y 2 volume := hy.continuous.memLp_of_hasCompactSupport hyc
     let hη_lp : MemLp η 2 volume := hη.continuous.memLp_of_hasCompactSupport hηc
-    let hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume :=
-      (memLp_prod_iff.1 (memLp_normalModelOperator_mk hx hy hyc (hη.of_le one_le_two) hηc)).1
-    let hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume :=
-      (memLp_prod_iff.1 (memLp_normalModelOperator_mk hx hy hyc (hη.of_le one_le_two) hηc)).2
-    𝒬 (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
-        hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
-      (1 - normalDomainSlowProj x) (WithLp.toLp 2 (hy_lp.toLp y, hη_lp.toLp η)) :=
-  h.2.2.1 y η hy hyc hη hηc _ _
-/-- Weak right-inverse identity `𝓜_x (𝒬 w) = (1 - Π₋) w` against `normalModelAdjoint x`. -/
-theorem integral_inner_normalModelAdjoint (h : IsNormalComplementaryInverse x 𝒬)
-    (w : NormalL2 volume) {ϕ ψ : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hϕ : ContDiff ℝ 2 ϕ) (hϕc : HasCompactSupport ϕ)
-    (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
+    ∀ (hLy_lp : MemLp (Prod.fst ∘ normalModelOperator x w) 2 volume)
+      (hAη_lp : MemLp (Prod.snd ∘ normalModelOperator x w) 2 volume),
+      𝒬 (WithLp.toLp 2 (hLy_lp.toLp (Prod.fst ∘ normalModelOperator x w),
+          hAη_lp.toLp (Prod.snd ∘ normalModelOperator x w))) =
+        (1 - normalDomainSlowProj x) (WithLp.toLp 2 (hy_lp.toLp y, hη_lp.toLp η))
+  /-- Weak right-inverse identity `𝓜_x (𝒬 w) = (1 - Π₋) w` against `normalModelAdjoint x`. -/
+  integral_inner_normalModelAdjoint (w : NormalL2 volume) {ϕ ψ : ℂ → EuclideanSpace ℝ (Fin 4)}
+      (hϕ : ContDiff ℝ 2 ϕ) (hϕc : HasCompactSupport ϕ)
+      (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
     let ξ : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4) := fun z ↦ (ϕ z, ψ z)
     let q := WithLp.ofLp (𝒬 w)
     let r := WithLp.ofLp ((1 - normalTargetSlowProj x) w)
     (∫ z, ⟪q.fst z, (normalModelAdjoint x ξ z).fst⟫) +
         (∫ z, ⟪q.snd z, (normalModelAdjoint x ξ z).snd⟫) =
-      (∫ z, ⟪r.fst z, (ξ z).fst⟫) + (∫ z, ⟪r.snd z, (ξ z).snd⟫) :=
-  h.2.2.2 w ϕ ψ hϕ hϕc hψ hψc
-end IsNormalComplementaryInverse
+      (∫ z, ⟪r.fst z, (ξ z).fst⟫) + (∫ z, ⟪r.snd z, (ξ z).snd⟫)
 /-- When `x` is continuous and `Q` is a weak right inverse of `L_x` orthogonal to
 `Vortex.weakGaugeFixedKernel x`, `normalComplementaryInverse Q` satisfies
 `IsNormalComplementaryInverse x`. -/
 theorem isNormalComplementaryInverse_normalComplementaryInverse (hx : Continuous x)
     (hQsol : ∀ f, Vortex.IsGaugeFixedWeakSolution volume x f (Q f))
     (hQorth : ∀ f, Q f ∈ (Vortex.weakGaugeFixedKernel x)ᗮ) :
-    IsNormalComplementaryInverse x (normalComplementaryInverse Q) :=
-  .mk (normalDomainSlowProj_comp_normalComplementaryInverse hQorth)
-    (normalComplementaryInverse_comp_normalTargetSlowProj hQorth)
-    (fun _ _ hy hyc hη hηc _ _ ↦
-      normalComplementaryInverse_toLp_normalModelOperator hx hQsol hQorth hy hyc hη hηc)
-    (fun w _ _ hϕ hϕc hψ hψc ↦
-      integral_inner_normalComplementaryInverse_normalModelAdjoint hx hQsol hQorth w hϕ hϕc
-        hψ hψc)
+    IsNormalComplementaryInverse x (normalComplementaryInverse Q) where
+  normalDomainSlowProj_comp := normalDomainSlowProj_comp_normalComplementaryInverse hQorth
+  comp_normalTargetSlowProj := normalComplementaryInverse_comp_normalTargetSlowProj hQorth
+  toLp_normalModelOperator hy hyc hη hηc _ _ :=
+    normalComplementaryInverse_toLp_normalModelOperator hx hQsol hQorth hy hyc hη hηc
+  integral_inner_normalModelAdjoint w {_ _} hϕ hϕc hψ hψc :=
+    integral_inner_normalComplementaryInverse_normalModelAdjoint hx hQsol hQorth w hϕ hϕc
+      hψ hψc
 /-- **Existence of the complementary normal weak `L²` inverse at a plane vortex.** Given a
 `C¹` plane vortex `x` with `4 (x₂² + x₃²) → 1` along `cocompact ℂ`, there exists `𝒬` satisfying
 `IsNormalComplementaryInverse x 𝒬`. -/

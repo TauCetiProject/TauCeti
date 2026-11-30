@@ -309,6 +309,11 @@ theorem gaugeFixedAdjoint_smul (x η : ℂ → EuclideanSpace ℝ (Fin 4)) (t : 
   ext i
   fin_cases i <;> simp [hd] <;> ring
 
+/-- `L_x*` commutes with negation. -/
+theorem gaugeFixedAdjoint_neg (x η : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    gaugeFixedAdjoint x (-η) z = -gaugeFixedAdjoint x η z := by
+  simpa only [neg_one_smul] using gaugeFixedAdjoint_smul x η (-1) z
+
 /-- `L_x*` sends zero to zero. -/
 @[simp]
 theorem gaugeFixedAdjoint_zero (x : ℂ → EuclideanSpace ℝ (Fin 4)) :

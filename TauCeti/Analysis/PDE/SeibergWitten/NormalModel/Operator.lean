@@ -22,7 +22,8 @@ This file defines the eight-component normal model operator
 `normalModelAdjoint`, proves their integration-by-parts identity
 `integral_inner_normalModelOperator`, relates `normalDomainEquiv` pointwise to
 `(normalModelConnection e y (-η), normalModelSpinor e u₀ y (-η))`
-(`normalDomainEquiv_apply_normalCoord`), and proves (`gaugeFixedFlatOperator_normalPerturbation`)
+(`normalDomainEquiv_apply_normalCoord`), and proves
+(`gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator`)
 that for any background `x` and any perturbation `w : ℂ → ℝ⁴ × ℝ⁴` differentiable at
 `normalCoord e p`, applying `gaugeFixedFlatOperator` at the pulled-back background to the
 pointwise pullback of `w` through `normalDomainEquiv` equals
@@ -148,10 +149,7 @@ theorem integral_inner_normalModelOperator {x : ℂ → EuclideanSpace ℝ (Fin 
     hfg.elim (hf.integrable_inner_of_hasCompactSupport_left hg)
       (hf.integrable_inner_of_hasCompactSupport_right hg)
   simp only [normalModelOperator_apply, normalModelAdjoint_apply]
-  change ∫ z, (⟪Vortex.gaugeFixedOperator x (Prod.fst ∘ w) z, (Prod.fst ∘ ξ) z⟫ +
-        ⟪Vortex.gaugeFixedAdjoint x (Prod.snd ∘ w) z, (Prod.snd ∘ ξ) z⟫) ∂μ =
-      ∫ z, (⟪(Prod.fst ∘ w) z, Vortex.gaugeFixedAdjoint x (Prod.fst ∘ ξ) z⟫ +
-        ⟪(Prod.snd ∘ w) z, Vortex.gaugeFixedOperator x (Prod.snd ∘ ξ) z⟫) ∂μ
+  simp_rw [← Function.comp_apply (f := Prod.fst), ← Function.comp_apply (f := Prod.snd)]
   rw [integral_add (hi (Vortex.continuous_gaugeFixedOperator hx hw₁) hξ₁.continuous
       (hc₁.imp Vortex.hasCompactSupport_gaugeFixedOperator id))
       (hi (Vortex.continuous_gaugeFixedAdjoint hx hw₂) hξ₂.continuous
@@ -182,16 +180,18 @@ variable (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
   (hu₀₁ : ‖u₀‖ = 1)
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+omit hkl he in
 /-- Pointwise evaluation of `normalDomainEquiv` on `(y ∘ normalCoord e, η ∘ normalCoord e)`
 recovers `(normalModelConnection e y (-η) p, normalModelSpinor e u₀ y (-η) p)`. -/
 theorem normalDomainEquiv_apply_normalCoord (y η : ℂ → EuclideanSpace ℝ (Fin 4)) (p : V) :
-    normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+    normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
         (y (normalCoord e p), η (normalCoord e p)) =
       (normalModelConnection e y (-η) p, normalModelSpinor e u₀ y (-η) p) := by
   simp only [normalDomainEquiv_apply, normalModelConnection_def, normalModelSpinor_def,
     Pi.neg_apply, neg_neg]
 omit h₂ in
-private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
+private theorem
+    gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator_snd_fst
     (x : ℂ → EuclideanSpace ℝ (Fin 4)) {y η : ℂ → EuclideanSpace ℝ (Fin 4)} {p : V}
     (hy : DifferentiableAt ℝ y (normalCoord e p)) (hη : DifferentiableAt ℝ η (normalCoord e p)) :
     (gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
@@ -199,8 +199,6 @@ private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
       normalFrameSelfDual o hkl he h₀ h₂₃ (Vortex.gaugeFixedOperator x y (normalCoord e p))
         (Vortex.gaugeFixedAdjoint x η (normalCoord e p)) := by
   let z := normalCoord e p; have hη' : DifferentiableAt ℝ (-η) z := hη.neg
-  have hadj : Vortex.gaugeFixedAdjoint x (-η) z = -Vortex.gaugeFixedAdjoint x η z := by
-    simpa only [neg_one_smul] using Vortex.gaugeFixedAdjoint_smul x η (-1) z
   have hω_sd := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
   set c := (gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
     (normalModelConnection e y (-η)) (normalModelSpinor e u₀ y (-η)) p).2.1
@@ -213,55 +211,56 @@ private theorem gaugeFixedFlatOperator_normalPerturbation_snd_fst
     rw [hσ, o.inner_selfDualWedge_left hkl c, coe_gaugeFixedFlatOperator_snd_fst,
       real_inner_smul_left, real_inner_comm (ιMulti ℝ 2 ![e 0, e j]), ← mul_assoc,
       mul_div_assoc', Real.mul_self_sqrt zero_le_two]; ring
-  rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_antiInvariantSelfDual
+  rw [AlmostComplexStructure.eq_inner_kahlerSelfDual_add_selfDualWedge
       (e := e) (he := he) (h₀ := h₀) (h₂ := h₂₃) hω_sd c,
     hinner (AlmostComplexStructure.kahlerSelfDual_eq_selfDualWedge he h₀ h₂₃ hω_sd),
     inner_flatDeformationCurvature_normalModel_zero_one hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
-    hinner AlmostComplexStructure.antiInvariantSelfDual₁_eq_selfDualWedge,
+    hinner rfl,
     inner_flatDeformationCurvature_normalModel_zero_two hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
-    hinner AlmostComplexStructure.antiInvariantSelfDual₂_eq_selfDualWedge,
+    hinner rfl,
     inner_flatDeformationCurvature_normalModel_zero_three hQ hkl he h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη',
-    hadj, PiLp.neg_apply, PiLp.neg_apply, neg_neg, neg_neg, normalFrameSelfDual_def]
+    Vortex.gaugeFixedAdjoint_neg x η z, PiLp.neg_apply, PiLp.neg_apply, neg_neg, neg_neg,
+    normalFrameSelfDual_def]
 /-- **Eight-real-component normal intertwining theorem**: for an arbitrary plane field
 `x : ℂ → ℝ⁴` (with no regularity or PDE hypothesis on `x`) and a perturbation field
 `w : ℂ → ℝ⁴ × ℝ⁴` differentiable at `normalCoord e p`, applying `gaugeFixedFlatOperator` at the
 pulled-back background `(normalConnection e x, normalModelSpinor e u₀ x 0)` to the pointwise
 pullback of `w` through `normalDomainEquiv` equals
 `normalTargetEquiv (normalModelOperator x w (normalCoord e p))`. -/
-theorem gaugeFixedFlatOperator_normalPerturbation (x : ℂ → EuclideanSpace ℝ (Fin 4))
+theorem gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator
+    (x : ℂ → EuclideanSpace ℝ (Fin 4))
     {w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)} {p : V}
     (hw : DifferentiableAt ℝ w (normalCoord e p)) :
     gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
-        (fun q ↦ (normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+        (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
           (w (normalCoord e q))).fst)
-        (fun q ↦ (normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+        (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
           (w (normalCoord e q))).snd) p =
       normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
         (normalModelOperator x w (normalCoord e p)) := by
   let z := normalCoord e p; have hy : DifferentiableAt ℝ (Prod.fst ∘ w) z := hw.fst
   have hη : DifferentiableAt ℝ (Prod.snd ∘ w) z := hw.snd
   have hη' : DifferentiableAt ℝ (-(Prod.snd ∘ w)) z := hη.neg
-  have hfst : (fun q ↦ (normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+  have hfst : (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
       (w (normalCoord e q))).fst) = normalModelConnection e (Prod.fst ∘ w) (-(Prod.snd ∘ w)) :=
     funext fun q ↦ congrArg Prod.fst (normalDomainEquiv_apply_normalCoord
-      hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (Prod.fst ∘ w) (Prod.snd ∘ w) q)
-  have hsnd : (fun q ↦ (normalDomainEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+      hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (Prod.fst ∘ w) (Prod.snd ∘ w) q)
+  have hsnd : (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
       (w (normalCoord e q))).snd) = normalModelSpinor e u₀ (Prod.fst ∘ w) (-(Prod.snd ∘ w)) :=
     funext fun q ↦ congrArg Prod.snd (normalDomainEquiv_apply_normalCoord
-      hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (Prod.fst ∘ w) (Prod.snd ∘ w) q)
-  have hadj : Vortex.gaugeFixedAdjoint x (-(Prod.snd ∘ w)) z =
-      -Vortex.gaugeFixedAdjoint x (Prod.snd ∘ w) z := by
-    simpa only [neg_one_smul] using Vortex.gaugeFixedAdjoint_smul x (Prod.snd ∘ w) (-1) z
+      hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (Prod.fst ∘ w) (Prod.snd ∘ w) q)
   rw [hfst, hsnd, normalTargetEquiv_apply, normalModelOperator_apply]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · rw [gaugeFixedFlatOperator_apply]
     simpa [z] using flatDeformationGauge_normalModel hQ h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη'
-  · exact gaugeFixedFlatOperator_normalPerturbation_snd_fst hQ hkl he h₀ h₂₃ hρ hu₀ hu₀₁ x hy hη
+  · exact gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator_snd_fst
+      hQ hkl he h₀ h₂₃ hρ hu₀ hu₀₁ x hy hη
   · rw [gaugeFixedFlatOperator_apply, normalFrameNegSpinor_def]; apply Subtype.ext
     have hdir := flatDeformationDirac_normalModel hQ h₀ h₂₃ hu₀ x hy hη'
     rw [normalModelConnection_zero_right] at hdir; dsimp only; rw [hdir]
     simp only [Submodule.coe_sub, Submodule.coe_smul, coe_halfSpinCliffordMul_apply_apply,
-      LinearEquiv.coe_ofEq_apply, Vortex.sectionCoeff_apply, hadj, PiLp.neg_apply, ofReal_neg, z]
+      LinearEquiv.coe_ofEq_apply, Vortex.sectionCoeff_apply,
+      Vortex.gaugeFixedAdjoint_neg x (Prod.snd ∘ w) z, PiLp.neg_apply, ofReal_neg, z]
     module
 end FrameHypotheses
 end NormalIntertwining

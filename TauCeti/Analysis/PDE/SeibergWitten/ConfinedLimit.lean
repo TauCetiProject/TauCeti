@@ -340,7 +340,7 @@ variable {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1)
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ}
 
-/-- The curvature equation of the flat limit, in the form of `FlatLimit` at `r = 1 / 2`. -/
+/-- The curvature equation of the flat limit, in the form of `Flat.Limit` at `r = 1 / 2`. -/
 private theorem add_hodgeStar_eq_sub_quadraticTwoForm_sqrt_half
     (hF : ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
@@ -462,7 +462,7 @@ theorem norm_eq_one_and_eq_neg_phaseForm_of_sum_covariantDeriv_smul_eq_zero
       simp at hu₀₁
     simpa using hu
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  -- The Dirac equation is `∂bar_a α = 0`, and the curvature equation, in the form of `FlatLimit` at
+  -- The Dirac equation is `∂bar_a α = 0`, and the curvature equation, via `Flat.Limit` at
   -- `r = 1 / 2`, gives the flat vortex curvature equation with coupling `1 / 4`.
   have hdbar (y : V) : covariantDBar J b α y = 0 :=
     (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 (hD y)

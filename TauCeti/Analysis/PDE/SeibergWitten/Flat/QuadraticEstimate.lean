@@ -18,9 +18,10 @@ The flat limiting Seiberg–Witten equations on an oriented Euclidean four-space
 (`TauCeti.Analysis.PDE.SeibergWitten.Flat.Operator`): at a pair `(b, ψ)` the Dirac row and the
 curvature row at `(b + b', ψ + ζ)` expand around `(b, ψ)` with nonlinear remainders
 
-* `i c(h b) ζ`, the flat Dirac operator of the constant field `ζ x` for the rescaled connection
-  `h b`, and
-* `q(ζ) / 2`, with `q` the quadratic two-form (`TauCeti.SeibergWitten.quadraticTwoForm`).
+* `i c(b') ζ` (`flatDirac_add_eq_add_flatDeformationDirac_add`), the flat Dirac operator of the
+  constant field `ζ x` for the connection `b'`, and
+* `q(ζ) / 2` (`flatCurvature_add`), with `q` the quadratic two-form
+  (`TauCeti.SeibergWitten.quadraticTwoForm`).
 
 Taubes's gluing construction solves the equations at parameter `r` by a contraction in the
 rescaled Hilbert norms `E_(r,s)` of the increments and `F_(r,s-1)` of the values

@@ -24,27 +24,18 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 Let `V` be a finite-dimensional real inner product space and `W` a Hermitian Clifford module,
 `c(v) = ρ (ι Q v)` with `Q v = -‖v‖²`. A spinor field `ψ : V → W` and a real one-form `b` on `V`,
 the imaginary connection form `a = i b` of a line, give the covariant derivative and the Dirac
-operator
+operator (`TauCeti.Analysis.PDE.SeibergWitten.Flat.Dirac`)
 
 `∇_v ψ = dψ(v) + i b(v) ψ`  (`TauCeti.SeibergWitten.covariantDeriv`),
-`D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ`  (`flatDirac`),
+`D ψ = ∑ₖ c(eₖ) ∇_{eₖ} ψ`  (`TauCeti.SeibergWitten.flatDirac`).
 
-for any orthonormal basis `(eₖ)` (`flatDirac_eq_sum`). The covariant derivative at `x` depends only
-on the germ of the field at `x` (`covariantDeriv_congr_of_eventuallyEq`). It, and the sum
-`∑ₖ ∇_{eₖ} ∇_{eₖ}` of second covariant derivatives, commute with constant complex-linear maps
+The covariant derivative at `x` depends only on the germ of the field at `x`
+(`covariantDeriv_congr_of_eventuallyEq`), and it and the sum `∑ₖ ∇_{eₖ} ∇_{eₖ}` of second
+covariant derivatives commute with constant complex-linear maps
 (`covariantDeriv_continuousLinearMap_comp`,
-`sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp`). Without a basis, `D ψ` is the metric
-trace of the Clifford pairing `(v, w) ↦ c(v) ∇_w ψ` (`AlgHom.cliffordPairing`, `flatDirac_def`).
-This is the Dirac operator of the twisted spinors on a flat chart in which the background
-connection is trivial. For `ψ = α u₀` with `u₀` constant it is the operator of the flat limiting
-equations of `TauCeti.Analysis.PDE.SeibergWitten.Flat.Limit` (`flatDirac_smul_const`). The operator
-is additive in fields differentiable at the point (`flatDirac_add`) and affine in the connection,
-`D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
-`i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
-(`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
-locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Since the `c(eₖ)`
-satisfy the Clifford relations and the commutator of covariant derivatives is the
-curvature, `∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
+`sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp`). Since the `c(eₖ)` satisfy the
+Clifford relations and the commutator of covariant derivatives is the curvature,
+`∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
 
 `D (D ψ) = -∑ₖ ∇_{eₖ} ∇_{eₖ} ψ + i c₂(db) ψ`
 
