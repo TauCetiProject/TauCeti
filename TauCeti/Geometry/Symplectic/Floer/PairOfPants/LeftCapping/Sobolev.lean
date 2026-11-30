@@ -149,14 +149,14 @@ theorem cappedCylindricalWeight_positiveEndChart {q : Puncture} (hq : q ≠ zero
 /-- Beyond the height `0` of the input end, `|w - 1|² ≤ 5 ρ⁻¹` for the cylindrical weight `ρ` of the
 capped surface. -/
 theorem norm_sub_one_sq_le_inv_cappedCylindricalWeight {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 1) (h : 0 < (positiveEndCoord one z).1) :
+    (h : 0 < (positiveEndCoord one z).1) :
     ‖Complex.equivRealProdCLM.symm z - 1‖ ^ 2 ≤ 5 * (cappedCylindricalWeight z)⁻¹ := by
   have h₁ := norm_sub_one_lt_of_pos_fst_positiveEndCoord_one h
   have hw : 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm z‖ := by
     have := norm_sub_norm_le (1 : ℂ) (Complex.equivRealProdCLM.symm z)
     rw [norm_one, norm_sub_rev] at this
     linarith
-  have hzS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one hz h
+  have hzS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord h
   rw [cappedCylindricalWeight_eq_cylindricalWeight hw, ← div_eq_mul_inv,
     le_div_iff₀ (isWeight_cylindricalWeight.pos z hzS)]
   have h₂ := norm_sub_endCenter_sq_mul_cylindricalWeight_le one hzS h.le

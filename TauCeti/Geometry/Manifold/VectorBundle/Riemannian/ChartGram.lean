@@ -45,6 +45,8 @@ API replace them.
   basis of the tangent space given by the trivialization.
 * `Riemannian.Tensor.chartLocalFrame_eq_symmL`: the frame is the inverse trivialization applied to
   the basis of the model space.
+* `Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the
+  derivative of the inverse chart sends the reindexed basis of the model space to the frame.
 * `Riemannian.Tensor.mvfderiv_chartLocalFrame`: on a boundaryless manifold, differentiating along
   the frame is taking coordinate partial derivatives in the chart.
 * `Riemannian.Tensor.contMDiffAt_chartLocalFrame` and
@@ -152,6 +154,21 @@ theorem chartLocalFrame_eq_symmL (α x : M) (i : Fin (Module.finrank ℝ E)) :
   · rw [chartLocalFrame_def, TauCeti.Manifold.symmL_basis_eq_localFrame _ hx]
   · rw [chartLocalFrame_def, Trivialization.localFrame_apply_of_notMem _ _ hx,
       Trivialization.symmL_apply_of_notMem _ hx]
+
+/-- In the chart at `α`, the derivative of the inverse chart sends the reindexed
+`Module.finBasis` basis of the model space to the reindexed chart-local frame. -/
+theorem mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame {ι : Type*}
+    (σ : Fin (Module.finrank ℝ E) ≃ ι) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target)
+    (i : ι) :
+    mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
+        ((Module.finBasis ℝ E).reindex σ i) =
+      chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
+  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
+    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
+  rw [chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
+    (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
+  -- The two sides differ only in the base point named in the type of the tangent space.
+  rfl
 
 /-- Each member of `chartLocalFrame` is `C^n` on the tangent-trivialization base set. -/
 theorem contMDiffOn_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]

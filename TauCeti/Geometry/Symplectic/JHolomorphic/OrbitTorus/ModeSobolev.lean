@@ -250,10 +250,6 @@ section Operator
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F]
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceTorusModeOperator : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-- The orbit-torus operator `∂s + A` on maps with the frequencies `ω` along `s`, for the
 asymptotic operator `A ζ = J₀ (ζ' - S ζ)` of a loop `S`, as a bounded real-linear map from the
 Sobolev space `H¹` of these maps (`TauCeti.torusModeSobolev`) to the corresponding `L²` space of
@@ -414,10 +410,6 @@ section Inner
 
 variable (T : ℝ) [hT : Fact (0 < T)] {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [FiniteDimensional ℂ F]
-
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceTorusModeSobolev : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
 
 /-! ### One mode -/
 
