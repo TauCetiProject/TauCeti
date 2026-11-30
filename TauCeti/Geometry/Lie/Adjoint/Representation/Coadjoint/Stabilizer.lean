@@ -385,7 +385,7 @@ open scoped Manifold ContDiff
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
 
@@ -395,15 +395,7 @@ theorem lieAnnihilator_eq_top_of_mem_invariants
     (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
     lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have h := lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation (ν := ν)
-    BoundarylessManifold.isInteriorPoint
-  rw [Representation.stabilizer_eq_top_iff_mem_invariants.2 hν,
-    lieSubalgebraOfSubgroup_top] at h
-  -- The Lie algebra of `G_ν = G` is everything, and it is the preimage of `𝔤_ν` under a bijection.
-  refine eq_top_iff.2 fun ξ _ ↦ ?_
-  have hmem : (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint).symm ξ ∈ (⊤ : LieSubalgebra ℝ _) := trivial
-  rw [h, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply] at hmem
-  exact hmem
+  exact eq_top_iff.2 fun ξ _ ↦ mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff.1
+    fun _ ↦ Representation.stabilizer_eq_top_iff_mem_invariants.2 hν ▸ Subgroup.mem_top _
 
 end Module.Dual
