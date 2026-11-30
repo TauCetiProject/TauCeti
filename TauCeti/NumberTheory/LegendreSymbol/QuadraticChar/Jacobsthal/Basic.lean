@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.Data.Int.SumSquares
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Jacobsthal sums
@@ -91,8 +92,8 @@ theorem jacobsthalPsi_two (hF : ringChar F ≠ 2) {a : F} (ha : a ≠ 0) :
   -- Group `x` by `u = x²`: `ψ_2(a) = ∑_u (1 + η(u)) η(u + a) = ∑_u η(u + a) + φ_1(a)`.
   have h := sum_comp_mul_sq hF one_ne_zero fun u ↦ quadraticChar F (u + a)
   simp only [one_mul, smul_eq_mul, add_mul, sum_add_distrib] at h
-  rw [jacobsthalPsi, h, sum_quadraticChar_add hF a, zero_add, ← jacobsthalPhi_one hF ha,
-    jacobsthalPhi_def]
+  rw [jacobsthalPsi, h, MulChar.sum_apply_add_eq_zero_of_ne_one (quadraticChar_ne_one hF) a,
+    zero_add, ← jacobsthalPhi_one hF ha, jacobsthalPhi_def]
   simp only [pow_one]
 
 /-- `φ_n(0) = ∑_x η(x)^(n + 1) = 0` for even `n` in odd characteristic. -/

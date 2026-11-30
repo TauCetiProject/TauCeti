@@ -53,7 +53,9 @@ A character satisfies `χ ^ d = 1` if and only if it is trivial on the `d`-th po
 takes the value `χ⁻¹ v = χ v⁻¹` (`MulChar.inv_apply_coe`), and a finite product of characters
 takes the product of their values (`MulChar.prod_apply_coe`). With values in a domain, the sum of
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
-and zero otherwise (`MulChar.sum_eq_ite`).
+and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
+dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
+(`MulChar.sum_apply_add_eq_zero_of_ne_one`) of its argument.
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
 integer power of its value (`MulChar.zpow_apply_coe_eq_zpow`), the `ℤ`-exponent form of Mathlib's
@@ -223,6 +225,22 @@ theorem sum_eq_ite {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R] [IsDoma
   split_ifs with hχ
   · rw [hχ, sum_one_eq_card_units, Nat.card_eq_fintype_card]
   · exact sum_eq_zero_of_ne_one hχ
+
+/-- A nontrivial character with values in a domain sums to zero against any dilation:
+`∑ᵤ χ(a u) = 0`. For a unit `a` this reindexes Mathlib's `MulChar.sum_eq_zero_of_ne_one`; for a
+nonunit `a` every term vanishes. -/
+theorem sum_apply_mul_eq_zero_of_ne_one {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R]
+    [IsDomain R] {χ : MulChar M R} (hχ : χ ≠ 1) (a : M) : ∑ u, χ (a * u) = 0 := by
+  by_cases ha : IsUnit a
+  · obtain ⟨b, rfl⟩ := ha
+    rw [b.mulLeft_bijective.sum_comp χ, sum_eq_zero_of_ne_one hχ]
+  · exact Finset.sum_eq_zero fun u _ ↦ χ.map_nonunit fun h ↦ ha (isUnit_of_mul_isUnit_left h)
+
+/-- A nontrivial character of a finite ring with values in a domain sums to zero against any
+translation: `∑ᵤ χ(u + a) = 0`. -/
+theorem sum_apply_add_eq_zero_of_ne_one {R R' : Type*} [CommRing R] [Fintype R] [CommRing R']
+    [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1) (a : R) : ∑ u, χ (u + a) = 0 :=
+  (Equiv.sum_comp (Equiv.addRight a) χ).trans (sum_eq_zero_of_ne_one hχ)
 
 /-- With values in a commutative group with zero, an integer power of a character takes the
 integer power of its value at a unit: `(χ ^ n) a = χ a ^ n`. Mathlib's `MulChar.zpow_apply_coe`
