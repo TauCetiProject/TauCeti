@@ -75,6 +75,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
+* `TauCeti.norm_nsmul_lt_amiceRadius`, `TauCeti.norm_sum_nsmul_lt_amiceRadius`: natural-number
+  multiples and sums of points in the disc of radius `r₀` stay inside the disc.
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
@@ -190,7 +192,7 @@ private theorem mem_eball_radius_expSeries {x : A} (hx : ‖x‖ < amiceRadius p
   exact (ENNReal.ofReal_lt_ofReal_iff (amiceRadius_pos 0)).mpr hx
 
 /-- For `‖x‖ < r₀` and every natural number `n`, `‖n • x‖ < r₀`. -/
-private theorem norm_nsmul_lt_amiceRadius {x : A} (hx : ‖x‖ < amiceRadius p 0) (n : ℕ) :
+theorem norm_nsmul_lt_amiceRadius {x : A} (hx : ‖x‖ < amiceRadius p 0) (n : ℕ) :
     ‖n • x‖ < amiceRadius p 0 := by
   rw [← Nat.cast_smul_eq_nsmul ℚ_[p]]
   exact (norm_smul_le _ _).trans_lt <| (mul_le_of_le_one_left (norm_nonneg _)
@@ -439,6 +441,15 @@ theorem log_mul_of_norm_sub_one_lt {y w : A} (hy : ‖y - 1‖ < amiceRadius p 0
   log_mul_of_commute_of_norm_sub_one_lt (Commute.all y w) hy hw
 
 end NormedCommRing
+
+/-- Ultrametric natural-number combinations of points in the `p`-adic exponential disc stay inside
+the disc. -/
+theorem norm_sum_nsmul_lt_amiceRadius {A : Type*} [SeminormedAddCommGroup A] [IsUltrametricDist A]
+    {κ : Type*} (s : Finset κ) {f : κ → A} (hf : ∀ o ∈ s, ‖f o‖ < amiceRadius p 0) (c : κ → ℕ) :
+    ‖∑ o ∈ s, c o • f o‖ < amiceRadius p 0 :=
+  mem_ball_zero_iff.mp <|
+    (IsUltrametricDist.ball_openAddSubgroup A (amiceRadius_pos 0)).sum_mem fun o ho ↦
+      mem_ball_zero_iff.mpr ((IsUltrametricDist.norm_nsmul_le _ _).trans_lt (hf o ho))
 
 /-- For `‖x‖ < r₀` and every integer `n`, `exp (n • x) = exp x ^ n`, in every complete normed
 division ring over `ℚ_[p]`. -/
