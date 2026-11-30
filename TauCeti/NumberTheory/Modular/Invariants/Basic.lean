@@ -335,32 +335,6 @@ theorem natCard_fiber_permTCycleEquivDoubleCoset
   exact Nat.card_congr (Equiv.subtypeEquivRight fun y ↦ by
     rw [← Equiv.eq_symm_apply, ← hx])
 
-/-- **The width of a double coset as its number of right cosets.** The number of right cosets
-`Γ' g : Quotient (QuotientGroup.rightRel Γ')` mapping into a double coset `d` via
-`DoubleCoset.quotientMapOfLERight` equals
-`(permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d)`. -/
-theorem natCard_fiber_quotientMapOfLERight
-    (d : DoubleCoset.Quotient (Γ' : Set PSL(2, ℤ)) (Subgroup.zpowers (T : PSL(2, ℤ)))) :
-    Nat.card {q : Quotient (QuotientGroup.rightRel Γ') //
-        DoubleCoset.quotientMapOfLERight Γ' (bot_le : ⊥ ≤ Subgroup.zpowers (T : PSL(2, ℤ)))
-          (cast (DoubleCoset.right_bot_eq_right_quot Γ').symm q) = d} =
-      (permT Γ' e).cycleQuotientPeriod ((permTCycleEquivDoubleCoset Γ' e).symm d) := by
-  rw [← natCard_fiber_permTCycleEquivDoubleCoset Γ' e d]
-  refine Nat.card_congr
-    (Equiv.subtypeEquiv ((QuotientGroup.quotientRightRelEquivQuotientLeftRel Γ').trans e)
-      fun q ↦ ?_)
-  induction q using Quotient.inductionOn' with | h g =>
-  have hcast : cast (DoubleCoset.right_bot_eq_right_quot Γ').symm
-      (Quotient.mk (QuotientGroup.rightRel Γ') g) =
-      DoubleCoset.mk Γ' (⊥ : Subgroup PSL(2, ℤ)) g := by
-    rw [_root_.cast_eq_iff_heq]
-    exact (fun (s : Setoid PSL(2, ℤ)) (h : s = QuotientGroup.rightRel Γ') ↦
-      show Quotient.mk (QuotientGroup.rightRel Γ') g ≍ @Quotient.mk PSL(2, ℤ) s g from by
-        cases h; exact HEq.rfl) _ (Setoid.ext fun x y ↦
-      iff_of_eq (congr_fun (congr_fun (DoubleCoset.rel_bot_eq_right_group_rel Γ') x) y))
-  rw [hcast, DoubleCoset.quotientMapOfLERight_apply_mk]
-  simp [QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk]
-
 private theorem card_fiber_cosetProjOfLE {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
     (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) (x : Fin n) :
     Nat.card {y : Fin m // cosetProjOfLE h e'' e' y = x} = Γ''.relIndex Γ' := by
@@ -524,15 +498,15 @@ theorem cuspCount_map_conjJAut :
 theorem ellipticTwo_map_conjJAut :
     ellipticTwo (Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))) e' = ellipticTwo Γ' e := by
   rw [ellipticTwo_eq_count_fullCycleType, ellipticTwo_eq_count_fullCycleType, permS, permS,
-    fullCycleType_σ1_eq_of_equivalent (equivalent_mirror_modularTriple Γ' e e'),
-    fullCycleType_σ1_mirror]
+    Perm.fullCycleType_def, Perm.fullCycleType_def, ← cycleData_σ1, ← cycleData_σ1,
+    cycleData_eq_of_equivalent (equivalent_mirror_modularTriple Γ' e e'), cycleData_mirror]
 
 /-- The mirror subgroup `Γ'.map conjJAut` has the same number of order-`3` elliptic points. -/
 theorem ellipticThree_map_conjJAut :
     ellipticThree (Γ'.map (conjJAut : PSL(2, ℤ) →* PSL(2, ℤ))) e' = ellipticThree Γ' e := by
   rw [ellipticThree_eq_count_fullCycleType, ellipticThree_eq_count_fullCycleType,
-    fullCycleType_σ0_eq_of_equivalent (equivalent_mirror_modularTriple Γ' e e'),
-    fullCycleType_σ0_mirror]
+    Perm.fullCycleType_def, Perm.fullCycleType_def, ← cycleData_σ0, ← cycleData_σ0,
+    cycleData_eq_of_equivalent (equivalent_mirror_modularTriple Γ' e e'), cycleData_mirror]
 
 /-- The mirror subgroup `Γ'.map conjJAut` has the same genus as `Γ'`. -/
 theorem genus_map_conjJAut :
