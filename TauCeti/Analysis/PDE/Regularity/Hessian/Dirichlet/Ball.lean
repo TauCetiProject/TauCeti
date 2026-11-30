@@ -51,8 +51,9 @@ coefficient operator and so preserves the trace `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu
 
 ## The argument
 
-* **Balls have smooth boundary.** Every ball has the global `C²` boundary charts of the Dirichlet
-  theory on `C²` domains (`TauCeti.exists_contDiff_graph_of_mem_frontier_ball`), so the solvability
+* **Balls have smooth boundary.** Every ball has global `C²` boundary charts
+  (`TauCeti.exists_contDiff_graph_of_mem_frontier_ball`), hence the `C^{1,1}` charts of the
+  Dirichlet theory (`TauCeti.locallyLipschitz_fderiv_graph_of_contDiff_graph`), so the solvability
   theorem of Gilbarg–Trudinger, Theorem 9.15 (in the `TauCeti` namespace,
   `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`)
   applies.
@@ -87,7 +88,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C²` boundary charts of a ball, in the form taken by the Dirichlet theory. -/
+/-- The `C²` boundary charts of a ball, in the normal-cylinder form of the Dirichlet theory. -/
 private theorem forall_frontier_exists_contDiff_graph_of_eq_ball (x₀ : WithLp 2 (ℝ × E)) {R : ℝ}
     (hR : 0 < R) {Omega : Opens (WithLp 2 (ℝ × E))}
     (hΩ : (Omega : Set (WithLp 2 (ℝ × E))) = ball x₀ R) :
@@ -204,8 +205,8 @@ theorem exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_
   -- The uniform estimate on the unit ball, with a nonnegative constant.
   set B : Opens (WithLp 2 (ℝ × E)) := ⟨ball 0 1, isOpen_ball⟩
   obtain ⟨C₀, hC₀⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le (p := p) hp
-    hp_top (Omega := B)
-    isBounded_ball (forall_frontier_exists_contDiff_graph_of_eq_ball 0 one_pos rfl) hlam Λ
+    hp_top (Omega := B) isBounded_ball (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl
+      (forall_frontier_exists_contDiff_graph_of_eq_ball 0 one_pos rfl)) hlam Λ
   refine ⟨max C₀ 0, fun A hA hAΛ x₀ R Omega hΩ u f hu hf => ?_⟩
   rcases le_or_gt R 0 with hR | hR
   · -- A ball of nonpositive radius is empty, and so is every `Lᵖ` function on it.
@@ -238,7 +239,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGrad
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x := by
   obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp
-      hp_top (hΩ ▸ isBounded_ball) (forall_frontier_exists_contDiff_graph_of_eq_ball x₀ hR hΩ)
+      hp_top (hΩ ▸ isBounded_ball) (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl
+        (forall_frontier_exists_contDiff_graph_of_eq_ball x₀ hR hΩ))
       (A := fun _ => A) (fun _ _ => continuousWithinAt_const) (fun _ _ => ⟨lam, hlam, hA⟩)
       (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
       (c := 0) (γ := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
