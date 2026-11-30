@@ -106,7 +106,7 @@ theorem lpNorm_iteratedFDeriv_hyperplane_le {i : ℕ} {u : WithLp 2 (ℝ × E) �
     (hu : ContDiff ℝ (i + 1) u) (hsupp : HasCompactSupport u) (a : ℝ) :
     lpNorm (iteratedFDeriv ℝ i fun y : E ↦ u (WithLp.toLp 2 (a, y))) 2 volume ≤
       lpNorm (iteratedFDeriv ℝ i u) 2 volume + lpNorm (iteratedFDeriv ℝ (i + 1) u) 2 volume := by
-  set ι := WithLp.inrL 2 ℝ ℝ E
+  set ι := WithLp.inrL2 ℝ ℝ E
   set c : WithLp 2 (ℝ × E) := WithLp.toLp 2 (a, 0)
   set w := iteratedFDeriv ℝ i u
   have hι : ‖ι‖ ≤ 1 := ι.opNorm_le_bound zero_le_one fun y ↦ by simp [ι]

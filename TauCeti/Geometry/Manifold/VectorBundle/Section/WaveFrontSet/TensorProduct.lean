@@ -45,8 +45,8 @@ the second (`ContinuousLinearEquiv.toTransContinuousLinearEquiv`), and pushing `
 along it gives a functional on the tests of the second model
 (`TauCeti.BundleTest.tensorProductWithLp`), whose wave front set is described here. A covector `ζ`
 at `(x, y)` is then a linear form on `WithLp 2 (E × E')`, and its restrictions to the two factors
-are `ζ ∘ ι₁` and `ζ ∘ ι₂`, for the inclusions `ι₁ = WithLp.inlL 2 ℝ E E'` and
-`ι₂ = WithLp.inrL 2 ℝ E E'`.
+are `ζ ∘ ι₁` and `ζ ∘ ι₂`, for the inclusions `ι₁ = WithLp.inlL2 ℝ E E'` and
+`ι₂ = WithLp.inrL2 ℝ E E'`.
 
 ## The argument
 
@@ -73,8 +73,8 @@ the readings of `ζ ∘ ι₁` in `c` and of `ζ ∘ ι₂` in `d`
   `S ⊠ T`, read in a product chart.
 * `TauCeti.BundleTest.waveFrontSet_tensorProductWithLp_subset`: the wave front set bound for
   `S ⊠ T`.
-* `TauCeti.BundleTest.mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL_eq_zero`,
-  `TauCeti.BundleTest.mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL_eq_zero`: the exact
+* `TauCeti.BundleTest.mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero`,
+  `TauCeti.BundleTest.mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero`: the exact
   description of the covectors of `WF(S ⊠ T)` vanishing on one factor.
 * `TauCeti.BundleTest.waveFrontSet_tensorProductWithLp_of_waveFrontSet_right_eq_empty`,
   `TauCeti.BundleTest.waveFrontSet_tensorProductWithLp_of_waveFrontSet_left_eq_empty`: the wave
@@ -210,8 +210,8 @@ theorem isMicrolocallySmoothAt_tensorProductWithLp_iff (hc : ContMDiffOn I 𝓘(
         ((t₁.chartComponent c hc hct₁ S v).tensorProduct
           (t₂.chartComponent d hd hct₂ T 1) subset_rfl)).IsMicrolocallySmoothAt
         (toLp 2 (c x, d y))
-        (toLp 2 ((toDual ℝ E).symm ((ζ ∘L inlL 2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x)),
-          (toDual ℝ E').symm ((ζ ∘L inrL 2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E') J d.symm (d y)))) := by
+        (toLp 2 ((toDual ℝ E).symm ((ζ ∘L inlL2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x)),
+          (toDual ℝ E').symm ((ζ ∘L inrL2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E') J d.symm (d y)))) := by
   have hq : (x, y) ∈ (c.prodWithLp d).source := by simp [hx, hy]
   have hPt : (c.prodWithLp d).source ⊆ (Trivial.trivialization (M × N) ℝ).baseSet := by simp
   rw [isMicrolocallySmoothAt_iff _ (contMDiffOn_prodWithLp hc hd)
@@ -229,10 +229,10 @@ nonzero, this is the bound
 theorem waveFrontSet_tensorProductWithLp_subset
     (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ⊆
-      {p | (TotalSpace.mk p.proj.1 (p.snd ∘L inlL 2 ℝ E E') ∈ waveFrontSet I S ∨
-          p.snd ∘L inlL 2 ℝ E E' = 0 ∧ p.proj.1 ∈ BundleTest.dsupport S) ∧
-        (TotalSpace.mk p.proj.2 (p.snd ∘L inrL 2 ℝ E E') ∈ waveFrontSet J T ∨
-          p.snd ∘L inrL 2 ℝ E E' = 0 ∧ p.proj.2 ∈ BundleTest.dsupport T)} := by
+      {p | (TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S ∨
+          p.snd ∘L inlL2 ℝ E E' = 0 ∧ p.proj.1 ∈ BundleTest.dsupport S) ∧
+        (TotalSpace.mk p.proj.2 (p.snd ∘L inrL2 ℝ E E') ∈ waveFrontSet J T ∨
+          p.snd ∘L inrL2 ℝ E E' = 0 ∧ p.proj.2 ∈ BundleTest.dsupport T)} := by
   rintro ⟨⟨x, y⟩, ζ⟩ hp
   obtain ⟨hζ, hns⟩ := mem_waveFrontSet_iff.1 hp
   obtain ⟨c, hc, hcs, hct, hxc⟩ := exists_chart_source_subset_baseSet ℝ I (Trivial M ℝ) (n := ∞) x
@@ -254,10 +254,10 @@ theorem waveFrontSet_tensorProductWithLp_subset
 
 /-- A covector at `(x, y)` vanishing on `T_y N` whose restriction to `T_x M` lies in `WF(S)`, over
 a point `y ∈ supp T`, lies in `WF(S ⊠ T)`. -/
-private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inrL_eq_zero
+private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inrL2_eq_zero
     {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
-    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL 2 ℝ E E' = 0)
-    (hS : TotalSpace.mk p.proj.1 (p.snd ∘L inlL 2 ℝ E E') ∈ waveFrontSet I S)
+    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL2 ℝ E E' = 0)
+    (hS : TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S)
     (hT : p.proj.2 ∈ BundleTest.dsupport T) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) := by
   obtain ⟨⟨x, y⟩, ζ⟩ := p
@@ -284,11 +284,11 @@ private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inrL_eq_zero
 
 /-- A covector at `(x, y)` vanishing on `T_x M` whose restriction to `T_y N` lies in `WF(T)`, over
 a point `x ∈ supp S`, lies in `WF(S ⊠ T)`. -/
-private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inlL_eq_zero
+private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inlL2_eq_zero
     {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
-    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL 2 ℝ E E' = 0)
+    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL2 ℝ E E' = 0)
     (hS : p.proj.1 ∈ BundleTest.dsupport S)
-    (hT : TotalSpace.mk p.proj.2 (p.snd ∘L inrL 2 ℝ E E') ∈ waveFrontSet J T) :
+    (hT : TotalSpace.mk p.proj.2 (p.snd ∘L inrL2 ℝ E E') ∈ waveFrontSet J T) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) := by
   obtain ⟨⟨x, y⟩, ζ⟩ := p
   obtain ⟨hη, hTns⟩ := mem_waveFrontSet_iff.1 hT
@@ -315,34 +315,34 @@ private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inlL_eq_zero
 /-- **The wave front set of a tensor product over covectors vanishing on the second factor.** A
 covector `ζ` at `(x, y)` with `ζ ∘ ι₂ = 0` lies in `WF(S ⊠ T)` exactly when `(x, ζ ∘ ι₁)` lies in
 `WF(S)` and `y ∈ supp T`. -/
-theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL_eq_zero
+theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero
     (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
-    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL 2 ℝ E E' = 0) :
+    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL2 ℝ E E' = 0) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ↔
-      TotalSpace.mk p.proj.1 (p.snd ∘L inlL 2 ℝ E E') ∈ waveFrontSet I S ∧
+      TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S ∧
         p.proj.2 ∈ BundleTest.dsupport T := by
   refine ⟨fun hp ↦ ?_, fun h ↦
-    mem_waveFrontSet_tensorProductWithLp_of_comp_inrL_eq_zero hη h.1 h.2⟩
+    mem_waveFrontSet_tensorProductWithLp_of_comp_inrL2_eq_zero hη h.1 h.2⟩
   obtain ⟨hS, hT⟩ := waveFrontSet_tensorProductWithLp_subset S T hp
   refine ⟨hS.resolve_right fun h ↦ (mem_waveFrontSet_iff.1 hp).1
-    (ContinuousLinearMap.withLpProd_ext (h.1.trans (ContinuousLinearMap.zero_comp _).symm)
+    (ContinuousLinearMap.ext_inlL2_inrL2 (h.1.trans (ContinuousLinearMap.zero_comp _).symm)
       (hη.trans (ContinuousLinearMap.zero_comp _).symm)), hT.elim (fun h ↦ ?_) (·.2)⟩
   exact absurd hη (mem_waveFrontSet_iff.1 h).1
 
 /-- **The wave front set of a tensor product over covectors vanishing on the first factor.** A
 covector `ζ` at `(x, y)` with `ζ ∘ ι₁ = 0` lies in `WF(S ⊠ T)` exactly when `x ∈ supp S` and
 `(y, ζ ∘ ι₂)` lies in `WF(T)`. -/
-theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL_eq_zero
+theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero
     (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
-    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL 2 ℝ E E' = 0) :
+    {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL2 ℝ E E' = 0) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ↔
       p.proj.1 ∈ BundleTest.dsupport S ∧
-        TotalSpace.mk p.proj.2 (p.snd ∘L inrL 2 ℝ E E') ∈ waveFrontSet J T := by
+        TotalSpace.mk p.proj.2 (p.snd ∘L inrL2 ℝ E E') ∈ waveFrontSet J T := by
   refine ⟨fun hp ↦ ?_, fun h ↦
-    mem_waveFrontSet_tensorProductWithLp_of_comp_inlL_eq_zero hξ h.1 h.2⟩
+    mem_waveFrontSet_tensorProductWithLp_of_comp_inlL2_eq_zero hξ h.1 h.2⟩
   obtain ⟨hS, hT⟩ := waveFrontSet_tensorProductWithLp_subset S T hp
   refine ⟨hS.elim (fun h ↦ ?_) (·.2), hT.resolve_right fun h ↦ (mem_waveFrontSet_iff.1 hp).1
-    (ContinuousLinearMap.withLpProd_ext (hξ.trans (ContinuousLinearMap.zero_comp _).symm)
+    (ContinuousLinearMap.ext_inlL2_inrL2 (hξ.trans (ContinuousLinearMap.zero_comp _).symm)
       (h.1.trans (ContinuousLinearMap.zero_comp _).symm))⟩
   exact absurd hξ (mem_waveFrontSet_iff.1 h).1
 
@@ -353,14 +353,14 @@ theorem waveFrontSet_tensorProductWithLp_of_waveFrontSet_right_eq_empty
     (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
     (hT : waveFrontSet J T = ∅) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) =
-      {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inrL 2 ℝ E E' = 0 ∧
-        TotalSpace.mk p.proj.1 (p.snd ∘L inlL 2 ℝ E E') ∈ waveFrontSet I S ∧
+      {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inrL2 ℝ E E' = 0 ∧
+        TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S ∧
           p.proj.2 ∈ BundleTest.dsupport T} := by
   ext p
   refine ⟨fun hp ↦ ?_, fun h ↦
-    (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL_eq_zero S T h.1).2 h.2⟩
+    (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero S T h.1).2 h.2⟩
   have hη := ((waveFrontSet_tensorProductWithLp_subset S T hp).2.resolve_left (by simp [hT])).1
-  exact ⟨hη, (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL_eq_zero S T hη).1 hp⟩
+  exact ⟨hη, (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero S T hη).1 hp⟩
 
 /-- **Tensoring with a distribution density without wave front set, on the left.** If
 `WF(S) = ∅`, then `WF(S ⊠ T)` consists of the covectors `ζ` at `(x, y)` vanishing on `T_x M` with
@@ -369,13 +369,13 @@ theorem waveFrontSet_tensorProductWithLp_of_waveFrontSet_left_eq_empty
     {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
     (hS : waveFrontSet I S = ∅) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) =
-      {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inlL 2 ℝ E E' = 0 ∧
+      {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inlL2 ℝ E E' = 0 ∧
         p.proj.1 ∈ BundleTest.dsupport S ∧
-          TotalSpace.mk p.proj.2 (p.snd ∘L inrL 2 ℝ E E') ∈ waveFrontSet J T} := by
+          TotalSpace.mk p.proj.2 (p.snd ∘L inrL2 ℝ E E') ∈ waveFrontSet J T} := by
   ext p
   refine ⟨fun hp ↦ ?_, fun h ↦
-    (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL_eq_zero S T h.1).2 h.2⟩
+    (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero S T h.1).2 h.2⟩
   have hξ := ((waveFrontSet_tensorProductWithLp_subset S T hp).1.resolve_left (by simp [hS])).1
-  exact ⟨hξ, (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL_eq_zero S T hξ).1 hp⟩
+  exact ⟨hξ, (mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero S T hξ).1 hp⟩
 
 end TauCeti.BundleTest

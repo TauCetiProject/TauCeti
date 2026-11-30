@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import TauCeti.Analysis.Normed.Lp.ProdLp
+public import TauCeti.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
@@ -26,7 +25,7 @@ Charts `c` of `M` and `d` of `N` give the chart `c.prodWithLp d` of `M × N` wit
 Euclidean product model when `c` and `d` are (`OpenPartialHomeomorph.contMDiffOn_prodWithLp`,
 `OpenPartialHomeomorph.contMDiffOn_prodWithLp_symm`). A covector `ζ` at `(x, y)` for this model is
 a linear form on `WithLp 2 (E × E')`, with restrictions `ζ ∘ ι₁` to `T_x M` and `ζ ∘ ι₂` to `T_y N`
-along the inclusions `ι₁ = WithLp.inlL 2 ℝ E E'` and `ι₂ = WithLp.inrL 2 ℝ E E'`. Read in the chart
+along the inclusions `ι₁ = WithLp.inlL2 ℝ E E'` and `ι₂ = WithLp.inrL2 ℝ E E'`. Read in the chart
 `c.prodWithLp d` through the inner product, `ζ` is the pair of the readings of `ζ ∘ ι₁` in `c` and
 of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWithLp_symm`).
 
@@ -150,8 +149,8 @@ theorem toDual_symm_comp_mfderiv_prodWithLp_symm [CompleteSpace E] [CompleteSpac
     (toDual ℝ (WithLp 2 (E × E'))).symm (ζ ∘L mfderiv 𝓘(ℝ, WithLp 2 (E × E')) (I.prodWithLp J)
         (c.prodWithLp d).symm (c.prodWithLp d q)) =
       toLp 2
-        ((toDual ℝ E).symm ((ζ ∘L inlL 2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E) I c.symm (c q.1)),
-          (toDual ℝ E').symm ((ζ ∘L inrL 2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E') J d.symm (d q.2))) := by
+        ((toDual ℝ E).symm ((ζ ∘L inlL2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E) I c.symm (c q.1)),
+          (toDual ℝ E').symm ((ζ ∘L inrL2 ℝ E E') ∘L mfderiv 𝓘(ℝ, E') J d.symm (d q.2))) := by
   rw [prodWithLp_source] at hq
   have hc : MDifferentiableAt 𝓘(ℝ, E) I c.symm (c q.1) :=
     (hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hq.1))).mdifferentiableAt (by simp)
@@ -172,8 +171,8 @@ theorem toDual_symm_comp_mfderiv_prodWithLp_symm [CompleteSpace E] [CompleteSpac
   -- the Euclidean product model; `ζ'` is `ζ` with this domain.
   let ζ' : WithLp 2 (E × E') →L[ℝ] ℝ := ζ
   have key (a : E) (b : E') : ζ' ((prodContinuousLinearEquiv 2 ℝ E E').symm (a, b)) =
-      ζ' (inlL 2 ℝ E E' a) + ζ' (inrL 2 ℝ E E' b) := by
-    rw [inlL_apply, inrL_apply, ← map_add, prodContinuousLinearEquiv_symm_apply, ← toLp_add,
+      ζ' (inlL2 ℝ E E' a) + ζ' (inrL2 ℝ E E' b) := by
+    rw [inlL2_apply, inrL2_apply, ← map_add, prodContinuousLinearEquiv_symm_apply, ← toLp_add,
       Prod.mk_add_mk, add_zero, zero_add]
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [toDual_symm_apply, prod_inner_apply, ofLp_toLp, toDual_symm_apply, toDual_symm_apply]

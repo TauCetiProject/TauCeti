@@ -19,7 +19,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqr
 For an operator `F` on a complex Hilbert space `H`, the doubling operator
 `ContinuousLinearMap.doublingOperator F` is the block operator
 `[[F, √(1 - F²)], [√(1 - F²), -F]]` on the Hilbert direct sum `H ⊕ H`, whose upper left corner is
-`F` (`ContinuousLinearMap.fstL_comp_doublingOperator_comp_inlL`). When `F` is self-adjoint it
+`F` (`ContinuousLinearMap.fstL_comp_doublingOperator_comp_inlL2`). When `F` is self-adjoint it
 is self-adjoint (`ContinuousLinearMap.isSelfAdjoint_doublingOperator`), and when `F` is moreover
 a contraction it is an involution (`ContinuousLinearMap.doublingOperator_mul_self`), because
 `√(1 - F²)` commutes with `F` and `F² + √(1 - F²)² = 1`. So a self-adjoint contraction is the
@@ -54,9 +54,9 @@ theorem doublingOperator_def (F : H →L[ℂ] H) :
 
 /-- The upper left corner of the doubling operator of `F` is `F`. -/
 @[simp]
-theorem fstL_comp_doublingOperator_comp_inlL (F : H →L[ℂ] H) :
-    WithLp.fstL 2 ℂ H H ∘L doublingOperator F ∘L WithLp.inlL 2 ℂ H H = F :=
-  WithLp.fstL_comp_blockL2_comp_inlL ..
+theorem fstL_comp_doublingOperator_comp_inlL2 (F : H →L[ℂ] H) :
+    WithLp.fstL 2 ℂ H H ∘L doublingOperator F ∘L WithLp.inlL2 ℂ H H = F :=
+  WithLp.fstL_comp_blockL2_comp_inlL2 ..
 
 /-- The doubling operator of a self-adjoint operator is self-adjoint. -/
 theorem isSelfAdjoint_doublingOperator {F : H →L[ℂ] H} (hF : IsSelfAdjoint F) :

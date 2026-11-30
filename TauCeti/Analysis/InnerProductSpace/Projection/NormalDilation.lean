@@ -19,11 +19,11 @@ role of the normal directions, and composing a field with the normal dilation re
 normal coordinate rescaled by `t`.
 
 On `ℝ × E`, with the Euclidean norm of `WithLp 2 (ℝ × E)`, a subspace `V` of `E` gives two
-subspaces: `V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap`, the vectors `(0, v)` with `v ∈ V`, for which
+subspaces: `V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap`, the vectors `(0, v)` with `v ∈ V`, for which
 the extra coordinate is a tangent direction, and `V.comap (WithLp.sndₗ 2 ℝ ℝ E)`, the vectors
 `(s, v)` with `v ∈ V`, for which it is a normal direction. The normal dilations along them act on
 the second factor as the normal dilation along `V`, and on the first factor as the identity and as
-the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL_toLp`,
+the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp`,
 `Submodule.normalDilation_comap_sndₗ_toLp`).
 
 ## Main definitions
@@ -42,7 +42,7 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL_toLp`
 * `Submodule.det_normalDilation`: `det (normalDilation V t) = t ^ dim V`.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
-* `Submodule.normalDilation_map_inrL_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
+* `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
   normal dilations of `ℝ × E` along `V` with the first coordinate tangent or normal.
 -/
 
@@ -209,23 +209,23 @@ end Prod
 /-- **A tangent coordinate.** Along the subspace of vectors `(0, v)`, `v ∈ V`, of `ℝ × E`, the
 normal dilation by `t` fixes the first coordinate and acts on the second as the normal dilation
 along `V`: `(s, y) ↦ (s, normalDilation V t y)`. -/
-theorem normalDilation_map_inrL_toLp
-    [(V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).HasOrthogonalProjection] (t s : ℝ) (y : E) :
-    (V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).normalDilation t (WithLp.toLp 2 (s, y)) =
+theorem normalDilation_map_inrL2_toLp
+    [(V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).HasOrthogonalProjection] (t s : ℝ) (y : E) :
+    (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).normalDilation t (WithLp.toLp 2 (s, y)) =
       WithLp.toLp 2 (s, V.normalDilation t y) := by
   have hdec : WithLp.toLp 2 (s, y) =
       WithLp.toLp 2 (s, Vᗮ.starProjection y) + WithLp.toLp 2 (0, V.starProjection y) := by
     apply WithLp.ofLp_injective 2
     ext <;> simp [add_comm]
   have hp :
-      WithLp.toLp 2 (s, Vᗮ.starProjection y) ∈ (V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap)ᗮ := by
+      WithLp.toLp 2 (s, Vᗮ.starProjection y) ∈ (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap)ᗮ := by
     rw [mem_orthogonal]
     rintro _ ⟨q, hq, rfl⟩
-    simp only [ContinuousLinearMap.coe_coe, WithLp.inrL_apply, WithLp.prod_inner_apply,
+    simp only [ContinuousLinearMap.coe_coe, WithLp.inrL2_apply, WithLp.prod_inner_apply,
       inner_zero_left, zero_add]
     exact inner_right_of_mem_orthogonal hq (Vᗮ.starProjection_apply_mem y)
-  have hq : WithLp.toLp 2 (0, V.starProjection y) ∈ V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap :=
-    ⟨_, V.starProjection_apply_mem y, (WithLp.inrL_apply _)⟩
+  have hq : WithLp.toLp 2 (0, V.starProjection y) ∈ V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap :=
+    ⟨_, V.starProjection_apply_mem y, (WithLp.inrL2_apply ℝ ℝ E _)⟩
   rw [hdec, normalDilation_add_of_mem_orthogonal _ hp hq]
   apply WithLp.ofLp_injective 2
   ext <;> simp [normalDilation_apply]
