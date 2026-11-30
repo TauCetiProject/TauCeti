@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
+import TauCeti.Geometry.Manifold.BumpFunction
 
 /-!
 # Commutators of pseudodifferential operators between bundles
@@ -26,6 +27,22 @@ the entries of `P` with multiplication by `g` (`TauCeti.sectionEntry_smulCommuta
 theorem `TauCeti.smulCommutator_mem_classicalPseudodifferentialOperators` applies to each entry.
 Multiplication by `g` acts by the scalar `g(x)` on each fibre, which is what lowers the order;
 a commutator with a bundle endomorphism need not lose an order.
+
+Since the full symbol of multiplication by a real function `f` is `f(x)` times the identity, the
+principal symbol of `[P, f]` is the Poisson bracket formula of scalar operators, even though
+`σ_m(P)` takes values in `Hom(E_x, F_x)`: at every nonzero covector `ξ ∈ T*ₓM`,
+
+`σ_{m-1}([P, f])(x, ξ) = -i d/dt σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+
+(`TauCeti.sectionClassicalPrincipalSymbol_smulCommutator_ofReal`), and the `k`-fold commutator
+`[⋯[P, f], …, f]`, of order `m - k`
+(`TauCeti.smulCommutator_pow_mem_sectionClassicalPseudodifferentialOperators`), has the principal
+symbol `(-i) ^ k d^k/dt^k σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+(`TauCeti.sectionClassicalPrincipalSymbol_smulCommutator_pow_ofReal`). The fibres carry no norm,
+so these derivatives are taken after applying a linear functional on `F_x`. The entries of the
+`k`-fold commutator are the `k`-fold commutators of the entries of `P`
+(`TauCeti.sectionEntry_smulCommutator_pow`), and the scalar formula
+`TauCeti.classicalPrincipalSymbol_smulCommutator_pow_ofReal` applies to them.
 
 For smooth functions `gᵢ` with `∑ᵢ gᵢ² = 1`, the operator `s ↦ ∑ᵢ gᵢ P (gᵢ s)` is `P` up to order
 `m - 2` (`TauCeti.sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperators`), since
@@ -67,6 +84,12 @@ do not commute, so their commutator `diag(1, -1)` has order `0` and not less.
   entries of `P` with multiplication by `g`.
 * `TauCeti.smulCommutator_mem_sectionClassicalPseudodifferentialOperators`: `[P, g]` has order
   `m - 1`.
+* `TauCeti.smulCommutator_pow_mem_sectionClassicalPseudodifferentialOperators`: the `k`-fold
+  commutator `[⋯[P, g], …, g]` has order `m - k`.
+* `TauCeti.sectionClassicalPrincipalSymbol_smulCommutator_ofReal`,
+  `TauCeti.sectionClassicalPrincipalSymbol_smulCommutator_pow_ofReal`: the principal symbols of
+  `[P, f]` and of `[⋯[P, f], …, f]` for a real function `f`, derivatives of `σ_m(P)(x, ·)` in the
+  direction `df_x`.
 * `TauCeti.sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperators`: square
   partitions of unity reproduce `P` up to order `m - 2`.
 * `TauCeti.lie_mem_sectionClassicalPseudodifferentialOperators`,
@@ -169,6 +192,106 @@ theorem sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperators
     simp only [Algebra.lsmul_eq_smul_one, Module.End.one_eq_id]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
   exact Submodule.smul_mem _ _ hmem
+
+/-! ### Iterated commutators with a function -/
+
+/-- **Iterated commutators with a function lose one order each.** If `P` is a classical
+pseudodifferential operator of order `m` between bundles and `g` a complex-valued smooth function
+on the base, the `k`-fold commutator `[⋯[P, g], …, g]` has order `m - k`. -/
+theorem smulCommutator_pow_mem_sectionClassicalPseudodifferentialOperators
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (k : ℕ) :
+    (smulCommutator ℂ g ^ k) P ∈ sectionClassicalPseudodifferentialOperators (m - k) := by
+  induction k with
+  | zero => simpa using hP
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← sub_sub]
+    exact smulCommutator_mem_sectionClassicalPseudodifferentialOperators ih g
+
+section PrincipalSymbol
+
+variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+
+/-- A linear functional `ℓ` on `F_x`, applied to the principal symbols at `x` of the operators of
+every order on a vector `w ∈ E_x`, is read off from the principal symbols of one matrix entry: the
+entry in the preferred trivializations at `x`, with cutoffs equal to `1` at `x`, the input vector
+the coordinates of `w` and the output functional `ℓ` read through the trivialization of `F`. -/
+private theorem exists_sectionEntry_classicalPrincipalSymbol_eq (x : M) (ℓ : F x →ₗ[ℂ] ℂ)
+    (w : E x) :
+    ∃ (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ (trivializationAt V E x).baseSet)
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ (trivializationAt W F x).baseSet)
+      (v : V) (ℓ' : W →L[ℂ] ℂ),
+      ∀ {r : ℝ} {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯},
+        R ∈ sectionClassicalPseudodifferentialOperators r →
+        ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+          ℓ (sectionClassicalPrincipalSymbol r R x ξ w) = classicalPrincipalSymbol r
+            (sectionEntry (trivializationAt V E x) ψ hψ v (trivializationAt W F x) χ hχ ℓ' R)
+            x ξ := by
+  have hxE := FiberBundle.mem_baseSet_trivializationAt V E x
+  have hxF := FiberBundle.mem_baseSet_trivializationAt W F x
+  obtain ⟨ψ, hψ, hψx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((trivializationAt V E x).open_baseSet.mem_nhds hxE)
+  obtain ⟨χ, hχ, hχx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((trivializationAt W F x).open_baseSet.mem_nhds hxF)
+  refine ⟨ψ, hψ, χ, hχ, (trivializationAt V E x).continuousLinearMapAt ℂ x w,
+    (ℓ ∘ₗ ((trivializationAt W F x).symmL ℂ x : W →ₗ[ℂ] F x)).toContinuousLinearMap,
+    fun hR ξ ↦ ?_⟩
+  rw [classicalPrincipalSymbol_sectionEntry hR, hψx.self_of_nhds, hχx.self_of_nhds,
+    ← (trivializationAt V E x).symmL_apply (R := ℂ) hxE,
+    (trivializationAt V E x).symmL_continuousLinearMapAt (R := ℂ) hxE]
+  simp only [mul_one, Complex.ofReal_one, one_mul, LinearMap.coe_toContinuousLinearMap',
+    LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+    (trivializationAt W F x).symmL_continuousLinearMapAt (R := ℂ) hxF]
+
+/-- **The principal symbol of an iterated commutator with a real function.** For a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and a real smooth function `f` on the
+base, the `k`-fold commutator `[⋯[P, f], …, f]` of order `m - k` has the principal symbol
+
+`σ_{m-k}([⋯[P, f], …, f])(x, ξ) = (-i) ^ k d^k/dt^k σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+
+at every nonzero covector `ξ ∈ T*ₓM`. The fibres carry no norm, so the derivatives are taken after
+applying a linear functional `ℓ` on `F_x` to the values on a vector `w ∈ E_x`; since `F_x` has
+finite dimension, these functionals determine the principal symbol. The matrix entries of the
+commutator are the commutators of the entries of `P` (`TauCeti.sectionEntry_smulCommutator_pow`),
+so this is the scalar formula `TauCeti.classicalPrincipalSymbol_smulCommutator_pow_ofReal` for
+the entries. -/
+theorem sectionClassicalPrincipalSymbol_smulCommutator_pow_ofReal
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (k : ℕ) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (ℓ : F x →ₗ[ℂ] ℂ)
+    (w : E x) :
+    ℓ (sectionClassicalPrincipalSymbol (m - k)
+        ((smulCommutator ℂ (ContMDiffMap.ofReal f) ^ k) P) x ξ w) =
+      (-Complex.I) ^ k * iteratedDeriv k (fun t : ℝ ↦ ℓ (sectionClassicalPrincipalSymbol m P x
+        (ξ + t • mvfderiv 𝓘(ℝ, CoordinateSpace n) f x) w)) 0 := by
+  obtain ⟨ψ, hψ, χ, hχ, v, ℓ', h⟩ :=
+    exists_sectionEntry_classicalPrincipalSymbol_eq (n := n) (V := V) (W := W) x ℓ w
+  rw [h (smulCommutator_pow_mem_sectionClassicalPseudodifferentialOperators hP _ k),
+    sectionEntry_smulCommutator_pow, classicalPrincipalSymbol_smulCommutator_pow_ofReal
+      ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 _ ψ hψ v _ χ hχ ℓ') f k x hξ]
+  simp only [h hP]
+
+/-- **The principal symbol of a commutator with a real function.** For a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and a real smooth function `f` on the
+base, the commutator `[P, f] = s ↦ P (f s) - f P s` of order `m - 1` has the principal symbol
+
+`σ_{m-1}([P, f])(x, ξ) = -i d/dt σ_m(P)(x, ξ + t df_x)|_{t = 0}`
+
+at every nonzero covector `ξ ∈ T*ₓM`, read through a linear functional `ℓ` on `F_x` and a vector
+`w ∈ E_x`. In coordinates this is `-i ∑ₖ ∂ₖf ∂_{ξₖ} σ_m(P) = i {f, σ_m(P)}`: multiplication by
+`f` has the full symbol `f(x)` times the identity, and the commutator with it is the Poisson
+bracket even though the principal symbols take values in `Hom(E_x, F_x)`. -/
+theorem sectionClassicalPrincipalSymbol_smulCommutator_ofReal
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (ℓ : F x →ₗ[ℂ] ℂ)
+    (w : E x) :
+    ℓ (sectionClassicalPrincipalSymbol (m - 1) (smulCommutator ℂ (ContMDiffMap.ofReal f) P) x ξ w) =
+      -Complex.I * deriv (fun t : ℝ ↦ ℓ (sectionClassicalPrincipalSymbol m P x
+        (ξ + t • mvfderiv 𝓘(ℝ, CoordinateSpace n) f x) w)) 0 := by
+  simpa using sectionClassicalPrincipalSymbol_smulCommutator_pow_ofReal hP f 1 x hξ ℓ w
+
+end PrincipalSymbol
 
 /-! ### Commutators of two operators -/
 
