@@ -71,7 +71,7 @@ private theorem sq_mul_one_sub_mul_shiftedSingularValueResolventIm_le (r : ℝ) 
     _ = t * u + u ^ 2 + r ^ 2 := hid
     _ ≤ 2 + r ^ 2 := by linarith
 
-/-- A probability law satisfying the shifted singular-value equation on the imaginary axis
+/-- A measure satisfying the shifted singular-value equation on the imaginary axis
 has finite second moment. -/
 theorem integrable_sq_of_im_resolventTransform_eq_shiftedSingularValueResolventIm
     (haxis : ∀ t : ℝ, 0 < t →

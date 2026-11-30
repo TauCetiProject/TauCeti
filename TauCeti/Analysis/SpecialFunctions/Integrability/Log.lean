@@ -73,6 +73,14 @@ measure preserves integrability and the integral of the real logarithm.
 * `TauCeti.integrableOn_mul_log_log_const_div_sq`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+* `MeasureTheory.integrable_log_sq_add_one`: a finite second moment implies integrability of
+  `log (x² + 1)`.
+* `MeasureTheory.integrable_log_sq_add_one_iff_integrable_posLog`: for a finite real measure,
+  integrability of `log (x² + 1)` is equivalent to integrability of `Real.posLog`.
+* `MeasureTheory.integrable_half_log_add_sq`: a finite measure with integrable `log (x² + 1)`
+  integrates the regularized logarithmic kernel at each nonzero height.
+* `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
+  integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
 
 ## References
 
@@ -143,8 +151,8 @@ theorem integrable_log_sq_add_one_iff_integrable_posLog :
         (add_nonneg (mul_nonneg zero_le_two Real.posLog_nonneg) (Real.log_nonneg one_le_two))]
     exact hle
 
-/-- The assumption of a logarithmic moment at infinity suffices for integrability at every
-nonzero height. -/
+/-- For a finite measure with integrable `log (x² + 1)`, the regularized kernel
+`log (x² + η²) / 2` is integrable at every nonzero height `η`. -/
 theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
     {η : ℝ} (hη : η ≠ 0) :
     Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
