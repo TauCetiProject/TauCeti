@@ -22,7 +22,8 @@ into the weak Whitney topology of smooth maps.
 
 For any representation and any finite family:
 
-* `ContRepresentation.LieSmoothSpace.orbitMap_injective`: the bundled orbit map is injective.
+* `ContRepresentation.LieSmoothSpace.orbitMap_injective`: the bundled orbit map is injective, and
+  `ContRepresentation.LieSmoothSpace.mem_range_orbitMap` describes its range.
 * `ContRepresentation.LieSmoothSpace.tendsto_nhds_of_tendsto_orbitMap`: weak Whitney convergence
   of the bundled orbit maps implies convergence in the word seminorms.
 
@@ -195,6 +196,15 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
 /-- The smooth orbit map is injective: evaluation at the identity recovers the vector. -/
 public theorem orbitMap_injective : Function.Injective (orbitMap I π X) := fun v w h ↦
   LieSmoothSpace.ext (lieSmoothOrbitMap_injective (by simpa only [orbitMap_def] using h))
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- A smooth map is a smooth orbit map exactly when it is the orbit of its value at the
+identity, `f g = π g (f 1)` for every `g`. -/
+public theorem mem_range_orbitMap {f : C^∞⟮I, G; 𝓘(ℝ, V), V⟯} :
+    f ∈ range (orbitMap I π X) ↔ ∀ g, f g = π g (f 1) := by
+  rw [← mem_range_lieSmoothOrbitMap]
+  exact ⟨fun ⟨v, hv⟩ ↦ ⟨v.toSmooth, by rw [← hv, orbitMap_def]⟩,
+    fun ⟨v, hv⟩ ↦ ⟨ofSmooth v, by rw [orbitMap_def, hv]⟩⟩
 
 /-- Weak Whitney convergence of the bundled orbit maps implies convergence in the word-seminorm
 topology, for any representation and any finite family. -/

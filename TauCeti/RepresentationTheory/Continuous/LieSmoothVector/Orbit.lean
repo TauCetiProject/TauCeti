@@ -29,11 +29,12 @@ word seminorms. Subtraction gives the corresponding distance estimate for two or
 
 * `ContRepresentation.frameDerivWord_orbit`: `L_w (g ↦ π g v) = (g ↦ π g (dπ(X_w) v))`.
 * `ContRepresentation.lieSmoothOrbitMap`: the orbit map bundled as a smooth map, injective by
-  `ContRepresentation.lieSmoothOrbitMap_injective`.
+  `ContRepresentation.lieSmoothOrbitMap_injective`, with range described by
+  `ContRepresentation.mem_range_lieSmoothOrbitMap`.
 * `ContRepresentation.iteratedFDerivWithin_orbit_sub_apply`: chart derivatives respect subtraction.
 * `ContRepresentation.LieSmoothSpace.exists_norm_iteratedFDerivWithin_orbit_le` and
   `ContRepresentation.LieSmoothSpace.exists_dist_iteratedFDerivWithin_orbit_le`:
-  the norm and distance bounds on compact chart targets.
+  the norm and distance bounds on compact chart targets, for any finite spanning family.
 -/
 
 public section
@@ -156,6 +157,21 @@ theorem lieSmoothOrbitMap_injective :
   simp only [lieSmoothOrbitMap_apply, map_one, one_apply_eq_self] at he
   exact Subtype.ext he
 
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- A smooth map is a bundled orbit map exactly when it is the orbit of its value at the
+identity, `f g = π g (f 1)` for every `g`. -/
+theorem mem_range_lieSmoothOrbitMap {f : C^∞⟮I, G; 𝓘(ℝ, V), V⟯} :
+    f ∈ range (lieSmoothOrbitMap (I := I) (π := π)) ↔ ∀ g, f g = π g (f 1) := by
+  refine ⟨fun ⟨v, hv⟩ g ↦ ?_, fun h ↦ ?_⟩
+  · simp only [← hv, lieSmoothOrbitMap_apply, map_one, one_apply_eq_self]
+  · have hf : (fun g ↦ π g (f 1)) = f := funext fun g ↦ (h g).symm
+    refine ⟨⟨f 1, (mem_lieSmoothVectors I π).2 ((isLieSmoothVector_iff I π).2 ?_)⟩, ?_⟩
+    · rw [hf]
+      exact f.contMDiff
+    · ext g
+      rw [lieSmoothOrbitMap_apply]
+      exact (h g).symm
+
 omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
 /-- The coordinate derivative of the orbit of a difference is the difference of the
 coordinate derivatives. -/
@@ -178,12 +194,9 @@ end Chart
 
 namespace LieSmoothSpace
 
-/-- **Chart derivatives of orbit maps are bounded by word seminorms.** For a basis `b` of the Lie
-algebra, a chart `ψ = extChartAt I x`, an order `m` and a compact set `K` in the chart target,
-there is `Q ≥ 0` with `‖D^m (g ↦ π g v) ∘ ψ⁻¹‖ ≤ Q * P_m(v)` on `K` for every smooth vector `v`.
-So the orbit map is continuous from the word-seminorm topology to the topology of compact
-convergence of all coordinate derivatives. -/
-theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless]
+/-- The norm bound `exists_norm_iteratedFDerivWithin_orbit_le` for the word seminorms of a
+basis `b` of the Lie algebra. -/
+private theorem exists_norm_iteratedFDerivWithin_orbit_le_of_basis [I.Boundaryless]
     [Fintype ι] (hπ : ∀ v, Continuous fun g ↦ π g v)
     (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) (x : G) (m : ℕ) {K : Set E}
     (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
@@ -213,6 +226,31 @@ theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless]
     exact (hB _ ⟨z, hz, rfl⟩ _).trans
       (mul_le_mul_of_nonneg_left (norm_wordAction_le_wordSeminorm b hw v) hB0)
 
+/-- **Chart derivatives of orbit maps are bounded by word seminorms.** For a finite family `X`
+spanning the Lie algebra, a chart `ψ = extChartAt I x`, an order `m` and a compact set `K` in the
+chart target, there is `Q ≥ 0` with `‖D^m (g ↦ π g v) ∘ ψ⁻¹‖ ≤ Q * P_m(v)` on `K` for every
+smooth vector `v`. So the orbit map is continuous from the word-seminorm topology to the topology
+of compact convergence of all coordinate derivatives. -/
+theorem exists_norm_iteratedFDerivWithin_orbit_le [I.Boundaryless] [Fintype ι]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {X : ι → LeftInvariantDerivation I G}
+    (hX : Submodule.span ℝ (range X) = ⊤) (x : G) (m : ℕ) {K : Set E}
+    (hK : IsCompact K) (hKT : K ⊆ (extChartAt I x).target) :
+    ∃ Q, 0 ≤ Q ∧ ∀ v : lieSmoothVectors I π, ∀ y ∈ K,
+      ‖iteratedFDerivWithin ℝ m ((fun g ↦ π g (v : V)) ∘ (extChartAt I x).symm)
+        (extChartAt I x).target y‖ ≤ Q * wordSeminorm I π X m v := by
+  classical
+  obtain ⟨κ, a, hinj, hspan, hli⟩ := exists_linearIndependent' ℝ X
+  have : Finite κ := Finite.of_injective _ hinj
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let b : Module.Basis κ ℝ (LeftInvariantDerivation I G) :=
+    Module.Basis.mk hli (hspan.trans hX).ge
+  have hb (j : κ) : b j = X (a j) := by simp [b]
+  obtain ⟨Q, hQ, hbd⟩ := exists_norm_iteratedFDerivWithin_orbit_le_of_basis hπ b x m hK hKT
+  let C : ℝ := Fintype.card (BoundedWord κ m)
+  refine ⟨Q * C, mul_nonneg hQ (by positivity), fun v y hy ↦ (hbd v y hy).trans ?_⟩
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left (wordSeminorm_subfamily_le X b a hb m v) hQ
+
 /-- On compact chart sets the distance between two orbit derivatives is bounded by a
 word seminorm of the difference. Any finite spanning family can be used. -/
 theorem exists_dist_iteratedFDerivWithin_orbit_le [I.Boundaryless] [Fintype ι]
@@ -224,20 +262,10 @@ theorem exists_dist_iteratedFDerivWithin_orbit_le [I.Boundaryless] [Fintype ι]
           (extChartAt I x).target y)
         (iteratedFDerivWithin ℝ m ((fun g ↦ π g (w : V)) ∘ (extChartAt I x).symm)
           (extChartAt I x).target y) ≤ Q * wordSeminorm I π X m (v - w) := by
-  classical
-  obtain ⟨κ, a, hinj, hspan, hli⟩ := exists_linearIndependent' ℝ X
-  have : Finite κ := Finite.of_injective _ hinj
-  let _ : Fintype κ := Fintype.ofFinite κ
-  let b : Module.Basis κ ℝ (LeftInvariantDerivation I G) :=
-    Module.Basis.mk hli (hspan.trans hX).ge
-  have hb (j : κ) : b j = X (a j) := by simp [b]
-  obtain ⟨Q, hQ, hbd⟩ := exists_norm_iteratedFDerivWithin_orbit_le hπ b x m hK hKT
-  let C : ℝ := Fintype.card (BoundedWord κ m)
-  refine ⟨Q * C, mul_nonneg hQ (by positivity), fun v w y hy ↦ ?_⟩
+  obtain ⟨Q, hQ, hbd⟩ := exists_norm_iteratedFDerivWithin_orbit_le hπ hX x m hK hKT
+  refine ⟨Q, hQ, fun v w y hy ↦ ?_⟩
   rw [dist_eq_norm, ← iteratedFDerivWithin_orbit_sub_apply v w x m (hKT hy)]
-  exact (hbd (v - w) y hy).trans (by
-    rw [mul_assoc]
-    exact mul_le_mul_of_nonneg_left (wordSeminorm_subfamily_le X b a hb m (v - w)) hQ)
+  exact hbd (v - w) y hy
 
 end LieSmoothSpace
 
