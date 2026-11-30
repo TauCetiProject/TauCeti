@@ -854,19 +854,13 @@ bounded on the strip. -/
 private theorem memLp_top_of_forall_eq_add (hMc : Continuous M)
     (hM : ∀ z v, M z v = v.2.1 + I • v.2.2 + B z v.1)
     (hBK : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ‖B z‖ ≤ K) : MemLp M ∞ stripMeasure := by
-  have hMm : AEStronglyMeasurable M stripMeasure := hMc.aestronglyMeasurable
-  refine memLp_top_of_bound (E := F × F × F →L[ℝ] F) hMm (2 + K) (ae_restrict_of_forall_mem
-    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ?_)
-  refine (M z).opNorm_le_bound (by positivity) fun v ↦ ?_
-  have h₁ : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
-  have h₂ : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-  have h₃ : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-  have hB : ‖B z v.1‖ ≤ K * ‖v‖ :=
-    ((B z).le_opNorm _).trans (mul_le_mul (hBK z hz) h₁ (norm_nonneg _) K.coe_nonneg)
-  rw [hM]
-  calc ‖v.2.1 + I • v.2.2 + B z v.1‖ ≤ ‖v.2.1‖ + ‖I • v.2.2‖ + ‖B z v.1‖ := norm_add₃_le
-    _ ≤ ‖v‖ + ‖v‖ + K * ‖v‖ := by rw [norm_smul, Complex.norm_I, one_mul]; gcongr
-    _ = (2 + K) * ‖v‖ := by ring
+  set A : F →L[ℝ] F := (I • ContinuousLinearMap.id ℂ F).restrictScalars ℝ
+  have hA : ‖A‖ ≤ 1 := A.opNorm_le_bound zero_le_one fun v ↦ by simp [A, norm_smul]
+  refine memLp_top_of_bound (E := F × F × F →L[ℝ] F) hMc.aestronglyMeasurable (1 + 1 + K)
+    (ae_restrict_of_forall_mem (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ?_)
+  have hMz : M z = firstOrderJetCoeff A (B z) := ContinuousLinearMap.ext fun v ↦ by simp [hM, A]
+  rw [hMz]
+  exact (norm_firstOrderJetCoeff_le A (B z)).trans (by gcongr; exact hBK z hz)
 
 variable [Fact (1 ≤ (p : ℝ≥0∞))]
 
