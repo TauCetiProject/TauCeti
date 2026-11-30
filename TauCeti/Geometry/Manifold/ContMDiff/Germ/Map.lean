@@ -85,9 +85,9 @@ theorem AnalyticMapGerm.exists_mk {x : X} {y : Y} (F : AnalyticMapGerm I J x y) 
 
 /-- Every analytic map germ `(X, x) → (Y, y)` tends to `𝓝 y` along `𝓝 x`. -/
 theorem AnalyticMapGerm.tendsto {x : X} {y : Y} (F : AnalyticMapGerm I J x y) :
-    F.val.Tendsto (𝓝 y) := by
-  obtain ⟨f, hF, hfx, hf⟩ := F.property
-  exact hF ▸ Germ.coe_tendsto.2 (hfx ▸ hf.self_of_nhds.continuousAt.tendsto)
+    F.val.Tendsto (𝓝 y) :=
+  let ⟨_, hF, hfx, hf⟩ := F.property
+  hF ▸ Germ.coe_tendsto.2 (hfx ▸ hf.self_of_nhds.continuousAt.tendsto)
 
 /-- The identity analytic map germ at `x`. -/
 def AnalyticMapGerm.id (I : ModelWithCorners 𝕜 E H) (x : X) : AnalyticMapGerm I I x x :=
@@ -129,8 +129,8 @@ theorem AnalyticMapGerm.comp_mk {x : X} {y : Y} {z : Z}
     (f : X → Y) (hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω f w) (hfx : f x = y) :
     (AnalyticMapGerm.mk g hg hgy).comp (AnalyticMapGerm.mk f hf hfx) =
       AnalyticMapGerm.mk (g ∘ f) (eventually_contMDiffAt_comp hg hf hfx)
-        ((congrArg g hfx).trans hgy) := by
-  exact Subtype.ext ((Germ.compTendsto'_coe (g : Germ (𝓝 y) Z)
+        ((congrArg g hfx).trans hgy) :=
+  Subtype.ext ((Germ.compTendsto'_coe (g : Germ (𝓝 y) Z)
     (hfx ▸ hf.self_of_nhds.continuousAt.tendsto)).trans (Germ.coe_compTendsto _ _))
 
 /-- Left composition with `AnalyticMapGerm.id` is the identity. -/
@@ -155,11 +155,9 @@ theorem AnalyticMapGerm.comp_assoc {E''' : Type*} [NormedAddCommGroup E'''] [Nor
     {W : Type*} [TopologicalSpace W] [ChartedSpace H''' W] {x : X} {y : Y} {z : Z} {w : W}
     (H : AnalyticMapGerm K L z w) (G : AnalyticMapGerm J K y z) (F : AnalyticMapGerm I J x y) :
     (H.comp G).comp F = H.comp (G.comp F) := by
-  obtain ⟨h, hh, hhz, rfl⟩ := H.exists_mk
-  obtain ⟨g, hg, hgy, rfl⟩ := G.exists_mk
+  obtain ⟨h, hh, hhz, rfl⟩ := H.exists_mk; obtain ⟨g, hg, hgy, rfl⟩ := G.exists_mk
   obtain ⟨f, hf, hfx, rfl⟩ := F.exists_mk
-  rw [AnalyticMapGerm.comp_mk, AnalyticMapGerm.comp_mk, AnalyticMapGerm.comp_mk,
-    AnalyticMapGerm.comp_mk, AnalyticMapGerm.mk_eq_mk]
+  simp only [AnalyticMapGerm.comp_mk, AnalyticMapGerm.mk_eq_mk]
   exact Eventually.of_forall fun _ ↦ rfl
 
 end AnalyticMapGerm

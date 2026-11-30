@@ -64,8 +64,7 @@ instance isLocalHom_to_ring {k R : Type*} [CommSemiring k] [Ring R] [IsLocalRing
         (ε.commutes _).symm.trans ((congrArg ε h0).trans (map_zero ε))
       exact not_isUnit_zero (hε ▸ hu.map ε)
     have hsum : IsUnit ((algebraMap k R (ε r) - r) + r) := by
-      rw [sub_add_cancel]
-      exact hr.map (algebraMap k R)
+      rw [sub_add_cancel]; exact hr.map (algebraMap k R)
     exact (IsLocalRing.isUnit_or_isUnit_of_isUnit_add hsum).elim hker hnr
 
 /-- Over a field `k`, a local `k`-algebra `R` (not assumed commutative) admits at most one
@@ -73,13 +72,10 @@ instance isLocalHom_to_ring {k R : Type*} [CommSemiring k] [Ring R] [IsLocalRing
 instance subsingleton_of_isLocalRing {k R : Type*} [Field k] [Ring R] [IsLocalRing R]
     [Algebra k R] : Subsingleton (R →ₐ[k] k) where
   allEq φ ψ := ext fun r ↦ by
-    have hx : ¬ IsUnit (r - algebraMap k R (ψ r)) := fun hu ↦ by
-      have hu0 : IsUnit (0 : k) := by simpa [ψ.commutes] using hu.map ψ
-      exact not_isUnit_zero hu0
-    have hφx : ¬ IsUnit (φ (r - algebraMap k R (ψ r))) := fun hu ↦
-      hx (isUnit_of_map_unit φ _ hu)
+    have hx : ¬ IsUnit (r - algebraMap k R (ψ r)) := fun hu ↦
+      not_isUnit_zero (by simpa [ψ.commutes] using hu.map ψ : IsUnit (0 : k))
     by_contra hne
-    exact hφx (IsUnit.mk0 _ (by simpa [φ.commutes, sub_eq_zero] using hne))
+    exact hx (isUnit_of_map_unit φ _ (IsUnit.mk0 _ (by simpa [φ.commutes, sub_eq_zero] using hne)))
 
 /-- Over any commutative semiring `k`, any `k`-algebra homomorphism `R →ₐ[k] S` out of a local
 `k`-algebra `R` into a `k`-algebra `S` admitting a `k`-algebra augmentation `S →ₐ[k] k` reflects
@@ -87,7 +83,7 @@ units. -/
 theorem isLocalHom_of_augmentation {k R S : Type*} [CommSemiring k] [Ring R] [IsLocalRing R]
     [Semiring S] [Algebra k R] [Algebra k S] (φ : R →ₐ[k] S) (εS : S →ₐ[k] k) :
     IsLocalHom φ := by
-  have : IsLocalHom (εS.toRingHom.comp φ.toRingHom) := ⟨IsLocalHom.map_nonunit (f := εS.comp φ)⟩
+  have : IsLocalHom (εS.toRingHom.comp φ.toRingHom) := isLocalHom_toRingHom (εS.comp φ)
   exact ⟨(isLocalHom_of_comp φ.toRingHom εS.toRingHom).map_nonunit⟩
 
 /-- If a commutative local `k`-algebra `R` over a commutative ring `k` admits a `k`-algebra
@@ -96,9 +92,7 @@ theorem surjective_algebraMap_residueField {k R : Type*} [CommRing k] [CommRing 
     [Algebra k R] (ε : R →ₐ[k] k) :
     Function.Surjective (algebraMap k (IsLocalRing.ResidueField R)) := by
   have : Nontrivial k := (algebraMap k R).domain_nontrivial
-  intro a
-  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
-  refine ⟨ε r, ?_⟩
+  intro a; obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a; refine ⟨ε r, ?_⟩
   rw [IsScalarTower.algebraMap_apply k R (IsLocalRing.ResidueField R),
     IsLocalRing.ResidueField.algebraMap_eq, ← sub_eq_zero, ← map_sub]
   by_contra hne

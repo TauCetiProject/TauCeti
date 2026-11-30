@@ -287,14 +287,11 @@ theorem toFilterGerm_stalkPullbackGerm {x : X} {y : Y} (F : AnalyticMapGerm I J 
 /-- Comparison with function germs intertwines `stalkPullbackGerm F` with
 `Germ.compTendsto'AlgHom` along `F.val`. -/
 @[simp]
-theorem toFilterGermAlgHom_comp_stalkPullbackGerm {x : X} {y : Y}
-    (F : AnalyticMapGerm I J x y) :
+theorem toFilterGermAlgHom_comp_stalkPullbackGerm {x : X} {y : Y} (F : AnalyticMapGerm I J x y) :
     (toFilterGermAlgHom I X x (𝓝 x) le_rfl).comp (stalkPullbackGerm F) =
-      (Germ.compTendsto'AlgHom F.val F.tendsto).comp
-        (toFilterGermAlgHom J Y y (𝓝 y) le_rfl) :=
-  AlgHom.ext fun s ↦ by
-    simpa only [AlgHom.comp_apply, toFilterGermAlgHom_apply, Germ.compTendsto'AlgHom_apply] using
-      toFilterGerm_stalkPullbackGerm F s
+      (Germ.compTendsto'AlgHom F.val F.tendsto).comp (toFilterGermAlgHom J Y y (𝓝 y) le_rfl) :=
+  AlgHom.ext fun s ↦ by simpa only [AlgHom.comp_apply, toFilterGermAlgHom_apply,
+    Germ.compTendsto'AlgHom_apply] using toFilterGerm_stalkPullbackGerm F s
 
 /-- Pullback along `AnalyticMapGerm.id` is the identity `ℂ`-algebra homomorphism. -/
 @[simp]

@@ -18,38 +18,32 @@ import TauCeti.RingTheory.LocalRing.AlgHom
 # Complex-algebra homomorphisms of holomorphic stalks and analytic map germs
 
 Constant holomorphic sections give each stalk `(holomorphicStructureSheaf I X).presheaf.stalk x` a
-canonical `ℂ`-algebra structure (`instAlgebraStalk` in `StructureSheaf.Basic`), for which
-evaluation at `x`, comparison with filter germs, and pullback along analytic maps or map germs are
-`ℂ`-algebra homomorphisms (`evalAlgHom` in `StructureSheaf.Basic`;
-`toFilterGermAlgHom` in `StructureSheaf.Germ`; `stalkPullbackAlgHom`, `stalkPullbackAt`, and
-`stalkPullbackGerm` in `StructureSheaf.StalkPullback`). Because each stalk is a local ring
-admitting the `ℂ`-algebra augmentation `evalAlgHom I X x`, every `ℂ`-algebra homomorphism
-`ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` between holomorphic stalks automatically reflects units
-(`isLocalHom_stalk_algHom`) and commutes with evaluation (`evalAlgHom_comp`, `eval_algHom_apply`),
-all established in `StructureSheaf.LocalRing` with no manifold regularity assumption on either
-space.
+canonical `ℂ`-algebra structure (`instAlgebraStalk`), for which evaluation at `x`, comparison with
+filter germs, and pullback along analytic maps or map germs are `ℂ`-algebra homomorphisms
+(`evalAlgHom`, `toFilterGermAlgHom`, `stalkPullbackAlgHom`, `stalkPullbackAt`, `stalkPullbackGerm`).
+Because each stalk admits the `ℂ`-algebra augmentation `evalAlgHom I X x`, every `ℂ`-algebra
+homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` automatically reflects units (`isLocalHom_stalk_algHom`)
+and commutes with evaluation (`evalAlgHom_comp`, `eval_algHom_apply`), with no manifold regularity
+assumption on either space.
 
-When the target `Y` is a finite-dimensional boundaryless complex manifold and the source stalk
-`𝒪_{X, x}` is separated (`IsHausdorff`) with respect to its maximal ideal — in particular whenever
-`X` is a boundaryless complex analytic manifold in any dimension
-(`instIsHausdorffMaximalIdealStalkOfOmega`) or any finite-dimensional boundaryless complex manifold
-(via `stalkIsNoetherianRing` and Noetherian local-ring separatedness) — every `ℂ`-algebra
-homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}`
-is induced by pullback along an analytic map germ `AnalyticMapGerm I J x y` (defined in
-`TauCeti.Geometry.Manifold.ContMDiff.Germ.Map`) unique up to `=ᶠ[𝓝 x]`:
+When the target `Y` is a finite-dimensional boundaryless complex manifold and `𝒪_{X, x}` is
+separated (`IsHausdorff`) with respect to its maximal ideal — in particular whenever `X` is a
+boundaryless complex analytic manifold (`instIsHausdorffMaximalIdealStalkOfOmega`) or any
+finite-dimensional boundaryless complex manifold — every `ℂ`-algebra homomorphism
+`ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` is induced by pullback along an analytic map germ
+`AnalyticMapGerm I J x y` unique up to `=ᶠ[𝓝 x]`:
 
-* When `Y` is modelled on `𝓘(ℂ, E')` with a holomorphic chart `e ∈ maximalAtlas 𝓘(ℂ, E') ω Y` at
-  `y`, `OpenPartialHomeomorph.exists_stalkPullbackAt_eq` proves the existence of a map `f : X → Y`
-  analytic near `x` sending `x` to `y` such that `stalkPullbackAt hf hfx = ψ`.
+* When `Y` is modelled on `𝓘(ℂ, E')` with chart `e ∈ maximalAtlas 𝓘(ℂ, E') ω Y` at `y`,
+  `OpenPartialHomeomorph.exists_stalkPullbackAt_eq` constructs a local analytic map `f` with
+  `f x = y` and `stalkPullbackAt hf hfx = ψ`.
 * `TauCeti.holomorphicStructureSheaf.analyticMapGermEquivStalkAlgHom` packages the resulting
-  bijection between germs along `𝓝 x` of analytic maps `(X, x) → (Y, y)` and `ℂ`-algebra
-  homomorphisms `𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` for any finite-dimensional boundaryless target model `J`,
-  independently of charts and bases, and compatibly with identity and composition.
+  bijection `AnalyticMapGerm I J x y ≃ (𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x})` for any finite-dimensional
+  boundaryless target model `J`, independently of charts and bases, compatibly with identity and
+  composition.
 
 ## References
 
-* H. Grauert and R. Remmert, *Coherent Analytic Sheaves*, Grundlehren der mathematischen
-  Wissenschaften 265, Springer, 1984, Chapter 1, §1.
+* H. Grauert and R. Remmert, *Coherent Analytic Sheaves*, Springer, 1984, Chapter 1, §1.
 * R. C. Gunning and H. Rossi, *Analytic Functions of Several Complex Variables*, Chapter II.
 -/
 
@@ -69,9 +63,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {H : Type*} [Top
   (e : OpenPartialHomeomorph Y E') (he : e ∈ maximalAtlas 𝓘(ℂ, E') ω Y)
 
 include he in
-/-- Two locally analytic maps `(X, x) → (Y, y)` whose stalk pullbacks agree on the centered linear
-coordinate germs of a holomorphic chart `e` at `y` along a basis `b` agree on a neighbourhood of
-`x`. -/
+/-- Two locally analytic maps `(X, x) → (Y, y)` into a space `Y` modelled on a finite-dimensional
+complex normed space `E'` whose stalk pullbacks agree on the centered linear coordinate germs of a
+holomorphic chart `e` at `y` along a basis `b` agree on a neighbourhood of `x`. -/
 theorem eventuallyEq_of_stalkPullbackAt_eq_on_coordinates {ι : Type*} (b : Module.Basis ι ℂ E')
     {x : X} {y : Y} (hy : y ∈ e.source) {f₁ f₂ : X → Y}
     (hf₁ : ∀ᶠ w in 𝓝 x, ContMDiffAt I 𝓘(ℂ, E') ω f₁ w) (hfx₁ : f₁ x = y)
@@ -95,10 +89,10 @@ theorem eventuallyEq_of_stalkPullbackAt_eq_on_coordinates {ι : Type*} (b : Modu
   exact e.injOn hw₁ hw₂ (sub_left_inj.1 (b.ext_elem hw))
 
 include he in
-/-- Given a holomorphic chart `e ∈ maximalAtlas 𝓘(ℂ, E') ω Y` around `y` and a
-maximal-ideal-separated (`IsHausdorff`) source stalk `𝒪_{X, x}`, every `ℂ`-algebra homomorphism
-`ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` is `stalkPullbackAt hf hfx` for a map `f : X → Y` analytic near `x`
-with `f x = y`. -/
+/-- Given a holomorphic chart `e ∈ maximalAtlas 𝓘(ℂ, E') ω Y` around `y` with `E'`
+finite-dimensional and a maximal-ideal-separated (`IsHausdorff`) source stalk `𝒪_{X, x}`, every
+`ℂ`-algebra homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` is `stalkPullbackAt hf hfx` for a map
+`f : X → Y` analytic near `x` with `f x = y`. -/
 theorem exists_stalkPullbackAt_eq {x : X} {y : Y} (hy : y ∈ e.source)
     [IsHausdorff (IsLocalRing.maximalIdeal ((holomorphicStructureSheaf I X).presheaf.stalk x))
       ((holomorphicStructureSheaf I X).presheaf.stalk x)]
@@ -108,8 +102,8 @@ theorem exists_stalkPullbackAt_eq {x : X} {y : Y} (hy : y ∈ e.source)
       stalkPullbackAt hf hfx = ψ := by
   let b := Module.finBasis ℂ E'
   let z : Fin (Module.finrank ℂ E') → (holomorphicStructureSheaf 𝓘(ℂ, E') Y).presheaf.stalk y :=
-    fun i ↦
-      e.holomorphicLinearCoordinateGerm he y (LinearMap.toContinuousLinearMap (b.coord i)) hy
+    fun i ↦ e.holomorphicLinearCoordinateGerm he y
+      (LinearMap.toContinuousLinearMap (b.coord i)) hy
   choose u hu_cm hu_germ using fun i ↦ exists_toFilterGerm_eq x (ψ (z i))
   have hux (i : Fin (Module.finrank ℂ E')) : u i x = 0 := by
     rw [← eval_eq_of_toFilterGerm_eq (hu_germ i (𝓝 x) le_rfl), eval_algHom_apply]
@@ -118,9 +112,9 @@ theorem exists_stalkPullbackAt_eq {x : X} {y : Y} (hy : y ∈ e.source)
   have hgx : g x = e y := by simp [g, hux]
   have hg_cm : ∀ᶠ w in 𝓝 x, ContMDiffAt I 𝓘(ℂ, E') ω g w := by
     filter_upwards [eventually_all.2 hu_cm] with w hw
-    refine contMDiffAt_const.add (ContMDiffAt.sum fun i _ ↦ ?_)
-    exact ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (b i)).contDiff
-      (n := ω)).contMDiff.contMDiffAt.comp w (hw i)
+    exact contMDiffAt_const.add (ContMDiffAt.sum fun i _ ↦
+      ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) (b i)).contDiff
+        (n := ω)).contMDiff.contMDiffAt.comp w (hw i))
   have hg_mem := hg_cm.self_of_nhds.continuousAt.preimage_mem_nhds
     (hgx ▸ e.open_target.mem_nhds (e.map_source hy))
   let f : X → Y := e.symm ∘ g
@@ -133,8 +127,7 @@ theorem exists_stalkPullbackAt_eq {x : X} {y : Y} (hy : y ∈ e.source)
     (evalAlgHom 𝓘(ℂ, E') Y y).surjective_algebraMap_residueField
     ((e.ker_eval_eq_span_holomorphicLinearCoordinateGerm he b hy).symm.trans
       (maximalIdeal_stalk 𝓘(ℂ, E') Y y).symm) ?_⟩
-  rintro _ ⟨i, rfl⟩
-  apply toFilterGerm_nhds_injective x
+  rintro _ ⟨i, rfl⟩; apply toFilterGerm_nhds_injective x
   rw [toFilterGerm_stalkPullbackAt, hu_germ i (𝓝 x) le_rfl,
     e.toFilterGerm_holomorphicLinearCoordinateGerm he y _ hy, Germ.coe_compTendsto, Germ.coe_eq]
   filter_upwards [hg_mem] with w hwt
@@ -153,8 +146,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {H : Type*} [Top
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
 private def modelCoordMap (J : ModelWithCorners ℂ E' H') (y : Y) :
-    Y → (Fin (Module.finrank ℂ E') → ℂ) :=
-  (Module.finBasis ℂ E').equivFunL ∘ extChartAt J y
+    Y → (Fin (Module.finrank ℂ E') → ℂ) := (Module.finBasis ℂ E').equivFunL ∘ extChartAt J y
 
 private theorem eventually_contMDiffAt_modelCoordMap (y : Y) :
     ∀ᶠ v in 𝓝 y, ContMDiffAt J 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ) ω (modelCoordMap J y) v :=
@@ -179,8 +171,7 @@ theorem stalkPullbackAt_eq_iff_eventuallyEq {x : X} {y : Y} {f₁ f₂ : X → Y
     rw [stalkPullbackAt_comp hΦ rfl hf₁ hfx₁, stalkPullbackAt_comp hΦ rfl hf₂ hfx₂, heq]
   have hevV := (OpenPartialHomeomorph.refl
       (Fin (Module.finrank ℂ E') → ℂ)).eventuallyEq_of_stalkPullbackAt_eq_on_coordinates
-    (contDiffGroupoid ω 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ)).id_mem_maximalAtlas
-    (Pi.basisFun ℂ (Fin (Module.finrank ℂ E'))) (Set.mem_univ _) _ _ _ _
+    (contDiffGroupoid ω _).id_mem_maximalAtlas (Pi.basisFun ℂ _) (Set.mem_univ _) _ _ _ _
     fun i ↦ AlgHom.congr_fun hcomp _
   have hmem₁ := hf₁.self_of_nhds.continuousAt.preimage_mem_nhds
     (show (extChartAt J y).source ∈ 𝓝 (f₁ x) by
@@ -197,8 +188,7 @@ assumption on `X` is required. -/
 theorem stalkPullbackGerm_injective {x : X} {y : Y} :
     Function.Injective (stalkPullbackGerm (I := I) (J := J) (x := x) (y := y)) := by
   intro F₁ F₂ h
-  obtain ⟨f₁, hf₁, hfx₁, rfl⟩ := F₁.exists_mk
-  obtain ⟨f₂, hf₂, hfx₂, rfl⟩ := F₂.exists_mk
+  obtain ⟨f₁, hf₁, hfx₁, rfl⟩ := F₁.exists_mk; obtain ⟨f₂, hf₂, hfx₂, rfl⟩ := F₂.exists_mk
   rw [stalkPullbackGerm_mk, stalkPullbackGerm_mk, stalkPullbackAt_eq_iff_eventuallyEq] at h
   exact (AnalyticMapGerm.mk_eq_mk hf₁ hfx₁ hf₂ hfx₂).2 h
 
@@ -215,16 +205,14 @@ theorem exists_stalkPullbackAt_eq (x : X) (y : Y)
     ∃ (f : X → Y) (hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω f w) (hfx : f x = y),
       stalkPullbackAt hf hfx = ψ := by
   have : IsManifold J ω Y := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  let L := (Module.finBasis ℂ E').equivFunL
-  let c := chartAt H' y
+  let L := (Module.finBasis ℂ E').equivFunL; let c := chartAt H' y
   have hc : c ∈ IsManifold.maximalAtlas J ω Y := IsManifold.chart_mem_maximalAtlas y
   have hy : y ∈ c.source := mem_chart_source H' y
-  let Φ := modelCoordMap J y
-  have hΦ := eventually_contMDiffAt_modelCoordMap (J := J) y
+  let Φ := modelCoordMap J y; have hΦ := eventually_contMDiffAt_modelCoordMap (J := J) y
   obtain ⟨g, hg, hgx, hgψ⟩ := (OpenPartialHomeomorph.refl
       (Fin (Module.finrank ℂ E') → ℂ)).exists_stalkPullbackAt_eq
-    (contDiffGroupoid ω 𝓘(ℂ, Fin (Module.finrank ℂ E') → ℂ)).id_mem_maximalAtlas
-    (Set.mem_univ (Φ y)) (ψ.comp (stalkPullbackAlgHom hΦ))
+    (contDiffGroupoid ω _).id_mem_maximalAtlas (Set.mem_univ (Φ y))
+    (ψ.comp (stalkPullbackAlgHom hΦ))
   let Ψ : (Fin (Module.finrank ℂ E') → ℂ) → Y := (c.extend J).symm ∘ L.symm
   have hΨ := c.eventually_contMDiffAt_extend_symm_comp_symm hc hy L
   have hf : ∀ᶠ w in 𝓝 x, ContMDiffAt I J ω (Ψ ∘ g) w := eventually_contMDiffAt_comp hΨ hg hgx
@@ -232,10 +220,9 @@ theorem exists_stalkPullbackAt_eq (x : X) (y : Y)
     simp only [Function.comp_apply, Ψ, hgx, Φ, modelCoordMap]
     exact (congrArg (c.extend J).symm (L.symm_apply_apply _)).trans (c.extend_left_inv hy)
   refine ⟨Ψ ∘ g, hf, hfx, ?_⟩
-  have hΦf_eq : Φ ∘ (Ψ ∘ g) =ᶠ[𝓝 x] g := by
-    have hg_tendsto : Tendsto g (𝓝 x) (𝓝 (Φ y)) := by
-      simpa only [hgx] using hg.self_of_nhds.continuousAt.tendsto
-    exact hg_tendsto.eventually (c.eventually_comp_extend_symm_comp_symm hy L)
+  have hg_tendsto : Tendsto g (𝓝 x) (𝓝 (Φ y)) := by
+    simpa only [hgx] using hg.self_of_nhds.continuousAt.tendsto
+  have hΦf_eq := hg_tendsto.eventually (c.eventually_comp_extend_symm_comp_symm hy L)
   have hcomp : (stalkPullbackAt hf hfx).comp (stalkPullbackAlgHom hΦ) =
       ψ.comp (stalkPullbackAlgHom hΦ) := calc
     (stalkPullbackAt hf hfx).comp (stalkPullbackAlgHom hΦ)
@@ -244,8 +231,7 @@ theorem exists_stalkPullbackAt_eq (x : X) (y : Y)
           rw [← stalkPullbackAt_comp hΦ rfl hf hfx]
           exact stalkPullbackAt_congr _ _ hg hgx hΦf_eq
     _ = ψ.comp (stalkPullbackAlgHom hΦ) := hgψ
-  refine (AlgHom.cancel_right ?_).1 hcomp
-  intro s
+  refine (AlgHom.cancel_right fun s ↦ ?_).1 hcomp
   obtain ⟨t, ht⟩ := (stalkEquivModelSpace y L).symm.surjective s
   exact ⟨t, (stalkPullbackAlgHom_apply hΦ t).trans
     ((stalkEquivModelSpace_symm_apply y L t).symm.trans ht)⟩
@@ -261,11 +247,9 @@ def analyticMapGermEquivStalkAlgHom (x : X) (y : Y)
     AnalyticMapGerm I J x y ≃
       ((holomorphicStructureSheaf J Y).presheaf.stalk y →ₐ[ℂ]
         (holomorphicStructureSheaf I X).presheaf.stalk x) :=
-  Equiv.ofBijective stalkPullbackGerm
-    ⟨stalkPullbackGerm_injective,
-      fun ψ ↦ by
-        obtain ⟨f, hf, hfx, rfl⟩ := exists_stalkPullbackAt_eq x y ψ
-        exact ⟨AnalyticMapGerm.mk f hf hfx, stalkPullbackGerm_mk f hf hfx⟩⟩
+  Equiv.ofBijective stalkPullbackGerm ⟨stalkPullbackGerm_injective, fun ψ ↦ by
+    obtain ⟨f, hf, hfx, rfl⟩ := exists_stalkPullbackAt_eq x y ψ
+    exact ⟨AnalyticMapGerm.mk f hf hfx, stalkPullbackGerm_mk f hf hfx⟩⟩
 
 section EquivSimp
 

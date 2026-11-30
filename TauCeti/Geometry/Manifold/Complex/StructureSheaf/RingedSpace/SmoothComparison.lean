@@ -15,25 +15,20 @@ import TauCeti.Topology.Sheaves.Presheaf
 # Comparison of holomorphic and complex-smooth locally ringed spaces
 
 On a `C¹` complex manifold `(X, I)` modelled on a boundaryless finite-dimensional complex normed
-space, `TauCeti.holomorphicStructureSheaf.smoothLocallyRingedSpaceIso` canonically identifies the
-holomorphic locally ringed space `locallyRingedSpace I X` with Mathlib's complex-smooth locally
-ringed space `ChartedSpace.locallyRingedSpace I X` over `ℂ`.
-
-We record the action of `smoothLocallyRingedSpaceIso` on sections, stalks, and pointwise function
-values, and prove that it intertwines `locallyRingedSpaceMap` with Mathlib's
-`ChartedSpace.locallyRingedSpaceMap` (`locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom`).
+space, `TauCeti.holomorphicStructureSheaf.smoothLocallyRingedSpaceIso` canonically identifies
+`locallyRingedSpace I X` with Mathlib's `ChartedSpace.locallyRingedSpace I X` over `ℂ`. We record
+its action on sections, stalks, and pointwise values, and prove naturality
+(`locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom`).
 
 ## Main definitions
-
 * `TauCeti.holomorphicStructureSheaf.smoothLocallyRingedSpaceIso`: canonical isomorphism over
   `𝟙 (TopCat.of X)` between `locallyRingedSpace I X` and `ChartedSpace.locallyRingedSpace I X`.
 
 ## Main results
-
-* `smoothLocallyRingedSpaceIso_hom_c_app`, `smoothLocallyRingedSpaceIso_inv_c_app`: section maps of
-  `smoothLocallyRingedSpaceIso` in terms of `smoothSectionsEquiv`.
+* `smoothLocallyRingedSpaceIso_hom_c_app`, `smoothLocallyRingedSpaceIso_inv_c_app`: section maps in
+  terms of `smoothSectionsEquiv`.
 * `smoothLocallyRingedSpaceIso_hom_stalkMap`, `smoothLocallyRingedSpaceIso_inv_stalkMap`: stalk
-  maps of `smoothLocallyRingedSpaceIso` in terms of `smoothStalkIso`.
+  maps in terms of `smoothStalkIso`.
 * `locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom`: naturality with respect to
   `locallyRingedSpaceMap`.
 -/
@@ -107,42 +102,37 @@ private theorem smoothLocallyRingedSpaceIso_inv_c_app_hom_apply (U : Opens X)
 
 /-- On stalks at `x`, `(smoothLocallyRingedSpaceIso I X).hom` agrees with
 `(smoothStalkIso I X x).inv`. -/
-@[simp]
-theorem smoothLocallyRingedSpaceIso_hom_stalkMap (x : X) :
+@[simp] theorem smoothLocallyRingedSpaceIso_hom_stalkMap (x : X) :
     (smoothLocallyRingedSpaceIso I X).hom.stalkMap x = (smoothStalkIso I X x).inv := by
-  refine (LocallyRingedSpace.isoOfSheafIso_hom_stalkMap _ _ (smoothSheafIso I X) x).trans ?_
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  rw [TopCat.Presheaf.stalkFunctor_map_germ, smoothSheafIso_inv_app]
-  ext g
-  exact (smoothStalkIso_inv_germ x U hx g).symm
+  unfold smoothStalkIso
+  exact LocallyRingedSpace.isoOfSheafIso_hom_stalkMap _ _ (smoothSheafIso I X) x
 
 /-- On stalks at `x`, `(smoothLocallyRingedSpaceIso I X).inv` agrees with
 `(smoothStalkIso I X x).hom`. -/
-@[simp]
-theorem smoothLocallyRingedSpaceIso_inv_stalkMap (x : X) :
+@[simp] theorem smoothLocallyRingedSpaceIso_inv_stalkMap (x : X) :
     (smoothLocallyRingedSpaceIso I X).inv.stalkMap x = (smoothStalkIso I X x).hom := by
-  refine (LocallyRingedSpace.isoOfSheafIso_inv_stalkMap _ _ (smoothSheafIso I X) x).trans ?_
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  rw [TopCat.Presheaf.stalkFunctor_map_germ, smoothSheafIso_hom_app]
-  ext g
-  exact (smoothStalkIso_hom_germ x U hx g).symm
+  unfold smoothStalkIso
+  exact LocallyRingedSpace.isoOfSheafIso_inv_stalkMap _ _ (smoothSheafIso I X) x
 
 /-- On sections over `U`, `(smoothLocallyRingedSpaceIso I X).hom` preserves pointwise values. -/
 theorem smoothLocallyRingedSpaceIso_hom_c_app_apply (U : Opens X)
     (s : (smoothSheafCommRing I 𝓘(ℂ) X ℂ).obj.obj (op U)) (x : U) :
     toFun I X (op U) (((smoothLocallyRingedSpaceIso I X).hom.c.app (op U)).hom s) x =
-      (s : C^∞⟮I, U; 𝓘(ℂ), ℂ⟯) x := by
-  rw [smoothLocallyRingedSpaceIso_hom_c_app_hom_apply]
-  exact smoothSectionsEquiv_symm_apply U s x
+      (s : C^∞⟮I, U; 𝓘(ℂ), ℂ⟯) x :=
+  (congrArg (fun f ↦ toFun I X (op U) f x)
+    (smoothLocallyRingedSpaceIso_hom_c_app_hom_apply I X U s)).trans
+    (smoothSectionsEquiv_symm_apply U s x)
 
 /-- On sections over `U`, `(smoothLocallyRingedSpaceIso I X).inv` preserves pointwise values. -/
 theorem smoothLocallyRingedSpaceIso_inv_c_app_apply (U : Opens X)
     (s : (holomorphicStructureSheaf I X).obj.obj (op U)) (x : U) :
     DFunLike.coe (F := C^∞⟮I, U; 𝓘(ℂ), ℂ⟯)
         (((smoothLocallyRingedSpaceIso I X).inv.c.app (op U)).hom s) x =
-      toFun I X (op U) s x := by
-  rw [smoothLocallyRingedSpaceIso_inv_c_app_hom_apply]
-  exact smoothSectionsEquiv_apply U s x
+      toFun I X (op U) s x :=
+  (congrArg (fun f : (smoothSheafCommRing I 𝓘(ℂ) X ℂ).obj.obj (op U) ↦
+    DFunLike.coe (F := C^∞⟮I, U; 𝓘(ℂ), ℂ⟯) f x)
+    (smoothLocallyRingedSpaceIso_inv_c_app_hom_apply I X U s)).trans
+    (smoothSectionsEquiv_apply U s x)
 
 variable {I X} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'} [J.Boundaryless]
@@ -150,89 +140,52 @@ variable {I X} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [Finite
 
 /-- `smoothLocallyRingedSpaceIso` intertwines `locallyRingedSpaceMap` with Mathlib's
 `ChartedSpace.locallyRingedSpaceMap`. -/
-@[reassoc]
-theorem locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom
+@[reassoc] theorem locallyRingedSpaceMap_comp_smoothLocallyRingedSpaceIso_hom
     (f : X → Y) (hf : ContMDiff I J ω f) :
     locallyRingedSpaceMap f hf ≫ (smoothLocallyRingedSpaceIso J Y).hom =
       (smoothLocallyRingedSpaceIso I X).hom ≫
         ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp)) := by
-  have hbase :
-      (locallyRingedSpaceMap f hf ≫ (smoothLocallyRingedSpaceIso J Y).hom).base =
-        ((smoothLocallyRingedSpaceIso I X).hom ≫
-          ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).base := by
+  set g := ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))
+  have hbase : (locallyRingedSpaceMap f hf ≫ (smoothLocallyRingedSpaceIso J Y).hom).base =
+      ((smoothLocallyRingedSpaceIso I X).hom ≫ g).base := by
     rw [LocallyRingedSpace.comp_base, LocallyRingedSpace.comp_base, locallyRingedSpaceMap_base,
       smoothLocallyRingedSpaceIso_hom_base, smoothLocallyRingedSpaceIso_hom_base,
       ChartedSpace.locallyRingedSpaceMap_base, Category.comp_id, Category.id_comp]
   refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.ext_of_app hbase fun U ↦ ?_)
   let V : Opens X := (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U
-  have hnat :
-      (locallyRingedSpaceMap f hf).c.app (op U) ≫ (smoothSheafIso I X).hom.hom.app (op V) =
-        (smoothSheafIso J Y).hom.hom.app (op U) ≫
-          (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U) :=
-    congrArg (fun η ↦ η.hom.app (op U)) (smoothSheafIso_hom_naturality f hf)
-  have hinv :
-      (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
-          (smoothSheafIso J Y).hom.hom.app (op U) = 𝟙 _ := by
-    rw [smoothLocallyRingedSpaceIso_hom_c_app, ← smoothSheafIso_inv_app]
-    exact congrArg (fun η ↦ η.hom.app (op U)) (smoothSheafIso J Y).inv_hom_id
-  have hinv' :
-      (smoothSheafIso I X).hom.hom.app (op V) ≫
-          (smoothLocallyRingedSpaceIso I X).hom.c.app (op V) = 𝟙 _ := by
-    rw [smoothLocallyRingedSpaceIso_hom_c_app, ← smoothSheafIso_inv_app]
-    exact congrArg (fun η ↦ η.hom.app (op V)) (smoothSheafIso I X).hom_inv_id
-  have hleft :
-      (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
-          (locallyRingedSpaceMap f hf).c.app (op U) =
-        (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
-          ((locallyRingedSpaceMap f hf).c.app (op U) ≫
-            (smoothSheafIso I X).hom.hom.app (op V)) ≫
-          (smoothLocallyRingedSpaceIso I X).hom.c.app (op V) :=
-    congrArg ((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫ ·)
-      ((Category.comp_id _).symm.trans <|
-        (congrArg ((locallyRingedSpaceMap f hf).c.app (op U) ≫ ·) hinv'.symm).trans
-          (Category.assoc _ _ _).symm)
-  let m := (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U) ≫
-    (smoothLocallyRingedSpaceIso I X).hom.c.app (op V)
-  have hright :
-      (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
-          ((smoothSheafIso J Y).hom.hom.app (op U) ≫
-            (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U)) ≫
-          (smoothLocallyRingedSpaceIso I X).hom.c.app (op V) = m :=
-    (congrArg ((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫ ·)
-      (Category.assoc _ _ _)).trans <|
-      (Category.assoc _ _ _).symm.trans <|
-        (congrArg (· ≫ m) hinv).trans (Category.id_comp m)
-  have hsec := hleft.trans <|
-    (congrArg (fun k ↦ (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫ k ≫
-      (smoothLocallyRingedSpaceIso I X).hom.c.app (op V)) hnat).trans hright
+  let eY := (smoothSectionsEquiv J Y U).toCommRingCatIso
+  let eX := (smoothSectionsEquiv I X V).toCommRingCatIso
+  have hnat : (locallyRingedSpaceMap f hf).c.app (op U) ≫ eX.hom = eY.hom ≫ g.c.app (op U) := by
+    have h := congrArg (fun η ↦ η.hom.app (op U)) (smoothSheafIso_hom_naturality f hf)
+    change (locallyRingedSpaceMap f hf).c.app (op U) ≫ (smoothSheafIso I X).hom.hom.app (op V) =
+      (smoothSheafIso J Y).hom.hom.app (op U) ≫ g.c.app (op U) at h
+    rwa [smoothSheafIso_hom_app, smoothSheafIso_hom_app] at h
+  have hsec : (smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
+      (locallyRingedSpaceMap f hf).c.app (op U) =
+      g.c.app (op U) ≫ (smoothLocallyRingedSpaceIso I X).hom.c.app (op V) := by
+    rw [smoothLocallyRingedSpaceIso_hom_c_app, smoothLocallyRingedSpaceIso_hom_c_app]
+    exact eY.inv_comp_eq.2 ((eX.eq_comp_inv.2 hnat).trans (Category.assoc _ _ _))
   let α := (locallyRingedSpaceMap f hf ≫ (smoothLocallyRingedSpaceIso J Y).hom).toHom
-  let β := ((smoothLocallyRingedSpaceIso I X).hom ≫
-    ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).toHom
+  let β := ((smoothLocallyRingedSpaceIso I X).hom ≫ g).toHom
   let W := (Opens.map β.base).obj U
-  have hW : W = V := by simp [W, β, ChartedSpace.locallyRingedSpaceMap_base, V]
+  have hW : W = V := by simp [W, β, g, ChartedSpace.locallyRingedSpaceMap_base, V]
   have hL : α.appLE U W (eqToHom congr((Opens.map $hbase.symm).obj U)).le =
       ((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫
         (locallyRingedSpaceMap f hf).c.app (op U)) ≫
         (locallyRingedSpace I X).presheaf.map (homOfLE (hW ▸ le_rfl)).op :=
-    (PresheafedSpace.Hom.comp_appLE (locallyRingedSpaceMap f hf).toHom
-      (smoothLocallyRingedSpaceIso J Y).hom.toHom U W _).trans <|
-      (congrArg ((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U) ≫ ·)
+    (PresheafedSpace.Hom.comp_appLE _ (smoothLocallyRingedSpaceIso J Y).hom.toHom U W _).trans <|
+      (congrArg (CategoryStruct.comp ((smoothLocallyRingedSpaceIso J Y).hom.c.app (op U)))
         (PresheafedSpace.Hom.appLE_def _ _ _ _)).trans (Category.assoc _ _ _).symm
   have hR : β.appLE U W le_rfl =
-      ((ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app (op U) ≫
-        (smoothLocallyRingedSpaceIso I X).hom.c.app (op V)) ≫
+      (g.c.app (op U) ≫ (smoothLocallyRingedSpaceIso I X).hom.c.app (op V)) ≫
         (locallyRingedSpace I X).presheaf.map (homOfLE (hW ▸ le_rfl)).op :=
-    (PresheafedSpace.Hom.comp_appLE (smoothLocallyRingedSpaceIso I X).hom.toHom
-      (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).toHom U W le_rfl).trans <|
-      (congrArg (fun k ↦ (ChartedSpace.locallyRingedSpaceMap f (hf.of_le (by simp))).c.app
-          (op U) ≫ k)
-        (PresheafedSpace.Hom.appLE_def (smoothLocallyRingedSpaceIso I X).hom.toHom
-          ((Opens.map (ChartedSpace.locallyRingedSpaceMap f
-            (hf.of_le (by simp))).base).obj U) W _)).trans (Category.assoc _ _ _).symm
+    (PresheafedSpace.Hom.comp_appLE (smoothLocallyRingedSpaceIso I X).hom.toHom g.toHom
+      U W le_rfl).trans <| (congrArg (CategoryStruct.comp (g.c.app (op U)))
+      (PresheafedSpace.Hom.appLE_def (smoothLocallyRingedSpaceIso I X).hom.toHom _ W _)).trans
+        (Category.assoc _ _ _).symm
   rw [PresheafedSpace.Hom.app_eq_appLE α U, PresheafedSpace.Hom.appLE_map,
     PresheafedSpace.Hom.app_eq_appLE β U]
-  exact hL.trans ((congrArg (· ≫ (locallyRingedSpace I X).presheaf.map
-    (homOfLE (hW ▸ le_rfl)).op) hsec).trans hR.symm)
+  exact hL.trans ((congrArg (CategoryStruct.comp · _) hsec).trans hR.symm)
 
 end SmoothComparison
 

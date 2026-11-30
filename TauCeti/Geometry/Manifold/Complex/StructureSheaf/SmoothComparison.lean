@@ -111,7 +111,9 @@ theorem smoothSheafIso_inv_app (U : Opens X) :
 
 variable (I X)
 
+-- Exposed so importers can unfold `smoothStalkIso` to `stalkFunctor.mapIso (smoothSheafIso I X)`.
 /-- The induced isomorphism between holomorphic germs and complex-smooth germs. -/
+@[expose]
 def smoothStalkIso (x : X) :
     (holomorphicStructureSheaf I X).presheaf.stalk x ≅
       (smoothSheafCommRing I 𝓘(ℂ) X ℂ).presheaf.stalk x :=

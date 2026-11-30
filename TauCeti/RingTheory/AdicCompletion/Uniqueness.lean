@@ -66,15 +66,13 @@ theorem sub_mem_pow_of_eqOn {k R S : Type*} [CommSemiring k] [Ring R] [CommRing 
     have hψJ : Ideal.span G ≤ J.comap ψ.toRingHom :=
       Ideal.span_le.2 fun g hg ↦ Ideal.mem_comap.2 (hG hg ▸ hGJ g hg)
     obtain ⟨c, hc⟩ := haug r
-    have hrc : φ r - ψ r = φ (r - algebraMap k R c) - ψ (r - algebraMap k R c) := by simp
-    rw [hrc]
+    rw [show φ r - ψ r = φ (r - algebraMap k R c) - ψ (r - algebraMap k R c) by simp]
     refine Submodule.span_induction (p := fun x _ ↦ φ x - ψ x ∈ J ^ (n + 1))
       (fun g hg ↦ by simp [hG hg]) (by simp)
       (fun x y _ _ hx hy ↦ by simpa only [map_add, sub_add_sub_comm] using add_mem hx hy)
       (fun a x hx ihx ↦ ?_) hc
-    have hsplit : φ (a • x) - ψ (a • x) = φ a * (φ x - ψ x) + (φ a - ψ a) * ψ x := by
-      simp only [smul_eq_mul, map_mul, mul_sub, sub_mul, sub_add_sub_cancel]
-    rw [hsplit]
+    rw [show φ (a • x) - ψ (a • x) = φ a * (φ x - ψ x) + (φ a - ψ a) * ψ x by
+      simp only [smul_eq_mul, map_mul, mul_sub, sub_mul, sub_add_sub_cancel]]
     exact add_mem (Ideal.mul_mem_left _ (φ a) ihx)
       (pow_succ J n ▸ Ideal.mul_mem_mul (sub_mem_pow_of_eqOn haug hGJ hG n a) (hψJ hx))
 
@@ -85,8 +83,7 @@ generates an ideal modulo which every element of `R` is represented by a scalar 
 theorem ext_of_isHausdorff {k R S : Type*} [CommSemiring k] [Ring R] [CommRing S]
     [Algebra k R] [Algebra k S] {φ ψ : R →ₐ[k] S} {G : Set R} (J : Ideal S) [IsHausdorff J S]
     (haug : ∀ r : R, ∃ c : k, r - algebraMap k R c ∈ Ideal.span G)
-    (hGJ : ∀ g ∈ G, φ g ∈ J) (hG : Set.EqOn φ ψ G) :
-    φ = ψ :=
+    (hGJ : ∀ g ∈ G, φ g ∈ J) (hG : Set.EqOn φ ψ G) : φ = ψ :=
   AlgHom.coe_fn_injective <| IsHausdorff.funext' J fun n r ↦
     Ideal.Quotient.eq.2 (sub_mem_pow_of_eqOn haug hGJ hG n r)
 
@@ -100,14 +97,13 @@ theorem ext_of_span_eq_maximalIdeal {k R S : Type*} [CommRing k] [CommRing R] [I
     [IsHausdorff (IsLocalRing.maximalIdeal S) S] {φ ψ : R →ₐ[k] S} [IsLocalHom φ]
     (hres : Function.Surjective (algebraMap k (IsLocalRing.ResidueField R)))
     {G : Set R} (hG_span : Ideal.span G = IsLocalRing.maximalIdeal R)
-    (hG : Set.EqOn φ ψ G) :
-    φ = ψ := by
-  have : IsLocalHom φ.toRingHom := ⟨IsLocalHom.map_nonunit (f := φ)⟩
-  refine ext_of_isHausdorff (IsLocalRing.maximalIdeal S) (fun r ↦ ?_) (fun g hg ↦ ?_) hG
-  · obtain ⟨c, hc⟩ := hres (IsLocalRing.residue R r)
-    refine ⟨c, hG_span.symm ▸ (IsLocalRing.residue_eq_zero_iff _).1 ?_⟩
-    rw [map_sub, ← IsLocalRing.ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply k R,
-      hc, IsLocalRing.ResidueField.algebraMap_eq, sub_self]
-  · exact map_nonunit φ.toRingHom g (hG_span ▸ Ideal.subset_span hg)
+    (hG : Set.EqOn φ ψ G) : φ = ψ := by
+  have : IsLocalHom φ.toRingHom := isLocalHom_toRingHom φ
+  refine ext_of_isHausdorff (IsLocalRing.maximalIdeal S) (fun r ↦ ?_)
+    (fun g hg ↦ map_nonunit φ.toRingHom g (hG_span ▸ Ideal.subset_span hg)) hG
+  obtain ⟨c, hc⟩ := hres (IsLocalRing.residue R r)
+  refine ⟨c, hG_span.symm ▸ (IsLocalRing.residue_eq_zero_iff _).1 ?_⟩
+  rw [map_sub, ← IsLocalRing.ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply k R,
+    hc, IsLocalRing.ResidueField.algebraMap_eq, sub_self]
 
 end AlgHom
