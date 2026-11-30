@@ -9,29 +9,16 @@ public import TauCeti.Analysis.Holder.OpenSet.Frontier
 public import TauCeti.Analysis.Holder.OpenSet.Laplacian
 import TauCeti.Analysis.Holder.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Basic
-import TauCeti.Analysis.PDE.Perron.Poisson
-import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
-# Kellogg's theorem on a ball
+# `C^{2,α}` regularity up to the boundary of a ball
 
-Let `0 < α < 1` and let `B = ball x₀ R` be a ball in `ℝ^{n+1}`. This file proves Kellogg's theorem
-on `B` for functions: for every `α`-Hölder `f` on `B`, the Dirichlet problem `Δu = f` in `B`,
-`u = 0` on the sphere, has a solution that is continuous on the closed ball and whose second
-derivative is `α`-Hölder on `B`
-(`TauCeti.PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball`). Kellogg's
-theorem in `C^{2,α}`, on every bounded domain with `C^{2,α}` boundary, balls included, is
-`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`, proved through weak solutions; the
-proof here instead regularizes Perron's solution at the sphere by the Kelvin transform, which also
-gives continuity up to the sphere.
-
-Perron's method produces a solution that is only `C²` in `B` and continuous on its closure
-(`TauCeti.PDE.exists_contDiffOn_laplacian_eq_continuousOn_closure_eqOn_frontier`). The content is
-the regularity of such solutions up to the sphere
+Let `0 < α < 1` and let `B = ball x₀ R` be a ball in `ℝ^{n+1}`. This file proves the regularity up
+to the sphere of classical solutions continuous up to it
 (`PDE.exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_ball_of_laplacian_of_continuousOn`, in
 the `TauCeti` namespace): if `u` is `C²` in `B`, continuous on its closure, zero on the sphere, and
 `Δu` is `α`-Hölder in `B` near each point of the closed ball, then so is `D²u`.
@@ -58,23 +45,20 @@ minus the origin, and fixes `e₀`. Composing with the translation by `e₀` giv
   on the part of a small ball about `ξ` inside `B`
   (`TauCeti.exists_holderOnWith_iteratedFDeriv_two_smul_comp`).
 
-Away from the sphere this is the interior regularity. The local Hölder bounds near the points of
-the compact closed ball patch to a Hölder bound on `B`
-(`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`).
+Away from the sphere this is the interior regularity.
+
+Kellogg's theorem itself, on every bounded domain with `C^{2,α}` boundary, balls included, is
+`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`, proved through weak solutions.
 
 ## Main declarations
 
 * `PDE.exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_ball_of_laplacian_of_continuousOn`:
   `C^{2,α}` regularity up to the sphere for solutions continuous up to it.
-* `TauCeti.PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball`: for
-  `α`-Hölder `g` on `B`, the solution of `Δv = g` in `B` vanishing on the sphere has `α`-Hölder
-  second derivative on `B`.
 
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Theorems 6.13 and 6.14 and Lemma 6.18 (regularity up to the boundary and the Dirichlet problem
-  in `C^{2,α}`).
+  Lemma 6.18 (regularity up to the boundary).
 * O. D. Kellogg, *Harmonic functions and Green's integral*, Trans. Amer. Math. Soc. 13 (1912),
   109–132.
 * S. Axler, P. Bourdon, W. Ramey, *Harmonic Function Theory*, 2nd ed., Springer GTM 137, 2001,
@@ -494,42 +478,6 @@ theorem exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_ball_of_laplacian_
   rw [hxν]
   exact exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_ball_of_kelvinPullback hα1.le hν hR
     hu hρ (hK₀.mono (inter_subset_inter_left _ hρT))
-
-/-! ### Kellogg's theorem on a ball -/
-
-/-- **Kellogg's theorem on a ball, for functions.** Let `0 < α < 1` and let `g` be `α`-Hölder on
-the ball `B = ball x₀ R`. Then the Dirichlet problem `Δv = g` in `B`, `v = 0` on the sphere, has a
-solution `v` which is `C²` in `B` and continuous on its closure, and whose second derivative is
-`α`-Hölder on all of `B`. -/
-theorem exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball {α : ℝ≥0}
-    (hα : 0 < α) (hα1 : α < 1) {x₀ : E} {R : ℝ} {g : E → ℝ} {K : ℝ≥0}
-    (hg : HolderOnWith K α g (ball x₀ R)) :
-    ∃ v : E → ℝ, ContDiffOn ℝ 2 v (ball x₀ R) ∧ ContinuousOn v (closedBall x₀ R) ∧
-      (∀ y ∈ sphere x₀ R, v y = 0) ∧ (∀ y ∈ ball x₀ R, Δ v y = g y) ∧
-      ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ 2 v) (ball x₀ R) := by
-  rcases le_or_gt R 0 with hR | hR
-  · -- For `R ≤ 0` the ball is empty and the sphere has at most the centre.
-    refine ⟨0, contDiffOn_const, continuousOn_const, fun _ _ ↦ rfl, fun y hy ↦ ?_, 0, ?_⟩ <;>
-      simp_all [ball_eq_empty.2 hR]
-  -- A solution of `Δw = g` continuous up to the sphere, and the harmonic correction `h`.
-  obtain ⟨w, hw, hwc, hΔw⟩ := exists_contDiffOn_continuousOn_closure_laplacian_eq hα hα1
-    isOpen_ball isBounded_ball (hg.isBounded_image isBounded_ball) fun y hy ↦
-      ⟨ball x₀ R, isOpen_ball.mem_nhds hy, K, hg⟩
-  rw [closure_ball x₀ hR.ne'] at hwc
-  obtain ⟨h, hh, hhc, hhw⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
-    (hwc.mono sphere_subset_closedBall)
-  have hΔ (y : E) (hy : y ∈ ball x₀ R) : Δ (w - h) y = g y := by
-    rw [(hw.contDiffAt (isOpen_ball.mem_nhds hy)).laplacian_sub (hh y hy).1, hΔw y hy,
-      (hh y hy).2.self_of_nhds, Pi.zero_apply, sub_zero]
-  have hv : ContDiffOn ℝ 2 (w - h) (ball x₀ R) := hw.sub hh.contDiffOn
-  refine ⟨w - h, hv, hwc.sub hhc, fun y hy ↦ by simp [hhw hy], hΔ, ?_⟩
-  -- `D²(w - h)` is Hölder up to the sphere near each point of the closed ball, hence on the ball.
-  refine (isCompact_closedBall x₀ R).exists_holderOnWith_of_forall_mem_nhds_inter
-    ball_subset_closedBall fun x hx ↦
-      exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_ball_of_laplacian_of_continuousOn hα hα1
-        hv (hwc.sub hhc) (fun y hy ↦ by simp [hhw hy]) (fun y _ ↦ ⟨univ, univ_mem, K, ?_⟩) hx
-  rw [univ_inter]
-  exact hg.congr fun z hz ↦ (hΔ z hz).symm
 
 end PDE
 

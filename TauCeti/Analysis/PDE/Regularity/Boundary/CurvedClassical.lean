@@ -117,7 +117,7 @@ theorem exists_mem_nhds_holderOnWith_fderiv_and_iteratedFDeriv_two_inter_of_hasC
     rw [← hw] at hgrad
     refine Measure.eqOn_open_of_ae_eq (μ := volume) (hgrad.symm.trans hwQ) (Ω ⊓ V).isOpen ?_
       ((hQ.continuousOn hα).mono hSc)
-    exact (InnerProductSpace.toDual ℝ E).symm.continuous.comp_continuousOn
+    exact gradient_eq_toDual_symm_comp_fderiv g ▸ (toDual ℝ E).symm.continuous.comp_continuousOn
       (hgS.continuousOn_fderiv_of_isOpen (Ω ⊓ V).isOpen one_le_two)
   -- The classical Hessian of `g` is the Hölder field `G` on `Ω ⊓ V`.
   have hGeq : EqOn (iteratedGradientChain g 1) G (Ω ⊓ V : Opens E) := by
@@ -133,7 +133,7 @@ theorem exists_mem_nhds_holderOnWith_fderiv_and_iteratedFDeriv_two_inter_of_hasC
       (by norm_num)).continuousAt.continuousWithinAt
   have hD1 : HolderOnWith CQ α (fderiv ℝ g) (Ω ⊓ V : Opens E) :=
     ((InnerProductSpace.toDual ℝ E).isometry.comp_holderOnWith (hQ.mono hSc)).congr fun x hx => by
-      simp only [Function.comp_apply, ← hQeq hx, gradient, LinearIsometryEquiv.apply_symm_apply]
+      rw [Function.comp_apply, ← hQeq hx, toDual_gradient]
   have hD2 : HolderOnWith CG α (iteratedFDeriv ℝ 2 g) (Ω ⊓ V : Opens E) :=
     ((IteratedGradient.toContinuousMultilinearMapₗᵢ E 1).isometry.comp_holderOnWith
       (hG.mono hSc)).congr fun x hx => by
