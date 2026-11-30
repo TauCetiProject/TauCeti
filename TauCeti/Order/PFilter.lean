@@ -17,7 +17,8 @@ This file develops general helpers and functorial transport for Mathlib's `Order
   `Order.PFilter.exists_mem_iff_exists_le_mem_of_isLowerSet`:
   meeting downward closures and localizing lower-set intersections below a condition in a filter.
 * `Order.PFilter.map`: push a filter forward along a monotone map by taking the upward closure of
-  its image, with identity and composition laws `Order.PFilter.map_id` and `Order.PFilter.map_map`.
+  its image, with order law `Order.PFilter.map_le_iff` and identity and composition laws
+  `Order.PFilter.map_id` and `Order.PFilter.map_map`.
 * `Order.PFilter.comap`: pull a filter back along a monotone map under nonemptiness and
   `Order.PFilter.PreimageDirected`, with round-trip identities `Order.PFilter.map_comap` and
   `Order.PFilter.comap_map`.
@@ -42,8 +43,9 @@ variable {P : Type u} [Preorder P]
 /-- A filter meets a set `A` if and only if it meets the downward closure `lowerClosure A`. -/
 theorem exists_mem_lowerClosure_iff (G : PFilter P) (A : Set P) :
     (∃ p ∈ G, p ∈ (lowerClosure A : Set P)) ↔ ∃ q ∈ G, q ∈ A := by
-  refine ⟨fun ⟨p, hpG, q, hqA, hpq⟩ ↦ ⟨q, G.mem_of_le hpq hpG, hqA⟩,
-    fun ⟨q, hqG, hqA⟩ ↦ ⟨q, hqG, subset_lowerClosure hqA⟩⟩
+  refine ⟨fun ⟨p, hpG, hp⟩ ↦ ?_, fun ⟨q, hqG, hqA⟩ ↦ ⟨q, hqG, subset_lowerClosure hqA⟩⟩
+  obtain ⟨q, hqA, hpq⟩ := mem_lowerClosure.1 hp
+  exact ⟨q, G.mem_of_le hpq hpG, hqA⟩
 
 /-- A filter `G` meets a lower set `D` if and only if it meets `D` below any condition `p ∈ G`. -/
 theorem exists_mem_iff_exists_le_mem_of_isLowerSet (G : PFilter P) {D : Set P} (hD : IsLowerSet D)
@@ -63,7 +65,9 @@ def map (f : P →o Q) (G : PFilter P) : PFilter Q :=
   IsPFilter.toPFilter <| IsPFilter.of_def
     (F := (upperClosure (f '' (G : Set P)) : Set Q))
     (let ⟨p, hpG⟩ := G.nonempty; ⟨f p, subset_upperClosure (mem_image_of_mem f hpG)⟩)
-    (fun _ ⟨_, ⟨p₁, hp₁, rfl⟩, h₁⟩ _ ⟨_, ⟨p₂, hp₂, rfl⟩, h₂⟩ ↦
+    (fun _ h₁ _ h₂ ↦
+      let ⟨_, ⟨p₁, hp₁, rfl⟩, h₁⟩ := mem_upperClosure.1 h₁
+      let ⟨_, ⟨p₂, hp₂, rfl⟩, h₂⟩ := mem_upperClosure.1 h₂
       let ⟨r, hrG, hr₁, hr₂⟩ := G.directed p₁ hp₁ p₂ hp₂
       ⟨f r, subset_upperClosure (mem_image_of_mem f hrG), (f.monotone hr₁).trans h₁,
         (f.monotone hr₂).trans h₂⟩)
@@ -80,6 +84,12 @@ theorem mem_map_iff (f : P →o Q) (G : PFilter P) (q : Q) :
     q ∈ G.map f ↔ ∃ p ∈ G, f p ≤ q := by
   rw [← SetLike.mem_coe, coe_map, SetLike.mem_coe, mem_upperClosure]
   simp only [mem_image, exists_exists_and_eq_and, SetLike.mem_coe]
+
+/-- `G.map f` is the least filter containing `f '' G`. -/
+theorem map_le_iff (f : P →o Q) (G : PFilter P) (H : PFilter Q) :
+    G.map f ≤ H ↔ ∀ p ∈ G, f p ∈ H :=
+  ⟨fun h p hpG ↦ h ((mem_map_iff f G (f p)).2 ⟨p, hpG, le_rfl⟩),
+    fun h _ hq ↦ let ⟨p, hpG, hpq⟩ := (mem_map_iff f G _).1 hq; H.mem_of_le hpq (h p hpG)⟩
 
 /-- Pushing forward along the identity order homomorphism leaves a filter unchanged. -/
 @[simp]
@@ -98,6 +108,7 @@ theorem map_map {R : Type w} [Preorder R] (f : Q →o R) (g : P →o Q) (G : PFi
     fun ⟨p, hpG, hfg⟩ ↦ ⟨g p, ⟨p, hpG, le_rfl⟩, hfg⟩⟩
 
 /-- An order embedding reflects membership in the pushed-forward filter `G.map f.toOrderHom`. -/
+@[simp 1100]
 theorem apply_mem_map_iff (f : P ↪o Q) (G : PFilter P) (p : P) :
     f p ∈ G.map f.toOrderHom ↔ p ∈ G :=
   ⟨fun h ↦ let ⟨_, hrG, hrp⟩ := (mem_map_iff _ _ _).1 h
@@ -183,6 +194,11 @@ theorem mem_restrictIic_iff {p₀ : P} (G : PFilter P) (hp₀ : p₀ ∈ G) (a :
 def extendIic {p₀ : P} (H : PFilter (Set.Iic p₀)) : PFilter P :=
   H.map (OrderHom.Subtype.val (· ≤ p₀))
 
+/-- `H.extendIic` is `H.map` along `OrderHom.Subtype.val (· ≤ p₀)`. -/
+theorem extendIic_eq_map {p₀ : P} (H : PFilter (Set.Iic p₀)) :
+    H.extendIic = H.map (OrderHom.Subtype.val (· ≤ p₀)) := by
+  rfl
+
 /-- Membership in `H.extendIic`. -/
 @[simp]
 theorem mem_extendIic_iff {p₀ : P} (H : PFilter (Set.Iic p₀)) (q : P) :
@@ -249,8 +265,9 @@ theorem mapPFilter_apply (e : P ≃o Q) (G : Order.PFilter P) :
 /-- Membership in `e.mapPFilter G` reduces to membership of `e.symm q` in `G`. -/
 @[simp]
 theorem mem_mapPFilter_iff (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
-    q ∈ e.mapPFilter G ↔ e.symm q ∈ G :=
-  mem_map_orderIso e G q
+    q ∈ e.mapPFilter G ↔ e.symm q ∈ G := by
+  rw [mapPFilter_apply]
+  exact mem_map_orderIso e G q
 
 /-- The underlying set of `e.mapPFilter G` is the image `e '' G`. -/
 @[simp]

@@ -11,7 +11,7 @@ public import TauCeti.Order.Cofinal
 public import TauCeti.Order.PFilter
 
 import Mathlib.Logic.Encodable.Basic
-import Mathlib.Order.Zorn
+import TauCeti.Order.Antichain
 
 /-!
 # Conditions, density, genericity, and antichains in forcing preorders
@@ -180,8 +180,9 @@ theorem isPredenseFor_iff_isCoinitialFor_lowerClosure [Preorder P] {s A : Set P}
     IsPredenseFor s A ↔ IsCoinitialFor s (lowerClosure A : Set P) := by
   refine ⟨fun h p hp ↦ ?_, fun h p hp ↦ ?_⟩
   · obtain ⟨q, hq, r, hrp, hrq⟩ := h hp
-    exact ⟨r, ⟨q, hq, hrq⟩, hrp⟩
-  · obtain ⟨r, ⟨q, hq, hrq⟩, hrp⟩ := h hp
+    exact ⟨r, mem_lowerClosure.2 ⟨q, hq, hrq⟩, hrp⟩
+  · obtain ⟨r, hr, hrp⟩ := h hp
+    obtain ⟨q, hq, hrq⟩ := mem_lowerClosure.1 hr
     exact ⟨q, hq, r, hrp, hrq⟩
 
 /-- A set is predense if and only if its downward closure is dense. -/
@@ -225,10 +226,10 @@ theorem GenericFor.of_forall_exists_subset {𝒟₁ 𝒟₂ : Set (Set P)} {G : 
 /-- A filter is generic for a family of tests iff it is generic for their downward closures. -/
 theorem genericFor_lowerClosure_iff {𝒟 : Set (Set P)} {G : Order.PFilter P} :
     GenericFor ((fun D : Set P ↦ (lowerClosure D : Set P)) '' 𝒟) G ↔ GenericFor 𝒟 G := by
-  simp only [GenericFor, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  simp only [genericFor_iff, Set.forall_mem_image]
   exact forall₂_congr fun D _ ↦ G.exists_mem_lowerClosure_iff D
 
-/-- A filter meeting a dense lower-set test meets it below any condition in the filter. -/
+/-- A `𝒟`-generic filter meets any lower-set test `D ∈ 𝒟` below any condition in the filter. -/
 theorem GenericFor.exists_mem_le_of_isLowerSet {𝒟 : Set (Set P)} {G : Order.PFilter P}
     (hG : GenericFor 𝒟 G) {D : Set P} (hD : D ∈ 𝒟) (hL : IsLowerSet D) {p : P} (hp : p ∈ G) :
     ∃ r ∈ G, r ≤ p ∧ r ∈ D :=
@@ -241,11 +242,12 @@ theorem genericFor_map_iff {Q : Type*} [Preorder Q] (f : P →o Q)
     (𝒟 : Set (Set Q)) (G : Order.PFilter P) :
     GenericFor 𝒟 (G.map f) ↔
       GenericFor ((fun D : Set Q ↦ f ⁻¹' (lowerClosure D : Set Q)) '' 𝒟) G := by
-  simp only [genericFor_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-  refine forall₂_congr fun D _ ↦ ⟨fun ⟨q, hq, hqD⟩ ↦ ?_, fun ⟨p, hpG, q, hqD, hpq⟩ ↦ ?_⟩
+  simp only [genericFor_iff, Set.forall_mem_image]
+  refine forall₂_congr fun D _ ↦ ⟨fun ⟨q, hq, hqD⟩ ↦ ?_, fun ⟨p, hpG, hp⟩ ↦ ?_⟩
   · obtain ⟨p, hpG, hpq⟩ := (Order.PFilter.mem_map_iff f G q).1 hq
-    exact ⟨p, hpG, q, hqD, hpq⟩
-  · exact ⟨q, (Order.PFilter.mem_map_iff f G q).2 ⟨p, hpG, hpq⟩, hqD⟩
+    exact ⟨p, hpG, mem_lowerClosure.2 ⟨q, hqD, hpq⟩⟩
+  · obtain ⟨q, hqD, hpq⟩ := mem_lowerClosure.1 hp
+    exact ⟨q, (Order.PFilter.mem_map_iff f G q).2 ⟨p, hpG, hpq⟩, hqD⟩
 
 /-- Whenever `(G : Set P) = f ⁻¹' (H : Set Q)`, `H` is generic for `Set.image f '' 𝒟` iff `G` is
 generic for `𝒟`. -/
@@ -253,7 +255,7 @@ theorem genericFor_image_iff_of_coe_eq_preimage {Q : Type*} [Preorder Q]
     {f : P → Q} {𝒟 : Set (Set P)} {G : Order.PFilter P} {H : Order.PFilter Q}
     (h : (G : Set P) = f ⁻¹' (H : Set Q)) :
     GenericFor (Set.image f '' 𝒟) H ↔ GenericFor 𝒟 G := by
-  simp only [genericFor_iff, mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  simp only [genericFor_iff, Set.forall_mem_image]
   refine forall₂_congr fun D _ ↦
     ⟨?_, fun ⟨p, hpG, hpD⟩ ↦ ⟨f p, (Set.ext_iff.1 h p).1 hpG, p, hpD, rfl⟩⟩
   rintro ⟨_, hqH, p, hpD, rfl⟩
@@ -267,8 +269,9 @@ theorem genericFor_comap_iff {Q : Type*} [Preorder Q] (f : P →o Q)
     GenericFor 𝒟 (H.comap f hne hdir) ↔ GenericFor (Set.image f '' 𝒟) H :=
   (genericFor_image_iff_of_coe_eq_preimage (H.coe_comap f hne hdir)).symm
 
-/-- Countable Rasiowa–Sikorski construction for an indexed family of dense sets, built from
-Mathlib's `Order.idealOfCofinals` on `Pᵒᵈ`. -/
+/-- Countable Rasiowa–Sikorski construction for an indexed family of dense sets, returning a
+filter that contains the starting condition `p` and meets every `D i` (built from Mathlib's
+`Order.idealOfCofinals` on `Pᵒᵈ`). -/
 noncomputable def genericFilterOfCountable {ι : Type*} [Countable ι]
     (D : ι → Set P) (hdense : ∀ i, IsCoinitial (D i)) (p : P) : Order.PFilter P :=
   letI := Encodable.ofCountable ι
@@ -315,42 +318,7 @@ end Genericity
 
 section Antichains
 
-variable {P : Type*}
-
-private theorem mem_of_forall_not_compatible_of_maximal [LE P] {D A : Set P} {d : P}
-    (hAD : A ⊆ D) (hA : IsAntichain Compatible A)
-    (hmax : ∀ ⦃B⦄, B ⊆ D → IsAntichain Compatible B → A ⊆ B → A = B)
-    (hdD : d ∈ D) (hincomp : ∀ q ∈ A, ¬ Compatible d q) : d ∈ A := by
-  have hins : IsAntichain Compatible (insert d A) :=
-    hA.insert_of_symm fun q hq _ ↦ hincomp q hq
-  exact hmax (insert_subset hdD hAD) hins (subset_insert d A) ▸ mem_insert d A
-
-/-- Any `Compatible`-antichain contained in `D` extends to a `Compatible`-antichain contained in
-`D` that is maximal among `Compatible`-antichains contained in `D`. -/
-theorem exists_maximal_isAntichain_subset_of_subset [LE P] {D A₀ : Set P} (hA₀sub : A₀ ⊆ D)
-    (hA₀ : IsAntichain Compatible A₀) :
-    ∃ A, A₀ ⊆ A ∧ A ⊆ D ∧ IsAntichain Compatible A ∧
-      ∀ ⦃B⦄, B ⊆ D → IsAntichain Compatible B → A ⊆ B → A = B := by
-  let S : Set (Set P) := {A | A₀ ⊆ A ∧ A ⊆ D ∧ IsAntichain Compatible A}
-  have hzorn : ∀ c ⊆ S, IsChain (· ⊆ ·) c → c.Nonempty → ∃ ub ∈ S, ∀ s ∈ c, s ⊆ ub := by
-    intro c hcS hc ⟨s₀, hs₀⟩
-    refine ⟨⋃₀ c, ⟨fun x hx ↦ mem_sUnion_of_mem ((hcS hs₀).1 hx) hs₀,
-      sUnion_subset fun s hs ↦ (hcS hs).2.1, ?_⟩, fun s hs ↦ subset_sUnion_of_mem hs⟩
-    rintro x ⟨s₁, hs₁, hxs₁⟩ y ⟨s₂, hs₂, hys₂⟩ hne
-    rcases hc.total hs₁ hs₂ with h₁₂ | h₂₁
-    · exact (hcS hs₂).2.2 (h₁₂ hxs₁) hys₂ hne
-    · exact (hcS hs₁).2.2 hxs₁ (h₂₁ hys₂) hne
-  obtain ⟨A, hA₀A, hAmax⟩ := zorn_subset_nonempty S hzorn A₀ ⟨Subset.rfl, hA₀sub, hA₀⟩
-  exact ⟨A, hA₀A, hAmax.prop.2.1, hAmax.prop.2.2,
-    fun B hBD hB hAB ↦ hAmax.eq_of_subset ⟨hA₀A.trans hAB, hBD, hB⟩ hAB⟩
-
-/-- Every `Compatible`-antichain extends to a maximal `Compatible`-antichain. -/
-theorem exists_isMaxAntichain_superset [LE P] {A₀ : Set P} (hA₀ : IsAntichain Compatible A₀) :
-    ∃ A, A₀ ⊆ A ∧ IsMaxAntichain Compatible A := by
-  obtain ⟨A, hA₀A, _, hA, hmax⟩ := exists_maximal_isAntichain_subset_of_subset (subset_univ A₀) hA₀
-  exact ⟨A, hA₀A, hA, fun B hB hAB ↦ hmax (subset_univ B) hB hAB⟩
-
-variable [Preorder P]
+variable {P : Type*} [Preorder P]
 
 /-- A `Compatible`-antichain is a maximal `Compatible`-antichain if and only if it is a
 predense `Compatible`-antichain. -/
@@ -360,7 +328,7 @@ theorem isMaxAntichain_compatible_iff (A : Set P) :
   · by_cases hp : p ∈ A
     · exact ⟨p, hp, Compatible.refl p⟩
     · by_contra! hincomp
-      exact hp (mem_of_forall_not_compatible_of_maximal (subset_univ A) hA
+      exact hp (hA.mem_of_forall_not_of_maximal (subset_univ A)
         (fun _ _ hB hAB ↦ hmax hB hAB) (mem_univ p) hincomp)
   · refine Subset.antisymm hAB fun p hpB ↦ ?_
     obtain ⟨q, hqA, hpq⟩ := hpred p
@@ -371,11 +339,11 @@ theorem isMaxAntichain_compatible_iff (A : Set P) :
 theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
     ∃ A ⊆ D, IsMaxAntichain Compatible A := by
   obtain ⟨A, _, hAD, hA, hmax⟩ :=
-    exists_maximal_isAntichain_subset_of_subset (empty_subset D) IsAntichain.empty
+    IsAntichain.empty.exists_maximal_isAntichain_subset_of_subset (empty_subset D)
   refine ⟨A, hAD, (isMaxAntichain_compatible_iff A).2 ⟨hA, fun p ↦ ?_⟩⟩
   obtain ⟨d, hdD, hdp⟩ := hD p
   by_contra! hincomp
-  have hdA : d ∈ A := mem_of_forall_not_compatible_of_maximal hAD hA hmax hdD
+  have hdA : d ∈ A := hA.mem_of_forall_not_of_maximal hAD hmax hdD
     fun q hq hcomp ↦ hincomp q hq (hcomp.mono_left hdp)
   exact hincomp d hdA (compatible_of_ge hdp)
 

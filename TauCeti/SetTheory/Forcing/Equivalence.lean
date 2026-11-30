@@ -19,9 +19,9 @@ This file develops equivalences and standard constructions on forcing preorders:
   `P ↪o Q` with coinitial range. It preserves and reflects compatibility, transports filters
   forward by upward closure (`DenseOrderEmbedding.mapFilter`, respecting `id` and `comp`), pulls
   dense tests back (`DenseOrderEmbedding.pullTest`), and pulls filters back under the local range
-  condition `DenseOrderEmbedding.LocalRange` (`DenseOrderEmbedding.pullFilter`).
-  Meeting the range once is insufficient; `DenseOrderEmbedding.LocalRange` follows from being
-  generic for the dense decision tests `DenseOrderEmbedding.localRangeTests`.
+  condition `DenseOrderEmbedding.InterRangeCoinitialInFilter` (`DenseOrderEmbedding.pullFilter`).
+  Meeting the range once is insufficient; `DenseOrderEmbedding.InterRangeCoinitialInFilter` follows
+  from being generic for the dense decision tests `DenseOrderEmbedding.rangeTests`.
 * **Separative preorder and antisymmetric quotient.** The separative preorder
   `TauCeti.Forcing.SepLE p q` holds when every strengthening of `p` is compatible with `q`,
   equivalently when every condition compatible with `p` is compatible with `q`
@@ -33,13 +33,15 @@ This file develops equivalences and standard constructions on forcing preorders:
   tests `TauCeti.Forcing.sepQuotPairTests`).
 * **Restrictions, weakest condition, order isomorphisms, and atomlessness.** Compatibility,
   coinitiality, and filters (`Order.PFilter.restrictIic`, `Order.PFilter.extendIic` in
-  `TauCeti/Order/PFilter.lean`) transfer between `P`, principal lower intervals `Set.Iic p₀`, the
-  addition of a weakest condition `WithTop P`, and order-isomorphic preorders. Atomlessness
-  (`TauCeti.Forcing.IsAtomless`) means every condition has two incompatible extensions; it forces
-  the complement of every filter to be dense and lower
-  (`IsAtomless.isCoinitial_compl_and_isLowerSet`) and is invariant under dense order embeddings,
-  order isomorphisms, separative quotients, and adding a weakest condition (on nonempty
-  preorders).
+  `TauCeti/Order/PFilter.lean`) transfer between `P`, principal lower intervals `Set.Iic p₀`
+  (restricting `G` to `Set.Iic p₀` requires `p₀ ∈ G`), the addition of a weakest condition
+  `WithTop P` (pulling a filter back from `WithTop P` along `withTopCoeDenseOrderEmbedding`
+  requires it to contain a condition from `P`), and order-isomorphic preorders. Atomlessness
+  (`TauCeti.Forcing.IsAtomless`) means every condition has two incompatible strengthenings; it
+  forces the complement of every filter to be dense and lower
+  (`IsAtomless.isCoinitial_compl_and_isLowerSet`) and is invariant under dense order
+  embeddings, order isomorphisms, separative quotients, and adding a weakest condition (on
+  nonempty preorders).
 
 ## References
 
@@ -105,7 +107,7 @@ def id (P : Type u) [Preorder P] : DenseOrderEmbedding P P where
 @[simp]
 theorem id_embedding : (DenseOrderEmbedding.id P).embedding = RelEmbedding.refl (· ≤ ·) := by rfl
 
-theorem id_apply (p : P) : (DenseOrderEmbedding.id P).embedding p = p := by rfl
+theorem id_embedding_apply (p : P) : (DenseOrderEmbedding.id P).embedding p = p := by rfl
 
 /-- Composition of dense order embeddings. -/
 def comp {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
@@ -120,7 +122,7 @@ def comp {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
     (e : DenseOrderEmbedding P Q) :
     (f.comp e).embedding = e.embedding.trans f.embedding := by rfl
 
-theorem comp_apply {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
+theorem comp_embedding_apply {R : Type w} [Preorder R] (f : DenseOrderEmbedding Q R)
     (e : DenseOrderEmbedding P Q) (p : P) :
     (f.comp e).embedding p = f.embedding (e.embedding p) := by rfl
 
@@ -152,107 +154,111 @@ theorem coe_mapFilter (G : Order.PFilter P) :
 @[simp] theorem mem_mapFilter_iff (G : Order.PFilter P) (q : Q) :
     q ∈ e.mapFilter G ↔ ∃ p ∈ G, e.embedding p ≤ q := Order.PFilter.mem_map_iff _ _ _
 
-theorem embedding_mem_mapFilter_iff (G : Order.PFilter P) (p : P) :
+@[simp 1100] theorem embedding_mem_mapFilter_iff (G : Order.PFilter P) (p : P) :
     e.embedding p ∈ e.mapFilter G ↔ p ∈ G := Order.PFilter.apply_mem_map_iff _ _ _
 
 /-- Pull a test set in `Q` back to `P` after closing it under strengthening. -/
 def pullTest (D : Set Q) : Set P := e.embedding ⁻¹' (lowerClosure D : Set Q)
 
 @[simp] theorem mem_pullTest_iff (D : Set Q) (p : P) :
-    p ∈ e.pullTest D ↔ ∃ q ∈ D, e.embedding p ≤ q := Iff.rfl
+    p ∈ e.pullTest D ↔ ∃ q ∈ D, e.embedding p ≤ q := by
+  rw [pullTest, mem_preimage, SetLike.mem_coe, mem_lowerClosure]
 
-theorem pullTest_isLowerSet (D : Set Q) : IsLowerSet (e.pullTest D) :=
+theorem isLowerSet_pullTest (D : Set Q) : IsLowerSet (e.pullTest D) :=
   (lowerClosure D).lower.preimage e.embedding.monotone
 
 /-- **Transport of dense tests:** the pullback of a dense test along a dense order embedding is
 dense. -/
-theorem pullTest_isCoinitial {D : Set Q} (hD : IsCoinitial D) : IsCoinitial (e.pullTest D) := by
+theorem isCoinitial_pullTest {D : Set Q} (hD : IsCoinitial D) : IsCoinitial (e.pullTest D) := by
   intro p
   obtain ⟨q, hqD, hqp⟩ := hD (e.embedding p)
   obtain ⟨_, ⟨r, rfl⟩, hrq⟩ := e.dense_range q
-  exact ⟨r, ⟨q, hqD, hrq⟩, e.embedding.map_rel_iff.1 (hrq.trans hqp)⟩
+  exact ⟨r, (e.mem_pullTest_iff D r).2 ⟨q, hqD, hrq⟩, e.embedding.map_rel_iff.1 (hrq.trans hqp)⟩
 
 /-- Forward filter transport along `e` preserves and reflects genericity relative to `pullTest`. -/
 theorem genericFor_mapFilter_iff (𝒟 : Set (Set Q)) (G : Order.PFilter P) :
     GenericFor 𝒟 (e.mapFilter G) ↔ GenericFor (e.pullTest '' 𝒟) G :=
   genericFor_map_iff e.embedding.toOrderHom 𝒟 G
 
-/-- The local-range decision test at `q : Q`: conditions strengthening `q` from the range of
+/-- The range decision test at `q : Q`: conditions strengthening `q` from the range of
 `e.embedding`, or incompatible with `q`. -/
-def localRangeTest (q : Q) : Set Q := {r : Q | (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q}
+def rangeTest (q : Q) : Set Q := {r : Q | (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q}
 
-@[simp] theorem mem_localRangeTest_iff (q r : Q) :
-    r ∈ e.localRangeTest q ↔ (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q := Iff.rfl
+@[simp] theorem mem_rangeTest_iff (q r : Q) :
+    r ∈ e.rangeTest q ↔ (∃ p, e.embedding p = r ∧ r ≤ q) ∨ ¬ Compatible r q := Iff.rfl
 
-/-- The family of all local-range decision tests for `e`. -/
-def localRangeTests : Set (Set Q) := Set.range e.localRangeTest
+/-- The family of all range decision tests for `e`. -/
+def rangeTests : Set (Set Q) := Set.range e.rangeTest
 
-/-- Every condition `q : Q` defines a dense local-range decision test. -/
-theorem isCoinitial_localRangeTest (q : Q) : IsCoinitial (e.localRangeTest q) :=
+/-- Every condition `q : Q` defines a dense range decision test. -/
+theorem isCoinitial_rangeTest (q : Q) : IsCoinitial (e.rangeTest q) :=
   (isCoinitial_decisionTest e.dense_range q).mono fun _ hr ↦
-    (e.mem_localRangeTest_iff q _).2 <| hr.imp (fun ⟨⟨p, hp⟩, hrq⟩ ↦ ⟨p, hp, hrq⟩) _root_.id
+    (e.mem_rangeTest_iff q _).2 <| hr.imp (fun ⟨⟨p, hp⟩, hrq⟩ ↦ ⟨p, hp, hrq⟩) _root_.id
 
-/-- A filter `H` on `Q` satisfies the **local range** condition for `e` if every condition in `H`
-has a strengthening in `H` from the range of `e.embedding`. -/
-def LocalRange (H : Order.PFilter Q) : Prop := ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q
+/-- A filter `H` on `Q` has **intersection with the range coinitial in `H`** if every condition in
+`H` has a strengthening in `H` from the range of `e.embedding`. -/
+def InterRangeCoinitialInFilter (H : Order.PFilter Q) : Prop :=
+  ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q
 
-theorem localRange_iff (H : Order.PFilter Q) :
-    e.LocalRange H ↔ ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q := Iff.rfl
+theorem interRangeCoinitialInFilter_iff (H : Order.PFilter Q) :
+    e.InterRangeCoinitialInFilter H ↔ ∀ q ∈ H, ∃ p, e.embedding p ∈ H ∧ e.embedding p ≤ q :=
+  Iff.rfl
 
-/-- Meeting all local-range decision tests implies the local range condition on `H`. -/
-theorem localRange_of_genericFor {H : Order.PFilter Q}
-    (hgen : GenericFor e.localRangeTests H) : e.LocalRange H := by
-  rw [localRange_iff]
+/-- Meeting all range decision tests implies `InterRangeCoinitialInFilter H`. -/
+theorem interRangeCoinitialInFilter_of_genericFor {H : Order.PFilter Q}
+    (hgen : GenericFor e.rangeTests H) : e.InterRangeCoinitialInFilter H := by
+  rw [interRangeCoinitialInFilter_iff]
   intro q hqH
-  obtain ⟨r, hrH, hmem⟩ := (genericFor_iff.1 hgen) (e.localRangeTest q) ⟨q, rfl⟩
+  obtain ⟨r, hrH, hmem⟩ := (genericFor_iff.1 hgen) (e.rangeTest q) ⟨q, rfl⟩
   obtain ⟨_, hr'H, ⟨p, rfl⟩, hr'q⟩ := exists_mem_le_of_decisionTest (S := Set.range e.embedding)
-    ⟨r, hrH, ((e.mem_localRangeTest_iff q r).1 hmem).imp (fun ⟨p, hp, hrq⟩ ↦ ⟨⟨p, hp⟩, hrq⟩)
+    ⟨r, hrH, ((e.mem_rangeTest_iff q r).1 hmem).imp (fun ⟨p, hp, hrq⟩ ↦ ⟨⟨p, hp⟩, hrq⟩)
       _root_.id⟩
     fun s hsH ↦ Compatible.of_mem_filter hsH hqH
   exact ⟨p, hr'H, hr'q⟩
 
-/-- A forward-transported filter automatically satisfies the local range condition. -/
-theorem localRange_mapFilter (G : Order.PFilter P) : e.LocalRange (e.mapFilter G) :=
-  (e.localRange_iff _).2 fun q hq ↦
+/-- A forward-transported filter automatically satisfies `InterRangeCoinitialInFilter`. -/
+theorem interRangeCoinitialInFilter_mapFilter (G : Order.PFilter P) :
+    e.InterRangeCoinitialInFilter (e.mapFilter G) :=
+  (e.interRangeCoinitialInFilter_iff _).2 fun q hq ↦
     let ⟨p, hpG, hpq⟩ := (e.mem_mapFilter_iff G q).1 hq
     ⟨p, (e.embedding_mem_mapFilter_iff G p).2 hpG, hpq⟩
 
-/-- Reverse filter transport along `e` under the local range condition. -/
-def pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) : Order.PFilter P :=
+/-- Reverse filter transport along `e` under `InterRangeCoinitialInFilter`. -/
+def pullFilter (H : Order.PFilter Q) (hloc : e.InterRangeCoinitialInFilter H) : Order.PFilter P :=
   H.comap e.embedding.toOrderHom
     (let ⟨q, hqH⟩ := H.nonempty
-      let ⟨p, hpH, _⟩ := (e.localRange_iff H).1 hloc q hqH
+      let ⟨p, hpH, _⟩ := (e.interRangeCoinitialInFilter_iff H).1 hloc q hqH
       ⟨p, hpH⟩)
     ((Order.PFilter.preimageDirected_iff H e.embedding.toOrderHom).2 fun p₁ p₂ hp₁ hp₂ ↦ by
       obtain ⟨q, hqH, hq₁, hq₂⟩ := H.directed _ hp₁ _ hp₂
-      obtain ⟨r, hrH, hrq⟩ := (e.localRange_iff H).1 hloc q hqH
+      obtain ⟨r, hrH, hrq⟩ := (e.interRangeCoinitialInFilter_iff H).1 hloc q hqH
       exact ⟨r, hrH, e.embedding.map_rel_iff.1 (hrq.trans hq₁),
         e.embedding.map_rel_iff.1 (hrq.trans hq₂)⟩)
 
-@[simp] theorem coe_pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) :
+@[simp] theorem coe_pullFilter (H : Order.PFilter Q) (hloc : e.InterRangeCoinitialInFilter H) :
     (e.pullFilter H hloc : Set P) = e.embedding ⁻¹' (H : Set Q) :=
   Order.PFilter.coe_comap e.embedding.toOrderHom H _ _
 
-@[simp] theorem mem_pullFilter_iff (H : Order.PFilter Q) (hloc : e.LocalRange H) (p : P) :
-    p ∈ e.pullFilter H hloc ↔ e.embedding p ∈ H :=
+@[simp] theorem mem_pullFilter_iff (H : Order.PFilter Q) (hloc : e.InterRangeCoinitialInFilter H)
+    (p : P) : p ∈ e.pullFilter H hloc ↔ e.embedding p ∈ H :=
   Order.PFilter.mem_comap_iff e.embedding.toOrderHom H _ _ p
 
-/-- Pulling back a filter `H` along `e` under the local range condition and then mapping forward
+/-- Pulling back a filter `H` along `e` under `InterRangeCoinitialInFilter` and then mapping forward
 recovers `H`. -/
-theorem mapFilter_pullFilter (H : Order.PFilter Q) (hloc : e.LocalRange H) :
+theorem mapFilter_pullFilter (H : Order.PFilter Q) (hloc : e.InterRangeCoinitialInFilter H) :
     e.mapFilter (e.pullFilter H hloc) = H :=
   Order.PFilter.map_comap e.embedding.toOrderHom H _ _ hloc
 
 /-- Mapping a filter `G` forward along `e` and then pulling back recovers `G`. -/
 theorem pullFilter_mapFilter (G : Order.PFilter P) :
-    e.pullFilter (e.mapFilter G) (e.localRange_mapFilter G) = G :=
+    e.pullFilter (e.mapFilter G) (e.interRangeCoinitialInFilter_mapFilter G) = G :=
   Order.PFilter.comap_map e.embedding.toOrderHom G _ _
     (fun p hp ↦ (e.embedding_mem_mapFilter_iff G p).1 hp)
 
-/-- Reverse filter transport along `e` under the local range condition preserves and reflects
+/-- Reverse filter transport along `e` under `InterRangeCoinitialInFilter` preserves and reflects
 genericity relative to `pullTest`. -/
 theorem genericFor_pullFilter_iff (𝒟 : Set (Set Q)) (H : Order.PFilter Q)
-    (hloc : e.LocalRange H) :
+    (hloc : e.InterRangeCoinitialInFilter H) :
     GenericFor 𝒟 H ↔ GenericFor (e.pullTest '' 𝒟) (e.pullFilter H hloc) := by
   rw [← e.genericFor_mapFilter_iff, e.mapFilter_pullFilter]
 
@@ -287,6 +293,13 @@ end
 
 omit P Q
 
+/-- Composition of dense order embeddings is associative. -/
+theorem comp_assoc {P : Type u} {Q : Type v} {R : Type w} {S : Type*}
+    [Preorder P] [Preorder Q] [Preorder R] [Preorder S]
+    (g : DenseOrderEmbedding R S) (f : DenseOrderEmbedding Q R) (e : DenseOrderEmbedding P Q) :
+    (g.comp f).comp e = g.comp (f.comp e) :=
+  ext fun _ ↦ rfl
+
 /-- Pushing a filter forward along the identity dense order embedding leaves it unchanged. -/
 @[simp] theorem mapFilter_id {P : Type u} [Preorder P] (G : Order.PFilter P) :
     (DenseOrderEmbedding.id P).mapFilter G = G := Order.PFilter.map_id G
@@ -310,7 +323,7 @@ omit P Q
     [Preorder R] (f : DenseOrderEmbedding Q R) (e : DenseOrderEmbedding P Q) (D : Set R) :
     (f.comp e).pullTest D = e.pullTest (f.pullTest D) := by
   ext p
-  simp only [mem_pullTest_iff, comp_apply]
+  simp only [mem_pullTest_iff, comp_embedding_apply]
   exact ⟨fun ⟨r, hrD, hfe⟩ ↦ ⟨e.embedding p, ⟨r, hrD, hfe⟩, le_rfl⟩,
     fun ⟨_, ⟨r, hrD, hfq⟩, hep⟩ ↦ ⟨r, hrD, (f.embedding.monotone hep).trans hfq⟩⟩
 
@@ -449,10 +462,14 @@ theorem toSepQuot_surjective : Function.Surjective (toSepQuot (P := P)) :=
     toSepQuot (ofAntisymmetrization (· ≤ ·) x).val = x := by
   rw [toSepQuot, SepPreorder.mk_val, toAntisymmetrization_ofAntisymmetrization]
 
-@[simp] theorem toSepQuot_le_toSepQuot_iff {p q : P} : toSepQuot p ≤ toSepQuot q ↔ SepLE p q :=
+/-- Ordering in `SepQuot P` is `SepLE` on representatives. -/
+@[simp, grind =] theorem toSepQuot_le_toSepQuot_iff {p q : P} :
+    toSepQuot p ≤ toSepQuot q ↔ SepLE p q :=
   toAntisymmetrization_le_toAntisymmetrization_iff
 
-theorem toSepQuot_eq_iff {p q : P} : toSepQuot p = toSepQuot q ↔ SepLE p q ∧ SepLE q p := by
+/-- Equality in `SepQuot P` is mutual `SepLE` on representatives. -/
+@[simp, grind =] theorem toSepQuot_eq_iff {p q : P} :
+    toSepQuot p = toSepQuot q ↔ SepLE p q ∧ SepLE q p := by
   simp [le_antisymm_iff]
 
 theorem toSepQuot_monotone : Monotone (toSepQuot (P := P)) :=
@@ -471,8 +488,18 @@ theorem isCoinitial_image_toSepQuot {D : Set P} (hD : IsCoinitial D) :
   IsCofinal.image (α := Pᵒᵈ) (β := (SepQuot P)ᵒᵈ) hD toSepQuot_monotone.dual
     (fun x ↦ let ⟨p, hp⟩ := toSepQuot_surjective x; ⟨toSepQuot p, ⟨p, rfl⟩, hp.le⟩)
 
+/-- Pulling back the downward closure of a dense set in `SepQuot P` along `toSepQuot` yields a
+dense set in `P`. -/
+theorem isCoinitial_preimage_toSepQuot_lowerClosure {D : Set (SepQuot P)} (hD : IsCoinitial D) :
+    IsCoinitial (toSepQuot ⁻¹' (lowerClosure D : Set (SepQuot P))) := by
+  intro p
+  obtain ⟨y, hyD, hyp⟩ := hD (toSepQuot p)
+  obtain ⟨q, rfl⟩ := toSepQuot_surjective y
+  obtain ⟨r, hrq, hrp⟩ := compatible_iff.1 (sepLE_iff.1 (toSepQuot_le_toSepQuot_iff.1 hyp) q le_rfl)
+  exact ⟨r, mem_lowerClosure.2 ⟨toSepQuot q, hyD, toSepQuot_monotone hrq⟩, hrp⟩
+
 /-- `toSepQuot` preserves and reflects compatibility. -/
-@[simp] theorem compatible_toSepQuot_iff (p q : P) :
+@[simp, grind =] theorem compatible_toSepQuot_iff (p q : P) :
     Compatible (toSepQuot p) (toSepQuot q) ↔ Compatible p q := by
   rw [compatible_iff, ← SepPreorder.compatible_mk_iff p q, compatible_iff]
   refine ⟨fun ⟨x, hxp, hxq⟩ ↦ ?_, fun ⟨⟨r⟩, hrp, hrq⟩ ↦
@@ -490,7 +517,9 @@ theorem isCoinitial_sepTest (q : P) : IsCoinitial (sepTest q) :=
   (isCoinitial_decisionTest (fun p ↦ ⟨p, mem_univ p, le_rfl⟩) q).mono fun _ hr ↦
     hr.imp And.right id
 
-/-- The pair-witness decision test at `(p₁, p₂)` in `SepQuot P`. -/
+/-- The pair-witness decision test at `(p₁, p₂)` in `SepQuot P`: a member `y` either has a
+representative `r ≤ p₁` and `r ≤ p₂` in `P`, or has no quotient strengthening below both
+`toSepQuot p₁` and `toSepQuot p₂`. -/
 def sepQuotPairTest (p₁ p₂ : P) : Set (SepQuot P) :=
   {y : SepQuot P | (∃ r, toSepQuot r = y ∧ r ≤ p₁ ∧ r ≤ p₂) ∨
     ∀ z ≤ y, ¬ (z ≤ toSepQuot p₁ ∧ z ≤ toSepQuot p₂)}
@@ -501,9 +530,7 @@ def sepQuotPairTest (p₁ p₂ : P) : Set (SepQuot P) :=
 
 private theorem not_compatible_of_le_toSepQuot {r q : P} (h : ¬ Compatible r q)
     {z : SepQuot P} (hzr : z ≤ toSepQuot r) (hzq : z ≤ toSepQuot q) : False :=
-  sepQuot_ind (fun _ h₁ h₂ ↦
-    h (SepLE.compatible (toSepQuot_le_toSepQuot_iff.1 h₁) (toSepQuot_le_toSepQuot_iff.1 h₂)))
-    z hzr hzq
+  h ((compatible_toSepQuot_iff r q).1 (compatible_iff.2 ⟨z, hzr, hzq⟩))
 
 /-- Incompatibility with `p₁` places `toSepQuot r` in the pair test `sepQuotPairTest p₁ p₂`. -/
 theorem toSepQuot_mem_sepQuotPairTest_of_not_compatible_left {r p₁ p₂ : P}
@@ -577,34 +604,35 @@ theorem preimage_mapToSepQuot_eq_of_genericFor {G : PFilter P} (hgen : GenericFo
       fun s hsG ↦ ((Compatible.of_mem_filter hpG hsG).of_sepLE_left hpq).symm
     exact G.mem_of_le hr'q hr'G
 
-/-- A filter `H` on `SepQuot P` is **pair-directed** over `P` if its preimage under
+/-- A filter `H` on `SepQuot P` has **preimage directed** in `P` if its preimage under
 `toSepQuotOrderHom P` is downward directed. -/
-def SepQuotPairDirected (H : PFilter (SepQuot P)) : Prop := H.PreimageDirected (toSepQuotOrderHom P)
+def SepQuotPreimageDirected (H : PFilter (SepQuot P)) : Prop :=
+  H.PreimageDirected (toSepQuotOrderHom P)
 
-/-- Unfolding lemma for `SepQuotPairDirected`. -/
-theorem sepQuotPairDirected_iff (H : PFilter (SepQuot P)) :
-    H.SepQuotPairDirected ↔
+/-- Unfolding lemma for `SepQuotPreimageDirected`. -/
+theorem sepQuotPreimageDirected_iff (H : PFilter (SepQuot P)) :
+    H.SepQuotPreimageDirected ↔
       ∀ p₁ p₂, toSepQuot p₁ ∈ H → toSepQuot p₂ ∈ H →
         ∃ r, toSepQuot r ∈ H ∧ r ≤ p₁ ∧ r ≤ p₂ := H.preimageDirected_iff (toSepQuotOrderHom P)
 
-/-- Pull a filter `H` on `SepQuot P` back along `toSepQuot` under the pair-witness condition. -/
-def comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) : PFilter P :=
+/-- Pull a filter `H` on `SepQuot P` back along `toSepQuot` under `SepQuotPreimageDirected`. -/
+def comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPreimageDirected) : PFilter P :=
   H.comap (toSepQuotOrderHom P)
     (let ⟨x, hxH⟩ := H.nonempty
       let ⟨p, hp⟩ := toSepQuot_surjective x; ⟨p, by rw [toSepQuotOrderHom_apply, hp]; exact hxH⟩)
     hpair
 
-@[simp] theorem coe_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) :
+@[simp] theorem coe_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPreimageDirected) :
     (H.comapToSepQuot hpair : Set P) = toSepQuot ⁻¹' (H : Set (SepQuot P)) :=
   coe_comap (toSepQuotOrderHom P) H _ _
 
-@[simp] theorem mem_comapToSepQuot_iff (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected)
+@[simp] theorem mem_comapToSepQuot_iff (H : PFilter (SepQuot P)) (hpair : H.SepQuotPreimageDirected)
     (p : P) : p ∈ H.comapToSepQuot hpair ↔ toSepQuot p ∈ H :=
   mem_comap_iff (toSepQuotOrderHom P) H _ _ p
 
 /-- Pull a filter `H` on `SepQuot P` back unconditionally when `P` is separative. -/
 def comapToSepQuotOfSeparative (H : PFilter (SepQuot P)) (hsep : IsSeparative P) : PFilter P :=
-  H.comapToSepQuot <| (sepQuotPairDirected_iff H).2 fun p₁ p₂ hp₁ hp₂ ↦ by
+  H.comapToSepQuot <| (sepQuotPreimageDirected_iff H).2 fun p₁ p₂ hp₁ hp₂ ↦ by
     obtain ⟨x, hxH, hx₁, hx₂⟩ := H.directed _ hp₁ _ hp₂
     obtain ⟨r, rfl⟩ := toSepQuot_surjective x
     exact ⟨r, hxH, hsep _ _ (toSepQuot_le_toSepQuot_iff.1 hx₁),
@@ -614,9 +642,9 @@ def comapToSepQuotOfSeparative (H : PFilter (SepQuot P)) (hsep : IsSeparative P)
     (p : P) : p ∈ H.comapToSepQuotOfSeparative hsep ↔ toSepQuot p ∈ H :=
   mem_comapToSepQuot_iff H _ p
 
-/-- Pulling back a filter `H` on `SepQuot P` under the pair-witness condition and then mapping
+/-- Pulling back a filter `H` on `SepQuot P` under `SepQuotPreimageDirected` and then mapping
 forward recovers `H`. -/
-theorem mapToSepQuot_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPairDirected) :
+theorem mapToSepQuot_comapToSepQuot (H : PFilter (SepQuot P)) (hpair : H.SepQuotPreimageDirected) :
     (H.comapToSepQuot hpair).mapToSepQuot = H :=
   map_comap (toSepQuotOrderHom P) H _ hpair fun x hxH ↦
     let ⟨p, hp⟩ := toSepQuot_surjective x
@@ -636,10 +664,10 @@ section Separative
 
 variable {P : Type u} [Preorder P]
 
-/-- Being generic for `sepQuotPairTests P` guarantees that `H.SepQuotPairDirected` holds. -/
-theorem sepQuotPairDirected_of_genericFor {H : Order.PFilter (SepQuot P)}
-    (hgen : GenericFor (sepQuotPairTests P) H) : H.SepQuotPairDirected := by
-  rw [Order.PFilter.sepQuotPairDirected_iff]
+/-- Being generic for `sepQuotPairTests P` guarantees that `H.SepQuotPreimageDirected` holds. -/
+theorem sepQuotPreimageDirected_of_genericFor {H : Order.PFilter (SepQuot P)}
+    (hgen : GenericFor (sepQuotPairTests P) H) : H.SepQuotPreimageDirected := by
+  rw [Order.PFilter.sepQuotPreimageDirected_iff]
   intro p₁ p₂ hp₁ hp₂
   obtain ⟨y, hyH, ⟨r, rfl, hr₁, hr₂⟩ | hno⟩ :=
     (genericFor_iff.1 hgen) (sepQuotPairTest p₁ p₂) ⟨(p₁, p₂), rfl⟩
@@ -648,21 +676,31 @@ theorem sepQuotPairDirected_of_genericFor {H : Order.PFilter (SepQuot P)}
     obtain ⟨w, _hwH, hwz, hw₂⟩ := H.directed _ hzH _ hp₂
     exact absurd ⟨hwz.trans hz₁, hw₂⟩ (hno w (hwz.trans hzy))
 
-/-- Mapping a separation-generic filter `G` to `SepQuot P` yields a pair-directed filter. -/
-theorem sepQuotPairDirected_mapToSepQuot_of_genericFor {G : Order.PFilter P}
-    (hgen : GenericFor (sepTests P) G) : G.mapToSepQuot.SepQuotPairDirected := by
-  rw [Order.PFilter.sepQuotPairDirected_iff]
+/-- Mapping a separation-generic filter `G` to `SepQuot P` yields a preimage-directed filter. -/
+theorem sepQuotPreimageDirected_mapToSepQuot_of_genericFor {G : Order.PFilter P}
+    (hgen : GenericFor (sepTests P) G) : G.mapToSepQuot.SepQuotPreimageDirected := by
+  rw [Order.PFilter.sepQuotPreimageDirected_iff]
   intro p₁ p₂ hp₁ hp₂
   have hpre := Set.ext_iff.1 (Order.PFilter.preimage_mapToSepQuot_eq_of_genericFor hgen)
   obtain ⟨r, hrG, hr₁, hr₂⟩ := G.directed p₁ ((hpre p₁).1 hp₁) p₂ ((hpre p₂).1 hp₂)
   exact ⟨r, Order.PFilter.toSepQuot_mem_mapToSepQuot hrG, hr₁, hr₂⟩
 
-/-- Pulling back a filter `H` on `SepQuot P` under the pair-witness condition preserves and
+/-- Pulling back a filter `H` on `SepQuot P` under `SepQuotPreimageDirected` preserves and
 reflects genericity for images under `toSepQuot`. -/
 theorem genericFor_comapToSepQuot_iff {𝒟 : Set (Set P)} (H : Order.PFilter (SepQuot P))
-    (hpair : H.SepQuotPairDirected) :
+    (hpair : H.SepQuotPreimageDirected) :
     GenericFor 𝒟 (H.comapToSepQuot hpair) ↔ GenericFor (Set.image toSepQuot '' 𝒟) H :=
   genericFor_comap_iff (toSepQuotOrderHom P) 𝒟 H _ hpair
+
+/-- Transport of `GenericFor` along `Order.PFilter.mapToSepQuot` for quotient test families:
+`G.mapToSepQuot` is `𝒟`-generic iff `G` meets the `toSepQuot`-preimage of the downward closure
+of every test in `𝒟`. -/
+theorem genericFor_mapToSepQuot_preimage_lowerClosure_iff {𝒟 : Set (Set (SepQuot P))}
+    {G : Order.PFilter P} :
+    GenericFor 𝒟 G.mapToSepQuot ↔
+      GenericFor ((fun D : Set (SepQuot P) ↦
+        toSepQuot ⁻¹' (lowerClosure D : Set (SepQuot P))) '' 𝒟) G :=
+  genericFor_map_iff (toSepQuotOrderHom P) 𝒟 G
 
 /-- Mapping a separation-test-generic filter on `P` to `SepQuot P` yields a filter generic for
 `sepQuotPairTests P`. -/
@@ -684,7 +722,7 @@ theorem genericFor_sepQuotPairTests_mapToSepQuot {G : Order.PFilter P}
 for `sepTests P`. -/
 theorem genericFor_sepTests_comapToSepQuot {H : Order.PFilter (SepQuot P)}
     (hgen : GenericFor (sepQuotPairTests P) H) :
-    GenericFor (sepTests P) (H.comapToSepQuot (sepQuotPairDirected_of_genericFor hgen)) := by
+    GenericFor (sepTests P) (H.comapToSepQuot (sepQuotPreimageDirected_of_genericFor hgen)) := by
   rw [genericFor_iff]
   rintro _ ⟨q, rfl⟩
   obtain ⟨x, hxH⟩ := H.nonempty
@@ -695,14 +733,13 @@ theorem genericFor_sepTests_comapToSepQuot {H : Order.PFilter (SepQuot P)}
   · obtain ⟨z, hzH, hzy, hzp₁⟩ := H.directed _ hyH _ hxH
     obtain ⟨r, rfl⟩ := toSepQuot_surjective z
     refine ⟨r, (Order.PFilter.mem_comapToSepQuot_iff H _ r).2 hzH, Or.inr fun hcomp ↦ ?_⟩
-    obtain ⟨s, hsr, hsq⟩ := compatible_iff.1 hcomp
-    have hsr' : toSepQuot s ≤ toSepQuot r := toSepQuot_monotone hsr
-    exact hno (toSepQuot s) (hsr'.trans hzy) ⟨hsr'.trans hzp₁, toSepQuot_monotone hsq⟩
+    obtain ⟨w, hwr, hwq⟩ := compatible_iff.1 ((compatible_toSepQuot_iff r q).2 hcomp)
+    exact hno w (hwr.trans hzy) ⟨hwr.trans hzp₁, hwq⟩
 
 /-- Mapping a separation-generic filter `G` to `SepQuot P` and then pulling back recovers `G`. -/
 theorem _root_.Order.PFilter.comapToSepQuot_mapToSepQuot_of_genericFor
     {G : Order.PFilter P} (hgen : GenericFor (sepTests P) G) :
-    G.mapToSepQuot.comapToSepQuot (sepQuotPairDirected_mapToSepQuot_of_genericFor hgen) = G :=
+    G.mapToSepQuot.comapToSepQuot (sepQuotPreimageDirected_mapToSepQuot_of_genericFor hgen) = G :=
   SetLike.coe_injective <| (Order.PFilter.coe_comapToSepQuot _ _).trans
     (Order.PFilter.preimage_mapToSepQuot_eq_of_genericFor hgen)
 
@@ -712,7 +749,7 @@ theorem genericFor_mapToSepQuot_iff {𝒟 : Set (Set P)} {G : Order.PFilter P}
     (hgen : GenericFor (sepTests P) G) :
     GenericFor (Set.image toSepQuot '' 𝒟) G.mapToSepQuot ↔ GenericFor 𝒟 G := by
   have h := genericFor_comapToSepQuot_iff (𝒟 := 𝒟) G.mapToSepQuot
-    (sepQuotPairDirected_mapToSepQuot_of_genericFor hgen)
+    (sepQuotPreimageDirected_mapToSepQuot_of_genericFor hgen)
   rw [Order.PFilter.comapToSepQuot_mapToSepQuot_of_genericFor hgen] at h
   exact h.symm
 
@@ -729,7 +766,7 @@ noncomputable def sepQuotOrderIso [PartialOrder P] (hsep : IsSeparative P) : P �
   left_inv p := by
     have hSep := toSepQuot_eq_iff.1 (toSepQuot_ofAntisymmetrization_val (toSepQuot p))
     exact le_antisymm (hsep _ _ hSep.1) (hsep _ _ hSep.2)
-  right_inv x := toAntisymmetrization_ofAntisymmetrization _ x
+  right_inv x := toSepQuot_ofAntisymmetrization_val x
   map_rel_iff' {p q} := toSepQuot_le_toSepQuot_iff.trans ⟨hsep p q, sepLE_of_le⟩
 
 @[simp] theorem sepQuotOrderIso_apply [PartialOrder P] (hsep : IsSeparative P) (p : P) :
@@ -737,7 +774,8 @@ noncomputable def sepQuotOrderIso [PartialOrder P] (hsep : IsSeparative P) : P �
 
 @[simp]
 theorem sepQuotOrderIso_symm_apply_toSepQuot [PartialOrder P] (hsep : IsSeparative P) (p : P) :
-    (sepQuotOrderIso hsep).symm (toSepQuot p) = p := (sepQuotOrderIso hsep).symm_apply_apply p
+    (sepQuotOrderIso hsep).symm (toSepQuot p) = p := by
+  rw [← sepQuotOrderIso_apply hsep p, (sepQuotOrderIso hsep).symm_apply_apply p]
 
 end
 
@@ -755,22 +793,6 @@ variable {P : Type u} [Preorder P]
     fun ⟨r, hra, hrb⟩ ↦
       ⟨⟨r, hra.trans a.property⟩, Subtype.coe_le_coe.1 hra, Subtype.coe_le_coe.1 hrb⟩⟩
 
-/-- Coinitiality in `Set.Iic p₀` corresponds to coinitiality of the image for `Set.Iic p₀`. -/
-theorem isCoinitial_iff_isCoinitialFor_image_val {p₀ : P} {D : Set (Set.Iic p₀)} :
-    IsCoinitial D ↔ IsCoinitialFor (Set.Iic p₀) (Subtype.val '' D) := by
-  refine ⟨fun h q hq ↦ ?_, fun h q ↦ ?_⟩
-  · obtain ⟨r, hrD, hrq⟩ := h ⟨q, hq⟩
-    exact ⟨r.val, mem_image_of_mem _ hrD, Subtype.coe_le_coe.2 hrq⟩
-  · obtain ⟨_, ⟨r, hrD, rfl⟩, hrq⟩ := h q.property
-    exact ⟨r, hrD, Subtype.coe_le_coe.1 hrq⟩
-
-/-- Local density of `D : Set P` below `p₀` is coinitiality of its preimage in `Set.Iic p₀`. -/
-theorem isCoinitial_preimage_val_iff_isCoinitialFor {p₀ : P} {D : Set P} :
-    IsCoinitial ((Subtype.val : Set.Iic p₀ → P) ⁻¹' D) ↔ IsCoinitialFor (Set.Iic p₀) D := by
-  rw [isCoinitial_iff_isCoinitialFor_image_val, Subtype.image_preimage_val]
-  exact ⟨fun h q hq ↦ let ⟨r, ⟨_, hrD⟩, hrq⟩ := h hq; ⟨r, hrD, hrq⟩,
-    fun h q hq ↦ let ⟨r, hrD, hrq⟩ := h hq; ⟨r, ⟨hrq.trans hq, hrD⟩, hrq⟩⟩
-
 /-- Restricting a filter `G` containing `p₀` to `Set.Iic p₀` preserves and reflects genericity
 relative to `Set.image Subtype.val`. -/
 theorem genericFor_restrictIic_iff {p₀ : P} (𝒟 : Set (Set (Set.Iic p₀)))
@@ -778,6 +800,15 @@ theorem genericFor_restrictIic_iff {p₀ : P} (𝒟 : Set (Set (Set.Iic p₀)))
     GenericFor 𝒟 (G.restrictIic hp₀) ↔ GenericFor (Set.image Subtype.val '' 𝒟) G :=
   (genericFor_image_iff_of_coe_eq_preimage (f := (Subtype.val : Set.Iic p₀ → P))
     (Set.ext fun a ↦ G.mem_restrictIic_iff hp₀ a)).symm
+
+/-- Extending a filter `H` on `Set.Iic p₀` to `P` preserves and reflects genericity relative to
+preimages of downward closures under `Subtype.val`. -/
+theorem genericFor_extendIic_iff {p₀ : P} (𝒟 : Set (Set P)) (H : Order.PFilter (Set.Iic p₀)) :
+    GenericFor 𝒟 H.extendIic ↔
+      GenericFor ((fun D : Set P ↦ (Subtype.val : Set.Iic p₀ → P) ⁻¹'
+        (lowerClosure D : Set P)) '' 𝒟) H := by
+  rw [Order.PFilter.extendIic_eq_map]
+  exact genericFor_map_iff (OrderHom.Subtype.val (· ≤ p₀)) 𝒟 H
 
 end Restriction
 
@@ -809,14 +840,14 @@ def withTopCoeDenseOrderEmbedding (P : Type u) [Preorder P] [Nonempty P] :
 @[simp] theorem compatible_withTop_top_right {x : WithTop P} : Compatible x (⊤ : WithTop P) :=
   compatible_iff.2 ⟨x, le_rfl, le_top⟩
 
-/-- A filter on `WithTop P` that contains at least one non-top condition satisfies the local
-range condition for `withTopCoeDenseOrderEmbedding P`. -/
-theorem localRange_withTopCoeDenseOrderEmbedding {H : Order.PFilter (WithTop P)}
+/-- A filter on `WithTop P` that contains at least one non-top condition satisfies
+`InterRangeCoinitialInFilter` for `withTopCoeDenseOrderEmbedding P`. -/
+theorem interRangeCoinitialInFilter_withTopCoeDenseOrderEmbedding {H : Order.PFilter (WithTop P)}
     (hH : ∃ p : P, (p : WithTop P) ∈ H) :
     haveI : Nonempty P := ⟨hH.choose⟩
-    (withTopCoeDenseOrderEmbedding P).LocalRange H := by
+    (withTopCoeDenseOrderEmbedding P).InterRangeCoinitialInFilter H := by
   have : Nonempty P := ⟨hH.choose⟩
-  rw [DenseOrderEmbedding.localRange_iff]
+  rw [DenseOrderEmbedding.interRangeCoinitialInFilter_iff]
   intro q hqH
   cases q with
   | top => let ⟨p, hpH⟩ := hH; exact ⟨p, hpH, le_top⟩

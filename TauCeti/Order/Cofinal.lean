@@ -18,8 +18,10 @@ predicates, together with `IsCoinitial.toCofinal` packaging a coinitial subset o
 
 ## Main results
 
-* `isCoinitial_empty_iff`, `IsCoinitial.mono`, `IsCoinitial.nonempty`: duals of the basic
+* `TauCeti.isCoinitial_empty_iff`, `IsCoinitial.mono`, `IsCoinitial.nonempty`: duals of the basic
   `IsCofinal` lemmas.
+* `TauCeti.isCoinitial_iff_isCoinitialFor_image_val`,
+  `IsLowerSet.isCoinitial_preimage_val_iff_isCoinitialFor`: coinitiality on subtypes and lower sets.
 * `IsCoinitialFor.inter_of_isLowerSet_left`, `IsCoinitial.inter_of_isLowerSet_left`,
   `Set.Finite.isCoinitial_biInter`, `Set.Finite.isCoinitial_sInter`: intersections of coinitial
   lower sets remain coinitial.
@@ -30,9 +32,13 @@ public section
 
 open Set
 
+namespace TauCeti
+
 /-- The empty set is coinitial if and only if the ambient type is empty. -/
 theorem isCoinitial_empty_iff {P : Type*} [LE P] : IsCoinitial (∅ : Set P) ↔ IsEmpty P :=
   isCofinal_empty_iff (α := Pᵒᵈ)
+
+end TauCeti
 
 namespace IsCoinitial
 
@@ -57,10 +63,36 @@ end LE
 
 end IsCoinitial
 
+namespace TauCeti
+
 /-- Local coinitiality on `Set.univ` is equivalent to global coinitiality. -/
 theorem isCoinitialFor_univ_iff {P : Type*} [LE P] {s : Set P} :
     IsCoinitialFor Set.univ s ↔ IsCoinitial s :=
   ⟨fun h p ↦ h (mem_univ p), fun h ↦ h.isCoinitialFor Set.univ⟩
+
+/-- Coinitiality in a subtype `u : Set P` corresponds to coinitiality of the image for `u`. -/
+theorem isCoinitial_iff_isCoinitialFor_image_val {P : Type*} [LE P] {u : Set P} {D : Set u} :
+    IsCoinitial D ↔ IsCoinitialFor u (Subtype.val '' D) := by
+  refine ⟨fun h q hq ↦ ?_, fun h q ↦ ?_⟩
+  · obtain ⟨r, hrD, hrq⟩ := h ⟨q, hq⟩
+    exact ⟨r.val, mem_image_of_mem _ hrD, Subtype.coe_le_coe.2 hrq⟩
+  · obtain ⟨_, ⟨r, hrD, rfl⟩, hrq⟩ := h q.property
+    exact ⟨r, hrD, Subtype.coe_le_coe.1 hrq⟩
+
+end TauCeti
+
+namespace IsLowerSet
+
+/-- Local coinitiality of `D : Set P` on a lower set `u` is equivalent to coinitiality of its
+preimage in `u`. -/
+theorem isCoinitial_preimage_val_iff_isCoinitialFor {P : Type*} [LE P] {u : Set P}
+    (hu : IsLowerSet u) {D : Set P} :
+    IsCoinitial ((Subtype.val : u → P) ⁻¹' D) ↔ IsCoinitialFor u D := by
+  rw [TauCeti.isCoinitial_iff_isCoinitialFor_image_val, Subtype.image_preimage_val]
+  exact ⟨fun h q hq ↦ let ⟨r, ⟨_, hrD⟩, hrq⟩ := h hq; ⟨r, hrD, hrq⟩,
+    fun h q hq ↦ let ⟨r, hrD, hrq⟩ := h hq; ⟨r, ⟨hu hrq hq, hrD⟩, hrq⟩⟩
+
+end IsLowerSet
 
 namespace IsCoinitialFor
 
@@ -100,7 +132,7 @@ variable {s t : Set P}
 /-- The intersection of a coinitial lower set and a coinitial set is coinitial. -/
 theorem inter_of_isLowerSet_left (hs : IsCoinitial s) (hsL : IsLowerSet s) (ht : IsCoinitial t) :
     IsCoinitial (s ∩ t) :=
-  isCoinitialFor_univ_iff.1 <|
+  TauCeti.isCoinitialFor_univ_iff.1 <|
     IsCoinitialFor.inter_of_isLowerSet_left isLowerSet_univ (hs.isCoinitialFor univ) hsL
       (ht.isCoinitialFor univ)
 
