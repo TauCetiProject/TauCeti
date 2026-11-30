@@ -82,8 +82,11 @@ theorem holomorphicStalkFDeriv_add
   obtain ⟨g, -, hg⟩ := exists_toFilterGerm_eq x t
   rw [holomorphicStalkFDeriv_eq e x hx (by rw [map_add, hf, hg, ← Germ.coe_add]),
     holomorphicStalkFDeriv_eq e x hx (hf _ _), holomorphicStalkFDeriv_eq e x hx (hg _ _)]
-  exact fderiv_add (e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hf _ _)).differentiableAt
-    (e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hg _ _)).differentiableAt
+  have hf' : AnalyticAt ℂ (f ∘ e.symm) (e x) := by
+    simpa using e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hf _ _)
+  have hg' : AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+    simpa using e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hg _ _)
+  exact fderiv_add hf'.differentiableAt hg'.differentiableAt
 
 include he in
 /-- Differentiation of holomorphic germs commutes with negation. -/
@@ -116,9 +119,12 @@ theorem holomorphicStalkFDeriv_mul
   rw [holomorphicStalkFDeriv_eq e x hx (by rw [map_mul, hf, hg, ← Germ.coe_mul]),
     holomorphicStalkFDeriv_eq e x hx (hf _ _), holomorphicStalkFDeriv_eq e x hx (hg _ _),
     eval_eq_of_toFilterGerm_eq (hf _ _), eval_eq_of_toFilterGerm_eq (hg _ _)]
+  have hf' : AnalyticAt ℂ (f ∘ e.symm) (e x) := by
+    simpa using e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hf _ _)
+  have hg' : AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+    simpa using e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hg _ _)
   simpa only [Function.comp_def, Pi.mul_def, e.left_inv hx] using
-    fderiv_mul (e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hf _ _)).differentiableAt
-      (e.analyticAt_comp_symm_of_toFilterGerm_eq he hx (hg _ _)).differentiableAt
+    fderiv_mul hf'.differentiableAt hg'.differentiableAt
 
 /-- Centered linear coordinates have the prescribed derivative. -/
 @[simp]

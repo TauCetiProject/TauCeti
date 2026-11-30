@@ -58,6 +58,11 @@ inverse is `C^n` on its target when `Ψ.symm` is `C^n`.
   transported by `OpenPartialHomeomorph.extendTrans` and of its inverse.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at the model coordinate `I (e x)` of a point of its source.
+* `OpenPartialHomeomorph.eventually_contMDiffAt_comp_extend`,
+  `OpenPartialHomeomorph.eventually_symm_mem_extend_target`,
+  `OpenPartialHomeomorph.eventually_contMDiffAt_extend_symm_comp_symm`, and
+  `OpenPartialHomeomorph.eventually_comp_extend_symm_comp_symm`: local `C^n` regularity, target
+  membership, and local inversion for extended charts composed with a continuous linear equivalence.
 * `ContinuousLinearEquiv.liftCodTransition`, `ContinuousLinearEquiv.contMDiffOn_liftCodTransition`,
   and `ContinuousLinearEquiv.liftCodTransition_mem_maximalAtlas`: lifting a partial homeomorphism
   of `E''` along `L : E ≃L[𝕜] E'' × F` by the identity on `F`, and preserving maximal-atlas
@@ -314,6 +319,54 @@ theorem contMDiffAt_extend_symm [ChartedSpace H M] [I.Boundaryless] {n : ℕ∞�
     ContMDiffAt 𝓘(𝕜, E) I n (e.extend I).symm (I (e x)) :=
   (contMDiffOn_extend_symm he).contMDiffAt
     (e.extend_target' (I := I) ▸ e.extend_target_mem_nhds hx)
+
+section ExtendedChartNeighborhood
+
+open scoped Topology
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+
+/-- For a chart `c ∈ maximalAtlas I n M` at `x` and a continuous linear equivalence
+`e : E ≃L[𝕜] V`, the composition `e ∘ c.extend I` is `C^n` on a neighbourhood of `x`. -/
+theorem eventually_contMDiffAt_comp_extend [ChartedSpace H M] {n : ℕ∞ω}
+    (c : OpenPartialHomeomorph M H)
+    (hc : c ∈ IsManifold.maximalAtlas I n M) {x : M} (hx : x ∈ c.source) (e : E ≃L[𝕜] V) :
+    ∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(𝕜, V) n (e ∘ c.extend I) y :=
+  (c.open_source.eventually_mem hx).mono fun y hy ↦
+    e.contDiff.contMDiff.contMDiffAt.comp y (c.contMDiffAt_extend hc hy)
+
+/-- For a boundaryless model, a chart `c` at `x`, and a continuous linear equivalence
+`e : E ≃L[𝕜] V`, `e.symm z` lies in `(c.extend I).target` for `z` near `e (c.extend I x)`. -/
+theorem eventually_symm_mem_extend_target [I.Boundaryless] (c : OpenPartialHomeomorph M H)
+    {x : M} (hx : x ∈ c.source) (e : E ≃L[𝕜] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), e.symm z ∈ (c.extend I).target := by
+  have h := e.symm.continuous.tendsto (e (c.extend I x))
+  rw [e.symm_apply_apply] at h
+  exact h.eventually (c.isOpen_extend_target.mem_nhds
+    ((c.extend I).map_source (by simpa only [c.extend_source] using hx)))
+
+/-- For a boundaryless model, a chart `c ∈ maximalAtlas I n M` at `x`, and a continuous linear
+equivalence `e : E ≃L[𝕜] V`, the inverse map `(c.extend I).symm ∘ e.symm` is `C^n` on a
+neighbourhood of `e (c.extend I x)`. -/
+theorem eventually_contMDiffAt_extend_symm_comp_symm [ChartedSpace H M] [I.Boundaryless]
+    {n : ℕ∞ω} (c : OpenPartialHomeomorph M H) (hc : c ∈ IsManifold.maximalAtlas I n M)
+    {x : M} (hx : x ∈ c.source) (e : E ≃L[𝕜] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), ContMDiffAt 𝓘(𝕜, V) I n ((c.extend I).symm ∘ e.symm) z := by
+  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
+  exact ((contMDiffOn_extend_symm hc).contMDiffAt (by
+    rw [← c.extend_target']
+    exact c.isOpen_extend_target.mem_nhds hz)).comp z
+      e.symm.contDiff.contMDiff.contMDiffAt
+
+/-- For a boundaryless model, near `e (c.extend I x)`, `(c.extend I).symm ∘ e.symm` is a right
+inverse to `e ∘ c.extend I`. -/
+theorem eventually_comp_extend_symm_comp_symm [I.Boundaryless] (c : OpenPartialHomeomorph M H)
+    {x : M} (hx : x ∈ c.source) (e : E ≃L[𝕜] V) :
+    ∀ᶠ z in 𝓝 (e (c.extend I x)), (e ∘ c.extend I) (((c.extend I).symm ∘ e.symm) z) = z := by
+  filter_upwards [c.eventually_symm_mem_extend_target hx e] with z hz
+  simp only [Function.comp_apply, (c.extend I).right_inv hz, e.apply_symm_apply]
+
+end ExtendedChartNeighborhood
 
 end OpenPartialHomeomorph
 

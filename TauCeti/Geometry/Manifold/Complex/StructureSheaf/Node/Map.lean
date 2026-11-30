@@ -100,10 +100,8 @@ theorem pullback_comp {f' : X' → X''} {g' : Y' → Y''}
     (hf' : ∀ᶠ y in 𝓝 (f a), ContMDiffAt I' I'' ω f' y)
     (hg' : ∀ᶠ y in 𝓝 (g b), ContMDiffAt J' J'' ω g' y)
     (s : nodeLocalRing I'' J'' (f' (f a)) (g' (g b))) :
-    pullback ((hf.and (hf.self_of_nhds.continuousAt.tendsto.eventually hf')).mono
-        fun z hz ↦ hz.2.comp z hz.1)
-      ((hg.and (hg.self_of_nhds.continuousAt.tendsto.eventually hg')).mono
-        fun z hz ↦ hz.2.comp z hz.1) s = pullback hf hg (pullback hf' hg' s) := by
+    pullback (eventually_contMDiffAt_comp hf' hf rfl)
+      (eventually_contMDiffAt_comp hg' hg rfl) s = pullback hf hg (pullback hf' hg' s) := by
   apply ext
   · simp only [fst_pullback]
     exact stalkPullback_comp hf hf' _
