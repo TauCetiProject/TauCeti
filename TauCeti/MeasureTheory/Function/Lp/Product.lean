@@ -23,9 +23,11 @@ s-finite `ν`.
 and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mul_prod_le` and
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
-The norm is at most the product of the factor norms. For `1 ≤ p` and a normed algebra over a
-nontrivially normed field whose scalars commute and associate with the multiplication,
-`MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear map of norm at most one.
+The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
+is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
+multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
+structure is needed), `MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear
+map of norm at most one.
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
@@ -47,6 +49,13 @@ namespace MeasureTheory
 
 section Op
 
+/-- Passing to pointwise norms does not change the `Lᵖ` seminorm. Unlike Mathlib's `eLpNorm_norm`,
+this holds over seminormed groups. -/
+private theorem eLpNorm_norm' {E : Type*} [SeminormedAddGroup E] {f : α → E}
+    (hf : AEStronglyMeasurable f μ) : eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
+  eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
+    (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
 variable {E F G : Type*} [SeminormedAddGroup E] [SeminormedAddGroup F] [SeminormedAddGroup G]
 
 /-- The `Lᵖ` seminorm of `(x, y) ↦ op (f x) (g y)` on a product measure is at most
@@ -65,25 +74,21 @@ theorem eLpNorm_op_fst_snd_le {op : E → F → G} (hop : Continuous op.uncurry)
   -- Bound `op` by the real tensor `(c * ‖f x‖) • ‖g y‖`, whose seminorm factors.
   have hfn : AEStronglyMeasurable (fun x => ‖f x‖) μ := continuous_norm.comp_aestronglyMeasurable hf
   have hgn : AEStronglyMeasurable (fun y => ‖g y‖) ν := continuous_norm.comp_aestronglyMeasurable hg
-  have hf' : eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
-    eLpNorm_congr_eNorm_ae hfn hf (.of_forall fun x =>
-      (Real.eNorm_of_nonneg (norm_nonneg _)).trans (ofReal_norm _))
-  have hg' : eLpNorm (fun y => ‖g y‖) p ν = eLpNorm g p ν :=
-    eLpNorm_congr_eNorm_ae hgn hg (.of_forall fun y =>
-      (Real.eNorm_of_nonneg (norm_nonneg _)).trans (ofReal_norm _))
   have hcf : eLpNorm (fun x => (c : ℝ) * ‖f x‖) p μ = c * eLpNorm f p μ := by
-    rw [← hf']
-    exact (eLpNorm_const_smul (c : ℝ) (fun x => ‖f x‖) p μ).trans (by simp)
+    have hsmul : (fun x => (c : ℝ) * ‖f x‖) = (c : ℝ) • fun x => ‖f x‖ := by
+      ext x
+      rw [Pi.smul_apply, smul_eq_mul]
+    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm' hf, Real.eNorm_of_nonneg c.coe_nonneg,
+      ENNReal.ofReal_coe_nnreal]
   calc
     eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν)
         ≤ eLpNorm (fun z : α × β => ((c : ℝ) * ‖f z.1‖) • ‖g z.2‖) p (μ.prod ν) := by
       refine eLpNorm_mono_eNorm (hop.comp_aestronglyMeasurable₂ hf.comp_fst hg.comp_snd)
         fun z => ?_
-      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe,
-        coe_nnNorm, coe_nnNorm, smul_eq_mul, Real.norm_eq_abs]
+      rw [eNorm_le_iff_norm_le, smul_eq_mul, Real.norm_eq_abs]
       exact (hop_norm _ _).trans (le_abs_self _)
     _ = c * eLpNorm f p μ * eLpNorm g p ν := by
-      rw [TauCeti.eLpNorm_prod_smul (hfn.const_mul _) hgn, hcf, hg']
+      rw [TauCeti.eLpNorm_prod_smul (hfn.const_mul _) hgn, hcf, eLpNorm_norm' hg]
 
 /-- The function `(x, y) ↦ op (f x) (g y)` is `Lᵖ` for the product measure `μ ⊗ ν` when `f` is
 `Lᵖ(μ)`, `g` is `Lᵖ(ν)`, and `op` is continuous with `‖op a b‖ ≤ C * ‖a‖ * ‖b‖` for some `C`,
