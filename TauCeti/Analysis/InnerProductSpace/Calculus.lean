@@ -49,6 +49,11 @@ On a real inner product space the squared norm `x ↦ ‖x‖²` has constant se
 `2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
 squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
 
+## Scaled squared norms
+
+On an inner product space over `ℝ` or `ℂ`, the functions `y ↦ (c / 2) ‖y‖²` are smooth, jointly in
+`y` and a smooth coefficient `c`. They are the quadratic Hamiltonians of symplectic geometry.
+
 ## Phases of Fourier integrals under a change of variables
 
 A change of variables `f` in a Fourier integral produces the phases `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫`. Their
@@ -65,6 +70,8 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
+* `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
+  scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -188,6 +195,29 @@ theorem OpenPartialHomeomorph.hasFDerivAt_univBall {r : ℝ} (hr : 0 < r) (c x :
   · rw [smul_sub, smul_smul, smul_smul, div_eq_mul_inv, div_eq_mul_inv, inv_pow]
 
 end UnitBall
+
+section NormSq
+
+namespace TauCeti
+
+variable (𝕜 : Type*) {G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+  [NormedSpace ℝ G] [NormedAddCommGroup X] [NormedSpace ℝ X] {n : WithTop ℕ∞}
+
+include 𝕜
+
+/-- The scaled squared norm `y ↦ (c / 2) ‖y‖²` on an inner product space is smooth. -/
+theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c / 2 * ‖y‖ ^ 2 :=
+  contDiff_const.mul (contDiff_norm_sq 𝕜)
+
+/-- For a `Cⁿ` coefficient `c`, the scaled squared norms `(x, y) ↦ (c(x) / 2) ‖y‖²` are jointly
+`Cⁿ`. -/
+theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
+    ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
+  ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+end TauCeti
+
+end NormSq
 
 section Phase
 
