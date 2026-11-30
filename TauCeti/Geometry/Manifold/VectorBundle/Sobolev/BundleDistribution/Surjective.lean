@@ -100,8 +100,8 @@ theorem toBundleDistribution_apply_of_mem_aeZeroOff
   have hb : (A.chart i).symm y ∈ (A.triv i).baseSet :=
     A.dom_subset_baseSet i (A.symm_mem_dom hyi)
   dsimp only [d]
-  rw [RoughDensity.inChartAt_pairing φ s (A.center i) ht hb, hy, A.coord_def]
-  rfl
+  rw [RoughDensity.inChartAt_pairing φ s (A.center i) ht hb, hy, A.coord_def, extChartAt_coe_symm,
+    modelWithCornersSelf_coe_symm, Function.comp_id]
 
 section Reconstruction
 
@@ -172,9 +172,8 @@ private def chartComponents (i : Fin A.n) (c : ℝ)
     filter_upwards [(memLp_chartCoordinate A ρ hρ i c g j).coeFn_toLp,
       ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi hyK
     have hyc := (A.image_dualDensityCenterChart_dom i).2 hyi
-    have hz : (𝒫).cutoff i (((𝒫).chartData i).chart.symm y) = 0 :=
-      image_eq_zero_of_notMem_tsupport (by
-        rwa [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply i hyc])
+    have hz : ρ.sqrtNormalized i ((A.dualDensityCenterChart i).symm y) = 0 :=
+      image_eq_zero_of_notMem_tsupport (by rwa [A.dualDensityCenterChart_symm_apply i hyc])
     rw [hy]
     simp [chartRepresentative, (𝒫).chartCutoff_apply_of_mem hyc, hz]⟩
 
@@ -237,8 +236,10 @@ private theorem toBundleDistribution_extendByZero_chartComponents
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(𝒫).testLocalization_apply_of_mem i j φ hyc, (𝒫).chartCutoff_apply_of_mem hyc,
     Complex.ofReal_re, map_smul, smul_eq_mul, Module.Basis.apply_predualVector]
-  rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart, A.dualDensityCenterChart_symm_apply i hyc,
-    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization, smul_eq_mul, Complex.re_ofReal_mul]
+  rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart,
+    A.dualDensityCenterChart_symm_apply i hyc,
+    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization, smul_eq_mul,
+    Complex.re_ofReal_mul]
   field_simp [NNReal.coe_ne_zero.mpr hc]
 
 end Reconstruction

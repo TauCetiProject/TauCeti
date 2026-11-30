@@ -168,8 +168,7 @@ end SquareChartPartition
 
 section OfIsSubordinate
 
-variable [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-  {F' : Type*} [TopologicalSpace F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+variable {F' : Type*} [TopologicalSpace F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
   [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] (B : FiniteBundleAtlas H M F' V')
   (ρ : SmoothPartitionOfUnity (Fin B.n) I M univ) (hρ : ρ.IsSubordinate B.dom)
   (chartData : Fin B.n → ChartTestData I F V ⊤)
@@ -180,7 +179,7 @@ variable [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
 roots `SmoothPartitionOfUnity.sqrtNormalized` of a smooth partition of unity subordinate to
 the chart domains of a finite bundle atlas, when each chart domain lies in the corresponding chart
 source. -/
-def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
+@[expose] def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V where
   chartData := chartData
   contMDiffOn_chart_symm := hsymm
   cutoff := ρ.sqrtNormalized
@@ -194,12 +193,12 @@ def SquareChartPartition.ofIsSubordinate : SquareChartPartition (Fin B.n) I F V 
 @[simp]
 theorem SquareChartPartition.ofIsSubordinate_chartData :
     (SquareChartPartition.ofIsSubordinate B ρ hρ chartData hsymm hsrc).chartData = chartData :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem SquareChartPartition.ofIsSubordinate_cutoff :
     (SquareChartPartition.ofIsSubordinate B ρ hρ chartData hsymm hsrc).cutoff = ρ.sqrtNormalized :=
-  rfl
+  (rfl)
 
 end OfIsSubordinate
 

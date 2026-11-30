@@ -33,7 +33,7 @@ of the dual-density bundle in these charts and preferred frames
 public section
 
 open Bundle Set
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti.FiniteBundleAtlas
 
@@ -101,10 +101,10 @@ theorem dualDensityCenterChart_symm_apply (i : Fin A.n) {y : E}
       rw [extChartAt_baseSetChart_symm _ _ hy, extChartAt_coe_symm, modelWithCornersSelf_coe_symm,
         Function.comp_id]
 
-/-- The square chart partition of the dual-density bundle given by the dual-density center charts and
-preferred frames at the centres of `A`, with cutoffs the normalized square roots of a smooth
-partition of unity subordinate to the chart domains of `A`. -/
-noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+/-- The square chart partition of the dual-density bundle given by the dual-density center
+charts and preferred frames at the centres of `A`, with cutoffs the normalized square roots of a
+smooth partition of unity subordinate to the chart domains of `A`. -/
+@[expose] noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M]
     (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) :
     SquareChartPartition (Fin A.n) 𝓘(ℝ, E) (F →L[ℝ] ℝ)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) :=
@@ -119,24 +119,24 @@ noncomputable def dualDensitySquareChartPartition [IsManifold 𝓘(ℝ, E) ∞ M
 
 section DualDensitySquareChartPartition
 
-variable [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+variable [IsManifold 𝓘(ℝ, E) ∞ M]
   (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ) (hρ : ρ.IsSubordinate A.dom) (i : Fin A.n)
 
 @[simp]
 theorem dualDensitySquareChartPartition_chartData_chart :
-    ((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart = A.dualDensityCenterChart i :=
-  rfl
+    ((A.dualDensitySquareChartPartition ρ hρ).chartData i).chart = A.dualDensityCenterChart i := by
+  rw [dualDensitySquareChartPartition, SquareChartPartition.ofIsSubordinate_chartData]
 
 @[simp]
 theorem dualDensitySquareChartPartition_chartData_trivialization :
     ((A.dualDensitySquareChartPartition ρ hρ).chartData i).trivialization =
-      trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i) :=
-  rfl
+      trivializationAt (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i) := by
+  rw [dualDensitySquareChartPartition, SquareChartPartition.ofIsSubordinate_chartData]
 
 @[simp]
 theorem dualDensitySquareChartPartition_cutoff :
-    (A.dualDensitySquareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized :=
-  rfl
+    (A.dualDensitySquareChartPartition ρ hρ).cutoff = ρ.sqrtNormalized := by
+  rw [dualDensitySquareChartPartition, SquareChartPartition.ofIsSubordinate_cutoff]
 
 end DualDensitySquareChartPartition
 
