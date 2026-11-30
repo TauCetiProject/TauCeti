@@ -480,7 +480,7 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
         ((hd μ hμ z hz).fderiv_slice (m := 2) (by norm_num)))
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
-      (Kt := fun z ↦ Kt (μ, z)) hu
+      (Kt := fun z ↦ Kt (μ, z)) (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
       (fun z hz ↦ (((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
         (by norm_num))) fun z hz ↦ (hKt μ hμ z hz).comp (z, u z + d (μ, z))
         ((contDiffAt_const.prodMk contDiffAt_fst).prodMk contDiffAt_snd)

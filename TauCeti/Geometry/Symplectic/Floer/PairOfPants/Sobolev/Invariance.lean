@@ -579,14 +579,14 @@ theorem contDiffAt_apply_clm_apply {V : Type*} [NormedAddCommGroup V] [NormedSpa
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Along a map `u + d` with `d` differentiable on `S`, the pair-of-pants operator is the operator
-along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
+/-- Along a map `u + d` with `u` and `d` differentiable on `S`, the pair-of-pants operator is the
+operator along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
 `-ω(∂t d, ·)`. This is
 `TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
 Hamiltonians `K_t`. -/
 theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 u z)
+    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ u z)
     (hd : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ d z)
     (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z + d z)) :
     ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
@@ -600,8 +600,7 @@ theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
     (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually
       (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
   exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
-    isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt
-    (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero) hd hKtd
+    isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt hu hd hKtd
 
 /-- The Fredholm property and the index of the pair-of-pants operator along `u'` and along `u`
 agree, for maps `u` and `u'` equal on the ends. This is
@@ -705,8 +704,8 @@ private theorem isFredholm_iff_and_index_eq_of_pairOfPants_map (ω : SymplecticF
     simpa only [J', hud] using hc' z hz
   -- Along `u` the new data have the operator of the original data along `u'`.
   rw [← funext hud, floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω (J := J)
-    (Ks := Ks) hu (fun z hz ↦ (hd z hz).differentiableAt (by norm_num))
-    fun z hz ↦ by rw [hud]; exact hKt' z hz]
+    (Ks := Ks) (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
+    (fun z hz ↦ (hd z hz).differentiableAt (by norm_num)) fun z hz ↦ by rw [hud]; exact hKt' z hz]
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data ω hH hHs hX hx hnd hJe
       hJex hJeq hJeq' hK hK' hJ hJ'' hKs hKt hKs'' hKt'' hJt (fun z y ↦ hJt z (y + d z)) hc hc''
       hu hF hux hδ).symm,
