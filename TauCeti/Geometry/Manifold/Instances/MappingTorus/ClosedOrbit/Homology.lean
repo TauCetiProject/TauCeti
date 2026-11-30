@@ -35,6 +35,13 @@ The classes are natural in the periodic orbit:
   of `φ` through `x` of period `k.natAbs * d`. The parameter map is the rescaling `[t] ↦ [k t]`
   of period circles, which reverses orientation exactly when `k < 0`. The orbit tori behave in
   the same way.
+* **Differences.** Let `x` and `y` be points of period `d` and `q` a path from `y` to `x` in the
+  fibre, so that `q' = φ^[d] ∘ q` is another one. The map `(θ, s) ↦ [θ d, q s]` of the square has
+  the closed orbits through `y` and `x` as bottom and top edges and the images of `q` and `q'` in
+  the fibre `y ↦ [0, y]` (`TauCeti.SmoothMappingTorus.fiberInclusion`) as left and right edges.
+  So the classes of the two closed orbits differ by the image under the inclusion of the fibre of
+  the class of the loop `q'` followed by `q` backwards. The inclusion of the fibre is homotopic to
+  its composite with `φ`, since `[1, y] = [0, φ y]`.
 
 ## Main results
 
@@ -52,6 +59,10 @@ The classes are natural in the periodic orbit:
 * `TauCeti.SmoothMappingTorus.singularHomologyMap_iterateMap_closedOrbitHomologyClass`,
   `TauCeti.SmoothMappingTorus.singularHomologyMap_prodMap_iterateMap_orbitTorusHomologyClass`:
   the iterate map multiplies the classes by the sign of the iterate.
+* `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_sub_closedOrbitHomologyClass`: two closed
+  orbits of the same period differ by the image of a loop of the fibre.
+* `TauCeti.SmoothMappingTorus.singularHomologyMap_fiberInclusion_singularHomologyMap`: the
+  inclusion of the fibre and its composite with `φ` induce the same map on homology.
 
 ## References
 
@@ -249,5 +260,135 @@ theorem singularHomologyMap_prodMap_iterateMap_orbitTorusHomologyClass [Fact (0 
     orbitTorusHomologyClass_def]
 
 end Iterate
+
+/-! ### Differences of closed orbits -/
+
+section Difference
+
+open TauCeti.HurewiczOne
+
+variable {y : M}
+
+/-- The class of a closed orbit is the Hurewicz class of the loop `θ ↦ [θ d, x]`. -/
+theorem closedOrbitHomologyClass_eq_loopClass (hx : Function.IsPeriodicPt φ d x) :
+    closedOrbitHomologyClass hx = H₁AddEquivHomology ℤ _ (loopClass ℤ
+      ((AddCircle.zsmulLoop (d : ℝ) 0 1).map (continuous_closedOrbit hx))) := by
+  rw [closedOrbitHomologyClass_def, AddCircle.fundamentalClass_def,
+    ContinuousMap.singularHomologyMap_loopClass]
+
+variable (φ) in
+/-- The inclusion `y ↦ [0, y]` of the fibre at height zero, as a continuous map. -/
+def fiberInclusion : C(M, SmoothMappingTorus φ) :=
+  ⟨mk φ 0, (isClosedEmbedding_mk φ 0).continuous⟩
+
+@[simp]
+theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
+
+/-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
+`(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
+theorem homotopic_fiberInclusion_comp :
+    (fiberInclusion φ).Homotopic ((fiberInclusion φ).comp ⟨φ, φ.continuous⟩) :=
+  ⟨{ toFun := fun z ↦ mk φ z.1 z.2
+     continuous_toFun := (continuous_uncurry_mk φ).comp
+       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+     map_zero_left := fun y ↦ by simp
+     map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
+
+/-- The inclusion of the fibre induces the same map on singular homology as its composite with
+the monodromy. -/
+@[simp]
+theorem singularHomologyMap_fiberInclusion_singularHomologyMap (R : Type) [Ring R] (k : ℕ)
+    (z : ((singularChains R).obj (TopCat.of M)).homology k) :
+    ContinuousMap.singularHomologyMap R k (fiberInclusion φ)
+        (ContinuousMap.singularHomologyMap R k ⟨φ, φ.continuous⟩ z) =
+      ContinuousMap.singularHomologyMap R k (fiberInclusion φ) z := by
+  rw [← ContinuousMap.singularHomologyMap_comp,
+    ContinuousMap.singularHomologyMap_eq_of_homotopic R k homotopic_fiberInclusion_comp.symm]
+
+/-- The square `(θ, s) ↦ [θ d, q s]` has the closed orbits through `y` and `x` as bottom and top
+edges, and the images in the fibre of `q` and of `q' = φ^[d] ∘ q` as left and right edges, so the
+chain of its boundary is a boundary. -/
+private theorem pathChain_closedOrbit_add_sub_mem_boundaries₁ (hx : Function.IsPeriodicPt φ d x)
+    (hy : Function.IsPeriodicPt φ d y) (q q' : Path y x) (hq : ∀ t, q' t = (⇑φ)^[d] (q t)) :
+    pathChain ℤ ((AddCircle.zsmulLoop (d : ℝ) 0 1).map
+          (continuous_closedOrbit hy)).toContinuousMap +
+        pathChain ℤ (q'.map (fiberInclusion φ).continuous).toContinuousMap -
+        pathChain ℤ (q.map (fiberInclusion φ).continuous).toContinuousMap -
+        pathChain ℤ ((AddCircle.zsmulLoop (d : ℝ) 0 1).map
+          (continuous_closedOrbit hx)).toContinuousMap ∈
+      boundaries₁ ℤ (TopCat.of (SmoothMappingTorus φ)) := by
+  let G : C(ℝ × ℝ, SmoothMappingTorus φ) :=
+    ⟨fun z ↦ mk φ (z.1 * d) (q.extend z.2), (continuous_uncurry_mk φ).comp
+      ((continuous_fst.mul continuous_const).prodMk (q.continuous_extend.comp continuous_snd))⟩
+  have hG (z : ℝ × ℝ) : G z = mk φ (z.1 * d) (q.extend z.2) := rfl
+  let s₁ := Path.segment ((0 : ℝ), (0 : ℝ)) (1, 0)
+  let s₂ := Path.segment ((1 : ℝ), (0 : ℝ)) (1, 1)
+  let s₃ := Path.segment ((0 : ℝ), (0 : ℝ)) (0, 1)
+  let s₄ := Path.segment ((0 : ℝ), (1 : ℝ)) (1, 1)
+  -- the two ways around the square are homotopic, since `ℝ × ℝ` is simply connected
+  have hhom : Path.Homotopic ((s₁.trans s₂).map G.continuous) ((s₃.trans s₄).map G.continuous) :=
+    (SimplyConnectedSpace.paths_homotopic _ _).map G
+  rw [Path.map_trans, Path.map_trans] at hhom
+  let Y := TopCat.of (SmoothMappingTorus φ)
+  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ ℤ (X := Y) (s₁.map G.continuous)
+    (s₂.map G.continuous)
+  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ ℤ (X := Y) (s₃.map G.continuous)
+    (s₄.map G.continuous)
+  have h₃ := pathChain_sub_mem_boundaries₁_of_homotopy ℤ (X := Y) hhom.some
+  -- the four edges
+  have e₁ : (s₁.map G.continuous).toContinuousMap =
+      ((AddCircle.zsmulLoop (d : ℝ) 0 1).map (continuous_closedOrbit hy)).toContinuousMap := by
+    ext t
+    simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply, s₁, Path.segment_apply,
+      AffineMap.lineMap_apply_module, hG, AddCircle.zsmulLoop_zero_apply_eq_coe, closedOrbit_coe]
+    norm_num [mul_comm]
+  have e₂ : (s₂.map G.continuous).toContinuousMap =
+      (q'.map (fiberInclusion φ).continuous).toContinuousMap := by
+    ext t
+    simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply, s₂, Path.segment_apply,
+      AffineMap.lineMap_apply_module, hG, fiberInclusion_apply, hq]
+    norm_num
+    rw [← mk_add_natCast, zero_add]
+  have e₃ : (s₃.map G.continuous).toContinuousMap =
+      (q.map (fiberInclusion φ).continuous).toContinuousMap := by
+    ext t
+    simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply, s₃, Path.segment_apply,
+      AffineMap.lineMap_apply_module, hG, fiberInclusion_apply]
+    norm_num
+  have e₄ : (s₄.map G.continuous).toContinuousMap =
+      ((AddCircle.zsmulLoop (d : ℝ) 0 1).map (continuous_closedOrbit hx)).toContinuousMap := by
+    ext t
+    simp only [Path.coe_toContinuousMap, Path.map_coe, Function.comp_apply, s₄, Path.segment_apply,
+      AffineMap.lineMap_apply_module, hG, AddCircle.zsmulLoop_zero_apply_eq_coe, closedOrbit_coe]
+    norm_num [mul_comm]
+  rw [e₁, e₂] at h₁
+  rw [e₃, e₄] at h₂
+  convert add_mem (sub_mem h₁ h₂) h₃ using 1
+  abel
+
+/-- **Two closed orbits of the same period differ by a loop in the fibre.** Let `x` and `y` be
+points of period `d` and `q` a path from `y` to `x` in `M`; then `q' = φ^[d] ∘ q` is another such
+path, and the class of the closed orbit through `x` minus that through `y` is the image under the
+inclusion of the fibre of the class of the loop `q'` followed by `q` backwards. -/
+theorem closedOrbitHomologyClass_sub_closedOrbitHomologyClass (hx : Function.IsPeriodicPt φ d x)
+    (hy : Function.IsPeriodicPt φ d y) (q q' : Path y x) (hq : ∀ t, q' t = (⇑φ)^[d] (q t)) :
+    closedOrbitHomologyClass hx - closedOrbitHomologyClass hy =
+      ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ)
+        (H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of M) (q'.trans q.symm))) := by
+  rw [ContinuousMap.singularHomologyMap_loopClass, closedOrbitHomologyClass_eq_loopClass,
+    closedOrbitHomologyClass_eq_loopClass, ← map_sub, Path.map_trans, ← Path.map_symm]
+  congr 1
+  rw [sub_eq_iff_eq_add, loopClass_def, loopClass_def, loopClass_def, ← map_add,
+    H₁.mk_eq_mk_iff]
+  let Y := TopCat.of (SmoothMappingTorus φ)
+  have h₁ := pathChain_closedOrbit_add_sub_mem_boundaries₁ hx hy q q' hq
+  have h₂ := pathChain_add_symm_mem_boundaries₁ ℤ (X := Y) (q.map (fiberInclusion φ).continuous)
+  have h₃ := pathChain_add_sub_trans_mem_boundaries₁ ℤ (X := Y)
+    (q'.map (fiberInclusion φ).continuous) (q.map (fiberInclusion φ).continuous).symm
+  convert add_mem (sub_mem (neg_mem h₁) h₂) h₃ using 1
+  simp only [Submodule.coe_add]
+  abel
+
+end Difference
 
 end TauCeti.SmoothMappingTorus
