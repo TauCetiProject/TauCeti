@@ -7,6 +7,8 @@ module
 
 public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.InformationTheory.PartitionEntropy
+import TauCeti.InformationTheory.PartitionEntropy.Conditional
+import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -97,5 +99,44 @@ theorem countablePartitionEntropy_le_ofReal_log_card {ι : Type*} [IsZeroOrProba
   rw [countablePartitionEntropy_eq_ofReal_labelEntropy]
   refine ENNReal.ofReal_le_ofReal ?_
   simpa using (labelEntropy_nonneg_le_log_card hb).2
+
+open Set ProbabilityTheory in
+/-- If a measurable label has at most `N` values on each atom of a measurable
+countable label, its conditional entropy is at most `log N`. -/
+theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
+    [IsZeroOrProbabilityMeasure μ] [MeasurableSpace A] [MeasurableSingletonClass A]
+    [Countable B] [MeasurableSpace B] [MeasurableSingletonClass B]
+    {a : X → A} {b : X → B} (ha : Measurable a) (hb : Measurable b) (N : ℕ)
+    (hs : ∀ j, ∃ s : Finset A, s.card ≤ N ∧ ∀ x, b x = j → a x ∈ s) :
+    conditionalPartitionEntropy μ a b ≤ ENNReal.ofReal (log N) := by
+  classical
+  rw [conditionalPartitionEntropy_eq_tsum_cond a hb]
+  calc
+    _ ≤ ∑' j, μ (b ⁻¹' {j}) * ENNReal.ofReal (log N) := by
+      refine tsum_le_tsum fun j ↦ ?_
+      obtain ⟨s, hcard, hmem⟩ := hs j
+      let F := b ⁻¹' {j}
+      have hF : MeasurableSet F := hb (measurableSet_singleton j)
+      by_cases h0 : μ F = 0
+      · simp [show μ (b ⁻¹' {j}) = 0 from h0]
+      obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero h0
+      have hax : a x ∈ s := hmem x hx
+      let a' := fun y ↦ if y ∈ F then a y else a x
+      have ha' : Measurable a' := Measurable.ite hF ha measurable_const
+      have heq : a =ᵐ[μ[|F]] a' := by
+        filter_upwards [ProbabilityTheory.ae_cond_mem (μ := μ) hF] with y hy
+        simp [a', hy]
+      gcongr
+      change countablePartitionEntropy μ[|F] a ≤ _
+      rw [countablePartitionEntropy_congr_ae heq]
+      refine (countablePartitionEntropy_le_ofReal_log_card ha' s fun y ↦ ?_).trans ?_
+      · by_cases hy : y ∈ F
+        · simpa [a', hy] using hmem y hy
+        · simpa [a', hy] using hax
+      · exact ENNReal.ofReal_le_ofReal
+          (log_le_log (by exact_mod_cast Finset.card_pos.mpr ⟨a x, hax⟩) (by exact_mod_cast hcard))
+    _ ≤ _ := by
+      rw [ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ hb]
+      obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ) <;> simp
 
 end TauCeti
