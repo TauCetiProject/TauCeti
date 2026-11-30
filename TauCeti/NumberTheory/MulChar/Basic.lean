@@ -49,10 +49,12 @@ Pushing a character along an injective ring homomorphism of the coefficients pre
 primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
 The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
 equality for a character that is injective on units
-(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). A character of a finite field with `q`
+elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
-The values of a character of a finite monoid are `0` or roots of unity, so they have valuation
-at most `1` for every valuation of the coefficients (`Valuation.map_mulChar_le_one`).
+The values of a character of a monoid with finitely many units are `0` or roots of unity, so they
+have valuation at most `1` for every valuation of the coefficients
+(`Valuation.map_mulChar_le_one`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -341,6 +343,14 @@ theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSem
   rw [← mul_sub, map_mul, map_mul, mul_apply]
   ring
 
+/-- A multiplicative character of a finite field with `q` elements satisfies `χ ^ (q - 1) = 1`,
+as the unit group has `q - 1` elements. -/
+theorem pow_card_sub_one_eq_one {F R : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    (χ : MulChar F R) : χ ^ (Fintype.card F - 1) = 1 := by
+  classical
+  rw [← Fintype.card_units]
+  exact χ.pow_card_eq_one
+
 section Transport
 
 variable {R S R' R'' F : Type*} [CommMonoid R] [CommMonoid S] [CommMonoidWithZero R']
@@ -369,9 +379,9 @@ end Transport
 
 end MulChar
 
-/-- The values of a multiplicative character of a finite monoid are `0` or roots of unity, so
-they have valuation at most `1` for every valuation of the coefficients. -/
-theorem Valuation.map_mulChar_le_one {M R Γ₀ : Type*} [CommMonoid M] [Finite M] [CommRing R]
+/-- The values of a multiplicative character of a monoid with finitely many units are `0` or roots
+of unity, so they have valuation at most `1` for every valuation of the coefficients. -/
+theorem Valuation.map_mulChar_le_one {M R Γ₀ : Type*} [CommMonoid M] [Finite Mˣ] [CommRing R]
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (χ : MulChar M R) (a : M) :
     v (χ a) ≤ 1 := by
   have := Fintype.ofFinite Mˣ

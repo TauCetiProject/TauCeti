@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -91,7 +92,8 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   most `1` for every valuation of the coefficients, and valuation `1`, that is, it is a unit, when
   the valuation is trivial on the characteristic `p` of the finite field and `ψ` is primitive.
 * `Valuation.map_gaussSum_mul_div_sub_one_lt_one`: for `ψ` primitive, if `η` is congruent to
-  `1` at such a valuation, then so is `g(χ η, ψ) / g(χ, ψ)`.
+  `1` at a valuation `v` on the units, then so is `g(χ η, ψ) / g(χ, ψ)`. Above `p` this is trivial,
+  since there the congruence forces `η = 1`.
 
 ## References
 
@@ -431,22 +433,38 @@ variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v :
   {F : Type*} [Field F] [Fintype F]
 
 /-- For a primitive additive character `ψ`, changing `χ` by a character `η` that is congruent to
-`1` at `v` on the units changes the Gauss sum by a factor congruent to `1` at `v`, when `v p = 1`
-for the characteristic `p`. -/
-theorem map_gaussSum_mul_div_sub_one_lt_one (hv : v (ringChar F : K) = 1) (χ : MulChar F K)
-    {η : MulChar F K} (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K}
-    (hψ : ψ.IsPrimitive) : v (gaussSum (χ * η) ψ / gaussSum χ ψ - 1) < 1 := by
-  have hg : v (gaussSum χ ψ) = 1 := v.map_gaussSum_eq_one hv χ hψ
-  have hg0 : gaussSum χ ψ ≠ 0 := by rintro h; simp [h] at hg
-  have hdiff : gaussSum (χ * η) ψ - gaussSum χ ψ = ∑ a, χ a * (η a - 1) * ψ a := by
-    simp only [gaussSum, ← Finset.sum_sub_distrib, MulChar.coeToFun_mul, Pi.mul_apply]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  rw [div_sub_one hg0, map_div₀, hg, div_one, hdiff]
-  refine v.map_sum_lt one_ne_zero fun a _ ↦ ?_
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [MulChar.map_zero]
-  · rw [map_mul, map_mul, v.map_addChar_eq_one, mul_one, ← Units.val_mk0 ha]
-    exact (mul_le_of_le_one_left' (v.map_mulChar_le_one χ _)).trans_lt (hη _)
+`1` at `v` on the units changes the Gauss sum by a factor congruent to `1` at `v`. When `v p = 1`
+for the characteristic `p`, the difference `g(χ η, ψ) - g(χ, ψ) = ∑ χ(a) (η(a) - 1) ψ(a)` is small
+and `g(χ, ψ)` is a unit. When `v p < 1`, the values of `η` are roots of unity of order `q - 1`
+prime to `p`, so the congruence forces `η = 1`. -/
+theorem map_gaussSum_mul_div_sub_one_lt_one (χ : MulChar F K) {η : MulChar F K}
+    (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K} (hψ : ψ.IsPrimitive) :
+    v (gaussSum (χ * η) ψ / gaussSum χ ψ - 1) < 1 := by
+  rcases (v.map_natCast_le_one (ringChar F)).eq_or_lt with hv | hv
+  · have hg : v (gaussSum χ ψ) = 1 := v.map_gaussSum_eq_one hv χ hψ
+    have hg0 : gaussSum χ ψ ≠ 0 := by rintro h; simp [h] at hg
+    have hdiff : gaussSum (χ * η) ψ - gaussSum χ ψ = ∑ a, χ a * (η a - 1) * ψ a := by
+      simp only [gaussSum, ← Finset.sum_sub_distrib, MulChar.coeToFun_mul, Pi.mul_apply]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    rw [div_sub_one hg0, map_div₀, hg, div_one, hdiff]
+    refine v.map_sum_lt one_ne_zero fun a _ ↦ ?_
+    rcases eq_or_ne a 0 with rfl | ha
+    · simp [MulChar.map_zero]
+    · rw [map_mul, map_mul, v.map_addChar_eq_one, mul_one, ← Units.val_mk0 ha]
+      exact (mul_le_of_le_one_left' (v.map_mulChar_le_one χ _)).trans_lt (hη _)
+  -- Above `p`, `v (q - 1) = 1`, so the root of unity `η a` of order `q - 1` is `1`.
+  have hq : v ((Fintype.card F - 1 : ℕ) : K) = 1 := by
+    obtain ⟨n, -, hn⟩ := FiniteField.card F (ringChar F)
+    rw [Nat.cast_sub Fintype.card_pos, Nat.cast_one, ← neg_sub, map_neg, v.map_one_sub_of_lt]
+    rw [hn, Nat.cast_pow, map_pow]
+    exact pow_lt_one₀ zero_le hv n.ne_zero
+  have hη1 : η = 1 := MulChar.ext fun a ↦ by
+    rw [MulChar.one_apply_coe]
+    refine v.eq_one_of_pow_eq_one_of_sub_one_lt_one ?_ hq (hη a)
+    rw [← MulChar.pow_apply_coe, η.pow_card_sub_one_eq_one, MulChar.one_apply_coe]
+  rw [hη1, mul_one, div_self (TauCeti.gaussSum_ne_zero hψ.natCast_card_ne_zero χ hψ), sub_self,
+    map_zero]
+  exact zero_le.trans_lt hv
 
 end Field
 

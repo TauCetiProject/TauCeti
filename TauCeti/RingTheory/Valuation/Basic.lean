@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
-public import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # Elementary bounds for valuations
@@ -28,15 +27,14 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
-valuation, have valuation `1`, are closed under products, inverses, quotients and powers, and
-contain every root of unity of prime order `ℓ` when `v ℓ < 1`:
+valuation, are closed under products, inverses, quotients and powers. A root of unity of order `m`
+with `v m = 1` is congruent to `1` only if it is `1`:
 
-* `Valuation.map_eq_one_of_sub_one_lt_one`: `v x = 1` when `v (x - 1) < 1`.
 * `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
   `Valuation.map_div_sub_one_lt_one`, `Valuation.map_pow_sub_one_lt_one`: closure under products,
   inverses, quotients and powers.
-* `Valuation.map_sub_one_lt_one_of_pow_eq_one`: if `ℓ` is prime, `v ℓ < 1` and `z ^ ℓ = 1`,
-  then `v (z - 1) < 1`.
+* `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
+  `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
 -/
 
 public section
@@ -78,17 +76,14 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
 
-/-- An element congruent to `1` modulo the maximal ideal of `v` has valuation `1`. -/
-theorem map_eq_one_of_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) : v x = 1 :=
-  v.map_one ▸ v.map_eq_of_sub_lt (by rwa [v.map_one])
-
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under products. -/
 theorem map_mul_sub_one_lt_one {x y : R} (hx : v (x - 1) < 1) (hy : v (y - 1) < 1) :
     v (x * y - 1) < 1 := by
   have h : x * y - 1 = x * (y - 1) + (x - 1) := by rw [mul_sub, mul_one, sub_add_sub_cancel]
+  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
   rw [h]
   refine v.map_add_lt ?_ hx
-  rwa [map_mul, v.map_eq_one_of_sub_one_lt_one hx, one_mul]
+  rwa [map_mul, hx1, one_mul]
 
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under powers. -/
 theorem map_pow_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) (n : ℕ) : v (x ^ n - 1) < 1 := by
@@ -96,36 +91,22 @@ theorem map_pow_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) (n : ℕ) : v (x ^ n
   | zero => simpa using zero_le.trans_lt hx
   | succ n ih => rw [pow_succ]; exact v.map_mul_sub_one_lt_one ih hx
 
-/-- A root of unity `z` of prime order `ℓ` is congruent to `1` modulo the maximal ideal of `v`
-when `v ℓ < 1`, since `(z - 1) ^ ℓ` is `ℓ` times an element of valuation at most `1`. -/
-theorem map_sub_one_lt_one_of_pow_eq_one {R Γ₀ : Type*} [CommRing R]
-    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {ℓ : ℕ} (hℓ : ℓ.Prime)
-    (hvℓ : v ℓ < 1) {z : R} (hz : z ^ ℓ = 1) : v (z - 1) < 1 := by
-  have hz1 : v z = 1 := v.map_eq_one_of_pow_eq_one hℓ.ne_zero hz
-  set S := ∑ k ∈ Finset.Ioo 0 ℓ, z ^ (k - 1) * (-1) ^ (ℓ - k - 1) * ((ℓ.choose k / ℓ : ℕ) : R)
-  have hS : v S ≤ 1 := v.map_sum_le fun k _ ↦ by
-    rw [map_mul, map_mul, map_pow, map_pow, hz1, map_neg, map_one, one_pow, one_pow, one_mul,
-      one_mul]
-    exact v.map_natCast_le_one _
-  have hr : (z - 1) ^ ℓ = (1 + (-1) ^ ℓ) - ℓ * (z * S) := by
-    rw [sub_eq_add_neg z, add_pow_prime_eq hℓ, hz]
-    ring
-  -- `1 + (-1) ^ ℓ` is `ℓ` for `ℓ = 2` and `0` for odd `ℓ`, so `(z - 1) ^ ℓ = ℓ * w`, `v w ≤ 1`.
-  have hzS : v (z * S) ≤ 1 := by rw [map_mul, hz1, one_mul]; exact hS
-  obtain ⟨w, hw, hwz⟩ : ∃ w, v w ≤ 1 ∧ (z - 1) ^ ℓ = ℓ * w := by
-    rcases hℓ.eq_two_or_odd' with rfl | hodd
-    · refine ⟨1 - z * S, (v.map_sub _ _).trans (max_le v.map_one.le hzS), ?_⟩
-      rw [hr]
-      push_cast
-      ring
-    · refine ⟨-(z * S), (v.map_neg _).le.trans hzS, ?_⟩
-      rw [hr, hodd.neg_one_pow]
-      ring
-  have hlt : v (z - 1) ^ ℓ < 1 := by
-    rw [← map_pow, hwz, map_mul]
-    exact (mul_le_of_le_one_right' hw).trans_lt hvℓ
-  by_contra! h
-  exact hlt.not_ge (one_le_pow_of_one_le' h ℓ)
+/-- **A root of unity congruent to `1` is `1` when its order is a unit for `v`.** In a ring
+without zero divisors, if `z ^ m = 1` and `v m = 1`, then `v (z - 1) < 1` forces `z = 1`: otherwise
+`1 + z + ⋯ + z ^ (m - 1) = 0`, while every term is congruent to `1`, so `m` would be congruent
+to `0`. -/
+theorem eq_one_of_pow_eq_one_of_sub_one_lt_one [NoZeroDivisors R] {z : R} {m : ℕ}
+    (hz : z ^ m = 1) (hm : v m = 1) (h : v (z - 1) < 1) : z = 1 := by
+  by_contra hz1
+  have hsum : ∑ k ∈ Finset.range m, z ^ k = 0 := by
+    have := mul_geom_sum z m
+    rw [hz, sub_self] at this
+    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 hz1)
+  have hlt : v (∑ k ∈ Finset.range m, (z ^ k - 1)) < 1 :=
+    v.map_sum_lt (zero_le.trans_lt h).ne' fun k _ ↦ v.map_pow_sub_one_lt_one h k
+  rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_one, zero_sub,
+    map_neg, hm] at hlt
+  exact hlt.false
 
 end Valuation
 
@@ -135,7 +116,7 @@ variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ�
 
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under inverses. -/
 theorem map_inv_sub_one_lt_one {x : K} (hx : v (x - 1) < 1) : v (x⁻¹ - 1) < 1 := by
-  have hx1 : v x = 1 := v.map_eq_one_of_sub_one_lt_one hx
+  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
   have hx0 : x ≠ 0 := by rintro rfl; simp at hx1
   have h : x⁻¹ - 1 = -(x⁻¹ * (x - 1)) := by
     rw [mul_sub, inv_mul_cancel₀ hx0, mul_one, neg_sub]

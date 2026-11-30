@@ -7,7 +7,10 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.Pow
 
 /-!
@@ -44,6 +47,8 @@ that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order o
   character by `a` is primitive if and only if `a` is a unit.
 * `AddChar.IsPrimitive.natCast_ne_zero`: the level of a primitive additive character of `ZMod n`
   with values in a domain is nonzero in that domain.
+* `AddChar.IsPrimitive.natCast_card_ne_zero`: the cardinality of a finite field with a primitive
+  additive character with values in a domain is nonzero in that domain.
 * `AddChar.sum_units_mul_eq_neg_one`: a nontrivial additive character of a finite field sums to
   `-1` over the nonzero elements, even after multiplication by a unit. This is the punctured form
   of Mathlib's `AddChar.sum_eq_zero_of_ne_one`, reindexed by `Fˣ`, which is the shape character
@@ -110,6 +115,25 @@ theorem IsPrimitive.natCast_ne_zero {S : Type*} [CommRing S] [IsDomain S] {n : �
         rw [← map_nsmul_eq_pow, he.zmod_char_eq_one_iff n, nsmul_eq_mul, mul_one] at hl
         exact (ZMod.natCast_eq_zero_iff l n).1 hl }
   exact hroot.neZero'.out
+
+/-- The cardinality of a finite field `F` with a primitive additive character with values in a
+domain `S` is nonzero in `S`: if `p = 0` in `S`, `p` the characteristic of `F`, then every value
+`ψ x` satisfies `(ψ x - 1) ^ p = ψ x ^ p - 1 = 0`, so `ψ` is trivial. -/
+theorem IsPrimitive.natCast_card_ne_zero {F S : Type*} [Field F] [Fintype F] [CommRing S]
+    [IsDomain S] {ψ : AddChar F S} (hψ : ψ.IsPrimitive) : (Fintype.card F : S) ≠ 0 := by
+  intro h
+  obtain ⟨n, hp, hn⟩ := FiniteField.card F (ringChar F)
+  have hp0 : (ringChar F : S) = 0 := by
+    rw [hn, Nat.cast_pow] at h
+    exact (pow_eq_zero_iff (n := (n : ℕ)) n.ne_zero).1 h
+  have : CharP S (ringChar F) := (CharP.charP_iff_prime_eq_zero hp).2 hp0
+  have : Fact (ringChar F).Prime := ⟨hp⟩
+  refine hψ.ne_one ?_
+  ext x
+  have h1 : (ψ x - 1) ^ ringChar F = 0 := by
+    rw [sub_pow_char, one_pow, ψ.pow_char_eq_one (ringChar F), sub_self]
+  rw [_root_.one_apply]
+  exact sub_eq_zero.1 ((pow_eq_zero_iff hp.ne_zero).1 h1)
 
 /-- A nontrivial additive character of a finite field sums to `-1` over the units, even after
 multiplication by a fixed unit. This is the punctured form of `AddChar.sum_eq_zero_of_ne_one`. -/
