@@ -26,6 +26,10 @@ characteristic: multiplication by `q` is injective on such torsion.
 * `TauCeti.FiniteField.natCard_ne_two_of_sq_add_self_add_one_eq_zero`,
   `TauCeti.FiniteField.natCard_ne_three_of_sq_add_one_eq_zero`: a field with a root of
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
+* `TauCeti.FiniteField.card_sub_one_ne_zero`, `TauCeti.FiniteField.card_pow_sub_one_ne_zero`: for a
+  finite field with `q` elements, `q - 1 ≠ 0`, and `q ^ d - 1 ≠ 0` for `d ≠ 0`.
+* `TauCeti.FiniteField.map_pow_card_sub_one_eq_one`: the image of a unit of a finite field with `q`
+  elements under a ring homomorphism is a `(q - 1)`-th root of unity.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
@@ -92,6 +96,28 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 
 /-! ### The order of a finite field extension -/
+
+section Fintype
+
+variable (L : Type*) [Field L] [Fintype L]
+
+/-- A finite field `L` with `q` elements has `q - 1 ≠ 0`. -/
+theorem card_sub_one_ne_zero : Fintype.card L - 1 ≠ 0 :=
+  Nat.sub_ne_zero_of_lt Fintype.one_lt_card
+
+/-- A finite field `L` with `q` elements has `q ^ d - 1 ≠ 0` for `d ≠ 0`. -/
+theorem card_pow_sub_one_ne_zero {d : ℕ} (hd : d ≠ 0) : Fintype.card L ^ d - 1 ≠ 0 :=
+  Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hd Fintype.one_lt_card)
+
+variable {L}
+
+/-- The image under a ring homomorphism of a unit `a` of a finite field `L` with `q` elements is a
+`(q - 1)`-th root of unity. -/
+theorem map_pow_card_sub_one_eq_one {R : Type*} [Semiring R] (φ : L →+* R) (a : Lˣ) :
+    φ a ^ (Fintype.card L - 1) = 1 := by
+  rw [← map_pow, _root_.FiniteField.pow_card_sub_one_eq_one _ a.ne_zero, map_one]
+
+end Fintype
 
 section Extension
 

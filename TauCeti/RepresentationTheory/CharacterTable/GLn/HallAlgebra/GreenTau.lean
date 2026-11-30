@@ -105,10 +105,6 @@ omit [Algebra k K] in
 private theorem card_pow_ne_zero (d : ℕ) : Fintype.card k ^ d ≠ 0 :=
   pow_ne_zero _ Fintype.card_ne_zero
 
-omit [Algebra k K] in
-private theorem card_pow_sub_one_ne_zero {d : ℕ} (hd : d ≠ 0) : Fintype.card k ^ d - 1 ≠ 0 :=
-  Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hd Fintype.one_lt_card)
-
 /-- In rank `d = deg P`, replacing the root `x` of `P` by `x ^ a` in `θ_x` has the same effect on
 `C_{θ_x}` as precomposing `θ_x` with the `a`-th power map. -/
 private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K}
@@ -119,7 +115,7 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
       rankPart P.natDegree
         (greenCuspidal K fun z ↦ T.thetaChar (Fintype.card k ^ P.natDegree - 1) x (z ^ a)) := by
   set n := Fintype.card k ^ P.natDegree - 1
-  have hn : n ≠ 0 := card_pow_sub_one_ne_zero hP.natDegree_pos.ne'
+  have hn : n ≠ 0 := TauCeti.FiniteField.card_pow_sub_one_ne_zero k hP.natDegree_pos.ne'
   have hx_pow := TauCeti.FiniteField.pow_card_pow_sub_one_eq_one hP hx hx0
   refine ext_ofEnd fun m g ↦ ?_
   simp only [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
@@ -180,14 +176,14 @@ private theorem eigenvalueSum_thetaChar_ofEnd_lmul (φ : L →ₐ[k] K) (b z : L
   have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) :=
     LinearMap.ext fun w ↦ by rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
       LinearMap.mulLeft_apply]
-  have h_pow (u : Lˣ) := _root_.FiniteField.map_pow_card_sub_one_eq_one (φ : L →+* K) u
+  have h_pow (u : Lˣ) := TauCeti.FiniteField.map_pow_card_sub_one_eq_one (φ : L →+* K) u
   rw [AlgHom.coe_toRingHom] at h_pow
   rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
     Nat.card_eq_fintype_card, Finset.sum_eq_multiset_sum, Finset.range_val]
   refine congrArg Multiset.sum (Multiset.map_congr rfl fun i _ ↦ ?_)
   rw [Function.comp_apply, MulChar.thetaCharRestrict_apply, AlgHom.coe_toRingHom,
     Units.val_pow_eq_pow_val, map_pow, map_pow,
-    T.thetaChar_pow_left (_root_.FiniteField.card_sub_one_ne_zero L) (h_pow b) (h_pow z)]
+    T.thetaChar_pow_left (TauCeti.FiniteField.card_sub_one_ne_zero L) (h_pow b) (h_pow z)]
 
 variable [DecidableEq k]
 
@@ -255,32 +251,6 @@ section Irreducible
 
 variable [DecidableEq k] {T : MulChar K ℂ} {P : k[X]}
 
-open scoped Classical in
-/-- Let `x` be a root of `P` and `y` a root of `S`, both monic irreducible. The number of
-`i < deg S` with `x = y ^ q ^ i` is `1` if `P = S` and `0` otherwise. -/
-private theorem sum_ite_eq_pow_card_pow {S : k[X]} (hP : Irreducible P) (hPm : P.Monic) {x : K}
-    (hx : aeval x P = 0) (hS : Irreducible S) (hSm : S.Monic) {y : K} (hy : aeval y S = 0) :
-    ∑ i ∈ Finset.range S.natDegree, (if x = y ^ Fintype.card k ^ i then 1 else 0 : ℂ) =
-      if P = S then 1 else 0 := by
-  -- The roots of `S` are the distinct Frobenius conjugates `y ^ q ^ i`, `i < deg S`.
-  have h_roots := TauCeti.FiniteField.aroots_eq_map_pow_card_pow hS hy
-  split_ifs with hPS
-  · subst hPS
-    obtain ⟨i, hi, hix⟩ : ∃ i ∈ Multiset.range P.natDegree, y ^ Fintype.card k ^ i = x := by
-      rw [← Multiset.mem_map, ← h_roots]
-      exact mem_aroots.2 ⟨hP.ne_zero, hx⟩
-    rw [Multiset.mem_range] at hi
-    rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hi) fun j hj hji ↦ ite_eq_right
-      fun h ↦ hji (((TauCeti.FiniteField.pow_card_pow_eq_pow_card_pow_iff hP hy).1
-        (h.symm.trans hix.symm)).eq_of_lt_of_lt (Finset.mem_range.1 hj) hi), ite_eq_left hix.symm]
-  · refine Finset.sum_eq_zero fun i hi ↦ ite_eq_right fun h ↦ hPS ?_
-    -- Otherwise `x` would be a root of `S`, and both would be the minimal polynomial of `x`.
-    have hxS : x ∈ S.aroots K := by
-      rw [h_roots, h]
-      exact Multiset.mem_map_of_mem _ (Multiset.mem_range.2 (Finset.mem_range.1 hi))
-    rw [minpoly.eq_of_irreducible_of_monic hP hx hPm,
-      minpoly.eq_of_irreducible_of_monic hS (mem_aroots.1 hxS).2 hSm]
-
 /-- The sign `(-1) ^ d` of `τ_P` cancels in inner products. -/
 private theorem conj_neg_one_pow_mul_neg_one_pow (d : ℕ) :
     conj ((-1 : ℂ) ^ d) * (-1) ^ d = 1 := by
@@ -334,7 +304,12 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
     rw [Units.ext_iff, Units.val_pow_eq_pow_val, ← φ.injective.eq_iff, map_pow, Units.val_mk0,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   simp_rw [h_iff]
-  exact sum_ite_eq_pow_card_pow hP hPm hx hS hSm hy
+  rw [Finset.sum_boole]
+  convert congrArg (Nat.cast : ℕ → ℂ)
+    (TauCeti.FiniteField.card_filter_eq_pow_card_pow hP hPm hx hS hSm hy) using 1
+  · -- the two sides differ only in the decidability instance and in unfolding `b`
+    congr!
+  · split_ifs <;> simp
 
 /-- **`τ_P` is orthogonal to `𝟙` if `P(1) ≠ 0`.** Let `T` be injective and `P` irreducible with
 `P(0) ≠ 0`, `P(1) ≠ 0` and a root in `K`. Then `⟨τ_P, 𝟙⟩_{deg P} = 0`. -/

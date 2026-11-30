@@ -54,6 +54,8 @@ polynomial be irreducible.
   `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
+* `TauCeti.FiniteField.card_filter_eq_pow_card_pow`: for roots `x` of `P` and `y` of `S`, both
+  monic irreducible, exactly one `i < deg S` has `x = y ^ q ^ i` if `P = S`, and none otherwise.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
 * `TauCeti.FiniteField.aroots_map_algHom`, `TauCeti.FiniteField.aroots_map_pow_card`: a
@@ -198,6 +200,41 @@ theorem aroots_pow_eq_map_pow_card_pow (j : ℕ) :
       Function.comp_def, pow_add, pow_mul x, h_fixed]
 
 end IrreducibleRoots
+
+section FrobeniusConjugates
+
+variable {k K : Type*} [Field k] [Fintype k] [DecidableEq k] [CommRing K] [IsDomain K]
+  [DecidableEq K] [Algebra k K]
+
+/-- Let `x` be a root of `P` and `y` a root of `S`, both monic irreducible over `k`. The number of
+`i < deg S` with `x = y ^ q ^ i` is `1` if `P = S` and `0` otherwise. -/
+theorem card_filter_eq_pow_card_pow {P S : k[X]} (hP : Irreducible P) (hPm : P.Monic) {x : K}
+    (hx : aeval x P = 0) (hS : Irreducible S) (hSm : S.Monic) {y : K} (hy : aeval y S = 0) :
+    ((Finset.range S.natDegree).filter fun i ↦ x = y ^ Fintype.card k ^ i).card =
+      if P = S then 1 else 0 := by
+  -- The roots of `S` are the distinct Frobenius conjugates `y ^ q ^ i`, `i < deg S`.
+  have h_roots := aroots_eq_map_pow_card_pow hS hy
+  split_ifs with hPS
+  · subst hPS
+    obtain ⟨i, hi, hix⟩ : ∃ i ∈ Multiset.range P.natDegree, y ^ Fintype.card k ^ i = x := by
+      rw [← Multiset.mem_map, ← h_roots]
+      exact mem_aroots.2 ⟨hP.ne_zero, hx⟩
+    rw [Multiset.mem_range] at hi
+    refine Finset.card_eq_one.2 ⟨i, Finset.ext fun j ↦ ?_⟩
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+    refine ⟨fun ⟨hj, h⟩ ↦ ((pow_card_pow_eq_pow_card_pow_iff hP hy).1
+      (h.symm.trans hix.symm)).eq_of_lt_of_lt hj hi, ?_⟩
+    rintro rfl
+    exact ⟨hi, hix.symm⟩
+  · refine Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun i hi h ↦ hPS ?_)
+    -- Otherwise `x` would be a root of `S`, and both would be the minimal polynomial of `x`.
+    have hxS : x ∈ S.aroots K := by
+      rw [h_roots, h]
+      exact Multiset.mem_map_of_mem _ (Multiset.mem_range.2 (Finset.mem_range.1 hi))
+    rw [minpoly.eq_of_irreducible_of_monic hP hx hPm,
+      minpoly.eq_of_irreducible_of_monic hS (mem_aroots.1 hxS).2 hSm]
+
+end FrobeniusConjugates
 
 /-! ### Algebra endomorphisms permute roots
 

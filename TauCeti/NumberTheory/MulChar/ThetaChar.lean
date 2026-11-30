@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import TauCeti.FieldTheory.Finite.Card
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.IntegralDomain
@@ -43,8 +44,6 @@ polynomials `P` (with `n = Q - 1`).
   characters of `F` (with `n = q - 1`), and, for injective `T`, the isomorphism it then is.
 * `MulChar.expect_conj_mul_thetaCharRestrict`: for injective `T`, the characters `θ_{φ a} ∘ φ`,
   `a ∈ Fˣ`, are orthonormal on `Fˣ`.
-* `FiniteField.map_pow_card_sub_one_eq_one`: the image `φ a` of a unit `a` of `F` is a
-  `(q - 1)`-th root of unity.
 
 ## References
 
@@ -204,19 +203,7 @@ section FiniteField
 
 variable {F K : Type*} [Field F] [Fintype F] [Field K] (T : MulChar K ℂ) (φ : F →+* K)
 
-omit [Field K] in
-/-- The image under a ring homomorphism of a unit `a` of a finite field `F` with `q` elements is a
-`(q - 1)`-th root of unity. -/
-theorem _root_.FiniteField.map_pow_card_sub_one_eq_one {K : Type*} [Semiring K] (φ : F →+* K)
-    (a : Fˣ) : φ a ^ (Fintype.card F - 1) = 1 := by
-  rw [← map_pow, _root_.FiniteField.pow_card_sub_one_eq_one _ a.ne_zero, map_one]
-
-variable (F) in
-/-- A finite field `F` has `Fintype.card F - 1 ≠ 0`. -/
-theorem _root_.FiniteField.card_sub_one_ne_zero : Fintype.card F - 1 ≠ 0 :=
-  Nat.sub_ne_zero_of_lt Fintype.one_lt_card
-
-open _root_.FiniteField (map_pow_card_sub_one_eq_one card_sub_one_ne_zero)
+open TauCeti.FiniteField (map_pow_card_sub_one_eq_one card_sub_one_ne_zero)
 
 /-- The homomorphism `a ↦ θ_{φ a} ∘ φ` from the units of a finite field `F` with `q` elements to the
 characters of `F`, the characters `θ` taken with `n = q - 1`. -/
