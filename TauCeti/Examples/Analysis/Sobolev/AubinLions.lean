@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.Translation
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Oscillation
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -48,8 +49,8 @@ and no subsequence converges.
   (`TauCeti.Examples.AubinLions.not_exists_tendsto_eLpNorm_sin_mul_smul_sub`). What fails is the
   bound on the time derivatives `n cos (n t) x`, whose norms grow linearly in `n`.
 * **Locality of the whole-space form.** The translates `u(· + hₙ)` of a nonzero `u ∈ W^{1,p}(E)`,
-  `p < ∞`, along vectors with `‖hₙ‖ → ∞` all have the norm of `u` (`TauCeti.W1p.norm_translate`),
-  and are constant in time; they converge to `0` in `Lᵖ` on every ball
+  `p < ∞`, along vectors with `‖hₙ‖ → ∞` all have the norm of `u` (`TauCeti.Wkp.norm_translate`
+  at order `1`), and are constant in time; they converge to `0` in `Lᵖ` on every ball
   (`MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_restrict_closedBall`), as the local form allows,
   but no subsequence converges in `Lᵖ(E)`
   (`TauCeti.Examples.AubinLions.not_exists_tendsto_eLpNorm_value_translate_sub`).
@@ -119,14 +120,17 @@ theorem memLp_sin_mul_smul (n : ℕ) (x : X) :
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg x) (Real.abs_sin_le_one _))
 
+/-- The scalar functions `t ↦ sin (n t)` are square integrable on `(a, b)`. -/
+theorem memLp_sin_mul (n : ℕ) :
+    MemLp (fun t ↦ Real.sin (n * t)) 2 (volume.restrict (Ioo a b)) := by
+  simpa using memLp_sin_mul_smul n (1 : ℝ)
+
 /-- The `L²(a, b; X)` norm of `t ↦ sin (n t) x` is `‖x‖` times the square root of
 `∫_a^b sin² (n t) dt`. -/
 theorem eLpNorm_sin_mul_smul_eq (hab : a ≤ b) (n : ℕ) (x : X) :
     eLpNorm (fun t ↦ Real.sin (n * t) • x) 2 (volume.restrict (Ioo a b)) =
       ENNReal.ofReal (√(∫ t in a..b, Real.sin (n * t) ^ 2) * ‖x‖) := by
-  have hs : MemLp (fun t ↦ Real.sin (n * t)) 2 (volume.restrict (Ioo a b)) := by
-    simpa using memLp_sin_mul_smul (a := a) (b := b) n (1 : ℝ)
-  rw [eLpNorm_smul_const, hs.eLpNorm_two_eq_ofReal_sqrt_integral,
+  rw [eLpNorm_smul_const, (memLp_sin_mul n).eLpNorm_two_eq_ofReal_sqrt_integral,
     ENNReal.ofReal_mul (Real.sqrt_nonneg _), ofReal_norm, intervalIntegral.integral_of_le hab,
     ← integral_Ioc_eq_integral_Ioo]
   simp only [Real.norm_eq_abs, sq_abs]
@@ -139,9 +143,7 @@ theorem eLpNorm_sin_mul_smul_le (hab : a ≤ b) (n : ℕ) (x : X) :
   gcongr
   calc ∫ t in a..b, Real.sin (n * t) ^ 2 ≤ ∫ _ in a..b, (1 : ℝ) :=
         intervalIntegral.integral_mono_on hab (Continuous.intervalIntegrable (by fun_prop) _ _)
-          intervalIntegrable_const fun t _ ↦ by
-          rw [sq_le_one_iff_abs_le_one]
-          exact Real.abs_sin_le_one _
+          intervalIntegrable_const fun t _ ↦ Real.sin_sq_le_one _
     _ = b - a := by simp
 
 /-- The `L²(a, b; X)` norm of `t ↦ sin (n t) x` tends to `√((b - a) / 2) ‖x‖`. -/
@@ -165,20 +167,18 @@ theorem tendsto_apply_toLp_sin_mul_smul (x : X)
   let L : Lp ℝ 2 (volume.restrict (Ioo a b)) →L[ℝ] Lp X 2 (volume.restrict (Ioo a b)) :=
     (ContinuousLinearMap.toSpanSingleton ℝ x).compLpL 2 _
   let g : Lp ℝ 2 (volume.restrict (Ioo a b)) := (InnerProductSpace.toDual ℝ _).symm (ℓ.comp L)
-  have hs (n : ℕ) : MemLp (fun t ↦ Real.sin (n * t)) 2 (volume.restrict (Ioo a b)) := by
-    simpa using memLp_sin_mul_smul (a := a) (b := b) n (1 : ℝ)
   have hkey (n : ℕ) : ℓ ((memLp_sin_mul_smul n x).toLp _) =
       ∫ t in Ioo a b, g t * Real.sin (n * t) := by
-    have hL : L ((hs n).toLp _) = (memLp_sin_mul_smul n x).toLp _ := by
+    have hL : L ((memLp_sin_mul n).toLp _) = (memLp_sin_mul_smul n x).toLp _ := by
       refine Lp.ext ?_
       filter_upwards [ContinuousLinearMap.coeFn_compLpL (μ := volume.restrict (Ioo a b)) (p := 2)
-        (ContinuousLinearMap.toSpanSingleton ℝ x) ((hs n).toLp _), (hs n).coeFn_toLp,
-        (memLp_sin_mul_smul n x).coeFn_toLp] with t h1 h2 h3
+        (ContinuousLinearMap.toSpanSingleton ℝ x) ((memLp_sin_mul n).toLp _),
+        (memLp_sin_mul n).coeFn_toLp, (memLp_sin_mul_smul n x).coeFn_toLp] with t h1 h2 h3
       rw [h1, h3, h2, ContinuousLinearMap.toSpanSingleton_apply]
     rw [← hL, ← ContinuousLinearMap.comp_apply, ← InnerProductSpace.toDual_symm_apply,
       L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [(hs n).coeFn_toLp] with t ht
+    filter_upwards [(memLp_sin_mul n).coeFn_toLp] with t ht
     rw [ht, RCLike.inner_apply, conj_trivial, mul_comm]
   have hI : Integrable ((Ioo a b).indicator g) :=
     (integrable_indicator_iff measurableSet_Ioo).2 ((Lp.memLp g).integrable one_le_two)
@@ -243,7 +243,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The whole-space Aubin–Lions lemma is only local.** If `u ∈ W^{1,p}(E)` is nonzero,
 `p < ∞`, and `‖h n‖ → ∞`, the translates `u (· + h n)`, which all have the norm of `u`
-(`TauCeti.W1p.norm_translate`), have no subsequence converging in `Lᵖ(E)`. -/
+(`TauCeti.Wkp.norm_translate` at order `1`), have no subsequence converging in `Lᵖ(E)`. -/
 theorem not_exists_tendsto_eLpNorm_value_translate_sub (hp : p ≠ ∞) {u : W1p μ ⊤ p} (hu : u ≠ 0)
     {h : ℕ → E} (hh : Tendsto (fun n ↦ ‖h n‖) atTop atTop) :
     ¬ ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : E → ℝ, Tendsto (fun n ↦ eLpNorm
@@ -260,6 +260,12 @@ theorem not_exists_tendsto_eLpNorm_value_translate_sub (hp : p ≠ ∞) {u : W1p
         (((W1p.value_translate_ae _ u).filter_mono (ae_mono hμ)).sub Filter.EventuallyEq.rfl))
   exact hu (W1p.ext_value (by
     rw [(Lp.eq_zero_iff_ae_eq_zero).2 (ae_restrict_of_ae hval), W1p.value_zero]))
+
+/-- The translates of `u ∈ W^{1,p}(E)` all have the norm of `u`, so they are bounded in
+`W^{1,p}(E)`. -/
+example (h : E) (u : W1p μ ⊤ p) :
+    ‖W1p.translate (V := ⊤) (h := h) (mapsTo_univ _ _) u‖ = ‖u‖ :=
+  (congrArg norm (Wkp.translate_one_eq_W1p_translate h u)).symm.trans (Wkp.norm_translate h 1 u)
 
 /-- The translates `u (· + n v)` along a nonzero vector `v` escape to infinity. -/
 example (v : E) (hv : v ≠ 0) : Tendsto (fun n : ℕ ↦ ‖(n : ℝ) • v‖) atTop atTop := by

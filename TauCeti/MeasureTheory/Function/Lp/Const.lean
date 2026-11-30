@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -132,18 +133,9 @@ theorem not_exists_tendsto_eLpNorm_const_sub [NeZero μ] (hp : p ≠ 0) {δ : �
     gcongr
     exact hx (hφ.injective.ne (Nat.lt_succ_self n).ne)
   have hlim : Tendsto (fun n ↦ eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ) atTop
-      (𝓝 0) := by
-    have hsum := ENNReal.Tendsto.const_mul (hg.add (hg.comp (tendsto_add_atTop_nat 1)))
-      (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-    rw [add_zero, mul_zero] at hsum
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
-      fun n ↦ ?_
-    calc eLpNorm (fun _ : α ↦ x (φ n) - x (φ (n + 1))) p μ
-        = eLpNorm ((fun t ↦ x (φ n) - g t) - fun t ↦ x (φ (n + 1)) - g t) p μ := by
-          congr 1
-          ext t
-          simp
-      _ ≤ _ := eLpNorm_sub_le' p
+      (𝓝 0) :=
+    (tendsto_eLpNorm_sub_prod_of_tendsto_eLpNorm_sub (f := fun n _ ↦ x (φ n)) hg).comp
+      (tendsto_id.prodMk (tendsto_add_atTop_nat 1))
   exact hc (nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (Eventually.of_forall hle)))
 
 end TauCeti

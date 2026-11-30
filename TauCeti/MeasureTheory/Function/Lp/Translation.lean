@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Holder.Interpolation
+import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
@@ -316,25 +317,12 @@ theorem ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub [l.NeBot] [l.IsCountablyGener
     (hh : Filter.Tendsto (fun i ↦ ‖h i‖) l Filter.atTop)
     (hg : Filter.Tendsto (fun i ↦ eLpNorm (fun x ↦ f (x + h i) - g x) p mu) l (nhds 0)) :
     f =ᵐ[mu] 0 := by
-  have hball (R : ℝ) : g =ᵐ[mu.restrict (Metric.closedBall 0 R)] 0 := by
-    rw [← eLpNorm_eq_zero_iff hp0]
-    refine le_antisymm (ge_of_tendsto (x := l) (f := fun i ↦ ENNReal.LpAddConst p *
-        (eLpNorm (fun x ↦ f (x + h i)) p (mu.restrict (Metric.closedBall 0 R)) +
-          eLpNorm (fun x ↦ f (x + h i) - g x) p mu)) ?_
-      (Filter.Eventually.of_forall fun i ↦ ?_)) bot_le
-    · simpa only [add_zero, mul_zero] using ENNReal.Tendsto.const_mul
-        ((tendsto_eLpNorm_comp_add_restrict_closedBall hf hp hh R).add hg)
-        (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-    · calc eLpNorm g p (mu.restrict (Metric.closedBall 0 R))
-          = eLpNorm ((fun x ↦ f (x + h i)) - fun x ↦ f (x + h i) - g x) p
-              (mu.restrict (Metric.closedBall 0 R)) := by
-            congr 1
-            ext x
-            simp
-        _ ≤ _ := by
-          refine (eLpNorm_sub_le' p).trans ?_
-          gcongr
-          exact Measure.restrict_le_self
+  -- On each ball the translates tend both to `0` and to `g`.
+  have hball (R : ℝ) : g =ᵐ[mu.restrict (Metric.closedBall 0 R)] 0 :=
+    (ae_eq_of_tendsto_eLpNorm_sub hp0 Measure.restrict_le_self
+      (w := fun i x ↦ f (x + h i)) (f := 0)
+      (by simpa only [sub_zero] using tendsto_eLpNorm_comp_add_restrict_closedBall hf hp hh R)
+      hg).symm
   have hg0 : g =ᵐ[mu] 0 := by
     rw [← Measure.restrict_univ (μ := mu), ← Metric.iUnion_closedBall_nat (0 : E),
       Filter.EventuallyEq, ae_restrict_iUnion_iff]
