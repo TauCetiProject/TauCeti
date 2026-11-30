@@ -34,7 +34,8 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
 * `TauCeti.StarHomotopyEquiv`: extensional homotopy equivalences between C⋆-algebras (`refl`,
   `symm`, `trans`), together with `StarAlgEquiv.toStarHomotopyEquiv`.
 * `TauCeti.IsContractibleCStarAlgebra`: contractibility of a C⋆-algebra (`id` homotopic to `0`),
-  preserved under `StarHomotopyEquiv`, and refuted for nontrivial unital C⋆-algebras.
+  preserved under `StarHomotopyEquiv`, characterized on products (`prod_iff`), and refuted for
+  nontrivial unital C⋆-algebras.
 
 ## References
 
@@ -86,6 +87,12 @@ def eval (H : Homotopy φ₀ φ₁) (t : I) : A →⋆ₙₐ[𝕜] B :=
 
 @[simp] theorem eval_one (H : Homotopy φ₀ φ₁) : H.eval 1 = φ₁ := by ext a; simp
 
+/-- Evaluating a homotopy at a fixed element `a : A` is continuous in the time parameter `t`. -/
+@[continuity, fun_prop]
+theorem continuous_eval_apply (H : Homotopy φ₀ φ₁) (a : A) :
+    Continuous (fun t => H.eval t a) := by
+  simpa only [eval_apply] using (H.toHom a).continuous
+
 /-- Constant homotopy from `φ` to itself. -/
 def refl (φ : A →⋆ₙₐ[𝕜] B) : Homotopy φ φ where
   toHom := (ContinuousMap.constNonUnitalStarAlgHom 𝕜 I B).comp φ
@@ -104,6 +111,8 @@ def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
 
 @[simp] theorem symm_toHom_apply (H : Homotopy φ₀ φ₁) (a : A) (t : I) :
     H.symm.toHom a t = H.toHom a (σ t) := by simp [symm]
+
+@[simp] theorem symm_symm (H : Homotopy φ₀ φ₁) : H.symm.symm = H := by ext a t; simp
 
 /-- Pointwise concatenated continuous map used to define `Homotopy.trans`. -/
 private noncomputable def transContinuousMap (H₀ : Homotopy φ₀ φ₁) (H₁ : Homotopy φ₁ φ₂) (a : A) :
@@ -221,10 +230,15 @@ theorem trans {φ₀ φ₁ φ₂ : A →⋆ₙₐ[𝕜] B} :
 /-- Homotopy is an equivalence relation on non-unital `⋆`-algebra homomorphisms `A →⋆ₙₐ[𝕜] B`. -/
 theorem equivalence : Equivalence (Homotopic (𝕜 := 𝕜) (A := A) (B := B)) := ⟨refl, symm, trans⟩
 
+/-- Precomposition preserves homotopy without any continuity hypothesis on `ψ`, because
+evaluating a path at a fixed image `ψ c` stays continuous in time. -/
 theorem compRight {C : Type*} [NonUnitalNonAssocSemiring C] [DistribMulAction 𝕜 C] [Star C]
     {φ₀ φ₁ : A →⋆ₙₐ[𝕜] B} (h : Homotopic φ₀ φ₁) (ψ : C →⋆ₙₐ[𝕜] A) :
     Homotopic (φ₀.comp ψ) (φ₁.comp ψ) := let ⟨H⟩ := h; ⟨H.compRight ψ⟩
 
+/-- Postcomposition preserves homotopy under the explicit continuity hypothesis `hψ : Continuous ψ`,
+which is needed so that postcomposing a continuous path in `B` by `ψ` yields a continuous path in
+`C`. -/
 theorem compLeft {C : Type*} [TopologicalSpace C] [NonUnitalNonAssocSemiring C]
     [IsTopologicalSemiring C] [DistribMulAction 𝕜 C] [ContinuousConstSMul 𝕜 C]
     [Star C] [ContinuousStar C]
@@ -416,6 +430,35 @@ theorem iff_of_starHomotopyEquiv (e : StarHomotopyEquiv A B) :
 theorem iff_of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) :
     IsContractibleCStarAlgebra A ↔ IsContractibleCStarAlgebra B :=
   iff_of_starHomotopyEquiv e.toStarHomotopyEquiv
+
+/-- A product of two C⋆-algebras is contractible if and only if both factors are contractible. -/
+theorem prod_iff (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] :
+    IsContractibleCStarAlgebra (A × B) ↔
+      IsContractibleCStarAlgebra A ∧ IsContractibleCStarAlgebra B := by
+  constructor
+  · rintro ⟨H⟩
+    have hfst : (NonUnitalStarAlgHom.fst ℂ A B).comp (NonUnitalStarAlgHom.inl ℂ A B) = .id ℂ A := by
+      ext; rfl
+    have hfst0 : (NonUnitalStarAlgHom.fst ℂ A B).comp
+        ((0 : A × B →⋆ₙₐ[ℂ] A × B).comp (NonUnitalStarAlgHom.inl ℂ A B)) = 0 := by
+      ext; simp
+    have hsnd : (NonUnitalStarAlgHom.snd ℂ A B).comp (NonUnitalStarAlgHom.inr ℂ A B) = .id ℂ B := by
+      ext; rfl
+    have hsnd0 : (NonUnitalStarAlgHom.snd ℂ A B).comp
+        ((0 : A × B →⋆ₙₐ[ℂ] A × B).comp (NonUnitalStarAlgHom.inr ℂ A B)) = 0 := by
+      ext; simp
+    exact ⟨⟨hfst ▸ hfst0 ▸ (H.compRight (.inl ℂ A B)).compLeft (.fst ℂ A B) (map_continuous _)⟩,
+      ⟨hsnd ▸ hsnd0 ▸ (H.compRight (.inr ℂ A B)).compLeft (.snd ℂ A B) (map_continuous _)⟩⟩
+  · rintro ⟨⟨HA⟩, ⟨HB⟩⟩
+    refine ⟨{
+      toHom := ContinuousMap.nonUnitalStarAlgHomOfPointwise
+        (fun p => (HA.toHom p.1).prodMk (HB.toHom p.2)) fun t =>
+          ⟨((HA.eval t).comp (NonUnitalStarAlgHom.fst ℂ A B)).prod
+            ((HB.eval t).comp (NonUnitalStarAlgHom.snd ℂ A B)),
+            fun p => Prod.ext (HA.eval_apply t p.1).symm (HB.eval_apply t p.2).symm⟩
+      toHom_apply_zero := fun p => by ext <;> simp
+      toHom_apply_one := fun p => by ext <;> simp
+    }⟩
 
 /-- No nontrivial unital C⋆-algebra is contractible, since `1 ≠ 0` is idempotent. -/
 theorem not_of_unital_of_nontrivial {A : Type*} [CStarAlgebra A] [Nontrivial A] :

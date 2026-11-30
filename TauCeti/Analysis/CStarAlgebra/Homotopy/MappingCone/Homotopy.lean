@@ -29,7 +29,7 @@ yielding `MappingCone.homotopyEquiv Φ : StarHomotopyEquiv (MappingCone φ₀) (
 * `TauCeti.MappingCone.evalZeroHomotopyEquiv`, `TauCeti.MappingCone.symmEquiv`,
   `TauCeti.MappingCone.evalOneHomotopyEquiv`, and `TauCeti.MappingCone.homotopyEquiv`: homotopy
   invariance of mapping cones.
-* `NonUnitalStarAlgHom.Homotopic.nonempty_mappingCone_starHomotopyEquiv`: homotopic
+* `NonUnitalStarAlgHom.Homotopic.nonempty_starHomotopyEquiv_mappingCone`: homotopic
   `⋆`-homomorphisms have `⋆`-homotopy-equivalent mapping cones.
 -/
 
@@ -163,7 +163,7 @@ def evalZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
   (map (Φ.eval 0) φ₀ (.id ℂ A) (.id ℂ B) (by rw [Φ.eval_zero]; rfl)).comp (evalMap Φ 0)
 
 /-- Transporting `evalMap Φ 0` along `Φ.eval_zero : Φ.eval 0 = φ₀` recovers `evalZeroMap Φ`. -/
-@[simp] theorem evalMap_zero (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
+@[simp] theorem cast_evalMap_zero (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     cast (congrArg (fun ψ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ) Φ.eval_zero)
       (evalMap Φ 0) = evalZeroMap Φ := by
   have hrec : ∀ {ψ : A →⋆ₙₐ[ℂ] B} (h : ψ = φ₀) (g : MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ),
@@ -202,7 +202,7 @@ def evalOneMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
   (map (Φ.eval 1) φ₁ (.id ℂ A) (.id ℂ B) (by rw [Φ.eval_one]; rfl)).comp (evalMap Φ 1)
 
 /-- Transporting `evalMap Φ 1` along `Φ.eval_one : Φ.eval 1 = φ₁` recovers `evalOneMap Φ`. -/
-@[simp] theorem evalMap_one (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
+@[simp] theorem cast_evalMap_one (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     cast (congrArg (fun ψ => MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ) Φ.eval_one)
       (evalMap Φ 1) = evalOneMap Φ := by
   have hrec : ∀ {ψ : A →⋆ₙₐ[ℂ] B} (h : ψ = φ₁) (g : MappingCone Φ.toHom →⋆ₙₐ[ℂ] MappingCone ψ),
@@ -319,7 +319,7 @@ private theorem inclZeroSquare_one_left (Φ : NonUnitalStarAlgHom.Homotopy φ₀
 private def inclZeroConeHom (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     MappingCone φ₀ →⋆ₙₐ[ℂ] CStarCone C(I, B) :=
   (ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton ℂ C(I, B)
-    isOpenEmbedding_inclusion_Ioc_Icc
+    (isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi)
     (fun t => by rw [notMem_range_inclusion_Ioc_Icc_iff, Subtype.ext_iff]; rfl)
   ).toNonUnitalStarAlgHom.comp <|
     ((ContinuousMap.curryStarAlgEquiv ℂ I I B).toNonUnitalStarAlgHom.comp
@@ -366,8 +366,9 @@ theorem snd_inclZeroMap_apply (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) (x
   · congr 1; ext; simp [h]
   · congr 1; ext; simp [(not_le.mp h).le]
 
-/-- Evaluating `inclZeroMap Φ` at `t = 0` recovers the identity strictly (whereas the reverse
-composite `(inclZeroMap Φ).comp (evalZeroMap Φ)` is only homotopic to the identity). -/
+/-- The forward composite `(evalZeroMap Φ).comp (inclZeroMap Φ)` is strictly the identity on
+`MappingCone φ₀`, while `evalZeroHomotopyEquiv` supplies a homotopy for the reverse composite
+`(inclZeroMap Φ).comp (evalZeroMap Φ)`. -/
 @[simp] theorem evalZeroMap_comp_inclZeroMap (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
     (evalZeroMap Φ).comp (inclZeroMap Φ) = .id ℂ (MappingCone φ₀) := by
   ext x : 1
@@ -413,7 +414,7 @@ private theorem snd_inclZeroMap_evalZeroMap_apply (Φ : NonUnitalStarAlgHom.Homo
       CStarCone.toUnitIntervalMap y.snd (scaleClamp (Set.inclusion Ioc_subset_Icc_self s, t))
         (shiftClamp (Set.inclusion Ioc_subset_Icc_self s, t)) := by
   have hpath0 := congrFun
-    (eq_of_val_eq_of_eq_on_Ioc
+    (eq_of_eq_at_left_endpoint_of_eq_on_Ioc
       (g₁ := fun u => CStarCone.toUnitIntervalMap (evalZeroMap Φ y).snd u)
       (g₂ := fun u => CStarCone.toUnitIntervalMap y.snd u 0)
       (fun u hu => by obtain rfl : u = 0 := Subtype.ext hu; simp) (by simp))
@@ -532,12 +533,6 @@ def evalOneHomotopyEquiv (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
   rw [StarAlgEquiv.apply_symm_apply]
   exact DFunLike.congr_fun (evalZeroMap_comp_inclZeroMap Φ.symm) x
 
-/-- The inverse of `evalOneHomotopyEquiv Φ` is a strict right inverse to `evalOneMap Φ`. -/
-theorem evalOneMap_comp_evalOneHomotopyEquiv_invFun
-    (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
-    (evalOneMap Φ).comp (evalOneHomotopyEquiv Φ).invFun = .id ℂ (MappingCone φ₁) := by
-  simp
-
 /-- A homotopy `Φ` between `φ₀` and `φ₁` induces a `⋆`-homotopy equivalence between `MappingCone φ₀`
 and `MappingCone φ₁`. -/
 def homotopyEquiv (Φ : NonUnitalStarAlgHom.Homotopy φ₀ φ₁) :
@@ -561,7 +556,7 @@ end TauCeti
 namespace NonUnitalStarAlgHom.Homotopic
 
 /-- Homotopic `⋆`-homomorphisms between C⋆-algebras have `⋆`-homotopy-equivalent mapping cones. -/
-theorem nonempty_mappingCone_starHomotopyEquiv {A B : Type*} [NonUnitalCStarAlgebra A]
+theorem nonempty_starHomotopyEquiv_mappingCone {A B : Type*} [NonUnitalCStarAlgebra A]
     [NonUnitalCStarAlgebra B] {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B} (h : φ₀.Homotopic φ₁) :
     Nonempty (TauCeti.StarHomotopyEquiv (TauCeti.MappingCone φ₀) (TauCeti.MappingCone φ₁)) :=
   h.elim fun Φ => ⟨TauCeti.MappingCone.homotopyEquiv Φ⟩

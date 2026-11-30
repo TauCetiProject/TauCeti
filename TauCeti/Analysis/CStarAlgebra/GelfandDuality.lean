@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 public import Mathlib.Analysis.CStarAlgebra.Unitization
+public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.Normed.Algebra.Character.Unitization
 public import TauCeti.Analysis.Normed.Algebra.Character.ZeroAtInfty
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
+public import TauCeti.Topology.Compactification.OnePoint.ComplSingleton
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 
 import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
@@ -33,7 +35,7 @@ minimal C⋆-unitization `A⁺¹ = Unitization ℂ A` and the augmentation chara
 * `TauCeti.map_gelfandStarTransform_inrRange`: under `gelfandStarTransform A⁺¹`, the image of `A`
   inside `A⁺¹` (`ker ε`) equals the maximal ideal
   `ContinuousMap.evalKerSubalgebra ℂ ℂ ε = {F ∈ C(characterSpace ℂ A⁺¹, ℂ) : F ε = 0}`, which
-  `ContinuousMap.restrictComplSingletonStarAlgEquiv` identifies isometrically with
+  `ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton` identifies isometrically with
   `C₀({φ : characterSpace ℂ A⁺¹ // φ ≠ ε}, ℂ)`;
 * `TauCeti.puncturedGelfandStarTransform`: restricting `gelfandStarTransform A⁺¹ (a : A⁺¹)` to the
   locally compact Hausdorff complement `{φ : characterSpace ℂ A⁺¹ // φ ≠ ε}` gives a `⋆`-isomorphism
@@ -133,7 +135,9 @@ extension by zero across the augmentation character. -/
 noncomputable def puncturedGelfandStarTransform :
     A ≃⋆ₐ[ℂ] C₀({φ : characterSpace ℂ A⁺¹ // φ ≠ Unitization.augmentation ℂ A}, ℂ) :=
   (StarAlgEquiv.ofBijective _ bijective_codRestrict_gelfandStarTransform).trans
-    (ContinuousMap.restrictComplSingletonStarAlgEquiv ℂ ℂ (Unitization.augmentation ℂ A))
+    (ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton ℂ ℂ
+      (TauCeti.isOpenEmbedding_complSingleton (Unitization.augmentation ℂ A))
+      (TauCeti.notMem_range_complSingleton_iff (Unitization.augmentation ℂ A)))
 
 /-- `puncturedGelfandStarTransform A a` evaluates `φ.1` on `(a : A⁺¹)`. -/
 @[simp]
@@ -145,9 +149,23 @@ theorem puncturedGelfandStarTransform_apply (a : A)
 /-- Extending `puncturedGelfandStarTransform A a` by zero at the augmentation character recovers
 `gelfandStarTransform A⁺¹ ↑a`. -/
 @[simp]
-theorem extendZero_puncturedGelfandStarTransform (a : A) :
-    (puncturedGelfandStarTransform A a).extendZero = gelfandStarTransform A⁺¹ (a : A⁺¹) := by
-  simp [puncturedGelfandStarTransform]
+theorem toContinuousMap_extendByZero_puncturedGelfandStarTransform (a : A) :
+    (ZeroAtInftyContinuousMap.extendByZero
+      (TauCeti.isOpenEmbedding_complSingleton (Unitization.augmentation ℂ A))
+      (puncturedGelfandStarTransform A a)).toContinuousMap =
+      gelfandStarTransform A⁺¹ (a : A⁺¹) := by
+  ext φ
+  by_cases hφ : φ = Unitization.augmentation ℂ A
+  · subst hφ
+    rw [ZeroAtInftyContinuousMap.coe_toContinuousMap,
+      ZeroAtInftyContinuousMap.extendByZero_apply_of_notMem _ _
+        ((TauCeti.notMem_range_complSingleton_iff (Unitization.augmentation ℂ A) _).mpr rfl)]
+    simp
+  · rw [ZeroAtInftyContinuousMap.coe_toContinuousMap,
+      ZeroAtInftyContinuousMap.extendByZero_apply
+        (TauCeti.isOpenEmbedding_complSingleton (Unitization.augmentation ℂ A)) _ ⟨φ, hφ⟩,
+      puncturedGelfandStarTransform_apply]
+    simp
 
 variable (A) in
 /-- **Nonunital Gelfand duality.** Every nonunital commutative complex C⋆-algebra `A` is
@@ -192,10 +210,12 @@ character and applies `(gelfandStarTransform A⁺¹).symm`. -/
 theorem inr_puncturedGelfandStarTransform_symm
     (g : C₀({φ : characterSpace ℂ A⁺¹ // φ ≠ Unitization.augmentation ℂ A}, ℂ)) :
     (((TauCeti.puncturedGelfandStarTransform A).symm g : A) : A⁺¹) =
-      (gelfandStarTransform A⁺¹).symm g.extendZero := by
+      (gelfandStarTransform A⁺¹).symm
+        (extendByZero (TauCeti.isOpenEmbedding_complSingleton (Unitization.augmentation ℂ A))
+          g).toContinuousMap := by
   apply EquivLike.injective (gelfandStarTransform A⁺¹)
-  rw [← TauCeti.extendZero_puncturedGelfandStarTransform, StarAlgEquiv.apply_symm_apply,
-    StarAlgEquiv.apply_symm_apply]
+  rw [← TauCeti.toContinuousMap_extendByZero_puncturedGelfandStarTransform,
+    StarAlgEquiv.apply_symm_apply, StarAlgEquiv.apply_symm_apply]
 
 /-- Embedding `(TauCeti.nonUnitalGelfandStarTransform A).symm f` into `A⁺¹` equals applying
 `(gelfandStarTransform A⁺¹).symm` to `f.toOnePoint` transported along

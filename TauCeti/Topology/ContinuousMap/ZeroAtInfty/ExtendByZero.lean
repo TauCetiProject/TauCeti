@@ -154,7 +154,7 @@ def restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, R))
       by_contra hye
       exact hy (by simpa only [mem_preimage, hg y hye] using hV0)
     exact mem_cocompact.mpr ⟨e ⁻¹' (g ⁻¹' V)ᶜ,
-      he.isCompact_iff.mpr (by rwa [image_preimage_eq_of_subset hC_range]),
+      he.isInducing.isCompact_preimage' hC_compact hC_range,
       fun _ hx => not_not.mp hx⟩
 
 @[simp] theorem restrictOfZeroOnComplRange_apply (he : IsEmbedding e) (g : C₀(Y, R))

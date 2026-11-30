@@ -33,7 +33,9 @@ the supremum product norm `‖(a, f)‖ = max ‖a‖ ‖f‖` (Blackadar, *Oper
   `TauCeti.MappingCone.sectionCLM_map_mul_eq_iff` showing that it preserves multiplication on a pair
   `(a, b)` if and only if `φ (a * b) = 0`.
 * `TauCeti.MappingCone.idEquivCone`, `TauCeti.MappingCone.isContractibleCStarAlgebra_id`,
-  `TauCeti.MappingCone.zeroEquivProd`, `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero`,
+  `TauCeti.MappingCone.zeroEquivProd`,
+  `TauCeti.MappingCone.isContractibleCStarAlgebra_zero_iff`,
+  `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero`,
   `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero`,
   `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial`,
   and `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial`: special
@@ -545,35 +547,32 @@ theorem zeroEquivProd_apply (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCS
     [NonUnitalCStarAlgebra B] (p : A × CStarSuspension B) :
     ((zeroEquivProd A B).symm p).snd = CStarSuspension.toCone p.2 := (rfl)
 
-/-- When `A` is not contractible, `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` is not contractible, since
-any contraction of `A × CStarSuspension B` restricts via `inl` and `fst` to a contraction of
-`A`. -/
-theorem not_isContractibleCStarAlgebra_zero {A B : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (hA : ¬IsContractibleCStarAlgebra A) :
-    ¬IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) := by
-  intro h
-  obtain ⟨H⟩ := (IsContractibleCStarAlgebra.iff_of_starAlgEquiv (zeroEquivProd A B)).mp h
-  have hid :
-      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)).comp
-        ((NonUnitalStarAlgHom.id ℂ (A × CStarSuspension B)).comp
-          (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))) = .id ℂ A := by
-    ext a; simp
-  have hzero :
-      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)).comp
-        ((0 : A × CStarSuspension B →⋆ₙₐ[ℂ] A × CStarSuspension B).comp
-          (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))) = 0 := by
-    ext a; simp
-  exact hA ⟨hid ▸ hzero ▸
-    (H.compRight (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))).compLeft
-      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B))
-      (map_continuous (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)))⟩
+/-- `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` is contractible if and only if both `A` and
+`CStarSuspension B` are contractible. -/
+theorem isContractibleCStarAlgebra_zero_iff (A B : Type*) [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] :
+    IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) ↔
+      IsContractibleCStarAlgebra A ∧ IsContractibleCStarAlgebra (CStarSuspension B) :=
+  (IsContractibleCStarAlgebra.iff_of_starAlgEquiv (zeroEquivProd A B)).trans
+    (IsContractibleCStarAlgebra.prod_iff A (CStarSuspension B))
 
-/-- For any noncontractible C⋆-algebra `A` and any C⋆-algebra `B`, `MappingCone (.id ℂ A)` and
+/-- When either `A` or `CStarSuspension B` is not contractible, `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` is
+not contractible. -/
+theorem not_isContractibleCStarAlgebra_zero {A B : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B]
+    (h : ¬IsContractibleCStarAlgebra A ∨ ¬IsContractibleCStarAlgebra (CStarSuspension B)) :
+    ¬IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) := by
+  rw [isContractibleCStarAlgebra_zero_iff]
+  rintro ⟨hA, hB⟩
+  exact h.elim (· hA) (· hB)
+
+/-- When either `A` or `CStarSuspension B` is not contractible, `MappingCone (.id ℂ A)` and
 `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` are not `⋆`-homotopy equivalent. -/
 theorem isEmpty_starHomotopyEquiv_id_zero {A B : Type*} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] (hA : ¬IsContractibleCStarAlgebra A) :
+    [NonUnitalCStarAlgebra B]
+    (h : ¬IsContractibleCStarAlgebra A ∨ ¬IsContractibleCStarAlgebra (CStarSuspension B)) :
     IsEmpty (StarHomotopyEquiv (MappingCone (.id ℂ A)) (MappingCone (0 : A →⋆ₙₐ[ℂ] B))) :=
-  ⟨fun e => not_isContractibleCStarAlgebra_zero hA
+  ⟨fun e => not_isContractibleCStarAlgebra_zero h
     ((IsContractibleCStarAlgebra.iff_of_starHomotopyEquiv e).mp
       (isContractibleCStarAlgebra_id A))⟩
 
@@ -582,14 +581,15 @@ contractible. -/
 theorem not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
     [Nontrivial A] [NonUnitalCStarAlgebra B] :
     ¬IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) :=
-  not_isContractibleCStarAlgebra_zero IsContractibleCStarAlgebra.not_of_unital_of_nontrivial
+  not_isContractibleCStarAlgebra_zero
+    (Or.inl IsContractibleCStarAlgebra.not_of_unital_of_nontrivial)
 
 /-- For any nontrivial unital C⋆-algebra `A` and any non-unital C⋆-algebra `B`,
 `MappingCone (.id ℂ A)` and `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` are not `⋆`-homotopy equivalent. -/
 theorem isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
     [Nontrivial A] [NonUnitalCStarAlgebra B] :
     IsEmpty (StarHomotopyEquiv (MappingCone (.id ℂ A)) (MappingCone (0 : A →⋆ₙₐ[ℂ] B))) :=
-  isEmpty_starHomotopyEquiv_id_zero IsContractibleCStarAlgebra.not_of_unital_of_nontrivial
+  isEmpty_starHomotopyEquiv_id_zero (Or.inl IsContractibleCStarAlgebra.not_of_unital_of_nontrivial)
 
 end SpecialCases
 

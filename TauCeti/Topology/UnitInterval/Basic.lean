@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Algebra.Field
 import TauCeti.Data.Set.Function
 
 /-!
@@ -21,11 +22,16 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
   formula, continuity, and endpoint values.
 * `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`: endpoint `1` of `(0, 1]` and its image in
   `[0, 1]`.
+* `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
+  `TauCeti.iooSymmHomeomorph_symm`, and `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: the
+  orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
+  `unitInterval.symmHomeomorph`.
 * `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
   `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`,
-  `TauCeti.eq_of_val_eq_of_eq_on_Ioc`, and `TauCeti.eq_of_val_eq_of_eq_on_Ioo`: open embeddings,
-  omitted-endpoint characterizations, and extensionality for the canonical `Set.inclusion` maps
-  `Ioo a b ↪ Ioc a b ↪ Icc a b` in an order topology.
+  `TauCeti.eq_of_eq_at_left_endpoint_of_eq_on_Ioc`, and
+  `TauCeti.eq_of_eq_at_right_endpoint_of_eq_on_Ioo`: open embeddings (when `(a, ∞)` or `(-∞, b)`
+  is open), omitted-endpoint characterizations, and extensionality for the canonical `Set.inclusion`
+  maps `Ioo a b ↪ Ioc a b ↪ Icc a b`.
 
 ## Main declarations
 
@@ -36,12 +42,16 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
   coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
 * `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`: endpoint `1` of `(0, 1]` and its image in
   `unitInterval`.
+* `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
+  `TauCeti.iooSymmHomeomorph_symm`, `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`:
+  orientation-reversing homeomorphism `t ↦ 1 - t` on `Set.Ioo (0 : ℝ) 1` and its compatibility
+  with `unitInterval.symm`.
 * `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
   `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`,
-  `TauCeti.eq_of_val_eq_of_eq_on_Ioc`, `TauCeti.eq_of_val_eq_of_eq_on_Ioo`: open embeddings,
-  omitted-endpoint characterizations, and extensionality for
-  `Set.inclusion Ioc_subset_Icc_self` and `Set.inclusion Ioo_subset_Ioc_self` on arbitrary
-  intervals.
+  `TauCeti.eq_of_eq_at_left_endpoint_of_eq_on_Ioc`,
+  `TauCeti.eq_of_eq_at_right_endpoint_of_eq_on_Ioo`: open embeddings, omitted-endpoint
+  characterizations, and extensionality for `Set.inclusion Ioc_subset_Icc_self` and
+  `Set.inclusion Ioo_subset_Ioc_self`.
 -/
 
 public section
@@ -95,6 +105,35 @@ theorem coe_iocOne : (iocOne : ℝ) = 1 := (rfl)
 theorem inclusion_Ioc_Icc_iocOne : Set.inclusion Ioc_subset_Icc_self iocOne = (1 : I) :=
   Subtype.ext (by simp)
 
+/-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
+noncomputable def iooSymmHomeomorph : Ioo (0 : ℝ) 1 ≃ₜ Ioo (0 : ℝ) 1 :=
+  (affineHomeomorph (-1 : ℝ) 1 (by norm_num)).subtype fun x => by
+    simp only [affineHomeomorph_apply, neg_one_mul, mem_Ioo]
+    constructor <;> intro ⟨h0, h1⟩ <;> exact ⟨by linarith, by linarith⟩
+
+/-- The real value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
+@[simp]
+theorem coe_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
+    (iooSymmHomeomorph x : ℝ) = 1 - (x : ℝ) := by
+  simp [iooSymmHomeomorph, affineHomeomorph_apply]
+  ring
+
+/-- `iooSymmHomeomorph` is its own inverse. -/
+@[simp]
+theorem iooSymmHomeomorph_symm : iooSymmHomeomorph.symm = iooSymmHomeomorph := by
+  ext x
+  simp [iooSymmHomeomorph, affineHomeomorph_apply]
+  ring
+
+/-- `iooSymmHomeomorph` agrees with `unitInterval.symm` (`σ`) under the canonical inclusion
+`(0, 1) ↪ [0, 1]`. -/
+@[simp]
+theorem inclusion_Ioo_Icc_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
+    Set.inclusion Ioo_subset_Icc_self (iooSymmHomeomorph x) =
+      σ (Set.inclusion Ioo_subset_Icc_self x) := by
+  ext
+  simp [unitInterval.coe_symm_eq]
+
 /-- The canonical inclusion `Ioc a b → Icc a b` omits only points with underlying value `a`. -/
 theorem notMem_range_inclusion_Ioc_Icc_iff {α : Type*} [PartialOrder α] {a b : α} (t : Icc a b) :
     t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) ↔ (t : α) = a := by
@@ -109,38 +148,38 @@ theorem notMem_range_inclusion_Ioo_Ioc_iff {α : Type*} [PartialOrder α] {a b :
   exact ⟨fun h => eq_of_le_of_not_lt t.property.2 h,
     fun h => by rw [h]; exact lt_irrefl b⟩
 
-/-- The canonical inclusion `Ioc a b → Icc a b` is an open embedding in an order topology. -/
+/-- The canonical inclusion `Ioc a b → Icc a b` is an open embedding whenever `Set.Ioi a` is
+open. -/
 theorem isOpenEmbedding_inclusion_Ioc_Icc {α : Type*} [TopologicalSpace α] [Preorder α]
-    [OrderTopology α] {a b : α} :
+    {a b : α} (ha : IsOpen (Ioi a)) :
     IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) :=
   Topology.IsOpenEmbedding.inclusion Ioc_subset_Icc_self <| by
-    convert (isOpen_Ioi' a).preimage continuous_subtypeVal using 1
+    convert ha.preimage continuous_subtypeVal using 1
     ext x
     exact and_iff_left x.property.2
 
-/-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding in an order topology. -/
+/-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding whenever `Set.Iio b` is
+open. -/
 theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Preorder α]
-    [OrderTopology α] {a b : α} :
+    {a b : α} (hb : IsOpen (Iio b)) :
     IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo a b ⊆ Ioc a b)) :=
   Topology.IsOpenEmbedding.inclusion Ioo_subset_Ioc_self <| by
-    convert (isOpen_Iio' b).preimage continuous_subtypeVal using 1
+    convert hb.preimage continuous_subtypeVal using 1
     ext x
     exact and_iff_right x.property.1
 
-/-- Two functions on `Icc a b` agreeing where the underlying value is `a` and on `Ioc a b` are
-equal. -/
-theorem eq_of_val_eq_of_eq_on_Ioc {α β : Type*} [PartialOrder α] {a b : α} {g₁ g₂ : Icc a b → β}
-    (ha : ∀ t : Icc a b, (t : α) = a → g₁ t = g₂ t)
+/-- Two functions on `Icc a b` agreeing at the left endpoint `a` and on `Ioc a b` are equal. -/
+theorem eq_of_eq_at_left_endpoint_of_eq_on_Ioc {α β : Type*} [PartialOrder α] {a b : α}
+    {g₁ g₂ : Icc a b → β} (ha : ∀ t : Icc a b, (t : α) = a → g₁ t = g₂ t)
     (h : ∀ x : Ioc a b,
       g₁ (Set.inclusion Ioc_subset_Icc_self x) = g₂ (Set.inclusion Ioc_subset_Icc_self x)) :
     g₁ = g₂ :=
   Function.eq_of_comp_eq_of_eqOn_compl (Set.inclusion Ioc_subset_Icc_self) (funext h)
     fun t ht => ha t ((notMem_range_inclusion_Ioc_Icc_iff t).mp ht)
 
-/-- Two functions on `Ioc a b` agreeing where the underlying value is `b` and on `Ioo a b` are
-equal. -/
-theorem eq_of_val_eq_of_eq_on_Ioo {α β : Type*} [PartialOrder α] {a b : α} {g₁ g₂ : Ioc a b → β}
-    (hb : ∀ t : Ioc a b, (t : α) = b → g₁ t = g₂ t)
+/-- Two functions on `Ioc a b` agreeing at the right endpoint `b` and on `Ioo a b` are equal. -/
+theorem eq_of_eq_at_right_endpoint_of_eq_on_Ioo {α β : Type*} [PartialOrder α] {a b : α}
+    {g₁ g₂ : Ioc a b → β} (hb : ∀ t : Ioc a b, (t : α) = b → g₁ t = g₂ t)
     (h : ∀ x : Ioo a b,
       g₁ (Set.inclusion Ioo_subset_Ioc_self x) = g₂ (Set.inclusion Ioo_subset_Ioc_self x)) :
     g₁ = g₂ :=
