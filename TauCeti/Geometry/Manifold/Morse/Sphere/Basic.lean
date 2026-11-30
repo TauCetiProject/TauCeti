@@ -621,8 +621,7 @@ def boolEquivCriticalPointsSphereHeight (v : sphere (0 : E) 1) :
   Equiv.ofBijective (fun b ↦ if b then ⟨v, by simp⟩ else ⟨-v, by simp⟩) <| by
     have hv : v ≠ -v := ne_neg_of_mem_unit_sphere ℝ v
     refine ⟨fun b c hbc ↦ ?_, fun x ↦ ?_⟩
-    · cases b <;> cases c <;> simp only [Bool.false_eq_true, ↓reduceIte, Subtype.mk.injEq] at hbc
-        <;> first | rfl | exact absurd hbc hv | exact absurd hbc.symm hv
+    · cases b <;> cases c <;> simp_all [Subtype.ext_iff, hv.symm]
     · rcases mem_criticalPoints_sphereHeight_iff.1 x.property with h | h
       · exact ⟨true, Subtype.ext h.symm⟩
       · exact ⟨false, Subtype.ext h.symm⟩

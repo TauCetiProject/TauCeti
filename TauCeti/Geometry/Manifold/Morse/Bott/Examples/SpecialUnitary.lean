@@ -52,6 +52,8 @@ Serre filtration of the same bundle (`TauCeti.bettiNumber_specialUnitaryGroup_th
 * `TauCeti.criticalPoints_specialUnitaryHeight`: its critical set is `π⁻¹{v, -v}`.
 * `TauCeti.isMorseBottFamily_specialUnitaryHeight`: it is a Morse–Bott function, with the fibres of
   `π` over the poles `±v` as its critical submanifolds.
+* `TauCeti.manifoldMorseIndex_specialUnitaryHeight`: along the fibres over `±v` its Morse index at
+  `A` is that of the height function at `A e₀`.
 * `TauCeti.manifoldMorseIndex_specialUnitaryHeight_of_eq_self`,
   `TauCeti.manifoldMorseIndex_specialUnitaryHeight_of_eq_neg`: its Morse index is `2n + 1` along
   the fibre over `v` and `0` along the fibre over `-v`.
@@ -131,13 +133,6 @@ theorem criticalPoints_specialUnitaryHeight :
       ((isMorse_sphereHeight v).contMDiff.mdifferentiableAt (by simp)), criticalPoints_sphereHeight]
   rfl
 
-/-- Every fibre of `A ↦ A e₀` is connected, being a translate of `SU(n)`. -/
-private theorem isConnected_setOf_specialUnitarySphereMap_eq
-    (p : sphere (0 : EuclideanSpace ℂ (Fin (1 + n))) 1) :
-    IsConnected {A | specialUnitarySphereMap n A = p} := by
-  obtain ⟨A, rfl⟩ := surjective_specialUnitarySphereMap (𝕜 := ℂ) p
-  exact (isPathConnected_specialUnitarySphereMap_preimage_singleton A).isConnected
-
 /-- **The pullback height function is Morse–Bott.** The fibres of `A ↦ A e₀` over the two critical
 points `±v` of the height function, with their regular-fibre atlases
 `TauCeti.specialUnitarySphereMapFiberChartedSpace`, exhibit `TauCeti.specialUnitaryHeight v` as a
@@ -150,7 +145,19 @@ theorem isMorseBottFamily_specialUnitaryHeight :
         (isRegularValue_specialUnitarySphereMap p.val)))
       (specialUnitaryHeight v) :=
   (isMorse_sphereHeight v).isMorseBottFamily_comp contMDiff_specialUnitarySphereMap
-    isRegularPoint_specialUnitarySphereMap fun p _ ↦ isConnected_setOf_specialUnitarySphereMap_eq p
+    isRegularPoint_specialUnitarySphereMap fun p _ ↦
+      (isPathConnected_specialUnitarySphereMap_preimage_singleton' p).isConnected
+
+/-- **The index along a critical fibre.** At every `A ∈ SU(1 + n)` with `A e₀ = ±v`, the Morse
+index of the pullback height function is the Morse index of the height function of the sphere at
+`A e₀`. -/
+theorem manifoldMorseIndex_specialUnitaryHeight {A : specialUnitaryGroup (Fin (1 + n)) ℂ}
+    (hA : specialUnitarySphereMap n A ∈ ({v, -v} : Set _)) :
+    manifoldMorseIndex (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (specialUnitaryHeight v) A =
+      manifoldMorseIndex (𝓡 (2 * n + 1)) (sphereHeight v) (specialUnitarySphereMap n A) :=
+  (isRegularPoint_specialUnitarySphereMap A).manifoldMorseIndex_comp
+    ((isMorse_sphereHeight v).contMDiff.of_le (by simp) _)
+    (contMDiff_specialUnitarySphereMap.of_le (by simp) _) (by rwa [criticalPoints_sphereHeight])
 
 /-- **The fibre over `v` has index `2n + 1`.** At every `A ∈ SU(1 + n)` with `A e₀ = v`, the Morse
 index of the pullback height function is `2n + 1`: the fibre over `v` is its maximum. -/
@@ -158,9 +165,7 @@ theorem manifoldMorseIndex_specialUnitaryHeight_of_eq_self
     {A : specialUnitaryGroup (Fin (1 + n)) ℂ} (hA : specialUnitarySphereMap n A = v) :
     manifoldMorseIndex (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (specialUnitaryHeight v) A =
       2 * n + 1 := by
-  rw [specialUnitaryHeight_def, (isRegularPoint_specialUnitarySphereMap A).manifoldMorseIndex_comp
-    ((isMorse_sphereHeight v).contMDiff.of_le (by simp) _)
-    (contMDiff_specialUnitarySphereMap.of_le (by simp) _) (by simp [hA]), hA,
+  rw [manifoldMorseIndex_specialUnitaryHeight v (by simp [hA]), hA,
     manifoldMorseIndex_sphereHeight_self]
 
 /-- **The fibre over `-v` has index `0`.** At every `A ∈ SU(1 + n)` with `A e₀ = -v`, the Morse
@@ -169,9 +174,7 @@ theorem manifoldMorseIndex_specialUnitaryHeight_of_eq_neg
     {A : specialUnitaryGroup (Fin (1 + n)) ℂ} (hA : specialUnitarySphereMap n A = -v) :
     manifoldMorseIndex (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (specialUnitaryHeight v) A =
       0 := by
-  rw [specialUnitaryHeight_def, (isRegularPoint_specialUnitarySphereMap A).manifoldMorseIndex_comp
-    ((isMorse_sphereHeight v).contMDiff.of_le (by simp) _)
-    (contMDiff_specialUnitarySphereMap.of_le (by simp) _) (by simp [hA]), hA,
+  rw [manifoldMorseIndex_specialUnitaryHeight v (by simp [hA]), hA,
     manifoldMorseIndex_sphereHeight_neg]
 
 /-- **The indices of the two critical fibres.** As a piece of the Morse–Bott family
@@ -182,7 +185,8 @@ theorem index_isMorseBottFamily_specialUnitaryHeight
     (isMorseBottFamily_specialUnitaryHeight v).index a = if a.val = v then 2 * n + 1 else 0 := by
   refine ((isMorse_sphereHeight v).index_isMorseBottFamily_comp contMDiff_specialUnitarySphereMap
     isRegularPoint_specialUnitarySphereMap
-    (fun p _ ↦ isConnected_setOf_specialUnitarySphereMap_eq p) a).trans ?_
+    (fun p _ ↦ (isPathConnected_specialUnitarySphereMap_preimage_singleton' p).isConnected)
+    a).trans ?_
   split_ifs with hv
   · rw [hv, manifoldMorseIndex_sphereHeight_self]
   · rw [(mem_criticalPoints_sphereHeight_iff.1 a.property).resolve_left hv,
