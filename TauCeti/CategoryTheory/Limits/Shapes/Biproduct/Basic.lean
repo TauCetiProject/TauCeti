@@ -609,12 +609,11 @@ theorem Bicone.IsBilimit.isZero_pt_iff {J : Type w} {f : J → C} {b : Bicone f}
 theorem preservesBiproductsOfShape_of_finite {C : Type u} {D : Type u'} [Category.{v} C]
     [Category.{w'} D] [Preadditive C] [Preadditive D] (J : Type w) [Finite J] (F : C ⥤ D)
     [F.Additive] : PreservesBiproductsOfShape J F :=
-  let ⟨_⟩ := nonempty_fintype J
-  ⟨⟨fun {b} hb ↦ ⟨isBilimitOfTotal (F.mapBicone b) <| by
-    have h := congrArg (fun g : b.pt ⟶ b.pt ↦ F.map g) (IsBilimit.total hb)
-    simp only [F.map_sum, F.map_comp, F.map_id] at h
-    simp only [Functor.mapBicone_π, Functor.mapBicone_ι]
-    exact h⟩⟩⟩
+  letI := Fintype.ofFinite J
+  ⟨⟨fun {b} hb ↦ ⟨((F.mapBicone b).whiskerIsBilimitIff (Fintype.equivFin J).symm).toFun <| by
+    rw [← Functor.mapBicone_whisker]
+    exact isBilimitOfPreserves F
+      ((b.whiskerIsBilimitIff (Fintype.equivFin J).symm).invFun hb)⟩⟩⟩
 
 end CategoryTheory.Limits
 

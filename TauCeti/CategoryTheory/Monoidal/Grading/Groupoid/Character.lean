@@ -135,12 +135,9 @@ theorem algebraMap_monoidalAutGroupoidCharacterOfSurjective_degree
         (Units.val ((monoidalAutGroupoidCharacterOfSurjective k hscalar a).map
           (universalGradingGroupoid.degree S))) =
       End.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app S.repr) := by
-  apply End.ext
-  rw [End.algebraMap_asHom]
-  simpa only [SimpleClasses.classOf_repr, monoidalAutGroupoidCharacterOfSurjective,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    universalGradingGroupoid.singleObjFunctorMulEquiv_symm_map_degree] using
-    monoidalAutCharacterOfSurjective_degree_smul_id k hscalar a S.repr
+  rw [monoidalAutGroupoidCharacterOfSurjective_eq]
+  simpa only [universalGradingGroupoid.singleObjFunctorMulEquiv_symm_map_degree] using
+    algebraMap_monoidalAutCharacterOfSurjective_degree k hscalar a S
 
 /-- Evaluating `monoidalAutGroupoidCharacterOfSurjective` on `degreeOf X` for a simple object `X`
 recovers the component of the monoidal automorphism at `X`. -/

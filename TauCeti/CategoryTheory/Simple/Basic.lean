@@ -75,7 +75,7 @@ theorem exists_isIso_bicone_ι_comp_of_simple {X : C} [Simple X] {ι : Type*} {a
     exact Simple.not_isZero X <| (IsZero.iff_id_eq_zero X).2 <| by
       simpa [hu0] using u.hom_inv_id.symm
   have : IsSplitMono (b.ι i ≫ u.inv) :=
-    .mk' ⟨u.hom ≫ b.π i, by simp only [Category.assoc, Iso.inv_hom_id_assoc, bicone_ι_π_self]⟩
+    ((b.retract i).trans (Retract.ofIso u.symm)).instIsSplitMonoI
   exact ⟨i, isIso_of_mono_of_ne_zero hi⟩
 
 /-- If the point of a bilimit bicone is simple, then some summand is isomorphic to it. -/

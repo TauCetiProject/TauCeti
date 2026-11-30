@@ -171,14 +171,6 @@ theorem ι_comp_π_self (I : UnitSimpleClasses C) : ι I ≫ π I = 𝟙 I.repr 
 theorem ι_comp_π_ne {I J : UnitSimpleClasses C} (h : I ≠ J) : ι I ≫ π J = 0 := by
   dsimp only [ι, π]
   simp only [Category.assoc, Iso.inv_hom_id_assoc, biproduct.ι_π_ne _ h]
-instance (I : UnitSimpleClasses C) : IsSplitMono (ι I) := .mk' ⟨π I, ι_comp_π_self I⟩
-instance (I : UnitSimpleClasses C) : IsSplitEpi (π I) := .mk' ⟨ι I, ι_comp_π_self I⟩
-
-theorem ι_ne_zero (I : UnitSimpleClasses C) : ι I ≠ 0 :=
-  mt (IsZero.iff_isSplitMono_eq_zero (ι I)).mpr (Simple.not_isZero _)
-theorem π_ne_zero (I : UnitSimpleClasses C) : π I ≠ 0 :=
-  mt (IsZero.iff_isSplitEpi_eq_zero (π I)).mpr (Simple.not_isZero _)
-
 /-- Biproduct decomposition of the tensor unit `𝟙_ C` indexed by `UnitSimpleClasses C`. -/
 @[expose] def tensorUnitBicone : Bicone (fun I : UnitSimpleClasses C ↦ I.repr) where
   pt := 𝟙_ C; π := π; ι := ι
@@ -191,6 +183,16 @@ theorem π_ne_zero (I : UnitSimpleClasses C) : π I ≠ 0 :=
 /-- The inclusion leg of `tensorUnitBicone` at `I` is `ι I`. -/
 @[simp] theorem tensorUnitBicone_ι (I : UnitSimpleClasses C) :
     (tensorUnitBicone (C := C)).ι I = ι I := (rfl)
+
+instance (I : UnitSimpleClasses C) : IsSplitMono (ι I) :=
+  ((tensorUnitBicone (C := C)).retract I).instIsSplitMonoI
+instance (I : UnitSimpleClasses C) : IsSplitEpi (π I) :=
+  ((tensorUnitBicone (C := C)).retract I).instIsSplitEpiR
+
+theorem ι_ne_zero (I : UnitSimpleClasses C) : ι I ≠ 0 :=
+  mt (IsZero.iff_isSplitMono_eq_zero (ι I)).mpr (Simple.not_isZero _)
+theorem π_ne_zero (I : UnitSimpleClasses C) : π I ≠ 0 :=
+  mt (IsZero.iff_isSplitEpi_eq_zero (π I)).mpr (Simple.not_isZero _)
 
 /-- Resolution of the identity of `𝟙_ C` as the sum of the unit-summand projections followed by
 the inclusions. -/
@@ -240,13 +242,13 @@ end
 
 /-- Every simple unit summand is tensor-idempotent: `I.repr ⊗ I.repr ≅ I.repr`. -/
 def tensorSelfIso (I : UnitSimpleClasses C) : I.repr ⊗ I.repr ≅ I.repr :=
-  Retract.tensorSelfIso ⟨ι I, π I, ι_comp_π_self I⟩
+  Retract.tensorSelfIso ((tensorUnitBicone (C := C)).retract I)
 @[reassoc] theorem tensorSelfIso_hom (I : UnitSimpleClasses C) :
     (tensorSelfIso I).hom = ι I ▷ I.repr ≫ (λ_ I.repr).hom :=
-  Retract.tensorSelfIso_hom ⟨ι I, π I, ι_comp_π_self I⟩
+  Retract.tensorSelfIso_hom ((tensorUnitBicone (C := C)).retract I)
 @[reassoc] theorem tensorSelfIso_inv (I : UnitSimpleClasses C) :
     (tensorSelfIso I).inv = (λ_ I.repr).inv ≫ π I ▷ I.repr :=
-  Retract.tensorSelfIso_inv ⟨ι I, π I, ι_comp_π_self I⟩
+  Retract.tensorSelfIso_inv ((tensorUnitBicone (C := C)).retract I)
 
 /-- The inverse of `tensorSelfIso I` is nonzero. -/
 theorem tensorSelfIso_inv_ne_zero (I : UnitSimpleClasses C) : (tensorSelfIso I).inv ≠ 0 :=
@@ -259,8 +261,8 @@ end Biproduct
 /-- Distinct simple summands of `𝟙_ C` have zero tensor product. -/
 theorem UnitSimpleClasses.isZero_tensorObj_of_ne {I J : UnitSimpleClasses C} (h : I ≠ J) :
     IsZero (I.repr ⊗ J.repr) :=
-  Retract.isZero_tensorObj ⟨ι I, π I, ι_comp_π_self I⟩ ⟨ι J, π J, ι_comp_π_self J⟩
-    (ι_comp_π_ne h)
+  Retract.isZero_tensorObj ((tensorUnitBicone (C := C)).retract I)
+    ((tensorUnitBicone (C := C)).retract J) (ι_comp_π_ne h)
 
 /-- A morphism out of `𝟙_ C` is nonzero if and only if its precomposition with some canonical
 unit-summand inclusion `ι I` is nonzero. -/

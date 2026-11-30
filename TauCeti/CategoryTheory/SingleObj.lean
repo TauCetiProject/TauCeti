@@ -217,15 +217,8 @@ instance functorInv : Inv (C ⥤ SingleObj G) where
 /-- Pointwise division of functors into `SingleObj G` for a commutative group `G`. -/
 instance functorDiv : Div (C ⥤ SingleObj G) where
   div F H := F * H⁻¹
-/-- Pointwise division of functors into `SingleObj G` is multiplication by the pointwise
-inverse. -/
-theorem functor_div_eq_mul_inv (F H : C ⥤ SingleObj G) : F / H = F * H⁻¹ := (rfl)
 @[simp] theorem functor_div_obj (F H : C ⥤ SingleObj G) (X : C) :
     (F / H).obj X = SingleObj.star G := (rfl)
-@[simp] theorem functor_div_map (F H : C ⥤ SingleObj G) {X Y : C} (f : X ⟶ Y) :
-    (F / H).map f = (F.map f : G) / (H.map f : G) := by
-  rw [functor_div_eq_mul_inv]
-  simp only [functor_mul_map, functor_inv_map, div_eq_mul_inv]
 
 /-- Pointwise integer powers of functors into `SingleObj G` for a commutative group `G`. -/
 instance functorIntPow : Pow (C ⥤ SingleObj G) ℤ where
@@ -242,10 +235,14 @@ instance functorCommGroup : CommGroup (C ⥤ SingleObj G) where
     simp only [functor_zpow_map, functor_mul_map, zpow_natCast, Nat.succ_eq_add_one, pow_succ]
   zpow_neg' _ _ := functor_ext fun _ ↦ by
     simp only [functor_zpow_map, functor_inv_map, DivInvMonoid.zpow_neg']
-  div_eq_mul_inv _ _ := functor_ext fun _ ↦ by
-    simp only [functor_div_map, functor_mul_map, functor_inv_map, div_eq_mul_inv]
+  div_eq_mul_inv _ _ := rfl
   inv_mul_cancel _ := functor_ext fun _ ↦ by
     simp only [functor_mul_map, functor_inv_map, inv_mul_cancel, functor_one_map]
+
+@[simp] theorem functor_div_map (F H : C ⥤ SingleObj G) {X Y : C} (f : X ⟶ Y) :
+    (F / H).map f = (F.map f : G) / (H.map f : G) := by
+  rw [div_eq_mul_inv]
+  simp only [functor_mul_map, functor_inv_map, div_eq_mul_inv]
 
 end CommGroup
 
