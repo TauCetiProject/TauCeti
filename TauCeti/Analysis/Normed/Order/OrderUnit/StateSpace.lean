@@ -309,8 +309,7 @@ theorem exists_state_extension_linearIsometry {F : Type*} [SeminormedAddCommGrou
     (hf : IsOrderUnitNorm f) (i : E →ₗᵢ[ℝ] F) (hunit : i e = f) {ψ : WeakDual ℝ E}
     (hψ : ψ ∈ OrderUnit.stateSpace e) :
     ∃ φ ∈ OrderUnit.stateSpace f, ∀ a : E, φ (i a) = ψ a := by
-  obtain ⟨g, hg_comp, hg_norm⟩ :=
-    i.exists_extension_norm_eq_of_separation (fun _ => he.eq_zero_of_norm_eq_zero) (toStrongDual ψ)
+  obtain ⟨g, hg_comp, hg_norm⟩ := i.exists_extension_norm_eq (toStrongDual ψ)
   have hg_apply : ∀ a : E, g (i a) = ψ a := fun a => DFunLike.congr_fun hg_comp a
   have hg_one : g f = 1 := by rw [← hunit, hg_apply, hψ.2]
   have hg_norm_one : ‖g‖ = 1 := hg_norm.trans (he.norm_toStrongDual_of_mem_stateSpace hψ)
