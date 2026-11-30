@@ -18,8 +18,9 @@ A projective point represented by a tuple can be normalized at any nonzero coord
 The resulting representative has that coordinate equal to `1`, and its other coordinates
 are the corresponding left ratios `(x i)⁻¹ * x j`, that is the ratios `x j / x i` over a field
 (`Projectivization.exists_rep_apply_eq_one_of_ne_zero`). These ratios do not depend on the
-representative (`Projectivization.inv_rep_mul_rep_mk`, and `Projectivization.rep_div_rep_mk` over
-a field). This gives affine coordinates without a finiteness assumption on the index type.
+representative (`TauCeti.projectivization_inv_rep_mul_rep_mk`, and
+`Projectivization.rep_div_rep_mk` over a field). This gives affine coordinates without a
+finiteness assumption on the index type.
 
 Two nonzero vectors give the same point exactly when the first lies on the line spanned by the
 second (`Projectivization.mk_eq_mk_iff_mem_span`), and equal nonzero vectors give the same point
@@ -31,7 +32,7 @@ not vanish (`Projectivization.linearProjection_mk`).
 
 The projectivization of a vector space has at most one point exactly when the space has dimension
 at most one, as for `Projectivization K (Fin 1 → K)`
-(`Projectivization.subsingleton_iff_rank_le_one`), and two nonzero vectors of a subspace of
+(`TauCeti.projectivization_subsingleton_iff_rank_le_one`), and two nonzero vectors of a subspace of
 dimension at most one give the same point (`Projectivization.mk_eq_mk_of_mem_of_rank_le_one`).
 So a nonzero singular `2 × 2` matrix has rank one: it kills exactly the vectors of one line and
 sends every other vector into a single line
@@ -87,7 +88,8 @@ variable {K} in
 /-- The projectivization of a vector space has at most one point exactly when the space has
 dimension at most one: all nonzero vectors of a line span the same line, and if all nonzero vectors
 span the same line, then any one of them spans the space. -/
-theorem subsingleton_iff_rank_le_one :
+@[simp]
+theorem _root_.TauCeti.projectivization_subsingleton_iff_rank_le_one :
     Subsingleton (Projectivization K V) ↔ Module.rank K V ≤ 1 := by
   refine ⟨fun _ ↦ rank_le_one_iff.2 ?_, fun h ↦ ?_⟩
   · rcases subsingleton_or_nontrivial V with hV | hV
@@ -100,7 +102,7 @@ theorem subsingleton_iff_rank_le_one :
   obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 h
   have htop : ∀ p : Projectivization K V, p.submodule = ⊤ := fun p ↦ by
     obtain ⟨a, ha⟩ := hv₀ p.rep
-    have ha0 : a ≠ 0 := by rintro rfl; exact p.rep_ne_zero (by rw [← ha, zero_smul])
+    have ha0 : a ≠ 0 := left_ne_zero_of_smul (ha ▸ p.rep_ne_zero : a • v₀ ≠ 0)
     rw [submodule_eq, ← ha, Submodule.span_singleton_smul_eq (IsUnit.mk0 a ha0),
       (Submodule.span_singleton_eq_top_iff K v₀).2 hv₀]
   exact ⟨fun x y ↦ submodule_injective ((htop x).trans (htop y).symm)⟩
@@ -109,7 +111,7 @@ variable {K} in
 /-- Two nonzero vectors of a subspace of dimension at most one give the same projective point. -/
 theorem mk_eq_mk_of_mem_of_rank_le_one {S : Submodule K V} (hS : Module.rank K S ≤ 1) {v w : V}
     (hv : v ∈ S) (hw : w ∈ S) (hv0 : v ≠ 0) (hw0 : w ≠ 0) : mk K v hv0 = mk K w hw0 := by
-  have := subsingleton_iff_rank_le_one.2 hS
+  have := TauCeti.projectivization_subsingleton_iff_rank_le_one.2 hS
   have h := Subsingleton.elim (mk K (⟨v, hv⟩ : S) (by simpa using hv0))
     (mk K (⟨w, hw⟩ : S) (by simpa using hw0))
   simpa [map_mk] using congrArg (map S.subtype S.injective_subtype) h
@@ -219,7 +221,7 @@ lemma exists_rep_apply_eq_one (x : Projectivization K (ι → K)) :
 the chosen representative of `[v]` it is the left ratio of the same coordinates of `v`, including
 the value `0` when `v i` vanishes. Over a field this is the ratio `v j / v i`. -/
 @[simp]
-theorem inv_rep_mul_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
+theorem _root_.TauCeti.projectivization_inv_rep_mul_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
     ((mk K v hv).rep i)⁻¹ * (mk K v hv).rep j = (v i)⁻¹ * v j := by
   obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv
   simp [← ha, Units.smul_def, mul_inv_rev, mul_assoc]
@@ -231,11 +233,11 @@ variable {K : Type*} [Field K] {ι : Type*}
 /-- Over a field, the ratio `v j / v i` of two coordinates does not depend on the representative:
 for the chosen representative of `[v]` it is the ratio of the same coordinates of `v`, including
 the value `0` when `v i` vanishes. Over a division ring only the left ratio is invariant
-(`Projectivization.inv_rep_mul_rep_mk`). -/
+(`TauCeti.projectivization_inv_rep_mul_rep_mk`). -/
 @[simp]
 theorem rep_div_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
     (mk K v hv).rep j / (mk K v hv).rep i = v j / v i := by
-  simp only [div_eq_inv_mul, inv_rep_mul_rep_mk]
+  simp only [div_eq_inv_mul, TauCeti.projectivization_inv_rep_mul_rep_mk]
 
 /-- Two nonzero coordinate vectors over a field span the same line if and only if all their
 `2 × 2` homogeneous minors vanish. -/

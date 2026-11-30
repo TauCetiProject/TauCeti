@@ -341,12 +341,12 @@ single point. In particular `ℂℙⁿ` and `ℝℙⁿ` are connected for every 
 `n = 0`. -/
 instance instPathConnectedSpace [Nontrivial V] : PathConnectedSpace (ℙ 𝕜 V) := by
   let _ : NormedSpace ℝ V := .restrictScalars ℝ 𝕜 V
+  have _ := IsScalarTower.restrictScalars ℝ 𝕜 V
   by_cases h : 1 < Module.rank ℝ V
   · exact pathConnectedSpace_of_one_lt_rank h
-  -- A real spanning vector of `V` also spans it over `𝕜`.
-  obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 (not_lt.1 h)
-  have := (subsingleton_iff_rank_le_one (K := 𝕜)).2 (rank_le_one_iff.2
-    ⟨v₀, fun v ↦ (hv₀ v).imp' (algebraMap ℝ 𝕜) fun r hr ↦ by rw [algebraMap_smul, hr]⟩)
+  -- The rank of `V` over `𝕜` is at most its real rank.
+  have := TauCeti.projectivization_subsingleton_iff_rank_le_one.2
+    ((Module.rank_top_le_rank_of_isScalarTower ℝ 𝕜 V).trans (not_lt.1 h))
   exact ⟨inferInstance, fun x y ↦ Subsingleton.elim x y ▸ Joined.refl x⟩
 
 end Connected
