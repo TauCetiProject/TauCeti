@@ -60,7 +60,9 @@ linear equivalence (`Bundle.Trivialization.coe_linearEquivAt_symm`), hence injec
 (`Bundle.Trivialization.symmₗ_injective`). For two linear
 trivializations whose base sets contain `b`, the fibre equivalence `E_b ≃ F` of the second is that
 of the first followed by the coordinate change from the first to the second
-(`Bundle.Trivialization.continuousLinearEquivAt_trans_coordChangeL`). Linear coordinate changes
+(`Bundle.Trivialization.continuousLinearEquivAt_trans_coordChangeL`). Over the base set, the
+continuous fibre equivalence forgets to the linear one
+(`Bundle.Trivialization.continuousLinearEquivAt_toLinearEquiv`). Linear coordinate changes
 satisfy the identity and cocycle laws over the relevant base sets
 (`Bundle.Trivialization.coordChangeL_same_apply`,
 `Bundle.Trivialization.coordChangeL_coordChangeL_apply`), equal the identity outside the overlap
@@ -303,6 +305,13 @@ theorem symmL_continuousLinearMapAt_eq_cast {x₀ x₁ : B} (h : x₀ = x₁)
     e.symmL 𝕜 x₁ (e.continuousLinearMapAt 𝕜 x₀ v) = cast (congrArg E h) v := by
   subst x₁
   exact e.symmL_continuousLinearMapAt he v
+
+/-- Over the base set, the continuous linear equivalence of a linear trivialization at a fibre,
+forgetting continuity, is its linear equivalence at that fibre. -/
+theorem continuousLinearEquivAt_toLinearEquiv {b : B} (hb : b ∈ e.baseSet) :
+    (e.continuousLinearEquivAt 𝕜 b hb).toLinearEquiv = e.linearEquivAt 𝕜 b hb :=
+  LinearEquiv.ext fun v ↦ (e.continuousLinearEquivAt_apply' ⟨b, v⟩ (e.mem_source.2 hb)).trans
+    (e.linearEquivAt_apply b hb v).symm
 
 variable {𝕜} in
 /-- **A vector in a frame.** Over the base set of a linear trivialization `e`, a vector `v` of the
