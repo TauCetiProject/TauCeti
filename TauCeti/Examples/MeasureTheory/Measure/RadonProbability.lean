@@ -12,8 +12,8 @@ public import TauCeti.MeasureTheory.Measure.RadonProbability
 
 On the two-point space `Bool` every Radon probability is `t δ_true + (1 - t) δ_false` for some
 `t ∈ [0, 1]`. Every Radon probability is invariant under the identity, while under the swap
-`not` exactly the uniform one is: `μ {true} = 1/2`. In both cases the invariant Radon
-probabilities form a compact set (`TauCeti.RadonProbability.isCompact_setOf_forall_map_smul_eq`).
+`not` exactly the uniform one is: `μ {true} = 1/2`. The Radon probabilities invariant under the
+swap form a compact set (`TauCeti.RadonProbability.isClosed_setOf_map_eq`).
 -/
 
 public section
@@ -55,7 +55,7 @@ example (μ : RadonProbability Bool) :
 
 /-- **Check.** Every Radon probability on two points is invariant under the identity. -/
 example (μ : RadonProbability Bool) : map (ContinuousMap.id Bool) μ = μ :=
-  ext_of_integral fun h ↦ by simp
+  map_id μ
 
 /-- The swap of the two points. -/
 def swap : C(Bool, Bool) :=
@@ -68,21 +68,19 @@ theorem map_swap_eq_iff (μ : RadonProbability Bool) :
   have hsum := real_true_add_real_false μ
   constructor
   · intro h
-    have := congrArg (fun ν : RadonProbability Bool ↦ ∫ b, indTrue b ∂ν.toMeasure) h
-    change ∫ b, indTrue b ∂(map swap μ).toMeasure = ∫ b, indTrue b ∂μ.toMeasure at this
+    have : ∫ b, indTrue b ∂(map swap μ).toMeasure = ∫ b, indTrue b ∂μ.toMeasure := by rw [h]
     rw [RadonProbability.integral_map, integral_bool, integral_bool] at this
     simp [indTrue, swap] at this
     linarith
   · intro h
-    refine ext_of_integral fun f ↦ ?_
+    refine ext_of_integral_eq_on_continuousMap fun f ↦ ?_
     rw [RadonProbability.integral_map, integral_bool, integral_bool]
     simp only [swap, ContinuousMap.coe_mk, Bool.not_true, Bool.not_false]
     have hf : μ.toMeasure.real {false} = 1 / 2 := by linarith
     rw [h, hf]
     ring
 
-/-- **Check.** The invariant Radon probabilities of the swap form a compact set, the single
-uniform probability. -/
+/-- **Check.** The invariant Radon probabilities of the swap form a compact set. -/
 example : IsCompact {μ : RadonProbability Bool | map swap μ = μ} :=
   (isClosed_setOf_map_eq swap).isCompact
 
