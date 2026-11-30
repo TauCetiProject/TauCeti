@@ -277,17 +277,22 @@ section LieEquiv
 
 variable {L' : Type w'} [LieRing L'] [LieAlgebra R L']
 
+/-- The symmetric-algebra equivalence induced by the linear equivalence underlying a Lie algebra
+equivalence `e` is the symmetric-algebra map of `e`. -/
+theorem _root_.LieEquiv.coe_mapEquiv_toLinearEquiv (e : L ≃ₗ⁅R⁆ L') :
+    ⇑(mapEquiv R e.toLinearEquiv) = map R e.toLinearMap :=
+  -- the linear map underlying `e.toLinearEquiv` unfolds to `e.toLinearMap`
+  funext (mapEquiv_apply R e.toLinearEquiv)
+
 /-- An element of `S(L)` is invariant exactly when its image under the symmetric-algebra map of a
 Lie algebra equivalence `L ≃ L'` is. -/
 @[simp]
 theorem _root_.LieEquiv.map_mem_lieInvariants_iff (e : L ≃ₗ⁅R⁆ L') {p : SymmetricAlgebra R L} :
     map R e.toLinearMap p ∈ lieInvariants R L' L' ↔ p ∈ lieInvariants R L L := by
-  -- the linear map underlying `e.toLinearEquiv` unfolds to `e.toLinearMap`
-  have hmap : ⇑(mapEquiv R e.toLinearEquiv) = map R e.toLinearMap :=
-    funext (mapEquiv_apply R e.toLinearEquiv)
   rw [mem_lieInvariants, mem_lieInvariants, e.surjective.forall]
   refine forall_congr' fun x ↦ ?_
-  rw [← e.toLieHom.map_apply_lieModuleDerivation, ← hmap, EmbeddingLike.map_eq_zero_iff]
+  rw [← e.toLieHom.map_apply_lieModuleDerivation, ← e.coe_mapEquiv_toLinearEquiv,
+    EmbeddingLike.map_eq_zero_iff]
 
 /-- **Transport of invariants**: the symmetric-algebra map of a Lie algebra equivalence `L ≃ L'`
 carries the adjoint invariants `S(L)^L` onto `S(L')^{L'}`. -/
@@ -296,8 +301,8 @@ theorem _root_.LieEquiv.map_lieInvariants (e : L ≃ₗ⁅R⁆ L') :
   ext q
   rw [Subalgebra.mem_map]
   refine ⟨fun ⟨p, hp, hpq⟩ ↦ hpq ▸ e.map_mem_lieInvariants_iff.mpr hp, fun hq ↦ ?_⟩
-  have hq' : map R e.toLinearMap ((mapEquiv R e.toLinearEquiv).symm q) = q :=
-    (mapEquiv_apply R e.toLinearEquiv _).symm.trans (AlgEquiv.apply_symm_apply _ q)
+  have hq' : map R e.toLinearMap ((mapEquiv R e.toLinearEquiv).symm q) = q := by
+    rw [← e.coe_mapEquiv_toLinearEquiv, AlgEquiv.apply_symm_apply]
   exact ⟨_, e.map_mem_lieInvariants_iff.mp (hq'.symm ▸ hq), hq'⟩
 
 variable (R) in
@@ -314,21 +319,18 @@ noncomputable def lieInvariantsCongr (e : L ≃ₗ⁅R⁆ L') :
 @[simp]
 theorem coe_lieInvariantsCongr_apply (e : L ≃ₗ⁅R⁆ L') (p : lieInvariants R L L) :
     (lieInvariantsCongr R e p : SymmetricAlgebra R L') = map R e.toLinearMap p := by
-  rw [lieInvariantsCongr, AlgEquiv.trans_apply]
-  -- `Subalgebra.equivOfEq` is the identity on underlying elements
-  change ((mapEquiv R e.toLinearEquiv).subalgebraMap _ p : SymmetricAlgebra R L') = _
-  rw [AlgEquiv.subalgebraMap_apply_coe]
-  -- the linear map underlying `e.toLinearEquiv` unfolds to `e.toLinearMap`
-  exact mapEquiv_apply R e.toLinearEquiv p
+  rw [lieInvariantsCongr, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, e.coe_mapEquiv_toLinearEquiv]
 
 /-- The inverse of `lieInvariantsCongr e` is the symmetric-algebra map of `e⁻¹`. -/
 @[simp]
 theorem coe_lieInvariantsCongr_symm_apply (e : L ≃ₗ⁅R⁆ L') (q : lieInvariants R L' L') :
     ((lieInvariantsCongr R e).symm q : SymmetricAlgebra R L) = map R e.symm.toLinearMap q := by
-  rw [lieInvariantsCongr, AlgEquiv.symm_trans_apply]
-  refine (AlgEquiv.subalgebraMap_symm_apply_coe _ _ _).trans ?_
-  rw [mapEquiv_symm]
-  exact mapEquiv_apply R e.symm.toLinearEquiv q
+  obtain ⟨p, rfl⟩ := (lieInvariantsCongr R e).surjective q
+  -- the composite of the symmetric-algebra maps of `e` and `e⁻¹` is the map of `e⁻¹ ∘ e = id`
+  rw [AlgEquiv.symm_apply_apply, coe_lieInvariantsCongr_apply, ← AlgHom.comp_apply, map_comp_map,
+    show e.symm.toLinearMap ∘ₗ e.toLinearMap = .id from LinearMap.ext e.symm_apply_apply, map_id,
+    AlgHom.id_apply]
 
 end LieEquiv
 
