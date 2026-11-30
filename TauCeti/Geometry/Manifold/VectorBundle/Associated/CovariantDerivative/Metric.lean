@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.BilinMap
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 
 /-!
@@ -25,8 +26,8 @@ on `V` (`TauCeti.AssociatedBundle.bilinMap`), and this file proves the Leibniz r
 for sections `σ`, `τ` differentiable at the base point
 (`TauCeti.AssociatedBundle.mvfderiv_bilinMap_eq`). For an isometric action of `G` on a
 finite-dimensional real or complex inner product space `F`, the inner product, viewed as a real
-bilinear map, is such a map, so `∇` is compatible with the invariant fibre metric of
-`TauCeti.AssociatedBundle`:
+bilinear map, is such a map (`TauCeti.AssociatedBundle.inner_eq_bilinMap`), so `∇` is compatible
+with the invariant fibre metric of `TauCeti.AssociatedBundle`:
 
 `d⟪σ, τ⟫ v = ⟪∇_v σ, τ⟫ + ⟪σ, ∇_v τ⟫`
 
@@ -46,8 +47,6 @@ infinitesimal action of the Lie algebra (`ContinuousLinearMap.apply_fundamentalL
 
 * `TauCeti.AssociatedBundle.mvfderiv_bilinMap_eq`: the induced covariant derivative satisfies the
   Leibniz rule for every invariant continuous bilinear map.
-* `TauCeti.AssociatedBundle.inner_eq_bilinMap`: the invariant fibre metric is the fibre map
-  induced by the inner product of `F`.
 * `TauCeti.AssociatedBundle.mvfderiv_inner_eq`: the induced covariant derivative is compatible
   with the real or Hermitian invariant fibre metric.
 * `TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`: for a real invariant fibre
@@ -143,20 +142,7 @@ section RCLike
 variable {𝕜 : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
   [DistribMulAction G F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F] [IsIsometricSMul G F]
-
-/-- **The invariant fibre metric is an induced fibre map.** For an isometric linear action of `G`
-on the real or complex inner product space `F`, the fibre inner product of `P ×_G F` is the fibre
-map (`TauCeti.AssociatedBundle.bilinMap`) induced by the inner product of `F`, viewed as a
-continuous `ℝ`-bilinear map. -/
-theorem inner_eq_bilinMap {b : B} (v w : AssociatedBundle G P F b) :
-    ⟪v, w⟫_𝕜 =
-      bilinMap G P (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := F)).toContinuousLinearMap b v w := by
-  obtain ⟨p, v, rfl⟩ := exists_mk v
-  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 w
-  rw [inner_mk, bilinMap_mk isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul,
-    IsBoundedBilinearMap.toContinuousLinearMap_apply]
-
-variable [FiniteDimensional ℝ F] [SMulCommClass G ℝ F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
+  [FiniteDimensional ℝ F] [SMulCommClass G ℝ F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
 
 /-- **Induced connections are metric.** For a connection form `A` and an isometric linear action
 of `G` on the real or complex inner product space `F`, the covariant derivative induced by `A` on
