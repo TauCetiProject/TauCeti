@@ -24,7 +24,8 @@ coefficients,
 (`TauCeti.AlexanderSpanier.angleCochain f`). Near every point the values of `f` stay in a short
 arc, where the representatives add up exactly, so its coboundary is locally zero. Its class is the
 **angle class** `[f] ∈ H¹(X; ℝ)` (`TauCeti.AlexanderSpanier.angleClass R f`), which plays the role
-of the pullback along `f` of the angle form `dθ / p` of the circle. It is natural in `X`
+of the pullback along `f` of the angle form `dθ` of the circle, with `θ` the coordinate on
+`ℝ / pℤ`. It is natural in `X`
 (`TauCeti.AlexanderSpanier.cohomologyMap_angleClass`) and additive in `f`
 (`TauCeti.AlexanderSpanier.angleClass_add`).
 
