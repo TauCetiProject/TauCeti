@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Center
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
 import TauCeti.Algebra.Group.AddChar.Equiv
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
@@ -21,14 +18,12 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 # Centre of a Chevalley group
 
 Using the Bruhat decomposition, the opposite-unipotent intersection theorems, and the longest
-Weyl-element action on the positive unipotent subgroup, we determine:
-
-* over any commutative ring, `U⁺(A) ∩ N(T(A)) ≤ C(T(A))`;
-* over every field `K` (including finite fields such as `𝔽₂`), the full centre of any
-  intermediate subgroup `D.elementarySubgroup K ≤ H ≤ D.extendedElementarySubgroup K`, and in
-  particular of `D.extendedElementarySubgroup K`, `D.elementarySubgroup K`, and
-  `(t.scChevalleyDatum ht).elementarySubgroup K`, together with the trivial-centre criterion when
-  the coordinate roots span `Fin t.rank → ℤ`.
+Weyl-element action on the positive unipotent subgroup, we determine over every field `K`
+(including finite fields such as `𝔽₂`) the full centre of any intermediate subgroup
+`D.elementarySubgroup K ≤ H ≤ D.extendedElementarySubgroup K`, and in particular of
+`D.extendedElementarySubgroup K`, `D.elementarySubgroup K`, and
+`(t.scChevalleyDatum ht).elementarySubgroup K`, together with the trivial-centre criterion when
+the coordinate roots span `Fin t.rank → ℤ`.
 
 ## Main definitions
 
@@ -38,8 +33,6 @@ Weyl-element action on the positive unipotent subgroup, we determine:
 * `ChevalleyDatum.centerExtendedElementarySubgroupEquiv`: over every field `K` and for every
   Chevalley datum `D`, the centre of `D.extendedElementarySubgroup K` is canonically
   isomorphic to `AddChar (Λ(D) / Q) Kˣ`.
-* `ChevalleyDatum.centerElementarySubgroupEquivOfLe`: specialization of `centerEquivOfLe` to
-  `D.elementarySubgroup K` when it contains the toral centralizer.
 * `DynkinType.scChevalleyDatumCenterElementarySubgroupEquiv`: for the simply connected datum
   over every field `K`, the extended and elementary subgroups coincide and the centre of
   `(t.scChevalleyDatum ht).elementarySubgroup K` is canonically isomorphic to
@@ -47,8 +40,6 @@ Weyl-element action on the positive unipotent subgroup, we determine:
 
 ## Main results
 
-* `ChevalleyDatum.positivePoints_inf_normalizer_range_torusPoints_le_centralizer`: over any
-  commutative ring, any positive point normalizing `T(A)` centralizes it.
 * `ChevalleyDatum.extendedElementarySubgroup_inf_centralizer_elementarySubgroup`: over every
   field `K`, every element of `D.extendedElementarySubgroup K` centralizing
   `D.elementarySubgroup K` lies in the actual torus `T(K)` and centralizes
@@ -61,9 +52,9 @@ Weyl-element action on the positive unipotent subgroup, we determine:
   `ChevalleyDatum.torusPoints_mem_center_extendedElementarySubgroup_iff`, and
   `ChevalleyDatum.torusPoints_mem_center_elementarySubgroup_iff`: centre membership criteria for
   arbitrary points and `@[simp]` criteria for torus points in terms of coordinate root characters.
-* `DynkinType.scChevalleyDatum_elementarySubgroup_inf_normalizer_range_torusPoints` and
-  `DynkinType.scChevalleyDatum_elementarySubgroup_inf_centralizer_range_torusPoints`: torus
-  normalizer and centralizer in the simply connected elementary group over infinite fields.
+* `DynkinType.scChevalleyDatum_torusPoints_mem_center_elementarySubgroup_iff` and
+  `DynkinType.mem_center_scChevalleyDatum_elementarySubgroup_iff`: centre membership criteria for
+  the simply connected elementary group over arbitrary fields.
 
 ## References
 
@@ -87,32 +78,6 @@ variable {t : DynkinType} {ht : t.Valid}
 namespace ChevalleyDatum
 
 variable (D : ChevalleyDatum t ht)
-
-/-- Over any commutative ring, any positive point normalizing the actual torus `T_D(A)`
-centralizes it. -/
-theorem positivePoints_inf_normalizer_range_torusPoints_le_centralizer
-    (A : Type v) [CommRing A] :
-    D.positivePoints A ⊓ Subgroup.normalizer (D.torusPoints A).range ≤
-      Subgroup.centralizer (Set.range (D.torusPoints A)) := by
-  rintro u ⟨hu, hu_norm⟩
-  rw [Subgroup.mem_centralizer_iff]
-  rintro _ ⟨s, rfl⟩
-  let t₀ := D.torusPoints A s
-  have hT : u * t₀ * u⁻¹ * t₀⁻¹ ∈ (D.torusPoints A).range :=
-    mul_mem ((Subgroup.mem_normalizer_iff.mp hu_norm t₀).mp ⟨s, rfl⟩) (inv_mem ⟨s, rfl⟩)
-  have hU : u * t₀ * u⁻¹ * t₀⁻¹ ∈ D.positivePoints A := by
-    have ht_pos : t₀ * u⁻¹ * t₀⁻¹ ∈ D.positivePoints A :=
-      (Subgroup.mem_normalizer_iff.mp
-        (D.range_torusPoints_le_normalizer_positivePoints A ⟨s, rfl⟩) u⁻¹).mp (inv_mem hu)
-    rw [mul_assoc u, mul_assoc u]
-    exact mul_mem hu ht_pos
-  have hbot : u * t₀ * u⁻¹ * t₀⁻¹ = 1 := by
-    rw [← Subgroup.mem_bot, ← D.positivePoints_inf_range_torusPoints_eq_bot A]
-    exact ⟨hU, hT⟩
-  exact (mul_inv_eq_one.mp (by simpa only [mul_inv_rev, mul_assoc] using hbot)).symm
-
-/-! ### The centre over an arbitrary field -/
-
 variable (K : Type v) [Field K]
 
 /-- Over every field `K`, every element of `D.extendedElementarySubgroup K` centralizing
@@ -153,14 +118,6 @@ theorem extendedElementarySubgroup_inf_centralizer_elementarySubgroup :
       exact D.torusPoints_mem_extendedElementarySubgroup K s
     · rw [← D.extendedElementarySubgroup_eq_rootTorusSubgroup K]
       exact D.elementarySubgroup_le_extendedElementarySubgroup K
-
-/-- Over any field, every element of `D.extendedElementarySubgroup K` centralizing the elementary
-subgroup `D.elementarySubgroup K` lies in the actual torus `(D.torusPoints K).range`. -/
-theorem extendedElementarySubgroup_inf_centralizer_elementarySubgroup_le_range_torusPoints :
-    D.extendedElementarySubgroup K ⊓
-        Subgroup.centralizer (D.elementarySubgroup K : Set (D.points K)) ≤
-      (D.torusPoints K).range :=
-  (D.extendedElementarySubgroup_inf_centralizer_elementarySubgroup K).le.trans inf_le_left
 
 /-- Over any field, for any intermediate subgroup `D.elementarySubgroup K ≤ H ≤ E_D(K)`, the
 centralizer of `H` in itself equals its intersection with the toral centralizer of
@@ -382,49 +339,6 @@ theorem centerExtendedElementarySubgroupEquiv_symm_apply_mk
     (inf_le_left.trans (D.range_torusPoints_le_extendedElementarySubgroup K)) s
     (D.torusPoints_mem_extendedElementarySubgroup K s) hg μ
 
-/-- Over any field, when the toral centralizer of `D.rootTorusSubgroup K` lies inside
-`D.elementarySubgroup K`, `AddChar (Λ(D) / Q) Kˣ` identifies with
-`Subgroup.center (D.elementarySubgroup K)`. -/
-def centerElementarySubgroupEquivOfLe
-    (hZ : (D.torusPoints K).range ⊓
-        Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K)) ≤
-      D.elementarySubgroup K) :
-    AddChar (D.weightLattice ⧸
-        ((t.simplyConnectedRootDatum ht).rootSpan ℤ).comap D.weightLattice.subtype) Kˣ ≃*
-      Subgroup.center (D.elementarySubgroup K) :=
-  D.centerEquivOfLe K le_rfl (D.elementarySubgroup_le_extendedElementarySubgroup K) hZ
-
-/-- Evaluating `centerElementarySubgroupEquivOfLe` recovers the same torus coordinates. -/
-@[simp]
-theorem coe_centerElementarySubgroupEquivOfLe
-    (hZ : (D.torusPoints K).range ⊓
-        Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K)) ≤
-      D.elementarySubgroup K)
-    (χ : AddChar (D.weightLattice ⧸
-        ((t.simplyConnectedRootDatum ht).rootSpan ℤ).comap D.weightLattice.subtype) Kˣ) :
-    ((D.centerElementarySubgroupEquivOfLe K hZ χ : D.elementarySubgroup K) : D.points K) =
-      D.torusPoints K (fun i => χ (Submodule.Quotient.mk (D.weightLatticeBasis i))) :=
-  D.coe_centerEquivOfLe K le_rfl (D.elementarySubgroup_le_extendedElementarySubgroup K) hZ χ
-
-/-- The inverse equivalence `centerElementarySubgroupEquivOfLe` evaluates a quotient class on the
-torus parameter of the given central element. -/
-@[simp]
-theorem centerElementarySubgroupEquivOfLe_symm_apply_mk
-    (hZ : (D.torusPoints K).range ⊓
-        Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K)) ≤
-      D.elementarySubgroup K)
-    (s : Fin t.rank → Kˣ)
-    (hsE : D.torusPoints K s ∈ D.elementarySubgroup K)
-    (hg : (⟨D.torusPoints K s, hsE⟩ : D.elementarySubgroup K) ∈
-        Subgroup.center (D.elementarySubgroup K))
-    (μ : D.weightLattice) :
-    (D.centerElementarySubgroupEquivOfLe K hZ).symm
-        ⟨⟨D.torusPoints K s, hsE⟩, hg⟩
-        (Submodule.Quotient.mk μ) =
-      torusCharacter s (D.weightLatticeBasis.repr μ) :=
-  D.centerEquivOfLe_symm_apply_mk K le_rfl (D.elementarySubgroup_le_extendedElementarySubgroup K)
-    hZ s hsE hg μ
-
 /-- Over any field, if the coordinate roots span `Fin t.rank → ℤ` (for instance, for an adjoint
 Chevalley datum), any intermediate subgroup `D.elementarySubgroup K ≤ H ≤ E_D(K)` has trivial
 centre. -/
@@ -447,63 +361,13 @@ theorem center_eq_bot_of_le {H : Subgroup (D.points K)}
   apply Subtype.ext
   rw [hgs, hs1, map_one, Subgroup.coe_one]
 
-/-- Over any field, if the coordinate roots span `Fin t.rank → ℤ` (for instance, for an adjoint
-Chevalley datum), `D.extendedElementarySubgroup K` has trivial centre. -/
-theorem center_extendedElementarySubgroup_eq_bot
-    (hspan : Submodule.span ℤ (Set.range D.coordinateRoot) = ⊤) :
-    Subgroup.center (D.extendedElementarySubgroup K) = ⊥ :=
-  D.center_eq_bot_of_le K (D.elementarySubgroup_le_extendedElementarySubgroup K) le_rfl hspan
-
 end ChevalleyDatum
 
 /-! ### Simply connected Chevalley groups -/
 
 section SimplyConnected
 
-variable (t ht)
-
-section InfiniteField
-
-variable (K : Type v) [Field K] [Infinite K]
-
-/-- Over an infinite field, the normalizer of the torus inside the simply connected elementary
-Chevalley group is its Weyl subgroup. -/
-theorem scChevalleyDatum_elementarySubgroup_inf_normalizer_range_torusPoints :
-    (t.scChevalleyDatum ht).elementarySubgroup K ⊓
-        Subgroup.normalizer (Set.range ((t.scChevalleyDatum ht).torusPoints K)) =
-      (t.scChevalleyDatum ht).weylSubgroup K := by
-  rw [← t.scChevalleyDatum_extendedElementarySubgroup ht K]
-  exact (t.scChevalleyDatum ht).extendedElementarySubgroup_inf_normalizer_range_torusPoints K
-
-/-- Over an infinite field, the torus of the simply connected Chevalley group is self-centralizing
-inside its elementary group. -/
-theorem scChevalleyDatum_elementarySubgroup_inf_centralizer_range_torusPoints :
-    (t.scChevalleyDatum ht).elementarySubgroup K ⊓
-        Subgroup.centralizer (Set.range ((t.scChevalleyDatum ht).torusPoints K)) =
-      ((t.scChevalleyDatum ht).torusPoints K).range := by
-  rw [← t.scChevalleyDatum_extendedElementarySubgroup ht K]
-  exact (t.scChevalleyDatum ht).extendedElementarySubgroup_inf_centralizer_range_torusPoints K
-
-end InfiniteField
-
-section Field
-
-variable (K : Type v) [Field K]
-
-/-- Over any field, the centralizer of the simply connected elementary Chevalley group inside
-itself, viewed as a subgroup of `(t.scChevalleyDatum ht).points K`, is the toral centralizer of
-`(t.scChevalleyDatum ht).rootTorusSubgroup K`. -/
-theorem scChevalleyDatum_elementarySubgroup_inf_centralizer_elementarySubgroup :
-    (t.scChevalleyDatum ht).elementarySubgroup K ⊓
-        Subgroup.centralizer
-          ((t.scChevalleyDatum ht).elementarySubgroup K :
-            Set ((t.scChevalleyDatum ht).points K)) =
-      ((t.scChevalleyDatum ht).torusPoints K).range ⊓
-        Subgroup.centralizer
-          ((t.scChevalleyDatum ht).rootTorusSubgroup K :
-            Set ((t.scChevalleyDatum ht).points K)) := by
-  nth_rw 1 [← t.scChevalleyDatum_extendedElementarySubgroup ht K]
-  exact (t.scChevalleyDatum ht).extendedElementarySubgroup_inf_centralizer_elementarySubgroup K
+variable (t ht) (K : Type v) [Field K]
 
 /-- Over any field, a simply connected torus point belongs to the centre of the simply connected
 elementary Chevalley group if and only if every root character evaluates to `1` on it. -/
@@ -583,8 +447,6 @@ theorem scChevalleyDatumCenterElementarySubgroupEquiv_symm_apply_mk
       (Submodule.Quotient.mk μ) = Submodule.Quotient.mk μ := by
     rw [LinearEquiv.symm_apply_eq, Submodule.quotEquivOfEq_mk]
   simp [scChevalleyDatumCenterElementarySubgroupEquiv, hmk]
-
-end Field
 
 end SimplyConnected
 
