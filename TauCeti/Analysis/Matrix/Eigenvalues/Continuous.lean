@@ -212,20 +212,13 @@ empty index types (where the spectrum is empty and `sInf` is `0`). -/
 theorem continuous_sInf_spectrum_real :
     Continuous (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦
       sInf (spectrum ℝ (A : Matrix n n 𝕜))) := by
-  by_cases hn : Nonempty n
-  · let : Nonempty n := hn
-    have hfun : (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦
-          sInf (spectrum ℝ (A : Matrix n n 𝕜))) =
-        fun A ↦ A.property.eigenvalues₀ ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos one_pos⟩ :=
-      funext fun A ↦ A.property.sInf_spectrum_real_eq_eigenvalues₀_last
-    rw [hfun]
-    exact (continuous_apply _).comp Matrix.continuous_eigenvalues₀
-  · have : IsEmpty n := not_nonempty_iff.1 hn
-    have hfun : (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦
-          sInf (spectrum ℝ (A : Matrix n n 𝕜))) = fun _ ↦ 0 :=
-      funext fun A ↦ by rw [Subsingleton.elim (A : Matrix n n 𝕜) 0, sInf_spectrum_real_zero]
-    rw [hfun]
-    exact continuous_const
+  have hfun : (fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦
+        sInf (spectrum ℝ (A : Matrix n n 𝕜))) =
+      fun A : {A : Matrix n n 𝕜 // A.IsHermitian} ↦ -sSup (spectrum ℝ (-(A : Matrix n n 𝕜))) :=
+    funext fun A ↦ by rw [sSup_spectrum_real_neg, neg_neg]
+  rw [hfun]
+  exact (continuous_sSup_spectrum_real.comp
+    (continuous_subtypeVal.neg.subtype_mk fun A ↦ A.property.neg)).neg
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 
@@ -271,17 +264,9 @@ yields an a.e. measurable real-valued map. -/
 theorem sInf_spectrum_real {Ω : Type*} [MeasurableSpace Ω]
     {P : MeasureTheory.Measure Ω} {X : Ω → Matrix n n 𝕜}
     (hmeas : AEMeasurable X P) (hherm : ∀ᵐ ω ∂P, (X ω).IsHermitian) :
-    AEMeasurable (fun ω ↦ sInf (spectrum ℝ (X ω))) P := by
-  classical
-  have hclosed : IsClosed {A : Matrix n n 𝕜 | A.IsHermitian} :=
-    isClosed_eq continuous_id.matrix_conjTranspose continuous_id
-  have hg : Measurable ({A : Matrix n n 𝕜 | A.IsHermitian}.piecewise
-      (fun A ↦ sInf (spectrum ℝ A)) 0) :=
-    (continuousOn_iff_continuous_domRestrict.2
-      TauCeti.continuous_sInf_spectrum_real).measurable_piecewise
-      continuousOn_const hclosed.measurableSet
-  refine (hg.comp_aemeasurable hmeas).congr (hherm.mono fun ω hω ↦ ?_)
-  simp [hω]
+    AEMeasurable (fun ω ↦ sInf (spectrum ℝ (X ω))) P :=
+  ((hmeas.neg).sSup_spectrum_real (hherm.mono fun _ h ↦ h.neg)).neg.congr
+    (Filter.Eventually.of_forall fun ω ↦ by simp [TauCeti.sSup_spectrum_real_neg])
 
 end AEMeasurable
 

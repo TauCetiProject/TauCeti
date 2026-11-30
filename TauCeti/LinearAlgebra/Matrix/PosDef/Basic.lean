@@ -142,8 +142,7 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {o R : Type*} [Ring R] [PartialOr
   · have hsub : ((_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k)).PosDef :=
       h.submatrix fun _ _ h' ↦ (Prod.ext_iff.1 h').1
     rwa [_root_.Matrix.submatrix_blockDiagonal_same] at hsub
-  · rw [_root_.Matrix.IsHermitian, _root_.Matrix.blockDiagonal_conjTranspose]
-    exact congrArg _root_.Matrix.blockDiagonal (funext fun k ↦ (h k).isHermitian.eq)
+  · exact _root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (h k).isHermitian
   · classical
     rw [_root_.Matrix.blockDiagonal_finsupp_sum]
     let xk (k : o) : n →₀ R :=

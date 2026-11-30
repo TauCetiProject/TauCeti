@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Concentration.Matrix.Laplace
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Bounds
+import TauCeti.Analysis.Matrix.HermitianDilation
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.MeasureTheory.Integral.Exp.Matrix
@@ -300,22 +301,21 @@ theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le
             ‖Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, ((Z k ω)ᴴ * Z k ω) i j ∂P‖ +
           L * t / 3)) := by
   let := hindep.isProbabilityMeasure
-  by_cases hmp : Nonempty (m ⊕ p)
-  · let : Nonempty (m ⊕ p) := hmp
+  by_cases hmp : Nonempty (p ⊕ m)
+  · let : Nonempty (p ⊕ m) := hmp
     -- Apply one-sided Hermitian Matrix Bernstein to the Hermitian dilation `Z.hermitianDilation`.
-    let D : ι → Ω → Matrix (m ⊕ p) (m ⊕ p) 𝕜 := fun k ω ↦ (Z k ω).hermitianDilation
+    let D : ι → Ω → Matrix (p ⊕ m) (p ⊕ m) 𝕜 := fun k ω ↦ (Z k ω).hermitianDilation
     have hD_meas := fun k hk ↦
       Matrix.continuous_hermitianDilation.measurable.comp_aemeasurable (hmeas k hk)
     have hD_bdd : ∀ k ∈ s, ∀ᵐ ω ∂P, ‖D k ω‖ ≤ L := fun k hk ↦
       (hbdd k hk).mono fun _ h ↦ by simpa [D] using h
-    have hD_upper : ∀ k ∈ s, ∀ᵐ ω ∂P, D k ω ≤ L • (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜) :=
+    have hD_upper : ∀ k ∈ s, ∀ᵐ ω ∂P, D k ω ≤ L • (1 : Matrix (p ⊕ m) (p ⊕ m) 𝕜) :=
       fun k hk ↦ (hD_bdd k hk).mono fun _ h ↦
         (Matrix.isHermitian_hermitianDilation _).le_smul_one_of_l2_opNorm_le h
     have hD_sq : ∀ k ∈ s, Integrable (fun ω ↦ ‖D k ω‖ ^ 2) P :=
       fun k hk ↦ (hD_meas k hk).integrable_l2_opNorm_sq_of_ae_le (hD_bdd k hk)
     have hD_mean : ∀ k ∈ s, ∀ i j, ∫ ω, D k ω i j ∂P = 0 := fun k hk i j ↦ by
-      cases i <;> cases j <;> simp [D, Matrix.hermitianDilation_def, hmean k hk,
-        conjTranspose_apply, RCLike.star_def, integral_conj]
+      cases i <;> cases j <;> simp [D, hmean k hk, RCLike.star_def, integral_conj]
     have hbound := (hindep.comp (fun _ ↦ Matrix.hermitianDilation)
         (fun _ ↦ Matrix.continuous_hermitianDilation.measurable))
       |>.measureReal_sSup_spectrum_sum_ge_le_of_le hD_meas hD_mean hD_upper hD_sq ht.le
@@ -326,13 +326,13 @@ theorem iIndepFun.measureReal_l2_opNorm_sum_ge_le
       simp only [Set.mem_ofPred_eq, D, ← Matrix.hermitianDilation_sum,
         Matrix.sSup_spectrum_real_hermitianDilation]
     have hvar : (Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (D k ω * D k ω) i j ∂P) =
-        fromBlocks (Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (Z k ω * (Z k ω)ᴴ) i j ∂P) 0 0
-          (Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, ((Z k ω)ᴴ * Z k ω) i j ∂P) := by
+        fromBlocks (Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, ((Z k ω)ᴴ * Z k ω) i j ∂P) 0 0
+          (Matrix.of fun i j ↦ ∑ k ∈ s, ∫ ω, (Z k ω * (Z k ω)ᴴ) i j ∂P) := by
       ext i j; cases i <;> cases j <;> simp [D, Matrix.hermitianDilation_mul_self]
-    rwa [hset, hvar, Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁, Fintype.card_sum,
-      Nat.cast_add] at hbound
-  · have : IsEmpty m := ⟨fun i ↦ hmp ⟨Sum.inl i⟩⟩
-    have : IsEmpty p := ⟨fun j ↦ hmp ⟨Sum.inr j⟩⟩
+    rwa [hset, hvar, Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁, max_comm, Fintype.card_sum,
+      Nat.cast_add, add_comm (Fintype.card p : ℝ)] at hbound
+  · have : IsEmpty m := ⟨fun i ↦ hmp ⟨Sum.inr i⟩⟩
+    have : IsEmpty p := ⟨fun j ↦ hmp ⟨Sum.inl j⟩⟩
     exact measureReal_l2_opNorm_sum_ge_le_of_subsingleton ht (by positivity)
 
 end

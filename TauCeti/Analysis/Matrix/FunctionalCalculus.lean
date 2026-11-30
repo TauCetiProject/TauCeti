@@ -359,9 +359,7 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 theorem cfc_blockDiagonal_of_isHermitian {o : Type*} [Fintype o] [DecidableEq o]
     (f : ℝ → ℝ) {M : o → Matrix n n 𝕜} (hM : ∀ k, (M k).IsHermitian) :
     cfc f (Matrix.blockDiagonal M) = Matrix.blockDiagonal fun k ↦ cfc f (M k) := by
-  have hBM : (Matrix.blockDiagonal M).IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.blockDiagonal_conjTranspose]
-    exact congrArg Matrix.blockDiagonal (funext fun k ↦ (hM k).eq)
+  have hBM : (Matrix.blockDiagonal M).IsHermitian := Matrix.isHermitian_blockDiagonal_iff.2 hM
   let V (k : o) : Matrix (n × o) n 𝕜 := Matrix.of fun p j ↦ if p = (j, k) then 1 else 0
   have hint (k : o) : Matrix.blockDiagonal M * V k = V k * M k := by
     ext ⟨i, l⟩ j

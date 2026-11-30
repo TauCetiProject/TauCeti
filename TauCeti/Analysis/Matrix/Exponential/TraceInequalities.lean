@@ -79,7 +79,7 @@ then `Re Tr (exp A) ≤ Re Tr (exp B)`. -/
 theorem IsHermitian.re_trace_exp_le_of_le {A B : Matrix n n 𝕜} (hB : B.IsHermitian)
     (hle : A ≤ B) :
     RCLike.re (exp A).trace ≤ RCLike.re (exp B).trace := by
-  have hA := hB.of_le hle
+  have hA : A.IsHermitian := IsSelfAdjoint.of_le hle hB
   rw [hA.re_trace_exp_eq_sum_exp, hB.re_trace_exp_eq_sum_exp]
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
   rw [← e.sum_comp, ← e.sum_comp]

@@ -29,9 +29,7 @@ forces a nonempty source.
 For a Hermitian matrix on a nonempty carrier, `sSup (spectrum ℝ A)` and `sInf (spectrum ℝ A)`
 agree with the first and last entries of `eigenvalues₀` (proved in
 `TauCeti.Analysis.Matrix.Spectrum`), and the Euclidean operator norm equals
-`max (sSup (spectrum ℝ A)) (sSup (spectrum ℝ (-A)))`. For the Hermitian dilation
-`A.hermitianDilation` of a rectangular matrix `A`, symmetry of the
-spectrum under negation shows that `sSup (spectrum ℝ A.hermitianDilation) = ‖A‖`.
+`max (sSup (spectrum ℝ A)) (sSup (spectrum ℝ (-A)))`.
 
 For a Hermitian matrix, each ordered eigenvalue is bounded in absolute value by the operator
 norm, and the `2 * k`-th power of the operator norm is bounded by the real trace of the
@@ -164,11 +162,13 @@ theorem exists_unit_eigenvector_conjTranspose_mul_self [Nonempty n]
     exact_mod_cast hcast
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
-/-- On a nonempty index type, the `ℓ²` operator norm of a Hermitian matrix is
-`max (λ_max A) (λ_max (-A))`. -/
-theorem IsHermitian.l2_opNorm_eq_max_sSup_spectrum_real [Nonempty n] {A : Matrix n n 𝕜}
+/-- The `ℓ²` operator norm of a Hermitian matrix is `max (λ_max A) (λ_max (-A))`,
+including on empty index types (where both sides are `0`). -/
+theorem IsHermitian.l2_opNorm_eq_max_sSup_spectrum_real {A : Matrix n n 𝕜}
     (hA : A.IsHermitian) :
     ‖A‖ = max (sSup (spectrum ℝ A)) (sSup (spectrum ℝ (-A))) := by
+  rcases isEmpty_or_nonempty n with hne | hne
+  · rw [Subsingleton.elim A 0, neg_zero, norm_zero, TauCeti.sSup_spectrum_real_zero, max_self]
   have hmem (i : n) := hA.eigenvalues_mem_spectrum_real i
   have hle (i : n) : hA.eigenvalues i ≤ sSup (spectrum ℝ A) :=
     le_csSup A.finite_real_spectrum.bddAbove (hmem i)
@@ -188,23 +188,6 @@ theorem IsHermitian.l2_opNorm_eq_max_sSup_spectrum_real [Nonempty n] {A : Matrix
       (hA.sInf_spectrum_real_eq_ciInf_eigenvalues ▸ neg_le.2 (le_ciInf fun i ↦ by
         have h := norm_le_pi_norm hA.eigenvalues i
         rw [Real.norm_eq_abs] at h; linarith [neg_abs_le (hA.eigenvalues i)]))
-
-/-- On a nonempty sum index type `m ⊕ p`, the largest eigenvalue of `A.hermitianDilation` equals
-the `ℓ²` operator norm of `A`. -/
-@[simp]
-theorem sSup_spectrum_real_hermitianDilation {p : Type*}
-    [Fintype p] [DecidableEq m] [DecidableEq p] [Nonempty (m ⊕ p)] (A : Matrix m p 𝕜) :
-    sSup (spectrum ℝ A.hermitianDilation) = ‖A‖ := by
-  let D : Matrix (m ⊕ p) (m ⊕ p) 𝕜 := A.hermitianDilation
-  let J : (Matrix (m ⊕ p) (m ⊕ p) 𝕜)ˣ :=
-    ⟨fromBlocks 1 0 0 (-1), fromBlocks 1 0 0 (-1),
-      by simp [fromBlocks_multiply, fromBlocks_one], by simp [fromBlocks_multiply, fromBlocks_one]⟩
-  have hD : D.IsHermitian := isHermitian_hermitianDilation A
-  have hspec : spectrum ℝ (-D) = spectrum ℝ D := by
-    have hJDJ : (J : Matrix (m ⊕ p) (m ⊕ p) 𝕜) * D * (↑J⁻¹ : Matrix (m ⊕ p) (m ⊕ p) 𝕜) = -D := by
-      simp [J, D, hermitianDilation_def, fromBlocks_multiply, fromBlocks_neg]
-    rw [← hJDJ, spectrum.units_conjugate]
-  rw [← l2_opNorm_hermitianDilation A, hD.l2_opNorm_eq_max_sSup_spectrum_real, hspec, max_self]
 
 /-- The absolute value of each ordered Hermitian eigenvalue is bounded by the Euclidean
 operator norm. -/
