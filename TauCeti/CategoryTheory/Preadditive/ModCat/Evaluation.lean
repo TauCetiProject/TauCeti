@@ -42,6 +42,22 @@ theorem forgetEval_map_apply (X : C) {M N : ModCat.{w} C}
     (m : M ⟶ N) (x : (forgetEval X).obj M) :
     (forgetEval X).map m x = m.hom.app (op X) x := (rfl)
 
+/-- The Yoneda equivalence identifies maps out of the representable at `X` with evaluation
+at `X`, naturally in the target module. The lift allows the universe of module morphisms
+to exceed that of module values. -/
+def coyonedaObjYonedaIsoForgetEval (X : C) :
+    coyoneda.obj (op ((yoneda C).obj X)) ≅ forgetEval X ⋙ uliftFunctor.{u} :=
+  NatIso.ofComponents (fun _ ↦ (yonedaHomEquiv.toEquiv.trans Equiv.ulift.symm).toIso)
+    (fun f ↦ by
+      ext g
+      exact congrArg ULift.up (yonedaHomEquiv_comp g f))
+
+/-- The natural Yoneda isomorphism sends a morphism to its value at the identity. -/
+@[simp]
+theorem coyonedaObjYonedaIsoForgetEval_hom_app (X : C) {M : ModCat.{v} C}
+    (f : (yoneda C).obj X ⟶ M) :
+    dsimp% (coyonedaObjYonedaIsoForgetEval X).hom.app M f = ULift.up (yonedaHomEquiv f) := (rfl)
+
 /-- Evaluation into types preserves filtered colimits of shapes small in the value universe. -/
 instance (X : C) {J : Type*} [Category* J] [IsFiltered J] [Small.{w} J] [LocallySmall.{w} J] :
     PreservesColimitsOfShape J (forgetEval.{w} X) := by

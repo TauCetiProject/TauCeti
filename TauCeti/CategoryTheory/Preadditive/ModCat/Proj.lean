@@ -184,6 +184,28 @@ theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
   exact ((isFinitelyPresentedFunctor C).inverseImage (inclusion C)).prop_of_retract r
     (isFinitelyPresentedFunctor_of_isFiniteFree hP)
 
+/-- A module has a finite presentation exactly when it is a cokernel of a morphism between
+finitely generated projective modules. -/
+theorem isFinitelyPresentedFunctor_iff_exists_cokernel_proj (F : ModCat.{v} C) :
+    IsFinitelyPresentedFunctor F.obj ↔
+      ∃ (P₁ P₀ : (proj C).FullSubcategory) (f : P₁ ⟶ P₀), Nonempty (cokernel f.hom ≅ F) := by
+  constructor
+  · intro hF
+    obtain ⟨U, V, hU, hV, d, p, hp, ⟨hc⟩⟩ :=
+      isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.mp hF
+    have hproj {W : ModCat.{v} C} (hW : isFiniteFree C W) : proj C W :=
+      proj_iff_exists_retract_finiteFree.2 ⟨W, hW, ⟨Retract.refl W⟩⟩
+    exact ⟨⟨U, hproj hU⟩, ⟨V, hproj hV⟩, ObjectProperty.homMk d,
+      ⟨(cokernelIsCokernel d).coconePointUniqueUpToIso hc⟩⟩
+  · rintro ⟨P₁, P₀, f, ⟨e⟩⟩
+    have h₁ := (proj_iff_projective_and_isFinitelyPresentedFunctor.1 P₁.property).2
+    have h₀ := (proj_iff_projective_and_isFinitelyPresentedFunctor.1 P₀.property).2
+    have := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).preservesCokernels_ι f.hom
+    have h := IsFinitelyPresentedFunctor.of_isColimit_cokernelCofork
+      (isColimitCoforkMapOfIsColimit' (inclusion C) (cokernel.condition f.hom)
+        (cokernelIsCokernel f.hom)) h₁.isFinitelyGeneratedFunctor h₀
+    exact h.of_iso ((inclusion C).mapIso e)
+
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
   of_retract r h := by
