@@ -132,7 +132,7 @@ theorem exists_hom_pullback_of_isLimit [∀ i, QuasiSeparatedSpace (D.obj i)]
   have : QuasiCompact Y₁.obj.hom := inferInstance
   have : QuasiSeparated Y₁.obj.hom := inferInstance
   have : LocallyOfFinitePresentation Y₂.obj.hom := inferInstance
-  obtain ⟨j, fj, β, hβ⟩ := hc.exists_hom_overPullback_of_isLimit Y₁.obj Y₂.obj α.hom
+  obtain ⟨j, fj, β, hβ⟩ := hc.exists_hom_overPullback Y₁.obj Y₂.obj α.hom
   refine ⟨j, fj, (finiteEtaleSchemeProperty (D.obj j)).homMk β, ObjectProperty.hom_ext _ ?_⟩
   simp only [pullbackTransport_hom]
   exact hβ
@@ -167,7 +167,7 @@ theorem exists_iso_pullback_of_isLimit [∀ i, QuasiSeparatedSpace (D.obj i)]
   have : QuasiCompact Y₂.obj.hom := inferInstance
   have : QuasiSeparated Y₂.obj.hom := inferInstance
   have : LocallyOfFinitePresentation Y₂.obj.hom := inferInstance
-  obtain ⟨k, fk, ek, hek⟩ := hc.exists_iso_overPullback_of_isLimit Y₁.obj Y₂.obj
+  obtain ⟨k, fk, ek, hek⟩ := hc.exists_iso_overPullback Y₁.obj Y₂.obj
     ((finiteEtaleSchemeProperty _).ι.mapIso e)
   refine ⟨k, fk, ObjectProperty.isoMk _ ek, ObjectProperty.hom_ext _ ?_⟩
   simp only [pullbackTransport_hom]

@@ -13,14 +13,22 @@ public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 Finite étale morphisms are stable under base change, so pulling back along `f : T ⟶ S`
 restricts Mathlib's `Over.pullback f` to a functor `FiniteEtaleScheme.pullback f` from finite
-étale `S`-schemes to finite étale `T`-schemes. Base change along identities and composites is
-identified with the identity and with composites of base changes by `pullbackId` and
-`pullbackComp`, whose components are those of `Over.pullbackId` and `Over.pullbackComp`. These
-identifications are coherent: `pullbackComp x (𝟙 S)` is the base change of `pullbackId`
-(`pullbackComp_id_inv_app_comp_eqToHom`), and the two identifications of base change along a
-triple composite agree (`pullbackComp_comp_inv_app_comp_eqToHom`), up to the equalities
-`x ≫ 𝟙 S = x` and `x ≫ f ≫ g = (x ≫ f) ≫ g`. In particular, base change along a scheme
-isomorphism is an equivalence of categories (`pullbackIsoEquiv`).
+étale `S`-schemes to finite étale `T`-schemes (`pullback_obj_left`, `pullback_hom_ext`). Base
+change along identities and composites is identified with the identity and with composites of base
+changes by `pullbackId` and `pullbackComp`, whose components are those of `Over.pullbackId` and
+`Over.pullbackComp`. These identifications are coherent: `pullbackComp x (𝟙 S)` is the base
+change of `pullbackId` (`pullbackComp_id_inv_app_comp_eqToHom`), and the two identifications of
+base change along a triple composite agree (`pullbackComp_comp_inv_app_comp_eqToHom`), up to the
+equalities `x ≫ 𝟙 S = x` and `x ≫ f ≫ g = (x ≫ f) ≫ g`. In particular, base change along a
+scheme isomorphism is an equivalence of categories (`pullbackIsoEquiv`).
+
+More generally, `pullbackCongr` identifies base change along equal morphisms `f₁ = f₂`, and
+`pullbackCompIsoOfEq` identifies `pullback g ⋙ pullback f ≅ pullback fg` along any factorization
+`f ≫ g = fg`. Using these, `pullbackTransport` and `pullbackTransportIso` move morphisms and
+isomorphisms between pullbacks along commuting triangles `m ≫ g₁ = a₁` and `m ≫ g₂ = a₂`,
+equipped with `Limits.pullback` projection rules, identity/composition and mixed composition rules,
+and gluing compatibility (`pullbackCompIsoOfEq_inv_map_comp_eq_of_fst_eq`), used for the gluing
+and limit-descent arguments in `TauCeti.AlgebraicGeometry.FiniteEtale.Spreading`.
 
 For a geometric point `x : Spec Ω ⟶ S`, with `Ω` a separably closed field, the
 *geometric fibre functor* `FiniteEtaleScheme.fiber x` sends a finite étale `S`-scheme `X` to the
@@ -60,6 +68,12 @@ These compatibilities make the étale fundamental group functorial in the scheme
 ## Main definitions
 
 * `TauCeti.FiniteEtaleScheme.pullback`: base change of finite étale schemes.
+* `TauCeti.FiniteEtaleScheme.pullbackCongr`: identification of base change along equal morphisms.
+* `TauCeti.FiniteEtaleScheme.pullbackCompIsoOfEq`: identification of iterated base change along
+  a factorization `f ≫ g = fg`.
+* `TauCeti.FiniteEtaleScheme.pullbackTransport` and
+  `TauCeti.FiniteEtaleScheme.pullbackTransportIso`: transport of morphisms and isomorphisms
+  between pullbacks along factorizations.
 * `TauCeti.FiniteEtaleScheme.fiber`: the geometric fibre functor at a geometric point.
 * `TauCeti.FiniteEtaleScheme.EtaleFundamentalGroup x`: the étale fundamental group `π₁(S, x)`.
 * `TauCeti.FiniteEtaleScheme.EtalePath x y`: étale paths from `x` to `y`.
