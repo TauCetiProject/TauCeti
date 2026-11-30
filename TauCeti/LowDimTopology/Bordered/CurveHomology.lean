@@ -58,6 +58,8 @@ follow `TauCeti.LowDimTopology.Heegaard.CurveHomology`, and the `ε`-classes fol
 * `TauCeti.BorderedHeegaardRegionSystem.epsilon`: the class `ε(x, y)`.
 * `TauCeti.BorderedHeegaardRegionSystem.EpsilonClass`: the classes of generators under
   `ε(x, y) = 0`, with the class `epsilonClass x` of a generator.
+* `TauCeti.BorderedHeegaardRegionSystem.EpsilonClass.lift`: a function on generators that is
+  constant on `ε`-classes, as a function on classes.
 
 ## Main results
 
@@ -484,6 +486,24 @@ variable (H) in
 /-- Every `ε`-class is the class of a generator. -/
 theorem epsilonClass_surjective : Function.Surjective H.epsilonClass :=
   Quotient.mk_surjective
+
+/-- Induction on `ε`-classes: a property of all classes of generators holds for all classes. -/
+@[elab_as_elim]
+theorem EpsilonClass.ind {motive : H.EpsilonClass → Prop} (h : ∀ x, motive (H.epsilonClass x))
+    (c : H.EpsilonClass) : motive c :=
+  Quotient.ind h c
+
+/-- A function on generators that is constant on `ε`-classes descends to the `ε`-classes. -/
+def EpsilonClass.lift {β : Sort*} (f : H.Generator → β)
+    (hf : ∀ x y, H.epsilonClass x = H.epsilonClass y → f x = f y) : H.EpsilonClass → β :=
+  Quotient.lift f fun x y h => hf x y (Quotient.sound h)
+
+/-- The descended function takes the value `f x` on the class of `x`. -/
+@[simp]
+theorem EpsilonClass.lift_epsilonClass {β : Sort*} (f : H.Generator → β)
+    (hf : ∀ x y, H.epsilonClass x = H.epsilonClass y → f x = f y) (x : H.Generator) :
+    EpsilonClass.lift f hf (H.epsilonClass x) = f x :=
+  (rfl)
 
 end EpsilonClass
 
