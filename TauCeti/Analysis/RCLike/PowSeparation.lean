@@ -5,32 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 
 /-!
-# Separation in fibers of complex powers
+# Separation in fibers of powers
 
-For `n > 0`, distinct points with the same `n`-th power are separated by at least their modulus
-divided by `n`. In particular the power equation has at most one solution near a given
-nonzero solution on this scale.
+For `n > 0`, distinct points of `ℝ` or `ℂ` (more generally of an `RCLike` field) with the same
+`n`-th power are separated by at least their norm divided by `n`. In particular the power
+equation has at most one solution near a given nonzero solution on this scale.
+
+The argument uses that a nontrivial `n`-th root of unity `u` has powers summing to zero while
+each `u ^ j` is within `j * ‖u - 1‖` of one, so that `n = ‖(n : 𝕜)‖ ≤ n ^ 2 * ‖u - 1‖`. The
+identity `‖(n : 𝕜)‖ = n` is where the archimedean `RCLike` structure is used; it fails for
+non-archimedean normed fields such as `ℚ_[p]`.
 -/
 
 public section
 
 open Finset
 
-namespace Complex
+namespace RCLike
 
-/-- Two complex numbers with the same `n`-th power coincide if their distance is less than
-`‖w‖ / n`. -/
-theorem eq_of_pow_eq_pow_of_norm_sub_lt {z w : ℂ} {n : ℕ} (hpow : z ^ n = w ^ n)
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- Two elements of an `RCLike` field with the same `n`-th power coincide if their distance is
+less than `‖w‖ / n`. -/
+theorem eq_of_pow_eq_pow_of_norm_sub_lt {z w : 𝕜} {n : ℕ} (hpow : z ^ n = w ^ n)
     (hclose : ‖z - w‖ < ‖w‖ / n) : z = w := by
   have hpos := (norm_nonneg _).trans_lt hclose
   have hn : n ≠ 0 := by rintro rfl; simp at hpos
   have hw : w ≠ 0 := by rintro rfl; simp at hpos
   set u := z / w with hu
   have hpowu : u ^ n = 1 := by rw [hu, div_pow, hpow, div_self (pow_ne_zero _ hw)]
-  have hnorm : ‖u‖ = 1 := norm_eq_one_of_pow_eq_one hpowu hn
+  have hnorm : ‖u‖ = 1 :=
+    (pow_left_inj₀ (norm_nonneg _) zero_le_one hn).1 (by rw [← norm_pow, hpowu, norm_one, one_pow])
   by_contra hne
   have hu₁ : u ≠ 1 := fun h ↦ hne ((div_eq_one_iff_eq hw).mp h)
   have hsum : ∑ j ∈ range n, u ^ j = 0 := by
@@ -60,4 +68,4 @@ theorem eq_of_pow_eq_pow_of_norm_sub_lt {z w : ℂ} {n : ℕ} (hpow : z ^ n = w 
   have hn₀ : (0 : ℝ) < n := by positivity
   exact (not_lt_of_ge hlarge) (by nlinarith only [hsmall, hn₀])
 
-end Complex
+end RCLike

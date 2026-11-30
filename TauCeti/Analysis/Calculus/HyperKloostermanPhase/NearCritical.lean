@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.HyperKloostermanPhase.Basic
 import Mathlib.Analysis.Analytic.Constructions
-import TauCeti.Analysis.Complex.RootsOfUnity.Separation
+import TauCeti.Analysis.RCLike.PowSeparation
 
 /-!
 # The hyper-Kloosterman phase near a critical point
@@ -117,7 +117,7 @@ theorem norm_sub_le_mul_norm_hyperKloostermanPhaseGrad {z : ℂ} {x : ι → ℂ
     _ ≤ 2 * d := by nlinarith only [hηd, mul_nonneg hη₀.le hz₀.le]
     _ < _ := (lt_div_iff₀ (by positivity)).mpr (by nlinarith only [hdm, hz₀])
   -- Separation forces this nearby root to be the prescribed one.
-  have heq : w = z := Complex.eq_of_pow_eq_pow_of_norm_sub_lt hw (by simpa [hm] using hsep)
+  have heq : w = z := RCLike.eq_of_pow_eq_pow_of_norm_sub_lt hw (by simpa [hm] using hsep)
   have hd' : d ≤ 6 * η * ‖z‖ := (pi_norm_le_iff_of_nonneg (by positivity)).mpr
     (fun i ↦ heq ▸ hnear i)
   nlinarith only [hd', hηd, hd₀]
