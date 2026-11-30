@@ -67,6 +67,8 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
 * `AddCircle.zpowers_eq_top_iff_isUnit_windingNumber`,
   `AddCircle.isOfFinOrder_iff_windingNumber_eq_zero`: for a positive period, a loop class generates
   `π₁(AddCircle p, x)` iff its winding number is `±1`, and has finite order iff it is `0`.
+* `AddCircle.windingNumber_mapOfEq_homeomorphAddCircle`: rescaling the period preserves winding
+  numbers.
 * `AddCircle.windingNumberIso_fundamentalGroupMulEquivOfPath`: changing the basepoint along a
   path preserves Mathlib's winding number. This is the circle case of
   `IsAddQuotientCoveringMap.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath`.
@@ -383,6 +385,36 @@ theorem windingNumberIso_fundamentalGroupMulEquivOfPath [Fact (0 < p)] {a b : Ad
   simp only [windingNumberIso, MulEquiv.trans_apply]
   rw [hq.fundamentalGroupEquiv_eq _ (hq.isCoveringMap.monodromy (.mk δ) ea),
     hq.fundamentalGroupEquiv_fundamentalGroupMulEquivOfPath]
+
+/-- **Rescaling the circle preserves winding numbers**: the homeomorphism `ℝ ⧸ pℤ ≃ₜ ℝ ⧸ qℤ`,
+`x ↦ x q / p`, of two circles of positive periods induces on fundamental groups a map preserving
+the winding number. -/
+theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] [hq : Fact (0 < q)]
+    {x : AddCircle p} {y : AddCircle q} (h : homeomorphAddCircle p q hp.out.ne' hq.out.ne' x = y)
+    (g : FundamentalGroup (AddCircle p) x) :
+    windingNumber (FundamentalGroup.mapOfEq
+        (homeomorphAddCircle p q hp.out.ne' hq.out.ne' : C(AddCircle p, AddCircle q)) h g) =
+      windingNumber g := by
+  subst h
+  -- A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image, and the winding
+  -- number is the displacement of the lift divided by the period.
+  obtain ⟨γ, rfl⟩ : ∃ γ : Path x x, FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
+    ⟨_, FundamentalGroup.fromPath_mk_out g⟩
+  obtain ⟨e, he⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨f, hf, -⟩ := (isAddQuotientCoveringMap_coe p).isCoveringMap.exists_path_lifts
+    γ.toContinuousMap e (by simpa using he.symm)
+  have h₁ := windingNumber_eq_div γ f hf
+  have h₂ := windingNumber_eq_div (γ.map (homeomorphAddCircle p q hp.out.ne' hq.out.ne').continuous)
+    ⟨fun t ↦ f t * (p⁻¹ * q), by fun_prop⟩ (by
+      funext t
+      simp only [Function.comp_apply, ContinuousMap.coe_mk, Path.map_coe]
+      rw [← homeomorphAddCircle_apply_mk]
+      exact congrArg _ (congrFun hf t))
+  rw [← Int.cast_inj (α := ℝ), FundamentalGroup.mapOfEq_apply]
+  refine (h₂.trans ?_).trans h₁.symm
+  have := hq.out.ne'
+  simp only [ContinuousMap.coe_mk]
+  field_simp
 
 end AddCircle
 
