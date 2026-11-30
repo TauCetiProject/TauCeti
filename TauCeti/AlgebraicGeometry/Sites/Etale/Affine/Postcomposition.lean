@@ -55,11 +55,6 @@ theorem affineEtalePost_obj_obj (U : X.AffineEtaleSource) :
 theorem affineEtalePost_map_left {U V : X.AffineEtaleSource} (p : U ⟶ V) :
     ((affineEtalePost f).map p).hom.left = p.hom.left := (rfl)
 
-/-- Inclusion commutes with étale postcomposition. -/
-noncomputable def affineEtalePostCompιIso :
-    affineEtalePost f ⋙ Y.affineEtaleSource.ι ≅ X.affineEtaleSource.ι ⋙ f.smallEtaleMap :=
-  Y.affineEtaleSource.liftCompιIso _ _
-
 private noncomputable def restrictPostAdjunction
     {R : Y.AffineEtaleSource ⥤ X.AffineEtaleSource}
     (e : Y.affineEtaleSource.ι ⋙ f.smallEtaleBaseChange ≅ R ⋙ X.affineEtaleSource.ι) :
@@ -205,13 +200,40 @@ variable {X Y : AffineScheme.{u}} (f : X ⟶ Y) [Etale (AffineScheme.forgetToSch
 
 /-- The restricted adjunction over affine bases, with the stage pseudofunctor's map as its
 right adjoint. Its left Kan extension `Adjunction.leftExtension` presents stage pullback. -/
--- `affineEtalePseudofunctor_map_toFunctor` identifies this right adjoint with
--- `affineEtaleSourceBaseChange` only propositionally, since that functor is not exposed, so the
--- adjunction is restricted directly rather than transported from `affineEtalePostAdjunction`.
+-- The comparison is `Iso.refl`: the pseudofunctor's map unfolds through the abbreviations
+-- `affineEtalePseudofunctor` and `smallEtaleOnAffinePseudofunctor` to the lift of
+-- `ι ⋙ smallEtaleBaseChange`, as `affineEtalePseudofunctor_map_toFunctor` records by `rfl`.
+-- `affineEtaleSourceBaseChange` is not exposed, so the adjunction is restricted directly
+-- rather than transported from `affineEtalePostAdjunction`.
 noncomputable def affineEtalePostStageAdjunction :
     affineEtalePost (AffineScheme.forgetToScheme.map f) ⊣
       (affineEtalePseudofunctor.map f.op.toLoc).toFunctor :=
   restrictPostAdjunction (AffineScheme.forgetToScheme.map f) (Iso.refl _)
+
+/-- The included affine-stage unit is the small étale unit. -/
+@[reassoc]
+theorem affineEtalePostStageAdjunction_unit_app_left (U : X.obj.AffineEtaleSource) :
+    ((affineEtalePostStageAdjunction f).unit.app U).hom.left =
+      ((AffineScheme.forgetToScheme.map f).smallEtaleMapBaseChangeAdj.unit.app U.obj).left := by
+  have h := restrictPostAdjunction_unit_app_left (AffineScheme.forgetToScheme.map f)
+    (R := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor) (Iso.refl _) U
+  rw [Iso.refl_hom, NatTrans.id_app] at h
+  -- The identity is typed over `(affineEtalePseudofunctor.map f.op.toLoc).toFunctor ⋙ ι`,
+  -- which `rw` does not unfold to the small étale base change.
+  erw [Scheme.Etale.id_left, Category.comp_id] at h
+  exact h
+
+/-- The affine-stage counit is the first pullback projection. -/
+@[simp]
+theorem affineEtalePostStageAdjunction_counit_app_left (U : Y.obj.AffineEtaleSource) :
+    ((affineEtalePostStageAdjunction f).counit.app U).hom.left =
+      pullback.fst U.obj.hom (AffineScheme.forgetToScheme.map f) := by
+  have h := restrictPostAdjunction_counit_app_left (AffineScheme.forgetToScheme.map f)
+    (R := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor) (Iso.refl _) U
+  rw [Iso.refl_inv] at h
+  -- As for the unit, the identity is typed over the pseudofunctor's map followed by `ι`.
+  erw [NatTrans.id_app, Scheme.Etale.id_left, Category.id_comp] at h
+  exact h
 
 /-- Following the affine-stage unit by the first pullback projection is the identity. -/
 @[simp]
@@ -222,7 +244,7 @@ theorem affineEtalePostStageAdjunction_unit_app_left_fst (U : X.obj.AffineEtaleS
   have h := restrictPostAdjunction_unit_app_left_fst (AffineScheme.forgetToScheme.map f)
     (R := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor) (Iso.refl _) U
   rw [Iso.refl_inv, NatTrans.id_app] at h
-  -- As for the unit, the identity is typed over `affineEtalePost g ⋙ ι`.
+  -- As for the counit, the identity is typed over the pseudofunctor's map followed by `ι`.
   erw [Scheme.Etale.id_left, Category.id_comp] at h
   exact h
 
