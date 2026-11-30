@@ -111,12 +111,9 @@ theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 <
   have hpref : c ^ (-(R + 1) / α) ≤ exp (|log c| * x) := by
     have he : -(R + 1) / α = -x := by dsimp [x]; ring
     rw [he]
-    refine (le_abs_self _).trans ((abs_rpow_le_abs_rpow _ _).trans ?_)
-    rcases eq_or_ne c 0 with hc0 | hc0
-    · rw [hc0, abs_zero, zero_rpow (neg_ne_zero.2 hx.ne')]
-      positivity
-    rw [rpow_def_of_pos (abs_pos.2 hc0), log_abs, mul_neg, ← neg_mul]
-    exact exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_abs (log c)) hx.le)
+    refine (le_abs_self _).trans ((abs_rpow_le_exp_log_mul _ _).trans (exp_le_exp.mpr ?_))
+    rw [mul_neg, ← neg_mul]
+    exact mul_le_mul_of_nonneg_right (neg_le_abs (log c)) hx.le
   have hGi := Gamma_le_exp_mul_log_add ha hax
   have hai : α⁻¹ ≤ exp a := by dsimp [a]; linarith [add_one_le_exp α⁻¹]
   have hbound : c ^ (-(R + 1) / α) * Gamma x / α ≤
