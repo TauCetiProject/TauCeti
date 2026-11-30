@@ -56,10 +56,11 @@ particular the round sphere has total volume `|Sⁿ| = TauCeti.roundSphereVolume
 * `TauCeti.map_stereographic'_symm_withDensity_eq_restrict_riemannianVolume` and
   `TauCeti.map_stereographic'_symm_withDensity_eq_riemannianVolume`: stereographic pushforward of
   `(4 / (‖y‖² + 4)) ^ n dy` onto `Sⁿ \ {v}`, and onto `Sⁿ` for `n > 0`.
-* `TauCeti.lintegral_riemannianVolume_sphere_eq_stereographic'`,
-  `TauCeti.integrable_riemannianVolume_sphere_iff_stereographic'`, and
+* `TauCeti.lintegral_riemannianVolume_sphere_eq_stereographic'` and
   `TauCeti.integral_riemannianVolume_sphere_eq_stereographic'`: integration on `Sⁿ` in
-  stereographic coordinates.
+  stereographic coordinates for `n > 0`.
+* `TauCeti.integrable_riemannianVolume_sphere_iff_stereographic'`: integrability equivalence on `Sⁿ`
+  in stereographic coordinates, valid in every dimension `n ≥ 0` (including `n = 0`).
 * `TauCeti.map_subtypeVal_riemannianVolume_sphere_eq_restrict_euclideanHausdorffMeasure`,
   `TauCeti.riemannianVolume_sphere_eq_comap_euclideanHausdorffMeasure`, and
   `TauCeti.riemannianVolume_sphere_eq_toSphere`: the Riemannian volume of `Sⁿ` is normalized

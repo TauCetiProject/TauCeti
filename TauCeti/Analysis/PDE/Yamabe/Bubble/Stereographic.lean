@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.AlgebraicTopology.Sphere.Zero
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Yamabe bubbles as stereographic pullbacks of the round sphere
@@ -32,10 +32,12 @@ In other words, `Φ` is an isometry from `(ℝⁿ, U_{t,b} ^ (4 / (n - 2)) δ)` 
 minus the point `v`. Consequently, its Riemannian Jacobian at `x` is the critical power
 `U_{t,b}(x) ^ pₙ`, where `pₙ = 2 n / (n - 2)` (`TauCeti.Yamabe.criticalExponent`), and `Φ` pushes
 Lebesgue measure weighted by `U_{t,b} ^ pₙ` forward to the Riemannian volume of `Sⁿ \ {v}` — hence
-to the full Riemannian volume of `Sⁿ` whenever `n > 0`. In particular, for `n > 0`,
+to the full Riemannian volume of `Sⁿ` whenever `n > 0`. In particular, for `n > 0` (`n ≠ 2`),
 `u ↦ U_{t,b} · (u ∘ Φ)` preserves critical `|·|^{pₙ}` power integrals between `Sⁿ` and `ℝⁿ`
-(giving an `L^{pₙ}` isometry when `n > 2`). The scale `2 / t` reflects Mathlib's normalization of
-`σ`, whose inverse chart alone pulls the round metric back to `U_{2,0} ^ (4 / (n - 2)) δ`.
+(giving an `L^{pₙ}` isometry when `n > 2`; at `n = 1`, `p₁ = -2` uses Lean's totalized real
+power with `0 ^ (-2 : ℝ) = 0` rather than the ordinary reciprocal-square integrand at zeros). The
+scale `2 / t` reflects Mathlib's normalization of `σ`, whose inverse chart alone pulls the round
+metric back to `U_{2,0} ^ (4 / (n - 2)) δ`.
 
 This is how integrals over the round sphere, such as the Yamabe quotient of a conformal factor
 on `Sⁿ`, become integrals over `ℝⁿ` weighted by bubbles.
@@ -64,7 +66,8 @@ on `Sⁿ`, become integrals over `ℝⁿ` weighted by bubbles.
 * `TauCeti.Yamabe.integral_abs_rpow_criticalExponent_sphere_eq_integral_abs_bubble_mul_rpow`:
   for `n > 0` (`n ≠ 2`), the critical power-integral identity equating `∫_{Sⁿ} |u| ^ pₙ dV` with
   `∫_{ℝⁿ} |U_{t,b} · (u ∘ Φ)| ^ pₙ dx` against unweighted Lebesgue measure `dx` (expressing an
-  `L^{pₙ}` isometry when `n > 2`).
+  `L^{pₙ}` isometry when `n > 2`; at `n = 1`, `p₁ = -2` uses Lean's totalized real power with
+  `0 ^ (-2 : ℝ) = 0` rather than the ordinary reciprocal-square integrand at zeros).
 
 ## References
 
@@ -238,20 +241,52 @@ private theorem coe_bubbleAffineHomeomorph {n : ℕ} {t : ℝ} (ht : 0 < t)
     ⇑(bubbleAffineHomeomorph ht b) = fun x ↦ (2 / t) • (x - b) :=
   rfl
 
-private theorem injective_stereographic'_symm_smul_sub {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)] (v : sphere (0 : E) 1)
+/-- Pushing `U_{t,b} ^ pₙ dx` forward along `x ↦ (2 / t) • (x - b)` gives
+`(4 / (‖y‖² + 4)) ^ n dy`. -/
+private theorem map_smul_sub_withDensity_bubble_rpow_criticalExponent {n : ℕ} (hn : n ≠ 2)
     {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
-    Function.Injective ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) := by
-  rw [← coe_bubbleAffineHomeomorph ht b]
-  exact (isSmoothEmbedding_stereographic'_symm (n := n) (k := 1) v).isEmbedding.injective.comp
-    (bubbleAffineHomeomorph ht b).injective
-
-private theorem image_stereographic'_symm_smul_sub_univ {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)] (v : sphere (0 : E) 1)
-    {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n)) :
-    ((stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) '' univ = {v}ᶜ := by
-  rw [← coe_bubbleAffineHomeomorph ht b, image_univ,
-    (bubbleAffineHomeomorph ht b).surjective.range_comp, range_stereographic'_symm]
+    Measure.map (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b))
+        (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
+          ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
+      volume.withDensity fun y : EuclideanSpace ℝ (Fin n) ↦
+        ENNReal.ofReal ((4 / (‖y‖ ^ 2 + 4)) ^ n) := by
+  let c : ℝ := 2 / t
+  have hc : c ≠ 0 := by positivity
+  let A : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
+    ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
+  have hAlin : (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) =
+      c • LinearMap.id :=
+    LinearMap.ext fun x ↦ by simp [A, c]
+  have hAsymm : ∀ z : EuclideanSpace ℝ (Fin n), A.symm z = c⁻¹ • z := fun z ↦
+    A.symm_apply_eq.mpr <| by simp [A, smul_smul, hc]
+  have hAfun : (fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) =
+      fun x ↦ (-(c • b)) + A x := by
+    funext x
+    simp [A, c, sub_eq_neg_add]
+  rw [hAfun, Measure.map_affine_withDensity volume A (-(c • b))]
+  refine withDensity_congr_ae (.of_forall fun y ↦ ?_)
+  dsimp only
+  have hdet : |(LinearMap.det (A : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)))⁻¹| =
+      (t / 2) ^ n := by
+    rw [hAlin, LinearMap.det_smul, LinearMap.det_id, mul_one, finrank_euclideanSpace_fin,
+      ← inv_pow, abs_pow, abs_of_pos (by positivity : 0 < c⁻¹)]
+    simp [c]
+  have hsub : A.symm (y - -(c • b)) - b = (t / 2) • y := by
+    rw [sub_neg_eq_add, hAsymm, smul_add, smul_smul, inv_mul_cancel₀ hc, one_smul,
+      add_sub_cancel_right]
+    simp [c]
+  have hb : bubble t b (A.symm (y - -(c • b))) ^ criticalExponent n =
+      (2 / t) ^ n * (4 / (‖y‖ ^ 2 + 4)) ^ n := by
+    have hpow := bubble_rpow_criticalExponent (E := EuclideanSpace ℝ (Fin n))
+      (by simpa using hn) ht b (A.symm (y - -(c • b)))
+    rw [finrank_euclideanSpace_fin, hsub, norm_smul, Real.norm_of_nonneg (by positivity)] at hpow
+    rw [hpow, ← mul_pow]
+    refine congrArg (fun z : ℝ ↦ z ^ n) ?_
+    field_simp
+    ring
+  rw [← ENNReal.ofReal_mul (abs_nonneg _), hdet, hb, ← mul_assoc, ← mul_pow]
+  have hmul : t / 2 * (2 / t) = 1 := by field_simp
+  rw [hmul, one_pow, one_mul]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
@@ -267,16 +302,11 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolum
         (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       (riemannianVolume (𝓡 n) (sphere (0 : E) 1)).restrict {v}ᶜ := by
-  let b₀ := EuclideanSpace.basisFun (Fin n) ℝ
-  have hmap := b₀.toBasis.map_withDensity_riemannianJacobian_of_injOn (I := 𝓡 n)
-    (M := sphere (0 : E) 1)
-    (f := (stereographic' n v).symm ∘ fun x ↦ (2 / t) • (x - b)) rfl MeasurableSet.univ
-    (injective_stereographic'_symm_smul_sub v ht b).injOn
-    fun x _ ↦ (contMDiff_stereographic'_symm_smul_sub v t b).mdifferentiable one_ne_zero x
-  rw [Measure.restrict_univ, b₀.addHaar_eq_volume,
-    funext (riemannianJacobian_stereographic'_symm_smul_sub hn v ht b),
-    image_stereographic'_symm_smul_sub_univ v ht b] at hmap
-  exact hmap
+  rw [← Measure.map_map
+      ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.measurable
+      (f := fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) (by fun_prop),
+    map_smul_sub_withDensity_bubble_rpow_criticalExponent hn ht b,
+    map_stereographic'_symm_withDensity_eq_restrict_riemannianVolume v]
 
 /-- **Rescaled stereographic pushforward onto the round sphere.** In positive dimension `n ≠ 2`,
 for `t > 0`, `x ↦ σ⁻¹((2 / t) (x - b))` pushes Lebesgue measure weighted by `U_{t,b} ^ pₙ` forward
@@ -287,10 +317,11 @@ theorem map_stereographic'_symm_smul_sub_withDensity_eq_riemannianVolume (hn₀ 
         (volume.withDensity fun x : EuclideanSpace ℝ (Fin n) ↦
           ENNReal.ofReal (bubble t b x ^ criticalExponent n)) =
       riemannianVolume (𝓡 n) (sphere (0 : E) 1) := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hn₀)
-  rw [map_stereographic'_symm_smul_sub_withDensity_eq_restrict_riemannianVolume hn v ht b,
-    restrict_compl_singleton v]
+  rw [← Measure.map_map
+      ((stereographic' n v).symm.isOpenEmbedding (by simp)).measurableEmbedding.measurable
+      (f := fun x : EuclideanSpace ℝ (Fin n) ↦ (2 / t) • (x - b)) (by fun_prop),
+    map_smul_sub_withDensity_bubble_rpow_criticalExponent hn ht b,
+    map_stereographic'_symm_withDensity_eq_riemannianVolume hn₀ v]
 
 private theorem measurableEmbedding_stereographic'_symm_smul_sub {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
@@ -370,8 +401,9 @@ theorem integrable_riemannianVolume_sphere_iff_integrable_bubble_rpow_smul (hn :
 
 /-- **Critical power-integral identity for the bubble pullback.** In positive dimension `n ≠ 2`,
 for `t > 0` and every `u : Sⁿ → ℝ`, the integral of `|u| ^ pₙ` on the unit round sphere equals the
-Euclidean integral of `|U_{t,b} · (u ∘ Φ)| ^ pₙ` against unweighted Lebesgue measure `dx`
-(expressing an `L^{pₙ}` isometry when `n > 2`). -/
+Euclidean integral of `|U_{t,b} · (u ∘ Φ)| ^ pₙ` against unweighted Lebesgue measure `dx`. When
+`n > 2` this expresses an `L^{pₙ}` isometry; at `n = 1`, `p₁ = -2` uses Lean's totalized real power
+with `0 ^ (-2 : ℝ) = 0` rather than the ordinary reciprocal-square integrand at zeros of `u`. -/
 theorem integral_abs_rpow_criticalExponent_sphere_eq_integral_abs_bubble_mul_rpow (hn₀ : 0 < n)
     (hn : n ≠ 2) (v : sphere (0 : E) 1) {t : ℝ} (ht : 0 < t) (b : EuclideanSpace ℝ (Fin n))
     (u : sphere (0 : E) 1 → ℝ) :
