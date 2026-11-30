@@ -85,16 +85,32 @@ submodule with finite locally free quotient is locally split
 def IsLocallySplit (D : M.AffineSubmoduleData) : Prop :=
   ∀ U : X.affineOpens, IsComplemented (D.submodule U)
 
+/-- Unfolds `AffineSubmoduleData.IsLocallySplit`: the submodule is a direct summand over every
+affine open. -/
+theorem isLocallySplit_iff {D : M.AffineSubmoduleData} :
+    D.IsLocallySplit ↔ ∀ U : X.affineOpens, IsComplemented (D.submodule U) :=
+  Iff.rfl
+
 /-- The fibres of `D₁` and `D₂` at every closed point `x` of `X` lying in the affine open `U` meet
 in a subspace of dimension `a x`. The fibre of `D` at `x` is computed in the chart `U`, as the
 extension of scalars of `D.submodule U` to the residue field at the prime of `Γ(X, U)`
 corresponding to `x`. -/
-@[expose] def FinrankFiberInfEq (D₁ D₂ : M.AffineSubmoduleData) (a : X → ℕ) (U : X.affineOpens) :
+def FinrankFiberInfEq (D₁ D₂ : M.AffineSubmoduleData) (a : X → ℕ) (U : X.affineOpens) :
     Prop :=
   ∀ x : U.val, IsClosed {(x : X)} →
     finrank (U.property.primeIdealOf x).asIdeal.ResidueField
       ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
         (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x
+
+/-- Unfolds `AffineSubmoduleData.FinrankFiberInfEq`: at every closed point `x` in `U`, the
+extensions of scalars of `D₁.submodule U` and `D₂.submodule U` to the residue field at `x` meet in
+a subspace of dimension `a x`. -/
+theorem finrankFiberInfEq_iff {D₁ D₂ : M.AffineSubmoduleData} {a : X → ℕ} {U : X.affineOpens} :
+    D₁.FinrankFiberInfEq D₂ a U ↔ ∀ x : U.val, IsClosed {(x : X)} →
+      finrank (U.property.primeIdealOf x).asIdeal.ResidueField
+        ↥((D₁.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField ⊓
+          (D₂.submodule U).baseChange (U.property.primeIdealOf x).asIdeal.ResidueField) = a x :=
+  Iff.rfl
 
 section Quasicoherent
 
