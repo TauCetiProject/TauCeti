@@ -37,6 +37,8 @@ performed on each summand of a disjoint union separately.
 
 * `TauCeti.SmoothCollar.sum_apply_inl`, `TauCeti.SmoothCollar.sum_apply_inr`: the disjoint union
   of collars is each collar on the boundary of its summand.
+* `TauCeti.SmoothCollar.sum_apply_mk_inl`, `TauCeti.SmoothCollar.sum_apply_mk_inr`: the same,
+  for boundary points of `M ⊕ M'` given as subtypes.
 * `TauCeti.SmoothCollar.inl_restrictInl_apply`, `TauCeti.SmoothCollar.inr_restrictInr_apply`: a
   collar of `M ⊕ M'` over the boundary of a summand is its restriction, included in that summand.
 
@@ -147,6 +149,26 @@ theorem sum_apply_inr (x : ↥((𝓡∂ (n + 1)).boundary M')) (t : normalIioOpe
     c.sum c' (β (.inr x), t) = .inr (c' (x, t)) :=
   sumFun_inr c c' x t
 
+/-- The disjoint union of two collars is the first collar over a boundary point of the left
+summand, given as a boundary point of `M ⊕ M'`. -/
+@[simp]
+theorem sum_apply_mk_inl {x : M} (hx : (Sum.inl x : M ⊕ M') ∈ (𝓡∂ (n + 1)).boundary (M ⊕ M'))
+    (t : normalIioOpens 1) :
+    c.sum c' (⟨.inl x, hx⟩, t) =
+      .inl (c (⟨x, ModelWithCorners.inl_mem_boundary_disjointUnion_iff.1 hx⟩, t)) :=
+  (congrArg (fun q ↦ c.sum c' (q, t)) (Subtype.ext (by simp))).trans
+    (c.sum_apply_inl c' _ t)
+
+/-- The disjoint union of two collars is the second collar over a boundary point of the right
+summand, given as a boundary point of `M ⊕ M'`. -/
+@[simp]
+theorem sum_apply_mk_inr {x : M'} (hx : (Sum.inr x : M ⊕ M') ∈ (𝓡∂ (n + 1)).boundary (M ⊕ M'))
+    (t : normalIioOpens 1) :
+    c.sum c' (⟨.inr x, hx⟩, t) =
+      .inr (c' (⟨x, ModelWithCorners.inr_mem_boundary_disjointUnion_iff.1 hx⟩, t)) :=
+  (congrArg (fun q ↦ c.sum c' (q, t)) (Subtype.ext (by simp))).trans
+    (c.sum_apply_inr c' _ t)
+
 end Sum
 
 /-! ### Restricting a collar of a disjoint union to the summands -/
@@ -155,26 +177,15 @@ section Restrict
 
 variable (C : SmoothCollar n k (M ⊕ M'))
 
-omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k M'] in
-/-- A collar of a disjoint union sends the depth segment over a boundary point of a summand into
-that summand: the segment is connected, starts in the summand, and the summand is clopen. -/
-private theorem mem_range_of_isClopen {S : Set (M ⊕ M')} (hS : IsClopen S)
-    (q : ↥((𝓡∂ (n + 1)).boundary (M ⊕ M'))) (hq : (q : M ⊕ M') ∈ S)
-    (t : normalIioOpens 1) :
-    C (q, t) ∈ S := by
-  have hpre : IsClopen ((fun s ↦ C (q, s)) ⁻¹' S) :=
-    hS.preimage (C.continuous.comp (Continuous.prodMk_right q))
-  exact eq_univ_iff_forall.1 (hpre.eq_univ ⟨normalIioOpensZero one_pos, by simpa using hq⟩) t
-
 private theorem apply_inl_mem_range_inl (x : ↥((𝓡∂ (n + 1)).boundary M))
     (t : normalIioOpens 1) :
     C (β (.inl x), t) ∈ range Sum.inl :=
-  C.mem_range_of_isClopen isClopen_range_inl _ ⟨x, (coe_boundarySumDiffeomorph_inl x).symm⟩ t
+  C.apply_mem_of_isClopen isClopen_range_inl ⟨x, (coe_boundarySumDiffeomorph_inl x).symm⟩ t
 
 private theorem apply_inr_mem_range_inr (x : ↥((𝓡∂ (n + 1)).boundary M'))
     (t : normalIioOpens 1) :
     C (β (.inr x), t) ∈ range Sum.inr :=
-  C.mem_range_of_isClopen isClopen_range_inr _ ⟨x, (coe_boundarySumDiffeomorph_inr x).symm⟩ t
+  C.apply_mem_of_isClopen isClopen_range_inr ⟨x, (coe_boundarySumDiffeomorph_inr x).symm⟩ t
 
 /-- The underlying map of the restriction of a collar of `M ⊕ M'` to the left summand. Over a
 boundary point `x` of `M` it is the collar of `M ⊕ M'` read in `M`; the value `x` used off the
