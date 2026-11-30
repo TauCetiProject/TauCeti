@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Cotangent.Liouville
 
+import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
+
 /-!
 # The Liouville form and the canonical symplectic form of a cotangent bundle
 
@@ -51,6 +53,9 @@ and nothing here assumes finite dimension.
 * `TauCeti.CotangentBundle.isSymplectic_symplecticForm`: `ω` is symplectic.
 * `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj`: the fibres of `T*M → M` are
   Lagrangian.
+* `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_of_isLocalDiffeomorph`: a smooth map lifting
+  the bundle projection through a symplectic local diffeomorphism out of `T*M` has Lagrangian
+  fibres.
 
 ## References
 
@@ -375,6 +380,48 @@ theorem isLagrangian_ker_mfderiv_proj (z : CotangentBundle I M) :
   rw [Bundle.mfderiv_proj, ContinuousLinearMap.coe_fst]
   -- The tangent space at `z` is the model space `E × StrongDual ℝ E` of the preferred chart.
   exact h
+
+section LocalDiffeomorph
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+
+/-- **Lagrangian fibres through a symplectic local diffeomorphism.** Let `q : T*M → N` be a local
+diffeomorphism which pulls a nondegenerate two-form `σ` on `N` back to the canonical symplectic form
+`ω = -dλ`, and let `p : N → M` be a smooth map with `p ∘ q` the bundle projection. Then at every
+point `q z`, the kernel of the differential of `p` is a Lagrangian subspace for `σ`: the
+differential of `q` at `z` is a linear symplectomorphism carrying the vertical tangent space of
+`T*M`, which is Lagrangian, onto it. -/
+theorem isLagrangian_ker_mfderiv_of_isLocalDiffeomorph {q : CotangentBundle I M → N}
+    (hq : IsLocalDiffeomorph (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I' ∞ q) {σ : SmoothTwoForm I' N}
+    (hσ : σ.IsNondegenerate) (hqσ : SmoothForm.mpullback q hq.contMDiff σ = symplecticForm I M)
+    {p : N → M} (hp : ContMDiff I' I ∞ p) (hpq : p ∘ q = TotalSpace.proj)
+    (z : CotangentBundle I M) :
+    (hσ.symplecticFormAt (q z)).IsLagrangian (mfderiv I' I p (q z)).ker := by
+  obtain ⟨e, he⟩ := hq.isInvertible_mfderiv (by simp) z
+  have hsymp :
+      (isSymplectic_symplecticForm.isNondegenerate.symplecticFormAt z).transport
+        e.toLinearEquiv = hσ.symplecticFormAt (q z) := by
+    rw [← SymplecticForm.isSymplectomorphism_iff_transport_eq,
+      SymplecticForm.isSymplectomorphism_iff]
+    intro v w
+    rw [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply,
+      SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, ← hqσ, SmoothForm.eval₂_mpullback,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe, he]
+  have hcomp : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z =
+      (mfderiv I' I p (q z)).comp (e : _ →L[ℝ] _) := by
+    rw [he, ← hpq]
+    exact mfderiv_comp z (hp.mdifferentiableAt (by simp)) (hq.mdifferentiable (by simp) z)
+  have hker : (mfderiv I' I p (q z)).ker =
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z).ker.map
+        e.toLinearEquiv.toLinearMap := by
+    refine (Submodule.map_comap_eq_of_surjective e.surjective _).symm.trans (congrArg _ ?_)
+    rw [← LinearMap.ker_comp]
+    exact congrArg (fun f : _ →L[ℝ] _ ↦ f.toLinearMap.ker) hcomp.symm
+  rw [hker, ← hsymp, SymplecticForm.isLagrangian_map_transport_iff]
+  exact isLagrangian_ker_mfderiv_proj z
+
+end LocalDiffeomorph
 
 end Symplectic
 
