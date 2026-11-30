@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Vertical
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 
@@ -40,11 +41,37 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
 
+/-- Project vertical globular left-adjoint squares to reversed path 2-cells. This strict
+2-functor retains the ambient bicategory's arbitrary 2-cells and requires no strictness of it.
+The object and arrow maps are exposed because they index its mapped cells. -/
+@[expose]
+def verticalLeftPathEvaluation : StrictPseudofunctor
+    (leftAdjointDoubleCategory B).VerticalBicategory (Co (Paths B)) :=
+  (leftAdjointDoubleProjection B).transpose.mapHorizontalBicategory.comp
+    (quintet.verticalEvaluation (Paths B))
+
+@[simp]
+theorem verticalLeftPathEvaluation_obj (a : (leftAdjointDoubleCategory B).VerticalBicategory) :
+    (((verticalLeftPathEvaluation B).obj a).unco).as = a.obj := (rfl)
+
+@[simp]
+theorem verticalLeftPathEvaluation_map {a b : (leftAdjointDoubleCategory B).VerticalBicategory}
+    (f : a ⟶ b) :
+    Opposite.unop ((verticalLeftPathEvaluation B).map f) = f.edge.leftAdjoints := (rfl)
+
+/-- The projected cell is the original quintet square with its horizontal empty
+boundaries removed. -/
+@[simp]
+theorem verticalLeftPathEvaluation_map₂_unop
+    {a b : (leftAdjointDoubleCategory B).VerticalBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
+    ((verticalLeftPathEvaluation B).map₂ α).unop =
+      quintet.verticalCellEquiv (B := Paths B) (a := ⟨a.obj⟩) (b := ⟨b.obj⟩)
+        f.edge.leftAdjoints g.edge.leftAdjoints α.cell := (rfl)
+
 private def verticalLeftEvaluation (a b : B) :
     (leftAdjointDoubleCategory B).VerticalGlobular a b ⥤ (a ⟶ b)ᵒᵖ :=
-  (leftAdjointDoubleProjection B).verticalGlobularFunctor a b ⋙
-    quintet.verticalGlobularEvaluation (B := Paths B) ⟨a⟩ ⟨b⟩ ⋙
-      ((Paths.evaluation B).mapFunctor ⟨a⟩ ⟨b⟩).op
+  (verticalLeftPathEvaluation B).mapFunctor ⟨a⟩ ⟨b⟩ ⋙
+    ((Paths.evaluation B).mapFunctor ⟨a⟩ ⟨b⟩).op
 
 variable {B} {a b : B}
 
@@ -130,7 +157,7 @@ def verticalEvaluation (a b : B) :
     apply Adj.hom₂_ext
     dsimp only [Quiver.Hom.unop_op, unop_id, Adj.id_τl]
     rw [verticalCellEquiv_eq]
-    erw [Functor.map_id, unop_id]
+    erw [(verticalLeftEvaluation B a b).map_id, unop_id]
     -- Compute the auxiliary evaluation object before cancelling its equality transports.
     change eqToHom l.edge.leftAdjoints_eval.symm ≫ 𝟙 l.edge.leftAdjoints.eval ≫
       eqToHom l.edge.leftAdjoints_eval = _
