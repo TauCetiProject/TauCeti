@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.PathLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.CollapseMap
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 
 /-!
 # Changing the tree changes the Barraud–Cornea cocycle of the circle by a gauge transformation
@@ -139,7 +141,7 @@ theorem circleCosLowerArcCollapse_apply_criticalPoints (x : criticalPoints 𝓘(
   rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl
   · rw [coe_circleCosMaxCrit, ← AddCircle.coe_zero]
     exact circleCosLowerArcCollapse_coe_of_mem_Icc ⟨neg_nonpos.2 Real.pi_pos.le, le_rfl⟩
-  · rw [coe_circleCosMinCrit, ← addCircle_coe_neg_pi]
+  · rw [coe_circleCosMinCrit, ← AddCircle.coe_neg_pi]
     exact circleCosLowerArcCollapse_coe_of_mem_Icc ⟨le_rfl, neg_nonpos.2 Real.pi_pos.le⟩
 
 /-- **The collapse of the lower half-circle is homotopic to the identity relative to `0`**,
@@ -210,7 +212,7 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
       ContinuousMap.Homotopy.toMoorePath_mooreTrackLoop, ContinuousMap.Homotopy.length_mooreTrack,
       ContinuousMap.Homotopy.mooreTrack_apply, one_mul, circleCosArcCollapseHomotopy_apply,
       coe_circleCosMinCrit]
-    rw [← AddCircle.coe_neg, addCircle_coe_neg_pi, circleCosArcCollapseShift_coe_pi,
+    rw [← AddCircle.coe_neg, AddCircle.coe_neg_pi, circleCosArcCollapseShift_coe_pi,
       ← AddCircle.coe_add, unitInterval.coe_toNNReal, projIcc_val]
     congr 1
     ring
@@ -228,24 +230,6 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
     rw [AddCircle.windingNumber, map_inv, toAdd_inv, ← AddCircle.windingNumber,
       windingNumber_fundamentalGroupHom_circleCosLoop]
   exact (AddCircle.windingNumberIso _).injective (Multiplicative.toAdd.injective (hw.trans ht.symm))
-
-/-- In the group ring `R[G]`, `a + t b = t⁻¹ a + b` forces `a = b = 0` when `t² ≠ 1`: compare the
-coefficients of `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are then distinct. -/
-private theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Semiring R]
-    [Group G] {t : G} (ht : t ^ 2 ≠ 1) (a b : R) :
-    single 1 a + single t b = single t⁻¹ a + single 1 b ↔ a = 0 ∧ b = 0 := by
-  have h1 : t ≠ 1 := fun h ↦ ht (by rw [h, one_pow])
-  have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
-  have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
-  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
-    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
-    exact h'.symm
-  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
-    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
-    exact h'
 
 /-! ### The Barraud–Cornea cocycles of the two collapses -/
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
 public import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 
 /-!
@@ -162,11 +163,6 @@ theorem length_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).length = 
 theorem source_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).source = 0 := by
   simp [MoorePath.source_def]
 
-/-- The points `-π` and `π` of the circle `ℝ ⧸ 2πℤ` agree: the circle `AddCircle (2π)` is
-`Real.Angle`, in which `-π = π` (`Real.Angle.neg_coe_pi`). -/
-theorem addCircle_coe_neg_pi : ((-π : ℝ) : AddCircle (2 * π)) = (π : ℝ) :=
-  (AddCircle.coe_neg (p := 2 * π)).trans Real.Angle.neg_coe_pi
-
 /-- The half-circles end at the minimum `π` of the cosine. -/
 @[simp]
 theorem target_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).target = (π : ℝ) := by
@@ -175,7 +171,7 @@ theorem target_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).target = 
   rw [MoorePath.target_def, length_circleCosHalfPath]
   rcases Int.units_eq_one_or ε with rfl | rfl
   · rw [circleCosHalfPath_one_apply, h]
-  · rw [circleCosHalfPath_neg_one_apply, h, addCircle_coe_neg_pi]
+  · rw [circleCosHalfPath_neg_one_apply, h, AddCircle.coe_neg_pi]
 
 /-- Along each half-circle the cosine decreases at unit speed: at time `t ≤ 2` it is `1 - t`. -/
 theorem circleCos_circleCosHalfPath (ε : ℤˣ) {t : ℝ≥0} (ht : t ≤ 2) :

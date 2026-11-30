@@ -35,6 +35,7 @@ the order of the rank-two rotations in the geometric representation of a Coxeter
   `cos (2 n (π / m)) = 1` exactly when `m ∣ n`.
 * `Real.Angle.toIcoMod_eq_toIcoMod_iff_coe_eq`: two reals have the same `[0, 2π)` representative
   exactly when they are equal in `Real.Angle`.
+* `AddCircle.coe_neg_pi`: the points `-π` and `π` of `AddCircle (2π)` agree.
 * `Real.Angle.toReal_sub_of_sign_eq`: for angles of the same sign, the subtracted one not `π`,
   `toReal` of the difference is the difference of the `toReal`s.
 * `Real.Angle.sign_sub_pos_iff_toReal_lt_of_sign_eq`: for angles of the same nonzero sign, the
@@ -63,6 +64,11 @@ theorem Real.Angle.toIcoMod_eq_toIcoMod_iff_coe_eq {x y : ℝ} :
   · obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
     have hshift : x = y + k • (2 * Real.pi) := by rw [zsmul_eq_mul]; linarith
     rw [hshift, toIcoMod_add_zsmul]
+
+/-- The points `-π` and `π` of the circle `AddCircle (2π)` agree: that circle is `Real.Angle`, in
+which `-π = π` (`Real.Angle.neg_coe_pi`). -/
+theorem AddCircle.coe_neg_pi : ((-Real.pi : ℝ) : AddCircle (2 * Real.pi)) = (Real.pi : ℝ) :=
+  (AddCircle.coe_neg (p := 2 * Real.pi)).trans Real.Angle.neg_coe_pi
 
 /-- The representative of a difference of two angles of the same sign is the difference of the
 representatives, provided the subtracted angle is not `π`. -/
