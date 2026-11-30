@@ -180,16 +180,8 @@ an untwisted character unchanged. -/
 theorem orderOf_comp_subtype_inf_ker (ψ α β : G →* Mˣ) (hα : α ^ 2 = 1) (hβ : β ^ 2 = 1)
     {q d : G} (hqψ : ψ q = 1) (hqα : α q ≠ 1) (hqβ : β q = 1)
     (hdψ : ψ d = 1) (hdα : α d = 1) (hdβ : β d ≠ 1) :
-    orderOf (ψ.comp (α.ker ⊓ β.ker).subtype) = orderOf ψ := by
-  let A := α.ker ⊓ β.ker
-  have : HasEnoughRootsOfUnity M (Monoid.exponent A) :=
-    HasEnoughRootsOfUnity.of_dvd M (Monoid.exponent_submonoid_dvd A.toSubmonoid)
-  calc
-    orderOf (ψ.comp A.subtype) = Nat.card (zpowers (ψ.comp A.subtype)) := (Nat.card_zpowers _).symm
-    _ = (ψ.comp A.subtype).ker.index := by
-      rw [← dual_ker_eq_zpowers, CommGroup.card_subgroupOrderIsoSubgroupMonoidHom, index_eq_card]
-    _ = _ := by
-      rw [← comap_ker]
-      exact ψ.relIndex_ker_inf_ker_eq_orderOf α β hα hβ hqψ hqα hqβ hdψ hdα hdβ
+    orderOf (ψ.comp (α.ker ⊓ β.ker).subtype) = orderOf ψ :=
+  (ψ.orderOf_comp_subtype_eq_relIndex _).trans
+    (ψ.relIndex_ker_inf_ker_eq_orderOf α β hα hβ hqψ hqα hqβ hdψ hdα hdβ)
 
 end MonoidHom
