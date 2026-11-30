@@ -119,13 +119,17 @@ theorem restrictIndHomEquiv_apply_apply_val (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (D : LocalWeilDeligneParameter K E V) (D' : LocalWeilDeligneParameter L E V')
     (φ : WeilDeligneParameter.Hom (restrict ι D) D') (v : V) (w : WeilGroup K) :
     (restrictIndHomEquiv ι hq D D' φ v).val w = φ (D.r w v) := by
+  -- This is true by definition, but `rfl` fails here because the abstract `restrictIndHomEquiv`
+  -- and `homCastQEquiv` are not exposed, and `simp [restrictIndHomEquiv]` cannot apply
+  -- `Equiv.trans_apply`: the unfolded composite is type-correct only up to unfolding `ind`. So
+  -- we chain the evaluation lemmas of the two factors.
   have h := WeilDeligneParameter.restrictIndHomEquiv_apply (hq := hq)
     (isOpenMap_weilTransfer K L ι) (continuous_weilTransfer K L ι) D
     (D'.castQ (natCard_residueField K L))
     (WeilDeligneParameter.homCastQEquiv (natCard_residueField K L).symm _ D' φ)
   exact ((congrArg (fun Ψ ↦ (Ψ v).val w) h).trans
-    (WeilDeligneParameter.Hom.toInd_apply_val _ _ _ _ _)).trans
-      (WeilDeligneParameter.homCastQEquiv_apply_apply _ _ _ _ _)
+    (WeilDeligneParameter.Hom.toInd_apply_val ..)).trans
+      (WeilDeligneParameter.homCastQEquiv_apply_apply ..)
 
 /-- The inverse of Frobenius reciprocity evaluates at `1`: `Ψ ↦ (v ↦ (Ψ v)(1))`. -/
 @[simp]
@@ -133,11 +137,12 @@ theorem restrictIndHomEquiv_symm_apply_apply (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (D : LocalWeilDeligneParameter K E V) (D' : LocalWeilDeligneParameter L E V')
     (Ψ : WeilDeligneParameter.Hom D (ind ι hq D')) (v : V) :
     (restrictIndHomEquiv ι hq D D').symm Ψ v = (Ψ v).val 1 := by
+  -- As for `restrictIndHomEquiv_apply_apply_val`, neither `rfl` nor `simp` applies.
   have h := WeilDeligneParameter.restrictIndHomEquiv_symm_apply
     (isOpenMap_weilTransfer K L ι) (continuous_weilTransfer K L ι) D
     (D'.castQ (natCard_residueField K L)) Ψ
-  exact (WeilDeligneParameter.homCastQEquiv_symm_apply_apply _ _ _ _ v).trans
-    ((congrArg (fun φ ↦ φ v) h).trans (WeilDeligneParameter.Hom.ofInd_apply _ _ _ _))
+  exact (WeilDeligneParameter.homCastQEquiv_symm_apply_apply (v := v) ..).trans
+    ((congrArg (fun φ ↦ φ v) h).trans (WeilDeligneParameter.Hom.ofInd_apply ..))
 
 end LocalWeilDeligneParameter
 
