@@ -28,6 +28,9 @@ relations. This is the product of sections used for the strict-henselization fib
 * `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSigma` and
   `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSpecPi`: the coproduct and
   finite product ring cases.
+* `AlgebraicGeometry.Scheme.Etale.exists_affine_surjective_disjointCover`: a finite jointly
+  surjective family with affine sources factors through its disjoint union, a single
+  surjective morphism with affine source.
 -/
 
 public noncomputable section
@@ -204,5 +207,67 @@ def isLimitSheafSectionsSpecPi [Finite ι] :
     exact hdisjoint
 
 end ProductRing
+
+section FiniteAffine
+
+variable {ι : Type u} {U : X.Etale} {V : ι → X.Etale} (f : ∀ i, V i ⟶ U)
+
+private abbrev sigmaStructureHom : (∐ fun i ↦ (V i).left) ⟶ X :=
+  Sigma.desc (fun i ↦ (f i).left) ≫ U.hom
+
+private abbrev sigmaRestrictionInclusion [Etale (sigmaStructureHom f)] (i : ι) :
+    V i ⟶ Etale.mk (sigmaStructureHom f) :=
+  MorphismProperty.Over.homMk (Sigma.ι (fun j ↦ (V j).left) i)
+    ((Sigma.ι_comp_desc_assoc (fun j ↦ (f j).left) i U.hom).trans
+      (MorphismProperty.Over.w (f i)))
+
+private theorem sigmaRestrictionInclusion_left [Etale (sigmaStructureHom f)] (i : ι) :
+    (sigmaRestrictionInclusion f i).left = Sigma.ι (fun j ↦ (V j).left) i :=
+  rfl
+
+private def isLimitSigmaRestrictions [Etale (sigmaStructureHom f)]
+    (G : Sheaf (smallEtaleTopology X) A) :
+    IsLimit (Fan.mk (G.obj.obj (op (Etale.mk (sigmaStructureHom f))))
+      (fun i ↦ G.obj.map (sigmaRestrictionInclusion f i).op)) := by
+  let W (i : ι) := (V i).left
+  have (i : ι) : Mono (sigmaRestrictionInclusion f i).left := by
+    rw [sigmaRestrictionInclusion_left]
+    exact @IsOpenImmersion.mono _ _ (Sigma.ι W i) ((sigmaOpenCover W).map_prop i)
+  apply isLimitSectionsDisjointCover
+  · ext z
+    rw [Set.mem_iUnion]
+    exact iff_true_intro ((sigmaOpenCover W).exists_eq z)
+  · intro i j hij
+    rw [sigmaRestrictionInclusion_left, sigmaRestrictionInclusion_left]
+    have hd : Disjoint (Set.range (Sigma.ι W i)) (Set.range (Sigma.ι W j)) := by
+      simpa only [Scheme.Hom.coe_opensRange] using
+        (TopologicalSpace.Opens.coe_disjoint).mpr
+          (AlgebraicGeometry.disjoint_opensRange_sigmaι W i j hij)
+    exact hd
+
+/-- A finite jointly surjective family of morphisms with affine sources in the small étale site
+factors through a single surjective morphism with affine source, namely the disjoint union of
+the sources. Restriction to the pieces of this disjoint union exhibits the sections of every
+sheaf as the product of the sections on the pieces. -/
+theorem exists_affine_surjective_disjointCover [Finite ι] (hV : ∀ i, IsAffine (V i).left)
+    (hcover : ⋃ i, Set.range (f i).left = Set.univ) :
+    ∃ (W : X.Etale) (k : W ⟶ U) (j : ∀ i, V i ⟶ W),
+      IsAffine W.left ∧ Surjective k.left ∧ (∀ i, j i ≫ k = f i) ∧
+        (∀ G : Sheaf (smallEtaleTopology X) A,
+          Nonempty (IsLimit (Fan.mk (G.obj.obj (op W)) (fun i ↦ G.obj.map (j i).op)))) := by
+  let W (i : ι) := (V i).left
+  let q : (∐ W) ⟶ U.left := Sigma.desc (fun i ↦ (f i).left)
+  have : IsZariskiLocalAtSource (@AlgebraicGeometry.Etale : MorphismProperty Scheme.{u}) :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Etale)
+  have : Etale q := IsZariskiLocalAtSource.sigmaDesc (P := @AlgebraicGeometry.Etale) (fun i ↦
+    inferInstanceAs (Etale (f i).left))
+  have : Etale (sigmaStructureHom f) := inferInstanceAs (Etale (q ≫ U.hom))
+  let k : Etale.mk (sigmaStructureHom f) ⟶ U := MorphismProperty.Over.homMk q rfl
+  refine ⟨_, k, sigmaRestrictionInclusion f, inferInstanceAs (IsAffine (∐ W)),
+    Surjective.sigmaDesc_of_union_range_eq_univ hcover, fun i ↦ ?_,
+    fun G ↦ ⟨isLimitSigmaRestrictions f G⟩⟩
+  exact MorphismProperty.Over.Hom.ext (Sigma.ι_comp_desc _ i)
+
+end FiniteAffine
 
 end AlgebraicGeometry.Scheme.Etale
