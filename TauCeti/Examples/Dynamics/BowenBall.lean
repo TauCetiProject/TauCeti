@@ -15,7 +15,6 @@ public import TauCeti.Dynamics.BowenBall.Flow
 public import TauCeti.Topology.Instances.AddCircle.Flow
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Instances.Rat
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 /-!
 # Checks: dynamical distances, Bowen balls, and two-sided sets
@@ -65,6 +64,14 @@ private theorem doubling_iterate (k : ℕ) (z : UnitAddCircle) :
   | succ k ih =>
     rw [Function.iterate_succ_apply, ih, ← mul_nsmul', pow_succ]
 
+private theorem norm_two_pow_nsmul_of_le (k : ℕ) {z : UnitAddCircle}
+    (h : (2 : ℝ) ^ k * ‖z‖ ≤ 1 / 2) : ‖(2 ^ k : ℕ) • z‖ = (2 : ℝ) ^ k * ‖z‖ := by
+  have hmul : (((2 ^ k : ℕ) : ℝ) * ‖z‖) ≤ |(1 : ℝ)| / 2 := by
+    push_cast
+    rw [abs_one]
+    exact h
+  simpa using AddCircle.norm_nsmul_of_mul_norm_le hmul
+
 /-- **Check 2.** For the doubling map `z ↦ 2 • z` on `UnitAddCircle`, `ε = 1 / 8`, and `n ≥ 1`,
 the `(n, 1 / 8)`-Bowen ball around `0` is `{z | ‖z‖ < 1 / 2 ^ (n + 2)}`. -/
 theorem doubling_bowenBall {n : ℕ} (hn : 0 < n) :
@@ -73,6 +80,9 @@ theorem doubling_bowenBall {n : ℕ} (hn : 0 < n) :
   ext z
   simp only [TauCeti.mem_bowenBall_iff, doubling_iterate, nsmul_zero, dist_zero_left,
     mem_ofPred_eq]
+  have hpow : (2 : ℝ) ^ (n + 2) = (2 : ℝ) ^ (n - 1) * 8 := by
+    rw [show n + 2 = (n - 1) + 3 by omega, pow_add]
+    norm_num
   constructor
   · intro hz
     have hnorm : ∀ k < n, ‖(2 ^ k : ℕ) • z‖ = (2 ^ k : ℝ) * ‖z‖ := by
@@ -81,42 +91,20 @@ theorem doubling_bowenBall {n : ℕ} (hn : 0 < n) :
       | zero => simp
       | succ k ih =>
         have hk' : k < n := Nat.lt_of_succ_lt hk
-        have hlt : ‖(2 ^ k : ℕ) • z‖ < 1 / 8 := hz k hk'
-        rw [ih hk'] at hlt
-        have hmul : (((2 ^ (k + 1) : ℕ) : ℝ) * ‖z‖) ≤ |(1 : ℝ)| / 2 := by
-          push_cast
-          rw [abs_one, pow_succ]
-          linarith
-        simpa using AddCircle.norm_nsmul_of_mul_norm_le hmul
+        have hlt : (2 : ℝ) ^ k * ‖z‖ < 1 / 8 := by simpa [ih hk'] using hz k hk'
+        exact norm_two_pow_nsmul_of_le (k + 1) (by rw [pow_succ]; linarith)
     have hlast : (2 : ℝ) ^ (n - 1) * ‖z‖ < 1 / 8 := by
-      have h := hz (n - 1) (Nat.sub_lt hn zero_lt_one)
-      rwa [hnorm (n - 1) (Nat.sub_lt hn zero_lt_one)] at h
-    have hpow : (2 : ℝ) ^ (n + 2) = (2 : ℝ) ^ (n - 1) * 8 := by
-      have hidx : n + 2 = (n - 1) + 3 := by omega
-      rw [hidx, pow_add]
-      norm_num
+      simpa [hnorm (n - 1) (Nat.sub_lt hn zero_lt_one)] using hz (n - 1) (Nat.sub_lt hn zero_lt_one)
     rw [hpow, lt_div_iff₀ (by positivity)]
     linarith
   · intro hz k hk
-    have hpow : (2 : ℝ) ^ (n + 2) = (2 : ℝ) ^ (n - 1) * 8 := by
-      have hidx : n + 2 = (n - 1) + 3 := by omega
-      rw [hidx, pow_add]
-      norm_num
-    have hlt : (2 : ℝ) ^ k * ‖z‖ < 1 / 8 := by
-      have hle : (2 : ℝ) ^ k ≤ 2 ^ (n - 1) :=
-        pow_le_pow_right₀ (by norm_num) (Nat.le_pred_of_lt hk)
-      calc (2 : ℝ) ^ k * ‖z‖
-          ≤ 2 ^ (n - 1) * ‖z‖ := mul_le_mul_of_nonneg_right hle (norm_nonneg _)
-        _ < 2 ^ (n - 1) * (1 / 2 ^ (n + 2)) := mul_lt_mul_of_pos_left hz (by positivity)
-        _ = 1 / 8 := by rw [hpow]; field_simp
-    have hmul : (((2 ^ k : ℕ) : ℝ) * ‖z‖) ≤ |(1 : ℝ)| / 2 := by
-      push_cast
-      rw [abs_one]
-      linarith
-    have hnorm_eq : ‖(2 ^ k : ℕ) • z‖ = ((2 ^ k : ℕ) : ℝ) * ‖z‖ :=
-      AddCircle.norm_nsmul_of_mul_norm_le hmul
-    rw [hnorm_eq]
-    push_cast
+    have hle : (2 : ℝ) ^ k ≤ 2 ^ (n - 1) :=
+      pow_le_pow_right₀ (by norm_num) (Nat.le_pred_of_lt hk)
+    have hlt : (2 : ℝ) ^ k * ‖z‖ < 1 / 8 := calc
+      (2 : ℝ) ^ k * ‖z‖ ≤ 2 ^ (n - 1) * ‖z‖ := mul_le_mul_of_nonneg_right hle (norm_nonneg _)
+      _ < 2 ^ (n - 1) * (1 / 2 ^ (n + 2)) := mul_lt_mul_of_pos_left hz (by positivity)
+      _ = 1 / 8 := by rw [hpow]; field_simp
+    rw [norm_two_pow_nsmul_of_le k (by linarith)]
     exact hlt
 
 /-! ### 3. Zero-step horizon -/
@@ -253,21 +241,21 @@ theorem fullShift_twoSided_check :
     norm_num at h1
   · rintro ⟨z, hz, hz_eq⟩
     have hz' : z = (boolShiftEquiv ^ (-1 : ℤ)) negOneBump := by
-      rw [← hz_eq, ← Equiv.Perm.mul_apply, ← zpow_add, neg_add_cancel, zpow_zero,
-        Equiv.Perm.one_apply]
+      rw [← hz_eq, ← Equiv.Perm.mul_apply, ← zpow_add]
+      simp
     subst hz'
     rw [TauCeti.mem_closedBowenBall_iff] at hz
     have h0 := hz 0 (by omega)
     rw [Function.iterate_zero_apply, Function.iterate_zero_apply, dist_negOneShift_eq_one] at h0
     norm_num at h0
   · intro n
-    refine ⟨(boolShiftEquiv ^ (n : ℤ)) negOneBump, ?_, ?_⟩
-    · rw [TauCeti.mem_closedBowenBall_iff]
-      intro k _
-      rw [Equiv.Perm.iterate_eq_pow, ← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply,
-        ← zpow_natCast, ← zpow_add]
-      exact dist_zeroSeq_shift_negOneBump (k + n) (by positivity)
-    · rw [← Equiv.Perm.mul_apply, ← zpow_add, neg_add_cancel, zpow_zero, Equiv.Perm.one_apply]
+    refine ⟨(boolShiftEquiv ^ (n : ℤ)) negOneBump, ?_,
+      by rw [← Equiv.Perm.mul_apply, ← zpow_add]; simp⟩
+    rw [TauCeti.mem_closedBowenBall_iff]
+    intro k _
+    rw [Equiv.Perm.iterate_eq_pow, ← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply,
+      ← zpow_natCast, ← zpow_add]
+    exact dist_zeroSeq_shift_negOneBump (k + n) (by positivity)
 
 end FullShift
 
@@ -286,8 +274,7 @@ theorem twoSidedBowenSet_rat_closed_not_compact :
     exact ⟨fun h ↦ ⟨by exact_mod_cast (h 0).1, by exact_mod_cast (h 0).2⟩,
       fun ⟨h1, h2⟩ _ ↦ ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩⟩
   have hr : TauCeti.twoSidedBowenSet (1 : Equiv.Perm ℝ) 0 1 = Icc (-1 : ℝ) 1 := by
-    ext y
-    simp [abs_le]
+    ext y; simp [abs_le]
   have hcont : Continuous ⇑(1 : Equiv.Perm ℚ) := by
     simpa only [Equiv.Perm.coe_one] using continuous_id
   have hcont' : Continuous ⇑((1 : Equiv.Perm ℚ).symm) := by
@@ -295,37 +282,22 @@ theorem twoSidedBowenSet_rat_closed_not_compact :
   refine ⟨TauCeti.isClosed_twoSidedBowenSet hcont hcont' 0 1, ?_, ?_⟩
   · intro hc
     rw [hq] at hc
-    have him : IsClosed ((Rat.cast : ℚ → ℝ) '' Icc (-1 : ℚ) 1) :=
-      (hc.image Rat.continuous_coe_real).isClosed
-    let z : ℝ := √2 - 1
-    have hsqrt1 : 1 < √2 := by
-      rw [Real.lt_sqrt (by norm_num)]
-      norm_num
-    have hsqrt2 : √2 < 2 := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      norm_num
-    have hz_mem : z ∈ closure ((Rat.cast : ℚ → ℝ) '' Icc (-1 : ℚ) 1) := by
+    have him := (hc.image Rat.continuous_coe_real).isClosed
+    have hsqrt1 : 1 < √2 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+    have hsqrt2 : √2 < 2 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+    have hz_mem : √2 - 1 ∈ closure ((Rat.cast : ℚ → ℝ) '' Icc (-1 : ℚ) 1) := by
       rw [Metric.mem_closure_iff]
       intro ε hε
-      have hlt : max (0 : ℝ) (z - ε / 2) < min (1 : ℝ) (z + ε / 2) := by
-        simp only [lt_min_iff, max_lt_iff, z]
-        refine ⟨⟨zero_lt_one, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-      obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlt
-      have hqIcc : q ∈ Icc (-1 : ℚ) 1 := by
-        have hq0 : (0 : ℝ) ≤ q := (le_max_left _ _).trans hq1.le
-        have hq1' : (q : ℝ) ≤ 1 := hq2.le.trans (min_le_left _ _)
-        exact ⟨by exact_mod_cast (by linarith : (-1 : ℝ) ≤ q), by exact_mod_cast hq1'⟩
-      refine ⟨(q : ℝ), ⟨q, hqIcc, rfl⟩, ?_⟩
+      obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show max (0 : ℝ) (√2 - 1 - ε / 2) <
+        min (1 : ℝ) (√2 - 1 + ε / 2) by simp only [lt_min_iff, max_lt_iff]; constructor <;>
+        constructor <;> linarith)
+      refine ⟨(q : ℝ), ⟨q, ⟨by exact_mod_cast (by linarith [(le_max_left _ _).trans hq1.le] :
+        (-1 : ℝ) ≤ q), by exact_mod_cast hq2.le.trans (min_le_left _ _)⟩, rfl⟩, ?_⟩
       rw [Real.dist_eq, abs_lt]
-      have hlo : z - ε / 2 < q := (le_max_right _ _).trans_lt hq1
-      have hhi : (q : ℝ) < z + ε / 2 := hq2.trans_le (min_le_right _ _)
-      exact ⟨by linarith, by linarith⟩
-    rw [him.closure_eq] at hz_mem
-    obtain ⟨q, _, hqz⟩ := hz_mem
-    have hirr : √2 = ((q + 1 : ℚ) : ℝ) := by
-      push_cast
-      linarith [hqz]
-    exact irrational_sqrt_two.ne_rat (q + 1) hirr
+      exact ⟨by linarith [hq2.trans_le (min_le_right _ _)],
+        by linarith [(le_max_right _ _).trans_lt hq1]⟩
+    obtain ⟨q, _, hqz⟩ := him.closure_eq ▸ hz_mem
+    exact irrational_sqrt_two.ne_rat (q + 1) (by push_cast; linarith)
   · rw [hr]
     exact isCompact_Icc
 
@@ -345,7 +317,7 @@ theorem lipschitz_zero_bowenBall_counterexample :
   have hLip0 : LipschitzWith 0 (fun _ : ℝ ↦ ()) := fun _ _ ↦ by simp
   refine ⟨hconj, hLip0, ?_, ?_⟩
   · intro hmap
-    have hmem := hmap (TauCeti.self_mem_bowenBall zero_lt_one)
+    have hmem := hmap (TauCeti.mem_bowenBall_self zero_lt_one)
     simp at hmem
   · exact hconj.mapsTo_bowenBall_of_lipschitzWith (L := 1) (by norm_num)
       (hLip0.weaken zero_le_one) 1 0 1
@@ -373,7 +345,7 @@ theorem translationFlow_bowenBall_comparison :
     norm_num at hp
   · intro n δ hn hδ x
     rw [← mul_one (n : ℝ)]
-    refine ϕ.bowenBall_apply_subset_bowenBall_mul zero_le_one (fun y z hyz u _ ↦ ?_) hn x
+    refine ϕ.bowenBall_apply_subset_bowenBall_mul (fun y z hyz u _ ↦ ?_) hn x
     have hdist : dist (ϕ u y) (ϕ u z) = dist y z := by
       simp [ϕ, AddCircle.translationFlow_apply]
     linarith

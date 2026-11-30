@@ -78,7 +78,8 @@ private theorem bddAbove_image_dist (ϕ : Flow ℝ X) (t : ℝ) (x y : X) :
     BddAbove ((fun s ↦ dist (ϕ s x) (ϕ s y)) '' Icc 0 t) :=
   (isCompact_Icc.image (continuous_dist_eval ϕ x y)).bddAbove
 
-private theorem exists_mem_Icc_dynDist_eq (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (x y : X) :
+/-- For `t ≥ 0`, the supremum defining `Flow.dynDist` is attained at some time `s₀ ∈ [0, t]`. -/
+theorem exists_mem_Icc_dynDist_eq (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (x y : X) :
     ∃ s₀ ∈ Icc 0 t, ϕ.dynDist t x y = dist (ϕ s₀ x) (ϕ s₀ y) := by
   obtain ⟨s₀, hs₀, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, left_mem_Icc.2 ht⟩
     (continuous_dist_eval ϕ x y).continuousOn
@@ -176,10 +177,9 @@ continuous-time dynamical distance over `[0, n * t]`. -/
 theorem dynDist_apply_le_dynDist (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (n : ℕ) (x y : X) :
     TauCeti.dynDist (ϕ t) n x y ≤ ϕ.dynDist (n * t) x y := by
   rw [TauCeti.dynDist_le_iff (ϕ.dynDist_nonneg _ _ _)]
-  intro k hk
-  rw [← ϕ.map_nsmul, nsmul_eq_mul]
-  refine dist_apply_le_dynDist ϕ ⟨mul_nonneg k.cast_nonneg ht, ?_⟩ x y
-  exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk.le) ht
+  have h := ϕ.flowBowenEntourage_subset_dynEntourage {p | dist p.1 p.2 ≤ ϕ.dynDist (n * t) x y} ht n
+    (ϕ.mem_flowBowenEntourage_iff.2 fun s hs ↦ ϕ.dist_apply_le_dynDist hs x y)
+  exact Dynamics.mem_dynEntourage.1 h
 
 end DynDist
 
@@ -275,11 +275,11 @@ theorem closedBowenBall_zero (ϕ : Flow ℝ X) (x : X) (ε : ℝ) :
   ext y
   simp [closedBowenBall, Metric.mem_closedBall, dist_comm]
 
-theorem self_mem_bowenBall (ϕ : Flow ℝ X) (t : ℝ) (x : X) {ε : ℝ} (hε : 0 < ε) :
+theorem mem_bowenBall_self (ϕ : Flow ℝ X) (t : ℝ) (x : X) {ε : ℝ} (hε : 0 < ε) :
     x ∈ ϕ.bowenBall t x ε :=
   fun _ _ ↦ by simpa using hε
 
-theorem self_mem_closedBowenBall (ϕ : Flow ℝ X) (t : ℝ) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem mem_closedBowenBall_self (ϕ : Flow ℝ X) (t : ℝ) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
     x ∈ ϕ.closedBowenBall t x ε :=
   fun _ _ ↦ by simpa using hε
 
@@ -345,103 +345,57 @@ Bowen ball of the time-`t` map `ϕ t`. -/
 theorem bowenBall_mul_subset_bowenBall_apply (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t) (n : ℕ)
     (x : X) (ε : ℝ) :
     ϕ.bowenBall (n * t) x ε ⊆ TauCeti.bowenBall (ϕ t) n x ε := by
-  intro y hy
-  rw [TauCeti.mem_bowenBall_iff]
-  intro k hk
-  rw [← ϕ.map_nsmul, nsmul_eq_mul]
-  exact hy (k * t) ⟨mul_nonneg k.cast_nonneg ht,
-    mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk.le) ht⟩
+  rw [bowenBall_eq_ball_flowBowenEntourage, TauCeti.bowenBall_eq_ball_dynEntourage]
+  exact fun _ hy ↦ ϕ.flowBowenEntourage_subset_dynEntourage _ ht n hy
 
 /-- For `0 ≤ t`, the closed continuous-time `(n * t)`-Bowen ball of `ϕ` is contained in the
 closed `n`-step Bowen ball of the time-`t` map `ϕ t`. -/
 theorem closedBowenBall_mul_subset_closedBowenBall_apply (ϕ : Flow ℝ X) {t : ℝ} (ht : 0 ≤ t)
     (n : ℕ) (x : X) (ε : ℝ) :
     ϕ.closedBowenBall (n * t) x ε ⊆ TauCeti.closedBowenBall (ϕ t) n x ε := by
-  intro y hy
-  rw [TauCeti.mem_closedBowenBall_iff]
-  intro k hk
-  rw [← ϕ.map_nsmul, nsmul_eq_mul]
-  exact hy (k * t) ⟨mul_nonneg k.cast_nonneg ht,
-    mul_le_mul_of_nonneg_right (Nat.cast_le.2 hk.le) ht⟩
-
-private theorem exists_lt_sub_mul_mem_Icc (ϕ : Flow ℝ X) {t s : ℝ} (ht : 0 < t) {m : ℕ}
-    (hs : s ∈ Icc 0 ((m + 1 : ℕ) * t)) :
-    ∃ k < m + 1, s - k * t ∈ Icc 0 t ∧ ∀ z : X, ϕ (s - k * t) ((ϕ t)^[k] z) = ϕ s z := by
-  let k := min ⌊s / t⌋₊ m
-  have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
-  have hkt : (k : ℝ) * t ≤ s := by
-    refine (le_div_iff₀ ht).1 ?_
-    exact (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le (div_nonneg hs.1 ht.le))
-  have hsk : s ≤ (k + 1 : ℝ) * t := by
-    dsimp only [k]
-    rcases le_total ⌊s / t⌋₊ m with h | h
-    · rw [min_eq_left h]
-      exact ((div_lt_iff₀ ht).1 (Nat.lt_floor_add_one (s / t))).le
-    · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
-      exact hs.2
-  have hu : s - k * t ∈ Icc 0 t := ⟨sub_nonneg.2 hkt, by linarith⟩
-  refine ⟨k, hk, hu, fun z ↦ ?_⟩
-  rw [← ϕ.map_nsmul, nsmul_eq_mul, ← ϕ.map_add, sub_add_cancel]
+  rw [closedBowenBall_eq_ball_flowBowenEntourage, TauCeti.closedBowenBall_eq_ball_dynEntourage]
+  exact fun _ hy ↦ ϕ.flowBowenEntourage_subset_dynEntourage _ ht n hy
 
 /-- If `δ`-close points remain `ε`-close under `ϕ u` for all `u ∈ [0, t]`, then for `n > 0` the
 `(n, δ)`-Bowen ball of `ϕ t` is contained in the `(n * t, ε)`-Bowen ball of `ϕ`. -/
-theorem bowenBall_apply_subset_bowenBall_mul (ϕ : Flow ℝ X) {t δ ε : ℝ} (ht : 0 ≤ t)
+theorem bowenBall_apply_subset_bowenBall_mul (ϕ : Flow ℝ X) {t δ ε : ℝ}
     (hδ : ∀ y z, dist y z < δ → ∀ u ∈ Icc 0 t, dist (ϕ u y) (ϕ u z) < ε) {n : ℕ} (hn : 0 < n)
     (x : X) :
     TauCeti.bowenBall (ϕ t) n x δ ⊆ ϕ.bowenBall (n * t) x ε := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  intro y hy s hs
-  rw [TauCeti.mem_bowenBall_iff] at hy
-  rcases eq_or_lt_of_le ht with rfl | ht'
-  · have hs0 : s = 0 := le_antisymm (by simpa using hs.2) hs.1
-    subst hs0
-    have hxy : dist x y < δ := by simpa using hy 0 hn
-    exact hδ x y hxy 0 ⟨le_rfl, le_rfl⟩
-  · obtain ⟨k, hk, hu, hflow⟩ := exists_lt_sub_mul_mem_Icc ϕ ht' hs
-    rw [← hflow x, ← hflow y]
-    exact hδ _ _ (hy k hk) _ hu
+  rw [TauCeti.bowenBall_eq_ball_dynEntourage, bowenBall_eq_ball_flowBowenEntourage]
+  exact fun _ hy ↦ ϕ.dynEntourage_subset_flowBowenEntourage hδ hn hy
 
 /-- Closed-ball analogue of `bowenBall_apply_subset_bowenBall_mul`. -/
-theorem closedBowenBall_apply_subset_closedBowenBall_mul (ϕ : Flow ℝ X) {t δ ε : ℝ} (ht : 0 ≤ t)
+theorem closedBowenBall_apply_subset_closedBowenBall_mul (ϕ : Flow ℝ X) {t δ ε : ℝ}
     (hδ : ∀ y z, dist y z ≤ δ → ∀ u ∈ Icc 0 t, dist (ϕ u y) (ϕ u z) ≤ ε) {n : ℕ} (hn : 0 < n)
     (x : X) :
     TauCeti.closedBowenBall (ϕ t) n x δ ⊆ ϕ.closedBowenBall (n * t) x ε := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  intro y hy s hs
-  rw [TauCeti.mem_closedBowenBall_iff] at hy
-  rcases eq_or_lt_of_le ht with rfl | ht'
-  · have hs0 : s = 0 := le_antisymm (by simpa using hs.2) hs.1
-    subst hs0
-    have hxy : dist x y ≤ δ := by simpa using hy 0 hn
-    exact hδ x y hxy 0 ⟨le_rfl, le_rfl⟩
-  · obtain ⟨k, hk, hu, hflow⟩ := exists_lt_sub_mul_mem_Icc ϕ ht' hs
-    rw [← hflow x, ← hflow y]
-    exact hδ _ _ (hy k hk) _ hu
+  rw [TauCeti.closedBowenBall_eq_ball_dynEntourage, closedBowenBall_eq_ball_flowBowenEntourage]
+  exact fun _ hy ↦ ϕ.dynEntourage_subset_flowBowenEntourage hδ hn hy
 
-/-- On a compact space, for every `t ≥ 0` and `ε > 0`, there is `δ > 0` such that for all `n > 0`
+/-- On a compact space, for every `t : ℝ` and `ε > 0`, there is `δ > 0` such that for all `n > 0`
 and `x : X`, `TauCeti.bowenBall (ϕ t) n x δ ⊆ ϕ.bowenBall (n * t) x ε`. -/
 theorem exists_pos_bowenBall_apply_subset_bowenBall_mul [CompactSpace X] (ϕ : Flow ℝ X)
-    {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 < ε) :
+    (t : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ (n : ℕ) (x : X), 0 < n →
       TauCeti.bowenBall (ϕ t) n x δ ⊆ ϕ.bowenBall (n * t) x ε := by
   obtain ⟨V, hV, hVU⟩ := TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
     (isCompact_Icc : IsCompact (Icc 0 t)) (Metric.dist_mem_uniformity hε)
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
-  refine ⟨δ, hδ, fun n x hn ↦ ?_⟩
-  exact bowenBall_apply_subset_bowenBall_mul ϕ ht (fun y z hyz u hu ↦ hVU y z (hδV hyz) u hu) hn x
+  exact ⟨δ, hδ, fun n x hn ↦
+    bowenBall_apply_subset_bowenBall_mul ϕ (fun y z hyz u hu ↦ hVU y z (hδV hyz) u hu) hn x⟩
 
-/-- On a compact space, for every `t ≥ 0` and `ε > 0`, there is `δ > 0` such that for all `n > 0`
+/-- On a compact space, for every `t : ℝ` and `ε > 0`, there is `δ > 0` such that for all `n > 0`
 and `x : X`, `TauCeti.closedBowenBall (ϕ t) n x δ ⊆ ϕ.closedBowenBall (n * t) x ε`. -/
 theorem exists_pos_closedBowenBall_apply_subset_closedBowenBall_mul [CompactSpace X] (ϕ : Flow ℝ X)
-    {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 < ε) :
+    (t : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > 0, ∀ (n : ℕ) (x : X), 0 < n →
       TauCeti.closedBowenBall (ϕ t) n x δ ⊆ ϕ.closedBowenBall (n * t) x ε := by
-  obtain ⟨V, hV, hVU⟩ := TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact ϕ
-    (isCompact_Icc : IsCompact (Icc 0 t)) (Metric.dist_mem_uniformity hε)
-  obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
-  refine ⟨δ / 2, half_pos hδ, fun n x hn ↦ ?_⟩
-  refine closedBowenBall_apply_subset_closedBowenBall_mul ϕ ht (fun y z hyz u hu ↦ ?_) hn x
-  exact (hVU y z (hδV (hyz.trans_lt (half_lt_self hδ))) u hu).le
+  obtain ⟨δ, hδ, hsub⟩ := exists_pos_bowenBall_apply_subset_bowenBall_mul ϕ t hε
+  refine ⟨δ / 2, half_pos hδ, fun n x hn y hy ↦ ?_⟩
+  exact ϕ.bowenBall_subset_closedBowenBall (n * t) x ε
+    (hsub n x hn (TauCeti.mem_bowenBall_iff.2 fun k hk ↦
+      (TauCeti.mem_closedBowenBall_iff.1 hy k hk).trans_lt (half_lt_self hδ)))
 
 end BowenBall
 
@@ -460,7 +414,7 @@ theorem mem_twoSidedBowenSet_iff (ϕ : Flow ℝ X) {x y : X} {ε : ℝ} :
     y ∈ ϕ.twoSidedBowenSet x ε ↔ ∀ t : ℝ, dist (ϕ t x) (ϕ t y) ≤ ε :=
   (Iff.rfl)
 
-theorem self_mem_twoSidedBowenSet (ϕ : Flow ℝ X) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem mem_twoSidedBowenSet_self (ϕ : Flow ℝ X) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
     x ∈ ϕ.twoSidedBowenSet x ε :=
   fun _ ↦ by simpa using hε
 
@@ -524,26 +478,7 @@ theorem twoSidedBowenSet_subset_twoSidedBowenSet_toHomeomorph (ϕ : Flow ℝ X) 
   intro y hy
   rw [TauCeti.mem_twoSidedBowenSet_iff]
   intro k
-  have hinv : (ϕ.toHomeomorph t)⁻¹ = ϕ.toHomeomorph (-t) := by
-    refine inv_eq_of_mul_eq_one_right ?_
-    ext w
-    exact ϕ.map_apply_map_neg t w
-  have hpow (z : X) : (((ϕ.toHomeomorph t).toEquiv ^ k) z) = ϕ (k * t) z := by
-    rw [← Homeomorph.coe_zpow]
-    induction k using Int.induction_on with
-    | zero => simp [ϕ.map_zero_apply]
-    | succ n _ =>
-      rw [← Nat.cast_add_one, zpow_natCast, Homeomorph.coe_pow, ϕ.coe_toHomeomorph,
-        ← ϕ.map_nsmul, nsmul_eq_mul]
-      push_cast
-      rfl
-    | pred n _ =>
-      have hneg : (-(n : ℤ) - 1) = -((n + 1 : ℕ) : ℤ) := by omega
-      rw [hneg, zpow_neg, zpow_natCast, ← inv_pow, hinv, Homeomorph.coe_pow, ϕ.coe_toHomeomorph,
-        ← ϕ.map_nsmul, nsmul_eq_mul]
-      push_cast
-      ring_nf
-  rw [hpow x, hpow y]
+  rw [← Homeomorph.coe_zpow, ϕ.toHomeomorph_zpow, ϕ.coe_toHomeomorph]
   exact hy _
 
 end TwoSided

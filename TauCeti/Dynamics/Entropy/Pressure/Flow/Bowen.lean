@@ -88,7 +88,8 @@ theorem pressureNetSum_timeOne_le_flowPressureNetSum (ϕ : Flow ℝ X) (F : C(X,
     pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) U n ≤ flowPressureNetSum ϕ F U n := by
   rw [pressureNetSum_le_iff]
   intro s hs
-  have h := flowBowenEntourage_subset_dynEntourage ϕ U n
+  have h : flowBowenEntourage ϕ U n ⊆ dynEntourage (ϕ 1) U n := by
+    simpa only [mul_one] using flowBowenEntourage_subset_dynEntourage ϕ U zero_le_one n
   have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U n).inv.ball x :=
     PairwiseDisjoint.mono hs.2 fun _ ↦ by gcongr
   simp only [birkhoffSum_flowTimeOnePotential]
@@ -101,7 +102,8 @@ theorem flowPressureNetSum_le_pressureNetSum_timeOne (ϕ : Flow ℝ X) (F : C(X,
     (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
     flowPressureNetSum ϕ F U n ≤ pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) V n := by
   refine (ϕ.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_
-  have h := dynEntourage_subset_flowBowenEntourage ϕ hV hn
+  have h : dynEntourage (ϕ 1) V n ⊆ flowBowenEntourage ϕ U n := by
+    simpa only [mul_one] using dynEntourage_subset_flowBowenEntourage ϕ hV hn
   have hs' : IsDynNetIn (ϕ 1) univ V n s :=
     ⟨subset_univ _, PairwiseDisjoint.mono hs fun _ ↦ by gcongr⟩
   simpa only [birkhoffSum_flowTimeOnePotential] using

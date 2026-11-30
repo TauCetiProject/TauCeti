@@ -35,7 +35,7 @@ time `0` is the identity, of entropy `0`.
 
 * `Flow.flowBowenEntourage`: continuous-orbit closeness through a closed time window.
 * `Flow.flowBowenEntourage_subset_dynEntourage` and
-  `Flow.dynEntourage_subset_flowBowenEntourage`: comparison with the time-one dynamical entourage.
+  `Flow.dynEntourage_subset_flowBowenEntourage`: comparison with the time-`t` dynamical entourage.
 * `TauCeti.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: uniform equicontinuity of the
   time-`u` maps for `u` in a compact set of times.
 * `TauCeti.dynEntourage_flow_subset`: the comparison of dynamical entourages of `ϕ s` and `ϕ t`.
@@ -79,20 +79,14 @@ theorem dynEntourage_flow_subset (ϕ : Flow ℝ X) {s t : ℝ} (ht : 0 < t) {U V
   intro j hj
   have hjt : (j : ℝ) * t < N * s :=
     (mul_lt_mul_of_pos_right (by exact_mod_cast hj) ht).trans_le hmN
-  have hs : 0 < s :=
-    pos_of_mul_pos_right ((by positivity : (0 : ℝ) ≤ j * t).trans_lt hjt) N.cast_nonneg
-  have hjt₀ : 0 ≤ (j : ℝ) * t / s := by positivity
-  set k := ⌊(j : ℝ) * t / s⌋₊
-  have hkN : k < N := (Nat.floor_lt hjt₀).2 ((div_lt_iff₀ hs).2 hjt)
-  have hks : (k : ℝ) * s ≤ j * t := (le_div_iff₀ hs).1 (Nat.floor_le hjt₀)
-  have hks' : (j : ℝ) * t < (k + 1) * s := (div_lt_iff₀ hs).1 (Nat.lt_floor_add_one _)
-  have hu : (j : ℝ) * t - k * s ∈ Icc 0 s := ⟨by linarith, by linarith⟩
-  have key : ∀ z, (ϕ t)^[j] z = ϕ (j * t - k * s) ((ϕ s)^[k] z) := by
-    intro z
-    rw [← ϕ.map_nsmul, ← ϕ.map_nsmul, nsmul_eq_mul, nsmul_eq_mul, ← ϕ.map_add]
-    congr 1
-    ring
-  rw [key, key]
+  have hN : 0 < N := by
+    by_contra! hN0
+    obtain rfl : N = 0 := Nat.le_zero.1 hN0
+    simp only [CharP.cast_eq_zero, zero_mul] at hjt
+    linarith [mul_nonneg j.cast_nonneg ht.le]
+  obtain ⟨k, hkN, hu, hflow⟩ :=
+    ϕ.exists_lt_sub_mul_mem_Icc hN ⟨mul_nonneg j.cast_nonneg ht.le, hjt.le⟩
+  rw [← ϕ.map_nsmul, nsmul_eq_mul, ← hflow x, ← hflow y]
   exact hV _ _ (hxy k hkN) _ hu
 
 /-- Minimal covers for `ϕ t` at `m` steps are no larger than those for `ϕ s` at `N` steps, under
@@ -267,39 +261,27 @@ theorem mem_flowBowenEntourage_iff (ϕ : Flow ℝ X) {U : SetRel X X} {t : ℝ} 
     (x, y) ∈ flowBowenEntourage ϕ U t ↔ ∀ s ∈ Icc 0 t, (ϕ s x, ϕ s y) ∈ U :=
   Iff.rfl
 
-/-- Continuous-orbit Bowen balls are contained in the corresponding time-one dynamical balls. -/
-theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) (n : ℕ) :
-    flowBowenEntourage ϕ U n ⊆ dynEntourage (ϕ 1) U n := by
+/-- Continuous-orbit Bowen balls over `[0, n * t]` (`0 ≤ t`) are contained in the corresponding
+`n`-step dynamical balls of the time-`t` map `ϕ t`. -/
+theorem flowBowenEntourage_subset_dynEntourage (ϕ : Flow ℝ X) (U : SetRel X X) {t : ℝ}
+    (ht : 0 ≤ t) (n : ℕ) :
+    flowBowenEntourage ϕ U (n * t) ⊆ dynEntourage (ϕ t) U n := by
   rintro ⟨x, y⟩ hxy
   rw [mem_dynEntourage]
   intro j hj
-  rw [← ϕ.map_nsmul, nsmul_one]
-  exact (ϕ.mem_flowBowenEntourage_iff.1 hxy) j ⟨Nat.cast_nonneg _, Nat.cast_le.2 hj.le⟩
+  rw [← ϕ.map_nsmul, nsmul_eq_mul]
+  exact (ϕ.mem_flowBowenEntourage_iff.1 hxy) (j * t)
+    ⟨mul_nonneg j.cast_nonneg ht, mul_le_mul_of_nonneg_right (Nat.cast_le.2 hj.le) ht⟩
 
-/-- Control over one unit of time extends the time-one dynamical entourage to all intervening
-times, at every integer horizon. -/
-theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X}
-    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc (0 : ℝ) 1, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
-    dynEntourage (ϕ 1) V n ⊆ flowBowenEntourage ϕ U n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rintro ⟨x, y⟩ hxy
+/-- Control over `[0, t]` extends the `n`-step dynamical entourage of `ϕ t` (`n > 0`) to the
+continuous-orbit Bowen entourage over `[0, n * t]`. -/
+theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X X} {t : ℝ}
+    (hV : ∀ x y, (x, y) ∈ V → ∀ u ∈ Icc 0 t, (ϕ u x, ϕ u y) ∈ U) {n : ℕ} (hn : 0 < n) :
+    dynEntourage (ϕ t) V n ⊆ flowBowenEntourage ϕ U (n * t) := by
+  rintro ⟨x, y⟩ hxy s hs
   rw [mem_dynEntourage] at hxy
-  rw [mem_flowBowenEntourage_iff]
-  intro t ht
-  let k := min ⌊t⌋₊ m
-  have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
-  have hkt : (k : ℝ) ≤ t :=
-    (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le ht.1)
-  have htk : t ≤ (k : ℝ) + 1 := by
-    dsimp only [k]
-    rcases le_total ⌊t⌋₊ m with h | h
-    · rw [min_eq_left h]
-      exact (Nat.lt_floor_add_one t).le
-    · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
-      exact ht.2
-  have hu : t - k ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hkt, sub_le_iff_le_add'.2 htk⟩
-  have heq (z : X) : ϕ (t - k) ((ϕ 1)^[k] z) = ϕ t z := by
-    rw [← ϕ.map_nsmul, nsmul_one, ← ϕ.map_add, sub_add_cancel]
-  simpa only [heq] using hV _ _ (hxy k hk) _ hu
+  obtain ⟨k, hk, hu, hflow⟩ := ϕ.exists_lt_sub_mul_mem_Icc hn hs
+  rw [← hflow x, ← hflow y]
+  exact hV _ _ (hxy k hk) _ hu
 
 end Flow

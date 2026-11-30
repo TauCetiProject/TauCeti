@@ -36,6 +36,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
+* `Flow.toHomeomorph_inv`, `Flow.toHomeomorph_zpow`: inverse and integer powers of
+  `ϕ.toHomeomorph t`.
+* `Flow.exists_lt_sub_mul_mem_Icc`: splitting a time `s ∈ [0, n * t]` modulo `t`.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
@@ -163,6 +166,57 @@ theorem coe_toHomeomorph [AddGroup τ] (ϕ : Flow τ α) (t : τ) : ⇑(ϕ.toHom
 theorem coe_toHomeomorph_symm [AddGroup τ] (ϕ : Flow τ α) (t : τ) :
     ⇑(ϕ.toHomeomorph t).symm = ϕ (-t) :=
   (rfl)
+
+/-- The inverse of `ϕ.toHomeomorph t` is `ϕ.toHomeomorph (-t)`. -/
+@[simp]
+theorem toHomeomorph_inv [AddGroup τ] (ϕ : Flow τ α) (t : τ) :
+    (ϕ.toHomeomorph t)⁻¹ = ϕ.toHomeomorph (-t) := by
+  ext x
+  exact ϕ.toHomeomorph_symm_apply t x
+
+/-- The `k`-th integer power of `ϕ.toHomeomorph t` is `ϕ.toHomeomorph (k • t)`. -/
+@[simp]
+theorem toHomeomorph_zpow [AddGroup τ] (ϕ : Flow τ α) (t : τ) (k : ℤ) :
+    ϕ.toHomeomorph t ^ k = ϕ.toHomeomorph (k • t) := by
+  induction k using Int.induction_on with
+  | zero =>
+    ext x
+    simp [ϕ.map_zero_apply]
+  | succ n ih =>
+    ext x
+    simp only [zpow_add, zpow_one, ih, Homeomorph.mul_apply, coe_toHomeomorph, ← ϕ.map_add,
+      add_zsmul, one_zsmul]
+  | pred n ih =>
+    ext x
+    simp only [sub_eq_add_neg, zpow_add, zpow_neg_one, ih, toHomeomorph_inv, Homeomorph.mul_apply,
+      coe_toHomeomorph, ← ϕ.map_add, add_zsmul, neg_zsmul, one_zsmul]
+
+/-- Every time `s ∈ [0, n * t]` with `0 < n` decomposes as `k * t + (s - k * t)` with `k < n`
+and `s - k * t ∈ [0, t]`, so flowing by `s` factors through `k` iterates of `ϕ t` followed by
+`ϕ (s - k * t)`. -/
+theorem exists_lt_sub_mul_mem_Icc (ϕ : Flow ℝ α) {t s : ℝ} {n : ℕ} (hn : 0 < n)
+    (hs : s ∈ Set.Icc 0 (n * t)) :
+    ∃ k < n, s - k * t ∈ Set.Icc 0 t ∧ ∀ z : α, ϕ (s - k * t) ((ϕ t)^[k] z) = ϕ s z := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact absurd (hs.1.trans hs.2)
+      (not_le_of_gt (mul_neg_of_pos_of_neg (Nat.cast_pos.2 hn) ht))
+  · obtain rfl : s = 0 := le_antisymm (by simpa using hs.2) hs.1
+    exact ⟨0, hn, by simp, fun z ↦ by simp [ϕ.map_zero_apply]⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+    let k := min ⌊s / t⌋₊ m
+    have hk : k < m + 1 := Nat.lt_succ_of_le (min_le_right _ _)
+    have hkt : (k : ℝ) * t ≤ s :=
+      (le_div_iff₀ ht).1
+        ((Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le (div_nonneg hs.1 ht.le)))
+    have hsk : s ≤ (k + 1 : ℝ) * t := by
+      dsimp only [k]
+      rcases le_total ⌊s / t⌋₊ m with h | h
+      · rw [min_eq_left h]
+        exact ((div_lt_iff₀ ht).1 (Nat.lt_floor_add_one (s / t))).le
+      · rw [min_eq_right h, ← Nat.cast_one, ← Nat.cast_add]
+        exact hs.2
+    refine ⟨k, hk, ⟨sub_nonneg.2 hkt, by linarith⟩, fun z ↦ ?_⟩
+    rw [← ϕ.map_nsmul, nsmul_eq_mul, ← ϕ.map_add, sub_add_cancel]
 
 /-- The **time change** of a flow by a factor `c`: the flow `t ↦ ϕ (c * t)`. -/
 def timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (c : τ) :

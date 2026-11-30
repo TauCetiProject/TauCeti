@@ -167,21 +167,27 @@ theorem dynDist_succ_right (T : X → X) (n : ℕ) (x y : X) :
   simp only [dynDist, dynNndist, Finset.range_add_one, Finset.sup_insert, sup_comm,
     NNReal.coe_max, coe_nndist]
 
+private theorem forall_lt_succ_iterate_iff {α : Type*} (T : α → α) (P : α → α → Prop)
+    (n : ℕ) (x y : α) :
+    (∀ k < n + 1, P (T^[k] x) (T^[k] y)) ↔
+      P x y ∧ ∀ k < n, P (T^[k] (T x)) (T^[k] (T y)) := by
+  refine ⟨fun h ↦ ⟨by simpa using h 0 (Nat.succ_pos n), fun k hk ↦ ?_⟩, fun ⟨h0, hn⟩ k hk ↦ ?_⟩
+  · simpa [Function.iterate_succ_apply] using h (k + 1) (Nat.succ_lt_succ hk)
+  · cases k with
+    | zero => simpa using h0
+    | succ k => simpa [Function.iterate_succ_apply] using hn k (Nat.succ_lt_succ_iff.1 hk)
+
 theorem dynDist_succ_left (T : X → X) (n : ℕ) (x y : X) :
     dynDist T (n + 1) x y = max (dist x y) (dynDist T n (T x) (T y)) := by
-  apply le_antisymm
-  · rw [dynDist_le_iff (le_max_iff.2 (.inl dist_nonneg))]
-    intro k hk
-    cases k with
-    | zero => simp
-    | succ k =>
-      simpa only [Function.iterate_succ_apply] using
-        (dist_iterate_le_dynDist (Nat.succ_lt_succ_iff.1 hk) (T x) (T y)).trans (le_max_right _ _)
-  · refine max_le (dist_iterate_le_dynDist (Nat.succ_pos n) x y) ?_
-    rw [dynDist_le_iff (dynDist_nonneg _ _ _ _)]
-    intro k hk
-    simpa only [← Function.iterate_succ_apply] using
-      dist_iterate_le_dynDist (Nat.succ_lt_succ hk) x y
+  refine le_antisymm ?_ (max_le (by simpa using dist_iterate_le_dynDist (Nat.succ_pos n) x y) ?_)
+  · rw [dynDist_le_iff (le_max_iff.2 (.inl dist_nonneg)),
+      forall_lt_succ_iterate_iff T (fun a b ↦ dist a b ≤ max (dist x y) (dynDist T n (T x) (T y)))
+        n x y]
+    exact ⟨le_max_left _ _, fun k hk ↦ (dist_iterate_le_dynDist hk (T x) (T y)).trans
+      (le_max_right _ _)⟩
+  · rw [dynDist_le_iff (dynDist_nonneg _ _ _ _)]
+    exact ((forall_lt_succ_iterate_iff T (fun a b ↦ dist a b ≤ dynDist T (n + 1) x y) n x y).1
+      fun _ hk ↦ dist_iterate_le_dynDist hk x y).2
 
 /-- Concatenation formula: `d_{m + n}(x, y) = max (d_m(x, y)) (d_n(T^[m] x, T^[m] y))`. -/
 theorem dynDist_add (T : X → X) (m n : ℕ) (x y : X) :
@@ -211,14 +217,20 @@ theorem _root_.Isometry.dynDist_eq {T : X → X} (hT : Isometry T) {n : ℕ} (hn
     rw [(hT.iterate k).dist_eq]
   · simpa using dist_iterate_le_dynDist (T := T) hn x y
 
+private theorem semiconj_dist_iterate_le {Y : Type*} [PseudoMetricSpace Y]
+    {S : X → X} {T : Y → Y} {h : X → Y} (hconj : Function.Semiconj h S T) {L : ℝ≥0}
+    (hLip : LipschitzWith L h) (k : ℕ) (x y : X) :
+    dist (T^[k] (h x)) (T^[k] (h y)) ≤ L * dist (S^[k] x) (S^[k] y) := by
+  rw [← (hconj.iterate_right k).eq, ← (hconj.iterate_right k).eq]
+  exact hLip.dist_le_mul _ _
+
 /-- A `LipschitzWith L` semiconjugacy scales `dynDist` by at most `L`. -/
 theorem _root_.Function.Semiconj.dynDist_le_of_lipschitzWith {Y : Type*} [PseudoMetricSpace Y]
     {S : X → X} {T : Y → Y} {h : X → Y} (hconj : Function.Semiconj h S T) {L : ℝ≥0}
     (hL : LipschitzWith L h) (n : ℕ) (x y : X) :
     dynDist T n (h x) (h y) ≤ L * dynDist S n x y := by
   refine (dynDist_le_iff (mul_nonneg L.coe_nonneg (dynDist_nonneg S n x y))).2 fun k hk ↦ ?_
-  rw [← (hconj.iterate_right k).eq, ← (hconj.iterate_right k).eq]
-  exact (hL.dist_le_mul _ _).trans
+  exact (semiconj_dist_iterate_le hconj hL k x y).trans
     (mul_le_mul_of_nonneg_left (dist_iterate_le_dynDist hk x y) L.coe_nonneg)
 
 end DynDist
@@ -321,35 +333,19 @@ theorem closedBowenBall_one (T : X → X) (x : X) (ε : ℝ) :
 theorem bowenBall_succ (T : X → X) (n : ℕ) (x : X) (ε : ℝ) :
     bowenBall T (n + 1) x ε = Metric.ball x ε ∩ T ⁻¹' bowenBall T n (T x) ε := by
   ext y
-  simp only [mem_bowenBall_iff, mem_inter_iff, Metric.mem_ball, mem_preimage, dist_comm]
-  constructor
-  · intro h
-    refine ⟨by simpa using h 0 (Nat.succ_pos n), fun k hk ↦ ?_⟩
-    simpa [Function.iterate_succ_apply] using h (k + 1) (Nat.succ_lt_succ hk)
-  · rintro ⟨h0, hn⟩ k hk
-    cases k with
-    | zero => simpa using h0
-    | succ k => simpa [Function.iterate_succ_apply] using hn k (Nat.succ_lt_succ_iff.1 hk)
+  simpa [dist_comm] using forall_lt_succ_iterate_iff T (fun a b ↦ dist a b < ε) n x y
 
 theorem closedBowenBall_succ (T : X → X) (n : ℕ) (x : X) (ε : ℝ) :
     closedBowenBall T (n + 1) x ε =
       Metric.closedBall x ε ∩ T ⁻¹' closedBowenBall T n (T x) ε := by
   ext y
-  simp only [mem_closedBowenBall_iff, mem_inter_iff, Metric.mem_closedBall, mem_preimage, dist_comm]
-  constructor
-  · intro h
-    refine ⟨by simpa using h 0 (Nat.succ_pos n), fun k hk ↦ ?_⟩
-    simpa [Function.iterate_succ_apply] using h (k + 1) (Nat.succ_lt_succ hk)
-  · rintro ⟨h0, hn⟩ k hk
-    cases k with
-    | zero => simpa using h0
-    | succ k => simpa [Function.iterate_succ_apply] using hn k (Nat.succ_lt_succ_iff.1 hk)
+  simpa [dist_comm] using forall_lt_succ_iterate_iff T (fun a b ↦ dist a b ≤ ε) n x y
 
-theorem self_mem_bowenBall {T : X → X} {n : ℕ} {x : X} {ε : ℝ} (hε : 0 < ε) :
+theorem mem_bowenBall_self {T : X → X} {n : ℕ} {x : X} {ε : ℝ} (hε : 0 < ε) :
     x ∈ bowenBall T n x ε :=
   fun _ _ ↦ by simpa using hε
 
-theorem self_mem_closedBowenBall {T : X → X} {n : ℕ} {x : X} {ε : ℝ} (hε : 0 ≤ ε) :
+theorem mem_closedBowenBall_self {T : X → X} {n : ℕ} {x : X} {ε : ℝ} (hε : 0 ≤ ε) :
     x ∈ closedBowenBall T n x ε :=
   fun _ _ ↦ by simpa using hε
 
@@ -400,20 +396,18 @@ map has `L = 0` while `bowenBall T 1 (h x) 0 = ∅`. -/
 theorem _root_.Function.Semiconj.mapsTo_bowenBall_of_lipschitzWith {Y : Type*} [PseudoMetricSpace Y]
     {S : X → X} {T : Y → Y} {h : X → Y} (hconj : Function.Semiconj h S T) {L : ℝ≥0}
     (hL : 0 < (L : ℝ)) (hLip : LipschitzWith L h) (n : ℕ) (x : X) (ε : ℝ) :
-    MapsTo h (bowenBall S n x ε) (bowenBall T n (h x) (L * ε)) := by
-  intro y hy k hk
-  rw [← (hconj.iterate_right k).eq, ← (hconj.iterate_right k).eq]
-  exact (hLip.dist_le_mul _ _).trans_lt (mul_lt_mul_of_pos_left (hy k hk) hL)
+    MapsTo h (bowenBall S n x ε) (bowenBall T n (h x) (L * ε)) :=
+  fun y hy k hk ↦ (semiconj_dist_iterate_le hconj hLip k x y).trans_lt
+    (mul_lt_mul_of_pos_left (hy k hk) hL)
 
 /-- A `LipschitzWith L` semiconjugacy carries closed `(n, ε)`-Bowen balls into closed
 `(n, L * ε)`-Bowen balls. -/
 theorem _root_.Function.Semiconj.mapsTo_closedBowenBall_of_lipschitzWith {Y : Type*}
     [PseudoMetricSpace Y] {S : X → X} {T : Y → Y} {h : X → Y} (hconj : Function.Semiconj h S T)
     {L : ℝ≥0} (hLip : LipschitzWith L h) (n : ℕ) (x : X) (ε : ℝ) :
-    MapsTo h (closedBowenBall S n x ε) (closedBowenBall T n (h x) (L * ε)) := by
-  intro y hy k hk
-  rw [← (hconj.iterate_right k).eq, ← (hconj.iterate_right k).eq]
-  exact (hLip.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (hy k hk) L.coe_nonneg)
+    MapsTo h (closedBowenBall S n x ε) (closedBowenBall T n (h x) (L * ε)) :=
+  fun y hy k hk ↦ (semiconj_dist_iterate_le hconj hLip k x y).trans
+    (mul_le_mul_of_nonneg_left (hy k hk) L.coe_nonneg)
 
 /-- Open `(n, ε)`-Bowen balls of a continuous map are open. -/
 theorem isOpen_bowenBall {T : X → X} (hT : Continuous T) (n : ℕ) (x : X) (ε : ℝ) :
@@ -471,7 +465,7 @@ theorem mem_twoSidedBowenSet_iff {T : Equiv.Perm X} {x y : X} {ε : ℝ} :
     y ∈ twoSidedBowenSet T x ε ↔ ∀ k : ℤ, dist ((T ^ k) x) ((T ^ k) y) ≤ ε :=
   (Iff.rfl)
 
-theorem self_mem_twoSidedBowenSet (T : Equiv.Perm X) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
+theorem mem_twoSidedBowenSet_self (T : Equiv.Perm X) (x : X) {ε : ℝ} (hε : 0 ≤ ε) :
     x ∈ twoSidedBowenSet T x ε :=
   fun _ ↦ by simpa using hε
 
@@ -531,11 +525,10 @@ theorem twoSidedBowenSet_eq_iInter_image_closedBowenBall (T : Equiv.Perm X) (x :
   simp only [mem_preimage, mem_image]
   constructor
   · intro hy
-    refine ⟨(T ^ (-(n : ℤ))) y, hy, ?_⟩
-    rw [← Equiv.Perm.mul_apply, ← zpow_add, add_neg_cancel, zpow_zero, Equiv.Perm.one_apply]
+    exact ⟨(T ^ (-(n : ℤ))) y, hy, by rw [← Equiv.Perm.mul_apply, ← zpow_add]; simp⟩
   · rintro ⟨z, hz, rfl⟩
-    rw [← Equiv.Perm.mul_apply, ← zpow_add, neg_add_cancel, zpow_zero, Equiv.Perm.one_apply]
-    exact hz
+    rw [← Equiv.Perm.mul_apply, ← zpow_add]
+    simpa using hz
 
 /-- Two-sided sets of a permutation with continuous forward and inverse maps are closed. -/
 theorem isClosed_twoSidedBowenSet {T : Equiv.Perm X} (hT : Continuous T) (hT' : Continuous T.symm)
@@ -559,14 +552,6 @@ namespace Homeomorph
 open TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X]
-
-/-- For a homeomorphism `T`, `twoSidedBowenSet T.toEquiv x ε` is the intersection over `n : ℕ` of
-`(T ^ (n : ℤ)) '' closedBowenBall T (2 * n + 1) ((T ^ (-(n : ℤ))) x) ε`. -/
-theorem twoSidedBowenSet_eq_iInter_image_closedBowenBall (T : X ≃ₜ X) (x : X) (ε : ℝ) :
-    twoSidedBowenSet T.toEquiv x ε =
-      ⋂ n : ℕ, (T ^ (n : ℤ)) '' closedBowenBall T (2 * n + 1) ((T ^ (-(n : ℤ))) x) ε := by
-  simpa only [Homeomorph.coe_zpow, Homeomorph.coe_toEquiv] using
-    TauCeti.twoSidedBowenSet_eq_iInter_image_closedBowenBall T.toEquiv x ε
 
 /-- Two-sided sets of a homeomorphism are closed. -/
 theorem isClosed_twoSidedBowenSet (T : X ≃ₜ X) (x : X) (ε : ℝ) :
