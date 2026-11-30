@@ -166,6 +166,13 @@ theorem frobenius_frobeniusEquiv_symm [PerfectRing R p] (x : WittVector p R) :
     frobenius ((frobeniusEquiv p R).symm x) = x :=
   (frobeniusEquiv p R).apply_symm_apply x
 
+/-- For a perfect ring of characteristic `p`, the underlying ring homomorphism of `frobeniusEquiv`
+is `WittVector.frobenius`. -/
+@[simp]
+theorem frobeniusEquiv_toRingHom [PerfectRing R p] :
+    (frobeniusEquiv p R).toRingHom = (frobenius : WittVector p R →+* WittVector p R) :=
+  RingHom.ext fun x ↦ congrFun (frobeniusEquiv_apply p R) x
+
 variable (p R) in
 /-- For a perfect ring of characteristic `p`, the Witt-vector Frobenius lifts the `p`-power map:
 `p` divides `φ x - x ^ p`, as the zeroth Witt coordinate of `φ x - x ^ p` vanishes. -/
