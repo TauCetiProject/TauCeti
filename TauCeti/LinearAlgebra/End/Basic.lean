@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
-public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
@@ -90,12 +89,14 @@ theorem injective_one_sub_of_pow_eq_smul_one {A M : Type*} [CommRing A] [IsDomai
     simpa [h] using hn
   exact (smul_eq_zero.mp hmv).resolve_left (sub_ne_zero.mpr hm.symm)
 
-/-- **Rotation pairs are linearly independent.** Over a linearly ordered commutative ring `K`, if
-an endomorphism `B` of a torsion-free `K`-module satisfies `B v = -ω • w` and `B w = ω • v` with
-`ω ≠ 0`, and `v`, `w` are not both zero, then `v` and `w` are linearly independent. -/
+/-- **Rotation pairs are linearly independent.** Over a commutative domain `K` in which a sum of
+two squares vanishes only when both terms do, if an endomorphism `B` of a torsion-free `K`-module
+satisfies `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0`, and `v`, `w` are not both zero, then `v`
+and `w` are linearly independent. -/
 theorem linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul {K E : Type*} [CommRing K]
-    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup E] [Module K E]
-    [Module.IsTorsionFree K E] {B : E →ₗ[K] E} {ω : K} {v w : E} (hv : B v = -ω • w)
+    [IsDomain K] [AddCommGroup E] [Module K E] [Module.IsTorsionFree K E]
+    (hsq : ∀ a b : K, a ^ 2 + b ^ 2 = 0 → a = 0 ∧ b = 0)
+    {B : E →ₗ[K] E} {ω : K} {v w : E} (hv : B v = -ω • w)
     (hw : B w = ω • v) (hω : ω ≠ 0) (hvw : ¬ (v = 0 ∧ w = 0)) : LinearIndependent K ![v, w] := by
   refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
   -- Applying `B` to `a • v + b • w = 0` gives `ω • (b • v - a • w) = 0`, and `ω` cancels.
@@ -108,7 +109,7 @@ theorem linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul {K E : Type
   have hv0 : (a ^ 2 + b ^ 2) • v = 0 := by linear_combination (norm := module) a • hab + b • h2
   have hw0 : (a ^ 2 + b ^ 2) • w = 0 := by linear_combination (norm := module) b • hab - a • h2
   by_contra hne
-  have hab2 : a ^ 2 + b ^ 2 ≠ 0 := fun h ↦ hne (sq_add_sq_eq_zero.1 h)
+  have hab2 : a ^ 2 + b ^ 2 ≠ 0 := fun h ↦ hne (hsq a b h)
   exact hvw ⟨(smul_eq_zero_iff_right hab2).mp hv0, (smul_eq_zero_iff_right hab2).mp hw0⟩
 
 end TauCeti

@@ -388,7 +388,7 @@ theorem exists_contDiff_deriv_eq_neg_apply {B : E →L[ℝ] E} {ω : ℝ} {v w :
     module
   -- The path never vanishes: `v` and `w` are linearly independent and `cos² + sin² = 1`.
   have hli := linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul
-    (B := B.toLinearMap) hv hw hω hvw
+    (B := B.toLinearMap) (fun _ _ ↦ sq_add_sq_eq_zero.1) hv hw hω hvw
   have hne (s : ℝ) : e s ≠ 0 := fun h0 ↦ by
     rw [he_def] at h0
     obtain ⟨hc, hs⟩ := LinearIndependent.pair_iff.1 hli _ _ h0
