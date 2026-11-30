@@ -29,9 +29,7 @@ On a generator `φ ⊗ 1_{b + L}` of `S(𝔸_K)` the dilation by `a = (a_∞, a_
 
 The dilations form a representation of the ideles on `S(𝔸_K)` (`adeleSchwartzBruhatDilation`),
 and the Fourier transform intertwines `r(a)` with `‖a‖⁻¹ r(a⁻¹)`
-(`adeleSchwartzBruhatFourier_dilation`). These are the inputs, besides Poisson summation for
-`S(𝔸_K)`, of the dilated Poisson formula `∑_{ξ ∈ K} f (a ξ) = ‖a‖⁻¹ ∑_{ξ ∈ K} 𝓕 f (a⁻¹ ξ)` and
-of the functional equation of the adelic theta function.
+(`adeleSchwartzBruhatFourier_dilation`).
 
 ## Main definitions
 
@@ -90,14 +88,6 @@ theorem coe_ideleMixedUnit (a : IdeleGroup (𝓞 K) K) :
   rw [InfiniteAdeleRing.continuousAddEquivMixedSpace_apply]
   rfl
 
-/-- The finite component of an idele, as a unit of the finite adeles. -/
-def ideleFiniteUnit (a : IdeleGroup (𝓞 K) K) : 𝔸fˣ :=
-  Units.map (MonoidHom.snd (InfiniteAdeleRing K) 𝔸f) a
-
-theorem coe_ideleFiniteUnit (a : IdeleGroup (𝓞 K) K) :
-    (ideleFiniteUnit a : 𝔸f) = (a : 𝔸[K]).2 :=
-  (rfl)
-
 /-- Reading the infinite adeles in the mixed space turns multiplication by the infinite component
 of an idele into multiplication by `ideleMixedUnit`. -/
 theorem continuousAddEquivMixedSpace_mul (a : IdeleGroup (𝓞 K) K) (x : InfiniteAdeleRing K) :
@@ -145,14 +135,14 @@ private theorem adeleTensor_indicator_comp_mul (a : IdeleGroup (𝓞 K) K) (φ :
     (L : OpenAddSubgroup 𝔸f) (b : 𝔸f) :
     (fun x ↦ adeleTensor K φ (fun y ↦ (L : Set 𝔸f).indicator 1 (y - b)) ((a : 𝔸[K]) * x)) =
       adeleTensor K (compCLMOfContinuousLinearEquiv ℂ (mixedSpaceMulIdele K a) φ)
-        (fun y ↦ (openAddSubgroupMulPreimage (ideleFiniteUnit a) L : Set 𝔸f).indicator 1
-          (y - ((ideleFiniteUnit a)⁻¹ : 𝔸fˣ) * b)) := by
+        (fun y ↦ (openAddSubgroupMulPreimage (IdeleGroup.toFiniteIdele (𝓞 K) K a) L :
+          Set 𝔸f).indicator 1 (y - ((IdeleGroup.toFiniteIdele (𝓞 K) K a)⁻¹ : 𝔸fˣ) * b)) := by
   ext x
   have hmem : (a : 𝔸[K]).2 * x.2 - b ∈ L ↔
-      x.2 - (((ideleFiniteUnit a)⁻¹ : 𝔸fˣ) : 𝔸f) * b ∈ openAddSubgroupMulPreimage
-        (ideleFiniteUnit a) L := by
+      x.2 - (((IdeleGroup.toFiniteIdele (𝓞 K) K a)⁻¹ : 𝔸fˣ) : 𝔸f) * b ∈
+        openAddSubgroupMulPreimage (IdeleGroup.toFiniteIdele (𝓞 K) K a) L := by
     rw [mem_openAddSubgroupMulPreimage, mul_sub, ← mul_assoc, Units.mul_inv, one_mul,
-      coe_ideleFiniteUnit]
+      IdeleGroup.coe_toFiniteIdele]
   simp only [adeleTensor_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     mixedSpaceMulIdele_apply, AdeleRing.fst_mul, AdeleRing.snd_mul,
     continuousAddEquivMixedSpace_mul, Set.indicator_apply, SetLike.mem_coe, hmem, Pi.one_apply]
@@ -224,8 +214,7 @@ theorem adeleFourier_comp_mul (a : IdeleGroup (𝓞 K) K) (f : 𝔸[K] → ℂ) 
   rw [adeleFourier_apply, adeleFourier_apply, ← integral_comp_mul_idele a]
   simp only [h]
 
-/-- **The Fourier transform of a dilation by `γ ∈ K^×`**: `𝓕 (f (γ ·)) (y) = 𝓕 f (γ⁻¹ y)`, since
-`‖γ‖ = 1` by the product formula. -/
+/-- **The Fourier transform of a dilation by `γ ∈ K^×`**: `𝓕 (f (γ ·)) (y) = 𝓕 f (γ⁻¹ y)`. -/
 theorem adeleFourier_comp_mul_unitEmbedding (γ : Kˣ) (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleFourier K (fun x ↦ f (algebraMap K 𝔸[K] γ * x)) y =
       adeleFourier K f (algebraMap K 𝔸[K] (γ⁻¹ : Kˣ) * y) := by
