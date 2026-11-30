@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.Ring.Compact
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 import Mathlib.RingTheory.Filtration
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.RingTheory.Length

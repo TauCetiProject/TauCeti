@@ -196,7 +196,7 @@ private theorem isCompactOperator_jetOperator_comp_endTransferCutoffCoeff (q : P
       (M (positiveEndChart q ζ)).comp (endTransferCutoffCoeff q β ζ)).comp
         (CylinderSobolev.H1 V).subtypeL) :=
   CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
-    (memLp_comp_endTransferCutoffCoeff q hM hβ hB)
+    ENNReal.ofNat_ne_top (memLp_comp_endTransferCutoffCoeff q hM hβ hB)
     (ae_of_all _ fun ζ a b ↦ by simp [endTransferCutoffCoeff_apply, Prod.mk_zero_zero])
     (ae_of_all _ fun ζ (hout : ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1) ↦ ContinuousLinearMap.ext fun v ↦ by
       simp [endTransferCutoffCoeff_apply, hdβ ζ hout, Prod.mk_zero_zero])
