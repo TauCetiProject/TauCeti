@@ -127,6 +127,14 @@ namespace TauCeti
 
 section Ancilla
 
+variable {ι : Type*}
+
+/-- Factoring the spin at `some i` through the ancilla-relative spin `xor (y (some i)) (y none)`
+and the ancilla spin `y none`. -/
+theorem spin_some_eq_spin_xor_mul (y : Option ι → Bool) (i : ι) :
+    spin y (some i) = spin (fun j ↦ xor (y (some j)) (y none)) i * spin y none := by
+  cases h1 : y (some i) <;> cases h2 : y none <;> simp [h1, h2]
+
 /-- Eliminating external fields by coupling to one ancilla spin `none`: the field-free Ising
 energy on `Option ι` equals the original Ising energy evaluated at `i ↦ xor (y (some i)) (y none)`.
 -/
@@ -134,13 +142,6 @@ theorem ising_isingAncillaMatrix [Fintype ι] (J : Matrix ι ι ℝ) (h : ι →
     (y : Option ι → Bool) :
     ising (isingAncillaMatrix J h) 0 y = ising J h fun i ↦ xor (y (some i)) (y none) := by
   let x : ι → Bool := fun i ↦ xor (y (some i)) (y none)
-  have hspin (i : ι) : spin y (some i) = spin x i * spin y none := by
-    have hxor := spin_xor (fun j ↦ y (some j)) (fun _ ↦ y none) i
-    have h1 : spin (fun j ↦ y (some j)) i = spin y (some i) := by simp only [spin_def]
-    have h2 : spin (fun _ ↦ y none) i = spin y none := by simp only [spin_def]
-    have hx : spin (fun j ↦ xor (y (some j)) (y none)) i = spin x i := rfl
-    rw [hx, h1, h2] at hxor
-    rw [hxor, mul_assoc, spin_mul_spin, mul_one]
   simp only [ising_def, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
     Fintype.sum_option, isingAncillaMatrix_none_none, isingAncillaMatrix_none_some,
     isingAncillaMatrix_some_none, isingAncillaMatrix_some_some, zero_add,
@@ -149,23 +150,18 @@ theorem ising_isingAncillaMatrix [Fintype ι] (J : Matrix ι ι ℝ) (h : ι →
       (∑ i : ι, ∑ j : ι, J i j * spin y (some i) * spin y (some j)) =
         ∑ i : ι, ∑ j : ι, J i j * spin x i * spin x j := by
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hspin i, hspin j]
-    calc
-      J i j * (spin x i * spin y none) * (spin x j * spin y none)
-        = J i j * spin x i * spin x j * (spin y none * spin y none) := by ring
-      _ = J i j * spin x i * spin x j := by rw [spin_mul_spin, mul_one]
+    rw [spin_some_eq_spin_xor_mul y i, spin_some_eq_spin_xor_mul y j]
+    ring_nf
+    simp [x]
   have hlin :
       (∑ i : ι, (h i / 2) * spin y (some i) * spin y none) +
           (∑ j : ι, (h j / 2) * spin y none * spin y (some j)) =
         ∑ i : ι, h i * spin x i := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hspin i]
-    calc
-      (h i / 2) * (spin x i * spin y none) * spin y none +
-          (h i / 2) * spin y none * (spin x i * spin y none)
-        = h i * spin x i * (spin y none * spin y none) := by ring
-      _ = h i * spin x i := by rw [spin_mul_spin, mul_one]
+    rw [spin_some_eq_spin_xor_mul y i]
+    ring_nf
+    simp [x]
   rw [hquad, ← hlin]
   ring
 
