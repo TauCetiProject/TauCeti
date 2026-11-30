@@ -104,13 +104,13 @@ def vectorRepresentation : Representation ℝ SpinC V :=
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The vector representation acts by the rotation `π(g)`. -/
-@[simp]
 theorem vectorRepresentation_apply (g : SpinC) :
     vectorRepresentation hQ b g = (rot g).toLinearMap :=
   (rfl)
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The rotation `π(g)` of `V` by an element of `Spinᶜ(4)` preserves norms. -/
+@[simp]
 theorem norm_vectorRepresentation_apply (g : SpinC) (v : V) :
     ‖vectorRepresentation hQ b g v‖ = ‖v‖ := by
   -- The rotation lies in the orthogonal group of `Q`, and `Q v = -‖v‖²`.
