@@ -10,7 +10,6 @@ public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
-public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 
 /-!
 # Finite orbit observations
@@ -26,8 +25,10 @@ Window sums and entourages turn unions of windows into sums and intersections, a
 action, translating the window on the right by `h` is evaluating at `h • x`. For the action of
 `IterateMulAct T` (`n • x = T^[n] x`) and the window `{0, …, n - 1}`
 (`TauCeti.iterateWindow T n`), they are Mathlib's `birkhoffSum` and `Dynamics.dynEntourage`, and
-the orbit label is the itinerary `TauCeti.iteratedPartitionLabel T ξ n`, reindexed along
-`TauCeti.iterateWindowEquivFin T n : iterateWindow T n ≃ Fin n`.
+the orbit label reads `ξ (T^[k] x)` at `k < n`. Reindexed along
+`TauCeti.iterateWindowEquivFin T n : iterateWindow T n ≃ Fin n`, it is the itinerary
+`TauCeti.iteratedPartitionLabel T ξ n` (`TauCeti.orbitLabel_iterateWindow`, in
+`TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic`).
 
 ## Main definitions
 
@@ -41,9 +42,10 @@ the orbit label is the itinerary `TauCeti.iteratedPartitionLabel T ξ n`, reinde
 * `TauCeti.windowSum_union`, `TauCeti.orbitEntourage_union`: finite-union laws.
 * `TauCeti.windowSum_image_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
   `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
-* `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`,
-  `TauCeti.orbitLabel_iterateWindow`: the identifications with `birkhoffSum`, `dynEntourage`
-  and `iteratedPartitionLabel`.
+* `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`: the
+  identifications with `birkhoffSum` and `dynEntourage`.
+* `TauCeti.orbitLabel_iterateWindow_mk`: the orbit label of `IterateMulAct T` along
+  `{0, …, n - 1}` reads `ξ (T^[k] x)` at `k < n`.
 -/
 
 public section
@@ -274,14 +276,6 @@ theorem orbitLabel_iterateWindow_mk (ξ : X → A) (n : ℕ) (x : X) (k : ℕ) (
     orbitLabel (iterateWindow T n) ξ x ⟨IterateMulAct.mk k, (mem_iterateWindow T).2 hk⟩ =
       ξ (T^[k] x) := by
   rw [orbitLabel_apply, IterateMulAct.mk_smul]
-
-/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
-`iteratedPartitionLabel T ξ n`, reindexed along `iterateWindowEquivFin T n`. -/
-theorem orbitLabel_iterateWindow (ξ : X → A) (n : ℕ) (x : X) :
-    orbitLabel (iterateWindow T n) ξ x =
-      iteratedPartitionLabel T ξ n x ∘ iterateWindowEquivFin T n := by
-  funext ⟨⟨k⟩, hk⟩
-  simp [IterateMulAct.mk_smul]
 
 end Iterate
 
