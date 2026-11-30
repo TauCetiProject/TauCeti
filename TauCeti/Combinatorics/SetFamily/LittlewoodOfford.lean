@@ -116,12 +116,15 @@ theorem card_filter_abs_sum_units_smul_sub_lt_le_two_pow_mul_choose {v : ι → 
           fun ε hε δ hδ h ↦ ?_
         · simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hε ⊢
           obtain ⟨hε, rfl⟩ := hε
+          have hc : c = ∑ i : {i // i ∉ J}, ε i • v i := rfl
           rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ J)] at hε
-          rw [sub_sub_eq_add_sub]
-          convert hε
+          rw [sub_sub_eq_add_sub, hc]
+          -- The sums over `J` differ only in their `Fintype {i // i ∈ J}` instances.
+          convert hε using 6
         · simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hε hδ
-          exact (Equiv.piEquivPiSubtypeProd (· ∈ J) fun _ ↦ ℤˣ).injective
-            (Prod.ext h (hε.2.trans hδ.2.symm))
+          refine (Equiv.piEquivPiSubtypeProd (· ∈ J) fun _ ↦ ℤˣ).injective ?_
+          rw [Equiv.piEquivPiSubtypeProd_apply, Equiv.piEquivPiSubtypeProd_apply]
+          exact Prod.ext h (hε.2.trans hδ.2.symm)
     _ ≤ (Fintype.card {i // i ∈ J}).choose (Fintype.card {i // i ∈ J} / 2) :=
         card_filter_abs_sum_units_smul_sub_lt_le_choose
           (fun (i : {i // i ∈ J}) ↦ hv i i.property) _
