@@ -20,8 +20,8 @@ to be translation invariant.
 
 It also proves the converse for translation-invariant product measures: if `η` is `s`-finite, each
 factor has a measurable set of finite positive measure, and translations on the side being studied
-are measurable, then the product `μ.prod η` is left- or right-invariant under multiplication
-(respectively addition) if and only if both factors `μ` and `η` are
+are almost-everywhere measurable, then the product `μ.prod η` is left- or right-invariant under
+multiplication (respectively addition) if and only if both factors `μ` and `η` are
 (`MeasureTheory.Measure.isMulRightInvariant_of_prod`,
 `MeasureTheory.Measure.isMulLeftInvariant_of_prod`, and their additive and `iff` counterparts).
 
@@ -31,7 +31,8 @@ The factor-invariance theorem `MeasureTheory.Measure.isMulRightInvariant_of_prod
 `New.isMulRightInvariant_of_prod` in `grh/src/Lib/Weil/Periods/RealAndFinitePoints.lean` of
 `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized here from groups to `[MulOneClass]` with
-`@[to_additive]` and paired with the left-invariant and `iff` characterizations.
+`@[to_additive]`, `AEMeasurable` translations, and paired with the left-invariant and `iff`
+characterizations.
 -/
 
 public section
@@ -61,107 +62,117 @@ variable {A B : Type*} [MulOneClass A] [MeasurableSpace A]
   [MulOneClass B] [MeasurableSpace B] {μ : Measure A} {η : Measure B} [SFinite η]
 
 /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive measure, right
-translations on `A` and `B` are measurable, and `μ.prod η` is right-invariant, then both factors
-`μ` and `η` are right-invariant. -/
+translations on `A` and `B` are almost-everywhere measurable, and `μ.prod η` is right-invariant,
+then both factors `μ` and `η` are right-invariant. -/
 @[to_additive /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive
-measure, right translations on `A` and `B` are measurable, and `μ.prod η` is additively
-right-invariant, then both factors `μ` and `η` are additively right-invariant. -/]
-theorem isMulRightInvariant_of_prod (hA : ∀ a : A, Measurable (· * a))
-    (hB : ∀ b : B, Measurable (· * b))
+measure, right translations on `A` and `B` are almost-everywhere measurable, and `μ.prod η` is
+additively right-invariant, then both factors `μ` and `η` are additively right-invariant. -/]
+theorem isMulRightInvariant_of_prod (hA : ∀ a : A, AEMeasurable (· * a) μ)
+    (hB : ∀ b : B, AEMeasurable (· * b) η)
     (hμ : ∃ U, MeasurableSet U ∧ μ U ≠ 0 ∧ μ U ≠ ⊤)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤)
     (h : (μ.prod η).IsMulRightInvariant) :
     μ.IsMulRightInvariant ∧ η.IsMulRightInvariant := by
-  have h_rect (a : A) (b : B) {S : Set A} {T : Set B} (hS : MeasurableSet S)
-      (hT : MeasurableSet T) :
-      μ ((· * a) ⁻¹' S) * η ((· * b) ⁻¹' T) = μ S * η T := by
-    have h_meas : Measurable fun q : A × B ↦ q * (a, b) :=
-      ((hA a).comp measurable_fst).prodMk ((hB b).comp measurable_snd)
-    have h_pre : (fun q : A × B ↦ q * (a, b)) ⁻¹' (S ×ˢ T) =
-        ((· * a) ⁻¹' S) ×ˢ ((· * b) ⁻¹' T) := Set.ext fun _ ↦ by simp
-    calc μ ((· * a) ⁻¹' S) * η ((· * b) ⁻¹' T)
-        = μ.prod η ((fun q : A × B ↦ q * (a, b)) ⁻¹' (S ×ˢ T)) := by rw [h_pre, prod_prod]
-      _ = (μ.prod η).map (fun q : A × B ↦ q * (a, b)) (S ×ˢ T) :=
-          (map_apply h_meas (hS.prod hT)).symm
-      _ = μ S * η T := by rw [h.map_mul_right_eq_self, prod_prod]
-  obtain ⟨U, hU_meas, hU_ne, hU_fin⟩ := hμ
-  obtain ⟨V, hV_meas, hV_ne, hV_fin⟩ := hη
-  refine ⟨⟨fun a ↦ Measure.ext fun S hS ↦ ?_⟩, ⟨fun b ↦ Measure.ext fun T hT ↦ ?_⟩⟩
-  · rw [map_apply (hA a) hS]
-    have h_left : μ ((· * a) ⁻¹' S) * η V = μ S * η V := by
-      simpa only [mul_one, Set.preimage_id'] using h_rect a 1 hS hV_meas
+  obtain ⟨U, -, hU_ne, hU_fin⟩ := hμ
+  obtain ⟨V, -, hV_ne, hV_fin⟩ := hη
+  refine ⟨⟨fun a ↦ Measure.ext fun S _ ↦ ?_⟩, ⟨fun b ↦ Measure.ext fun T _ ↦ ?_⟩⟩
+  · have hprod : (μ.map (· * a)).prod η = μ.prod η := by
+      have h_eq : Prod.map (· * a) (id : B → B) = (· * (a, 1)) :=
+        funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+      calc (μ.map (· * a)).prod η
+          = (μ.map (· * a)).prod (η.map id) := by rw [map_id]
+        _ = (μ.prod η).map (Prod.map (· * a) id) :=
+            map_prod_map_of_aemeasurable μ η (hA a) aemeasurable_id
+        _ = (μ.prod η).map (· * (a, 1)) := by rw [h_eq]
+        _ = μ.prod η := h.map_mul_right_eq_self (a, 1)
+    have h_left : μ.map (· * a) S * η V = μ S * η V := by
+      simpa only [prod_prod] using congrArg (fun m ↦ m (S ×ˢ V)) hprod
     exact (ENNReal.mul_left_inj hV_ne hV_fin).1 h_left
-  · rw [map_apply (hB b) hT]
-    have h_right : μ U * η ((· * b) ⁻¹' T) = μ U * η T := by
-      simpa only [mul_one, Set.preimage_id'] using h_rect 1 b hU_meas hT
+  · have hprod : μ.prod (η.map (· * b)) = μ.prod η := by
+      have h_eq : Prod.map (id : A → A) (· * b) = (· * (1, b)) :=
+        funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+      calc μ.prod (η.map (· * b))
+          = (μ.map id).prod (η.map (· * b)) := by rw [map_id]
+        _ = (μ.prod η).map (Prod.map id (· * b)) :=
+            map_prod_map_of_aemeasurable μ η aemeasurable_id (hB b)
+        _ = (μ.prod η).map (· * (1, b)) := by rw [h_eq]
+        _ = μ.prod η := h.map_mul_right_eq_self (1, b)
+    have h_right : μ U * η.map (· * b) T = μ U * η T := by
+      simpa only [prod_prod] using congrArg (fun m ↦ m (U ×ˢ T)) hprod
     exact (ENNReal.mul_right_inj hU_ne hU_fin).1 h_right
 
 /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive measure, left
-translations on `A` and `B` are measurable, and `μ.prod η` is left-invariant, then both factors
-`μ` and `η` are left-invariant. -/
+translations on `A` and `B` are almost-everywhere measurable, and `μ.prod η` is left-invariant,
+then both factors `μ` and `η` are left-invariant. -/
 @[to_additive /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive
-measure, left translations on `A` and `B` are measurable, and `μ.prod η` is additively
-left-invariant, then both factors `μ` and `η` are additively left-invariant. -/]
-theorem isMulLeftInvariant_of_prod (hA : ∀ a : A, Measurable (a * ·))
-    (hB : ∀ b : B, Measurable (b * ·))
+measure, left translations on `A` and `B` are almost-everywhere measurable, and `μ.prod η` is
+additively left-invariant, then both factors `μ` and `η` are additively left-invariant. -/]
+theorem isMulLeftInvariant_of_prod (hA : ∀ a : A, AEMeasurable (a * ·) μ)
+    (hB : ∀ b : B, AEMeasurable (b * ·) η)
     (hμ : ∃ U, MeasurableSet U ∧ μ U ≠ 0 ∧ μ U ≠ ⊤)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤)
     (h : (μ.prod η).IsMulLeftInvariant) :
     μ.IsMulLeftInvariant ∧ η.IsMulLeftInvariant := by
-  have h_rect (a : A) (b : B) {S : Set A} {T : Set B} (hS : MeasurableSet S)
-      (hT : MeasurableSet T) :
-      μ ((a * ·) ⁻¹' S) * η ((b * ·) ⁻¹' T) = μ S * η T := by
-    have h_meas : Measurable fun q : A × B ↦ (a, b) * q :=
-      ((hA a).comp measurable_fst).prodMk ((hB b).comp measurable_snd)
-    have h_pre : (fun q : A × B ↦ (a, b) * q) ⁻¹' (S ×ˢ T) =
-        ((a * ·) ⁻¹' S) ×ˢ ((b * ·) ⁻¹' T) := Set.ext fun _ ↦ by simp
-    calc μ ((a * ·) ⁻¹' S) * η ((b * ·) ⁻¹' T)
-        = μ.prod η ((fun q : A × B ↦ (a, b) * q) ⁻¹' (S ×ˢ T)) := by rw [h_pre, prod_prod]
-      _ = (μ.prod η).map (fun q : A × B ↦ (a, b) * q) (S ×ˢ T) :=
-          (map_apply h_meas (hS.prod hT)).symm
-      _ = μ S * η T := by rw [h.map_mul_left_eq_self, prod_prod]
-  obtain ⟨U, hU_meas, hU_ne, hU_fin⟩ := hμ
-  obtain ⟨V, hV_meas, hV_ne, hV_fin⟩ := hη
-  refine ⟨⟨fun a ↦ Measure.ext fun S hS ↦ ?_⟩, ⟨fun b ↦ Measure.ext fun T hT ↦ ?_⟩⟩
-  · rw [map_apply (hA a) hS]
-    have h_left : μ ((a * ·) ⁻¹' S) * η V = μ S * η V := by
-      simpa only [one_mul, Set.preimage_id'] using h_rect a 1 hS hV_meas
+  obtain ⟨U, -, hU_ne, hU_fin⟩ := hμ
+  obtain ⟨V, -, hV_ne, hV_fin⟩ := hη
+  refine ⟨⟨fun a ↦ Measure.ext fun S _ ↦ ?_⟩, ⟨fun b ↦ Measure.ext fun T _ ↦ ?_⟩⟩
+  · have hprod : (μ.map (a * ·)).prod η = μ.prod η := by
+      have h_eq : Prod.map (a * ·) (id : B → B) = ((a, 1) * ·) :=
+        funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+      calc (μ.map (a * ·)).prod η
+          = (μ.map (a * ·)).prod (η.map id) := by rw [map_id]
+        _ = (μ.prod η).map (Prod.map (a * ·) id) :=
+            map_prod_map_of_aemeasurable μ η (hA a) aemeasurable_id
+        _ = (μ.prod η).map ((a, 1) * ·) := by rw [h_eq]
+        _ = μ.prod η := h.map_mul_left_eq_self (a, 1)
+    have h_left : μ.map (a * ·) S * η V = μ S * η V := by
+      simpa only [prod_prod] using congrArg (fun m ↦ m (S ×ˢ V)) hprod
     exact (ENNReal.mul_left_inj hV_ne hV_fin).1 h_left
-  · rw [map_apply (hB b) hT]
-    have h_right : μ U * η ((b * ·) ⁻¹' T) = μ U * η T := by
-      simpa only [one_mul, Set.preimage_id'] using h_rect 1 b hU_meas hT
+  · have hprod : μ.prod (η.map (b * ·)) = μ.prod η := by
+      have h_eq : Prod.map (id : A → A) (b * ·) = ((1, b) * ·) :=
+        funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+      calc μ.prod (η.map (b * ·))
+          = (μ.map id).prod (η.map (b * ·)) := by rw [map_id]
+        _ = (μ.prod η).map (Prod.map id (b * ·)) :=
+            map_prod_map_of_aemeasurable μ η aemeasurable_id (hB b)
+        _ = (μ.prod η).map ((1, b) * ·) := by rw [h_eq]
+        _ = μ.prod η := h.map_mul_left_eq_self (1, b)
+    have h_right : μ U * η.map (b * ·) T = μ U * η T := by
+      simpa only [prod_prod] using congrArg (fun m ↦ m (U ×ˢ T)) hprod
     exact (ENNReal.mul_right_inj hU_ne hU_fin).1 h_right
 
 /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive measure, and
-right translations on `A` and `B` are measurable, then `μ.prod η` is right-invariant if and only if
-both factors `μ` and `η` are right-invariant. -/
+right translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is
+right-invariant if and only if both factors `μ` and `η` are right-invariant. -/
 @[to_additive /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive
-measure, and right translations on `A` and `B` are measurable, then `μ.prod η` is additively
-right-invariant if and only if both factors `μ` and `η` are additively right-invariant. -/]
-theorem isMulRightInvariant_prod_iff (hA : ∀ a : A, Measurable (· * a))
-    (hB : ∀ b : B, Measurable (· * b))
+measure, and right translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is
+additively right-invariant if and only if both factors `μ` and `η` are additively
+right-invariant. -/]
+theorem isMulRightInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (· * a) μ)
+    (hB : ∀ b : B, AEMeasurable (· * b) η)
     (hμ : ∃ U, MeasurableSet U ∧ μ U ≠ 0 ∧ μ U ≠ ⊤)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤) :
     (μ.prod η).IsMulRightInvariant ↔ μ.IsMulRightInvariant ∧ η.IsMulRightInvariant :=
   ⟨isMulRightInvariant_of_prod hA hB hμ hη, fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
     have h_eq : (fun q : A × B ↦ q * (a, b)) = Prod.map (· * a) (· * b) := rfl
-    rw [h_eq, ← Measure.map_prod_map μ η (hA a) (hB b), hμ'.map_mul_right_eq_self,
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_right_eq_self,
       hη'.map_mul_right_eq_self]⟩⟩
 
 /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive measure, and
-left translations on `A` and `B` are measurable, then `μ.prod η` is left-invariant if and only if
-both factors `μ` and `η` are left-invariant. -/
+left translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is
+left-invariant if and only if both factors `μ` and `η` are left-invariant. -/
 @[to_additive /-- If `η` is `s`-finite, both `μ` and `η` admit measurable sets of finite positive
-measure, and left translations on `A` and `B` are measurable, then `μ.prod η` is additively
-left-invariant if and only if both factors `μ` and `η` are additively left-invariant. -/]
-theorem isMulLeftInvariant_prod_iff (hA : ∀ a : A, Measurable (a * ·))
-    (hB : ∀ b : B, Measurable (b * ·))
+measure, and left translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is
+additively left-invariant if and only if both factors `μ` and `η` are additively
+left-invariant. -/]
+theorem isMulLeftInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (a * ·) μ)
+    (hB : ∀ b : B, AEMeasurable (b * ·) η)
     (hμ : ∃ U, MeasurableSet U ∧ μ U ≠ 0 ∧ μ U ≠ ⊤)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤) :
     (μ.prod η).IsMulLeftInvariant ↔ μ.IsMulLeftInvariant ∧ η.IsMulLeftInvariant :=
   ⟨isMulLeftInvariant_of_prod hA hB hμ hη, fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
     have h_eq : (fun q : A × B ↦ (a, b) * q) = Prod.map (a * ·) (b * ·) := rfl
-    rw [h_eq, ← Measure.map_prod_map μ η (hA a) (hB b), hμ'.map_mul_left_eq_self,
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_left_eq_self,
       hη'.map_mul_left_eq_self]⟩⟩
 
 end ProdInvariant
