@@ -26,8 +26,7 @@ The traces on `X` of cylinder events `{ω : ω|_s ∈ t}`, for a finite `s ⊆ I
 measurable when `S` is countable (`TauCeti.isClopen_preimage_cylinder`,
 `TauCeti.measurableSet_preimage_cylinder`). On the whole space `I → Bool` the single-coordinate
 events `{ω : ω i = true}` are clopen and measurable (`TauCeti.isClopen_setOf_apply_eq_true`,
-`TauCeti.measurableSet_setOf_apply_eq_true`), and the mass of a clopen event is weakly continuous
-in the probability measure (`TauCeti.continuous_measureReal_of_isClopen`).
+`TauCeti.measurableSet_setOf_apply_eq_true`).
 
 For countable `I` and `S`, weak convergence of probability measures on `X` is convergence of the
 masses of the traces of cylinder events,
@@ -142,19 +141,6 @@ theorem measurableSet_setOf_apply_eq_true {I : Type*} (i : I) :
 theorem isClopen_setOf_apply_eq_true {I : Type*} (i : I) :
     IsClopen {ω : I → Bool | ω i = true} :=
   (isClopen_discrete {true}).preimage (continuous_apply i)
-
-/-- The mass of a clopen set is weakly continuous in the probability measure. -/
-theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω]
-    [OpensMeasurableSpace Ω] [HasOuterApproxClosed Ω] {E : Set Ω} (hE : IsClopen E) :
-    Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E := by
-  have h : (fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E) =
-      fun μ => ((μ E : ℝ≥0) : ℝ) := by
-    funext μ
-    rw [measureReal_def, ← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-      ENNReal.coe_toReal]
-  rw [h]
-  exact NNReal.continuous_coe.comp (continuous_iff_continuousAt.2 fun _ =>
-    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id hE)
 
 end Coordinate
 

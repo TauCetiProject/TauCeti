@@ -8,20 +8,21 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
 # The slope of a measure on lozenge configurations
 
-For a measure `μ` on configurations `ω : TriEdge → Bool`, `TauCeti.edgeDensity μ k` is the mass of
-the configurations containing the edge `⟨0, k⟩` of direction `k`, and the slope
+For a measure `μ` on configurations `ω : TriEdge → Bool`, `TauCeti.lozengeEdgeDensity μ k` is the
+mass of the configurations containing the edge `⟨0, k⟩` of direction `k`, and the slope
 `TauCeti.lozengeSlope μ` is the pair of the densities of the directions `0` and `1`: the
 probabilities of lozenges of types `1` and `2` at the origin.
 
 For a translation-invariant `μ` the mass of `{ω | ω e = true}` only depends on the direction of `e`
-(`TauCeti.measureReal_setOf_apply_eq_true_eq_edgeDensity`). When `μ` is a probability measure
-carried by plane tilings, the three densities sum to one, since every face contains exactly one
-edge of a plane tiling (`TauCeti.sum_measureReal_setOf_edge_apply_eq_true`,
-`TauCeti.sum_edgeDensity`); so every face lies in a lozenge of type `1`, `2` or `3` with
+(`TauCeti.measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity`). When `μ` is a probability
+measure carried by plane tilings, the three densities sum to one, since every face contains exactly
+one edge of a plane tiling (`TauCeti.sum_measureReal_setOf_edge_apply_eq_true`,
+`TauCeti.sum_lozengeEdgeDensity`); so every face lies in a lozenge of type `1`, `2` or `3` with
 probabilities `s`, `t` and `1 − s − t` for `lozengeSlope μ = (s, t)`, and the slope lies in the
 closed slope triangle `TauCeti.slopeTriangle` of the `(s, t)` with `0 ≤ s`, `0 ≤ t`, `s + t ≤ 1`
 (`TauCeti.lozengeSlope_mem_slopeTriangle`).
@@ -30,10 +31,11 @@ For a finite measure carried by plane tilings the height is integrable
 (`TauCeti.integrable_tilingHeight`), and for a translation-invariant one the expected height is
 linear: `E_μ[H_M(x, y)] = s x + t y` (`TauCeti.integral_tilingHeight`).
 
-The slope is additive and homogeneous in `μ` (`TauCeti.lozengeSlope_add`,
-`TauCeti.lozengeSlope_smul`), hence affine on probability measures, and it is weakly continuous on
-probability measures, since it evaluates clopen cylinder events
-(`TauCeti.continuous_lozengeSlope`).
+The edge densities, hence the slope, are additive and homogeneous in `μ`
+(`TauCeti.lozengeEdgeDensity_add`, `TauCeti.lozengeEdgeDensity_smul`, `TauCeti.lozengeSlope_add`,
+`TauCeti.lozengeSlope_smul`), hence affine on probability measures, and they are weakly continuous
+on probability measures, since they evaluate clopen cylinder events
+(`TauCeti.continuous_lozengeEdgeDensity`, `TauCeti.continuous_lozengeSlope`).
 
 ## References
 
@@ -59,36 +61,38 @@ namespace TauCeti
 
 /-- The density of edges of direction `k` under `μ`: the mass of the configurations containing the
 edge `⟨0, k⟩`. -/
-def edgeDensity (μ : Measure (TriEdge → Bool)) (k : Fin 3) : ℝ :=
+def lozengeEdgeDensity (μ : Measure (TriEdge → Bool)) (k : Fin 3) : ℝ :=
   μ.real {ω | ω ⟨0, k⟩ = true}
 
-theorem edgeDensity_def (μ : Measure (TriEdge → Bool)) (k : Fin 3) :
-    edgeDensity μ k = μ.real {ω | ω ⟨0, k⟩ = true} :=
+theorem lozengeEdgeDensity_def (μ : Measure (TriEdge → Bool)) (k : Fin 3) :
+    lozengeEdgeDensity μ k = μ.real {ω | ω ⟨0, k⟩ = true} :=
   (rfl)
 
 /-- **The slope** of a measure on lozenge configurations: the masses of the configurations
 containing the edges `⟨0, 0⟩` and `⟨0, 1⟩`, the probabilities of lozenges of types `1` and `2` at
 the origin. -/
 def lozengeSlope (μ : Measure (TriEdge → Bool)) : ℝ × ℝ :=
-  (edgeDensity μ 0, edgeDensity μ 1)
+  (lozengeEdgeDensity μ 0, lozengeEdgeDensity μ 1)
 
 theorem lozengeSlope_def (μ : Measure (TriEdge → Bool)) :
     lozengeSlope μ = (μ.real {ω | ω ⟨0, 0⟩ = true}, μ.real {ω | ω ⟨0, 1⟩ = true}) :=
   (rfl)
 
 @[simp] theorem lozengeSlope_fst (μ : Measure (TriEdge → Bool)) :
-    (lozengeSlope μ).1 = edgeDensity μ 0 :=
+    (lozengeSlope μ).1 = lozengeEdgeDensity μ 0 :=
   (rfl)
 
 @[simp] theorem lozengeSlope_snd (μ : Measure (TriEdge → Bool)) :
-    (lozengeSlope μ).2 = edgeDensity μ 1 :=
+    (lozengeSlope μ).2 = lozengeEdgeDensity μ 1 :=
   (rfl)
 
-theorem edgeDensity_nonneg (μ : Measure (TriEdge → Bool)) (k : Fin 3) : 0 ≤ edgeDensity μ k :=
+theorem lozengeEdgeDensity_nonneg (μ : Measure (TriEdge → Bool)) (k : Fin 3) :
+    0 ≤ lozengeEdgeDensity μ k :=
   measureReal_nonneg
 
-theorem edgeDensity_le_one (μ : Measure (TriEdge → Bool)) [IsProbabilityMeasure μ] (k : Fin 3) :
-    edgeDensity μ k ≤ 1 :=
+theorem lozengeEdgeDensity_le_one (μ : Measure (TriEdge → Bool)) [IsProbabilityMeasure μ]
+    (k : Fin 3) :
+    lozengeEdgeDensity μ k ≤ 1 :=
   measureReal_le_one
 
 /-- The closed **slope triangle** of the pairs `(s, t)` with `0 ≤ s`, `0 ≤ t` and `s + t ≤ 1`. It
@@ -109,13 +113,13 @@ variable (μ : Measure (TriEdge → Bool)) [VAddInvariantMeasure (ℤ × ℤ) (T
 
 /-- For a translation-invariant measure, the mass of the configurations containing an edge only
 depends on the direction of the edge. -/
-theorem measureReal_setOf_apply_eq_true_eq_edgeDensity (e : TriEdge) :
-    μ.real {ω | ω e = true} = edgeDensity μ e.k := by
+theorem measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity (e : TriEdge) :
+    μ.real {ω | ω e = true} = lozengeEdgeDensity μ e.k := by
   have h : {ω : TriEdge → Bool | ω e = true} =
       (fun ω => -e.v +ᵥ ω) ⁻¹' {ω | ω ⟨0, e.k⟩ = true} := by
     ext ω
     simp
-  rw [h, edgeDensity_def, measureReal_def, measureReal_def,
+  rw [h, lozengeEdgeDensity_def, measureReal_def, measureReal_def,
     VAddInvariantMeasure.measure_preimage_vadd _ (measurableSet_setOf_apply_eq_true _)]
 
 end Invariant
@@ -227,56 +231,58 @@ variable [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ]
 
 /-- For a translation-invariant probability measure carried by plane tilings, the three edge
 densities sum to one. -/
-theorem sum_edgeDensity [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) : ∑ k : Fin 3, edgeDensity μ k = 1 := by
+theorem sum_lozengeEdgeDensity [IsProbabilityMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) :
+    ∑ k : Fin 3, lozengeEdgeDensity μ k = 1 := by
   rw [← sum_measureReal_setOf_edge_apply_eq_true hμ ⟨0, true⟩]
-  simp [measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
+  simp [measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity μ]
 
 /-- **The face probabilities.** For a translation-invariant probability measure carried by plane
 tilings with `lozengeSlope μ = (s, t)`, every face lies in a lozenge of type `1`, `2` or `3` with
 probabilities `s`, `t` and `1 − s − t`. -/
-theorem measureReal_setOf_edge_apply_eq_true [IsProbabilityMeasure μ]
+theorem measureReal_setOf_edge_apply_eq_true_eq_lozengeSlope [IsProbabilityMeasure μ]
     (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (f : TriFace) :
     μ.real {ω | ω (f.edge 0) = true} = (lozengeSlope μ).1 ∧
       μ.real {ω | ω (f.edge 1) = true} = (lozengeSlope μ).2 ∧
       μ.real {ω | ω (f.edge 2) = true} = 1 - (lozengeSlope μ).1 - (lozengeSlope μ).2 := by
-  have h := sum_edgeDensity hμ
+  have h := sum_lozengeEdgeDensity hμ
   simp only [Fin.sum_univ_three] at h
-  simp only [measureReal_setOf_apply_eq_true_eq_edgeDensity μ, TriFace.edge_k, lozengeSlope_fst,
-    lozengeSlope_snd, true_and]
+  simp only [measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity μ, TriFace.edge_k,
+    lozengeSlope_fst, lozengeSlope_snd, true_and]
   linarith
 
 /-- **The slope lies in the closed slope triangle.** -/
 theorem lozengeSlope_mem_slopeTriangle [IsProbabilityMeasure μ]
     (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) : lozengeSlope μ ∈ slopeTriangle := by
-  have h := sum_edgeDensity hμ
+  have h := sum_lozengeEdgeDensity hμ
   simp only [Fin.sum_univ_three] at h
-  have := edgeDensity_nonneg μ 2
-  exact ⟨edgeDensity_nonneg μ 0, edgeDensity_nonneg μ 1, by
+  have := lozengeEdgeDensity_nonneg μ 2
+  exact ⟨lozengeEdgeDensity_nonneg μ 0, lozengeEdgeDensity_nonneg μ 1, by
     rw [lozengeSlope_fst, lozengeSlope_snd]; linarith⟩
 
 /-! ### The expected height -/
 
-/-- One step along `latticeDir k`, `k ∈ {0, 1}`, adds `edgeDensity μ k` to the expected height. -/
+/-- One step along `latticeDir k`, `k ∈ {0, 1}`, adds `lozengeEdgeDensity μ k` to the expected
+height. -/
 private theorem integral_tilingHeight_add_latticeDir [IsFiniteMeasure μ]
     (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2) :
     ∫ ω, (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ) ∂μ =
-      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + edgeDensity μ k := by
+      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + lozengeEdgeDensity μ k := by
   have hind : Integrable
       ({η : TriEdge → Bool | η ⟨v, k⟩ = true}.indicator (1 : (TriEdge → Bool) → ℝ)) μ :=
     (integrable_const (1 : ℝ)).indicator (measurableSet_setOf_apply_eq_true _)
   rw [integral_congr_ae (tilingHeight_add_latticeDir_ae hμ v hk),
     integral_add (integrable_tilingHeight hμ v) hind,
     integral_indicator_one (measurableSet_setOf_apply_eq_true _),
-    measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
+    measureReal_setOf_apply_eq_true_eq_lozengeEdgeDensity μ]
 
-/-- `n` steps along `latticeDir k`, `k ∈ {0, 1}`, add `n * edgeDensity μ k` to the expected
+/-- `n` steps along `latticeDir k`, `k ∈ {0, 1}`, add `n * lozengeEdgeDensity μ k` to the expected
 height. -/
 private theorem integral_tilingHeight_add_zsmul_latticeDir [IsFiniteMeasure μ]
     (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2)
     (n : ℤ) :
     ∫ ω, (tilingHeight {e | ω e = true} (v + n • latticeDir k) : ℝ) ∂μ =
-      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + n * edgeDensity μ k := by
+      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + n * lozengeEdgeDensity μ k := by
   induction n using Int.induction_on with
   | zero => simp
   | succ i ih =>
@@ -305,15 +311,33 @@ end Tiling
 
 /-! ### Affinity and continuity -/
 
+/-- The edge densities are additive on finite measures. -/
+theorem lozengeEdgeDensity_add (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (k : Fin 3) :
+    lozengeEdgeDensity (μ + ν) k = lozengeEdgeDensity μ k + lozengeEdgeDensity ν k :=
+  measureReal_add_apply
+
+/-- The edge densities are homogeneous: `lozengeEdgeDensity (c • μ) k = c.toReal *
+lozengeEdgeDensity μ k`. -/
+theorem lozengeEdgeDensity_smul (c : ℝ≥0∞) (μ : Measure (TriEdge → Bool)) (k : Fin 3) :
+    lozengeEdgeDensity (c • μ) k = c.toReal * lozengeEdgeDensity μ k := by
+  simp [lozengeEdgeDensity_def, measureReal_def, ENNReal.toReal_mul]
+
+/-- **The edge densities are weakly continuous** on probability measures: they evaluate the clopen
+cylinder events `{ω | ω ⟨0, k⟩ = true}`. -/
+theorem continuous_lozengeEdgeDensity (k : Fin 3) :
+    Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) => lozengeEdgeDensity μ k :=
+  ProbabilityMeasure.continuous_measureReal_of_isClopen (isClopen_setOf_apply_eq_true _)
+
 /-- The slope is additive on finite measures. -/
 theorem lozengeSlope_add (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] : lozengeSlope (μ + ν) = lozengeSlope μ + lozengeSlope ν := by
-  simp [lozengeSlope_def, measureReal_add_apply]
+  simp [lozengeSlope, lozengeEdgeDensity_add]
 
 /-- The slope is homogeneous: `slope (c • μ) = c.toReal • slope μ`. -/
 theorem lozengeSlope_smul (c : ℝ≥0∞) (μ : Measure (TriEdge → Bool)) :
     lozengeSlope (c • μ) = c.toReal • lozengeSlope μ := by
-  simp [lozengeSlope_def, measureReal_def, ENNReal.toReal_mul]
+  simp [lozengeSlope, lozengeEdgeDensity_smul]
 
 /-- **The slope is affine** on finite measures. -/
 theorem lozengeSlope_add_smul (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeasure μ]
@@ -322,11 +346,9 @@ theorem lozengeSlope_add_smul (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeas
   rw [lozengeSlope_add, ← Measure.coe_nnreal_smul, ← Measure.coe_nnreal_smul, lozengeSlope_smul,
     lozengeSlope_smul, ENNReal.coe_toReal, ENNReal.coe_toReal]
 
-/-- **The slope is weakly continuous** on probability measures: it evaluates the clopen cylinder
-events `{ω | ω ⟨0, k⟩ = true}`. -/
+/-- **The slope is weakly continuous** on probability measures. -/
 theorem continuous_lozengeSlope :
     Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) => lozengeSlope μ :=
-  (continuous_measureReal_of_isClopen (isClopen_setOf_apply_eq_true _)).prodMk
-    (continuous_measureReal_of_isClopen (isClopen_setOf_apply_eq_true _))
+  (continuous_lozengeEdgeDensity 0).prodMk (continuous_lozengeEdgeDensity 1)
 
 end TauCeti
