@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Diagram
-public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Pseudofunctor
+public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Recovery.Diagram
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Stage
 
 /-!
 # Presheaf recovery along a pseudofunctor

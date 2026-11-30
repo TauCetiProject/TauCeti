@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Functor.KanExtension.StageArrow.Weights
+public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Arrow.Weights
 public import TauCeti.CategoryTheory.Elements.CostructuredArrow
 
 /-!
@@ -36,15 +36,6 @@ universe v u
 variable {I B : Type*} [Category I] [Category B]
 variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) {D : I ⥤ B} (c : Cocone D)
 
-private theorem stageLimitFunctorIso_factor {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
-    (r : i ⟶ k) (hr : a ≫ b = r) (V : F.obj (.mk (D.obj i))) :
-    (F.stageLimitFunctor c k).map ((stageFunctorFactorization F (D := D) a b r hr).hom.app V) ≫
-        (F.stageLimitFunctorIso c b).hom.app ((F.stageFunctor D a).obj V) ≫
-        (F.stageLimitFunctorIso c a).hom.app V =
-      (F.stageLimitFunctorIso c r).hom.app V := by
-  subst r
-  exact F.stageLimitFunctorIso_comp c a b V
-
 private theorem baseChangedStageSquare {a b : Arrow I} (q : a ⟶ b)
     (V : F.obj (.mk (D.obj a.left))) :
     (F.stageLimitFunctor c b.right).map ((F.stageArrowSquareIso D q).hom.app V) ≫
@@ -64,8 +55,8 @@ private theorem baseChangedStageSquare {a b : Arrow I} (q : a ⟶ b)
   have cancel : L.map (R.hom.app V) ≫ L.map (R.inv.app V) = 𝟙 _ := by
     rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
   rw [reassoc_of% cancel]
-  exact (stageLimitFunctorIso_factor F c q.left b.hom r q.w V).trans
-    (stageLimitFunctorIso_factor F c a.hom q.right r rfl V).symm
+  exact (F.stageLimitFunctorIso_factor c q.left b.hom r q.w V).trans
+    (F.stageLimitFunctorIso_factor c a.hom q.right r rfl V).symm
 
 variable (U : ∀ i, F.obj (.mk (D.obj i))) (X : F.obj (.mk c.pt))
 variable (δ : ∀ i, X ⟶ (F.stageLimitFunctor c i).obj (U i))

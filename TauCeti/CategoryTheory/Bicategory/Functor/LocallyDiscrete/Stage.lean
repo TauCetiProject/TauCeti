@@ -109,6 +109,17 @@ theorem stageLimitFunctorIso_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
   apply (cancel_epi ((F.stageLimitFunctorIso c (a ≫ b)).inv.app V)).mp
   simp only [reassoc_of% h, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
 
+/-- Base-change comparisons compose along a specified factorization of a stage arrow. -/
+@[reassoc]
+theorem stageLimitFunctorIso_factor {i j k : I} (a : i ⟶ j) (b : j ⟶ k)
+    (r : i ⟶ k) (hr : a ≫ b = r) (V : F.obj (.mk (D.obj i))) :
+    (F.stageLimitFunctor c k).map ((F.stageFunctorFactorization D a b r hr).hom.app V) ≫
+        (F.stageLimitFunctorIso c b).hom.app ((F.stageFunctor D a).obj V) ≫
+        (F.stageLimitFunctorIso c a).hom.app V =
+      (F.stageLimitFunctorIso c r).hom.app V := by
+  subst r
+  exact F.stageLimitFunctorIso_comp c a b V
+
 end Limit
 
 end CategoryTheory.Pseudofunctor
