@@ -43,8 +43,11 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
 
 `TauCeti.AppellHumbertData.complexBilinearPart_comm` is adapted from
 `New.IsAppellHumbert.linearPart_symm` (file `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`),
-and `TauCeti.AppellHumbertData.IsAmpleType` with its closure lemmas from `New.ThetaTori.IsAmpleType`
-(file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`), in grh-lean
+`TauCeti.AppellHumbertData.IsAmpleType` with its closure lemmas from `New.ThetaTori.IsAmpleType`,
+and `ContinuousLinearMap.HasPositiveRiemannForm.eventually_nsmul_sub` /
+`TauCeti.AppellHumbertData.IsPositive.eventually_nsmul_sub` from
+`New.ThetaTori.IsAmpleType.eventually_isPosRiemann_smul_sub` (file
+`src/Lib/Shimura/GoodReduction/TorsionSizes.lean`), in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC).
 

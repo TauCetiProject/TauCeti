@@ -49,8 +49,8 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
   `TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`);
 * some `N ≥ 1`, for example `[L^⊥ : L]`, has `N L^⊥ ⊆ L`, again for any nondegenerate Riemann form
-  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and every torsion point of
-  another datum lifts to a torsion point with the same Riemann linear functional
+  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any datum `D'` and
+  torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`
   (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
 * for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
   span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`
@@ -91,7 +91,8 @@ The results and the method are adapted from `New.IsAppellHumbert.finrank_sq_eq_r
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, from `New.IsPosRiemann.isDualFamily`
 (file `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`), and
 `TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq` and
-`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul` from the proofs
+`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow`
+from the proofs
 of `New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub` and
 `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`), in
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026

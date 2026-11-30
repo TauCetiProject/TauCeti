@@ -157,10 +157,12 @@ theorem riemannForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm u v = (B v u - B u v).im / (2 * π) := by
   simp [riemannForm, div_eq_inv_mul]
 
-/-- Doubling both arguments of a continuous `(ℝ, ℂ)`-bilinear form multiplies its value by `4`. -/
-theorem map_two_nsmul_two_nsmul (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
-    B (2 • u) (2 • v) = 4 * B u v := by
+/-- Scaling the two arguments of a continuous `(ℝ, ℂ)`-bilinear form by natural numbers `m` and `n`
+multiplies its value by `m * n`. -/
+theorem map_nsmul_nsmul (m n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    B (m • u) (n • v) = ((m * n : ℕ) : ℂ) * B u v := by
   rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), nsmul_eq_mul, nsmul_eq_mul]
+  push_cast
   ring
 
 /-- The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form is alternating. -/
@@ -833,8 +835,8 @@ private theorem factor_four_mul_nsmul {D : AppellHumbertData L} {n : ℕ}
   have hexp : ((4 * n : ℕ) : ℂ) * (D.form l z + D.form l l / 2) =
       (n : ℂ) * (D.form ((2 • l : L) : V) ((2 : ℂ) • z) +
         D.form ((2 • l : L) : V) ((2 • l : L) : V) / 2) := by
-    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.map_two_nsmul_two_nsmul,
-      D.form.map_two_nsmul_two_nsmul]
+    rw [AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, D.form.map_nsmul_nsmul 2 2,
+      D.form.map_nsmul_nsmul 2 2]
     push_cast
     ring
   rw [factor_nsmul]

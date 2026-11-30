@@ -399,7 +399,7 @@ private theorem thetaSize_nsmul_comp_two_smul (a : ℂ) (g : V → ℂ) (n : ℕ
       thetaSize L v B g (2 • y) ^ n * v a := by
   have h1 : thetaSize L v (4 • B) (fun z ↦ g ((2 : ℂ) • z)) y = thetaSize L v B g (2 • y) := by
     simp only [thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Nat.cast_ofNat,
-      AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, B.map_two_nsmul_two_nsmul]
+      AddSubmonoidClass.coe_nsmul, ofNat_smul_eq_nsmul ℂ, B.map_nsmul_nsmul 2 2, Nat.reduceMul]
   have h2 : thetaSize L v ((4 * n) • B) (fun z ↦ g ((2 : ℂ) • z) ^ n) y =
       thetaSize L v B g (2 • y) ^ n := by
     have hB : (4 * n) • B = n • (4 • B) := by
