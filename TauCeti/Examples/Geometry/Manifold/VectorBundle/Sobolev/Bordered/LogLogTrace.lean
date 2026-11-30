@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.LogLogTraceExample
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.ClosedDisc
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Sobolev.Local.LogLogExample
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.Wkp
@@ -104,23 +105,8 @@ private theorem isOpen_poleFree : IsOpen poleFree :=
   isOpen_ne_fun (continuous_id.add continuous_const) continuous_const
 
 private theorem contDiffOn_inverseCayley (ζ : ℂ) :
-    ContDiffOn ℝ 1 (inverseCayley ζ) poleFree := by
-  have h : ContDiffOn ℂ 1 (inverseCayley ζ) poleFree :=
-    ((contDiff_const.mul (contDiff_const.sub contDiff_id)).contDiffOn).div
-      ((contDiff_id.add contDiff_const).contDiffOn) (fun _ hz ↦ hz)
-  exact h.restrict_scalars ℝ
-
-private theorem mem_poleFree_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : z ∈ poleFree := by
-  intro h
-  have him := congrArg Complex.im h
-  simp only [add_im, I_im, zero_im] at him
-  linarith
-
-private theorem norm_inverseCayley_le_one {ζ z : ℂ} (hζ : ‖ζ‖ = 1) (hz : 0 ≤ z.im) :
-    ‖inverseCayley ζ z‖ ≤ 1 := by
-  let w : ClosedUpperHalfPlane := ⟨z, hz⟩
-  have h := CenteredClosedDisc.norm_le_one ((CenteredClosedDisc.cayleyChart ζ hζ).symm w)
-  simpa only [CenteredClosedDisc.coe_cayleyChart_symm_apply, inverseCayley, w] using h
+    ContDiffOn ℝ 1 (inverseCayley ζ) poleFree := fun _ hw ↦
+  ((TauCeti.contDiffAt_mul_I_sub_div_add_I ζ hw).restrict_scalars ℝ).contDiffWithinAt
 
 local notation "Disc" => CenteredClosedDisc
 local notation "Atlas" => FiniteBundleAtlas ClosedUpperHalfPlane Disc ℝ (Trivial Disc ℝ)
@@ -166,13 +152,14 @@ private theorem exists_chartWkp (A : Atlas) (i : Fin A.n) (m : Fin (Module.finra
     have him : 0 ≤ z.im := closure_minimal
       (fun w hw ↦ (A.mem_halfImage.1 hw).2.le)
       (isClosed_le continuous_const continuous_im) hz
-    refine ⟨mem_poleFree_of_im_nonneg him, ?_⟩
+    refine ⟨TauCeti.add_I_ne_zero_of_im_nonneg him, ?_⟩
     simp only [mem_preimage, mem_ball, dist_eq_norm]
     calc
       ‖inverseCayley ζ z - 1‖ ≤ ‖inverseCayley ζ z‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ < 4 := by
         rw [norm_one]
-        have hn := norm_inverseCayley_le_one hζ him
+        have hn : ‖inverseCayley ζ z‖ ≤ 1 :=
+          TauCeti.norm_mul_I_sub_div_add_I_le_one hζ.le him
         linarith
   have hloc : MemWkpLoc 2 Ω 1 (fun z ↦ logLogTraceExample (inverseCayley ζ z)) :=
     memWkpLoc_logLogTraceExample_ball.comp_contDiffOn_diffeo (le_refl 1) isOpen_poleFree
@@ -220,7 +207,7 @@ private theorem tendsTo_logLog_halfCoord (A : Atlas) {i : Fin A.n} (hi : discOne
   let w : ℂ := A.chart i discOne
   let ζ := CenteredClosedDisc.chartCenter (A.center i)
   have hw : 0 ≤ w.im := (A.chart i discOne).property
-  have hp : w ∈ poleFree := mem_poleFree_of_im_nonneg hw
+  have hp : w ∈ poleFree := TauCeti.add_I_ne_zero_of_im_nonneg hw
   have hv : inverseCayley ζ w = 1 := by
     rw [← coe_chartSymm_eq_inverseCayley A i hw, closedUpperHalfPlaneModel_symm_coe,
       (A.chart i).left_inv (A.dom_subset_chart_source i hi)]
