@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Geometry.Lie.AlgebraHom
 public import TauCeti.Algebra.Lie.Subalgebra.RestrictScalars
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Complex.Basic
@@ -22,12 +21,9 @@ despite being computed using real manifolds.
 
 For a polarization and any finite basis of its exterior spinor module, we apply this construction
 to the matrix form of the native Fock action. The resulting smooth homomorphism is the native
-`spinRep` in that basis, and its differential is the matrix of the same quadratic Fock operator.
-The `ℂ`-linear Lie algebra homomorphism
-`TauCeti.SpinPolarizationData.complexSpinMatrixLieHom` packages the Fock
-representation on `quadraticLieSubalgebra Q`, characterized pointwise by
-`complexSpinMatrixLieHom_apply` and identified with the real manifold differential by
-`complexSpinMatrixLieHom_eq_unitsLieAlgebraLieEquiv_lieMap`.
+`spinRep` in that basis, and its differential agrees with the algebraic matrix Fock Lie
+homomorphism `TauCeti.SpinPolarizationData.spinMatrixLieHom`
+(`spinMatrixLieHom_eq_unitsLieAlgebraLieEquiv_lieMap`).
 Both even and odd ambient dimensions, including dimensions zero and one, are covered.
 The smooth structures require `[Fact Q.Nondegenerate]`. For a polarization `P`, obtain it with
 `letI : Fact Q.Nondegenerate := ⟨P.nondegenerate (.of_ne_zero two_ne_zero)⟩`.
@@ -169,36 +165,19 @@ theorem lieMap_complexSpinSmoothMatrixHom_eq :
         ((quadraticLieSubalgebra Q).restrictScalarsIncl ℝ) := by
   exact AlgHom.lieMap_complexSpinSmoothHom_eq _
 
-end Smooth
-
-/-- The `ℂ`-linear Fock Lie algebra representation on `quadraticLieSubalgebra Q` in the chosen
-spinor basis `b`. Under the real quadratic coordinate equivalence, this agrees with the
-differential of `P.complexSpinSmoothMatrixHom b`. -/
-def complexSpinMatrixLieHom :
-    quadraticLieSubalgebra Q →ₗ⁅ℂ⁆ Matrix ι ι ℂ :=
-  (((LinearMap.toMatrixAlgEquiv b).toAlgHom.comp (spinAction Q P)).toLieHom).comp
-    (quadraticLieSubalgebra Q).incl
-
-/-- In the chosen spinor basis `b`, `P.complexSpinMatrixLieHom b` acts by the matrix of
-`spinAction Q P x`. -/
-@[simp]
-theorem complexSpinMatrixLieHom_apply (x : quadraticLieSubalgebra Q) :
-    P.complexSpinMatrixLieHom b x = LinearMap.toMatrix b b (spinAction Q P x) := by
-  simp only [complexSpinMatrixLieHom, LieHom.comp_apply, LieSubalgebra.coe_incl,
-    AlgHom.toLieHom_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    LinearMap.toMatrixAlgEquiv_eq_toMatrix]
-
-/-- Under the quadratic coordinate equivalence, `P.complexSpinMatrixLieHom b`
+/-- Under the quadratic coordinate equivalence, `P.spinMatrixLieHom b`
 agrees with the real manifold differential `lieMap (P.complexSpinSmoothMatrixHom b)`. -/
-theorem complexSpinMatrixLieHom_eq_unitsLieAlgebraLieEquiv_lieMap
-    [Fact Q.Nondegenerate] (x : quadraticLieSubalgebra Q) :
-    P.complexSpinMatrixLieHom b x =
+theorem spinMatrixLieHom_eq_unitsLieAlgebraLieEquiv_lieMap
+    (x : quadraticLieSubalgebra Q) :
+    P.spinMatrixLieHom b x =
       TauCeti.Lie.unitsLieAlgebraLieEquiv
         (lieMap (P.complexSpinSmoothMatrixHom b)
           ((complexSpinLieEquivQuadratic (Q := Q)).symm
             ((RestrictScalars.addEquiv ℝ ℂ (quadraticLieSubalgebra Q)).symm x))) := by
-  rw [complexSpinMatrixLieHom_apply,
+  rw [spinMatrixLieHom_apply,
     unitsLieAlgebraLieEquiv_lieMap_complexSpinSmoothMatrixHom, LieEquiv.apply_symm_apply,
     AddEquiv.apply_symm_apply]
+
+end Smooth
 
 end TauCeti.SpinPolarizationData

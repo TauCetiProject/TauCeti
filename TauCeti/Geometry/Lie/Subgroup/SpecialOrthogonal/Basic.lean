@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
-public import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialOrthogonal
+public import TauCeti.Geometry.Lie.Exponential.Units.SpecialOrthogonal
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Subalgebra.RestrictScalars
-import TauCeti.Topology.Algebra.QuadraticForm.SpecialOrthogonal
+import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.SpecialOrthogonal
 
 /-!
 # Lie algebras of special orthogonal groups in matrix coordinates

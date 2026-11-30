@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Matrix.Basis
 
 /-!
@@ -90,8 +89,13 @@ theorem mem_range_orthogonalToGeneralLinear_iff
         (matrixGeneralLinearEquiv U),
       mem_orthogonalGroup_iff.mpr fun x ↦ by
         rw [matrixGeneralLinearEquiv_apply, hU x]⟩
-    refine ⟨g, Units.ext <| Matrix.ext fun i j ↦ ?_⟩
-    simp [orthogonalToGeneralLinear_apply, g, matrixGeneralLinearEquiv_apply]
+    refine ⟨g, Units.ext ?_⟩
+    rw [coe_orthogonalToGeneralLinear]
+    have hg : ((g : (n → R) ≃ₗ[R] (n → R)) : (n → R) →ₗ[R] (n → R)) =
+        Matrix.toLin' (U : Matrix n n R) :=
+      LinearMap.ext fun x ↦ by
+        simp only [g, LinearEquiv.coe_coe, matrixGeneralLinearEquiv_apply, Matrix.toLin'_apply]
+    rw [hg, LinearMap.toMatrix'_toLin']
 
 /-- A general-linear matrix lies in the coordinate range of `SO(Q)` if and only if its
 matrix-vector action preserves `Q` and its determinant is one. -/
@@ -136,16 +140,12 @@ theorem mem_range_specialOrthogonalToGeneralLinear_iff_polarBilin
         (matrixGeneralLinearEquiv U) ∈ orthogonalGroup Q := by
     simp only [mem_orthogonalGroup_iff, matrixGeneralLinearEquiv_apply]
   rw [hQ, mem_orthogonalGroup_iff_polar h2]
-  have hcomp :
-      (U : Matrix n n R)ᵀ * LinearMap.BilinForm.toMatrix' Q.polarBilin * (U : Matrix n n R) =
-        LinearMap.BilinForm.toMatrix'
-          (LinearMap.BilinForm.comp Q.polarBilin (Matrix.toLin' (U : Matrix n n R))
-            (Matrix.toLin' (U : Matrix n n R))) := by
-    simpa only [Matrix.transpose_transpose] using
-      LinearMap.BilinForm.mul_toMatrix'_mul Q.polarBilin (U : Matrix n n R)ᵀ (U : Matrix n n R)
-  rw [hcomp, LinearMap.BilinForm.toMatrix'.injective.eq_iff, LinearMap.BilinForm.ext_iff]
-  simp only [LinearMap.BilinForm.comp_apply, Matrix.toLin'_apply, matrixGeneralLinearEquiv_apply,
-    polarBilin_apply_apply]
+  have hiso := TauCeti.BilinForm.isIsometry_iff_toMatrix (B := Q.polarBilin)
+    (f := Matrix.toLin' (U : Matrix n n R)) (Pi.basisFun R n)
+  simpa only [TauCeti.BilinForm.isIsometry_iff, Matrix.toLin'_apply,
+    LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
+    LinearMap.BilinForm.toMatrix_basisFun, matrixGeneralLinearEquiv_apply,
+    polarBilin_apply_apply] using hiso
 
 end Range
 

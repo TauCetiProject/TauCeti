@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Closed
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange
 public import Mathlib.Topology.Covering.Basic
 import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering.Basic

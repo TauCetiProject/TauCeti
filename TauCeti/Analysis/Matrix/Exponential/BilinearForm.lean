@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
@@ -22,9 +23,10 @@ a real one-parameter exponential family `t ↦ exp (t • A)` preserving `J` in 
 `J` is required: skew-adjointness gives `SemiconjBy J A (-Aᵀ)`, whose exponential identity
 yields `J`-invariance immediately, while the converse differentiates at `t = 0`.
 
-When `J.det` is a non-zerodivisor in `𝕜`, applying `J`-invariance to `(1 / 2 : ℝ) • A` gives
-`(exp ((1 / 2 : ℝ) • A)).det ^ 2 = 1`, so exponential doubling (`exp A = exp ((1 / 2 : ℝ) • A) ^ 2`)
-forces `(exp A).det = 1`.
+When `J.det` is a non-zerodivisor in `𝕜`, applying `J`-invariance to `(1 / 2 : ℝ) • A` makes
+`Matrix.toLin' (exp ((1 / 2 : ℝ) • A))` an isometry of `Matrix.toLinearMap₂' 𝕜 J`, so
+`TauCeti.BilinForm.IsIsometry.det_sq_eq_one` gives `(exp ((1 / 2 : ℝ) • A)).det ^ 2 = 1`, and
+exponential doubling (`exp A = exp ((1 / 2 : ℝ) • A) ^ 2`) forces `(exp A).det = 1`.
 
 ## Main results
 
@@ -102,12 +104,20 @@ theorem det_exp_eq_one_of_mem_skewAdjointMatricesLieSubalgebra
     (hA : A ∈ skewAdjointMatricesLieSubalgebra J) :
     (exp A).det = 1 := by
   have hsq : (exp ((1 / 2 : ℝ) • A)).det ^ 2 = 1 := by
-    have hs : (exp ((1 / 2 : ℝ) • A))ᵀ * J * exp ((1 / 2 : ℝ) • A) = J :=
-      (forall_exp_smul_transpose_mul_mul_eq_iff_mem_skewAdjointMatricesLieSubalgebra J A).mpr hA
-        (1 / 2 : ℝ)
-    have hdet := congrArg Matrix.det hs
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, mul_right_comm, ← sq] at hdet
-    exact (mul_cancel_right_mem_nonZeroDivisors hJ).mp (hdet.trans (one_mul _).symm)
+    let B : LinearMap.BilinForm 𝕜 (n → 𝕜) := Matrix.toLinearMap₂' 𝕜 J
+    let f : (n → 𝕜) →ₗ[𝕜] (n → 𝕜) := Matrix.toLin' (exp ((1 / 2 : ℝ) • A))
+    have hf : TauCeti.BilinForm.IsIsometry B f := by
+      rw [TauCeti.BilinForm.isIsometry_iff_toMatrix (Pi.basisFun 𝕜 n)]
+      simpa only [B, f, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin',
+        LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix',
+        LinearMap.toMatrix'_toLinearMap₂'] using
+        (forall_exp_smul_transpose_mul_mul_eq_iff_mem_skewAdjointMatricesLieSubalgebra J A).mpr
+          hA (1 / 2 : ℝ)
+    have hG : (LinearMap.BilinForm.toMatrix (Pi.basisFun 𝕜 n) B).det ∈ 𝕜⁰ := by
+      simpa only [B, LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix',
+        LinearMap.toMatrix'_toLinearMap₂'] using hJ
+    simpa only [f, ← LinearMap.det_toMatrix', LinearMap.toMatrix'_toLin'] using
+      hf.det_sq_eq_one (Pi.basisFun 𝕜 n) hG
   have hdouble : exp A = exp ((1 / 2 : ℝ) • A) ^ 2 := by
     rw [pow_two]
     exact Matrix.exp_eq_mul_exp_half A

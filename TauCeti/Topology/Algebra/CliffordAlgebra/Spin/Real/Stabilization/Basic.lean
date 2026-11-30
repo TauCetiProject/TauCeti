@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Stabilization
+public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Compact
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Prod
-public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Projection
+public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange
 public import TauCeti.Topology.Algebra.QuadraticForm.RealSpecialOrthogonal
 
 /-!
@@ -16,7 +17,7 @@ public import TauCeti.Topology.Algebra.QuadraticForm.RealSpecialOrthogonal
 This module equips the first-coordinate stabilization maps and block-sum homomorphisms of
 `TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Stabilization` with their topological properties
 and transports them to the closed unit-group carriers of
-`TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Projection`.
+`TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitsRange`.
 
 On `Spin(n)` and `Spin(p) × Spin(q)`, continuity follows directly from continuity of quadratic
 isometry maps on Spin groups and `TauCeti.continuous_spinGroupProd`. Because the

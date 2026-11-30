@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Basic
-import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Kernel
 
 /-!
 # The Spin group in Clifford units and its range-carrier projection

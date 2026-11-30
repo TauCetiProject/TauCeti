@@ -7,11 +7,8 @@ module
 
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.UnitsDifferential
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
-import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Complex.Projection
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Complex.Representation
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Quadratic.Realization
 
 /-!
 # Differentiating the complex Spin-to-SO projection and comparing Spin differentials
@@ -32,9 +29,8 @@ differential is taken over `ℝ`, it commutes with complex scalar multiplication
 it upgrades to `ℂ`-linear Lie algebra equivalences
 `complexSpinToSpecialOrthogonalPolarComplexLieEquiv` and
 `complexSpinToSpecialOrthogonalComplexLieEquiv`. For a spin polarization `P`, the `ℂ`-linear Fock
-differential `P.complexSpinMatrixLieHom b` (constructed in
-`TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Complex.Representation`) intertwines with the `SO(Q)`
-differential on Clifford vector operators.
+differential `P.spinMatrixLieHom b` (from `TauCeti.RepresentationTheory.Spin.Representation`)
+intertwines with the `SO(Q)` differential on Clifford vector operators.
 
 ## Main definitions and results
 
@@ -50,10 +46,10 @@ differential on Clifford vector operators.
   `TauCeti.CliffordAlgebra`): exact agreement with the algebraic quadratic realizations.
 * `TauCeti.CliffordAlgebra.lieMap_complexSpinToSpecialOrthogonalSmoothRange_bijective`: the
   abstract real Lie map of the complex `Spin(Q) → SO(Q)` carrier projection is bijective.
-* `TauCeti.SpinPolarizationData.lie_complexSpinMatrixLieHom_ι_eq` and
-  `TauCeti.SpinPolarizationData.lie_complexSpinMatrixLieHom_ι_eq_mulVec`: the
-  intertwining identities between the `ℂ`-linear differential of the Fock representation and the
-  `SO(Q)` differential in endomorphism and matrix coordinates.
+* `TauCeti.SpinPolarizationData.lie_spinMatrixLieHom_ι_eq` and
+  `TauCeti.SpinPolarizationData.lie_spinMatrixLieHom_ι_eq_mulVec`: the intertwining identities
+  between the `ℂ`-linear differential of the Fock representation and the `SO(Q)` differential in
+  endomorphism and matrix coordinates.
 
 ## References
 
@@ -126,28 +122,6 @@ theorem complexSpinToSpecialOrthogonalPolarCoordinateLieHom_eq_soEquivQuadratic_
   apply ι_injective Q
   rw [complexSpinToSpecialOrthogonalPolarCoordinateLieHom_lie_ι, ← soEquivQuadratic_lie_ι Q hQ,
     LieEquiv.apply_symm_apply]
-
-/-- On every quadratic element, the matrix coordinate differential of the complex `Spin(Q) → SO(Q)`
-projection equals `(CliffordAlgebra.skewAdjointMatricesEquivQuadratic Q hQ ...).symm` in the
-standard basis `Pi.basisFun ℂ (Fin n)`. -/
-theorem complexSpinToSpecialOrthogonalCoordinateLieHom_eq_skewAdjointMatricesEquivQuadratic_symm
-    (x : RestrictScalars ℝ ℂ (quadraticLieSubalgebra Q)) :
-    RestrictScalars.addEquiv ℝ ℂ
-        (skewAdjointMatricesLieSubalgebra (LinearMap.BilinForm.toMatrix' Q.polarBilin))
-        (complexSpinToSpecialOrthogonalCoordinateLieHom (Q := Q) x) =
-      (skewAdjointMatricesEquivQuadratic Q (Fact.out : Q.Nondegenerate) (Pi.basisFun ℂ (Fin n))
-        (DFunLike.congr_fun LinearMap.BilinForm.toMatrix_basisFun Q.polarBilin)).symm
-        (RestrictScalars.addEquiv ℝ ℂ (quadraticLieSubalgebra Q) x) := by
-  let hQ := (Fact.out : Q.Nondegenerate)
-  let hJ := DFunLike.congr_fun LinearMap.BilinForm.toMatrix_basisFun Q.polarBilin
-  let eB := TauCeti.skewAdjointLieEquivOfBasis (Pi.basisFun ℂ (Fin n)) Q.polarBilin hJ
-  apply eB.injective
-  dsimp only [LieEquiv.coe_toLieHom]
-  rw [← coe_complexSpinToSpecialOrthogonalPolarCoordinateLieHom (Q := Q) x,
-    complexSpinToSpecialOrthogonalPolarCoordinateLieHom_eq_soEquivQuadratic_symm,
-    skewAdjointMatricesEquivQuadratic_def]
-  exact (eB.apply_symm_apply ((soEquivQuadratic Q hQ).symm
-    (RestrictScalars.addEquiv ℝ ℂ (quadraticLieSubalgebra Q) x))).symm
 
 /-- The complex `Spin(Q) → SO(Q)` differential in polar skew-adjoint endomorphism coordinates,
 packaged as a `ℂ`-linear Lie algebra equivalence. Its forward map is the manifold differential
@@ -248,10 +222,9 @@ theorem complexSpinToSpecialOrthogonalComplexLieEquiv_eq_skewAdjointMatricesEqui
     complexSpinToSpecialOrthogonalComplexLieEquiv (Q := Q) =
       (skewAdjointMatricesEquivQuadratic Q (Fact.out : Q.Nondegenerate) (Pi.basisFun ℂ (Fin n))
         (DFunLike.congr_fun LinearMap.BilinForm.toMatrix_basisFun Q.polarBilin)).symm := by
-  ext x : 1
-  rw [complexSpinToSpecialOrthogonalComplexLieEquiv_apply,
-    complexSpinToSpecialOrthogonalCoordinateLieHom_eq_skewAdjointMatricesEquivQuadratic_symm,
-    AddEquiv.apply_symm_apply]
+  rw [complexSpinToSpecialOrthogonalComplexLieEquiv,
+    complexSpinToSpecialOrthogonalPolarComplexLieEquiv_eq_soEquivQuadratic_symm,
+    skewAdjointMatricesEquivQuadratic_def, LieEquiv.symm_trans]
 
 /-- The abstract real Lie map of the complex `Spin(Q) → SO(Q)` range-carrier projection is
 bijective. -/
@@ -289,12 +262,11 @@ variable {n : ℕ} {Q : QuadraticForm ℂ (Fin n → ℂ)} (P : SpinPolarization
   (b : Module.Basis κ ℂ (ExteriorAlgebra ℂ P.W)) [Fact Q.Nondegenerate]
 
 /-- **Spin–SO differential intertwining on Clifford generators.** Bracketing the differentiated Fock
-representation `d(spinRep)(x)` with the Fock operator of a vector `v` produces the Fock operator of
-`d(spinToSpecialOrthogonal)(x) v`, where both differentials are computed from the smooth complex
-group homomorphisms. -/
-theorem lie_complexSpinMatrixLieHom_ι_eq
+representation `P.spinMatrixLieHom b x` with the Fock operator of a vector `v` produces the Fock
+operator of `d(spinToSpecialOrthogonal)(x) v`. -/
+theorem lie_spinMatrixLieHom_ι_eq
     (x : quadraticLieSubalgebra Q) (v : Fin n → ℂ) :
-    ⁅P.complexSpinMatrixLieHom b x,
+    ⁅P.spinMatrixLieHom b x,
         LinearMap.toMatrix b b (spinAction Q P (ι Q v))⁆ =
       LinearMap.toMatrix b b
         (spinAction Q P
@@ -307,20 +279,20 @@ theorem lie_complexSpinMatrixLieHom_ι_eq
       LinearMap.toMatrixAlgEquiv_eq_toMatrix]
   have hlie : ⁅φ x, φ (ι Q v)⁆ = φ ⁅(x : CliffordAlgebra Q), ι Q v⁆ :=
     (φ.toLieHom.map_lie (x : CliffordAlgebra Q) (ι Q v)).symm
-  rw [complexSpinMatrixLieHom_apply, hφ, hφ, hφ, hlie,
+  rw [spinMatrixLieHom_apply, hφ, hφ, hφ, hlie,
     complexSpinToSpecialOrthogonalPolarComplexLieEquiv_lie_ι]
 
-/-- Matrix-coordinate form of `lie_complexSpinMatrixLieHom_ι_eq`. -/
-theorem lie_complexSpinMatrixLieHom_ι_eq_mulVec
+/-- Matrix-coordinate form of `lie_spinMatrixLieHom_ι_eq`. -/
+theorem lie_spinMatrixLieHom_ι_eq_mulVec
     (x : quadraticLieSubalgebra Q) (v : Fin n → ℂ) :
-    ⁅P.complexSpinMatrixLieHom b x,
+    ⁅P.spinMatrixLieHom b x,
         LinearMap.toMatrix b b (spinAction Q P (ι Q v))⁆ =
       LinearMap.toMatrix b b
         (spinAction Q P
           (ι Q (((complexSpinToSpecialOrthogonalComplexLieEquiv (Q := Q) x :
             skewAdjointMatricesLieSubalgebra (LinearMap.BilinForm.toMatrix' Q.polarBilin)) :
               Matrix (Fin n) (Fin n) ℂ) *ᵥ v))) := by
-  rw [lie_complexSpinMatrixLieHom_ι_eq,
+  rw [lie_spinMatrixLieHom_ι_eq,
     complexSpinToSpecialOrthogonalPolarComplexLieEquiv_apply,
     complexSpinToSpecialOrthogonalComplexLieEquiv_apply,
     coe_complexSpinToSpecialOrthogonalPolarCoordinateLieHom_apply_apply]
