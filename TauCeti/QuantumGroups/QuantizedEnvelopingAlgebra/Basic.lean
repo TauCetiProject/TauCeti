@@ -316,8 +316,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 noncomputable instance : Ring (QuantizedEnvelopingAlgebra D q) :=
   inferInstanceAs (Ring (RingQuot (Rel D q)))
-noncomputable instance : Algebra K (QuantizedEnvelopingAlgebra D q) :=
-  inferInstanceAs (Algebra K (RingQuot (Rel D q)))
+/-- `QuantizedEnvelopingAlgebra D q` is an algebra over every commutative semiring `R` acting on
+`K`, for instance over `ℤ[v, v⁻¹]` when `K` is a field of fractions of it; for `R = K` this is the
+`K`-algebra structure of the quotient. -/
+noncomputable instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    Algebra R (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (Algebra R (RingQuot (Rel D q)))
+instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    IsScalarTower R K (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (IsScalarTower R K (RingQuot (Rel D q)))
 noncomputable instance : Inhabited (QuantizedEnvelopingAlgebra D q) := ⟨0⟩
 
 /-- The quotient algebra map from the free algebra onto `QuantizedEnvelopingAlgebra D q`. -/
