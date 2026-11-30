@@ -54,7 +54,7 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
 * for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
   span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`
-  (`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul`).
+  (`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow`).
 
 No symplectic basis of `L` enters the statements or the proofs.
 
@@ -615,7 +615,7 @@ theorem exists_torsionPoint_riemannForm_eq (hE : D.riemannForm.Nondegenerate)
 /-- For a positive datum `D` with semicharacter of order dividing `n ≠ 0` on a full lattice `L` and
 `g ∈ D.thetaSpace`, `g ^ (4 * n)` lies in the `ℂ`-span of the twisted translates of
 `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`. -/
-theorem IsPositive.pow_mem_span_twistedTranslate_comp_two_smul (hD : D.IsPositive) {g : V → ℂ}
+theorem IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow (hD : D.IsPositive) {g : V → ℂ}
     {n : ℕ} (hn : n ≠ 0) (hχn : ∀ l : L, D.semichar l ^ n = 1) (hg : g ∈ D.thetaSpace) :
     g ^ (4 * n) ∈ Submodule.span ℂ
       ((fun a ↦ ((4 * n) • D).twistedTranslate a (fun z ↦ g ((2 : ℂ) • z) ^ n)) ''

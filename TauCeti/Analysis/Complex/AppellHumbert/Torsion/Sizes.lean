@@ -243,27 +243,7 @@ degree `B`. -/
 @[simp]
 theorem thetaNorm_nsmul_pow (n : ℕ) (f : V → ℂ) :
     thetaNorm L v (n • B) (f ^ n) = thetaNorm L v B f ^ n := by
-  induction n with
-  | zero =>
-    simp only [thetaNorm_def, thetaSize_apply, _root_.smul_apply, nsmul_eq_mul, Nat.cast_zero,
-      zero_mul, zero_div, neg_zero, exp_zero, pow_zero, Pi.one_apply, one_mul, map_one,
-      ENNReal.coe_one, ciSup_const]
-  | succ n ih =>
-    simp only [thetaNorm_def, thetaSize_nsmul_pow, Pi.pow_apply, ENNReal.coe_pow] at ih ⊢
-    refine le_antisymm
-      (iSup_le fun x ↦ pow_le_pow_left'
-        (le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞)) x) (n + 1)) ?_
-    rw [pow_succ, ← ih, ENNReal.iSup_mul]
-    refine iSup_le fun x ↦ ?_
-    rw [ENNReal.mul_iSup]
-    refine iSup_le fun y ↦ ?_
-    rcases le_total (thetaSize L v B f x : ℝ≥0∞) (thetaSize L v B f y : ℝ≥0∞) with h | h
-    · exact (mul_le_mul_left (pow_le_pow_left' h n) _).trans <| by
-        rw [← pow_succ]
-        exact le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞) ^ (n + 1)) y
-    · exact (mul_le_mul_right h _).trans <| by
-        rw [← pow_succ]
-        exact le_iSup (fun z : L.torsionPoints ↦ (thetaSize L v B f z : ℝ≥0∞) ^ (n + 1)) x
+  simp only [thetaNorm_def, thetaSize_nsmul_pow, Pi.pow_apply, ENNReal.coe_pow, ENNReal.iSup_pow]
 
 /-- Unfolding lemma for membership in `thetaSizes`. -/
 theorem mem_thetaSizes_iff {φ : L.torsionPoints → ℝ≥0} :
@@ -447,7 +427,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
   set N := L.toAddSubgroup.relIndex (((4 * n) • D).riemannForm.dualSubmodule L).toAddSubgroup
   let g₂ : V → ℂ := fun z ↦ g ((2 : ℂ) • z) ^ n
   obtain ⟨t, ht, c, hc⟩ := (Submodule.mem_span_image_iff_exists_fun ℂ).mp
-    (hD.isPositive.pow_mem_span_twistedTranslate_comp_two_smul hn hχn hg)
+    (hD.isPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow hn hχn hg)
   refine ⟨1 ⊔ iSup (v ∘ c), forall_mem_range.mpr fun x ↦ ?_⟩
   obtain ⟨m, hm, hx⟩ := Submodule.mem_torsionPoints_iff.mp x.property
   let H : Submodule ℤ L.torsionPoints := L.comap ((N * m) • L.torsionPoints.subtype)
