@@ -19,8 +19,9 @@ An additive homomorphism `a` from a monoid `G` to a `k`-module `H`, written as
 `MonoidHom.transvectionRepresentation k a` of `G` on `H × k`,
 `σ (v, t) = (v + t • (a σ).toAdd, t)`. It is unipotent, it is an extension of the trivial
 representation `k` by the trivial representation `H`, and it splits exactly when `a = 0`. For a
-nonzero `a` and an `H` without `k`-torsion (`NoZeroSMulDivisors k H`) its invariant space is
-`H × 0`; for `H = k` this is the one-dimensional invariant line used by tame monodromy.
+nonzero `a` and an `H` without `k`-torsion (`Module.IsTorsionFree k H` over a domain `k`) its
+invariant space is `H × 0`; for `H = k` this is the one-dimensional invariant line used by tame
+monodromy.
 
 For a group `G`, `MonoidHom.transvectionLinearEquiv k a` is the same representation valued in
 linear automorphisms. When `a ≠ 0` and `H` is `ℤ`-torsion-free it has infinite image. If an
@@ -101,7 +102,7 @@ theorem transvectionRepresentation_sub_one_sq_eq_zero [Monoid G] (a : G →* Mul
     (transvectionRepresentation k a σ - 1) ^ 2 = 0 := by
   ext p <;> simp [sq]
 
-variable [Group G] (a : G →* Multiplicative H) [NoZeroSMulDivisors k H]
+variable [Group G] (a : G →* Multiplicative H) [IsDomain k] [Module.IsTorsionFree k H]
 
 /-- For nonzero `a`, fixed vectors have vanishing second coordinate. -/
 theorem mem_invariants_transvectionRepresentation_iff (ha : a ≠ 1) (v : H × k) :
@@ -112,7 +113,7 @@ theorem mem_invariants_transvectionRepresentation_iff (ha : a ≠ 1) (v : H × k
     have hnonzero : (a σ).toAdd ≠ 0 := by simpa using hσ
     have h := congrArg Prod.fst (hv σ)
     simp only [transvectionRepresentation_apply] at h
-    exact (eq_zero_or_eq_zero_of_smul_eq_zero (add_eq_left.mp h)).resolve_right hnonzero
+    exact (smul_eq_zero.mp (add_eq_left.mp h)).resolve_right hnonzero
   · intro hv σ
     apply Prod.ext <;> simp [hv]
 
