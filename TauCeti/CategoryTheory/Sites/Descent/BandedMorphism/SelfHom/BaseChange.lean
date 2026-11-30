@@ -157,11 +157,12 @@ theorem selfHomBaseChangeIso_id_of_iso (X : HomCategory b b) (x : F.obj (.mk (op
   refine Iso.ext ?_
   apply Sheaf.hom_ext
   ext ⟨T⟩ p
-  -- The component of `overMapPullbackId` is restriction along `T ⟶ (Over.map (𝟙 U)).obj T`.
-  change (selfHomSheafTransport X e).hom.app (op T)
-      ((fiberHomBaseChangeIso (𝟙 U) x x X).hom.hom.app (op T) p) =
-    ((fiberHomSheafFunctor b b J U x x).obj X).obj.map
-      (Over.homMk (𝟙 T.left) (by simp) : T ⟶ (Over.map (𝟙 U)).obj T).op p
+  simp only [Iso.trans_hom, Iso.app_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, TypeCat.Fun.toFun_apply, types_comp_apply,
+    GrothendieckTopology.overMapPullbackId_hom_app_hom_app]
+  -- The component of `Over.mapId U` at `T` has underlying map the identity of `T.left`.
+  rw [show (Over.mapId U).inv.app T =
+    (Over.homMk (𝟙 T.left) (by simp) : (𝟭 (Over U)).obj T ⟶ (Over.map (𝟙 U)).obj T) by ext; simp]
   apply (fiberHomTransportIsoEquiv x x X T).injective
   rw [selfHomSheafTransport_transport]
   -- Both sides are fibre transports of the isomorphism of `p`: the left one along the
@@ -198,15 +199,15 @@ theorem selfHomBaseChangeIso_comp_of_iso {W : C} (f : V ⟶ U) (g : W ⟶ V) (X 
   refine Iso.ext ?_
   apply Sheaf.hom_ext
   ext ⟨T⟩ p
-  -- The component of `overMapPullbackComp g f` is restriction along an arrow with underlying
-  -- map the identity.
-  change (selfHomSheafTransport X e).hom.app (op T)
-      ((fiberHomBaseChangeIso (g ≫ f) x x X).hom.hom.app (op T)
-        (((fiberHomSheafFunctor b b J U x x).obj X).obj.map
-          (Over.homMk (𝟙 T.left) (by simp) :
-            (Over.map (g ≫ f)).obj T ⟶ (Over.map f).obj ((Over.map g).obj T)).op p)) =
-    (fiberHomBaseChangeIso g _ _ X).hom.hom.app (op T)
-      ((fiberHomBaseChangeIso f x x X).hom.hom.app (op ((Over.map g).obj T)) p)
+  simp only [Iso.trans_hom, Iso.app_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, TypeCat.Fun.toFun_apply, types_comp_apply, Functor.mapIso_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app]
+  -- Mathlib's component lemma types the restriction by objects that agree with the composite's
+  -- only after unfolding `overMapPullback`, so it is rewritten once the composite is applied.
+  rw [GrothendieckTopology.overMapPullbackComp_hom_app_hom_app]
+  -- The component of `Over.mapComp g f` at `T` has underlying map the identity of `T.left`.
+  rw [show (Over.mapComp g f).hom.app T = (Over.homMk (𝟙 T.left) (by simp) :
+    (Over.map (g ≫ f)).obj T ⟶ (Over.map g ⋙ Over.map f).obj T) by ext; simp]
   apply (fiberHomTransportIsoEquiv _ _ X T).injective
   rw [selfHomSheafTransport_transport]
   -- Both sides are fibre transports of the isomorphism of `p` with the same endpoints, so they
