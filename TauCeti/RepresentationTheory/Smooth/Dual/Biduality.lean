@@ -73,8 +73,10 @@ noncomputable def smoothDualInvariantsEquiv :
         let hs := (mem_smoothVectors_iff_exists_openSubgroup_mem_invariants (ρ := ρ.dual)).mpr
           ⟨U, dual_comp ρ U.toSubgroup.subtype ▸ f.property⟩
         ⟨⟨f.val, hs⟩, (ρ.mem_smoothDual_comp_invariants_iff U _).mpr f.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
+      -- Both maps preserve the underlying linear functional. The smooth fixed vectors
+      -- have two subtype layers (smoothness and invariance), while the algebraic ones have one.
+      left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
+      right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   exact e ≪≫ₗ σ.dualInvariantsEquivOfProjection (σ.isProj_smoothAverage hU)
