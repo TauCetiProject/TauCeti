@@ -86,8 +86,9 @@ maps from a fixed commutative ring into completions.
   continuous `R`-algebra map.
 * `UniformSpace.Completion.mapAlgEquiv`: the `R`-algebra isomorphism of completions induced by
   an `R`-algebra isomorphism that is continuous in both directions.
-* `UniformSpace.Completion.coeNonUnitalStarAlgHom`: the embedding of a uniform nonunital
-  `⋆`-algebra into its completion, as a nonunital `⋆`-algebra homomorphism.
+* `UniformSpace.Completion.coeNonUnitalStarAlgHom`: the canonical completion map of a uniform
+  nonunital `⋆`-algebra into its completion (an embedding when the source is separated), as a
+  nonunital `⋆`-algebra homomorphism.
 * `NonUnitalAlgHom.fromCompletion`: extension of a continuous semilinear nonunital algebra
   homomorphism into a complete separated target from `UniformSpace.Completion`.
 * `NonUnitalStarAlgHom.fromCompletion`: extension of a continuous nonunital `⋆`-algebra
@@ -475,8 +476,8 @@ variable (R : Type*) {E : Type*} [Monoid R]
   [NonUnitalNonAssocRing E] [UniformSpace E] [IsUniformAddGroup E] [IsTopologicalRing E]
   [StarAddMonoid E] [ContinuousStar E] [DistribMulAction R E] [UniformContinuousConstSMul R E]
 
-/-- The embedding of a uniform nonunital `⋆`-algebra into its completion, as a nonunital
-`⋆`-algebra homomorphism. -/
+/-- The canonical completion map of a uniform nonunital `⋆`-algebra into its completion (an
+embedding when the source is separated), as a nonunital `⋆`-algebra homomorphism. -/
 def coeNonUnitalStarAlgHom : E →⋆ₙₐ[R] Completion E where
   toFun := (↑)
   map_smul' := coe_smul
@@ -725,6 +726,13 @@ noncomputable def fromCompletion (φ : E →⋆ₐ[R] D) (hφ : Continuous φ) :
     exact (φ.toNonUnitalStarAlgHom.fromCompletion_apply_coe hφ _).trans (AlgHomClass.commutes φ r)
   map_star' := map_star (φ.toNonUnitalStarAlgHom.fromCompletion hφ)
 
+/-- The underlying nonunital `⋆`-algebra homomorphism of `φ.fromCompletion hφ` is the completion
+extension of `φ.toNonUnitalStarAlgHom`. -/
+@[simp]
+theorem toNonUnitalStarAlgHom_fromCompletion (φ : E →⋆ₐ[R] D) (hφ : Continuous φ) :
+    (φ.fromCompletion hφ).toNonUnitalStarAlgHom = φ.toNonUnitalStarAlgHom.fromCompletion hφ :=
+  (rfl)
+
 /-- On `E`, the extension of `φ` to the completion agrees with `φ`. -/
 @[simp]
 theorem fromCompletion_apply_coe (φ : E →⋆ₐ[R] D) (hφ : Continuous φ) (x : E) :
@@ -737,6 +745,15 @@ homomorphism. -/
 theorem continuous_fromCompletion (φ : E →⋆ₐ[R] D) (hφ : Continuous φ) :
     Continuous (φ.fromCompletion hφ) :=
   φ.toNonUnitalStarAlgHom.continuous_fromCompletion hφ
+
+/-- Any continuous unital `⋆`-homomorphism out of `Completion E` agreeing with `φ` on `E` equals
+`φ.fromCompletion hφ`. -/
+theorem fromCompletion_unique (φ : E →⋆ₐ[R] D) (hφ : Continuous φ)
+    (ψ : Completion E →⋆ₐ[R] D) (hψ : Continuous ψ) (h : ∀ x : E, φ x = ψ x) :
+    φ.fromCompletion hφ = ψ :=
+  DFunLike.coe_injective <| congr_arg (DFunLike.coe : (Completion E →⋆ₙₐ[R] D) → _) <|
+    (φ.toNonUnitalStarAlgHom_fromCompletion hφ).trans <|
+      φ.toNonUnitalStarAlgHom.fromCompletion_unique hφ ψ.toNonUnitalStarAlgHom hψ h
 
 end FromCompletion
 

@@ -75,7 +75,7 @@ omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftI
 `s ↦ (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd`. -/
 def convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G) :
     Lp A 1 μ →L[ℂ] Lp A 1 μ :=
-  modulationOp μ (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+  Lp.modulationOp μ ENNReal.one_ne_top (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
     (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
     (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) r
 
@@ -85,9 +85,49 @@ omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftI
 theorem coeFn_convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G)
     (u : Lp A 1 μ) :
     ω.convolutionModulationOp μ r u =ᵐ[μ] fun s => (ω.value r (r⁻¹ * s) : 𝓜(ℂ, A)).snd (u s) :=
-  coeFn_modulationOp μ (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
+  Lp.coeFn_modulationOp μ ENNReal.one_ne_top (fun r t => (ω.value r t : 𝓜(ℂ, A)).snd)
     (fun _ => ω.continuous_snd_apply continuous_fst continuous_snd continuous_const)
     (fun _ _ => DoubleCentralizer.norm_unitary_snd_le_one _) r u
+
+omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- `CentralCocycle.convolutionModulationOp` preserves the `L¹` norm of every element. -/
+@[simp]
+theorem norm_convolutionModulationOp_apply (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G)
+    (u : Lp A 1 μ) :
+    ‖ω.convolutionModulationOp μ r u‖ = ‖u‖ := by
+  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
+  refine integral_congr_ae ?_
+  filter_upwards [ω.coeFn_convolutionModulationOp μ r u] with s hs
+  rw [hs, DoubleCentralizer.norm_unitary_snd]
+
+omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- Each operator `CentralCocycle.convolutionModulationOp μ r` has operator norm at most `1`. -/
+theorem norm_convolutionModulationOp_le (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G) :
+    ‖ω.convolutionModulationOp μ r‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+    rw [ω.norm_convolutionModulationOp_apply μ r u, one_mul]
+
+omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- For the trivial cocycle `1`, `CentralCocycle.convolutionModulationOp` is the identity operator
+on `Lp A 1 μ`. -/
+@[simp]
+theorem one_convolutionModulationOp (μ : Measure G) [μ.InnerRegularCompactLTTop] (r : G) :
+    (1 : CentralCocycle α).convolutionModulationOp μ r = .id ℂ (Lp A 1 μ) := by
+  ext1 u
+  refine Lp.ext ?_
+  filter_upwards [(1 : CentralCocycle α).coeFn_convolutionModulationOp μ r u] with s hs
+  simpa using hs
+
+omit [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- At `r = 1`, `CentralCocycle.convolutionModulationOp` reduces to the identity operator on
+`Lp A 1 μ`. -/
+@[simp]
+theorem convolutionModulationOp_one (μ : Measure G) [μ.InnerRegularCompactLTTop] :
+    ω.convolutionModulationOp μ 1 = .id ℂ (Lp A 1 μ) := by
+  ext1 u
+  refine Lp.ext ?_
+  filter_upwards [ω.coeFn_convolutionModulationOp μ 1 u] with s hs
+  simpa using hs
 
 /-- The `Lp A 1 μ`-valued integrand of cocycle-twisted `L¹` convolution is Bochner integrable on
 a weakly locally compact topological group against any left-invariant Borel measure finite on
@@ -301,6 +341,34 @@ omit [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvaria
 theorem coeFn_invFstOp (u : Lp A 1 μ) :
     ω.invFstOp μ u =ᵐ[μ] fun s => (ω⁻¹.value s s⁻¹ : 𝓜(ℂ, A)).fst (u s) :=
   Lp.strongOperatorMultiplication_ae μ ENNReal.one_ne_top _ _ _ u
+
+omit [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- `CentralCocycle.invFstOp` preserves the `L¹` norm of every element. -/
+@[simp]
+theorem norm_invFstOp_apply (u : Lp A 1 μ) :
+    ‖ω.invFstOp μ u‖ = ‖u‖ := by
+  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
+  refine integral_congr_ae ?_
+  filter_upwards [ω.coeFn_invFstOp u] with s hs
+  rw [hs, DoubleCentralizer.norm_unitary_fst]
+
+omit [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- Each operator `CentralCocycle.invFstOp μ` has operator norm at most `1`. -/
+theorem norm_invFstOp_le (μ : Measure G) [μ.InnerRegularCompactLTTop] :
+    ‖ω.invFstOp μ‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+    rw [ω.norm_invFstOp_apply u, one_mul]
+
+omit [LocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] in
+/-- For the trivial cocycle `1`, `CentralCocycle.invFstOp` is the identity operator on `Lp A 1 μ`.
+-/
+@[simp]
+theorem one_invFstOp (μ : Measure G) [μ.InnerRegularCompactLTTop] :
+    (1 : CentralCocycle α).invFstOp μ = .id ℂ (Lp A 1 μ) := by
+  ext1 u
+  refine Lp.ext ?_
+  filter_upwards [(1 : CentralCocycle α).coeFn_invFstOp u] with s hs
+  simpa using hs
 
 /-- On compactly supported continuous functions, `CentralCocycle.involutionL1` agrees with
 `CentralCocycle.involution` after passing to Bochner `L¹` classes via `toLp`. -/

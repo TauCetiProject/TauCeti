@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Map
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
 public import TauCeti.Analysis.Normed.Ring.Completion
-public import TauCeti.Analysis.CStarAlgebra.Completion
-public import Mathlib.Topology.Algebra.LinearMapCompletion
 
 /-!
 # Contractive functoriality of twisted convolution

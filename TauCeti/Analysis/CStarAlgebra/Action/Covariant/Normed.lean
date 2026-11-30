@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Integrated
-public import TauCeti.Analysis.CStarAlgebra.Completion
+public import TauCeti.Analysis.Normed.Ring.Completion
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Hom
 
 /-!

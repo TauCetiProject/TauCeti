@@ -25,7 +25,7 @@ because the modular inversion identity for compactly supported continuous integr
 modular weight in `f*(s) = c(s) • α s (star (f s⁻¹))`, and the completion
 `UniformSpace.Completion (ConvolutionAlgebra α μ)` is the twisted `L¹` Banach ⋆-algebra
 (Williams's `L¹(G, A)`). The instances of `TauCeti.Analysis.Normed.Ring.Completion`,
-`TauCeti.Topology.Algebra.UniformRing`, and `TauCeti.Analysis.CStarAlgebra.Completion` make this
+`TauCeti.Analysis.Normed.Group.Star`, and `TauCeti.Topology.Algebra.UniformRing` make this
 completion a complete nonunital normed ring and ⋆-ring with isometric star.
 
 Separately, the linear `L¹` completion identification in

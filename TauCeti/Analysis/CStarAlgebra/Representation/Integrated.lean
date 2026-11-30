@@ -10,7 +10,6 @@ public import Mathlib.Analysis.CStarAlgebra.Hom
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 
 /-!

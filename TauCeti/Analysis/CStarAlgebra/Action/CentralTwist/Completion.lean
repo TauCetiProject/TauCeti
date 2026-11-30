@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Algebra
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Normed
-public import TauCeti.Analysis.CStarAlgebra.Completion
+public import TauCeti.Analysis.Normed.Group.Star
+public import TauCeti.Analysis.Normed.Ring.Completion
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported.L1.Completion
 
 /-!
@@ -88,14 +89,14 @@ theorem untwistRingEquivL1_symm_apply (y : Completion (ConvolutionAlgebra α μ)
 @[simp] theorem untwistRingEquivL1_coe
     (f : TwistedConvolutionAlgebra (1 : CentralCocycle α) μ) :
     untwistRingEquivL1 α μ f = (untwistRingEquiv α μ f : Completion (ConvolutionAlgebra α μ)) := by
-  rw [untwistRingEquivL1_apply, LinearIsometryEquiv.completion_apply_coe,
+  simp only [untwistRingEquivL1_apply, LinearIsometryEquiv.completion_apply_coe,
     untwistLIE_eq_untwistRingEquiv]
 
 @[simp] theorem untwistRingEquivL1_symm_coe (f : ConvolutionAlgebra α μ) :
     (untwistRingEquivL1 α μ).symm f =
       ((untwistRingEquiv α μ).symm f :
         Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ)) := by
-  rw [untwistRingEquivL1_symm_apply, LinearIsometryEquiv.completion_symm_apply_coe,
+  simp only [untwistRingEquivL1_symm_apply, LinearIsometryEquiv.completion_symm_apply_coe,
     untwistLIE_symm_eq_untwistRingEquiv_symm]
 
 @[fun_prop, continuity]
@@ -189,7 +190,7 @@ private theorem untwistStarAlgEquiv_symm_eq_untwistRingEquiv_symm
   have hstar : ∀ f, (untwistLIE α μ) (star f) = star ((untwistLIE α μ) f) := fun f => by
     simpa only [untwistLIE_eq_untwistRingEquiv, untwistStarAlgEquiv_eq_untwistRingEquiv] using
       map_star (untwistStarAlgEquiv α μ) f
-  rw [untwistRingEquivL1_apply, untwistRingEquivL1_apply, LinearIsometryEquiv.coe_completion]
+  simp only [untwistRingEquivL1_apply, LinearIsometryEquiv.coe_completion]
   exact Completion.map_star TauCeti.uniformContinuous_star TauCeti.uniformContinuous_star
     (untwistLIE α μ).isometry.uniformContinuous hstar x
 
@@ -222,14 +223,14 @@ theorem untwistStarAlgEquivL1_symm_apply
     (f : TwistedConvolutionAlgebra (1 : CentralCocycle α) μ) :
     untwistStarAlgEquivL1 α μ f =
       (untwistStarAlgEquiv α μ f : Completion (ConvolutionAlgebra α μ)) := by
-  rw [untwistStarAlgEquivL1_apply, untwistRingEquivL1_coe,
+  simp only [untwistStarAlgEquivL1_apply, untwistRingEquivL1_coe,
     untwistStarAlgEquiv_eq_untwistRingEquiv]
 
 @[simp] theorem untwistStarAlgEquivL1_symm_coe (f : ConvolutionAlgebra α μ) :
     (untwistStarAlgEquivL1 α μ).symm f =
       ((untwistStarAlgEquiv α μ).symm f :
         Completion (TwistedConvolutionAlgebra (1 : CentralCocycle α) μ)) := by
-  rw [untwistStarAlgEquivL1_symm_apply, untwistRingEquivL1_symm_coe,
+  simp only [untwistStarAlgEquivL1_symm_apply, untwistRingEquivL1_symm_coe,
     untwistStarAlgEquiv_symm_eq_untwistRingEquiv_symm]
 
 @[fun_prop, continuity]

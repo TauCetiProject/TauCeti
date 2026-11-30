@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Metrizable.Basic
-import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Metric
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Continuous functions and the product σ-algebra
@@ -28,8 +29,7 @@ space of continuous functions on that factor. Its σ-compact range is separable;
 this range is measurable by Mathlib's Carathéodory theorem
 `MeasureTheory.measurable_uncurry_of_continuous_of_measurable`. A countable compact cover of the
 second factor then gives the general result. Testing against continuous real-valued functions
-and distance functions to closed sets upgrades measurability into `ℝ` to strong measurability into
-any pseudometrizable target.
+upgrades measurability into `ℝ` to strong measurability into any pseudometrizable target.
 
 In particular, on a σ-compact Hausdorff topological group, the scalar function
 `(x, y) ↦ f (y⁻¹ * x)` is product-measurable for continuous real `f`. This supplies the
@@ -44,43 +44,6 @@ public section
 
 open Set MeasureTheory TopologicalSpace
 
-/-- The range of a continuous map from a σ-compact space into a pseudometrizable space is
-separable. -/
-private theorem isSeparable_range_of_sigmaCompact {α β : Type*} [TopologicalSpace α]
-    [SigmaCompactSpace α] [TopologicalSpace β] [PseudoMetrizableSpace β]
-    {f : α → β} (hf : Continuous f) : IsSeparable (range f) := by
-  let _ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric β
-  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hf
-  rw [← hcover]
-  exact .iUnion fun n => (hK n).isSeparable
-
-/-- A map with separable range into a pseudometrizable space is strongly measurable whenever every
-postcomposition with a continuous real-valued function is measurable. -/
-private theorem stronglyMeasurable_of_forall_continuous_real {X E : Type*} [MeasurableSpace X]
-    [TopologicalSpace E] [PseudoMetrizableSpace E] {f : X → E} (hsep : IsSeparable (range f))
-    (hreal : ∀ g : E → ℝ, Continuous g → Measurable (g ∘ f)) : StronglyMeasurable f := by
-  let _ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric E
-  borelize E
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨?_, hsep⟩
-  intro s hs
-  have hs' : MeasurableSet[MeasurableSpace.generateFrom {t : Set E | IsClosed t}] s := by
-    change MeasurableSet[borel E] s at hs
-    rwa [borel_eq_generateFrom_isClosed] at hs
-  clear hs
-  induction hs' with
-  | basic s hs_closed =>
-    rcases eq_empty_or_nonempty s with rfl | hs_ne
-    · simp
-    · have hpre : f ⁻¹' s = ((fun e => Metric.infDist e s) ∘ f) ⁻¹' {0} := by
-        ext x
-        simp only [mem_preimage, Function.comp_apply, mem_singleton_iff,
-          hs_closed.mem_iff_infDist_zero hs_ne]
-      rw [hpre]
-      exact (hreal _ (Metric.continuous_infDist_pt s)) (measurableSet_singleton 0)
-  | empty => simp
-  | compl t _ ht => simpa [preimage_compl] using ht.compl
-  | iUnion f_seq _ hf_seq => simpa [preimage_iUnion] using MeasurableSet.iUnion hf_seq
-
 /-- A continuous map from a product to a metrizable space is measurable for
 the product σ-algebra if the first factor is σ-compact and the second is compact. No separation
 assumption on either factor is needed. -/
@@ -92,7 +55,7 @@ theorem Continuous.measurable_prod_of_sigmaCompact_of_compact
     {f : X × Y → E} (hf : Continuous f) : Measurable f := by
   let := TopologicalSpace.metrizableSpaceMetric E
   let F : C(X, C(Y, E)) := (⟨f, hf⟩ : C(X × Y, E)).curry
-  have hsep : IsSeparable (range F) := isSeparable_range_of_sigmaCompact F.continuous
+  have hsep : IsSeparable (range F) := F.continuous.isSeparable_range_of_sigmaCompact
   let S := range F
   have : SecondCountableTopology S := hsep.secondCountableTopology
   have hF : Measurable (Set.rangeFactorization F) :=
@@ -145,7 +108,7 @@ theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact
     [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace X] [OpensMeasurableSpace X]
     [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace E] [PseudoMetrizableSpace E]
     {f : X × Y → E} (hf : Continuous f) : StronglyMeasurable f :=
-  stronglyMeasurable_of_forall_continuous_real (isSeparable_range_of_sigmaCompact hf)
+  TauCeti.stronglyMeasurable_of_forall_continuous_real hf.isSeparable_range_of_sigmaCompact
     fun _ hg => Continuous.measurable_prod_of_sigmaCompact_of_compact (hg.comp hf)
 
 /-- When both factor σ-algebras contain the open sets (`OpensMeasurableSpace`), a continuous map
@@ -157,7 +120,7 @@ theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact
     [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     [TopologicalSpace E] [PseudoMetrizableSpace E]
     {f : X × Y → E} (hf : Continuous f) : StronglyMeasurable f :=
-  stronglyMeasurable_of_forall_continuous_real (isSeparable_range_of_sigmaCompact hf)
+  TauCeti.stronglyMeasurable_of_forall_continuous_real hf.isSeparable_range_of_sigmaCompact
     fun _ hg => Continuous.measurable_prod_of_sigmaCompact (hg.comp hf)
 
 /-- If the product of two topological spaces, the second nonempty, has the Borel property

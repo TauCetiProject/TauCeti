@@ -34,11 +34,15 @@ normalized continuous central multiplier cocycle `ω : CentralCocycle α`, and a
 When `G` is a weakly locally compact `R₁` Borel space and `μ` is finite on compact sets and inner
 regular for compact sets on sets of finite measure, `CompactlySupportedL1.completionEquivL1`
 identifies this completion isometrically with Bochner `Lp A 1 μ`. At `ω = 1`, `untwistStarAlgEquiv`
-identifies the two compact-support convolution algebras `TwistedConvolutionAlgebra 1 μ` and
-`ConvolutionAlgebra α μ` isometrically as complex `⋆`-algebras (under `LocallyCompactSpace`);
-without local compactness, `untwistRingEquiv` provides the underlying isometric `ℂ`-linear ring
-equivalence, and `untwistLIE` specializes `CompactlySupportedL1.retagLIE` without group continuity
-or left invariance.
+and `untwistRingEquiv` identify `TwistedConvolutionAlgebra 1 μ` and `ConvolutionAlgebra α μ`
+isometrically while preserving addition, multiplication, `ℂ`-scalar multiplication, and (under
+`LocallyCompactSpace` for `untwistStarAlgEquiv`) the star involution; these convolution products
+are nonassociative (`NonUnitalNonAssocRing`) under `[IsTopologicalGroup G] [OpensMeasurableSpace G]`
+and `[IsFiniteMeasureOnCompacts μ]` alone, and become associative (`NonUnitalRing`, making
+`untwistRingEquiv` and `untwistStarAlgEquiv` equivalences of associative rings and ⋆-algebras) when
+`[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` also hold. Without group continuity or left
+invariance, `untwistLIE` specializes `CompactlySupportedL1.retagLIE` as an isometric `ℂ`-linear
+equivalence.
 
 ## Main definitions
 
@@ -48,12 +52,14 @@ or left invariance.
 * `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistLIE`: isometric `ℂ`-linear equivalence
   `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃ₗᵢ[ℂ] ConvolutionAlgebra α μ`, defined as
   `CompactlySupportedL1.retagLIE (1 : CentralCocycle α) α A μ ℂ`.
-* `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistRingEquiv`: isometric `ℂ`-linear ring
-  equivalence `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃+* ConvolutionAlgebra α μ`
-  without local compactness.
-* `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistStarAlgEquiv`: isometric ⋆-algebra
-  equivalence
-  `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃⋆ₐ[ℂ] ConvolutionAlgebra α μ`.
+* `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistRingEquiv`: isometric equivalence
+  `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃+* ConvolutionAlgebra α μ` preserving
+  addition, multiplication, and `ℂ`-scalars without local compactness (an associative-ring
+  equivalence once `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` hold).
+* `TauCeti.CStarAction.TwistedConvolutionAlgebra.untwistStarAlgEquiv`: isometric equivalence
+  `TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃⋆ₐ[ℂ] ConvolutionAlgebra α μ` preserving
+  addition, multiplication, `ℂ`-scalars, and star under `[LocallyCompactSpace G]` (an associative
+  nonunital ⋆-algebra equivalence once `[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` hold).
 
 ## References
 
@@ -221,9 +227,12 @@ section Untwisted
 
 variable (α μ) [IsTopologicalGroup G] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
 
-/-- For the trivial cocycle `1 : CentralCocycle α`, `TwistedConvolutionAlgebra 1 μ` is canonically
-and isometrically isomorphic as a nonunital ring (and `ℂ`-linearly, via `untwistRingEquiv_smul`)
-to `ConvolutionAlgebra α μ`, without requiring local compactness. -/
+/-- For the trivial cocycle `1 : CentralCocycle α`, `untwistRingEquiv` identifies the addition,
+multiplication, and (via `untwistRingEquiv_smul`) complex scalar multiplication of
+`TwistedConvolutionAlgebra 1 μ` and `ConvolutionAlgebra α μ` isometrically, without requiring
+local compactness. Both sides are `NonUnitalNonAssocRing` in general, and become associative
+(`NonUnitalRing`, making `untwistRingEquiv` an isometric associative-ring equivalence) when
+`[MeasurableMul G]` and `[μ.IsMulLeftInvariant]` also hold. -/
 def untwistRingEquiv :
     TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃+* ConvolutionAlgebra α μ where
   toFun f := CompactlySupportedL1.ofFun f.toFun
@@ -263,8 +272,10 @@ section LocallyCompact
 variable [LocallyCompactSpace G]
 
 /-- For the trivial cocycle `1 : CentralCocycle α` over a locally compact group,
-`untwistRingEquiv` upgrades to an isometric complex nonunital ⋆-algebra equivalence
-`TwistedConvolutionAlgebra 1 μ ≃⋆ₐ[ℂ] ConvolutionAlgebra α μ`. -/
+`untwistRingEquiv` upgrades to an isometric `ℂ`-linear equivalence
+`TwistedConvolutionAlgebra 1 μ ≃⋆ₐ[ℂ] ConvolutionAlgebra α μ` preserving addition, multiplication,
+and star (an associative nonunital ⋆-algebra equivalence once `[MeasurableMul G]` and
+`[μ.IsMulLeftInvariant]` make both convolution products associative). -/
 def untwistStarAlgEquiv :
     TwistedConvolutionAlgebra (1 : CentralCocycle α) μ ≃⋆ₐ[ℂ]
       ConvolutionAlgebra α μ where

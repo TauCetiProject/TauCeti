@@ -288,10 +288,9 @@ def of : ConvolutionAlgebra α μ →⋆ₙₐ[ℂ] FullCrossedProduct α μ :=
 /-- The image of `f` under the completion map of `FullConvolutionAlgebra α μ` is `of α μ f`. -/
 @[simp]
 theorem coe_toFull_eq_of (f : ConvolutionAlgebra α μ) :
-    ((toFull f : Completion (FullConvolutionAlgebra α μ)) : FullCrossedProduct α μ) = of α μ f := by
-  change _ = (Completion.coeNonUnitalStarAlgHom ℂ :
-    FullConvolutionAlgebra α μ →⋆ₙₐ[ℂ] Completion (FullConvolutionAlgebra α μ)) (toFull f)
-  rw [Completion.coe_coeNonUnitalStarAlgHom]
+    ((toFull f : Completion (FullConvolutionAlgebra α μ)) : FullCrossedProduct α μ) = of α μ f :=
+  (congrFun (Completion.coe_coeNonUnitalStarAlgHom ℂ (E := FullConvolutionAlgebra α μ))
+    (toFull f)).symm
 
 /-- The norm of the image of `f` in the full crossed product is its full seminorm `‖f‖ᵤ`. -/
 @[simp]

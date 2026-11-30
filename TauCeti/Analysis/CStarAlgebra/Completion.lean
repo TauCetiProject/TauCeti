@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Group.Star
 public import TauCeti.Analysis.Normed.Ring.Completion
 
 /-!
@@ -15,8 +16,9 @@ completion (`UniformSpace.Completion.cstarRing`). Completing a ⋆-algebra in a 
 the full crossed-product seminorm on a twisted convolution algebra, therefore gives a C⋆-ring.
 Together with `UniformSpace.Completion.instNonUnitalNormedRing`,
 `UniformSpace.Completion.instNormedStarGroup`, and `UniformSpace.Completion.instStarRing` from
-`TauCeti.Analysis.Normed.Ring.Completion` and `TauCeti.Topology.Algebra.UniformRing`, this
-supplies the Banach ⋆-algebra and C⋆-algebra structure on completions of seminormed ⋆-algebras.
+`TauCeti.Analysis.Normed.Ring.Completion`, `TauCeti.Analysis.Normed.Group.Star`, and
+`TauCeti.Topology.Algebra.UniformRing`, this supplies the Banach ⋆-algebra and C⋆-algebra structure
+on completions of seminormed ⋆-algebras.
 
 ## Main results
 

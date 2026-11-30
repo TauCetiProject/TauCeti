@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Compactness.SigmaCompact
+public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.Topology.Sets.Opens
+import Mathlib.Topology.Metrizable.Uniformity
 
 /-!
-# Compact exhaustions of open sets
+# Compact exhaustions of open sets and σ-compact ranges
 
 A sigma-compact open subset of a locally compact space has a monotone sequence of compact
 subsets that exhausts it in the sense that every compact subset lies in one of them
@@ -183,3 +186,13 @@ theorem exists_isCompact_closure_subset_succ_forall_exists_le (Ω : Opens X)
   exact ⟨n, SetLike.coe_subset_coe.1 (subset_closure.trans hn)⟩
 
 end TopologicalSpace.Opens
+
+/-- The range of a continuous map from a σ-compact space into a pseudometrizable space is
+separable. -/
+theorem Continuous.isSeparable_range_of_sigmaCompact {α β : Type*} [TopologicalSpace α]
+    [SigmaCompactSpace α] [TopologicalSpace β] [TopologicalSpace.PseudoMetrizableSpace β]
+    {f : α → β} (hf : Continuous f) : TopologicalSpace.IsSeparable (range f) := by
+  let _ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric β
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hf
+  rw [← hcover]
+  exact .iUnion fun n => (hK n).isSeparable

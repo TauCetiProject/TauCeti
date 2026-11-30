@@ -22,11 +22,13 @@ import TauCeti.Topology.Compactness.Compact
 Let `X` be a topological space with a Borel measure `μ` that is inner regular with respect to
 compact sets on sets of finite measure, for instance the Haar measure `MeasureTheory.Measure.haar`
 of a locally compact group. A uniformly bounded operator field acts on `Lᵖ` by
-`MeasureTheory.Lp.strongOperatorMultiplication` when each fixed-vector evaluation is continuous.
-In particular, a bounded continuous function `F : X →ᵇ (E →L[𝕜] E')` acts on
-`Lᵖ(X, E)`, for `1 ≤ p < ∞`, by pointwise application, `f ↦ (x ↦ F x (f x))`. This file bundles
-that action as `BoundedContinuousFunction.mulLp F μ p hp`, a bounded operator of norm at most
-`‖F‖`. When `p = 2` and `E = E' = H` is a Hilbert space, `F ↦ F.mulLp μ 2 _` is a unital
+`MeasureTheory.Lp.strongOperatorMultiplication` when each fixed-vector evaluation is continuous,
+and on a topological group `G` a strongly continuous uniformly bounded two-variable operator field
+`M : G → G → E →L[𝕜] E'` acts on `Lᵖ(G, E)` by `MeasureTheory.Lp.modulationOp` via the modulated
+slice `s ↦ M r (r⁻¹ * s)`. In particular, a bounded continuous function `F : X →ᵇ (E →L[𝕜] E')`
+acts on `Lᵖ(X, E)`, for `1 ≤ p < ∞`, by pointwise application, `f ↦ (x ↦ F x (f x))`. This file
+bundles that action as `BoundedContinuousFunction.mulLp F μ p hp`, a bounded operator of norm at
+most `‖F‖`. When `p = 2` and `E = E' = H` is a Hilbert space, `F ↦ F.mulLp μ 2 _` is a unital
 ⋆-homomorphism `BoundedContinuousFunction.mulL2StarAlgHom` from `X →ᵇ (H →L[𝕜] H)` to the bounded
 operators on `L²(X, H)`. A symbol with unitary values gives a unitary operator
 (`BoundedContinuousFunction.mulLp_mem_unitary`). These operators carry the coefficient
@@ -327,6 +329,68 @@ theorem strongOperatorMultiplication_mem_unitary (F : X → H →L[𝕜] H)
       from funext hFS, strongOperatorMultiplication_one]
 
 end Unitary
+
+section Modulation
+
+variable {G 𝕜 E E' : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [MeasurableSpace G] [BorelSpace G]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  (μ : Measure G) [μ.InnerRegularCompactLTTop] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+
+/-- Pointwise left multiplication on `Lp E p μ` by the modulated operator slice
+`s ↦ M r (r⁻¹ * s)` for a uniformly bounded strongly continuous two-variable operator field
+`M : G → G → E →L[𝕜] E'`. -/
+def modulationOp (M : G → G → E →L[𝕜] E')
+    (hM_cont : ∀ v : E, Continuous fun q : G × G => M q.1 q.2 v)
+    {C : ℝ} (hM_norm : ∀ r t, ‖M r t‖ ≤ C) (r : G) : Lp E p μ →L[𝕜] Lp E' p μ :=
+  strongOperatorMultiplication μ hp (fun s => M r (r⁻¹ * s))
+    (fun v => (hM_cont v).comp (continuous_const.prodMk (continuous_const.inv.mul continuous_id)))
+    ⟨C, fun _ => hM_norm _ _⟩
+
+/-- `MeasureTheory.Lp.modulationOp` acts almost everywhere by `s ↦ M r (r⁻¹ * s) (u s)`. -/
+theorem coeFn_modulationOp (M : G → G → E →L[𝕜] E')
+    (hM_cont : ∀ v : E, Continuous fun q : G × G => M q.1 q.2 v)
+    {C : ℝ} (hM_norm : ∀ r t, ‖M r t‖ ≤ C) (r : G) (u : Lp E p μ) :
+    modulationOp μ hp M hM_cont hM_norm r u =ᵐ[μ] fun s => M r (r⁻¹ * s) (u s) :=
+  strongOperatorMultiplication_ae μ hp _ _ _ u
+
+/-- Evaluating `MeasureTheory.Lp.modulationOp` at a fixed `u : Lp E p μ` depends continuously on
+the group parameter `r : G`. -/
+@[fun_prop]
+theorem continuous_modulationOp_apply [WeaklyLocallyCompactSpace G] [IsFiniteMeasureOnCompacts μ]
+    [NormedSpace ℝ E] (M : G → G → E →L[𝕜] E')
+    (hM_cont : ∀ v : E, Continuous fun q : G × G => M q.1 q.2 v)
+    {C : ℝ} (hM_norm : ∀ r t, ‖M r t‖ ≤ C) (u : Lp E p μ) :
+    Continuous fun r => modulationOp μ hp M hM_cont hM_norm r u := by
+  let F : G → G → E →L[𝕜] E' := fun r s => M r (r⁻¹ * s)
+  have hF : ∀ v : E, Continuous fun q : G × G => F q.1 q.2 v := fun v =>
+    (hM_cont v).comp (continuous_fst.prodMk (continuous_fst.inv.mul continuous_snd))
+  exact continuous_strongOperatorMultiplication_apply μ hp F hF (fun _ _ => hM_norm _ _) u
+
+/-- The operator norm of `MeasureTheory.Lp.modulationOp μ hp M hM_cont hM_norm r` is bounded by any
+nonnegative uniform bound on `M`. -/
+theorem norm_modulationOp_le (M : G → G → E →L[𝕜] E')
+    (hM_cont : ∀ v : E, Continuous fun q : G × G => M q.1 q.2 v)
+    {C : ℝ} (hC₀ : 0 ≤ C) (hM_norm : ∀ r t, ‖M r t‖ ≤ C) (r : G) :
+    ‖modulationOp μ hp M hM_cont hM_norm r‖ ≤ C :=
+  norm_strongOperatorMultiplication_le μ hp (fun s => M r (r⁻¹ * s))
+    (fun v => (hM_cont v).comp (continuous_const.prodMk (continuous_const.inv.mul continuous_id)))
+    ⟨C, fun _ => hM_norm _ _⟩ hC₀ fun _ => hM_norm _ _
+
+/-- Specializing `MeasureTheory.Lp.modulationOp` to the identity operator field recovers the
+identity operator on `Lp E p μ`. -/
+@[simp]
+theorem modulationOp_id (r : G) :
+    modulationOp μ hp (fun _ _ => ContinuousLinearMap.id 𝕜 E) (fun _ => continuous_const)
+      (fun _ _ => ContinuousLinearMap.norm_id_le) r = ContinuousLinearMap.id 𝕜 (Lp E p μ) := by
+  ext1 u
+  refine Lp.ext ?_
+  filter_upwards [coeFn_modulationOp μ hp (fun _ _ => ContinuousLinearMap.id 𝕜 E)
+    (fun _ => continuous_const) (fun _ _ => ContinuousLinearMap.norm_id_le) r u] with s hs
+  exact hs
+
+end Modulation
 
 end MeasureTheory.Lp
 

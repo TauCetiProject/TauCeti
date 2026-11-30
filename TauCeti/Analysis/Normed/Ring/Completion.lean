@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.Topology.Algebra.UniformRing
 
@@ -17,8 +16,7 @@ identities and inequalities between continuous functions of the norm pass from t
 completion. This file records that submultiplicativity without a unit, multiplicativity,
 `‖x * y‖ = ‖x‖ * ‖y‖`, and power-multiplicativity, `‖x ^ n‖ = ‖x‖ ^ n`, are such properties.
 Completing a nonunital seminormed ring, such as an `L¹` convolution algebra on compactly supported
-functions, therefore gives a complete nonunital normed ring, and isometry of a star operation
-passes to the completion (`UniformSpace.Completion.instNormedStarGroup`). A power-multiplicative
+functions, therefore gives a complete nonunital normed ring. A power-multiplicative
 norm determines the power-bounded elements of a normed ring with a pseudouniformizer: they are
 exactly the elements of norm at most one
 (`TauCeti.Huber.IsPseudoUniformizer.isPowerBounded_iff_norm_le_one`). Linear norm bounds on
@@ -35,24 +33,15 @@ extensions on completions (`NonUnitalAlgHom.norm_fromCompletion_le`).
   has norm `1` has the same property.
 * `UniformSpace.Completion.instNonUnitalNormedRing`: the completion of a nonunital seminormed
   ring is a nonunital normed ring.
-* `UniformSpace.Completion.instNormedStarGroup`: an isometric star operation stays isometric on
-  the completion.
-* `UniformSpace.Completion.isBounded_coeRingHom`: the embedding of a seminormed ring into its
-  completion is a bounded ring homomorphism.
+* `UniformSpace.Completion.isBounded_coeRingHom`: the canonical completion map of a seminormed
+  ring into its completion (an embedding when the source is separated) is a bounded ring
+  homomorphism.
 * `NonUnitalAlgHom.norm_fromCompletion_le`: linear norm bounds on `E` pass to `f.fromCompletion`.
 -/
 
 public section
 
 open UniformSpace
-
-/-- **An isometric star operation on a seminormed group stays isometric on its completion.** -/
-instance UniformSpace.Completion.instNormedStarGroup {E : Type*} [SeminormedAddCommGroup E]
-    [StarAddMonoid E] [NormedStarGroup E] : NormedStarGroup (Completion E) where
-  norm_star_le x := by
-    induction x using Completion.induction_on with
-    | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-    | ih a => rw [← Completion.coe_star, Completion.norm_coe, Completion.norm_coe, norm_star]
 
 /-- **The completion of a seminormed ring with a power-multiplicative norm has a
 power-multiplicative norm.** -/
@@ -92,8 +81,8 @@ noncomputable instance UniformSpace.Completion.instNonUnitalNormedRing {R : Type
     | hp => exact isClosed_le (by fun_prop) (by fun_prop)
     | ih a b => simpa only [← Completion.coe_mul', Completion.norm_coe] using norm_mul_le a b
 
-/-- The embedding of a seminormed ring into its completion is a bounded ring homomorphism; it
-preserves norms. -/
+/-- The canonical completion map of a seminormed ring into its completion (an embedding when the
+source is separated) is a bounded ring homomorphism; it preserves norms. -/
 theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing R] :
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩

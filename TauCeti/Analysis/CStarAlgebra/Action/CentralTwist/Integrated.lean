@@ -45,13 +45,15 @@ integrated form `P.integratedOperator μ` of a twisted covariant pair
   `CentralCovariantPair.integratedStarAlgHomL1`: contractive complex nonunital `⋆`-algebra
   homomorphisms when `G` is additionally locally compact and Borel (`[LocallyCompactSpace G]`,
   `[BorelSpace G]`).
-* `CentralCovariantPair.equivCovariantRepresentation_integratedOperatorCLM`,
+* `CentralCovariantPair.equivCovariantRepresentation_integratedOperatorBochnerL1`,
+  `CentralCovariantPair.equivCovariantRepresentation_integratedOperatorCLM`,
   `CentralCovariantPair.equivCovariantRepresentation_integratedOperatorL1`, and
   `CentralCovariantPair.equivCovariantRepresentation_integratedStarAlgHomL1` (and their reverse
-  `.symm` forms): commuting comparison identities at `ω = 1` intertwining the compact-support
-  and `L¹` integrated homomorphisms across `CentralCovariantPair.equivCovariantRepresentation`
-  and `TwistedConvolutionAlgebra.untwistLIE` / `untwistRingEquiv` / `untwistRingEquivL1` /
-  `untwistStarAlgEquiv` / `untwistStarAlgEquivL1` (the `L¹` untwisting equivalences live in
+  `.symm` forms): comparison identities at `ω = 1` identifying the direct Bochner `L¹` maps and
+  intertwining the compact-support and `L¹` integrated homomorphisms across
+  `CentralCovariantPair.equivCovariantRepresentation` and `TwistedConvolutionAlgebra.untwistLIE` /
+  `untwistRingEquiv` / `untwistRingEquivL1` / `untwistStarAlgEquiv` / `untwistStarAlgEquivL1`
+  (the `L¹` untwisting equivalences live in
   `TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Completion`).
 
 ## References
@@ -386,6 +388,46 @@ end CentralCovariantPair
 section Untwisted
 
 namespace CentralCovariantPair
+
+section BochnerL1
+
+variable {G A H : Type*} [Group G] [TopologicalSpace G] [R1Space G]
+  [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  {α : CStarAction G A} [MeasurableSpace G] [BorelSpace G]
+  (μ : Measure G) [μ.InnerRegularCompactLTTop]
+
+/-- Forward comparison for `integratedOperatorBochnerL1` at `ω = 1`: under
+`equivCovariantRepresentation`, the untwisted and twisted Bochner `L¹` integrated forms agree as
+continuous linear maps on `Lp A 1 μ`, without requiring topological-group continuity, local
+compactness, finiteness on compacts, or left invariance. -/
+theorem equivCovariantRepresentation_integratedOperatorBochnerL1
+    (P : CentralCovariantPair H α 1) :
+    (equivCovariantRepresentation P).val.coefficient.integratedOperatorBochnerL1
+        (fun g => (equivCovariantRepresentation P).val.group g)
+        (equivCovariantRepresentation P).val.continuous_orbit
+        (equivCovariantRepresentation P).val.isUnitary.exists_norm_le μ =
+      P.integratedOperatorBochnerL1 μ := by
+  ext f v
+  simp only [NonUnitalStarAlgHom.integratedOperatorBochnerL1_apply,
+    integratedOperatorBochnerL1_apply, coe_equivCovariantRepresentation_apply,
+    toCovariantRepresentation_coefficient, toCovariantRepresentation_group_apply]
+
+/-- Reverse comparison for `integratedOperatorBochnerL1` at `ω = 1`: under
+`equivCovariantRepresentation.symm`, the twisted and untwisted Bochner `L¹` integrated forms agree
+as continuous linear maps on `Lp A 1 μ`. -/
+theorem equivCovariantRepresentation_symm_integratedOperatorBochnerL1
+    (Q : {Q : CovariantRepresentation α H // Q.coefficient.IsNondegenerate}) :
+    (equivCovariantRepresentation.symm Q).integratedOperatorBochnerL1 μ =
+      Q.val.coefficient.integratedOperatorBochnerL1
+        (fun g => Q.val.group g) Q.val.continuous_orbit Q.val.isUnitary.exists_norm_le μ := by
+  ext f v
+  have h := DFunLike.congr_fun (DFunLike.congr_fun
+    (equivCovariantRepresentation_integratedOperatorBochnerL1 μ
+      (equivCovariantRepresentation.symm Q)).symm f) v
+  simpa only [NonUnitalStarAlgHom.integratedOperatorBochnerL1_apply,
+    Equiv.apply_symm_apply] using h
+
+end BochnerL1
 
 variable {G A H : Type*} [Group G] [TopologicalSpace G]
   [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
