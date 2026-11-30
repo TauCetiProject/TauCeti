@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Rescale
+public import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 public import TauCeti.Topology.FiberBundle.Separation
 public import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -147,38 +148,6 @@ private structure LocalChart (b₀ : B) where
   continuousOn : ContinuousOn (fun z : B × F ↦ T ⟨z.1, (trivializationAt F V b₀).symm z.1 z.2⟩)
     (N ×ˢ ball 0 r)
 
-omit [∀ b, Module ℝ (V b)] [VectorBundle ℝ F V] [IB.Boundaryless] in
-/-- In the trivialization `e` at `b₀`, the extended chart of the total space at `0_{b₀}` inverts
-to `(φ x, y) ↦ ⟨x, e.symm x y⟩`, where `φ` is the extended chart of the base at `b₀`. -/
-private theorem extChartAt_zeroSection_symm (b₀ : B) {x : B}
-    (hx : x ∈ (extChartAt IB b₀).source ∩ (trivializationAt F V b₀).baseSet) (y : F) :
-    (extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀)).symm (extChartAt IB b₀ x, y) =
-      ⟨x, (trivializationAt F V b₀).symm x y⟩ := by
-  rw [FiberBundle.extChartAt]
-  simp only [PartialEquiv.trans_symm_eq_symm_trans_symm, PartialEquiv.coe_trans, comp_apply,
-    PartialEquiv.prod_symm, PartialEquiv.prod_coe, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
-    id_eq, zeroSection_proj]
-  rw [(extChartAt IB b₀).left_inv hx.1, (trivializationAt F V b₀).mk_symm hx.2]
-  rfl
-
-omit [∀ b, Module ℝ (V b)] [VectorBundle ℝ F V] [IB.Boundaryless] in
-/-- In the trivialization `e` at `b₀`, the extended chart of the total space at `0_{b₀}` is
-`q ↦ (φ (e q).1, (e q).2)`. -/
-private theorem extChartAt_zeroSection_apply (b₀ : B) (q : TotalSpace F V) :
-    extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀) q =
-      (extChartAt IB b₀ (trivializationAt F V b₀ q).1, (trivializationAt F V b₀ q).2) := by
-  rw [FiberBundle.extChartAt]
-  rfl
-
-omit [∀ b, Module ℝ (V b)] [VectorBundle ℝ F V] [IB.Boundaryless] in
-/-- The source of the extended chart of the total space at `0_{b₀}` lies in the source of the
-trivialization at `b₀`. -/
-private theorem extChartAt_zeroSection_source_subset (b₀ : B) :
-    (extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀)).source ⊆
-      (trivializationAt F V b₀).source := by
-  rw [FiberBundle.extChartAt, PartialEquiv.trans_source]
-  exact inter_subset_left
-
 omit [VectorBundle ℝ F V] [IB.Boundaryless] in
 /-- In a trivialization, the vector of coordinate `0` over a point of the base set is the zero
 vector there. -/
@@ -212,12 +181,9 @@ private theorem exists_contDiffOn_ball {b₀ : B}
     ∃ ρ > 0, ContDiffOn ℝ 1 (extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀) ∘ T ∘
       (extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀)).symm)
         (ball (extChartAt IB b₀ b₀, 0) ρ) := by
-  have hz₀ : extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀) (zeroSection F V b₀) =
-      (extChartAt IB b₀ b₀, 0) := by
-    rw [extChartAt_zeroSection_apply,
-      (trivializationAt F V b₀).zeroSection ℝ (mem_baseSet_trivializationAt F V b₀)]
   have hψ1 := (contMDiffAt_iff.1 hT).2
-  rw [hT0, ModelWithCorners.range_eq_univ, contDiffWithinAt_univ, hz₀] at hψ1
+  rw [hT0, ModelWithCorners.range_eq_univ, contDiffWithinAt_univ,
+    Bundle.extChartAt_zeroSection_self] at hψ1
   obtain ⟨u, hu, hψu⟩ := hψ1.contDiffOn le_rfl (by simp)
   obtain ⟨ρ, hρ, hρu⟩ := Metric.mem_nhds_iff.1 hu
   exact ⟨ρ, hρ, hψu.mono hρu⟩
@@ -274,16 +240,18 @@ private theorem nonempty_localChart {b₀ : B}
   have hψd (z) (hz : z ∈ ball (φ b₀, (0 : F)) ρ) : HasFDerivAt ψ (fderiv ℝ ψ z) z :=
     (((hψb.differentiableOn one_ne_zero) z hz).differentiableAt
       (isOpen_ball.mem_nhds hz)).hasFDerivAt
+  have hχ {x} (hx : x ∈ φ.source ∩ e.baseSet) (y : F) : χ.symm (φ x, y) = ⟨x, e.symm x y⟩ :=
+    Bundle.extChartAt_symm_apply_extChartAt_of_mem_baseSet (zeroSection F V b₀) hx.2 hx.1 y
   -- The fibre coordinate of `T ⟨x, e.symm x y⟩` is the second component of `ψ (φ x, y)`, and
   -- `T ⟨x, e.symm x y⟩` itself is read back from `ψ` through the chart.
   have hF {x} (hx : x ∈ N) :
       (fun y ↦ (e (T ⟨x, e.symm x y⟩)).2) = fun y ↦ (ψ (φ x, y)).2 := by
     ext y : 1
-    rw [hψ, comp_apply, comp_apply, extChartAt_zeroSection_symm b₀ (hNr x hx 0
-      (mem_ball_self hr)).2.1 y, extChartAt_zeroSection_apply]
+    rw [hψ, comp_apply, comp_apply, hχ (hNr x hx 0 (mem_ball_self hr)).2.1 y]
+    rfl
   have hψT {z : B × F} (hz : z ∈ N ×ˢ ball (0 : F) r) :
       ψ (φ z.1, z.2) = χ (T ⟨z.1, e.symm z.1 z.2⟩) := by
-    rw [hψ, comp_apply, comp_apply, extChartAt_zeroSection_symm b₀ (hNr _ hz.1 _ hz.2).2.1 z.2]
+    rw [hψ, comp_apply, comp_apply, hχ (hNr _ hz.1 _ hz.2).2.1 z.2]
   have hφN : ContinuousOn (fun z : B × F ↦ (φ z.1, z.2)) (N ×ˢ ball 0 r) :=
     ((continuousOn_extChartAt b₀).comp continuousOn_fst
       fun z (hz : z ∈ N ×ˢ ball (0 : F) r) ↦ (hNr _ hz.1 _ hz.2).2.1.1).prodMk continuousOn_snd
@@ -292,7 +260,8 @@ private theorem nonempty_localChart {b₀ : B}
   refine ⟨⟨N, r, fun x y ↦ (ContinuousLinearMap.snd ℝ EB F).comp
     ((fderiv ℝ ψ (φ x, y)).comp (ContinuousLinearMap.inr ℝ EB F)), hNo, hb₀N,
     fun x hx ↦ (hNr x hx 0 (mem_ball_self hr)).2.1.2, hr, fun x hx y hy ↦
-      extChartAt_zeroSection_source_subset b₀ (hNr x hx y hy).1, fun x hx y hy ↦ ?_, ?_, ?_⟩⟩
+      e.mem_source.2 ((Bundle.mem_extChartAt_source_iff _ _).1 (hNr x hx y hy).1).1,
+    fun x hx y hy ↦ ?_, ?_, ?_⟩⟩
   · rw [hF hx]
     exact hasFDerivAt_snd.comp y ((hψd _ (hNr x hx y hy).2.2).comp y
       (hasFDerivAt_prodMk_right _ y))
