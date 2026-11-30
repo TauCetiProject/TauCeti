@@ -20,7 +20,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
-public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
@@ -279,20 +278,40 @@ theorem exists_eq_coord_pow_mul_add_coord_pow_mul_add {m k l : ℕ} (hk : k = l 
     rw [LinearMap.mulLeft_apply, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
     ring
 
+/-- The homogeneous coordinate `Xᵢ` is the symmetric algebra image of the `i`-th standard basis
+vector. -/
+private theorem coord_eq_ι_basisFun (i : Fin 2) :
+    coord R i = _root_.SymmetricAlgebra.ι R (Fin 2 → R) (Pi.basisFun R (Fin 2) i) := by
+  rw [Pi.basisFun_apply, coord]
+
+/-- The polynomial ring `R[Xⱼ : j ≠ i]` in the single variable `X_{i.rev}` is `R[X]`. -/
+private noncomputable def mvPolynomialEquiv (i : Fin 2) :
+    MvPolynomial {j : Fin 2 // j ≠ i} R ≃ₐ[R] R[X] :=
+  -- `i.rev` is the only element of `Fin 2` other than `i`
+  letI : Unique {j : Fin 2 // j ≠ i} :=
+    ⟨⟨⟨i.rev, by fin_cases i <;> decide⟩⟩, by revert i; decide⟩
+  MvPolynomial.uniqueAlgEquiv R _
+
 /-- **Dehomogenization** at `Xᵢ`: the `R`-algebra map `R[X₀, X₁] → R[X]` setting `Xᵢ = 1` and the
-other homogeneous coordinate to `X`. -/
+other homogeneous coordinate to `X`. It is the dehomogenization
+`Module.Basis.symmetricAlgebraDehomogenize` at the standard basis vector `eᵢ`, with its single
+variable `X_{i.rev}` renamed `X`. -/
 noncomputable def dehomogenize (i : Fin 2) : _root_.SymmetricAlgebra R (Fin 2 → R) →ₐ[R] R[X] :=
-  _root_.SymmetricAlgebra.lift ((Pi.basisFun R (Fin 2)).constr R fun j ↦ if j = i then 1 else X)
+  (mvPolynomialEquiv R i).toAlgHom.comp ((Pi.basisFun R (Fin 2)).symmetricAlgebraDehomogenize i)
 
 /-- Dehomogenization at `Xᵢ` sends `Xᵢ` to `1`. -/
 @[simp]
 theorem dehomogenize_coord_self (i : Fin 2) : dehomogenize R i (coord R i) = 1 := by
-  fin_cases i <;> simp [dehomogenize, coord]
+  rw [dehomogenize, AlgHom.comp_apply, coord_eq_ι_basisFun,
+    Module.Basis.symmetricAlgebraDehomogenize_ι_self, map_one]
 
 /-- Dehomogenization at `Xᵢ` sends the other homogeneous coordinate to `X`. -/
 @[simp]
 theorem dehomogenize_coord_rev (i : Fin 2) : dehomogenize R i (coord R i.rev) = X := by
-  fin_cases i <;> simp [dehomogenize, coord]
+  have h := (Pi.basisFun R (Fin 2)).symmetricAlgebraDehomogenize_ι i
+    ⟨i.rev, by fin_cases i <;> decide⟩
+  rw [dehomogenize, AlgHom.comp_apply, coord_eq_ι_basisFun, h]
+  simp [mvPolynomialEquiv]
 
 /-- Dehomogenizing a form of degree `j` gives a polynomial of degree at most `j`. -/
 theorem natDegree_dehomogenize_le (i : Fin 2) {j : ℕ} {p : _root_.SymmetricAlgebra R (Fin 2 → R)}
@@ -313,69 +332,33 @@ theorem natDegree_dehomogenize_le (i : Fin 2) {j : ℕ} {p : _root_.SymmetricAlg
 
 /-! ### The standard affine charts -/
 
-/-- Dehomogenization inverts `Xᵢ`, so it induces a map out of the chart ring
-`R[X₀, X₁]_(Xᵢ)`. -/
-private theorem isUnit_dehomogenize_coord (i : Fin 2) : IsUnit (dehomogenize R i (coord R i)) := by
-  simp
+/-- The chart rings away from equal elements agree; this reads the chart ring at the standard
+basis vector `eᵢ` as the chart ring at `Xᵢ`. -/
+private noncomputable def awayEquivOfEq {x y : _root_.SymmetricAlgebra R (Fin 2 → R)}
+    (h : x = y) : Away 𝒜 x ≃ₐ[R] Away 𝒜 y :=
+  h ▸ AlgEquiv.refl
 
-/-- The map `R[X₀, X₁]_(Xᵢ) → R[X]`, `p / Xᵢⁿ ↦ p(Xᵢ = 1)`, induced by dehomogenization. -/
-private noncomputable def awayToPolynomial (i : Fin 2) : Away 𝒜 (coord R i) →ₐ[R] R[X] where
-  __ := Away.lift 𝒜 (dehomogenize R i).toRingHom (isUnit_dehomogenize_coord R i)
-  commutes' c := by
-    rw [HomogeneousLocalization.algebraMap_eq_comp, RingHom.comp_apply,
-      ← HomogeneousLocalization.algebraMap_eq]
-    -- the constants of the chart ring are the fractions `c / Xᵢ⁰`
-    exact (Away.lift_algebraMap _ _ _).trans (by simp)
-
-private theorem awayToPolynomial_mk (i : Fin 2) {n : ℕ}
-    {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 (n • 1)) :
-    awayToPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a := by
-  simp [awayToPolynomial]
-
-/-- The map `R[X] → R[X₀, X₁]_(Xᵢ)` sending `X` to the other coordinate over `Xᵢ`. -/
-private noncomputable def polynomialToAway (i : Fin 2) : R[X] →ₐ[R] Away 𝒜 (coord R i) :=
-  aeval (Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev))
-
-/-- Rehomogenizing the dehomogenization of a form `a` of degree `n` gives back `a / Xᵢⁿ`, read in
-the localization away from `Xᵢ`. Both sides are algebra maps of `a` agreeing, up to the factor
-`Xᵢ⁻¹`, on the linear forms. -/
-private theorem val_polynomialToAway_dehomogenize (i : Fin 2) {n : ℕ}
-    {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 n) :
-    (polynomialToAway R i (dehomogenize R i a)).val =
-      IsLocalization.Away.invSelf (coord R i) ^ n *
-        algebraMap _ (Localization.Away (coord R i)) a := by
-  let f := IsScalarTower.toAlgHom R (_root_.SymmetricAlgebra R (Fin 2 → R))
-    (Localization.Away (coord R i))
-  let g := (IsScalarTower.toAlgHom R (Away 𝒜 (coord R i)) (Localization.Away (coord R i))).comp
-    ((polynomialToAway R i).comp (dehomogenize R i))
-  refine AlgHom.apply_eq_pow_mul_of_forall_ι_eq f g _ (fun m ↦ ?_) ha
-  have h1 := TauCeti.Localization.mk'_pow_eq_invSelf_pow_mul (S := Localization.Away (coord R i))
-    (coord R i.rev) (coord R i) 1
-  simp only [g, f, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
-    ι_eq_smul_coord_add_smul_coord R i m, map_add, map_smul, dehomogenize_coord_self,
-    dehomogenize_coord_rev, polynomialToAway, aeval_X, map_one]
-  rw [HomogeneousLocalization.algebraMap_apply, Away.val_mk, Localization.mk_eq_mk', h1, pow_one,
-    mul_add, mul_smul_comm, mul_smul_comm, mul_comm _ (algebraMap _ _ (coord R i)),
-    IsLocalization.Away.mul_invSelf]
+/-- Transport along `x = y` keeps the fraction `a / xⁿ` unchanged. -/
+private theorem awayEquivOfEq_mk {x y : _root_.SymmetricAlgebra R (Fin 2 → R)} (h : x = y)
+    (hx : x ∈ 𝒜 1) {n : ℕ} {a : _root_.SymmetricAlgebra R (Fin 2 → R)} (ha : a ∈ 𝒜 (n • 1)) :
+    awayEquivOfEq R h (Away.mk 𝒜 hx n a ha) = Away.mk 𝒜 (h ▸ hx) n a ha := by
+  subst h
+  rfl
 
 /-- **The chart ring of `D₊(Xᵢ)` is a polynomial ring**: dehomogenization identifies the
-degree-zero part `R[X₀, X₁]_(Xᵢ)` of the localization away from `Xᵢ` with `R[X]`. -/
+degree-zero part `R[X₀, X₁]_(Xᵢ)` of the localization away from `Xᵢ` with `R[X]`. This is the
+chart isomorphism `Module.Basis.symmetricAlgebraAwayEquiv` at the standard basis vector `eᵢ`, with
+its single variable renamed `X`. -/
 noncomputable def awayEquivPolynomial (i : Fin 2) : Away 𝒜 (coord R i) ≃ₐ[R] R[X] :=
-  AlgEquiv.ofAlgHom (awayToPolynomial R i) (polynomialToAway R i)
-    (Polynomial.algHom_ext (by simp [polynomialToAway, awayToPolynomial_mk]))
-    (AlgHom.ext fun z ↦ by
-      obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective 𝒜 (coord_mem R i) z
-      apply HomogeneousLocalization.val_injective
-      simp only [AlgHom.comp_apply, awayToPolynomial_mk, AlgHom.id_apply, Away.val_mk]
-      rw [val_polynomialToAway_dehomogenize R i (by simpa using ha), Localization.mk_eq_mk',
-        TauCeti.Localization.mk'_pow_eq_invSelf_pow_mul])
+  ((awayEquivOfEq R (coord_eq_ι_basisFun R i)).trans
+    ((Pi.basisFun R (Fin 2)).symmetricAlgebraAwayEquiv i)).trans (mvPolynomialEquiv R i)
 
 /-- The chart isomorphism sends `p / Xᵢⁿ` to the dehomogenization of `p`. -/
 @[simp]
 theorem awayEquivPolynomial_mk (i : Fin 2) {n : ℕ} {a : _root_.SymmetricAlgebra R (Fin 2 → R)}
     (ha : a ∈ 𝒜 (n • 1)) :
-    awayEquivPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a :=
-  awayToPolynomial_mk R i ha
+    awayEquivPolynomial R i (Away.mk 𝒜 (coord_mem R i) n a ha) = dehomogenize R i a := by
+  simp [awayEquivPolynomial, awayEquivOfEq_mk, dehomogenize]
 
 /-- **Dehomogenization is injective on forms of a fixed degree**: a form of degree `j` vanishes
 once it does after setting `Xᵢ = 1`. -/
@@ -416,8 +399,8 @@ theorem eq_zero_of_coord_pow_mul_eq {m k k' j' : ℕ} (hk' : j' + m + 2 = k')
 @[simp]
 theorem awayEquivPolynomial_symm_X (i : Fin 2) :
     (awayEquivPolynomial R i).symm X =
-      Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev) :=
-  aeval_X _
+      Away.mk 𝒜 (coord_mem R i) 1 (coord R i.rev) (by simpa using coord_mem R i.rev) := by
+  rw [AlgEquiv.symm_apply_eq, awayEquivPolynomial_mk, dehomogenize_coord_rev]
 
 /-- The open immersion of the standard affine chart `D₊(Xᵢ) = Spec R[X₀, X₁]_(Xᵢ)` into the
 projective line. -/
