@@ -277,30 +277,6 @@ theorem card_filter_sub_latticePoint_mem_tsupport_le (s : Finset (Fin n → ℤ)
         have h3 (a : ℤ) : (a + 1 + 1 - (a - 1)).toNat = 3 := by omega
         simp [Fintype.card_piFinset, Int.card_Icc, h3]
 
-/-- **Finitely many integer translates of the bump meet a bounded set**: there is a finite set
-`s` of lattice points such that `χ(x - j) = 0` for every `x` in the set and every `j ∉ s`. -/
-theorem exists_finset_forall_latticeBump_sub_eq_zero {K : Set (EuclideanSpace ℝ (Fin n))}
-    (hK : Bornology.IsBounded K) :
-    ∃ s : Finset (Fin n → ℤ), ∀ x ∈ K, ∀ j ∉ s, latticeBump n (x - latticePoint j) = 0 := by
-  classical
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hK
-  refine ⟨Fintype.piFinset fun _ ↦ Icc (-⌈R⌉ - 1) (⌈R⌉ + 1), fun x hx j hj ↦ ?_⟩
-  by_contra hne
-  refine hj (Fintype.mem_piFinset.2 fun i ↦ ?_)
-  have hi := abs_lt_one_of_latticeBump_ne_zero hne i
-  have hxi : |x i| ≤ R := (Real.norm_eq_abs _ ▸ PiLp.norm_apply_le x i).trans (hR x hx)
-  simp only [PiLp.sub_apply, latticePoint_apply] at hi
-  have hR' := Int.le_ceil R
-  rw [abs_lt] at hi
-  rw [abs_le] at hxi
-  have hl : (-⌈R⌉ - 1 : ℝ) < j i := by linarith
-  have hu : (j i : ℝ) < ⌈R⌉ + 2 := by linarith
-  rw [mem_Icc]
-  constructor
-  · exact_mod_cast hl.le
-  · have : j i < ⌈R⌉ + 2 := by exact_mod_cast hu
-    omega
-
 /-- **The integer translates of `latticeBump n` form a partition of unity:**
 `∑_{j ∈ ℤⁿ} χ(x - j) = 1`. -/
 theorem hasSum_latticeBump_sub (x : EuclideanSpace ℝ (Fin n)) :
@@ -328,6 +304,16 @@ theorem latticeBump_sub_eq_zero_of_notMem {s : Set (Fin n → ℤ)} {R : ℝ}
   calc ‖latticePoint j‖ = ‖y - (y - latticePoint j)‖ := by rw [sub_sub_cancel]
     _ ≤ ‖y‖ + ‖y - latticePoint j‖ := norm_sub_le _ _
     _ < R := by linarith
+
+/-- **Finitely many integer translates of the bump meet a bounded set**: there is a finite set
+`s` of lattice points such that `χ(x - j) = 0` for every `x` in the set and every `j ∉ s`. -/
+theorem exists_finset_forall_latticeBump_sub_eq_zero {K : Set (EuclideanSpace ℝ (Fin n))}
+    (hK : Bornology.IsBounded K) :
+    ∃ s : Finset (Fin n → ℤ), ∀ x ∈ K, ∀ j ∉ s, latticeBump n (x - latticePoint j) = 0 := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hK
+  exact ⟨(finite_setOf_norm_latticePoint_le (R + √n + 1)).toFinset, fun x hx j hj ↦
+    latticeBump_sub_eq_zero_of_notMem (s := {p | ‖latticePoint p‖ ≤ R + √n + 1})
+      (fun _ hp ↦ hp.le) (by linarith [hR x hx]) (by simpa using hj)⟩
 
 /-- A finite sum of integer translates of `latticeBump n` containing every translate that does not
 vanish at `y` sums to `1` at `y`. -/

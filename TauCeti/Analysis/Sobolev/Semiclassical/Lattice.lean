@@ -97,11 +97,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-! ### The box cutoffs as rescaled translates of one cutoff -/
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The box cutoff `χ (b.repr (h⁻¹ • y) - m)` is the translate of the rescaled cutoff
-`χ ∘ b.repr` centred at `h • b.repr.symm m`. -/
-private theorem latticeBump_repr_inv_smul_sub_smul (hh : h ≠ 0) (m : Fin n → ℤ) (y : E) :
-    latticeBump n (b.repr (h⁻¹ • (y - h • b.repr.symm (latticePoint m)))) =
-      latticeBump n (b.repr (h⁻¹ • y) - latticePoint m) := by
+/-- Read in the coordinates of `b` at scale `h`, the translate of `y` by `-h • b.repr.symm z`
+is the translate of the coordinates of `y` by `-z`. This identifies the box cutoff
+`χ (b.repr (h⁻¹ • y) - m)` with the translate of the rescaled cutoff `χ ∘ b.repr` centred at
+`h • b.repr.symm m`. -/
+private theorem repr_inv_smul_sub_smul (hh : h ≠ 0) (z : EuclideanSpace ℝ (Fin n)) (y : E) :
+    b.repr (h⁻¹ • (y - h • b.repr.symm z)) = b.repr (h⁻¹ • y) - z := by
   rw [smul_sub, smul_smul, inv_mul_cancel₀ hh, one_smul, map_sub,
     LinearIsometryEquiv.apply_symm_apply]
 
@@ -135,8 +136,7 @@ private theorem card_filter_inv_smul_sub_mem_tsupport_le (hh : h ≠ 0) (s : Fin
   have hmem (m : Fin n → ℤ) : h⁻¹ • (y - h • b.repr.symm (latticePoint m)) ∈
       tsupport (fun z ↦ latticeBump n (b.repr z)) ↔
         b.repr (h⁻¹ • y) - latticePoint m ∈ tsupport (latticeBump n) := by
-    rw [hts, mem_preimage, smul_sub, smul_smul, inv_mul_cancel₀ hh, one_smul, map_sub,
-      LinearIsometryEquiv.apply_symm_apply]
+    rw [hts, mem_preimage, repr_inv_smul_sub_smul b hh]
   simp only [hmem]
   exact card_filter_sub_latticePoint_mem_tsupport_le s _
 
@@ -175,7 +175,7 @@ theorem sum_sq_semiclassicalSobolevNorm_latticeBump_smul_le (s : Finset (Fin n �
   have := sum_sq_semiclassicalSobolevNorm_localization_le s
     (fun m ↦ h • b.repr.symm (latticePoint m)) (card_filter_inv_smul_sub_mem_tsupport_le b hh.ne' s)
     (contDiff_latticeBump_repr b) (norm_iteratedFDeriv_latticeBump_repr_le b hB) hf hfm hh
-  simpa only [latticeBump_repr_inv_smul_sub_smul b hh.ne', Nat.cast_pow, Nat.cast_ofNat] using this
+  simpa only [repr_inv_smul_sub_smul b hh.ne', Nat.cast_pow, Nat.cast_ofNat] using this
 
 /-- **The localizations to all the boxes of a lattice are square-summable**, for `h > 0` and `f`
 of class `Cᵏ` with square-integrable derivatives through order `k`. -/
@@ -220,9 +220,9 @@ theorem sq_semiclassicalSobolevNorm_le_sum_sq_latticeBump_smul (s : Finset (Fin 
     (contDiff_latticeBump_repr b) (hasCompactSupport_latticeBump_repr b) (ψ := fun _ ↦ 1)
     contDiff_const (fun i _ z ↦ (norm_iteratedFDeriv_const_le i (1 : ℝ) z).trans_eq norm_one) hf
     (fun y hy ↦ by
-      simp only [one_mul, latticeBump_repr_inv_smul_sub_smul b hh.ne']
+      simp only [one_mul, repr_inv_smul_sub_smul b hh.ne']
       exact sum_latticeBump_sub_eq_one_of_forall_notMem (hs y hy)) hh
-  simpa only [latticeBump_repr_inv_smul_sub_smul b hh.ne', one_pow, mul_one, Nat.cast_pow,
+  simpa only [repr_inv_smul_sub_smul b hh.ne', one_pow, mul_one, Nat.cast_pow,
     Nat.cast_ofNat] using this
 
 /-- **The localizations to all the boxes of a lattice control the norm of a compactly supported
@@ -275,6 +275,13 @@ private theorem latticeBump_repr_one_smul_sub (hh : h ≠ 0) (m : Fin n → ℤ)
   rw [V.normalDilation_inv_normalDilation hh, inv_one, one_smul, one_smul, map_sub,
     LinearIsometryEquiv.apply_symm_apply]
 
+/-- The constant `16ʲ` of the tube bounds splits as `4ʲ` from the isotropic bounds and `(2ʲ)²`
+from the comparison of mixed and isotropic norms. -/
+private theorem sixteen_pow_eq_four_pow_mul_sq_two_pow (j : ℕ) :
+    (16 : ℝ) ^ j = 4 ^ j * (2 ^ j) ^ 2 := by
+  rw [← pow_mul, mul_comm j 2, pow_mul, ← mul_pow]
+  norm_num
+
 /-- The localization of `f` to the box `m` of a tube, read in the rescaled normal coordinate, is
 bounded by `j + 1` times the localization of `f ∘ N_h` to the box `m` at scale one. -/
 private theorem mixedSemiclassicalSobolevNorm_latticeBump_smul_le (hf : ContDiff ℝ j f)
@@ -310,8 +317,9 @@ of class `Cʲ` with square-integrable mixed derivatives through total order `j`,
 
 `∑_{m ∈ s} ‖χ (b.repr (N_{h⁻¹} ·) - m) f‖²_{j,h,V} ≤ (j + 1)⁶ 16ʲ B² 3ⁿ ‖f‖²_{j,h,V}`,
 
-where `N_t = normalDilation V t`. The boxes have side `2h` in the normal directions and `2` along
-the tube, and the constant is independent of `h` and of `s`. -/
+where `N_t = normalDilation V t`. The boxes are the images under `N_h` of the boxes of side `2` of
+the lattice `b(ℤⁿ)`; when `b` is adapted to `E = V ⊕ Vᗮ`, they have side `2h` in the normal
+directions and `2` along the tube. The constant is independent of `h` and of `s`. -/
 theorem sum_sq_mixedSemiclassicalSobolevNorm_latticeBump_smul_le (s : Finset (Fin n → ℤ)) {B : ℝ}
     (hB : ∀ i ≤ j, ∀ z, ‖iteratedFDeriv ℝ i (latticeBump n) z‖ ≤ B) (hf : ContDiff ℝ j f)
     (hfm : ∀ i ≤ j, ∀ a ≤ i, MemLp (V.mixedIteratedFDeriv i a f) 2) (hh : 0 < h) :
@@ -343,8 +351,7 @@ theorem sum_sq_mixedSemiclassicalSobolevNorm_latticeBump_smul_le (s : Finset (Fi
         gcongr
         exact semiclassicalSobolevNorm_nonneg j zero_le_one _
     _ = _ := by
-        rw [show (16 : ℝ) ^ j = 4 ^ j * (2 ^ j) ^ 2 by
-          rw [← pow_mul, mul_comm j 2, pow_mul, ← mul_pow]; norm_num]
+        rw [sixteen_pow_eq_four_pow_mul_sq_two_pow]
         ring
 
 /-- **The localizations to the boxes of a tube control the norm.** Let `V` be the normal subspace
@@ -390,8 +397,7 @@ theorem sq_mixedSemiclassicalSobolevNorm_le_sum_sq_latticeBump_smul (s : Finset 
         · exact V.semiclassicalSobolevNorm_latticeBump_smul_le b hf hh m
     _ = _ := by
         simp only [mul_pow, ← Finset.mul_sum]
-        rw [show (16 : ℝ) ^ j = 4 ^ j * (2 ^ j) ^ 2 by
-          rw [← pow_mul, mul_comm j 2, pow_mul, ← mul_pow]; norm_num]
+        rw [sixteen_pow_eq_four_pow_mul_sq_two_pow]
         ring
 
 end Submodule
