@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
 public import TauCeti.RingTheory.Spectrum.Prime.Grauert
 
-import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.Algebra.Homology.ModuleCat.FlatCokernel
 
 /-!
 # Grauert's theorem for a complex of modules
@@ -140,15 +140,10 @@ theorem nonempty_linearEquiv_tensor_homology_prev {i' : ι} (hi' : c.prev i = i'
     (S : Type u) [CommRing S] [Algebra R S] :
     Nonempty (S ⊗[R] K.homology i ≃ₗ[S]
       (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K).homology i) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi' hij
-  obtain ⟨e'⟩ := K.nonempty_linearEquiv_homology_extendScalars S hi' hij
-  -- The cokernel of `K.X i → K.X j` is flat by the algebraic Grauert theorem, and `K.X j` is
-  -- flat, so homology in degree `i` commutes with every base change.
   have := LinearMap.flat_quotient_range_of_isLocallyConstant_finrank_fiber_homology
     K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)
-  exact ⟨LinearEquiv.baseChange R S _ _ e ≪≫ₗ LinearEquiv.ofBijective _
-    (LinearMap.homologyBaseChange_bijective S K.hom_d_comp_hom_d) ≪≫ₗ e'.symm⟩
+  exact K.nonempty_linearEquiv_tensor_homology_of_flat_quotient_range hi' hij S
 
 /-- **Grauert's theorem: the previous homology is flat when it is a kernel.** Over a reduced ring,
 if `K.X j` is finite and `K.X k` finite projective, and the homology of the fibres `κ(p) ⊗_R K` in
@@ -159,16 +154,9 @@ theorem flat_homology_prev_of_isLocallyConstant {i' : ι} (hi' : c.prev i = i')
     (hij : c.next i = j) (hd : K.d i' i = 0) [Module.Flat R (K.X i)] [Module.Finite R (K.X j)]
     [Module.Flat R (K.X j)] [Module.Finite R (K.X k)] [Module.Projective R (K.X k)] :
     Module.Flat R (K.homology i) := by
-  obtain ⟨e⟩ := K.nonempty_linearEquiv_homology hi' hij
   have := LinearMap.flat_quotient_range_of_isLocallyConstant_finrank_fiber_homology
     K.hom_d_comp_hom_d
     (K.isLocallyConstant_finrank_fiber_homology_of_isLocallyConstant hi hk h)
-  -- The homology in degree `i` sits in `0 → H_i → K.X i → range d → 0`, where `range d` is flat as
-  -- a submodule of the flat module `K.X j` with flat quotient.
-  have := (LinearMap.range (K.d i j).hom).flat_of_flat_quotient
-  have : Module.Flat R (K.X i ⧸ LinearMap.range (K.d i' i).hom) :=
-    Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot _ (by simp [hd]))
-  have := LinearMap.flat_homology (K.hom_d_comp_hom_d (i := i') (j := i) (k := j))
-  exact Module.Flat.of_linearEquiv e
+  exact K.flat_homology_of_flat_quotient_range hi' hij hd
 
 end HomologicalComplex
