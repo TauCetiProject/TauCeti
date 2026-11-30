@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Equiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Bundle
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -127,11 +126,8 @@ theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
 theorem finrank_symplecticNormalSpace_add_finrank (f : SmoothEmbedding I J n M N)
     (hσ : σ.IsNondegenerate) (x : M) (hn : n ≠ 0) :
     finrank ℝ (f.symplecticNormalSpace hσ x hn) + finrank ℝ E = finrank ℝ V := by
-  have h := (hσ.symplecticFormAt (f x)).finrank_add_finrank_orthogonal
-    (f.isImmersion.tangentRange x hn)
-  rw [← symplecticNormalSpace_def, IsImmersion.tangentRange_def,
-    LinearMap.finrank_range_of_inj (f.isImmersion.mfderiv_injective hn x)] at h
-  exact (add_comm _ _).trans h
+  rw [symplecticNormalSpace_def, IsImmersion.tangentRange_def, add_comm]
+  exact hσ.finrank_add_finrank_orthogonal_range_mfderiv (f.isImmersion.mfderiv_injective hn x)
 
 /-- The **symplectic projection** at `x`: the projection of `T_(f x) N` onto the symplectic normal
 space along the tangent space of the symplectic submanifold (`Submodule.projectionOntoL`). It
@@ -530,23 +526,8 @@ theorem contMDiff_symplecticNormalSpaceFlat {r : ℕ} (f : SmoothEmbedding I J n
   let := f.symplecticNormalFiberBundle h hn hm hm' hr
   let := f.symplecticNormalVectorBundle h hn hm hm' hr
   let := f.symplecticNormalContMDiffVectorBundle h hn hm hm' hr
-  intro x
-  let e := trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x
-  let b := Module.Basis.ofVectorSpace ℝ (Fin r → ℝ)
-  -- The frame sections, read in the ambient tangent bundle, are `C^m` tangent fields along `f`.
-  have hframe (i) : ContMDiffOn I J.tangent m
-      (fun y ↦ TotalSpace.mk' V (f y) (e.localFrame b i y : TangentSpace J (f y))) e.baseSet :=
-    (f.contMDiff_symplecticNormalSpace_inclusion_tangentBundle h hn hm hm' hr).comp_contMDiffOn
-      (e.contMDiffOn_localFrame_baseSet m b i)
-  -- Test the bilinear section on two copies of the local frame.
-  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
-    (e := e) subset_rfl (A := fun y ↦ f.symplecticNormalSpaceFlat hσ y hn) fun i j y hy ↦ by
-    have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
-    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
-  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+  exact σ.contMDiff_precomp_comp_flat_comp (fun x ↦ (f.symplecticNormalSpace hσ x hn).subtypeL)
+    (f.contMDiff_symplecticNormalSpace_inclusion_tangentBundle h hn hm hm' hr)
 
 end Flat
 

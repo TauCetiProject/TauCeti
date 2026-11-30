@@ -22,9 +22,11 @@ intrinsic normal bundle a smooth symplectic vector bundle, and that they are nat
 * **Smoothness.** The normal symplectic forms, read as continuous bilinear forms
   (`TauCeti.SmoothEmbedding.symplecticNormalFlat`), form a `C^m` section of the bundle of
   bilinear forms on the intrinsic normal bundle, for a `C^n` embedding with `m + 1 ≤ n`
-  (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`). The proof tests the section on
-  two copies of a local normal frame: each evaluation is `σ` applied to the symplectic
-  representatives of two frame sections, which are smooth ambient tangent fields along `f` by
+  (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`). This is an instance of a general
+  fact (`TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`): pulling `σ` back to a smooth
+  vector bundle along fibrewise linear maps into `TN` that are `C^m` on total spaces gives a `C^m`
+  section of bilinear forms. Its proof tests the section on two copies of a local frame. Here the
+  maps are the symplectic representatives, which are `C^m` by
   `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalRepresentative`. This is the symplectic
   counterpart of the induced Riemannian metric on the normal bundle
   (`TauCeti.SmoothEmbedding.normalContMDiffRiemannianMetric`).
@@ -56,6 +58,8 @@ normal maps preserving their normal symplectic forms. No compactness of `M` and 
 
 * `TauCeti.SmoothEmbedding.symplecticNormalFlat_apply`: it evaluates as the normal symplectic
   form.
+* `TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`: the pullback of `σ` to a smooth
+  vector bundle along `C^m` fibrewise linear maps into `TN` is a `C^m` section of bilinear forms.
 * `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`: it is a `C^m` section of the bundle
   of bilinear forms on the intrinsic normal bundle.
 * `TauCeti.SmoothEmbedding.symplecticNormalRepresentative_normalMap`: a symplectic map restricting
@@ -112,6 +116,49 @@ theorem symplecticNormalFlat_apply (f : SmoothEmbedding I J n M N)
 
 end Flat
 
+/-! ### Pulling the two-form back to a vector bundle -/
+
+section Pullback
+
+variable {m : ℕ∞ω} {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  {W : M → Type*} [TopologicalSpace (TotalSpace P W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [FiberBundle P W] [VectorBundle ℝ P W]
+  [ContMDiffVectorBundle m P W I]
+
+omit [FiniteDimensional ℝ V] in
+variable (σ) in
+/-- **Pulling a two-form back to a vector bundle is smooth.** Let `W` be a `C^m` vector bundle
+over `M`, with `m` finite or `∞`, and let `L x : W x →L[ℝ] T_(f x) N` be fibrewise linear maps
+whose total-space map `w ↦ L x w` into `TN` is `C^m`. Then the pullbacks `σ_(f x)(L x ·, L x ·)`
+are a `C^m` section of the bundle of bilinear forms on `W`. -/
+theorem _root_.TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp [ENat.LEInfty m]
+    {f : M → N} (L : ∀ x, W x →L[ℝ] TangentSpace J (f x))
+    (hL : ContMDiff (I.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, V)) m
+      (fun w : TotalSpace P W ↦ (⟨f w.proj, L w.proj w.snd⟩ : TangentBundle J N))) :
+    ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P →L[ℝ] ℝ)) m
+      (fun x ↦ TotalSpace.mk' (P →L[ℝ] P →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] W x →L[ℝ] ℝ) x
+        ((ContinuousLinearMap.precomp ℝ (L x)).comp ((σ.flat (f x)).comp (L x)))) := by
+  intro x
+  let e := trivializationAt P W x
+  let b := Module.Basis.ofVectorSpace ℝ P
+  -- The images of the frame sections are `C^m` tangent fields along `f`.
+  have hframe (i) : ContMDiffOn I J.tangent m
+      (fun y ↦ TotalSpace.mk' V (f y) (L y (e.localFrame b i y))) e.baseSet :=
+    hL.comp_contMDiffOn (e.contMDiffOn_localFrame_baseSet m b i)
+  -- Test the bilinear section on two copies of the local frame.
+  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
+    (e := e) subset_rfl
+    (A := fun y ↦ (ContinuousLinearMap.precomp ℝ (L y)).comp ((σ.flat (f y)).comp (L y)))
+    fun i j y hy ↦ by
+    have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
+      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
+    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
+    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
+  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+
+end Pullback
+
 /-! ### Smoothness of the normal symplectic form -/
 
 section Smooth
@@ -141,24 +188,8 @@ theorem contMDiff_symplecticNormalFlat (f : SmoothEmbedding I J n M N)
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := f.normalSpaceContMDiffVectorBundle hn hm hdim
-  intro x
-  let e := trivializationAt P (fun x ↦ f.isImmersion.NormalSpace x hn) x
-  let b := Module.Basis.ofVectorSpace ℝ P
-  -- The symplectic representatives of the frame sections are `C^m` tangent fields along `f`.
-  have hrep (i) : ContMDiffOn I J.tangent m
-      (fun y ↦ TotalSpace.mk' V (f y)
-        (f.symplecticNormalRepresentative h y hn (e.localFrame b i y))) e.baseSet :=
-    (f.contMDiff_symplecticNormalRepresentative h hn hm hm' hdim).comp_contMDiffOn
-      (e.contMDiffOn_localFrame_baseSet m b i)
-  -- Test the bilinear section on two copies of the local normal frame.
-  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
-    (e := e) subset_rfl (A := fun y ↦ f.symplecticNormalFlat h y hn) fun i j y hy ↦ by
-    have hpair := (σ.contMDiffAt_eval₂ ((hrep i y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy)) ((hrep j y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
-    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
-  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+  exact σ.contMDiff_precomp_comp_flat_comp (fun x ↦ f.symplecticNormalRepresentative h x hn)
+    (f.contMDiff_symplecticNormalRepresentative h hn hm hm' hdim)
 
 end Smooth
 
