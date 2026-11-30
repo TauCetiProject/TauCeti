@@ -31,7 +31,8 @@ def e : Fin 1 → ℤ := fun _ ↦ 1
 /-- The unit state at a lattice point, with one component. -/
 noncomputable def δ (k : ℤ) : State 1 1 := Finsupp.single (fun _ ↦ k) fun _ ↦ 1
 
-/-- The origin differs from `0 - e`, the point that `D₊` in direction `e` compares with `0`. -/
+/-- The origin differs from `0 - e`, the point that the backward quotient `D₋` in direction `e`
+compares with `0`. -/
 private theorem ne_zero_sub_e : (fun _ : Fin 1 ↦ (0 : ℤ)) ≠ (fun _ ↦ 0) - e := fun h0 ↦ by
   simpa [e] using congrFun h0 0
 

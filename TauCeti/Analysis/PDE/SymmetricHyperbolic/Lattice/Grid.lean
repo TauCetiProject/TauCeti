@@ -25,9 +25,9 @@ compose additively and commute with the forward and backward difference quotient
 quotients commute with each other in any two directions; the backward quotient is the forward
 one after the opposite shift, and the centered quotient is their average.
 
-If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its difference quotients in
-direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix field `a` acts
-pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
+If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
+difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
+field `a` acts pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
 `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
 `D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
 
