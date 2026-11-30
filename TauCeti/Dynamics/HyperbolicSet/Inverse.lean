@@ -19,8 +19,7 @@ unstable subspaces at `x` onto those at the image point
 * If `f⁻¹` also maps `Λ` into itself, the same subspaces with `E^s` and `E^u` exchanged form a
   hyperbolic splitting of `f⁻¹` with the same constants (`TauCeti.HyperbolicSplitting.symm`).
 * For `k ≥ 1` and a diffeomorphism `g` with `g = fᵏ`, the same subspaces form a hyperbolic
-  splitting of `g` with constant `C` and rate `λᵏ` (`TauCeti.HyperbolicSplitting.iterate`). The
-  inverse of `g` is then `(f⁻¹)ᵏ` (`TauCeti.HyperbolicSplitting.coe_symm_eq_iterate`).
+  splitting of `g` with constant `C` and rate `λᵏ` (`TauCeti.HyperbolicSplitting.iterate`).
 
 Hence a hyperbolic set of `f` is a hyperbolic set of `f⁻¹` and of every positive iterate of `f`,
 and the inverse and the positive iterates of an Anosov diffeomorphism are Anosov.
@@ -71,9 +70,8 @@ private theorem map_iterate_of_map (hΛ : MapsTo f Λ Λ)
     (P x).map (mfderiv I I (⇑f)^[n] x).toLinearMap = P ⟨(⇑f)^[n] x, hΛ.iterate n x.property⟩ := by
   induction n generalizing x with
   | zero =>
-    change (P x).map (mfderiv I I id (x : M)).toLinearMap = P x
-    rw [mfderiv_id]
-    exact Submodule.map_id _
+    simp only [iterate_zero, mfderiv_id, ContinuousLinearMap.coe_id]
+    exact (Submodule.map_id _).trans (family_congr P rfl)
   | succ n ih =>
     have hd : MDifferentiableAt I I (⇑f)^[n] x :=
       ((f.contMDiff.iterate n).mdifferentiable one_ne_zero) x
@@ -88,16 +86,6 @@ private theorem map_iterate_of_map (hΛ : MapsTo f Λ Λ)
       (family_congr P (iterate_succ_apply' f n x).symm)
 
 namespace HyperbolicSplitting
-
-/-- Subspaces of a hyperbolic splitting at equal base points agree. -/
-theorem stable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
-    S.stable x = S.stable y :=
-  family_congr S.stable h
-
-/-- Subspaces of a hyperbolic splitting at equal base points agree. -/
-theorem unstable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
-    S.unstable x = S.unstable y :=
-  family_congr S.unstable h
 
 /-- The differential of `fⁿ` carries `E^s_x` onto `E^s_(fⁿx)`. -/
 theorem map_stable_iterate (S : HyperbolicSplitting I f Λ) (n : ℕ) (x : Λ) :
@@ -160,16 +148,6 @@ def symm (S : HyperbolicSplitting I f Λ) (h : MapsTo f.symm Λ Λ) :
   norm_stable_le := S.norm_unstable_le
   norm_unstable_le := S.norm_stable_le
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- If `g = fᵏ`, then `g⁻¹ = (f⁻¹)ᵏ`. -/
-theorem coe_symm_eq_iterate {g : M ≃ₘ^1⟮I, I⟯ M} {k : ℕ} (hg : ⇑g = (⇑f)^[k]) :
-    ⇑g.symm = (⇑f.symm)^[k] := by
-  funext x
-  apply g.injective
-  change g (g.symm x) = g _
-  rw [g.apply_symm_apply, hg]
-  exact ((RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k) x).symm
-
 /-- **Iterates of a hyperbolic splitting.** For `k ≥ 1` and a diffeomorphism `g = fᵏ`, a
 hyperbolic splitting of `f` over `Λ` is one of `g` with the same subspaces, the same constant `C`
 and rate `λᵏ`. -/
@@ -195,29 +173,24 @@ def iterate (S : HyperbolicSplitting I f Λ) {g : M ≃ₘ^1⟮I, I⟯ M} {k : �
     rw [hg, ← iterate_mul, ← pow_mul]
     exact S.norm_stable_le x (k * n) v hv
   norm_unstable_le x n v hv := by
-    rw [coe_symm_eq_iterate hg, ← iterate_mul, ← pow_mul]
+    rw [Diffeomorph.coe_symm_eq_iterate hg, ← iterate_mul, ← pow_mul]
     exact S.norm_unstable_le x (k * n) v hv
 
 end HyperbolicSplitting
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- If `f(Λ) = Λ`, then `f⁻¹(Λ) = Λ`. -/
-private theorem image_symm_eq (h : ⇑f '' Λ = Λ) : ⇑f.symm '' Λ = Λ := by
-  conv_lhs => rw [← h]
-  rw [image_image]
-  simp
-
 variable [IsManifold I 1 M]
 
-/-- A hyperbolic set of `f` is a hyperbolic set of `f⁻¹`, with `E^s` and `E^u` exchanged. -/
+/-- A hyperbolic set of `f` is a hyperbolic set of `f⁻¹`. `HyperbolicSplitting.symm` gives the
+explicit splitting. -/
 theorem IsHyperbolicSet.symm (h : IsHyperbolicSet I f Λ) : IsHyperbolicSet I f.symm Λ :=
   have := h.isContinuousRiemannianBundle
-  .mk h.isCompact (image_symm_eq h.image_eq)
-    (h.nonempty_hyperbolicSplitting.some.symm
-      (mapsTo_iff_image_subset.2 (image_symm_eq h.image_eq).subset))
+  have hΛ : ⇑f.symm '' Λ = Λ :=
+    (congrArg (⇑f.symm '' ·) h.image_eq).symm.trans (f.symm_image_image Λ)
+  .mk h.isCompact hΛ
+    (h.nonempty_hyperbolicSplitting.some.symm (mapsTo_iff_image_subset.2 hΛ.subset))
 
-/-- A hyperbolic set of `f` is a hyperbolic set of every diffeomorphism `g = fᵏ` with `k ≥ 1`,
-with the same splitting and rate `λᵏ`. -/
+/-- A hyperbolic set of `f` is a hyperbolic set of every diffeomorphism `g = fᵏ` with `k ≥ 1`.
+`HyperbolicSplitting.iterate` gives the explicit splitting. -/
 theorem IsHyperbolicSet.iterate (h : IsHyperbolicSet I f Λ) {g : M ≃ₘ^1⟮I, I⟯ M} {k : ℕ}
     (hk : k ≠ 0) (hg : ⇑g = (⇑f)^[k]) : IsHyperbolicSet I g Λ :=
   have := h.isContinuousRiemannianBundle
