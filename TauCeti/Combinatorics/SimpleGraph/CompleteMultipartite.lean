@@ -64,7 +64,7 @@ theorem degree_compl_comap_top (v : V) [Fintype ((SimpleGraph.comap f ⊤)ᶜ.ne
 @[simp]
 theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
     (completeEquipartiteGraph m a)ᶜ.degree v = a - 1 := by
-  rw [degree_compl_comap_top, Set.preimage, Set.ncard_setOf_fst]
+  rw [degree_compl_comap_top, Set.ncard_preimage_fst]
   simp
 
 end TauCeti
