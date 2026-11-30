@@ -21,6 +21,8 @@ nodes are strictly monotone or antitone in a linearly ordered commutative ring.
 
 ## Main results
 
+* `Lagrange.eval_basis_self_of_ne`: the basis polynomial evaluates to `1` at the chosen
+  node if it differs from all other nodes.
 * `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`: for `x` injective on `s`, `deg F < #s`,
   and `c ∉ x '' s`,
   `∑ i ∈ s, F.eval (x i) / ((x i - c) * (derivative (nodal s x)).eval (x i)) =
@@ -47,6 +49,15 @@ noncomputable section
 open Finset Polynomial
 
 namespace Lagrange
+
+/-- The Lagrange basis polynomial evaluates to `1` at the chosen node if that node is
+separated from all other nodes in `s`. The other nodes may coincide. -/
+@[simp]
+theorem eval_basis_self_of_ne {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {v : ι → K} {i : ι} (hsep : ∀ j ∈ s.erase i, v i ≠ v j) :
+    (Lagrange.basis s v i).eval (v i) = 1 := by
+  rw [Lagrange.basis, eval_prod]
+  exact Finset.prod_eq_one fun j hj => eval_basisDivisor_left_of_ne (hsep j hj)
 
 section Residues
 
