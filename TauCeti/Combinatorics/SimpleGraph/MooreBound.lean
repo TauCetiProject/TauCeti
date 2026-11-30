@@ -20,7 +20,7 @@ Let `G` be a graph whose vertices all have at most `k` neighbours, and fix a ver
 of radius `1` around `x` is `{x}`. At most `k` vertices lie at distance `1` from `x`, and at most
 `k (k - 1) ^ i` vertices lie at distance `i + 1`: each vertex at distance `i + 1 ≥ 1` has a
 neighbour at distance `i`, so at most `k - 1` of its neighbours lie at distance `i + 2`. Thus the
-vertices at distance at most `d` from `x` number at most the Moore number
+vertices that a walk of length at most `d` joins to `x` number at most the Moore number
 `1 + k ∑_(i < d) (k - 1) ^ i`. The graph need not be finite or connected. If the eccentricity of
 `x` is at most `d`, or if the graph is connected of diameter `d`, these are all the vertices.
 
@@ -36,7 +36,7 @@ vertices at distance at most `d` from `x` number at most the Moore number
 * `SimpleGraph.encard_setOf_dist_eq_add_one_le`: if all vertices have at most `k` neighbours,
   then at most `k (k - 1) ^ i` vertices lie at distance `i + 1` from `x`.
 * `SimpleGraph.encard_ball_le_mooreBound`: if all vertices have at most `k` neighbours, then the
-  ball `G.ball x (d + 1)` of the vertices at distance at most `d` from `x` has at most
+  ball `G.ball x (d + 1)` of the vertices `v` with `G.edist v x ≤ d` has at most
   `mooreBound k d` elements.
 * `SimpleGraph.card_le_mooreBound_of_eccent_le`: if all degrees are at most `k` and the
   eccentricity of some vertex is at most `d`, then there are at most `mooreBound k d` vertices.
@@ -160,8 +160,8 @@ theorem encard_setOf_dist_eq_add_one_le (hdeg : ∀ v, (G.neighborSet v).encard 
           exact_mod_cast ih
       _ = (k * (k - 1) ^ (i + 1) : ℕ) := by rw [pow_succ, ← mul_assoc]; norm_cast
 
-/-- If all vertices have at most `k` neighbours, then at most `mooreBound k d` vertices lie at
-distance at most `d` from a vertex `x`. -/
+/-- If all vertices have at most `k` neighbours, then the ball `G.ball x (d + 1)` of the vertices
+`v` with `G.edist v x ≤ d` has at most `mooreBound k d` elements. -/
 theorem encard_ball_le_mooreBound (hdeg : ∀ v, (G.neighborSet v).encard ≤ k) (x : V) (d : ℕ) :
     (G.ball x (d + 1)).encard ≤ mooreBound k d := by
   induction d with
