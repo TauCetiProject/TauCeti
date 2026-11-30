@@ -20,7 +20,6 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import Mathlib.MeasureTheory.Integral.CircleAverage
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # Stokes' formula for one-forms on rectangles and annuli
