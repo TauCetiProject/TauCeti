@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
 # The deformation complex of the plane vortex equation at every coupling
@@ -122,8 +121,8 @@ section components the coupling factor `t²`. -/
 theorem coupledMetric_dilateField (c t : ℝ) (u v : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     coupledMetric (t ^ 2 * c) (dilateField t u z) (dilateField t v z) =
       t ^ 2 * coupledMetric c (u (t • z)) (v (t • z)) := by
-  simp only [coupledMetric_apply, dilateField_apply]
-  simp
+  simp only [coupledMetric_apply, dilateField_apply, real_smul, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val]
   ring
 
 /-! ### The gauge-fixing row is the adjoint of the gauge action -/
@@ -165,24 +164,9 @@ theorem integral_mul_coupledGaugeFixedOperator_apply_zero_of_integrable (c : ℝ
     (h₀' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 0) z 1) μ)
     (h₁' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ) :
     ∫ z, f z * coupledGaugeFixedOperator c x y z 0 ∂μ =
-      ∫ z, coupledMetric c (gaugeDirection x f z) (y z) ∂μ := by
-  have hg (i : Fin 4) : Differentiable ℝ fun w ↦ f w * y w i :=
-    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).differentiable.comp hy :)
-  have h (z : ℂ) : coupledMetric c (gaugeDirection x f z) (y z) =
-      f z * coupledGaugeFixedOperator c x y z 0 -
-        fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
-    rw [mul_coupledGaugeFixedOperator_apply_zero_eq c (hy z) (hf z)]
-    ring
-  simp_rw [h]
-  by_cases hmain : Integrable (fun z ↦ f z * coupledGaugeFixedOperator c x y z 0) μ
-  · rw [integral_sub _ h₁', integral_sub hmain h₀',
-      integral_fderiv_apply_eq_zero_of_integrable (hg 0) h₀ h₀',
-      integral_fderiv_apply_eq_zero_of_integrable (hg 1) h₁ h₁', sub_zero, sub_zero]
-    exact hmain.sub h₀'
-  · rw [integral_undef hmain, integral_undef]
-    intro hn
-    exact hmain (((hn.add h₁').add h₀').congr
-      (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+      ∫ z, coupledMetric c (gaugeDirection x f z) (y z) ∂μ :=
+  integral_eq_of_eq_add_fderiv_mul_of_integrable hy hf h₀ h₁ h₀' h₁' fun z ↦
+    mul_coupledGaugeFixedOperator_apply_zero_eq c (hy z) (hf z)
 
 /-- **`d₀*_c` is the formal adjoint of the gauge action for the coefficient metric at coupling
 `c`**: `∫ f d₀*_c y = ∫ ⟨d₀ f, y⟩_c` for a field `x`, a `C¹` variation `y` and a compactly
@@ -191,16 +175,10 @@ theorem integral_mul_coupledGaugeFixedOperator_apply_zero (c : ℝ)
     {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
     (hy : ContDiff ℝ 1 y) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
     ∫ z, f z * coupledGaugeFixedOperator c x y z 0 ∂μ =
-      ∫ z, coupledMetric c (gaugeDirection x f z) (y z) ∂μ := by
-  have hg (i : Fin 4) : ContDiff ℝ 1 fun w ↦ f w * y w i :=
-    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
-  have hgc (i : Fin 4) : HasCompactSupport fun w ↦ f w * y w i := hfc.mul_right
-  exact integral_mul_coupledGaugeFixedOperator_apply_zero_of_integrable c
-    (hy.differentiable one_ne_zero) (hf.differentiable one_ne_zero)
-    ((hg 0).continuous.integrable_of_hasCompactSupport (hgc 0))
-    ((hg 1).continuous.integrable_of_hasCompactSupport (hgc 1))
-    (integrable_fderiv_apply_of_hasCompactSupport (hg 0) (hgc 0) 1)
-    (integrable_fderiv_apply_of_hasCompactSupport (hg 1) (hgc 1) I)
+      ∫ z, coupledMetric c (gaugeDirection x f z) (y z) ∂μ :=
+  integral_eq_of_eq_add_fderiv_mul_of_hasCompactSupport hy hf hfc fun z ↦
+    mul_coupledGaugeFixedOperator_apply_zero_eq c (hy.differentiable one_ne_zero z)
+      (hf.differentiable one_ne_zero z)
 
 /-! ### The deformation complex -/
 
@@ -227,8 +205,9 @@ theorem coupledGaugeFixedOperator_gaugeDirection (c : ℝ) {x : ℂ → Euclidea
       PiLp.add_apply, gaugeFixedOperator_apply_zero, gaugeFixedOperator_apply_one,
       gaugeFixedOperator_apply_two, gaugeFixedOperator_apply_three, hΔ, hL₀, hL₁, hL₂,
       gaugeDirection_apply_two, gaugeDirection_apply_three, coupledEquation_apply_one,
-      coupledEquation_apply_two] <;>
-    simp [-mul_eq_zero] <;> ring
+      coupledEquation_apply_two, equation_apply_one, equation_apply_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val] <;>
+    ring
 
 /-- **`d₁ d₀ = 0` at a solution of the coupled equation.** At a point where the coupled vortex
 equation holds, the coupled gauge-fixed operator sends the gauge direction `d₀ f` to the gauge
