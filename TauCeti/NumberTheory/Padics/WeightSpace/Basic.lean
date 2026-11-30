@@ -414,7 +414,7 @@ end Inclusion
 
 section Algebraic
 
-variable (E : Type*) [CommRing E] [TopologicalSpace E] [ContinuousMul E]
+variable (E : Type*) [CommSemiring E] [TopologicalSpace E] [ContinuousMul E]
   [Algebra ℤ_[p] E] [ContinuousSMul ℤ_[p] E]
 
 /-- The algebraic weight `y ↦ y ^ v` on `ℤ_pˣ` with values in `Eˣ`. -/

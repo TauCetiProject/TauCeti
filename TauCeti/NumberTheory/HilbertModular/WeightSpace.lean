@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.Basic
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
+import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -119,12 +121,9 @@ theorem inverseNormHom_apply (x : (PadicIntegralAlgebra K p)ˣ) :
 
 theorem inverseNormHom_neg_one :
     inverseNormHom K p (-1) = (1, (-1) ^ Module.finrank ℚ K) := by
-  have hneg : Units.map (algebraMap ℤ_[p] (PadicIntegralAlgebra K p) :
-      ℤ_[p] →* PadicIntegralAlgebra K p) (-1 : ℤ_[p]ˣ) = -1 :=
-    Units.ext (by simp)
   have hnorm : TauCeti.Algebra.normUnits ℤ_[p] (-1 : (PadicIntegralAlgebra K p)ˣ) =
       (-1) ^ Module.finrank ℚ K := by
-    simpa [hneg, PadicIntegralAlgebra.finrank_eq] using
+    simpa [Units.map_neg_one, PadicIntegralAlgebra.finrank_eq] using
       TauCeti.Algebra.normUnits_unitsMap_algebraMap ℤ_[p]
         (S := PadicIntegralAlgebra K p) (-1 : ℤ_[p]ˣ)
   simp [hnorm, ← inv_pow]
@@ -161,13 +160,6 @@ theorem inverseNormPullback_coprod (w : GeometricWeight K p R) (t : WeightSpace 
   ext x
   simp [sq]
 
-theorem inverseNormPullback_coprod_apply (w : GeometricWeight K p R) (t : WeightSpace p R)
-    (x : (PadicIntegralAlgebra K p)ˣ) :
-    inverseNormPullback K p (w.coprod t) x =
-      w x ^ 2 * (t (TauCeti.Algebra.normUnits ℤ_[p] x))⁻¹ := by
-  rw [inverseNormPullback_coprod]
-  simp
-
 /-- When the central character `t` is trivial, the geometric weight attached to `(w, 1)` is
 `w ^ 2`. -/
 @[simp]
@@ -184,16 +176,6 @@ theorem inverseNormPullback_one_coprod (t : WeightSpace p R) :
   ext x
   simp [inverseNormPullback_coprod]
 
-/-- On a global unit `η ∈ (𝓞 K)ˣ`, the pullback of `(w, t)` evaluates to
-`w(1 ⊗ η) ^ 2 * t(N(η))⁻¹`. -/
-theorem inverseNormPullback_coprod_globalUnitInclusion (w : GeometricWeight K p R)
-    (t : WeightSpace p R) (η : (𝓞 K)ˣ) :
-    inverseNormPullback K p (w.coprod t) (PadicIntegralAlgebra.globalUnitInclusion K p η) =
-      w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 *
-        (t (Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p])
-          (TauCeti.Algebra.normUnits ℤ η)))⁻¹ := by
-  rw [inverseNormPullback_coprod_apply, PadicIntegralAlgebra.normUnits_globalUnitInclusion]
-
 /-- On a global unit of norm `1`, the central factor cancels and the pullback of `(w, t)`
 evaluates to `w(1 ⊗ η) ^ 2`. -/
 theorem inverseNormPullback_coprod_globalUnitInclusion_of_norm_eq_one
@@ -201,10 +183,8 @@ theorem inverseNormPullback_coprod_globalUnitInclusion_of_norm_eq_one
     (hη : Algebra.norm ℤ (η : 𝓞 K) = 1) :
     inverseNormPullback K p (w.coprod t) (PadicIntegralAlgebra.globalUnitInclusion K p η) =
       w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 := by
-  have hnorm : TauCeti.Algebra.normUnits ℤ η = 1 :=
-    (TauCeti.Algebra.normUnits_eq_iff ℤ).mpr (by simpa using hη)
-  rw [inverseNormPullback_coprod_globalUnitInclusion, hnorm]
-  simp
+  have hnorm : TauCeti.Algebra.normUnits ℤ η = 1 := Units.ext (by simpa using hη)
+  simp [inverseNormPullback_coprod, hnorm]
 
 /-- On a totally positive global unit, the integer norm is `1`, so the central factor cancels and
 the pullback of `(w, t)` evaluates to `w(1 ⊗ η) ^ 2`. -/
@@ -212,14 +192,9 @@ theorem inverseNormPullback_coprod_globalUnitInclusion_of_isTotallyPositive
     (w : GeometricWeight K p R) (t : WeightSpace p R) {η : (𝓞 K)ˣ}
     (hη : NumberField.IsTotallyPositive ((η : 𝓞 K) : K)) :
     inverseNormPullback K p (w.coprod t) (PadicIntegralAlgebra.globalUnitInclusion K p η) =
-      w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 := by
-  refine inverseNormPullback_coprod_globalUnitInclusion_of_norm_eq_one K p w t ?_
-  have hpos : 0 < Algebra.norm ℤ (η : 𝓞 K) := by
-    rw [← Int.cast_pos (R := ℚ), Algebra.coe_norm_int]
-    exact NumberField.norm_pos_of_isTotallyPositive
-      (η.isUnit.map (algebraMap (𝓞 K) K : 𝓞 K →* K)).ne_zero hη
-  rw [← abs_of_pos hpos]
-  exact Int.isUnit_iff_abs_eq.mp (η.isUnit.map (Algebra.norm ℤ))
+      w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 :=
+  inverseNormPullback_coprod_globalUnitInclusion_of_norm_eq_one K p w t
+    (TauCeti.NumberField.Units.norm_eq_one_of_isTotallyPositive hη)
 
 /-- On a global unit of norm `-1`, the pullback of `(w, t)` picks up the central sign factor
 `t(-1)⁻¹`. -/
@@ -228,10 +203,8 @@ theorem inverseNormPullback_coprod_globalUnitInclusion_of_norm_eq_neg_one
     (hη : Algebra.norm ℤ (η : 𝓞 K) = -1) :
     inverseNormPullback K p (w.coprod t) (PadicIntegralAlgebra.globalUnitInclusion K p η) =
       w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 * (t (-1))⁻¹ := by
-  have hnorm : TauCeti.Algebra.normUnits ℤ η = -1 :=
-    (TauCeti.Algebra.normUnits_eq_iff ℤ).mpr (by simpa using hη)
-  rw [inverseNormPullback_coprod_globalUnitInclusion, hnorm]
-  simp
+  have hnorm : TauCeti.Algebra.normUnits ℤ η = -1 := Units.ext (by simpa using hη)
+  simp [inverseNormPullback_coprod, hnorm]
 
 end CommMonoid
 
@@ -259,19 +232,30 @@ theorem coe_embeddingChar_apply (σ : K →+* E) (x : (PadicIntegralAlgebra K p)
         (x : PadicIntegralAlgebra K p) :=
   ContinuousMonoidHom.coe_unitsMap_apply _ x
 
-variable {K p E} in
-theorem coe_embeddingChar_globalUnitInclusion (σ : K →+* E) (u : (𝓞 K)ˣ) :
-    (embeddingChar K p E σ (PadicIntegralAlgebra.globalUnitInclusion K p u) : E) =
-      σ ((u : 𝓞 K) : K) := by
-  simp [coe_embeddingChar_apply]
-
 end EmbeddingChar
 
 section Splitting
 
 variable (K : Type*) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] (E : Type*) [Field E]
-  [CharZero E] [TopologicalSpace E] [IsTopologicalRing E] [Algebra ℤ_[p] E]
+  [CharZero E] [TopologicalSpace E] [ContinuousAdd E] [Algebra ℤ_[p] E]
   [ContinuousSMul ℤ_[p] E]
+
+/-- Over a splitting field `E` of characteristic zero, the image in `Eˣ` of `N_p(x)` equals
+the product of the embedding characters `embeddingChar σ x`. -/
+theorem unitsMap_algebraMap_normUnits_eq_prod_embeddingChar
+    (hE : Module.finrank ℚ K ≤ Fintype.card (K →+* E))
+    (x : (PadicIntegralAlgebra K p)ˣ) :
+    Units.map (algebraMap ℤ_[p] E : ℤ_[p] →* E) (TauCeti.Algebra.normUnits ℤ_[p] x) =
+      ∏ σ : K →+* E, embeddingChar K p E σ x := by
+  refine Units.ext ?_
+  push_cast
+  simpa [TauCeti.Algebra.coe_normUnits] using
+    PadicIntegralAlgebra.algebraMap_norm_eq_prod_embeddings K p hE
+      (x : PadicIntegralAlgebra K p)
+
+variable [ContinuousMul E]
+
+open scoped TauCeti.ContinuousMonoidHom.Pointwise
 
 /-- The algebraic geometric weight `∏_σ embeddingChar σ ^ k σ` attached to integer exponents
 `k : (K →+* E) → ℤ`. -/
@@ -300,19 +284,6 @@ theorem algebraicGeometricWeight_neg (k : (K →+* E) → ℤ) :
     algebraicGeometricWeight K p E (-k) = (algebraicGeometricWeight K p E k)⁻¹ := by
   ext x
   simp [zpow_neg, Finset.prod_inv_distrib]
-
-/-- Over a splitting field `E` of characteristic zero, the image in `Eˣ` of `N_p(x)` equals
-the product of the embedding characters `embeddingChar σ x`. -/
-theorem unitsMap_algebraMap_normUnits_eq_prod_embeddingChar
-    (hE : Module.finrank ℚ K ≤ Fintype.card (K →+* E))
-    (x : (PadicIntegralAlgebra K p)ˣ) :
-    Units.map (algebraMap ℤ_[p] E : ℤ_[p] →* E) (TauCeti.Algebra.normUnits ℤ_[p] x) =
-      ∏ σ : K →+* E, embeddingChar K p E σ x := by
-  refine Units.ext ?_
-  push_cast
-  simpa [TauCeti.Algebra.coe_normUnits] using
-    PadicIntegralAlgebra.algebraMap_norm_eq_prod_embeddings K p hE
-      (x : PadicIntegralAlgebra K p)
 
 /-- Over a splitting field `E` of characteristic zero, pulling back the algebraic central
 character `y ↦ y ^ v` along `N_p` gives the algebraic geometric weight with constant exponent

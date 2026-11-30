@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
+import Mathlib.Algebra.Group.FunLike
 import Mathlib.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Compactness.Compact
 
@@ -263,22 +264,28 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
     (f⁻¹).ker = f.ker :=
   MonoidHom.ker_inv f.toMonoidHom
 
-/-- Evaluation at a point `a : A` as a monoid homomorphism `(A →ₜ* E) →* E`. -/
-@[to_additive /-- Evaluation at a point `a : A` as an additive monoid homomorphism
-`(A →ₜ+ E) →+ E`. -/]
-def _root_.ContinuousMonoidHom.evalMonoidHom {A E : Type*} [Monoid A] [TopologicalSpace A]
-    [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A) : (A →ₜ* E) →* E where
-  toFun g := g a
-  map_one' := by simp [ContinuousMonoidHom.one_toFun]
-  map_mul' g h := ContinuousMonoidHom.mul_apply g h a
+namespace Pointwise
 
-/-- Evaluation at a point `a : A` sends `f` to `f a`. -/
-@[to_additive (attr := simp) /-- Evaluation at a point `a : A` sends `f` to `f a`. -/]
-theorem _root_.ContinuousMonoidHom.evalMonoidHom_apply {A E : Type*} [Monoid A]
-    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E]
-    (a : A) (f : A →ₜ* E) :
-    ContinuousMonoidHom.evalMonoidHom a f = f a :=
-  (rfl)
+/-- The trivial continuous homomorphism evaluates pointwise to `1`. -/
+@[to_additive /-- The trivial continuous additive homomorphism evaluates pointwise to `0`. -/]
+scoped instance _root_.ContinuousMonoidHom.instIsOneApply {A B : Type*} [Monoid A] [Monoid B]
+    [TopologicalSpace A] [TopologicalSpace B] : IsOneApply (A →ₜ* B) where
+  one_apply _ := rfl
+
+/-- Multiplication of continuous homomorphisms into a commutative topological monoid is computed
+pointwise. -/
+@[to_additive /-- Addition of continuous additive homomorphisms into a commutative topological
+additive monoid is computed pointwise. -/]
+scoped instance _root_.ContinuousMonoidHom.instIsMulApply {A E : Type*} [Monoid A]
+    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] :
+    IsMulApply (A →ₜ* E) where
+  mul_apply _ _ _ := rfl
+
+end Pointwise
+
+section
+
+open scoped _root_.TauCeti.ContinuousMonoidHom.Pointwise
 
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/
@@ -286,17 +293,9 @@ pointwise. -/
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow (ContinuousMonoidHom.evalMonoidHom a) f n
+  map_zpow ((Pi.evalMonoidHom (fun _ : A ↦ E) a).comp (FunLike.coeMonoidHom (A →ₜ* E) A E)) f n
 
-/-- Finite products of continuous homomorphisms into a commutative topological monoid are computed
-pointwise. -/
-@[to_additive (attr := simp) /-- Finite sums of continuous additive homomorphisms into a
-commutative additive topological monoid are computed pointwise. -/]
-theorem _root_.ContinuousMonoidHom.finset_prod_apply {ι A E : Type*} [Monoid A]
-    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E]
-    (s : Finset ι) (f : ι → A →ₜ* E) (a : A) :
-    (∏ i ∈ s, f i) a = ∏ i ∈ s, f i a :=
-  map_prod (ContinuousMonoidHom.evalMonoidHom a) f s
+end
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.Order.Filter.TendstoCofinite
+public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.NumberTheory.NumberField.Norm
@@ -43,6 +44,8 @@ to see that a non-torsion unit of a field of prime degree generates the field.
   unit's real embedding equal its absolute value at a real place.
 * `TauCeti.NumberField.Units.normUnits_ringOfIntegers_eq_one_of_mem_principalUnitGroup`: global
   units congruent to `1` modulo `N > 2` have unit norm `1`.
+* `TauCeti.NumberField.Units.norm_eq_one_of_isTotallyPositive`: a totally positive unit of `𝓞 K`
+  has integer norm `1`.
 -/
 
 public section
@@ -113,13 +116,24 @@ over `ℤ`. -/
 theorem normUnits_ringOfIntegers_eq_one_of_mem_principalUnitGroup {N : ℕ} (hN : 2 < N)
     {η : (𝓞 K)ˣ} (hη : η ∈ (Ideal.span {(N : 𝓞 K)}).principalUnitGroup) :
     TauCeti.Algebra.normUnits ℤ η = 1 :=
-  (TauCeti.Algebra.normUnits_eq_iff ℤ).mpr <| by
+  Units.ext <| by
     simpa using Algebra.norm_eq_one_of_isUnit_of_sub_one_mem_span_natCast hN η.isUnit
       (Ideal.mem_principalUnitGroup.mp hη)
 
 end Congruence
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- A totally positive unit of the ring of integers of a number field has integer norm `1`. -/
+theorem norm_eq_one_of_isTotallyPositive {η : (𝓞 K)ˣ}
+    (hη : _root_.NumberField.IsTotallyPositive ((η : 𝓞 K) : K)) :
+    Algebra.norm ℤ (η : 𝓞 K) = 1 := by
+  have hpos : 0 < Algebra.norm ℤ (η : 𝓞 K) := by
+    rw [← Int.cast_pos (R := ℚ), Algebra.coe_norm_int]
+    exact _root_.NumberField.norm_pos_of_isTotallyPositive
+      (η.isUnit.map (algebraMap (𝓞 K) K : 𝓞 K →* K)).ne_zero hη
+  rw [← abs_of_pos hpos]
+  exact Int.isUnit_iff_abs_eq.mp (η.isUnit.map (Algebra.norm ℤ))
 
 /-- The coercion from units of the ring of integers to the number field has finite fibers. -/
 instance : Filter.TendstoCofinite (fun u : (𝓞 K)ˣ ↦ (u : K)) :=

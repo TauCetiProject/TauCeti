@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Continuous homomorphisms out of a product
@@ -64,34 +65,34 @@ variable {A B E F : Type*} [Monoid A] [Monoid B] [TopologicalSpace A] [Topologic
 /-- Restricting `f.coprod g` to the first factor recovers `f`. -/
 @[to_additive (attr := simp) /-- Restricting `f.coprod g` to the first factor recovers `f`. -/]
 theorem coprod_comp_inl (f : A →ₜ* E) (g : B →ₜ* E) : (f.coprod g).comp (inl A B) = f :=
-  ext fun x ↦ by simp
+  toMonoidHom_injective ((f : A →* E).coprod_comp_inl (g : B →* E))
 
 /-- Restricting `f.coprod g` to the second factor recovers `g`. -/
 @[to_additive (attr := simp) /-- Restricting `f.coprod g` to the second factor recovers `g`. -/]
 theorem coprod_comp_inr (f : A →ₜ* E) (g : B →ₜ* E) : (f.coprod g).comp (inr A B) = g :=
-  ext fun y ↦ by simp
+  toMonoidHom_injective ((f : A →* E).coprod_comp_inr (g : B →* E))
 
 /-- A continuous homomorphism out of a product `A × B` is recovered from its restrictions to the
 two factors. -/
 @[to_additive (attr := simp) /-- A continuous additive homomorphism out of a product `A × B` is
 recovered from its restrictions to the two factors. -/]
 theorem coprod_unique (h : (A × B) →ₜ* E) : (h.comp (inl A B)).coprod (h.comp (inr A B)) = h :=
-  ext fun x ↦ by simp [← map_mul]
+  toMonoidHom_injective (MonoidHom.coprod_unique (h : (A × B) →* E))
 
 /-- The coproduct of the two canonical inclusions is the identity on `A × B`. -/
 @[to_additive (attr := simp) /-- The coproduct of the two canonical inclusions is the identity on
 `A × B`. -/]
 theorem coprod_inl_inr {C D : Type*} [CommMonoid C] [CommMonoid D] [TopologicalSpace C]
     [TopologicalSpace D] [ContinuousMul C] [ContinuousMul D] :
-    (inl C D).coprod (inr C D) = id (C × D) := by
-  ext x <;> simp
+    (inl C D).coprod (inr C D) = ContinuousMonoidHom.id (C × D) :=
+  toMonoidHom_injective MonoidHom.coprod_inl_inr
 
 /-- Postcomposing a coproduct with a continuous homomorphism distributes over the factors. -/
 @[to_additive /-- Postcomposing an additive coproduct with a continuous additive homomorphism
 distributes over the factors. -/]
 theorem comp_coprod (k : E →ₜ* F) (f : A →ₜ* E) (g : B →ₜ* E) :
     k.comp (f.coprod g) = (k.comp f).coprod (k.comp g) :=
-  ext fun x ↦ by simp
+  toMonoidHom_injective (MonoidHom.comp_coprod (k : E →* F) (f : A →* E) (g : B →* E))
 
 /-- **Universal property of the product for continuous homomorphisms.** A continuous homomorphism
 out of `A × B` into a commutative topological monoid `E` is equivalent to a pair of continuous
@@ -104,7 +105,10 @@ def coprodEquiv : (A →ₜ* E) × (B →ₜ* E) ≃* ((A × B) →ₜ* E) where
   invFun h := (h.comp (inl A B), h.comp (inr A B))
   left_inv fg := Prod.ext (coprod_comp_inl fg.1 fg.2) (coprod_comp_inr fg.1 fg.2)
   right_inv h := coprod_unique h
-  map_mul' fg₁ fg₂ := ext fun x ↦ by simp [mul_mul_mul_comm]
+  map_mul' fg₁ fg₂ := toMonoidHom_injective <| by
+    simpa [MonoidHom.ext_iff] using
+      map_mul MonoidHom.coprodEquiv ((fg₁.1 : A →* E), (fg₁.2 : B →* E))
+        ((fg₂.1 : A →* E), (fg₂.2 : B →* E))
 
 @[to_additive (attr := simp)]
 theorem coprodEquiv_apply (fg : (A →ₜ* E) × (B →ₜ* E)) :
