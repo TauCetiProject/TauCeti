@@ -14,8 +14,8 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 # Uniform convergence of maps periodic in the second variable
 
 A family of functions of period `c > 0` that converges uniformly on one period `[0, c]` to a
-function of period `c` converges uniformly on the whole line
-(`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
+function of period `c` converges uniformly on the whole line, or more generally on any Archimedean
+linearly ordered additive group (`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
 
 In particular, let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops
 `t ↦ u (s, t)` converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c`
@@ -34,9 +34,11 @@ open scoped Topology Uniformity
 namespace Function
 
 /-- A family of functions of period `c > 0` converging uniformly on one period `[0, c]` to a
-function of period `c` converges uniformly on the whole line. -/
-theorem Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc {ι α : Type*} [UniformSpace α]
-    {l : Filter ι} {f : ι → ℝ → α} {g : ℝ → α} {c : ℝ} (hf : ∀ i, Periodic (f i) c)
+function of period `c` converges uniformly on the whole domain, which may be any Archimedean
+linearly ordered additive group. -/
+theorem Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc {ι α β : Type*} [UniformSpace α]
+    [AddCommGroup β] [LinearOrder β] [IsOrderedAddMonoid β] [Archimedean β]
+    {l : Filter ι} {f : ι → β → α} {g : β → α} {c : β} (hf : ∀ i, Periodic (f i) c)
     (hg : Periodic g c) (hc : 0 < c) (h : TendstoUniformlyOn f g l (Icc 0 c)) :
     TendstoUniformly f g l := fun U hU ↦ by
   filter_upwards [h U hU] with i hi x
