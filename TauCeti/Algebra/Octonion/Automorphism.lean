@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import TauCeti.Algebra.Algebra.AutomorphismGroup
 public import TauCeti.Algebra.Octonion.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
@@ -16,9 +16,9 @@ import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
 An **automorphism** of the split octonions `𝕆 = TauCeti.Octonion R` over a commutative ring `R` is
 an `R`-linear equivalence of `𝕆` that fixes `1` and preserves the (nonassociative) product. These
-form a subgroup `TauCeti.Octonion.automorphismGroup R` of the linear automorphisms of `𝕆`; over a
-field of characteristic zero it is the group of rational points of the split group of type `G₂`
-(Springer--Veldkamp, Chapter 2).
+form the subgroup `TauCeti.automorphismGroup R (Octonion R)` of the linear automorphisms of `𝕆`
+(`TauCeti/Algebra/Algebra/AutomorphismGroup.lean`); over a field of characteristic zero it is the
+group of rational points of the split group of type `G₂` (Springer--Veldkamp, Chapter 2).
 The definition makes sense over every commutative ring, nonreduced ones included, as the functor
 of points of that group requires, and nothing here assumes `R` is a field or reduced. The
 comparison of this group with the Chevalley group of type `G₂` is not made here.
@@ -33,10 +33,11 @@ hypothesis. So automorphisms preserve the trace and then the norm, commute with 
 map the imaginary octonions onto themselves.
 
 Automorphisms are determined by their values on any set generating `𝕆` as a (nonunital,
-nonassociative) algebra. The imaginary octonions are such a set: the diagonal idempotents
-`⟨1, 0, 0, 0⟩` and `⟨0, 1, 0, 0⟩` are products of two imaginary vector matrices. Hence restriction
-to the imaginary octonions is an injective homomorphism from the automorphism group to the linear
-automorphisms of the `7`-dimensional module `TauCeti.Octonion.imaginary R`.
+nonassociative) algebra (`TauCeti.eq_of_adjoin_eq_top_of_eqOn`). The imaginary octonions are such
+a set: the diagonal idempotents `⟨1, 0, 0, 0⟩` and `⟨0, 1, 0, 0⟩` are products of two imaginary
+vector matrices. Hence restriction to the imaginary octonions is an injective homomorphism from the
+automorphism group to the linear automorphisms of the `7`-dimensional module
+`TauCeti.Octonion.imaginary R`.
 
 Finally, `SL₃(R)` acts on Zorn vector matrices by `⟨a, b, v, w⟩ ↦ ⟨a, b, A v, (Aᵀ)⁻¹ w⟩`; by the
 Cauchy--Binet identity for the cross product (`Matrix.mulVec_cross_mulVec`) this action preserves
@@ -45,23 +46,17 @@ The corresponding action of `𝔰𝔩₃` by derivations is `TauCeti.Octonion.sl
 
 ## Main definitions
 
-* `TauCeti.Octonion.automorphismGroup R`: the `R`-linear equivalences of `𝕆` that fix `1` and
-  preserve multiplication.
 * `TauCeti.Octonion.restrictImaginary`: restriction of automorphisms to the imaginary octonions.
 * `TauCeti.Octonion.specialLinearAut`: the long-root homomorphism `SL₃(R) → Aut(𝕆)`.
 
 ## Main results
 
-* `TauCeti.Octonion.mem_automorphismGroup_iff_map_mul`: a linear equivalence preserving the product
-  automatically fixes `1`.
 * `TauCeti.Octonion.trace_map_of_mem_automorphismGroup` and
   `TauCeti.Octonion.norm_map_of_mem_automorphismGroup`: automorphisms preserve the trace and the
   norm.
 * `TauCeti.Octonion.map_conj_of_mem_automorphismGroup`: automorphisms commute with conjugation.
 * `TauCeti.Octonion.map_imaginary_of_mem_automorphismGroup`: automorphisms map the imaginary
   octonions onto themselves.
-* `TauCeti.Octonion.eq_of_eqOn_of_adjoin_eq_top`: two automorphisms agreeing on a generating set
-  are equal.
 * `TauCeti.Octonion.adjoin_imaginary_eq_top`: the imaginary octonions generate `𝕆`.
 * `TauCeti.Octonion.restrictImaginary_injective` and `TauCeti.Octonion.specialLinearAut_injective`.
 
@@ -84,52 +79,14 @@ open Matrix
 
 variable {R : Type*} [CommRing R]
 
-/-! ### The automorphism group -/
-
-variable (R) in
-/-- **The automorphism group of the split octonions**: the `R`-linear equivalences `g` of `𝕆` with
-`g 1 = 1` and `g (x * y) = g x * g y` for all `x`, `y`. -/
-def automorphismGroup : Subgroup (Octonion R ≃ₗ[R] Octonion R) where
-  carrier := {g | g 1 = 1 ∧ ∀ x y, g (x * y) = g x * g y}
-  one_mem' := ⟨rfl, fun _ _ => rfl⟩
-  mul_mem' {g h} hg hh := by
-    refine ⟨?_, fun x y => ?_⟩
-    · simp [hh.1, hg.1]
-    · simp [hh.2, hg.2]
-  inv_mem' {g} hg := by
-    refine ⟨?_, fun x y => ?_⟩
-    · rw [LinearEquiv.coe_inv, LinearEquiv.symm_apply_eq, hg.1]
-    · rw [LinearEquiv.coe_inv, LinearEquiv.symm_apply_eq, hg.2, LinearEquiv.apply_symm_apply,
-        LinearEquiv.apply_symm_apply]
-
-theorem mem_automorphismGroup_iff {g : Octonion R ≃ₗ[R] Octonion R} :
-    g ∈ automorphismGroup R ↔ g 1 = 1 ∧ ∀ x y, g (x * y) = g x * g y :=
-  Iff.rfl
-
-variable {g h : Octonion R ≃ₗ[R] Octonion R}
-
-theorem map_one_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) : g 1 = 1 :=
-  hg.1
-
-theorem map_mul_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) (x y : Octonion R) :
-    g (x * y) = g x * g y :=
-  hg.2 x y
-
-/-- A linear equivalence of `𝕆` preserving multiplication is an automorphism: it automatically
-fixes `1`. -/
-theorem mem_automorphismGroup_iff_map_mul :
-    g ∈ automorphismGroup R ↔ ∀ x y, g (x * y) = g x * g y := by
-  refine ⟨fun hg => hg.2, fun hmul => ⟨?_, hmul⟩⟩
-  -- `g` is surjective, so `g 1` is a left identity and `g 1 = g 1 * 1 = 1`.
-  have := hmul 1 (g.symm 1)
-  rwa [one_mul, LinearEquiv.apply_symm_apply, mul_one, eq_comm] at this
+variable {g : Octonion R ≃ₗ[R] Octonion R}
 
 /-! ### Trace, norm and conjugation -/
 
 /-- The rank-two equation transported by an automorphism: for `y = g x`,
 `(trace y - trace x) • y = (norm y - norm x) • 1`. -/
-private theorem trace_smul_map_eq_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R)
-    (x : Octonion R) :
+private theorem trace_smul_map_eq_of_mem_automorphismGroup
+    (hg : g ∈ automorphismGroup R (Octonion R)) (x : Octonion R) :
     (trace (g x) - trace x) • g x = (norm (g x) - norm x) • 1 := by
   have hx := congrArg g (mul_self x)
   rw [map_mul_of_mem_automorphismGroup hg, mul_self, map_sub, _root_.map_smul, _root_.map_smul,
@@ -137,8 +94,10 @@ private theorem trace_smul_map_eq_of_mem_automorphismGroup (hg : g ∈ automorph
   rw [sub_smul, sub_smul]
   linear_combination (norm := module) hx
 
-/-- **Automorphisms of `𝕆` preserve the trace.** -/
-theorem trace_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) (x : Octonion R) :
+/-- **Automorphisms of `𝕆` preserve the trace.** Not a `simp` lemma, because
+`TauCeti.Octonion.trace_apply` already takes its left-hand side apart. -/
+theorem trace_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R))
+    (x : Octonion R) :
     trace (g x) = trace x := by
   have key := LinearMap.congr_fun (eq_zero_of_forall_smul_self_eq_smul_one
     (f := trace - trace ∘ₗ g.symm.toLinearMap) (c := fun y => norm y - norm (g.symm y)) fun y => by
@@ -146,52 +105,38 @@ theorem trace_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) (x :
   simpa [sub_eq_zero] using key
 
 /-- **Automorphisms of `𝕆` preserve the norm.** -/
-theorem norm_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) (x : Octonion R) :
+@[simp]
+theorem norm_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R))
+    (x : Octonion R) :
     norm (g x) = norm x := by
   have h := congrArg Octonion.a (trace_smul_map_eq_of_mem_automorphismGroup hg x)
   simp [trace_map_of_mem_automorphismGroup hg] at h
   linear_combination -h
 
 /-- **Automorphisms of `𝕆` commute with conjugation**, since `conj x = trace x • 1 - x`. -/
-theorem map_conj_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) (x : Octonion R) :
+@[simp]
+theorem map_conj_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R))
+    (x : Octonion R) :
     g (conj x) = conj (g x) := by
   rw [conj_eq_trace_smul_one_sub, conj_eq_trace_smul_one_sub, map_sub, _root_.map_smul,
     map_one_of_mem_automorphismGroup hg, trace_map_of_mem_automorphismGroup hg]
 
 /-- An automorphism of `𝕆` maps an octonion into the imaginary octonions exactly when the octonion
-is imaginary. -/
-theorem map_mem_imaginary_iff_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R)
-    {x : Octonion R} : g x ∈ imaginary R ↔ x ∈ imaginary R := by
+is imaginary. Not a `simp` lemma, because `TauCeti.Octonion.mem_imaginary` already takes its
+left-hand side apart. -/
+theorem map_mem_imaginary_iff_of_mem_automorphismGroup
+    (hg : g ∈ automorphismGroup R (Octonion R)) {x : Octonion R} :
+    g x ∈ imaginary R ↔ x ∈ imaginary R := by
   rw [mem_imaginary, mem_imaginary, trace_map_of_mem_automorphismGroup hg]
 
 /-- **Automorphisms of `𝕆` map the imaginary octonions onto themselves.** -/
-theorem map_imaginary_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R) :
+theorem map_imaginary_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R)) :
     (imaginary R).map (g : Octonion R →ₗ[R] Octonion R) = imaginary R := by
   ext y
   rw [Submodule.mem_map_equiv, ← map_mem_imaginary_iff_of_mem_automorphismGroup hg,
     LinearEquiv.apply_symm_apply]
 
 /-! ### Generating sets and the imaginary octonions -/
-
-/-- An automorphism of `𝕆`, as a homomorphism of nonunital algebras. -/
-private def toNonUnitalAlgHom (hg : g ∈ automorphismGroup R) : Octonion R →ₙₐ[R] Octonion R where
-  toFun := g
-  map_smul' := g.map_smul
-  map_zero' := g.map_zero
-  map_add' := g.map_add
-  map_mul' := map_mul_of_mem_automorphismGroup hg
-
-/-- **Two automorphisms of `𝕆` agreeing on a generating set are equal**: if `s` generates `𝕆` as
-a nonunital algebra, in particular if `s` spans `𝕆`, then an automorphism is determined by its
-values on `s`. -/
-theorem eq_of_eqOn_of_adjoin_eq_top (hg : g ∈ automorphismGroup R) (hh : h ∈ automorphismGroup R)
-    {s : Set (Octonion R)} (hs : NonUnitalAlgebra.adjoin R s = ⊤) (hgh : Set.EqOn g h s) :
-    g = h := by
-  have hle : NonUnitalAlgebra.adjoin R s ≤
-      NonUnitalAlgHom.equalizer (toNonUnitalAlgHom hg) (toNonUnitalAlgHom hh) :=
-    NonUnitalAlgebra.adjoin_le hgh
-  rw [hs] at hle
-  exact LinearEquiv.ext fun x => hle (Set.mem_univ x)
 
 /-- **The imaginary octonions generate `𝕆`** as a nonunital algebra, over every commutative ring.
 -/
@@ -218,13 +163,14 @@ theorem adjoin_imaginary_eq_top :
 module `TauCeti.Octonion.imaginary R` onto itself, and restricting gives a homomorphism of groups,
 injective by `TauCeti.Octonion.restrictImaginary_injective`. -/
 def restrictImaginary :
-    automorphismGroup R →* (imaginary R ≃ₗ[R] imaginary R) where
+    automorphismGroup R (Octonion R) →* (imaginary R ≃ₗ[R] imaginary R) where
   toFun g := LinearEquiv.ofSubmodules _ _ _ (map_imaginary_of_mem_automorphismGroup g.property)
   map_one' := LinearEquiv.ext fun _ => Subtype.ext rfl
   map_mul' _ _ := LinearEquiv.ext fun _ => Subtype.ext rfl
 
 @[simp]
-theorem coe_restrictImaginary_apply (g : automorphismGroup R) (x : imaginary R) :
+theorem coe_restrictImaginary_apply (g : automorphismGroup R (Octonion R))
+    (x : imaginary R) :
     (restrictImaginary g x : Octonion R) = (g : Octonion R ≃ₗ[R] Octonion R) x :=
   (rfl)
 
@@ -232,7 +178,7 @@ theorem coe_restrictImaginary_apply (g : automorphismGroup R) (x : imaginary R) 
 theorem restrictImaginary_injective :
     Function.Injective (restrictImaginary (R := R)) := by
   intro g h hgh
-  refine Subtype.ext (eq_of_eqOn_of_adjoin_eq_top g.property h.property adjoin_imaginary_eq_top
+  refine Subtype.ext (eq_of_adjoin_eq_top_of_eqOn g.property h.property adjoin_imaginary_eq_top
     fun x hx => ?_)
   simpa using congrArg Subtype.val (LinearEquiv.congr_fun hgh ⟨x, hx⟩)
 
@@ -258,7 +204,7 @@ private def specialLinearEquiv (A : SpecialLinearGroup (Fin 3) R) :
       simp [mulVec_mulVec, ← transpose_mul, mul_adjugate]
 
 private theorem specialLinearEquiv_mem_automorphismGroup (A : SpecialLinearGroup (Fin 3) R) :
-    specialLinearEquiv A ∈ automorphismGroup R := by
+    specialLinearEquiv A ∈ automorphismGroup R (Octonion R) := by
   set M : Matrix (Fin 3) (Fin 3) R := (A : Matrix (Fin 3) (Fin 3) R)
   -- The two matrices `M` and `(adj M)ᵀ` are adjoint for the dot product, since `adj M * M = 1`.
   have hdot (u w : Fin 3 → R) : M *ᵥ u ⬝ᵥ M.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
@@ -281,7 +227,7 @@ private theorem specialLinearEquiv_mem_automorphismGroup (A : SpecialLinearGroup
 `⟨a, b, v, w⟩ ↦ ⟨a, b, A v, (Aᵀ)⁻¹ w⟩`. This homomorphism is injective
 (`TauCeti.Octonion.specialLinearAut_injective`). The corresponding action of `𝔰𝔩₃` by derivations,
 by `M` and `-Mᵀ` on the two vector entries, is `TauCeti.Octonion.slDerivation`. -/
-def specialLinearAut : SpecialLinearGroup (Fin 3) R →* automorphismGroup R where
+def specialLinearAut : SpecialLinearGroup (Fin 3) R →* automorphismGroup R (Octonion R) where
   toFun A := ⟨specialLinearEquiv A, specialLinearEquiv_mem_automorphismGroup A⟩
   map_one' := by
     ext x <;> simp [specialLinearEquiv]
@@ -332,7 +278,7 @@ theorem specialLinearAut_injective :
 reverses products, and the imaginary vector matrices `u` and `v` with upper, respectively lower,
 entry the first basis vector do not commute, since `u * v = ⟨1, 0, 0, 0⟩` while
 `v * u = ⟨0, 1, 0, 0⟩`. -/
-example [Nontrivial R] (hg : g ∈ automorphismGroup R) :
+example [Nontrivial R] (hg : g ∈ automorphismGroup R (Octonion R)) :
     (g : Octonion R →ₗ[R] Octonion R) ≠ conj := by
   intro hconj
   set u : Octonion R := ⟨0, 0, Pi.single 0 1, 0⟩

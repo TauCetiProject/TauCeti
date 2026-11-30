@@ -961,9 +961,10 @@ theorem exists_eq_smul_one_of_forall_mul_mul_eq {c : Octonion R}
   · fin_cases j <;> simp [w₀, w₁, w₂]
 
 /-- **A linear functional `f` on `𝕆` with `f y • y` a multiple of `1` for every `y` vanishes**,
-over every commutative ring: the multiples `c y` are arbitrary. In the transported rank-two
-equation `(trace (g x) - trace x) • g x = (norm (g x) - norm x) • 1` of an automorphism `g`, it
-shows that `g` preserves the trace. -/
+over every commutative ring: the multiples `c y` are arbitrary. Applied to
+`trace (D y) • y = ⟨y, D y⟩ • 1` it shows that a derivation `D` has trace-zero values, and applied
+to the transported rank-two equation `(trace (g x) - trace x) • g x = (norm (g x) - norm x) • 1` of
+an automorphism `g`, that `g` preserves the trace. -/
 theorem eq_zero_of_forall_smul_self_eq_smul_one {f : Octonion R →ₗ[R] R} {c : Octonion R → R}
     (h : ∀ y, f y • y = c y • 1) : f = 0 := by
   -- The two diagonal entries of the relation at the idempotent `e = ⟨1, 0, 0, 0⟩` give `f e = 0`;
