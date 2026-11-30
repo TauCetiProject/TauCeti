@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
-public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+public import Mathlib.NumberTheory.LegendreSymbol.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
@@ -43,6 +44,11 @@ have absolute value one.
   quadratic character is quadratic.
 * `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_quadraticChar`: at a prime level, the quadratic
   characters are the principal one and the Legendre character.
+* `DirichletCharacter.isPrimitive_quadraticChar`: the Legendre character of odd prime level is
+  primitive, by the prime-level criterion in `TauCeti.NumberTheory.DirichletCharacter.Conductor`.
+* `DirichletCharacter.quadraticChar_apply_intCast` and `DirichletCharacter.even_quadraticChar_iff`:
+  integer evaluations are given by `legendreSym`, and at odd prime level the character is even
+  exactly when the prime is `1` modulo `4`.
 * `DirichletCharacter.conductor_changeLevel_quadraticChar`: for odd `p`, with values in a
   nontrivial ring of characteristic other than `2`, the Legendre character lifted to a nonzero
   multiple of `p` has conductor `p`.
@@ -129,6 +135,30 @@ theorem _root_.MulChar.IsQuadratic.primitiveCharacter {R : Type*} [CommRing R] {
 section Prime
 
 variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
+
+/-- The Legendre character modulo an odd prime `p` is primitive. See Bennett–Siksek, §6,
+proof of Proposition 6.1. -/
+theorem isPrimitive_quadraticChar (hp2 : p ≠ 2) : IsPrimitive (quadraticChar (ZMod p)) := by
+  have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+  exact isPrimitive_of_ne_one_of_prime (Fact.out : p.Prime) (quadraticChar_ne_one hchar)
+
+/-- On an integer `a`, the Legendre character modulo a prime `p` equals `legendreSym p a`. -/
+@[simp]
+theorem quadraticChar_apply_intCast (a : ℤ) :
+    quadraticChar (ZMod p) (a : ZMod p) = legendreSym p a := rfl
+
+/-- For an odd prime `p`, the Legendre character modulo `p` is even exactly when `p` is `1`
+modulo `4`, by the supplementary law `legendreSym.at_neg_one`. -/
+theorem even_quadraticChar_iff (hp2 : p ≠ 2) : Even (quadraticChar (ZMod p)) ↔ p % 4 = 1 := by
+  have hcast : ((-1 : ℤ) : ZMod p) = -1 := by simp only [Int.cast_neg, Int.cast_one]
+  have hp : p.Prime := Fact.out
+  have hmod : p % 4 = 1 ∨ p % 4 = 3 :=
+    Nat.odd_mod_four_iff.mp (hp.eq_two_or_odd.resolve_left hp2)
+  rw [Even, ← hcast, quadraticChar_apply_intCast, legendreSym.at_neg_one hp2]
+  rcases hmod with h | h
+  · simp only [ZMod.χ₄_nat_one_mod_four h, h]
+  · rw [ZMod.χ₄_nat_three_mod_four h, h]
+    decide
 
 /-- **The quadratic characters at a prime level.** A quadratic Dirichlet character modulo a prime
 `p` is either principal or the Legendre character `quadraticChar (ZMod p)`, with values pushed to
