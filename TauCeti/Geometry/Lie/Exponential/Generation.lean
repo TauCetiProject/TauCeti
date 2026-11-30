@@ -94,7 +94,7 @@ theorem closure_biUnion_range_lieExp_smul_eq_top [PreconnectedSpace G]
     exact lieExpProd_mem fun i ↦ Subgroup.subset_closure (mem_biUnion (hvA i) ⟨t i, rfl⟩)
   have hnhds : range (lieExpProd v) ∈ 𝓝 (1 : G) := by
     rw [← lieExpProd_zero v]
-    exact (isLocalDiffeomorphAt_lieExpProd_zero v).localInverse_eventuallyEq_right.mono
+    exact v.isLocalDiffeomorphAt_lieExpProd_zero.localInverse_eventuallyEq_right.mono
       fun y hy ↦ ⟨_, hy⟩
   have hU := Subgroup.closure_eq_top_of_mem_nhds_one (mem_of_superset hnhds hsub)
   rwa [Subgroup.closure_eq] at hU
