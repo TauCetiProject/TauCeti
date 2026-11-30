@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.SetTheory.Cardinal.NatCard
@@ -31,6 +32,8 @@ action.
   freely on the letters.
 * `Subgroup.card_centralizer_dvd`: the `Nat.card` of that centralizer divides the `Nat.card` of
   the letters.
+* `TauCeti.centralizer_range_toPermHom`, `Equiv.Perm.mem_centralizer_range_toPermHom_iff`: the
+  centralizer of the left multiplications of a group is the group of right multiplications.
 * `Equiv.Perm.center_eq_bot`: the permutations of at least three letters have trivial centre.
 
 The counting step is `MulAction.natCard_dvd_natCard_of_isCancelSMul`: every orbit of a free action
@@ -75,7 +78,36 @@ theorem card_centralizer_dvd
 
 end Subgroup
 
+namespace TauCeti
+
+/-- The centralizer of the left regular representation is the right regular representation. -/
+theorem centralizer_range_toPermHom {G : Type*} [Group G] :
+    Subgroup.centralizer (Set.range (MulAction.toPermHom G G)) =
+      (MulAction.toPermHom Gᵐᵒᵖ G).range := by
+  ext c
+  rw [Subgroup.mem_centralizer_iff]
+  constructor
+  · intro hc
+    refine ⟨MulOpposite.op (c 1), Equiv.ext fun x ↦ ?_⟩
+    simpa using congr($(hc _ ⟨x, rfl⟩) 1)
+  · rintro ⟨g, rfl⟩ _ ⟨x, rfl⟩
+    exact Equiv.ext fun y ↦ by simp [mul_assoc]
+
+end TauCeti
+
 namespace Equiv.Perm
+
+/-- The permutations commuting with every left multiplication are the right multiplications
+by inverses. -/
+theorem mem_centralizer_range_toPermHom_iff {G : Type*} [Group G] (c : Perm G) :
+    c ∈ Subgroup.centralizer (Set.range (MulAction.toPermHom G G)) ↔
+      ∃ g : G, c = Equiv.mulRight g⁻¹ := by
+  rw [TauCeti.centralizer_range_toPermHom]
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨g.unop⁻¹, Equiv.ext fun x ↦ by simp⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨MulOpposite.op g⁻¹, Equiv.ext fun x ↦ by simp⟩
 
 /-- **The permutations of at least three letters have trivial centre.** A permutation `g` moving
 a letter `a` does not commute with the transposition of `g a` and a third letter. -/

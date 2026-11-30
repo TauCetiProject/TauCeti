@@ -43,6 +43,8 @@ assumed.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
+* `TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul`: a transitive subgroup of
+  a subgroup acting freely and faithfully is that whole subgroup.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
 * `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
   `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
@@ -147,6 +149,21 @@ element fixing a point is the identity. -/
 theorem eq_one_of_natCard_eq_of_smul_eq_self [Finite X] (h : Nat.card G = Nat.card X) {g : G}
     {x : X} (hgx : g • x = x) : g = 1 :=
   Subgroup.mem_bot.mp (stabilizer_eq_bot_of_natCard_eq h x ▸ mem_stabilizer_iff.mpr hgx)
+
+/-- A transitive subgroup of a subgroup acting freely and faithfully is that whole subgroup. On the
+empty type every subgroup is transitive and free, and only the trivial subgroup is faithful. -/
+theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
+    {G X : Type*} [Group G] [MulAction G X] {K L : Subgroup G} (hKL : K ≤ L)
+    [IsPretransitive K X] [IsCancelSMul L X] [FaithfulSMul L X] : K = L := by
+  refine le_antisymm hKL fun g hg ↦ ?_
+  obtain hX | ⟨⟨a⟩⟩ := isEmpty_or_nonempty X
+  · obtain rfl : g = 1 :=
+      Subtype.mk_eq_mk.mp (eq_of_smul_eq_smul (m₁ := (⟨g, hg⟩ : L)) (m₂ := 1) hX.elim)
+    exact K.one_mem
+  · obtain ⟨k, hk⟩ := exists_smul_eq K a (g • a)
+    obtain rfl : (k : G) = g :=
+      Subtype.mk_eq_mk.mp (IsCancelSMul.right_cancel (⟨k, hKL k.property⟩ : L) ⟨g, hg⟩ a hk)
+    exact k.property
 
 end TauCeti
 
