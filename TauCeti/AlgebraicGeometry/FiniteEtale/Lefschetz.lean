@@ -54,8 +54,9 @@ For a Noetherian local ring `A` complete along a nonzerodivisor `f`, the theorem
 `TauCeti.IsLocalRing.extends_of_extends_quotient_of_isAdicComplete` also proves extension from
 `A ⧸ (f)` when the quotient has depth at least two. It lifts an extension over the hypersurface
 by henselianity, then lifts the comparison morphism using algebraic Hartogs and
-`TauCeti.Algebra.existsUnique_lift_of_isAdicComplete_span_singleton`. Restriction to the
-punctured hypersurface reflects isomorphisms, so the comparison is an isomorphism.
+`RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift_of_isAdicComplete_span_singleton`.
+Restriction to the punctured hypersurface reflects isomorphisms, so the comparison is an
+isomorphism.
 
 ## Main results
 
@@ -64,8 +65,9 @@ punctured hypersurface reflects isomorphisms, so the comparison is an isomorphis
   cover of `U` extends to `Spec A` if and only if its restriction to the punctured spectrum of
   `A ⧸ I` extends to `Spec (A ⧸ I)`.
 * `TauCeti.IsLocalRing.restrictPuncturedQuotient_map_surjective_of_isAdicComplete`: over a
-  Noetherian local ring, a specified morphism from the restriction of an extending cover lifts
-  from a punctured hypersurface.
+  Noetherian local ring complete along a regular element `f`, with `A ⧸ (f)` of depth at least
+  two, a specified morphism from the restriction of an extending cover lifts from the punctured
+  hypersurface.
 * `TauCeti.IsLocalRing.extends_of_extends_quotient_of_isAdicComplete`: over a Noetherian local
   ring complete along a regular element, a cover extends if its restriction to the hypersurface
   extends and the quotient has depth at least two.
@@ -136,6 +138,19 @@ section CompleteHypersurface
 variable {A B C : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
   [CommRing B] [Algebra A B] [CommRing C] [Algebra A C]
 
+omit [IsNoetherianRing A] in
+private lemma radical_map_maximalIdeal_quotient (I : Ideal A) [IsLocalRing (A ⧸ I)] :
+    ((maximalIdeal A).map (algebraMap A (A ⧸ I))).radical = maximalIdeal (A ⧸ I) := by
+  apply radical_map_maximalIdeal_of_surjective
+  rw [Ideal.Quotient.algebraMap_eq]
+  exact Ideal.Quotient.mk_surjective
+
+private lemma two_le_depth_of_quotient {f : A} [IsLocalRing (A ⧸ Ideal.span {f})]
+    (hreg : IsSMulRegular A f)
+    (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ Ideal.span {f}) (A ⧸ Ideal.span {f}))) :
+    2 ≤ depth (ModuleCat.of A A) :=
+  hdepth₀.trans (le_self_add.trans_eq (depth_quotient_span_singleton_add_one_eq_depth hreg))
+
 private lemma overPullback_map_surjective_puncturedHypersurface
     [Module.Finite A B] [Module.Flat A B]
     {f : A} [IsAdicComplete (Ideal.span {f}) A] [IsLocalRing (A ⧸ Ideal.span {f})]
@@ -187,8 +202,7 @@ private lemma overPullback_map_surjective_puncturedHypersurface
       (basicOpen_le_preimage_puncturedSpectrum A (hmem₀ hb₀))
   have : IsAdicComplete I B := IsAdicComplete.of_finite I B
   exact I.overPullback_map_surjective_quotient (puncturedSpectrum A₀).ι hΓ fun g₀ ↦
-    (TauCeti.Algebra.existsUnique_lift_of_isAdicComplete_span_singleton
-      (by simpa using hr.of_flat (S := B)) g₀).exists
+    ((hr.of_flat (S := B)).existsUnique_lift_of_isAdicComplete_span_singleton g₀).exists
 
 private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
     [IsAdicComplete (Ideal.span {f}) A] [IsLocalRing (A ⧸ Ideal.span {f})]
@@ -206,10 +220,8 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   let j := (puncturedSpectrum A).ι
   let j₀ := (puncturedSpectrum A₀).ι
   let q := Spec.algebraMap A A₀
-  have hq : ((maximalIdeal A).map (algebraMap A A₀)).radical = maximalIdeal A₀ :=
-    radical_map_maximalIdeal_of_surjective (Ideal.Quotient.algebraMap_eq I ▸
-      Ideal.Quotient.mk_surjective)
-  let r := q.resLE (puncturedSpectrum A) (puncturedSpectrum A₀) (preimage_puncturedSpectrum hq).ge
+  let r := q.resLE (puncturedSpectrum A) (puncturedSpectrum A₀)
+    (preimage_puncturedSpectrum (radical_map_maximalIdeal_quotient I)).ge
   let Y := (FiniteEtaleScheme.spec (.of A)).obj B
   let W := (algSpec (.of A)).obj (.op (CommAlgCat.of A B.unop.obj))
   let eY : W ≅ Y.obj := eqToIso (FiniteEtaleScheme.spec_obj_obj (.of A) B).symm
@@ -228,25 +240,28 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   let β : Over.pullback j ⋙ Over.pullback r ≅ Over.pullback q ⋙ Over.pullback j₀ :=
     (Over.pullbackComp r j).symm ≪≫ eqToIso (congrArg (fun k ↦ Over.pullback k) hcomm) ≪≫
       Over.pullbackComp j₀ q
-  let α' := β.inv.app W ≫ (Over.pullback j ⋙ Over.pullback r).map eY.hom ≫ α.hom ≫
+  -- Restriction to the punctured quotient is pullback along `r`; name the underlying morphism
+  -- with these carriers so the functor and associativity laws apply without unfolding it again.
+  let α₀ : (Over.pullback r).obj ((Over.pullback j).obj Y.obj) ⟶
+      (Over.pullback r).obj V.obj := α.hom
+  let α' := β.inv.app W ≫ (Over.pullback j ⋙ Over.pullback r).map eY.hom ≫ α₀ ≫
     (Over.pullback r).map eC.inv ≫ β.hom.app Z
   obtain ⟨g, hg⟩ := overPullback_map_surjective_puncturedHypersurface hreg hdepth₀ α'
   let gV : (restrictPunctured A).obj Y ⟶ V :=
     ObjectProperty.homMk ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom)
   have hg' : (Over.pullback r).map ((Over.pullback j).map g) =
-      (Over.pullback j ⋙ Over.pullback r).map eY.hom ≫ α.hom ≫
+      (Over.pullback j ⋙ Over.pullback r).map eY.hom ≫ α₀ ≫
         (Over.pullback r).map eC.inv := by
     apply (cancel_mono (β.hom.app Z)).mp
     rw [← Functor.comp_map, β.hom.naturality (X := W) (Y := Z), hg]
     simp only [α', ← Category.assoc, Iso.hom_inv_id_app, Category.id_comp]
-    simp only [Category.assoc]; rfl
   have hgv : (Over.pullback r).map
-      ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom) = α.hom := by
-    rw [(Over.pullback r).map_comp, (Over.pullback j).map_comp,
-      (Over.pullback r).map_comp, hg']
+      ((Over.pullback j).map (eY.inv ≫ g) ≫ eC.hom) = α₀ := by
+    simp only [Functor.map_comp, hg']
     simp only [Functor.comp_map, ← Category.assoc, ← Functor.map_comp,
       Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
-    exact ((Over.pullback r).mapIso eC).eq_comp_inv.mp rfl
+    rw [Category.assoc, ← (Over.pullback r).map_comp, Iso.inv_hom_id,
+      CategoryTheory.Functor.map_id, Category.comp_id]
   refine ⟨gV, ObjectProperty.hom_ext _ ?_⟩
   rw [FiniteEtaleScheme.pullback_map_hom]
   exact hgv
@@ -270,8 +285,7 @@ theorem restrictPuncturedQuotient_map_surjective_of_isAdicComplete {f : A}
   obtain ⟨B, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage (FiniteEtaleScheme.spec (.of A)) Y
   let e' := (restrictPunctured A).mapIso e
   let F := restrictPuncturedQuotient (Ideal.span {f})
-  have hdepth : 2 ≤ depth (ModuleCat.of A A) := hdepth₀.trans
-    (le_self_add.trans_eq (depth_quotient_span_singleton_add_one_eq_depth hreg))
+  have hdepth := two_le_depth_of_quotient hreg hdepth₀
   obtain ⟨g, hg⟩ := exists_lift_restrictPuncturedQuotient_spec hreg
     hdepth hdepth₀ B V (F.map e'.hom ≫ α)
   refine ⟨e'.inv ≫ g, ?_⟩
@@ -295,10 +309,8 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
     rw [hg]
     infer_instance
   have hq : ((maximalIdeal A).map (algebraMap A (A ⧸ Ideal.span {f}))).radical =
-      maximalIdeal (A ⧸ Ideal.span {f}) := radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq (Ideal.span {f}) ▸ Ideal.Quotient.mk_surjective)
-  have hdepth : 2 ≤ depth (ModuleCat.of A A) := hdepth₀.trans
-    (le_self_add.trans_eq (depth_quotient_span_singleton_add_one_eq_depth hreg))
+      maximalIdeal (A ⧸ Ideal.span {f}) := radical_map_maximalIdeal_quotient _
+  have hdepth := two_le_depth_of_quotient hreg hdepth₀
   have : (restrictPuncturedQuotient (Ideal.span {f})).ReflectsIsomorphisms :=
     pullbackPunctured_reflectsIsomorphisms hq hdepth
       (dense_compl_singleton_closedPoint_iff.mp
@@ -323,8 +335,7 @@ theorem extends_of_extends_quotient_of_isAdicComplete {f : A} (hreg : IsSMulRegu
   let A₀ := A ⧸ I
   let q := Spec.algebraMap A A₀
   have hq : ((maximalIdeal A).map (algebraMap A A₀)).radical = maximalIdeal A₀ :=
-    radical_map_maximalIdeal_of_surjective (Ideal.Quotient.algebraMap_eq I ▸
-      Ideal.Quotient.mk_surjective)
+    radical_map_maximalIdeal_quotient I
   obtain ⟨Y₀, ⟨e₀⟩⟩ := hV
   have : HenselianRing A I := IsAdicComplete.henselianRing A I
   have : (FiniteEtaleScheme.pullback q).EssSurj := by

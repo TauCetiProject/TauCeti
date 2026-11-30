@@ -60,9 +60,9 @@ from the part of the hypersurface section `f = 0` over `U` uniquely to the part 
 * `RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift`: if `C_a` and `C_b` are formally étale
   over `A` and `a, b` is weakly regular on `R`, then `A`-algebra maps `C → R ⧸ I` lift uniquely to
   `C → R` for every nilpotent ideal `I` with `a` regular on `R ⧸ I`.
-* `TauCeti.Algebra.existsUnique_lift_of_isAdicComplete_span_singleton`: for an algebra `R`
-  complete along `(f)` on which the images of `f, a, b` are weakly regular, maps `C → R / fR`
-  lift uniquely when `C_a` and `C_b` are formally étale over `A`.
+* `RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift_of_isAdicComplete_span_singleton`:
+  for an algebra `R` complete along `(f)` on which the images of `f, a, b` are weakly regular,
+  maps `C → R / fR` lift uniquely when `C_a` and `C_b` are formally étale over `A`.
 * `Ideal.existsUnique_lift_of_isAdicComplete`: if `C_a` and `C_b` are formally étale
   over `A`, `R` is `J`-adically complete and `a, b` is weakly regular on `R ⧸ J ^ (n + 1)` for
   every `n`, then `A`-algebra maps `C → R ⧸ J` lift uniquely to `C → R`.
@@ -318,7 +318,7 @@ theorem existsUnique_lift_of_isAdicComplete {a b : A}
 
 end Ideal
 
-namespace TauCeti.Algebra
+namespace RingTheory.Sequence.IsWeaklyRegular
 
 /-- **Principal-adic lifting.** If the images of `f, a, b` are weakly regular on `R`,
 `R` is complete along `(f)`, and `C_a` and `C_b` are formally étale over `A`, then every
@@ -346,4 +346,4 @@ theorem existsUnique_lift_of_isAdicComplete_span_singleton {f a b : A}
       ((e.isWeaklyRegular_congr _).mp h)
   exact J.existsUnique_lift_of_isAdicComplete hpow g₀
 
-end TauCeti.Algebra
+end RingTheory.Sequence.IsWeaklyRegular
