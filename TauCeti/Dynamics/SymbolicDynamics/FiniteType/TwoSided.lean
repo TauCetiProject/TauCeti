@@ -86,39 +86,6 @@ theorem restrictNat_mem_sftOneSided {A : α → α → Bool} {x : ℤ → α} (h
     (c : ℤ) : restrictNat c x ∈ sftOneSided A :=
   mem_sftOneSided.2 fun k ↦ by simpa [add_assoc] using hx (c + k)
 
-/-- If every symbol has a predecessor, every point of `sftOneSided A` is read from the coordinate
-`c` on in some point of `sftTwoSided A`. -/
-theorem exists_mem_sftTwoSided_restrictNat_eq {A : α → α → Bool} (hcol : ∀ j, ∃ i, A i j)
-    (c : ℤ) {y : ℕ → α} (hy : y ∈ sftOneSided A) :
-    ∃ x ∈ sftTwoSided A, restrictNat c x = y := by
-  choose g hg using hcol
-  -- Extend `y` to the left by iterated predecessors of `y 0`.
-  let x : ℤ → α := fun m ↦ if 0 ≤ m then y m.toNat else g^[(-m).toNat] (y 0)
-  have hneg (m : ℤ) (hm : m ≤ 0) : x m = g^[(-m).toNat] (y 0) := by
-    rcases hm.lt_or_eq with hm | rfl
-    · simp [x, hm.not_ge]
-    · simp [x]
-  have hx : x ∈ sftTwoSided A := by
-    refine mem_sftTwoSided.2 fun m ↦ ?_
-    rcases lt_or_ge m 0 with hm | hm
-    · rw [hneg m hm.le, hneg (m + 1) (by omega),
-        show (-m).toNat = (-(m + 1)).toNat + 1 by omega, Function.iterate_succ_apply']
-      exact hg _
-    · have hm1 : 0 ≤ m + 1 := by omega
-      simp only [x, hm, hm1, ↓reduceIte, show (m + 1).toNat = m.toNat + 1 by omega]
-      exact mem_sftOneSided.1 hy _
-  -- Shift the extension so that it is read from the coordinate `c`.
-  refine ⟨shift (-c) x, mapsTo_shift_sftTwoSided A (-c) hx, funext fun n ↦ ?_⟩
-  simp [x]
-
-/-- If every symbol has a predecessor, reading from any coordinate on maps `sftTwoSided A` onto
-`sftOneSided A`. -/
-theorem image_restrictNat_sftTwoSided {A : α → α → Bool} (hcol : ∀ j, ∃ i, A i j) (c : ℤ) :
-    restrictNat c '' sftTwoSided A = sftOneSided A := by
-  refine Subset.antisymm ?_ fun y hy ↦ exists_mem_sftTwoSided_restrictNat_eq hcol c hy
-  rintro _ ⟨x, hx, rfl⟩
-  exact restrictNat_mem_sftOneSided hx c
-
 /-- **Gluing.** A point `y` of `sftOneSided A` and a point `z` of the one-sided subshift of the
 reversed relation `flip A` with `y 0 = z 0` are the right and the left half of a point of
 `sftTwoSided A`: the point reads `y` from the coordinate `0` on and `z` from `0` down. -/
@@ -138,6 +105,28 @@ theorem exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip {A : α → α → Bo
   · have hm1 : 0 ≤ m + 1 := by omega
     simp only [x, hm, hm1, ↓reduceIte, show (m + 1).toNat = m.toNat + 1 by omega]
     exact mem_sftOneSided.1 hy _
+
+/-- If every symbol has a predecessor, every point of `sftOneSided A` is read from the coordinate
+`c` on in some point of `sftTwoSided A`. -/
+theorem exists_mem_sftTwoSided_restrictNat_eq {A : α → α → Bool} (hcol : ∀ j, ∃ i, A i j)
+    (c : ℤ) {y : ℕ → α} (hy : y ∈ sftOneSided A) :
+    ∃ x ∈ sftTwoSided A, restrictNat c x = y := by
+  choose g hg using hcol
+  -- Extend `y` to the left by iterated predecessors of `y 0`.
+  obtain ⟨x, hx, hxy, -⟩ := exists_mem_sftTwoSided_restrictNat_zero_eq_of_flip hy
+    (z := fun k ↦ g^[k] (y 0))
+    (mem_sftOneSided.2 fun k ↦ by simpa [flip, Function.iterate_succ_apply'] using hg _) rfl
+  -- Shift the extension so that it is read from the coordinate `c`.
+  refine ⟨shift (-c) x, mapsTo_shift_sftTwoSided A (-c) hx, funext fun n ↦ ?_⟩
+  simpa using congrFun hxy n
+
+/-- If every symbol has a predecessor, reading from any coordinate on maps `sftTwoSided A` onto
+`sftOneSided A`. -/
+theorem image_restrictNat_sftTwoSided {A : α → α → Bool} (hcol : ∀ j, ∃ i, A i j) (c : ℤ) :
+    restrictNat c '' sftTwoSided A = sftOneSided A := by
+  refine Subset.antisymm ?_ fun y hy ↦ exists_mem_sftTwoSided_restrictNat_eq hcol c hy
+  rintro _ ⟨x, hx, rfl⟩
+  exact restrictNat_mem_sftOneSided hx c
 
 section Finite
 
@@ -184,25 +173,9 @@ theorem card_sftAdmissibleWords_le_mul_languageCount_sftTwoSided (A : α → α 
     (sftAdmissibleWords A (n + 2 * Fintype.card α)).card ≤
       Fintype.card α ^ (2 * Fintype.card α) *
         languageCount (restrictNat 0 '' sftTwoSided A) (n + 1) := by
-  set c := Fintype.card α
-  let f : (Fin (n + 2 * c + 1) → α) → (Fin (2 * c) → α) × (Fin (n + 1) → α) := fun w ↦
-    (fun j ↦ if h : (j : ℕ) < c then w ⟨j, h.trans_le (by omega)⟩ else w ⟨n + 1 + j, by omega⟩,
-      fun i ↦ w ⟨c + i, by omega⟩)
-  have hf : Function.Injective f := fun w w' h ↦ by
-    simp only [f, Prod.mk.injEq, funext_iff] at h
-    funext i
-    rcases lt_or_ge (i : ℕ) c with hi | hi
-    · simpa [hi] using h.1 ⟨i, by omega⟩
-    rcases lt_or_ge (i : ℕ) (c + n + 1) with hi' | hi'
-    · simpa [show c + (i - c) = i by omega] using h.2 ⟨i - c, by omega⟩
-    · have := h.1 ⟨i - (n + 1), by omega⟩
-      simpa [show ¬ (i : ℕ) - (n + 1) < c by omega, show n + 1 + (i - (n + 1)) = i by omega]
-        using this
-  rw [← ncard_coe_finset, languageCount_def,
-    show c ^ (2 * c) = (univ : Set (Fin (2 * c) → α)).ncard by simp [c], ← ncard_prod]
-  refine ncard_le_ncard_of_injOn f (fun w hw ↦ ⟨mem_univ _, ?_⟩) hf.injOn
-    ((toFinite _).prod (toFinite _))
-  exact mem_wordsOf_image_restrictNat_sftTwoSided_of_admissible le_rfl (by simpa using hw)
+  simpa using card_sftAdmissibleWords_le_mul_languageCount_of_mem_wordsOf (n := n)
+    (j := Fintype.card α) (m := n + 2 * Fintype.card α) (by omega) fun w hw ↦
+      mem_wordsOf_image_restrictNat_sftTwoSided_of_admissible le_rfl (by simpa using hw)
 
 end Finite
 
