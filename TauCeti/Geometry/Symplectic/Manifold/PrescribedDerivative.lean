@@ -219,7 +219,7 @@ theorem exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq (f : SmoothEmbedding J
   have hq (q : Q) : f q ∈ U₀ := ⟨⟨f q, hsrc q⟩, hfA (mem_range_self q), rfl⟩
   have hιq (q : Q) : Opens.inclusion hU₀ ⟨f q, hq q⟩ = ⟨f q, hsrc q⟩ :=
     Subtype.ext (congrFun hιval _)
-  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq Θ hU₀
+  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq subset_rfl Θ hU₀
   refine ⟨U₀, U₁, φ, fun q ↦ ⟨hq q, ?_, fun heq v ↦ ?_⟩, ?_⟩
   · rw [← Function.comp_apply (f := Subtype.val), hφ]
     simp only [Function.comp_apply]
