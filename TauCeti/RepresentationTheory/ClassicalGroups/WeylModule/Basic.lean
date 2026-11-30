@@ -85,7 +85,8 @@ anything built here.
 * `TauCeti.YoungTableau.weylModule_eq_bot`: the Weyl module vanishes when the shape has more
   than `n` rows.
 * `TauCeti.YoungTableau.weylModule_eq_bot_iff`: the two directions combined, the vanishing
-  criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form.
+  criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form, and
+  `TauCeti.nontrivial_weylModuleOfShape_iff` the same criterion as nontriviality.
 * `TauCeti.YoungTableau.permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_eq_zero`:
   the symmetrizer kills a monomial basis vector that repeats a basis index on a column, and
   `...tensorPowerBasis_rowFilling_ne_zero`: it does not kill the one indexed by the row filling.
@@ -145,7 +146,6 @@ noncomputable abbrev weylRep (t : YoungTableau μ) :
   (weylModule k n t).toRepresentation
 
 /-- The action on the Weyl module is the restriction of the action on the tensor power. -/
-@[simp]
 theorem weylRep_apply_coe (t : YoungTableau μ) (g : GL (Fin n) k)
     (x : (weylModule k n t).toSubmodule) :
     ((weylRep k n t g x : (weylModule k n t).toSubmodule) : ⨂[k]^μ.card (Fin n → k)) =
@@ -431,7 +431,6 @@ theorem weylModuleOfShape_toSubmodule (μ : YoungDiagram) :
 
 /-- The action on the Weyl module of a shape is the restriction of the action on the tensor
 power. -/
-@[simp]
 theorem weylRepOfShape_apply_coe (μ : YoungDiagram) (g : GL (Fin n) k)
     (x : (weylModuleOfShape k n μ).toSubmodule) :
     ((weylRepOfShape k n μ g x : (weylModuleOfShape k n μ).toSubmodule) :
@@ -493,6 +492,14 @@ theorem weylModuleOfShape_eq_bot_iff [Nontrivial k] (μ : YoungDiagram) :
 theorem nontrivial_weylModuleOfShape [Nontrivial k] (μ : YoungDiagram) (hn : μ.colLen 0 ≤ n) :
     Nontrivial (weylModuleOfShape k n μ).toSubmodule :=
   YoungTableau.nontrivial_weylModule _ hn
+
+/-- The Weyl module of a shape is nontrivial exactly when the shape has at most `n` rows. -/
+theorem nontrivial_weylModuleOfShape_iff [Nontrivial k] (μ : YoungDiagram) :
+    Nontrivial (weylModuleOfShape k n μ).toSubmodule ↔ μ.colLen 0 ≤ n := by
+  refine ⟨fun h ↦ ?_, nontrivial_weylModuleOfShape k n μ⟩
+  by_contra! hn
+  exact Submodule.nontrivial_iff_ne_bot.mp h <| by
+    rw [(weylModuleOfShape_eq_bot_iff k n μ).mpr hn, Subrepresentation.toSubmodule_bot]
 
 end Shape
 

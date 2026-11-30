@@ -72,11 +72,6 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
   with factorial local rings, the ideal sheaf of a nonzero global function `f` is the product of
   the ideal sheaves of the prime divisors, raised to the orders of vanishing of `f`.
 
-In the namespace `AlgebraicGeometry.Scheme.Hom`:
-
-* `uniqueFactorizationMonoid_stalk_of_isOpenImmersion`: open immersions preserve stalkwise
-  factoriality.
-
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Proposition 6.11: on a Noetherian integral
@@ -93,18 +88,6 @@ public section
 open CategoryTheory TopologicalSpace Order
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- The stalks of the source of an open immersion into a locally factorial scheme are unique
-factorization domains. -/
-theorem uniqueFactorizationMonoid_stalk_of_isOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] (u : U) :
-    UniqueFactorizationMonoid (U.presheaf.stalk u) :=
-  (asIso (j.stalkMap u)).commRingCatIsoToRingEquiv.toMulEquiv.uniqueFactorizationMonoid
-    inferInstance
-
-end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -159,7 +142,8 @@ private lemma exists_vanishingIdeal_closure_singleton_ideal_eq_span_singleton
     Ideal.exists_notMem_smul_le_span_singleton_of_map_eq (P := P.asIdeal) S hQa hreg
   have := hU'.isLocalization_basicOpen g
   refine ⟨X.affineBasicOpen (U := ⟨U, hU⟩) g, ?_, algebraMap Γ(X, U) Γ(X, X.basicOpen g) a,
-    (IsLocalization.Away.isSMulRegular_algebraMap hga : IsSMulRegular Γ(X, X.basicOpen g) _), ?_⟩
+    (IsLocalization.Away.isSMulRegular_algebraMap_iff.mpr fun b hb ↦ ⟨1, by simpa using hga b hb⟩ :
+      IsSMulRegular Γ(X, X.basicOpen g) _), ?_⟩
   · -- `x` lies in `D(g)` because `g ∉ P`.
     rw [X.affineBasicOpen_coe, X.mem_basicOpen _ _ hxU]
     exact (IsLocalization.AtPrime.isUnit_to_map_iff S P.asIdeal g).mpr hgP

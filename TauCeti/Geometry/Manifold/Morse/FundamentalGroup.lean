@@ -103,7 +103,8 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_subsingleton (hf : IsM
         constructor <;> linarith⟩ q.property⟩
     have hCsub := subsingleton_fundamentalGroup_of_isEmpty_cell_one this hs
     -- The complex is a strong deformation retract of the upper sublevel.
-    let e := ContinuousMap.HomotopyEquiv.ofRetraction hC r hr G.toHomotopy
+    let e := ContinuousMap.HomotopyEquiv.ofDeformationRetraction (.inclusion hC) r hr
+      (ContinuousMap.HomotopicRel.homotopic ⟨G⟩)
     have := hCsub (e.symm y)
     exact e.symm.subsingleton_fundamentalGroup y
 
@@ -117,8 +118,9 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_manifoldMorseIndex_ne_
     (x : {x | f x ≤ b}) : Subsingleton (FundamentalGroup ({x | f x ≤ b} : Set M) x) := by
   -- Start from a value `a` below every value of `f`, where the sublevel is empty.
   have hfc : Continuous f := hf.contMDiff.continuous
-  obtain ⟨a, hab, ha⟩ := exists_le_forall_lt_of_isCompact_sublevel hcompact hfc.continuousOn
-  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab
+  obtain ⟨a, hab, ha⟩ := hcompact.exists_lt_forall_lt_of_sublevel
+    (hfc.lowerSemicontinuous.lowerSemicontinuousOn _)
+  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab.le
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc) fun y hy ↦ hy.2)
     (isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨p, _, hp⟩ ↦ (ha p).ne' hp) hb
     (fun p hp ↦ hd p hp.1 hp.2.2) (fun y ↦ ((ha y).not_ge y.property).elim) x
