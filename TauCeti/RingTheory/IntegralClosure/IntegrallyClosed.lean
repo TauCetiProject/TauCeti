@@ -367,19 +367,10 @@ holds if and only if `S ≤ U` and `s ∈ U`. -/
 theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
     {S U : Subring K} {s : K} [IsIntegrallyClosedIn U K] :
     (integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U ↔ S ≤ U ∧ s ∈ U := by
-  refine ⟨fun h ↦ ⟨fun x hx ↦ h (Subalgebra.algebraMap_mem _ (algebraMap S _ ⟨x, hx⟩)),
-      h (Subalgebra.algebraMap_mem _
-        (⟨s, Algebra.self_mem_adjoin_singleton S s⟩ : Algebra.adjoin S {s}))⟩,
-    fun ⟨hSU, hsU⟩ x hx ↦ ?_⟩
-  have hle : (Algebra.adjoin S {s}).toSubring ≤ U := fun y hy ↦ by
-    rw [Subalgebra.mem_toSubring] at hy
-    refine Algebra.adjoin_induction
-      (fun z hz ↦ by simp only [Set.mem_singleton_iff] at hz; rwa [hz])
-      (fun r ↦ hSU r.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) hy
-  obtain ⟨p, hp, hpx⟩ := hx
-  have hqx : (p.map (Subring.inclusion hle)).eval₂ (algebraMap U K) x = 0 := by
-    rw [Polynomial.eval₂_map]
-    exact hpx
-  obtain ⟨u, rfl⟩ := (isIntegrallyClosedIn_iff.mp ‹IsIntegrallyClosedIn U K›).2
-    ⟨p.map (Subring.inclusion hle), hp.map _, hqx⟩
-  exact u.property
+  rw [Subring.integralClosure_le_iff]
+  refine ⟨fun h ↦ ⟨fun x hx ↦ h (algebraMap S _ ⟨x, hx⟩),
+      h ⟨s, Algebra.self_mem_adjoin_singleton S s⟩⟩,
+    fun ⟨hSU, hsU⟩ r ↦ ?_⟩
+  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
+    (fun z hz ↦ by simp only [Set.mem_singleton_iff] at hz; rwa [hz])
+    (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property

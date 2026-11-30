@@ -205,16 +205,6 @@ theorem algebraMap_residueField_fiberIdempotent (c : α) (p : PrimeSpectrum R)
   · rw [p.asIdeal.algebraMap_residueField_eq_zero, fiberIdempotent_mem_iff]
     exact h
 
-/-- Evaluating a sum weighted by the fiber idempotents of `v` in the residue field at `p` picks out
-the `v p`-th coefficient. -/
-theorem algebraMap_residueField_sum_mul_fiberIdempotent {ι : Type*} [Fintype ι]
-    (v : LocallyConstant (PrimeSpectrum R) ι) (g : ι → R) (p : PrimeSpectrum R) :
-    algebraMap R p.asIdeal.ResidueField
-      (∑ c : ι, g c * fiberIdempotent v.isLocallyConstant c) =
-      algebraMap R p.asIdeal.ResidueField (g (v p)) := by
-  classical
-  simp [map_sum, map_mul]
-
 /-- For an `R`-algebra `S` where `ℓ` is a unit in `R` and `ζ : R` is a root of the `ℓ`-th
 cyclotomic polynomial, any `ℓ`-th root of unity `y : S` agrees locally constantly on `Spec S` with
 powers of `algebraMap R S ζ`, with exponents strictly less than `ℓ`. -/
@@ -343,7 +333,10 @@ theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing 
   have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
     have hW_eq : ρ (Ideal.Quotient.mk K
         (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
-    rw [algebraMap_residueField_sum_mul_fiberIdempotent] at hW_eq
+    have hρz : ρ z = η ^ (v p).val := by
+      classical
+      simp [z, ρ, η, map_sum, map_mul]
+    rw [hρz] at hW_eq
     simp only [map_mul, map_pow, ← Ideal.Quotient.algebraMap_eq,
       ← IsScalarTower.algebraMap_apply] at hW_eq
     rwa [hx, hy, ← mul_assoc, ← pow_add, ← pow_add] at hW_eq
