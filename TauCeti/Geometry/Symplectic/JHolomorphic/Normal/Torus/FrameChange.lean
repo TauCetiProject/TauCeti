@@ -100,12 +100,6 @@ section Operator
 
 variable {ν μ ν' μ' e : ℂ ⧸ Λ → ℂ}
 
-/-- The lift to `ℂ` of a differentiable function on `ℂ ⧸ Λ` is differentiable. -/
-private theorem differentiable_comp_quotientMk {f : ℂ ⧸ Λ → ℂ}
-    (hf : MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f) : Differentiable ℝ fun z : ℂ ↦ f z := by
-  rw [← mdifferentiable_iff_differentiable]
-  exact (Λ.mdifferentiable_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) (by simp) f).1 hf
-
 /-- **The operator in a new trivialization.** For a differentiable nowhere vanishing `e` and
 coefficients `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e`, the normal operator `D` with
 coefficients `ν` and `μ` satisfies `D (e w) = e D' w` for every differentiable `w`, where `D'` has
@@ -125,8 +119,8 @@ theorem torusCauchyRiemannOperator_mul (he : MDifferentiable 𝓘(ℝ, ℂ) 𝓘
       μ' z * conj (w z)) * conj v)).trans
     (congrArg (e z * ·) (torusCauchyRiemannOperator_quotientMk_apply w z v).symm))
   rw [hν', hμ', dbarFunction_ofComplexManifold_quotientMk_apply,
-    conjWirtingerDeriv_fun_mul (differentiable_comp_quotientMk he z)
-      (differentiable_comp_quotientMk hw z)]
+    conjWirtingerDeriv_fun_mul (differentiable_comp_quotientMk_iff.2 he z)
+      (differentiable_comp_quotientMk_iff.2 hw z)]
   have hez := he₀ z
   simp only [add_apply, smul_apply, smul_eq_mul, map_mul]
   field_simp
@@ -164,14 +158,15 @@ def torusFrameEquiv (he₀ : ∀ x, e x ≠ 0) (x : ℂ ⧸ Λ) :
 omit [DiscreteTopology Λ] in
 @[simp]
 theorem torusFrameEquiv_apply (he₀ : ∀ x, e x ≠ 0) (x : ℂ ⧸ Λ) (v : ℂ) :
-    torusFrameEquiv he₀ x v = e x * v :=
-  mul_comm v (e x)
+    torusFrameEquiv he₀ x v = e x * v := by
+  rw [torusFrameEquiv, ContinuousLinearEquiv.unitsEquivAut_apply, Units.val_mk0, mul_comm]
 
 omit [DiscreteTopology Λ] in
 @[simp]
 theorem torusFrameEquiv_symm_apply (he₀ : ∀ x, e x ≠ 0) (x : ℂ ⧸ Λ) (v : ℂ) :
-    (torusFrameEquiv he₀ x).symm v = (e x)⁻¹ * v :=
-  mul_comm v (e x)⁻¹
+    (torusFrameEquiv he₀ x).symm v = (e x)⁻¹ * v := by
+  rw [torusFrameEquiv, ContinuousLinearEquiv.unitsEquivAut_apply_symm, Units.val_inv_eq_inv_val,
+    Units.val_mk0, mul_comm]
 
 /-- For smooth `e`, multiplication by `e` is a smooth section of the bundle of real linear
 endomorphisms of the trivial line. -/
@@ -223,6 +218,70 @@ theorem torusFrameSobolevEquiv_ofContMDiffSection (he : ContMDiff 𝓘(ℝ, ℂ)
   simp only [ContMDiffSection.coeFn_mk,
     ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars',
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe, torusFrameEquiv_apply]
+
+variable {A p} in
+/-- The image under the inverse of `TauCeti.torusFrameSobolevEquiv` of an element with section `t`
+has section `e⁻¹ t`. -/
+theorem chartValueL_torusFrameSobolevEquiv_symm_ae_coord (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) {w : SobolevSection A volume p 1} {t : ∀ x, Trivial (ℂ ⧸ Λ) ℂ x}
+    (ht : ∀ i, A.sectionChartData.chartValueL volume p 1 i w
+      =ᵐ[volume.restrict (A.image i)] A.coord i t) (i : Fin A.n) :
+    A.sectionChartData.chartValueL volume p 1 i ((torusFrameSobolevEquiv A p he he₀).symm w)
+      =ᵐ[volume.restrict (A.image i)] A.coord i fun x ↦ (e x)⁻¹ * t x := by
+  have h := SobolevSection.chartValueL_bundleEquivL_symm_ae_coord
+    (h := A.closure_dom_subset_baseSet_trivial ℂ) (hΦ := contMDiff_torusFrameEquiv he he₀) ht i
+  simp only [ContinuousLinearEquiv.restrictScalars'_symm,
+    ContinuousLinearEquiv.coe_restrictScalars', torusFrameEquiv_symm_apply] at h
+  -- The atlas `A.ofBaseSet _` of the trivial line is `A` itself.
+  exact h
+
+variable {A p} in
+/-- The image under `TauCeti.torusFrameZeroOneEquiv` of a `(0,1)`-form with one-form `θ` has
+one-form `e θ`. -/
+theorem chartValueL_torusFrameZeroOneEquiv_ae_coord (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) {w : zeroOneSobolevSections A volume p 0}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x}
+    (hθ : ∀ i, A.tangentHom.sectionChartData.chartValueL volume p 0 i
+      (w : SobolevSection A.tangentHom volume p 0)
+        =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i θ) (i : Fin A.n) :
+    A.tangentHom.sectionChartData.chartValueL volume p 0 i
+      (torusFrameZeroOneEquiv A p he he₀ w : SobolevSection A.tangentHom volume p 0)
+        =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i fun x ↦
+          (e x • θ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x) := by
+  have h := SobolevSection.chartValueL_tangentHomMapL_ae_coord
+    (h := A.closure_dom_subset_baseSet_trivial ℂ) (hΦ := contMDiff_torusFrameEquiv he he₀) hθ i
+  have hθ' : (fun x ↦ (e x • θ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x)) =
+      fun x ↦ ((torusFrameEquiv he₀ x).restrictScalars' ℝ :
+        Trivial (ℂ ⧸ Λ) ℂ x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x).comp (θ x) := by
+    ext x v
+    simp [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
+  rw [← SobolevSection.tangentHomEquivL_apply, ← coe_zeroOneTransportEquivL_apply] at h
+  rw [hθ']
+  exact h
+
+variable {A p} in
+/-- The image under the inverse of `TauCeti.torusFrameZeroOneEquiv` of a `(0,1)`-form with
+one-form `θ` has one-form `e⁻¹ θ`. -/
+theorem chartValueL_torusFrameZeroOneEquiv_symm_ae_coord (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) {w : zeroOneSobolevSections A volume p 0}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x}
+    (hθ : ∀ i, A.tangentHom.sectionChartData.chartValueL volume p 0 i
+      (w : SobolevSection A.tangentHom volume p 0)
+        =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i θ) (i : Fin A.n) :
+    A.tangentHom.sectionChartData.chartValueL volume p 0 i
+      ((torusFrameZeroOneEquiv A p he he₀).symm w : SobolevSection A.tangentHom volume p 0)
+        =ᵐ[volume.restrict (A.tangentHom.image i)]
+          A.tangentHom.coord i fun x ↦
+            ((e x)⁻¹ • θ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x) := by
+  have h := chartValueL_zeroOneTransportEquivL_symm_ae_coord
+    (h := A.closure_dom_subset_baseSet_trivial ℂ) (hΦ := contMDiff_torusFrameEquiv he he₀) hθ i
+  have hθ' : (fun x ↦ ((e x)⁻¹ • θ x : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) ℂ x)) =
+      fun x ↦ (((torusFrameEquiv he₀ x).symm : Trivial (ℂ ⧸ Λ) ℂ x →L[ℂ] Trivial (ℂ ⧸ Λ) ℂ x)
+        |>.restrictScalars ℝ).comp (θ x) := by
+    ext x v
+    simp
+  rw [hθ']
+  exact h
 
 end Frame
 
