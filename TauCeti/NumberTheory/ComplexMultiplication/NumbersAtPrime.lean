@@ -14,7 +14,6 @@ public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
-import TauCeti.NumberTheory.NumberField.IntegralSqrt
 
 /-!
 # The numbers attached to a prime in `ℚ(√-d)`
@@ -408,11 +407,9 @@ variable {K : Type*} [Field K] [NumberField K] {x : K}
 theorem absNorm_eq_primeNorm (hd : d % 4 = 3) (hx : x ^ 2 = algebraMap ℤ K (-(d : ℤ)))
     (hgen : Algebra.adjoin ℚ {x} = ⊤) [Fact p.Prime] (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime]
     [𝔭.LiesOver (Ideal.span {(p : ℤ)})] : Ideal.absNorm 𝔭 = primeNorm d p := by
-  have hK := NumberField.finrank_rat_eq_two_of_sq hx (fun h ↦ (neg_neg_of_pos
-    (by exact_mod_cast (Fact.out : d.Prime).pos : (0 : ℚ) < d)).not_ge
-      (by exact_mod_cast h.nonneg)) hgen
-  have hχ := Multiquadratic.fundamentalDiscriminantChar_discr_eq_legendreSym hd hx hgen
-    (Multiquadratic.isFundamentalDiscr_discr hK) p
+  have hK := NumberField.finrank_rat_eq_two_of_sq_of_neg hx
+    (by simpa using (Fact.out : d.Prime).pos) hgen
+  have hχ := Multiquadratic.fundamentalDiscriminantChar_discr_eq_legendreSym hd hx hgen p
   rw [Int.cast_natCast] at hχ
   by_cases h : legendreSym d p = -1
   · rw [primeNorm_of_legendreSym_eq_neg_one h,
