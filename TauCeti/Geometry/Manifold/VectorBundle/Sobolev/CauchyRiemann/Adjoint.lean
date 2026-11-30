@@ -303,8 +303,10 @@ private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
 
 /-- The bounded Sobolev realization of the formal adjoint of a smooth real Cauchy–Riemann operator,
-from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`. -/
-def formalAdjointSobolevL (hq : q ≠ ⊤) :
+from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`.
+Metric compatibility of the auxiliary connection ensures that the classical expression realized by
+this map satisfies the formal-adjoint Green identity. -/
+def formalAdjointSobolevL (_hcov : cov.IsMetricCompatible) (hq : q ≠ ⊤) :
     zeroOneSobolevSections A μ q 1 →L[ℝ] SobolevSection A μ q 0 :=
   (adjointDataL A hD cov hDs hJ hV μ q).codRestrict
     (A.sectionChartData.sobolevSections μ q 0) fun w ↦ by
@@ -322,9 +324,10 @@ def formalAdjointSobolevL (hq : q ≠ ⊤) :
 
 /-- **The weak chart formula.** The chart reading of the Sobolev adjoint is given almost everywhere
 by the classical formula with the weak derivative of the one-form reading. -/
-theorem chartValueL_formalAdjointSobolevL_ae (hq : q ≠ ⊤) (i : Fin A.n)
+theorem chartValueL_formalAdjointSobolevL_ae (hcov : cov.IsMetricCompatible)
+    (hq : q ≠ ⊤) (i : Fin A.n)
     (w : zeroOneSobolevSections A μ q 1) :
-    A.sectionChartData.chartValueL μ q 0 i (hD.formalAdjointSobolevL A cov hDs hJ hV μ q hq w)
+    A.sectionChartData.chartValueL μ q 0 i (hD.formalAdjointSobolevL A cov hDs hJ hV μ q hcov hq w)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
         A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y
           (A.tangentHom.sectionChartData.chartValueL μ q 1 i w.val.val y 1) -
@@ -336,10 +339,11 @@ theorem chartValueL_formalAdjointSobolevL_ae (hq : q ≠ ⊤) (i : Fin A.n)
 
 /-- **Agreement on smooth forms.** The Sobolev adjoint applied to a smooth `(0,1)`-form gives
 the order-zero Sobolev section of its classical formal adjoint. -/
-theorem formalAdjointSobolevL_ofContMDiffSection (hq : q ≠ ⊤)
+theorem formalAdjointSobolevL_ofContMDiffSection (hcov : cov.IsMetricCompatible)
+    (hq : q ≠ ⊤)
     (η : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯)
     (hη : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) :
-    hD.formalAdjointSobolevL A cov hDs hJ hV μ q hq
+    hD.formalAdjointSobolevL A cov hDs hJ hV μ q hcov hq
       ⟨SobolevSection.ofContMDiffSection A.tangentHom μ q 1
         (ContMDiffSection.ofLE ENat.LEInfty.out η),
         ofContMDiffSection_mem_zeroOneSobolevSections (by
