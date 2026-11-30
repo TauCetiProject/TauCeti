@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Open intervals as smooth reparametrizations of `(-1, 1)`
@@ -18,18 +20,19 @@ Every nonempty open interval of `ℝ`, with endpoints `a < b` in `EReal`, is the
 bounded interval `Ioo (-1) 1` under an increasing partial diffeomorphism of `ℝ` of every
 smoothness class (`TauCeti.OpenInterval.exists_partialDiffeomorph_Ioo`). Curves on an open
 parameter interval with infinite endpoints can therefore be reparametrized to curves on a bounded
-interval. This is the reparametrization statement of TauCetiRoadmap
-`SemiRiemannianFoundations` §3.1.
+interval.
 
-The partial diffeomorphisms are built from four pieces:
+The partial diffeomorphisms are built from four pieces, each obtained from Mathlib's
+`Real.tanPartialHomeomorph` or `Real.expPartialHomeomorph` and affine homeomorphisms of `ℝ` through
+`TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`:
 
 * `TauCeti.OpenInterval.tan`: `x ↦ tan (π / 2 * x)` from `Ioo (-1) 1` onto `ℝ`;
-* `TauCeti.OpenInterval.expAdd`: `y ↦ a + exp y` from `ℝ` onto `Ioi a`;
+* `TauCeti.OpenInterval.addExp`: `y ↦ a + exp y` from `ℝ` onto `Ioi a`;
 * `TauCeti.OpenInterval.subExpNeg`: `y ↦ b - exp (-y)` from `ℝ` onto `Iio b`;
 * `TauCeti.OpenInterval.affine`: the increasing affine map from `Ioo (-1) 1` onto `Ioo a b`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -40,180 +43,180 @@ namespace TauCeti.OpenInterval
 
 variable {n : WithTop ℕ∞}
 
-/-- A partial equivalence of `ℝ` between open sets, smooth with smooth inverse in the sense of
-`ContDiffOn`, as a partial diffeomorphism for the model `𝓘(ℝ)`. -/
-def ofContDiffOn (e : PartialEquiv ℝ ℝ) (hs : IsOpen e.source) (ht : IsOpen e.target)
-    (hf : ContDiffOn ℝ n e e.source) (hg : ContDiffOn ℝ n e.symm e.target) :
-    PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n where
-  toPartialEquiv := e
-  open_source := hs
-  open_target := ht
-  contMDiffOn_toFun := hf.contMDiffOn
-  contMDiffOn_invFun := hg.contMDiffOn
-
-/-- The partial equivalence underlying `ofContDiffOn`. -/
-@[simp] theorem ofContDiffOn_toPartialEquiv (e : PartialEquiv ℝ ℝ) (hs : IsOpen e.source)
-    (ht : IsOpen e.target) (hf : ContDiffOn ℝ n e e.source)
-    (hg : ContDiffOn ℝ n e.symm e.target) :
-    (ofContDiffOn e hs ht hf hg).toPartialEquiv = e :=
-  rfl
-
 /-! ### `Ioo (-1) 1` onto `ℝ` -/
 
-private theorem mem_Ioo_of_mem_Ioo_neg_one_one {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
-    Real.pi / 2 * x ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) := by
-  have hπ : 0 < Real.pi / 2 := by positivity
-  constructor <;> nlinarith [hx.1, hx.2]
-
-/-- `x ↦ tan (π / 2 * x)` as a partial equivalence from `Ioo (-1) 1` onto `ℝ`. -/
-def tanEquiv : PartialEquiv ℝ ℝ where
-  toFun x := Real.tan (Real.pi / 2 * x)
-  invFun y := 2 / Real.pi * Real.arctan y
-  source := Ioo (-1) 1
-  target := univ
-  map_source' _ _ := mem_univ _
-  map_target' y _ := by
-    have hπ : 0 < Real.pi := Real.pi_pos
-    have h₁ := Real.neg_pi_div_two_lt_arctan y
-    have h₂ := Real.arctan_lt_pi_div_two y
-    constructor
-    · rw [div_mul_eq_mul_div, lt_div_iff₀ hπ]; linarith
-    · rw [div_mul_eq_mul_div, div_lt_iff₀ hπ]; linarith
-  left_inv' x hx := by
-    have h := mem_Ioo_of_mem_Ioo_neg_one_one hx
-    change 2 / Real.pi * Real.arctan (Real.tan (Real.pi / 2 * x)) = x
-    rw [Real.arctan_tan h.1 h.2]
-    field_simp
-  right_inv' y _ := by
-    rw [← mul_assoc, div_mul_div_comm, mul_comm Real.pi 2,
-      div_self (by positivity), one_mul, Real.tan_arctan]
+private theorem image_mul_Ioo_neg_one_one :
+    (Real.pi / 2 * ·) '' Ioo (-1) 1 = Ioo (-(Real.pi / 2)) (Real.pi / 2) := by
+  rw [image_mul_left_Ioo (by positivity)]
+  simp
 
 /-- `x ↦ tan (π / 2 * x)` as a partial diffeomorphism from `Ioo (-1) 1` onto `ℝ`. -/
 def tan (n : WithTop ℕ∞) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
-  ofContDiffOn tanEquiv isOpen_Ioo isOpen_univ
+  PartialDiffeomorph.ofOpenPartialHomeomorph
+    -- `by exact` restates the image lemma for the coercion of the homeomorphism, so that the
+    -- proof term stored in the definition has the expected type.
+    (((Homeomorph.mulLeft₀ (Real.pi / 2) (by positivity)).toOpenPartialHomeomorphOfImageEq
+      (Ioo (-1) 1) isOpen_Ioo _ (by exact image_mul_Ioo_neg_one_one)).trans'
+        Real.tanPartialHomeomorph rfl)
     (fun x hx ↦ by
-      have h := mem_Ioo_of_mem_Ioo_neg_one_one hx
-      refine (Real.contDiffAt_tan.2 (Real.cos_pos_of_mem_Ioo h).ne').comp x
+      have h : Real.pi / 2 * x ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+        image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx
+      exact (Real.contDiffAt_tan.2 (Real.cos_pos_of_mem_Ioo h).ne').comp x
         (contDiffAt_const.mul contDiffAt_id) |>.contDiffWithinAt)
     (contDiff_const.mul Real.contDiff_arctan).contDiffOn
 
 /-- The source of `tan` is `Ioo (-1) 1`. -/
-theorem tan_source : (tan n).source = Ioo (-1) 1 := rfl
+@[simp] theorem tan_source : (tan n).source = Ioo (-1) 1 :=
+  congrArg PartialEquiv.source (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
 /-- The target of `tan` is `ℝ`. -/
-theorem tan_target : (tan n).target = univ := rfl
+@[simp] theorem tan_target : (tan n).target = univ :=
+  congrArg PartialEquiv.target (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
 /-- `tan n x = tan (π / 2 * x)`. -/
-theorem tan_apply (x : ℝ) : tan n x = Real.tan (Real.pi / 2 * x) := rfl
+@[simp] theorem tan_apply (x : ℝ) : tan n x = Real.tan (Real.pi / 2 * x) :=
+  congrArg (fun e : PartialEquiv ℝ ℝ ↦ e x)
+    (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+
+/-- The inverse of `tan` is `y ↦ 2 / π * arctan y`. -/
+@[simp] theorem tan_toPartialEquiv_symm_apply (y : ℝ) :
+    (tan n).toPartialEquiv.symm y = 2 / Real.pi * Real.arctan y := by
+  -- The inverse of the composite is `arctan` followed by the inverse scaling by `(π / 2)⁻¹`.
+  have h : (tan n).toPartialEquiv.symm y = (Real.pi / 2)⁻¹ * Real.arctan y :=
+    congrArg (fun e : PartialEquiv ℝ ℝ ↦ e.symm y)
+      (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+  rw [h, inv_div]
 
 /-- `tan` is increasing on its source. -/
-theorem strictMonoOn_tan : StrictMonoOn (tan n) (Ioo (-1) 1) := fun x hx y hy hxy ↦
-  Real.strictMonoOn_tan (mem_Ioo_of_mem_Ioo_neg_one_one hx) (mem_Ioo_of_mem_Ioo_neg_one_one hy)
-    (mul_lt_mul_of_pos_left hxy (by positivity))
+theorem strictMonoOn_tan : StrictMonoOn (tan n) (Ioo (-1) 1) := by
+  intro x hx y hy hxy
+  simp only [tan_apply]
+  exact Real.strictMonoOn_tan (image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx)
+    (image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hy) (mul_lt_mul_of_pos_left hxy (by positivity))
 
 /-! ### `ℝ` onto half-lines -/
 
-/-- `y ↦ a + exp y` as a partial equivalence from `ℝ` onto `Ioi a`. -/
-def expAddEquiv (a : ℝ) : PartialEquiv ℝ ℝ where
-  toFun y := a + Real.exp y
-  invFun x := Real.log (x - a)
-  source := univ
-  target := Ioi a
-  map_source' y _ := by simpa using Real.exp_pos y
-  map_target' _ _ := mem_univ _
-  left_inv' y _ := by simp
-  right_inv' x hx := by
-    rw [Real.exp_log (sub_pos.2 hx)]
-    ring
-
 /-- `y ↦ a + exp y` as a partial diffeomorphism from `ℝ` onto `Ioi a`. -/
-def expAdd (n : WithTop ℕ∞) (a : ℝ) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
-  ofContDiffOn (expAddEquiv a) isOpen_univ isOpen_Ioi
+def addExp (n : WithTop ℕ∞) (a : ℝ) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
+  PartialDiffeomorph.ofOpenPartialHomeomorph
+    (Real.expPartialHomeomorph.trans' ((Homeomorph.addLeft a).toOpenPartialHomeomorphOfImageEq
+      (Ioi 0) isOpen_Ioi (Ioi a) (by simp)) rfl)
     (contDiff_const.add Real.contDiff_exp).contDiffOn
-    (Real.contDiffOn_log.comp (contDiff_id.sub contDiff_const).contDiffOn fun _ hx ↦
-      (sub_pos.2 hx).ne')
+    (Real.contDiffOn_log.comp (contDiff_const.add contDiff_id).contDiffOn fun x hx ↦ by
+      simpa [Homeomorph.addLeft_symm, neg_add_eq_sub] using (sub_pos.2 hx).ne')
 
-/-- The source of `expAdd` is `ℝ`. -/
-theorem expAdd_source (a : ℝ) : (expAdd n a).source = univ := rfl
+/-- The source of `addExp` is `ℝ`. -/
+@[simp] theorem addExp_source (a : ℝ) : (addExp n a).source = univ :=
+  congrArg PartialEquiv.source (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
-/-- The target of `expAdd n a` is `Ioi a`. -/
-theorem expAdd_target (a : ℝ) : (expAdd n a).target = Ioi a := rfl
+/-- The target of `addExp n a` is `Ioi a`. -/
+@[simp] theorem addExp_target (a : ℝ) : (addExp n a).target = Ioi a :=
+  congrArg PartialEquiv.target (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
-/-- `expAdd` is increasing. -/
-theorem strictMono_expAdd (a : ℝ) : StrictMono (expAdd n a) := fun x y h ↦
-  show a + Real.exp x < a + Real.exp y by linarith [Real.exp_lt_exp.2 h]
+/-- `addExp n a y = a + exp y`. -/
+@[simp] theorem addExp_apply (a y : ℝ) : addExp n a y = a + Real.exp y :=
+  congrArg (fun e : PartialEquiv ℝ ℝ ↦ e y)
+    (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
-/-- `y ↦ b - exp (-y)` as a partial equivalence from `ℝ` onto `Iio b`. -/
-def subExpNegEquiv (b : ℝ) : PartialEquiv ℝ ℝ where
-  toFun y := b - Real.exp (-y)
-  invFun x := -Real.log (b - x)
-  source := univ
-  target := Iio b
-  map_source' y _ := by simpa using Real.exp_pos (-y)
-  map_target' _ _ := mem_univ _
-  left_inv' y _ := by simp
-  right_inv' x hx := by
-    rw [neg_neg, Real.exp_log (sub_pos.2 hx)]
-    ring
+/-- The inverse of `addExp n a` is `x ↦ log (x - a)`. -/
+@[simp] theorem addExp_toPartialEquiv_symm_apply (a x : ℝ) :
+    (addExp n a).toPartialEquiv.symm x = Real.log (x - a) := by
+  -- The inverse of the composite is the translation by `-a` followed by `log`.
+  have h : (addExp n a).toPartialEquiv.symm x = Real.log (-a + x) :=
+    congrArg (fun e : PartialEquiv ℝ ℝ ↦ e.symm x)
+      (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+  rw [h, neg_add_eq_sub]
+
+/-- `addExp` is increasing. -/
+theorem strictMono_addExp (a : ℝ) : StrictMono (addExp n a) := by
+  intro x y h
+  simpa only [addExp_apply] using add_lt_add_right (Real.exp_lt_exp.2 h) a
 
 /-- `y ↦ b - exp (-y)` as a partial diffeomorphism from `ℝ` onto `Iio b`. -/
 def subExpNeg (n : WithTop ℕ∞) (b : ℝ) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
-  ofContDiffOn (subExpNegEquiv b) isOpen_univ isOpen_Iio
+  PartialDiffeomorph.ofOpenPartialHomeomorph
+    (((Homeomorph.neg ℝ).toOpenPartialHomeomorph.trans' Real.expPartialHomeomorph rfl).trans'
+      ((IsometryEquiv.subLeft b).toHomeomorph.toOpenPartialHomeomorphOfImageEq
+        (Ioi 0) isOpen_Ioi (Iio b) (by simp)) rfl)
     (contDiff_const.sub (Real.contDiff_exp.comp contDiff_neg)).contDiffOn
-    (Real.contDiffOn_log.comp (contDiff_const.sub contDiff_id).contDiffOn fun _ hx ↦
-      (sub_pos.2 hx).ne').neg
+    (Real.contDiffOn_log.comp (contDiff_neg.add contDiff_const).contDiffOn (s := Iio b)
+      fun x hx ↦ by simpa [neg_add_eq_sub] using (sub_pos.2 hx).ne').neg
 
 /-- The source of `subExpNeg` is `ℝ`. -/
-theorem subExpNeg_source (b : ℝ) : (subExpNeg n b).source = univ := rfl
+@[simp] theorem subExpNeg_source (b : ℝ) : (subExpNeg n b).source = univ :=
+  congrArg PartialEquiv.source (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
 /-- The target of `subExpNeg n b` is `Iio b`. -/
-theorem subExpNeg_target (b : ℝ) : (subExpNeg n b).target = Iio b := rfl
+@[simp] theorem subExpNeg_target (b : ℝ) : (subExpNeg n b).target = Iio b :=
+  congrArg PartialEquiv.target (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+
+/-- `subExpNeg n b y = b - exp (-y)`. -/
+@[simp] theorem subExpNeg_apply (b y : ℝ) : subExpNeg n b y = b - Real.exp (-y) :=
+  congrArg (fun e : PartialEquiv ℝ ℝ ↦ e y)
+    (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+
+/-- The inverse of `subExpNeg n b` is `x ↦ -log (b - x)`. -/
+@[simp] theorem subExpNeg_toPartialEquiv_symm_apply (b x : ℝ) :
+    (subExpNeg n b).toPartialEquiv.symm x = -Real.log (b - x) := by
+  -- The inverse of the composite is `x ↦ -x + b`, then `log`, then negation.
+  have h : (subExpNeg n b).toPartialEquiv.symm x = -Real.log (-x + b) :=
+    congrArg (fun e : PartialEquiv ℝ ℝ ↦ e.symm x)
+      (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+  rw [h, neg_add_eq_sub]
 
 /-- `subExpNeg` is increasing. -/
-theorem strictMono_subExpNeg (b : ℝ) : StrictMono (subExpNeg n b) := fun _ _ h ↦
-  sub_lt_sub_left (Real.exp_lt_exp.2 (neg_lt_neg h)) b
+theorem strictMono_subExpNeg (b : ℝ) : StrictMono (subExpNeg n b) := by
+  intro x y h
+  simpa only [subExpNeg_apply] using sub_lt_sub_left (Real.exp_lt_exp.2 (neg_lt_neg h)) b
 
 /-! ### Bounded intervals -/
 
-/-- The increasing affine map from `Ioo (-1) 1` onto `Ioo a b`, as a partial equivalence. -/
-def affineEquiv {a b : ℝ} (hab : a < b) : PartialEquiv ℝ ℝ where
-  toFun x := (a + b) / 2 + (b - a) / 2 * x
-  invFun y := (2 * y - a - b) / (b - a)
-  source := Ioo (-1) 1
-  target := Ioo a b
-  map_source' x hx := by
-    constructor <;> nlinarith [hx.1, hx.2]
-  map_target' y hy := by
-    have hba : 0 < b - a := sub_pos.2 hab
-    constructor
-    · rw [lt_div_iff₀ hba]; linarith [hy.1]
-    · rw [div_lt_iff₀ hba]; linarith [hy.2]
-  left_inv' x _ := by
-    have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
-    field_simp
-    ring
-  right_inv' y _ := by
-    have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
-    field_simp
-    ring
+private theorem image_affine_Ioo_neg_one_one {a b : ℝ} (hab : a < b) :
+    ((b - a) / 2 * · + (a + b) / 2) '' Ioo (-1) 1 = Ioo a b := by
+  rw [image_affine_Ioo (half_pos (sub_pos.2 hab))]
+  congr 1 <;> ring
 
 /-- The increasing affine map from `Ioo (-1) 1` onto `Ioo a b`, as a partial diffeomorphism. -/
 def affine (n : WithTop ℕ∞) {a b : ℝ} (hab : a < b) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
-  ofContDiffOn (affineEquiv hab) isOpen_Ioo isOpen_Ioo
-    (contDiff_const.add (contDiff_const.mul contDiff_id)).contDiffOn
-    (((contDiff_const.mul contDiff_id).sub contDiff_const).sub contDiff_const |>.div_const _
-      |>.contDiffOn)
+  PartialDiffeomorph.ofOpenPartialHomeomorph
+    -- As for `tan`, `by exact` restates the image lemma for the homeomorphism's coercion.
+    (((Homeomorph.mulLeft₀ ((b - a) / 2) (half_pos (sub_pos.2 hab)).ne').trans
+      (Homeomorph.addRight ((a + b) / 2))).toOpenPartialHomeomorphOfImageEq
+        (Ioo (-1) 1) isOpen_Ioo (Ioo a b) (by exact image_affine_Ioo_neg_one_one hab))
+    ((contDiff_const.mul contDiff_id).add contDiff_const).contDiffOn
+    ((contDiff_const.mul (contDiff_id.add contDiff_const)).contDiffOn)
 
 /-- The source of `affine` is `Ioo (-1) 1`. -/
-theorem affine_source {a b : ℝ} (hab : a < b) : (affine n hab).source = Ioo (-1) 1 := rfl
+@[simp] theorem affine_source {a b : ℝ} (hab : a < b) : (affine n hab).source = Ioo (-1) 1 :=
+  congrArg PartialEquiv.source (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
 
 /-- The target of `affine n hab` is `Ioo a b`. -/
-theorem affine_target {a b : ℝ} (hab : a < b) : (affine n hab).target = Ioo a b := rfl
+@[simp] theorem affine_target {a b : ℝ} (hab : a < b) : (affine n hab).target = Ioo a b :=
+  congrArg PartialEquiv.target (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+
+/-- `affine n hab x = (b - a) / 2 * x + (a + b) / 2`. -/
+@[simp] theorem affine_apply {a b : ℝ} (hab : a < b) (x : ℝ) :
+    affine n hab x = (b - a) / 2 * x + (a + b) / 2 :=
+  congrArg (fun e : PartialEquiv ℝ ℝ ↦ e x)
+    (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+
+/-- The inverse of `affine n hab` is `y ↦ (2 * y - a - b) / (b - a)`. -/
+@[simp] theorem affine_toPartialEquiv_symm_apply {a b : ℝ} (hab : a < b) (y : ℝ) :
+    (affine n hab).toPartialEquiv.symm y = (2 * y - a - b) / (b - a) := by
+  -- The inverse of the composite undoes the translation, then the scaling.
+  have h : (affine n hab).toPartialEquiv.symm y = ((b - a) / 2)⁻¹ * (y + -((a + b) / 2)) :=
+    congrArg (fun e : PartialEquiv ℝ ℝ ↦ e.symm y)
+      (PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv _ _ _)
+  rw [h]
+  have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
+  field_simp
+  ring
 
 /-- `affine` is increasing. -/
-theorem strictMono_affine {a b : ℝ} (hab : a < b) : StrictMono (affine n hab) := fun x y h ↦
-  show (a + b) / 2 + (b - a) / 2 * x < (a + b) / 2 + (b - a) / 2 * y by
-    linarith [mul_lt_mul_of_pos_left h (half_pos (sub_pos.2 hab))]
+theorem strictMono_affine {a b : ℝ} (hab : a < b) : StrictMono (affine n hab) := by
+  intro x y h
+  simpa only [affine_apply] using
+    add_lt_add_left (mul_lt_mul_of_pos_left h (half_pos (sub_pos.2 hab))) ((a + b) / 2)
 
 /-! ### Every nonempty open interval -/
 
@@ -229,14 +232,15 @@ theorem exists_partialDiffeomorph_Ioo (n : WithTop ℕ∞) {a b : EReal} (hab : 
     | bot => exact absurd hab (lt_irrefl _)
     | coe b =>
       refine ⟨(tan n).trans (subExpNeg n b), ?_, ?_, ?_⟩
-      · simp [PartialDiffeomorph.trans_toPartialEquiv, tan_source, subExpNeg_source]
+      · simp
       · ext x
-        simp [PartialDiffeomorph.trans_toPartialEquiv, tan_target, subExpNeg_target]
-      · exact (strictMono_subExpNeg (n := n) b).comp_strictMonoOn (strictMonoOn_tan (n := n))
+        simp
+      · rw [PartialDiffeomorph.coe_trans]
+        exact (strictMono_subExpNeg b).comp_strictMonoOn strictMonoOn_tan
     | top =>
       refine ⟨tan n, tan_source, ?_, strictMonoOn_tan⟩
       ext x
-      simp [tan_target]
+      simp
   | coe a =>
     induction b using EReal.rec with
     | bot => exact absurd hab (not_lt_bot)
@@ -244,14 +248,14 @@ theorem exists_partialDiffeomorph_Ioo (n : WithTop ℕ∞) {a b : EReal} (hab : 
       have hab' : a < b := EReal.coe_lt_coe_iff.1 hab
       refine ⟨affine n hab', affine_source hab', ?_, (strictMono_affine hab').strictMonoOn _⟩
       ext x
-      simp [affine_target, EReal.coe_lt_coe_iff]
+      simp [EReal.coe_lt_coe_iff]
     | top =>
-      refine ⟨(tan n).trans (expAdd n a), ?_, ?_, ?_⟩
-      · simp [PartialDiffeomorph.trans_toPartialEquiv, tan_source, expAdd_source]
+      refine ⟨(tan n).trans (addExp n a), ?_, ?_, ?_⟩
+      · simp
       · ext x
-        simp [PartialDiffeomorph.trans_toPartialEquiv, tan_target, expAdd_target,
-          EReal.coe_lt_coe_iff]
-      · exact (strictMono_expAdd (n := n) a).comp_strictMonoOn (strictMonoOn_tan (n := n))
+        simp [EReal.coe_lt_coe_iff]
+      · rw [PartialDiffeomorph.coe_trans]
+        exact (strictMono_addExp a).comp_strictMonoOn strictMonoOn_tan
   | top => exact absurd hab (not_top_lt)
 
 end TauCeti.OpenInterval
