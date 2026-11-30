@@ -32,9 +32,11 @@ with coefficients in its DG local system only sees the classical counts of traje
   index, for a chain system giving every trajectory the coefficient `1`, the augmented entry is the
   number of trajectories (`IsMorseSmale.map_barraudCorneaCocycle_m`), and with coefficients in
   `ZMod 2` it is the coefficient of the Morse boundary
-  (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). So the free complex
-  `R ⊗ ⟨Crit f⟩` of the augmented cocycle (`TauCeti.TwistingCocycle.freeComplex`) is the complex of
-  the augmented counts of trajectories, and over `ZMod 2` the mod-two Morse complex of `f`.
+  (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). The free complex
+  `R ⊗ ⟨Crit f⟩` of the augmented cocycle is its twisted complex with coefficients in `R`, whose
+  differential has these entries. So for a Morse–Smale pseudo-gradient and such a chain system, it
+  is the complex of the counts of trajectories, and over `ZMod 2` the mod-two Morse complex of
+  `f`.
 * **The Künneth formula.** With coefficients acted on trivially the twisted complex is the tensor
   product of the coefficients with that free complex
   (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`). So over a field `k` the cohomology of
@@ -75,6 +77,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff` and
   `IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`: modulo two it is
   the coefficient of the Morse boundary.
+* `ι_dgMorseComplexHomologyTrivialActionIso_inv`: on each summand the inverse Künneth isomorphism
+  is the homology cross product, and `dgMorseComplexHomologyFstIso_hom`: for the trivial fibration
+  it is preceded by transport to the fibre of the projection.
 
 ## References
 
@@ -302,32 +307,37 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 field `k`, if the chains on the loops act on a DG local system `𝓕` through their augmentation, the
 cohomology of the DG Morse complex `𝓕 ⊗ ⟨Crit f⟩` is
 `⨁_{p + q = n} Hᵖ(𝓕) ⊗ H^q(k ⊗ ⟨Crit f⟩)`, where `k ⊗ ⟨Crit f⟩` is the free complex of the augmented
-Barraud–Cornea cocycle, whose differential counts the trajectories between critical points of
-consecutive index (`IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m`). -/
+Barraud–Cornea cocycle, its twisted complex with coefficients in `k`. For a Morse–Smale
+pseudo-gradient and a chain system giving every trajectory the coefficient `1`, the differential of
+`k ⊗ ⟨Crit f⟩` counts the trajectories between critical points of consecutive index
+(`IsMorseSmale.map_barraudCorneaCocycle_m`). -/
 def dgMorseComplexHomologyTrivialActionIso (𝓕 : DGLocalSystem.{u} Y y₀ k)
     (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ k) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ k a • α)
     (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology n ≅
       GradedObject.Monoidal.tensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
-        (fun q ↦ (TwistingCocycle.freeComplex ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
-          (loopChainAugmentation Y y₀ k))).homology q) n :=
+        (fun q ↦ (((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ k)).twistedCochainComplex 0
+          (isDGAlgebra_trivialGrading k).isDGRightModule).homology q) n :=
   ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexHomologyKunnethIso
     𝓕.isDGRightModule (loopChainAugmentation Y y₀ k) h𝓕 n).symm
 
 /-- On the summand `Hᵖ(𝓕) ⊗ H^q(k ⊗ ⟨Crit f⟩)`, the inverse of
 `dgMorseComplexHomologyTrivialActionIso` is the homology cross product followed by the
 identification of the tensor product complex with the DG Morse complex. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_dgMorseComplexHomologyTrivialActionIso_inv (𝓕 : DGLocalSystem.{u} Y y₀ k)
     (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ k) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ k a • α)
     (p q n : ℤ) (hpq : p + q = n) :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
-        (fun q ↦ (TwistingCocycle.freeComplex ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
-          (loopChainAugmentation Y y₀ k))).homology q) p q n hpq ≫
+        (fun q ↦ (((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ k)).twistedCochainComplex 0
+          (isDGAlgebra_trivialGrading k).isDGRightModule).homology q) p q n hpq ≫
       (hX.dgMorseComplexHomologyTrivialActionIso hf hdense hθ hc S 𝓕 h𝓕 n).inv =
     HomologicalComplex.homologyCross 𝓕.toCochainComplex
-        (TwistingCocycle.freeComplex ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
-          (loopChainAugmentation Y y₀ k))) p q n hpq ≫
+        (((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ k)).twistedCochainComplex 0
+          (isDGAlgebra_trivialGrading k).isDGRightModule) p q n hpq ≫
       HomologicalComplex.homologyMap
         ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexTensorIso
           𝓕.isDGRightModule (loopChainAugmentation Y y₀ k) h𝓕).hom n :=
@@ -338,16 +348,18 @@ the cohomology of the DG Morse complex with coefficients in the DG local system 
 `Y × F → Y`, the chains on the fibre of its Moore-path replacement, is
 `⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(k ⊗ ⟨Crit f⟩)`. Here `C_*(F)` is the complex of chains on the
 fibre `{y₀} × F` of the projection, and `k ⊗ ⟨Crit f⟩` is the free complex of the augmented
-Barraud–Cornea cocycle. The isomorphism is transport from the fibre of the Moore-path replacement
-to the fibre of the projection, followed by `dgMorseComplexHomologyTrivialActionIso`. -/
+Barraud–Cornea cocycle, its twisted complex with coefficients in `k`. The isomorphism is transport
+from the fibre of the Moore-path replacement to the fibre of the projection, followed by
+`dgMorseComplexHomologyTrivialActionIso`. -/
 def dgMorseComplexHomologyFstIso (F : Type u) [TopologicalSpace F] (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S
         (fibrationLocalSystem k (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology n ≅
       GradedObject.Monoidal.tensorObj
         (fun p ↦ (liftingLocalSystem (R := k)
           (MooreLiftingFunction.isTransitive_fst (F := F)) y₀).toCochainComplex.homology p)
-        (fun q ↦ (TwistingCocycle.freeComplex ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
-          (loopChainAugmentation Y y₀ k))).homology q) n :=
+        (fun q ↦ (((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+          (loopChainAugmentation Y y₀ k)).twistedCochainComplex 0
+          (isDGAlgebra_trivialGrading k).isDGRightModule).homology q) n :=
   -- instance search does not identify the functor's `obj` with `dgMorseComplex`, so the
   -- isomorphism on cohomology is extracted from the quasi-isomorphism explicitly
   @asIso _ _ _ _ (HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
@@ -358,6 +370,19 @@ def dgMorseComplexHomologyFstIso (F : Type u) [TopologicalSpace F] (n : ℤ) :
     hX.dgMorseComplexHomologyTrivialActionIso hf hdense hθ hc S
       (liftingLocalSystem (R := k) (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
       (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n
+
+/-- `dgMorseComplexHomologyFstIso` is the map on cohomology of transport from the fibre of the
+Moore-path replacement to the fibre of the projection, followed by
+`dgMorseComplexHomologyTrivialActionIso`, whose inverse is the homology cross product on each
+summand (`ι_dgMorseComplexHomologyTrivialActionIso_inv`). -/
+theorem dgMorseComplexHomologyFstIso_hom (F : Type u) [TopologicalSpace F] (n : ℤ) :
+    (hX.dgMorseComplexHomologyFstIso hf hdense hθ hc S F n).hom =
+      HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n ≫
+        (hX.dgMorseComplexHomologyTrivialActionIso hf hdense hθ hc S
+          (liftingLocalSystem (R := k) (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
+          (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).hom :=
+  (rfl)
 
 end IsAdaptedPseudoGradient
 
