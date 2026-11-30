@@ -53,6 +53,10 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 `ζ(s)^n` of a zeta function whose logarithm is bounded by an exponentially decaying function of
 `s`.
 
+At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (2 a)` is
+`log 2 + log x + x ^ ε`, and each term is at most `x ^ (1 + ε)` for `x ≥ 1` and `ε ≥ 0`, so
+`log (2 a) ≤ 3 x ^ (1 + ε)` (`Real.log_two_mul_mul_exp_rpow_le`).
+
 ## Main results
 
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
@@ -72,6 +76,8 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
+* `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
+  `ε ≥ 0`.
 -/
 
 public section
@@ -218,6 +224,21 @@ theorem log_sub_one_div_le_log {a m : ℝ} (ha : 0 ≤ a) (hm : 0 ≤ m) (h : a 
     rw [div_sub_one hm.ne', div_le_div_iff_of_pos_right hm]
     linarith
   linarith
+
+/-- At the stretched-exponential scale `x * exp (x ^ ε)`, for `1 ≤ x` and `0 ≤ ε`, the logarithm of
+twice the scale is at most `3 * x ^ (1 + ε)`: each of `log 2`, `log x` and `x ^ ε` is at most
+`x ^ (1 + ε)`. -/
+theorem log_two_mul_mul_exp_rpow_le {ε x : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x) :
+    log (2 * (x * exp (x ^ ε))) ≤ 3 * x ^ (1 + ε) := by
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  have hy := one_le_rpow hx hε
+  rw [log_mul two_ne_zero (by positivity), log_mul hx₀.ne' (exp_pos _).ne', log_exp,
+    rpow_add hx₀, rpow_one]
+  linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2),
+    log_le_sub_one_of_pos hx₀,
+    le_mul_of_one_le_right (zero_le_one.trans hx) hy,
+    le_mul_of_one_le_left (zero_le_one.trans hy) hx,
+    one_le_mul_of_one_le_of_one_le hx hy]
 
 end Real
 
