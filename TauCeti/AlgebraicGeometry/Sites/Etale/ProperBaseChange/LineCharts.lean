@@ -507,6 +507,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
     (hℓ : IsUnit (ℓ : A)) {ϖ : A} (hϖ : ¬IsUnit ϖ) {w G : D} (hw : w ^ ℓ = 1 + ϖ • G) :
     ∃ (a : B) (b : C) (c : D),
       (w * (1 + ϖ • c)) ^ ℓ = algebraMap B D (1 + ϖ • a) * algebraMap C D (1 + ϖ • b) := by
+  -- Phase 1: split each generator `k ∈ e` into `B`-, `C`-, and `N`-parts over a Noetherian subring.
   obtain ⟨u, hu⟩ : ∃ u : A, u * -(ℓ : A) = 1 := hℓ.neg.exists_left_inv
   obtain ⟨R, N, hGN, -, h_pow⟩ := exists_isNoetherian_pow_le_fg t s hts hD {G}
   obtain ⟨P, hP, Q, hQ, -, ⟨hN, h_span⟩, ⟨e, rfl⟩, hPQ⟩ := h_pow (ℓ + 1)
@@ -515,6 +516,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
     rw [← Submodule.map_comap_eq_self hP, ← Submodule.map_comap_eq_self hQ] at h_span
     simpa [Submodule.mem_sup] using h_span (subset_span k.prop)
   choose a ha b hb y hy h_parts_sum using h_parts
+  -- Phase 2: set up the `MvPolynomial e A`-algebra on `MvPolynomial e D` and define `L`, `c`.
   let : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
     (MvPolynomial.map (algebraMap A D)).toAlgebra
   have : IsScalarTower A (MvPolynomial e A) (MvPolynomial e D) :=
@@ -531,17 +533,20 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   let c : MvPolynomial e D := u • (κ G + L y)
   have hc : c ∈ T N :=
     smul_of_tower_mem _ u (add_mem (subset_span ⟨G, hGN (by simp), rfl⟩) (hL hy))
+  -- Phase 3: perform the binomial expansion and express the remainder `Ψ` over the generators `e`.
   obtain ⟨Φ, hΦ, h_expand⟩ := exists_binom_remainder (T N) ϖ
     (subset_span ⟨1, hGN (by simp), rfl⟩) (subset_span ⟨G, hGN (by simp), rfl⟩) hc ℓ
   let Ψ : MvPolynomial e D :=
     Φ - (L fun k : e ↦ algebraMap B D (a k)) * L fun k : e ↦ algebraMap C D (b k)
   obtain ⟨p, hp⟩ := exists_sum_smul_eq_of_mem_sup (Ψ := Ψ) hN hPQ
     (Submodule.sub_mem_sup hΦ (Submodule.mul_mem_mul (hL ha) (hL hb)))
+  -- Phase 4: solve the fixed-point system `x = ϖ • p(x)` in `A` by multivariate Hensel lifting.
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
     HenselianLocalRing.exists_aeval_eq fun k m ↦ by
       rw [Pi.smul_apply, MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_C_mul,
         IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
       exact fun h ↦ hϖ (isUnit_of_mul_isUnit_left h)
+  -- Phase 5: evaluate at `x` and combine the identities with `linear_combination`.
   let ev : MvPolynomial e D →+* D := MvPolynomial.eval (algebraMap A D ∘ x)
   let a₀ : B := ∑ k, x k • a k
   let b₀ : C := ∑ k, x k • b k
@@ -677,6 +682,7 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
           PrimeSpectrum.continuous_comap _⟩ -
         b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
           PrimeSpectrum.continuous_comap _⟩ := by
+  -- Phase 1: choose a primitive `ℓ`-th root `ζ ∈ A` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
   have : NeZero ℓ := ⟨(Fact.out : ℓ.Prime).ne_zero⟩
   obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
     IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
@@ -694,6 +700,7 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
     have hpow := h_orth.sum_mul_pow
       (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
     simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
+  -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
   obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : ℓ.Prime).pos
   obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (Fact.out : ℓ.Prime).pos
@@ -701,10 +708,12 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
     Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
   obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (Fact.out : ℓ.Prime).pos
     (u := algebraMap B D x * algebraMap C D y) (by simpa [mul_pow, map_pow] using hW)
+  -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
   obtain ⟨ex, hex⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
   obtain ⟨ey, hey⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk L y) (by rwa [← map_pow])
+  -- Phase 4: compare exponents mod `ℓ` in the residue field at each prime `p ∈ Spec (D / K)`.
   refine ⟨ex.map fun m : ℕ ↦ (i : ZMod ℓ) + m, -ey.map fun m : ℕ ↦ (m : ZMod ℓ),
     LocallyConstant.ext fun p ↦ ?_⟩
   let ρ : D ⧸ K →+* p.asIdeal.ResidueField := algebraMap (D ⧸ K) p.asIdeal.ResidueField

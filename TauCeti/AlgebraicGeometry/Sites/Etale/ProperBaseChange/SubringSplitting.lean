@@ -12,13 +12,13 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import TauCeti.Algebra.Group.Submonoid.Defs
+public import TauCeti.CategoryTheory.Preorder.MayerVietoris
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Field.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.ProperBaseChange.LineCharts
@@ -62,8 +62,6 @@ Consequently:
 
 ## Main definitions
 
-* `TauCeti.IsMayerVietorisExact`: exactness of `0 → F a → F b₁ × F b₂ → F c → 0` for a functor
-  `F : P ⥤ AddCommGrpCat` from a preorder.
 * `TauCeti.absolutelyIntegrallyClosedSubrings`: the set of absolutely integrally closed subrings
   of `K` containing `γ.range`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.quotientFunctor`: the functor `B ↦ B / J B` on
@@ -78,8 +76,6 @@ Consequently:
 
 ## Main results
 
-* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem`: dichotomy for a
-  non-valuation absolutely integrally closed subring `S ⊆ K` and an ideal `I` of `S`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`: every
   prime of `B / J B` lifts to every intermediate `B' ≤ V` for a dominating valuation subring `V`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart`,
@@ -115,72 +111,6 @@ namespace TauCeti
 
 open CategoryTheory CommRingCat Ideal _root_.IsLocalRing IsLocalization LocalSubring Polynomial
   PrimeSpectrum _root_.Subring
-
-/-! ### Splitting dichotomy for non-valuation AIC subrings -/
-
-section Dichotomy
-
-variable {K : Type*} [Field K] {S : Subring K}
-
-/-- **Splitting dichotomy for non-valuation absolutely integrally closed subrings.** Let `S` be an
-absolutely integrally closed subring of `K` that is not a valuation ring of `K`, and let `I` be an
-ideal of `S`. Then there is `t ∈ K` with `t ∉ S` and `t⁻¹ ∉ S` such that either `b * (1 - t) = 1`
-for some `b : S` satisfying `b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1`, or `S` is a
-local ring. -/
-theorem IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem
-    [hS : IsAbsolutelyIntegrallyClosed S] (I : Ideal S) (hnot : ¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S) :
-    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧
-      ((∃ b : S, (b : K) * (1 - t) = 1 ∧
-          (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1)) ∨
-        IsLocalRing S) := by
-  by_contra hnone
-  -- Any `b : S` satisfying the side condition must have `b` or `1 - b` a unit.
-  have hunit : ∀ b : S, (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1) →
-      IsUnit b ∨ IsUnit (1 - b) := fun b hb ↦ by
-    by_contra h
-    push Not at h
-    obtain ⟨t, ht, ht_inv, hmul⟩ := Subring.exists_notMem_and_inv_notMem_of_not_isUnit b h.1 h.2
-    exact hnone ⟨t, ht, ht_inv, Or.inl ⟨b, hmul, hb⟩⟩
-  -- Solving `ρ * (ρ - 1) = r` for `r ∈ I` inside the AIC ring `S` yields `ε + r * ε ^ 2 = 1`.
-  have hsolve : ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1 := fun r hr ↦ by
-    nontriviality S
-    let p : S[X] := X ^ 2 - X - C r
-    have hp_monic : p.Monic := by dsimp only [p]; monicity!
-    have hp_deg : 0 < p.natDegree := by
-      have : p.natDegree = 2 := by dsimp only [p]; compute_degree!
-      omega
-    obtain ⟨ρ, hρ⟩ := hS.exists_root p hp_monic hp_deg
-    have hprod : ρ * (ρ - 1) = r := by
-      have h0 : ρ ^ 2 - ρ - r = 0 := by simpa [p, IsRoot] using hρ
-      linear_combination h0
-    obtain hu | hu := hunit ρ (Or.inl (by rwa [hprod]))
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (ρ * ε - ε + 1) * hε - ε ^ 2 * hprod⟩
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (1 - ρ * ε) * hε - ε ^ 2 * hprod⟩
-  -- With `hsolve` holding, `S` is local, so any `t ∉ S` with `t⁻¹ ∉ S` witnesses the second branch.
-  have hlocal : IsLocalRing S :=
-    IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a ↦ hunit a (Or.inr hsolve)
-  push Not at hnot
-  obtain ⟨t, ht, ht_inv⟩ := hnot
-  exact hnone ⟨t, ht, ht_inv, Or.inr hlocal⟩
-
-end Dichotomy
-
-/-! ### Mayer–Vietoris exactness for preorder functors -/
-
-/-- Exactness of the Mayer–Vietoris sequence `0 → F a → F b₁ × F b₂ → F c → 0` for a functor
-`F : P ⥤ AddCommGrpCat` from a preorder `P` and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. -/
-structure IsMayerVietorisExact {P : Type*} [Preorder P] (F : P ⥤ AddCommGrpCat) {a b₁ b₂ c : P}
-    (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) : Prop where
-  /-- Injectivity on the left: an element vanishing in `F b₁` and `F b₂` is zero. -/
-  eq_zero (f : F.obj a) (hf₁ : F.map l₁.hom f = 0) (hf₂ : F.map l₂.hom f = 0) : f = 0
-  /-- Exactness in the middle: compatible elements of `F b₁` and `F b₂` come from `F a`. -/
-  exists_glue (x : F.obj b₁) (y : F.obj b₂) (hxy : F.map h₁.hom x = F.map h₂.hom y) :
-    ∃ f : F.obj a, F.map l₁.hom f = x ∧ F.map l₂.hom f = y
-  /-- Surjectivity on the right: every element of `F c` is a difference. -/
-  exists_eq_sub (z : F.obj c) :
-    ∃ (x : F.obj b₁) (y : F.obj b₂), z = F.map h₁.hom x - F.map h₂.hom y
 
 /-! ### The poset of AIC subrings over `γ : D →+* K` and splittings -/
 
@@ -260,7 +190,7 @@ theorem isUnit_natCast_of_isUnit {ℓ : ℕ} (hℓ : IsUnit (ℓ : D))
 
 /-- Pulling back a basic open `D(mk k)` along `Ideal.quotientMap` of an inclusion `B ≤ B'` gives
 `D(mk (inclusion hle k))`. -/
-theorem comap_quotientMap_preimage_basicOpen (J : Ideal D)
+theorem preimage_comap_quotientMap_basicOpen (J : Ideal D)
     {B B' : absolutelyIntegrallyClosedSubrings γ} (hle : B ≤ B')
     (k : B.val) :
     PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B') (Subring.inclusion hle)
@@ -273,7 +203,7 @@ theorem comap_quotientMap_preimage_basicOpen (J : Ideal D)
     PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, Ideal.quotientMap_mk]
 
 /-- The functor `B ↦ B / J B` on `absolutelyIntegrallyClosedSubrings γ`, ordered by inclusion. -/
-@[expose] def quotientFunctor (J : Ideal D) (γ : D →+* K) :
+def quotientFunctor (J : Ideal D) (γ : D →+* K) :
     absolutelyIntegrallyClosedSubrings γ ⥤ CommRingCat where
   obj B := CommRingCat.of (B.val ⧸ extendedIdeal J B)
   map {B B'} l := CommRingCat.ofHom
@@ -295,15 +225,20 @@ theorem comap_quotientMap_preimage_basicOpen (J : Ideal D)
 @[simp]
 theorem quotientFunctor_obj (J : Ideal D) (γ : D →+* K) (B : absolutelyIntegrallyClosedSubrings γ) :
     (quotientFunctor J γ).obj B = CommRingCat.of (B.val ⧸ extendedIdeal J B) :=
-  rfl
+  (rfl)
 
 /-- On morphisms, `quotientFunctor J γ` sends `B ≤ B'` to `Ideal.quotientMap`. -/
 @[simp]
 theorem quotientFunctor_map (J : Ideal D) (γ : D →+* K)
     {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
-    (quotientFunctor J γ).map l = CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
-      (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) :=
-  rfl
+    (quotientFunctor J γ).map l =
+      eqToHom (quotientFunctor_obj J γ B) ≫
+        CommRingCat.ofHom (Ideal.quotientMap (extendedIdeal J B')
+          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)) ≫
+        eqToHom (quotientFunctor_obj J γ B').symm := by
+  calc (quotientFunctor J γ).map l
+      = 𝟙 _ ≫ (quotientFunctor J γ).map l ≫ 𝟙 _ := by simp
+    _ = _ := rfl
 
 /-- Every prime `p` of `B / J B` lifts to `Spec (B' / J B')` for every
 `B' ∈ absolutelyIntegrallyClosedSubrings γ` with `B ≤ B' ≤ V`, for a suitable valuation subring
@@ -561,7 +496,7 @@ theorem isSplitting_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedS
 
 /-- The functor `B ↦ LocallyConstant (Spec (B / J B)) Λ` on
 `absolutelyIntegrallyClosedSubrings γ`. -/
-@[expose] def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ] :
+def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ] :
     absolutelyIntegrallyClosedSubrings γ ⥤ AddCommGrpCat where
   obj B := AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ)
   map {B B'} l := AddCommGrpCat.ofHom
@@ -603,14 +538,20 @@ theorem locallyConstantFunctor_obj (J : Ideal D) (γ : D →+* K) (Λ : Type*) [
 /-- On morphisms, `locallyConstantFunctor J γ Λ` acts by `LocallyConstant.comap` along
 `PrimeSpectrum.comap` of `Ideal.quotientMap`. -/
 @[simp]
-theorem locallyConstantFunctor_map_apply (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ]
-    {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B')
-    (f : LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ) :
-    (locallyConstantFunctor J γ Λ).map l f =
-      f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
-          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
-        PrimeSpectrum.continuous_comap _⟩ :=
-  rfl
+theorem locallyConstantFunctor_map (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ]
+    {B B' : absolutelyIntegrallyClosedSubrings γ} (l : B ⟶ B') :
+    (locallyConstantFunctor J γ Λ).map l =
+      eqToHom (locallyConstantFunctor_obj J γ Λ B) ≫
+        AddCommGrpCat.ofHom
+          { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
+                (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
+              PrimeSpectrum.continuous_comap _⟩
+            map_zero' := LocallyConstant.ext fun _ ↦ rfl
+            map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl } ≫
+        eqToHom (locallyConstantFunctor_obj J γ Λ B').symm := by
+  calc (locallyConstantFunctor J γ Λ).map l
+      = 𝟙 _ ≫ (locallyConstantFunctor J γ Λ).map l ≫ 𝟙 _ := by simp
+    _ = _ := rfl
 
 end absolutelyIntegrallyClosedSubrings
 
@@ -704,16 +645,20 @@ line-chart clopen descent. -/
 private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
     (J : Ideal D) {Λ : Type*} {B B₁ B₂ B₃ : absolutelyIntegrallyClosedSubrings γ}
     (h_split : absolutelyIntegrallyClosedSubrings.IsSplitting B B₁ B₂ B₃)
+    [Algebra B.val B₁.val] [Algebra B.val B₂.val] [Algebra B.val B₃.val]
+    [Algebra B₁.val B₃.val] [Algebra B₂.val B₃.val]
+    [IsScalarTower B.val B₁.val B₃.val] [IsScalarTower B.val B₂.val B₃.val]
+    (h_map₁ : algebraMap B.val B₁.val = Subring.inclusion h_split.lt_left.le)
+    (h_map₂ : algebraMap B.val B₂.val = Subring.inclusion h_split.lt_right.le)
+    (h_map₃ : algebraMap B.val B₃.val =
+      Subring.inclusion (h_split.lt_left.le.trans h_split.left_le))
+    (h_map₁₃ : algebraMap B₁.val B₃.val = Subring.inclusion h_split.left_le)
+    (h_map₂₃ : algebraMap B₂.val B₃.val = Subring.inclusion h_split.right_le)
     (t₁ : B₁.val) (t₂ : B₂.val)
-    (h_loc₁ : @IsLocalization.Away B₁.val _ t₁ B₃.val _
-      (Subring.inclusion h_split.left_le).toAlgebra)
-    (h_loc₂ : @IsLocalization.Away B₂.val _ t₂ B₃.val _
-      (Subring.inclusion h_split.right_le).toAlgebra)
-    (hts : Subring.inclusion h_split.left_le t₁ * Subring.inclusion h_split.right_le t₂ = 1)
-    (hD : letI : Algebra B.val B₃.val :=
-        (Subring.inclusion (h_split.lt_left.le.trans h_split.left_le)).toAlgebra
-      ∀ z : B₃.val, IsIntegral (Algebra.adjoin B.val
-        {Subring.inclusion h_split.left_le t₁, Subring.inclusion h_split.right_le t₂}) z)
+    [IsLocalization.Away t₁ B₃.val] [IsLocalization.Away t₂ B₃.val]
+    (hts : algebraMap B₁.val B₃.val t₁ * algebraMap B₂.val B₃.val t₂ = 1)
+    (hD : ∀ z : B₃.val, IsIntegral (Algebra.adjoin B.val
+      {algebraMap B₁.val B₃.val t₁, algebraMap B₂.val B₃.val t₂}) z)
     (x : LocallyConstant
       (PrimeSpectrum (B₁.val ⧸ absolutelyIntegrallyClosedSubrings.extendedIdeal J B₁)) Λ)
     (y : LocallyConstant
@@ -737,41 +682,36 @@ private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
           (Subring.inclusion h_split.lt_right.le)
           (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J _)),
         PrimeSpectrum.continuous_comap _⟩ = y := by
-  let : Algebra B.val B₁.val := (Subring.inclusion h_split.lt_left.le).toAlgebra
-  let : Algebra B.val B₂.val := (Subring.inclusion h_split.lt_right.le).toAlgebra
-  let : Algebra B.val B₃.val :=
-    (Subring.inclusion (h_split.lt_left.le.trans h_split.left_le)).toAlgebra
-  let : Algebra B₁.val B₃.val := (Subring.inclusion h_split.left_le).toAlgebra
-  let : Algebra B₂.val B₃.val := (Subring.inclusion h_split.right_le).toAlgebra
-  have : IsScalarTower B.val B₁.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower B.val B₂.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
   have h_onto (u : B₁.val) (v : B₂.val)
       (huv : algebraMap B₁.val B₃.val u = algebraMap B₂.val B₃.val v) :
       (u, v) ∈ Set.range (algebraMap B.val (B₁.val × B₂.val)) := by
+    rw [h_map₁₃, h_map₂₃] at huv
     obtain ⟨a, ha₁, ha₂⟩ := Subring.exists_inclusion_eq_and_inclusion_eq
       h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le h_split.inf_eq.le
       u v huv
-    exact ⟨a, Prod.ext ha₁ ha₂⟩
+    exact ⟨a, Prod.ext (by simpa [h_map₁] using ha₁) (by simpa [h_map₂] using ha₂)⟩
   obtain ⟨f, hf₁, hf₂⟩ :=
     LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers (h_split.mem_range_comap_or J) x y
     fun c ↦ by
       obtain ⟨k, hk₁, hk₂⟩ := exists_eq_basicOpen_of_isClopen_of_preimage_eq
         (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
         h_onto (absolutelyIntegrallyClosedSubrings.exists_mem_extendedIdeal_dvd J B)
-        (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
-        (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
-        (absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
+        (h_map₁ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_left.le)
+        (h_map₂ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J h_split.lt_right.le)
+        (h_map₃ ▸ absolutelyIntegrallyClosedSubrings.map_extendedIdeal J
           (h_split.lt_left.le.trans h_split.left_le))
-        (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.left_le)
-        (absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.right_le)
+        (h_map₁₃ ▸ absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.left_le)
+        (h_map₂₃ ▸ absolutelyIntegrallyClosedSubrings.extendedIdeal_le_comap J h_split.right_le)
         (x.isLocallyConstant.isClopen_fiber c) (y.isLocallyConstant.isClopen_fiber c)
-        (Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
+        (by
+          simp only [h_map₁₃, h_map₂₃]
+          exact Set.ext fun p ↦ (LocallyConstant.congr_fun hxy p).congr_left)
       refine ⟨(PrimeSpectrum.basicOpen
           (Ideal.Quotient.mk (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) k) :
           Set _), (PrimeSpectrum.basicOpen _).isOpen, ?_, ?_⟩
-      · rw [absolutelyIntegrallyClosedSubrings.comap_quotientMap_preimage_basicOpen]
+      · rw [absolutelyIntegrallyClosedSubrings.preimage_comap_quotientMap_basicOpen, ← h_map₁]
         exact hk₁
-      · rw [absolutelyIntegrallyClosedSubrings.comap_quotientMap_preimage_basicOpen]
+      · rw [absolutelyIntegrallyClosedSubrings.preimage_comap_quotientMap_basicOpen, ← h_map₂]
         exact hk₂
   exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
 
@@ -862,8 +802,8 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
       (algebraMap B₂.val B₃.val t₂) ht₁_val ht₂_val z
   refine ⟨B₁, B₂, B₃, h_split,
     fun f hf₁ hf₂ ↦ h_split.eq_zero_of_comap_eq_zero J f hf₁ hf₂,
-    fun x y hxy ↦ exists_comap_eq_and_comap_eq_of_adjoinChart J h_split t₁ t₂
-      h_loc₁ h_loc₂ hts hD x y hxy,
+    fun x y hxy ↦ exists_comap_eq_and_comap_eq_of_adjoinChart J h_split
+      rfl rfl rfl rfl rfl t₁ t₂ hts hD x y hxy,
     fun z ↦ exists_eq_locallyConstant_sub_of_lineChart
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) t₁ t₂ hts hD
       (absolutelyIntegrallyClosedSubrings.isUnit_natCast_of_isUnit hℓ B)
