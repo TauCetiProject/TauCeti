@@ -57,6 +57,22 @@ theorem seminormAt_apply (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (x : V)
     L.seminormAt σ x ^ 2 = L.normSqAt σ x := by
   rw [L.seminormAt_apply, Real.sq_sqrt (L.normSqAt_nonneg σ x)]
 
+/-- At the conjugate `σ`, scaling a vector by a complex number `c` scales the conjugated
+seminorm by `‖σ c‖`. -/
+@[simp] theorem seminormAt_smul (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (c : ℂ) (x : V) :
+    L.seminormAt σ (c • x) = ‖σ c‖ * L.seminormAt σ x := by
+  have hcoord : (fun i ↦ σ (L.coord (L.lift 1 (c • x)) i)) =
+      σ c • (fun i ↦ σ (L.coord (L.lift 1 x) i)) := by
+    ext i
+    simp [Pi.smul_apply, smul_eq_mul]
+  have hsq : L.normSqAt σ (c • x) = ‖σ c‖ ^ 2 * L.normSqAt σ x := by
+    have hnorm : σ c * star (σ c) = ((‖σ c‖ ^ 2 : ℝ) : ℂ) := by
+      simpa only [Complex.ofReal_pow, starRingEnd_apply] using Complex.mul_conj' (σ c)
+    simp only [L.normSqAt_def, hcoord, star_smul, mulVec_smul, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul, ← mul_assoc, hnorm, Complex.re_ofReal_mul]
+  rw [L.seminormAt_apply, hsq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
+    ← L.seminormAt_apply]
+
 /-- At the identity embedding, the seminorm measures the usual norm of the distinguished lift. -/
 @[simp] theorem seminormAt_refl (L : TwistedLattice S C V) (x : V) :
     L.seminormAt (RingEquiv.refl ℂ) x = ‖L.lift 1 x‖ := by
