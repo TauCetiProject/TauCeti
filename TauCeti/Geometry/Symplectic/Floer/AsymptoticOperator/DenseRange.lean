@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.Analysis.Distribution.DuBoisReymond
+import TauCeti.Analysis.Sobolev.Cylinder.Annihilator
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.Slice.Basic
 
@@ -31,12 +32,15 @@ its image is dense in `L²` of the cylinder: a square integrable section `η` wi
 (`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`).
 Together with the a priori estimate of `TauCeti.Geometry.Symplectic.Floer.SpectralGap`, which makes
 `D` injective with closed range on the Sobolev completion, this is the surjectivity half of the
-invertibility of `D`, the invertible block of a stationary cylinder.
+invertibility of `D`, the invertible block of a stationary cylinder. The same holds for a section
+`η ∈ Lᵠ`, `1 < q ≤ 2`, the form taken by annihilators of the image of `D` on `W^{1,p}`, `p > 2`:
+such an `η` is square integrable by interior regularity of the adjoint equation
+(`TauCeti.CylinderSobolev.memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero`).
 
-The proof uses the eigenbasis of the asymptotic operator `A = J₀ (d/dt - S_t)`
-(`TauCeti.CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`): a Hilbert basis of
-`H⁰ = L²(S¹, F)` of eigenfunctions `e` with real eigenvalues `λ ≠ 0`. It does not use any
-regularity theory for weak solutions of the adjoint equation.
+For square integrable `η`, the proof uses the eigenbasis of the asymptotic operator
+`A = J₀ (d/dt - S_t)` (`TauCeti.CircleSobolev.exists_hilbertBasis_I_smul_loopOperator_eq_smul`): a
+Hilbert basis of `H⁰ = L²(S¹, F)` of eigenfunctions `e` with real eigenvalues `λ ≠ 0`. It does not
+use any regularity theory for weak solutions of the adjoint equation.
 
 * **Eigenmodes.** An eigenfunction solves `e' = S_t e - λ J₀ e`, so it is of class `C²` when `S`
   is `C¹`. On the product section `φ(s) e(t)`, `D` acts as the scalar operator
@@ -61,7 +65,7 @@ regularity theory for weak solutions of the adjoint equation.
 ## Main results
 
 * `TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`: a
-  square integrable section orthogonal to the image of the test sections under the stationary
+  section in `Lᵠ`, `1 < q ≤ 2`, orthogonal to the image of the test sections under the stationary
   cylinder operator at a nondegenerate orbit vanishes.
 
 ## References
@@ -78,7 +82,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology Complex
-open scoped ContDiff
+open scoped ContDiff NNReal
 
 namespace TauCeti.Floer
 
@@ -132,12 +136,9 @@ private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ]
     (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) he']
   exact h0
 
-/-- **The stationary cylinder operator at a nondegenerate orbit has dense range.** Let `S` be a
-loop of real-linear maps of `F`, of class `C¹` and infinitesimally symplectic for
-`ω₀ = Im ⟪·, ·⟫`, such that `ζ' = S_t ζ` has no nonzero periodic solution. If a square integrable
-section `η` of the cylinder is `L²`-orthogonal to `D ξ = ∂s ξ + J₀ (∂t ξ - S_t ξ)` for every test
-section `ξ`, where `J₀ = i`, then `η = 0` almost everywhere. -/
-theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero
+/-- The square integrable case of
+`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`. -/
+private theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero_of_two
     {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
     (hnd : ∀ ζ : C(AddCircle (1 : ℝ), F),
@@ -163,5 +164,38 @@ theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zer
   have := (hab i).2.1
   rw [h0, abs_zero] at this
   linarith
+
+/-- **The stationary cylinder operator at a nondegenerate orbit has dense range.** Let `S` be a
+loop of real-linear maps of `F`, of class `C¹` and infinitesimally symplectic for
+`ω₀ = Im ⟪·, ·⟫`, such that `ζ' = S_t ζ` has no nonzero periodic solution. If a section `η` of the
+cylinder in `Lᵠ`, for some `1 < q ≤ 2`, satisfies `∫ Re ⟪D ξ, η⟫ = 0` for every test section `ξ`,
+where `D ξ = ∂s ξ + J₀ (∂t ξ - S_t ξ)` and `J₀ = i`, then `η = 0` almost everywhere. For `q = 2`
+this says that `η` is `L²`-orthogonal to the image of `D`; for `q < 2` the section `η` is first
+shown to be square integrable
+(`TauCeti.CylinderSobolev.memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero`). -/
+theorem ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero
+    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
+    (hnd : ∀ ζ : C(AddCircle (1 : ℝ), F),
+      (∀ x : ℝ, HasDerivAt (fun y : ℝ ↦ ζ y) (S x (ζ x)) x) → ζ = 0)
+    {q : ℝ≥0} (hq : 1 < q) (hq2 : q ≤ 2) {η : ℝ × ℝ → F} (hη : MemLp η q stripMeasure)
+    (h : ∀ ξ ∈ testSection F, ∫ z, (inner ℂ (stationaryCylinderOperator
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (fun t ↦ S t) ξ z) (η z)).re
+        ∂stripMeasure = 0) :
+    η =ᵐ[stripMeasure] 0 := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  set J₀ : F →L[ℝ] F := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+  refine ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero_of_two hS₁ hS hnd
+    (CylinderSobolev.memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero (J₀ := J₀)
+      (B := fun t ↦ -J₀.comp (S t)) ?_ (continuous_const.clm_comp hS₁.continuous).neg
+      (fun t ↦ by simp) hq hq2 hη fun ξ hξ ↦ ?_) h
+  · ext v
+    simp [J₀]
+  · rw [← h ξ hξ]
+    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
+    dsimp only
+    rw [real_inner_eq_re_inner ℂ, inner_re_symm (𝕜 := ℂ)]
+    simp [J₀, stationaryCylinderOperator_def, firstOrderJetCoeff_apply, StripSobolev.jet_apply,
+      stdComplexLineReal_eq, stdComplexLineImag_eq, sub_eq_add_neg, add_assoc]
 
 end TauCeti.Floer

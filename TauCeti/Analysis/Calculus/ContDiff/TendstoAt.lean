@@ -40,6 +40,7 @@ composing with a fixed `C^n` map preserves `C^n` convergence on open sets
   composition and pairing; `TauCeti.TendstoContDiffAt.comp_of_contDiffOn` and
   `TauCeti.TendstoContDiffAt.prodMk_of_contDiffOn` take the regularity side conditions from
   `C^k` regularity on open sets.
+* `TauCeti.TendstoContDiffAt.comp_tendsto`: reindexing along a convergent parameter map.
 * `TauCeti.tendstoLocallyUniformlyOn_iteratedFDeriv_comp`: composing a family converging in `C^n`
   on an open set with a fixed `C^n` map.
 * `TauCeti.tendstoContDiffAt_iff_tendstoLocallyUniformlyOn`: the comparison with locally uniform
@@ -99,6 +100,12 @@ theorem congr (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) {g : ι → E → F}
   refine fun k hk ↦ (h k hk).congr' ?_
   filter_upwards [tendsto_fst.eventually hfg] with p hp
   rw [hp]
+
+/-- `C^n` convergence is preserved by any convergent change of parameter. -/
+theorem comp_tendsto {κ : Type*} {σ : κ → ι} {l' : Filter κ}
+    (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) (hσ : Tendsto σ l' l) :
+    TendstoContDiffAt 𝕜 n (f ∘ σ) f₀ l' x₀ :=
+  tendstoContDiffAt_iff.2 fun _ hk ↦ (h.tendsto_iteratedFDeriv hk).comp (hσ.prodMap tendsto_id)
 
 /-- `C^n` convergence at `x₀` depends only on the members of the family, eventually along `l`,
 and on the limit, on a fixed neighbourhood of `x₀`. -/
