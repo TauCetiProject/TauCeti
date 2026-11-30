@@ -7,20 +7,27 @@ module
 
 public import TauCeti.GroupTheory.CompositionSeries.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Diamonds of composition steps
 
-Distinct maximal proper normal subgroups meet in a normal subgroup giving a composition
-step to each. The quotient isomorphisms are induced by inclusion into the original group.
+If a subgroup `A` and a normal subgroup `B` with simple quotient generate the group, then
+`A ⊓ B` gives a composition step to `A`, with factor identified with `G ⧸ B` by
+`Subgroup.quotientSubgroupOfEquivOfSupEqTop`. Distinct maximal proper normal subgroups therefore
+meet in a normal subgroup giving a composition step to each.
 
 The intersection step is used in the proof of Glauberman independence of the series.
+
+## Main results
+
+* `Subgroup.isCompositionStep_inf_of_sup_eq_top`: the composition step from `A ⊓ B` to `A`.
+* `Subgroup.isCompositionStep_inf_of_isSimpleGroup_quotient_of_ne`: the composition steps from
+  the intersection of two distinct maximal proper normal subgroups to each of them.
 
 ## References
 
 * G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
-  Canadian Journal of Mathematics 20 (1968), proof of Theorem 4, p. 1478.
+  Canadian Journal of Mathematics 20 (1968), proof of Theorem 4(c), p. 1479.
 -/
 
 public section
@@ -31,49 +38,32 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- Inclusion induces an isomorphism from the quotient of U by its intersection with V
-to the quotient of G by V, when U and V generate G and V is normal. -/
-noncomputable def quotientSubgroupOfEquivOfSupEqTop (U V : Subgroup G) [V.Normal]
-    (h : U ⊔ V = ⊤) : U ⧸ V.subgroupOf U ≃* G ⧸ V :=
-  (quotientSubgroupOfMulEquivMap V U).trans
-    ((MulEquiv.subgroupCongr (map_mk'_eq_top.mpr (sup_comm U V ▸ h))).trans Subgroup.topEquiv)
-
-/-- On quotient representatives the isomorphism is the original subgroup inclusion. -/
-@[simp] theorem quotientSubgroupOfEquivOfSupEqTop_apply_mk (U V : Subgroup G) [V.Normal]
-    (h : U ⊔ V = ⊤) (u : U) :
-    quotientSubgroupOfEquivOfSupEqTop U V h (u : U ⧸ V.subgroupOf U) =
-      QuotientGroup.mk' V u.val := by
-  simp only [quotientSubgroupOfEquivOfSupEqTop, MulEquiv.trans_apply,
-    Subgroup.topEquiv_apply, MulEquiv.subgroupCongr_apply,
-    coe_quotientSubgroupOfMulEquivMap_mk, QuotientGroup.mk'_apply]
+/-- If a subgroup `A` and a normal subgroup `B` with simple quotient generate `G`, then `A ⊓ B`
+gives a composition step to `A`. -/
+theorem isCompositionStep_inf_of_sup_eq_top (A B : Subgroup G) [B.Normal]
+    [IsSimpleGroup (G ⧸ B)] (h : A ⊔ B = ⊤) : (A ⊓ B).IsCompositionStep A := by
+  have he : (A ⊓ B).subgroupOf A = B.subgroupOf A := Subgroup.inf_subgroupOf_left B A
+  let hN : ((A ⊓ B).subgroupOf A).Normal := he ▸ inferInstance
+  let e := (quotientMulEquivOfEq he).trans (quotientSubgroupOfEquivOfSupEqTop A B h)
+  have hsimple : IsSimpleGroup (A ⧸ (A ⊓ B).subgroupOf A) := e.isSimpleGroup
+  exact (isCompositionStep_iff_isCoatom inf_le_left hN).2
+    (TauCeti.NormalSubgroup.isCoatom_iff_isSimpleGroup.2 hsimple)
 
 open TauCeti in
-/-- Two distinct normal subgroups with simple quotients generate the whole group. -/
-theorem sup_eq_top_of_ne_of_isSimpleGroup_quotient (U V : Subgroup G) [U.Normal] [V.Normal]
-    [IsSimpleGroup (G ⧸ U)] [IsSimpleGroup (G ⧸ V)] (hne : U ≠ V) : U ⊔ V = ⊤ := by
+/-- The intersection of two distinct maximal proper normal subgroups gives a composition
+step to each of them. -/
+theorem isCompositionStep_inf_of_isSimpleGroup_quotient_of_ne
+    (U V : Subgroup G) [U.Normal] [V.Normal] [IsSimpleGroup (G ⧸ U)]
+    [IsSimpleGroup (G ⧸ V)] (hne : U ≠ V) :
+    (U ⊓ V).IsCompositionStep U ∧ (U ⊓ V).IsCompositionStep V := by
   let U' : NormalSubgroup G := ⟨U, mem_normalSubgroups.2 inferInstance⟩
   let V' : NormalSubgroup G := ⟨V, mem_normalSubgroups.2 inferInstance⟩
   have hU : IsCoatom U' := NormalSubgroup.isCoatom_iff_isSimpleGroup.2 inferInstance
   have hV : IsCoatom V' := NormalSubgroup.isCoatom_iff_isSimpleGroup.2 inferInstance
-  have hne' : U' ≠ V' := fun e ↦ hne (congrArg Subtype.val e)
-  have he : U' ⊔ V' = ⊤ := codisjoint_iff.mp (hU.codisjoint_of_ne hV hne')
-  exact congrArg Subtype.val he
-
-/-- The intersection of two distinct maximal proper normal subgroups gives a composition
-step to each of them. -/
-theorem isCompositionStep_inf_of_ne_of_isSimpleGroup_quotient
-    (U V : Subgroup G) [U.Normal] [V.Normal] [IsSimpleGroup (G ⧸ U)]
-    [IsSimpleGroup (G ⧸ V)] (hne : U ≠ V) :
-    (U ⊓ V).IsCompositionStep U ∧ (U ⊓ V).IsCompositionStep V := by
-  have h (A B : Subgroup G) [B.Normal] [IsSimpleGroup (G ⧸ B)]
-      (hab : A ⊔ B = ⊤) : (A ⊓ B).IsCompositionStep A := by
-    have he : (A ⊓ B).subgroupOf A = B.subgroupOf A := Subgroup.inf_subgroupOf_left B A
-    let hN : ((A ⊓ B).subgroupOf A).Normal := he ▸ inferInstance
-    let e := (quotientMulEquivOfEq he).trans (quotientSubgroupOfEquivOfSupEqTop A B hab)
-    have hsimple : IsSimpleGroup (A ⧸ (A ⊓ B).subgroupOf A) := e.isSimpleGroup
-    exact (isCompositionStep_iff_isCoatom inf_le_left hN).2
-      (TauCeti.NormalSubgroup.isCoatom_iff_isSimpleGroup.2 hsimple)
-  have hsup := sup_eq_top_of_ne_of_isSimpleGroup_quotient U V hne
-  exact ⟨h U V hsup, inf_comm V U ▸ h V U (sup_comm U V ▸ hsup)⟩
+  have hsup : U ⊔ V = ⊤ := codisjoint_iff.mp <|
+    (CompleteSublattice.codisjoint_iff (L := normalSubgroups G)).mp
+      (hU.codisjoint_of_ne hV fun e ↦ hne (congrArg Subtype.val e))
+  exact ⟨isCompositionStep_inf_of_sup_eq_top U V hsup,
+    inf_comm V U ▸ isCompositionStep_inf_of_sup_eq_top V U (sup_comm U V ▸ hsup)⟩
 
 end Subgroup
