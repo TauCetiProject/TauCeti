@@ -381,6 +381,45 @@ theorem eq_zero_of_mem_cubicalChainModuleGrading {i : ℤ} {x : cubicalChainModu
   · omega
 
 variable (Y G R) in
+/-- The chains of dimension `n` are the homogeneous elements of degree `-n` of the cubical chain
+module. -/
+def cubicalChainModuleGradingEquiv (n : ℕ) :
+    NormalizedCubicalChain Y R n ≃ₗ[R] cubicalChainModuleGrading Y G R (-(n : ℤ)) :=
+  LinearEquiv.ofBijective ((cubicalChainModuleLof Y G R n).codRestrict _ cubicalChainModuleLof_mem)
+    ⟨fun c c' h ↦ by
+        have := congrArg (fun x : cubicalChainModuleGrading Y G R (-(n : ℤ)) ↦
+          cubicalChainModuleEquiv Y G R x n) h
+        simpa [cubicalChainModuleEquiv_lof, DirectSum.lof_eq_of] using this,
+      fun x ↦ (exists_cubicalChainModuleLof_eq x.property n (neg_neg _).symm).imp fun _ h ↦
+        Subtype.ext h⟩
+
+/-- The equivalence `TauCeti.cubicalChainModuleGradingEquiv` sends a chain of dimension `n` to
+itself, as an element of the cubical chain module. -/
+@[simp]
+theorem coe_cubicalChainModuleGradingEquiv (n : ℕ) (c : NormalizedCubicalChain Y R n) :
+    (cubicalChainModuleGradingEquiv Y G R n c : cubicalChainModule Y G R) =
+      cubicalChainModuleLof Y G R n c :=
+  (rfl)
+
+/-- A homogeneous element of degree `-n` is the chain of dimension `n` it corresponds to under
+`TauCeti.cubicalChainModuleGradingEquiv`. -/
+@[simp]
+theorem cubicalChainModuleLof_cubicalChainModuleGradingEquiv_symm (n : ℕ)
+    (x : cubicalChainModuleGrading Y G R (-(n : ℤ))) :
+    cubicalChainModuleLof Y G R n ((cubicalChainModuleGradingEquiv Y G R n).symm x) = x := by
+  rw [← coe_cubicalChainModuleGradingEquiv, LinearEquiv.apply_symm_apply]
+
+/-- The chains of dimension `n` embed in the cubical chain module. -/
+theorem cubicalChainModuleLof_injective (n : ℕ) :
+    Function.Injective (cubicalChainModuleLof Y G R n) :=
+  Subtype.val_injective.comp (cubicalChainModuleGradingEquiv Y G R n).injective
+
+/-- The cubical chain module has no nonzero element of positive degree. -/
+theorem cubicalChainModuleGrading_eq_bot {i : ℤ} (hi : 0 < i) :
+    cubicalChainModuleGrading Y G R i = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hx ↦ eq_zero_of_mem_cubicalChainModuleGrading hx hi
+
+variable (Y G R) in
 /-- The decomposition of the module along its grading. -/
 def cubicalChainModuleDecompose :
     cubicalChainModule Y G R →ₗ[R] ⨁ i : ℤ, cubicalChainModuleGrading Y G R i :=
