@@ -442,6 +442,7 @@ theorem isNilpotent_toEnd_of_mem_positiveNilradical {M : Type*} [AddCommGroup M]
     exact IsNilpotent.zero
   · -- `2ρ^∨` is the neutral element of a triple, so it acts with integer eigenvalues on `M`
     obtain ⟨e, f, t⟩ := exists_isSl2Triple_twoWeylVector_flip b
+    have := HasUniqueDiv.of_isTorsionFree K M
     exact isNilpotent_toEnd_of_mem_iSup_eigenspace_ad (iSup_eigenspace_toEnd_intCast_eq_top t)
       (positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip b hx)
 

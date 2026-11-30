@@ -140,7 +140,7 @@ variable (R H) in
 subalgebra. -/
 private def iSupEigenspace : LieSubalgebra R L where
   toSubmodule := ⨆ χ : B → ℤ, ⨅ i, (ad R L (H i)).eigenspace (χ i : R)
-  lie_mem' hx hy := lie_mem_iSup_iInf_eigenspace_ad hx hy
+  lie_mem' hx hy := lie_mem_iSup_iInf_eigenspace_toEnd hx hy
 
 variable (h : IsSerreSystem R CM H E F)
 include h
