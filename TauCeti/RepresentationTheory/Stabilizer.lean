@@ -31,7 +31,8 @@ and subset stabilizers across standard constructions on representations:
   (`Representation.Equiv.stabilizer_apply`), and quotients
   (`Subrepresentation.le_stabilizer_quotient_mk`);
 * restriction along a group homomorphism (`Representation.stabilizer_comp` and
-  `Representation.map_stabilizer_comp_of_surjective`), trivial and subsingleton representations,
+  `Representation.map_stabilizer_comp_of_surjective`), vectors fixed by all of `G`
+  (`Representation.stabilizer_eq_top_of_forall`), trivial and subsingleton representations,
   binary and arbitrary products (`Representation.stabilizer_prod`, `Representation.stabilizer_pi`,
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`), and kernels of tensor
   products and Hom representations (`Representation.ker_inf_ker_le_ker_tprod`,
@@ -154,12 +155,15 @@ theorem IntertwiningMap.stabilizer_apply_of_injective (f : ρ.IntertwiningMap σ
 theorem Equiv.stabilizer_apply (e : Equiv ρ σ) (v : V) : σ.stabilizer (e v) = ρ.stabilizer v :=
   e.toIntertwiningMap.stabilizer_apply_of_injective (EquivLike.injective e) v
 
+/-- A vector fixed by every element of `G` has stabilizer `⊤`. -/
+theorem stabilizer_eq_top_of_forall {v : V} (hv : ∀ g, ρ g v = v) : ρ.stabilizer v = ⊤ :=
+  eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)
+
 /-- Every vector in a trivial representation has stabilizer `⊤`. -/
 @[simp]
 theorem stabilizer_eq_top (ρ : Representation A G V) [ρ.IsTrivial] (v : V) :
-    ρ.stabilizer v = ⊤ := by
-  ext g
-  simp [isTrivial_apply]
+    ρ.stabilizer v = ⊤ :=
+  stabilizer_eq_top_of_forall fun g ↦ isTrivial_apply ρ g v
 
 /-- Every vector in a representation on a subsingleton module has stabilizer `⊤`. -/
 @[simp]
@@ -400,7 +404,7 @@ variable {ρ v} in
 there is only one coset. -/
 theorem subsingleton_quotient_stabilizer_of_forall (hv : ∀ g, ρ g v = v) :
     Subsingleton (G ⧸ ρ.stabilizer v) := by
-  rw [show ρ.stabilizer v = ⊤ from eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)]
+  rw [stabilizer_eq_top_of_forall hv]
   exact QuotientGroup.subsingleton_quotient_top
 
 /-- In a trivial representation the orbit of `v` is a point: its stabilizer is `⊤`, so there is
