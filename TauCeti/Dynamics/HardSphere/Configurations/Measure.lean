@@ -14,8 +14,8 @@ public import Mathlib.MeasureTheory.Group.Measure
 
 Permuting the labels preserves product volume and either hard-core condition,
 so it preserves the restriction of product volume to each configuration set.
-Any volume-preserving phase map fixing every position likewise preserves the restriction to the
-closed hard-core set, and negating velocities preserves product volume.
+Any measure-preserving phase map fixing every position likewise preserves the restriction to a
+measurable closed hard-core set. Negating velocities is measurable and preserves product volume.
 -/
 
 public section
@@ -51,22 +51,31 @@ namespace MeasureTheory.MeasurePreserving
 open _root_.HardSphere
 
 variable {X V : Type*} [MeasurableSpace X] [MeasurableSpace V] {ε : ℝ} {N : ℕ}
-  [PseudoMetricSpace X] [TopologicalSpace V] [OpensMeasurableSpace (Fin N → X × V)]
+  [PseudoMetricSpace X]
 
 /-- A measure-preserving phase map that fixes every position preserves the measure restricted to
-the closed hard-core set. -/
+a measurable closed hard-core set. -/
 theorem restrict_hardCoreSet {μ : Measure (Fin N → X × V)}
     {f : (Fin N → X × V) → Fin N → X × V} (hf : MeasurePreserving f μ μ)
-    (hpos : ∀ Z i, (f Z i).1 = (Z i).1) :
+    (hpos : ∀ Z i, (f Z i).1 = (Z i).1)
+    (hs : MeasurableSet (hardCoreSet ε N : Set (Fin N → X × V))) :
     MeasurePreserving f (μ.restrict (hardCoreSet ε N)) (μ.restrict (hardCoreSet ε N)) := by
   have hpre : f ⁻¹' hardCoreSet ε N = hardCoreSet ε N :=
     Set.ext fun Z ↦ mem_hardCoreSet_congr_fst (hpos Z)
-  simpa only [hpre] using hf.restrict_preimage (isClosed_hardCoreSet ε N).measurableSet
+  simpa only [hpre] using hf.restrict_preimage hs
 
 end MeasureTheory.MeasurePreserving
 
 
 namespace TauCeti.HardSphere
+
+/-- Negating all velocities is measurable. -/
+@[fun_prop]
+theorem measurable_negateVelocities {X V : Type*} {N : ℕ} [MeasurableSpace X]
+    [MeasurableSpace V] [Neg V] [MeasurableNeg V] :
+    Measurable (negateVelocities (X := X) (V := V) (N := N)) := by
+  rw [funext negateVelocities_def]
+  fun_prop
 
 /-- Negating all velocities preserves the product phase measure built from a position measure and
 a velocity measure invariant under negation. -/

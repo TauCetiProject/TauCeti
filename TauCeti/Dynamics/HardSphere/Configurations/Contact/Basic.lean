@@ -12,8 +12,9 @@ public import TauCeti.Dynamics.HardSphere.Configurations
 # Contact pairs in hard-sphere phase space
 
 Contact pairs record the distinct particle labels whose positions are exactly one diameter apart.
-A contact matching has no two different contact pairs sharing a particle. The definitions apply
-to arbitrary pseudometric positions and arbitrary velocity labels.
+A contact matching has no two different contact pairs sharing a particle; its partner function
+is the involution sending each member of a contact pair to the other and fixing every unpaired
+label. The definitions apply to arbitrary pseudometric positions and arbitrary velocity labels.
 -/
 
 public section
@@ -164,5 +165,90 @@ theorem isContactMatching_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm
   · intro h i j k hj hk
     exact e.injective (h _ _ _ ((mk_mem_contactPairs_comp ε Z e).1 hj)
       ((mk_mem_contactPairs_comp ε Z e).1 hk))
+
+/-- The partner function of a contact matching: each label in a contact pair goes to the other
+member of its pair, and every other label is fixed. Every label is fixed when the contacts do not
+form a matching. -/
+noncomputable def contactPartner (ε : ℝ) (Z : Fin N → X × V) (i : Fin N) : Fin N := by
+  classical
+  exact if h : IsContactMatching ε Z ∧ ∃ j, s(i, j) ∈ contactPairs ε Z then h.2.choose else i
+
+/-- In a contact matching, the partner of a label in a contact pair is the other member. -/
+theorem contactPartner_eq_of_mem {ε : ℝ} {Z : Fin N → X × V} (hm : IsContactMatching ε Z)
+    {i j : Fin N} (hj : s(i, j) ∈ contactPairs ε Z) : contactPartner ε Z i = j := by
+  have h : IsContactMatching ε Z ∧ ∃ j, s(i, j) ∈ contactPairs ε Z := ⟨hm, j, hj⟩
+  rw [contactPartner, dite_eq_left h]
+  exact hm.partner_unique h.2.choose_spec hj
+
+/-- A label in no contact pair is its own partner. -/
+theorem contactPartner_eq_self_of_forall_notMem {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
+    (hi : ∀ j, s(i, j) ∉ contactPairs ε Z) : contactPartner ε Z i = i := by
+  rw [contactPartner, dite_eq_right fun h ↦ hi _ h.2.choose_spec]
+
+/-- Without a contact matching, every label is its own partner. -/
+theorem contactPartner_eq_self_of_not_isContactMatching {ε : ℝ} {Z : Fin N → X × V}
+    (hm : ¬ IsContactMatching ε Z) (i : Fin N) : contactPartner ε Z i = i := by
+  rw [contactPartner, dite_eq_right fun h ↦ hm h.1]
+
+/-- A label that is not its own partner forms a contact pair with it. -/
+theorem mk_mem_contactPairs_contactPartner {ε : ℝ} {Z : Fin N → X × V} {i : Fin N}
+    (hi : contactPartner ε Z i ≠ i) : s(i, contactPartner ε Z i) ∈ contactPairs ε Z := by
+  by_cases hm : IsContactMatching ε Z
+  · by_cases h : ∃ j, s(i, j) ∈ contactPairs ε Z
+    · obtain ⟨j, hj⟩ := h
+      rwa [contactPartner_eq_of_mem hm hj]
+    · exact absurd (contactPartner_eq_self_of_forall_notMem fun j hj ↦ h ⟨j, hj⟩) hi
+  · exact absurd (contactPartner_eq_self_of_not_isContactMatching hm i) hi
+
+/-- The contact partner function is an involution. -/
+theorem contactPartner_involutive (ε : ℝ) (Z : Fin N → X × V) :
+    Function.Involutive (contactPartner ε Z) := by
+  intro i
+  by_cases hi : contactPartner ε Z i = i
+  · rw [hi, hi]
+  have hm : IsContactMatching ε Z :=
+    by_contra fun hm ↦ hi (contactPartner_eq_self_of_not_isContactMatching hm i)
+  have hj := mk_mem_contactPairs_contactPartner hi
+  exact contactPartner_eq_of_mem hm (by rwa [Sym2.eq_swap])
+
+/-- The contact partner function depends only on the contact pairs. -/
+theorem contactPartner_congr {V' : Type*} {ε : ℝ} {Z : Fin N → X × V} {Z' : Fin N → X × V'}
+    (h : contactPairs ε Z' = contactPairs ε Z) : contactPartner ε Z' = contactPartner ε Z := by
+  have hm : IsContactMatching ε Z' ↔ IsContactMatching ε Z := by
+    rw [isContactMatching_iff, isContactMatching_iff, h]
+  funext i
+  by_cases hmZ : IsContactMatching ε Z
+  · by_cases hi : ∃ j, s(i, j) ∈ contactPairs ε Z
+    · obtain ⟨j, hj⟩ := hi
+      rw [contactPartner_eq_of_mem hmZ hj, contactPartner_eq_of_mem (hm.2 hmZ) (h ▸ hj)]
+    · rw [contactPartner_eq_self_of_forall_notMem fun j hj ↦ hi ⟨j, hj⟩,
+        contactPartner_eq_self_of_forall_notMem fun j hj ↦ hi ⟨j, h ▸ hj⟩]
+  · rw [contactPartner_eq_self_of_not_isContactMatching hmZ,
+      contactPartner_eq_self_of_not_isContactMatching fun h' ↦ hmZ (hm.1 h')]
+
+/-- The contact partner function depends only on positions. -/
+theorem contactPartner_congr_fst {V' : Type*} {ε : ℝ} {Z : Fin N → X × V}
+    {Z' : Fin N → X × V'} (h : ∀ i, (Z' i).1 = (Z i).1) :
+    contactPartner ε Z' = contactPartner ε Z :=
+  contactPartner_congr (contactPairs_congr_fst h)
+
+/-- Relabelling a phase point conjugates its contact partner function. -/
+theorem contactPartner_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin N)) :
+    contactPartner ε (Z ∘ e) = e.symm ∘ contactPartner ε Z ∘ e := by
+  funext i
+  simp only [Function.comp_apply]
+  by_cases hm : IsContactMatching ε Z
+  · by_cases h : ∃ j, s(i, j) ∈ contactPairs ε (Z ∘ e)
+    · obtain ⟨j, hj⟩ := h
+      rw [contactPartner_eq_of_mem ((isContactMatching_comp ε Z e).2 hm) hj,
+        contactPartner_eq_of_mem hm ((mk_mem_contactPairs_comp ε Z e).1 hj),
+        Equiv.symm_apply_apply]
+    · rw [contactPartner_eq_self_of_forall_notMem fun j hj ↦ h ⟨j, hj⟩,
+        contactPartner_eq_self_of_forall_notMem fun j hj ↦ ?_, Equiv.symm_apply_apply]
+      obtain ⟨k, rfl⟩ := e.surjective j
+      exact h ⟨k, (mk_mem_contactPairs_comp ε Z e).2 hj⟩
+  · rw [contactPartner_eq_self_of_not_isContactMatching
+      (fun h ↦ hm ((isContactMatching_comp ε Z e).1 h)),
+      contactPartner_eq_self_of_not_isContactMatching hm, Equiv.symm_apply_apply]
 
 end TauCeti.HardSphere

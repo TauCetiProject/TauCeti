@@ -67,6 +67,14 @@ theorem matchingVelocityScatter_neg (e : α → α) (ν v : α → E) :
   funext i
   simp [matchingVelocityScatter_apply, ← Prod.neg_mk]
 
+/-- Adding a common boost to every velocity commutes with the update. -/
+theorem matchingVelocityScatter_add_const (e : α → α) (ν v : α → E) (c : E) :
+    matchingVelocityScatter e ν (fun i ↦ v i + c) =
+      fun i ↦ matchingVelocityScatter e ν v i + c := by
+  funext i
+  simpa only [matchingVelocityScatter_apply, Prod.mk_add_mk, Prod.fst_add] using
+    congrArg Prod.fst (scatter_add_diag (ν i) (v i, v (e i)) c)
+
 /-- Relabelling the particles by `σ` conjugates the partner function and transports the
 normals and velocities. -/
 theorem matchingVelocityScatter_comp_equiv (e : α → α) (ν v : α → E) (σ : β ≃ α) :
