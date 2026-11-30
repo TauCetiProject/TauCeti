@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.DualPair
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Degenerate cases of the orthogonal–symplectic dual pair
@@ -29,20 +31,16 @@ open LinearMap.BilinForm
 
 namespace TauCeti.DualPairExamples
 
-variable {K W : Type*} [Field K] [AddCommGroup W] [Module K W] (ω : BilinForm K W)
+section CommSemiring
+
+variable {K W : Type*} [CommSemiring K] [AddCommMonoid W] [Module K W] (ω : BilinForm K W)
 
 /-- For `V = K` with `b(x, y) = x y`, the canonical isomorphism `K ⊗ W ≃ W` is an isometry from
 `b ⊗ ω` to `ω`. -/
 theorem tmul_mul_apply_eq_apply_lid (x y : K ⊗[K] W) :
     (BilinForm.tmul (LinearMap.mul K K) ω) x y =
-      ω (TensorProduct.lid K W x) (TensorProduct.lid K W y) := by
-  have : BilinForm.tmul (LinearMap.mul K K) ω =
-      ω.compl₁₂ (TensorProduct.lid K W).toLinearMap (TensorProduct.lid K W).toLinearMap := by
-    refine TensorProduct.ext' fun a v ↦ TensorProduct.ext' fun c w ↦ ?_
-    simp only [tmul_apply_tmul, LinearMap.mul_apply', LinearMap.compl₁₂_apply,
-      LinearEquiv.coe_coe, lid_tmul, map_smul, LinearMap.smul_apply, smul_eq_mul]
-    ring
-  exact congr($this x y)
+      ω (TensorProduct.lid K W x) (TensorProduct.lid K W y) :=
+  ω.baseChange_self_apply x y
 
 /-- For `V = K` with `b(x, y) = x y`, the symplectic factor acts on `K ⊗ W ≃ W` by its defining
 representation: under `K ⊗ W ≃ W` the action of `(1, h)` is `h`. -/
@@ -51,24 +49,26 @@ theorem lid_orthogonalSymplecticEmbedding_one (h : ω.isometryGroup) (x : K ⊗[
         ((orthogonalSymplecticEmbedding (LinearMap.mul K K) ω (1, h) : K ⊗[K] W ≃ₗ[K] K ⊗[K] W)
           x) =
       (h : W ≃ₗ[K] W) (TensorProduct.lid K W x) := by
-  have : (TensorProduct.lid K W).toLinearMap ∘ₗ
-      (orthogonalSymplecticEmbedding (LinearMap.mul K K) ω (1, h) :
-        K ⊗[K] W ≃ₗ[K] K ⊗[K] W).toLinearMap =
-      (h : W ≃ₗ[K] W).toLinearMap ∘ₗ (TensorProduct.lid K W).toLinearMap :=
-    TensorProduct.ext' fun a w ↦ by simp
-  exact congr($this x)
+  rw [coe_orthogonalSymplecticEmbedding]
+  exact LinearMap.lid_lTensor_apply (h : W ≃ₗ[K] W).toLinearMap x
 
-variable {V : Type*} [AddCommGroup V] [Module K V] [Subsingleton V] (b : BilinForm K V)
+variable {V : Type*} [AddCommMonoid V] [Module K V] [Subsingleton V] (b : BilinForm K V)
 
 /-- For `V = 0` the space `V ⊗ W` is zero, so the isometry group of `b ⊗ ω` is trivial. -/
 theorem subsingleton_isometryGroup_tmul_of_subsingleton : Subsingleton (b.tmul ω).isometryGroup :=
-  ⟨fun _ _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  inferInstance
+
+end CommSemiring
+
+section Field
+
+variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [Subsingleton V]
+  [AddCommGroup W] [Module K W] (b : BilinForm K V) (ω : BilinForm K W)
 
 /-- For `V = 0`, `W ≠ 0` and `(2 : K) ≠ 0`, the tensor action is not injective: `(1, -1)` and
 `(1, 1)` both act trivially on the zero space `V ⊗ W`. -/
 theorem not_injective_orthogonalSymplecticEmbedding_of_subsingleton [Nontrivial W]
     (h2 : (2 : K) ≠ 0) : ¬ Function.Injective (orthogonalSymplecticEmbedding b ω) := by
-  have := subsingleton_isometryGroup_tmul_of_subsingleton ω b
   intro hinj
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   have h := congrArg (fun p : b.isometryGroup × ω.isometryGroup ↦ (p.2 : W ≃ₗ[K] W) w)
@@ -80,5 +80,7 @@ theorem not_injective_orthogonalSymplecticEmbedding_of_subsingleton [Nontrivial 
     nth_rewrite 1 [← h']
     exact neg_add_cancel w
   exact hw ((smul_eq_zero.mp h2w).resolve_left h2)
+
+end Field
 
 end TauCeti.DualPairExamples
