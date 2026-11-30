@@ -8,7 +8,6 @@ public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Iso
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 
 /-!
