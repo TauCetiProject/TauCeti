@@ -19,8 +19,9 @@ every point of `Q` exactly when it holds at the points of `Q` over almost every 
 with Fubini's theorem (`MeasureTheory.volume_preserving_piFinSuccAbove`): the exceptional set in
 `Q` is the product of `[aᵢ, bᵢ]` with the exceptional set in the face, and the product measure of
 a product set is the product of the measures, with no measurability assumption.
-Consequently two boxes with the same sides in every direction but the `i`-th have the same
-almost-everywhere statements for such a property (`TauCeti.ae_restrict_coordinateBox_iff_of_face`).
+Consequently two boxes with the same sides in every direction but the `i`-th, both nondegenerate
+in the `i`-th direction, have the same almost-everywhere statements for such a property
+(`TauCeti.ae_restrict_coordinateBox_iff_of_face`).
 
 The line function of `u` through `x` in the `i`-th direction is such a property of `x`, so the
 condition of `TauCeti.IsACLOn` is equivalent to the classical one of Martio, Rickman and Väisälä:
@@ -80,8 +81,8 @@ theorem ae_restrict_coordinateBox_iff_ae_face {a b : Fin (n + 1) → ℝ} {i : F
   simp [not_le.2 hab, B, face]
 
 /-- **Fubini across a common face.** Two boxes with the same sides in every direction but the
-`i`-th have, for a property `P` depending only on the coordinates other than the `i`-th, the same
-almost-everywhere statements. -/
+`i`-th, both nondegenerate in that direction (`aᵢ < bᵢ` and `a'ᵢ < b'ᵢ`), have, for a property `P`
+depending only on the coordinates other than the `i`-th, the same almost-everywhere statements. -/
 theorem ae_restrict_coordinateBox_iff_of_face {a b a' b' : Fin (n + 1) → ℝ}
     {i : Fin (n + 1)} (hab : a i < b i) (hab' : a' i < b' i) (ha : ∀ j ≠ i, a' j = a j)
     (hb : ∀ j ≠ i, b' j = b j) {P : EuclideanSpace ℝ (Fin (n + 1)) → Prop}
