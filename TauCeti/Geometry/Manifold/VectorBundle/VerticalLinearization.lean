@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Analysis.Calculus.FDeriv.Rescale
 public import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 public import TauCeti.Topology.FiberBundle.Separation
@@ -18,13 +19,13 @@ Let `V → B` be a real vector bundle over a manifold with boundaryless model, a
 of its total space which fixes the zero section and is `C¹` at each of its points. Its **vertical
 linearization** at `b` (`TauCeti.verticalLinearization T b`) is the derivative at `0` of the
 restriction of `T` to the fibre `V b`, read in the trivialization at `b`, as an endomorphism of
-`V b`. It is the limit of the fibre rescalings `t⁻¹ • T (t • v)` as `t → 0`
-(`TauCeti.tendsto_verticalRescale`), so it does not depend on the trivialization: the map
-`(t, v) ↦ t⁻¹ • T (t • v)`, extended at `t = 0` by the vertical linearization
-(`TauCeti.verticalRescale`), deforms `T` (at `t = 1`) into a map which is linear on each fibre
-(at `t = 0`). Near the zero section this deformation is jointly continuous in `t ∈ [0, 1]` and
-`v`, and it stays in any prescribed neighbourhood of the zero section
-(`TauCeti.exists_isOpen_continuousOn_verticalRescale`).
+`V b`. It is the limit of the fibre rescalings `t⁻¹ • T (t • v)` as `t → 0`, as soon as `T`
+fixes `0_b` and is differentiable there (`TauCeti.tendsto_verticalRescale`), so it does not
+depend on the trivialization: the map `(t, v) ↦ t⁻¹ • T (t • v)`, extended at `t = 0` by the
+vertical linearization (`TauCeti.verticalRescale`), deforms `T` (at `t = 1`) into a map which
+is linear on each fibre (at `t = 0`). Near the zero section this deformation is jointly
+continuous in `t ∈ [0, 1]` and `v`, and it stays in any prescribed neighbourhood of the zero
+section (`TauCeti.exists_isOpen_continuousOn_verticalRescale`).
 
 When `T` is the transition between two local coordinate systems near the zero section, such as
 two Morse–Bott normal forms of the same critical submanifold, this is the rescaling step of
@@ -70,8 +71,8 @@ variable {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topol
 /-- The **vertical linearization** of a map `T` of the total space of a vector bundle at the point
 `0_b` of the zero section: the derivative at `0` of the restriction of `T` to the fibre over `b`,
 read in the trivialization at `b`, as an endomorphism of the fibre `V b`. When `T` fixes the zero
-vector `0_b` and is `C¹` there, it is the limit of the rescalings `t⁻¹ • T (t • v)` as `t → 0`
-(`TauCeti.tendsto_verticalRescale`). -/
+vector `0_b` and is differentiable there, it is the limit of the rescalings `t⁻¹ • T (t • v)` as
+`t → 0` (`TauCeti.tendsto_verticalRescale`). -/
 def verticalLinearization (T : TotalSpace F V → TotalSpace F V) (b : B) : V b →L[ℝ] V b :=
   ((trivializationAt F V b).symmL ℝ b).comp
     ((fderiv ℝ (fun y : F ↦ (trivializationAt F V b (T ⟨b, (trivializationAt F V b).symm b y⟩)).2)
@@ -110,15 +111,106 @@ theorem verticalRescale_one (T : TotalSpace F V → TotalSpace F V) (v : TotalSp
 /-- A map fixing the zero vector `0_b` has every vertical rescaling fixing it. -/
 theorem verticalRescale_zeroSection {b : B} (hT0 : T (zeroSection F V b) = zeroSection F V b)
     (t : ℝ) : verticalRescale T t (zeroSection F V b) = zeroSection F V b := by
+  simp only [zeroSection] at hT0 ⊢
   rcases eq_or_ne t 0 with rfl | ht
-  · simp [zeroSection]
+  · simp
   · rw [verticalRescale_of_ne_zero T ht]
-    have h0 : (⟨(zeroSection F V b).proj, t • (zeroSection F V b).snd⟩ : TotalSpace F V) =
-        zeroSection F V b := by
-      rw [zeroSection_snd, smul_zero]
-      rfl
-    rw [h0, hT0, zeroSection_snd, smul_zero]
-    rfl
+    dsimp only
+    rw [smul_zero, hT0, smul_zero]
+
+/-- For `t ≠ 0`, the vertical rescaling of the vector of coordinate `y` over `x` in the
+trivialization `e` at `b₀` has fibre coordinate the rescaling `TauCeti.derivativeRescale` of the
+fibre coordinate of `T` in `e`, as long as `T` fixes `0_x` and `T (t • v)` lies in the source
+of `e`. -/
+private theorem verticalRescale_mk_symm {b₀ x : B} (hxe : x ∈ (trivializationAt F V b₀).baseSet)
+    (hT0 : T (zeroSection F V x) = zeroSection F V x) (D : F →L[ℝ] F) {t : ℝ} (ht : t ≠ 0)
+    {y : F}
+    (hq : T ⟨x, (trivializationAt F V b₀).symm x (t • y)⟩ ∈ (trivializationAt F V b₀).source) :
+    verticalRescale T t ⟨x, (trivializationAt F V b₀).symm x y⟩ =
+      ⟨(T ⟨x, (trivializationAt F V b₀).symm x (t • y)⟩).proj,
+        (trivializationAt F V b₀).symm (T ⟨x, (trivializationAt F V b₀).symm x (t • y)⟩).proj
+          (derivativeRescale (fun y ↦ (trivializationAt F V b₀
+            (T ⟨x, (trivializationAt F V b₀).symm x y⟩)).2) D t y)⟩ := by
+  set e := trivializationAt F V b₀
+  have hq0 : (e (T ⟨x, e.symm x 0⟩)).2 = 0 := by
+    rw [e.mk_symm_zero ℝ hxe, hT0, e.zeroSection ℝ hxe]
+  rw [verticalRescale_of_ne_zero T ht, derivativeRescale_of_ne_zero _ _ ht,
+    ← e.symm_apply_smul hxe t y, hq0, sub_zero, e.symm_apply_smul (e.mem_source.1 hq),
+    e.symm_apply_apply_mk (e.mem_source.1 hq)]
+
+/-- The vertical rescalings of the vector of coordinate `y` over `x` in the trivialization at `b₀`
+tend to the vector of coordinate `D y`, if `T` fixes `0_x` and is continuous there and the fibre
+coordinate of `T` over `x` has derivative `D` at `0`. -/
+private theorem tendsto_verticalRescale_mk_symm {b₀ x : B}
+    (hxe : x ∈ (trivializationAt F V b₀).baseSet) (hT : ContinuousAt T (zeroSection F V x))
+    (hT0 : T (zeroSection F V x) = zeroSection F V x) {D : F →L[ℝ] F}
+    (hD : HasFDerivAt (fun y ↦ (trivializationAt F V b₀
+      (T ⟨x, (trivializationAt F V b₀).symm x y⟩)).2) D 0) (y : F) :
+    Tendsto (fun t ↦ verticalRescale T t ⟨x, (trivializationAt F V b₀).symm x y⟩) (𝓝[≠] 0)
+      (𝓝 ⟨x, (trivializationAt F V b₀).symm x (D y)⟩) := by
+  set e := trivializationAt F V b₀
+  have hsmul : Tendsto (fun t : ℝ ↦ t • y) (𝓝 0) (𝓝 0) :=
+    (continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ y)
+  have hσ (w : F) :
+      ContinuousAt (fun z : B × F ↦ (⟨z.1, e.symm z.1 z.2⟩ : TotalSpace F V)) (x, w) :=
+    e.continuousOn_symm.continuousAt ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hxe, trivial⟩)
+  -- `T (t • v)` tends to `0_x`, so its base point tends to `x`.
+  have hTt : Tendsto (fun t : ℝ ↦ T ⟨x, e.symm x (t • y)⟩) (𝓝 0) (𝓝 (zeroSection F V x)) := by
+    have h := (hT.comp_of_eq (hσ 0) (e.mk_symm_zero ℝ hxe)).tendsto.comp
+      (tendsto_const_nhds.prodMk_nhds hsmul)
+    rwa [comp_apply, e.mk_symm_zero ℝ hxe, hT0] at h
+  have h₁ := (FiberBundle.continuous_proj F V).continuousAt.tendsto.comp hTt
+  rw [zeroSection_proj] at h₁
+  -- The rescaled coordinate tends to `D y`.
+  have h₂ : Tendsto (fun t : ℝ ↦ derivativeRescale (fun y ↦ (e (T ⟨x, e.symm x y⟩)).2) D t y)
+      (𝓝 0) (𝓝 (D y)) := by
+    have hd := (hD.continuousAt_derivativeRescale_zero y).tendsto
+    rw [derivativeRescale_zero] at hd
+    exact hd.comp (tendsto_id.prodMk_nhds tendsto_const_nhds)
+  have hlim := ((hσ (D y)).tendsto.comp (h₁.prodMk_nhds h₂)).mono_left
+    (nhdsWithin_le_nhds (s := {0}ᶜ))
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (hTt.eventually (e.open_source.mem_nhds (e.mem_source.2 hxe)))]
+    with t ht hq
+  exact (verticalRescale_mk_symm hxe hT0 D ht hq).symm
+
+/-- A map `T` of the total space which fixes `0_b` and is differentiable there has a fibre
+coordinate over `b`, in the trivialization at `b`, which is differentiable at `0`. -/
+private theorem differentiableAt_snd_trivializationAt {b : B}
+    (hT : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) T (zeroSection F V b))
+    (hT0 : T (zeroSection F V b) = zeroSection F V b) :
+    DifferentiableAt ℝ
+      (fun y ↦ (trivializationAt F V b (T ⟨b, (trivializationAt F V b).symm b y⟩)).2) 0 := by
+  set e := trivializationAt F V b
+  have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F V b
+  -- The inclusion of the fibre over `b`, read in `e`, is differentiable.
+  have hσ : MDifferentiableAt 𝓘(ℝ, F) (IB.prod 𝓘(ℝ, F))
+      (fun y : F ↦ (⟨b, e.symm b y⟩ : TotalSpace F V)) 0 := by
+    refine (mdifferentiableAt_totalSpace IB _).2 ⟨mdifferentiableAt_const,
+      mdifferentiableAt_id.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ ?_)⟩
+    change (e ⟨b, e.symm b y⟩).2 = y
+    rw [e.apply_mk_symm hb y]
+  have h := ((mdifferentiableAt_totalSpace IB _).1 (hT.comp_of_eq 0 hσ (e.mk_symm_zero ℝ hb))).2
+  rw [comp_apply, e.mk_symm_zero ℝ hb, hT0, zeroSection_proj] at h
+  exact h.differentiableAt
+
+/-- **The vertical rescalings tend to the vertical linearization.** Let `T` be a map of the total
+space of a vector bundle, and let `v` be a vector over `b` such that `T` fixes the zero vector `0_b`
+and is differentiable there. Then the rescalings `t⁻¹ • T (t • v)` tend to the vertical
+linearization `⟨b, verticalLinearization T b v.snd⟩` as `t → 0`. -/
+theorem tendsto_verticalRescale (v : TotalSpace F V)
+    (hT : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) T (zeroSection F V v.proj))
+    (hT0 : T (zeroSection F V v.proj) = zeroSection F V v.proj) :
+    Tendsto (fun t ↦ verticalRescale T t v) (𝓝[≠] 0) (𝓝 (verticalRescale T 0 v)) := by
+  set e := trivializationAt F V v.proj
+  have hb : v.proj ∈ e.baseSet := mem_baseSet_trivializationAt F V v.proj
+  have h := tendsto_verticalRescale_mk_symm hb hT.continuousAt hT0
+    (differentiableAt_snd_trivializationAt hT hT0).hasFDerivAt (e v).2
+  rw [e.symm_apply_apply_mk hb v.snd] at h
+  rw [verticalRescale_zero, verticalLinearization, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, e.symmL_apply hb, e.continuousLinearMapAt_apply_of_mem ℝ hb]
+  exact h
 
 section Chart
 
@@ -147,21 +239,6 @@ private structure LocalChart (b₀ : B) where
   continuousOn_D : ContinuousOn (uncurry D) (N ×ˢ ball 0 r)
   continuousOn : ContinuousOn (fun z : B × F ↦ T ⟨z.1, (trivializationAt F V b₀).symm z.1 z.2⟩)
     (N ×ˢ ball 0 r)
-
-omit [VectorBundle ℝ F V] [IB.Boundaryless] in
-/-- In a trivialization, the vector of coordinate `0` over a point of the base set is the zero
-vector there. -/
-private theorem mk_symm_zero (e : Trivialization F (π F V)) [e.IsLinear ℝ] {x : B}
-    (hx : x ∈ e.baseSet) : (⟨x, e.symm x 0⟩ : TotalSpace F V) = zeroSection F V x := by
-  rw [← e.symmL_apply (R := ℝ) hx, map_zero]
-  rfl
-
-omit [NormedSpace ℝ F] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)] [FiberBundle F V]
-  [VectorBundle ℝ F V] [IB.Boundaryless] in
-/-- In a trivialization, a vector over a point of the base set is the vector of its coordinate. -/
-private theorem mk_symm_snd (e : Trivialization F (π F V)) {v : TotalSpace F V}
-    (hv : v ∈ e.source) : (⟨(e v).1, e.symm (e v).1 (e v).2⟩ : TotalSpace F V) = v := by
-  rw [e.coe_fst hv, e.symm_apply_apply_mk (e.mem_source.1 hv)]
 
 omit [NormedSpace ℝ F] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)] [FiberBundle F V]
   [VectorBundle ℝ F V] [IB.Boundaryless] in
@@ -209,8 +286,8 @@ private theorem exists_nhds_mem_extChartAt_source {b₀ : B}
       ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hb₀, mem_univ _⟩)
   have hA : {z : B × F | T ⟨z.1, e.symm z.1 z.2⟩ ∈
       (extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀)).source} ∈ 𝓝 (b₀, 0) := by
-    refine (hT.comp_of_eq hσ (mk_symm_zero e hb₀)).preimage_mem_nhds ?_
-    rw [comp_apply, mk_symm_zero e hb₀, hT0]
+    refine (hT.comp_of_eq hσ (e.mk_symm_zero ℝ hb₀)).preimage_mem_nhds ?_
+    rw [comp_apply, e.mk_symm_zero ℝ hb₀, hT0]
     exact (isOpen_extChartAt_source _).mem_nhds (mem_extChartAt_source _)
   have hG : φ.source ∩ e.baseSet ∩ φ ⁻¹' ball (φ b₀) (ρ / 2) ∈ 𝓝 b₀ :=
     inter_mem (inter_mem (extChartAt_source_mem_nhds b₀) (e.open_baseSet.mem_nhds hb₀))
@@ -235,7 +312,7 @@ private theorem nonempty_localChart {b₀ : B}
     exists_nhds_mem_extChartAt_source (IB := IB) hT.continuousAt hT0 hρ
   set e := trivializationAt F V b₀
   set φ := extChartAt IB b₀
-  set χ := extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀)
+  set χ := extChartAt (IB.prod 𝓘(ℝ, F)) (zeroSection F V b₀) with hχe
   set ψ : EB × F → EB × F := χ ∘ T ∘ χ.symm with hψ
   have hψd (z) (hz : z ∈ ball (φ b₀, (0 : F)) ρ) : HasFDerivAt ψ (fderiv ℝ ψ z) z :=
     (((hψb.differentiableOn one_ne_zero) z hz).differentiableAt
@@ -247,8 +324,9 @@ private theorem nonempty_localChart {b₀ : B}
   have hF {x} (hx : x ∈ N) :
       (fun y ↦ (e (T ⟨x, e.symm x y⟩)).2) = fun y ↦ (ψ (φ x, y)).2 := by
     ext y : 1
-    rw [hψ, comp_apply, comp_apply, hχ (hNr x hx 0 (mem_ball_self hr)).2.1 y]
-    rfl
+    rw [hψ, comp_apply, comp_apply, hχ (hNr x hx 0 (mem_ball_self hr)).2.1 y, hχe,
+      FiberBundle.extChartAt, zeroSection_proj]
+    simp [e]
   have hψT {z : B × F} (hz : z ∈ N ×ˢ ball (0 : F) r) :
       ψ (φ z.1, z.2) = χ (T ⟨z.1, e.symm z.1 z.2⟩) := by
     rw [hψ, comp_apply, comp_apply, hχ (hNr _ hz.1 _ hz.2).2.1 z.2]
@@ -274,12 +352,6 @@ private theorem nonempty_localChart {b₀ : B}
       exact χ.map_source (hNr _ hz.1 _ hz.2).1
     · rw [comp_apply, comp_apply, hψT hz, χ.left_inv (hNr _ hz.1 _ hz.2).1]
 
-omit [IB.Boundaryless] in
-/-- A number of `[0, 1]` has absolute value at most `1`. -/
-private theorem Icc_subset_closedBall : Icc (0 : ℝ) 1 ⊆ closedBall 0 1 := fun t ht ↦ by
-  rw [mem_closedBall_zero_iff, Real.norm_of_nonneg ht.1]
-  exact ht.2
-
 namespace LocalChart
 
 /-- The vertical rescaling read in the trivialization at `b₀`: the base point of
@@ -296,68 +368,12 @@ private theorem formula_zero {b₀ : B} (c : LocalChart T b₀) {x : B}
     (hx : x ∈ c.N) (y : F) :
     c.formula 0 (x, y) = ⟨x, (trivializationAt F V b₀).symm x (c.D x 0 y)⟩ := by
   have h0 : (T ⟨x, (trivializationAt F V b₀).symm x ((0 : ℝ) • y)⟩).proj = x := by
-    rw [zero_smul, mk_symm_zero _ (c.subset_baseSet hx), hT0]
-    rfl
+    rw [zero_smul, Trivialization.mk_symm_zero ℝ _ (c.subset_baseSet hx), hT0,
+      zeroSection_proj]
   rw [formula, derivativeRescale_zero]
   exact mk_symm_proj_of_eq _ h0 _
 
-/-- For `t ≠ 0` the vertical rescaling is the formula, as long as `t • y` stays in the ball. -/
-private theorem verticalRescale_eq_formula {b₀ : B} (c : LocalChart T b₀) {x : B}
-    (hT0 : T (zeroSection F V x) = zeroSection F V x) {t : ℝ} (ht : t ≠ 0) (hx : x ∈ c.N)
-    {y : F} (hty : t • y ∈ ball (0 : F) c.r) :
-    verticalRescale T t ⟨x, (trivializationAt F V b₀).symm x y⟩ = c.formula t (x, y) := by
-  set e := trivializationAt F V b₀
-  have hxe := c.subset_baseSet hx
-  set q := T ⟨x, e.symm x (t • y)⟩
-  have hq : q ∈ e.source := c.mem_source x hx _ hty
-  have hq0 : (e (T ⟨x, e.symm x 0⟩)).2 = 0 := by
-    rw [mk_symm_zero e hxe, hT0, e.zeroSection ℝ hxe]
-  rw [verticalRescale_of_ne_zero T ht, formula, derivativeRescale_of_ne_zero _ _ ht,
-    ← e.symm_apply_smul hxe t y, hq0, sub_zero, e.symm_apply_smul (e.mem_source.1 hq),
-    e.symm_apply_apply_mk (e.mem_source.1 hq)]
-
-/-- The vertical rescalings of `T` at a vector over a point of `N` tend to the derivative `D x 0`
-read back in the trivialization at `b₀`. -/
-private theorem tendsto {b₀ : B} (c : LocalChart T b₀) {x : B}
-    (hT0 : T (zeroSection F V x) = zeroSection F V x)
-    (hx : x ∈ c.N) (y : F) :
-    Tendsto (fun t ↦ verticalRescale T t ⟨x, (trivializationAt F V b₀).symm x y⟩) (𝓝[≠] 0)
-      (𝓝 ⟨x, (trivializationAt F V b₀).symm x (c.D x 0 y)⟩) := by
-  set e := trivializationAt F V b₀
-  have hxe := c.subset_baseSet hx
-  have h0 : (x, (0 : F)) ∈ c.N ×ˢ ball (0 : F) c.r := ⟨hx, mem_ball_self c.pos⟩
-  have hsmul : Tendsto (fun t : ℝ ↦ t • y) (𝓝 0) (𝓝 0) :=
-    (continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ y)
-  -- The base point tends to `x`.
-  have h₁ : Tendsto (fun t : ℝ ↦ (T ⟨x, e.symm x (t • y)⟩).proj) (𝓝 0) (𝓝 x) := by
-    have hc := (c.continuousOn.continuousAt ((c.isOpen.prod isOpen_ball).mem_nhds h0)).tendsto
-    rw [mk_symm_zero e hxe, hT0] at hc
-    exact (FiberBundle.continuous_proj F V).continuousAt.tendsto.comp
-      (hc.comp (tendsto_const_nhds.prodMk_nhds hsmul))
-  -- The rescaled coordinate tends to `D x 0 y`.
-  have h₂ : Tendsto (fun t : ℝ ↦ derivativeRescale (fun y ↦ (e (T ⟨x, e.symm x y⟩)).2)
-      (c.D x 0) t y) (𝓝 0) (𝓝 (c.D x 0 y)) := by
-    have hd := ((c.hasFDerivAt x hx 0 (mem_ball_self c.pos)).continuousAt_derivativeRescale_zero
-      y).tendsto
-    rw [derivativeRescale_zero] at hd
-    exact hd.comp (tendsto_id.prodMk_nhds tendsto_const_nhds)
-  have hσ : ContinuousAt (fun z : B × F ↦ (⟨z.1, e.symm z.1 z.2⟩ : TotalSpace F V))
-      (x, c.D x 0 y) :=
-    e.continuousOn_symm.continuousAt ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hxe, trivial⟩)
-  have hlim := (hσ.tendsto.comp (h₁.prodMk_nhds h₂)).mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (hsmul.eventually (isOpen_ball.mem_nhds (mem_ball_self c.pos)))]
-    with t ht hty
-  exact (c.verticalRescale_eq_formula hT0 ht hx hty).symm
-
-/-- At `b₀` itself, the derivative `D b₀ 0` read in the trivialization at `b₀` is the vertical
-linearization. -/
-private theorem verticalLinearization_eq_center {b₀ : B} (c : LocalChart T b₀) :
-    verticalLinearization T b₀ = ((trivializationAt F V b₀).symmL ℝ b₀).comp
-      ((c.D b₀ 0).comp ((trivializationAt F V b₀).continuousLinearMapAt ℝ b₀)) := by
-  rw [verticalLinearization, (c.hasFDerivAt b₀ c.mem 0 (mem_ball_self c.pos)).fderiv]
-
+omit [IB.Boundaryless] in
 /-- Over every point of `N`, the derivative `D x 0` read in the trivialization at `b₀` is the
 vertical linearization, which reads the derivative in the trivialization at `x`: the two are limits
 of the same rescalings. -/
@@ -366,23 +382,17 @@ private theorem verticalLinearization_eq {b₀ : B} (c : LocalChart T b₀) [T2S
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) {x : B} (hx : x ∈ c.N) :
     verticalLinearization T x = ((trivializationAt F V b₀).symmL ℝ x).comp
       ((c.D x 0).comp ((trivializationAt F V b₀).continuousLinearMapAt ℝ x)) := by
-  obtain ⟨c'⟩ := nonempty_localChart (hT x) (hT0 x)
   set e := trivializationAt F V b₀
-  set e' := trivializationAt F V x
   have hxe : x ∈ e.baseSet := c.subset_baseSet hx
-  have hxe' : x ∈ e'.baseSet := c'.subset_baseSet c'.mem
   ext u
   have hu : (⟨x, e.symm x (e.continuousLinearMapAt ℝ x u)⟩ : TotalSpace F V) = ⟨x, u⟩ := by
     rw [← e.symmL_apply (R := ℝ) hxe, e.symmL_continuousLinearMapAt hxe]
-  have hu' : (⟨x, e'.symm x (e'.continuousLinearMapAt ℝ x u)⟩ : TotalSpace F V) = ⟨x, u⟩ := by
-    rw [← e'.symmL_apply (R := ℝ) hxe', e'.symmL_continuousLinearMapAt hxe']
-  have h := c.tendsto (hT0 x) hx (e.continuousLinearMapAt ℝ x u)
-  have h' := c'.tendsto (hT0 x) c'.mem (e'.continuousLinearMapAt ℝ x u)
+  have h := tendsto_verticalRescale_mk_symm hxe (hT x).continuousAt (hT0 x)
+    (c.hasFDerivAt x hx 0 (mem_ball_self c.pos)) (e.continuousLinearMapAt ℝ x u)
   rw [hu] at h
-  rw [hu'] at h'
-  rw [c'.verticalLinearization_eq_center, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    e.symmL_apply hxe, e'.symmL_apply hxe']
+  have h' := tendsto_verticalRescale ⟨x, u⟩ ((hT x).mdifferentiableAt one_ne_zero) (hT0 x)
+  rw [verticalRescale_zero] at h'
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, e.symmL_apply hxe]
   exact TotalSpace.mk_inj.1 (tendsto_nhds_unique h' h)
 
 omit [∀ b, Module ℝ (V b)] [VectorBundle ℝ F V] in
@@ -393,7 +403,7 @@ private theorem continuousOn_formula {b₀ : B} (c : LocalChart T b₀) :
   set S := Icc (0 : ℝ) 1 ×ˢ (c.N ×ˢ ball (0 : F) c.r)
   have hball {q : ℝ × B × F} (hq : q ∈ S) : (q.2.1, q.1 • q.2.2) ∈ c.N ×ˢ ball (0 : F) c.r :=
     ⟨hq.2.1, (balanced_ball_zero (𝕜 := ℝ)).smul_mem
-      (mem_closedBall_zero_iff.1 (Icc_subset_closedBall hq.1)) hq.2.2⟩
+      ((Real.norm_of_nonneg hq.1.1).le.trans hq.1.2) hq.2.2⟩
   -- The base point.
   have hT : ContinuousOn (fun q : ℝ × B × F ↦ T ⟨q.2.1, e.symm q.2.1 (q.1 • q.2.2)⟩) S :=
     c.continuousOn.comp (by fun_prop) fun q hq ↦ hball hq
@@ -410,10 +420,12 @@ private theorem continuousOn_formula {b₀ : B} (c : LocalChart T b₀) :
     refine continuousOn_iff_continuous_domRestrict.2 ?_
     exact hfam.comp_continuous
       (f := fun q : S ↦ ((⟨q.val.2.1, q.property.2.1⟩ : c.N), q.val.1, q.val.2.2))
-      (by fun_prop) fun q ↦ ⟨mem_univ _, Icc_subset_closedBall q.property.1, q.property.2.2⟩
+      (by fun_prop) fun q ↦ ⟨mem_univ _, mem_closedBall_zero_iff.2
+        ((Real.norm_of_nonneg q.property.1.1).le.trans q.property.1.2), q.property.2.2⟩
   exact e.continuousOn_symm.comp (h₁.prodMk h₂) fun q hq ↦
     ⟨e.mem_source.1 (c.mem_source _ (hball hq).1 _ (hball hq).2), mem_univ _⟩
 
+omit [IB.Boundaryless] in
 /-- On the vectors whose coordinates in the trivialization at `b₀` lie in `N × ball 0 r`, the
 vertical rescaling is jointly continuous in `t ∈ [0, 1]` and the vector. -/
 private theorem continuousOn_verticalRescale {b₀ : B} (c : LocalChart T b₀)
@@ -435,8 +447,8 @@ private theorem continuousOn_verticalRescale {b₀ : B} (c : LocalChart T b₀)
       rw [c.verticalLinearization_eq hT hT0 hx, ContinuousLinearMap.comp_apply,
         ContinuousLinearMap.comp_apply, ← e.symmL_apply (R := ℝ) hxe,
         e.continuousLinearMapAt_symmL hxe, e.symmL_apply hxe]
-    · exact c.verticalRescale_eq_formula (hT0 x) ht0 hx ((balanced_ball_zero (𝕜 := ℝ)).smul_mem
-        (mem_closedBall_zero_iff.1 (Icc_subset_closedBall ht)) hy)
+    · exact verticalRescale_mk_symm hxe (hT0 x) _ ht0 (c.mem_source x hx _
+        ((balanced_ball_zero (𝕜 := ℝ)).smul_mem ((Real.norm_of_nonneg ht.1).le.trans ht.2) hy))
   have hmaps : MapsTo (fun q : ℝ × TotalSpace F V ↦ (q.1, e q.2)) (Icc 0 1 ×ˢ W)
       (Icc 0 1 ×ˢ (c.N ×ˢ ball 0 c.r)) := fun q hq ↦ ⟨hq.1, hq.2.2⟩
   have hcont : ContinuousOn (fun q : ℝ × TotalSpace F V ↦ (q.1, e q.2)) (Icc 0 1 ×ˢ W) :=
@@ -445,11 +457,12 @@ private theorem continuousOn_verticalRescale {b₀ : B} (c : LocalChart T b₀)
   refine (c.continuousOn_formula.comp hcont hmaps).congr ?_
   rintro ⟨t, v⟩ ⟨ht, hv, hvN⟩
   have h := key t ht _ hvN.1 _ hvN.2
-  rw [mk_symm_snd e hv] at h
+  rw [e.mk_symm_apply_self hv] at h
   exact h
 
 end LocalChart
 
+omit [IB.Boundaryless] in
 /-- By the tube lemma, a neighbourhood `Y` of `0_{b₀}` whose vectors in the local chart at `b₀` have
 all their rescalings for `t ∈ [0, 1]` in a given open neighbourhood `O` of `0_{b₀}`. -/
 private theorem exists_nhds_mapsTo {b₀ : B} (c : LocalChart T b₀) [T2Space (TotalSpace F V)]
@@ -505,7 +518,7 @@ private theorem exists_nhds_continuousOn_verticalRescale [T2Space (TotalSpace F 
       ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hb₀, mem_univ _⟩)
   have hYO' : {z : B × F | (⟨z.1, e.symm z.1 z.2⟩ : TotalSpace F V) ∈ Y ∩ O} ∈ 𝓝 (b₀, 0) :=
     hσ.preimage_mem_nhds (by
-      rw [mk_symm_zero e hb₀]
+      rw [e.mk_symm_zero ℝ hb₀]
       exact (hY.inter hO).mem_nhds ⟨hb₀Y, hzO b₀⟩)
   obtain ⟨N, Z, hNo, hb₀N, hZo, h0Z, hNZ⟩ := mem_nhds_prod_iff'.1 hYO'
   obtain ⟨r, hr, hrZ⟩ := Metric.isOpen_iff.1 hZo 0 h0Z
@@ -513,7 +526,7 @@ private theorem exists_nhds_continuousOn_verticalRescale [T2Space (TotalSpace F 
   have hWY {v} (hv : v ∈ W) :
       v ∈ Y ∩ O ∧ v ∈ e.source ∩ e ⁻¹' (c.N ×ˢ ball (0 : F) c.r) := by
     have hz := hNZ (mk_mem_prod hv.2.1.1 (hrZ (ball_subset_ball (min_le_left _ _) hv.2.2)))
-    rw [mem_ofPred_eq, mk_symm_snd e hv.1] at hz
+    rw [mem_ofPred_eq, e.mk_symm_apply_self hv.1] at hz
     exact ⟨hz, hv.1, hv.2.1.2, ball_subset_ball (min_le_right _ _) hv.2.2⟩
   refine ⟨W, e.continuousOn.isOpen_inter_preimage e.open_source
       ((hNo.inter c.isOpen).prod isOpen_ball), ⟨e.mem_source.2 hb₀, ?_⟩,
@@ -528,24 +541,7 @@ private theorem exists_nhds_continuousOn_verticalRescale [T2Space (TotalSpace F 
     rw [mem_preimage, mem_prod, e.coe_fst hv.1] at hv2
     rw [mem_preimage, mem_prod, e.coe_fst' (x := ⟨v.proj, t • v.snd⟩) hve, e.snd_apply_mk_smul hve]
     exact ⟨hv2.1, (balanced_ball_zero (𝕜 := ℝ)).smul_mem
-      (mem_closedBall_zero_iff.1 (Icc_subset_closedBall ht)) hv2.2⟩
-
-/-- **The vertical rescalings tend to the vertical linearization.** Let `T` be a map of the total
-space of a vector bundle over a manifold with boundaryless model, and let `v` be a vector over `b`
-such that `T` fixes the zero vector `0_b` and is `C¹` there. Then the rescalings `t⁻¹ • T (t • v)`
-tend to the vertical linearization `⟨b, verticalLinearization T b v.snd⟩` as `t → 0`. -/
-theorem tendsto_verticalRescale (v : TotalSpace F V)
-    (hT : ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V v.proj))
-    (hT0 : T (zeroSection F V v.proj) = zeroSection F V v.proj) :
-    Tendsto (fun t ↦ verticalRescale T t v) (𝓝[≠] 0) (𝓝 (verticalRescale T 0 v)) := by
-  obtain ⟨c⟩ := nonempty_localChart hT hT0
-  set e := trivializationAt F V v.proj
-  have hb : v.proj ∈ e.baseSet := mem_baseSet_trivializationAt F V v.proj
-  have h := c.tendsto hT0 c.mem (e v).2
-  rw [e.symm_apply_apply_mk hb v.snd] at h
-  rw [verticalRescale_zero, c.verticalLinearization_eq_center, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, e.symmL_apply hb, e.continuousLinearMapAt_apply_of_mem ℝ hb]
-  exact h
+      ((Real.norm_of_nonneg ht.1).le.trans ht.2) hv2.2⟩
 
 /-- **The vertical rescalings are continuous near the zero section.** Let `T` be a map of the
 total space of a vector bundle over a Hausdorff manifold with boundaryless model which fixes the

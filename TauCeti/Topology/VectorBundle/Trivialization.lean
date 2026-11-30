@@ -42,7 +42,10 @@ For scalar coordinates `q : F ≃L[𝕜] 𝕜` of a rank-one model,
 application, nonvanishing, identity and cocycle laws follow from the native linear changes.
 
 The fibre coordinate of a continuous section in any trivialization is continuous on its base set
-(`Bundle.Trivialization.continuousOn_snd_apply_mk`).
+(`Bundle.Trivialization.continuousOn_snd_apply_mk`). A vector in the source of a trivialization is
+recovered from its image (`Bundle.Trivialization.mk_symm_apply_self`), and over the base set a
+linear trivialization sends the zero coordinate to the zero vector
+(`Bundle.Trivialization.mk_symm_zero`).
 
 Any linear trivialization sends a vector over its base set to a nonzero vector
 exactly when the vector is nonzero (`Bundle.Trivialization.snd_apply_ne_zero_iff`,
@@ -216,6 +219,12 @@ theorem continuousOn_snd_apply_mk {s : ∀ b, E b}
   continuous_snd.comp_continuousOn
     (e.continuousOn.comp hs.continuousOn fun _ hb ↦ e.mem_source.2 hb)
 
+/-- A vector in the source of a trivialization is the vector over the base point of its image
+whose fibre coordinate is the fibre coordinate of its image. -/
+theorem mk_symm_apply_self [∀ b, Zero (E b)] {v : TotalSpace F E} (hv : v ∈ e.source) :
+    (⟨(e v).1, e.symm (e v).1 (e v).2⟩ : TotalSpace F E) = v := by
+  rw [e.coe_fst hv, e.symm_apply_apply_mk (e.mem_source.1 hv)]
+
 section Linear
 
 variable (R : Type*) [Semiring R] {F : Type*} [TopologicalSpace F] [AddCommMonoid F] [Module R F]
@@ -267,6 +276,14 @@ multiplication. -/
 theorem symm_apply_smul {b : B} (hb : b ∈ e.baseSet) (c : R) (w : F) :
     e.symm b (c • w) = c • e.symm b w := by
   simpa only [linearEquivAt_symm_apply] using (e.linearEquivAt R b hb).symm.map_smul c w
+
+include R in
+/-- Over its base set, the inverse of a linear trivialization sends the zero coordinate to the zero
+vector. -/
+theorem mk_symm_zero {b : B} (hb : b ∈ e.baseSet) :
+    (⟨b, e.symm b 0⟩ : TotalSpace F E) = zeroSection F E b := by
+  rw [← e.symmₗ_apply (R := R) hb, map_zero]
+  simp [zeroSection]
 
 /-- Over the base set, the fibrewise linear inverse of a linear trivialization is the inverse of
 its fibrewise linear equivalence. -/
