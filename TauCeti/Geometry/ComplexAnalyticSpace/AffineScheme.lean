@@ -251,15 +251,14 @@ theorem toSpecQuotient_base_injective (I : Ideal 𝒫) :
     Function.Injective (toSpecQuotient.{u} I).left.base := by
   intro x y hxy
   let z := (toComplexAnalyticSpaceHomeomorph I x).down
-  have hzw : z.val.val = (toComplexAnalyticSpaceHomeomorph I y).down.val.val := funext fun i ↦ by
+  have hwz : (toComplexAnalyticSpaceHomeomorph I y).down.val.val = z.val.val := funext fun i ↦ by
     have hx : ULift.up (Ideal.Quotient.mk I (MvPolynomial.X i - MvPolynomial.C (z.val.val i))) ∈
         ((toSpecQuotient I).left.base x).asIdeal := by
-      rw [toSpecQuotient_mem_asIdeal_iff, map_sub, MvPolynomial.eval_X, MvPolynomial.eval_C,
-        sub_self]
-    rw [hxy, toSpecQuotient_mem_asIdeal_iff, map_sub, MvPolynomial.eval_X, MvPolynomial.eval_C,
-      sub_eq_zero] at hx
-    exact hx.symm
-  exact (toComplexAnalyticSpaceHomeomorph I).injective (ULift.ext (Subtype.ext (Subtype.ext hzw)))
+      simp [toSpecQuotient_mem_asIdeal_iff, z]
+    rw [hxy] at hx
+    simpa [toSpecQuotient_mem_asIdeal_iff, sub_eq_zero] using hx
+  exact (toComplexAnalyticSpaceHomeomorph I).injective
+    (ULift.ext (Subtype.ext (Subtype.ext hwz.symm)))
 
 /-- **The complex points are the closed points.** The image of the comparison on points is the
 set of closed points of the spectrum of the polynomial quotient. Every closed point is a maximal

@@ -33,10 +33,7 @@ theorem IsAlgClosed.of_ringEquiv' {k : Type u} {k' : Type v} [Field k] [Field k'
       (by
         rw [Polynomial.degree_map_eq_of_injective e.symm.injective]
         exact (Polynomial.degree_pos_of_irreducible hirr).ne')
-    refine ⟨e x, e.symm.injective ?_⟩
-    rw [map_zero, ← RingEquiv.coe_toRingHom, ← Polynomial.eval₂_hom, RingEquiv.coe_toRingHom,
-      RingEquiv.symm_apply_apply]
-    exact (Polynomial.eval_map _ _).symm.trans hx
+    exact ⟨e x, by simpa [Polynomial.map_map] using hx.map e.toRingHom⟩
 
 /-- **The universe lift of an algebraically closed field is algebraically closed.** -/
 instance IsAlgClosed.ulift {k : Type u} [Field k] [IsAlgClosed k] : IsAlgClosed (ULift.{v} k) :=
