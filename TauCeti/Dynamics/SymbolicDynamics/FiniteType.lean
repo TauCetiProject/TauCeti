@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Language
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
+public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -69,7 +70,7 @@ counts of admissible words differ by at most the factor `card α ^ card α` afte
 
 public section
 
-open Set SymbolicDynamics.FullShift
+open MeasureTheory Set SymbolicDynamics.FullShift
 
 namespace TauCeti
 
@@ -121,6 +122,18 @@ def sftOneSided (A : α → α → Bool) : Set (ℕ → α) :=
 theorem mem_sftOneSided {A : α → α → Bool} {x : ℕ → α} :
     x ∈ sftOneSided A ↔ ∀ k, A (x k) (x (k + 1)) :=
   Iff.rfl
+
+/-- The configurations admitted by the one-sided relation form a measurable set. -/
+theorem measurableSet_sftOneSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
+    {A : α → α → Bool} : MeasurableSet (sftOneSided A) := by
+  let C : Set (α × α) := {ab | A ab.1 ab.2}
+  have hC : MeasurableSet C := (Set.to_countable _).measurableSet
+  have h : sftOneSided A = ⋂ n : ℕ, (fun x : ℕ → α ↦ (x n, x (n + 1))) ⁻¹' C := by
+    ext x
+    simp only [mem_sftOneSided, mem_iInter, mem_preimage, C, mem_ofPred_eq]
+  rw [h]
+  exact MeasurableSet.iInter fun n ↦
+    hC.preimage ((measurable_pi_apply n).prodMk (measurable_pi_apply (n + 1)))
 
 /-- The relation that is always true defines the full shift. -/
 @[simp]

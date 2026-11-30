@@ -22,6 +22,13 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 The positive right Perron eigenvector normalizes the transition matrix row by row.
 Products of corresponding left and right eigenvector entries, normalized to sum to one,
 give the invariant initial distribution of the resulting Markov kernel.
+The stationary mean of the transition entropy and the measure entropy of the
+one-sided stationary chain both equal the logarithm of the Perron root.
+
+## References
+
+* W. Parry, *Intrinsic Markov chains*, Trans. Amer. Math. Soc. 112 (1964), 55–66.
+* P. Walters, *An Introduction to Ergodic Theory*, GTM 79, Springer, 1982, Chapter 8.
 -/
 
 public section
@@ -55,17 +62,9 @@ variable [Nonempty α]
 /-- Every irreducible finite-type transition matrix admits positive Perron data. -/
 theorem nonempty (hA : (sftTransitionMatrix ℝ A).IsIrreducible) : Nonempty (ParryData A) := by
   obtain ⟨r, hr, v, hv, hrv⟩ := hA.exists_mulVec_eq_smul
-  obtain ⟨s, hs, u, hu, hsu⟩ := hA.transpose.exists_mulVec_eq_smul
-  have hr' : spectralRadius ℝ (sftTransitionMatrix ℝ A) = ENNReal.ofReal r :=
-    (Matrix.spectralRadius_real_eq_of_nonneg hA.nonneg).trans
-      (Matrix.spectralRadius_eq_of_mulVec_eq_smul hA.nonneg hv hrv)
-  have hs' : spectralRadius ℝ (sftTransitionMatrix ℝ A)ᵀ = ENNReal.ofReal s :=
-    (Matrix.spectralRadius_real_eq_of_nonneg hA.transpose.nonneg).trans
-      (Matrix.spectralRadius_eq_of_mulVec_eq_smul hA.transpose.nonneg hu hsu)
-  rw [Matrix.spectralRadius_transpose, hr'] at hs'
-  have hrs := (ENNReal.ofReal_eq_ofReal_iff hr.le hs.le).mp hs'
-  subst s
-  exact ⟨⟨r, hr, u, v, hu, hv, hsu, hrv⟩⟩
+  obtain ⟨u, hu, huA⟩ := hA.exists_vecMul_eq_smul hv hrv
+  rw [← Matrix.mulVec_transpose] at huA
+  exact ⟨⟨r, hr, u, v, hu, hv, huA, hrv⟩⟩
 
 variable (P : ParryData A)
 
@@ -79,6 +78,11 @@ theorem ofReal_root_eq_spectralRadius :
 /-- The normalizing dot product of the two Perron vectors. -/
 noncomputable def normalization : ℝ := ∑ i, P.left i * P.right i
 
+omit [Nonempty α] in
+theorem normalization_def : P.normalization = ∑ i, P.left i * P.right i := by
+  unfold normalization
+  rfl
+
 /-- The normalizing dot product is strictly positive on a nonempty alphabet. -/
 theorem normalization_pos : 0 < P.normalization := by
   unfold normalization
@@ -87,9 +91,20 @@ theorem normalization_pos : 0 < P.normalization := by
 /-- The real mass of a state in the Parry chain. -/
 noncomputable def mass (i : α) : ℝ := P.left i * P.right i / P.normalization
 
+omit [Nonempty α] in
+theorem mass_def (i : α) : P.mass i = P.left i * P.right i / P.normalization := by
+  unfold mass
+  rfl
+
 /-- The real transition probability of the Parry chain. -/
 noncomputable def transition (i j : α) : ℝ :=
   sftTransitionMatrix ℝ A i j * P.right j / (P.root * P.right i)
+
+omit [Nonempty α] in
+theorem transition_def (i j : α) :
+    P.transition i j = sftTransitionMatrix ℝ A i j * P.right j / (P.root * P.right i) := by
+  unfold transition
+  rfl
 
 /-- Each state has strictly positive stationary mass. -/
 theorem mass_pos (i : α) : 0 < P.mass i :=
@@ -115,15 +130,20 @@ theorem sum_transition (i : α) : ∑ j, P.transition i j = 1 := by
   simp only [transition, ← Finset.sum_div, h, div_self (mul_pos P.root_pos (P.right_pos i)).ne']
 
 omit [Nonempty α] in
+/-- A forbidden transition has zero Parry probability. -/
+theorem transition_eq_zero {i j : α} (h : ¬ A i j) : P.transition i j = 0 := by
+  simp [transition, sftTransitionMatrix_apply, h]
+
+omit [Nonempty α] in
 /-- The relation is precisely the support of the normalized transition matrix. -/
 theorem transition_pos_iff (i j : α) : 0 < P.transition i j ↔ A i j := by
   by_cases h : A i j
   · simpa [transition, sftTransitionMatrix_apply, h] using
       div_pos (P.right_pos j) (mul_pos P.root_pos (P.right_pos i))
-  · simp [transition, sftTransitionMatrix_apply, h]
+  · rw [P.transition_eq_zero h]; simp [h]
 
 /-- The normalized product of the Perron vectors is stationary for the Parry transition. -/
-theorem stationary (j : α) : ∑ i, P.mass i * P.transition i j = P.mass j := by
+theorem sum_mass_mul_transition (j : α) : ∑ i, P.mass i * P.transition i j = P.mass j := by
   have hj := congrFun P.left_eigen j
   simp only [Matrix.mulVec, dotProduct, transpose_apply, Pi.smul_apply, smul_eq_mul] at hj
   calc
@@ -145,6 +165,11 @@ theorem transition_le_one (i j : α) : P.transition i j ≤ 1 := by
   exact Finset.single_le_sum (fun k _ ↦ P.transition_nonneg i k) (Finset.mem_univ j)
 
 omit [Nonempty α] in
+/-- The entropy contribution of a Parry transition is nonnegative. -/
+theorem negMulLog_transition_nonneg (i j : α) : 0 ≤ Real.negMulLog (P.transition i j) :=
+  Real.negMulLog_nonneg (P.transition_nonneg i j) (P.transition_le_one i j)
+
+omit [Nonempty α] in
 private theorem negMulLog_transition (i j : α) :
     Real.negMulLog (P.transition i j) =
       P.transition i j * (Real.log P.root + Real.log (P.right i) - Real.log (P.right j)) := by
@@ -156,11 +181,10 @@ private theorem negMulLog_transition (i j : α) :
         Real.log_mul P.root_pos.ne' (P.right_pos i).ne']
     simp only [Real.negMulLog_def, hlog]
     ring
-  · have hz : P.transition i j = 0 := by simp [transition, sftTransitionMatrix_apply, h]
-    rw [hz, Real.negMulLog_zero, zero_mul]
+  · rw [P.transition_eq_zero h, Real.negMulLog_zero, zero_mul]
 
 /-- The stationary average of the Parry transition entropy is the logarithm of the Perron root. -/
-theorem transitionEntropy :
+theorem sum_mass_mul_sum_negMulLog_transition :
     ∑ i, P.mass i * ∑ j, Real.negMulLog (P.transition i j) = Real.log P.root := by
   have hrow (i : α) :
       ∑ j, Real.negMulLog (P.transition i j) =
@@ -173,7 +197,7 @@ theorem transitionEntropy :
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro j _
-    rw [← Finset.sum_mul, P.stationary]
+    rw [← Finset.sum_mul, P.sum_mass_mul_transition]
   calc
     _ = (∑ i, P.mass i) * Real.log P.root + (∑ i, P.mass i * Real.log (P.right i)) -
         ∑ i, ∑ j, (P.mass i * P.transition i j) * Real.log (P.right j) := by
@@ -182,13 +206,26 @@ theorem transitionEntropy :
       rw [← Finset.sum_mul]
     _ = _ := by rw [hcolumn, P.sum_mass, one_mul, add_sub_cancel_right]
 
+/-- The Perron root of the transition relation has nonnegative logarithm. -/
+theorem log_root_nonneg : 0 ≤ Real.log P.root := by
+  rw [← P.sum_mass_mul_sum_negMulLog_transition]
+  exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (P.mass_pos i).le
+    (Finset.sum_nonneg fun j _ ↦ P.negMulLog_transition_nonneg i j)
+
 /-- The normalized product of the two eigenvectors as a probability distribution. -/
 noncomputable def pmf : PMF α :=
   PMF.ofFintype (fun i ↦ ENNReal.ofReal (P.mass i)) <| by
     rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ (P.mass_pos i).le), P.sum_mass,
       ENNReal.ofReal_one]
 
+@[simp]
+theorem pmf_apply (i : α) : P.pmf i = ENNReal.ofReal (P.mass i) := by
+  rw [pmf, PMF.ofFintype_apply]
+
 variable [MeasurableSpace α] [MeasurableSingletonClass α]
+
+theorem toMeasure_pmf_singleton (i : α) : P.pmf.toMeasure {i} = ENNReal.ofReal (P.mass i) := by
+  rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), P.pmf_apply]
 
 /-- The Parry transition probabilities as a Markov kernel. -/
 noncomputable def kernel : Kernel α α :=
@@ -211,34 +248,29 @@ theorem kernel_apply_singleton (i j : α) :
 theorem invariant_toMeasure_pmf : P.kernel.Invariant P.pmf.toMeasure := by
   rw [Kernel.invariant_iff_singleton]
   intro j
-  simp only [tsum_fintype, kernel_apply_singleton, PMF.toMeasure_apply_singleton,
-    measurableSet_singleton]
-  unfold pmf
-  simp only [PMF.ofFintype_apply]
+  simp only [tsum_fintype, kernel_apply_singleton, toMeasure_pmf_singleton]
   have hmul (i : α) : ENNReal.ofReal (P.mass i) * ENNReal.ofReal (P.transition i j) =
       ENNReal.ofReal (P.mass i * P.transition i j) :=
     (ENNReal.ofReal_mul (P.mass_pos i).le).symm
   simp_rw [hmul]
   rw [← ENNReal.ofReal_sum_of_nonneg
-    (fun i _ ↦ mul_nonneg (P.mass_pos i).le (P.transition_nonneg i j)), P.stationary]
+    (fun i _ ↦ mul_nonneg (P.mass_pos i).le (P.transition_nonneg i j)), P.sum_mass_mul_transition]
 
 /-- The stationary one-sided Parry process has entropy equal to the logarithm of the Perron root. -/
 theorem measureEntropy_markovChainLaw :
     measureEntropy (markovChainLaw P.pmf.toMeasure P.kernel) (TauCeti.Probability.shift α) =
       ENNReal.ofReal (Real.log P.root) := by
-  rw [measureEntropy_markovShift P.invariant_toMeasure_pmf, ← P.transitionEntropy]
-  have hi (i j : α) : 0 ≤ Real.negMulLog (P.transition i j) :=
-    Real.negMulLog_nonneg (P.transition_nonneg i j) (P.transition_le_one i j)
+  rw [measureEntropy_markovShift P.invariant_toMeasure_pmf,
+    ← P.sum_mass_mul_sum_negMulLog_transition]
   have hk (i j : α) : (P.kernel i).real {j} = P.transition i j := by
     rw [Measure.real, P.kernel_apply_singleton, ENNReal.toReal_ofReal (P.transition_nonneg i j)]
-  have hp (i : α) : P.pmf.toMeasure {i} = ENNReal.ofReal (P.mass i) := by
-    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), pmf, PMF.ofFintype_apply]
-  simp_rw [hk, hp]
+  simp_rw [hk, P.toMeasure_pmf_singleton]
   rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦
-    mul_nonneg (P.mass_pos i).le (Finset.sum_nonneg fun j _ ↦ hi i j)]
+    mul_nonneg (P.mass_pos i).le (Finset.sum_nonneg fun j _ ↦ P.negMulLog_transition_nonneg i j)]
   apply Finset.sum_congr rfl
   intro i _
-  rw [ENNReal.ofReal_mul (P.mass_pos i).le, ENNReal.ofReal_sum_of_nonneg (fun j _ ↦ hi i j)]
+  rw [ENNReal.ofReal_mul (P.mass_pos i).le,
+    ENNReal.ofReal_sum_of_nonneg (fun j _ ↦ P.negMulLog_transition_nonneg i j)]
 
 end ParryData
 

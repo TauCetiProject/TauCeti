@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.Space
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
+public import TauCeti.Probability.Process.PathLaw.Basic
 
 /-!
 # Two-sided shifts are histories of one-sided shifts
@@ -18,6 +19,12 @@ configuration. Compatibility of the histories guarantees that all such readings 
 public section
 
 open Set SymbolicDynamics.FullShift
+
+/-- The one-step symbolic shift on one-sided sequences is the shift on process paths. -/
+theorem SymbolicDynamics.FullShift.shift_one_eq_probabilityShift {α : Type*} :
+    (shift (1 : ℕ) : (ℕ → α) → ℕ → α) = TauCeti.Probability.shift α := by
+  funext x k
+  simp only [shift_apply, TauCeti.Probability.shift_apply, Nat.add_comm 1 k]
 
 namespace TauCeti
 
@@ -34,6 +41,7 @@ def shiftHistory (x : ℤ → α) : NaturalExtensionSpace (shift (1 : ℕ) : (�
     omega⟩
 
 /-- A history reads the two-sided sequence from the corresponding history coordinate. -/
+@[simp]
 theorem shiftHistory_apply (x : ℤ → α) (n k : ℕ) :
     (shiftHistory x).val n k = x ((k : ℤ) - n) := by
   unfold shiftHistory
@@ -45,18 +53,31 @@ def shiftHistoryConfig
   | .ofNat n => x.val 0 n
   | .negSucc n => x.val (n + 1) 0
 
+-- The two equations expose the branches of the integer-indexed reconstruction.
+@[simp]
+theorem shiftHistoryConfig_natCast
+    (x : NaturalExtensionSpace (shift (1 : ℕ) : (ℕ → α) → ℕ → α)) (n : ℕ) :
+    shiftHistoryConfig x (n : ℤ) = x.val 0 n := by
+  unfold shiftHistoryConfig
+  rfl
+
+@[simp]
+theorem shiftHistoryConfig_negSucc
+    (x : NaturalExtensionSpace (shift (1 : ℕ) : (ℕ → α) → ℕ → α)) (n : ℕ) :
+    shiftHistoryConfig x (Int.negSucc n) = x.val (n + 1) 0 := by
+  unfold shiftHistoryConfig
+  rfl
+
 /-- Reading the configuration of a history reproduces its overlapping one-sided coordinates. -/
 theorem shiftHistoryConfig_sub (x : NaturalExtensionSpace (shift (1 : ℕ) : (ℕ → α) → ℕ → α))
     (n k : ℕ) : shiftHistoryConfig x ((k : ℤ) - n) = x.val n k := by
   induction n generalizing k with
-  | zero =>
-    rw [Nat.cast_zero, sub_zero]
-    rfl
+  | zero => rw [Nat.cast_zero, sub_zero, shiftHistoryConfig_natCast]
   | succ n ih =>
     cases k with
     | zero =>
-      rw [show ((0 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ) = Int.negSucc n by omega]
-      rfl
+      rw [show ((0 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ) = Int.negSucc n by omega,
+        shiftHistoryConfig_negSucc]
     | succ k =>
       rw [show ((k + 1 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ) = (k : ℤ) - n by omega, ih]
       have h := congrFun (mem_naturalExtensionHistories.1 x.property n) k
@@ -86,13 +107,11 @@ def shiftHistoryEquiv [MeasurableSpace α] :
     funext k
     cases k with
     | ofNat n =>
-      change (shiftHistory x).val 0 n = x (Int.ofNat n)
-      rw [shiftHistory_apply, Nat.cast_zero, sub_zero]
-      rfl
+      rw [show Int.ofNat n = (n : ℤ) by rfl, shiftHistoryConfig_natCast, shiftHistory_apply,
+        Nat.cast_zero, sub_zero]
     | negSucc n =>
-      change (shiftHistory x).val (n + 1) 0 = x (Int.negSucc n)
-      rw [shiftHistory_apply]
-      congr 1
+      rw [shiftHistoryConfig_negSucc, shiftHistory_apply]
+      rw [show ((0 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ) = Int.negSucc n by omega]
   right_inv x := by
     apply Subtype.ext
     funext n k
@@ -126,7 +145,7 @@ theorem shiftHistoryEquiv_symm_apply [MeasurableSpace α]
   rfl
 
 /-- Moving forward in a history agrees with shifting the configuration. -/
-theorem shiftHistory_commute :
+theorem semiconj_shiftHistory :
     Function.Semiconj (shiftHistory : (ℤ → α) →
       NaturalExtensionSpace (shift (1 : ℕ) : (ℕ → α) → ℕ → α))
       (shift (1 : ℤ)) naturalExtensionForward := by
@@ -148,7 +167,7 @@ theorem shiftHistory_commute :
 
 /-- Shifting the configuration reconstructed from a history agrees with moving the history
 forward. -/
-theorem shiftHistoryEquiv_symm_commute [MeasurableSpace α] :
+theorem semiconj_shiftHistoryEquiv_symm [MeasurableSpace α] :
     Function.Semiconj (shiftHistoryEquiv (α := α)).symm naturalExtensionForward
       (shift (1 : ℤ)) := by
   intro x
@@ -156,7 +175,7 @@ theorem shiftHistoryEquiv_symm_commute [MeasurableSpace α] :
   apply e.injective
   rw [e.apply_symm_apply]
   have h : e (shift (1 : ℤ) (e.symm x)) = naturalExtensionForward (e (e.symm x)) := by
-    simpa only [e, shiftHistoryEquiv_apply] using shiftHistory_commute (e.symm x)
+    simpa only [e, shiftHistoryEquiv_apply] using semiconj_shiftHistory (e.symm x)
   rw [h, e.apply_symm_apply]
 
 end TauCeti
