@@ -181,6 +181,18 @@ theorem localIndex_eq_analyticOrderNatAt_sub {f : C(ℂ, ℂ)} {z₀ : ℂ}
       self_mem_nhdsWithin).exists
   exact localIndex_eq_analyticOrderNatAt_sub_of_closedBall o hr hfr hisolr hderivr
 
+/-- Complex conjugation of the values of a continuous map reverses its local index. -/
+theorem localIndex_conj_comp {f : C(ℂ, ℂ)} (z : ℂ) :
+    o.localIndex o ((⟨starRingEnd ℂ, continuous_conj⟩ : C(ℂ, ℂ)).comp f) z =
+      -o.localIndex o f z := by
+  let c : C(ℂ, ℂ) := ⟨starRingEnd ℂ, continuous_conj⟩
+  have hc : ∀ᶠ w in 𝓝[≠] f z, c w ≠ c (f z) :=
+    Eventually.mono self_mem_nhdsWithin fun _ hw heq ↦
+      hw (star_injective heq)
+  rw [show (⟨starRingEnd ℂ, continuous_conj⟩ : C(ℂ, ℂ)) = c by rfl,
+    o.localIndex_comp o o finrank_real_complex hc, show o.localIndex o c (f z) = -1 from
+      o.localIndex_conj (f z), neg_one_mul]
+
 /-- **Positivity of the local index of a holomorphic map.** If `f` is analytic at `z₀`, its local
 index at `z₀` is positive if and only if `f` is not constant near `z₀`. -/
 theorem localIndex_pos_iff_of_analyticAt {f : C(ℂ, ℂ)} {z₀ : ℂ} (hf : AnalyticAt ℂ f z₀) :

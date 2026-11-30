@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle.MaslovIndex
 public import TauCeti.Examples.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle.CollarForm
+import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.HalfTwist.Normalization
 
 /-!
 # The Maslov index of bundle pairs over the closed unit disc
@@ -20,6 +21,10 @@ with an isomorphism to the pair commuting with conjugation over the circle, so i
 index of the pair (`TauCeti.FiniteRankBundleCore.maslovIndex_eq_of_iso`). Adding the trivial pair
 `(ℂᵐ, ℝᵐ)` as a direct summand to any bundle pair over the disc does not change its Maslov index,
 the case of the additivity axiom with one trivial summand.
+
+The interior points of the double contribute the signed integer quotient of the absolute twist by
+two on each sheet. At the seam point over `-1` the contribution is zero for even twists and the
+sign for odd twists. Their sum gives the normalization for all integer twists.
 -/
 
 public section
@@ -29,13 +34,32 @@ open scoped Manifold ContDiff Complex.UnitDisc
 
 namespace TauCeti.Examples.MaslovIndex
 
-open SchottkyDouble FiniteRankBundleCore
+open SchottkyDouble FiniteRankBundleCore Complex.UnitClosedDisc
 
 local notation "A" => (borderedInterior 𝕔𝔻 : Set 𝕔𝔻)ᶜ
 
 /-- The trivial pair `(ℂʳ, ℝʳ)` over the closed unit disc has Maslov index `0`. -/
 example (r : ℕ) : (trivial ℂ 𝕔𝔻 r).maslovIndex (isRealAlong_trivial r A) = 0 :=
   maslovIndex_trivial r
+
+example : halfTwistSectionIndex 4 (DoubleAlong.inl A 0) = 2 := by
+  norm_num [halfTwistSectionIndex_inl_zero]
+
+example : halfTwistSectionIndex (-5) (DoubleAlong.inr A 0) = -2 := by
+  norm_num [halfTwistSectionIndex_inr_zero]
+
+example : halfTwistSectionIndex 0 (DoubleAlong.inl A 0) = 0 ∧
+    halfTwistSectionIndex 1 (DoubleAlong.inr A 0) = 0 ∧
+    halfTwistSectionIndex (-1) (DoubleAlong.inl A 0) = 0 := by
+  norm_num [halfTwistSectionIndex_inl_zero, halfTwistSectionIndex_inr_zero]
+
+example : halfTwistSectionIndex 1 (DoubleAlong.inl A ⟨-1, by simp⟩) = 1 ∧
+    halfTwistSectionIndex (-1) (DoubleAlong.inl A ⟨-1, by simp⟩) = -1 ∧
+    halfTwistSectionIndex 4 (DoubleAlong.inl A ⟨-1, by simp⟩) = 0 := by
+  norm_num [halfTwistSectionIndex_inl_neg_one]
+
+example (k : ℤ) : (halfTwistCore k).maslovIndex (isRealAlong_halfTwistCore k) = k :=
+  maslovIndex_halfTwistCore k
 
 /-- Adding the trivial pair `(ℂᵐ, ℝᵐ)` as a direct summand to a bundle pair over the closed unit
 disc does not change its Maslov index. -/
