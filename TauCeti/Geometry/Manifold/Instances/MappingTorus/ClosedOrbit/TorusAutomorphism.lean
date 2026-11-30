@@ -80,14 +80,6 @@ variable {p : ℝ} [Fact (0 < p)] {ι : Type} [Fintype ι] [DecidableEq ι] {A :
     ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
   {κ : Type*} {x : κ → ι → AddCircle p} {d : κ → ℕ}
 
-/-- A diffeomorphism `φ(x) = A • x` of the torus is, as a continuous map, the map induced by the
-integer matrix `A`. -/
-private theorem continuousMap_eq_smulVecHom (hφ : ⇑φ = fun y ↦ A • y) :
-    (⟨φ, φ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)) =
-      (A : Matrix ι ι ℤ).smulVecHom (AddCircle p) :=
-  ContinuousMap.ext fun y ↦ (congrFun hφ y).trans
-    (AddCircle.generalLinearGroup_smul_eq_smulVecHom p A y)
-
 variable (hφ : ⇑φ = fun y ↦ A • y) (hA : ∀ n, 0 < n → (1 - (A : Matrix ι ι ℤ) ^ n).det ≠ 0)
   (hxd : ∀ i, IsPeriodicPt φ (d i) (x i)) (hd : ∀ i, 0 < d i)
   (hmin : ∀ i, minimalPeriod φ (x i) = d i)
@@ -143,7 +135,8 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_subst_exp_of_coe_eq_smul :
       ofPowerSeries (1 : ℤ) (by simp) ((PowerSeries.exp k).subst
         (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : k))) := by
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep k,
-    continuousMap_eq_smulVecHom hφ, Matrix.lefschetzZeta_smulVecHom _ k (Fact.out : 0 < p).ne']
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ,
+    Matrix.lefschetzZeta_smulVecHom _ k (Fact.out : 0 < p).ne']
 
 /-- **The orbit zeta function of the mapping torus of an area-preserving linear map of the
 two-torus.** Under the hypotheses of
@@ -168,7 +161,7 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_charpolyRev_mul_of_coe_eq_smul {A 
         ((((A : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom k)).charpolyRev : PowerSeries k) *
           PowerSeries.mk 1 ^ 2) := by
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep k,
-    continuousMap_eq_smulVecHom hφ,
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ,
     Matrix.lefschetzZeta_smulVecHom_fin_two_of_det_eq_one hdet k (Fact.out : 0 < p).ne']
 
 /-- **The orbit zeta function of the mapping torus of Arnold's cat map.** Let `φ` be the cat map
@@ -193,6 +186,7 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
     rw [coe_catMapUnit]
     exact (det_one_sub_catMap_pow_neg hn.ne').ne
   rw [mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_of_coe_eq_smul hφ hA hxd hd hmin hrep ℚ,
-    continuousMap_eq_smulVecHom hφ, coe_catMapUnit, lefschetzZeta_smulVecHom_catMap]
+    AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ, coe_catMapUnit,
+    lefschetzZeta_smulVecHom_catMap]
 
 end TauCeti.SmoothMappingTorus

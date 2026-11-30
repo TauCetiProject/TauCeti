@@ -247,6 +247,15 @@ theorem eq_span_singleton_of_coeff_zero_dvd (c : 𝕎 R) {I : Ideal (𝕎 R)} (h
   obtain ⟨b, hb⟩ := surjective_of_mkQ_comp_surjective hsurj ⟨x, hx⟩
   exact mem_span_singleton'.mpr ⟨b, congrArg Subtype.val hb⟩
 
+/-- Over a perfect ring `R` of characteristic `p`, a `p`-saturated ideal of `W(R)` whose
+elements all have zeroth Witt coordinate `0` is `⊥`. -/
+theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
+    (hsat : ∀ x, (p : 𝕎 R) * x ∈ I → x ∈ I) (hzero : ∀ x ∈ I, x.coeff 0 = 0) :
+    I = ⊥ := by
+  have h := eq_span_singleton_of_coeff_zero_dvd (p := p) (0 : 𝕎 R) (zero_mem I) hsat
+    fun x hx ↦ by rw [zero_coeff, hzero x hx]
+  rw [h, span_singleton_eq_bot]
+
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically precomplete, then `𝕎 R` is
 precomplete for the `(p, [ϖ])`-adic filtration. -/
 instance isPrecomplete_span_p_teichmuller (ϖ : R) [IsPrecomplete (span {ϖ}) R] :
