@@ -32,6 +32,8 @@ and the inner product together.
 * `Matrix.re_trace_mul_conjTranspose_self` — the real trace of `X * Xᴴ` is the sum of the
   squared entry norms, and it vanishes only for `X = 0`
   (`Matrix.re_trace_mul_conjTranspose_self_eq_zero_iff`).
+* `Matrix.re_trace_conjTranspose_mul_self` — the real trace of `Xᴴ * X` is the squared
+  Frobenius norm of `X`.
 * `Matrix.frobeniusInnerProductSpace` — the Frobenius inner product, compatible with
   `Matrix.frobeniusSeminormedAddCommGroup`.
 * `Matrix.frobenius_inner_def` — the inner product is the sum of the entrywise inner products.
@@ -61,11 +63,14 @@ and the inner product together.
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` — unitary conjugation preserves the squared norm.
 * `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
+* `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
+  the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
   absolute value by the square root of the trace of its Gram matrix `L * Lᵀ`.
 * `TauCeti.reTraceForm`, `TauCeti.isSymm_reTraceForm`, `TauCeti.posDef_reTraceForm`: the real
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
-  form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`).
+  form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
+  and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
 
 ## The skew-Hermitian trace metric
 
@@ -212,6 +217,23 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
     conjTranspose_apply,
     RCLike.star_def]
   exact Finset.sum_comm
+
+/-- The real part of the trace of `Mᴴ * M` is the squared Frobenius norm of `M`. -/
+theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
+    RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
+  rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
+
+/-- Each squared entry norm is at most the squared Frobenius norm. -/
+theorem norm_apply_sq_le_frobenius_norm_sq [SeminormedAddCommGroup E] (A : Matrix m n E) (i : m)
+    (j : n) : ‖A i j‖ ^ 2 ≤ ‖A‖ ^ 2 :=
+  pow_le_pow_left₀ (norm_nonneg _) (norm_apply_le_frobenius_norm A i j) 2
+
+/-- If `Aᴴ * A = 1 + Bᴴ * B`, then `‖A‖ ^ 2 = card n + ‖B‖ ^ 2` for the Frobenius norm. -/
+theorem frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq {l : Type*} [Fintype l]
+    [DecidableEq n] {A : Matrix m n 𝕜} {B : Matrix l n 𝕜} (h : Aᴴ * A = 1 + Bᴴ * B) :
+    ‖A‖ ^ 2 = Fintype.card n + ‖B‖ ^ 2 := by
+  rw [← re_trace_conjTranspose_mul_self, h, trace_add, trace_one, map_add,
+    re_trace_conjTranspose_mul_self, RCLike.natCast_re]
 
 /-- The real Frobenius inner product is the real part of the scalar Frobenius inner product. -/
 theorem frobenius_real_inner_eq_re_inner (X Y : Matrix m n 𝕜) :
@@ -414,6 +436,13 @@ theorem reTraceForm_eq_frobenius_real_inner (X Y : Matrix m n 𝕜) :
     reTraceForm 𝕜 m n X Y = ⟪X, Y⟫_ℝ := by
   rw [reTraceForm_apply, real_inner_comm, frobenius_real_inner_eq_re_inner,
     frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm]
+
+/-- `Re tr(X Yᴴ)` in matrix entries: `∑ i, ∑ j, Re (conj (X i j) * Y i j)`. -/
+theorem reTraceForm_eq_sum (X Y : Matrix m n 𝕜) :
+    reTraceForm 𝕜 m n X Y = ∑ i, ∑ j, RCLike.re (conj (X i j) * Y i j) := by
+  rw [reTraceForm_eq_frobenius_real_inner, frobenius_real_inner_eq_re_inner,
+    frobenius_inner_eq_sum_conj_mul]
+  simp only [map_sum]
 
 variable (𝕜 m n) in
 /-- `Re tr(X Yᴴ)` is symmetric in `X` and `Y`. -/
