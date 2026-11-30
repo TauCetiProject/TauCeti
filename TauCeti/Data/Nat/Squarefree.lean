@@ -26,6 +26,7 @@ of primes has exactly `(#s).choose m` distinct products of `m`-element subsets.
   and only if the sets are disjoint.
 * `Nat.card_image_prod_powersetCard`: a finite set `s` of primes has `(#s).choose m` distinct
   products of `m`-element subsets.
+* `Squarefree.nat_lcm`: the least common multiple of squarefree natural numbers is squarefree.
 -/
 
 public section
@@ -70,3 +71,10 @@ theorem card_image_prod_powersetCard (hs : ∀ p ∈ s, p.Prime) (m : ℕ) :
   exact prod_primeFactors_invOn_squarefree.1.injOn.mono hsub
 
 end Nat
+
+/-- The least common multiple of two squarefree natural numbers is squarefree. -/
+theorem Squarefree.nat_lcm {m n : ℕ} (hm : Squarefree m) (hn : Squarefree n) :
+    Squarefree (m.lcm n) := by
+  refine Nat.squarefree_of_factorization_le_one (Nat.lcm_ne_zero hm.ne_zero hn.ne_zero) fun p ↦ ?_
+  rw [Nat.factorization_lcm hm.ne_zero hn.ne_zero, Finsupp.sup_apply]
+  exact sup_le (hm.natFactorization_le_one p) (hn.natFactorization_le_one p)
