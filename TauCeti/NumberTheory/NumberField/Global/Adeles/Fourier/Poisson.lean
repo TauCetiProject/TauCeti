@@ -202,11 +202,13 @@ private theorem sqrt_abs_discr_mul_inv_covolume_idealLattice (I : (FractionalIde
     (√|(discr K : ℝ)| : ℂ) * (ZLattice.covolume (idealLattice K I) : ℂ)⁻¹ =
       ((finiteAdeleHaar K).real (finiteAdelicIdeal I) : ℂ) * 2 ^ nrComplexPlaces K := by
   rw [covolume_idealLattice K I, finiteAdeleHaar_real_finiteAdelicIdeal I]
-  have hs := sqrt_abs_discr_ne_zero (K := K)
+  -- With `√|d_K| ≠ 0` stated in `ℂ` and `(2⁻¹) ^ r` written as `(2 ^ r)⁻¹`, `field_simp`
+  -- clears every factor and closes the goal.
+  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (sqrt_abs_discr_ne_zero (K := K))
   push_cast
+  simp only [inv_pow]
   field_simp
-  rw [div_self (by exact_mod_cast hs), ← mul_pow]
-  norm_num
 
 open scoped Classical in
 /-- **Poisson summation for `φ ⊗ 1_{b + I Ô}` with `b ∈ K`**, both sums as `HasSum`: the
