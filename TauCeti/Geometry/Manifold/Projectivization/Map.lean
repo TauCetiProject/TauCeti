@@ -181,31 +181,32 @@ theorem mfderiv_linearProjection_mfderivMk (G : (Fin (m + 1) → 𝕜) →ₗ[�
     mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)
         (mfderivMk v w) =
       mfderivMk (G v) (G w) := by
-  classical
-  -- The projection, with an arbitrary value at `0`, has derivative `mfderivMk v` at `v`.
-  set g : (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (m + 1) → 𝕜) :=
-    fun w ↦ if hw : w = 0 then mk 𝕜 (Pi.single 0 1) (by simp) else mk 𝕜 w hw
   have hG : Continuous G := LinearMap.continuous_on_pi G
   set G' : (Fin (m + 1) → 𝕜) →L[𝕜] Fin (n + 1) → 𝕜 := ⟨G, hG⟩
-  have hgv : g v = mk 𝕜 v hv := by simp [g, hv]
-  have hg : HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) g v
-      ((mfderivMk v).comp (ContinuousLinearMap.id 𝕜 _)) := by
-    refine hasMFDerivAt_of_eventually_eq_mk (F := id) (hasMFDerivAt_id v) ?_
-    filter_upwards [isOpen_ne.mem_nhds hv] with y hy
-    exact ⟨hy, by simp [g, hy]⟩
-  have hLP : MDifferentiableAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (g v) :=
-    hgv ▸ mdifferentiableAt_linearProjection G ((mk_mem_linearProjectionDomain_iff G hv).2 hGv)
+  have hG' (y : Fin (m + 1) → 𝕜) : G' y = G y := rfl
+  -- The projection `w ↦ [w]`, with some value at `0`, has derivative `mfderivMk v` at `v`.
+  obtain ⟨g, hg, hgv, hgy⟩ : ∃ g : (Fin (m + 1) → 𝕜) → ℙ 𝕜 (Fin (m + 1) → 𝕜),
+      HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin m → 𝕜) g v (mfderivMk v) ∧
+        g v = mk 𝕜 v hv ∧ ∀ y (hy : y ≠ 0), g y = mk 𝕜 y hy :=
+    ⟨_, hasMFDerivAt_mk hv, by simp [hv], fun y hy ↦ by simp [hy]⟩
+  have hLP : HasMFDerivAt 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (g v)
+      (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G) (mk 𝕜 v hv)) :=
+    hgv ▸ (mdifferentiableAt_linearProjection G
+      ((mk_mem_linearProjectionDomain_iff G hv).2 hGv)).hasMFDerivAt
   -- Near `v`, the composite of the projection and `[w] ↦ [G w]` is `w ↦ [G w]`.
   have hcomp : HasMFDerivAt 𝓘(𝕜, Fin (m + 1) → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (linearProjection G ∘ g) v
       ((mfderivMk (G' v)).comp G') := by
     refine hasMFDerivAt_of_eventually_eq_mk G'.hasMFDerivAt ?_
     filter_upwards [isOpen_ne.mem_nhds hv,
       (isOpen_ne_fun hG continuous_const).mem_nhds hGv] with y hy hGy
-    refine ⟨hGy, ?_⟩
-    simp only [Function.comp_apply, g, hy, ↓reduceDIte]
-    exact linearProjection_mk G hy hGy
-  have h := (hLP.hasMFDerivAt.comp v hg).mfderiv.symm.trans hcomp.mfderiv
-  rw [hgv] at h
+    rw [hG']
+    exact ⟨hGy, by rw [Function.comp_apply, hgy y hy, linearProjection_mk G hy hGy]⟩
+  have h := (hLP.comp v hg).mfderiv.symm.trans hcomp.mfderiv
+  rw [← hG' v, ← hG' w]
+  -- Evaluate both composites at `w`, as in `ContinuousLinearMap.comp_apply` (which holds by `rfl`).
+  -- It cannot be rewritten with here: the composite on the left goes through the tangent space at
+  -- `(linearProjection G ∘ g) v`, whose module structure is that of the model space only
+  -- definitionally.
   exact DFunLike.congr_fun h w
 
 /-! ### Diffeomorphisms induced by linear equivalences -/
