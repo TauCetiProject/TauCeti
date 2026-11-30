@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DividedPowers.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Nilradical criterion and factorial annihilation for divided power ideals
@@ -57,12 +58,8 @@ theorem pow_eq_zero_of_factorial_eq_zero (hI : DividedPowers I) {n : ℕ}
 /-- If `m ≠ 0` and `(m : R) ^ k = 0`, then `x ^ (m * k) = 0` for every `x ∈ I`. -/
 theorem pow_eq_zero_of_natCast_pow_eq_zero (hI : DividedPowers I) {m k : ℕ} (hm : m ≠ 0)
     (hk : (m : R) ^ k = 0) {x : R} (hx : x ∈ I) : x ^ (m * k) = 0 := by
-  have hdvd : m ^ k ∣ (m * k).factorial := by
-    calc m ^ k ∣ m.factorial ^ k :=
-          pow_dvd_pow_of_dvd (Nat.dvd_factorial (Nat.pos_of_ne_zero hm) le_rfl) k
-      _ = ∏ _ ∈ Finset.range k, m.factorial := by simp
-      _ ∣ (∑ _ ∈ Finset.range k, m).factorial := Nat.prod_factorial_dvd_factorial_sum ..
-      _ = (m * k).factorial := by simp [mul_comm]
+  have hdvd : m ^ k ∣ (m * k).factorial :=
+    Nat.pow_dvd_factorial_of_mul_le (Nat.pos_of_ne_zero hm) le_rfl
   obtain ⟨c, hc⟩ := hdvd
   refine hI.pow_eq_zero_of_factorial_eq_zero ?_ hx
   rw [hc, Nat.cast_mul, Nat.cast_pow, hk, zero_mul]

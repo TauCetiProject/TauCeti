@@ -80,18 +80,21 @@ theorem Bivariate.ofFn_apply {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ
   rfl
 
 /-- Coefficient recovery for `Polynomial.Bivariate.ofFn` within the bounding rectangle `m × n`. -/
+@[simp]
 theorem Bivariate.coeff_coeff_ofFn_of_lt {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
     (c : Fin m × Fin n → R) {i j : ℕ} (hi : i < m) (hj : j < n) :
     ((Bivariate.ofFn m n c).coeff i).coeff j = c (⟨i, hi⟩, ⟨j, hj⟩) := by
   rw [Bivariate.ofFn_apply, ofFn_coeff_eq_val_of_lt _ hi, ofFn_coeff_eq_val_of_lt _ hj]
 
 /-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the outer index is at least `m`. -/
+@[simp]
 theorem Bivariate.coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
     (c : Fin m × Fin n → R) {i : ℕ} (hi : m ≤ i) :
     (Bivariate.ofFn m n c).coeff i = 0 := by
   rw [Bivariate.ofFn_apply, ofFn_coeff_eq_zero_of_ge _ hi]
 
 /-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the inner index is at least `n`. -/
+@[simp]
 theorem Bivariate.coeff_coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R] [DecidableEq R]
     (m n : ℕ) (c : Fin m × Fin n → R) (i : ℕ) {j : ℕ} (hj : n ≤ j) :
     ((Bivariate.ofFn m n c).coeff i).coeff j = 0 := by
