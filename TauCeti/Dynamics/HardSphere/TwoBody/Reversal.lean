@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Map
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
 # Reversal of the Euclidean two-body map
@@ -74,7 +75,7 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
   let t := collisionTime ε a u
   let q := a + t • u
-  let w := relativeReflection q u
+  let w := (ℝ ∙ q)ᗮ.reflection u
   let d := s - t
   let b := q + d • w
   have ht₀ : 0 ≤ t := collisionTime_nonneg hε ha hi.le
@@ -84,7 +85,7 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   have hqu : inner ℝ q u < 0 := (inner_collisionTime_velocity_lt_zero_iff hu).2 hD
   have hqw : inner ℝ q (-w) < 0 := by
     dsimp only [w]
-    simpa only [inner_neg_right, inner_relativeReflection, neg_neg] using hqu
+    simpa only [inner_neg_right, TauCeti.inner_reflection_orthogonal_singleton, neg_neg] using hqu
   have hwn : -w ≠ 0 := fun hw ↦ by simp [hw] at hqw
   have hpr : b = q + (-d) • (-w) := by simp [b]
   have hrD : 0 < collisionDiscriminant ε q (-w) := by
@@ -100,9 +101,9 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   have hq' : b + d • (-w) = q := by
     dsimp only [b]
     module
-  have hwd : relativeReflection q (-w) = -u := by
+  have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
     dsimp only [w]
-    rw [map_neg, relativeReflection_def, Submodule.reflection_reflection]
+    rw [map_neg, Submodule.reflection_reflection]
   have hreverse : twoBodyMap ε d b (-w) = (q, -u) := by
     rw [twoBodyMap_of_hasCollisionBy hhit, hrTime]
     dsimp only

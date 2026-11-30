@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionTime
 public import TauCeti.Dynamics.HardSphere.Scattering
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
 # The right-continuous two-body map
@@ -34,41 +35,20 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Reflect a relative velocity in the hyperplane perpendicular to the contact displacement. -/
-def relativeReflection (q : E) : E ≃ₗᵢ[ℝ] E :=
-  (ℝ ∙ q)ᗮ.reflection
-
-/-- Relative reflection is the orthogonal hyperplane reflection. -/
-theorem relativeReflection_def (q : E) :
-    relativeReflection q = (ℝ ∙ q)ᗮ.reflection := (rfl)
-
-/-- Reflection reverses the radial component of relative velocity. -/
-@[simp]
-theorem inner_relativeReflection (q u : E) :
-    inner ℝ q (relativeReflection q u) = -inner ℝ q u := by
-  have h := (relativeReflection q).inner_map_map q u
-  have hq : relativeReflection q q = -q :=
-    Submodule.reflection_orthogonalComplement_singleton_eq_neg q
-  rw [hq, inner_neg_left] at h
-  exact neg_eq_iff_eq_neg.mp h
-
 /-- At nonzero radius the reflection has the usual unit-normal impulse formula. -/
 theorem relativeReflection_apply_of_norm {ε : ℝ} {q : E} (hε : 0 < ε) (hq : ‖q‖ = ε)
     (u : E) :
-    relativeReflection q u = u - (2 * inner ℝ u (ε⁻¹ • q)) • (ε⁻¹ • q) := by
-  rw [relativeReflection_def, Submodule.reflection_orthogonal_apply,
-    Submodule.reflection_singleton_apply, RCLike.ofReal_real_eq_id, id_eq, neg_sub, hq,
-    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, real_inner_smul_right, smul_smul,
-    real_inner_comm q u]
+    (ℝ ∙ q)ᗮ.reflection u = u - (2 * inner ℝ u (ε⁻¹ • q)) • (ε⁻¹ • q) := by
+  rw [TauCeti.reflection_orthogonal_singleton_apply_div_norm_sq, hq,
+    real_inner_smul_right, smul_smul, real_inner_comm q u]
   congr 2
-  push_cast
   field_simp
 
 /-- Pair scattering induces the hyperplane reflection on the relative velocity. -/
 theorem scatter_sub_eq_relativeReflection {ε : ℝ} {q : E} (hε : 0 < ε) (hq : ‖q‖ = ε)
     (v w : E) :
     (scatter (ε⁻¹ • q) (v, w)).1 - (scatter (ε⁻¹ • q) (v, w)).2 =
-      relativeReflection q (v - w) := by
+      (ℝ ∙ q)ᗮ.reflection (v - w) := by
   rw [scatter_apply, relativeReflection_apply_of_norm hε hq]
   simp only [mul_smul, two_smul]
   abel
@@ -88,7 +68,7 @@ def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
   exact if HasCollisionBy ε s a u then
     let t := collisionTime ε a u
     let q := a + t • u
-    let w := relativeReflection q u
+    let w := (ℝ ∙ q)ᗮ.reflection u
     (q + (s - t) • w, w)
   else (a + s • u, u)
 
@@ -97,7 +77,7 @@ theorem twoBodyMap_of_hasCollisionBy {ε s : ℝ} {a u : E} (h : HasCollisionBy 
     twoBodyMap ε s a u =
       (let t := collisionTime ε a u
        let q := a + t • u
-       let w := relativeReflection q u
+       let w := (ℝ ∙ q)ᗮ.reflection u
        (q + (s - t) • w, w)) := by
   simp [twoBodyMap, h]
 
@@ -111,7 +91,7 @@ theorem twoBodyMap_of_not_hasCollisionBy {ε s : ℝ} {a u : E} (h : ¬ HasColli
 theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2‖ = ‖u‖ := by
   by_cases h : HasCollisionBy ε s a u
   · rw [twoBodyMap_of_hasCollisionBy h]
-    exact (relativeReflection _).norm_map _
+    exact LinearIsometryEquiv.norm_map _ _
   · rw [twoBodyMap_of_not_hasCollisionBy h]
 
 /-- Being strictly inside the collision sphere at a nonnegative free-flight time forces a
@@ -145,8 +125,8 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
     let q := a + collisionTime ε a u • u
     have hu : u ≠ 0 := fun hu ↦ by simp [hu] at happ
     have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
-    have hout : 0 ≤ inner ℝ q (relativeReflection q u) := by
-      rw [inner_relativeReflection]
+    have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) := by
+      rw [TauCeti.inner_reflection_orthogonal_singleton]
       exact neg_nonneg.mpr (inner_collisionTime_velocity_lt_zero_iff hu |>.2 hD).le
     have hzero : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
     have hmono := monotoneOn_norm_add_smul_of_inner_nonneg hout hzero
@@ -229,11 +209,11 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy h']
     let t := collisionTime ε a u
     let q := a + t • u
-    let w := relativeReflection q u
+    let w := (ℝ ∙ q)ᗮ.reflection u
     have hu : u ≠ 0 := fun hu ↦ by simp [hu] at hi
     have hout : 0 ≤ inner ℝ q w := by
       dsimp only [w]
-      rw [inner_relativeReflection]
+      rw [TauCeti.inner_reflection_orthogonal_singleton]
       exact neg_nonneg.2 ((inner_collisionTime_velocity_lt_zero_iff hu).2 hD).le
     have hn : ¬ HasCollisionBy ε r (q + (s - t) • w) w := by
       intro hc
