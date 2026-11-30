@@ -52,13 +52,9 @@ theorem eventually_sq_le_rootDiscr_of_auxiliary_radicand {c A : ℝ} (hc : 0 < c
     _ ≤ _ := (log_le_log_iff (rpow_pos_of_pos hx₀ _) (by exact_mod_cast hd₀)).mp (by
       rw [log_rpow hx₀]; exact hxlog'.trans hd)
   have hdiscr : (d : ℝ) ≤ |(Multiquadratic.fundamentalDiscriminant (-(d : ℤ)) : ℝ)| := by
-    by_cases hm : (-(d : ℤ)) % 4 = 1
-    · simp [Multiquadratic.fundamentalDiscriminant_of_mod_four_eq_one hm]
-    · have hdnonneg : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
-      simp only [Multiquadratic.fundamentalDiscriminant_of_mod_four_ne_one hm, Int.cast_mul,
-        Int.cast_neg, Int.cast_natCast, abs_mul, abs_neg, Int.cast_ofNat]
-      rw [abs_of_nonneg hdnonneg, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
-      linarith
+    have h := Multiquadratic.abs_le_abs_fundamentalDiscriminant (-(d : ℤ))
+    rw [abs_neg, Nat.abs_cast] at h
+    exact_mod_cast h
   have hsf' : Squarefree (-(d : ℤ)) := Int.squarefree_natAbs.mp (by simpa using hsf)
   have hroot := Multiquadratic.sqrt_abs_fundamentalDiscriminant_le_rootDiscr_of_sq_eq hsf' hz
   have hsqrt : (f : ℝ) ^ 2 ≤ √(d : ℝ) :=
