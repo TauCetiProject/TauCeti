@@ -296,6 +296,12 @@ theorem functionFieldMap_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [
   rw [eq_comm, eq_functionFieldMap_iff, Spec.map_comp_assoc,
     SpecMap_functionFieldMap_fromSpecStalk, SpecMap_functionFieldMap_fromSpecStalk_assoc]
 
+/-- Equal dominant morphisms have equal pullbacks of rational functions, whatever the `IsDominant`
+instances: rewriting along `f = g` is blocked by the instance argument. -/
+theorem functionFieldMap_congr {f g : X ⟶ Y} [IsDominant f] [IsDominant g] (h : f = g) :
+    f.functionFieldMap = g.functionFieldMap := by
+  rw [eq_functionFieldMap_iff, ← h, SpecMap_functionFieldMap_fromSpecStalk]
+
 /-- The pullback of rational functions along a dominant morphism of irreducible schemes is an
 isomorphism exactly when the stalk map at the generic point of the source is. -/
 theorem isIso_functionFieldMap_iff_isIso_stalkMap (f : X ⟶ Y) [IsDominant f] :

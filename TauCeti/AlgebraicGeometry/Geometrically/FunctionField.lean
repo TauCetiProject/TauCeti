@@ -427,11 +427,8 @@ theorem functionFieldMap_comp_of_baseChange :
   have := isDominant_of_baseChange H₁ H₂ hf'
   have : IsDominant (f' ≫ g₂) := inferInstance
   have : IsDominant (g₁ ≫ f) := inferInstance
-  have hcomp : (g₁ ≫ f).functionFieldMap = (f' ≫ g₂).functionFieldMap := by
-    have key : ∀ {a b : X₁' ⟶ X₂} [IsDominant a] [IsDominant b], a = b →
-        a.functionFieldMap = b.functionFieldMap := by
-      rintro a b _ _ rfl; rfl
-    exact key hf'.symm
+  have hcomp : (g₁ ≫ f).functionFieldMap = (f' ≫ g₂).functionFieldMap :=
+    Scheme.Hom.functionFieldMap_congr hf'.symm
   rwa [Scheme.Hom.functionFieldMap_comp, Scheme.Hom.functionFieldMap_comp] at hcomp
 
 /-- Shared tower setup for generic degree and generic separability invariance. -/
