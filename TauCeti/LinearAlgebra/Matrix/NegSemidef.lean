@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
 # Negative semidefiniteness from a positive null vector
 
-Let `A` be a symmetric matrix over a linear ordered field whose off-diagonal entries are
-nonnegative, and suppose that `A` kills a vector `m` with strictly positive entries. Then the
-quadratic form of `A` is negative semidefinite, and when the positive-entry graph of `A` is
-connected it vanishes exactly on the multiples of `m`
+Let `A` be a square matrix over a linearly ordered commutative ring whose off-diagonal entries
+are nonnegative, and suppose that `A` kills a vector `m` with strictly positive entries on both
+sides (for a symmetric matrix, `A m = 0` suffices). Then the quadratic form of `A` is negative
+semidefinite, and when the positive-entry graph of `A` is connected it vanishes exactly on the
+vectors `x` proportional to `m`, that is, with `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)).
 
 The intersection matrix of the special fibre of a regular model of a curve over a discrete
@@ -27,19 +27,19 @@ statement is the source of the negative definiteness of the intersection form on
 supported on a proper subset of the components, which drives the classification of
 configurations of components.
 
-The proof is the first proof of the Stacks Project: writing `x = (yᵢ mᵢ)ᵢ`, the relation
-`A m = 0` turns the quadratic form into
+The proof is the first proof of the Stacks Project: for `x = (mᵢ yᵢ)ᵢ`, the relations
+`A m = 0` and `mᵀ A = 0` turn the quadratic form into
 `2 xᵀ A x = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`, in which every term with `i ≠ j` is nonnegative and
-every term with `i = j` vanishes.
+every term with `i = j` vanishes. Over a ring, an arbitrary vector `x` is not of this form, but
+its multiple by `∏ₖ mₖ` is.
 
 ## Main results
 
-* `Matrix.two_mul_dotProduct_mulVec_eq_neg_sum`: the identity above, stated without dividing
-  the entries of `x`.
+* `Matrix.two_mul_dotProduct_mulVec_eq_neg_sum`: the identity above.
 * `Matrix.dotProduct_mulVec_nonpos_of_mulVec_eq_zero`: the quadratic form is negative
   semidefinite.
 * `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`: under connectedness, its isotropic
-  vectors are exactly the multiples of `m`.
+  vectors are exactly the vectors proportional to `m`.
 -/
 
 public section
@@ -50,83 +50,109 @@ open Finset
 
 variable {C K : Type*} [Fintype C]
 
-/-- If a symmetric matrix `A` over a field kills a vector `m` with nonzero entries, then its
-quadratic form is `2 xᵀ A x = -∑ᵢⱼ aᵢⱼ (mⱼxᵢ - mᵢxⱼ)² / (mᵢmⱼ)`. -/
-theorem two_mul_dotProduct_mulVec_eq_neg_sum [Field K] {A : Matrix C C K} (hA : A.IsSymm)
-    {m : C → K} (hm : ∀ i, m i ≠ 0) (hAm : A *ᵥ m = 0) (x : C → K) :
-    2 * (x ⬝ᵥ A *ᵥ x) =
-      -∑ i, ∑ j, A i j * (m j * x i - m i * x j) ^ 2 / (m i * m j) := by
-  have hterm (i j : C) : A i j * (m j * x i - m i * x j) ^ 2 / (m i * m j) =
-      x i ^ 2 / m i * (A i j * m j) + x j ^ 2 / m j * (A j i * m i) -
-        2 * (x i * (A i j * x j)) := by
-    rw [hA.apply i j]
-    field_simp [hm i, hm j]
-    ring
+/-- If a matrix `A` over a commutative ring kills a vector `m` on both sides, then its quadratic
+form at the vector `m * y = (mᵢ yᵢ)ᵢ` is given by
+`2 (m * y)ᵀ A (m * y) = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`. -/
+theorem two_mul_dotProduct_mulVec_eq_neg_sum [CommRing K] {A : Matrix C C K} {m : C → K}
+    (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (y : C → K) :
+    2 * ((m * y) ⬝ᵥ A *ᵥ (m * y)) = -∑ i, ∑ j, A i j * m i * m j * (y i - y j) ^ 2 := by
   have hrow (i : C) : ∑ j, A i j * m j = 0 := by
     simpa [mulVec, dotProduct] using congrFun hAm i
+  have hcol (j : C) : ∑ i, m i * A i j = 0 := by
+    simpa [vecMul, dotProduct] using congrFun hmA j
+  have hterm (i j : C) : A i j * m i * m j * (y i - y j) ^ 2 =
+      m i * y i ^ 2 * (A i j * m j) + m j * y j ^ 2 * (m i * A i j) -
+        2 * (m i * y i * (A i j * (m j * y j))) := by
+    ring
   simp_rw [hterm, sum_sub_distrib, sum_add_distrib, ← mul_sum, hrow]
-  rw [sum_comm (f := fun i j ↦ x j ^ 2 / m j * (A j i * m i))]
-  simp_rw [← mul_sum, hrow]
+  rw [sum_comm (f := fun i j ↦ m j * y j ^ 2 * (m i * A i j))]
+  simp_rw [← mul_sum, hcol]
   simp [mulVec, dotProduct, mul_sum]
 
 omit [Fintype C] in
 /-- The summands of `Matrix.two_mul_dotProduct_mulVec_eq_neg_sum` are nonnegative when the
-off-diagonal entries of `A` are nonnegative and the entries of `m` are positive. -/
-private lemma sum_div_nonneg [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K]
+off-diagonal entries of `A` and the entries of `m` are nonnegative. -/
+private lemma mul_sq_sub_nonneg [Ring K] [LinearOrder K] [IsOrderedRing K]
     {A : Matrix C C K} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
-    {m : C → K} (hm : ∀ i, 0 < m i) (x : C → K) (i j : C) :
-    0 ≤ A i j * (m j * x i - m i * x j) ^ 2 / (m i * m j) := by
+    {m : C → K} (hm : ∀ i, 0 ≤ m i) (y : C → K) (i j : C) :
+    0 ≤ A i j * m i * m j * (y i - y j) ^ 2 := by
   rcases eq_or_ne i j with rfl | hij
   · simp
-  · exact div_nonneg (mul_nonneg (hnonneg i j hij) (sq_nonneg _)) (mul_pos (hm i) (hm j)).le
+  · exact mul_nonneg (mul_nonneg (mul_nonneg (hnonneg i j hij) (hm i)) (hm j)) (sq_nonneg _)
 
-variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+/-- Multiplying a vector `x` by `∏ₖ mₖ` puts it in the form `m * y` of
+`Matrix.two_mul_dotProduct_mulVec_eq_neg_sum`, with `yᵢ = xᵢ ∏_{k ≠ i} mₖ`. -/
+private lemma prod_smul_eq_mul [CommMonoid K] [DecidableEq C] (m x : C → K) :
+    (∏ k, m k) • x = m * fun i ↦ x i * ∏ k ∈ univ.erase i, m k := by
+  funext i
+  rw [Pi.smul_apply, smul_eq_mul, Pi.mul_apply, ← mul_prod_erase univ m (mem_univ i),
+    mul_assoc, mul_comm (∏ k ∈ univ.erase i, m k)]
 
-/-- The quadratic form of a symmetric matrix over a linear ordered field with nonnegative
+variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- The quadratic form of a matrix over a linearly ordered commutative ring with nonnegative
 off-diagonal entries is negative semidefinite as soon as the matrix kills a vector with positive
-entries ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
-theorem dotProduct_mulVec_nonpos_of_mulVec_eq_zero {A : Matrix C C K} (hA : A.IsSymm)
+entries on both sides ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem dotProduct_mulVec_nonpos_of_mulVec_eq_zero {A : Matrix C C K}
     (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j) {m : C → K} (hm : ∀ i, 0 < m i)
-    (hAm : A *ᵥ m = 0) (x : C → K) :
+    (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
     x ⬝ᵥ A *ᵥ x ≤ 0 := by
-  have h := two_mul_dotProduct_mulVec_eq_neg_sum hA (fun i ↦ (hm i).ne') hAm x
-  have hsum : 0 ≤ ∑ i, ∑ j, A i j * (m j * x i - m i * x j) ^ 2 / (m i * m j) :=
-    sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ sum_div_nonneg hnonneg hm x i j
-  linarith
+  classical
+  set y : C → K := fun i ↦ x i * ∏ k ∈ univ.erase i, m k
+  have hP : 0 < ∏ k, m k := prod_pos fun k _ ↦ hm k
+  have h := two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA y
+  rw [← prod_smul_eq_mul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
+    smul_eq_mul] at h
+  have hsum : 0 ≤ ∑ i, ∑ j, A i j * m i * m j * (y i - y j) ^ 2 :=
+    sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ mul_sq_sub_nonneg hnonneg (fun i ↦ (hm i).le) y i j
+  exact nonpos_of_mul_nonpos_left (nonpos_of_mul_nonpos_left (by linarith) hP) hP
 
-/-- Let `A` be a symmetric matrix over a linear ordered field with nonnegative off-diagonal
-entries and connected positive-entry graph, killing a vector `m` with positive entries. Then its
-quadratic form vanishes exactly on the multiples of `m`
+/-- Let `A` be a matrix over a linearly ordered commutative ring with nonnegative off-diagonal
+entries and connected positive-entry graph, killing a vector `m` with positive entries on both
+sides. Then its quadratic form vanishes exactly at the vectors `x` proportional to `m`, that is,
+with `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`; over a field, these are the multiples of `m`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
-theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K} (hA : A.IsSymm)
+theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
     (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
     (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
-    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (x : C → K) :
-    x ⬝ᵥ A *ᵥ x = 0 ↔ ∃ c : K, x = c • m := by
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
+    x ⬝ᵥ A *ᵥ x = 0 ↔ ∀ i j, m j * x i = m i * x j := by
+  classical
   constructor
   · intro hx
-    rcases isEmpty_or_nonempty C with hC | hC
-    · exact ⟨0, Subsingleton.elim _ _⟩
-    obtain ⟨i₀⟩ := hC
-    have h := two_mul_dotProduct_mulVec_eq_neg_sum hA (fun i ↦ (hm i).ne') hAm x
-    rw [hx, mul_zero, zero_eq_neg] at h
-    -- Every summand vanishes, so the ratios `xᵢ / mᵢ` agree along each edge of the graph.
-    have hzero (i j : C) : A i j * (m j * x i - m i * x j) ^ 2 / (m i * m j) = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun i _ ↦ sum_nonneg fun j _ ↦
-          sum_div_nonneg hnonneg hm x i j).mp h i (mem_univ i) |>
-        (sum_eq_zero_iff_of_nonneg fun j _ ↦ sum_div_nonneg hnonneg hm x i j).mp |>
-        fun h ↦ h j (mem_univ j)
-    have hedge {i j : C} (hij : i ≠ j ∧ 0 < A i j) : x i / m i = x j / m j := by
-      rw [div_eq_div_iff (hm i).ne' (hm j).ne']
-      simpa [div_eq_zero_iff, hij.2.ne', (hm i).ne', (hm j).ne', sub_eq_zero, mul_comm]
-        using hzero i j
-    refine ⟨x i₀ / m i₀, funext fun j ↦ ?_⟩
-    have hj : x i₀ / m i₀ = x j / m j := by
-      induction hconnected i₀ j with
+    set y : C → K := fun i ↦ x i * ∏ k ∈ univ.erase i, m k
+    have hP : 0 < ∏ k, m k := prod_pos fun k _ ↦ hm k
+    have hPx : (∏ k, m k) • x = m * y := prod_smul_eq_mul m x
+    have h := two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA y
+    rw [← hPx, mulVec_smul, dotProduct_smul, smul_dotProduct, hx, smul_zero, smul_zero,
+      mul_zero, zero_eq_neg] at h
+    -- Every summand vanishes, so the entries of `y` agree along each edge of the graph.
+    have hnonneg' := mul_sq_sub_nonneg hnonneg (fun i ↦ (hm i).le) y
+    have hzero (i j : C) : A i j * m i * m j * (y i - y j) ^ 2 = 0 :=
+      (sum_eq_zero_iff_of_nonneg fun j _ ↦ hnonneg' i j).mp
+        ((sum_eq_zero_iff_of_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ hnonneg' i j).mp h i
+          (mem_univ i)) j (mem_univ j)
+    have hedge {i j : C} (hij : i ≠ j ∧ 0 < A i j) : y i = y j := by
+      simpa [hij.2.ne', (hm i).ne', (hm j).ne', sub_eq_zero] using hzero i j
+    intro i j
+    have hyij : y i = y j := by
+      induction hconnected i j with
       | refl => rfl
       | tail _ hbc ih => exact ih.trans (hedge hbc)
-    rw [Pi.smul_apply, smul_eq_mul, hj, div_mul_cancel₀ _ (hm j).ne']
-  · rintro ⟨c, rfl⟩
-    rw [mulVec_smul, hAm, smul_zero, dotProduct_zero]
+    refine mul_left_cancel₀ hP.ne' ?_
+    have hi := congrFun hPx i
+    have hj := congrFun hPx j
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply] at hi hj
+    linear_combination m j * hi - m i * hj + m i * m j * hyij
+  · intro h
+    rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
+    · simp [dotProduct]
+    have hx : m i₀ • x = x i₀ • m := funext fun j ↦ by
+      simpa [mul_comm] using h j i₀
+    have h₀ : m i₀ * (m i₀ * (x ⬝ᵥ A *ᵥ x)) = 0 := by
+      rw [← smul_eq_mul, ← smul_eq_mul, ← dotProduct_smul, ← smul_dotProduct, ← mulVec_smul, hx,
+        mulVec_smul, hAm, smul_zero, dotProduct_zero]
+    exact (mul_eq_zero.mp ((mul_eq_zero.mp h₀).resolve_left (hm i₀).ne')).resolve_left
+      (hm i₀).ne'
 
 end Matrix
