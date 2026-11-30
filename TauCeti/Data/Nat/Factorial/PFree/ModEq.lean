@@ -25,8 +25,9 @@ odd or `α ≥ 2`,
 
 and that in the excluded case `f_2(2 * N) ≡ (-1) ^ ⌊N / 2⌋ (mod 4)`.
 
-The first congruence is proved here for every natural number `p` and every modulus `q` in place
-of `p ^ α` that is a multiple of `p` and is odd or a multiple of `2 * p`:
+The first congruence is proved here for every natural number `p`, with `p ^ α` replaced by any
+block length `q` that is a multiple of `p` and is odd or a multiple of `2 * p`; the modulus is
+`q ^ 2`:
 
 `f_p(q * N) ≡ f_p(q) ^ N (mod q ^ 2)`.
 
@@ -138,11 +139,13 @@ theorem natCast_pFreeFactorial_two_two_mul_modEq (N : ℕ) :
     exact hk k
   · -- `f_2(4 * k + 2) = f_2(4 * k) * (4 * k + 1)`, and `4 * k + 1 ≡ 1 (mod 4)`.
     have e : 2 * (2 * k + 1) = 4 * k + 2 := by ring
-    have hdiv : (2 * k + 1) / 2 = k := by omega
+    have hdiv : (2 * k + 1) / 2 = k := by
+      simpa [Nat.add_comm (2 * k) 1] using Nat.add_mul_div_left 1 k two_pos
     have hfilter : (Icc 1 2).filter (fun j ↦ ¬2 ∣ j) = {1} := by decide
     rw [e, hdiv, pFreeFactorial_add_of_dvd ⟨2 * k, by ring⟩ 2, hfilter, prod_singleton]
     push_cast
-    simpa using (hk k).mul (Int.modEq_iff_dvd.2 ⟨-k, by ring⟩ : (4 * k + 1 : ℤ) ≡ 1 [ZMOD 4])
+    simpa using (hk k).mul
+      (Int.modulus_mul_add_modEq_iff.mpr (Int.ModEq.refl 1) : (4 * k + 1 : ℤ) ≡ 1 [ZMOD 4])
 
 /-! ### Examples -/
 
