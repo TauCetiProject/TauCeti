@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Group.Lipschitz
 
 /-!
 # Local parametric transversality for Floer cylinders
@@ -210,17 +211,9 @@ private theorem lipschitzWith_floerZerothOrder_add_sum_mul
     (c : ι → ℝ) (z : ℝ × ℝ) :
     LipschitzWith (L + ∑ i, ‖c i‖₊ * (L + Lᵢ i))
       (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z) := by
-  have hsum (s : Finset ι) : LipschitzWith (∑ i ∈ s, ‖c i‖₊ * (L + Lᵢ i)) fun y ↦
-      ∑ i ∈ s, c i • (ω.floerZerothOrder J Ks Kt z y -
-        ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y) := by
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      simp only [Finset.sum_insert ha]
-      exact ((lipschitzWith_smul (c a)).comp ((hGL z).sub (hGᵢL a z))).add ih
   rw [floerZerothOrder_add_sum_mul_eq_sub_sum hKs hδK c]
-  exact (hGL z).sub (hsum Finset.univ)
+  exact (hGL z).sub (LipschitzWith.fun_sum fun i _ ↦
+    (lipschitzWith_smul (c i)).comp ((hGL z).sub (hGᵢL i z)))
 
 /-- **The Floer section is affine in the perturbation.** Let `e` give continuous representatives of
 the values of the elements of `X`, let `∂t w` be bounded, let `J` be bounded, continuous and
@@ -257,24 +250,15 @@ theorem floerSection_add_sum_mul (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V ×
         ((ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z (w z + e x z) -
           ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z (w z)) -
         (ω.floerZerothOrder J Ks Kt z (w z + e x z) - ω.floerZerothOrder J Ks Kt z (w z))) := by
-    refine (Lp.coeFn_finsetSum _ _).trans ?_
-    have hall : ∀ᵐ z ∂μ, ∀ i, (⇑(c i • (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
-        ω.floerSection e J Ks Kt w x)) z = c i •
-          ((ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z (w z + e x z) -
-            ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z (w z)) -
-          (ω.floerZerothOrder J Ks Kt z (w z + e x z) -
-            ω.floerZerothOrder J Ks Kt z (w z)))) := by
-      rw [ae_all_iff]
-      intro i
-      filter_upwards [Lp.coeFn_smul (c i) (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
-          ω.floerSection e J Ks Kt w x),
-        Lp.coeFn_sub (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x)
-          (ω.floerSection e J Ks Kt w x), hᵢ i, h₀] with z h₁ h₂ h₃ h₄
-      rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, h₄]
-      congr 1
-      abel
-    filter_upwards [hall] with z hz
-    simp only [Finset.sum_apply, hz]
+    refine (Lp.coeFn_finsetSum _ _).trans <| (eventuallyEq_sum fun i _ ↦ ?_).trans <|
+      .of_eq (Finset.sum_fn _ _)
+    filter_upwards [Lp.coeFn_smul (c i) (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+        ω.floerSection e J Ks Kt w x),
+      Lp.coeFn_sub (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x)
+        (ω.floerSection e J Ks Kt w x), hᵢ i, h₀] with z h₁ h₂ h₃ h₄
+    rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, h₄]
+    congr 1
+    abel
   refine Lp.ext ?_
   filter_upwards [hc, Lp.coeFn_add (ω.floerSection e J Ks Kt w x) (∑ i, c i •
       (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x - ω.floerSection e J Ks Kt w x)),
@@ -393,17 +377,12 @@ theorem floerFamilySection_eq_zero_iff
           ω.hamiltonianVectorField (Kt z) (w z + e x z)) = 0 := by
   have hc : ∑ i, c i • ω.floerVariationTerm p μ (δK i) w =ᵐ[μ]
       ω.floerOperator J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w := by
-    have hall : ∀ᵐ z ∂μ, ∀ i, (⇑(c i • ω.floerVariationTerm p μ (δK i) w)) z =
-        c i • -ω.hamiltonianVectorField (δK i z) (w z) := by
-      rw [ae_all_iff]
-      intro i
-      filter_upwards [Lp.coeFn_smul (c i) (ω.floerVariationTerm p μ (δK i) w),
-        coeFn_floerVariationTerm (hv i)] with z h₁ h₂
-      rw [h₁, Pi.smul_apply, h₂]
-    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ c i • ω.floerVariationTerm p μ (δK i) w,
-      hall, hF] with z h₁ h₂ h₃
-    rw [h₁, Finset.sum_apply]
-    simp only [h₂]
+    have hsum : ⇑(∑ i, c i • ω.floerVariationTerm p μ (δK i) w) =ᵐ[μ]
+        fun z ↦ ∑ i, c i • -ω.hamiltonianVectorField (δK i z) (w z) :=
+      (Lp.coeFn_finsetSum _ _).trans <| (eventuallyEq_sum fun i _ ↦ (Lp.coeFn_smul _ _).trans
+        ((coeFn_floerVariationTerm (hv i)).const_smul (c i))).trans <| .of_eq (Finset.sum_fn _ _)
+    filter_upwards [hsum, hF] with z h₁ h₃
+    rw [h₁]
     rw [Pi.zero_apply, floerOperator_eq_add_floerZerothOrder] at h₃
     rw [floerOperator_eq_add_floerZerothOrder,
       ω.floerZerothOrder_add_sum_mul J c (hKs z (w z)) fun i ↦ hδK i z (w z)]
@@ -509,7 +488,9 @@ theorem hasStrictFDerivAt_floerFamilySection_zero (hp : 2 < p) (hpt : p ≠ ∞)
         (ContinuousLinearMap.fst ℝ (CylinderSobolev.W1p V p) (ι → ℝ)).hasStrictFDerivAt).add
           (HasStrictFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦ hterm i))
     using 1
-  · rfl
+  · funext xc
+    simp only [Pi.add_apply, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_snd',
+      ContinuousLinearMap.coe_fst', Function.comp_apply]
   · refine ContinuousLinearMap.ext fun xc ↦ ?_
     simp only [ContinuousLinearMap.coprod_apply, add_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', Finset.sum_const_zero, add_zero]
