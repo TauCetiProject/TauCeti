@@ -93,6 +93,9 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
+* `TauCeti.isPrimitiveRoot_map_of_isRoot_cyclotomic`: the image in a domain of a root of the
+  `ℓ`-th cyclotomic polynomial is a primitive `ℓ`-th root of unity whenever `ℓ` is a unit in the
+  source ring.
 
 ## References
 
@@ -330,5 +333,16 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
+
+/-- If `ℓ` is a unit in a commutative ring `A` and `ζ : A` is a root of the `ℓ`-th cyclotomic
+polynomial, then its image under any ring homomorphism into an integral domain `S` is a primitive
+`ℓ`-th root of unity. -/
+theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {A S : Type*} [CommRing A] [CommRing S]
+    [IsDomain S] {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) {ζ : A}
+    (hζ : (Polynomial.cyclotomic ℓ A).IsRoot ζ) (ψ : A →+* S) :
+    IsPrimitiveRoot (ψ ζ) ℓ := by
+  have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
+  rw [← Polynomial.isRoot_cyclotomic_iff, ← Polynomial.map_cyclotomic ℓ ψ]
+  exact hζ.map (f := ψ)
 
 end TauCeti

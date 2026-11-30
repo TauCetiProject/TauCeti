@@ -13,120 +13,51 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Eval
-import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.RingTheory.Adjoin.FG
 import Mathlib.RingTheory.Ideal.Prod
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import Mathlib.RingTheory.Smooth.StandardSmooth
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Henselian.Etale
+import TauCeti.RingTheory.Henselian.IntegrallyClosed
+import TauCeti.RingTheory.Henselian.Lifting
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 
 /-!
 # Mayer–Vietoris descent and Kummer surjectivity for two charts of a line
 
 For commutative rings `A → B, C → D` with `D = B[1 / t] = C[1 / s]`, `t * s = 1` in `D`, and `D`
-integral over `A[t, s]`, this file proves the commutative algebra behind Mayer–Vietoris exactness
-of locally constant `ZMod ℓ`-valued functions on spectra modulo an ideal `I` of `A`:
+integral over `A[t, s]`, together with an ideal `I` of `A` such that every element of an extension
+`I.map ψ` is divisible by `ψ i` for some `i ∈ I` (and, for clopen descent, such that `A` surjects
+onto the fibre product `B ×_D C`), this file proves the commutative algebra behind Mayer–Vietoris
+exactness of locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
 
-* `TauCeti.exists_eq_basicOpen_of_isClopen_of_preimage_eq`: compatible clopens of `Spec (B / J)`
-  and `Spec (C / L)` descend to a basic open of a single element of `A`.
+* `TauCeti.exists_eq_basicOpen_of_isClopen_of_preimage_eq`: when `A` surjects onto `B ×_D C`,
+  `D` is integral over `A[t, s]` with `t * s = 1`, and `I` satisfies the extension-divisibility
+  property, compatible clopens of `Spec (B / J)` and `Spec (C / L)` descend to a basic open of a
+  single element of `A`.
 * `TauCeti.exists_eq_locallyConstant_sub_of_lineChart`: when `A`, `D` are domains, `A`, `B`, `C`
-  are absolutely integrally closed, `ℓ` is a prime invertible in `A`, and either `A` is local or
-  the charts satisfy the line-chart condition over `I`, every locally constant `ZMod ℓ`-valued
-  function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`.
+  are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `I` satisfies the
+  extension-divisibility property, and either `A` is local or the charts satisfy the line-chart
+  condition over `I`, every locally constant `ZMod ℓ`-valued function on `Spec (D / K)` is a
+  difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`.
 
 ## Provenance
 
 Adapted from `New.Variety.exists_eq_basicOpen_of_isClopen_of_preimage_eq` and
 `New.Variety.exists_eq_locConstSpec_map_sub_map` in
-`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` and
-`New.Variety.IsAbsIntegrallyClosedLocal.multivariate_hensel` in
-`src/Lib/General/Algebra/MultivariatePolynomials.lean` of `grh-lean`
+`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
-TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed`, `TauCeti.HenselianLocalRing.comp_bijective`, and
+TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed`, `TauCeti.HenselianLocalRing.exists_aeval_eq`, and
 `PrimeSpectrum.fiberIdempotent`.
 -/
 
-@[expose] public section
-
-namespace TauCeti
+public section
 
 open scoped Pointwise
 open Algebra Filter Ideal.Quotient IsLocalization _root_.IsLocalRing IsScalarTower MvPolynomial
   PrimeSpectrum Set Submodule
 
-/-- An absolutely integrally closed local ring is Henselian: every monic polynomial splits into
-linear factors over the ring, so any root modulo the maximal ideal lifts to an actual root. -/
-private theorem IsAbsolutelyIntegrallyClosed.henselianLocalRing {A : Type*} [CommRing A]
-    [IsLocalRing A] [IsAbsolutelyIntegrallyClosed A] : HenselianLocalRing A where
-  is_henselian f hf a₀ hfa₀ _ := by
-    have hsplits : f.Splits := IsAbsolutelyIntegrallyClosed.splits hf
-    rw [Polynomial.splits_iff_exists_multiset] at hsplits
-    obtain ⟨s, hs⟩ := hsplits
-    rw [hf.leadingCoeff, map_one, one_mul] at hs
-    have h0 : Polynomial.eval (residue A a₀) (f.map (residue A)) = 0 := by
-      rw [Polynomial.eval_map_apply, IsLocalRing.residue_eq_zero_iff]
-      exact hfa₀
-    rw [hs, Polynomial.map_multiset_prod, Multiset.map_map, Polynomial.eval_multiset_prod,
-      Multiset.map_map, Multiset.prod_eq_zero_iff] at h0
-    obtain ⟨r, hr, hres⟩ := Multiset.mem_map.mp h0
-    simp only [Function.comp_apply, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] at hres
-    refine ⟨r, ?_, ?_⟩
-    · rw [Polynomial.IsRoot, hs, Polynomial.eval_multiset_prod]
-      exact Multiset.prod_eq_zero (Multiset.mem_map.mpr
-        ⟨Polynomial.X - Polynomial.C r, Multiset.mem_map.mpr ⟨r, hr, rfl⟩, by simp⟩)
-    · rw [← IsLocalRing.residue_eq_zero_iff, map_sub, hres, sub_self]
-
-/-- Multivariate Hensel's lemma for an absolutely integrally closed local ring `A`: if every
-coefficient of `p i : MvPolynomial ι A` lies in `maximalIdeal A`, then the system
-`x i = aeval x (p i)` has a solution `x : ι → A`. -/
-private theorem exists_aeval_eq_of_isAbsolutelyIntegrallyClosed.{u} {A : Type u} [CommRing A]
-    [IsLocalRing A] [IsAbsolutelyIntegrallyClosed A] {ι : Type u} [Finite ι]
-    {p : ι → MvPolynomial ι A} (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
-    ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
-  classical
-  let := Fintype.ofFinite ι
-  have : HenselianLocalRing A := IsAbsolutelyIntegrallyClosed.henselianLocalRing
-  let Q := MvPolynomial ι A ⧸ Ideal.span (Set.range (MvPolynomial.X - p))
-  let Z : PreSubmersivePresentation A Q ι ι :=
-    PreSubmersivePresentation.naive (v := MvPolynomial.X - p) _ Function.injective_id
-  let L : PreSubmersivePresentation Q (Localization.Away Z.jacobian) PUnit PUnit :=
-    PreSubmersivePresentation.localizationAway _ Z.jacobian
-  have hL : IsUnit (L.comp Z).jacobian := by
-    simp [L, Algebra.smul_def, IsLocalization.Away.algebraMap_isUnit
-      (S := Localization.Away Z.jacobian) Z.jacobian]
-  have : Algebra.IsStandardSmoothOfRelativeDimension 0 A (Localization.Away Z.jacobian) :=
-    SubmersivePresentation.isStandardSmoothOfRelativeDimension ⟨L.comp Z, hL⟩ (tsub_self _)
-  let origin : MvPolynomial ι A →ₐ[A] _root_.IsLocalRing.ResidueField A := MvPolynomial.aeval 0
-  have origin_eq_zero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) : origin q = 0 := by
-    simpa [origin, MvPolynomial.constantCoeff_eq, IsLocalRing.residue_eq_zero_iff] using hq
-  have hker : Ideal.span (Set.range (MvPolynomial.X - p)) ≤ RingHom.ker origin :=
-    Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
-  have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
-    ext i j
-    have h_deriv : origin (MvPolynomial.pderiv i (p j)) = 0 :=
-      origin_eq_zero (by simpa [MvPolynomial.coeff_pderiv] using hp j _)
-    have h_entry : Z.jacobiMatrix i j = MvPolynomial.pderiv i (MvPolynomial.X j - p j) :=
-      Z.jacobiMatrix_apply i j
-    simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
-  have hunit : IsUnit (Ideal.Quotient.liftₐ _ origin hker Z.jacobian) := by
-    rw [Z.jacobian_eq_jacobiMatrix_det]
-    have hdet : Ideal.Quotient.liftₐ _ origin hker (algebraMap Z.Ring Q Z.jacobiMatrix.det) =
-        origin Z.jacobiMatrix.det := rfl
-    rw [hdet, origin.map_det, hjac, Matrix.det_one]
-    exact isUnit_one
-  let π : Localization.Away Z.jacobian →ₐ[A] _root_.IsLocalRing.ResidueField A :=
-    IsLocalization.Away.liftAlgHom Z.jacobian hunit
-  obtain ⟨σ, -⟩ := (TauCeti.HenselianLocalRing.comp_bijective
-    (R := A) (S := Localization.Away Z.jacobian)).2 π
-  let σQ : Q →ₐ[A] A := σ.comp (IsScalarTower.toAlgHom A Q (Localization.Away Z.jacobian))
-  refine ⟨fun i ↦ σQ (Z.val i), fun i ↦ ?_⟩
-  have h_rel : MvPolynomial.aeval Z.val (MvPolynomial.X i - p i) = 0 := Z.aeval_val_relation i
-  have h_val : Z.val i = MvPolynomial.aeval Z.val (p i) := by
-    rwa [map_sub, MvPolynomial.aeval_X, sub_eq_zero] at h_rel
-  rw [← MvPolynomial.comp_aeval_apply, ← h_val]
+namespace TauCeti
 
 section LineCharts
 
@@ -217,6 +148,54 @@ private theorem Icc_subset_Icc_union_Icc_union_Icc (i j k : ℤ) :
     · exact Or.inl (Or.inr ⟨hx.1, h2⟩)
     · exact Or.inr ⟨le_of_not_ge h2, le_of_not_ge h1⟩
 
+/-- Eventually in `k : ℤ`, a finite family of elements in `span A (range T)` has all Laurent
+coefficients supported in `[-k, k]` over a finitely generated subring of `A`. -/
+private theorem eventually_mem_span_Icc {ι : Type*} [Finite ι] (T : ℤ → D) (f : ι → D)
+    (hf : ∀ i : ι, f i ∈ span A (range T)) :
+    ∀ᶠ k : ℤ in atTop, ∀ i : ι, ∀ᶠ U : Finset A in atTop,
+      f i ∈ span (Subring.closure (U : Set A)) (T '' Finset.Icc (-k) k) := by
+  have hall := eventually_all.mpr fun i : ι ↦ eventually_mem_span_closure T (f i) (hf i)
+  rw [Filter.eventually_atTop] at hall ⊢
+  obtain ⟨E, hE⟩ := hall
+  refine ⟨((E.sup Int.natAbs : ℕ) : ℤ), fun k hk ↦ ?_⟩
+  have hEsub : E ⊆ Finset.Icc (-k) k := fun z hz ↦ by
+    rw [Finset.mem_Icc]
+    have habs : (z.natAbs : ℤ) ≤ k :=
+      (Int.ofNat_le.mpr (Finset.le_sup (f := Int.natAbs) hz)).trans hk
+    rw [Int.natCast_natAbs] at habs
+    exact abs_le.mp habs
+  exact hE (Finset.Icc (-k) k) hEsub
+
+/-- Multiplication of Laurent-interval submodules `M a b = span R (T '' Icc a b * S)` shifts the
+interval bounds by `(-k, k)` whenever `S * S ⊆ M (-k) k`. -/
+private theorem mul_span_Icc_le {R : Subring A} (T : ℤ → D)
+    (hT : ∀ u v : Set ℤ, T '' u * T '' v ⊆ T '' (u + v)) (S : Set D) (k : ℤ)
+    (h_SS : S * S ⊆ span R (T '' Icc (-k) k * S)) (a b c d : ℤ) :
+    span R (T '' Icc a b * S) * span R (T '' Icc c d * S) ≤
+      span R (T '' Icc (a + c + -k) (b + d + k) * S) := by
+  calc span R (T '' Icc a b * S) * span R (T '' Icc c d * S)
+      = span R (T '' Icc a b * T '' Icc c d * (S * S)) := by
+        rw [Submodule.span_mul_span, mul_mul_mul_comm]
+    _ ≤ span R (T '' Icc a b * T '' Icc c d) * span R (T '' Icc (-k) k * S) := by
+        rw [← Submodule.span_mul_span]
+        exact mul_le_mul_right (Submodule.span_le.mpr h_SS) _
+    _ = span R (T '' Icc a b * T '' Icc c d * (T '' Icc (-k) k * S)) := by
+        rw [Submodule.span_mul_span]
+    _ ≤ span R (T '' Icc (a + c + -k) (b + d + k) * S) := by
+        refine Submodule.span_mono ?_
+        rw [← mul_assoc]
+        refine Set.mul_subset_mul_right ?_
+        calc T '' Icc a b * T '' Icc c d * T '' Icc (-k) k
+            ⊆ T '' (Icc a b + Icc c d) * T '' Icc (-k) k :=
+              Set.mul_subset_mul_right (hT _ _)
+          _ ⊆ T '' (Icc a b + Icc c d + Icc (-k) k) := hT _ _
+          _ ⊆ T '' Icc (a + c + -k) (b + d + k) :=
+              Set.image_mono ((Set.add_subset_add_right (Set.Icc_add_Icc_subset a b c d)).trans
+                (Set.Icc_add_Icc_subset (a + c) (b + d) (-k) k))
+
+/-- Build a finitely generated Noetherian subring `R ≤ A` and a finite `R`-submodule `Y ⊆ D`
+containing `insert 1 G` such that every power `Y ^ n` sits inside a finitely generated `R`-module
+`M ≤ P ⊔ Q ⊔ Y` with `P ≤ B`, `Q ≤ C`, and `P * Q ≤ M`. -/
 private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
     (G : Set D) [Finite G] :
@@ -232,83 +211,67 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
   let τ : Dˣ := Units.mkOfMulEqOne (algebraMap B D t) (algebraMap C D s) hts
   let F : Multiplicative ℤ →* D := (Units.coeHom D).comp (zpowersHom Dˣ τ)
   let T : ℤ → D := F
-  have hT (a b : Set ℤ) : T '' a * T '' b ⊆ T '' (a + b) := (Set.image_mul F).ge
   let L : Subalgebra A D := Algebra.adjoin A {algebraMap B D t, algebraMap C D s}
+  -- Choose a finite `L`-spanning set `S` for `insert 1 G ∪ S * S` and Laurent-expand the relations.
   obtain ⟨S, h_gen⟩ := exists_finset_subset_span_of_isIntegral L hD G
   let X : Set D := insert 1 G ∪ (S : Set D) * (S : Set D)
-  have h_comb (x : X) : ∃ r : S → L, ∑ g : S, r g • (g : D) = x :=
-    Submodule.mem_span_finset'.mp (h_gen x.prop)
-  choose r hr using h_comb
+  choose r hr using fun x : X ↦ Submodule.mem_span_finset'.mp (h_gen x.prop)
   have h_ends : ∀ᶠ k : ℤ in atTop, ∀ j ≥ k, ∀ x ∈ S,
       IsLocalization.IsInteger B (((τ ^ j : Dˣ) : D) * x) ∧
       IsLocalization.IsInteger C (((τ⁻¹ ^ j : Dˣ) : D) * x) :=
     eventually_forall_ge_atTop.mpr (S.eventually_all.mpr fun x _ ↦
       (eventually_zpow_mul_mem_range t τ rfl x).and (eventually_zpow_mul_mem_range s τ⁻¹ rfl x))
-  have h_laurent (x : L) : (x : D) ∈ span A (range T) :=
-    mem_span_range_zpowers_of_mem_adjoin τ x.prop
-  have h_coeff : ∀ᶠ (k : ℤ) in atTop, ∀ p : X × S, ∀ᶠ U : Finset A in atTop,
-      (r p.fst p.snd : D) ∈ span (Subring.closure (U : Set A)) (T '' Finset.Icc (-k) k) := by
-    have hall := eventually_all.mpr fun p : X × S ↦
-      eventually_mem_span_closure T _ (h_laurent (r p.fst p.snd))
-    rw [Filter.eventually_atTop] at hall ⊢
-    obtain ⟨E, hE⟩ := hall
-    refine ⟨((E.sup Int.natAbs : ℕ) : ℤ), fun k hk ↦ ?_⟩
-    have hEsub : E ⊆ Finset.Icc (-k) k := fun z hz ↦ by
-      rw [Finset.mem_Icc]
-      have habs : (z.natAbs : ℤ) ≤ k :=
-        (Int.ofNat_le.mpr (Finset.le_sup (f := Int.natAbs) hz)).trans hk
-      rw [Int.natCast_natAbs] at habs
-      exact abs_le.mp habs
-    exact hE (Finset.Icc (-k) k) hEsub
+  have h_coeff := eventually_mem_span_Icc (A := A) T (fun p : X × S ↦ (r p.1 p.2 : D))
+    fun p ↦ mem_span_range_zpowers_of_mem_adjoin τ (r p.1 p.2).prop
   obtain ⟨k, h_end, h_mid⟩ := (h_ends.and h_coeff).exists
   obtain ⟨U, hU⟩ := (eventually_all.mpr h_mid).exists
+  -- Define `R = ℤ[U]` and the Laurent-interval submodules `M a b = span R (T '' Icc a b * S)`.
   let R : Subring A := Subring.closure (U : Set A)
   let M (a b : ℤ) : Submodule R D := span R (T '' Icc a b * (S : Set D))
-  have hY : X ⊆ M (-k) k := by
-    intro x hx
+  have hY : X ⊆ M (-k) k := fun x hx ↦ by
     have h_sum : ∑ g : S, (r ⟨x, hx⟩ g : D) * g ∈
         span R (T '' Icc (-k) k) * span R (S : Set D) :=
       sum_mem fun g _ ↦ Submodule.mul_mem_mul (by simpa using hU (⟨x, hx⟩, g)) (subset_span g.prop)
-    have h_eq : ∑ g : S, (r ⟨x, hx⟩ g : D) * g = x := hr ⟨x, hx⟩
-    rwa [h_eq, Submodule.span_mul_span] at h_sum
-  have h_SS : ((S : Set D) * (S : Set D)) ⊆ M (-k) k := subset_union_right.trans hY
-  have h_mul (a b c d : ℤ) : M a b * M c d ≤ M (a + c + -k) (b + d + k) := by
-    calc M a b * M c d = span R (T '' Icc a b * T '' Icc c d * ((S : Set D) * (S : Set D))) := by
-          rw [Submodule.span_mul_span, mul_mul_mul_comm]
-      _ ≤ span R (T '' Icc a b * T '' Icc c d) * M (-k) k := by
-          rw [← Submodule.span_mul_span]
-          exact mul_le_mul_right (Submodule.span_le.mpr h_SS) _
-      _ = span R (T '' Icc a b * T '' Icc c d * (T '' Icc (-k) k * (S : Set D))) := by
-          rw [Submodule.span_mul_span]
-      _ ≤ M (a + c + -k) (b + d + k) := by
-          refine Submodule.span_mono ?_
-          rw [← mul_assoc]
-          refine Set.mul_subset_mul_right ?_
-          calc T '' Icc a b * T '' Icc c d * T '' Icc (-k) k
-              ⊆ T '' (Icc a b + Icc c d) * T '' Icc (-k) k :=
-                Set.mul_subset_mul_right (hT _ _)
-            _ ⊆ T '' (Icc a b + Icc c d + Icc (-k) k) := hT _ _
-            _ ⊆ T '' Icc (a + c + -k) (b + d + k) :=
-                Set.image_mono ((Set.add_subset_add_right (Set.Icc_add_Icc_subset a b c d)).trans
-                  (Set.Icc_add_Icc_subset (a + c) (b + d) (-k) k))
-  have h_noeth : IsNoetherianRing R := is_noetherian_subring_closure _ U.finite_toSet
+    rwa [show ∑ g : S, (r ⟨x, hx⟩ g : D) * g = x from hr ⟨x, hx⟩, Submodule.span_mul_span] at h_sum
+  have h_mul := mul_span_Icc_le T (fun _ _ ↦ (Set.image_mul F).ge) (S : Set D) k
+    (subset_union_right.trans hY)
+  have : IsNoetherianRing R := is_noetherian_subring_closure _ U.finite_toSet
   refine ⟨R, M (-k) k, subset_union_left.trans hY, isNoetherian_span_of_finite _ (toFinite _),
     fun n ↦ ?_⟩
-  obtain ⟨i, j, h_le⟩ : ∃ i j : ℤ, M (-k) k ^ n ≤ M i j :=
+  obtain ⟨i, j, h_le⟩ :=
     exists_pow_le_of_mul_le M k (hY (mem_union_left _ (mem_insert 1 G))) h_mul n
-  have h_prod : M k j * M i (-k) ≤ M i j := by simpa using h_mul k j i (-k)
-  refine ⟨M k j, span_le.mpr ?_, M i (-k), span_le.mpr ?_, M i j, ⟨h_le, ?_⟩,
-    Submodule.fg_span (toFinite _), h_prod⟩
-  · refine mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦ ?_)
-    exact (h_end e he.left x hx).left
-  · refine mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦ ?_)
-    have h_C : IsLocalization.IsInteger C (((τ⁻¹ ^ (-e) : Dˣ) : D) * x) :=
-      (h_end (-e) (le_neg.mp he.right) x hx).right
-    rwa [inv_zpow', neg_neg] at h_C
-  · simp only [M, ← Submodule.span_union, ← Set.union_mul, ← Set.image_union]
-    exact Submodule.span_mono (Set.mul_subset_mul_right (Set.image_mono
-      (Icc_subset_Icc_union_Icc_union_Icc i j k)))
+  refine ⟨M k j, span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦
+      (h_end e he.1 x hx).1)),
+    M i (-k), span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦ by
+      have hC := (h_end (-e) (le_neg.mp he.2) x hx).2
+      rwa [inv_zpow', neg_neg] at hC)),
+    M i j, ⟨h_le, ?_⟩, Submodule.fg_span (toFinite _), by simpa using h_mul k j i (-k)⟩
+  simp only [M, ← Submodule.span_union, ← Set.union_mul, ← Set.image_union]
+  exact Submodule.span_mono (Set.mul_subset_mul_right (Set.image_mono
+    (Icc_subset_Icc_union_Icc_union_Icc i j k)))
 
+/-- The `R`-subalgebra of `D` generated by the powers `F ^ n` of an `R`-submodule `F ⊆ D`
+containing `1`. -/
+private def powSupSubalgebra {R : Type u} [CommRing R] [Algebra R D] (F : Submodule R D) :
+    Subalgebra R D where
+  carrier := (⨆ n : ℕ, F ^ n : Submodule R D)
+  mul_mem' := fun {a b} ha hb ↦ by
+    have h : (⨆ m : ℕ, F ^ m) * (⨆ n : ℕ, F ^ n) ≤ ⨆ k : ℕ, F ^ k := by
+      rw [Submodule.iSup_mul]
+      refine iSup_le fun m ↦ ?_
+      rw [Submodule.mul_iSup]
+      exact iSup_le fun n ↦ (pow_add F m n).symm.le.trans (le_iSup (fun k ↦ F ^ k) (m + n))
+    exact h (Submodule.mul_mem_mul ha hb)
+  one_mem' := le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl)
+  add_mem' := fun ha hb ↦ (⨆ n : ℕ, F ^ n : Submodule R D).add_mem ha hb
+  zero_mem' := (⨆ n : ℕ, F ^ n : Submodule R D).zero_mem
+  algebraMap_mem' := fun r ↦ by
+    rw [Algebra.algebraMap_eq_smul_one]
+    exact (⨆ n : ℕ, F ^ n : Submodule R D).smul_mem r
+      (le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl))
+
+/-- Lift a pair of idempotents `x : B` and `y : C` modulo `I` whose cross-differences in `D` are
+divisible by `ϖ ∈ I` to a single element `k : A` congruent to `x` and `y` modulo `I`. -/
 private theorem exists_common_lift_of_isIdempotentElem
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
@@ -325,37 +288,22 @@ private theorem exists_common_lift_of_isIdempotentElem
         Ideal.Quotient.mk (I.map (algebraMap A B)) x ∧
       algebraMap A (C ⧸ I.map (algebraMap A C)) k =
         Ideal.Quotient.mk (I.map (algebraMap A C)) y := by
+  -- Build a Noetherian `R`-submodule `F ⊆ D` and subalgebra `E = ⨆ n, F ^ n ≤ N ⊔ F`.
   obtain ⟨R, F, hGF, h_noeth, h_pow⟩ :=
     exists_isNoetherian_pow_le_fg t s hts hD {algebraMap B D x, algebraMap C D y, α, β}
   let φ : B × C →ₗ[A] D :=
     (IsScalarTower.toAlgHom A B D).toLinearMap.coprod (-(IsScalarTower.toAlgHom A C D).toLinearMap)
   let N : Submodule R D := φ.range.restrictScalars R
-  have h_pow_le (n : ℕ) : F ^ n ≤ N ⊔ F := by
+  let E : Subalgebra R D := powSupSubalgebra F
+  have hE : E.toSubmodule ≤ N ⊔ F := iSup_le fun n ↦ by
     obtain ⟨P, hP, Q, hQ, M, ⟨hFM, hM⟩, -⟩ := h_pow n
     simp only [N, φ, LinearMap.range_coprod, LinearMap.range_neg, restrictScalars_sup]
     exact hFM.trans (hM.trans (sup_le_sup_right (sup_le_sup hP hQ) F))
-  have h1_mem : (1 : D) ∈ (⨆ n : ℕ, F ^ n : Submodule R D) :=
-    le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl)
-  let E : Subalgebra R D :=
-    { carrier := (⨆ n : ℕ, F ^ n : Submodule R D)
-      mul_mem' := fun {a b} ha hb ↦ by
-        have h : (⨆ m : ℕ, F ^ m) * (⨆ n : ℕ, F ^ n) ≤ ⨆ k : ℕ, F ^ k := by
-          rw [Submodule.iSup_mul]
-          refine iSup_le fun m ↦ ?_
-          rw [Submodule.mul_iSup]
-          exact iSup_le fun n ↦ (pow_add F m n).symm.le.trans (le_iSup (fun k ↦ F ^ k) (m + n))
-        exact h (Submodule.mul_mem_mul ha hb)
-      one_mem' := h1_mem
-      add_mem' := fun ha hb ↦ (⨆ n : ℕ, F ^ n : Submodule R D).add_mem ha hb
-      zero_mem' := (⨆ n : ℕ, F ^ n : Submodule R D).zero_mem
-      algebraMap_mem' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one]
-        exact (⨆ n : ℕ, F ^ n : Submodule R D).smul_mem r h1_mem }
   have hFE : F ≤ E.toSubmodule := le_iSup_of_le 1 (pow_one F).ge
-  have hE : E.toSubmodule ≤ N ⊔ F := iSup_le h_pow_le
   obtain ⟨hxE, hyE, hαE, hβE⟩ :
       algebraMap B D x ∈ E ∧ algebraMap C D y ∈ E ∧ α ∈ E ∧ β ∈ E := by
     simpa [Set.subset_def] using hGF.trans hFE
+  -- Stabilize `ϖ`-torsion on `F / N`, then lift `p = (1 - (1 - x^n)^n, 1 - (1 - y^n)^n)`.
   obtain ⟨k, hk⟩ := exists_pow_smul_mem_range_of_pow_succ_smul_mem_range R F φ ϖ
   let n : ℕ := k + 1
   let p : B × C := (1 - (1 - x ^ n) ^ n, 1 - (1 - y ^ n) ^ n)
@@ -364,31 +312,27 @@ private theorem exists_common_lift_of_isIdempotentElem
       (pow_dvd_pow_of_dvd (one_sub_dvd_one_sub_pow v n) n)
   obtain ⟨i, hi⟩ := h_dvd ⟨algebraMap B D x, hxE⟩ ⟨algebraMap C D y, hyE⟩
   obtain ⟨j, hj⟩ := h_dvd ⟨algebraMap C D y, hyE⟩ ⟨algebraMap B D x, hxE⟩
-  let δ : E := i * ⟨α, hαE⟩ ^ n - j * ⟨β, hβE⟩ ^ n
-  obtain ⟨w, z, hwz⟩ : ∃ (w : B × C) (z : F), φ w + z = δ := by
-    obtain ⟨⟨_, w, rfl⟩, z, hwz⟩ := Submodule.mem_sup'.mp (hE δ.prop)
-    exact ⟨w, z, hwz⟩
+  obtain ⟨⟨_, w, rfl⟩, z, hwz⟩ :=
+    Submodule.mem_sup'.mp (hE (i * ⟨α, hαE⟩ ^ n - j * ⟨β, hβE⟩ ^ n).prop)
   have h_diff : φ (p - ϖ ^ n • w) = ϖ ^ n • z.val := by
     have h_pow_α : (algebraMap B D x * (1 - algebraMap C D y)) ^ n = (ϖ • α) ^ n := by rw [hα]
     have h_pow_β : (algebraMap C D y * (1 - algebraMap B D x)) ^ n = (ϖ • β) ^ n := by rw [hβ]
     rw [map_sub, map_smul]
-    simp only [φ, p, δ, LinearMap.coprod_apply, LinearMap.neg_apply, AlgHom.toLinearMap_apply,
+    simp only [φ, p, LinearMap.coprod_apply, LinearMap.neg_apply, AlgHom.toLinearMap_apply,
       IsScalarTower.coe_toAlgHom', map_sub, map_one, map_pow, Algebra.smul_def] at hwz ⊢
     simp only [Subtype.ext_iff, Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_pow,
       OneMemClass.coe_one] at hi hj hwz
     simp only [Algebra.smul_def, mul_pow] at h_pow_α h_pow_β
     linear_combination hi - hj + i.val * h_pow_α - j.val * h_pow_β - (algebraMap A D ϖ) ^ n * hwz
-  obtain ⟨v, hv⟩ : ∃ v : B × C, φ v = ϖ ^ k • z.val := hk z ⟨p - ϖ ^ n • w, h_diff⟩
-  have h_ker : φ (p - ϖ ^ n • w - ϖ • v) = 0 := by
-    rw [map_sub, h_diff, map_smul, hv, smul_smul, ← pow_succ', sub_self]
-  obtain ⟨k', hk'⟩ : ∃ k' : A, algebraMap A (B × C) k' = p - ϖ ^ n • w - ϖ • v :=
-    hA _ _ (eq_of_add_neg_eq_zero h_ker)
+  obtain ⟨v, hv⟩ := hk z ⟨p - ϖ ^ n • w, h_diff⟩
+  obtain ⟨k', hk'⟩ := hA _ _ (eq_of_add_neg_eq_zero (by
+    rw [map_sub, h_diff, map_smul, hv, smul_smul, ← pow_succ', sub_self] :
+      φ (p - ϖ ^ n • w - ϖ • v) = 0))
   obtain ⟨h_fst, h_snd⟩ :
       algebraMap A B k' = 1 - (1 - x ^ n) ^ n - ϖ ^ n • w.fst - ϖ • v.fst ∧
       algebraMap A C k' = 1 - (1 - y ^ n) ^ n - ϖ ^ n • w.snd - ϖ • v.snd := by
     simpa [p, Prod.ext_iff] using hk'
-  have h_ϖ {E' : Type u} [CommRing E'] (ψ : A →+* E') :
-      Ideal.Quotient.mk (I.map ψ) (ψ ϖ) = 0 :=
+  have h_ϖ {E' : Type u} [CommRing E'] (ψ : A →+* E') : Ideal.Quotient.mk (I.map ψ) (ψ ϖ) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (I.mem_map_of_mem ψ hϖ)
   refine ⟨k', ?_, ?_⟩
   · rw [IsScalarTower.algebraMap_apply A B (B ⧸ I.map (algebraMap A B)), h_fst,
@@ -398,8 +342,10 @@ private theorem exists_common_lift_of_isIdempotentElem
       Ideal.Quotient.algebraMap_eq]
     simp [hy, n, IsIdempotentElem.pow_succ_eq, Algebra.smul_def, h_ϖ (algebraMap A C)]
 
-/-- Clopen descent for two charts of a line modulo `I`: compatible clopens of `Spec (B / J)` and
-`Spec (C / L)` descend to a basic open of a single element `k : A`. -/
+/-- Clopen descent for two charts of a line modulo `I`: assuming `t * s = 1` in `D`, `D` is
+integral over `A[t, s]`, `A` surjects onto the fibre product `B ×_D C`, and every element of
+`I.map ψ` is divisible by `ψ i` for some `i ∈ I`, any pair of compatible clopens of `Spec (B / J)`
+and `Spec (C / L)` descends to a basic open of a single element `k : A`. -/
 theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
@@ -432,8 +378,9 @@ theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
       exact Set.ext fun p ↦ by
         have hp := Set.ext_iff.mp h_preimage p
         simpa [r, q] using hp
-    have hval := congrArg Subtype.val (PrimeSpectrum.isIdempotentElemEquivClopens.injective hclopen)
-    simpa [r, q, Ideal.quotientMap_mk] using hval
+    have hval : r (Ideal.Quotient.mk J u) = q (Ideal.Quotient.mk L v) :=
+      congrArg Subtype.val (PrimeSpectrum.isIdempotentElemEquivClopens.injective hclopen)
+    rwa [Ideal.quotientMap_mk, Ideal.quotientMap_mk] at hval
   have h_idem : IsIdempotentElem (Ideal.Quotient.mk K (algebraMap C D v)) := hf.map q
   have h_fst : algebraMap B D u * (1 - algebraMap C D v) ∈ K := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul, map_sub, map_one, huv,
@@ -456,6 +403,74 @@ theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
     exists_common_lift_of_isIdempotentElem I t s hts hD hA_onto he hf hϖ hα hβ
   exact ⟨k, by rw [hku], by rw [hkv]⟩
 
+/-- Binomial expansion `(1 + ϖ • c)^m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ)` with remainder
+`Φ` in `T ^ (m + 1)` whenever `1, g, c ∈ T`. -/
+private theorem exists_binom_remainder {R S M : Type*} [CommRing R] [CommRing S] [CommRing M]
+    [Algebra R S] [Algebra R M] [Algebra S M] [IsScalarTower R S M]
+    (T : Submodule S M) (ϖ : R) {g c : M} (h1 : (1 : M) ∈ T) (hg : g ∈ T) (hc : c ∈ T) (m : ℕ) :
+    ∃ Φ ∈ T ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨Φ, hΦ, ih⟩ := ih
+    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
+    · exact Submodule.mul_mem_mul hΦ (add_mem h1 (smul_of_tower_mem _ ϖ hc))
+    · have h_mem : (1 : M) ^ m * c * (g + m • c) ∈ T ^ m * T * T :=
+        Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h1 m) hc)
+          (add_mem hg (nsmul_mem hc m))
+      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
+    · rw [pow_succ', mul_assoc, ih]
+      simp only [Algebra.smul_def, map_add, map_one]
+      ring
+
+/-- Express any element of `span (κ '' N) ^ (ℓ + 1) ⊔ span (κ '' P) * span (κ '' Q)` as an
+`MvPolynomial e A`-linear combination of `κ '' e` when `N ^ (ℓ + 1)` and `P * Q` lie in
+`span R e`. -/
+private theorem exists_sum_smul_eq_of_mem_sup {R : Subring A} {e : Finset D}
+    {N P Q : Submodule R D} {ℓ : ℕ}
+    (hN : N ^ (ℓ + 1) ≤ span R (e : Set D)) (hPQ : P * Q ≤ span R (e : Set D))
+    [Algebra (MvPolynomial e A) (MvPolynomial e D)]
+    [IsScalarTower R (MvPolynomial e A) (MvPolynomial e D)]
+    {Ψ : MvPolynomial e D}
+    (hΨ : Ψ ∈
+      span (MvPolynomial e A) (IsScalarTower.toAlgHom R D (MvPolynomial e D) '' N) ^ (ℓ + 1) ⊔
+      span (MvPolynomial e A) (IsScalarTower.toAlgHom R D (MvPolynomial e D) '' P) *
+        span (MvPolynomial e A) (IsScalarTower.toAlgHom R D (MvPolynomial e D) '' Q)) :
+    ∃ p : e → MvPolynomial e A,
+      ∑ k : e, p k • IsScalarTower.toAlgHom R D (MvPolynomial e D) k = Ψ := by
+  let κ : D →ₐ[R] MvPolynomial e D := IsScalarTower.toAlgHom R D (MvPolynomial e D)
+  have h_le : span (MvPolynomial e A) (κ '' (N : Set D)) ^ (ℓ + 1) ⊔
+      span (MvPolynomial e A) (κ '' (P : Set D)) * span (MvPolynomial e A) (κ '' (Q : Set D)) ≤
+      span (MvPolynomial e A) (κ '' (span R (e : Set D) : Set D)) := by
+    refine sup_le ?_ ?_
+    · rw [Submodule.span_pow]
+      refine Submodule.span_mono ?_
+      calc (κ '' (N : Set D)) ^ (ℓ + 1) ⊆ κ '' ((N : Set D) ^ (ℓ + 1)) :=
+            (Set.image_pow κ (N : Set D) (ℓ + 1)).ge
+        _ ⊆ κ '' ((N ^ (ℓ + 1) : Submodule R D) : Set D) :=
+            Set.image_mono fun _ hx ↦ Submodule.pow_subset_pow N hx
+        _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hN)
+    · rw [Submodule.span_mul_span]
+      refine Submodule.span_mono ?_
+      calc κ '' (P : Set D) * κ '' (Q : Set D) ⊆ κ '' ((P : Set D) * (Q : Set D)) :=
+            (Set.image_mul κ).ge
+        _ ⊆ κ '' ((P * Q : Submodule R D) : Set D) :=
+            Set.image_mono (Submodule.mul_subset_mul P Q)
+        _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hPQ)
+  have h_img : span (MvPolynomial e A) (κ '' (span R (e : Set D) : Set D)) ≤
+      span (MvPolynomial e A) (κ '' (e : Set D)) := by
+    have hmap : κ '' (span R (e : Set D) : Set D) ⊆
+        (span R (κ '' (e : Set D)) : Set (MvPolynomial e D)) := by
+      rintro _ ⟨z, hz, rfl⟩
+      exact Submodule.span_induction (fun w hw ↦ subset_span ⟨w, hw, rfl⟩) (by simp)
+        (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact add_mem ha hb)
+        (fun r _ _ ha ↦ by rw [map_smul]; exact smul_mem _ r ha) hz
+    exact (Submodule.span_mono hmap).trans (Submodule.span_span_of_tower R _ _).le
+  exact (Submodule.mem_span_image_finset_iff_exists_fun _).mp (h_img (h_le hΨ))
+
+/-- Local-ring Kummer factorization: over an absolutely integrally closed local ring `A`, any
+`w ∈ D` with `w ^ ℓ = 1 + ϖ • G` (`ϖ` non-unit, `ℓ` unit) adjusts by `1 + ϖ • c` to a product of
+elements congruent to `1` mod `ϖ` from `B` and `C`, via multivariate Hensel lifting. -/
 private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
     [IsLocalRing A] [IsAbsolutelyIntegrallyClosed A] {ℓ : ℕ}
@@ -465,12 +480,12 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   obtain ⟨u, hu⟩ : ∃ u : A, u * -(ℓ : A) = 1 := hℓ.neg.exists_left_inv
   obtain ⟨R, N, hGN, -, h_pow⟩ := exists_isNoetherian_pow_le_fg t s hts hD {G}
   obtain ⟨P, hP, Q, hQ, -, ⟨hN, h_span⟩, ⟨e, rfl⟩, hPQ⟩ := h_pow (ℓ + 1)
-  have h_parts (k : e) :
-      ∃ a : B, algebraMap B D a ∈ P ∧ ∃ b : C, algebraMap C D b ∈ Q ∧ ∃ y ∈ N,
-        algebraMap B D a + algebraMap C D b + y = k := by
+  have h_parts (k : e) : ∃ a : B, algebraMap B D a ∈ P ∧ ∃ b : C, algebraMap C D b ∈ Q ∧
+      ∃ y ∈ N, algebraMap B D a + algebraMap C D b + y = k := by
     rw [← Submodule.map_comap_eq_self hP, ← Submodule.map_comap_eq_self hQ] at h_span
     simpa [Submodule.mem_sup] using h_span (subset_span k.prop)
   choose a ha b hb y hy h_parts_sum using h_parts
+  -- Form the universal linear combination in `MvPolynomial e D` and expand `(1 + ϖ c)^ℓ (1 + ϖ G)`.
   let : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
     (MvPolynomial.map (algebraMap A D)).toAlgebra
   have : IsScalarTower A (MvPolynomial e A) (MvPolynomial e D) :=
@@ -484,62 +499,18 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   let L (v : e → D) : MvPolynomial e D := ∑ k, (MvPolynomial.X k : MvPolynomial e A) • κ (v k)
   have hL {V : Set D} {v : e → D} (hv : ∀ k : e, v k ∈ V) : L v ∈ T V :=
     sum_mem fun k _ ↦ smul_mem _ _ (subset_span ⟨v k, hv k, rfl⟩)
-  have h_one : (1 : MvPolynomial e D) ∈ T N := subset_span ⟨1, hGN (by simp), rfl⟩
-  have hG : κ G ∈ T N := subset_span ⟨G, hGN (by simp), rfl⟩
   let c : MvPolynomial e D := u • (κ G + L y)
-  have hc : c ∈ T N := smul_of_tower_mem _ u (add_mem hG (hL hy))
-  have h_binom (m : ℕ) : ∃ Φ ∈ T N ^ (m + 1),
-      (1 + ϖ • c) ^ m * (1 + ϖ • κ G) = 1 + ϖ • (κ G + m • c + ϖ • Φ) := by
-    induction m with
-    | zero => exact ⟨0, by simp⟩
-    | succ m ih =>
-      obtain ⟨Φ, hΦ, ih⟩ := ih
-      refine ⟨Φ * (1 + ϖ • c) + c * (κ G + m • c), add_mem ?_ ?_, ?_⟩
-      · exact Submodule.mul_mem_mul hΦ (add_mem h_one (smul_of_tower_mem _ ϖ hc))
-      · have h_mem : (1 : MvPolynomial e D) ^ m * c * (κ G + m • c) ∈
-            T N ^ m * T N * T N :=
-          Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h_one m) hc)
-            (add_mem hG (nsmul_mem hc m))
-        rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
-      · rw [pow_succ', mul_assoc, ih]
-        simp only [Algebra.smul_def, map_add, map_one]
-        ring
-  obtain ⟨Φ, hΦ, h_expand⟩ := h_binom ℓ
+  have hc : c ∈ T N :=
+    smul_of_tower_mem _ u (add_mem (subset_span ⟨G, hGN (by simp), rfl⟩) (hL hy))
+  obtain ⟨Φ, hΦ, h_expand⟩ := exists_binom_remainder (T N) ϖ
+    (subset_span ⟨1, hGN (by simp), rfl⟩) (subset_span ⟨G, hGN (by simp), rfl⟩) hc ℓ
   let Ψ : MvPolynomial e D :=
     Φ - (L fun k : e ↦ algebraMap B D (a k)) * L fun k : e ↦ algebraMap C D (b k)
-  obtain ⟨p, hp⟩ : ∃ p : e → MvPolynomial e A, ∑ k : e, p k • κ k = Ψ := by
-    have h_mem : Ψ ∈ T N ^ (ℓ + 1) ⊔ T P * T Q :=
-      Submodule.sub_mem_sup hΦ (Submodule.mul_mem_mul (hL ha) (hL hb))
-    have h_le : T N ^ (ℓ + 1) ⊔ T P * T Q ≤ span _ (κ '' (span R (e : Set D) : Set D)) := by
-      refine sup_le ?_ ?_
-      · rw [Submodule.span_pow]
-        refine Submodule.span_mono ?_
-        calc (κ '' (N : Set D)) ^ (ℓ + 1) ⊆ κ '' ((N : Set D) ^ (ℓ + 1)) :=
-              (Set.image_pow κ (N : Set D) (ℓ + 1)).ge
-          _ ⊆ κ '' ((N ^ (ℓ + 1) : Submodule R D) : Set D) :=
-              Set.image_mono fun _ hx ↦ Submodule.pow_subset_pow N hx
-          _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hN)
-      · rw [Submodule.span_mul_span]
-        refine Submodule.span_mono ?_
-        calc κ '' (P : Set D) * κ '' (Q : Set D) ⊆ κ '' ((P : Set D) * (Q : Set D)) :=
-              (Set.image_mul κ).ge
-          _ ⊆ κ '' ((P * Q : Submodule R D) : Set D) :=
-              Set.image_mono (Submodule.mul_subset_mul P Q)
-          _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hPQ)
-    have h_mem' : Ψ ∈ span (MvPolynomial e A) (κ '' (e : Set D)) := by
-      have h_img : span (MvPolynomial e A) (κ '' (span R (e : Set D) : Set D)) ≤
-          span (MvPolynomial e A) (κ '' (e : Set D)) := by
-        have hmap : κ '' (span R (e : Set D) : Set D) ⊆
-            (span R (κ '' (e : Set D)) : Set (MvPolynomial e D)) := by
-          rintro _ ⟨z, hz, rfl⟩
-          exact Submodule.span_induction (fun w hw ↦ subset_span ⟨w, hw, rfl⟩) (by simp)
-            (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact add_mem ha hb)
-            (fun r _ _ ha ↦ by rw [map_smul]; exact smul_mem _ r ha) hz
-        exact (Submodule.span_mono hmap).trans (Submodule.span_span_of_tower R _ _).le
-      exact h_img (h_le h_mem)
-    exact (Submodule.mem_span_image_finset_iff_exists_fun _).mp h_mem'
+  obtain ⟨p, hp⟩ := exists_sum_smul_eq_of_mem_sup (Ψ := Ψ) hN hPQ
+    (Submodule.sub_mem_sup hΦ (Submodule.mul_mem_mul (hL ha) (hL hb)))
+  -- Solve `x k = aeval x (ϖ • p k)` over the Henselian local ring `A` and evaluate.
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
-    exists_aeval_eq_of_isAbsolutelyIntegrallyClosed fun k m ↦ by
+    HenselianLocalRing.exists_aeval_eq fun k m ↦ by
       rw [Pi.smul_apply, MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_C_mul,
         IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
       exact fun h ↦ hϖ (isUnit_of_mul_isUnit_left h)
@@ -560,15 +531,14 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
           simp [Ψ, L, ev, κ, a₀, b₀, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
             ← IsScalarTower.algebraMap_apply]
       _ = ∑ k : e, x k • (k : D) := by
-          simp [← hp, hx, ev, κ, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+          simp [← hp, hx, ev, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
             Finset.mul_sum, mul_assoc, ← (p _).eval₂_comp]
       _ = algebraMap B D a₀ + algebraMap C D b₀ + y₀ := by
           simp [← h_parts_sum, a₀, b₀, y₀, Algebra.smul_def, mul_add, Finset.sum_add_distrib,
             ← IsScalarTower.algebraMap_apply]
   have h_ev_c : ev c = algebraMap A D u * (G + y₀) := by
     simp [c, L, ev, κ, y₀, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-  have h_u : algebraMap A D u * -(ℓ : D) = 1 := by
-    simpa using congrArg (algebraMap A D) hu
+  have h_u : algebraMap A D u * -(ℓ : D) = 1 := by simpa using congrArg (algebraMap A D) hu
   simp only [mul_pow, hw, Algebra.smul_def, map_add, map_one, map_mul,
     ← IsScalarTower.algebraMap_apply]
   linear_combination h_ev_expand + algebraMap A D ϖ * h_ev_p +
@@ -627,13 +597,6 @@ private theorem exists_pow_eq_mul_of_away {a : A} (ha : algebraMap A B a * (1 - 
             (algebraMap A D c * V)))) := by
         linear_combination -(algebraMap A D ϖ * algebraMap A D ε * algebraMap A D j) * h_sum
 
-private theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) {ζ : A}
-    (hζ : (Polynomial.cyclotomic ℓ A).IsRoot ζ) {S : Type*} [CommRing S] [IsDomain S]
-    (ψ : A →+* S) : IsPrimitiveRoot (ψ ζ) ℓ := by
-  have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
-  rw [← Polynomial.isRoot_cyclotomic_iff, ← Polynomial.map_cyclotomic ℓ ψ]
-  exact hζ.map (f := ψ)
-
 private theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
     (hℓ : IsUnit (ℓ : A)) {ζ : A} (hζ : (Polynomial.cyclotomic ℓ A).IsRoot ζ)
     {S : Type*} [CommRing S] [Algebra A S] {y : S} (hy : y ^ ℓ = 1) :
@@ -658,6 +621,87 @@ private theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [Ne
   rw [h_eq]
   exact (toFinite _).isOpen_biInter fun i _ ↦ (PrimeSpectrum.basicOpen _).isOpen
 
+/-- Power of a linear combination weighted by the complete orthogonal fiber idempotents of a
+locally constant function into a finite type. -/
+private theorem pow_sum_mul_fiberIdempotent {R ι : Type*} [CommRing R] [Fintype ι]
+    (v : LocallyConstant (PrimeSpectrum R) ι) (f : ι → R) (n : ℕ) :
+    (∑ c : ι, f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) ^ n =
+      ∑ c : ι, f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c := by
+  classical
+  have h_orth := PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
+    (s := Finset.univ) (by simp)
+  induction n with
+  | zero => simpa using h_orth.complete.symm
+  | succ n ih =>
+    rw [pow_succ, ih, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_eq_single c]
+    · have hidem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
+          PrimeSpectrum.fiberIdempotent v.isLocallyConstant c =
+          PrimeSpectrum.fiberIdempotent v.isLocallyConstant c :=
+        PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant c
+      rw [pow_succ]
+      calc f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
+            (f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c)
+          = (f c ^ n * f c) * (PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
+              PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) := by ring
+        _ = f c ^ n * f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c := by rw [hidem]
+    · intro d _ hdc
+      have hzero :=
+        PrimeSpectrum.fiberIdempotent_mul_fiberIdempotent_of_ne v.isLocallyConstant hdc.symm
+      calc f c ^ n * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
+            (f d * PrimeSpectrum.fiberIdempotent v.isLocallyConstant d)
+          = (f c ^ n * f d) * (PrimeSpectrum.fiberIdempotent v.isLocallyConstant c *
+              PrimeSpectrum.fiberIdempotent v.isLocallyConstant d) := by ring
+        _ = 0 := by rw [hzero, mul_zero]
+    · intro hc; exact (hc (Finset.mem_univ c)).elim
+
+/-- Evaluating a sum weighted by the fiber idempotents of `v` in the residue field at `p` picks out
+the `v p`-th coefficient. -/
+private theorem algebraMap_residueField_sum_mul_fiberIdempotent {R ι : Type*} [CommRing R]
+    [Fintype ι] (v : LocallyConstant (PrimeSpectrum R) ι) (f : ι → R)
+    (p : PrimeSpectrum R) :
+    algebraMap R p.asIdeal.ResidueField
+      (∑ c : ι, f c * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c) =
+      algebraMap R p.asIdeal.ResidueField (f (v p)) := by
+  classical
+  rw [map_sum, Finset.sum_eq_single (v p)]
+  · have hidem :=
+      (PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant (v p)).mul_one_sub_self
+    have hnotmem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p) ∉ p.asIdeal := by
+      rw [PrimeSpectrum.fiberIdempotent_mem_iff]; exact not_not.mpr rfl
+    have h1 : 1 - PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p) ∈ p.asIdeal :=
+      (p.isPrime.mem_or_mem (hidem ▸ p.asIdeal.zero_mem)).resolve_left hnotmem
+    have he1 : algebraMap R p.asIdeal.ResidueField
+        (PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p)) = 1 := by
+      have h0 : algebraMap R p.asIdeal.ResidueField
+          (1 - PrimeSpectrum.fiberIdempotent v.isLocallyConstant (v p)) = 0 :=
+        p.asIdeal.algebraMap_residueField_eq_zero.mpr h1
+      rw [map_sub, map_one, sub_eq_zero] at h0
+      exact h0.symm
+    rw [map_mul, he1, mul_one]
+  · intro c _ hc
+    have hmem : PrimeSpectrum.fiberIdempotent v.isLocallyConstant c ∈ p.asIdeal :=
+      (PrimeSpectrum.fiberIdempotent_mem_iff v.isLocallyConstant).mpr (Ne.symm hc)
+    rw [map_mul, p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem, mul_zero]
+  · intro hp; exact (hp (Finset.mem_univ _)).elim
+
+/-- In a domain with a primitive `ℓ`-th root of unity `ζ`, if `W ^ ℓ = u ^ ℓ`, then `W = ζ ^ i * u`
+for some `i < ℓ`. -/
+private theorem exists_pow_mul_eq_of_pow_eq_pow {R : Type*} [CommRing R] [IsDomain R] {ℓ : ℕ}
+    (hℓ : 0 < ℓ) {ζ W u : R} (hζ : IsPrimitiveRoot ζ ℓ) (hW : W ^ ℓ = u ^ ℓ) :
+    ∃ i < ℓ, ζ ^ i * u = W := by
+  by_cases hu0 : u = 0
+  · rw [hu0, zero_pow hℓ.ne'] at hW
+    exact ⟨0, hℓ, by simp [hu0, eq_zero_of_pow_eq_zero hW]⟩
+  · have hmem : W ∈ Polynomial.nthRoots ℓ (u ^ ℓ) := by
+      rw [Polynomial.mem_nthRoots hℓ, hW]
+    rw [hζ.nthRoots_eq (a := u ^ ℓ) (α := u) rfl] at hmem
+    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
+
+/-- Kummer surjectivity from multiplicative factorization: if every `ℓ`-th root of unity in `D / K`
+lifts to an `ℓ`-th power product of `1`-congruent elements from `B` and `C`, then every locally
+constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks. -/
 private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ : ℕ}
     [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A]
     [IsAbsolutelyIntegrallyClosed B] [IsAbsolutelyIntegrallyClosed C]
@@ -679,70 +723,25 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
       (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
   have hζ_pow : ζ ^ ℓ = 1 :=
     (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (RingHom.id A)).pow_eq_one
-  let e : ZMod ℓ → D ⧸ K := fun c ↦ PrimeSpectrum.fiberIdempotent v.isLocallyConstant c
-  have h_orth := PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-    (s := Finset.univ) (by simp)
-  have h_sum_e : ∑ c : ZMod ℓ, e c = 1 := by
-    have h := h_orth.complete
-    simpa [e] using h
-  let z : D ⧸ K := ∑ c : ZMod ℓ, algebraMap A (D ⧸ K) ζ ^ c.val * e c
-  have h_pow_sum : ∀ n : ℕ, z ^ n = ∑ c : ZMod ℓ, (algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * e c := by
-    intro n
-    induction n with
-    | zero =>
-      simpa using h_sum_e.symm
-    | succ n ih =>
-      rw [pow_succ, ih, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
-      rw [Finset.mul_sum, Finset.sum_eq_single c]
-      · rw [pow_succ]
-        have hidem : e c * e c = e c :=
-          PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant c
-        calc (algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * e c *
-              (algebraMap A (D ⧸ K) ζ ^ c.val * e c)
-            = ((algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * algebraMap A (D ⧸ K) ζ ^ c.val) *
-              (e c * e c) := by ring
-          _ = (algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * algebraMap A (D ⧸ K) ζ ^ c.val * e c := by
-              rw [hidem]
-      · intro d _ hdc
-        have hzero : e c * e d = 0 :=
-          PrimeSpectrum.fiberIdempotent_mul_fiberIdempotent_of_ne v.isLocallyConstant hdc.symm
-        calc (algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * e c *
-              (algebraMap A (D ⧸ K) ζ ^ d.val * e d)
-            = ((algebraMap A (D ⧸ K) ζ ^ c.val) ^ n * algebraMap A (D ⧸ K) ζ ^ d.val) *
-              (e c * e d) := by ring
-          _ = 0 := by rw [hzero, mul_zero]
-      · intro hc
-        exact (hc (Finset.mem_univ c)).elim
+  -- Encode `v` as an `ℓ`-th root of unity `z ∈ D ⧸ K` via fiber idempotents and factor `z`.
+  let z : D ⧸ K := ∑ c : ZMod ℓ,
+    algebraMap A (D ⧸ K) ζ ^ c.val * PrimeSpectrum.fiberIdempotent v.isLocallyConstant c
   have h_root : z ^ ℓ = 1 := by
-    rw [h_pow_sum ℓ]
-    have hterm : ∀ c : ZMod ℓ, (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ * e c = e c := fun c ↦ by
+    rw [pow_sum_mul_fiberIdempotent]
+    have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
       rw [← pow_mul, mul_comm c.val ℓ, pow_mul, ← map_pow (algebraMap A (D ⧸ K)) ζ ℓ, hζ_pow,
-        map_one, one_pow, one_mul]
-    simp_rw [hterm]
-    exact h_sum_e
+        map_one, one_pow]
+    simp_rw [hterm, one_mul]
+    simpa using (PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
+      (s := Finset.univ) (by simp)).complete
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
-  obtain ⟨x, rfl⟩ : ∃ x : B, x ^ ℓ = a :=
-    IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : ℓ.Prime).pos
-  obtain ⟨y, rfl⟩ : ∃ y : C, y ^ ℓ = b :=
-    IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (Fact.out : ℓ.Prime).pos
-  have hζ_D : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
-  obtain ⟨i, -, rfl⟩ :
-      ∃ i < ℓ, algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y) = W := by
-    have hW' : W ^ ℓ = (algebraMap B D x * algebraMap C D y) ^ ℓ := by
-      simpa [mul_pow, map_pow] using hW
-    by_cases hxy0 : algebraMap B D x * algebraMap C D y = 0
-    · rw [hxy0, zero_pow (Fact.out : ℓ.Prime).ne_zero] at hW'
-      exact ⟨0, (Fact.out : ℓ.Prime).pos, by simp [hxy0, eq_zero_of_pow_eq_zero hW']⟩
-    · have hmem : W ∈ Polynomial.nthRoots ℓ ((algebraMap B D x * algebraMap C D y) ^ ℓ) := by
-        rw [Polynomial.mem_nthRoots (Fact.out : ℓ.Prime).pos, hW']
-      have hnth := hζ_D.nthRoots_eq (a := (algebraMap B D x * algebraMap C D y) ^ ℓ)
-        (α := algebraMap B D x * algebraMap C D y) rfl
-      rw [hnth] at hmem
-      simp only [Multiset.mem_map, Multiset.mem_range] at hmem
-      obtain ⟨i, hi, hW_eq⟩ := hmem
-      exact ⟨i, hi, hW_eq⟩
+  obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (Fact.out : ℓ.Prime).pos
+  obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (Fact.out : ℓ.Prime).pos
+  obtain ⟨i, -, rfl⟩ := exists_pow_mul_eq_of_pow_eq_pow (Fact.out : ℓ.Prime).pos
+    (u := algebraMap B D x * algebraMap C D y)
+    (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D))
+    (by simpa [mul_pow, map_pow] using hW)
+  -- Read off the discrete-log exponents `ex` on `Spec (B ⧸ J)` and `ey` on `Spec (C ⧸ L)`.
   obtain ⟨ex, hex⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
   obtain ⟨ey, hey⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
@@ -751,61 +750,35 @@ private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDoma
     LocallyConstant.ext fun p ↦ ?_⟩
   let ρ : D ⧸ K →+* p.asIdeal.ResidueField := algebraMap (D ⧸ K) p.asIdeal.ResidueField
   let η : p.asIdeal.ResidueField := ρ (algebraMap A (D ⧸ K) ζ)
-  let pB : PrimeSpectrum (B ⧸ J) := p.comap (J.quotientMap K (algebraMap B D) hJK)
-  let pC : PrimeSpectrum (C ⧸ L) := p.comap (L.quotientMap K (algebraMap C D) hLK)
+  let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
+  let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
   have hη : IsPrimitiveRoot η ℓ :=
     isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
   have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB := by
-    have hmem : Ideal.Quotient.mk J x - algebraMap A (B ⧸ J) ζ ^ ex pB ∈ pB.asIdeal := hex pB
-    have h0 : ρ (J.quotientMap K (algebraMap B D) hJK
-        (Ideal.Quotient.mk J x - algebraMap A (B ⧸ J) ζ ^ ex pB)) = 0 :=
-      (p.asIdeal.algebraMap_residueField_eq_zero).mpr hmem
-    simpa [ρ, η, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using h0
+    have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr (hex pB)
+    simpa [ρ, η, pB, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using h0
   have hy : ρ (algebraMap C (D ⧸ K) y) = η ^ ey pC := by
-    have hmem : Ideal.Quotient.mk L y - algebraMap A (C ⧸ L) ζ ^ ey pC ∈ pC.asIdeal := hey pC
-    have h0 : ρ (L.quotientMap K (algebraMap C D) hLK
-        (Ideal.Quotient.mk L y - algebraMap A (C ⧸ L) ζ ^ ey pC)) = 0 :=
-      (p.asIdeal.algebraMap_residueField_eq_zero).mpr hmem
-    simpa [ρ, η, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using h0
-  have hv : ρ z = η ^ (v p).val := by
-    rw [map_sum, Finset.sum_eq_single (v p)]
-    · have hidem : e (v p) * (1 - e (v p)) = 0 :=
-        (PrimeSpectrum.isIdempotentElem_fiberIdempotent v.isLocallyConstant (v p)).mul_one_sub_self
-      have hnotmem : e (v p) ∉ p.asIdeal := by
-        rw [PrimeSpectrum.fiberIdempotent_mem_iff]
-        exact not_not.mpr rfl
-      have h1 : 1 - e (v p) ∈ p.asIdeal :=
-        (p.isPrime.mem_or_mem (hidem ▸ p.asIdeal.zero_mem)).resolve_left hnotmem
-      have he1 : ρ (e (v p)) = 1 := by
-        have h0 : ρ (1 - e (v p)) = 0 := (p.asIdeal.algebraMap_residueField_eq_zero).mpr h1
-        rw [map_sub, map_one, sub_eq_zero] at h0
-        exact h0.symm
-      rw [map_mul, map_pow, he1, mul_one]
-    · intro c _ hc
-      have hmem : e c ∈ p.asIdeal :=
-        (PrimeSpectrum.fiberIdempotent_mem_iff v.isLocallyConstant).mpr (Ne.symm hc)
-      rw [map_mul, (p.asIdeal.algebraMap_residueField_eq_zero).mpr hmem, mul_zero]
-    · intro hp
-      exact (hp (Finset.mem_univ _)).elim
+    have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr (hey pC)
+    simpa [ρ, η, pC, sub_eq_zero, ← IsScalarTower.algebraMap_apply] using h0
   have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
     have hW_eq : ρ (Ideal.Quotient.mk K
-        (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by
-      rw [← h_lift]
-    rw [hv] at hW_eq
+        (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
+    rw [algebraMap_residueField_sum_mul_fiberIdempotent] at hW_eq
     simpa [ρ, η, pow_add, hx, hy, mul_assoc, ← IsScalarTower.algebraMap_apply] using hW_eq
+  have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
+    have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
+    rwa [← hη.eq_orderOf] at h1
   have h_sum : (i : ZMod ℓ) + ex pB + ey pC = v p := by
-    have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
-      have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
-      rwa [← hη.eq_orderOf] at h1
-    have hcast : ((i + ex pB + ey pC : ℕ) : ZMod ℓ) = ((v p).val : ZMod ℓ) :=
-      (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
-    simpa [Nat.cast_add, ZMod.natCast_zmod_val] using hcast
+    simpa [Nat.cast_add, ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
   simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
     LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
 
-/-- Kummer surjectivity for two charts of a line modulo `I`: every locally constant
-`ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
-`Spec (C / L)`. -/
+/-- Kummer surjectivity for two charts of a line modulo `I`: assuming `A` and `D` are domains,
+`A`, `B`, and `C` are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `t * s = 1`
+in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
+`i ∈ I`, and either `A` is local or the line-chart condition `h_cases` holds over `I`, every
+locally constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from
+`Spec (B / J)` and `Spec (C / L)`. -/
 theorem exists_eq_locallyConstant_sub_of_lineChart
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
@@ -849,8 +822,7 @@ theorem exists_eq_locallyConstant_sub_of_lineChart
       exact Subsingleton.elim _ _
   have hw_eq : Ideal.Quotient.mk (I.map (algebraMap A D)) (w ^ ℓ) =
       Ideal.Quotient.mk (I.map (algebraMap A D)) 1 := by
-    rw [map_pow, map_one]
-    exact hw
+    rw [map_pow, map_one]; exact hw
   obtain ⟨ϖ, hϖ : ϖ ∈ I, G, hG : w ^ ℓ - 1 = algebraMap A D ϖ * G⟩ :=
     hI _ _ (Ideal.Quotient.eq.mp hw_eq)
   obtain ⟨a, ha, ha_sub, h_away, h_case⟩ | h_local := h_cases
