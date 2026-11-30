@@ -23,7 +23,9 @@ arbitrary integrands: neither measurability nor integrability is required. The i
 uses the totalized Bochner integral, and for invertible `L`
 `ContinuousLinearEquiv.integrableOn_image_affine_iff` shows that integrability on the image
 is equivalent to integrability in the parameters. In particular, both integrals vanish
-when the integrands are not integrable.
+when the integrands are not integrable. Over the whole space and without translation,
+precomposition with a linear automorphism preserves integrability
+(`MeasureTheory.Integrable.comp_linearEquiv`).
 
 Read on preimages: for an additive Haar measure on a finite-dimensional real normed space with
 its Borel σ-algebra, `T x = p + L x` with `L` any linear map, any set `s` and any integrand `f`,
@@ -75,6 +77,16 @@ theorem integrableOn_image_affine_iff (L : V ≃L[ℝ] V) (p : V) (f : V → E) 
   rw [hmap, IntegrableOn, Measure.restrict_smul,
     integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top, e.preimage_image] at h
   simpa only [he, IntegrableOn, Function.comp_def] using h
+
+/-- Precomposition with a linear automorphism preserves integrability for an additive Haar
+measure. -/
+theorem _root_.MeasureTheory.Integrable.comp_linearEquiv {μ : Measure V} [μ.IsAddHaarMeasure]
+    {f : V → E} (hf : Integrable f μ) (A : V ≃ₗ[ℝ] V) : Integrable (f ∘ A) μ := by
+  refine Integrable.comp_measurable ?_
+    (LinearMap.continuous_of_finiteDimensional (A : V →ₗ[ℝ] V)).measurable
+  rw [← LinearEquiv.coe_coe,
+    Measure.map_linearMap_addHaar_eq_smul_addHaar μ (LinearEquiv.isUnit_det' A).ne_zero]
+  exact hf.smul_measure ENNReal.ofReal_ne_top
 
 end ContinuousLinearEquiv
 
