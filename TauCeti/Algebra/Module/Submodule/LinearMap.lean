@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.LinearMap
+public import Mathlib.Algebra.Module.Submodule.Map
 
 /-!
 # Linear maps and inclusions for submodules
 
 The inclusion maps `Submodule.inclusion` between nested submodules compose along the composite
-inequality (`Submodule.inclusion_comp_inclusion`), as `Set.inclusion_comp_inclusion` does for sets.
+inequality (`Submodule.inclusion_comp_inclusion`), as `Set.inclusion_comp_inclusion` does for sets,
+and successive images under powers of an endomorphism combine (`Submodule.map_pow_map_pow`).
 
 When every `A`-linear map `S →ₗ[A] M` lands inside an `A`-submodule `p`, postcomposition with
 `p.subtype` identifies `S →ₗ[A] p` with `S →ₗ[A] M` as `k`-modules
@@ -31,6 +33,12 @@ variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 theorem inclusion_comp_inclusion {p q r : Submodule R M} (h : p ≤ q) (h' : q ≤ r) :
     inclusion h' ∘ₗ inclusion h = inclusion (h.trans h') :=
   LinearMap.ext fun _ ↦ Subtype.ext rfl
+
+/-- Mapping a submodule successively by powers `f ^ b` and `f ^ a` of an endomorphism is the same
+as mapping by `f ^ (a + b)`. -/
+theorem map_pow_map_pow (p : Submodule R M) (f : Module.End R M) (a b : ℕ) :
+    (p.map (f ^ b)).map (f ^ a) = p.map (f ^ (a + b)) := by
+  rw [← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_add]
 
 end Inclusion
 

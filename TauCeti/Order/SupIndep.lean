@@ -23,8 +23,8 @@ individual members.
   complemented by the supremum of the other members.
 * `iSupIndep.sum_elim`: in a modular lattice, two independent families with disjoint suprema
   combine into an independent family indexed by the sum type.
-* `iSupIndep_of_disjoint_iSup_succ`: in a complete modular lattice, an `ℕ`-indexed family is
-  independent if `f 0` is disjoint from `⨆ k, f (k + 1)` and the tail is independent.
+* `iSupIndep.of_disjoint_iSup_succ`: in a complete modular lattice, an `ℕ`-indexed family is
+  independent if the tail is independent and `f 0` is disjoint from `⨆ k, f (k + 1)`.
 * `CompleteSublattice.iSupIndep_coe_iff`: a family in a complete sublattice is independent exactly
   when it is independent in the ambient lattice.
 -/
@@ -63,18 +63,18 @@ theorem iSupIndep.sum_elim {ι κ L : Type*} [CompleteLattice L] [IsModularLatti
     refine (hg j).disjoint_sup_right_of_disjoint_sup_left (hfg.symm.mono_left ?_)
     exact sup_le (le_iSup g j) (iSup₂_le fun j' _ ↦ le_iSup g j')
 
-/-- In a complete modular lattice, an `ℕ`-indexed family is independent if `f 0` is disjoint from
-the supremum of its tail `k ↦ f (k + 1)` and the tail is independent. -/
-theorem iSupIndep_of_disjoint_iSup_succ {L : Type*} [CompleteLattice L] [IsModularLattice L]
-    {f : ℕ → L} (h0 : Disjoint (f 0) (⨆ k, f (k + 1)))
-    (htail : iSupIndep fun k ↦ f (k + 1)) : iSupIndep f := by
-  let g : ℕ → Unit ⊕ ℕ := fun | 0 => Sum.inl () | k + 1 => Sum.inr k
-  have hg : Function.Injective g := fun a b hab ↦ by cases a <;> cases b <;> simp_all [g]
-  have hcomp : Sum.elim (fun _ : Unit ↦ f 0) (fun k ↦ f (k + 1)) ∘ g = f := by
+/-- In a complete modular lattice, an `ℕ`-indexed family is independent if its tail
+`k ↦ f (k + 1)` is independent and `f 0` is disjoint from the supremum of the tail. -/
+theorem iSupIndep.of_disjoint_iSup_succ {L : Type*} [CompleteLattice L] [IsModularLattice L]
+    {f : ℕ → L} (htail : iSupIndep fun k ↦ f (k + 1)) (h0 : Disjoint (f 0) (⨆ k, f (k + 1))) :
+    iSupIndep f := by
+  have hcomp :
+      Sum.elim (fun k ↦ f (k + 1)) (fun _ : PUnit.{1} ↦ f 0) ∘ Equiv.natEquivNatSumPUnit = f := by
     funext k
     cases k <;> rfl
   rw [← hcomp]
-  exact ((iSupIndep_subsingleton _).sum_elim htail (by simpa using h0)).comp hg
+  exact (htail.sum_elim (iSupIndep_subsingleton _) (by simpa using h0.symm)).comp
+    Equiv.natEquivNatSumPUnit.injective
 
 /-- A family in a complete sublattice is independent exactly when it is independent in the ambient
 complete lattice. -/

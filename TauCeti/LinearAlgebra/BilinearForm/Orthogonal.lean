@@ -37,6 +37,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 
 ## Main results
 
+* `LinearMap.BilinForm.Nondegenerate.restrict_of_sup_eq`: nondegeneracy passes to a summand
+  left- and right-orthogonal to its complement.
 * `LinearMap.BilinForm.iSupIndep_of_restrict_separatingRight`: pairwise orthogonal submodules on
   which the form is right-separating are independent.
 * `LinearMap.BilinForm.eq_bot_of_le_orthogonal` and
@@ -135,6 +137,28 @@ public section
 namespace LinearMap.BilinForm
 
 variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
+
+private theorem separatingLeft_restrict_of_sup_eq {B : LinearMap.BilinForm K V}
+    {P Q S : Submodule K V} (hsup : P ⊔ Q = S) (hsep : (B.restrict S).SeparatingLeft)
+    (hl : ∀ x ∈ P, ∀ y ∈ Q, B x y = 0) : (B.restrict P).SeparatingLeft := by
+  intro ⟨x, hx⟩ hxy
+  have hmem : x ∈ S := hsup ▸ Submodule.mem_sup_left hx
+  have hx0 : x = 0 := congrArg Subtype.val <| hsep ⟨x, hmem⟩ fun ⟨z, hz⟩ ↦ by
+    obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.mp (hsup ▸ hz)
+    have hxp : B x p = 0 := hxy ⟨p, hp⟩
+    change B x (p + q) = 0
+    rw [map_add, hxp, hl x hx q hq, add_zero]
+  exact Subtype.ext hx0
+
+/-- If a bilinear form is nondegenerate on `S = P ⊔ Q` and `P` is left- and right-orthogonal to
+`Q`, then its restriction to `P` is nondegenerate. -/
+theorem Nondegenerate.restrict_of_sup_eq {B : LinearMap.BilinForm K V}
+    {P Q S : Submodule K V} (hnd : (B.restrict S).Nondegenerate) (hsup : P ⊔ Q = S)
+    (hl : ∀ x ∈ P, ∀ y ∈ Q, B x y = 0) (hr : ∀ x ∈ Q, ∀ y ∈ P, B x y = 0) :
+    (B.restrict P).Nondegenerate :=
+  ⟨separatingLeft_restrict_of_sup_eq hsup hnd.1 hl,
+    fun x hx ↦ separatingLeft_restrict_of_sup_eq (B := B.flip) hsup (fun y hy ↦ hnd.2 y hy)
+      (fun a ha b hb ↦ hr b hb a ha) x hx⟩
 
 /-- A submodule on which the restricted form is nondegenerate meets its orthogonal complement only
 in zero. This converse of `LinearMap.BilinForm.nondegenerate_restrict_of_disjoint_orthogonal`

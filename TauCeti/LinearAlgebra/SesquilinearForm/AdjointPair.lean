@@ -133,7 +133,8 @@ theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R]
 namespace IsAdjointPair
 
 /-- Powers of an adjoint pair are adjoint. -/
-theorem pow {g : Module.End R M} (h : IsAdjointPair B B f g) (n : ℕ) :
+theorem pow {σ : R →+* R} {B : M →ₗ[R] M →ₛₗ[σ] M₂} {g : Module.End R M}
+    (h : IsAdjointPair B B f g) (n : ℕ) :
     IsAdjointPair B B ⇑(f ^ n) ⇑(g ^ n) := by
   induction n with
   | zero => simpa using isAdjointPair_one

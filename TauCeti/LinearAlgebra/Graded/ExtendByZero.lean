@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
@@ -24,6 +25,10 @@ module enters the signed-degree API.
 
 ## Main results
 
+* `TauCeti.Graded.extendByZero_sub_natCast`: `extendByZero 𝒜 ((n : ℤ) - r) = 𝒜 (n - r)` for
+  `r ≤ n`.
+* `TauCeti.Graded.mem_extendByZero_iff`: membership characterization for `extendByZero` on
+  submodules.
 * `TauCeti.Graded.isInternal_extendByZero_iff`: the extension of a family of submodules is an
   internal direct sum exactly when the family is.
 * `TauCeti.Graded.iSup_extendByZero`: the supremum of the extension equals the supremum of the
@@ -32,6 +37,9 @@ module enters the signed-degree API.
   family, it adds signed degrees in its extension.
 * `TauCeti.Graded.extendByZero_eq_bot_of_lt_zero_or_gt_iff`: vanishing above `m` transports to
   vanishing outside `[0, m]`.
+* `TauCeti.Graded.forall_mem_extendByZero_eq_zero_of_add_ne_iff`,
+  `TauCeti.Graded.forall_mem_extendByZero_negOnePow_symm_iff`: graded vanishing and graded
+  symmetry of a bilinear map transport equivalently through `extendByZero`.
 * `LinearMap.isHomogeneous_extendByZero_iff`: extending `ℕ`-indexed families by zero preserves
   homogeneity of a linear map in any nonnegative degree.
 -/
@@ -43,6 +51,8 @@ open scoped DirectSum
 namespace TauCeti
 
 namespace Graded
+
+section Bot
 
 variable {α : Type*} [Bot α]
 
@@ -60,36 +70,54 @@ theorem extendByZero_natCast (𝒜 : ℕ → α) (n : ℕ) : extendByZero 𝒜 n
 theorem extendByZero_of_neg (𝒜 : ℕ → α) {d : ℤ} (hd : d < 0) : extendByZero 𝒜 d = ⊥ := by
   simp [extendByZero, not_le_of_gt hd]
 
+/-- For `r ≤ n`, `extendByZero 𝒜 ((n : ℤ) - r)` agrees with `𝒜 (n - r)`. -/
+theorem extendByZero_sub_natCast (𝒜 : ℕ → α) {n r : ℕ} (hr : r ≤ n) :
+    extendByZero 𝒜 ((n : ℤ) - r) = 𝒜 (n - r) := by
+  have h : (n : ℤ) - r = ((n - r : ℕ) : ℤ) := by omega
+  rw [h, extendByZero_natCast]
+
 /-- The extension by zero of an `ℕ`-graded family is supported in `[0, m]` if and only if the
 original family vanishes above `m`. -/
+@[simp]
 theorem extendByZero_eq_bot_of_lt_zero_or_gt_iff (𝒜 : ℕ → α) (m : ℕ) :
     (∀ j : ℤ, (j < 0 ∨ (m : ℤ) < j) → extendByZero 𝒜 j = ⊥) ↔
       ∀ j : ℕ, m < j → 𝒜 j = ⊥ := by
   refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-  · have := h (j : ℤ) (Or.inr (by exact_mod_cast hj))
-    simpa [extendByZero_natCast] using this
+  · simpa [extendByZero_natCast] using h (j : ℤ) (Or.inr (by exact_mod_cast hj))
   · rcases lt_or_ge j 0 with hj₀ | hj₀
     · exact extendByZero_of_neg 𝒜 hj₀
     · lift j to ℕ using hj₀
-      have hgt : m < j := by
-        rcases hj with hneg | hgt
-        · exact absurd (Nat.cast_nonneg j) (not_le_of_gt hneg)
-        · exact_mod_cast hgt
       rw [extendByZero_natCast]
-      exact h j hgt
+      exact h j (by omega)
+
+end Bot
 
 /-- The supremum of the extension by zero equals the supremum of the original family. -/
 @[simp]
 theorem iSup_extendByZero {β : Type*} [CompleteLattice β] (𝒜 : ℕ → β) :
     (⨆ d : ℤ, extendByZero 𝒜 d) = ⨆ n : ℕ, 𝒜 n := by
-  refine le_antisymm (iSup_le fun d ↦ ?_) (iSup_le fun n ↦ ?_)
-  · rcases lt_or_ge d 0 with hd | hd
-    · simp [extendByZero_of_neg 𝒜 hd]
+  have h : extendByZero 𝒜 = Function.extend Int.ofNat 𝒜 ⊥ := by
+    funext d
+    rcases lt_or_ge d 0 with hd | hd
+    · have hnot : ¬ ∃ n : ℕ, Int.ofNat n = d := by
+        rintro ⟨n, hn⟩
+        rw [Int.ofNat_eq_natCast] at hn
+        omega
+      rw [extendByZero_of_neg 𝒜 hd, Function.extend_apply' _ _ _ hnot, Pi.bot_apply]
     · lift d to ℕ using hd
-      rw [extendByZero_natCast]
-      exact le_iSup 𝒜 d
-  · rw [← extendByZero_natCast 𝒜 n]
-    exact le_iSup (extendByZero 𝒜) (n : ℤ)
+      rw [extendByZero_natCast, ← Int.ofNat_eq_natCast, Int.ofNat_injective.extend_apply]
+  rw [h, iSup_extend_bot Int.ofNat_injective 𝒜]
+
+/-- An element belongs to `extendByZero 𝒜 d` if and only if either `0 ≤ d` and it belongs to
+`𝒜 d.toNat`, or `x = 0`. -/
+theorem mem_extendByZero_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (𝒜 : ℕ → Submodule R M) {d : ℤ} {x : M} :
+    x ∈ extendByZero 𝒜 d ↔ (0 ≤ d ∧ x ∈ 𝒜 d.toNat) ∨ x = 0 := by
+  rcases lt_or_ge d 0 with hd | hd
+  · simp [extendByZero_of_neg 𝒜 hd, not_le_of_gt hd]
+  · lift d to ℕ using hd
+    simp only [extendByZero_natCast, Nat.cast_nonneg, Int.toNat_natCast, true_and]
+    exact iff_self_or.mpr fun h ↦ h ▸ zero_mem _
 
 /-- **The extension by zero of a family is an internal direct sum exactly when the family is**:
 its pieces in nonnegative degrees are those of `𝒜`, and those in negative degrees vanish. -/
@@ -145,17 +173,14 @@ theorem mul_mem_extendByZero {R A : Type*} [Semiring R] [NonUnitalNonAssocSemiri
     (h𝒜 : ∀ {m n : ℕ} {x y : A}, x ∈ 𝒜 m → y ∈ 𝒜 n → x * y ∈ 𝒜 (m + n)) {m n : ℤ} {x y : A}
     (hx : x ∈ extendByZero 𝒜 m) (hy : y ∈ extendByZero 𝒜 n) :
     x * y ∈ extendByZero 𝒜 (m + n) := by
-  rcases lt_or_ge m 0 with hm | hm
-  · rw [extendByZero_of_neg 𝒜 hm, Submodule.mem_bot] at hx
-    simp [hx]
-  rcases lt_or_ge n 0 with hn | hn
-  · rw [extendByZero_of_neg 𝒜 hn, Submodule.mem_bot] at hy
-    simp [hy]
-  lift m to ℕ using hm
-  lift n to ℕ using hn
-  rw [extendByZero_natCast] at hx hy
-  rw [← Nat.cast_add, extendByZero_natCast]
-  exact h𝒜 hx hy
+  rcases mem_extendByZero_iff 𝒜 |>.mp hx with ⟨hm, hx⟩ | rfl
+  · rcases mem_extendByZero_iff 𝒜 |>.mp hy with ⟨hn, hy⟩ | rfl
+    · refine (mem_extendByZero_iff 𝒜).mpr (Or.inl ⟨by omega, ?_⟩)
+      have htoNat : (m + n).toNat = m.toNat + n.toNat := by omega
+      rw [htoNat]
+      exact h𝒜 hx hy
+    · simp
+  · simp
 
 /-- An `ℕ`-graded algebra is `ℤ`-graded after extending its grading by zero in negative degrees. -/
 @[instance_reducible]
@@ -165,6 +190,40 @@ noncomputable def gradedAlgebraExtendByZero {R A : Type*} [CommSemiring R] [Semi
   { (isInternal_extendByZero_iff.2 (DirectSum.Decomposition.isInternal 𝒜)).chooseDecomposition with
     one_mem := (extendByZero_natCast 𝒜 0).ge SetLike.GradedOne.one_mem
     mul_mem := fun _ _ _ _ ↦ mul_mem_extendByZero fun hx hy ↦ SetLike.GradedMul.mul_mem hx hy }
+
+/-- Graded complementarity-vanishing for a bilinear map transports equivalently through
+`extendByZero`. -/
+@[simp]
+theorem forall_mem_extendByZero_eq_zero_of_add_ne_iff {R V M₂ : Type*} [CommSemiring R]
+    [AddCommMonoid V] [AddCommMonoid M₂] [Module R V] [Module R M₂]
+    (𝒱 : ℕ → Submodule R V) (B : V →ₗ[R] V →ₗ[R] M₂) (m : ℕ) :
+    (∀ a b : ℤ, a + b ≠ (m : ℤ) →
+        ∀ x ∈ extendByZero 𝒱 a, ∀ y ∈ extendByZero 𝒱 b, B x y = 0) ↔
+      ∀ a b : ℕ, a + b ≠ m → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0 := by
+  refine ⟨fun h a b hab x hx y hy ↦ ?_, fun h a b hab x hx y hy ↦ ?_⟩
+  · refine h a b (by exact_mod_cast hab) x ?_ y ?_
+    · rwa [extendByZero_natCast]
+    · rwa [extendByZero_natCast]
+  · rcases (mem_extendByZero_iff 𝒱).mp hx with ⟨ha, hx⟩ | rfl
+    · rcases (mem_extendByZero_iff 𝒱).mp hy with ⟨hb, hy⟩ | rfl
+      · exact h a.toNat b.toNat (by omega) x hx y hy
+      · simp
+    · simp
+
+/-- Graded symmetry with `Int.negOnePow` for a bilinear map transports equivalently through
+`extendByZero`. -/
+theorem forall_mem_extendByZero_negOnePow_symm_iff {R V : Type*} [CommRing R]
+    [AddCommMonoid V] [Module R V] (𝒱 : ℕ → Submodule R V) (B : V →ₗ[R] V →ₗ[R] R) :
+    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V,
+        B y x = ((a.negOnePow : ℤ) : R) * B x y) ↔
+      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (((a : ℤ).negOnePow : ℤ) : R) * B x y := by
+  refine ⟨fun h a x hx y ↦ ?_, fun h a x hx y ↦ ?_⟩
+  · refine h a x ?_ y
+    rwa [extendByZero_natCast]
+  · rcases (mem_extendByZero_iff 𝒱).mp hx with ⟨ha, hx⟩ | rfl
+    · have hcast : (a.toNat : ℤ) = a := by omega
+      simpa only [hcast] using h a.toNat x hx y
+    · simp
 
 end Graded
 
@@ -188,12 +247,11 @@ theorem isHomogeneous_extendByZero_iff {R M N : Type*} [Semiring R] [AddCommMono
       exact hx
     have hm := hf (m : ℤ) x hx'
     rwa [← Nat.cast_add, extendByZero_natCast] at hm
-  · rcases lt_or_ge j 0 with hj | hj
-    · rw [extendByZero_of_neg 𝒜 hj, Submodule.mem_bot] at hx
-      simp [hx]
-    · lift j to ℕ using hj
-      rw [extendByZero_natCast] at hx
-      rw [← Nat.cast_add, extendByZero_natCast]
-      exact hf j x hx
+  · rcases (mem_extendByZero_iff 𝒜).mp hx with ⟨hj, hx⟩ | rfl
+    · refine (mem_extendByZero_iff ℬ).mpr (Or.inl ⟨by omega, ?_⟩)
+      have htoNat : (j + d).toNat = j.toNat + d := by omega
+      rw [htoNat]
+      exact hf j.toNat x hx
+    · simp
 
 end LinearMap
