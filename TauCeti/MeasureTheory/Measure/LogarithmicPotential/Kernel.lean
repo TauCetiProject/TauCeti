@@ -16,6 +16,9 @@ The logarithmic kernel is continuous in its real argument when its complex param
 Away from its singularity, it converges to its real-axis value as the imaginary offset tends to
 zero. A logarithmic bound controls this approach for bounded real arguments and imaginary offsets
 of magnitude at most one.
+
+On the imaginary axis at height `t`, the kernel is `log (x² + t²) / 2`. Away from the pole,
+its derivative with respect to the height is `t / (x² + t²)`.
 -/
 
 public section

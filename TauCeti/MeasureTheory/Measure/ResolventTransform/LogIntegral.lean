@@ -14,10 +14,10 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 /-!
 # Logarithmic integrals on the imaginary axis
 
-For a finite real measure, differentiating the regularized logarithmic integral in the
-height gives the imaginary part of the resolvent transform. At height zero, the logarithmic
-integral is recovered when the transform is bounded near zero and the measure has an integrable
-logarithmic moment at infinity.
+For a finite real measure with integrable `log (x² + 1)`, the derivative of the regularized
+logarithmic integral at a nonzero height is the imaginary part of the resolvent transform.
+The regularized integral converges to the logarithmic integral as the height decreases to zero
+when the imaginary part of the transform is bounded above near zero.
 -/
 
 public section
