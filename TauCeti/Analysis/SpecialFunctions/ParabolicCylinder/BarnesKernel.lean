@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -83,18 +84,13 @@ theorem norm_two_cpow_mul_cpow_two_mul {z : ℂ} (hz : z ≠ 0) (x y : ℝ) :
 theorem norm_two_cpow_mul_cpow_two_mul_le (z : ℂ) (x y : ℝ) :
     ‖(2 : ℂ) ^ ((x : ℂ) + y * I) * z ^ (2 * ((x : ℂ) + y * I))‖ ≤
       2 ^ x * ‖z‖ ^ (2 * x) * Real.exp (2 * |arg z| * |y|) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · by_cases h : (2 : ℂ) * ((x : ℂ) + y * I) = 0
-    · have hx : x = 0 := by simpa using congrArg re h
-      have hy : y = 0 := by simpa using congrArg im h
-      simp [hx, hy]
-    · rw [zero_cpow h, mul_zero, norm_zero]
-      positivity
-  · rw [norm_two_cpow_mul_cpow_two_mul hz]
-    have h := neg_le_abs (y * arg z)
-    rw [abs_mul] at h
-    gcongr
-    linarith
+  have h := norm_cpow_le_rpow_mul_exp_abs_arg_mul_abs_im z (2 * ((x : ℂ) + y * I))
+  have h2 := norm_cpow_eq_rpow_re_of_pos two_pos ((x : ℂ) + y * I)
+  simp only [mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat,
+    im_ofNat, mul_zero, mul_one, sub_zero, zero_mul, add_zero, zero_add, ofReal_ofNat] at h h2
+  rw [norm_mul, h2, mul_assoc]
+  gcongr
+  rwa [abs_mul, abs_two, ← mul_assoc, mul_comm |arg z|] at h
 
 /-- **The Barnes kernel bound from bounds on its two Gamma factors.** If at `t = x + iy`,
 `‖Γ(t)‖ ≤ C₁ (1 + |y|)^K₁ exp (-π|y|/2)` and `‖Γ(A - 2t)‖ ≤ C₂ (1 + |y|)^K₂ exp (-π|y|)`, then
@@ -128,7 +124,7 @@ namespace TauCeti
 /-- **The Barnes kernel of `U` on a vertical line.** On a line `Re t = c` avoiding the poles
 of `Γ(t)` and the poles `t = (A + n) / 2` of `Γ(A - 2t)`,
 `‖Γ(t) Γ(A - 2t) 2^t z^(2t)‖ ≤ C (1 + |y|)^K exp (-(3π/2 - 2|arg z|) |y|)` at `t = c + iy`. -/
-theorem exists_norm_barnes_kernel_le (A z : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+theorem exists_norm_barnes_kernel_le {A z : ℂ} {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
     (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ y : ℝ,
       ‖Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) *
@@ -169,13 +165,13 @@ theorem exists_norm_barnes_kernel_le (A z : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c 
 /-- **The Barnes kernel of `V` on a vertical line.** The factor `cos (π t)` lowers the decay
 rate of `TauCeti.exists_norm_barnes_kernel_le` by `π`: at `t = c + iy`,
 `‖Γ(t) Γ(A - 2t) 2^t z^(2t) cos (π t)‖ ≤ C (1 + |y|)^K exp (-(π/2 - 2|arg z|) |y|)`. -/
-theorem exists_norm_barnes_kernel_mul_cos_le (A z : ℂ) {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
+theorem exists_norm_barnes_kernel_mul_cos_le {A z : ℂ} {c : ℝ} (hc : ∀ n : ℕ, c ≠ -n)
     (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ y : ℝ,
       ‖Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) * 2 ^ ((c : ℂ) + y * I) *
           z ^ (2 * ((c : ℂ) + y * I)) * cos (π * ((c : ℂ) + y * I))‖ ≤
         C * (1 + |y|) ^ K * Real.exp (-(π / 2 - 2 * |arg z|) * |y|) := by
-  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le A z hc havoid
+  obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le hc havoid
   refine ⟨C, hC, K, fun y ↦ ?_⟩
   have hcos : ‖cos (π * ((c : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
     simpa [abs_mul, abs_of_pos Real.pi_pos] using norm_cos_le_exp_abs_im (π * ((c : ℂ) + y * I))
@@ -304,7 +300,7 @@ theorem integrable_barnes_kernel {A z : ℂ} (hz : |arg z| < 3 * π / 4) {c : �
     (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     Integrable fun y : ℝ ↦ Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) *
       2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)) := by
-  obtain ⟨C, -, K, h⟩ := TauCeti.exists_norm_barnes_kernel_le A z hc havoid
+  obtain ⟨C, -, K, h⟩ := TauCeti.exists_norm_barnes_kernel_le hc havoid
   refine ((integrable_one_add_abs_rpow_mul_exp_neg_mul_abs K
     (a := 3 * π / 2 - 2 * |arg z|) (by linarith)).const_mul C).mono'
     (continuous_barnes_kernel A z hc havoid).aestronglyMeasurable
@@ -319,7 +315,7 @@ theorem integrable_barnes_kernel_mul_cos {A z : ℂ} (hz : |arg z| < π / 4) {c 
     (havoid : ∀ n : ℕ, 2 * c ≠ A.re + n) :
     Integrable fun y : ℝ ↦ Gamma ((c : ℂ) + y * I) * Gamma (A - 2 * ((c : ℂ) + y * I)) *
       2 ^ ((c : ℂ) + y * I) * z ^ (2 * ((c : ℂ) + y * I)) * cos (π * ((c : ℂ) + y * I)) := by
-  obtain ⟨C, -, K, h⟩ := TauCeti.exists_norm_barnes_kernel_mul_cos_le A z hc havoid
+  obtain ⟨C, -, K, h⟩ := TauCeti.exists_norm_barnes_kernel_mul_cos_le hc havoid
   refine ((integrable_one_add_abs_rpow_mul_exp_neg_mul_abs K
     (a := π / 2 - 2 * |arg z|) (by linarith)).const_mul C).mono'
     ((continuous_barnes_kernel A z hc havoid).mul (by fun_prop)).aestronglyMeasurable
