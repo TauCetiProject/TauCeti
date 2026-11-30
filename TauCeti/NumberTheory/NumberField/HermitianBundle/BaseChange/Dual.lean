@@ -32,7 +32,8 @@ vectors of the base-changed metric are the Riesz vectors of `h_σ`
 * `TauCeti.HermitianMetric.isometryEquivBaseChangeDual`: the isometry
   `(E^∨)_{𝓞 L} ≅ (E_{𝓞 L})^∨` of hermitian metrics, with its value
   `isometryEquivBaseChangeDual_tmul_tmul`.
-* `TauCeti.HermitianBundle.isometryEquivBaseChangeDual`: the same for hermitian vector bundles.
+* `TauCeti.HermitianBundle.isometryEquivBaseChangeDual`: the same for hermitian vector bundles,
+  with its value `TauCeti.HermitianBundle.isometryEquivBaseChangeDual_tmul_tmul`.
 
 ## References
 
@@ -75,15 +76,8 @@ theorem dualPairing_baseChangeEvaluation (τ : L →+* ℂ)
         induction u using TensorProduct.inductionOn with
         | add u₁ u₂ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂]
         | tmul b x =>
-          have hτ : τ ((a * b * algebraMap (𝓞 K) (𝓞 L) (f x) : 𝓞 L) : L) =
-              τ a * τ b * (τ.comp (algebraMap K L)) (f x) := by
-            simp only [map_mul, RingHom.comp_apply]
-            rfl
-          rw [LinearMap.lTensor_tmul, dualPairing_tmul_tmul,
-            TauCeti.Module.Dual.baseChangeEvaluation_tmul, baseChangeFiberEquiv_tmul_tmul,
-            baseChangeFiberEquiv_tmul_tmul, map_smul, LinearMap.map_smul, LinearMap.smul_apply,
-            dualPairing_tmul_tmul, hτ]
-          simp only [map_one, one_mul, smul_eq_mul]
+          simp [TauCeti.Module.Dual.baseChangeEvaluation_tmul, RingOfIntegers.coe_eq_algebraMap,
+            ← IsScalarTower.algebraMap_apply]
           ring
 
 variable [Module.Finite (𝓞 K) E] (h : HermitianMetric K E)
@@ -146,6 +140,22 @@ def isometryEquivBaseChangeDual (E : HermitianBundle.{u, v} K) :
     HermitianMetric.IsometryEquiv (E.dual.baseChange (L := L)).metric
       (E.baseChange (L := L)).dual.metric :=
   E.metric.isometryEquivBaseChangeDual
+
+@[simp]
+theorem toLinearEquiv_isometryEquivBaseChangeDual (E : HermitianBundle.{u, v} K) :
+    (E.isometryEquivBaseChangeDual (L := L)).toLinearEquiv =
+      TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := 𝓞 K) (M := E) (A := 𝓞 L) :=
+  (rfl)
+
+/-- The isometry sends `a ⊗ f` to the functional `b ⊗ x ↦ a b f(x)`. The image, an element of the
+carrier of `(E_{𝓞 L})^∨`, is applied as an element of `Module.Dual`. -/
+@[simp]
+theorem isometryEquivBaseChangeDual_tmul_tmul (E : HermitianBundle.{u, v} K) (a b : 𝓞 L)
+    (f : Module.Dual (𝓞 K) E) (x : E) :
+    DFunLike.coe (F := Module.Dual (𝓞 L) (𝓞 L ⊗[𝓞 K] E)) (E.isometryEquivBaseChangeDual (a ⊗ₜ f))
+        (b ⊗ₜ x) =
+      a * b * algebraMap (𝓞 K) (𝓞 L) (f x) :=
+  E.metric.isometryEquivBaseChangeDual_tmul_tmul a b f x
 
 end HermitianBundle
 
