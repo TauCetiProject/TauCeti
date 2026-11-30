@@ -230,19 +230,19 @@ theorem isotropy_eq_bot_of_mem_interior_convexHull_range
 /-- **The torus acts freely over the interior of the moment polytope.** Let a compact commutative
 Lie group `G`, such as a torus, act smoothly and effectively on a compact connected symplectic
 manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with
-`dim M = 2 dim G`. If `μ(x)`, read in the continuous dual `𝔤*`, is an interior point of the moment
+`dim M ≤ 2 dim G`. If `μ(x)`, read in the continuous dual `𝔤*`, is an interior point of the moment
 polytope `conv μ(M)`, then the stabilizer of `x` is trivial. -/
 theorem stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x : M}
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
     (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
       interior (convexHull ℝ
         (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) :
     MulAction.stabilizer G x = ⊥ :=
   h.stabilizer_eq_bot_of_isotropy_eq_bot hσ hG hdim
-    (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim.le hx)
+    (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hx)
 
 end TauCeti.SmoothTwoForm.IsMomentMap

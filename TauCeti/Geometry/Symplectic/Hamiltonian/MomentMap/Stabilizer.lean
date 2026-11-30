@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Free
+public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
-import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
@@ -48,7 +48,7 @@ The argument is linear algebra on `T_x M`, where `n = dim G`, `2n = dim M` and `
 * **Real weights.** The exponential of the commutative group `G` is a continuous homomorphism, and
   it maps `𝔤_x` into `G_x`. So `ξ ↦ χⱼ(exp ξ)` is a continuous unitary character of the vector
   space `𝔤_x`, hence `χⱼ(exp ξ) = e^{i ℓⱼ(ξ)}` for a linear functional `ℓⱼ` on `𝔤_x`
-  (`AddChar.exists_eq_exp_mul_I`).
+  (`ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`).
 * **Surjectivity.** The map `ξ ↦ (ℓⱼ(ξ))_{j ∈ s}` from `𝔤_x` to `ℝ^s` is injective: if all `ℓⱼ(ξ)`
   vanish, every `exp (t ξ)` has trivial characters, so it is `1`, and `ξ = 0`. As `|s| ≤ k`, it is
   a linear isomorphism. Given `g ∈ G_x`, choose `ξ ∈ 𝔤_x` with `e^{i ℓⱼ(ξ)} = χⱼ(g)` for `j ∈ s`;
@@ -102,36 +102,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-omit [IsTopologicalGroup G] [CompactSpace G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
-  [TopologicalSpace M] [T2Space M] [CompactSpace M] [PreconnectedSpace M] in
-/-- **Real weights.** Let `S` be a linear subspace of `𝔤` whose exponentials fix `x`, such as the
-isotropy algebra `𝔤_x`. Every continuous character `χ` of the stabilizer of `x` is `e^{i ℓ}` on
-`exp(S)`, for a linear functional `ℓ` on `S`: `exp` is a continuous homomorphism on the commutative
-group `G`, so `ξ ↦ χ (exp ξ)` is a continuous unitary character of `S`. -/
-private theorem exists_linearMap_apply_mulInvariantExp_eq {x : M}
-    (χ : MulAction.stabilizer G x →ₜ* Circle) {S : Submodule ℝ E}
-    (hS : ∀ ξ ∈ S, mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G) ∈ MulAction.stabilizer G x) :
-    ∃ ℓ : S →ₗ[ℝ] ℝ, ∀ ξ : S, χ ⟨_, hS ξ ξ.property⟩ = Circle.exp (ℓ ξ) := by
-  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  -- `ξ ↦ exp ξ` is a continuous homomorphism from `S` to the stabilizer of `x`.
-  let e : S → MulAction.stabilizer G x := fun ξ ↦ ⟨_, hS ξ ξ.property⟩
-  have he (ξ η : S) : e (ξ + η) = e ξ * e η := Subtype.ext <| by
-    have h := congrArg Additive.toMul (map_add (mulInvariantExpAddMonoidHom I G) (ξ : E) η)
-    simp only [mulInvariantExpAddMonoidHom_apply, toMul_ofMul, toMul_add] at h
-    -- The coercions of `S` and of the stabilizer commute with `+` and `*` by definition.
-    exact h
-  have hcont : Continuous e := Continuous.subtype_mk
-    ((contMDiff_mulInvariantExp (I := I) (G := G)).continuous.comp continuous_subtypeVal) _
-  let ψ : AddChar S ℂ :=
-    { toFun := fun ξ ↦ (χ (e ξ) : ℂ)
-      map_zero_eq_one' := by
-        rw [show e 0 = 1 from Subtype.ext (mulInvariantExp_zero (I := I) (G := G)), map_one,
-          Circle.coe_one]
-      map_add_eq_mul' := fun ξ η ↦ by rw [he, map_mul, Circle.coe_mul] }
-  obtain ⟨ℓ, hℓ⟩ := AddChar.exists_eq_exp_mul_I ψ
-    (continuous_subtypeVal.comp ((map_continuous χ).comp hcont)) fun ξ ↦ Circle.norm_coe _
-  exact ⟨ℓ.toLinearMap, fun ξ ↦ Circle.ext ((hℓ ξ).trans (Circle.coe_exp _).symm)⟩
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
 include I in
@@ -224,7 +194,7 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
       MulAction.stabilizer G x := by
     have h := mulInvariantExp_smul_mem_stabilizer (I := I) (I' := I') ⟨ξ, hξ⟩ 1
     rwa [one_smul] at h
-  choose ℓ hℓ using fun k ↦ exists_linearMap_apply_mulInvariantExp_eq (χ k) hS
+  choose ℓ hℓ using fun k ↦ (χ k).exists_linearMap_apply_mulInvariantExp_eq hS
   let α : S →ₗ[ℝ] (s → ℝ) := LinearMap.pi fun k ↦ ℓ k
   -- `α` is injective: if all `ℓⱼ(ξ)`, `j ∈ s`, vanish, every `exp (t ξ)` has trivial weights.
   have hinj : Function.Injective α := by
