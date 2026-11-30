@@ -82,7 +82,8 @@ differentiable map `e : M → F`, such as the Whitney embedding.
 * Bubbling data in the chart at `∞` carry back to the exterior `‖z‖ > r` of the plane chart along
   the inversion, which exchanges it with the punctured disc `0 < ‖y‖ < r⁻¹`: concentration of
   area at finitely many points, local bounds on the area densities, and local uniform convergence
-  (`TauCeti.SmoothTwoForm.bubbling_compl_closedBall_of_comp_realChart_inv`).
+  (`concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv`,
+  in the namespace `TauCeti.SmoothTwoForm`).
 
 For maps into a closed manifold `M` the `C³` regularity of `wₖ` at `0` remains a hypothesis: the
 removal of the singularity at `∞` is not proved here for manifold targets.
@@ -99,8 +100,8 @@ public section
 open Complex Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
 open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart hasFDerivAt_realChart
-  det_fderiv_realChart_nonneg realChart_injective mapsTo_realChart det_fderiv_realChart_inv
-  norm_equivRealProdCLM_symm_realChart_inv)
+  det_fderiv_realChart_nonneg realChart_injective det_fderiv_realChart_inv
+  norm_equivRealProdCLM_symm_realChart_inv contDiffAt_realChart_inv)
 
 namespace TauCeti.SymplecticForm
 
@@ -464,8 +465,8 @@ through `e`, converge locally uniformly on `Ω \ Z` to `f`. Then the `gₖ` conc
 within `U`, at each point of `ι '' Z`, they are eventually bounded near every point of
 `U \ ι '' Z`, and the `uₖ`, read through `e`, converge locally uniformly on `U \ ι '' Z` to
 `f ∘ ι`. -/
-theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M → F} {r δ : ℝ}
-    (hr : 0 < r) {u : ℕ → ℝ × ℝ → M}
+theorem concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv
+    [UniformSpace F] {e : M → F} {r δ : ℝ} (hr : 0 < r) {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k)
       (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ))
     {g : ℕ → ℝ × ℝ → ℝ} (hg0 : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ,
@@ -497,13 +498,13 @@ theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M 
   set Ω : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})
   have hU : IsOpen U := isClosed_closedBall.isOpen_compl.preimage (by fun_prop)
   have hΩ : IsOpen Ω := (isOpen_ball.sdiff isClosed_singleton).preimage (by fun_prop)
-  have hιU : MapsTo ι U Ω := mapsTo_realChart (mapsTo_inv_compl_closedBall_ball_diff_singleton hr)
-  have hιΩ : MapsTo ι Ω U := mapsTo_realChart (mapsTo_inv_ball_diff_singleton_compl_closedBall r)
+  have hc : Semiconj equivRealProdCLM.symm ι (·⁻¹) := equivRealProdCLM_symm_realChart _
+  have hιU : MapsTo ι U Ω := hc.mapsTo_preimage (mapsTo_inv_compl_closedBall_ball_diff_singleton hr)
+  have hιΩ : MapsTo ι Ω U := hc.mapsTo_preimage (mapsTo_inv_ball_diff_singleton_compl_closedBall r)
   have hU0 (z) (hz : z ∈ U) : equivRealProdCLM.symm z ≠ 0 := fun h ↦ hz (by simp [h, hr.le])
   have hmd k x (hx : x ∈ U) := ((hu k).contMDiffAt (hU.mem_nhds hx)).mdifferentiableAt one_ne_zero
   have hιι : ι ∘ ι = id := TauCeti.Complex.realChart_inv_involutive.comp_self
-  have hι {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ≠ 0) : ContDiffAt ℝ 1 ι z :=
-    TauCeti.Complex.contDiffAt_realChart_inv hz
+  have hι {z} (hz : equivRealProdCLM.symm z ≠ 0) : ContDiffAt ℝ 1 ι z := contDiffAt_realChart_inv hz
   have hmaps : MapsTo ι (U \ ι '' ↑Z) (Ω \ ↑Z) := fun z hz ↦
     ⟨hιU hz.1, fun h ↦ hz.2 ⟨ι z, h, congrFun hιι z⟩⟩
   refine ⟨?_, ?_, ?_⟩

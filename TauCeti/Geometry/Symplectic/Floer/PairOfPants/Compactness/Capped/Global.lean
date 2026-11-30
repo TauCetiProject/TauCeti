@@ -47,7 +47,8 @@ The plane is the union of two windows.
   (`TauCeti.SmoothTwoForm.eval₂_mfderiv_comp_stdComplexLine`), so the area of `u ∘ ι` over a
   region is the area of `u` over its image (`TauCeti.integral_image_realChart_inv`), and densities
   bounded near `ι y` stay bounded near `y`, the Jacobian of `ι` being bounded on the exterior
-  (`TauCeti.SmoothTwoForm.bubbling_compl_closedBall_of_comp_realChart_inv`).
+  (`concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv`,
+  in the namespace `TauCeti.SmoothTwoForm`).
 
 The diagonal argument over the two windows
 (`TauCeti.exists_tendstoLocallyUniformlyOn_comp_subseq_off_finset_iUnion_of_setIntegral_le`) runs
@@ -296,15 +297,16 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
       (fun k ↦ (hu k).comp_contMDiffOn fun y hy ↦
         (TauCeti.Complex.contDiffAt_realChart_inv hy.2).contMDiffAt.contMDiffWithinAt)
       fun k y _ _ ↦ rfl
-  obtain ⟨hconc', hbd', hconv'⟩ := bubbling_compl_closedBall_of_comp_realChart_inv hr
-    (u := fun k ↦ u (φ k)) (fun k ↦ ((hu _).of_le (by norm_num)).contMDiffOn)
-    (g := fun k ↦ σ.floerEnergyDensity
-      (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x Complex.I)
-      (u (φ k)))
-    (fun k z _ ↦ floerEnergyDensity_nonneg h₀.isNondegenerate
-      (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl _ z))
-    (fun k ↦ (hint _).integrableOn) (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
+  obtain ⟨hconc', hbd', hconv'⟩ :=
+    concentration_and_tendstoLocallyUniformlyOn_compl_closedBall_of_comp_realChart_inv hr
+      (u := fun k ↦ u (φ k)) (fun k ↦ ((hu _).of_le (by norm_num)).contMDiffOn)
+      (g := fun k ↦ σ.floerEnergyDensity
+        (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x Complex.I)
+        (u (φ k)))
+      (fun k z _ ↦ floerEnergyDensity_nonneg h₀.isNondegenerate
+        (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl _ z))
+      (fun k ↦ (hint _).integrableOn) (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
   exact ⟨φ, hφ, _, hconc', hbd', _, hconv'⟩
 
 /-- **Solutions of the capped comparison family in a closed manifold converge off finitely many
