@@ -58,15 +58,18 @@ attribute [local instance] TopRep.distribMulAction
 
 /-- The coefficient dictionary from the module of the units formation, over `Gal(Kˢ/K)`, to
 `unitsRep K`, over `G_K`: both are `TauCeti.UnitsCoeff K`. -/
-private def unitsFormationToUnitsRep : (unitsFormation K).module.V ≃ₗ[ℤ] (unitsRep K).V :=
-  ((unitsCoeffEquivUnitsFormation K).symm.trans (unitsCoeffEquivUnitsRep K)).toIntLinearEquiv
+private def unitsFormationToUnitsRep :
+    (unitsFormation K).module.V ≃ₗ[ℤ] (galRepOfModule ℤ K (UnitsCoeff K)).V :=
+  ((unitsCoeffEquivUnitsFormation K).symm.trans
+    (galRepOfModuleEquiv ℤ K (UnitsCoeff K))).toIntLinearEquiv
 
 /-- The dictionary sends the image of `y : UnitsCoeff K` in the units formation to its image in
 `unitsRep K`. -/
 private theorem unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation (y : UnitsCoeff K) :
     unitsFormationToUnitsRep K (unitsCoeffEquivUnitsFormation K y) =
-      unitsCoeffEquivUnitsRep K y := by
-  simp [unitsFormationToUnitsRep]
+      galRepOfModuleEquiv ℤ K (UnitsCoeff K) y := by
+  rw [unitsFormationToUnitsRep, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    AddEquiv.symm_apply_apply]
 
 /-- The dictionary is equivariant along the restriction isomorphism `G_K ≃ Gal(Kˢ/K)`. -/
 private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
@@ -76,7 +79,7 @@ private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
   obtain ⟨y, rfl⟩ := (unitsCoeffEquivUnitsFormation K).surjective x
   rw [TopRep.distribMulAction_smul, TopRep.distribMulAction_smul, ← Formation.toRep_ρ_apply,
     ← unitsCoeffEquivUnitsFormation_smul, unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation,
-    unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, unitsCoeffEquivUnitsRep_smul]
+    unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, galRepOfModuleEquiv_smul]
 
 /-- **Vanishing transfers from the units formation to `unitsRep K`**, along the restriction
 isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. -/
@@ -92,7 +95,9 @@ private theorem subsingleton_continuousCohomology_unitsRep (n : ℕ)
     ContinuousCohomology.subsingleton_continuousCohomology_ofDiscreteModule_of_continuousMulEquiv
       (absoluteGaloisGroupRestrictEquiv K) (unitsFormationToUnitsRep K)
       (unitsFormationToUnitsRep_smul K) n
-  exact (ofDiscreteModuleRestrictScalarsIntEquiv (unitsRep K) n).symm.injective.subsingleton
+  rw [unitsRep]
+  exact (ofDiscreteModuleRestrictScalarsIntEquiv
+    (galRepOfModule ℤ K (UnitsCoeff K)) n).symm.injective.subsingleton
 
 /-- **`H³(G_K, (Kˢ)ˣ) = 0`** for a nonarchimedean local field `K`: the units formation of `K` is a
 class formation, whose continuous third cohomology vanishes by Tate's theorem on every finite layer,
