@@ -90,8 +90,8 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 * `Valuation.map_gaussSum_le_one`, `Valuation.map_gaussSum_eq_one`: a Gauss sum has valuation at
   most `1` for every valuation of the coefficients, and valuation `1`, that is, it is a unit, when
   the valuation is trivial on the characteristic `p` of the finite field and `ψ` is primitive.
-* `Valuation.map_gaussSum_mul_div_sub_one_lt_one`: if `η` is congruent to `1` at such a
-  valuation, then so is `g(χ η, ψ) / g(χ, ψ)`.
+* `Valuation.map_gaussSum_mul_div_sub_one_lt_one`: for `ψ` primitive, if `η` is congruent to
+  `1` at such a valuation, then so is `g(χ η, ψ) / g(χ, ψ)`.
 
 ## References
 
@@ -411,8 +411,8 @@ variable {F : Type*} [Field F] [Fintype F]
 
 /-- **Gauss sums are units away from the characteristic.** For a primitive additive character
 `ψ` of a finite field `F` and a valuation `v` with `v p = 1`, `p` the characteristic of `F`, every
-Gauss sum `g(χ, ψ)` has valuation `1`: both factors of `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = #F` have
-valuation at most `1`. -/
+Gauss sum `g(χ, ψ)` has valuation `1`. For `χ ≠ 1`, both factors of
+`g(χ, ψ) g(χ⁻¹, ψ⁻¹) = #F` have valuation at most `1`; for `χ = 1`, `g(1, ψ) = -1`. -/
 theorem map_gaussSum_eq_one [IsDomain R'] (hv : v (ringChar F : R') = 1) (χ : MulChar F R')
     {ψ : AddChar F R'} (hψ : ψ.IsPrimitive) : v (gaussSum χ ψ) = 1 := by
   rcases eq_or_ne χ 1 with rfl | hχ
@@ -430,8 +430,9 @@ section Field
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
   {F : Type*} [Field F] [Fintype F]
 
-/-- Changing `χ` by a character `η` that is congruent to `1` at `v` on the units changes the
-Gauss sum by a factor congruent to `1` at `v`, when `v p = 1` for the characteristic `p`. -/
+/-- For a primitive additive character `ψ`, changing `χ` by a character `η` that is congruent to
+`1` at `v` on the units changes the Gauss sum by a factor congruent to `1` at `v`, when `v p = 1`
+for the characteristic `p`. -/
 theorem map_gaussSum_mul_div_sub_one_lt_one (hv : v (ringChar F : K) = 1) (χ : MulChar F K)
     {η : MulChar F K} (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K}
     (hψ : ψ.IsPrimitive) : v (gaussSum (χ * η) ψ / gaussSum χ ψ - 1) < 1 := by

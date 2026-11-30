@@ -28,11 +28,11 @@ values in a field `K`, and let `c` be a natural number. This file studies the qu
 
 of Gauss sums (`TauCeti.gaussSumPowDiv` and `TauCeti.jacobiTypeQuotient`). Over the prime field
 `𝔽_p`, the numbers `J_c(χ, ψ)` are the elements from which Kolyvagin's Euler system of Gauss sums
-is built. Over any finite field they do not depend on the primitive additive character, the
-Galois group acts on them through its action on the values of `χ`, they have absolute value `1`
-when the values are complex numbers, they are units away from the characteristic `p`,
-Stickelberger's theorem gives their valuation above `p`, and changing `χ` by a character of prime
-order `ℓ` changes `J_c(χ, ψ)` by a factor congruent to `1` above `ℓ`.
+is built. Over any finite field they do not depend on the primitive additive character and the
+Galois group acts on them through its action on the values of `χ`. When `ψ` is primitive, they
+have absolute value `1` when the values are complex numbers, they are units away from the
+characteristic `p`, and changing `χ` by a character of prime order `ℓ` changes `J_c(χ, ψ)` by a
+factor congruent to `1` above `ℓ`; Stickelberger's theorem gives their valuation above `p`.
 
 Write `⟨x⟩ = x - ⌊x⌋` for the fractional part. Let `p` be a prime, `P` a prime above `p`, and `ω`
 the Teichmüller character of `𝔽_p` for `P`, so that `ω(x)` reduces to `x` modulo `P`. For
@@ -51,9 +51,10 @@ for `ω`.
   homomorphism `σ` of the values sends `J_c(χ, ψ)` to `J_c(σ ∘ χ, σ ∘ ψ)`; over a finite field,
   if `σ` raises the values of `χ` to the `t`-th power, then `σ (J_c(χ, ψ)) = J_c(χ ^ t, ψ)`,
   whatever `σ` does to the values of `ψ`.
-* `TauCeti.norm_jacobiTypeQuotient`: `‖J_c(χ, ψ)‖ = 1` for complex characters of a finite field.
-* `Valuation.map_jacobiTypeQuotient_eq_one`: `J_c(χ, ψ)` is a unit at every place not above the
-  characteristic, as Gauss sums are (`Valuation.map_gaussSum_eq_one`).
+* `TauCeti.norm_jacobiTypeQuotient`: `‖J_c(χ, ψ)‖ = 1` for complex characters of a finite field,
+  `ψ` primitive.
+* `Valuation.map_jacobiTypeQuotient_eq_one`: for `ψ` primitive, `J_c(χ, ψ)` is a unit at every
+  place not above the characteristic, as Gauss sums are (`Valuation.map_gaussSum_eq_one`).
 * `TauCeti.valuation_gaussSumPowDiv_inv_pow`: Stickelberger's valuation of `j_c(ω⁻ᵃ, ψ)` above
   `p`, through base-`p` digit sums.
 * `TauCeti.valuation_jacobiTypeQuotient_inv_pow`: over `𝔽_p`, the valuation of `J_c(ω⁻ᵃ, ψ)`
@@ -64,11 +65,11 @@ for `ω`.
   the order of `J_c(ω⁻ᵃ, ψ)` at the prime `v` for which `ω` is the Teichmüller character is
   `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, also at the places lying over `v` of any extension of the
   coefficients, ramified or not.
-* `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one`: if `η` is congruent to `1` at a
-  place not above the characteristic, then so is `J_c(χ η, ψ) / J_c(χ, ψ)`.
-* `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one`: if `η ^ ℓ = 1` for a
-  prime `ℓ`, then `J_c(χ η, ψ) / J_c(χ, ψ)` is congruent to `1` at every place above `ℓ` that is
-  not above the characteristic.
+* `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one`: for `ψ` primitive, if `η` is
+  congruent to `1` at a place not above the characteristic, then so is `J_c(χ η, ψ) / J_c(χ, ψ)`.
+* `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one`: for `ψ` primitive, if
+  `η ^ ℓ = 1` for a prime `ℓ`, then `J_c(χ η, ψ) / J_c(χ, ψ)` is congruent to `1` at every place
+  above `ℓ` that is not above the characteristic.
 
 ## References
 
@@ -241,8 +242,9 @@ theorem map_jacobiTypeQuotient_eq_one (hv : v (ringChar F : K) = 1) (c : ℕ) (�
   simp only [jacobiTypeQuotient_def, gaussSumPowDiv_def, map_div₀, map_pow,
     v.map_gaussSum_eq_one hv _ hψ, one_pow, div_one]
 
-/-- Changing `χ` by a character `η` that is congruent to `1` at `v` on the units changes
-`J_c(χ, ψ)` by a factor congruent to `1` at `v`, when `v p = 1` for the characteristic `p`. -/
+/-- For a primitive additive character `ψ`, changing `χ` by a character `η` that is congruent to
+`1` at `v` on the units changes `J_c(χ, ψ)` by a factor congruent to `1` at `v`, when `v p = 1`
+for the characteristic `p`. -/
 theorem map_jacobiTypeQuotient_mul_div_sub_one_lt_one (hv : v (ringChar F : K) = 1) (c : ℕ)
     (χ : MulChar F K) {η : MulChar F K} (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K}
     (hψ : ψ.IsPrimitive) :
@@ -279,9 +281,9 @@ theorem map_jacobiTypeQuotient_mul_div_sub_one_lt_one (hv : v (ringChar F : K) =
     (v.map_div_sub_one_lt_one (v.map_pow_sub_one_lt_one h₁ c) h₂)
     (v.map_div_sub_one_lt_one (v.map_pow_sub_one_lt_one h₃ c) h₄)
 
-/-- **The congruence of `J_c` at a prime `ℓ`.** If `η ^ ℓ = 1` for a prime `ℓ` and `v` is a
-valuation with `v ℓ < 1` and `v p = 1`, `p` the characteristic, then `J_c(χ η, ψ) / J_c(χ, ψ)`
-is congruent to `1` at `v`. -/
+/-- **The congruence of `J_c` at a prime `ℓ`.** If `ψ` is primitive, `η ^ ℓ = 1` for a prime `ℓ`
+and `v` is a valuation with `v ℓ < 1` and `v p = 1`, `p` the characteristic, then
+`J_c(χ η, ψ) / J_c(χ, ψ)` is congruent to `1` at `v`. -/
 theorem map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one
     (hv : v (ringChar F : K) = 1) {ℓ : ℕ} (hℓ : ℓ.Prime) (hvℓ : v ℓ < 1) (c : ℕ)
     (χ : MulChar F K) {η : MulChar F K} (hη : η ^ ℓ = 1) {ψ : AddChar F K}
