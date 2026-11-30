@@ -31,8 +31,9 @@ construction of Galois extensions:
   given perfect polarization `Φ`. In particular `Φᵗ = a Φ` with `a * a = 1`, so `Φᵗ = ±Φ` over a
   domain, and whether `Φᵗ = -ψ(c) Φ` holds (the compatibility of `ψ` with `Φ`) does not depend on
   the choice of the perfect polarization `Φ`;
-* the polarization identity extends to the group algebra: with the involution `x ↦ x*` of `A[G]`
-  given by `g* = c g⁻¹ c⁻¹` and the twist `ρ* = ψ⁻¹ ⊗ ρ`, one has `Φ(ρ(x) v, w) = Φ(v, ρ*(x*) w)`.
+* the polarization identity extends to the group algebra: with the anti-automorphism `x ↦ x*` of
+  `A[G]` given by `g* = c g⁻¹ c⁻¹` (an involution when `c * c = 1`) and the twist `ρ* = ψ⁻¹ ⊗ ρ`,
+  one has `Φ(ρ(x) v, w) = Φ(v, ρ*(x*) w)`.
 
 It also introduces the **companion character** `χ' = ν χ⁻ᶜ` of a character `χ` of `G` with
 respect to a character `ν` of `H`, the character paired with `χ` by a `ν`-polarization. When
@@ -86,6 +87,12 @@ public section
 
 open LinearMap (BilinForm)
 
+/-- Conjugation by `c` is an involution of `G` when `c * c = 1`. -/
+private theorem conjNormal_conjNormal_of_mul_self_eq_one {H : Type*} [Group H] {G : Subgroup H}
+    [G.Normal] {c : H} (hc : c * c = 1) (g : G) :
+    MulAut.conjNormal c (MulAut.conjNormal c g) = g := by
+  rw [← MulAut.mul_apply, ← map_mul, hc, map_one, MulAut.one_apply]
+
 namespace TauCeti
 
 section Companion
@@ -122,7 +129,7 @@ variable {c}
 /-- When `c * c = 1`, the companion character evaluated at `c g c⁻¹` is `ν(g) χ(g)⁻¹`. -/
 theorem companionCharacter_apply_conjNormal (hc : c * c = 1) (g : G) :
     companionCharacter c ν χ (MulAut.conjNormal c g) = ν g * (χ g)⁻¹ := by
-  rw [companionCharacter_apply, ← MulAut.mul_apply, ← map_mul, hc, map_one, MulAut.one_apply]
+  rw [companionCharacter_apply, conjNormal_conjNormal_of_mul_self_eq_one hc]
   simp [mul_inv_cancel_comm]
 
 /-- **Taking the companion is an involution** when `c * c = 1`: the companion of `χ' = ν χ⁻ᶜ` is
@@ -161,22 +168,29 @@ structure IsPolarization (ρ : Representation A G V) (c : H) (ψ : H →* Aˣ) (
 
 variable {ρ : Representation A G V} {c : H} {ψ : H →* Aˣ} {Φ : BilinForm A V}
 
+omit [G.Normal] in
+/-- The functional `ψ(g) · g(Φ(-, w))` of `ψ ⊗ ρ^∨` is `v ↦ ψ(g) Φ(ρ(g⁻¹) v, w)`. -/
+private theorem charTwist_dual_flip_apply (g : G) (v w : V) :
+    charTwist (ψ.comp G.subtype) ρ.dual g (Φ.flip w) v = (ψ g : A) * Φ (ρ g⁻¹ v) w := by
+  simp only [charTwist_apply, LinearMap.smul_apply, dual_apply, Module.Dual.transpose_apply,
+    LinearMap.coe_comp, Function.comp_apply, LinearMap.BilinForm.flip_apply, MonoidHom.comp_apply,
+    Subgroup.coe_subtype, smul_eq_mul]
+
 /-- The right map `w ↦ Φ(-, w)` of a bilinear form intertwines `ρᶜ` with `ψ ⊗ ρ^∨` exactly when
-`Φ` satisfies the polarization identity. -/
-private theorem isIntertwiningMap_flip_iff :
+`Φ` satisfies the polarization identity `Φ(ρ(g) v, w) = ψ(g) Φ(v, ρ(c g⁻¹ c⁻¹) w)`. This holds
+for every bilinear form, not only for nondegenerate ones. -/
+theorem isIntertwiningMap_flip_iff :
     IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
         (charTwist (ψ.comp G.subtype) ρ.dual) Φ.flip ↔
       ∀ (g : G) (v w : V), Φ (ρ g v) w = (ψ g : A) * Φ v (ρ (MulAut.conjNormal c g⁻¹) w) := by
   rw [isIntertwiningMap_iff]
   refine ⟨fun h g v w ↦ ?_, fun h g w ↦ LinearMap.ext fun v ↦ ?_⟩
   · have := LinearMap.congr_fun (h g⁻¹ w) v
-    simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-      LinearMap.BilinForm.flip_apply, charTwist_apply, Subgroup.coe_subtype, LinearMap.smul_apply,
-      dual_apply, inv_inv, Module.Dual.transpose_apply, LinearMap.coe_comp, smul_eq_mul] at this
+    simp only [charTwist_dual_flip_apply, inv_inv, MonoidHom.coe_comp, Function.comp_apply,
+      MulEquiv.coe_toMonoidHom, LinearMap.BilinForm.flip_apply] at this
     rw [this, InvMemClass.coe_inv, map_inv, Units.mul_inv_cancel_left]
-  · simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-      LinearMap.BilinForm.flip_apply, charTwist_apply, Subgroup.coe_subtype, LinearMap.smul_apply,
-      dual_apply, Module.Dual.transpose_apply, LinearMap.coe_comp, smul_eq_mul]
+  · simp only [charTwist_dual_flip_apply, MonoidHom.coe_comp, Function.comp_apply,
+      MulEquiv.coe_toMonoidHom, LinearMap.BilinForm.flip_apply]
     rw [h, inv_inv, InvMemClass.coe_inv, map_inv, Units.mul_inv_cancel_left]
 
 /-- **Polarizations as intertwining maps.** A bilinear form is a `ψ`-polarization of `ρ` exactly
@@ -202,7 +216,7 @@ theorem flip (h : IsPolarization ρ c ψ Φ) (hc : c * c = 1) : IsPolarization �
   refine ⟨h.nondegenerate.flip, fun g v w ↦ ?_⟩
   have key := h.apply_left (MulAut.conjNormal c g⁻¹) w v
   have hcc : MulAut.conjNormal c (MulAut.conjNormal c g⁻¹)⁻¹ = g := by
-    rw [← map_inv, inv_inv, ← MulAut.mul_apply, ← map_mul, hc, map_one, MulAut.one_apply]
+    rw [← map_inv, inv_inv, conjNormal_conjNormal_of_mul_self_eq_one hc]
   have hψ : (ψ (MulAut.conjNormal c g⁻¹ : G) : A) = ((ψ g)⁻¹ : Aˣ) := by
     simp
   rw [hcc, hψ] at key
@@ -267,9 +281,8 @@ theorem exists_eq_smul_of_isIntertwiningMap (h : IsPolarization ρ c ψ Φ)
     (h' : IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
       (charTwist (ψ.comp G.subtype) ρ.dual) Φ'.flip) :
     ∃ a : A, Φ' = a • Φ := by
-  have hinj : Function.Injective Φ.flip := fun v w hvw ↦
-    sub_eq_zero.1 <| h.nondegenerate.2 _ fun u ↦ by
-      simpa [sub_eq_zero] using LinearMap.congr_fun hvw u
+  have hinj : Function.Injective Φ.flip :=
+    LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp h.nondegenerate.2)
   -- The endomorphism `f = Φ^♭⁻¹ ∘ Φ'^♭` satisfies `Φ'(v, w) = Φ(v, f w)` and commutes with `ρ`.
   obtain ⟨f, hf⟩ : ∃ f : V →ₗ[A] V, ∀ w, Φ.flip (f w) = Φ'.flip w :=
     let e := LinearEquiv.ofBijective Φ.flip ⟨hinj, hΦ⟩
@@ -357,18 +370,23 @@ theorem isPolarization_prod_companionCharacter (hc : c * c = 1) (ν : H →* Aˣ
     IsPolarization ((ofLinearCharacter χ).prod (ofLinearCharacter (companionCharacter c ν χ))) c ν
       ((LinearMap.mul A A).compl₁₂ (LinearMap.fst A A A) (LinearMap.snd A A A) +
         ε • (LinearMap.mul A A).compl₁₂ (LinearMap.snd A A A) (LinearMap.fst A A A)) := by
+  have hform : ∀ a b a' b' : A,
+      ((LinearMap.mul A A).compl₁₂ (LinearMap.fst A A A) (LinearMap.snd A A A) +
+        ε • (LinearMap.mul A A).compl₁₂ (LinearMap.snd A A A) (LinearMap.fst A A A))
+        (a, b) (a', b') = a * b' + ε * b * a' := by
+    simp [mul_assoc]
   refine ⟨⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩, fun g v w ↦ ?_⟩
-  · have h₁ := hv (0, 1)
+  · obtain ⟨a, b⟩ := v
+    have h₁ := hv (0, 1)
     have h₂ := hv (1, 0)
-    simp only [LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply, LinearMap.mul_apply', LinearMap.smul_apply, smul_eq_mul] at h₁ h₂
+    simp only [hform] at h₁ h₂
     simp only [mul_one, mul_zero, add_zero, zero_add] at h₁ h₂
     exact Prod.ext h₁ ((hε.mul_right_eq_zero).1 h₂)
-  · have h₁ := hw (0, 1)
+  · obtain ⟨a', b'⟩ := w
+    have h₁ := hw (0, 1)
     have h₂ := hw (1, 0)
-    simp only [LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply, LinearMap.mul_apply', LinearMap.smul_apply, smul_eq_mul] at h₁ h₂
-    simp only [one_mul, zero_mul, add_zero, zero_add, mul_zero] at h₁ h₂
+    simp only [hform] at h₁ h₂
+    simp only [one_mul, mul_one, zero_mul, add_zero, zero_add, mul_zero] at h₁ h₂
     exact Prod.ext ((hε.mul_right_eq_zero).1 h₁) h₂
   · have F₁ : (ν g : A) * companionCharacter c ν χ (MulAut.conjNormal c g⁻¹) = χ g := by
       rw [companionCharacter_apply_conjNormal ν χ hc, ← Units.val_mul]
@@ -377,9 +395,7 @@ theorem isPolarization_prod_companionCharacter (hc : c * c = 1) (ν : H →* Aˣ
       rw [map_inv, map_inv, companionCharacter_apply, Units.val_mul]
     obtain ⟨a, b⟩ := v
     obtain ⟨a', b'⟩ := w
-    simp only [prod_apply_apply, ofLinearCharacter_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.compl₁₂_apply, LinearMap.fst_apply, LinearMap.snd_apply,
-      LinearMap.mul_apply_apply, smul_eq_mul]
+    simp only [prod_apply_apply, ofLinearCharacter_apply, hform]
     linear_combination (-(a * b')) * F₁ + (-(ε * b * a')) * F₂
 
 end CommRing
