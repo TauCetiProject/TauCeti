@@ -106,10 +106,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Applying the smooth transition function gives a smooth map into the unit interval.
 This applies to finite regularity and `C^∞`, without asserting analyticity. -/
 theorem ContMDiff.smoothTransition (hf : ContMDiff I 𝓘(ℝ) n f) (hn : n ≤ ∞) :
-    ContMDiff I (𝓡∂ 1) n (fun x => (⟨Real.smoothTransition (f x),
-      Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩ : unitInterval)) := by
+    ContMDiff I (𝓡∂ 1) n fun x ↦ unitInterval.smoothTransition (f x) := by
   apply contMDiff_iff_comp_subtypeVal_Icc.mpr
-  refine ⟨(Real.smoothTransition.continuous.comp hf.continuous).subtype_mk _, ?_⟩
+  refine ⟨unitInterval.continuous_smoothTransition.comp hf.continuous, ?_⟩
   exact ((Real.smoothTransition.contDiff (n := ⊤)).contMDiff.of_le hn).comp hf
 
 /-- A convex combination `(1 - h) f + h g` of `C^n` maps `f` and `g` into a closed interval, with a
@@ -165,17 +164,17 @@ theorem contDiff_coe_collaredSmoothTransitionUnit {n : ℕ∞} :
 /-- The collared smooth transition is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_collaredSmoothTransitionUnit : Continuous collaredSmoothTransitionUnit :=
-  (Real.smoothTransition.continuous.comp (by fun_prop)).subtype_mk _
+  unitInterval.continuous_smoothTransition.comp (by fun_prop)
 
 /-- The collared smooth transition is `0` up to time `1 / 4`. -/
 theorem collaredSmoothTransitionUnit_eq_zero_of_le {t : ℝ} (ht : t ≤ 1 / 4) :
     collaredSmoothTransitionUnit t = 0 :=
-  Subtype.ext (Real.smoothTransition.zero_of_nonpos (by linarith))
+  unitInterval.smoothTransition_of_nonpos (by linarith)
 
 /-- The collared smooth transition is `1` from time `3 / 4` on. -/
 theorem collaredSmoothTransitionUnit_eq_one_of_ge {t : ℝ} (ht : 3 / 4 ≤ t) :
     collaredSmoothTransitionUnit t = 1 :=
-  Subtype.ext (Real.smoothTransition.one_of_one_le (by linarith))
+  unitInterval.smoothTransition_of_one_le (by linarith)
 
 /-- The first half of a stationary-time concatenation, `t ↦ collaredSmoothTransitionUnit (2 * t)`,
 as a `C^n` map of the unit interval: it is `0` up to time `1 / 8` and `1` from time `3 / 8` on. -/
