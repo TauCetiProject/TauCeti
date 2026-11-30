@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 
 /-!
@@ -38,11 +39,13 @@ factors, intertwines `mulVec` with `vecMul`, and commutes with entrywise ring ho
 transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inverse.
 
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
-are `R`-linear combinations of the entries of the middle factor. Over a commutative semiring, the
-sum `∑ p, E p * M * E p` over a finite family of square matrices depends on the family only through
-its entry covariance `∑ p, E p a b * E p c d`. If a rectangular matrix `U` intertwines `f a` and
-`g a` for every entry `a` of a list `L`, then `U` intertwines the ordered list products
-`(L.map f).prod` and `(L.map g).prod`.
+are `R`-linear combinations of the entries of the middle factor; in particular this describes a
+scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order.
+Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
+depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
+rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
+intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
 
 ## Main results
 
@@ -77,6 +80,12 @@ its entry covariance `∑ p, E p a b * E p c d`. If a rectangular matrix `U` int
   entrywise ring homomorphisms.
 * `Matrix.map_algebraMap_mul_mul_map_algebraMap_apply`: the entries of `F * u * G`, for `F` and
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
+* `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
+  change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
+  `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
+  of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
@@ -318,6 +327,34 @@ theorem map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommS
   simp only [Matrix.mul_apply, map_apply, Finset.sum_mul, Algebra.smul_def, map_mul]
   refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun p _ ↦ ?_
   rw [mul_assoc, ← Algebra.commutes (G q j), ← mul_assoc]
+
+/-- The product of a matrix of `R`-multiples of `a` and a matrix of `R`-multiples of `b`, in an
+`R`-algebra `A`, is the matrix of `R`-multiples of `a * b` given by the product of the matrices of
+scalars. -/
+theorem map_smul_mul_map_smul {R A l m n : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Fintype m] (F : Matrix l m R) (G : Matrix m n R) (a b : A) :
+    F.map (· • a) * G.map (· • b) = (F * G).map (· • (a * b)) := by
+  ext i j
+  simp [Matrix.mul_apply, Finset.sum_smul, smul_smul, mul_comm]
+
+/-- The scalar change of basis `Pᵀ * u * Qᵀ` of a matrix `u` over an `R`-algebra, with `P` and `Q`
+over `R`, in coordinates: its `(i, j)` entry is `∑ c, ∑ d, (P c i * Q j d) • u c d`. -/
+theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [Fintype m] [Fintype n] (P : Matrix m l R)
+    (u : Matrix m n A) (Q : Matrix o n R) :
+    Pᵀ.map (algebraMap R A) * u * Qᵀ.map (algebraMap R A) =
+      of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d := by
+  ext i j
+  rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
+  simp only [transpose_apply]
+
+/-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
+multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
+theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [CommSemiring R]
+    [Semiring S] (f : R →+* S) {U V : Matrix n n R} (h : U * V = 1) :
+    Vᵀ.map f * Uᵀ.map f = 1 := by
+  rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
+    Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/

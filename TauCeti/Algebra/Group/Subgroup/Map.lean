@@ -53,6 +53,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   `f(H) ⊓ K`.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
+* `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
+  `AddSubgroup.normalCore_inf_eq_bot_of_disjoint_map_addConj`: if `U` is disjoint from a
+  `w`-conjugate of `B`, then the normal core of `B` meets `U` trivially.
 * `Subgroup.mul_mul_injective_of_disjoint`: the coordinates `u n b` are unique when `U`
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
@@ -82,14 +85,24 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `MonoidHom.map_eq_of_map_le_of_map_le_map_pow` and
   `AddMonoidHom.map_eq_of_map_le_of_map_le_map_nsmul`: homomorphisms inverse up to `n` identify
   subgroup images when the target subgroup has no nontrivial `n`-torsion.
-* `MonoidHom.map_range_eq_range_of_comp_eq`, `AddMonoidHom.map_range_eq_range_of_comp_eq`: a
-  homomorphism intertwining two parametrizations along a surjection carries the first range onto
-  the second.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If transition homomorphisms commute with the projections and carry each subgroup into
+the subgroup at every lower index, the pullbacks along the projections form an antitone family. -/
+theorem antitone_comap_of_map_le {ι G : Type*} [Preorder ι] [Group G] {Gᵢ : ι → Type*}
+    [∀ i, Group (Gᵢ i)] (p : ∀ i, G →* Gᵢ i) (r : ∀ ⦃i j⦄, i ≤ j → Gᵢ j →* Gᵢ i)
+    (H : ∀ i, Subgroup (Gᵢ i))
+    (hcomp : ∀ ⦃i j⦄ (hij : i ≤ j), (r hij).comp (p j) = p i)
+    (hH : ∀ ⦃i j⦄ (hij : i ≤ j), (H j).map (r hij) ≤ H i) :
+    Antitone (fun i ↦ (H i).comap (p i)) := by
+  intro i j hij
+  dsimp only
+  rw [← hcomp hij, ← Subgroup.comap_comap]
+  exact Subgroup.comap_mono (Subgroup.map_le_iff_le_comap.mp (hH hij))
 
 variable {G H : Type*} [Group G] [Group H]
 
@@ -162,20 +175,6 @@ theorem _root_.MonoidHom.closure_preimage_eq_of_injective (f : G →* H)
     Subgroup.closure (f ⁻¹' s) = (Subgroup.closure s).comap f := by
   rw [← Subgroup.comap_map_eq_self_of_injective hf (Subgroup.closure _),
     MonoidHom.map_closure, Set.image_preimage_eq_of_subset hs]
-
-/-- If a homomorphism `F` intertwines two monoid parametrizations `x` and `y` along a surjective
-reparameterization `σ`, then `F` maps the range of `x` onto the range of `y`. -/
-@[to_additive /-- If a homomorphism `F` intertwines two additive monoid parametrizations `x` and
-`y` along a surjective reparameterization `σ`, then `F` maps the range of `x` onto the range of
-`y`. -/]
-theorem _root_.MonoidHom.map_range_eq_range_of_comp_eq {M₁ M₂ : Type*} [Group M₁] [Group M₂]
-    (F : G →* H) (x : M₁ →* G) (y : M₂ →* H) {σ : M₁ → M₂}
-    (hσ : Function.Surjective σ) (h : ∀ u, F (x u) = y (σ u)) :
-    x.range.map F = y.range := by
-  rw [MonoidHom.map_range]
-  apply SetLike.coe_injective
-  rw [MonoidHom.coe_range, MonoidHom.coe_range]
-  exact (congrArg Set.range (funext h)).trans (hσ.range_comp y)
 
 /-! ## Restricting an isomorphism to a subgroup -/
 
@@ -390,6 +389,14 @@ theorem _root_.Subgroup.normalCore_comap_of_forall_exists_mul_eq (f : G →* H) 
     group
   rw [hconj]
   exact (Subgroup.mem_normalizer_iff.mp (inv_mem hb) _).mp (hx y⁻¹)
+
+/-- If `U` is disjoint from the `w`-conjugate of `B`, then the normal core of `B` meets `U`
+trivially. -/
+@[to_additive /-- If `U` is disjoint from the `w`-conjugate of `B`, then the normal core of `B`
+meets `U` trivially. -/]
+theorem _root_.Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj {B U : Subgroup G} (w : G)
+    (h : Disjoint U (B.map (MulAut.conj w).toMonoidHom)) : B.normalCore ⊓ U = ⊥ :=
+  disjoint_iff.mp <| (h.mono_right <| B.normalCore_eq_iInf_map_conj ▸ iInf_le _ w).symm
 
 /-- The coordinates `u n b` are unique if `U` meets `n B n⁻¹` trivially. -/
 theorem _root_.Subgroup.mul_mul_injective_of_disjoint (U B : Subgroup G) {n : G}

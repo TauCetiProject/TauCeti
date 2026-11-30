@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
+public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -27,12 +28,12 @@ full weight lattice.
 
 Since the Weyl group preserves `D.weightLattice`
 (`ChevalleyDatum.weylGroup_smul_mem_weightLattice`), it acts on the actual character lattice in the
-chosen basis via `ChevalleyDatum.weylCharacterAut`. The simple reflection on torus parameters is
-dual to the corresponding simple reflection on characters
-(`ChevalleyDatum.simpleReflectionTorusParameter_eq_torusPointMap`), so conjugation by a pinned
-simple Weyl representative (`ChevalleyDatum.isCharacterMap_conj_weylElement`) or by any element of
-`D.weylSubgroup K` (`ChevalleyDatum.isCharacterMap_conj_weylSubgroup`) has character map given by
-`weylCharacterAut` of the inverse Weyl element.
+chosen basis via `ChevalleyDatum.weylCharacterAut`. The `ℤ`-linear map
+`D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ` on `D.weightLattice`,
+induces `D.simpleReflectionTorusParameter i A` on torus points, is the character map of conjugation
+by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`, and equals `-1` in rank one;
+conjugation by any element of `D.weylSubgroup K` (`ChevalleyDatum.isCharacterMap_conj_weylSubgroup`)
+has character map given by `weylCharacterAut` of the inverse Weyl element.
 
 ## References
 
@@ -116,7 +117,7 @@ private theorem torusPoints_conj_simpleWeylElement (s : Fin t.rank → Aˣ) :
 
 /-- Conjugation by a pinned simple Weyl representative acts by the simple reflection on
 all points of the actual torus, not just those extending to the full weight lattice. -/
-theorem weylElement_conj_torusPoints (s : Fin t.rank → Aˣ) :
+@[simp] theorem weylElement_conj_torusPoints (s : Fin t.rank → Aˣ) :
     D.weylElement (t.simpleIndex ht i) A 1 * D.torusPoints A s *
         (D.weylElement (t.simpleIndex ht i) A 1)⁻¹ =
       D.torusPoints A (D.simpleReflectionTorusParameter i A s) := by
@@ -181,38 +182,116 @@ theorem corootPoints_mem_weylSubgroup (γ : Fin t.numRoots) (s : Aˣ) :
   rw [D.corootPoints_apply]
   exact D.torusPoints_mem_weylSubgroup A _
 
+end
+
+/-! ## The character map of a simple reflection on the actual weight lattice -/
+
+noncomputable section
+universe v
+variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
+
+/-- The `ℤ`-linear endomorphism of `Fin t.rank → ℤ` representing `s_i` in `D.weightLatticeBasis`. -/
+def simpleReflectionCharacterMap (i : Fin t.rank) : Module.End ℤ (Fin t.rank → ℤ) :=
+  LinearMap.id -
+    (LinearMap.proj i ∘ₗ D.weightLatticeEmbedding).smulRight (D.coordinateRoot (t.simpleIndex ht i))
+
+/-- Explicit coordinate formula for `D.simpleReflectionCharacterMap i`. -/
+theorem simpleReflectionCharacterMap_apply (i : Fin t.rank) (χ : Fin t.rank → ℤ) :
+    D.simpleReflectionCharacterMap i χ =
+      χ - (D.weightLatticeEmbedding χ i) • D.coordinateRoot (t.simpleIndex ht i) := by
+  simp [simpleReflectionCharacterMap]
+
+/-- `D.weightLatticeEmbedding` intertwines `D.simpleReflectionCharacterMap i` with the simple
+reflection of `t.simplyConnectedRootDatum ht`. -/
+theorem weightLatticeEmbedding_simpleReflectionCharacterMap (i : Fin t.rank) (χ : Fin t.rank → ℤ) :
+    D.weightLatticeEmbedding (D.simpleReflectionCharacterMap i χ) =
+      (t.simplyConnectedRootDatum ht).reflection (t.simpleIndex ht i)
+        (D.weightLatticeEmbedding χ) := by
+  rw [simpleReflectionCharacterMap_apply, map_sub, map_smul,
+    D.weightLatticeEmbedding_coordinateRoot, RootPairing.reflection_apply,
+    t.coroot'_simpleIndex_apply ht]
+
+/-- `D.simpleReflectionCharacterMap i` permutes coordinate roots by `reflectionPerm`. -/
+@[simp] theorem simpleReflectionCharacterMap_coordinateRoot (i : Fin t.rank) (γ : Fin t.numRoots) :
+    D.simpleReflectionCharacterMap i (D.coordinateRoot γ) =
+      D.coordinateRoot ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) :=
+  D.weightLatticeEmbedding_injective (by
+    rw [D.weightLatticeEmbedding_simpleReflectionCharacterMap,
+      D.weightLatticeEmbedding_coordinateRoot, D.weightLatticeEmbedding_coordinateRoot,
+      RootPairing.root_reflectionPerm])
+
+/-- `D.simpleReflectionCharacterMap i` is an involutive `ℤ`-linear map. -/
+theorem simpleReflectionCharacterMap_involutive (i : Fin t.rank) :
+    Function.Involutive (D.simpleReflectionCharacterMap i) := fun χ =>
+  D.weightLatticeEmbedding_injective (by
+    rw [D.weightLatticeEmbedding_simpleReflectionCharacterMap,
+      D.weightLatticeEmbedding_simpleReflectionCharacterMap, RootPairing.reflection_same])
+
+/-- Applying `D.simpleReflectionCharacterMap i` twice returns the original character. -/
+@[simp] theorem simpleReflectionCharacterMap_simpleReflectionCharacterMap (i : Fin t.rank)
+    (χ : Fin t.rank → ℤ) : D.simpleReflectionCharacterMap i (D.simpleReflectionCharacterMap i χ) =
+      χ := D.simpleReflectionCharacterMap_involutive i χ
+
+/-- Squaring `D.simpleReflectionCharacterMap i` in `Module.End ℤ (Fin t.rank → ℤ)` gives `1`. -/
+@[simp] theorem simpleReflectionCharacterMap_mul_self (i : Fin t.rank) :
+    D.simpleReflectionCharacterMap i * D.simpleReflectionCharacterMap i = 1 :=
+  LinearMap.ext (D.simpleReflectionCharacterMap_involutive i)
+
+/-- `D.simpleReflectionCharacterMap i` is injective. -/
+theorem simpleReflectionCharacterMap_injective (i : Fin t.rank) :
+    Function.Injective (D.simpleReflectionCharacterMap i) :=
+  (D.simpleReflectionCharacterMap_involutive i).injective
+
+/-- **The torus map induced by `D.simpleReflectionCharacterMap i` is
+`D.simpleReflectionTorusParameter i A`**, over every commutative ring `A`. -/
+@[simp] theorem torusPointMap_simpleReflectionCharacterMap (i : Fin t.rank) (A : Type v)
+    [CommRing A] : torusPointMap (R := A) (D.simpleReflectionCharacterMap i) =
+      D.simpleReflectionTorusParameter i A := MonoidHom.ext fun s => funext fun j => by
+  rw [torusPointMap_apply, simpleReflectionCharacterMap_apply, D.weightLatticeEmbedding_single,
+    torusCharacter_sub, torusCharacter_zsmul, torusCharacter_single, zpow_one,
+    D.simpleReflectionTorusParameter_apply]
+
+/-- **In rank one (`t.rank = 1`), `D.simpleReflectionCharacterMap i` is `-1`**, regardless of
+`D.weightLattice` or `D.weightLatticeBasis`. -/
+theorem simpleReflectionCharacterMap_eq_neg_one_of_rank_eq_one (hr : t.rank = 1) (i : Fin t.rank) :
+    D.simpleReflectionCharacterMap i = -1 :=
+  LinearMap.ext fun χ => D.weightLatticeEmbedding_injective (funext fun j => by
+    obtain rfl : j = i := Fin.ext (by omega)
+    simp only [D.weightLatticeEmbedding_simpleReflectionCharacterMap, RootPairing.reflection_apply,
+      t.coroot'_simpleIndex_apply ht, root_simpleIndex, zsmul_eq_mul, Pi.sub_apply, Pi.mul_apply,
+      Pi.intCast_apply, Int.cast_eq, cartanMatrix_apply_same, LinearMap.neg_apply,
+      one_apply_eq_self, map_neg, Pi.neg_apply]
+    ring)
+
+/-- Conjugation by `D.weylElement (t.simpleIndex ht i) A 1` has character map
+`D.simpleReflectionCharacterMap i` on `D.torusPoints A`. -/
+theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing A] :
+    IsCharacterMap (D.torusPoints A)
+      (MulAut.conj (D.weylElement (t.simpleIndex ht i) A 1) : D.points A →* D.points A)
+      (D.simpleReflectionCharacterMap i) := isCharacterMap_iff.mpr fun _ => by
+  rw [MonoidHom.coe_ofClass, MulAut.conj_apply, D.weylElement_conj_torusPoints,
+    D.torusPointMap_simpleReflectionCharacterMap]
+
 /-! ## The Weyl action on the actual character lattice -/
+
+/-- The simple-reflection `weylCharacterAut` on the actual character lattice coincides with
+`D.simpleReflectionCharacterMap i`. -/
+@[simp] theorem weylCharacterAut_ofIdx_simpleIndex_eq (i : Fin t.rank) :
+    (D.weylCharacterAut (RootPairing.weylGroup.ofIdx
+      (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i))).toLinearMap =
+      D.simpleReflectionCharacterMap i :=
+  LinearMap.ext fun χ => D.weightLatticeEmbedding_injective (by
+    rw [LinearEquiv.coe_coe, D.weightLatticeEmbedding_weylCharacterAut,
+      RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+      D.weightLatticeEmbedding_simpleReflectionCharacterMap])
 
 /-- The simple reflection on actual torus parameters is dual to the corresponding simple
 reflection on the actual character lattice. -/
-theorem simpleReflectionTorusParameter_eq_torusPointMap :
+theorem simpleReflectionTorusParameter_eq_torusPointMap (i : Fin t.rank) (A : Type v) [CommRing A] :
     D.simpleReflectionTorusParameter i A =
       torusPointMap (D.weylCharacterAut (RootPairing.weylGroup.ofIdx
         (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i))).toLinearMap := by
-  refine MonoidHom.ext fun s => funext fun j => ?_
-  rw [D.simpleReflectionTorusParameter_apply, torusPointMap_apply, LinearEquiv.coe_coe]
-  have hchar :
-      D.weylCharacterAut (RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht)
-          (t.simpleIndex ht i)) (Pi.single j 1) =
-        Pi.single j 1 - (D.weightLatticeBasis j : Fin t.rank → ℤ) i •
-          D.coordinateRoot (t.simpleIndex ht i) := by
-    apply D.weightLatticeEmbedding_injective
-    simp only [D.weightLatticeEmbedding_weylCharacterAut, map_sub, map_zsmul,
-      D.weightLatticeEmbedding_single, D.weightLatticeEmbedding_coordinateRoot,
-      RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
-      RootPairing.reflection_apply, t.coroot'_simpleIndex_apply ht]
-  rw [hchar, torusCharacter_sub, torusCharacter_single, zpow_one, torusCharacter_zsmul]
-
-/-- Conjugation by a pinned simple Weyl representative has character map equal to the
-corresponding simple reflection on the actual character lattice, over every commutative ring. -/
-theorem isCharacterMap_conj_weylElement :
-    IsCharacterMap (D.torusPoints A)
-      (MulAut.conj (D.weylElement (t.simpleIndex ht i) A 1)).toMonoidHom
-      (D.weylCharacterAut (RootPairing.weylGroup.ofIdx
-        (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i))).toLinearMap :=
-  isCharacterMap_iff.mpr fun s => by
-    rw [← D.simpleReflectionTorusParameter_eq_torusPointMap i A]
-    exact D.weylElement_conj_torusPoints i A s
+  rw [D.weylCharacterAut_ofIdx_simpleIndex_eq, D.torusPointMap_simpleReflectionCharacterMap]
 
 /-- Conjugation by any element `g` of the Weyl subgroup acts on the actual torus through
 the inverse of its Weyl projection on the actual character lattice, over every field. -/
@@ -252,7 +331,7 @@ theorem isCharacterMap_conj_weylSubgroup (K : Type*) [Field K] (g : D.weylSubgro
         rw [D.mk_weylElement_eq_simpleWeylLift, D.weylProjection_simpleWeylLift,
           RootPairing.weylGroup.ofIdx_inv_eq]
       have hmem := D.isCharacterMap_conj_weylElement j K
-      rw [← hw] at hmem
+      rw [← D.weylCharacterAut_ofIdx_simpleIndex_eq j, ← hw] at hmem
       exact hmem)
   exact htop.ge (Subgroup.mem_top g)
 
@@ -271,5 +350,4 @@ theorem isCharacterMap_conj_weylSubgroup_comp_conj_inv (K : Type*) [Field K]
   simpa only [mul_assoc] using ((D.isCharacterMap_conj_weylSubgroup K g).comp hφ).comp hinv
 
 end
-
 end TauCeti.DynkinType.ChevalleyDatum

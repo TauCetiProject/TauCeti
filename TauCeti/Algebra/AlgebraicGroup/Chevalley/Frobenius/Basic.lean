@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
 public import TauCeti.Algebra.CharP.Frobenius.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
@@ -96,6 +97,21 @@ theorem isCharacterMap_frobenius :
   rw [frobenius_torusPoints, torusPointMap_nsmul, torusPointMap_one,
     MonoidHom.pow_apply, MonoidHom.id_apply]
 
+/-- Frobenius raises the unit parameter of `D.weylElement γ A s` to its `p ^ k`-th power. -/
+@[simp] theorem frobenius_weylElement (γ : Fin t.numRoots) (s : Aˣ) :
+    D.frobenius p k A (D.weylElement γ A s) = D.weylElement γ A (s ^ p ^ k) :=
+  Subtype.ext (by rw [coe_frobenius, map_weylElement, map_iterateFrobenius_unit_eq_pow])
+
+/-- Over a perfect ring of exponential characteristic `p`, Frobenius maps each root subgroup onto
+itself. -/
+@[simp] theorem map_range_rootSubgroupPoints_frobenius [PerfectRing A p] (γ : Fin t.numRoots) :
+    (D.rootSubgroupPoints γ A).range.map (D.frobenius p k A) =
+      (D.rootSubgroupPoints γ A).range :=
+  D.map_range_rootSubgroupPoints_of_comp_eq
+    (f := (iterateFrobenius A p k).toAddMonoidHom)
+    (bijective_iterateFrobenius A p k).surjective
+    (D.frobenius_rootSubgroupPoints p k A γ)
+
 /-- The zeroth Frobenius is the identity on the point group. -/
 @[simp]
 theorem frobenius_zero : D.frobenius p 0 A = MonoidHom.id _ := by
@@ -127,16 +143,6 @@ theorem map_frobenius {B : Type v'} [CommRing B] [ExpChar B p] (f : A →+* B)
   rw [GeneralLinear.IntegralPointsPresentation.map_comp (Q := D.pointsPresentation A),
     GeneralLinear.IntegralPointsPresentation.map_comp (Q := D.pointsPresentation B)] at h
   simpa only [frobenius_def, MonoidHom.comp_apply] using DFunLike.congr_fun h g
-
-/-- Frobenius raises the parameter of every pinned Weyl representative to its `p ^ k`-th power. -/
-@[simp]
-theorem frobenius_weylElement (γ : Fin t.numRoots) (u : Aˣ) :
-    D.frobenius p k A (D.weylElement γ A u) = D.weylElement γ A (u ^ p ^ k) := by
-  apply Subtype.ext
-  rw [coe_frobenius]
-  have hu : Units.map (iterateFrobenius A p k : A →* A) u = u ^ p ^ k :=
-    Units.ext (by simp)
-  rw [D.map_weylElement (iterateFrobenius A p k) γ u, hu]
 
 /-- Frobenius preserves the root–torus subgroup `D.rootTorusSubgroup A`. -/
 theorem map_rootTorusSubgroup_frobenius_le :

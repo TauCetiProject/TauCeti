@@ -17,7 +17,6 @@ public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.Algebra.BigOperators.ZPow
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-import TauCeti.Algebra.Field.Equivariant
 
 /-!
 # The diagonal torus attached to a weighted basis
@@ -66,15 +65,11 @@ field distinct weights stay distinct (`TauCeti.weightChar_injective`).
   evaluation of the reflected character.
 * `TauCeti.torusCharacter_surjective`: every nonzero character is surjective on points when the
   coefficient ring has divisible units, even when the character is not primitive.
-* `TauCeti.exists_ringEquiv_of_additive_equivariant`: an additive surjection intertwining a
-  nonzero split-torus character with another over a field with divisible units is a unit multiple
-  of a field automorphism.
 * `TauCeti.exists_torusCharacter_eq_of_sum_mul_eq_one`: a weight whose coordinates have a
   `ℤ`-linear combination equal to one takes every unit as a value.
 * `TauCeti.weightChar_injective`: over an infinite field, distinct weights give distinct
   characters of the torus; `TauCeti.weightChar_injective_of_algebraRat` specializes this to
-  fields that are `ℚ`-algebras, `TauCeti.exists_torusCharacter_ne` reads it pointwise, and
-  `TauCeti.smul_eq_smul_of_weightChar_ker_le` deduces proportionality from kernel inclusion.
+  fields that are `ℚ`-algebras, and `TauCeti.exists_torusCharacter_ne` reads it pointwise.
 * `TauCeti.eq_of_span_eq_top_of_torusCharacter_eq`: dually, weights generating the whole character
   lattice separate the points of the torus, over any coefficient ring.
 * `TauCeti.basisDiagonalHom_injective` and `TauCeti.basisWeightTorus_injective`: a diagonal
@@ -233,45 +228,6 @@ theorem torusCharacter_surjective [Fintype ι] [RootableBy Rˣ ℕ]
   intro u
   obtain ⟨v, hv⟩ := RootableBy.surjective_pow Rˣ ℤ hi u
   exact ⟨Pi.mulSingle i v, by simpa using hv⟩
-
-/-- **Equivariant additive surjections between split-torus characters are unit multiples of field
-automorphisms.** Over a field `K` with divisible units, any additive surjection `f : K → K`
-intertwining a nonzero character `μ` with `ν` via `f (μ(s) * u) = ν(s) * f u` has the form
-`f u = c * g u` for a unit `c : Kˣ` and a field automorphism `g : K ≃+* K` carrying `μ(s)` to
-`ν(s)`. -/
-theorem exists_ringEquiv_of_additive_equivariant {K : Type*} [Field K] [RootableBy Kˣ ℕ]
-    {μ ν : κ → ℤ} (hμ : μ ≠ 0) {f : K → K}
-    (hf_add : ∀ u v : K, f (u + v) = f u + f v)
-    (hf_scale : ∀ (s : κ → Kˣ) (u : K),
-      f ((torusCharacter s μ : K) * u) = (torusCharacter s ν : K) * f u)
-    (hf_surj : Function.Surjective f) :
-    ∃ (c : Kˣ) (g : K ≃+* K),
-      (∀ u : K, f u = (c : K) * g u) ∧
-      (∀ s : κ → Kˣ, g (torusCharacter s μ) = torusCharacter s ν) := by
-  let fAdd : K →+ K := AddMonoidHom.mk' f hf_add
-  have hf_ne : fAdd ≠ 0 := fun h0 => by
-    obtain ⟨u, hu⟩ := hf_surj 1
-    exact one_ne_zero (hu.symm.trans (DFunLike.congr_fun h0 u))
-  obtain ⟨g, ⟨hfg, hg_char⟩, _⟩ := fAdd.existsUnique_ringHom_of_equivariant
-    (torusCharacter_surjective (R := K) hμ) hf_ne hf_scale
-  have hfg' (x : K) : f x = f 1 * g x := hfg x
-  have hf1_ne : f 1 ≠ 0 := by
-    obtain ⟨u, hu⟩ := hf_surj 1
-    rw [hfg' u] at hu
-    exact left_ne_zero_of_mul_eq_one hu
-  let c : Kˣ := Units.mk0 (f 1) hf1_ne
-  have hg_surj : Function.Surjective g := fun v => by
-    obtain ⟨u, hu⟩ := hf_surj ((c : K) * v)
-    refine ⟨u, mul_left_cancel₀ hf1_ne ?_⟩
-    simpa only [c, Units.val_mk0, ← hfg' u] using hu
-  have hg_bij : Function.Bijective g := ⟨g.injective, hg_surj⟩
-  exact ⟨c, RingEquiv.ofBijective g hg_bij,
-    fun u => by
-      rw [RingEquiv.ofBijective_apply]
-      simpa only [c, Units.val_mk0] using hfg' u,
-    fun s => by
-      rw [RingEquiv.ofBijective_apply]
-      exact hg_char s⟩
 
 /-! ## Reflections of split-torus points -/
 
@@ -455,36 +411,41 @@ theorem exists_torusCharacter_ne {K : Type*} [Field K] [Infinite K] {μ ν : κ 
     (h : μ ≠ ν) : ∃ s : κ → Kˣ, torusCharacter s μ ≠ torusCharacter s ν := by
   simpa only [weightChar_apply] using DFunLike.ne_iff.mp (weightChar_injective.ne h)
 
-/-- Over an infinite field, if the kernel of `weightChar K α` is contained in that of
-`weightChar K μ`, then `α` and `μ` are proportional: `α i • μ = μ i • α` for every coordinate
-`i`. In particular, when `α ≠ 0`, `μ` is a rational multiple of `α`. -/
-theorem smul_eq_smul_of_weightChar_ker_le {K : Type*} [Field K] [Infinite K]
-    {α μ : κ → ℤ} (h : (weightChar K α).ker ≤ (weightChar K μ).ker) (i : κ) :
-    α i • μ = μ i • α := by
+/-- **Kernel inclusion between split-torus characters over an infinite field forces rational
+proportionality.** If every torus point killed by `ξ` is also killed by `η`, then `d • η = m • ξ`
+for some integer `m` and positive natural number `d`. -/
+theorem exists_nsmul_eq_zsmul_of_torusCharacter_eq_one_imp {K : Type*} [Field K] [Infinite K]
+    {ξ η : κ → ℤ} (hker : ∀ s : κ → Kˣ, torusCharacter s ξ = 1 → torusCharacter s η = 1) :
+    ∃ d : ℕ, 0 < d ∧ ∃ m : ℤ, d • η = m • ξ := by
   classical
-  ext j
-  simp only [Pi.smul_apply, smul_eq_mul]
-  by_contra hne
-  have hd : α i * μ j - μ i * α j ≠ 0 := sub_ne_zero.mpr hne
-  have hwt : Pi.single () (α i * μ j - μ i * α j) ≠ (0 : Unit → ℤ) := fun h0 =>
-    hd (by simpa only [Pi.zero_apply, Pi.single_eq_same] using congrFun h0 ())
-  obtain ⟨v, hv⟩ := exists_torusCharacter_ne (K := K) hwt
-  let u : Kˣ := v ()
-  let s : κ → Kˣ := Pi.mulSingle i (u ^ (-α j)) * Pi.mulSingle j (u ^ (α i))
-  have hsα : s ∈ (weightChar K α).ker := by
-    rw [MonoidHom.mem_ker, weightChar_apply]
-    simp only [s, torusCharacter_mul, torusCharacter_mulSingle, ← _root_.zpow_mul,
-      ← _root_.zpow_add]
-    have hexp : -α j * α i + α i * α j = 0 := by ring
-    rw [hexp, zpow_zero]
-  have hsμ : torusCharacter s μ = 1 := by
-    simpa only [MonoidHom.mem_ker, weightChar_apply] using h hsα
-  simp only [s, torusCharacter_mul, torusCharacter_mulSingle, ← _root_.zpow_mul,
-    ← _root_.zpow_add] at hsμ
-  have hexp : -α j * μ i + α i * μ j = α i * μ j - μ i * α j := by ring
-  rw [hexp] at hsμ
-  simp only [torusCharacter_single, torusCharacter_zero] at hv
-  exact hv hsμ
+  by_cases hξ : ξ = 0
+  · subst hξ
+    have hη : η = 0 := by_contra fun hη0 => by
+      obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := K) hη0
+      exact hs ((hker s (torusCharacter_zero s)).trans (torusCharacter_zero s).symm)
+    exact ⟨1, Nat.one_pos, 0, by simp [hη]⟩
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hξ
+  have hprop : ξ i₀ • η = η i₀ • ξ := by_contra fun hne => by
+    obtain ⟨i₁, hi₁⟩ := Function.ne_iff.mp hne
+    let δ : ℤ := ξ i₀ * η i₁ - η i₀ * ξ i₁
+    obtain ⟨t, ht⟩ := exists_torusCharacter_ne (K := K) (μ := Pi.single i₀ δ) (ν := 0) fun h0 =>
+      sub_ne_zero.mpr hi₁ (by simpa using congrFun h0 i₀)
+    simp only [torusCharacter_single, torusCharacter_zero] at ht
+    let s : κ → Kˣ := Pi.mulSingle i₀ (t i₀ ^ (-ξ i₁)) * Pi.mulSingle i₁ (t i₀ ^ (ξ i₀))
+    have hs (μ : κ → ℤ) : torusCharacter s μ = t i₀ ^ (-ξ i₁ * μ i₀ + ξ i₀ * μ i₁) := by
+      rw [torusCharacter_mul, torusCharacter_mulSingle, torusCharacter_mulSingle,
+        ← zpow_mul, ← zpow_mul, ← zpow_add]
+    have hξ0 : -ξ i₁ * ξ i₀ + ξ i₀ * ξ i₁ = 0 := by ring
+    have hsξ : torusCharacter s ξ = 1 := by rw [hs, hξ0, zpow_zero]
+    have hδ : -ξ i₁ * η i₀ + ξ i₀ * η i₁ = δ := by dsimp [δ]; ring
+    have hsη := hker s hsξ
+    rw [hs, hδ] at hsη
+    exact ht hsη
+  rcases lt_or_gt_of_ne hi₀ with hneg | hpos
+  · refine ⟨(-ξ i₀).toNat, Int.lt_toNat.mpr (neg_pos.mpr hneg), -η i₀, ?_⟩
+    rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr hneg.le), neg_smul, hprop, neg_smul]
+  · refine ⟨(ξ i₀).toNat, Int.lt_toNat.mpr hpos, η i₀, ?_⟩
+    rw [← natCast_zsmul, Int.toNat_of_nonneg hpos.le, hprop]
 
 /-- The weight characters of a field that is a `ℚ`-algebra separate weights: such a field has
 characteristic zero, hence infinitely many elements. -/

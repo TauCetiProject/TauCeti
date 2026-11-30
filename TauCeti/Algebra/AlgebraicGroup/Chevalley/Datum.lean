@@ -289,96 +289,46 @@ theorem sum_coordinateRoot_smul (γ : Fin t.numRoots) :
   have h := congrArg Subtype.val (D.weightLatticeBasis.sum_repr ⟨_, D.root_mem_weightLattice γ⟩)
   rwa [Submodule.coe_sum] at h
 
-/-- The inclusion `Λ(D) ↪ P`, with the source written in the chosen basis of `Λ(D)`. -/
-noncomputable def weightLatticeEmbedding : Module.End ℤ (Fin t.rank → ℤ) :=
-  D.weightLattice.subtype ∘ₗ D.weightLatticeBasis.equivFun.symm.toLinearMap
+/-- Distinct root indices have distinct coordinate roots in `Λ(D)`. -/
+theorem coordinateRoot_injective : Function.Injective D.coordinateRoot := fun α β h =>
+  (t.simplyConnectedRootDatum ht).root.injective <| by
+    rw [← D.sum_coordinateRoot_smul α, ← D.sum_coordinateRoot_smul β, h]
 
-/-- Including the coordinates of a lattice element recovers its ambient weight. -/
-@[simp]
-theorem weightLatticeEmbedding_repr (μ : D.weightLattice) :
-    D.weightLatticeEmbedding (D.weightLatticeBasis.repr μ) = (μ : Fin t.rank → ℤ) := by
-  simp [weightLatticeEmbedding]
+/-- Equality of coordinate roots is equivalent to equality of root indices. -/
+@[simp] theorem coordinateRoot_inj {α β : Fin t.numRoots} :
+    D.coordinateRoot α = D.coordinateRoot β ↔ α = β := D.coordinateRoot_injective.eq_iff
 
-/-- The coordinate lattice inclusion has image exactly the weight lattice. -/
-theorem range_weightLatticeEmbedding :
-    LinearMap.range D.weightLatticeEmbedding = D.weightLattice := by
-  rw [weightLatticeEmbedding, LinearMap.range_comp,
-    LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
+/-- Every coordinate root of a Chevalley datum is nonzero. -/
+@[simp] theorem coordinateRoot_ne_zero (γ : Fin t.numRoots) : D.coordinateRoot γ ≠ 0 := fun h =>
+  (t.simplyConnectedRootDatum ht).ne_zero γ <| by rw [← D.sum_coordinateRoot_smul γ, h]; simp
 
-/-- The coordinate lattice inclusion sends a standard basis vector to the corresponding chosen
-basis vector of `Λ(D)`, read in the full weight lattice. -/
-@[simp]
-theorem weightLatticeEmbedding_single (i : Fin t.rank) :
-    D.weightLatticeEmbedding (Pi.single i 1) = (D.weightLatticeBasis i : Fin t.rank → ℤ) := by
-  simp [weightLatticeEmbedding]
-
-/-- Reconstructing a coordinate weight through the lattice inclusion recovers its original weight.
--/
-@[simp]
-theorem weightLatticeEmbedding_coordinateWeight (j : Fin D.dim) :
-    D.weightLatticeEmbedding (D.coordinateWeight j) = D.weight j := by
-  rw [← D.weightLatticeBasis.equivFun.apply_symm_apply (D.coordinateWeight j),
-    Module.Basis.equivFun_apply, weightLatticeEmbedding_repr]
-  simpa only [Module.Basis.equivFun_symm_apply, Submodule.coe_sum, Submodule.coe_smul] using
-    D.sum_coordinateWeight_smul j
-
-/-- Reconstructing a coordinate root through the lattice inclusion recovers the original root. -/
-@[simp]
-theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
-    D.weightLatticeEmbedding (D.coordinateRoot γ) = (t.simplyConnectedRootDatum ht).root γ := by
-  simp [coordinateRoot_def]
-
-/-- The coordinate lattice inclusion is injective, even when the weight lattice is proper. -/
-theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
-  Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
-
-/-- Every root has a nonzero coordinate vector in the chosen basis of the weight lattice. -/
-@[simp]
-theorem coordinateRoot_ne_zero (γ : Fin t.numRoots) : D.coordinateRoot γ ≠ 0 := by
-  intro h0
-  apply (t.simplyConnectedRootDatum ht).ne_zero γ
-  rw [← D.weightLatticeEmbedding_coordinateRoot γ, h0, map_zero]
-
-/-- Every root has at least one nonzero coordinate in the chosen basis of the weight lattice. -/
-theorem exists_coordinateRoot_ne_zero (γ : Fin t.numRoots) :
-    ∃ i : Fin t.rank, D.coordinateRoot γ i ≠ 0 :=
-  Function.ne_iff.mp (D.coordinateRoot_ne_zero γ)
-
-/-- Proportional coordinate roots (with a nonzero coefficient on `β`) come from equal or
-opposite roots, by reducedness of the pinned simply-connected root datum. -/
-private theorem eq_or_eq_neg_of_smul_coordinateRoot_eq {α β : Fin t.numRoots} {a b : ℤ}
-    (ha : a ≠ 0) (h : a • D.coordinateRoot β = b • D.coordinateRoot α) :
-    (t.simplyConnectedRootDatum ht).root α = (t.simplyConnectedRootDatum ht).root β ∨
-      (t.simplyConnectedRootDatum ht).root α = -(t.simplyConnectedRootDatum ht).root β := by
-  have hroot : a • (t.simplyConnectedRootDatum ht).root β =
-      b • (t.simplyConnectedRootDatum ht).root α := by
-    have := congrArg D.weightLatticeEmbedding h
-    simpa only [map_zsmul, D.weightLatticeEmbedding_coordinateRoot] using this
-  let _ := t.isReduced_simplyConnectedRootDatum ht
-  refine RootPairing.IsReduced.eq_or_eq_neg (P := t.simplyConnectedRootDatum ht) α β fun hlin => ?_
-  exact ha (hlin.eq_zero_of_pair (by rw [hroot, neg_smul, neg_add_cancel])).2
-
-/-- Proportional coordinate roots (with a nonzero coefficient on `β`) come from equal or
-opposite root indices, by reducedness of the pinned simply-connected root datum. -/
-theorem eq_or_eq_reflectionPerm_of_smul_coordinateRoot_eq {α β : Fin t.numRoots} {a b : ℤ}
-    (ha : a ≠ 0) (h : a • D.coordinateRoot β = b • D.coordinateRoot α) :
+/-- Proportional coordinate roots with a nonzero coefficient are equal or opposite. -/
+theorem eq_or_eq_reflectionPerm_of_zsmul_coordinateRoot_eq {α β : Fin t.numRoots} {a b : ℤ}
+    (ha : a ≠ 0) (h : a • D.coordinateRoot α = b • D.coordinateRoot β) :
     α = β ∨ α = (t.simplyConnectedRootDatum ht).reflectionPerm β β := by
-  rcases D.eq_or_eq_neg_of_smul_coordinateRoot_eq ha h with heq | hneg
-  · exact Or.inl ((t.simplyConnectedRootDatum ht).root.injective heq)
-  · exact Or.inr ((t.simplyConnectedRootDatum ht).root.injective <| by
-      rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, hneg])
+  let P := t.simplyConnectedRootDatum ht
+  have : P.IsReduced := t.isReduced_simplyConnectedRootDatum ht
+  have hroot : a • P.root α = b • P.root β := by
+    rw [← D.sum_coordinateRoot_smul α, ← D.sum_coordinateRoot_smul β,
+      Finset.smul_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [smul_smul, smul_smul]; exact congrArg (· • _) (congrFun h i)
+  have hdep : ¬ LinearIndependent ℤ ![P.root α, P.root β] := fun hli =>
+    ha ((LinearIndependent.pair_iff.mp hli a (-b) (by rw [neg_smul, hroot, add_neg_cancel])).1)
+  rcases RootPairing.IsReduced.eq_or_eq_neg (P := P) α β hdep with heq | hneg
+  · exact Or.inl (P.root.injective heq)
+  · exact Or.inr (P.root.injective (by
+      rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, hneg]))
 
-/-- The simple coordinate roots of any Chevalley datum are `ℤ`-linearly independent. -/
-theorem linearIndependent_coordinateRoot_simpleIndex :
-    LinearIndependent ℤ (fun i : Fin t.rank => D.coordinateRoot (t.simpleIndex ht i)) := by
-  have hroot : LinearIndependent ℤ
-      (fun i : Fin t.rank => (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i)) := by
-    simpa only [Function.comp_def, coe_simpleSupportEquivSimplyConnectedBase_apply] using
-      (t.simplyConnectedBase ht).linearIndepOn_root.linearIndependent.comp
-        (t.simpleSupportEquivSimplyConnectedBase ht)
-        (t.simpleSupportEquivSimplyConnectedBase ht).injective
-  refine LinearIndependent.of_comp D.weightLatticeEmbedding ?_
-  simpa only [Function.comp_def, D.weightLatticeEmbedding_coordinateRoot] using hroot
+/-- **Positive integer multiples of coordinate roots determine the root index.** -/
+theorem eq_of_nsmul_coordinateRoot_eq {α β : Fin t.numRoots} {m d : ℕ}
+    (hm : 0 < m) (h : m • D.coordinateRoot α = d • D.coordinateRoot β) : α = β := by
+  rcases D.eq_or_eq_reflectionPerm_of_zsmul_coordinateRoot_eq (b := (d : ℤ))
+      (Int.natCast_ne_zero.mpr hm.ne') (by simpa only [natCast_zsmul] using h) with rfl | rfl
+  · rfl
+  · rw [D.coordinateRoot_reflectionPerm_self, smul_neg] at h
+    exact (D.coordinateRoot_ne_zero β ((smul_eq_zero.mp (by rw [add_smul, ← h, add_neg_cancel] :
+      (m + d) • D.coordinateRoot β = 0)).resolve_left (Nat.add_pos_left hm d).ne')).elim
 
 /-- When the chosen basis of the weight lattice is the standard basis of fundamental weights, the
 coordinate roots agree with the roots of the pinned root datum. -/
@@ -403,61 +353,6 @@ theorem weylGroup_smul_mem_weightLattice (w : (t.simplyConnectedRootDatum ht).we
   | mul x y hx hy ih₁ ih₂ =>
     rw [Subgroup.smul_def, Subgroup.coe_mk, mul_smul]
     exact ih₁ (by simpa only [Subgroup.smul_def] using ih₂ hμ)
-
-private theorem weylGroup_map_weightLattice (w : (t.simplyConnectedRootDatum ht).weylGroup) :
-    D.weightLattice.map (DistribMulAction.toModuleAut ℤ (Fin t.rank → ℤ) w).toLinearMap =
-      D.weightLattice :=
-  le_antisymm
-    (Submodule.map_le_iff_le_comap.mpr fun _ hμ => D.weylGroup_smul_mem_weightLattice w hμ)
-    fun μ hμ => ⟨w⁻¹ • μ, D.weylGroup_smul_mem_weightLattice w⁻¹ hμ, smul_inv_smul w μ⟩
-
-private noncomputable def weylCharacterEquiv (w : (t.simplyConnectedRootDatum ht).weylGroup) :
-    (Fin t.rank → ℤ) ≃ₗ[ℤ] (Fin t.rank → ℤ) :=
-  (D.weightLatticeBasis.equivFun.symm.trans
-    ((DistribMulAction.toModuleAut ℤ (Fin t.rank → ℤ) w).ofSubmodules
-      D.weightLattice D.weightLattice (D.weylGroup_map_weightLattice w))).trans
-    D.weightLatticeBasis.equivFun
-
-private theorem weightLatticeEmbedding_weylCharacterEquiv
-    (w : (t.simplyConnectedRootDatum ht).weylGroup) (χ : Fin t.rank → ℤ) :
-    D.weightLatticeEmbedding (D.weylCharacterEquiv w χ) = w • D.weightLatticeEmbedding χ := by
-  simp only [weightLatticeEmbedding, weylCharacterEquiv, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, Submodule.coe_subtype, LinearEquiv.ofSubmodules_apply,
-    DistribMulAction.toModuleAut_apply, DistribMulAction.toLinearEquiv_apply]
-
-/-- The Weyl-group action on the actual character lattice `Λ(D)`, written in the chosen basis
-`D.weightLatticeBasis`. -/
-noncomputable def weylCharacterAut :
-    (t.simplyConnectedRootDatum ht).weylGroup →*
-      ((Fin t.rank → ℤ) ≃ₗ[ℤ] (Fin t.rank → ℤ)) where
-  toFun := D.weylCharacterEquiv
-  map_one' := LinearEquiv.ext fun χ => D.weightLatticeEmbedding_injective <| by
-    rw [LinearEquiv.one_eq_refl, LinearEquiv.refl_apply,
-      D.weightLatticeEmbedding_weylCharacterEquiv, one_smul]
-  map_mul' w₁ w₂ := LinearEquiv.ext fun χ => D.weightLatticeEmbedding_injective <| by
-    rw [LinearEquiv.mul_eq_trans, LinearEquiv.trans_apply,
-      D.weightLatticeEmbedding_weylCharacterEquiv,
-      D.weightLatticeEmbedding_weylCharacterEquiv,
-      D.weightLatticeEmbedding_weylCharacterEquiv, mul_smul]
-
-/-- Applying `weylCharacterAut` in the chosen basis matches the ambient Weyl action on `Λ(D)`. -/
-@[simp]
-theorem weightLatticeEmbedding_weylCharacterAut
-    (w : (t.simplyConnectedRootDatum ht).weylGroup) (χ : Fin t.rank → ℤ) :
-    D.weightLatticeEmbedding (D.weylCharacterAut w χ) = w • D.weightLatticeEmbedding χ :=
-  D.weightLatticeEmbedding_weylCharacterEquiv w χ
-
-/-- Evaluating `weylCharacterAut` on a coordinate root gives the coordinate root of the
-permuted root. -/
-@[simp]
-theorem weylCharacterAut_coordinateRoot
-    (w : (t.simplyConnectedRootDatum ht).weylGroup) (γ : Fin t.numRoots) :
-    D.weylCharacterAut w (D.coordinateRoot γ) =
-      D.coordinateRoot ((t.simplyConnectedRootDatum ht).weylGroupToPerm w γ) := by
-  apply D.weightLatticeEmbedding_injective
-  rw [D.weightLatticeEmbedding_weylCharacterAut, D.weightLatticeEmbedding_coordinateRoot,
-    D.weightLatticeEmbedding_coordinateRoot, RootPairing.weylGroup_apply_root]
 
 /-- The chosen `ℤ`-basis `D.weightLatticeBasis` identifies the weight-lattice quotient
 `Λ(D) / Q` with the coordinate quotient `(Fin t.rank → ℤ) / span (range D.coordinateRoot)`. -/

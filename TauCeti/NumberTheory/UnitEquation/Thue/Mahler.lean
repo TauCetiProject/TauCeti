@@ -12,7 +12,7 @@ public import Mathlib.NumberTheory.SmoothNumbers
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.Height.Rat
