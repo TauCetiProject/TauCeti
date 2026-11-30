@@ -42,9 +42,13 @@ marked curve is finite, and so is the isotropy group
 (`AuxiliaryAut.finite_isotropy_of_forall_finite_fixingSubgroup`). Under the same finiteness and
 connectedness hypotheses, when `u` is constant on every component, the two halves combine: the
 isotropy group is finite exactly when every component has finitely many diffeomorphisms fixing
-its special points (`AuxiliaryAut.finite_isotropy_iff_of_forall_apply_eq`). The sharper
-converse, which asks nothing of the nonconstant pseudoholomorphic components, needs auxiliary
-marks through injective points and is not treated here.
+its special points (`AuxiliaryAut.finite_isotropy_iff_of_forall_apply_eq`). More precisely, the
+isotropy group is finite as soon as, on every component, only finitely many diffeomorphisms fixing
+the special points intertwine the restriction of `u`
+(`AuxiliaryAut.finite_isotropy_of_forall_finite_setOf`). On a component where `u` is constant this
+is the pointed stability of the component; on a compact Hausdorff component where `u` is a
+nonconstant pseudoholomorphic curve it holds without any condition on the special points, which
+gives the stability theorem for prestable maps (`TauCeti.IsPrestableMap.finite_isotropy_iff`).
 
 The maps out of curves with `N` ordered and `R` auxiliary marks form the **map groupoid**
 `(AuxiliaryMarkedCurve.mapFunctor I n N R Y).Elements`: the category of elements of the functor
@@ -75,6 +79,9 @@ are the isotropy groups (`AuxiliaryMarkedCurve.autMulEquivIsotropy`).
 * `NodalGluing.AuxiliaryAut.finite_isotropy_of_forall_finite_fixingSubgroup`: for finitely many
   connected components, flag pairs and auxiliary labels, if every component has finitely many
   diffeomorphisms fixing the special points, every isotropy group is finite.
+* `NodalGluing.AuxiliaryAut.finite_isotropy_of_forall_finite_setOf`: for finitely many connected
+  components, flag pairs and auxiliary labels, if on every component only finitely many
+  diffeomorphisms fixing the special points intertwine the map, its isotropy group is finite.
 * `NodalGluing.AuxiliaryAut.finite_isotropy_iff_of_forall_apply_eq`: for finitely many connected
   components, flag pairs and auxiliary labels, and a map constant on every component, the
   isotropy group is finite exactly when every component is pointed stable in this sense.
@@ -222,6 +229,42 @@ theorem finite_isotropy_of_forall_finite_fixingSubgroup [Finite ι] [Finite Flag
     Finite (isotropy I n m u) :=
   have := finite_iff.mpr h
   inferInstance
+
+/-- **Finite isotropy from the components.** For finitely many connected components, flag pairs
+and auxiliary labels, if on every component only finitely many diffeomorphisms fixing the special
+points intertwine the restriction of `u`, the isotropy group of `u` is finite. -/
+theorem finite_isotropy_of_forall_finite_setOf [Finite ι] [Finite Flag] [Finite R]
+    [∀ i, ConnectedSpace (X i)]
+    (h : ∀ i, {φ : Diffeomorph.fixingSubgroup (I := I) (n := n) (m.specialPoints i) |
+      ∀ x, u ⟨i, (φ : X i ≃ₘ^n⟮I, I⟯ X i) x⟩ = u ⟨i, x⟩}.Finite) :
+    Finite (isotropy I n m u) := by
+  -- An isotropy element permutes the finitely many components, branches and auxiliary labels.
+  -- The ordered isotropy elements acting trivially on components and branches embed in the
+  -- product of the componentwise sets `S i`.
+  let S (i : ι) : Set (Diffeomorph.fixingSubgroup (I := I) (n := n) (m.specialPoints i)) :=
+    {φ | ∀ x, u ⟨i, (φ : X i ≃ₘ^n⟮I, I⟯ X i) x⟩ = u ⟨i, x⟩}
+  let H : Subgroup (ordered I n m) := (isotropy I n m u).comap (ordered I n m).subtype
+  let f := (combinatorialAction I n m).comp H.subtype
+  have hf (e : f.ker) : e.val.val ∈ (combinatorialAction I n m).ker :=
+    MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp e.property)
+  have := fun i ↦ (h i).to_subtype
+  have hker : Finite f.ker := Finite.of_injective
+    (fun e i ↦ (⟨kernelComponent I n m ⟨e.val.val, hf e⟩ i, fun x ↦ by
+      rw [mk_kernelComponent_apply]
+      exact mem_isotropy_iff_forall.mp e.val.property ⟨i, x⟩⟩ : S i))
+    fun e e' hee' ↦ by
+      have := kernelComponent_injective (funext fun i ↦ congrArg Subtype.val (congrFun hee' i))
+      exact Subtype.ext <| Subtype.ext <| Subtype.mk.inj this
+  have : Finite H := f.finite_iff_finite_ker_range.mpr ⟨hker, inferInstance⟩
+  -- The isotropy elements fixing every auxiliary label are the elements of `H`.
+  let g := (auxiliaryPerm (I := I) (n := n) (m := m)).comp (isotropy I n m u).subtype
+  have : Finite g.ker := Finite.of_injective
+    (fun e ↦ (⟨⟨e.val.val, (mem_ordered_iff _).mpr <| by
+      simpa [g] using MonoidHom.mem_ker.mp e.property⟩,
+      e.val.property⟩ : H))
+    fun e e' hee' ↦ Subtype.ext <| Subtype.ext <|
+      congrArg (fun e : H ↦ (e.val : AuxiliaryAut I n m)) hee'
+  exact g.finite_iff_finite_ker_range.mpr ⟨inferInstance, inferInstance⟩
 
 /-- **Stability of maps constant on every component.** For finitely many connected components,
 flag pairs and auxiliary labels, if `u` is constant on every component, its isotropy group is
