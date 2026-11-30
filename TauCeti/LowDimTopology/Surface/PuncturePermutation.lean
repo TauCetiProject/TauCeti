@@ -62,6 +62,7 @@ theorem orientationPreservingPuncturePerm_apply (g : S.orientationPreservingCarr
 
 /-- The permutation of an orientation-preserving marked mapping class is the permutation
 of the marks by its representative. -/
+@[simp high]
 theorem orientationPreservingPuncturePerm_restrict_mk
     (e : homeomorphPreservingSet (S.punctures : Set X))
     (he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses) :
@@ -85,6 +86,7 @@ theorem mem_pureOrientationPreservingMappingClasses_iff_val_mem_ker
   exact MonoidHom.mem_ker.symm
 
 /-- A class is pure exactly when its compact representative fixes every marked point. -/
+@[simp high]
 theorem restrict_mk_mem_pureOrientationPreservingMappingClasses_iff
     (e : homeomorphPreservingSet (S.punctures : Set X))
     (he : QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses) :
