@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import TauCeti.NumberTheory.Chebyshev.Mertens
+public import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 public import TauCeti.NumberTheory.Chebyshev.PrimeTail
 public import TauCeti.NumberTheory.Chebyshev.RoundedLog
+import TauCeti.NumberTheory.Chebyshev.FinitePrimeSums
 
 /-!
 # Summing local losses in theta-lift chains
@@ -19,8 +20,15 @@ are additional losses, with different formulas below and above the depth thresho
 bounds here sum all three types of losses with weight `log p`, over any eligible subset
 of the primes.
 
-The decomposition into losses follows L. Alpöge's `PrimeSumNumericFacts` in
-`Formalism/SharpRestriction/GrowthBounds/LogarithmicSums/SecondConstantNonneg.lean`.
+The decomposition into losses follows L. Alpöge's
+`Formalism.MainNotions.AuxBlock8.Pf.G5.PrimeSumNumericFacts` in
+[`SecondConstantNonneg.lean`][second-constant], and the weighted prime-sum bound that the three
+estimates feed follows his `Formalism.MainNotions.AuxBlock8.WeightedPrimeSumBound` in
+[`SmallOrderPrimes.lean`][small-order], both in his Lean formalization of the Riemann hypothesis
+for Dirichlet L-functions.
+
+[second-constant]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/LogarithmicSums/SecondConstantNonneg.lean
+[small-order]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/SmallOrderPrimes.lean
 -/
 
 public section
@@ -32,7 +40,7 @@ namespace TauCeti
 /-- The total loss from a uniform local cost `C * (Sc + k + ϑ)` multiplied by
 `1 + ⌊log_p(2*a)⌋` is at most `3*C*b`, when `X*(Sc+k+ϑ)*log(2*a) ≤ b`.
 Here `L` stands for `Sc + k + ϑ`. -/
-theorem sum_log_mul_theta_gain_rounding_le {s : Finset ℕ} {a X C L b : ℝ}
+theorem sum_log_mul_thetaChainRoundingLoss_le {s : Finset ℕ} {a X C L b : ℝ}
     (ha : 1 ≤ a) (hX : 0 ≤ X) (hs : s ⊆ Nat.primesLE ⌊X⌋₊)
     (hCL : 0 ≤ C * L) (hC : 0 ≤ C) (hb : X * L * log (2 * a) ≤ b) :
     ∑ p ∈ s, log p * (C * L * ((⌊logb p (2 * a)⌋₊ : ℝ) + 1)) ≤ 3 * C * b := by
@@ -51,7 +59,7 @@ theorem sum_log_mul_theta_gain_rounding_le {s : Finset ℕ} {a X C L b : ℝ}
 /-- Sum the sandwich and rounding loss over the served primes. The coefficient `F` includes
 both the uniform local constant and the number of places; `N` bounds the lattice ranks.
 The estimate does not require `X ≤ 2*a`. -/
-theorem sum_log_mul_theta_gain_floor_le {s : Finset ℕ} {a X F N : ℝ}
+theorem sum_log_mul_thetaChainSandwichLoss_le {s : Finset ℕ} {a X F N : ℝ}
     (ha : 1 ≤ a) (hX : 0 ≤ X) (hs : s ⊆ Nat.primesLE ⌊X⌋₊) (hF : 0 ≤ F) :
     ∑ p ∈ s, log p * (F * (N ^ 2 * ((⌊logb p (2 * a)⌋₊ : ℝ) + 1) +
       ((⌊logb p (2 * a)⌋₊ : ℝ) + 1) ^ 2)) ≤
@@ -95,10 +103,8 @@ private theorem sum_log_mul_small_gain_loss_le {s : Finset ℕ} {P S H D : ℝ}
     (hcost : 0 ≤ S + H / D) :
     ∑ p ∈ s, log p * (S + H / (p : ℝ) ^ (⌈logb p D⌉₊ + 1 : ℕ)) ≤
       log 4 * P * (S + H / D) := by
-  have hθ : ∑ p ∈ s, log (p : ℝ) ≤ log 4 * P := by
-    apply le_trans _ (Chebyshev.theta_le_log4_mul_x hP)
-    rw [Chebyshev.theta_eq_sum_primesLE]
-    exact sum_le_sum_of_subset_of_nonneg hs fun p _ _ ↦ log_natCast_nonneg p
+  have hθ : ∑ p ∈ s, log (p : ℝ) ≤ log 4 * P :=
+    (Chebyshev.sum_log_le_theta_of_subset_primesLE hs).trans (Chebyshev.theta_le_log4_mul_x hP)
   calc
     _ ≤ ∑ p ∈ s, log p * (S + H / D) := by
       apply sum_le_sum
@@ -119,7 +125,7 @@ Here `P` is the depth threshold, `S` and `M` are the constant costs on either si
 exponent is chosen from `D` (equal to `k² Y_II³` in the gain estimate). In particular one can
 include the cost `C * b' / x` in `M`: when `X * b' = x * b`, its contribution to
 `log 4 * X * M` is `C * log 4 * b`. -/
-theorem sum_log_mul_theta_gain_loss_le {s : Finset ℕ} {P X S M H D B : ℝ}
+theorem sum_log_mul_thetaChainSmallMediumLoss_le {s : Finset ℕ} {P X S M H D B : ℝ}
     (hP : 0 < P) (hX : 1 ≤ X) (hs : s ⊆ Nat.primesLE ⌊X⌋₊)
     (hS : 0 ≤ S + H / D) (hM : 0 ≤ M) (hH : 0 ≤ H) (hD : 0 < D) (hB : 0 ≤ B) :
     ∑ p ∈ s, log p * (B / p + if (p : ℝ) < P then
@@ -133,10 +139,9 @@ theorem sum_log_mul_theta_gain_loss_le {s : Finset ℕ} {P X S M H D B : ℝ}
     Nat.mem_primesLE.mpr ⟨Nat.le_floor (mem_filter.mp hp).2.le,
       Nat.prime_of_mem_primesLE (hs (mem_filter.mp hp).1)⟩
   have hm : medium ⊆ Nat.primesLE ⌊X⌋₊ := fun p hp ↦ hs (mem_filter.mp hp).1
-  have hθ : ∑ p ∈ medium, log (p : ℝ) ≤ log 4 * X := by
-    apply le_trans _ (Chebyshev.theta_le_log4_mul_x (by linarith))
-    rw [Chebyshev.theta_eq_sum_primesLE]
-    exact sum_le_sum_of_subset_of_nonneg hm fun p _ _ ↦ log_natCast_nonneg p
+  have hθ : ∑ p ∈ medium, log (p : ℝ) ≤ log 4 * X :=
+    (Chebyshev.sum_log_le_theta_of_subset_primesLE hm).trans
+      (Chebyshev.theta_le_log4_mul_x (by linarith))
   have htail := sum_log_div_sq_le_of_prime hP
     (fun p hp ↦ Nat.prime_of_mem_primesLE (hm hp)) (fun p hp ↦ le_of_not_gt (mem_filter.mp hp).2)
   have hmertens : ∑ p ∈ s, log p / (p : ℝ) ≤ log X + (log 4 + 4) := by
@@ -149,16 +154,29 @@ theorem sum_log_mul_theta_gain_loss_le {s : Finset ℕ} {P X S M H D B : ℝ}
     rw [← sum_filter_add_sum_filter_not (s := s) (p := fun p : ℕ ↦ (p : ℝ) < P)]
     congr 1 <;> apply sum_congr rfl <;> intro p hp <;> simp [(mem_filter.mp hp).2]
   have hcommon : ∑ p ∈ s, log p * (B / (p : ℝ)) ≤ B * (log X + (log 4 + 4)) := by
-    simp_rw [← mul_div_assoc, mul_comm (log (_ : ℝ)) B, mul_div_assoc, ← mul_sum]
+    have hre : ∑ p ∈ s, log p * (B / (p : ℝ)) = B * ∑ p ∈ s, log p / (p : ℝ) := by
+      rw [mul_sum]
+      exact sum_congr rfl fun _ _ ↦ by ring
+    rw [hre]
     exact mul_le_mul_of_nonneg_left hmertens hB
   have hmedium : ∑ p ∈ medium, log p * (M + H / (p : ℝ) ^ 2) ≤
       log 4 * X * M + 2 * log 4 * H / P := by
-    simp_rw [mul_add (log (_ : ℝ)), sum_add_distrib, ← sum_mul (f := fun p : ℕ ↦ log p),
-      ← mul_div_assoc, mul_comm (log (_ : ℝ)) H, mul_div_assoc, ← mul_sum]
-    exact add_le_add (mul_le_mul_of_nonneg_right hθ hM) (by
-      convert mul_le_mul_of_nonneg_left htail hH using 1
-      ring)
-  simp_rw [mul_add (log (_ : ℝ)) (B / (_ : ℝ)), sum_add_distrib, hsplit]
+    have hre : ∑ p ∈ medium, log p * (M + H / (p : ℝ) ^ 2) =
+        M * ∑ p ∈ medium, log (p : ℝ) + H * ∑ p ∈ medium, log p / (p : ℝ) ^ 2 := by
+      rw [mul_sum, mul_sum, ← sum_add_distrib]
+      exact sum_congr rfl fun _ _ ↦ by ring
+    calc
+      _ = M * ∑ p ∈ medium, log (p : ℝ) + H * ∑ p ∈ medium, log p / (p : ℝ) ^ 2 := hre
+      _ ≤ M * (log 4 * X) + H * (2 * log 4 / P) :=
+        add_le_add (mul_le_mul_of_nonneg_left hθ hM) (mul_le_mul_of_nonneg_left htail hH)
+      _ = _ := by ring
+  have hdist : ∑ p ∈ s, log p * (B / p + if (p : ℝ) < P then
+      S + H / (p : ℝ) ^ (⌈logb p D⌉₊ + 1 : ℕ) else M + H / (p : ℝ) ^ 2) =
+      ∑ p ∈ s, log p * (B / (p : ℝ)) + ∑ p ∈ s, log p * (if (p : ℝ) < P then
+        S + H / (p : ℝ) ^ (⌈logb p D⌉₊ + 1 : ℕ) else M + H / (p : ℝ) ^ 2) := by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun _ _ ↦ mul_add _ _ _
+  rw [hdist, hsplit]
   linarith only [sum_log_mul_small_gain_loss_le hP.le hsmall hH hD hS, hcommon, hmedium]
 
 end TauCeti

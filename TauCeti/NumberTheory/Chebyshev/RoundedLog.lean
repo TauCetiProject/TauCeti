@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.Chebyshev
+import TauCeti.NumberTheory.Chebyshev.FinitePrimeSums
 
 /-!
 # Prime sums of rounded logarithms
@@ -21,8 +22,9 @@ open Finset Real
 
 namespace Chebyshev
 
-/-- The logarithmic cost of rounding `log_p A` up to the next integer, summed over
-any subset of the primes at most `X`. -/
+/-- Over any subset of the primes at most `X`, the `log p`-weighted sum of `1 + ⌊log_p A⌋` is
+at most `X * (log A + log 4)`. The unrounded term contributes at most `X * log A`, and
+Chebyshev's bound gives the `X * log 4` term for the rounding. -/
 theorem sum_log_mul_floor_logb_add_one_le {s : Finset ℕ} {A X : ℝ}
     (hA : 1 ≤ A) (hX : 0 ≤ X) (hs : s ⊆ Nat.primesLE ⌊X⌋₊) :
     ∑ p ∈ s, log p * ((⌊logb p A⌋₊ : ℝ) + 1) ≤ X * (log A + log 4) := by
@@ -31,9 +33,7 @@ theorem sum_log_mul_floor_logb_add_one_le {s : Finset ℕ} {A X : ℝ}
       ⟨(Nat.prime_of_mem_primesLE (hs hp)).one_le, Nat.le_of_mem_primesLE (hs hp)⟩
     have hcard : s.card ≤ ⌊X⌋₊ := by simpa using card_le_card hsub
     exact (Nat.cast_le.mpr hcard).trans (Nat.floor_le hX)
-  have hθ : ∑ p ∈ s, log (p : ℝ) ≤ theta X := by
-    rw [theta_eq_sum_primesLE]
-    exact sum_le_sum_of_subset_of_nonneg hs fun p _ _ ↦ log_natCast_nonneg p
+  have hθ : ∑ p ∈ s, log (p : ℝ) ≤ theta X := sum_log_le_theta_of_subset_primesLE hs
   calc
     _ ≤ ∑ p ∈ s, (log A + log (p : ℝ)) := by
       apply sum_le_sum
