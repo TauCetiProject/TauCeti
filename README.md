@@ -49,7 +49,7 @@ Humans can raise issues against the code, and leave implementation (and review) 
 The hourly dependency updater selects the newest successfully built Mathlib master commit
 whose full cache it can verify. It opens one bot bump PR and keeps that target fixed while
 workers repair TauCeti, saving partial source repairs between sessions. Full CI, axiom audits,
-review, and Bors integration must pass before it lands. The next hourly run selects another
+review, and merge queue staging must pass before it lands. The next hourly run selects another
 recent target. Downstream-reports remains external reporting and does not control these updates.
 
 ## Relationship to Lean Pool
@@ -92,21 +92,38 @@ gate content builds, merge statuses, lint, or cache publication.
 Operators can [enable, disable, or resize Namespace runners](scripts/namespace-controls.md)
 through Actions variables, without a source PR or staging batch.
 
-Human-owned infrastructure changes still require human review. After reviewing a PR,
-repository admins can issue `bors r+` or `bors merge`: bors records approval
-for the accepted head and merge base, requests trusted CI, and owns testing and
-landing the change.
-This approval waives only the restricted-path rule; builds, audits, Lake configuration
-attestation and pin/size guards still apply. A push, changed merge base or `bors r-`
-requires fresh approval. Both bors and CI check the approving account's current GitHub
-repository admin role; removing that role invalidates its scope authority.
-Other users follow the existing review policy. See the
-[bors rollout and behavior documentation](https://github.com/TauCetiProject/bors-ng/blob/master/deploy/manual-approval.md).
+## Merging
+
+Tau Ceti lands pull requests through its own AI merge queue, gerat. (It replaced Bors, and some
+names still say `bors`.) A pull request whose AI review is all-green on its current head, and whose
+CI passes, is admitted automatically: nobody needs to post a command. The queue groups admitted pull
+requests into staging batches, builds and audits each batch, and lands it on `main`.
+
+Human-owned infrastructure changes still require human review. After reviewing such a pull request,
+a repository admin comments `gerat r+`. The queue records the approval for that head and merge base,
+stages it, and owns testing and landing it. This approval waives only the restricted-path rule;
+builds, audits, Lake configuration attestation and pin/size guards still apply. Both the queue and
+CI check the approving account's current GitHub repository admin role; removing that role
+invalidates its scope authority. Other users follow the existing review policy.
+
+The commands are comments with the command on its own line: `gerat r+` (approve this head),
+`gerat r-` (withdraw an approval), `gerat p=<n>` (priority) and `gerat ping`. The old `bors`
+spelling still works, but please use `gerat`. `try` and `retry` are not supported.
+
+- A push to a pull request whose approval is still waiting withdraws the approval; approve the new
+  head.
+- Once a pull request is in a staging batch (it carries the `bors-staging` label), the approved
+  revision is what lands. Commits pushed after that do not land with it, so don't push to it; open a
+  follow-up pull request once it lands.
+- Each pull request's live progress through the queue is at
+  `https://ci-data.taucetiproject.org/queue/pr/<number>` (readable without JavaScript), and the whole
+  queue is at https://taucetiproject.org/ci/#queue. A landed pull request is closed with the title
+  prefix `[Merged by Bors] - `.
 
 Stacked PRs are prohibited, including drafts: land prerequisites first, then rebase and
 submit a standalone diff. The trusted [no-stacking policy](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/stack-policy.md)
 checks current source evidence, comments and closes confirmed stacks, and blocks their
-bors admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
+merge queue admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
 the same policy; shared files, imports and roadmap areas alone do not establish stacking.
 
 ## Changing labels by comment
