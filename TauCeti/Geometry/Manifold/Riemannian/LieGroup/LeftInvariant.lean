@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Homogeneous
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Section
 
@@ -54,6 +55,8 @@ it for the metric constructed here.
 * `TauCeti.leftInvariantMetric_inner_mulInvariantVectorField`: `⟪X_a, X_c⟫ = b(a, c)` everywhere,
   and `TauCeti.eq_leftInvariantMetric`: this property characterizes the metric.
 * `TauCeti.leftInvariantMetric_inner_mfderiv_mul_left`: left translations are isometries.
+* `TauCeti.exists_leftInvariantMetric`: every finite-dimensional real Lie group admits a smooth
+  left-invariant metric.
 * `TauCeti.leftInvariantMetric_inner_mfderiv_mul_right`: for an `Ad`-invariant `b`, right
   translations are isometries too.
 * `TauCeti.isPretransitive_isom_of_inner_mulInvariantVectorField`: a Lie group with a
@@ -238,6 +241,43 @@ theorem eq_leftInvariantMetric (g : ContMDiffRiemannianMetric I m E (fun x : G �
   rw [hg, leftInvariantMetric_inner_mulInvariantVectorField]
 
 end Construction
+
+section Existence
+
+open scoped InnerProductSpace
+
+variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- Every finite-dimensional real Lie group admits a smooth left-invariant Riemannian metric. -/
+theorem exists_leftInvariantMetric :
+    ∃ m : ContMDiffRiemannianMetric I ∞ E (fun x : G ↦ TangentSpace I x),
+      ∀ (g x : G) (u v : TangentSpace I x),
+        m.inner (g * x) (mfderiv I I (g * ·) x u) (mfderiv I I (g * ·) x v) = m.inner x u v := by
+  let e : TangentSpace I (1 : G) ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+    ContinuousLinearEquiv.ofFinrankEq (by
+      -- The tangent fibre is modelled on E by definition. Compute its finrank in the
+      -- model before choosing an equivalence to Euclidean space.
+      change Module.finrank ℝ E = Module.finrank ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))
+      rw [finrank_euclideanSpace_fin])
+  -- The bilinear composition requires the fibre's uniform structure to be normable.
+  -- Its model-space instance applies because TangentSpace I 1 has the structure of E.
+  let : IsNormableSpace ℝ (TangentSpace I (1 : G)) := inferInstanceAs (IsNormableSpace ℝ E)
+  let b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ :=
+    (innerSL ℝ).bilinearComp e.toContinuousLinearMap e.toContinuousLinearMap
+  have hsymm (v w : TangentSpace I (1 : G)) : b v w = b w v := by
+    simp only [b, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
+    exact real_inner_comm _ _
+  have hpos (v : TangentSpace I (1 : G)) (hv : v ≠ 0) : 0 < b v v := by
+    simp only [b, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
+    exact real_inner_self_pos.2 ((map_ne_zero_iff e e.injective).2 hv)
+  let m := leftInvariantMetric (m := ∞) (n := ∞) (by simp) b hsymm hpos
+  exact ⟨m, leftInvariantMetric_inner_mfderiv_mul_left (m := ∞) (n := ∞) (by simp) b hsymm hpos⟩
+
+end Existence
+
 
 section BiInvariant
 
