@@ -736,8 +736,8 @@ theorem exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_z
   rw [eLpNorm_congr_ae hFN]
   calc eLpNorm (N.indicator F) p (volume.restrict S) ≤
         volume.restrict S N ^ p.toReal⁻¹ * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
-        refine eLpNorm_le_of_ae_bound_of_support_subset (hFm.indicator hN)
-          support_indicator_subset (Eventually.of_forall fun z ↦ ?_)
+        refine eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (hFm.indicator hN)
+          (.of_forall fun _ hz ↦ indicator_of_notMem hz _) (Eventually.of_forall fun z ↦ ?_)
         rw [norm_indicator_eq_indicator_norm]
         exact indicator_le' hR (fun _ _ ↦ hpos) z
     _ ≤ 2 * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
