@@ -310,8 +310,7 @@ theorem fderiv_abcField_apply (A B C : ℝ) (x h : EuclideanSpace ℝ (Fin 3)) :
         -B * sin (x 0) * h 0 + C * cos (x 1) * h 1] := by
   rw [(hasFDerivAt_abcField A B C x).fderiv]
   ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-  ring
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, sub_eq_add_neg]
 
 /-- **The ABC field is divergence-free.** -/
 theorem trace_fderiv_abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
