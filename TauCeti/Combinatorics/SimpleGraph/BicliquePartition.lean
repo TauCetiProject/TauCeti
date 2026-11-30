@@ -116,8 +116,8 @@ theorem dotProduct_mulVec_adjMatrix_self [Fintype V] [Fintype ι] [DecidableRel 
     x ⬝ᵥ G.adjMatrix R *ᵥ x = 2 * ∑ k, (∑ v ∈ X k, x v) * ∑ v ∈ Y k, x v := by
   classical
   simp only [h.adjMatrix_eq_sum, Matrix.sum_mulVec, dotProduct_sum, add_mulVec, dotProduct_add,
-    dotProduct_mulVec, vecMul_vecMulVec, dotProduct_smul, smul_eq_mul,
-    dotProduct_comm _ x, dotProduct_indicator_one, Finset.sum_add_distrib]
+    dotProduct_mulVec, vecMul_vecMulVec, smul_dotProduct, smul_eq_mul,
+    dotProduct_indicator_one, indicator_one_dotProduct, Finset.sum_add_distrib]
   rw [two_mul]
   exact congrArg _ (Finset.sum_congr rfl fun _ _ => mul_comm _ _)
 
@@ -135,7 +135,7 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
   have hform (x : V → ℝ) (hx : x ∈ LinearMap.ker M.mulVecLin) :
       x ⬝ᵥ G.adjMatrix ℝ *ᵥ x = 0 := by
     have hX (k : ι) : ∑ v ∈ X k, x v = 0 := by
-      rw [← dotProduct_indicator_one, dotProduct_comm]
+      rw [← indicator_one_dotProduct]
       exact congrFun (LinearMap.mem_ker.1 hx) k
     simp [h.dotProduct_mulVec_adjMatrix_self, hX]
   -- This kernel has codimension at most the number of bicliques.

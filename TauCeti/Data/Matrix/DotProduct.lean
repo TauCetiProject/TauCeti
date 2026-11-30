@@ -97,6 +97,14 @@ theorem dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] (x : m → R) 
   classical
   simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
 
+/-- The dot product of the characteristic vector of a finset `s` with `x` is the sum of `x`
+over `s`. -/
+@[simp]
+theorem indicator_one_dotProduct {R : Type*} [NonAssocSemiring R] (s : Finset m) (x : m → R) :
+    (s : Set m).indicator 1 ⬝ᵥ x = ∑ i ∈ s, x i := by
+  classical
+  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
+
 end Matrix
 
 namespace TauCeti
