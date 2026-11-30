@@ -36,15 +36,18 @@ This file defines the state space `TauCeti.stateSpace A` as a subset of the weak
   `TauCeti.pullbackFunctional_mem_stateSpace_of_norm_apply_eq_norm_of_ne_zero` a particular state
   `ψ` pulls back to a state whenever `‖ψ (f a)‖ = ‖a‖` for some nonzero `a`. Along a surjective
   `f`, its image on states consists of the states vanishing on the kernel of `f`,
-  `TauCeti.mem_image_pullbackFunctional_stateSpace_iff`.
+  `TauCeti.mem_image_pullbackFunctional_stateSpace_iff`, and injectivity holds by
+  `TauCeti.pullbackFunctional_ofClass_injective_of_surjective`.
 * `TauCeti.mem_stateSpace_of_pullbackFunctional_mem_stateSpace`: a positive functional of norm at
   most `1` whose restriction along a star homomorphism is a state is itself a state.
 
 For unital `A`:
 
 * `TauCeti.mem_stateSpace_iff_map_one`: a positive functional is a state exactly when `φ 1 = 1`,
-  and `TauCeti.mem_stateSpace_iff_norm_eq_one_and_map_one`: a functional is a state exactly when
-  `‖φ‖ = φ 1 = 1`, with positivity then automatic.
+  `TauCeti.mem_stateSpace_iff_norm_eq_one_and_map_one`: a functional is a state exactly when
+  `‖φ‖ = φ 1 = 1`, with positivity then automatic, and
+  `TauCeti.stateSpaceEquivPositiveContinuousLinearMap`: bijection between `stateSpace A` and
+  normalized positive continuous linear functionals `{ω : A →P[ℂ] ℂ // ω 1 = 1}`.
 * `TauCeti.isCompact_stateSpace`: the state space is weak-* compact, by Banach–Alaoglu.
 * `TauCeti.stateSpace_nonempty`: if `A` is nonzero it has a state, by Hahn–Banach. The state
   space of `ℂ` is the single functional `z ↦ z`, `TauCeti.stateSpace_complex`.
@@ -277,6 +280,13 @@ theorem mem_image_pullbackFunctional_stateSpace_iff (f : F) (hf : Function.Surje
       PositiveContinuousLinearMap.liftOfSurjective_comp_ofClass,
       PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, toWeakDual_toStrongDual]
 
+/-- Pulling back functionals along a surjective star homomorphism is injective. -/
+theorem pullbackFunctional_ofClass_injective_of_surjective (f : F) (hf : Function.Surjective f) :
+    Function.Injective (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional :=
+  ContinuousLinearMap.pullbackFunctional_injective_of_denseRange
+    (by simpa [PositiveContinuousLinearMap.coe_ofClass] using hf :
+      Function.Surjective (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B)).denseRange
+
 /-- The restriction of a state along a star homomorphism is nonnegative on nonnegative
 elements. -/
 theorem map_nonneg_pullbackFunctional_of_mem_stateSpace (f : F) {φ : WeakDual ℂ B}
@@ -391,6 +401,34 @@ theorem mem_stateSpace_iff_norm_eq_one_and_map_one :
       Complex.ofReal_one]
   exact mem_stateSpace_iff.2
     ⟨fun a ha => by simpa using (monotone_iff_map_nonneg _).mp hmono a ha, hnorm⟩
+
+/-- The canonical bijection between `stateSpace A` and normalized positive continuous
+complex-linear functionals `{ω : A →P[ℂ] ℂ // ω 1 = 1}`. -/
+noncomputable def stateSpaceEquivPositiveContinuousLinearMap :
+    stateSpace A ≃ {ω : A →P[ℂ] ℂ // ω 1 = 1} where
+  toFun φ :=
+    ⟨PositiveContinuousLinearMap.mk₀ (toStrongDual φ.val) fun _ ha => by
+      simpa [toStrongDual_apply] using map_nonneg_of_mem_stateSpace φ.property ha,
+      map_one_of_mem_stateSpace φ.property⟩
+  invFun ω :=
+    ⟨StrongDual.toWeakDual (ω.val : A →L[ℂ] ℂ),
+      mem_stateSpace_iff_map_one.mpr ⟨fun _ ha => ω.val.map_nonneg ha, ω.property⟩⟩
+  left_inv _ := Subtype.ext (DFunLike.ext _ _ fun _ => rfl)
+  right_inv _ := Subtype.ext (DFunLike.ext _ _ fun _ => rfl)
+
+/-- Evaluating `stateSpaceEquivPositiveContinuousLinearMap` at `a` gives `φ.val a`. -/
+@[simp]
+theorem stateSpaceEquivPositiveContinuousLinearMap_apply (φ : stateSpace A) (a : A) :
+    (stateSpaceEquivPositiveContinuousLinearMap φ).val a = φ.val a := by
+  simp [stateSpaceEquivPositiveContinuousLinearMap]
+
+/-- Evaluating the inverse of `stateSpaceEquivPositiveContinuousLinearMap` at `a` gives
+`ω.val a`. -/
+@[simp]
+theorem stateSpaceEquivPositiveContinuousLinearMap_symm_apply
+    (ω : {ω : A →P[ℂ] ℂ // ω 1 = 1}) (a : A) :
+    ((stateSpaceEquivPositiveContinuousLinearMap (A := A)).symm ω).val a = ω.val a := by
+  simp [stateSpaceEquivPositiveContinuousLinearMap]
 
 /-- For unital `A`, the state space is weak-* closed. -/
 theorem isClosed_stateSpace : IsClosed (stateSpace A) := by

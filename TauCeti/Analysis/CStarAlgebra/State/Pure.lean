@@ -127,9 +127,7 @@ theorem pullbackFunctional_mem_extremePoints_stateSpace (f : F) (hf : Function.S
   obtain ⟨χ₂, hχ₂, rfl⟩ := hfac hψ₂ fun k hk ↦ (hker k hk).2
   obtain ⟨s, t, hs, ht, hst, h⟩ := hseg
   have hseg' : φ ∈ openSegment ℝ χ₁ χ₂ :=
-    ⟨s, t, hs, ht, hst, ContinuousLinearMap.pullbackFunctional_injective_of_denseRange
-      (show Function.Surjective (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B) from
-        hf).denseRange (by
+    ⟨s, t, hs, ht, hst, pullbackFunctional_ofClass_injective_of_surjective f hf (by
       rw [map_add,
         ((PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional).map_smul_of_tower,
         ((PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional).map_smul_of_tower]
@@ -149,9 +147,7 @@ theorem pullbackFunctional_mem_extremePoints_stateSpace_iff (f : F) (hf : Functi
   -- the pullback is a state vanishing on the kernel, hence the pullback of a state
   obtain ⟨χ, hχ, hχφ⟩ := (mem_image_pullbackFunctional_stateSpace_iff f hf).2
     ⟨h.1, fun k hk ↦ by simp [hk]⟩
-  obtain rfl := ContinuousLinearMap.pullbackFunctional_injective_of_denseRange
-    (show Function.Surjective (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B) from
-      hf).denseRange hχφ
+  obtain rfl := pullbackFunctional_ofClass_injective_of_surjective f hf hχφ
   refine mem_extremePoints.2 ⟨hχ, fun χ₁ hχ₁ χ₂ hχ₂ hseg ↦ ?_⟩
   obtain ⟨s, t, hs, ht, hst, hφseg⟩ := hseg
   obtain ⟨e₁, e₂⟩ := (mem_extremePoints.1 h).2 _
@@ -161,9 +157,7 @@ theorem pullbackFunctional_mem_extremePoints_stateSpace_iff (f : F) (hf : Functi
       rw [← hφseg, map_add,
         ((PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional).map_smul_of_tower,
         ((PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional).map_smul_of_tower]⟩
-  have hinj := ContinuousLinearMap.pullbackFunctional_injective_of_denseRange
-    (show Function.Surjective (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B) from
-      hf).denseRange
+  have hinj := pullbackFunctional_ofClass_injective_of_surjective f hf
   exact ⟨hinj e₁, hinj e₂⟩
 
 end Pullback

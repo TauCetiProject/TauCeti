@@ -63,12 +63,8 @@ theorem coe_completionPosCone :
       closure (((↑) : E → UniformSpace.Completion E) '' Set.Ici (0 : E)) := by
   let : PosSMulMono ℝ E := he.posSMulMono
   have : OrderClosedTopology E := he.orderClosedTopology
-  change ((ProperCone.map (UniformSpace.Completion.toComplL (S := ℝ) (α := E))
-    (ProperCone.positive ℝ E) : PointedCone ℝ (UniformSpace.Completion E)) :
-    Set (UniformSpace.Completion E)) = _
-  rw [ProperCone.coe_map, PointedCone.coe_closure, PointedCone.coe_map,
-    ProperCone.toPointedCone_positive, PointedCone.coe_positive]
-  rfl
+  ext x
+  simp [completionPosCone, PointedCone.coe_map, UniformSpace.Completion.coe_toComplL]
 
 /-- An element of `E` lies in `he.completionPosCone` iff it is nonnegative in `E`. -/
 @[simp]
@@ -97,11 +93,12 @@ private theorem norm_sub_le_norm_add_of_mem_completionPosCone
   have huv : (u, v) ∈ closure (S ×ˢ S) := by
     rw [closure_prod_eq]
     exact ⟨hu, hv⟩
-  refine closure_minimal ?_
-    (isClosed_le (continuous_fst.sub continuous_snd).norm
-      (continuous_fst.add continuous_snd).norm) huv
+  have hclosed : IsClosed {x : UniformSpace.Completion E × UniformSpace.Completion E |
+      ‖x.1 - x.2‖ ≤ ‖x.1 + x.2‖} :=
+    isClosed_le (by fun_prop) (by fun_prop)
+  refine closure_minimal ?_ hclosed huv
   rintro ⟨_, _⟩ ⟨⟨p, hp, rfl⟩, ⟨q, hq, rfl⟩⟩
-  change ‖(p : UniformSpace.Completion E) - q‖ ≤ ‖(p : UniformSpace.Completion E) + q‖
+  dsimp only [Set.mem_ofPred_eq]
   rw [← UniformSpace.Completion.coe_sub, ← UniformSpace.Completion.coe_add,
     UniformSpace.Completion.norm_coe, UniformSpace.Completion.norm_coe]
   exact hbase hp hq

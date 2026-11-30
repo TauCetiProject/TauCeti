@@ -158,29 +158,12 @@ theorem cstarStateSpaceHomeomorph_symm_convexCombo
           (cstarStateSpaceHomeomorph.symm ψ₂).property hs ht hst⟩ :=
   Subtype.ext (by simp [cstarStateSpaceHomeomorph])
 
-private noncomputable def stateOfPositiveContinuousLinearMap {A : Type*}
-    [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    (ω : {ω : A →P[ℂ] ℂ // ω 1 = 1}) : TauCeti.stateSpace A :=
-  ⟨StrongDual.toWeakDual (ω.val : A →L[ℂ] ℂ),
-    TauCeti.mem_stateSpace_iff_map_one.mpr ⟨fun _ ha => ω.val.map_nonneg ha, ω.property⟩⟩
-
 /-- The bijection between normalized positive continuous complex-linear functionals
 `{ω : A →P[ℂ] ℂ // ω 1 = 1}` and `OrderUnit.stateSpace (1 : selfAdjoint A)`. -/
 noncomputable def cstarPositiveContinuousLinearMapEquivStateSpace :
-    {ω : A →P[ℂ] ℂ // ω 1 = 1} ≃ stateSpace (1 : selfAdjoint A) where
-  toFun ω := cstarStateSpaceHomeomorph (stateOfPositiveContinuousLinearMap ω)
-  invFun ψ :=
-    let φ := cstarStateSpaceHomeomorph.symm ψ
-    ⟨PositiveContinuousLinearMap.mk₀ (toStrongDual φ.val)
-      (fun _ ha => by simpa [toStrongDual_apply] using
-        TauCeti.map_nonneg_of_mem_stateSpace φ.property ha),
-      TauCeti.map_one_of_mem_stateSpace φ.property⟩
-  left_inv ω := by
-    refine Subtype.ext (DFunLike.ext _ _ fun a => ?_)
-    simp [stateOfPositiveContinuousLinearMap]
-  right_inv ψ := by
-    refine Subtype.ext (DFunLike.ext _ _ fun a => ?_)
-    simp [stateOfPositiveContinuousLinearMap]
+    {ω : A →P[ℂ] ℂ // ω 1 = 1} ≃ stateSpace (1 : selfAdjoint A) :=
+  (TauCeti.stateSpaceEquivPositiveContinuousLinearMap (A := A)).symm.trans
+    cstarStateSpaceHomeomorph.toEquiv
 
 /-- Evaluating `cstarPositiveContinuousLinearMapEquivStateSpace` restricts `ω` to
 `selfAdjoint A`. -/
@@ -188,7 +171,7 @@ noncomputable def cstarPositiveContinuousLinearMapEquivStateSpace :
 theorem cstarPositiveContinuousLinearMapEquivStateSpace_apply (ω : {ω : A →P[ℂ] ℂ // ω 1 = 1})
     (a : selfAdjoint A) :
     (cstarPositiveContinuousLinearMapEquivStateSpace ω).val a = (ω.val (a : A)).re := by
-  simp [cstarPositiveContinuousLinearMapEquivStateSpace, stateOfPositiveContinuousLinearMap]
+  simp [cstarPositiveContinuousLinearMapEquivStateSpace]
 
 /-- Evaluating the inverse of `cstarPositiveContinuousLinearMapEquivStateSpace` gives the
 complex-linear extension of `ψ`. -/
@@ -196,16 +179,16 @@ complex-linear extension of `ψ`. -/
 theorem cstarPositiveContinuousLinearMapEquivStateSpace_symm_apply
     (ψ : stateSpace (1 : selfAdjoint A)) (a : A) :
     (cstarPositiveContinuousLinearMapEquivStateSpace.symm ψ).val a =
-      (ψ.val (ℜ a) : ℂ) + Complex.I * (ψ.val (ℑ a) : ℂ) :=
-  cstarStateSpaceHomeomorph_symm_apply ψ a
+      (ψ.val (ℜ a) : ℂ) + Complex.I * (ψ.val (ℑ a) : ℂ) := by
+  simp [cstarPositiveContinuousLinearMapEquivStateSpace]
 
 /-- Evaluating the inverse of `cstarPositiveContinuousLinearMapEquivStateSpace` at a self-adjoint
 element `a` gives `(ψ.val a : ℂ)`. -/
 @[simp high]
 theorem cstarPositiveContinuousLinearMapEquivStateSpace_symm_apply_coe
     (ψ : stateSpace (1 : selfAdjoint A)) (a : selfAdjoint A) :
-    (cstarPositiveContinuousLinearMapEquivStateSpace.symm ψ).val (a : A) = (ψ.val a : ℂ) :=
-  cstarStateSpaceHomeomorph_symm_apply_coe ψ a
+    (cstarPositiveContinuousLinearMapEquivStateSpace.symm ψ).val (a : A) = (ψ.val a : ℂ) := by
+  simp [cstarPositiveContinuousLinearMapEquivStateSpace]
 
 end CStarCorrespondence
 
