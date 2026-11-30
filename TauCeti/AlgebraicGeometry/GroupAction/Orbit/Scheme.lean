@@ -25,7 +25,10 @@ immersions after surjective, scheme-theoretically dominant morphisms, parallelin
 `TauCeti.Comodule.projectiveOrbitTranslation`.
 It does not assume that a quotient by the stabilizer is represented, and does not
 assert that the orbit morphism is smooth. Smoothness of the orbit scheme is proved
-in `TauCeti.AlgebraicGeometry.GroupAction.Orbit.Smooth`.
+in `TauCeti.AlgebraicGeometry.GroupAction.Orbit.Smooth`. The projection `toOrbit` is
+surjective and locally of finite presentation, and when a single orbit covers a reduced
+finite-type scheme `X`, the orbit immersion `orbitι` is an isomorphism
+(`isIso_orbitι_of_orbit_eq_univ`).
 
 ## References
 

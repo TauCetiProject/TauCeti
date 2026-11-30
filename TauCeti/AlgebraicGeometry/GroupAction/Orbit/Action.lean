@@ -22,7 +22,11 @@ group nor the acted-on scheme is required to be reduced or connected.
 
 Use the existing `orbitScheme` and
 `Scheme.Hom.existsUnique_lift_of_surjective_of_isSchemeTheoreticallyDominant`,
-together with Mathlib's flat-base-change theorem for schematic dominance.
+together with Mathlib's flat-base-change theorem for schematic dominance. The orbit projection
+`orbitProjection` is surjective and locally of finite presentation, and when a single orbit covers
+a reduced finite-type scheme `X`, `orbitInclusion` is an equivariant isomorphism over `Spec k`
+(`isIso_orbitInclusion_of_orbit_eq_univ`, `orbitInclusionIso`,
+`orbitMap_comp_orbitInclusionIso_inv`).
 
 ## References
 

@@ -108,14 +108,12 @@ theorem toProjectiveOrbitPoints_app_apply (m : M) (hm : Module.IsUnimodular k m)
     dsimp% (toProjectiveOrbitPoints (H := H) m hm).app A (ULift.up g) =
       ULift.up (Over.homMk
         (Spec.map (CommRingCat.ofHom g.ofConv.toRingHom) ≫ toProjectiveOrbit (H := H) m hm)
-        (SpecMap_toProjectiveOrbit_projectiveOrbitToSpec m hm g.ofConv)) :=
-  (CommHopfAlgCat.specPointsHomEquiv_apply_app_apply H _ A g).trans <|
-    congrArg ULift.up <| Over.OverMorphism.ext <|
-      (Over.comp_left (f := Spec.mapMulEquiv g)
-        (g := toProjectiveOrbitOver (H := H) m hm)).trans <|
-        (congrArg ((Spec.mapMulEquiv g).left ≫ ·) (toProjectiveOrbitOver_left m hm)).trans <|
-          congrArg (· ≫ toProjectiveOrbit (H := H) m hm)
-            (TauCeti.CommHopfAlgCat.mapMulEquiv_left g)
+        (SpecMap_toProjectiveOrbit_projectiveOrbitToSpec m hm g.ofConv)) := by
+  simp only [toProjectiveOrbitPoints, CommHopfAlgCat.specPointsHomEquiv_apply_app_apply]
+  congr 1
+  ext1
+  simp [toProjectiveOrbitOver_left, TauCeti.CommHopfAlgCat.mapMulEquiv_left]
+  rfl
 
 /-- Two algebra-valued group points have the same orbit point exactly when their matrix
 coefficients at `m` differ by one unit of the value algebra. -/
@@ -133,7 +131,7 @@ theorem toProjectiveOrbitPoints_app_eq_iff (m : M) (hm : Module.IsUnimodular k m
     fun h ↦ congrArg ULift.up (Over.OverMorphism.ext h)⟩
 
 /-- `specPointsHomEquiv` sends `toProjectiveOrbitOver` to `toProjectiveOrbitPoints`. -/
-@[simp] theorem specPointsHomEquiv_toProjectiveOrbit (m : M) (hm : Module.IsUnimodular k m) :
+@[simp] theorem specPointsHomEquiv_toProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
     CommHopfAlgCat.specPointsHomEquiv H (Over.mk (projectiveOrbitToSpec (H := H) m hm))
         (toProjectiveOrbitOver (H := H) m hm) =
       toProjectiveOrbitPoints (H := H) m hm :=
@@ -145,7 +143,7 @@ instance isLocallySurjective_toProjectiveOrbitPoints [_root_.IsReduced H] (m : M
     (hm : Module.IsUnimodular k m) :
     Presheaf.IsLocallySurjective (CommAlgCat.fppfTopology k)
       (toProjectiveOrbitPoints (H := H) m hm) := by
-  rw [← specPointsHomEquiv_toProjectiveOrbit, CommHopfAlgCat.specPointsHomEquiv_eq_comp,
+  rw [← specPointsHomEquiv_toProjectiveOrbitOver, CommHopfAlgCat.specPointsHomEquiv_eq_comp,
     Presheaf.comp_isLocallySurjective_iff]
   infer_instance
 
@@ -203,7 +201,7 @@ theorem fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints :
       toProjectiveOrbitPoints m hm := by
   rw [fppfHomogeneousQuotientToProjectiveOrbitPoints,
     CommHopfAlgCat.fppfHomogeneousQuotientProjection_comp_desc,
-    specPointsHomEquiv_toProjectiveOrbit]
+    specPointsHomEquiv_toProjectiveOrbitOver]
 
 /-- **Projective orbits represent homogeneous quotients.** For a reduced finite-type group over
 an algebraically closed field and a vector whose matrix coefficients detect the left cosets of a

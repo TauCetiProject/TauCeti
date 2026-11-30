@@ -339,19 +339,6 @@ theorem fppfSheafEquiv_inverse_obj_uliftYoneda {R : Type u} [CommRing R]
       pointsSheaf X := by
   rw [fppfSheafEquiv_inverse, sheafPushforwardContinuous_algSpec_obj_uliftYoneda]
 
-/-- Restricting `uliftYoneda.map f` along `(fppfSheafEquiv R (Type (u + 1))).inverse` computes
-`(pointsSheafFunctor R).map f`, up to the endpoint identifications
-`fppfSheafEquiv_inverse_obj_uliftYoneda`. -/
-theorem pointsSheafFunctor_map_eq {R : Type u} [CommRing R]
-    {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) :
-    (pointsSheafFunctor R).map f =
-      eqToHom (fppfSheafEquiv_inverse_obj_uliftYoneda X).symm ≫
-        (fppfSheafEquiv R (Type (u + 1))).inverse.map
-          ((Scheme.fppfTopology.over (Spec (CommRingCat.of R))).uliftYoneda.{u + 1}.map f) ≫
-        eqToHom (fppfSheafEquiv_inverse_obj_uliftYoneda Y) := by
-  simp only [pointsSheafFunctor, Functor.comp_map]
-  exact Functor.congr_hom (fppfSheafEquiv_inverse R (Type (u + 1))).symm _
-
 /-- Changing the value algebra along `φ` restricts a point along the corresponding morphism of
 affine schemes. -/
 @[simp]

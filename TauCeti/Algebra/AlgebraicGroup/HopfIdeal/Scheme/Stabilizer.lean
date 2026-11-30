@@ -31,6 +31,10 @@ stabilizer of `x` in `G(A)`, two `A`-points of `Spec H` lie in the same left cos
 * `TauCeti.SchemeAction.stabilizerClosedSubgroup`: the scheme-theoretic stabilizer of `x` as a
   `ClosedSubgroupScheme` of `Spec H`.
 * `TauCeti.SchemeAction.stabilizerHopfIdeal`: the defining Hopf ideal of `stabilizer G x`.
+* `TauCeti.SchemeAction.quotientClosedSubgroup_stabilizerHopfIdeal`: the quotient closed subgroup
+  cut out by `stabilizerHopfIdeal H x` is `stabilizerClosedSubgroup H x`.
+* `TauCeti.SchemeAction.eq_stabilizerHopfIdeal_iff`: uniqueness characterization of
+  `stabilizerHopfIdeal H x` by its quotient closed subgroup.
 * `TauCeti.SchemeAction.quotientSpecStabilizerHopfIdealIso`: the group-scheme isomorphism
   `Spec (H ⧸ stabilizerHopfIdeal H x) ≅ stabilizer G x` over `Spec H`.
 * `TauCeti.SchemeAction.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: the `A`-points cut
@@ -77,6 +81,7 @@ theorem stabilizerInclGrpHom_hom_hom :
         eqToHom (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R H).symm) := by
   rw [stabilizerInclGrpHom, Grp.comp_hom_hom, Grp.homMk_hom_hom, ← Grp.forget_map,
     eqToHom_map]
+  -- `(Grp.forget _).obj` is definitionally `Grp.X`, so both `eqToHom` transports are identical.
   rfl
 
 variable [hclosed : IsClosedImmersion
@@ -103,19 +108,36 @@ def stabilizerHopfIdeal : HopfIdeal R H :=
     ((TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup H).symm
       (stabilizerClosedSubgroup H x))
 
+/-- The quotient closed subgroup cut out by `stabilizerHopfIdeal H x` is
+`stabilizerClosedSubgroup H x`. -/
+@[simp]
+theorem quotientClosedSubgroup_stabilizerHopfIdeal :
+    TauCeti.CommHopfAlgCat.quotientClosedSubgroup H (stabilizerHopfIdeal H x) =
+      stabilizerClosedSubgroup H x :=
+  TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup_apply_symm_apply H
+    (stabilizerClosedSubgroup H x)
+
+/-- A Hopf ideal `I` equals `stabilizerHopfIdeal H x` if and only if its quotient closed subgroup
+is `stabilizerClosedSubgroup H x`. -/
+theorem eq_stabilizerHopfIdeal_iff {I : HopfIdeal R H} :
+    I = stabilizerHopfIdeal H x ↔
+      TauCeti.CommHopfAlgCat.quotientClosedSubgroup H I = stabilizerClosedSubgroup H x := by
+  constructor
+  · rintro rfl
+    exact quotientClosedSubgroup_stabilizerHopfIdeal H x
+  · intro h
+    have h' := congrArg (fun P ↦ OrderDual.ofDual
+      ((TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup H).symm P)) h
+    simpa [stabilizerHopfIdeal,
+      TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup_symm_apply_quotientClosedSubgroup]
+      using h'
+
 private theorem subobject_quotientSpecι_eq_stabilizerInclGrpHom :
     Subobject.mk (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x)) =
       Subobject.mk (stabilizerInclGrpHom H x) := by
-  calc
-    Subobject.mk (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x))
-        = (TauCeti.CommHopfAlgCat.quotientClosedSubgroup H (stabilizerHopfIdeal H x)).val :=
-          (TauCeti.CommHopfAlgCat.quotientClosedSubgroup_coe H _).symm
-    _ = (stabilizerClosedSubgroup H x).val :=
-          congrArg Subtype.val
-            (TauCeti.CommHopfAlgCat.hopfIdealOrderIsoClosedSubgroup_apply_symm_apply H
-              (stabilizerClosedSubgroup H x))
-    _ = Subobject.mk (stabilizerInclGrpHom H x) :=
-          ClosedSubgroupScheme.coe_mk (stabilizerInclGrpHom H x)
+  rw [← TauCeti.CommHopfAlgCat.quotientClosedSubgroup_coe,
+    quotientClosedSubgroup_stabilizerHopfIdeal,
+    stabilizerClosedSubgroup, ClosedSubgroupScheme.coe_mk]
 
 /-- The canonical isomorphism of group schemes over `Spec R` identifying the quotient Hopf
 spectrum `Spec (H ⧸ stabilizerHopfIdeal H x)` with the scheme-theoretic stabilizer of `x`. -/
@@ -155,38 +177,27 @@ private theorem quotientSpecStabilizerHopfIdealOverIso_hom_incl :
     (quotientSpecStabilizerHopfIdealOverIso H x).hom ≫
         stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x =
       (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom := by
-  have h := congrArg (fun f ↦ (Grp.forget (Over (Spec (CommRingCat.of R)))).map f)
+  have h := congrArg (Grp.forget (Over (Spec (CommRingCat.of R)))).map
     (quotientSpecStabilizerHopfIdealIso_hom_comp H x)
-  rw [Functor.map_comp, Grp.forget_map, Grp.forget_map, stabilizerInclGrpHom_hom_hom] at h
+  rw [Functor.map_comp, Grp.forget_map, Grp.forget_map, Grp.forget_map,
+    stabilizerInclGrpHom_hom_hom] at h
   -- `TauCeti.hopfSpec_obj_eq_asOver` holds by `rfl`, so its `eqToHom` transports are identities.
   have hquot :
       (Grp.forget (Over (Spec (CommRingCat.of R)))).map
           (eqToHom (TauCeti.hopfSpec_obj_eq_asOver R
-            (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x))).symm) =
-        𝟙 ((Spec (CommRingCat.of (H.quotient (stabilizerHopfIdeal H x)))).asOver
-          (Spec (CommRingCat.of R))) := by
+            (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x))).symm) ≫
+        (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom =
+        (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom := by
     rw [eqToHom_map]
-    exact eqToHom_refl
-      (X := (Spec (CommRingCat.of (H.quotient (stabilizerHopfIdeal H x)))).asOver
-        (Spec (CommRingCat.of R))) _
+    exact (congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _)
   have hH :
-      eqToHom (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R H).symm) =
-        𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :=
-    eqToHom_refl (X := (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) _
-  have h' :
-      (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom ≫
-          stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x =
-        (TauCeti.CommHopfAlgCat.quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom :=
-    (Category.comp_id _).symm.trans <|
-      (Category.assoc _ _ _).trans <|
-        (congrArg (fun k ↦ (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom ≫
-          stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x ≫ k)
-          hH.symm).trans h
-  exact (congrArg (fun k ↦ (k ≫ (quotientSpecStabilizerHopfIdealIso H x).hom.hom.hom) ≫
-      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x)
-      hquot).trans <|
-    (congrArg (· ≫ stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x)
-      (Category.id_comp _)).trans h'
+      stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x ≫
+          eqToHom (congrArg Grp.X (TauCeti.hopfSpec_obj_eq_asOver R H).symm) =
+        stabilizer.incl ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) x :=
+    (congrArg (_ ≫ ·) (eqToHom_refl _ _)).trans (Category.comp_id _)
+  rw [quotientSpecStabilizerHopfIdealOverIso, Functor.mapIso_hom, Iso.trans_hom, Iso.symm_hom,
+    eqToIso.inv, Functor.map_comp, Grp.forget_map]
+  exact (congrArg (· ≫ _) hquot).trans ((congrArg (_ ≫ ·) hH.symm).trans h)
 
 private theorem quotientSpecStabilizerHopfIdealOverIso_inv_quotientSpecι :
     (quotientSpecStabilizerHopfIdealOverIso H x).inv ≫
@@ -210,20 +221,15 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff
   rw [← stabilizer.exists_lift_iff, TauCeti.CommHopfAlgCat.quotientPointsSubgroup,
     MonoidHom.mem_range]
   constructor
-  · rintro ⟨q, hq⟩
+  · rintro ⟨q, rfl⟩
     refine ⟨Spec.mapMulEquiv q ≫ e.hom, ?_⟩
-    have hq' : TauCeti.CommHopfAlgCat.quotientPointsHom H I A q = g := hq
-    rw [← hq']
-    exact (Category.assoc (Spec.mapMulEquiv q) e.hom _).trans <|
-      (congrArg (Spec.mapMulEquiv q ≫ ·)
-        (quotientSpecStabilizerHopfIdealOverIso_hom_incl H x)).trans
-        (_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom H I A q).symm
+    rw [Category.assoc, quotientSpecStabilizerHopfIdealOverIso_hom_incl]
+    exact (_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom H I A q).symm
   · rintro ⟨s, hs⟩
     refine ⟨Spec.mapMulEquiv.symm (s ≫ e.inv), Spec.mapMulEquiv.injective ?_⟩
     rw [_root_.CommHopfAlgCat.mapMulEquiv_quotientPointsHom, MulEquiv.apply_symm_apply]
-    exact (Category.assoc s e.inv _).trans <|
-      (congrArg (s ≫ ·)
-        (quotientSpecStabilizerHopfIdealOverIso_inv_quotientSpecι H x)).trans hs
+    exact (Category.assoc s e.inv _).trans
+      ((congrArg (s ≫ ·) (quotientSpecStabilizerHopfIdealOverIso_inv_quotientSpecι H x)).trans hs)
 
 /-- Over every commutative `R`-algebra `A`, two `A`-points of `Spec H` lie in the same left coset
 of `stabilizerHopfIdeal H x` if and only if they have the same image under the orbit morphism. -/
