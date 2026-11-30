@@ -28,7 +28,7 @@ multiple `p • v` into `N`.
   it is saturated.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
-* `Submodule.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
+* `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
   `Φ⁻¹(N)`.
@@ -72,34 +72,37 @@ theorem surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top {N : Type*} [AddCommG
   LinearMap.range_eq_top.1 <| by
     simpa [LinearMap.range_comp, map_mkQ_eq_top, sup_comm] using h
 
-section Transverse
+end Submodule
 
-variable {N : Type*} [AddCommGroup N] [Module R N]
+namespace LinearMap
+
+open Submodule
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- **The normal isomorphism of a transverse linear map.** A linear map `f : M → N` whose range
 spans `N` together with a submodule `W` induces an isomorphism from `M ⧸ f⁻¹(W)` onto `N ⧸ W`.
 For the derivative of a map transverse to a submanifold with tangent space `W`, it identifies
 the normal space of the preimage with the normal space of the submanifold. -/
 noncomputable def quotientComapEquivOfSupEqTop (f : M →ₗ[R] N) (W : Submodule R N)
-    (h : LinearMap.range f ⊔ W = ⊤) : (M ⧸ W.comap f) ≃ₗ[R] N ⧸ W :=
+    (h : range f ⊔ W = ⊤) : (M ⧸ W.comap f) ≃ₗ[R] N ⧸ W :=
   LinearEquiv.ofBijective ((W.comap f).mapQ W f le_rfl)
     ⟨(mapQ_injective_iff _ _ f le_rfl).2 le_rfl, by
       intro y
-      obtain ⟨y, rfl⟩ := Quotient.mk_surjective W y
-      obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := mem_sup.1 (h.symm ▸ mem_top : y ∈ LinearMap.range f ⊔ W)
-      refine ⟨Quotient.mk x, ?_⟩
-      rw [mapQ_apply, Quotient.eq]
+      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective W y
+      obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := mem_sup.1 (h.symm ▸ mem_top : y ∈ range f ⊔ W)
+      refine ⟨Submodule.Quotient.mk x, ?_⟩
+      rw [mapQ_apply, Submodule.Quotient.eq]
       simpa using W.neg_mem hz⟩
 
 @[simp]
 theorem quotientComapEquivOfSupEqTop_mk (f : M →ₗ[R] N) (W : Submodule R N)
-    (h : LinearMap.range f ⊔ W = ⊤) (x : M) :
-    quotientComapEquivOfSupEqTop f W h (Quotient.mk x) = Quotient.mk (f x) :=
+    (h : range f ⊔ W = ⊤) (x : M) :
+    quotientComapEquivOfSupEqTop f W h (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (f x) :=
   (rfl)
 
-end Transverse
-
-end Submodule
+end LinearMap
 
 namespace Submodule
 

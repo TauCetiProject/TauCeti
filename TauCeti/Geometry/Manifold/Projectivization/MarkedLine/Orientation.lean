@@ -30,7 +30,7 @@ of `A₀` modulo the rescalings `𝕜 ∙ A₀` model the tangent space of the s
 the projection at the marked point `0`, as in
 `TauCeti.Geometry.Manifold.Projectivization.MarkedLine`. By transversality the derivative of the
 evaluation induces an isomorphism between the two (`TauCeti.markedLineNormalEquiv`, built from
-the general `Submodule.quotientComapEquivOfSupEqTop`).
+the general `LinearMap.quotientComapEquivOfSupEqTop`).
 
 Over `ℂ` this isomorphism is complex-linear, so it carries the canonical orientation of the
 tangent space of marked lines to the canonical orientation of the normal space
@@ -85,7 +85,7 @@ noncomputable def markedLineNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w]) (
         (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ×
         (Fin n → 𝕜) × (Fin n → 𝕜) :=
   (quotEquivOfEq _ _ (comap_markedPointsMFDeriv_markedLine hvw hv hw).symm).trans <|
-    (quotientComapEquivOfSupEqTop _ _
+    (LinearMap.quotientComapEquivOfSupEqTop _ _
       (range_markedPointsMFDeriv_markedLine_sup_eq_top hvw hv hw)).trans <|
       (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl 𝕜 _) (quotEquivOfEqBot ⊥ rfl)
 
@@ -120,8 +120,7 @@ theorem map_complexOrientation_markedLineNormalEquiv {φ : Dual ℂ (Fin (n + 1)
           finrank_real_eq_two_mul_finrank_complex
           (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
   rw [(markedLineNormalEquiv hvw hv hw).map_complexOrientation, prod_complexOrientation,
-    Orientation.prod_reindex_finCongr_right, prod_complexOrientation,
-    ← Orientation.reindex_trans, ← Orientation.reindex_trans]
-  exact congrArg (Orientation.reindex ℝ _ · _) (Equiv.ext fun _ ↦ by simp)
+    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
 
 end TauCeti
