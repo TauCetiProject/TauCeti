@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 import TauCeti.NumberTheory.NumberField.Ideal.TraceBound
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Norm.Annihilator
 
 /-!
@@ -43,16 +44,14 @@ theorem finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_trace_apply_self
     (finrank ℚ K : ℝ) * ((NumberField.discr K).natAbs ^ 2 *
         (L.toAddSubgroup.relIndex (B.dualSubmodule hσ L).toAddSubgroup) : ℝ) ^
       (-(finrank ℚ K : ℝ)⁻¹) ≤ (Algebra.trace ℚ K (B x x) : ℝ) := by
-  let D := B.dualSubmodule hσ L
+  set D := B.dualSubmodule hσ L
   let S := L.comap D.subtype
-  let q := L.toAddSubgroup.relIndex D.toAddSubgroup
-  -- The submodule and subgroup quotients both use the intersection with `D`.
-  have hcard : S.cardQuot = q := (rfl)
+  set q := L.toAddSubgroup.relIndex D.toAddSubgroup
+  have hcard : S.cardQuot = q := Submodule.cardQuot_comap_subtype D L
   by_cases hq : q = 0
   · have hd : (0 : ℝ) < finrank ℚ K := by exact_mod_cast (Module.finrank_pos (R := ℚ) (M := K))
     have ht := TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace hpos
-    have hq' : L.toAddSubgroup.relIndex (B.dualSubmodule hσ L).toAddSubgroup = 0 := hq
-    rw [hq', Nat.cast_zero, mul_zero, Real.zero_rpow (neg_ne_zero.mpr (inv_ne_zero hd.ne')),
+    rw [hq, Nat.cast_zero, mul_zero, Real.zero_rpow (neg_ne_zero.mpr (inv_ne_zero hd.ne')),
       mul_zero]
     exact le_trans (by positivity) ht
   let J := Module.annihilator (𝓞 K) (D ⧸ S)
