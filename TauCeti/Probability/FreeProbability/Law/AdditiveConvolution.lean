@@ -44,8 +44,6 @@ free selfadjoint elements (and their affine transforms) in any C⋆-probability 
 * `MeasureTheory.Measure.freeConv_comm`, `MeasureTheory.Measure.freeConv_assoc`: commutativity
   and associativity (with `Std.Commutative` and `Std.Associative` instances).
 * `MeasureTheory.Measure.freeConv_dirac`: `μ ⊞ δ_c` is the translate of `μ` by `c`.
-* `MeasureTheory.Measure.exists_isFreelyIndependentElements_law_eq_pair`: binary realization of
-  two compactly supported probability laws with spectra equal to their supports.
 * `MeasureTheory.Measure.freeConv_map_affine`,
   `MeasureTheory.Measure.freeConv_map_affine_of_ne_zero`,
   `MeasureTheory.Measure.freeConv_map_add`,
@@ -183,7 +181,7 @@ namespace MeasureTheory.Measure
 
 /-- A free pair of selfadjoint elements realizing `μ` and `ν`, with spectra equal to their
 supports. -/
-theorem exists_isFreelyIndependentElements_law_eq_pair (μ ν : Measure ℝ)
+private theorem exists_pair (μ ν : Measure ℝ)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     ∃ (A : Type) (_ : CStarAlgebra A) (_ : PartialOrder A) (_ : StarOrderedRing A)
@@ -193,9 +191,7 @@ theorem exists_isFreelyIndependentElements_law_eq_pair (μ ν : Measure ℝ)
   have : ∀ i, IsProbabilityMeasure (![μ, ν] i) := Fin.forall_fin_two.2 ⟨‹_›, ‹_›⟩
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, hspec⟩ :=
     exists_isFreelyIndependentElements_law_eq ![μ, ν] (Fin.forall_fin_two.2 ⟨hμ, hν⟩)
-  exact ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw 0, hlaw 1,
-    (hspec 0).antisymm (hlaw 0 ▸ support_law_subset_spectrum φ (a 0)),
-    (hspec 1).antisymm (hlaw 1 ▸ support_law_subset_spectrum φ (a 1))⟩
+  exact ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw 0, hlaw 1, hspec 0, hspec 1⟩
 
 /-- `freeConv μ ν` is the zero measure unless `μ` and `ν` are both compactly supported
 probability measures. -/
@@ -235,8 +231,7 @@ measure. -/
 theorem isProbabilityMeasure_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     IsProbabilityMeasure (μ.freeConv ν) := by
-  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ :=
-    exists_isFreelyIndependentElements_law_eq_pair μ ν hμ hν
+  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
   rw [freeConv_law_law hφ ha hfree]
   exact isProbabilityMeasure_law φ hφ ((ha 0).add (ha 1))
 
@@ -268,8 +263,7 @@ probability measure. -/
 theorem isCompact_support_freeConv (μ ν : Measure ℝ) : IsCompact (μ.freeConv ν).support := by
   by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
   · obtain ⟨⟨_, hμ⟩, ⟨_, hν⟩⟩ := h
-    obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ :=
-      exists_isFreelyIndependentElements_law_eq_pair μ ν hμ hν
+    obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
     rw [freeConv_law_law hφ ha hfree]
     exact isCompact_support_law φ _
   · simp [freeConv_of_not (not_and_or.mp h)]
@@ -286,7 +280,7 @@ theorem support_freeConv_subset_Icc {μ ν : Measure ℝ} {α β γ δ : ℝ}
     · simp [freeConv_of_not_right fun h' => h h'.1]
   obtain ⟨_, _⟩ := h
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, h0, h1⟩ :=
-    exists_isFreelyIndependentElements_law_eq_pair _ _
+    exists_pair _ _
       (isCompact_Icc.of_isClosed_subset isClosed_support hμ)
       (isCompact_Icc.of_isClosed_subset isClosed_support hν)
   rw [freeConv_law_law hφ ha hfree]
@@ -297,8 +291,7 @@ theorem support_freeConv_subset_Icc {μ ν : Measure ℝ} {α β γ δ : ℝ}
 theorem freeConv_comm (μ ν : Measure ℝ) : μ.freeConv ν = ν.freeConv μ := by
   by_cases h : μ.IsCompactProbabilityMeasure ∧ ν.IsCompactProbabilityMeasure
   · obtain ⟨⟨_, hμ⟩, ⟨_, hν⟩⟩ := h
-    obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ :=
-      exists_isFreelyIndependentElements_law_eq_pair μ ν hμ hν
+    obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
     rw [freeConv_law_law hφ ha hfree, ← hfree.law_add hφ one_ne_zero (ha 1) (ha 0), add_comm]
   · rw [freeConv_of_not (not_and_or.mp h),
       freeConv_of_not (not_and_or.mp fun ⟨h1, h2⟩ => h ⟨h2, h1⟩)]
@@ -404,8 +397,7 @@ theorem freeConv_map_affine {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsP
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (a c b : ℝ) :
     (μ.map fun x => a + b * x).freeConv (ν.map fun x => c + b * x) =
       (μ.freeConv ν).map fun x => a + c + b * x := by
-  obtain ⟨A, _, _, _, φ, g, hφ, hg, hfree, rfl, rfl, -⟩ :=
-    exists_isFreelyIndependentElements_law_eq_pair μ ν hμ hν
+  obtain ⟨A, _, _, _, φ, g, hφ, hg, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
   have halg : (b • g 0 + algebraMap ℝ _ a) + (b • g 1 + algebraMap ℝ _ c) =
       b • (g 0 + g 1) + algebraMap ℝ _ (a + c) := by
     simp only [smul_add, map_add]

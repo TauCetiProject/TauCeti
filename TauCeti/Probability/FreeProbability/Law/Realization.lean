@@ -17,7 +17,7 @@ freely independent selfadjoint elements of a C⋆-probability space. The element
 coordinate functions `x ↦ x` in the commutative C⋆-algebras `C(supp μ i, ℂ)`, carried into the
 reduced free product of these algebras with respect to the states `f ↦ ∫ f dμ i`; the
 C⋆-probability space is the algebra of bounded operators on its GNS Hilbert space with the vacuum
-vector state. The spectrum of each element lies in the support of its law.
+vector state. The spectrum of each element equals the support of its law.
 
 Conversely, laws of free families do not depend on the realization: if two free families of
 selfadjoint elements, possibly in different C⋆-algebras, have the same individual laws, then
@@ -103,20 +103,19 @@ theorem IsFreelyIndependentElements.law_lift_eq_law_lift {A B ι : Type*} [CStar
 
 /-- **Free realization of compactly supported laws.** Every family `(μ i)` of compactly
 supported probability measures on `ℝ` is the family of laws of freely independent selfadjoint
-elements `a i` of a C⋆-algebra with a state `φ`, with the spectrum of each `a i` contained in the
+elements `a i` of a C⋆-algebra with a state `φ`, with the spectrum of each `a i` equal to the
 support of `μ i`. -/
 theorem exists_isFreelyIndependentElements_law_eq {I : Type u} (μ : I → Measure ℝ)
     [∀ i, IsProbabilityMeasure (μ i)] (hμ : ∀ i, IsCompact (μ i).support) :
     ∃ (A : Type u) (_ : CStarAlgebra A) (_ : PartialOrder A) (_ : StarOrderedRing A)
       (φ : A →ₚ[ℂ] ℂ) (a : I → A), φ 1 = 1 ∧ (∀ i, IsSelfAdjoint (a i)) ∧
         IsFreelyIndependentElements φ.toLinearMap a ∧ (∀ i, law φ (a i) = μ i) ∧
-          ∀ i, spectrum ℝ (a i) ⊆ (μ i).support := by
+          ∀ i, spectrum ℝ (a i) = (μ i).support := by
   have := fun i => isCompact_iff_compactSpace.1 (hμ i)
   exact ⟨FreeLawRealization.algebra μ, inferInstance, inferInstance, inferInstance,
     FreeLawRealization.state μ, FreeLawRealization.generator μ,
     FreeLawRealization.state_one μ, FreeLawRealization.isSelfAdjoint_generator μ,
     FreeLawRealization.isFreelyIndependentElements_generator μ,
-    FreeLawRealization.law_generator μ,
-    fun i => (FreeLawRealization.spectrum_generator μ i).subset⟩
+    FreeLawRealization.law_generator μ, FreeLawRealization.spectrum_generator μ⟩
 
 end TauCeti
