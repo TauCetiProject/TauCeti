@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
@@ -501,7 +502,8 @@ theorem exists_ae_fst_eq_sqrt_smul_of_mem_H1 [CompleteSpace V] (hρ : IsWeight u
     rw [← hint]
     refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
     simp only [hξ, smul_smul, div_eq_mul_inv]
-  obtain ⟨c, hc⟩ := hweak.exists_ae_eq_const hloc
+  obtain ⟨c, hc⟩ := hweak.exists_ae_eq_const (by simpa using isPreconnected_univ)
+  rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at hc
   refine ⟨c, ae_restrict_of_ae (hc.mono fun z (hz : ξ z = c) ↦ ?_)⟩
   rw [← hz, hξ, smul_smul, mul_inv_cancel₀ (hpos z).ne', one_smul]
 

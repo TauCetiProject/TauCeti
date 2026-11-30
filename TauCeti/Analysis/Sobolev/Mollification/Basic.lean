@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import TauCeti.Analysis.Convolution.Jensen
-import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 
@@ -53,10 +52,6 @@ pass to mollifications.
   weak derivative and a smooth compactly supported probability kernel `rho`, Jensen's bound
   `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, for a
   negation-invariant measure on a second-countable space.
-* `TauCeti.HasWeakFDerivOn.exists_ae_eq_const`: a locally integrable function on a
-  finite-dimensional space whose weak derivative on the whole space vanishes is almost everywhere
-  constant. Its mollifications have derivative `0`, so they are constants, and they converge to
-  the function almost everywhere by Lebesgue's differentiation theorem.
 
 ## References
 
@@ -180,45 +175,5 @@ theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
     rw [h.fderiv_convolution_right hu hU rho hrho hrho_cpt x fun _ _ => trivial, convolution_flip]
   rw [hfderiv]
   exact hΦ.lintegral_ofReal_map_norm_convolution_le hΦm hrho0 hrho1 hU.aestronglyMeasurable
-
-/-! ### Functions with vanishing weak derivative -/
-
-section Constant
-
-omit [mu.IsAddLeftInvariant] [SFinite mu]
-
-variable [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] [CompleteSpace F]
-
-open Filter Topology in
-/-- **A function with vanishing weak derivative on the whole space is almost everywhere
-constant.** A locally integrable function on a finite-dimensional space whose weak derivative on
-the whole space is `0` agrees almost everywhere with a constant. -/
-theorem HasWeakFDerivOn.exists_ae_eq_const {u : E → F} (h : HasWeakFDerivOn mu ⊤ u 0)
-    (hu : LocallyIntegrable u mu) : ∃ c : F, u =ᵐ[mu] fun _ ↦ c := by
-  -- The bump functions of radii `1 / (n + 1)` and `2 / (n + 1)`.
-  let φ : ℕ → ContDiffBump (0 : E) := fun n ↦
-    ⟨1 / (n + 1), 2 / (n + 1), by positivity, by gcongr; norm_num⟩
-  have hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0) :=
-    tendsto_const_div_atTop_nhds_zero_nat 2 |>.comp (tendsto_add_atTop_nat 1) |>.congr
-      fun n ↦ by simp [φ]
-  have h'φ : ∀ᶠ n in atTop, (φ n).rOut ≤ 2 * (φ n).rIn :=
-    Eventually.of_forall fun n ↦ le_of_eq (by simp only [φ]; ring)
-  -- Each mollification has derivative `0`, hence is constant.
-  set g : ℕ → E → F := fun n ↦ (φ n).normed mu ⋆[lsmul ℝ ℝ, mu] u
-  have hd (n : ℕ) (x : E) : HasFDerivAt (g n) (0 : E →L[ℝ] F) x := by
-    have := h.hasFDerivAt_convolution_right hu (locallyIntegrable_const (μ := mu) 0)
-      ((φ n).normed mu) (φ n).contDiff_normed (φ n).hasCompactSupport_normed x fun _ _ ↦ trivial
-    rwa [zero_convolution, Pi.zero_apply, convolution_flip] at this
-  have hconst (n : ℕ) (x : E) : g n x = g n 0 :=
-    is_const_of_fderiv_eq_zero (fun y ↦ (hd n y).differentiableAt) (fun y ↦ (hd n y).fderiv) x 0
-  have hae : ∀ᵐ x ∂mu, Tendsto (fun n ↦ g n 0) atTop (𝓝 (u x)) := by
-    filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hφ h'φ hu]
-      with x hx
-    exact hx.congr fun n ↦ hconst n x
-  have : (ae mu).NeBot := ae_neBot.2 (NeZero.ne mu)
-  obtain ⟨x₀, hx₀⟩ := hae.exists
-  exact ⟨u x₀, hae.mono fun x hx ↦ tendsto_nhds_unique hx hx₀⟩
-
-end Constant
 
 end TauCeti
