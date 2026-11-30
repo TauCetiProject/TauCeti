@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Antisymmetrization
+public import Mathlib.Order.Hom.WithTopBot
 public import Mathlib.Order.WithBot
 public import TauCeti.SetTheory.Forcing.Basic
 
@@ -632,6 +633,60 @@ theorem genericFor_pullFilterSepQuot_iff {𝒟 : Set (Set P)} (H : Order.PFilter
   refine forall₂_congr fun D _ ↦ ⟨fun ⟨p, hp, hpD⟩ ↦ ⟨toSepQuot p, hp, mem_image_of_mem _ hpD⟩,
     fun ⟨_, hxH, p, hpD, hpx⟩ ↦ ⟨p, (mem_pullFilterSepQuot_iff H hpair p).2 (hpx ▸ hxH), hpD⟩⟩
 
+/-- Mapping a separation-test-generic filter on `P` to `SepQuot P` yields a filter meeting every
+pair-witness test. -/
+theorem sepQuotPairTest_mapFilterToSepQuot_of_genericFor {G : Order.PFilter P}
+    (hgen : ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬ Compatible r q) :
+    ∀ p₁ p₂, ∃ y ∈ mapFilterToSepQuot G,
+      (∃ r, toSepQuot r = y ∧ r ≤ p₁ ∧ r ≤ p₂) ∨
+        ∀ z ≤ y, ¬ (z ≤ toSepQuot p₁ ∧ z ≤ toSepQuot p₂) := by
+  intro p₁ p₂
+  obtain ⟨r₁, hr₁G, hr₁p₁ | hincomp₁⟩ := hgen p₁
+  · obtain ⟨r₂, hr₂G, hr₂p₂ | hincomp₂⟩ := hgen p₂
+    · obtain ⟨r, hrG, hrr₁, hrr₂⟩ := G.directed r₁ hr₁G r₂ hr₂G
+      exact ⟨toSepQuot r, ⟨r, hrG, le_rfl⟩,
+        Or.inl ⟨r, rfl, hrr₁.trans hr₁p₁, hrr₂.trans hr₂p₂⟩⟩
+    · refine ⟨toSepQuot r₂, ⟨r₂, hr₂G, le_rfl⟩, Or.inr fun z hzr₂ ⟨_, hzp₂⟩ ↦ ?_⟩
+      induction z using sepQuot_ind with | h w =>
+      obtain ⟨u, huw, hur₂⟩ := TauCeti.Forcing.compatible_iff.1 (toSepQuot_le_iff.1 hzr₂ w le_rfl)
+      obtain ⟨v, hvu, hvp₂⟩ := TauCeti.Forcing.compatible_iff.1 (toSepQuot_le_iff.1 hzp₂ u huw)
+      exact hincomp₂ (TauCeti.Forcing.compatible_iff.2 ⟨v, hvu.trans hur₂, hvp₂⟩)
+  · refine ⟨toSepQuot r₁, ⟨r₁, hr₁G, le_rfl⟩, Or.inr fun z hzr₁ ⟨hzp₁, _⟩ ↦ ?_⟩
+    induction z using sepQuot_ind with | h w =>
+    obtain ⟨u, huw, hur₁⟩ := TauCeti.Forcing.compatible_iff.1 (toSepQuot_le_iff.1 hzr₁ w le_rfl)
+    obtain ⟨v, hvu, hvp₁⟩ := TauCeti.Forcing.compatible_iff.1 (toSepQuot_le_iff.1 hzp₁ u huw)
+    exact hincomp₁ (TauCeti.Forcing.compatible_iff.2 ⟨v, hvu.trans hur₁, hvp₁⟩)
+
+/-- Pulling back a pair-witness-test-generic filter on `SepQuot P` to `P` yields a filter meeting
+every separation test. -/
+theorem sepLETest_pullFilterSepQuot_of_genericFor {H : Order.PFilter (SepQuot P)}
+    (hgen : ∀ p₁ p₂, ∃ y ∈ H,
+      (∃ r, toSepQuot r = y ∧ r ≤ p₁ ∧ r ≤ p₂) ∨
+        ∀ z ≤ y, ¬ (z ≤ toSepQuot p₁ ∧ z ≤ toSepQuot p₂)) :
+    ∀ q, ∃ r ∈ pullFilterSepQuot H (pairWitness_of_genericFor hgen),
+      r ≤ q ∨ ¬ Compatible r q := by
+  intro q
+  obtain ⟨x, hxH⟩ := H.nonempty
+  obtain ⟨p₁, rfl⟩ := toSepQuot_surjective x
+  obtain ⟨y, hyH, ⟨r, rfl, _, hrq⟩ | hno⟩ := hgen p₁ q
+  · exact ⟨r, hyH, Or.inl hrq⟩
+  · obtain ⟨z, hzH, hzy, hzp₁⟩ := H.directed _ hyH _ hxH
+    obtain ⟨r, rfl⟩ := toSepQuot_surjective z
+    refine ⟨r, hzH, Or.inr fun hcomp ↦ ?_⟩
+    obtain ⟨s, hsr, hsq⟩ := TauCeti.Forcing.compatible_iff.1 hcomp
+    have hsr' : toSepQuot s ≤ toSepQuot r := toSepQuot_monotone hsr
+    exact hno (toSepQuot s) (hsr'.trans hzy) ⟨hsr'.trans hzp₁, toSepQuot_monotone hsq⟩
+
+/-- Forward filter transport to `SepQuot P` preserves and reflects `GenericFor` for separation-test
+generic filters. -/
+theorem genericFor_mapFilterToSepQuot_iff {𝒟 : Set (Set P)} {G : Order.PFilter P}
+    (hgen : ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬ Compatible r q) :
+    GenericFor (Set.image toSepQuot '' 𝒟) (mapFilterToSepQuot G) ↔ GenericFor 𝒟 G := by
+  have h := genericFor_pullFilterSepQuot_iff (𝒟 := 𝒟) (mapFilterToSepQuot G)
+    (pairWitness_mapFilterToSepQuot_of_genericFor hgen)
+  rw [pullFilterSepQuot_mapFilterToSepQuot_of_genericFor hgen] at h
+  exact h.symm
+
 end SepQuot
 
 /-- When `P` is a separative partial order, `toSepQuot` is an order isomorphism `P ≃o SepQuot P`. -/
@@ -746,22 +801,11 @@ section WeakestCondition
 
 variable {P : Type u} [Preorder P]
 
-/-- Order embedding of `P` into `WithTop P` (adjoining a weakest condition `⊤`). -/
-def withTopCoeOrderEmbedding (P : Type u) [Preorder P] : P ↪o WithTop P where
-  toFun := (↑)
-  inj' := WithTop.coe_injective
-  map_rel_iff' := WithTop.coe_le_coe
-
-@[simp]
-theorem withTopCoeOrderEmbedding_apply (p : P) :
-    withTopCoeOrderEmbedding P p = (p : WithTop P) :=
-  (rfl)
-
 /-- For nonempty `P`, adjoining a weakest condition gives a dense order embedding
 `P → WithTop P`. -/
 def withTopCoeDenseOrderEmbedding (P : Type u) [Preorder P] [Nonempty P] :
     DenseOrderEmbedding P (WithTop P) where
-  embedding := withTopCoeOrderEmbedding P
+  embedding := WithTop.coeOrderHom
   dense_range x := by
     cases x with
     | top =>
@@ -772,7 +816,7 @@ def withTopCoeDenseOrderEmbedding (P : Type u) [Preorder P] [Nonempty P] :
 
 @[simp]
 theorem withTopCoeDenseOrderEmbedding_embedding [Nonempty P] :
-    (withTopCoeDenseOrderEmbedding P).embedding = withTopCoeOrderEmbedding P :=
+    (withTopCoeDenseOrderEmbedding P).embedding = WithTop.coeOrderHom :=
   (rfl)
 
 theorem compatible_withTop_coe_iff {p q : P} :
@@ -886,6 +930,14 @@ theorem IsAtomless.Iic [Preorder P] (h : IsAtomless P) (p₀ : P) : IsAtomless (
   obtain ⟨q, hqa, r, hra, hincomp⟩ := isAtomless_iff.1 h a.val
   exact ⟨⟨q, hqa.trans a.property⟩, hqa, ⟨r, hra.trans a.property⟩, hra,
     fun hc ↦ hincomp (compatible_Iic_iff.1 hc)⟩
+
+/-- A forcing preorder is atomless if and only if every principal restriction `Set.Iic p₀` is
+atomless. -/
+theorem isAtomless_iff_forall_Iic [Preorder P] :
+    IsAtomless P ↔ ∀ p₀ : P, IsAtomless (Set.Iic p₀) := by
+  refine ⟨fun h p₀ ↦ h.Iic p₀, fun h p ↦ ?_⟩
+  obtain ⟨q, hqp, r, hrp, hincomp⟩ := h p ⟨p, le_rfl⟩
+  exact ⟨q.val, hqp, r.val, hrp, fun hc ↦ hincomp (compatible_Iic_iff.2 hc)⟩
 
 end Atomlessness
 

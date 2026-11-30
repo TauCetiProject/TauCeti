@@ -12,6 +12,7 @@ public import Mathlib.Order.UpperLower.Closure
 
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Logic.Encodable.Basic
+import Mathlib.Order.Cofinal
 import Mathlib.Order.Zorn
 
 /-!
@@ -40,10 +41,11 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
   Mathlib's `Order.idealOfCofinals` in `Pᵒᵈ`.
 * **Incompatibility antichains.** A maximal `Compatible`-antichain is a predense
   `Compatible`-antichain (`TauCeti.Forcing.maximalAntichain_iff`). Every dense set contains a
-  maximal `Compatible`-antichain (`TauCeti.Forcing.exists_isMaxAntichain_subset`), and
-  dense-test genericity coincides with maximal-antichain genericity when the test families contain
-  the corresponding refinements and downward closures
-  (`TauCeti.Forcing.genericFor_iff_of_refinement`).
+  maximal `Compatible`-antichain (`TauCeti.Forcing.exists_isMaxAntichain_subset`), yielding the
+  equivalence between dense-test (and dense-open-test) genericity and maximal-antichain genericity
+  (`TauCeti.Forcing.genericFor_isCoinitial_iff_isMaxAntichain`,
+  `TauCeti.Forcing.genericFor_denseOpen_iff_isMaxAntichain`) via the general refinement criterion
+  `TauCeti.Forcing.genericFor_iff_of_refinement`.
 
 ## References
 
@@ -61,7 +63,7 @@ open Set
 
 /-- The empty set is coinitial if and only if the ambient type is empty. -/
 theorem isCoinitial_empty_iff {P : Type*} [LE P] : IsCoinitial (∅ : Set P) ↔ IsEmpty P :=
-  ⟨fun h ↦ ⟨fun p ↦ by simpa using h p⟩, fun _ p ↦ isEmptyElim p⟩
+  isCofinal_empty_iff (α := Pᵒᵈ)
 
 namespace IsCoinitial
 
@@ -70,15 +72,12 @@ section LE
 variable {P : Type*} [LE P] {s t : Set P}
 
 /-- A superset of a coinitial set is coinitial. -/
-theorem mono (hs : IsCoinitial s) (hst : s ⊆ t) : IsCoinitial t := fun p ↦
-  let ⟨q, hq, hqp⟩ := hs p
-  ⟨q, hst hq, hqp⟩
+theorem mono (hs : IsCoinitial s) (hst : s ⊆ t) : IsCoinitial t :=
+  IsCofinal.mono (α := Pᵒᵈ) hst hs
 
 /-- A coinitial set in a nonempty type is nonempty. -/
 theorem nonempty [Nonempty P] (hs : IsCoinitial s) : s.Nonempty :=
-  let p := Classical.arbitrary P
-  let ⟨q, hq, _⟩ := hs p
-  ⟨q, hq⟩
+  IsCofinal.nonempty (α := Pᵒᵈ) hs
 
 end LE
 
@@ -139,11 +138,6 @@ theorem inter_of_isLowerSet_left_Iic (hs : IsCoinitialFor (Set.Iic p) s) (hsL : 
   obtain ⟨r, hr, hrq⟩ := hs hqp
   obtain ⟨w, hw, hwr⟩ := ht (hrq.trans hqp)
   exact ⟨w, ⟨hsL hwr hr, hw⟩, hwr.trans hrq⟩
-
-/-- Local density below `p` passes downward to any stronger condition `q ≤ p`. -/
-theorem mono_Iic {q : P} (hs : IsCoinitialFor (Set.Iic p) s) (hqp : q ≤ p) :
-    IsCoinitialFor (Set.Iic q) s :=
-  fun _ hrq ↦ hs (hrq.trans hqp)
 
 end IsCoinitialFor
 
@@ -460,9 +454,9 @@ theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
   have hdA : d ∈ A := hEq ▸ mem_insert d A
   exact hincomp d hdA (compatible_of_ge hdp)
 
-/-- Equivalence of dense-test genericity and maximal-antichain genericity: if every test in `𝒟`
-contains an antichain in `𝒜` and every antichain in `𝒜` has its downward closure refined by a
-test in `𝒟`, then a filter is `𝒟`-generic if and only if it is `𝒜`-generic. -/
+/-- General refinement criterion for `GenericFor`: if every test in `𝒟` contains a member of `𝒜`
+and every member of `𝒜` has its downward closure refined by a test in `𝒟`, then a filter is
+`𝒟`-generic if and only if it is `𝒜`-generic. -/
 theorem genericFor_iff_of_refinement {𝒟 𝒜 : Set (Set P)} {G : Order.PFilter P}
     (href : ∀ D ∈ 𝒟, ∃ A ∈ 𝒜, A ⊆ D)
     (hdown : ∀ A ∈ 𝒜, ∃ D ∈ 𝒟, D ⊆ (lowerClosure A : Set P)) :
@@ -471,6 +465,28 @@ theorem genericFor_iff_of_refinement {𝒟 𝒜 : Set (Set P)} {G : Order.PFilte
   obtain ⟨D, hD, hsub⟩ := hdown A hA
   obtain ⟨p, hpG, hpD⟩ := hG D hD
   exact (G.exists_mem_lowerClosure_iff A).1 ⟨p, hpG, hsub hpD⟩
+
+/-- A filter is generic for all dense sets if and only if it is generic for all maximal
+`Compatible`-antichains. -/
+theorem genericFor_isCoinitial_iff_isMaxAntichain {G : Order.PFilter P} :
+    GenericFor {D : Set P | IsCoinitial D} G ↔
+      GenericFor {A : Set P | IsMaxAntichain Compatible A} G :=
+  genericFor_iff_of_refinement
+    (fun _ hD ↦ let ⟨A, hAD, hA⟩ := exists_isMaxAntichain_subset hD; ⟨A, hA, hAD⟩)
+    (fun A hA ↦ ⟨(lowerClosure A : Set P),
+      isPredense_iff_isCoinitial_lowerClosure.1 ((maximalAntichain_iff A).1 hA).2, Subset.rfl⟩)
+
+/-- A filter is generic for all dense open sets if and only if it is generic for all maximal
+`Compatible`-antichains. -/
+theorem genericFor_denseOpen_iff_isMaxAntichain {G : Order.PFilter P} :
+    GenericFor {D : Set P | IsCoinitial D ∧ IsLowerSet D} G ↔
+      GenericFor {A : Set P | IsMaxAntichain Compatible A} G :=
+  genericFor_iff_of_refinement
+    (fun _ hD ↦ let ⟨A, hAD, hA⟩ := exists_isMaxAntichain_subset hD.1; ⟨A, hA, hAD⟩)
+    (fun A hA ↦ ⟨(lowerClosure A : Set P),
+      ⟨isPredense_iff_isCoinitial_lowerClosure.1 ((maximalAntichain_iff A).1 hA).2,
+        (lowerClosure A).lower⟩,
+      Subset.rfl⟩)
 
 end Antichains
 
