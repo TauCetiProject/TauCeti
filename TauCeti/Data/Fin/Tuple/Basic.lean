@@ -51,6 +51,7 @@ set of the earlier ones.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.snoc_tail_comp_rev`: appending the first entry to the reversed tail reverses the tuple.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
+* `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
@@ -212,6 +213,13 @@ theorem init_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
     init (a ∘ rev) = tail a ∘ rev := by
   funext i
   simp [init, tail, rev_castSucc]
+
+/-- Dropping the last entry of `Fin.cons z a` is prepending `z` to `Fin.init a`. -/
+@[simp]
+theorem init_cons {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
+    init (cons z a : Fin (n + 2) → α) = cons z (init a) := by
+  funext k
+  cases k using cases <;> simp [init]
 
 /-- Closing a tuple up with its first entry: the entry of `q 0, …, q n, q 0` after the `i`-th is
 `q (i + 1)`, with `q n` followed by `q 0`. -/
@@ -484,6 +492,14 @@ theorem contractNth_castSucc_window_apply {m c : ℕ} (a : Fin (m + 1) → α) {
     exact congrArg a (Fin.ext (by simp; omega))
 
 end ContractNth
+
+/-- Deleting an entry before the last commutes with appending a last entry. -/
+theorem removeNth_castSucc_snoc {n : ℕ} (i : Fin (n + 1)) (a : Fin (n + 1) → α) (x : α) :
+    removeNth (α := fun _ => α) i.castSucc (snoc a x) = snoc (removeNth i a) x := by
+  funext j
+  refine Fin.lastCases ?_ (fun k ↦ ?_) j
+  · simp [removeNth_apply, succAbove_ne_last_last i.castSucc_lt_last.ne]
+  · simp [removeNth_apply, castSucc_succAbove_castSucc]
 
 /-- Deleting entry `j + 1` and then overwriting entry `j` by the deleted entry is deleting
 entry `j`. -/

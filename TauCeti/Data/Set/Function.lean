@@ -20,10 +20,12 @@ public import Mathlib.Data.Set.Function
   carries preimages under `q` into preimages under `q'`.
 * `Set.mem_range_comp_subtype_val`: a function `w : α → β` lies in the range of postcomposition
   with `Subtype.val : {b // P b} → β` iff `P (w a)` holds for all `a`.
+* `Set.mem_univ_pi_sdiff_update_iff`: membership in `univ.pi A \ univ.pi (Function.update A k B)`.
 * `Set.bijOn_preimage_iff`: a map restricts to a bijection from the preimage of `t` onto `t` if
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -71,6 +73,18 @@ theorem mem_range_comp_subtype_val {P : β → Prop} {w : α → β} :
     w ∈ range (fun u : α → {b : β // P b} ↦ Subtype.val ∘ u) ↔ ∀ a, P (w a) :=
   ⟨by rintro ⟨u, rfl⟩ a; exact (u a).property, fun h ↦ ⟨Equiv.subtypePiEquivPi ⟨w, h⟩, rfl⟩⟩
 
+/-- Removing from a full product `univ.pi A` the subproduct with coordinate `k` updated to `B`
+leaves the tuples in `univ.pi A` whose `k`-th coordinate lies outside `B`. -/
+theorem mem_univ_pi_sdiff_update_iff {ι : Type*} [DecidableEq ι] {γ : ι → Type*}
+    (A : ∀ i, Set (γ i)) (k : ι) (B : Set (γ k)) {x : ∀ i, γ i} :
+    x ∈ univ.pi A \ univ.pi (Function.update A k B) ↔ (∀ i, x i ∈ A i) ∧ x k ∉ B := by
+  rw [mem_sdiff, mem_univ_pi, mem_univ_pi]
+  refine and_congr_right fun hx ↦ not_congr ?_
+  refine ⟨fun h ↦ by simpa only [Function.update_self] using h k, fun h i ↦ ?_⟩
+  rcases eq_or_ne i k with rfl | hik
+  · simpa only [Function.update_self] using h
+  · simpa only [Function.update_of_ne hik] using hx i
+
 /-- A map restricts to a bijection from the preimage of `t` onto `t` if and only if it is
 injective on that preimage and `t` is contained in its range. -/
 theorem bijOn_preimage_iff {t : Set β} :
@@ -82,6 +96,14 @@ theorem bijOn_preimage_iff {t : Set β} :
 theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
+
+/-- Functions that agree on `s` and both vanish off `s` are equal. -/
+theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
+    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+  funext fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact hfg hx
+    · rw [hf x hx, hg x hx]
 
 end Set
 
