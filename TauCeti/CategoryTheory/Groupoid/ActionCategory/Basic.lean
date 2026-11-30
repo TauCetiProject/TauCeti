@@ -292,6 +292,13 @@ theorem nonempty_hom_iff {M : Type*} [Monoid M] [MulAction M X] {x y : X} :
     Nonempty (objEquiv M X x ⟶ objEquiv M X y) ↔ ∃ m : M, m • x = y :=
   ⟨fun ⟨f⟩ => ⟨f.hom, hom_smul f⟩, fun ⟨m, hm⟩ => ⟨Functor.Elements.homMk m hm⟩⟩
 
+/-- There is an arrow from `x` to `y` in the action groupoid precisely when `x` and `y` have the
+same orbit-quotient class. -/
+theorem nonempty_hom_iff_quotientMk_eq {x y : X} :
+    Nonempty (objEquiv G X x ⟶ objEquiv G X y) ↔
+      _root_.Quotient.mk (orbitRel G X) x = _root_.Quotient.mk _ y := by
+  rw [nonempty_hom_iff, eq_comm, _root_.Quotient.eq, orbitRel_apply, mem_orbit_iff]
+
 /-- Two objects of the action groupoid are isomorphic exactly when the corresponding points lie
 in the same orbit. -/
 theorem isIsomorphic_iff_orbitRel {x y : X} :
