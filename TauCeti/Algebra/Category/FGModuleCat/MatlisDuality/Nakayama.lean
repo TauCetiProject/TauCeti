@@ -159,11 +159,9 @@ theorem nakayamaFunctor_map_comp_objIso_hom
     (MatlisDual.mapOp_apply (g.hom.hom.hom.lcomp Aᵐᵒᵖ A)
       ((hi.nakayamaFunctorObjIso P).hom φ) ψ).symm
 
-instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Additive where
-  map_add {P Q} g h := by
-    apply ObjectProperty.hom_ext _
-    apply ObjectProperty.hom_ext _
-    exact (nakayamaAux.{u, v, w, z} R A E).map_add
+instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Additive := by
+  unfold nakayamaFunctor
+  infer_instance
 
 instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Linear R where
   map_smul {P Q} g r := by
@@ -172,7 +170,9 @@ instance : (hi.nakayamaFunctor.{u, v, w, z} (A := A)).Linear R where
     refine LinearMap.ext fun φ ↦ (hi.nakayamaFunctorObjIso Q).toLinearEquiv.injective
       (MatlisDual.ext fun ψ ↦ ?_)
     -- The module category acts through the algebra map. On the Matlis dual this
-    -- agrees with its given R-action by the scalar tower.
+    -- agrees with its given R-action by the scalar tower. The `change` unwraps the two
+    -- full-subcategory lifts and the `ModuleCat` hom wrapper, so that the scalar sits on the
+    -- underlying linear map, where `map_smul` and `LinearMap.comp_smul` apply.
     refine (hi.nakayamaFunctorObjIso_map_apply (r • g) φ ψ).trans ?_
     change _ = MatlisDual.equivLinearMap R E _ ((hi.nakayamaFunctorObjIso Q).hom
       (algebraMap R A r • (hi.nakayamaFunctor.map g).hom.hom φ)) ψ
