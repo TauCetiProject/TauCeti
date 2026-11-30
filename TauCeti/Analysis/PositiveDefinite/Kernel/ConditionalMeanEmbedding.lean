@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
-import TauCeti.Analysis.InnerProductSpace.RidgeRegression
+import TauCeti.Analysis.Optimization.LeastSquares
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -22,10 +22,8 @@ into its Kolmogorov space `H`, let `xs : Fin n → X` be sample points with Gram
 For values `v ∈ ℝⁿ` (for instance `vᵢ = g(yᵢ)`), the element `f = ∑ᵢ ((K + n λ I)⁻¹ v)ᵢ Φ(xᵢ)`
 of `H` evaluates to `⟪f, Φ x⟫ = cmeWeights k xs λ x ⬝ v` at every `x`, and it minimizes the
 kernel ridge regression objective `f' ↦ n⁻¹ ∑ᵢ (vᵢ - ⟪f', Φ xᵢ⟫)² + λ ‖f'‖²` over the whole space.
-So the estimate `⟪g, Û_{Y|x}⟫ = ∑ᵢ βᵢ(x) g(yᵢ)` is the kernel ridge regression of `g(Y)` on `X`.
-The proof: `K + n λ I` is symmetric and, for `n > 0`, positive definite, and with
-`α = (K + n λ I)⁻¹ v` the residuals are `vᵢ - ⟪f, Φ xᵢ⟫ = n λ αᵢ`, so `f` satisfies the
-first-order condition `λ f = n⁻¹ ∑ᵢ (vᵢ - ⟪f, Φ xᵢ⟫) Φ xᵢ` of the ridge objective.
+So the estimate `⟪g, Û_{Y|x}⟫ = ∑ᵢ βᵢ(x) g(yᵢ)` is the kernel ridge regression of `g(Y)` on `X`:
+`f` satisfies the normal equation `λ f = n⁻¹ ∑ᵢ (vᵢ - ⟪f, Φ xᵢ⟫) Φ xᵢ` of that objective.
 
 ## Main definitions
 
@@ -33,10 +31,10 @@ first-order condition `λ f = n⁻¹ ∑ᵢ (vᵢ - ⟪f, Φ xᵢ⟫) Φ xᵢ` o
 
 ## Main results
 
-* `TauCeti.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct`: the evaluation formula,
-  for every `λ`.
-* `TauCeti.cmeWeights_isMinOn`: for `λ > 0`, the evaluation formula and the minimization of the
-  kernel ridge regression objective.
+* `Matrix.PosSemidef.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct`: the evaluation
+  formula, for every `λ`.
+* `Matrix.PosSemidef.cmeWeights_isMinOn`: for `λ > 0`, the evaluation formula and the
+  minimization of the kernel ridge regression objective.
 
 ## References
 
@@ -69,7 +67,13 @@ theorem cmeWeights_def (k : X → X → ℝ) {n : ℕ} (xs : Fin n → X) (lam :
       (Matrix.of (fun i j ↦ k (xs i) (xs j)) +
         ((n : ℝ) * lam) • (1 : Matrix (Fin n) (Fin n) ℝ))⁻¹ *ᵥ fun i ↦ k x (xs i) := (rfl)
 
-variable {k : X → X → ℝ}
+end TauCeti
+
+namespace Matrix.PosSemidef
+
+open TauCeti
+
+variable {X : Type*} {k : X → X → ℝ}
 
 /-- **Evaluation of the regularized estimate.** For a real positive-semidefinite kernel and any
 `λ`, the element `∑ᵢ ((K + n λ I)⁻¹ v)ᵢ Φ(xᵢ)` of the Kolmogorov space evaluates at `x` to the
@@ -104,8 +108,8 @@ theorem cmeWeights_isMinOn (hk : Matrix.PosSemidef k) {n : ℕ} (xs : Fin n → 
     IsMinOn (fun f' : hk.KolmogorovSpace ↦
         (n : ℝ)⁻¹ * ∑ i, (v i - ⟪f', hk.kolmogorovFeature (xs i)⟫_ℝ) ^ 2 + lam * ‖f'‖ ^ 2)
       Set.univ f := by
-  refine ⟨fun x ↦ hf ▸ inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct hk xs lam v x,
-    isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq _ v (by positivity) hlam.le ?_⟩
+  refine ⟨fun x ↦ hf ▸ hk.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct xs lam v x,
+    isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq Finset.univ _ v (by positivity) hlam.le ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [hf]
   set K : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ k (xs i) (xs j) with hK
@@ -134,4 +138,4 @@ theorem cmeWeights_isMinOn (hk : Matrix.PosSemidef k) {n : ℕ} (xs : Fin n → 
   congr 1
   field_simp
 
-end TauCeti
+end Matrix.PosSemidef
