@@ -20,8 +20,8 @@ explicitly as `AbstractMeasure.WeakTopology`; the series topology is
 
 For the inverse, the density of the Mahler span and the uniform bound `‖μ f‖ ≤ ‖f‖`
 pass continuity from finite Mahler combinations to every continuous test. Consequently
-psi and the projector onto `pℤ_p`, transported to power series, are continuous in these
-coordinates. This permits identities on polynomials to pass to integral power series.
+psi, transported to power series, is continuous in these coordinates. This permits
+identities on polynomials to pass to integral power series.
 
 ## References
 
@@ -112,11 +112,5 @@ theorem continuous_psiSeries : Continuous (psiSeries p) := by
   rw [LinearEquiv.isHomeomorph_iff] at h
   exact (h.1.comp (continuous_psiMeasure_weak.comp h.2)).congr
     fun F ↦ by simp only [Function.comp_apply, amiceTransformEquiv_apply, psiSeries_apply]
-
-/-- Frobenius after psi, the projector onto the multiples of `p`, is continuous for
-the coefficientwise p-adic topology. -/
-theorem continuous_frobeniusSubst_psiSeries :
-    Continuous fun F : ℤ_[p]⟦X⟧ ↦ frobeniusSubst ℤ_[p] p (psiSeries p F) :=
-  (PowerSeries.continuous_frobeniusSubst p).comp continuous_psiSeries
 
 end TauCeti

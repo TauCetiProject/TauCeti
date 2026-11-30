@@ -71,9 +71,9 @@ alone when `p` is a nonzerodivisor.)
   multiple of `p ^ r`.
 * `PowerSeries.natCast_pow_dvd_frobeniusAssembly_iff`: if `p` is a nonzerodivisor, `p ^ r` divides
   a Frobenius assembly exactly when it divides every coordinate.
-* `PowerSeries.frobeniusAssembly_bijective`, `PowerSeries.frobeniusAssembly_injective`,
-  `PowerSeries.frobeniusAssembly_surjective`: bijectivity for any `p`-adically complete `R`, and
-  injectivity under `IsHausdorff` when `p` is a nonzerodivisor.
+* `PowerSeries.frobeniusAssembly_bijective`, `PowerSeries.frobeniusAssembly_injective`:
+  bijectivity for any `p`-adically complete `R`, and injectivity under `IsHausdorff` when
+  `p` is a nonzerodivisor.
 * `PowerSeries.frobeniusSubst_injective`, `PowerSeries.frobeniusSubst_mem_span_p_pow_iff`:
   injectivity and congruence reflection of `φ` for `p`-adically complete `R`.
 * `PowerSeries.coeff_frobeniusCoord_mem_span_pow_of_coeff_mem_span_pow`,
@@ -440,12 +440,6 @@ theorem frobeniusAssembly_bijective [Fact p.Prime] [IsAdicComplete (Ideal.span {
     simpa only [LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply] using
       congrArg (expandOneAddXEquiv p (Fact.out : p.Prime).ne_zero R) ha
 
-/-- **Existence of Frobenius coordinates.** If `R` is `p`-adically complete, the Frobenius
-assembly is surjective. -/
-theorem frobeniusAssembly_surjective [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R] :
-    Function.Surjective (frobeniusAssembly R p) :=
-  (frobeniusAssembly_bijective p).surjective
-
 /-! ### The Frobenius power basis -/
 
 section Basis
@@ -465,7 +459,7 @@ noncomputable def frobeniusBasis :
       have h0 : frobeniusAssembly R p g = 0 := (frobeniusAssembly_eq_sum_smul p g).trans hg
       exact congrFun ((frobeniusAssembly_bijective p).injective (h0.trans (map_zero _).symm)))
     fun f _ ↦ (Submodule.mem_span_range_iff_exists_fun _).mpr <| by
-      obtain ⟨a, rfl⟩ := frobeniusAssembly_surjective p f
+      obtain ⟨a, rfl⟩ := (frobeniusAssembly_bijective p).surjective f
       exact ⟨a, (frobeniusAssembly_eq_sum_smul p a).symm⟩
 
 @[simp]
