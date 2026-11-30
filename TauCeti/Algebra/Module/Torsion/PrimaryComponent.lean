@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Primary.Basic
-import TauCeti.GroupTheory.Torsion
 
 /-!
 # Primary components of modules
