@@ -19,7 +19,9 @@ The comparison lifts the values of a sheaf on the small étale site to the unive
 pro-étale cohomology, then applies the inverse image of the inclusion of sites.
 
 * `Scheme.proetaleComparison` compares sheaves of modules over a fixed ring.
-* `Scheme.proetaleComparisonAddCommGrp` compares sheaves of abelian groups.
+* `Scheme.proetaleComparisonAddCommGrp` compares sheaves of abelian groups;
+  `Scheme.proetaleComparisonAddCommGrpIso` identifies it with the universe lift followed by the
+  pro-étale inverse image.
 * `Scheme.proetaleComparisonAddCommGrpConstantSheafIso`: the abelian-group comparison sends the
   constant sheaf with value `M` to the constant pro-étale sheaf with value the universe lift of
   `M`. The universe lift preserves sheafification on the small étale site
@@ -63,7 +65,7 @@ theorem proetaleComparison_def :
   rfl
 
 /-- The étale to pro-étale comparison for sheaves of abelian groups. -/
-@[expose] noncomputable def proetaleComparisonAddCommGrp :
+noncomputable def proetaleComparisonAddCommGrp :
     Sheaf (smallEtaleTopology X) AddCommGrpCat.{u} ⥤
       Sheaf (ProEt.topology X) AddCommGrpCat.{u + 1} :=
   sheafCompose _ AddCommGrpCat.uliftFunctor.{u + 1} ⋙
@@ -77,6 +79,14 @@ theorem proetaleComparisonAddCommGrp_def :
         proetalePullback X AddCommGrpCat.{u + 1} := by
   rfl
 
+/-- The étale to pro-étale comparison for abelian groups is isomorphic to the universe lift
+followed by the pro-étale inverse image. -/
+noncomputable def proetaleComparisonAddCommGrpIso :
+    proetaleComparisonAddCommGrp X ≅
+      sheafCompose (smallEtaleTopology X) AddCommGrpCat.uliftFunctor.{u + 1} ⋙
+        proetalePullback X AddCommGrpCat.{u + 1} :=
+  Iso.refl _
+
 /-- **The comparison of constant sheaves.** The étale to pro-étale comparison for abelian groups
 sends the constant étale sheaf with value `M` to the constant pro-étale sheaf with value the
 universe lift of `M`: the universe lift commutes with constant sheaves, as it preserves
@@ -86,16 +96,19 @@ noncomputable def proetaleComparisonAddCommGrpConstantSheafIso (M : AddCommGrpCa
     (proetaleComparisonAddCommGrp X).obj ((constantSheaf (smallEtaleTopology X) _).obj M) ≅
       (constantSheaf (ProEt.topology X) AddCommGrpCat.{u + 1}).obj
         (AddCommGrpCat.uliftFunctor.{u + 1}.obj M) :=
-  (proetalePullback X AddCommGrpCat.{u + 1}).mapIso
-      ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).app M) ≪≫
+  (proetaleComparisonAddCommGrpIso X).app _ ≪≫
+    (proetalePullback X AddCommGrpCat.{u + 1}).mapIso
+        ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).app M) ≪≫
     (toProEt X).sheafPullbackConstantSheafIso _ _ _ _
 
-/-- The forward map of `proetaleComparisonAddCommGrpConstantSheafIso`: the inverse image of the
-comparison of the lifted constant sheaf with the constant sheaf of the lift, followed by the
-inverse image of constant sheaves along `toProEt X`. -/
+/-- The forward map of `proetaleComparisonAddCommGrpConstantSheafIso`: the component of
+`proetaleComparisonAddCommGrpIso`, then the inverse image of the comparison of the lifted
+constant sheaf with the constant sheaf of the lift, followed by the inverse image of constant
+sheaves along `toProEt X`. -/
 theorem proetaleComparisonAddCommGrpConstantSheafIso_hom (M : AddCommGrpCat.{u}) :
     (proetaleComparisonAddCommGrpConstantSheafIso X M).hom =
-      (proetalePullback X AddCommGrpCat.{u + 1}).map
+      (proetaleComparisonAddCommGrpIso X).hom.app _ ≫
+        (proetalePullback X AddCommGrpCat.{u + 1}).map
           ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).hom.app M) ≫
         ((toProEt X).sheafPullbackConstantSheafIso _ _ _ _).hom := by
   rfl
@@ -105,7 +118,8 @@ theorem proetaleComparisonAddCommGrpConstantSheafIso_inv (M : AddCommGrpCat.{u})
     (proetaleComparisonAddCommGrpConstantSheafIso X M).inv =
       ((toProEt X).sheafPullbackConstantSheafIso _ _ _ _).inv ≫
         (proetalePullback X AddCommGrpCat.{u + 1}).map
-          ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).inv.app M) := by
+          ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).inv.app M) ≫
+        (proetaleComparisonAddCommGrpIso X).inv.app _ := by
   rfl
 
 end AlgebraicGeometry.Scheme
