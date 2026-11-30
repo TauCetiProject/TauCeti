@@ -71,7 +71,8 @@ theorem existsUnique_wkp_mapCLM_restrictCLM_of_isLocallyMemSobolevAt
     ((Lp.memLp g).locallyIntegrable hp.le).locallyIntegrableOn _
   have hval : mapCLM L (restrictCLM T : 𝓓'(U, ℂ)) =
       ofFun U (TauCeti.Wkp.value k wU) volume ⊤ := by
-    rw [T.restrictCLM_eq_toDistribution_cutoffTempered hUΩ hχ, hg,
+    rw [← T.restrictCLM_toDistribution_cutoffTempered hUΩ (le_refl U) hχ,
+      TemperedDistribution.restrictCLM_toDistribution le_rfl, hg,
       TemperedDistribution.toDistribution_toTemperedDistribution, mapCLM_ofFun L hloc]
     exact ofFun_congr_ae hwU.symm
   refine ⟨wU, hval, fun v hv ↦ TauCeti.Wkp.ext k (Lp.ext ?_)⟩

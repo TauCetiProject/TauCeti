@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.SkewHermitian
+import TauCeti.Analysis.Matrix.Hermitian.Gram
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Group.Measure
@@ -16,10 +17,10 @@ import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
-import Mathlib.Analysis.CStarAlgebra.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # The polar formula for the Gram map on bases
@@ -307,8 +308,8 @@ private theorem abs_det_polarMap (hA : A.IsHermitian) (hA' : IsUnit A)
   -- Determinants of the factors: `|det φ(S)| = 1`, so multiplication by `Yᴴ A`, with
   -- `Y = φ(S) σ(T)`, has real determinant `(|det σ(T)| |det A|) ^ (2 n)`.
   have hcd : normSq (cayleyChart A (skewCoord Z)).det = 1 := by
-    rw [← coe_cayleyChartUnitary hA hZ.1, normSq_eq_norm_sq, CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf hA' (cayleyChartUnitary A (skewCoord Z)).property),
+    rw [← coe_cayleyChartUnitary hA hZ.1, normSq_eq_norm_sq,
+      norm_det_eq_one_of_mem_unitaryGroupOf hA' (cayleyChartUnitary A (skewCoord Z)).property,
       one_pow]
   have hdetP : normSq (star (cayleyChart A (skewCoord Z) * σ (hermCoord Z)) * A).det =
       normSq (σ (hermCoord Z)).det * normSq A.det := by
@@ -347,48 +348,20 @@ end Jacobian
 
 section Parametrisation
 
-/-- The Gram matrix `Yᴴ A Y`, as a Hermitian matrix when `A` is Hermitian. -/
-private def gramHerm (A Y : Matrix n n ℂ) : selfAdjoint.submodule ℝ (Matrix n n ℂ) :=
-  (2⁻¹ : ℝ) • hermCoord (star Y * A * Y)
-
-omit [DecidableEq n] in
-private theorem coe_gramHerm (hA : A.IsHermitian) (Y : Matrix n n ℂ) :
-    (gramHerm A Y : Matrix n n ℂ) = star Y * A * Y := by
-  have h : star (star Y * A * Y) = star Y * A * Y := (isHermitian_conjTranspose_mul_mul Y hA).eq
-  rw [gramHerm, Submodule.coe_smul, coe_hermCoord, h]
-  module
-
-omit [DecidableEq n] in
-private theorem continuous_gramHerm : Continuous (gramHerm (n := n) A) := by
-  have h : Continuous fun Y : Matrix n n ℂ ↦ star Y * A * Y := by fun_prop
-  exact (continuous_const (y := (2⁻¹ : ℝ))).smul
-    ((LinearMap.continuous_of_finiteDimensional hermCoord).comp h)
-
-omit [DecidableEq n] in
-/-- The Gram matrix is invariant under the unitary group. -/
-private theorem gramHerm_mul (hA : A.IsHermitian) {g : Matrix n n ℂ} (hg : star g * A * g = A)
-    (Y : Matrix n n ℂ) : gramHerm A (g * Y) = gramHerm A Y := by
-  apply Subtype.ext
-  rw [coe_gramHerm hA, coe_gramHerm hA, star_mul]
-  calc star Y * star g * A * (g * Y) = star Y * (star g * A * g) * Y := by
-        simp only [Matrix.mul_assoc]
-    _ = star Y * A * Y := by rw [hg]
-
 /-- On the domain of the polar map, the Gram matrix of `Ψ(S + T / 2)` is `T`. -/
-private theorem gramHerm_polarMap (hA : A.IsHermitian) (hσ : IsGramSection A V σ)
+private theorem gram_polarMap (hA : A.IsHermitian) (hσ : IsGramSection A V σ)
     {Z : Matrix n n ℂ} (hZ : Z ∈ polarDomain A V) :
-    gramHerm A (polarMap A σ Z) = hermCoord Z := by
-  rw [polarMap, gramHerm_mul hA (star_cayleyChart_mul_mul_cayleyChart hA
+    hA.gram (polarMap A σ Z) = hermCoord Z := by
+  rw [polarMap, hA.gram_mul (star_cayleyChart_mul_mul_cayleyChart hA
     (mem_cayleyChartSource.1 hZ.1))]
-  apply Subtype.ext
-  rw [coe_gramHerm hA, ← hσ.conjTranspose_mul_mul hZ.2, star_eq_conjTranspose]
+  exact Subtype.ext ((hA.coe_gram _).trans (hσ.conjTranspose_mul_mul hZ.2))
 
 /-- The polar map is injective on its domain. -/
 private theorem injOn_polarMap (hA : A.IsHermitian) (hA' : IsUnit A)
     (hσ : IsGramSection A V σ) : InjOn (polarMap A σ) (polarDomain A V) := by
   intro Z hZ Z' hZ' h
   have hT : hermCoord Z = hermCoord Z' := by
-    rw [← gramHerm_polarMap hA hσ hZ, ← gramHerm_polarMap hA hσ hZ', h]
+    rw [← gram_polarMap hA hσ hZ, ← gram_polarMap hA hσ hZ', h]
   have hc : cayleyChart A (skewCoord Z) = cayleyChart A (skewCoord Z') := by
     refine (hσ.isUnit hZ.2).mul_right_cancel ?_
     rw [← polarMap, h, polarMap, hT]
@@ -397,12 +370,12 @@ private theorem injOn_polarMap (hA : A.IsHermitian) (hA' : IsUnit A)
 
 /-- Every `Y` with `T = Yᴴ A Y ∈ V` is `γ σ(T)` for some `γ` in the unitary group of `A`. -/
 private theorem exists_mul_eq (hA : A.IsHermitian) (hA' : IsUnit A)
-    (hσ : IsGramSection A V σ) {Y : Matrix n n ℂ} (hY : gramHerm A Y ∈ V) :
-    ∃ γ : unitaryGroupOf A, ((γ : GL n ℂ) : Matrix n n ℂ) * σ (gramHerm A Y) = Y := by
-  set s := σ (gramHerm A Y)
+    (hσ : IsGramSection A V σ) {Y : Matrix n n ℂ} (hY : hA.gram Y ∈ V) :
+    ∃ γ : unitaryGroupOf A, ((γ : GL n ℂ) : Matrix n n ℂ) * σ (hA.gram Y) = Y := by
+  set s := σ (hA.gram Y)
   have hsd : IsUnit s.det := (isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)
   have hT : star Y * A * Y = star s * A * s :=
-    (coe_gramHerm hA Y).symm.trans (hσ.conjTranspose_mul_mul hY).symm
+    (hA.coe_gram Y).symm.trans (hσ.conjTranspose_mul_mul hY).symm
   have hγ : star (Y * s⁻¹) * A * (Y * s⁻¹) = A :=
     calc star (Y * s⁻¹) * A * (Y * s⁻¹) = star s⁻¹ * (star Y * A * Y) * s⁻¹ := by
           simp only [star_mul, Matrix.mul_assoc]
@@ -416,10 +389,10 @@ private theorem exists_mul_eq (hA : A.IsHermitian) (hA' : IsUnit A)
 /-- Every `Y = γ σ(T)` with `T = Yᴴ A Y ∈ V` and `Y + σ(T)` invertible, that is, with `1 + γ`
 invertible, is in the image of the polar map. -/
 private theorem mem_image_polarMap (hA : A.IsHermitian) (hA' : IsUnit A)
-    (hσ : IsGramSection A V σ) {Y : Matrix n n ℂ} (hY : gramHerm A Y ∈ V)
-    (hYu : IsUnit (Y + σ (gramHerm A Y))) : Y ∈ polarMap A σ '' polarDomain A V := by
+    (hσ : IsGramSection A V σ) {Y : Matrix n n ℂ} (hY : hA.gram Y ∈ V)
+    (hYu : IsUnit (Y + σ (hA.gram Y))) : Y ∈ polarMap A σ '' polarDomain A V := by
   obtain ⟨g, hgY⟩ := exists_mul_eq hA hA' hσ hY
-  set T := gramHerm A Y
+  set T := hA.gram Y
   have hg : IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ)) := by
     refine isUnit_of_mul_isUnit_left (y := σ T) ?_
     rwa [Matrix.add_mul, Matrix.one_mul, hgY, add_comm]
@@ -457,35 +430,35 @@ every `g ∈ U(A)`; by Fubini's theorem it holds for almost every `g Y` for some
 preserves Lebesgue measure. -/
 private theorem ae_isUnit_add (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGramSection A V σ)
     (μ : Measure (skewAdjoint.submodule ℝ (Matrix m m ℂ))) [μ.IsAddHaarMeasure] :
-    ∀ᵐ Y : Matrix m m ℂ, gramHerm A Y ∈ V → IsUnit (Y + σ (gramHerm A Y)) := by
+    ∀ᵐ Y : Matrix m m ℂ, hA.gram Y ∈ V → IsUnit (Y + σ (hA.gram Y)) := by
   have := isHaarMeasure_cayleyMeasure μ hA hA'
   have := isMulRightInvariant_cayleyMeasure μ hA hA'
   have : SFinite (cayleyMeasure A μ) := by
     rw [cayleyMeasure_def]
     infer_instance
-  let B : Set (Matrix m m ℂ) := {Y | gramHerm A Y ∈ V → IsUnit (Y + σ (gramHerm A Y))}
-  have hgram : Measurable (gramHerm (n := m) A) := continuous_gramHerm.measurable
+  let B : Set (Matrix m m ℂ) := {Y | hA.gram Y ∈ V → IsUnit (Y + σ (hA.gram Y))}
+  have hgram : Measurable (hA.gram : Matrix m m ℂ → _) := hA.measurable_gram
   have hB : MeasurableSet B := (hgram hσ.isOpen.measurableSet).imp
     ((measurable_id.add (hσ.measurable.comp hgram))
       IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.measurableSet)
   have horbit (Y : Matrix m m ℂ) :
       ∀ᵐ g : unitaryGroupOf A ∂cayleyMeasure A μ, ((g : GL m ℂ) : Matrix m m ℂ) * Y ∈ B := by
-    by_cases hY : gramHerm A Y ∈ V
+    by_cases hY : hA.gram Y ∈ V
     · obtain ⟨γ, hγ⟩ := exists_mul_eq hA hA' hσ hY
       have htr : ∀ᵐ g : unitaryGroupOf A ∂cayleyMeasure A μ,
           IsUnit (1 + (((g * γ : unitaryGroupOf A) : GL m ℂ) : Matrix m m ℂ)) :=
         (measurePreserving_mul_right (cayleyMeasure A μ) γ).quasiMeasurePreserving.ae
           (ae_isUnit_one_add_cayleyMeasure μ hA)
       filter_upwards [htr] with g hg _
-      rw [gramHerm_mul hA (mem_unitaryGroupOf_iff.1 g.property)]
-      have h : ((g : GL m ℂ) : Matrix m m ℂ) * Y + σ (gramHerm A Y) =
-          (1 + (((g * γ : unitaryGroupOf A) : GL m ℂ) : Matrix m m ℂ)) * σ (gramHerm A Y) := by
+      rw [hA.gram_mul (mem_unitaryGroupOf_iff.1 g.property)]
+      have h : ((g : GL m ℂ) : Matrix m m ℂ) * Y + σ (hA.gram Y) =
+          (1 + (((g * γ : unitaryGroupOf A) : GL m ℂ) : Matrix m m ℂ)) * σ (hA.gram Y) := by
         rw [Matrix.add_mul, Matrix.one_mul, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hγ,
           add_comm]
       rw [h]
       exact hg.mul (hσ.isUnit hY)
     · refine ae_of_all _ fun g hg ↦ ?_
-      rw [gramHerm_mul hA (mem_unitaryGroupOf_iff.1 g.property)] at hg
+      rw [hA.gram_mul (mem_unitaryGroupOf_iff.1 g.property)] at hg
       exact absurd hg hY
   have hcomm : ∀ᵐ g : unitaryGroupOf A ∂cayleyMeasure A μ, ∀ᵐ Y : Matrix m m ℂ,
       ((g : GL m ℂ) : Matrix m m ℂ) * Y ∈ B :=
@@ -494,7 +467,8 @@ private theorem ae_isUnit_add (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGra
       (((continuous_val.comp continuous_fst).mul continuous_snd).measurable hB)).2
         (ae_of_all _ horbit)
   obtain ⟨g, hg⟩ := hcomm.exists
-  have hmp := measurePreserving_mul_left_volume (κ := m) hA' g
+  have hmp := measurePreserving_mul_left_of_norm_det_eq_one (κ := m)
+    (norm_det_eq_one_of_mem_unitaryGroupOf hA' g.property)
   rw [← hmp.map_eq]
   exact (ae_map_iff hmp.measurable.aemeasurable hB).2 hg
 
@@ -517,22 +491,22 @@ namespace IsGramSection
 
 omit [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)] in
 /-- The set of `Y` with `Yᴴ A Y ∈ V` is the preimage of `V` under the Gram map. -/
-private theorem preimage_eq_gramHerm (hA : A.IsHermitian) :
-    (fun Y : Matrix (Fin r) (Fin r) ℂ ↦ Yᴴ * A * Y) ⁻¹' ((↑) '' V) = gramHerm A ⁻¹' V := by
+private theorem preimage_eq_gram (hA : A.IsHermitian) :
+    (fun Y : Matrix (Fin r) (Fin r) ℂ ↦ Yᴴ * A * Y) ⁻¹' ((↑) '' V) = hA.gram ⁻¹' V := by
   ext Y
-  refine ⟨fun ⟨T, hT, hTY⟩ ↦ ?_, fun h ↦ ⟨_, h, coe_gramHerm hA Y⟩⟩
-  have : gramHerm A Y = T := Subtype.ext ((coe_gramHerm hA Y).trans hTY.symm)
+  refine ⟨fun ⟨T, hT, hTY⟩ ↦ ?_, fun h ↦ ⟨_, h, hA.coe_gram Y⟩⟩
+  have : hA.gram Y = T := Subtype.ext ((hA.coe_gram Y).trans hTY.symm)
   rwa [Set.mem_preimage, this]
 
 /-- Up to a null set, the `Y` with `Yᴴ A Y ∈ V` are the values of the polar map. -/
-private theorem gramHerm_preimage_ae_eq_image (hA : A.IsHermitian) (hA' : IsUnit A)
+private theorem gram_preimage_ae_eq_image (hA : A.IsHermitian) (hA' : IsUnit A)
     (hσ : IsGramSection A V σ) :
-    gramHerm A ⁻¹' V =ᵐ[volume] polarMap A σ '' polarDomain A V := by
+    hA.gram ⁻¹' V =ᵐ[volume] polarMap A σ '' polarDomain A V := by
   refine eventuallyEqSet_iff.2 ?_
   filter_upwards [ae_isUnit_add hA hA' hσ (skewHermitianLebesgue r)] with Y hY
   refine ⟨fun h ↦ mem_image_polarMap hA hA' hσ h (hY h), ?_⟩
   rintro ⟨Z, hZ, rfl⟩
-  rw [Set.mem_preimage, gramHerm_polarMap hA hσ hZ]
+  rw [Set.mem_preimage, gram_polarMap hA hσ hZ]
   exact hZ.2
 
 /-- The integrand `ρ(S) K(φ(S) σ(T))` of the polar formula at `Z = S + T / 2`, with `ρ` the Cayley
@@ -615,7 +589,7 @@ theorem lintegral_eq (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGramSection 
   choose! D hD hDapp using fun Z (hZ : Z ∈ polarDomain A V) ↦ exists_hasFDerivAt_polarMap hσ hZ
   have hdom : MeasurableSet (polarDomain A V) := (isOpen_polarDomain hσ.isOpen).measurableSet
   -- Change variables along the polar map, then split `Z = S + T / 2`.
-  rw [preimage_eq_gramHerm hA, setLIntegral_congr (gramHerm_preimage_ae_eq_image hA hA' hσ),
+  rw [preimage_eq_gram hA, setLIntegral_congr (gram_preimage_ae_eq_image hA hA' hσ),
     lintegral_image_eq_lintegral_abs_det_fderiv_mul_matrix hdom
       (fun Z hZ ↦ (hD Z hZ).hasFDerivWithinAt) (injOn_polarMap hA hA' hσ),
     setLIntegral_congr_fun hdom fun Z hZ ↦ ofReal_abs_det_mul_eq hA hA' hσ hZ (hDapp Z hZ),
@@ -643,10 +617,8 @@ theorem lintegral_eq_of_mul_self_eq_one (hA : A.IsHermitian) (hAA : A * A = 1)
     ∫⁻ Y in (fun Y ↦ Yᴴ * A * Y) ⁻¹' ((↑) '' V), K Y =
       (2 ^ r)⁻¹ * ∫⁻ T in V, ∫⁻ γ, K (((γ : GL (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * σ T)
           ∂cayleyMeasure A (skewHermitianLebesgue r) ∂hermitianLebesgue r := by
-  have hAd : ‖A.det‖ = 1 := by
-    have h : ‖A.det‖ ^ 2 = 1 := by rw [sq, ← norm_mul, ← det_mul, hAA, det_one, norm_one]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
-  rw [hσ.lintegral_eq hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩ hK, ← ofReal_norm, hAd]
+  rw [hσ.lintegral_eq hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩ hK, ← ofReal_norm,
+    norm_det_eq_one_of_mul_self_eq_one hAA]
   simp
 
 end IsGramSection
