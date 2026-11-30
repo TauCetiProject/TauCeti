@@ -43,7 +43,7 @@ variable {ι : Type*} [Fintype ι]
 /-- Translating a proper complex Gaussian does not increase the mass of a Euclidean ball
 centered at the origin. If `C` is not positive semidefinite, both laws are point masses and the
 bound is immediate. -/
-theorem measureReal_norm_toLp_le_properComplexGaussianMeasure [DecidableEq ι]
+theorem measureReal_properComplexGaussianMeasure_norm_toLp_le_le_centered [DecidableEq ι]
     (C : Matrix ι ι ℂ) (a : ι → ℂ) (t : ℝ) :
     (properComplexGaussianMeasure a C).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤
       (properComplexGaussianMeasure 0 C).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} := by
@@ -71,7 +71,7 @@ theorem measureReal_norm_toLp_le_properComplexGaussianMeasure [DecidableEq ι]
 
 /-- A Euclidean ball centered at zero for independent standard proper complex Gaussian coordinates
 has the gamma Chernoff bound with shape parameter equal to the complex dimension. -/
-theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
+theorem measureReal_pi_properComplexGaussianScalar_norm_toLp_le_le
     (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     (Measure.pi fun _ : ι ↦ properComplexGaussianScalar).real
       {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤
@@ -97,7 +97,7 @@ theorem measureReal_norm_toLp_le_pi_properComplexGaussianScalar
 /-- For independent standard proper complex Gaussian coordinates, the probability that a
 deterministic translate is within distance `t` of a fixed complex subspace has the gamma
 Chernoff bound, with shape given by the complex codimension. -/
-theorem measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar
+theorem measureReal_pi_properComplexGaussianScalar_infDist_toLp_add_le_le
     (U : Submodule ℂ (EuclideanSpace ℂ ι)) (a : ι → ℂ) (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     (Measure.pi fun _ : ι ↦ properComplexGaussianScalar).real
         {x | infDist (toLp 2 (a + x)) (U : Set (EuclideanSpace ℂ ι)) ≤ t} ≤
@@ -130,9 +130,9 @@ theorem measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar
     ext x
     simp [f, hproj, add_comm]
   rw [← hpre, ← map_measureReal_apply hf (measurableSet_le (by fun_prop) measurable_const), hmap]
-  exact (measureReal_norm_toLp_le_properComplexGaussianMeasure 1 (L *ᵥ a) t).trans
+  exact (measureReal_properComplexGaussianMeasure_norm_toLp_le_le_centered 1 (L *ᵥ a) t).trans
     (by simpa only [properComplexGaussianMeasure_zero_one_eq_pi, Fintype.card_fin] using
-      measureReal_norm_toLp_le_pi_properComplexGaussianScalar (ι := Fin d) t hs)
+      measureReal_pi_properComplexGaussianScalar_norm_toLp_le_le (ι := Fin d) t hs)
 
 end TauCeti.Probability
 
@@ -142,7 +142,7 @@ open TauCeti.Probability
 
 /-- The gamma Chernoff bound for the distance of a shifted, scaled standard complex Gaussian
 vector to a fixed complex subspace. The distance threshold scales with the Gaussian coefficient. -/
-theorem measureReal_infDist_add_smul_lt_pi_properComplexGaussianScalar
+theorem measureReal_infDist_add_smul_lt_le
     {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω} {Y : Ω → ι → ℂ}
     (hY : HasLaw Y (Measure.pi fun _ ↦ properComplexGaussianScalar) P)
     (U : Submodule ℂ (EuclideanSpace ℂ ι)) (u : ι → ℂ) (a : ℂ) (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
@@ -157,7 +157,7 @@ theorem measureReal_infDist_add_smul_lt_pi_properComplexGaussianScalar
     ((continuous_infDist_pt (U : Set (EuclideanSpace ℂ ι))).measurable.comp (by fun_prop))
     measurable_const
   refine (measureReal_mono (s₂ := Y ⁻¹' E) ?_).trans ((hY.measureReal_eq hE).trans_le
-    (measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar U (a⁻¹ • u) t hs))
+    (measureReal_pi_properComplexGaussianScalar_infDist_toLp_add_le_le U (a⁻¹ • u) t hs))
   intro ω hω
   have heq : toLp 2 (u + a • Y ω) = a • toLp 2 (a⁻¹ • u + Y ω) := by
     ext j
