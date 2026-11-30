@@ -21,7 +21,12 @@ section, making the site local; the stalk at the closed point is identified with
 Mathlib's `AlgebraicGeometry.stalkClosedPointIso` and `AlgebraicGeometry.Spec_stalkClosedPointIso`.
 In particular every abelian sheaf on it, for instance on the small Nisnevich site of a field, has
 zero cohomology in positive degrees, by the local-site instance
-`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`. That instance needs more than this
+module: `TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite` for the instance itself,
+`TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine` for sheafification on the small Nisnevich
+site, and `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt` for `Ext`. The module
+`TauCeti.Examples.AlgebraicGeometry.Sites.Nisnevich.Cohomology` imports all of them and checks the
+henselian local and field cases.
 
 ## References
 
