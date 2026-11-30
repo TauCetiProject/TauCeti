@@ -300,25 +300,14 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul [SeminormedAddCommGroup E] [NormedS
     push_cast
     ring
   rw [norm_smul, Real.norm_eq_abs, mul_pow]
-  rcases le_total 1 |c| with h1 | h1 <;> rcases le_total 0 s with hs | hs
-  · -- For `|c| ≥ 1` and `s ≥ 0`, use `1 + c² a ≤ c² (1 + a)`.
-    have hc2 : 1 ≤ |c| ^ 2 := one_le_pow₀ h1
-    rw [max_eq_right (Real.one_le_rpow h1 hs), ← hpow,
-      ← Real.mul_rpow (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow (by positivity) (by nlinarith [sq_nonneg ‖x‖]) (by linarith)
-  · -- For `|c| ≥ 1` and `s ≤ 0`, use `1 + a ≤ 1 + c² a`.
-    have hc2 : 1 ≤ |c| ^ 2 := one_le_pow₀ h1
-    rw [max_eq_left (Real.rpow_le_one_of_one_le_of_nonpos h1 hs), one_mul]
-    exact Real.rpow_le_rpow_of_nonpos (by positivity) (by nlinarith [sq_nonneg ‖x‖]) (by linarith)
-  · -- For `|c| ≤ 1` and `s ≥ 0`, use `1 + c² a ≤ 1 + a`.
-    have hc2 : |c| ^ 2 ≤ 1 := pow_le_one₀ hb.le h1
-    rw [max_eq_left (Real.rpow_le_one hb.le h1 hs), one_mul]
-    exact Real.rpow_le_rpow (by positivity) (by nlinarith [sq_nonneg ‖x‖]) (by linarith)
-  · -- For `|c| ≤ 1` and `s ≤ 0`, use `c² (1 + a) ≤ 1 + c² a`.
-    have hc2 : |c| ^ 2 ≤ 1 := pow_le_one₀ hb.le h1
-    rw [max_eq_right (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hb h1 hs), ← hpow,
-      ← Real.mul_rpow (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow_of_nonpos (by positivity) (by nlinarith [sq_nonneg ‖x‖]) (by linarith)
+  -- The bracket `1 + |c|² a` lies between `min 1 |c|²` and `max 1 |c|²` times `1 + a`.
+  refine (Real.rpow_le_max_mul_rpow (a := min 1 (|c| ^ 2)) (b := max 1 (|c| ^ 2))
+    (y := 1 + ‖x‖ ^ 2) (lt_min one_pos (by positivity)) (by positivity) ?_ ?_ (s / 2)).trans_eq ?_
+  · nlinarith [min_le_left 1 (|c| ^ 2), min_le_right 1 (|c| ^ 2), sq_nonneg ‖x‖]
+  · nlinarith [le_max_left 1 (|c| ^ 2), le_max_right 1 (|c| ^ 2), sq_nonneg ‖x‖]
+  · rcases le_total 1 (|c| ^ 2) with h | h
+    · rw [min_eq_left h, max_eq_right h, Real.one_rpow, hpow]
+    · rw [min_eq_right h, max_eq_left h, Real.one_rpow, hpow, max_comm]
 
 omit [SeminormedAddGroup E] in
 /-- **Sharp scaling of the Japanese bracket weight, lower bound.** Rescaling the argument by
