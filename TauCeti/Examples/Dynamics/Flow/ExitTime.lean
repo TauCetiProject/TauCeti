@@ -70,7 +70,11 @@ theorem stopAtExit_descentFlow_half : descentFlow.stopAtExit (Icc 0 1) 1 (1 / 2)
   rw [exitTime_descentFlow_half, ENNReal.coe_one]
   exact ENNReal.ofReal_le_one.2 (by norm_num)
 
-/-- **Check.** The unstopped trajectory of `1/2` is at `-1/2` at time `1`, outside `[0, 1]`. -/
+/-- **Check.** The unstopped trajectory of `1/2` is at `-1/2` at time `1`. -/
+theorem descentFlow_one_half : descentFlow 1 (1 / 2) = -1 / 2 := by
+  norm_num
+
+/-- **Check.** The unstopped trajectory of `1/2` is outside `[0, 1]` at time `1`. -/
 theorem descentFlow_one_half_notMem : descentFlow 1 (1 / 2) ∉ Icc (0 : ℝ) 1 := by
   norm_num
 
