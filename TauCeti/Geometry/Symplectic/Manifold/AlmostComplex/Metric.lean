@@ -165,6 +165,19 @@ variable {σ : SmoothTwoForm I M} {J K : SmoothAlmostComplexStructure I M}
 namespace SmoothAlmostComplexStructure
 
 omit [FiniteDimensional ℝ E] in
+variable (J) in
+/-- An orthogonal smooth almost complex structure has skew metric pairing on each fibre. -/
+theorem inner_apply_left_eq_neg_swap
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), inner ℝ (J x u) (J x v) = inner ℝ u v)
+    (x : M) (u v : TangentSpace I x) :
+    inner ℝ (J x u) v = -inner ℝ (J x v) u := by
+  simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+    (AlmostComplexStructure.inner_apply_left_eq_neg_swap (J := J.almostComplexStructureAt x)
+      (fun a b ↦ by
+        simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
+          hJ x a b) u v)
+
+omit [FiniteDimensional ℝ E] in
 /-- A smooth almost complex structure with `g(u, v) = σ(u, J v)` is orthogonal. -/
 theorem inner_apply_apply_of_inner_eq
     (hJ : ∀ x u v, ⟪u, v⟫ = σ.eval₂ x u (J x v)) (x : M) (u v : TangentSpace I x) :

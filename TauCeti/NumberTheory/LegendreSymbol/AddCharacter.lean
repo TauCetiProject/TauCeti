@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Data.ZMod.Pow
 
 /-!
@@ -119,10 +120,8 @@ theorem sum_units_mul_eq_neg_one {F : Type*} [Field F] [Fintype F] [DecidableEq 
   have hsum : ∑ x : F, ψ ((c : F) * x) = 0 := by
     simpa [AddChar.mulShift_apply] using
       AddChar.sum_eq_zero_of_ne_one ((AddChar.IsPrimitive.of_ne_one hψ) c.ne_zero)
-  -- split off the term at `0`, which is `ψ 0 = 1`, and reindex the nonzero terms by `Fˣ`
-  rw [Fintype.sum_eq_add_sum_subtype_ne _ 0, mul_zero, AddChar.map_zero_eq_one,
-    ← Fintype.sum_equiv unitsEquivNeZero (fun d : Fˣ ↦ ψ ((c : F) * (d : F))) _
-      fun d ↦ by rw [unitsEquivNeZero_apply_coe]] at hsum
+  -- split off the term at `0`, which is `ψ 0 = 1`; the other terms are indexed by `Fˣ`
+  rw [Fintype.sum_eq_add_sum_units, mul_zero, AddChar.map_zero_eq_one] at hsum
   exact eq_neg_of_add_eq_zero_right hsum
 
 /-- The values of an additive character of a finite group sum to zero as soon as `φ b - 1` is a
