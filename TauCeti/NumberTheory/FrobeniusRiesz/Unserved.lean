@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.PrimePowerBounds
+public import TauCeti.Analysis.SpecificLimits.CappedGeometric
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Full contributions of unserved Frobenius Riesz terms
 
 When a divisibility bound does not cover a prime, or covers only some of its tops, charge the
-entire Riesz contribution from the other tops. The sum in `sum_unserved_frobenius_ramps_le` has one
-odd-power contribution per lift and selected top; its bound uses the logarithmically weighted
-count of those tops. At the exceptional ramified prime the coefficient is `log d` rather than
-`2 log d`, with all positive powers included. When `d ≥ x²` and `x ≥ 4`, a top weight at most
-`(x + 1) * b` costs at most `b` per lift and top.
+entire Riesz contribution from the other tops. The sum in
+`Finset.sum_unserved_frobenius_ramps_le` has one odd-power contribution per lift and selected top;
+its bound uses the logarithmically weighted count of those tops. At the exceptional ramified prime
+the coefficient is `log d` rather than `2 log d`, with all positive powers included. When
+`d ≥ x²` and `x ≥ 4`, a top weight at most `(x + 1) * b` costs at most `b` per lift and top, by
+the scalar estimate `TauCeti.add_one_mul_log_div_sub_one_le_one`.
 These are the two full-contribution estimates used in L. Alpöge's
 `Formalism.RankGapBounds.WeightedMeanData.Data.LoP`
 (<https://github.com/leanprover-community/riemann-hypothesis>).
@@ -29,6 +29,31 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- If `x ≥ 4` and `d ≥ x²`, then `(x + 1) * log d / (d - 1) ≤ 1`. At `y = √d ≥ 4`, the
+tangent bound for `log` at `4` gives `2 log y ≤ y - 1`, and `(x + 1) * (y - 1) ≤ y² - 1`. -/
+theorem add_one_mul_log_div_sub_one_le_one {x d : ℝ} (hx : 4 ≤ x) (hd : x ^ 2 ≤ d) :
+    (x + 1) * (Real.log d / (d - 1)) ≤ 1 := by
+  let y := √d
+  have hxy : x ≤ y := (Real.le_sqrt (by linarith) (by nlinarith)).2 hd
+  have hy : 4 ≤ y := hx.trans hxy
+  have hy₂ : y ^ 2 = d := Real.sq_sqrt (by nlinarith)
+  have hlog : 0 ≤ Real.log d := Real.log_nonneg (by nlinarith)
+  have hlogd : Real.log d ≤ y - 1 := by
+    have ht := Real.log_le_sub_one_of_pos (x := y / 4) (by linarith)
+    rw [Real.log_div (by linarith) (by norm_num), Real.log_four_eq] at ht
+    rw [← hy₂, Real.log_pow]
+    norm_num at ht ⊢
+    linarith only [ht, hy, Real.log_two_lt_d9]
+  rw [← mul_div_assoc, div_le_iff₀ (by nlinarith : 0 < d - 1), one_mul]
+  calc
+    _ ≤ (y + 1) * (y - 1) :=
+      mul_le_mul (by linarith) hlogd hlog (by linarith)
+    _ = _ := by nlinarith only [hy₂]
+
+end TauCeti
+
+namespace Finset
 
 /-- Bound the entire odd-power contribution for any selection `T p` of tops at each base `p`.
 The bounds on the caps and top sizes concern only the terms being charged. In particular, using
@@ -79,26 +104,6 @@ theorem sum_exceptional_frobenius_ramps_le {ι τ : Type*} (J : Finset ι) (T : 
   have hd₁ : (1 : ℝ) < d := by nlinarith
   have hlog : 0 ≤ Real.log d := Real.log_nonneg hd₁.le
   have hxb : 0 ≤ (x + 1) * b := mul_nonneg (by linarith) hb
-  -- At `y = √d ≥ 4`, the tangent bound for log at 4 gives `2 log y ≤ y - 1`.
-  have hcost : (x + 1) * (Real.log d / (d - 1)) ≤ 1 := by
-    let y := √(d : ℝ)
-    have hxy : x ≤ y := (Real.le_sqrt (by linarith) (by positivity)).2 hd
-    have hy : 4 ≤ y := hx.trans hxy
-    have hy₂ : y ^ 2 = d := Real.sq_sqrt (by positivity)
-    have hlogd : Real.log d ≤ y - 1 := by
-      have ht := Real.log_le_sub_one_of_pos (x := y / 4) (by linarith)
-      have htwo : (2 : ℝ) ^ 2 = 4 := by norm_num
-      have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-        simpa only [Nat.cast_ofNat, htwo] using Real.log_pow 2 2
-      rw [Real.log_div (by linarith) (by norm_num), hlog4] at ht
-      rw [← hy₂, Real.log_pow]
-      norm_num at ht ⊢
-      linarith only [ht, hy, Real.log_two_lt_d9]
-    rw [← mul_div_assoc, div_le_iff₀ (by linarith : 0 < (d : ℝ) - 1), one_mul]
-    calc
-      _ ≤ (y + 1) * (y - 1) :=
-        mul_le_mul (by linarith) hlogd hlog (by linarith)
-      _ = _ := by nlinarith only [hy₂]
   calc
     Real.log d * (∑ j ∈ J, ∑ t ∈ T, ∑ k ∈ Icc 1 L,
         max (a t / (d : ℝ) ^ k - w j t k) 0) ≤
@@ -113,8 +118,8 @@ theorem sum_exceptional_frobenius_ramps_le {ι τ : Type*} (J : Finset ι) (T : 
       ring
     _ ≤ _ := by
       simpa using mul_le_mul_of_nonneg_left
-        (mul_le_of_le_one_right hb hcost)
+        (mul_le_of_le_one_right hb (TauCeti.add_one_mul_log_div_sub_one_le_one hx hd))
         (mul_nonneg (Nat.cast_nonneg J.card) (Nat.cast_nonneg T.card) :
           0 ≤ (J.card : ℝ) * T.card)
 
-end TauCeti
+end Finset
