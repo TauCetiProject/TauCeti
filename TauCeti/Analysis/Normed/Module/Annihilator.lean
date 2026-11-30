@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Module.Orthogonal
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Continuous annihilators and closure
@@ -55,17 +56,31 @@ namespace Submodule
 
 open Set Metric
 
-/-- A linear functional lies in the annihilator of `S` if its real part is bounded above on
-`S`. No topology on the domain is needed. -/
-theorem le_ker_of_re_le {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    (S : Submodule 𝕜 E) (f : E →ₗ[𝕜] 𝕜) {u : ℝ}
-    (h : ∀ x ∈ S, RCLike.re (f x) ≤ u) : S ≤ f.ker := by
+/-- The preannihilator of a submodule of the continuous dual is closed in the original space. -/
+theorem isClosed_orthogonalBilin_topDualPairing
+    {𝕜 E : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousConstSMul 𝕜 𝕜] [T1Space 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    (G : Submodule 𝕜 (StrongDual 𝕜 E)) :
+    IsClosed (G.orthogonalBilin (topDualPairing 𝕜 E) : Set E) :=
+  G.isClosed_orthogonalBilin _ fun f _ ↦
+    f.continuous.congr fun x ↦ (topDualPairing_apply f x).symm
+
+/-- Passing to topological closure does not change the continuous annihilator. -/
+@[simp]
+theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
+    {𝕜 E : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousConstSMul 𝕜 𝕜] [T1Space 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousConstSMul 𝕜 E] (S : Submodule 𝕜 E) :
+    S.topologicalClosure.orthogonalBilin (topDualPairing 𝕜 E).flip =
+      S.orthogonalBilin (topDualPairing 𝕜 E).flip := by
+  apply le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure)
+  intro f hf
+  simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
   intro x hx
-  rw [LinearMap.mem_ker]
-  by_contra hne
-  have hle := h _ (S.smul_mem (((u + 1 : ℝ) : 𝕜) / f x) hx)
-  rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne, RCLike.ofReal_re] at hle
-  linarith
+  have hker : S ≤ LinearMap.ker (f : E →ₗ[𝕜] 𝕜) := fun y hy => by
+    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf y hy
+  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
+    S.topologicalClosure_minimal hker f.isClosed_ker hx
 
 /-- **Double-annihilator theorem.** In a polynormable space over an `IsRCLikeNormedField`,
 the preannihilator of the continuous annihilator of a subspace is its closure. -/
@@ -85,45 +100,26 @@ theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
     by_contra hn
     obtain ⟨f, u, hfu, hux⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
       (S.topologicalClosure.restrictScalars ℝ).convex S.isClosed_topologicalClosure hn
-    have hker := S.le_ker_of_re_le f.toLinearMap fun y hy ↦ (hfu y (S.le_topologicalClosure hy)).le
+    have hker := S.le_ker_of_re_le (topDualPairing 𝕜 E f) fun y hy ↦ by
+      simpa only [topDualPairing_apply] using (hfu y (S.le_topologicalClosure hy)).le
     have hf : f ∈ S.orthogonalBilin (topDualPairing 𝕜 E).flip :=
-      mem_orthogonalBilin.mpr fun y hy ↦ LinearMap.mem_ker.mp (hker hy)
-    have hfx : f x = 0 := mem_orthogonalBilin.mp hx f hf
-    have hlt : (0 : ℝ) < 0 := by
-      simpa only [hfx, map_zero] using (hfu 0 S.topologicalClosure.zero_mem).trans hux
-    exact hlt.false
-  · refine S.topologicalClosure_minimal ?_ ?_
-    · simpa only [LinearMap.flip_flip] using
-        S.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 E).flip)
-    · exact Submodule.isClosed_orthogonalBilin (topDualPairing 𝕜 E) _ fun f _ ↦
-        f.continuous.congr fun x ↦ (topDualPairing_apply f x).symm
+      mem_orthogonalBilin_iff_le_ker_flip.mpr (by simpa only [LinearMap.flip_flip] using hker)
+    have hfx : f x = 0 := by
+      simpa only [topDualPairing_apply] using mem_orthogonalBilin.mp hx f hf
+    exact (lt_irrefl (0 : ℝ)) (by
+      simpa only [hfx, map_zero] using (hfu 0 S.topologicalClosure.zero_mem).trans hux)
+  · exact S.topologicalClosure_minimal (by
+      simpa only [LinearMap.flip_flip] using
+        S.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 E).flip))
+      (isClosed_orthogonalBilin_topDualPairing _)
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- A preannihilator is norm closed in the original space. -/
-theorem isClosed_orthogonalBilin_topDualPairing (G : Submodule 𝕜 (StrongDual 𝕜 E)) :
-    IsClosed (G.orthogonalBilin (topDualPairing 𝕜 E) : Set E) :=
-  G.isClosed_orthogonalBilin _ fun f _ ↦ f.continuous
 
 /-- A continuous annihilator is norm closed in the strong dual. -/
 theorem isClosed_orthogonalBilin_topDualPairing_flip (S : Submodule 𝕜 E) :
     IsClosed (S.orthogonalBilin (topDualPairing 𝕜 E).flip : Set (StrongDual 𝕜 E)) :=
   S.isClosed_orthogonalBilin _ fun x _ ↦ (ContinuousLinearMap.apply 𝕜 𝕜 x).continuous
-
-/-- Passing to norm closure does not change the continuous annihilator. -/
-@[simp]
-theorem orthogonalBilin_topologicalClosure_topDualPairing_flip (S : Submodule 𝕜 E) :
-    S.topologicalClosure.orthogonalBilin (topDualPairing 𝕜 E).flip =
-      S.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  apply le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure)
-  intro f hf
-  simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
-  intro x hx
-  have hker : S ≤ LinearMap.ker (f : E →ₗ[𝕜] 𝕜) := fun y hy => by
-    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf y hy
-  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
-    S.topologicalClosure_minimal hker f.isClosed_ker hx
 
 /-- A finite-dimensional subspace of the strong dual is the continuous annihilator of its
 preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`. -/

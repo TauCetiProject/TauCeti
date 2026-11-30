@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.Normed.Module.Annihilator
-import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
 /-!
@@ -41,8 +40,8 @@ norm-closed subspaces of `E` and the weak-star closed subspaces of its dual
 
 The double-annihilator theorem is the standard duality result discussed in Megginson,
 *An Introduction to Banach Space Theory*, §2.6. Its formal proof uses the weak representation
-theorem `WeakDual.exists_forall_apply_eq_apply` and geometric Hahn--Banach separation in the
-weak dual.
+theorem `WeakDual.exists_forall_apply_eq_apply` and the polynormable-space theorem
+`Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`.
 -/
 
 public section
@@ -83,31 +82,29 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
     ((G.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin
       (topDualPairing 𝕜 E).flip).map StrongDual.toWeakDual.toLinearMap =
       (G.map StrongDual.toWeakDual.toLinearMap).topologicalClosure := by
-  -- The weak-dual synonym inherits these structures from the canonical dual pairing.
   let : AddCommGroup (WeakDual 𝕜 E) :=
     inferInstanceAs (AddCommGroup (WeakBilin (topDualPairing 𝕜 E)))
-  let : IsTopologicalAddGroup (WeakDual 𝕜 E) :=
-    inferInstanceAs (IsTopologicalAddGroup (WeakBilin (topDualPairing 𝕜 E)))
-  let H := G.map StrongDual.toWeakDual.toLinearMap
-  apply le_antisymm
-  · rintro _ ⟨f, hf, rfl⟩
-    by_contra hn
-    obtain ⟨l, u, hG, hf'⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
-      (H.topologicalClosure.restrictScalars ℝ).convex H.isClosed_topologicalClosure hn
+  let : PolynormableSpace 𝕜 (WeakDual 𝕜 E) :=
+    (topDualPairing 𝕜 E).weakBilin_withSeminorms.toPolynormableSpace
+  rw [← orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure]
+  ext φ
+  simp only [mem_map_equiv, mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
+  constructor
+  · intro h l hl
     obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply l
-    have hker := G.le_ker_of_re_le ((topDualPairing 𝕜 E).flip x) (u := u) fun g hg ↦ by
-      simpa only [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply, LinearMap.flip_apply,
-        topDualPairing_apply] using (hG _ (H.le_topologicalClosure (mem_map_of_mem hg))).le
-    have hxG : x ∈ G.orthogonalBilin (topDualPairing 𝕜 E) :=
-      mem_orthogonalBilin.mpr fun g hg ↦ LinearMap.mem_ker.mp (hker hg)
-    have hfx : f x = 0 := by simpa using mem_orthogonalBilin.mp hf x hxG
-    have hu := hG 0 H.topologicalClosure.zero_mem
-    rw [hx, LinearEquiv.coe_coe, StrongDual.toWeakDual_apply, hfx, map_zero] at hf'
-    rw [map_zero, map_zero] at hu
-    exact (hu.trans hf').false
-  · exact H.topologicalClosure_minimal
-      (map_mono (G.le_orthogonalBilin_flip_orthogonalBilin (B := topDualPairing 𝕜 E)))
-      (G.orthogonalBilin (topDualPairing 𝕜 E)).isClosed_map_orthogonalBilin_topDualPairing_flip
+    have hxG : x ∈ G.orthogonalBilin (topDualPairing 𝕜 E) := by
+      intro g hg
+      rw [topDualPairing_apply, ← StrongDual.toWeakDual_apply, ← hx]
+      exact hl _ (by simpa only [LinearEquiv.symm_apply_apply] using hg)
+    rw [hx]
+    simpa only [← StrongDual.toWeakDual_apply, LinearEquiv.apply_symm_apply] using h x hxG
+  · intro h x hx
+    let l : StrongDual 𝕜 (WeakDual 𝕜 E) := WeakBilin.eval (topDualPairing 𝕜 E) x
+    have hl (g : WeakDual 𝕜 E) : l g = g x := topDualPairing_apply _ _
+    have hlG (g : WeakDual 𝕜 E) (hg : StrongDual.toWeakDual.symm g ∈ G) : l g = 0 := by
+      rw [hl]
+      simpa only [← StrongDual.toWeakDual_apply, LinearEquiv.apply_symm_apply] using hx _ hg
+    simpa only [← StrongDual.toWeakDual_apply, LinearEquiv.apply_symm_apply, hl] using h l hlG
 
 end Submodule
 

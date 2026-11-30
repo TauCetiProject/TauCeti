@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Basic identities and norm bounds for `RCLike` fields
 
 ## Main results
 
+* `Submodule.le_ker_of_re_le`: a linear functional with bounded real part on a submodule
+  vanishes there, by `LinearMap.surjective`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
@@ -181,6 +184,22 @@ theorem apply_eq_of_re_eq_of_re_I_smul_eq {V F G : Type*} [SMul K V]
   simpa only [map_smul, smul_eq_mul] using him
 
 end RCLike
+
+/-- A linear functional vanishes on `S` if its real part is bounded above on `S`.
+This uses surjectivity of a nonzero scalar-valued linear map, not topology on the domain. -/
+theorem Submodule.le_ker_of_re_le {𝕜 E : Type*} [RCLike 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    (S : Submodule 𝕜 E) (f : E →ₗ[𝕜] 𝕜) {u : ℝ}
+    (h : ∀ x ∈ S, RCLike.re (f x) ≤ u) : S ≤ f.ker := by
+  have hz : f.comp S.subtype = 0 := by
+    by_contra hne
+    obtain ⟨x, hx⟩ := LinearMap.surjective hne (((u + 1 : ℝ) : 𝕜))
+    rw [LinearMap.comp_apply, Submodule.subtype_apply] at hx
+    have hu := h x x.property
+    rw [hx, RCLike.ofReal_re] at hu
+    exact (not_le_of_gt (lt_add_one u)) hu
+  intro x hx
+  simpa only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
+    LinearMap.zero_apply] using LinearMap.congr_fun hz ⟨x, hx⟩
 
 namespace TauCeti
 
