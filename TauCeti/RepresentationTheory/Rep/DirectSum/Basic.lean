@@ -21,9 +21,10 @@ categorical biproduct.
 The natural identification with a dependent product conjugates the direct-sum action to the
 componentwise action, so finite direct sums can also be studied through product linear maps.
 For arbitrary index types, `Representation.directSumEquivCongr` lifts a family of equivalences to
-an equivalence of direct sums, and with decidable equality `Representation.tprodDirectSumLeftEquiv`
-lifts `TensorProduct.directSumLeft` to an equivalence of representations distributing
-`Representation.tprod` over `Representation.directSum` on the left.
+an equivalence of direct sums, `Representation.directSumCompEquiv` identifies the restriction of a
+direct sum with the direct sum of the restrictions, and with decidable equality
+`Representation.tprodDirectSumLeftEquiv` lifts `TensorProduct.directSumLeft` to an equivalence of
+representations distributing `Representation.tprod` over `Representation.directSum` on the left.
 -/
 
 public section
@@ -85,6 +86,20 @@ noncomputable def directSumEquivCongr (e : ∀ i, (ρ i).Equiv (σ i)) :
 @[simp] theorem directSumEquivCongr_lof [DecidableEq ι] (e : ∀ i, (ρ i).Equiv (σ i)) (i : ι)
     (v : V i) : directSumEquivCongr e (lof k ι V i v) = lof k ι W i (e i v) := by
   simp [directSumEquivCongr, DirectSum.coe_congrLinearEquiv]
+
+/-- **Restricting a direct sum** along `f : H →* G` gives the direct sum of the restrictions; the
+equivalence is the identity of `⨁ i, V i`. -/
+noncomputable def directSumCompEquiv {H : Type*} [Monoid H] (f : H →* G) :
+    Representation.Equiv ((directSum ρ).comp f) (directSum fun i ↦ (ρ i).comp f) :=
+  .mk (LinearEquiv.refl k _) fun _ ↦ rfl
+
+@[simp] theorem directSumCompEquiv_apply {H : Type*} [Monoid H] (f : H →* G) (x : ⨁ i, V i) :
+    directSumCompEquiv (ρ := ρ) f x = x :=
+  (rfl)
+
+@[simp] theorem directSumCompEquiv_symm_apply {H : Type*} [Monoid H] (f : H →* G)
+    (x : ⨁ i, V i) : (directSumCompEquiv (ρ := ρ) f).symm x = x :=
+  (rfl)
 
 end Congr
 
