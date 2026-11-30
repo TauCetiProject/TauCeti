@@ -354,6 +354,31 @@ theorem b_B_zero : b R A 0 ∘ₗ B R A 0 = 0 := by
 
 end Operators
 
+section Commutative
+
+variable (R A : Type*) [CommRing R] [NonAssocCommRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+
+/-- For commutative multiplication, the boundary into degree zero vanishes. -/
+@[simp]
+theorem b_zero_eq_zero : b R A 0 = 0 := by
+  apply hom_ext
+  intro a
+  rw [LinearMap.zero_apply, b_tensor, Fin.sum_univ_two]
+  have h : hochschildFace 0 a = hochschildFace 1 a := by
+    have hlast : (1 : Fin 2) = Fin.last 1 := rfl
+    rw [hlast, hochschildFace_last, ← Fin.castSucc_zero, hochschildFace_castSucc,
+      Fin.castSucc_zero]
+    funext j
+    rw [Fin.fin_one_eq_zero j]
+    have hz : ((0 : Fin 1) : ℕ) = ((0 : Fin 2) : ℕ) := rfl
+    rw [Fin.contractNth_apply_of_eq _ _ _ _ hz, Fin.cons_zero]
+    exact mul_comm _ _
+  simp only [h, Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_zsmul, neg_one_zsmul,
+    add_neg_cancel]
+
+end Commutative
+
 section Associative
 
 variable (R A : Type*) [CommRing R] [Ring A] [Module R A]
