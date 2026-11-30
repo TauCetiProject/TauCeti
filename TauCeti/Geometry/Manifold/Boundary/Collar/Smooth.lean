@@ -37,6 +37,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar`: a `C^k` smooth collar of a manifold modeled on `EuclideanHalfSpace`.
 * `TauCeti.SmoothCollar.opensRange`: its image, an open neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.diffeomorphOpensRange`: the collar as a diffeomorphism onto its image.
+* `TauCeti.SmoothCollar.opensRangeCongr`: the diffeomorphism between the images of two collars
+  induced by a diffeomorphism of the boundaries, preserving depth.
 * `TauCeti.SmoothCollar.reparam`: the collar precomposed with `id × ψ` for an injective local
   diffeomorphism `ψ` of `[0, 1)` fixing `0`.
 * `TauCeti.SmoothCollar.ofIsEmpty`: the empty collar of a manifold with empty boundary.
@@ -206,25 +208,25 @@ variable {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (n +
 
 /-- The prescribed boundary diffeomorphism identifies the two original collar images,
 preserving inward depth. -/
-def opensRangeDiffeomorph : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ d.opensRange :=
+def opensRangeCongr : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ d.opensRange :=
   c.diffeomorphOpensRange.symm.trans
     ((e.prodCongr (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) k)).trans d.diffeomorphOpensRange)
 
 /-- In collar coordinates, the comparison changes the boundary point and keeps the depth. -/
-@[simp] theorem opensRangeDiffeomorph_apply_collar
+@[simp] theorem opensRangeCongr_apply_collar
     (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
-    (c.opensRangeDiffeomorph d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
-  simp only [opensRangeDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    (c.opensRangeCongr d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
+  simp only [opensRangeCongr, Diffeomorph.coe_trans, Function.comp_apply,
     Diffeomorph.symm_apply_apply, Diffeomorph.coe_prodCongr, Diffeomorph.coe_refl, Prod.map_apply',
     id_eq, coe_diffeomorphOpensRange_apply]
 
 /-- The comparison extends the prescribed identification on the boundary. -/
-@[simp] theorem opensRangeDiffeomorph_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
-    (c.opensRangeDiffeomorph d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) =
+@[simp] theorem opensRangeCongr_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
+    (c.opensRangeCongr d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) =
       (e x : N) := by
   have hx : c.diffeomorphOpensRange (x, normalIioOpensZero one_pos) =
       ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ := Subtype.ext (by simp)
-  rw [← hx, opensRangeDiffeomorph_apply_collar, d.apply_zero]
+  rw [← hx, opensRangeCongr_apply_collar, d.apply_zero]
 
 end Comparison
 
