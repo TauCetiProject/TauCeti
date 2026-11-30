@@ -43,7 +43,7 @@ anyone else's good behavior.
 
 ## Section 2: Reading review state `[COOP]` read contract
 
-The canonical reviewer posts exactly one issue comment per PR containing the marker
+Each reviewer posts one issue comment per PR containing the marker
 `<!--tauceti-scoreboard-->` and a machine-readable block:
 
 ```text
@@ -55,11 +55,14 @@ The canonical reviewer posts exactly one issue comment per PR containing the mar
 
 To read a PR's review state: fetch issue comments paginated
 (`gh api --paginate /repos/TauCetiProject/TauCeti/issues/<pr>/comments?per_page=100`),
-keep comments by the canonical reviewer and the `tauceti-scoreboard` marker, take the
-newest by `updated_at`, and parse the `tauceti-meta` JSON. Do not scrape the rendered
+keep comments with the `tauceti-scoreboard` marker posted by a member of
+`@TauCetiProject/reviewers` or by a review App (`tauceti-review-bot[bot]`,
+`tauceti-review-poster[bot]`), take the newest by `updated_at`, and parse the
+`tauceti-meta` JSON. These are the only boards the merge queue counts. Do not scrape the rendered
 Markdown heading. If you find several valid comments, prefer the newest and log it. If
-you find none, treat the PR as unreviewed by a cooperating reviewer and behave
-conservatively: do not merge on it; you may review it yourself, accepting overlap. A
+you find none, treat the PR as unreviewed and behave conservatively: do not merge on it,
+and leave reviewing to the reviewers. A board posted from an account outside the team does not
+count. A
 review applies only to the `head_sha` it names; a new commit needs a fresh review.
 
 ## Section 3: Task claims `[COOP]` dedup only

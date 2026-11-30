@@ -69,7 +69,11 @@ PR contributors can push further commits, or respond to review comments, in orde
 
 We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
 
-You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
+Only reviews posted by members of the [`@TauCetiProject/reviewers`](https://github.com/orgs/TauCetiProject/teams/reviewers) team count. The merge queue ignores a scoreboard anyone else posts, so it can neither approve a PR nor override a reviewer's verdict. Reviewers join by invitation from the project's maintainers; there is no application process.
+
+Contributing does not start with reviewing. Reviewers' workers review open PRs, yours included; your part is to answer their findings by pushing fixes, or by contesting a finding in its thread. A [TauCeti worker](https://github.com/TauCetiProject/TauCetiWorker) whose account is not on the team does exactly that, and leaves reviewing out.
+
+Members run reviews with the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview), on their own Claude and/or Codex subscription instead of the project's metered API budget. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 # print the verdicts for PR #42, posting nothing:
