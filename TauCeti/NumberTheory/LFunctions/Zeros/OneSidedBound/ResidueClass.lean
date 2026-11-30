@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.LSeries.Quadratic.LegendreTwistSelection
 
 A power saving for the number of bad quadratic twists lets us choose the twisting prime for
 Landau's criterion at any height bounding the ordinate where we want nonvanishing. For a fixed
-exponent, the remainder bound can have a separate starting point for each prime. The
+exponent, the coefficient and starting point of the remainder bound can depend on the prime. The
 reduction to parameter moduli then gives a criterion for every level.
 
 The selection argument and the choice of residue classes follow
@@ -32,23 +32,26 @@ open Asymptotics DirichletCharacter Filter
 
 namespace TauCeti.OneSidedBound
 
-/-- A one-sided prime-remainder bound for the odd primes in a reduced class excludes zeros
-at `ρ`, if the count of bad quadratic twists in that class has a power saving at some height
-`H ≥ |Im ρ|`. The threshold in the remainder bound can depend on the prime. -/
+/-- For `0 ≤ β`, a one-sided prime-remainder bound with exponent `β - 1` for the odd primes
+in a reduced class and a power saving for the count of bad quadratic twists at cutoff `β`
+and height `H` give nonvanishing at `ρ` with `β < Re ρ` and `|Im ρ| ≤ H`, except when
+`ρ = 1` and the character is principal. The coefficient and starting point of the remainder
+bound can depend on the prime. -/
 theorem LFunction_ne_zero_of_primeRemainder_le_of_density {q : ℕ} [NeZero q] {a : ZMod q}
     (ha : IsUnit a) (χ : DirichletCharacter ℂ q) {β H : ℝ} {ρ : ℂ} (hβ : 0 ≤ β)
     (hρ : β < ρ.re) (hH : |ρ.im| ≤ H) (hreg : ρ ≠ 1 ∨ χ ≠ 1)
     (hcount : ∃ B < (1 : ℝ), (fun x : ℝ ↦
       ({d ∈ quadraticTwistBadPrimes a β H | (d : ℝ) ≤ x}.ncard : ℝ)) =O[atTop] (· ^ B))
     (hR : ∀ {d : ℕ} [Fact d.Prime], (d : ZMod q) = a → Odd d →
-      ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1)) :
+      ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1)) :
     χ.LFunction ρ ≠ 0 := by
   obtain ⟨B, hB, hcount⟩ := hcount
   obtain ⟨d, hd₂, hd, hda, hodd, hfree⟩ :=
     exists_prime_entireLFunction_legendreTwist_ne_zero_of_density ha hB hcount 2
   let : Fact d.Prime := ⟨hd⟩
   have hqd : q.Coprime d := ((ZMod.isUnit_iff_coprime d q).mp (hda ▸ ha)).symm
-  refine LFunction_ne_zero_of_primeRemainder_le hd₂.ne' hqd χ hβ hρ hreg (hR hda hodd) ?_
+  obtain ⟨C, hR⟩ := hR hda hodd
+  refine LFunction_ne_zero_of_primeRemainder_le hd₂.ne' hqd χ hβ hρ hreg hR ?_
   intro ψ z hz _ him
   simpa only [entireLFunction_legendreTwist ψ d hd₂.ne' hqd] using hfree ψ z hz.le (him.trans hH)
 
@@ -72,7 +75,8 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_of_density
   let P' := Parameters.ofModEq P.dvd_q₀ hd.out ((ZMod.natCast_eq_natCast_iff _ _ _).mp hda)
   have hε : 0 < β - 1 / 2 := sub_pos.mpr hβ
   have hexp : -(1 / 2 : ℝ) + (β - 1 / 2) = β - 1 := by ring
-  simpa only [P', Parameters.ofModEq_d, Parameters.ofModEq_q₀, hexp] using
+  refine ⟨1, ?_⟩
+  simpa only [P', Parameters.ofModEq_d, Parameters.ofModEq_q₀, hexp, one_mul] using
     hR P' (β - 1 / 2) hε
 
 end TauCeti.OneSidedBound

@@ -28,15 +28,15 @@ open DirichletCharacter Filter
 
 namespace TauCeti.OneSidedBound
 
-/-- An eventual one-sided bound `R(y) ≤ y^(β-1)` for each twisting prime in a reduced
+/-- An eventual one-sided bound `R(y) ≤ C * y ^ (β - 1)` for each twisting prime in a reduced
 class of primes `7 mod 8` excludes zeros to the right of `β > 1/2`, except at the principal
-pole. The starting point of the bound can depend on the twisting prime. -/
+pole. The coefficient and starting point of the bound can depend on the twisting prime. -/
 theorem LFunction_ne_zero_of_eventually_primeRemainder_le {q : ℕ} [NeZero q] {a : ZMod q}
     (ha : IsUnit a) (ha₈ : ∀ ⦃d : ℕ⦄, d.Prime → (d : ZMod q) = a → d % 8 = 7)
     (χ : DirichletCharacter ℂ q) {β : ℝ} {ρ : ℂ} (hβ : 1 / 2 < β) (hρ : β < ρ.re)
     (hreg : ρ ≠ 1 ∨ χ ≠ 1)
     (hR : ∀ ⦃d : ℕ⦄ [Fact d.Prime], (d : ZMod q) = a →
-      ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ y ^ (β - 1)) :
+      ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d q y ≤ C * y ^ (β - 1)) :
     χ.LFunction ρ ≠ 0 := by
   refine LFunction_ne_zero_of_primeRemainder_le_of_density ha χ (by linarith) hρ le_rfl hreg
     ⟨1 - (β - 1 / 2) / 18, by linarith, isBigO_ncard_quadraticTwistBadPrimes ?_ hβ⟩
