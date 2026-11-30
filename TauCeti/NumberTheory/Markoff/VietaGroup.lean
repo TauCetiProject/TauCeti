@@ -230,39 +230,27 @@ instance normal_markoffVietaGroup_subgroupOf_markoffGroup :
 distinct and one is obtained from the other by a Vieta move. Its vertices are ordered triples; a
 move fixing a point gives no loop. -/
 def markoffNonzeroGraph (R : Type*) [CommRing R] : SimpleGraph (markoffSetNonzero R) :=
-  SimpleGraph.fromRel fun x y => ∃ i, markoffVietaPerm R i x = y
+  fromEdgeSet <| Sym2.fromRel (r := fun x y => ∃ i, markoffVietaPerm R i x = y)
+    ⟨fun _ _ ⟨i, h⟩ => ⟨i, h ▸ markoffVietaPerm_markoffVietaPerm i _⟩⟩
 
 /-- Two points of `X*(R)` are adjacent in the Markoff graph exactly when they are distinct and
 related by a Vieta move. Adjacency is symmetric because the moves are involutions. -/
 @[simp]
 theorem markoffNonzeroGraph_adj {x y : markoffSetNonzero R} :
     (markoffNonzeroGraph R).Adj x y ↔ x ≠ y ∧ ∃ i, markoffVietaPerm R i x = y := by
-  rw [markoffNonzeroGraph, SimpleGraph.fromRel_adj]
-  refine and_congr_right fun _ => or_iff_left_of_imp ?_
-  rintro ⟨i, rfl⟩
-  exact ⟨i, markoffVietaPerm_markoffVietaPerm i y⟩
-
-/-- Every move `R_i x` is reachable from `x`, also when `R_i x = x`. -/
-theorem markoffNonzeroGraph_reachable_markoffVietaPerm (i : Fin 3) (x : markoffSetNonzero R) :
-    (markoffNonzeroGraph R).Reachable x (markoffVietaPerm R i x) := by
-  by_cases h : x = markoffVietaPerm R i x
-  · rw [← h]
-  · exact (markoffNonzeroGraph_adj.mpr ⟨h, i, rfl⟩).reachable
+  rw [markoffNonzeroGraph, fromEdgeSet_adj, Sym2.fromRel_prop, and_comm]
 
 /-- Reachability in the Markoff graph is the reflexive transitive closure of the labelled move
 relation `∃ i, R_i x = y`, in which a move fixing a point is a legal step. -/
 theorem markoffNonzeroGraph_reachable_iff_reflTransGen {x y : markoffSetNonzero R} :
     (markoffNonzeroGraph R).Reachable x y ↔
       Relation.ReflTransGen (fun x y => ∃ i, markoffVietaPerm R i x = y) x y := by
-  rw [reachable_iff_reflTransGen]
-  refine ⟨Relation.ReflTransGen.mono (fun _ _ h => (markoffNonzeroGraph_adj.mp h).2) x y,
-    fun h => ?_⟩
-  rw [← reachable_iff_reflTransGen]
-  induction h with
-  | refl => rfl
-  | tail _ h ih =>
-    obtain ⟨i, rfl⟩ := h
-    exact ih.trans (markoffNonzeroGraph_reachable_markoffVietaPerm i _)
+  rw [markoffNonzeroGraph, reachable_fromEdgeSet_fromRel_eq_reflTransGen]
+
+/-- Every move `R_i x` is reachable from `x`, also when `R_i x = x`. -/
+theorem markoffNonzeroGraph_reachable_markoffVietaPerm (i : Fin 3) (x : markoffSetNonzero R) :
+    (markoffNonzeroGraph R).Reachable x (markoffVietaPerm R i x) :=
+  markoffNonzeroGraph_reachable_iff_reflTransGen.mpr (.single ⟨i, rfl⟩)
 
 /-- Every element of the Vieta group moves a point to a point in the same component. -/
 theorem markoffNonzeroGraph_reachable_apply {g : Equiv.Perm (markoffSetNonzero R)}
