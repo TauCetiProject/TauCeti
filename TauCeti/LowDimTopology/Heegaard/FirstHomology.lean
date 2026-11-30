@@ -197,6 +197,20 @@ theorem coe_rightTorusHomeomorph_apply (q : Circle × Circle) :
     (s.rightTorusHomeomorph hE ψ q : M) = ψ.symm (SolidTorus.boundaryInclusion q) :=
   SolidTorus.coe_frontierHomeomorph_apply ..
 
+/-- The inverse of the parametrization of the Heegaard surface by the first handlebody reads off
+the torus coordinates of a point through `φ`. -/
+@[simp]
+theorem boundaryInclusion_leftTorusHomeomorph_symm_apply (y : ↥(s.left ∩ s.right)) :
+    SolidTorus.boundaryInclusion ((s.leftTorusHomeomorph hE φ).symm y) = φ ⟨y, y.property.1⟩ :=
+  SolidTorus.boundaryInclusion_frontierHomeomorph_symm_apply ..
+
+/-- The inverse of the parametrization of the Heegaard surface by the second handlebody reads off
+the torus coordinates of a point through `ψ`. -/
+@[simp]
+theorem boundaryInclusion_rightTorusHomeomorph_symm_apply (y : ↥(s.left ∩ s.right)) :
+    SolidTorus.boundaryInclusion ((s.rightTorusHomeomorph hE ψ).symm y) = ψ ⟨y, y.property.2⟩ :=
+  SolidTorus.boundaryInclusion_frontierHomeomorph_symm_apply ..
+
 /-- The class `[α]` in `H₁(H₁ ∩ H₂; ℤ)` of the meridian `t ↦ φ⁻¹ (exp (2πit), 1)` of the first
 handlebody, the boundary of the meridian disc `φ⁻¹ (D² × {1})`. In a genus-one Heegaard diagram it
 is the class of the `α` curve. -/
@@ -274,14 +288,6 @@ theorem meridianQuotientEquiv_symm_singularHomologyMap
       Submodule.Quotient.mk c := by
   rw [LinearEquiv.symm_apply_eq, meridianQuotientEquiv_mk]
 
-/-- The class of the `(p, q)` curve of the parametrization of the Heegaard surface by the boundary
-torus of the first handlebody has coordinates `(p, q)`. -/
-private theorem circleProdFirstHomologyEquiv_leftTorusHomeomorph (p q : ℤ) :
-    circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ)
-      (singularHomologyMap ℤ 1 (s.leftTorusHomeomorph hE φ : C(Circle × Circle, _))
-        (torusClass p q)) = ![p, q] := by
-  rw [singularHomologyMap_torusClass, circleProdFirstHomologyEquiv_torusCurve]
-
 /-- The second coordinate modulo `q` of a class of the Heegaard surface, read in the
 parametrization by the boundary torus of the first handlebody. -/
 private def coordModLinearMap (q : ℤ) :
@@ -312,13 +318,11 @@ private theorem span_meridian_eq_ker_coordModLinearMap {p q : ℤ}
       LinearMap.ker (s.coordModLinearMap hE φ q) := by
   set c := circleProdFirstHomologyEquiv (s.leftTorusHomeomorph hE φ)
   have hα : c (s.leftMeridian hE φ) = ![1, 0] := by
-    rw [leftMeridian_def]
-    exact s.circleProdFirstHomologyEquiv_leftTorusHomeomorph hE φ 1 0
+    rw [leftMeridian_def, circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
   have hβ : c (s.rightMeridian hE ψ) = ![p, q] := by
-    rw [h]
-    exact s.circleProdFirstHomologyEquiv_leftTorusHomeomorph hE φ p q
+    rw [h, circleProdFirstHomologyEquiv_singularHomologyMap_torusClass]
   ext v
-  rw [Submodule.mem_span_pair, LinearMap.mem_ker, coordModLinearMap_apply,
+  simp only [Submodule.mem_span_pair, LinearMap.mem_ker, coordModLinearMap_apply,
     ZMod.intCast_zmod_eq_zero_iff_dvd, Int.natCast_natAbs, abs_dvd]
   constructor
   · rintro ⟨a, b, rfl⟩

@@ -85,9 +85,8 @@ private def toLongitude : C(SolidTorus, Circle × Circle) :=
 onto the core circle. -/
 private def contractHomotopy : boundaryInclusionContinuousMap.Homotopy toCore where
   toFun x := (⟨Complex.ofReal (1 - x.1) * (x.2.1 : ℂ), by
-    rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_nonneg (by linarith [unitInterval.le_one x.1])]
-    linarith [unitInterval.nonneg x.1]⟩, x.2.2)
+    simp [-Complex.ofReal_sub, abs_le, unitInterval.nonneg x.1]
+    linarith [unitInterval.le_one x.1]⟩, x.2.2)
   continuous_toFun := by fun_prop
   map_zero_left q := Prod.ext (Subtype.ext (by simp)) (boundaryInclusion_snd q).symm
   map_one_left q := Prod.ext (Subtype.ext (by simp [toCore])) rfl
@@ -135,13 +134,15 @@ theorem ker_singularHomologyMap_boundaryInclusion :
       ℤ ∙ torusClass 1 0 := by
   ext x
   obtain ⟨p, q, rfl⟩ := exists_eq_torusClass x
-  have hk (k : ℤ) : k • torusClass 1 0 = torusClass k 0 := by simp [torusClass_eq k 0]
-  simp only [LinearMap.mem_ker, singularHomologyMap_boundaryInclusion_torusClass_eq_zero_iff,
+  rw [LinearMap.mem_ker, singularHomologyMap_boundaryInclusion_torusClass_eq_zero_iff,
     Submodule.mem_span_singleton]
-  refine ⟨fun hq ↦ ⟨p, (int_smul_eq_zsmul _ p _).trans (by rw [hk, hq])⟩, fun ⟨k, hkpq⟩ ↦ ?_⟩
-  have := congrFun (congrArg (circleProdFirstHomologyEquiv (Homeomorph.refl _))
-    (((hk k).symm.trans (int_smul_eq_zsmul _ k _).symm).trans hkpq)) 1
-  simpa using this.symm
+  -- The span multiplies by the `ℤ`-module structure of homology, which is not syntactically the
+  -- `ℤ`-multiplication of its additive group in `TauCeti.zsmul_torusClass`, so neither `rw` nor
+  -- `simp` can use that lemma directly; `int_smul_eq_zsmul` identifies the two.
+  refine ⟨fun hq ↦ ⟨p, (int_smul_eq_zsmul _ p _).trans (by simp [hq])⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+  have hk' := (int_smul_eq_zsmul _ k _).symm.trans hk
+  rw [zsmul_torusClass, torusClass_inj] at hk'
+  simpa using hk'.2.symm
 
 /-! ### Solid tori in a `3`-manifold -/
 
@@ -202,6 +203,15 @@ def frontierHomeomorph : Circle × Circle ≃ₜ S :=
 theorem coe_frontierHomeomorph_apply (q : Circle × Circle) :
     (frontierHomeomorph hE φ hSA hS q : M) = φ.symm (boundaryInclusion q) :=
   (rfl)
+
+/-- The inverse of the parametrization of the frontier reads off the torus coordinates of a point
+of the frontier through `φ`. -/
+@[simp]
+theorem boundaryInclusion_frontierHomeomorph_symm_apply (y : S) :
+    boundaryInclusion ((frontierHomeomorph hE φ hSA hS).symm y) = φ ⟨y, hSA y.property⟩ := by
+  rw [← φ.symm_apply_eq]
+  ext
+  rw [← coe_frontierHomeomorph_apply hE φ hSA hS, Homeomorph.apply_symm_apply]
 
 /-- **The meridian of a solid torus in a `3`-manifold generates the kernel on first homology.**
 For a homeomorphism `φ : A ≃ₜ D² × S¹` from a subset `A` of a manifold without boundary charted on
