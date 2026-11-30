@@ -69,9 +69,11 @@ theorem flowPressureNetSum_add_le_mul_sum_mul_sum (g : Flow ℝ X) (F : C(X, ℝ
     have h₂ : d (g a x) = d (g a y) := congrArg Prod.snd he
     have hxy := flowBowenEntourage_of_block_codes (hclose x) (h₁ ▸ hclose y)
       (hclose' (g a x)) (h₂ ▸ hclose' (g a y))
+    -- `V` need not be reflexive, so `(y, y)` lies in the composite entourage via `y`'s own code
     have hyy := flowBowenEntourage_of_block_codes (hclose y) (hclose y)
       (hclose' (g a y)) (hclose' (g a y))
-    exact Set.disjoint_left.1 (hS hx hy hn) hxy hyy
+    exact Set.disjoint_left.1 (hS hx hy hn) (SetRel.mem_ball.mpr (SetRel.mem_inv.mpr hxy))
+      (SetRel.mem_ball.mpr (SetRel.mem_inv.mpr hyy))
   have hbound (x : X) :
       ENNReal.ofReal (Real.exp (∫ t in 0..(a + b), F (g t x))) ≤
         ENNReal.ofReal (Real.exp (K + L)) * (A (c x) * B (d (g a x))) := by
