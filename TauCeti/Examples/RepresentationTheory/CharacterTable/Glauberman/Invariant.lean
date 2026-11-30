@@ -136,7 +136,7 @@ example : Nat.card (invariantIrreducibleCharacters ℂ quaternionCycleGroup
 open QuaternionGroup in
 /-- **The fixed-point subgroup `C_{Q₈}(C₃)` is `{±1}`**: `1` and `-1 = a 2` are the only
 elements fixed by `quaternionCycle`. -/
-example (g : QuaternionGroup 2) :
+private theorem mem_fixedPoints_subgroup_quaternionCycleGroup_iff (g : QuaternionGroup 2) :
     g ∈ FixedPoints.subgroup quaternionCycleGroup (QuaternionGroup 2) ↔ g = 1 ∨ g = a 2 := by
   rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
     MulAut.smul_def]
@@ -147,8 +147,7 @@ example (g : QuaternionGroup 2) :
 example : FixedPoints.subgroup quaternionCycleGroup (QuaternionGroup 2) =
     Subgroup.center (QuaternionGroup 2) := by
   ext g
-  rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy,
-    MulAut.smul_def, Subgroup.mem_center_iff]
+  rw [mem_fixedPoints_subgroup_quaternionCycleGroup_iff, Subgroup.mem_center_iff]
   revert g
   decide
 
