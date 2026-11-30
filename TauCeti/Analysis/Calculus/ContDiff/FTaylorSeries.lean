@@ -56,8 +56,9 @@ variable {𝕜 D F : Type*} [NontriviallyNormedField 𝕜]
   {n : WithTop ℕ∞} {f : D → F} {q : D → FormalMultilinearSeries 𝕜 D F}
   {S : Submodule 𝕜 F}
 
-/-- For a Taylor derivative series up to order `n` of a function valued in a closed subspace,
-the coefficients of every order `m ≤ n` take values in that subspace. -/
+/-- Let `q` be a Taylor derivative series up to order `n` of `f` on a set `s` of unique
+differentiability, and let `f` map `s` into a closed subspace. Then at every point `x ∈ s`, the
+coefficients of every order `m ≤ n` take values in that subspace. -/
 theorem HasFTaylorSeriesUpToOn.apply_mem_of_mapsTo
     {s : Set D} (hq : HasFTaylorSeriesUpToOn n f q s) (hs : UniqueDiffOn 𝕜 s)
     (hS : IsClosed (S : Set F))
