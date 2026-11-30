@@ -310,6 +310,13 @@ theorem _root_.Topology.IsInducing.coe_extendOpens (hf : IsInducing f)
     (hr : IsClosed (Set.range f)) (V : Opens X) :
     (hf.extendOpens hr V : Set Y) = f '' V ∪ (Set.range f)ᶜ := (rfl)
 
+/-- A point lies in the extension of `V` exactly when it is the image of a point of `V` or lies
+outside the range of `f`. -/
+@[simp]
+theorem _root_.Topology.IsInducing.mem_extendOpens (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) {V : Opens X} {y : Y} :
+    y ∈ hf.extendOpens hr V ↔ y ∈ f '' V ∨ y ∉ Set.range f := Iff.rfl
+
 /-- The preimage of the extension of an open `V` is `V`. -/
 @[simp]
 theorem _root_.Topology.IsInducing.preimage_extendOpens (hf : IsInducing f)

@@ -107,11 +107,30 @@ instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f)
 
 /-- The refinement of inverse-image families induced by a refinement `φ` of families of opens of
 `Y`: it has the same index map, with each inclusion pulled back along `f`. -/
-abbrev comapRefinement {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+@[expose]
+def comapRefinement {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
     (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
     FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₁ i)) ⟶
       FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₂ i)) :=
   ⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩
+
+/-- The inverse-image refinement has the index map of the original refinement. -/
+@[simp]
+theorem comapRefinement_f {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
+    (comapRefinement f φ).f = φ.f := (rfl)
+
+/-- The inverse-image refinement of the identity is the identity. -/
+@[simp]
+theorem comapRefinement_id {ι₁ : Type u} {U₁ : ι₁ → Opens Y} :
+    comapRefinement f (𝟙 (FormalCoproduct.mk _ U₁)) = 𝟙 _ := (rfl)
+
+/-- Taking inverse-image refinements respects composition of refinements. -/
+@[simp]
+theorem comapRefinement_comp {ι₁ ι₂ ι₃ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    {U₃ : ι₃ → Opens Y} (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂)
+    (ψ : FormalCoproduct.mk _ U₂ ⟶ FormalCoproduct.mk _ U₃) :
+    comapRefinement f (φ ≫ ψ) = comapRefinement f φ ≫ comapRefinement f ψ := (rfl)
 
 /-- Pullback commutes with every actual refinement, not just with its induced cohomology map. -/
 @[reassoc]
@@ -139,7 +158,7 @@ theorem cechComplexPullback_f_comp_cechComplexMapHomotopy_hom {κ : Type u} {V :
         (cechComplexMapHomotopy Q (comapRefinement f φ) (comapRefinement f ψ)).hom i j =
       (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexPullback f U α).f j := by
   rw [← cancel_mono ((cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).hom.f j),
-    Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc, comapRefinement, comapRefinement,
     cechComplexMapHomotopy_hom_comp_cechComplexCompIso_hom _ _ _ _ _ _ (fun _ _ ↦ inferInstance),
     ← Category.assoc, ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f,
     cechComplexPullback_comp_comparison, cechComplexPullback_comp_comparison]
