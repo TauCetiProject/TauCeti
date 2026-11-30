@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Normed.Affine.MazurUlam
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
@@ -461,6 +463,53 @@ theorem Lp.hasFDerivAt_norm_posPart_sq (f : Lp ℝ 2 μ) :
   exact integral_mono_ae ((i₁₂.sub i₃).congr hφeq)
     (by simpa only [RCLike.inner_apply, conj_trivial] using L2.integrable_inner (𝕜 := ℝ) h h)
     (hφ.mono fun x hx ↦ hx.2)
+
+/-- The integral of a family of real `L²` classes is represented by the pointwise
+integral of jointly measurable representatives dominated by one `L²` envelope. -/
+theorem Lp.coeFn_integral_ae_eq_integral_of_memLp_two_bound
+    {A X : Type*} [MeasurableSpace A] [MeasurableSpace X]
+    {ν : Measure A} [IsFiniteMeasure ν] {μ : Measure X} [SFinite μ]
+    {g : A → Lp ℝ 2 μ} (hg : Integrable g ν)
+    {f : A → X → ℝ} (hf : Measurable (Function.uncurry f))
+    (hrep : ∀ᵐ a ∂ν, (g a : X → ℝ) =ᵐ[μ] f a)
+    {b : X → ℝ} (hb : MemLp b 2 μ) (hbound : ∀ a x, ‖f a x‖ ≤ ‖b x‖) :
+    ((∫ a, g a ∂ν : Lp ℝ 2 μ) : X → ℝ) =ᵐ[μ] fun x ↦ ∫ a, f a x ∂ν := by
+  let v (x : X) := ∫ a, f a x ∂ν
+  have hvm : AEStronglyMeasurable v μ :=
+    hf.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable
+  have hv : MemLp v 2 μ := hb.of_le_mul hvm (Filter.Eventually.of_forall fun x ↦ by
+    dsimp [v]
+    rw [mul_comm]
+    exact norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall fun a ↦ hbound a x))
+  have he : (∫ a, g a ∂ν) = hv.toLp v := by
+    apply ext_inner_left ℝ
+    intro y
+    have henv : Integrable (fun x ↦ y x * b x) μ :=
+      (Lp.memLp y).integrable_mul hb
+    let P (z : A × X) := y z.2 * f z.1 z.2
+    have hP : Integrable P (ν.prod μ) := by
+      apply (henv.comp_snd ν).mono
+      · exact ((Lp.aestronglyMeasurable y).comp_snd.mul hf.aestronglyMeasurable)
+      · exact Filter.Eventually.of_forall fun z ↦ by
+          change ‖y z.2 * f z.1 z.2‖ ≤ ‖y z.2 * b z.2‖
+          rw [norm_mul, norm_mul]
+          exact mul_le_mul_of_nonneg_left (hbound z.1 z.2) (norm_nonneg _)
+    calc
+      _ = ∫ a, ⟪y, g a⟫_ℝ ∂ν := ((innerSL ℝ y).integral_comp_comm hg).symm
+      _ = ∫ a, ∫ x, P (a, x) ∂μ ∂ν := by
+        apply integral_congr_ae
+        filter_upwards [hrep] with a ha
+        rw [L2.inner_def]
+        exact integral_congr_ae (ha.mono fun x hx ↦ by
+          simp only [Real.inner_apply, P, hx])
+      _ = ∫ x, ∫ a, P (a, x) ∂ν ∂μ := integral_integral_swap hP
+      _ = _ := by
+        rw [L2.inner_def]
+        apply integral_congr_ae
+        filter_upwards [hv.coeFn_toLp] with x hx
+        simp only [P, integral_const_mul, Real.inner_apply, hx, v]
+  rw [he]
+  exact hv.coeFn_toLp
 
 end MeasureTheory
 
