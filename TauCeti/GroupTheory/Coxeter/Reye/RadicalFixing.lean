@@ -57,8 +57,8 @@ is the criterion for identifying the image of the T246 reflection group modulo `
 ## Main definitions
 
 * `TauCeti.ReyeSymplecticQuotient`: the quotient `H / rad(b)`.
-* `TauCeti.reyeSymplecticReduction`: their action on `H / rad(b)`, as isometries of the induced
-  alternating form.
+* `TauCeti.reyeSymplecticReduction`: the action of `O_rad` (`TauCeti.reyeRadicalFixingSubgroup`)
+  on `H / rad(b)`, as isometries of the induced alternating form.
 * `TauCeti.reyeShear`: the shears `x ↦ x + ℓ([x]) u`.
 * `TauCeti.reyeSymplecticSection`: the splitting determined by a linear section of the quotient
   map.
