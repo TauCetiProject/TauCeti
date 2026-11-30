@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.ZMod.Units
-public import Mathlib.RingTheory.Coprime.Basic
+public import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Integers read in `ZMod p`
 
-Three facts about the cast of integers into `ZMod p`. An integer lifting a unit of `ZMod p` is
-coprime to `p` (`ZMod.isCoprime_of_intCast_eq_unit`). Bézout's identity `c q + d p = 1`, read in
+Two facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
 `ZMod p`, says that `c` is an inverse of `q` (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
 point `j ∈ ZMod p` by `j`, the weighted sum of the differences `f (j - d) - f j` of an
 integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`).
@@ -24,11 +23,6 @@ public section
 namespace ZMod
 
 variable {p : ℕ}
-
-/-- An integer lifting a unit of `ZMod p` is coprime to `p`. -/
-theorem isCoprime_of_intCast_eq_unit {q : (ZMod p)ˣ} {m : ℤ} (hm : (m : ZMod p) = q) :
-    IsCoprime m p :=
-  ((isUnit_intCast_iff_isCoprime m p).1 (hm ▸ q.isUnit)).symm
 
 /-- Bézout's identity `c q + d p = 1`, read in `ZMod p`: `c q = 1`. -/
 theorem intCast_mul_intCast_eq_one {c d q : ℤ} (h : c * q + d * p = 1) :

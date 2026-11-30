@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.ZMod.IntCast
+public import TauCeti.Data.ZMod.Units
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
