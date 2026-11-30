@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.DualNumber
@@ -32,7 +33,9 @@ Algebra maps on dual numbers evaluate in terms of their restriction to constants
 their value on `ε`. In particular an `R`-algebra endomorphism `f` of `R[ε]` multiplies
 `ε`-coefficients by that of `f ε`, and over a reduced semiring `f ε` has zero `R`-component, so
 `f ε = (f ε).snd • ε`. Over a nontrivial semiring `ε` is a nonzero nilpotent, so the dual numbers
-are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero. The dual
+are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero.
+`DualNumber.kerIdeal_eq_span_eps` identifies the augmentation kernel with `(ε)` using
+`DualNumber.fst_eq_zero_iff_eps_dvd`. The dual
 numbers are free of rank two on the basis `1, ε`, so linear maps out of them are determined by
 their values on `1` and `ε`.
 -/
@@ -182,6 +185,13 @@ theorem eq_snd_smul_eps_iff (x : R[ε]) : x = x.snd • ε ↔ x.fst = 0 := by
   refine ⟨fun h ↦ by rw [h, fst_smul, fst_eps, smul_zero], fun h ↦ ?_⟩
   conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
   rw [h, inl_zero, zero_add, inr_eq_smul_eps]
+
+/-- The dual-number augmentation kernel over a commutative semiring is the ideal `(ε)`. -/
+theorem kerIdeal_eq_span_eps (R : Type*) [CommSemiring R] :
+    kerIdeal R R = Ideal.span ({ε} : Set R[ε]) := by
+  ext x
+  simp only [kerIdeal, RingHom.mem_ker, fstHom_apply, Ideal.mem_span_singleton,
+    fst_eq_zero_iff_eps_dvd]
 
 end DualNumber
 
