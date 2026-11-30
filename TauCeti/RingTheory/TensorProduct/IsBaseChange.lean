@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Base change of a tensor product, and injectivity of base-change maps
@@ -70,6 +71,9 @@ The image of a base change map spans its target over the extended scalars, and f
 * `IsBaseChange.tensorProduct_induction`: induction on `A ⊗[R'] M'` over the tensors `a ⊗ f m`.
 * `IsBaseChange.restrictScalars_cancelBaseChange`: for a ring `A`, `cancelBaseChange` is Mathlib's
   `R'`-linear `IsBaseChange.tensorEquiv`.
+* `IsBaseChange.liftₛₗ`, `IsBaseChange.liftₛₗ_apply`, `IsBaseChange.eq_liftₛₗ_iff`: extending a
+  `γ`-semilinear map along a base change `IsBaseChange R' h` to a `γ'`-semilinear map characterized
+  by its values on the image of `h`.
 -/
 
 public section
@@ -339,5 +343,42 @@ theorem restrictScalars_cancelBaseChange :
   | tmul a m => simp [tensorEquiv, hf.equiv_symm_apply]
 
 end TensorEquiv
+
+section LiftSemilinear
+
+variable {R R' S M M' N : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R']
+  [Semiring S] [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module R' M']
+  [IsScalarTower R R' M'] [AddCommMonoid N] [Module S N]
+  {h : M →ₗ[R] M'} (hbc : IsBaseChange R' h) {γ : R →+* S} (γ' : R' →+* S)
+  [RingHomCompTriple (algebraMap R R') γ' γ]
+
+/-- Extending a `γ`-semilinear map `f : M →ₛₗ[γ] N` along a base change `hbc : IsBaseChange R' h`
+to a `γ'`-semilinear map `M' →ₛₗ[γ'] N`, where `γ = γ'.comp (algebraMap R R')`. -/
+noncomputable def liftₛₗ (f : M →ₛₗ[γ] N) : M' →ₛₗ[γ'] N :=
+  letI : Module R' N := Module.compHom N γ'
+  letI : Module R N := Module.compHom N (algebraMap R R')
+  haveI : IsScalarTower R R' N := IsScalarTower.of_compHom R R' N
+  have hcompat : ∀ (r : R) (n : N), r • n = γ r • n := fun r n ↦ by
+    rw [MulAction.compHom_smul_def (algebraMap R R').toMonoidHom,
+      MulAction.compHom_smul_def γ'.toMonoidHom]
+    exact congrArg (· • n)
+      (RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ))
+  (hbc.lift (f.toLinearMapOfCompHom hcompat)).toSemilinearMapOfCompHom fun r n ↦
+    MulAction.compHom_smul_def γ'.toMonoidHom r n
+
+/-- The semilinear base-change lift `hbc.liftₛₗ γ' f` agrees with `f` on the image of `h`. -/
+@[simp]
+theorem liftₛₗ_apply (f : M →ₛₗ[γ] N) (x : M) : hbc.liftₛₗ γ' f (h x) = f x := by
+  simp only [liftₛₗ, LinearMap.coe_toSemilinearMapOfCompHom, hbc.lift_eq,
+    LinearMap.coe_toLinearMapOfCompHom]
+
+/-- A `γ'`-semilinear map `g : M' →ₛₗ[γ'] N` equals `hbc.liftₛₗ γ' f` if and only if it agrees
+with `f` on the image of `h`. -/
+theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
+    g = hbc.liftₛₗ γ' f ↔ ∀ x : M, g (h x) = f x :=
+  ⟨fun hg x ↦ by simp [hg], fun hg ↦
+    LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦ by simp [hg]⟩
+
+end LiftSemilinear
 
 end IsBaseChange
