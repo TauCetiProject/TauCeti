@@ -133,9 +133,7 @@ private theorem trace_map_toLin'_eq_lucasU_of_discr_ne_zero {K : Type*} [Field K
       lucasU A.trace A.det (n + 1) := by
   -- the two roots `α` and `β` of the characteristic polynomial `X² - (trace A) X + det A`
   have hroot (μ : K) : A.charpoly.IsRoot μ ↔ μ ^ 2 - A.trace * μ + A.det = 0 := by
-    rw [Matrix.charpoly_fin_two, Polynomial.IsRoot.def, Polynomial.eval_add, Polynomial.eval_sub,
-      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_C,
-      Polynomial.eval_X]
+    simp [Matrix.charpoly_fin_two]
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_root A.charpoly
     (by rw [Matrix.charpoly_degree_eq_dim, Fintype.card_fin]; decide)
   rw [hroot] at hα
@@ -193,9 +191,7 @@ private theorem trace_map_toLin'_eq_lucasU (A : Matrix (Fin 2) (Fin 2) R) (n : �
     have hdiscr : X.trace ^ 2 - 4 * X.det ≠ 0 := fun h ↦ by
       simpa [X, Matrix.trace_fin_two, Matrix.det_fin_two] using
         congrArg (MvPolynomial.eval fun p : Fin 2 × Fin 2 ↦ if p = (0, 0) then (1 : ℤ) else 0) h
-    have := (map_ne_zero_iff ι hι).2 hdiscr
-    rwa [map_sub, map_mul, map_pow, AddMonoidHom.map_trace ι, RingHom.map_det,
-      RingHom.mapMatrix_apply, map_ofNat] at this
+    simpa [AddMonoidHom.map_trace, RingHom.map_det, map_ofNat] using (map_ne_zero_iff ι hι).2 hdiscr
   -- specialize the generic entries to those of `A`
   let g := MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : Fin 2 × Fin 2 ↦ A p.1 p.2
   have hg : X.map g = A := Matrix.mvPolynomialX_map_eval₂ _ A
