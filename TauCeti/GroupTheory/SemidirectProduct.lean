@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
+public import Mathlib.GroupTheory.Solvable
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -45,6 +46,11 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   image of the acting group exactly when it is fixed by the action.
 * `SemidirectProduct.mulEquivKerRightHom`: `SemidirectProduct.inl` is an isomorphism from the
   normal factor onto the kernel of the projection to the acting group.
+* `SemidirectProduct.coprime_card_index_ker_rightHom`: if the two factors have coprime orders, that
+  kernel has order coprime to its index.
+* `SemidirectProduct.isSolvable_ker_rightHom` and
+  `SemidirectProduct.isSolvable_quotient_ker_rightHom`: that kernel is solvable if the normal
+  factor is, and the quotient by it is solvable if the acting group is.
 * `SemidirectProduct.infinite_range_inl`: the image of the normal factor is infinite whenever the
   normal factor is infinite.
 * `SemidirectProduct.mem_ker_monoidHomSubgroup_iff`: its kernel consists of antidiagonal pairs.
@@ -205,9 +211,8 @@ theorem conj_smul_range_inr_eq_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →
     obtain ⟨g', hg'⟩ : MulAut.conj (inl n : N ⋊[φ] Q) (inr g) ∈ (inr : Q →* N ⋊[φ] Q).range :=
       h ▸ Subgroup.smul_mem_pointwise_smul _ _ _ ⟨g, rfl⟩
     have hleft := congrArg SemidirectProduct.left (hg'.trans (hconj g))
-    rw [left_inr, mul_left, left_inl, right_inl, map_one, MulAut.one_apply, left_inr,
-      mul_one] at hleft
-    exact (mul_inv_eq_one.1 hleft.symm).symm
+    rw [eq_comm]
+    simpa [mul_inv_eq_one] using hleft.symm
   · intro h
     have hfix (g : Q) : MulAut.conj (inl n : N ⋊[φ] Q) • (inr g : N ⋊[φ] Q) = inr g := by
       rw [MulAut.smul_def, hconj, h, mul_inv_cancel, map_one, one_mul]
@@ -241,6 +246,28 @@ theorem mulEquivKerRightHom_symm_apply {N Q : Type*} [Group N] [Group Q] {φ : Q
   ext
   · simp
   · simpa using MonoidHom.mem_ker.mp x.property
+
+/-- If the orders of the acting group and the normal factor are coprime, the kernel of
+`SemidirectProduct.rightHom`, the image of the normal factor, has order coprime to its index. -/
+theorem coprime_card_index_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (hcop : Nat.Coprime (Nat.card Q) (Nat.card N)) :
+    Nat.Coprime (Nat.card (rightHom : N ⋊[φ] Q →* Q).ker)
+      (rightHom : N ⋊[φ] Q →* Q).ker.index := by
+  rw [index_ker_rightHom, ← Nat.card_congr mulEquivKerRightHom.toEquiv]
+  exact hcop.symm
+
+/-- The kernel of `SemidirectProduct.rightHom` is solvable if the normal factor is. -/
+theorem isSolvable_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    [Group.IsSolvable N] : Group.IsSolvable (rightHom : N ⋊[φ] Q →* Q).ker :=
+  Group.isSolvable_of_surjective (f := mulEquivKerRightHom.toMonoidHom) (MulEquiv.surjective _)
+
+/-- The quotient by the kernel of `SemidirectProduct.rightHom` is solvable if the acting group
+is. -/
+theorem isSolvable_quotient_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    [Group.IsSolvable Q] : Group.IsSolvable ((N ⋊[φ] Q) ⧸ (rightHom : N ⋊[φ] Q →* Q).ker) :=
+  Group.isSolvable_of_surjective
+    (f := (QuotientGroup.quotientKerEquivOfSurjective _ rightHom_surjective).symm.toMonoidHom)
+    (MulEquiv.surjective _)
 
 section mulEquivSubgroup
 

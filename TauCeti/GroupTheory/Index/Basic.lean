@@ -53,6 +53,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
+  as in the whole group.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
   `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`.
 * `Subgroup.le_of_coprime_index`: if `H` normalises `N` and `[G : H]` is coprime to `Nat.card N`,
@@ -472,6 +474,15 @@ theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer 
       Quotient.sound' ?_⟩
     rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
     simpa [mul_assoc] using hh
+
+/-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
+in the whole group. -/
+@[to_additive
+  /-- A normal additive subgroup `N` has the same index in a supplement `M` (an additive subgroup
+  with `N ⊔ M = ⊤`) as in the whole group. -/]
+theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
+    N.relIndex M = N.index := by
+  rw [← relIndex_sup_left, h, relIndex_top_right]
 
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is

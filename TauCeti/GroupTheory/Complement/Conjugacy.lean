@@ -232,10 +232,7 @@ private theorem exists_conj_smul_eq_of_isSolvable_right_of_finite {G : Type u} [
     have hcard : Nat.card L < n := by
       rw [← hn, ← card_top (G := G)]
       exact card_lt_of_lt (lt_top_iff_ne_top.mpr hQn)
-    have hcopL : Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index := by
-      rw [hc.symm.index_eq_card, Nat.card_congr (subgroupOfEquivOfLe hHQ).toEquiv,
-        ← inf_subgroupOf_right, Nat.card_congr (subgroupOfEquivOfLe inf_le_right).toEquiv]
-      exact hcop.coprime_dvd_left (card_dvd_of_le inf_le_left)
+    have hcopL := hH.coprime_card_subgroupOf_of_le (by rwa [hH.symm.index_eq_card]) hHQ
     obtain ⟨z, hz⟩ := ih _ hcard hcopL hc (hK₁.subgroupOf_of_le hK₁Q) rfl
     exact ⟨z, conj_smul_eq_of_conj_smul_subgroupOf_eq hHQ hK₁Q z hz⟩
 

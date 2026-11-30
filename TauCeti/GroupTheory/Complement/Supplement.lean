@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Solvable
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Local
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Complements of a normal Hall subgroup inside a supplement
@@ -26,8 +27,6 @@ stabilizer of a point.
 
 ## Main results
 
-* `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
-  as in the whole group.
 * `Subgroup.exists_isComplement'_le_of_sup_eq_top`: a supplement of a normal subgroup of coprime
   order and index contains a complement of it.
 * `Subgroup.IsComplement'.exists_mem_inf_conj_smul_eq_of_le`: two complements of such a subgroup
@@ -47,21 +46,6 @@ open scoped Pointwise
 namespace Subgroup
 
 variable {G : Type*} [Group G] {N M K₁ K₂ : Subgroup G}
-
-/-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
-in the whole group. -/
-theorem relIndex_eq_index_of_sup_eq_top [N.Normal] (h : N ⊔ M = ⊤) : N.relIndex M = N.index := by
-  rw [← relIndex_sup_left, h, relIndex_top_right]
-
-/-- If `N ⊓ M` has the same index in `M` as `N` has in `G`, its order is coprime to that index as
-soon as the order of `N` is, because it divides the order of `N`. -/
-private theorem coprime_card_subgroupOf_of_index_eq (hcop : Nat.Coprime (Nat.card N) N.index)
-    (hindex : (N.subgroupOf M).index = N.index) :
-    Nat.Coprime (Nat.card (N.subgroupOf M)) (N.subgroupOf M).index := by
-  rw [hindex]
-  refine hcop.coprime_dvd_left ?_
-  rw [← card_map_of_injective M.subtype_injective, subgroupOf_map_subtype]
-  exact card_dvd_of_le inf_le_left
 
 /-- **A supplement of a normal Hall subgroup contains a complement.** If the order of the normal
 subgroup `N` is coprime to its index and `N ⊔ M = ⊤`, then some complement of `N` lies in `M`. -/
@@ -93,10 +77,7 @@ theorem IsComplement'.exists_mem_inf_conj_smul_eq_of_le [N.Normal]
   have h₁' := hK₁.subgroupOf_of_le h₁
   have h₂' := hK₂.subgroupOf_of_le h₂
   -- Inside `M`, the index of `N ⊓ M` is `|K₁| = [G : N]`, coprime to `|N ⊓ M|`.
-  have hindex : (N.subgroupOf M).index = N.index := by
-    rw [h₁'.symm.index_eq_card, Nat.card_congr (subgroupOfEquivOfLe h₁).toEquiv,
-      hK₁.symm.index_eq_card]
-  have hcop' := coprime_card_subgroupOf_of_index_eq hcop hindex
+  have hcop' := hK₁.coprime_card_subgroupOf_of_le hcop h₁
   obtain ⟨n, hn, hconj⟩ : ∃ n ∈ N.subgroupOf M,
       MulAut.conj n • K₁.subgroupOf M = K₂.subgroupOf M := by
     rcases hsolv with hN | hQ

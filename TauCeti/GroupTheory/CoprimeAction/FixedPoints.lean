@@ -77,23 +77,6 @@ section Glauberman
 
 variable {S X Ω : Type*} [Group S] [Group X] {φ : S →* MulAut X} [MulAction (X ⋊[φ] S) Ω]
 
-/-- In `X ⋊ S`, the image of `X` is a normal subgroup of order coprime to its index, complemented by
-the image of `S`, and it or its quotient is solvable. -/
-private theorem coprime_ker_rightHom (hcop : Nat.Coprime (Nat.card S) (Nat.card X))
-    (hsolv : Group.IsSolvable S ∨ Group.IsSolvable X) :
-    Nat.Coprime (Nat.card (rightHom : X ⋊[φ] S →* S).ker) (rightHom : X ⋊[φ] S →* S).ker.index ∧
-      (Group.IsSolvable (rightHom : X ⋊[φ] S →* S).ker ∨
-        Group.IsSolvable ((X ⋊[φ] S) ⧸ (rightHom : X ⋊[φ] S →* S).ker)) := by
-  refine ⟨?_, ?_⟩
-  · rw [index_ker_rightHom, ← Nat.card_congr mulEquivKerRightHom.toEquiv]
-    exact hcop.symm
-  rcases hsolv with hS | hX
-  · exact .inr (Group.isSolvable_of_surjective
-      (f := (QuotientGroup.quotientKerEquivOfSurjective _ rightHom_surjective).symm.toMonoidHom)
-      (MulEquiv.surjective _))
-  · exact .inl (Group.isSolvable_of_surjective (f := mulEquivKerRightHom.toMonoidHom)
-      (MulEquiv.surjective _))
-
 /-- **Glauberman's lemma, existence of fixed points.** Let a group `S` act on a group `X` of
 coprime order, with `S` or `X` solvable, and let `X ⋊ S` act on `Ω`. If the `X`-orbit of `ω`
 is `S`-invariant, it contains a point fixed by `S`. -/
@@ -103,7 +86,7 @@ theorem exists_forall_inr_smul_inl_smul_eq_of_coprime
     (hω : ∀ s : S, ∃ x : X, (inr s : X ⋊[φ] S) • ω = (inl x : X ⋊[φ] S) • ω) :
     ∃ x : X, ∀ s : S,
       (inr s : X ⋊[φ] S) • (inl x : X ⋊[φ] S) • ω = (inl x : X ⋊[φ] S) • ω := by
-  obtain ⟨hcop', hsolv'⟩ := coprime_ker_rightHom (φ := φ) hcop hsolv
+  have hcop' := coprime_card_index_ker_rightHom (φ := φ) hcop
   -- The stabilizer of `ω` supplements the image of `X`.
   have hsup : (rightHom : X ⋊[φ] S →* S).ker ⊔ stabilizer _ ω = ⊤ := by
     refine eq_top_iff.2 fun g _ => ?_
@@ -115,9 +98,10 @@ theorem exists_forall_inr_smul_inl_smul_eq_of_coprime
     rw [mem_stabilizer_iff, mul_smul, hx, inv_smul_smul]
   obtain ⟨K, hKM, hK⟩ := Subgroup.exists_isComplement'_le_of_sup_eq_top hcop' hsup
   -- That complement is a conjugate of the image of `S` by an element of the image of `X`.
-  obtain ⟨n, ⟨hn, -⟩, rfl⟩ :=
-    isComplement'_ker_rightHom_range_inr.exists_mem_inf_conj_smul_eq_of_le hsolv' hcop' hK le_top
-      le_top
+  obtain ⟨n, ⟨hn, -⟩, rfl⟩ := isComplement'_ker_rightHom_range_inr.exists_mem_inf_conj_smul_eq_of_le
+    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => isSolvable_ker_rightHom)
+      fun (_ : Group.IsSolvable S) => isSolvable_quotient_ker_rightHom)
+    hcop' hK le_top le_top
   rw [← range_inl_eq_ker_rightHom] at hn
   obtain ⟨z, rfl⟩ := hn
   refine ⟨z⁻¹, fun s => ?_⟩
@@ -136,7 +120,6 @@ theorem exists_forall_apply_eq_and_inl_smul_eq_of_coprime
     (hx : ∀ s : S,
       (inr s : X ⋊[φ] S) • (inl x : X ⋊[φ] S) • ω = (inl x : X ⋊[φ] S) • ω) :
     ∃ c : X, (∀ s : S, φ s c = c) ∧ (inl c : X ⋊[φ] S) • ω = (inl x : X ⋊[φ] S) • ω := by
-  obtain ⟨hcop', hsolv'⟩ := coprime_ker_rightHom (φ := φ) hcop hsolv
   have hQ := isComplement'_ker_rightHom_range_inr (φ := φ)
   -- The image of `S` and its conjugate by `(inl x)⁻¹` are complements inside the stabilizer.
   have hQM : (inr : S →* X ⋊[φ] S).range ≤ stabilizer _ ω := by
@@ -151,15 +134,17 @@ theorem exists_forall_apply_eq_and_inl_smul_eq_of_coprime
       rw [hs]
       group
     rw [mem_stabilizer_iff, hg, mul_smul, mul_smul, hx s, inv_smul_smul]
-  obtain ⟨n, ⟨hn, hnM⟩, hconj⟩ :=
-    hQ.exists_mem_inf_conj_smul_eq_of_le hsolv' hcop' (hQ.conj_smul _) hQM hQ'M
+  obtain ⟨n, ⟨hn, hnM⟩, hconj⟩ := hQ.exists_mem_inf_conj_smul_eq_of_le
+    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => isSolvable_ker_rightHom)
+      fun (_ : Group.IsSolvable S) => isSolvable_quotient_ker_rightHom)
+    (coprime_card_index_ker_rightHom hcop) (hQ.conj_smul _) hQM hQ'M
   rw [← range_inl_eq_ker_rightHom] at hn
   obtain ⟨y, rfl⟩ := hn
   -- Then `inl (x * y)` normalizes the image of `S`.
   have hnorm : MulAut.conj (inl (x * y) : X ⋊[φ] S) • (inr : S →* X ⋊[φ] S).range =
       (inr : S →* X ⋊[φ] S).range := by
-    rw [map_mul, map_mul, mul_smul, hconj, ← mul_smul, ← map_mul, mul_inv_cancel, map_one,
-      one_smul]
+    rw [map_mul, map_mul, mul_smul, hconj]
+    simp
   refine ⟨x * y, conj_smul_range_inr_eq_iff.1 hnorm, ?_⟩
   rw [map_mul, mul_smul, hnM]
 
@@ -168,11 +153,6 @@ end Glauberman
 section FixedPointSubgroup
 
 variable {S Γ : Type*} [Group S] [Group Γ] [MulDistribMulAction S Γ]
-
-/-- A point fixed by the automorphism action of `S` lies in the fixed-point subgroup. -/
-private theorem mem_fixedPoints_subgroup_of_forall_toMulAut_apply_eq {c : Γ}
-    (h : ∀ s : S, MulDistribMulAction.toMulAut S Γ s c = c) : c ∈ FixedPoints.subgroup S Γ :=
-  (FixedPoints.mem_subgroup S Γ c).2 fun s => by simpa using h s
 
 section Conjugation
 
@@ -212,8 +192,7 @@ theorem isConj_coe_fixedPoints_subgroup_iff_of_coprime
   obtain ⟨c, hc, hct⟩ := exists_forall_apply_eq_and_inl_smul_eq_of_coprime hcop hsolv
     (inr_smul_coe_fixedPoints t) (x := x)
     (fun s => by rw [inl_smul_eq_conj, hx, inr_smul_coe_fixedPoints])
-  refine isConj_iff.2 ⟨⟨c, mem_fixedPoints_subgroup_of_forall_toMulAut_apply_eq hc⟩,
-    Subtype.ext ?_⟩
+  refine isConj_iff.2 ⟨⟨c, (FixedPoints.mem_subgroup S Γ c).2 hc⟩, Subtype.ext ?_⟩
   rw [inl_smul_eq_conj, inl_smul_eq_conj, hx] at hct
   simpa using hct
 
@@ -314,7 +293,7 @@ theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
     (x := g) fun s => by
       rw [← mul_smul, inr_mul_inl, mul_smul, hω, inl_smul_set, inl_smul_set, leftCoset_eq_iff]
       simpa using H.inv_mem (hg s)
-  refine ⟨c, mem_fixedPoints_subgroup_of_forall_toMulAut_apply_eq hc, ?_⟩
+  refine ⟨c, (FixedPoints.mem_subgroup S Γ c).2 hc, ?_⟩
   rw [inl_smul_set, inl_smul_set] at hcg
   exact (leftCoset_eq_iff H).1 hcg.symm
 
