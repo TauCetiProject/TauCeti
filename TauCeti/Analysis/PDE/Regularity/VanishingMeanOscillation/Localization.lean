@@ -182,33 +182,6 @@ private theorem memLp_value_sub_const_and_gradient_ball {Ω : Opens E} (u : W1p 
   exact ⟨(((Lp.memLp (W1p.value u)).mono_measure hres).sub (memLp_const m)).mono_exponent hp2,
     ((Lp.memLp (W1p.gradient u)).mono_measure hres).mono_exponent hp2⟩
 
-/-- If `‖H‖_{Lᵖ} ≤ 2 (n + 1) R ‖f‖_{Lᵖ}`, then the field `H` of a scalar datum `f` is absorbed into
-the constant: `C (‖G + H‖ + R⁻¹ U) ≤ 2 (n + 1) C (‖G‖ + R ‖f‖ + R⁻¹ U)`. -/
-private theorem mul_eLpNorm_add_le_of_eLpNorm_le {μ : Measure E} {p : ℝ≥0∞} (hp1 : 1 ≤ p) {R : ℝ}
-    (C₁ : ℝ≥0) {G H : E → E} {f : E → ℝ} {U : ℝ≥0∞}
-    (hH : eLpNorm H p μ ≤ ENNReal.ofReal (4 * (n + 1) * (R / 2)) * eLpNorm f p μ) :
-    (C₁ : ℝ≥0∞) * (eLpNorm (fun x => G x + H x) p μ + ENNReal.ofReal R⁻¹ * U) ≤
-      ((C₁ * (2 * (n + 1)) : ℝ≥0) : ℝ≥0∞) *
-        (eLpNorm G p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
-  set c : ℝ≥0∞ := ((2 * (n + 1) : ℝ≥0) : ℝ≥0∞)
-  have hc1 : 1 ≤ c := by
-    simp only [c, ENNReal.one_le_coe_iff]
-    exact one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self
-  have hcR : ENNReal.ofReal (4 * (n + 1) * (R / 2)) = c * ENNReal.ofReal R := by
-    rw [show 4 * ((n : ℝ) + 1) * (R / 2) = ((2 * (n + 1) : ℝ≥0) : ℝ) * R by push_cast; ring,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
-  calc (C₁ : ℝ≥0∞) * (eLpNorm (fun x => G x + H x) p μ + ENNReal.ofReal R⁻¹ * U)
-      ≤ C₁ * (c * eLpNorm G p μ + c * (ENNReal.ofReal R * eLpNorm f p μ) +
-          c * (ENNReal.ofReal R⁻¹ * U)) := by
-        refine mul_le_mul_right (add_le_add ?_ (le_mul_of_one_le_left' hc1)) _
-        refine (eLpNorm_add_le (f := G) (g := H) hp1).trans ?_
-        rw [← mul_assoc, ← hcR]
-        exact add_le_add (le_mul_of_one_le_left' hc1) hH
-    _ = ((C₁ * (2 * (n + 1)) : ℝ≥0) : ℝ≥0∞) *
-          (eLpNorm G p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
-        rw [ENNReal.coe_mul]
-        ring
-
 /-! ### The localized estimate -/
 
 section Cutoff
@@ -594,7 +567,9 @@ theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two {p : ℝ≥0�
     (hsub le_rfl (W1p.value_restrictL_ae hΩ u)).mono fun x hx => by simp only [hx]
   rw [eLpNorm_congr_ae (hsub (by linarith) (W1p.gradient_restrictL_ae hΩ u)),
     eLpNorm_congr_ae hval] at key
-  exact key.trans (mul_eLpNorm_add_le_of_eLpNorm_le hp.le C₁ (hHle hp.le))
+  exact key.trans (mul_eLpNorm_add_le_of_eLpNorm_le hp.le C₁ (2 * (n + 1))
+    (one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self)
+    ((hHle hp.le).trans_eq (by push_cast; ring_nf)))
 
 /-- **The interior `W^{1,p}` estimate below `p = 2`, for coefficients of vanishing mean
 oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`, `p`,
