@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.RingTheory.Flat.Reduced.ConstantRank
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # Intersections of subbundles over a reduced Jacobson scheme
@@ -29,8 +30,8 @@ subbundles of a finite locally free sheaf `E`, determined by `D₁, D₂ : E.Aff
 the fibres of `E₁` and `E₂` at every closed point `x` meet in a subspace of dimension `a(x)`, for a
 locally constant function `a`, then the intersection `E₁ ∩ E₂`, the quasi-coherent submodule
 determined by `D₁ ⊓ D₂`, is again a subbundle
-(`AffineSubmoduleData.isLocallySplit_inf_of_finrank_eq`), of rank `a`
-(`AffineSubmoduleData.rankAtStalk_submodule_inf`), whose fibres are the intersections of the
+(`AffineSubmoduleData.isLocallySplit_inf_of_finrank_eq`), finite locally free of rank `a`
+(`AffineSubmoduleData.rank_sheaf_inf_apply`), whose fibres are the intersections of the
 fibres of `E₁` and `E₂` (`AffineSubmoduleData.baseChange_submodule_inf`); more generally its
 formation commutes with every extension of scalars on an affine open.
 
@@ -57,8 +58,10 @@ line, but their intersection, spanned by `(ε, 0)`, is not a direct summand.
   reduced Jacobson scheme, two subbundles whose fibres at closed points meet in subspaces of
   locally constant dimension intersect in a subbundle, and
   `AffineSubmoduleData.isFiniteLocallyFree_sheaf_inf`: this intersection is finite locally free.
+* `AffineSubmoduleData.rank_sheaf_inf_apply`: this intersection has rank `a`.
 * `AffineSubmoduleData.baseChange_submodule_inf`, `AffineSubmoduleData.rankAtStalk_submodule_inf`:
-  its fibres are the intersections of the fibres, and its rank is the fibre dimension.
+  on an affine open, its fibres are the intersections of the fibres, and its rank at each prime
+  is the fibre dimension.
 
 ## References
 
@@ -264,6 +267,22 @@ theorem isFiniteLocallyFree_sheaf_inf
     (h : ∀ U, D₁.FinrankFiberInfEq D₂ a U) :
     isFiniteLocallyFree X (D₁ ⊓ D₂).sheaf :=
   isFiniteLocallyFree_sheaf E.property (isLocallySplit_inf_of_finrank_eq ha h₁ h₂ h)
+
+/-- **Rank of an intersection of subbundles.** On a reduced Jacobson scheme, the intersection of
+two subbundles of a finite locally free sheaf whose fibres at every closed point `x` meet in a
+subspace of dimension `a(x)`, for a locally constant function `a`, is a finite locally free sheaf
+of rank `a`. -/
+theorem rank_sheaf_inf_apply (h : ∀ U, D₁.FinrankFiberInfEq D₂ a U) (x : X) :
+    FiniteLocallyFreeSheaf.rank
+      ⟨(D₁ ⊓ D₂).sheaf, isFiniteLocallyFree_sheaf_inf ha h₁ h₂ h⟩ x = a x := by
+  obtain ⟨V, hV, hxV, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (show x ∈ (⊤ : X.Opens) from trivial)
+  let U : X.affineOpens := ⟨V, hV⟩
+  -- `x` is the image in `X` of the prime of `Γ(X, V)` corresponding to it.
+  have hx : hV.fromSpec (hV.primeIdealOf ⟨x, hxV⟩) = x := hV.fromSpec_primeIdealOf ⟨x, hxV⟩
+  rw [← hx, ← FiniteLocallyFreeSheaf.rankAtStalk_sections _ hV]
+  exact (congrFun (rankAtStalk_eq_of_equiv ((D₁ ⊓ D₂).sectionsEquiv U)) _).trans
+    (rankAtStalk_submodule_inf ha (h₁ U) (h₂ U) (h U) _)
 
 end Intersection
 
