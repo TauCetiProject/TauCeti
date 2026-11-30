@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
@@ -28,21 +27,27 @@ the split basis.
 
 * `TauCeti.splitInclusion ϱ N : U(κ) →* G`, written `ι`: `ι(h)` acts by `h` on the
   `x_i` and fixes `e_a`, `z`, `e*_a`. It is injective, and its matrix is unitary for the standard
-  form (`TauCeti.coe_splitInclusion_mem_unitaryGroup`), so over `ℝ` or `ℂ` left
-  multiplication by `ι(h)` preserves the `ℓ²` operator norm (`CStarRing.norm_mem_unitary_mul`).
-* For a unit `N`, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and `z` is exactly
-  `ι(U(κ))` (`TauCeti.range_splitInclusion`).
+  form (`TauCeti.coe_splitInclusion_mem_unitaryGroup`). Over `ℝ` or `ℂ` it follows that left
+  multiplication by `ι(h)` preserves the `ℓ²` operator norm; that consequence is
+  `TauCeti.norm_splitInclusion_mul`, in the module
+  `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BesselInclusion`.
+* When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
+  `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
 * The unipotent Bessel group `U` meets `ι(U(κ))` only in `1`
-  (`TauCeti.splitInclusion_mem_besselU_iff`), hence so does `U⁰ ⊆ U`.
-* For a unit `N`, every element fixing the frame `e₀, …, e_{ϱ-1}, z` is `v ι(h)` with `v ∈ U⁰`
-  (`TauCeti.exists_mem_besselU0_mul_splitInclusion`); by the previous point the factors
-  are unique.
+  (`TauCeti.splitInclusion_mem_besselU_iff`, `TauCeti.disjoint_besselU_range_splitInclusion`),
+  hence so does `U⁰ ⊆ U` (`TauCeti.disjoint_besselU0_range_splitInclusion`).
+* When `N` is not a zero divisor, every element fixing the frame `e₀, …, e_{ϱ-1}, z` is `v ι(h)`
+  with `v ∈ U⁰` (`TauCeti.exists_mem_besselU0_mul_splitInclusion`, an existence statement). The
+  factors are unique, as a separate consequence of the previous point and
+  `TauCeti.splitInclusion_injective`.
 * If `R` has an element `τ` with `τ + star τ = 1` and `N` is a self-adjoint unit, every upper
   unitriangular `(ϱ + 1) × (ϱ + 1)` matrix is the block on the frame of some element of `U`
-  (`TauCeti.exists_mem_besselU_submatrix_besselFrame_eq`). The element is the Levi element
+  (`TauCeti.exists_mem_besselU_submatrix_besselFrame_eq`). For the frame block `[[A, c], [0, 1]]`
+  with `A` upper unitriangular and `c` a column, the element is the Levi element
   `diag(A, 1, 1, (A⁻¹)ᴴ)` times the Siegel transformation `S(Σ y_a e_a, N⁻¹ z, τ N⁻¹)` of
-  `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection`, which moves `z` to
-  `z + Σ y_a e_a`.
+  `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection` with `y = A⁻¹ c`. The Siegel
+  factor moves `z` to `z + Σ y_a e_a`, and the Levi factor then moves it to `z + Σ (A y)_a e_a`,
+  whose coefficients are `c`.
 
 These facts describe the Bessel subgroups of `G₁` through their actions on the frame and on
 `X₀`: Bessel functions of a type transform under `U` and under `ι(U(κ))`, and the Haar measures
@@ -53,13 +58,19 @@ on `U⁰` and `U` are built from the frame fixers and from the frame blocks.
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
   L-values, and restriction problems in the representation theory of classical groups*,
   Astérisque 346 (2012), Section 12, for the Bessel subgroups.
-* The statements follow the Lean project grh-lean (https://github.com/lsernau/grh-lean,
-  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bessel/Basic.lean`,
-  declarations `New.toBesselH`, `New.exists_eq_toBesselH`, `New.exists_mem_besselU_frameMatrix_eq`,
-  `New.RealPlace.exists_embedH_eq_of_fix_frameCols`, `New.RealPlace.embedH_eq_one_of_mem_besselU0`
-  and `New.RealPlace.norm_embedH_mul`. The statements here are over a commutative ring with
-  involution and a unit `N` rather than over `ℂ` with `N = 1`, and the proofs are written
-  independently.
+* The statements and several of the proof arguments follow the Lean project grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/DiscreteSeries/Bessel/Basic.lean`, declarations `New.toBesselH`, `New.toBesselH_mem`,
+  `New.exists_eq_toBesselH`, `New.exists_mem_besselU_frameMatrix_eq`,
+  `New.RealPlace.liftUnitriangular`, `New.RealPlace.exists_embedH_eq_of_fix_frameCols`,
+  `New.RealPlace.embedH_eq_one_of_mem_besselU0` and `New.RealPlace.norm_embedH_mul`. In
+  particular, reading the rows of an isometry at `e*_a` and at `z` off its fixed columns follows
+  the proofs there, and the frame lift realises the matrix of `New.RealPlace.liftUnitriangular`,
+  the complex instance of the construction, as a Levi element times a Siegel transformation. Here
+  `R` is a commutative ring with involution and `N` satisfies the hypotheses stated with each
+  result above, rather than `R = ℂ` and `N = 1`. The norm equality `New.RealPlace.norm_embedH_mul`
+  is not restated here; it is the consequence of
+  `TauCeti.coe_splitInclusion_mem_unitaryGroup` described above.
 -/
 
 public section
@@ -95,7 +106,9 @@ theorem coe_splitInclusion (N : R) (h : unitaryGroup κ R) :
       fromBlocks 1 0 0 (fromBlocks (fromBlocks (h : Matrix κ κ R) 0 0 1) 0 0 1) := by
   simp [splitInclusion]
 
-/-- `ι(h)` fixes every basis vector of floor at most `ϱ`, so it lies in `H = H_{ϱ+1}`. -/
+/-- `ι(h)` fixes every basis vector of floor at most `ϱ`, so it lies in `H = H_{ϱ+1}`. The high
+`simp` priority takes precedence over the entrywise expansion `TauCeti.mem_floorFixingSubgroup`. -/
+@[simp high]
 theorem splitInclusion_mem_floorFixingSubgroup (N : R) (h : unitaryGroup κ R) :
     splitInclusion ϱ N h ∈ floorFixingSubgroup ϱ (middleGram N) (ϱ + 1) := by
   rw [mem_floorFixingSubgroup]
@@ -121,16 +134,6 @@ variable {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
   (hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N))
 include hG
 
-/-- If an isometry fixes `e_a`, its row at `e*_a` is that of the identity. -/
-private theorem row_eStar_of_col_inl {a : Fin ϱ}
-    (ha : ∀ i, G i (.inl a) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a))
-    (j : BesselIndex ϱ κ) :
-    G (.inr (.inr a)) j = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr a)) j := by
-  have := congrFun₂ hG (.inl a) j
-  rcases j with b | (k | ⟨⟩) | b <;>
-    simpa [Matrix.mul_apply, Fintype.sum_sum_type, ha, Matrix.one_apply, apply_ite star,
-      eq_comm] using this
-
 /-- If an isometry fixes `e*_a`, its row at `e_a` is that of the identity. -/
 private theorem row_inl_of_col_eStar {a : Fin ϱ}
     (ha : ∀ i, G i (.inr (.inr a)) =
@@ -141,22 +144,6 @@ private theorem row_inl_of_col_eStar {a : Fin ϱ}
   rcases j with b | (k | ⟨⟩) | b <;>
     simpa [Matrix.mul_apply, Fintype.sum_sum_type, ha, Matrix.one_apply, apply_ite star,
       eq_comm] using this
-
-/-- If an isometry fixes `z` and `N` is a unit, its row at `z` is that of the identity. -/
-private theorem row_z_of_col_z (hN : IsUnit N)
-    (hz : ∀ i, G i (BesselIndex.z ϱ κ) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (BesselIndex.z ϱ κ))
-    (j : BesselIndex ϱ κ) :
-    G (BesselIndex.z ϱ κ) j =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (BesselIndex.z ϱ κ) j := by
-  have h := congrFun₂ hG (BesselIndex.z ϱ κ) j
-  -- Read at `z`, the form gives `-N * G z j = -N * 1 z j`.
-  refine hN.neg.mul_left_cancel ?_
-  rcases j with b | (k | ⟨⟩) | b
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, hz, Matrix.one_apply, apply_ite star] using h
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, hz, Matrix.one_apply, apply_ite star] using h
-  · simp [hz]
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, hz, Matrix.one_apply, apply_ite star] using h
 
 /-- If the rows of an isometry at the `e*_a` and at `z` are those of the identity, its block on
 the `x_i` is unitary. -/
@@ -175,10 +162,10 @@ private theorem conjTranspose_mul_xBlock
 
 end Rows
 
-/-- **The fixer of the floors below `ϱ + 1` is the unitary group of `X₀`.** For a unit `N`, the
-elements of the unitary group of the split form of `diag(1_κ, -N)` that fix `e_a`, `e*_a` and
-`z` are exactly the images `ι(h)` of the unitary matrices `h`. -/
-theorem range_splitInclusion (hN : IsUnit N) :
+/-- **The fixer of the floors below `ϱ + 1` is the unitary group of `X₀`.** When `N` is not a zero
+divisor, the elements of the unitary group of the split form of `diag(1_κ, -N)` that fix `e_a`,
+`e*_a` and `z` are exactly the images `ι(h)` of the unitary matrices `h`. -/
+theorem range_splitInclusion (hN : IsLeftRegular N) :
     (splitInclusion ϱ N).range =
       floorFixingSubgroup ϱ (middleGram (κ := κ) N) (ϱ + 1) := by
   refine le_antisymm ?_ fun g hg ↦ ?_
@@ -192,9 +179,13 @@ theorem range_splitInclusion (hN : IsUnit N) :
   have he a i := hfix i (.inl a) (by simp)
   have hes' a i := hfix i (.inr (.inr a)) (by simp)
   have hz' i := hfix i (BesselIndex.z ϱ κ) (by simp)
-  have hes := fun a ↦ row_eStar_of_col_inl hG (he a)
+  -- The frame has floors at most `ϱ`, so `g` fixes it.
+  have hframe : g ∈ frameFixingSubgroup ϱ (middleGram N) :=
+    (mem_frameFixingSubgroup ϱ _).2 fun i _ ⟨b, hb⟩ ↦ hfix i _ (by
+      subst hb; induction b using Fin.lastCases <;> simp)
+  have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hframe a j
   have hinl := fun a ↦ row_inl_of_col_eStar hG (hes' a)
-  have hz := row_z_of_col_z hG hN hz'
+  have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
   have hblock := conjTranspose_mul_xBlock hG hes hz
   rw [← star_eq_conjTranspose] at hblock
   refine ⟨⟨_, mem_unitaryGroup_iff'.2 hblock⟩, ?_⟩
@@ -214,24 +205,37 @@ theorem splitInclusion_mem_besselU_iff {a : unitaryGroup κ R} :
   simpa [Matrix.one_apply] using ((mem_besselU ϱ (middleGram N)).1 h).apply_of_eq
     (i := .inr (.inl (.inl i))) (j := .inr (.inl (.inl j))) (by simp)
 
-/-- **Frame fixers in the Bessel unipotent group times the unitary group of `X₀`.** For a unit
-`N`, every element `s` of the unitary group of the split form of `diag(1_κ, -N)` that fixes the
-frame `e₀, …, e_{ϱ-1}, z` is `v ι(h)` with `v` in `U⁰` (the frame fixers in the unipotent Bessel
-group) and `a` a unitary matrix. The factors are unique, by
-`TauCeti.splitInclusion_mem_besselU_iff`. -/
-theorem exists_mem_besselU0_mul_splitInclusion (hN : IsUnit N)
+/-- The unipotent Bessel group `U` and the image `ι(U(κ))` intersect in `1`. -/
+theorem disjoint_besselU_range_splitInclusion :
+    Disjoint (besselU ϱ (middleGram N)) (splitInclusion (κ := κ) ϱ N).range := by
+  rw [Subgroup.disjoint_def]
+  rintro _ hu ⟨a, rfl⟩
+  rw [splitInclusion_mem_besselU_iff.1 hu, map_one]
+
+/-- The group `U⁰` of frame fixers in the unipotent Bessel group and the image `ι(U(κ))`
+intersect in `1`. -/
+theorem disjoint_besselU0_range_splitInclusion :
+    Disjoint (besselU0 ϱ (middleGram N)) (splitInclusion (κ := κ) ϱ N).range :=
+  disjoint_besselU_range_splitInclusion.mono_left (besselU0_le_besselU ϱ _)
+
+/-- **Frame fixers in the Bessel unipotent group times the unitary group of `X₀`.** When `N` is
+not a zero divisor, every element `s` of the unitary group of the split form of `diag(1_κ, -N)`
+that fixes the frame `e₀, …, e_{ϱ-1}, z` is `v ι(h)` with `v` in `U⁰` (the frame fixers in the
+unipotent Bessel group) and `h` a unitary matrix. This is an existence statement; the factors are
+also unique, as a consequence of `TauCeti.disjoint_besselU0_range_splitInclusion` and
+`TauCeti.splitInclusion_injective`. -/
+theorem exists_mem_besselU0_mul_splitInclusion (hN : IsLeftRegular N)
     {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
     (hs : s ∈ frameFixingSubgroup ϱ (middleGram N)) :
     ∃ v ∈ besselU0 ϱ (middleGram N), ∃ a, s = v * splitInclusion ϱ N a := by
   set G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-  have hfix := (mem_frameFixingSubgroup ϱ (middleGram N)).1 hs
   have hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N) :=
     mem_unitaryGroupOf_iff.1 s.property
-  have he a i : G i (.inl a) = _ := hfix i (.inl a) ⟨a.castSucc, by simp⟩
-  have hz' i : G i (BesselIndex.z ϱ κ) = _ := hfix i _ ⟨Fin.last ϱ, by simp⟩
-  have hes := fun a ↦ row_eStar_of_col_inl hG (he a)
-  have hz := row_z_of_col_z hG hN hz'
+  have he a i : G i (.inl a) = _ := apply_inl_of_mem_frameFixingSubgroup hs i a
+  have hz' i : G i (BesselIndex.z ϱ κ) = _ := apply_z_of_mem_frameFixingSubgroup hs i
+  have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hs a j
+  have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hs j
   have hblock := conjTranspose_mul_xBlock hG hes hz
   rw [← star_eq_conjTranspose] at hblock
   set h : unitaryGroup κ R := ⟨_, mem_unitaryGroup_iff'.2 hblock⟩
@@ -273,25 +277,15 @@ theorem coe_splitInclusion_mem_unitaryGroup (h : unitaryGroup κ R) :
 
 section FrameBlock
 
-omit [StarRing R] in
-/-- For a unit `N`, the split form of `diag(1_κ, -N)` is invertible. -/
-private theorem isUnit_splitGram_middleGram (hN : IsUnit N) :
-    IsUnit (splitGram ϱ (middleGram (κ := κ) N)) := by
-  obtain ⟨n, rfl⟩ := hN
-  have h : splitGram ϱ (middleGram (κ := κ) (n : R)) *
-      splitGram ϱ (middleGram (κ := κ) ((n⁻¹ : Rˣ) : R)) = 1 := by
-    ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  have := invertibleOfRightInverse _ _ h
-  exact isUnit_of_invertible _
-
-/-- The Levi element `diag(A, 1, (A⁻¹)ᴴ)`, acting by `A` on the `e_a` and by `(A⁻¹)ᴴ` on the
-`e*_a`. -/
+/-- The block matrix `diag(A, 1, (A⁻¹)ᴴ)`, acting by `A` on the `e_a` and by `(A⁻¹)ᴴ` on the
+`e*_a`. For invertible `A` it is a Levi element of the split form
+(`star_leviMatrix_mul_mul_eq`). -/
 private noncomputable def leviMatrix (A : Matrix (Fin ϱ) (Fin ϱ) R) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
   fromBlocks A 0 0 (fromBlocks 1 0 0 (A⁻¹)ᴴ)
 
-private theorem leviMatrix_mem {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : IsUnit A.det) :
+/-- For invertible `A`, the matrix `diag(A, 1, (A⁻¹)ᴴ)` preserves the split form. -/
+private theorem star_leviMatrix_mul_mul_eq {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : IsUnit A.det) :
     star (leviMatrix (κ := κ) A) * splitGram ϱ (middleGram (κ := κ) N) * leviMatrix A =
       splitGram ϱ (middleGram N) := by
   have h₁ : A⁻¹ * A = 1 := nonsing_inv_mul A hA
@@ -301,7 +295,8 @@ private theorem leviMatrix_mem {A : Matrix (Fin ϱ) (Fin ϱ) R} (hA : IsUnit A.d
     fromBlocks_mul_fromRows, h₁, h₂]
 
 omit [Fintype κ] in
-/-- The Levi element lies in the unipotent Bessel group when `A` is upper unitriangular. -/
+/-- The matrix `diag(A, 1, (A⁻¹)ᴴ)` is block upper unitriangular for the levels when `A` is
+upper unitriangular. -/
 private theorem blockUnitriangular_leviMatrix {A : Matrix (Fin ϱ) (Fin ϱ) R}
     (hA : A.BlockUnitriangular fun a ↦ (a : ℕ)) :
     (leviMatrix (κ := κ) A).BlockUnitriangular splitLevel := by
@@ -335,20 +330,28 @@ private theorem blockUnitriangular_siegelTransvection (y : Fin ϱ → R) (n c : 
     Matrix.one_apply]
   all_goals omega
 
-/-- The conditions under which `S(Σ y_a e_a, N⁻¹ z, τ N⁻¹)` preserves the split form: `Σ y_a e_a`
-is isotropic and orthogonal to `z`, and `τ N⁻¹ + star (τ N⁻¹) + ⟨N⁻¹ z, N⁻¹ z⟩ = 0`. -/
-private theorem siegelTransvection_conditions {τ : R} (hτ : τ + star τ = 1) (n : Rˣ)
-    (hn : star ((n⁻¹ : Rˣ) : R) = (n⁻¹ : Rˣ)) (y : Fin ϱ → R) :
+/-- A combination `Σ y_a e_a` of the `e_a` is isotropic for the split form. -/
+private theorem star_elim_dotProduct_splitGram_mulVec_elim_eq_zero (y : Fin ϱ → R) :
     star (Sum.elim y 0 : BesselIndex ϱ κ → R) ⬝ᵥ
-        splitGram ϱ (middleGram (κ := κ) (n : R)) *ᵥ Sum.elim y 0 = 0 ∧
-      star (Sum.elim y 0 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ (middleGram (κ := κ) (n : R)) *ᵥ
-        Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R) = 0 ∧
-      τ * ((n⁻¹ : Rˣ) : R) + star (τ * ((n⁻¹ : Rˣ) : R)) +
-        star (Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R)) ⬝ᵥ
-          splitGram ϱ (middleGram (κ := κ) (n : R)) *ᵥ
-            Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R) = 0 := by
-  refine ⟨by simp [dotProduct, mulVec, Fintype.sum_sum_type],
-    by simp [dotProduct, mulVec, Fintype.sum_sum_type], ?_⟩
+      splitGram ϱ (middleGram (κ := κ) N) *ᵥ Sum.elim y 0 = 0 := by
+  simp [dotProduct, mulVec, Fintype.sum_sum_type]
+
+/-- A combination `Σ y_a e_a` of the `e_a` is orthogonal to every multiple of `z` for the split
+form. -/
+private theorem star_elim_dotProduct_splitGram_mulVec_single_z_eq_zero (y : Fin ϱ → R) (w : R) :
+    star (Sum.elim y 0 : BesselIndex ϱ κ → R) ⬝ᵥ
+      splitGram ϱ (middleGram (κ := κ) N) *ᵥ Pi.single (BesselIndex.z ϱ κ) w = 0 := by
+  simp [dotProduct, mulVec, Fintype.sum_sum_type]
+
+/-- For `τ + star τ = 1` and a unit `n` with self-adjoint inverse, the parameters `c = τ n⁻¹` and
+`w = n⁻¹ z` of a Siegel transformation balance: `c + star c + ⟨w, w⟩ = 0`, since
+`⟨z, z⟩ = -n`. -/
+private theorem mul_inv_add_star_add_star_single_z_dotProduct_eq_zero {τ : R}
+    (hτ : τ + star τ = 1) (n : Rˣ) (hn : star ((n⁻¹ : Rˣ) : R) = (n⁻¹ : Rˣ)) :
+    τ * ((n⁻¹ : Rˣ) : R) + star (τ * ((n⁻¹ : Rˣ) : R)) +
+      star (Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R)) ⬝ᵥ
+        splitGram ϱ (middleGram (κ := κ) (n : R)) *ᵥ
+          Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R) = 0 := by
   simp only [dotProduct, mulVec, Fintype.sum_sum_type]
   simp [hn]
   linear_combination ((n⁻¹ : Rˣ) : R) * hτ
@@ -381,9 +384,13 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
     isHermitian_splitGram (isHermitian_middleGram hNs)
   have hn : star ((n⁻¹ : Rˣ) : R) = (n⁻¹ : Rˣ) :=
     (IsSelfAdjoint.of_mul_eq_one (hNs : IsSelfAdjoint (n : R)) (Units.mul_inv n)).star_eq
-  obtain ⟨hx, hxw, hc⟩ := siegelTransvection_conditions (κ := κ) hτ n hn y
-  refine ⟨unitaryGroupOf.ofMatrix (isUnit_splitGram_middleGram n.isUnit) (leviMatrix A)
-      (leviMatrix_mem hA.isUnit_det) * unitaryGroupOf.siegelTransvection hJ hx hxw hc,
+  have hx := star_elim_dotProduct_splitGram_mulVec_elim_eq_zero (κ := κ) (N := (n : R)) y
+  have hxw := star_elim_dotProduct_splitGram_mulVec_single_z_eq_zero (κ := κ) (N := (n : R)) y
+    ((n⁻¹ : Rˣ) : R)
+  have hc := mul_inv_add_star_add_star_single_z_dotProduct_eq_zero (ϱ := ϱ) (κ := κ) hτ n hn
+  refine ⟨unitaryGroupOf.ofMatrix (isUnit_splitGram ϱ (isUnit_middleGram n.isUnit))
+      (leviMatrix A) (star_leviMatrix_mul_mul_eq hA.isUnit_det) *
+        unitaryGroupOf.siegelTransvection hJ hx hxw hc,
     mul_mem ((mem_besselU ϱ _).2 (by
       rw [unitaryGroupOf.val_ofMatrix]; exact blockUnitriangular_leviMatrix hA))
       ((mem_besselU ϱ _).2 (by

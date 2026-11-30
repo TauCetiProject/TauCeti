@@ -44,6 +44,8 @@ products of the frame with its image under `γ`.
 
 * `TauCeti.isHermitian_splitGram`: the split form of a hermitian `T` is hermitian.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
+* `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
+  block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
@@ -55,6 +57,8 @@ products of the frame with its image under `γ`.
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
   divisor.
+* `TauCeti.apply_z_row_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)` with `N` not a zero
+  divisor, the row at `z` of a frame-fixing isometry is that of `1`.
 
 ## References
 
@@ -137,6 +141,14 @@ theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [F
   ext (i | i | i) (j | j | j) <;>
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- The split Gram matrix of an invertible middle block is invertible: its inverse is the split
+Gram matrix of the inverse block. -/
+theorem isUnit_splitGram {R : Type*} [Semiring R] {μ : Type*} [Fintype μ] [DecidableEq μ]
+    (ϱ : ℕ) {T : Matrix μ μ R} (hT : IsUnit T) : IsUnit (splitGram ϱ T) := by
+  obtain ⟨u, rfl⟩ := hT
+  exact ⟨⟨splitGram ϱ u, splitGram ϱ ↑u⁻¹, by simp [splitGram_mul_splitGram, fromBlocks_one],
+    by simp [splitGram_mul_splitGram, fromBlocks_one]⟩, rfl⟩
+
 section MiddleGram
 
 variable {R : Type*} [Zero R] [One R] [Neg R] {κ : Type*} [DecidableEq κ]
@@ -161,6 +173,15 @@ theorem isHermitian_middleGram {R : Type*} [Ring R] [StarRing R] {κ : Type*} [D
     {N : R} (hN : star N = N) : (middleGram (κ := κ) N).IsHermitian := by
   ext (i | u) (j | v) <;>
     simp [hN, (isHermitian_one (n := κ) (α := R)).apply]
+
+/-- The middle Gram matrix `diag(1_κ, -N)` of a unit `N` is invertible, with inverse
+`diag(1_κ, -N⁻¹)`. -/
+theorem isUnit_middleGram {R : Type*} [Ring R] {κ : Type*} [Fintype κ] [DecidableEq κ] {N : R}
+    (hN : IsUnit N) : IsUnit (middleGram (κ := κ) N) := by
+  obtain ⟨n, rfl⟩ := hN
+  exact ⟨⟨middleGram n, middleGram ↑n⁻¹,
+    by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply],
+    by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply]⟩, rfl⟩
 
 section LevelFloorFrame
 
@@ -355,13 +376,33 @@ theorem mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup
   simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_z_of_mem_frameFixingSubgroup hu,
     Matrix.one_apply, apply_ite (star : R → R)] using h
 
+/-- **The row at `z` of a frame-fixing isometry.** For an isometry `u` of the split form of
+`diag(1_κ, -N)` fixing the frame, the row of `u` at `z` is that of `1`, when `N` is not a zero
+divisor: the entry `(z, j)` of `uᴴ G u = G` reads `-N * u z j = -N * δ z j`. -/
+theorem apply_z_row_of_mem_frameFixingSubgroup (hN : IsLeftRegular N)
+    (hu : u ∈ frameFixingSubgroup ϱ (middleGram N)) (j : BesselIndex ϱ κ) :
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (BesselIndex.z ϱ κ) j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (BesselIndex.z ϱ κ) j := by
+  have h := congrFun (congrFun (unitaryGroupOf.conjTranspose_mul_mul_cancel u)
+    (BesselIndex.z ϱ κ)) j
+  apply hN
+  rcases j with b | (k | ⟨⟩) | b
+  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_z_of_mem_frameFixingSubgroup hu,
+      Matrix.one_apply, apply_ite (star : R → R)] using h
+  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_z_of_mem_frameFixingSubgroup hu,
+      Matrix.one_apply, apply_ite (star : R → R)] using h
+  · simp [apply_z_of_mem_frameFixingSubgroup hu]
+  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, apply_z_of_mem_frameFixingSubgroup hu,
+      Matrix.one_apply, apply_ite (star : R → R)] using h
+
 /-- For an isometry `u` of the split form of `diag(1_κ, -N)` fixing the frame, the column of `u`
 at `e*_b` has the entry `0` at `z`, when `N` is not a zero divisor. -/
 theorem apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup (hN : IsLeftRegular N)
     (hu : u ∈ frameFixingSubgroup ϱ (middleGram N)) (b : Fin ϱ) :
     ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-        (BesselIndex.z ϱ κ) (.inr (.inr b)) = 0 :=
-  hN ((mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup hu b).trans (mul_zero N).symm)
+        (BesselIndex.z ϱ κ) (.inr (.inr b)) = 0 := by
+  rw [apply_z_row_of_mem_frameFixingSubgroup hN hu, one_apply_ne (by simp)]
 
 end MiddleGramEntries
 
