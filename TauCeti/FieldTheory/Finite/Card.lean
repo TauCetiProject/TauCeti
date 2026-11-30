@@ -95,7 +95,7 @@ theorem natCard_ne_three_of_sq_add_one_eq_zero {i : F} (hi : i ^ 2 + 1 = 0) :
   have hp : i ^ 3 = i := by simpa [h] using FiniteField.pow_card i
   exact one_ne_zero (by linear_combination hi - i ^ 2 * h3 + i ^ 2 * hi - i * hp : (1 : F) = 0)
 
-/-! ### The order of a finite field extension -/
+/-! ### Units of a finite field are `(q - 1)`-th roots of unity -/
 
 section Fintype
 
@@ -118,6 +118,8 @@ theorem map_pow_card_sub_one_eq_one {R : Type*} [Semiring R] (φ : L →+* R) (a
   rw [← map_pow, _root_.FiniteField.pow_card_sub_one_eq_one _ a.ne_zero, map_one]
 
 end Fintype
+
+/-! ### The order of a finite field extension -/
 
 section Extension
 
