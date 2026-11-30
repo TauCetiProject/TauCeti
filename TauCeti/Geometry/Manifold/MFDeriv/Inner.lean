@@ -25,6 +25,7 @@ at a zero of the map, this differential vanishes.
 ## Main results
 
 * `TauCeti.mvfderiv_inner_apply`: the product rule for the inner product.
+* `TauCeti.mvfderiv_inner_const_apply`: the derivative of `⟪g, e⟫` for a constant vector `e`.
 * `TauCeti.mvfderiv_norm_sq_comp`: the chain rule for the squared norm.
 * `TauCeti.mvfderiv_norm_sq_comp_eq_zero_of_eq_zero`: the squared norm of a differentiable
   vector-valued map has vanishing differential at a zero.
@@ -34,8 +35,8 @@ at a zero of the map, this differential vanishes.
 
 public section
 
-open TopologicalSpace
-open scoped Manifold
+open ContinuousLinearMap Filter TopologicalSpace
+open scoped Manifold Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -69,6 +70,14 @@ theorem mvfderiv_inner_apply {g g' : M → F} {x : M} (hg : MDiffAt g x) (hg' : 
     hpair']
   simp only [fderivInnerCLM_apply, ContinuousLinearMap.prod_apply, add_comm]
 
+/-- The derivative of the inner product of a vector-valued function with a constant vector `e`:
+`d⟪g, e⟫ = ⟪dg, e⟫`. -/
+theorem mvfderiv_inner_const_apply {g : M → F} {x : M} (hg : MDiffAt g x) (e : F)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ inner 𝕜 (g y) e) x v = inner 𝕜 (mvfderiv I g x v) e := by
+  rw [mvfderiv_inner_apply hg mdifferentiableAt_const v, mvfderiv_const]
+  simp
+
 section Real
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {p : M}
@@ -84,6 +93,20 @@ theorem mvfderiv_norm_sq_comp {f : M → G} (hf : MDiffAt f p) :
     mvfderiv_comp_apply_of_differentiableAt (φ := fun z : G ↦ ‖z‖ ^ 2)
       ((contDiff_norm_sq ℝ (n := 2)).differentiable (by norm_num)).differentiableAt hf v
 
+/-- A differentiable map with locally constant norm has differential orthogonal to its value. -/
+theorem inner_mvfderiv_eq_zero_of_eventually_norm_eq
+    {f : M → G} {c : ℝ} (hf : MDiffAt f p)
+    (h_norm : ∀ᶠ y in 𝓝 p, ‖f y‖ = c) (v : TangentSpace I p) :
+    inner ℝ (f p) (mvfderiv I f p v) = 0 := by
+  have h_const : (fun y ↦ ‖f y‖ ^ 2) =ᶠ[𝓝 p] (fun _ ↦ c ^ 2) := by
+    filter_upwards [h_norm] with y hy
+    rw [hy]
+  have hd := h_const.mvfderiv_eq (I := I)
+  rw [mvfderiv_const, mvfderiv_norm_sq_comp hf] at hd
+  have hv := congrArg (fun L : TangentSpace I p →L[ℝ] ℝ ↦ L v) hd
+  simp only [smul_apply, comp_apply, innerSL_apply_apply, zero_apply] at hv
+  exact (smul_eq_zero.mp hv).resolve_left (by norm_num)
+
 /-- At a zero of a differentiable vector-valued map, its squared norm has vanishing
 differential. -/
 theorem mvfderiv_norm_sq_comp_eq_zero_of_eq_zero {f : M → G} (hf : MDiffAt f p)
@@ -96,7 +119,7 @@ from `a` has a critical point exactly at `a`. -/
 theorem mvfderiv_norm_sq_sub_subtypeVal_eq_zero_iff (U : Opens G) (a : G) (x : U) :
     mvfderiv 𝓘(ℝ, G) (fun y : U ↦ ‖(y : G) - a‖ ^ 2) x = 0 ↔ (x : G) = a := by
   have hval : MDifferentiableAt 𝓘(ℝ, G) 𝓘(ℝ, G) (Subtype.val : U → G) x :=
-    (contMDiff_subtype_val (U := U) x).mdifferentiableAt one_ne_zero
+    (contMDiff_subtypeVal (U := U) x).mdifferentiableAt one_ne_zero
   have hd := mvfderiv_norm_sq_comp (hval.sub (mdifferentiableAt_const (c := a)))
   rw [mvfderiv_sub hval mdifferentiableAt_const, mvfderiv_const, sub_zero] at hd
   have hd_apply (v : TangentSpace 𝓘(ℝ, G) x) :

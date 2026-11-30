@@ -24,11 +24,17 @@ neighbourhood, which permits locally finite compositions without a global positi
 Finally, `unitInterval.abs_coe_le_one` and `Set.abs_projIcc_le` bound the absolute value of a
 point of the unit interval by `1`, and that of the projection onto a symmetric interval
 `[-a, a]` by `a`. These are the side conditions for scaling by a factor `b` with `|b| ≤ 1`.
+Similarly `unitInterval.abs_two_mul_sub_one_le_one` bounds `|2t - 1|` by `1`, for the
+reparametrisation `t ↦ 2t - 1` of the unit interval onto `[-1, 1]`.
 
 The subdivision of the unit interval into `r` equal arcs `[i/r, (i+1)/r]` is described by
 `unitInterval.arcPoint r i a`, the point `(i + a) / r` at parameter `a` of the `i`-th arc, and
 conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the arc containing a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
+
+`unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
+`[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
+endpoint outside the arc, so the arc of index `i + 1` finishes before that of index `i` starts.
 -/
 
 -- Ported from https://github.com/leanprover-community/mathlib4/pull/44183.
@@ -65,7 +71,60 @@ end Partition
 
 /-- A point of the unit interval has absolute value at most one. -/
 theorem abs_coe_le_one (t : I) : |(t : ℝ)| ≤ 1 :=
-  (abs_of_nonneg t.2.1).trans_le t.2.2
+  (abs_of_nonneg t.property.1).trans_le t.property.2
+
+/-- For a point `t` of the unit interval, `2t - 1` lies in `[-1, 1]`. -/
+theorem abs_two_mul_sub_one_le_one (t : I) : |2 * (t : ℝ) - 1| ≤ 1 :=
+  abs_le.2 ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
+
+/-- The parameter of `t` on the dyadic arc `[1 / 2^(i+1), 1 / 2^i]`, rescaled to
+`[0, 1]` and clipped at its endpoints. -/
+noncomputable def dyadicArcParam (i : ℕ) (t : I) : I :=
+  Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1)
+
+/-- The dyadic arc parameter is the projection of the rescaled time onto `[0, 1]`. -/
+theorem dyadicArcParam_def (i : ℕ) (t : I) :
+    dyadicArcParam i t = Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1) :=
+  (rfl)
+
+/-- The clipped parameter on each dyadic arc is continuous. -/
+@[fun_prop]
+theorem continuous_dyadicArcParam (i : ℕ) : Continuous (dyadicArcParam i) := by
+  have hc : Continuous (fun t : I ↦
+      Set.projIcc 0 1 zero_le_one ((2 : ℝ) ^ (i + 1) * (t : ℝ) - 1)) :=
+    continuous_projIcc.comp (by fun_prop)
+  simpa only [← dyadicArcParam_def] using hc
+
+/-- The dyadic arc parameter is zero exactly up to the start of its arc. -/
+theorem dyadicArcParam_eq_zero_iff {i : ℕ} {t : I} :
+    dyadicArcParam i t = 0 ↔ (t : ℝ) ≤ ((2 : ℝ) ^ (i + 1))⁻¹ := by
+  rw [dyadicArcParam_def, projIcc_eq_zero, sub_nonpos, ← le_div_iff₀' (by positivity), one_div]
+
+/-- The dyadic arc parameter is one exactly from the end of its arc onward. -/
+theorem dyadicArcParam_eq_one_iff {i : ℕ} {t : I} :
+    dyadicArcParam i t = 1 ↔ ((2 : ℝ) ^ i)⁻¹ ≤ (t : ℝ) := by
+  rw [dyadicArcParam_def, projIcc_eq_one, inv_le_iff_one_le_mul₀' (by positivity),
+    pow_succ, mul_right_comm]
+  constructor <;> intro h <;> linarith
+
+/-- At time `0` the parameter is at the start of every dyadic arc. -/
+@[simp]
+theorem dyadicArcParam_zero (i : ℕ) : dyadicArcParam i 0 = 0 :=
+  dyadicArcParam_eq_zero_iff.mpr (by simp only [Set.Icc.coe_zero]; positivity)
+
+/-- At time `1` the parameter is at the end of every dyadic arc. -/
+@[simp]
+theorem dyadicArcParam_one (i : ℕ) : dyadicArcParam i 1 = 1 :=
+  dyadicArcParam_eq_one_iff.mpr (by
+    rw [Set.Icc.coe_one]
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two))
+
+/-- Once the parameter on dyadic arc `i` is positive, arc `i + 1` has already finished. -/
+theorem dyadicArcParam_succ_eq_one_of_pos {i : ℕ} {t : I} (h : 0 < (dyadicArcParam i t : ℝ)) :
+    dyadicArcParam (i + 1) t = 1 := by
+  have hn : dyadicArcParam i t ≠ 0 := fun he ↦ h.ne' (by rw [he, Set.Icc.coe_zero])
+  exact dyadicArcParam_eq_one_iff.mpr
+    (lt_of_not_ge fun hle ↦ hn (dyadicArcParam_eq_zero_iff.mpr hle)).le
 
 end unitInterval
 
@@ -76,7 +135,7 @@ namespace Set
 /-- The projection onto a symmetric interval `[-a, a]` has absolute value at most `a`. -/
 theorem abs_projIcc_le {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
     {a : α} (h : -a ≤ a) (x : α) : |(projIcc (-a) a h x : α)| ≤ a :=
-  abs_le.2 (projIcc (-a) a h x).2
+  abs_le.2 (projIcc (-a) a h x).property
 
 end Set
 
@@ -131,7 +190,7 @@ theorem coe_arcPoint {r i : ℕ} (hi : i < r) (a : I) : (arcPoint r i a : ℝ) =
   have hr : (0 : ℝ) < r := by exact_mod_cast (Nat.zero_le i).trans_lt hi
   have hir : (i : ℝ) + 1 ≤ r := by exact_mod_cast hi
   rw [arcPoint, projIcc_of_mem]
-  exact ⟨by have := a.2.1; positivity, (div_le_one hr).2 (by linarith [a.2.2])⟩
+  exact ⟨by have := a.property.1; positivity, (div_le_one hr).2 (by linarith [a.property.2])⟩
 
 @[fun_prop]
 theorem continuous_arcPoint (r i : ℕ) : Continuous (arcPoint r i) := by
@@ -174,7 +233,7 @@ theorem arcIndex_lt {r : ℕ} (hr : 0 < r) (s : I) : arcIndex r s < r :=
   (min_le_right _ _).trans_lt (Nat.sub_lt hr one_pos)
 
 theorem arcIndex_le_mul (r : ℕ) (s : I) : (arcIndex r s : ℝ) ≤ r * s :=
-  (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le (by have := s.2.1; positivity))
+  (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le (by have := s.property.1; positivity))
 
 theorem mul_le_arcIndex_add_one {r : ℕ} (hr : 0 < r) (s : I) :
     (r : ℝ) * s ≤ arcIndex r s + 1 := by
@@ -183,7 +242,7 @@ theorem mul_le_arcIndex_add_one {r : ℕ} (hr : 0 < r) (s : I) :
     exact (Nat.lt_floor_add_one _).le
   · rw [arcIndex, min_eq_right h]
     push_cast [Nat.cast_sub hr]
-    simpa using mul_le_of_le_one_right (Nat.cast_nonneg r) s.2.2
+    simpa using mul_le_of_le_one_right (Nat.cast_nonneg r) s.property.2
 
 theorem coe_arcParam {r : ℕ} (hr : 0 < r) (s : I) :
     (arcParam r s : ℝ) = r * s - arcIndex r s := by
@@ -202,7 +261,7 @@ and the `(i+1)`-th arcs and is counted in the latter. -/
 theorem arcIndex_eq_or {r i : ℕ} (hi : i < r) {s : I} (h₀ : (i : ℝ) ≤ r * s)
     (h₁ : (r : ℝ) * s ≤ i + 1) :
     arcIndex r s = i ∨ arcIndex r s = i + 1 ∧ (r : ℝ) * s = i + 1 := by
-  have hs : (0 : ℝ) ≤ r * s := by have := s.2.1; positivity
+  have hs : (0 : ℝ) ≤ r * s := by have := s.property.1; positivity
   have hle : i ≤ ⌊(r : ℝ) * s⌋₊ := Nat.le_floor h₀
   have hge : ⌊(r : ℝ) * s⌋₊ ≤ i + 1 := Nat.floor_le_of_le (by exact_mod_cast h₁)
   rcases (show ⌊(r : ℝ) * s⌋₊ = i ∨ ⌊(r : ℝ) * s⌋₊ = i + 1 by omega) with h | h
@@ -223,7 +282,8 @@ theorem arcIndex_arcPoint {r i : ℕ} (hi : i < r) {a : I} (ha : a < 1) :
   have hr : (r : ℝ) ≠ 0 := by exact_mod_cast ((Nat.zero_le i).trans_lt hi).ne'
   have ha' : (a : ℝ) < 1 := ha
   have hfloor : ⌊(i : ℝ) + a⌋₊ = i :=
-    (Nat.floor_eq_iff (by have := a.2.1; positivity)).2 ⟨le_add_of_nonneg_right a.2.1, by linarith⟩
+    (Nat.floor_eq_iff (by have := a.property.1; positivity)).2 ⟨le_add_of_nonneg_right a.property.1,
+        by linarith⟩
   rw [arcIndex, coe_arcPoint hi, mul_div_cancel₀ _ hr, hfloor]
   omega
 

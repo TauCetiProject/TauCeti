@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.JensenFormula
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.SpecialFunctions.Integrability.PosLog
+import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Jensen's inequality at a zero of the centre, and relative zero counts
@@ -33,6 +38,11 @@ When `f` is holomorphic and zero-free on a closed disc, the mean value property 
 formula replaces the circle average of `log ‖f‖` by `log ‖f c‖`, so the boundary `L¹` norm of
 `log ‖f‖` is determined by the mean of `log⁺ ‖f‖`.
 
+Exponentiating the sub-mean-value inequality for `log ‖f‖` with Jensen's inequality for `exp`
+gives the sub-mean-value inequality for `‖f‖ ^ p`, for every `p ≥ 0`, on circles and, after
+polar integration, on discs. For `p < 1` this does not follow from the mean value property of `f`
+and Hölder's inequality.
+
 ## Main results
 
 * `AnalyticOnNhd.sum_divisor_le_analyticOrderNatAt_add` — Jensen's bound for the number of zeros
@@ -40,16 +50,26 @@ formula replaces the circle average of `log ‖f‖` by `log ‖f c‖`, so the 
 * `AnalyticOnNhd.sum_divisor_le_log_div_log`: at most `log M / log (R / r)` zeros in
   `closedBall z₀ r` under a relative bound `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`, with
   `f z₀ ≠ 0`.
+* `AnalyticOnNhd.sum_divisor_le_log_div_log_of_closedBall_subset`: the same count for any closed
+  disc contained in `closedBall z₀ r`, not necessarily centred at `z₀`.
 * `AnalyticOnNhd.sum_divisor_half_le`: at most `log M / log 2` zeros in `closedBall z₀ (R / 2)`
   under the same bound.
 * `AnalyticOnNhd.le_circleAverage_log_norm`: Jensen's inequality from below, the circle average of
   `log ‖f‖` is at least `k * log r + log ‖τ‖`, where `k` is the order of `f` at the centre and `τ`
   its trailing coefficient there.
+* `AnalyticOnNhd.log_norm_le_circleAverage_log_norm`: sub-mean-value inequality
+  `Real.log ‖f c‖ ≤ circleAverage (fun z ↦ Real.log ‖f z‖) c r` when `f` is analytic near
+  `closedBall c |r|` and `f c ≠ 0` (the order-zero case, valid also at `r = 0`).
 * `AnalyticOnNhd.exists_forall_le_circleAverage_log_norm`: for `f` analytic on `ball c R` and
   `s > 0`, a uniform lower bound for these averages on the circles with radii in `[s, R)`.
 * `AnalyticOnNhd.circleAverage_abs_log_norm_of_ne_zero`: for `f` holomorphic and zero-free on a
   closed disc about `c`, the circle average of `|log ‖f‖|` is twice that of `log⁺ ‖f‖` minus
   `log ‖f c‖`.
+* `AnalyticOnNhd.norm_rpow_le_circleAverage`: for `0 ≤ p`, `‖f c‖ ^ p` is at most the circle
+  average of `‖f‖ ^ p`, by Jensen's inequality for `exp` applied to the sub-mean-value inequality
+  for `log ‖f‖`.
+* `AnalyticOnNhd.norm_rpow_le_setAverage_ball`: the same sub-mean-value inequality for the average
+  of `‖f‖ ^ p` over a disc, by polar integration.
 
 ## Implementation notes
 
@@ -192,6 +212,30 @@ theorem sum_divisor_le_log_div_log (hf : AnalyticOnNhd ℂ f (closedBall z₀ R)
   rwa [abs_of_pos hr, divisor_const_smul hc, Pi.smul_apply, smul_eq_mul,
     inv_mul_cancel₀ hz₀, norm_one, div_one] at this
 
+/-- **Jensen's count on an off-centre disc.** Let `f` be analytic on `closedBall z₀ R` with
+`0 < r < R`, `f z₀ ≠ 0` and `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`. Then every closed disc
+`closedBall s t` inside `closedBall z₀ r` contains at most `log M / log (R / r)` zeros of `f`,
+counted with multiplicity. -/
+theorem sum_divisor_le_log_div_log_of_closedBall_subset
+    (hf : AnalyticOnNhd ℂ f (closedBall z₀ R)) (hr : 0 < r) (hrR : r < R) (hz₀ : f z₀ ≠ 0)
+    {M : ℝ} (hM : ∀ w ∈ sphere z₀ R, ‖f w‖ ≤ M * ‖f z₀‖) {s : ℂ} {t : ℝ}
+    (hst : closedBall s t ⊆ closedBall z₀ r) :
+    ((∑ᶠ ρ, divisor f (closedBall s t) ρ : ℤ) : ℝ) ≤ Real.log M / Real.log (R / r) := by
+  classical
+  have hrR' : closedBall z₀ r ⊆ closedBall z₀ R := closedBall_subset_closedBall hrR.le
+  have hle : ∑ᶠ ρ, divisor f (closedBall s t) ρ ≤ ∑ᶠ ρ, divisor f (closedBall z₀ r) ρ := by
+    refine finsum_le_finsum ((divisor f _).finiteSupport (isCompact_closedBall _ _))
+      ((divisor f _).finiteSupport (isCompact_closedBall _ _)) fun ρ ↦ ?_
+    rw [(hf.mono (hst.trans hrR')).divisor_closedBall_apply,
+      (hf.mono hrR').divisor_closedBall_apply]
+    split_ifs with h₁ h₂
+    · exact le_rfl
+    · refine absurd ⟨?_, h₁.2⟩ h₂
+      simpa [dist_eq_norm] using hst (by simpa [dist_eq_norm] using h₁.1)
+    · positivity
+    · exact le_rfl
+  exact (Int.cast_le.mpr hle).trans (hf.sum_divisor_le_log_div_log hr hrR hz₀ hM)
+
 /-- **Jensen's count in the classical normalization.** Let `f` be analytic on `closedBall z₀ R`
 with `0 < R`, `f z₀ ≠ 0` and `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`. Then `f` has at most
 `log M / log 2` zeros in `closedBall z₀ (R / 2)`, counted with multiplicity. -/
@@ -206,7 +250,13 @@ about `c`, with `r ≠ 0`, the circle average of `log ‖f‖` is at least `k * 
 `k` is the order of `f` at `c` and `τ` its trailing coefficient there.
 
 This is Jensen's formula `MeromorphicOn.circleAverage_log_norm` with the contributions of the zeros
-other than `c` dropped, each of which is nonnegative. -/
+other than `c` dropped, each of which is nonnegative.
+
+Two conventions are in force. The radius `r` may be negative, and then `Real.log r = Real.log |r|`,
+which matches the circle of radius `|r|` that the average is taken over. If `f` vanishes
+identically near `c`, then `analyticOrderNatAt f c = 0` by convention and the trailing coefficient
+is `0`, so the inequality reads `0 ≤ 0` through `Real.log 0 = 0` rather than the mathematical
+`-∞ ≤ -∞`. -/
 theorem le_circleAverage_log_norm (hf : AnalyticOnNhd ℂ f (closedBall c |r|)) (hr : r ≠ 0) :
     analyticOrderNatAt f c * Real.log r + Real.log ‖meromorphicTrailingCoeffAt f c‖ ≤
       circleAverage (fun z ↦ Real.log ‖f z‖) c r := by
@@ -224,6 +274,21 @@ theorem le_circleAverage_log_norm (hf : AnalyticOnNhd ℂ f (closedBall c |r|)) 
         exact Real.log_nonneg (by simpa [← div_eq_mul_inv, abs_div, one_le_div hpos] using hu)
     · simp [hu]
   linarith
+
+/-- **Sub-mean-value inequality for `log ‖f‖`** (Jensen's inequality at a nonvanishing centre).
+If `f` is analytic on a neighbourhood of `closedBall c |r|` and `f c ≠ 0`, then
+`Real.log ‖f c‖ ≤ circleAverage (fun z ↦ Real.log ‖f z‖) c r`. -/
+theorem log_norm_le_circleAverage_log_norm (hf : AnalyticOnNhd ℂ f (closedBall c |r|))
+    (hfc : f c ≠ 0) :
+    Real.log ‖f c‖ ≤ circleAverage (fun z ↦ Real.log ‖f z‖) c r := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  · have hord : analyticOrderNatAt f c = 0 := by
+      by_contra hne
+      exact hfc (apply_eq_zero_of_analyticOrderNatAt_ne_zero hne)
+    have htrail : meromorphicTrailingCoeffAt f c = f c :=
+      (hf c (mem_closedBall_self (abs_nonneg r))).meromorphicTrailingCoeffAt_of_ne_zero hfc
+    simpa [hord, htrail] using hf.le_circleAverage_log_norm hr
 
 /-- By Jensen's inequality, the circle averages of `log ‖f‖` of a function analytic on `ball c R`
 are bounded below on the circles about `c` with radii in `[s, R)`, for any `s > 0`. -/
@@ -246,6 +311,101 @@ theorem circleAverage_abs_log_norm_of_ne_zero
       2 * circleAverage (fun z ↦ log⁺ ‖f z‖) c r - Real.log ‖f c‖ := by
   rw [(h₁f.mono sphere_subset_closedBall).meromorphicOn.circleAverage_abs_log_norm,
     h₁f.circleAverage_log_norm_of_ne_zero h₂f]
+
+section SubMeanValue
+
+open MeasureTheory Filter
+open scoped Interval
+
+/-- **Sub-mean-value inequality for `‖f‖ ^ p` on circles.** If `f` is analytic on a neighbourhood
+of `closedBall c |r|` and `0 ≤ p`, then `‖f c‖ ^ p` is at most the circle average of `‖f‖ ^ p`.
+
+At a nonvanishing centre this is `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` combined with
+Jensen's inequality for the convex function `exp`. For `0 < p`, the zeros of `f` on the circle,
+where `exp (Real.log ‖f‖ * p) = 1` differs from `‖f‖ ^ p = 0`, form a discrete set. For `p = 0`
+both functions are constantly `1`. -/
+theorem norm_rpow_le_circleAverage (hf : AnalyticOnNhd ℂ f (closedBall c |r|)) {p : ℝ}
+    (hp : 0 ≤ p) : ‖f c‖ ^ p ≤ circleAverage (fun z ↦ ‖f z‖ ^ p) c r := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rcases eq_or_ne (f c) 0 with hfc | hfc
+  · rcases hp.eq_or_lt with rfl | hp
+    · simp [circleAverage_const]
+    rw [hfc, norm_zero, Real.zero_rpow hp.ne']
+    exact circleAverage_nonneg_of_nonneg fun z _ ↦ by positivity
+  -- Off the zeros of `f`, which are discrete in the circle, `‖f‖ ^ p = exp (log ‖f‖ * p)`.
+  have hcod : (fun z ↦ Real.exp (Real.log ‖f z‖ * p)) =ᶠ[codiscreteWithin (sphere c |r|)]
+      fun z ↦ ‖f z‖ ^ p := by
+    filter_upwards [codiscreteWithin_mono sphere_subset_closedBall
+      (hf.preimage_zero_mem_codiscreteWithin hfc (mem_closedBall_self (abs_nonneg r))
+        (isConnected_closedBall (abs_nonneg r)))] with z hz
+    exact (Real.rpow_def_of_pos (norm_pos_iff.2 hz) p).symm
+  have hae : ∀ᵐ θ ∂volume.restrict (Ι 0 (2 * π)),
+      Real.exp (Real.log ‖f (circleMap c r θ)‖ * p) = ‖f (circleMap c r θ)‖ ^ p :=
+    ae_restrict_le_codiscreteWithin measurableSet_uIoc
+      (codiscreteWithin_mono (by tauto) (circleMap_preimage_codiscrete hr hcod))
+  have hlog : CircleIntegrable (fun z ↦ Real.log ‖f z‖) c r :=
+    (hf.mono sphere_subset_closedBall).meromorphicOn.circleIntegrable_log_norm
+  have hcont : Continuous fun θ ↦ ‖f (circleMap c r θ)‖ ^ p :=
+    ((hf.continuousOn.mono sphere_subset_closedBall).comp_continuous (continuous_circleMap c r)
+      (circleMap_mem_sphere' c r)).norm.rpow_const fun _ ↦ Or.inr hp
+  have hvol : volume (Ι (0 : ℝ) (2 * π)) ≠ 0 := by
+    simp [Real.two_pi_pos.le, Real.pi_pos]
+  calc ‖f c‖ ^ p = Real.exp (Real.log ‖f c‖ * p) := Real.rpow_def_of_pos (norm_pos_iff.2 hfc) p
+    _ ≤ Real.exp (circleAverage (fun z ↦ Real.log ‖f z‖ * p) c r) := by
+      simp_rw [mul_comm _ p, ← smul_eq_mul (a := p), circleAverage_fun_smul]
+      gcongr
+      exact hf.log_norm_le_circleAverage_log_norm hfc
+    _ ≤ circleAverage (fun z ↦ Real.exp (Real.log ‖f z‖ * p)) c r := by
+      simp only [circleAverage_eq_intervalAverage]
+      exact ConvexOn.map_set_average_le convexOn_exp continuous_exp.continuousOn isClosed_univ hvol
+        (by simp [ENNReal.mul_eq_top]) (by simp) (hlog.mul_const p).def'
+        ((hcont.intervalIntegrable 0 (2 * π)).def'.congr (hae.mono fun _ h ↦ h.symm))
+    _ = circleAverage (fun z ↦ ‖f z‖ ^ p) c r := circleAverage_congr_codiscreteWithin hcod hr
+
+/-- **Sub-mean-value inequality for `‖f‖ ^ p` on discs.** If `f` is analytic on a neighbourhood
+of `closedBall c r`, `0 < r` and `0 ≤ p`, then `‖f c‖ ^ p` is at most the average of `‖f‖ ^ p`
+over `ball c r`.
+
+This integrates `AnalyticOnNhd.norm_rpow_le_circleAverage` over the radii in polar coordinates
+(`TauCeti.integral_annulus_eq_integral_circleMap`). For `1 ≤ p` it also follows from the mean
+value property of `f` and Hölder's inequality, but it holds for `0 < p < 1` as well. -/
+theorem norm_rpow_le_setAverage_ball (hf : AnalyticOnNhd ℂ f (closedBall c r)) (hr : 0 < r)
+    {p : ℝ} (hp : 0 ≤ p) : ‖f c‖ ^ p ≤ ⨍ z in ball c r, ‖f z‖ ^ p := by
+  set g : ℂ → ℝ := fun z ↦ ‖f z‖ ^ p
+  have hg : ContinuousOn g (closedBall c r) :=
+    hf.continuousOn.norm.rpow_const fun _ _ ↦ Or.inr hp
+  have hgi : IntegrableOn g (closedBall c r) := hg.integrableOn_compact (isCompact_closedBall c r)
+  have hball : closedBall c r = {z : ℂ | 0 ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ r} := by
+    ext z
+    simp [dist_eq_norm]
+  have hae : ball c r =ᵐ[volume] closedBall c r := (volume.addHaar_closedBall_ae_eq_ball c r).symm
+  -- The integral of `g - g c` over the disc is a radial integral of nonnegative circle averages.
+  have hnonneg : 0 ≤ ∫ z in closedBall c r, (g z - g c) := by
+    have hgi' : IntegrableOn (fun z ↦ g z - g c) (closedBall c r) :=
+      hgi.sub (integrableOn_const measure_closedBall_lt_top.ne)
+    rw [hball] at hgi' ⊢
+    rw [TauCeti.integral_annulus_eq_integral_circleMap le_rfl hr.le hgi']
+    refine intervalIntegral.integral_nonneg hr.le fun s hs ↦ smul_nonneg hs.1 ?_
+    have hsr : closedBall c |s| ⊆ closedBall c r :=
+      closedBall_subset_closedBall (by rw [abs_of_nonneg hs.1]; exact hs.2)
+    have hci : CircleIntegrable g c s :=
+      (hg.mono (sphere_subset_closedBall.trans hsr)).circleIntegrable'
+    -- The angular integral is `2π` times the circle average of `g - g c`.
+    have h := TauCeti.circleAverage_eq_integral_neg_pi_pi (f := fun z ↦ g z - g c) (c := c)
+      (R := s)
+    rw [circleAverage_fun_sub hci (circleIntegrable_const _ _ _), circleAverage_const,
+      eq_inv_smul_iff₀ (by positivity)] at h
+    rw [← h]
+    exact smul_nonneg (by positivity)
+      (sub_nonneg.2 ((hf.mono hsr).norm_rpow_le_circleAverage hp))
+  have hpos : 0 < volume.real (ball c r) := Metric.measureReal_ball_pos volume c hr
+  rw [integral_sub hgi (integrableOn_const measure_closedBall_lt_top.ne), setIntegral_const,
+    smul_eq_mul, sub_nonneg, ← setIntegral_congr_set hae, ← measureReal_congr hae] at hnonneg
+  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos]
+  exact hnonneg
+
+end SubMeanValue
 
 end AnalyticOnNhd
 

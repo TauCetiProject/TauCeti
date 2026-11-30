@@ -38,11 +38,16 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_div_two_add_norm_sub_sq_div`: its case `a = 1 / 2`, `b = 1 / (2τ)`. For
   `τ > 0` this objective is minimized exactly at `x / (1 + τ)`, the proximal point of
   `‖·‖² / 2` at `x`.
+* `TauCeti.norm_smul_add_smul_sq_of_add_eq_one`: for weights `a + b = 1`, the squared norm of
+  `a • x + b • y` is `a ‖x‖² + b ‖y‖² - a b ‖x - y‖²`.
 * `TauCeti.edist_smul_add_smul_sq_add`: the convex-combination form of the identity, for extended
   distances.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
+* `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
+  `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
+  at most `1 - ν (2 - ν) γ²`.
 * `TauCeti.norm_sub_add_sq_eq`: the factored squared distance `‖q - (q₀ + h)‖²` for `q ≠ q₀`.
 * `TauCeti.abs_two_mul_inner_sub_norm_sq_div_le`: Cauchy–Schwarz bound on
   `|(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²|` when `‖w‖ ≥ δ > 0`.
@@ -84,6 +89,32 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
     mul_pow, Real.norm_eq_abs, sq_abs]
   ring
 
+/-- A shrunken projection step along a correlated direction contracts the squared norm. If
+`‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with `γ ≥ 0`, then for `0 ≤ ν ≤ 2` the step
+`r - ν (⟪r, h⟫ / ‖h‖²) h`, which removes `ν` times the projection of `r` on `h`, has squared
+norm at most `(1 - ν (2 - ν) γ²) ‖r‖²`. -/
+theorem norm_sub_mul_inner_div_smul_sq_le {r h : F} {γ ν : ℝ} (hγ : 0 ≤ γ) (hν : 0 ≤ ν)
+    (hν2 : ν ≤ 2) (hcorr : γ * ‖r‖ * ‖h‖ ≤ |⟪r, h⟫|) (hh : ‖h‖ ≠ 0) :
+    ‖r - (ν * (⟪r, h⟫ / ‖h‖ ^ 2)) • h‖ ^ 2 ≤ (1 - ν * (2 - ν) * γ ^ 2) * ‖r‖ ^ 2 := by
+  have hn : 0 < ‖h‖ ^ 2 := pow_pos ((norm_nonneg h).lt_of_ne' hh) 2
+  -- The squared norm of the step is `‖r‖² - ν (2 - ν) ⟪r, h⟫² / ‖h‖²`.
+  have hid : ‖r - (ν * (⟪r, h⟫ / ‖h‖ ^ 2)) • h‖ ^ 2 =
+      ‖r‖ ^ 2 - ν * (2 - ν) * ⟪r, h⟫ ^ 2 / ‖h‖ ^ 2 := by
+    have := norm_add_smul_sub_sq r h 0 (-(ν * (⟪r, h⟫ / ‖h‖ ^ 2)))
+    simp only [sub_zero, neg_smul, ← sub_eq_add_neg, real_inner_comm r h] at this
+    rw [this]
+    field_simp
+    ring
+  -- Squaring the correlation bound gives `γ² ‖r‖² ‖h‖² ≤ ⟪r, h⟫²`.
+  have hsq : γ ^ 2 * ‖r‖ ^ 2 * ‖h‖ ^ 2 ≤ ⟪r, h⟫ ^ 2 := by
+    have := pow_le_pow_left₀ (by positivity) hcorr 2
+    rwa [sq_abs, mul_pow, mul_pow] at this
+  have hdiv : ν * (2 - ν) * γ ^ 2 * ‖r‖ ^ 2 ≤ ν * (2 - ν) * ⟪r, h⟫ ^ 2 / ‖h‖ ^ 2 := by
+    rw [le_div_iff₀ hn]
+    linarith [mul_le_mul_of_nonneg_left hsq (mul_nonneg hν (sub_nonneg.2 hν2))]
+  rw [hid]
+  linarith
+
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/
 theorem mul_norm_sq_add_mul_norm_sub_sq {a b : ℝ} (hab : a + b ≠ 0) (x y : F) :
@@ -107,6 +138,15 @@ theorem norm_sq_div_two_add_norm_sub_sq_div {τ : ℝ} (hτ : τ ≠ 0) (hτ' : 
   rw [h₀, h₁] at h
   field_simp at h ⊢
   linear_combination h
+
+/-- For weights `a` and `b` summing to `1`, the squared norm of the affine combination
+`a • x + b • y` is `a * ‖x‖ ^ 2 + b * ‖y‖ ^ 2 - a * b * ‖x - y‖ ^ 2`. -/
+theorem norm_smul_add_smul_sq_of_add_eq_one {a b : ℝ} (hab : a + b = 1) (x y : F) :
+    ‖a • x + b • y‖ ^ 2 = a * ‖x‖ ^ 2 + b * ‖y‖ ^ 2 - a * b * ‖x - y‖ ^ 2 := by
+  rw [norm_add_sq_real, norm_sub_sq_real, norm_smul, norm_smul,
+    real_inner_smul_left, real_inner_smul_right]
+  simp only [Real.norm_eq_abs, mul_pow, sq_abs]
+  linear_combination (a * ‖x‖ ^ 2 + b * ‖y‖ ^ 2) * hab
 
 /-- The completed square at the weights `1 - t` and `t`, for extended distances: for `t ∈ [0, 1]`,
 `d(x, (1 - t) a + t b) ^ 2 + t (1 - t) d(a, b) ^ 2 = (1 - t) d(x, a) ^ 2 + t d(x, b) ^ 2`. -/

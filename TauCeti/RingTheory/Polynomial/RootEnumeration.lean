@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Multiset.Fintype
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.Vieta
 
@@ -44,6 +45,7 @@ including annihilating base change in degree zero.
 ## Main definitions
 
 * `Polynomial.IsRootEnumeration f x`: `x` lists the roots of `f` in `L`, with multiplicity.
+* `Polynomial.rootEnumeration f L ι`: a chosen such listing indexed by `ι`, when one exists.
 
 ## Main results
 
@@ -57,6 +59,12 @@ including annihilating base change in degree zero.
   degree of the image of `f` in `L` makes `f` split in `L`.
 * `Polynomial.exists_isRootEnumeration_iff_splits`: a polynomial has an enumeration indexed by a
   type whose size is the degree of its image in `L` if and only if it splits in `L`.
+* `Polynomial.Monic.exists_isRootEnumeration`: in particular a monic polynomial has a
+  degree-sized enumeration in every algebraically closed field.
+* `Polynomial.isRootEnumeration_rootEnumeration`,
+  `Polynomial.Monic.isRootEnumeration_rootEnumeration`: the chosen family
+  `Polynomial.rootEnumeration f L ι` is a root enumeration whenever one exists, in particular for
+  a monic polynomial of degree `Fintype.card ι` in an algebraically closed field.
 * `Polynomial.IsRootEnumeration.injective_iff_separable_map`: an enumeration in a field `E` with
   as many entries as the degree of the nonzero image of `f` in `E` is injective if and only if
   that image is separable.
@@ -216,7 +224,7 @@ theorem isRootEnumeration_numbering
   · exact univ.nodup.map fun i j h ↦ e.injective (Subtype.ext h)
   · intro a
     simp only [Multiset.mem_map, Finset.mem_val, mem_univ, true_and]
-    exact ⟨fun ha ↦ ⟨e.symm ⟨a, hmem.mp ha⟩, by simp⟩, fun ⟨i, hi⟩ ↦ hi ▸ hmem.mpr (e i).2⟩
+    exact ⟨fun ha ↦ ⟨e.symm ⟨a, hmem.mp ha⟩, by simp⟩, fun ⟨i, hi⟩ ↦ hi ▸ hmem.mpr (e i).property⟩
 
 /-- **Root enumerations exist exactly for split polynomials.** If the image of `f` in `L` has
 degree `Fintype.card ι`, then `f` has a root enumeration in `L` indexed by `ι` if and only if `f`
@@ -233,6 +241,20 @@ theorem exists_isRootEnumeration_iff_splits
   have h := Multiset.map_univ_coe (f.map (algebraMap R L)).roots
   rw [← Multiset.map_univ_val_equiv e, Multiset.map_map] at h
   exact h.symm
+
+variable (L ι) in
+/-- **A chosen root enumeration.** When `f` has a root enumeration in `L` indexed by `ι`,
+`f.rootEnumeration L ι` is one (`Polynomial.isRootEnumeration_rootEnumeration`); otherwise it is an
+unspecified family. It numbers the roots of `f` once and for all, so that data indexed by `ι` can
+be attached to the roots of `f`. -/
+noncomputable def rootEnumeration (f : R[X]) : ι → L :=
+  Classical.epsilon (IsRootEnumeration f)
+
+/-- If `f` has a root enumeration in `L` indexed by `ι`, then the chosen one is a root
+enumeration. -/
+theorem isRootEnumeration_rootEnumeration (h : ∃ x : ι → L, IsRootEnumeration f x) :
+    IsRootEnumeration f (f.rootEnumeration L ι) :=
+  Classical.epsilon_spec h
 
 namespace IsRootEnumeration
 
@@ -259,6 +281,20 @@ end IsRootEnumeration
 section Field
 
 variable {K E : Type*} [Field K] [Field E] [Algebra R E] [Algebra K E] {y : ι → E}
+
+/-- **Root enumerations in an algebraically closed field.** A monic polynomial `f` has a root
+enumeration in any algebraically closed field `E`, indexed by any finite type with `f.natDegree`
+elements. -/
+theorem Monic.exists_isRootEnumeration [IsAlgClosed E] (hf : f.Monic)
+    (hdeg : f.natDegree = Fintype.card ι) : ∃ y : ι → E, IsRootEnumeration f y :=
+  (exists_isRootEnumeration_iff_splits (by rw [hf.natDegree_map, hdeg])).2 (IsAlgClosed.splits _)
+
+/-- In an algebraically closed field `E`, the chosen enumeration `f.rootEnumeration E ι` of the
+roots of a monic polynomial `f` with `f.natDegree` equal to the size of `ι` is a root
+enumeration. -/
+theorem Monic.isRootEnumeration_rootEnumeration [IsAlgClosed E] (hf : f.Monic)
+    (hdeg : f.natDegree = Fintype.card ι) : IsRootEnumeration f (f.rootEnumeration E ι) :=
+  Polynomial.isRootEnumeration_rootEnumeration (hf.exists_isRootEnumeration hdeg)
 
 namespace IsRootEnumeration
 

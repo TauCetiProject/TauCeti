@@ -8,8 +8,11 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Nat.Factorial.BigOperators
 public import Mathlib.Data.Pi.Interval
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -106,6 +109,8 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
 
 ## Main results
 
+* `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
+  as a product over strictly increasing pairs of indices.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
   determinants.**
 * `TauCeti.sum_mul_det_vandermonde_update_sub_one` and `TauCeti.sum_mul_prod_sub_update_sub_one`:
@@ -127,6 +132,14 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
+  pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
+  `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
+  Vandermonde matrix, of the `d` consecutive moments `∑ᵢ cᵢ βᵢ ^ (n + j)`, `j < d`.
+* `Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`: **power sums determine weights.** Weightings
+  of a finite set of scalars of a domain with the same power sums in all positive degrees agree
+  at the nonzero scalars; in characteristic zero, this is how traces of powers of an operator
+  determine the dimensions of its generalized eigenspaces of nonzero eigenvalue.
 -/
 
 public section
@@ -134,6 +147,19 @@ public section
 namespace TauCeti
 
 open Finset Matrix Polynomial
+
+/-- The absolute Vandermonde determinant to any natural power is the corresponding product
+of powered absolute gaps. -/
+theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
+    |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
+  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
+  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+    rw [det_vandermonde]
+    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+    rw [← Fintype.prod_sigma']
+    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
+  rw [h, Finset.abs_prod, Finset.prod_pow]
 
 /-! ### The box-sum identity -/
 
@@ -362,8 +388,8 @@ theorem prod_dvd_prod_mul_prod_sub {R : Type*} [CommRing R] (m : ℕ) (u w d : �
     (∏ k ∈ Finset.range m, d k)
       ∣ ∏ k ∈ Finset.range m, w k * ∏ l ∈ Finset.Ico (k + 1) m, (u k - u l) := by
   have h := prod_dvd_prod_mul_det_vandermonde (fun i : Fin m => u i) (fun i => w i)
-    (fun j => d j) (fun j => p j) (fun j => hdeg j j.2) (fun j => hmonic j j.2)
-    fun i j => hdvd i i.2 j j.2
+    (fun j => d j) (fun j => p j) (fun j => hdeg j j.isLt) (fun j => hmonic j j.isLt)
+    fun i j => hdvd i i.isLt j j.isLt
   rw [det_vandermonde_eq_prod_range m u, mul_left_comm] at h
   have hunit := (isUnit_neg_one (α := R)).pow (∑ i : Fin m, (Finset.Ioi i).card)
   simpa only [Fin.prod_univ_eq_prod_range, Finset.prod_mul_distrib] using hunit.dvd_mul_left.mp h
@@ -489,9 +515,51 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
   let e := s.equivFin
   have hv := eq_zero_of_forall_pow_sum_mul_pow_eq_zero (f := fun j ↦ θ (e.symm j))
     (v := fun j ↦ w (e.symm j))
-    (fun j j' hj ↦ e.symm.injective (Subtype.ext (hθ (e.symm j).2 (e.symm j').2 hj))) fun k ↦ by
+    (fun j j' hj ↦ e.symm.injective (Subtype.ext (hθ (e.symm j).property
+        (e.symm j').property hj))) fun k ↦ by
       rw [← h k k.isLt, ← s.sum_coe_sort]
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
 
+/-! ### Moment recovery -/
+
+/-- **Recovering a weighted power from a window of moments.** Let `β` be pairwise distinct nodes
+of a field and `c` arbitrary weights. The `d` consecutive moments `∑ i, c i * β i ^ (n + j)`,
+`j < d`, form the row vector `(c i * β i ^ n)ᵢ` multiplied by the Vandermonde matrix of `β`, so
+pairing them with the column `k` of its inverse gives back the weighted power `c k * β k ^ n`.
+Zero nodes are allowed, and `n = 0` recovers the weight `c k` from the moments of order `< d`. -/
+theorem mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add {K : Type*} [Field K] {d : ℕ}
+    {β : Fin d → K} (hβ : Function.Injective β) (c : Fin d → K) (n : ℕ) (k : Fin d) :
+    c k * β k ^ n = ∑ j, (vandermonde β)⁻¹ j k * ∑ i, c i * β i ^ (n + j) := by
+  have hdet : IsUnit (vandermonde β).det := (det_vandermonde_ne_zero_iff.2 hβ).isUnit
+  have h := congrFun (vecMul_vecMul (fun i ↦ c i * β i ^ n) (vandermonde β) (vandermonde β)⁻¹) k
+  rw [mul_nonsing_inv _ hdet, vecMul_one] at h
+  rw [← h]
+  simp only [vecMul, dotProduct, vandermonde_apply, pow_add, Finset.sum_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
+
 end TauCeti
+
+namespace Finset
+
+/-- **Power sums over a finite set of scalars determine the weights of the nonzero scalars.** If
+two weightings `f` and `g` of a finite set `s` of elements of a domain `M` have the same weighted
+power sums `∑ μ ∈ s, μ ^ k * f μ` in every positive degree `k`, then they agree at every nonzero
+`μ ∈ s`. Distinct scalars have linearly independent sequences of powers
+(`TauCeti.exists_lt_card_sum_mul_pow_ne_zero`). The weight of `0` is invisible in positive
+degrees. -/
+theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomain M]
+    (s : Finset M) {f g : M → M}
+    (h : ∀ l : ℕ, ∑ μ ∈ s, μ ^ (l + 1) * f μ = ∑ μ ∈ s, μ ^ (l + 1) * g μ) {μ : M}
+    (hμ : μ ∈ s) (hμ₀ : μ ≠ 0) : f μ = g μ := by
+  by_contra hne
+  obtain ⟨l, -, hl⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (θ := id) (w := fun ν ↦ ν * (f ν - g ν)) (fun _ _ _ _ h ↦ h)
+    ⟨μ, hμ, mul_ne_zero hμ₀ (sub_ne_zero.mpr hne)⟩
+  apply hl
+  have hn := sub_eq_zero.mpr (h l)
+  rw [← Finset.sum_sub_distrib] at hn
+  rw [← hn]
+  exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
+
+end Finset

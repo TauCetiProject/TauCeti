@@ -100,7 +100,7 @@ theorem form_flip (L : IntegralLattice V) : L.form.flip = L.form :=
 /-- The value of the rational form on lattice vectors is integral. -/
 theorem form_mem_one (L : IntegralLattice V) (x y : L) :
     L.form x y ∈ (1 : Submodule ℤ ℚ) :=
-  L.le_dual x.2 (y : V) y.2
+  L.le_dual x.property (y : V) y.property
 
 /-- Every ambient submodule contained in the carrier is integral for the lattice form. -/
 theorem le_dualSubmodule_of_le_carrier (L : IntegralLattice V) {N : Submodule ℤ V}
@@ -216,11 +216,6 @@ section Basis
 
 variable {ι : Type*} [Finite ι]
 
-/-- The `ℤ`-span of a finite rational basis is a Mathlib full lattice. -/
-theorem isFullLattice_span_basis (b : Basis ι ℚ V) :
-    (Submodule.span ℤ (Set.range b)).IsFullLattice ℚ :=
-  Submodule.isFullLattice_span (Set.finite_range b) b.span_eq
-
 /-- A symmetric rational form that is integral on basis vectors defines an integral lattice.
 
 The carrier is the `ℤ`-span of the basis.  Bilinearity propagates the integral-value hypothesis
@@ -229,7 +224,7 @@ noncomputable def ofBasis (b : Basis ι ℚ V) (B : LinearMap.BilinForm ℚ V) (
     (hint : ∀ i j, B (b i) (b j) ∈ (1 : Submodule ℤ ℚ)) : IntegralLattice V where
   carrier := Submodule.span ℤ (Set.range b)
   form := B
-  isFullLattice := isFullLattice_span_basis b
+  isFullLattice := b.isFullLattice_span_range
   isSymm := hB
   le_dual := by
     rw [Submodule.span_le]

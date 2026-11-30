@@ -29,6 +29,8 @@ duals of `Hom` modules in Auslander-Reiten theory.
 * The `Module R` instance on `TauCeti.ExactStructure.Ext1 E Z X`, for `R`-linear categories.
 * `TauCeti.ExactStructure.Ext1.pushoutLinearMap` and
   `TauCeti.ExactStructure.Ext1.pullbackLinearMap`: cobase and base change as `R`-linear maps.
+* `TauCeti.ExactStructure.Ext1.pushoutLinearEquiv` and
+  `TauCeti.ExactStructure.Ext1.pullbackLinearEquiv`: cobase and base change along isomorphisms.
 
 ## Main results
 
@@ -231,7 +233,7 @@ theorem pullback_add (ξ : E.Ext1 Z X) (c d : Z' ⟶ Z) :
 
 /-- Any two classes with the same third term are cobase changes of one class along the two
 projections of the biproduct of their first terms. -/
-private theorem exists_pushout_fst_eq_and_pushout_snd_eq (ξ₁ : E.Ext1 Z X₁) (ξ₂ : E.Ext1 Z X₂) :
+theorem exists_pushout_fst_eq_and_pushout_snd_eq (ξ₁ : E.Ext1 Z X₁) (ξ₂ : E.Ext1 Z X₂) :
     ∃ θ : E.Ext1 Z (X₁ ⊞ X₂), θ.pushout Limits.biprod.fst = ξ₁ ∧
       θ.pushout Limits.biprod.snd = ξ₂ := by
   refine ⟨(ξ₁.biprod ξ₂).pullback (Limits.biprod.lift (𝟙 Z) (𝟙 Z)), ?_, ?_⟩
@@ -291,7 +293,7 @@ private theorem pushout_negSucc_smul (n : ℕ) (ξ : E.Ext1 Z X) :
 as zero. The multiples of a class are its cobase changes along the multiples of `𝟙 X`, so that the
 `ℕ`- and `ℤ`-module structures agree definitionally with those of an `R`-linear category. -/
 noncomputable instance : AddCommGroup (E.Ext1 Z X) where
-  -- The `by` blocks keep the private lemmas out of the exposed instance body.
+  -- The `by` blocks keep the private lemmas for scalar multiples out of the exposed instance body.
   add_assoc ξ₁ ξ₂ ξ₃ := by
     obtain ⟨θ, rfl, rfl⟩ := exists_pushout_fst_eq_and_pushout_snd_eq ξ₁ ξ₂
     obtain ⟨θ', rfl, rfl⟩ := exists_pushout_fst_eq_and_pushout_snd_eq θ ξ₃
@@ -331,6 +333,28 @@ theorem pullback_neg (ξ : E.Ext1 Z X) (u : Z' ⟶ Z) : ξ.pullback (-u) = -ξ.p
 @[simp]
 theorem neg_pullback (ξ : E.Ext1 Z X) (u : Z' ⟶ Z) : (-ξ).pullback u = -ξ.pullback u := by
   rw [neg_eq_pullback, pullback_pullback, Preadditive.comp_neg, Category.comp_id, pullback_neg]
+
+/-- Base change is additive in the morphism, for finite sums. -/
+theorem pullback_sum {ι : Type*} (s : Finset ι) (ξ : E.Ext1 Z X) (u : ι → (Z' ⟶ Z)) :
+    ξ.pullback (∑ i ∈ s, u i) = ∑ i ∈ s, ξ.pullback (u i) :=
+  map_sum (AddMonoidHom.mk' (fun u ↦ ξ.pullback u) (pullback_add ξ)) u s
+
+/-- Cobase change is additive in the morphism, for finite sums. -/
+theorem pushout_sum {ι : Type*} (s : Finset ι) (ξ : E.Ext1 Z X) (v : ι → (X ⟶ X')) :
+    ξ.pushout (∑ i ∈ s, v i) = ∑ i ∈ s, ξ.pushout (v i) :=
+  map_sum (AddMonoidHom.mk' (fun v ↦ ξ.pushout v) (pushout_add ξ)) v s
+
+/-- Base change is additive in the class, for finite sums. -/
+theorem sum_pullback {ι : Type*} (s : Finset ι) (ξ : ι → E.Ext1 Z X) (u : Z' ⟶ Z) :
+    (∑ i ∈ s, ξ i).pullback u = ∑ i ∈ s, (ξ i).pullback u :=
+  map_sum (AddMonoidHom.mk' (fun ξ ↦ ξ.pullback u) fun ξ₁ ξ₂ ↦ add_pullback ξ₁ ξ₂ u :
+    E.Ext1 Z X →+ E.Ext1 Z' X) ξ s
+
+/-- Cobase change is additive in the class, for finite sums. -/
+theorem sum_pushout {ι : Type*} (s : Finset ι) (ξ : ι → E.Ext1 Z X) (v : X ⟶ X') :
+    (∑ i ∈ s, ξ i).pushout v = ∑ i ∈ s, (ξ i).pushout v :=
+  map_sum (AddMonoidHom.mk' (fun ξ ↦ ξ.pushout v) fun ξ₁ ξ₂ ↦ add_pushout ξ₁ ξ₂ v :
+    E.Ext1 Z X →+ E.Ext1 Z X') ξ s
 
 /-! ### The module structure -/
 
@@ -411,6 +435,38 @@ noncomputable def pullbackLinearMap (u : Z' ⟶ Z) : E.Ext1 Z X →ₗ[R] E.Ext1
 @[simp]
 theorem pullbackLinearMap_apply (u : Z' ⟶ Z) (ξ : E.Ext1 Z X) :
     pullbackLinearMap R u ξ = ξ.pullback u := (rfl)
+
+/-- **Base change along an isomorphism** `e : Z' ≅ Z`, as an `R`-linear equivalence
+`Ext¹_E(Z, X) ≃ Ext¹_E(Z', X)`. -/
+noncomputable def pullbackLinearEquiv (e : Z' ≅ Z) : E.Ext1 Z X ≃ₗ[R] E.Ext1 Z' X :=
+  { pullbackLinearMap R e.hom with
+    invFun ξ := ξ.pullback e.inv
+    left_inv ξ := by simp
+    right_inv ξ := by simp }
+
+@[simp]
+theorem pullbackLinearEquiv_apply (e : Z' ≅ Z) (ξ : E.Ext1 Z X) :
+    pullbackLinearEquiv R e ξ = ξ.pullback e.hom := (rfl)
+
+@[simp]
+theorem pullbackLinearEquiv_symm_apply (e : Z' ≅ Z) (ξ : E.Ext1 Z' X) :
+    (pullbackLinearEquiv R e).symm ξ = ξ.pullback e.inv := (rfl)
+
+/-- **Cobase change along an isomorphism** `e : X ≅ X'`, as an `R`-linear equivalence
+`Ext¹_E(Z, X) ≃ Ext¹_E(Z, X')`. -/
+noncomputable def pushoutLinearEquiv (e : X ≅ X') : E.Ext1 Z X ≃ₗ[R] E.Ext1 Z X' :=
+  { pushoutLinearMap R e.hom with
+    invFun ξ := ξ.pushout e.inv
+    left_inv ξ := by simp
+    right_inv ξ := by simp }
+
+@[simp]
+theorem pushoutLinearEquiv_apply (e : X ≅ X') (ξ : E.Ext1 Z X) :
+    pushoutLinearEquiv R e ξ = ξ.pushout e.hom := (rfl)
+
+@[simp]
+theorem pushoutLinearEquiv_symm_apply (e : X ≅ X') (ξ : E.Ext1 Z X') :
+    (pushoutLinearEquiv R e).symm ξ = ξ.pushout e.inv := (rfl)
 
 end Linear
 

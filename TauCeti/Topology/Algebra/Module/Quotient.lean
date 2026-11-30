@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
+public import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
 # Quotients of topological modules
@@ -15,10 +16,14 @@ public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 A continuous linear equivalence carrying one submodule onto another induces a continuous
 linear equivalence of their quotients. This is the topological version of Mathlib's
 `Submodule.Quotient.equiv`, and allows quotient fibres to be transported between coordinates.
+`Submodule.quotientProdContEquiv` identifies the quotient by a product submodule with
+the product of the two quotient topological modules.
 
 The quotient of a topological module by an open submodule is discrete; in particular the quotient
 of a discrete topological module by any submodule is discrete, since in a discrete module every
-submodule is open.
+submodule is open. Consequently only finitely many submodules `L ≤ P` contain `U ⊓ P` and lie in a
+compact set, for an open submodule `U` (`Submodule.finite_setOf_inf_le_le_subset`): their images
+in the discrete quotient by `U` lie in a finite set and determine them.
 
 Mathlib's `QuotientAddGroup.discreteTopology` is the statement for the quotient of a topological
 additive group by an *open* subgroup, and supplies the whole proof; because it is a theorem
@@ -40,6 +45,47 @@ spaces induced by a continuous semilinear map is continuous
 
 public section
 
+namespace Submodule
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  [SeparatelyContinuousAdd M] [AddCommGroup N] [Module R N] [TopologicalSpace N]
+  [SeparatelyContinuousAdd N]
+
+/-- The quotient by a product submodule is continuously linearly equivalent to the product
+of the two quotients. Only separate continuity of addition is required; the submodules need not
+be closed. -/
+def quotientProdContEquiv (p : Submodule R M) (q : Submodule R N) :
+    ((M × N) ⧸ p.prod q) ≃L[R] (M ⧸ p) × (N ⧸ q) where
+  __ := p.quotientProdEquiv q
+  continuous_toFun := (p.prod q).isQuotientMap_mkQL.continuous_iff.2
+    (((p.mkQL.continuous.comp continuous_fst).prodMk
+      (q.mkQL.continuous.comp continuous_snd)).congr fun x ↦
+        (quotientProdEquiv_apply_mk p q x).symm)
+  continuous_invFun := by
+    -- The submodule and additive-group quotient projections are the same map.
+    have hp : IsOpenQuotientMap p.mkQL :=
+      QuotientAddGroup.isOpenQuotientMap_mk (N := p.toAddSubgroup)
+    have hq : IsOpenQuotientMap q.mkQL :=
+      QuotientAddGroup.isOpenQuotientMap_mk (N := q.toAddSubgroup)
+    exact (hp.prodMap hq).isQuotientMap.continuous_iff.2
+      ((p.prod q).mkQL.continuous.congr fun x ↦
+        (quotientProdEquiv_symm_apply_mk p q x.1 x.2).symm)
+
+/-- The quotient-product comparison sends the class of a pair to its component classes. -/
+@[simp]
+theorem quotientProdContEquiv_apply_mk (p : Submodule R M) (q : Submodule R N) (x : M × N) :
+    p.quotientProdContEquiv q (Quotient.mk x) = (Quotient.mk x.1, Quotient.mk x.2) :=
+  quotientProdEquiv_apply_mk p q x
+
+/-- The inverse quotient-product comparison sends component classes to the class of their pair. -/
+@[simp]
+theorem quotientProdContEquiv_symm_apply_mk
+    (p : Submodule R M) (q : Submodule R N) (x : M) (y : N) :
+    (p.quotientProdContEquiv q).symm (Quotient.mk x, Quotient.mk y) = Quotient.mk (x, y) :=
+  quotientProdEquiv_symm_apply_mk p q x y
+
+end Submodule
+
 namespace Submodule.Quotient
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
@@ -56,6 +102,31 @@ instance discreteTopology [DiscreteTopology M] (p : Submodule R M) : DiscreteTop
   discreteTopology_of_isOpen p (isOpen_discrete _)
 
 end Submodule.Quotient
+
+namespace Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+  [SeparatelyContinuousAdd M]
+
+/-- **Finitely many submodules are squeezed between an open submodule and a compact set.** For an
+open submodule `U`, a submodule `P` and a compact set `C`, only finitely many submodules `L ≤ P`
+contain `U ⊓ P` and lie in `C`. Such an `L` is recovered from its image in the discrete quotient
+`M ⧸ U` as `(L ⊔ U) ⊓ P`, and that image lies in the finite image of `C`. -/
+theorem finite_setOf_inf_le_le_subset {U : Submodule R M} (hU : IsOpen (U : Set M))
+    (P : Submodule R M) {C : Set M} (hC : IsCompact C) :
+    {L : Submodule R M | U ⊓ P ≤ L ∧ L ≤ P ∧ (L : Set M) ⊆ C}.Finite := by
+  have := Quotient.discreteTopology_of_isOpen U hU
+  have hfin : (U.mkQ '' C).Finite := (hC.image U.continuous_mkQ).finite_of_discrete
+  -- `L` is the preimage of its image, cut down to `P`, by the modular law.
+  have hrec {L : Submodule R M} (hUL : U ⊓ P ≤ L) (hLP : L ≤ P) :
+      (L.map U.mkQ).comap U.mkQ ⊓ P = L := by
+    rw [comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U hLP, sup_eq_left.2 hUL]
+  refine Set.Finite.of_injOn (f := fun L : Submodule R M ↦ ((L.map U.mkQ : Submodule R (M ⧸ U)) :
+    Set (M ⧸ U))) (fun L hL ↦ (map_coe U.mkQ L).trans_subset (Set.image_mono hL.2.2))
+    (fun L hL L' hL' h ↦ ?_) hfin.finite_subsets
+  rw [← hrec hL.1 hL.2.1, ← hrec hL'.1 hL'.2.1, SetLike.coe_injective h]
+
+end Submodule
 
 /-- The quotient of a second countable topological module by translations by a submodule is
 second countable. -/

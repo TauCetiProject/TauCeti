@@ -36,6 +36,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.count_finprod_asIdeal_pow`: an ideal defined as a finite product `∏ᵥ 𝔭ᵥ ^ e v` has
   multiplicity `e v` at `v`. Mathlib's `FractionalIdeal.count_finprod` is the fractional-ideal form
   with integer exponents.
+* `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
+  any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -47,6 +49,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `FractionalIdeal.mem_closure_unitOfPrime_of_count_eq_zero`: an invertible fractional ideal
   whose multiplicities vanish outside a set `T` of height one primes lies in the subgroup generated
   by the primes of `T`.
+* `FractionalIdeal.count_coeIdeal_eq_zero_iff`: the multiplicity of `v` in a nonzero integral
+  ideal vanishes exactly when `v` does not divide it.
 * `FractionalIdeal.count_div`: the multiplicity of `I / J` is the difference of the multiplicities
   of `I` and `J`, for nonzero `I` and `J`. Mathlib's `count` API has `count_mul`, `count_inv`,
   `count_pow` and `count_zpow` but no division form.
@@ -55,9 +59,15 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   `v` of the principal fractional ideal of `r : A` is `-WithZero.log (v.intValuation r)`.
 * `FractionalIdeal.count_spanSingleton_algebraMap_eq_zero_of_notMem`: an element of `A` outside a
   height one prime generates a principal fractional ideal of multiplicity zero at that prime.
-* `FractionalIdeal.count_toPrincipalIdeal_eq_neg_log_valuation`: the multiplicity at `v` of the
-  principal fractional ideal of `u : Kˣ` is `-WithZero.log (v.valuation K u)`. This links Mathlib's
-  `count` and the adic valuation.
+* `FractionalIdeal.count_toPrincipalIdeal_eq_neg_log_valuation` and
+  `FractionalIdeal.count_spanSingleton_eq_neg_log_valuation`: the multiplicity at `v` of the
+  principal fractional ideal of `u : Kˣ` (or `a : K`) is `-WithZero.log (v.valuation K ·)`. This
+  links Mathlib's `count` and the adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.hasFiniteMulSupport_zpow_neg_log_valuation`: a family of
+  powers indexed by the height-one primes with `-WithZero.log (v.valuation K a)` as exponents has
+  finite multiplicative support.
+* `FractionalIdeal.valuation_le_exp_neg_count_of_mem`: every element of a fractional ideal `I`
+  has valuation at most `exp (-count K v I)` at `v`.
 * `FractionalIdeal.valuation_le_one_of_mem_of_count_nonneg`: nonnegative multiplicity makes
   every element of a fractional ideal integral at that prime.
 
@@ -164,6 +174,22 @@ theorem count_finprod_asIdeal_pow {e : HeightOneSpectrum R → ℕ}
   simp_rw [FractionalIdeal.coeIdeal_pow, ← zpow_natCast]
   exact FractionalIdeal.count_finprod (FractionRing R) v _ hexp
 
+/-- **A nonzero ideal is the product of prime powers over the primes dividing it.** If `S` is the
+set of height-one primes dividing a nonzero ideal `I`, then `I = ∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` with every
+exponent nonzero. This is Mathlib's `Ideal.finprod_heightOneSpectrum_factorization` as a product
+over a prescribed `Finset` of primes. -/
+theorem exists_prod_asIdeal_pow_eq {I : Ideal R} (hI : I ≠ 0) {S : Finset (HeightOneSpectrum R)}
+    (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
+    ∃ e : HeightOneSpectrum R → ℕ, (∀ v ∈ S, e v ≠ 0) ∧ ∏ v ∈ S, v.asIdeal ^ e v = I := by
+  let e : HeightOneSpectrum R → ℕ := fun v ↦
+    (Associates.mk v.asIdeal).count (Associates.mk I).factors
+  have he (v : HeightOneSpectrum R) : e v ≠ 0 ↔ v ∈ S := by
+    rw [hS, Associates.count_ne_zero_iff_dvd hI v.irreducible]
+  refine ⟨e, fun v ↦ (he v).mpr, ?_⟩
+  rw [← finprod_eq_finsetProd_of_mulSupport_subset (fun v ↦ v.asIdeal ^ e v) fun v hv ↦
+    (he v).mp fun h ↦ hv (by simp [h])]
+  exact Ideal.finprod_heightOneSpectrum_factorization hI
+
 end Ideal
 
 namespace FractionalIdeal
@@ -224,6 +250,14 @@ lemma mem_closure_unitOfPrime_of_count_eq_zero {T : Set (HeightOneSpectrum R)}
   by_contra hvT
   exact hfin.mem_toFinset.mp hv (by simp only [h v hvT, zpow_zero])
 
+/-- The multiplicity of a prime `v` in a nonzero integral ideal `I` vanishes exactly when `v` does
+not divide `I`. -/
+theorem count_coeIdeal_eq_zero_iff {v : HeightOneSpectrum R} {I : Ideal R} (hI : I ≠ 0) :
+    count K v (I : FractionalIdeal R⁰ K) = 0 ↔ ¬v.asIdeal ∣ I := by
+  classical
+  rw [count_coeIdeal K v hI, Nat.cast_eq_zero, ← Associates.count_ne_zero_iff_dvd hI v.irreducible,
+    not_not]
+
 /-- **The multiplicity of a quotient of nonzero fractional ideals is the difference of the
 multiplicities.** Mathlib's `count` API has `count_mul`, `count_inv`, `count_pow` and `count_zpow`
 but no division form. -/
@@ -279,7 +313,7 @@ theorem count_toPrincipalIdeal_eq_neg_log_valuation (v : HeightOneSpectrum A) (u
     intro hn
     apply u.ne_zero
     rw [← hnd, hn, IsFractionRing.mk'_eq_div, map_zero, zero_div]
-  have hd : (d : A) ≠ 0 := nonZeroDivisors.ne_zero d.2
+  have hd : (d : A) ≠ 0 := nonZeroDivisors.ne_zero d.property
   have hval : v.valuation K (u : K) = v.intValuation n / v.intValuation (d : A) :=
     hnd ▸ v.valuation_of_mk'
   rw [hval, coe_toPrincipalIdeal, ← hnd, IsFractionRing.mk'_eq_div,
@@ -290,23 +324,57 @@ theorem count_toPrincipalIdeal_eq_neg_log_valuation (v : HeightOneSpectrum A) (u
     WithZero.log_div (v.intValuation_ne_zero n hn) (v.intValuation_ne_zero (d : A) hd)]
   ring
 
+/-- **The multiplicity of the principal fractional ideal generated by `a : K` is the sign-flipped
+logarithm of its valuation.** For `a = 0` both sides vanish. -/
+theorem count_spanSingleton_eq_neg_log_valuation (v : HeightOneSpectrum A) (a : K) :
+    count K v (spanSingleton A⁰ a) = -WithZero.log (v.valuation K a) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [count_zero]
+  · simpa [coe_toPrincipalIdeal] using
+      count_toPrincipalIdeal_eq_neg_log_valuation K v (Units.mk0 a ha)
+
 end PrincipalIdeal
+
+/-- **Every element of a fractional ideal `I` has valuation at most `exp (-count K v I)` at `v`.**
+For `I = 0` the only element is `0`. -/
+theorem valuation_le_exp_neg_count_of_mem {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (v : HeightOneSpectrum R) {I : FractionalIdeal R⁰ K} {x : K} (hx : x ∈ I) :
+    v.valuation K x ≤ WithZero.exp (-count K v I) := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hcount := count_mono K v (spanSingleton_ne_zero_iff.mpr hx0)
+    (spanSingleton_le_iff_mem.mpr hx)
+  rw [count_spanSingleton_eq_neg_log_valuation] at hcount
+  exact WithZero.le_exp_of_log_le (by lia)
 
 /-- Nonnegative multiplicity at a prime makes every element of a fractional ideal integral
 at that prime. -/
 theorem valuation_le_one_of_mem_of_count_nonneg {R K : Type*} [CommRing R]
     [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
     (I : FractionalIdeal R⁰ K) (v : HeightOneSpectrum R) (hI : 0 ≤ count K v I)
-    {x : K} (hx : x ∈ I) : v.valuation K x ≤ 1 := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp
-  have hcount := count_mono K v (spanSingleton_ne_zero_iff.mpr hx0)
-    (spanSingleton_le_iff_mem.mpr hx)
-  have hprincipal := count_toPrincipalIdeal_eq_neg_log_valuation K v (Units.mk0 x hx0)
-  rw [coe_toPrincipalIdeal, Units.val_mk0] at hprincipal
-  rw [hprincipal] at hcount
-  exact WithZero.le_exp_of_log_le (neg_nonneg.mp (hI.trans hcount))
+    {x : K} (hx : x ∈ I) : v.valuation K x ≤ 1 :=
+  (valuation_le_exp_neg_count_of_mem v hx).trans (WithZero.exp_le_one_iff.mpr (by lia))
 
 end FractionalIdeal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+open scoped nonZeroDivisors
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- **A prime-indexed family of powers with `-WithZero.log (v.valuation K a)` as exponents has
+finite multiplicative support.** For `a = 0` every exponent vanishes; for `a ≠ 0` the exponents are
+the multiplicities of the principal fractional ideal `(a)`. -/
+theorem hasFiniteMulSupport_zpow_neg_log_valuation {G : Type*} [DivInvMonoid G] (a : K)
+    (f : HeightOneSpectrum R → G) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum R ↦
+      f v ^ (-WithZero.log (v.valuation K a)) := by
+  simp_rw [← FractionalIdeal.count_spanSingleton_eq_neg_log_valuation K _ a]
+  exact FractionalIdeal.hasFiniteMulSupport_zpow_count (FractionalIdeal.spanSingleton R⁰ a) f
+
+end IsDedekindDomain.HeightOneSpectrum
 
 end

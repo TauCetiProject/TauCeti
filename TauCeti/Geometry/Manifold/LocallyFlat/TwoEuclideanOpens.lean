@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Geometry.Manifold.LocallyFlat.Separation
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # A coordinate sphere in a compact space covered by two Euclidean open sets
@@ -139,8 +140,8 @@ private theorem coordinateSphereBicollar_mem_image_iff (s : Set E) (p : sphere (
 
 /-- For `R ≥ 0` the radial coordinate vector `(R + exp t) • x` has norm `R + exp t`. -/
 private theorem norm_add_exp_smul (hR0 : 0 ≤ R) (p : sphere (0 : E) 1 × ℝ) :
-    ‖(R + Real.exp p.2) • (p.1 : E)‖ = R + Real.exp p.2 := by
-  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg (by positivity)]
+    ‖(R + Real.exp p.2) • (p.1 : E)‖ = R + Real.exp p.2 :=
+  norm_smul_of_mem_sphere (by positivity) p.1
 
 /-- The radial bicollar of a coordinate sphere is an open embedding into `V`. -/
 theorem isOpenEmbedding_coordinateSphereBicollar (hU : IsOpen U) (hV : IsOpen V) (hR0 : 0 ≤ R) :
@@ -226,8 +227,8 @@ variable [TopologicalSpace Y]
 private theorem isOpen_image_preimage_compl_closedBall [T2Space X] [FiniteDimensional ℝ E]
     (hj : IsOpenEmbedding j) :
     IsOpen (j '' (Subtype.val ⁻¹' ((Subtype.val ∘ eU.symm) '' closedBall (0 : E) (R + 1))ᶜ)) :=
-  hj.isOpenMap _ (((isCompact_closedBall _ _).image (continuous_subtype_val.comp
-    eU.symm.continuous)).isClosed.isOpen_compl.preimage continuous_subtype_val)
+  hj.isOpenMap _ (((isCompact_closedBall _ _).image (continuous_subtypeVal.comp
+    eU.symm.continuous)).isClosed.isOpen_compl.preimage continuous_subtypeVal)
 
 end
 

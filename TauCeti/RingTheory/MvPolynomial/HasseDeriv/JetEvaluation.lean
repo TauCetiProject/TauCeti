@@ -25,6 +25,8 @@ interpolation matrix whose minors the arithmetic determinant method estimates.
 
 * `MvPolynomial.jetEval s a d`: the jet evaluation map `restrictSupport R s →ₗ[R] ι → R`.
 * `MvPolynomial.jetMatrix s a d`: its matrix in the monomial basis, rows `ι`, columns `s`.
+* `MvPolynomial.ordinaryJetAeval a v k`: the unrestricted ordinary jet map into an evaluation
+  algebra, built using Mathlib's `MvPolynomial.aeval` and iterated `MvPolynomial.pderiv`.
 * `MvPolynomial.ordinaryJetEval s a v k`: the jet map of the ordinary derivatives
   `∂ᵥ₍ᵢ₎^(k i)`.
 
@@ -125,7 +127,7 @@ theorem mem_ker_jetEval {f : restrictSupport R s} :
 theorem jetEval_empty : jetEval (∅ : Set (σ →₀ ℕ)) a d = 0 := by
   ext f i
   have hf : (f : MvPolynomial σ R) = 0 := by
-    simpa [Set.subset_empty_iff] using (mem_restrictSupport_iff R).1 f.2
+    simpa [Set.subset_empty_iff] using (mem_restrictSupport_iff R).1 f.property
   simp [hf]
 
 /-- Naturality of the jet evaluation map: changing coefficients along `f : R →+* S` before or
@@ -147,18 +149,33 @@ end Hasse
 
 section Ordinary
 
+/-- The `R`-linear map sending a polynomial to its ordinary jets in an `R`-algebra `S`.
+The `i`th jet differentiates `k i` times in variable `v i` and evaluates at `a i`. -/
+noncomputable def ordinaryJetAeval [Algebra R S] (a : ι → σ → S) (v : ι → σ) (k : ι → ℕ) :
+    MvPolynomial σ R →ₗ[R] ι → S :=
+  LinearMap.pi fun i ↦ (aeval (a i)).toLinearMap ∘ₗ ((pderiv (v i)).toLinearMap ^ k i)
+
+/-- The `i`th coordinate of `ordinaryJetAeval` is the iterated partial derivative evaluated
+at `a i`. -/
+@[simp]
+theorem ordinaryJetAeval_apply [Algebra R S] (a : ι → σ → S) (v : ι → σ) (k : ι → ℕ)
+    (f : MvPolynomial σ R) (i : ι) :
+    ordinaryJetAeval a v k f i = aeval (a i) ((pderiv (v i))^[k i] f) := by
+  simp only [ordinaryJetAeval, LinearMap.pi_apply, LinearMap.comp_apply,
+    AlgHom.toLinearMap_apply, pow_apply_eq_iterate, Derivation.coeFn_coe]
+
 variable (s : Set (σ →₀ ℕ)) (a : ι → σ → R) (v : ι → σ) (k : ι → ℕ)
 
 /-- The jet map of ordinary derivatives: a polynomial `f` supported on `s` goes to the vector of
 its ordinary jets `(∂ᵥ₍ᵢ₎^(k i) f)(a i)`, `i : ι`. -/
 noncomputable def ordinaryJetEval : restrictSupport R s →ₗ[R] ι → R :=
-  LinearMap.pi fun i ↦
-    (aeval (a i)).toLinearMap ∘ₗ ((pderiv (v i)).toLinearMap ^ k i) ∘ₗ (restrictSupport R s).subtype
+  ordinaryJetAeval a v k ∘ₗ (restrictSupport R s).subtype
 
 @[simp]
 theorem ordinaryJetEval_apply (f : restrictSupport R s) (i : ι) :
     ordinaryJetEval s a v k f i = eval (a i) ((pderiv (v i))^[k i] (f : MvPolynomial σ R)) := by
-  simp [ordinaryJetEval, pow_apply_eq_iterate]
+  simp only [ordinaryJetEval, LinearMap.comp_apply, Submodule.subtype_apply,
+    ordinaryJetAeval_apply, aeval_eq_eval]
 
 /-- The ordinary jets along the multi-indices `k i • eᵥ₍ᵢ₎` are the Hasse jets times `(k i)!`. -/
 theorem ordinaryJetEval_apply_eq_factorial_mul (f : restrictSupport R s) (i : ι) :

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.NotSimplyConnected
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Deck
+public import TauCeti.Topology.Homotopy.Monodromy.SignCharacter
 
 /-!
 # The fundamental group of real projective space
@@ -39,6 +40,8 @@ homeomorphic) to `ℝ`.
   monodromy.
 * `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquiv_eq_one_iff`: loop class maps to `1`
   iff monodromy fixes lift.
+* `TauCeti.RealProjectiveSpace.signCharacter_coverHom_eq_neg_one_iff`: the sign character of the
+  antipodal cover is `-1` exactly on the nontrivial loop class.
 * `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquivAt`: basepoint-unconscious version
   for any `x`.
 * `TauCeti.RealProjectiveSpace.card_fundamentalGroup_of_two_le`:
@@ -132,6 +135,26 @@ lemma fundamentalGroupMulEquiv_eq_one_iff (hn : 2 ≤ n)
         (e : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) ↔
       (isCoveringMap_mk n).monodromy γ.toPath e = e))
 
+/-- **The sign character of the antipodal cover.** For `2 ≤ n`, a loop class of `RPⁿ` has sign
+character `-1`, that is, its lifts exchange the two antipodal points over the basepoint, exactly
+when it is nontrivial. -/
+theorem signCharacter_coverHom_eq_neg_one_iff (hn : 2 ≤ n) {x : RealProjectiveSpace n}
+    (γ : FundamentalGroup (RealProjectiveSpace n) x) :
+    (isCoveringMap_coverHom n).signCharacter (Set.finite_coe_iff.1 (finite_preimage_coverHom n x))
+        γ = -1 ↔ γ ≠ 1 := by
+  -- `coverHom n` is `mk n` only propositionally, so argue for any covering map equal to `mk n`.
+  suffices h : ∀ (p : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 → RealProjectiveSpace n)
+      (hp : IsCoveringMap p) (hx : (p ⁻¹' {x}).Finite), p = mk n →
+        (hp.signCharacter hx γ = -1 ↔ γ ≠ 1) from
+    h _ _ _ (funext (coverHom_apply n))
+  rintro p hp hx rfl
+  obtain ⟨e, he⟩ := mk_surjective n x
+  refine (hp.signCharacter_eq_neg_one_iff (antipode_apply_ne n) (eq_or_eq_antipode_of_mk_eq n) _ γ
+    ⟨e, he⟩).trans ?_
+  rw [antipode_apply, ← Sphere.neg_one_smul]
+  refine (fundamentalGroupMulEquiv_apply_eq_iff n hn ⟨e, he⟩ γ (-1)).symm.trans ?_
+  rw [← Int.units_ne_iff_eq_neg, Ne, MulEquiv.map_eq_one_iff]
+
 /-- **The fundamental group of real projective space `RPⁿ` (for `2 ≤ n`) is isomorphic to `ℤˣ`
 for any basepoint `x`**: `FundamentalGroup (RealProjectiveSpace n) x ≃* ℤˣ`. -/
 def fundamentalGroupMulEquivAt (hn : 2 ≤ n)
@@ -160,7 +183,7 @@ theorem nontrivial_fundamentalGroup (hn : 2 ≤ n)
 theorem not_simplyConnectedSpace (hn : 2 ≤ n)
  :
     ¬ SimplyConnectedSpace (RealProjectiveSpace n) := by
-  let x : RealProjectiveSpace n := mk n (instNonemptySphere n).some
+  let x : RealProjectiveSpace n := Nonempty.some inferInstance
   have := nontrivial_fundamentalGroup n hn x
   exact not_simplyConnectedSpace_of_nontrivial_fundamentalGroup x
 

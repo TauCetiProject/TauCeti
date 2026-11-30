@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -20,8 +21,11 @@ import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.Tensor
 import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Tactic.Algebraize
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Finite
 
@@ -40,6 +44,17 @@ over `R` as soon as `M ⧸ Iⁿ M` is flat over `R ⧸ Iⁿ` for every `n`
 (`Module.Flat.of_forall_flat_quotient_pow`), and conversely these quotients are flat when `M` is
 (`Module.Flat.quotient_smul_top`). This form applies when `M` is only known modulo powers of `I`,
 as for the completion of a ring that is flat over `R` but not yet known to be Noetherian.
+
+The infinitesimal form holds without any Noetherian or finiteness hypothesis, provided that for
+every finitely generated ideal `J` of `R` the `I`-adic topology of `R` induces the `I`-adic
+topology of `J` (for every `n` there is `m` with `J ⊓ I ^ m ≤ I ^ n J`) and `J ⊗[R] M` is
+`I`-adically separated (`Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`). Over Noetherian
+rings these are the Artin–Rees lemma and Krull's intersection theorem. Bosch and Lütkebohmert
+reduce their flatness criterion for algebras topologically of finite presentation over a complete
+valuation ring of rank one, which need not be Noetherian, to this form. Faithful flatness then
+follows from faithful flatness of `M ⧸ I M` over `R ⧸ I` when `I` lies in the Jacobson radical
+(`Module.FaithfullyFlat.of_faithfullyFlat_quotient_smul_top`, in
+`TauCeti.RingTheory.Flat.Jacobson`).
 
 Two special cases are derived.
 
@@ -96,18 +111,27 @@ Steps 1–3 hold without Noetherian hypotheses and live in `TauCeti.RingTheory.F
    (`Ideal.subtype_rTensor_injective_of_pow_smul_top_le`). Applied to `J ⧸ (J ⊓ Iⁿ)` inside
    `R ⧸ Iⁿ`, it shows that the kernel of `J ⊗[R] M → M` comes from `(J ⊓ Iⁿ) ⊗[R] M`
    (`Ideal.mem_range_rTensor_inclusion_inf_pow`).
-4. By the Artin–Rees lemma `J ⊓ Iⁿ ⊆ I^(n - c) J`, so an element `t` of the kernel lies in
-   `I^(n - c) (J ⊗[R] M)` for all `n`. Its image in `M ⊗[R] J`, a finite `S`-module
-   (`Module.Finite.tensor`), therefore vanishes by Krull's intersection theorem over `S`.
+4. If `J ⊓ I ^ m ⊆ I ^ n J`, an element `t` of the kernel coming from `(J ⊓ I ^ m) ⊗[R] M` lies
+   in `I ^ n (J ⊗[R] M)`. When this holds for every `n` and `J ⊗[R] M` is `I`-adically separated,
+   `t = 0`. In the Noetherian case the inclusion is the Artin–Rees lemma
+   `J ⊓ I ^ (n + c) ⊆ I ^ n J`, and separatedness holds because the image of `J ⊗[R] M` in
+   `M ⊗[R] J`, a finite `S`-module (`Module.Finite.tensor`), satisfies Krull's intersection
+   theorem over `S`.
 
 For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` over `R ⧸ Iⁿ`
 (`Ideal.mem_range_rTensor_inclusion_inf_of_flat`), and step 4 is unchanged.
 
 ## Main results
 
+* `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
+  ideal.
+* `Module.Flat.of_lTensor_injective`: the local criterion with a tensor test for quotient flatness.
 * `Module.Flat.of_subtype_rTensor_injective`: the local criterion for flatness.
-* `Module.Flat.of_forall_flat_quotient_pow`: the infinitesimal form of the local criterion;
-  `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
+* `Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`: the infinitesimal form of the local
+  criterion without Noetherian hypotheses;
+  `Module.flat_iff_forall_flat_quotient_pow_of_isHausdorff` is the equivalence.
+* `Module.Flat.of_forall_flat_quotient_pow`: the infinitesimal form of the local criterion over
+  Noetherian rings; `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
 * `Module.Flat.quotient_smul_top`: `M ⧸ I M` is flat over `R ⧸ I` when `M` is flat over `R`.
 * `Module.Flat.of_flat_quotient_map`: the criterion for flatness over the fibres.
 * `RingHom.Flat.of_comp_of_map_maximalIdeal_eq`: `f` is flat if `f ∘ g` is flat and `g` maps the
@@ -131,15 +155,21 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 * [The Stacks Project, Tag 00R4](https://stacks.math.columbia.edu/tag/00R4), miracle flatness,
   whose proof uses the criterion along a regular element.
 * H. Matsumura, *Commutative Ring Theory*, Theorems 22.3 and 22.5.
+* N. Bourbaki, *Commutative Algebra*, Chapter III, §5, no. 2, Theorem 1, the infinitesimal
+  criterion without Noetherian hypotheses.
+* S. Bosch, W. Lütkebohmert, *Formal and rigid geometry I. Rigid spaces*, Math. Ann. 295 (1993),
+  §1, Lemma 1.6, which reduces its flatness criterion to Bourbaki's under the two conditions above.
 -/
 
 public section
 
 open TensorProduct LinearMap
 
+universe uTensorCriterion
+
 namespace Module
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R : Type uTensorCriterion} {M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- If `M` is flat over `R`, then `M ⧸ x M` is flat over `R ⧸ (x)`. -/
 instance Flat.quotSMulTop [Flat R M] (x : R) : Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M) :=
@@ -154,6 +184,27 @@ instance Flat.quotient_smul_top [Flat R M] (I : Ideal R) :
 
 /-! ### The local criterion -/
 
+/-- Let `I` be an ideal of `R` such that, for every finitely generated ideal `J`, the `I`-adic
+topology of `R` induces the `I`-adic topology of `J` and `J ⊗[R] M` is `I`-adically separated. If
+for every `n` the kernel of `J ⊗[R] M → M` comes from `(J ⊓ I ^ n) ⊗[R] M`, then `M` is flat over
+`R`. -/
+private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorff {I : Ideal R}
+    (hinf : ∀ J : Ideal R, J.FG → ∀ n, ∃ m, J ⊓ I ^ m ≤ I ^ n • J)
+    (hsep : ∀ J : Ideal R, J.FG → IsHausdorff I (J ⊗[R] M))
+    (hker : ∀ (n : ℕ) (J : Ideal R) (t : J ⊗[R] M), J.subtype.rTensor M t = 0 →
+      t ∈ range ((Submodule.inclusion (inf_le_left : J ⊓ I ^ n ≤ J)).rTensor M)) :
+    Flat R M := by
+  refine Flat.iff_rTensor_injective.mpr fun J hJ ↦ (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
+  -- `t` is divisible by every power of `I` in `J ⊗[R] M`, which is `I`-adically separated.
+  refine (hsep J hJ).haus t fun n ↦ SModEq.zero.mpr ?_
+  obtain ⟨m, hm⟩ := hinf J hJ n
+  obtain ⟨u, rfl⟩ := hker m J t ht
+  have hcomp : Submodule.inclusion Submodule.smul_le_right ∘ₗ Submodule.inclusion hm =
+      Submodule.inclusion (inf_le_left : J ⊓ I ^ m ≤ J) := by
+    ext; simp
+  refine range_rTensor_inclusion_smul_le (I ^ n) J ⟨(Submodule.inclusion hm).rTensor M u, ?_⟩
+  rw [← rTensor_comp_apply, hcomp]
+
 /-- Let `R` and `S` be Noetherian, `M` a finite `S`-module and `I` an ideal of `R` with `I S` in the
 Jacobson radical of `S`. If for every `n` the kernel of `J ⊗[R] M → M` comes from
 `(J ⊓ I ^ n) ⊗[R] M`, then `M` is flat over `R`: by Artin–Rees and Krull's intersection theorem. -/
@@ -163,36 +214,51 @@ private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow [IsNoetherian
     (hker : ∀ (n : ℕ) (J : Ideal R) (t : J ⊗[R] M), J.subtype.rTensor M t = 0 →
       t ∈ range ((Submodule.inclusion (inf_le_left : J ⊓ I ^ n ≤ J)).rTensor M)) :
     Flat R M := by
-  refine Flat.iff_rTensor_injective'.mpr fun J ↦ (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
-  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (M := R) J
-  -- By Artin–Rees, `t` is divisible by every power of `I` in `J ⊗[R] M`.
-  have hmem (n : ℕ) : t ∈ (I ^ n • ⊤ : Submodule R (J ⊗[R] M)) := by
-    obtain ⟨u, rfl⟩ := hker (n + k) J t ht
-    have hle : J ⊓ I ^ (n + k) ≤ I ^ n • J := fun c hc ↦ by
-      have := hk (n + k) (Nat.le_add_left k n)
-      rw [Nat.add_sub_cancel] at this
-      have hc' : c ∈ I ^ (n + k) • (⊤ : Submodule R R) ⊓ J :=
-        ⟨by simpa [smul_eq_mul, Ideal.mul_top] using hc.2, hc.1⟩
-      rw [this] at hc'
-      exact Submodule.smul_mono le_rfl inf_le_right hc'
-    have hcomp : Submodule.inclusion Submodule.smul_le_right ∘ₗ Submodule.inclusion hle =
-        Submodule.inclusion (inf_le_left : J ⊓ I ^ (n + k) ≤ J) := by
-      ext; simp
-    refine range_rTensor_inclusion_smul_le (I ^ n) J ⟨(Submodule.inclusion hle).rTensor M u, ?_⟩
-    rw [← rTensor_comp_apply, hcomp]
-  -- Krull's intersection theorem for the finite `S`-module `M ⊗[R] J`, which `S` acts on through
-  -- the left factor; it receives `t` through the symmetry of the tensor product.
-  have hcomm (n : ℕ) : TensorProduct.comm R J M t ∈ (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) :=
-    Submodule.smul_top_le_comap_smul_top _ (TensorProduct.comm R J M).toLinearMap (hmem n)
-  set IS := I.map (algebraMap R S)
-  have hle (n : ℕ) : (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) ≤
-      (IS ^ n • (⊤ : Submodule S (M ⊗[R] J))).restrictScalars R := by
-    rw [← Ideal.map_pow, Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
-  have hbot := Ideal.iInf_pow_smul_eq_bot_of_le_jacobson IS
-    (by simpa only [Ideal.jacobson_bot] using hIS) (M := M ⊗[R] J)
-  have : TensorProduct.comm R J M t ∈ ⨅ n : ℕ, IS ^ n • (⊤ : Submodule S (M ⊗[R] J)) :=
-    Submodule.mem_iInf _ |>.mpr fun n ↦ hle n (hcomm n)
-  simpa [hbot] using this
+  refine of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorff (I := I)
+    (fun J _ n ↦ ?_) (fun J _ ↦ ⟨fun t ht ↦ ?_⟩) hker
+  · -- Artin–Rees: `J ⊓ I ^ (n + k) ≤ I ^ n J`.
+    obtain ⟨k, hk⟩ := I.exists_inf_pow_add_le_pow_smul J
+    exact ⟨n + k, hk n⟩
+  · -- Krull's intersection theorem for the finite `S`-module `M ⊗[R] J`, which `S` acts on through
+    -- the left factor; it receives `t` through the symmetry of the tensor product.
+    have hcomm (n : ℕ) : TensorProduct.comm R J M t ∈ (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) :=
+      Submodule.smul_top_le_comap_smul_top _ (TensorProduct.comm R J M).toLinearMap
+        (SModEq.zero.mp (ht n))
+    set IS := I.map (algebraMap R S)
+    have hle (n : ℕ) : (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) ≤
+        (IS ^ n • (⊤ : Submodule S (M ⊗[R] J))).restrictScalars R := by
+      rw [← Ideal.map_pow, Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
+    have hbot := Ideal.iInf_pow_smul_eq_bot_of_le_jacobson IS
+      (by simpa only [Ideal.jacobson_bot] using hIS) (M := M ⊗[R] J)
+    have : TensorProduct.comm R J M t ∈ ⨅ n : ℕ, IS ^ n • (⊤ : Submodule S (M ⊗[R] J)) :=
+      Submodule.mem_iInf _ |>.mpr fun n ↦ hle n (hcomm n)
+    simpa [hbot] using this
+
+/-- **Local criterion for flatness**, infinitesimal form without Noetherian hypotheses
+(Bourbaki, *Commutative Algebra*, III §5.2, Theorem 1, (iii) ⇒ (i)). Let `I` be an ideal of `R`
+such that, for every finitely generated ideal `J` of `R`,
+1. the `I`-adic topology of `R` induces the `I`-adic topology of `J`: for every `n` there is `m`
+   with `J ⊓ I ^ m ≤ I ^ n J`, and
+2. `J ⊗[R] M` is `I`-adically separated.
+
+If `M ⧸ I ^ n M` is flat over `R ⧸ I ^ n` for every `n`, then `M` is flat over `R`. Over a
+Noetherian ring the two conditions are the Artin–Rees lemma and Krull's intersection theorem
+(`Module.Flat.of_forall_flat_quotient_pow`). -/
+theorem Flat.of_forall_flat_quotient_pow_of_isHausdorff {I : Ideal R}
+    (hinf : ∀ J : Ideal R, J.FG → ∀ n, ∃ m, J ⊓ I ^ m ≤ I ^ n • J)
+    (hsep : ∀ J : Ideal R, J.FG → IsHausdorff I (J ⊗[R] M))
+    (hflat : ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M))) : Flat R M :=
+  of_forall_mem_range_rTensor_inclusion_inf_pow_of_isHausdorff hinf hsep fun n _ _ ht ↦
+    have := hflat n
+    (I ^ n).mem_range_rTensor_inclusion_inf_of_flat ht
+
+/-- Under the hypotheses of `Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`, `M` is flat
+over `R` if and only if `M ⧸ I ^ n M` is flat over `R ⧸ I ^ n` for every `n`. -/
+theorem flat_iff_forall_flat_quotient_pow_of_isHausdorff {I : Ideal R}
+    (hinf : ∀ J : Ideal R, J.FG → ∀ n, ∃ m, J ⊓ I ^ m ≤ I ^ n • J)
+    (hsep : ∀ J : Ideal R, J.FG → IsHausdorff I (J ⊗[R] M)) :
+    Flat R M ↔ ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M)) :=
+  ⟨fun _ _ ↦ inferInstance, Flat.of_forall_flat_quotient_pow_of_isHausdorff hinf hsep⟩
 
 /-- **Local criterion for flatness**, infinitesimal form (Matsumura, Theorem 22.3, (4) ⇒ (1)). Let
 `R` and `S` be Noetherian, `M` a finite `S`-module and `I` an ideal of `R` with `I S` in the
@@ -231,6 +297,55 @@ theorem Flat.of_subtype_rTensor_injective [IsNoetherianRing R] {S : Type*} [Comm
     I.mem_range_rTensor_inclusion_inf_pow hI n ht
 
 end
+
+/-- If tensoring with `M` preserves submodule inclusions of modules annihilated by `I`, then
+`M ⧸ I M` is flat over `R ⧸ I`. No finiteness or Noetherian hypothesis is required. -/
+theorem Flat.quotient_of_lTensor_injective (I : Ideal R)
+    (h : ∀ (N : Type uTensorCriterion) [AddCommGroup N] [Module R N],
+      (∀ r ∈ I, ∀ n : N, r • n = 0) →
+        ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M)) :
+    Module.Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) := by
+  let Q := M ⧸ I • (⊤ : Submodule R M)
+  rw [Module.Flat.iff_lTensor_injective']
+  intro J
+  have hN (r : R) (hr : r ∈ I) (n : R ⧸ I) : r • n = 0 := by
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr hr,
+      zero_mul]
+  have hJ (r : R) (hr : r ∈ I) (n : J) : r • n = 0 := Subtype.ext (hN r hr n)
+  have hM := h (R ⧸ I) hN (J.restrictScalars R)
+  let π := (I • (⊤ : Submodule R M)).mkQ
+  have hπ := quotient_tensor_bijective (M := M) I hJ
+  have hπ' := quotient_tensor_bijective (M := M) I hN
+  have hQ : Function.Injective ((J.subtype.restrictScalars R).lTensor Q) := by
+    intro x y hxy
+    obtain ⟨x, rfl⟩ := hπ.2 x
+    obtain ⟨y, rfl⟩ := hπ.2 y
+    apply congrArg (π.rTensor J)
+    apply hM
+    apply hπ'.1
+    exact ((LinearMap.lTensor_rTensor_comm π (J.subtype.restrictScalars R) x).symm.trans
+      hxy).trans (LinearMap.lTensor_rTensor_comm π (J.subtype.restrictScalars R) y)
+  let e := quotientScalarEquiv I Q J
+  intro x y hxy
+  apply e.injective
+  apply hQ
+  rw [← quotientScalarEquiv_lTensor, ← quotientScalarEquiv_lTensor, hxy]
+
+/-- A finite module over a Noetherian algebra is flat if tensoring preserves inclusions of
+modules annihilated by `I` and the inclusion of `I`, provided `I S` lies in the Jacobson radical.
+This is the local flatness criterion with quotient flatness expressed as a tensor test. -/
+theorem Flat.of_lTensor_injective [IsNoetherianRing R]
+    {S : Type*} [CommRing S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [IsNoetherianRing S] [Module.Finite S M] (I : Ideal R)
+    (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson)
+    (h : ∀ (N : Type uTensorCriterion) [AddCommGroup N] [Module R N],
+      (∀ r ∈ I, ∀ n : N, r • n = 0) →
+        ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M))
+    (hI : Function.Injective (I.subtype.lTensor M)) : Module.Flat R M := by
+  have : Module.Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) :=
+    Flat.quotient_of_lTensor_injective I h
+  exact Module.Flat.of_subtype_rTensor_injective hIS
+    ((LinearMap.lTensor_inj_iff_rTensor_inj M I.subtype).mp hI)
 
 /-- **Flatness over the fibres** (Stacks, Tag 00MP). Let `R → S → T` be ring maps with `S` and `T`
 Noetherian, let `M` be a finite `T`-module which is flat over `R`, and let `J` be an ideal of `R`

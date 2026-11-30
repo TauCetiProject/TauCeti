@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Probability.McDiarmid.Basic
 
 /-!
@@ -35,6 +36,10 @@ sets in which every color has nearly the same density on every large rectangle.
   points of a test set with a given color, under the product of a `PMF`.
 * `TauCeti.exists_forall_abs_card_filter_sub_mul_card_lt`: a coloring of `ι` whose color counts
   on every test set are within `a` of their means.
+* `TauCeti.two_mul_two_pow_mul_two_pow_add_mul_exp_lt` and
+  `TauCeti.two_mul_two_pow_mul_two_pow_mul_exp_lt`: numerical exponential bounds used for union
+  bounds over families of subrectangles of `s ×ˢ t` (with `r` optional auxiliary test sets) at
+  deviation threshold `|η| * (#s * #t)`.
 
 ## Implementation notes
 
@@ -207,12 +212,71 @@ theorem exists_forall_abs_card_filter_sub_mul_card_lt [Fintype κ] {p : κ → �
     rw [card_subtype, filter_true_of_mem fun e he ↦ hU he]
   have hcount : #{e ∈ T i | (if he : e ∈ U then y ⟨e, he⟩ else Classical.arbitrary κ) = c} =
       #{e ∈ (T i).subtype (· ∈ U) | y e = c} := by
-    refine (card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ ↦ Subtype.ext)
+    refine (card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ ↦ Subtype.ext)
       fun e he ↦ ?_).symm
     · obtain ⟨he, hc⟩ := mem_filter.1 he
-      exact mem_filter.2 ⟨mem_subtype.1 he, by simpa [e.2] using hc⟩
+      exact mem_filter.2 ⟨mem_subtype.1 he, by simpa [e.property] using hc⟩
     · obtain ⟨he, hc⟩ := mem_filter.1 he
       exact ⟨⟨e, hU he⟩, mem_filter.2 ⟨mem_subtype.2 he, by simpa [hU he] using hc⟩, rfl⟩
   simpa [hcount, hcard] using hy i c
+
+omit [DecidableEq κ] in
+/-- **Exponential union bound for rectangle tests.** If `card κ + r + 1 ≤ η ^ 2 * #s` and
+`card κ + r + 1 ≤ η ^ 2 * #t`, then twice `2 ^ #s * 2 ^ #t + r` times `card κ` times
+`exp (-2 (η (#s #t))² / (#s #t))` is strictly less than `1`. In probabilistic applications, this
+gives a union bound at deviation threshold `|η| * (#s * #t)`. -/
+theorem two_mul_two_pow_mul_two_pow_add_mul_exp_lt {α β : Type*} [Fintype κ]
+    {η : ℝ} {r : ℕ} {s : Finset α} {t : Finset β}
+    (hs : (Fintype.card κ + r + 1 : ℝ) ≤ η ^ 2 * #s)
+    (ht : (Fintype.card κ + r + 1 : ℝ) ≤ η ^ 2 * #t) :
+    2 * (2 ^ #s * 2 ^ #t + r : ℕ) * Fintype.card κ *
+      exp (-2 * (η * (#s * #t : ℕ)) ^ 2 / (#s * #t : ℕ)) < 1 := by
+  rcases Nat.eq_zero_or_pos (Fintype.card κ) with hκ0 | hκ_pos
+  · simp [hκ0]
+  have hs_pos : (0 : ℝ) < #s := by
+    by_contra! h
+    linarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg η) h,
+      Nat.cast_nonneg (α := ℝ) (Fintype.card κ), Nat.cast_nonneg (α := ℝ) r]
+  have ht_pos : (0 : ℝ) < #t := by
+    by_contra! h
+    linarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg η) h,
+      Nat.cast_nonneg (α := ℝ) (Fintype.card κ), Nat.cast_nonneg (α := ℝ) r]
+  have hs1 : (1 : ℝ) ≤ #s := Nat.one_le_cast.2 (Nat.cast_pos.1 hs_pos)
+  have ht1 : (1 : ℝ) ≤ #t := Nat.one_le_cast.2 (Nat.cast_pos.1 ht_pos)
+  have hK1 : (1 : ℝ) ≤ Fintype.card κ := Nat.one_le_cast.2 hκ_pos
+  have hI : 2 ^ #s * 2 ^ #t + r ≤ 2 ^ (#s + #t + r) := by
+    calc 2 ^ #s * 2 ^ #t + r = 2 ^ (#s + #t) + r := by rw [pow_add]
+      _ ≤ 2 ^ (#s + #t) + 2 ^ (#s + #t) * r :=
+          Nat.add_le_add_left (Nat.le_mul_of_pos_left r (Nat.two_pow_pos _)) _
+      _ = 2 ^ (#s + #t) * (r + 1) := by rw [Nat.mul_add_one, Nat.add_comm]
+      _ ≤ 2 ^ (#s + #t) * 2 ^ r := Nat.mul_le_mul_left _ Nat.lt_two_pow_self
+      _ = 2 ^ (#s + #t + r) := by rw [← pow_add]
+  have hN : ((#s + #t + r : ℕ) : ℝ) + Fintype.card κ + 1 ≤
+      2 * η ^ 2 * ((#s * #t : ℕ) : ℝ) := by
+    have hmul :
+        (Fintype.card κ + r + 1 : ℝ) * #t + (Fintype.card κ + r + 1 : ℝ) * #s ≤
+          (η ^ 2 * #s) * #t + (η ^ 2 * #t) * #s :=
+      add_le_add (mul_le_mul_of_nonneg_right hs ht_pos.le)
+        (mul_le_mul_of_nonneg_right ht hs_pos.le)
+    have hgap : (1 : ℝ) ≤ (Fintype.card κ + r : ℝ) * (#s + #t - 1) := by
+      simpa using mul_le_mul (by linarith : (1 : ℝ) ≤ Fintype.card κ + r)
+        (by linarith : (1 : ℝ) ≤ #s + #t - 1) zero_le_one (by linarith)
+    push_cast
+    linarith
+  simpa only [Nat.cast_mul] using
+    two_mul_mul_exp_lt_of_le_two_pow hI hN
+
+omit [DecidableEq κ] in
+/-- Specialization of `TauCeti.two_mul_two_pow_mul_two_pow_add_mul_exp_lt` to `r = 0`: when
+`card κ + 1 ≤ η ^ 2 * #s` and `card κ + 1 ≤ η ^ 2 * #t`, the union bound over all `2 ^ (#s + #t)`
+subrectangles of `s ×ˢ t` succeeds at deviation threshold `|η| * (#s * #t)`. -/
+theorem two_mul_two_pow_mul_two_pow_mul_exp_lt {α β : Type*} [Fintype κ]
+    {η : ℝ} {s : Finset α} {t : Finset β}
+    (hs : (Fintype.card κ + 1 : ℝ) ≤ η ^ 2 * #s)
+    (ht : (Fintype.card κ + 1 : ℝ) ≤ η ^ 2 * #t) :
+    2 * (2 ^ #s * 2 ^ #t : ℕ) * Fintype.card κ *
+      exp (-2 * (η * (#s * #t : ℕ)) ^ 2 / (#s * #t : ℕ)) < 1 := by
+  simpa using two_mul_two_pow_mul_two_pow_add_mul_exp_lt (r := 0) (by simpa using hs)
+    (by simpa using ht)
 
 end TauCeti

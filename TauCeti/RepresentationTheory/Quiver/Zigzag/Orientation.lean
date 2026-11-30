@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.Quiver.Reorient
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Symmetrify
@@ -30,11 +31,16 @@ one convenient witness that every graph admits an orientation.
 * `TauCeti.DoubledQuiver.Orientation`: a choice of one dart from each reversed pair.
 * `TauCeti.DoubledQuiver.Orientation.ofLinearOrder`: orient every edge from its smaller endpoint
   to its larger endpoint.
+* `TauCeti.DoubledQuiver.Orientation.comap`: pull an orientation back along a graph homomorphism.
+  It is functorial (`comap_id`, `comap_comp`).
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
+* `TauCeti.DoubledQuiver.OrientedQuiver.map`: a graph homomorphism that sends chosen darts to
+  chosen darts maps one oriented quiver to the other. It is functorial (`map_id`, `map_comp`) and
+  commutes with `forget` (`map_comp_forget`).
 * `TauCeti.DoubledQuiver.OrientedQuiver.card_hom_ofLinearOrder`,
   `TauCeti.DoubledQuiver.OrientedQuiver.lt_of_path_of_length_pos_ofLinearOrder`,
   `TauCeti.DoubledQuiver.OrientedQuiver.le_of_path_ofLinearOrder`, and
@@ -124,6 +130,37 @@ theorem mem_ofLinearOrder_iff [LinearOrder V] (d : G.Dart) :
     d ∈ ofLinearOrder G ↔ d.fst < d.snd :=
   Iff.rfl
 
+variable {G} {W : Type*} {H : SimpleGraph W}
+
+/-- The pullback of an orientation of `H` along a graph homomorphism `f : G →g H`: a dart of `G`
+is chosen exactly when its image under `f` is chosen. -/
+def comap (f : G →g H) (o : Orientation H) : Orientation G where
+  carrier := {d | f.mapDart d ∈ o}
+  symm_mem_iff_notMem d := by
+    simp only [Set.mem_ofPred_eq, f.mapDart_symm]
+    exact o.symm_mem_iff_notMem _
+
+/-- A dart belongs to the pulled-back orientation exactly when its image belongs to the
+orientation. -/
+@[simp]
+theorem mem_comap_iff (f : G →g H) (o : Orientation H) (d : G.Dart) :
+    d ∈ o.comap f ↔ f.mapDart d ∈ o :=
+  Iff.rfl
+
+/-- Pulling an orientation back along the identity homomorphism gives the same orientation. -/
+@[simp]
+theorem comap_id (o : Orientation G) : o.comap SimpleGraph.Hom.id = o := by
+  ext d
+  rw [mem_comap_iff, SimpleGraph.Hom.mapDart_id]
+
+/-- Pulling an orientation back along a composite homomorphism pulls it back along each factor in
+turn. -/
+@[simp]
+theorem comap_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) (f : G →g H)
+    (o : Orientation I) : o.comap (g.comp f) = (o.comap g).comap f := by
+  ext d
+  rw [mem_comap_iff, mem_comap_iff, mem_comap_iff, SimpleGraph.Hom.mapDart_comp]
+
 end Orientation
 
 /-- The quiver obtained by retaining only the darts selected by an orientation. -/
@@ -159,7 +196,7 @@ instance : _root_.Quiver (OrientedQuiver G o) where
     ⟨((vertexEquiv G o).symm i, (vertexEquiv G o).symm j), h⟩ ∈ o}
 
 instance : Quiver.IsThin (OrientedQuiver G o) := fun _ _ =>
-  ⟨fun e f => Subtype.ext (Subsingleton.elim e.1 f.1)⟩
+  ⟨fun e f => Subtype.ext (Subsingleton.elim e.val f.val)⟩
 
 instance [Finite V] : Finite (OrientedQuiver G o) :=
   Finite.of_equiv V (vertexEquiv G o)
@@ -186,8 +223,8 @@ whose dart is selected by the orientation. This is the characteristic descriptio
 structure, so consumers never need to unfold the `Quiver` instance. -/
 def homEquiv (i j : V) :
     (vertex G o i ⟶ vertex G o j) ≃ {h : G.Adj i j // (⟨(i, j), h⟩ : G.Dart) ∈ o} where
-  toFun e := ⟨e.1, e.2⟩
-  invFun p := arrow G o p.1 p.2
+  toFun e := ⟨e.val, e.property⟩
+  invFun p := arrow G o p.val p.property
   left_inv _ := Subsingleton.elim _ _
   right_inv _ := Subtype.ext rfl
 
@@ -208,7 +245,7 @@ theorem homEquiv_symm_apply {i j : V} (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G
 /-- Every arrow of the oriented quiver comes from a dart selected by the orientation. -/
 theorem exists_eq_arrow {i j : V} (e : vertex G o i ⟶ vertex G o j) :
     ∃ (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G.Dart) ∈ o), e = arrow G o h ho :=
-  ⟨(homEquiv G o i j e).1, (homEquiv G o i j e).2, Subsingleton.elim _ _⟩
+  ⟨(homEquiv G o i j e).val, (homEquiv G o i j e).property, Subsingleton.elim _ _⟩
 
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
 and the vertices are adjacent. -/
@@ -221,7 +258,7 @@ theorem card_hom_ofLinearOrder [LinearOrder V] (i j : V) [Decidable (i < j ∧ G
   simp only [Orientation.mem_ofLinearOrder_iff]
   split_ifs with h
   · exact Nat.card_eq_one_iff_unique.2 ⟨⟨fun _ _ ↦ Subtype.ext rfl⟩, ⟨⟨h.2, h.1⟩⟩⟩
-  · exact @Nat.card_of_isEmpty _ ⟨fun p ↦ h ⟨p.2, p.1⟩⟩
+  · exact @Nat.card_of_isEmpty _ ⟨fun p ↦ h ⟨p.property, p.val⟩⟩
 
 /-- Along any positive-length path in the linear-order orientation, the start vertex is strictly
 smaller than the end vertex. -/
@@ -238,7 +275,7 @@ theorem lt_of_path_of_length_pos_ofLinearOrder [LinearOrder V]
       have he' := (homEquiv G (Orientation.ofLinearOrder G)
         ((vertexEquiv G (Orientation.ofLinearOrder G)).symm b)
         ((vertexEquiv G (Orientation.ofLinearOrder G)).symm c)
-        (by simpa only [← vertexEquiv_apply, Equiv.apply_symm_apply] using e)).2
+        (by simpa only [← vertexEquiv_apply, Equiv.apply_symm_apply] using e)).property
       simpa only [Orientation.mem_ofLinearOrder_iff] using he'
     rcases Nat.eq_zero_or_pos p.length with h0 | hpos
     · rw [Path.eq_of_length_zero p h0]
@@ -277,18 +314,18 @@ theorem card_hom_add_card_hom [DecidableRel G.Adj] (i j : V) :
       have h1 : Nat.card {h' : G.Adj i j // (⟨(i, j), h'⟩ : G.Dart) ∈ o} = 1 :=
         Nat.card_eq_one_iff_unique.2 ⟨⟨fun _ _ => Subtype.ext rfl⟩, ⟨⟨h, ho⟩⟩⟩
       have h2 : Nat.card {h' : G.Adj j i // (⟨(j, i), h'⟩ : G.Dart) ∈ o} = 0 :=
-        @Nat.card_of_isEmpty _ ⟨fun p => ho' p.2⟩
+        @Nat.card_of_isEmpty _ ⟨fun p => ho' p.property⟩
       rw [h1, h2]
     · have ho' : (⟨(j, i), h.symm⟩ : G.Dart) ∈ o := (o.symm_mem_iff_notMem _).2 ho
       have h1 : Nat.card {h' : G.Adj i j // (⟨(i, j), h'⟩ : G.Dart) ∈ o} = 0 :=
-        @Nat.card_of_isEmpty _ ⟨fun p => ho p.2⟩
+        @Nat.card_of_isEmpty _ ⟨fun p => ho p.property⟩
       have h2 : Nat.card {h' : G.Adj j i // (⟨(j, i), h'⟩ : G.Dart) ∈ o} = 1 :=
         Nat.card_eq_one_iff_unique.2 ⟨⟨fun _ _ => Subtype.ext rfl⟩, ⟨⟨h.symm, ho'⟩⟩⟩
       rw [h1, h2]
   · have h1 : Nat.card {h' : G.Adj i j // (⟨(i, j), h'⟩ : G.Dart) ∈ o} = 0 :=
-      @Nat.card_of_isEmpty _ ⟨fun p => h p.1⟩
+      @Nat.card_of_isEmpty _ ⟨fun p => h p.val⟩
     have h2 : Nat.card {h' : G.Adj j i // (⟨(j, i), h'⟩ : G.Dart) ∈ o} = 0 :=
-      @Nat.card_of_isEmpty _ ⟨fun p => h p.1.symm⟩
+      @Nat.card_of_isEmpty _ ⟨fun p => h p.val.symm⟩
     rw [h1, h2]
 
 /-- The symmetrification of an oriented graph has one arrow between two vertices exactly when they
@@ -340,7 +377,7 @@ theorem exists_adj_of_pos_two_mul_le_sum [Finite V]
 /-- Forgetting the choice of orientation includes the oriented quiver into the doubled quiver. -/
 def forget : OrientedQuiver G o ⥤q DoubledQuiver G where
   obj i := DoubledQuiver.vertexEquiv G ((vertexEquiv G o).symm i)
-  map e := Quiver.homOfEq (DoubledQuiver.arrow G e.1)
+  map e := Quiver.homOfEq (DoubledQuiver.arrow G e.val)
     (DoubledQuiver.vertexEquiv_apply G _).symm
     (DoubledQuiver.vertexEquiv_apply G _).symm
 
@@ -359,6 +396,64 @@ theorem forget_arrow {i j : V} (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G.Dart) 
       Quiver.homOfEq (DoubledQuiver.arrow G h)
         (forget_obj G o i).symm (forget_obj G o j).symm := by
   apply Subsingleton.elim
+
+section map
+
+variable {G} {W : Type*} {H : SimpleGraph W} (f : G →g H) {o₁ : Orientation G}
+  {o₂ : Orientation H}
+
+/-- A graph homomorphism `f : G →g H` that sends each dart chosen by `o₁` to a dart chosen by
+`o₂` maps the oriented quiver of `o₁` to the oriented quiver of `o₂`, sending each vertex `v` to
+`f v`. For example, `f` maps the quiver of `o₂.comap f` to the quiver of `o₂`. -/
+def map (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) : OrientedQuiver G o₁ ⥤q OrientedQuiver H o₂ where
+  obj i := vertex H o₂ (f ((vertexEquiv G o₁).symm i))
+  map e := arrow H o₂ (f.map_adj e.val)
+    (by simpa only [SimpleGraph.Hom.mapDart_apply, Prod.map_apply] using h _ e.property)
+
+/-- The prefunctor `OrientedQuiver.map f h` acts on vertices by `f`. -/
+@[simp]
+theorem map_obj (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) (i : OrientedQuiver G o₁) :
+    (map f h).obj i = vertex H o₂ (f ((vertexEquiv G o₁).symm i)) :=
+  (rfl)
+
+/-- The prefunctor `OrientedQuiver.map f h` sends the arrow of a chosen dart from `i` to `j` to the
+arrow from `f i` to `f j`. -/
+@[simp]
+theorem map_arrow (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) {i j : V} (hij : G.Adj i j)
+    (ho : (⟨(i, j), hij⟩ : G.Dart) ∈ o₁) :
+    (map f h).map (arrow G o₁ hij ho) =
+      Quiver.homOfEq (arrow H o₂ (f.map_adj hij)
+          (by simpa only [SimpleGraph.Hom.mapDart_apply, Prod.map_apply] using h _ ho))
+        (by rw [map_obj, vertexEquiv_symm_vertex]) (by rw [map_obj, vertexEquiv_symm_vertex]) := by
+  apply Subsingleton.elim
+
+/-- The identity homomorphism maps an oriented quiver to itself by the identity prefunctor. -/
+@[simp]
+theorem map_id (o : Orientation G) :
+    map SimpleGraph.Hom.id (fun d hd ↦ by rwa [SimpleGraph.Hom.mapDart_id]) =
+      Prefunctor.id (OrientedQuiver G o) := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o).surjective i
+  simp
+
+/-- A composite homomorphism maps oriented quivers by the composite of the two prefunctors. -/
+theorem map_comp {X : Type*} {I : SimpleGraph X} (g : H →g I) {o₃ : Orientation I}
+    (hf : ∀ d ∈ o₁, f.mapDart d ∈ o₂) (hg : ∀ d ∈ o₂, g.mapDart d ∈ o₃) :
+    map (g.comp f) (fun d hd ↦ by rw [SimpleGraph.Hom.mapDart_comp]; exact hg _ (hf d hd)) =
+      map f hf ⋙q map g hg := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
+  simp
+
+/-- Forgetting the orientations turns `OrientedQuiver.map f h` into the doubled-quiver map of
+`f`. -/
+theorem map_comp_forget (h : ∀ d ∈ o₁, f.mapDart d ∈ o₂) :
+    map f h ⋙q forget H o₂ = forget G o₁ ⋙q DoubledQuiver.map f := by
+  refine Prefunctor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _
+  obtain ⟨v, rfl⟩ := (vertexEquiv G o₁).surjective i
+  simp
+
+end map
 
 end OrientedQuiver
 
@@ -435,20 +530,20 @@ instance instIsThinSymmetrifyOrientedQuiver :
   cases e with
   | inl e =>
       cases f with
-      | inl f => exact congrArg Sum.inl (Subtype.ext (Subsingleton.elim e.1 f.1))
+      | inl f => exact congrArg Sum.inl (Subtype.ext (Subsingleton.elim e.val f.val))
       | inr f =>
           exfalso
           exact ((o.symm_mem_iff_notMem
             ⟨((OrientedQuiver.vertexEquiv G o).symm i,
-              (OrientedQuiver.vertexEquiv G o).symm j), e.1⟩).1 f.2) e.2
+              (OrientedQuiver.vertexEquiv G o).symm j), e.val⟩).1 f.property) e.property
   | inr e =>
       cases f with
       | inl f =>
           exfalso
           exact ((o.symm_mem_iff_notMem
             ⟨((OrientedQuiver.vertexEquiv G o).symm i,
-              (OrientedQuiver.vertexEquiv G o).symm j), f.1⟩).1 e.2) f.2
-      | inr f => exact congrArg Sum.inr (Subtype.ext (Subsingleton.elim e.1 f.1))
+              (OrientedQuiver.vertexEquiv G o).symm j), f.val⟩).1 e.property) f.property
+      | inr f => exact congrArg Sum.inr (Subtype.ext (Subsingleton.elim e.val f.val))
 
 /-- On a chosen dart, the inverse comparison returns the positive copy of the corresponding
 oriented-quiver arrow. -/

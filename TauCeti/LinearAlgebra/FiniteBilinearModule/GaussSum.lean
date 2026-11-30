@@ -295,7 +295,7 @@ theorem gaussSum_restrict_orthogonalComplement {H : AddSubgroup A} (hH : A.IsIso
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun h _ ↦ ?_
-        rw [← AddChar.map_add_eq_mul, ← polar_eq_pairing, QuadraticMap.polar, hq h h.2]
+        rw [← AddChar.map_add_eq_mul, ← polar_eq_pairing, QuadraticMap.polar, hq h h.property]
         congr 1
         abel
     _ = (Nat.card H : ℂ) * (A.restrict
@@ -330,7 +330,7 @@ theorem gaussSum_eq_natCard_of_isLagrangian {H : AddSubgroup A} (hH : A.IsLagran
   have hq := (A.isIsotropic_def).mp (IsLagrangian.isIsotropic A hH)
   calc ∑ x : A.restrict H, expCircle ((A.restrict H).quadratic x)
       = ∑ _ : H, (1 : ℂ) := Fintype.sum_equiv (Equiv.refl _) _ _ fun x ↦ by
-        rw [A.restrict_quadratic H x, hq x.1 x.2, AddChar.map_zero_eq_one]
+        rw [A.restrict_quadratic H x, hq x.val x.property, AddChar.map_zero_eq_one]
     _ = Nat.card H := by simp [Nat.card_eq_fintype_card]
 
 end
@@ -369,7 +369,7 @@ theorem gaussSum_eq_card_mul_gaussSum_quotientOfLeQuadraticRadical
   have hvalue (x : {x : A // f x = q}) : expCircle (A.quadratic x) =
       expCircle (Q.quadratic q) := by
     exact congrArg expCircle ((A.quotientOfLeQuadraticRadical_quadratic_mk K hK x).symm.trans
-      (congrArg Q.quadratic x.2))
+      (congrArg Q.quadratic x.property))
   simp only [hvalue, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     ← Nat.card_eq_fintype_card, hcard]
   rfl
@@ -487,11 +487,6 @@ theorem IsNondegenerate.gaussSum_pow_eight (hA : A.IsNondegenerate) :
 private theorem sqrt_natCard_ne_zero : (√(Nat.card A) : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 Nat.card_pos))
 
-/-- The generator of `ℤ/8` corresponds to `1/8` in `ℚ/ℤ`. -/
-private theorem toRatAddCircle_eight_one :
-    ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
-  simpa using ZMod.toRatAddCircle_natCast 8 1
-
 variable {A} in
 /-- The normalized Gauss sum of a nondegenerate module is a power of `e^{2πi/8}`. -/
 private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
@@ -503,7 +498,7 @@ private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
   obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle 8 (by norm_num)).eq_pow_of_pow_eq_one hpow
   refine ⟨i, ?_⟩
   rw [← nsmul_one (i : ℕ) (A := ZMod 8), map_nsmul, AddChar.map_nsmul_eq_pow,
-    toRatAddCircle_eight_one, ← Nat.cast_ofNat (R := ℚ) (n := 8), hi,
+    ZMod.toRatAddCircle_one, hi,
     mul_div_cancel₀ _ (sqrt_natCard_ne_zero A)]
 
 open Classical in
@@ -634,7 +629,8 @@ invariant `1`, since `1 + i = √2 · e^{2πi/8}`. -/
 @[simp]
 theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := by
   refine gaussSign_eq_of_gaussSum_eq _ ?_
-  rw [gaussSum_zmodStandard_two, toRatAddCircle_eight_one, expCircle_coe, Nat.card_zmod]
+  rw [gaussSum_zmodStandard_two, ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe,
+    Nat.card_zmod]
   have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring

@@ -157,6 +157,13 @@ theorem map_map (M : BasedChart u Λ B) (f : B →ₐ[R] C) (hf : Function.Injec
   ext a
   simp [map]
 
+/-- Two chart monomials commute up to the scalar `u ^ (Λ(a, b) - Λ(b, a))`. -/
+theorem val_monomial_mul_monomial_eq_smul_mul_sub (M : BasedChart u Λ B) (a b : L) :
+    (M.monomial a : B) * M.monomial b =
+      ((u ^ (Λ a b - Λ b a) : Rˣ) : R) • ((M.monomial b : B) * M.monomial a) := by
+  rw [val_monomial_mul, val_monomial_mul, smul_smul, ← Units.val_mul, ← zpow_add,
+    sub_add_cancel, add_comm]
+
 /-- Alternation gives the usual quasi-commutation factor in the ambient algebra. -/
 theorem val_monomial_mul_monomial_eq_smul_mul (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
     (a b : L) : (M.monomial a : B) * M.monomial b =
@@ -260,6 +267,7 @@ theorem evalEquiv_symm_apply (f : {f : QuantumTorus R L u Λ →ₐ[R] B // Func
 
 /-- Evaluation on finitely supported coefficients is their finite linear combination
 of chart monomials. -/
+@[simp↓]
 theorem eval_repr_symm (M : BasedChart u Λ B) (c : L →₀ R) :
     M.eval ((QuantumTorus.basis u Λ).repr.symm c) =
       c.sum (fun a r ↦ r • (M.monomial a : B)) := by
@@ -281,6 +289,23 @@ theorem val_inv_monomial (M : BasedChart u Λ B) (a : L) :
 theorem monomial_inv_eq_map_mul (M : BasedChart u Λ B) (a : L) :
     (M.monomial a)⁻¹ = Units.map (algebraMap R B) (u ^ (Λ a a)) * M.monomial (-a) :=
   Units.ext <| by simpa [Algebra.smul_def, -map_zpow] using M.val_inv_monomial a
+
+/-- Integer powers of a chart monomial are unit multiples of monomials, for any form. -/
+theorem exists_val_monomial_zpow (M : BasedChart u Λ B) (a : L) (n : ℤ) :
+    ∃ r : Rˣ, ((M.monomial a ^ n : Bˣ) : B) = (r : R) • (M.monomial (n • a) : B) := by
+  induction n using Int.induction_on with
+  | zero => exact ⟨1, by simp⟩
+  | succ n ih =>
+    obtain ⟨r, hr⟩ := ih
+    refine ⟨r * u ^ Λ ((n : ℤ) • a) a, ?_⟩
+    rw [zpow_add_one, Units.val_mul, hr, smul_mul_assoc, val_monomial_mul, smul_smul,
+      ← Units.val_mul, add_smul, one_smul]
+  | pred n ih =>
+    obtain ⟨r, hr⟩ := ih
+    refine ⟨r * u ^ Λ a a * u ^ Λ (-(n : ℤ) • a) (-a), ?_⟩
+    rw [zpow_sub_one, Units.val_mul, hr, val_inv_monomial, smul_mul_assoc, mul_smul_comm,
+      val_monomial_mul, smul_smul, smul_smul, ← Units.val_mul, ← Units.val_mul, sub_smul,
+      one_smul, sub_eq_add_neg]
 
 /-- For alternating forms, negation of an exponent inverts its monomial. -/
 @[simp]
@@ -431,6 +456,7 @@ theorem reindex_refl (M : BasedChart u Λ B) :
   simp [reindex]
 
 /-- Reindexing respects composition of lattice isomorphisms. -/
+@[simp]
 theorem reindex_reindex (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L') (e' : L' ≃ₗ[ℤ] L'')
     (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
     (he' : ∀ a b, Λ'' (e' a) (e' b) = Λ' a b) :
@@ -439,7 +465,6 @@ theorem reindex_reindex (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L') (e' : L' 
   ext a
   simp [reindex]
 
-@[simp]
 theorem reindex_reindex_symm (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
     (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
     (he' : ∀ a b, Λ (e.symm a) (e.symm b) = Λ' a b) :
@@ -449,7 +474,6 @@ theorem reindex_reindex_symm (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
   simp
 
 /-- Reindexing in the opposite order also recovers the original chart. -/
-@[simp]
 theorem reindex_symm_reindex (M : BasedChart u Λ' B) (e : L ≃ₗ[ℤ] L')
     (he : ∀ a b, Λ (e.symm a) (e.symm b) = Λ' a b)
     (he' : ∀ a b, Λ' (e a) (e b) = Λ a b) :

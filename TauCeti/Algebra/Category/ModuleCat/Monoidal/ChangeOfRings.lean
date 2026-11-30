@@ -7,19 +7,29 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
+public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
+
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Change of rings and tensor products of modules
 
-Restriction of scalars along a morphism of commutative rings is compatible with the symmetric
-braiding on module categories.
+Extension and restriction of scalars along a morphism of commutative rings are compatible with the
+symmetric braiding on module categories (`TauCeti.ModuleCat.restrictScalarsLaxBraided`,
+`TauCeti.ModuleCat.extendScalarsBraided`).
 
 For a morphism `f : A →+* P` and a `P`-module `M`, tensoring an extension of scalars with `M`
 over `P` is tensoring with `M` over `A`: `M ⊗[P] (P ⊗[A] X) ≅ M ⊗[A] X`, naturally in the
 `A`-module `X` (`ModuleCat.extendScalarsCompTensorLeftIso`). This computes `Tor` over `A` by a
 projective resolution over `P` after a flat extension of scalars. Specializing to
 `M = 𝟙_ (ModuleCat P)` identifies extension followed by restriction of scalars with tensoring by
-`P` over `A` (`ModuleCat.extendScalarsCompRestrictScalarsIso`).
+`P` over `A` (`ModuleCat.extendScalarsCompRestrictScalarsIso`). When restriction of scalars along
+`f` is full, the counit `P ⊗[A] M₂ ⟶ M₂` is an isomorphism, so restriction of scalars preserves
+binary tensor products (`ModuleCat.isIso_laxMonoidal_μ_restrictScalars`).
+
+For a morphism `f : R →+* S` of commutative rings, `ModuleCat.extendScalars_ε_apply` and
+`ModuleCat.extendScalars_μ_tmul` record the elementwise action of the monoidal unit and tensorator
+of `ModuleCat.extendScalars f`.
 -/
 
 public section
@@ -37,6 +47,10 @@ variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
 /-- Restriction of scalars between module categories preserves the symmetric braiding. -/
 instance restrictScalarsLaxBraided : (_root_.ModuleCat.restrictScalars f).LaxBraided where
   braided _ _ := _root_.ModuleCat.MonoidalCategory.tensor_ext fun _ _ ↦ rfl
+
+/-- Extension of scalars between module categories preserves the symmetric braiding. -/
+instance extendScalarsBraided : (_root_.ModuleCat.extendScalars f).Braided :=
+  (_root_.ModuleCat.extendRestrictScalarsAdj f).leftAdjointBraided
 
 end
 
@@ -189,5 +203,50 @@ theorem extendScalarsCompRestrictScalarsIso_inv_app_tmul (X : ModuleCat.{u} A)
           ((1 : P) ⊗ₜ[A, f] x)).trans
         ((ExtendScalars.smul_tmul f s' 1 x).trans (by rw [mul_one])))
   exact hstep₁.trans hstep₂
+
+/-- When restriction of scalars along `f : A →+* P` is full, for instance when `f` is surjective or
+a localization, it preserves binary tensor products: the lax monoidal comparison
+`M₁ ⊗[A] M₂ ⟶ M₁ ⊗[P] M₂` is an isomorphism. -/
+instance isIso_laxMonoidal_μ_restrictScalars [(restrictScalars.{u} f).Full]
+    (M₁ M₂ : ModuleCat.{u} P) :
+    IsIso (Functor.LaxMonoidal.μ (restrictScalars.{u} f) M₁ M₂) := by
+  have h : Functor.LaxMonoidal.μ (restrictScalars.{u} f) M₁ M₂ =
+      (extendScalarsCompTensorLeftIso f M₁).inv.app ((restrictScalars f).obj M₂) ≫
+        (restrictScalars.{u} f).map (M₁ ◁ (extendRestrictScalarsAdj f).counit.app M₂) := by
+    refine MonoidalCategory.tensor_ext fun m₁ m₂ ↦ ?_
+    simp only [hom_comp, LinearMap.comp_apply]
+    -- `tensor_ext` exposes `ModuleCat` tensor products; `erw` evaluates `restrictScalars.map` and
+    -- the counit on `1 ⊗ₜ m₂`, after which both sides reduce definitionally to `m₁ ⊗ₜ m₂`.
+    erw [restrictScalars.map_apply, MonoidalCategory.whiskerLeft_apply,
+      extendRestrictScalarsAdj_counit_app_apply_one_tmul]
+    rfl
+  rw [h]
+  infer_instance
+
+section Monoidal
+
+variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
+
+/-- The monoidal unit `Functor.LaxMonoidal.ε (extendScalars f)` sends `s : S` to `s ⊗ₜ 1`. -/
+@[simp]
+theorem extendScalars_ε_apply (s : S) :
+    Functor.LaxMonoidal.ε (extendScalars.{u, u, u} f) s = s ⊗ₜ[R, f] (1 : R) :=
+  letI := f.toAlgebra
+  (ConcreteCategory.congr_hom (extendScalars_ε f) s).trans
+    (TensorProduct.AlgebraTensorModule.rid_symm_apply R S s)
+
+/-- On pure tensors, the tensorator `Functor.LaxMonoidal.μ (extendScalars f)` sends
+`(s₁ ⊗ₜ m₁) ⊗ₜ (s₂ ⊗ₜ m₂)` to `(s₁ * s₂) ⊗ₜ (m₁ ⊗ₜ m₂)`. -/
+@[simp]
+theorem extendScalars_μ_tmul (M₁ M₂ : ModuleCat.{u} R) (s₁ s₂ : S) (m₁ : M₁) (m₂ : M₂) :
+    Functor.LaxMonoidal.μ (extendScalars.{u, u, u} f) M₁ M₂
+        (TensorProduct.tmul S (M := (extendScalars f).obj M₁) (N := (extendScalars f).obj M₂)
+          (s₁ ⊗ₜ[R, f] m₁) (s₂ ⊗ₜ[R, f] m₂)) =
+      (s₁ * s₂) ⊗ₜ[R, f] (TensorProduct.tmul R (M := M₁) (N := M₂) m₁ m₂ : ↑(M₁ ⊗ M₂)) :=
+  letI := f.toAlgebra
+  (ConcreteCategory.congr_hom (extendScalars_μ f M₁ M₂) _).trans
+    (TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul R S m₁ m₂ s₁ s₂)
+
+end Monoidal
 
 end ModuleCat

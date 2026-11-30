@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Process.Basic
 
 /-!
 # Independence from disjoint blocks of an independent family
@@ -19,9 +20,10 @@ independent as soon as the coordinates they read are disjoint, however many of t
 `TauCeti.Probability.blockSigma` names the σ-algebra a block of coordinates generates, and
 `TauCeti.Probability.indepFun_of_measurable_blockSigma` is the resulting independence criterion. The
 proof is Mathlib's `ProbabilityTheory.indep_iSup_of_disjoint` together with the monotonicity of
-independence in both σ-algebras. The file also records two splittings of coordinate tuples that
-follow from `ProbabilityTheory.iIndepFun.indepFun_set`: the prefix of an independent sequence
-against its next coordinate, and the two halves of a family indexed by a sum type.
+independence in both σ-algebras. The file also records splittings of coordinate tuples that
+follow from `ProbabilityTheory.iIndepFun.indepFun_set` and its almost-everywhere version: a
+coordinate against the rest of the family, the prefix of a sequence against its next coordinate,
+and the two halves of a family indexed by a sum type.
 
 ## Main declarations
 
@@ -40,6 +42,8 @@ against its next coordinate, and the two halves of a family indexed by a sum typ
   generate independent σ-algebras;
 * `TauCeti.Probability.indepFun_of_measurable_blockSigma` — two random elements measurable for the
   σ-algebras of disjoint blocks of an independent family are independent;
+* `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
+  independent of a selected coordinate;
 * `ProbabilityTheory.iIndepFun.indepFun_prefix` — the finite prefix of an independent sequence
   is independent of the next coordinate;
 * `ProbabilityTheory.iIndepFun.indepFun_fun_sumElim` — if `Sum.elim X X'` is independent, the
@@ -131,7 +135,7 @@ theorem indepFun_of_measurable_blockSigma {μ : Measure Ω} {Z : ∀ i, Ω → �
   have hm_block (A : Set ι) (hA : A ⊆ S ∪ T) :
       blockSigma (fun i : ↥(S ∪ T) => Z i) (Subtype.val ⁻¹' A) = blockSigma Z A :=
     le_antisymm
-      (iSup₂_le fun i hi => le_iSup₂_of_le i.1 hi le_rfl)
+      (iSup₂_le fun i hi => le_iSup₂_of_le i.val hi le_rfl)
       (iSup₂_le fun i hi => le_iSup₂_of_le ⟨i, hA hi⟩ hi le_rfl)
   have hblocks := indep_blockSigma_of_disjoint hZ (fun i => hZ_meas i i.property)
     (hST.preimage (Subtype.val : ↥(S ∪ T) → ι))
@@ -142,6 +146,16 @@ theorem indepFun_of_measurable_blockSigma {μ : Measure Ω} {Z : ∀ i, Ω → �
 end TauCeti.Probability
 
 namespace ProbabilityTheory
+
+/-- A coordinate of an independent family is independent of the tuple of remaining coordinates,
+even when the coordinates are only almost everywhere measurable. -/
+theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (i : ι) :
+    IndepFun (fun ω (j : {j // j ≠ i}) ↦ X j ω) (X i) μ := by
+  have hdisj : Disjoint {j | j ≠ i} {i} := by simp [Set.disjoint_singleton_right]
+  exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
+    (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
 
 /-- The completed prefix of an independent sequence is independent of its next coordinate. -/
 theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

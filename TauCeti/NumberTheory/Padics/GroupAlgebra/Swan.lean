@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Padics.GroupAlgebra.Rational
 import Mathlib.Algebra.Module.Projective
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RepresentationTheory.Basic
-import TauCeti.Algebra.Module.Projective.Reduction
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.NumberTheory.Padics.GroupAlgebra.Invariants
@@ -101,11 +101,9 @@ private theorem exists_linearEquiv_commute_reduction_of_not_dvd (p : ℕ) [Fact 
   let _ : Module (MonoidAlgebra ℤ_[p] C) N :=
     .compHom N (MonoidAlgebra.mapDomainRingHom ℤ_[p] C.subtype)
   obtain ⟨_, _, _, _, _⟩ :=
-    Subgroup.restrictSubgroup_isScalarTower_finite_projective (R := ℤ_[p]) C
-      (fun _ _ ↦ rfl) M fun _ _ ↦ rfl
+    Subgroup.restrictSubgroup_compHom_isScalarTower_finite_projective (R := ℤ_[p]) C M
   obtain ⟨_, _, _, _, _⟩ :=
-    Subgroup.restrictSubgroup_isScalarTower_finite_projective (R := ℤ_[p]) C
-      (fun _ _ ↦ rfl) N fun _ _ ↦ rfl
+    Subgroup.restrictSubgroup_compHom_isScalarTower_finite_projective (R := ℤ_[p]) C N
   -- Swan's theorem for `C` identifies `M` and `N` over `ℤ_p[C]`, hence their reductions.
   obtain ⟨eMN⟩ := nonempty_linearEquiv_of_projective_of_tensorRat_of_not_dvd p hC M N
     (h.map fun e ↦ e.restrictScalars (MonoidAlgebra ℤ_[p] C))
@@ -191,7 +189,7 @@ private theorem natCard_linearMap_reduction_eq_of_tensorRat (p : ℕ) [Fact p.Pr
   obtain ⟨e, he⟩ := exists_linearEquiv_commute_reduction_of_not_dvd p (Subgroup.zpowers g)
     (by simpa only [Nat.card_zpowers] using hg) M N h
   exact ⟨Representation.Equiv.linHomComp (ρ := ρM) (ρ' := ρN) (f := (Subgroup.zpowers g).subtype)
-    (.mk e fun c ↦ LinearMap.ext fun x ↦ he c c.2 x) σ⟩
+    (.mk e fun c ↦ LinearMap.ext fun x ↦ he c c.property x) σ⟩
 
 end Helpers
 
