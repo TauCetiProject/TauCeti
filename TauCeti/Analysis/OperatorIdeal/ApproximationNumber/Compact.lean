@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Topology.Instances.NNReal.Lemmas
 
 /-!
 # Approximation numbers, rank, and compactness
@@ -37,6 +40,8 @@ approximation numbers tend to zero.
   a limit of maps `Rₙ` with `rank Rₙ ≤ n`.
 * `ContinuousLinearMap.isCompactOperator_of_tendsto_singularValue`: if `aₙ(T) → 0` and the
   target is complete, `T` is compact.
+* `ContinuousLinearMap.isCompactOperator_of_summable_singularValue_rpow`: if `Σ aₙ(T)^r < ∞` for
+  some `r > 0` and the target is complete, `T` is compact.
 * `IsCompactOperator.tendsto_singularValue`: a compact operator into an inner product space has
   `aₙ(T) → 0`.
 * `ContinuousLinearMap.isCompactOperator_iff_tendsto_singularValue`: an operator into a Hilbert
@@ -125,6 +130,17 @@ theorem isCompactOperator_of_tendsto_singularValue {T : E →L[𝕜] F}
   have : Module.Finite 𝕜 (LinearMap.range (R n : E →ₗ[𝕜] F)) :=
     Module.rank_lt_aleph0_iff.mp ((hR n).trans_lt (Cardinal.natCast_lt_aleph0))
   exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+
+/-- A bounded map into a Banach space whose approximation numbers have summable `r`-th powers, for
+some real `r > 0`, is a compact operator. -/
+theorem isCompactOperator_of_summable_singularValue_rpow {T : E →L[𝕜] F} {r : ℝ} (hr : 0 < r)
+    (h : Summable fun n ↦ T.singularValue n ^ r) : IsCompactOperator T := by
+  refine isCompactOperator_of_tendsto_singularValue ?_
+  have h0 := (NNReal.continuousAt_rpow_const (Or.inr (one_div_nonneg.2 hr.le))).tendsto.comp
+    (NNReal.tendsto_atTop_zero_of_summable h)
+  rw [NNReal.zero_rpow (one_div_ne_zero hr.ne')] at h0
+  refine h0.congr fun n ↦ ?_
+  simp only [Function.comp_apply, ← NNReal.rpow_mul, mul_one_div_cancel hr.ne', NNReal.rpow_one]
 
 end ContinuousLinearMap
 
