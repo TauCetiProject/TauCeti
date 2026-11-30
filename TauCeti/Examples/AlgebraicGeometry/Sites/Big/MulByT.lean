@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
 /-!
-# Example: `F ↦ F^a` is not left exact, but is right exact at the origin
+# Example: `F ↦ F^a` is not left exact; right exactness of `t·` at the origin
 
 On `S = Spec k[t]`, multiplication by `t` on `𝒪_S = k[t]~` is a monomorphism of quasi-coherent
 modules, since `t` is a nonzerodivisor of `k[t]`. Its image under `F ↦ F^a`
@@ -41,8 +41,8 @@ isomorphism.
 * `TauCeti.AlgebraicGeometry.BigSheafMulByTExample.isIso_bigPresheafFunctor_map_app_origin_quotT`:
   the image of the quotient map `𝒪_S ⟶ (k[t]/(t))~` under `F ↦ F^a` is an isomorphism on the
   sections over the origin.
-* `TauCeti.AlgebraicGeometry.BigSheafMulByTExample.exact_bigPresheaf_origin`: on the sections over
-  the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is the exact sequence `k → k → k`
+* `exact_bigPresheafFunctor_map_app_origin_mulTComplex` (in the same namespace): on the sections
+  over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is the exact sequence `k → k → k`
   with maps zero and an isomorphism.
 -/
 
@@ -212,10 +212,11 @@ the quotient map `𝒪_S ⟶ (k[t]/(t))~` is bijective on the sections over the 
 instance isIso_bigPresheafFunctor_map_app_origin_quotT :
     IsIso (((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k))) := by
   have := isIso_pullback_map_tilde_map_quotT k
-  let e := asIso ((Modules.pullback (Spec.map (evalZero k))).map (tilde.map (quotT k)))
-  let eTop := (SheafOfModules.toSheaf _ ⋙ sheafToPresheaf _ _).mapIso e |>.app (op ⊤)
-  rw [ConcreteCategory.isIso_iff_bijective]
-  exact ((forget _).mapIso eTop).toEquiv.bijective
+  rw [ConcreteCategory.isIso_iff_bijective,
+    show ⇑(((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k))) =
+      ⇑(((Modules.pullback (Spec.map (evalZero k))).map (tilde.map (quotT k))).app ⊤) from
+      funext (bigPresheafFunctor_map_app_apply _ (origin k))]
+  exact ConcreteCategory.bijective_of_isIso _
 
 /-- The sections of `((k[t]/(t))~)^a` over the origin are nonzero: they are isomorphic to those of
 `𝒪_S^a`, which are `k`. -/
@@ -226,11 +227,11 @@ theorem nontrivial_bigPresheaf_obj_origin_quotient :
     (asIso (((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k))))).toEquiv.symm
     (nontrivial_bigPresheaf_obj_origin k)
 
-/-- **`F ↦ F^a` is right exact at the origin**: on the sections over the origin, the image of
-`𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~ ⟶ 0` is the exact sequence `k → k → k → 0` whose first map is
-zero (`bigPresheafFunctor_map_app_origin_eq_zero`) and whose second map is an isomorphism
-(`isIso_bigPresheafFunctor_map_app_origin_quotT`). -/
-theorem exact_bigPresheaf_origin :
+/-- **The image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is exact at the origin**: on the sections
+over the origin, the image of `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~ ⟶ 0` under `F ↦ F^a` is the exact
+sequence `k → k → k → 0` whose first map is zero (`bigPresheafFunctor_map_app_origin_eq_zero`)
+and whose second map is an isomorphism (`isIso_bigPresheafFunctor_map_app_origin_quotT`). -/
+theorem exact_bigPresheafFunctor_map_app_origin_mulTComplex :
     (ShortComplex.mk (((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)))
       (((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k)))
       (by rw [bigPresheafFunctor_map_app_origin_eq_zero, Limits.zero_comp])).Exact :=
