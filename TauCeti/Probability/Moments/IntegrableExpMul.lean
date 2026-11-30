@@ -67,9 +67,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → �
 moments at every real rate. -/
 theorem integrableExpSet_eq_univ_of_mem_Icc [IsFiniteMeasure μ] {a b : ℝ}
     (hX : AEMeasurable X μ) (hX_mem : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc a b) :
-    integrableExpSet X μ = Set.univ := by
-  apply Set.eq_univ_of_forall
-  exact fun _ ↦ integrable_exp_mul_of_mem_Icc hX hX_mem
+    integrableExpSet X μ = Set.univ :=
+  Set.eq_univ_of_forall fun _ ↦ integrable_exp_mul_of_mem_Icc hX hX_mem
 
 /-- **A nonpositive exponential rate is integrable when the statistic is bounded below.** On
 `b ≤ X` the integrand `exp (t * X)` is at most `exp (t * b)` for `t ≤ 0`, which a finite measure
@@ -133,17 +132,16 @@ theorem lintegral_ofReal_cosh_mul_eq_tsum (ρ : Measure ℝ) (a : ℝ) :
     ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ρ =
       ∑' n : ℕ, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
         ∫⁻ x, ENNReal.ofReal (x ^ (2 * n)) ∂ρ := by
-  have hcoef (n : ℕ) : 0 ≤ a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ) :=
-    div_nonneg ((even_two_mul n).pow_nonneg a) (Nat.cast_nonneg _)
+  have hcoef (y : ℝ) (n : ℕ) : 0 ≤ y ^ (2 * n) / (Nat.factorial (2 * n) : ℝ) :=
+    div_nonneg ((even_two_mul n).pow_nonneg y) (Nat.cast_nonneg _)
   calc ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ρ
       = ∫⁻ x, ∑' n : ℕ, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
           ENNReal.ofReal (x ^ (2 * n)) ∂ρ := by
         refine lintegral_congr fun x ↦ ?_
-        rw [Real.cosh_eq_tsum, ENNReal.ofReal_tsum_of_nonneg
-          (fun n ↦ div_nonneg ((even_two_mul n).pow_nonneg _) (Nat.cast_nonneg _))
+        rw [Real.cosh_eq_tsum, ENNReal.ofReal_tsum_of_nonneg (hcoef _)
           (Real.hasSum_cosh _).summable]
         refine tsum_congr fun n ↦ ?_
-        rw [← ENNReal.ofReal_mul (hcoef n), mul_pow, div_mul_eq_mul_div, mul_comm (a ^ (2 * n))]
+        rw [← ENNReal.ofReal_mul (hcoef a n), mul_pow, div_mul_eq_mul_div, mul_comm (a ^ (2 * n))]
     _ = ∑' n : ℕ, ∫⁻ x, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
           ENNReal.ofReal (x ^ (2 * n)) ∂ρ :=
         lintegral_tsum fun n ↦ by fun_prop
@@ -158,11 +156,9 @@ theorem integrable_exp_mul_abs_of_integral_pow_le {μ ν : Measure ℝ} {a : ℝ
     (hle : ∀ n : ℕ, ∫ x, x ^ (2 * n) ∂ν ≤ ∫ x, x ^ (2 * n) ∂μ) :
     Integrable (fun x ↦ Real.exp (a * |x|)) ν := by
   have : IsFiniteMeasure ν := by simpa [integrable_const_iff] using hν 0
-  rcases lt_or_ge a 0 with ha | ha
-  · -- For `a < 0` the integrand is at most `1`.
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
-    exact mul_nonpos_of_nonpos_of_nonneg ha.le (abs_nonneg x)
+  rcases le_or_gt a 0 with ha | ha
+  · -- A nonpositive rate is integrable for the statistic `|x| ≥ 0`.
+    exact integrable_exp_mul_of_ge a 0 ha (by fun_prop) (ae_of_all _ fun x ↦ abs_nonneg x)
   have hpow (ρ : Measure ℝ) (n : ℕ) : 0 ≤ᵐ[ρ] fun x : ℝ ↦ x ^ (2 * n) :=
     ae_of_all _ fun x ↦ (even_two_mul n).pow_nonneg x
   -- Termwise comparison of the `cosh` series.
@@ -175,13 +171,13 @@ theorem integrable_exp_mul_abs_of_integral_pow_le {μ ν : Measure ℝ} {a : ℝ
     rw [integral_eq_lintegral_of_nonneg_ae (hpow μ n) (by fun_prop)]
     exact ENNReal.ofReal_toReal_le
   -- `e^{a|x|} ≤ 2 cosh (a x)` and `cosh (a x) ≤ e^{a|x|}`, since `a |x| = |a x|`.
-  have habs (x : ℝ) : a * |x| = |a * x| := by rw [abs_mul, abs_of_nonneg ha]
+  have habs (x : ℝ) : a * |x| = |a * x| := by rw [abs_mul, abs_of_pos ha]
   have hexp (x : ℝ) : Real.exp (a * |x|) ≤ 2 * Real.cosh (a * x) := by
     rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, habs]
     exact Real.exp_abs_le _
   have hcosh_le (x : ℝ) : Real.cosh (a * x) ≤ Real.exp (a * |x|) := by
     rw [← Real.cosh_abs, ← habs, Real.cosh_eq]
-    linarith [Real.exp_le_exp.2 (neg_le_self (mul_nonneg ha (abs_nonneg x)))]
+    linarith [Real.exp_le_exp.2 (neg_le_self (mul_nonneg ha.le (abs_nonneg x)))]
   refine ⟨by fun_prop, ?_⟩
   rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
   calc ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ν
