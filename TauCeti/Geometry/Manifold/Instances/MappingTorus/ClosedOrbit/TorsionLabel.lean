@@ -192,15 +192,13 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
   intro c hv
   induction c using QuotientAddGroup.induction_on with | H v => ?_
   rw [fiberCokernelHom_mk] at hv
-  -- through `Y_φ ≃ₜ T_ψ`, the inclusion of the fibre is the fibre inclusion of `T_ψ`
-  have hcomp : (⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ :
-      C(SmoothMappingTorus φ, MappingTorus ψ)).comp (fiberInclusion φ) = MappingTorus.incl ψ :=
-    ContinuousMap.ext fun y ↦ by simp [homeomorphMappingTorus_mk, ψ]
   have hker : e.symm v ∈ LinearMap.ker (HomologicalComplex.homologyMap
       (MappingTorus.fibreInclusionChainMap ψ (ModuleCat.of ℤ ℤ)) 1).hom := by
     have h := congrArg (ContinuousMap.singularHomologyMap ℤ 1
       ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩) hv
-    rw [← ContinuousMap.singularHomologyMap_comp, hcomp, map_zero] at h
+    -- through `Y_φ ≃ₜ T_ψ`, the inclusion of the fibre is the fibre inclusion of `T_ψ`
+    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
+      map_zero] at h
     rw [LinearMap.mem_ker, MappingTorus.fibreInclusionChainMap_def]
     -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
     -- singular chain functor, so `h` is the goal.

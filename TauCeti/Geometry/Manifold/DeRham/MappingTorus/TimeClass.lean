@@ -33,6 +33,9 @@ path-connected fibre:
 
 * `N` is surjective (`TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`), because the Wang
   connecting morphism `H₁(Y_φ) → H₀(M) ≅ ℤ` is;
+* a class has time period `0` exactly when it comes from the fibre
+  (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`), because the kernel of the
+  Wang connecting morphism is the image of the fibre and the augmentation `H₀(M) → ℤ` is injective;
 * if moreover `H₁(M; ℤ)` is free of finite rank and `det (1 - φ_*) ≠ 0` on it, so that
   `b₁(Y_φ) = 1`, the kernel of `N` is exactly the torsion of `H₁(Y_φ; ℤ)`
   (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`), by the computation of the kernel of
@@ -68,6 +71,8 @@ the one of `TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct`, read
   is minus the time period.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`: for a path-connected fibre the time
   period is onto `ℤ`.
+* `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`: for a path-connected fibre
+  the classes of time period zero are the images of the classes of the fibre.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`: when `b₁(Y_φ) = 1`, a class has time
   period zero exactly when it has finite order.
 * `TauCeti.SmoothMappingTorus.timeClass`: the integral class `[dt] ∈ H¹(Y_φ; ℤ)`.
@@ -251,6 +256,38 @@ theorem zsmul_timeClass_eq_zero_iff [PathConnectedSpace M] {n : ℤ} :
       0 := by
     rw [h, map_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
   rwa [map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply, hg, smul_eq_mul, mul_one] at hK
+
+/-- **The classes of time period zero come from the fibre.** For a path-connected fibre, a class
+of `H₁(Y_φ; ℤ)` has time period `0` exactly when it is the image of a class of `H₁(M; ℤ)` under
+the inclusion `y ↦ [0, y]` of the fibre: the time period is minus the Wang class, the augmentation
+`H₀(M) → ℤ` is injective, and the kernel of the Wang connecting morphism `H₁(Y_φ) → H₀(M)` is the
+image of the fibre. -/
+theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    intTimePeriodHom φ c = 0 ↔
+      c ∈ Set.range (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ)) := by
+  set e := homeomorphMappingTorus φ
+  -- Through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`.
+  have hincl (z : ((singularChains ℤ).obj (TopCat.of M)).homology 1) :
+      ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩
+          (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) z) =
+        (HomologicalComplex.homologyMap
+          (fibreInclusionChainMap φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ)) 1).hom z := by
+    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
+      fibreInclusionChainMap_def]
+  have hinj : Function.Injective (ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩) :=
+    Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply
+  set x := ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩ c
+  rw [intTimePeriodHom_eq_neg_wangClass, neg_eq_zero]
+  -- `wangClass_hom_eq_zero_iff` states its source through `singularHomologyFunctor`, so it is
+  -- applied by unification rather than by `rw`.
+  refine (wangClass_hom_eq_zero_iff φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) x).trans ?_
+  rw [← LinearMap.mem_ker, ← range_homologyMap_fibreInclusionChainMap]
+  constructor
+  · rintro ⟨z, hz⟩
+    exact ⟨z, hinj ((hincl z).trans hz)⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨z, (hincl z).symm⟩
 
 variable [PathConnectedSpace M]
   [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
