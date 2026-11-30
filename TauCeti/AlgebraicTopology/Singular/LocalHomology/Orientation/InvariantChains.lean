@@ -23,12 +23,12 @@ hence diagonally on the relative chains `C(V, V ∖ 0; o_V^∨)`
 `C(V, V ∖ 0; o_V^∨)^G` when `G` is finite of order a unit of the coefficient ring `k`.
 
 * **The action on homology is trivial**
-  (`Representation.homologyMap_complZeroPairChains_map`). An element `g` acts on
+  (`Representation.homologyMap_complZeroPairChains_map_eq_id`). An element `g` acts on
   `H_i(V, V ∖ 0; o_V^∨)` through the pair by the sign of the determinant of `σ g`
-  (`Representation.singularHomologyMap_complZeroPairAction_map`), and through the coefficients by
-  the same sign (`Representation.dual_baseChange_orientation_eq_sign_det_smul`), so by its square
-  `1`. This holds also when `g` reverses the orientation of `V`: the dual coefficient
-  compensates.
+  (`Representation.singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul`), and through
+  the coefficients by the same sign (`Representation.dual_baseChange_orientation_eq_sign_det_smul`),
+  so by its square `1`. This holds also when `g` reverses the orientation of `V`: the dual
+  coefficient compensates.
 * **Invariants and homology.** Averaging over `G` retracts the chains onto the invariant chains
   (`CategoryTheory.Limits.SingleObj.limRetract`), and a linear functor that trivializes an action
   sends the inclusion of its invariants to an isomorphism
@@ -59,31 +59,6 @@ open CategoryTheory Limits Module
 
 universe u
 
-namespace CategoryTheory.Limits.SingleObj
-
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] {k : Type*}
-  [CommRing k] [Linear k C] [Linear k D] {G : Type*} [Group G] [Fintype G]
-  (hG : IsUnit (Fintype.card G : k)) [HasLimitsOfShape (SingleObj G) C]
-
-include hG in
-/-- **Invariants under an action that a linear functor trivializes.** Let a finite group `G`, whose
-order is a unit of `k`, act on an object of a `k`-linear category. If a `k`-linear functor `F` sends
-the action of every element of `G` to the identity, then `F` sends the inclusion of the invariants
-to an isomorphism: its inverse is the image of the averaging retraction, since `F` sends the
-averaging map `|G|⁻¹ • ∑_{g ∈ G} J.map g` to the identity. -/
-theorem isIso_map_limit_π_of_map_eq_id (F : C ⥤ D) [F.Additive] [F.Linear k]
-    {J : SingleObj G ⥤ C}
-    (hJ : ∀ g : G, F.map (J.map (X := SingleObj.star G) (Y := SingleObj.star G) g) = 𝟙 _) :
-    IsIso (F.map (limit.π J (SingleObj.star G))) := by
-  refine ⟨F.map (limit.lift J (averageCone hG J)), ?_, ?_⟩
-  · rw [← F.map_comp, limit_π_comp_lift_averageCone, F.map_id]
-  · rw [← F.map_comp, limit.lift_π, averageCone_π_app, F.map_smul, F.map_sum]
-    simp_rw [hJ]
-    rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul,
-      IsUnit.val_inv_mul, one_smul]
-
-end CategoryTheory.Limits.SingleObj
-
 namespace Representation
 
 open TauCeti
@@ -101,25 +76,28 @@ abbrev complZeroPairChains : SingleObj G ⥤ ChainComplex (ModuleCat.{u} k) ℕ 
 an element `g` acts on the pair `(V, V ∖ 0)` and on the coefficients `o_V^∨` by the same sign,
 that of the determinant of `σ g`, so it acts on `H_i(V, V ∖ 0; o_V^∨)` by its square `1`, in
 every degree `i`. -/
-theorem homologyMap_complZeroPairChains_map (g : G) (i : ℕ) :
+theorem homologyMap_complZeroPairChains_map_eq_id (g : G) (i : ℕ) :
     HomologicalComplex.homologyMap ((σ.complZeroPairChains k).map
       (X := SingleObj.star _) (Y := SingleObj.star _) g) i = 𝟙 _ := by
-  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ)
+  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ) with hε_def
   -- `σ g` is invertible, so its determinant is nonzero and `ε = ±1`.
   have hε : ε * ε = 1 := by
-    have hdet : LinearMap.det (σ g) ≠ 0 := fun h ↦ by
-      simpa [h] using congrArg LinearMap.det (map_mul σ g g⁻¹).symm
+    have hdet : LinearMap.det (σ g) ≠ 0 :=
+      (LinearMap.isUnit_det _ ((Group.isUnit g).map σ)).ne_zero
     have hpos : 0 < LinearMap.det (σ g) * LinearMap.det (σ g) := mul_self_pos.2 hdet
     rw [← SignType.coe_mul, ← sign_mul, sign_pos hpos, SignType.coe_one]
   have hg : (σ.dualOrientationLine k).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
       ε • 𝟙 _ := ModuleCat.hom_ext <| by
     rw [dualOrientationLine_map, dual_baseChange_orientation_eq_sign_det_smul,
-      ModuleCat.hom_zsmul, ModuleCat.hom_id]
+      ModuleCat.hom_zsmul, ModuleCat.hom_id, ← hε_def]
+    -- The sides differ only in the module they act on: the value `(σ.dualOrientationLine k).obj _`
+    -- is `ModuleCat.of k (Dual k _)`, whose carrier and module structure are by definition those
+    -- of the dual line, so the two identities `LinearMap.id` and the two `ℤ`-actions agree.
     rfl
   have hP : HomologicalComplex.homologyMap (TopPair.singularChainComplexMap
       (σ.complZeroPairAction.map (X := SingleObj.star _) (Y := SingleObj.star _) g)
         ((σ.dualOrientationLine k).obj (SingleObj.star _))) i = ε • 𝟙 _ :=
-    singularHomologyMap_complZeroPairAction_map _ σ g i
+    singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul _ σ g i
   have key := congrArg (fun φ ↦ HomologicalComplex.homologyMap φ i)
     (TopPair.diagonalChainAction_map_comp_eqToHom_of_map_eq_zsmul
       (σ.dualOrientationLine k) (P := σ.complZeroPairAction) g ε hg)
@@ -142,13 +120,14 @@ include hG in
 /-- **The inclusion of the invariant local chains is an isomorphism on homology**, in every degree
 `i`, when `G` is finite of order a unit of `k`: averaging over `G` retracts the chains onto the
 invariant chains, and `G` acts trivially on homology
-(`Representation.homologyMap_complZeroPairChains_map`). -/
+(`Representation.homologyMap_complZeroPairChains_map_eq_id`). -/
 theorem isIso_homologyMap_limit_π_complZeroPairChains (i : ℕ) :
     IsIso (HomologicalComplex.homologyMap
       (limit.π (σ.complZeroPairChains k) (SingleObj.star _)) i) := by
   let := Fintype.ofFinite G
   exact SingleObj.isIso_map_limit_π_of_map_eq_id (by rwa [← Nat.card_eq_fintype_card])
-    (HomologicalComplex.homologyFunctor _ _ i) fun g ↦ homologyMap_complZeroPairChains_map σ k g i
+    (HomologicalComplex.homologyFunctor _ _ i) fun g ↦
+      homologyMap_complZeroPairChains_map_eq_id σ k g i
 
 include hG in
 /-- **The invariant local chains have no homology outside the dimension**: for `i ≠ dim V`, the

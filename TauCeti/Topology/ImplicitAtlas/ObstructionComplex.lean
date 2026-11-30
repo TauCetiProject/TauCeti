@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.InvariantChains
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # The obstruction complex of an implicit atlas
@@ -91,13 +92,6 @@ theorem obstructionComplex_def (B : Finset A) :
 
 variable {k} [∀ α, Finite (Γ α)] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
 
-omit [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)] in
-include hΓ in
-/-- The order of `Γ_B = ∏_(α ∈ B) Γ_α` is a unit of `k`, as the orders of the `Γ_α` are. -/
-private theorem isUnit_natCard_pi (B : Finset A) : IsUnit (Nat.card ((α : B) → Γ α) : k) := by
-  rw [Nat.card_pi, Nat.cast_prod]
-  exact IsUnit.prod_univ_iff.2 fun α ↦ hΓ α
-
 include hΓ in
 /-- **The invariant chains of the obstruction pair in the cochain degrees `n - •` have
 cohomology only in degree `n - m_B`.** -/
@@ -108,7 +102,7 @@ theorem isZero_homology_invariantChainsFunctor_obj_obstructionPair (B : Finset A
   by_cases h : ∃ i : ℕ, (ComplexShape.embeddingUpIntLE n).f i = q
   · obtain ⟨i, hi⟩ := h
     refine IsZero.of_iso (Representation.isZero_homology_limit_complZeroPairChains
-      (Representation.externalPi fun α : B ↦ ρ α) (isUnit_natCard_pi hΓ B) ?_)
+      (Representation.externalPi fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α) ?_)
       (HomologicalComplex.extendHomologyIso _ _ hi)
     rintro rfl
     exact hq hi.symm
@@ -127,7 +121,7 @@ def invariantChainsFunctorObstructionPairHomologyIso (B : Finset A) (n : ℤ) {q
   HomologicalComplex.extendHomologyIso (limit (TopPair.diagonalChainAction
       (partialVirtualCoefficients ρ k B) (obstructionPair ρ B))) (ComplexShape.embeddingUpIntLE n)
         hq ≪≫ Representation.limitComplZeroPairChainsHomologyIso
-          (Representation.externalPi fun α : B ↦ ρ α) (isUnit_natCard_pi hΓ B)
+          (Representation.externalPi fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)
 
 include hΓ in
 /-- **The obstruction complex has cohomology only in degree `0`** (Pardon, Section 4.2): for

@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Module.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.NoZeroSMulDivisors.Basic
 import Mathlib.Tactic.Module
@@ -63,6 +64,10 @@ A triple sum `∑ i, ∑ k, ∑ l, c i k l • x i k l` of a coefficient invaria
 permutations of its indices against a family whose cyclic sums `x i k l + x k l i + x l i k`
 vanish is zero (`Fintype.sum_sum_sum_smul_eq_zero_of_cyclic`), over any field of characteristic
 zero.
+
+A product `∀ i, X i` over a finite index type has order a unit of a commutative semiring exactly
+when every factor does (`TauCeti.isUnit_natCard_pi_iff`): for instance, a finite product of finite
+groups has order a unit of `k` when each factor does, as averaging over the product needs.
 -/
 
 public section
@@ -457,3 +462,16 @@ theorem sum_sum_sum_smul_eq_zero_of_cyclic {ι R W : Type*} [Fintype ι] [Field 
   exact (smul_eq_zero.1 h₃).resolve_left (OfNat.ofNat_ne_zero 3)
 
 end Fintype
+
+namespace TauCeti
+
+/-- **The order of a finite product is a unit exactly when the orders of its factors are**: the
+cardinality of `∀ i, X i` over a finite index type is the product of the cardinalities of the
+factors (`Nat.card_pi`), and a finite product in a commutative semiring is a unit exactly when
+every factor is. -/
+theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : Type*}
+    [CommSemiring R] : IsUnit (Nat.card (∀ i, X i) : R) ↔ ∀ i, IsUnit (Nat.card (X i) : R) := by
+  let := Fintype.ofFinite ι
+  rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
+
+end TauCeti

@@ -16,9 +16,9 @@ public import TauCeti.RepresentationTheory.Dual
 For a finite-dimensional real representation `ρ` on `E`, the group acts on the pair
 `(E, E ∖ {0})` (`Representation.complZeroPairAction`), and on its local homology with coefficients
 in any object of an abelian category by the sign of the determinant
-(`Representation.singularHomologyMap_complZeroPairAction_map`). With integer coefficients,
-`Representation.orientation ρ` acts on `orientationModule E = H_dim E(E, E ∖ {0}; ℤ)` by these
-induced maps of pairs. This intrinsic
+(`Representation.singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul`). With integer
+coefficients, `Representation.orientation ρ` acts on `orientationModule E = H_dim E(E, E ∖ {0}; ℤ)`
+by these induced maps of pairs. This intrinsic
 relative-homology module is free of rank one, including when `E` has dimension zero. Its action
 is multiplication by the sign of the determinant.
 
@@ -89,8 +89,9 @@ theorem complZeroPairAction_map_fst_apply (ρ : Representation ℝ G E) (g : G) 
 
 /-- **The action on local homology at the origin is the sign of the determinant**, with
 coefficients in any object `R` of an abelian category and in every degree. -/
-theorem singularHomologyMap_complZeroPairAction_map {C : Type*} [Category* C]
-    [Limits.HasCoproducts.{w} C] [Abelian C] (R : C) (ρ : Representation ℝ G E) (g : G) (n : ℕ) :
+theorem singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul {C : Type*}
+    [Category* C] [Limits.HasCoproducts.{w} C] [Abelian C] (R : C) (ρ : Representation ℝ G E)
+    (g : G) (n : ℕ) :
     TopPair.singularHomologyMap
         ((complZeroPairAction ρ).map (X := SingleObj.star G) (Y := SingleObj.star G) g) R n =
       (SignType.sign (LinearMap.det (ρ g)) : ℤ) • 𝟙 _ := by
@@ -143,9 +144,11 @@ theorem orientation_eq_sign_det_smul (ρ : Representation ℝ G E) (g : G) :
     orientation ρ g = (SignType.sign (LinearMap.det (ρ g)) : ℤ) •
       LinearMap.id := by
   -- `orientation ρ g` is the map induced on local homology by `(complZeroPairAction ρ).map g`.
-  have h := congrArg ModuleCat.Hom.hom (singularHomologyMap_complZeroPairAction_map
-    (ModuleCat.of ℤ (ULift.{w} ℤ)) ρ g (finrank ℝ E))
+  have h := congrArg ModuleCat.Hom.hom
+    (singularHomologyMap_complZeroPairAction_map_eq_sign_det_smul (ModuleCat.of ℤ (ULift.{w} ℤ)) ρ g
+      (finrank ℝ E))
   rw [ModuleCat.hom_zsmul, ModuleCat.hom_id] at h
+  rw [orientation_def, ← complZeroPairAction_map]
   exact h
 
 /-- On each local homology class, the orientation action is multiplication by the determinant

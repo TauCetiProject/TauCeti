@@ -33,7 +33,8 @@ from the subspace exactly when its image lies in the subspace
 
 The quotient map on zeroth homology is an epimorphism already for preadditive coefficients with
 coproducts and homology. Degree equalities induce canonical isomorphisms on relative homology
-(`TopPair.singularHomologyCongrDegreeIso`).
+(`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
+coefficient object (the `Functor.Additive` instance on `TopPair.singularChainComplexFunctor`).
 
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
 pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
@@ -212,6 +213,13 @@ lemma singularChainComplexFunctor_map_app {R R' : C} (g : R ⟶ R') :
     (singularChainComplexFunctor_obj_obj (C := C) P R')).2
   rw [singularChainComplexFunctor.eq_def, Functor.comp_map,
     Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app]
+
+/-- **Relative singular chains are additive in the coefficients**, as the relative chains of the
+singular simplicial-set pair are. -/
+instance : (singularChainComplexFunctor.{w} C).Additive where
+  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
+    simp only [NatTrans.app_add, singularChainComplexFunctor_map_app, Functor.map_add,
+      Preadditive.add_comp, Preadditive.comp_add]
 
 /-- The relative singular chain complex functor is the relative chain complex functor of the
 singular simplicial-set pair. -/

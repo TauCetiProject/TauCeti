@@ -65,34 +65,7 @@ open CategoryTheory Limits
 
 universe w v u
 
-namespace SSetPair
-
-variable (C : Type u) [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
-
-/-- **Relative simplicial chains are additive in the coefficients.** The relative chains of a pair
-of simplicial sets with coefficients in `R` are a quotient of the chains of the ambient simplicial
-set, which are additive in `R` (`SSet.chainComplexFunctor`), and the quotient map is an
-epimorphism natural in `R`. -/
-instance : (chainComplexFunctor.{w} C).Additive where
-  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
-    refine (cancel_epi (P.chainComplexπ R)).1 ?_
-    have h (φ : R ⟶ R') : ((SSet.chainComplexFunctor C).map φ).app P.right ≫ P.chainComplexπ R' =
-        P.chainComplexπ R ≫ ((chainComplexFunctor C).map φ).app P :=
-      congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
-    rw [NatTrans.app_add, Preadditive.comp_add, ← h, ← h, ← h, Functor.map_add, NatTrans.app_add,
-      Preadditive.add_comp]
-
-end SSetPair
-
 namespace TopPair
-
-/-- **Relative singular chains are additive in the coefficients**, as the relative chains of the
-singular simplicial-set pair are. -/
-instance (C : Type u) [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] :
-    (singularChainComplexFunctor.{w} C).Additive where
-  map_add {R R' f g} := NatTrans.ext <| funext fun P ↦ by
-    simp only [NatTrans.app_add, singularChainComplexFunctor_map_app, Functor.map_add,
-      Preadditive.add_comp, Preadditive.comp_add]
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {G : Type*}
   [Monoid G] (L : SingleObj G ⥤ C)
