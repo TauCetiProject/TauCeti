@@ -45,8 +45,8 @@ auxiliary function `∑ₐ,ᵦ ηₐᵦ exp((a + bβ) λ z)` in his proof of the
 
 * `Finset.hasDerivAt_sum_eval_mul_exp`: the derivative of `∑ₖ pₖ(x) exp(γₖ x)` is again an
   exponential polynomial, `∑ₖ (pₖ' + γₖ pₖ)(x) exp(γₖ x)`.
-* `Finset.sum_eval_mul_exp_sub_mul`, `Finset.sum_eval_mul_cexp_sub_mul`: shifting every exponent
-  by `-c` multiplies a real or complex exponential polynomial by `exp(-c x)`.
+* `Finset.sum_mul_exp_sub_mul`, `Finset.sum_mul_cexp_sub_mul`: shifting every exponent of a real
+  or complex sum `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`.
 * `TauCeti.card_lt_of_sum_eval_mul_exp_eq_zero`: for a nonempty finite index set, pairwise
   distinct exponents `γₖ` and nonzero `pₖ`, a finite set of zeros of `∑ₖ pₖ(x) exp(γₖ x)` has
   fewer than `∑ₖ (deg pₖ + 1)` points.
@@ -89,11 +89,10 @@ theorem hasDerivAt_sum_eval_mul_exp {ι : Type*} (s : Finset ι) (γ : ι → �
   simp only [eval_add, eval_mul, eval_C, mul_one]
   ring
 
-/-- Shifting every exponent of `∑ₖ pₖ(x) exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`. -/
-theorem sum_eval_mul_exp_sub_mul {ι : Type*} (s : Finset ι) (γ : ι → ℝ) (p : ι → ℝ[X])
-    (c x : ℝ) :
-    ∑ i ∈ s, (p i).eval x * Real.exp ((γ i - c) * x) =
-      Real.exp (-(c * x)) * ∑ i ∈ s, (p i).eval x * Real.exp (γ i * x) := by
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`. -/
+theorem sum_mul_exp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℝ) (c x : ℝ) :
+    ∑ i ∈ s, a i * Real.exp ((γ i - c) * x) =
+      Real.exp (-(c * x)) * ∑ i ∈ s, a i * Real.exp (γ i * x) := by
   rw [mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [mul_left_comm, ← Real.exp_add]
@@ -137,8 +136,10 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
     have hF : ∀ n < N, ∀ x, HasDerivAt (F n) (F (n + 1) x) x := fun n _ x ↦ by
       simpa only [F, Function.iterate_succ_apply'] using
         (cons a t hat).hasDerivAt_sum_eval_mul_exp δ (fun i ↦ (D (δ i))^[n] (p i)) x
-    have hF₀ : ∀ x ∈ Z, F 0 x = 0 := fun x hx ↦
-      (sum_eval_mul_exp_sub_mul _ γ p (γ a) x).trans (by rw [hZ x hx, mul_zero])
+    have hF₀ : ∀ x ∈ Z, F 0 x = 0 := fun x hx ↦ by
+      have h := sum_mul_exp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval x) (γ a) x
+      rw [hZ x hx, mul_zero] at h
+      simpa only [F, δ, Function.iterate_zero_apply] using h
     obtain ⟨Z', hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt hF hF₀
     -- The term of index `a` has exponent `0`, so it disappears after `N` differentiations.
     have hδ : ∀ i ∈ t, δ i ≠ 0 := fun i hi h ↦
@@ -229,11 +230,10 @@ theorem hasDerivAt_sum_eval_mul_cexp {ι : Type*} (s : Finset ι) (γ : ι → �
   simp only [eval_add, eval_mul, eval_C, mul_one]
   ring
 
-/-- Shifting every exponent of `∑ₖ pₖ(z) exp(γₖ z)` by `-c` multiplies it by `exp(-c z)`. -/
-theorem sum_eval_mul_cexp_sub_mul {ι : Type*} (s : Finset ι) (γ : ι → ℂ) (p : ι → ℂ[X])
-    (c z : ℂ) :
-    ∑ i ∈ s, (p i).eval z * Complex.exp ((γ i - c) * z) =
-      Complex.exp (-(c * z)) * ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z) := by
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ z)` by `-c` multiplies it by `exp(-c z)`. -/
+theorem sum_mul_cexp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℂ) (c z : ℂ) :
+    ∑ i ∈ s, a i * Complex.exp ((γ i - c) * z) =
+      Complex.exp (-(c * z)) * ∑ i ∈ s, a i * Complex.exp (γ i * z) := by
   rw [mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [mul_left_comm, ← Complex.exp_add]
@@ -277,7 +277,9 @@ theorem eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn {ι : Type*} {s : Finset �
     have hshift :
         (fun z ↦ ∑ i ∈ cons a t hat, (p i).eval z * Complex.exp (δ i * z)) = fun _ ↦ 0 := by
       funext z
-      exact (sum_eval_mul_cexp_sub_mul _ γ p (γ a) z).trans (by rw [h z, mul_zero])
+      have hz := sum_mul_cexp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval z) (γ a) z
+      rw [h z, mul_zero] at hz
+      simpa only [δ] using hz
     have hN : ∀ z : ℂ, ∑ i ∈ t, ((D (δ i))^[N] (p i)).eval z * Complex.exp (δ i * z) = 0 := by
       intro z
       have hderiv := congrFun ((cons a t hat).iteratedDeriv_sum_eval_mul_cexp δ p N) z
