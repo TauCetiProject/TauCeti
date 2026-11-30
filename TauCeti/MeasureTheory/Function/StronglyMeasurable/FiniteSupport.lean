@@ -17,11 +17,29 @@ independently under maps of the target.
 
 The pointwise criterion is Mathlib's
 `finStronglyMeasurable_iff_stronglyMeasurable_and_exists_set_sigmaFinite`.
+
+Almost everywhere finite strong measurability implies almost everywhere strong measurability
+(`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable`), and the converse holds for a
+σ-finite measure (`MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable`).
 -/
 
 public section
 
 open MeasureTheory Set
+
+/-- An almost everywhere finitely strongly measurable function is almost everywhere strongly
+measurable. No σ-finiteness is needed. -/
+theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [TopologicalSpace β] [Zero β] {f : α → β}
+    (hf : AEFinStronglyMeasurable f μ) : AEStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
+
+/-- For a σ-finite measure, an almost everywhere strongly measurable function is almost everywhere
+finitely strongly measurable. -/
+theorem MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ] [TopologicalSpace β] [Zero β]
+    {f : α → β} (hf : AEStronglyMeasurable f μ) : AEFinStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.stronglyMeasurable_mk.finStronglyMeasurable μ, hf.ae_eq_mk⟩
 
 namespace TauCeti
 
@@ -32,8 +50,7 @@ theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFin
     {μ : Measure α} {f : α → E} :
     AEFinStronglyMeasurable f μ ↔ AEStronglyMeasurable f μ ∧
       ∃ s, MeasurableSet s ∧ f =ᵐ[μ.restrict sᶜ] 0 ∧ SigmaFinite (μ.restrict s) := by
-  refine ⟨fun hf ↦ ⟨?_, hf.exists_set_sigmaFinite⟩, ?_⟩
-  · exact ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
+  refine ⟨fun hf ↦ ⟨hf.aestronglyMeasurable, hf.exists_set_sigmaFinite⟩, ?_⟩
   rintro ⟨hf, s, hs, hzero, hσ⟩
   refine ⟨s.indicator (hf.mk f),
     (hf.stronglyMeasurable_mk.indicator hs).finStronglyMeasurable_of_set_sigmaFinite hs

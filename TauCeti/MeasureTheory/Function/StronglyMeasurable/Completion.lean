@@ -90,6 +90,7 @@ variable {S β : Type*} [MeasurableSpace S] {μ : Measure S} [TopologicalSpace �
 
 /-- A function with separable range is strongly measurable for the σ-algebra of `μ`-null
 measurable sets exactly when it is almost everywhere strongly measurable for `μ`. -/
+@[simp]
 theorem stronglyMeasurable_nullMeasurableSpace_iff (hf : IsSeparable (Set.range f)) :
     StronglyMeasurable[NullMeasurableSpace.instMeasurableSpace (μ := μ)] f ↔
       AEStronglyMeasurable f μ := by
@@ -104,8 +105,7 @@ is needed. -/
 theorem stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable [Zero β]
     (hf : IsSeparable (Set.range f)) (h : AEFinStronglyMeasurable f μ) :
     StronglyMeasurable[NullMeasurableSpace.instMeasurableSpace (μ := μ)] f :=
-  (stronglyMeasurable_nullMeasurableSpace_iff hf).2
-    ⟨h.mk f, h.finStronglyMeasurable_mk.stronglyMeasurable, h.ae_eq_mk⟩
+  (stronglyMeasurable_nullMeasurableSpace_iff hf).2 h.aestronglyMeasurable
 
 /-- For a σ-finite measure, a function with separable range is strongly measurable for the
 σ-algebra of `μ`-null measurable sets exactly when it is almost everywhere finitely strongly
@@ -114,14 +114,14 @@ measurable for `μ`. Only the forward direction uses σ-finiteness; the converse
 theorem stronglyMeasurable_nullMeasurableSpace_iff_aefinStronglyMeasurable [Zero β]
     [SigmaFinite μ] (hf : IsSeparable (Set.range f)) :
     StronglyMeasurable[NullMeasurableSpace.instMeasurableSpace (μ := μ)] f ↔
-      AEFinStronglyMeasurable f μ := by
-  refine ⟨fun h ↦ ?_, stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable hf⟩
-  have h' := (stronglyMeasurable_nullMeasurableSpace_iff hf).1 h
-  exact ⟨h'.mk f, h'.stronglyMeasurable_mk.finStronglyMeasurable μ, h'.ae_eq_mk⟩
+      AEFinStronglyMeasurable f μ :=
+  ⟨fun h ↦ ((stronglyMeasurable_nullMeasurableSpace_iff hf).1 h).aefinStronglyMeasurable,
+    stronglyMeasurable_nullMeasurableSpace_of_aefinStronglyMeasurable hf⟩
 
 /-- A function with separable range is finitely strongly measurable for the completion of `μ`
 exactly when it is almost everywhere finitely strongly measurable for `μ`. No σ-finiteness of
 `μ` is needed. -/
+@[simp]
 theorem finStronglyMeasurable_completion_iff [T2Space β] [Zero β]
     (hf : IsSeparable (Set.range f)) :
     FinStronglyMeasurable (α := NullMeasurableSpace S μ) f μ.completion ↔
@@ -138,14 +138,14 @@ theorem finStronglyMeasurable_completion_iff [T2Space β] [Zero β]
     refine ⟨toMeasurable μ t, ht', ae_restrict_of_forall_mem ht'.compl
       fun x hx ↦ hzero x fun hxt ↦ hx (subset_toMeasurable μ t hxt), ?_⟩
     rw [Measure.restrict_congr_set (NullMeasurableSet.toMeasurable_ae_eq ht)]
-    exact (Measure.sigmaFinite_completion_restrict_iff ht).1 hσ
+    exact Measure.sigmaFinite_completion_restrict_iff.1 hσ
   · -- Enlarge the measurable support by the null set where `f` is nonzero outside it.
     rintro ⟨t, ht, hzero, hσ⟩
     rw [Filter.EventuallyEq, ae_restrict_iff' ht.compl] at hzero
     have hN : μ {x | ¬(x ∈ tᶜ → f x = 0)} = 0 := ae_iff.1 hzero
     have hu : NullMeasurableSet (t ∪ {x | ¬(x ∈ tᶜ → f x = 0)}) μ :=
       ht.nullMeasurableSet.union (NullMeasurableSet.of_null hN)
-    refine ⟨_, hu, fun x hx ↦ ?_, (Measure.sigmaFinite_completion_restrict_iff hu).2 ?_⟩
+    refine ⟨_, hu, fun x hx ↦ ?_, Measure.sigmaFinite_completion_restrict_iff.2 ?_⟩
     · simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hx
       exact hx.2 hx.1
     · rw [Measure.restrict_congr_set (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hN))]
