@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.FiniteCWType
 
 The native bordered atlases on the disc and annulus supply finite CW type through the Schottky
 double and a regular sublevel. An arbitrary compact bordered atlas also supplies the typeclass
-without a disconnectedness or nonemptiness hypothesis.
+without a connectedness or nonemptiness hypothesis.
 -/
 
 public section

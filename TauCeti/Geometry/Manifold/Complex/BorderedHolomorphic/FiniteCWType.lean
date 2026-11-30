@@ -38,8 +38,7 @@ private theorem range_inr_eq_sublevel {g : SchottkyDouble M → ℝ}
   ext z
   constructor
   · rintro ⟨x, rfl⟩
-    change g (DoubleAlong.inr A x) ≤ 0
-    rw [hinr]
+    rw [mem_ofPred_eq, hinr]
     by_cases hx : x ∈ borderedInterior M
     · exact neg_nonpos.2 (hpos x hx).le
     · rw [(hzero _).2 ⟨x, hx, rfl⟩, neg_zero]
@@ -61,7 +60,7 @@ theorem FiniteCWType.of_borderedRiemannSurface : FiniteCWType M := by
   obtain ⟨g, hg, hodd, hzero, hpos, hderiv⟩ := SchottkyDouble.exists_odd_definingFunction (M := M)
   have hreg : IsRegularValue 𝓘(ℝ, ℂ) 𝓘(ℝ) g 0 :=
     isRegularValue_iff.2 fun z hz ↦ isRegularPoint_iff_mvfderiv_ne_zero.2
-      (fun h ↦ (hderiv z ((hzero z).1 hz)).ne' (by rw [h]; rfl))
+      (fun h ↦ (hderiv z ((hzero z).1 hz)).ne' (by rw [h]; exact zero_apply _))
   have := FiniteCWType.of_regularSublevel hg hreg
   exact (((DoubleAlong.isEmbedding_inr A).toHomeomorph).trans
     (Homeomorph.setCongr (range_inr_eq_sublevel hodd hzero hpos))).finiteCWType
