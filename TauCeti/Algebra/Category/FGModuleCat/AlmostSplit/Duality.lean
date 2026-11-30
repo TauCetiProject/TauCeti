@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AuslanderReitenDuality
-import TauCeti.Algebra.Category.FGModuleCat.Ext.FiniteLength
+import TauCeti.Algebra.Category.FGModuleCat.Ext
 import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 
@@ -61,8 +61,7 @@ theorem nonempty_auslanderReitenDuality [Small.{w} A]
     Nonempty ((ExactStructure.abelian (FGModuleCat.{w} A)).AuslanderReitenDuality R Q) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   refine (ExactStructure.abelian (FGModuleCat.{w} A)).nonempty_auslanderReitenDuality R Q hQ
-    (fun Z W ↦ Z.isFiniteLength_ext1_of_isFiniteLength W
-      (isFiniteLength_of_finite_trans R A W.obj)) ?_ ?_
+    (fun Z W ↦ FGModuleCat.isFiniteLength_ext1 R Z W) ?_ ?_
   · intro Z hZ hP
     obtain ⟨X, Y, i, p, h, hS⟩ := exists_isAlmostSplit R Z hZ
       ((ExactStructure.abelian_isProjective_iff Z).not.mp hP)
@@ -107,7 +106,7 @@ theorem nonempty_iso_quotientFunctor_obj_arTranslate_of_auslanderReitenDuality :
   obtain ⟨Y, i, p, h, hS⟩ := exists_isAlmostSplit_arTranslate R Q hQ Z hZ hP
   let E := ExactStructure.abelian (FGModuleCat.{max u v w} A)
   have hfin (W : FGModuleCat.{max u v w} A) : IsFiniteLength R (E.Ext1 Z W) :=
-    Z.isFiniteLength_ext1_of_isFiniteLength W (isFiniteLength_of_finite_trans R A W.obj)
+    FGModuleCat.isFiniteLength_ext1 R Z W
   exact ⟨D.isoTranslateOfIsAlmostSplit hQ hfin
     (ExactStructure.Extension.ofShortExact (ShortComplex.mk i p h) hS.shortExact)
     (by rwa [ExactStructure.Extension.ofShortExact_shortComplex])⟩

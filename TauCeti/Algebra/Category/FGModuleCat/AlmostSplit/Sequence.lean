@@ -187,10 +187,8 @@ theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
   have hI' : ¬ Injective N.obj := (injective_obj_iff N).not.mpr hI
   let M := arInverseTranslate R E N
   obtain ⟨Y, i, p, h, hS⟩ := exists_isAlmostSplit_arTranslate R E hE M
-    ((indecomposable_obj_iff M).mp
-      ((ModuleCat.indecomposable_arInverseTranslate_iff hE N.obj hN').mpr hI'))
-    ((projective_obj_iff M).not.mp
-      ((ModuleCat.projective_arInverseTranslate_iff hE N.obj).not.mpr hI'))
+    ((indecomposable_arInverseTranslate_iff R E hE N hN).mpr hI)
+    ((projective_arInverseTranslate_iff R E hE N).not.mpr hI)
   have hf : Nonempty ((ObjectProperty.ι _).obj (arTranslate R E M) ≅
       (ObjectProperty.ι _).obj N) := by
     simp only [M, ObjectProperty.ι_obj, arTranslate_obj, arInverseTranslate_obj]
