@@ -36,7 +36,7 @@ character's remainder) is at most `x ^ (1/2 + ε)`, and there are at most `D` co
 The cutoff depends only on `D` and `ε`, not on the chain sizes or its loss exponent `C`.
 Here `N`, `P`, and `T` count the ambient group, the tops, and the thick set, and `m` is the length
 of the chain. The scale normalizer is `b`, the order bound is `a`, and the auxiliary rank is `k`. -/
-theorem cyclic_bound_of_frobenius_error_bracket (D : ℕ) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_forall_ge_le_rpow_of_frobenius_error_bracket (D : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ x₀ : ℝ, 3 ≤ x₀ ∧ ∀ x ≥ x₀,
       ∀ {ι : Type*} (s : Finset ι) (R : ι → ℝ) (_ : s.card ≤ D)
       (_ : ∀ i ∈ s, R i ≤ x ^ (1 / 2 + ε))
