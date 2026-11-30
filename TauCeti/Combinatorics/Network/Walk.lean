@@ -13,6 +13,7 @@ public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.Nodup
 public import TauCeti.Combinatorics.Network.Basic
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+public import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Directed walks along an explicit arrow family
@@ -267,19 +268,12 @@ the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
     {s t : V} (hs : l.head? = some s) (ht : l.getLast? = some t) :
     ∃ p : ArrowWalk Q s t, p.vertices = l := by
-  induction l using List.reverseRecOn generalizing t with
-  | nil => simp at hs
-  | append_singleton l x ih =>
-    rw [List.getLast?_concat, Option.some_inj] at ht
-    subst ht
-    rcases List.eq_nil_or_concat' l with rfl | ⟨l', y, rfl⟩
-    · simp only [List.nil_append, List.head?_singleton, Option.some_inj] at hs
-      subst hs
-      exact ⟨nil _, rfl⟩
-    · rw [List.isChain_append] at hl
-      obtain ⟨p, hp⟩ := ih hl.1 (by simpa using hs) List.getLast?_concat
-      obtain ⟨e⟩ := hl.2.2 y (by simp) x rfl
-      exact ⟨p.cons e, by rw [vertices_cons, hp, List.concat_eq_append]⟩
+  obtain _ | ⟨a, l⟩ := l
+  · simp at hs
+  obtain rfl : a = s := by simpa using hs
+  obtain ⟨b, p, hp⟩ := @Quiver.Path.exists_vertices_eq_of_isChain V ⟨Q⟩ a l hl
+  obtain rfl : b = t := by simpa [← hp] using ht
+  exact ⟨p, hp⟩
 
 /-- When at most one arrow runs from any vertex to any other, a walk is determined by its
 vertices. -/
