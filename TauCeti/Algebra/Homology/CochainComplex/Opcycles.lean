@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.Single
 public import Mathlib.CategoryTheory.Retract
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Opcycles as retracts of terms
@@ -48,10 +49,8 @@ noncomputable def retractOpcycles {i j : ℤ} (hij : i + 1 = j) [K.HasHomology i
     rw [Preadditive.comp_sub, Category.comp_id, reassoc_of% hr, K.p_fromOpcycles, sub_self])
   r := K.pOpcycles j
   retract := by
-    have : K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
-      rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
-    rw [← cancel_epi (K.pOpcycles j), K.p_descOpcycles_assoc, Preadditive.sub_comp,
-      Category.assoc, this, comp_zero, sub_zero, Category.id_comp, Category.comp_id]
+    rw [← cancel_epi (K.pOpcycles j)]
+    simp [K.p_descOpcycles_assoc, Preadditive.sub_comp, Category.assoc]
 
 variable [HasZeroObject C]
 

@@ -285,6 +285,15 @@ theorem pi1EquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x
     (congrArg Path.Homotopic.Quotient.mk (Path.ext (funext fun t => ?_)))
   simp [genLoopEquivOfUnique, GenLoop.map_apply]
 
+/-- In dimension one, the induced map on homotopy groups is the induced map on fundamental groups,
+under Mathlib's group isomorphism `pi1MulEquivFundamentalGroup` of `π_1` with the fundamental
+group. -/
+@[simp]
+theorem pi1MulEquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x) :
+    pi1MulEquivFundamentalGroup (map f hf a) =
+      FundamentalGroup.mapOfEq f hf (pi1MulEquivFundamentalGroup a) :=
+  pi1EquivFundamentalGroup_map f hf a
+
 /-- In dimension one, a map induces a bijection on homotopy groups exactly when it induces a
 bijection of fundamental groups. -/
 theorem bijective_map_iff_bijective_mapOfEq (f : C(X, Y)) (hf : f x = y) :
