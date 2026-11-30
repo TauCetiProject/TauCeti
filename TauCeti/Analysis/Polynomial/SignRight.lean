@@ -9,12 +9,20 @@ public import Mathlib.Analysis.Polynomial.SignRight
 
 /-! # Additional lemmas for `Polynomial.signRight`
 
-Over any strictly ordered commutative ring, `Polynomial.signRight` commutes with powers.
+Over ordered commutative rings, `Polynomial.signRight` of `1` is `1`, and over any strictly
+ordered commutative ring it commutes with powers.
 -/
 
 public section
 
 namespace Polynomial
+
+/-- The right-hand sign of `1` is `1`. -/
+@[simp]
+theorem signRight_one {R : Type*} [CommRing R] [LinearOrder R]
+    [ZeroLEOneClass R] [NeZero (1 : R)] (a : R) :
+    signRight a (1 : R[X]) = 1 := by
+  rw [← C_1, signRight_C, sign_pos zero_lt_one]
 
 /-- Powers raise the right-hand sign to the same power, with the convention `0^0 = 1`. -/
 @[simp]
@@ -22,7 +30,7 @@ theorem signRight_pow {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedR
     (a : R) (p : R[X]) (n : ℕ) :
     signRight a (p ^ n) = signRight a p ^ n := by
   induction n with
-  | zero => rw [pow_zero, pow_zero, ← C_1, signRight_C, sign_one]
+  | zero => simp
   | succ n ih => simp [pow_succ, signRight_mul, ih]
 
 end Polynomial

@@ -419,8 +419,8 @@ theorem cauchyJump_derivative_mul {p : R[X]} (hp : p ≠ 0) (q : R[X]) {a : R}
   rw [cauchyJump_def, rootMultiplicity_mul (mul_ne_zero hd hq0),
     derivative_rootMultiplicity_of_root ha, rootMultiplicity_eq_zero hq, add_zero]
   simp only [hpole, and_self, ite_true]
-  simp [← mul_assoc, signRight_mul, mul_comm p (derivative p),
-    signRight_derivative_mul hp ha, signRight_of_eval_ne_zero hq]
+  rw [derivSignRight_eq_signRight, ← mul_assoc, mul_comm p (derivative p), signRight_mul,
+    signRight_derivative_mul hp ha, one_mul, signRight_of_eval_ne_zero hq]
 
 /-- The index of `p' * q / p` on `s` is the sum of the signs of `q` at the distinct roots of
 `p` in `s`. -/
