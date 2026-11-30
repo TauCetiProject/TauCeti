@@ -76,7 +76,7 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   act factorwise through `AddCircle.homeomorphCircle`.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_exp` — the torus homeomorphism sends
   `(exp (2πia), exp (2πib))` to the class of `(a, b)`.
-* `TauCeti.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv` — a self-map of `AddCircle T` is
+* `AddCircle.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv` — a self-map of `AddCircle T` is
   one of the isometries `θ ↦ a ± θ` exactly when, read through `AddCircle.toCircle`, it is the
   restriction of a real linear isometry of `ℂ`.
 * `TauCeti.toMul_unitAddTorusEquivPiCircle_apply`,
@@ -408,7 +408,10 @@ theorem unitAddTorusEquivPiCircle_symm_apply {ι : Type*} (z : ι → Circle) (i
   rw [Homeomorph.eq_symm_apply, AddCircle.homeomorphCircle_apply,
     ← toMul_unitAddTorusEquivPiCircle_apply, ContinuousAddEquiv.apply_symm_apply, toMul_ofMul]
 
-open AddCircle in
+end TauCeti
+
+namespace AddCircle
+
 /-- A self-map `f` of the circle `AddCircle T`, `T ≠ 0`, is one of the isometries `θ ↦ a + e • θ`,
 `e = ±1`, exactly when, read through `AddCircle.toCircle : AddCircle T → Circle ⊆ ℂ`, it is the
 restriction of a real linear isometry of `ℂ`: a rotation `z ↦ u * z` for `θ ↦ a + θ`, and a
@@ -434,4 +437,4 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
     · exact ⟨a, -1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by
         simp [hL, toCircle_add, toCircle_neg, Complex.inv_eq_conj]))⟩
 
-end TauCeti
+end AddCircle

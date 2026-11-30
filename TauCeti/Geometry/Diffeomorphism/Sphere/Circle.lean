@@ -36,7 +36,7 @@ straightening homotopy `AddCircle.straighteningHomotopy` deforms `Diff(ℝ / ℤ
 `θ ↦ a ± θ`, and these are exactly the diffeomorphisms that `AddCircle.diffeomorphSphere` carries to
 restrictions of orthogonal transformations: through `θ ↦ exp (2πiθ)` they are the restrictions of
 the real linear isometries `z ↦ u z` and `z ↦ u * conj z` of `ℂ`
-(`TauCeti.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv`,
+(`AddCircle.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv`,
 `Diffeomorph.diffCongr_mem_range_orthogonalToDiffSphere_iff`). Since `O(2)` is compact,
 its image in `Diff(S¹)` is homeomorphic to it (`TauCeti.isClosedEmbedding_orthogonalToDiffSphere`),
 which makes the retraction `TauCeti.diffCircleToOrthogonal` continuous.
@@ -132,7 +132,7 @@ theorem _root_.Diffeomorph.diffCongr_mem_range_orthogonalToDiffSphere_iff {T : �
   have hψ (θ : AddCircle T) : (ψ θ : EuclideanSpace ℝ (Fin 2)) = b θ.toCircle :=
     AddCircle.coe_diffeomorphSphere_apply T m θ
   rw [AddCircle.mem_isometryDiffeomorphs,
-    exists_eq_add_zsmul_iff_exists_linearIsometryEquiv (Fact.out : 0 < T).ne']
+    AddCircle.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv (Fact.out : 0 < T).ne']
   constructor
   · -- An orthogonal `A` gives the linear isometry `b⁻¹ ∘ A ∘ b` of `ℂ`.
     rintro ⟨A, hA⟩
