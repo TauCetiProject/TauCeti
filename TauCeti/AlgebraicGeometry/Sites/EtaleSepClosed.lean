@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Category.Grp.Projective
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+public import TauCeti.CategoryTheory.Sites.Point.InitialElement
 
 /-!
 # Étale sheaves on a separably closed field
@@ -103,13 +104,19 @@ theorem mem_of_mem_smallEtaleTopology {X : S.Etale} {R : Sieve X}
 
 variable {A : Type u'} [Category.{w} A] [HasColimitsOfSize.{u, u} A]
 
+/-- The stalk functor on presheaves at an étale geometric point `s` is evaluation at `s`: the
+geometric point with its universal element is initial among elements of the fibre functor. -/
+noncomputable def pointSmallEtalePresheafFiberNatIso :
+    (pointSmallEtale s).presheafFiber (A := A) ≅
+      (CategoryTheory.evaluation _ A).obj (op (Etale.mk s)) :=
+  ((pointSmallEtale s).presheafFiberIsoOfIsInitial A _
+    (Functor.Elements.isInitialOfCorepresentableBy (pointSmallEtaleFiberCorepresentableBy s))).symm
+
 /-- The stalk of a presheaf at an étale geometric point `s` is its value at `s`, viewed as an
 object of the small étale site. -/
 noncomputable def pointSmallEtalePresheafFiberIso (P : S.Etaleᵒᵖ ⥤ A) :
     (pointSmallEtale s).presheafFiber.obj P ≅ P.obj (op (Etale.mk s)) :=
-  (colimit.isColimit _).coconePointUniqueUpToIso
-    (colimitOfDiagramTerminal (Functor.Elements.isInitialOfCorepresentableBy
-      (pointSmallEtaleFiberCorepresentableBy s)).op _)
+  (pointSmallEtalePresheafFiberNatIso s).app P
 
 /-- Under `pointSmallEtalePresheafFiberIso`, the germ at the geometric point `s` of a section
 over `X`, through a lift `x` of `s` to `X`, is its restriction along that lift. -/
@@ -117,16 +124,16 @@ over `X`, through a lift `x` of `s` to `X`, is its restriction along that lift. 
 theorem toPresheafFiber_pointSmallEtalePresheafFiberIso_hom (P : S.Etaleᵒᵖ ⥤ A) (X : S.Etale)
     (x : (pointSmallEtale s).fiber.obj X) :
     (pointSmallEtale s).toPresheafFiber X x P ≫ (pointSmallEtalePresheafFiberIso s P).hom =
-      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op :=
-  -- `toPresheafFiber` is by definition a leg of the colimit cocone, and the legs of the cocone
-  -- over a diagram with terminal object are the maps to that object.
-  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ _
-
-/-- The stalk functor on presheaves at an étale geometric point `s` is evaluation at `s`. -/
-noncomputable def pointSmallEtalePresheafFiberNatIso :
-    (pointSmallEtale s).presheafFiber (A := A) ≅
-      (CategoryTheory.evaluation _ A).obj (op (Etale.mk s)) :=
-  NatIso.ofComponents (pointSmallEtalePresheafFiberIso s) fun f ↦ by ext; simp
+      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op := by
+  let h := pointSmallEtaleFiberCorepresentableBy s
+  have hx : (pointSmallEtale s).fiber.map (h.homEquiv.symm x) (h.homEquiv (𝟙 _)) = x := by
+    rw [← h.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
+  have hinv : (pointSmallEtalePresheafFiberIso s P).inv =
+      (pointSmallEtale s).toPresheafFiber _ (h.homEquiv (𝟙 _)) P :=
+    GrothendieckTopology.Point.presheafFiberIsoOfIsInitial_hom_app _ A _ _ P
+  rw [← Iso.eq_comp_inv, hinv]
+  conv_lhs => rw [← hx]
+  exact ((pointSmallEtale s).toPresheafFiber_w _ _ P).symm
 
 @[simp]
 lemma pointSmallEtalePresheafFiberNatIso_hom_app (P : S.Etaleᵒᵖ ⥤ A) :

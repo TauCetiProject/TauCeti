@@ -60,8 +60,8 @@ local notation "W " σ:max => washnitzerAlgebra σ K
 
 /-- The Jacobson radical of `K⟨X, Y⟩†` vanishes: a nonzero element `f` has a multiple `f * a Y`
 for which `1 + f * a Y` has a nonconstant coefficient equal to `1`, so it is not a unit. -/
-private theorem jacobson_bot_option {σ : Type*} :
-    (⊥ : Ideal (W (Option σ))).jacobson = ⊥ := by
+private theorem jacobson_option_eq_bot {σ : Type*} :
+    Ring.jacobson (W (Option σ)) = ⊥ := by
   refine eq_bot_iff.mpr fun f hf ↦ (Ideal.mem_bot).mpr ?_
   by_contra hf0
   obtain ⟨t, ht⟩ : ∃ t, coeff t (f : MvPowerSeries (Option σ) K) ≠ 0 := by
@@ -73,7 +73,7 @@ private theorem jacobson_bot_option {σ : Type*} :
     simp [y, coe_X, X_def, ← Algebra.smul_def, ← map_smul]
   classical
   have hu := (isUnit_washnitzerAlgebra_iff _).mp
-    (Ring.mem_jacobson_iff.mp ((Ideal.jacobson_bot (R := W (Option σ))) ▸ hf) y)
+    (Ring.mem_jacobson_iff.mp hf y)
   -- The constant coefficient of `1 + f * y` is `1`, and its coefficient at `t + single none 1` is
   -- `b * b⁻¹ = 1`.
   have h0 : constantCoeff ((f * y + 1 : W (Option σ)) : MvPowerSeries (Option σ) K) = 1 := by
@@ -91,7 +91,7 @@ private theorem jacobson_bot_option {σ : Type*} :
 /-- The inductive step: if `K⟨X⟩†` is Jacobson, so is `K⟨X, Y⟩†`. -/
 private theorem isJacobsonRing_option {σ : Type*} [Finite σ] [IsJacobsonRing (W σ)] :
     IsJacobsonRing (W (Option σ)) := by
-  refine isJacobsonRing_of_quotient_span_singleton jacobson_bot_option fun f hf ↦ ?_
+  refine isJacobsonRing_of_quotient_span_singleton jacobson_option_eq_bot fun f hf ↦ ?_
   -- Make `f` distinguished in `Y`; then `K⟨X, Y⟩† ⧸ (e f)` is finite over `K⟨X⟩†`.
   obtain ⟨α, hα, s, hd, hu⟩ := exists_triangularEquiv_isDistinguished_isUnit f hf
   let e := triangularEquiv (R := K) α hα
