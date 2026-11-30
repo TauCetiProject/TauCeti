@@ -19,8 +19,9 @@ auxiliary primes to a base subfield. The compositum description relates containm
 to the Galois description by congruences on cyclotomic exponents. The ambient cyclotomic
 level can be any common multiple, so the same description applies after enlarging the level.
 
-The cyclic-host application uses the fixing subgroup of Levent Alpöge's `UpperTheory.Top.KerChi`
-in [the published formalization][source], with the base field cut out by the given character.
+The host construction follows the cyclic-host setup of Levent Alpöge's `UpperTheory.Top.KerChi`
+in [the published formalization][source]; here the base field `M` is an arbitrary intermediate
+field.
 
 [source]: https://github.com/leanprover-community/riemann-hypothesis/tree/40e56bab026552e089d7afcfeff08d2defb9c005
 -/
@@ -94,7 +95,8 @@ theorem dyadicHost_eq_sup_iSup_adjoin (hp : ∀ p : Q, (p : ℕ).Prime)
   have hodd : Odd p.val := Nat.odd_iff.mpr (by have := hp₄ p; omega)
   have hr' : r p ^ 2 = (Multiquadratic.oddPrimeDiscriminant p.val : L) := by
     simpa [Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (hp₄ p)] using hr p
-  exact (Multiquadratic.mem_fixingSubgroup_adjoin_oddPrimeDiscriminant_iff hodd (hQ p) hr' σ).symm
+  exact (Multiquadratic.mem_fixingSubgroup_adjoin_sqrt_oddPrimeDiscriminant_iff hodd (hQ p) hr'
+    σ).symm
 
 /-- The auxiliary square roots needed for the compositum description exist in the ambient
 cyclotomic field, including when the auxiliary set is empty. -/

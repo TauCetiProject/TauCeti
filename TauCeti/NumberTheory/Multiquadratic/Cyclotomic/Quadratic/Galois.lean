@@ -49,30 +49,36 @@ theorem mem_fixingSubgroup_adjoin_sqrt_iff {D : ℤ} (hD : IsPrimeDiscriminant D
   · rw [h]
   · simp [h, g, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
 
+/-- On a nonzero residue, the character of an odd prime discriminant `p*` is `1` exactly when
+the residue is a square. -/
+theorem primeDiscriminantChar_oddPrimeDiscriminant_eq_one_iff {p : ℕ} [Fact p.Prime]
+    (hp : Odd p) {x : ZMod (oddPrimeDiscriminant p).natAbs} (hx : x ≠ 0) :
+    primeDiscriminantChar (oddPrimeDiscriminant p)
+        (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hp) x = 1 ↔ IsSquare x := by
+  obtain ⟨n, rfl⟩ := ZMod.intCast_surjective x
+  rw [primeDiscriminantChar_apply_int, primeDiscriminantCharFun_oddPrimeDiscriminant hp,
+    ← jacobiSym.legendreSym.to_jacobiSym, legendreSym]
+  rw [oddPrimeDiscriminant_natAbs] at hx ⊢
+  exact quadraticChar_one_iff_isSquare hx
+
 /-- For an odd prime `p`, an automorphism fixes the square root of `p*` exactly when its
 cyclotomic exponent reduces to a square modulo `p`. -/
-theorem mem_fixingSubgroup_adjoin_oddPrimeDiscriminant_iff {p : ℕ} [Fact p.Prime]
+theorem mem_fixingSubgroup_adjoin_sqrt_oddPrimeDiscriminant_iff {p : ℕ} [Fact p.Prime]
     (hp : Odd p) (hpN : p ∣ N) {r : L} (hr : r ^ 2 = (oddPrimeDiscriminant p : L))
     (σ : Gal(L/ℚ)) :
     σ ∈ (ℚ⟮r⟯).fixingSubgroup ↔ IsSquare (ZMod.unitsMap hpN (galEquivZMod N L σ)) := by
-  let D := oddPrimeDiscriminant p
-  have hD : IsPrimeDiscriminant D := isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hp
-  have hDp : D.natAbs = p := oddPrimeDiscriminant_natAbs p
-  have hDN : D.natAbs ∣ N := hDp ▸ hpN
-  let u := ZMod.unitsMap hDN (galEquivZMod N L σ)
-  have hu : (↑((u : ZMod D.natAbs).val) : ZMod D.natAbs) = (u : ZMod D.natAbs) := by
-    let : NeZero D.natAbs := ⟨Int.natAbs_ne_zero.mpr hD.ne_zero⟩
-    exact ZMod.natCast_zmod_val _
-  rw [mem_fixingSubgroup_adjoin_sqrt_iff hD hDN hr, ← MulChar.coe_toUnitHom,
-    changeLevel_toUnitHom, MonoidHom.comp_apply, MulChar.coe_toUnitHom]
-  rw [← hu, ← Int.cast_natCast, primeDiscriminantChar_apply_int,
-    primeDiscriminantCharFun_oddPrimeDiscriminant hp, ← jacobiSym.legendreSym.to_jacobiSym]
-  have hcast {m : ℕ} (e : m = p) (hm : m ∣ N) :
-      ((ZMod.unitsMap hm (galEquivZMod N L σ) : ZMod m).val : ZMod p) =
-        (ZMod.unitsMap hpN (galEquivZMod N L σ) : ZMod p) := by
-    subst m
-    exact ZMod.natCast_zmod_val _
-  rw [legendreSym, Int.cast_natCast, hcast hDp hDN,
-    quadraticChar_one_iff_isSquare (Units.ne_zero _), Units.isSquare_coe_iff]
+  have hDN : (oddPrimeDiscriminant p).natAbs ∣ N := (oddPrimeDiscriminant_natAbs p).symm ▸ hpN
+  have : Fact (oddPrimeDiscriminant p).natAbs.Prime :=
+    ⟨(oddPrimeDiscriminant_natAbs p).symm ▸ Fact.out⟩
+  have hlevel {m : ℕ} (e : m = p) (hm : m ∣ N) :
+      IsSquare (ZMod.unitsMap hm (galEquivZMod N L σ)) ↔
+        IsSquare (ZMod.unitsMap hpN (galEquivZMod N L σ)) := by
+    subst e
+    rfl
+  rw [mem_fixingSubgroup_adjoin_sqrt_iff (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hp)
+      hDN hr, ← MulChar.coe_toUnitHom, changeLevel_toUnitHom, MonoidHom.comp_apply,
+    MulChar.coe_toUnitHom,
+    primeDiscriminantChar_oddPrimeDiscriminant_eq_one_iff hp (Units.ne_zero _),
+    Units.isSquare_coe_iff, hlevel (oddPrimeDiscriminant_natAbs p) hDN]
 
 end TauCeti.Multiquadratic
