@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Exterior flag spaces
@@ -37,6 +39,11 @@ Plücker--Segre embedding of `d`-step flags in `M`. Every `v : Fin d → M` defi
   `TauCeti.exteriorPower.exteriorFlagMap_exteriorFlagVector`: functoriality of `exteriorFlagMap`.
 * `TauCeti.exteriorPower.exteriorFlagVector_ne_zero_iff`: `exteriorFlagVector k d v ≠ 0` iff
   `LinearIndependent k v`.
+* `TauCeti.exteriorPower.span_singleton_exteriorFlagVector_eq_iff`: two linearly independent
+  tuples generate the same flag line iff their prefix spans agree.
+* `TauCeti.exteriorPower.exteriorFlagVector_mem_span_singleton_iff`: membership of one
+  independent flag vector in the line of another iff each vector lies in the corresponding prefix
+  span.
 
 ## References
 
@@ -207,5 +214,101 @@ theorem exteriorFlagVector_ne_zero_iff {k : Type u} {V : Type v} [Field k]
   · exact (_root_.exteriorPower.ιMulti_ne_zero_iff v).mp (h (Fin.last d))
   · exact (_root_.exteriorPower.ιMulti_ne_zero_iff _).mpr
       (hv.comp _ (Fin.castLE_injective _))
+
+/-- Over a field, two linearly independent `d`-tuples generate the same flag line in
+`FlagSpace k V d` if and only if their prefix spans agree at every step. -/
+theorem span_singleton_exteriorFlagVector_eq_iff {k : Type u} {V : Type v} [Field k]
+    [AddCommGroup V] [Module k V] {d : ℕ} {u v : Fin d → V}
+    (hu : LinearIndependent k u) (hv : LinearIndependent k v) :
+    k ∙ exteriorFlagVector k d u = k ∙ exteriorFlagVector k d v ↔
+      ∀ j : Fin d,
+        Submodule.span k (Set.range (u ∘ Fin.castLE j.isLt)) =
+          Submodule.span k (Set.range (v ∘ Fin.castLE j.isLt)) := by
+  induction d with
+  | zero =>
+    have huv : u = v := Subsingleton.elim u v
+    simp [huv]
+  | succ r ih =>
+    have hu' : LinearIndependent k (u ∘ Fin.castSucc) := hu.comp _ (Fin.castSucc_injective r)
+    have hv' : LinearIndependent k (v ∘ Fin.castSucc) := hv.comp _ (Fin.castSucc_injective r)
+    have heq :
+        (k ∙ exteriorFlagVector k (r + 1) u = k ∙ exteriorFlagVector k (r + 1) v) ↔
+          k ∙ (exteriorFlagVector k r (u ∘ Fin.castSucc) ⊗ₜ[k]
+              _root_.exteriorPower.ιMulti k (r + 1) u) =
+            k ∙ (exteriorFlagVector k r (v ∘ Fin.castSucc) ⊗ₜ[k]
+              _root_.exteriorPower.ιMulti k (r + 1) v) := by
+      rw [← (Submodule.map_injective_of_injective (flagSpaceSuccEquiv k V r).injective).eq_iff]
+      simp [Submodule.map_span, Set.image_singleton]
+    have hfv₀ : Module.IsUnimodular k (exteriorFlagVector k r (v ∘ Fin.castSucc)) := by
+      let _ := Module.addCommMonoidToAddCommGroup k (M := FlagSpace k V r)
+      exact Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k
+        (exteriorFlagVector_ne_zero_iff.mpr hv'))
+    have hιv₀ : Module.IsUnimodular k (_root_.exteriorPower.ιMulti k (r + 1) v) :=
+      Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k
+        ((_root_.exteriorPower.ιMulti_ne_zero_iff v).mpr hv))
+    have hι :
+        (k ∙ _root_.exteriorPower.ιMulti k (r + 1) u =
+            k ∙ _root_.exteriorPower.ιMulti k (r + 1) v) ↔
+          Submodule.span k (Set.range u) = Submodule.span k (Set.range v) := by
+      constructor
+      · intro h
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+          (h ▸ Submodule.mem_span_singleton_self _)
+        have hc0 : c ≠ 0 := fun h0 ↦
+          ((_root_.exteriorPower.ιMulti_ne_zero_iff u).mpr hu) (by rw [← hc, h0, zero_smul])
+        exact (_root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul hv hc0 hc.symm).2
+      · intro hspan
+        obtain ⟨c, hc⟩ := _root_.exteriorPower.exists_units_smul_ιMulti_of_span_eq hu hv hspan
+        rw [hc, Units.smul_def, Submodule.span_singleton_smul_eq c.isUnit]
+    have hcomp (w : Fin (r + 1) → V) (i : Fin r) :
+        (w ∘ Fin.castSucc) ∘ Fin.castLE i.isLt = w ∘ Fin.castLE i.castSucc.isLt := by
+      funext x
+      simp
+    have hlast (w : Fin (r + 1) → V) :
+        Set.range (w ∘ Fin.castLE (Fin.last r).isLt) = Set.range w :=
+      Set.ext fun _ ↦ by simp
+    rw [heq, hfv₀.span_singleton_tmul_eq_iff hιv₀, ih hu' hv', hι, Fin.forall_fin_succ']
+    simp only [hcomp, hlast]
+
+/-- Over a field, for two linearly independent `d`-tuples `u` and `v`, `exteriorFlagVector k d u`
+lies in the line spanned by `exteriorFlagVector k d v` if and only if each `u j` lies in the
+corresponding prefix span of `v`. -/
+theorem exteriorFlagVector_mem_span_singleton_iff {k : Type u} {V : Type v} [Field k]
+    [AddCommGroup V] [Module k V] {d : ℕ} {u v : Fin d → V}
+    (hu : LinearIndependent k u) (hv : LinearIndependent k v) :
+    exteriorFlagVector k d u ∈ k ∙ exteriorFlagVector k d v ↔
+      ∀ j : Fin d, u j ∈ Submodule.span k (Set.range (v ∘ Fin.castLE j.isLt)) := by
+  constructor
+  · intro h j
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp h
+    have hc0 : c ≠ 0 := fun h0 ↦
+      (exteriorFlagVector_ne_zero_iff.mpr hu) (by rw [← hc, h0, zero_smul])
+    have heq : k ∙ exteriorFlagVector k d u = k ∙ exteriorFlagVector k d v := by
+      rw [← hc, Submodule.span_singleton_smul_eq (IsUnit.mk0 c hc0)]
+    have hspan := (span_singleton_exteriorFlagVector_eq_iff hu hv).mp heq j
+    rw [← hspan]
+    exact Submodule.subset_span ⟨⟨j, Nat.lt_succ_self j⟩, rfl⟩
+  · intro hmem
+    have hspan : ∀ j : Fin d,
+        Submodule.span k (Set.range (u ∘ Fin.castLE j.isLt)) =
+          Submodule.span k (Set.range (v ∘ Fin.castLE j.isLt)) := by
+      intro j
+      have hle : Submodule.span k (Set.range (u ∘ Fin.castLE j.isLt)) ≤
+          Submodule.span k (Set.range (v ∘ Fin.castLE j.isLt)) := by
+        refine Submodule.span_le.mpr ?_
+        rintro _ ⟨i, rfl⟩
+        refine Submodule.span_mono ?_ (hmem (Fin.castLE j.isLt i))
+        rintro _ ⟨l, rfl⟩
+        exact ⟨Fin.castLE (Nat.succ_le_succ (Fin.is_le i)) l, rfl⟩
+      have hu_j : LinearIndependent k (u ∘ Fin.castLE j.isLt) :=
+        hu.comp _ (Fin.castLE_injective _)
+      have hv_j : LinearIndependent k (v ∘ Fin.castLE j.isLt) :=
+        hv.comp _ (Fin.castLE_injective _)
+      have : Module.Finite k (Submodule.span k (Set.range (v ∘ Fin.castLE j.isLt))) :=
+        Module.Finite.span_of_finite k (Set.finite_range _)
+      exact Submodule.eq_of_le_of_finrank_eq hle
+        (by rw [finrank_span_eq_card hu_j, finrank_span_eq_card hv_j])
+    rw [← (span_singleton_exteriorFlagVector_eq_iff hu hv).mpr hspan]
+    exact Submodule.mem_span_singleton_self _
 
 end TauCeti.exteriorPower
