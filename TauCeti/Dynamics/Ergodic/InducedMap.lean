@@ -198,10 +198,12 @@ theorem pairwise_disjoint_returnSet : Pairwise (Function.onFun Disjoint (returnS
   have := ENat.natCast_inj.1 (hm.1.2.symm.trans hn.1.2)
   omega
 
-/-- `μ B = ∑_{k < n} μ (returnSet k) + μ (firstEntrySet n)`. -/
-theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hBA : B ⊆ A) (n : ℕ) :
-    μ B = ∑ k ∈ Finset.range n, μ (returnSet T A B k) + μ (firstEntrySet T A B n) := by
+/-- Telescoping `μ B = μ (T⁻¹ B)` along the splitting by `A`:
+`μ B = ∑_{k < n} μ (T⁻¹ (firstEntrySet k) ∩ A) + μ (firstEntrySet n)`. -/
+theorem measure_eq_sum_preimage_firstEntrySet_inter_add (hT : MeasurePreserving T μ μ)
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (n : ℕ) :
+    μ B = ∑ k ∈ Finset.range n, μ (T ⁻¹' firstEntrySet T A B k ∩ A) +
+      μ (firstEntrySet T A B n) := by
   induction n with
   | zero =>
     simp only [Finset.range_zero, Finset.sum_empty, zero_add]
@@ -211,8 +213,14 @@ theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : Meas
   | succ n ih =>
     rw [ih, Finset.sum_range_succ, add_assoc, ← hT.measure_preimage
       (measurableSet_firstEntrySet hT.measurable hA hB n).nullMeasurableSet,
-      ← measure_inter_add_sdiff _ hA, preimage_firstEntrySet_inter hBA,
-      preimage_firstEntrySet_sdiff]
+      ← measure_inter_add_sdiff _ hA, preimage_firstEntrySet_sdiff]
+
+/-- `μ B = ∑_{k < n} μ (returnSet k) + μ (firstEntrySet n)`. -/
+theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hBA : B ⊆ A) (n : ℕ) :
+    μ B = ∑ k ∈ Finset.range n, μ (returnSet T A B k) + μ (firstEntrySet T A B n) := by
+  simpa only [preimage_firstEntrySet_inter hBA] using
+    measure_eq_sum_preimage_firstEntrySet_inter_add hT hA hB n
 
 /-- `μ B` is the sum of the measures of the return sets. -/
 theorem measure_eq_tsum_returnSet [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
