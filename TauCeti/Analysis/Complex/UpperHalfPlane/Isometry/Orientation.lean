@@ -19,8 +19,9 @@ Every isometry of the upper half-plane `ℍ` for the hyperbolic distance is the 
 one element of `PGL(2, ℝ)` (`Isometry.existsUnique_pgl_smul_eq`). This file identifies, among
 them, the orientation-preserving and the holomorphic ones with the image of `PSL(2, ℝ)` under
 Mathlib's injective `Matrix.ProjectiveSpecialLinearGroup.toPGL`, which is the set of classes of
-positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`). The classes of negative determinant
-act by orientation-reversing maps, through complex conjugation.
+positive determinant (`Matrix.ProjectiveSpecialLinearGroup.range_toPGL` and
+`Matrix.ProjGenLinGroup.ker_signDet`). The classes of negative determinant act by
+orientation-reversing maps, through complex conjugation.
 
 Orientation is read from the real Jacobian: the map `w ↦ c • ofComplex w` of `ℂ`, which agrees
 with the action of `c` on the open upper half-plane, has a real derivative at each `τ ∈ ℍ`, and
@@ -89,16 +90,16 @@ the image of `PSL(2, ℝ)`. -/
 theorem det_fderiv_pgl_smul_pos_iff (c : PGL(2, ℝ)) (τ : ℍ) :
     0 < (fderiv ℝ (fun w : ℂ ↦ ((c • ofComplex w : ℍ) : ℂ)) τ).det ↔
       c ∈ (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
-  rw [← ProjGenLinGroup.signDet_eq_one_iff, ← Units.val_eq_one,
-    ← sign_det_fderiv_pgl_smul c τ, sign_eq_one_iff]
+  rw [ProjectiveSpecialLinearGroup.range_toPGL, ← ProjGenLinGroup.signDet_eq_one_iff,
+    ← Units.val_eq_one, ← sign_det_fderiv_pgl_smul c τ, sign_eq_one_iff]
 
 /-- The action of `c : PGL(2, ℝ)` on `ℍ` reverses orientation at `τ` exactly when `c` does not
 lie in the image of `PSL(2, ℝ)`. -/
 theorem det_fderiv_pgl_smul_neg_iff (c : PGL(2, ℝ)) (τ : ℍ) :
     (fderiv ℝ (fun w : ℂ ↦ ((c • ofComplex w : ℍ) : ℂ)) τ).det < 0 ↔
       c ∉ (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
-  rw [← ProjGenLinGroup.signDet_eq_one_iff, ← Units.val_eq_one, ← sign_eq_neg_one_iff,
-    sign_det_fderiv_pgl_smul c τ]
+  rw [ProjectiveSpecialLinearGroup.range_toPGL, ← ProjGenLinGroup.signDet_eq_one_iff,
+    ← Units.val_eq_one, ← sign_eq_neg_one_iff, sign_det_fderiv_pgl_smul c τ]
   rcases hs : (ProjGenLinGroup.signDet c : SignType) with _ | _ | _
   · exact absurd hs (ProjGenLinGroup.signDet c).ne_zero
   all_goals simp
@@ -128,17 +129,6 @@ theorem mdifferentiable_pgl_smul_iff (c : PGL(2, ℝ)) :
       c ∈ (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range :=
   ⟨fun h ↦ (mdifferentiableAt_pgl_smul_iff c I).mp (h I),
     fun h τ ↦ (mdifferentiableAt_pgl_smul_iff c τ).mpr h⟩
-
-/-- The action of `c : PGL(2, ℝ)` is the action of an element of `PSL(2, ℝ)` exactly when `c`
-lies in the image of `PSL(2, ℝ)`, the action of `PGL(2, ℝ)` being faithful. -/
-private theorem exists_psl_smul_eq_iff_mem_range (c : PGL(2, ℝ)) :
-    (∃ q : PSL(2, ℝ), ∀ z : ℍ, q • z = c • z) ↔
-      c ∈ (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℝ)).range := by
-  constructor
-  · rintro ⟨q, hq⟩
-    exact ⟨q, eq_of_smul_eq_smul fun z : ℍ ↦ by rw [toPGL_smul, hq]⟩
-  · rintro ⟨q, rfl⟩
-    exact ⟨q, fun z ↦ (toPGL_smul q z).symm⟩
 
 end TauCeti.UpperHalfPlane
 
