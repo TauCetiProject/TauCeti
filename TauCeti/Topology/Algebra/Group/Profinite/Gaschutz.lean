@@ -52,8 +52,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Comp
   [TotallyDisconnectedSpace G] {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [T2Space H] {ι : Type*} [Finite ι]
 
+omit [TotallyDisconnectedSpace G] in
 /-- **Gaschütz's lifting lemma at a finite level.** Let `f : G →* H` be a continuous surjection
-from a profinite group onto a Hausdorff group, `g` an `ι`-tuple topologically generating `G` and
+from a compact group onto a Hausdorff group, `g` an `ι`-tuple topologically generating `G` and
 `h` an `ι`-tuple topologically generating `H`. For every open normal subgroup `U ≤ G`, some lift of
 `h` along `f` generates `G ⧸ U`. This is Gaschütz's lemma for the finite groups
 `G ⧸ U ↠ H ⧸ U.map f`, the image `U.map f` being open because `f` is an open map. -/
@@ -76,8 +77,10 @@ theorem exists_mem_generatingTuples_forall_map_eq {f : G →* H} (hf : Continuou
   have hφ : Function.Surjective φ :=
     QuotientGroup.map_surjective_of_surjective _ _ f (QuotientGroup.mk_surjective.comp hsurj) _
   have hgU : Subgroup.closure (Set.range (⇑(QuotientGroup.mk' U.toSubgroup) ∘ g)) = ⊤ := by
-    have := topologicalClosure_closure_eq_top_iff.mp hg U
-    rwa [← Set.range_comp] at this
+    have : DiscreteTopology (G ⧸ U.toSubgroup) := QuotientGroup.discreteTopology U.isOpen'
+    rw [Set.range_comp]
+    exact closure_image_eq_top_of_discreteTopology hg
+      (QuotientGroup.continuous_mk (N := U.toSubgroup)) (QuotientGroup.mk'_surjective _)
   have hhU :
       Subgroup.closure (Set.range (⇑(QuotientGroup.mk' (U.toSubgroup.map f)) ∘ h)) = ⊤ := by
     -- `H ⧸ U.map f` is discrete because `U.map f` is open.
