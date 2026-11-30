@@ -478,40 +478,37 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
 
 end CommRing
 
-/-- Extracting the diagonal entry `D k k = d k * (p_le / p_lt)` of a block-triangular matrix `D`
-(for an injective ranking `o`) from its closed and strict initial-segment determinants. -/
-theorem diag_eq_of_det_toSquareBlockProp {K : Type*} [Field K] [Fintype m] [LinearOrder α]
-    {d : m → K} {o : m → α} {D : Matrix m m K} {p_lt p_le : K} {k : m} (hd : ∀ i : m, d i ≠ 0)
-    (ho : Function.Injective o) (hD : D.BlockTriangular o) (hp_lt : p_lt ≠ 0)
-    (hdet_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
-      (∏ j : {j // o j ≤ o k}, d j) * p_le)
-    (hdet_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det =
-      (∏ j : {j // o j < o k}, d j) * p_lt) :
-    D k k = d k * (p_le / p_lt) := by
+/-- A matrix that is both block upper triangular and block lower triangular for an injective
+ranking `o` is diagonal. -/
+theorem eq_diagonal_of_blockTriangular {R : Type*} [Zero R] [LinearOrder α] {o : m → α}
+    {D : Matrix m m R} (ho : Function.Injective o) (hD : D.BlockTriangular o)
+    (hD₁ : D.BlockTriangular (toDual ∘ o)) :
+    D = diagonal D.diag := by
+  ext i j
+  by_cases hij : i = j
+  · subst hij; simp
+  · rw [diagonal_apply_ne _ hij]
+    rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
+    · exact hD₁ (toDual_lt_toDual.mpr hlt)
+    · exact hD hgt
+
+/-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
+minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
+theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {R : Type*} [CommRing R] [Fintype m]
+    [LinearOrder α] {o : m → α} {D : Matrix m m R} (ho : Function.Injective o)
+    (hD : D.BlockTriangular o) (k : m) :
+    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
+      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
   have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
   have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  rw [hD_le] at hdet_le
-  rw [hD_lt] at hdet_lt
-  have hprod_split (f : m → K) :
-      ∏ j : {j // o j ≤ o k}, f j = f k * ∏ j : {j // o j < o k}, f j := by
-    rw [← Finset.prod_subtype (Finset.univ.filter fun j : m ↦ o j ≤ o k)
-        (fun _ ↦ Finset.mem_filter_univ _),
-      Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
-      Finset.prod_subtype (Finset.univ.filter fun j : m ↦ o j < o k)
-        (fun _ ↦ Finset.mem_filter_univ _)]
-  rw [hprod_split (fun j ↦ D j j), hprod_split d, hdet_lt] at hdet_le
-  have hne : (∏ j : {j // o j < o k}, d j) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i _ ↦ hd i
-  have hDkk : D k k * p_lt = d k * p_le := by
-    apply mul_left_cancel₀ hne
-    calc (∏ j : {j // o j < o k}, d j) * (D k k * p_lt)
-        = D k k * ((∏ j : {j // o j < o k}, d j) * p_lt) := by ring
-      _ = d k * (∏ j : {j // o j < o k}, d j) * p_le := hdet_le
-      _ = (∏ j : {j // o j < o k}, d j) * (d k * p_le) := by ring
-  rw [← mul_div_assoc]
-  exact eq_div_of_mul_eq hp_lt hDkk
+  rw [hD_le, hD_lt,
+    ← Finset.prod_subtype (f := fun j ↦ D j j) (Finset.univ.filter fun j : m ↦ o j ≤ o k)
+      (fun _ ↦ Finset.mem_filter_univ _),
+    Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
+    Finset.prod_subtype (f := fun j ↦ D j j) (Finset.univ.filter fun j : m ↦ o j < o k)
+      (fun _ ↦ Finset.mem_filter_univ _)]
 
 end Matrix
 

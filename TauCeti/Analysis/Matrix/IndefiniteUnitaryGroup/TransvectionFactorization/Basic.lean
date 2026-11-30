@@ -93,18 +93,20 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)
     (hp_le : ∀ k : n,
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) :
-    let J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
-    let G : Matrix n n ℂ :=
-      (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
-        J.unitaryTransvection (starRingEnd ℂ) v (-t)
     ∃ U D : Matrix n n ℂ,
       U.BlockUnitriangular o ∧ D.BlockTriangular o ∧ D.BlockTriangular (toDual ∘ o) ∧
-      G = Uᴴ * D * U ∧
+      ((diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ *
+          (diagonal fun i ↦ (d i : ℂ)) *
+          (diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t) =
+        Uᴴ * D * U ∧
       ∀ k : n, D k k = (d k : ℂ) *
         (((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) /
           (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2) : ℝ) :
             ℂ) := by
-  intro J G
+  set J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
+  set G : Matrix n n ℂ :=
+    (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
+      J.unitaryTransvection (starRingEnd ℂ) v (-t)
   have hJ : J.IsHermitian :=
     Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
   have hG_eq : G = J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
@@ -121,8 +123,7 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       simp only [Complex.ofReal_sum, Complex.ofReal_mul]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [Pi.star_apply, mul_right_comm, RCLike.star_def, RCLike.conj_mul, mul_comm]
-      push_cast
-      rfl
+      simp only [Complex.ofReal_pow, Complex.coe_algebraMap]
     rw [hsum]
     push_cast
     ring
@@ -139,9 +140,24 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
   have hdet_lt := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
     (p := fun j ↦ o j < o k) (fun _ _ hji hi ↦ hji.trans_lt hi)
   rw [← hLDU, hdet] at hdet_le hdet_lt
-  rw [Complex.ofReal_div]
-  exact Matrix.diag_eq_of_det_toSquareBlockProp (fun i ↦ Complex.ofReal_ne_zero.mpr (hd i)) ho hD
-    (Complex.ofReal_ne_zero.mpr (hp_lt k).ne') hdet_le.symm hdet_lt.symm
+  have hsplit : ∏ j : {j // o j ≤ o k}, (d j : ℂ) =
+      (d k : ℂ) * ∏ j : {j // o j < o k}, (d j : ℂ) := by
+    rw [← Finset.prod_subtype (f := fun j ↦ (d j : ℂ)) (Finset.univ.filter fun j : n ↦ o j ≤ o k)
+        (fun _ ↦ Finset.mem_filter_univ _),
+      filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
+      Finset.prod_subtype (f := fun j ↦ (d j : ℂ)) (Finset.univ.filter fun j : n ↦ o j < o k)
+        (fun _ ↦ Finset.mem_filter_univ _)]
+  have hrel := hD.det_toSquareBlockProp_le_eq_mul_lt ho k
+  rw [← hdet_le, ← hdet_lt, hsplit] at hrel
+  have hne : (∏ j : {j // o j < o k}, (d j : ℂ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
+  have hDkk : D k k * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
+        d l * ‖v l‖ ^ 2 : ℝ) : ℂ) =
+      (d k : ℂ) * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k),
+        d l * ‖v l‖ ^ 2 : ℝ) : ℂ) :=
+    mul_left_cancel₀ hne (by linear_combination -hrel)
+  rw [Complex.ofReal_div, ← mul_div_assoc]
+  exact eq_div_of_mul_eq (Complex.ofReal_ne_zero.mpr (hp_lt k).ne') hDkk
 
 /-- **Completing-squares factorization for an isotropic unitary transvection.** Let
 `J = diagonal (fun i ↦ (d i : ℂ))` for nonzero `d : n → ℝ`, let `o : n → α` be an injective
@@ -183,8 +199,12 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
             diagonal fun k ↦ (√(q k) : ℂ)) * U := by
           simp only [b, conjTranspose_mul, Matrix.mul_assoc]
       _ = Uᴴ * D * U := by
-          have hsq := Matrix.conjTranspose_diagonal_sqrt_mul_eq (𝕜 := ℂ) ho
-            (fun k ↦ (hq_pos k).le) hD hD₁ (by simpa only [Complex.coe_algebraMap] using hD_diag)
+          have hsq := Matrix.conjTranspose_diagonal_sqrt_mul_diagonal_mul_diagonal_sqrt
+            (𝕜 := ℂ) (d := d) (fun k ↦ (hq_pos k).le)
+          have hD_eq : D = diagonal fun k ↦ (d k : ℂ) * (q k : ℂ) := by
+            rw [Matrix.eq_diagonal_of_blockTriangular ho hD hD₁]
+            exact congrArg diagonal (funext hD_diag)
+          rw [hD_eq]
           simpa only [J, Complex.coe_algebraMap] using congrArg (fun X ↦ Uᴴ * X * U) hsq
       _ = Mᴴ * J * M := hG.symm
   have hM_det : M.det = 1 :=

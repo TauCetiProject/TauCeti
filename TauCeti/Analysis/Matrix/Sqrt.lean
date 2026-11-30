@@ -349,30 +349,20 @@ theorem PosDef.exists_generalLinearGroup_mul_transpose_eq [DecidableEq ι]
     exact lt_irrefl 0 hpos
   exact ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero _ hdet, by simpa [htr] using hsq⟩
 
-/-- Rescaling a real diagonal matrix `diagonal (fun k ↦ (d k : 𝕜))` by
-`diagonal (fun k ↦ (√(q k) : 𝕜))` recovers any block-diagonal matrix `D` (for an injective
-ranking `o`) with diagonal entries `d k * q k`. -/
-theorem conjTranspose_diagonal_sqrt_mul_eq {α : Type*} [DecidableEq ι] [LinearOrder α]
-    {o : ι → α} {d q : ι → ℝ} {D : Matrix ι ι 𝕜} (ho : Function.Injective o) (hq : ∀ k, 0 ≤ q k)
-    (hD : D.BlockTriangular o) (hD₁ : D.BlockTriangular (OrderDual.toDual ∘ o))
-    (hD_diag : ∀ k, D k k = (d k : 𝕜) * (q k : 𝕜)) :
+/-- Conjugating a real diagonal matrix `diagonal (fun k ↦ (d k : 𝕜))` by
+`diagonal (fun k ↦ (√(q k) : 𝕜))` scales each diagonal entry by `q k` when `0 ≤ q k`. -/
+theorem conjTranspose_diagonal_sqrt_mul_diagonal_mul_diagonal_sqrt [DecidableEq ι] {d q : ι → ℝ}
+    (hq : ∀ k, 0 ≤ q k) :
     (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ * diagonal (fun k ↦ (d k : 𝕜)) *
-        diagonal (fun k ↦ (√(q k) : 𝕜)) = D := by
+        diagonal (fun k ↦ (√(q k) : 𝕜)) = diagonal fun k ↦ (d k : 𝕜) * (q k : 𝕜) := by
   have hS_conj : (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ = diagonal fun k ↦ (√(q k) : 𝕜) := by
     rw [Matrix.diagonal_conjTranspose]
     congr
     ext k
     exact RCLike.conj_ofReal _
-  rw [hS_conj]
-  ext i j
-  by_cases hij : i = j
-  · subst hij
-    simp only [diagonal_mul_diagonal, diagonal_apply_eq, hD_diag i]
-    rw [mul_comm (√(q i) : 𝕜), mul_assoc, ← RCLike.ofReal_mul, Real.mul_self_sqrt (hq i)]
-  · have hD0 : D i j = 0 := by
-      rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
-      · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
-      · exact hD hgt
-    simp [diagonal_mul_diagonal, hij, hD0]
+  rw [hS_conj, diagonal_mul_diagonal, diagonal_mul_diagonal]
+  congr 1
+  ext k
+  rw [mul_comm (√(q k) : 𝕜), mul_assoc, ← RCLike.ofReal_mul, Real.mul_self_sqrt (hq k)]
 
 end Matrix
