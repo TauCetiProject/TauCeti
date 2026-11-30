@@ -90,12 +90,13 @@ solution of the Floer equation on `S`
 (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`), which applies
 on domains such as a pair of pants once the bubbling points are found by other means. The same
 holds when the data `J_p`, `K_{s,p}`, `K_{t,p}` depend on a parameter `p` of a finite-dimensional
-space, jointly `C¹` in `(p, z, y)`, the solutions `uₙ` solve the equation for parameters `pₙ → p₀`,
-and the limit solves it for `p₀`
+space, jointly `C¹` in `(p, z, y)` for `(p, z)` in an open set `W` containing `(p₀, z)` for `z` in
+the domain, the solutions `uₙ` solve the equation for parameters `pₙ → p₀`, and the limit solves
+it for `p₀`
 (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric`).
-Near a point `y`, the parameters of the tail eventually lie in a neighbourhood `U` of `p₀` with
-`U × B ⊆ W` for a closed disc `B` about `y` (`generalized_tube_lemma`), so the derivative bounds in
-the chart hold uniformly over the compact set of these parameters and `p₀`
+Near a point `y`, by compactness of a closed disc `B` about `y`, eventually `(pₙ, z) ∈ W` for every
+`z ∈ B` (`IsCompact.eventually_forall_of_forall_eventually`), so the derivative bounds in the chart
+hold uniformly over the compact set of the parameters of the tail and `p₀`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric`),
 and the `C¹` convergence theorem over converging parameters
 (`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric`) applies.
