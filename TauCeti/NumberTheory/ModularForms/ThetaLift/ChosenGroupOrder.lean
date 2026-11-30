@@ -28,12 +28,14 @@ open scoped BigOperators MatrixGroups
 
 namespace TauCeti.ThetaLift
 
-/-- Let `L` be the logarithm of the large cutoff, and `T` the tower degree, so that
-`φ(q) T` is the number of chosen places over each principal-level prime. If the product of
-residue-field sizes is at most `M ^ (φ(q) T)`, the product of the rank-`r * (5 * r)` general
-linear groups has logarithmic order at most `x ^ 32`. The same upper bound applies if the
-residue fields are replaced by finite semirings of the same sizes. -/
-theorem log_chosenGroupOrder_le {ι : Type*} [Fintype ι] (R : ι → Type*)
+/-- Let `x` be the main size parameter, `L` an auxiliary scale, `T` the tower degree, and
+`M` the auxiliary level. Assume `2 ≤ L`, `L ^ 100 ≤ x`, and `r ≤ 3 * x ^ 5`, together with
+`φ(q) ≤ L`, `T ≤ x ^ 11 * L ^ (1 / 5)`, and `Real.log M ≤ 22 * L`. If the product of the
+coefficient semiring sizes is at most `M ^ (φ(q) * T)`, then the product of the general
+linear groups of rank `r * (5 * r)` has logarithmic order at most `x ^ 32`. In the
+reduction-group application the coefficient semirings are the residue fields at the
+chosen places. -/
+theorem log_natCard_pi_GL_le_pow {ι : Type*} [Fintype ι] (R : ι → Type*)
     [∀ i, Semiring (R i)] [∀ i, Finite (R i)] {q T r M : ℕ} {x L : ℝ}
     (hL : 2 ≤ L) (hx : L ^ 100 ≤ x) (hr : (r : ℝ) ≤ 3 * x ^ 5)
     (hφ : (q.totient : ℝ) ≤ L) (hT : (T : ℝ) ≤ x ^ 11 * L ^ (1 / 5 : ℝ))
