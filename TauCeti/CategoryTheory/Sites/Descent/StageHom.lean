@@ -522,6 +522,7 @@ abbrev sourceRowHomDiagram (V : F.obj (.mk (D.obj i))) :
   (TauCeti.underEquivOpOverOp i).functor ⋙ F.stageHomDiagram (i := op i) D.leftOp V
 
 /-- The Hom weight on the row acts on its variable by postcomposition. -/
+@[simp↓]
 theorem sourceRowHomDiagram_obj_map_apply (V : F.obj (.mk (D.obj i))) (a : Under i)
     {W W' : F.obj (.mk (D.obj i))} (f : W ⟶ W')
     (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
@@ -533,6 +534,7 @@ theorem sourceRowHomDiagram_obj_map_apply (V : F.obj (.mk (D.obj i))) (a : Under
     ((TauCeti.underEquivOpOverOp i).functor.obj a)) g
 
 /-- The fixed-source Hom transition pulls back along the right side of the square. -/
+@[simp↓]
 theorem sourceRowHomDiagram_map_app_apply (V : F.obj (.mk (D.obj i))) {a b : Under i}
     (f : a ⟶ b) (W : F.obj (.mk (D.obj i)))
     (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
@@ -583,6 +585,7 @@ abbrev sourceRowHomCocone : Cocone (F.sourceRowHomDiagram D V) :=
     (TauCeti.underEquivOpOverOp i).functor
 
 /-- The source-row Hom cocone pulls back a stage morphism along the cocone leg. -/
+@[simp↓]
 theorem sourceRowHomCocone_ι_app_app_apply (a : Under i) (W : F.obj (.mk (D.obj i)))
     (g : ((F.sourceRowHomDiagram D V).obj a).obj W) :
     ((F.sourceRowHomCocone D V c).ι.app a).app W g =
@@ -622,7 +625,7 @@ def isColimitSourceRowWeightedHomCocone
 
 /-- The source-row weighted Hom cocone sends the generator of a stage morphism to the
 generator of its pullback along the cocone leg. -/
-@[reassoc]
+@[simp↓]
 theorem ι_sourceRowWeightedHomCocone_ι_app (a : Under i)
     (x : ((F.sourceRowHomDiagram D V).obj a).Elementsᵒᵖ) :
     colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj a)).op ⋙ P) x ≫
@@ -636,6 +639,21 @@ theorem ι_sourceRowWeightedHomCocone_ι_app (a : Under i)
   -- The image element is the pullback of `sourceRowHomCocone_ι_app_app_apply`, which holds
   -- by unfolding the stage Hom comparison.
   rfl
+
+/-- Reassociated form of `ι_sourceRowWeightedHomCocone_ι_app`, stated with the row
+expressions so that `simp` can rewrite it before unfolding the weighted map. -/
+@[simp↓]
+theorem ι_sourceRowWeightedHomCocone_ι_app_assoc (a : Under i)
+    (x : ((F.sourceRowHomDiagram D V).obj a).Elementsᵒᵖ) {Z : A}
+    (h : (F.sourceRowWeightedHomCocone D V c P).pt ⟶ Z) :
+    colimit.ι ((Elements.π ((F.sourceRowHomDiagram D V).obj a)).op ⋙ P) x ≫
+      (F.sourceRowWeightedHomCocone D V c P).ι.app a ≫ h =
+    colimit.ι ((Elements.π (F.coneHomWeight (i := op i) D.leftOp V
+      (coneLeftOpOfCocone c))).op ⋙ P)
+      (op (Functor.elementsMk _ x.unop.obj (pullHom x.unop.val (c.ι.app a.right).unop
+        (c.ι.app i).unop (c.ι.app i).unop (congrArg Quiver.Hom.unop (c.w a.hom))
+        (congrArg Quiver.Hom.unop (c.w a.hom))))) ≫ h := by
+  rw [← Category.assoc, ι_sourceRowWeightedHomCocone_ι_app]
 
 end WeightedHomCocone
 
