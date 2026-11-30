@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.Abel
 
@@ -21,6 +23,15 @@ the ordinary derivative. This identifies the weak directional derivatives of
 Outside the topological support of a function on a topological vector space, its directional
 derivatives vanish. This is the directional counterpart of Mathlib's `fderiv_of_notMem_tsupport`.
 Both results require no differentiability hypothesis, which matters for Lipschitz functions.
+
+Multiplying a function by a constant from a field, negating it, or composing it with a continuous
+linear equivalence acts in the same way on its directional derivatives, again with no
+differentiability hypothesis (`TauCeti.lineDeriv_const_smul`, `TauCeti.lineDeriv_neg_left`,
+`ContinuousLinearEquiv.comp_lineDeriv`). Negation, composition with a continuous linear
+equivalence and multiplication by a nonzero constant do not change which restrictions to lines are
+differentiable; multiplication by `0` gives `0` on both sides. Where directional derivatives
+exist, they add (`HasLineDerivAt.add`) and commute with every continuous linear map
+(`ContinuousLinearMap.comp_hasLineDerivAt`).
 
 A differentiable map that is affine near `0` along a line `s ↦ w + s • d` has the slope of that
 line as its derivative at `w` in the direction `d` (`DifferentiableAt.fderiv_apply_eq_of_add_smul`).
@@ -71,6 +82,23 @@ theorem _root_.HasDerivAt.hasLineDerivAt_of_add_smul {E : Type*} [AddCommGroup E
   unfold HasLineDerivAt
   rw [← add_zero c] at hg
   exact (hg.comp_const_add c 0).congr_of_eventuallyEq hf
+
+/-- The sum of two functions with directional derivatives `f'` and `g'` at `x` along `v` has
+directional derivative `f' + g'` there. -/
+@[to_fun]
+theorem _root_.HasLineDerivAt.add {E : Type*} [AddCommGroup E] [Module 𝕜 E] {f g : E → F}
+    {f' g' : F} {x v : E} (hf : HasLineDerivAt 𝕜 f f' x v) (hg : HasLineDerivAt 𝕜 g g' x v) :
+    HasLineDerivAt 𝕜 (f + g) (f' + g') x v :=
+  -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
+  HasDerivAt.fun_add hf hg
+
+/-- If `f` has directional derivative `f'` at `x` along `v`, then `L ∘ f`, for a continuous linear
+map `L`, has directional derivative `L f'` there. -/
+theorem _root_.ContinuousLinearMap.comp_hasLineDerivAt {E F' : Type*} [AddCommGroup E]
+    [Module 𝕜 E] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] (L : F →L[𝕜] F') {f : E → F} {f' : F}
+    {x v : E} (hf : HasLineDerivAt 𝕜 f f' x v) : HasLineDerivAt 𝕜 (L ∘ f) (L f') x v :=
+  -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
+  L.hasFDerivAt.comp_hasDerivAt (0 : 𝕜) hf
 
 /-- If `f` is differentiable at `x`, `f (x + t • v) = g (c + t)` for every scalar `t` near `0` and
 `g` has derivative `g'` at `c`, then the derivative of `f` at `x` sends `v` to `g'`. -/
@@ -130,5 +158,31 @@ theorem deriv_comp_add_smul_eq_lineDeriv {E : Type*} [AddCommGroup E] [Module �
     funext s
     simp [sub_smul]
   rw [h, deriv_comp_sub_const (f := fun u : 𝕜 ↦ f ((x + t • v) + u • v)), sub_self, lineDeriv]
+
+/-- The directional derivative of `c • f` is `c` times that of `f`, for every constant `c` of the
+field, whether or not the directional derivative of `f` exists. -/
+@[to_fun (attr := simp) lineDeriv_fun_const_smul]
+theorem lineDeriv_const_smul {E : Type*} [AddCommGroup E] [Module 𝕜 E] (c : 𝕜) (f : E → F)
+    (x v : E) : lineDeriv 𝕜 (c • f) x v = c • lineDeriv 𝕜 f x v := by
+  simp only [lineDeriv, Pi.smul_apply]
+  exact deriv_fun_const_smul_field c _
+
+/-- The directional derivative of `-f` is minus that of `f`, whether or not the latter exists. -/
+@[to_fun (attr := simp) lineDeriv_fun_neg_left]
+theorem lineDeriv_neg_left {E : Type*} [AddCommGroup E] [Module 𝕜 E] (f : E → F) (x v : E) :
+    lineDeriv 𝕜 (-f) x v = -lineDeriv 𝕜 f x v := by
+  simp only [lineDeriv, Pi.neg_apply]
+  exact deriv.fun_neg
+
+-- Allow `to_fun` to eta-expand `L ∘ f`, as Mathlib does for `fderiv_comp`.
+attribute [local push ←] Function.comp_def in
+/-- The directional derivative of `L ∘ f`, for a continuous linear equivalence `L`, is `L` applied
+to that of `f`, whether or not the latter exists. -/
+@[to_fun (attr := simp)]
+theorem _root_.ContinuousLinearEquiv.comp_lineDeriv {E F' : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] (L : F ≃L[𝕜] F') (f : E → F) (x v : E) :
+    lineDeriv 𝕜 (L ∘ f) x v = L (lineDeriv 𝕜 f x v) := by
+  simp only [lineDeriv]
+  exact L.comp_deriv _ _
 
 end TauCeti
