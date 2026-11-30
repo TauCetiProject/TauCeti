@@ -682,14 +682,6 @@ theorem continuous_mk_symmL [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
   · intro x
     simp only [Function.comp_apply, e.symmL_apply (he x)]
 
-/-- Changing coordinates applies the inverse of the first chart and then the second chart. -/
-theorem coordChangeL_apply_eq_continuousLinearMapAt_symmL
-    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] {b : B}
-    (hb : b ∈ e.baseSet ∩ e'.baseSet) (v : F) :
-    e.coordChangeL 𝕜 e' b v = e'.continuousLinearMapAt 𝕜 b (e.symmL 𝕜 b v) := by
-  rw [e.coordChangeL_apply e' hb, e'.continuousLinearMapAt_apply_of_mem (R := 𝕜) hb.2,
-    e.symmL_apply hb.1]
-
 /-- The scalar change from a rank-one coordinate of `e` to one of `e'`. The coordinate
 isomorphisms allow any one-dimensional normed model, with no normalization of its basis. -/
 def scalarCoordChange (q q' : F ≃L[𝕜] 𝕜) (x : B) : 𝕜 :=
