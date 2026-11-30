@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
 public import TauCeti.Analysis.Pseudodifferential.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Microlocality
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Distribution
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -116,6 +117,10 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `WF(Op(a) T) ⊆ WF(T)` for every distribution `T`.
 * `TauCeti.Symbol.singularSupport_quantizeDistribution_subset`: **pseudolocality**,
   `singsupp (Op(a) T) ⊆ singsupp T`.
+* `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt`:
+  for a distribution `T`, the transpose `φ ↦ T (Re (Op(a) φ))` is a distribution which is
+  microlocally smooth wherever `T` is. This is how operators between bundles act on the components
+  of a distribution in a chart and a frame.
 * `TauCeti.Symbol.isMicrolocallySobolevAt_quantizeDistribution`: if `T` is microlocally `H^s` at
   `(x, ξ)`, then `Op(a) T` is microlocally `H^{s - m}` there.
 * `TauCeti.Symbol.sobolevWaveFrontSet_quantizeDistribution_subset`: **the order shift of the `H^s`
@@ -392,6 +397,56 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
     (quantizeDistribution ha T).singularSupport ⊆ T.singularSupport := by
   rw [← fst_image_waveFrontSet, ← fst_image_waveFrontSet]
   exact image_mono (waveFrontSet_quantizeDistribution_subset ha T)
+
+/-! ### The transpose action on real distributions -/
+
+/-- **The transpose of a properly supported operator does not enlarge wave front sets.** Let `T` be
+a distribution on `ℝⁿ` and `a` a scalar symbol whose quantization has kernel supported within
+distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` is a
+distribution `D`, and `D` is microlocally smooth at every `(x, ξ)` with `ξ ≠ 0` at which `T` is.
+Indeed `D` is the average of the quantization on distributions of the adjoint symbol applied to `T`
+(`TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`) and of the conjugate of the same
+quantization applied to the conjugate of `T`. -/
+theorem exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt
+    (ha : a.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
+      ∀ x ξ, ξ ≠ 0 → T.IsMicrolocallySmoothAt x ξ → D.IsMicrolocallySmoothAt x ξ := by
+  set conj := mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap
+  set Q := quantizeDistribution (ha.properAdjoint (lt_add_one R))
+  refine ⟨(2⁻¹ : ℂ) • (Q T + conj (Q (conj T))), fun φ ↦ ?_, fun x ξ hξ h ↦ ?_⟩
+  · -- With `g = Op(a) φ`, `Q S φ = S (Re g) - i S (Im g)` for every distribution `S`.
+    set g := quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)
+    have hre : TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
+          TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g := by
+      ext y
+      simp
+    have him : TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM
+        (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
+          -TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g := by
+      ext y
+      simp
+    have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) : Q S φ =
+        S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g) -
+          I * S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g) := by
+      rw [quantizeDistribution_properAdjoint_apply ha (lt_add_one R), complexPairing_apply, hre,
+        him, map_neg]
+      ring
+    simp only [_root_.smul_apply, _root_.add_apply, conj, mapCLM_apply,
+      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hQ, map_sub, map_mul,
+      Complex.conj_conj, Complex.conj_I, smul_eq_mul]
+    ring
+  · -- `Q` does not enlarge wave front sets, and conjugation reflects them.
+    have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (η : CoordinateSpace n) (hη : η ≠ 0)
+        (hS : S.IsMicrolocallySmoothAt x η) : (Q S).IsMicrolocallySmoothAt x η := by
+      by_contra hQη
+      exact (mem_waveFrontSet_iff.1 (waveFrontSet_quantizeDistribution_subset _ S
+        (mem_waveFrontSet_iff.2 ⟨trivial, hη, hQη⟩))).2.2 hS
+    refine ((hQ T ξ hξ h).add (isMicrolocallySmoothAt_conj_iff.2
+      (hQ _ (-ξ) (neg_ne_zero.2 hξ) (isMicrolocallySmoothAt_conj_iff.2 ?_)))).smul _
+    rwa [neg_neg]
 
 /-! ### The order shift of the `H^s` wave front set -/
 
