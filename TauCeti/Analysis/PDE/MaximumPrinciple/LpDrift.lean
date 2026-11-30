@@ -47,7 +47,8 @@ its sign
 and the comparison principle needs the pairings to converge, for instance `m ∈ L^{p/2}(Ω)` for
 `u, v ∈ L^q(Ω)`, or `m ∈ Lᵖ(Ω)` for arbitrary `u, v ∈ H¹(Ω)`
 (`TauCeti.PDE.UniformlyEllipticOn.value_le_of_memLp_drift_of_nonneg_of_forall_eLpNorm_le`). This
-is the zeroth-order class of Rosales, whose coefficient `d ≤ 0` of `d u` lies in `L^{q/2}`.
+is the zeroth-order class of Rosales, whose coefficient `d ≤ 0` of `d u` lies in `L^{p/2}`, with
+`p` the drift exponent.
 
 ## The argument
 
