@@ -35,6 +35,7 @@ namespace TauCeti.Examples.LozengeSlope
 def frozen (k : Fin 3) (e : TriEdge) : Bool :=
   decide (e.k = k)
 
+/-- `δ_{M_{k+1}}` has slope `([k = 0], [k = 1])`. -/
 theorem lozengeSlope_dirac_frozen (k : Fin 3) :
     lozengeSlope (Measure.dirac (frozen k)) =
       (if k = 0 then 1 else 0, if k = 1 then 1 else 0) := by
@@ -69,16 +70,8 @@ theorem lozengeSlope_frozenAverage : lozengeSlope frozenAverage = (1 / 3, 1 / 3)
 def rowTilingLaw (s : I) : Measure (TriEdge → Bool) :=
   (Measure.infinitePi fun _ : ℤ => Ber(true, false, s)).map rowTiling
 
-theorem measurable_rowTiling : Measurable rowTiling :=
-  Measurable.of_eval fun e => by
-    simp only [rowTiling_def]
-    split_ifs
-    · exact measurable_pi_apply _
-    · exact (Measurable.of_discrete (f := not)).comp (measurable_pi_apply _)
-    · exact measurable_const
-
-/-- The mass under `rowTilingLaw s` of the configurations containing `e` is the mass of the `ε`
-with `rowTiling ε e`, and `rowTiling ε e` only depends on `ε e.v.1`. -/
+/-- If membership of `e` in `M_ε` is decided by `ε 0 ∈ A`, the `rowTilingLaw s`-mass of the
+configurations containing `e` is the Bernoulli mass of `A`. -/
 theorem measureReal_rowTilingLaw_eq (s : I) (e : TriEdge) (A : Set Bool)
     (hA : ∀ ε : ℤ → Bool, rowTiling ε e = true ↔ ε 0 ∈ A) :
     (rowTilingLaw s).real {ω | ω e = true} = (Ber(true, false, s)).real A := by
@@ -88,7 +81,7 @@ theorem measureReal_rowTilingLaw_eq (s : I) (e : TriEdge) (A : Set Bool)
   have h0 := map_measureReal_apply (μ := Measure.infinitePi fun _ : ℤ => Ber(true, false, s))
     (measurable_pi_apply 0) (MeasurableSet.of_discrete (s := A))
   rw [Measure.infinitePi_map_eval] at h0
-  rw [rowTilingLaw, map_measureReal_apply measurable_rowTiling
+  rw [rowTilingLaw, map_measureReal_apply continuous_rowTiling.measurable
     (measurableSet_setOf_apply_eq_true e), hpre, h0]
 
 /-- **The Bernoulli row tilings.** For `ε` distributed as `Bern(s)^{⊗ℤ}`, the law of the row

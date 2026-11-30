@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge
-public import Mathlib.MeasureTheory.Measure.Portmanteau
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 
 /-!
 # The slope of a measure on lozenge configurations
@@ -23,20 +23,27 @@ carried by plane tilings, the three densities sum to one, since every face conta
 edge of a plane tiling (`TauCeti.sum_measureReal_setOf_edge_apply_eq_true`,
 `TauCeti.sum_edgeDensity`); so every face lies in a lozenge of type `1`, `2` or `3` with
 probabilities `s`, `t` and `1 − s − t` for `lozengeSlope μ = (s, t)`, and the slope lies in the
-closed triangle `0 ≤ s`, `0 ≤ t`, `s + t ≤ 1` (`TauCeti.lozengeSlope_mem_triangle`).
+closed slope triangle `TauCeti.slopeTriangle` of the `(s, t)` with `0 ≤ s`, `0 ≤ t`, `s + t ≤ 1`
+(`TauCeti.lozengeSlope_mem_slopeTriangle`).
 
-The expected height is linear: `E_μ[H_M(x, y)] = s x + t y`
-(`TauCeti.integral_tilingHeight`), the height being integrable
-(`TauCeti.integrable_tilingHeight`). The slope is additive and homogeneous in `μ`
-(`TauCeti.lozengeSlope_add`, `TauCeti.lozengeSlope_smul`), hence affine on probability measures,
-and it is weakly continuous on probability measures, since it evaluates clopen cylinder events
+For a finite measure carried by plane tilings the height is integrable
+(`TauCeti.integrable_tilingHeight`), and for a translation-invariant one the expected height is
+linear: `E_μ[H_M(x, y)] = s x + t y` (`TauCeti.integral_tilingHeight`).
+
+The slope is additive and homogeneous in `μ` (`TauCeti.lozengeSlope_add`,
+`TauCeti.lozengeSlope_smul`), hence affine on probability measures, and it is weakly continuous on
+probability measures, since it evaluates clopen cylinder events
 (`TauCeti.continuous_lozengeSlope`).
 
 ## References
 
+* A. Aggarwal, *Universality for lozenge tiling local statistics*, Ann. of Math. 198 (2023),
+  Section 1.2 (the slope and the triangle).
 * V. Gorin, *Lectures on random lozenge tilings*, Cambridge Stud. Adv. Math. 193 (2021),
   Definition 13.10 and Remark 13.11.
 * R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009).
+* R. Kenyon, A. Okounkov, S. Sheffield, *Dimers and amoebae*, Ann. of Math. 163 (2006),
+  Section 2 (the slope and the expected height).
 -/
 
 public section
@@ -77,20 +84,22 @@ theorem lozengeSlope_def (μ : Measure (TriEdge → Bool)) :
     (lozengeSlope μ).2 = edgeDensity μ 1 :=
   (rfl)
 
-theorem measurableSet_setOf_apply_eq_true (e : TriEdge) :
-    MeasurableSet {ω : TriEdge → Bool | ω e = true} :=
-  measurableSet_eq_fun (measurable_pi_apply e) measurable_const
-
-theorem isClopen_setOf_apply_eq_true (e : TriEdge) :
-    IsClopen {ω : TriEdge → Bool | ω e = true} :=
-  (isClopen_discrete {true}).preimage (continuous_apply e)
-
 theorem edgeDensity_nonneg (μ : Measure (TriEdge → Bool)) (k : Fin 3) : 0 ≤ edgeDensity μ k :=
   measureReal_nonneg
 
 theorem edgeDensity_le_one (μ : Measure (TriEdge → Bool)) [IsProbabilityMeasure μ] (k : Fin 3) :
     edgeDensity μ k ≤ 1 :=
   measureReal_le_one
+
+/-- The closed **slope triangle** of the pairs `(s, t)` with `0 ≤ s`, `0 ≤ t` and `s + t ≤ 1`. It
+contains the slopes of the translation-invariant probability measures carried by plane tilings
+(`TauCeti.lozengeSlope_mem_slopeTriangle`). -/
+def slopeTriangle : Set (ℝ × ℝ) :=
+  {p | 0 ≤ p.1 ∧ 0 ≤ p.2 ∧ p.1 + p.2 ≤ 1}
+
+@[simp] theorem mem_slopeTriangle {p : ℝ × ℝ} :
+    p ∈ slopeTriangle ↔ 0 ≤ p.1 ∧ 0 ≤ p.2 ∧ p.1 + p.2 ≤ 1 :=
+  Iff.rfl
 
 /-! ### Invariance -/
 
@@ -136,40 +145,18 @@ theorem sum_measureReal_setOf_edge_apply_eq_true [IsProbabilityMeasure μ]
     fun k _ => (integrable_const (1 : ℝ)).indicator (measurableSet_setOf_apply_eq_true _)] at hint
   simpa [integral_indicator_one (measurableSet_setOf_apply_eq_true _)] using hint
 
-variable [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ]
+/-! ### Integrability of the height -/
 
-/-- For a translation-invariant probability measure carried by plane tilings, the three edge
-densities sum to one. -/
-theorem sum_edgeDensity [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) : ∑ k : Fin 3, edgeDensity μ k = 1 := by
-  rw [← sum_measureReal_setOf_edge_apply_eq_true hμ ⟨0, true⟩]
-  simp [measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
+/-- A point of the lattice is `x e₁ + y e₂` from the origin. -/
+private theorem eq_zero_add_zsmul_latticeDir (v : ℤ × ℤ) :
+    v = 0 + v.1 • latticeDir 0 + v.2 • latticeDir 1 := by
+  ext <;> simp
 
-/-- **The face probabilities.** For a translation-invariant probability measure carried by plane
-tilings with `lozengeSlope μ = (s, t)`, every face lies in a lozenge of type `1`, `2` or `3` with
-probabilities `s`, `t` and `1 − s − t`. -/
-theorem measureReal_setOf_edge_apply_eq_true [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (f : TriFace) :
-    μ.real {ω | ω (f.edge 0) = true} = (lozengeSlope μ).1 ∧
-      μ.real {ω | ω (f.edge 1) = true} = (lozengeSlope μ).2 ∧
-      μ.real {ω | ω (f.edge 2) = true} = 1 - (lozengeSlope μ).1 - (lozengeSlope μ).2 := by
-  have h := sum_edgeDensity hμ
-  simp only [Fin.sum_univ_three] at h
-  simp only [measureReal_setOf_apply_eq_true_eq_edgeDensity μ, TriFace.edge_k, lozengeSlope_fst,
-    lozengeSlope_snd, true_and]
-  linarith
-
-/-- **The slope lies in the closed triangle** `0 ≤ s`, `0 ≤ t`, `s + t ≤ 1`. -/
-theorem lozengeSlope_mem_triangle [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) :
-    0 ≤ (lozengeSlope μ).1 ∧ 0 ≤ (lozengeSlope μ).2 ∧
-      (lozengeSlope μ).1 + (lozengeSlope μ).2 ≤ 1 := by
-  have h := sum_edgeDensity hμ
-  simp only [Fin.sum_univ_three] at h
-  have := edgeDensity_nonneg μ 2
-  exact ⟨edgeDensity_nonneg μ 0, edgeDensity_nonneg μ 1, by simp; linarith⟩
-
-/-! ### The expected height -/
+/-- `v + (-i - 1) d + d = v + (-i) d`, the step of the downward induction. -/
+private theorem add_zsmul_sub_one_add (v d : ℤ × ℤ) (i : ℤ) :
+    v + (-i - 1) • d + d = v + (-i) • d := by
+  rw [sub_smul, one_smul]
+  abel
 
 /-- Along the directions `0` and `1`, the height of a plane tiling increases by the indicator of
 the edge. -/
@@ -192,102 +179,138 @@ theorem IsTiling.tilingHeight_add_latticeDir_real {ω : TriEdge → Bool}
     exact_mod_cast (by omega : tilingHeight {e | ω e = true} (v + latticeDir k) =
       tilingHeight {e | ω e = true} v)
 
-/-- One step of the expected height along `latticeDir k`, `k ∈ {0, 1}`, in both directions. -/
-private theorem integral_tilingHeight_step [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2)
-    {c : ℝ} :
-    (Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ ∧
-        ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ = c) ↔
-      (Integrable (fun ω => (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ)) μ ∧
-        ∫ ω, (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ) ∂μ = c + edgeDensity μ k) := by
-  have hae : (fun ω => (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ)) =ᵐ[μ]
+/-- Along `latticeDir k`, `k ∈ {0, 1}`, the height of a configuration carried by plane tilings
+is almost everywhere the height at `v` plus the indicator of the edge `⟨v, k⟩`. -/
+private theorem tilingHeight_add_latticeDir_ae (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true})
+    (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2) :
+    (fun ω => (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ)) =ᵐ[μ]
       fun ω => (tilingHeight {e | ω e = true} v : ℝ) +
         {η : TriEdge → Bool | η ⟨v, k⟩ = true}.indicator 1 ω := by
-    filter_upwards [hμ] with ω hω using hω.tilingHeight_add_latticeDir_real v hk
+  filter_upwards [hμ] with ω hω using hω.tilingHeight_add_latticeDir_real v hk
+
+/-- One step along `latticeDir k`, `k ∈ {0, 1}`, preserves integrability of the height. -/
+private theorem integrable_tilingHeight_add_latticeDir_iff [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2) :
+    Integrable (fun ω => (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ)) μ ↔
+      Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ := by
+  rw [integrable_congr (tilingHeight_add_latticeDir_ae hμ v hk)]
+  exact integrable_add_iff_integrable_left'
+    ((integrable_const (1 : ℝ)).indicator (measurableSet_setOf_apply_eq_true _))
+
+/-- Any number of steps along `latticeDir k`, `k ∈ {0, 1}`, preserves integrability of the
+height. -/
+private theorem integrable_tilingHeight_add_zsmul_latticeDir_iff [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2)
+    (n : ℤ) :
+    Integrable (fun ω => (tilingHeight {e | ω e = true} (v + n • latticeDir k) : ℝ)) μ ↔
+      Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ i ih =>
+    rw [add_smul, one_smul, ← add_assoc, integrable_tilingHeight_add_latticeDir_iff hμ _ hk, ih]
+  | pred i ih =>
+    rw [← ih, ← integrable_tilingHeight_add_latticeDir_iff hμ _ hk,
+      add_zsmul_sub_one_add]
+
+/-- For a finite measure carried by plane tilings, the height `H_M(x, y)` is integrable: it
+changes by an edge indicator at each step along `e₁` and `e₂`. -/
+theorem integrable_tilingHeight [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) :
+    Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ := by
+  rw [eq_zero_add_zsmul_latticeDir v, integrable_tilingHeight_add_zsmul_latticeDir_iff hμ _
+    (by decide), integrable_tilingHeight_add_zsmul_latticeDir_iff hμ _ (by decide)]
+  simp
+
+variable [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ]
+
+/-! ### The face probabilities -/
+
+/-- For a translation-invariant probability measure carried by plane tilings, the three edge
+densities sum to one. -/
+theorem sum_edgeDensity [IsProbabilityMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) : ∑ k : Fin 3, edgeDensity μ k = 1 := by
+  rw [← sum_measureReal_setOf_edge_apply_eq_true hμ ⟨0, true⟩]
+  simp [measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
+
+/-- **The face probabilities.** For a translation-invariant probability measure carried by plane
+tilings with `lozengeSlope μ = (s, t)`, every face lies in a lozenge of type `1`, `2` or `3` with
+probabilities `s`, `t` and `1 − s − t`. -/
+theorem measureReal_setOf_edge_apply_eq_true [IsProbabilityMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (f : TriFace) :
+    μ.real {ω | ω (f.edge 0) = true} = (lozengeSlope μ).1 ∧
+      μ.real {ω | ω (f.edge 1) = true} = (lozengeSlope μ).2 ∧
+      μ.real {ω | ω (f.edge 2) = true} = 1 - (lozengeSlope μ).1 - (lozengeSlope μ).2 := by
+  have h := sum_edgeDensity hμ
+  simp only [Fin.sum_univ_three] at h
+  simp only [measureReal_setOf_apply_eq_true_eq_edgeDensity μ, TriFace.edge_k, lozengeSlope_fst,
+    lozengeSlope_snd, true_and]
+  linarith
+
+/-- **The slope lies in the closed slope triangle.** -/
+theorem lozengeSlope_mem_slopeTriangle [IsProbabilityMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) : lozengeSlope μ ∈ slopeTriangle := by
+  have h := sum_edgeDensity hμ
+  simp only [Fin.sum_univ_three] at h
+  have := edgeDensity_nonneg μ 2
+  exact ⟨edgeDensity_nonneg μ 0, edgeDensity_nonneg μ 1, by
+    rw [lozengeSlope_fst, lozengeSlope_snd]; linarith⟩
+
+/-! ### The expected height -/
+
+/-- One step along `latticeDir k`, `k ∈ {0, 1}`, adds `edgeDensity μ k` to the expected height. -/
+private theorem integral_tilingHeight_add_latticeDir [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2) :
+    ∫ ω, (tilingHeight {e | ω e = true} (v + latticeDir k) : ℝ) ∂μ =
+      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + edgeDensity μ k := by
   have hind : Integrable
       ({η : TriEdge → Bool | η ⟨v, k⟩ = true}.indicator (1 : (TriEdge → Bool) → ℝ)) μ :=
     (integrable_const (1 : ℝ)).indicator (measurableSet_setOf_apply_eq_true _)
-  have hd : ∫ ω, {η : TriEdge → Bool | η ⟨v, k⟩ = true}.indicator (1 : (TriEdge → Bool) → ℝ) ω ∂μ =
-      edgeDensity μ k := by
-    rw [integral_indicator_one (measurableSet_setOf_apply_eq_true _),
-      measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
-  rw [integrable_congr hae, integral_congr_ae hae]
-  constructor
-  · rintro ⟨hi, hc⟩
-    refine ⟨hi.add hind, ?_⟩
-    rw [integral_add hi hind, hc, hd]
-  · rintro ⟨hi, hc⟩
-    have hi' : Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ := by
-      convert hi.sub hind using 1
-      funext ω
-      simp
-    refine ⟨hi', ?_⟩
-    rw [integral_add hi' hind, hd] at hc
-    linarith
+  rw [integral_congr_ae (tilingHeight_add_latticeDir_ae hμ v hk),
+    integral_add (integrable_tilingHeight hμ v) hind,
+    integral_indicator_one (measurableSet_setOf_apply_eq_true _),
+    measureReal_setOf_apply_eq_true_eq_edgeDensity μ]
 
-/-- The height is integrable with expectation linear in the point. -/
-private theorem integrable_and_integral_tilingHeight [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) :
-    Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ ∧
-      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ =
-        (lozengeSlope μ).1 * v.1 + (lozengeSlope μ).2 * v.2 := by
-  obtain ⟨x, y⟩ := v
-  have hy : ∀ y : ℤ, Integrable (fun ω => (tilingHeight {e | ω e = true} (0, y) : ℝ)) μ ∧
-      ∫ ω, (tilingHeight {e | ω e = true} (0, y) : ℝ) ∂μ = edgeDensity μ 1 * y := by
-    intro y
-    induction y using Int.induction_on with
-    | zero => rw [Prod.mk_zero_zero]; simp
-    | succ i ih =>
-      have := (integral_tilingHeight_step hμ (0, (i : ℤ)) (k := 1) (by decide)).1 ih
-      simp only [latticeDir_one, Prod.mk_add_mk, add_zero] at this
-      exact ⟨this.1, by rw [this.2]; push_cast; ring⟩
-    | pred i ih =>
-      have := (integral_tilingHeight_step hμ (0, -(i : ℤ) - 1) (k := 1) (by decide)
-        (c := edgeDensity μ 1 * ((-(i : ℤ) - 1 : ℤ) : ℝ))).2
-      simp only [latticeDir_one, Prod.mk_add_mk, add_zero, sub_add_cancel] at this
-      refine this ⟨ih.1, ?_⟩
-      rw [ih.2]
-      push_cast
-      ring
-  induction x using Int.induction_on with
-  | zero => simpa using hy y
+/-- `n` steps along `latticeDir k`, `k ∈ {0, 1}`, add `n * edgeDensity μ k` to the expected
+height. -/
+private theorem integral_tilingHeight_add_zsmul_latticeDir [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) {k : Fin 3} (hk : k ≠ 2)
+    (n : ℤ) :
+    ∫ ω, (tilingHeight {e | ω e = true} (v + n • latticeDir k) : ℝ) ∂μ =
+      ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ + n * edgeDensity μ k := by
+  induction n using Int.induction_on with
+  | zero => simp
   | succ i ih =>
-    have := (integral_tilingHeight_step hμ ((i : ℤ), y) (k := 0) (by decide)).1 ih
-    simp only [latticeDir_zero, Prod.mk_add_mk, add_zero] at this
-    exact ⟨this.1, by rw [this.2]; simp only [lozengeSlope_fst, lozengeSlope_snd]; push_cast; ring⟩
-  | pred i ih =>
-    have := (integral_tilingHeight_step hμ (-(i : ℤ) - 1, y) (k := 0) (by decide)
-      (c := (lozengeSlope μ).1 * (-(i : ℤ) - 1 : ℤ) + (lozengeSlope μ).2 * y)).2
-    simp only [latticeDir_zero, Prod.mk_add_mk, add_zero, sub_add_cancel] at this
-    refine this ⟨ih.1, ?_⟩
-    rw [ih.2]
-    simp only [lozengeSlope_fst, lozengeSlope_snd]
+    rw [add_smul, one_smul, ← add_assoc, integral_tilingHeight_add_latticeDir hμ _ hk, ih]
     push_cast
     ring
+  | pred i ih =>
+    have h := integral_tilingHeight_add_latticeDir hμ (v + (-(i : ℤ) - 1) • latticeDir k) hk
+    rw [add_zsmul_sub_one_add, ih] at h
+    push_cast at h ⊢
+    linarith
 
-/-- For a translation-invariant probability measure carried by plane tilings, the height
-`H_M(x, y)` is integrable (it is bounded by `|x| + |y|`). -/
-theorem integrable_tilingHeight [IsProbabilityMeasure μ]
-    (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) :
-    Integrable (fun ω => (tilingHeight {e | ω e = true} v : ℝ)) μ :=
-  (integrable_and_integral_tilingHeight hμ v).1
-
-/-- **The expected height is linear.** For a translation-invariant probability measure carried by
-plane tilings with `lozengeSlope μ = (s, t)`, `E_μ[H_M(x, y)] = s x + t y`. -/
-theorem integral_tilingHeight [IsProbabilityMeasure μ]
+/-- **The expected height is linear.** For a translation-invariant finite measure carried by plane
+tilings with `lozengeSlope μ = (s, t)`, `E_μ[H_M(x, y)] = s x + t y`. -/
+theorem integral_tilingHeight [IsFiniteMeasure μ]
     (hμ : ∀ᵐ ω ∂μ, IsTiling univ {e | ω e = true}) (v : ℤ × ℤ) :
     ∫ ω, (tilingHeight {e | ω e = true} v : ℝ) ∂μ =
-      (lozengeSlope μ).1 * v.1 + (lozengeSlope μ).2 * v.2 :=
-  (integrable_and_integral_tilingHeight hμ v).2
+      (lozengeSlope μ).1 * v.1 + (lozengeSlope μ).2 * v.2 := by
+  conv_lhs => rw [eq_zero_add_zsmul_latticeDir v]
+  rw [integral_tilingHeight_add_zsmul_latticeDir hμ _ (by decide),
+    integral_tilingHeight_add_zsmul_latticeDir hμ _ (by decide)]
+  simp only [tilingHeight_zero, Int.cast_zero, integral_zero, lozengeSlope_fst, lozengeSlope_snd]
+  ring
 
 end Tiling
 
 /-! ### Affinity and continuity -/
 
+/-- The slope is additive on finite measures. -/
 theorem lozengeSlope_add (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] : lozengeSlope (μ + ν) = lozengeSlope μ + lozengeSlope ν := by
   simp [lozengeSlope_def, measureReal_add_apply]
 
+/-- The slope is homogeneous: `slope (c • μ) = c.toReal • slope μ`. -/
 theorem lozengeSlope_smul (c : ℝ≥0∞) (μ : Measure (TriEdge → Bool)) :
     lozengeSlope (c • μ) = c.toReal • lozengeSlope μ := by
   simp [lozengeSlope_def, measureReal_def, ENNReal.toReal_mul]
@@ -299,25 +322,11 @@ theorem lozengeSlope_add_smul (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeas
   rw [lozengeSlope_add, ← Measure.coe_nnreal_smul, ← Measure.coe_nnreal_smul, lozengeSlope_smul,
     lozengeSlope_smul, ENNReal.coe_toReal, ENNReal.coe_toReal]
 
-theorem continuous_measureReal_setOf_apply_eq_true (e : TriEdge) :
-    Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) =>
-      (μ : Measure (TriEdge → Bool)).real {ω | ω e = true} := by
-  have h : (fun μ : ProbabilityMeasure (TriEdge → Bool) =>
-      (μ : Measure (TriEdge → Bool)).real {ω | ω e = true}) =
-      fun μ => ((μ {ω | ω e = true} : ℝ≥0) : ℝ) := by
-    funext μ
-    rw [measureReal_def, ← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-      ENNReal.coe_toReal]
-  rw [h]
-  exact NNReal.continuous_coe.comp (continuous_iff_continuousAt.2 fun μ =>
-    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
-      (isClopen_setOf_apply_eq_true e))
-
 /-- **The slope is weakly continuous** on probability measures: it evaluates the clopen cylinder
 events `{ω | ω ⟨0, k⟩ = true}`. -/
 theorem continuous_lozengeSlope :
     Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) => lozengeSlope μ :=
-  (continuous_measureReal_setOf_apply_eq_true _).prodMk
-    (continuous_measureReal_setOf_apply_eq_true _)
+  (continuous_measureReal_of_isClopen (isClopen_setOf_apply_eq_true _)).prodMk
+    (continuous_measureReal_of_isClopen (isClopen_setOf_apply_eq_true _))
 
 end TauCeti
