@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -56,6 +57,10 @@ a quantity controlled by lower derivatives of `Φ` and `ρ_a`, so an induction o
 with no dependence on the number or position of the points. Hence the weight `exp (c Φ)` commutes
 with first-order differential operators up to multiplication by coefficients with bounded
 derivatives of every order, as weighted elliptic estimates need.
+
+Since the two weights are comparable, a weighted `Lᵖ` bound for `exp (c · infDist z s)` passes to
+the smooth weight `exp (c Φ)` at the cost of the factor `exp (|c| (√b + log m))²` for sets of at
+most `m` points (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`).
 -/
 
 public section
@@ -454,5 +459,47 @@ theorem exists_forall_norm_iteratedFDeriv_softMinDist_le (hb : 0 < b) (n : ℕ) 
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa using hK
   rw [sum_exp_softMinDist_sub_sqrt hs b z, one_mul]
+
+/-! ### Weighted norms -/
+
+section Weighted
+
+open MeasureTheory
+open scoped NNReal ENNReal
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **From weights by the distance to weights by the soft minimum.** Let `s` be a set of at most
+`m` points and `b > 0`. If `‖exp(c d_s) g‖_p ≤ K ‖exp(c d_s) f‖_p` for the distance `d_s` to `s`,
+then the same bound holds for the smooth weight `exp(c Φ)`, `Φ = softMinDist b s`, with the
+constant `exp(|c| (√b + log m))² K`, since `|Φ - d_s| ≤ √b + log m`. Either side may be
+infinite. -/
+theorem eLpNorm_exp_mul_softMinDist_smul_le (hb : 0 < b) {m : ℕ} (hs : s.card ≤ m) {c : ℝ}
+    {K : ℝ≥0} {f g : E → F} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
+    {p : ℝ≥0∞}
+    (h : eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ ≤
+      K * eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • f z) p μ) :
+    eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • g z) p μ ≤
+      (Real.toNNReal (Real.exp (|c| * (√b + Real.log m))) ^ 2 * K : ℝ≥0) *
+        eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ := by
+  have hcmp := abs_softMinDist_sub_infDist_le hb.le hs
+  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ :=
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (contDiff_softMinDist hb s (n := 0)).continuous.aestronglyMeasurable hg hcmp p
+    _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) * (K *
+        (ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+          eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ)) := by
+        gcongr
+        refine h.trans ?_
+        gcongr
+        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le (continuous_infDist_pt _).aestronglyMeasurable
+          hf (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) p
+    _ = _ := by
+        simp only [ENNReal.ofReal, ENNReal.coe_mul, ENNReal.coe_pow]
+        ring
+
+end Weighted
 
 end TauCeti
