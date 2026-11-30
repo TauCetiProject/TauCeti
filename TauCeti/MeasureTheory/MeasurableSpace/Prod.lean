@@ -26,8 +26,8 @@ factor. No hypothesis on the second factor is needed.
   of sets.
 * `TauCeti.MeasureTheory.prod_top_eq_top_of_countable`: the product of the discrete σ-algebras on
   a countable type and an arbitrary type is discrete.
-* `measurable_comp_fst_iff`: measurability of `fun p : X × Y ↦ f p.1` is equivalent to
-  measurability of `f` when `Y` is nonempty.
+* `TauCeti.MeasureTheory.measurable_comp_fst_iff`: measurability of `fun p : X × Y ↦ f p.1` is
+  equivalent to measurability of `f` when `Y` is nonempty.
 -/
 
 public section
@@ -72,6 +72,15 @@ theorem prod_top_eq_top_of_countable (α β : Type*) [Countable α] :
   refine top_unique fun s _ => measurableSet_setOfPred.2 ?_
   exact measurable_from_prod_countable_right fun _ => measurable_from_top
 
+/-- Measurability of `fun p : X × Y ↦ f p.1` is equivalent to measurability of `f` when `Y` is
+nonempty. -/
+theorem measurable_comp_fst_iff {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [MeasurableSpace Z] [Nonempty Y] {f : X → Z} :
+    Measurable (fun p : X × Y ↦ f p.1) ↔ Measurable f := by
+  obtain ⟨y₀⟩ := ‹Nonempty Y›
+  exact ⟨fun h ↦ h.comp (measurable_id.prodMk (measurable_const : Measurable fun _ : X ↦ y₀)),
+    fun hf ↦ hf.comp measurable_fst⟩
+
 end TauCeti.MeasureTheory
 
 /-- Measurability of a product map implies measurability of both coordinate maps when both
@@ -84,12 +93,3 @@ theorem Measurable.of_prodMap {X Y U V : Type*}
   obtain ⟨y⟩ := ‹Nonempty Y›
   exact ⟨measurable_fst.comp (h.comp (measurable_prodMk_right (y := y))),
     measurable_snd.comp (h.comp (measurable_prodMk_left (x := x)))⟩
-
-/-- Measurability of `fun p : X × Y ↦ f p.1` is equivalent to measurability of `f` when `Y` is
-nonempty. -/
-theorem measurable_comp_fst_iff {X Y Z : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    [MeasurableSpace Z] [Nonempty Y] {f : X → Z} :
-    Measurable (fun p : X × Y ↦ f p.1) ↔ Measurable f := by
-  obtain ⟨y₀⟩ := ‹Nonempty Y›
-  exact ⟨fun h ↦ h.comp (measurable_id.prodMk (measurable_const : Measurable fun _ : X ↦ y₀)),
-    fun hf ↦ hf.comp measurable_fst⟩

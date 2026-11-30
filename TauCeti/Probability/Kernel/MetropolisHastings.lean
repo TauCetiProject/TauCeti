@@ -24,19 +24,22 @@ The result is Markov exactly when the accepted mass is at most one at each state
 is equivalent to reversibility of the accepted part for any measure. On disjoint source and
 destination sets the rejection part contributes no mass.
 
-For measurable target and proposal densities `p` and `q` against a common s-finite reference
-measure `lam`, `Kernel.metropolisAcceptance p q` gives the acceptance probability
-`min 1 (p y * q y x / (p x * q x y))`, making `Q.metropolisHastings (metropolisAcceptance p q)`
-reversible with respect to `lam.withDensity p` whenever `p` and `q` are almost everywhere finite.
+For measurable target density `p` and jointly measurable proposal density `q` against a common
+s-finite reference measure `lam`, `Kernel.metropolisAcceptance p q` gives the acceptance
+probability `min 1 (p y * q y x / (p x * q x y))`. Whenever `Q x = lam.withDensity (q x)` holds
+`lam`-almost everywhere, `p` is `lam`-almost everywhere finite, and `(x, y) ↦ q x y` is
+`lam.prod lam`-almost everywhere finite, `Q.metropolisHastings (metropolisAcceptance p q)` is
+reversible with respect to `lam.withDensity p`.
 
 For a deterministic proposal `f` with acceptance weight `a`,
 `Kernel.deterministicMetropolisHastings f a` moves from `x` to `f x` with weight `a x` and stays
 at `x` with weight `1 - a x` (giving a Markov kernel with acceptance probability `a x` when
 `a x ≤ 1` everywhere). When `f` is a measurable involution, reversibility with respect to `π` is
 equivalent to `f`-invariance of `π.withDensity a`. When `lam.map f = lam.withDensity j` for
-measurable `j`, the acceptance weight `min 1 (p (f x) * j x / p x)` makes the kernel reversible
-with respect to `lam.withDensity p`; in particular, for a differentiable involution on a
-finite-dimensional real normed space with an additive Haar measure,
+measurable `j`, and `p` is measurable and `lam`-almost everywhere finite, the acceptance weight
+`min 1 (p (f x) * j x / p x)` makes the kernel reversible with respect to `lam.withDensity p`; in
+particular, for a differentiable involution on a finite-dimensional real normed space with an
+additive Haar measure `μ` and measurable, `μ`-almost everywhere finite `p`,
 `j x = ENNReal.ofReal |(fderiv ℝ f x).det|`.
 
 ## Main definitions
@@ -211,13 +214,6 @@ theorem metropolisAcceptance_le_one (p : X → ℝ≥0∞) (q : X → X → ℝ�
 
 /-- Multiplying the forward flux `p x * q x y` by the Metropolis acceptance probability yields the
 symmetric flux `min (p x * q x y) (p y * q y x)` whenever `p x * q x y ≠ ∞`. -/
-theorem metropolisAcceptance_mul_eq_min {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞} {x y : X}
-    (hxy : p x * q x y ≠ ∞) :
-    metropolisAcceptance p q x y * (p x * q x y) = min (p x * q x y) (p y * q y x) := by
-  rw [mul_comm, metropolisAcceptance, ENNReal.mul_min_one_div_eq_min hxy]
-
-/-- Multiplying the forward flux `p x * q x y` by the Metropolis acceptance probability yields the
-symmetric flux `min (p x * q x y) (p y * q y x)` whenever `p x * q x y ≠ ∞`. -/
 theorem mul_metropolisAcceptance_eq_min {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞} {x y : X}
     (hxy : p x * q x y ≠ ∞) :
     p x * q x y * metropolisAcceptance p q x y = min (p x * q x y) (p y * q y x) :=
@@ -249,11 +245,11 @@ theorem measurable_metropolisAcceptance {p : X → ℝ≥0∞} {q : X → X → 
     (hp.comp measurable_fst).mul hq
   exact hnum.div hden
 
-/-- **Detailed balance for reference-density Metropolis–Hastings.** If `p` is measurable, `q` is
-jointly measurable, both are almost everywhere finite against an s-finite reference measure `lam`,
-and `Q x = lam.withDensity (q x)` almost everywhere, then
-`Q.metropolisHastings (metropolisAcceptance p q)` is reversible with respect to the unnormalized
-target `lam.withDensity p`. -/
+/-- **Detailed balance for reference-density Metropolis–Hastings.** If `p` is measurable and
+`lam`-almost everywhere finite, `q` is jointly measurable and `lam.prod lam`-almost everywhere
+finite (for an s-finite reference measure `lam`), and `Q x = lam.withDensity (q x)`
+`lam`-almost everywhere, then `Q.metropolisHastings (metropolisAcceptance p q)` is reversible with
+respect to the unnormalized target `lam.withDensity p`. -/
 theorem isReversible_metropolisHastings_metropolisAcceptance {lam : Measure X} [SFinite lam]
     {Q : Kernel X X} [IsSFiniteKernel Q] {p : X → ℝ≥0∞} {q : X → X → ℝ≥0∞}
     (hp : Measurable p) (hq : Measurable (Function.uncurry q))
@@ -320,7 +316,7 @@ theorem deterministicMetropolisHastings_of_not_measurable_right (f : X → X) {a
   rw [deterministicMetropolisHastings, metropolisHastings_of_not_measurable]
   rcases isEmpty_or_nonempty X with _ | _
   · exact fun _ ↦ absurd (measurable_of_finite a) ha
-  · exact fun h ↦ ha (measurable_comp_fst_iff.mp h)
+  · exact fun h ↦ ha (TauCeti.MeasureTheory.measurable_comp_fst_iff.mp h)
 
 /-- Evaluation of `deterministicMetropolisHastings f a x` when both `f` and `a` are measurable. -/
 theorem deterministicMetropolisHastings_apply {f : X → X} (hf : Measurable f) {a : X → ℝ≥0∞}
@@ -397,83 +393,6 @@ theorem isReversible_involutiveMetropolisHastings_iff {π : Measure X} {f : X �
           rw [Measure.map_apply hf (hB.inter (hf hA)), hpre]
       _ = (π.withDensity a) (B ∩ f ⁻¹' A) := by rw [h]
 
-private theorem exists_measurable_zero_or_top_partition {lam : Measure X} {f : X → X}
-    {j : X → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f)
-    (hj : Measurable j) (hlam : lam.map f = lam.withDensity j) :
-    ∃ E : Set X, MeasurableSet E ∧ (∀ᵐ x ∂(lam.restrict Eᶜ), j (f x) * j x = 1) ∧
-      ∀ C, MeasurableSet C → C ⊆ E → lam C < ∞ → lam C = 0 := by
-  have hlam_id : lam = lam.withDensity fun x ↦ j (f x) * j x := by
-    calc
-      lam = lam.map (f ∘ f) := by rw [hff.comp_self, Measure.map_id]
-      _ = (lam.map f).map f := (Measure.map_map hf hf).symm
-      _ = (lam.withDensity j).map f := by rw [hlam]
-      _ = lam.withDensity fun x ↦ j (f x) * j x :=
-        Measure.map_withDensity_of_involutive_eq_withDensity hf hff hj.aemeasurable hlam
-          hj.aemeasurable
-  let E : Set X := {x | j (f x) * j x ≠ 1}
-  have hE : MeasurableSet E := (((hj.comp hf).mul hj).eq measurable_const).setOf.compl
-  refine ⟨E, hE, ?_, fun C hC hCE hCtop ↦ ?_⟩
-  · filter_upwards [ae_restrict_mem hE.compl] with x hxE
-    exact not_not.mp hxE
-  · have : IsFiniteMeasure (lam.restrict C) := ⟨by simpa using hCtop⟩
-    have hwd : (lam.restrict C).withDensity (fun _ ↦ (1 : ℝ≥0∞)) =
-        (lam.restrict C).withDensity fun x ↦ j (f x) * j x := by
-      ext D hD
-      rw [withDensity_apply _ hD, withDensity_apply _ hD, MeasureTheory.setLIntegral_const,
-        Measure.restrict_apply hD, one_mul, Measure.restrict_restrict hD,
-        ← withDensity_apply _ (hD.inter hC), ← hlam_id]
-    have h1 := (withDensity_eq_iff_of_sigmaFinite aemeasurable_const
-      (((hj.comp hf).mul hj).aemeasurable.restrict)).mp hwd
-    have hnull : ∀ᵐ _ ∂(lam.restrict C), False := by
-      filter_upwards [h1, ae_restrict_mem hC] with _x hx1 hxC
-      exact hCE hxC hx1.symm
-    simpa [hC] using ae_iff.mp hnull
-
-private theorem setLIntegral_involutive_eq_on_top_part {lam : Measure X} {f : X → X}
-    {p j : X → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f)
-    (hp : Measurable p) (hp_top : ∀ᵐ x ∂lam, p x ≠ ∞) (hj : Measurable j)
-    (hlam : lam.map f = lam.withDensity j) {E B : Set X} (hE : MeasurableSet E)
-    (hB : MeasurableSet B) (hEzero : ∀ C, MeasurableSet C → C ⊆ E → lam C < ∞ → lam C = 0)
-    (ha : Measurable fun x ↦ min 1 (p (f x) * j x / p x)) :
-    ∫⁻ x in B ∩ E, (p * fun x ↦ min 1 (p (f x) * j x / p x)) (f x) * j x ∂lam =
-      ∫⁻ x in B ∩ E, p x * min 1 (p (f x) * j x / p x) ∂lam := by
-  set a : X → ℝ≥0∞ := fun x ↦ min 1 (p (f x) * j x / p x)
-  have hf_qmp : QuasiMeasurePreserving f lam lam :=
-    ⟨hf.aemeasurable, by rw [hlam]; exact MeasureTheory.withDensity_absolutelyContinuous _ _⟩
-  have hj0 : ∀ᵐ x ∂lam, j x ≠ 0 :=
-    Measure.ae_ne_zero_of_involutive_map_eq_withDensity hf hff hj.aemeasurable hlam
-  let S : Set X := {x | 0 < p x ∧ 0 < p (f x)}
-  have hS : MeasurableSet S :=
-    (measurableSet_lt measurable_const hp).inter (measurableSet_lt measurable_const (hp.comp hf))
-  rw [← lintegral_inter_add_sdiff (fun x ↦ (p * a) (f x) * j x) (B ∩ E) hS,
-    ← lintegral_inter_add_sdiff (fun x ↦ p x * a x) (B ∩ E) hS]
-  congr 1
-  · have hposL : ∀ᵐ x ∂(lam.restrict (B ∩ E ∩ S)), 0 < (p * a) (f x) * j x := by
-      filter_upwards [ae_restrict_of_ae (hf_qmp.ae hp_top), ae_restrict_of_ae hj0,
-        ae_restrict_of_ae (hf_qmp.ae hj0), ae_restrict_mem ((hB.inter hE).inter hS)]
-        with x hpft hjx hjfx hx
-      simp only [Pi.mul_apply, a, hff x, ENNReal.mul_min_one_div_eq_min hpft]
-      exact ENNReal.mul_pos (lt_min hx.2.2 (ENNReal.mul_pos hx.2.1.ne' hjfx)).ne' hjx
-    have hposR : ∀ᵐ x ∂(lam.restrict (B ∩ E ∩ S)), 0 < p x * a x := by
-      filter_upwards [ae_restrict_of_ae hp_top, ae_restrict_of_ae hj0,
-        ae_restrict_mem ((hB.inter hE).inter hS)] with x hpt hjx hx
-      simp only [a, ENNReal.mul_min_one_div_eq_min hpt]
-      exact lt_min hx.2.1 (ENNReal.mul_pos hx.2.2.ne' hjx)
-    have hsub : ∀ C, MeasurableSet C → C ⊆ B ∩ E ∩ S → lam C < ∞ → lam C = 0 :=
-      fun C hC hCS hCt ↦
-        hEzero C hC (hCS.trans (Set.inter_subset_left.trans Set.inter_subset_right)) hCt
-    have hL : AEMeasurable (fun x ↦ (p * a) (f x) * j x) (lam.restrict (B ∩ E ∩ S)) :=
-      (((hp.mul ha).comp hf).mul hj).aemeasurable
-    have hR : AEMeasurable (fun x ↦ p x * a x) (lam.restrict (B ∩ E ∩ S)) :=
-      (hp.mul ha).aemeasurable
-    rw [TauCeti.setLIntegral_eq_ite_of_forall_lt_top_eq_zero ((hB.inter hE).inter hS) hsub hL hposL,
-      TauCeti.setLIntegral_eq_ite_of_forall_lt_top_eq_zero ((hB.inter hE).inter hS) hsub hR hposR]
-  · refine setLIntegral_congr_fun ((hB.inter hE).diff hS) fun x hx ↦ ?_
-    by_cases hpx0 : p x = 0
-    · simp [a, hff x, hpx0]
-    · have hpfx0 : p (f x) = 0 := by simpa [S, pos_iff_ne_zero, hpx0] using hx.2
-      simp [a, hff x, hpfx0]
-
 /-- **Jacobian form for involutive proposals.** If `f` is a measurable involution with
 `lam.map f = lam.withDensity j` for measurable `j`, and `p` is measurable and `lam`-a.e. finite,
 then `deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) * j x / p x)` is reversible with
@@ -492,13 +411,26 @@ theorem isReversible_involutiveMetropolisHastings_of_map_eq_withDensity {lam : M
       (hp.mul ha).aemeasurable]
   have hf_qmp : QuasiMeasurePreserving f lam lam :=
     ⟨hf.aemeasurable, by rw [hlam]; exact MeasureTheory.withDensity_absolutelyContinuous _ _⟩
-  obtain ⟨E, hE, hEc, hEzero⟩ := exists_measurable_zero_or_top_partition hf hff hj hlam
+  have hj0 : ∀ᵐ x ∂lam, j x ≠ 0 :=
+    Measure.ae_ne_zero_of_involutive_map_eq_withDensity hf hff hj.aemeasurable hlam
+  obtain ⟨E, hE, hEc, hEzero⟩ :=
+    Measure.exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity
+      hf hff hj.aemeasurable hlam
   ext B hB
   rw [withDensity_apply _ hB, withDensity_apply _ hB,
     ← lintegral_inter_add_sdiff (fun x ↦ (p * a) (f x) * j x) B hE,
     ← lintegral_inter_add_sdiff (p * a) B hE]
   congr 1
-  · exact setLIntegral_involutive_eq_on_top_part hf hff hp hp_top hj hlam hE hB hEzero ha
+  · refine TauCeti.setLIntegral_eq_of_forall_lt_top_eq_zero_of_eq_zero_iff (hB.inter hE)
+      (fun C hC hCBE hCt ↦ hEzero C hC (hCBE.trans Set.inter_subset_right) hCt)
+      (((hp.mul ha).comp hf).mul hj).aemeasurable (hp.mul ha).aemeasurable ?_
+    refine ae_restrict_of_ae ?_
+    filter_upwards [hp_top, hf_qmp.ae hp_top, hj0, hf_qmp.ae hj0] with x hpx hpfx hjx hjfx
+    simp only [Pi.mul_apply, a, hff x, ENNReal.mul_min_one_div_eq_min hpfx,
+      ENNReal.mul_min_one_div_eq_min hpx, mul_eq_zero, hjx, or_false]
+    rw [← not_iff_not]
+    simp only [← pos_iff_ne_zero, lt_min_iff, ENNReal.mul_pos_iff]
+    simp [pos_iff_ne_zero, hjx, hjfx, and_comm]
   · refine lintegral_congr_ae ?_
     have hEcB : ∀ᵐ x ∂(lam.restrict (B \ E)), j (f x) * j x = 1 :=
       ae_restrict_of_ae_restrict_of_subset (fun _ hx ↦ hx.2) hEc

@@ -61,6 +61,9 @@ requiring the reference measure itself to be sigma-finite.
   forward along a measurable involution whose image of the reference measure has density `j`.
 * `MeasureTheory.Measure.ae_ne_zero_of_involutive_map_eq_withDensity`: the density `j` of an
   involutive pushforward is nonzero almost everywhere.
+* `MeasureTheory.Measure.exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity`:
+  decomposes the space into a `{0, ∞}`-valued part and a complement where `j (f x) * j x = 1`
+  almost everywhere.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -330,6 +333,51 @@ theorem ae_ne_zero_of_involutive_map_eq_withDensity {μ : Measure α} {f : α �
     simpa [Z] using hZ0
   filter_upwards [hj.ae_eq_mk, hmk] with x hx hne
   rwa [hx]
+
+/-- If `f` is a measurable involution satisfying `μ.map f = μ.withDensity j`, then the space
+splits along a measurable set `E` such that `j (f x) * j x = 1` almost everywhere on `Eᶜ` and
+every finite-measure measurable subset of `E` is `μ`-null. -/
+theorem exists_measurable_zero_or_top_partition_of_involutive_map_eq_withDensity {μ : Measure α}
+    {f : α → α} {j : α → ℝ≥0∞} (hf : Measurable f) (hff : Function.Involutive f)
+    (hj : AEMeasurable j μ) (hμ : μ.map f = μ.withDensity j) :
+    ∃ E : Set α, MeasurableSet E ∧ (∀ᵐ x ∂(μ.restrict Eᶜ), j (f x) * j x = 1) ∧
+      ∀ C, MeasurableSet C → C ⊆ E → μ C < ∞ → μ C = 0 := by
+  have hμ_id : μ = μ.withDensity fun x ↦ hj.mk j (f x) * hj.mk j x := by
+    have hf_qmp : QuasiMeasurePreserving f μ μ :=
+      ⟨hf.aemeasurable, by rw [hμ]; exact withDensity_absolutelyContinuous _ _⟩
+    calc
+      μ = μ.map (f ∘ f) := by rw [hff.comp_self, Measure.map_id]
+      _ = (μ.map f).map f := (Measure.map_map hf hf).symm
+      _ = (μ.withDensity j).map f := by rw [hμ]
+      _ = μ.withDensity fun x ↦ j (f x) * j x :=
+        map_withDensity_of_involutive_eq_withDensity hf hff hj hμ hj
+      _ = μ.withDensity fun x ↦ hj.mk j (f x) * hj.mk j x := by
+        refine withDensity_congr_ae ?_
+        filter_upwards [hj.ae_eq_mk, hf_qmp.ae hj.ae_eq_mk] with x hx hfx
+        rw [hx, hfx]
+  let E : Set α := {x | hj.mk j (f x) * hj.mk j x ≠ 1}
+  have hE : MeasurableSet E :=
+    (((hj.measurable_mk.comp hf).mul hj.measurable_mk).eq measurable_const).setOf.compl
+  refine ⟨E, hE, ?_, fun C hC hCE hCtop ↦ ?_⟩
+  · have hf_qmp : QuasiMeasurePreserving f μ μ :=
+      ⟨hf.aemeasurable, by rw [hμ]; exact withDensity_absolutelyContinuous _ _⟩
+    filter_upwards [ae_restrict_mem hE.compl, ae_restrict_of_ae hj.ae_eq_mk,
+      ae_restrict_of_ae (hf_qmp.ae hj.ae_eq_mk)] with x hxE hx hfx
+    rw [hx, hfx]
+    exact not_not.mp hxE
+  · have : IsFiniteMeasure (μ.restrict C) := ⟨by simpa using hCtop⟩
+    have hwd : (μ.restrict C).withDensity (fun _ ↦ (1 : ℝ≥0∞)) =
+        (μ.restrict C).withDensity fun x ↦ hj.mk j (f x) * hj.mk j x := by
+      ext D hD
+      rw [withDensity_apply _ hD, withDensity_apply _ hD, MeasureTheory.setLIntegral_const,
+        Measure.restrict_apply hD, one_mul, Measure.restrict_restrict hD,
+        ← withDensity_apply _ (hD.inter hC), ← hμ_id]
+    have h1 := (withDensity_eq_iff_of_sigmaFinite aemeasurable_const
+      (((hj.measurable_mk.comp hf).mul hj.measurable_mk).aemeasurable.restrict)).mp hwd
+    have hnull : ∀ᵐ _ ∂(μ.restrict C), False := by
+      filter_upwards [h1, ae_restrict_mem hC] with _x hx1 hxC
+      exact hCE hxC hx1.symm
+    simpa [hC] using ae_iff.mp hnull
 
 /-- **Translating a weighted invariant measure translates its weight.** If `μ` is invariant under
 right translation, then pushing `μ.withDensity f` forward along `x ↦ x + y` gives `μ` weighted by

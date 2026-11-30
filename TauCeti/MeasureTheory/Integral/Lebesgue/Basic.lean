@@ -28,9 +28,12 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   `TauCeti.mul_measure_le_setLIntegral_ae₀`.
 * `TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`: if `μ t ≤ m` and `f x * m ≤ w` for
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
-* `TauCeti.lintegral_eq_ite_of_forall_lt_top_eq_zero` and
-  `TauCeti.setLIntegral_eq_ite_of_forall_lt_top_eq_zero`: on a `{0, ∞}`-valued measure (or set),
-  any a.e. measurable, a.e. positive function has integral `0` on null sets and `∞` otherwise.
+* `TauCeti.lintegral_eq_ite_of_forall_lt_top_eq_zero`,
+  `TauCeti.setLIntegral_eq_ite_of_forall_lt_top_eq_zero`, and
+  `TauCeti.setLIntegral_eq_of_forall_lt_top_eq_zero_of_eq_zero_iff`: on a `{0, ∞}`-valued
+  measure (or set), any a.e. measurable, a.e. positive function has integral `0` on null sets and
+  `∞` otherwise, so two a.e. measurable functions with the same a.e. zero set have equal set
+  integrals.
 -/
 
 public section
@@ -136,5 +139,41 @@ theorem setLIntegral_eq_ite_of_forall_lt_top_eq_zero {S : Set α}
     exact hzero (C ∩ S) (hC.inter hS) Set.inter_subset_right hCt
   simpa [Measure.restrict_apply .univ] using
     lintegral_eq_ite_of_forall_lt_top_eq_zero hzero' hg hgpos
+
+/-- If every measurable subset of `S` has measure either `0` or `∞`, then any two functions that are
+a.e. measurable on `μ.restrict S` and vanish on the same points `μ.restrict S`-almost everywhere
+have the same set Lebesgue integral over `S`. -/
+theorem setLIntegral_eq_of_forall_lt_top_eq_zero_of_eq_zero_iff {S : Set α}
+    (hS : MeasurableSet S) (hzero : ∀ C, MeasurableSet C → C ⊆ S → μ C < ∞ → μ C = 0)
+    {u v : α → ℝ≥0∞} (hu : AEMeasurable u (μ.restrict S)) (hv : AEMeasurable v (μ.restrict S))
+    (huv : ∀ᵐ x ∂(μ.restrict S), u x = 0 ↔ v x = 0) :
+    ∫⁻ x in S, u x ∂μ = ∫⁻ x in S, v x ∂μ := by
+  let T : Set α := {x | 0 < hu.mk u x}
+  have hT : MeasurableSet T := measurableSet_lt measurable_const hu.measurable_mk
+  rw [← lintegral_inter_add_sdiff u S hT, ← lintegral_inter_add_sdiff v S hT]
+  congr 1
+  · have hpos_u : ∀ᵐ x ∂(μ.restrict (S ∩ T)), 0 < u x := by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset Set.inter_subset_left hu.ae_eq_mk,
+        ae_restrict_mem (hS.inter hT)] with x hx hmem
+      simpa [T, hx] using hmem.2
+    have hpos_v : ∀ᵐ x ∂(μ.restrict (S ∩ T)), 0 < v x := by
+      filter_upwards [hpos_u,
+        ae_restrict_of_ae_restrict_of_subset Set.inter_subset_left huv] with x hux heq
+      exact pos_iff_ne_zero.mpr (mt heq.mpr hux.ne')
+    have hzero_ST : ∀ C, MeasurableSet C → C ⊆ S ∩ T → μ C < ∞ → μ C = 0 :=
+      fun C hC hCT hCt ↦ hzero C hC (hCT.trans Set.inter_subset_left) hCt
+    rw [setLIntegral_eq_ite_of_forall_lt_top_eq_zero (hS.inter hT) hzero_ST
+        (hu.mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)) hpos_u,
+      setLIntegral_eq_ite_of_forall_lt_top_eq_zero (hS.inter hT) hzero_ST
+        (hv.mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)) hpos_v]
+  · have hu0 : ∀ᵐ x ∂(μ.restrict (S \ T)), u x = 0 := by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset Set.sdiff_subset hu.ae_eq_mk,
+        ae_restrict_mem (hS.diff hT)] with x hx hmem
+      simpa [T, hx] using hmem.2
+    have hv0 : ∀ᵐ x ∂(μ.restrict (S \ T)), v x = 0 := by
+      filter_upwards [hu0,
+        ae_restrict_of_ae_restrict_of_subset Set.sdiff_subset huv] with x hux heq
+      exact heq.mp hux
+    rw [lintegral_congr_ae hu0, lintegral_congr_ae hv0]
 
 end TauCeti
