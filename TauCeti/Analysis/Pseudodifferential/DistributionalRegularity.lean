@@ -163,8 +163,10 @@ all the `S i` by one, starting from their local Sobolev order, until it reaches 
   `Distribution.IsLocallyMemBesovAt.of_mem_differentialOperators`,
   `Distribution.IsLocallyCkHolderAt.of_mem_differentialOperators`: the same for the transposes of
   differential operators on `C^∞(ℝⁿ)` in Grothendieck's sense.
-* `Distribution.IsMicrolocallySobolevAt.of_mem_differentialOperators`: microlocal elliptic
-  regularity on `H^s` for the transpose of a differential operator in Grothendieck's sense.
+* `Distribution.IsMicrolocallySobolevAt.of_mem_differentialOperators` and
+  `sobolevWaveFrontSet_subset_sobolevWaveFrontSet_union_of_mem_differentialOperators` in the
+  namespace `Distribution`: microlocal elliptic regularity on `H^s` for the transpose of a
+  differential operator in Grothendieck's sense, `WF_(s + r)(S) ⊆ WF_s(R) ∪ Char(D)`.
 * `Distribution.IsMicrolocallySobolevAt.of_forall_mem_differentialOperators` and
   `sobolevWaveFrontSet_subset_iUnion_sobolevWaveFrontSet_union_of_forall_mem_differentialOperators`
   in the namespace `Distribution`: microlocal elliptic regularity on `H^s` for square systems of
@@ -799,6 +801,25 @@ theorem IsMicrolocallySobolevAt.of_mem_differentialOperators
   refine h.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk ?_
   rw [hσD]
   exact Complex.ofReal_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (by norm_num)) hξ)
+
+/-- **Microlocal Sobolev elliptic regularity for differential operators**: if `R` is the transpose
+`φ ↦ S (D φ)` of a distribution `S` on `Ω` by a differential operator `D` of order at most `r`,
+then `WF_(s + r)(S) ⊆ WF_s(R) ∪ Char(D)`, where `Char(D)` is the set of `(x, ξ)` at which the
+principal symbol `σ(D)(x, ⟪ξ, ·⟫)` vanishes. -/
+theorem sobolevWaveFrontSet_subset_sobolevWaveFrontSet_union_of_mem_differentialOperators
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
+    (hR : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
+      ⇑f = φ → ⇑ψ = D f → R φ = S ψ) (s : ℝ) :
+    S.sobolevWaveFrontSet (s + r) ⊆ R.sobolevWaveFrontSet s ∪
+      {p | TauCeti.smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := p.1)
+        BoundarylessManifold.isInteriorPoint ⟨D, hD⟩
+        (innerSL ℝ p.2 : CoordinateSpace n →L[ℝ] ℝ) = 0} := by
+  rintro ⟨x, ξ⟩ hp
+  obtain ⟨hx, hξ, hS⟩ := mem_sobolevWaveFrontSet_iff.1 hp
+  refine or_iff_not_imp_right.2 fun hσ ↦ mem_sobolevWaveFrontSet_iff.2 ⟨hx, hξ, fun h ↦ hS ?_⟩
+  exact IsMicrolocallySobolevAt.of_mem_differentialOperators hD hR hσ h
 
 /-- **Operators of vanishing principal symbol gain one order.** If the differential operator `G`
 of order at most `M` has vanishing principal symbol of order `M` at every point, then the transpose
