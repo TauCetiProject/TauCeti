@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Sum
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniversalProperty
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Fin.Add
 
 /-!
-# Iteration of unit-radius restricted series
+# Universal property formulas for finite-add splitting
 
 The two directions of `TauCeti.MvPowerSeries.restrictedFinAddEquiv` over a complete ultrametric
 normed commutative ring are evaluations. The formulas
@@ -41,20 +42,11 @@ theorem restrictedFinAddEquiv_eq_restrictedLift :
         (b := Fin.addCases
           (fun i ↦ algebraMap Series[R, k] Series[Series[R, k], m] ⟨X i, isRestricted_X _ i⟩)
           (fun j ↦ (⟨X j, isRestricted_X _ j⟩ : Series[Series[R, k], m])))
-        (by
-          intro l
-          induction l using Fin.addCases with
-          | left i =>
-            have h : IsPowerBounded ((splitSeries) ⟨X (Fin.castAdd m i), isRestricted_X _ _⟩) :=
-              (isPowerBounded_ringEquiv_iff (splitSeries)
-                isometry_restrictedFinAddEquiv.continuous
-                isometry_restrictedFinAddEquiv_symm.continuous).mpr (isPowerBounded_X _)
-            rw [Fin.addCases_left]
-            rw [restrictedFinAddEquiv_X_castAdd] at h
-            -- The composed radii in the generator rule reduce to the constant unit radii.
-            exact h
-          | right j =>
-            simpa only [Fin.addCases_right] using (isPowerBounded_X (R := Series[R, k]) j)) := by
+        (Fin.addCases
+          (fun i ↦ by simpa only [Fin.addCases_left] using
+            isPowerBounded_algebraMap (k := m) (isPowerBounded_X (R := R) i))
+          (fun j ↦ by simpa only [Fin.addCases_right] using
+            isPowerBounded_X (R := Series[R, k]) j)) := by
   refine restrictedLift_unique _ _ isometry_restrictedFinAddEquiv.continuous ?_ ?_
   · intro a
     -- The two composed radii in the coefficient rule are definitionally the unit radii.

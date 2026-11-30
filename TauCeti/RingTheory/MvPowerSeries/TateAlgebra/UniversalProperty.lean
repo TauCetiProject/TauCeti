@@ -53,6 +53,8 @@ and reduces to `‖bᵢ‖ ≤ 1` when the target is a complete nonarchimedean n
 
 ## Main results
 
+* `TauCeti.MvPowerSeries.isPowerBounded_algebraMap`: power-bounded coefficients remain
+  power-bounded as constant series.
 * `TauCeti.MvPowerSeries.isPowerBounded_X`: each variable `Xᵢ` is power-bounded.
 * `TauCeti.MvPowerSeries.restrictedLift_unique` and
   `TauCeti.MvPowerSeries.existsUnique_continuous_ringHom_isRestricted_subring`: the universal
@@ -83,6 +85,13 @@ namespace TauCeti.MvPowerSeries
 open _root_.MvPowerSeries TauCeti.Huber Topology
 
 variable {k : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+
+/-- A power-bounded coefficient remains power-bounded as a constant unit-radius series. -/
+theorem isPowerBounded_algebraMap {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (algebraMap R (IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) a) := by
+  rw [← restrictedMvPowerSeriesGaussEquiv_weightedC, isPowerBounded_ringEquiv_iff _
+    continuous_restrictedMvPowerSeriesGaussEquiv continuous_restrictedMvPowerSeriesGaussEquiv_symm]
+  exact isPowerBounded_weightedC isWeightFamily_one_weight ha
 
 /-- Each variable `Xᵢ` of the Gauss-normed algebra `R⟨X₁, …, Xₖ⟩` is power-bounded. -/
 theorem isPowerBounded_X (i : Fin k) :
