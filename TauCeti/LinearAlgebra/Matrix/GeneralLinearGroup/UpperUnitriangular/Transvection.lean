@@ -61,8 +61,7 @@ theorem coe_transvection (hij : i < j) (c : R) :
 /-- The entry of `e_ij(c)` at `(i, j)` is `c`. -/
 theorem coe_transvection_apply_same (hij : i < j) (c : R) :
     (((transvection hij c : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) i j = c := by
-  rw [coe_transvection, coe_transvectionUnit_eq_one_add_single, Matrix.add_apply,
-    one_apply_ne hij.ne, single_apply_same, zero_add]
+  rw [coe_transvection, coe_transvectionUnit_apply_same]
 
 /-- Away from `(i, j)` the entries of `e_ij(c)` are those of the identity. -/
 theorem coe_transvection_apply_of_ne (hij : i < j) (c : R) {a b : m} (h : ¬(i = a ∧ j = b)) :
