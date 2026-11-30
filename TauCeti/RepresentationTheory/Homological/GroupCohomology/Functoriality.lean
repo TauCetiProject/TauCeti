@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.Algebra.Homology.Linear
+public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -16,7 +17,10 @@ import TauCeti.CategoryTheory.Linear.Endomorphism
 
 This file evaluates Mathlib's pullbacks `groupCohomology.mapCocycles₁` and
 `groupCohomology.mapCocycles₂` of a `1`-cocycle and a `2`-cocycle along a compatible pair
-`(f, φ)` at group elements, without unfolding the cochain map.
+`(f, φ)` at group elements, without unfolding the cochain map, and characterises the classes in
+`H¹(G, A)` that restrict to zero on a subgroup. For a trivial representation `A`, under Mathlib's
+identification `H¹(G, A) ≅ Hom(G, A)` the map induced by a group homomorphism `f` is precomposition
+with `f`; in particular restriction to a subgroup is restriction of characters.
 
 It also records that `cochainsFunctor k G` and `Hⁿ(G, -)` are additive, `k`-linear functors on
 `Rep k G`, so that the map `groupCohomology.map (MonoidHom.id G) φ n` induced by a morphism `φ` of
@@ -40,6 +44,12 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
+  subgroup `S` iff a representing cocycle is a coboundary on `S`.
+* `groupCohomology.H1IsoOfIsTrivial_hom_map`: for trivial coefficients, the map on `H¹`
+  induced by `f : G →* H` is precomposition of characters with `f`.
+* `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
+  to zero along `f` iff its character vanishes on the image of `f`.
 * `CategoryTheory.Limits.BinaryBicone.IsBilimit.groupCohomologyProdEquiv`: the cohomology of a
   biproduct is the product of the cohomologies.
 -/
@@ -105,27 +115,6 @@ theorem map_id_nsmul {A B : Rep k G} (m : ℕ) (φ : A ⟶ B) (n : ℕ) :
     map (MonoidHom.id G) (m • φ) n = m • map (MonoidHom.id G) φ n :=
   (functor k G n).map_nsmul
 
-/-- If multiplication by `m : ℕ` is bijective on `A`, then it is bijective on `Hⁿ(G, A)` in every
-degree `n`. -/
-theorem nsmul_bijective {A : Rep k G} {m : ℕ}
-    (hA : Function.Bijective fun a : A ↦ m • a) (n : ℕ) :
-    Function.Bijective fun x : groupCohomology A n ↦ m • x := by
-  let e : A.V ≃ₗ[k] A.V := LinearEquiv.ofBijective ((m : k) • LinearMap.id)
-    (by simpa only [LinearMap.coe_smul, LinearMap.id_coe, Pi.smul_def, id_eq,
-      Nat.cast_smul_eq_nsmul] using hA)
-  let eA : A ≅ A := Rep.mkIso (.mk e fun g ↦ LinearMap.ext fun x ↦ by simp [e])
-  have heA : eA.hom = (m : k) • 𝟙 A := by
-    ext x
-    simp [eA, e, Rep.smul_hom]
-  have hmap : map (MonoidHom.id G) eA.hom n = (m : k) • 𝟙 (groupCohomology A n) := by
-    rw [heA, Nat.cast_smul_eq_nsmul, map_id_nsmul, map_id, Nat.cast_smul_eq_nsmul]
-  have hfun : (fun x : groupCohomology A n ↦ m • x) =
-      ⇑((functor k G n).mapIso eA).toLinearEquiv := by
-    ext x
-    rw [Iso.toLinearEquiv_apply, CategoryTheory.Functor.mapIso_hom, functor_map, hmap]
-    simp [Nat.cast_smul_eq_nsmul]
-  exact hfun ▸ ((functor k G n).mapIso eA).toLinearEquiv.bijective
-
 /-- The map induced on `Hⁿ(G, -)` by a scalar multiple `c • φ` of a morphism of representations is
 `c` times the map induced by `φ`. -/
 @[simp]
@@ -138,17 +127,25 @@ theorem map_id_smul {A B : Rep k G} (c : k) (φ : A ⟶ B) (n : ℕ) :
 theorem smul_bijective (c : k) (A : Rep k G)
     (hA : Function.Bijective fun a : A ↦ c • a) (n : ℕ) :
     Function.Bijective fun x : groupCohomology A n ↦ c • x := by
-  have : IsIso ((forget (Rep k G)).map (c • 𝟙 A)) :=
+  have : IsIso (c • 𝟙 A) :=
     (ConcreteCategory.isIso_iff_bijective _).2 <| by
       convert hA using 1
       ext a
       simp [Rep.smul_hom]
-  have : IsIso (c • 𝟙 A) := isIso_of_reflects_iso _ (forget (Rep k G))
   have : IsIso (c • 𝟙 (groupCohomology A n)) :=
     CategoryTheory.Functor.isIso_smul_id_obj (functor k G n) c A
   have hfun : (fun x : groupCohomology A n ↦ c • x) = ⇑(c • 𝟙 (groupCohomology A n)) :=
     funext fun x ↦ by simp
   exact hfun ▸ ConcreteCategory.bijective_of_isIso (c • 𝟙 (groupCohomology A n))
+
+/-- If multiplication by `m : ℕ` is bijective on `A`, then it is bijective on `Hⁿ(G, A)` in every
+degree `n`. -/
+theorem nsmul_bijective {A : Rep k G} {m : ℕ}
+    (hA : Function.Bijective fun a : A ↦ m • a) (n : ℕ) :
+    Function.Bijective fun x : groupCohomology A n ↦ m • x := by
+  -- Multiplication by `m` is the scalar action of `(m : k)`, on `A` and on `Hⁿ(G, A)`.
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    smul_bijective (m : k) A (by simpa only [Nat.cast_smul_eq_nsmul] using hA) n
 
 end TauCeti.groupCohomology
 
@@ -181,6 +178,48 @@ theorem smul_eq_zero_of_forall_smul_eq_zero {A : Rep k G} {c : k} {n : ℕ}
 theorem natCard_V_nsmul_eq_zero {A : Rep k G} {n : ℕ} (x : groupCohomology A n) :
     Nat.card A • x = 0 :=
   nsmul_eq_zero_of_forall_nsmul_eq_zero (fun _ ↦ card_nsmul_eq_zero') x
+
+/-- A class in `H¹(G, A)` restricts to zero on a subgroup `S ≤ G` iff some, hence every,
+representing cocycle is a coboundary `g ↦ ρ g v - v` on `S`. -/
+theorem resNatTrans_app_H1π_eq_zero_iff {S : Subgroup G} (A : Rep k G) (f : cocycles₁ A) :
+    (resNatTrans k S.subtype 1).app A (H1π A f) = 0 ↔ ∃ v : A, ∀ g ∈ S, A.ρ g v - v = f g := by
+  rw [resNatTrans_app, H1π_comp_map_apply, H1π_eq_zero_iff]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v, fun g hg ↦ ?_⟩
+    have h := congrFun hv ⟨g, hg⟩
+    rw [d₀₁_hom_apply, mapCocycles₁_apply] at h
+    exact h
+  · rintro ⟨v, hv⟩
+    refine ⟨v, funext fun g ↦ ?_⟩
+    rw [d₀₁_hom_apply, mapCocycles₁_apply]
+    exact hv g g.property
+
+/-- For a trivial representation `A` of `H`, the map `H¹(H, A) → H¹(G, Res(f)(A))` induced by a
+group homomorphism `f : G →* H` is precomposition with `f` under the identifications
+`H¹(-, A) ≅ Hom(-, A)` of `groupCohomology.H1IsoOfIsTrivial`. For the inclusion of a subgroup this
+says that restriction in `H¹` is restriction of characters. -/
+@[simp]
+theorem H1IsoOfIsTrivial_hom_map {H : Type u} [Group H] (f : G →* H) (A : Rep k H) [A.IsTrivial]
+    (x : H1 A) :
+    (H1IsoOfIsTrivial (res f A)).hom (map f (𝟙 (res f A)) 1 x) =
+      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive := by
+  induction x using H1_induction_on with
+  | h y =>
+    refine AddMonoidHom.ext fun g ↦ ?_
+    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, AddMonoidHom.comp_apply,
+      H1IsoOfIsTrivial_H1π_apply_apply, mapCocycles₁_apply]
+    simp
+
+/-- For a trivial representation `A` of `H`, a class in `H¹(H, A)` maps to zero in
+`H¹(G, Res(f)(A))` along `f : G →* H` iff its character vanishes on the image of `f`. -/
+theorem map₁_eq_zero_iff_of_isTrivial {H : Type u} [Group H] (f : G →* H) (A : Rep k H)
+    [A.IsTrivial] (x : H1 A) :
+    map f (𝟙 (res f A)) 1 x = 0 ↔
+      ∀ g : G, (H1IsoOfIsTrivial A).hom x (Additive.ofMul (f g)) = 0 := by
+  rw [← (H1IsoOfIsTrivial (res f A)).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    H1IsoOfIsTrivial_hom_map, AddMonoidHom.ext_iff]
+  simp
 
 end groupCohomology
 

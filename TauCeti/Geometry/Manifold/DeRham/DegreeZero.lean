@@ -8,6 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
 # De Rham cohomology in degree zero
@@ -16,7 +20,7 @@ A `0`-form is a function, and its exterior derivative is the differential of tha
 A differentiable function has zero differential exactly when it is locally constant, so the
 closed smooth `0`-forms are the locally constant real functions. Since there are no exact forms
 in degree zero, this identifies `H⁰_dR(M)` with `LocallyConstant M ℝ`; on a connected manifold
-it is one-dimensional.
+it is one-dimensional, and in general its dimension is the number of connected components.
 
 On a preconnected noncompact manifold a locally constant function is constant, and a nonzero
 constant does not have compact support, so compactly supported cohomology `H⁰_c(M)` vanishes.
@@ -28,6 +32,7 @@ separation or completeness hypotheses on the model.
 
 * `TauCeti.mem_closedForms_zero_iff`: a smooth `0`-form is closed exactly when its
   function is locally constant.
+* `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 * `TauCeti.closedFormsZeroEquiv`: closed smooth `0`-forms are locally constant functions.
 * `TauCeti.deRhamCohomologyZeroEquiv`: `H⁰_dR(M) ≃ₗ[ℝ] LocallyConstant M ℝ`.
 * `TauCeti.deRhamCohomology.const`: the degree-zero class of a constant real function.
@@ -35,6 +40,9 @@ separation or completeness hypotheses on the model.
   class is constant.
 * `TauCeti.deRhamCohomology.const_injective`: on a nonempty manifold, distinct constants have
   distinct degree-zero classes.
+* `TauCeti.finrank_deRhamCohomology_zero_eq_natCard_connectedComponents`: `H⁰_dR(M)` has
+  dimension the number of connected components of `M` (both sides are `0` when there are
+  infinitely many).
 * `TauCeti.finrank_deRhamCohomology_zero`: `H⁰_dR(M)` has dimension one when `M` is connected.
 * `TauCeti.finrank_deRhamCohomology_zero_of_discreteTopology`: on a discrete manifold,
   `finrank ℝ H⁰_dR(M) = Nat.card M`, so `H⁰_dR(M)` has dimension the number of points when `M` is
@@ -70,6 +78,14 @@ theorem mem_closedForms_zero_iff (φ : SmoothForm I M ℝ 0) :
   have h := mextDeriv_ofFunction_eq_zero_iff
     ((isSmoothForm_ofFunction_iff.mp hφ).mdifferentiable (by simp))
   rwa [← RoughForm.eq_ofFunction, ← mem_closedForms] at h
+
+/-- The exterior derivative of a constant function vanishes. -/
+@[simp]
+theorem mextDerivₗ_ofFunction_const (c : ℝ) :
+    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; ℝ⟯)) = 0 := by
+  rw [← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff]
+  simp only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.const_apply]
+  exact IsLocallyConstant.const c
 
 variable (M) in
 /-- Closed smooth real `0`-forms are exactly the locally constant real functions. -/
@@ -173,28 +189,32 @@ theorem exists_eq_const [PreconnectedSpace M] (c : deRhamCohomology I M 0) :
 end deRhamCohomology
 
 variable (M) in
+/-- **Degree-zero de Rham cohomology counts connected components.** The dimension of `H⁰_dR(M)` is
+the number of connected components of `M`: the components of a manifold are open, and a locally
+constant function is an arbitrary function of the component. When `M` has infinitely many
+components both sides are `0` by convention. -/
+theorem finrank_deRhamCohomology_zero_eq_natCard_connectedComponents :
+    Module.finrank ℝ (deRhamCohomology I M 0) = Nat.card (ConnectedComponents M) := by
+  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  rw [(deRhamCohomologyZeroEquiv I M).finrank_eq,
+    LocallyConstant.finrank_eq_natCard_connectedComponents]
+
+variable (M) in
 /-- On a connected manifold, degree-zero de Rham cohomology is one-dimensional. -/
 theorem finrank_deRhamCohomology_zero [ConnectedSpace M] :
     Module.finrank ℝ (deRhamCohomology I M 0) = 1 := by
-  have hconst : Function.Bijective (deRhamCohomology.const I M) :=
-    ⟨deRhamCohomology.const_injective, fun c ↦ (deRhamCohomology.exists_eq_const c).imp
-      fun _ h ↦ h.symm⟩
-  rw [← (LinearEquiv.ofBijective _ hconst).finrank_eq, Module.finrank_self]
+  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents, Nat.card_eq_one_iff_unique]
+  exact ⟨inferInstance, inferInstance⟩
 
 variable (M) in
 /-- On a discrete manifold, degree-zero de Rham cohomology has dimension the number of points,
-since every real function is locally constant. For an infinite manifold both sides are `0` by
+since every point is a connected component. For an infinite manifold both sides are `0` by
 convention. -/
 theorem finrank_deRhamCohomology_zero_of_discreteTopology [DiscreteTopology M] :
     Module.finrank ℝ (deRhamCohomology I M 0) = Nat.card M := by
-  have hcoe : Function.Bijective (LocallyConstant.coeFnₗ ℝ : LocallyConstant M ℝ →ₗ[ℝ] M → ℝ) :=
-    ⟨DFunLike.coe_injective, fun f ↦ ⟨⟨f, .of_discrete f⟩, rfl⟩⟩
-  rw [(deRhamCohomologyZeroEquiv I M ≪≫ₗ LinearEquiv.ofBijective _ hcoe).finrank_eq]
-  rcases finite_or_infinite M with hM | hM
-  · have : Fintype M := Fintype.ofFinite M
-    rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
-  · rw [Nat.card_eq_zero_of_infinite, Module.finrank, rank_fun_infinite]
-    exact Cardinal.toNat_apply_of_aleph0_le (Cardinal.infinite_iff.mp inferInstance)
+  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents]
+  exact (Nat.card_eq_of_bijective _ ⟨ConnectedComponents.mk_injective,
+    ConnectedComponents.surjective_coe⟩).symm
 
 /-- On a preconnected noncompact manifold, the only compactly supported closed `0`-form is zero:
 its function is locally constant, hence constant, and a nonzero constant function on a noncompact

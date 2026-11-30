@@ -259,6 +259,12 @@ theorem internallyDisjoint_toGraph_iff (p q : H.Walk x y) :
     p.toGraph.InternallyDisjoint q.toGraph ↔ p.InternallyDisjoint q := by
   simp only [Graph.Walk.internallyDisjoint_def, internallyDisjoint_def, support_toGraph]
 
+/-- Converting simple-graph walks to edge-labelled walks preserves and reflects
+edge-disjointness. -/
+theorem disjoint_edges_toGraph_iff {x' y' : α} (p : H.Walk x y) (q : H.Walk x' y') :
+    p.toGraph.edges.Disjoint q.toGraph.edges ↔ p.edges.Disjoint q.edges := by
+  simp only [edges_toGraph]
+
 end Walk
 
 /-- Multigraph reachability in `Graph.ofSimpleGraph H` is simple-graph reachability in `H`. -/
@@ -300,6 +306,12 @@ theorem internallyDisjoint_toSimpleGraph_iff
     p.toSimpleGraph.InternallyDisjoint q.toSimpleGraph ↔ p.InternallyDisjoint q := by
   rw [← SimpleGraph.Walk.internallyDisjoint_toGraph_iff, toGraph_toSimpleGraph,
     toGraph_toSimpleGraph]
+
+/-- Forgetting the redundant edge labels preserves and reflects edge-disjointness. -/
+theorem disjoint_edges_toSimpleGraph_iff {x' y' : α}
+    (p : (Graph.ofSimpleGraph H).Walk x y) (q : (Graph.ofSimpleGraph H).Walk x' y') :
+    p.toSimpleGraph.edges.Disjoint q.toSimpleGraph.edges ↔ p.edges.Disjoint q.edges := by
+  simp only [edges_toSimpleGraph]
 
 end Graph.Walk
 
@@ -429,6 +441,23 @@ theorem toSimpleGraph_reachable_iff {u v : V(G)} :
   refine ⟨?_, fun h ↦ h.toSimpleGraph_reachable⟩
   rintro ⟨p⟩
   exact p.liftToGraph.reachable u.property
+
+/-- An actual vertex isolated in the underlying simple graph reaches exactly itself, even if it
+has loops. -/
+-- The forward implication reuses Mathlib's
+-- `SimpleGraph.not_reachable_of_neighborSet_left_eq_empty`.
+@[simp]
+theorem reachable_iff_eq_of_isIsolated {x y : α} (hx : x ∈ V(G))
+    (hxi : G.toSimpleGraph.IsIsolated ⟨x, hx⟩) : G.Reachable x y ↔ x = y := by
+  constructor
+  · intro hxy
+    by_contra hne
+    exact SimpleGraph.not_reachable_of_neighborSet_left_eq_empty
+      (fun h ↦ hne (congrArg Subtype.val h)) hxi.neighborSet_eq_empty
+      ((toSimpleGraph_reachable_iff (G := G) (u := ⟨x, hx⟩)
+        (v := ⟨y, hxy.right_mem⟩)).mpr hxy)
+  · rintro rfl
+    exact Reachable.refl hx
 
 /-- Two actual vertices are reachable after deleting `S` exactly when some walk between them in
 the underlying simple graph avoids `S`. -/
