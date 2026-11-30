@@ -118,10 +118,9 @@ theorem opensRange_le_coborderRange_comp (j : Z ⟶ X) [IsClosedImmersion j] (o 
   -- The preimage under `o` of the coborder of the range of `j ≫ o` is the coborder of the closed
   -- range of `j`, which is all of `X`.
   rw [← SetLike.mem_coe, coe_coborderRange, ← Set.mem_preimage,
-    ← o.isOpenEmbedding.coborder_preimage, Scheme.Hom.comp_base, TopCat.coe_comp,
-    Set.range_comp, o.isOpenEmbedding.injective.preimage_image,
+    ← o.isOpenEmbedding.coborder_preimage]
+  simp [Set.range_comp, o.isOpenEmbedding.injective.preimage_image,
     coborder_eq_univ_iff.mpr j.isClosedEmbedding.isClosed_range]
-  exact Set.mem_univ x
 
 section Pullback
 

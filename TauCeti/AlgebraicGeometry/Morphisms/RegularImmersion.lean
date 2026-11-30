@@ -103,8 +103,7 @@ theorem isRegularImmersion_iff_of_comp_eq {V : Scheme.{u}} (i : X ⟶ Y) [IsImme
     rw [← cancel_mono (j ≫ o).coborderRange.ι, Category.assoc, IsOpenImmersion.lift_fac,
       liftCoborder_ι]
   have H : Set.range (j ≫ o).liftCoborder ⊆ Set.range p := by
-    rw [← hp, Scheme.Hom.comp_base, TopCat.coe_comp]
-    exact Set.range_comp_subset_range _ _
+    simpa [← hp] using Set.range_comp_subset_range j p
   have hl : IsOpenImmersion.lift p _ H = j := by
     rw [← cancel_mono p, IsOpenImmersion.lift_fac, hp]
   -- `j` is the restriction of `(j ≫ o).liftCoborder` to the open `V`.
