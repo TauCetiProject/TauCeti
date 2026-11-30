@@ -63,8 +63,9 @@ theorem ncard_primesOver_two_pow_of_mod_four_eq_three {K : Type*} [Field K] [Cha
 
 /-- The number of prime ideals above `q ≡ 3 mod 4` in the ring of integers of the full
 cyclotomic extension `ℚ(μ_(2^∞))` is `2^(v₂(q+1)-1)`. -/
-theorem ncard_primesOver_dyadicCyclotomicTower {L : Type*} [Field L] [Algebra ℚ L]
-    [∀ n : ℕ, HasEnoughRootsOfUnity L (2 ^ n)] {q : ℕ} [Fact q.Prime] (hq : q % 4 = 3) :
+theorem ncard_primesOver_cyclotomicTower_two_of_mod_four_eq_three {L : Type*} [Field L]
+    [Algebra ℚ L] [∀ n : ℕ, HasEnoughRootsOfUnity L (2 ^ n)] {q : ℕ} [Fact q.Prime]
+    (hq : q % 4 = 3) :
     (primesOver (span {(q : ℤ)}) (𝓞 (cyclotomicTower 2 ℚ L))).ncard =
       2 ^ (multiplicity 2 (q + 1) - 1) := by
   let E := cyclotomicTower 2 ℚ L
