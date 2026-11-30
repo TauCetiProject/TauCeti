@@ -417,31 +417,6 @@ private theorem eLpNorm_le_of_forall_ae_eq [SigmaFinite μ] [p.HolderConjugate q
   · exact hGm.norm.eLpNorm_le_of_forall_enorm_integral_inner_simpleFunc_le
       (𝕜 := ℝ) hq fun g hg ↦ by simpa [RCLike.inner_apply', mul_comm] using hkey g hg
 
-/-- A density `G ∈ L^q` of a functional `Φ` on `Lᵖ(μ; X)`, in the sense that
-`Φ (𝟙_A x) = ∫_A G x dμ` for all measurable `A` of finite measure and all `x`, represents `Φ`
-through the integral pairing. -/
-private theorem lpPairing_eq_of_apply_indicatorConstLp_eq (hp : p ≠ ∞) [p.HolderConjugate q]
-    {Φ : StrongDual 𝕜 (Lp X p μ)} {G : S → StrongDual 𝕜 X} (hGq : MemLp G q μ)
-    (hΦG : ∀ A (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X),
-      Φ (indicatorConstLp p hA hμA x) = ∫ s in A, G s x ∂μ) :
-    (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).lpPairing μ q p (hGq.toLp G) = Φ := by
-  set Ψ := (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)).lpPairing μ q p (hGq.toLp G)
-  have hV : LinearMap.ker ((Ψ - Φ : Lp X p μ →L[𝕜] 𝕜) : Lp X p μ →ₗ[𝕜] 𝕜) = ⊤ :=
-    Lp.eq_top_of_forall_indicatorConstLp_mem (𝕜 := 𝕜) hp (D := univ)
-    (by rw [Submodule.span_univ]; exact eq_top_iff.2 (Submodule.le_topologicalClosure _))
-    (ContinuousLinearMap.isClosed_ker _) fun A hA hμA x _ ↦ by
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero,
-        ContinuousLinearMap.lpPairing_eq_integral, hΦG A hA hμA x, ← integral_indicator hA]
-      refine integral_congr_ae ?_
-      filter_upwards [hGq.coeFn_toLp, indicatorConstLp_coeFn (p := p) (hs := hA) (hμs := hμA)
-        (c := x)] with s h₁ h₂
-      rw [h₁, h₂]
-      by_cases hs : s ∈ A <;> simp [hs]
-  ext1 f
-  have hf : f ∈ LinearMap.ker ((Ψ - Φ : Lp X p μ →L[𝕜] 𝕜) : Lp X p μ →ₗ[𝕜] 𝕜) :=
-    hV ▸ Submodule.mem_top
-  rwa [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero] at hf
-
 /-- **Functionals on Bochner spaces under the Radon–Nikodým property.** Let `μ` be a σ-finite
 measure, `1 ≤ p < ∞` and `q` the Hölder conjugate exponent. If the dual `X⋆` has the
 Radon–Nikodým property with respect to `μ`, then every functional `Φ` on `Lᵖ(μ; X)` is given by
@@ -458,7 +433,8 @@ theorem HasRNPWith.exists_lpPairing_eq [SigmaFinite μ] (h : HasRNPWith (StrongD
     obtain ⟨G', -, hGG', hΦG'⟩ := hG A hA hμA
     rw [hΦG' A hA hμA subset_rfl x]
     exact integral_congr_ae (hGG'.mono fun s hs ↦ by simp only [hs])
-  refine ⟨hGq.toLp G, lpPairing_eq_of_apply_indicatorConstLp_eq hp hGq hΦG, ?_⟩
+  refine ⟨hGq.toLp G,
+    ContinuousLinearMap.lpPairing_eq_of_apply_indicatorConstLp_eq _ hp hGq hΦG, ?_⟩
   rw [Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg _) (hle.trans_eq (ofReal_norm _).symm)
 

@@ -97,6 +97,9 @@ constant indicator classes it intersects the supporting sets.
   counting-measure `Lᵖ`, `p ≠ ∞`, that vanishes on singleton-supported vectors is zero.
 * `ContinuousLinearMap.ext_indicatorConstLp`: continuous linear maps out of `Lᵖ`, `p ≠ ∞`, that
   agree on all indicator classes of measurable sets of finite measure are equal.
+* `ContinuousLinearMap.lpPairing_eq_of_apply_indicatorConstLp_eq`: a continuous linear map out of
+  `Lᵖ`, `p ≠ ∞`, given on indicator classes by integration against `g ∈ L^q` through a bilinear
+  map `B` is the integral pairing `B.lpPairing` with `g`.
 * `LinearMap.ext_linftyIndicator`: a continuous linear map out of real `L∞` is determined by its
   values at the classes `linftyIndicator μ s hs`.
 * `PositiveLinearMap.ext_linftyIndicator`: the same for positive linear functionals on real `L∞`,
@@ -700,6 +703,27 @@ theorem ext_indicatorConstLp {α 𝕜 R E F : Type*} [MeasurableSpace α] {μ : 
     (isClosed_eq S.continuous T.continuous) f
   intro f g _ _ _ hf hg
   rw [map_add, map_add, hf, hg]
+
+/-- Let `1 ≤ p < ∞`, let `q` be the Hölder conjugate exponent and let `B` be a continuous bilinear
+map. If `g ∈ L^q(μ; E')` is a density of the continuous linear map `Φ` out of `Lᵖ(μ; E)` with
+respect to `B`, in the sense that `Φ (𝟙_s c) = ∫_s B (g x) c dμ` for all measurable `s` of finite
+measure and all `c ∈ E`, then `Φ` is the integral pairing `f ↦ ∫ B (g x) (f x) dμ` with `g`. -/
+theorem lpPairing_eq_of_apply_indicatorConstLp_eq {α 𝕜 E E' G : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] [p.HolderConjugate q] (B : E' →L[𝕜] E →L[𝕜] G) (hp : p ≠ ∞)
+    {Φ : Lp E p μ →L[𝕜] G} {g : α → E'} (hg : MemLp g q μ)
+    (hΦ : ∀ (s : Set α) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E),
+      Φ (indicatorConstLp p hs hμs c) = ∫ x in s, B (g x) c ∂μ) :
+    B.lpPairing μ q p (hg.toLp g) = Φ := by
+  refine ext_indicatorConstLp hp fun s hs hμs c ↦ ?_
+  rw [lpPairing_eq_integral, hΦ s hs hμs c, ← integral_indicator hs]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp, indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := c)]
+    with x h₁ h₂
+  rw [h₁, h₂]
+  by_cases hx : x ∈ s <;> simp [hx]
 
 end ContinuousLinearMap
 
