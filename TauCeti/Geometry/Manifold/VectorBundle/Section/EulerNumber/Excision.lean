@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.EulerNumber
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.FiberMap
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Excision for signed zeros of sections
@@ -83,7 +83,7 @@ private theorem sectionLinearization_comp_openDiffeomorph {x : U} (hx : s x.val 
       (fun p : TotalSpace F (b *ᵖ E) ↦ TotalSpace.mk' G (c p.proj) (A p.proj p.snd)) :=
     contMDiff_zero_iff.mpr hA
   have hlin := sectionLinearization_fiberMap_of_eq_zero b c
-    (fun y ↦ (A y : E y.val →L[ℝ] W (φ y).val)) hA₀ h hsb hx
+    (fun y ↦ (A y : E y.val →L[ℝ] W (φ y).val)) (fun _ ↦ hA₀ _) h hsb hx
   -- Unfolding the continuous base maps and the identity gives the dependent section types
   -- expected by the composition rule.
   change sectionLinearization (F := G) 𝓘(ℝ, X) (id ∘ c) (fun y ↦ t (c y)) x =
@@ -153,7 +153,7 @@ theorem sum_sectionIndex_eq_of_openDiffeomorph
   let : Fintype {x | t x = 0} := hZ'.fintype
   rw [Finset.sum_subtype _ (fun _ ↦ hZ.mem_toFinset),
     Finset.sum_subtype _ (fun _ ↦ hZ'.mem_toFinset)]
-  apply Fintype.sum_equiv (sectionZeroEquivOfOpenEquiv φ.toEquiv
+  apply Fintype.sum_equiv (sectionZeroEquivOfEquiv φ.toEquiv
       (sectionZero_iff_of_fiberEquiv φ.toEquiv (fun x ↦ (A x).toLinearEquiv) h) hU hV)
   intro z
   let x : U := ⟨z.val, hU z.val z.property⟩
@@ -161,7 +161,7 @@ theorem sum_sectionIndex_eq_of_openDiffeomorph
   have hidx := sectionIndex_eq_of_openDiffeomorph hX hY hF hG oM oN oE oW s t hs ht φ A h hA
     (hφ x z.property) (hAo x z.property) z.property (hsd z.val z.property) (htd _ hy)
     (hreg z.val z.property)
-  simpa only [sectionZeroEquivOfOpenEquiv_apply_coe, x, Diffeomorph.coe_toEquiv] using hidx
+  simpa only [sectionZeroEquivOfEquiv_apply_coe, x, Diffeomorph.coe_toEquiv] using hidx
 
 include h hA hs ht hsd htd in
 /-- **Euler evaluation is unchanged by replacing the complement of the zero set.**
@@ -180,9 +180,9 @@ theorem evalFundamentalClass_eulerClass_eq_of_openDiffeomorph [CompactSpace M] [
       (ContinuousMap.id M) (oE.eulerClass hF)).down =
       ((oN.toHomologicalOrientation hY).evalFundamentalClass hY (ModuleCat.of ℤ (ULift.{0} ℤ))
         (ContinuousMap.id N) (oW.eulerClass hG)).down := by
-  let e := sectionZeroEquivOfOpenEquiv φ.toEquiv
+  let e := sectionZeroEquivOfEquiv φ.toEquiv
     (sectionZero_iff_of_fiberEquiv φ.toEquiv (fun x ↦ (A x).toLinearEquiv) h) hU hV
-  let : Finite {x | s x = 0} := hZ
+  have : Finite {x | s x = 0} := hZ.to_subtype
   let : Finite {x | t x = 0} := Finite.of_equiv _ e
   have hZ' : {x | t x = 0}.Finite := Set.toFinite _
   rw [evalFundamentalClass_eulerClass_eq_sum_sectionIndex oE hF _ hs hX hZ,

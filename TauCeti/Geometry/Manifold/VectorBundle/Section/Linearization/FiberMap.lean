@@ -40,12 +40,12 @@ variable {X Y Z M N P F G : Type*}
 /-- At a zero, the linearization of a section transformed by a continuous family of
 fibrewise linear maps is the original linearization followed by the fibre map at that
 point. The two bundles can be over different bases. Continuity refers to the actual map
-on the pullback total space. -/
+on the pullback total space and is needed only over `z`. -/
 theorem sectionLinearization_fiberMap_of_eq_zero (b : C(P, M)) (c : C(P, N))
     (A : ∀ x, E (b x) →L[ℝ] W (c x))
-    (hA : ContMDiff (𝓘(ℝ, Z).prod 𝓘(ℝ, F)) (𝓘(ℝ, Y).prod 𝓘(ℝ, G)) 0
-      (fun p : TotalSpace F (b *ᵖ E) ↦ TotalSpace.mk' G (c p.proj) (A p.proj p.snd)))
-    {s : ∀ x, E (b x)} {t : ∀ x, W (c x)} (h : ∀ x, A x (s x) = t x) {z : P}
+    {z : P} (hA : ∀ v : E (b z), ContMDiffAt (𝓘(ℝ, Z).prod 𝓘(ℝ, F)) (𝓘(ℝ, Y).prod 𝓘(ℝ, G)) 0
+      (fun p : TotalSpace F (b *ᵖ E) ↦ TotalSpace.mk' G (c p.proj) (A p.proj p.snd)) ⟨z, v⟩)
+    {s : ∀ x, E (b x)} {t : ∀ x, W (c x)} (h : ∀ x, A x (s x) = t x)
     (hs : MDifferentiableAt 𝓘(ℝ, Z) (𝓘(ℝ, X).prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F (b x) (s x)) z)
     (hz : s z = 0) :
@@ -64,7 +64,7 @@ theorem sectionLinearization_fiberMap_of_eq_zero (b : C(P, M)) (c : C(P, N))
   have hL : ContinuousAt L z := by
     have hc : ContMDiff 𝓘(ℝ, Z) 𝓘(ℝ, Y) 0 c := contMDiff_zero_iff.mpr c.continuous
     exact (Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt b c (hc z) A
-      (fun _ ↦ hA _)).continuousAt
+      hA).continuousAt
   have hu : MDifferentiableAt 𝓘(ℝ, Z) 𝓘(ℝ, F) u z :=
     ((mdifferentiableAt_totalSpace 𝓘(ℝ, X) (fun x ↦ TotalSpace.mk' F (b x) (s x))).1 hs).2
   have hzero : u z = 0 := by
@@ -83,6 +83,5 @@ theorem sectionLinearization_fiberMap_of_eq_zero (b : C(P, M)) (c : C(P, N))
   ext d
   simp only [ContinuousLinearMap.comp_apply, L, ContinuousLinearMap.inCoordinates]
   exact e'.symmL_continuousLinearMapAt he' _
-
 
 end TauCeti

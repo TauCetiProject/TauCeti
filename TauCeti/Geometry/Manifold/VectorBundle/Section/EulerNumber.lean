@@ -55,6 +55,9 @@ transport of the local orientation selected by an oriented chart along a linear 
 * `TauCeti.VectorBundleOrientation.exists_contMDiffSection_eulerClass_eq_sum_sign`:
   a smooth oriented bundle of rank the dimension of a compact oriented manifold has a smooth section
   with finitely many zeros, all transverse, whose signed count is the Euler number.
+* `TauCeti.VectorBundleOrientation.sectionIndex_eq_of_linearization_comp_eq`: transverse zeros
+  whose linearizations are intertwined by orientation-preserving tangent and fibre equivalences
+  have equal local index.
 
 ## References
 
