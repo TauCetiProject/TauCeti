@@ -44,6 +44,8 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
+* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
+  can be tested on any open subgroup.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
 -/
@@ -188,6 +190,25 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
     exact h.isOpen_preimage _ (isOpen_discrete _)
 
 end OpenSubgroup
+
+/-- A group homomorphism is continuous if and only if its restriction to an open subgroup is
+continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [MulOneClass A] [TopologicalSpace A] [SeparatelyContinuousMul A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
+  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 :=
+    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
+      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
+    (continuous_const_mul _).continuousAt
+  have h₁' : ContinuousAt ψ (x⁻¹ * x) := by simpa using h₁
+  have hpull := h₁'.comp htranslate
+  simpa [Function.comp_def, ← map_mul, mul_assoc] using
+    (continuous_const_mul (ψ x)).continuousAt.comp hpull
 
 /-- A compact set meets only finitely many left cosets of an open subgroup. -/
 theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]

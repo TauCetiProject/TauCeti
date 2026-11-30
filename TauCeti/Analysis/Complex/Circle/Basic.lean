@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -64,7 +65,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
-* `Circle.exists_pow_nat_eq`: every point of the circle has an `n`-th root on the circle.
+* `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
+  positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
@@ -230,6 +232,10 @@ theorem mixed_power_rotation_factor {p q : ℕ} (hpq : p ≠ q) :
 theorem exists_pow_nat_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) : ∃ y : Circle, y ^ n = z :=
   ⟨exp (Complex.arg z / n), by
     rw [← exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_arg]⟩
+
+/-- Every element of the complex unit circle has a root of each positive integral degree. -/
+noncomputable instance instRootableByNat : RootableBy Circle ℕ :=
+  rootableByOfPowLeftSurj Circle ℕ fun hn z ↦ z.exists_pow_nat_eq hn
 
 /-- **The `n`-th roots of unity among the exponentials.** For `n ≠ 0`, `exp (i θ) ^ n = 1` exactly
 when `θ` is an integer multiple of `2π / n`. -/

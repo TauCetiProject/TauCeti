@@ -40,16 +40,23 @@ theorem MonoidHom.finite_setOf_domRestrict_eq_of_finite_quotient {G : Type*} [Gr
   by_cases he : S.Nonempty
   · obtain ⟨φ, hφ⟩ := he
     let K := Subgroup.normalClosure (↑(H ⊔ N) : Set G)
+    have hK : H ⊔ N ≤ K := Subgroup.le_normalClosure
     let D := domRestrictHom K Circle
-    let : Finite (G ⧸ K) := Finite.of_surjective
-      (Subgroup.quotientMapOfLE (show H ⊔ N ≤ K from Subgroup.le_normalClosure))
+    let : Finite (G ⧸ K) := Finite.of_surjective (Subgroup.quotientMapOfLE hK)
       (Quotient.ind' fun g ↦ ⟨QuotientGroup.mk g, Subgroup.quotientMapOfLE_apply_mk _ _⟩)
     have hdiff (ψ : S) : K ≤ (ψ.val / φ).ker := by
-      have hle : H ⊔ N ≤ (ψ.val / φ).ker := sup_le
-        (fun x hx ↦ div_eq_one.mpr (DFunLike.congr_fun (ψ.property.1.trans hφ.1.symm) ⟨x, hx⟩))
-        (fun x hx ↦ div_eq_one.mpr ((ψ.property.2 hx).trans (hφ.2 hx).symm))
+      have hle : H ⊔ N ≤ (ψ.val / φ).ker := by
+        refine sup_le ?_ ?_
+        · intro x hx
+          rw [mem_ker, div_apply, div_eq_one]
+          simpa only [domRestrict_apply] using
+            DFunLike.congr_fun (ψ.property.1.trans hφ.1.symm) (⟨x, hx⟩ : H)
+        · intro x hx
+          rw [mem_ker, div_apply, div_eq_one]
+          exact (mem_ker.mp (ψ.property.2 hx)).trans (mem_ker.mp (hφ.2 hx)).symm
       exact Subgroup.normalClosure_le_normal hle
-    let f : S → D.ker := fun ψ ↦ ⟨ψ.val / φ, domRestrict_eq_one_iff.mpr (hdiff ψ)⟩
+    let f : S → D.ker := fun ψ ↦
+      ⟨ψ.val / φ, domRestrict_eq_one_iff.mpr fun _ hx ↦ mem_ker.mp (hdiff ψ hx)⟩
     let : Finite D.ker := Finite.of_equiv _ (domRestrictHomKerEquiv Circle K).symm.toEquiv
     exact Set.finite_coe_iff.mp <| Finite.of_injective f fun ψ ψ' hh ↦
       Subtype.ext (div_left_inj.mp (congrArg Subtype.val hh))

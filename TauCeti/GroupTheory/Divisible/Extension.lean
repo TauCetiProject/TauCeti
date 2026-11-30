@@ -36,9 +36,6 @@ theorem exists_comp_eq_iff_ker_le_ker_of_rootableBy {H G A : Type*} [Group H] [C
     f.range.subtype.toAdditive Subtype.coe_injective c.toAdditive
   refine ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦ ?_⟩
   have hx := congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul (f.rangeRestrict x)))
-  simpa only [AddMonoidHom.comp_apply, MonoidHom.coe_toAdditive, Function.comp_apply,
-    MonoidHom.comp_apply, MonoidHom.toAdditive_symm_apply_apply, toMul_ofMul,
-    Subgroup.coe_subtype, MonoidHom.coe_rangeRestrict, c,
-    MonoidHom.liftOfRightInverse_comp_apply] using hx
+  simpa [c] using hx
 
 end MonoidHom
