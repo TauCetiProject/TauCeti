@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -599,5 +600,21 @@ theorem isRegularValue_transContinuousLinearEquiv_left_iff (e : E ≃L[𝕜] E')
       one_ne_zero (J := J) (f := f) (y := y)
 
 end LocalDiffeomorph
+
+/-- A value is regular for the negative of a vector-valued map exactly when its negative
+is regular for the original map. -/
+@[simp]
+theorem isRegularValue_neg_iff {g : M → E'} {c : E'} :
+    IsRegularValue I 𝓘(𝕜, E') (-g) c ↔ IsRegularValue I 𝓘(𝕜, E') g (-c) := by
+  simp only [isRegularValue_iff, Pi.neg_apply, neg_eq_iff_eq_neg, isRegularPoint_iff]
+  refine forall_congr' fun x ↦ imp_congr_right fun _ ↦ ?_
+  -- Read the manifold derivatives into the vector-space target as vector-valued derivatives.
+  change Surjective (mvfderiv I (-g) x) ↔ Surjective (mvfderiv I g x)
+  rw [mvfderiv_neg]
+  constructor <;> intro h y
+  · obtain ⟨z, hz⟩ := h (-y)
+    exact ⟨z, neg_injective (by simpa only [neg_apply] using hz)⟩
+  · obtain ⟨z, hz⟩ := h (-y)
+    exact ⟨z, by rw [neg_apply, hz, neg_neg]⟩
 
 end TauCeti
