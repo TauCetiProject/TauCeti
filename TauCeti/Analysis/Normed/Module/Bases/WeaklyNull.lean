@@ -21,10 +21,7 @@ all of whose terms have norm at least `ε`, which is a *basic sequence with basi
 
 `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖` for `m ≤ n`
 
-(`TauCeti.exists_strictMono_norm_sum_range_le_mul`). In such a sequence each term of a
-combination is controlled by every later partial sum,
-`‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` for `m < n`
-(`TauCeti.norm_smul_le_two_mul_mul_norm_sum_range`).
+(`TauCeti.exists_strictMono_norm_sum_range_le_mul`).
 
 The selection rests on **Mazur's lemma** (`TauCeti.exists_ge_norm_le_mul_norm_add_smul`): for
 `ε > 0`, a finite-dimensional subspace `F`, a loss `A > 1` and any cutoff `N`, there is a term
@@ -161,19 +158,5 @@ theorem exists_strictMono_norm_sum_range_le_mul {u : ℕ → X}
   refine (le_div_mul_of_forall_le_div_mul_succ hb0 hw hmn).trans ?_
   gcongr
   exact (div_le_iff₀ (hb0 n)).2 hbB
-
-/-- In a basic sequence with basis constant at most `B`, each term of a combination is controlled
-by every later partial sum: if `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖`
-whenever `m ≤ n`, then `‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` whenever `m < n`. -/
-theorem norm_smul_le_two_mul_mul_norm_sum_range {R V : Type*} [Semiring R]
-    [SeminormedAddCommGroup V] [Module R V] {v : ℕ → V} {a : ℕ → R} {B : ℝ}
-    (hbasic : ∀ {m n : ℕ}, m ≤ n → ‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖)
-    {m n : ℕ} (hmn : m < n) : ‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖ :=
-  calc ‖a m • v m‖ = ‖∑ i ∈ range (m + 1), a i • v i - ∑ i ∈ range m, a i • v i‖ := by
-        rw [sum_range_succ_sub_sum]
-    _ ≤ ‖∑ i ∈ range (m + 1), a i • v i‖ + ‖∑ i ∈ range m, a i • v i‖ := norm_sub_le _ _
-    _ ≤ B * ‖∑ i ∈ range n, a i • v i‖ + B * ‖∑ i ∈ range n, a i • v i‖ :=
-        add_le_add (hbasic hmn) (hbasic hmn.le)
-    _ = 2 * B * ‖∑ i ∈ range n, a i • v i‖ := by ring
 
 end TauCeti

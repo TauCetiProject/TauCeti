@@ -11,7 +11,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm.Banach
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
-import TauCeti.Analysis.Normed.Module.Bases.WeaklyNull
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
 /-!
@@ -90,12 +89,28 @@ linear span of `v` is isomorphic to `c₀`.
 * `ZeroAtInftyContinuousMap.linearCombination_injective` and
   `ZeroAtInftyContinuousMap.linearCombination_self`: bounded families are determined by their
   linear combination maps, and over Tate scalars every continuous linear map is one.
+* `ZeroAtInftyContinuousMap.eq_linearCombinationOfSummable_iff`: on a discrete index, the shared
+  linear combination map is the unique continuous linear map sending each unit coordinate vector
+  to the corresponding family member.
+* `ZeroAtInftyContinuousMap.norm_sum_apply_single_one_le`: the images of the unit coordinate
+  vectors under any continuous linear map `u` out of `C₀(I, 𝕜)` have finite subsums of norm at
+  most `‖u‖`.
+* `ZeroAtInftyContinuousMap.opNorm_linearCombinationOfBoundedSubsums_le`: over `ℝ` or `ℂ`, the
+  linear combination map of a family with finite subsums bounded by `C` has operator norm at most
+  `4 * C`.
+* `ZeroAtInftyContinuousMap.antilipschitzWith_linearCombinationOfBoundedSubsums`: along a basic
+  sequence with basis constant at most `B` and terms of norm at least `ε > 0`, that map is
+  antilipschitz with constant `2 * B / ε`.
 
 ## References
 
 * P. Schneider, *Nonarchimedean Functional Analysis*, Springer, 2002, §10.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
   Publ. Math. IHÉS 12 (1962), 69–85.
+* F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Theorem 2.4.11 (the real
+  and complex material).
+* C. Bessaga and A. Pełczyński, *On bases and unconditional convergence of series in Banach
+  spaces*, Studia Math. 17 (1958), 151–164.
 -/
 
 public section

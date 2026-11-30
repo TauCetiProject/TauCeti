@@ -32,7 +32,11 @@ subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`
 indexed by `ℕ`, a uniform bound `S` on `±1`-signed combinations along initial segments
 `Finset.range N` gives the same bounds `t * S` and `2 * t * S` over arbitrary finite sets
 (`TauCeti.norm_sum_ofReal_smul_le_of_forall_range_abs_eq_one` and
-`TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one`).
+`TauCeti.norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one`). If partial sums along initial
+segments are dominated by later ones, `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖`
+for `m ≤ n` (as in a basic sequence with basis constant at most `B`), then each term is controlled
+by every later partial sum: `‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` for `m < n`
+(`TauCeti.norm_smul_le_two_mul_mul_norm_sum_range`).
 
 For a family `x` all of whose finite subsums have norm at most `C`, these estimates hold over
 every finite set, with the following consequences:
@@ -261,6 +265,26 @@ theorem norm_sum_smul_le_two_mul_of_forall_range_abs_eq_one
     ht ha
 
 end InitialSegments
+
+section PartialSums
+
+open Finset
+
+/-- In a basic sequence with basis constant at most `B`, each term of a combination is controlled
+by every later partial sum: if `‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖`
+whenever `m ≤ n`, then `‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖` whenever `m < n`. -/
+theorem norm_smul_le_two_mul_mul_norm_sum_range {R V : Type*} [Semiring R]
+    [SeminormedAddCommGroup V] [Module R V] {v : ℕ → V} {a : ℕ → R} {B : ℝ}
+    (hbasic : ∀ {m n : ℕ}, m ≤ n → ‖∑ i ∈ range m, a i • v i‖ ≤ B * ‖∑ i ∈ range n, a i • v i‖)
+    {m n : ℕ} (hmn : m < n) : ‖a m • v m‖ ≤ 2 * B * ‖∑ i ∈ range n, a i • v i‖ :=
+  calc ‖a m • v m‖ = ‖∑ i ∈ range (m + 1), a i • v i - ∑ i ∈ range m, a i • v i‖ := by
+        rw [sum_range_succ_sub_sum]
+    _ ≤ ‖∑ i ∈ range (m + 1), a i • v i‖ + ‖∑ i ∈ range m, a i • v i‖ := norm_sub_le _ _
+    _ ≤ B * ‖∑ i ∈ range n, a i • v i‖ + B * ‖∑ i ∈ range n, a i • v i‖ :=
+        add_le_add (hbasic hmn) (hbasic hmn.le)
+    _ = 2 * B * ‖∑ i ∈ range n, a i • v i‖ := by ring
+
+end PartialSums
 
 section FiniteSubsums
 

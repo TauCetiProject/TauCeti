@@ -16,14 +16,13 @@ import TauCeti.Analysis.Normed.Operator.Norming
 On a separable subset of a seminormed space, any prescribed family of continuous linear
 functionals recovering the norm has a countable subfamily with the same property.
 The family need not be norm separable, and the space need not be complete.
+The extraction uses Mathlib's `exists_countable_lowerSemicontinuous_isLUB`.
+This is useful for reducing scalar measurability tests to countably many functions.
 
 A finite-dimensional subspace of a real or complex normed space has a finite norming set of
 functionals in the dual unit ball, with any prescribed loss `A > 1`
 (`Submodule.exists_finset_strongDual_norming`). This is the dual form of the operator statement
 `Submodule.exists_finset_norming`, applied in the bidual.
-
-The extraction uses Mathlib's `exists_countable_lowerSemicontinuous_isLUB`.
-This is useful for reducing scalar measurability tests to countably many functions.
 
 ## References
 

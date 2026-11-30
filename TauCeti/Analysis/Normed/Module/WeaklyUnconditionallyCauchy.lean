@@ -15,10 +15,14 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.LinearCombination
 /-!
 # Series with bounded finite subsums and copies of `c₀`
 
-A series `∑ xₙ` in a real or complex normed space is *weakly unconditionally Cauchy* when its
-finite subsums `∑ n ∈ s, x n` are uniformly bounded; equivalently, its finite signed sums
-`∑ n ∈ s, ± x n` are, since each signed sum is a difference of two subsums. Every unconditionally
-convergent series has this property, and the unit vectors of `c₀` show that the converse fails.
+A series `∑ xₙ` in a real or complex normed space is *weakly unconditionally Cauchy* when
+`∑ n, ‖f (x n)‖ < ∞` for every continuous linear functional `f`. This is equivalent to its finite
+subsums `∑ n ∈ s, x n` being uniformly bounded, which is the form used here: bounded subsums give
+absolute summability against every functional
+(`TauCeti.summable_norm_apply_of_forall_norm_sum_le`), and the converse follows from the uniform
+boundedness principle. Bounded finite subsums are in turn equivalent to bounded finite signed sums
+`∑ n ∈ s, ± x n`, since each signed sum is a difference of two subsums. Every unconditionally
+convergent series has these properties, and the unit vectors of `c₀` show that the converse fails.
 This file proves that `c₀` is the only obstruction (Bessaga–Pełczyński):
 
 * `TauCeti.summable_of_forall_not_antilipschitzWith`: if a Banach space `X` contains no copy of
