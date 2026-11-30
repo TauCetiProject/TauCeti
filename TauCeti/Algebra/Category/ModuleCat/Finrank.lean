@@ -15,7 +15,7 @@ import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
-# Finrank of zero objects, biproducts and short exact sequences in `ModuleCat`
+# Finrank and rank of zero objects, biproducts and short exact sequences in `ModuleCat`
 
 Vanishing and direct sums of objects of `ModuleCat R` are naturally expressed categorically, as
 `CategoryTheory.Limits.IsZero` and biproducts `M ⊞ N`, while the dimension counts that consume them
@@ -25,13 +25,15 @@ additive on biproducts of finite free modules
 (`ModuleCat.finrank_biprod`, the analogue of `FGModuleCat.finrank_biprod`).
 
 Over a ring satisfying the rank-nullity theorem (`HasRankNullity`), such as a division ring or a
-commutative domain, finrank is moreover additive on every short exact sequence whose middle term is
-finitely generated (`CategoryTheory.ShortComplex.ShortExact.moduleCat_finrank_eq_add`), hence on
-binary biproducts (`ModuleCat.finrank_biprod_of_hasRankNullity`) and finite biproducts
+commutative domain, the rank is additive on every short exact sequence
+(`CategoryTheory.ShortComplex.ShortExact.moduleCat_rank_eq_add`), and finrank is additive on every
+short exact sequence whose middle term is finitely generated
+(`CategoryTheory.ShortComplex.ShortExact.moduleCat_finrank_eq_add`), hence on binary biproducts
+(`ModuleCat.finrank_biprod_of_hasRankNullity`) and finite biproducts
 (`ModuleCat.finrank_biproduct`) of finitely generated modules, and so on every finitely generated
 module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`). Unlike Mathlib's
-`ModuleCat.free_shortExact_finrank_add`, no freeness is assumed, so this covers biproducts and
-sequences of finitely generated abelian groups with torsion.
+`ModuleCat.free_shortExact_rank_add` and `ModuleCat.free_shortExact_finrank_add`, no freeness is
+assumed, so this covers biproducts and sequences of finitely generated abelian groups with torsion.
 
 The first translation is what bounds the `Module.finrank` support of a bounded complex of vector
 spaces by its bounding interval, which is in turn what makes Mathlib's `finsum`-based Euler
@@ -87,6 +89,15 @@ theorem finrank_biprod [StrongRankCondition R] (M N : ModuleCat.{v} R)
 end ModuleCat
 
 namespace CategoryTheory.ShortComplex.ShortExact
+
+/-- Over a ring with the rank-nullity property, such as a division ring or a commutative domain, the
+rank is additive on a short exact sequence of modules. -/
+theorem moduleCat_rank_eq_add {R : Type u} [Ring R] [HasRankNullity.{v} R]
+    {S : ShortComplex (ModuleCat.{v} R)} (hS : S.ShortExact) :
+    Module.rank R S.X₂ = Module.rank R S.X₁ + Module.rank R S.X₃ := by
+  -- Rank-nullity for `g`, whose kernel is the image of the injective map `f`.
+  rw [S.g.hom.rank_eq_of_surjective hS.moduleCat_surjective_g, ← hS.exact.moduleCat_range_eq_ker,
+    (LinearEquiv.ofInjective _ hS.moduleCat_injective_f).rank_eq.symm, add_comm]
 
 variable {R : Type u} [Ring R] [StrongRankCondition R] [HasRankNullity.{v} R]
 
