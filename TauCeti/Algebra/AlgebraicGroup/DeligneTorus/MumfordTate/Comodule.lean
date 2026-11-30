@@ -258,12 +258,8 @@ theorem commutator_entry_mem_mumfordTateHopfIdeal_tautologicalComodule (i j : Fi
         Matrix (Fin 2) (Fin 2) (coordinateHopfAlgebra ℚ 2)) i j ∈
       mumfordTateHopfIdeal (comoduleDeligneHom Complex.basisOneI) := by
   let := tautologicalComodule
-  refine centralizerHopfIdeal_le_mumfordTateHopfIdeal_tautologicalComodule ?_
-  rw [← HopfIdeal.mem_toIdeal, centralizerHopfIdeal_toIdeal_eq_map_centralizerIdeal,
-    LinearEquiv.apply_symm_apply]
-  convert Ideal.mem_map_of_mem _ (Matrix.commutator_entry_mem_centralizerIdeal
-    (!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℚ) i j) using 1
-  simp [Matrix.mul_apply, genericMatrix_apply]
+  exact centralizerHopfIdeal_le_mumfordTateHopfIdeal_tautologicalComodule
+    (commutator_entry_mem_centralizerHopfIdeal _ i j)
 
 /-- **`X₁₁ - X₂₂` lies in the Mumford–Tate ideal of `H₁(ℂ/ℤ[i], ℚ)`.** -/
 theorem genericMatrix_sub_mem_mumfordTateHopfIdeal_tautologicalComodule :
