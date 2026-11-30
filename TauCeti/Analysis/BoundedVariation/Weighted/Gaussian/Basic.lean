@@ -23,6 +23,11 @@ Consequences: the Gaussian density `e^{−W}` is Lebesgue integrable
 (`TauCeti.integrable_exp_neg_gaussianWeight`), and so is `⟪x, w⟫ e^{−W(x)}`
 (`TauCeti.integrable_inner_mul_exp_neg_gaussianWeight`); the Gaussian measure of a translate `v + A`
 is `∫_A e^{−⟨y, v⟩ − ‖v‖² / 2} e^{−W(y)} dy` (`TauCeti.measureReal_stdGaussian_vadd`).
+
+The Gaussian divergence `div_γ X x = tr (DX x) − ⟪x, X x⟫` (`TauCeti.gaussianDivergence`) is the
+weighted divergence of the Gaussian weight written against `stdGaussian E`
+(`TauCeti.integral_gaussianDivergence_mul_eq`). Gaussian integration by parts: a `C¹` vector field
+with compact support has `∫ div_γ X dγ = 0` (`TauCeti.integral_gaussianDivergence_eq_zero`).
 -/
 
 public section
@@ -76,5 +81,54 @@ theorem measureReal_stdGaussian_vadd (v : E) {A : Set E} (hA : NullMeasurableSet
   rw [← (measurePreserving_add_right volume v).setIntegral_preimage_emb
     (MeasurableEquiv.addRight v).measurableEmbedding, hpre]
   exact integral_congr_ae (ae_of_all _ fun y => exp_neg_gaussianWeight_add y v)
+
+/-! ### The Gaussian divergence -/
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The Gaussian divergence `div_γ X x = tr (DX x) − ⟪x, X x⟫` of a vector field `X`: its
+divergence with respect to the standard Gaussian measure. -/
+noncomputable def gaussianDivergence (X : E → E) (x : E) : ℝ :=
+  LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - ⟪x, X x⟫
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+theorem gaussianDivergence_def (X : E → E) (x : E) :
+    gaussianDivergence X x = LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - ⟪x, X x⟫ :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The Gaussian divergence of `c • X` is `c` times that of `X`. -/
+theorem gaussianDivergence_const_smul {X : E → E} {x : E} (hX : DifferentiableAt ℝ X x)
+    (c : ℝ) : gaussianDivergence (c • X) x = c * gaussianDivergence X x := by
+  simp [gaussianDivergence, fderiv_const_smul hX c, real_inner_smul_right, mul_sub]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The Gaussian divergence of a `C¹` vector field is continuous. -/
+theorem continuous_gaussianDivergence {X : E → E} (hX : ContDiff ℝ 1 X) :
+    Continuous (gaussianDivergence X) := by
+  have hT : Continuous fun x => traceCLM ℝ E (fderiv ℝ X x) :=
+    (traceCLM ℝ E).continuous.comp (hX.continuous_fderiv one_ne_zero)
+  simp only [traceCLM_apply] at hT
+  exact hT.sub (continuous_id.inner hX.continuous)
+
+/-- The integral of `div_γ X · u` against the standard Gaussian measure is the Lebesgue integral
+of the weighted divergence `(tr DX − DW X) e^{−W}` of the Gaussian weight `W` times `u`. -/
+theorem integral_gaussianDivergence_mul_eq (X : E → E) (u : E → ℝ) :
+    ∫ x, gaussianDivergence X x * u x ∂ProbabilityTheory.stdGaussian E =
+      ∫ x, (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) -
+        fderiv ℝ (gaussianWeight E) x (X x)) * Real.exp (-gaussianWeight E x) * u x := by
+  rw [← withDensity_exp_neg_gaussianWeight,
+    MeasureTheory.integral_withDensity_ofReal continuous_exp_neg_gaussianWeight.aemeasurable
+      (ae_of_all _ fun _ => (Real.exp_pos _).le)]
+  simp only [gaussianDivergence, fderiv_gaussianWeight, innerSL_apply_apply, smul_eq_mul]
+  exact integral_congr_ae (ae_of_all _ fun _ => by ring)
+
+/-- **Gaussian integration by parts.** A `C¹` vector field `X` with compact support has
+`∫ div_γ X dγ = 0`. -/
+theorem integral_gaussianDivergence_eq_zero {X : E → E} (hX : ContDiff ℝ 1 X)
+    (hXc : HasCompactSupport X) :
+    ∫ x, gaussianDivergence X x ∂ProbabilityTheory.stdGaussian E = 0 := by
+  have h := integral_gaussianDivergence_mul_eq X 1
+  simp only [Pi.one_apply, mul_one] at h
+  rw [h, integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero contDiff_gaussianWeight hX hXc]
 
 end TauCeti
