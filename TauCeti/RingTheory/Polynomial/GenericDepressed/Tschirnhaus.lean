@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Polynomial.GenericDepressed.Basic
 
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Data.Nat.Cast.IsUnit
-import TauCeti.RingTheory.Polynomial.FreeMonic
 
 /-!
 # The Tschirnhaus algebra equivalence for `TauCeti.genericDepressed`
@@ -70,7 +69,8 @@ private theorem map_tschirnhausToDepressed_freeMonic (R : Type*) [CommRing R] (m
   have hQdeg : Q.natDegree = m := by
     rw [hQ_eq, natDegree_taylor, (monic_genericDepressed (R := R) (m := m)).natDegree_map,
       natDegree_genericDepressed]
-  exact Polynomial.map_aeval_coeff_freeMonic hQmon hQdeg
+  exact congrArg Subtype.val
+    ((MvPolynomial.mapEquivMonic R _ m).apply_symm_apply (.mk Q hQmon hQdeg))
 
 /-- The normalized subleading coefficient `m⁻¹ • X ⟨m - 1, _⟩` (negated root barycenter) of
 `Polynomial.freeMonic R m` when `IsUnit (m : R)` (and `0` in the subsingleton case `m = 0`). -/

@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
 
 import TauCeti.LinearAlgebra.Matrix.LeibnizPart
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
-import TauCeti.RingTheory.Polynomial.FreeMonic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Vieta
 
@@ -147,7 +146,8 @@ theorem Monic.exists_discr_eq_sq_sub_four_mul {R : Type*} [CommRing R] {f : R[X]
   obtain ⟨s, t, h⟩ := exists_discr_freeMonic_eq_sq_sub_four_mul R f.natDegree
   refine ⟨φ s, φ t, ?_⟩
   have hmap : (freeMonic R f.natDegree).map φ.toRingHom = f :=
-    map_aeval_coeff_freeMonic hf rfl
+    congrArg Subtype.val
+      ((MvPolynomial.mapEquivMonic R R f.natDegree).apply_symm_apply (.mk f hf rfl))
   calc
     f.discr = ((freeMonic R f.natDegree).map φ.toRingHom).discr := congrArg discr hmap.symm
     _ = φ s ^ 2 - 4 * φ t := by

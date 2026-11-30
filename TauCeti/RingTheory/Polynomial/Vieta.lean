@@ -11,7 +11,6 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.Polynomial.FreeMonic
 
 /-!
 # Vieta's formulas for indexed families of roots
@@ -164,9 +163,15 @@ theorem map_aeval_esymm_freeMonic {R : Type*} [CommRing R] (n : ℕ) :
     monic_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _
   have hdeg : (∏ j : Fin n, (X + C (MvPolynomial.X j : MvPolynomial (Fin n) R))).natDegree = n := by
     simp [natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_add_C _]
-  convert map_aeval_coeff_freeMonic hmonic hdeg using 4
-  ext i : 1
-  rw [MvPolynomial.prod_X_add_C_coeff _ _ _ (by simp [i.isLt.le]), Fintype.card_fin]
+  have hfun : (fun i : Fin n ↦ MvPolynomial.esymm (Fin n) R (n - i)) =
+      fun i : Fin n ↦
+        (∏ j : Fin n, (X + C (MvPolynomial.X j : MvPolynomial (Fin n) R))).coeff i := by
+    ext i
+    rw [MvPolynomial.prod_X_add_C_coeff _ _ _ (by simp [i.isLt.le]), Fintype.card_fin]
+  rw [hfun]
+  exact congrArg Subtype.val
+    ((MvPolynomial.mapEquivMonic R (MvPolynomial (Fin n) R) n).apply_symm_apply
+      (.mk _ hmonic hdeg))
 
 end Polynomial
 

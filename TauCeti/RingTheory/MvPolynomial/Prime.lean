@@ -18,17 +18,15 @@ import TauCeti.Algebra.MvPolynomial.Variables
 The polynomials divisible by `X i - X j` in `MvPolynomial σ R` are exactly those that vanish on
 the diagonal `X i = X j`, that is, those killed by renaming the variable `i` to `j`
 (`MvPolynomial.X_sub_X_dvd_iff`). Over a domain that renaming lands in a domain, so for `i ≠ j`
-the difference `X i - X j` is prime (`MvPolynomial.prime_X_sub_X`) and therefore irreducible
-(`MvPolynomial.irreducible_X_sub_X`), and when `σ` carries a preorder the differences `X i - X j`
-with `i < j` are pairwise non-associated (`MvPolynomial.eq_of_associated_X_sub_X`). These
-differences are the prime factors of the Vandermonde product, and so of the discriminant of the
-generic polynomial written in its roots.
+the difference `X i - X j` is prime (`MvPolynomial.prime_X_sub_X`), and when `σ` carries a
+preorder the differences `X i - X j` with `i < j` are pairwise non-associated
+(`MvPolynomial.eq_of_associated_X_sub_X`). These differences are the prime factors of the
+Vandermonde product, and so of the discriminant of the generic polynomial written in its roots.
 
 ## Main results
 
 * `MvPolynomial.X_sub_X_dvd_iff`: `X i - X j ∣ p` iff `rename (Function.update id i j) p = 0`.
 * `MvPolynomial.prime_X_sub_X`: over a domain, `X i - X j` is prime for `i ≠ j`.
-* `MvPolynomial.irreducible_X_sub_X`: over a domain, `X i - X j` is irreducible for `i ≠ j`.
 * `MvPolynomial.eq_of_associated_X_sub_X`: for `i < j` and `i' < j'` in a preorder over a domain,
   `Associated (X i - X j) (X i' - X j')` implies `i = i'` and `j = j'`.
 -/
@@ -68,13 +66,6 @@ theorem prime_X_sub_X [IsDomain R] {i j : σ} (h : i ≠ j) :
     simpa [Function.update_apply] using hu.map (rename (R := R) (Function.update id i j)),
     fun a b hab ↦ by
     simpa only [X_sub_X_dvd_iff, map_mul, mul_eq_zero] using hab⟩
-
-omit [DecidableEq σ] in
-/-- Over an integral domain `R`, the difference `X i - X j` of two distinct variables is
-irreducible in `MvPolynomial σ R`. -/
-theorem irreducible_X_sub_X [IsDomain R] {i j : σ} (hij : i ≠ j) :
-    Irreducible (X i - X j : MvPolynomial σ R) :=
-  (prime_X_sub_X hij).irreducible
 
 omit [DecidableEq σ] in
 /-- Over an integral domain `R`, if `i < j` and `i' < j'` in a preorder `σ` and `X i - X j` is
