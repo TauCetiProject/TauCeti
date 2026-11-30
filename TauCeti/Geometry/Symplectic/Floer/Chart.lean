@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
 
 /-!
 # The Floer equation in a chart of a manifold
@@ -44,7 +45,12 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `U` of parameters, as are the structures of families of punctured domains, is `Cⁿ` in the chart
   over `U` (`TauCeti.Floer.contDiffOn_almostComplexInChartAt`, and
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt` for families of
-  smooth structures).
+  smooth structures). More generally, jointly continuous or `Cⁿ` parametrized families of almost
+  complex structures or Hamiltonian vector fields have jointly continuous or `Cⁿ` chart expressions
+  (`TauCeti.Floer.continuousOn_almostComplexInChartAt`,
+  `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn`,
+  `TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt`,
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt`).
 * For a nondegenerate `ω` and Hamiltonians `K(z)` which are jointly `C^(n+1)` in `z` and the
   target point, the Hamiltonian vector field in the chart is `C^n` on the chart target
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
@@ -181,6 +187,30 @@ theorem almostComplexInChartAt_apply (z : P) (y v : E) :
   rw [almostComplexInChartAt, inCoordinates, comp_apply, comp_apply,
     LinearMap.coe_toContinuousLinearMap']
 
+/-- In the trivialization at `α` of the tangent endomorphism bundle, the fibre coordinate of `J`
+at `(extChartAt I α).symm y` is `almostComplexInChartAt I α J (z, y)`. -/
+theorem almostComplexInChartAt_eq_trivializationAt (z : P) (y : E) :
+    almostComplexInChartAt I α J (z, y) =
+      (trivializationAt (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) α
+        ⟨(extChartAt I α).symm y,
+          (J z ((extChartAt I α).symm y)).toLinearMap.toContinuousLinearMap⟩).2 := by
+  rw [almostComplexInChartAt, hom_trivializationAt_apply]
+
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
+/-- Reassociates a `ContMDiffOn` map on `P × ((ℝ × ℝ) × M)` to `(P × (ℝ × ℝ)) × M`. -/
+private theorem contMDiffOn_comp_prodAssoc {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {n : WithTop ℕ∞} {f : P × ((ℝ × ℝ) × M) → N} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hf : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I' n f W) :
+    ContMDiffOn (𝓘(ℝ, P × (ℝ × ℝ)).prod I) I' n
+      (fun q : (P × (ℝ × ℝ)) × M ↦ f (q.1.1, (q.1.2, q.2)))
+      {q | (q.1.1, (q.1.2, q.2)) ∈ W} :=
+  hf.comp
+    ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffOn
+    fun _ h ↦ h
+
 /-- For a family `J_p(q)` of structures depending on a parameter `p` and a point `q`, the
 uncurried family read in the chart at `((p, q), y)` is the family `J_p` read in the chart at
 `(q, y)`. -/
@@ -289,7 +319,7 @@ theorem contDiffOn_almostComplexInChartAt {Q : Type*} [NormedAddCommGroup Q] [No
       TangentSpace I x →L[ℝ] TangentSpace I x)
     (σ := fun q x ↦ (J q x).toLinearMap.toContinuousLinearMap)
     (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
-    hJ).congr fun _ _ ↦ by rw [almostComplexInChartAt, hom_trivializationAt_apply]
+    hJ).congr fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.1 q.2).symm
 
 /-- **A jointly regular family of smooth structures is regular in a chart.** For smooth almost
 complex structures `J q` depending on a point `q` of a normed space `Q`, whose endomorphism
@@ -311,6 +341,94 @@ theorem contDiffOn_almostComplexInChartAt_almostComplexStructureAt {Q : Type*}
     (fun q hq x ↦ (hJ q hq x).congr_of_eventuallyEq (Filter.Eventually.of_forall fun p ↦
       congrArg (TotalSpace.mk' _ p.2)
         ((J p.1).toContinuousLinearMap_almostComplexStructureAt p.2))) α
+
+/-- **Chart continuity of a parametrized family of almost complex structures.** If `J` is jointly
+continuous on a set `W ⊆ P × ((ℝ × ℝ) × M)` as a map into the tangent endomorphism bundle for a
+topological parameter space `P`, then its coordinate expression in the chart at `α` is jointly
+continuous on the preimage of `W` in `P × ((ℝ × ℝ) × (extChartAt I α).target)`. -/
+theorem continuousOn_almostComplexInChartAt {P : Type*} [TopologicalSpace P] (α : M)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × ((ℝ × ℝ) × M))}
+    (hJ : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+      (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
+    ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦ almostComplexInChartAt I α (J q.1) q.2)
+      {q | q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} :=
+  ((Manifold.continuousOn_trivializationAt_extChartAt_symm_of_continuousOn (I := I) (F := E →L[ℝ] E)
+    (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+    (σ := fun q : P × (ℝ × ℝ) ↦ fun x ↦ (J q.1 q.2 x).toLinearMap.toContinuousLinearMap)
+    (W := {q : (P × (ℝ × ℝ)) × M | (q.1.1, (q.1.2, q.2)) ∈ W}) (α := α)
+    (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
+    (hJ.comp (Homeomorph.prodAssoc P (ℝ × ℝ) M).continuous.continuousOn
+      fun _ h ↦ h)).comp
+    (Homeomorph.prodAssoc P (ℝ × ℝ) E).symm.continuous.continuousOn fun _ h ↦ h).congr
+    fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.2.1 q.2.2).symm
+
+/-- **Chart continuity of an uncurried parametrized family of almost complex structures.**
+Reassociates `TauCeti.Floer.continuousOn_almostComplexInChartAt` along `Homeomorph.prodAssoc` so
+that `J` appears uncurried on `(P × (ℝ × ℝ)) × E`. -/
+theorem continuousOn_almostComplexInChartAt_uncurry {P : Type*} [TopologicalSpace P] (α : M)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × ((ℝ × ℝ) × M))}
+    (hJ : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+      (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
+    ContinuousOn (almostComplexInChartAt I α (Function.uncurry J))
+      {q : (P × (ℝ × ℝ)) × E |
+        q.2 ∈ (extChartAt I α).target ∧ (q.1.1, (q.1.2, (extChartAt I α).symm q.2)) ∈ W} :=
+  ((continuousOn_almostComplexInChartAt α hJ).comp
+    (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
+    (mapsTo_preimage _ _)).congr
+    fun ⟨⟨p, z⟩, y⟩ _ ↦ almostComplexInChartAt_uncurry J p z y
+
+/-- **Chart regularity of a parametrized family of almost complex structures.** If `J` is jointly
+`Cⁿ` on a set `W ⊆ P × ((ℝ × ℝ) × M)` as a map into the tangent endomorphism bundle, then its
+coordinate expression in the chart at `α` is jointly `Cⁿ` on the preimage of `W` in
+`P × ((ℝ × ℝ) × (extChartAt I α).target)`. -/
+theorem contDiffOn_almostComplexInChartAt_of_contMDiffOn {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞)) (α : M)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × ((ℝ × ℝ) × M))}
+    (hJ : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+        (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
+    ContDiffOn ℝ n (fun q : P × ((ℝ × ℝ) × E) ↦ almostComplexInChartAt I α (J q.1) q.2)
+      {q | q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} := by
+  have : IsManifold I n M := IsManifold.of_le (n := (⊤ : ℕ∞)) hn
+  have : ContMDiffVectorBundle n (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) I :=
+    ContMDiffVectorBundle.of_le (B := M) (n := (⊤ : ℕ∞)) hn
+  exact ((Manifold.contDiffOn_trivializationAt_extChartAt_symm_of_contMDiffOn (I := I)
+    (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (n := n)
+    (σ := fun q : P × (ℝ × ℝ) ↦ fun x ↦ (J q.1 q.2 x).toLinearMap.toContinuousLinearMap)
+    (α := α)
+    (fun _ hw ↦ by simpa using TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
+    (contMDiffOn_comp_prodAssoc hJ)).comp
+    (contDiff_prodAssoc_symm (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn
+    fun _ h ↦ h).congr
+    fun q _ ↦ (almostComplexInChartAt_eq_trivializationAt (I := I) q.2.1 q.2.2).symm
+
+/-- **Chart regularity of an uncurried parametrized family of almost complex structures.**
+Reassociates `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contMDiffOn` along
+`contDiff_prodAssoc` so that `J` appears uncurried on `(P × (ℝ × ℝ)) × E`. -/
+theorem contDiffOn_almostComplexInChartAt_uncurry_of_contMDiffOn {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞)) (α : M)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × ((ℝ × ℝ) × M))}
+    (hJ : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+        (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α (Function.uncurry J))
+      {q : (P × (ℝ × ℝ)) × E |
+        q.2 ∈ (extChartAt I α).target ∧ (q.1.1, (q.1.2, (extChartAt I α).symm q.2)) ∈ W} :=
+  ((contDiffOn_almostComplexInChartAt_of_contMDiffOn hn α hJ).comp
+    (contDiff_prodAssoc (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn
+    (mapsTo_preimage _ _)).congr
+    fun ⟨⟨p, z⟩, y⟩ _ ↦ almostComplexInChartAt_uncurry J p z y
 
 end Floer
 
@@ -588,6 +706,91 @@ theorem contDiffOn_hamiltonianOneFormInChartAt {Q : Type*} [NormedAddCommGroup Q
     (hXt : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α Kt) W) :
     ContDiffOn ℝ n (ω.hamiltonianOneFormInChartAt α Ks Kt) W :=
   (contDiffOn_const.smulRight hXs).add (contDiffOn_const.smulRight hXt)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Chart continuity of a parametrized family of Hamiltonian vector fields.** If the Hamiltonian
+vector fields of `K` form a jointly continuous map into `TangentBundle I M` on
+`W ⊆ P × ((ℝ × ℝ) × M)` for a topological parameter space `P`, then their coordinate expressions in
+the chart at `α` are jointly continuous on the preimage of `W` in
+`P × ((ℝ × ℝ) × (extChartAt I α).target)`. -/
+theorem continuousOn_hamiltonianVectorFieldInChartAt {P : Type*} [TopologicalSpace P]
+    (ω : SmoothTwoForm I M) (α : M) {K : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hX : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (K q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W) :
+    ContinuousOn (fun q : P × ((ℝ × ℝ) × E) ↦ ω.hamiltonianVectorFieldInChartAt α (K q.1) q.2)
+      {q | q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} :=
+  ((Manifold.continuousOn_trivializationAt_extChartAt_symm_of_continuousOn (I := I)
+    (V := TangentSpace I) (σ := fun q : P × (ℝ × ℝ) ↦ ω.hamiltonianVectorField (K q.1 q.2))
+    (W := {q : (P × (ℝ × ℝ)) × M | (q.1.1, (q.1.2, q.2)) ∈ W}) (α := α)
+    (fun _ hw ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
+    (hX.comp (Homeomorph.prodAssoc P (ℝ × ℝ) M).continuous.continuousOn
+      fun _ h ↦ h)).comp
+    (Homeomorph.prodAssoc P (ℝ × ℝ) E).symm.continuous.continuousOn fun _ h ↦ h).congr
+    fun _ hq ↦ by
+      rw [Function.comp_apply, hamiltonianVectorFieldInChartAt_apply]
+      exact Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
+        (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hq.1) _
+
+omit [FiniteDimensional ℝ E] in
+/-- **Chart continuity of an uncurried parametrized family of Hamiltonian vector fields.**
+Reassociates `TauCeti.SmoothTwoForm.continuousOn_hamiltonianVectorFieldInChartAt` along
+`Homeomorph.prodAssoc` so that `K` appears uncurried on `(P × (ℝ × ℝ)) × E`. -/
+theorem continuousOn_hamiltonianVectorFieldInChartAt_uncurry {P : Type*} [TopologicalSpace P]
+    (ω : SmoothTwoForm I M) (α : M) {K : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hX : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (K q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W) :
+    ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K))
+      {q : (P × (ℝ × ℝ)) × E |
+        q.2 ∈ (extChartAt I α).target ∧ (q.1.1, (q.1.2, (extChartAt I α).symm q.2)) ∈ W} :=
+  ((ω.continuousOn_hamiltonianVectorFieldInChartAt α hX).comp
+    (Homeomorph.prodAssoc P (ℝ × ℝ) E).continuous.continuousOn
+    (mapsTo_preimage _ _)).congr
+    fun ⟨⟨p, z⟩, y⟩ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α K p z y
+
+omit [FiniteDimensional ℝ E] in
+/-- **Chart regularity of a parametrized family of Hamiltonian vector fields.** If the Hamiltonian
+vector fields of `K` form a jointly `Cⁿ` map into `TangentBundle I M` on `W ⊆ P × ((ℝ × ℝ) × M)`,
+then their coordinate expressions in the chart at `α` are jointly `Cⁿ` on the preimage of `W` in
+`P × ((ℝ × ℝ) × (extChartAt I α).target)`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞)) (ω : SmoothTwoForm I M) (α : M)
+    {K : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hX : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I.tangent n
+      (fun q : P × ((ℝ × ℝ) × M) ↦
+        (⟨q.2.2, ω.hamiltonianVectorField (K q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W) :
+    ContDiffOn ℝ n (fun q : P × ((ℝ × ℝ) × E) ↦ ω.hamiltonianVectorFieldInChartAt α (K q.1) q.2)
+      {q | q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W} := by
+  have : IsManifold I n M := IsManifold.of_le (n := (⊤ : ℕ∞)) hn
+  have : ContMDiffVectorBundle n E (TangentSpace I) I :=
+    ContMDiffVectorBundle.of_le (B := M) (n := (⊤ : ℕ∞)) hn
+  exact ((Manifold.contDiffOn_trivializationAt_extChartAt_symm_of_contMDiffOn (I := I)
+    (V := TangentSpace I) (n := n)
+    (σ := fun q : P × (ℝ × ℝ) ↦ ω.hamiltonianVectorField (K q.1 q.2)) (α := α)
+    (fun _ hw ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hw)
+    (Floer.contMDiffOn_comp_prodAssoc hX)).comp
+    (contDiff_prodAssoc_symm (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn fun _ h ↦ h).congr
+    fun _ hq ↦ by
+      rw [Function.comp_apply, hamiltonianVectorFieldInChartAt_apply]
+      exact Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
+        (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hq.1) _
+
+omit [FiniteDimensional ℝ E] in
+/-- **Chart regularity of an uncurried parametrized family of Hamiltonian vector fields.**
+Reassociates `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt` along
+`contDiff_prodAssoc` so that `K` appears uncurried on `(P × (ℝ × ℝ)) × E`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_uncurry {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {n : WithTop ℕ∞} (hn : n ≤ (⊤ : ℕ∞)) (ω : SmoothTwoForm I M) (α : M)
+    {K : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    (hX : ContMDiffOn (𝓘(ℝ, P).prod (𝓘(ℝ, ℝ × ℝ).prod I)) I.tangent n
+      (fun q : P × ((ℝ × ℝ) × M) ↦
+        (⟨q.2.2, ω.hamiltonianVectorField (K q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (Function.uncurry K))
+      {q : (P × (ℝ × ℝ)) × E |
+        q.2 ∈ (extChartAt I α).target ∧ (q.1.1, (q.1.2, (extChartAt I α).symm q.2)) ∈ W} :=
+  ((ω.contDiffOn_hamiltonianVectorFieldInChartAt hn α hX).comp
+    (contDiff_prodAssoc (E := P) (F := ℝ × ℝ) (G := E)).contDiffOn
+    (mapsTo_preimage _ _)).congr
+    fun ⟨⟨p, z⟩, y⟩ _ ↦ ω.hamiltonianVectorFieldInChartAt_uncurry α K p z y
 
 omit [FiniteDimensional ℝ E] in
 /-- **The perturbed derivative in a chart.** In the tangent coordinates of the chart at `α`, the

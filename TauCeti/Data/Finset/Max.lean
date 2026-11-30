@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.UnorderedInterval
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Minimizers on finite sets
@@ -24,6 +26,10 @@ values of a function: some `t ⊆ s` with `n` elements has no value above a valu
 A point `t` outside a finite set `Z` lies strictly between its neighbours in `Z`, taken in
 `WithBot` and `WithTop` so that a missing neighbour is `⊥` or `⊤`; no point of `Z` lies between
 `t` and any point of that gap (`Finset.exists_lt_lt_forall_notMem_uIcc`).
+
+Finitely many `∃ A > 0, ∃ B ≥ 0` bounds for a predicate monotone in `A` and `B` aggregate to
+one uniform pair `(A, B)` valid whenever any piece holds
+(`Finset.exists_pos_nonneg_forall_of_fin_mono`).
 -/
 
 public section
@@ -94,5 +100,24 @@ theorem exists_lt_lt_forall_notMem_uIcc {α : Type*} [LinearOrder α] {Z : Finse
     · exact (ht hz).elim
     · exact Set.notMem_uIcc_of_gt hzt
         (WithTop.coe_lt_coe.1 (hub.trans_le (min_le (mem_filter.2 ⟨hz, hzt⟩))))
+
+/-- Aggregates finitely many `∃ A > 0, ∃ B ≥ 0` bounds over `Fin n` when the predicate `Q A B x`
+is monotone in `A` and `B`. -/
+theorem exists_pos_nonneg_forall_of_fin_mono {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} {α : Type*} {P : Fin n → α → Prop} {Q : R → R → α → Prop}
+    (hmono : ∀ ⦃A A' B B' : R⦄ ⦃x : α⦄, A ≤ A' → B ≤ B' → Q A B x → Q A' B' x)
+    (h : ∀ i : Fin n, ∃ A > 0, ∃ B ≥ 0, ∀ x, P i x → Q A B x) :
+    ∃ A > 0, ∃ B ≥ 0, ∀ x, (∃ i, P i x) → Q A B x := by
+  classical
+  rcases isEmpty_or_nonempty (Fin n) with hn | hn
+  · exact ⟨1, one_pos, 0, le_rfl, fun _ ⟨i, _⟩ ↦ (hn.false i).elim⟩
+  · have ⟨i₀⟩ := hn
+    choose A hA B hB hQ using h
+    refine ⟨Finset.univ.sup' Finset.univ_nonempty A,
+      (Finset.lt_sup'_iff Finset.univ_nonempty).2 ⟨i₀, Finset.mem_univ i₀, hA i₀⟩,
+      Finset.univ.sup' Finset.univ_nonempty B,
+      (Finset.le_sup'_iff Finset.univ_nonempty).2 ⟨i₀, Finset.mem_univ i₀, hB i₀⟩,
+      fun x ⟨i, hi⟩ ↦ hmono (Finset.le_sup' A (Finset.mem_univ i))
+        (Finset.le_sup' B (Finset.mem_univ i)) (hQ i x hi)⟩
 
 end Finset

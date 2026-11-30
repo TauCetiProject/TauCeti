@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Data.Finset.Max
+import TauCeti.Geometry.Manifold.ExtChartAt.CompactCover
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -31,6 +35,14 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   density (`TauCeti.SmoothTwoForm.IsNondegenerate.norm_fderiv_comp_le`). Writing
   `a = ∂ₛu - X_{K_s}`, the Floer equation says `∂ₜu - X_{K_t} = J a`, and `ρ = ω(a, J a)` bounds
   both `c ‖d e a‖²` and `c ‖d e (J a)‖² ≤ ω(J a, J J a) = ρ`.
+* **Quadratic derivative bound through a local Euclidean embedding.** Over a compact parameter
+  window `C × D × K`, there exist an open neighbourhood `W_emb ⊇ K` and a smooth Euclidean
+  embedding `emb : W_emb → ℝ^N` with extension `eM : M → ℝ^N` satisfying
+  `‖d (eM ∘ u)‖² ≤ A_e ρ + B_e`
+  (`TauCeti.SmoothTwoForm.`
+  `IsNondegenerate.exists_opens_smoothEmbedding_norm_fderiv_sq_le`, and with the supporting chart
+  cover in `TauCeti.SmoothTwoForm.`
+  `IsNondegenerate.exists_opens_smoothEmbedding_chart_cover_norm_fderiv_sq_le`).
 * **Lipschitz bounds where the energy density is bounded.** On a convex set where the density is at
   most `A`, the map `e ∘ u` is Lipschitz with constant `2 (√(A / c) + B)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le`).
@@ -49,8 +61,10 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   applies to the rescaled solutions at a bubbling point.
 
 These are steps of Gromov–Floer compactness for a manifold target. Away from the bubbling points
-the energy densities are locally bounded along a subsequence, so by the second result the solutions
-converge there; and the rescaled solutions at a bubbling point converge by the third
+the energy densities are locally bounded along a subsequence, so the solutions converge there by
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp`; and the
+rescaled solutions at a bubbling point converge by
+`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_tendstoLocallyUniformly_comp`
 (`TauCeti.Geometry.Symplectic.Floer.Rescaling.Limit`). This file gives only continuous limits.
 The limit off the bubbling points is shown to be `C¹` in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling`, and the rescaled solutions are shown to
@@ -69,7 +83,7 @@ them, is not treated here.
 
 public section
 
-open Filter Function Set Topology
+open Bundle Filter Function Set Topology
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm
@@ -197,9 +211,9 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : ℝ × ℝ → M, ContinuousOn v Ω ∧ MapsTo v Ω K ∧
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop Ω ∧
       ∀ z ∈ Ω, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  have hdiff (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ω) : DifferentiableAt ℝ (e ∘ u n) z :=
-    mdifferentiableAt_iff_differentiableAt.1
-      ((he _ (huK n hz)).comp z (hu n z hz))
+  have hdiff (n : ℕ) : DifferentiableOn ℝ (e ∘ u n) Ω := fun z hz ↦
+    (mdifferentiableAt_iff_differentiableAt.1
+      ((he _ (huK n hz)).comp z (hu n z hz))).differentiableWithinAt
   -- The energy density bounds the derivatives of the `e ∘ uₙ` on compact subsets of `Ω`.
   have hbd (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCΩ : C ⊆ Ω) :
       ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (e ∘ u n) z‖ ≤ L := by
@@ -207,18 +221,8 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformlyOn_comp (hω : 
     exact ⟨2 * (√(A / c) + B), fun n z hz ↦ hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc
       (he _ (huK n (hCΩ hz))) (hu n z (hCΩ hz)) (hJc n z (hCΩ hz)) (hBs n z (hCΩ hz))
       (hBt n z (hCΩ hz)) (hfloer n z (hCΩ hz)) (hA n z hz)⟩
-  have hequi : EquicontinuousOn (fun n ↦ e ∘ u n) Ω :=
-    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hΩ
-      (fun n z hz ↦ (hdiff n hz).differentiableWithinAt) hbd
-  -- Arzelà–Ascoli for the maps `e ∘ uₙ`, with values in the compact set `e(K)`.
-  have hec : ContinuousOn e K := fun x hx ↦ (he x hx).continuousAt.continuousWithinAt
-  obtain ⟨φ, hφ, G, hGc, hconvG⟩ :=
-    TauCeti.exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hΩ hequi
-      fun z hz ↦ ⟨e '' K, hK.image_of_continuousOn hec, fun n ↦ mem_image_of_mem e (huK n hz)⟩
-  -- The limit is read back in `K` through `e`.
-  obtain ⟨v, hv, hvK, hev, hpt⟩ := hK.exists_tendsto_of_tendsto_comp hec he_inj
-    (fun z hz ↦ .of_forall fun n ↦ huK (φ n) hz) hGc fun z hz ↦ hconvG.tendsto_at hz
-  exact ⟨φ, hφ, v, hv, hvK, hconvG.congr_right hev.symm, hpt⟩
+  exact hK.exists_strictMono_tendstoLocallyUniformlyOn_comp_of_forall_isCompact_norm_fderiv_le
+    (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj hΩ hdiff huK hbd
 
 /-- **Floer solutions in a manifold with bounded energy density on exhausting discs converge.**
 Let `uₙ` solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on the closed discs
@@ -276,5 +280,230 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformly_comp (hω : ω
     fun z ↦ hpt z (mem_univ z)⟩
   convert hg using 1
   exact funext fun z ↦ hev (mem_univ z)
+
+section SmoothEmbedding
+
+/-- For a compact coordinate window `S ⊆ (extChartAt I α).target` and closed `K ⊆ M`, the
+intersection `S ∩ (extChartAt I α).symm ⁻¹' K` is compact, maps into `(extChartAt I α).target`,
+lifts to `C × D × K ⊆ W`, and inherits `ω`-tameness of `J` from `C × D × K`. -/
+theorem IsNondegenerate.isCompact_inter_preimage_extChartAt_symm_tames (hω : ω.IsNondegenerate)
+    {P : Type*} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × ((ℝ × ℝ) × M))} {C : Set P} {D : Set (ℝ × ℝ)} {K : Set M}
+    (α : M) {S : Set E} (hS : IsCompact S) (hStgt : S ⊆ (extChartAt I α).target)
+    (hK : IsClosed K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J p z x)) :
+    let Kα : Set E := S ∩ (extChartAt I α).symm ⁻¹' K
+    IsCompact Kα ∧ Kα ⊆ (extChartAt I α).target ∧
+      (C ×ˢ (D ×ˢ Kα) ⊆ {q : P × ((ℝ × ℝ) × E) |
+        q.2.2 ∈ (extChartAt I α).target ∧ (q.1, (q.2.1, (extChartAt I α).symm q.2.2)) ∈ W}) ∧
+      (∀ p ∈ C, ∀ z ∈ D, ∀ y ∈ Kα,
+        (hω.symplecticFormAt ((extChartAt I α).symm y)).Tames
+          (J p z ((extChartAt I α).symm y))) :=
+  ⟨isCompact_inter_preimage_extChartAt_symm α hS hStgt hK,
+    inter_subset_left.trans hStgt,
+    fun _ hq ↦ ⟨hStgt hq.2.2.1, hCDKW ⟨hq.1, hq.2.1, hq.2.2.2⟩⟩,
+    fun p hp z hz _ hy ↦ hJt p hp z hz _ hy.2⟩
+
+variable {P : Type*} [TopologicalSpace P] [FiniteDimensional ℝ E]
+
+/-- Local embedded derivative bound on a chart neighbourhood with compact coordinate bound `B_α`,
+under continuity of the Floer data and pointwise differentiability of `u`. -/
+private theorem IsNondegenerate.exists_chart_embedding_bound [I.Boundaryless] [T2Space M]
+    (hω : ω.IsNondegenerate)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    {C : Set P} {D : Set (ℝ × ℝ)} {K : Set M}
+    (hJ : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+      (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W)
+    (hXs : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Ks q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hXt : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Kt q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J p z x))
+    {N : ℕ} {W_emb : TopologicalSpace.Opens M} {eM : M → EuclideanSpace ℝ (Fin N)}
+    (heM_cmd : ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) eM W_emb)
+    (α : M) {B_α : Set E} (hB_comp : IsCompact B_α) (hB_tgt : B_α ⊆ (extChartAt I α).target)
+    (hB_emb : (extChartAt I α).symm '' B_α ⊆ (W_emb : Set M)) :
+    ∃ A_α > 0, ∃ B_α_c ≥ 0,
+      ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄,
+        p ∈ C → z ∈ D → u z ∈ K →
+        u z ∈ (extChartAt I α).source → extChartAt I α (u z) ∈ B_α →
+        MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (u z))
+          (ω.perturbedMFDeriv (Ks p) (Kt p) u z).toLinearMap →
+        ‖fderiv ℝ (eM ∘ u) z‖ ^ 2 ≤ A_α * ω.floerEnergyDensity (Ks p) (Kt p) u z + B_α_c := by
+  let Kα : Set E := B_α ∩ (extChartAt I α).symm ⁻¹' K
+  obtain ⟨hKα_comp, hKα_tgt, hWα_sub, hKα_tame⟩ :=
+    hω.isCompact_inter_preimage_extChartAt_symm_tames α hB_comp hB_tgt hK.isClosed hCDKW hJt
+  set Oα := (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (W_emb : Set M)
+  have hOα : IsOpen Oα := (continuousOn_extChartAt_symm α).isOpen_inter_preimage
+    (isOpen_extChartAt_target α) W_emb.isOpen
+  have hKαO : Kα ⊆ Oα := fun y hy ↦ ⟨hKα_tgt hy, hB_emb ⟨y, hy.1, rfl⟩⟩
+  have heM_cd : ContDiffOn ℝ (⊤ : ℕ∞) (eM ∘ (extChartAt I α).symm) Oα :=
+    contMDiffOn_iff_contDiffOn.1 <|
+      heM_cmd.comp ((contMDiffOn_extChartAt_symm α).mono inter_subset_left) fun _ hy ↦ hy.2
+  obtain ⟨Me, hMe⟩ := hKα_comp.exists_bound_of_continuousOn
+    ((heM_cd.continuousOn_fderiv_of_isOpen hOα (by simp)).mono hKαO)
+  set M_e := max Me 0
+  obtain ⟨A_c, hAc, B_c, hBc, hcbd⟩ :=
+    hω.exists_forall_norm_fderiv_extChartAt_comp_sq_le_mul_floerEnergyDensity_add α hC hD hKα_comp
+      hKα_tgt
+      ((Floer.continuousOn_almostComplexInChartAt α hJ).mono hWα_sub)
+      ((ω.continuousOn_hamiltonianVectorFieldInChartAt α hXs).mono hWα_sub)
+      ((ω.continuousOn_hamiltonianVectorFieldInChartAt α hXt).mono hWα_sub)
+      hKα_tame
+  refine ⟨M_e ^ 2 * A_c + 1, by positivity, M_e ^ 2 * B_c, by positivity,
+    fun p u z hp hz huzK hus huB hdiff_u hfl ↦ ?_⟩
+  have huzKα : extChartAt I α (u z) ∈ Kα := mem_inter_preimage_extChartAt_symm hus huB huzK
+  have hcbd1 := hcbd hp hz hus huzKα hdiff_u hfl
+  have hev : eM ∘ u =ᶠ[𝓝 z] (eM ∘ (extChartAt I α).symm) ∘ (extChartAt I α ∘ u) := by
+    filter_upwards [hdiff_u.continuousAt.preimage_mem_nhds
+      ((isOpen_extChartAt_source α).mem_nhds hus)] with y hy
+    simp only [Function.comp_apply, (extChartAt I α).left_inv hy]
+  have hd1 : DifferentiableAt ℝ (eM ∘ (extChartAt I α).symm) (extChartAt I α (u z)) :=
+    (heM_cd.differentiableOn (by simp) _ (hKαO huzKα)).differentiableAt
+      (hOα.mem_nhds (hKαO huzKα))
+  have hd2 : DifferentiableAt ℝ (extChartAt I α ∘ u) z :=
+    ((((contMDiffOn_extChartAt (n := 1)).mdifferentiableOn one_ne_zero).mdifferentiableAt
+      (by rw [← extChartAt_source I]; exact (isOpen_extChartAt_source α).mem_nhds hus)).comp
+        z hdiff_u).differentiableAt
+  have hnorm : ‖fderiv ℝ (eM ∘ u) z‖ ≤ M_e * ‖fderiv ℝ (extChartAt I α ∘ u) z‖ := by
+    rw [hev.fderiv_eq, fderiv_comp z hd1 hd2]
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right ((hMe _ huzKα).trans (le_max_left _ _)) (norm_nonneg _))
+  have he_nn : 0 ≤ ω.floerEnergyDensity (Ks p) (Kt p) u z :=
+    floerEnergyDensity_nonneg hω (hJt p hp z hz (u z) huzK) hfl
+  nlinarith [sq_nonneg M_e, norm_nonneg (fderiv ℝ (eM ∘ u) z),
+    norm_nonneg (fderiv ℝ (extChartAt I α ∘ u) z)]
+
+/-- **Smooth Euclidean embedding, finite chart cover, and global energy-to-derivative estimate.**
+Refines `TauCeti.SmoothTwoForm.IsNondegenerate.exists_opens_smoothEmbedding_norm_fderiv_sq_le` by
+also exposing the finite precompact chart cover `(α i, u i, b i)` of `K` inside `W_emb` and `W`
+used to construct the bound. -/
+theorem IsNondegenerate.exists_opens_smoothEmbedding_chart_cover_norm_fderiv_sq_le
+    [I.Boundaryless] [T2Space M] (hω : ω.IsNondegenerate)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    {C : Set P} {D : Set (ℝ × ℝ)} {K : Set M} (hW : IsOpen W)
+    (hJ : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+      (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W)
+    (hXs : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Ks q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hXt : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Kt q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J p z x)) :
+    ∃ (W_emb : TopologicalSpace.Opens M) (N : ℕ)
+      (emb : SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) W_emb
+        (EuclideanSpace ℝ (Fin N)))
+      (eM : M → EuclideanSpace ℝ (Fin N))
+      (n : ℕ) (α : Fin n → M) (u : Fin n → Set M) (b : Fin n → Set E),
+      K ⊆ (W_emb : Set M) ∧
+      (∀ x (hx : x ∈ (W_emb : Set M)), eM x = emb ⟨x, hx⟩) ∧
+      ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) eM W_emb ∧
+      (∀ i, IsOpen (u i) ∧ u i ⊆ (W_emb : Set M) ∧ u i ⊆ (extChartAt I (α i)).source ∧
+        IsCompact (b i) ∧ b i ⊆ (extChartAt I (α i)).target ∧
+        (extChartAt I (α i)).symm '' b i ⊆ (W_emb : Set M) ∧
+        C ×ˢ (D ×ˢ ((extChartAt I (α i)).symm '' b i)) ⊆ W ∧
+        extChartAt I (α i) '' u i ⊆ b i) ∧
+      K ⊆ ⋃ i, u i ∧
+      ∃ A_e > 0, ∃ B_e ≥ 0,
+        ∀ ⦃p : P⦄ ⦃u_sol : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄,
+          p ∈ C → z ∈ D → u_sol z ∈ K → MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u_sol z →
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (u_sol z))
+            (ω.perturbedMFDeriv (Ks p) (Kt p) u_sol z).toLinearMap →
+          ‖fderiv ℝ (eM ∘ u_sol) z‖ ^ 2 ≤
+            A_e * ω.floerEnergyDensity (Ks p) (Kt p) u_sol z + B_e := by
+  classical
+  obtain ⟨W_emb, hKW, -, N, ⟨emb⟩⟩ := hK.exists_opens_nonempty_smoothEmbedding_euclidean (I := I)
+  let eM : M → EuclideanSpace ℝ (Fin N) :=
+    fun x ↦ if hx : x ∈ (W_emb : Set M) then emb ⟨x, hx⟩ else 0
+  have heM_eq (x : M) (hx : x ∈ (W_emb : Set M)) : eM x = emb ⟨x, hx⟩ := by
+    simp only [eM, hx, ↓reduceDIte]
+  have heM_cmd : ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) eM W_emb := by
+    intro x hx
+    have hsub : (fun y : W_emb ↦ eM y) = emb := funext fun y ↦ heM_eq y.val y.property
+    exact (contMDiffAt_subtype_iff (U := W_emb) (x := ⟨x, hx⟩) |>.1
+      (hsub ▸ emb.contMDiff.contMDiffAt)).contMDiffWithinAt
+  let : LocallyCompactSpace H := I.isClosedEmbedding.locallyCompactSpace
+  have hW_swap : IsOpen ((fun q : (P × (ℝ × ℝ)) × M ↦ (q.1.1, (q.1.2, q.2))) ⁻¹' W) :=
+    hW.preimage (Homeomorph.prodAssoc P (ℝ × ℝ) M).continuous
+  obtain ⟨n, α, u, b, hcov, hsK_cov⟩ :=
+    (hC.prod hD).exists_finite_precompact_chart_cover_of_isOpen_prod (I := I) hK hW_swap
+      (fun ⟨⟨p, z⟩, x⟩ ⟨⟨hp, hz⟩, hx⟩ ↦ hCDKW ⟨hp, hz, hx⟩) W_emb.isOpen hKW
+  have hcov' : ∀ i, IsOpen (u i) ∧ u i ⊆ (W_emb : Set M) ∧ u i ⊆ (extChartAt I (α i)).source ∧
+      IsCompact (b i) ∧ b i ⊆ (extChartAt I (α i)).target ∧
+      (extChartAt I (α i)).symm '' b i ⊆ (W_emb : Set M) ∧
+      C ×ˢ (D ×ˢ ((extChartAt I (α i)).symm '' b i)) ⊆ W ∧
+      extChartAt I (α i) '' u i ⊆ b i := fun i ↦ by
+    obtain ⟨hu_open, hu_V, hu_src, hb_comp, hb_tgt, hb_V, hb_W, hu_im⟩ := hcov i
+    refine ⟨hu_open, hu_V, hu_src, hb_comp, hb_tgt, hb_V, ?_, hu_im⟩
+    rintro ⟨p, z, _⟩ ⟨hp, hz, y, hy, rfl⟩
+    exact hb_W (a := ((p, z), (extChartAt I (α i)).symm y))
+      ⟨⟨hp, hz⟩, mem_image_of_mem (extChartAt I (α i)).symm hy⟩
+  obtain ⟨A_e, hAe_pos, B_e, hBe_nn, hbd⟩ := Finset.exists_pos_nonneg_forall_of_fin_mono
+    (R := ℝ) (n := n)
+    (P := fun i (x : P × (ℝ × ℝ → M) × ℝ × ℝ) ↦ x.2.1 x.2.2 ∈ u i)
+    (Q := fun A B (x : P × (ℝ × ℝ → M) × ℝ × ℝ) ↦
+      x.1 ∈ C → x.2.2 ∈ D → x.2.1 x.2.2 ∈ K → MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I x.2.1 x.2.2 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J x.1 x.2.2 (x.2.1 x.2.2))
+        (ω.perturbedMFDeriv (Ks x.1) (Kt x.1) x.2.1 x.2.2).toLinearMap →
+      ‖fderiv ℝ (eM ∘ x.2.1) x.2.2‖ ^ 2 ≤
+        A * ω.floerEnergyDensity (Ks x.1) (Kt x.1) x.2.1 x.2.2 + B)
+    (fun A A' B B' x hA hB hQ hp hz hxK hd hfl ↦ by
+      have he_nn : 0 ≤ ω.floerEnergyDensity (Ks x.1) (Kt x.1) x.2.1 x.2.2 :=
+        floerEnergyDensity_nonneg hω (hJt x.1 hp x.2.2 hz (x.2.1 x.2.2) hxK) hfl
+      exact (hQ hp hz hxK hd hfl).trans (by gcongr))
+    (fun i ↦ by
+      obtain ⟨_, _, hu_src, hb_comp, hb_tgt, hb_V, _, hu_im⟩ := hcov' i
+      obtain ⟨A_i, hAi, B_i, hBi, hbd_i⟩ := hω.exists_chart_embedding_bound hJ hXs hXt hC hD hK
+        hCDKW hJt heM_cmd (α i) hb_comp hb_tgt hb_V
+      exact ⟨A_i, hAi, B_i, hBi, fun ⟨p, u_sol, z⟩ huzi hp hz hxK hd hfl ↦
+        hbd_i hp hz hxK (hu_src huzi) (hu_im (mem_image_of_mem _ huzi)) hd hfl⟩)
+  exact ⟨W_emb, N, emb, eM, n, α, u, b, hKW, heM_eq, heM_cmd, hcov', hsK_cov,
+    A_e, hAe_pos, B_e, hBe_nn, fun p u_sol z hp hz hxK hd hfl ↦
+      hbd ⟨p, u_sol, z⟩ (mem_iUnion.1 (hsK_cov hxK)) hp hz hxK hd hfl⟩
+
+/-- **Smooth Euclidean embedding and global energy-to-derivative estimate.** For a compact subset
+`K ⊆ M` and a compact parameter window `C × D × K ⊆ W` with jointly continuous `J`, `X_{K_s}`,
+`X_{K_t}` on the open set `W`, there exist an open neighbourhood `W_emb ⊇ K`, a smooth embedding
+`emb : W_emb → ℝ^N` with total extension `eM : M → ℝ^N`, and constants `A_e > 0`, `B_e ≥ 0` such
+that every map `u` differentiable at `z ∈ D` with `u z ∈ K` solving the Floer equation for `p ∈ C`
+at `z` satisfies `‖d(eM ∘ u)_z‖² ≤ A_e e(u)(z) + B_e`. -/
+theorem IsNondegenerate.exists_opens_smoothEmbedding_norm_fderiv_sq_le [I.Boundaryless] [T2Space M]
+    (hω : ω.IsNondegenerate)
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × ((ℝ × ℝ) × M))}
+    {C : Set P} {D : Set (ℝ × ℝ)} {K : Set M} (hW : IsOpen W)
+    (hJ : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2.2
+      (J q.1 q.2.1 q.2.2).toLinearMap.toContinuousLinearMap) W)
+    (hXs : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Ks q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hXt : ContinuousOn (fun q : P × ((ℝ × ℝ) × M) ↦
+      (⟨q.2.2, ω.hamiltonianVectorField (Kt q.1 q.2.1) q.2.2⟩ : TangentBundle I M)) W)
+    (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J p z x)) :
+    ∃ (W_emb : TopologicalSpace.Opens M) (N : ℕ)
+      (emb : SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) W_emb
+        (EuclideanSpace ℝ (Fin N)))
+      (eM : M → EuclideanSpace ℝ (Fin N)),
+      K ⊆ (W_emb : Set M) ∧
+      (∀ x (hx : x ∈ (W_emb : Set M)), eM x = emb ⟨x, hx⟩) ∧
+      ContMDiffOn I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) (⊤ : ℕ∞) eM W_emb ∧
+      ∃ A_e > 0, ∃ B_e ≥ 0,
+        ∀ ⦃p : P⦄ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄,
+          p ∈ C → z ∈ D → u z ∈ K → MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (u z))
+            (ω.perturbedMFDeriv (Ks p) (Kt p) u z).toLinearMap →
+          ‖fderiv ℝ (eM ∘ u) z‖ ^ 2 ≤ A_e * ω.floerEnergyDensity (Ks p) (Kt p) u z + B_e := by
+  obtain ⟨W_emb, N, emb, eM, _, _, _, _, hKW, heM_eq, heM_cmd, -, -, hbd⟩ :=
+    hω.exists_opens_smoothEmbedding_chart_cover_norm_fderiv_sq_le hW hJ hXs hXt hC hD hK hCDKW hJt
+  exact ⟨W_emb, N, emb, eM, hKW, heM_eq, heM_cmd, hbd⟩
+
+end SmoothEmbedding
 
 end TauCeti.SmoothTwoForm
