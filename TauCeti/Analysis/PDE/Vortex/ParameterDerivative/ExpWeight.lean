@@ -9,8 +9,6 @@ public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Splitting
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
-import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
