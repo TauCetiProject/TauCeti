@@ -19,17 +19,21 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.MaximalSubgroup
 /-!
 # Continuous automorphisms of pro-`p` groups
 
-Let `G` be a compact pro-`p` group and write `Φ(G) = proPFrattini p G` for its Frattini subgroup.
+Let `G` be a compact group satisfying `IsProP p G` and write `Φ(G) = proPFrattini p G` for its
+Frattini subgroup.
 The continuous automorphisms of `G` acting trivially on the Frattini quotient `G ⧸ Φ(G)` form the
-kernel of `ContinuousAut.mapQuotient : ContinuousAut G →* MulAut (G ⧸ Φ(G))`. This file shows that
-this kernel is a pro-`p` group for the congruence topology, and that when `G` is topologically
-finitely generated it is moreover open and of finite index. So the continuous automorphism group
+kernel of `ContinuousAut.mapQuotient : ContinuousAut G →* MulAut (G ⧸ Φ(G))`. In the congruence
+topology, every quotient of this kernel by an open normal subgroup is a `p`-group. When `G` is
+topologically finitely generated, the kernel is open and of finite index. If `G` is also
+profinite, the kernel embeds as the closed subgroup of compatible families in a product of finite
+`p`-groups, so it is pro-`p` in the usual topological sense. Thus the continuous automorphism group
 of a topologically finitely generated pro-`p` group is virtually pro-`p`.
 
-The pro-`p` property is the finite theorem `IsPGroup.isPGroup_ker_mapQuotient_frattini`, passed to
-the limit. A neighbourhood of the identity in the congruence topology contains the automorphisms
-acting trivially on some finite quotient `P = G ⧸ N` by a topologically characteristic open normal
-subgroup. An automorphism acting trivially on `G ⧸ Φ(G)` induces on the finite `p`-group `P` an
+The open-quotient property follows from the finite theorem
+`IsPGroup.isPGroup_ker_mapQuotient_frattini`. A neighbourhood of the identity in the congruence
+topology contains the automorphisms acting trivially on some finite quotient `P = G ⧸ N` by a
+topologically characteristic open normal subgroup. An automorphism acting trivially on `G ⧸ Φ(G)`
+induces on the finite `p`-group `P` an
 automorphism acting trivially on `P ⧸ frattini P`, because the image of `Φ(G)` in `P` lies in the
 Frattini subgroup of `P`. Such automorphisms of `P` form a `p`-group, so some `p`-power of the
 original automorphism acts trivially on `P`, and lies in the given neighbourhood.
@@ -38,10 +42,10 @@ Openness holds because `Φ(G)` is an open, topologically characteristic subgroup
 finitely generated compact group, so the kernel is that of a coordinate of the congruence topology;
 the finite index holds because `G ⧸ Φ(G)` is then finite.
 
-For a topologically finitely generated pro-`p` group the kernel is moreover the inverse limit of
-the finite kernels of the theorem above, taken over the topologically characteristic open normal
-subgroups `N ≤ Φ(G)`. These are cofinal among the open subgroups because `Φ(G)` is open. For such
-`N` the Frattini subgroup of `G ⧸ N` is exactly the image of `Φ(G)`, so an automorphism acts
+For a topologically finitely generated pro-`p` group the kernel consists of the compatible
+families in the product of the finite kernels, taken over the topologically characteristic open
+normal subgroups `N ≤ Φ(G)`. These are cofinal among the open subgroups because `Φ(G)` is open.
+For such `N` the Frattini subgroup of `G ⧸ N` is the image of `Φ(G)`, so an automorphism acts
 trivially on `G ⧸ Φ(G)` exactly when its coordinate on `G ⧸ N` acts trivially on the Frattini
 quotient of `G ⧸ N`. A compatible family of such coordinates is induced by a continuous
 automorphism, by the limit description along a cofinal family
@@ -49,8 +53,8 @@ automorphism, by the limit description along a cofinal family
 
 ## Main results
 
-* `TauCeti.IsProP.isProP_ker_mapQuotient_proPFrattini`: for a compact pro-`p` group, the
-  continuous automorphisms acting trivially on the Frattini quotient form a pro-`p` group.
+* `TauCeti.IsProP.isProP_ker_mapQuotient_proPFrattini`: for a compact group satisfying `IsProP`,
+  all quotients of the Frattini kernel by open normal subgroups are `p`-groups.
 * `TauCeti.ContinuousAut.isOpen_ker_mapQuotient_proPFrattini`: for a topologically finitely
   generated compact group, this kernel is open in the congruence topology.
 * `TauCeti.ContinuousAut.finiteIndex_ker_mapQuotient_proPFrattini`: for a topologically finitely
@@ -121,9 +125,10 @@ theorem IsProP.mapQuotient_mem_ker_mapQuotient_frattini {p : ℕ} [Fact p.Prime]
     (QuotientGroup.mk'_surjective _) ⟨_, hx, by simp⟩
 
 open ContinuousAut in
-/-- **The continuous automorphisms of a pro-`p` group acting trivially on its Frattini quotient
-form a pro-`p` group.** For a compact pro-`p` group `G`, the kernel of
-`ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` is pro-`p` for the congruence topology. -/
+/-- For a compact group `G` satisfying `IsProP p G`, every quotient of the kernel of
+`ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` by an open normal subgroup in the congruence
+topology is a `p`-group. For a topologically finitely generated profinite `G`, the description
+by compatible finite-quotient automorphisms below identifies this kernel as a pro-`p` group. -/
 theorem IsProP.isProP_ker_mapQuotient_proPFrattini {p : ℕ} [Fact p.Prime] (hG : IsProP p G) :
     IsProP p (mapQuotient (isTopCharacteristic_proPFrattini (G := G) p)).ker := by
   refine isProP_iff.mpr fun V ↦ ?_
@@ -201,8 +206,8 @@ theorem ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini
       ⟨⟨N, hN, hΦ⟩, fun _ hx ↦ hle hx⟩).comp IsEmbedding.subtypeVal
 
 open ContinuousAut in
-/-- **The kernel on the Frattini quotient is the inverse limit of the finite kernels.** For a
-topologically finitely generated pro-`p` group `G`, the coordinates on the quotients `G ⧸ N` by the
+/-- **The kernel on the Frattini quotient consists of compatible families in the finite kernels.**
+For a topologically finitely generated pro-`p` group `G`, the coordinates on `G ⧸ N` for
 topologically characteristic open normal subgroups `N ≤ proPFrattini p G` identify the kernel of
 `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` with the families of automorphisms `σ N` of
 the finite `p`-groups `G ⧸ N` that act trivially on the Frattini quotients of `G ⧸ N` and are
