@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Finset.Lattice.Fold
-import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Closest predecessors on a cycle
@@ -22,16 +21,14 @@ public section
 namespace ZMod
 
 /-- The first position in `s` reached by moving backwards from `y`, starting at `y` itself. -/
-def closestPredecessor {n : ℕ} [NeZero n] (y : ZMod n) (s : Finset (ZMod n))
+def closestPredecessor {n : ℕ} (y : ZMod n) (s : Finset (ZMod n))
     (hs : s.Nonempty) : ZMod n :=
-  y - finEquiv n ⟨s.inf' hs (fun x ↦ (y - x).val), by
-    obtain ⟨x, hx⟩ := hs
-    exact (s.inf'_le (fun z ↦ (y - z).val) hx).trans_lt (val_lt _)⟩
+  y - (s.inf' hs fun x ↦ (y - x).val : ℕ)
 
 /-- Subtracting the least forward distance gives the closest predecessor. -/
-lemma closestPredecessor_def {n : ℕ} [NeZero n] (y : ZMod n) (s : Finset (ZMod n))
+lemma closestPredecessor_def {n : ℕ} (y : ZMod n) (s : Finset (ZMod n))
     (hs : s.Nonempty) : y.closestPredecessor s hs = y - (s.inf' hs fun x ↦ (y - x).val : ℕ) := by
-  simp only [closestPredecessor, finEquiv_apply]
+  rw [closestPredecessor]
 
 /-- The closest predecessor is a marked position. -/
 @[simp] theorem closestPredecessor_mem {n : ℕ} [NeZero n] (y : ZMod n) {s : Finset (ZMod n)}

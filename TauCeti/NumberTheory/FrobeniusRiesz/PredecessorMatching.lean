@@ -31,7 +31,7 @@ open Finset
 /-- The sum of the minima charged to odd marks using their closest even predecessors is at
 most the sum over all even marks and all positive odd offsets. The offset in the right-hand
 sum is taken modulo the cycle length when reading the cap, but not in the denominator. -/
-theorem sum_min_closest_predecessor_le {n : ℕ} [NeZero n] (hn : Even n)
+theorem sum_min_closestPredecessor_le {n : ℕ} [NeZero n] (hn : Even n)
     {s : Finset (ZMod n)} (hs : s.Nonempty) (t : Finset (ZMod n))
     (he : ∀ x ∈ s, Even x.val) (ho : ∀ y ∈ t, Odd y.val)
     {p : ℝ} (hp : 1 < p) (a w : ZMod n → ℝ)
@@ -53,14 +53,13 @@ theorem sum_min_closest_predecessor_le {n : ℕ} [NeZero n] (hn : Even n)
     apply (hOdd _).mp
     rw [map_sub, (hOdd y).mpr (ho y hy), hEven, sub_zero]
   -- Recover the odd mark from its slot, including when the forward step wraps around.
-  have hslot (y : ZMod n) (hy : y ∈ t) :
-      (slot y).1.val + (2 * (slot y).2 + 1 : ℕ) = y := by
-    dsimp only [slot]
-    rw [hd y hy, ZMod.natCast_zmod_val]
+  have hslot (y : ZMod n) : (pred y : ZMod n) + (d y : ZMod n) = y := by
+    rw [ZMod.natCast_zmod_val]
     abel
   have hinj : Set.InjOn slot (↑t : Set (ZMod n)) := by
     intro y hy z hz h
-    rw [← hslot y hy, ← hslot z hz, h]
+    have h' : pred y = pred z ∧ d y / 2 = d z / 2 := Prod.mk.inj h
+    rw [← hslot y, ← hslot z, ← hd y hy, ← hd z hz, h'.1, h'.2]
   have hcap (x : s) (j : ℕ) : 0 ≤ w (x.val + (2 * j + 1 : ℕ)) := by
     apply hw _ ((hOdd _).mp ?_)
     rw [map_add, hEven, zero_add, map_natCast, ZMod.natCast_eq_one_iff_odd]
@@ -75,10 +74,8 @@ theorem sum_min_closest_predecessor_le {n : ℕ} [NeZero n] (hn : Even n)
     _ = ∑ z ∈ t.image slot, cost z := by
       rw [sum_image hinj]
       refine sum_congr rfl fun y hy ↦ ?_
-      dsimp only [cost, slot, pred]
-      rw [hd y hy]
-      simpa only [slot, hd y hy] using
-        congrArg (fun z ↦ min (a (pred y) / p ^ d y) (w z)) (hslot y hy).symm
+      dsimp only [cost, slot]
+      rw [hd y hy, hslot y]
     _ ≤ ∑' z, cost z := hsum.sum_le_tsum _ (fun z _ ↦ hcost z)
     _ = _ := by
       rw [hsum.tsum_prod, tsum_fintype]
