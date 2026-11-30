@@ -105,8 +105,7 @@ private theorem symbol_one_add_split (hζ : IsPrimitiveRoot ζ 4) {q : ℕ}
     rw [hτ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one, pow_succ,
       hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one, neg_one_mul]
   obtain ⟨β, hβ, hqβ, hN⟩ := TauCeti.exists_natCast_eq_mul_of_mod_four_ne_three
-    (σ := (τ : 𝓞 K →+* 𝓞 K)) hτ hq (by omega : q % 4 ≠ 3)
-  simp only [RingEquiv.coe_toRingHom] at hqβ
+    (σ := τ) hτ hq (by omega : q % 4 ≠ 3)
   have hcop : IsCoprime (2 : 𝓞 K) β := by
     have h : IsCoprime (2 : ℤ) q := by
       exact_mod_cast (Nat.coprime_two_left.mpr (Nat.odd_iff.mpr (by omega : q % 2 = 1)))
