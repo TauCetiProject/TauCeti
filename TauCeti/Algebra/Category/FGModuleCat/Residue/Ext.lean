@@ -102,7 +102,6 @@ theorem residueExt1Equiv_one :
 
 /-- The inverse identification sends the pushout of the residue extension along an endomorphism
 `v` to the value of `v` at `1`. -/
-@[simp]
 theorem residueExt1Equiv_symm_mk_pushout (v : residueFG R ⟶ residueFG R) :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
     (residueExt1Equiv hm hε hε₀).symm ((Ext1.mk (residueExtension hm hε hε₀)).pushout v) =
