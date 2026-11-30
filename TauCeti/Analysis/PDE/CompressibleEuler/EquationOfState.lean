@@ -179,7 +179,19 @@ theorem soundSpeed_entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) (ρ : ℝ) :
     (e.entropySlice s I hI hord hsub).soundSpeed ρ = e.soundSpeed (ρ, s) := (rfl)
 
+/-- The pressure derivative on an entropy slice is the original density derivative. -/
+@[simp]
+theorem deriv_entropySlice_pressure (e : EquationOfState) (s : ℝ) (I : Set ℝ)
+    (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) (ρ : ℝ) :
+    deriv (e.entropySlice s I hI hord hsub).pressure ρ = e.densityDerivative (ρ, s) := (rfl)
+
 end EquationOfState
+
+/-- An entropy-independent extension has the barotropic pressure derivative. -/
+@[simp]
+theorem BarotropicEquationOfState.densityDerivative_toEquationOfState
+    (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
+    e.toEquationOfState.densityDerivative z = deriv e.pressure z.1 := (rfl)
 
 /-- An entropy-independent extension keeps the barotropic sound speed. -/
 @[simp]
