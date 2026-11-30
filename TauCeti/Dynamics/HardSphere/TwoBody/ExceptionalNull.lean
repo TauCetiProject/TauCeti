@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionTime
+public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.MeasureTheory.Measure.Haar.Submersion
 import Mathlib.Analysis.Calculus.FDeriv.Pow
@@ -54,17 +54,14 @@ private theorem surjective_fderiv_collisionDiscriminant_of_grazing {ε : ℝ} (h
     {p : E × E} (hu : p.snd ≠ 0) (hD : collisionDiscriminant ε p.fst p.snd = 0) :
     Function.Surjective (fderiv ℝ (fun z : E × E ↦ collisionDiscriminant ε z.fst z.snd) p) := by
   let t := collisionTime ε p.fst p.snd
-  let q := p.fst + t • p.snd
+  let q := collisionPoint ε p.fst p.snd
   have hqu : inner ℝ q p.snd = 0 := by
+    dsimp only [q]
+    rw [inner_collisionPoint_velocity ε p.fst hu, hD, Real.sqrt_zero, neg_zero]
+  have hn : ‖q‖ ^ 2 = ε ^ 2 := norm_sq_collisionPoint hu (by rw [hD])
+  have ha : p.fst = q - t • p.snd := by
     dsimp only [q, t]
-    rw [inner_collisionTime_velocity ε p.fst hu, hD, Real.sqrt_zero, neg_zero]
-  have hn : ‖q‖ ^ 2 = ε ^ 2 := by
-    have h : ‖p.snd‖ ^ 2 * (‖q‖ ^ 2 - ε ^ 2) =
-        inner ℝ q p.snd ^ 2 - collisionDiscriminant ε p.fst p.snd :=
-      norm_sq_sub_radius_sq_mul_velocity_sq ε p.fst p.snd t
-    rw [hqu, hD, zero_pow two_ne_zero, sub_zero] at h
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.mpr hu)))
-  have ha : p.fst = q - t • p.snd := (add_sub_cancel_right _ _).symm
+    rw [collisionPoint_def, add_sub_cancel_right]
   have haq : inner ℝ p.fst q = ε ^ 2 := by
     rw [ha, inner_sub_left, real_inner_smul_left, real_inner_comm q p.snd, hqu, mul_zero,
       sub_zero, real_inner_self_eq_norm_sq, hn]

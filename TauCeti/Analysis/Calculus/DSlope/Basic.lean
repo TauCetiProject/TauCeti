@@ -17,6 +17,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
 
 ## Main results
 
+* `TauCeti.sub_inv_smul_eq_dslope_add_sub_inv_smul`: off the base point `a`, the Cauchy kernel
+  `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
@@ -24,6 +26,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
   (`Complex.affine_of_mapsTo_ball_of_norm_dslope_eq_div`) takes, and the two Tau Ceti consumers of
   that equality case — the Schwarz--Pick rigidity theorem and the classification of the disc
   rotations — reach it by exactly this route, at base point `0`.
+* `TauCeti.eventually_mul_norm_sub_le_norm_sub`: for every `c < ‖deriv f a‖`, near `a` the
+  increment `‖f w - f a‖` is at least `c * ‖w - a‖`.
 * `TauCeti.sum_add_pow_sub_smul_iterate_dslope`: Taylor's formula with divided-difference
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
@@ -48,6 +52,14 @@ theorem eq_const_add_sub_smul_dslope {𝕜 E : Type*} [NontriviallyNormedField �
   funext z
   exact eq_add_of_sub_eq' (sub_smul_dslope f a z).symm
 
+/-- **The Cauchy kernel split through the divided difference.** Off the base point,
+`(b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a`: the divided difference is the regular part of
+the kernel and `(b - a)⁻¹ • f a` its polar part. -/
+theorem sub_inv_smul_eq_dslope_add_sub_inv_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : 𝕜 → E) {a b : 𝕜} (h : b ≠ a) :
+    (b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a := by
+  rw [dslope_of_ne f h, slope_def_module, smul_sub, sub_add_cancel]
+
 /-- `dslope` is symmetric in its two point arguments: off the diagonal both sides are the same
 difference quotient, and on the diagonal they coincide trivially. -/
 theorem dslope_comm {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
@@ -67,6 +79,24 @@ lemma norm_dslope_eq_one_of_norm_sub_map_eq {𝕜 E : Type*} [NontriviallyNormed
     (hnorm : ‖g y - g x‖ = ‖y - x‖) : ‖dslope g x y‖ = 1 := by
   rw [dslope_of_ne _ hxy, slope_def_module, norm_smul, norm_inv, hnorm,
     inv_mul_cancel₀ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxy))]
+
+/-- **A local lower bound on increments.** For every `c < ‖deriv f a‖`, near `a` the increment
+`‖f w - f a‖` is at least `c * ‖w - a‖`. If `f` is not differentiable at `a`, then
+`deriv f a = 0`, so `c < 0` and the bound is trivial. -/
+theorem eventually_mul_norm_sub_le_norm_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a : 𝕜} {c : ℝ}
+    (hc : c < ‖deriv f a‖) :
+    ∀ᶠ w in nhds a, c * ‖w - a‖ ≤ ‖f w - f a‖ := by
+  rcases eq_or_ne (deriv f a) 0 with hd | hd
+  · rw [hd, norm_zero] at hc
+    exact .of_forall fun w ↦
+      (mul_nonpos_of_nonpos_of_nonneg hc.le (norm_nonneg _)).trans (norm_nonneg _)
+  have hcont : ContinuousAt (dslope f a) a :=
+    continuousAt_dslope_same.2 (differentiableAt_of_deriv_ne_zero hd)
+  rw [← dslope_same] at hc
+  filter_upwards [hcont.norm.eventually (lt_mem_nhds hc)] with w hw
+  rw [← sub_smul_dslope f a w, norm_smul, mul_comm]
+  exact mul_le_mul_of_nonneg_left hw.le (norm_nonneg _)
 
 /-- **Taylor's formula with divided-difference remainder.** For every function `f` and every `n`,
 `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j = (swap dslope a)^[j] f a` and
