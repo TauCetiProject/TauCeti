@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.ShiftedTheta
+public import TauCeti.RingTheory.Perfectoid.IteratedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
@@ -205,9 +205,9 @@ theorem fontaineTheta_mu (ε : PreTilt A p) :
 /-- The shifted Fontaine value on `μ`. -/
 @[simp]
 theorem fontaineThetaShifted_mu (ε : PreTilt A p) :
-    fontaineThetaShifted A p (mu p ε) =
+    TauCeti.WittVector.fontaineThetaPow A p 1 (mu p ε) =
       PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) - 1 := by
-  rw [mu_eq, map_sub, fontaineThetaShifted_teichmuller, map_one]
+  simp [mu_eq]
 
 /-- Fontaine's value on the polynomial period. -/
 @[simp]
@@ -256,15 +256,16 @@ theorem fontaineTheta_xiTilde (ε : PreTilt A p) (hε : ε.untilt = 1) :
 /-- The shifted map on `xiTilde` agrees with Fontaine's map on `ξ`. -/
 @[simp]
 theorem fontaineThetaShifted_xiTilde (ε : PreTilt A p) :
-    fontaineThetaShifted A p (xiTilde p ε) = fontaineTheta A p (xi p ε) := by
-  rw [fontaineThetaShifted_apply, xiTilde_eq, RingEquiv.symm_apply_apply]
+    TauCeti.WittVector.fontaineThetaPow A p 1 (xiTilde p ε) = fontaineTheta A p (xi p ε) := by
+  rw [xiTilde_eq, ← pow_one (frobeniusEquiv p (PreTilt A p)),
+    TauCeti.WittVector.fontaineThetaPow_frobenius_pow]
 
 /-- Primitivity makes `xiTilde` lie in the shifted Fontaine kernel. -/
 @[simp high]
 theorem fontaineThetaShifted_xiTilde_eq_zero [IsDomain A] (ε : PreTilt A p)
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
-    fontaineThetaShifted A p (xiTilde p ε) = 0 := by
+    TauCeti.WittVector.fontaineThetaPow A p 1 (xiTilde p ε) = 0 := by
   rw [fontaineThetaShifted_xiTilde, fontaineTheta_xi_eq_zero ε hε]
 
 /-- If the sharp `ζ` of `ε ^ (1 / p)` is not `1`, for instance if it is a primitive `p`-th root
@@ -273,7 +274,10 @@ of unity, then Fontaine's map does not kill `τ = φ^(-1)(μ)`. Here `θ(τ) = �
 theorem fontaineTheta_frobeniusEquiv_symm_mu_ne_zero (ε : PreTilt A p)
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     fontaineTheta A p ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) ≠ 0 := by
-  rwa [← fontaineThetaShifted_apply, fontaineThetaShifted_mu, sub_ne_zero]
+  have h : fontaineTheta A p ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) =
+      TauCeti.WittVector.fontaineThetaPow A p 1 (mu p ε) := by
+    simp [TauCeti.WittVector.fontaineThetaPow_apply]
+  rwa [h, fontaineThetaShifted_mu, sub_ne_zero]
 
 /-- If `ε♯ = 1`, then Fontaine's map kills every Frobenius iterate of `μ`. -/
 theorem fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero (ε : PreTilt A p) (hε : ε.untilt = 1)
@@ -381,9 +385,10 @@ theorem ker_fontaineTheta_eq_span_iff_associated_xi (ε : PreTilt (𝒪[C]) p)
 theorem ker_fontaineThetaShifted_eq_span_xiTilde (ε : PreTilt (𝒪[C]) p)
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
-    RingHom.ker (fontaineThetaShifted (𝒪[C]) p) = Ideal.span {xiTilde p ε} := by
-  rw [xiTilde_eq]
-  exact WittVector.ker_fontaineThetaShifted_eq_span (ker_fontaineTheta_eq_span_xi ε hε)
+    RingHom.ker (TauCeti.WittVector.fontaineThetaPow (𝒪[C]) p 1) = Ideal.span {xiTilde p ε} := by
+  simpa [xiTilde_eq] using
+    TauCeti.WittVector.ker_fontaineThetaPow_eq_span_frobenius_pow
+      (ker_fontaineTheta_eq_span_xi ε hε) 1
 
 end PerfectoidField
 

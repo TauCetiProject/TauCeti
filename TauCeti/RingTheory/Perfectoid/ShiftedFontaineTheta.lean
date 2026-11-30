@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
-public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+public import TauCeti.RingTheory.Perfectoid.IteratedFontaineTheta
 
 /-!
 # The Frobenius-shifted Fontaine map
@@ -73,21 +73,20 @@ of the Witt vector Frobenius of the perfect ring `A♭` with Fontaine's map
 `(a ^ (1 / p))♯` (`fontaineThetaTilde_teichmuller`), and its kernel is `φ(ker θ)`
 (`ker_fontaineThetaTilde`). -/
 noncomputable def fontaineThetaTilde : 𝕎 A♭ →+* A :=
-  (fontaineTheta A p).comp (frobeniusEquiv p A♭).symm.toRingHom
+  fontaineThetaPow A p 1
 
 variable {A p}
 
 /-- The defining formula `θ' x = θ (φ⁻¹ x)`. -/
 theorem fontaineThetaTilde_apply (x : 𝕎 A♭) :
-    fontaineThetaTilde A p x = fontaineTheta A p ((frobeniusEquiv p A♭).symm x) :=
-  (rfl)
+    fontaineThetaTilde A p x = fontaineTheta A p ((frobeniusEquiv p A♭).symm x) := by
+  simp [fontaineThetaTilde, fontaineThetaPow_apply]
 
 /-- `θ' (φ x) = θ x`. -/
 @[simp]
 theorem fontaineThetaTilde_frobenius (x : 𝕎 A♭) :
     fontaineThetaTilde A p (frobenius x) = fontaineTheta A p x := by
-  rw [fontaineThetaTilde_apply, ← _root_.WittVector.frobeniusEquiv_apply,
-    RingEquiv.symm_apply_apply]
+  simp [fontaineThetaTilde]
 
 /-- `θ' ∘ φ = θ`. -/
 theorem fontaineThetaTilde_comp_frobenius :
@@ -98,12 +97,12 @@ theorem fontaineThetaTilde_comp_frobenius :
 @[simp]
 theorem fontaineThetaTilde_teichmuller (a : A♭) :
     fontaineThetaTilde A p (teichmuller p a) = ((_root_.frobeniusEquiv A♭ p).symm a).untilt := by
-  rw [fontaineThetaTilde_apply, frobeniusEquiv_symm_teichmuller, fontaineTheta_teichmuller]
+  simp [fontaineThetaTilde]
 
 /-- `θ'` is surjective exactly when Fontaine's map `θ` is. -/
 theorem surjective_fontaineThetaTilde_iff :
     Function.Surjective (fontaineThetaTilde A p) ↔ Function.Surjective (fontaineTheta A p) :=
-  EquivLike.surjective_comp (frobeniusEquiv p A♭).symm (fontaineTheta A p)
+  surjective_fontaineThetaPow_iff 1
 
 /-- `φ x` lies in `ker θ'` exactly when `x` lies in `ker θ`. -/
 theorem frobenius_mem_ker_fontaineThetaTilde_iff {x : 𝕎 A♭} :
@@ -114,14 +113,15 @@ theorem frobenius_mem_ker_fontaineThetaTilde_iff {x : 𝕎 A♭} :
 theorem ker_fontaineThetaTilde :
     RingHom.ker (fontaineThetaTilde A p) =
       (RingHom.ker (fontaineTheta A p)).map (frobenius : 𝕎 A♭ →+* 𝕎 A♭) := by
-  rw [← fontaineThetaTilde_comp_frobenius, ← RingHom.comap_ker,
-    map_comap_of_surjective _ (frobenius_bijective p A♭).2]
+  have hf : (frobeniusEquiv p A♭).toRingHom = (frobenius : 𝕎 A♭ →+* 𝕎 A♭) :=
+    RingHom.ext fun x ↦ congrFun (_root_.WittVector.frobeniusEquiv_apply p A♭) x
+  rw [fontaineThetaTilde, ker_fontaineThetaPow, pow_one, hf]
 
 /-- If `ξ` generates the kernel of `θ`, then `φ(ξ)` generates the kernel of `θ'`. -/
 theorem ker_fontaineThetaTilde_eq_span_frobenius {ξ : 𝕎 A♭}
     (h : RingHom.ker (fontaineTheta A p) = span {ξ}) :
     RingHom.ker (fontaineThetaTilde A p) = span {frobenius ξ} := by
-  rw [ker_fontaineThetaTilde, h, map_span, Set.image_singleton]
+  simpa [fontaineThetaTilde] using ker_fontaineThetaPow_eq_span_frobenius_pow h 1
 
 /-- `ker θ' = (φ(ξ))` exactly when `ker θ = (ξ)`. -/
 theorem ker_fontaineThetaTilde_eq_span_frobenius_iff {ξ : 𝕎 A♭} :
