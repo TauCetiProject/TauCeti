@@ -950,7 +950,7 @@ a cut-off distribution `χ T` lies in some `H^r(ℝⁿ; V)`, and the components 
 (`TauCeti.Symbol.toDistr_postcomp_quantizeSobolev_smulLeft`). Microlocal elliptic regularity for
 the wave front set follows on the open region `U × Γ`, since away from `ξ = 0` the wave front set
 of each component is the closure of the union of its `H^s` wave front sets
-(`Distribution.waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet`). -/
+(`Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`). -/
 
 namespace TauCeti
 
@@ -1043,23 +1043,10 @@ theorem vectorWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipticOn
     {U Γ : Set (CoordinateSpace n)} (hU : IsOpen U) (hΓ : IsOpen Γ)
     (hcone : ∀ s : ℝ, 0 < s → ∀ η ∈ Γ, s • η ∈ Γ)
     (hell : a.IsEllipticOn {p | p.1 ∈ U ∧ p.2 ∈ Γ ∧ R' ≤ ‖p.2‖}) :
-    T.vectorWaveFrontSet ∩ U ×ˢ Γ ⊆ (quantizeDistribution ha T).vectorWaveFrontSet := by
-  rintro p ⟨hp, hpUΓ⟩
-  by_contra hY
-  -- Away from `ξ = 0`, the wave front set of a component `ℓ T` is the closure of the union of its
-  -- `H^s` wave front sets, so one of them meets the open neighbourhood of `p` in `U × Γ` on which
-  -- `Op(a) T` is microlocally smooth.
-  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-  rw [waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet] at hℓ
-  obtain ⟨q, ⟨⟨-, hqY⟩, hqUΓ⟩, hq⟩ := mem_closure_iff_nhds.1 hℓ.2 _
-    (((isOpen_diff_vectorWaveFrontSet _).inter (hU.prod hΓ)).mem_nhds ⟨⟨hℓ.1, hY⟩, hpUΓ⟩)
-  obtain ⟨s, hs⟩ := mem_iUnion.1 hq
-  -- At `q`, `T` is not microlocally `H^s`, so `Op(a) T` is not microlocally `H^{s - m}`.
-  refine hqY (vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet (s - m) _
-    (vectorSobolevWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipticOn ha (s - m) T hU
-      hΓ hcone hell ⟨?_, hqUΓ⟩))
-  rw [sub_add_cancel]
-  exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s ℓ T hs
+    T.vectorWaveFrontSet ∩ U ×ˢ Γ ⊆ (quantizeDistribution ha T).vectorWaveFrontSet :=
+  vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet (hU.prod hΓ) m fun s ↦
+    vectorSobolevWaveFrontSet_inter_subset_quantizeDistribution_of_isEllipticOn ha s T hU hΓ hcone
+      hell
 
 /-- **Microlocal elliptic regularity of properly supported systems.** For a symbol `a` with values
 in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of the diagonal, and

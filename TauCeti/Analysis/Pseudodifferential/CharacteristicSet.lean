@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
-import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Closure
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Localization
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Normed.Module.Cone
@@ -73,8 +72,8 @@ at most `m` orders of microlocal Sobolev regularity, `WF_{s - m}(Op(a) v) ⊆ WF
 characteristic set gains them back, `WF_{s + m}(v) ⊆ WF_s(Op(a) v) ∪ Char(a)`
 (`Symbol.vectorSobolevWaveFrontSet_toDistribution_subset_quantizeSobolev_union_characteristicSet`).
 The wave front set is the closure of the union of the `H^s` wave front sets away from the zero
-section (`Distribution.waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet`), so the conic
-`C^∞` statement follows from the conic `H^s` one.
+section, so the conic `C^∞` statement follows from the conic `H^s` one
+(`Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`).
 
 Conversely, elliptic operators of order `0` detect the covectors at which `v` is smooth. If
 `(x₀, ξ₀) ∉ WF(v)`, a microlocal cutoff `c` living in a small conic neighbourhood of `(x₀, ξ₀)` on
@@ -513,10 +512,10 @@ end SobolevEllipticRegularity
 The singularities of a `V`-valued distribution are measured by the wave front set of vector-valued
 distributions, the union of the wave front sets of the components
 (`Distribution.vectorWaveFrontSet`). Away from the zero section, the wave front set of each
-component is the closure of the union of its `H^s` wave front sets
-(`Distribution.waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet`). Since the set of
-covectors in `U × Γ` at which `Op(a) v` is microlocally smooth is open, microlocal elliptic
-regularity for systems follows from its `H^s` form above. -/
+component is the closure of the union of its `H^s` wave front sets. Since the set of covectors in
+`U × Γ` at which `Op(a) v` is microlocally smooth is open, microlocal elliptic regularity for
+systems follows from its `H^s` form above
+(`Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`). -/
 
 section EllipticRegularity
 
@@ -536,24 +535,10 @@ theorem vectorWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isElli
         a.IsEllipticOn {p | p.1 ∈ U ∧ p.2 ∈ Γ ∧ R ≤ ‖p.2‖} →
         (toDistribution ⊤ v.toDistr).vectorWaveFrontSet ∩ U ×ˢ Γ ⊆
           (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr).vectorWaveFrontSet := by
-  have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
   intro v U Γ hU hΓ hcone R hell
-  rintro p ⟨hp, hpUΓ⟩
-  by_contra hY
-  -- Away from `ξ = 0`, the wave front set of a component `ℓ v` is the closure of the union of its
-  -- `H^s` wave front sets, so one of them meets the open neighbourhood of `p` in `U × Γ` on which
-  -- `Op(a) v` is microlocally smooth.
-  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-  rw [waveFrontSet_eq_inter_closure_iUnion_sobolevWaveFrontSet] at hℓ
-  obtain ⟨q, ⟨⟨-, hqY⟩, hqUΓ⟩, hq⟩ := mem_closure_iff_nhds.1 hℓ.2 _
-    (((isOpen_diff_vectorWaveFrontSet _).inter (hU.prod hΓ)).mem_nhds ⟨⟨hℓ.1, hY⟩, hpUΓ⟩)
-  obtain ⟨s, hs⟩ := mem_iUnion.1 hq
-  -- At `q`, `v` is not microlocally `H^s`, so `Op(a) v` is not microlocally `H^{s - m}`.
-  refine hqY (vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet (s - m) _
-    (vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn ha
-      (s - m) t v hU hΓ hcone hell ⟨?_, hqUΓ⟩))
-  rw [sub_add_cancel]
-  exact sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s ℓ _ hs
+  exact vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet (hU.prod hΓ) m
+    fun s ↦ vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn ha
+      s t v hU hΓ hcone hell
 
 /-- **Microlocal elliptic regularity for systems.** For a symbol `a` with values in `V →L[ℂ] W`
 and compact spatial support, and every `v ∈ H^t(ℝⁿ; V)`, every singularity of `v` is a singularity
