@@ -39,11 +39,10 @@ example : trivialIsometryEquivDetProd (K := K) 1 =
     exteriorPower.ιMulti (𝓞 K) 2 ![(1, 0), (0, 1)] := by
   set e := (HermitianMetric.trivial K).isometryEquivExteriorPowerOne
   have he : e (exteriorPower.ιMulti (𝓞 K) 1 ![1]) = 1 := by
-    rw [HermitianMetric.isometryEquivExteriorPowerOne_apply, exteriorPower.oneEquiv_ιMulti]
-    rfl
+    rw [HermitianMetric.isometryEquivExteriorPowerOne_apply, exteriorPower.oneEquiv_ιMulti,
+      Matrix.cons_val_zero]
   have h1 : e.symm 1 = exteriorPower.ιMulti (𝓞 K) 1 ![1] := by
-    calc e.symm 1 = e.symm (e (exteriorPower.ιMulti (𝓞 K) 1 ![1])) := by rw [he]
-      _ = exteriorPower.ιMulti (𝓞 K) 1 ![1] := HermitianMetric.IsometryEquiv.symm_apply_apply _ _
+    simpa only [he] using e.symm_apply_apply (exteriorPower.ιMulti (𝓞 K) 1 ![1])
   have hl : (HermitianMetric.tensorLId (HermitianMetric.trivial K)).symm 1 =
       (1 : 𝓞 K) ⊗ₜ[𝓞 K] (1 : 𝓞 K) := by
     conv_lhs => rw [← one_smul (𝓞 K) (1 : 𝓞 K),
@@ -54,7 +53,7 @@ example : trivialIsometryEquivDetProd (K := K) 1 =
     h1, HermitianMetric.isometryEquivWedgeTensor_apply, exteriorPower.wedgeTensor_tmul_ιMulti]
   congr 1
   funext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [Fin.append_left_eq_cons]
 
 /-- The determinant of an orthogonal sum of hermitian vector bundles is a line, and is isometric
 to the tensor product of the determinants. -/

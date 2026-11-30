@@ -96,49 +96,19 @@ theorem exteriorPower_prod_form_wedgeTensor (σ : K →+* ℂ) {p q n : ℕ} (hp
       (h.exteriorPower p).form σ (1 ⊗ₜ x) (1 ⊗ₜ x') *
         (h'.exteriorPower q).form σ (1 ⊗ₜ y) (1 ⊗ₜ y') := by
   subst hpq
-  induction _root_.exteriorPower.mem_span_ιMulti x using Submodule.span_induction
-    generalizing x' y y' with
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ =>
-    simp only [TensorProduct.add_tmul, map_add, TensorProduct.tmul_add, LinearMap.add_apply, h₁,
-      h₂, add_mul]
-  | smul c _ _ hx =>
-    simp only [← TensorProduct.smul_tmul', map_smul, Codomain.tmul_smul, LinearMap.map_smulₛₗ₂,
-      smul_eq_mul, hx]
-    ring
-  | mem _ hx =>
-  obtain ⟨u, rfl⟩ := hx
-  induction _root_.exteriorPower.mem_span_ιMulti x' using Submodule.span_induction
-    generalizing y y' with
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ =>
-    simp only [TensorProduct.add_tmul, map_add, TensorProduct.tmul_add, h₁, h₂, add_mul]
-  | smul c _ _ hx =>
-    simp only [← TensorProduct.smul_tmul', map_smul, Codomain.tmul_smul, smul_eq_mul, hx]
-    ring
-  | mem _ hx =>
-  obtain ⟨u', rfl⟩ := hx
-  induction _root_.exteriorPower.mem_span_ιMulti y using Submodule.span_induction
-    generalizing y' with
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ =>
-    simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, h₁, h₂, mul_add]
-  | smul c _ _ hy =>
-    rw [TensorProduct.tmul_smul, map_smul]
-    simp only [Codomain.tmul_smul, LinearMap.map_smulₛₗ₂, smul_eq_mul, hy]
-    ring
-  | mem _ hy =>
-  obtain ⟨v, rfl⟩ := hy
-  induction _root_.exteriorPower.mem_span_ιMulti y' using Submodule.span_induction with
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, h₁, h₂, mul_add]
-  | smul c _ _ hy =>
-    rw [TensorProduct.tmul_smul, map_smul]
-    simp only [Codomain.tmul_smul, map_smul, smul_eq_mul, hy]
-    ring
-  | mem _ hy =>
-  obtain ⟨v', rfl⟩ := hy
-  simp only [exteriorPower.wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id,
+  -- Reduce `x, x'` and then `y, y'` to decomposable vectors, where the identity is the Gram
+  -- determinant of a block diagonal matrix.
+  let w := exteriorPower.wedgeTensor (𝓞 K) E F p q (p + q) rfl
+  rw [mul_comm]
+  refine form_tmul_map_tmul_map_eq_mul_of_ιMulti (w ∘ₗ (TensorProduct.mk _ _ _).flip y)
+    (w ∘ₗ (TensorProduct.mk _ _ _).flip y') σ _ (fun u u' ↦ ?_) x x'
+  rw [mul_comm]
+  refine form_tmul_map_tmul_map_eq_mul_of_ιMulti
+    (w ∘ₗ TensorProduct.mk _ _ _ (_root_.exteriorPower.ιMulti (𝓞 K) p u))
+    (w ∘ₗ TensorProduct.mk _ _ _ (_root_.exteriorPower.ιMulti (𝓞 K) p u')) σ _
+    (fun v v' ↦ ?_) y y'
+  simp only [w, LinearMap.comp_apply, TensorProduct.mk_apply,
+    exteriorPower.wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id,
     exteriorPower_form_tmul_ιMulti]
   exact h.det_prod_form_append h' σ u u' v v'
 
@@ -179,6 +149,7 @@ def isometryEquivDetProd (E F : HermitianBundle.{u, v} K) :
     (rank_prod E F).symm
 
 /-- The isometry `det E ⊗ det F ≅ det (E ⊕ F)` sends `a ⊗ b` to `a ∧ b`. -/
+@[simp]
 theorem isometryEquivDetProd_apply (E F : HermitianBundle.{u, v} K)
     (t : ⋀[𝓞 K]^E.rank E ⊗[𝓞 K] ⋀[𝓞 K]^F.rank F) :
     E.isometryEquivDetProd F t =
