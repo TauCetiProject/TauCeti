@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.MeasurableEquiv
-public import TauCeti.MeasureTheory.Group.Convolution.MulPower
+public import TauCeti.MeasureTheory.Group.Convolution.Countable
 public import TauCeti.Probability.Distributions.Uniform.Action
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -175,7 +175,7 @@ variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingle
 
 /-- The uniform measure on a finite group is invariant for every multiplicative random walk driven
 by a probability measure. -/
-theorem invariant_uniformOfFinset_multiplicativeWalk (μ : Measure G) [IsProbabilityMeasure μ] :
+theorem invariant_multiplicativeWalk_uniformOfFinset (μ : Measure G) [IsProbabilityMeasure μ] :
     μ.multiplicativeWalk.Invariant (Measure.uniformOfFinset Finset.univ) :=
   invariant_multiplicativeWalk_of_isMulRightInvariant μ (Measure.uniformOfFinset Finset.univ)
 

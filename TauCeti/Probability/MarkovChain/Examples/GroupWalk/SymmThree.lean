@@ -137,6 +137,21 @@ private theorem support_transpositionFinThree_real :
   simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
   by_cases h : Equiv.Perm.sign σ = -1 <;> simp [h, hmem]
 
+private theorem eq_top_of_swap01_mem_of_swap12_mem {H : Subgroup (Equiv.Perm (Fin 3))}
+    (h01 : s01 ∈ H) (h12 : s12 ∈ H) : H = ⊤ := by
+  have h02 : s02 ∈ H := by
+    rw [show s02 = s01 * s12 * s01 by decide]
+    exact H.mul_mem (H.mul_mem h01 h12) h01
+  rw [eq_top_iff]
+  intro σ _
+  rcases perm_fin_three_mem_six σ with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact H.one_mem
+  · exact h01
+  · exact h02
+  · exact h12
+  · exact H.mul_mem h01 h12
+  · exact H.mul_mem h12 h01
+
 /-- The support of `transpositionFinThree` generates `Equiv.Perm (Fin 3)` and lies in the odd
 coset of the alternating group. -/
 theorem closure_support_transpositionFinThree_eq_top_and_subset_coset :
@@ -145,18 +160,8 @@ theorem closure_support_transpositionFinThree_eq_top_and_subset_coset :
         Equiv.swap (0 : Fin 3) 1 • (alternatingGroup (Fin 3) : Set (Equiv.Perm (Fin 3))) := by
   rw [support_transpositionFinThree_real]
   constructor
-  · rw [eq_top_iff]
-    intro σ _
-    have h01 : s01 ∈ Subgroup.closure {s01, s02, s12} := Subgroup.subset_closure (by simp)
-    have h02 : s02 ∈ Subgroup.closure {s01, s02, s12} := Subgroup.subset_closure (by simp)
-    have h12 : s12 ∈ Subgroup.closure {s01, s02, s12} := Subgroup.subset_closure (by simp)
-    rcases perm_fin_three_mem_six σ with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Subgroup.one_mem _
-    · exact h01
-    · exact h02
-    · exact h12
-    · exact Subgroup.mul_mem _ h01 h12
-    · exact Subgroup.mul_mem _ h12 h01
+  · exact eq_top_of_swap01_mem_of_swap12_mem
+      (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp))
   · intro σ hσ
     refine ⟨s01⁻¹ * σ, ?_, mul_inv_cancel_left s01 σ⟩
     rw [SetLike.mem_coe, Equiv.Perm.mem_alternatingGroup, map_mul, map_inv]
@@ -177,14 +182,14 @@ theorem transpositionFinThree_mconvPow_real_singleton {t : ℕ} (ht : 1 ≤ t)
       simp_rw [transpositionFinThree_real_singleton, ih htpos]
       have hsign1 : Equiv.Perm.sign (1 : Equiv.Perm (Fin 3)) = 1 := map_one _
       have h1ne : (1 : ℤˣ) ≠ -1 := by decide
-      have hflip (τ : Equiv.Perm (Fin 3)) (hτ : Equiv.Perm.sign τ = -1) :
-          (Equiv.Perm.sign (τ⁻¹ * σ) = (-1 : ℤˣ) ^ t) ↔
-            Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (t + 1) := by
-        rw [map_mul, map_inv, hτ, inv_neg, inv_one, ← eq_inv_mul_iff_mul_eq, inv_neg, inv_one,
-          pow_succ']
-      simp only [hsign1, sign_s01, sign_s02, sign_s12, sign_s01_mul_s12, sign_s12_mul_s01,
-        h1ne, ↓reduceIte, hflip s01 sign_s01, hflip s02 sign_s02, hflip s12 sign_s12]
-      split_ifs <;> norm_num
+      have hflip : (-Equiv.Perm.sign σ = (-1 : ℤˣ) ^ t) ↔
+          Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (t + 1) := by
+        rw [neg_eq_iff_eq_neg, pow_succ', neg_one_mul, eq_comm]
+      have hneg : -(-1 : ℤˣ) ^ (t + 1) = (-1 : ℤˣ) ^ t := by
+        rw [pow_succ', neg_one_mul, neg_neg]
+      by_cases hσ : Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (t + 1) <;>
+        norm_num [hsign1, sign_s01, sign_s02, sign_s12, sign_s01_mul_s12, sign_s12_mul_s01,
+          h1ne, hflip, hneg, hσ]
 
 /-- At every positive time `t`, the transposition walk on `Equiv.Perm (Fin 3)` stays at normalized
 total variation distance `1 / 2` from the uniform law, so it does not converge. -/
@@ -198,19 +203,18 @@ theorem tvDist_mconvPow_transpositionFinThree {t : ℕ} (ht : 1 ≤ t) :
     rw [measureReal_def, Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ _),
       Finset.card_univ, Fintype.card_perm]
     norm_num
+  have h1ne : (1 : ℤˣ) ≠ -1 := by decide
   simp_rw [transpositionFinThree_mconvPow_real_singleton ht, hU,
     map_one, sign_s01, sign_s02, sign_s12, sign_s01_mul_s12, sign_s12_mul_s01]
   rcases Nat.even_or_odd t with ⟨k, rfl⟩ | ⟨k, rfl⟩
   · have hpow : ((-1 : ℤˣ) ^ (k + k)) = 1 := by
       rw [← two_mul, pow_mul]
       simp
-    simp [hpow]
-    norm_num
+    norm_num [hpow, h1ne, h1ne.symm]
   · have hpow : ((-1 : ℤˣ) ^ (2 * k + 1)) = -1 := by
       rw [pow_add, pow_mul]
       simp
-    simp [hpow]
-    norm_num
+    norm_num [hpow, h1ne, h1ne.symm]
 
 /-- The transposition walk on `Equiv.Perm (Fin 3)` does not converge to the uniform law. -/
 theorem not_tendsto_tvDist_mconvPow_transpositionFinThree :
@@ -272,24 +276,14 @@ theorem tendsto_tvDist_mconvPow_swapCycleFinThree :
         (Measure.uniformOfFinset Finset.univ) / 2) atTop (𝓝 0) := by
   refine (Measure.tendsto_tvDist_mconvPow_iff swapCycleFinThree).mpr ?_
   have hgen : Subgroup.closure {σ : Equiv.Perm (Fin 3) | swapCycleFinThree {σ} ≠ 0} = ⊤ := by
-    rw [support_swapCycleFinThree, eq_top_iff]
-    intro σ _
+    rw [support_swapCycleFinThree]
     have h01 : s01 ∈ Subgroup.closure ({s01, s01 * s12} : Set (Equiv.Perm (Fin 3))) :=
       Subgroup.subset_closure (Or.inl rfl)
     have h012 : s01 * s12 ∈ Subgroup.closure ({s01, s01 * s12} : Set (Equiv.Perm (Fin 3))) :=
       Subgroup.subset_closure (Or.inr rfl)
     have h12 : s12 ∈ Subgroup.closure ({s01, s01 * s12} : Set (Equiv.Perm (Fin 3))) := by
       simpa [inv_mul_cancel_left] using Subgroup.mul_mem _ (Subgroup.inv_mem _ h01) h012
-    have h02 : s02 ∈ Subgroup.closure ({s01, s01 * s12} : Set (Equiv.Perm (Fin 3))) := by
-      rw [show s02 = s01 * s12 * s01 by decide]
-      exact Subgroup.mul_mem _ (Subgroup.mul_mem _ h01 h12) h01
-    rcases perm_fin_three_mem_six σ with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact Subgroup.one_mem _
-    · exact h01
-    · exact h02
-    · exact h12
-    · exact h012
-    · exact Subgroup.mul_mem _ h12 h01
+    exact eq_top_of_swap01_mem_of_swap12_mem h01 h12
   refine ⟨hgen, fun N hN hne g hsub ↦ ?_⟩
   rw [support_swapCycleFinThree] at hsub
   obtain ⟨n₁, hn₁, heq₁⟩ := hsub (Or.inl rfl)
@@ -305,16 +299,11 @@ theorem tendsto_tvDist_mconvPow_swapCycleFinThree :
     rw [show s01 = (c : Equiv.Perm (Fin 3)) * s12 * (c : Equiv.Perm (Fin 3))⁻¹ from
       (mul_inv_eq_of_eq_mul hc.eq).symm]
     exact hN.conj_mem s12 h12 c
-  have hle : Subgroup.closure {σ : Equiv.Perm (Fin 3) | swapCycleFinThree {σ} ≠ 0} ≤ N := by
-    rw [support_swapCycleFinThree, Subgroup.closure_le N]
-    rintro σ (rfl | rfl)
-    · exact h01
-    · exact N.mul_mem h01 h12
-  exact hne (top_le_iff.mp (hgen ▸ hle))
+  exact hne (eq_top_of_swap01_mem_of_swap12_mem h01 h12)
 
 end Measures
 
-private theorem not_mem_closure_s12_s02 :
+private theorem s02_notMem_closure_s12 :
     s02 ∉ Subgroup.closure ({s12} : Set (Equiv.Perm (Fin 3))) := by
   have hfix : ∀ τ ∈ Subgroup.closure ({s12} : Set (Equiv.Perm (Fin 3))), τ 0 = 0 := by
     intro τ hτ
@@ -331,11 +320,11 @@ theorem not_normal_closure_swap_one_two :
   intro hN
   have hconj : s01 * s12 * s01⁻¹ ∈ Subgroup.closure ({s12} : Set (Equiv.Perm (Fin 3))) :=
     hN.conj_mem s12 (Subgroup.subset_closure rfl) s01
-  exact not_mem_closure_s12_s02 ((show s01 * s12 * s01⁻¹ = s02 by decide) ▸ hconj)
+  exact s02_notMem_closure_s12 ((show s01 * s12 * s01⁻¹ = s02 by decide) ▸ hconj)
 
 /-- The subgroup `Subgroup.closure {(1 2)}` of `Equiv.Perm (Fin 3)` is proper. -/
 theorem closure_swap_one_two_ne_top :
     Subgroup.closure {Equiv.swap (1 : Fin 3) 2} ≠ ⊤ :=
-  fun htop ↦ not_mem_closure_s12_s02 (htop ▸ Subgroup.mem_top _)
+  fun htop ↦ s02_notMem_closure_s12 (htop ▸ Subgroup.mem_top _)
 
 end TauCeti.Probability

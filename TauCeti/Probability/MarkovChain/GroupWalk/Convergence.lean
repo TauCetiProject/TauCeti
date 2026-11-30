@@ -9,15 +9,16 @@ public import TauCeti.Probability.MarkovChain.Equilibrium
 public import TauCeti.Probability.MarkovChain.GroupWalk.Basic
 public import TauCeti.Probability.MarkovChain.Period
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Reachability
 
 /-!
 # Convergence of random walks on finite groups to the uniform law
 
-Let `G` be a finite group with measurable singletons and let `μ` be a probability measure on `G`
-with support `Σ = {g | μ {g} ≠ 0}`. This file proves the convergence criterion for the
-multiplicative random walk driven by `μ`:
+Let `G` be a finite group with measurable singletons and let `μ` be a nonzero s-finite measure
+on `G` (in particular, a probability measure) with support `Σ = {g | μ {g} ≠ 0}`. This file
+proves the convergence criterion for the multiplicative random walk driven by `μ`:
 
 * `MeasureTheory.Measure.isIrreducible_multiplicativeWalk_iff`: `μ.multiplicativeWalk` is
   irreducible with respect to counting measure if and only if `Subgroup.closure Σ = ⊤` (more
@@ -91,21 +92,6 @@ theorem isIrreducible_multiplicativeWalk_iff (μ : Measure G) [SFinite μ] :
   rw [isIrreducible_multiplicativeWalk_iff_submonoid, ← Subgroup.closure_toSubmonoid_of_finite]
   exact ⟨fun h ↦ Subgroup.toSubmonoid_inj.mp h, fun h ↦ by simp [h]⟩
 
-omit [Finite G] [MeasurableSpace G] [MeasurableSingletonClass G] in
-private theorem mem_of_one_mem_smul {N : Subgroup G} {g : G}
-    (h1 : (1 : G) ∈ g • (N : Set G)) : g ∈ N := by
-  obtain ⟨n, hn, heq⟩ := h1
-  simp only [smul_eq_mul, mul_eq_one_iff_eq_inv] at heq
-  simpa [heq] using N.inv_mem hn
-
-omit [Finite G] [MeasurableSpace G] [MeasurableSingletonClass G] in
-private theorem eq_top_of_subset_smul_of_mem {S : Set G} (hgen : Subgroup.closure S = ⊤)
-    {N : Subgroup G} {g : G} (hsub : S ⊆ g • (N : Set G)) (hg : g ∈ N) : N = ⊤ := by
-  have hsubN : S ⊆ (N : Set G) := fun x hx ↦ by
-    obtain ⟨n, hn, rfl⟩ := hsub hx
-    exact N.mul_mem hg hn
-  exact eq_top_iff.mpr (hgen ▸ (Subgroup.closure_le N).mpr hsubN)
-
 private theorem period_dvd_of_mconvPow_apply_one_pos (μ : Measure G) [SFinite μ]
     (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) {k : ℕ} (hk : 0 < (μ.mconvPow k) {1}) :
     μ.multiplicativeWalk.period (1 : G) ∣ k := by
@@ -129,9 +115,7 @@ private def returnDivisibleSubgroup (μ : Measure G) [SFinite μ] : Subgroup G w
   one_mem' := ⟨0, dvd_zero _, by simp⟩
   mul_mem' := by
     rintro a b ⟨m, hm_dvd, hm⟩ ⟨n, hn_dvd, hn⟩
-    refine ⟨m + n, dvd_add hm_dvd hn_dvd, ?_⟩
-    rw [mconvPow_add]
-    exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨a, b, hm, hn, rfl⟩
+    exact ⟨m + n, dvd_add hm_dvd hn_dvd, mconvPow_add_apply_singleton_pos hm hn⟩
   inv_mem' := by
     rintro a ⟨m, hm_dvd, hm⟩
     have hpow (t : ℕ) : ∃ k : ℕ, μ.multiplicativeWalk.period (1 : G) ∣ k ∧
@@ -140,9 +124,8 @@ private def returnDivisibleSubgroup (μ : Measure G) [SFinite μ] : Subgroup G w
       | zero => exact ⟨0, dvd_zero _, by simp⟩
       | succ t ih =>
         obtain ⟨k, hk_dvd, hk⟩ := ih
-        refine ⟨k + m, dvd_add hk_dvd hm_dvd, ?_⟩
-        rw [mconvPow_add, pow_succ]
-        exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨a ^ t, a, hk, hm, rfl⟩
+        exact ⟨k + m, dvd_add hk_dvd hm_dvd,
+          pow_succ a t ▸ mconvPow_add_apply_singleton_pos hk hm⟩
     have heq : a⁻¹ = a ^ (orderOf a - 1) := by
       rw [inv_eq_iff_mul_eq_one, ← pow_succ', Nat.sub_add_cancel (orderOf_pos a),
         pow_orderOf_eq_one]
@@ -157,43 +140,31 @@ private theorem returnDivisibleSubgroup_normal (μ : Measure G) [SFinite μ]
   obtain ⟨m, hm⟩ := exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen a
   obtain ⟨n, hn⟩ := exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen a⁻¹
   have hd_mn : μ.multiplicativeWalk.period (1 : G) ∣ m + n :=
-    period_dvd_of_mconvPow_apply_one_pos μ hgen <| by
-      rw [mconvPow_add]
-      exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨a, a⁻¹, hm, hn, mul_inv_cancel a⟩
+    period_dvd_of_mconvPow_apply_one_pos μ hgen <|
+      mul_inv_cancel a ▸ mconvPow_add_apply_singleton_pos hm hn
   refine ⟨m + k + n, ?_, ?_⟩
   · rw [show m + k + n = (m + n) + k by omega]
     exact dvd_add hd_mn hk_dvd
-  · have hax : 0 < (μ.mconvPow (m + k)) {a * x} := by
-      rw [mconvPow_add]
-      exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨a, x, hm, hk, rfl⟩
-    rw [mconvPow_add]
-    exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨a * x, a⁻¹, hax, hn, rfl⟩
+  · exact mconvPow_add_apply_singleton_pos (mconvPow_add_apply_singleton_pos hm hk) hn
 
 private theorem exists_pos_support_subset_smul_returnDivisibleSubgroup (μ : Measure G)
-    [IsProbabilityMeasure μ] (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) :
+    [SFinite μ] [NeZero μ] (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) :
     ∃ g₀ : G, 0 < μ {g₀} ∧
       {x | μ {x} ≠ 0} ⊆ g₀ • (returnDivisibleSubgroup μ : Set G) := by
   obtain ⟨g₀, hg₀⟩ : ∃ g₀ : G, 0 < μ {g₀} := by
     by_contra! h
-    have hzero : μ = 0 := Measure.ext_of_singleton fun g ↦ nonpos_iff_eq_zero.mp (h g)
-    have hone : μ Set.univ = 1 := measure_univ
-    simp [hzero] at hone
+    exact NeZero.ne μ (Measure.ext_of_singleton fun g ↦ nonpos_iff_eq_zero.mp (h g))
   obtain ⟨m₀, hm₀⟩ := exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen g₀⁻¹
   have hd_m₀1 : μ.multiplicativeWalk.period (1 : G) ∣ m₀ + 1 :=
-    period_dvd_of_mconvPow_apply_one_pos μ hgen <| by
-      rw [mconvPow_succ]
-      exact (mconv_apply_singleton_pos_iff _ _ _).mpr
-        ⟨g₀⁻¹, g₀, hm₀, hg₀, inv_mul_cancel g₀⟩
+    period_dvd_of_mconvPow_apply_one_pos μ hgen <|
+      inv_mul_cancel g₀ ▸ mconvPow_succ_apply_singleton_pos hm₀ hg₀
   refine ⟨g₀, hg₀, fun x hx ↦ ⟨g₀⁻¹ * x, ?_, mul_inv_cancel_left g₀ x⟩⟩
-  refine ⟨m₀ + 1, hd_m₀1, ?_⟩
-  rw [mconvPow_succ]
-  exact (mconv_apply_singleton_pos_iff _ _ _).mpr
-    ⟨g₀⁻¹, x, hm₀, pos_iff_ne_zero.mpr hx, rfl⟩
+  exact ⟨m₀ + 1, hd_m₀1, mconvPow_succ_apply_singleton_pos hm₀ (pos_iff_ne_zero.mpr hx)⟩
 
 /-- Suppose `{g | μ {g} ≠ 0}` generates `G` and lies in no coset of a proper normal subgroup.
 Then the multiplicative random walk driven by `μ` is aperiodic. -/
 theorem isAperiodic_multiplicativeWalk_of_not_subset_coset (μ : Measure G)
-    [IsProbabilityMeasure μ] (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤)
+    [SFinite μ] [NeZero μ] (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤)
     (hcoset : ∀ N : Subgroup G, N.Normal → N ≠ ⊤ → ∀ g : G, ¬ {x | μ {x} ≠ 0} ⊆ g • (N : Set G)) :
     μ.multiplicativeWalk.IsAperiodic := by
   have : μ.multiplicativeWalk.IsIrreducible Measure.count :=
@@ -205,14 +176,13 @@ theorem isAperiodic_multiplicativeWalk_of_not_subset_coset (μ : Measure G)
     exact hcoset (returnDivisibleSubgroup μ) (returnDivisibleSubgroup_normal μ hgen) hne g₀ hsub
   obtain ⟨k, hk_dvd, hk⟩ := hN_top ▸ Subgroup.mem_top g₀⁻¹
   have hd_k1 : μ.multiplicativeWalk.period (1 : G) ∣ k + 1 :=
-    period_dvd_of_mconvPow_apply_one_pos μ hgen <| by
-      rw [mconvPow_succ]
-      exact (mconv_apply_singleton_pos_iff _ _ _).mpr ⟨g₀⁻¹, g₀, hk, hg₀, inv_mul_cancel g₀⟩
+    period_dvd_of_mconvPow_apply_one_pos μ hgen <|
+      inv_mul_cancel g₀ ▸ mconvPow_succ_apply_singleton_pos hk hg₀
   exact Nat.dvd_one.mp ((Nat.dvd_add_right hk_dvd).mp hd_k1)
 
 /-- For an irreducible multiplicative random walk on a finite discrete group, aperiodicity is
 equivalent to `{g | μ {g} ≠ 0}` lying in no coset of a proper normal subgroup. -/
-theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [IsProbabilityMeasure μ]
+theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [SFinite μ] [NeZero μ]
     (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) :
     μ.multiplicativeWalk.IsAperiodic ↔
       ∀ N : Subgroup G, N.Normal → N ≠ ⊤ → ∀ g : G, ¬ {x | μ {x} ≠ 0} ⊆ g • (N : Set G) := by
@@ -222,9 +192,10 @@ theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [IsProbabilityMeasur
   obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp (hap.eventually_pos_pow_apply_singleton (1 : G) 1)
   have hmem_pow (t : ℕ) (ht : 0 < (μ.mconvPow t) {1}) : g ^ t ∈ N := by
     have hae := ae_mem_pow_smul_mconvPow_of_subset_smul hN hsub t
-    refine mem_of_one_mem_smul ?_
-    by_contra hnot
-    exact ht.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hnot) (ae_iff.mp hae))
+    have h1 : (1 : G) ∈ g ^ t • (N : Set G) := by
+      by_contra hnot
+      exact ht.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hnot) (ae_iff.mp hae))
+    exact N.inv_mem_iff.mp (by simpa using (mem_leftCoset_iff (g ^ t)).mp h1)
   have hK0 : g ^ K ∈ N :=
     hmem_pow K (by simpa [multiplicativeWalk_pow_apply_singleton] using hK K le_rfl)
   have hK1 : g ^ (K + 1) ∈ N :=
@@ -233,20 +204,13 @@ theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [IsProbabilityMeasur
   have hg : g ∈ N := by
     rw [show g = (g ^ K)⁻¹ * g ^ (K + 1) by rw [pow_succ]; group]
     exact N.mul_mem (N.inv_mem hK0) hK1
-  exact hne (eq_top_of_subset_smul_of_mem hgen hsub hg)
+  exact hne (eq_top_iff.mpr (hgen ▸ (Subgroup.closure_le N).mpr (smul_coe_set hg ▸ hsub)))
 
 end FiniteGroup
 
 section FintypeGroup
 
 variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G]
-
-omit [Group G] [Fintype G] [MeasurableSingletonClass G] in
-private theorem measureReal_eq_one_of_ae_mem {ν : Measure G} [IsProbabilityMeasure ν]
-    {s : Set G} (hm : MeasurableSet s) (hae : ∀ᵐ x ∂ν, x ∈ s) : ν.real s = 1 := by
-  have hnull : ν sᶜ = 0 := ae_iff.mp hae
-  rw [measureReal_def, ← compl_compl s, measure_compl hm.compl (measure_ne_top _ _),
-    hnull, measure_univ, tsub_zero, ENNReal.toReal_one]
 
 omit [MeasurableSingletonClass G] in
 private theorem not_tendsto_tvDist_of_real_eq_one_of_le_half (μ : Measure G)
@@ -278,19 +242,22 @@ private theorem closure_eq_top_and_not_subset_coset_of_tendsto_tvDist_mconvPow (
     have hH_meas : MeasurableSet (H : Set G) := (Set.to_countable _).measurableSet
     have hμ_ae : ∀ᵐ x ∂μ, x ∈ (H : Set G) :=
       ae_iff_of_countable.2 fun _ hx ↦ Subgroup.subset_closure hx
-    have hpow (t : ℕ) : (μ.mconvPow t).real (H : Set G) = 1 :=
-      measureReal_eq_one_of_ae_mem hH_meas (ae_mem_mconvPow_of_ae_mem hH_meas H.one_mem
-        (fun _ hx ↦ by
+    have hpow (t : ℕ) : (μ.mconvPow t).real (H : Set G) = 1 := by
+      rw [measureReal_def, (mem_ae_iff_prob_eq_one hH_meas).mp
+        (ae_mem_mconvPow_of_ae_mem hH_meas H.one_mem (fun _ hx ↦ by
           obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_mul.mp hx
-          exact H.mul_mem ha hb) hμ_ae t)
+          exact H.mul_mem ha hb) hμ_ae t), ENNReal.toReal_one]
     have hU : (Measure.uniformOfFinset (Finset.univ : Finset G)).real (H : Set G) ≤ 1 / 2 := by
       simpa using uniformOfFinset_univ_real_smul_coe_le_half H hgen 1
     exact not_tendsto_tvDist_of_real_eq_one_of_le_half μ (fun _ ↦ (H : Set G)) hpow
       (fun _ ↦ hU) htend
   · intro N hN hne g hsub
     exact not_tendsto_tvDist_of_real_eq_one_of_le_half μ (fun t ↦ g ^ t • (N : Set G))
-      (fun t ↦ measureReal_eq_one_of_ae_mem (Set.to_countable _).measurableSet
-        (ae_mem_pow_smul_mconvPow_of_subset_smul hN hsub t))
+      (fun t ↦ by
+        rw [measureReal_def,
+          (mem_ae_iff_prob_eq_one (Set.to_countable (g ^ t • (N : Set G))).measurableSet).mp
+            (ae_mem_pow_smul_mconvPow_of_subset_smul hN hsub t),
+          ENNReal.toReal_one])
       (fun t ↦ uniformOfFinset_univ_real_smul_coe_le_half N hne (g ^ t)) htend
 
 private theorem tendsto_tvDist_mconvPow_of_closure_eq_top_of_not_subset_coset (μ : Measure G)
@@ -304,7 +271,7 @@ private theorem tendsto_tvDist_mconvPow_of_closure_eq_top_of_not_subset_coset (�
   have hap : μ.multiplicativeWalk.IsAperiodic :=
     isAperiodic_multiplicativeWalk_of_not_subset_coset μ hgen hcoset
   have hinv : μ.multiplicativeWalk.Invariant U :=
-    invariant_uniformOfFinset_multiplicativeWalk μ
+    invariant_multiplicativeWalk_uniformOfFinset μ
   have hcomp := hinv.tendsto_tvDist_pow_comp hap (Measure.dirac (1 : G))
   have heq (t : ℕ) :
       tvDist ((μ.multiplicativeWalk ^ t) ∘ₘ Measure.dirac (1 : G)) U / 2 =
@@ -330,8 +297,9 @@ theorem tendsto_tvDist_mconvPow_of_apply_one_ne_zero (μ : Measure G)
     [IsProbabilityMeasure μ] (h1 : μ {1} ≠ 0) (hgen : Subgroup.closure {g | μ {g} ≠ 0} = ⊤) :
     Tendsto (fun t ↦ tvDist (μ.mconvPow t) (Measure.uniformOfFinset Finset.univ) / 2)
       atTop (𝓝 0) :=
-  (tendsto_tvDist_mconvPow_iff μ).mpr ⟨hgen, fun _ _ hne _ hsub ↦
-    hne (eq_top_of_subset_smul_of_mem hgen hsub (mem_of_one_mem_smul (hsub h1)))⟩
+  (tendsto_tvDist_mconvPow_iff μ).mpr ⟨hgen, fun N _ hne g hsub ↦ by
+    have hg : g ∈ N := N.inv_mem_iff.mp (by simpa using (mem_leftCoset_iff g).mp (hsub h1))
+    exact hne (eq_top_iff.mpr (hgen ▸ (Subgroup.closure_le N).mpr (smul_coe_set hg ▸ hsub)))⟩
 
 omit [MeasurableSingletonClass G] in
 /-- On the trivial group, `μ.mconvPow t` converges trivially to the uniform law. -/

@@ -17,6 +17,8 @@ corresponding statements for sums. A concentration lemma transports almost-every
 membership through convolution. This permits support arguments for sums of independent jumps
 without moment or density assumptions.
 Finite sums of support points lie in the support of the matching convolution power.
+For normal subgroups, concentration of `μ` on a coset `g • N` propagates to `g ^ n • N` under
+`μ.mconvPow n`.
 -/
 
 public section
@@ -72,6 +74,42 @@ theorem ae_mem_mconvPow_of_ae_mem {μ : Measure M} {C : Set M}
     (hC : MeasurableSet C) (h1 : 1 ∈ C) (hmul : C * C ⊆ C)
     (hμ : ∀ᵐ x ∂μ, x ∈ C) (n : ℕ) : ∀ᵐ x ∂μ.mconvPow n, x ∈ C :=
   ae_mem_mconvPow_of_mul_subset (fun _ ↦ hC) h1 (fun _ ↦ hmul) hμ n
+
+section Group
+
+variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
+
+/-- If `μ` concentrates on a coset `g • N` of a normal measurable subgroup `N`, then
+`μ.mconvPow n` concentrates on `g ^ n • N`. -/
+theorem ae_mem_pow_smul_mconvPow_of_ae_mem_smul {μ : Measure G} {N : Subgroup G} (hN : N.Normal)
+    (hN_meas : MeasurableSet (N : Set G)) {g : G} (hμ : ∀ᵐ x ∂μ, x ∈ g • (N : Set G)) (n : ℕ) :
+    ∀ᵐ x ∂μ.mconvPow n, x ∈ g ^ n • (N : Set G) := by
+  refine ae_mem_mconvPow_of_mul_subset (C := fun n ↦ g ^ n • (N : Set G)) (S := g • (N : Set G))
+    (fun k ↦ hN_meas.const_smul (g ^ k)) ⟨1, N.one_mem, by simp⟩ ?_ hμ n
+  intro k _ hx
+  obtain ⟨x, hx', y, hy', rfl⟩ := Set.mem_mul.mp hx
+  obtain ⟨u, hu, rfl⟩ := hx'
+  obtain ⟨v, hv, rfl⟩ := hy'
+  have hconj : g⁻¹ * u * g ∈ N := hN.conj_mem' u hu g
+  refine ⟨(g⁻¹ * u * g) * v, N.mul_mem hconj hv, ?_⟩
+  simp only [smul_eq_mul, pow_succ]
+  group
+
+end Group
+
+section CountableGroup
+
+variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+
+/-- If the support `{x | μ {x} ≠ 0}` on a countable discrete group is contained in a coset
+`g • N` of a normal subgroup `N`, then `μ.mconvPow n` concentrates on `g ^ n • N`. -/
+theorem ae_mem_pow_smul_mconvPow_of_subset_smul {μ : Measure G} {N : Subgroup G} (hN : N.Normal)
+    {g : G} (hsub : {x | μ {x} ≠ 0} ⊆ g • (N : Set G)) (n : ℕ) :
+    ∀ᵐ x ∂μ.mconvPow n, x ∈ g ^ n • (N : Set G) :=
+  ae_mem_pow_smul_mconvPow_of_ae_mem_smul hN (Set.to_countable _).measurableSet
+    (ae_iff_of_countable.2 fun _ hx ↦ hsub hx) n
+
+end CountableGroup
 
 variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]
 

@@ -15,12 +15,14 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 This file defines the multiplicative (`Measure.mconvPow`) and additive (`Measure.convolutionPower`)
 convolution powers of a measure on a measurable monoid, via `@[to_additive]`.
-It records their algebraic, measure-theoretic, measurability, and integration properties, the
-distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
-under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
-mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
-composition-products with a convolution-additive kernel (`compProd_conv_compProd`), and the
-characteristic function of a convolution power (`charFun_convolutionPower`).
+It records their algebraic, measure-theoretic, measurability, and integration properties,
+right-invariance identities for convolution (`mconv_eq_smul_of_isMulRightInvariant`,
+`mconv_eq_self_of_isMulRightInvariant`), the distributivity of convolution over countable sums
+(`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
+(`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
+(`bind_conv_bind`) and of composition-products with a convolution-additive kernel
+(`compProd_conv_compProd`), and the characteristic function of a convolution power
+(`charFun_convolutionPower`).
 -/
 
 public section
@@ -177,6 +179,30 @@ theorem lintegral_mconvPow_succ (μ : Measure α) [SFinite μ] (n : ℕ)
     ∫⁻ z, f z ∂μ.mconvPow (n + 1) =
       ∫⁻ x, ∫⁻ y, f (x * y) ∂μ ∂μ.mconvPow n := by
   rw [mconvPow_succ, lintegral_mconv hf]
+
+/-- Convolving a right-invariant s-finite measure on the right with an s-finite measure scales it
+by the total mass of the right factor. -/
+@[to_additive /-- Convolving an additive right-invariant s-finite measure on the right with an
+s-finite measure scales it by the total mass of the right factor. -/]
+theorem mconv_eq_smul_of_isMulRightInvariant (π μ : Measure α) [SFinite π] [SFinite μ]
+    [π.IsMulRightInvariant] :
+    π ∗ₘ μ = (μ Set.univ) • π := by
+  refine ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_mconv_eq_lintegral_prod hf,
+    lintegral_prod_symm (fun p : α × α ↦ f (p.1 * p.2)) (hf.comp measurable_mul).aemeasurable]
+  have hrow (y : α) : ∫⁻ x, f (x * y) ∂π = ∫⁻ x, f x ∂π := by
+    conv_rhs => rw [← Measure.IsMulRightInvariant.map_mul_right_eq_self (μ := π) y]
+    rw [lintegral_map hf (measurable_mul_const y)]
+  simp [hrow, mul_comm]
+
+/-- Convolving a right-invariant s-finite measure on the right with a probability measure fixes
+the right-invariant measure. -/
+@[to_additive /-- Convolving an additive right-invariant s-finite measure on the right with a
+probability measure fixes the right-invariant measure. -/]
+theorem mconv_eq_self_of_isMulRightInvariant (π μ : Measure α) [IsProbabilityMeasure μ] [SFinite π]
+    [π.IsMulRightInvariant] :
+    π ∗ₘ μ = π := by
+  rw [mconv_eq_smul_of_isMulRightInvariant, measure_univ, one_smul]
 
 end Monoid
 
