@@ -367,14 +367,20 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem posBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i ≠ -1}) : posBlock ε u i j = u i j :=
   (rfl)
 
+/-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
+theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
+    (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
+      signMatrix ε * ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ * signMatrix ε := by
+  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix,
+    star_eq_conjTranspose]
+
 /-- The negative block of `g⁻¹` is the conjugate transpose of that of `g`, for `g ∈ U(ε)`. -/
 theorem negBlock_inv (g : unitaryGroup ε) :
     negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ))ᴴ := by
-  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix]
+  rw [val_inv_unitaryGroup]
   ext i j
-  simp [negBlock, signMatrix, diagonal_mul, mul_diagonal, i.property, j.property,
-    star_eq_conjTranspose]
+  simp [negBlock, signMatrix, diagonal_mul, mul_diagonal, i.property, j.property]
 
 theorem continuous_negBlock_det :
     Continuous fun g : unitaryGroup ε ↦ (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det :=
