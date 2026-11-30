@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.HistoryLaw
+public import TauCeti.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 public import TauCeti.Probability.Process.PathLaw.Basic
 public import TauCeti.Probability.Ergodic.Bernoulli.Shift
@@ -23,12 +24,12 @@ equivalence `TauCeti.twoSidedPathHistory`, from `ℤ → A` to
 `SymbolicDynamics.FullShift.shift 1` to the forward map of histories and sends a path to its
 restriction to `ℕ` under the present projection.
 
-For a probability `ν` on `ℤ → A` invariant under the two-sided shift, its restriction to `ℕ` is
-invariant under the one-sided shift (`TauCeti.measurePreserving_shift_map_restrictNat`), and on a
-standard Borel alphabet the equivalence carries `ν` to the history law of that restriction
+For a probability `ν` on `ℤ → A` invariant under the two-sided shift, its restriction to `ℕ`
+(read from any coordinate, `TauCeti.restrictNat`) is invariant under the one-sided shift
+(`TauCeti.measurePreserving_shift_map_restrictNat`), and on a standard Borel alphabet the
+equivalence carries `ν` to the history law of that restriction
 (`TauCeti.measurePreserving_twoSidedPathHistory`): the natural extension of the one-sided shift of
-`ν` is the two-sided shift of `ν`. This applies to the Bernoulli laws
-(ClassicalErgodicTheory §0.7).
+`ν` is the two-sided shift of `ν`. This applies to the Bernoulli laws.
 
 ## Main definitions
 
@@ -61,11 +62,7 @@ omit [MeasurableSpace A] in
 theorem naturalExtensionCoordinate_add_apply_add (x : NaturalExtensionSpace (Probability.shift A))
     (k n j : ℕ) :
     naturalExtensionCoordinate (k + j) x (n + j) = naturalExtensionCoordinate k x n := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [← ih, ← naturalExtensionCoordinate_succ_apply x (k + j), ← add_assoc, ← add_assoc,
-      Probability.shift_apply]
+  rw [← naturalExtensionCoordinate_iterate_apply x k j, Probability.shift_iterate_apply]
 
 /-- **Two-sided paths are histories of the one-sided shift.** The path `y : ℤ → A` corresponds to
 the history whose `k`-th coordinate is `n ↦ y (n - k)`; a history `x` corresponds to the path
@@ -143,24 +140,17 @@ theorem naturalExtensionBackward_twoSidedPathHistory (y : ℤ → A) :
   push_cast
   ring
 
-/-- Restricting a two-sided path to `ℕ` intertwines the two-sided and the one-sided shift, so the
-restriction of a shift-invariant law is invariant under the one-sided shift. -/
+/-- Reading a two-sided path from a fixed coordinate `c` on intertwines the two-sided and the
+one-sided shift, so the restriction of a shift-invariant law is invariant under the one-sided
+shift. -/
 theorem measurePreserving_shift_map_restrictNat {ν : Measure (ℤ → A)}
-    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) :
-    MeasurePreserving (Probability.shift A) (ν.map fun y (n : ℕ) ↦ y n)
-      (ν.map fun y (n : ℕ) ↦ y n) := by
-  have hr : Measurable fun (y : ℤ → A) (n : ℕ) ↦ y n :=
-    measurable_pi_iff.2 fun n ↦ measurable_pi_apply _
-  refine ⟨Probability.measurable_shift, ?_⟩
-  rw [Measure.map_map Probability.measurable_shift hr]
-  have h : (Probability.shift A ∘ fun (y : ℤ → A) (n : ℕ) ↦ y n) =
-      (fun (y : ℤ → A) (n : ℕ) ↦ y n) ∘ shift (1 : ℤ) := by
-    funext y n
-    simp only [Function.comp_apply, Probability.shift_apply, shift_apply]
-    congr 1
-    push_cast
-    ring
-  rw [h, ← Measure.map_map hr hν.measurable, hν.map_eq]
+    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (c : ℤ) :
+    MeasurePreserving (Probability.shift A) (ν.map (restrictNat c)) (ν.map (restrictNat c)) := by
+  have hr : Measurable (restrictNat (α := A) c) :=
+    measurable_pi_iff.2 fun n ↦ by simpa only [restrictNat_apply] using measurable_pi_apply _
+  refine .of_semiconj (hr.measurePreserving ν) hν (fun y ↦ ?_) Probability.measurable_shift
+  rw [semiconj_restrictNat c y]
+  exact funext fun n ↦ congrArg _ (add_comm 1 n)
 
 variable [StandardBorelSpace A]
 
@@ -180,11 +170,9 @@ theorem measurePreserving_twoSidedPathHistory {ν : Measure (ℤ → A)} {μ : M
     simpa only [coe_shiftEquiv_symm] using he.symm
   refine ⟨hm, eq_naturalExtensionHistoryLaw_of_backward _ ⟨measurable_naturalExtensionBackward, ?_⟩
     ⟨measurable_naturalExtensionProjection, ?_⟩⟩
-  · rw [Measure.map_map measurable_naturalExtensionBackward hm]
-    have h : naturalExtensionBackward ∘ twoSidedPathHistory =
-        twoSidedPathHistory (A := A) ∘ shift (-1 : ℤ) :=
-      funext naturalExtensionBackward_twoSidedPathHistory
-    rw [h, ← Measure.map_map hm hinv.measurable, hinv.map_eq]
+  · exact (MeasurePreserving.of_semiconj (hm.measurePreserving ν) hinv
+      (fun y ↦ (naturalExtensionBackward_twoSidedPathHistory y).symm)
+      measurable_naturalExtensionBackward).map_eq
   · rw [Measure.map_map measurable_naturalExtensionProjection hm, ← hμ]
     congr 1
     exact funext naturalExtensionProjection_twoSidedPathHistory
