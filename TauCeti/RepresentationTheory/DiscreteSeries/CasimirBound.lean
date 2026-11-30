@@ -125,8 +125,7 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
   simp only [← Int.cast_smul_eq_zsmul ℂ, smul_smul, ← Finset.sum_smul, ← add_smul,
     ← Finset.sum_add_distrib]
   congr 1
-  push_cast
-  rfl
+  simp only [Int.cast_sum, Int.cast_add, Int.cast_mul]
 
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy
@@ -154,10 +153,15 @@ theorem IsKHighest.sum_card_sq_add_mul_nonneg {ρ : Matrix n n ℂ →ₗ⁅ℂ�
   have hval_le :
       (∑ a : n, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) ≤
         ∑ a : n, (c a : ℝ) := by
+    have hinner_eq : (⟪x, glRelationCasimir ρ (fun _ _ ↦ True) x⟫_ℂ).re =
+        (∑ a : n, (c a : ℝ)) * ‖x‖ ^ 2 + 2 * (⟪x, rem x⟫_ℂ).re := by
+      rw [hcas_x, inner_add_right, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K,
+        Complex.add_re, Complex.add_re]
+      simp only [RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow, ← Complex.ofReal_intCast,
+        ← Complex.ofReal_mul, Complex.ofReal_re]
+      rw [Int.cast_sum]; ring
     have hle := hbound.casimir_le
-    rw [hcas_x] at hle
-    simp [inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K,
-      ← Complex.ofReal_pow] at hle
+    rw [hinner_eq] at hle
     exact le_of_mul_le_mul_right (by linarith) (pow_pos (norm_pos_iff.mpr hx_ne) 2)
   have hentry : ∀ a : n,
       4 * c a - (l a ^ 2 - twoRhoOn l (fun _ _ ↦ True) a ^ 2) ≤

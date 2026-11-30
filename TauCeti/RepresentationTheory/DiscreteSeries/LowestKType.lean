@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
+public import TauCeti.Data.Finset.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
 import TauCeti.Data.Finset.Basic

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
+public import TauCeti.Data.Finset.TwoRho
 
 import TauCeti.Algebra.Lie.Matrix.Single
 
@@ -32,8 +33,6 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 
 * `TauCeti.glRelationCasimir`: the Casimir-type sum `∑ a, ∑ b with r a b, ρ (E a b) * ρ (E b a)`.
 * `TauCeti.glBlockCasimir`: the block-diagonal Casimir operator for a signature `ε : n → Bool`.
-* `TauCeti.twoRhoOn`: the signed root-count weight `2ρ_r(a)` given by
-  `#{b | r a b ∧ l b < l a} - #{b | r a b ∧ l a < l b}`.
 * `TauCeti.glBlockCasimirEigenvalue`: the compact Casimir scalar
   `∑ a, ν a * (ν a + twoRhoOn l (fun a b ↦ ε a = ε b) a)`.
 
@@ -167,57 +166,6 @@ end RelationCasimir
 section TwoRho
 
 variable {n : Type*} [Fintype n]
-
-/-- The signed root-count weight `2ρ_r(a) = #{b | r a b ∧ l b < l a} - #{b | r a b ∧ l a < l b}`
-associated to a relation `r` and an ordering map `l : n → α`. For a symmetric relation `r` and an
-ordering `l` injective on `r`-related pairs, this is the sum of the selected positive roots. -/
-def twoRhoOn {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
-    [DecidableRel r] (a : n) : ℤ :=
-  ((Finset.univ.filter fun b ↦ r a b ∧ l b < l a).card : ℤ) -
-    (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card
-
-/-- Unfolding lemma for `twoRhoOn`. -/
-theorem twoRhoOn_def {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
-    [DecidableRel r] (a : n) :
-    twoRhoOn l r a =
-      ((Finset.univ.filter fun b ↦ r a b ∧ l b < l a).card : ℤ) -
-        (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card :=
-  (rfl)
-
-/-- Negating an ordered-group-valued ordering map `l` negates `twoRhoOn l r`. -/
-@[simp]
-theorem twoRhoOn_neg {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
-    (l : n → α) (r : n → n → Prop) [DecidableRel r] (a : n) :
-    twoRhoOn (-l) r a = -twoRhoOn l r a := by
-  simp [twoRhoOn_def, Pi.neg_apply]
-
-/-- Each entry of `twoRhoOn l r` has absolute value at most `Fintype.card n`. -/
-theorem abs_twoRhoOn_le {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
-    [DecidableRel r] (a : n) :
-    |twoRhoOn l r a| ≤ Fintype.card n := by
-  have h1 : (Finset.univ.filter fun b ↦ r a b ∧ l b < l a).card ≤ Fintype.card n :=
-    (Finset.card_filter_le _ _).trans (by simp)
-  have h2 : (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card ≤ Fintype.card n :=
-    (Finset.card_filter_le _ _).trans (by simp)
-  rw [twoRhoOn_def, abs_le]
-  constructor <;> omega
-
-/-- Splitting `twoRhoOn` for the universal relation into compact (`ε a = ε b`) and noncompact
-(`ε a ≠ ε b`) parts. -/
-theorem twoRhoOn_top_eq_add {α β : Type*} [LT α] [DecidableLT α] [DecidableEq β]
-    (l : n → α) (ε : n → β) (a : n) :
-    twoRhoOn l (fun _ _ ↦ True) a =
-      twoRhoOn l (fun a b ↦ ε a = ε b) a + twoRhoOn l (fun a b ↦ ε a ≠ ε b) a := by
-  have hcard : ∀ p : n → Prop, [DecidablePred p] →
-      (Finset.univ.filter p).card =
-        (Finset.univ.filter fun b ↦ ε a = ε b ∧ p b).card +
-          (Finset.univ.filter fun b ↦ ε a ≠ ε b ∧ p b).card := fun p _ ↦ by
-    rw [← Finset.card_filter_add_card_filter_not (s := Finset.univ.filter p) (fun b ↦ ε a = ε b)]
-    simp only [Finset.filter_filter, and_comm]
-  simp only [twoRhoOn_def, true_and]
-  have h1 := hcard (fun b ↦ l b < l a)
-  have h2 := hcard (fun b ↦ l a < l b)
-  omega
 
 /-- The compact block Casimir eigenvalue `∑ a, ν a * (ν a + 2ρ_K(a))` attached to a weight `ν`,
 signature `ε`, and ordering `l`. -/
