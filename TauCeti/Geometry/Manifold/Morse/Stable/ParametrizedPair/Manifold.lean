@@ -295,10 +295,11 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
       (P ∘ₗ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ z.1 z.2)).toLinearMap) ∘ₗ
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap :=
     LinearMap.ext fun v ↦ by
-      simp only [mvfderiv, hg.mfderiv]
-      -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `C` with
-      -- `C`, which is the identity.
-      rfl
+      rw [ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      -- Both sides apply `P` to `dψ (dΦ v)`. The composites typecheck only through the
+      -- identification of the tangent spaces of `E` with `E`, which blocks rewriting with
+      -- `comp_apply`, so `exact` applies them.
+      exact congrFun (LinearMap.coe_toContinuousLinearMap' P) _
   have hkerg : (mvfderiv 𝓘(ℝ, ℝ × E) g z).ker =
       (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).comap
         ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap) :=
