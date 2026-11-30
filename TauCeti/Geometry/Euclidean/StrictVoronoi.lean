@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Euclidean.Circumcenter
 # Strict Voronoi cells of equidistant centres
 
 In a Euclidean affine space, pairwise equidistant points with nonzero separation are affinely
-independent, and every finite equidistant family has a circumcentre. Strict Voronoi cells are
+independent, and every finite equidistant family is cospherical. Strict Voronoi cells are
 defined in any pseudometric space and transported by homotheties of the sites together with
 the test point. In a real inner product space, each strict Voronoi cell is an intersection of
 strict affine half-spaces, hence convex. For centres on a common sphere these half-spaces pass
@@ -130,14 +130,16 @@ theorem affineIndependent_of_pairwise_dist_eq {p : ι → P} {r : ℝ} (hr : r �
     vsub_sub_vsub_cancel_right, ← dist_eq_norm_vsub V, hp hij]
 
 include V in
-/-- A finite equidistant family of points has a circumcentre equidistant from its points. -/
-theorem exists_dist_eq_of_pairwise_dist_eq [Finite ι] {p : ι → P} {d : ℝ}
+/-- The points of a finite equidistant family are cospherical: they have a circumcentre
+equidistant from all of them. -/
+theorem cospherical_range_of_pairwise_dist_eq [Finite ι] {p : ι → P} {d : ℝ}
     (hp : Pairwise fun i j ↦ dist (p i) (p j) = d) :
-    ∃ c : P, ∃ r : ℝ, ∀ i, dist (p i) c = r := by
+    EuclideanGeometry.Cospherical (Set.range p) := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · exact ⟨(AddTorsor.nonempty (G := V)).some, 0, isEmptyElim⟩
+  · exact ⟨(AddTorsor.nonempty (G := V)).some, 0, by simp⟩
   by_cases hd : d = 0
-  · refine ⟨p i₀, 0, fun i ↦ ?_⟩
+  · refine ⟨p i₀, 0, ?_⟩
+    rintro _ ⟨i, rfl⟩
     rcases eq_or_ne i i₀ with rfl | hi
     · simp
     · exact (hp hi).trans hd
@@ -145,7 +147,8 @@ theorem exists_dist_eq_of_pairwise_dist_eq [Finite ι] {p : ι → P} {d : ℝ}
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n ≠ 0 by rintro rfl; exact (e i₀).elim0)
   let s : Affine.Simplex ℝ P m :=
     ⟨p ∘ e.symm, (affineIndependent_of_pairwise_dist_eq hd hp).comp_embedding e.symm.toEmbedding⟩
-  refine ⟨s.circumcenter, s.circumradius, fun i ↦ ?_⟩
+  refine ⟨s.circumcenter, s.circumradius, ?_⟩
+  rintro _ ⟨i, rfl⟩
   simpa [s] using s.dist_circumcenter_eq_circumradius (e i)
 
 end EuclideanAffine
