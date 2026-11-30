@@ -180,6 +180,11 @@ theorem ricciTensor_pullback_ofIsContMDiffRiemannianBundle_of_isInvertible
     (V := fun y : N ↦ TangentSpace J y)
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
     ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
+  -- `isLocalRiemannianIsometry_pullback_of_isInvertible` installs the bundle
+  -- `⟨g.toRiemannianMetric⟩` on `N`. Since `ofIsContMDiffRiemannianBundle` is not exposed to this
+  -- module, that bundle is only propositionally the installed instance: instance synthesis
+  -- rejects the direct term, and `rw` cannot reach the dependent instance arguments of the
+  -- Levi-Civita connection. We therefore transport the isometry predicate along `hg`.
   have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun y : N ↦ TangentSpace J y)) =
       ‹RiemannianBundle (fun y : N ↦ TangentSpace J y)› :=
     congrArg RiemannianBundle.mk (toRiemannianMetric_ofIsContMDiffRiemannianBundle (IB := J))
