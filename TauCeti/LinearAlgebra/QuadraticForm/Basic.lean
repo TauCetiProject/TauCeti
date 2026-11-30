@@ -90,10 +90,8 @@ theorem isRefl_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module 
 orthogonal to everything. -/
 theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) (x : M) {y : M}
-    (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y := by
-  rw [LinearMap.mem_ker] at hy
-  rw [QuadraticMap.map_add (⇑Q), polar_comm, ← polarBilin_apply_apply, hy, LinearMap.zero_apply,
-    add_zero]
+    (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y :=
+  (isOrtho_polarBilin.mp (LinearMap.congr_fun hy x)).symm
 
 /-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
