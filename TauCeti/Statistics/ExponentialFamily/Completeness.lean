@@ -8,7 +8,7 @@ module
 public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.ExponentialFamily.Basic
 
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pettis
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
@@ -68,12 +68,13 @@ theorem isCompleteStatistic_exponentialFamilyMeasure {ν : Measure X} (T : X →
     (continuous_const_add η₀).tendsto' 0 η₀ (add_zero η₀) |>.eventually
       (mem_interior_iff_mem_nhds.mp hη₀)
   -- `T` is a.e. measurable: each projection `⟪u, T⟫` is a difference quotient of the
-  -- a.e. measurable exponents `⟪η₀ + ε • u, T⟫ = log (exp ⟪η₀ + ε • u, T⟫)`.
-  have hlin (ζ : E) (hζ : ζ ∈ U) : AEMeasurable (fun x ↦ ⟪ζ, T x⟫) ν := by
-    simpa only [Function.comp_def, log_exp] using measurable_log.comp_aemeasurable
+  -- a.e. measurable exponents `⟪η₀ + ε • u, T⟫`, whose exponentials are integrable.
+  have hlin (ζ : E) (hζ : ζ ∈ U) : AEMeasurable (fun x ↦ ⟪ζ, T x⟫) ν :=
+    aemeasurable_of_aemeasurable_exp
       (mem_naturalParameterSpace.mp (hUN hζ)).aestronglyMeasurable.aemeasurable
   have hT : AEMeasurable T ν := by
-    refine (aestronglyMeasurable_of_forall_aemeasurable_inner fun u ↦ ?_).aemeasurable
+    refine ((aestronglyMeasurable_iff_forall_inner (𝕜 := ℝ)).2 fun u ↦ ?_).aemeasurable
+    refine AEMeasurable.aestronglyMeasurable ?_
     have hsmul : Tendsto (fun ε : ℝ ↦ ε • u) (𝓝[≠] 0) (𝓝 0) :=
       ((Continuous.tendsto' (f := fun ε : ℝ ↦ ε • u) (by fun_prop) 0 0 (by simp))).mono_left
         nhdsWithin_le_nhds
