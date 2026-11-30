@@ -43,11 +43,14 @@ element of `S` is congruent modulo `J` to an image under `f`
 (`Ideal.exists_sub_mem_of_surjective_quotient_mk_comp`); this applies whenever an induced map
 `R ⧸ I → S ⧸ J` is surjective.
 
-For a `B`-algebra `A` and an ideal `𝔞` of `A`, the map `B → A ⧸ 𝔞` is surjective as soon as some
-elements `r ∈ B` with `B[1/r] → A[1/r]` surjective, together with the contraction of `𝔞`, generate
-the unit ideal of `B` (`Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top`). This
-applies to a quasi-finite algebra and the module-finite subalgebra it agrees with on finitely many
-basic opens by Zariski's main theorem.
+For a `B`-algebra `A` and a two-sided ideal `𝔞` of `A`, the map `B → A ⧸ 𝔞` is surjective as soon
+as some elements `r ∈ B` with `B[1/r] → (A ⧸ 𝔞)[1/r]` surjective, together with the contraction of
+`𝔞`, generate the unit ideal of `B`
+(`Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top`, an application of Mathlib's
+`Submodule.mem_of_span_eq_top_of_smul_pow_mem`). For a quasi-finite
+algebra `A` and its module-finite subalgebra `B` from Zariski's main theorem, that theorem supplies
+only the local surjectivity on finitely many basic opens `D(r)`. That these opens, together with
+the contraction of `𝔞`, generate the unit ideal of `B` has to be checked separately.
 
 An action of a monoid by ring automorphisms preserving a two-sided ideal `I` descends to an action
 on the quotient by `I` (`MonoidHom.quotientRingAut`), assembled from Mathlib's
@@ -160,30 +163,34 @@ theorem exists_sub_mem_of_surjective_quotient_mk_comp {A S : Type*} [Ring S] {J 
   obtain ⟨a, ha⟩ := hf (Quotient.mk J s)
   exact ⟨a, Quotient.eq.mp ha.symm⟩
 
-/-- Let `A` be a `B`-algebra and `𝔞` an ideal of `A`. If every element of `A` is carried into the
-image of `B` by some power of each `r ∈ t`, and `t` together with the contraction of `𝔞` generates
-the unit ideal of `B`, then `B → A ⧸ 𝔞` is surjective. The hypotheses say that `B[1/r] → A[1/r]`
-is surjective for every `r ∈ t` and that the basic opens `D(r)` of `Spec B` cover the zero locus of
-the contraction of `𝔞`. -/
+/-- Let `A` be a `B`-algebra and `𝔞` a two-sided ideal of `A`. If for each `r ∈ t` every element of
+`A ⧸ 𝔞` is carried into the image of `B` by some power of `r`, and `t` together with the contraction
+of `𝔞` generates the unit ideal of `B`, then `B → A ⧸ 𝔞` is surjective. The hypotheses say that
+`B[1/r] → (A ⧸ 𝔞)[1/r]` is surjective for every `r ∈ t` and that the basic opens `D(r)` of `Spec B`
+cover the zero locus of the contraction of `𝔞`. The proof applies Mathlib's
+`Submodule.mem_of_span_eq_top_of_smul_pow_mem` to the range of `Algebra.linearMap B (A ⧸ 𝔞)` and
+the set `t ∪ 𝔞.comap (algebraMap B A)`. -/
 theorem surjective_algebraMap_quotient_of_span_sup_comap_eq_top {B A : Type*} [CommSemiring B]
     [Ring A] [Algebra B A] (𝔞 : Ideal A) [𝔞.IsTwoSided] {t : Set B}
     (ht : span t ⊔ 𝔞.comap (algebraMap B A) = ⊤)
-    (hA : ∀ r ∈ t, ∀ x : A, ∃ m : ℕ, algebraMap B A r ^ m * x ∈ Set.range (algebraMap B A)) :
+    (hA : ∀ r ∈ t, ∀ y : A ⧸ 𝔞, ∃ m : ℕ, r ^ m • y ∈ Set.range (algebraMap B (A ⧸ 𝔞))) :
     Function.Surjective (algebraMap B (A ⧸ 𝔞)) := by
+  have hrange : (LinearMap.range (Algebra.linearMap B (A ⧸ 𝔞)) : Set (A ⧸ 𝔞)) =
+      Set.range (algebraMap B (A ⧸ 𝔞)) := by
+    rw [LinearMap.coe_range, Algebra.coe_linearMap]
   intro y
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
-  -- Every element of `t` and of the contraction of `𝔞` moves `x` into the image of `B` modulo `𝔞`.
-  refine LinearMap.mem_range.mp (Submodule.mem_of_span_eq_top_of_smul_pow_mem
-    (LinearMap.range (Algebra.linearMap B (A ⧸ 𝔞))) (t ∪ 𝔞.comap (algebraMap B A))
-    (by rw [span_union, span_eq, ht]) _ ?_)
-  rintro ⟨r, hr | hr⟩
-  · obtain ⟨m, y, hy⟩ := hA r hr x
-    exact ⟨m, y, by simpa [Algebra.smul_def] using congrArg (Quotient.mk 𝔞) hy⟩
-  · refine ⟨1, 0, ?_⟩
-    have : algebraMap B (A ⧸ 𝔞) r = 0 := by
-      rw [← Quotient.mk_algebraMap, Quotient.eq_zero_iff_mem]
-      exact hr
-    simp [Algebra.smul_def, this]
+  rw [← Set.mem_range, ← hrange, SetLike.mem_coe]
+  refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ (t ∪ 𝔞.comap (algebraMap B A))
+    (by rw [span_union, span_eq, ht]) y ?_
+  intro r
+  rcases r.property with hr | hr
+  · obtain ⟨m, hm⟩ := hA r hr y
+    exact ⟨m, by rwa [← SetLike.mem_coe, hrange]⟩
+  -- An element of the contraction of `𝔞` kills `A ⧸ 𝔞`.
+  · refine ⟨1, ?_⟩
+    rw [pow_one, Algebra.smul_def, ← Quotient.mk_algebraMap,
+      Quotient.eq_zero_iff_mem.mpr (mem_comap.mp hr), zero_mul]
+    exact zero_mem _
 
 /-- If `I ≤ J` are ideals with `I` finitely generated, then `J.spanFinrank` is at most the sum
 of the `spanFinrank`s of its image in `R ⧸ I` and `I`. For finitely generated `J`, this bounds
