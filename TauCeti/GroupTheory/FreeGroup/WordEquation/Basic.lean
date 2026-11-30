@@ -237,6 +237,7 @@ theorem HasSolutionLE.of_substituteVars {E : InvWordEq X β N} {E₁ : InvWordEq
     E.HasSolutionLE (k * max 1 s) :=
   let ⟨σ, hσ, hs⟩ := h
   (hσ.substituteVars hl hr hval hvar).hasSolutionLE fun x => by
+    rw [FreeGroup.substituteVars]
     refine (length_flatMap_substituteLetter_le (k := max 1 s) fun a _ => ?_).trans ?_
     · rcases a with ⟨y | b, _⟩
       · exact (hs y).trans (le_max_right 1 s)
