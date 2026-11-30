@@ -312,6 +312,15 @@ private theorem isCompl_reTraceFormOrthogonal (hL : ∀ X ∈ L, Xᴴ ∈ L) (I 
       (L.reTraceForm.anisotropic_toQuadraticMap_restrict L.posDef_reTraceForm.anisotropic
         I.toSubmodule))
 
+private theorem exists_add_of_isCompl {L' : Type*} [LieRing L'] [LieAlgebra ℝ L']
+    {I J : LieIdeal ℝ L'} (hcompl : IsCompl I J) (x : L') :
+    ∃ a ∈ I, ∃ b ∈ J, a + b = x :=
+  Submodule.mem_sup.1 (by rw [(LieSubmodule.isCompl_toSubmodule.mpr hcompl).sup_eq_top]; trivial)
+
+private theorem lie_eq_zero_of_mem_center {L' : Type*} [LieRing L'] [LieAlgebra ℝ L']
+    {z : L'} (hz : z ∈ center ℝ L') (y : L') : ⁅z, y⁆ = 0 := by
+  rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ L' L' z).1 hz y, neg_zero]
+
 /-- Every abelian ideal of a conjugate-transpose-stable real matrix Lie subalgebra lies in its
 centre. -/
 private theorem le_center_of_isLieAbelian (hL : ∀ X ∈ L, Xᴴ ∈ L) (I : LieIdeal ℝ L)
@@ -320,8 +329,7 @@ private theorem le_center_of_isLieAbelian (hL : ∀ X ∈ L, Xᴴ ∈ L) (I : Li
   have hcompl := isCompl_reTraceFormOrthogonal L hL I
   intro x hx
   refine (LieModule.mem_maxTrivSubmodule ℝ L L x).mpr fun y ↦ ?_
-  have hy : y ∈ (I ⊔ J : LieIdeal ℝ L) := by rw [hcompl.sup_eq_top]; trivial
-  obtain ⟨y₁, hy₁, y₂, hy₂, hy_eq⟩ := Submodule.mem_sup.1 hy
+  obtain ⟨y₁, hy₁, y₂, hy₂, hy_eq⟩ := exists_add_of_isCompl hcompl y
   have h1 : ⁅y₁, x⁆ = 0 := LieIdeal.lie_eq_zero_of_mem hy₁ hx
   have h2 : ⁅y₂, x⁆ = 0 := by
     refine Submodule.disjoint_def.mp (LieSubmodule.disjoint_toSubmodule.mpr hcompl.disjoint) _ ?_ ?_
@@ -344,12 +352,9 @@ private theorem hasTrivialRadical_reTraceFormOrthogonal_center (hL : ∀ X ∈ L
     { toSubmodule := A.toSubmodule.map S.incl.toLinearMap
       lie_mem := fun {x y} hy ↦ by
         obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.1 hy
-        have hx : x ∈ (center ℝ L ⊔ S : LieIdeal ℝ L) := by rw [hcompl.sup_eq_top]; trivial
-        obtain ⟨z, hz, s, hs, hx_eq⟩ := Submodule.mem_sup.1 hx
+        obtain ⟨z, hz, s, hs, hx_eq⟩ := exists_add_of_isCompl hcompl x
         refine Submodule.mem_map.2 ⟨⁅⟨s, hs⟩, a⁆, A.lie_mem ha, ?_⟩
-        have hz_zero : ⁅z, S.incl.toLinearMap a⁆ = 0 := by
-          rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ L L z).1 hz _, neg_zero]
-        rw [← hx_eq, add_lie, hz_zero, zero_add]
+        rw [← hx_eq, add_lie, lie_eq_zero_of_mem_center hz _, zero_add]
         rfl }
   have hA'_abel : IsLieAbelian A' :=
     ⟨fun ⟨_, a, ha, rfl⟩ ⟨_, b, hb, rfl⟩ ↦ Subtype.ext <| by
@@ -373,11 +378,8 @@ private theorem derivedSeries_one_eq_reTraceFormOrthogonal_center (hL : ∀ X �
   · rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero,
       LieSubmodule.lie_le_iff]
     intro x _ y _
-    have hx : x ∈ (center ℝ L ⊔ S : LieIdeal ℝ L) := by rw [hcompl.sup_eq_top]; trivial
-    obtain ⟨z, hz, s, hs, rfl⟩ := Submodule.mem_sup.1 hx
-    have hz_zero : ⁅z, y⁆ = 0 := by
-      rw [← lie_skew, (LieModule.mem_maxTrivSubmodule ℝ L L z).1 hz y, neg_zero]
-    rw [add_lie, hz_zero, zero_add, ← lie_skew]
+    obtain ⟨z, hz, s, hs, rfl⟩ := exists_add_of_isCompl hcompl x
+    rw [add_lie, lie_eq_zero_of_mem_center hz y, zero_add, ← lie_skew]
     exact neg_mem (S.lie_mem hs)
   · intro s hs
     have hs_top : (⟨s, hs⟩ : S) ∈ derivedSeries ℝ S 1 := by rw [hperf]; trivial
@@ -425,32 +427,14 @@ theorem exists_center_add_derived_of_isSelfAdjoint (hL : ∀ X ∈ L, Xᴴ ∈ L
     (hX : IsSelfAdjoint (X : Matrix n n 𝕜)) :
     ∃ z ∈ center ℝ L, ∃ d ∈ derivedSeries ℝ L 1,
       X = z + d ∧ IsSelfAdjoint (z : Matrix n n 𝕜) := by
-  have hcompl :=
-    (L.isReductiveCartanInvolution_restrictNegConjTranspose hL).isCompl_center_derivedSeries
-  have hmemSup : X ∈ (center ℝ L).toSubmodule ⊔ (derivedSeries ℝ L 1).toSubmodule := by
-    rw [(LieSubmodule.isCompl_toSubmodule.mpr hcompl).sup_eq_top]
-    trivial
-  obtain ⟨z, hz, d, hd, hzd⟩ := Submodule.mem_sup.1 hmemSup
-  let θ := L.restrictNegConjTranspose hL
-  have hθX : θ X = -X := Subtype.ext <| by simp [θ, hX.isHermitian.eq]
-  have hθz_mem : θ z ∈ center ℝ L := θ.apply_mem_center_iff.2 hz
-  have hθd_mem : θ d ∈ derivedSeries ℝ L 1 := (θ.apply_mem_derivedSeries_iff 1).2 hd
-  have hθsum : θ z + θ d = -z + -d := by
-    rw [← map_add, hzd, hθX, ← hzd, neg_add]
-  have hdiff : θ z - -z = -d - θ d :=
-    eq_sub_of_add_eq (by rw [sub_neg_eq_add, add_right_comm, hθsum]; abel)
-  have hmemZ : θ z - -z ∈ center ℝ L := (center ℝ L).sub_mem hθz_mem (neg_mem hz)
-  have hmemD : θ z - -z ∈ derivedSeries ℝ L 1 := by
-    rw [hdiff]
-    exact (derivedSeries ℝ L 1).sub_mem (neg_mem hd) hθd_mem
-  have hz_eq_neg : θ z = -z :=
-    sub_eq_zero.1
-      ((Submodule.disjoint_def.1 (LieSubmodule.disjoint_toSubmodule.mpr hcompl.disjoint))
-        _ hmemZ hmemD)
+  obtain ⟨z, hz, d, hd, hzd, hz_eq_neg⟩ :=
+    (L.isReductiveCartanInvolution_restrictNegConjTranspose
+      hL).exists_center_add_derived_of_apply_eq_neg
+      (X := X) (Subtype.ext <| by simp [hX.isHermitian.eq])
   have hz_sa : IsSelfAdjoint (z : Matrix n n 𝕜) := by
     have h1 := congrArg (fun u : L ↦ (u : Matrix n n 𝕜)) hz_eq_neg
-    simp only [θ, coe_restrictNegConjTranspose_apply, NegMemClass.coe_neg, neg_inj] at h1
+    simp only [coe_restrictNegConjTranspose_apply, NegMemClass.coe_neg, neg_inj] at h1
     exact h1
-  exact ⟨z, hz, d, hd, hzd.symm, hz_sa⟩
+  exact ⟨z, hz, d, hd, hzd, hz_sa⟩
 
 end LieSubalgebra

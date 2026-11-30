@@ -103,43 +103,6 @@ private theorem mem_center_of_mem_selfAdjointCenter {v : Matrix n n 𝕜}
     Subtype.ext hweq.symm
   rwa [this]
 
-/-- The centre of `H.linearLieSubalgebra` is stable under `Ad u` for `u ∈ H`. -/
-private theorem conj_mem_center_linearLieSubalgebra {u : GL n 𝕜} (hu : u ∈ H)
-    {v : Matrix n n 𝕜} (hv : v ∈ H.linearLieSubalgebra)
-    (hvZ : (⟨v, hv⟩ : H.linearLieSubalgebra) ∈ LieAlgebra.center ℝ H.linearLieSubalgebra) :
-    (⟨(u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜),
-        H.conj_mem_linearLieSubalgebra hu hv⟩ : H.linearLieSubalgebra) ∈
-      LieAlgebra.center ℝ H.linearLieSubalgebra := by
-  refine (LieModule.mem_maxTrivSubmodule ℝ H.linearLieSubalgebra
-    H.linearLieSubalgebra _).2 fun Y ↦ Subtype.ext ?_
-  -- Centrality of `v` with `u⁻¹ Y u ∈ 𝔤` gives `(u⁻¹ Y u) v = v (u⁻¹ Y u)`.
-  have hc := (LieModule.mem_maxTrivSubmodule ℝ H.linearLieSubalgebra
-    H.linearLieSubalgebra _).1 hvZ ⟨_, H.conj_mem_linearLieSubalgebra (H.inv_mem hu) Y.property⟩
-  have hcEq : (((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) * Y * (u : Matrix n n 𝕜)) * v =
-      v * (((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) * Y * (u : Matrix n n 𝕜)) :=
-    sub_eq_zero.1 (congrArg Subtype.val hc)
-  have hu1 : (u : Matrix n n 𝕜) * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) = 1 := by
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  have hcomm : (Y : Matrix n n 𝕜) * ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) =
-      ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) * Y := by
-    calc (Y : Matrix n n 𝕜) * ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜))
-      _ = ((u : Matrix n n 𝕜) * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) * Y *
-            ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) := by
-          rw [hu1, Matrix.one_mul]
-      _ = (u : Matrix n n 𝕜) *
-            ((((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) * Y * (u : Matrix n n 𝕜)) * v) *
-            ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) := by
-          simp only [Matrix.mul_assoc]
-      _ = (u : Matrix n n 𝕜) *
-            (v * (((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) * Y * (u : Matrix n n 𝕜))) *
-            ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) := by rw [hcEq]
-      _ = ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) *
-            (Y * ((u : Matrix n n 𝕜) * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜))) := by
-          simp only [Matrix.mul_assoc]
-      _ = ((u : Matrix n n 𝕜) * v * ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) * Y := by
-          rw [hu1, Matrix.mul_one]
-  rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero, Ring.lie_def, hcomm, sub_self]
-
 private theorem conj_mem_selfAdjointCenter_of_unitary {u : GL n 𝕜} (hu : u ∈ H)
     (hustar : ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜) = (u : Matrix n n 𝕜)ᴴ) {v : Matrix n n 𝕜}
     (hv : v ∈ selfAdjointCenter H) :
@@ -148,7 +111,8 @@ private theorem conj_mem_selfAdjointCenter_of_unitary {u : GL n 𝕜} (hu : u �
       H.linearLieSubalgebra :=
     H.conj_mem_linearLieSubalgebra hu (mem_linearLieSubalgebra_of_mem_selfAdjointCenter hv)
   refine ⟨Submodule.mem_map.2 ⟨⟨_, hconj_v⟩,
-    conj_mem_center_linearLieSubalgebra hu _ (mem_center_of_mem_selfAdjointCenter hv), rfl⟩, ?_⟩
+    H.conj_mem_center_linearLieSubalgebra hu _ (mem_center_of_mem_selfAdjointCenter hv), rfl⟩,
+    ?_⟩
   rw [SetLike.mem_coe, ← Submodule.mem_toAddSubgroup, selfAdjoint.toAddSubgroup_submodule,
     selfAdjoint.mem_iff]
   have hstar_inv : ((u⁻¹ : GL n 𝕜) : Matrix n n 𝕜)ᴴ = (u : Matrix n n 𝕜) := by
@@ -200,12 +164,14 @@ private theorem commute_unitaryPart_riesz (hH : IsClosed (H : Set (GL n 𝕜)))
       rw [← hW_v', hW v', hW dW, hconj_ℓ, sub_self]
     exact (congrFun (congrArg DFunLike.coe (map_sub (TauCeti.reTraceForm 𝕜 n n)
       (kWk : Matrix n n 𝕜) W)) (dW : Matrix n n 𝕜)).trans hsub0
-  have hdW0 : (dW : Matrix n n 𝕜) = 0 := by
-    by_contra hne
-    exact (TauCeti.posDef_reTraceForm 𝕜 n n (dW : Matrix n n 𝕜) hne).ne' hzero
-  rw [Commute, SemiconjBy]
-  simpa [kWk, kU, Matrix.mul_assoc, ← Units.val_mul] using
-    congrArg (· * (kU : Matrix n n 𝕜)) (sub_eq_zero.1 hdW0)
+  have hdW0 : (dW : Matrix n n 𝕜) = 0 := TauCeti.reTraceForm_self_eq_zero_iff.1 hzero
+  have hconj : (kU : Matrix n n 𝕜) * W * ((kU⁻¹ : GL n 𝕜) : Matrix n n 𝕜) = W :=
+    sub_eq_zero.1 hdW0
+  rw [commute_iff_eq]
+  calc (kU : Matrix n n 𝕜) * W
+    _ = ((kU : Matrix n n 𝕜) * W * ((kU⁻¹ : GL n 𝕜) : Matrix n n 𝕜)) * kU := by
+        rw [Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one]
+    _ = W * kU := by rw [hconj]
 
 private theorem riesz_mem_splitCenterLieSubmodule (hH : H.IsSelfAdjointLinearGroup)
     (φ : ContinuousMonoidHom H (Multiplicative ℝ)) (W : selfAdjointCenter H)
@@ -216,17 +182,18 @@ private theorem riesz_mem_splitCenterLieSubmodule (hH : H.IsSelfAdjointLinearGro
   refine mem_splitCenterLieSubmodule.2 ⟨mem_hermitianLieSubmodule.2
       ⟨W.property.2, mem_linearLieSubalgebra_of_mem_selfAdjointCenter W.property⟩,
     fun Y hY ↦ ?_, fun h hh ↦ ?_⟩
-  · have hcomm := (LieModule.mem_maxTrivSubmodule ℝ H.linearLieSubalgebra
-      H.linearLieSubalgebra _).1 (mem_center_of_mem_selfAdjointCenter W.property) ⟨Y, hY⟩
-    exact (sub_eq_zero.1 (congrArg Subtype.val hcomm)).symm
-  · let p := hH.cartanHomeomorph.symm ⟨h, hh⟩
+  · exact H.commute_of_mem_center_linearLieSubalgebra
+      (mem_linearLieSubalgebra_of_mem_selfAdjointCenter W.property)
+      (mem_center_of_mem_selfAdjointCenter W.property) hY
+  · let p := (H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+      hH.finite_connectedComponents).symm ⟨h, hh⟩
     have hcomm_exp : Commute (TauCeti.expUnit (p.2 : Matrix n n 𝕜) : Matrix n n 𝕜)
         (W : Matrix n n 𝕜) := by
-      have hc := (LieModule.mem_maxTrivSubmodule ℝ H.linearLieSubalgebra
-        H.linearLieSubalgebra _).1 (mem_center_of_mem_selfAdjointCenter W.property)
-        ⟨p.2, (mem_hermitianLieSubmodule.1 p.2.property).2⟩
       have hcp : Commute (p.2 : Matrix n n 𝕜) (W : Matrix n n 𝕜) :=
-        sub_eq_zero.1 (congrArg Subtype.val hc)
+        (H.commute_of_mem_center_linearLieSubalgebra
+          (mem_linearLieSubalgebra_of_mem_selfAdjointCenter W.property)
+          (mem_center_of_mem_selfAdjointCenter W.property)
+          (mem_hermitianLieSubmodule.1 p.2.property).2).symm
       rw [TauCeti.expUnit_coe]
       exact hcp.exp_left
     have h_eq : (h : Matrix n n 𝕜) =
@@ -314,13 +281,6 @@ theorem positiveCharacterKernel_eq_ker_splitComponentHom (hH : H.IsSelfAdjointLi
     apply Multiplicative.toAdd.injective
     rw [toAdd_one]
     apply Subtype.ext
-    by_contra hne
-    have hpos : 0 < TauCeti.reTraceForm 𝕜 n n
-        ((Multiplicative.toAdd (H.splitComponentHom hH g) : H.splitCenterLieSubmodule) :
-          Matrix n n 𝕜)
-        ((Multiplicative.toAdd (H.splitComponentHom hH g) : H.splitCenterLieSubmodule) :
-          Matrix n n 𝕜) :=
-      TauCeti.posDef_reTraceForm 𝕜 n n _ hne
     let Z : H.splitCenterLieSubmodule := Multiplicative.toAdd (H.splitComponentHom hH g)
     let χ := splitComponentPairingChar hH Z
     have h0 : Multiplicative.toAdd (χ g) = 0 :=
@@ -328,27 +288,37 @@ theorem positiveCharacterKernel_eq_ker_splitComponentHom (hH : H.IsSelfAdjointLi
     have h0' : TauCeti.reTraceForm 𝕜 n n (Z : Matrix n n 𝕜) (Z : Matrix n n 𝕜) = 0 := by
       simpa only [χ, splitComponentPairingChar, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk,
         OneHom.coe_mk, toAdd_ofAdd] using h0
-    exact hpos.ne' h0'
+    exact TauCeti.reTraceForm_self_eq_zero_iff.1 h0'
   · intro g hg
     rw [mem_ker_splitComponentHom_iff hH] at hg
     refine mem_positiveCharacterKernel.2 fun φ hφ ↦ ?_
     conv_lhs => rw [← unitaryPart_mul_expUnit_cartanHomeomorph_symm hH g]
-    have hk1 : φ ⟨Unitary.toUnits ((hH.cartanHomeomorph.symm g).1 : unitaryGroup n 𝕜),
-        mem_unitaryPart.1 (hH.cartanHomeomorph.symm g).1.property⟩ = 1 :=
-      mem_positiveCharacterKernel.1 (unitaryPart_mem_positiveCharacterKernel hH.isClosed _) φ hφ
+    have hk1 : φ ⟨Unitary.toUnits (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g).1 : unitaryGroup n 𝕜),
+        mem_unitaryPart.1 ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g).1.property⟩ = 1 :=
+      mem_positiveCharacterKernel.1 (unitaryPart_mem_positiveCharacterKernel _) φ hφ
     have ha1 : φ (H.expUnitMem hH.isClosed
-        ⟨((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜),
-          (mem_hermitianLieSubmodule.1 (hH.cartanHomeomorph.symm g).2.property).2⟩) = 1 :=
+        ⟨(((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+            hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜),
+          (mem_hermitianLieSubmodule.1 ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+            hH.finite_connectedComponents).symm g).2.property).2⟩) = 1 :=
       Multiplicative.toAdd.injective <| by
         rw [toAdd_one]
         exact positiveCharacterKernel_aux_exp_eq_zero hH hg φ hφ
     rw [map_mul, hk1, ha1, mul_one]
 
 /-- `splitComponentHom` vanishes on the positive character kernel `⁰H`. -/
-@[simp]
-theorem splitComponentHom_positiveCharacterKernel (hH : H.IsSelfAdjointLinearGroup) {x : H}
+theorem splitComponentHom_eq_one_of_mem_positiveCharacterKernel
+    (hH : H.IsSelfAdjointLinearGroup) {x : H}
     (hx : x ∈ Subgroup.positiveCharacterKernel H) : H.splitComponentHom hH x = 1 :=
   MonoidHom.mem_ker.1 ((positiveCharacterKernel_eq_ker_splitComponentHom hH).le hx)
+
+/-- `splitComponentHom` vanishes on elements coerced from the positive character kernel `⁰H`. -/
+@[simp]
+theorem splitComponentHom_coe_positiveCharacterKernel (hH : H.IsSelfAdjointLinearGroup)
+    (x : Subgroup.positiveCharacterKernel H) : H.splitComponentHom hH (x : H) = 1 :=
+  splitComponentHom_eq_one_of_mem_positiveCharacterKernel hH x.property
 
 /-- Membership in the positive character kernel `⁰H`, viewed inside `GL n 𝕜`, is equivalent to
 the Cartan Hermitian factor lying in `𝔭₀ = H.splitCenterOrthogonalLieSubmodule`. -/
@@ -357,34 +327,34 @@ theorem mem_ambientPositiveCharacterKernel_iff_splitCenterOrthogonal
     g ∈ H.ambientPositiveCharacterKernel ↔
       ∃ k ∈ H.unitaryPart, ∃ X ∈ H.splitCenterOrthogonalLieSubmodule,
         (g : Matrix n n 𝕜) = ((k : unitaryGroup n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp X := by
+  let e := H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents
   constructor
   · intro hg
     obtain ⟨x, hx, rfl⟩ := mem_ambientPositiveCharacterKernel.1 hg
     rw [positiveCharacterKernel_eq_ker_splitComponentHom hH, mem_ker_splitComponentHom_iff hH] at hx
-    let p := hH.cartanHomeomorph.symm x
+    let p := e.symm x
     refine ⟨p.1, p.1.property, p.2, hx, ?_⟩
-    have h1 := congrArg (fun u : H ↦ ((u : GL n 𝕜) : Matrix n n 𝕜))
-      (hH.cartanHomeomorph.apply_symm_apply x)
-    rw [hH.val_cartanHomeomorph_apply] at h1
+    have h1 := congrArg (fun u : H ↦ ((u : GL n 𝕜) : Matrix n n 𝕜)) (e.apply_symm_apply x)
+    rw [val_cartanHomeomorphOfIsClosed_apply] at h1
     exact h1.symm
   · rintro ⟨k, hk, X, hX, hcoe⟩
     let p : H.unitaryPart × H.hermitianLieSubmodule :=
       (⟨k, hk⟩, ⟨X, splitCenterOrthogonalLieSubmodule_le_hermitianLieSubmodule hX⟩)
-    let x : H := hH.cartanHomeomorph p
+    let x : H := e p
     have hx_coe : (x : GL n 𝕜) = g := Units.ext <| by
-      rw [hH.val_cartanHomeomorph_apply]
+      rw [val_cartanHomeomorphOfIsClosed_apply]
       exact hcoe.symm
     refine mem_ambientPositiveCharacterKernel.2 ⟨x, ?_, hx_coe⟩
     rw [positiveCharacterKernel_eq_ker_splitComponentHom hH, mem_ker_splitComponentHom_iff hH]
-    rw [hH.cartanHomeomorph.symm_apply_apply p]
+    rw [e.symm_apply_apply p]
     exact hX
 
 private theorem prodMap_splitCenter_toFun_mem (hH : H.IsSelfAdjointLinearGroup) (g : H) :
     g * (H.splitCenterExpHom hH.isClosed (H.splitComponentHom hH g))⁻¹ ∈
       Subgroup.positiveCharacterKernel H := by
-  rw [positiveCharacterKernel_eq_ker_splitComponentHom hH, MonoidHom.mem_ker]
-  change H.splitComponentHom hH _ = 1
-  rw [map_mul, map_inv, splitComponentHom_splitCenterExpHom, mul_inv_cancel]
+  rw [positiveCharacterKernel_eq_ker_splitComponentHom hH, MonoidHom.mem_ker,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, map_mul, map_inv,
+    splitComponentHom_splitCenterExpHom, mul_inv_cancel]
 
 private theorem prodMap_splitCenter_map_mul (hH : H.IsSelfAdjointLinearGroup) (g₁ g₂ : H) :
     g₁ * g₂ * (H.splitCenterExpHom hH.isClosed (H.splitComponentHom hH (g₁ * g₂)))⁻¹ =
@@ -415,7 +385,7 @@ def positiveCharacterKernelProdContinuousMulEquiv (hH : H.IsSelfAdjointLinearGro
   left_inv g := inv_mul_cancel_right g _
   right_inv p := by
     have hp1 : H.splitComponentHom hH (p.1 : H) = 1 :=
-      splitComponentHom_positiveCharacterKernel hH p.1.property
+      splitComponentHom_eq_one_of_mem_positiveCharacterKernel hH p.1.property
     ext1
     · apply Subtype.ext
       simp [map_mul, hp1]
@@ -557,14 +527,15 @@ theorem splitCenterLieSubmodule_ambientPositiveCharacterKernel_eq_bot
     rw [hdecomp]
     exact hcomm0.mul_left hcommW
   have hexpZ0 : TauCeti.expUnit Z ∈ H.ambientPositiveCharacterKernel :=
-    expUnit_mem_of_mem_splitCenterLieSubmodule h0_closed hZ
+    expUnit_mem_of_mem_linearLieSubalgebra h0_closed
+      (mem_linearLieSubalgebra_of_mem_splitCenterLieSubmodule hZ)
   obtain ⟨x, hx, hx_coe⟩ := mem_ambientPositiveCharacterKernel.1 hexpZ0
   have hx_eq : x = H.expUnitMem hH.isClosed
       ⟨Z, mem_linearLieSubalgebra_of_mem_splitCenterLieSubmodule hZ_H⟩ :=
     Subtype.ext (hx_coe.trans (Subgroup.coe_expUnitMem hH.isClosed
       ⟨Z, mem_linearLieSubalgebra_of_mem_splitCenterLieSubmodule hZ_H⟩).symm)
   have hx_ker : H.splitComponentHom hH x = 1 :=
-    splitComponentHom_positiveCharacterKernel hH hx
+    splitComponentHom_eq_one_of_mem_positiveCharacterKernel hH hx
   rw [hx_eq, splitComponentHom_expUnit_of_mem_splitCenterLieSubmodule hH ⟨Z, hZ_H⟩] at hx_ker
   exact congrArg Subtype.val (Multiplicative.ofAdd.injective hx_ker)
 

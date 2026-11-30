@@ -165,17 +165,11 @@ theorem mem_splitCenterLieSubmodule_iff_commute_group {Z : Matrix n n 𝕜} :
     exact hc.symm
   exact fun Y hY ↦ hle hY
 
-/-- For closed `H`, `expUnit Z` lies in `H` for every `Z ∈ F`. -/
-theorem expUnit_mem_of_mem_splitCenterLieSubmodule (hH : IsClosed (H : Set (GL n 𝕜)))
-    {Z : Matrix n n 𝕜} (hZ : Z ∈ H.splitCenterLieSubmodule) :
-    TauCeti.expUnit Z ∈ H :=
-  expUnit_mem_of_mem_linearLieSubalgebra hH
-    (mem_linearLieSubalgebra_of_mem_splitCenterLieSubmodule hZ)
-
 /-- For closed `H`, `expUnit Z` lies in the centre of `H` for every `Z ∈ F`. -/
 theorem expUnit_mem_center_of_mem_splitCenterLieSubmodule (hH : IsClosed (H : Set (GL n 𝕜)))
     {Z : Matrix n n 𝕜} (hZ : Z ∈ H.splitCenterLieSubmodule) :
-    (⟨TauCeti.expUnit Z, expUnit_mem_of_mem_splitCenterLieSubmodule hH hZ⟩ : H) ∈
+    (⟨TauCeti.expUnit Z, expUnit_mem_of_mem_linearLieSubalgebra hH
+      (mem_linearLieSubalgebra_of_mem_splitCenterLieSubmodule hZ)⟩ : H) ∈
       Subgroup.center H := by
   refine Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, TauCeti.expUnit_coe]
@@ -268,13 +262,12 @@ section SplitHom
 variable {H : Subgroup (GL n 𝕜)}
 
 /-- Every unitary element `k ∈ K_H` lies in the positive character kernel `⁰H`. -/
-theorem unitaryPart_mem_positiveCharacterKernel (hH : IsClosed (H : Set (GL n 𝕜)))
-    (k : H.unitaryPart) :
+theorem unitaryPart_mem_positiveCharacterKernel (k : H.unitaryPart) :
     (⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ : H) ∈
       Subgroup.positiveCharacterKernel H := by
   have hle : unitarySubgroup (GL n 𝕜) ⊓ H ≤ H.ambientPositiveCharacterKernel :=
-    le_ambientPositiveCharacterKernel_of_isCompact inf_le_right
-      (isCompact_unitarySubgroup.inter_right hH)
+    le_ambientPositiveCharacterKernel_of_subset_isCompact inf_le_right
+      isCompact_unitarySubgroup inf_le_left
   rw [← ambientPositiveCharacterKernel_subgroupOf H, mem_subgroupOf]
   exact hle ⟨mem_unitarySubgroup_iff.2 (TauCeti.mem_unitary_units_iff.2 k.val.property),
     mem_unitaryPart.1 k.property⟩
@@ -283,15 +276,20 @@ theorem unitaryPart_mem_positiveCharacterKernel (hH : IsClosed (H : Set (GL n �
 components. -/
 theorem unitaryPart_mul_expUnit_cartanHomeomorph_symm
     (hH : H.IsSelfAdjointLinearGroup) (g : H) :
-    (⟨Unitary.toUnits ((hH.cartanHomeomorph.symm g).1 : unitaryGroup n 𝕜),
-        mem_unitaryPart.1 (hH.cartanHomeomorph.symm g).1.property⟩ : H) *
+    (⟨Unitary.toUnits (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+        hH.finite_connectedComponents).symm g).1 : unitaryGroup n 𝕜),
+        mem_unitaryPart.1 ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g).1.property⟩ : H) *
       H.expUnitMem hH.isClosed
-        ⟨((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜),
-          (mem_hermitianLieSubmodule.1 (hH.cartanHomeomorph.symm g).2.property).2⟩ = g := by
+        ⟨(((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+            hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜),
+          (mem_hermitianLieSubmodule.1 ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+            hH.finite_connectedComponents).symm g).2.property).2⟩ = g := by
   refine Subtype.ext <| Units.ext ?_
   have h1 := congrArg (fun x : H ↦ ((x : GL n 𝕜) : Matrix n n 𝕜))
-    (hH.cartanHomeomorph.apply_symm_apply g)
-  rw [hH.val_cartanHomeomorph_apply] at h1
+    ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+      hH.finite_connectedComponents).apply_symm_apply g)
+  rw [val_cartanHomeomorphOfIsClosed_apply] at h1
   simpa [TauCeti.expUnit_coe] using h1
 
 /-- Restricting `Matrix.GeneralLinearGroup.centralizerSpectralChar` along `H` for `Z ∈ F`. -/
@@ -307,10 +305,10 @@ private def splitCenterSpectralChar (Z : H.splitCenterLieSubmodule) :
   (Matrix.GeneralLinearGroup.centralizerSpectralChar hZ).comp inc
 
 private theorem toAdd_splitCenterSpectralChar_unitary
-    (hH : IsClosed (H : Set (GL n 𝕜))) (Z : H.splitCenterLieSubmodule) (k : H.unitaryPart) :
+    (Z : H.splitCenterLieSubmodule) (k : H.unitaryPart) :
     Multiplicative.toAdd (splitCenterSpectralChar Z
       ⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩) = 0 := by
-  have h1 := mem_positiveCharacterKernel.1 (unitaryPart_mem_positiveCharacterKernel hH k)
+  have h1 := mem_positiveCharacterKernel.1 (unitaryPart_mem_positiveCharacterKernel k)
     (splitCenterSpectralChar Z).toMonoidHom (splitCenterSpectralChar Z).continuous
   rw [toAdd_eq_zero]
   exact h1
@@ -335,37 +333,35 @@ private theorem toAdd_splitCenterSpectralChar_expUnit
       ⟨(X : Matrix n n 𝕜), (mem_hermitianLieSubmodule.1 X.property).2⟩))
 
 private theorem splitCenterProj_cartan_mul (hH : H.IsSelfAdjointLinearGroup) (g₁ g₂ : H) :
-    splitCenterProj H ((hH.cartanHomeomorph.symm (g₁ * g₂)).2 : Matrix n n 𝕜) =
-      splitCenterProj H ((hH.cartanHomeomorph.symm g₁).2 : Matrix n n 𝕜) +
-        splitCenterProj H ((hH.cartanHomeomorph.symm g₂).2 : Matrix n n 𝕜) := by
+    splitCenterProj H (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+        hH.finite_connectedComponents).symm (g₁ * g₂)).2 : Matrix n n 𝕜) =
+      splitCenterProj H (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+        hH.finite_connectedComponents).symm g₁).2 : Matrix n n 𝕜) +
+        splitCenterProj H (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g₂).2 : Matrix n n 𝕜) := by
   refine Subtype.ext ?_
+  let e := H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents
   have hfactor (g : H) (Z : H.splitCenterLieSubmodule) :
       Multiplicative.toAdd (splitCenterSpectralChar Z g) =
-        TauCeti.reTraceForm 𝕜 n n (Z : Matrix n n 𝕜)
-          ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜) := by
+        TauCeti.reTraceForm 𝕜 n n (Z : Matrix n n 𝕜) ((e.symm g).2 : Matrix n n 𝕜) := by
     conv_lhs => rw [← unitaryPart_mul_expUnit_cartanHomeomorph_symm hH g]
-    rw [map_mul, toAdd_mul, toAdd_splitCenterSpectralChar_unitary hH.isClosed Z _, zero_add]
+    rw [map_mul, toAdd_mul, toAdd_splitCenterSpectralChar_unitary Z _, zero_add]
     exact toAdd_splitCenterSpectralChar_expUnit hH.isClosed Z _
   set diff : H.splitCenterLieSubmodule :=
-    splitCenterProj H ((hH.cartanHomeomorph.symm (g₁ * g₂)).2 : Matrix n n 𝕜) -
-      (splitCenterProj H ((hH.cartanHomeomorph.symm g₁).2 : Matrix n n 𝕜) +
-        splitCenterProj H ((hH.cartanHomeomorph.symm g₂).2 : Matrix n n 𝕜))
+    splitCenterProj H ((e.symm (g₁ * g₂)).2 : Matrix n n 𝕜) -
+      (splitCenterProj H ((e.symm g₁).2 : Matrix n n 𝕜) +
+        splitCenterProj H ((e.symm g₂).2 : Matrix n n 𝕜))
   have hzero : TauCeti.reTraceForm 𝕜 n n (diff : Matrix n n 𝕜) (diff : Matrix n n 𝕜) = 0 := by
     have hcoe : (diff : Matrix n n 𝕜) =
-        (splitCenterProj H ((hH.cartanHomeomorph.symm (g₁ * g₂)).2 : Matrix n n 𝕜) :
-          Matrix n n 𝕜) -
-          ((splitCenterProj H ((hH.cartanHomeomorph.symm g₁).2 : Matrix n n 𝕜) : Matrix n n 𝕜) +
-            (splitCenterProj H ((hH.cartanHomeomorph.symm g₂).2 : Matrix n n 𝕜) :
-              Matrix n n 𝕜)) := by
+        (splitCenterProj H ((e.symm (g₁ * g₂)).2 : Matrix n n 𝕜) : Matrix n n 𝕜) -
+          ((splitCenterProj H ((e.symm g₁).2 : Matrix n n 𝕜) : Matrix n n 𝕜) +
+            (splitCenterProj H ((e.symm g₂).2 : Matrix n n 𝕜) : Matrix n n 𝕜)) := by
       simp only [diff, Submodule.coe_sub, Submodule.coe_add]
     conv_lhs => rhs; rw [hcoe]
     rw [map_sub, map_add, reTraceForm_splitCenterProj, reTraceForm_splitCenterProj,
       reTraceForm_splitCenterProj, ← hfactor (g₁ * g₂) diff, ← hfactor g₁ diff, ← hfactor g₂ diff,
       map_mul, toAdd_mul, sub_self]
-  have hdiff0 : (diff : Matrix n n 𝕜) = 0 := by
-    by_contra hne
-    exact (TauCeti.posDef_reTraceForm 𝕜 n n (diff : Matrix n n 𝕜) hne).ne' hzero
-  exact sub_eq_zero.1 hdiff0
+  exact sub_eq_zero.1 (TauCeti.reTraceForm_self_eq_zero_iff.1 hzero)
 
 variable (H) in
 /-- **The split-component homomorphism** `H →ₜ* Multiplicative F` sending `g = k * exp X` to the
@@ -373,11 +369,13 @@ variable (H) in
 def splitComponentHom (hH : H.IsSelfAdjointLinearGroup) :
     ContinuousMonoidHom H (Multiplicative H.splitCenterLieSubmodule) where
   toFun g := Multiplicative.ofAdd
-    (splitCenterProj H ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜))
+    (splitCenterProj H (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+      hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜))
   map_one' := by
-    have he1 : hH.cartanHomeomorph (1, 0) = (1 : H) := Subtype.ext <| Units.ext <| by
-      simp [hH.val_cartanHomeomorph_apply]
-    rw [hH.cartanHomeomorph.symm_apply_eq.2 he1.symm]
+    let e := H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents
+    have he1 : e (1, 0) = (1 : H) := Subtype.ext <| Units.ext <| by
+      simp [e, val_cartanHomeomorphOfIsClosed_apply]
+    rw [e.symm_apply_eq.2 he1.symm]
     simp
   map_mul' g₁ g₂ := by
     rw [← ofAdd_add]
@@ -385,7 +383,16 @@ def splitComponentHom (hH : H.IsSelfAdjointLinearGroup) :
   continuous_toFun :=
     continuous_ofAdd.comp <|
       (LinearMap.continuous_of_finiteDimensional (splitCenterProj H)).comp <|
-        continuous_subtypeVal.comp <| continuous_snd.comp hH.cartanHomeomorph.symm.continuous
+        continuous_subtypeVal.comp <| continuous_snd.comp
+          (H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+            hH.finite_connectedComponents).symm.continuous
+
+private theorem toAdd_splitComponentHom_eq_splitCenterProj
+    (hH : H.IsSelfAdjointLinearGroup) (g : H) :
+    Multiplicative.toAdd (H.splitComponentHom hH g) =
+      splitCenterProj H (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+        hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜) :=
+  rfl
 
 /-- Evaluating `Multiplicative.toAdd (H.splitComponentHom hH g)` as the `Re tr(X Yᴴ)`-orthogonal
 projection of the Cartan Hermitian factor of `g` onto `F`. -/
@@ -393,18 +400,22 @@ theorem toAdd_splitComponentHom_apply (hH : H.IsSelfAdjointLinearGroup) (g : H) 
     Multiplicative.toAdd (H.splitComponentHom hH g) =
       H.splitCenterLieSubmodule.projectionOnto _
         (TauCeti.isCompl_reTraceForm_orthogonal H.splitCenterLieSubmodule)
-        ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜) := by
+        (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜) := by
   rfl
 
 /-- Evaluating `splitComponentHom` on a Cartan pair `(k, X) ∈ K_H × 𝔭_H`. -/
 @[simp]
 theorem toAdd_splitComponentHom_cartanHomeomorph (hH : H.IsSelfAdjointLinearGroup)
     (p : H.unitaryPart × H.hermitianLieSubmodule) :
-    Multiplicative.toAdd (H.splitComponentHom hH (hH.cartanHomeomorph p)) =
+    Multiplicative.toAdd (H.splitComponentHom hH
+      (H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents p)) =
       H.splitCenterLieSubmodule.projectionOnto _
         (TauCeti.isCompl_reTraceForm_orthogonal H.splitCenterLieSubmodule)
         (p.2 : Matrix n n 𝕜) := by
-  rw [toAdd_splitComponentHom_apply, hH.cartanHomeomorph.symm_apply_apply]
+  rw [toAdd_splitComponentHom_apply,
+    (H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+      hH.finite_connectedComponents).symm_apply_apply]
 
 /-- Evaluating `splitComponentHom` at `k * exp X` for `k ∈ K_H` and `X ∈ 𝔭_H`. -/
 theorem toAdd_splitComponentHom_mul_expUnit (hH : H.IsSelfAdjointLinearGroup)
@@ -415,9 +426,10 @@ theorem toAdd_splitComponentHom_mul_expUnit (hH : H.IsSelfAdjointLinearGroup)
       H.splitCenterLieSubmodule.projectionOnto _
         (TauCeti.isCompl_reTraceForm_orthogonal H.splitCenterLieSubmodule)
         (X : Matrix n n 𝕜) := by
-  have hcart : hH.cartanHomeomorph (k, X) =
-      ⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ *
-        H.expUnitMem hH.isClosed ⟨X, (mem_hermitianLieSubmodule.1 X.property).2⟩ :=
+  have hcart :
+      H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents (k, X) =
+        ⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ *
+          H.expUnitMem hH.isClosed ⟨X, (mem_hermitianLieSubmodule.1 X.property).2⟩ :=
     Subtype.ext <| Units.ext <| by simp [TauCeti.expUnit_coe]
   rw [← hcart, toAdd_splitComponentHom_cartanHomeomorph]
 
@@ -440,7 +452,8 @@ theorem reTraceForm_toAdd_splitComponentHom (hH : H.IsSelfAdjointLinearGroup)
       ((Multiplicative.toAdd (H.splitComponentHom hH g) : H.splitCenterLieSubmodule) :
         Matrix n n 𝕜) =
       TauCeti.reTraceForm 𝕜 n n (Z : Matrix n n 𝕜)
-        ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜) :=
+        (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+          hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜) :=
   reTraceForm_splitCenterProj Z _
 
 /-- `splitComponentHom` sends `expUnit Z` to `ofAdd Z` for `Z ∈ F`. -/
@@ -479,24 +492,27 @@ theorem splitComponentHom_unitaryPart (hH : H.IsSelfAdjointLinearGroup) (k : H.u
     H.splitComponentHom hH ⟨Unitary.toUnits (k : unitaryGroup n 𝕜),
       mem_unitaryPart.1 k.property⟩ = 1 := by
   apply Multiplicative.toAdd.injective
-  have he : hH.cartanHomeomorph (k, 0) =
+  let e := H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents
+  have he : e (k, 0) =
       (⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ : H) :=
-    Subtype.ext <| Units.ext <| by simp
+    Subtype.ext <| Units.ext <| by simp [e]
   have hsymm :
-      hH.cartanHomeomorph.symm
-        ⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ = (k, 0) :=
-    hH.cartanHomeomorph.symm_apply_eq.2 he.symm
+      e.symm ⟨Unitary.toUnits (k : unitaryGroup n 𝕜), mem_unitaryPart.1 k.property⟩ = (k, 0) :=
+    e.symm_apply_eq.2 he.symm
   rw [toAdd_splitComponentHom_apply, hsymm]
   simp
 
 /-- Membership in `ker (H.splitComponentHom)` means the Cartan Hermitian factor lies in `𝔭₀`. -/
 theorem mem_ker_splitComponentHom_iff (hH : H.IsSelfAdjointLinearGroup) (g : H) :
     g ∈ (H.splitComponentHom hH).toMonoidHom.ker ↔
-      ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜) ∈ H.splitCenterOrthogonalLieSubmodule := by
-  rw [MonoidHom.mem_ker]
-  change H.splitComponentHom hH g = 1 ↔ _
-  rw [← toAdd_eq_zero, toAdd_splitComponentHom_apply, ← splitCenterProj]
-  exact splitCenterProj_eq_zero_iff (hH.cartanHomeomorph.symm g).2.property
+      (((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+        hH.finite_connectedComponents).symm g).2 : Matrix n n 𝕜) ∈
+        H.splitCenterOrthogonalLieSubmodule := by
+  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    ← toAdd_eq_zero, toAdd_splitComponentHom_eq_splitCenterProj]
+  exact splitCenterProj_eq_zero_iff
+    ((H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem
+      hH.finite_connectedComponents).symm g).2.property
 
 variable (H) in
 /-- The continuous exponential homomorphism `Multiplicative F →ₜ* H` sending `Z ∈ F` to

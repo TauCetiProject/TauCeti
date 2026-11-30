@@ -187,4 +187,49 @@ theorem le_ambientPositiveCharacterKernel_of_isCompact {H K : Subgroup G}
     simpa [Subgroup.coe_subgroupOf] using this
   exact le_positiveCharacterKernel_of_isCompact hK' hk
 
+/-- Any subgroup `K ≤ H` contained in a compact subset `C` of a topological group `G` lies in
+`⁰H`, even when `H` is not closed. -/
+theorem le_ambientPositiveCharacterKernel_of_subset_isCompact [IsTopologicalGroup G]
+    {H K : Subgroup G} (hKH : K ≤ H) {C : Set G} (hC : IsCompact C) (hKC : (K : Set G) ⊆ C) :
+    K ≤ H.ambientPositiveCharacterKernel := by
+  intro k hk
+  refine ⟨⟨k, hKH hk⟩, fun χ hχ ↦ ?_, rfl⟩
+  by_contra hne
+  set r : ℝ := Multiplicative.toAdd (χ ⟨k, hKH hk⟩)
+  have hr : 0 < |r| := abs_pos.mpr (mt toAdd_eq_zero.1 hne)
+  have hU_H : {h : H | |Multiplicative.toAdd (χ h)| < |r|} ∈ nhds (1 : H) :=
+    (isOpen_lt (continuous_abs.comp (continuous_toAdd.comp hχ)) continuous_const).mem_nhds
+      (by simp [hr])
+  obtain ⟨U, hU, hUH⟩ := (mem_nhds_subtype _ (1 : H) _).1 hU_H
+  obtain ⟨V, hV_nhds, hV_sub⟩ := exists_nhds_one_split hU
+  let W : Set G := V ∩ Inv.inv ⁻¹' V
+  have hW_nhds : W ∈ nhds (1 : G) :=
+    Filter.inter_mem hV_nhds
+      ((continuous_inv.continuousAt (x := (1 : G))).preimage_mem_nhds (by simpa using hV_nhds))
+  obtain ⟨s, hs_cover⟩ := hC.elim_nhds_subcover (fun c : G ↦ (fun x : G ↦ x * c⁻¹) ⁻¹' W)
+    fun c _ ↦ (continuous_mul_const c⁻¹).continuousAt.preimage_mem_nhds (by simpa using hW_nhds)
+  have hpick : ∀ m : Fin (s.card + 1), ∃ c ∈ s, k ^ (m : ℕ) * c⁻¹ ∈ W := fun m ↦ by
+    have hm := hs_cover.2 (hKC (K.pow_mem hk m))
+    simpa [mem_iUnion] using hm
+  choose f hf_mem hfW using hpick
+  obtain ⟨i, j, hij, hfeq⟩ :=
+    Fintype.exists_ne_map_eq_of_card_lt (f := fun m : Fin (s.card + 1) ↦ (⟨f m, hf_mem m⟩ : s))
+      (by simp)
+  wlog hij_lt : i < j generalizing i j
+  · exact this j i hij.symm hfeq.symm (hij.lt_or_gt.resolve_left hij_lt)
+  have hpow : k ^ ((j : ℕ) - (i : ℕ)) ∈ U := by
+    have hmul : k ^ ((j : ℕ) - (i : ℕ)) = (k ^ (j : ℕ) * (f j)⁻¹) * (k ^ (i : ℕ) * (f i)⁻¹)⁻¹ := by
+      have hfc : f i = f j := congrArg Subtype.val hfeq
+      rw [hfc, mul_inv_rev, inv_inv, mul_assoc, ← mul_assoc (f j)⁻¹, inv_mul_cancel, one_mul,
+        ← pow_sub_mul_pow k hij_lt.le, mul_inv_cancel_right]
+    rw [hmul]
+    exact hV_sub _ (hfW j).1 _ (hfW i).2
+  have hlt : |Multiplicative.toAdd (χ (⟨k, hKH hk⟩ ^ ((j : ℕ) - (i : ℕ))))| < |r| := hUH hpow
+  have hge : |r| ≤ |Multiplicative.toAdd (χ (⟨k, hKH hk⟩ ^ ((j : ℕ) - (i : ℕ))))| := by
+    rw [map_pow, toAdd_pow, nsmul_eq_mul, abs_mul, Nat.abs_cast]
+    have hd : (1 : ℝ) ≤ ((j : ℕ) - (i : ℕ) : ℕ) := by
+      exact_mod_cast Nat.sub_pos_of_lt hij_lt
+    exact le_mul_of_one_le_left hr.le hd
+  exact hlt.not_ge hge
+
 end Subgroup

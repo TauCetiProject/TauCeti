@@ -30,7 +30,7 @@ of the conjugation formula in a complex Banach algebra.
 * `TauCeti.hasDerivAt_exp_mul_const_mul_exp_neg`: the derivative at zero of conjugation by an
   exponential is the associative commutator.
 * `TauCeti.continuousLinearMap_commutator_eq_zero_of_conj_exp`: a continuous real-linear
-  functional invariant under conjugation by `exp (s • x)` vanishes on `x * y - y * x`.
+  map invariant under conjugation by `exp (s • x)` vanishes on `x * y - y * x`.
 * `TauCeti.expFDeriv_apply_eq_integral`: the Fréchet derivative is the corresponding Duhamel
   integral linear in the increment.
 * `TauCeti.differentiable_exp_smul_mul_mul_exp_neg_smul`: `z ↦ exp (izh) a exp (-izh)` is entire
@@ -105,9 +105,10 @@ theorem hasDerivAt_exp_mul_const_mul_exp_neg (x c : A) :
   convert h using 1
   simp only [zero_smul, exp_zero, one_mul, mul_one, mul_neg, sub_eq_add_neg]
 
-/-- If a continuous real-linear functional `L` on a real Banach algebra is invariant under
+/-- If a continuous real-linear map `L` on a real Banach algebra is invariant under
 conjugation by `exp (s • x)`, then `L (x * y - y * x) = 0`. -/
-theorem continuousLinearMap_commutator_eq_zero_of_conj_exp (L : A →L[ℝ] ℝ) (x y : A)
+theorem continuousLinearMap_commutator_eq_zero_of_conj_exp
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (L : A →L[ℝ] E) (x y : A)
     (hconst : ∀ s : ℝ, L (exp (s • x) * y * exp (s • (-x))) = L y) :
     L (x * y - y * x) = 0 := by
   have hderiv :

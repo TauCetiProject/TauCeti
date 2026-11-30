@@ -439,6 +439,11 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
 
+/-- `Re tr(X Xᴴ) = 0` iff `X = 0`. -/
+theorem reTraceForm_self_eq_zero_iff {X : Matrix m n 𝕜} :
+    reTraceForm 𝕜 m n X X = 0 ↔ X = 0 :=
+  Matrix.re_trace_mul_conjTranspose_self_eq_zero_iff
+
 /-- The restriction of `TauCeti.reTraceForm` to any real submodule of matrices is
 nondegenerate. -/
 theorem nondegenerate_reTraceForm_restrict (S : Submodule ℝ (Matrix m n 𝕜)) :
