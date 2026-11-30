@@ -103,6 +103,17 @@ not belong to any particular application.
 public section
 
 open MeasureTheory Set
+open scoped ComplexConjugate
+
+/-- Conjugating an interval-integrable real or complex scalar function preserves
+interval integrability for any measure on the real line. -/
+theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
+    {μ : Measure ℝ} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    IntervalIntegrable (fun x ↦ conj (f x)) μ a b := by
+  have h : IntervalIntegrable (fun x ↦ (RCLike.conjCLE : K ≃L[ℝ] K) (f x)) μ a b :=
+    ⟨(RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.1,
+      (RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.2⟩
+  simpa only [RCLike.conjCLE_apply] using h
 
 namespace TauCeti
 
@@ -463,6 +474,24 @@ theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [Normed
   filter_upwards [Measure.ae_ne μ a] with t hta ht
   rw [uIoc_of_ge hb] at ht
   exact hF t (lt_of_le_of_ne ht.2 hta)
+
+/-- For a measure vanishing on singletons, integrating from `a` on the right half-line
+agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/
+theorem integral_Ici_eq_intervalIntegral_of_forall_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {g : ℝ → E} {a T : ℝ}
+    (hT : a ≤ T) (hg : ∀ s ≥ T, g s = 0) :
+    (∫ s : ℝ in Ici a, g s ∂μ) = ∫ s in a..T, g s ∂μ := by
+  rw [← restrict_Ioi_eq_restrict_Ici, intervalIntegral.integral_of_le hT,
+    ← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioc]
+  apply integral_congr_ae
+  exact ae_of_all _ fun s ↦ by
+    by_cases hs : s ∈ Ioc a T
+    · rw [indicator_of_mem hs, indicator_of_mem hs.1]
+    · rw [indicator_of_notMem hs]
+      by_cases hs' : a < s
+      · rw [indicator_of_mem hs', hg s (le_of_not_ge fun h ↦ hs ⟨hs', h⟩)]
+      · rw [indicator_of_notMem hs']
 
 end intervalIntegral
 
