@@ -10,8 +10,8 @@ public import Mathlib.Geometry.Euclidean.Circumcenter
 /-!
 # Strict Voronoi cells of equidistant centres
 
-Pairwise equidistant centres with nonzero separation are affinely independent, and a finite
-nonempty family of such centres has a circumcentre. For centres on a common sphere, each strict
+Pairwise equidistant centres with nonzero separation are affinely independent, and every finite
+nonempty equidistant family has a circumcentre. For centres on a common sphere, each strict
 Voronoi cell is a convex
 intersection of open half-spaces through the circumcentre. Positive scaling of the centres
 about it leaves each cell unchanged.
@@ -100,9 +100,13 @@ theorem mem_strictVoronoiCell {ι : Type*} {p : ι → E} {i : ι} {x : E} :
 
 /-- A finite equidistant centre family has a circumcentre equidistant from its centres. -/
 theorem exists_norm_sub_eq_of_pairwise_norm_sub_eq {n : ℕ}
-    {p : Fin (n + 1) → E} {d : ℝ} (hd : d ≠ 0)
-    (hp : Pairwise fun i j ↦ ‖p i - p j‖ = d) :
+    {p : Fin (n + 1) → E} {d : ℝ} (hp : Pairwise fun i j ↦ ‖p i - p j‖ = d) :
     ∃ c : E, ∃ r : ℝ, ∀ i, ‖p i - c‖ = r := by
+  by_cases hd : d = 0
+  · refine ⟨p 0, 0, fun i ↦ ?_⟩
+    rcases eq_or_ne i 0 with rfl | hi
+    · simp
+    · exact (hp hi).trans hd
   let s : Affine.Simplex ℝ E n := ⟨p, affineIndependent_of_pairwise_norm_sub_eq hd hp⟩
   exact ⟨s.circumcenter, s.circumradius, fun i ↦
     (dist_eq_norm (p i) s.circumcenter).symm.trans (s.dist_circumcenter_eq_circumradius i)⟩
