@@ -660,8 +660,9 @@ private theorem valuesAgree_of_valuesAgree
 
 /-- **Along the whole segment.** If the operators `Tp t` and `Tr t`, `t ∈ [0, 1]`, are Lipschitz
 in `t`, onto with uniform bounds, and agree almost everywhere on almost everywhere equal fields,
-and the values of the solutions agree at `t = 0`, then they agree at `t = 1`. The segment is
-crossed in `N` steps of length `1 / N`, each short enough for the fixed-point step. -/
+and the values of the solutions agree at `t = 0`, then they agree at `t = 1`. Nearby parameters
+are close enough for the fixed-point step in both directions, so agreement propagates along the
+connected segment `[0, 1]`. -/
 private theorem valuesAgree_one
     {Tp : ℝ → Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p
         ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
@@ -682,31 +683,27 @@ private theorem valuesAgree_one
     (hr : ∀ t ∈ Icc (0 : ℝ) 1, (∀ u, ‖u‖ ≤ Cr * ‖shiftedL (Tr t) μ u‖) ∧
       Function.Surjective (shiftedL (Tr t) μ))
     (h₀ : ValuesAgree (Tp 0) (Tr 0) μ) : ValuesAgree (Tp 1) (Tr 1) μ := by
-  obtain ⟨N, hN⟩ := exists_nat_gt (2 * (Cp * Kp + Cr * Kr))
-  have hN0 : (0 : ℝ) < N := lt_of_le_of_lt (by positivity) hN
-  -- A step of length `1 / N` is short enough at both exponents.
-  have hstep : ∀ {C K : ℝ}, C * K ≤ Cp * Kp + Cr * Kr → C * (K * (1 / N)) ≤ 2⁻¹ :=
-    fun {C K} hle => by
-      rw [← mul_assoc, ← div_eq_mul_one_div, div_le_iff₀ hN0]
-      linarith
-  have key : ∀ k : ℕ, k ≤ N → ValuesAgree (Tp (k / N)) (Tr (k / N)) μ := by
-    intro k
-    induction k with
-    | zero => intro _; simpa using h₀
-    | succ k ih =>
-      intro hk
-      have hk' : (k : ℝ) ≤ N := by exact_mod_cast (Nat.le_succ k).trans hk
-      have ht : (k / N : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by positivity, (div_le_one hN0).2 hk'⟩
-      have hst : |((k + 1 : ℕ) : ℝ) / N - k / N| = 1 / N := by
-        rw [← sub_div, Nat.cast_succ, add_sub_cancel_left, abs_of_pos (by positivity)]
-      refine valuesAgree_of_valuesAgree hT (by positivity) (by positivity) hCp hCr
-        (Kp := Kp * (1 / N)) (Kr := Kr * (1 / N))
-        (fun G => ?_) (fun G => ?_) (hp _ ht).1 (hr _ ht).1 (hp _ ht).2 (hr _ ht).2
-        (hstep (by nlinarith [mul_nonneg hCr hKr0])) (hstep (by nlinarith [mul_nonneg hCp hKp0]))
-        (ih (by omega))
-      · simpa only [hst] using hKp (((k + 1 : ℕ) : ℝ) / N) (k / N) G
-      · simpa only [hst] using hKr (((k + 1 : ℕ) : ℝ) / N) (k / N) G
-  simpa only [div_self hN0.ne'] using key N le_rfl
+  set D := Cp * Kp + Cr * Kr
+  have hCKp : Cp * Kp ≤ D := le_add_of_nonneg_right (mul_nonneg hCr hKr0)
+  have hCKr : Cr * Kr ≤ D := le_add_of_nonneg_left (mul_nonneg hCp hKp0)
+  -- Parameters closer than `1 / (2 (D + 1))` are close enough for the fixed-point step.
+  have hstep : ∀ {C K d : ℝ}, C * K ≤ D → |d| < 1 / (2 * (D + 1)) → C * (K * |d|) ≤ 2⁻¹ :=
+    fun {C K d} hCK hd => by
+      rw [lt_div_iff₀ (by positivity)] at hd
+      nlinarith [mul_le_mul_of_nonneg_right hCK (abs_nonneg d), abs_nonneg d]
+  refine (isPreconnected_Icc.induction₂
+    (fun s t => ValuesAgree (Tp s) (Tr s) μ ↔ ValuesAgree (Tp t) (Tr t) μ) (fun s hs => ?_)
+    (fun _ _ _ _ _ _ h₁ h₂ => h₁.trans h₂) (fun _ _ _ _ h => h.symm)
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 h₀
+  filter_upwards [(eventually_abs_sub_lt s (ε := 1 / (2 * (D + 1))) (by positivity)).filter_mono
+    nhdsWithin_le_nhds, self_mem_nhdsWithin] with t hts ht
+  have hst : |s - t| < 1 / (2 * (D + 1)) := by rwa [abs_sub_comm]
+  exact ⟨valuesAgree_of_valuesAgree hT (mul_nonneg hKp0 (abs_nonneg _))
+      (mul_nonneg hKr0 (abs_nonneg _)) hCp hCr (hKp t s) (hKr t s) (hp s hs).1 (hr s hs).1
+      (hp s hs).2 (hr s hs).2 (hstep hCKp hts) (hstep hCKr hts),
+    valuesAgree_of_valuesAgree hT (mul_nonneg hKp0 (abs_nonneg _))
+      (mul_nonneg hKr0 (abs_nonneg _)) hCp hCr (hKp s t) (hKr s t) (hp t ht).1 (hr t ht).1
+      (hp t ht).2 (hr t ht).2 (hstep hCKp hst) (hstep hCKr hst)⟩
 
 /-- **Integrability gain for Krylov's shifted equation.** Let `1 < p, r < ∞` and let `a` be a
 coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor
