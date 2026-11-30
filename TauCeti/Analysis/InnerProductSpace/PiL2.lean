@@ -114,6 +114,8 @@ Borel measurable structure on the scalar field.
   `LinearIsometryEquiv.map_starProjection_apply`, and
   `LinearIsometryEquiv.mem_orthogonal_iff_forall_mem_orthogonal`: coordinatewise orthogonal
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
+* `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
+  range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
 -/
 
 public section
@@ -1105,3 +1107,61 @@ theorem mem_orthogonal_iff_forall_mem_orthogonal {M : Submodule 𝕜 X} {N : ∀
     exact Finset.sum_eq_zero fun i _ ↦ (Submodule.mem_orthogonal _ _).mp (hx i) _ ((hMN y).mp hy i)
 
 end LinearIsometryEquiv
+
+namespace LinearIsometry
+
+open scoped InnerProductSpace
+
+variable {𝕜 W : Type*} [RCLike 𝕜] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] {n : ℕ}
+  (ψ : EuclideanSpace 𝕜 (Fin n) →ₗᵢ[𝕜] W) {t : W} (ht : ‖t‖ = 1) (hψ : ∀ v, ⟪t, ψ v⟫_𝕜 = 0)
+
+/-- **A unit vector put in front of a Euclidean linear isometry.** For a linear isometry
+`ψ : 𝕜ⁿ → W` and a unit vector `t` orthogonal to its range, the linear isometry `𝕜ⁿ⁺¹ → W`,
+`v ↦ v₀ t + ψ (v₁, …, vₙ)` (`LinearIsometry.cons_toLp_cons`). Read on orthonormal frames, it puts
+`t` in front of the orthonormal family `ψ e₀, …, ψ eₙ₋₁`. -/
+def cons : EuclideanSpace 𝕜 (Fin (n + 1)) →ₗᵢ[𝕜] W where
+  toLinearMap := (LinearMap.coprod (LinearMap.toSpanSingleton 𝕜 W t) ψ.toLinearMap) ∘ₗ
+    (EuclideanSpace.consEquivL 𝕜 n).symm.toLinearEquiv.toLinearMap
+  norm_map' v := by
+    obtain ⟨z, rfl⟩ := (EuclideanSpace.consEquivL 𝕜 n).surjective v
+    have hz : ⟪z.1 • t, ψ z.2⟫_𝕜 = 0 := by rw [inner_smul_left, hψ, mul_zero]
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+      Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply, LinearMap.coprod_apply,
+      LinearMap.toSpanSingleton_apply, coe_toLinearMap]
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_consEquivL_sq, sq, sq, sq,
+      norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ hz, norm_smul, ht, mul_one,
+      ψ.norm_map]
+
+/-- `LinearIsometry.cons` sends `(r, w)` to `r t + ψ w`. -/
+@[simp]
+theorem cons_toLp_cons (r : 𝕜) (w : Fin n → 𝕜) :
+    ψ.cons ht hψ (WithLp.toLp 2 (Fin.cons r w)) = r • t + ψ (WithLp.toLp 2 w) := by
+  have h : WithLp.toLp 2 (Fin.cons r w : Fin (n + 1) → 𝕜) =
+      EuclideanSpace.consEquivL 𝕜 n (r, WithLp.toLp 2 w) := by
+    rw [EuclideanSpace.consEquivL_apply]
+  simp [cons, h]
+
+/-- `LinearIsometry.cons` sends `v` to `v₀ t + ψ (v₁, …, vₙ)`. -/
+theorem cons_apply (v : EuclideanSpace 𝕜 (Fin (n + 1))) :
+    ψ.cons ht hψ v = v 0 • t + ψ (WithLp.toLp 2 (Fin.tail (WithLp.ofLp v))) := by
+  rw [← cons_toLp_cons ψ ht hψ, Fin.cons_self_tail, WithLp.toLp_ofLp]
+
+/-- `LinearIsometry.cons` sends the first coordinate vector to `t`. -/
+@[simp]
+theorem cons_single_zero : ψ.cons ht hψ (EuclideanSpace.single 0 1) = t := by
+  have h : Fin.tail (Pi.single 0 (1 : 𝕜) : Fin (n + 1) → 𝕜) = 0 := by
+    ext j
+    simp [Fin.tail]
+  simp [cons_apply, h]
+
+/-- `LinearIsometry.cons` sends the coordinate vector `eᵢ₊₁` to `ψ eᵢ`. -/
+@[simp]
+theorem cons_single_succ (i : Fin n) :
+    ψ.cons ht hψ (EuclideanSpace.single i.succ 1) = ψ (EuclideanSpace.single i 1) := by
+  have h : WithLp.toLp 2 (Fin.tail (Pi.single i.succ (1 : 𝕜) : Fin (n + 1) → 𝕜)) =
+      EuclideanSpace.single i (1 : 𝕜) := by
+    ext j
+    simp [Fin.tail, Pi.single_apply, Fin.succ_inj]
+  simp [cons_apply, h]
+
+end LinearIsometry
