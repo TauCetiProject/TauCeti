@@ -18,9 +18,9 @@ Every open subgroup `H` of `GL₂(ℤ̂)` contains some principal congruence sub
 **level** of `H` (`H.gl2Level`) is the least positive integer `N` with `Gamma N ≤ H`, and it divides
 every other modulus `M` with `Gamma M ≤ H`. For every `N : ℕ+`, open subgroups containing `Gamma N`
 correspond order-isomorphically to subgroups of `GL₂(ℤ / N)` (`GL2Zhat.orderIsoLevelSubgroup N`);
-when `Gamma N ≤ H` the index of `H` equals that of its image (by Mathlib's `Subgroup.index_map_eq`),
-and when `Gamma N ≤ H.adjoinNegOne` so does the projective index
-(`OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`).
+when `Gamma N ≤ H` the index of `H` equals that of its image
+(`OpenSubgroup.index_eq_index_map_red`), and when `Gamma N ≤ H.adjoinNegOne` so does the projective
+index (`OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`).
 
 Two further invariants of an open subgroup `H` are its determinant subgroup
 `H.gl2DetSubgroup ≤ ℤ̂ˣ` (open, hence of finite determinant level `H.gl2DetLevel ∣ H.gl2Level`, with
@@ -50,8 +50,9 @@ is an open subgroup of `GL₂(ℤ_ℓ)` with prime-power local level
 * `TauCeti.GL2Zhat.comap_map_red_eq_self_iff`:
   `(H.toSubgroup.map (red N)).comap (red N) = H.toSubgroup ↔ Gamma N ≤ H`.
 * `OpenSubgroup.gl2Level_inf`: `(H₁ ⊓ H₂).gl2Level = Nat.lcm H₁.gl2Level H₂.gl2Level`.
-* `OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`: the projective index agrees
-  with that of the image in `GL₂(ℤ / N)` whenever `Gamma N ≤ H.adjoinNegOne`.
+* `OpenSubgroup.index_eq_index_map_red`, `OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`:
+  index and projective index agree with those of the image in `GL₂(ℤ / N)` whenever `Gamma N ≤ H`
+  (respectively `Gamma N ≤ H.adjoinNegOne`).
 * `TauCeti.GL2Zhat.index_inf_of_coprime_level`:
   `[GL₂(ℤ̂) : H₁ ⊓ H₂] = [GL₂(ℤ̂) : H₁] · [GL₂(ℤ̂) : H₂]` when `H₁.gl2Level` and `H₂.gl2Level` are
   coprime.
@@ -60,9 +61,9 @@ is an open subgroup of `GL₂(ℤ_ℓ)` with prime-power local level
   `OpenSubgroup.gl2DetSubgroup_Gamma`, `OpenSubgroup.gl2DetLevel_Gamma_dvd`,
   `OpenSubgroup.isGL2FullDet_iff_gl2DetSubgroup_eq_top`,
   `OpenSubgroup.isGL2FullDet_iff_gl2DetLevel_eq_one`,
-  `OpenSubgroup.isGL2FullDet_iff_map_red_det`.
-* `TauCeti.GL2Zhat.gl2Level_conj`, `TauCeti.GL2Zhat.gl2DetSubgroup_conj`,
-  `TauCeti.GL2Zhat.gl2DetLevel_conj`, `TauCeti.GL2Zhat.isGL2FullDet_conj`: conjugation invariance
+  `OpenSubgroup.isGL2FullDet_iff_map_det_map_red_eq_top`.
+* `OpenSubgroup.gl2Level_conj`, `OpenSubgroup.gl2DetSubgroup_conj`,
+  `OpenSubgroup.gl2DetLevel_conj`, `OpenSubgroup.isGL2FullDet_conj`: conjugation invariance
   of level and determinant invariants.
 * `OpenSubgroup.toSubgroup_gl2ProjOpenSubgroup_Gamma`,
   `OpenSubgroup.ker_redPadicIntPow_factorization_le_gl2ProjOpenSubgroup`,
@@ -153,26 +154,33 @@ end Level
 
 section LevelCorrespondence
 
+/-- An open subgroup `H ≤ GL₂(ℤ̂)` is determined by its mod-`N` reduction image if and only if
+it contains `Gamma N`. -/
+theorem comap_map_red_eq_self_iff {H : OpenSubgroup GL2Zhat} {N : ℕ+} :
+    (H.toSubgroup.map (red N)).comap (red N) = H.toSubgroup ↔ Gamma N ≤ H := by
+  refine ⟨fun h ↦ OpenSubgroup.toSubgroup_le.mp ?_,
+    fun h ↦ Subgroup.comap_map_eq_self
+      (le_of_eq_of_le (toSubgroup_Gamma N).symm (OpenSubgroup.toSubgroup_le.mpr h))⟩
+  rw [toSubgroup_Gamma, ← h]
+  exact MonoidHom.ker_le_comap (red N) _
+
 /-- **Level-`N` correspondence:** open subgroups of `GL₂(ℤ̂)` containing `Gamma N` are in order
 isomorphism with subgroups of `GL₂(ℤ / N)`. -/
 noncomputable def orderIsoLevelSubgroup (N : ℕ+) :
     {H : OpenSubgroup GL2Zhat // Gamma N ≤ H} ≃o Subgroup (GL (Fin 2) (ZMod N)) where
   toFun H := H.val.toSubgroup.map (red N)
-  invFun K :=
-    ⟨⟨K.comap (red N),
-      Subgroup.isOpen_mono (le_of_eq_of_le (toSubgroup_Gamma N) (MonoidHom.ker_le_comap (red N) K))
-        (Gamma N).isOpen⟩,
-      OpenSubgroup.toSubgroup_le.mp
-        (le_of_eq_of_le (toSubgroup_Gamma N) (MonoidHom.ker_le_comap (red N) K))⟩
+  invFun K := by
+    have hle : (Gamma N).toSubgroup ≤ K.comap (red N) :=
+      le_of_eq_of_le (toSubgroup_Gamma N) (MonoidHom.ker_le_comap (red N) K)
+    exact ⟨⟨K.comap (red N), Subgroup.isOpen_mono hle (Gamma N).isOpen⟩,
+      OpenSubgroup.toSubgroup_le.mp hle⟩
   left_inv H := Subtype.ext (OpenSubgroup.toSubgroup_injective
-    (Subgroup.comap_map_eq_self (le_of_eq_of_le (toSubgroup_Gamma N).symm H.property)))
+    (comap_map_red_eq_self_iff.mpr H.property))
   right_inv K := Subgroup.map_comap_eq_self_of_surjective (red_surjective N) K
   map_rel_iff' {H₁ H₂} := by
     refine ⟨fun h ↦ ?_, fun h ↦ Subgroup.map_mono (OpenSubgroup.toSubgroup_le.mpr h)⟩
-    have h₁ : (H₁.val.toSubgroup.map (red N)).comap (red N) = H₁.val.toSubgroup :=
-      Subgroup.comap_map_eq_self (le_of_eq_of_le (toSubgroup_Gamma N).symm H₁.property)
-    have h₂ : (H₂.val.toSubgroup.map (red N)).comap (red N) = H₂.val.toSubgroup :=
-      Subgroup.comap_map_eq_self (le_of_eq_of_le (toSubgroup_Gamma N).symm H₂.property)
+    have h₁ := comap_map_red_eq_self_iff.mpr H₁.property
+    have h₂ := comap_map_red_eq_self_iff.mpr H₂.property
     rw [← Subtype.coe_le_coe, ← OpenSubgroup.toSubgroup_le, ← h₁, ← h₂]
     exact Subgroup.comap_mono h
 
@@ -191,21 +199,20 @@ theorem toSubgroup_orderIsoLevelSubgroup_symm (N : ℕ+)
     ((orderIsoLevelSubgroup N).symm K).val.toSubgroup = K.comap (red N) :=
   (rfl)
 
-/-- An open subgroup `H ≤ GL₂(ℤ̂)` is determined by its mod-`N` reduction image if and only if
-it contains `Gamma N`. -/
-theorem comap_map_red_eq_self_iff {H : OpenSubgroup GL2Zhat} {N : ℕ+} :
-    (H.toSubgroup.map (red N)).comap (red N) = H.toSubgroup ↔ Gamma N ≤ H := by
-  refine ⟨fun h ↦ OpenSubgroup.toSubgroup_le.mp ?_,
-    fun h ↦ Subgroup.comap_map_eq_self (toSubgroup_Gamma N ▸ h)⟩
-  rw [toSubgroup_Gamma, ← h]
-  exact MonoidHom.ker_le_comap (red N) _
+/-- When `Gamma N ≤ H`, the index of `H` in `GL₂(ℤ̂)` equals the index of its image in
+`GL₂(ℤ / N)`. -/
+theorem _root_.OpenSubgroup.index_eq_index_map_red
+    (H : OpenSubgroup GL2Zhat) {N : ℕ+} (hN : Gamma N ≤ H) :
+    H.toSubgroup.index = (H.toSubgroup.map (red N)).index :=
+  (Subgroup.index_map_eq H.toSubgroup (red_surjective N)
+    (le_of_eq_of_le (toSubgroup_Gamma N).symm (OpenSubgroup.toSubgroup_le.mpr hN))).symm
 
 /-- When `Gamma N ≤ H`, the index of `H` divides `|GL₂(ℤ / N)|`. -/
 theorem index_dvd_natCard_GL_of_Gamma_le {H : OpenSubgroup GL2Zhat} {N : ℕ+}
     (hN : Gamma N ≤ H) :
     H.toSubgroup.index ∣ Nat.card (GL (Fin 2) (ZMod N)) := by
   rw [← index_Gamma N]
-  exact Subgroup.index_dvd_of_le hN
+  exact Subgroup.index_dvd_of_le (OpenSubgroup.toSubgroup_le.mpr hN)
 
 private theorem mul_Gamma_eq_univ_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :
     ((Gamma m).toSubgroup : Set GL2Zhat) * ((Gamma n).toSubgroup : Set GL2Zhat) = Set.univ := by
@@ -228,14 +235,10 @@ theorem mul_eq_univ_of_coprime_level {H₁ H₂ : OpenSubgroup GL2Zhat}
 
 /-- Two open subgroups of coprime levels generate `GL₂(ℤ̂)`. -/
 theorem sup_eq_top_of_coprime_level {H₁ H₂ : OpenSubgroup GL2Zhat}
-    (h : Nat.Coprime H₁.gl2Level H₂.gl2Level) : H₁ ⊔ H₂ = ⊤ := by
-  rw [← OpenSubgroup.toSubgroup_injective.eq_iff, OpenSubgroup.toSubgroup_sup,
-    OpenSubgroup.toSubgroup_top, eq_top_iff]
-  intro g _
-  have hg : g ∈ (H₁.toSubgroup : Set GL2Zhat) * (H₂.toSubgroup : Set GL2Zhat) :=
-    (mul_eq_univ_of_coprime_level h).symm ▸ Set.mem_univ g
-  obtain ⟨a, ha, b, hb, hab⟩ := Set.mem_mul.mp hg
-  exact hab ▸ Subgroup.mul_mem _ (Subgroup.mem_sup_left ha) (Subgroup.mem_sup_right hb)
+    (h : Nat.Coprime H₁.gl2Level H₂.gl2Level) : H₁ ⊔ H₂ = ⊤ :=
+  top_le_iff.mp ((Gamma_sup_Gamma_eq_top_of_coprime
+    (m := H₁.gl2LevelPNat) (n := H₂.gl2LevelPNat) (by simpa using h)) ▸
+      sup_le_sup H₁.Gamma_gl2Level_le H₂.Gamma_gl2Level_le)
 
 /-- **Multiplicativity of index for coprime levels:** if `H₁.gl2Level` and `H₂.gl2Level` are
 coprime, then `[GL₂(ℤ̂) : H₁ ⊓ H₂] = [GL₂(ℤ̂) : H₁] · [GL₂(ℤ̂) : H₂]`. -/
@@ -255,8 +258,8 @@ theorem _root_.OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red
     (H : OpenSubgroup GL2Zhat) {N : ℕ+} (hN : Gamma N ≤ H.adjoinNegOne) :
     H.toSubgroup.projectiveIndex = (H.toSubgroup.map (red N)).projectiveIndex := by
   rw [Subgroup.projectiveIndex_def, Subgroup.projectiveIndex_def, ← H.toSubgroup_adjoinNegOne,
-    ← Subgroup.index_map_eq _ (red_surjective N) (toSubgroup_Gamma N ▸ hN),
-    H.toSubgroup_adjoinNegOne, Subgroup.map_adjoinNegOne _ (red N) (red_neg N)]
+    H.adjoinNegOne.index_eq_index_map_red hN, H.toSubgroup_adjoinNegOne,
+    Subgroup.map_adjoinNegOne _ (red N) (red_neg N)]
 
 /-- The level of `±H` divides the level of `H`. -/
 theorem _root_.OpenSubgroup.gl2Level_adjoinNegOne_dvd (H : OpenSubgroup GL2Zhat) :
@@ -278,7 +281,7 @@ private theorem unitsCongruenceSubgroup_gl2Level_le_map_det (H : OpenSubgroup GL
     (zHat.unitsCongruenceSubgroup.{0} H.gl2LevelPNat).toSubgroup ≤
       H.toSubgroup.map (GeneralLinearGroup.det : GL2Zhat →* (Additive zHat.{0})ˣ) := by
   rw [← map_det_Gamma]
-  exact Subgroup.map_mono H.Gamma_gl2Level_le
+  exact Subgroup.map_mono (OpenSubgroup.toSubgroup_le.mpr H.Gamma_gl2Level_le)
 
 /-- For every open subgroup `H` of `GL₂(ℤ̂)`, `det H` is open in `ℤ̂ˣ`. -/
 theorem _root_.OpenSubgroup.isOpen_map_gl2Det (H : OpenSubgroup GL2Zhat) :
@@ -352,7 +355,8 @@ theorem _root_.OpenSubgroup.gl2DetLevel_dvd_gl2Level (H : OpenSubgroup GL2Zhat) 
 `H₂.gl2DetLevel ∣ H₁.gl2DetLevel`. -/
 theorem _root_.OpenSubgroup.gl2DetLevel_dvd_of_le {H₁ H₂ : OpenSubgroup GL2Zhat} (h : H₁ ≤ H₂) :
     H₂.gl2DetLevel ∣ H₁.gl2DetLevel :=
-  OpenSubgroup.zHatUnitsLevel_dvd_of_le (OpenSubgroup.toSubgroup_le.mp (Subgroup.map_mono h))
+  OpenSubgroup.zHatUnitsLevel_dvd_of_le
+    (OpenSubgroup.toSubgroup_le.mp (Subgroup.map_mono (OpenSubgroup.toSubgroup_le.mpr h)))
 
 /-- The determinant subgroup of `Gamma N` is `zHat.unitsCongruenceSubgroup N`. -/
 @[simp]
@@ -371,7 +375,7 @@ def _root_.OpenSubgroup.IsGL2FullDet (H : OpenSubgroup GL2Zhat) : Prop :=
 
 /-- Definition lemma for `OpenSubgroup.IsGL2FullDet`: `H.IsGL2FullDet ↔ H.gl2DetSubgroup = ⊤`. -/
 -- Not `@[simp]`: tagging this `@[simp]` causes `simpNF` failures on `isGL2FullDet_top`,
--- `isGL2FullDet_adjoinNegOne_iff`, and `isGL2FullDet_conj`.
+-- `isGL2FullDet_adjoinNegOne_iff`, and `OpenSubgroup.isGL2FullDet_conj`.
 theorem _root_.OpenSubgroup.isGL2FullDet_iff_gl2DetSubgroup_eq_top (H : OpenSubgroup GL2Zhat) :
     H.IsGL2FullDet ↔ H.gl2DetSubgroup = ⊤ :=
   Iff.rfl
@@ -393,8 +397,8 @@ theorem _root_.OpenSubgroup.isGL2FullDet_iff_gl2DetLevel_eq_one (H : OpenSubgrou
 
 /-- When `zHat.unitsCongruenceSubgroup N ≤ H.gl2DetSubgroup`, `H` has surjective determinant if and
 only if its image in `GL₂(ℤ / N)` has surjective determinant onto `(ℤ / N)ˣ`. -/
-theorem _root_.OpenSubgroup.isGL2FullDet_iff_map_red_det (H : OpenSubgroup GL2Zhat) {N : ℕ+}
-    (hN : zHat.unitsCongruenceSubgroup.{0} N ≤ H.gl2DetSubgroup) :
+theorem _root_.OpenSubgroup.isGL2FullDet_iff_map_det_map_red_eq_top (H : OpenSubgroup GL2Zhat)
+    {N : ℕ+} (hN : zHat.unitsCongruenceSubgroup.{0} N ≤ H.gl2DetSubgroup) :
     H.IsGL2FullDet ↔ (H.toSubgroup.map (red N)).map GeneralLinearGroup.det = ⊤ := by
   let φ : (Additive zHat.{0})ˣ →* (ZMod N)ˣ :=
     Units.map (zHat.toZMod N : Additive zHat.{0} →* ZMod N)
@@ -456,14 +460,14 @@ private theorem gl2Level_conj_dvd (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
 
 /-- Conjugation preserves the level of an open subgroup of `GL₂(ℤ̂)`. -/
 @[simp]
-theorem gl2Level_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
+theorem _root_.OpenSubgroup.gl2Level_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
     (OpenSubgroup.conj g H).gl2Level = H.gl2Level :=
   Nat.dvd_antisymm (gl2Level_conj_dvd g H)
     (by simpa [OpenSubgroup.conj_inv_conj] using gl2Level_conj_dvd g⁻¹ (OpenSubgroup.conj g H))
 
 /-- Conjugation preserves the determinant subgroup of an open subgroup of `GL₂(ℤ̂)`. -/
 @[simp]
-theorem gl2DetSubgroup_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
+theorem _root_.OpenSubgroup.gl2DetSubgroup_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
     (OpenSubgroup.conj g H).gl2DetSubgroup = H.gl2DetSubgroup := by
   ext u
   simp only [OpenSubgroup.mem_gl2DetSubgroup_iff]
@@ -476,13 +480,13 @@ theorem gl2DetSubgroup_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
 
 /-- Conjugation preserves the determinant level of an open subgroup of `GL₂(ℤ̂)`. -/
 @[simp]
-theorem gl2DetLevel_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
+theorem _root_.OpenSubgroup.gl2DetLevel_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
     (OpenSubgroup.conj g H).gl2DetLevel = H.gl2DetLevel :=
-  congrArg OpenSubgroup.zHatUnitsLevel (gl2DetSubgroup_conj g H)
+  congrArg OpenSubgroup.zHatUnitsLevel (OpenSubgroup.gl2DetSubgroup_conj g H)
 
 /-- Conjugation preserves the full-determinant property for open subgroups of `GL₂(ℤ̂)`. -/
 @[simp]
-theorem isGL2FullDet_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
+theorem _root_.OpenSubgroup.isGL2FullDet_conj (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
     (OpenSubgroup.conj g H).IsGL2FullDet ↔ H.IsGL2FullDet := by
   simp [OpenSubgroup.isGL2FullDet_iff_gl2DetSubgroup_eq_top]
 
@@ -560,7 +564,7 @@ theorem _root_.OpenSubgroup.ker_redPadicIntPow_factorization_le_gl2ProjOpenSubgr
   rw [← H.coe_gl2LevelPNat,
     ← OpenSubgroup.toSubgroup_gl2ProjOpenSubgroup_Gamma H.gl2LevelPNat ℓ,
     OpenSubgroup.toSubgroup_gl2ProjOpenSubgroup, OpenSubgroup.toSubgroup_gl2ProjOpenSubgroup]
-  exact Subgroup.map_mono H.Gamma_gl2Level_le
+  exact Subgroup.map_mono (OpenSubgroup.toSubgroup_le.mpr H.Gamma_gl2Level_le)
 
 /-- The local level of the `ℓ`-adic projection of `H` divides `ℓ ^ v_ℓ(H.gl2Level)`. -/
 theorem _root_.OpenSubgroup.glPadicLevel_gl2ProjOpenSubgroup_dvd (H : OpenSubgroup GL2Zhat)

@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Group.Subgroup.Pi
+import TauCeti.Data.PNat.Factorization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Limit
@@ -430,13 +431,8 @@ theorem Gamma_gcd_eq_sup (m n : ℕ+) :
     (fun g ↦ by simpa using mem_Gamma_iff_forall_proj (n := n) (g := g)) fun g ↦ ?_
   refine (mem_Gamma_iff_forall_proj (n := PNat.gcd m n) (g := g)).trans
     (forall_congr' fun ℓ ↦ ?_)
-  have hmin : ((m : ℕ).factorization ℓ) ⊓ ((n : ℕ).factorization ℓ) =
-      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) :=
-    eq_min inf_le_left inf_le_right fun h₁ h₂ ↦ le_inf h₁ h₂
-  have he : (PNat.gcd m n : ℕ).factorization ℓ =
-      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
-    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero, Finsupp.inf_apply, hmin]
-  simpa using (congrArg (fun e ↦ redPadicIntPow (ℓ : ℕ) e (proj ℓ g) = 1) he).to_iff
+  rw [PNat.factorization_gcd_apply]
+  simp
 
 /-- Two principal congruence subgroups of coprime moduli generate `GL₂(ℤ̂)`. -/
 theorem Gamma_sup_Gamma_eq_top_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :

@@ -33,23 +33,28 @@ is contained in `U`.
 ## Main definitions
 
 * `TauCeti.redPadicIntPow`: reduction modulo `p ^ k` on `GL n ℤ_[p]`.
+* `TauCeti.redPadicIntPowOpenSubgroup`: the kernel of `TauCeti.redPadicIntPow p k` bundled as an
+  `OpenSubgroup (GL n ℤ_[p])`.
 * `OpenSubgroup.glPadicLevelExp`: the least exponent `k` with
-  `(TauCeti.redPadicIntPow p k).ker ≤ U`.
+  `TauCeti.redPadicIntPowOpenSubgroup p k ≤ U`.
 * `OpenSubgroup.glPadicLevel`: the `p`-adic level `p ^ U.glPadicLevelExp`.
 
 ## Main results
 
 * `TauCeti.continuous_redPadicIntPow`, `TauCeti.isOpen_ker_redPadicIntPow`: `redPadicIntPow p k` is
   continuous and its kernel is open.
-* `TauCeti.ker_redPadicIntPow_le_of_le`: `(redPadicIntPow p k).ker ≤ (redPadicIntPow p m).ker` for
-  `m ≤ k`.
+* `TauCeti.ker_redPadicIntPow_le_of_le`, `TauCeti.redPadicIntPowOpenSubgroup_antitone`,
+  `TauCeti.redPadicIntPowOpenSubgroup_zero`: antitonicity and level-`0` triviality of the
+  congruence kernels.
 * `TauCeti.nhds_one_hasBasis_ker_redPadicIntPow`: the kernels `(redPadicIntPow p k).ker` form a
   neighborhood basis of `1` in `GL n ℤ_[p]`.
-* `OpenSubgroup.exists_ker_redPadicIntPow_le`: every open subgroup of `GL n ℤ_[p]` contains
-  `(redPadicIntPow p k).ker` for some `k`.
+* `OpenSubgroup.exists_ker_redPadicIntPow_le`,
+  `OpenSubgroup.exists_redPadicIntPowOpenSubgroup_le`: every open subgroup of `GL n ℤ_[p]` contains
+  `TauCeti.redPadicIntPowOpenSubgroup p k` for some `k`.
 * `OpenSubgroup.glPadicLevel_def`: `U.glPadicLevel = p ^ U.glPadicLevelExp`.
-* `OpenSubgroup.ker_redPadicIntPow_le_iff`, `OpenSubgroup.ker_redPadicIntPow_le_iff_dvd`: level
-  tests for congruence kernels inside an open subgroup of `GL n ℤ_[p]`.
+* `OpenSubgroup.ker_redPadicIntPow_le_iff`, `OpenSubgroup.ker_redPadicIntPow_le_iff_dvd`,
+  `OpenSubgroup.glPadicLevel_dvd_of_le`: level tests and inclusion-divisibility for congruence
+  kernels inside an open subgroup of `GL n ℤ_[p]`.
 * `OpenSubgroup.glPadicLevel_top`, `OpenSubgroup.glPadicLevel_eq_one_iff`: `p`-adic level `1`
   characterizes the whole group `GL n ℤ_[p]`.
 -/
@@ -132,6 +137,38 @@ theorem ker_redPadicIntPow_zero {n : Type*} [Fintype n] [DecidableEq n] (p : ℕ
   ext i j
   exact Subsingleton.elim _ _
 
+/-- The principal congruence subgroup of level `p ^ k` in `GL n ℤ_[p]`, i.e., the kernel of
+`redPadicIntPow p k` bundled as an `OpenSubgroup`. -/
+noncomputable def redPadicIntPowOpenSubgroup {n : Type*} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] (k : ℕ) : OpenSubgroup (GL n ℤ_[p]) where
+  toSubgroup := (redPadicIntPow p k).ker
+  isOpen' := isOpen_ker_redPadicIntPow p k
+
+/-- The underlying subgroup of `redPadicIntPowOpenSubgroup p k` is the kernel of
+`redPadicIntPow p k`. -/
+theorem toSubgroup_redPadicIntPowOpenSubgroup {n : Type*} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] (k : ℕ) :
+    (redPadicIntPowOpenSubgroup (n := n) p k).toSubgroup = (redPadicIntPow p k).ker :=
+  (rfl)
+
+@[simp]
+theorem mem_redPadicIntPowOpenSubgroup_iff {n : Type*} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] (k : ℕ) (A : GL n ℤ_[p]) :
+    A ∈ redPadicIntPowOpenSubgroup p k ↔ redPadicIntPow p k A = 1 :=
+  Iff.rfl
+
+/-- `redPadicIntPowOpenSubgroup p` is antitone: larger exponents yield smaller congruence
+subgroups. -/
+theorem redPadicIntPowOpenSubgroup_antitone {n : Type*} [Fintype n] [DecidableEq n]
+    {p : ℕ} [Fact p.Prime] : Antitone (redPadicIntPowOpenSubgroup (n := n) p) :=
+  fun _ _ h ↦ OpenSubgroup.toSubgroup_le.mp (ker_redPadicIntPow_le_of_le h)
+
+/-- `redPadicIntPowOpenSubgroup p 0` is the whole group `GL n ℤ_[p]`. -/
+@[simp]
+theorem redPadicIntPowOpenSubgroup_zero {n : Type*} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : redPadicIntPowOpenSubgroup (n := n) p 0 = ⊤ :=
+  OpenSubgroup.toSubgroup_injective (ker_redPadicIntPow_zero p)
+
 end TauCeti
 
 namespace OpenSubgroup
@@ -146,29 +183,18 @@ theorem exists_ker_redPadicIntPow_le {n : Type*} [Fintype n] [DecidableEq n] {p 
   obtain ⟨k, -, hk⟩ := TauCeti.nhds_one_hasBasis_ker_redPadicIntPow.mem_iff.mp U.mem_nhds_one
   exact ⟨k, hk⟩
 
-private noncomputable def redPadicIntPowSubgroup {n : Type*} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] (k : ℕ) : OpenSubgroup (GL n ℤ_[p]) where
-  toSubgroup := (TauCeti.redPadicIntPow p k).ker
-  isOpen' := TauCeti.isOpen_ker_redPadicIntPow p k
-
-private theorem exists_redPadicIntPowSubgroup_le {n : Type*} [Fintype n] [DecidableEq n]
+/-- Every open subgroup of `GL n ℤ_[p]` contains `TauCeti.redPadicIntPowOpenSubgroup p k` for
+some `k : ℕ`. -/
+theorem exists_redPadicIntPowOpenSubgroup_le {n : Type*} [Fintype n] [DecidableEq n]
     {p : ℕ} [Fact p.Prime] (U : OpenSubgroup (GL n ℤ_[p])) :
-    ∃ k : ℕ, redPadicIntPowSubgroup p k ≤ U := by
+    ∃ k : ℕ, TauCeti.redPadicIntPowOpenSubgroup p k ≤ U := by
   obtain ⟨k, hk⟩ := U.exists_ker_redPadicIntPow_le
   exact ⟨k, OpenSubgroup.toSubgroup_le.mp hk⟩
 
-private theorem redPadicIntPowSubgroup_antitone {n : Type*} [Fintype n] [DecidableEq n]
-    {p : ℕ} [Fact p.Prime] : Antitone (redPadicIntPowSubgroup (n := n) p) :=
-  fun _ _ h ↦ OpenSubgroup.toSubgroup_le.mp (TauCeti.ker_redPadicIntPow_le_of_le h)
-
-private theorem redPadicIntPowSubgroup_zero {n : Type*} [Fintype n] [DecidableEq n]
-    (p : ℕ) [Fact p.Prime] : redPadicIntPowSubgroup (n := n) p 0 = ⊤ :=
-  OpenSubgroup.toSubgroup_injective (TauCeti.ker_redPadicIntPow_zero p)
-
-/-- The least exponent `k : ℕ` such that `(TauCeti.redPadicIntPow p k).ker ≤ U`. -/
+/-- The least exponent `k : ℕ` such that `TauCeti.redPadicIntPowOpenSubgroup p k ≤ U`. -/
 noncomputable def glPadicLevelExp {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime]
     (U : OpenSubgroup (GL n ℤ_[p])) : ℕ :=
-  U.natLevel (redPadicIntPowSubgroup p) exists_redPadicIntPowSubgroup_le
+  U.natLevel (TauCeti.redPadicIntPowOpenSubgroup p) exists_redPadicIntPowOpenSubgroup_le
 
 /-- The **`p`-adic level** of an open subgroup `U ≤ GL n ℤ_[p]`: `p` raised to the least exponent
 whose reduction kernel lies in `U`. -/
@@ -192,14 +218,15 @@ theorem ker_redPadicIntPow_glPadicLevelExp_le {n : Type*} [Fintype n] [Decidable
     [Fact p.Prime] (U : OpenSubgroup (GL n ℤ_[p])) :
     (TauCeti.redPadicIntPow p U.glPadicLevelExp).ker ≤ U.toSubgroup :=
   OpenSubgroup.toSubgroup_le.mpr
-    (U.apply_natLevel_le (redPadicIntPowSubgroup p) exists_redPadicIntPowSubgroup_le)
+    (U.apply_natLevel_le (TauCeti.redPadicIntPowOpenSubgroup p)
+      exists_redPadicIntPowOpenSubgroup_le)
 
 /-- `(TauCeti.redPadicIntPow p k).ker ≤ U` if and only if `U.glPadicLevelExp ≤ k`. -/
 theorem ker_redPadicIntPow_le_iff {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime]
     {U : OpenSubgroup (GL n ℤ_[p])} {k : ℕ} :
     (TauCeti.redPadicIntPow p k).ker ≤ U.toSubgroup ↔ U.glPadicLevelExp ≤ k :=
   OpenSubgroup.toSubgroup_le.symm.trans
-    (OpenSubgroup.apply_le_iff_natLevel_le redPadicIntPowSubgroup_antitone)
+    (OpenSubgroup.apply_le_iff_natLevel_le TauCeti.redPadicIntPowOpenSubgroup_antitone)
 
 /-- `(TauCeti.redPadicIntPow p k).ker ≤ U` if and only if `U.glPadicLevel ∣ p ^ k`. -/
 theorem ker_redPadicIntPow_le_iff_dvd {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
@@ -207,6 +234,14 @@ theorem ker_redPadicIntPow_le_iff_dvd {n : Type*} [Fintype n] [DecidableEq n] {p
     (TauCeti.redPadicIntPow p k).ker ≤ U.toSubgroup ↔ U.glPadicLevel ∣ p ^ k := by
   rw [ker_redPadicIntPow_le_iff, glPadicLevel_def,
     Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt]
+
+/-- Inclusion reverses divisibility of `p`-adic levels: if `U₁ ≤ U₂`, then
+`U₂.glPadicLevel ∣ U₁.glPadicLevel`. -/
+theorem glPadicLevel_dvd_of_le {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ} [Fact p.Prime]
+    {U₁ U₂ : OpenSubgroup (GL n ℤ_[p])} (h : U₁ ≤ U₂) :
+    U₂.glPadicLevel ∣ U₁.glPadicLevel :=
+  ker_redPadicIntPow_le_iff_dvd.mp
+    (U₁.ker_redPadicIntPow_glPadicLevelExp_le.trans (OpenSubgroup.toSubgroup_le.mpr h))
 
 /-- The whole group `GL n ℤ_[p]` has `p`-adic level `1`. -/
 @[simp]
@@ -225,7 +260,7 @@ theorem glPadicLevel_eq_one_iff {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ
     refine ⟨fun h ↦ ?_, fun h ↦ h ▸ pow_zero p⟩
     by_contra hne
     exact (Nat.one_lt_pow hne (Fact.out : p.Prime).one_lt).ne' h
-  exact hiff.trans (natLevel_eq_zero_iff redPadicIntPowSubgroup_antitone
-    (redPadicIntPowSubgroup_zero p) U)
+  exact hiff.trans (natLevel_eq_zero_iff TauCeti.redPadicIntPowOpenSubgroup_antitone
+    (TauCeti.redPadicIntPowOpenSubgroup_zero p) U)
 
 end OpenSubgroup

@@ -9,6 +9,7 @@ public import Mathlib.Data.PNat.Prime
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 import TauCeti.Algebra.Group.Subgroup.Pi
+import TauCeti.Data.PNat.Factorization
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Level
@@ -368,13 +369,7 @@ theorem unitsCongruenceSubgroup_gcd_eq_sup (m n : ℕ+) :
     (a := fun ℓ ↦ (m : ℕ).factorization ℓ) (b := fun ℓ ↦ (n : ℕ).factorization ℓ)
     (hmem m) (hmem n) fun a ↦ ?_
   refine (hmem (PNat.gcd m n) a).trans (forall_congr' fun ℓ ↦ ?_)
-  have hmin : ((m : ℕ).factorization ℓ) ⊓ ((n : ℕ).factorization ℓ) =
-      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) :=
-    eq_min inf_le_left inf_le_right fun h₁ h₂ ↦ le_inf h₁ h₂
-  have he : (PNat.gcd m n : ℕ).factorization ℓ =
-      min ((m : ℕ).factorization ℓ) ((n : ℕ).factorization ℓ) := by
-    rw [PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero, Finsupp.inf_apply, hmin]
-  rw [he]
+  rw [PNat.factorization_gcd_apply]
   exact Iff.rfl
 
 section

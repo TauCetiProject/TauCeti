@@ -233,6 +233,12 @@ theorem conj_inv_conj (g : G) (H : OpenSubgroup G) :
     conj g⁻¹ (conj g H) = H := by
   rw [← conj_mul, inv_mul_cancel, conj_one]
 
+/-- Conjugating by `g⁻¹` and then `g` returns `H`. -/
+@[simp]
+theorem conj_conj_inv (g : G) (H : OpenSubgroup G) :
+    conj g (conj g⁻¹ H) = H := by
+  rw [← conj_mul, mul_inv_cancel, conj_one]
+
 /-- Conjugation preserves the whole group `⊤`. -/
 -- Not `@[simp]`: `simp` already proves this via `OpenSubgroup.conj_eq_self`.
 theorem conj_top (g : G) : conj g (⊤ : OpenSubgroup G) = ⊤ := by
