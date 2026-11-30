@@ -22,8 +22,10 @@ import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Atlas
 /-!
 # Chart independence, chain rules, and existence of the weak differential
 
-Chart independence, weak chain rules, diffeomorphism invariance, and global existence of weak
-differentials for local Sobolev maps `u : X → M` from a Riemann surface (with or without boundary).
+Chart independence, weak chain rules, diffeomorphism invariance, and existence of weak
+differentials for maps `u : X → M` from a Riemann surface (with or without boundary). A continuous
+map has a weak differential exactly when its preferred-chart readings have weak Fréchet
+derivatives; the existence results for `W^{1,p}_loc` maps are corollaries.
 
 ## Main declarations
 
@@ -34,10 +36,9 @@ differentials for local Sobolev maps `u : X → M` from a Riemann surface (with 
   `Diffeomorph.hasWeakMFDerivOnGroupoid_diffeomorph_comp_iff`,
   `Diffeomorph.hasWeakMFDerivOnGroupoid_comp_diffeomorph_iff`: chain rule and diffeomorphism
   invariance.
-* `TauCeti.exists_hasWeakMFDerivOnGroupoid_iff_chartAt`,
-  `TauCeti.exists_hasWeakMFDerivOnGroupoid_of_chartAt`: local weak derivatives in preferred
-  charts determine a native weak differential that recovers them almost everywhere, including
-  at sources with boundary.
+* `TauCeti.exists_hasWeakMFDerivOnGroupoid_iff_chartAt`: a map has a weak differential on an open
+  set iff it is continuous there and its preferred-chart readings have weak Fréchet derivatives,
+  including at sources with boundary.
 * `TauCeti.MemWkpLocMapOnGroupoid.exists_hasWeakMFDerivOnGroupoid`,
   `TauCeti.memWkpLocMapOnGroupoid_one_iff_exists_hasWeakMFDerivOnGroupoid`,
   `TauCeti.memWkpLocMapOn_one_iff_exists_hasWeakMFDerivOn`: existence and `W^{1,p}_loc`
@@ -483,9 +484,9 @@ variable [LindelofSpace X] [IsManifold J 1 X] [HasGroupoid X G] [IsManifold I �
   (hG : G.maximalAtlas X ⊆ IsManifold.maximalAtlas J 1 X)
 include hG
 
-/-- A continuous map has a native weak differential if and only if its preferred chart
-readings admit weak derivatives. At a boundary point the chart tests are on the interior.
-Local integrability of the derivatives there suffices for this assertion. -/
+/-- A map has a weak differential for `G` on the open set `s` iff it is continuous on `s` and, at
+each `x ∈ s`, its preferred-chart reading has a weak Fréchet derivative on the interior of the
+chart overlap (the interior matters at boundary points). -/
 theorem exists_hasWeakMFDerivOnGroupoid_iff_chartAt [CompleteSpace F] (hs : IsOpen s) :
     (∃ du, HasWeakMFDerivOnGroupoid G J I u du s) ↔ ContinuousOn u s ∧
       ∀ x ∈ s, ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume
@@ -512,24 +513,6 @@ theorem exists_hasWeakMFDerivOnGroupoid_iff_chartAt [CompleteSpace F] (hs : IsOp
   refine exists_hasWeakMFDerivOnGroupoid_iUnion_nat hG (fun n ↦ hUo (q n).val) fun n ↦ ?_
   obtain ⟨D, hD⟩ := hDeriv (q n).val (q n).property
   exact exists_local_hasWeakMFDerivOnGroupoid hG hc hs (q n).val hD
-
-/-- An attached weak differential recovers any supplied weak derivative in the original
-preferred source and target charts, almost everywhere on their open overlap interiors. -/
-theorem exists_hasWeakMFDerivOnGroupoid_of_chartAt [CompleteSpace F] (hs : IsOpen s)
-    (hc : ContinuousOn u s) (D : X → ℂ → ℂ →L[ℝ] F)
-    (hD : ∀ x ∈ s, HasWeakFDerivOn volume
-      (Opens.interior ((extChartAt J x).target ∩
-        (extChartAt J x).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H (u x)).source)))
-      (extChartAt I (u x) ∘ u ∘ (extChartAt J x).symm) (D x)) :
-    ∃ du, HasWeakMFDerivOnGroupoid G J I u du s ∧ ∀ x ∈ s,
-      chartTangentHom J I (chartAt H' x) (chartAt H (u x)) u du =ᵐ[volume.restrict
-        (interior ((extChartAt J x).target ∩
-          (extChartAt J x).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H (u x)).source)))] D x := by
-  obtain ⟨du, hdu⟩ := (exists_hasWeakMFDerivOnGroupoid_iff_chartAt hG hs).2
-    ⟨hc, fun x hx ↦ ⟨D x, hD x hx⟩⟩
-  exact ⟨du, hdu, fun x hx ↦
-    (hdu.hasWeakFDerivOn_chart (StructureGroupoid.chart_mem_maximalAtlas G x)
-      (IsManifold.chart_mem_maximalAtlas (u x))).ae_eq (hD x hx)⟩
 
 /-- **Existence of a global weak differential** on open `s ⊆ X` for Lindelöf `X`. -/
 theorem MemWkpLocMapOnGroupoid.exists_hasWeakMFDerivOnGroupoid
