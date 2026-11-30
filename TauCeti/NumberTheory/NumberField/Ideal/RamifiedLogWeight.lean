@@ -22,9 +22,10 @@ an auxiliary number field. No Galois assumption on that field is needed.
 
 * The application to the ledger of local gains, grouping a sum over places by the rational prime
   below each place, follows L. Alpöge's `Formalism.L2.GlobalTheoryTheory.Loss.unitRule_at` in
-  `Formalism/LocalToGlobal/GlobalTheory/PowFourLtCeilThresholdPrime.lean`, from his Lean
-  formalization of the Riemann hypothesis for Dirichlet L-functions
-  (<https://github.com/leanprover-community/riemann-hypothesis>).
+  [`PowFourLtCeilThresholdPrime.lean`][alpoege-rh], from his Lean formalization of the Riemann
+  hypothesis for Dirichlet L-functions.
+
+[alpoege-rh]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/LocalToGlobal/GlobalTheory/PowFourLtCeilThresholdPrime.lean
 -/
 
 public section
