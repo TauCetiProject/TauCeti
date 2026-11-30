@@ -568,45 +568,30 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
       ⟨f n prev.val prev.property.1 prev.property.2,
         hf_nonneg n prev.val prev.property.1 prev.property.2,
         hf_norm n prev.val prev.property.1 prev.property.2⟩
-  let u : ℕ → A := fun n => (seq n).val.val
+  let u : ℕ → A := fun n => (seq (n + 1)).val.val
   have hu_mono : Monotone u :=
     monotone_nat_of_le_succ fun n =>
-      hf_ge n (seq n).val (seq n).property.1 (seq n).property.2
+      hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
   have hu_prop : ∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1 := fun n =>
-    ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq n).val.property,
-      (seq n).property.1, (seq n).property.2⟩
-  have hsI : (I : Set A) ⊆ closure (Set.range fun k => ((dI k : S) : A)) := by
-    intro x hx
-    have hx' : (⟨x, I.mem_toNonUnitalStarSubalgebra.mpr hx⟩ : S) ∈ closure (Set.range dI) :=
-      hdI ⟨x, I.mem_toNonUnitalStarSubalgebra.mpr hx⟩
-    have himg := image_closure_subset_closure_image continuous_subtypeVal ⟨_, hx', rfl⟩
-    rwa [← Set.range_comp] at himg
-  have hdiag (k : ℕ) {g : ℕ → A} {y : A}
-      (hg : ∀ m, k ≤ m → ‖g (m + 1) - y‖ < ((m + 1 : ℕ) : ℝ)⁻¹) :
-      Tendsto g atTop (𝓝 y) :=
-    tendsto_sub_nhds_zero_iff.mp <| (tendsto_add_atTop_iff_nat 1).mp <|
-      squeeze_zero_norm'
-        ((eventually_ge_atTop k).mono fun m hm => by
-          simpa only [Nat.cast_add, Nat.cast_one] using (hg m hm).le)
-        (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+    ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq (n + 1)).val.property,
+      (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩
   refine ⟨u, hu_mono, hu_prop, ?_⟩
-  have : (atTop.map u).NeBot := atTop_neBot.map u
-  refine IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense
-    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).1))
-    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).2.1))
-    (eventually_map.mpr (Eventually.of_forall fun n => (hu_prop n).2.2.le))
-    hsI hdA ?_ ?_
+  refine IsQuasicentralApproximateUnit.of_norm_mul_sub_le_of_dense
+    (Eventually.of_forall fun n => (hu_prop n).1)
+    (Eventually.of_forall fun n => (hu_prop n).2.1)
+    (Eventually.of_forall fun n => (hu_prop n).2.2.le)
+    (by simpa only [S, I.coe_toNonUnitalStarSubalgebra, ← Set.range_comp] using
+      Subtype.dense_iff.mp hdI)
+    hdA (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) ?_ ?_
   · rintro _ ⟨k, rfl⟩
-    rw [tendsto_map'_iff]
-    exact hdiag k fun m hm => by
-      simpa only [Function.comp_def, u, seq, ← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
-        AddSubgroupClass.coe_norm] using
-        hf_approx m (seq m).val (seq m).property.1 (seq m).property.2 k hm
+    exact (eventually_ge_atTop k).mono fun n hn => by
+      simpa only [Function.comp_apply, u, seq, ← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
+        AddSubgroupClass.coe_norm, Nat.cast_add, Nat.cast_one] using
+        (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
   · rintro _ ⟨k, rfl⟩
-    rw [tendsto_map'_iff]
-    exact hdiag k fun m hm => by
-      simpa only [Function.comp_def, sub_zero, u, seq] using
-        hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm
+    exact (eventually_ge_atTop k).mono fun n hn => by
+      simpa only [u, seq, Nat.cast_add, Nat.cast_one] using
+        (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
 
 end Quasicentral
 

@@ -32,9 +32,10 @@ and ambient commutators `e * a - a * e → 0` for every `a : A`.
   seminormed ring `A` with a partial order is a proper filter eventually supported in
   `{e ∈ I | 0 ≤ e ∧ ‖e‖ ≤ 1}` along which left and right multiplications fix elements of `I` and
   commutators with elements of `A` tend to `0`.
-* `TwoSidedIdeal.IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense` and
-  `of_tendsto_mul_left_of_dense`: check quasicentrality on a subset `sI` whose closure contains `I`
-  and a dense subset `sA` of `A`.
+* `TwoSidedIdeal.IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense`,
+  `of_tendsto_mul_left_of_dense`, and `of_norm_mul_sub_le_of_dense`: check quasicentrality on a
+  subset `sI` whose closure contains `I` and a dense subset `sA` of `A` (including via a vanishing
+  norm majorant `r → 0`).
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.tendstoUniformlyOn_mul_right`,
   `tendstoUniformlyOn_commutator`, `tendstoUniformlyOn_mul_left`: uniform convergence of ideal
   multiplications on totally bounded subsets of `I.topologicalClosure` and of commutators on
@@ -181,6 +182,28 @@ theorem of_tendsto_mul_left_of_dense [l.NeBot] (hmem : ∀ᶠ e in l, e ∈ I)
       continuousWithinAt_id hmul (hsI hx))
     (fun a => TauCeti.tendsto_commutator_of_mem_closure (K := 1)
       (hnorm.mono fun _ he => by exact_mod_cast he) hcomm (hsA a))
+
+/-- Quantitative dense-subset criterion for `IsQuasicentralApproximateUnit`: along a proper filter
+`l` on `ι`, if `u : ι → A` is eventually in `{e ∈ I | 0 ≤ e ∧ ‖e‖ ≤ 1}` and both
+`‖u i * x - x‖` on a subset `sI` with `(I : Set A) ⊆ closure sI` and `‖u i * a - a * u i‖` on a
+dense subset `sA` are eventually bounded by a function `r : ι → ℝ` tending to `0`, then `l.map u`
+is a quasicentral approximate unit for `I`. -/
+theorem of_norm_mul_sub_le_of_dense {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → A}
+    (hmem : ∀ᶠ i in l, u i ∈ I) (hnonneg : ∀ᶠ i in l, 0 ≤ u i) (hnorm : ∀ᶠ i in l, ‖u i‖ ≤ 1)
+    {sI sA : Set A} (hsI : (I : Set A) ⊆ closure sI) (hsA : Dense sA)
+    {r : ι → ℝ} (hr : Tendsto r l (𝓝 0))
+    (hmul : ∀ x ∈ sI, ∀ᶠ i in l, ‖u i * x - x‖ ≤ r i)
+    (hcomm : ∀ a ∈ sA, ∀ᶠ i in l, ‖u i * a - a * u i‖ ≤ r i) :
+    I.IsQuasicentralApproximateUnit (l.map u) := by
+  have : (l.map u).NeBot := ‹l.NeBot›.map u
+  refine of_tendsto_mul_right_of_dense (eventually_map.mpr hmem) (eventually_map.mpr hnonneg)
+    (eventually_map.mpr hnorm) hsI hsA ?_ ?_
+  · intro x hx
+    rw [tendsto_map'_iff]
+    exact tendsto_sub_nhds_zero_iff.mp (squeeze_zero_norm' (hmul x hx) hr)
+  · intro a ha
+    rw [tendsto_map'_iff]
+    exact squeeze_zero_norm' (hcomm a ha) hr
 
 /-- Elements along a quasicentral approximate unit are eventually contractions in `nnNorm`. -/
 theorem eventually_nnNorm (hl : I.IsQuasicentralApproximateUnit l) : ∀ᶠ e in l, ‖e‖₊ ≤ 1 :=
@@ -571,36 +594,24 @@ theorem exists_isQuasicentralApproximateUnit_iff_exists_seq {A : Type*} [NonUnit
   let dA := TopologicalSpace.denseSeq A
   choose u hu using fun n : ℕ =>
     hfin ((Finset.range n).image dI) ((Finset.range n).image dA) (1 / ((n : ℝ) + 1)) (by positivity)
-  have hsI : (I : Set A) ⊆ closure (Set.range fun k => (dI k : A)) := by
-    intro x hx
-    have hx' : (⟨x, hx⟩ : I) ∈ closure (Set.range dI) :=
-      TopologicalSpace.denseRange_denseSeq I ⟨x, hx⟩
-    have himg := image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hx⟩, hx', rfl⟩
-    rwa [← Set.range_comp] at himg
-  have hdiag (k : ℕ) {f : ℕ → A} {y : A}
-      (hf : ∀ n, k < n → ‖f n - y‖ < 1 / ((n : ℝ) + 1)) :
-      Tendsto f atTop (𝓝 y) :=
-    tendsto_sub_nhds_zero_iff.mp <|
-      squeeze_zero_norm' ((eventually_gt_atTop k).mono fun n hn => (hf n hn).le)
-        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   refine ⟨u, fun n => ⟨mem_of_mem_quasicentralSet (hu n), nonneg_of_mem_quasicentralSet (hu n),
     norm_le_one_of_mem_quasicentralSet (hu n)⟩, ?_⟩
-  have : (atTop.map u).NeBot := atTop_neBot.map u
-  refine IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense
-    (eventually_map.mpr (Eventually.of_forall fun n => mem_of_mem_quasicentralSet (hu n)))
-    (eventually_map.mpr (Eventually.of_forall fun n => nonneg_of_mem_quasicentralSet (hu n)))
-    (eventually_map.mpr (Eventually.of_forall fun n => norm_le_one_of_mem_quasicentralSet (hu n)))
-    hsI (TopologicalSpace.denseRange_denseSeq A) ?_ ?_
+  refine IsQuasicentralApproximateUnit.of_norm_mul_sub_le_of_dense
+    (Eventually.of_forall fun n => mem_of_mem_quasicentralSet (hu n))
+    (Eventually.of_forall fun n => nonneg_of_mem_quasicentralSet (hu n))
+    (Eventually.of_forall fun n => norm_le_one_of_mem_quasicentralSet (hu n))
+    (by simpa only [← Set.range_comp] using
+      Subtype.dense_iff.mp (TopologicalSpace.denseRange_denseSeq I))
+    (TopologicalSpace.denseRange_denseSeq A)
+    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) ?_ ?_
   · rintro _ ⟨k, rfl⟩
-    rw [tendsto_map'_iff]
-    exact hdiag k fun n hkn => norm_mul_sub_lt_right_of_mem_quasicentralSet (hu n)
-      (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)
+    exact (eventually_gt_atTop k).mono fun n hkn =>
+      (norm_mul_sub_lt_right_of_mem_quasicentralSet (hu n)
+        (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)).le
   · rintro _ ⟨k, rfl⟩
-    rw [tendsto_map'_iff]
-    exact hdiag k fun n hkn => by
-      simpa only [Function.comp_def, sub_zero] using
-        norm_commutator_lt_of_mem_quasicentralSet (hu n)
-          (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)
+    exact (eventually_gt_atTop k).mono fun n hkn =>
+      (norm_commutator_lt_of_mem_quasicentralSet (hu n)
+        (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)).le
 
 end Sequential
 
