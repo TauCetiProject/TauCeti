@@ -270,10 +270,8 @@ theorem exists_mem_besselU0_mul_splitInclusion (hN : IsLeftRegular N)
 matrix `h` on the span of the `x_i` and fixes the other basis vectors. -/
 theorem coe_splitInclusion_mem_unitaryGroup (h : unitaryGroup κ R) :
     ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈ unitaryGroup (BesselIndex ϱ κ) R := by
-  have hh : (h : Matrix κ κ R)ᴴ * h = 1 := Unitary.coe_star_mul_self h
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, coe_splitInclusion]
-  simp [fromBlocks_conjTranspose, fromBlocks_multiply, hh, fromBlocks_one]
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈ unitaryGroup (BesselIndex ϱ κ) R :=
+  (UnitaryGroup.sum (1, UnitaryGroup.sum (UnitaryGroup.sum (h, 1), 1))).property
 
 section FrameBlock
 
