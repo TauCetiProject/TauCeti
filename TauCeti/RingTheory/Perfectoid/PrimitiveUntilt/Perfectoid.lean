@@ -441,7 +441,9 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   set ϖ := w.varpi
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
   have := isAdicComplete_coeff_zero hξ.out
-  have : Fact ¬IsUnit (p : A₀) := ⟨hξ.out.isDistinguished.not_isUnit_natCast_quotient⟩
+  have : Nontrivial P.plus := CharP.nontrivial_of_char_ne_one hp.out.ne_one
+  have : Fact ¬IsUnit (p : A₀) := ⟨hξ.out.isDistinguished.not_isUnit_natCast_quotient
+    (IsAdicComplete.not_isUnit_of_mem (mem_span_singleton_self _))⟩
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent

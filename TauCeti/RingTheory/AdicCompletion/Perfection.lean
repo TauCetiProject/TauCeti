@@ -203,7 +203,8 @@ end Perfection
 namespace PerfectionMap
 
 /-- Reduction of an adically complete perfect ring to a characteristic-`p` quotient is a
-perfection map. The compatible sequences lift by `Perfection.quotientMulEquiv`. -/
+perfection map. Every Frobenius-compatible sequence in `R ⧸ I` is the reduction of the iterated
+`p`-power roots of a unique element of `R`. -/
 theorem of_isAdicComplete {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
     [PerfectRing R p] (I : Ideal R) [CharP (R ⧸ I) p] [IsAdicComplete I R] :
     PerfectionMap p (Ideal.Quotient.mk I) := by
