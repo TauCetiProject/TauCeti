@@ -322,7 +322,7 @@ theorem localInner_indicator_integralBox :
     rw [Set.inter_self]
     exact (integralBox S).isOpen.measurableSet.nullMeasurableSet
   rw [localInner_indicator_indicator S μ hS, Set.inter_self, Set.inter_comm,
-    integralBox_inter_integralBox_compl_places]
+    coe_integralBox_inter_coe_integralBox_compl]
 
 end Indicators
 

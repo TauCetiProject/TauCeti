@@ -34,12 +34,12 @@ Schwartz–Bruhat function above `S`) to the complementary integral box `integra
 compactly supported function on the whole adelic vector space whenever the local integer rings
 outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl_places`). The two
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
-`piIntegralAdeles R K ι` (`integralBox_inter_integralBox_compl_places`), and `projectPlaces S`
+`piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
 maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl_places`).
 
 The definitions and expansion follow `New.IsSchwartzBruhat`, `New.integralBox`, and
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator`, while the complementary-box lemmas
-(`integralBox_inter_integralBox_compl_places`, `projectPlaces_mem_integralBox_compl_places`, and
+(`coe_integralBox_inter_coe_integralBox_compl`, `projectPlaces_mem_integralBox_compl_places`, and
 `hasCompactSupport_indicator_integralBox_compl_places`) follow `New.integralBox_compl_inter`, in
 [ShortProof], grh-lean (https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, `grh/src/Lib/Weil/MixedModel/SchwartzBruhat.lean`
@@ -94,7 +94,7 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
 
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
-theorem integralBox_empty :
+theorem coe_integralBox_empty :
     (integralBox (K := K) (ι := ι) (∅ : Set (HeightOneSpectrum R)) :
       Set (ι → FiniteAdeleRing R K)) = Set.univ := by
   ext x
@@ -108,7 +108,7 @@ theorem mem_integralBox_empty (x : ι → FiniteAdeleRing R K) :
 
 /-- The integral box over all finite places is the integral lattice `piIntegralAdeles`. -/
 @[simp]
-theorem integralBox_univ :
+theorem coe_integralBox_univ :
     (integralBox (K := K) (ι := ι) (Set.univ : Set (HeightOneSpectrum R)) :
       Set (ι → FiniteAdeleRing R K)) = (piIntegralAdeles R K ι : Set _) := by
   ext x
@@ -141,7 +141,7 @@ theorem projectPlaces_mem_integralBox_compl_places (S : Set (HeightOneSpectrum R
 
 /-- The intersection of the integral boxes at `S` and `T` is the integral box at `S ∪ T`. -/
 @[simp]
-theorem integralBox_inter_integralBox (S T : Set (HeightOneSpectrum R)) :
+theorem coe_integralBox_inter_coe_integralBox (S T : Set (HeightOneSpectrum R)) :
     (integralBox (K := K) (ι := ι) S : Set _) ∩ (integralBox (K := K) (ι := ι) T : Set _) =
       (integralBox (K := K) (ι := ι) (S ∪ T) : Set (ι → FiniteAdeleRing R K)) := by
   ext x
@@ -149,7 +149,7 @@ theorem integralBox_inter_integralBox (S T : Set (HeightOneSpectrum R)) :
     Set.forall_mem_union, forall_and]
 
 /-- The two complementary integral boxes intersect in the integral lattice `piIntegralAdeles`. -/
-theorem integralBox_inter_integralBox_compl_places (S : Set (HeightOneSpectrum R)) :
+theorem coe_integralBox_inter_coe_integralBox_compl (S : Set (HeightOneSpectrum R)) :
     (integralBox (K := K) (ι := ι) S : Set _) ∩ integralBox (K := K) (ι := ι) Sᶜ =
       (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
   simp
