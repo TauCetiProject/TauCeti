@@ -660,6 +660,19 @@ theorem floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff (ω : SymplecticForm F)
   simp [Floer.stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply, smul_smul,
     sub_eq_add_neg, add_assoc, add_comm, add_left_comm]
 
+/-- A loop `S` of linearized Hamiltonian vector fields `S_t = dX_{H_t}(x(t))` is infinitesimally
+symplectic for `Im ⟪·, ·⟫` when the symplectic form `ω` is `Im ⟪·, ·⟫`. -/
+private theorem im_inner_loop_add_eq_zero (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H : ℝ → F → ℝ}
+    (hH : ContDiff ℝ 2 (Function.uncurry H)) {x : ℝ → F} {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+    (hS : ∀ t : ℝ, S t = fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))
+    (θ : AddCircle (1 : ℝ)) (v w : F) :
+    (inner ℂ (S θ v) w).im + (inner ℂ v (S θ w)).im = 0 := by
+  induction θ using QuotientAddGroup.induction_on with | H t => ?_
+  rw [hS, ← hω, ← hω]
+  exact ω.apply_fderiv_hamiltonianVectorField_add
+    (hH.comp (contDiff_prodMk_right t)).contDiffAt v w
+
 /-- **The weighted operator at a stationary cylinder is invertible away from the spectrum.** Let
 `F` be a finite-dimensional complex inner product space whose symplectic form `ω` is
 `Im ⟪·, ·⟫`, let `H` be a one-periodic, jointly `C³` time-dependent Hamiltonian and `x` a
@@ -682,12 +695,7 @@ theorem isInvertible_floerWeightedSobolevOperator_comp_snd (ω : SymplecticForm 
         (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) fun _ ↦ δ).IsInvertible := by
   obtain ⟨S, hS, hS₁⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hH hHp hx hxp
   -- `S_t = dX_{H_t}(x(t))` is infinitesimally symplectic for `Im ⟪·, ·⟫`, and so is `S_t - δ i`.
-  have hSω (θ : AddCircle (1 : ℝ)) (v w : F) :
-      (inner ℂ (S θ v) w).im + (inner ℂ v (S θ w)).im = 0 := by
-    induction θ using QuotientAddGroup.induction_on with | H t => ?_
-    rw [hS, ← hω, ← hω]
-    exact ω.apply_fderiv_hamiltonianVectorField_add
-      ((hH.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt v w
+  have hSω := ω.im_inner_loop_add_eq_zero hω (hH.of_le (by norm_num)) hS
   set S' := S - δ • ContinuousMap.const _ (Complex.I • ContinuousLinearMap.id ℝ F)
   have hS'f : (fun t : ℝ ↦ S' t) = fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) -
       δ • (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap := by
@@ -725,12 +733,7 @@ theorem isInvertible_floerSobolevOperator_comp_snd (ω : SymplecticForm F)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)).IsInvertible := by
   obtain ⟨S, hS, hS₁⟩ := ω.exists_loop_eq_fderiv_hamiltonianVectorField hH hHp hx hxp
   -- `S_t = dX_{H_t}(x(t))` is infinitesimally symplectic for `Im ⟪·, ·⟫`.
-  have hSω (θ : AddCircle (1 : ℝ)) (v w : F) :
-      (inner ℂ (S θ v) w).im + (inner ℂ v (S θ w)).im = 0 := by
-    induction θ using QuotientAddGroup.induction_on with | H t => ?_
-    rw [hS, ← hω, ← hω]
-    exact ω.apply_fderiv_hamiltonianVectorField_add
-      ((hH.of_le (by norm_num)).comp (contDiff_prodMk_right t)).contDiffAt v w
+  have hSω := ω.im_inner_loop_add_eq_zero hω (hH.of_le (by norm_num)) hS
   have hSf : (fun t : ℝ ↦ S t) = fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
     funext hS
   -- The coefficient field is that of the stationary cylinder operator of `S`.

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -30,8 +31,8 @@ class `H¹` vanish whose span is dense in `H¹(S¹, F)`
 bound `∫ |φ(s)| ‖η‖`; it is therefore continuous on `H¹`, through the Sobolev embedding
 `H¹(S¹) ⊂ C⁰(S¹)` (`TauCeti.CircleSobolev.toContinuousMap`), and the continuous representatives of
 `H¹` are uniformly dense (`TauCeti.CircleSobolev.denseRange_toContinuousMap`). No square
-integrability of `η` is used, so the argument applies to the `Lᵠ` duals of `W^{1,p}` for every
-`p`.
+integrability of `η` is used, so the argument applies to sections in `Lᵠ`, the dual of `Lᵖ`, for
+every `1 < p < ∞`.
 
 ## Main results
 
@@ -65,11 +66,13 @@ namespace TauCeti.CylinderSobolev
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
-/-- `|Re ⟪v, w⟫| ≤ B ‖w‖` whenever `‖v‖ ≤ B`. -/
-private theorem abs_re_inner_le_mul_norm {v w : F} {B : ℝ} (hv : ‖v‖ ≤ B) :
-    |(inner ℂ v w).re| ≤ B * ‖w‖ :=
-  ((abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
-    (mul_le_mul_of_nonneg_right hv (norm_nonneg _))
+/-- `|Re ⟪r • v, w⟫| ≤ B (|r| ‖w‖)` whenever `‖v‖ ≤ B`, for a real scalar `r`. -/
+private theorem abs_re_inner_smul_le {r : ℝ} {v w : F} {B : ℝ} (hv : ‖v‖ ≤ B) :
+    |(inner ℂ (r • v) w).re| ≤ B * (|r| * ‖w‖) := by
+  rw [← mul_assoc]
+  refine abs_re_inner_le_mul_norm_of_norm_le (𝕜 := ℂ) w ?_
+  rw [norm_smul, Real.norm_eq_abs, mul_comm]
+  exact mul_le_mul_of_nonneg_right hv (abs_nonneg _)
 
 omit [InnerProductSpace ℂ F] in
 /-- The product of `|φ(s)|`, for `φ` continuous with compact support, with the norm of a locally
@@ -108,10 +111,8 @@ theorem integrable_re_inner_smul {η : ℝ × ℝ → F} (hη : LocallyIntegrabl
     (((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)).aestronglyMeasurable.inner
       (𝕜 := ℂ) hη.aestronglyMeasurable).re ?_
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-  rw [Real.norm_eq_abs, ← mul_assoc]
-  refine abs_re_inner_le_mul_norm ?_
-  rw [norm_smul, Real.norm_eq_abs, mul_comm]
-  exact mul_le_mul_of_nonneg_right (hB z.2 hz.2) (abs_nonneg _)
+  rw [Real.norm_eq_abs]
+  exact abs_re_inner_smul_le (hB z.2 hz.2)
 
 /-- **Fubini for product sections.** Pairing `η` with `φ(s) ψ(t)` over the strip integrates `φ`
 against the slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫`. -/
@@ -137,7 +138,7 @@ private theorem integrable_re_inner_prod {η : ℝ × ℝ → F} (hη : LocallyI
   refine (hη'.norm.const_mul B).mono' ((hψ.comp continuous_snd).aestronglyMeasurable.inner
     (𝕜 := ℂ) hη'.aestronglyMeasurable).re (ae_of_all _ fun z ↦ ?_)
   rw [Real.norm_eq_abs]
-  exact abs_re_inner_le_mul_norm (hB _)
+  exact abs_re_inner_le_mul_norm_of_norm_le (𝕜 := ℂ) _ (hB _)
 
 /-- The slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫` of `η` with a bounded continuous `ψ` is
 integrable on every interval `[a, b]`. -/
@@ -164,7 +165,7 @@ theorem integral_abs_slice_re_inner_le {η : ℝ × ℝ → F} (hη : LocallyInt
     _ = ∫ z, ‖(inner ℂ (ψ z.2) (η z)).re‖ ∂μ := (integral_prod _ hg.norm).symm
     _ ≤ ∫ z, B * ‖η z‖ ∂μ := integral_mono hg.norm (hη'.norm.const_mul B) fun z ↦ by
         rw [Real.norm_eq_abs]
-        exact abs_re_inner_le_mul_norm (hB _)
+        exact abs_re_inner_le_mul_norm_of_norm_le (𝕜 := ℂ) _ (hB _)
     _ = B * ∫ z, ‖η z‖ ∂μ := integral_const_mul _ _
 
 /-- The slice pairing `s ↦ ∫₀¹ Re ⟪χ(t), η(s, t)⟫` with a continuous loop `χ` of period one is
@@ -211,10 +212,8 @@ theorem slice_re_inner_ae_eq_zero_of_dense_span [FiniteDimensional ℂ F] {η : 
     (∫ z, |φ z.1| * ‖η z‖ ∂stripMeasure) fun χ ↦ by
       refine (norm_integral_le_of_norm_le ((integrable_abs_mul_norm hη hφ.continuous hφc).const_mul
         ‖χ‖) (ae_of_all _ fun z ↦ ?_)).trans_eq (by rw [integral_const_mul, mul_comm])
-      rw [Real.norm_eq_abs, ← mul_assoc]
-      refine abs_re_inner_le_mul_norm ?_
-      rw [norm_smul, Real.norm_eq_abs, mul_comm]
-      exact mul_le_mul_of_nonneg_right (χ.norm_coe_le_norm _) (abs_nonneg _)
+      rw [Real.norm_eq_abs]
+      exact abs_re_inner_smul_le (χ.norm_coe_le_norm _)
   have hΛ (χ : C(AddCircle (1 : ℝ), F)) :
       Λ χ = ∫ s, φ s * ∫ t in Icc (0 : ℝ) 1, (inner ℂ (χ t) (η (s, t))).re :=
     integral_re_inner_smul_eq_integral_mul_slice (ψ := fun t : ℝ ↦ χ t) hη hφ.continuous hφc
