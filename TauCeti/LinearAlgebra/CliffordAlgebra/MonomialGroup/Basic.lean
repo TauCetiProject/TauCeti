@@ -634,11 +634,11 @@ variable [Invertible (2 : R)] [LinearOrder I] {b : Module.Basis I R M}
 
 /-- Every element of the group of signed monomials is a signed basis monomial: for an orthogonal
 basis whose generators square to `±1`, a unit in `CliffordAlgebra.monomialGroup Q b` has value
-`e_s` or `-e_s` for a finite index set `s`. The signed monomials contain the generators and are
-closed under products and inverses. -/
+`e_s` or `-e_s` for a finite index set `s`. -/
 theorem exists_val_eq_basis_or_of_mem_monomialGroup (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) {u : (CliffordAlgebra Q)ˣ} (hu : u ∈ monomialGroup Q b) :
     ∃ s, (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s := by
+  -- The signed monomials contain the generators and are closed under products and inverses.
   induction hu using Subgroup.closure_induction with
   | mem u hu =>
     rcases hu with hu | ⟨i, hu⟩
@@ -665,12 +665,12 @@ theorem exists_val_eq_basis_or_of_mem_monomialGroup (hb : (QuadraticMap.associat
 
 /-- Every signed basis monomial lies in the group of signed monomials: for an orthogonal basis
 whose generators square to `±1`, a unit with value `e_s` or `-e_s` lies in
-`CliffordAlgebra.monomialGroup Q b`. The generators are peeled off one at a time, starting from the
-least index. -/
+`CliffordAlgebra.monomialGroup Q b`. -/
 theorem mem_monomialGroup_of_val_eq_basis_or (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) {u : (CliffordAlgebra Q)ˣ} {s : Finset I}
     (hs : (u : CliffordAlgebra Q) = basis Q b s ∨ (u : CliffordAlgebra Q) = -basis Q b s) :
     u ∈ monomialGroup Q b := by
+  -- The generators are peeled off one at a time, starting from the least index.
   induction s using Finset.induction_on_min generalizing u with
   | empty =>
     rw [basis_empty] at hs
