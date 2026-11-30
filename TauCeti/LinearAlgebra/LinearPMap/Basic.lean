@@ -92,10 +92,8 @@ theorem eq_of_le_of_smul_sub_surjective_of_injective {A B : E →ₗ.[R] E} {lam
 /-- Adding an everywhere defined linear map `T` to a partial linear map `A` by `T +ᵥ A` is the sum
 `A + T` with `T` read as a partial map on `⊤`. -/
 theorem vadd_eq_add_toPMap_top (T : E →ₛₗ[σ] F) (A : E →ₛₗ.[σ] F) :
-    T +ᵥ A = A + T.toPMap ⊤ := by
-  refine ext (inf_top_eq _).symm fun x hx hx' ↦ ?_
-  simp only [vadd_apply, add_apply, add_comm]
-  exact congrArg (A ⟨x, hx⟩ + ·) (LinearMap.toPMap_apply T ⊤ ⟨x, Submodule.mem_top⟩).symm
+    T +ᵥ A = A + T.toPMap ⊤ :=
+  ext (inf_top_eq _).symm fun _ _ _ ↦ by simp [add_apply, add_comm]
 
 section supSpanSingleton
 

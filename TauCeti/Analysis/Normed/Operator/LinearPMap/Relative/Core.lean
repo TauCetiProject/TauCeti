@@ -50,18 +50,9 @@ theorem HasCore.add_of_isRelativelyBounded {S : Submodule 𝕜 E} (hS : A.HasCor
   obtain rfl : p = ((x : E), (A + V) x) := Prod.ext hx₁.symm hx₂.symm
   have hxA : (x : E) ∈ A.domain := hAV.domain_add ▸ x.property
   -- Approximate `(x, A x)` by points `(z n, A (z n))` with `z n ∈ S`.
-  have hmem : ((x : E), A ⟨x, hxA⟩) ∈ _root_.closure ((A.domRestrict S).graph : Set (E × F)) :=
-    hS.graph_subset_of_isClosed isClosed_closure subset_closure (A.mem_graph ⟨x, hxA⟩)
-  obtain ⟨p, hp, hlim⟩ := mem_closure_iff_seq_limit.1 hmem
-  choose z hz₁ hz₂ using fun n ↦ (A.domRestrict S).mem_graph_iff.1 (hp n)
-  have hzS (n : ℕ) : (z n : E) ∈ S := (z n).property.1
-  have hzA (n : ℕ) : (z n : E) ∈ A.domain := (z n).property.2
-  have hzT (n : ℕ) : (z n : E) ∈ (A + V).domain := hAV.domain_add ▸ hzA n
-  have hfst : Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) := by
-    simpa only [hz₁] using hlim.fst_nhds
-  have hsnd : Tendsto (fun n ↦ A ⟨z n, hzA n⟩) atTop (𝓝 (A ⟨x, hxA⟩)) :=
-    hlim.snd_nhds.congr fun n ↦ (hz₂ n).symm.trans (domRestrict_apply rfl)
-  have hVlim := hAV.tendsto_apply (u := fun n ↦ ⟨z n, hzA n⟩) (x := ⟨x, hxA⟩) hfst hsnd
+  obtain ⟨z, hzS, hfst, hsnd⟩ := hS.exists_seq_tendsto ⟨x, hxA⟩
+  have hzT (n : ℕ) : (z n : E) ∈ (A + V).domain := hAV.domain_add.ge (z n).property
+  have hVlim := hAV.tendsto_apply hfst hsnd
   refine mem_closure_of_tendsto (f := fun n ↦ ((z n : E), (A + V) ⟨z n, hzT n⟩))
     (hfst.prodMk_nhds ?_) (.of_forall fun n ↦ ((A + V).domRestrict S).mem_graph_iff.2
       ⟨⟨z n, hzS n, hzT n⟩, rfl, domRestrict_apply rfl⟩)
