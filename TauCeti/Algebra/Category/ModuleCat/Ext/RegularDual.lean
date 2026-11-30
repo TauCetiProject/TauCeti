@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Homology.Ext.EndLinear
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.LinearAlgebra.Dual.OppositeInjective
+import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 
 /-!
 # The regular dual of Ext over the opposite ring
@@ -208,13 +208,6 @@ private def rightRegularExtMk₀ (M : ModuleCat.{u} Aᵐᵒᵖ) :
     rw [ofHom_smul_eq_leftMulEnd_smul, Ext.mk₀_end_smul, RingHom.id_apply,
       Ext.rightRegular_smul_eq_leftMulEnd_smul]
 
-/-- Over a left Noetherian ring, the right-linear maps from a finitely generated right module
-to the regular module form a finitely generated left module. -/
-private theorem finite_rightRegularHom [IsNoetherianRing A] (N : Type u) [AddCommGroup N]
-    [Module Aᵐᵒᵖ N] [Module.Finite Aᵐᵒᵖ N] : Module.Finite A (N →ₗ[Aᵐᵒᵖ] A) := by
-  obtain ⟨r, p, hp⟩ := Module.Finite.exists_fin' Aᵐᵒᵖ N
-  exact Module.Finite.of_injective (p.lcomp A A) (p.lcomp_injective_of_surjective hp)
-
 /-- Ext groups of a finitely generated right module into the regular bimodule are finitely
 generated left modules over a two-sided Noetherian ring. -/
 theorem finite_rightRegularExt [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ]
@@ -222,7 +215,6 @@ theorem finite_rightRegularExt [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ
     Module.Finite A (Ext M (ModuleCat.of Aᵐᵒᵖ A) n) := by
   induction n generalizing M with
   | zero =>
-    have := finite_rightRegularHom (A := A) M
     refine Module.Finite.of_surjective (rightRegularExtMk₀ M) fun x ↦ ?_
     obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective M (ModuleCat.of Aᵐᵒᵖ A)).2 x
     exact ⟨f.hom, congrArg Ext.mk₀ (ModuleCat.ofHom_hom f)⟩
@@ -231,7 +223,6 @@ theorem finite_rightRegularExt [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ
     let hS := q.shortExact_shortComplexKer hq
     cases n with
     | zero =>
-      have := finite_rightRegularHom (A := A) q.ker
       exact Module.Finite.of_surjective hS.rightRegularExtBoundary
         hS.rightRegularExtBoundary_surjective
     | succ n =>
