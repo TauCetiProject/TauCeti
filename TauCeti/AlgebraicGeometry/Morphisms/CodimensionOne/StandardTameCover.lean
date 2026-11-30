@@ -156,7 +156,8 @@ theorem standardTameCover_isUnramifiedInCodimOne_iff [IsNoetherianRing A]
   obtain ⟨𝔪, h𝔪⟩ := (Ideal.span {f}).nonempty_minimalPrimes
     (by rwa [Ne, Ideal.span_singleton_eq_top])
   have : 𝔪.IsPrime := h𝔪.1.1
-  have hht : 𝔪.height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton hf h𝔪
+  have hht : 𝔪.height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
+    (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq hf) h𝔪
   let ξ : CodimensionOnePoint (Spec (.of A)) :=
     ⟨⟨𝔪, this⟩, (idealHeight_eq_coheight (.of A) ⟨𝔪, this⟩).symm.trans hht⟩
   have hξ : (ξ : Spec (.of A)) ∉ PrimeSpectrum.basicOpen f := fun h ↦
