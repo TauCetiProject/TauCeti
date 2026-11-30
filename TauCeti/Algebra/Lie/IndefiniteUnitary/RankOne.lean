@@ -111,34 +111,34 @@ theorem coe_rankOneSuCartanElement :
     (rankOneSuCartanElement : rankOneSuCartan r) = rankOneSuElement r :=
   (rfl)
 
-variable (r) in
-/-- The restricted root `λ` of `𝔞 = ℝH` in `𝔰𝔲(1, r + 1)`: the real part of the `(0, 0')` entry,
-so `λ(H) = 1`. -/
-noncomputable def rankOneSuRestrictedRoot : Dual ℝ (rankOneSuCartan r) where
-  toFun x := ((x : specialIndefiniteUnitaryLieAlgebra Unit (Option r)) :
-    Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℂ) (.inl ()) (.inr none) |>.re
-  map_add' _ _ := by simp
-  map_smul' _ _ := by simp
+/-- `H ≠ 0`. -/
+theorem rankOneSuElement_ne_zero : rankOneSuElement r ≠ 0 := fun h ↦ by
+  simpa using congrFun (congrFun (congrArg Subtype.val h) (.inl ())) (.inr none)
 
-/-- `λ` is the real part of the `(0, 0')` entry. -/
-theorem rankOneSuRestrictedRoot_apply (x : rankOneSuCartan r) :
-    rankOneSuRestrictedRoot r x = (((x : specialIndefiniteUnitaryLieAlgebra Unit (Option r)) :
-      Matrix (Unit ⊕ Option r) (Unit ⊕ Option r) ℂ) (.inl ()) (.inr none)).re :=
+variable (r) in
+/-- The functional `λ` on `𝔞 = ℝH` with `λ(H) = 1`, the coordinate along `H`; it is a restricted
+root when `r` is nonempty. -/
+noncomputable def rankOneSuRestrictedRoot : Dual ℝ (rankOneSuCartan r) :=
+  (LinearEquiv.coord ℝ _ (rankOneSuElement r) rankOneSuElement_ne_zero).toLinearMap ∘ₗ
+    (LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span).toLinearMap
+
+/-- `λ` is the coordinate along `H`. -/
+theorem rankOneSuRestrictedRoot_eq_coord :
+    rankOneSuRestrictedRoot r =
+      (LinearEquiv.coord ℝ _ (rankOneSuElement r) rankOneSuElement_ne_zero).toLinearMap ∘ₗ
+        (LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span).toLinearMap :=
   (rfl)
 
 /-- `λ(H) = 1`. -/
 @[simp]
 theorem rankOneSuRestrictedRoot_rankOneSuCartanElement :
-    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 := by
-  simp [rankOneSuRestrictedRoot_apply]
+    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 :=
+  LinearEquiv.coord_self ℝ _ _ rankOneSuElement_ne_zero
 
 /-- Every element of `𝔞` is `λ(x) H`. -/
 theorem eq_rankOneSuRestrictedRoot_smul (x : rankOneSuCartan r) :
-    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement := by
-  obtain ⟨c, hc⟩ := mem_span_singleton.mp x.property
-  refine Subtype.ext ?_
-  rw [Submodule.coe_smul, coe_rankOneSuCartanElement, rankOneSuRestrictedRoot_apply, ← hc]
-  simp
+    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement :=
+  Subtype.ext (LinearEquiv.coord_apply_smul ℝ _ _ rankOneSuElement_ne_zero x).symm
 
 /-- A functional on `𝔞` is `μ(H) λ`. -/
 theorem eq_apply_smul_rankOneSuRestrictedRoot (μ : Dual ℝ (rankOneSuCartan r)) :
@@ -147,6 +147,12 @@ theorem eq_apply_smul_rankOneSuRestrictedRoot (μ : Dual ℝ (rankOneSuCartan r)
     rw [LinearMap.smul_apply, smul_eq_mul, mul_comm]
     conv_lhs => rw [eq_rankOneSuRestrictedRoot_smul x]
     rw [map_smul, smul_eq_mul]
+
+/-- A functional on `𝔞` is `c λ` exactly when `μ(H) = c`. -/
+theorem eq_smul_rankOneSuRestrictedRoot_iff (μ : Dual ℝ (rankOneSuCartan r)) (c : ℝ) :
+    μ = c • rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = c := by
+  refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
+  rw [eq_apply_smul_rankOneSuRestrictedRoot μ, h]
 
 /-- Membership in `𝔤_μ` is the single eigenvector equation `[H, X] = μ(H) X`. -/
 theorem mem_restrictedRootSpace_rankOneSuCartan_iff {μ : Dual ℝ (rankOneSuCartan r)}
@@ -599,8 +605,7 @@ theorem mem_restrictedRoots_rankOneSuCartan_iff [Nonempty r] {μ : Dual ℝ (ran
         μ rankOneSuCartanElement * μ rankOneSuCartanElement = 4 := by
   rw [mem_restrictedRoots]
   have hμ0 : μ = 0 ↔ μ rankOneSuCartanElement = 0 := by
-    refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
-    rw [eq_apply_smul_rankOneSuRestrictedRoot μ, h, zero_smul]
+    simpa using eq_smul_rankOneSuRestrictedRoot_iff μ 0
   refine ⟨fun ⟨hμ, h⟩ ↦ ?_, fun h ↦ ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩⟩
   · obtain ⟨X, hX, hX0⟩ := (Submodule.ne_bot_iff _).mp h
     by_contra hc
@@ -626,20 +631,9 @@ theorem restrictedRoots_rankOneSuCartan [Nonempty r] :
   ext μ
   rw [mem_restrictedRoots_rankOneSuCartan_iff, mul_self_eq_one_iff,
     show (4 : ℝ) = 2 * 2 by norm_num, mul_self_eq_mul_self_iff]
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-  have key (c : ℝ) : μ = c • rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = c := by
-    refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
-    rw [eq_apply_smul_rankOneSuRestrictedRoot μ, h]
-  have k1 : μ = rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = 1 := by
-    simpa using key 1
-  have k2 : μ = -rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = -1 := by
-    rw [show -rankOneSuRestrictedRoot r = (-1 : ℝ) • rankOneSuRestrictedRoot r by ext; simp]
-    exact key (-1)
-  have k4 : μ = -((2 : ℝ) • rankOneSuRestrictedRoot r) ↔ μ rankOneSuCartanElement = -2 := by
-    rw [show -((2 : ℝ) • rankOneSuRestrictedRoot r) = (-2 : ℝ) • rankOneSuRestrictedRoot r by
-      ext; simp]
-    exact key (-2)
-  rw [k1, k2, key, k4]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, ← eq_smul_rankOneSuRestrictedRoot_iff μ]
+  rw [one_smul, neg_one_smul ℝ (rankOneSuRestrictedRoot r),
+    neg_smul (2 : ℝ) (rankOneSuRestrictedRoot r)]
   tauto
 
 /-! ### `𝔞` is maximal abelian in `𝔭` -/
