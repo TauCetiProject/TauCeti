@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 
@@ -48,7 +48,9 @@ conjugation representation `Representation.linHom ρ ρ`.
 ## Main definitions
 
 * `Representation.semisimpleTraceAnnihilator ρ`: the subspace `U` of endomorphisms `w` with
-  `trace (ρ g * w) = 0` whenever `ρ g` is semisimple.
+  `trace (ρ g * w) = 0` whenever `ρ g` is semisimple;
+  `Representation.semisimpleTraceAnnihilator_eq_orthogonal` presents it as the orthogonal of the
+  span of the semisimple elements for the trace form.
 
 ## Main results
 
@@ -97,12 +99,19 @@ noncomputable def semisimpleTraceAnnihilator : Submodule K (End K V) :=
   BilinForm.orthogonal ((mul K (End K V)).compr₂ (trace K V))
     (Submodule.span K (ρ '' {g | End.IsSemisimple (ρ g)}))
 
+/-- The trace annihilator is the orthogonal, for the trace form `(f, g) ↦ trace (f * g)` on
+`End V`, of the span of the semisimple elements of the image of `ρ`. -/
+theorem semisimpleTraceAnnihilator_eq_orthogonal :
+    ρ.semisimpleTraceAnnihilator = BilinForm.orthogonal ((mul K (End K V)).compr₂ (trace K V))
+      (Submodule.span K (ρ '' {g | End.IsSemisimple (ρ g)})) :=
+  (rfl)
+
 variable {ρ} in
 /-- Membership in the trace annihilator, unfolded. -/
 @[simp]
 theorem mem_semisimpleTraceAnnihilator {w : End K V} :
     w ∈ ρ.semisimpleTraceAnnihilator ↔ ∀ g, End.IsSemisimple (ρ g) → trace K V (ρ g * w) = 0 := by
-  rw [semisimpleTraceAnnihilator, BilinForm.mem_orthogonal_iff]
+  rw [semisimpleTraceAnnihilator_eq_orthogonal, BilinForm.mem_orthogonal_iff]
   simp_rw [← flip_apply (f := (mul K (End K V)).compr₂ (trace K V)), ← mem_ker]
   rw [← IsConcreteLE.le_iff, Submodule.span_le, Set.image_subset_iff]
   simp [Set.subset_def]
@@ -131,10 +140,10 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff :
   have hRefl : BilinForm.IsRefl ((mul K (End K V)).compr₂ (trace K V)) := fun f g h ↦ by
     simpa [trace_mul_comm K g f] using h
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [semisimpleTraceAnnihilator] at h
+  · rw [semisimpleTraceAnnihilator_eq_orthogonal] at h
     rw [← BilinForm.orthogonal_orthogonal hB hRefl (Submodule.span K _), h,
       BilinForm.orthogonal_bot]
-  · rw [semisimpleTraceAnnihilator, h, BilinForm.orthogonal_top_eq_bot hB]
+  · rw [semisimpleTraceAnnihilator_eq_orthogonal, h, BilinForm.orthogonal_top_eq_bot hB]
 
 variable [IsAlgClosed K] [DecidableEq K]
 
