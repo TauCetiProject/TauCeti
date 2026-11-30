@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -13,6 +15,8 @@ import TauCeti.Data.Matrix.Mul
 
 The four blocks extracted from a matrix on sum index types are its submatrices along the
 corresponding sum injections. These identities connect the block and submatrix APIs.
+For a Hermitian form, the Gram matrix of two concatenated column families has the two
+individual Gram matrices on the diagonal and the cross pairings off the diagonal.
 
 The determinant of a block-diagonal matrix `Matrix.blockDiagonal' M` whose blocks may have
 different index types is the product of the determinants of its blocks. This is the dependent
@@ -25,6 +29,8 @@ of its blocks on both sides by the corresponding diagonal blocks.
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
+Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
+outside `s`.
 
 On a set of indices that is down-closed for a ranking `b`, the square block of a product with a
 block lower triangular left factor, or a block upper triangular right factor, is the product of
@@ -60,6 +66,8 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
+* `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
+  from columns in a subset `s` to rows outside `s`.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
   `Matrix.BlockTriangular.toSquareBlockProp_mul`: square blocks of products on down-closed sets.
 * `Matrix.submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular`: rectangular leading
@@ -121,6 +129,16 @@ public theorem eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero
     [Zero α] {X : Matrix (m ⊕ n) (p ⊕ q) α} (h₁₂ : X.toBlocks₁₂ = 0) (h₂₁ : X.toBlocks₂₁ = 0) :
     X = fromBlocks X.toBlocks₁₁ 0 0 X.toBlocks₂₂ := by
   rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+
+/-- The Gram matrix of concatenated columns for a Hermitian form `G` has the two individual
+Gram matrices as diagonal blocks and conjugate-transpose cross blocks. -/
+public theorem IsHermitian.conjTranspose_fromCols_mul_mul_fromCols {m n p R : Type*}
+    [Fintype m] [Semiring R] [StarRing R] {G : Matrix m m R} (hG : G.IsHermitian)
+    (A : Matrix m n R) (B : Matrix m p R) :
+    (fromCols A B)ᴴ * G * fromCols A B =
+      Matrix.fromBlocks (Aᴴ * G * A) (Aᴴ * G * B) (Aᴴ * G * B)ᴴ (Bᴴ * G * B) := by
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols]
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, hG.eq, Matrix.mul_assoc]
 
 /-- The determinant of a block-diagonal matrix with blocks of possibly different sizes is the
 product of the determinants of the blocks. This is the dependent version of
@@ -237,6 +255,22 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
     Sigma.subtype_ext ((Equiv.sigmaFiberEquiv_symm_apply_fst b j).trans hj)
       (Equiv.sigmaFiberEquiv_symm_apply_snd_coe b j)
   simp [toSquareBlock_def, h_i, h_j]
+
+/-- If `M` has zero entries from columns in a subset `s` to rows outside `s`, then Mathlib's
+nonsingular inverse `M⁻¹` has the same property. When `M.det` is not a unit, `M⁻¹ = 0` by
+definition of Mathlib's nonsingular inverse, so the conclusion holds trivially. -/
+public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [CommRing R]
+    (M : Matrix m m R) {s : Set m} (hM : ∀ k l, k ∉ s → l ∈ s → M k l = 0) {i j : m}
+    (hi : i ∉ s) (hj : j ∈ s) : M⁻¹ i j = 0 := by
+  classical
+  by_cases h : IsUnit M.det
+  · have := M.invertibleOfIsUnitDet h
+    let b (k : m) : Bool := decide (k ∉ s)
+    have hb : M.BlockTriangular b := fun k l hlk ↦ by
+      simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hlk
+      exact hM k l hlk.2 hlk.1
+    exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
+  · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
 
 end DiagonalBlocks
 

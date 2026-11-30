@@ -57,6 +57,8 @@ vanishing on the range is a dot product with such a `z`.
 ## Main result
 
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
+* `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
+  `u` and `v` is the span of `u` and `v`.
 * `Matrix.row_mem_range_vecMulLinear`: every row of `e` lies in the range of `e.vecMulLinear`.
 * `Matrix.col_mem_range_mulVecBilin`: every column of `M` lies in the range of
   `M.mulVecBilin R Rᵐᵒᵖ`.
@@ -72,6 +74,10 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.exists_mul_eq_of_range_le`: construct the right factor from column preimages.
 * `Matrix.exists_mul_map_eq_of_span_le`: if the columns of `C` lie in the `S`-span of those of
   `B`, then `C = B U` with `U` over `S`.
+* `Matrix.linearCombination_col_eq_mulVec`: an `S`-linear combination of the columns of a matrix
+  over an `S`-algebra `A` is a matrix-vector product.
+* `Submodule.span_image_algebraMap_eq_range_mulVecLin`: the `A`-span of the image of a submodule `U`
+  of `m → R` is the column space over `A` of the matrix of a basis of `U`.
 * `Matrix.exists_mul_eq_one_of_linearIndependent_col`,
   `Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col`: over a field, a matrix with
   independent columns has a left inverse, and so does its product with an invertible matrix over
@@ -83,6 +89,8 @@ vanishing on the range is a dot product with such a `z`.
   supported on the top row.
 * `Matrix.mem_range_mulVecLin_iff_forall_vecMul_eq_zero`: over a field, `v` is in the column range
   of `A` if and only if `z ⬝ᵥ v = 0` whenever `z ᵥ* A = 0`.
+* `Matrix.forall_mulVec_mem_span_singleton_iff`: the column range of `A` lies in the line spanned
+  by `y` if and only if `A` is an outer product `vecMulVec y ξ`.
 -/
 
 public section
@@ -115,6 +123,12 @@ theorem col_mem_range_mulVecLin (L : Matrix m ι R) (j : ι) :
   classical
   exact ⟨Pi.single j 1, by rw [mulVecLin_apply, mulVec_single_one]⟩
 
+/-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
+theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
+    LinearMap.range (of ![u, v])ᵀ.mulVecLin = Submodule.span R {u, v} := by
+  rw [range_mulVecLin, col_transpose, row_def, ← range_cons_cons_empty u v ![]]
+  exact congrArg (fun f ↦ Submodule.span R (Set.range f)) (funext₂ (of_apply ![u, v]))
+
 /-- If every column of `L'` lies in the range of `L`, then `L' = L * G` for some `G`.
 The index type of the columns of `L'` need not be finite. -/
 theorem exists_mul_eq_of_range_le {L : Matrix m ι R} {L' : Matrix m κ R}
@@ -142,6 +156,38 @@ theorem exists_mul_map_eq_of_span_le {S A : Type*} [CommSemiring S] [CommSemirin
   simp only [Finset.sum_apply, Pi.smul_apply, col_apply] at this
   simp only [Algebra.smul_def] at this
   simp only [Matrix.mul_apply, map_apply, of_apply, ← this, mul_comm]
+
+/-- Let `A` be an `S`-algebra. The `S`-linear combination of the columns of `B` with coefficients
+`d` is `B` applied to the image of `d` in `A`. -/
+theorem linearCombination_col_eq_mulVec {S A : Type*} [CommSemiring S] [Semiring A]
+    [Algebra S A] (B : Matrix m ι A) (d : ι → S) :
+    Fintype.linearCombination S B.col d = B *ᵥ fun j ↦ algebraMap S A (d j) := by
+  funext k
+  simp [Fintype.linearCombination_apply, Finset.sum_apply, Algebra.smul_def, mulVec, dotProduct,
+    Algebra.commutes]
+
+/-- Let `A` be an `R`-algebra and `b` a basis of a submodule `U` of `m → R`. The `A`-span of the
+coordinatewise image of `U` in `m → A` is the column space over `A` of the matrix of `b`. -/
+theorem _root_.Submodule.span_image_algebraMap_eq_range_mulVecLin {A : Type*} [CommSemiring A]
+    [Algebra R A] (U : Submodule R (m → R)) (b : Module.Basis ι R U) :
+    Submodule.span A ((fun (v : m → R) k ↦ algebraMap R A (v k)) '' U) =
+      LinearMap.range ((of fun k j ↦ (b j : m → R) k).map (algebraMap R A)).mulVecLin := by
+  -- The coordinatewise image is the `R`-linear map `f`.
+  let f : (m → R) →ₗ[R] m → A := ((Algebra.ofId R A).compLeft m).toLinearMap
+  have hf : ⇑f = fun (v : m → R) k ↦ algebraMap R A (v k) := by
+    ext v k
+    simp [f]
+  -- The images of the `b j` are the columns of the mapped matrix.
+  have hcol : f ∘ U.subtype ∘ b = ((of fun k j ↦ (b j : m → R) k).map (algebraMap R A)).col := by
+    ext j k
+    simp [f]
+  have hU : (U : Set (m → R)) = Submodule.span R (Set.range (U.subtype ∘ b)) := by
+    rw [Set.range_comp, Submodule.span_image, b.span_eq, Submodule.map_subtype_top]
+  -- `A`-spans absorb `R`-spans.
+  have hspan : Submodule.span A (f '' Submodule.span R (Set.range (U.subtype ∘ b))) =
+      Submodule.span A (Set.range (f ∘ U.subtype ∘ b)) := by
+    rw [← Submodule.map_coe, Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
+  rw [← hf, hU, hspan, hcol, range_mulVecLin]
 
 section Field
 
@@ -219,6 +265,27 @@ theorem range_mulVecLin_eq_of_succ {n : ℕ} {L : Submodule R (Fin (n + 1) → R
   simpa using add_mem hmem (LinearMap.mem_range_self H.mulVecLin c)
 
 end Succ
+
+section OuterProduct
+
+variable {R m n : Type*} [CommSemiring R] [Fintype n]
+
+/-- Every vector `A *ᵥ v` lies in the line spanned by `y` if and only if `A` is an outer product
+`vecMulVec y ξ`. -/
+theorem forall_mulVec_mem_span_singleton_iff {A : Matrix m n R} {y : m → R} :
+    (∀ v, A *ᵥ v ∈ Submodule.span R {y}) ↔ ∃ ξ, A = vecMulVec y ξ := by
+  classical
+  constructor
+  · intro h
+    choose ξ hξ using fun k ↦ Submodule.mem_span_singleton.mp (h (Pi.single k 1))
+    refine ⟨ξ, ?_⟩
+    ext j k
+    simpa [mulVec_single_one, vecMulVec_apply, mul_comm] using (congrFun (hξ k) j).symm
+  · rintro ⟨ξ, rfl⟩ v
+    rw [vecMulVec_mulVec, op_smul_eq_smul]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self y)
+
+end OuterProduct
 
 section RowRange
 

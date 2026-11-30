@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorField.Derivation
+public import TauCeti.Geometry.Manifold.VectorField.Real
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
@@ -105,6 +107,17 @@ theorem tangent_anchorDeriv_bracket
     ContMDiffMap.coe_sub, Pi.sub_apply, hZf]
   exact _root_.mvfderiv_mlieBracket f.contMDiff.contMDiffAt (by simp)
     (X.contMDiff.mdifferentiableAt (by simp)) (Y.contMDiff.mdifferentiableAt (by simp))
+
+/-- Bundled Lie bracket formula for smooth vector fields on `ℝ` in the tangent Lie algebroid:
+`[f ∂_x, g ∂_x] = (f g' - g f') ∂_x`. -/
+theorem tangent_bracket_real
+    (u v : Cₛ^∞⟮𝓘(ℝ, ℝ); ℝ, (TangentSpace 𝓘(ℝ, ℝ) : ℝ → Type _)⟯) :
+    (tangent 𝓘(ℝ, ℝ) ℝ).bracket u v =
+      (u.realFieldCoord * lineDerivation ℝ 1 v.realFieldCoord -
+        v.realFieldCoord * lineDerivation ℝ 1 u.realFieldCoord) •
+          constVectorFieldSection ∞ (1 : ℝ) := by
+  ext x
+  simp [ContMDiffSection.mlieBracket_realField_apply, ContMDiffSection.smul_apply]
 
 section AnchorLieHom
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}

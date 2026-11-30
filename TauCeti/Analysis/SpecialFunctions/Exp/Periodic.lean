@@ -43,10 +43,14 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
 * `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
+* `Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff`: `exp (2 π i x) = 1` for real `x` if and
+  only if `x` is an integer.
 * `Complex.exists_div_two_pi_I_smul_eq_add_zsmul`: if `exp a = exp b`, then
   `(a / 2πi) • v = (b / 2πi) • v + k • v` for an integer `k`.
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
   `m`-th root of every `t ≠ 0`.
+* `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
+  injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 -/
 
 public section
@@ -162,6 +166,12 @@ the order of the holonomies `exp (2 π θ i)` of flat lines. -/
 theorem norm_exp_two_pi_mul_ofReal_mul_I (x : ℝ) : ‖cexp (2 * π * x * I)‖ = 1 := by
   rw [mul_right_comm, norm_exp_two_pi_mul_I_mul_ofReal]
 
+/-- `exp (2 π i x) = 1` for real `x` if and only if `x` is an integer. -/
+theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
+    cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
+  rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
+  exact_mod_cast Iff.rfl
+
 /-- Two logarithms of the same number, divided by `2πi`, differ by an integer; so the vectors
 `(a / 2πi) • v` and `(b / 2πi) • v` differ by an integer multiple of `v`. -/
 theorem exists_div_two_pi_I_smul_eq_add_zsmul {E : Type*} [AddCommGroup E] [Module ℂ E]
@@ -180,5 +190,22 @@ theorem exp_log_add_inv_mul_log_div_pow {m : ℕ} [NeZero m] {z₀ t : ℂ} (hz�
   rw [← exp_natCast_mul, mul_add, ← mul_assoc, mul_inv_cancel₀ hm, one_mul, exp_add,
     exp_natCast_mul, exp_log hz₀, exp_log (div_ne_zero ht (pow_ne_zero m hz₀)),
     mul_div_cancel₀ _ (pow_ne_zero m hz₀)]
+
+/-- Two complex numbers with equal exponentials whose imaginary parts differ by strictly less than
+the period `2 π` are equal. -/
+theorem eq_of_exp_eq_of_abs_im_sub_lt {a b : ℂ} (h : exp a = exp b)
+    (him : |(a - b).im| < 2 * π) : a = b := by
+  obtain ⟨k, hk⟩ := exp_eq_exp_iff_exists_int.mp h
+  have him' : |(k : ℝ)| * (2 * π) < 1 * (2 * π) := by
+    have hsub : (a - b).im = k * (2 * π) := by simp [sub_eq_iff_eq_add'.mpr hk]
+    simpa [hsub, abs_mul, abs_of_pos two_pi_pos] using him
+  have hk0 : k = 0 :=
+    Int.abs_lt_one_iff.mp (by exact_mod_cast lt_of_mul_lt_mul_right him' two_pi_pos.le)
+  simp [hk, hk0]
+
+/-- Two complex numbers within distance `2 π` with equal exponentials are equal. -/
+theorem eq_of_exp_eq_of_norm_sub_lt {a b : ℂ} (h : exp a = exp b)
+    (hnorm : ‖a - b‖ < 2 * π) : a = b :=
+  eq_of_exp_eq_of_abs_im_sub_lt h ((abs_im_le_norm (a - b)).trans_lt hnorm)
 
 end Complex

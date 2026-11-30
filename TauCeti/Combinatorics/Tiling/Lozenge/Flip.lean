@@ -36,6 +36,11 @@ one of each type.
   edges at `v` named in the definition.
 * `TauCeti.IsFlipAt.isTiling`, `TauCeti.IsFlip.isTiling`: a flip of a tiling of a region is a
   tiling of the region.
+* `TauCeti.IsFlipAt.ncard_inter_edgesOfDir_eq`, `TauCeti.IsFlip.ncard_inter_edgesOfDir_eq`: a flip
+  preserves the number of edges of each direction.
+* `TauCeti.IsTiling.of_reflTransGen_isFlip`, `TauCeti.IsTiling.reflTransGen_isFlip_symm`,
+  `TauCeti.IsTiling.ncard_inter_edgesOfDir_eq_of_reflTransGen_isFlip`: the same for finite
+  sequences of flips of a tiling, which can moreover be undone.
 
 ## References
 
@@ -129,6 +134,14 @@ theorem mem_vertexFaces_of_mem_lowFlipEdges (he : e ∈ lowFlipEdges v) (hf : e 
   obtain ⟨x, y⟩ := v
   rcases TriFace.mem_edges_iff.1 hf with rfl | rfl <;>
     rcases mem_lowFlipEdges.1 he with rfl | rfl | rfl <;> simp [vertexFaces_def]
+
+/-- Every edge of `highFlipEdges v` has `v` as an endpoint. -/
+theorem mem_endpoints_of_mem_highFlipEdges (he : e ∈ highFlipEdges v) : v ∈ e.endpoints := by
+  rcases mem_highFlipEdges.1 he with rfl | rfl | rfl <;> simp [latticeDir_zero, latticeDir_one]
+
+/-- Every edge of `lowFlipEdges v` has `v` as an endpoint. -/
+theorem mem_endpoints_of_mem_lowFlipEdges (he : e ∈ lowFlipEdges v) : v ∈ e.endpoints := by
+  rcases mem_lowFlipEdges.1 he with rfl | rfl | rfl <;> simp [latticeDir_two]
 
 /-- Every face round `v` contains exactly one edge of `highFlipEdges v`. -/
 theorem existsUnique_mem_highFlipEdges (hf : f ∈ vertexFaces v) :
@@ -234,6 +247,36 @@ theorem isTiling (h : IsFlipAt v M M') (hM : IsTiling R M) : IsTiling R M' := by
 theorem isFlip (h : IsFlipAt v M M') : IsFlip M M' :=
   ⟨v, h⟩
 
+/-- **A flip preserves the lozenge counts**: if `M` contains at most one edge of each of the six
+faces round `v` and `IsFlipAt v M M'`, then for each direction `k`, `M` and `M'` have equally many
+edges of direction `k`. -/
+theorem ncard_inter_edgesOfDir_eq (h : IsFlipAt v M M')
+    (hM : ∀ f ∈ vertexFaces v, ∀ e ∈ M, ∀ e' ∈ M, e ∈ f.edges → e' ∈ f.edges → e = e')
+    (k : Fin 3) : (M' ∩ edgesOfDir k).ncard = (M ∩ edgesOfDir k).ncard := by
+  obtain ⟨A, B, hp, hAM, rfl⟩ := isFlipAt_iff_exists.1 h
+  obtain ⟨hA, hB, hAB, -⟩ := isTiling_and_isTiling_of_flipPair hp
+  have hMB := disjoint_of_isTiling_of_subset hA hB hAB hM hAM
+  obtain ⟨⟨a, ⟨ha, hak⟩, hau⟩, ⟨b, ⟨hb, hbk⟩, hbu⟩⟩ :
+      (∃! a, a ∈ A ∧ a.k = k) ∧ ∃! b, b ∈ B ∧ b.k = k := by
+    rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    exacts [⟨existsUnique_mem_highFlipEdges_k v k, existsUnique_mem_lowFlipEdges_k v k⟩,
+      ⟨existsUnique_mem_lowFlipEdges_k v k, existsUnique_mem_highFlipEdges_k v k⟩]
+  have hM' : (M \ A ∪ B) ∩ edgesOfDir k = insert b ((M ∩ edgesOfDir k) \ {a}) := by
+    ext e
+    simp only [Set.mem_inter_iff, Set.mem_union, Set.mem_sdiff, Set.mem_insert_iff,
+      Set.mem_singleton_iff, mem_edgesOfDir]
+    constructor
+    · rintro ⟨⟨heM, heA⟩ | heB, hek⟩
+      · exact Or.inr ⟨⟨heM, hek⟩, fun hea => heA (hea ▸ ha)⟩
+      · exact Or.inl (hbu e ⟨heB, hek⟩)
+    · rintro (rfl | ⟨⟨heM, hek⟩, hea⟩)
+      · exact ⟨Or.inr hb, hbk⟩
+      · exact ⟨Or.inl ⟨heM, fun heA => hea (hau e ⟨heA, hek⟩)⟩, hek⟩
+  have hbM : b ∉ (M ∩ edgesOfDir k) \ {a} := fun hb' => Set.disjoint_right.1 hMB hb hb'.1.1
+  have haM : a ∈ M ∩ edgesOfDir k := ⟨hAM ha, mem_edgesOfDir.2 hak⟩
+  rw [hM', Set.ncard_def, Set.ncard_def, Set.encard_insert_of_notMem hbM,
+    Set.encard_sdiff_singleton_add_one haM]
+
 end IsFlipAt
 
 namespace IsFlip
@@ -248,6 +291,46 @@ theorem isTiling (h : IsFlip M M') (hM : IsTiling R M) : IsTiling R M' :=
   let ⟨_, hv⟩ := h
   hv.isTiling hM
 
+/-- **A flip of a tiling preserves the lozenge counts**: for each direction `k`, a tiling and its
+flip have equally many edges of direction `k`. -/
+theorem ncard_inter_edgesOfDir_eq (h : IsFlip M M') (hM : IsTiling R M) (k : Fin 3) :
+    (M' ∩ edgesOfDir k).ncard = (M ∩ edgesOfDir k).ncard :=
+  let ⟨_, hv⟩ := h
+  hv.ncard_inter_edgesOfDir_eq (fun _ _ _ he _ he' => hM.eq_of_mem_edges he he') k
+
 end IsFlip
+
+/-! ### Sequences of flips -/
+
+namespace IsTiling
+
+/-- **Sequences of flips preserve tilings**: a tiling of `R` joined to `M'` by finitely many flips
+makes `M'` a tiling of `R`. -/
+theorem of_reflTransGen_isFlip (hM : IsTiling R M) (h : Relation.ReflTransGen IsFlip M M') :
+    IsTiling R M' := by
+  induction h with
+  | refl => exact hM
+  | tail _ hbc ih => exact hbc.isTiling ih
+
+/-- **Sequences of flips of a tiling can be undone**: if finitely many flips lead from a tiling `M`
+of a region to `M'`, then finitely many flips lead from `M'` back to `M`. -/
+theorem reflTransGen_isFlip_symm (hM : IsTiling R M) (h : Relation.ReflTransGen IsFlip M M') :
+    Relation.ReflTransGen IsFlip M' M := by
+  induction h with
+  | refl => exact .refl
+  | tail hab hbc ih => exact .head (hbc.symm (hM.of_reflTransGen_isFlip hab)) ih
+
+/-- **Sequences of flips preserve the lozenge counts**: if finitely many flips lead from a tiling
+`M` of a region to `M'`, then for each direction `k`, `M` and `M'` have equally many edges of
+direction `k`. -/
+theorem ncard_inter_edgesOfDir_eq_of_reflTransGen_isFlip (hM : IsTiling R M)
+    (h : Relation.ReflTransGen IsFlip M M') (k : Fin 3) :
+    (M' ∩ edgesOfDir k).ncard = (M ∩ edgesOfDir k).ncard := by
+  induction h with
+  | refl => rfl
+  | tail hab hbc ih =>
+    exact (hbc.ncard_inter_edgesOfDir_eq (hM.of_reflTransGen_isFlip hab) k).trans ih
+
+end IsTiling
 
 end TauCeti

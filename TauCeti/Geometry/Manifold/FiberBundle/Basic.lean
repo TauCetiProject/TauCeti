@@ -54,6 +54,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   `∀ b, E b → E' b`, with no continuity assumed. It represents bundle maps over a fixed base.
 * `TauCeti.ManifoldTotalSpace.instSMul` and `TauCeti.ManifoldTotalSpace.instMulAction`: the
   fibrewise scalar and monoid actions on the charted total space induced by actions on the fibres.
+* `TauCeti.ManifoldTotalSpace.fiberCoord F E b₀`: the fibre coordinate in the trivialization of
+  the atlas at `b₀`.
 * `TauCeti.ManifoldTotalSpace.diffeomorphProd`: the canonical `C^n` diffeomorphism identifying
   `ManifoldTotalSpace F (Bundle.Trivial B F)` with `B × F`.
 
@@ -79,6 +81,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   fibres is the composite of a unique `C^n` map of the base with the projection.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_trivializationAt_snd`: near each point, the fibre
   coordinate in the trivialization at its base point is `C^n`.
+* `TauCeti.ManifoldTotalSpace.contMDiffAt_fiberCoord`: over the base set of a trivialization of
+  the atlas, the fibre coordinate in it is `C^n`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
   the trivializations of the atlas are `C^n` with `C^n` inverses.
 * `TauCeti.ManifoldTotalSpace.contMDiff_homeomorph` and `contMDiff_homeomorph_symm`: for a normed
@@ -227,32 +231,42 @@ section FiberwiseMap
 
 omit [TopologicalSpace B] [∀ b, TopologicalSpace (E b)] [TopologicalSpace F] [FiberBundle F E]
 
-variable {E' : B → Type*} [TopologicalSpace (TotalSpace F E')]
+variable {F' : Type*} {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
 
 /-- The map on charted total spaces induced by a family of maps between fibres over the same
 base. No continuity or smoothness of the family is assumed. -/
 def fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E) :
-    ManifoldTotalSpace F E' :=
-  homeomorph F E' ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩
+    ManifoldTotalSpace F' E' :=
+  homeomorph F' E' ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩
 
 /-- A fibrewise map evaluated on a point transported from the original total space. -/
 @[simp]
 theorem fiberwiseMap_homeomorph (φ : ∀ b, E b → E' b) (p : TotalSpace F E) :
-    fiberwiseMap φ (homeomorph F E p) = homeomorph F E' ⟨p.proj, φ _ p.snd⟩ := by
+    fiberwiseMap φ (homeomorph F E p) = homeomorph F' E' ⟨p.proj, φ _ p.snd⟩ := by
   unfold fiberwiseMap
   rw [Homeomorph.symm_apply_apply]
 
 /-- Reading a fibrewise map back in the original total space evaluates the map on its fibre. -/
 @[simp]
 theorem homeomorph_symm_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E) :
-    (homeomorph F E').symm (fiberwiseMap φ x) =
+    (homeomorph F' E').symm (fiberwiseMap φ x) =
       ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   simp [fiberwiseMap]
 
+/-- The fibrewise map of the identity maps is the identity on the charted total space. -/
+@[simp]
+theorem fiberwiseMap_id :
+    fiberwiseMap (F := F) (F' := F) (fun b ↦ (id : E b → E b)) = id := by
+  funext x
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  simp
+
 /-- The fibrewise map of a family of composites is the composite of the fibrewise maps. -/
-theorem fiberwiseMap_comp {E'' : B → Type*} [TopologicalSpace (TotalSpace F E'')]
+theorem fiberwiseMap_comp {F'' : Type*} {E'' : B → Type*}
+    [TopologicalSpace (TotalSpace F'' E'')]
     (ψ : ∀ b, E' b → E'' b) (φ : ∀ b, E b → E' b) :
-    fiberwiseMap (F := F) (fun b ↦ ψ b ∘ φ b) = fiberwiseMap ψ ∘ fiberwiseMap φ := by
+    fiberwiseMap (F := F) (F' := F'') (fun b ↦ ψ b ∘ φ b) =
+      fiberwiseMap (F := F') ψ ∘ fiberwiseMap φ := by
   funext x
   obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
   simp
@@ -260,7 +274,7 @@ theorem fiberwiseMap_comp {E'' : B → Type*} [TopologicalSpace (TotalSpace F E'
 /-- Expanding `fiberwiseMap` as a function through `homeomorph`. -/
 theorem fiberwiseMap_eq (φ : ∀ b, E b → E' b) :
     fiberwiseMap (F := F) φ = fun x : ManifoldTotalSpace F E ↦
-      homeomorph F E' ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
+      homeomorph F' E' ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   unfold fiberwiseMap; rfl
 
 end FiberwiseMap
@@ -308,15 +322,31 @@ manifold `B × F`. -/
 instance : ChartedSpace (ModelProd HB HF) (ManifoldTotalSpace F E) :=
   ChartedSpace.comp (ModelProd HB HF) (B × F) (TotalSpace F E)
 
+/-- The fibrewise map of identity equivalences is `C^n`. -/
+theorem contMDiff_fiberwiseMap_refl :
+    ContMDiff (IB.prod IF) (IB.prod IF) n
+      (fiberwiseMap (F := F) (F' := F) fun b ↦ Equiv.refl (E b)) := by
+  simpa only [Equiv.coe_refl, fiberwiseMap_id] using
+    (contMDiff_id : ContMDiff (IB.prod IF) (IB.prod IF) n
+      (id : ManifoldTotalSpace F E → ManifoldTotalSpace F E))
+
 /-- The fibrewise map of a family of composites is `C^n` when both fibrewise maps are. -/
-theorem _root_.ContMDiff.fiberwiseMap_comp {E' E'' : B → Type*}
-    [TopologicalSpace (TotalSpace F E')] [∀ b, TopologicalSpace (E' b)] [FiberBundle F E']
-    [TopologicalSpace (TotalSpace F E'')] [∀ b, TopologicalSpace (E'' b)] [FiberBundle F E'']
+theorem _root_.ContMDiff.fiberwiseMap_comp {F' : Type*} {F'' : Type*}
+    {E' : B → Type*} {E'' : B → Type*}
+    {EF' : Type*} [NormedAddCommGroup EF'] [NormedSpace 𝕜 EF'] {HF' : Type*}
+    [TopologicalSpace HF'] {IF' : ModelWithCorners 𝕜 EF' HF'}
+    [TopologicalSpace F'] [ChartedSpace HF' F']
+    {EF'' : Type*} [NormedAddCommGroup EF''] [NormedSpace 𝕜 EF''] {HF'' : Type*}
+    [TopologicalSpace HF''] {IF'' : ModelWithCorners 𝕜 EF'' HF''}
+    [TopologicalSpace F''] [ChartedSpace HF'' F'']
+    [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)] [FiberBundle F' E']
+    [TopologicalSpace (TotalSpace F'' E'')] [∀ b, TopologicalSpace (E'' b)] [FiberBundle F'' E'']
     {ψ : ∀ b, E' b → E'' b} {φ : ∀ b, E b → E' b}
-    (hψ : ContMDiff (IB.prod IF) (IB.prod IF) n (fiberwiseMap (F := F) ψ))
-    (hφ : ContMDiff (IB.prod IF) (IB.prod IF) n (fiberwiseMap (F := F) φ)) :
-    ContMDiff (IB.prod IF) (IB.prod IF) n (fiberwiseMap (F := F) fun b ↦ ψ b ∘ φ b) := by
-  rw [ManifoldTotalSpace.fiberwiseMap_comp]
+    (hψ : ContMDiff (IB.prod IF') (IB.prod IF'') n (fiberwiseMap (F := F') (F' := F'') ψ))
+    (hφ : ContMDiff (IB.prod IF) (IB.prod IF') n (fiberwiseMap (F := F) (F' := F') φ)) :
+    ContMDiff (IB.prod IF) (IB.prod IF'') n
+      (fiberwiseMap (F := F) (F' := F'') fun b ↦ ψ b ∘ φ b) := by
+  rw [ManifoldTotalSpace.fiberwiseMap_comp (F' := F')]
   exact hψ.comp hφ
 
 /-- The preferred chart at a point is the trivialization at its base point followed by the
@@ -482,7 +512,7 @@ theorem contMDiff_fiberwiseMap_of_coord {E' : B → Type*} [TopologicalSpace (To
     [∀ b, TopologicalSpace (E' b)] [FiberBundle F E'] (e : ∀ b, E b → E' b)
     (hcoord : ∀ b₀ : B, ∀ᶠ b in 𝓝 b₀, ∀ z : E b,
       (trivializationAt F E' b₀ ⟨b, e b z⟩).2 = (trivializationAt F E b₀ ⟨b, z⟩).2) :
-    ContMDiff (IB.prod IF) (IB.prod IF) n (fiberwiseMap (F := F) e) := by
+    ContMDiff (IB.prod IF) (IB.prod IF) n (fiberwiseMap (F := F) (F' := F) e) := by
   intro y₀
   rw [fiberwiseMap_eq, ManifoldTotalSpace.contMDiffAt_iff]
   let b₀ := ((homeomorph F E).symm y₀).proj
@@ -613,6 +643,32 @@ theorem existsUnique_contMDiff_comp_proj_eq [Nonempty F] {g : ManifoldTotalSpace
     obtain ⟨x, rfl⟩ := hπ b
     rw [hh', hh]
 
+/-! #### Fibre coordinates in a fixed trivialization -/
+
+variable (F E) in
+/-- The **fibre coordinate** of a point `x` of the charted total space in the trivialization of the
+atlas at `b₀`: the second component of `trivializationAt F E b₀` at `x`. Unlike the fibre coordinate
+in the trivialization at the base point of `x`, this is one function on the whole total space. It
+is `C^n` over the base set of that trivialization
+(`TauCeti.ManifoldTotalSpace.contMDiffAt_fiberCoord`). -/
+noncomputable def fiberCoord (b₀ : B) (x : ManifoldTotalSpace F E) : F :=
+  (trivializationAt F E b₀ ((homeomorph F E).symm x)).2
+
+/-- The fibre coordinate of a point transported from the original total space is the second
+component of the trivialization at `b₀`. -/
+@[simp]
+theorem fiberCoord_homeomorph (b₀ : B) (p : TotalSpace F E) :
+    fiberCoord F E b₀ (homeomorph F E p) = (trivializationAt F E b₀ p).2 := by
+  rw [fiberCoord, Homeomorph.symm_apply_apply]
+
+/-- If the base point of `x` lies in the base set of the trivialization at `b₀`, so do the base
+points of all points near `x`. -/
+theorem eventually_mem_baseSet_trivializationAt {b₀ : B} {x : ManifoldTotalSpace F E}
+    (hx : ((homeomorph F E).symm x).proj ∈ (trivializationAt F E b₀).baseSet) :
+    ∀ᶠ y in 𝓝 x, ((homeomorph F E).symm y).proj ∈ (trivializationAt F E b₀).baseSet :=
+  ((FiberBundle.continuous_proj F E).comp (homeomorph F E).symm.continuous).continuousAt
+    |>.preimage_mem_nhds ((trivializationAt F E b₀).open_baseSet.mem_nhds hx)
+
 variable [ContMDiffFiberBundle n F E IB IF]
 
 /-- A trivialization of the atlas of a `C^n` fibre bundle is `C^n` on its source, as a map from the
@@ -651,6 +707,16 @@ theorem contMDiffOn_trivialization_snd_comp (e : Trivialization F (π F E))
     ContMDiffOn IM IF n (fun x ↦ (e ((homeomorph F E).symm (f x))).2) s :=
   contMDiff_snd.comp_contMDiffOn
     ((contMDiffOn_trivialization e).comp hf fun x hx ↦ e.mem_source.2 (hfe x hx))
+
+/-- Over the base set of its trivialization, the fibre coordinate of a `C^n` fibre bundle is
+`C^n`. This is the analogue of `TauCeti.ManifoldTotalSpace.contMDiffAt_trivializationAt_snd` for a
+trivialization at any base point whose base set contains the projection of `x`. -/
+theorem contMDiffAt_fiberCoord {b₀ : B} {x : ManifoldTotalSpace F E}
+    (hx : ((homeomorph F E).symm x).proj ∈ (trivializationAt F E b₀).baseSet) :
+    ContMDiffAt (IB.prod IF) IF n (fiberCoord F E b₀) x :=
+  (contMDiffOn_trivialization_snd_comp (trivializationAt F E b₀)
+    (s := {y | ((homeomorph F E).symm y).proj ∈ (trivializationAt F E b₀).baseSet})
+    contMDiffOn_id fun _ hy ↦ hy).contMDiffAt (eventually_mem_baseSet_trivializationAt hx)
 
 /-- The inverse of a trivialization of the atlas of a `C^n` fibre bundle is `C^n` on its target,
 as a map from the product manifold `B × F` to the total space. -/
