@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+import TauCeti.Data.Fin.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.Topology.UnitInterval
 
 /-!
 # Locality of `ACL` and `ACL^p` maps
@@ -127,6 +127,7 @@ theorem ae_absolutelyContinuousOnInterval_lineFunction_of_locally_isACLOn
     · simp [hlo, α, hj]
     · simp [hhi, α, hj]
     · simpa [hlo, hhi, α] using h
+  have hb (j : Fin (n + 1)) : a j + (N : ℝ) * w j = b j := by simp only [hw_def]; field_simp; ring
   -- Gluing the `N` edges of a column gives absolute continuity on `[aᵢ, bᵢ]`.
   have hcell_ae (β : Fin (n + 1) → Fin N) :
       ∀ᵐ x ∂volume.restrict (coordinateBox (lo fun j ↦ β j) (hi fun j ↦ β j)),
@@ -135,14 +136,15 @@ theorem ae_absolutelyContinuousOnInterval_lineFunction_of_locally_isACLOn
     have hsub := AbsolutelyContinuousOnInterval.of_subdivision
       (s := fun m : Fin (N + 1) ↦ a i + (m : ℕ) * w i) (γ := lineFunction u x i) (fun m ↦ by
         simpa only [Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one] using hx m)
-    have hb : a i + (N : ℝ) * w i = b i := by simp only [hw_def]; field_simp; ring
     simpa only [Fin.val_zero, Nat.cast_zero, zero_mul, add_zero, Fin.val_last, hb] using hsub
   -- The grid cells cover the box.
   have hcover : coordinateBox a b ⊆
       ⋃ β : Fin (n + 1) → Fin N, coordinateBox (lo fun j ↦ β j) (hi fun j ↦ β j) := by
     intro x hx
-    choose β hβ using fun j ↦ exists_mem_Icc_add_natCast_mul (mem_coordinateBox.1 hx j) hN0
-    exact mem_iUnion.2 ⟨β, mem_coordinateBox.2 fun j ↦ by simpa [hlo, hhi, hw_def] using hβ j⟩
+    choose β hβ using fun j ↦ exists_mem_Icc_castSucc_succ
+      (fun k : Fin (N + 1) ↦ a j + (k : ℕ) * w j) hN0.ne'
+      (by simpa [hb j] using mem_coordinateBox.1 hx j)
+    exact mem_iUnion.2 ⟨β, mem_coordinateBox.2 fun j ↦ by simpa [hlo, hhi] using hβ j⟩
   exact ae_restrict_of_ae_restrict_of_subset hcover ((ae_restrict_iUnion_iff _ _).2 hcell_ae)
 
 /-- **Locality of `ACL`.** If every point of `Ω ⊆ ℝⁿ` has an open neighbourhood `U` such that `u`
