@@ -662,22 +662,6 @@ the arcs starting at `p`. For a domain `D` from `x` to `y`,
 their common points and `0` where they differ. Where `wₚ ≠ 0`, `N(p) ≡ 2 (A(p) + B(p))` modulo
 four, and `∑ₚ wₚ (A(p) + B(p))` is even, so four divides `∑ₚ wₚ N(p)`. -/
 
-/-- At a crossing `p` that is not a corner of `∂D ∩ α`, the sum of the multiplicities of `D` at
-the four corners is twice the sum of the coefficients of `∂D ∩ α` and `∂D ∩ β` on the arcs
-starting at `p`, modulo four. -/
-private theorem four_dvd_cornerSum_sub (D : Region → ℤ) (p : Point)
-    (hp : H.alphaArcBoundary (H.alphaBoundary D) p = 0) :
-    (4 : ℤ) ∣ D (H.alphaLeft (H.alphaNext.symm p)) + D (H.alphaRight (H.alphaNext.symm p)) +
-        D (H.alphaLeft p) + D (H.alphaRight p) -
-      2 * (H.alphaBoundary D p + H.betaBoundary D p) := by
-  simp only [alphaArcBoundary_apply, alphaBoundary_apply, betaBoundary_apply] at hp ⊢
-  rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with
-    ⟨h₁, -, h₃, -⟩ | ⟨-, h₂, -, h₄⟩
-  · rw [← h₁, ← h₃]
-    omega
-  · rw [← h₂, ← h₄]
-    omega
-
 variable [Fintype Point]
 
 /-- The coefficients of `∂D ∩ α` and `∂D ∩ β` on all the arcs have an even sum: modulo two, the
@@ -718,12 +702,15 @@ private theorem IsDomainBetween.four_dvd_sum_sub (hD : H.IsDomainBetween x y D) 
   simp only [Pi.sub_apply] at hc
   -- Where exactly one of `x` and `y` passes through `p` the weight is zero; elsewhere `p` is not
   -- a corner of `∂D ∩ α`.
+  have hdvd (hp : H.alphaArcBoundary (H.alphaBoundary D) p = 0) :=
+    (H.crossingCompatible p).four_dvd_cornerSum_sub D (by simpa using hp)
+  simp only [alphaBoundary_apply, betaBoundary_apply]
   rcases hg x p with hx | hx <;> rcases hg y p with hy | hy <;> rw [hx, hy] at hc ⊢
-  · obtain ⟨k, hk⟩ := four_dvd_cornerSum_sub H D p (by rw [hc]; simp)
+  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
     exact ⟨k, by linear_combination hk⟩
   · exact ⟨0, by ring⟩
   · exact ⟨0, by ring⟩
-  · obtain ⟨k, hk⟩ := four_dvd_cornerSum_sub H D p (by rw [hc]; simp)
+  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
     exact ⟨-k, by linear_combination -hk⟩
 
 /-- For a domain `D` from `x` to `y`, the sum of the coefficients of `∂D ∩ α` and `∂D ∩ β` on

@@ -153,6 +153,22 @@ theorem IsCrossingCompatible.corner_sum_eq
       D (bLeft (bNext.symm b₀)) + D (bRight (bNext.symm b₀)) + (D (bLeft b₀) + D (bRight b₀)) := by
   rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> abel
 
+/-- At a compatible crossing which is not a corner of the `a`-part of `∂D`, that is, where this
+part has the same coefficient on the two arcs of `a`, the sum of the multiplicities of `D` at the
+four corners is twice the sum of the coefficients of the `a`- and `b`-parts of `∂D` on the arcs
+starting there, modulo four. -/
+theorem IsCrossingCompatible.four_dvd_cornerSum_sub
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ)
+    (ha : D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) - (D (aLeft a₀) - D (aRight a₀)) =
+      0) :
+    (4 : ℤ) ∣ D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) + D (aLeft a₀) +
+        D (aRight a₀) - 2 * (D (aLeft a₀) - D (aRight a₀) + (D (bLeft b₀) - D (bRight b₀))) := by
+  rcases h with ⟨h₁, -, h₃, -⟩ | ⟨-, h₂, -, h₄⟩
+  · rw [← h₁, ← h₃]
+    omega
+  · rw [← h₂, ← h₄]
+    omega
+
 /-- At a compatible crossing, the local intersection number of the `a`-part of `∂D` with the
 `b`-part of `∂E` cancels that of the `b`-part of `∂E` with the `a`-part of `∂D`. Each is the sum of
 the coefficients of one boundary on the two arcs at the crossing, times the change across the other
