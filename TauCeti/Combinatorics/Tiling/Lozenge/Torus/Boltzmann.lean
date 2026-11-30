@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Tiling.Lozenge.PartitionFunction
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Leibniz
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
-public import Mathlib.MeasureTheory.Measure.Dirac.Basic
-import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Boltzmann measures on torus tilings
@@ -17,9 +16,9 @@ import Mathlib.Algebra.BigOperators.Field
 For `n₁, n₂ ≥ 1` and an edge weight `w`, the torus Boltzmann measure `μ^w_{n₁,n₂}` is the measure
 on configurations `ω : TriEdge → Bool` giving each configuration whose edge set is an `n₁ × n₂`
 torus tiling `M` the mass `∏_{e ∈ M, e.v ∈ [0,n₁) × [0,n₂)} w(e) / Z`, where `Z` is the torus
-partition function `TauCeti.torusPartitionFunction n₁ n₂ w`. For a nonnegative weight with
-positive partition function it is a probability measure, and for positive weights the partition
-function is positive.
+partition function `TauCeti.torusPartitionFunction n₁ n₂ w`: the finite Boltzmann measure
+`TauCeti.finiteBoltzmannMeasure` of the torus tiling configurations for these weights. For a
+nonnegative weight with positive partition function it is a probability measure.
 
 For type weights `w(e) = t(e.k)` the weight of a torus tiling is the product of `t` over the
 directions it picks at the white faces of the fundamental domain
@@ -39,9 +38,8 @@ the Boltzmann measure are invariant under all of `ℤ²`.
 
 * `TauCeti.torusBoltzmannMeasure_singleton`, `TauCeti.torusBoltzmannMeasure_compl`: the mass of a
   torus tiling, and the measure is carried by torus tilings.
-* `TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`, `TauCeti.torusPartitionFunction_pos`: for
-  nonnegative weights with positive partition function it is a probability measure, and positive
-  weights have positive partition function.
+* `TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`: for nonnegative weights with positive
+  partition function it is a probability measure.
 * `TauCeti.instVAddInvariantMeasureTorusBoltzmannMeasure`: for type weights it is invariant under
   all of `ℤ²`.
 
@@ -81,8 +79,7 @@ def torusTilingConfigurations (n₁ n₂ : ℕ) : Set (TriEdge → Bool) :=
 /-- **There are finitely many torus tiling configurations** for `n₁, n₂ ≥ 1`. -/
 theorem finite_torusTilingConfigurations (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
     (torusTilingConfigurations n₁ n₂).Finite :=
-  (finite_setOf_isTorusTiling hn₁ hn₂).preimage fun ω _ ω' _ h => funext fun e => by
-    simpa using Set.ext_iff.1 h e
+  finite_setOf_setOf_eq_true (finite_setOf_isTorusTiling hn₁ hn₂)
 
 /-- The weight of a configuration on the `n₁ × n₂` torus: the product of `w` over its edges with
 initial vertex in the fundamental domain `[0, n₁) × [0, n₂)`. -/
@@ -98,58 +95,23 @@ theorem torusTilingWeight_nonneg {w : TriEdge → ℝ} (hw : ∀ e, 0 ≤ w e) (
     0 ≤ torusTilingWeight n₁ n₂ w ω :=
   finprod_nonneg fun _ => finprod_nonneg fun _ => hw _
 
-open Classical in
 /-- The weight of a configuration as a finite product over the edges with initial vertex in the
 fundamental domain. -/
 theorem torusTilingWeight_eq_prod (n₁ n₂ : ℕ) (w : TriEdge → ℝ) (ω : TriEdge → Bool) :
     torusTilingWeight n₁ n₂ w ω =
       ∏ e ∈ (finite_setOf_v_mem_torusDomain n₁ n₂).toFinset.filter (· ∈ {e | ω e = true}),
         w e := by
-  rw [torusTilingWeight_def, ← finprod_mem_finset_eq_prod]
-  congr 1
-  ext e
-  simp [and_comm]
+  rw [torusTilingWeight_def, finprod_mem_inter_torusDomain_eq_prod]
 
 /-- The torus partition function as a sum of weights over the torus tiling configurations. -/
 theorem torusPartitionFunction_eq_sum_torusTilingWeight (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
     (w : TriEdge → ℝ) :
     torusPartitionFunction n₁ n₂ w =
       ∑ ω ∈ (finite_torusTilingConfigurations hn₁ hn₂).toFinset, torusTilingWeight n₁ n₂ w ω := by
-  classical
-  rw [← finsum_mem_eq_finite_toFinset_sum, torusPartitionFunction_def]
-  refine (finsum_mem_eq_of_bijOn (fun ω : TriEdge → Bool => {e | ω e = true})
-    ⟨fun ω hω => hω, fun ω _ ω' _ h => funext fun e => by simpa using Set.ext_iff.1 h e,
-      fun M hM => ⟨fun e => decide (e ∈ M), ?_, ?_⟩⟩ fun _ _ => rfl).symm
-  · simpa only [mem_torusTilingConfigurations, decide_eq_true_eq, Set.ofPred_mem_eq,
-      Set.mem_ofPred_eq] using hM
-  · simp only [decide_eq_true_eq, Set.ofPred_mem_eq]
-
-/-- For a positive weight the torus partition function is positive, for `n₁, n₂ ≥ 1`: the torus
-has a tiling (the tiling by lozenges of type `3`). -/
-theorem torusPartitionFunction_pos (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) {w : TriEdge → ℝ}
-    (hw : ∀ e, 0 < w e) : 0 < torusPartitionFunction n₁ n₂ w := by
-  classical
-  obtain ⟨M, hM, -⟩ := (exists_isTorusTiling_heightChange_eq_iff hn₁ hn₂ (a := 0) (b := 0)).2
-    (by simp)
-  rw [torusPartitionFunction_eq_sum hn₁ hn₂]
-  exact Finset.sum_pos (fun M' _ => Finset.prod_pos fun e _ => hw e)
-    ⟨M, (finite_setOf_isTorusTiling hn₁ hn₂).mem_toFinset.2 hM⟩
+  rw [torusPartitionFunction_def]
+  exact finsum_mem_setOf_eq_sum_setOf_eq_true (finite_setOf_isTorusTiling hn₁ hn₂) _
 
 /-! ### Type weights -/
-
-/-- **Translating a torus tiling shifts its directions.** The direction picked by `v +ᵥ M` at the
-white face of `u` is the one picked by `M` at `u − [v]`. -/
-theorem IsTorusTiling.torusChoice_vadd [NeZero n₁] [NeZero n₂] {M : Set TriEdge}
-    (h : IsTorusTiling n₁ n₂ M) (v : ℤ × ℤ) (u : Fin n₁ × Fin n₂) :
-    torusChoice n₁ n₂ (v +ᵥ M) u = torusChoice n₁ n₂ M (u - torusIndex n₁ n₂ v) := by
-  have key : ∀ k, (⟨torusPoint u, true⟩ : TriFace).edge k ∈ v +ᵥ M ↔
-      (⟨torusPoint (u - torusIndex n₁ n₂ v), true⟩ : TriFace).edge k ∈ M := fun k => by
-    rw [Set.mem_vadd_set_iff_neg_vadd_mem, TriFace.edge_mk_true, TriFace.edge_mk_true,
-      TriEdge.vadd_mk]
-    refine h.mem_iff_of_torusIndex_eq ?_ k
-    split_ifs <;> simp [map_add, map_neg, torusIndex_torusPoint, sub_eq_neg_add, add_assoc]
-  refine torusChoice_eq_of_unique ((key _).2 ((h.isTiling.edge_mem_iff_eq_torusChoice _).2 rfl))
-    fun k hk => (h.isTiling.edge_mem_iff_eq_torusChoice _).1 ((key k).1 hk)
 
 /-- **The weight of a torus tiling for type weights** is the product of the type weights of the
 directions it picks at the white faces of the fundamental domain. -/
@@ -184,14 +146,13 @@ torus tiling configuration `ω` the mass `ENNReal.ofReal (torusTilingWeight n₁
 the torus partition function. For a nonnegative weight with `Z > 0` it is a probability measure
 (`TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`). -/
 noncomputable def torusBoltzmannMeasure (w : TriEdge → ℝ) : Measure (TriEdge → Bool) :=
-  ∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
-    ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / torusPartitionFunction n₁ n₂ w) • Measure.dirac ω
+  finiteBoltzmannMeasure (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂))
+    (torusTilingWeight n₁ n₂ w)
 
 theorem torusBoltzmannMeasure_def (w : TriEdge → ℝ) :
     torusBoltzmannMeasure n₁ n₂ w =
-      ∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
-        ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / torusPartitionFunction n₁ n₂ w) •
-          Measure.dirac ω :=
+      finiteBoltzmannMeasure (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂))
+        (torusTilingWeight n₁ n₂ w) :=
   (rfl)
 
 /-- The mass of a set `A` under the torus Boltzmann measure is the sum of the masses of the torus
@@ -201,10 +162,8 @@ theorem torusBoltzmannMeasure_apply (w : TriEdge → ℝ) (A : Set (TriEdge → 
       ∑ ω ∈ (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
         A.indicator (fun ω =>
           ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / torusPartitionFunction n₁ n₂ w)) ω := by
-  rw [torusBoltzmannMeasure_def, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  rw [smul_apply, Measure.dirac_apply, smul_eq_mul]
-  by_cases hω : ω ∈ A <;> simp [hω]
+  rw [torusBoltzmannMeasure_def, finiteBoltzmannMeasure_apply,
+    torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
 
 /-- The torus Boltzmann measure gives a torus tiling configuration `ω` the mass
 `ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / Z)`. -/
@@ -212,30 +171,22 @@ theorem torusBoltzmannMeasure_singleton (w : TriEdge → ℝ) {ω : TriEdge → 
     (hω : ω ∈ torusTilingConfigurations n₁ n₂) :
     torusBoltzmannMeasure n₁ n₂ w {ω} =
       ENNReal.ofReal (torusTilingWeight n₁ n₂ w ω / torusPartitionFunction n₁ n₂ w) := by
-  rw [torusBoltzmannMeasure_apply, Finset.sum_eq_single_of_mem ω
-    ((finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.2 hω)
-    fun ω' _ hne => Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hne) _]
-  exact Set.indicator_of_mem rfl _
+  rw [torusBoltzmannMeasure_def, finiteBoltzmannMeasure_singleton _ _ hω,
+    torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)]
 
 /-- The torus Boltzmann measure is carried by the torus tiling configurations. -/
 theorem torusBoltzmannMeasure_compl (w : TriEdge → ℝ) :
-    torusBoltzmannMeasure n₁ n₂ w (torusTilingConfigurations n₁ n₂)ᶜ = 0 := by
-  rw [torusBoltzmannMeasure_apply]
-  refine Finset.sum_eq_zero fun ω hω => Set.indicator_of_notMem ?_ _
-  exact not_not_intro <|
-    (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.1 hω
+    torusBoltzmannMeasure n₁ n₂ w (torusTilingConfigurations n₁ n₂)ᶜ = 0 :=
+  finiteBoltzmannMeasure_compl _ _
 
 /-- **The torus Boltzmann measure is a probability measure** for a nonnegative weight with
 positive torus partition function. -/
 theorem isProbabilityMeasure_torusBoltzmannMeasure {w : TriEdge → ℝ} (hw : ∀ e, 0 ≤ w e)
     (hZ : 0 < torusPartitionFunction n₁ n₂ w) :
     IsProbabilityMeasure (torusBoltzmannMeasure n₁ n₂ w) := by
-  refine ⟨?_⟩
-  simp only [torusBoltzmannMeasure_apply, Set.indicator_univ]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun ω _ => div_nonneg (torusTilingWeight_nonneg hw ω) hZ.le,
-    ← Finset.sum_div,
-    ← torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂),
-    div_self hZ.ne', ENNReal.ofReal_one]
+  rw [torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂)] at hZ
+  exact isProbabilityMeasure_finiteBoltzmannMeasure _
+    (fun ω _ => torusTilingWeight_nonneg hw ω) hZ
 
 /-- **For type weights the torus Boltzmann measure is invariant under all of `ℤ²`.** -/
 instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
@@ -250,7 +201,8 @@ instance instVAddInvariantMeasureTorusBoltzmannMeasure (t : Fin 3 → ℝ) :
   · have hω' :=
       (finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)).mem_toFinset.1 hω
     by_cases hA : v +ᵥ ω ∈ A
-    · rw [Set.indicator_of_mem (by exact hA), Set.indicator_of_mem hA, torusTilingWeight_vadd hω']
-    · rw [Set.indicator_of_notMem (by exact hA), Set.indicator_of_notMem hA]
+    · rw [Set.indicator_of_mem (Set.mem_preimage.2 hA), Set.indicator_of_mem hA,
+        torusTilingWeight_vadd hω']
+    · rw [Set.indicator_of_notMem (mt Set.mem_preimage.1 hA), Set.indicator_of_notMem hA]
 
 end TauCeti

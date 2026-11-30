@@ -551,6 +551,18 @@ instance : AddAction (ℤ × ℤ) (TriEdge → Bool) := arrowAddAction
 @[simp] theorem vadd_config_apply (w : ℤ × ℤ) (ω : TriEdge → Bool) (e : TriEdge) :
     (w +ᵥ ω) e = ω (-w +ᵥ e) := (rfl)
 
+/-- A configuration `ω : TriEdge → Bool` is determined by its edge set `{e | ω e = true}`. -/
+theorem setOf_eq_true_injective :
+    Function.Injective fun ω : TriEdge → Bool => {e | ω e = true} := fun ω ω' h =>
+  funext fun e => by simpa using Set.ext_iff.1 h e
+
+/-- The edge set of the indicator configuration `e ↦ decide (e ∈ M)` of a set of edges `M` is
+`M`. -/
+theorem setOf_decide_mem_eq (M : Set TriEdge) [DecidablePred (· ∈ M)] :
+    {e | decide (e ∈ M) = true} = M := by
+  ext e
+  simp
+
 /-- The edge set of a translated configuration is the translated edge set. -/
 theorem setOf_vadd_eq_true (w : ℤ × ℤ) (ω : TriEdge → Bool) :
     {e | (w +ᵥ ω) e = true} = w +ᵥ {e | ω e = true} := by

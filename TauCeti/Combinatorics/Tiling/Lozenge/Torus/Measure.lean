@@ -91,13 +91,9 @@ so that it fires before `mem_torusConfigurations` unfolds the membership. -/
 
 /-- **There are finitely many torus configurations** for `n₁, n₂ ≥ 1`. -/
 theorem finite_torusConfigurations (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (a b : ℕ) :
-    (torusConfigurations n₁ n₂ a b).Finite := by
-  classical
-  refine ((finite_setOf_isTorusTiling hn₁ hn₂).image fun M e => decide (e ∈ M)).subset ?_
-  intro ω hω
-  refine ⟨{e | ω e = true}, hω.1, ?_⟩
-  funext e
-  simp
+    (torusConfigurations n₁ n₂ a b).Finite :=
+  ((finite_setOf_isTorusTiling hn₁ hn₂).preimage setOf_eq_true_injective.injOn).subset
+    fun _ hω => hω.1
 
 /-- **Torus configurations exist exactly for the attainable height changes**:
 `n₂ a + n₁ b ≤ n₁ n₂`. -/
@@ -106,10 +102,7 @@ theorem torusConfigurations_nonempty_iff (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
   classical
   rw [← exists_isTorusTiling_heightChange_eq_iff hn₁ hn₂]
   refine ⟨fun ⟨ω, hω⟩ => ⟨_, hω⟩, fun ⟨M, hM⟩ => ⟨fun e => decide (e ∈ M), ?_⟩⟩
-  have hset : {e | decide (e ∈ M) = true} = M := by
-    ext e
-    simp
-  rw [mem_torusConfigurations, hset]
+  rw [mem_torusConfigurations, setOf_decide_mem_eq]
   exact hM
 
 /-! ### Torus measures -/
