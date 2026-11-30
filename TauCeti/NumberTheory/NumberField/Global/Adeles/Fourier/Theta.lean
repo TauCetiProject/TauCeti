@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Dilation
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
+public import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # Dilated Poisson summation and the adelic theta function
@@ -151,26 +152,11 @@ theorem adelicTheta_const_mul (r : ℂ) (f : 𝔸[K] → ℂ) (c : IdeleClassGro
   induction c using QuotientGroup.induction_on with
   | H a => simp only [adelicTheta_mk, tsum_mul_left]
 
-omit [NumberField K] in
-/-- A summable series over `K` is its term at `0` plus the series over `K^×`. -/
-private theorem tsum_eq_add_tsum_units {g : K → ℂ} (hg : Summable g) :
-    ∑' x : K, g x = g 0 + ∑' u : Kˣ, g u := by
-  classical
-  rw [hg.tsum_eq_add_tsum_ite 0]
-  congr 1
-  have h : (fun u : Kˣ ↦ g u) = fun u : Kˣ ↦ (fun x ↦ if x = 0 then 0 else g x) (u : K) := by
-    ext u
-    simp [u.ne_zero]
-  rw [h]
-  refine (Units.val_injective.tsum_eq (f := fun x ↦ if x = 0 then 0 else g x) ?_).symm
-  intro x hx
-  exact ⟨Units.mk0 x fun h0 ↦ hx (by simp [h0]), rfl⟩
-
 /-- For `f ∈ S(𝔸_K)` and an idele `a`, `∑_{ξ ∈ K} f (a ξ) = f (0) + θ_f (a)`. -/
 theorem tsum_comp_mul_algebraMap_eq_add_adelicTheta (a : IdeleGroup (𝓞 K) K) {f : 𝔸[K] → ℂ}
     (hf : f ∈ adeleSchwartzBruhat K) :
     ∑' ξ : K, f ((a : 𝔸[K]) * algebraMap K 𝔸[K] ξ) = f 0 + adelicTheta K f a := by
-  rw [tsum_eq_add_tsum_units (summable_comp_mul_algebraMap a hf), map_zero, mul_zero,
+  rw [(summable_comp_mul_algebraMap a hf).tsum_eq_add_tsum_units, map_zero, mul_zero,
     adelicTheta_mk]
 
 /-- **The adelic Riemann–Roch theorem.** For `f ∈ S(𝔸_K)`, its transform `𝓕 f` for the
@@ -185,7 +171,7 @@ theorem adelicTheta_riemannRoch {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzB
   | H a =>
     have h := tsum_comp_mul_algebraMap a hf
     rw [tsum_comp_mul_algebraMap_eq_add_adelicTheta a hf,
-      tsum_eq_add_tsum_units (summable_adeleFourier_mul_algebraMap a⁻¹ hf), map_zero, mul_zero]
+      (summable_adeleFourier_mul_algebraMap a⁻¹ hf).tsum_eq_add_tsum_units, map_zero, mul_zero]
       at h
     rw [← adelicTheta_mk] at h
     rw [ideleClassNorm_mk, ← QuotientGroup.mk_inv, add_comm (adelicTheta _ _ _), ← h,
