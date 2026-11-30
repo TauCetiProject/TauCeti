@@ -184,19 +184,11 @@ theorem exists_contMDiff_of_sobolevL_eq_zero (hp : 1 < p) {w : SobolevSection A 
         ∀ x, D s x = 0 := by
   -- The smooth chart representatives glue to a smooth section.
   choose g hg hwg using exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_zero A hD hDs hp hw
-  obtain ⟨s₀, hs₀⟩ := SobolevSection.exists_ae_eq_coord w
-  obtain ⟨s, -, hsg⟩ := A.exists_continuous_coord_eqOn_of_ae_eq (μ := volume)
-    (fun i ↦ (hg i).continuousOn) fun i ↦ (hs₀ i).symm.trans (hwg i)
-  have hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% s) :=
-    A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (hg i).congr (hsg i)
-  set s₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨s, hs.of_le (by simp)⟩
-  have hws : w = SobolevSection.ofContMDiffSection A volume p 1 s₁ :=
-    SobolevSection.eq_of_ae_eq_coord (s := s)
-      (fun i ↦ (hwg i).trans (ae_restrict_of_forall_mem (A.image i).isOpen.measurableSet
-        fun y hy ↦ (hsg i hy).symm))
-      (fun i ↦ SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 s₁ i)
-  exact ⟨s, hs, hws,
-    apply_eq_zero_of_sobolevL_ofContMDiffSection_eq_zero A hD hDs (s := s₁) hs (hws ▸ hw)⟩
+  obtain ⟨s, hws⟩ := SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL
+    A volume p 1 hg hwg
+  exact ⟨s, s.contMDiff, hws,
+    apply_eq_zero_of_sobolevL_ofContMDiffSection_eq_zero A hD hDs
+      (s := ⟨s, s.contMDiff.of_le ENat.LEInfty.out⟩) s.contMDiff (hws ▸ hw)⟩
 
 /-! ### Independence of the exponent -/
 

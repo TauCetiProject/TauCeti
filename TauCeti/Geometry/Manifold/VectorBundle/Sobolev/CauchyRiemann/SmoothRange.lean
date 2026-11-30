@@ -93,23 +93,17 @@ theorem exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection (hp : 1 < p)
         D s = η := by
   choose g hg hwg using
     exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection A hD hDs hp hw
-  obtain ⟨s₀, hs₀⟩ := SobolevSection.exists_ae_eq_coord w
-  obtain ⟨s, -, hsg⟩ := A.exists_continuous_coord_eqOn_of_ae_eq (μ := volume)
-    (fun i ↦ (hg i).continuousOn) fun i ↦ (hs₀ i).symm.trans (hwg i)
-  have hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% s) :=
-    A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (hg i).congr (hsg i)
-  let s₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨s, hs.of_le (by simp)⟩
-  have hws : w = SobolevSection.ofContMDiffSection A volume p 1 s₁ :=
-    SobolevSection.eq_of_ae_eq_coord (s := s)
-      (fun i ↦ (hwg i).trans (ae_restrict_of_forall_mem (A.image i).isOpen.measurableSet
-        fun z hz ↦ (hsg i hz).symm))
-      (fun i ↦ SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 s₁ i)
-  refine ⟨⟨s, hs⟩, hws, ?_⟩
-  have hDsc := (contMDiffOn_univ.1 (hDs.contMDiff (by simpa using hs.contMDiffOn))).continuous
+  obtain ⟨s, hws⟩ := SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL
+    A volume p 1 hg hwg
+  refine ⟨s, hws, ?_⟩
+  have hDsc :=
+    (contMDiffOn_univ.1 (hDs.contMDiff (by simpa using s.contMDiff.contMDiffOn))).continuous
   refine A.tangentHom.eq_of_continuous_of_coord_ae_eq (μ := volume)
     hDsc η.contMDiff.continuous fun (i : Fin A.n) ↦ ?_
+  let s₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨s, s.contMDiff.of_le (by simp)⟩
+  have hws₁ : w = SobolevSection.ofContMDiffSection A volume p 1 s₁ := hws
   have hChart := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s₁ i
-  rw [← hws, hw] at hChart
+  rw [← hws₁, hw] at hChart
   have hEta := SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom volume p 0
     ⟨η, η.contMDiff.of_le (by simp)⟩ i
   rw [A.image_tangentHom] at hEta ⊢

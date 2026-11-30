@@ -5,23 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Duality
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothRange
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
+import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 
 /-!
 # The smooth and Sobolev cokernels of a real Cauchy–Riemann operator
 
 The map from a smooth `(0,1)`-form to its Sobolev class identifies the two cokernels.
-Smooth range regularity proves injectivity, and the smooth formal-adjoint representatives
-of Sobolev cokernel classes prove surjectivity.
+Smooth range regularity proves injectivity. Density of smooth forms and the Fredholm property
+of the Sobolev realization prove surjectivity for finite exponents.
 -/
 
 public noncomputable section
 
 open Bundle CovariantDerivative MeasureTheory Set
-open scoped ContDiff ENNReal Manifold RealInnerProductSpace TauCeti.ComplexManifold
+open scoped ContDiff ENNReal Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -39,49 +41,11 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
 local instance instVectorBundleRealSmoothCokernel : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
 
-variable (F V) in
-/-- The real submodule of smooth forms of type `(0,1)` on a complex curve. -/
-def smoothZeroOneSections :
-    Submodule ℝ (Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯) where
-  carrier := {s | ∀ x, s x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule x}
-  zero_mem' _ := Submodule.zero_mem _
-  add_mem' hs ht x := Submodule.add_mem _ (hs x) (ht x)
-  smul_mem' c _ hs x := Submodule.smul_mem
-    (((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).restrictScalars ℝ) c (hs x)
-
-omit [FiniteDimensional ℝ F] in
-@[simp]
-theorem mem_smoothZeroOneSections_iff
-    {s : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯} :
-    s ∈ smoothZeroOneSections F V ↔ ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (s x) := by
-  change (∀ x, s x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule x) ↔ _
-  simp only [mem_zeroOneFormSubmodule_iff]
-
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-namespace IsRealCauchyRiemannOperator
-
-/-- The real Cauchy–Riemann operator as a linear map on smooth sections. -/
-def smoothL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℝ] smoothZeroOneSections F V where
-  toFun s := ⟨⟨D s, contMDiffOn_univ.1 (hDs.contMDiff (by simpa using s.contMDiff.contMDiffOn))⟩,
-    mem_smoothZeroOneSections_iff.2 (hD.isZeroOneForm s)⟩
-  map_add' s t := Subtype.ext <| ContMDiffSection.ext fun x ↦
-    hD.add ((s.contMDiff x).mdifferentiableAt (by simp))
-      ((t.contMDiff x).mdifferentiableAt (by simp))
-  map_smul' c s := Subtype.ext <| ContMDiffSection.ext fun x ↦
-    hD.smul_const c ((s.contMDiff x).mdifferentiableAt (by simp))
-
-omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
-@[simp]
-theorem smoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : M) :
-    (hD.smoothL hDs s).val x = D s x := by
-  simp [smoothL]
-
-end IsRealCauchyRiemannOperator
 
 variable (p) in
 /-- A smooth `(0,1)`-form as a Sobolev section of order zero. -/
@@ -109,7 +73,7 @@ variable [T2Space M]
 
 include hD hDs in
 /-- The smooth and Sobolev realizations agree on smooth sections. -/
-theorem sobolevL_ofSmoothSection (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
+theorem sobolevL_ofContMDiffSection (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
     hD.sobolevL A hDs volume p
       (SobolevSection.ofContMDiffSection A volume p 1 ⟨s, s.contMDiff.of_le (by simp)⟩) =
       smoothZeroOneSectionsToSobolev A p (hD.smoothL hDs s) := by
@@ -121,10 +85,9 @@ theorem sobolevL_ofSmoothSection (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
   rw [coe_smoothZeroOneSectionsToSobolev]
   apply (A.ae_image_tangentHom_iff volume i).2
   have hValue : (fun x ↦ (hD.smoothL hDs s).val x) = D s := funext (hD.smoothL_apply hDs s)
-  change _ =ᵐ[volume.restrict (A.tangentHom.image i)]
-    A.tangentHom.coord i (fun x ↦ (hD.smoothL hDs s).val x) at hη
-  rw [A.image_tangentHom, hValue] at hη
-  exact hs.trans hη.symm
+  rw [A.image_tangentHom] at hη
+  exact hs.trans (hη.trans (Filter.EventuallyEq.of_eq
+    (congrArg (A.tangentHom.coord i) hValue))).symm
 
 include hD hDs in
 /-- A smooth `(0,1)`-form is in the smooth image of `D` exactly when its Sobolev section is in
@@ -139,9 +102,10 @@ theorem smoothZeroOneSectionsToSobolev_mem_range_sobolevL_iff (hp : 1 < p)
     have h := congrArg Subtype.val hw
     rw [coe_smoothZeroOneSectionsToSobolev] at h
     obtain ⟨s, -, hs⟩ := exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection A hD hDs hp h
-    exact ⟨s, Subtype.ext (ContMDiffSection.ext (congrFun hs))⟩
+    exact ⟨s, Subtype.ext (ContMDiffSection.ext fun x ↦
+      (hD.smoothL_apply hDs s x).trans (congrFun hs x))⟩
   · rintro ⟨s, rfl⟩
-    exact ⟨_, sobolevL_ofSmoothSection A hD hDs s⟩
+    exact ⟨_, sobolevL_ofContMDiffSection A hD hDs s⟩
 
 include hD hDs in
 private theorem ker_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) :
@@ -151,50 +115,56 @@ private theorem ker_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) :
   rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
     smoothZeroOneSectionsToSobolev_mem_range_sobolevL_iff A hD hDs hp]
 
-variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  (cov : CovariantDerivative 𝓘(ℝ, ℂ) F V) [cov.ContMDiffCovariantDerivative ∞]
+private theorem denseRange_smoothZeroOneSectionsToSobolev (hp_top : p ≠ ⊤) :
+    DenseRange (smoothZeroOneSectionsToSobolev A p) :=
+  (dense_ofContMDiffSection_zeroOneSobolevSections A volume 0 hp_top).mono <| by
+    rintro w ⟨σ, hσ, hw⟩
+    refine ⟨⟨σ, mem_smoothZeroOneSections_iff.2 hσ⟩, Subtype.ext ?_⟩
+    rw [coe_smoothZeroOneSectionsToSobolev, hw]
+    exact congrArg (SobolevSection.ofContMDiffSection A.tangentHom volume p 0)
+      (ContMDiffSection.ext fun x ↦ (congrFun (ContMDiffSection.coe_ofLE _ σ) x).symm)
+
+include hD hDs in
+private theorem surjective_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Function.Surjective
+      ((hD.sobolevL A hDs volume p).range.mkQ ∘ₗ smoothZeroOneSectionsToSobolev A p) := by
+  let P := (hD.sobolevL A hDs volume p).range
+  have hsup : P ⊔ (smoothZeroOneSectionsToSobolev A p).range = ⊤ :=
+    (isFredholm_sobolevL A hD hDs hp hp_top).range_sup_range_eq_top
+      (denseRange_smoothZeroOneSectionsToSobolev A hp_top)
+  intro y
+  obtain ⟨w, rfl⟩ := P.mkQ_surjective y
+  have hw : w ∈ P ⊔ (smoothZeroOneSectionsToSobolev A p).range := by
+    rw [hsup]
+    exact Submodule.mem_top
+  obtain ⟨a, ha, b, ⟨η, rfl⟩, hab⟩ := Submodule.mem_sup.1 hw
+  have ha₀ : P.mkQ a = 0 := (Submodule.Quotient.mk_eq_zero P).2 ha
+  refine ⟨η, ?_⟩
+  rw [LinearMap.comp_apply]
+  calc
+    _ = P.mkQ (a + smoothZeroOneSectionsToSobolev A p η) := by rw [map_add, ha₀, zero_add]
+    _ = P.mkQ w := congrArg P.mkQ hab
 
 include hD hDs in
 /-- On a closed Riemann surface the natural map identifies the smooth and Sobolev cokernels
 of a real Cauchy–Riemann operator for `1 < p < ∞`. -/
-def smoothCokernelEquivSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) (hcov : cov.IsMetricCompatible)
-    (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
-      ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫) :
+def smoothCokernelEquivSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (smoothZeroOneSections F V ⧸ (hD.smoothL hDs).range) ≃ₗ[ℝ]
       zeroOneSobolevSections A volume p 0 ⧸ (hD.sobolevL A hDs volume p).range := by
   let L := (hD.sobolevL A hDs volume p).range.mkQ ∘ₗ smoothZeroOneSectionsToSobolev A p
-  have hsurj : Function.Surjective L := by
-    intro y
-    let e := hD.kerFormalAdjointEquivQuotientRange A hDs cov hp hp_top hcov hJ hV
-    obtain ⟨η, rfl⟩ := e.surjective y
-    obtain ⟨hs, hη01, -⟩ := (hD.mem_kerFormalAdjoint cov).1 η.property
-    refine ⟨⟨⟨η, hs⟩, mem_smoothZeroOneSections_iff.2 hη01⟩, ?_⟩
-    rw [kerFormalAdjointEquivQuotientRange_apply]
-    change Submodule.Quotient.mk _ = Submodule.Quotient.mk _
-    congr 1
-    apply Subtype.ext
-    rw [coe_smoothZeroOneSectionsToSobolev, coe_kerFormalAdjointToZeroOne]
-    exact congrArg (SobolevSection.ofContMDiffSection A.tangentHom volume p 0)
-      (ContMDiffSection.ext fun _ ↦ rfl)
   exact ((hD.smoothL hDs).range.quotEquivOfEq L.ker
     (ker_mkQ_comp_smoothZeroOneSectionsToSobolev A hD hDs hp).symm).trans
-    (L.quotKerEquivOfSurjective hsurj)
+    (L.quotKerEquivOfSurjective
+      (surjective_mkQ_comp_smoothZeroOneSectionsToSobolev A hD hDs hp hp_top))
 
 @[simp]
 theorem smoothCokernelEquivSobolev_apply_mk (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hcov : cov.IsMetricCompatible)
-    (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
-      ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
     (η : smoothZeroOneSections F V) :
-    hD.smoothCokernelEquivSobolev A hDs cov hp hp_top hcov hJ hV (Submodule.Quotient.mk η) =
+    hD.smoothCokernelEquivSobolev A hDs hp hp_top (Submodule.Quotient.mk η) =
       Submodule.Quotient.mk (smoothZeroOneSectionsToSobolev A p η) := by
   unfold smoothCokernelEquivSobolev
-  rfl
+  rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, Submodule.mkQ_apply]
 
 end IsRealCauchyRiemannOperator
 

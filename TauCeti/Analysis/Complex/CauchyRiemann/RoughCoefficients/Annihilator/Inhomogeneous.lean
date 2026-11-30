@@ -49,18 +49,13 @@ theorem exists_contDiffOn_ae_eq_of_hasWeakFDerivOn_cauchyRiemann_eq
   have hJ'2 (z : ℂ) (hz : z ∈ Ω) : J' z * J' z = -1 := by
     apply ContinuousLinearMap.ext
     intro w
-    apply Prod.ext
-    · change (J z * J z) w.1 = (-1 : V →L[ℝ] V) w.1
-      exact DFunLike.congr_fun (hJ2 z hz) w.1
-    · change (i * i) w.2 = (-1 : ℂ →L[ℝ] ℂ) w.2
-      have hi : i * i = -1 := lsmul_I_mul_lsmul_I
-      exact DFunLike.congr_fun hi w.2
-  have hOne : HasWeakFDerivOn volume Ω (fun _ ↦ (1 : ℂ)) (fun _ ↦ 0) := by
-    have hConst : ContDiffOn ℝ 1 (fun _ : ℂ ↦ (1 : ℂ)) Ω := contDiffOn_const
-    have hderiv : fderiv ℝ (fun _ : ℂ ↦ (1 : ℂ)) = fun _ ↦ 0 :=
-      funext fun _ ↦ fderiv_const_apply _
-    rw [← hderiv]
-    exact hConst.hasWeakFDerivOn_fderiv (μ := volume) (Ω := Ω)
+    have h₁ := DFunLike.congr_fun (hJ2 z hz) w.1
+    have h₂ := DFunLike.congr_fun (lsmul_I_mul_lsmul_I : i * i = -1) w.2
+    simp only [J', mul_apply_eq_comp, ContinuousLinearMap.coe_prodMap', Prod.map, neg_apply,
+      one_apply_eq_self] at h₁ h₂ ⊢
+    exact Prod.ext h₁ h₂
+  have hOne : HasWeakFDerivOn volume Ω (fun _ ↦ (1 : ℂ)) (fun _ ↦ 0) :=
+    hasWeakFDerivOn_const (μ := volume) (Ω := Ω) 1
   have hu' : MemLpLoc q Ω (fun z ↦ (u z, (1 : ℂ))) := by
     have heq : ((fun z ↦ inl ℝ V ℂ (u z)) + fun _ ↦ ((0 : V), (1 : ℂ))) =
         fun z ↦ (u z, (1 : ℂ)) := by
@@ -72,8 +67,7 @@ theorem exists_contDiffOn_ae_eq_of_hasWeakFDerivOn_cauchyRiemann_eq
     hJ' hS' hJ'2 hq hu' (hDu.prodMk hOne) (by
       filter_upwards [h] with z hz
       apply Prod.ext
-      · change Du z 1 + J z (Du z I) + (S z (u z) - (1 : ℝ) • f z) = 0
-        rw [one_smul, ← add_sub_assoc, hz, sub_self]
+      · simpa [J', S', R, ← add_sub_assoc] using sub_eq_zero.2 hz
       · simp [J', S', i])
   exact ⟨fun z ↦ (g z).1, hg.fst, hae.fun_comp Prod.fst⟩
 

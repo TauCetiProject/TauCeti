@@ -80,6 +80,8 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 namespace SobolevSection
 
+section FixedOrder
+
 variable [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)]
 
 /-- The component of the chart coordinates of a `Cᵏ` section along the `j`th vector of the basis
@@ -161,6 +163,30 @@ theorem lowerOrdersL_ofContMDiffSection (d : ℕ)
     exact chartValueL_ofContMDiffSection_ae A μ p (k + d) s i
   · exact fun i ↦ chartValueL_ofContMDiffSection_ae A μ p k
       ⟨s, s.contMDiff.of_le (by exact_mod_cast Nat.le_add_right k d)⟩ i
+
+end FixedOrder
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- Smooth representatives of the Sobolev chart expressions glue to a smooth section with the
+original Sobolev class. -/
+theorem exists_contMDiffSection_of_ae_eq_chartValueL {w : SobolevSection A μ p k}
+    {g : Fin A.n → E → F} (hg : ∀ i, ContDiffOn ℝ ∞ (g i) (A.image i))
+    (hw : ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] g i) :
+    ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
+      w = ofContMDiffSection A μ p k ⟨s, s.contMDiff.of_le ENat.LEInfty.out⟩ := by
+  obtain ⟨s₀, hs₀⟩ := exists_ae_eq_coord w
+  obtain ⟨s, -, hsg⟩ := A.exists_continuous_coord_eqOn_of_ae_eq (μ := μ)
+    (fun i ↦ (hg i).continuousOn) fun i ↦ (hs₀ i).symm.trans (hw i)
+  have hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% s) :=
+    A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (hg i).congr (hsg i)
+  refine ⟨⟨s, hs⟩, eq_of_ae_eq_coord (s := s) ?_ ?_⟩
+  · intro i
+    exact (hw i).trans (ae_restrict_of_forall_mem (A.image i).isOpen.measurableSet
+      fun z hz ↦ (hsg i hz).symm)
+  · intro i
+    simpa only [ContMDiffSection.coeFn_mk] using
+      chartValueL_ofContMDiffSection_ae A μ p k ⟨s, hs.of_le ENat.LEInfty.out⟩ i
 
 end SobolevSection
 
