@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Alternating
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Centrality
-import TauCeti.Algebra.Polynomial.HasUniqueDiv
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Polynomial
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Row
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Polynomial
