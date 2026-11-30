@@ -246,26 +246,40 @@ theorem pure_congr {g h : ∀ j : ℕ, S j} {m : ℕ} (hgh : ∀ j : ℕ, j < m 
     pure R g m = pure R h m := by
   simpa using pure_smul (R := R) (f := h) (g := g) 1 m (by simpa using hgh)
 
-/-- Multilinearity: the pure tensor of finite sums `∑ a, g j a` (`j < n`) is the sum over tuples
-`y` of the pure tensors of the terms `g j (y j)`. -/
-theorem pure_sum {Y : ℕ → Type*} [∀ j, Fintype (Y j)] (g : ∀ j : ℕ, Y j → S j) {n : ℕ}
+/-- Multilinearity: the pure tensor of finite sums `∑ a, g i a` (`i : Fin n`), extended by `0`
+beyond `n`, is the sum over tuples `y` of the pure tensors of the terms `g i (y i)`. -/
+theorem pure_sum {n : ℕ} {Y : Fin n → Type*} [∀ i, Fintype (Y i)]
+    (g : ∀ i : Fin n, Y i → S i)
     (F : (∀ i : Fin n, Y i) → ∀ j : ℕ, S j)
     (hF : ∀ (y : ∀ i : Fin n, Y i) (i : Fin n), F y i = g i (y i)) :
-    pure R (fun j : ℕ ↦ ∑ a : Y j, g j a) n = ∑ y : (∀ i : Fin n, Y i), pure R (F y) n := by
+    pure R (fun j : ℕ ↦ if h : j < n then ∑ a : Y ⟨j, h⟩, g ⟨j, h⟩ a else 0) n =
+      ∑ y : (∀ i : Fin n, Y i), pure R (F y) n := by
   induction n with
   | zero => rw [Fintype.sum_unique, pure_zero, pure_zero]
   | succ n ih =>
-    let e : Y n × (∀ i : Fin n, Y i) ≃ ∀ i : Fin (n + 1), Y i := Fin.snocEquiv fun i ↦ Y i
-    have h_last (a : Y n) (z : ∀ i : Fin n, Y i) : F (e (a, z)) n = g n a := by
+    let e : Y (Fin.last n) × (∀ i : Fin n, Y i.castSucc) ≃ ∀ i : Fin (n + 1), Y i :=
+      Fin.snocEquiv Y
+    have h_last (a : Y (Fin.last n)) (z : ∀ i : Fin n, Y i.castSucc) :
+        F (e (a, z)) n = g (Fin.last n) a := by
       simpa [e, Fin.snocEquiv] using hF (e (a, z)) (Fin.last n)
-    have h_init (a : Y n) :
-        pure R (fun j : ℕ ↦ ∑ a' : Y j, g j a') n =
-          ∑ z : (∀ i : Fin n, Y i), pure R (F (e (a, z))) n :=
-      ih _ fun z i ↦ by simpa [e, Fin.snocEquiv] using hF (e (a, z)) i.castSucc
-    rw [← e.sum_comp, Fintype.sum_prod_type, pure_succ, sum_tmul]
+    have h_init (a : Y (Fin.last n)) :
+        pure R (fun j : ℕ ↦ if h : j < n + 1 then ∑ a' : Y ⟨j, h⟩, g ⟨j, h⟩ a' else 0) n =
+          ∑ z : (∀ i : Fin n, Y i.castSucc), pure R (F (e (a, z))) n := by
+      have hcongr :
+          pure R (fun j : ℕ ↦ if h : j < n + 1 then ∑ a' : Y ⟨j, h⟩, g ⟨j, h⟩ a' else 0) n =
+            pure R (fun j : ℕ ↦
+              if h : j < n then
+                ∑ a' : Y (⟨j, h⟩ : Fin n).castSucc, g (⟨j, h⟩ : Fin n).castSucc a'
+              else 0) n :=
+        pure_congr fun j hj ↦ by
+          rw [dite_eq_left (hj.trans n.lt_succ_self), dite_eq_left hj]; rfl
+      rw [hcongr]
+      exact ih (fun i ↦ g i.castSucc) (fun z ↦ F (e (a, z))) fun z i ↦ by
+        simpa [e, Fin.snocEquiv] using hF (e (a, z)) i.castSucc
+    rw [← e.sum_comp, Fintype.sum_prod_type, pure_succ, dite_eq_left n.lt_succ_self, sum_tmul]
     refine sum_congr rfl fun a _ ↦ ?_
     rw [h_init a, tmul_sum]
-    exact sum_congr rfl fun z _ ↦ by rw [pure_succ, h_last]
+    exact sum_congr rfl fun z _ ↦ by rw [pure_succ, h_last]; rfl
 
 /-- The double step with datum `s ⊗ₜ s'` is `b (2 * i) s` followed by `b (2 * i + 1) s'`. -/
 @[simp]
@@ -345,18 +359,33 @@ section AddCommGroup
 
 variable {R : Type u} [CommSemiring R]
   {S : ℕ → Type u} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {M : ℕ → Type v} [∀ j, AddCommGroup (M j)] [∀ j, Module R (M j)]
+  {M : ℕ → Type v} [instM : ∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
 
-/-- `lift` preserves subtraction in the starting vector `x`. -/
-theorem lift_sub (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
-    (z : TensorChain R S j) :
+/-- `lift` preserves subtraction in the starting vector `x` whenever the endpoints `M 0` and `M j`
+carry compatible `AddCommGroup` structures (intermediate stages need only be additive monoids). -/
+theorem lift_sub (b : ∀ k : ℕ, S k →ₗ[R] M k →ₗ[R] M (k + 1)) {j : ℕ}
+    [G₀ : AddCommGroup (M 0)] [Gj : AddCommGroup (M j)]
+    (h₀ : G₀.toAddCommMonoid = instM 0 := by rfl)
+    (hj : Gj.toAddCommMonoid = instM j := by rfl)
+    (x y : M 0) (z : TensorChain R S j) :
     lift b (x - y) j z = lift b x j z - lift b y j z := by
-  induction j with
-  | zero => rw [lift_zero_apply, lift_zero_apply, lift_zero_apply, smul_sub]
-  | succ j ih =>
-    refine LinearMap.congr_fun (g := lift b x (j + 1) - lift b y (j + 1))
-      (TensorProduct.ext' (M := S j) (N := TensorChain R S j) fun u r ↦ ?_) z
-    rw [lift_succ_tmul, LinearMap.sub_apply, lift_succ_tmul, lift_succ_tmul, ih r, map_sub]
+  have hz₀ : @Zero.zero (M 0) G₀.toZero = @Zero.zero (M 0) (instM 0).toZero :=
+    congrArg (fun I : AddCommMonoid (M 0) ↦ @Zero.zero (M 0) I.toZero) h₀
+  have hzj : @Zero.zero (M j) Gj.toZero = @Zero.zero (M j) (instM j).toZero :=
+    congrArg (fun I : AddCommMonoid (M j) ↦ @Zero.zero (M j) I.toZero) hj
+  have ha₀ (a₁ a₂ : M 0) : @HAdd.hAdd _ _ _ (@instHAdd _ G₀.toAdd) a₁ a₂ =
+      @HAdd.hAdd _ _ _ (@instHAdd _ (instM 0).toAdd) a₁ a₂ :=
+    congrArg (fun I : AddCommMonoid (M 0) ↦ @HAdd.hAdd _ _ _ (@instHAdd _ I.toAdd) a₁ a₂) h₀
+  have haj (a₁ a₂ : M j) : @HAdd.hAdd _ _ _ (@instHAdd _ Gj.toAdd) a₁ a₂ =
+      @HAdd.hAdd _ _ _ (@instHAdd _ (instM j).toAdd) a₁ a₂ :=
+    congrArg (fun I : AddCommMonoid (M j) ↦ @HAdd.hAdd _ _ _ (@instHAdd _ I.toAdd) a₁ a₂) hj
+  let f : @AddMonoidHom (M 0) (M j) G₀.toAddZero Gj.toAddZero :=
+    { toFun a := lift b a j z
+      map_zero' := (congrArg (fun a ↦ lift b a j z) hz₀).trans
+        ((lift_zero_start b j z).trans hzj.symm)
+      map_add' a₁ a₂ := (congrArg (fun a ↦ lift b a j z) (ha₀ a₁ a₂)).trans
+        ((lift_add b a₁ a₂ j z).trans (haj _ _).symm) }
+  exact map_sub f x y
 
 end AddCommGroup
 
