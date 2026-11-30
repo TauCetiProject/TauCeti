@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Pairing a convolution with a function in the dual Lebesgue space
@@ -38,9 +39,9 @@ public section
 open MeasureTheory Measure ContinuousLinearMap
 open scoped Convolution ENNReal
 
-variable {𝕜 G E E' F H K : Type*} [RCLike 𝕜] [AddCommGroup G] [MeasurableSpace G]
-  [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddLeftInvariant]
-  [μ.IsNegInvariant] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E']
+variable {𝕜 G E E' F H K : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup G]
+  [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G} [SFinite μ]
+  [μ.IsAddLeftInvariant] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E']
   [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup H]
   [NormedSpace 𝕜 H] [NormedAddCommGroup K] [NormedSpace 𝕜 K]
 
@@ -52,6 +53,7 @@ variable {p q : ℝ≥0∞} [q.HolderConjugate p] {k : G → E} {f : G → E'} {
 private theorem integrable_bilin_convolution_integrand (hk : Integrable k μ) (hf : MemLp f p μ)
     (hψ : MemLp ψ q μ) (B : H →L[𝕜] F →L[𝕜] K) (L : E →L[𝕜] E' →L[𝕜] F) :
     Integrable (fun z : G × G ↦ B (ψ z.1) (L (k (z.1 - z.2)) (f z.2))) (μ.prod μ) := by
+  have : μ.IsNegInvariant := isNegInvariant_of_isAddRightInvariant μ
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   have hm : AEStronglyMeasurable (fun z : G × G ↦ B (ψ z.1) (L (k (z.1 - z.2)) (f z.2)))
       (μ.prod μ) :=
@@ -88,10 +90,14 @@ theorem integral_bilin_convolution_eq_integral_integral [NormedSpace ℝ F] [Nor
   by_cases hK : CompleteSpace K
   swap
   · simp [integral_of_not_completeSpace hK]
+  have : μ.IsNegInvariant := isNegInvariant_of_isAddRightInvariant μ
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   rw [← integral_integral_swap (hk.integrable_bilin_convolution_integrand hf hψ B L)]
   refine integral_congr_ae ?_
   filter_upwards [hk.ae_convolution_exists_of_memLp L hf hp] with x hx
-  rw [convolution_eq_swap, (B (ψ x)).integral_comp_comm hx.integrable_swap]
+  -- The integral commutes with `B (ψ x)` viewed as a continuous real-linear map.
+  rw [convolution_eq_swap]
+  exact (((B (ψ x) : F →+ K).toRealLinearMap (B (ψ x)).continuous).integral_comp_comm
+    hx.integrable_swap).symm
 
 end MeasureTheory.Integrable

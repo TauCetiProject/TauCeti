@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.PDE.HeatKernel.TimeIntegral
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
@@ -185,25 +185,6 @@ theorem continuous_oseenKernel {t : ℝ} (ht : 0 < t) :
     Continuous (oseenKernel t : E → (E →L[ℝ] E) →L[ℝ] E) :=
   (contDiff_oseenKernel ht (n := 0)).continuous
 
-/-- The symbol calculus behind the decay of the Oseen kernel: multiplying the scalar symbols `a`,
-`b` and `c` by maps that are linear, linear and cubic in `x` raises their orders by `1`, `1` and
-`3`. The space `V` of matrices is kept abstract because instance search does not see through the
-nested operator space `(E →L[ℝ] E) →L[ℝ] E`. -/
-private theorem isSymbolAtInfinity_smul_add_smul_sub_smul {F V : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup V] [NormedSpace ℝ V] {a b c : F → ℝ} {k : ℕ} {ℓ : ℝ}
-    (L M : F →L[ℝ] V →L[ℝ] F) (B : F →L[ℝ] F →L[ℝ] V →L[ℝ] ℝ)
-    (ha : IsSymbolAtInfinity k (ℓ - 1) a) (hb : IsSymbolAtInfinity k (ℓ - 1) b)
-    (hc : IsSymbolAtInfinity k (ℓ - 3) c) :
-    IsSymbolAtInfinity k ℓ fun x => a x • L x + b x • M x - c x • (B x x).smulRight x := by
-  have hid := (ContinuousLinearMap.id ℝ F).isSymbolAlong (l := cobounded F) (n := k)
-  have hC := hc.smul
-    ((hid.bilinear hid B).bilinear hid (ContinuousLinearMap.smulRightL ℝ ℝ ℝ V F))
-  have hL := ha.smul L.isSymbolAlong
-  have hM := hb.smul M.isSymbolAlong
-  rw [sub_add_cancel] at hL hM
-  rw [show ℓ - 3 + (1 + 1 + 1) = ℓ by ring] at hC
-  exact (hL.add hM).sub hC
-
 /-- **The Oseen kernel is a symbol of order `-(d + 1)` at infinity**: for `t > 0`, its `j`-th
 derivative is `O(‖x‖^(-(d + 1) - j))` as `x → ∞`, for every `j`. -/
 theorem isSymbolAtInfinity_oseenKernel {t : ℝ} (ht : 0 < t) (k : ℕ) :
@@ -212,13 +193,16 @@ theorem isSymbolAtInfinity_oseenKernel {t : ℝ} (ht : 0 < t) (k : ℕ) :
   set d : ℝ := (Module.finrank ℝ E : ℝ) with hd
   have h2 := isSymbolAtInfinity_integral_heatKernel_div_pow (E := E) ht le_rfl k
   have h3 := isSymbolAtInfinity_integral_heatKernel_div_pow (E := E) ht (by norm_num : 2 ≤ 3) k
-  rw [← hd, show -(d + 2 * (2 : ℕ) - 2) = -(d + 1) - 1 by push_cast; ring] at h2
-  rw [← hd, show -(d + 2 * (3 : ℕ) - 2) = -(d + 1) - 3 by push_cast; ring] at h3
+  have e2 : -(d + 2 * (2 : ℕ) - 2) = -(d + 1) - 1 := by push_cast; ring
+  have e3 : -(d + 2 * (3 : ℕ) - 2) = -(d + 1) - 3 := by push_cast; ring
+  rw [← hd, e2] at h2
+  rw [← hd, e3] at h3
+  have hid := (ContinuousLinearMap.id ℝ E).isSymbolAlong (l := cobounded E) (n := k)
   -- The heat equation writes the heat term through the two time integrals.
   have hK : IsSymbolAtInfinity k (-(d + 1) - 1) fun x : E => -(heatKernel t x / (2 * t)) := by
-    have hid := (ContinuousLinearMap.id ℝ E).isSymbolAlong (l := cobounded E) (n := k)
     have hsq := (hid.bilinear hid (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)).mul h3
-    rw [show 1 + 1 + (-(d + 1) - 3) = -(d + 1) - 1 by ring] at hsq
+    have e : 1 + 1 + (-(d + 1) - 3) = -(d + 1) - 1 := by ring
+    rw [e] at hsq
     convert (hsq.const_smul (1 / 8 : ℝ)).sub (h2.const_smul ((d + 2) / 4)) using 1
     ext x
     have hx : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) x x = ‖x‖ ^ 2 := real_inner_self_eq_norm_sq x
@@ -235,38 +219,23 @@ theorem isSymbolAtInfinity_oseenKernel {t : ℝ} (ht : 0 < t) (k : ℕ) :
   let B : E →L[ℝ] E →L[ℝ] (E →L[ℝ] E) →L[ℝ] ℝ :=
     ((ContinuousLinearMap.compL ℝ (E →L[ℝ] E) E ℝ).flip.comp ev).flip.comp
       (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)
-  have h := isSymbolAtInfinity_smul_add_smul_sub_smul (V := E →L[ℝ] E) ev M B hK
-    (h2.const_smul (1 / 4 : ℝ)) (h3.const_smul (1 / 8 : ℝ))
+  -- Scalars multiply `x` before the linear maps act, and the value spaces are named, because
+  -- instance search fails on the nested operator space `(E →L[ℝ] E) →L[ℝ] E`.
+  have hev := IsSymbolAlong.continuousLinearMap_comp (G := (E →L[ℝ] E) →L[ℝ] E)
+    (hK.smul hid) ev
+  have hM := IsSymbolAlong.continuousLinearMap_comp (G := (E →L[ℝ] E) →L[ℝ] E)
+    ((h2.const_smul (1 / 4 : ℝ)).smul hid) M
+  have hB := IsSymbolAlong.bilinear (F := (E →L[ℝ] E) →L[ℝ] ℝ) (G := E)
+    (H := (E →L[ℝ] E) →L[ℝ] E) (hid.bilinear hid B) ((h3.const_smul (1 / 8 : ℝ)).smul hid)
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E →L[ℝ] E) E)
+  have e : 1 + 1 + (-(d + 1) - 3 + 1) = -(d + 1) := by ring
+  rw [sub_add_cancel] at hev hM
+  rw [e] at hB
+  have h := (hev.add hM).sub hB
   convert h using 1
   ext x A
   simp [oseenKernel_apply, ev, M, B, ContinuousLinearMap.star_eq_adjoint, div_eq_inv_mul,
     mul_smul]
-
-/-- Rescaling a derivative bound: if `f(x) = u⁻¹ ^ m g(u⁻¹ x)` and
-`‖D^k g(y)‖ ≤ C (1 + ‖y‖)^(-m - k)`, then `‖D^k f(x)‖ ≤ C (‖x‖ + u)^(-(m + k))`. The target space is
-kept abstract because instance search fails on the multilinear maps into the nested operator space
-`(E →L[ℝ] E) →L[ℝ] E`. -/
-private theorem norm_iteratedFDeriv_le_of_eq_smul_comp_smul {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {f g : F → G} {k m : ℕ} {C u : ℝ}
-    (hu : 0 < u) (hg : ContDiff ℝ k g) (hfg : ∀ x, f x = u⁻¹ ^ m • g (u⁻¹ • x))
-    (hC : ∀ y, ‖iteratedFDeriv ℝ k g y‖ ≤ C * (1 + ‖y‖) ^ (-(m : ℝ) - k)) (x : F) :
-    ‖iteratedFDeriv ℝ k f x‖ ≤ C * (‖x‖ + u) ^ (-(m + k : ℝ)) := by
-  have hsmooth : ContDiffAt ℝ k (fun y => g (u⁻¹ • y)) x :=
-    (hg.comp (contDiff_const_smul _)).contDiffAt
-  have hpow : u⁻¹ ^ (m + k) = u ^ (-(m + k : ℝ)) := by
-    rw [rpow_neg hu.le, inv_pow, ← rpow_natCast, Nat.cast_add]
-  have hnorm : u * (1 + ‖u⁻¹ • x‖) = ‖x‖ + u := by
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg hu.le]
-    field_simp
-    ring
-  rw [funext hfg, iteratedFDeriv_const_smul_apply' hsmooth, iteratedFDeriv_comp_const_smul _ hg,
-    smul_smul, ← pow_add, norm_smul, norm_pow, norm_inv, Real.norm_of_nonneg hu.le]
-  calc u⁻¹ ^ (m + k) * ‖iteratedFDeriv ℝ k g (u⁻¹ • x)‖
-      ≤ u⁻¹ ^ (m + k) * (C * (1 + ‖u⁻¹ • x‖) ^ (-(m : ℝ) - k)) := by
-        gcongr
-        exact hC _
-    _ = C * (‖x‖ + u) ^ (-(m + k : ℝ)) := by
-        rw [hpow, mul_left_comm, ← neg_add', ← mul_rpow hu.le (by positivity), hnorm]
 
 /-- **Pointwise bounds on the derivatives of the Oseen kernel.** For every `k` there is a constant
 `C`, independent of `t` and `x`, such that `‖D^k O_t(x)‖ ≤ C (‖x‖ + √t)^(-(d + 1 + k))` for all
@@ -279,8 +248,12 @@ theorem exists_norm_iteratedFDeriv_oseenKernel_le (k : ℕ) :
   obtain ⟨C, hC⟩ :=
     (isSymbolAtInfinity_oseenKernel (E := E) one_pos k).exists_norm_iteratedFDeriv_le hO le_rfl
   refine ⟨C, by simpa using (norm_nonneg _).trans (hC 0), fun t ht x => ?_⟩
-  simpa using norm_iteratedFDeriv_le_of_eq_smul_comp_smul (m := Module.finrank ℝ E + 1)
-    (sqrt_pos.2 ht) hO (oseenKernel_eq_smul_oseenKernel_one ht) (by simpa using hC) x
+  have hscale (y : E) : oseenKernel t y =
+      √t ^ (-(Module.finrank ℝ E + 1 : ℝ)) • oseenKernel 1 ((√t)⁻¹ • y) := by
+    rw [oseenKernel_eq_smul_oseenKernel_one ht, rpow_neg (sqrt_nonneg t), inv_pow]
+    norm_cast
+  rw [neg_add']
+  exact norm_iteratedFDeriv_le_of_eq_rpow_smul_comp_smul (sqrt_pos.2 ht) hO hscale (hC _)
 
 /-- **Pointwise bound on the Oseen kernel.** There is a constant `C`, independent of `t` and `x`,
 such that `‖O_t(x)‖ ≤ C (‖x‖ + √t)^(-(d + 1))` for all `t > 0` and `x`. -/

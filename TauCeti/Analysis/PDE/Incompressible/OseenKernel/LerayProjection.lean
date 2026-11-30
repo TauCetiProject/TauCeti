@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.TimeIntegral
@@ -42,7 +41,7 @@ matrix `A`.
 
 Fubini's theorem passes both facts to the convolutions with `F`, and the uniqueness of the
 Helmholtz–Weyl decomposition gives the Leray projection
-(`TauCeti.coeFn_lerayProjection_of_ae_eq_convolution`).
+(`TauCeti.coeFn_lerayProjection_of_ae_eq_integral`).
 
 ## Main declarations
 
@@ -80,11 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The kernel `A ↦ O_t(x) A - A (∇K_t(x))`, the gradient part of the Oseen kernel. -/
 private def oseenGradientKernel (t : ℝ) (x : E) : (E →L[ℝ] E) →L[ℝ] E :=
   oseenKernel t x - ContinuousLinearMap.apply ℝ E (∇ (heatKernel t) x)
-
-private theorem oseenGradientKernel_def (t : ℝ) (x : E) :
-    oseenGradientKernel t x =
-      oseenKernel t x - ContinuousLinearMap.apply ℝ E (∇ (heatKernel t) x) :=
-  rfl
 
 /-- The gradient part of the Oseen kernel involves only the time integrals of the heat kernel. -/
 private theorem oseenGradientKernel_apply (t : ℝ) (x : E) (A : E →L[ℝ] E) :
@@ -169,7 +163,7 @@ theorem trace_fderiv_oseenKernel_apply {t : ℝ} (ht : 0 < t) (A : E →L[ℝ] E
     adjoint_inner_right, real_inner_comm x (A x)]
   linear_combination (LinearMap.trace ℝ E (A : E →ₗ[ℝ] E) / 2) * h1 - (⟪x, A x⟫ / 4) * h2
 
-/-! ### The identification with `e^{tΔ} ℙ div` -/
+/-! ### The identification with `ℙ e^{tΔ} div` -/
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -179,7 +173,7 @@ private theorem isSolenoidalOn_oseenKernel_apply {t : ℝ} (ht : 0 < t) (A : E �
   ((contDiff_clm_apply_iff.1 (contDiff_oseenKernel ht (n := 1)) A).contDiffOn.isSolenoidalOn_iff).2
     fun x _ => trace_fderiv_oseenKernel_apply ht A x
 
-/-- **The values of `e^{tΔ} ℙ div` are solenoidal.** For `t > 0` and a matrix field `F ∈ Lᵖ`,
+/-- **Convolution with the Oseen kernel is solenoidal.** For `t > 0` and a matrix field `F ∈ Lᵖ`,
 `1 ≤ p ≤ ∞`, the convolution `O_t ⋆ F` with the Oseen kernel is solenoidal. -/
 theorem isSolenoidalOn_oseenKernel_convolution {t : ℝ} (ht : 0 < t) {p : ℝ≥0∞} (hp : 1 ≤ p)
     {F : E → E →L[ℝ] E} (hF : MemLp F p volume) :
@@ -192,31 +186,6 @@ theorem isSolenoidalOn_oseenKernel_convolution {t : ℝ} (ht : 0 < t) {p : ℝ�
     (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
     (isSolenoidalOn_oseenKernel_apply ht)
 
-/-- `TauCeti.coeFn_lerayProjection_of_ae_eq_convolution` for operator-valued kernels
-`h = ev ∘ g` and `k` with `h - k = -G`. The space `V` of matrices is kept abstract because
-unification times out on the nested operator space `(E →L[ℝ] E) →L[ℝ] E`. -/
-private theorem coeFn_lerayProjection_of_ae_eq_integral {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] (ev : E →L[ℝ] V →L[ℝ] E) {g : E → E} {k G : E → V →L[ℝ] E} {f : E → V}
-    (hg : MemLp g 1 volume) (hk : MemLp k 1 volume) (hf : MemLp f 2 volume)
-    (hG : ∀ x, G x = k x - ev (g x)) (hdiv : ∀ v, IsSolenoidalOn volume ⊤ fun x => k x v)
-    (hC : ∀ v, ContDiff ℝ 1 fun x => G x v)
-    (hcurl : ∀ v x a b, ⟪a, fderiv ℝ (fun y => G y v) x b⟫ = ⟪b, fderiv ℝ (fun y => G y v) x a⟫)
-    {u : Lp E 2 (volume : Measure E)} (hu : u =ᵐ[volume] fun x => ∫ y, ev (g (x - y)) (f y)) :
-    lerayProjection volume u =ᵐ[volume] convolution (𝕜 := ℝ) k f
-      (ContinuousLinearMap.id ℝ (V →L[ℝ] E)) volume := by
-  have hsub (v : V) : (fun x => ContinuousLinearMap.id ℝ (V →L[ℝ] E) (ev (g x) - k x) v) =
-      -fun x => G x v := by
-    ext x
-    simp [hG]
-  refine coeFn_lerayProjection_of_ae_eq_convolution (ContinuousLinearMap.id ℝ (V →L[ℝ] E))
-    (h := fun x => ev (g x)) (ev.integrable_comp (memLp_one_iff_integrable.1 hg))
-    (memLp_one_iff_integrable.1 hk) hf hdiv (fun v => ?_) (fun v x a b => ?_)
-    (hu.trans (.of_forall fun x => (convolution_eq_swap _).symm))
-  · rw [hsub]
-    exact (hC v).neg
-  · rw [hsub, fderiv_neg]
-    simp only [neg_apply, inner_neg_right, hcurl v x a b]
-
 /-- **The Oseen kernel is the kernel of `ℙ e^{tΔ} div` on `L²`.** For `t > 0` and a matrix field
 `F ∈ L²`, moving the divergence onto the heat kernel writes `e^{tΔ} div F` as the field
 `x ↦ ∫ F(y) ∇K_t(x - y) dy`. Its Leray projection is `O_t ⋆ F`. -/
@@ -226,10 +195,18 @@ theorem coeFn_lerayProjection_eq_oseenKernel_convolution {t : ℝ} (ht : 0 < t)
     lerayProjection volume u =ᵐ[volume] convolution (𝕜 := ℝ) (oseenKernel t) F
       (ContinuousLinearMap.id ℝ ((E →L[ℝ] E) →L[ℝ] E)) volume := by
   obtain ⟨C, -, hC⟩ := exists_eLpNorm_oseenKernel_le (E := E)
-  exact coeFn_lerayProjection_of_ae_eq_integral (V := E →L[ℝ] E) (ContinuousLinearMap.apply ℝ E)
-    (memLp_gradient_heatKernel ht) ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top) hF
-    (oseenGradientKernel_def t) (isSolenoidalOn_oseenKernel_apply ht)
-    (contDiff_oseenGradientKernel_apply ht) (inner_fderiv_oseenGradientKernel_apply_comm ht) hu
+  have hsub (A : E →L[ℝ] E) : (fun x => ContinuousLinearMap.apply ℝ E (∇ (heatKernel t) x) A -
+      oseenKernel t x A) = -fun x => oseenGradientKernel t x A := by
+    ext x
+    simp [oseenGradientKernel]
+  refine coeFn_lerayProjection_of_ae_eq_integral (W := E →L[ℝ] E) (ContinuousLinearMap.apply ℝ E)
+    (memLp_one_iff_integrable.1 (memLp_gradient_heatKernel ht))
+    (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
+    (isSolenoidalOn_oseenKernel_apply ht) (fun A => ?_) (fun A x a b => ?_) hu
+  · rw [hsub]
+    exact (contDiff_oseenGradientKernel_apply ht A).neg
+  · rw [hsub, fderiv_neg]
+    simp only [neg_apply, inner_neg_right, inner_fderiv_oseenGradientKernel_apply_comm ht A x a b]
 
 /-- **The heat evolution of a divergence.** Let the matrix field `F ∈ Lᵖ`, `1 ≤ p ≤ ∞`, have weak
 divergence `f ∈ Lᵖ` in the second index, `fⱼ = ∂ₖFⱼₖ`: for every `a`, the field `F† a` has weak
@@ -255,13 +232,15 @@ theorem heatKernel_convolution_eq_integral_apply_gradient {t : ℝ} (ht : 0 < t)
       fun y => innerSL ℝ (-∇ (heatKernel t) (x - y)) := by
     have hC : ContDiff ℝ 1 fun y : E => heatKernel t (x - y) :=
       (contDiff_heatKernel t).comp (contDiff_const.sub contDiff_id)
+    have hy (y : E) : HasFDerivAt (fun y : E => heatKernel t (x - y))
+        (innerSL ℝ (-∇ (heatKernel t) (x - y))) y := by
+      have hg := (hasGradientAt_heatKernel t (x - y)).hasFDerivAt
+      rw [← (hasGradientAt_heatKernel t (x - y)).gradient] at hg
+      refine (hg.comp y ((hasFDerivAt_id y).const_sub x)).congr_fderiv ?_
+      ext v
+      simp
     convert hC.contDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⊤) using 1
-    ext y v
-    have hy := (hasGradientAt_heatKernel t (x - y)).hasFDerivAt.comp y
-      ((hasFDerivAt_id y).const_sub x)
-    rw [show fderiv ℝ (fun y : E => heatKernel t (x - y)) y = _ from hy.fderiv,
-      (hasGradientAt_heatKernel t (x - y)).gradient]
-    simp
+    exact funext fun y => (hy y).fderiv.symm
   rw [convolution_lsmul_swap]
   refine ext_inner_left ℝ fun a => ?_
   rw [← integral_inner hKf, ← integral_inner hFK]
