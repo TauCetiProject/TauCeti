@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
+import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 
 /-!
@@ -24,24 +25,24 @@ are endpoints.
 * **The tangent space.** At a point `z = (λ, y)` the vectors `(μ, v)` with `v` tangent to
   `W^u_{X₀}(a)` and carried by the derivative of `(λ, y) ↦ Φ λ y` into the tangent space of
   `W^s_{X₁}(b)` (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairTangent`) form a space of
-  dimension `ind a - ind b + 1`
-  (`IsParametrizedMorseSmalePair.finrank_parametrizedPairTangent_add_manifoldMorseIndex`).
-* **Slice charts.** Near each point `z` of the parametrized intersection, the set of pairs
-  `(λ, y)` with `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, with `λ` unrestricted, is flattened
-  onto this tangent space by a chart of the maximal atlas of `ℝ × M` (the slice-chart theorem
-  listed below). It is the cut of `ℝ × W^u_{X₀}(a)` by the zero set of the normal coordinates of
-  `W^s_{X₁}(b)` read along `(λ, y) ↦ Φ λ y`, and the Morse–Smale condition of the family makes
-  this cut transverse
+  dimension `ind a - ind b + 1` wherever the family is transverse
+  (`finrank_parametrizedPairTangent_add_manifoldMorseIndex`).
+* **Slice charts.** Near each point `z` of the parametrized intersection at which the family is
+  transverse, the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, with `λ`
+  unrestricted, is flattened onto this tangent space by a chart of the maximal atlas of `ℝ × M`
+  (the slice-chart theorem listed below). It is the cut of `ℝ × W^u_{X₀}(a)` by the zero set of
+  the normal coordinates of `W^s_{X₁}(b)` read along `(λ, y) ↦ Φ λ y`, and transversality of the
+  family at `z` makes this cut transverse
   (`TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`).
-* **Away from the edges** the points with `0 < λ < 1` therefore form a `C¹` manifold of dimension
-  `ind a - ind b + 1`
+* **Away from the edges** the points with `0 < λ < 1` of a Morse–Smale family therefore form a
+  `C¹` manifold of dimension `ind a - ind b + 1`
   (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`).
 * **The edges.** When `ind a = ind b` the intersection is one-dimensional. At a point `z` with
   `λ = 0` or `λ = 1` at which the pair `(X₀, Φ λ)` is transverse, the tangent line meets the slice
   `λ = const` only in `0`, so along it `λ` moves at a nonzero rate and is a coordinate of the
   intersection near `z`. Cutting by `0 ≤ λ ≤ 1` leaves a half-open arc: `z` has a neighbourhood in
   the parametrized intersection homeomorphic to `[0, δ)`, with `z` corresponding to `0`
-  (`IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_edge`).
+  (`exists_homeomorph_Ico_of_edge`).
 
 For the transition maps of a family of continuations, the one-dimensional parametrized
 intersections are the spaces of digon trajectories between critical points of equal index, and
@@ -56,14 +57,13 @@ target, are the limits described by
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `parametrizedPairTangent`: the tangent space of a parametrized intersection.
-* `IsParametrizedMorseSmalePair.finrank_parametrizedPairTangent_add_manifoldMorseIndex`: its
-  dimension.
-* `IsParametrizedMorseSmalePair.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`:
-  slice charts of the unrestricted parametrized set.
+* `finrank_parametrizedPairTangent_add_manifoldMorseIndex`: its dimension at transverse points.
+* `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`: slice charts of the
+  unrestricted parametrized set at transverse points.
 * `IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`: the points
   of the parametrized intersection with `0 < λ < 1` form a manifold.
-* `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_edge`: transverse edge points of a
-  one-dimensional parametrized intersection are endpoints.
+* `exists_homeomorph_Ico_of_edge`: transverse edge points of a one-dimensional parametrized
+  intersection are endpoints.
 
 ## References
 
@@ -93,10 +93,10 @@ namespace IsAdaptedPseudoGradient
 
 /-- **The tangent space of a parametrized intersection** at a point `z = (λ, y)`: the vectors
 `(μ, v)` of `ℝ × T_y M` with `v` tangent to `W^u_{X₀}(a)` whose image under the derivative of
-`(λ, y) ↦ Φ λ y` is tangent to `W^s_{X₁}(b)`. For a Morse–Smale family it is the tangent space of
-the parametrized intersection from `a` to `b` at its points, onto which the slice charts of
-`IsParametrizedMorseSmalePair.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`
-flatten it. -/
+`(λ, y) ↦ Φ λ y` is tangent to `W^s_{X₁}(b)`. At the points of the parametrized intersection from
+`a` to `b` where the family is transverse it is the tangent space of the intersection, onto which
+the slice charts of `exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet` flatten
+it. -/
 noncomputable def parametrizedPairTangent (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M) (a b : M) (z : ℝ × M) :
     Submodule ℝ (ℝ × E) :=
@@ -126,16 +126,18 @@ theorem mem_parametrizedPairTangent {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
   rw [parametrizedPairTangent_def, Submodule.mem_inf, Submodule.mem_prod]
   exact ⟨fun hv ↦ ⟨hv.1.2, hv.2⟩, fun hv ↦ ⟨⟨trivial, hv.1⟩, hv.2⟩⟩
 
-namespace IsParametrizedMorseSmalePair
-
-variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-
-/-- **The dimension of a parametrized intersection.** For a Morse–Smale family, at a point of the
-parametrized intersection from `a` to `b`, its tangent space has dimension `ind a - ind b + 1`, one
-more than for a single pair. -/
+/-- **The dimension of a parametrized intersection.** At a point of the parametrized intersection
+from `a` to `b` at which the family is transverse (the derivative of `(λ, y) ↦ Φ λ y` carries
+`ℝ × T W^u_{X₀}(a)` onto a subspace which, with `T W^s_{X₁}(b)`, spans the tangent space of `M`),
+its tangent space has dimension `ind a - ind b + 1`, one more than for a single pair. -/
 theorem finrank_parametrizedPairTangent_add_manifoldMorseIndex
-    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
     Module.finrank ℝ (hX₀.parametrizedPairTangent hX₁ Φ a b z) +
       manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
@@ -146,8 +148,7 @@ theorem finrank_parametrizedPairTangent_add_manifoldMorseIndex
   -- The tangent space is the kernel of the onto map `W → E ⧸ S` induced by the derivative.
   set g : W →ₗ[ℝ] E ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
   have hg : LinearMap.range g = ⊤ := LinearMap.range_eq_top.2
-    (Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top
-      (h.map_sup_span_mtangentConeAt_eq_top hz))
+    (Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top htr)
   have hker : (LinearMap.ker g).map W.subtype = hX₀.parametrizedPairTangent hX₁ Φ a b z := by
     have hkerg : LinearMap.ker g = (S.comap d).comap W.subtype := by
       ext v
@@ -208,11 +209,16 @@ private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
 
 /-- **The cut is transverse.** Let `ψ` be a slice chart of `W^s_{X₁}(b)` at `Φ z` and `P` a
 surjection whose kernel is its model subspace, so that `W^s_{X₁}(b)` is the zero set of `P ∘ ψ`
-near `Φ z`. For a Morse–Smale family the derivative `P ∘ dψ ∘ dΦ` of `P ∘ ψ ∘ Φ` at `z` is onto,
-its kernel is the preimage of the tangent space of `W^s_{X₁}(b)`, and with `ℝ × T W^u_{X₀}(a)` it
-spans `ℝ × E`. -/
+near `Φ z`. If the family is transverse at `z`, the derivative `P ∘ dψ ∘ dΦ` of `P ∘ ψ ∘ Φ` at `z`
+is onto, its kernel is the preimage of the tangent space of `W^s_{X₁}(b)`, and with
+`ℝ × T W^u_{X₀}(a)` it spans `ℝ × E`. -/
 private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart
-    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤)
     {ψ : OpenPartialHomeomorph M E} {L : Submodule ℝ E}
     (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) (hzψ : Φ z.1 z.2 ∈ ψ.source)
     (hs : IsSliceChart ψ (L : Set E) (hX₁.flow.stableSet b)) {C : Type*} [AddCommGroup C]
@@ -245,7 +251,7 @@ private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart
   -- Transversality moves through the surjection `P ∘ dψ` (`LinearMap.map_eq_top_iff`).
   have hW : W.map ((P ∘ₗ dψ) ∘ₗ d) = ⊤ := by
     rw [Submodule.map_comp, LinearMap.map_eq_top_iff hp, hker]
-    exact h.map_sup_span_mtangentConeAt_eq_top hz
+    exact htr
   have hrange : LinearMap.range ((P ∘ₗ dψ) ∘ₗ d) = ⊤ := eq_top_iff.2 (hW ▸ LinearMap.map_le_range)
   have hsup := (LinearMap.map_eq_top_iff hrange).1 hW
   have hker₂ : LinearMap.ker ((P ∘ₗ dψ) ∘ₗ d) =
@@ -254,18 +260,23 @@ private theorem range_eq_top_and_sup_ker_eq_top_of_isSliceChart
   rw [hker₂] at hsup
   exact ⟨hrange, hsup, hker₂⟩
 
-/-- **Slice charts of the unrestricted parametrized set.** For a Morse–Smale family with
-`(λ, y) ↦ Φ λ y` of class `C¹`, near a point `z` of the parametrized intersection from `a` to `b`, a
-chart of the maximal atlas of `ℝ × M` flattens the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(a)` and
-`Φ λ y ∈ W^s_{X₁}(b)`, the parameter `λ` being unrestricted, onto its tangent space
-`hX₀.parametrizedPairTangent hX₁ Φ a b z`.
+/-- **Slice charts of the unrestricted parametrized set.** For `(λ, y) ↦ Φ λ y` of class `C¹`,
+near a point `z` of the parametrized intersection from `a` to `b` at which the family is transverse,
+a chart of the maximal atlas of `ℝ × M` flattens the set of pairs `(λ, y)` with
+`y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`, the parameter `λ` being unrestricted, onto its
+tangent space `hX₀.parametrizedPairTangent hX₁ Φ a b z`.
 
 The set is the transverse cut of `ℝ × W^u_{X₀}(a)` by the zero set of the normal coordinates of
 `W^s_{X₁}(b)` along `(λ, y) ↦ Φ λ y`. -/
 theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
-    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
-    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
+    (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
+    (htr : (((⊤ : Submodule ℝ ℝ).prod
+        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
     ∃ q : OpenPartialHomeomorph (ℝ × M) (ℝ × E), z ∈ q.source ∧
       q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
       IsSliceChart q (hX₀.parametrizedPairTangent hX₁ Φ a b z : Set (ℝ × E))
@@ -287,7 +298,7 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   have hU : IsOpen (uncurry Φ ⁻¹' ψ.source) := ψ.open_source.preimage hΦ.continuous
   obtain ⟨hgs, hg⟩ := contMDiffOn_and_hasMFDerivAt_comp_uncurry hΦ hψ₁ hyψ P.toContinuousLinearMap
   rw [← modelWithCornersSelf_prod] at hgs hg
-  obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart h hz hψ₁ hyψ hs₂
+  obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart hz htr hψ₁ hyψ hs₂
     (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
   -- Cut `ℝ × W^u(a)` by the zero set of `g = P ∘ ψ ∘ Φ`, whose derivative is `P ∘ dψ ∘ dΦ`.
   set g : ℝ × M → C := fun w ↦ P.toContinuousLinearMap (ψ (uncurry Φ w))
@@ -328,6 +339,10 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
     mem_singleton_iff]
   simp only [g, P, LinearMap.coe_toContinuousLinearMap']
 
+namespace IsParametrizedMorseSmalePair
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
 /-- **The parametrized intersection away from its edges is a manifold.** For a Morse–Smale family
 with `(λ, y) ↦ Φ λ y` of class `C¹`, the points of the parametrized intersection from `a` to `b`
 with `0 < λ < 1` form, if there are any, a `C¹` manifold modelled on a subspace of dimension
@@ -343,11 +358,13 @@ theorem exists_parametrizedPairSlice_fst_mem_Ioo_isManifold
         ContMDiff 𝓘(ℝ, L) (𝓘(ℝ).prod 𝓘(ℝ, E)) 1
           (Subtype.val : ↥{z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b | z.1 ∈ Ioo 0 1} → ℝ × M) := by
   obtain ⟨z₀, hz₀, -⟩ := hne
-  refine ⟨_, h.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz₀,
+  refine ⟨_, hX₀.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz₀
+    (h.map_sup_span_mtangentConeAt_eq_top hz₀),
     exists_isManifold_of_finrankSubspaceCharts fun z hz ↦ ?_⟩
   -- Restrict a slice chart of the unrestricted parametrized set to the open slab `0 < λ < 1`.
   obtain ⟨q, hzq, hq, hs⟩ :=
-    h.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hf₀ hΦ hz.1
+    hX₀.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hf₀ hΦ hz.1
+      (h.map_sup_span_mtangentConeAt_eq_top hz.1)
   have hO : IsOpen (Ioo (0 : ℝ) 1 ×ˢ (univ : Set M)) := isOpen_Ioo.prod isOpen_univ
   have hq' := restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hq hO
   refine ⟨q.restr (Ioo 0 1 ×ˢ univ), hX₀.parametrizedPairTangent hX₁ Φ a b z, ?_,
@@ -363,15 +380,21 @@ theorem exists_parametrizedPairSlice_fst_mem_Ioo_isManifold
     simp only [mem_ofPred_eq, mem_parametrizedPairSlice, mem_inter_iff, mem_prod, mem_univ,
       true_and, mem_preimage]
     exact ⟨fun hw' ↦ hw'.1.2, fun hw' ↦ ⟨⟨Ioo_subset_Icc_self hw.2.1, hw'⟩, hw.2.1⟩⟩
-  · have h₀ := h.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz₀
-    have h₁ := h.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz.1
+  · have h₀ := hX₀.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz₀
+      (h.map_sup_span_mtangentConeAt_eq_top hz₀)
+    have h₁ := hX₀.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz.1
+      (h.map_sup_span_mtangentConeAt_eq_top hz.1)
     omega
+
+end IsParametrizedMorseSmalePair
 
 /-- At an edge point where the slice pair is transverse, the tangent space of a one-dimensional
 parametrized intersection meets the slice `λ = const` only in `0`: the derivative of
 `y ↦ Φ λ y`, followed by the quotient by `T W^s(b)`, is onto from `T W^u(a)`, between spaces of
 the same dimension, hence injective. -/
-private theorem eq_zero_of_mem_parametrizedPairTangent_of_fst_eq_zero (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+private theorem eq_zero_of_mem_parametrizedPairTangent_of_fst_eq_zero
+    {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ b)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
     (hslice : (((⊥ : Submodule ℝ ℝ).prod
@@ -417,8 +440,8 @@ private theorem contMDiffAt_and_injective_mfderiv_symm {q : OpenPartialHomeomorp
 /-- The derivative of the inverse of a slice chart of the unrestricted parametrized set carries
 the model slice into the tangent space of the parametrized intersection: the second component of
 `q⁻¹` stays in `W^u_{X₀}(a)` and its image under `Φ` in `W^s_{X₁}(b)`. -/
-private theorem mfderiv_symm_mem_parametrizedPairTangent
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+private theorem mfderiv_symm_mem_parametrizedPairTangent {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
     {q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)}
     (hq : q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M)) (hzq : z ∈ q.source)
     (hzA : z ∈ univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b)
@@ -473,12 +496,6 @@ private theorem exists_pos_forall_nonneg_iff {q : OpenPartialHomeomorph (ℝ × 
   set g : ℝ → ℝ := fun t ↦ κ * ((q.symm (x + t • w)).1 - (q.symm x).1)
   have hJ : IsOpen J := q.open_target.preimage (by fun_prop)
   have h0J : (0 : ℝ) ∈ J := by simpa [J] using hx
-  have hqs (y : ℝ × E) (hy : y ∈ q.target) := (contMDiffAt_and_injective_mfderiv_symm hq hy).1
-  have hgC : ContDiffOn ℝ 1 g J := fun t ht ↦
-    (contDiffAt_const.mul ((contMDiffAt_iff_contDiffAt.1 (contMDiff_fst.contMDiffAt.comp t
-      ((hqs _ ht).comp t ((contDiff_const.add (contDiff_id.smul contDiff_const) :
-        ContDiff ℝ 1 fun t : ℝ ↦ x + t • w).contMDiff.contMDiffAt)))).sub
-        contDiffAt_const)).contDiffWithinAt
   -- The derivative of `g` at `0` is `κ (d(q⁻¹) w).1 = 1`.
   have hg0 : HasDerivAt g 1 0 := by
     have hℓ : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ, ℝ × E) (fun t : ℝ ↦ x + t • w) 0
@@ -487,7 +504,8 @@ private theorem exists_pos_forall_nonneg_iff {q : OpenPartialHomeomorph (ℝ × 
     have hD : HasMFDerivAt 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod 𝓘(ℝ, E)) q.symm (x + (0 : ℝ) • w)
         (mfderiv 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod 𝓘(ℝ, E)) q.symm x) := by
       rw [zero_smul, add_zero]
-      exact ((hqs _ hx).mdifferentiableAt one_ne_zero).hasMFDerivAt
+      exact ((contMDiffAt_and_injective_mfderiv_symm hq hx).1.mdifferentiableAt
+        one_ne_zero).hasMFDerivAt
     -- The derivative of `q⁻¹`, as a linear map of the model space `ℝ × E`.
     set D : (ℝ × E) →L[ℝ] (ℝ × E) := mfderiv 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod 𝓘(ℝ, E)) q.symm x
     have h₂ : HasFDerivAt (fun t : ℝ ↦ (q.symm (x + t • w)).1)
@@ -498,31 +516,27 @@ private theorem exists_pos_forall_nonneg_iff {q : OpenPartialHomeomorph (ℝ × 
       one_apply_eq_self, one_smul, ContinuousLinearMap.coe_fst']
     exact hκ
   have hg00 : g 0 = 0 := by simp [g]
-  -- So `g` is strictly increasing near `0`, and below `1` there.
-  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), t ∈ J ∧ 0 < deriv g t ∧ g t < 1 :=
+  -- So `g` has the sign of `t` near `0`, and is below `1` there.
+  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), t ∈ J ∧ SignType.sign (g t) = SignType.sign (t - 0) ∧ g t < 1 :=
     (hJ.eventually_mem h0J).and
-      ((((hgC.continuousOn_deriv_of_isOpen hJ le_rfl).continuousAt (hJ.mem_nhds h0J)).eventually
-        (lt_mem_nhds (by rw [hg0.deriv]; exact one_pos))).and
-      ((hgC.continuousOn.continuousAt (hJ.mem_nhds h0J)).eventually
-        (gt_mem_nhds (by rw [hg00]; exact one_pos))))
+      ((eventually_nhdsWithin_sign_eq_of_deriv_pos (by rw [hg0.deriv]; exact one_pos) hg00).and
+        (hg0.continuousAt.eventually (gt_mem_nhds (by rw [hg00]; exact one_pos))))
   obtain ⟨ε, hε, hεJ⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  have hI (t : ℝ) (ht : t ∈ Ioo (-ε) ε) : t ∈ J ∧ 0 < deriv g t ∧ g t < 1 :=
-    hεJ t (by rwa [Real.ball_eq_Ioo, zero_sub, zero_add])
-  have hmono : StrictMonoOn g (Ioo (-ε) ε) :=
-    strictMonoOn_of_deriv_pos (convex_Ioo _ _) (hgC.continuousOn.mono fun t ht ↦ (hI t ht).1)
-      fun t ht ↦ (hI t (interior_subset ht)).2.1
-  refine ⟨ε, hε, fun t ht ↦ ⟨(hI t ht).1, ?_, (hI t ht).2.2⟩⟩
-  rw [← hmono.le_iff_le ⟨neg_lt_zero.2 hε, hε⟩ ht, hg00]
+  refine ⟨ε, hε, fun t ht ↦ ?_⟩
+  obtain ⟨htJ, hsign, hg1⟩ := hεJ t (by rwa [Real.ball_eq_Ioo, zero_sub, zero_add])
+  rw [sub_zero] at hsign
+  exact ⟨htJ, by rw [← sign_nonneg_iff, hsign, sign_nonneg_iff], hg1⟩
 
-/-- **The edges of a one-dimensional parametrized intersection are endpoints.** Let the family be
-Morse–Smale, `(λ, y) ↦ Φ λ y` of class `C¹`, and `ind a = ind b`, so that the parametrized
-intersection from `a` to `b` is one-dimensional. Let `z = (λ, y)` be one of its points on an edge,
-`λ = 0` or `λ = 1`, at which the pair at the parameter `λ` is transverse: the derivative of
-`y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with `T W^s_{X₁}(b)`, spans the tangent
-space of `M`. Then `z` has a neighbourhood in the parametrized intersection homeomorphic to a
-half-open interval `[0, δ)`, with `z` corresponding to `0`. -/
-theorem exists_homeomorph_Ico_of_edge (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+/-- **The edges of a one-dimensional parametrized intersection are endpoints.** Let
+`(λ, y) ↦ Φ λ y` be of class `C¹` and `ind a = ind b`, so that the parametrized intersection from
+`a` to `b` is one-dimensional at its transverse points. Let `z = (λ, y)` be one of its points on an
+edge, `λ = 0` or `λ = 1`, at which the pair at the parameter `λ` is transverse: the derivative of
+`y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with `T W^s_{X₁}(b)`, spans the
+tangent space of `M`. Then `z` has a neighbourhood in the parametrized intersection homeomorphic to
+a half-open interval `[0, δ)`, with `z` corresponding to `0`. -/
+theorem exists_homeomorph_Ico_of_edge (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ b)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hedge : z.1 = 0 ∨ z.1 = 1)
     (hslice : (((⊥ : Submodule ℝ ℝ).prod
@@ -533,12 +547,16 @@ theorem exists_homeomorph_Ico_of_edge (h : IsParametrizedMorseSmalePair hX₀ hX
       (e ⟨0, left_mem_Ico.2 hδ⟩ : ℝ × M) = z ∧ N ⊆ hX₀.parametrizedPairSlice hX₁ Φ a b ∧
         N ∈ 𝓝[hX₀.parametrizedPairSlice hX₁ Φ a b] z := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
+  -- Transversality of the pair at the parameter `λ` gives transversality of the family at `z`.
+  have htr := top_unique (hslice.symm.le.trans (sup_le_sup_right
+    (Submodule.map_mono (Submodule.prod_mono (bot_le : ⊥ ≤ (⊤ : Submodule ℝ ℝ)) le_rfl)) _))
   set K := hX₀.parametrizedPairTangent hX₁ Φ a b z
   have hK : Module.finrank ℝ K = 1 := Nat.add_right_cancel <|
-    (h.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz).trans (by rw [hind, add_comm])
+    (hX₀.finrank_parametrizedPairTangent_add_manifoldMorseIndex hf₀ hz htr).trans
+      (by rw [hind, add_comm])
   -- A chart `q` flattens the unrestricted parametrized set onto the line `K` near `z`.
   obtain ⟨q, hzq, hq, hs⟩ :=
-    h.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hf₀ hΦ hz
+    hX₀.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hf₀ hΦ hz htr
   have hzA : z ∈ univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b :=
     ⟨⟨mem_univ _, hzu⟩, hzs⟩
   have hx₀K : q z ∈ K := (hs.mem_iff hzq).1 hzA
@@ -546,9 +564,8 @@ theorem exists_homeomorph_Ico_of_edge (h : IsParametrizedMorseSmalePair hX₀ hX
   -- so `K` has a vector `w` along which `λ` moves at the rate `κ = 1 - 2 λ`, which is `±1`.
   set D : (ℝ × E) →L[ℝ] (ℝ × E) := mfderiv 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod 𝓘(ℝ, E)) q.symm (q z)
   have hD := (contMDiffAt_and_injective_mfderiv_symm hq (q.map_source hzq)).2
-  obtain ⟨w₀, hw₀K, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := K) fun hb ↦ by
-    rw [hb, finrank_bot] at hK
-    exact zero_ne_one hK
+  obtain ⟨w₀, hw₀K, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := K) fun hb ↦
+    one_ne_zero (hK.symm.trans (Submodule.finrank_eq_zero.2 hb))
   have hDw₀ : (D w₀).1 ≠ 0 := fun h0 ↦ hw₀ (hD
     ((eq_zero_of_mem_parametrizedPairTangent_of_fst_eq_zero hf₀ hind hz hslice
       (mfderiv_symm_mem_parametrizedPairTangent hΦ hq hzq hzA hs hw₀K) h0).trans
@@ -583,8 +600,6 @@ theorem exists_homeomorph_Ico_of_edge (h : IsParametrizedMorseSmalePair hX₀ hX
         ⟨q y - q z, K.sub_mem ((hs.mem_iff hys).1 ⟨⟨mem_univ _, hyu⟩, hys'⟩) hx₀K⟩
     have ht' : t • w = q y - q z := by simpa using congrArg Subtype.val ht
     exact ⟨t, by rw [ht', add_sub_cancel]⟩
-
-end IsParametrizedMorseSmalePair
 
 end IsAdaptedPseudoGradient
 
