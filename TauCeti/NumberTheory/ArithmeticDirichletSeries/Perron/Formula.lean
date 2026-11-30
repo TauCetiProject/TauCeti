@@ -22,6 +22,7 @@ against the Perron integrand is the series of the individual kernels, one for ea
 * `TauCeti.integral_LSeries_mul_perronIntegrand`: the interchange of the integral with the series.
 * `TauCeti.truncatedPerron_LSeries`: the truncated summatory formula, as a series of truncated
   Perron kernels at the ratios `x / n`.
+* `TauCeti.summable_mul_truncatedPerronKernel_div`: absolute convergence of that kernel series.
 * `TauCeti.norm_truncatedPerron_LSeries_sub_sum_le`: the off-norm form, comparing the truncated
   integral with the sharp partial sum `∑_{n < x} f n`.
 * `TauCeti.tendsto_truncatedPerron_LSeries`: the limiting form, at every positive `x`.
@@ -48,10 +49,15 @@ variable {f : ℕ → ℂ} {x c T : ℝ}
 
 private theorem norm_term_mul_perronIntegrand_le (hx : 0 < x) (hc : 0 < c) (n : ℕ) (t : ℝ) :
     ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ ≤
-      ‖LSeries.term f (c : ℂ) n‖ * (x ^ c / Real.sqrt (c ^ 2 + t ^ 2)) := by
-  rw [norm_mul, norm_perronIntegrand hx]
-  gcongr
-  exact LSeries.norm_term_le_of_re_le_re f (by simp) n
+      ‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c) := by
+  have hge : c ≤ Real.sqrt (c ^ 2 + t ^ 2) :=
+    (Real.sqrt_sq hc.le).ge.trans (Real.sqrt_le_sqrt (by nlinarith [sq_nonneg t]))
+  calc
+    _ ≤ ‖LSeries.term f (c : ℂ) n‖ * (x ^ c / Real.sqrt (c ^ 2 + t ^ 2)) := by
+      rw [norm_mul, norm_perronIntegrand hx]
+      gcongr
+      exact LSeries.norm_term_le_of_re_le_re f (by simp) n
+    _ ≤ _ := by gcongr
 
 /-- The termwise lower integrals of `‖term f (c + i t) n * perronIntegrand x c t‖` over the
 truncated segment have finite total sum, where the `L`-series converges absolutely on the line
@@ -68,11 +74,7 @@ private theorem lintegral_norm_term_mul_perronIntegrand_ne_top (hx : 0 < x) (hc 
         ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) := by
       intro t
       rw [← ofReal_norm]
-      refine ENNReal.ofReal_le_ofReal ((norm_term_mul_perronIntegrand_le hx hc n t).trans ?_)
-      have hge : c ≤ Real.sqrt (c ^ 2 + t ^ 2) :=
-        (Real.sqrt_sq hc.le).ge.trans (Real.sqrt_le_sqrt (by nlinarith [sq_nonneg t]))
-      have _ : (0 : ℝ) ≤ x ^ c := Real.rpow_nonneg hx.le c
-      gcongr
+      exact ENNReal.ofReal_le_ofReal (norm_term_mul_perronIntegrand_le hx hc n t)
     calc ∫⁻ t in Set.Ioc (-T) T, ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ₑ
         ≤ ∫⁻ _ in Set.Ioc (-T) T,
             ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) := lintegral_mono hbd
@@ -112,6 +114,26 @@ theorem term_mul_perronIntegrand (hx : 0 ≤ x) (hc : c ≠ 0) (n : ℕ) (t : �
       Complex.ofReal_div, Complex.div_cpow_ofReal_nonneg hx (Nat.cast_nonneg n),
       Complex.ofReal_natCast]
     ring
+
+/-- Absolute convergence of the Perron kernel series follows from absolute convergence of the
+`L`-series at the real abscissa `c > 0`. The height `T` may have either sign. -/
+theorem summable_mul_truncatedPerronKernel_div (hx : 0 ≤ x) (hc : 0 < c)
+    (hf : LSeriesSummable f (c : ℂ)) :
+    Summable (fun n : ℕ ↦ f n * truncatedPerronKernel (x / n) c T) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  refine .of_norm (.of_nonneg_of_le (fun n ↦ norm_nonneg _) ?_
+    (hf.norm.mul_left ((2 * π)⁻¹ * (x ^ c / c * |T - -T|))))
+  intro n
+  rw [truncatedPerronKernel_def, mul_left_comm, ← intervalIntegral.integral_const_mul,
+    norm_mul, norm_inv, norm_real, Real.norm_eq_abs, abs_of_pos (by positivity : 0 < 2 * π)]
+  simp_rw [← term_mul_perronIntegrand hx.le hc.ne']
+  calc
+    _ ≤ (2 * π)⁻¹ * (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c) * |T - -T|) := by
+      gcongr
+      exact intervalIntegral.norm_integral_le_of_norm_le_const fun t _ ↦
+        norm_term_mul_perronIntegrand_le hx hc n t
+    _ = _ := by ring
 
 /-- **The truncated Perron formula for an `L`-series.**  Where the series converges absolutely on
 the line `Re s = c`, the truncated Perron integral of the series is the series of the truncated
@@ -225,15 +247,11 @@ theorem norm_truncatedPerron_LSeries_sub_sum_le (hx : 0 < x) (hc : 0 < c) (hT : 
   have hDnorm : Summable fun n : ℕ ↦
       ‖f n * truncatedPerronKernel (x / n) c T - f n * perronStep (x / n)‖ :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hstep herr
-  have hD : Summable fun n : ℕ ↦
-      f n * truncatedPerronKernel (x / n) c T - f n * perronStep (x / n) := .of_norm hDnorm
   have hB : Summable fun n : ℕ ↦ f n * perronStep (x / n) :=
     summable_of_ne_finset_zero (s := Finset.Ico 1 ⌈x⌉₊) fun n hn ↦
       mul_perronStep_div_eq_zero_of_notMem f hoff hn
-  have hA : Summable fun n : ℕ ↦ f n * truncatedPerronKernel (x / n) c T := by
-    simpa using hD.add hB
   rw [truncatedPerron_LSeries hx hc hT.le h, ← tsum_mul_perronStep_div f hoff,
-    ← hA.tsum_sub hB]
+    ← (summable_mul_truncatedPerronKernel_div hx.le hc h).tsum_sub hB]
   exact (norm_tsum_le_tsum_norm hDnorm).trans (Summable.tsum_le_tsum hstep hDnorm herr)
 
 /-- Uniformly in heights `T ≥ 1`, the truncated Perron kernel at a positive ratio `y` is bounded by
