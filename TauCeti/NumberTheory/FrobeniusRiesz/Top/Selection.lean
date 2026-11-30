@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.NumberTheory.Chebyshev.Mertens
+import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 
 /-!
 # Selecting tops for cyclic Frobenius averages
