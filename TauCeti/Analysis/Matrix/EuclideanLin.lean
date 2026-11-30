@@ -58,6 +58,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   (`Matrix.re_inner_toEuclideanLin_diagonal_apply_self`);
 * `Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec` — for a real matrix `A`, the form
   `⟪A x, x⟫` on Euclidean space is the coordinate dot product `xᵀAx`;
+* `Matrix.innerSL_toLp_row_apply` — the inner product with the row `W j` of a real matrix is the
+  `j`-th coordinate of `W *ᵥ y`;
 * `Matrix.exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner` — the values of the quadratic
   form of `A` on an orthonormal basis are the diagonal entries of a unitary conjugate `U A Uᴴ`;
 * `Matrix.rank_eq_finrank_range_toEuclideanLin`, `Matrix.rank_coe_toEuclideanCLM` — the matrix
@@ -231,6 +233,13 @@ coordinates, is the dot product `xᵀAx`. -/
 theorem inner_toEuclideanLin_toLp_eq_dotProduct_mulVec (A : Matrix ι ι ℝ) (x : ι → ℝ) :
     ⟪toEuclideanLin A (WithLp.toLp 2 x), WithLp.toLp 2 x⟫_ℝ = x ⬝ᵥ (A *ᵥ x) := by
   simp [EuclideanSpace.inner_toLp_toLp]
+
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+/-- The inner product on Euclidean space with the row `W j` of a real matrix is the `j`-th
+coordinate of `W *ᵥ y`. -/
+theorem innerSL_toLp_row_apply (W : Matrix κ ι ℝ) (j : κ) (y : EuclideanSpace ℝ ι) :
+    innerSL ℝ (WithLp.toLp 2 (W j)) y = (W *ᵥ y.ofLp) j := by
+  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- The real part of the Euclidean quadratic form of a matrix agrees with the real part of
 its coordinate star-dot-product form. -/
