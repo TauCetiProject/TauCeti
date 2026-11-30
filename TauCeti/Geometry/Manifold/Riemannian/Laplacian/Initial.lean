@@ -40,7 +40,8 @@ minimal Laplacian, and contained in its adjoint, the maximal Laplacian.
 
 * `TauCeti.Manifold.dense_domain_initialNegLaplacian`: `Δ₀` is densely defined.
 * `TauCeti.Manifold.isFormalAdjoint_initialNegLaplacian`: `Δ₀` is symmetric.
-* `TauCeti.Manifold.inner_initialNegLaplacian_self`: `⟪u, Δ₀u⟫ = ∫ ⟨du, du⟩_g dV`, and
+* `TauCeti.Manifold.inner_initialNegLaplacian`: `⟪u, Δ₀v⟫ = ∫ ⟨du, dv⟩_g dV`,
+  `TauCeti.Manifold.inner_initialNegLaplacian_self`: `⟪u, Δ₀u⟫ = ∫ ⟨du, du⟩_g dV`, and
   `TauCeti.Manifold.re_inner_initialNegLaplacian_self_nonneg`: this is nonnegative.
 * `TauCeti.Manifold.initialNegLaplacian_le_adjoint`,
   `TauCeti.Manifold.isClosable_initialNegLaplacian`: `Δ₀ ≤ Δ₀†`, so `Δ₀` is closable.
@@ -108,6 +109,7 @@ def initialNegLaplacian :
     (LieTestFunction.toL2_injective _)
 
 /-- The domain of the initial Laplacian is the space of classes of test functions. -/
+@[simp]
 theorem domain_initialNegLaplacian :
     (initialNegLaplacian I M).domain =
       LinearMap.range (LieTestFunction.toL2 (I := I) (riemannianVolume I M)) :=
@@ -156,24 +158,31 @@ theorem isFormalAdjoint_initialNegLaplacian :
   exact (integral_conj_mul_complexNegLaplacian_right_eq_left I
     (v.contMDiff_natCast 2) (u.contMDiff_natCast 2) (.inl u.hasCompactSupport)).symm
 
+/-- The sesquilinear form of the initial Laplacian is the Dirichlet form:
+`⟪u, Δ₀v⟫ = ∫ ⟨du, dv⟩_g dV`. -/
+theorem inner_initialNegLaplacian (u v : LieTestFunction I M) :
+    ⟪LieTestFunction.toL2 (riemannianVolume I M) u,
+        initialNegLaplacian I M ⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨v, rfl⟩⟩⟫_ℂ =
+      ∫ x, gradientPairing I u v x ∂riemannianVolume I M := by
+  rw [initialNegLaplacian_toL2, LieTestFunction.inner_toL2, coe_testNegLaplacian]
+  exact integral_conj_mul_complexNegLaplacian I (v.contMDiff_natCast 2) (u.contMDiff_natCast 1)
+    (.inl u.hasCompactSupport)
+
 /-- The quadratic form of the initial Laplacian is the Dirichlet energy:
 `⟪u, Δ₀u⟫ = ∫ ⟨du, du⟩_g dV`. -/
 theorem inner_initialNegLaplacian_self (u : LieTestFunction I M) :
     ⟪LieTestFunction.toL2 (riemannianVolume I M) u,
         initialNegLaplacian I M ⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨u, rfl⟩⟩⟫_ℂ =
-      ∫ x, gradientPairing I u u x ∂riemannianVolume I M := by
-  rw [initialNegLaplacian_toL2, LieTestFunction.inner_toL2, coe_testNegLaplacian]
-  exact integral_conj_mul_complexNegLaplacian I (u.contMDiff_natCast 2) (u.contMDiff_natCast 1)
-    (.inl u.hasCompactSupport)
+      ∫ x, gradientPairing I u u x ∂riemannianVolume I M :=
+  inner_initialNegLaplacian u u
 
 /-- **The initial Laplacian is nonnegative.** -/
 theorem re_inner_initialNegLaplacian_self_nonneg (x : (initialNegLaplacian I M).domain) :
     0 ≤ RCLike.re ⟪(x : Lp ℂ 2 (riemannianVolume I M)), initialNegLaplacian I M x⟫_ℂ := by
   obtain ⟨x, hx⟩ := x
   obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hx
-  rw [inner_initialNegLaplacian_self u]
-  simp only [gradientPairing_self]
-  rw [integral_complex_ofReal]
+  simp only [inner_initialNegLaplacian_self, gradientPairing_self, integral_complex_ofReal,
+    RCLike.re_to_complex, Complex.ofReal_re]
   exact integral_nonneg fun x ↦ by positivity
 
 /-- The initial Laplacian is contained in its adjoint, the maximal Laplacian. -/
