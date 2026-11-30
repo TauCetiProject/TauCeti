@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
-# The automorphism `P^{1/4}` is inner
+# The eigenbasis scaling `sqrtAbsLieEquiv` is inner
 
 Let `b` be a basis of eigenvectors of a bracket-preserving endomorphism `N` of a complex Lie
 algebra `L` with nonzero real eigenvalues `ν`. Since `log √|s t| = log √|s| + log √|t|` for
@@ -84,10 +84,10 @@ theorem logSqrtAbsLieDerivation_apply_basis (i : ι) :
     b.logSqrtAbsLieDerivation ν hb hN hν (b i) = ((Real.log √|ν i| : ℝ) : ℂ) • b i :=
   b.logSqrtAbsLieDerivation_apply_of_eigenvector ν hb hN hν (hb i)
 
-/-- **`P^{1/4}` is inner.** For a Lie algebra with nondegenerate Killing form, the automorphism
-`b.sqrtAbsLieEquiv ν`, scaling each eigenvector of eigenvalue `ν i` by `√|ν i|`, is `exp (ad X)`
-for some `X ∈ L`, with `⁅X, b i⁆ = log √|ν i| • b i`: in the basis `b`, its matrix is the matrix
-exponential of the matrix of `ad X`. -/
+/-- **`sqrtAbsLieEquiv` is inner.** For a Lie algebra with nondegenerate Killing form, the
+automorphism `b.sqrtAbsLieEquiv ν`, scaling each eigenvector of eigenvalue `ν i` by `√|ν i|`, is
+`exp (ad X)` for some `X ∈ L`, with `⁅X, b i⁆ = log √|ν i| • b i`: in the basis `b`, its matrix
+is the matrix exponential of the matrix of `ad X`. -/
 theorem exists_toMatrix_sqrtAbsLieEquiv_eq_exp_ad [Fintype ι] [DecidableEq ι]
     [LieAlgebra.IsKilling ℂ L] :
     ∃ X : L, (∀ i, ⁅X, b i⁆ = ((Real.log √|ν i| : ℝ) : ℂ) • b i) ∧
