@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Orientation
 import TauCeti.Geometry.Diffeomorphism.Inversion
 import TauCeti.Geometry.Diffeomorphism.Sphere.Isotopy
@@ -112,6 +113,7 @@ theorem mem_orientationPreservingSubgroup_iff_of_joined [FiniteDimensional ℝ E
 of the unit sphere `Sⁿ`, the restriction to `Sⁿ` of a linear isometry `e` of `E` preserves `o`
 exactly when `det e > 0`. The sphere is connected, so `o` is the outward-normal orientation or its
 opposite, and `e` preserves or reverses both according to the sign of its determinant. -/
+@[simp↓]
 theorem unitSphereDiffeomorph_mem_orientationPreservingSubgroup_iff [NeZero n] (hk : k ≠ 0)
     (o : Manifold.Orientation (𝓡 n) (sphere (0 : E) 1) ι) (e : E ≃ₗᵢ[ℝ] E) :
     e.unitSphereDiffeomorph k ∈ Diffeomorph.orientationPreservingSubgroup hk o ↔
@@ -146,6 +148,7 @@ attribute [local instance] finrank_euclideanSpace_fin_succ_fact
 
 /-- **Orthogonal matrices in `Diff⁺(Sⁿ)`.** For `n ≥ 1` and every orientation `o` of `Sⁿ`, the
 restriction of an orthogonal matrix `A` to the sphere preserves `o` exactly when `det A = 1`. -/
+@[simp↓]
 theorem orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff [NeZero n] (hk : k ≠ 0)
     (o : Manifold.Orientation (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) ι)
     (A : Matrix.orthogonalGroup (Fin (n + 1)) ℝ) :
@@ -154,7 +157,7 @@ theorem orthogonalToDiffSphere_mem_orientationPreservingSubgroup_iff [NeZero n] 
   -- The linear map of the isometry has the determinant of the matrix, which is `1` or `-1`.
   rw [orthogonalToDiffSphere_apply, LinearIsometryEquiv.unitSphereDiffHom_apply,
     unitSphereDiffeomorph_mem_orientationPreservingSubgroup_iff,
-    Matrix.UnitaryGroup.det_toLinearEquiv_toLinearIsometryEquiv]
+    LinearIsometryEquiv.toLinearMap_toLinearEquiv, Matrix.UnitaryGroup.det_toLinearIsometryEquiv]
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup A.property with h | h <;> norm_num [h]
 
 /-- **Cerf's form against the classical form.** For `n ≥ 1`, `k ≠ 0` and every orientation `o` of

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Diffeomorphism.Sphere.Isotopy
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Geometry.Diffeomorphism.Composition
@@ -39,7 +40,9 @@ The reflection `θ ↦ -θ` of `ℝ / ℤ` is the reflection `(x, y) ↦ (x, -y)
   to an orthogonal transformation.
 * `TauCeti.natCard_zerothHomotopy_diff_circle`: `Diff(S¹)` has two path components.
 * `TauCeti.pathConnectedSpace_orientationPreservingSubgroup_circle`: the orientation-preserving
-  diffeomorphisms of `S¹` form a path-connected subgroup, the identity component of `Diff(S¹)`.
+  diffeomorphisms of `S¹` form a path-connected subgroup.
+* `TauCeti.orientationPreservingSubgroup_circle_eq_connectedComponentOfOne`: this subgroup is the
+  identity component of `Diff(S¹)`.
 
 ## References
 
@@ -107,5 +110,22 @@ theorem pathConnectedSpace_orientationPreservingSubgroup_circle (hm : m ≠ 0) {
     PathConnectedSpace (Diffeomorph.orientationPreservingSubgroup hm o) :=
   (forall_exists_joined_orthogonalToDiffSphere_iff_pathConnectedSpace hm o).1
     (exists_joined_orthogonalToDiffSphere_circle hm)
+
+/-- **The identity component of `Diff(S¹)` is the orientation-preserving subgroup**, for the weak
+Whitney `C^m` topology, `m ≠ 0`, and every orientation `o` of `S¹`. `Diff⁺(S¹)` is path-connected
+(`TauCeti.pathConnectedSpace_orientationPreservingSubgroup_circle`), so it lies in the identity
+component; it is clopen (`TauCeti.isClopen_orientationPreservingSubgroup_sphere`), so it contains
+the identity component. -/
+theorem orientationPreservingSubgroup_circle_eq_connectedComponentOfOne (hm : m ≠ 0) {ι : Type*}
+    [Fintype ι] (o : Manifold.Orientation (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) ι) :
+    Diffeomorph.orientationPreservingSubgroup hm o =
+      Subgroup.connectedComponentOfOne
+        (Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) m) := by
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 1 + 1) := ⟨finrank_euclideanSpace_fin⟩
+  refine SetLike.coe_injective <| Set.Subset.antisymm ?_
+    ((isClopen_orientationPreservingSubgroup_sphere hm o).connectedComponent_subset (one_mem _))
+  exact (isPathConnected_iff_pathConnectedSpace.2
+    (pathConnectedSpace_orientationPreservingSubgroup_circle hm o)).isConnected.isPreconnected
+      |>.subset_connectedComponent (one_mem _)
 
 end TauCeti

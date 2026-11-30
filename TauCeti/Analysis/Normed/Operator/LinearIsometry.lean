@@ -30,7 +30,9 @@ target `G`. Taking `G = 𝕜` gives contravariant functoriality of the continuou
 isometric equivalences, used to pass between duals and biduals of submodules and quotients.
 Conjugating an operator by a linear isometric equivalence preserves its norm
 (`LinearIsometryEquiv.norm_conjContinuousAlgEquiv_apply`) and its distance to the identity
-(`LinearIsometryEquiv.norm_comp_comp_symm_sub_id`).
+(`LinearIsometryEquiv.norm_comp_comp_symm_sub_id`). The linear map underlying the linear
+equivalence of a linear isometric equivalence is the linear map underlying its linear isometry
+(`LinearIsometryEquiv.toLinearMap_toLinearEquiv`).
 
 Also defines `SeparationQuotient.liftₗᵢ`, descending any semilinear isometry `E →ₛₗᵢ[σ₁₂] F`
 into a separated normed module `F` to `SeparationQuotient E →ₛₗᵢ[σ₁₂] F`, together with its
@@ -231,6 +233,21 @@ theorem norm_conjContinuousAlgEquiv_apply (e : E ≃ₗᵢ[𝕜] F) (M : E →L[
   rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
   exact (ContinuousLinearMap.opNorm_linearIsometryEquiv_comp e _).trans
     (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e.symm)
+
+end LinearIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+variable {R R₂ E F : Type*} [Semiring R] [Semiring R₂] {σ₁₂ : R →+* R₂} {σ₂₁ : R₂ →+* R}
+  [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂] [SeminormedAddCommGroup E]
+  [SeminormedAddCommGroup F] [Module R E] [Module R₂ F]
+
+/-- The linear map underlying the linear equivalence of a linear isometric equivalence `e` is the
+linear map underlying its linear isometry: both are `e` as a function. -/
+theorem toLinearMap_toLinearEquiv (e : E ≃ₛₗᵢ[σ₁₂] F) :
+    (e.toLinearEquiv : E →ₛₗ[σ₁₂] F) = e.toLinearIsometry.toLinearMap := by
+  ext x
+  simp
 
 end LinearIsometryEquiv
 
