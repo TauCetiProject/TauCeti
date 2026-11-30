@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Prod
-public import TauCeti.Analysis.Fourier.PairingSelfDual
+public import TauCeti.Analysis.Fourier.Pairing.SelfDual
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 import Mathlib.MeasureTheory.Integral.Prod
