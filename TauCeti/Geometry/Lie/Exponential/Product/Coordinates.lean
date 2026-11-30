@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Exponential.LocalInverse
+public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Algebra.Monoid
 
 /-!
@@ -16,6 +17,7 @@ its coordinate map is the ordered product of the basis one-parameter subgroups.
 
 ## Main results
 
+* `lieExpProd_mem`: a submonoid containing every factor contains the product.
 * `lieExpProd_zero` and `lieExpProd_single`: evaluation at zero and on a coordinate axis.
 * `contMDiff_lieExpProd`: the product is smooth for any ordered family.
 * `isLocalDiffeomorphAt_lieExpProd_zero`: for a basis the product is a local diffeomorphism at zero.
@@ -43,9 +45,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The product `lieExp (t 0 • v 0) * ⋯ * lieExp (t (n - 1) • v (n - 1))` of the one-parameter
 subgroups of `v 0, …, v (n - 1)` at independent times: coordinates of the second kind. -/
-@[expose] noncomputable def lieExpProd {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
+noncomputable def lieExpProd {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
     (t : Fin n → ℝ) : G :=
   ((List.finRange n).map fun i ↦ lieExp (t i • v i)).prod
+
+/-- A submonoid containing each factor `lieExp (t i • v i)` contains their ordered product. -/
+theorem lieExpProd_mem {S : Type*} [SetLike S G] [SubmonoidClass S G] {s : S} {n : ℕ}
+    {v : Fin n → LeftInvariantDerivation I G} {t : Fin n → ℝ}
+    (h : ∀ i, lieExp (t i • v i) ∈ s) : lieExpProd v t ∈ s :=
+  list_prod_mem fun _ hg ↦ by
+    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hg
+    exact h i
 
 @[simp] theorem lieExpProd_zero {n : ℕ} (v : Fin n → LeftInvariantDerivation I G) :
     lieExpProd v 0 = 1 := by simp [lieExpProd]

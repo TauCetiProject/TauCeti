@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Geometry.Lie.Exponential.ProductCoordinates
+public import TauCeti.Geometry.Lie.Exponential.LocalInverse
+public import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
 public import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -90,10 +91,7 @@ theorem closure_biUnion_range_lieExp_smul_eq_top [PreconnectedSpace G]
   set U := Subgroup.closure (⋃ X ∈ A, range fun t : ℝ ↦ lieExp (I := I) (t • X))
   have hsub : range (lieExpProd v) ⊆ U := by
     rintro _ ⟨t, rfl⟩
-    rw [lieExpProd]
-    refine list_prod_mem fun g hg ↦ ?_
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hg
-    exact Subgroup.subset_closure (mem_biUnion (hvA i) ⟨t i, rfl⟩)
+    exact lieExpProd_mem fun i ↦ Subgroup.subset_closure (mem_biUnion (hvA i) ⟨t i, rfl⟩)
   have hnhds : range (lieExpProd v) ∈ 𝓝 (1 : G) := by
     rw [← lieExpProd_zero v]
     exact (isLocalDiffeomorphAt_lieExpProd_zero v).localInverse_eventuallyEq_right.mono
