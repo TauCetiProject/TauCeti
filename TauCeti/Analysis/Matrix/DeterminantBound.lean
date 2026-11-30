@@ -29,9 +29,9 @@ row has an entry of positive absolute value.
 
 * `Matrix.norm_det_le_factorial_prod`: `‖A.det‖ ≤ n! · ∏ i, b i` when `‖A i j‖ ≤ b i`.
 * `Matrix.log_abv_det_le`: `log (abv A.det) ≤ log n! + ∑ i, log (b i)` when `A.det ≠ 0`.
-* `TauCeti.det_ne_zero_and_norm_inv_le_of_norm_lower`: a continuous linear endomorphism `L` of
-  `Fin n → 𝕜` with `‖v‖ ≤ Λ * ‖L v‖` is invertible, and `‖(det L)⁻¹‖ ≤ n! * Λ ^ n`, by the norm
-  form applied to the matrix of `L⁻¹`.
+* `ContinuousLinearMap.det_ne_zero_and_norm_inv_det_le_of_norm_le_mul_norm`: a continuous
+  linear endomorphism `L` of `Fin n → 𝕜` with `‖v‖ ≤ Λ * ‖L v‖` is invertible, and
+  `‖(det L)⁻¹‖ ≤ n! * Λ ^ n`, by the norm form applied to the matrix of `L⁻¹`.
 
 ## References
 
@@ -85,12 +85,12 @@ theorem log_abv_det_le {R : Type*} [CommRing R] (A : Matrix n n R) (abv : Absolu
 
 end Matrix
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 /-- **A lower bound makes the determinant invertible, with a factorial bound.** If a continuous
 linear endomorphism `L` of `Fin n → 𝕜` satisfies `‖v‖ ≤ Λ * ‖L v‖`, then `det L ≠ 0` and
 `‖(det L)⁻¹‖ ≤ n! * Λ ^ n`: the entries of the matrix of `L⁻¹` are bounded by `Λ`. -/
-theorem det_ne_zero_and_norm_inv_le_of_norm_lower {𝕜 : Type*} [NormedField 𝕜] {n : ℕ}
+theorem det_ne_zero_and_norm_inv_det_le_of_norm_le_mul_norm {𝕜 : Type*} [NormedField 𝕜] {n : ℕ}
     (L : (Fin n → 𝕜) →L[𝕜] (Fin n → 𝕜)) {Λ : ℝ} (hlower : ∀ v, ‖v‖ ≤ Λ * ‖L v‖) :
     LinearMap.det L.toLinearMap ≠ 0 ∧ ‖(LinearMap.det L.toLinearMap)⁻¹‖ ≤ n.factorial * Λ ^ n := by
   -- The lower bound makes `L` injective, hence a linear automorphism `e`.
@@ -113,4 +113,4 @@ theorem det_ne_zero_and_norm_inv_le_of_norm_lower {𝕜 : Type*} [NormedField �
     eq_inv_of_mul_eq_one_right hmul
   exact ⟨hne, by simpa [hsymm] using hdet⟩
 
-end TauCeti
+end ContinuousLinearMap

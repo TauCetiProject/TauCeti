@@ -173,16 +173,16 @@ theorem HasFDerivAt.antilipschitzWith_of_eventually_dist_le_mul_dist (h : HasFDe
   exact ge_of_tendsto (hslope.norm.const_mul (C : ℝ)) hle
 
 /-- **A lower bound on increments passes to the derivative.** If
-`‖y - x‖ ≤ Λ * ‖f y - f x‖` on a closed ball of positive radius about `x`, then
-`‖v‖ ≤ Λ * ‖f' v‖` for every vector `v`. The constant `Λ` is an arbitrary real number; when
-`Λ < 0` the hypothesis forces every vector to vanish. -/
-theorem HasFDerivAt.norm_le_mul_norm_apply_of_forall_mem_closedBall (h : HasFDerivAt f f' x)
-    {r Λ : ℝ} (hr : 0 < r) (hbound : ∀ y ∈ closedBall x r, ‖y - x‖ ≤ Λ * ‖f y - f x‖) (v : E) :
+`‖y - x‖ ≤ Λ * ‖f y - f x‖` for all `y` near `x`, then `‖v‖ ≤ Λ * ‖f' v‖` for every vector `v`.
+The constant `Λ` is an arbitrary real number; when `Λ < 0` the hypothesis forces every vector to
+vanish. -/
+theorem HasFDerivAt.norm_le_mul_norm_apply_of_eventually (h : HasFDerivAt f f' x) {Λ : ℝ}
+    (hbound : ∀ᶠ y in 𝓝 x, ‖y - x‖ ≤ Λ * ‖f y - f x‖) (v : E) :
     ‖v‖ ≤ Λ * ‖f' v‖ := by
   have hC : ∀ᶠ y in 𝓝 x, dist x y ≤ Λ.toNNReal * dist (f x) (f y) := by
-    filter_upwards [closedBall_mem_nhds x hr] with y hy
+    filter_upwards [hbound] with y hy
     rw [dist_comm, dist_eq_norm, dist_comm, dist_eq_norm]
-    exact (hbound y hy).trans (by gcongr; exact Real.le_coe_toNNReal Λ)
+    exact hy.trans (by gcongr; exact Real.le_coe_toNNReal Λ)
   have hv := (h.antilipschitzWith_of_eventually_dist_le_mul_dist hC).le_mul_dist v 0
   rw [dist_zero_right, map_zero, dist_zero_right] at hv
   rcases le_or_gt 0 Λ with hΛ | hΛ

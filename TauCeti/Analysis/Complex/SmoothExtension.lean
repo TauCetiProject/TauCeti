@@ -25,9 +25,9 @@ with a `C^N` map `f'` on the whole space whose real derivatives of order at most
 by a constant `D` depending only on `N`, `r`, `R` and `M`.
 
 The extension is `χ • f` for a fixed smooth cutoff `χ` between `closedBall 0 r` and a ball of
-intermediate radius (`TauCeti.exists_bounded_smooth_cutoff`). The Cauchy estimates
-`TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` bound the complex, hence the real,
-derivatives of `f` on the support of `χ` uniformly in `f`, and the Leibniz rule
+intermediate radius (`TauCeti.exists_contDiff_cutoff_closedBall_ball_with_bounds`). The Cauchy
+estimates `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` bound the complex, hence
+the real, derivatives of `f` on the support of `χ` uniformly in `f`, and the Leibniz rule
 (`TauCeti.norm_iteratedFDeriv_smul_le_of_uniform_bounds`) bounds those of the product.
 -/
 
@@ -58,7 +58,7 @@ theorem exists_contDiff_extension_of_analyticOnNhd_ball (N : ℕ) {r R : ℝ} (h
   have hrρ : r < ρ := by dsimp [ρ]; linarith
   have hρR : ρ < R := by dsimp [ρ]; linarith
   obtain ⟨χ, A, hA, hχ, hs, hχ1, hχb⟩ :=
-    exists_bounded_smooth_cutoff (E := E) N hrρ
+    exists_contDiff_cutoff_closedBall_ball_with_bounds (E := E) N hrρ
   choose C hC hCb using fun j : ℕ ↦
     exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball (E := E) (F := F) j (c := 0) hρR
   let B := (∑ j ∈ Finset.range (N + 1), C j) * max 0 M

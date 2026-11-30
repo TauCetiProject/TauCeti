@@ -63,8 +63,8 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
   -- Step 1: uniform constants for the extension of `e.symm`, the cutoff and the determinant.
   obtain ⟨A, -, hψ⟩ := exists_contDiff_extension_of_analyticOnNhd_ball (E := E) (F := E)
     (N + 1) (show ρ / 8 < ρ / 4 by linarith) ρ
-  obtain ⟨χ, B, hB, hχ, hχs, hχ1, hχb⟩ := exists_bounded_smooth_cutoff (E := E) N
-    (show ρ / 16 < ρ / 8 by linarith)
+  obtain ⟨χ, B, hB, hχ, hχs, hχ1, hχb⟩ :=
+    exists_contDiff_cutoff_closedBall_ball_with_bounds (E := E) N (show ρ / 16 < ρ / 8 by linarith)
   let D := max 1 A
   have hD : 1 ≤ D := le_max_left ..
   have hdet : ContDiff ℝ N (fun L : E →L[ℝ] E ↦ L.det) := ContinuousLinearMap.contDiff_det

@@ -46,8 +46,13 @@ private theorem re_neg_I_sum_sq (n : ℕ)
   simp [pow_two, Complex.mul_re, Complex.mul_im]
   ring
 
-/-- The quadratic estimate is uniform under complex coordinate changes with bounded operator
-norms in both directions. The real Jacobian multiplies the original integral. -/
+/-- **Leading term of a complex Gaussian integral, uniformly in the coordinates.** There is a
+constant `C`, depending only on `n`, `R` and `A`, with the following property. Let `L` be a
+complex linear automorphism of `ℂⁿ` with `‖L‖ ≤ A` and `‖L⁻¹‖ ≤ A`, and let `a` be a `C^(n+3)`
+amplitude supported in `closedBall 0 R` whose derivatives of order at most `n + 3` are bounded by
+`S`. Then for `s ≠ 0`, with `det_ℝ L` the determinant of `L` as a real linear map,
+`det_ℝ L • ∫ exp (i Re ((-i / 2) * ∑ i, (L z i) ^ 2) / s) • a z` differs from
+`(2π|s|) ^ n • a 0` in norm by at most `C * S * |s| ^ (n + 1)`. -/
 theorem exists_norm_integral_sum_sq_sub_le (n : ℕ) (R A : ℝ) :
     ∃ C : ℝ, ∀ (L : (Fin n → ℂ) ≃L[ℂ] (Fin n → ℂ)),
       ‖L.toContinuousLinearMap‖ ≤ A → ‖L.symm.toContinuousLinearMap‖ ≤ A →

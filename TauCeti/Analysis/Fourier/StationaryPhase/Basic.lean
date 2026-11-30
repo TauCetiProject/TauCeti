@@ -29,8 +29,9 @@ holomorphic stationary-phase theorem `TauCeti.stationaryPhase_leadingTerm` (prov
   `‖det H‖` keeps the quadratic normalization of the phase in a compact family of matrices.
 
 The general inputs are that a lower bound on increments passes to the derivative
-(`HasFDerivAt.norm_le_mul_norm_apply_of_forall_mem_closedBall`) and the factorial bound for the
-determinant of an operator bounded below (`TauCeti.det_ne_zero_and_norm_inv_le_of_norm_lower`).
+(`HasFDerivAt.norm_le_mul_norm_apply_of_eventually`) and the factorial bound for the
+determinant of an operator bounded below
+(`ContinuousLinearMap.det_ne_zero_and_norm_inv_det_le_of_norm_le_mul_norm`).
 -/
 
 public section
@@ -114,12 +115,13 @@ theorem norm_le_mul_norm_fderiv_re_of_norm_le_gradient {n : ℕ}
     rw [hAzero]
     simp
 
-/-- A linear lower bound on the complex gradient at a critical point makes the Hessian
-nondegenerate and bounds the reciprocal of its determinant. -/
+/-- A linear lower bound on the complex gradient near a critical point makes the Hessian
+nondegenerate and bounds the reciprocal of its determinant: if `g` is analytic at `x₀`,
+`fderiv ℂ g x₀ = 0` and `‖x - x₀‖ ≤ Λ * ‖∇g x‖` for all `x` near `x₀`, then the Hessian `H` of
+`g` at `x₀` has `det H ≠ 0` and `‖(det H)⁻¹‖ ≤ n! * Λ ^ n`. -/
 theorem det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient {n : ℕ} {x₀ : Fin n → ℂ}
-    {g : (Fin n → ℂ) → ℂ} {r Λ : ℝ} (hr : 0 < r)
-    (hg : DifferentiableOn ℂ g (ball x₀ (2 * r))) (hcrit : fderiv ℂ g x₀ = 0)
-    (hbound : ∀ x ∈ closedBall x₀ r,
+    {g : (Fin n → ℂ) → ℂ} {Λ : ℝ} (hg : AnalyticAt ℂ g x₀) (hcrit : fderiv ℂ g x₀ = 0)
+    (hbound : ∀ᶠ x in 𝓝 x₀,
       ‖x - x₀‖ ≤ Λ * ‖fun k : Fin n ↦ fderiv ℂ g x (Pi.single k 1)‖) :
     let H := Matrix.of fun i j : Fin n ↦
       iteratedFDeriv ℂ 2 g x₀ ![Pi.single i 1, Pi.single j 1]
@@ -128,10 +130,7 @@ theorem det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient {n : ℕ} {x₀ 
   let D := fderiv ℂ (fderiv ℂ g) x₀
   let L := ContinuousLinearMap.pi fun i : Fin n ↦
     (ContinuousLinearMap.apply ℂ ℂ (Pi.single i 1)).comp D
-  have hD : HasFDerivAt (fderiv ℂ g) D x₀ := by
-    apply DifferentiableAt.hasFDerivAt
-    exact (hg.analyticOnNhd_of_finiteDimensional isOpen_ball _
-      (mem_ball_self (by positivity))).fderiv.differentiableAt
+  have hD : HasFDerivAt (fderiv ℂ g) D x₀ := hg.fderiv.differentiableAt.hasFDerivAt
   have hgrad : HasFDerivAt grad L x₀ := by
     apply hasFDerivAt_pi.2
     intro i
@@ -140,7 +139,7 @@ theorem det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient {n : ℕ} {x₀ 
   have hz : grad x₀ = 0 := by
     ext i
     simp [grad, hcrit]
-  have hlower := hgrad.norm_le_mul_norm_apply_of_forall_mem_closedBall hr
+  have hlower := hgrad.norm_le_mul_norm_apply_of_eventually
     (by simpa [hz] using hbound)
   have hmat : (Matrix.of fun i j : Fin n ↦
       iteratedFDeriv ℂ 2 g x₀ ![Pi.single i 1, Pi.single j 1]) =
@@ -149,6 +148,6 @@ theorem det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient {n : ℕ} {x₀ 
     simp [L, D, LinearMap.toMatrix'_apply, iteratedFDeriv_two_apply]
   dsimp only
   rw [hmat, Matrix.det_transpose, LinearMap.det_toMatrix']
-  exact det_ne_zero_and_norm_inv_le_of_norm_lower L hlower
+  exact L.det_ne_zero_and_norm_inv_det_le_of_norm_le_mul_norm hlower
 
 end TauCeti

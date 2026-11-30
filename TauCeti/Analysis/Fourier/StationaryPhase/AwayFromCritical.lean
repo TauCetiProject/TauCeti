@@ -163,8 +163,13 @@ private theorem integral_oscillation_divergenceAmplitude {φ : E → ℝ}
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hIBP i, neg_neg]
 
 omit [CompleteSpace V] in
-/-- Repeated integration by parts against a real phase with directional coefficients whose
-pairing with the phase derivative equals one on the compact support of the amplitude. -/
+/-- **Nonstationary phase bound from directional coefficients.** Let `φ` be a real `C¹` phase
+and `K` compact, and suppose the directions `w i` (of norm at most `1`) and coefficients `v i`
+satisfy `∑ i, v i x * Dφ x (w i) = 1` on `K`, with the derivatives of each `v i` of order at
+most `N` bounded by `B` on `K`. If the amplitude `a` vanishes off `K` and its derivatives of order
+at most `N` are bounded by `S` on `K`, then for `s ≠ 0`
+`‖∫ exp (i φ x / s) • a x ∂μ‖ ≤ (card ι * 2 ^ N * B) ^ N * μ K * S * |s| ^ N`.
+The proof integrates by parts `N` times along the vector fields `x ↦ v i x • w i`. -/
 theorem norm_integral_oscillation_le_of_directional_coefficients
     {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) {K : Set E} (hK : IsCompact K)
     {w : ι → E} (hw : ∀ i, ‖w i‖ ≤ 1) {v : ι → E → ℝ}

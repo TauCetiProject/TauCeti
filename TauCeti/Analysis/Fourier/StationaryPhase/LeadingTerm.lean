@@ -89,8 +89,8 @@ private theorem exists_amplitude_decomposition {E : Type*} [NormedAddCommGroup E
         (∀ x ∉ closedBall 0 r \ ball 0 (ρ / 64), a₁ x = 0) ∧
         (∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j a₀ x‖ ≤ J * S) ∧
         (∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j a₁ x‖ ≤ (1 + J) * S) := by
-  obtain ⟨χ, U, hU, hχ, hχs, hχ1, hχb⟩ := exists_bounded_smooth_cutoff (E := E)
-    N (show ρ / 64 < ρ / 32 by linarith)
+  obtain ⟨χ, U, hU, hχ, hχs, hχ1, hχb⟩ :=
+    exists_contDiff_cutoff_closedBall_ball_with_bounds (E := E) N (show ρ / 64 < ρ / 32 by linarith)
   let J := 2 ^ N * U
   refine ⟨J, by positivity, fun V _ _ a S ha has hab ↦ ?_⟩
   let a₀ (x : E) := χ x • a x
@@ -217,8 +217,10 @@ private theorem exists_norm_integral_stationaryPhase_centered (n : ℕ) (hn : 1 
   have hS : 0 ≤ S := (norm_nonneg _).trans (hab 0 (Nat.zero_le _) 0)
   have hgan : AnalyticOnNhd ℂ g (ball 0 (2 * r)) :=
     hg.analyticOnNhd_of_finiteDimensional isOpen_ball
-  obtain ⟨hHd, hHi⟩ := det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient hr hg hcrit
-    (fun x hx ↦ by simpa only [sub_zero] using hgrad x hx)
+  obtain ⟨hHd, hHi⟩ := det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient
+    (hgan 0 (mem_ball_self (by positivity))) hcrit
+    (Filter.eventually_of_mem (closedBall_mem_nhds 0 hr) fun x hx ↦ by
+      simpa only [sub_zero] using hgrad x hx)
   have hHlower : d⁻¹ ≤ ‖H.det‖ := hessian_norm_lower hHd hHi
   obtain ⟨D, hD, hDb, hD0, hDs, hDt⟩ := hm g hgan hgb
   have h0r : (0 : E) ∈ ball 0 r := mem_ball_self hr
@@ -401,7 +403,9 @@ theorem stationaryPhase_leadingTerm (n : ℕ) {β : ℂ} (hβ : β ≠ 0) {r Λ 
     intro x₀ g hg hgb hcrit hgrad V _ _ _ a S ha has hab
     let H := Matrix.of fun i j : Fin n ↦
       iteratedFDeriv ℂ 2 g x₀ ![Pi.single i 1, Pi.single j 1]
-    obtain ⟨hHd, -⟩ := det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient hr hg hcrit hgrad
+    obtain ⟨hHd, -⟩ := det_hessian_ne_zero_and_norm_inv_le_of_norm_le_gradient
+      (hg.analyticOnNhd_of_finiteDimensional isOpen_ball x₀ (mem_ball_self (by positivity)))
+      hcrit (Filter.eventually_of_mem (closedBall_mem_nhds x₀ hr) hgrad)
     refine ⟨hHd, fun t ht ↦ ?_⟩
     -- Reduce to the centered estimate: translate `x₀` to `0` and rotate `β * g / t` into
     -- `c • g` with `‖c‖ = 1`, at scale `s = ‖t‖ / ‖β‖`.

@@ -184,8 +184,8 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
 /-- **A cutoff between concentric balls with bounded derivatives.** For `r < R` there is a smooth
 `χ` with topological support in `ball 0 R`, equal to `1` near every point of `closedBall 0 r`,
 whose derivatives of order at most `N` are bounded everywhere by a single constant `D`. -/
-theorem exists_bounded_smooth_cutoff [NormedSpace ℝ E] [FiniteDimensional ℝ E] (N : ℕ) {r R : ℝ}
-    (hrR : r < R) :
+theorem exists_contDiff_cutoff_closedBall_ball_with_bounds [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (N : ℕ) {r R : ℝ} (hrR : r < R) :
     ∃ χ : E → ℝ, ∃ D : ℝ, 0 ≤ D ∧ ContDiff ℝ ∞ χ ∧ tsupport χ ⊆ Metric.ball 0 R ∧
       (∀ x ∈ Metric.closedBall 0 r, χ =ᶠ[𝓝 x] fun _ ↦ 1) ∧
       ∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j χ x‖ ≤ D := by

@@ -18,9 +18,10 @@ import TauCeti.Topology.Instances.Matrix
 `TauCeti.exists_bounded_analytic_quadratic_chart`: an analytic family `B x` of complex symmetric
 matrices on a ball in `ℂⁿ`, bounded by `M` and with `B 0` in a compact set of nonsingular
 matrices, admits an analytic chart `f` with `f 0 = 0` and `Df 0 = id`, bounded on a ball of
-uniform radius, such that `(B x) (x, x) = (B 0) (f x, f x)`. The chart is `f x = R (B x) x` for the
-square-root congruence `R` of `TauCeti.exists_continuousAt_eventually_transpose_mul_mul_eq`, and the
-uniform radius comes from the Cauchy estimates for `B`. Applied to the Taylor matrix of a
+uniform radius, such that `(B x) (x, x) = (B 0) (f x, f x)`. The chart is
+`f x = sqrtNearOne ((B 0)⁻¹ * B x) *ᵥ x`, which reduces the form by the square-root congruence
+`TauCeti.transpose_sqrtNearOne_mul_mul_sqrtNearOne`, and the uniform radius comes from the Cauchy
+estimates for `B`. Applied to the Taylor matrix of a
 holomorphic function (`TauCeti.exists_bounded_analytic_taylor_matrix`), this is a holomorphic Morse
 lemma with uniform bounds.
 -/
