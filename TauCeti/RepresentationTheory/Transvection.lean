@@ -19,22 +19,24 @@ An additive homomorphism `a` from a monoid `G` to a `k`-module `H`, written as
 `MonoidHom.transvectionRepresentation k a` of `G` on `H × k`,
 `σ (v, t) = (v + t • (a σ).toAdd, t)`. It is unipotent, it is an extension of the trivial
 representation `k` by the trivial representation `H`, and it splits exactly when `a = 0`. For a
-nonzero `a` and a torsion-free `H` its invariant space is `H × 0`; for `H = k` this is the
-one-dimensional invariant line used by tame monodromy.
+nonzero `a` and an `H` without `k`-torsion (`NoZeroSMulDivisors k H`) its invariant space is
+`H × 0`; for `H = k` this is the one-dimensional invariant line used by tame monodromy.
 
-For a group `G`, `TauCeti.transvectionRep k a` is the same representation valued in linear
-automorphisms. When `a ≠ 0` and `H` is torsion-free it has infinite image. If an automorphism `α`
-of `G` is matched by a linear automorphism `β` of `H` with `a ∘ α = β ∘ a`, conjugation by
-`β × 1` carries `transvectionRep a` to `transvectionRep a ∘ α`.
+For a group `G`, `MonoidHom.transvectionLinearEquiv k a` is the same representation valued in
+linear automorphisms. When `a ≠ 0` and `H` is `ℤ`-torsion-free it has infinite image. If an
+automorphism `α` of `G` is matched by a linear automorphism `β` of `H` with `a ∘ α = β ∘ a`,
+conjugation by `β × 1` carries `transvectionLinearEquiv k a` to
+`transvectionLinearEquiv k a ∘ α`.
 
 ## Main results
 
 * `MonoidHom.invariants_transvectionRepresentation`: for nonzero `a` the invariants are `H × 0`.
-* `TauCeti.transvectionRep_comp_eq_conj`: matched automorphisms act on `transvectionRep a` by
-  conjugation.
-* `TauCeti.exists_transvectionRep_fixed_iff`: an invariant complement to `H` exists only for
-  `a = 0`.
-* `TauCeti.infinite_range_transvectionRep`: infinite image when `a ≠ 0` and `H` is torsion-free.
+* `MonoidHom.transvectionLinearEquiv_comp_eq_conj`: matched automorphisms act on
+  `transvectionLinearEquiv k a` by conjugation.
+* `MonoidHom.exists_transvectionLinearEquiv_fixed_iff`: an invariant complement to `H` exists only
+  for `a = 0`.
+* `MonoidHom.infinite_range_transvectionLinearEquiv`: infinite image when `a ≠ 0` and `H` is
+  `ℤ`-torsion-free.
 -/
 
 public section
@@ -134,50 +136,45 @@ theorem finrank_invariants_transvectionRepresentation (ha : a ≠ 1) :
 
 end Field
 
-end MonoidHom
+section TransvectionLinearEquiv
 
-namespace TauCeti
-
-open MonoidHom
-
-section TransvectionRep
-
-variable {k H G : Type*} [CommRing k] [AddCommGroup H] [Module k H] [Group G]
-  (a : G →* Multiplicative H)
+variable [CommRing k] [AddCommGroup H] [Module k H] [Group G] (a : G →* Multiplicative H)
 
 variable (k) in
 /-- **The transvection representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of a group `G` on
 `H × k`, valued in linear automorphisms: `MonoidHom.transvectionRepresentation k a` viewed as a
 homomorphism into the general linear group. -/
-def transvectionRep : G →* ((H × k) ≃ₗ[k] (H × k)) :=
+def transvectionLinearEquiv : G →* ((H × k) ≃ₗ[k] (H × k)) :=
   (LinearMap.GeneralLinearGroup.generalLinearEquiv k (H × k)).toMonoidHom.comp
     (transvectionRepresentation k a).asGroupHom
 
-/-- The underlying endomorphisms of `transvectionRep k a` are those of
+/-- The underlying endomorphisms of `transvectionLinearEquiv k a` are those of
 `MonoidHom.transvectionRepresentation k a`. -/
 @[simp]
-theorem coe_transvectionRep (γ : G) :
-    (transvectionRep k a γ : Module.End k (H × k)) = transvectionRepresentation k a γ :=
-  LinearMap.ext fun _ ↦ rfl
+theorem coe_transvectionLinearEquiv (γ : G) :
+    (transvectionLinearEquiv k a γ : Module.End k (H × k)) =
+      transvectionRepresentation k a γ := by
+  simp [transvectionLinearEquiv, Representation.asGroupHom_apply]
 
 @[simp]
-theorem transvectionRep_apply (γ : G) (p : H × k) :
-    transvectionRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) :=
-  (LinearMap.congr_fun (coe_transvectionRep a γ) p).trans (transvectionRepresentation_apply a γ p)
+theorem transvectionLinearEquiv_apply (γ : G) (p : H × k) :
+    transvectionLinearEquiv k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) :=
+  (LinearMap.congr_fun (coe_transvectionLinearEquiv a γ) p).trans
+    (transvectionRepresentation_apply a γ p)
 
 @[simp]
-theorem transvectionRep_symm_apply (γ : G) (p : H × k) :
-    (transvectionRep k a γ).symm p = (p.1 - p.2 • Multiplicative.toAdd (a γ), p.2) := by
+theorem transvectionLinearEquiv_symm_apply (γ : G) (p : H × k) :
+    (transvectionLinearEquiv k a γ).symm p = (p.1 - p.2 • Multiplicative.toAdd (a γ), p.2) := by
   rw [LinearEquiv.symm_apply_eq]
   ext <;> simp
 
 /-- If `β` matches the automorphism `α` of `G` on `H`, conjugation by `β × 1` carries
-`transvectionRep a` to `transvectionRep a ∘ α`. -/
-theorem transvectionRep_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
+`transvectionLinearEquiv k a` to `transvectionLinearEquiv k a ∘ α`. -/
+theorem transvectionLinearEquiv_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
     (hβ : ∀ γ, Multiplicative.toAdd (a (α γ)) = β (Multiplicative.toAdd (a γ))) :
-    (transvectionRep k a).comp α.toMonoidHom =
+    (transvectionLinearEquiv k a).comp α.toMonoidHom =
       (MulAut.conj (β.prodCongr (LinearEquiv.refl k k))).toMonoidHom.comp
-        (transvectionRep k a) := by
+        (transvectionLinearEquiv k a) := by
   ext1 γ
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
   rw [eq_mul_inv_iff_mul_eq]
@@ -185,8 +182,8 @@ theorem transvectionRep_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
 
 /-- **The transvection representation splits only when `a = 0`**: a vector `(v₀, 1)` spanning an
 invariant complement to `H` exists exactly when `a` vanishes. -/
-theorem exists_transvectionRep_fixed_iff :
-    (∃ v₀ : H, ∀ γ, transvectionRep k a γ (v₀, 1) = (v₀, 1)) ↔ a = 1 := by
+theorem exists_transvectionLinearEquiv_fixed_iff :
+    (∃ v₀ : H, ∀ γ, transvectionLinearEquiv k a γ (v₀, 1) = (v₀, 1)) ↔ a = 1 := by
   constructor
   · rintro ⟨v₀, hv₀⟩
     ext γ
@@ -194,24 +191,24 @@ theorem exists_transvectionRep_fixed_iff :
   · rintro rfl
     exact ⟨0, fun γ ↦ by simp⟩
 
-/-- For a torsion-free `H`, the transvection representation of a nonzero `a` has infinite image. -/
-theorem infinite_range_transvectionRep [Module.IsTorsionFree ℤ H] (ha : a ≠ 1) :
-    (Set.range (transvectionRep k a)).Infinite := by
+/-- For a `ℤ`-torsion-free `H`, the transvection representation of a nonzero `a` has infinite
+image. -/
+theorem infinite_range_transvectionLinearEquiv [Module.IsTorsionFree ℤ H] (ha : a ≠ 1) :
+    (Set.range (transvectionLinearEquiv k a)).Infinite := by
   obtain ⟨γ, hγ⟩ : ∃ γ, a γ ≠ 1 := not_forall.mp fun h ↦ ha (MonoidHom.ext h)
   have hx : Multiplicative.toAdd (a γ) ≠ 0 := fun h0 ↦ hγ (by
     simpa using congrArg Multiplicative.ofAdd h0)
-  refine Set.infinite_of_injective_forall_mem (f := fun n : ℤ ↦ transvectionRep k a (γ ^ n))
+  refine Set.infinite_of_injective_forall_mem
+    (f := fun n : ℤ ↦ transvectionLinearEquiv k a (γ ^ n))
     (fun m n hmn ↦ ?_) fun n ↦ Set.mem_range_self _
-  have h : (transvectionRep k a (γ ^ m) (0, 1)).1 = (transvectionRep k a (γ ^ n) (0, 1)).1 := by
+  have h : (transvectionLinearEquiv k a (γ ^ m) (0, 1)).1 =
+      (transvectionLinearEquiv k a (γ ^ n) (0, 1)).1 := by
     simp only at hmn
     rw [hmn]
-  rw [transvectionRep_apply, transvectionRep_apply] at h
+  rw [transvectionLinearEquiv_apply, transvectionLinearEquiv_apply] at h
   simp only [zero_add, one_smul, map_zpow, toAdd_zpow] at h
-  have h' : (m - n) • Multiplicative.toAdd (a γ) = 0 := by
-    simpa [sub_smul, sub_eq_zero] using h
-  by_contra hmn'
-  exact hx ((isRegular_iff_ne_zero.2 (sub_ne_zero.2 hmn')).smul_eq_zero_iff_right.1 h')
+  exact smul_left_injective ℤ hx h
 
-end TransvectionRep
+end TransvectionLinearEquiv
 
-end TauCeti
+end MonoidHom

@@ -61,8 +61,8 @@ noncomputable def abelianizationTensorAut (α : MulAut G) :
 theorem abelianizationTensorAut_tmul (α : MulAut G) (r : k)
     (x : Additive (Group.Abelianization G)) :
     abelianizationTensorAut k G α (r ⊗ₜ x) =
-      r ⊗ₜ Additive.ofMul (α.abelianizationCongr x.toMul) :=
-  (rfl)
+      r ⊗ₜ Additive.ofMul (α.abelianizationCongr x.toMul) := by
+  simp [abelianizationTensorAut]
 
 /-- Every automorphism of `G` is matched on `k ⊗ G^{ab}` by the induced linear automorphism. -/
 theorem abelianizationTensorAut_toAdd_abelianizationToTensor (α : MulAut G) (γ : G) :
