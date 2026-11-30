@@ -207,13 +207,6 @@ theorem ungradedStasheffMul_succ (n : ℕ) (a : Fin (n + 1) → A) :
     ungradedStasheffMul act (n + 1) a = ∑ l : Fin n, act n (Fin.contractNth l.castSucc (· * ·) a) :=
   (rfl)
 
-/-- A family of multilinear maps indexed by the length takes the same value on two tuples of equal
-lengths with equal entries. -/
-theorem multilinearFamily_congr {m n : ℕ} (h : m = n) {b : Fin m → A} {a : Fin n → A}
-    (hab : ∀ l, b l = a (Fin.cast h l)) : act m b = act n a := by
-  subst h
-  exact congrArg _ (funext hab)
-
 /-- The differential terms of a sum of families are the sums of their differential terms. -/
 theorem ungradedStasheffDiff_add
     (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Morphisms of type `DA` bimodules and the morphisms they induce on box tensor products
@@ -28,8 +29,9 @@ type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
   `+ f¹(1 ⊗ μ₂)` with no signs in characteristic two. A **homomorphism**
   (`TauCeti.TypeDAHom`) is a family whose differential vanishes, and a **homotopy** between
   homomorphisms `f` and `g` (`TauCeti.TypeDAHom.Homotopy`) is a family `h` with `∂h = f + g`.
-  Homomorphisms add (`TauCeti.TypeDAHom.add_coeff`), every homomorphism is homotopic to itself
-  (`TauCeti.TypeDAHom.Homotopy.refl`), and when the idempotents `ιB s` of `B` are idempotent
+  Homomorphisms add (`TauCeti.TypeDAHom.add_coeff`), and homotopy is an equivalence relation
+  (`TauCeti.TypeDAHom.Homotopy.refl`, `TauCeti.TypeDAHom.Homotopy.symm`,
+  `TauCeti.TypeDAHom.Homotopy.trans`). When the idempotents `ιB s` of `B` are idempotent
   cycles each bimodule has an identity homomorphism (`TauCeti.TypeDAHom.id`), the diagonal matrix
   of the idempotents in length zero.
 * **Mapping cones.** The coefficient matrices `fromBlocks δₙ fₙ 0 δ'ₙ` on `Y ⊕ Y'` satisfy the type
@@ -63,7 +65,8 @@ are not treated here.
   bimodules.
 * `TauCeti.TypeDAHom`: a homomorphism of type `DA` bimodules, and `TauCeti.TypeDAHom.id` the
   identity.
-* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms.
+* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm` and
+  `trans`.
 * `TauCeti.TypeDAHom.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDAHom.Homotopy.toConeHom`: a homotopy as a homomorphism into a mapping cone.
 * `TauCeti.TypeDAHom.boxMorphism` and `TauCeti.TypeDAHom.Homotopy.boxMorphism`: the morphisms
@@ -595,6 +598,38 @@ noncomputable def refl [CharP R 2] (f : TypeDAHom P P') : f.Homotopy f where
 
 @[simp]
 theorem refl_coeff [CharP R 2] (f : TypeDAHom P P') (n : ℕ) : (refl f).coeff n = 0 :=
+  (rfl)
+
+/-- The **reverse** of a homotopy from `f` to `g`, a homotopy from `g` to `f` with the same
+coefficients: `∂h = f + g = g + f`. -/
+def symm {f g : TypeDAHom P P'} (H : f.Homotopy g) : g.Homotopy f where
+  coeff := H.coeff
+  idem_mul_coeff := H.idem_mul_coeff
+  coeff_mul_idem := H.coeff_mul_idem
+  morphismDifferential_eq n a := by rw [H.morphismDifferential_eq, add_comm]
+
+@[simp]
+theorem symm_coeff {f g : TypeDAHom P P'} (H : f.Homotopy g) : H.symm.coeff = H.coeff :=
+  (rfl)
+
+/-- The **composite** of a homotopy from `f` to `g` and one from `g` to `k`, a homotopy from `f` to
+`k` with the sums of their coefficients, over a ring of characteristic two, where
+`∂(h + h') = (f + g) + (g + k) = f + k`. -/
+noncomputable def trans [CharP R 2] {f g k : TypeDAHom P P'} (H : f.Homotopy g)
+    (H' : g.Homotopy k) : f.Homotopy k where
+  coeff n := H.coeff n + H'.coeff n
+  idem_mul_coeff n a y y' := by
+    simp only [add_apply, Matrix.add_apply, mul_add, H.idem_mul_coeff, H'.idem_mul_coeff]
+  coeff_mul_idem n a y y' := by
+    simp only [add_apply, Matrix.add_apply, add_mul, H.coeff_mul_idem, H'.coeff_mul_idem]
+  morphismDifferential_eq n a := by
+    rw [TypeDAStructure.morphismDifferential_add, H.morphismDifferential_eq,
+      H'.morphismDifferential_eq, add_assoc, ← add_assoc (g.coeff n a),
+      add_self_eq_zero_of_charTwo R, zero_add]
+
+@[simp]
+theorem trans_coeff [CharP R 2] {f g k : TypeDAHom P P'} (H : f.Homotopy g) (H' : g.Homotopy k)
+    (n : ℕ) : (H.trans H').coeff n = H.coeff n + H'.coeff n :=
   (rfl)
 
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)

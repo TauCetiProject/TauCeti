@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Associativity of the box tensor product with a type `DA` bimodule

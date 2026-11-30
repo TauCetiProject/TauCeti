@@ -10,6 +10,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # The box tensor product of a type `A` module with a type `DA` bimodule
