@@ -30,8 +30,8 @@ homomorphism of topological groups. The global Cartan decomposition
   the whole preimage `π⁻¹(K_H)` pointwise, kernel included, and has exactly that preimage as its
   fixed points. It is the only continuous map `G → G` lifting `h ↦ (hᴴ)⁻¹` that fixes `π⁻¹(K_H)`
   pointwise;
-* when `π` is surjective and `π⁻¹(K_H)` is compact, for instance for a finite cover, `π⁻¹(K_H)`
-  is a maximal compact subgroup of `G`
+* when `π` is continuous and surjective and `π⁻¹(K_H)` is compact, for instance for a finite
+  cover, `π⁻¹(K_H)` is a maximal compact subgroup of `G`
   (`Subgroup.maximal_isCompact_comap_unitarySubgroup_subgroupOf_of_isClosed`).
 
 These are the global Cartan decomposition and Cartan involution of a finite central cover `G` of
@@ -45,7 +45,8 @@ and the Cartan involution `h ↦ (hᴴ)⁻¹` of `H` is `Subgroup.restrictStarIn
 
 ## Main definitions
 
-* `Subgroup.coverExpOfIsClosed`: the lift of `X ↦ exp X` along a covering homomorphism.
+* `Subgroup.coverExpOfIsClosed`: the lift of `X ↦ exp X` along a covering homomorphism, an
+  instance of `IsCoveringMap.cartanLift`.
 * `Subgroup.coverCartanHomeomorphOfIsClosed`: the lifted Cartan decomposition.
 * `Subgroup.coverCartanInvolutionOfIsClosed`: the lifted Cartan involution.
 
@@ -55,7 +56,7 @@ and the Cartan involution `h ↦ (hᴴ)⁻¹` of `H` is `Subgroup.restrictStarIn
   `Subgroup.coverCartanInvolutionOfIsClosed_eq_self_iff`: the lifted involution fixes exactly
   `π⁻¹(K_H)`, and `Subgroup.eq_coverCartanInvolutionOfIsClosed` is its uniqueness.
 * `Subgroup.maximal_isCompact_comap_unitarySubgroup_subgroupOf_of_isClosed`: `π⁻¹(K_H)` is a
-  maximal compact subgroup when it is compact and `π` is surjective.
+  maximal compact subgroup when it is compact and `π` is continuous and surjective.
 
 ## References
 
@@ -82,33 +83,29 @@ section Cover
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {π : G →* H}
 
-private theorem exists_coverExpOfIsClosed (hcov : IsCoveringMap π) :
-    ∃ ε : H.hermitianLieSubmodule → G, Continuous ε ∧ ε 0 = 1 ∧
-      ∀ X, π (ε X) = H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) :=
-  hcov.exists_cartanLift <| Subtype.ext <| Units.ext <| by simp
-
 /-- The lift `exp~` of the exponential `X ↦ exp X` of `𝔭_H` along a covering homomorphism
 `π : G →* H`, normalized by `exp~ 0 = 1`. -/
 def coverExpOfIsClosed (hcov : IsCoveringMap π) : H.hermitianLieSubmodule → G :=
-  (exists_coverExpOfIsClosed hH hstar hfin hcov).choose
+  hcov.cartanLift (H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin) (x₀ := 0) <|
+    Subtype.ext <| Units.ext <| by simp
 
 variable (hcov : IsCoveringMap π)
 
 /-- The lifted exponential is continuous. -/
 theorem continuous_coverExpOfIsClosed : Continuous (coverExpOfIsClosed hH hstar hfin hcov) :=
-  (exists_coverExpOfIsClosed hH hstar hfin hcov).choose_spec.1
+  hcov.continuous_cartanLift _
 
 /-- The lifted exponential sends `0` to `1`. -/
 @[simp]
 theorem coverExpOfIsClosed_zero : coverExpOfIsClosed hH hstar hfin hcov 0 = 1 :=
-  (exists_coverExpOfIsClosed hH hstar hfin hcov).choose_spec.2.1
+  hcov.cartanLift_eq_one _
 
 /-- The lifted exponential lies over `exp X`. -/
 @[simp]
 theorem map_coverExpOfIsClosed (X : H.hermitianLieSubmodule) :
     π (coverExpOfIsClosed hH hstar hfin hcov X) =
       H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) :=
-  (exists_coverExpOfIsClosed hH hstar hfin hcov).choose_spec.2.2 X
+  hcov.map_cartanLift _ X
 
 /-- The lifted exponential lies over `exp X`, as matrices. -/
 theorem val_map_coverExpOfIsClosed (X : H.hermitianLieSubmodule) :
@@ -122,9 +119,7 @@ theorem eq_coverExpOfIsClosed {ε : H.hermitianLieSubmodule → G} (hεc : Conti
     (hε₀ : ε 0 = 1)
     (hε : ∀ X, ((π (ε X) : GL n 𝕜) : Matrix n n 𝕜) = NormedSpace.exp (X : Matrix n n 𝕜)) :
     ε = coverExpOfIsClosed hH hstar hfin hcov :=
-  hcov.eq_of_comp_eq hεc (continuous_coverExpOfIsClosed hH hstar hfin hcov)
-    (funext fun X ↦ Subtype.ext <| Units.ext <| by simp [hε]) 0
-    (hε₀.trans (coverExpOfIsClosed_zero hH hstar hfin hcov).symm)
+  hcov.eq_cartanLift _ hεc hε₀ fun X ↦ Subtype.ext <| Units.ext <| by simp [hε]
 
 variable [IsTopologicalGroup G]
 
@@ -249,15 +244,15 @@ theorem eq_coverCartanInvolutionOfIsClosed {θ : G → G} (hθc : Continuous θ)
   TauCeti.eq_cartanLiftInvolution _ _ _ _ _ _ _ hθc hθπ hθK
 
 omit [IsTopologicalGroup G] in
-include hH hstar hfin hcov in
-/-- **The preimage of `K_H` is a maximal compact subgroup** of a covering group `G` of `H`, when
-`π` is surjective and the preimage is compact, for instance for a finite cover. -/
+include hH hstar hfin in
+/-- **The preimage of `K_H` is a maximal compact subgroup** of `G`, for any continuous surjective
+homomorphism `π : G →* H` whose preimage of `K_H` is compact, for instance a finite cover. -/
 theorem maximal_isCompact_comap_unitarySubgroup_subgroupOf_of_isClosed
-    (hsurj : Function.Surjective π)
+    (hπ : Continuous π) (hsurj : Function.Surjective π)
     (hK : IsCompact ((((unitarySubgroup (GL n 𝕜)).subgroupOf H).comap π : Subgroup G) : Set G)) :
     Maximal (fun K : Subgroup G ↦ IsCompact (K : Set G))
       (((unitarySubgroup (GL n 𝕜)).subgroupOf H).comap π) :=
-  maximal_isCompact_comap hcov.continuous hsurj
+  maximal_isCompact_comap hπ hsurj
     (maximal_isCompact_unitarySubgroup_subgroupOf_of_isClosed hH hstar hfin) hK
 
 end Cover
