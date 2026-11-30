@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.ChangeOfVariables
-import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
@@ -22,17 +22,17 @@ dilation `u ↦ u (c • ·)` of the variable is an isomorphism of the Bessel-po
 of a linear map of the pullback `BesselPotentialSpace.compCLE`. On Schwartz functions it is
 `SchwartzMap.dilate`, and its inverse is the dilation by `c⁻¹`.
 
-For `p = 2` this file computes its effect on the norm. The Fourier transform of `u (c • ·)` is
-`|c|⁻ⁿ 𝓕 u (c⁻¹ • ·)` (`TauCeti.fourier_comp_smul`), so the change of variables `ξ = c • η` gives,
-for a Schwartz function `φ`,
+For `p = 2` this file computes its effect on the norm. The Fourier transform of `φ (c • ·)` is
+`|c|⁻ⁿ 𝓕 φ (c⁻¹ • ·)` (`SchwartzMap.fourier_dilate_apply`), so the change of variables
+`ξ = c • η` gives, for a Schwartz function `φ`,
 
 `‖φ (c • ·)‖²_{H^s} = |c|⁻ⁿ ∫ (1 + ‖c • η‖ ^ 2) ^ s ‖𝓕 φ η‖² dη`
 
 (`BesselPotentialSpace.norm_dilate_toBesselPotentialSpaceCLM_sq`). The weight
-`(1 + ‖c • η‖ ^ 2) ^ s` lies between `min 1 (|c| ^ (2 s))` and `max 1 (|c| ^ (2 s))` times
-`(1 + ‖η‖ ^ 2) ^ s` (`TauCeti.one_add_norm_smul_sq_rpow_le_max_mul`,
-`TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow`), and Schwartz functions are
-dense in `H^s`, so for every `u ∈ H^s`
+`(1 + ‖c • η‖ ^ 2) ^ s` is at most `max 1 (|c| ^ (2 s))` times `(1 + ‖η‖ ^ 2) ^ s`
+(`TauCeti.one_add_norm_smul_sq_rpow_le_max_mul`) and Schwartz functions are dense in `H^s`, which
+gives the upper bound below; applied to the inverse dilation by `c⁻¹`, it gives the lower bound.
+So for every `u ∈ H^s`
 
 `|c|⁻ⁿ min 1 (|c| ^ (2 s)) ‖u‖² ≤ ‖u (c • ·)‖²_{H^s} ≤ |c|⁻ⁿ max 1 (|c| ^ (2 s)) ‖u‖²`
 
@@ -75,14 +75,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The derivatives of orders `1` to `k` of a continuous linear automorphism are bounded, as
-`BesselPotentialSpace.compCLE` requires. -/
-private theorem exists_forall_norm_iteratedFDeriv_le (A : E ≃L[ℝ] E) (k : ℕ) :
-    ∀ n, 1 ≤ n → n ≤ k → ∃ C, ∀ x, ‖iteratedFDeriv ℝ n (A : E → E) x‖ ≤ C :=
-  fun n h₁ h₂ ↦ ⟨_, fun x ↦ (TauCeti.Wkp.IsChangeOfVariables.continuousLinearEquiv (k := k)
-    (U := ⊤) (V := ⊤) A (Set.mapsTo_univ _ _)).norm_iteratedFDeriv_le n h₁ h₂ x trivial⟩
-
 variable (F) in
 /-- **Dilation of the variable on `H^{s,p}`.** For `c ≠ 0`, `1 < p < ∞` and every real order `s`,
 the pullback `u ↦ u (c • ·)` of tempered distributions (`BesselPotentialSpace.toDistr_dilate`)
@@ -102,10 +94,12 @@ def dilate (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) {c : ℝ} (hc : c ≠ 0) 
         E →L[ℝ] E)).hasTemperateGrowth)
     (by
       rw [ContinuousLinearEquiv.coe_toEquiv]
-      exact exists_forall_norm_iteratedFDeriv_le _ _)
+      exact fun _ h₁ _ ↦ ⟨_, (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) :
+        E ≃L[ℝ] E).norm_iteratedFDeriv_le h₁⟩)
     (by
       rw [ContinuousLinearEquiv.coe_toEquiv_symm]
-      exact exists_forall_norm_iteratedFDeriv_le _ _)
+      exact fun _ h₁ _ ↦ ⟨_, (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) :
+        E ≃L[ℝ] E).symm.norm_iteratedFDeriv_le h₁⟩)
 
 variable {hp : 1 < p} {hp_top : p ≠ ∞} {s c : ℝ} {hc : c ≠ 0}
 
@@ -174,9 +168,8 @@ theorem norm_dilate_toBesselPotentialSpaceCLM_sq {hp : 1 < (2 : ℝ≥0∞)}
   have h (ξ : E) : (1 + ‖ξ‖ ^ 2) ^ s * ‖𝓕 (φ.dilate hc) ξ‖ ^ 2 =
       |c ^ finrank ℝ E|⁻¹ ^ 2 *
         ((1 + ‖c • (c⁻¹ • ξ)‖ ^ 2) ^ s * ‖𝓕 φ (c⁻¹ • ξ)‖ ^ 2) := by
-    rw [SchwartzMap.fourier_coe, SchwartzMap.coe_dilate, TauCeti.fourier_comp_smul,
-      smul_inv_smul₀ hc, norm_smul, ← SchwartzMap.fourier_coe, Real.norm_eq_abs, abs_inv,
-      abs_abs]
+    rw [SchwartzMap.fourier_dilate_apply φ hc ξ, smul_inv_smul₀ hc, norm_smul,
+      Real.norm_eq_abs, abs_inv, abs_abs]
     ring
   simp_rw [h]
   rw [integral_const_mul,
@@ -210,29 +203,24 @@ theorem min_mul_norm_sq_le_norm_dilate_sq {hp : 1 < (2 : ℝ≥0∞)} {hp_top : 
     (u : H^{s}(E, F)) :
     |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) * ‖u‖ ^ 2 ≤
       ‖dilate F hp hp_top s hc u‖ ^ 2 := by
-  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (E := E) (F := F) (p := 2) s
-    ENNReal.ofNat_ne_top).induction_on u
-    (isClosed_le (by fun_prop) (by fun_prop)) fun φ ↦ ?_
-  rw [norm_dilate_toBesselPotentialSpaceCLM_sq, SchwartzMap.norm_toBesselPotentialSpaceCLM_sq,
-    mul_assoc]
-  gcongr
-  rw [← integral_const_mul]
-  -- The dilated weight is at most `max 1 (|c| ^ (2 s))` times the weight, so the integrand on the
-  -- right is integrable.
-  have hint : Integrable fun ξ ↦ (1 + ‖c • ξ‖ ^ 2) ^ s * ‖𝓕 φ ξ‖ ^ 2 := by
-    refine ((SchwartzMap.integrable_one_add_norm_sq_rpow_mul_norm_fourier_sq s φ).const_mul
-      (max 1 (|c| ^ (2 * s)))).mono' ?_ (.of_forall fun ξ ↦ ?_)
-    · exact (((by fun_prop : Continuous fun ξ : E ↦ 1 + ‖c • ξ‖ ^ 2).rpow_const
-        fun _ ↦ Or.inl (by positivity)).mul (by fun_prop)).aestronglyMeasurable
-    · have hw := TauCeti.one_add_norm_smul_sq_rpow_le_max_mul hc (2 * s) ξ
-      rw [mul_div_cancel_left₀ s two_ne_zero] at hw
-      rw [Real.norm_of_nonneg (by positivity), ← mul_assoc]
-      gcongr
-  refine integral_mono_of_nonneg (.of_forall fun ξ ↦ by positivity) hint
-    (.of_forall fun ξ ↦ ?_)
-  have hw := TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow hc (2 * s) ξ
-  rw [mul_div_cancel_left₀ s two_ne_zero] at hw
-  simp only [← mul_assoc]
-  gcongr
+  -- Apply the upper bound to the dilation by `c⁻¹`, which inverts the dilation by `c`.
+  have h := norm_dilate_sq_le (hp := hp) (hp_top := hp_top) (hc := inv_ne_zero hc)
+    (dilate F hp hp_top s hc u)
+  rw [← dilate_symm (hc := hc), ContinuousLinearEquiv.symm_apply_apply, inv_pow, abs_inv,
+    inv_inv, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
+  have hn : |c ^ finrank ℝ E| ≠ 0 := abs_ne_zero.2 (pow_ne_zero _ hc)
+  have hy : 0 < |c| ^ (2 * s) := Real.rpow_pos_of_pos (abs_pos.2 hc) _
+  -- The two factors are inverse to each other: `min 1 y * max 1 y⁻¹ = 1` for `y > 0`.
+  have hmm : min 1 (|c| ^ (2 * s)) * max 1 (|c| ^ (2 * s))⁻¹ = 1 := by
+    rcases le_total (|c| ^ (2 * s)) 1 with h1 | h1
+    · rw [min_eq_right h1, max_eq_right ((one_le_inv₀ hy).2 h1), mul_inv_cancel₀ hy.ne']
+    · rw [min_eq_left h1, max_eq_left (inv_le_one_of_one_le₀ h1), one_mul]
+  calc |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) * ‖u‖ ^ 2
+      ≤ |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) *
+          (|c ^ finrank ℝ E| * max 1 (|c| ^ (2 * s))⁻¹ * ‖dilate F hp hp_top s hc u‖ ^ 2) := by
+        gcongr
+    _ = min 1 (|c| ^ (2 * s)) * max 1 (|c| ^ (2 * s))⁻¹ * ‖dilate F hp hp_top s hc u‖ ^ 2 := by
+        field_simp
+    _ = ‖dilate F hp hp_top s hc u‖ ^ 2 := by rw [hmm, one_mul]
 
 end BesselPotentialSpace

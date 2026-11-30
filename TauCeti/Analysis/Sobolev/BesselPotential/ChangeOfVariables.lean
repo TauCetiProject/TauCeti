@@ -96,6 +96,20 @@ public section
 
 noncomputable section
 
+namespace ContinuousLinearEquiv
+
+/-- The derivatives of order at least `1` of a continuous linear automorphism `A` are bounded by
+`‖A‖`; these are the derivative bounds required of a linear change of variables by the pullbacks
+on `H^{s,p}` (`TemperedDistribution.MemSobolev.compCLM_of_norm_iteratedFDeriv_le_natCeil`,
+`BesselPotentialSpace.compCLE`). -/
+theorem norm_iteratedFDeriv_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (A : E ≃L[ℝ] E) {n : ℕ} (hn : 1 ≤ n) (x : E) :
+    ‖iteratedFDeriv ℝ n A x‖ ≤ ‖(A : E →L[ℝ] E)‖ :=
+  (TauCeti.Wkp.IsChangeOfVariables.continuousLinearEquiv (k := n) (U := ⊤) (V := ⊤) A
+    (Set.mapsTo_univ _ _)).norm_iteratedFDeriv_le n hn le_rfl x trivial
+
+end ContinuousLinearEquiv
+
 namespace TemperedDistribution
 
 open MeasureTheory TauCeti TopologicalSpace
@@ -299,21 +313,19 @@ theorem comp_continuousLinearEquiv_mem_realSobolevFunctions (hp : 1 < p) (hp_top
     {s : ℝ} (e : E ≃L[ℝ] E) {f : E → ℝ} (hf : f ∈ realSobolevFunctions E s p) :
     (fun x ↦ f (e x)) ∈ realSobolevFunctions E s p := by
   obtain ⟨u, huf, hu⟩ := mem_realSobolevFunctions.1 hf
-  -- `e` and its inverse are linear changes of variables of every order.
-  have hcv (A : E ≃L[ℝ] E) (k : ℕ) :=
-    Wkp.IsChangeOfVariables.continuousLinearEquiv (k := k) (U := ⊤) (V := ⊤) A
-      (Set.mapsTo_univ _ _)
-  have hb (A : E ≃L[ℝ] E) (k : ℕ) :
-      ∀ n, 1 ≤ n → n ≤ k → ∃ C, ∀ x, ‖iteratedFDeriv ℝ n (A.toEquiv : E → E) x‖ ≤ C :=
-    fun n h₁ h₂ ↦ ⟨_, fun x ↦ (hcv A k).norm_iteratedFDeriv_le n h₁ h₂ x trivial⟩
+  -- `e` is a linear change of variables.
+  have hcv := Wkp.IsChangeOfVariables.continuousLinearEquiv (k := 0) (U := ⊤) (V := ⊤) e
+    (Set.mapsTo_univ _ _)
   have hΦ : (e.toEquiv : E → E).HasTemperateGrowth := (e : E →L[ℝ] E).hasTemperateGrowth
   have hΨ : (e.toEquiv.symm : E → E).HasTemperateGrowth := (e.symm : E →L[ℝ] E).hasTemperateGrowth
   -- Pull back the complexification of `u` and recover a real representative of `f ∘ e`.
   obtain ⟨v, hv, hvu, -⟩ := exists_compCLM_toTemperedDistribution_eq_and_norm_le volume hΦ hΨ
-    (hcv e 0).pos (fun x ↦ (hcv e 0).le_abs_det x trivial) (Complex.ofRealCLM.compLp u)
+    hcv.pos (fun x ↦ hcv.le_abs_det x trivial) (Complex.ofRealCLM.compLp u)
   refine mem_realSobolevFunctions_of_ae_eq_ofReal (v := v) ?_ ?_
   · rw [← hv]
-    exact hu.compCLM_of_norm_iteratedFDeriv_le_natCeil hp hp_top hΦ hΨ (hb e _) (hb e.symm _)
+    exact hu.compCLM_of_norm_iteratedFDeriv_le_natCeil hp hp_top hΦ hΨ
+      (fun _ h₁ _ ↦ ⟨_, e.norm_iteratedFDeriv_le h₁⟩)
+      (fun _ h₁ _ ↦ ⟨_, e.symm.norm_iteratedFDeriv_le h₁⟩)
   · have hqmp := Measure.ContinuousLinearMap.quasiMeasurePreserving (volume : Measure E) e
       e.toLinearEquiv.isUnit_det'.ne_zero
     filter_upwards [hvu, hqmp.ae_eq_comp (Complex.ofRealCLM.coeFn_compLp (p := p) u),

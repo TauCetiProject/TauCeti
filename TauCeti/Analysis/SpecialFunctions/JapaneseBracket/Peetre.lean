@@ -285,25 +285,6 @@ theorem one_add_norm_smul_sq_rpow_le [SeminormedAddCommGroup E] [NormedSpace ℝ
     (by rw [norm_smul, Real.norm_of_nonneg (zero_le_one.trans hc)])
 
 omit [SeminormedAddGroup E] in
-/-- Rescaling the argument by `c ≠ 0` changes `(1 + ‖x‖ ^ 2) ^ r` by at most a constant factor. -/
-theorem exists_one_add_norm_smul_sq_rpow_le [SeminormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
-    (hc : c ≠ 0) (r : ℝ) :
-    ∃ C, ∀ x : E, (1 + ‖c • x‖ ^ 2) ^ r ≤ C * (1 + ‖x‖ ^ 2) ^ r := by
-  have hc0 : 0 < |c| := abs_pos.2 hc
-  refine ⟨max 1 (max |c| |c|⁻¹) ^ |2 * r|, fun x ↦ ?_⟩
-  have h := one_add_norm_sq_rpow_le_of_norm_le_mul (le_max_left 1 (max |c| |c|⁻¹)) (2 * r)
-    (x := c • x) (y := x) ?_ ?_
-  · rwa [mul_div_cancel_left₀ r two_ne_zero] at h
-  · rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    exact (le_max_left _ _).trans (le_max_right _ _)
-  · calc ‖x‖ = |c|⁻¹ * ‖c • x‖ := by
-          rw [norm_smul, Real.norm_eq_abs, inv_mul_cancel_left₀ hc0.ne']
-      _ ≤ max 1 (max |c| |c|⁻¹) * ‖c • x‖ := by
-          gcongr
-          exact (le_max_right _ _).trans (le_max_right _ _)
-
-omit [SeminormedAddGroup E] in
 /-- **Sharp scaling of the Japanese bracket weight, upper bound.** Rescaling the argument by
 `c ≠ 0` multiplies the weight by at most `max 1 (|c| ^ s)`:
 `(1 + ‖c • x‖ ^ 2) ^ (s / 2) ≤ max 1 (|c| ^ s) (1 + ‖x‖ ^ 2) ^ (s / 2)` for every real `s`. The
@@ -357,6 +338,15 @@ theorem min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow [SeminormedAdd
       ≤ min 1 (|c| ^ s) * (max 1 (|c| ^ s)⁻¹ * (1 + ‖c • x‖ ^ 2) ^ (s / 2)) := by
         gcongr
     _ = (1 + ‖c • x‖ ^ 2) ^ (s / 2) := by rw [← mul_assoc, hmm, one_mul]
+
+omit [SeminormedAddGroup E] in
+/-- Rescaling the argument by `c ≠ 0` changes `(1 + ‖x‖ ^ 2) ^ r` by at most a constant factor. -/
+theorem exists_one_add_norm_smul_sq_rpow_le [SeminormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
+    (hc : c ≠ 0) (r : ℝ) :
+    ∃ C, ∀ x : E, (1 + ‖c • x‖ ^ 2) ^ r ≤ C * (1 + ‖x‖ ^ 2) ^ r :=
+  ⟨max 1 (|c| ^ (2 * r)), fun x ↦ by
+    simpa only [mul_div_cancel_left₀ r two_ne_zero] using
+      one_add_norm_smul_sq_rpow_le_max_mul hc (2 * r) x⟩
 
 omit [SeminormedAddGroup E] in
 /-- Peetre's inequality for the shift `ξ + c • θ` by a multiple of `θ` with `c ≥ 1`:
