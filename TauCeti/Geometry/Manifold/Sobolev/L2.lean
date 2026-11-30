@@ -58,7 +58,8 @@ reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled b
   bounded by the chart norm of order `0`.
 * `TauCeti.chartSobolevSpaceZeroEquivLp`: the isomorphism `H⁰(M) ≃ L²(M, μ)` extending the
   identity of smooth functions (`TauCeti.chartSobolevSpaceZeroEquivLp_toChartSobolevSpace`).
-* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`.
+* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`, a compact operator
+  for `s > 0` (`TauCeti.isCompactOperator_chartSobolevToLp`).
 * `TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`: extensions of formally adjoint
   operators are adjoint in `L²(μ)`.
 
@@ -311,6 +312,16 @@ theorem chartSobolevToLp_zero :
       (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ : chartSobolevSpace he ψ 0 →L[ℂ] Lp ℂ 2 μ) := by
   rw [chartSobolevToLp, chartSobolevInclusion_self, ContinuousLinearMap.one_def,
     ContinuousLinearMap.comp_id]
+
+/-- `TauCeti.chartSobolevToLp` is compatible with the inclusions: for `0 ≤ r ≤ s`, the image in
+`L²(M, μ)` of the inclusion in `H^r(M)` of `x ∈ H^s(M)` is the image of `x`. -/
+@[simp]
+theorem chartSobolevToLp_chartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r) (h : r ≤ s)
+    (x : chartSobolevSpace he ψ s) :
+    chartSobolevToLp μ he ψ hμ hψ hr (chartSobolevInclusion he ψ h x) =
+      chartSobolevToLp μ he ψ hμ hψ (hr.trans h) x := by
+  rw [chartSobolevToLp_apply, chartSobolevToLp_apply,
+    chartSobolevInclusion_chartSobolevInclusion_apply]
 
 /-- For `s ≥ 0`, an element of `H^s(M)` is determined by its image in `L²(M, μ)`. -/
 theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :

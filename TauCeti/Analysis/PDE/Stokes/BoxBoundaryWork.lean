@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
+import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # Boundary work and Lorentz reciprocity on coordinate boxes
@@ -65,7 +66,8 @@ private theorem stress_mulVec_apply_eq_dotProduct (μ : ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) (x : Fin (n + 1) → ℝ)
     (i : Fin (n + 1)) :
     (stress μ u p x *ᵥ v x) i = v x ⬝ᵥ (stress μ u p x *ᵥ Pi.single i 1) := by
-  rw [dotProduct_mulVec, ← mulVec_transpose, transpose_stress, dotProduct_single, mul_one]
+  have hs : (stress μ u p x).IsSymm := transpose_stress μ u p x
+  rw [hs.dotProduct_mulVec_comm (x := v x) (y := Pi.single i 1), single_one_dotProduct]
 
 /-- Opposing face formula for boundary work. The minus sign on the back face is its outward
 normal orientation. -/
@@ -83,20 +85,24 @@ theorem boxBoundaryWork_eq_sum_faceIntegrals (a b : Fin (n + 1) → ℝ) (μ : �
   simp only [boxBoundaryWork_eq_boxBoundarySum, boxBoundarySum_def,
     stress_mulVec_apply_eq_dotProduct]
 
-private theorem continuousOn_stress_apply {a b : Fin (n + 1) → ℝ} (μ : ℝ)
+private theorem continuousOn_velocityGradient {s : Set (Fin (n + 1) → ℝ)}
+    {u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) : ContinuousOn (velocityGradient u) s :=
+  continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j x hx ↦
+    ((contDiffAt_velocityGradient_apply (k := 0) (hu x hx) i j).continuousAt).continuousWithinAt
+
+private theorem continuousOn_stress {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     {p : (Fin (n + 1) → ℝ) → ℝ}
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x)
-    (hp : ContinuousOn p (Icc a b)) (i j : Fin (n + 1)) :
-    ContinuousOn (fun x ↦ stress μ u p x i j) (Icc a b) := by
-  intro x hx
-  simp only [stress_def, newtonianStress_apply]
-  refine (((contDiffAt_velocityGradient_apply (k := 0) (hu x hx) i j).continuousAt.add
-    (contDiffAt_velocityGradient_apply (k := 0) (hu x hx) j i).continuousAt).const_mul μ
-      |>.continuousWithinAt).sub ?_
-  split_ifs
-  · exact hp x hx
-  · exact continuousWithinAt_const
+    (hp : ContinuousOn p (Icc a b)) : ContinuousOn (stress μ u p) (Icc a b) := by
+  have hA := (continuousOn_velocityGradient hu).domRestrict
+  apply continuousOn_iff_continuous_domRestrict.mpr
+  change Continuous (fun x : Icc a b ↦ stress μ u p x)
+  simpa only [stress_def, newtonianStress_def, Pi.sub_def, Pi.add_def, Pi.smul_def,
+    Pi.smul_def', Set.domRestrict_apply] using
+    ((hA.add hA.matrix_transpose).const_smul μ).sub
+      (hp.domRestrict.smul (continuous_const (y := (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))))
 
 /-- The work flux is continuous on the closed box for a `C¹` velocity and continuous pressure
 and comparison field. -/
@@ -105,11 +111,9 @@ theorem continuousOn_stress_mulVec {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {p : (Fin (n + 1) → ℝ) → ℝ}
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x)
     (hp : ContinuousOn p (Icc a b)) (hv : ContinuousOn v (Icc a b)) :
-    ContinuousOn (fun x ↦ stress μ u p x *ᵥ v x) (Icc a b) := by
-  refine continuousOn_pi.2 fun i ↦ ?_
-  simp only [mulVec, dotProduct]
-  exact continuousOn_finsetSum _ fun j _ ↦
-    (continuousOn_stress_apply μ hu hp i j).mul ((continuous_apply j).comp_continuousOn hv)
+    ContinuousOn (fun x ↦ stress μ u p x *ᵥ v x) (Icc a b) :=
+  continuousOn_iff_continuous_domRestrict.mpr
+    ((continuousOn_stress μ hu hp).domRestrict.matrix_mulVec hv.domRestrict)
 
 /-- All coordinate traction pairings are integrable on every closed coordinate slice of the
 box. The pressure and the comparison field only need continuity. -/
@@ -126,16 +130,6 @@ theorem integrableOn_boxBoundaryWork_face {a b : Fin (n + 1) → ℝ} (μ : ℝ)
   exact ((continuous_apply i).comp_continuousOn
     (continuousOn_stress_mulVec μ hu hp hv)).integrableOn_insertNth_Icc (μ := volume) i hc
 
-private theorem continuousOn_trace_velocityGradient
-    {F : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
-    {a b : Fin (n + 1) → ℝ} (hF : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 F x) :
-    ContinuousOn (fun x ↦ (velocityGradient F x).trace) (Icc a b) := by
-  intro x hx
-  have h : ContinuousAt (fun y ↦ (velocityGradient F y).trace) x :=
-    tendsto_finsetSum Finset.univ fun i _ ↦
-      (contDiffAt_velocityGradient_apply (k := 0) (hF x hx) i i).continuousAt
-  exact h.continuousWithinAt
-
 private theorem integral_trace_velocityGradient_eq_boxBoundarySum
     {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
     {F : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
@@ -146,12 +140,10 @@ private theorem integral_trace_velocityGradient_eq_boxBoundarySum
     (hF x hx).continuousAt.continuousWithinAt
   have hd : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)) \ ∅, HasFDerivAt F (fderiv ℝ F x) x := by
     intro x hx
-    have hxQ : x ∈ Icc a b := ⟨fun i ↦ (hx.1 i (mem_univ i)).1.le,
-      fun i ↦ (hx.1 i (mem_univ i)).2.le⟩
+    have hxQ := Ioo_subset_Icc_self (Set.pi_univ_Ioo_subset a b hx.1)
     exact ((hF x hxQ).differentiableAt one_ne_zero).hasFDerivAt
-  have hi := (continuousOn_trace_velocityGradient hF).integrableOn_compact
-    (μ := volume) isCompact_Icc
-  simp only [trace_velocityGradient_eq_sum] at hi ⊢
+  have hi := (continuousOn_trace_fderiv hF).integrableOn_compact (μ := volume) isCompact_Icc
+  simp only [← trace_velocityGradient, trace_velocityGradient_eq_sum] at hi ⊢
   simpa only [boxBoundarySum_def] using
     integral_divergence_of_hasFDerivAt_off_countable a b hab F (fderiv ℝ F) ∅
       countable_empty hc hd hi
@@ -168,14 +160,16 @@ theorem integrableOn_stressWorkDensity {a b : Fin (n + 1) → ℝ} (μ : ℝ)
         coefficientSymmetricPart (velocityGradient v x)).trace -
       p x * (velocityGradient v x).trace) (Icc a b) := by
   have hc : ContinuousOn (fun x ↦ ((stress μ u p x)ᵀ * velocityGradient v x).trace)
-      (Icc a b) := by
-    intro x hx
-    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
-    refine tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦ ?_
-    exact (continuousOn_stress_apply μ hu hp j i x hx).mul
-        ((contDiffAt_velocityGradient_apply (k := 0) (hv x hx) j i).continuousAt.continuousWithinAt)
+      (Icc a b) := continuousOn_iff_continuous_domRestrict.mpr
+    (((continuousOn_stress μ hu hp).domRestrict.matrix_transpose).matrix_mul
+      (continuousOn_velocityGradient hv).domRestrict).matrix_trace
   simp_rw [stress_def, trace_transpose_newtonianStress_mul] at hc
   exact hc.integrableOn_compact isCompact_Icc
+
+private theorem ae_mem_pi_Ioo {a b : Fin (n + 1) → ℝ} :
+    ∀ᵐ x ∂volume.restrict (Icc a b), x ∈ pi univ (fun i ↦ Ioo (a i) (b i)) := by
+  rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
+  exact ae_restrict_mem (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet
 
 private theorem ae_trace_velocityGradient_stress_mulVec {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {u v f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
@@ -190,11 +184,8 @@ private theorem ae_trace_velocityGradient_stress_mulVec {a b : Fin (n + 1) → �
         ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
           coefficientSymmetricPart (velocityGradient v x)).trace -
         p x * (velocityGradient v x).trace - v x ⬝ᵥ f x) := by
-  rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-  refine (ae_restrict_mem (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet).mono
-    fun x hx ↦ ?_
-  have hxc : x ∈ Icc a b := ⟨fun i ↦ (hx i (mem_univ i)).1.le,
-    fun i ↦ (hx i (mem_univ i)).2.le⟩
+  refine ae_mem_pi_Ioo.mono fun x hx ↦ ?_
+  have hxc := Ioo_subset_Icc_self (Set.pi_univ_Ioo_subset a b hx)
   exact trace_velocityGradient_stress_mulVec_of_stressDivergence_add_eq_zero μ
     ((hu x hxc).fderiv_right (m := 1) le_rfl |>.differentiableAt one_ne_zero)
     ((hp x hxc).differentiableAt one_ne_zero) ((hv x hxc).differentiableAt one_ne_zero) (hm x hx)
@@ -212,9 +203,10 @@ theorem integrableOn_dotProduct_force_of_momentum {a b : Fin (n + 1) → ℝ} (�
     IntegrableOn (fun x ↦ v x ⬝ᵥ f x) (Icc a b) := by
   have hi := integrableOn_stressWorkDensity μ (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt) hv
-  have hd := (continuousOn_trace_velocityGradient (fun x hx ↦
-    contDiffAt_stress_mulVec μ (hu x hx) (hp x hx) (hv x hx))).integrableOn_compact
+  have hd := (continuousOn_trace_fderiv fun x hx ↦
+    contDiffAt_stress_mulVec μ (hu x hx) (hp x hx) (hv x hx)).integrableOn_compact
     (μ := volume) isCompact_Icc
+  simp only [← trace_velocityGradient] at hd
   refine (hi.sub hd).congr ((ae_trace_velocityGradient_stress_mulVec μ hu hp hv hm).mono ?_)
   intro x hx
   simp only [Pi.sub_apply]
@@ -283,13 +275,10 @@ theorem boxBoundaryWork_reciprocity {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) 
       (fun x hx ↦ (hu x hx).of_le (by norm_num))
       (fun x hx ↦ (hvg x hx).stressDivergence_add_eq_zero)]
   apply integral_congr_ae
-  rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-  refine (ae_restrict_mem (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet).mono
-    fun x hx ↦ ?_
-  dsimp only
-  rw [(huf x hx).trace_velocityGradient_eq_zero, (hvg x hx).trace_velocityGradient_eq_zero,
-    mul_zero, mul_zero, sub_zero, sub_zero,
-    trace_transpose_mul_comm (coefficientSymmetricPart (velocityGradient u x))]
+  refine ae_mem_pi_Ioo.mono fun x hx ↦ ?_
+  simpa only [trace_transpose_newtonianStress_mul] using
+    trace_transpose_newtonianStress_mul_eq_of_trace_eq_zero μ (p x) (q x)
+      (huf x hx).trace_velocityGradient_eq_zero (hvg x hx).trace_velocityGradient_eq_zero
 
 /-- With zero body forces, the two boundary-work integrals in Lorentz reciprocity coincide. -/
 theorem boxBoundaryWork_reciprocity_of_force_eq_zero {a b : Fin (n + 1) → ℝ}
@@ -316,10 +305,8 @@ theorem boxBoundaryWork_fin_one (a b : Fin 1 → ℝ) (μ : ℝ)
     Measure.volume_pi_eq_dirac Fin.elim0]
   have hm : Fin.elim0 ∈ Icc (a ∘ (0 : Fin 1).succAbove) (b ∘ (0 : Fin 1).succAbove) :=
     ⟨fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩
-  have hi (c : Fin 1 → ℝ) : (0 : Fin 1).insertNth (c 0) Fin.elim0 = c := by
-    ext i
-    fin_cases i
-    rfl
+  have hi (c : Fin 1 → ℝ) : (0 : Fin 1).insertNth (c 0) Fin.elim0 = c :=
+    Fin.insertNth_eq_iff.mpr ⟨rfl, Subsingleton.elim _ _⟩
   rw [setIntegral_dirac, setIntegral_dirac, ite_eq_left hm, ite_eq_left hm, hi, hi]
 
 /-- Boundary work is additive in the comparison field whenever its two work fluxes are
